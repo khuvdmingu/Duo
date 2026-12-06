@@ -107,6 +107,8 @@ export interface Settings {
   speechRate: number
   /** 카드 넘기기 방식 (slider: 뜻 카드를 0~100 슬라이더로 채점) */
   inputStyle: 'swipe' | 'buttons' | 'slider'
+  /** 빈칸 문장 힌트: det = 앞 글자 절반 보여 주기(DET Fill in the Blanks 형식) · length = 글자 수만 · none = 숨김 */
+  clozeHint: 'det' | 'length' | 'none'
   /** 한 바퀴 새 단어 수: 이만큼 먼저 훑어 분류하고, 끝나면 「외울게요」 단어를 섞어서 떠올린다 */
   roundSize: 10 | 20 | 40
   /** 매일 복습 알림 (안드로이드 앱에서만) */
@@ -119,6 +121,7 @@ export const DEFAULT_SETTINGS: Settings = {
   reminderTime: '21:00',
   inputStyle: 'swipe',
   roundSize: 20,
+  clozeHint: 'det',
   examDate: '2027-10-01',
   targetScore: 135,
   goalDate: '2027-01-31',

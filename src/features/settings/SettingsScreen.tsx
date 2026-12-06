@@ -89,6 +89,19 @@ export function SettingsScreen({ onExit }: { onExit: () => void }) {
             ))}
           </div>
         </Field>
+        <Field label="빈칸 문장 힌트" hint="DET: 앞 글자 절반을 보여 줌(시험 형식) · 글자 수: 칸 수만 · 숨김: 길이도 안 보임(가장 어려움)">
+          <div className="flex gap-2">
+            {(['det', 'length', 'none'] as const).map((m) => (
+              <button
+                key={m}
+                onClick={() => update({ clozeHint: m })}
+                className={cn('h-10 flex-1 rounded-md border text-sm font-semibold', (s.clozeHint ?? 'det') === m ? 'border-primary bg-secondary text-secondary-foreground' : 'text-muted-foreground')}
+              >
+                {{ det: 'DET 형식', length: '글자 수', none: '숨김' }[m]}
+              </button>
+            ))}
+          </div>
+        </Field>
         <Field label="넘기기 방식" hint="스와이프: 오른쪽 안다 · 왼쪽 모른다 · 위 겨우 / 버튼: 오른쪽 아래 세로 버튼(한 손용) / 슬라이더: 뜻 카드를 0~100으로 채점">
           <div className="flex gap-2">
             {(['swipe', 'buttons', 'slider'] as const).map((m) => (

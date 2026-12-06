@@ -31,7 +31,7 @@
 | `lemma` | ○ | 표제어 (id 의 첫 부분과 같아야 함) |
 | `pos` | ○ | 품사 목록, 첫째가 주품사. `n v adj adv prep conj pron det exclam num phr` |
 | `senses` | ○ | 뜻 목록, **많이 쓰이는 순**. 첫째가 대표 뜻(뜻 카드 채점 기준). 주품사와 다른 품사의 뜻은 `pos` 를 적는다. 한 뜻 안의 비슷한 말은 `, ` 로 |
-| `examples` | ○ | 예문 목록, 첫째를 카드에 쓴다. `en` 은 목표 단어를 `[대괄호]` 로 **한 번** 감싼다(철자 카드가 쓴다). `ko` 는 자연스러운 해석 |
+| `examples` | ○ | 예문 목록(최대 4개). 첫째를 처음 볼 때 쓰고, 복습마다 다음 예문으로 돌아간다. `en` 은 목표 단어를 `[대괄호]` 로 **한 번** 감싼다(철자 카드가 쓴다). `ko` 는 자연스러운 해석 |
 | `tags` | | 주제 태그 1~3개 + 성격 태그. `tags.json` 안의 key 만 |
 | `scene` | | 그림 장면 설명. `by` = `sonnet-5.5`·`opus-5.5`·`fable-5.2`·`user`. `weak` = 그림으로 뜻이 잘 안 드러남 |
 | `image` | | 그림 상태. `status`: `none`(아직) · `queued`(대기열) · `done` · `redo`(다시 그릴 것) · `skip`(그림 없이) |
@@ -68,6 +68,7 @@ node scripts/lexicon.mjs import-content x.tsv --by sonnet-5.5        # id|뜻|�
 node scripts/lexicon.mjs import-scenes x.tsv --by opus-5.5           # id|짧은 뜻|장면[|태그,태그|weak|motion]
 node scripts/lexicon.mjs import-tags x.tsv                            # id|태그,태그|motion (태그·움직임만)
 node scripts/lexicon.mjs import-examples x.tsv --by sonnet-5.5     # id|새 예문 [단어]|해석 (원래 예문은 둘째로)
+node scripts/lexicon.mjs add-examples x.tsv --by sonnet-5.5        # id|예문 [단어]|해석 — 뒤에 덧붙이기 (최대 4개, data/inbox/EXAMPLES-MORE-BRIEF.md)
 node scripts/lexicon.mjs set-images ../duo-assets/batch-001           # 묶음 폴더의 그림을 done 으로
 node scripts/lexicon.mjs publish-images                               # 다 그린 그림을 public/img/words/ 에 (720x540 webp)
 node scripts/lexicon.mjs todo scene 450 data/todo/scene              # 장면이 없는 목표 단어를 450개씩 (학습 순서)

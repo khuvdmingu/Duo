@@ -15,7 +15,7 @@ import { autoBackup } from '@/backup/backup'
 import { IntroCard, ListeningCard, MeaningCard, SpellingCard, type CardResult } from './Cards'
 import { WordDetail } from './WordDetail'
 
-const SKILL_LABEL = { meaning: '뜻', spelling: '철자', listening: '듣기' } as const
+const SKILL_LABEL = { meaning: '뜻', spelling: '빈칸 문장', listening: '듣기' } as const
 type ReviewItem = Extract<QueueItem, { kind: 'review' }>
 
 /** 단계가 바뀔 때 한 번 보여 주는 안내 (새 단어 훑기 시작 / 떠올리기 시작) */
@@ -52,12 +52,13 @@ interface Summary {
   firstToday: boolean
 }
 
-export function Study({ onExit, onDecisions, newCount }: { onExit: () => void; onDecisions?: () => void; newCount?: number }) {
+export function Study({ onExit, onDecisions, newCount, quick }: { onExit: () => void; onDecisions?: () => void; newCount?: number; quick?: number }) {
   const [queue, setQueue] = useState<QueueItem[] | null>(null)
   const [current, setCurrent] = useState<QueueItem | null>(null)
   const [feedback, setFeedback] = useState<Feedback | null>(null)
   const [rate, setRate] = useState(0.9)
   const [mode, setMode] = useState<Settings['inputStyle']>('swipe')
+  const [hint, setHint] = useState<Settings['clozeHint']>('det')
   const [done, setDone] = useState<Summary | null>(null)
   const [undo, setUndo] = useState<UndoEntry | null>(null)
   const [stage, setStage] = useState<Stage | null>(null)
@@ -79,10 +80,11 @@ export function Study({ onExit, onDecisions, newCount }: { onExit: () => void; o
     ;(async () => {
       const s = await getSettings()
       void computeRank().then((r) => (rankBefore.current = r))
-      const q = await buildQueue(Date.now(), { newCount })
+      const q = await buildQueue(Date.now(), quick ? { limit: quick } : { newCount })
       if (stale) return
       setRate(s.speechRate)
       setMode(s.inputStyle)
+      setHint(s.clozeHint ?? 'det')
       stats.current.total = q.filter((x) => x.kind !== 'recall').length
       setQueue(q)
     })()
@@ -270,12 +272,13 @@ export function Study({ onExit, onDecisions, newCount }: { onExit: () => void; o
         <Progress value={progress} />
       </div>
       {!queue && <p className="p-8 text-center text-muted-foreground">불러오는 중…</p>}
+      {queue && queue.length === 0 && !current && !feedback && !stage && <p className="p-8 text-center text-muted-foreground">결과 정리 중…</p>}
       {stage && <StageView stage={stage} onStart={() => setStage(null)} />}
       {!stage && feedback && <FeedbackView f={feedback} onNext={() => setFeedback(null)} />}
       {!stage && !feedback && current?.kind === 'intro' && (
         <IntroCard key={current.word.id} word={current.word} rate={rate} mode={mode} onLearn={() => onIntro(current.word, false)} onKnown={() => onIntro(current.word, true)} />
       )}
-      {!stage && !feedback && current?.kind === 'review' && <ReviewCard item={current} rate={rate} mode={mode} onDone={(r) => onAnswer(current, r)} />}
+      {!stage && !feedback && current?.kind === 'review' && <ReviewCard item={current} rate={rate} mode={mode} hint={hint} onDone={(r) => onAnswer(current, r)} />}
       {askExit && (
         <ExitSheet
           cards={stats.current.cards}
@@ -350,13 +353,15 @@ function ExitSheet({ cards, intros, onSave, onDiscard, onStay }: { cards: number
   )
 }
 
-function ReviewCard({ item, rate, mode, onDone }: { item: Extract<QueueItem, { kind: 'review' }>; rate: number; mode: Settings['inputStyle']; onDone: (r: CardResult) => void }) {
+function ReviewCard({ item, rate, mode, hint, onDone }: { item: Extract<QueueItem, { kind: 'review' }>; rate: number; mode: Settings['inputStyle']; hint: Settings['clozeHint']; onDone: (r: CardResult) => void }) {
   const key = `${item.card.id}-${item.card.fsrs.reps}`
+  // 복습할 때마다 다른 예문 (복습 횟수로 돌아감)
+  const ex = item.card.fsrs.reps
   switch (item.card.skill) {
     case 'meaning':
-      return <MeaningCard key={key} word={item.word} rate={rate} mode={mode} onDone={onDone} />
+      return <MeaningCard key={key} word={item.word} rate={rate} mode={mode} onDone={onDone} exampleIndex={ex} />
     case 'spelling':
-      return <SpellingCard key={key} word={item.word} onDone={onDone} />
+      return <SpellingCard key={key} word={item.word} onDone={onDone} exampleIndex={ex} hint={hint} />
     case 'listening':
       return <ListeningCard key={key} word={item.word} rate={rate} onDone={onDone} />
   }
@@ -402,7 +407,7 @@ function FeedbackView({ f, onNext }: { f: Feedback; onNext: () => void }) {
           </div>
         )}
         <h2 className="font-word text-4xl font-bold">{result.answer ?? item.word.lemma}</h2>
-        <WordDetail word={item.word} />
+        <WordDetail word={item.word} exampleIndex={item.card.fsrs.reps} allExamples />
         {f.unlocked && (
           <p className="rounded-md bg-secondary px-3 py-2 text-sm text-secondary-foreground">
             뜻이 익었으니 이 단어의 철자·듣기 카드를 열었습니다.

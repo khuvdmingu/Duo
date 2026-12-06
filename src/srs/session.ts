@@ -16,8 +16,9 @@ import { dailyNewTarget } from './progress'
  */
 
 export const LEECH_LAPSES = 4 // 이만큼 잊으면 "자꾸 틀리는 단어"
-const UNLOCK_REPS = 2 // 뜻 카드를 이만큼 맞히고
-const UNLOCK_STABILITY = 4 // 기억 안정도(일)가 이 이상이면 철자·듣기 카드를 연다
+// 빈칸 문장(철자)·듣기 카드는 뜻을 한 번 떠올린 다음 날부터 연다 (말해보카처럼 빈칸 문장을 일찍)
+const UNLOCK_REPS = 1 // 뜻 카드를 이만큼 맞히고
+const UNLOCK_STABILITY = 1 // 기억 안정도(일)가 이 이상이면
 const MAX_REVIEWS = 300
 
 export type QueueItem =
@@ -120,7 +121,7 @@ function burySiblings(cards: CardRow[], seenToday: Set<string>): CardRow[] {
   return out
 }
 
-export async function buildQueue(now = Date.now(), opts: { newCount?: number } = {}): Promise<QueueItem[]> {
+export async function buildQueue(now = Date.now(), opts: { newCount?: number; limit?: number } = {}): Promise<QueueItem[]> {
   const settings = await getSettings()
   const seenToday = new Set((await db.logs.where('at').aboveOrEqual(startOfToday()).toArray()).map((l) => l.wordId))
   const allDue = await db.cards.where('due').belowOrEqual(now).and((c) => c.unlocked === 1).sortBy('due')
@@ -131,6 +132,24 @@ export async function buildQueue(now = Date.now(), opts: { newCount?: number } =
     .map((c) => ({ kind: 'review', card: { ...c, fsrs: reviveCard(c.fsrs) }, word: words.get(c.wordId)!, notBefore: 0 }))
 
   const { value: dailyNew } = await dailyNewTarget(settings)
+  // 1분 퀴즈: 복습 limit 장만. 오늘 할 복습이 모자라면 곧 나올 카드를 앞당겨 채운다 (FSRS 는 일찍 본 복습도 계산한다)
+  if (opts.limit) {
+    const quick = reviews.slice(0, opts.limit)
+    if (quick.length < opts.limit) {
+      const have = new Set(quick.map((q) => (q.kind === 'review' ? q.card.wordId : '')))
+      const soon = (await db.cards.where('due').above(now).and((c) => c.unlocked === 1).sortBy('due')).filter(
+        (c) => !have.has(c.wordId) && !seenToday.has(c.wordId),
+      )
+      const more = burySiblings(soon, seenToday).slice(0, opts.limit - quick.length)
+      const ws = new Map((await db.words.bulkGet(more.map((c) => c.wordId))).filter(Boolean).map((w) => [w!.id, w!]))
+      for (const c of more) {
+        const w = ws.get(c.wordId)
+        if (w && w.status !== 'suspended') quick.push({ kind: 'review', card: { ...c, fsrs: reviveCard(c.fsrs) }, word: w, notBefore: 0 })
+      }
+    }
+    return quick
+  }
+
   // 시작 전에 직접 고른 수가 있으면 그대로 (과부하 안내는 시작 창에서 한다)
   const budget = opts.newCount ?? newWordBudget(dailyNew, dueCards.length, await introducedToday())
   const fresh = await pickNewWords(budget)

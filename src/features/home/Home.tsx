@@ -42,7 +42,7 @@ interface HomeData {
   rank: Rank
 }
 
-export function Home({ go, onStudy }: { go: (s: Screen) => void; onStudy: (newCount: number) => void }) {
+export function Home({ go, onStudy, onQuick }: { go: (s: Screen) => void; onStudy: (newCount: number) => void; onQuick: () => void }) {
   const [d, setD] = useState<HomeData | null>(null)
   const [update, setUpdate] = useState<UpdateInfo | null>(null)
   const [backupMsg, setBackupMsg] = useState('')
@@ -248,9 +248,15 @@ export function Home({ go, onStudy }: { go: (s: Screen) => void; onStudy: (newCo
       </div>
 
       <div className="action-bar">
-        <Button size="lg" className="w-full" onClick={() => setStarting(true)}>
-          <BookOpenCheck /> {doneToday ? '조금 더 하기' : '오늘 학습 시작'}
-        </Button>
+        <div className="flex gap-3">
+          {/* 짧게 자주 (말해보카): 복습 10장, 지하철 한두 정거장 */}
+          <Button size="lg" variant="outline" className="shrink-0 gap-1 px-4" onClick={onQuick} aria-label="1분 퀴즈: 복습 10장">
+            <Emoji name="high-voltage" className="size-6" /> 1분
+          </Button>
+          <Button size="lg" className="flex-1" onClick={() => setStarting(true)}>
+            <BookOpenCheck /> {doneToday ? '조금 더 하기' : '오늘 학습 시작'}
+          </Button>
+        </div>
       </div>
       {starting && (
         <StartSheet

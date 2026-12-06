@@ -200,6 +200,31 @@ const commands = {
     console.log(`예문 ${n}개 바꿈 (${by})`)
   },
 
+  /**
+   * id|예문 [단어]|해석 — 예문을 뒤에 덧붙이기 (복습마다 다른 예문을 쓰려고). 같은 문장은 건너뛰고 단어당 최대 4개.
+   */
+  'add-examples'() {
+    const map = readLexicon()
+    const by = opt('by', 'sonnet-5.5')
+    let n = 0
+    let skipped = 0
+    for (const file of positional) {
+      for (const line of lines(file)) {
+        const [id, en, ko] = line.split('|').map((s) => s?.trim())
+        const r = map.get(id)
+        if (!r || !en || !/\[[^\]]+\]/.test(en) || r.examples.some((e) => e.en === en) || r.examples.length >= 4) {
+          skipped++
+          continue
+        }
+        r.examples = [...r.examples, { en, ...(ko ? { ko } : {}) }]
+        r.by = { ...r.by, examplesBy: r.by?.examplesBy ?? by, moreExamplesBy: by, at: today() }
+        n++
+      }
+    }
+    writeLexicon(map)
+    console.log(`예문 ${n}개 덧붙임, ${skipped}개 건너뜀 (${by})`)
+  },
+
   /** id|태그,태그|motion — 태그·움직임만 고치기 */
   'import-tags'() {
     const map = readLexicon()
@@ -310,7 +335,7 @@ const commands = {
 if (!commands[cmd]) {
   console.log('명령: ' + Object.keys(commands).join(', ') + '  (자세한 쓰임은 data/lexicon/SCHEMA.md)')
   process.exitCode = 1
-} else if (['import-csv', 'import-content', 'import-scenes', 'import-tags', 'import-examples', 'set-images', 'publish-images'].includes(cmd)) {
+} else if (['import-csv', 'import-content', 'import-scenes', 'import-tags', 'import-examples', 'add-examples', 'set-images', 'publish-images'].includes(cmd)) {
   // 고치는 명령은 잠금을 잡고 (그림 실행기와 동시에 돌아도 서로 덮어쓰지 않게)
   withLock(() => commands[cmd]())
 } else {

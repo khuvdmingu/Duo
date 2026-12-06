@@ -18,6 +18,8 @@ export default function App() {
   const [homeKey, setHomeKey] = useState(0)
   // 시작 창에서 고른 새 단어 수
   const [newCount, setNewCount] = useState<number | undefined>()
+  // 1분 퀴즈: 복습 몇 장만
+  const [quick, setQuick] = useState<number | undefined>()
 
   useEffect(() => {
     void ensureSeed().then(ensureOxford).then(() => {
@@ -36,7 +38,7 @@ export default function App() {
 
   switch (screen) {
     case 'study':
-      return <Study onExit={home} onDecisions={() => setScreen('decisions')} newCount={newCount} />
+      return <Study onExit={home} onDecisions={() => setScreen('decisions')} newCount={newCount} quick={quick} />
     case 'placement':
       return <CheckScreen mode="placement" onExit={home} />
     case 'screening':
@@ -60,6 +62,11 @@ export default function App() {
           go={setScreen}
           onStudy={(n) => {
             setNewCount(n)
+            setQuick(undefined)
+            setScreen('study')
+          }}
+          onQuick={() => {
+            setQuick(10)
             setScreen('study')
           }}
         />

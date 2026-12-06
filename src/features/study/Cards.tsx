@@ -9,7 +9,7 @@ import type { Word } from '@/data/types'
 import { SLIDER_ZONES, gradeSelf, gradeSlider, gradeTyped, normalize, sliderZone, type SelfAnswer } from '@/srs/grading'
 import type { Grade } from '@/srs/scheduler'
 import { speaker } from '@/speech/tts'
-import { Meaning, PosTag, SpeakButton, WordDetail } from './WordDetail'
+import { Meaning, PosTag, SpeakButton, WordDetail, exampleAt } from './WordDetail'
 
 export interface CardResult {
   grade: Grade
@@ -103,7 +103,7 @@ function WordHead({ word, rate }: { word: Word; rate: number }) {
 
 /* ---------- 뜻 카드: 영어 → 뜻 떠올리기 (스스로 채점) ---------- */
 
-export function MeaningCard({ word, rate, mode, onDone }: { word: Word; rate: number; mode: InputStyle; onDone: (r: CardResult) => void }) {
+export function MeaningCard({ word, rate, mode, onDone, exampleIndex = 0 }: { word: Word; rate: number; mode: InputStyle; onDone: (r: CardResult) => void; exampleIndex?: number }) {
   const [revealedMs, setRevealedMs] = useState<number | null>(null)
   const start = useRef(performance.now())
   useEffect(() => {
@@ -138,7 +138,7 @@ export function MeaningCard({ word, rate, mode, onDone }: { word: Word; rate: nu
         <span className="text-sm text-muted-foreground">뜻을 떠올려 보세요</span>
         <WordHead word={word} rate={rate} />
         {revealedMs !== null ? (
-          <WordDetail word={word} />
+          <WordDetail word={word} exampleIndex={exampleIndex} />
         ) : (
           <p className="mt-auto pb-2 text-center text-sm text-muted-foreground">카드를 누르면 뜻이 보입니다</p>
         )}
@@ -226,9 +226,14 @@ function useTyped(word: Word, answer: string, accept: (typed: string) => boolean
 
 const SPELL_LIMIT = 20_000
 
-export function SpellingCard({ word, onDone }: { word: Word; onDone: (r: CardResult) => void }) {
-  const t = targetOf(word.examples[0]?.en, word.lemma)
-  const shown = Math.max(1, Math.min(t.target.length - 1, Math.floor(t.target.length / 2)))
+/**
+ * 빈칸 문장 카드 (말해보카의 빈칸 퀴즈 + DET 「Fill in the Blanks」)
+ * - 복습할 때마다 다른 예문을 쓴다 (exampleIndex = 복습 횟수)
+ * - 힌트: det = 앞 글자 절반을 보여 주고 나머지만 쓰기 · length = 글자 수만 · none = 길이도 숨김 (설정)
+ */
+export function SpellingCard({ word, onDone, exampleIndex = 0, hint = 'det' }: { word: Word; onDone: (r: CardResult) => void; exampleIndex?: number; hint?: 'det' | 'length' | 'none' }) {
+  const t = targetOf(exampleAt(word, exampleIndex)?.en, word.lemma)
+  const shown = hint === 'det' ? Math.max(1, Math.min(t.target.length - 1, Math.floor(t.target.length / 2))) : 0
   const prefix = t.target.slice(0, shown)
   const rest = t.target.slice(shown)
   const accept = (v: string) => {
@@ -250,13 +255,21 @@ export function SpellingCard({ word, onDone }: { word: Word; onDone: (r: CardRes
       }}
     >
       <div className="flex flex-1 flex-col gap-5 px-4 pt-4">
-        <span className="text-sm text-muted-foreground">빈칸의 나머지 글자를 채우세요</span>
+        <span className="text-sm text-muted-foreground">{hint === 'det' ? '빈칸의 나머지 글자를 채우세요' : '빈칸에 들어갈 단어를 쓰세요'}</span>
         <TimerBar total={SPELL_LIMIT} left={left} />
         <Meaning word={word} className="text-lg" showMore={false} />
         <p className="font-word text-xl leading-loose">
           {t.before}
           <span className="font-bold">{prefix}</span>
-          <span className="inline-block min-w-16 border-b-2 border-primary px-1 font-bold text-primary">{typed || ' '}</span>
+          {hint === 'length' ? (
+            // 글자 수만: 남은 칸을 밑줄로, 친 글자는 그 앞에
+            <span className="inline-block font-bold tracking-[0.2em] text-primary">
+              {typed}
+              <span className="text-muted-foreground">{'_'.repeat(Math.max(0, rest.length - typed.length))}</span>
+            </span>
+          ) : (
+            <span className="inline-block min-w-16 border-b-2 border-primary px-1 font-bold text-primary">{typed || ' '}</span>
+          )}
           {t.after}
         </p>
         <Input
@@ -268,7 +281,7 @@ export function SpellingCard({ word, onDone }: { word: Word; onDone: (r: CardRes
           value={typed}
           onChange={(e) => setTyped(e.target.value)}
           className="font-word text-xl"
-          placeholder={`${prefix}…`}
+          placeholder={hint === 'det' ? `${prefix}…` : '단어 전체'}
         />
       </div>
       <div className="action-bar">

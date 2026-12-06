@@ -17,7 +17,7 @@ const TAG_KO = Object.fromEntries(TAGS.map((t) => [t.key, t.ko]))
 type PosFilter = 'n' | 'v' | 'adj' | 'adv' | 'etc'
 const POS_FILTERS: PosFilter[] = ['n', 'v', 'adj', 'adv', 'etc']
 const MAIN_POS = ['n', 'v', 'adj', 'adv']
-const SKILL_KO = { meaning: '뜻', spelling: '철자', listening: '듣기' } as const
+const SKILL_KO = { meaning: '뜻', spelling: '빈칸', listening: '듣기' } as const
 const STATE_KO = ['새 카드', '배우는 중', '복습', '다시 배우는 중']
 const fmtDate = (d: Date | number | null | undefined) => (d ? new Date(d).toLocaleDateString('ko-KR', { month: 'numeric', day: 'numeric' }) : '–')
 

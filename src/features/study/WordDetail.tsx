@@ -67,14 +67,14 @@ export function Meaning({ word, className = 'text-2xl', showMore = true }: { wor
 }
 
 /** 예문. 누르면 한글 해석이 펼쳐진다 (처음엔 영어로 먼저 이해해 보도록 숨김) */
-export function Sentence({ example, lemma }: { example: Example; lemma: string }) {
+export function Sentence({ example, lemma, small = false }: { example: Example; lemma: string; small?: boolean }) {
   const [open, setOpen] = useState(false)
   const t = targetOf(example.en, lemma)
   const canOpen = !!example.ko
   return (
     <div className="flex flex-col gap-2">
       <p
-        className={`font-word text-lg leading-relaxed ${canOpen ? 'cursor-pointer' : ''}`}
+        className={`font-word leading-relaxed ${small ? 'text-[15px] text-foreground/90' : 'text-lg'} ${canOpen ? 'cursor-pointer' : ''}`}
         onClick={() => canOpen && setOpen((o) => !o)}
       >
         {t.before}
@@ -105,13 +105,33 @@ export function Sentence({ example, lemma }: { example: Example; lemma: string }
   )
 }
 
-/** 그림 + 품사·뜻 + 예문(누르면 해석) + 연상 문장을 한 덩어리로 (이중 부호화) */
-export function WordDetail({ word }: { word: Word }) {
+/** 복습할 때마다 다른 예문 (복습 횟수로 돌아가며 고른다, 말해보카처럼 여러 문맥에서 보기) */
+export function exampleAt(word: Word, index = 0): Example | undefined {
+  const n = word.examples.length
+  return n ? word.examples[((index % n) + n) % n] : undefined
+}
+
+/**
+ * 그림 + 품사·뜻 + 예문(누르면 해석) + 연상 문장을 한 덩어리로 (이중 부호화)
+ * exampleIndex: 몇 번째 예문을 대표로 보여 줄지 (복습 횟수)
+ * allExamples: 나머지 예문도 아래에 「다른 예문」으로 (답한 뒤 보기)
+ */
+export function WordDetail({ word, exampleIndex = 0, allExamples = false }: { word: Word; exampleIndex?: number; allExamples?: boolean }) {
+  const main = exampleAt(word, exampleIndex)
+  const others = allExamples ? word.examples.filter((e) => e !== main) : []
   return (
     <div className="flex flex-col gap-4">
       {word.image && <MotionImage src={word.image.src} motion={word.motion} />}
       <Meaning word={word} />
-      {word.examples[0] && <Sentence example={word.examples[0]} lemma={word.lemma} />}
+      {main && <Sentence key={main.en} example={main} lemma={word.lemma} />}
+      {others.length > 0 && (
+        <div className="flex flex-col gap-3 border-t pt-4">
+          <span className="text-xs font-semibold text-muted-foreground">다른 예문</span>
+          {others.map((e) => (
+            <Sentence key={e.en} example={e} lemma={word.lemma} small />
+          ))}
+        </div>
+      )}
       {word.mnemonic && (
         <p className="rounded-md bg-secondary px-3 py-2 text-sm text-secondary-foreground">연상: {word.mnemonic}</p>
       )}
