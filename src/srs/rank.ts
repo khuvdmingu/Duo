@@ -2,6 +2,7 @@ import { db, getKV, setKV } from '@/db/db'
 import { LEVELS, type Level, type PlacementResult } from '@/data/types'
 import { KNOWN_STABILITY_DAYS } from '@/data/types'
 import { dayKey } from './streak'
+import { gradeOf } from './grades'
 
 /*
  * 내 어휘 위치 (게임처럼 보는 등급과 상위 %)
@@ -41,15 +42,9 @@ export const TIERS: Tier[] = [
   { key: 'diamond', name: '다이아', cefr: 'C2', emoji: 'gem-stone', from: 4500 },
 ]
 
-/** Milton 구간 (A2 와 B1 사이 2500–2750 은 「A2+」) */
+/** 어휘 등급 10단계 이름 (Milton 구간을 잘게 나눔: 입문·A1·A2·A2+·B1·B1+·B2·B2+·C1·C2) */
 export function cefrOf(words: number): string {
-  if (words < 1500) return 'A1'
-  if (words < 2500) return 'A2'
-  if (words < 2750) return 'A2+'
-  if (words < 3250) return 'B1'
-  if (words < 3750) return 'B2'
-  if (words < 4500) return 'C1'
-  return 'C2'
+  return gradeOf(words).label
 }
 
 /** 어휘량 → 비슷한 DET 점수 (CEFR 구간 경계를 이은 근사) */

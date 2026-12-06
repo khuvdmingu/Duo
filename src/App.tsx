@@ -10,6 +10,7 @@ import { WordsScreen } from '@/features/words/WordsScreen'
 import { DecisionsScreen } from '@/features/words/DecisionsScreen'
 import { RankScreen } from '@/features/rank/RankScreen'
 import { Study } from '@/features/study/Study'
+import { ListenScreen } from '@/features/listen/ListenScreen'
 import { getSettings } from '@/srs/session'
 import { speaker } from '@/speech/tts'
 import { setMuted } from '@/lib/sfx'
@@ -61,6 +62,8 @@ export default function App() {
       return <WordsScreen onExit={home} />
     case 'decisions':
       return <DecisionsScreen onExit={home} />
+    case 'listen':
+      return <ListenScreen onExit={home} />
     case 'rank':
       return <RankScreen onExit={home} onMeasure={() => setScreen('placement')} />
     default:

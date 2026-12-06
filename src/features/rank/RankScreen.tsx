@@ -1,11 +1,13 @@
 import { useEffect, useState } from 'react'
-import { ChevronRight, TrendingDown, TrendingUp } from 'lucide-react'
+import { ChevronRight, TrendingDown, TrendingUp, Volume2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Progress } from '@/components/ui/progress'
 import { TopBar } from '@/components/TopBar'
 import { Emoji } from '@/components/Emoji'
 import { cn } from '@/lib/utils'
 import { DET_MEAN, TIERS, computeRank, topPercentOfScore, type Rank } from '@/srs/rank'
+import { GRADES, gradeIndexOf } from '@/srs/grades'
+import { speaker } from '@/speech/tts'
 
 const GOAL_SCORE = 135
 
@@ -144,6 +146,8 @@ export function RankScreen({ onExit, onMeasure }: { onExit: () => void; onMeasur
           )}
         </section>
 
+        <GradeSection words={rank.words} />
+
         {rank.top !== null && <PercentBar me={rank.top} goal={goalTop} mean={meanTop} />}
 
         <section className="flex flex-col gap-2">
@@ -221,5 +225,81 @@ function Marker({ left, label, tone, below }: { left: string; label: string; ton
       <div className={cn('size-4 rounded-full border-2 border-background', tone === 'primary' ? 'bg-primary' : tone === 'warning' ? 'bg-warning' : 'bg-muted-foreground')} />
       <span className={cn('absolute left-1/2 -translate-x-1/2 whitespace-nowrap rounded-md px-2 py-0.5 text-xs font-semibold', color, below ? 'top-6' : 'bottom-6')}>{label}</span>
     </div>
+  )
+}
+
+/** 어휘 등급 10단계: 칸을 누르면 그 등급에서 할 수 있는 것과 예문 (예문 뜻은 눌러야 보임) */
+function GradeSection({ words }: { words: number }) {
+  const mine = gradeIndexOf(words)
+  const [sel, setSel] = useState(mine)
+  const [showKo, setShowKo] = useState(false)
+  const g = GRADES[sel]
+  const next = GRADES[sel + 1]
+  const state = sel === mine ? 'mine' : sel < mine ? 'past' : 'ahead'
+  return (
+    <section className="flex flex-col gap-3 rounded-xl border bg-card p-4 break-keep">
+      <div className="flex items-baseline justify-between">
+        <h3 className="text-sm font-semibold">어휘 등급</h3>
+        <span className="text-[13px] text-muted-foreground">
+          10단계 중 <b className="text-foreground tabular-nums">{mine + 1}</b>단계
+        </span>
+      </div>
+      {/* 10칸 사다리: 지나온 칸은 채우고, 지금 칸은 진하게 */}
+      <div className="grid grid-cols-10 gap-1" role="tablist" aria-label="어휘 등급 10단계">
+        {GRADES.map((x, i) => (
+          <button
+            key={x.label}
+            role="tab"
+            aria-selected={i === sel}
+            onClick={() => {
+              setSel(i)
+              setShowKo(false)
+            }}
+            className="flex flex-col items-center gap-1 py-1"
+          >
+            <span
+              className={cn(
+                'h-2 w-full rounded-full transition-colors',
+                i < mine ? 'bg-primary/45' : i === mine ? 'bg-primary' : 'bg-muted',
+                i === sel && 'outline-2 outline-offset-2 outline-primary',
+              )}
+            />
+            <span className={cn('text-[11px] leading-4 tabular-nums', i === sel ? 'font-bold text-foreground' : 'text-muted-foreground')}>{x.label}</span>
+          </button>
+        ))}
+      </div>
+      <div key={sel} className="card-in flex flex-col gap-2 rounded-lg bg-secondary/50 p-4">
+        <div className="flex items-center gap-2">
+          <span className="rounded-full bg-primary px-3 py-0.5 text-sm font-bold text-primary-foreground">{g.label}</span>
+          <span className="text-[15px] font-semibold">{g.title}</span>
+        </div>
+        <p className="text-[13px] font-semibold text-muted-foreground">
+          {state === 'mine'
+            ? next
+              ? `지금 내 등급 · ${next.label}까지 ${(next.from - words).toLocaleString()}단어`
+              : '지금 내 등급 · 가장 높은 등급'
+            : state === 'past'
+              ? '지나온 등급'
+              : `앞으로 갈 등급 · ${(g.from - words).toLocaleString()}단어 남음`}
+        </p>
+        <p className="text-[15px] leading-6">{g.can}</p>
+        {g.det && <p className="text-[13px] text-muted-foreground">{g.det}</p>}
+        <div className="mt-1 flex flex-col gap-1 rounded-md bg-card p-3">
+          <div className="flex items-start gap-2">
+            <p className="flex-1 font-word text-[15px] leading-6">{g.example.en}</p>
+            <button aria-label="예문 듣기" className="-mt-1 -mr-1 rounded-full p-2 text-muted-foreground active:bg-muted" onClick={() => void speaker.speak(g.example.en)}>
+              <Volume2 className="size-4" />
+            </button>
+          </div>
+          {showKo ? (
+            <p className="text-[13px] leading-5 text-muted-foreground">{g.example.ko}</p>
+          ) : (
+            <button className="self-start text-[13px] font-semibold text-primary" onClick={() => setShowKo(true)}>
+              뜻 보기
+            </button>
+          )}
+        </div>
+      </div>
+    </section>
   )
 }

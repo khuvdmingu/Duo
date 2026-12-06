@@ -18,6 +18,8 @@ export interface VoiceInfo {
 export interface Speaker {
   available(): boolean
   speak(text: string, rate?: number): Promise<void>
+  /** 한국어로 읽기 (듣기 모드에서 뜻 읽어 주기) */
+  speakKo(text: string, rate?: number): Promise<void>
   stop(): void
   voices(): Promise<VoiceInfo[]>
   /** 이름이 없으면 가장 자연스러운 음성 */
@@ -93,6 +95,24 @@ class WebSpeaker implements Speaker {
     })
   }
 
+  speakKo(text: string, rate = 1) {
+    return new Promise<void>((resolve) => {
+      if (!this.available()) return resolve()
+      speechSynthesis.cancel()
+      const u = new SpeechSynthesisUtterance(text)
+      u.lang = 'ko-KR'
+      const ko = speechSynthesis
+        .getVoices()
+        .filter((v) => v.lang.toLowerCase().replace('_', '-').startsWith('ko'))
+        .sort((a, b) => voiceScore(b) - voiceScore(a))[0]
+      if (ko) u.voice = ko
+      u.rate = rate
+      u.onend = () => resolve()
+      u.onerror = () => resolve()
+      speechSynthesis.speak(u)
+    })
+  }
+
   stop() {
     if (this.available()) speechSynthesis.cancel()
   }
@@ -135,6 +155,15 @@ class NativeSpeaker implements Speaker {
       await TextToSpeech.speak({ text, lang: v?.lang.replace('_', '-') ?? 'en-US', rate, pitch: 1, volume: 1, ...(v ? { voice: v.index } : {}) })
     } catch {
       // TTS 엔진이 없거나 영어 음성이 없으면 조용히 넘어간다
+    }
+  }
+
+  async speakKo(text: string, rate = 1) {
+    try {
+      await TextToSpeech.stop()
+      await TextToSpeech.speak({ text, lang: 'ko-KR', rate, pitch: 1, volume: 1 })
+    } catch {
+      // 한국어 음성이 없으면 건너뛴다
     }
   }
 

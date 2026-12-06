@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { BarChart3, BookOpenCheck, ChevronRight, Download, Library, Settings as SettingsIcon, ShieldAlert } from 'lucide-react'
+import { BarChart3, Bell, BookOpenCheck, ChevronRight, Download, Library, Settings as SettingsIcon, ShieldAlert } from 'lucide-react'
 import { Emoji } from '@/components/Emoji'
 import { cheer, quoteOfDay } from '@/data/quotes'
 import { RankCard } from '@/features/rank/RankScreen'
@@ -22,8 +22,9 @@ import { POS_KO } from '@/features/study/WordDetail'
 import { checkForUpdate, type UpdateInfo } from '@/native/update'
 import { exportBackup } from '@/backup/backup'
 import { db } from '@/db/db'
+import { AttendanceSheet, UpdatesSheet, checkAttendance, hasUnseenChanges, type Attendance } from './HomeSheets'
 
-export type Screen = 'home' | 'study' | 'placement' | 'screening' | 'add' | 'settings' | 'stats' | 'words' | 'decisions' | 'rank'
+export type Screen = 'home' | 'study' | 'placement' | 'screening' | 'add' | 'settings' | 'stats' | 'words' | 'decisions' | 'rank' | 'listen'
 
 interface HomeData {
   s: Settings
@@ -48,6 +49,9 @@ export function Home({ go, onStudy, onQuick }: { go: (s: Screen) => void; onStud
   const [backupMsg, setBackupMsg] = useState('')
   const [starting, setStarting] = useState(false)
   const [showKo, setShowKo] = useState(false)
+  const [att, setAtt] = useState<Attendance | null>(null)
+  const [news, setNews] = useState(false)
+  const [unseen, setUnseen] = useState(false)
 
   useEffect(() => {
     ;(async () => {
@@ -71,6 +75,9 @@ export function Home({ go, onStudy, onQuick }: { go: (s: Screen) => void; onStud
       })
       const rank = await computeRank()
       setD({ s, goal, due, newToday, newTarget: nt.value, tooMuch: nt.tooMuch, days, best, lastPlacement: placements.at(-1) ?? null, backupDays, picked, rank })
+      // 하루 처음이면 출석 도장, 새 업데이트 소식이 있으면 종에 점
+      void checkAttendance(days).then((a) => a && setAtt(a))
+      void hasUnseenChanges().then(setUnseen)
 
       // 홈 화면 위젯(안드로이드 앱)에 오늘 숫자와 「오늘의 단어」를 넘긴다
       const left = Math.max(0, nt.value - newToday)
@@ -119,6 +126,10 @@ export function Home({ go, onStudy, onQuick }: { go: (s: Screen) => void; onStud
           <span className="flex items-center gap-1 rounded-full bg-warning/15 py-1 pr-3 pl-2 text-sm font-bold text-warning">
             <Emoji name="fire" className="size-5" /> {streak}
           </span>
+          <Button variant="ghost" size="icon" aria-label={unseen ? '업데이트 소식 (새 소식 있음)' : '업데이트 소식'} className="relative" onClick={() => setNews(true)}>
+            <Bell />
+            {unseen && <span className="absolute top-2 right-2 size-2 rounded-full bg-danger ring-2 ring-background" />}
+          </Button>
           <Button variant="ghost" size="icon" aria-label="단어장" onClick={() => go('words')}>
             <Library />
           </Button>
@@ -260,6 +271,9 @@ export function Home({ go, onStudy, onQuick }: { go: (s: Screen) => void; onStud
       <div className="action-bar">
         <div className="flex gap-3">
           {/* 짧게 자주 (말해보카): 복습 10장, 지하철 한두 정거장 */}
+          <Button size="lg" variant="outline" className="shrink-0 gap-1 pr-5 pl-4" onClick={() => go('listen')} aria-label="듣기 모드: 단어·뜻·예문을 읽어 줘요">
+            <Emoji name="headphone" className="size-6" /> 듣기
+          </Button>
           <Button size="lg" variant="outline" className="shrink-0 gap-1 pr-5 pl-4" onClick={onQuick} aria-label="1분 퀴즈: 복습 10장">
             <Emoji name="high-voltage" className="size-6" /> 1분
           </Button>
@@ -268,6 +282,15 @@ export function Home({ go, onStudy, onQuick }: { go: (s: Screen) => void; onStud
           </Button>
         </div>
       </div>
+      {att && !starting && <AttendanceSheet att={att} streak={streak} onClose={() => setAtt(null)} />}
+      {news && (
+        <UpdatesSheet
+          onClose={() => {
+            setNews(false)
+            setUnseen(false)
+          }}
+        />
+      )}
       {starting && (
         <StartSheet
           due={d.due}
