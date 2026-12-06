@@ -31,7 +31,7 @@ const POS = ['Top-left', 'Top-right', 'Bottom-left', 'Bottom-right']
 
 function queue() {
   const info = new Map(JSON.parse(fs.readFileSync(path.join(ROOT, 'src', 'data', 'oxford.generated.json'), 'utf8')).words.map((w) => [w.id, w]))
-  const levels = ['B2', 'C1']
+  const levels = ['B2', 'C1', 'B1']
   return [...readLexicon().values()]
     .filter((r) => r.scene && !r.scene.weak && levels.includes(info.get(r.id)?.level))
     .filter((r) => !r.image || r.image.status === 'none' || r.image.status === 'queued' || r.image.status === 'redo')
