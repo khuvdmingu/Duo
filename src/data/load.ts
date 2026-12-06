@@ -81,6 +81,7 @@ export function markTarget(sentence: string, lemma: string): string {
 
 /* ---------------- Oxford 5000 ---------------- */
 
+/** 빌드가 만든 oxford.generated.json 의 한 단어 (Oxford 수준 + 단어 원본 DB) */
 interface OxWord {
   id: string
   lemma: string
@@ -89,9 +90,11 @@ interface OxWord {
   list: '3000' | '5000'
   note?: string
   rank: number
-  senses?: string
-  example?: string
-  exampleKo?: string
+  senses?: { ko: string; pos?: string }[]
+  examples?: Example[]
+  tags?: string[]
+  motion?: string
+  imageStatus?: string
 }
 
 let oxLoading: Promise<void> | null = null
@@ -112,13 +115,17 @@ export function ensureOxford(): Promise<void> {
       const adds: Word[] = []
       for (const o of data.words) {
         const pos = o.pos[0]
-        const content = o.senses ? parseSenses(o.senses, pos) : null
-        const ex: Example[] = o.example ? [{ en: o.example, ko: o.exampleKo || undefined }] : []
+        const content = o.senses?.length
+          ? { ko: o.senses[0].ko, moreSenses: o.senses.length > 1 ? o.senses.slice(1).map((s) => (s.pos && s.pos !== pos ? s : { ko: s.ko })) : undefined }
+          : null
+        const ex: Example[] = o.examples ?? []
+        const extra = { posList: o.pos, tags: o.tags ?? [], motion: o.motion }
         const old = existing.get(o.id)
         if (old) {
           const keepUser = old.examples.filter((e) => !ex.some((x) => x.en === e.en))
           await db.words.update(o.id, {
             level: o.level,
+            ...extra,
             source: old.source === 'user' ? 'user' : 'oxford',
             // 아직 안 배운 시작용 단어는 Oxford 단어와 같은 순서 규칙(수준별로 고르게 섞음)을 따른다
             ...(old.status === 'new' && old.source === 'seed' ? { priority: basePriority(o.level, o.rank, DEFAULT_SETTINGS.goalLevels) } : {}),
@@ -131,6 +138,7 @@ export function ensureOxford(): Promise<void> {
             id: o.id,
             lemma: o.lemma,
             pos,
+            ...extra,
             level: o.level,
             ko: content?.ko ?? '',
             moreSenses: content?.moreSenses,

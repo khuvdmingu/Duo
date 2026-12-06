@@ -9,14 +9,16 @@ Duolingo English Test(DET) 대비용 개인 단어 앱. 사용자는 나 한 명
 
 ## 단어 데이터
 
+- **단어 원본 DB**: `data/lexicon/words.jsonl` — 우리가 만든 단어 정보의 유일한 원본 (단어 하나가 한 줄, id 순).
+  품사 목록·뜻(많이 쓰는 순)·예문·해석·태그·움직임·그림 장면 설명(누가 썼는지)·그림 상태·출처가 들어 있다.
+  스키마는 [`data/lexicon/SCHEMA.md`](data/lexicon/SCHEMA.md), 태그는 `tags.json`, 움직임 틀은 `motions.json`.
+- 고치기·가공: `node scripts/lexicon.mjs validate | stats | export-csv | import-csv | import-content | import-scenes | set-images | todo`
+  (스프레드시트로 내보내 고친 뒤 되돌려 넣을 수 있다)
 - **Oxford 의 수준 분류는 저장소에 넣지 않는다.** 빌드할 때 `scripts/build-words.mjs` 가 공식 PDF 를 받아
-  `pdftotext` + `scripts/parse_oxford.py` 로 단어·품사·수준을 뽑는다 (`data/raw/`, 저장소 밖).
-- 한글 뜻·예문·해석은 우리가 만든 것이라 저장소에 있다: `data/content/*.tsv`
-  (`id|뜻(많이 쓰는 순, ;로 나눔, 다른 품사는 n: 등)|예문([목표 단어])|예문 해석`)
-- 둘을 합쳐 `src/data/oxford.generated.json` 을 만들고(저장소 밖), 앱은 처음 열 때 DB 에 넣는다.
-  이미 배우던 단어는 뜻·수준만 고치고 진도는 그대로 둔다.
+  pdf.js(`scripts/pdf-to-text.mjs`) + `scripts/parse_oxford.py` 로 단어·품사·수준을 뽑아 단어 DB 와 합친다
+  → `src/data/oxford.generated.json` (저장소 밖). 빌드 전에 단어 DB 점검을 돌려 문제가 있으면 멈춘다.
+- 앱은 처음 열 때 이 파일을 기기 DB 에 넣는다. 이미 배우던 단어는 뜻·수준·태그만 고치고 진도는 그대로, 단어장에서 직접 고친 뜻은 덮어쓰지 않는다.
 - 뜻이 아직 없는 단어는 새 단어로 나오지 않는다 (거르기·어휘량 재기에는 나옴).
-  `node scripts/build-words.mjs --todo 400` 으로 뜻이 없는 목표 단어 목록을 `data/todo/` 에 뽑는다.
 
 ## 학습 기록 백업
 

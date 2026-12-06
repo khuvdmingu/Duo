@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "note": "단어 그림에 얹는 움직임 틀. 그림 전체를 움직이거나(whole) 그림 위에 움직이는 표시를 얹는다(overlay). 단어마다 하나만, 뜻을 돕는 경우에만 붙인다. 새 틀은 끝에 더하고 key 는 바꾸지 않는다.",
+  "presets": [
+    { "key": "rise", "ko": "오르기", "kind": "overlay", "desc": "an arrow or line climbing upward", "for": "increase, grow, rise, improve, advance" },
+    { "key": "fall", "ko": "내려가기", "kind": "overlay", "desc": "an arrow or line going down", "for": "decrease, decline, drop, reduce, diminish" },
+    { "key": "wave", "ko": "출렁이기", "kind": "whole", "desc": "the picture gently bobs up and down", "for": "fluctuate, vary, float, swing, hesitate" },
+    { "key": "expand", "ko": "커지기", "kind": "whole", "desc": "the picture slowly zooms out from its centre and settles", "for": "expand, spread, enlarge, extend, inflate" },
+    { "key": "shrink", "ko": "작아지기", "kind": "whole", "desc": "the picture slowly shrinks toward its centre", "for": "shrink, contract, compress, narrow" },
+    { "key": "shake", "ko": "떨기", "kind": "whole", "desc": "short quick shakes", "for": "furious, tremble, shock, panic, crack" },
+    { "key": "drop", "ko": "툭 떨어지기", "kind": "whole", "desc": "the picture drops slightly and bounces once", "for": "collapse, fall, crash, sink" },
+    { "key": "pulse", "ko": "두근거리기", "kind": "whole", "desc": "a soft heartbeat-like scale pulse", "for": "emphasize, vital, alarm, excite, urgent" },
+    { "key": "spin", "ko": "돌기", "kind": "overlay", "desc": "a circular arrow turning", "for": "rotate, cycle, revolve, circulate, convert" },
+    { "key": "merge", "ko": "모이기", "kind": "overlay", "desc": "arrows from the sides meeting in the middle", "for": "combine, merge, integrate, unite, gather" },
+    { "key": "split", "ko": "갈라지기", "kind": "overlay", "desc": "arrows moving apart from the middle", "for": "separate, divide, split, distribute, isolate" },
+    { "key": "ripple", "ko": "퍼져 나가기", "kind": "overlay", "desc": "rings spreading out from a point", "for": "influence, spread, impact, broadcast, infect" },
+    { "key": "glow", "ko": "빛나기", "kind": "overlay", "desc": "a soft light breathing in and out", "for": "precious, inspire, realise, idea, hope" },
+    { "key": "pan", "ko": "훑어보기", "kind": "whole", "desc": "a slow sideways pan across the scene", "for": "survey, scan, explore, broadly, overview" }
+  ],
+  "default": "모든 그림은 뜻이 펼쳐질 때 아주 느린 줌·팬이 기본으로 들어간다(움직임 줄이기 설정을 지킨다). 위 틀은 그 위에 더하는 것이다."
+}

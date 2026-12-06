@@ -1,0 +1,23 @@
+{
+  "version": 1,
+  "note": "단어 태그 목록. 단어마다 주제 태그 1~3개 + 성격 태그(있으면). 새 태그는 끝에 더하고, key 는 바꾸지 않는다.",
+  "topics": [
+    { "key": "campus", "ko": "학교·공부", "desc": "school, university, classes, research, exams" },
+    { "key": "work", "ko": "일·경제", "desc": "jobs, business, money, trade, industry" },
+    { "key": "science", "ko": "과학·기술", "desc": "science, technology, computers, engineering" },
+    { "key": "health", "ko": "건강·의학", "desc": "body, illness, medicine, fitness" },
+    { "key": "society", "ko": "사회·정치·법", "desc": "government, law, crime, public issues, history" },
+    { "key": "nature", "ko": "자연·환경", "desc": "animals, plants, weather, environment, geography" },
+    { "key": "daily", "ko": "일상·생활", "desc": "home, food, shopping, travel, places, objects" },
+    { "key": "culture", "ko": "문화·여가", "desc": "art, media, entertainment, sports, religion" },
+    { "key": "feeling", "ko": "감정·성격·태도", "desc": "emotions, personality, attitudes, behaviour" },
+    { "key": "thinking", "ko": "생각·논리·말", "desc": "reasoning, ideas, language, communication, argument" },
+    { "key": "change", "ko": "변화·양·정도", "desc": "increase, decrease, amount, size, degree, time" },
+    { "key": "relation", "ko": "관계·연결·비교", "desc": "connection, comparison, cause and effect, between people or things" }
+  ],
+  "traits": [
+    { "key": "abstract", "ko": "추상어", "desc": "an idea or quality rather than a thing you can see" },
+    { "key": "academic", "ko": "학술어", "desc": "common in academic reading and writing (lectures, papers, reports)" },
+    { "key": "function", "ko": "기능어", "desc": "linking or grammar word: conjunction, preposition, discourse adverb" }
+  ]
+}

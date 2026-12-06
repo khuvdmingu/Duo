@@ -1,0 +1,168 @@
+// 단어 원본 DB(data/lexicon/words.jsonl) 읽기·쓰기·점검. 스키마는 data/lexicon/SCHEMA.md
+import fs from 'node:fs'
+import path from 'node:path'
+import { fileURLToPath } from 'node:url'
+
+export const ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url)))
+export const LEX_DIR = path.join(ROOT, 'data', 'lexicon')
+export const LEX_FILE = path.join(LEX_DIR, 'words.jsonl')
+export const POS = ['n', 'v', 'adj', 'adv', 'prep', 'conj', 'pron', 'det', 'exclam', 'num', 'phr']
+export const SCENE_BY = ['sonnet-5.5', 'opus-5.5', 'fable-5.2', 'user']
+export const IMAGE_STATUS = ['none', 'queued', 'done', 'redo', 'skip']
+// 한 줄 안 키 순서 (git diff 가 흔들리지 않게 고정)
+const KEYS = ['id', 'lemma', 'pos', 'senses', 'examples', 'tags', 'motion', 'scene', 'image', 'notes', 'by']
+
+export const today = () => new Date().toISOString().slice(0, 10)
+
+export function loadTags() {
+  const t = JSON.parse(fs.readFileSync(path.join(LEX_DIR, 'tags.json'), 'utf8'))
+  return new Set([...t.topics, ...t.traits].map((x) => x.key))
+}
+
+export function loadMotions() {
+  const m = JSON.parse(fs.readFileSync(path.join(LEX_DIR, 'motions.json'), 'utf8'))
+  return new Set(m.presets.map((x) => x.key))
+}
+
+/** 빈 레코드 (모든 키를 늘 갖게 해서 가공할 때 칸이 흔들리지 않게) */
+export function blank(id) {
+  const [lemma, pos] = id.split('#')
+  return {
+    id,
+    lemma,
+    pos: [pos],
+    senses: [],
+    examples: [],
+    tags: [],
+    motion: null,
+    scene: null,
+    image: null,
+    notes: '',
+    by: { content: null, at: null, edited: false },
+  }
+}
+
+export function normalize(r) {
+  const out = {}
+  const b = blank(r.id)
+  for (const k of KEYS) out[k] = r[k] === undefined ? b[k] : r[k]
+  // 정의되지 않은 키(확장 필드)는 뒤에 그대로 둔다
+  for (const k of Object.keys(r)) if (!KEYS.includes(k)) out[k] = r[k]
+  return out
+}
+
+export function readLexicon() {
+  const map = new Map()
+  if (!fs.existsSync(LEX_FILE)) return map
+  const lines = fs.readFileSync(LEX_FILE, 'utf8').split('\n')
+  lines.forEach((line, i) => {
+    if (!line.trim()) return
+    let r
+    try {
+      r = JSON.parse(line)
+    } catch (e) {
+      throw new Error(`words.jsonl ${i + 1}째 줄이 JSON 이 아님: ${e.message}`)
+    }
+    map.set(r.id, normalize(r))
+  })
+  return map
+}
+
+export function writeLexicon(map) {
+  const rows = [...map.values()].map(normalize).sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))
+  fs.mkdirSync(LEX_DIR, { recursive: true })
+  fs.writeFileSync(LEX_FILE, rows.map((r) => JSON.stringify(r)).join('\n') + '\n')
+  return rows.length
+}
+
+/** "뜻1; 뜻2; n:뜻3" → [{ko}, {ko}, {ko, pos:'n'}] (주품사와 같은 품사는 pos 를 적지 않는다) */
+export function parseSenses(text, mainPos) {
+  return text
+    .split(';')
+    .map((s) => s.trim())
+    .filter(Boolean)
+    .map((s) => {
+      const m = s.match(/^([a-z]+):\s*(.+)$/)
+      if (m && POS.includes(m[1])) return m[1] === mainPos ? { ko: m[2] } : { ko: m[2], pos: m[1] }
+      return { ko: s }
+    })
+}
+
+export function sensesToText(senses) {
+  return senses.map((s) => (s.pos ? `${s.pos}:${s.ko}` : s.ko)).join('; ')
+}
+
+/** 점검: 문제 목록을 돌려준다 */
+export function validate(map) {
+  const tags = loadTags()
+  const motions = loadMotions()
+  const problems = []
+  for (const r of map.values()) {
+    const p = (msg) => problems.push(`${r.id}: ${msg}`)
+    if (!/^[^#]+#[a-z]+(#.+)?$/.test(r.id)) p('id 형식이 표제어#품사[#구분] 이 아님')
+    if (r.lemma !== r.id.split('#')[0]) p(`lemma(${r.lemma}) 가 id 와 다름`)
+    if (!Array.isArray(r.pos) || !r.pos.length || r.pos.some((x) => !POS.includes(x))) p(`pos 가 이상함: ${JSON.stringify(r.pos)}`)
+    if (!r.senses.length) p('뜻이 없음')
+    for (const s of r.senses) {
+      if (!s.ko?.trim()) p('빈 뜻')
+      if (s.pos && !POS.includes(s.pos)) p(`뜻의 품사 ${s.pos} 를 모름`)
+      if (/[A-Za-z]{3,}/.test((s.ko ?? '').replace(/\([^)]*\)/g, ''))) p(`뜻에 영어가 섞임: ${s.ko}`)
+    }
+    for (const e of r.examples) {
+      const br = e.en?.match(/\[[^\]]+\]/g) ?? []
+      if (br.length !== 1) p(`예문 괄호가 ${br.length}개: ${e.en}`)
+      if (e.ko && /[[\]]/.test(e.ko)) p('해석에 괄호가 남음')
+    }
+    for (const t of r.tags) if (!tags.has(t)) p(`모르는 태그 ${t}`)
+    if (r.motion && !motions.has(r.motion)) p(`모르는 움직임 ${r.motion}`)
+    if (r.scene) {
+      if (!r.scene.text?.trim()) p('장면 설명이 비었음')
+      if (!SCENE_BY.includes(r.scene.by)) p(`장면 작성자 ${r.scene.by} 를 모름`)
+    }
+    if (r.image && !IMAGE_STATUS.includes(r.image.status)) p(`그림 상태 ${r.image.status} 를 모름`)
+  }
+  return problems
+}
+
+/* ---------- 작은 CSV (Excel 호환: BOM, 큰따옴표) ---------- */
+
+export function toCsv(rows) {
+  const esc = (v) => {
+    const s = v == null ? '' : String(v)
+    return /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s
+  }
+  return '﻿' + rows.map((r) => r.map(esc).join(',')).join('\r\n') + '\r\n'
+}
+
+export function parseCsv(text) {
+  text = text.replace(/^﻿/, '')
+  const rows = []
+  let row = []
+  let cell = ''
+  let q = false
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i]
+    if (q) {
+      if (c === '"' && text[i + 1] === '"') {
+        cell += '"'
+        i++
+      } else if (c === '"') q = false
+      else cell += c
+    } else if (c === '"') q = true
+    else if (c === ',') {
+      row.push(cell)
+      cell = ''
+    } else if (c === '\n' || c === '\r') {
+      if (c === '\r' && text[i + 1] === '\n') i++
+      row.push(cell)
+      rows.push(row)
+      row = []
+      cell = ''
+    } else cell += c
+  }
+  if (cell || row.length) {
+    row.push(cell)
+    rows.push(row)
+  }
+  return rows.filter((r) => r.some((c) => c !== ''))
+}
