@@ -9,7 +9,7 @@ import type { CardRow, Settings, Word } from '@/data/types'
 import { applyReview, buildQueue, getSettings, introduceWord, restoreSnapshot, shuffle, takeSnapshot, type QueueItem, type UndoSnapshot } from '@/srs/session'
 import { markTodayDone, recordAnswer, recordNewWord, unrecordAnswer, unrecordNewWord, unrecordSession } from '@/srs/streak'
 import { Emoji } from '@/components/Emoji'
-import { KiwiSprite } from '@/components/KiwiSprite'
+import { KiwiStage } from '@/components/KiwiStage'
 import { computeRank, type Rank } from '@/srs/rank'
 import { RankDelta } from '@/features/rank/RankScreen'
 import { autoBackup } from '@/backup/backup'
@@ -260,7 +260,7 @@ export function Study({ onExit, onDecisions, newCount, quick }: { onExit: () => 
     return (
       <div className="flex min-h-full flex-col">
         <div className="flex flex-1 flex-col items-center justify-center gap-4 px-8 text-center">
-          <KiwiSprite act="breath" height={96} />
+          <KiwiStage count={1} mood="breath" height={104} className="max-w-60" />
           <h2 className="text-xl font-bold">지금 풀 카드가 없어요</h2>
           <p className="text-[15px] leading-relaxed text-muted-foreground">
             {quick ? '오늘 복습은 다 했어요. 「오늘 학습 시작」에서 새 단어를 배우면 여기에 쌓여요.' : '오늘 복습과 새 단어를 다 했어요. 내일 다시 만나요.'}

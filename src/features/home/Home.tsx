@@ -4,7 +4,7 @@ import { Emoji } from '@/components/Emoji'
 import { cheer, quoteOfDay } from '@/data/quotes'
 import { RankCard } from '@/features/rank/RankScreen'
 import { StartSheet } from '@/features/study/StartSheet'
-import { KiwiSprite } from '@/components/KiwiSprite'
+import { KiwiStage } from '@/components/KiwiStage'
 import { slotAt, slotOfTime, slotsLeftToday } from '@/lib/slots'
 import { computeRank, type Rank } from '@/srs/rank'
 import { Button } from '@/components/ui/button'
@@ -107,6 +107,8 @@ export function Home({ go, onStudy, onQuick }: { go: (s: Screen) => void; onStud
   const c = cheer({ allDone: d.due === 0 && newLeft === 0, cardsToday: today?.cards ?? 0, streak, slot: slotAt()?.key ?? null })
   // 오늘 남은 새 단어를 남은 시간대(출근길·점심·퇴근길)에 고르게 나눈다
   const suggested = Math.ceil(newLeft / slotsLeftToday())
+  const dayIndex = Math.floor((Date.now() - new Date().getTimezoneOffset() * 60_000) / 86_400_000)
+  const kiwiCount = c.kiwi === 'gladhop' ? 3 : dayIndex % 3 === 0 ? 3 : 1
   const dateLabel = new Date().toLocaleDateString('ko-KR', { month: 'long', day: 'numeric', weekday: 'short' })
 
   return (
@@ -130,9 +132,8 @@ export function Home({ go, onStudy, onQuick }: { go: (s: Screen) => void; onStud
       </header>
 
       <div className="flex flex-1 flex-col gap-3 px-4 pb-4">
-        <div className="flex items-end gap-2">
-          <KiwiSprite act={c.kiwi} height={80} className="-mb-1" />
-          <figure className="relative mb-2 flex-1 rounded-2xl rounded-bl-sm border bg-card px-4 py-3">
+        <div className="flex flex-col">
+          <figure className="relative rounded-2xl border bg-card px-4 py-3">
             <p className="text-[17px] leading-6 font-bold">{c.text}</p>
             {/* 명언은 영어로, 누르면 해석 */}
             <button onClick={() => setShowKo((v) => !v)} className="mt-2 block text-left" aria-expanded={showKo}>
@@ -144,6 +145,8 @@ export function Home({ go, onStudy, onQuick }: { go: (s: Screen) => void; onStud
               )}
             </button>
           </figure>
+          {/* 키위 무대: 오늘 몫을 다 했으면 셋이 축하, 아니면 대개 하나 (사흘에 한 번은 셋이 나들이). 누르면 폴짝 */}
+          <KiwiStage count={kiwiCount} mood={c.kiwi} height={88} className="-mt-1" />
         </div>
         {update && (
           <a

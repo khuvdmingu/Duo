@@ -1,0 +1,310 @@
+import { useEffect, useRef } from 'react'
+import acts from '@/data/kiwi-acts.json'
+
+/*
+ * 키위 무대: 사용자의 키위 게임(kiwi-footprints)의 키위를 그대로 옮겨, 몇 마리가 걸어 다니고 콕 쪼고 폴짝 뛴다.
+ * - 몸: 게임의 kiwi.webp (public/kiwi/body.webp). 동작: 게임 동작 띠 그림(절반 크기) — 자리 맞춤(ox·oy·dw·dh)은 게임과 같은 방식
+ * - 다리·발: 게임처럼 코드로 그린다 (주황 막대 + 앞으로 펼친 세 발가락), 걸을 때 번갈아 든다
+ * - 누르면 그 키위가 폴짝 뛰고 동작을 한다. 「움직임 줄이기」면 가만히 서 있다. 화면에 안 보이면 멈춘다
+ */
+export type KiwiAct = keyof typeof acts
+type Act = (typeof acts)[KiwiAct]
+
+const LEG = '#E8972E' // 게임 tokens.beak
+const HIP: [number, number] = [0.02, -0.15]
+const HOP = 0.42
+const BASE = import.meta.env.BASE_URL
+
+interface Spr {
+  img: HTMLImageElement
+  x: number
+  y: number
+  w: number
+  h: number
+  tilt: number
+}
+
+interface Agent {
+  x: number
+  face: 1 | -1
+  state: 'idle' | 'walk' | 'peck' | 'act' | 'hop'
+  t: number // 이 상태에서 지난 시간
+  until: number // idle 이 끝나는 시간
+  to: number // walk 목표 x
+  phase: number
+  act: KiwiAct
+  seed: number
+}
+
+const imgCache = new Map<string, Promise<HTMLImageElement>>()
+function load(src: string) {
+  if (!imgCache.has(src))
+    imgCache.set(
+      src,
+      new Promise((res, rej) => {
+        const im = new Image()
+        im.onload = () => res(im)
+        im.onerror = rej
+        im.src = src
+      }),
+    )
+  return imgCache.get(src)!
+}
+
+/** 게임의 setKiwiSprite 와 같은 셈: 몸 그림 알파를 훑어 꼬리~부리 = 1.21k 로 맞추고, 몸 바닥을 땅 위 0.12k 에 */
+function measure(img: HTMLImageElement): Spr {
+  const w = img.naturalWidth
+  const h = img.naturalHeight
+  const c = document.createElement('canvas')
+  c.width = w
+  c.height = h
+  const g = c.getContext('2d', { willReadFrequently: true })!
+  g.drawImage(img, 0, 0)
+  const a = g.getImageData(0, 0, w, h).data
+  const on = (x: number, y: number) => a[(y * w + x) * 4 + 3] > 60
+  let x0 = w,
+    x1 = 0,
+    y1 = 0,
+    tipY = 0
+  for (let y = 0; y < h; y += 2)
+    for (let x = 0; x < w; x += 2)
+      if (on(x, y)) {
+        if (x < x0) x0 = x
+        if (x > x1) {
+          x1 = x
+          tipY = y
+        }
+        if (y > y1) y1 = y
+      }
+  let sx = 0,
+    n = 0
+  for (let y = y1 - Math.round(h * 0.02); y <= y1; y++) for (let x = x0; x <= x1; x++) if (on(x, y)) (sx += x), n++
+  const xb = n ? sx / n : (x0 + x1) / 2
+  const sc = 1.21 / Math.max(1, x1 - x0)
+  const BOT = -0.12
+  const bx = (x1 - xb) * sc - HIP[0]
+  const by = BOT - (y1 - tipY) * sc - HIP[1]
+  const R = Math.hypot(bx, by)
+  const tilt = Math.asin(Math.min(0.95, -HIP[1] / R)) + Math.atan2(-by, bx)
+  return { img, x: -xb * sc, y: BOT - y1 * sc, w: w * sc, h: h * sc, tilt }
+}
+
+const rnd = (s: number) => {
+  const x = Math.sin(s * 9301 + 49297) * 233280
+  return x - Math.floor(x)
+}
+
+export function KiwiStage({ count = 1, mood = 'breath', height = 96, className }: { count?: number; mood?: KiwiAct; height?: number; className?: string }) {
+  const ref = useRef<HTMLCanvasElement>(null)
+  const moodRef = useRef(mood)
+  moodRef.current = mood
+
+  useEffect(() => {
+    const cv = ref.current
+    if (!cv) return
+    const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+    let raf = 0
+    let alive = true
+    let spr: Spr | null = null
+    const sheets = new Map<KiwiAct, HTMLImageElement>()
+    let agents: Agent[] = []
+    let last = performance.now()
+
+    const size = () => {
+      const d = Math.min(2, window.devicePixelRatio || 1)
+      const W = cv.clientWidth || 300
+      cv.width = Math.round(W * d)
+      cv.height = Math.round(height * d)
+      return { W: cv.width, H: cv.height, d }
+    }
+    let dim = size()
+    const k = () => dim.H * 0.62 // 키위 크기 (꼬리~부리 1.21k)
+    const ground = () => dim.H * 0.94
+
+    const newIdle = (a: Agent) => {
+      a.state = 'idle'
+      a.t = 0
+      a.until = 1.2 + rnd(a.seed++) * 3
+    }
+    const start = (a: Agent) => {
+      const r = rnd(a.seed++)
+      const m = moodRef.current
+      const margin = k() * 0.8
+      if (m === 'doze' && r < 0.7) return play(a, 'doze')
+      if (r < 0.4) {
+        a.state = 'walk'
+        a.t = 0
+        a.to = margin + rnd(a.seed++) * Math.max(1, dim.W - margin * 2)
+        a.face = a.to > a.x ? 1 : -1
+      } else if (r < 0.6) {
+        a.state = 'peck'
+        a.t = 0
+      } else play(a, rnd(a.seed++) < 0.7 ? m : (['breath', 'eager', 'cheernod'] as KiwiAct[])[Math.floor(rnd(a.seed++) * 3)])
+    }
+    const play = (a: Agent, act: KiwiAct) => {
+      if (!sheets.get(act)) return newIdle(a)
+      a.state = 'act'
+      a.t = 0
+      a.act = act
+    }
+
+    const place = () => {
+      const kk = k()
+      const n = Math.max(1, Math.min(3, count))
+      const span = Math.min(dim.W - kk * 1.6, kk * 1.5 * (n - 1))
+      agents = Array.from({ length: n }, (_, i) => ({
+        x: dim.W / 2 - span / 2 + (n > 1 ? (span * i) / (n - 1) : 0),
+        face: (i % 2 ? -1 : 1) as 1 | -1,
+        state: 'idle',
+        t: 0,
+        until: 0.4 + i * 0.7,
+        to: 0,
+        phase: i,
+        act: moodRef.current,
+        seed: Math.floor(Math.random() * 1000) + i * 17,
+      }))
+    }
+
+    const drawLegs = (c: CanvasRenderingContext2D, kk: number, st: number, bob: number) => {
+      c.strokeStyle = LEG
+      for (const [hx, sgn] of [
+        [-0.1, -1],
+        [0.1, 1],
+      ]) {
+        const fx = hx * kk + sgn * st * 0.09 * kk
+        const fy = -Math.max(0, sgn * st) * 0.05 * kk
+        c.lineWidth = 0.035 * kk
+        c.beginPath()
+        c.moveTo(hx * kk, -0.16 * kk - bob)
+        c.lineTo(fx, fy)
+        c.stroke()
+        c.lineWidth = 0.045 * kk
+        c.beginPath()
+        for (const [tx, ty] of [
+          [0.13, -0.005],
+          [0.12, 0.04],
+          [0.075, 0.072],
+          [-0.03, 0.012],
+        ]) {
+          c.moveTo(fx, fy)
+          c.lineTo(fx + tx * kk, fy + ty * kk)
+        }
+        c.stroke()
+      }
+    }
+
+    const frame = (now: number) => {
+      if (!alive) return
+      const dt = Math.min(0.05, (now - last) / 1000)
+      last = now
+      const c = cv.getContext('2d')!
+      c.clearRect(0, 0, dim.W, dim.H)
+      if (spr) {
+        const kk = k()
+        const G = ground()
+        for (const a of agents) {
+          if (!reduce) {
+            a.t += dt
+            if (a.state === 'idle' && a.t > a.until) start(a)
+            else if (a.state === 'walk') {
+              a.phase += dt * (Math.PI / 0.16)
+              const v = kk * 0.9 * dt
+              if (Math.abs(a.to - a.x) <= v) {
+                a.x = a.to
+                newIdle(a)
+              } else a.x += Math.sign(a.to - a.x) * v
+            } else if (a.state === 'peck' && a.t > 0.9) newIdle(a)
+            else if (a.state === 'hop' && a.t > HOP) play(a, moodRef.current === 'doze' ? 'breath' : moodRef.current === 'breath' ? 'eager' : moodRef.current)
+            else if (a.state === 'act') {
+              const ac = acts[a.act] as Act
+              if (a.t > ac.n / ac.fps) newIdle(a)
+            }
+          }
+          const moving = a.state === 'walk'
+          const st = moving ? Math.sin(a.phase) : 0
+          const bob = moving ? Math.abs(st) * 0.035 * kk : Math.sin(now / 1000 * 2.2 + a.seed) * 0.006 * kk
+          const hopY = a.state === 'hop' ? Math.sin((a.t / HOP) * Math.PI) * 0.35 * kk : 0
+          // 그림자
+          c.save()
+          c.fillStyle = 'rgba(0,0,0,0.28)'
+          c.beginPath()
+          c.ellipse(a.x, G + 0.02 * kk, kk * 0.42 * (1 - hopY / kk / 2), kk * 0.07, 0, 0, Math.PI * 2)
+          c.fill()
+          c.restore()
+
+          c.save()
+          c.translate(a.x, G - hopY)
+          c.scale(a.face, 1)
+          c.lineCap = 'round'
+          c.lineJoin = 'round'
+          const ac = a.state === 'act' ? (acts[a.act] as Act) : null
+          if (!ac || ac.legs) drawLegs(c, kk, st, bob)
+          c.translate(0, -bob)
+          const peck = a.state === 'peck' ? Math.abs(Math.sin((a.t / 0.9) * Math.PI * 2)) : 0
+          if (peck) {
+            c.translate(HIP[0] * kk, HIP[1] * kk)
+            c.rotate(peck * spr.tilt)
+            c.translate(-HIP[0] * kk, -HIP[1] * kk)
+          }
+          if (moving) {
+            c.translate(0, -0.15 * kk)
+            c.rotate(st * 0.035)
+            c.translate(0, 0.15 * kk)
+          }
+          const sheet = ac && sheets.get(a.act)
+          if (ac && sheet) {
+            const i = Math.min(ac.n - 1, Math.floor(a.t * ac.fps))
+            const u = spr.w / spr.img.naturalWidth
+            c.drawImage(sheet, (i % ac.cols) * ac.fw, Math.floor(i / ac.cols) * ac.fh, ac.fw, ac.fh, spr.x * kk + ac.ox * u * kk, spr.y * kk + ac.oy * u * kk, ac.dw * u * kk, ac.dh * u * kk)
+          } else c.drawImage(spr.img, spr.x * kk, spr.y * kk, spr.w * kk, spr.h * kk)
+          c.restore()
+        }
+      }
+      raf = requestAnimationFrame(frame)
+    }
+
+    // 누르면 가장 가까운 키위가 폴짝
+    const onTap = (e: PointerEvent) => {
+      const r = cv.getBoundingClientRect()
+      const x = (e.clientX - r.left) * dim.d
+      const a = agents.reduce<Agent | null>((b, g) => (!b || Math.abs(g.x - x) < Math.abs(b.x - x) ? g : b), null)
+      if (a && !reduce) {
+        a.state = 'hop'
+        a.t = 0
+      }
+    }
+    cv.addEventListener('pointerdown', onTap)
+    const ro = new ResizeObserver(() => {
+      const old = dim.W
+      dim = size()
+      if (old) for (const a of agents) a.x = (a.x / old) * dim.W
+    })
+    ro.observe(cv)
+    const onVis = () => {
+      cancelAnimationFrame(raf)
+      if (!document.hidden && alive) {
+        last = performance.now()
+        raf = requestAnimationFrame(frame)
+      }
+    }
+    document.addEventListener('visibilitychange', onVis)
+
+    void load(`${BASE}kiwi/body.webp`).then((img) => {
+      if (!alive) return
+      spr = measure(img)
+      place()
+    })
+    for (const name of Object.keys(acts) as KiwiAct[]) void load(`${BASE}kiwi/${name}.webp`).then((im) => sheets.set(name, im)).catch(() => {})
+    raf = requestAnimationFrame(frame)
+
+    return () => {
+      alive = false
+      cancelAnimationFrame(raf)
+      cv.removeEventListener('pointerdown', onTap)
+      document.removeEventListener('visibilitychange', onVis)
+      ro.disconnect()
+    }
+  }, [count, height])
+
+  return <canvas ref={ref} aria-hidden className={className} style={{ width: '100%', height, display: 'block', touchAction: 'manipulation' }} />
+}

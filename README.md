@@ -141,5 +141,5 @@ scripts/      가짜 단어 생성기, 아이콘 생성기
 
 ## 출처
 
-- 키위 새: 사용자의 키위 게임 캐릭터 동작(`kiwi-assets/acts-2026-12-02/kiwi-act`)을 절반 크기로 `public/kiwi/` 에 넣음
+- 키위 새: 사용자의 키위 게임(kiwi-footprints) 몸 그림 `kiwi.webp` 와 동작 띠 그림(`kiwi-assets/acts-2026-12-02/kiwi-act`, 절반 크기)을 `public/kiwi/` 에 넣고, 다리·발은 게임처럼 코드로 그린다 (`src/components/KiwiStage.tsx`). 홈에서 한 마리(오늘 몫을 끝냈거나 사흘에 한 번은 세 마리)가 걷고 콕 쪼고, 누르면 폴짝
 - 아이콘 포인트: [Microsoft Fluent Emoji](https://github.com/microsoft/fluentui-emoji) 3D (MIT 라이선스), `public/emoji/` 에 160px webp 로 줄여 넣음
