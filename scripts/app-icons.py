@@ -14,7 +14,7 @@ from PIL import Image, ImageDraw
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 RES = os.path.join(ROOT, 'android', 'app', 'src', 'main', 'res')
 SRC = sys.argv[1] if len(sys.argv) > 1 else os.path.join(ROOT, '..', 'duo-assets', 'icon-2026-12-07')
-ICONS = {'kiwi1': 'icon-1.png', 'kiwi4': 'icon-4.png', 'clawd1': 'icon-clawd-1.png', 'clawd4': 'icon-clawd-4.png'}
+ICONS = {'kiwi1': 'icon-1.png', 'kiwi4': 'icon-4.png', 'clawd1': 'clawd-codex-1.png', 'clawd4': 'clawd-codex-2.png'}
 DENS = {'mdpi': 1, 'hdpi': 1.5, 'xhdpi': 2, 'xxhdpi': 3, 'xxxhdpi': 4}
 
 ADAPTIVE = """<?xml version="1.0" encoding="utf-8"?>
