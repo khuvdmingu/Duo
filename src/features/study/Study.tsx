@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
-import { Check, Undo2, Volume2, VolumeX, X } from 'lucide-react'
+import { Check, MessageCircleQuestion, Undo2, Volume2, VolumeX, X } from 'lucide-react'
+import { askClaude, buildQuestion } from '@/lib/askClaude'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Progress } from '@/components/ui/progress'
@@ -74,6 +75,9 @@ export function Study({ onExit, onDecisions, newCount, quick }: { onExit: () => 
   const [empty, setEmpty] = useState(false)
   // 작은 성취감: 연속 정답, 맞음/틀림 반짝, 알림 띠
   const combo = useRef(0)
+  // 체감 난이도: 연속 오답 수, 마지막으로 도전 카드를 낸 연속 정답 수
+  const wrongRun = useRef(0)
+  const challenged = useRef(0)
   const [flash, setFlash] = useState<{ ok: boolean; id: number } | null>(null)
   const [toast, setToast] = useState<{ text: string; id: number } | null>(null)
   const [soundOff, setSoundOff] = useState(isMuted())
@@ -90,9 +94,11 @@ export function Study({ onExit, onDecisions, newCount, quick }: { onExit: () => 
     setFlash({ ok, id: Date.now() })
     if (!ok) {
       combo.current = 0
+      wrongRun.current++
       sfx.wrong()
       return
     }
+    wrongRun.current = 0
     combo.current++
     const n = combo.current
     if (n >= 3 && (n === 3 || n % 5 === 0)) {
@@ -144,6 +150,20 @@ export function Study({ onExit, onDecisions, newCount, quick }: { onExit: () => 
     const now = Date.now()
     let idx = queue.findIndex((q) => q.kind !== 'review' || q.notBefore <= now)
     if (idx < 0) idx = 0
+    // 체감 난이도 (말해보카 「아슬아슬하게 아는 단어」): 연속 3번 틀리면 기억이 가장 단단한 카드로 숨 고르기,
+    // 연속 6번 맞히면 가장 어려운 카드로 도전. 복습 카드끼리만 순서를 바꾼다 (새 단어 바퀴는 그대로)
+    if (queue[idx].kind === 'review') {
+      const ready = queue.flatMap((q, i) => (q.kind === 'review' && q.notBefore <= now ? [{ q, i }] : []))
+      if (ready.length > 1 && wrongRun.current >= 3) {
+        idx = ready.reduce((a, b) => (b.q.card.fsrs.stability > a.q.card.fsrs.stability ? b : a)).i
+        wrongRun.current = 0
+        cheer('숨 고르기: 조금 쉬운 카드 하나 갈게요')
+      } else if (ready.length > 1 && combo.current >= 6 && combo.current % 6 === 0 && challenged.current !== combo.current) {
+        idx = ready.reduce((a, b) => (b.q.card.fsrs.difficulty > a.q.card.fsrs.difficulty ? b : a)).i
+        challenged.current = combo.current
+        cheer('잘 나가요! 어려운 카드 하나 도전')
+      }
+    }
     const item = queue[idx]
     const rest = queue.filter((_, i) => i !== idx)
     if (item.kind === 'recall') {
@@ -471,6 +491,13 @@ function FeedbackView({ f, onNext }: { f: Feedback; onNext: () => void }) {
     return () => window.removeEventListener('keydown', onKey)
   }, [onNext])
 
+  const [asked, setAsked] = useState('')
+  async function ask() {
+    const ex = item.word.examples.length ? item.word.examples[item.card.fsrs.reps % item.word.examples.length] : undefined
+    const how = await askClaude(buildQuestion(item.word, { sentence: item.card.skill === 'spelling' ? ex?.en : undefined, correct: result.correct }))
+    setAsked(how === 'copied' ? '질문을 복사했어요. Claude 앱에 붙여 넣어 보내 보세요.' : '')
+  }
+
   async function saveMnemonic() {
     await db.words.update(item.word.id, { mnemonic: mnemonic.trim() || undefined })
     onNext()
@@ -498,6 +525,11 @@ function FeedbackView({ f, onNext }: { f: Feedback; onNext: () => void }) {
             새 카드 해금! 뜻을 익혀서 이 단어의 빈칸 문장·듣기 카드가 열렸어요.
           </p>
         )}
+        {/* 왜 틀렸는지 그 자리에서: 이 단어·문장을 담은 질문을 Claude 로 (앱 안 AI·티켓 없음) */}
+        <button className="flex items-center gap-1.5 self-start text-[13px] font-semibold text-muted-foreground" onClick={() => void ask()}>
+          <MessageCircleQuestion className="size-4" /> Claude 에게 묻기
+        </button>
+        {asked && <p className="-mt-3 text-[13px] text-success">{asked}</p>}
         {f.leech && (
           <div className="flex flex-col gap-2 rounded-md border border-warning/40 p-3">
             <p className="text-sm font-semibold text-warning">자꾸 도망가는 단어예요. 나만의 연상 문장으로 붙잡아 두면 다음에 같이 보여 줘요.</p>

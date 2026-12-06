@@ -4,7 +4,8 @@ import { Button } from '@/components/ui/button'
 import { Input, Textarea } from '@/components/ui/input'
 import { TopBar } from '@/components/TopBar'
 import { db } from '@/db/db'
-import { parseSenses, plainExample } from '@/data/load'
+import { originalOf, parseSenses, plainExample } from '@/data/load'
+import { askClaude, buildQuestion } from '@/lib/askClaude'
 import { LEVELS, KNOWN_STABILITY_DAYS, type CardRow, type Level, type Word } from '@/data/types'
 import { cn } from '@/lib/utils'
 import { introduceWord } from '@/srs/session'
@@ -329,6 +330,23 @@ function WordSheet({ word, card, onClose }: { word: Word; card?: CardRow; onClos
     setW((await db.words.get(w.id)) ?? w)
   }
 
+  /** 직접 고친 뜻·예문을 원래대로 (복습 기록은 그대로) */
+  async function revert() {
+    const o = await originalOf(w.id)
+    if (!o) {
+      setMsg('원본이 없는 단어예요 (직접 넣은 단어).')
+      return
+    }
+    if (!window.confirm(`「${w.lemma}」의 뜻·예문을 원래대로 되돌릴까요? 고친 내용은 사라져요.`)) return
+    const next = { ...w, ...o, userEdited: false }
+    await db.words.put(next)
+    setW(next)
+    setSenses([o.ko, ...(o.moreSenses ?? []).map((s) => (s.pos ? `${s.pos}:` : '') + s.ko)].filter(Boolean).join('; '))
+    setEx(o.examples[0]?.en ?? '')
+    setExKo(o.examples[0]?.ko ?? '')
+    setMsg('원래 뜻·예문으로 되돌렸어요.')
+  }
+
   /** 당분간 안 보기 (말해보카 「당분간 복습하지 않기」): 열린 카드의 다음 복습만 뒤로 미룬다. 기억 기록은 그대로 */
   async function snooze(days: number, label: string) {
     const until = Date.now() + days * 86_400_000
@@ -382,7 +400,14 @@ function WordSheet({ word, card, onClose }: { word: Word; card?: CardRow; onClos
         <div className="rounded-2xl border bg-card p-4 text-sm leading-relaxed">
           <p className="flex flex-wrap items-center gap-2">
             상태 <span className={cn('rounded-full px-3 py-1 text-xs font-semibold', KNOW_TONE[k])}>{KNOW_LABEL[k]}</span>
-            {w.userEdited && <span className="text-xs text-muted-foreground">(직접 고침)</span>}
+            {w.userEdited && (
+              <>
+                <span className="rounded-full border px-2 py-0.5 text-xs text-muted-foreground">직접 고침</span>
+                <button className="text-xs font-semibold text-primary underline-offset-4 hover:underline" onClick={() => void revert()}>
+                  원본으로 되돌리기
+                </button>
+              </>
+            )}
           </p>
           <p className="mt-1 text-xs text-muted-foreground">{KNOW_HELP[k]}</p>
           {cards.length > 0 && (
@@ -446,9 +471,17 @@ function WordSheet({ word, card, onClose }: { word: Word; card?: CardRow; onClos
           </div>
         ) : (
           <>
-            <Button variant="outline" onClick={() => setEditing(true)}>
-              뜻·예문 고치기
-            </Button>
+            <div className="grid grid-cols-2 gap-2">
+              <Button variant="outline" onClick={() => setEditing(true)}>
+                뜻·예문 고치기
+              </Button>
+              <Button
+                variant="outline"
+                onClick={() => void askClaude(buildQuestion(w)).then((how) => setMsg(how === 'copied' ? '질문을 복사했어요. Claude 앱에 붙여 넣어 보내 보세요.' : ''))}
+              >
+                Claude 에게 묻기
+              </Button>
+            </div>
             <div className="grid grid-cols-3 gap-2">
               <Button variant="outline" size="sm" disabled={w.status === 'known' || w.status === 'suspended'} onClick={() => setStatus('known')}>
                 아는 단어로

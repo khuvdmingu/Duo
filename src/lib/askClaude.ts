@@ -1,0 +1,54 @@
+import { Capacitor } from '@capacitor/core'
+import { Share } from '@capacitor/share'
+import type { Word } from '@/data/types'
+import { plainExample } from '@/data/load'
+import { POS_KO } from '@/features/study/WordDetail'
+
+/*
+ * 「Claude 에게 묻기」 (말해보카 AI 질문의 1인 앱판): 앱 안에 AI 를 붙이지 않고,
+ * 이 단어·문장·내 결과를 담은 질문을 만들어 공유(Claude 앱으로) 또는 복사한다. 비용·티켓 없음.
+ */
+export function buildQuestion(w: Word, o: { sentence?: string; correct?: boolean } = {}): string {
+  const sentence = o.sentence ? plainExample(o.sentence) : w.examples[0] ? plainExample(w.examples[0].en) : ''
+  const lines = [
+    'DET 135점을 준비하고 있어요. 단어 앱에서 이 단어를 공부하다 막혔어요. 한국어로 짧고 정확하게 알려 주세요.',
+    '',
+    `- 단어: ${w.lemma} (${POS_KO[w.pos] ?? w.pos}${w.level ? `, ${w.level}` : ''})`,
+    `- 앱에 적힌 뜻: ${w.ko}${w.moreSenses?.length ? ` / 다른 뜻: ${w.moreSenses.map((m) => m.ko).join(', ')}` : ''}`,
+    ...(sentence ? [`- 문장: ${sentence}`] : []),
+    ...(o.correct === false ? ['- 이 문장 빈칸에서 틀렸어요.'] : []),
+    '',
+    '1. 이 문장에서 이 단어가 어떤 뜻으로, 왜 쓰였는지',
+    '2. 헷갈리기 쉬운 비슷한 단어 1~2개와의 차이 (O/X 예문으로)',
+    '3. DET 지문에 나올 법한 예문 2개 (해석 포함)',
+    '4. 어원은 확실할 때만 한 줄 (모르면 생략)',
+  ]
+  return lines.join('\n')
+}
+
+/** 공유 창(Claude 앱 고르기)이 있으면 공유, 없으면 복사. 돌려준 값: 'shared' | 'copied' */
+export async function askClaude(text: string): Promise<'shared' | 'copied'> {
+  try {
+    if (Capacitor.isNativePlatform()) {
+      await Share.share({ title: 'Claude 에게 묻기', text })
+      return 'shared'
+    }
+    if (navigator.share) {
+      await navigator.share({ text })
+      return 'shared'
+    }
+  } catch {
+    // 공유를 닫았거나 안 되면 복사로
+  }
+  try {
+    await navigator.clipboard.writeText(text)
+  } catch {
+    const ta = document.createElement('textarea')
+    ta.value = text
+    document.body.appendChild(ta)
+    ta.select()
+    document.execCommand('copy')
+    ta.remove()
+  }
+  return 'copied'
+}

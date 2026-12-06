@@ -9,11 +9,13 @@ import type { Word } from '@/data/types'
 import { cn } from '@/lib/utils'
 import { speaker } from '@/speech/tts'
 import { PosTag, exampleAt } from '@/features/study/WordDetail'
+import { targetOf } from '@/data/load'
 
 /*
  * 듣기 모드 (손 안 쓰는 출퇴근길용): 단어 → 한국어 뜻 → 예문을 차례로 읽어 준다.
  * 채점은 하지 않는다 (복습 주기를 건드리지 않음). 귀로 한 번 더 보는 용도.
  * 화면이 꺼지면 앱이 멈출 수 있어 재생 중엔 화면 켜짐을 요청한다 (Wake Lock, 지원하는 곳만).
+ * 「빈칸 퀴즈」: 예문을 읽되 단어 자리는 조용히 비우고, 3초 동안 속으로 답한 뒤 정답 → 뜻 (말해보카 핸즈프리)
  */
 type Source = 'recent' | 'due' | 'hard'
 
@@ -50,6 +52,8 @@ export function ListenScreen({ onExit }: { onExit: () => void }) {
   const [readKo, setReadKo] = useState(true)
   const [readEx, setReadEx] = useState(true)
   const [slow, setSlow] = useState(false)
+  const [quiz, setQuiz] = useState(false)
+  const [revealed, setRevealed] = useState(true)
   const [ended, setEnded] = useState(false)
   // 재생을 멈추거나 넘길 때마다 올려서, 진행 중인 읽기 고리를 끊는다
   const run = useRef(0)
@@ -96,6 +100,31 @@ export function ListenScreen({ onExit }: { onExit: () => void }) {
       if (run.current !== me) return
       const w = words[k]
       setI(k)
+      const qex = exampleAt(w, 0)
+      const t = qex ? targetOf(qex.en, w.lemma) : null
+      if (quiz && t && (t.before || t.after)) {
+        // 빈칸 퀴즈: 앞부분 → (빈칸, 조용히) → 뒷부분 → 3초 생각 → 정답 → 뜻
+        setRevealed(false)
+        setStep('ex')
+        if (t.before.trim()) await speaker.speak(t.before, rate)
+        await wait(900)
+        if (run.current !== me) return
+        if (t.after.trim()) await speaker.speak(t.after, rate)
+        await wait(3000)
+        if (run.current !== me) return
+        setRevealed(true)
+        setStep('word')
+        await speaker.speak(w.lemma, rate)
+        await wait(400)
+        if (run.current !== me) return
+        if (readKo && w.ko) {
+          setStep('ko')
+          await speaker.speakKo(w.ko.split(/[;,]/)[0], 1)
+        }
+        await wait(900)
+        continue
+      }
+      setRevealed(true)
       setStep('word')
       await speaker.speak(w.lemma, rate)
       await wait(500)
@@ -172,20 +201,39 @@ export function ListenScreen({ onExit }: { onExit: () => void }) {
           </>
         ) : (
           <>
-            <p className={cn('font-word font-bold break-words transition-colors', w.lemma.length > 11 ? 'text-4xl' : 'text-5xl', step === 'word' && 'text-primary')}>{w.lemma}</p>
-            <PosTag pos={w.pos} />
-            <p className={cn('text-xl font-semibold transition-colors', step === 'ko' ? 'text-primary' : 'text-foreground/85')}>{w.ko}</p>
-            {ex && <p className={cn('font-word text-[15px] leading-6 transition-colors', step === 'ex' ? 'text-foreground' : 'text-muted-foreground')}>{plain(ex.en)}</p>}
+            {!revealed ? (
+              <>
+                <p className="font-word text-5xl font-bold text-muted-foreground">?</p>
+                <p className="text-[13px] text-muted-foreground">빈칸에 들어갈 단어를 속으로 말해 보세요</p>
+                {ex && (
+                  <p className="font-word text-lg leading-7">
+                    {targetOf(ex.en, w.lemma).before}
+                    <span className="mx-1 inline-block w-20 border-b-2 border-primary align-baseline" />
+                    {targetOf(ex.en, w.lemma).after}
+                  </p>
+                )}
+              </>
+            ) : (
+              <>
+                <p className={cn('font-word font-bold break-words transition-colors', w.lemma.length > 11 ? 'text-4xl' : 'text-5xl', step === 'word' && 'text-primary')}>{w.lemma}</p>
+                <PosTag pos={w.pos} />
+                <p className={cn('text-xl font-semibold transition-colors', step === 'ko' ? 'text-primary' : 'text-foreground/85')}>{w.ko}</p>
+                {ex && <p className={cn('font-word text-[15px] leading-6 transition-colors', step === 'ex' ? 'text-foreground' : 'text-muted-foreground')}>{plain(ex.en)}</p>}
+              </>
+            )}
           </>
         )}
       </div>
 
       <div className="action-bar flex flex-col gap-3">
         <div className="flex flex-wrap justify-center gap-2">
+          <Toggle on={quiz} onClick={() => setQuiz((v) => !v)}>
+            빈칸 퀴즈
+          </Toggle>
           <Toggle on={readKo} onClick={() => setReadKo((v) => !v)}>
             뜻 읽기
           </Toggle>
-          <Toggle on={readEx} onClick={() => setReadEx((v) => !v)}>
+          <Toggle on={readEx && !quiz} onClick={() => setReadEx((v) => !v)}>
             예문 읽기
           </Toggle>
           <Toggle on={slow} onClick={() => setSlow((v) => !v)}>

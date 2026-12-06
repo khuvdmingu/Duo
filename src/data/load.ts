@@ -100,6 +100,19 @@ interface OxWord {
 
 let oxLoading: Promise<void> | null = null
 
+/** 직접 고친 단어의 원래 뜻·예문 (말해보카 「원본으로 되돌리기」). Oxford 단어가 아니면 null */
+export async function originalOf(id: string): Promise<Pick<Word, 'ko' | 'moreSenses' | 'examples'> | null> {
+  const mod = (await import('./oxford.generated.json')) as unknown as { default: { words: OxWord[] } }
+  const o = mod.default.words.find((w) => w.id === id)
+  if (!o?.senses?.length) return null
+  const pos = o.pos[0]
+  return {
+    ko: o.senses[0].ko,
+    moreSenses: o.senses.length > 1 ? o.senses.slice(1).map((s) => (s.pos && s.pos !== pos ? s : { ko: s.ko })) : undefined,
+    examples: o.examples ?? [],
+  }
+}
+
 /**
  * 빌드할 때 만든 Oxford 단어 파일(oxford.generated.json)을 DB 에 넣는다.
  * 이미 있는 단어는 수준·뜻·예문만 고치고 진도(상태·카드)는 그대로 둔다.
