@@ -148,6 +148,7 @@ export function Home({ go, onStudy, onQuick }: { go: (s: Screen) => void; onStud
         doneToday: !!days[dayKey()]?.done,
         best: Math.max(best, streakOf(days)),
         character: s.character ?? 'kiwi',
+        listenCount: Math.min(learning.length, 30),
         overdue,
       })
       void checkForUpdate().then(setUpdate)

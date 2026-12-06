@@ -54,6 +54,7 @@ final class WidgetData {
         for (int id : m.getAppWidgetIds(new ComponentName(c, DuoWidgetWord.class))) DuoWidgetWord.render(c, m, id);
         for (int id : m.getAppWidgetIds(new ComponentName(c, DuoWidgetLine.class))) DuoWidgetLine.render(c, m, id);
         for (int id : m.getAppWidgetIds(new ComponentName(c, DuoWidgetBig.class))) DuoWidgetBig.render(c, m, id);
+        for (int id : m.getAppWidgetIds(new ComponentName(c, DuoWidgetListen.class))) DuoWidgetListen.render(c, m, id);
     }
 
     /** 오늘의 단어 채우기 (단어·품사·뜻, 큰 위젯은 예문까지). 누름 상태(revealed·idx)는 위젯끼리 같이 쓴다 */

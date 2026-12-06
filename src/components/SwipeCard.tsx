@@ -125,7 +125,9 @@ export function SwipeCard({ children, onSwipe, mode, labels, tones = {}, enabled
           aria-label={`오른쪽: ${labels.right}, 왼쪽: ${labels.left}${labels.up ? `, 위: ${labels.up}` : ''}`}
           className={cn(
             'card-in relative flex flex-1 select-none flex-col overflow-hidden rounded-2xl border bg-card shadow-[0_8px_32px_rgba(0,0,0,0.35)]',
-            swipe && 'touch-none',
+            // 카드 위에서도 위아래로 스크롤되게: 위로 밀기(겨우)를 쓰는 카드만 손가락 끌기를 다 막는다
+            // (12/7 새 단어 카드가 길어지면 아래로 스크롤이 안 되던 문제)
+            swipe && (enabled && labels.up ? 'touch-none' : 'touch-pan-y'),
           )}
           style={
             swipe

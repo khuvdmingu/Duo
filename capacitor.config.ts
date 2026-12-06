@@ -2,7 +2,7 @@ import type { CapacitorConfig } from '@capacitor/cli'
 
 const config: CapacitorConfig = {
   appId: 'io.github.khuvdmingu.duo',
-  appName: '발목잡히지마',
+  appName: '발목 잡히지마!',
   webDir: 'dist',
   backgroundColor: '#0f1115',
   server: {

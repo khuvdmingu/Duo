@@ -1,7 +1,7 @@
 <?xml version='1.0' encoding='utf-8'?>
 <resources>
-    <string name="app_name">발목잡히지마</string>
-    <string name="title_activity_main">발목잡히지마</string>
+    <string name="app_name">발목 잡히지마!</string>
+    <string name="title_activity_main">발목 잡히지마!</string>
     <string name="package_name">io.github.khuvdmingu.duo</string>
     <string name="custom_url_scheme">io.github.khuvdmingu.duo</string>
     <string name="widget_small_label">오늘</string>
@@ -10,6 +10,8 @@
     <string name="widget_word_desc">배우는 단어를 누르면 뜻, 한 번 더 누르면 다음 단어</string>
     <string name="widget_line_label">단어 한 줄</string>
     <string name="widget_line_desc">걷는 키위와 단어 한 줄. 누르면 뜻, 한 번 더 누르면 다음 단어</string>
+    <string name="widget_listen_label">듣기 모드</string>
+    <string name="widget_listen_desc">누르면 듣기 모드가 바로 시작돼요. 최근 배운 단어를 단어·뜻·예문 순서로 읽어 줘요</string>
     <string name="widget_big_label">키위 대시보드</string>
     <string name="widget_big_desc">연속 학습일·등급, 오늘 할 일, 오늘의 단어와 예문, 학습 시작 단추</string>
 </resources>

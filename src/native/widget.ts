@@ -21,6 +21,8 @@ export interface WidgetPayload {
   best?: number
   /** 밀린 복습 (복습일이 오늘 이전인 카드) */
   overdue?: number
+  /** 듣기 위젯에 보여 줄 최근 배운 단어 수 */
+  listenCount?: number
   /** 위젯 캐릭터: kiwi · clawd */
   character?: 'kiwi' | 'clawd' | 'both'
 }
