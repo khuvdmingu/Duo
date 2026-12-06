@@ -1,0 +1,150 @@
+import { db, getKV, setKV } from '@/db/db'
+import { autoBackup } from '@/backup/backup'
+import type { CardRow, LogRow, PlacementResult } from '@/data/types'
+import { reviveCard, schedulerPromise, type Grade } from './scheduler'
+import { addDays, type DayMap } from './streak'
+
+/*
+ * 공부 기록 되돌리기: 고른 날짜(from~to, 둘 다 포함)에 한 공부를 없던 일로 한다.
+ * - 그 기간에 처음 배우거나 「아는 단어」로 뺀 단어 → 다시 「새 단어」로 (카드·답 기록 모두 지움)
+ * - 전에 배우던 단어 → 그 기간 답 기록만 지우고, 남은 기록으로 복습 간격(FSRS)을 처음부터 다시 셈
+ * - 출석·연속 학습·어휘량 재기·등급 기록·지문 기록에서도 그 기간을 지운다
+ * 지우기 전에 자동 백업을 하나 만든다 (설정 「학습 기록 백업」에서 되살릴 수 있음).
+ */
+const UNLOCK_REPS = 1
+const UNLOCK_STABILITY = 1
+
+export interface ResetPlan {
+  from: string
+  to: string
+  /** 지울 답 기록 */
+  logs: number
+  /** 다시 새 단어가 되는 단어 (그 기간에 처음 배움) */
+  newAgain: number
+  /** 다시 새 단어가 되는 단어 (그 기간에 「아는 단어」로 뺌) */
+  knownAgain: number
+  /** 복습 간격을 다시 셀 카드 (전에 배우던 단어) */
+  replay: number
+  /** 지울 하루 기록 (출석·연속 학습 칸) */
+  days: number
+}
+
+const startOf = (day: string) => new Date(`${day}T00:00:00`).getTime()
+const endOf = (day: string) => startOf(day) + 86_400_000
+
+async function collect(from: string, to: string) {
+  const start = startOf(from)
+  const end = endOf(to)
+  const inRange = (t?: number) => t !== undefined && t >= start && t < end
+  const logsIn = await db.logs.where('at').between(start, end, true, false).toArray()
+  // 그 기간에 처음 배웠거나 아는 단어로 뺀 단어 중, 그 전엔 답한 적이 없는 단어 → 통째로 새 단어로
+  const touched = await db.words.filter((w) => inRange(w.introducedAt) || inRange(w.decision?.at)).toArray()
+  const revert: { id: string; known: boolean }[] = []
+  for (const w of touched) {
+    const before = await db.logs.where('wordId').equals(w.id).and((l) => l.at < start).count()
+    if (!before) revert.push({ id: w.id, known: w.status === 'known' || w.decision?.kind === 'known' })
+  }
+  const revertIds = new Set(revert.map((r) => r.id))
+  const replayCards = [...new Set(logsIn.filter((l) => !revertIds.has(l.wordId)).map((l) => l.cardId))]
+  const days = Object.keys(await getKV<DayMap>('days', {})).filter((k) => k >= from && k <= to)
+  return { start, end, inRange, logsIn, revert, revertIds, replayCards, days }
+}
+
+/** 되돌리면 무엇이 바뀌는지 (아직 바꾸지 않음) */
+export async function planReset(from: string, to: string): Promise<ResetPlan> {
+  const c = await collect(from, to)
+  return {
+    from,
+    to,
+    logs: c.logsIn.length,
+    newAgain: c.revert.filter((r) => !r.known).length,
+    knownAgain: c.revert.filter((r) => r.known).length,
+    replay: c.replayCards.length,
+    days: c.days.length,
+  }
+}
+
+/** 남은 답 기록으로 카드 하나의 복습 간격을 처음부터 다시 셈 */
+async function replayCard(card: CardRow, logs: LogRow[]): Promise<CardRow> {
+  const sched = await schedulerPromise
+  if (!logs.length) {
+    const fresh = sched.newCard({ now: new Date() })
+    return { ...card, fsrs: fresh, due: fresh.dueAt.getTime() }
+  }
+  let f = sched.newCard({ now: new Date(logs[0].at) })
+  for (const l of logs) f = sched.review({ card: reviveCard(f), grade: l.rating as Grade, now: new Date(l.at) }).card
+  return { ...card, fsrs: f, due: f.dueAt.getTime() }
+}
+
+/** 가장 길게 이어진 연속 학습 일수 */
+function longestRun(days: DayMap): number {
+  const done = Object.keys(days).filter((k) => days[k].done).sort()
+  let best = 0
+  let run = 0
+  let prev: string | null = null
+  for (const k of done) {
+    run = prev && addDaysKey(prev, 1) === k ? run + 1 : 1
+    best = Math.max(best, run)
+    prev = k
+  }
+  return best
+}
+const addDaysKey = (k: string, n: number) => {
+  const d = addDays(new Date(`${k}T00:00:00`), n)
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+}
+
+export async function applyReset(from: string, to: string): Promise<ResetPlan> {
+  // 지우기 전에 지금 상태를 백업 (설정 「학습 기록 백업」 → 자동 백업에서 되살림)
+  await autoBackup('before-reset')
+  const plan = await planReset(from, to)
+  const c = await collect(from, to)
+
+  await db.transaction('rw', db.words, db.cards, db.logs, async () => {
+    // 1) 그 기간에 처음 배우거나 뺀 단어: 카드·기록을 지우고 새 단어로
+    for (const id of c.revertIds) {
+      await db.cards.where('wordId').equals(id).delete()
+      await db.logs.where('wordId').equals(id).delete()
+      await db.words.update(id, { status: 'new', introducedAt: undefined, decision: undefined })
+    }
+    // 2) 전에 배우던 단어: 그 기간 기록만 지우고 간격을 다시 셈
+    await db.logs.where('at').between(c.start, c.end, true, false).delete()
+    const replayed = new Set<string>()
+    for (const id of c.replayCards) {
+      const card = await db.cards.get(id)
+      if (!card) continue
+      const logs = (await db.logs.where('cardId').equals(id).toArray()).sort((a, b) => a.at - b.at)
+      await db.cards.put(await replayCard(card, logs))
+      replayed.add(card.wordId)
+    }
+    // 3) 뜻 카드가 아직 덜 익었으면, 기록 없는 빈칸·듣기 카드는 다시 잠근다
+    for (const wordId of replayed) {
+      const cards = await db.cards.where('wordId').equals(wordId).toArray()
+      const meaning = cards.find((x) => x.skill === 'meaning')
+      if (!meaning || (meaning.fsrs.reps >= UNLOCK_REPS && meaning.fsrs.stability >= UNLOCK_STABILITY)) continue
+      for (const x of cards.filter((x) => x.skill === 'spelling' || x.skill === 'listening')) {
+        const has = await db.logs.where('cardId').equals(x.id).count()
+        if (!has && x.unlocked) await db.cards.update(x.id, { unlocked: 0 })
+      }
+    }
+  })
+
+  // 4) 하루 기록·출석·최고 연속
+  const days = await getKV<DayMap>('days', {})
+  for (const k of c.days) delete days[k]
+  await setKV('days', days)
+  await setKV('bestStreak', longestRun(days))
+  const att = await getKV<{ count: number; last: string } | null>('attendance', null)
+  if (att) {
+    const left = Object.keys(days).filter((k) => k < from).sort()
+    await setKV('attendance', { count: Math.max(0, att.count - c.days.length), last: att.last >= from && att.last <= to ? (left.at(-1) ?? '') : att.last })
+  }
+  // 5) 어휘량 재기·등급·숙련도·지문 기록
+  await setKV('placements', (await getKV<PlacementResult[]>('placements', [])).filter((p) => !c.inRange(p.at)))
+  const byDay = <T extends { day: string }>(xs: T[]) => xs.filter((x) => x.day < from || x.day > to)
+  await setKV('rankHistory', byDay(await getKV<{ day: string }[]>('rankHistory', [])))
+  await setKV('stageHistory', byDay(await getKV<{ day: string }[]>('stageHistory', [])))
+  const readings = await getKV<Record<string, { at: number }>>('readings', {})
+  await setKV('readings', Object.fromEntries(Object.entries(readings).filter(([, v]) => !c.inRange(v.at))))
+  return plan
+}

@@ -133,14 +133,14 @@ class WebBackupDB extends Dexie {
 let webDb: WebBackupDB | null = null
 const wdb = () => (webDb ??= new WebBackupDB())
 
-export type AutoReason = 'daily' | 'session' | 'before-restore'
+export type AutoReason = 'daily' | 'session' | 'before-restore' | 'before-reset'
 
 export async function autoBackup(reason: AutoReason = 'session'): Promise<void> {
   try {
     const b = await snapshot()
     if (!b.logs.length && !b.words.some((w) => w.status === 'learning' || w.status === 'known')) return // 아직 학습 기록이 없으면 건너뜀
     const data = JSON.stringify(b)
-    const name = reason === 'before-restore' ? `duo-before-restore-${stampTime()}.json` : `duo-auto-${stamp()}.json`
+    const name = reason.startsWith('before-') ? `duo-${reason}-${stampTime()}.json` : `duo-auto-${stamp()}.json`
     if (native()) {
       await Filesystem.writeFile({ path: `${AUTO_DIR}/${name}`, data, directory: Directory.Documents, encoding: Encoding.UTF8, recursive: true })
       const list = await listAutoBackups()
@@ -151,7 +151,7 @@ export async function autoBackup(reason: AutoReason = 'session'): Promise<void> 
       await wdb().snaps.put({ id: name, at: Date.now(), data })
       const all = await wdb().snaps.orderBy('at').reverse().toArray()
       const autos = all.filter((s) => s.id.startsWith('duo-auto-'))
-      const extra = [...autos.slice(KEEP_WEB), ...all.filter((s) => s.id.startsWith('duo-before-restore-')).slice(KEEP_WEB)]
+      const extra = [...autos.slice(KEEP_WEB), ...all.filter((s) => s.id.startsWith('duo-before-')).slice(KEEP_WEB)]
       await wdb().snaps.bulkDelete(extra.map((s) => s.id))
     }
     await setKV('lastAutoBackupAt', Date.now())

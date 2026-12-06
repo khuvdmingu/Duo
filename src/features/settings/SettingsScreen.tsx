@@ -10,6 +10,7 @@ import { LEVELS, type Level, type Settings } from '@/data/types'
 import { cn } from '@/lib/utils'
 import { getSettings } from '@/srs/session'
 import { BackupPanel } from './BackupPanel'
+import { ResetPanel } from './ResetPanel'
 import { cancelDailyReminder, remindersSupported, scheduleSlotReminders } from '@/native/reminder'
 import { applyAudioSettings } from '@/lib/audioSettings'
 import { GRADES, newWordLevelsText, studyLevelOfGrade } from '@/srs/grades'
@@ -384,6 +385,9 @@ export function SettingsScreen({ onExit }: { onExit: () => void }) {
         <Toggle icon={VolumeX} label="소리 끄고 시작하기" hint="효과음과 자동 발음을 끈 채로 시작해요. 학습 화면 위 스피커 단추로 언제든 켜고 끌 수 있어요." on={!!s.muted} onChange={(v) => update({ muted: v })} />
         <Field icon={ShieldCheck} label="학습 기록 백업" hint="기록은 이 기기에만 저장돼요.">
           <BackupPanel onRestored={() => void getSettings().then(setS)} />
+        </Field>
+        <Field icon={RotateCcw} label="공부 기록 되돌리기" hint="고른 날짜에 한 공부를 없던 일로 해요. 그때 처음 배운 단어는 다시 새 단어가 되고, 전에 배우던 단어는 남은 기록으로 복습 날짜를 다시 계산해요.">
+          <ResetPanel />
         </Field>
       </div>
       </HelpOn.Provider>
