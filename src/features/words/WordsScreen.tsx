@@ -145,7 +145,7 @@ export function WordsScreen({ onExit }: { onExit: () => void }) {
               className="pl-10"
             />
           </div>
-          <Button variant="outline" className="relative shrink-0 px-4" onClick={() => setSheet(true)} aria-label="필터">
+          <Button variant="outline" className="relative shrink-0 pr-4 pl-3" onClick={() => setSheet(true)} aria-label="필터">
             <SlidersHorizontal />
             필터
             {active.length > 0 && <span className="absolute -top-1 -right-1 flex size-5 items-center justify-center rounded-full bg-primary text-[11px] font-bold text-primary-foreground">{active.length}</span>}

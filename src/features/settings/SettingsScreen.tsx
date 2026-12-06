@@ -186,7 +186,7 @@ function VoicePicker({ value, rate, onChange }: { value?: string; rate: number; 
           </option>
         ))}
       </select>
-      <Button variant="outline" className="shrink-0 px-4" onClick={() => void speaker.speak('Practice makes perfect. Every word counts.', rate)} aria-label="미리 듣기">
+      <Button variant="outline" className="shrink-0 pr-4 pl-3" onClick={() => void speaker.speak('Practice makes perfect. Every word counts.', rate)} aria-label="미리 듣기">
         <Volume2 /> 듣기
       </Button>
     </div>

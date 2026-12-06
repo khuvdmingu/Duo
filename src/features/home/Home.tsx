@@ -115,7 +115,7 @@ export function Home({ go, onStudy, onQuick }: { go: (s: Screen) => void; onStud
     <div className="flex min-h-full flex-col">
       <header className="top-bar pt-safe flex min-h-14 items-center justify-between gap-2 px-4">
         <span className="min-w-0 truncate text-[15px] font-semibold text-muted-foreground">{dateLabel}</span>
-        <div className="flex shrink-0 items-center gap-1">
+        <div className="-mr-2.5 flex shrink-0 items-center gap-1">
           <span className="flex items-center gap-1 rounded-full bg-warning/15 py-1 pr-3 pl-2 text-sm font-bold text-warning">
             <Emoji name="fire" className="size-5" /> {streak}
           </span>
@@ -260,7 +260,7 @@ export function Home({ go, onStudy, onQuick }: { go: (s: Screen) => void; onStud
       <div className="action-bar">
         <div className="flex gap-3">
           {/* 짧게 자주 (말해보카): 복습 10장, 지하철 한두 정거장 */}
-          <Button size="lg" variant="outline" className="shrink-0 gap-1 px-4" onClick={onQuick} aria-label="1분 퀴즈: 복습 10장">
+          <Button size="lg" variant="outline" className="shrink-0 gap-1 pr-5 pl-4" onClick={onQuick} aria-label="1분 퀴즈: 복습 10장">
             <Emoji name="high-voltage" className="size-6" /> 1분
           </Button>
           <Button size="lg" className="flex-1" onClick={() => setStarting(true)}>
