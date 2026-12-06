@@ -1,6 +1,8 @@
 // 단어 원본 DB 명령 모음. 스키마와 쓰임은 data/lexicon/SCHEMA.md
 import fs from 'node:fs'
+import os from 'node:os'
 import path from 'node:path'
+import { execFileSync } from 'node:child_process'
 import {
   ROOT,
   blank,
@@ -192,6 +194,37 @@ const commands = {
     console.log(`그림 ${n}개 표시 (${status})`)
   },
 
+  /** 다 그린 그림(image.status=done, src 있음)을 앱용 크기로 public/img/words/ 에 넣고 image.file 을 적는다 */
+  'publish-images'() {
+    const map = readLexicon()
+    const WORK = path.join(ROOT, '..')
+    const pairs = []
+    const targets = []
+    for (const r of map.values()) {
+      if (r.image?.status !== 'done' || !r.image.src) continue
+      const src = path.join(WORK, r.image.src)
+      if (!fs.existsSync(src)) {
+        console.warn(`원본 그림이 없음: ${r.id} (${r.image.src})`)
+        continue
+      }
+      const file = `img/words/${r.id.replace(/#/g, '-').replace(/[^A-Za-z0-9_-]/g, '_')}.webp`
+      const dst = path.join(ROOT, 'public', file)
+      // 이미 넣었고 원본이 더 새롭지 않으면 건너뜀
+      if (r.image.file === file && fs.existsSync(dst) && fs.statSync(dst).mtimeMs >= fs.statSync(src).mtimeMs) continue
+      pairs.push([src, dst])
+      targets.push([r, file])
+    }
+    if (pairs.length) {
+      const list = path.join(os.tmpdir(), `duo-publish-${Date.now()}.json`)
+      fs.writeFileSync(list, JSON.stringify(pairs))
+      const out = execFileSync('python', [path.join(ROOT, 'scripts', 'publish_images.py'), list]).toString()
+      fs.rmSync(list)
+      for (const [r, file] of targets) r.image.file = file
+      writeLexicon(map)
+      console.log(`그림 넣음: ${out.trim()}`)
+    } else console.log('새로 넣을 그림 없음')
+  },
+
   /** 장면이 필요한 목표 단어를 학습 순서대로 N 개씩: todo scene|opus|fable N 폴더 */
   todo() {
     const [kind, per = '450', outDir = 'data/todo/' + positional[0]] = positional
@@ -203,7 +236,13 @@ const commands = {
       .filter((r) =>
         kind === 'scene' ? !r.scene : kind === 'opus' ? r.scene?.weak && r.scene.by === 'sonnet-5.5' : kind === 'fable' ? r.scene?.weak && r.scene.by === 'opus-5.5' : false,
       )
-      .sort((a, b) => (info.get(a.id)?.rank ?? 0) - (info.get(b.id)?.rank ?? 0))
+      // 앱의 학습 순서와 같게: 목표 수준 순(B2 → C1), 같은 수준 안에서는 섞인 순서(rank)
+      .sort((a, b) => {
+        const lv = [...goal]
+        const la = lv.indexOf(info.get(a.id)?.level)
+        const lb = lv.indexOf(info.get(b.id)?.level)
+        return la - lb || (info.get(a.id)?.rank ?? 0) - (info.get(b.id)?.rank ?? 0)
+      })
     fs.rmSync(outDir, { recursive: true, force: true })
     fs.mkdirSync(outDir, { recursive: true })
     const n = Number(per)

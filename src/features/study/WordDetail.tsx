@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button'
 import { plainExample, targetOf } from '@/data/load'
 import type { Example, Word } from '@/data/types'
 import { speaker } from '@/speech/tts'
+import { MotionImage } from './MotionImage'
 
 export const POS_KO: Record<string, string> = {
   n: '명사',
@@ -108,9 +109,7 @@ export function Sentence({ example, lemma }: { example: Example; lemma: string }
 export function WordDetail({ word }: { word: Word }) {
   return (
     <div className="flex flex-col gap-4">
-      {word.image && (
-        <img src={word.image.src} alt="" className="aspect-[4/3] w-full rounded-lg border object-cover" loading="lazy" />
-      )}
+      {word.image && <MotionImage src={word.image.src} motion={word.motion} />}
       <Meaning word={word} />
       {word.examples[0] && <Sentence example={word.examples[0]} lemma={word.lemma} />}
       {word.mnemonic && (
