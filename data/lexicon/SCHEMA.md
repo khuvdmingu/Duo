@@ -47,6 +47,16 @@
 2. `weak` 인 단어는 Opus 가 장면을 다시 쓴다
 3. Opus 도 어렵다고 보면 Fable 이 쓴다. 그래도 안 되면 `image.status = "skip"` (그림 없이 예문만)
 
+## 그림 대량 생산
+
+```bash
+CODEX=<codex.exe> node scripts/images/run.mjs --calls 40 --par 3    # 학습 순서대로 24단어씩(2x2 판 6장) 그리기
+node scripts/images/run.mjs --dry                                      # 대기열만 보기
+```
+장면이 준비되고 약하지 않은 목표 단어를 학습 순서대로 그리고, 자르기·확인판(`<assets>/batch-NNN/_확인판.jpg`)·
+DB 표시·앱에 넣기·빌드까지 한다. 코덱스 한도에 걸리면 멈추고 못 그린 단어는 `queued` 로 남긴다.
+단어 DB 를 고치는 명령과 실행기는 잠금(`words.jsonl.lock`)으로 서로 덮어쓰지 않는다.
+
 ## 명령
 
 ```bash
@@ -56,5 +66,10 @@ node scripts/lexicon.mjs export-csv out.csv    # 스프레드시트로 (Excel �
 node scripts/lexicon.mjs import-csv in.csv     # 고친 CSV 를 되돌려 넣기 (바뀐 칸만, edited 표시)
 node scripts/lexicon.mjs import-content x.tsv --by sonnet-5.5        # id|뜻|예문|해석
 node scripts/lexicon.mjs import-scenes x.tsv --by opus-5.5           # id|짧은 뜻|장면[|태그,태그|weak|motion]
-node scripts/lexicon.mjs todo scene 450 data/todo/scene              # 장면이 없는 목표 단어를 450개씩 나눠 쓰기
+node scripts/lexicon.mjs import-tags x.tsv                            # id|태그,태그|motion (태그·움직임만)
+node scripts/lexicon.mjs set-images ../duo-assets/batch-001           # 묶음 폴더의 그림을 done 으로
+node scripts/lexicon.mjs publish-images                               # 다 그린 그림을 public/img/words/ 에 (720x540 webp)
+node scripts/lexicon.mjs todo scene 450 data/todo/scene              # 장면이 없는 목표 단어를 450개씩 (학습 순서)
+node scripts/lexicon.mjs todo opus 160 data/todo/opus                # 소넷이 약하다고 한 단어 → Opus 가 다시
+node scripts/lexicon.mjs todo fable 50 data/todo/fable               # Opus 도 약하다고 한 단어 → Fable 이 다시
 ```

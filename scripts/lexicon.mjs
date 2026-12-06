@@ -176,6 +176,26 @@ const commands = {
     console.log(`장면 ${n}개 넣음 (${by})`)
   },
 
+  /** id|태그,태그|motion — 태그·움직임만 고치기 */
+  'import-tags'() {
+    const map = readLexicon()
+    const tags = loadTags()
+    const motions = loadMotions()
+    let n = 0
+    for (const file of positional) {
+      for (const line of lines(file)) {
+        const [id, tagText, motion] = line.split('|').map((s) => s?.trim())
+        const r = map.get(id)
+        if (!r) continue
+        r.tags = [...new Set((tagText ?? '').split(',').map((s) => s.trim()).filter((t) => tags.has(t)))]
+        if (motion !== undefined) r.motion = motions.has(motion) ? motion : null
+        n++
+      }
+    }
+    writeLexicon(map)
+    console.log(`태그 ${n}개 넣음`)
+  },
+
   /** 묶음 폴더(words.txt + cells/*.webp)의 그림을 "done" 으로 */
   'set-images'() {
     const map = readLexicon()
@@ -262,7 +282,7 @@ const commands = {
 if (!commands[cmd]) {
   console.log('명령: ' + Object.keys(commands).join(', ') + '  (자세한 쓰임은 data/lexicon/SCHEMA.md)')
   process.exitCode = 1
-} else if (['import-csv', 'import-content', 'import-scenes', 'set-images', 'publish-images'].includes(cmd)) {
+} else if (['import-csv', 'import-content', 'import-scenes', 'import-tags', 'set-images', 'publish-images'].includes(cmd)) {
   // 고치는 명령은 잠금을 잡고 (그림 실행기와 동시에 돌아도 서로 덮어쓰지 않게)
   withLock(() => commands[cmd]())
 } else {
