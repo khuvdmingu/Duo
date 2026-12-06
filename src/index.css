@@ -127,6 +127,56 @@
   }
 }
 
+/* iOS 스쿼클(이어지는 둥근 모서리): 지원하는 브라우저(최신 Chrome·안드로이드 WebView)에서만.
+   스쿼클은 같은 반지름이면 덜 둥글어 보여서 반지름을 1.4배쯤 키운다. 알약 모양(rounded-full)은 그대로 둔다 */
+@supports (corner-shape: squircle) {
+  :root {
+    --radius: 22px;
+    --radius-sm: 8px;
+    --radius-xl: 20px;
+    --radius-2xl: 24px;
+    --radius-3xl: 32px;
+  }
+  [class*='rounded']:not([class*='rounded-full']),
+  .sheet-in {
+    corner-shape: squircle;
+  }
+}
+
+/* 날짜·시간·고르기 칸: 오른쪽 화살표(달력 단추)가 가장자리에 붙지 않게 양옆을 띄운다 */
+input[type='date'],
+input[type='time'] {
+  padding-right: 12px;
+}
+input[type='date']::-webkit-calendar-picker-indicator,
+input[type='time']::-webkit-calendar-picker-indicator {
+  margin-left: 12px;
+  margin-right: 4px;
+  padding: 4px;
+  opacity: 0.8;
+  cursor: pointer;
+}
+select {
+  appearance: none;
+  -webkit-appearance: none;
+  padding-right: 48px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%239aa1ad' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 16px center;
+  background-size: 20px;
+}
+
+/* 작은 성취감: 카드 등장 · 맞음/틀림 반짝 · 연속 정답 띠 */
+.card-in { animation: card-in 260ms cubic-bezier(.2,.8,.2,1) both; }
+@keyframes card-in { from { opacity: 0; translate: 0 16px; scale: 0.98; } to { opacity: 1; translate: 0 0; scale: 1; } }
+.flash-pop { animation: flash-pop 700ms cubic-bezier(.2,.8,.2,1) both; }
+@keyframes flash-pop { 0% { opacity: 0; scale: 0.4; } 30% { opacity: 1; scale: 1.12; } 60% { opacity: 1; scale: 1; } 100% { opacity: 0; scale: 0.9; } }
+.toast-pop { animation: toast-pop 1600ms ease-out both; }
+@keyframes toast-pop { 0% { opacity: 0; translate: -50% -8px; scale: 0.9; } 12% { opacity: 1; translate: -50% 0; scale: 1.06; } 20% { scale: 1; } 80% { opacity: 1; } 100% { opacity: 0; translate: -50% -4px; } }
+@media (prefers-reduced-motion: reduce) {
+  .card-in, .flash-pop, .toast-pop { animation-duration: 1ms; }
+}
+
 /* 아래에서 올라오는 시트 */
 .sheet-in { animation: sheet-in 260ms cubic-bezier(.2,.8,.2,1) both; }
 @keyframes sheet-in { from { transform: translateY(100%); } to { transform: translateY(0); } }

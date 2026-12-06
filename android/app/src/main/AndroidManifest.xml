@@ -67,6 +67,8 @@
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <!-- 폰을 껐다 켜도 알림이 다시 잡히도록 -->
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <!-- 맞음·틀림 진동 (작은 성취감) -->
+    <uses-permission android:name="android.permission.VIBRATE" />
 
     <!-- 발음: 폰의 TTS 엔진을 찾을 수 있게 (안드로이드 11 이상 패키지 가시성) -->
     <queries>

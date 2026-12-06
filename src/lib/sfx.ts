@@ -1,0 +1,110 @@
+/*
+ * 효과음 + 진동 (작은 성취감) — 소리 파일 없이 브라우저 오디오 합성(Web Audio)으로 만든다.
+ * 학습 화면 위 「소리 끄기」를 켜면 효과음과 자동 발음이 모두 멈춘다 (발음 단추를 직접 누르면 들린다).
+ */
+let ctx: AudioContext | null = null
+let muted = false
+const listeners = new Set<(m: boolean) => void>()
+
+export function isMuted() {
+  return muted
+}
+export function setMuted(m: boolean) {
+  muted = m
+  listeners.forEach((f) => f(m))
+}
+export function onMuteChange(f: (m: boolean) => void) {
+  listeners.add(f)
+  return () => listeners.delete(f)
+}
+
+function ac(): AudioContext | null {
+  try {
+    ctx ??= new AudioContext()
+    if (ctx.state === 'suspended') void ctx.resume()
+    return ctx
+  } catch {
+    return null
+  }
+}
+
+/** 음 하나: 부드럽게 올라갔다 사라지는 소리 */
+function tone(freq: number, at: number, dur: number, type: OscillatorType = 'triangle', vol = 0.16) {
+  const c = ac()
+  if (!c) return
+  const t = c.currentTime + at
+  const o = c.createOscillator()
+  const g = c.createGain()
+  o.type = type
+  o.frequency.setValueAtTime(freq, t)
+  g.gain.setValueAtTime(0.0001, t)
+  g.gain.exponentialRampToValueAtTime(vol, t + 0.012)
+  g.gain.exponentialRampToValueAtTime(0.0001, t + dur)
+  o.connect(g).connect(c.destination)
+  o.start(t)
+  o.stop(t + dur + 0.02)
+}
+
+const vibrate = (p: number | number[]) => {
+  try {
+    navigator.vibrate?.(p)
+  } catch {
+    /* 진동이 없는 기기 */
+  }
+}
+
+// 음 이름 → 주파수
+const N = { C5: 523.25, E5: 659.25, G5: 783.99, A5: 880, B5: 987.77, C6: 1046.5, D6: 1174.66, E6: 1318.51, G6: 1567.98, G4: 392, E4: 329.63, C4: 261.63 }
+
+export const sfx = {
+  /** 맞음: 짧게 두 음 올라감 */
+  correct() {
+    vibrate(12)
+    if (muted) return
+    tone(N.A5, 0, 0.12)
+    tone(N.E6, 0.07, 0.18)
+  },
+  /** 겨우 떠올림: 한 음 */
+  hard() {
+    vibrate(10)
+    if (muted) return
+    tone(N.E5, 0, 0.16)
+  },
+  /** 틀림: 낮고 부드럽게 내려감 (혼내는 소리 말고) */
+  wrong() {
+    vibrate([24, 40, 24])
+    if (muted) return
+    tone(N.E4, 0, 0.16, 'sine', 0.14)
+    tone(N.C4, 0.1, 0.22, 'sine', 0.12)
+  },
+  /** 연속 정답: 이어질수록 한 음씩 높게 */
+  combo(n: number) {
+    vibrate([10, 30, 14])
+    if (muted) return
+    const scale = [N.C5, N.E5, N.G5, N.C6, N.E6, N.G6]
+    const base = Math.min(scale.length - 3, Math.floor(n / 5))
+    tone(scale[base], 0, 0.1)
+    tone(scale[base + 1], 0.06, 0.1)
+    tone(scale[base + 2], 0.12, 0.22)
+  },
+  /** 단계 시작 (새 바퀴·떠올리기) */
+  stage() {
+    if (muted) return
+    tone(N.G5, 0, 0.1, 'sine', 0.1)
+    tone(N.C6, 0.08, 0.16, 'sine', 0.1)
+  },
+  /** 한 판 끝: 짧은 팡파르 */
+  done() {
+    vibrate([20, 40, 20, 40, 60])
+    if (muted) return
+    ;[N.C5, N.E5, N.G5, N.C6].forEach((f, i) => tone(f, i * 0.09, 0.22))
+    tone(N.E6, 0.38, 0.4)
+  },
+  /** 승급·목표 달성 */
+  levelUp() {
+    vibrate([30, 50, 30, 50, 120])
+    if (muted) return
+    ;[N.G4, N.C5, N.E5, N.G5, N.C6, N.E6].forEach((f, i) => tone(f, i * 0.08, 0.26))
+    tone(N.G6, 0.5, 0.5)
+  },
+}

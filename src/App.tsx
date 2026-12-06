@@ -10,6 +10,9 @@ import { WordsScreen } from '@/features/words/WordsScreen'
 import { DecisionsScreen } from '@/features/words/DecisionsScreen'
 import { RankScreen } from '@/features/rank/RankScreen'
 import { Study } from '@/features/study/Study'
+import { getSettings } from '@/srs/session'
+import { speaker } from '@/speech/tts'
+import { setMuted } from '@/lib/sfx'
 
 export default function App() {
   const [ready, setReady] = useState(false)
@@ -24,6 +27,11 @@ export default function App() {
   useEffect(() => {
     void ensureSeed().then(ensureOxford).then(() => {
       setReady(true)
+      // 발음 음성·소리 끄기 설정을 처음에 적용
+      void getSettings().then((s) => {
+        speaker.setVoice(s.voiceName)
+        setMuted(!!s.muted)
+      })
       void requestPersistentStorage()
       void autoBackupIfDue()
     })

@@ -133,17 +133,18 @@ export function Home({ go, onStudy, onQuick }: { go: (s: Screen) => void; onStud
 
       <div className="flex flex-1 flex-col gap-3 px-4 pb-4">
         <div className="flex flex-col">
-          <figure className="relative rounded-2xl border bg-card px-4 py-3">
-            <p className="text-[17px] leading-6 font-bold">{c.text}</p>
+          {/* 카드 어디를 눌러도 명언 해석이 펼쳐진다 */}
+          <figure className="relative cursor-pointer px-2 pt-2 text-center" onClick={() => setShowKo((v) => !v)}>
+            <p className="text-xl leading-7 font-bold">{c.text}</p>
             {/* 명언은 영어로, 누르면 해석 */}
-            <button onClick={() => setShowKo((v) => !v)} className="mt-2 block text-left" aria-expanded={showKo}>
+            <div className="mt-2 block" role="button" aria-expanded={showKo}>
               <blockquote className="font-word text-[14px] leading-5 text-foreground/85">“{quote.en}”</blockquote>
               {showKo ? (
                 <figcaption className="mt-1 text-[12px] leading-4 text-muted-foreground">{quote.ko}</figcaption>
               ) : (
                 <span className="mt-1 block text-[12px] leading-4 text-muted-foreground/60">눌러서 해석 보기</span>
               )}
-            </button>
+            </div>
           </figure>
           {/* 키위 무대: 오늘 몫을 다 했으면 셋이 축하, 아니면 대개 하나 (사흘에 한 번은 셋이 나들이). 누르면 폴짝 */}
           <KiwiStage count={kiwiCount} mood={c.kiwi} height={88} className="-mt-1" />
@@ -209,6 +210,12 @@ export function Home({ go, onStudy, onQuick }: { go: (s: Screen) => void; onStud
               아는 단어 <b className="text-foreground tabular-nums">{d.goal.known}</b> / 목표 {d.goal.target}개 (전체 {d.goal.total}개) · D-
               {Math.max(0, d.goal.daysLeft)}
             </p>
+            {d.goal.known > 0 && (
+              <p className="text-[13px] text-muted-foreground">
+                원래 알던 단어 <b className="text-foreground tabular-nums">{d.goal.screenedKnown}</b> · 배워서 익힌 단어{' '}
+                <b className="text-success tabular-nums">{d.goal.learnedKnown}</b>
+              </p>
+            )}
           </CardHeader>
           <CardContent className="flex flex-col gap-3">
             <Progress value={goalRatio} className="h-3" />

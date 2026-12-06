@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Check, Undo2, X } from 'lucide-react'
+import { Check, Undo2, Volume2, VolumeX, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Progress } from '@/components/ui/progress'
@@ -9,6 +9,9 @@ import type { CardRow, Settings, Word } from '@/data/types'
 import { applyReview, buildQueue, getSettings, introduceWord, restoreSnapshot, shuffle, takeSnapshot, type QueueItem, type UndoSnapshot } from '@/srs/session'
 import { markTodayDone, recordAnswer, recordNewWord, unrecordAnswer, unrecordNewWord, unrecordSession } from '@/srs/streak'
 import { Emoji } from '@/components/Emoji'
+import { Confetti } from '@/components/Confetti'
+import { isMuted, setMuted, sfx } from '@/lib/sfx'
+import { getKV, setKV } from '@/db/db'
 import { KiwiStage } from '@/components/KiwiStage'
 import { computeRank, type Rank } from '@/srs/rank'
 import { RankDelta } from '@/features/rank/RankScreen'
@@ -16,7 +19,7 @@ import { autoBackup } from '@/backup/backup'
 import { IntroCard, ListeningCard, MeaningCard, SpellingCard, type CardResult } from './Cards'
 import { WordDetail } from './WordDetail'
 
-const SKILL_LABEL = { meaning: '뜻', spelling: '빈칸 문장', listening: '듣기' } as const
+const SKILL_LABEL = { meaning: '뜻', spelling: '빈칸 문장', listening: '듣기', sense: '다른 뜻' } as const
 type ReviewItem = Extract<QueueItem, { kind: 'review' }>
 
 /** 단계가 바뀔 때 한 번 보여 주는 안내 (새 단어 훑기 시작 / 떠올리기 시작) */
@@ -39,6 +42,8 @@ interface UndoEntry {
   item: QueueItem
   correct?: boolean
   newWord?: boolean
+  /** 이 답 전의 연속 정답 수 (되돌리면 그대로) */
+  combo?: number
   requeuedCardId?: string
 }
 
@@ -66,6 +71,34 @@ export function Study({ onExit, onDecisions, newCount, quick }: { onExit: () => 
   const [askExit, setAskExit] = useState(false)
   /** 풀 카드가 하나도 없었다 (오늘 완료로 치지 않는다) */
   const [empty, setEmpty] = useState(false)
+  // 작은 성취감: 연속 정답, 맞음/틀림 반짝, 알림 띠
+  const combo = useRef(0)
+  const [flash, setFlash] = useState<{ ok: boolean; id: number } | null>(null)
+  const [toast, setToast] = useState<{ text: string; id: number } | null>(null)
+  const [soundOff, setSoundOff] = useState(isMuted())
+  const cheer = (text: string) => setToast({ text, id: Date.now() })
+  const toggleSound = async () => {
+    const m = !soundOff
+    setSoundOff(m)
+    setMuted(m)
+    const cur = await getKV<Partial<Settings>>('settings', {})
+    await setKV('settings', { ...cur, muted: m })
+  }
+  /** 맞음·틀림 소리와 연속 정답 */
+  const reward = (ok: boolean) => {
+    setFlash({ ok, id: Date.now() })
+    if (!ok) {
+      combo.current = 0
+      sfx.wrong()
+      return
+    }
+    combo.current++
+    const n = combo.current
+    if (n >= 3 && (n === 3 || n % 5 === 0)) {
+      sfx.combo(n)
+      cheer(`🔥 ${n}연속 정답!`)
+    } else sfx.correct()
+  }
   const busy = useRef(false)
   const rankBefore = useRef<Rank | null>(null)
   const stats = useRef({ cards: 0, correct: 0, newWords: 0, intros: 0, total: 0, known: 0 })
@@ -87,6 +120,8 @@ export function Study({ onExit, onDecisions, newCount, quick }: { onExit: () => 
       if (stale) return
       setRate(s.speechRate)
       setMode(s.inputStyle)
+      setMuted(!!s.muted)
+      setSoundOff(!!s.muted)
       setHint(s.clozeHint ?? 'det')
       stats.current.total = q.filter((x) => x.kind !== 'recall').length
       setQueue(q)
@@ -114,6 +149,7 @@ export function Study({ onExit, onDecisions, newCount, quick }: { onExit: () => 
       // 바퀴 끝: 방금 「외울게요」 한 단어를 섞어서 떠올리기
       const rec = shuffle(pendingRecall.current)
       pendingRecall.current = []
+      if (rec.length) sfx.stage()
       if (rec.length) setStage({ emoji: 'brain', title: `방금 본 ${rec.length}개를 떠올려 봐요`, sub: '뜻을 떠올린 뒤 넘겨서 확인하세요. 틀린 단어는 조금 뒤에 다시 나옵니다.' })
       lastKind.current = 'recall'
       setQueue([...rec, ...rest])
@@ -123,6 +159,7 @@ export function Study({ onExit, onDecisions, newCount, quick }: { onExit: () => 
       // 새 바퀴 시작
       const n = rest.findIndex((x) => x.kind === 'recall')
       const count = (n < 0 ? rest.length : n) + 1
+      sfx.stage()
       setStage({ emoji: 'eyes', title: `새 단어 ${count}개를 먼저 훑어요`, sub: '단어만 보고 뜻이 떠오르면 「알 것 같아요」, 아니면 「모르겠어요」. 뜻은 고른 뒤에 보여 줍니다. 다 보고 나면 외울 단어만 섞어서 떠올려요.' })
     }
     lastKind.current = item.kind
@@ -162,6 +199,8 @@ export function Study({ onExit, onDecisions, newCount, quick }: { onExit: () => 
     const s = await markTodayDone()
     void autoBackup('session')
     const after = await computeRank()
+    if (rankBefore.current && after.tier.from > rankBefore.current.tier.from) sfx.levelUp()
+    else sfx.done()
     setDone({ ...stats.current, streak: s.streak, best: s.best, firstToday: s.first, rank: { before: rankBefore.current, after } })
   }
 
@@ -171,9 +210,11 @@ export function Study({ onExit, onDecisions, newCount, quick }: { onExit: () => 
     const snap = await takeSnapshot(word.id)
     remember(snap)
     stats.current.intros++
+    const prevCombo = combo.current
     if (known) {
       await introduceWord(word, { asKnown: true, checkInDays: 3, via: 'intro' })
       stats.current.known++
+      reward(true)
     } else {
       const meaning = await introduceWord(word, { via: 'intro' })
       await recordNewWord()
@@ -181,8 +222,9 @@ export function Study({ onExit, onDecisions, newCount, quick }: { onExit: () => 
       stats.current.total++
       const fresh = (await db.words.get(word.id)) ?? word
       pendingRecall.current.push({ kind: 'review', card: meaning, word: fresh, notBefore: 0, recall: true })
+      if (stats.current.newWords % 10 === 0) cheer(`🌱 새 단어 ${stats.current.newWords}개!`)
     }
-    setUndo({ snap, item: { kind: 'intro', word }, newWord: !known })
+    setUndo({ snap, item: { kind: 'intro', word }, newWord: !known, combo: prevCombo })
     setCurrent(null)
     busy.current = false
   }
@@ -192,7 +234,9 @@ export function Study({ onExit, onDecisions, newCount, quick }: { onExit: () => 
     busy.current = true
     const snap = await takeSnapshot(item.card.wordId)
     remember(snap)
+    const prevCombo = combo.current
     const out = await applyReview(item.card, r.grade, r.correct, r.ms, new Date(), r.confidence)
+    reward(r.correct)
     await recordAnswer(r.correct)
     stats.current.cards++
     if (r.correct) stats.current.correct++
@@ -201,10 +245,10 @@ export function Study({ onExit, onDecisions, newCount, quick }: { onExit: () => 
       setQueue((q) => [...(q ?? []), { ...item, card: out.card, notBefore: out.againAt! }])
     }
     // 뜻 카드는 이미 답을 보고 채점했으니, 알릴 게 없으면 바로 다음으로
-    if (item.card.skill !== 'meaning' || out.leech || out.unlockedNow) {
+    if ((item.card.skill !== 'meaning' && item.card.skill !== 'sense') || out.leech || out.unlockedNow) {
       setFeedback({ item, result: r, leech: out.leech, unlocked: out.unlockedNow })
     }
-    setUndo({ snap, item, correct: r.correct, requeuedCardId: out.againAt ? item.card.id : undefined })
+    setUndo({ snap, item, correct: r.correct, requeuedCardId: out.againAt ? item.card.id : undefined, combo: prevCombo })
     setCurrent(null)
     busy.current = false
   }
@@ -215,6 +259,7 @@ export function Study({ onExit, onDecisions, newCount, quick }: { onExit: () => 
     busy.current = true
     const u = undo
     await restoreSnapshot(u.snap)
+    combo.current = u.combo ?? 0
     if (sessionSnaps.current.get(u.snap.wordId) === u.snap) sessionSnaps.current.delete(u.snap.wordId)
     const st = stats.current
     if (u.item.kind === 'review') {
@@ -281,6 +326,9 @@ export function Study({ onExit, onDecisions, newCount, quick }: { onExit: () => 
         title={current?.kind === 'review' ? (current.recall ? '떠올리기' : `${SKILL_LABEL[current.card.skill]} 카드`) : current?.kind === 'intro' ? '새 단어 훑기' : ''}
         right={
           <div className="flex items-center gap-1 pr-2">
+            <Button variant="ghost" size="icon" onClick={toggleSound} aria-label={soundOff ? '소리 켜기' : '소리 끄기'} aria-pressed={soundOff}>
+              {soundOff ? <VolumeX className="text-muted-foreground" /> : <Volume2 />}
+            </Button>
             {undo && (
               <Button variant="ghost" size="sm" onClick={undoLast} aria-label="방금 한 답 되돌리기">
                 <Undo2 className="size-4" /> 되돌리기
@@ -301,6 +349,18 @@ export function Study({ onExit, onDecisions, newCount, quick }: { onExit: () => 
         <IntroCard key={current.word.id} word={current.word} rate={rate} mode={mode} onLearn={() => onIntro(current.word, false)} onKnown={() => onIntro(current.word, true)} />
       )}
       {!stage && !feedback && current?.kind === 'review' && <ReviewCard item={current} rate={rate} mode={mode} hint={hint} onDone={(r) => onAnswer(current, r)} />}
+      {flash && (
+        <div key={flash.id} aria-hidden className="flash-pop pointer-events-none fixed top-1/3 left-1/2 z-30 -translate-x-1/2">
+          <div className={flash.ok ? 'flex size-16 items-center justify-center rounded-full bg-success text-background shadow-lg' : 'flex size-16 items-center justify-center rounded-full bg-danger text-background shadow-lg'}>
+            {flash.ok ? <Check className="size-9" strokeWidth={3} /> : <X className="size-9" strokeWidth={3} />}
+          </div>
+        </div>
+      )}
+      {toast && (
+        <div key={toast.id} role="status" className="toast-pop pointer-events-none fixed top-20 left-1/2 z-30 -translate-x-1/2 rounded-full bg-warning px-4 py-2 text-sm font-bold whitespace-nowrap text-background shadow-lg">
+          {toast.text}
+        </div>
+      )}
       {askExit && (
         <ExitSheet
           cards={stats.current.cards}
@@ -386,13 +446,15 @@ function ReviewCard({ item, rate, mode, hint, onDone }: { item: Extract<QueueIte
       return <SpellingCard key={key} word={item.word} onDone={onDone} exampleIndex={ex} hint={hint} />
     case 'listening':
       return <ListeningCard key={key} word={item.word} rate={rate} onDone={onDone} />
+    case 'sense':
+      return <MeaningCard key={key} word={item.word} rate={rate} mode={mode} onDone={onDone} sense={item.card.sense ?? 0} />
   }
 }
 
 function FeedbackView({ f, onNext }: { f: Feedback; onNext: () => void }) {
   const { item, result } = f
   const [mnemonic, setMnemonic] = useState(item.word.mnemonic ?? '')
-  const isSelf = item.card.skill === 'meaning'
+  const isSelf = item.card.skill === 'meaning' || item.card.skill === 'sense'
 
   // 맞힌 입력형 카드는 잠깐 보여 주고 넘어간다 (다른 예문이 있으면 읽을 수 있게 멈춘다)
   useEffect(() => {
@@ -455,6 +517,7 @@ function Done({ s, onExit, onDecisions }: { s: Summary; onExit: () => void; onDe
   const acc = s.cards ? Math.round((s.correct / s.cards) * 100) : 0
   return (
     <div className="flex min-h-full flex-col">
+      <Confetti burst={s.rank.before && s.rank.after.tier.from > s.rank.before.tier.from ? 180 : 110} />
       <div className="flex flex-1 flex-col items-center justify-center gap-6 px-6 text-center">
         <div className="flex size-32 animate-[pop_600ms_ease-out] items-center justify-center rounded-full bg-warning/12">
           <Emoji name="fire" className="size-24" />

@@ -1,8 +1,10 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Languages, Volume2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { plainExample, targetOf } from '@/data/load'
-import type { Example, Word } from '@/data/types'
+import { db } from '@/db/db'
+import { KNOWN_STABILITY_DAYS, type CardRow, type Example, type Word } from '@/data/types'
+import { toggleSenseCard } from '@/srs/session'
 import { speaker } from '@/speech/tts'
 import { MotionImage } from './MotionImage'
 
@@ -41,9 +43,38 @@ export function SpeakButton({ text, rate }: { text: string; rate?: number }) {
 
 const NUM = ['①', '②', '③', '④', '⑤', '⑥']
 
-/** 품사 태그 + 대표 뜻(크게) + 나머지 뜻(작게, 많이 쓰이는 순) */
-export function Meaning({ word, className = 'text-2xl', showMore = true }: { word: Word; className?: string; showMore?: boolean }) {
+/**
+ * 품사 태그 + 대표 뜻(크게) + 나머지 뜻(작게, 많이 쓰이는 순)
+ * senseEdit: 나머지 뜻마다 「모름」 버튼 — 누르면 그 뜻만 묻는 「다른 뜻」 카드가 생긴다 (다시 누르면 취소)
+ */
+export function Meaning({ word, className = 'text-2xl', showMore = true, senseEdit = true }: { word: Word; className?: string; showMore?: boolean; senseEdit?: boolean }) {
   const more = showMore ? (word.moreSenses ?? []) : []
+  const [cards, setCards] = useState<Map<number, CardRow>>(new Map())
+  useEffect(() => {
+    if (!senseEdit || !more.length) return
+    let stale = false
+    void db.cards
+      .where('wordId')
+      .equals(word.id)
+      .and((c) => c.skill === 'sense')
+      .toArray()
+      .then((cs) => !stale && setCards(new Map(cs.map((c) => [c.sense ?? -1, c]))))
+    return () => {
+      stale = true
+    }
+  }, [word.id, senseEdit, more.length])
+
+  async function toggle(i: number) {
+    const on = await toggleSenseCard(word, i)
+    const c = on ? await db.cards.get(`${word.id}|sense${i}`) : undefined
+    setCards((m) => {
+      const n = new Map(m)
+      if (c) n.set(i, c)
+      else n.delete(i)
+      return n
+    })
+  }
+
   return (
     <div className="flex flex-col gap-2">
       <p className={`flex flex-wrap items-center gap-2 font-semibold ${className}`}>
@@ -53,15 +84,41 @@ export function Meaning({ word, className = 'text-2xl', showMore = true }: { wor
           {word.ko || '뜻을 아직 적지 않았습니다'}
         </span>
       </p>
-      {more.map((s, i) => (
-        <p key={s.ko} className="flex flex-wrap items-center gap-2 text-[15px] text-muted-foreground">
-          {s.pos && s.pos !== word.pos && <PosTag pos={s.pos} className="opacity-80" />}
-          <span>
-            <span className="mr-1">{NUM[i + 1]}</span>
-            {s.ko}
-          </span>
-        </p>
-      ))}
+      {more.map((s, i) => {
+        const c = cards.get(i)
+        const learned = c && c.fsrs.stability >= KNOWN_STABILITY_DAYS
+        return (
+          <div key={s.ko} className="flex items-center gap-2 text-[15px] text-muted-foreground">
+            <p className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
+              {s.pos && s.pos !== word.pos && <PosTag pos={s.pos} className="opacity-80" />}
+              <span>
+                <span className="mr-1">{NUM[i + 1]}</span>
+                {s.ko}
+              </span>
+            </p>
+            {senseEdit && (
+              <button
+                onClick={(e) => {
+                  e.stopPropagation()
+                  void toggle(i)
+                }}
+                onPointerDown={(e) => e.stopPropagation()}
+                aria-pressed={!!c}
+                className={
+                  c
+                    ? `h-8 shrink-0 rounded-full px-3 text-xs font-semibold ${learned ? 'bg-success-soft text-success' : 'bg-secondary text-secondary-foreground'}`
+                    : 'h-8 shrink-0 rounded-full border px-3 text-xs text-muted-foreground'
+                }
+              >
+                {c ? (learned ? '익힘' : '외우는 중') : '모름'}
+              </button>
+            )}
+          </div>
+        )
+      })}
+      {senseEdit && more.length > 0 && cards.size === 0 && (
+        <p className="text-xs text-muted-foreground/70">모르는 뜻은 「모름」을 누르면 그 뜻만 따로 외워요</p>
+      )}
     </div>
   )
 }

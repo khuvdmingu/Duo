@@ -5,12 +5,12 @@ import type { Skill } from '@/data/types'
  * 자동 채점: 정답 여부 + 걸린 시간.
  * DET는 시간 제한이 있어서, 맞혀도 느리면 덜 익은 단어로 본다.
  */
-const THRESHOLDS: Record<Exclude<Skill, 'meaning'>, { fast: number; slow: number }> = {
+const THRESHOLDS: Record<Exclude<Skill, 'meaning' | 'sense'>, { fast: number; slow: number }> = {
   spelling: { fast: 4_000, slow: 12_000 }, // Fill in the Blanks 제한 20초
   listening: { fast: 6_000, slow: 15_000 },
 }
 
-export function gradeTyped(skill: Exclude<Skill, 'meaning'>, correct: boolean, ms: number): Grade {
+export function gradeTyped(skill: Exclude<Skill, 'meaning' | 'sense'>, correct: boolean, ms: number): Grade {
   if (!correct) return Rating.Again
   const t = THRESHOLDS[skill]
   if (ms <= t.fast) return Rating.Easy

@@ -4,7 +4,7 @@ import { TopBar } from '@/components/TopBar'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { loadStats, type Stats } from './stats'
 
-const SKILL_KO = { meaning: '뜻', spelling: '철자', listening: '듣기' } as const
+const SKILL_KO = { meaning: '뜻', spelling: '빈칸 문장', listening: '듣기', sense: '다른 뜻' } as const
 const pct = (a: number, b: number) => (b ? `${Math.round((a / b) * 100)}%` : '–')
 
 export function StatsScreen({ onExit }: { onExit: () => void }) {

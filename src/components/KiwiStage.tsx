@@ -11,6 +11,13 @@ export type KiwiAct = keyof typeof acts
 type Act = (typeof acts)[KiwiAct]
 
 const LEG = '#E8972E' // 게임 tokens.beak
+
+/** 기분(시간대)마다 고르는 동작 묶음 — 같은 동작만 반복하지 않게 넓게 섞는다 */
+const POOLS: Record<string, KiwiAct[]> = {
+  doze: ['doze', 'sidenap', 'curlball', 'sit', 'breath', 'legstretch'],
+  gladhop: ['gladhop', 'groove', 'march', 'cheernod', 'onefoot', 'tiptoe', 'idea'],
+  any: ['think', 'peer', 'listen', 'groove', 'idea', 'footscratch', 'legstretch', 'onefoot', 'tiptoe', 'march', 'sit', 'write', 'readlines', 'breath', 'eager', 'cheernod'],
+}
 const HIP: [number, number] = [0.02, -0.15]
 const HOP = 0.42
 const BASE = import.meta.env.BASE_URL
@@ -118,7 +125,7 @@ export function KiwiStage({ count = 1, mood = 'breath', height = 96, className }
       return { W: cv.width, H: cv.height, d }
     }
     let dim = size()
-    const k = () => dim.H * 0.62 // 키위 크기 (꼬리~부리 1.21k)
+    const k = () => dim.H * 0.5 // 키위 크기 (꼬리~부리 1.21k) — 12/6 사용자 요청으로 0.8배
     const ground = () => dim.H * 0.94
 
     const newIdle = (a: Agent) => {
@@ -130,7 +137,7 @@ export function KiwiStage({ count = 1, mood = 'breath', height = 96, className }
       const r = rnd(a.seed++)
       const m = moodRef.current
       const margin = k() * 0.8
-      if (m === 'doze' && r < 0.7) return play(a, 'doze')
+      if (m === 'doze' && r < 0.7) return play(a, pick(POOLS.doze, a))
       if (r < 0.4) {
         a.state = 'walk'
         a.t = 0
@@ -139,10 +146,16 @@ export function KiwiStage({ count = 1, mood = 'breath', height = 96, className }
       } else if (r < 0.6) {
         a.state = 'peck'
         a.t = 0
-      } else play(a, rnd(a.seed++) < 0.7 ? m : (['breath', 'eager', 'cheernod'] as KiwiAct[])[Math.floor(rnd(a.seed++) * 3)])
+      } else play(a, rnd(a.seed++) < 0.3 ? m : pick(m === 'gladhop' ? POOLS.gladhop : POOLS.any, a))
     }
+    const pick = (pool: KiwiAct[], a: Agent) => pool[Math.floor(rnd(a.seed++) * pool.length)]
+    // 띠 그림은 그 동작을 처음 할 때 받는다 (받는 동안은 그냥 서 있다가 다음에)
     const play = (a: Agent, act: KiwiAct) => {
-      if (!sheets.get(act)) return newIdle(a)
+      if (!acts[act]) return newIdle(a)
+      if (!sheets.get(act)) {
+        void load(`${BASE}kiwi/${act}.webp`).then((im) => sheets.set(act, im)).catch(() => {})
+        return newIdle(a)
+      }
       a.state = 'act'
       a.t = 0
       a.act = act
@@ -294,7 +307,8 @@ export function KiwiStage({ count = 1, mood = 'breath', height = 96, className }
       spr = measure(img)
       place()
     })
-    for (const name of Object.keys(acts) as KiwiAct[]) void load(`${BASE}kiwi/${name}.webp`).then((im) => sheets.set(name, im)).catch(() => {})
+    // 지금 기분의 동작만 먼저 받아 둔다 (나머지는 할 때 받음)
+    void load(`${BASE}kiwi/${moodRef.current}.webp`).then((im) => sheets.set(moodRef.current, im)).catch(() => {})
     raf = requestAnimationFrame(frame)
 
     return () => {

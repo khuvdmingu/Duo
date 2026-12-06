@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { Check, Hourglass, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 
@@ -28,12 +29,14 @@ interface Props {
   onTap?: () => void
   /** 아래 조작 영역을 통째로 바꿀 때 (슬라이더 채점) */
   footer?: ReactNode
+  /** 버튼 앞 아이콘 (기본: 왼쪽 ✕ · 위 모래시계 · 오른쪽 ✓) */
+  icons?: { left?: ReactNode; right?: ReactNode; up?: ReactNode }
 }
 
 const DIST = 0.28
 const FLING = 0.6 // px/ms
 
-export function SwipeCard({ children, onSwipe, mode, labels, tones = {}, enabled = true, pending, onTap, footer }: Props) {
+export function SwipeCard({ children, onSwipe, mode, labels, tones = {}, enabled = true, pending, onTap, footer, icons = {} }: Props) {
   const ref = useRef<HTMLDivElement>(null)
   const start = useRef<{ x: number; y: number; t: number } | null>(null)
   const [d, setD] = useState({ x: 0, y: 0 })
@@ -119,7 +122,7 @@ export function SwipeCard({ children, onSwipe, mode, labels, tones = {}, enabled
           role="group"
           aria-label={`오른쪽: ${labels.right}, 왼쪽: ${labels.left}${labels.up ? `, 위: ${labels.up}` : ''}`}
           className={cn(
-            'relative flex flex-1 select-none flex-col overflow-hidden rounded-2xl border bg-card shadow-[0_8px_32px_rgba(0,0,0,0.35)]',
+            'card-in relative flex flex-1 select-none flex-col overflow-hidden rounded-2xl border bg-card shadow-[0_8px_32px_rgba(0,0,0,0.35)]',
             swipe && 'touch-none',
           )}
           style={
@@ -156,16 +159,20 @@ export function SwipeCard({ children, onSwipe, mode, labels, tones = {}, enabled
         ) : (
           // 버튼형: 오른손 한 손으로 쓰기 좋게 오른쪽 아래에 세로로 쌓는다.
           // 엄지가 가장 쉽게 닿는 맨 아래가 「안다/알았음」, 위로 갈수록 「겨우」「모른다」
+          // 세 버튼 모두 같은 높이(56px)·같은 폭, 앞에 아이콘
           <div className="flex flex-col items-end gap-3">
-            <Button variant={tones.left ?? 'danger'} className="w-44" onClick={() => fly('left')}>
+            <Button variant={tones.left ?? 'danger'} size="lg" className="w-48 justify-start" onClick={() => fly('left')}>
+              {icons.left ?? <X />}
               {labels.left}
             </Button>
             {labels.up && (
-              <Button variant={tones.up ?? 'secondary'} className="w-44" onClick={() => fly('up')}>
+              <Button variant={tones.up ?? 'secondary'} size="lg" className="w-48 justify-start" onClick={() => fly('up')}>
+                {icons.up ?? <Hourglass />}
                 {labels.up}
               </Button>
             )}
-            <Button variant={tones.right ?? 'success'} size="lg" className="w-44" onClick={() => fly('right')}>
+            <Button variant={tones.right ?? 'success'} size="lg" className="w-48 justify-start" onClick={() => fly('right')}>
+              {icons.right ?? <Check />}
               {labels.right}
             </Button>
           </div>

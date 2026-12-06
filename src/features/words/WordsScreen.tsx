@@ -1,14 +1,14 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Search } from 'lucide-react'
+import { Search, SlidersHorizontal, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input, Textarea } from '@/components/ui/input'
 import { TopBar } from '@/components/TopBar'
 import { db } from '@/db/db'
 import { parseSenses, plainExample } from '@/data/load'
-import { LEVELS, KNOWN_STABILITY_DAYS, type CardRow, type Level, type Word, type WordStatus } from '@/data/types'
+import { LEVELS, KNOWN_STABILITY_DAYS, type CardRow, type Level, type Word } from '@/data/types'
 import { cn } from '@/lib/utils'
 import { introduceWord } from '@/srs/session'
-import { isKnown } from '@/srs/progress'
+import { KNOW_LABEL, knowState, type KnowKey } from '@/srs/progress'
 import { POS_KO, PosTag, SpeakButton, WordDetail } from '@/features/study/WordDetail'
 import tagDefs from '../../../data/lexicon/tags.json'
 
@@ -17,7 +17,7 @@ const TAG_KO = Object.fromEntries(TAGS.map((t) => [t.key, t.ko]))
 type PosFilter = 'n' | 'v' | 'adj' | 'adv' | 'etc'
 const POS_FILTERS: PosFilter[] = ['n', 'v', 'adj', 'adv', 'etc']
 const MAIN_POS = ['n', 'v', 'adj', 'adv']
-const SKILL_KO = { meaning: '뜻', spelling: '빈칸', listening: '듣기' } as const
+const SKILL_KO = { meaning: '뜻', spelling: '빈칸', listening: '듣기', sense: '다른 뜻' } as const
 const STATE_KO = ['새 카드', '배우는 중', '복습', '다시 배우는 중']
 const fmtDate = (d: Date | number | null | undefined) => (d ? new Date(d).toLocaleDateString('ko-KR', { month: 'numeric', day: 'numeric' }) : '–')
 
@@ -25,29 +25,61 @@ const fmtDate = (d: Date | number | null | undefined) => (d ? new Date(d).toLoca
  * 단어장 (Anki 의 Browse): 찾아보기, 뜻·예문 고치기, 아는 단어로 표시, 다시 배우기, 학습에서 빼기
  */
 
-type Filter = 'all' | 'learning' | 'known' | 'new' | 'user' | 'suspended'
-const FILTERS: { key: Filter; label: string }[] = [
+/** 상태 거르기: 원래 앎과 배워서 익힌 단어를 나눠 본다 */
+type StateFilter = 'all' | 'original' | 'learned' | 'learning' | 'new' | 'user' | 'suspended'
+const STATE_FILTERS: { key: StateFilter; label: string }[] = [
   { key: 'all', label: '전체' },
+  { key: 'original', label: '원래 앎' },
+  { key: 'learned', label: '익힘' },
   { key: 'learning', label: '배우는 중' },
-  { key: 'known', label: '아는 단어' },
-  { key: 'new', label: '아직 안 배움' },
+  { key: 'new', label: '안 배움' },
   { key: 'user', label: '직접 넣음' },
   { key: 'suspended', label: '뺀 단어' },
 ]
-const STATUS_KO: Record<WordStatus, string> = { new: '안 배움', learning: '배우는 중', known: '앎', suspended: '뺌' }
+const inState = (f: StateFilter, k: KnowKey, w: Word) =>
+  f === 'all' ||
+  (f === 'original' && (k === 'original' || k === 'original-pending')) ||
+  (f === 'learned' && k === 'learned') ||
+  (f === 'learning' && (k === 'learning' || k === 'relearning')) ||
+  (f === 'new' && k === 'new') ||
+  (f === 'suspended' && k === 'suspended') ||
+  (f === 'user' && w.source === 'user')
+
+/** 상태 알약 색 */
+const KNOW_TONE: Record<KnowKey, string> = {
+  'original-pending': 'border border-dashed border-primary/50 text-secondary-foreground',
+  original: 'bg-secondary text-secondary-foreground',
+  learned: 'bg-success-soft text-success',
+  learning: 'bg-warning/15 text-warning',
+  relearning: 'bg-danger-soft text-danger',
+  new: 'bg-muted text-muted-foreground',
+  suspended: 'bg-muted text-muted-foreground line-through',
+}
+const KNOW_HELP: Record<KnowKey, string> = {
+  'original-pending': '처음 볼 때 「알아요」로 고른 단어. 며칠 뒤 뜻 카드로 한 번 확인합니다.',
+  original: '처음부터 알던 단어. 확인 카드도 맞혔어요.',
+  learned: '「외울게요」로 배워서 익힌 단어 (뜻 기억이 7일 넘게 버팀).',
+  learning: '배우는 중. 뜻 기억이 7일을 넘으면 「익힘」이 됩니다.',
+  relearning: '「알아요」 했지만 확인 카드에서 틀려서 다시 배우는 단어.',
+  new: '아직 학습에 나오지 않은 단어.',
+  suspended: '학습과 목표 계산에서 뺀 단어.',
+}
+const KNOW_SHORT: Record<KnowKey, string> = { ...KNOW_LABEL, 'original-pending': '원래 앎 · 확인 전', relearning: '다시 배움' }
+
 const PAGE = 80
-const SKILL_ORDER = ['meaning', 'spelling', 'listening']
+const SKILL_ORDER = ['meaning', 'sense', 'spelling', 'listening']
 
 export function WordsScreen({ onExit }: { onExit: () => void }) {
   const [words, setWords] = useState<Word[] | null>(null)
   const [meaning, setMeaning] = useState<Map<string, CardRow>>(new Map())
   const [q, setQ] = useState('')
-  const [filter, setFilter] = useState<Filter>('all')
+  const [filter, setFilter] = useState<StateFilter>('all')
   const [level, setLevel] = useState<Level | null>(null)
   const [pos, setPos] = useState<PosFilter | null>(null)
   const [tag, setTag] = useState<string | null>(null)
   const [limit, setLimit] = useState(PAGE)
   const [open, setOpen] = useState<Word | null>(null)
+  const [sheet, setSheet] = useState(false)
 
   const load = async () => {
     setWords(await db.words.toArray())
@@ -57,6 +89,13 @@ export function WordsScreen({ onExit }: { onExit: () => void }) {
     void load()
   }, [])
 
+  const states = useMemo(() => new Map((words ?? []).map((w) => [w.id, knowState(w, meaning.get(w.id))])), [words, meaning])
+  const counts = useMemo(() => {
+    const c: Partial<Record<StateFilter, number>> = {}
+    for (const w of words ?? []) for (const f of STATE_FILTERS) if (f.key !== 'all' && inState(f.key, states.get(w.id)!, w)) c[f.key] = (c[f.key] ?? 0) + 1
+    return c
+  }, [words, states])
+
   const list = useMemo(() => {
     if (!words) return []
     const t = q.trim().toLowerCase()
@@ -65,104 +104,171 @@ export function WordsScreen({ onExit }: { onExit: () => void }) {
         if (level && w.level !== level) return false
         if (pos && (pos === 'etc' ? MAIN_POS.includes(w.pos) : w.pos !== pos)) return false
         if (tag && !(w.tags ?? []).includes(tag)) return false
-        if (filter === 'user' && w.source !== 'user') return false
-        if (filter === 'known' && !isKnown(w, meaning.get(w.id))) return false
-        if (filter === 'learning' && !(w.status === 'learning' && !isKnown(w, meaning.get(w.id)))) return false
-        if (filter === 'new' && w.status !== 'new') return false
-        if (filter === 'suspended' && w.status !== 'suspended') return false
+        if (!inState(filter, states.get(w.id)!, w)) return false
         if (!t) return true
         return w.lemma.toLowerCase().includes(t) || w.ko.includes(t) || (w.moreSenses ?? []).some((s) => s.ko.includes(t))
       })
       .sort((a, b) => {
         // 찾을 때는 앞이 맞는 단어 먼저, 아니면 최근에 배운 순
         if (t) return Number(!a.lemma.toLowerCase().startsWith(t)) - Number(!b.lemma.toLowerCase().startsWith(t)) || a.lemma.localeCompare(b.lemma)
-        return (b.introducedAt ?? 0) - (a.introducedAt ?? 0) || a.lemma.localeCompare(b.lemma)
+        return (b.introducedAt ?? b.decision?.at ?? 0) - (a.introducedAt ?? a.decision?.at ?? 0) || a.lemma.localeCompare(b.lemma)
       })
-  }, [words, meaning, q, filter, level, pos, tag])
+  }, [words, states, q, filter, level, pos, tag])
 
   if (open) return <WordSheet word={open} card={meaning.get(open.id)} onClose={async () => { setOpen(null); await load() }} />
 
+  // 고른 조건 (줄바꿈되는 칩, 눌러서 빼기)
+  const active: { label: string; clear: () => void }[] = [
+    ...(filter !== 'all' ? [{ label: STATE_FILTERS.find((f) => f.key === filter)!.label, clear: () => setFilter('all') }] : []),
+    ...(level ? [{ label: level, clear: () => setLevel(null) }] : []),
+    ...(pos ? [{ label: pos === 'etc' ? '그 밖의 품사' : POS_KO[pos], clear: () => setPos(null) }] : []),
+    ...(tag ? [{ label: `#${TAG_KO[tag] ?? tag}`, clear: () => setTag(null) }] : []),
+  ]
+
   return (
     <div className="flex min-h-full flex-col">
-      <TopBar title="단어장" onBack={onExit} right={<span className="pr-3 text-sm tabular-nums text-muted-foreground">{list.length}개</span>} />
-      <div className="flex flex-col gap-2 px-4 pb-2">
-        <div className="relative">
-          <Search className="pointer-events-none absolute top-1/2 left-3 size-5 -translate-y-1/2 text-muted-foreground" />
-          <Input
-            value={q}
-            onChange={(e) => {
-              setQ(e.target.value)
-              setLimit(PAGE)
-            }}
-            placeholder="영어 단어나 한글 뜻으로 찾기"
-            autoCapitalize="none"
-            autoCorrect="off"
-            spellCheck={false}
-            className="pl-10"
-          />
-        </div>
-        <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1">
-          {FILTERS.map((f) => (
-            <Chip key={f.key} on={filter === f.key} onClick={() => { setFilter(f.key); setLimit(PAGE) }}>
-              {f.label}
-            </Chip>
-          ))}
-        </div>
+      <TopBar title="단어장" onBack={onExit} right={<span className="pr-3 text-sm tabular-nums text-muted-foreground">{list.length.toLocaleString()}개</span>} />
+      <div className="flex flex-col gap-3 px-4 pb-3">
         <div className="flex gap-2">
-          {LEVELS.map((l) => (
-            <Chip key={l} on={level === l} onClick={() => setLevel(level === l ? null : l)}>
-              {l}
-            </Chip>
-          ))}
+          <div className="relative flex-1">
+            <Search className="pointer-events-none absolute top-1/2 left-3 size-5 -translate-y-1/2 text-muted-foreground" />
+            <Input
+              value={q}
+              onChange={(e) => {
+                setQ(e.target.value)
+                setLimit(PAGE)
+              }}
+              placeholder="영어 단어나 한글 뜻으로 찾기"
+              autoCapitalize="none"
+              autoCorrect="off"
+              spellCheck={false}
+              className="pl-10"
+            />
+          </div>
+          <Button variant="outline" className="relative shrink-0 px-4" onClick={() => setSheet(true)} aria-label="필터">
+            <SlidersHorizontal />
+            필터
+            {active.length > 0 && <span className="absolute -top-1 -right-1 flex size-5 items-center justify-center rounded-full bg-primary text-[11px] font-bold text-primary-foreground">{active.length}</span>}
+          </Button>
         </div>
-        <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1">
-          {POS_FILTERS.map((p) => (
-            <Chip key={p} on={pos === p} onClick={() => setPos(pos === p ? null : p)}>
-              {p === 'etc' ? '그 밖의 품사' : POS_KO[p]}
-            </Chip>
-          ))}
-        </div>
-        <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1">
-          {TAGS.map((t) => (
-            <Chip key={t.key} on={tag === t.key} onClick={() => setTag(tag === t.key ? null : t.key)}>
-              #{t.ko}
-            </Chip>
-          ))}
-        </div>
-      </div>
-      {!words && <p className="p-8 text-center text-muted-foreground">불러오는 중…</p>}
-      <ul className="flex flex-col px-4 pb-8">
-        {list.slice(0, limit).map((w) => (
-          <li key={w.id}>
-            <button onClick={() => setOpen(w)} className="flex w-full items-center gap-3 border-b py-3 text-left active:bg-muted">
-              <div className="min-w-0 flex-1">
-                <div className="flex items-center gap-2">
-                  <span className="font-word text-lg font-semibold">{w.lemma}</span>
-                  <PosTag pos={w.pos} />
-                  {w.level && <span className="text-xs text-muted-foreground">{w.level}</span>}
-                </div>
-                <p className="truncate text-sm text-muted-foreground">{w.ko || '뜻 없음'}</p>
-                {(w.tags?.length || meaning.get(w.id)) && (
-                  <p className="mt-1 truncate text-[11px] text-muted-foreground/80">
-                    {(w.tags ?? []).slice(0, 3).map((t) => `#${TAG_KO[t] ?? t}`).join(' ')}
-                    {meaning.get(w.id) && ` · 다음 복습 ${fmtDate(meaning.get(w.id)!.due)}`}
-                  </p>
-                )}
-              </div>
-              <span className={cn('shrink-0 text-xs', isKnown(w, meaning.get(w.id)) ? 'text-success' : 'text-muted-foreground')}>
-                {isKnown(w, meaning.get(w.id)) ? '앎' : STATUS_KO[w.status]}
-              </span>
+        {active.length > 0 && (
+          <div className="flex flex-wrap gap-2">
+            {active.map((a) => (
+              <button key={a.label} onClick={() => { a.clear(); setLimit(PAGE) }} className="flex h-8 items-center gap-1 rounded-full bg-secondary px-3 text-sm text-secondary-foreground">
+                {a.label} <X className="size-4" />
+              </button>
+            ))}
+            <button onClick={() => { setFilter('all'); setLevel(null); setPos(null); setTag(null); setLimit(PAGE) }} className="h-8 px-2 text-sm text-muted-foreground">
+              모두 지우기
             </button>
-          </li>
-        ))}
+          </div>
+        )}
+        {words && (
+          <p className="text-[13px] text-muted-foreground">
+            원래 앎 <b className="text-foreground tabular-nums">{counts.original ?? 0}</b> · 익힘 <b className="text-success tabular-nums">{counts.learned ?? 0}</b> · 배우는 중{' '}
+            <b className="text-warning tabular-nums">{counts.learning ?? 0}</b>
+          </p>
+        )}
+      </div>
+
+      {!words && <p className="p-8 text-center text-muted-foreground">불러오는 중…</p>}
+      <div className="flex flex-col gap-3 px-4 pb-8">
+        {list.length > 0 && (
+          <ul className="overflow-hidden rounded-2xl border bg-card">
+            {list.slice(0, limit).map((w) => {
+              const k = states.get(w.id)!
+              const m = meaning.get(w.id)
+              return (
+                <li key={w.id} className="border-b last:border-b-0">
+                  <button onClick={() => setOpen(w)} className="flex w-full items-center gap-3 px-4 py-3 text-left active:bg-muted">
+                    <div className="flex min-w-0 flex-1 flex-col gap-1">
+                      <div className="flex items-center gap-2">
+                        <span className="font-word text-[17px] font-semibold">{w.lemma}</span>
+                        <PosTag pos={w.pos} />
+                        {w.level && <span className="text-xs text-muted-foreground">{w.level}</span>}
+                      </div>
+                      <p className="truncate text-sm text-muted-foreground">{w.ko || '뜻 없음'}</p>
+                      {((w.tags?.length ?? 0) > 0 || m) && (
+                        <p className="truncate text-xs text-muted-foreground/80">
+                          {(w.tags ?? []).slice(0, 3).map((t) => `#${TAG_KO[t] ?? t}`).join(' ')}
+                          {m && ` · 다음 복습 ${fmtDate(m.due)}`}
+                        </p>
+                      )}
+                    </div>
+                    <span className={cn('shrink-0 rounded-full px-3 py-1 text-xs font-semibold', KNOW_TONE[k])}>{KNOW_SHORT[k]}</span>
+                  </button>
+                </li>
+              )
+            })}
+          </ul>
+        )}
         {list.length > limit && (
-          <Button variant="ghost" className="mt-2" onClick={() => setLimit(limit + PAGE)}>
-            더 보기 ({list.length - limit}개 남음)
+          <Button variant="ghost" onClick={() => setLimit(limit + PAGE)}>
+            더 보기 ({(list.length - limit).toLocaleString()}개 남음)
           </Button>
         )}
-        {words && list.length === 0 && <p className="py-8 text-center text-sm text-muted-foreground">맞는 단어가 없습니다.</p>}
-      </ul>
+        {words && list.length === 0 && <p className="py-12 text-center text-sm text-muted-foreground">맞는 단어가 없습니다.</p>}
+      </div>
+
+      {sheet && (
+        <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/55 backdrop-blur-[2px]" onClick={() => setSheet(false)}>
+          <div
+            role="dialog"
+            aria-label="필터"
+            className="sheet-in flex max-h-[85vh] w-full max-w-[440px] flex-col gap-5 overflow-y-auto rounded-t-[28px] border-t bg-card px-4 pt-6 pb-[max(20px,calc(env(safe-area-inset-bottom)+12px))]"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <h2 className="text-lg font-bold">필터</h2>
+            <FilterGroup title="상태">
+              {STATE_FILTERS.map((f) => (
+                <Chip key={f.key} on={filter === f.key} onClick={() => { setFilter(f.key); setLimit(PAGE) }}>
+                  {f.label}
+                  {f.key !== 'all' && <span className="ml-1 tabular-nums opacity-70">{counts[f.key] ?? 0}</span>}
+                </Chip>
+              ))}
+            </FilterGroup>
+            <FilterGroup title="수준">
+              {LEVELS.map((l) => (
+                <Chip key={l} on={level === l} onClick={() => setLevel(level === l ? null : l)}>
+                  {l}
+                </Chip>
+              ))}
+            </FilterGroup>
+            <FilterGroup title="품사">
+              {POS_FILTERS.map((p) => (
+                <Chip key={p} on={pos === p} onClick={() => setPos(pos === p ? null : p)}>
+                  {p === 'etc' ? '그 밖의 품사' : POS_KO[p]}
+                </Chip>
+              ))}
+            </FilterGroup>
+            <FilterGroup title="주제">
+              {TAGS.map((t) => (
+                <Chip key={t.key} on={tag === t.key} onClick={() => setTag(tag === t.key ? null : t.key)}>
+                  #{t.ko}
+                </Chip>
+              ))}
+            </FilterGroup>
+            <div className="grid grid-cols-2 gap-2">
+              <Button size="lg" variant="outline" className="rounded-full" onClick={() => { setFilter('all'); setLevel(null); setPos(null); setTag(null) }}>
+                초기화
+              </Button>
+              <Button size="lg" className="rounded-full" onClick={() => setSheet(false)}>
+                {list.length.toLocaleString()}개 보기
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
+  )
+}
+
+function FilterGroup({ title, children }: { title: string; children: React.ReactNode }) {
+  return (
+    <section className="flex flex-col gap-2">
+      <h3 className="text-sm font-semibold text-muted-foreground">{title}</h3>
+      <div className="flex flex-wrap gap-2">{children}</div>
+    </section>
   )
 }
 
@@ -170,7 +276,7 @@ function Chip({ on, onClick, children }: { on: boolean; onClick: () => void; chi
   return (
     <button
       onClick={onClick}
-      className={cn('h-8 shrink-0 rounded-full border px-3 text-sm', on ? 'border-primary bg-secondary font-semibold text-secondary-foreground' : 'text-muted-foreground')}
+      className={cn('h-9 shrink-0 rounded-full border px-4 text-sm', on ? 'border-primary bg-secondary font-semibold text-secondary-foreground' : 'text-muted-foreground')}
     >
       {children}
     </button>
@@ -223,7 +329,7 @@ function WordSheet({ word, card, onClose }: { word: Word; card?: CardRow; onClos
     setW((await db.words.get(w.id)) ?? w)
   }
 
-  const known = isKnown(w, card)
+  const k = knowState(w, card)
   const [cards, setCards] = useState<CardRow[]>([])
   useEffect(() => {
     void db.cards.where('wordId').equals(w.id).toArray().then((cs) => setCards(cs.sort((a, b) => SKILL_ORDER.indexOf(a.skill) - SKILL_ORDER.indexOf(b.skill))))
@@ -264,11 +370,12 @@ function WordSheet({ word, card, onClose }: { word: Word; card?: CardRow; onClos
           </div>
         )}
 
-        <div className="rounded-md border bg-card p-3 text-sm leading-relaxed">
-          <p>
-            상태: <b className={known ? 'text-success' : ''}>{known ? '앎' : STATUS_KO[w.status]}</b>
-            {w.userEdited && <span className="ml-2 text-xs text-muted-foreground">(직접 고침)</span>}
+        <div className="rounded-2xl border bg-card p-4 text-sm leading-relaxed">
+          <p className="flex flex-wrap items-center gap-2">
+            상태 <span className={cn('rounded-full px-3 py-1 text-xs font-semibold', KNOW_TONE[k])}>{KNOW_LABEL[k]}</span>
+            {w.userEdited && <span className="text-xs text-muted-foreground">(직접 고침)</span>}
           </p>
+          <p className="mt-1 text-xs text-muted-foreground">{KNOW_HELP[k]}</p>
           {cards.length > 0 && (
             <table className="mt-2 w-full text-xs tabular-nums">
               <thead className="text-muted-foreground">

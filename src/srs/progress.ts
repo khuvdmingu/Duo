@@ -21,11 +21,39 @@ export function isKnown(w: Word, meaning?: CardRow): boolean {
   return meaning.fsrs.reps >= 2 && meaning.fsrs.stability >= KNOWN_STABILITY_DAYS
 }
 
+/**
+ * 단어 상태를 사람이 읽는 말로 — 「원래 알던 단어」와 「배워서 알게 된 단어」를 나눈다
+ * - 원래 앎 · 확인 전: 처음 볼 때 「알아요」, 며칠 뒤 확인 카드를 아직 안 봄
+ * - 원래 앎: 확인 카드도 맞힘
+ * - 익힘: 「외울게요」로 배워서 뜻 카드 기억 안정도가 7일을 넘음
+ * - 배우는 중 (확인에서 틀림): 「알아요」 했지만 확인 카드에서 틀려 다시 배우는 단어
+ */
+export type KnowKey = 'original-pending' | 'original' | 'learned' | 'learning' | 'relearning' | 'new' | 'suspended'
+export const KNOW_LABEL: Record<KnowKey, string> = {
+  'original-pending': '원래 앎 · 확인 전',
+  original: '원래 앎',
+  learned: '익힘',
+  learning: '배우는 중',
+  relearning: '배우는 중 (확인에서 틀림)',
+  new: '안 배움',
+  suspended: '뺌',
+}
+export function knowState(w: Word, meaning?: CardRow): KnowKey {
+  if (w.status === 'suspended') return 'suspended'
+  if (w.status === 'new') return 'new'
+  if (w.status === 'known') return !meaning || meaning.fsrs.reps === 0 ? 'original-pending' : 'original'
+  if (isKnown(w, meaning)) return 'learned'
+  return w.decision?.kind === 'known' ? 'relearning' : 'learning'
+}
+
 export interface GoalProgress {
   total: number
   target: number
   known: number
+  /** 아는 단어 중 원래 알던 것 (「알아요」) */
   screenedKnown: number
+  /** 아는 단어 중 배워서 익힌 것 */
+  learnedKnown: number
   learning: number
   untouched: number
   daysLeft: number
@@ -41,6 +69,7 @@ export async function computeGoal(s: Settings): Promise<GoalProgress> {
   )
   let known = 0
   let screenedKnown = 0
+  let learnedKnown = 0
   let learning = 0
   let untouched = 0
   const lv = new Map<Level, { total: number; known: number }>()
@@ -48,7 +77,8 @@ export async function computeGoal(s: Settings): Promise<GoalProgress> {
     const k = isKnown(w, meaning.get(w.id))
     if (k) known++
     if (w.status === 'known') screenedKnown++
-    else if (w.status === 'learning' && !k) learning++
+    else if (k) learnedKnown++
+    else if (w.status === 'learning') learning++
     else if (w.status === 'new') untouched++
     if (w.level) {
       const e = lv.get(w.level) ?? { total: 0, known: 0 }
@@ -67,6 +97,7 @@ export async function computeGoal(s: Settings): Promise<GoalProgress> {
     target,
     known,
     screenedKnown,
+    learnedKnown,
     learning,
     untouched,
     daysLeft,

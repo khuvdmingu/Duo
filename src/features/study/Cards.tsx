@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Eye, Volume2 } from 'lucide-react'
+import { Eye, HelpCircle, Lightbulb, Volume2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { TimerBar } from '@/components/TopBar'
@@ -9,6 +9,7 @@ import type { Word } from '@/data/types'
 import { SLIDER_ZONES, gradeSelf, gradeSlider, gradeTyped, normalize, sliderZone, type SelfAnswer } from '@/srs/grading'
 import type { Grade } from '@/srs/scheduler'
 import { speaker } from '@/speech/tts'
+import { isMuted } from '@/lib/sfx'
 import { Meaning, PosTag, SpeakButton, WordDetail, exampleAt } from './WordDetail'
 
 export interface CardResult {
@@ -38,7 +39,7 @@ export function IntroCard({
   const [step, setStep] = useState<'guess' | 'check' | 'study'>('guess')
   useEffect(() => {
     setStep('guess')
-    void speaker.speak(word.lemma, rate)
+    if (!isMuted()) void speaker.speak(word.lemma, rate)
   }, [word.id]) // eslint-disable-line react-hooks/exhaustive-deps
   const tag = <span className="text-sm font-semibold text-primary">새 단어{word.level ? ` · ${word.level}` : ''}</span>
 
@@ -49,6 +50,7 @@ export function IntroCard({
         mode={mode}
         labels={{ left: '모르겠어요', right: '알 것 같아요' }}
         tones={{ left: 'default', right: 'outline' }}
+        icons={{ left: <HelpCircle />, right: <Lightbulb /> }}
         onSwipe={(dir) => setStep(dir === 'right' ? 'check' : 'study')}
       >
         <div className="flex flex-1 flex-col gap-5 p-5">
@@ -103,7 +105,11 @@ function WordHead({ word, rate }: { word: Word; rate: number }) {
 
 /* ---------- 뜻 카드: 영어 → 뜻 떠올리기 (스스로 채점) ---------- */
 
-export function MeaningCard({ word, rate, mode, onDone, exampleIndex = 0 }: { word: Word; rate: number; mode: InputStyle; onDone: (r: CardResult) => void; exampleIndex?: number }) {
+/**
+ * 뜻 카드 (sense 가 있으면 「다른 뜻」 카드: 대표 뜻이 아닌 그 뜻·품사만 묻는다)
+ */
+export function MeaningCard({ word, rate, mode, onDone, exampleIndex = 0, sense }: { word: Word; rate: number; mode: InputStyle; onDone: (r: CardResult) => void; exampleIndex?: number; sense?: number }) {
+  const other = sense !== undefined ? word.moreSenses?.[sense] : undefined
   const [revealedMs, setRevealedMs] = useState<number | null>(null)
   const start = useRef(performance.now())
   useEffect(() => {
@@ -135,10 +141,24 @@ export function MeaningCard({ word, rate, mode, onDone, exampleIndex = 0 }: { wo
       onSwipe={(dir) => grade(dir === 'left' ? 'again' : dir === 'up' ? 'hard' : 'good')}
     >
       <div className="flex flex-1 flex-col gap-5 p-5">
-        <span className="text-sm text-muted-foreground">뜻을 떠올려 보세요</span>
+        <span className="text-sm text-muted-foreground">{other ? '이 품사로 쓰일 때의 뜻을 떠올려 보세요' : '뜻을 떠올려 보세요'}</span>
         <WordHead word={word} rate={rate} />
+        {other && <PosTag pos={other.pos ?? word.pos} className="-mt-2 self-start" />}
         {revealedMs !== null ? (
-          <WordDetail word={word} exampleIndex={exampleIndex} />
+          other ? (
+            <div className="flex flex-col gap-4">
+              <p className="flex flex-wrap items-center gap-2 text-2xl font-semibold">
+                <PosTag pos={other.pos ?? word.pos} />
+                {other.ko}
+              </p>
+              <div className="rounded-md border p-3">
+                <span className="text-xs text-muted-foreground">전체 뜻</span>
+                <Meaning word={word} className="text-lg" />
+              </div>
+            </div>
+          ) : (
+            <WordDetail word={word} exampleIndex={exampleIndex} />
+          )
         ) : (
           <p className="mt-auto pb-2 text-center text-sm text-muted-foreground">카드를 누르면 뜻이 보입니다</p>
         )}
@@ -309,6 +329,7 @@ export function ListeningCard({ word, rate, onDone }: { word: Word; rate: number
   }
   useEffect(() => {
     setPlays(0)
+    if (isMuted()) return // 소리 끄기면 자동으로 틀지 않는다 (재생 단추는 된다)
     const id = setTimeout(play, 250)
     return () => clearTimeout(id)
   }, [word.id]) // eslint-disable-line react-hooks/exhaustive-deps

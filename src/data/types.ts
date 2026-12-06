@@ -12,8 +12,12 @@ export const LEVELS: Level[] = ['A1', 'A2', 'B1', 'B2', 'C1']
  */
 export type Source = 'seed' | 'oxford' | 'opal' | 'user'
 
-export type Skill = 'meaning' | 'spelling' | 'listening'
+/** 카드 종류. sense = 대표 뜻이 아닌 다른 뜻(다른 품사) 하나만 묻는 카드 — 「모름」을 누른 뜻만 만든다 */
+export type Skill = 'meaning' | 'spelling' | 'listening' | 'sense'
+/** 새 단어를 소개할 때 만드는 카드 */
 export const SKILLS: Skill[] = ['meaning', 'spelling', 'listening']
+/** 통계·섞어 풀기에 쓰는 모든 카드 종류 */
+export const CARD_KINDS: Skill[] = ['meaning', 'spelling', 'listening', 'sense']
 
 export interface Example {
   /** 목표 단어를 [대괄호]로 표시. 예: "They had to [abandon] the car." */
@@ -76,6 +80,8 @@ export interface CardRow {
   id: string // `${wordId}|${skill}`
   wordId: string
   skill: Skill
+  /** skill 이 sense 일 때: moreSenses 의 몇 번째 뜻인가 (0부터) */
+  sense?: number
   unlocked: 0 | 1
   due: number // 색인용 ms
   fsrs: SchedCard
@@ -109,6 +115,10 @@ export interface Settings {
   inputStyle: 'swipe' | 'buttons' | 'slider'
   /** 빈칸 문장 힌트: det = 앞 글자 절반 보여 주기(DET Fill in the Blanks 형식) · length = 글자 수만 · none = 숨김 */
   clozeHint: 'det' | 'length' | 'none'
+  /** 학습 화면 「소리 끄기」: 효과음·자동 발음 끔 */
+  muted?: boolean
+  /** 발음 음성 이름 (없으면 가장 자연스러운 영어 음성을 자동으로) */
+  voiceName?: string
   /** 한 바퀴 새 단어 수: 이만큼 먼저 훑어 분류하고, 끝나면 「외울게요」 단어를 섞어서 떠올린다 */
   roundSize: 10 | 20 | 40
   /** 매일 복습 알림 (안드로이드 앱에서만) */

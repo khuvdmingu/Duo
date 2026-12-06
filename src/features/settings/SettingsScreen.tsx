@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react'
+import { Volume2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { speaker, type VoiceInfo } from '@/speech/tts'
 import { Input } from '@/components/ui/input'
 import { TopBar } from '@/components/TopBar'
 import { setKV } from '@/db/db'
@@ -128,6 +130,9 @@ export function SettingsScreen({ onExit }: { onExit: () => void }) {
             </div>
           </Field>
         )}
+        <Field label="발음 음성" hint="폰에 있는 영어 음성 중 자연스러운 순서. 「자동」은 가장 자연스러운 음성을 고릅니다">
+          <VoicePicker value={s.voiceName} rate={s.speechRate} onChange={(v) => update({ voiceName: v })} />
+        </Field>
         <Field label={`발음 속도 ${s.speechRate.toFixed(1)}배`}>
           <input type="range" min={0.6} max={1.2} step={0.1} value={s.speechRate} onChange={(e) => update({ speechRate: Number(e.target.value) })} className="w-full accent-[var(--primary)]" />
         </Field>
@@ -150,6 +155,40 @@ function Field({ label, hint, children }: { label: string; hint?: string; childr
       <span className="text-sm font-semibold">{label}</span>
       {hint && <span className="-mt-1 text-xs text-muted-foreground">{hint}</span>}
       {children}
+    </div>
+  )
+}
+
+/** 발음 음성 고르기 + 미리 듣기 */
+function VoicePicker({ value, rate, onChange }: { value?: string; rate: number; onChange: (v?: string) => void }) {
+  const [voices, setVoices] = useState<VoiceInfo[]>([])
+  useEffect(() => {
+    void speaker.voices().then(setVoices)
+  }, [])
+  const best = voices[0]
+  const stars = (sc: number) => (sc >= 5 ? '★★★' : sc >= 3 ? '★★' : '★')
+  return (
+    <div className="flex gap-2">
+      <select
+        value={value ?? ''}
+        onChange={(e) => {
+          const v = e.target.value || undefined
+          onChange(v)
+          speaker.setVoice(v)
+        }}
+        className="h-12 min-w-0 flex-1 rounded-md border bg-card px-4 text-[15px]"
+        aria-label="발음 음성"
+      >
+        <option value="">자동{best ? ` (${best.name})` : ''}</option>
+        {voices.map((v) => (
+          <option key={v.name} value={v.name}>
+            {stars(v.score)} {v.name} · {v.lang}
+          </option>
+        ))}
+      </select>
+      <Button variant="outline" className="shrink-0 px-4" onClick={() => void speaker.speak('Practice makes perfect. Every word counts.', rate)} aria-label="미리 듣기">
+        <Volume2 /> 듣기
+      </Button>
     </div>
   )
 }

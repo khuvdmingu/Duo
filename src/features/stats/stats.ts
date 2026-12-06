@@ -1,5 +1,5 @@
 import { db } from '@/db/db'
-import { SKILLS, type Skill } from '@/data/types'
+import { CARD_KINDS, type Skill } from '@/data/types'
 import { startOfToday } from '@/lib/utils'
 import { addDays, dayKey, getDays } from '@/srs/streak'
 
@@ -56,8 +56,8 @@ export async function loadStats(span = 14): Promise<Stats> {
   const byKey = new Map(days.map((d) => [d.key, d]))
   // 시간대별·기술별 (최근 30일)
   const hours: HourStat[] = Array.from({ length: 24 }, (_, h) => ({ hour: h, cards: 0, correct: 0 }))
-  const skillMs = new Map<Skill, number[]>(SKILLS.map((s) => [s, []]))
-  const skills = new Map<Skill, SkillStat>(SKILLS.map((s) => [s, { skill: s, cards: 0, correct: 0, medianMs: 0 }]))
+  const skillMs = new Map<Skill, number[]>(CARD_KINDS.map((s) => [s, []]))
+  const skills = new Map<Skill, SkillStat>(CARD_KINDS.map((s) => [s, { skill: s, cards: 0, correct: 0, medianMs: 0 }]))
   let totalMs = 0
   let c30 = 0
   let ok30 = 0
@@ -83,7 +83,7 @@ export async function loadStats(span = 14): Promise<Stats> {
       skillMs.get(l.skill)!.push(l.ms)
     }
   }
-  for (const s of SKILLS) skills.get(s)!.medianMs = median(skillMs.get(s)!)
+  for (const s of CARD_KINDS) skills.get(s)!.medianMs = median(skillMs.get(s)!)
 
   // 앞으로 7일 복습 예보 (오늘 칸에는 밀린 복습 포함)
   const cards = await db.cards.where('unlocked').equals(1).toArray()

@@ -1,5 +1,5 @@
 import { db, getKV } from '@/db/db'
-import { DEFAULT_SETTINGS, SKILLS, type CardRow, type Decision, type Settings, type Skill, type Word } from '@/data/types'
+import { CARD_KINDS, DEFAULT_SETTINGS, SKILLS, type CardRow, type Decision, type Settings, type Skill, type Word } from '@/data/types'
 import { startOfToday } from '@/lib/utils'
 import { Rating, reviveCard, schedulerPromise, type Grade } from './scheduler'
 import { dailyNewTarget } from './progress'
@@ -86,13 +86,13 @@ export async function pickNewWords(n: number): Promise<Word[]> {
 
 function interleave(cards: CardRow[]): CardRow[] {
   const bySkill = new Map<Skill, CardRow[]>()
-  for (const s of SKILLS) bySkill.set(s, [])
-  for (const c of cards) bySkill.get(c.skill)!.push(c)
+  for (const s of CARD_KINDS) bySkill.set(s, [])
+  for (const c of cards) (bySkill.get(c.skill) ?? bySkill.get('meaning')!).push(c)
   const out: CardRow[] = []
   let added = true
   while (added) {
     added = false
-    for (const s of SKILLS) {
+    for (const s of CARD_KINDS) {
       const next = bySkill.get(s)!.shift()
       if (next) {
         out.push(next)
@@ -227,6 +227,25 @@ export async function introduceWord(
     )
   })
   return rows[0]
+}
+
+/**
+ * 다른 뜻 카드: 대표 뜻 말고 모르는 뜻(다른 품사)을 따로 외운다. 「모름」을 누른 뜻만 만든다.
+ * 있으면 지우고(복습한 적이 있으면 묻고), 없으면 만들어 바로 나오게 한다. 결과: 지금 외우는 중인가
+ */
+export async function toggleSenseCard(word: Word, sense: number): Promise<boolean> {
+  const id = `${word.id}|sense${sense}`
+  const old = await db.cards.get(id)
+  if (old) {
+    if (old.fsrs.reps > 0 && !window.confirm('이 뜻의 복습 기록을 지우고 그만 외울까요?')) return true
+    await db.cards.delete(id)
+    return false
+  }
+  const sched = await schedulerPromise
+  const now = new Date()
+  const fsrs = sched.newCard({ now })
+  await db.cards.put({ id, wordId: word.id, skill: 'sense', sense, unlocked: 1, due: fsrs.dueAt.getTime(), fsrs })
+  return true
 }
 
 export interface ReviewOutcome {
