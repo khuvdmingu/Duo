@@ -3,6 +3,7 @@ import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { Progress } from '@/components/ui/progress'
 import { TimerBar, TopBar } from '@/components/TopBar'
+import { Emoji } from '@/components/Emoji'
 import { SwipeCard, type InputStyle } from '@/components/SwipeCard'
 import { LEVELS, type PlacementResult } from '@/data/types'
 import { getSettings } from '@/srs/session'
@@ -38,7 +39,7 @@ const COPY: Record<Mode, { title: string; intro: string[] }> = {
   },
 }
 
-export function CheckScreen({ mode, onExit }: { mode: Mode; onExit: () => void }) {
+export function CheckScreen({ mode, onExit, onDecisions }: { mode: Mode; onExit: () => void; onDecisions?: () => void }) {
   const [items, setItems] = useState<YesNoItem[] | null>(null)
   const [started, setStarted] = useState(false)
   const [i, setI] = useState(0)
@@ -103,7 +104,7 @@ export function CheckScreen({ mode, onExit }: { mode: Mode; onExit: () => void }
   const copy = COPY[mode]
 
   if (placement) return <PlacementDone r={placement} onExit={onExit} />
-  if (screening) return <ScreeningDone r={screening} onExit={onExit} />
+  if (screening) return <ScreeningDone r={screening} onExit={onExit} onDecisions={onDecisions} />
 
   if (!started) {
     return (
@@ -187,11 +188,12 @@ function PlacementDone({ r, onExit }: { r: PlacementResult; onExit: () => void }
   )
 }
 
-function ScreeningDone({ r, onExit }: { r: ScreeningResult; onExit: () => void }) {
+function ScreeningDone({ r, onExit, onDecisions }: { r: ScreeningResult; onExit: () => void; onDecisions?: () => void }) {
   return (
     <div className="flex min-h-full flex-col">
       <TopBar title="거르기 결과" onBack={onExit} />
       <div className="flex flex-1 flex-col gap-3 px-4 pt-4 text-[15px] leading-relaxed">
+        <Emoji name="party-popper" className="size-20 self-center" />
         <p>
           아는 단어 <b>{r.known}</b>개를 뺐고, 모르는 단어 <b>{r.unknown}</b>개는 학습 순서에 남겼습니다.
         </p>
@@ -200,7 +202,12 @@ function ScreeningDone({ r, onExit }: { r: ScreeningResult; onExit: () => void }
           {r.falseAlarm > 0.1 && ` 가짜 단어를 ${Math.round(r.falseAlarm * 100)}% 안다고 해서 확인을 앞당겼습니다.`}
         </p>
       </div>
-      <div className="action-bar">
+      <div className="action-bar flex flex-col gap-2">
+        {onDecisions && r.known > 0 && (
+          <Button size="lg" variant="outline" className="w-full" onClick={onDecisions}>
+            안다고 한 단어 보기 · 고치기
+          </Button>
+        )}
         <Button size="lg" className="w-full" onClick={onExit}>
           확인
         </Button>

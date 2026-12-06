@@ -54,10 +54,22 @@ export interface Word {
   /** 단어장에서 뜻·예문을 직접 고쳤으면 true. 단어 데이터를 다시 넣어도 덮어쓰지 않는다 */
   userEdited?: boolean
   status: WordStatus
+  /** 처음 만났을 때 내가 고른 것(알아요 / 외울게요). 「고른 단어」 화면에서 보고 바꾼다 */
+  decision?: Decision
   /** 작을수록 먼저 나온다. 직접 넣은 단어는 음수로 맨 앞 */
   priority: number
   addedAt: number
   introducedAt?: number
+}
+
+/**
+ * 내가 고른 것: known = 알아요, learn = 외울게요
+ * via: intro(학습 중 새 단어 카드) · check(아는 단어 거르기) · words(단어장) · list(고른 단어 화면에서 바꿈)
+ */
+export interface Decision {
+  kind: 'known' | 'learn'
+  at: number
+  via: 'intro' | 'check' | 'words' | 'list'
 }
 
 export interface CardRow {
@@ -95,6 +107,8 @@ export interface Settings {
   speechRate: number
   /** 카드 넘기기 방식 (slider: 뜻 카드를 0~100 슬라이더로 채점) */
   inputStyle: 'swipe' | 'buttons' | 'slider'
+  /** 한 바퀴 새 단어 수: 이만큼 먼저 훑어 분류하고, 끝나면 「외울게요」 단어를 섞어서 떠올린다 */
+  roundSize: 10 | 20 | 40
   /** 매일 복습 알림 (안드로이드 앱에서만) */
   reminderOn: boolean
   reminderTime: string // HH:MM
@@ -104,6 +118,7 @@ export const DEFAULT_SETTINGS: Settings = {
   reminderOn: true,
   reminderTime: '21:00',
   inputStyle: 'swipe',
+  roundSize: 20,
   examDate: '2027-10-01',
   targetScore: 135,
   goalDate: '2027-01-31',

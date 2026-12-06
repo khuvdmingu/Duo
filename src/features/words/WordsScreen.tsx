@@ -143,7 +143,7 @@ export function WordsScreen({ onExit }: { onExit: () => void }) {
                 </div>
                 <p className="truncate text-sm text-muted-foreground">{w.ko || '뜻 없음'}</p>
                 {(w.tags?.length || meaning.get(w.id)) && (
-                  <p className="mt-0.5 truncate text-[11px] text-muted-foreground/80">
+                  <p className="mt-1 truncate text-[11px] text-muted-foreground/80">
                     {(w.tags ?? []).slice(0, 3).map((t) => `#${TAG_KO[t] ?? t}`).join(' ')}
                     {meaning.get(w.id) && ` · 다음 복습 ${fmtDate(meaning.get(w.id)!.due)}`}
                   </p>
@@ -199,15 +199,15 @@ function WordSheet({ word, card, onClose }: { word: Word; card?: CardRow; onClos
 
   async function setStatus(kind: 'known' | 'relearn' | 'suspend' | 'unsuspend') {
     if (kind === 'known') {
-      if (w.status === 'new') await introduceWord(w, { asKnown: true, checkInDays: 7 })
-      else await db.words.update(w.id, { status: 'known' })
+      if (w.status === 'new') await introduceWord(w, { asKnown: true, checkInDays: 7, via: 'words' })
+      else await db.words.update(w.id, { status: 'known', decision: { kind: 'known', at: Date.now(), via: 'words' } })
       setMsg('아는 단어로 표시했습니다. 7일 뒤 뜻 카드로 한 번 확인합니다.')
     }
     if (kind === 'relearn') {
       if (!window.confirm(`「${w.lemma}」의 복습 기록을 지우고 처음부터 다시 배울까요?`)) return
       await db.transaction('rw', db.cards, db.words, async () => {
         await db.cards.where('wordId').equals(w.id).delete()
-        await db.words.update(w.id, { status: 'new', introducedAt: undefined, priority: -Date.now() })
+        await db.words.update(w.id, { status: 'new', introducedAt: undefined, decision: undefined, priority: -Date.now() })
       })
       setMsg('다음 학습에서 새 단어로 먼저 나옵니다.')
     }
@@ -238,7 +238,7 @@ function WordSheet({ word, card, onClose }: { word: Word; card?: CardRow; onClos
           {w.level && <span className="text-sm text-muted-foreground">{w.level}</span>}
         </div>
         {((w.posList?.length ?? 0) > 1 || (w.tags?.length ?? 0) > 0) && (
-          <div className="-mt-2 flex flex-wrap gap-1.5">
+          <div className="-mt-2 flex flex-wrap gap-2">
             {(w.posList ?? []).slice(1).map((p) => (
               <PosTag key={p} pos={p} className="opacity-80" />
             ))}
@@ -284,12 +284,12 @@ function WordSheet({ word, card, onClose }: { word: Word; card?: CardRow; onClos
               <tbody>
                 {cards.map((c) => (
                   <tr key={c.id} className="border-t">
-                    <td className="py-1.5">{SKILL_KO[c.skill]}</td>
-                    <td className="py-1.5">{c.unlocked ? STATE_KO[c.fsrs.state] ?? '-' : '잠김'}</td>
-                    <td className="py-1.5 text-right">{c.unlocked ? fmtDate(c.due) : '–'}</td>
-                    <td className="py-1.5 text-right">{c.fsrs.stability ? `${c.fsrs.stability.toFixed(1)}일` : '–'}</td>
-                    <td className="py-1.5 text-right">{c.fsrs.difficulty ? c.fsrs.difficulty.toFixed(1) : '–'}</td>
-                    <td className="py-1.5 text-right">
+                    <td className="py-2">{SKILL_KO[c.skill]}</td>
+                    <td className="py-2">{c.unlocked ? STATE_KO[c.fsrs.state] ?? '-' : '잠김'}</td>
+                    <td className="py-2 text-right">{c.unlocked ? fmtDate(c.due) : '–'}</td>
+                    <td className="py-2 text-right">{c.fsrs.stability ? `${c.fsrs.stability.toFixed(1)}일` : '–'}</td>
+                    <td className="py-2 text-right">{c.fsrs.difficulty ? c.fsrs.difficulty.toFixed(1) : '–'}</td>
+                    <td className="py-2 text-right">
                       {c.fsrs.reps}·{c.fsrs.lapses}
                     </td>
                   </tr>

@@ -1,5 +1,5 @@
 import { db, getKV } from '@/db/db'
-import { DEFAULT_SETTINGS, SKILLS, type CardRow, type Settings, type Skill, type Word } from '@/data/types'
+import { DEFAULT_SETTINGS, SKILLS, type CardRow, type Decision, type Settings, type Skill, type Word } from '@/data/types'
 import { startOfToday } from '@/lib/utils'
 import { Rating, reviveCard, schedulerPromise, type Grade } from './scheduler'
 import { dailyNewTarget } from './progress'
@@ -8,8 +8,11 @@ import { dailyNewTarget } from './progress'
  * 하루 학습 순서 (근거는 README 「학습 방식」 참고)
  * 1. 오늘 복습할 카드를 먼저 (잊기 직전에 떠올리는 게 기억에 가장 이득)
  * 2. 새 단어는 밀린 복습량에 맞춰 개수를 줄인다 (과부하 방지)
- * 3. 새 단어는 소개 → 몇 장 뒤에 바로 떠올리기 시험 (짧은 간격 인출)
- * 4. 기술(뜻·철자·듣기)과 단어를 섞어서 낸다 (섞어 풀기)
+ * 3. 새 단어는 한 바퀴(설정, 기본 20개)씩: 먼저 다 훑어 「알아요/외울게요」로 나누고,
+ *    바퀴가 끝나면 「외울게요」 단어를 섞어서 떠올린다. 소개와 첫 인출 사이가 벌어질수록
+ *    (떠올릴 수만 있다면) 오래 남는다 (Pyc & Rawson 2009, Kornell 2009: 작은 묶음보다 큰 묶음)
+ * 4. 한 바퀴 안에서 같은 주제·품사가 붙지 않게 섞는다 (비슷한 뜻을 묶어 배우면 서로 헷갈림: Tinkham 1993)
+ * 5. 기술(뜻·철자·듣기)과 단어를 섞어서 낸다 (섞어 풀기)
  */
 
 export const LEECH_LAPSES = 4 // 이만큼 잊으면 "자꾸 틀리는 단어"
@@ -19,7 +22,9 @@ const MAX_REVIEWS = 300
 
 export type QueueItem =
   | { kind: 'intro'; word: Word }
-  | { kind: 'review'; card: CardRow; word: Word; notBefore: number }
+  | { kind: 'review'; card: CardRow; word: Word; notBefore: number; recall?: boolean }
+  /** 한 바퀴 끝: 여기서 방금 「외울게요」 한 단어를 섞어서 떠올린다 */
+  | { kind: 'recall' }
 
 export async function getSettings(): Promise<Settings> {
   return { ...DEFAULT_SETTINGS, ...(await getKV<Partial<Settings>>('settings', {})) }
@@ -129,14 +134,42 @@ export async function buildQueue(now = Date.now()): Promise<QueueItem[]> {
   const budget = newWordBudget(dailyNew, dueCards.length, await introducedToday())
   const fresh = await pickNewWords(budget)
 
-  // 새 단어를 복습 사이에 고르게 끼워 넣는다
+  // 복습 먼저, 그다음 새 단어를 한 바퀴씩: [훑기 n개] → [떠올리기] → [훑기 n개] → [떠올리기] …
   const queue: QueueItem[] = [...reviews]
-  const gap = fresh.length ? Math.max(2, Math.floor(reviews.length / fresh.length)) : 0
-  fresh.forEach((w, i) => {
-    const pos = Math.min(queue.length, i * (gap + 1))
-    queue.splice(pos, 0, { kind: 'intro', word: w })
-  })
+  const round = settings.roundSize ?? DEFAULT_SETTINGS.roundSize
+  for (let i = 0; i < fresh.length; i += round) {
+    for (const w of spreadTopics(fresh.slice(i, i + round))) queue.push({ kind: 'intro', word: w })
+    queue.push({ kind: 'recall' })
+  }
   return queue
+}
+
+/**
+ * 같은 주제·같은 품사가 연달아 나오지 않게 순서를 섞는다.
+ * (비슷한 뜻끼리 붙여 배우면 서로 간섭해서 덜 외워진다)
+ */
+export function spreadTopics(words: Word[]): Word[] {
+  const key = (w: Word) => `${w.tags?.[0] ?? '-'}|${w.pos}`
+  const left = [...words]
+  const out: Word[] = []
+  while (left.length) {
+    const prev = out.at(-1)
+    let i = prev ? left.findIndex((w) => key(w) !== key(prev) && w.tags?.[0] !== prev.tags?.[0]) : 0
+    if (i < 0) i = prev ? left.findIndex((w) => key(w) !== key(prev)) : 0
+    if (i < 0) i = 0
+    out.push(left.splice(i, 1)[0])
+  }
+  return out
+}
+
+/** 배열을 무작위로 섞는다 (떠올리기 순서) */
+export function shuffle<T>(xs: T[]): T[] {
+  const a = [...xs]
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1))
+    ;[a[i], a[j]] = [a[j], a[i]]
+  }
+  return a
 }
 
 /**
@@ -146,7 +179,7 @@ export async function buildQueue(now = Date.now()): Promise<QueueItem[]> {
  */
 export async function introduceWord(
   word: Word,
-  opts: { now?: Date; asKnown?: boolean; checkInDays?: number } = {},
+  opts: { now?: Date; asKnown?: boolean; checkInDays?: number; via?: Decision['via'] } = {},
 ): Promise<CardRow> {
   const now = opts.now ?? new Date()
   const sched = await schedulerPromise
@@ -166,9 +199,11 @@ export async function introduceWord(
   })
   await db.transaction('rw', db.cards, db.words, async () => {
     await db.cards.bulkPut(rows)
+    const decision: Decision = { kind: opts.asKnown ? 'known' : 'learn', at: now.getTime(), via: opts.via ?? 'intro' }
     await db.words.update(
       word.id,
-      opts.asKnown ? { status: 'known' } : { status: 'learning', introducedAt: now.getTime() },
+      // 알아요로 고른 단어는 오늘 새 단어 수에 세지 않는다 (introducedAt 을 지움)
+      opts.asKnown ? { status: 'known', introducedAt: undefined, decision } : { status: 'learning', introducedAt: now.getTime(), decision },
     )
   })
   return rows[0]

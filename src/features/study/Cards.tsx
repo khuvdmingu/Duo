@@ -9,7 +9,7 @@ import type { Word } from '@/data/types'
 import { SLIDER_ZONES, gradeSelf, gradeSlider, gradeTyped, normalize, sliderZone, type SelfAnswer } from '@/srs/grading'
 import type { Grade } from '@/srs/scheduler'
 import { speaker } from '@/speech/tts'
-import { Meaning, SpeakButton, WordDetail } from './WordDetail'
+import { Meaning, PosTag, SpeakButton, WordDetail } from './WordDetail'
 
 export interface CardResult {
   grade: Grade
@@ -34,18 +34,57 @@ export function IntroCard({
   onLearn: () => void
   onKnown: () => void
 }) {
+  // guess: 단어만 보고 아는지 짐작 → check: 뜻을 보고 맞았는지 확인 / study: 뜻을 보고 외울 준비
+  const [step, setStep] = useState<'guess' | 'check' | 'study'>('guess')
   useEffect(() => {
+    setStep('guess')
     void speaker.speak(word.lemma, rate)
   }, [word.id]) // eslint-disable-line react-hooks/exhaustive-deps
+  const tag = <span className="text-sm font-semibold text-primary">새 단어{word.level ? ` · ${word.level}` : ''}</span>
+
+  if (step === 'guess')
+    return (
+      <SwipeCard
+        key="guess"
+        mode={mode}
+        labels={{ left: '모르겠어요', right: '알 것 같아요' }}
+        tones={{ left: 'default', right: 'outline' }}
+        onSwipe={(dir) => setStep(dir === 'right' ? 'check' : 'study')}
+      >
+        <div className="flex flex-1 flex-col gap-5 p-5">
+          {tag}
+          <WordHead word={word} rate={rate} />
+          <div className="flex flex-wrap gap-2">
+            {(word.posList?.length ? word.posList : [word.pos]).map((p) => (
+              <PosTag key={p} pos={p} />
+            ))}
+          </div>
+          <p className="mt-auto pb-2 text-center text-sm text-muted-foreground">뜻을 떠올려 보고, 아는 단어인지 골라 주세요</p>
+        </div>
+      </SwipeCard>
+    )
+
+  if (step === 'check')
+    return (
+      <SwipeCard
+        key="check"
+        mode={mode}
+        labels={{ left: '틀렸어요', right: '맞았어요' }}
+        tones={{ left: 'default', right: 'outline' }}
+        onSwipe={(dir) => (dir === 'right' ? onKnown() : onLearn())}
+      >
+        <div className="flex flex-col gap-5 p-5">
+          <span className="text-sm font-semibold text-primary">떠올린 뜻이 맞았나요?</span>
+          <WordHead word={word} rate={rate} />
+          <WordDetail word={word} />
+        </div>
+      </SwipeCard>
+    )
+
   return (
-    <SwipeCard
-      mode={mode}
-      labels={{ left: '외울게요', right: '이미 알아요' }}
-      tones={{ left: 'default', right: 'outline' }}
-      onSwipe={(dir) => (dir === 'right' ? onKnown() : onLearn())}
-    >
+    <SwipeCard key="study" mode={mode} enabled={false} pending={{ label: '외울게요 · 다음', onClick: onLearn }} labels={{ left: '', right: '' }} onSwipe={() => {}}>
       <div className="flex flex-col gap-5 p-5">
-        <span className="text-sm font-semibold text-primary">새 단어{word.level ? ` · ${word.level}` : ''}</span>
+        {tag}
         <WordHead word={word} rate={rate} />
         <WordDetail word={word} />
       </div>

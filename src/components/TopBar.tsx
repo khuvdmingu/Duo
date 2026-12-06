@@ -4,7 +4,7 @@ import { Button } from '@/components/ui/button'
 
 export function TopBar({ title, onBack, right }: { title?: string; onBack?: () => void; right?: ReactNode }) {
   return (
-    <header className="pt-safe sticky top-0 z-10 flex min-h-14 items-center gap-2 bg-background/90 px-2 backdrop-blur">
+    <header className="top-bar pt-safe flex min-h-14 items-center gap-2 px-2">
       {onBack ? (
         <Button variant="ghost" size="icon" onClick={onBack} aria-label="뒤로">
           <ChevronLeft />

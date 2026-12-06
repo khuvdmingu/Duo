@@ -3,7 +3,9 @@
 @import '@fontsource/atkinson-hyperlegible/400.css';
 @import '@fontsource/atkinson-hyperlegible/700.css';
 
-/* 디자인 토큰: 색은 여기서만 정한다. 간격은 Tailwind 기본(4px 단위)을 그대로 쓴다.
+/* 디자인 토큰: 색은 여기서만 정한다.
+   간격 규칙: 여백·사이 간격은 4px 단위(4·8·12·16·20·24·32 = Tailwind 1·2·3·4·5·6·8).
+   2px 단위(0.5·1.5 = 2·6px)는 태그 안쪽·차트 막대처럼 아주 작은 곳에만. 임의 px 값은 쓰지 않는다.
    테마는 다크 고정. 라이트가 필요해지면 [data-theme='light'] 블록을 쓴다. */
 :root {
   color-scheme: dark;
@@ -74,10 +76,60 @@
 }
 
 /* S25 Ultra 기준: 세로로 긴 화면(CSS 폭 약 384~412px), 위 카메라 구멍·아래 제스처 바.
-   버튼은 엄지가 닿는 아래쪽 action-bar 에, 위아래 안전 영역은 비운다. */
+   버튼은 엄지가 닿는 아래쪽 action-bar 에, 위아래 안전 영역은 비운다.
+
+   위·아래 막대: 내용이 뚝 잘려 보이지 않게, 막대 뒤는 흐림(blur) + 그라데이션으로 내용이 비쳐 보이다가
+   가장자리에서 자연스럽게 사라진다. 아래 버튼은 둥글게 떠 있다(floating).
+   간격은 4px 단위 (작은 곳만 2px 단위). */
 @utility action-bar {
-  padding: 16px 16px max(32px, calc(env(safe-area-inset-bottom) + 16px));
+  position: sticky;
+  bottom: 0;
+  z-index: 20;
+  isolation: isolate;
+  padding: 32px 16px max(24px, calc(env(safe-area-inset-bottom) + 12px));
+  &::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background: linear-gradient(to top, var(--background) 0%, color-mix(in oklab, var(--background) 82%, transparent) 55%, transparent 100%);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    mask-image: linear-gradient(to top, #000 60%, transparent 100%);
+    -webkit-mask-image: linear-gradient(to top, #000 60%, transparent 100%);
+  }
+  & button[data-slot='button'] {
+    border-radius: 9999px;
+  }
+  & button[data-slot='button']:not([data-variant='ghost']) {
+    box-shadow: 0 8px 24px -8px rgb(0 0 0 / 0.7), 0 0 0 1px rgb(255 255 255 / 0.04);
+  }
 }
+
+@utility top-bar {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  isolation: isolate;
+  padding-bottom: 8px;
+  &::before {
+    content: '';
+    position: absolute;
+    inset: 0 0 -12px;
+    z-index: -1;
+    pointer-events: none;
+    background: linear-gradient(to bottom, var(--background) 0%, color-mix(in oklab, var(--background) 80%, transparent) 60%, transparent 100%);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    mask-image: linear-gradient(to bottom, #000 65%, transparent 100%);
+    -webkit-mask-image: linear-gradient(to bottom, #000 65%, transparent 100%);
+  }
+}
+
+/* 아래에서 올라오는 시트 */
+.sheet-in { animation: sheet-in 260ms cubic-bezier(.2,.8,.2,1) both; }
+@keyframes sheet-in { from { transform: translateY(100%); } to { transform: translateY(0); } }
 
 @utility pt-safe {
   padding-top: env(safe-area-inset-top);

@@ -76,6 +76,19 @@ export function SettingsScreen({ onExit }: { onExit: () => void }) {
             <Input type="number" inputMode="numeric" min={0} max={60} value={s.dailyNew} onChange={(e) => update({ dailyNew: Number(e.target.value) })} />
           )}
         </Field>
+        <Field label="한 바퀴 새 단어" hint="이만큼 먼저 훑어 나누고, 끝나면 외울 단어만 섞어서 떠올립니다. 많을수록 떠올리기가 어렵지만 오래 남아요">
+          <div className="flex gap-2">
+            {([10, 20, 40] as const).map((n) => (
+              <button
+                key={n}
+                onClick={() => update({ roundSize: n })}
+                className={cn('h-10 flex-1 rounded-md border text-sm font-semibold', s.roundSize === n ? 'border-primary bg-secondary text-secondary-foreground' : 'text-muted-foreground')}
+              >
+                {n}개
+              </button>
+            ))}
+          </div>
+        </Field>
         <Field label="넘기기 방식" hint="스와이프: 오른쪽 안다 · 왼쪽 모른다 · 위 겨우 / 슬라이더: 뜻 카드를 0~100으로 채점">
           <div className="flex gap-2">
             {(['swipe', 'buttons', 'slider'] as const).map((m) => (
@@ -109,7 +122,7 @@ export function SettingsScreen({ onExit }: { onExit: () => void }) {
           <BackupPanel onRestored={() => void getSettings().then(setS)} />
         </Field>
       </div>
-      <div className="action-bar sticky bottom-0 bg-background/90 backdrop-blur">
+      <div className="action-bar">
         <Button size="lg" className="w-full" onClick={save}>
           저장
         </Button>

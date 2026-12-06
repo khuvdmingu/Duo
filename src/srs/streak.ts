@@ -50,6 +50,16 @@ export function unrecordNewWord() {
   return updateToday((r) => ({ ...r, newWords: Math.max(0, r.newWords - 1) }))
 }
 
+/** 저장하지 않고 나가기: 이번 판에 센 카드·새 단어를 오늘 기록에서 뺀다 */
+export function unrecordSession(s: { cards: number; correct: number; newWords: number }) {
+  return updateToday((r) => ({
+    ...r,
+    cards: Math.max(0, r.cards - s.cards),
+    correct: Math.max(0, r.correct - s.correct),
+    newWords: Math.max(0, r.newWords - s.newWords),
+  }))
+}
+
 export function recordNewWord() {
   return updateToday((r) => ({ ...r, newWords: r.newWords + 1 }))
 }

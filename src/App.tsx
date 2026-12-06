@@ -7,6 +7,7 @@ import { Home, type Screen } from '@/features/home/Home'
 import { SettingsScreen } from '@/features/settings/SettingsScreen'
 import { StatsScreen } from '@/features/stats/StatsScreen'
 import { WordsScreen } from '@/features/words/WordsScreen'
+import { DecisionsScreen } from '@/features/words/DecisionsScreen'
 import { Study } from '@/features/study/Study'
 
 export default function App() {
@@ -32,11 +33,11 @@ export default function App() {
 
   switch (screen) {
     case 'study':
-      return <Study onExit={home} />
+      return <Study onExit={home} onDecisions={() => setScreen('decisions')} />
     case 'placement':
       return <CheckScreen mode="placement" onExit={home} />
     case 'screening':
-      return <CheckScreen mode="screening" onExit={home} />
+      return <CheckScreen mode="screening" onExit={home} onDecisions={() => setScreen('decisions')} />
     case 'add':
       return <AddWord onExit={home} />
     case 'settings':
@@ -45,6 +46,8 @@ export default function App() {
       return <StatsScreen onExit={home} />
     case 'words':
       return <WordsScreen onExit={home} />
+    case 'decisions':
+      return <DecisionsScreen onExit={home} />
     default:
       return <Home key={homeKey} go={setScreen} />
   }

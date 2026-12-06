@@ -98,7 +98,7 @@ export function Sentence({ example, lemma }: { example: Example; lemma: string }
           </p>
         ) : (
           <button className="flex w-fit items-center gap-1 text-xs text-muted-foreground" onClick={() => setOpen(true)}>
-            <Languages className="size-3.5" /> 문장을 누르면 해석
+            <Languages className="size-4" /> 문장을 누르면 해석
           </button>
         ))}
     </div>

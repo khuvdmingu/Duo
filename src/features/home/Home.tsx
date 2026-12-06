@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react'
-import { BarChart3, BookOpenCheck, Download, Library, Filter, Flame, Gauge, Plus, Settings as SettingsIcon, ShieldAlert } from 'lucide-react'
+import { BarChart3, BookOpenCheck, ChevronRight, Download, Library, Settings as SettingsIcon, ShieldAlert } from 'lucide-react'
+import { Emoji } from '@/components/Emoji'
+import { cheer, quoteOfDay } from '@/data/quotes'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Progress } from '@/components/ui/progress'
@@ -14,7 +16,7 @@ import { checkForUpdate, type UpdateInfo } from '@/native/update'
 import { exportBackup } from '@/backup/backup'
 import { db } from '@/db/db'
 
-export type Screen = 'home' | 'study' | 'placement' | 'screening' | 'add' | 'settings' | 'stats' | 'words'
+export type Screen = 'home' | 'study' | 'placement' | 'screening' | 'add' | 'settings' | 'stats' | 'words' | 'decisions'
 
 interface HomeData {
   s: Settings
@@ -28,6 +30,8 @@ interface HomeData {
   lastPlacement: PlacementResult | null
   /** 마지막 내보내기 뒤 지난 날 (기록이 쌓였을 때만) */
   backupDays: number | null
+  /** 고른 단어 수 (알아요 / 외울게요) */
+  picked: { known: number; learn: number }
 }
 
 export function Home({ go }: { go: (s: Screen) => void }) {
@@ -50,7 +54,12 @@ export function Home({ go }: { go: (s: Screen) => void }) {
       const lastExport = await getKV<number>('lastExportAt', 0)
       const logCount = await db.logs.count()
       const backupDays = logCount >= 30 ? Math.floor((Date.now() - (lastExport || 0)) / 86_400_000) : null
-      setD({ s, goal, due, newToday, newTarget: nt.value, tooMuch: nt.tooMuch, days, best, lastPlacement: placements.at(-1) ?? null, backupDays })
+      const picked = { known: 0, learn: 0 }
+      await db.words.each((w) => {
+        const k = w.decision?.kind ?? (w.status === 'known' ? 'known' : w.status === 'learning' && w.introducedAt ? 'learn' : null)
+        if (k) picked[k]++
+      })
+      setD({ s, goal, due, newToday, newTarget: nt.value, tooMuch: nt.tooMuch, days, best, lastPlacement: placements.at(-1) ?? null, backupDays, picked })
       void checkForUpdate().then(setUpdate)
       if (s.reminderOn) void scheduleDailyReminder(s.reminderTime, due, !!days[dayKey()]?.done).catch(() => {})
     })()
@@ -66,14 +75,15 @@ export function Home({ go }: { go: (s: Screen) => void }) {
   const todayRatio = doneToday ? 1 : planned ? (today?.cards ?? 0) / planned : 0
   const goalRatio = d.goal.target ? d.goal.known / d.goal.target : 0
   const goalMonth = new Date(d.s.goalDate + 'T00:00:00')
+  const quote = quoteOfDay()
 
   return (
     <div className="flex min-h-full flex-col">
-      <header className="pt-safe flex min-h-14 items-center justify-between px-4">
-        <span className="text-lg font-bold">Duo 단어</span>
-        <div className="flex items-center gap-1">
-          <span className="flex items-center gap-1 rounded-full bg-warning/15 px-3 py-1 text-sm font-bold text-warning">
-            <Flame className="size-4" /> {streak}
+      <header className="top-bar pt-safe flex min-h-14 items-center justify-between gap-2 px-4">
+        <span className="line-clamp-2 min-w-0 text-[17px] leading-6 font-bold">{cheer({ doneToday, cardsToday: today?.cards ?? 0, streak })}</span>
+        <div className="flex shrink-0 items-center gap-1">
+          <span className="flex items-center gap-1 rounded-full bg-warning/15 py-1 pr-3 pl-2 text-sm font-bold text-warning">
+            <Emoji name="fire" className="size-5" /> {streak}
           </span>
           <Button variant="ghost" size="icon" aria-label="단어장" onClick={() => go('words')}>
             <Library />
@@ -88,6 +98,10 @@ export function Home({ go }: { go: (s: Screen) => void }) {
       </header>
 
       <div className="flex flex-1 flex-col gap-3 px-4 pb-4">
+        <figure className="px-1 pb-1">
+          <blockquote className="font-word text-[15px] leading-6 text-foreground/90">“{quote.en}”</blockquote>
+          <figcaption className="mt-1 text-[13px] leading-5 text-muted-foreground">{quote.ko}</figcaption>
+        </figure>
         {update && (
           <a
             href={update.url}
@@ -139,7 +153,8 @@ export function Home({ go }: { go: (s: Screen) => void }) {
         {/* 단기 목표 */}
         <Card>
           <CardHeader>
-            <CardTitle>
+            <CardTitle className="flex items-center gap-2">
+              <Emoji name="bullseye" className="size-6" />
               {goalMonth.getMonth() + 1}월 {goalMonth.getDate()}일까지 목표 단어 {Math.round(d.s.goalRatio * 100)}%
             </CardTitle>
             <p className="text-sm text-muted-foreground">
@@ -169,13 +184,25 @@ export function Home({ go }: { go: (s: Screen) => void }) {
         </Card>
 
         <div className="grid grid-cols-3 gap-2">
-          <QuickButton icon={<Filter />} label="아는 단어 거르기" onClick={() => go('screening')} />
-          <QuickButton icon={<Gauge />} label="어휘량 재기" sub={d.lastPlacement ? `${d.lastPlacement.startLevel}부터` : undefined} onClick={() => go('placement')} />
-          <QuickButton icon={<Plus />} label="단어 추가" onClick={() => go('add')} />
+          <QuickButton icon={<Emoji name="check-mark-button" className="size-8" />} label="아는 단어 거르기" onClick={() => go('screening')} />
+          <QuickButton icon={<Emoji name="chart-increasing" className="size-8" />} label="어휘량 재기" sub={d.lastPlacement ? `${d.lastPlacement.startLevel}부터` : undefined} onClick={() => go('placement')} />
+          <QuickButton icon={<Emoji name="memo" className="size-8" />} label="단어 추가" onClick={() => go('add')} />
         </div>
+        {d.picked.known + d.picked.learn > 0 && (
+          <button onClick={() => go('decisions')} className="flex items-center gap-3 rounded-lg border bg-card px-4 py-3 text-left active:scale-[0.99]">
+            <Emoji name="card-index-dividers" className="size-8" />
+            <span className="flex flex-1 flex-col">
+              <span className="text-[15px] font-semibold">고른 단어 보기 · 고치기</span>
+              <span className="text-[13px] text-muted-foreground">
+                알아요 {d.picked.known} · 외울게요 {d.picked.learn}
+              </span>
+            </span>
+            <ChevronRight className="size-5 text-muted-foreground" />
+          </button>
+        )}
       </div>
 
-      <div className="action-bar sticky bottom-0 bg-background/90 backdrop-blur">
+      <div className="action-bar">
         <Button size="lg" className="w-full" onClick={() => go('study')}>
           <BookOpenCheck /> {doneToday ? '조금 더 하기' : '오늘 학습 시작'}
         </Button>
@@ -188,7 +215,7 @@ function QuickButton({ icon, label, sub, onClick }: { icon: React.ReactNode; lab
   return (
     <button
       onClick={onClick}
-      className="flex flex-col items-center gap-1 rounded-lg border bg-card px-2 py-3 text-center text-[13px] leading-tight active:scale-[0.98] [&_svg]:size-5 [&_svg]:text-primary"
+      className="flex flex-col items-center gap-1 rounded-lg border bg-card px-2 py-3 text-center text-[13px] leading-tight active:scale-[0.98]"
     >
       {icon}
       <span>{label}</span>
@@ -231,7 +258,7 @@ function StreakGrid({ days }: { days: DayMap }) {
   const end = addDays(today, 6 - today.getDay())
   const cells = Array.from({ length: 28 }, (_, i) => addDays(end, i - 27))
   return (
-    <div className="grid grid-cols-7 gap-1.5">
+    <div className="grid grid-cols-7 gap-2">
       {['일', '월', '화', '수', '목', '금', '토'].map((w) => (
         <span key={w} className="text-center text-[11px] text-muted-foreground">
           {w}

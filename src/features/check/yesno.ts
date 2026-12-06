@@ -107,7 +107,7 @@ export async function applyScreening(answers: YesNoAnswer[]): Promise<ScreeningR
   const f = falseAlarmRate(answers)
   const checkInDays = f > 0.1 ? 1 : 3
   const yes = answers.filter((a) => a.item.real && a.yes && a.item.word)
-  for (const a of yes) await introduceWord(a.item.word!, { asKnown: true, checkInDays })
+  for (const a of yes) await introduceWord(a.item.word!, { asKnown: true, checkInDays, via: 'check' })
   return {
     known: yes.length,
     unknown: answers.filter((a) => a.item.real && !a.yes).length,

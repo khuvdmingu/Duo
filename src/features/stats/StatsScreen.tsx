@@ -116,11 +116,11 @@ export function StatsScreen({ onExit }: { onExit: () => void }) {
               <tbody>
                 {[...s.days].reverse().map((d) => (
                   <tr key={d.key} className="border-t">
-                    <td className="py-1.5">{d.label}</td>
-                    <td className="py-1.5 text-right">{d.cards}</td>
-                    <td className="py-1.5 text-right">{pct(d.correct, d.cards)}</td>
-                    <td className="py-1.5 text-right">{d.newWords}</td>
-                    <td className="py-1.5 text-right">{Math.round(d.minutes)}</td>
+                    <td className="py-2">{d.label}</td>
+                    <td className="py-2 text-right">{d.cards}</td>
+                    <td className="py-2 text-right">{pct(d.correct, d.cards)}</td>
+                    <td className="py-2 text-right">{d.newWords}</td>
+                    <td className="py-2 text-right">{Math.round(d.minutes)}</td>
                   </tr>
                 ))}
               </tbody>
