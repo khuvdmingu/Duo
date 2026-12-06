@@ -23,8 +23,10 @@ import { checkForUpdate, type UpdateInfo } from '@/native/update'
 import { exportBackup } from '@/backup/backup'
 import { db } from '@/db/db'
 import { AttendanceSheet, UpdatesSheet, checkAttendance, hasUnseenChanges, type Attendance } from './HomeSheets'
+import { nextReading, readingProgress } from '@/features/reading/ReadingScreen'
+import { READINGS, type Reading } from '@/data/readings'
 
-export type Screen = 'home' | 'study' | 'placement' | 'screening' | 'add' | 'settings' | 'stats' | 'words' | 'decisions' | 'rank' | 'listen'
+export type Screen = 'home' | 'study' | 'placement' | 'screening' | 'add' | 'settings' | 'stats' | 'words' | 'decisions' | 'rank' | 'listen' | 'reading'
 
 interface HomeData {
   s: Settings
@@ -41,6 +43,8 @@ interface HomeData {
   /** 고른 단어 수 (알아요 / 외울게요) */
   picked: { known: number; learn: number }
   rank: Rank
+  /** 오늘 읽을 지문과 읽은 수 */
+  reading: { next: Reading; read: number }
 }
 
 export function Home({ go, onStudy, onQuick }: { go: (s: Screen) => void; onStudy: (newCount: number) => void; onQuick: () => void }) {
@@ -74,7 +78,9 @@ export function Home({ go, onStudy, onQuick }: { go: (s: Screen) => void; onStud
         if (k) picked[k]++
       })
       const rank = await computeRank()
-      setD({ s, goal, due, newToday, newTarget: nt.value, tooMuch: nt.tooMuch, days, best, lastPlacement: placements.at(-1) ?? null, backupDays, picked, rank })
+      const rd = await readingProgress()
+      const reading = { next: nextReading(rd), read: Object.keys(rd).length }
+      setD({ s, goal, due, newToday, newTarget: nt.value, tooMuch: nt.tooMuch, days, best, lastPlacement: placements.at(-1) ?? null, backupDays, picked, rank, reading })
       // 하루 처음이면 출석 도장, 새 업데이트 소식이 있으면 종에 점
       void checkAttendance(days).then((a) => a && setAtt(a))
       void hasUnseenChanges().then(setUnseen)
@@ -199,6 +205,18 @@ export function Home({ go, onStudy, onQuick }: { go: (s: Screen) => void; onStud
 
         <RankCard rank={d.rank} onOpen={() => go('rank')} onMeasure={() => go('placement')} />
 
+        {/* 재미있는 지문: 한 줄 미끼로 끌어들인다 */}
+        <button onClick={() => go('reading')} className="flex items-center gap-3 rounded-lg border bg-card px-4 py-4 text-left active:scale-[0.99]">
+          <Emoji name="open-book" className="size-12" />
+          <span className="flex flex-1 flex-col gap-1">
+            <span className="text-[13px] text-muted-foreground">
+              재미있는 지문 · {d.reading.read}/{READINGS.length} 읽음
+            </span>
+            <span className="text-[15px] leading-6 font-semibold break-keep">{d.reading.next.hook}</span>
+          </span>
+          <ChevronRight className="size-5 text-muted-foreground" />
+        </button>
+
         {/* 연속 학습 */}
         <Card>
           <CardHeader className="flex-row items-center justify-between">
@@ -269,15 +287,17 @@ export function Home({ go, onStudy, onQuick }: { go: (s: Screen) => void; onStud
       </div>
 
       <div className="action-bar">
-        <div className="flex gap-3">
-          {/* 짧게 자주 (말해보카): 복습 10장, 지하철 한두 정거장 */}
-          <Button size="lg" variant="outline" className="shrink-0 gap-1 pr-5 pl-4" onClick={() => go('listen')} aria-label="듣기 모드: 단어·뜻·예문을 읽어 줘요">
-            <Emoji name="headphone" className="size-6" /> 듣기
+        <div className="flex gap-2">
+          {/* 짧게 자주 (말해보카): 듣기 · 1분 퀴즈는 아이콘 위 글자로 좁게, 큰 버튼은 오른손 엄지 쪽에 넓게 */}
+          <Button size="lg" variant="outline" className="w-16 shrink-0 flex-col gap-0 px-0 text-[12px] leading-4" onClick={() => go('listen')} aria-label="듣기 모드: 단어·뜻·예문을 읽어 줘요">
+            <Emoji name="headphone" className="size-6" />
+            듣기
           </Button>
-          <Button size="lg" variant="outline" className="shrink-0 gap-1 pr-5 pl-4" onClick={onQuick} aria-label="1분 퀴즈: 복습 10장">
-            <Emoji name="high-voltage" className="size-6" /> 1분
+          <Button size="lg" variant="outline" className="w-16 shrink-0 flex-col gap-0 px-0 text-[12px] leading-4" onClick={onQuick} aria-label="1분 퀴즈: 복습 10장">
+            <Emoji name="high-voltage" className="size-6" />
+            1분
           </Button>
-          <Button size="lg" className="flex-1" onClick={() => setStarting(true)}>
+          <Button size="lg" className="min-w-0 flex-1" onClick={() => setStarting(true)}>
             <BookOpenCheck /> {doneToday ? '조금 더 하기' : '오늘 학습 시작'}
           </Button>
         </div>

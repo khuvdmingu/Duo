@@ -73,7 +73,7 @@ export interface Word {
 export interface Decision {
   kind: 'known' | 'learn'
   at: number
-  via: 'intro' | 'check' | 'words' | 'list'
+  via: 'intro' | 'check' | 'words' | 'list' | 'reading'
 }
 
 export interface CardRow {

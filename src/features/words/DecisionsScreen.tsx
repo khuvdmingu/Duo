@@ -19,7 +19,7 @@ import { PosTag, WordDetail } from '@/features/study/WordDetail'
  */
 
 type Kind = Decision['kind']
-const VIA_KO: Record<Decision['via'], string> = { intro: '학습', check: '거르기', words: '단어장', list: '여기서 바꿈' }
+const VIA_KO: Record<Decision['via'], string> = { intro: '학습', check: '거르기', words: '단어장', list: '여기서 바꿈', reading: '지문' }
 const PAGE = 60
 
 interface Row {
