@@ -264,10 +264,11 @@ export function clawdMovePose(m: ClawdMove, t: number, seed = 0): { pose: ClawdP
 }
 
 /** 고른 캐릭터를 바로 꺼내 쓰려고 기기에 적어 둔다 (설정은 비동기라 첫 화면이 깜빡이지 않게) */
-export type Character = 'kiwi' | 'clawd'
+export type Character = 'kiwi' | 'clawd' | 'both'
 export function cachedCharacter(): Character {
   try {
-    return localStorage.getItem('duo-character') === 'clawd' ? 'clawd' : 'kiwi'
+    const v = localStorage.getItem('duo-character')
+    return v === 'clawd' || v === 'both' ? v : 'kiwi'
   } catch {
     return 'kiwi'
   }

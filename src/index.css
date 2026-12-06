@@ -86,7 +86,7 @@
   bottom: 0;
   z-index: 20;
   isolation: isolate;
-  padding: 32px 16px max(24px, calc(env(safe-area-inset-bottom) + 12px));
+  padding: 32px 16px max(28px, calc(env(safe-area-inset-bottom) + 16px));
   &::before {
     content: '';
     position: absolute;
@@ -181,6 +181,14 @@ select {
 
 /* 아래에서 올라오는 시트 */
 .sheet-in { animation: sheet-in 260ms cubic-bezier(.2,.8,.2,1) both; }
+/* 시트가 화면 높이(80vh)를 넘으면 가운데 목록(overflow-y-auto)만 줄고 스크롤된다.
+   제목·버튼은 줄지 않는다 — 12/7 「업데이트 소식」 닫기 버튼(56px)이 28px 로 찌그러진 문제 */
+.sheet-in > :not(.overflow-y-auto) { flex-shrink: 0; }
+.sheet-in > .overflow-y-auto { min-height: 0; }
+/* 시트 아래 여백: 제스처 바에 붙지 않게 (안드로이드 웹뷰는 safe-area 가 0 으로 올 때가 있어 최소 32px) */
+@utility pb-sheet {
+  padding-bottom: max(32px, calc(env(safe-area-inset-bottom) + 16px));
+}
 @keyframes sheet-in { from { transform: translateY(100%); } to { transform: translateY(0); } }
 
 @utility pt-safe {

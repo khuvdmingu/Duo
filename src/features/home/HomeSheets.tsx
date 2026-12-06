@@ -94,7 +94,7 @@ export function UpdatesSheet({ onClose }: { onClose: () => void }) {
       <div
         role="dialog"
         aria-label="업데이트 소식"
-        className="sheet-in flex max-h-[80vh] w-full max-w-[440px] flex-col gap-4 rounded-t-[38px] border-t bg-card px-4 pt-6 pb-[max(20px,calc(env(safe-area-inset-bottom)+12px))]"
+        className="sheet-in flex max-h-[80vh] w-full max-w-[440px] flex-col gap-4 rounded-t-[38px] border-t bg-card px-4 pt-6 pb-sheet"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center gap-3 px-1">

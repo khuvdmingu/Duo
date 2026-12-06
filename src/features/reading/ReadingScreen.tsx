@@ -273,7 +273,7 @@ function WordPeek({ lemma, gloss, onClose }: { lemma: string; gloss?: string; on
       <div
         role="dialog"
         aria-label={`${lemma} 뜻`}
-        className="sheet-in flex w-full max-w-[440px] flex-col gap-3 rounded-t-[38px] border-t bg-card px-5 pt-6 pb-[max(20px,calc(env(safe-area-inset-bottom)+12px))]"
+        className="sheet-in flex w-full max-w-[440px] flex-col gap-3 rounded-t-[38px] border-t bg-card px-5 pt-6 pb-sheet"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center gap-2">

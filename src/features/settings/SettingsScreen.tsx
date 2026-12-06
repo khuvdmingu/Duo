@@ -205,12 +205,13 @@ export function SettingsScreen({ onExit }: { onExit: () => void }) {
           </div>
         </Field>
         <Toggle icon={SpellCheck} label="틀린 철자 보기" hint="빈칸 문장·듣고 쓰기에서 틀리면, 내가 쓴 단어에서 정답과 다른 글자를 표시해요. 예: understadd – 정답과 1글자 달라요" on={s.showSpellDiff !== false} onChange={(v) => update({ showSpellDiff: v })} />
-        <Field icon={Sparkles} label="캐릭터" hint="홈·학습 화면과 위젯에서 노는 친구를 골라요. 위젯은 앱을 한 번 열면 바뀌어요.">
+        <Field icon={Sparkles} label="캐릭터" hint="홈·학습 화면과 위젯에서 노는 친구를 골라요. 「둘 다」면 키위와 Clawd가 같이 놀고, 위젯엔 날마다 번갈아 나와요. 위젯은 앱을 한 번 열면 바뀌어요.">
           <div className="flex gap-2">
             {(
               [
                 ['kiwi', '키위'],
                 ['clawd', 'Clawd'],
+                ['both', '둘 다'],
               ] as const
             ).map(([v, label]) => (
               <button

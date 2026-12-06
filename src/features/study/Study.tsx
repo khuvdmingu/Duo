@@ -449,7 +449,7 @@ function ExitSheet({ cards, intros, onSave, onDiscard, onStay }: { cards: number
       <div
         role="dialog"
         aria-label="학습을 멈출까요?"
-        className="sheet-in flex w-full max-w-[440px] flex-col gap-2 rounded-t-[38px] border-t bg-card px-4 pt-5 pb-[max(20px,calc(env(safe-area-inset-bottom)+12px))]"
+        className="sheet-in flex w-full max-w-[440px] flex-col gap-2 rounded-t-[38px] border-t bg-card px-4 pt-5 pb-sheet"
         onClick={(e) => e.stopPropagation()}
       >
         <h2 className="text-lg font-bold">벌써 가요? 여기서 멈출까요?</h2>

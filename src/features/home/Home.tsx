@@ -254,6 +254,16 @@ export function Home({ go, onStudy, onQuick }: { go: (s: Screen) => void; onStud
               </p>
               <p className="text-sm text-muted-foreground">{doneToday ? '오늘 목표를 채웠어요' : `시험까지 D-${daysUntil(d.s.examDate)}`}</p>
             </div>
+            {/* 복습 퀴즈만 바로 (새 단어 없이). 오른손 엄지 쪽 */}
+            <button
+              onClick={() => onStudy(0)}
+              disabled={d.due === 0}
+              className="ml-auto flex shrink-0 flex-col items-center gap-0.5 rounded-xl border px-3 py-2 text-[12px] font-semibold active:scale-[0.97] disabled:opacity-40"
+              aria-label={d.due ? `복습 퀴즈 ${d.due}장 바로 하기` : '오늘 복습할 카드가 없어요'}
+            >
+              <Emoji name="brain" className="size-7" />
+              {d.due ? `복습 ${d.due}` : '복습 끝'}
+            </button>
           </CardContent>
         </Card>
 

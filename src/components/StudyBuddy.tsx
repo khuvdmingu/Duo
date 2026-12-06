@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { KiwiStage, type KiwiPool } from './KiwiStage'
+import { cachedCharacter } from './clawd'
 import { cn } from '@/lib/utils'
 
 export type BuddyPos = 'top' | 'right' | 'left' | 'off'
@@ -16,6 +17,7 @@ const IDLE = ['💪 할 수 있어요', '📚 한 장씩 차근차근', '✨ 좋
 
 export function StudyBuddy({ pos, show, react }: { pos: BuddyPos; show: BuddyShow; react?: BuddyReact }) {
   const [visible, setVisible] = useState(show === 'always')
+  const both = cachedCharacter() === 'both'
   const [say, setSay] = useState<string | null>(null)
   // 평소 칩: 8초마다 다른 응원
   const [tick, setTick] = useState(0)
@@ -55,8 +57,9 @@ export function StudyBuddy({ pos, show, react }: { pos: BuddyPos; show: BuddySho
         visible ? 'opacity-100' : 'translate-y-2 opacity-0',
       )}
     >
-      <div className="w-24">
-        <KiwiStage count={1} height={60} scale={1.25} react={react} buddy />
+      {/* 「둘 다」면 키위와 Clawd 가 나란히 */}
+      <div className={both ? 'w-40' : 'w-24'}>
+        <KiwiStage count={both ? 2 : 1} height={60} scale={1.25} react={react} buddy />
       </div>
       {/* 칩: 평소엔 돌아가며 짧은 응원, 반응할 땐 한마디 (이모지 + 짧은 말) */}
       <span

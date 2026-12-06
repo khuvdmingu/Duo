@@ -33,7 +33,9 @@ final class WidgetData {
 
     /** 키위 · Clawd 중 고른 캐릭터만 보이게 (두 장면 묶음이 같은 자리에 있다) */
     static void bindCharacter(RemoteViews v, JSONObject d) {
-        boolean clawd = "clawd".equals(d.optString("character", "kiwi"));
+        String ch = d.optString("character", "kiwi");
+        // 「둘 다」면 날마다 번갈아 (위젯 칸이 좁아 한 마리씩)
+        boolean clawd = "clawd".equals(ch) || ("both".equals(ch) && (System.currentTimeMillis() / 86400000L) % 2 == 1);
         v.setViewVisibility(R.id.w_kiwi, clawd ? android.view.View.GONE : android.view.View.VISIBLE);
         v.setViewVisibility(R.id.w_clawd, clawd ? android.view.View.VISIBLE : android.view.View.GONE);
     }
