@@ -26,17 +26,17 @@ const COPY: Record<Mode, { title: string; intro: string[] }> = {
   placement: {
     title: '어휘량 재기',
     intro: [
-      '단어가 하나씩 5초 동안 나옵니다. 뜻을 아는 진짜 영어 단어면 「안다」를 누르세요.',
-      '가짜 단어도 섞여 있습니다. 모르는 단어를 안다고 하면 점수가 깎이도록 보정합니다.',
-      '한 달에 한 번 재면 어휘가 느는 게 보입니다.',
+      '단어가 하나씩 5초 동안 나와요. 뜻을 아는 진짜 영어 단어면 「안다」를 누르세요.',
+      '가짜 단어도 섞여 있어요. 모르는 단어를 안다고 하면 그만큼 점수를 깎아서 계산해요.',
+      '한 달에 한 번 재면 어휘가 느는 게 보여요.',
     ],
   },
   screening: {
     title: '아는 단어 거르기',
     intro: [
-      '목표 단어 중 이미 아는 단어를 빼는 단계입니다. 뜻을 바로 떠올릴 수 있을 때만 「안다」를 누르세요.',
-      '「안다」고 한 단어는 며칠 뒤 뜻 카드로 한 번 확인합니다. 틀리면 다시 배우는 단어로 돌아갑니다.',
-      '가짜 단어도 섞여 있습니다.',
+      '목표 단어 중 이미 아는 단어를 빼는 단계예요. 뜻이 바로 떠오를 때만 「안다」를 누르세요.',
+      '「안다」고 한 단어는 며칠 뒤 뜻 카드로 한 번 확인해요. 틀리면 다시 배우는 단어로 돌아가요.',
+      '가짜 단어도 섞여 있어요.',
     ],
   },
 }
@@ -124,7 +124,7 @@ export function CheckScreen({ mode, onExit, onDecisions }: { mode: Mode; onExit:
             </p>
           ))}
           {items && items.length === 0 && (
-            <p className="text-[15px] text-warning">거를 단어가 남아 있지 않습니다.</p>
+            <p className="text-[15px] text-warning">거를 단어가 남아 있지 않아요.</p>
           )}
         </div>
         <div className="action-bar">
@@ -178,13 +178,13 @@ function PlacementDone({ r, rank, onExit }: { r: PlacementResult; rank: { before
           </CardContent>
         </Card>
         <p className="text-[15px] leading-relaxed">
-          <b>{r.startLevel}</b> 단어부터 공부를 시작합니다.
-          {r.estimatedWords !== null && <> 추정 어휘량은 Oxford 5000 기준 약 <b>{r.estimatedWords.toLocaleString()}</b>개입니다.</>}
+          <b>{r.startLevel}</b> 단어부터 시작해요.
+          {r.estimatedWords !== null && <> 추정 어휘량은 Oxford 5000 기준 약 <b>{r.estimatedWords.toLocaleString()}</b>개예요.</>}
         </p>
         {rank && <RankDelta before={rank.before} after={rank.after} />}
         <p className="text-sm text-muted-foreground">
-          가짜 단어를 안다고 한 비율 {Math.round(r.falseAlarm * 100)}% (이만큼 보정했습니다)
-          {r.falseAlarm > 0.1 && ' · 10%가 넘으니 다음엔 확실할 때만 「안다」를 눌러 보세요.'}
+          가짜 단어를 안다고 한 비율은 {Math.round(r.falseAlarm * 100)}%예요. 이만큼 점수를 보정했어요.
+          {r.falseAlarm > 0.1 && ' 10%가 넘으니 다음엔 확실할 때만 「안다」를 눌러 보세요.'}
         </p>
       </div>
       <div className="action-bar">
@@ -203,11 +203,11 @@ function ScreeningDone({ r, rank, onExit, onDecisions }: { r: ScreeningResult; r
       <div className="flex flex-1 flex-col gap-3 px-4 pt-4 text-[15px] leading-relaxed">
         <Emoji name="party-popper" className="size-20 self-center" />
         <p>
-          아는 단어 <b>{r.known}</b>개를 뺐고, 모르는 단어 <b>{r.unknown}</b>개는 학습 순서에 남겼습니다.
+          아는 단어 <b>{r.known}</b>개를 뺐고, 모르는 단어 <b>{r.unknown}</b>개는 학습 순서에 남겼어요.
         </p>
         <p className="text-muted-foreground">
-          뺀 단어는 {r.checkInDays}일 뒤 뜻 카드로 확인합니다.
-          {r.falseAlarm > 0.1 && ` 가짜 단어를 ${Math.round(r.falseAlarm * 100)}% 안다고 해서 확인을 앞당겼습니다.`}
+          뺀 단어는 {r.checkInDays}일 뒤 뜻 카드로 확인해요.
+          {r.falseAlarm > 0.1 && ` 가짜 단어를 ${Math.round(r.falseAlarm * 100)}% 안다고 해서 확인을 앞당겼어요.`}
         </p>
         {rank && <RankDelta before={rank.before} after={rank.after} />}
       </div>

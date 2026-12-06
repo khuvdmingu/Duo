@@ -157,12 +157,12 @@ export function Home({ go, onStudy, onQuick }: { go: (s: Screen) => void; onStud
             className="flex items-center gap-3 rounded-lg border border-primary/50 bg-secondary px-4 py-3 text-sm text-secondary-foreground"
           >
             <Download className="size-5 shrink-0" />
-            <span className="flex-1">새 버전 {update.tag} 이 나왔어요. 눌러서 받은 뒤 덮어 설치하면 기록은 그대로 남습니다.</span>
+            <span className="flex-1">새 버전({update.tag})이 나왔어요. 눌러서 받은 뒤 덮어 설치하면 기록은 그대로 남아요.</span>
           </a>
         )}
         {d.backupDays !== null && d.backupDays >= 14 && !backupMsg && (
           <button
-            onClick={() => void exportBackup().then((n) => setBackupMsg(`내보냈습니다: ${n}`))}
+            onClick={() => void exportBackup().then((n) => setBackupMsg(`내보냈어요: ${n}`))}
             className="flex items-center gap-3 rounded-lg border border-warning/50 px-4 py-3 text-left text-sm"
           >
             <ShieldAlert className="size-5 shrink-0 text-warning" />
@@ -230,10 +230,10 @@ export function Home({ go, onStudy, onQuick }: { go: (s: Screen) => void; onStud
             ))}
             <p className={cn('text-sm', d.tooMuch ? 'text-warning' : 'text-muted-foreground')}>
               {d.goal.neededPerDay === 0
-                ? '목표 페이스를 넘었어요. 새 단어는 하루 10개씩 이어 갑니다.'
+                ? '목표 페이스보다 앞서 있어요. 새 단어는 하루 10개씩 이어 가요.'
                 : d.tooMuch
-                  ? `하루 ${d.goal.neededPerDay}개가 필요해 상한(40개)을 넘습니다. 「아는 단어 거르기」로 먼저 줄이거나 목표 날짜를 조정하세요.`
-                  : `목표까지 하루 새 단어 ${d.newTarget}개 페이스`}
+                  ? `하루 ${d.goal.neededPerDay}개가 필요해서 상한 40개를 넘어요. 「아는 단어 거르기」로 먼저 줄이거나 목표 날짜를 바꿔 보세요.`
+                  : `목표까지 하루에 새 단어 ${d.newTarget}개씩`}
             </p>
           </CardContent>
         </Card>

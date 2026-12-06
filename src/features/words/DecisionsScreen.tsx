@@ -138,8 +138,8 @@ export function DecisionsScreen({ onExit, initial = 'known' }: { onExit: () => v
         </div>
         <p className="text-[13px] leading-5 text-muted-foreground">
           {tab === 'known'
-            ? '사실 잘 모르는 단어가 있으면 「외울게요로」를 누르세요. 다음 학습에서 바로 떠올리기로 나옵니다.'
-            : '이미 아는 단어였으면 「알아요로」를 누르세요. 3일 뒤 뜻 카드로 한 번만 확인합니다.'}
+            ? '사실 잘 모르는 단어면 「외울게요로」를 누르세요. 다음 학습에서 바로 떠올리기로 나와요.'
+            : '이미 아는 단어면 「알아요로」를 누르세요. 3일 뒤 뜻 카드로 한 번만 확인해요.'}
         </p>
         <div className="relative">
           <Search className="pointer-events-none absolute top-1/2 left-3 size-5 -translate-y-1/2 text-muted-foreground" />
@@ -205,7 +205,7 @@ export function DecisionsScreen({ onExit, initial = 'known' }: { onExit: () => v
         {rows && groups.total === 0 && (
           <div className="flex flex-col items-center gap-3 py-12 text-center text-sm text-muted-foreground">
             <Emoji name="card-index-dividers" className="size-16 opacity-80" />
-            {q ? '맞는 단어가 없습니다.' : tab === 'known' ? '아직 「알아요」로 고른 단어가 없어요.' : '아직 「외울게요」로 고른 단어가 없어요.'}
+            {q ? '맞는 단어가 없어요.' : tab === 'known' ? '아직 「알아요」로 고른 단어가 없어요.' : '아직 「외울게요」로 고른 단어가 없어요.'}
           </div>
         )}
       </div>

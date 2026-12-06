@@ -70,12 +70,12 @@ export async function snapshot(): Promise<BackupFile> {
 /** 파일 내용을 확인한다. 이 앱의 백업이 아니거나 깨졌으면 한국어 오류를 던진다 */
 export function validate(raw: unknown): BackupFile {
   const x = raw as Partial<BackupFile>
-  if (!x || typeof x !== 'object') throw new Error('백업 파일을 읽을 수 없습니다.')
-  if (x.app && x.app !== APP_ID) throw new Error('Duo 단어 앱의 백업 파일이 아닙니다.')
+  if (!x || typeof x !== 'object') throw new Error('백업 파일을 읽을 수 없어요.')
+  if (x.app && x.app !== APP_ID) throw new Error('Duo 단어 앱의 백업 파일이 아니에요.')
   for (const k of ['words', 'cards', 'logs', 'kv'] as const) {
-    if (!Array.isArray(x[k])) throw new Error(`백업 파일에 ${k} 가 없습니다. 깨진 파일일 수 있습니다.`)
+    if (!Array.isArray(x[k])) throw new Error(`백업 파일에 ${k} 항목이 없어요. 파일이 깨졌을 수 있어요.`)
   }
-  if ((x.version ?? 1) > BACKUP_VERSION) throw new Error('더 새 버전 앱에서 만든 백업입니다. 앱을 먼저 업데이트하세요.')
+  if ((x.version ?? 1) > BACKUP_VERSION) throw new Error('더 새 버전의 앱에서 만든 백업이에요. 앱을 먼저 업데이트해 주세요.')
   return {
     app: APP_ID,
     version: x.version ?? 1,
@@ -194,7 +194,7 @@ export async function readAutoBackup(name: string): Promise<BackupFile> {
     return validate(JSON.parse(String(r.data)))
   }
   const s = await wdb().snaps.get(name)
-  if (!s) throw new Error('백업을 찾을 수 없습니다.')
+  if (!s) throw new Error('백업을 찾을 수 없어요.')
   return validate(JSON.parse(s.data))
 }
 
@@ -231,7 +231,7 @@ export async function readBackupFile(f: File): Promise<BackupFile> {
   try {
     raw = JSON.parse(await f.text())
   } catch {
-    throw new Error('JSON 파일이 아닙니다. Duo 백업 파일(.json)을 고르세요.')
+    throw new Error('JSON 파일이 아니에요. Duo 백업 파일(.json)을 골라 주세요.')
   }
   return validate(raw)
 }
@@ -247,4 +247,4 @@ export async function requestPersistentStorage(): Promise<boolean> {
 }
 
 export const backupLocation = () =>
-  native() ? `폰의 문서/Duo/auto 폴더 (최근 ${KEEP_NATIVE}일치, 앱을 지워도 남음)` : `이 브라우저 안 (최근 ${KEEP_WEB}개, 브라우저 데이터를 지우면 함께 사라짐)`
+  native() ? `폰의 문서/Duo/auto 폴더에 저장해요. 최근 ${KEEP_NATIVE}일치를 두고, 앱을 지워도 남아요.` : `이 브라우저 안에 저장해요. 최근 ${KEEP_WEB}개를 두고, 브라우저 데이터를 지우면 함께 사라져요.`

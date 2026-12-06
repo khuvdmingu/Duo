@@ -56,13 +56,13 @@ const KNOW_TONE: Record<KnowKey, string> = {
   suspended: 'bg-muted text-muted-foreground line-through',
 }
 const KNOW_HELP: Record<KnowKey, string> = {
-  'original-pending': '처음 볼 때 「알아요」로 고른 단어. 며칠 뒤 뜻 카드로 한 번 확인합니다.',
-  original: '처음부터 알던 단어. 확인 카드도 맞혔어요.',
-  learned: '「외울게요」로 배워서 익힌 단어 (뜻 기억이 7일 넘게 버팀).',
-  learning: '배우는 중. 뜻 기억이 7일을 넘으면 「익힘」이 됩니다.',
-  relearning: '「알아요」 했지만 확인 카드에서 틀려서 다시 배우는 단어.',
-  new: '아직 학습에 나오지 않은 단어.',
-  suspended: '학습과 목표 계산에서 뺀 단어.',
+  'original-pending': '처음 볼 때 「알아요」로 고른 단어예요. 며칠 뒤 뜻 카드로 한 번 확인해요.',
+  original: '처음부터 알던 단어예요. 확인 카드도 맞혔어요.',
+  learned: '「외울게요」로 배워서 익힌 단어예요. 뜻 기억이 7일 넘게 버텼어요.',
+  learning: '배우고 있는 단어예요. 뜻 기억이 7일을 넘기면 「익힘」이 돼요.',
+  relearning: '「알아요」로 골랐지만 확인 카드에서 틀려서 다시 배우는 단어예요.',
+  new: '아직 학습에 나오지 않은 단어예요.',
+  suspended: '학습과 목표 계산에서 뺀 단어예요.',
 }
 const KNOW_SHORT: Record<KnowKey, string> = { ...KNOW_LABEL, 'original-pending': '원래 앎 · 확인 전', relearning: '다시 배움' }
 
@@ -207,7 +207,7 @@ export function WordsScreen({ onExit }: { onExit: () => void }) {
             더 보기 ({(list.length - limit).toLocaleString()}개 남음)
           </Button>
         )}
-        {words && list.length === 0 && <p className="py-12 text-center text-sm text-muted-foreground">맞는 단어가 없습니다.</p>}
+        {words && list.length === 0 && <p className="py-12 text-center text-sm text-muted-foreground">맞는 단어가 없어요.</p>}
       </div>
 
       {sheet && (
@@ -300,14 +300,14 @@ function WordSheet({ word, card, onClose }: { word: Word; card?: CardRow; onClos
     await db.words.put(next)
     setW(next)
     setEditing(false)
-    setMsg('고쳤습니다. 단어 데이터를 다시 넣어도 이 내용은 그대로 둡니다.')
+    setMsg('고쳤어요. 단어 데이터를 다시 넣어도 고친 내용은 그대로 남아요.')
   }
 
   async function setStatus(kind: 'known' | 'relearn' | 'suspend' | 'unsuspend') {
     if (kind === 'known') {
       if (w.status === 'new') await introduceWord(w, { asKnown: true, checkInDays: 7, via: 'words' })
       else await db.words.update(w.id, { status: 'known', decision: { kind: 'known', at: Date.now(), via: 'words' } })
-      setMsg('아는 단어로 표시했습니다. 7일 뒤 뜻 카드로 한 번 확인합니다.')
+      setMsg('아는 단어로 표시했어요. 7일 뒤 뜻 카드로 한 번 확인해요.')
     }
     if (kind === 'relearn') {
       if (!window.confirm(`「${w.lemma}」의 복습 기록을 지우고 처음부터 다시 배울까요?`)) return
@@ -315,16 +315,16 @@ function WordSheet({ word, card, onClose }: { word: Word; card?: CardRow; onClos
         await db.cards.where('wordId').equals(w.id).delete()
         await db.words.update(w.id, { status: 'new', introducedAt: undefined, decision: undefined, priority: -Date.now() })
       })
-      setMsg('다음 학습에서 새 단어로 먼저 나옵니다.')
+      setMsg('다음 학습에서 새 단어로 먼저 나와요.')
     }
     if (kind === 'suspend') {
       await db.words.update(w.id, { status: 'suspended' })
-      setMsg('학습과 목표 계산에서 뺐습니다.')
+      setMsg('학습과 목표 계산에서 뺐어요.')
     }
     if (kind === 'unsuspend') {
       const hasCards = (await db.cards.where('wordId').equals(w.id).count()) > 0
       await db.words.update(w.id, { status: hasCards ? 'learning' : 'new' })
-      setMsg('다시 학습에 넣었습니다.')
+      setMsg('다시 학습에 넣었어요.')
     }
     setW((await db.words.get(w.id)) ?? w)
   }
@@ -360,13 +360,13 @@ function WordSheet({ word, card, onClose }: { word: Word; card?: CardRow; onClos
           <WordDetail word={w} allExamples />
         ) : (
           <div className="flex flex-col gap-2">
-            <label className="text-sm font-semibold">뜻 (많이 쓰는 뜻부터, ; 로 나눔, 다른 품사는 n: v: adj: 를 앞에)</label>
+            <label className="text-sm font-semibold">뜻 (자주 쓰는 뜻부터 ;로 구분, 다른 품사는 앞에 n: v: adj:)</label>
             <Textarea value={senses} onChange={(e) => setSenses(e.target.value)} className="min-h-20" />
-            <label className="text-sm font-semibold">예문 (단어를 [대괄호]로)</label>
+            <label className="text-sm font-semibold">예문 (단어는 [대괄호]로 감싸기)</label>
             <Textarea value={ex} onChange={(e) => setEx(e.target.value)} className="font-word" />
             <label className="text-sm font-semibold">예문 해석</label>
             <Textarea value={exKo} onChange={(e) => setExKo(e.target.value)} />
-            {ex && !/\[.+\]/.test(ex) && <p className="text-xs text-warning">철자 카드에 쓰려면 단어를 [대괄호]로 감싸 주세요. 예: {plainExample(ex).split(' ')[0]} …</p>}
+            {ex && !/\[.+\]/.test(ex) && <p className="text-xs text-warning">빈칸 문장 카드에 쓰려면 단어를 [대괄호]로 감싸 주세요. 예: {plainExample(ex).split(' ')[0]} …</p>}
           </div>
         )}
 
@@ -406,7 +406,7 @@ function WordSheet({ word, card, onClose }: { word: Word; card?: CardRow; onClos
           )}
           {card && (
             <p className="mt-1 text-xs text-muted-foreground">
-              뜻 카드 안정도가 {KNOWN_STABILITY_DAYS}일을 넘으면 "앎"으로 셉니다. 마지막 복습 {fmtDate(card.fsrs.lastReviewAt)}
+              뜻 카드 안정도가 {KNOWN_STABILITY_DAYS}일을 넘으면 아는 단어로 쳐요. 마지막 복습 {fmtDate(card.fsrs.lastReviewAt)}
             </p>
           )}
         </div>

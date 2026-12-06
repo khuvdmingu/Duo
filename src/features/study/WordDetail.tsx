@@ -81,7 +81,7 @@ export function Meaning({ word, className = 'text-2xl', showMore = true, senseEd
         <PosTag pos={word.pos} />
         <span>
           {more.length > 0 && <span className="mr-1 text-primary">{NUM[0]}</span>}
-          {word.ko || '뜻을 아직 적지 않았습니다'}
+          {word.ko || '뜻을 아직 적지 않았어요'}
         </span>
       </p>
       {more.map((s, i) => {
@@ -110,7 +110,7 @@ export function Meaning({ word, className = 'text-2xl', showMore = true, senseEd
                     : 'h-8 shrink-0 rounded-full border px-3 text-xs text-muted-foreground'
                 }
               >
-                {c ? (learned ? '익힘' : '외우는 중') : '모름'}
+                {c ? (learned ? '익힘' : '배우는 중') : '모름'}
               </button>
             )}
           </div>
@@ -155,7 +155,7 @@ export function Sentence({ example, lemma, small = false }: { example: Example; 
           </p>
         ) : (
           <button className="flex w-fit items-center gap-1 text-xs text-muted-foreground" onClick={() => setOpen(true)}>
-            <Languages className="size-4" /> 문장을 누르면 해석
+            <Languages className="size-4" /> 문장을 누르면 해석이 보여요
           </button>
         ))}
     </div>

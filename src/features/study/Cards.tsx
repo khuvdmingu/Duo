@@ -141,7 +141,7 @@ export function MeaningCard({ word, rate, mode, onDone, exampleIndex = 0, sense 
       onSwipe={(dir) => grade(dir === 'left' ? 'again' : dir === 'up' ? 'hard' : 'good')}
     >
       <div className="flex flex-1 flex-col gap-5 p-5">
-        <span className="text-sm text-muted-foreground">{other ? '이 품사로 쓰일 때의 뜻을 떠올려 보세요' : '뜻을 떠올려 보세요'}</span>
+        <span className="text-sm text-muted-foreground">{other ? '이 품사로 쓰일 때 뜻을 떠올려 보세요' : '뜻을 떠올려 보세요'}</span>
         <WordHead word={word} rate={rate} />
         {other && <PosTag pos={other.pos ?? word.pos} className="-mt-2 self-start" />}
         {revealedMs !== null ? (
@@ -160,7 +160,7 @@ export function MeaningCard({ word, rate, mode, onDone, exampleIndex = 0, sense 
             <WordDetail word={word} exampleIndex={exampleIndex} />
           )
         ) : (
-          <p className="mt-auto pb-2 text-center text-sm text-muted-foreground">카드를 누르면 뜻이 보입니다</p>
+          <p className="mt-auto pb-2 text-center text-sm text-muted-foreground">카드를 누르면 뜻이 보여요</p>
         )}
       </div>
     </SwipeCard>
@@ -347,7 +347,7 @@ export function ListeningCard({ word, rate, onDone }: { word: Word; rate: number
         <Button type="button" variant="secondary" className="size-24 rounded-full [&_svg]:size-10" onClick={play} disabled={plays >= 3}>
           <Volume2 />
         </Button>
-        <span className="text-sm text-muted-foreground">{3 - plays}번 더 들을 수 있음</span>
+        <span className="text-sm text-muted-foreground">{3 - plays}번 더 들을 수 있어요</span>
         <Input
           autoFocus
           autoComplete="off"

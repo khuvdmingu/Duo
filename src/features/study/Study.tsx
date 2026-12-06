@@ -150,7 +150,7 @@ export function Study({ onExit, onDecisions, newCount, quick }: { onExit: () => 
       const rec = shuffle(pendingRecall.current)
       pendingRecall.current = []
       if (rec.length) sfx.stage()
-      if (rec.length) setStage({ emoji: 'brain', title: `방금 본 ${rec.length}개를 떠올려 봐요`, sub: '뜻을 떠올린 뒤 넘겨서 확인하세요. 틀린 단어는 조금 뒤에 다시 나옵니다.' })
+      if (rec.length) setStage({ emoji: 'brain', title: `방금 본 ${rec.length}개를 떠올려 봐요`, sub: '뜻을 떠올린 뒤 넘겨서 확인하세요. 틀린 단어는 조금 뒤에 다시 나와요.' })
       lastKind.current = 'recall'
       setQueue([...rec, ...rest])
       return
@@ -160,7 +160,7 @@ export function Study({ onExit, onDecisions, newCount, quick }: { onExit: () => 
       const n = rest.findIndex((x) => x.kind === 'recall')
       const count = (n < 0 ? rest.length : n) + 1
       sfx.stage()
-      setStage({ emoji: 'eyes', title: `새 단어 ${count}개를 먼저 훑어요`, sub: '단어만 보고 뜻이 떠오르면 「알 것 같아요」, 아니면 「모르겠어요」. 뜻은 고른 뒤에 보여 줍니다. 다 보고 나면 외울 단어만 섞어서 떠올려요.' })
+      setStage({ emoji: 'eyes', title: `새 단어 ${count}개를 먼저 훑어요`, sub: '단어만 보고 뜻이 떠오르면 「알 것 같아요」, 아니면 「모르겠어요」를 고르세요. 뜻은 고른 뒤에 보여 줘요. 다 보면 외울 단어만 섞어서 떠올려요.' })
     }
     lastKind.current = item.kind
     setCurrent(item)
@@ -406,7 +406,7 @@ function ExitSheet({ cards, intros, onSave, onDiscard, onStay }: { cards: number
         <h2 className="text-lg font-bold">학습을 멈출까요?</h2>
         <p className="mb-2 text-sm text-muted-foreground">
           이번에 카드 {cards}장, 새 단어 {intros}개를 봤어요.{' '}
-          {confirm ? '저장하지 않으면 이번에 한 답과 고른 것이 모두 처음 상태로 돌아갑니다.' : '저장하면 다음에 남은 것부터 이어서 합니다.'}
+          {confirm ? '저장하지 않으면 이번에 답하고 고른 것이 모두 처음으로 돌아가요.' : '저장하면 다음에 남은 것부터 이어서 해요.'}
         </p>
         {!confirm ? (
           <>
@@ -494,12 +494,12 @@ function FeedbackView({ f, onNext }: { f: Feedback; onNext: () => void }) {
         <WordDetail word={item.word} exampleIndex={item.card.fsrs.reps} allExamples />
         {f.unlocked && (
           <p className="rounded-md bg-secondary px-3 py-2 text-sm text-secondary-foreground">
-            뜻이 익었으니 이 단어의 철자·듣기 카드를 열었습니다.
+            뜻을 익혀서 이 단어의 빈칸 문장·듣기 카드가 열렸어요.
           </p>
         )}
         {f.leech && (
           <div className="flex flex-col gap-2 rounded-md border border-warning/40 p-3">
-            <p className="text-sm font-semibold text-warning">자꾸 잊는 단어예요. 나만의 연상 문장을 적어 두면 다음에 같이 보여 줍니다.</p>
+            <p className="text-sm font-semibold text-warning">자꾸 잊는 단어예요. 나만의 연상 문장을 적어 두면 다음에 같이 보여 줘요.</p>
             <Input value={mnemonic} onChange={(e) => setMnemonic(e.target.value)} placeholder="예: abandon - 어! 밴(van)을 버리고 도망" />
           </div>
         )}

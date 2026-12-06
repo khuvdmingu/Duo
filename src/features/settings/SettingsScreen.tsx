@@ -43,13 +43,13 @@ export function SettingsScreen({ onExit }: { onExit: () => void }) {
         <Field label="목표 점수">
           <Input type="number" inputMode="numeric" value={s.targetScore} onChange={(e) => update({ targetScore: Number(e.target.value) })} />
         </Field>
-        <Field label="단기 목표 날짜" hint="이 날까지 목표 단어를 아래 비율만큼 안다">
+        <Field label="단기 목표 날짜" hint="이날까지 목표 단어를 아래 비율만큼 아는 게 목표예요.">
           <Input type="date" value={s.goalDate} onChange={(e) => update({ goalDate: e.target.value })} />
         </Field>
         <Field label={`목표 비율 ${Math.round(s.goalRatio * 100)}%`}>
           <input type="range" min={50} max={100} step={5} value={s.goalRatio * 100} onChange={(e) => update({ goalRatio: Number(e.target.value) / 100 })} className="w-full accent-[var(--primary)]" />
         </Field>
-        <Field label="목표 수준" hint="Oxford 5000 의 이 수준 단어를 목표로 센다">
+        <Field label="목표 수준" hint="Oxford 5000에서 고른 수준의 단어가 목표 단어예요.">
           <div className="flex gap-2">
             {LEVELS.map((l) => (
               <button
@@ -62,7 +62,7 @@ export function SettingsScreen({ onExit }: { onExit: () => void }) {
             ))}
           </div>
         </Field>
-        <Field label="하루 새 단어" hint={s.dailyNewMode === 'auto' ? '목표 날짜에 맞춰 자동으로 계산 (5~40개)' : undefined}>
+        <Field label="하루 새 단어" hint={s.dailyNewMode === 'auto' ? '목표 날짜에 맞춰 5~40개 사이로 자동으로 정해요.' : undefined}>
           <div className="flex gap-2">
             {(['auto', 'fixed'] as const).map((m) => (
               <button
@@ -78,7 +78,7 @@ export function SettingsScreen({ onExit }: { onExit: () => void }) {
             <Input type="number" inputMode="numeric" min={0} max={60} value={s.dailyNew} onChange={(e) => update({ dailyNew: Number(e.target.value) })} />
           )}
         </Field>
-        <Field label="한 바퀴 새 단어" hint="이만큼 먼저 훑어 나누고, 끝나면 외울 단어만 섞어서 떠올립니다. 많을수록 떠올리기가 어렵지만 오래 남아요">
+        <Field label="한 바퀴 새 단어" hint="이만큼 먼저 훑으며 나누고, 다 훑으면 외울 단어만 섞어서 떠올려요. 많을수록 떠올리기는 어렵지만 오래 남아요.">
           <div className="flex gap-2">
             {([10, 20, 40] as const).map((n) => (
               <button
@@ -91,7 +91,7 @@ export function SettingsScreen({ onExit }: { onExit: () => void }) {
             ))}
           </div>
         </Field>
-        <Field label="빈칸 문장 힌트" hint="DET: 앞 글자 절반을 보여 줌(시험 형식) · 글자 수: 칸 수만 · 숨김: 길이도 안 보임(가장 어려움)">
+        <Field label="빈칸 문장 힌트" hint="DET는 시험처럼 앞 글자 절반을, 글자 수는 칸 수만 보여 줘요. 숨김은 길이도 안 보여서 가장 어려워요.">
           <div className="flex gap-2">
             {(['det', 'length', 'none'] as const).map((m) => (
               <button
@@ -104,7 +104,7 @@ export function SettingsScreen({ onExit }: { onExit: () => void }) {
             ))}
           </div>
         </Field>
-        <Field label="넘기기 방식" hint="스와이프: 오른쪽 안다 · 왼쪽 모른다 · 위 겨우 / 버튼: 오른쪽 아래 세로 버튼(한 손용) / 슬라이더: 뜻 카드를 0~100으로 채점">
+        <Field label="넘기기 방식" hint="스와이프는 오른쪽이 안다, 왼쪽이 모른다, 위가 겨우예요. 버튼은 오른쪽 아래에 세로로 놓여요. 슬라이더는 0~100으로 채점해요.">
           <div className="flex gap-2">
             {(['swipe', 'buttons', 'slider'] as const).map((m) => (
               <button
@@ -118,7 +118,7 @@ export function SettingsScreen({ onExit }: { onExit: () => void }) {
           </div>
         </Field>
         {remindersSupported() && (
-          <Field label="학습 알림" hint="평일은 출근길 8:50 · 점심 11:30 · 퇴근길 18:00 (그 시간대에 이미 했으면 건너뜀), 주말은 아래 시각에 한 번">
+          <Field label="학습 알림" hint="평일은 출근길 8:50 · 점심 11:30 · 퇴근길 18:00에, 주말은 아래 시각에 한 번 알려요. 그 시간대에 이미 했으면 건너뛰어요.">
             <div className="flex gap-2">
               <button
                 onClick={() => update({ reminderOn: !s.reminderOn })}
@@ -130,13 +130,13 @@ export function SettingsScreen({ onExit }: { onExit: () => void }) {
             </div>
           </Field>
         )}
-        <Field label="발음 음성" hint="폰에 있는 영어 음성 중 자연스러운 순서. 「자동」은 가장 자연스러운 음성을 고릅니다">
+        <Field label="발음 음성" hint="폰에 있는 영어 음성을 자연스러운 순서로 보여 줘요. 「자동」은 가장 자연스러운 음성을 골라요.">
           <VoicePicker value={s.voiceName} rate={s.speechRate} onChange={(v) => update({ voiceName: v })} />
         </Field>
         <Field label={`발음 속도 ${s.speechRate.toFixed(1)}배`}>
           <input type="range" min={0.6} max={1.2} step={0.1} value={s.speechRate} onChange={(e) => update({ speechRate: Number(e.target.value) })} className="w-full accent-[var(--primary)]" />
         </Field>
-        <Field label="학습 기록 백업" hint="기록은 이 기기에만 저장됩니다">
+        <Field label="학습 기록 백업" hint="기록은 이 기기에만 저장돼요.">
           <BackupPanel onRestored={() => void getSettings().then(setS)} />
         </Field>
       </div>

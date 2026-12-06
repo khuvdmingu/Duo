@@ -28,7 +28,7 @@ export function StatsScreen({ onExit }: { onExit: () => void }) {
 
           <Card>
             <CardHeader>
-              <CardTitle>일자별 푼 카드 (최근 14일)</CardTitle>
+              <CardTitle>날짜별 푼 카드 (최근 14일)</CardTitle>
             </CardHeader>
             <CardContent>
               <BarChart
@@ -48,7 +48,7 @@ export function StatsScreen({ onExit }: { onExit: () => void }) {
               <p className="text-sm text-muted-foreground">
                 {s.bestHour
                   ? `정답률이 가장 높은 시간: ${s.bestHour.hour}시 (${pct(s.bestHour.correct, s.bestHour.cards)})`
-                  : '시간대별로 20장 넘게 쌓이면 가장 잘 되는 시간을 알려 줍니다.'}
+                  : '시간대별로 20장 넘게 쌓이면 공부가 가장 잘 되는 시간을 알려 줘요.'}
               </p>
             </CardHeader>
             <CardContent>
@@ -102,7 +102,7 @@ export function StatsScreen({ onExit }: { onExit: () => void }) {
           </Card>
 
           <details className="rounded-lg border bg-card p-4 text-sm">
-            <summary className="cursor-pointer font-semibold">일자별 기록 표로 보기</summary>
+            <summary className="cursor-pointer font-semibold">날짜별 기록 표로 보기</summary>
             <table className="mt-3 w-full tabular-nums">
               <thead className="text-muted-foreground">
                 <tr>

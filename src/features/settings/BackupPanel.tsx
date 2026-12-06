@@ -54,11 +54,11 @@ export function BackupPanel({ onRestored }: { onRestored: () => void }) {
     const s = summarize(b)
     const when = s.at ? new Date(s.at).toLocaleString('ko-KR') : '날짜 모름'
     const ok = window.confirm(
-      `${label}\n\n만든 때: ${when}\n배운 단어: ${s.learned}개 / 전체 ${s.words}개\n학습 기록: ${s.logs}건\n\n지금 기록을 이 백업으로 바꿀까요?\n(바꾸기 전 지금 상태를 자동 백업에 따로 남깁니다)`,
+      `${label}\n\n만든 때: ${when}\n배운 단어: ${s.learned}개 / 전체 ${s.words}개\n학습 기록: ${s.logs}건\n\n지금 기록을 이 백업으로 바꿀까요?\n바꾸기 전에 지금 상태를 자동 백업에 따로 남겨 둬요.`,
     )
     if (!ok) return
     await restore(b)
-    setMsg({ ok: true, text: '백업으로 복원했습니다.' })
+    setMsg({ ok: true, text: '백업으로 복원했어요.' })
     onRestored()
   }
 
@@ -72,21 +72,21 @@ export function BackupPanel({ onRestored }: { onRestored: () => void }) {
         <p className="mt-2">
           <b>마지막 내보내기</b> {fmt(lastExport)}
         </p>
-        <p className="text-muted-foreground">폰을 잃어버려도 남도록 2주에 한 번은 구글 드라이브 등으로 내보내세요.</p>
+        <p className="text-muted-foreground">폰을 잃어버려도 기록이 남도록 2주에 한 번은 구글 드라이브 등으로 내보내 두세요.</p>
       </div>
 
       <div className="grid grid-cols-2 gap-2">
-        <Button variant="outline" disabled={busy} onClick={() => run(async () => setMsg({ ok: true, text: `내보냈습니다: ${await exportBackup()}` }))}>
+        <Button variant="outline" disabled={busy} onClick={() => run(async () => setMsg({ ok: true, text: `내보냈어요: ${await exportBackup()}` }))}>
           <Share2 /> 내보내기
         </Button>
-        <Button variant="outline" disabled={busy} onClick={() => run(async () => { await autoBackup('session'); setMsg({ ok: true, text: '지금 상태를 자동 백업에 저장했습니다.' }) })}>
+        <Button variant="outline" disabled={busy} onClick={() => run(async () => { await autoBackup('session'); setMsg({ ok: true, text: '지금 상태를 자동 백업에 저장했어요.' }) })}>
           <DatabaseBackup /> 지금 저장
         </Button>
         <Button variant="outline" disabled={busy} onClick={() => file.current?.click()}>
           <FileUp /> 파일에서 복원
         </Button>
         <Button variant="outline" disabled={busy} onClick={() => setShowAutos((v) => !v)}>
-          <History /> 자동 백업에서
+          <History /> 자동 백업에서 복원
         </Button>
       </div>
 
@@ -104,7 +104,7 @@ export function BackupPanel({ onRestored }: { onRestored: () => void }) {
 
       {showAutos && (
         <div className="flex flex-col gap-1 rounded-md border bg-card p-2">
-          {autos.length === 0 && <p className="p-2 text-sm text-muted-foreground">아직 자동 백업이 없습니다.</p>}
+          {autos.length === 0 && <p className="p-2 text-sm text-muted-foreground">아직 자동 백업이 없어요.</p>}
           {autos.map((a) => (
             <button
               key={a.name}

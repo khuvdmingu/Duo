@@ -41,7 +41,7 @@ export function AddWord({ onExit }: { onExit: () => void }) {
         examples: [...example, ...existing.examples],
         status: existing.status === 'known' ? 'learning' : existing.status,
       })
-      setMsg(`「${l}」은 이미 있는 단어라 맨 앞으로 옮기고 문장을 더했습니다.`)
+      setMsg(`「${l}」은 이미 있는 단어예요. 맨 앞으로 옮기고 문장을 더했어요.`)
     } else {
       await db.words.add({
         id: `${l}#${pos}`,
@@ -55,7 +55,7 @@ export function AddWord({ onExit }: { onExit: () => void }) {
         priority: -now,
         addedAt: now,
       })
-      setMsg(`「${l}」을 넣었습니다. 다음 학습에서 먼저 나옵니다.`)
+      setMsg(`「${l}」을 넣었어요. 다음 학습에서 먼저 나와요.`)
     }
     setLemma('')
     setKo('')
@@ -86,7 +86,7 @@ export function AddWord({ onExit }: { onExit: () => void }) {
             </button>
           ))}
         </div>
-        <Input placeholder="한글 뜻 (많이 쓰는 뜻부터 ; 로 나눔)" value={ko} onChange={(e) => setKo(e.target.value)} />
+        <Input placeholder="한글 뜻 (자주 쓰는 뜻부터, ;로 구분)" value={ko} onChange={(e) => setKo(e.target.value)} />
         <Textarea placeholder="만난 문장 (Arno 지문에서 복사해 붙여 넣기)" value={sentence} onChange={(e) => setSentence(e.target.value)} className="font-word" />
         <Button size="lg" type="submit" disabled={!lemma.trim()}>
           넣기
@@ -95,7 +95,7 @@ export function AddWord({ onExit }: { onExit: () => void }) {
       </form>
       <div className="mt-6 flex flex-col gap-2 px-4 pb-8">
         <p className="text-sm font-semibold text-muted-foreground">최근 넣은 단어</p>
-        {recent.length === 0 && <p className="text-sm text-muted-foreground">아직 없습니다.</p>}
+        {recent.length === 0 && <p className="text-sm text-muted-foreground">아직 없어요.</p>}
         {recent.map((w) => (
           <div key={w.id} className="flex items-baseline justify-between gap-3 rounded-md border bg-card px-3 py-2">
             <span className="font-word font-semibold">{w.lemma}</span>

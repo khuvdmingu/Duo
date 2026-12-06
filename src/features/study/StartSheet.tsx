@@ -96,7 +96,7 @@ export function StartSheet({
         </p>
 
         <Button size="lg" className="rounded-full" onClick={() => onStart(n)} disabled={n === 0 && due === 0}>
-          시작하기
+          시작
         </Button>
       </div>
     </div>

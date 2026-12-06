@@ -27,7 +27,7 @@ export function RankDelta({ before, after }: { before: Rank | null; after: Rank 
           <span className="font-bold text-warning">{after.tier.name} 승급!</span>
         </div>
       )}
-      {down && <p className="rounded-lg bg-danger-soft px-3 py-2 text-sm font-semibold text-danger">{after.tier.name}(으)로 내려왔어요. 복습하면 다시 올라가요</p>}
+      {down && <p className="rounded-lg bg-danger-soft px-3 py-2 text-sm font-semibold text-danger">{after.tier.name}(으)로 내려왔어요. 복습하면 다시 올라가요.</p>}
       <div className="flex items-center gap-3">
         <Emoji name={after.tier.emoji} className="size-12" />
         <div className="flex flex-1 flex-col">
@@ -49,7 +49,7 @@ export function RankDelta({ before, after }: { before: Rank | null; after: Rank 
         <p className="flex items-center gap-2 text-sm">
           {dPlace ? (rising ? <TrendingUp className="size-4 text-success" /> : <TrendingDown className="size-4 text-danger" />) : null}
           DET 응시자 1,000명 중 <b className="tabular-nums">{after.place}등</b>
-          {dPlace ? <span className={rising ? 'text-success' : 'text-danger'}>({Math.abs(dPlace)}명 {dPlace > 0 ? '앞지름' : '에게 밀림'})</span> : <span className="text-muted-foreground">(그대로)</span>}
+          {dPlace ? <span className={rising ? 'text-success' : 'text-danger'}>({Math.abs(dPlace)}명{dPlace > 0 ? ' 앞지름' : '에게 밀림'})</span> : <span className="text-muted-foreground">(그대로)</span>}
         </p>
       )}
     </div>
@@ -64,7 +64,7 @@ export function RankCard({ rank, onOpen, onMeasure }: { rank: Rank; onOpen: () =
         <Emoji name="2nd-place-medal" className="size-12 opacity-60 grayscale" />
         <span className="flex flex-1 flex-col gap-1">
           <span className="text-[15px] font-semibold">내 어휘 위치 알아보기</span>
-          <span className="text-[13px] leading-5 text-muted-foreground">「어휘량 재기」를 한 번 하면 등급과 DET 응시자 중 상위 몇 % 쯤인지 보여 줘요</span>
+          <span className="text-[13px] leading-5 text-muted-foreground">「어휘량 재기」를 한 번 하면 등급과 DET 응시자 중 상위 몇 %쯤인지 보여 줘요</span>
         </span>
         <ChevronRight className="size-5 text-muted-foreground" />
       </button>
@@ -88,7 +88,7 @@ export function RankCard({ rank, onOpen, onMeasure }: { rank: Rank; onOpen: () =
       </span>
       {rank.checkDue && (
         <span onClick={(e) => { e.stopPropagation(); onMeasure() }} className="rounded-lg bg-warning/15 px-3 py-2 text-[13px] font-semibold text-warning">
-          정기 점검할 때예요 (마지막 점검 {rank.sinceCheck}일 전) · 결과대로 순위가 오르거나 내려가요 ›
+          정기 점검할 때예요 (마지막 점검 {rank.sinceCheck}일 전). 결과에 따라 순위가 오르거나 내려가요 ›
         </span>
       )}
       {rank.next && (
@@ -130,10 +130,10 @@ export function RankScreen({ onExit, onMeasure }: { onExit: () => void; onMeasur
           </p>
           {rank.top !== null ? (
             <p className="text-[15px] text-muted-foreground">
-              어휘만 보면 DET 응시자 중 <b className="text-xl text-primary tabular-nums">상위 {rank.top}%</b> 쯤
+              어휘만 보면 DET 응시자 중 <b className="text-xl text-primary tabular-nums">상위 {rank.top}%</b>쯤
             </p>
           ) : (
-            <p className="text-[15px] text-muted-foreground">DET 응시자 대부분(B1 이상)보다 아래 구간이에요. 브론즈부터 순위가 나와요</p>
+            <p className="text-[15px] text-muted-foreground">DET 응시자 대부분(B1 이상)보다 아래 구간이에요. 브론즈부터 순위가 나와요.</p>
           )}
           {rank.before && (dWords !== 0 || dTop !== 0) && (
             <p className="flex items-center gap-2 rounded-full bg-success/15 px-3 py-1 text-sm font-semibold text-success">
@@ -171,23 +171,23 @@ export function RankScreen({ onExit, onMeasure }: { onExit: () => void; onMeasur
           </ul>
           {rank.next && (
             <p className="text-sm text-muted-foreground">
-              {rank.next.name}({rank.next.cefr})까지 <b className="text-foreground">{rank.toNext.toLocaleString()}단어</b>. 아는 단어가 늘거나 「어휘량 재기」 결과가 오르면 같이 오릅니다.
+              {rank.next.name}({rank.next.cefr})까지 <b className="text-foreground">{rank.toNext.toLocaleString()}단어</b>. 아는 단어가 늘거나 「어휘량 재기」 결과가 오르면 같이 올라가요.
             </p>
           )}
         </section>
 
         <Button variant="outline" onClick={onMeasure}>
-          정기 점검 하기 {rank.sinceCheck !== null ? `(마지막 ${rank.sinceCheck}일 전 · 7일마다 권장)` : ''}
+          정기 점검하기 {rank.sinceCheck !== null ? `(마지막 점검 ${rank.sinceCheck}일 전 · 7일마다 권장)` : ''}
         </Button>
 
         <section className="flex flex-col gap-2 rounded-xl border p-4 text-[13px] leading-5 text-muted-foreground">
-          <p className="font-semibold text-foreground">어떻게 셈하나요</p>
+          <p className="font-semibold text-foreground">계산 방법</p>
           <p>
-            추정 어휘량 = 원래 알던 양(정기 점검의 수준별 보정 정답률, 또는 「알아요」로 확인한 단어 중 큰 쪽) + 새로 배운 양(배운 단어의 기억 안정도 × 지금 떠올릴 확률). 복습을 거르면 내려가고, 점검 결과에 따라 오르거나 내려갑니다. Oxford 5000 을 5,000단어 기준으로 맞춥니다. 등급은 수준별 어휘량 연구(Milton &amp; Alexiou, 2009)를,
-            상위 %는 DET 공식 기술 문서의 2023년 응시자 약 10만 명 점수 분포를 씁니다.
+            추정 어휘량 = 원래 알던 양(정기 점검의 수준별 보정 정답률과 「알아요」로 확인한 단어 중 큰 쪽) + 새로 배운 양(배운 단어의 기억 안정도 × 지금 떠올릴 확률). 복습을 거르면 내려가고, 점검 결과에 따라 오르거나 내려가요. Oxford 5000을 5,000단어 기준으로 맞춰요. 등급은 수준별 어휘량 연구(Milton &amp; Alexiou, 2009)를,
+            상위 %는 DET 공식 기술 문서에 나온 2023년 응시자 약 10만 명의 점수 분포를 따라요.
           </p>
           <p>
-            어휘만 보고 「비슷한 DET 점수」를 짐작한 값이라 실제 점수와 다를 수 있어요. DET 는 읽기·듣기·쓰기·말하기를 모두 보고, 응시자는 주로 유학 준비생이라 일반 인구 순위도 아닙니다.
+            어휘만 보고 「비슷한 DET 점수」를 짐작한 값이라 실제 점수와 다를 수 있어요. DET는 읽기·듣기·쓰기·말하기를 모두 봐요. 응시자도 주로 유학 준비생이라 일반 인구 중 순위는 아니에요.
           </p>
         </section>
       </div>
@@ -200,7 +200,7 @@ function PercentBar({ me, goal, mean }: { me: number; goal: number; mean: number
   const pos = (top: number) => `${Math.min(98, Math.max(2, 100 - top))}%`
   return (
     <section className="flex flex-col gap-2 rounded-xl border bg-card px-4 pt-4 pb-4">
-      <h3 className="text-sm font-semibold">DET 응시자 사이에서 내 위치</h3>
+      <h3 className="text-sm font-semibold">DET 응시자 중 내 위치</h3>
       <div className="relative mt-8 mb-8 h-3 rounded-full bg-gradient-to-r from-muted via-secondary to-primary/70">
         <Marker left={pos(mean)} label={`평균 ${Math.round(DET_MEAN)}점`} tone="muted" below />
         <Marker left={pos(goal)} label={`목표 135 · 상위 ${goal}%`} tone="warning" />
