@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useState } from 'react'
-import { Volume2 } from 'lucide-react'
+import { Bell, CalendarDays, FastForward, Flag, Gauge, Globe, Hand, Layers, Lightbulb, Mic, Music, Percent, Repeat, RotateCcw, ShieldCheck, Sparkles, SpellCheck, Target, Vibrate, Volume2, VolumeX, type LucideIcon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { speaker, type VoiceInfo } from '@/speech/tts'
 import { Input } from '@/components/ui/input'
@@ -53,19 +53,19 @@ export function SettingsScreen({ onExit }: { onExit: () => void }) {
       />
       <HelpOn.Provider value={s.showHelp !== false}>
       <div className="flex flex-1 flex-col gap-5 px-4 pb-4">
-        <Field label="시험 날짜">
+        <Field icon={CalendarDays} label="시험 날짜">
           <Input type="date" value={s.examDate} onChange={(e) => update({ examDate: e.target.value })} />
         </Field>
-        <Field label="목표 점수">
+        <Field icon={Target} label="목표 점수">
           <Input type="number" inputMode="numeric" value={s.targetScore} onChange={(e) => update({ targetScore: Number(e.target.value) })} />
         </Field>
-        <Field label="단기 목표 날짜" hint="이날까지 목표 단어를 아래 비율만큼 아는 게 목표예요.">
+        <Field icon={Flag} label="단기 목표 날짜" hint="이날까지 목표 단어를 아래 비율만큼 아는 게 목표예요.">
           <Input type="date" value={s.goalDate} onChange={(e) => update({ goalDate: e.target.value })} />
         </Field>
-        <Field label={`목표 비율 ${Math.round(s.goalRatio * 100)}%`}>
+        <Field icon={Percent} label={`목표 비율 ${Math.round(s.goalRatio * 100)}%`}>
           <input type="range" min={50} max={100} step={5} value={s.goalRatio * 100} onChange={(e) => update({ goalRatio: Number(e.target.value) / 100 })} className="w-full accent-[var(--primary)]" />
         </Field>
-        <Field label="목표 수준" hint="Oxford 5000에서 고른 수준의 단어가 목표 단어예요.">
+        <Field icon={Layers} label="목표 수준" hint="Oxford 5000에서 고른 수준의 단어가 목표 단어예요.">
           <div className="flex gap-2">
             {LEVELS.map((l) => (
               <button
@@ -78,7 +78,7 @@ export function SettingsScreen({ onExit }: { onExit: () => void }) {
             ))}
           </div>
         </Field>
-        <Field label="하루 새 단어" hint={s.dailyNewMode === 'auto' ? '목표 날짜에 맞춰 5~60개 사이로 자동으로 정해요.' : undefined}>
+        <Field icon={Sparkles} label="하루 새 단어" hint={s.dailyNewMode === 'auto' ? '목표 날짜에 맞춰 5~60개 사이로 자동으로 정해요.' : undefined}>
           <div className="flex gap-2">
             {(['auto', 'fixed'] as const).map((m) => (
               <button
@@ -94,7 +94,7 @@ export function SettingsScreen({ onExit }: { onExit: () => void }) {
             <Input type="number" inputMode="numeric" min={0} max={60} value={s.dailyNew} onChange={(e) => update({ dailyNew: Number(e.target.value) })} />
           )}
         </Field>
-        <Field label="한 바퀴 새 단어" hint="이만큼 먼저 훑으며 나누고, 다 훑으면 외울 단어만 섞어서 떠올려요. 많을수록 떠올리기는 어렵지만 오래 남아요.">
+        <Field icon={Repeat} label="한 바퀴 새 단어" hint="이만큼 먼저 훑으며 나누고, 다 훑으면 외울 단어만 섞어서 떠올려요. 많을수록 떠올리기는 어렵지만 오래 남아요.">
           <div className="flex gap-2">
             {([10, 20, 40] as const).map((n) => (
               <button
@@ -107,7 +107,7 @@ export function SettingsScreen({ onExit }: { onExit: () => void }) {
             ))}
           </div>
         </Field>
-        <Field label="복습 단어 비율" hint={REVIEW_HELP[s.reviewMode ?? 'normal']}>
+        <Field icon={RotateCcw} label="복습 단어 비율" hint={REVIEW_HELP[s.reviewMode ?? 'normal']}>
           <Choices
             value={s.reviewMode ?? 'normal'}
             onChange={(v) => update({ reviewMode: v })}
@@ -127,7 +127,7 @@ export function SettingsScreen({ onExit }: { onExit: () => void }) {
             </>
           )}
         </Field>
-        <Field label="새 단어 난이도" hint="목표 수준 안에서 어떤 단어부터 새로 배울지 정해요.">
+        <Field icon={Gauge} label="새 단어 난이도" hint="목표 수준 안에서 어떤 단어부터 새로 배울지 정해요.">
           <div className="flex flex-col gap-2">
             {(
               [
@@ -147,7 +147,7 @@ export function SettingsScreen({ onExit }: { onExit: () => void }) {
             ))}
           </div>
         </Field>
-        <Field label="빈칸 문장 힌트" hint="DET는 시험처럼 앞 글자 절반을, 글자 수는 칸 수만 보여 줘요. 숨김은 길이도 안 보여서 가장 어려워요.">
+        <Field icon={Lightbulb} label="빈칸 문장 힌트" hint="DET는 시험처럼 앞 글자 절반을, 글자 수는 칸 수만 보여 줘요. 숨김은 길이도 안 보여서 가장 어려워요.">
           <div className="flex gap-2">
             {(['det', 'length', 'none'] as const).map((m) => (
               <button
@@ -160,8 +160,8 @@ export function SettingsScreen({ onExit }: { onExit: () => void }) {
             ))}
           </div>
         </Field>
-        <Toggle label="틀린 철자 보기" hint="빈칸 문장·듣고 쓰기에서 틀리면 내가 쓴 단어에서 정답과 다른 글자를 표시해요. 예: understadd – 정답과 1글자 달라요" on={s.showSpellDiff !== false} onChange={(v) => update({ showSpellDiff: v })} />
-        <Field label="넘기기 방식" hint="스와이프는 오른쪽이 안다, 왼쪽이 모른다, 위가 겨우예요. 버튼은 오른쪽 아래에 세로로 놓여요. 슬라이더는 0~100으로 채점해요.">
+        <Toggle icon={SpellCheck} label="틀린 철자 보기" hint="빈칸 문장·듣고 쓰기에서 틀리면 내가 쓴 단어에서 정답과 다른 글자를 표시해요. 예: understadd – 정답과 1글자 달라요" on={s.showSpellDiff !== false} onChange={(v) => update({ showSpellDiff: v })} />
+        <Field icon={Hand} label="넘기기 방식" hint="스와이프는 오른쪽이 안다, 왼쪽이 모른다, 위가 겨우예요. 버튼은 오른쪽 아래에 세로로 놓여요. 슬라이더는 0~100으로 채점해요.">
           <div className="flex gap-2">
             {(['swipe', 'buttons', 'slider'] as const).map((m) => (
               <button
@@ -175,7 +175,7 @@ export function SettingsScreen({ onExit }: { onExit: () => void }) {
           </div>
         </Field>
         {remindersSupported() && (
-          <Field label="학습 알림" hint="평일은 출근길 8:50 · 점심 11:30 · 퇴근길 18:00에, 주말은 아래 시각에 한 번 알려요. 그 시간대에 이미 했으면 건너뛰어요.">
+          <Field icon={Bell} label="학습 알림" hint="평일은 출근길 8:50 · 점심 11:30 · 퇴근길 18:00에, 주말은 아래 시각에 한 번 알려요. 그 시간대에 이미 했으면 건너뛰어요.">
             <div className="flex gap-2">
               <button
                 onClick={() => update({ reminderOn: !s.reminderOn })}
@@ -187,13 +187,13 @@ export function SettingsScreen({ onExit }: { onExit: () => void }) {
             </div>
           </Field>
         )}
-        <Field label="발음 음성" hint="폰에 있는 영어 음성을 자연스러운 순서로 보여 줘요. 「자동」은 가장 자연스러운 음성을 골라요.">
+        <Field icon={Mic} label="발음 음성" hint="폰에 있는 영어 음성을 자연스러운 순서로 보여 줘요. 「자동」은 가장 자연스러운 음성을 골라요.">
           <VoicePicker value={s.voiceName} rate={s.speechRate} onChange={(v) => update({ voiceName: v })} />
         </Field>
-        <Field label={`발음 속도 ${s.speechRate.toFixed(1)}배`}>
+        <Field icon={FastForward} label={`발음 속도 ${s.speechRate.toFixed(1)}배`}>
           <input type="range" min={0.6} max={1.2} step={0.1} value={s.speechRate} onChange={(e) => update({ speechRate: Number(e.target.value) })} className="w-full accent-[var(--primary)]" />
         </Field>
-        <Field label="발음 억양" hint="「자동」으로 음성을 고를 때 이 억양을 먼저 골라요. 음성을 직접 골랐으면 그 음성을 써요.">
+        <Field icon={Globe} label="발음 억양" hint="「자동」으로 음성을 고를 때 이 억양을 먼저 골라요. 음성을 직접 골랐으면 그 음성을 써요.">
           <Choices
             value={s.accent ?? 'us'}
             onChange={(v) => update({ accent: v })}
@@ -204,10 +204,10 @@ export function SettingsScreen({ onExit }: { onExit: () => void }) {
             ]}
           />
         </Field>
-        <Field label={`발음 크기 ${Math.round((s.voiceVolume ?? 1) * 100)}%`}>
+        <Field icon={Volume2} label={`발음 크기 ${Math.round((s.voiceVolume ?? 1) * 100)}%`}>
           <input type="range" min={20} max={100} step={10} value={Math.round((s.voiceVolume ?? 1) * 100)} onChange={(e) => update({ voiceVolume: Number(e.target.value) / 100 })} className="w-full accent-[var(--primary)]" aria-label="발음 크기" />
         </Field>
-        <Field label={`효과음 크기 ${Math.round((s.sfxVolume ?? 1) * 100)}%`}>
+        <Field icon={Music} label={`효과음 크기 ${Math.round((s.sfxVolume ?? 1) * 100)}%`}>
           <input
             type="range"
             min={0}
@@ -223,9 +223,9 @@ export function SettingsScreen({ onExit }: { onExit: () => void }) {
             aria-label="효과음 크기"
           />
         </Field>
-        <Toggle label="진동" hint="맞혔을 때, 연속 정답, 목표를 채웠을 때 짧게 떨려요." on={s.haptics !== false} onChange={(v) => update({ haptics: v })} />
-        <Toggle label="소리 끄고 시작하기" hint="효과음과 자동 발음을 끈 채로 시작해요. 학습 화면 위 스피커 단추로 언제든 켜고 끌 수 있어요." on={!!s.muted} onChange={(v) => update({ muted: v })} />
-        <Field label="학습 기록 백업" hint="기록은 이 기기에만 저장돼요.">
+        <Toggle icon={Vibrate} label="진동" hint="맞혔을 때, 연속 정답, 목표를 채웠을 때 짧게 떨려요." on={s.haptics !== false} onChange={(v) => update({ haptics: v })} />
+        <Toggle icon={VolumeX} label="소리 끄고 시작하기" hint="효과음과 자동 발음을 끈 채로 시작해요. 학습 화면 위 스피커 단추로 언제든 켜고 끌 수 있어요." on={!!s.muted} onChange={(v) => update({ muted: v })} />
+        <Field icon={ShieldCheck} label="학습 기록 백업" hint="기록은 이 기기에만 저장돼요.">
           <BackupPanel onRestored={() => void getSettings().then(setS)} />
         </Field>
       </div>
@@ -265,12 +265,15 @@ function Switch({ on }: { on: boolean }) {
   )
 }
 
-function Toggle({ label, hint, on, onChange }: { label: string; hint?: string; on: boolean; onChange: (v: boolean) => void }) {
+function Toggle({ icon: Icon, label, hint, on, onChange }: { icon?: LucideIcon; label: string; hint?: string; on: boolean; onChange: (v: boolean) => void }) {
   const help = useContext(HelpOn)
   return (
     <button className="flex items-start justify-between gap-4 text-left" aria-pressed={on} onClick={() => onChange(!on)}>
       <span className="flex flex-col gap-1">
-        <span className="text-sm font-semibold">{label}</span>
+        <span className="flex items-center gap-2 text-sm font-semibold">
+          {Icon && <Icon className="size-4 text-primary" aria-hidden />}
+          {label}
+        </span>
         {hint && help && <span className="text-xs text-muted-foreground">{hint}</span>}
       </span>
       <Switch on={on} />
@@ -278,11 +281,14 @@ function Toggle({ label, hint, on, onChange }: { label: string; hint?: string; o
   )
 }
 
-function Field({ label, hint, children }: { label: string; hint?: string; children: React.ReactNode }) {
+function Field({ icon: Icon, label, hint, children }: { icon?: LucideIcon; label: string; hint?: string; children: React.ReactNode }) {
   const help = useContext(HelpOn)
   return (
     <div className="flex flex-col gap-2">
-      <span className="text-sm font-semibold">{label}</span>
+      <span className="flex items-center gap-2 text-sm font-semibold">
+        {Icon && <Icon className="size-4 text-primary" aria-hidden />}
+        {label}
+      </span>
       {hint && help && <span className="-mt-1 text-xs text-muted-foreground">{hint}</span>}
       {children}
     </div>

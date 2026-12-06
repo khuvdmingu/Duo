@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { ChevronLeft, ChevronRight, HelpCircle } from 'lucide-react'
+import { BarChart3, CalendarDays, ChevronLeft, ChevronRight, Clock, HelpCircle, Layers, Sprout, Target, TrendingUp } from 'lucide-react'
 import { BarChart } from '@/components/BarChart'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
@@ -52,7 +52,10 @@ export function YearHeatmap({ ins }: { ins: Insights }) {
   return (
     <Card>
       <CardHeader className="flex-row items-center justify-between">
-        <CardTitle>연간 학습</CardTitle>
+        <CardTitle className="flex items-center gap-2">
+          <CalendarDays className="size-4 text-primary" aria-hidden />
+          연간 학습
+        </CardTitle>
         <span className="flex items-center gap-1">
           <button aria-label="이전 해" className="rounded-full p-1 text-muted-foreground active:bg-muted" onClick={() => setYear(year - 1)}>
             <ChevronLeft className="size-4" />
@@ -153,7 +156,10 @@ export function PeriodCard({ ins }: { ins: Insights }) {
           ]}
         />
         <div className="flex items-center justify-between">
-          <CardTitle>{metric === 'minutes' ? '학습 시간' : '학습량'}</CardTitle>
+          <CardTitle className="flex items-center gap-2">
+            {metric === 'minutes' ? <Clock className="size-4 text-primary" aria-hidden /> : <BarChart3 className="size-4 text-primary" aria-hidden />}
+            {metric === 'minutes' ? '학습 시간' : '학습량'}
+          </CardTitle>
           <Segmented
             small
             value={metric}
@@ -215,7 +221,10 @@ export function SplitCard({ ins }: { ins: Insights }) {
   return (
     <Card>
       <CardHeader className="flex-row items-center justify-between">
-        <CardTitle>학습 단어와 복습 정답률</CardTitle>
+        <CardTitle className="flex items-center gap-2">
+          <Target className="size-4 text-primary" aria-hidden />
+          학습 단어와 복습 정답률
+        </CardTitle>
         <HelpButton label="학습 단어와 복습 정답률" onClick={() => setHelp(true)} />
       </CardHeader>
       <CardContent className="flex flex-col gap-4">
@@ -316,7 +325,10 @@ export function MeasureHistory({ ins }: { ins: Insights }) {
   return (
     <Card>
       <CardHeader>
-        <CardTitle>어휘량 추이 (최근 {h.length}일)</CardTitle>
+        <CardTitle className="flex items-center gap-2">
+          <TrendingUp className="size-4 text-primary" aria-hidden />
+          어휘량 추이 (최근 {h.length}일)
+        </CardTitle>
         <p className="text-[13px] text-muted-foreground">
           {h[0].words.toLocaleString()} → <b className="text-foreground">{h.at(-1)!.words.toLocaleString()}</b>단어 ({h.at(-1)!.words - h[0].words >= 0 ? '+' : ''}
           {h.at(-1)!.words - h[0].words})
@@ -340,7 +352,10 @@ export function LevelCard({ ins }: { ins: Insights }) {
   return (
     <Card>
       <CardHeader>
-        <CardTitle>수준별 학습 현황 (Oxford 5000)</CardTitle>
+        <CardTitle className="flex items-center gap-2">
+          <Layers className="size-4 text-primary" aria-hidden />
+          수준별 학습 현황 (Oxford 5000)
+        </CardTitle>
         <div className="flex flex-col gap-1 text-[12px] text-muted-foreground">
           {parts.map(([, label, c]) => (
             <span key={label} className="flex items-center gap-2">
@@ -393,7 +408,10 @@ export function StageCard({ ins }: { ins: Insights }) {
   return (
     <Card>
       <CardHeader className="flex-row items-center justify-between">
-        <CardTitle>숙련도별 학습 현황</CardTitle>
+        <CardTitle className="flex items-center gap-2">
+          <Sprout className="size-4 text-primary" aria-hidden />
+          숙련도별 학습 현황
+        </CardTitle>
         <HelpButton label="숙련도" onClick={() => setHelp(true)} />
       </CardHeader>
       <CardContent className="flex flex-col gap-4">

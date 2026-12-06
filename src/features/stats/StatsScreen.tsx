@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { BookOpenCheck, CalendarClock, CalendarDays, CalendarRange, Clock, Layers, Trophy, type LucideIcon } from 'lucide-react'
 import { BarChart } from '@/components/BarChart'
 import { Button } from '@/components/ui/button'
 import { ReportCard } from './ReportCard'
@@ -19,10 +20,10 @@ import { LevelCard, MeasureHistory, MyVocabCard, PeriodCard, SplitCard, StageCar
 const SKILL_KO = { meaning: '뜻', spelling: '빈칸 문장', listening: '듣기', sense: '다른 뜻' } as const
 const pct = (a: number, b: number) => (b ? `${Math.round((a / b) * 100)}%` : '–')
 type Tab = 'period' | 'study' | 'vocab'
-const TABS: [Tab, string][] = [
-  ['period', '기간별'],
-  ['study', '학습별'],
-  ['vocab', '어휘력'],
+const TABS: [Tab, string, LucideIcon][] = [
+  ['period', '기간별', CalendarDays],
+  ['study', '학습별', BookOpenCheck],
+  ['vocab', '어휘력', Trophy],
 ]
 
 export function StatsScreen({ onExit, onRank, onMeasure }: { onExit: () => void; onRank?: () => void; onMeasure?: () => void }) {
@@ -54,14 +55,15 @@ export function StatsScreen({ onExit, onRank, onMeasure }: { onExit: () => void;
     <div className="flex min-h-full flex-col">
       <TopBar title="학습 통계" onBack={onExit} />
       <div role="tablist" className="sticky top-14 z-10 mx-4 mb-3 grid grid-cols-3 gap-1 rounded-xl bg-muted p-1">
-        {TABS.map(([t, label]) => (
+        {TABS.map(([t, label, Icon]) => (
           <button
             key={t}
             role="tab"
             aria-selected={tab === t}
             onClick={() => pick(t)}
-            className={cn('h-10 rounded-lg text-[15px] font-semibold transition-colors', tab === t ? 'bg-card text-foreground shadow-sm' : 'text-muted-foreground')}
+            className={cn('flex h-10 items-center justify-center gap-1.5 rounded-lg text-[15px] font-semibold transition-colors', tab === t ? 'bg-card text-foreground shadow-sm' : 'text-muted-foreground')}
           >
+            <Icon className={cn('size-4', tab === t && 'text-primary')} aria-hidden />
             {label}
           </button>
         ))}
@@ -76,7 +78,10 @@ export function StatsScreen({ onExit, onRank, onMeasure }: { onExit: () => void;
               <PeriodCard ins={ins} />
               <Card>
                 <CardHeader>
-                  <CardTitle>요일별 하루 평균 (최근 8주)</CardTitle>
+                  <CardTitle className="flex items-center gap-2">
+                    <CalendarRange className="size-4 text-primary" aria-hidden />
+                    요일별 하루 평균 (최근 8주)
+                  </CardTitle>
                   <p className="text-sm text-muted-foreground">
                     {s.monthBest ? `한 달 최고 기록: ${s.monthBest.label} 하루 ${s.monthBest.cards}장` : '공부한 날이 쌓이면 한 달 최고 기록을 보여 줘요.'}
                   </p>
@@ -87,7 +92,10 @@ export function StatsScreen({ onExit, onRank, onMeasure }: { onExit: () => void;
               </Card>
               <Card>
                 <CardHeader>
-                  <CardTitle>앞으로 7일 복습 예보</CardTitle>
+                  <CardTitle className="flex items-center gap-2">
+                    <CalendarClock className="size-4 text-primary" aria-hidden />
+                    앞으로 7일 복습 예보
+                  </CardTitle>
                 </CardHeader>
                 <CardContent>
                   <BarChart defaultIndex={0} bars={s.forecast.map((f) => ({ label: f.label, value: f.cards, detail: `복습 ${f.cards}장 예정` }))} />
@@ -107,7 +115,10 @@ export function StatsScreen({ onExit, onRank, onMeasure }: { onExit: () => void;
               <SplitCard ins={ins} />
               <Card>
                 <CardHeader>
-                  <CardTitle>카드 종류별 (최근 30일)</CardTitle>
+                  <CardTitle className="flex items-center gap-2">
+                    <Layers className="size-4 text-primary" aria-hidden />
+                    카드 종류별 (최근 30일)
+                  </CardTitle>
                 </CardHeader>
                 <CardContent>
                   <table className="w-full text-sm">
@@ -134,7 +145,10 @@ export function StatsScreen({ onExit, onRank, onMeasure }: { onExit: () => void;
               </Card>
               <Card>
                 <CardHeader>
-                  <CardTitle>시간대별 푼 카드 (최근 30일)</CardTitle>
+                  <CardTitle className="flex items-center gap-2">
+                    <Clock className="size-4 text-primary" aria-hidden />
+                    시간대별 푼 카드 (최근 30일)
+                  </CardTitle>
                   <p className="text-sm text-muted-foreground">
                     {s.bestHour
                       ? `정답률이 가장 높은 시간: ${s.bestHour.hour}시 (${pct(s.bestHour.correct, s.bestHour.cards)})`
