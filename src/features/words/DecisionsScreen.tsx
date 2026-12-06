@@ -11,6 +11,10 @@ import { cn, startOfToday } from '@/lib/utils'
 import { introduceWord, restoreSnapshot, takeSnapshot, type UndoSnapshot } from '@/srs/session'
 import { recordNewWord, unrecordNewWord } from '@/srs/streak'
 import { PosTag, WordDetail } from '@/features/study/WordDetail'
+import { MeaningCheck, type MeaningCheckResult } from '@/features/check/MeaningCheck'
+import { applyReview } from '@/srs/session'
+import { Rating } from '@/srs/scheduler'
+import { shuffle } from '@/lib/utils'
 
 /*
  * 고른 단어: 새 단어 카드·아는 단어 거르기에서 「알아요」「외울게요」로 고른 단어를 모아 보고 바꾼다.
@@ -25,7 +29,7 @@ const PAGE = 60
 
 interface Row {
   word: Word
-  d: Decision | { kind: Kind; at: number; via?: undefined }
+  d: Decision | { kind: Kind; at: number; via?: undefined; check?: undefined }
 }
 
 interface Change {
@@ -59,6 +63,40 @@ export function DecisionsScreen({ onExit, initial = 'known' }: { onExit: () => v
   const [open, setOpen] = useState<string | null>(null)
   const [changes, setChanges] = useState<Map<string, Change>>(new Map())
   const [busy, setBusy] = useState(false)
+  // 「알아요」 단어가 진짜 아는지 확인 (4지선다 10개). 틀리면 다시 외울 단어로, 결과는 단어마다 남긴다
+  const [checking, setChecking] = useState<Word[] | null>(null)
+  const [checkMsg, setCheckMsg] = useState('')
+  const [reload, setReload] = useState(0)
+
+  async function finishCheck(rs: MeaningCheckResult[]) {
+    const now = new Date()
+    let wrong = 0
+    for (const r of rs) {
+      const card = await db.cards.get(`${r.wordId}|meaning`)
+      if (card) await applyReview(card, r.ok ? Rating.Good : Rating.Again, r.ok, 0, now)
+      const w = await db.words.get(r.wordId)
+      if (w?.decision) await db.words.update(w.id, { decision: { ...w.decision, check: { at: now.getTime(), ok: r.ok } } })
+      if (!r.ok) {
+        wrong++
+        if (w?.status === 'known') await db.words.update(w.id, { status: 'learning', introducedAt: now.getTime() })
+      }
+    }
+    setCheckMsg(wrong ? `${rs.length}개 중 ${rs.length - wrong}개 맞혔어요. 틀린 ${wrong}개는 다시 외울 단어로 옮기고 기록에 남겼어요.` : `${rs.length}개 다 맞혔어요! 진짜 아는 단어예요.`)
+    setChecking(null)
+    setReload((n) => n + 1)
+  }
+
+  function startCheck() {
+    const known = (rows ?? []).filter((r) => r.d.kind === 'known' && r.word.ko)
+    // 아직 확인 안 한 단어 먼저, 그다음 오래전에 확인한 단어
+    const order = [...known].sort((a, b) => (a.d.check?.at ?? 0) - (b.d.check?.at ?? 0))
+    const unchecked = order.filter((r) => !r.d.check)
+    const pick = shuffle(unchecked.length >= 10 ? unchecked.slice(0, 30) : order.slice(0, 30)).slice(0, 10).map((r) => r.word)
+    if (pick.length) {
+      setCheckMsg('')
+      setChecking(pick)
+    }
+  }
 
   useEffect(() => {
     void db.words.toArray().then((ws) => {
@@ -69,7 +107,7 @@ export function DecisionsScreen({ onExit, initial = 'known' }: { onExit: () => v
       }
       setRows(out.sort((a, b) => b.d.at - a.d.at || a.word.lemma.localeCompare(b.word.lemma)))
     })
-  }, [])
+  }, [reload])
 
   const counts = useMemo(() => {
     const c = { known: 0, learn: 0 }
@@ -128,6 +166,11 @@ export function DecisionsScreen({ onExit, initial = 'known' }: { onExit: () => v
   }
 
   const flipped = [...changes.values()].length
+  const checked = (rows ?? []).filter((r) => r.d.kind === 'known' && r.d.check)
+  const checkedOk = checked.filter((r) => r.d.check!.ok).length
+
+  if (checking)
+    return <MeaningCheck words={checking} title="아는 단어 확인" onExit={() => setChecking(null)} onDone={(rs) => void finishCheck(rs)} />
 
   return (
     <div className="flex min-h-full flex-col">
@@ -144,6 +187,21 @@ export function DecisionsScreen({ onExit, initial = 'known' }: { onExit: () => v
               : '이미 아는 단어면 「알아요로」를 누르세요. 3일 뒤 뜻 카드로 한 번만 확인해요.',
           )}
         </p>
+        {tab === 'known' && counts.known > 0 && (
+          <div className="flex items-center gap-3 rounded-lg border bg-card px-4 py-3">
+            <Emoji name="eyes" className="size-8" />
+            <span className="flex flex-1 flex-col">
+              <span className="text-[14px] font-semibold">진짜 아는지 확인하기</span>
+              <span className="text-[12px] text-muted-foreground">
+                {checked.length ? `확인한 ${checked.length}개 중 ${checkedOk}개 맞힘 · ${Math.round((checkedOk / checked.length) * 100)}%` : '뜻 고르기 10문제. 틀리면 다시 외울 단어로 옮겨요'}
+              </span>
+            </span>
+            <Button size="sm" onClick={startCheck}>
+              10문제
+            </Button>
+          </div>
+        )}
+        {checkMsg && <p className="text-[13px] leading-5 text-success">{checkMsg}</p>}
         <div className="relative">
           <Search className="pointer-events-none absolute top-1/2 left-3 size-5 -translate-y-1/2 text-muted-foreground" />
           <Input value={q} onChange={(e) => { setQ(e.target.value); setLimit(PAGE) }} placeholder="단어나 뜻으로 찾기" autoCapitalize="none" autoCorrect="off" spellCheck={false} className="pl-10" />
@@ -173,8 +231,14 @@ export function DecisionsScreen({ onExit, initial = 'known' }: { onExit: () => v
                         <span className="w-full truncate text-sm text-muted-foreground">
                           {r.word.ko || '뜻 없음'}
                           {r.d.via && <span className="text-muted-foreground/70"> · {VIA_KO[r.d.via]}</span>}
-                          {r.d.kind === 'known' && r.word.status === 'learning' && !c && <span className="text-warning"> · 확인에서 틀려 배우는 중</span>}
                         </span>
+                        {/* 확인 결과는 잘리지 않게 따로 한 줄 (12/7 노란 글자가 잘려 안 보이던 문제) */}
+                        {(r.d.check || (r.d.kind === 'known' && r.word.status === 'learning' && !c)) && (
+                          <span className="flex flex-wrap gap-1.5 text-[12px] font-semibold">
+                            {r.d.check && (r.d.check.ok ? <span className="rounded-full bg-success-soft px-2 py-0.5 text-success">확인 ✓</span> : <span className="rounded-full bg-danger-soft px-2 py-0.5 text-danger">확인에서 틀림</span>)}
+                            {r.d.kind === 'known' && r.word.status === 'learning' && !c && <span className="rounded-full bg-warning/15 px-2 py-0.5 text-warning">다시 배우는 중</span>}
+                          </span>
+                        )}
                       </button>
                       {c ? (
                         <div className="flex shrink-0 flex-col items-end gap-1">

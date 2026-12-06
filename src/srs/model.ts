@@ -1,0 +1,254 @@
+import { db, getKV } from '@/db/db'
+import type { Level, LogRow, PlacementResult, Settings, Word } from '@/data/types'
+import { slotOfTime } from '@/lib/slots'
+import { studyLevelOfGrade } from './grades'
+import tagDefs from '../../data/lexicon/tags.json'
+
+/*
+ * 학습자 모델: 내 답 기록으로 「이 단어를 내가 알 확률」을 셈하고, 학습 패턴을 모은다. 전부 폰 안에서.
+ *
+ * 1) 실력 점수 θ 와 단어 난이도 b (라쉬 모형, 시험 문항 분석에 쓰는 방식)
+ *      알 확률 p = 1 / (1 + e^-(θ + 묶음 보정 - b))
+ *    b 는 단어 수준(A1~C1)과 길이로 정한다. θ 는 아래 관찰로 맞춘다(뉴턴법, 사전값 쪽으로 살짝 당김).
+ *    - 고른 것: 「알아요」·거르기 「맞았어요」 = 1, 「외울게요」·「틀렸어요/모름」 = 0
+ *    - 뜻 카드 첫 답: 맞힘 1 / 틀림 0
+ *    - 어휘량 재기: 수준별 아는 비율 (수준마다 6개 몫)
+ * 2) 묶음(주제 태그·품사)마다 「예상보다 더 아는지 / 모르는지」 보정 δ (기록이 적으면 0 쪽으로 줄임)
+ *    → 약한 묶음은 새 단어로 더 먼저, 강한 묶음은 뒤로
+ * 3) 새 단어 고르기: 알 확률 45~90% 단어(조금 어려운 단어)를 먼저, 90% 넘는 단어(이미 알 듯)는 뒤로
+ * 4) 학습 패턴: 시간대별 한 판 크기·정답률, 지치는 지점, 카드 종류별 정답률, 헷갈린 철자
+ */
+
+const LEVEL_B: Record<Level, number> = { A1: -2.2, A2: -1.3, B1: -0.4, B2: 0.5, C1: 1.4 }
+const TAG_KO: Record<string, string> = Object.fromEntries([...tagDefs.topics, ...tagDefs.traits].map((t) => [t.key, t.ko]))
+const POS_KO: Record<string, string> = { n: '명사', v: '동사', adj: '형용사', adv: '부사' }
+const sig = (x: number) => 1 / (1 + Math.exp(-x))
+
+/** 단어 난이도(사전값): 수준 + 길이 */
+export function wordDifficulty(w: Pick<Word, 'level' | 'lemma'>): number {
+  return (w.level ? LEVEL_B[w.level] : 0.5) + 0.06 * (w.lemma.length - 7)
+}
+
+/** 단어가 속한 묶음: 주제 태그 + 품사 */
+function clustersOf(w: Word): string[] {
+  const out = (w.tags ?? []).filter((t) => TAG_KO[t]).map((t) => `tag:${t}`)
+  if (POS_KO[w.pos]) out.push(`pos:${w.pos}`)
+  return out
+}
+export function clusterLabel(k: string): string {
+  const [kind, v] = k.split(':')
+  return kind === 'tag' ? TAG_KO[v] ?? v : `${POS_KO[v] ?? v}`
+}
+
+interface Obs {
+  b: number
+  ks: string[]
+  y: number
+  wt: number
+}
+
+export interface ClusterStat {
+  key: string
+  label: string
+  n: number
+  /** 실제로 맞힌·안 비율 */
+  acc: number
+  /** 예상보다 더 아는 정도 (+ 강함, − 약함) */
+  delta: number
+}
+
+export interface SlotStat {
+  key: 'morning' | 'lunch' | 'evening' | 'other'
+  label: string
+  sessions: number
+  /** 한 판에 푸는 카드 수 (가운데값) */
+  medianCards: number
+  acc: number
+}
+
+export interface LearnerModel {
+  ready: boolean
+  /** 관찰 수 (가중치 합) */
+  n: number
+  theta: number
+  /** 수준별로 「알 확률」 (그 수준 보통 단어) */
+  levelP: Partial<Record<Level, number>>
+  clusters: ClusterStat[]
+  delta: Record<string, number>
+  slots: SlotStat[]
+  /** 한 판에서 이쯤부터 정답률이 떨어진다 (카드 수). 모르면 null */
+  fatigueAt: number | null
+  /** 한 판 위치별 정답률 (10장씩) */
+  fatigueCurve: { from: number; acc: number; n: number }[]
+  skills: { skill: string; acc: number; n: number }[]
+  confusions: { lemma: string; typed: string; at: number }[]
+  answers: number
+}
+
+/** 이 단어를 내가 알 확률 */
+export function knowProb(m: Pick<LearnerModel, 'theta' | 'delta'>, w: Word): number {
+  const ks = clustersOf(w)
+  const d = ks.length ? ks.reduce((s, k) => s + (m.delta[k] ?? 0), 0) / ks.length : 0
+  return sig(m.theta + d - wordDifficulty(w))
+}
+
+const SLOT_KO = { morning: '출근길', lunch: '점심', evening: '퇴근길', other: '그 밖의 시간' } as const
+
+export async function buildModel(settings: Settings): Promise<LearnerModel> {
+  const [words, logs, placements] = await Promise.all([
+    db.words.toArray(),
+    db.logs.toArray(),
+    getKV<PlacementResult[]>('placements', []),
+  ])
+  const byId = new Map(words.map((w) => [w.id, w]))
+  const obs: Obs[] = []
+
+  // 고른 것 (알아요 / 외울게요)
+  for (const w of words) {
+    if (!w.decision) continue
+    // 안다고 했는데 확인에서 틀렸으면 모르는 단어로 센다
+    const y = w.decision.kind === 'known' ? (w.decision.check?.ok === false ? 0 : 1) : 0
+    obs.push({ b: wordDifficulty(w), ks: clustersOf(w), y, wt: w.decision.check ? 1.2 : w.decision.via === 'check' ? 1 : 0.7 })
+  }
+  // 뜻 카드 첫 답
+  const firstMeaning = new Map<string, LogRow>()
+  for (const l of [...logs].sort((a, b) => a.at - b.at)) if (l.skill === 'meaning' && !firstMeaning.has(l.wordId)) firstMeaning.set(l.wordId, l)
+  for (const [wid, l] of firstMeaning) {
+    const w = byId.get(wid)
+    if (w) obs.push({ b: wordDifficulty(w), ks: clustersOf(w), y: l.correct ? 1 : 0, wt: 0.8 })
+  }
+  // 어휘량 재기 (가장 최근 한 번): 수준별 비율
+  const last = placements.at(-1)
+  if (last) for (const [lv, r] of Object.entries(last.levels) as [Level, number][]) obs.push({ b: LEVEL_B[lv], ks: [], y: r, wt: 6 })
+
+  // 사전값: 직접 정한 내 수준 > 어휘량 재기 시작 수준 > B1
+  const lv0 = (settings.myGrade && studyLevelOfGrade(settings.myGrade)) || last?.startLevel || 'B1'
+  const theta0 = LEVEL_B[lv0] + 0.3
+  let theta = theta0
+  let delta: Record<string, number> = {}
+  const dOf = (o: Obs) => (o.ks.length ? o.ks.reduce((s, k) => s + (delta[k] ?? 0), 0) / o.ks.length : 0)
+  for (let round = 0; round < 3; round++) {
+    // θ: 뉴턴법 몇 번
+    for (let it = 0; it < 8; it++) {
+      let g = -(theta - theta0) / 1.5 ** 2
+      let h = -1 / 1.5 ** 2
+      for (const o of obs) {
+        const p = sig(theta + dOf(o) - o.b)
+        g += o.wt * (o.y - p)
+        h -= o.wt * p * (1 - p)
+      }
+      theta -= g / h
+    }
+    // 묶음 보정: 남은 차이를 묶음마다 모아 줄여서 (기록 적으면 0 쪽으로)
+    const num: Record<string, number> = {}
+    const den: Record<string, number> = {}
+    for (const o of obs) {
+      const p = sig(theta + dOf(o) - o.b)
+      for (const k of o.ks) {
+        num[k] = (num[k] ?? 0) + (o.wt * (o.y - p)) / o.ks.length
+        den[k] = (den[k] ?? 0) + (o.wt * p * (1 - p)) / o.ks.length
+      }
+    }
+    const next: Record<string, number> = {}
+    for (const k of Object.keys(num)) next[k] = Math.max(-1.5, Math.min(1.5, (delta[k] ?? 0) + num[k] / (den[k] + 3)))
+    delta = next
+  }
+
+  // 묶음 통계
+  const agg: Record<string, { n: number; y: number }> = {}
+  for (const o of obs) for (const k of o.ks) {
+    agg[k] = agg[k] ?? { n: 0, y: 0 }
+    agg[k].n += 1
+    agg[k].y += o.y
+  }
+  const clusters: ClusterStat[] = Object.entries(agg)
+    .filter(([, a]) => a.n >= 5)
+    .map(([key, a]) => ({ key, label: clusterLabel(key), n: a.n, acc: a.y / a.n, delta: delta[key] ?? 0 }))
+    .sort((a, b) => a.delta - b.delta)
+
+  // ---- 학습 패턴 (답 기록) ----
+  const sorted = [...logs].sort((a, b) => a.at - b.at)
+  const sessions: LogRow[][] = []
+  for (const l of sorted) {
+    const cur = sessions.at(-1)
+    if (cur && l.at - cur[cur.length - 1].at < 20 * 60_000) cur.push(l)
+    else sessions.push([l])
+  }
+  const median = (xs: number[]) => {
+    const s = [...xs].sort((a, b) => a - b)
+    return s.length ? s[Math.floor(s.length / 2)] : 0
+  }
+  const slots: SlotStat[] = (['morning', 'lunch', 'evening', 'other'] as const).map((key) => {
+    const ss = sessions.filter((s) => (slotOfTime(s[0].at) ?? 'other') === key)
+    const all = ss.flat()
+    return { key, label: SLOT_KO[key], sessions: ss.length, medianCards: median(ss.map((s) => s.length)), acc: all.length ? all.filter((l) => l.correct).length / all.length : 0 }
+  })
+  // 지치는 지점: 15장 넘는 판에서 10장씩 정답률
+  const buckets: { c: number; n: number }[] = []
+  for (const s of sessions.filter((x) => x.length >= 15))
+    s.forEach((l, i) => {
+      const b = Math.floor(i / 10)
+      buckets[b] = buckets[b] ?? { c: 0, n: 0 }
+      buckets[b].n++
+      if (l.correct) buckets[b].c++
+    })
+  const fatigueCurve = buckets.map((b, i) => ({ from: i * 10 + 1, acc: b ? b.c / b.n : 0, n: b?.n ?? 0 })).filter((b) => b.n > 0)
+  let fatigueAt: number | null = null
+  const first = fatigueCurve[0]
+  if (first && first.n >= 20)
+    for (const b of fatigueCurve.slice(1))
+      if (b.n >= 20 && b.acc < first.acc - 0.12) {
+        fatigueAt = b.from - 1
+        break
+      }
+  // 카드 종류별
+  const skills = ['meaning', 'spelling', 'listening', 'sense']
+    .map((skill) => {
+      const ls = logs.filter((l) => l.skill === skill)
+      return { skill, n: ls.length, acc: ls.length ? ls.filter((l) => l.correct).length / ls.length : 0 }
+    })
+    .filter((s) => s.n > 0)
+  // 헷갈린 철자 (최근 것부터)
+  const confusions = sorted
+    .filter((l) => !l.correct && l.typed)
+    .slice(-30)
+    .reverse()
+    .map((l) => ({ lemma: byId.get(l.wordId)?.lemma ?? '', typed: l.typed!, at: l.at }))
+    .filter((c) => c.lemma && c.typed.toLowerCase() !== c.lemma.toLowerCase())
+    .slice(0, 8)
+
+  const n = obs.reduce((s, o) => s + o.wt, 0)
+  const levelP: Partial<Record<Level, number>> = {}
+  for (const lv of Object.keys(LEVEL_B) as Level[]) levelP[lv] = sig(theta - LEVEL_B[lv])
+  return { ready: n >= 30, n: Math.round(n), theta, levelP, clusters, delta, slots, fatigueAt, fatigueCurve, skills, confusions, answers: logs.length }
+}
+
+/** 몇 분 동안은 다시 셈하지 않는다 (학습을 시작할 때마다 부르므로) */
+let cache: { at: number; m: LearnerModel } | null = null
+export async function learnerModel(settings: Settings, fresh = false): Promise<LearnerModel> {
+  if (!fresh && cache && Date.now() - cache.at < 5 * 60_000) return cache.m
+  const m = await buildModel(settings)
+  cache = { at: Date.now(), m }
+  return m
+}
+
+/**
+ * 새 단어 순서 맞추기 (기록이 충분할 때만): 원래 순서(수준 차례)를 지키되
+ * ① 알 확률 45~90%(조금 어려운 단어) → ② 45% 아래(너무 어려움) → ③ 90% 넘음(이미 알 듯) 순서로.
+ * 같은 칸 안에서는 약한 묶음 단어를 먼저.
+ */
+export function adaptOrder(m: LearnerModel, pool: Word[]): Word[] {
+  if (!m.ready) return pool
+  const weak = new Set(m.clusters.filter((c) => c.delta < -0.3).map((c) => c.key))
+  const rank = (w: Word) => {
+    if (w.source === 'user') return -1
+    const p = knowProb(m, w)
+    const band = p > 0.9 ? 2 : p >= 0.45 ? 0 : 1
+    const isWeak = clustersOf(w).some((k) => weak.has(k))
+    return band * 2 + (isWeak ? 0 : 1)
+  }
+  return pool
+    .map((w, i) => ({ w, i, r: rank(w) }))
+    .sort((a, b) => a.r - b.r || a.i - b.i)
+    .map((x) => x.w)
+}

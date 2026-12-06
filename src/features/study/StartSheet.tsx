@@ -19,6 +19,7 @@ export function StartSheet({
   roundSize,
   onStart,
   onClose,
+  fit,
 }: {
   due: number
   suggested: number
@@ -27,8 +28,10 @@ export function StartSheet({
   roundSize: number
   onStart: (newCount: number) => void
   onClose: () => void
+  /** 내 패턴으로 맞춘 기본 개수와 이유 (이 시간대에 보통 푸는 만큼) */
+  fit?: { n: number; why: string }
 }) {
-  const [n, setN] = useState(Math.min(MAX, suggested))
+  const [n, setN] = useState(Math.min(MAX, fit ? Math.min(fit.n, suggested) : suggested))
   // 복습 단어 비율 설정에 따라 이번 판 복습 장수
   const cap = capFor?.(n) ?? null
   const reviews = cap === null ? due : Math.min(due, cap)
@@ -51,6 +54,7 @@ export function StartSheet({
             <p className="text-[13px] text-muted-foreground">
               복습 <b className="text-foreground tabular-nums">{reviews}</b>장은 먼저 해요{reviews < due ? ` (남은 ${due - reviews}장은 다음 판에)` : ''} · 오늘 목표 새 단어 {suggested}개
             </p>
+            {fit && fit.n < suggested && <p className="text-[12px] text-primary">✨ {fit.why}</p>}
           </div>
         </div>
 

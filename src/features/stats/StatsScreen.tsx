@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
-import { BookOpenCheck, CalendarClock, CalendarDays, CalendarRange, Clock, Layers, Trophy, type LucideIcon } from 'lucide-react'
+import { BookOpenCheck, CalendarClock, CalendarDays, CalendarRange, Clock, Layers, Sparkles, Trophy, type LucideIcon } from 'lucide-react'
+import { PatternTab } from './PatternTab'
 import { BarChart } from '@/components/BarChart'
 import { Button } from '@/components/ui/button'
 import { ReportCard } from './ReportCard'
@@ -16,14 +17,16 @@ import { LevelCard, MeasureHistory, MyVocabCard, PeriodCard, SplitCard, StageCar
  * - 기간별: 연간 잔디 · 주/월/년 학습 시간·학습량 · 요일별 평균 · 복습 예보
  * - 학습별: 복습 정답률 · 학습 단어 구분 · 카드 종류별 · 시간대별 · Claude 에게 데이터 보내기
  * - 어휘력: 나의 어휘력 · 어휘량 추이 · 수준별 학습 현황 · 숙련도별 학습 현황
+ * - 내 패턴: 알 확률·약한 묶음·시간대·지치는 지점·카드 종류·안다고 한 단어 확인 (srs/model.ts)
  */
 const SKILL_KO = { meaning: '뜻', spelling: '빈칸 문장', listening: '듣기', sense: '다른 뜻' } as const
 const pct = (a: number, b: number) => (b ? `${Math.round((a / b) * 100)}%` : '–')
-type Tab = 'period' | 'study' | 'vocab'
+type Tab = 'period' | 'study' | 'vocab' | 'pattern'
 const TABS: [Tab, string, LucideIcon][] = [
   ['period', '기간별', CalendarDays],
   ['study', '학습별', BookOpenCheck],
   ['vocab', '어휘력', Trophy],
+  ['pattern', '내 패턴', Sparkles],
 ]
 
 export function StatsScreen({ onExit, onRank, onMeasure }: { onExit: () => void; onRank?: () => void; onMeasure?: () => void }) {
@@ -54,14 +57,14 @@ export function StatsScreen({ onExit, onRank, onMeasure }: { onExit: () => void;
   return (
     <div className="flex min-h-full flex-col">
       <TopBar title="학습 통계" onBack={onExit} />
-      <div role="tablist" className="sticky top-14 z-10 mx-4 mb-3 grid grid-cols-3 gap-1 rounded-xl bg-muted p-1">
+      <div role="tablist" className="sticky top-14 z-10 mx-4 mb-3 grid grid-cols-4 gap-1 rounded-xl bg-muted p-1">
         {TABS.map(([t, label, Icon]) => (
           <button
             key={t}
             role="tab"
             aria-selected={tab === t}
             onClick={() => pick(t)}
-            className={cn('flex h-10 items-center justify-center gap-1.5 rounded-lg text-[15px] font-semibold transition-colors', tab === t ? 'bg-card text-foreground shadow-sm' : 'text-muted-foreground')}
+            className={cn('flex h-10 items-center justify-center gap-1 rounded-lg text-[13px] font-semibold transition-colors', tab === t ? 'bg-card text-foreground shadow-sm' : 'text-muted-foreground')}
           >
             <Icon className={cn('size-4', tab === t && 'text-primary')} aria-hidden />
             {label}
@@ -167,6 +170,7 @@ export function StatsScreen({ onExit, onRank, onMeasure }: { onExit: () => void;
             </>
           )}
 
+          {tab === 'pattern' && <PatternTab />}
           {tab === 'vocab' && (
             <>
               {rank && <MyVocabCard rank={rank} onRank={() => onRank?.()} onMeasure={() => onMeasure?.()} />}
