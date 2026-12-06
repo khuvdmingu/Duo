@@ -6,7 +6,10 @@ import { TopBar } from '@/components/TopBar'
 import { Emoji } from '@/components/Emoji'
 import { cn } from '@/lib/utils'
 import { DET_MEAN, TIERS, computeRank, topPercentOfScore, type Rank } from '@/srs/rank'
-import { GRADES, gradeIndexOf } from '@/srs/grades'
+import { GRADES, gradeIndexOf, newWordLevelsText, studyLevelOfGrade } from '@/srs/grades'
+import { getKV, setKV } from '@/db/db'
+import type { Level, Settings } from '@/data/types'
+import { getSettings } from '@/srs/session'
 import { speaker } from '@/speech/tts'
 
 const GOAL_SCORE = 135
@@ -111,6 +114,14 @@ export function RankCard({ rank, onOpen, onMeasure }: { rank: Rank; onOpen: () =
 /** 자세히: 등급 사다리, 상위 % 막대(나·목표·평균), 지난주 대비, 근거 */
 export function RankScreen({ onExit, onMeasure }: { onExit: () => void; onMeasure: () => void }) {
   const [rank, setRank] = useState<Rank | null>(null)
+  const [goal, setGoal] = useState<Level[]>(['B2', 'C1'])
+  const [difficulty, setDifficulty] = useState<Settings['newDifficulty']>('normal')
+  useEffect(() => {
+    void getSettings().then((s) => {
+      setGoal(s.goalLevels)
+      setDifficulty(s.newDifficulty)
+    })
+  }, [])
   useEffect(() => {
     void computeRank().then(setRank)
   }, [])
@@ -146,7 +157,17 @@ export function RankScreen({ onExit, onMeasure }: { onExit: () => void; onMeasur
           )}
         </section>
 
-        <GradeSection words={rank.words} />
+        <GradeSection
+          words={rank.words}
+          manual={rank.manual}
+          goal={goal}
+          difficulty={difficulty}
+          onSet={async (label) => {
+            const cur = await getKV<Partial<Settings>>('settings', {})
+            await setKV('settings', { ...cur, myGrade: label ?? undefined })
+            setRank(await computeRank())
+          }}
+        />
 
         {rank.top !== null && <PercentBar me={rank.top} goal={goalTop} mean={meanTop} />}
 
@@ -229,7 +250,8 @@ function Marker({ left, label, tone, below }: { left: string; label: string; ton
 }
 
 /** 어휘 등급 10단계: 칸을 누르면 그 등급에서 할 수 있는 것과 예문 (예문 뜻은 눌러야 보임) */
-function GradeSection({ words }: { words: number }) {
+function GradeSection({ words, manual, onSet, goal, difficulty }: { words: number; manual?: string; onSet: (label: string | null) => void; goal: Level[]; difficulty?: Settings['newDifficulty'] }) {
+  const startText = (label: string) => newWordLevelsText(studyLevelOfGrade(label) ?? 'B2', goal, difficulty)
   const mine = gradeIndexOf(words)
   const [sel, setSel] = useState(mine)
   const [showKo, setShowKo] = useState(false)
@@ -284,6 +306,21 @@ function GradeSection({ words }: { words: number }) {
         </p>
         <p className="text-[15px] leading-6">{g.can}</p>
         {g.det && <p className="text-[13px] text-muted-foreground">{g.det}</p>}
+        {/* 내 수준 직접 정하기: 이 등급으로 → 내 어휘 위치와 새 단어 시작 수준이 바뀐다 */}
+        <div className="flex flex-wrap items-center gap-2">
+          {manual === g.label ? (
+            <span className="rounded-full border border-primary/50 px-3 py-1 text-[12px] font-semibold text-primary">직접 정한 내 수준 · 새 단어 {startText(g.label)}</span>
+          ) : (
+            <button className="rounded-full border px-3 py-1 text-[12px] font-semibold active:bg-muted" onClick={() => onSet(g.label)}>
+              이 등급을 내 수준으로 · 새 단어 {startText(g.label)}
+            </button>
+          )}
+          {manual && (
+            <button className="text-[12px] font-semibold text-muted-foreground underline-offset-4 hover:underline" onClick={() => onSet(null)}>
+              자동(어휘량 재기)으로 되돌리기
+            </button>
+          )}
+        </div>
         <div className="mt-1 flex flex-col gap-1 rounded-md bg-card p-3">
           <div className="flex items-start gap-2">
             <p className="flex-1 font-word text-[15px] leading-6">{g.example.en}</p>

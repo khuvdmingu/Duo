@@ -2,7 +2,7 @@ import { db, getKV, setKV } from '@/db/db'
 import { LEVELS, type Level, type PlacementResult } from '@/data/types'
 import { KNOWN_STABILITY_DAYS } from '@/data/types'
 import { dayKey } from './streak'
-import { gradeOf } from './grades'
+import { gradeMidWords, gradeOf } from './grades'
 
 /*
  * 내 어휘 위치 (게임처럼 보는 등급과 상위 %)
@@ -119,6 +119,8 @@ export interface Rank {
   place: number | null
   /** 어휘량 재기를 한 적이 있나 (없으면 아는 단어만으로 센 값) */
   measured: boolean
+  /** 직접 정한 수준(등급 이름). 있으면 어휘량 재기 대신 이걸 바탕으로 셈 */
+  manual?: string
   /** 마지막 점검 뒤 지난 날 */
   sinceCheck: number | null
   /** 정기 점검할 때가 됐나 */
@@ -149,7 +151,21 @@ export async function computeRank(): Promise<Rank> {
     const base = Math.max((last?.levels[lv as Level] ?? 0) * ws.length, knewBefore)
     est += Math.min(ws.length, base + learned)
   }
-  const exact = (est * 5000) / Math.max(5000, words.length)
+  let exact = (est * 5000) / Math.max(5000, words.length)
+  // 직접 정한 수준: 어휘량 재기 대신 그 등급 가운데를 바탕으로 (배워서 더 많이 알게 되면 그만큼 오른다)
+  const myGrade = (await getKV<{ myGrade?: string }>('settings', {})).myGrade
+  const mid = myGrade ? gradeMidWords(myGrade) : null
+  if (mid !== null) {
+    let learnedOnly = 0
+    for (const w of words) {
+      if (!(w.decision?.kind === 'learn' || (w.status === 'learning' && !w.decision))) continue
+      const f = meaning.get(w.id)?.fsrs
+      const st = f?.stability ?? 0
+      const lr = f?.lastReviewAt ? new Date(f.lastReviewAt).getTime() : Date.now()
+      learnedOnly += Math.min(1, st / KNOWN_STABILITY_DAYS) * retrievability((Date.now() - lr) / 86_400_000, st)
+    }
+    exact = Math.max(mid, mid + (learnedOnly * 5000) / Math.max(5000, words.length) * 0.5)
+  }
   const scaled = Math.round(exact)
   const tierIdx = TIERS.findLastIndex((t) => scaled >= t.from)
   const tier = TIERS[tierIdx]
@@ -169,7 +185,8 @@ export async function computeRank(): Promise<Rank> {
     top,
     topExact,
     place: topExact === null ? null : Math.max(1, Math.round(topExact * 10)),
-    measured: !!last,
+    measured: !!last || mid !== null,
+    manual: mid !== null ? myGrade : undefined,
     sinceCheck: last ? Math.floor((Date.now() - last.at) / 86_400_000) : null,
     checkDue: !!last && Date.now() - last.at >= CHECK_EVERY_DAYS * 86_400_000,
   }

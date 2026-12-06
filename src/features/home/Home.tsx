@@ -304,7 +304,7 @@ export function Home({ go, onStudy, onQuick }: { go: (s: Screen) => void; onStud
 
         <div className="grid grid-cols-3 gap-2">
           <QuickButton icon={<Emoji name="check-mark-button" className="size-8" />} label="아는 단어 거르기" onClick={() => go('screening')} />
-          <QuickButton icon={<Emoji name="chart-increasing" className="size-8" />} label="어휘량 재기" sub={d.lastPlacement ? `${d.lastPlacement.startLevel}부터` : undefined} onClick={() => go('placement')} />
+          <QuickButton icon={<Emoji name="chart-increasing" className="size-8" />} label="어휘량 재기" sub={d.s.myGrade ? `내 수준 ${d.s.myGrade}` : d.lastPlacement ? `${d.lastPlacement.startLevel}부터` : undefined} onClick={() => go('placement')} />
           <QuickButton icon={<Emoji name="memo" className="size-8" />} label="단어 추가" onClick={() => go('add')} />
         </div>
         {d.picked.known + d.picked.learn > 0 && (

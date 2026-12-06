@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useState } from 'react'
-import { Bell, CalendarDays, FastForward, Flag, Gauge, Globe, Hand, Layers, Lightbulb, Mic, Music, Percent, Repeat, RotateCcw, ShieldCheck, Sparkles, SpellCheck, Target, Vibrate, Volume2, VolumeX, type LucideIcon } from 'lucide-react'
+import { Bell, CalendarDays, FastForward, Flag, Gauge, Globe, GraduationCap, Hand, Layers, Lightbulb, Mic, Music, Percent, Repeat, RotateCcw, ShieldCheck, Sparkles, SpellCheck, Target, Vibrate, Volume2, VolumeX, type LucideIcon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { speaker, type VoiceInfo } from '@/speech/tts'
 import { Input } from '@/components/ui/input'
@@ -11,6 +11,7 @@ import { getSettings } from '@/srs/session'
 import { BackupPanel } from './BackupPanel'
 import { cancelDailyReminder, remindersSupported, scheduleSlotReminders } from '@/native/reminder'
 import { applyAudioSettings } from '@/lib/audioSettings'
+import { GRADES, newWordLevelsText, studyLevelOfGrade } from '@/srs/grades'
 import { sfx } from '@/lib/sfx'
 import { reviewCap } from '@/srs/session'
 
@@ -64,6 +65,24 @@ export function SettingsScreen({ onExit }: { onExit: () => void }) {
         </Field>
         <Field icon={Percent} label={`목표 비율 ${Math.round(s.goalRatio * 100)}%`}>
           <input type="range" min={50} max={100} step={5} value={s.goalRatio * 100} onChange={(e) => update({ goalRatio: Number(e.target.value) / 100 })} className="w-full accent-[var(--primary)]" />
+        </Field>
+        <Field icon={GraduationCap} label="내 수준" hint="직접 정하면 어휘량 재기 결과 대신 이 수준으로 내 어휘 위치를 셈하고, 새 단어도 이 수준부터 나와요. 「자동」은 어휘량 재기 결과를 따라요.">
+          <div className="grid grid-cols-4 gap-2">
+            {(['', ...GRADES.map((g) => g.label)] as string[]).map((label) => (
+              <button
+                key={label || 'auto'}
+                onClick={() => update({ myGrade: label || undefined })}
+                className={cn('h-10 rounded-md border text-sm font-semibold', (s.myGrade ?? '') === label ? 'border-primary bg-secondary text-secondary-foreground' : 'text-muted-foreground')}
+              >
+                {label || '자동'}
+              </button>
+            ))}
+          </div>
+          {s.myGrade && (
+            <span className="text-xs text-muted-foreground">
+              새 단어는 목표 수준 안에서 {newWordLevelsText(studyLevelOfGrade(s.myGrade) ?? 'B2', s.goalLevels, s.newDifficulty)} 순서로 나와요
+            </span>
+          )}
         </Field>
         <Field icon={Layers} label="목표 수준" hint="Oxford 5000에서 고른 수준의 단어가 목표 단어예요.">
           <div className="flex gap-2">

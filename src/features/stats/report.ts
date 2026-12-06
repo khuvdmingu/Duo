@@ -50,6 +50,7 @@ export async function buildStudyReport(): Promise<string> {
 
   // ---- 지금 수준 ----
   L.push('## 지금 수준')
+  if (s.myGrade) L.push(`- 내 수준(직접 정함): ${s.myGrade} — 어휘량 재기 대신 이걸 바탕으로 셈, 새 단어 시작 수준도 이걸 따름`)
   if (rank.measured)
     L.push(`- 내 어휘 위치: ${rank.tier.name}(${rank.cefr}) · 추정 ${rank.words}단어 · DET 응시자 상위 ${rank.topExact ?? '–'}% · 다음 등급까지 ${rank.toNext}단어`)
   const last = placements.at(-1)
