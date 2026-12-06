@@ -217,3 +217,32 @@ export async function applyReview(
   const soon = next.due - now.getTime() <= 20 * 60_000
   return { card: next, againAt: soon ? next.due : null, unlockedNow, leech: next.fsrs.lapses >= LEECH_LAPSES }
 }
+
+/* ---------------- 되돌리기 (Anki 의 Undo) ---------------- */
+
+export interface UndoSnapshot {
+  wordId: string
+  word: Word | undefined
+  cards: CardRow[]
+  maxLogId: number
+}
+
+/** 채점 직전 그 단어의 상태(단어·카드 3장)와 마지막 기록 번호를 저장해 둔다 */
+export async function takeSnapshot(wordId: string): Promise<UndoSnapshot> {
+  const [word, cards, last] = await Promise.all([
+    db.words.get(wordId),
+    db.cards.where('wordId').equals(wordId).toArray(),
+    db.logs.orderBy('id').last(),
+  ])
+  return { wordId, word, cards, maxLogId: last?.id ?? 0 }
+}
+
+/** 스냅샷으로 되돌린다: 그 뒤에 생긴 카드 변화와 기록을 지운다 */
+export async function restoreSnapshot(s: UndoSnapshot): Promise<void> {
+  await db.transaction('rw', db.words, db.cards, db.logs, async () => {
+    await db.cards.where('wordId').equals(s.wordId).delete()
+    if (s.cards.length) await db.cards.bulkPut(s.cards)
+    if (s.word) await db.words.put(s.word)
+    await db.logs.where('id').above(s.maxLogId).and((l) => l.wordId === s.wordId).delete()
+  })
+}

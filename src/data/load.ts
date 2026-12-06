@@ -123,8 +123,8 @@ export function ensureOxford(): Promise<void> {
             // 아직 안 배운 시작용 단어는 Oxford 단어와 같은 순서 규칙(수준별로 고르게 섞음)을 따른다
             ...(old.status === 'new' && old.source === 'seed' ? { priority: basePriority(o.level, o.rank, DEFAULT_SETTINGS.goalLevels) } : {}),
             // 직접 적은 뜻은 덮어쓰지 않는다
-            ...(content && !(old.source === 'user' && old.ko) ? content : {}),
-            examples: content ? [...(old.source === 'seed' ? [] : keepUser), ...ex] : old.examples,
+            ...(content && !old.userEdited && !(old.source === 'user' && old.ko) ? content : {}),
+            examples: content && !old.userEdited ? [...(old.source === 'seed' ? [] : keepUser), ...ex] : old.examples,
           })
         } else {
           adds.push({

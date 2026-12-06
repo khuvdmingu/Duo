@@ -45,6 +45,8 @@ export interface Word {
   /** 연상 문장 (예: "abandon - 어! 밴(van)을 버리고 도망") */
   mnemonic?: string
   source: Source
+  /** 단어장에서 뜻·예문을 직접 고쳤으면 true. 단어 데이터를 다시 넣어도 덮어쓰지 않는다 */
+  userEdited?: boolean
   status: WordStatus
   /** 작을수록 먼저 나온다. 직접 넣은 단어는 음수로 맨 앞 */
   priority: number

@@ -1,13 +1,13 @@
 import { useEffect, useRef, useState } from 'react'
-import { Check, Flame, X } from 'lucide-react'
+import { Check, Flame, Undo2, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Progress } from '@/components/ui/progress'
 import { TopBar } from '@/components/TopBar'
 import { db } from '@/db/db'
 import type { CardRow, Settings, Word } from '@/data/types'
-import { applyReview, buildQueue, getSettings, introduceWord, type QueueItem } from '@/srs/session'
-import { markTodayDone, recordAnswer, recordNewWord } from '@/srs/streak'
+import { applyReview, buildQueue, getSettings, introduceWord, restoreSnapshot, takeSnapshot, type QueueItem, type UndoSnapshot } from '@/srs/session'
+import { markTodayDone, recordAnswer, recordNewWord, unrecordAnswer, unrecordNewWord } from '@/srs/streak'
 import { autoBackup } from '@/backup/backup'
 import { IntroCard, ListeningCard, MeaningCard, SpellingCard, type CardResult } from './Cards'
 import { WordDetail } from './WordDetail'
@@ -20,6 +20,15 @@ interface Feedback {
   result: CardResult
   leech: boolean
   unlocked: boolean
+}
+
+/** 방금 한 답 하나를 되돌리기 위한 기록 */
+interface UndoEntry {
+  snap: UndoSnapshot
+  item: QueueItem
+  correct?: boolean
+  newWord?: boolean
+  requeuedCardId?: string
 }
 
 interface Summary {
@@ -38,6 +47,8 @@ export function Study({ onExit }: { onExit: () => void }) {
   const [rate, setRate] = useState(0.9)
   const [mode, setMode] = useState<Settings['inputStyle']>('swipe')
   const [done, setDone] = useState<Summary | null>(null)
+  const [undo, setUndo] = useState<UndoEntry | null>(null)
+  const busy = useRef(false)
   const stats = useRef({ cards: 0, correct: 0, newWords: 0, intros: 0, total: 0 })
 
   useEffect(() => {
@@ -77,6 +88,9 @@ export function Study({ onExit }: { onExit: () => void }) {
   }
 
   async function onIntro(word: Word, known: boolean) {
+    if (busy.current) return
+    busy.current = true
+    const snap = await takeSnapshot(word.id)
     stats.current.intros++
     if (known) {
       await introduceWord(word, { asKnown: true, checkInDays: 3 })
@@ -92,10 +106,15 @@ export function Study({ onExit }: { onExit: () => void }) {
         return next
       })
     }
+    setUndo({ snap, item: { kind: 'intro', word }, newWord: !known })
     setCurrent(null)
+    busy.current = false
   }
 
   async function onAnswer(item: Extract<QueueItem, { kind: 'review' }>, r: CardResult) {
+    if (busy.current) return
+    busy.current = true
+    const snap = await takeSnapshot(item.card.wordId)
     const out = await applyReview(item.card, r.grade, r.correct, r.ms, new Date(), r.confidence)
     await recordAnswer(r.correct)
     stats.current.cards++
@@ -108,7 +127,49 @@ export function Study({ onExit }: { onExit: () => void }) {
     if (item.card.skill !== 'meaning' || out.leech || out.unlockedNow) {
       setFeedback({ item, result: r, leech: out.leech, unlocked: out.unlockedNow })
     }
+    setUndo({ snap, item, correct: r.correct, requeuedCardId: out.againAt ? item.card.id : undefined })
     setCurrent(null)
+    busy.current = false
+  }
+
+  /** 방금 한 답을 취소하고 그 카드를 다시 보여 준다 */
+  async function undoLast() {
+    if (!undo || busy.current) return
+    busy.current = true
+    const u = undo
+    await restoreSnapshot(u.snap)
+    const st = stats.current
+    if (u.item.kind === 'review') {
+      await unrecordAnswer(!!u.correct)
+      st.cards--
+      if (u.correct) st.correct--
+    } else {
+      st.intros--
+      if (u.newWord) {
+        await unrecordNewWord()
+        st.newWords--
+        st.total--
+      }
+    }
+    setQueue((q) => {
+      let next = [...(q ?? [])]
+      // 이 답 때문에 끼워 넣은 카드(새 단어 재시험·1분 뒤 재시험)를 뺀다
+      if (u.item.kind === 'intro') next = next.filter((x) => !(x.kind === 'review' && x.card.wordId === u.snap.wordId))
+      if (u.requeuedCardId) {
+        const i = next.map((x) => (x.kind === 'review' ? x.card.id : '')).lastIndexOf(u.requeuedCardId)
+        if (i >= 0) {
+          next.splice(i, 1)
+          st.total--
+        }
+      }
+      // 지금 보던 카드는 다시 앞으로
+      if (current) next.unshift(current)
+      return next
+    })
+    setFeedback(null)
+    setCurrent(u.item)
+    setUndo(null)
+    busy.current = false
   }
 
   const progress = stats.current.total ? (stats.current.cards + stats.current.intros) / stats.current.total : 0
@@ -120,7 +181,16 @@ export function Study({ onExit }: { onExit: () => void }) {
       <TopBar
         onBack={onExit}
         title={current?.kind === 'review' ? `${SKILL_LABEL[current.card.skill]} 카드` : current?.kind === 'intro' ? '새 단어' : ''}
-        right={<span className="pr-3 text-sm tabular-nums text-muted-foreground">{queue ? queue.length + (current ? 1 : 0) : ''} 남음</span>}
+        right={
+          <div className="flex items-center gap-1 pr-2">
+            {undo && (
+              <Button variant="ghost" size="sm" onClick={undoLast} aria-label="방금 한 답 되돌리기">
+                <Undo2 className="size-4" /> 되돌리기
+              </Button>
+            )}
+            <span className="text-sm tabular-nums text-muted-foreground">{queue ? queue.length + (current ? 1 : 0) : ''} 남음</span>
+          </div>
+        }
       />
       <div className="px-4">
         <Progress value={progress} />

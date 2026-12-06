@@ -6,6 +6,7 @@ import { CheckScreen } from '@/features/check/CheckScreen'
 import { Home, type Screen } from '@/features/home/Home'
 import { SettingsScreen } from '@/features/settings/SettingsScreen'
 import { StatsScreen } from '@/features/stats/StatsScreen'
+import { WordsScreen } from '@/features/words/WordsScreen'
 import { Study } from '@/features/study/Study'
 
 export default function App() {
@@ -42,6 +43,8 @@ export default function App() {
       return <SettingsScreen onExit={home} />
     case 'stats':
       return <StatsScreen onExit={home} />
+    case 'words':
+      return <WordsScreen onExit={home} />
     default:
       return <Home key={homeKey} go={setScreen} />
   }

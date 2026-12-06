@@ -42,6 +42,14 @@ export function recordAnswer(correct: boolean) {
   return updateToday((r) => ({ ...r, cards: r.cards + 1, correct: r.correct + (correct ? 1 : 0) }))
 }
 
+export function unrecordAnswer(correct: boolean) {
+  return updateToday((r) => ({ ...r, cards: Math.max(0, r.cards - 1), correct: Math.max(0, r.correct - (correct ? 1 : 0)) }))
+}
+
+export function unrecordNewWord() {
+  return updateToday((r) => ({ ...r, newWords: Math.max(0, r.newWords - 1) }))
+}
+
 export function recordNewWord() {
   return updateToday((r) => ({ ...r, newWords: r.newWords + 1 }))
 }

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { BarChart3, BookOpenCheck, Download, Filter, Flame, Gauge, Plus, Settings as SettingsIcon, ShieldAlert } from 'lucide-react'
+import { BarChart3, BookOpenCheck, Download, Library, Filter, Flame, Gauge, Plus, Settings as SettingsIcon, ShieldAlert } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Progress } from '@/components/ui/progress'
@@ -14,7 +14,7 @@ import { checkForUpdate, type UpdateInfo } from '@/native/update'
 import { exportBackup } from '@/backup/backup'
 import { db } from '@/db/db'
 
-export type Screen = 'home' | 'study' | 'placement' | 'screening' | 'add' | 'settings' | 'stats'
+export type Screen = 'home' | 'study' | 'placement' | 'screening' | 'add' | 'settings' | 'stats' | 'words'
 
 interface HomeData {
   s: Settings
@@ -75,6 +75,9 @@ export function Home({ go }: { go: (s: Screen) => void }) {
           <span className="flex items-center gap-1 rounded-full bg-warning/15 px-3 py-1 text-sm font-bold text-warning">
             <Flame className="size-4" /> {streak}
           </span>
+          <Button variant="ghost" size="icon" aria-label="단어장" onClick={() => go('words')}>
+            <Library />
+          </Button>
           <Button variant="ghost" size="icon" aria-label="학습 통계" onClick={() => go('stats')}>
             <BarChart3 />
           </Button>
