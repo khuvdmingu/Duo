@@ -303,32 +303,44 @@ export function KiwiStage({
     const newIdle = (a: Agent) => {
       a.state = 'idle'
       a.t = 0
-      a.until = 1.2 + rnd(a.seed++) * 3
+      // 잠깐만 쉬고 다시 움직인다 (혼자서도 무대를 돌아다니게)
+      a.until = 0.6 + rnd(a.seed++) * 1.8
     }
+    /**
+     * 다음 할 일 고르기. 조건마다 주사위를 따로 굴린다
+     * (12/7: 하나로 여러 조건을 보다가 밤·상황 묶음이 있으면 걷기가 아예 안 나오던 문제)
+     */
     const start = (a: Agent) => {
-      const r = rnd(a.seed++)
       const m = moodRef.current
-      const margin = k() * 0.8
-      const w = weatherRef.current
-      if (w !== 'clear' && r < 0.25) return playFrom(a, w)
       const named = poolRef.current
-      if ((sleepSpr || isC(a)) && (m === 'doze' || named === 'doze') && r < 0.5) {
+      const w = weatherRef.current
+      const margin = k() * 0.8
+      const dozy = m === 'doze' || named === 'doze'
+      // 날씨에 가끔 반응
+      if (w !== 'clear' && rnd(a.seed++) < 0.15) return playFrom(a, w)
+      // 밤엔 가끔 누워서 짧게 잔다
+      if (dozy && (sleepSpr || isC(a)) && rnd(a.seed++) < 0.25) {
         a.state = 'sleep'
         a.t = 0
-        a.until = 8 + rnd(a.seed++) * 10
+        a.until = 5 + rnd(a.seed++) * 5
         return
       }
-      if (named && r < 0.6) return playFrom(a, named)
-      if (m === 'doze' && r < 0.7) return playFrom(a, 'doze')
-      if (r < 0.4) {
+      const r = rnd(a.seed++)
+      if (r < 0.45) {
+        // 절반쯤은 걸어 다닌다. 너무 가까운 곳이면 반대쪽으로 (움직임이 눈에 띄게)
+        const span = Math.max(1, dim.W - margin * 2)
+        let to = margin + rnd(a.seed++) * span
+        if (Math.abs(to - a.x) < span * 0.2) to = a.x < dim.W / 2 ? margin + span * (0.6 + rnd(a.seed++) * 0.4) : margin + span * rnd(a.seed++) * 0.4
         a.state = 'walk'
         a.t = 0
-        a.to = margin + rnd(a.seed++) * Math.max(1, dim.W - margin * 2)
+        a.to = to
         a.face = a.to > a.x ? 1 : -1
-      } else if (r < 0.6) {
+      } else if (r < 0.58) {
         a.state = 'peck'
         a.t = 0
-      } else if (isC(a)) playFrom(a, m === 'gladhop' ? 'gladhop' : 'any')
+      } else if (named && r < 0.8) playFrom(a, named)
+      else if (dozy) playFrom(a, 'doze')
+      else if (isC(a)) playFrom(a, m === 'gladhop' ? 'gladhop' : 'any')
       else play(a, rnd(a.seed++) < 0.3 ? m : pick(m === 'gladhop' ? POOLS.gladhop : POOLS.any, a))
     }
     const pick = <T,>(pool: T[], a: Agent) => pool[Math.floor(rnd(a.seed++) * pool.length)]
