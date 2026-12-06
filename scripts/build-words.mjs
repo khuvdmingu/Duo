@@ -77,6 +77,15 @@ if (process.env.CI && rows.length < 5000) {
 }
 // 우리 단어 원본 DB (뜻·예문·태그·장면·그림 상태). 형식 문제가 있으면 빌드를 멈춘다
 const lexicon = readLexicon()
+// 불규칙 변화 (data/lexicon/irregular.json): 품사가 맞는 단어에만
+const IRR = JSON.parse(fs.readFileSync(path.join(ROOT, 'data', 'lexicon', 'irregular.json'), 'utf8'))
+function irregularOf(lemma, pos) {
+  const has = (p) => (pos ?? []).includes(p)
+  if (has('v') && IRR.verbs[lemma]) return { kind: 'verb', forms: IRR.verbs[lemma] }
+  if (has('n') && IRR.plurals[lemma]) return { kind: 'plural', forms: [IRR.plurals[lemma]] }
+  if ((has('adj') || has('adv') || has('det') || has('pron')) && IRR.compare[lemma]) return { kind: 'compare', forms: IRR.compare[lemma] }
+  return undefined
+}
 const problems = validateLexicon(lexicon)
 if (problems.length) {
   console.error(`[build-words] 단어 DB 문제 ${problems.length}건 (node scripts/lexicon.mjs validate):`)
@@ -109,6 +118,7 @@ const words = [...seen.values()].map((w) => {
     motion: x.motion ?? undefined,
     // 어원은 확실한 것만 (틀린 어원은 학습을 망친다)
     etym: x.etymology?.sure ? { type: x.etymology.type, parts: x.etymology.parts, ko: x.etymology.ko, story: x.etymology.story } : undefined,
+    irr: irregularOf(w.lemma, x.pos?.length ? x.pos : w.pos),
     family: x.etymology?.sure ? x.family : undefined,
     imageStatus: x.image?.status ?? 'none',
     // 앱에 들어간 그림만 (public/img/words/…)
@@ -116,7 +126,7 @@ const words = [...seen.values()].map((w) => {
   }
 })
 
-const version = `${words.length}-${lexicon.size}-${hashRank(JSON.stringify(words.map((w) => [w.id, w.senses, w.examples, w.tags, w.motion, w.img, w.etym, w.family])))}`
+const version = `${words.length}-${lexicon.size}-${hashRank(JSON.stringify(words.map((w) => [w.id, w.senses, w.examples, w.tags, w.motion, w.img, w.etym, w.family, w.irr])))}`
 fs.writeFileSync(OUT, JSON.stringify({ version, words }))
 const withContent = words.filter((w) => w.senses?.length).length
 console.log(`[build-words] 단어 ${words.length}개 (뜻 있음 ${withContent}개) → src/data/oxford.generated.json`)

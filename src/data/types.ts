@@ -58,6 +58,8 @@ export interface Word {
   etym?: { type: 'morpheme' | 'compound' | 'history' | 'shift'; parts?: { text: string; ko: string }[]; ko: string; story?: string }
   /** 같은 어원 단어 (흔한 것 2~4개) */
   family?: string[]
+  /** 불규칙 변화: verb = [과거, 과거분사], plural = [복수], compare = [비교급, 최상급]. 「a/b」는 둘 다 됨 */
+  irr?: { kind: 'verb' | 'plural' | 'compare'; forms: string[] }
   source: Source
   /** 단어장에서 뜻·예문을 직접 고쳤으면 true. 단어 데이터를 다시 넣어도 덮어쓰지 않는다 */
   userEdited?: boolean

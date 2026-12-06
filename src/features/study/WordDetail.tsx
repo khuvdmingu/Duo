@@ -181,6 +181,7 @@ export function WordDetail({ word, exampleIndex = 0, allExamples = false }: { wo
     <div className="flex flex-col gap-4">
       {word.image && <MotionImage src={word.image.src} motion={word.motion} />}
       <Meaning word={word} />
+      {word.irr && <Irregular word={word} />}
       {main && <Sentence key={main.en} example={main} lemma={word.lemma} />}
       {others.length > 0 && (
         <div className="flex flex-col gap-3 border-t pt-4">
@@ -194,6 +195,33 @@ export function WordDetail({ word, exampleIndex = 0, allExamples = false }: { wo
       {word.mnemonic && (
         <p className="rounded-md bg-secondary px-3 py-2 text-sm text-secondary-foreground">연상: {word.mnemonic}</p>
       )}
+    </div>
+  )
+}
+
+/** 불규칙 변화: go → went → gone 처럼 원형부터 이어서. 「a/b」는 둘 다 되는 말 */
+const IRR_LABEL = { verb: ['과거', '과거분사'], plural: ['복수'], compare: ['비교급', '최상급'] } as const
+export function Irregular({ word }: { word: Word }) {
+  const irr = word.irr!
+  const labels = IRR_LABEL[irr.kind]
+  return (
+    <div className="flex flex-col gap-2 rounded-lg border border-warning/30 bg-warning/5 px-4 py-3">
+      <span className="text-xs font-semibold text-warning">불규칙 변화 · 외워 두세요</span>
+      <div className="flex flex-wrap items-center gap-1.5">
+        <span className="flex flex-col rounded-md bg-card px-2.5 py-1 leading-tight">
+          <span className="font-word text-[15px] font-bold">{word.lemma}</span>
+          <span className="text-[11px] text-muted-foreground">{irr.kind === 'plural' ? '단수' : irr.kind === 'compare' ? '원급' : '원형'}</span>
+        </span>
+        {irr.forms.map((f, i) => (
+          <span key={i} className="flex items-center gap-1.5">
+            <span className="text-muted-foreground">→</span>
+            <span className="flex flex-col rounded-md bg-card px-2.5 py-1 leading-tight">
+              <span className="font-word text-[15px] font-bold">{f.replace('/', ' / ')}</span>
+              <span className="text-[11px] text-muted-foreground">{labels[i]}</span>
+            </span>
+          </span>
+        ))}
+      </div>
     </div>
   )
 }

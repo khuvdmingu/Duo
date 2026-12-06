@@ -97,6 +97,7 @@ interface OxWord {
   imageStatus?: string
   img?: string
   etym?: Word['etym']
+  irr?: Word['irr']
   family?: string[]
 }
 
@@ -135,7 +136,7 @@ export function ensureOxford(): Promise<void> {
           ? { ko: o.senses[0].ko, moreSenses: o.senses.length > 1 ? o.senses.slice(1).map((s) => (s.pos && s.pos !== pos ? s : { ko: s.ko })) : undefined }
           : null
         const ex: Example[] = o.examples ?? []
-        const extra = { posList: o.pos, tags: o.tags ?? [], motion: o.motion, image: o.img ? { src: o.img, kind: 'scene' as const } : undefined, etym: o.etym, family: o.family }
+        const extra = { posList: o.pos, tags: o.tags ?? [], motion: o.motion, image: o.img ? { src: o.img, kind: 'scene' as const } : undefined, etym: o.etym, family: o.family, irr: o.irr, forms: o.irr ? o.irr.forms.flatMap((f) => f.split('/')) : undefined }
         const old = existing.get(o.id)
         if (old) {
           const keepUser = old.examples.filter((e) => !ex.some((x) => x.en === e.en))
