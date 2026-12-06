@@ -1,0 +1,135 @@
+// 그림 대량 생산 실행기
+// 단어 DB 에서 장면이 준비된 단어를 학습 순서대로 24개씩(2x2 판 6장) 묶어 코덱스로 그리고,
+// 자르기 → 확인판 → 단어 DB 표시 → 앱에 넣기까지 한다. 한도에 걸리면 멈춘다.
+//
+//   CODEX=<codex.exe> node scripts/images/run.mjs [--calls 10] [--par 3] [--assets ../duo-assets] [--dry]
+//
+// - 장면이 "약함"인 단어는 Opus·Fable 이 다시 쓸 때까지 건너뛴다 (fable 까지 약하면 그림 없이 skip).
+// - 결과 폴더: <assets>/batch-NNN/ (scenes.tsv, prompt.txt, words.txt, sheet-*.png, cells/, _확인판.jpg, codex.log)
+// - 실행이 끝나면 node scripts/lexicon.mjs publish-images 와 build-words 를 돌린다.
+import fs from 'node:fs'
+import path from 'node:path'
+import { spawn, execFileSync } from 'node:child_process'
+import { ROOT, readLexicon, slug, today, updateLexicon } from '../lexicon-lib.mjs'
+
+const args = process.argv.slice(2)
+const opt = (k, d) => (args.includes(`--${k}`) ? args[args.indexOf(`--${k}`) + 1] : d)
+const CALLS = Number(opt('calls', 10))
+const PAR = Number(opt('par', 3))
+const PER_SHEET = 4
+const SHEETS = 6
+const PER_CALL = PER_SHEET * SHEETS
+const ASSETS = path.resolve(ROOT, opt('assets', '../duo-assets'))
+const DRY = args.includes('--dry')
+const HERE = path.dirname(new URL(import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1'))
+
+const STYLE =
+  'SHARED STYLE (applies to every panel of every sheet): flat vector illustration in a calm editorial style, simple geometric shapes, no outlines, soft subtle grain texture. Keep each whole scene inside a night palette: deep navy panel backgrounds (#181C2C), soft periwinkle indigo (#8C9EFF), warm amber (#F0B25A) as the main accent, and only small touches of off-white for highlights. No large white or bright areas. One clear focal subject per panel, centered, with generous empty margins so it reads at phone size. People are simple and friendly with minimal facial features. Absolutely no text, letters, numbers, labels, borders or frames anywhere — screens, papers, signs and calendars show only simple shapes or lines.'
+const LAYOUT =
+  'SHARED LAYOUT (repeat exactly for every sheet): a 2x2 grid of four separate illustrations on one canvas. Four equal 4:3 panels separated by thick plain gutters of solid near-black navy (#0F1115) about 4% of the canvas width, with the same gutter around the outer edge. Each panel is fully self-contained; nothing crosses between panels.'
+const POS = ['Top-left', 'Top-right', 'Bottom-left', 'Bottom-right']
+
+function queue() {
+  const info = new Map(JSON.parse(fs.readFileSync(path.join(ROOT, 'src', 'data', 'oxford.generated.json'), 'utf8')).words.map((w) => [w.id, w]))
+  const levels = ['B2', 'C1']
+  return [...readLexicon().values()]
+    .filter((r) => r.scene && !r.scene.weak && levels.includes(info.get(r.id)?.level))
+    .filter((r) => !r.image || r.image.status === 'none' || r.image.status === 'queued' || r.image.status === 'redo')
+    .sort((a, b) => levels.indexOf(info.get(a.id).level) - levels.indexOf(info.get(b.id).level) || info.get(a.id).rank - info.get(b.id).rank)
+}
+
+function nextBatchDir() {
+  fs.mkdirSync(ASSETS, { recursive: true })
+  const nums = fs.readdirSync(ASSETS).map((d) => d.match(/^batch-(\d+)$/)?.[1]).filter(Boolean).map(Number)
+  let n = Math.max(0, ...nums) + 1
+  return () => path.join(ASSETS, `batch-${String(n++).padStart(3, '0')}`)
+}
+
+function writeBatch(dir, rows) {
+  fs.mkdirSync(dir, { recursive: true })
+  const parts = [STYLE, '', LAYOUT, '']
+  for (let s = 0; s < rows.length / PER_SHEET; s++) {
+    parts.push(`SHEET ${s + 1} (${s ? 'a separate image, ' : ''}2x2 grid, shared layout and style):`)
+    rows.slice(s * PER_SHEET, s * PER_SHEET + PER_SHEET).forEach((r, k) => parts.push(`${POS[k]}, "${r.lemma} (${r.scene.meaning})": ${r.scene.text}`))
+    parts.push('')
+  }
+  fs.writeFileSync(path.join(dir, 'prompt.txt'), parts.join('\n'))
+  fs.writeFileSync(path.join(dir, 'words.txt'), rows.map((r) => r.id).join('\n') + '\n')
+  fs.writeFileSync(path.join(dir, 'scenes.tsv'), rows.map((r) => [r.id, r.scene.meaning, r.scene.text, r.scene.by].join('|')).join('\n') + '\n')
+}
+
+function runCodex(dir, sheets) {
+  return new Promise((resolve) => {
+    const p = spawn('bash', [path.join(HERE, 'codex-sheets.sh'), String(sheets), path.join(dir, 'sheet'), path.join(dir, 'prompt.txt')], {
+      env: { ...process.env, ASPECT: '4:3 landscape' },
+    })
+    let out = ''
+    p.stdout.on('data', (d) => (out += d))
+    p.stderr.on('data', (d) => (out += d))
+    p.on('close', (code) => resolve({ code, out: out.trim() }))
+  })
+}
+
+function cutAndMark(dir, rows) {
+  const done = []
+  const marks = []
+  for (let s = 0; s < rows.length / PER_SHEET; s++) {
+    const sheet = path.join(dir, `sheet-${s + 1}.png`)
+    const group = rows.slice(s * PER_SHEET, s * PER_SHEET + PER_SHEET)
+    if (!fs.existsSync(sheet)) continue
+    execFileSync('python', [path.join(HERE, 'cut_grid.py'), sheet, path.join(dir, 'cells'), ...group.map((r) => slug(r.id))])
+    for (const r of group) {
+      const cell = path.join(dir, 'cells', `${slug(r.id)}.webp`)
+      if (!fs.existsSync(cell)) continue
+      marks.push([r.id, { status: 'done', src: path.relative(path.join(ROOT, '..'), cell).replace(/\\/g, '/'), by: 'codex/gpt-6.2-sol', at: today() }])
+      done.push(r.id)
+    }
+  }
+  // 그리지 못한 단어는 다음 실행에서 다시
+  for (const r of rows) if (!done.includes(r.id)) marks.push([r.id, { status: 'queued', src: null, by: null, at: today() }])
+  updateLexicon((map) => {
+    for (const [id, image] of marks) if (map.has(id)) map.get(id).image = image
+  })
+  try {
+    execFileSync('python', [path.join(HERE, 'contact.py'), dir])
+  } catch {}
+  return done.length
+}
+
+async function main() {
+  if (!process.env.CODEX && !DRY) throw new Error('CODEX=<codex.exe 경로> 가 필요합니다')
+  const q = queue()
+  const calls = Math.min(CALLS, Math.floor(q.length / PER_CALL) + (q.length % PER_CALL ? 1 : 0))
+  console.log(`대기 ${q.length}단어 → 이번에 ${calls}번 실행 (한 번에 ${PER_CALL}단어, 동시 ${PAR})`)
+  if (DRY || !calls) return
+  const nextDir = nextBatchDir()
+  const jobs = Array.from({ length: calls }, (_, i) => {
+    const rows = q.slice(i * PER_CALL, (i + 1) * PER_CALL)
+    // 판은 4단어씩이라 끝에 모자라면 그 판은 다음에
+    const full = rows.slice(0, rows.length - (rows.length % PER_SHEET))
+    return full.length ? { dir: nextDir(), rows: full } : null
+  }).filter(Boolean)
+  let limited = false
+  let drawn = 0
+  const worker = async () => {
+    while (jobs.length && !limited) {
+      const job = jobs.shift()
+      writeBatch(job.dir, job.rows)
+      const t0 = Date.now()
+      const r = await runCodex(job.dir, job.rows.length / PER_SHEET)
+      if (r.code === 2) limited = true
+      const n = cutAndMark(job.dir, job.rows)
+      drawn += n
+      console.log(`${path.basename(job.dir)}: ${n}/${job.rows.length}단어, ${Math.round((Date.now() - t0) / 1000)}초 (${r.out.split('\n').pop()})`)
+    }
+  }
+  await Promise.all(Array.from({ length: PAR }, worker))
+  console.log(`끝: ${drawn}단어 그림${limited ? ' — 코덱스 한도에 걸려 멈춤' : ''}`)
+  execFileSync('node', [path.join(ROOT, 'scripts', 'lexicon.mjs'), 'publish-images'], { stdio: 'inherit' })
+  execFileSync('node', [path.join(ROOT, 'scripts', 'build-words.mjs')], { stdio: 'inherit' })
+}
+
+main().catch((e) => {
+  console.error(e.message)
+  process.exit(1)
+})

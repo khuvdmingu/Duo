@@ -11,3 +11,4 @@ data/raw/
 # 빌드할 때 만드는 단어 파일 (Oxford 수준 분류가 들어 있어 저장소에 넣지 않음)
 src/data/oxford.generated.json
 data/todo/
+data/lexicon/*.lock

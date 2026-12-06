@@ -14,6 +14,9 @@ const KEYS = ['id', 'lemma', 'pos', 'senses', 'examples', 'tags', 'motion', 'sce
 
 export const today = () => new Date().toISOString().slice(0, 10)
 
+/** 파일 이름용: abandon#v → abandon-v, bank#n#money → bank-n-money (영문·숫자·-·_ 만) */
+export const slug = (id) => id.replace(/#/g, '-').replace(/[^A-Za-z0-9_-]/g, '_')
+
 export function loadTags() {
   const t = JSON.parse(fs.readFileSync(path.join(LEX_DIR, 'tags.json'), 'utf8'))
   return new Set([...t.topics, ...t.traits].map((x) => x.key))
@@ -66,6 +69,43 @@ export function readLexicon() {
     map.set(r.id, normalize(r))
   })
   return map
+}
+
+/**
+ * 잠그고 고치기: 그림 실행기와 다른 명령이 동시에 단어 DB 를 고쳐도 서로 덮어쓰지 않게.
+ * fn(map) 이 돌려준 값을 그대로 돌려준다.
+ */
+export function updateLexicon(fn) {
+  return withLock(() => {
+    const map = readLexicon()
+    const out = fn(map)
+    writeLexicon(map)
+    return out
+  })
+}
+
+/** 단어 DB 잠금을 잡은 채로 fn 을 돌린다 (고치는 명령 전체를 감쌀 때) */
+export function withLock(fn) {
+  const lock = LEX_FILE + '.lock'
+  const until = Date.now() + 60_000
+  for (;;) {
+    try {
+      fs.closeSync(fs.openSync(lock, 'wx'))
+      break
+    } catch {
+      // 오래된 잠금(10분 넘음)은 비정상 종료로 보고 지운다
+      try {
+        if (Date.now() - fs.statSync(lock).mtimeMs > 600_000) fs.rmSync(lock)
+      } catch {}
+      if (Date.now() > until) throw new Error('단어 DB 가 잠겨 있습니다 (data/lexicon/words.jsonl.lock)')
+      Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 100)
+    }
+  }
+  try {
+    return fn()
+  } finally {
+    fs.rmSync(lock, { force: true })
+  }
 }
 
 export function writeLexicon(map) {

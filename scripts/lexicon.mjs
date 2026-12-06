@@ -5,6 +5,7 @@ import path from 'node:path'
 import { execFileSync } from 'node:child_process'
 import {
   ROOT,
+  withLock,
   blank,
   loadMotions,
   loadTags,
@@ -12,6 +13,7 @@ import {
   parseSenses,
   readLexicon,
   sensesToText,
+  slug,
   toCsv,
   today,
   validate,
@@ -183,11 +185,11 @@ const commands = {
     const rel = path.relative(path.join(ROOT, '..'), dir).replace(/\\/g, '/')
     let n = 0
     for (const id of lines(path.join(dir, 'words.txt')).map((s) => s.trim())) {
-      const slug = id.replace(/#/g, '-')
+      const s = slug(id)
       const r = map.get(id)
       if (!r) continue
-      const has = fs.existsSync(path.join(dir, 'cells', `${slug}.webp`))
-      r.image = { status: has ? status : 'none', src: has ? `${rel}/cells/${slug}.webp` : null, by, at: today() }
+      const has = fs.existsSync(path.join(dir, 'cells', `${s}.webp`))
+      r.image = { status: has ? status : 'none', src: has ? `${rel}/cells/${s}.webp` : null, by, at: today() }
       n++
     }
     writeLexicon(map)
@@ -207,7 +209,7 @@ const commands = {
         console.warn(`원본 그림이 없음: ${r.id} (${r.image.src})`)
         continue
       }
-      const file = `img/words/${r.id.replace(/#/g, '-').replace(/[^A-Za-z0-9_-]/g, '_')}.webp`
+      const file = `img/words/${slug(r.id)}.webp`
       const dst = path.join(ROOT, 'public', file)
       // 이미 넣었고 원본이 더 새롭지 않으면 건너뜀
       if (r.image.file === file && fs.existsSync(dst) && fs.statSync(dst).mtimeMs >= fs.statSync(src).mtimeMs) continue
@@ -260,6 +262,9 @@ const commands = {
 if (!commands[cmd]) {
   console.log('명령: ' + Object.keys(commands).join(', ') + '  (자세한 쓰임은 data/lexicon/SCHEMA.md)')
   process.exitCode = 1
+} else if (['import-csv', 'import-content', 'import-scenes', 'set-images', 'publish-images'].includes(cmd)) {
+  // 고치는 명령은 잠금을 잡고 (그림 실행기와 동시에 돌아도 서로 덮어쓰지 않게)
+  withLock(() => commands[cmd]())
 } else {
   commands[cmd]()
 }
