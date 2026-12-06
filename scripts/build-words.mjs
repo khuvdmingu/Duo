@@ -88,6 +88,11 @@ function hashRank(s) {
 }
 
 const rows = await ensureOxford()
+// 빌드 서버(CI)에서는 Oxford 단어가 제대로 뽑혔는지 확인하고, 아니면 멈춘다 (단어 없는 앱이 나가지 않게)
+if (process.env.CI && rows.length < 5000) {
+  console.error(`[build-words] Oxford 단어가 ${rows.length}개뿐입니다. PDF 받기나 뽑기에 문제가 있습니다.`)
+  process.exit(1)
+}
 const content = loadContent()
 const seen = new Map()
 for (const r of rows) {
