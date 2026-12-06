@@ -14,20 +14,26 @@ const MAX = 60
 export function StartSheet({
   due,
   suggested,
+  capFor,
   roundSize,
   onStart,
   onClose,
 }: {
   due: number
   suggested: number
+  /** 새 단어 n개와 같이 할 때 복습 최대 장수 (복습 단어 비율 설정, null = 제한 없음) */
+  capFor?: (n: number) => number | null
   roundSize: number
   onStart: (newCount: number) => void
   onClose: () => void
 }) {
   const [n, setN] = useState(Math.min(MAX, suggested))
-  const heavy = due > Math.max(40, n * 10)
+  // 복습 단어 비율 설정에 따라 이번 판 복습 장수
+  const cap = capFor?.(n) ?? null
+  const reviews = cap === null ? due : Math.min(due, cap)
+  const heavy = reviews > Math.max(40, n * 10)
   const rounds = n ? Math.ceil(n / roundSize) : 0
-  const minutes = Math.max(1, Math.round(due * 0.15 + n * 0.5))
+  const minutes = Math.max(1, Math.round(reviews * 0.15 + n * 0.5))
 
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/55 backdrop-blur-[2px]" onClick={onClose}>
@@ -42,7 +48,7 @@ export function StartSheet({
           <div className="flex flex-col">
             <h2 className="text-lg font-bold">이번에 몇 개 할까요?</h2>
             <p className="text-[13px] text-muted-foreground">
-              복습 <b className="text-foreground tabular-nums">{due}</b>장은 먼저 해요 · 오늘 목표 새 단어 {suggested}개
+              복습 <b className="text-foreground tabular-nums">{reviews}</b>장은 먼저 해요{reviews < due ? ` (남은 ${due - reviews}장은 다음 판에)` : ''} · 오늘 목표 새 단어 {suggested}개
             </p>
           </div>
         </div>

@@ -4,6 +4,16 @@
  */
 let ctx: AudioContext | null = null
 let muted = false
+let sfxVolume = 1
+let haptics = true
+/** 효과음 크기 0~1 (설정) */
+export function setSfxVolume(v: number) {
+  sfxVolume = Math.max(0, Math.min(1, v))
+}
+/** 진동 켜기·끄기 (설정) */
+export function setHaptics(on: boolean) {
+  haptics = on
+}
 const listeners = new Set<(m: boolean) => void>()
 
 export function isMuted() {
@@ -38,7 +48,7 @@ function tone(freq: number, at: number, dur: number, type: OscillatorType = 'tri
   o.type = type
   o.frequency.setValueAtTime(freq, t)
   g.gain.setValueAtTime(0.0001, t)
-  g.gain.exponentialRampToValueAtTime(vol, t + 0.012)
+  g.gain.exponentialRampToValueAtTime(Math.max(0.0002, vol * sfxVolume), t + 0.012)
   g.gain.exponentialRampToValueAtTime(0.0001, t + dur)
   o.connect(g).connect(c.destination)
   o.start(t)
@@ -46,6 +56,7 @@ function tone(freq: number, at: number, dur: number, type: OscillatorType = 'tri
 }
 
 const vibrate = (p: number | number[]) => {
+  if (!haptics) return
   try {
     navigator.vibrate?.(p)
   } catch {

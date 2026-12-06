@@ -21,6 +21,8 @@ export interface CardResult {
   confidence?: number
   /** 힌트를 보고 답했나 */
   hinted?: boolean
+  /** 내가 쓴 답 (입력형 카드, 틀린 철자 보기에 씀) */
+  typed?: string
 }
 
 /* ---------- 새 단어 소개 ---------- */
@@ -233,7 +235,7 @@ function useTyped(word: Word, answer: string, accept: (typed: string) => boolean
     done.current = true
     const ms = performance.now() - start.current
     const ok = accept(value)
-    onDone({ grade: gradeTyped(skill, ok, ms), correct: ok, ms, answer })
+    onDone({ grade: gradeTyped(skill, ok, ms), correct: ok, ms, answer, typed: value.trim() })
   }
 
   useEffect(() => {
@@ -269,7 +271,11 @@ export function SpellingCard({ word, onDone, exampleIndex = 0, hint = 'det' }: {
   }
   const { typed, setTyped, submit, left } = useTyped(word, t.target, accept, 'spelling', SPELL_LIMIT)
   // 힌트를 썼으면 맞혀도 「겨우」까지만
-  const finish = (r: CardResult) => onDone(extra ? { ...r, hinted: true, grade: r.correct && r.grade > Rating.Hard ? Rating.Hard : r.grade } : r)
+  const finish = (r: CardResult) => {
+    const full = r.typed && !normalize(r.typed).startsWith(normalize(prefix)) ? prefix + r.typed : r.typed
+    const withTyped = { ...r, typed: full }
+    onDone(extra ? { ...withTyped, hinted: true, grade: r.correct && r.grade > Rating.Hard ? Rating.Hard : r.grade } : withTyped)
+  }
   const canHint = shown < t.target.length - 1
 
   useEffect(() => {

@@ -1,5 +1,5 @@
 import { db, getKV } from '@/db/db'
-import { CARD_KINDS, DEFAULT_SETTINGS, SKILLS, type CardRow, type Decision, type Settings, type Skill, type Word } from '@/data/types'
+import { CARD_KINDS, DEFAULT_SETTINGS, LEVELS, SKILLS, type CardRow, type Decision, type Level, type Settings, type Skill, type Word } from '@/data/types'
 import { startOfToday } from '@/lib/utils'
 import { Rating, reviveCard, schedulerPromise, type Grade } from './scheduler'
 import { dailyNewTarget } from './progress'
@@ -71,9 +71,17 @@ export function confusable(a: Word, b: Word): boolean {
   return d <= 2 && Math.min(a.lemma.length, b.lemma.length) >= 4
 }
 
-export async function pickNewWords(n: number): Promise<Word[]> {
+export async function pickNewWords(n: number, difficulty: Settings['newDifficulty'] = 'normal', goal: Level[] = []): Promise<Word[]> {
   if (n <= 0) return []
-  const pool = await db.words.where('status').equals('new').sortBy('priority')
+  let pool = await db.words.where('status').equals('new').sortBy('priority')
+  // 새 단어 난이도 (말해보카): 목표 수준 안에서 쉬운 쪽(B2 먼저) 또는 어려운 쪽(C1 먼저)부터
+  if (difficulty !== 'normal' && goal.length > 1) {
+    const rank = (w: Word) => {
+      const i = goal.indexOf(w.level as Level)
+      return i < 0 ? 99 : difficulty === 'easy' ? i : goal.length - 1 - i
+    }
+    pool = [...pool].sort((a, b) => rank(a) - rank(b))
+  }
   const picked: Word[] = []
   for (const w of pool) {
     if (picked.length >= n) break
@@ -151,17 +159,31 @@ export async function buildQueue(now = Date.now(), opts: { newCount?: number; li
   }
 
   // 시작 전에 직접 고른 수가 있으면 그대로 (과부하 안내는 시작 창에서 한다)
-  const budget = opts.newCount ?? newWordBudget(dailyNew, dueCards.length, await introducedToday())
-  const fresh = await pickNewWords(budget)
+  const budget = opts.newCount ?? (settings.reviewMode === 'reviewOnly' ? 0 : newWordBudget(dailyNew, dueCards.length, await introducedToday()))
+  const fresh = await pickNewWords(budget, settings.newDifficulty, [...settings.goalLevels].sort((a, b) => LEVELS.indexOf(a) - LEVELS.indexOf(b)))
 
-  // 복습 먼저, 그다음 새 단어를 한 바퀴씩: [훑기 n개] → [떠올리기] → [훑기 n개] → [떠올리기] …
-  const queue: QueueItem[] = [...reviews]
+  // 복습 단어 비율 (말해보카): 새 단어가 있으면 복습은 비율만큼까지만. 남은 복습은 다음 판에 차례로 나온다
+  const cap = reviewCap(fresh.length, settings)
+  const queue: QueueItem[] = [...(cap === null ? reviews : reviews.slice(0, cap))]
   const round = settings.roundSize ?? DEFAULT_SETTINGS.roundSize
   for (let i = 0; i < fresh.length; i += round) {
     for (const w of spreadTopics(fresh.slice(i, i + round))) queue.push({ kind: 'intro', word: w })
     queue.push({ kind: 'recall' })
   }
   return queue
+}
+
+/** 한 판 중 복습 비율 (일반 75% = 새 단어 최소 25%, 직접 = 설정값) */
+export function reviewShare(s: Settings): number | null {
+  if (s.reviewMode === 'reviewOnly') return null
+  return s.reviewMode === 'custom' ? Math.min(0.9, Math.max(0.3, s.reviewRatio ?? 0.6)) : 0.75
+}
+
+/** 새 단어 n개와 같이 할 때 복습 최대 장수 (null = 제한 없음) */
+export function reviewCap(newCount: number, s: Settings): number | null {
+  const share = reviewShare(s)
+  if (share === null || newCount <= 0) return null
+  return Math.ceil((newCount * share) / (1 - share))
 }
 
 /**

@@ -24,6 +24,19 @@ export interface Speaker {
   voices(): Promise<VoiceInfo[]>
   /** 이름이 없으면 가장 자연스러운 음성 */
   setVoice(name?: string): void
+  /** 자동으로 고를 때 억양(미국식·영국식)과 음성 크기 */
+  configure(o: { accent?: Accent; volume?: number }): void
+}
+
+export type Accent = 'us' | 'gb' | 'any'
+let accent: Accent = 'us'
+let volume = 1
+/** 고른 억양이면 점수를 크게 올린다 */
+const accentBonus = (lang: string) => {
+  const l = lang.toLowerCase().replace('_', '-')
+  if (accent === 'us') return l === 'en-us' ? 3 : 0
+  if (accent === 'gb') return l === 'en-gb' ? 3 : 0
+  return 0
 }
 
 /** 이름으로 짐작하는 자연스러움: 뉴럴·네트워크·구글 음성이 기계음보다 훨씬 자연스럽다 */
@@ -64,7 +77,7 @@ class WebSpeaker implements Speaker {
 
   private pickVoice() {
     const voices = this.list()
-    this.voice = (this.wanted && voices.find((v) => v.name === this.wanted)) || [...voices].sort((a, b) => voiceScore(b) - voiceScore(a))[0] || null
+    this.voice = (this.wanted && voices.find((v) => v.name === this.wanted)) || [...voices].sort((a, b) => voiceScore(b) + accentBonus(b.lang) - voiceScore(a) - accentBonus(a.lang))[0] || null
   }
 
   setVoice(name?: string) {
@@ -89,10 +102,17 @@ class WebSpeaker implements Speaker {
       u.lang = this.voice?.lang ?? 'en-US'
       if (this.voice) u.voice = this.voice
       u.rate = rate
+      u.volume = volume
       u.onend = () => resolve()
       u.onerror = () => resolve()
       speechSynthesis.speak(u)
     })
+  }
+
+  configure(o: { accent?: Accent; volume?: number }) {
+    if (o.accent) accent = o.accent
+    if (o.volume !== undefined) volume = o.volume
+    if (this.available()) this.pickVoice()
   }
 
   speakKo(text: string, rate = 1) {
@@ -107,6 +127,7 @@ class WebSpeaker implements Speaker {
         .sort((a, b) => voiceScore(b) - voiceScore(a))[0]
       if (ko) u.voice = ko
       u.rate = rate
+      u.volume = volume
       u.onend = () => resolve()
       u.onerror = () => resolve()
       speechSynthesis.speak(u)
@@ -150,9 +171,9 @@ class NativeSpeaker implements Speaker {
   async speak(text: string, rate = 0.9) {
     try {
       const list = await this.all()
-      const v = (this.wanted && list.find((x) => x.name === this.wanted)) || [...list].sort((a, b) => b.score - a.score)[0]
+      const v = (this.wanted && list.find((x) => x.name === this.wanted)) || [...list].sort((a, b) => b.score + accentBonus(b.lang) - a.score - accentBonus(a.lang))[0]
       await TextToSpeech.stop()
-      await TextToSpeech.speak({ text, lang: v?.lang.replace('_', '-') ?? 'en-US', rate, pitch: 1, volume: 1, ...(v ? { voice: v.index } : {}) })
+      await TextToSpeech.speak({ text, lang: v?.lang.replace('_', '-') ?? (accent === 'gb' ? 'en-GB' : 'en-US'), rate, pitch: 1, volume, ...(v ? { voice: v.index } : {}) })
     } catch {
       // TTS 엔진이 없거나 영어 음성이 없으면 조용히 넘어간다
     }
@@ -161,10 +182,15 @@ class NativeSpeaker implements Speaker {
   async speakKo(text: string, rate = 1) {
     try {
       await TextToSpeech.stop()
-      await TextToSpeech.speak({ text, lang: 'ko-KR', rate, pitch: 1, volume: 1 })
+      await TextToSpeech.speak({ text, lang: 'ko-KR', rate, pitch: 1, volume })
     } catch {
       // 한국어 음성이 없으면 건너뛴다
     }
+  }
+
+  configure(o: { accent?: Accent; volume?: number }) {
+    if (o.accent) accent = o.accent
+    if (o.volume !== undefined) volume = o.volume
   }
 
   stop() {

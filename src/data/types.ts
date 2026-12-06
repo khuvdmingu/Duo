@@ -123,6 +123,27 @@ export interface Settings {
   muted?: boolean
   /** 연속 학습 목표 일수 (말해보카 연속 학습 목표). 없으면 30 */
   streakGoal?: number
+  /** 설정 화면 설명 보이기 (말해보카 「도움말 보기」). 없으면 켬 */
+  showHelp?: boolean
+  /** 틀린 철자 보기: 내가 쓴 단어에서 정답과 다른 글자 표시. 없으면 켬 */
+  showSpellDiff?: boolean
+  /**
+   * 복습 단어 비율 (말해보카): normal = 복습이 많아도 새 단어가 최소 25% ·
+   * custom = reviewRatio 만큼까지 복습 · reviewOnly = 새 단어 없이 복습만
+   */
+  reviewMode?: 'normal' | 'custom' | 'reviewOnly'
+  /** custom 일 때 한 판 중 복습 비율 0.3~0.9 */
+  reviewRatio?: number
+  /** 새 단어 난이도: easy = 목표 수준 중 쉬운 쪽부터 · normal = 섞어서 · hard = 어려운 쪽부터 */
+  newDifficulty?: 'easy' | 'normal' | 'hard'
+  /** 자동으로 고르는 발음 억양 */
+  accent?: 'us' | 'gb' | 'any'
+  /** 발음 음성 크기 0.2~1 */
+  voiceVolume?: number
+  /** 효과음 크기 0~1 */
+  sfxVolume?: number
+  /** 진동 (정답·연속 정답·목표 달성). 없으면 켬 */
+  haptics?: boolean
   /** 발음 음성 이름 (없으면 가장 자연스러운 영어 음성을 자동으로) */
   voiceName?: string
   /** 한 바퀴 새 단어 수: 이만큼 먼저 훑어 분류하고, 끝나면 「외울게요」 단어를 섞어서 떠올린다 */

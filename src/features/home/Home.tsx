@@ -14,7 +14,7 @@ import { getKV, setKV } from '@/db/db'
 import type { PlacementResult, Settings } from '@/data/types'
 import { cn, daysUntil, startOfToday } from '@/lib/utils'
 import { computeGoal, dailyNewTarget, type GoalProgress } from '@/srs/progress'
-import { dueCount, getSettings, introducedToday } from '@/srs/session'
+import { dueCount, getSettings, introducedToday, reviewCap } from '@/srs/session'
 import { addDays, dayKey, getDays, streakOf, type DayMap } from '@/srs/streak'
 import { scheduleSlotReminders } from '@/native/reminder'
 import { updateWidget } from '@/native/widget'
@@ -324,7 +324,8 @@ export function Home({ go, onStudy, onQuick }: { go: (s: Screen) => void; onStud
       {starting && (
         <StartSheet
           due={d.due}
-          suggested={suggested}
+          suggested={d.s.reviewMode === 'reviewOnly' ? 0 : suggested}
+          capFor={(n) => reviewCap(n, d.s)}
           roundSize={d.s.roundSize}
           onClose={() => setStarting(false)}
           onStart={(n) => {

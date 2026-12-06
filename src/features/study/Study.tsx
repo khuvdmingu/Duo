@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Check, MessageCircleQuestion, Undo2, Volume2, VolumeX, X } from 'lucide-react'
 import { askClaude, buildQuestion } from '@/lib/askClaude'
+import { editDistance, markTyped } from '@/lib/spellDiff'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Progress } from '@/components/ui/progress'
@@ -75,6 +76,7 @@ export function Study({ onExit, onDecisions, newCount, quick }: { onExit: () => 
   const [empty, setEmpty] = useState(false)
   // 작은 성취감: 연속 정답, 맞음/틀림 반짝, 알림 띠
   const combo = useRef(0)
+  const [spellDiff, setSpellDiff] = useState(true)
   // 체감 난이도: 연속 오답 수, 마지막으로 도전 카드를 낸 연속 정답 수
   const wrongRun = useRef(0)
   const challenged = useRef(0)
@@ -129,6 +131,7 @@ export function Study({ onExit, onDecisions, newCount, quick }: { onExit: () => 
       setMode(s.inputStyle)
       setMuted(!!s.muted)
       setSoundOff(!!s.muted)
+      setSpellDiff(s.showSpellDiff !== false)
       setHint(s.clozeHint ?? 'det')
       stats.current.total = q.filter((x) => x.kind !== 'recall').length
       setQueue(q)
@@ -365,7 +368,7 @@ export function Study({ onExit, onDecisions, newCount, quick }: { onExit: () => 
       {!queue && <p className="p-8 text-center text-muted-foreground">불러오는 중…</p>}
       {queue && queue.length === 0 && !current && !feedback && !stage && <p className="p-8 text-center text-muted-foreground">점수 계산 중…</p>}
       {stage && <StageView stage={stage} onStart={() => setStage(null)} />}
-      {!stage && feedback && <FeedbackView f={feedback} onNext={() => setFeedback(null)} />}
+      {!stage && feedback && <FeedbackView f={feedback} showDiff={spellDiff} onNext={() => setFeedback(null)} />}
       {!stage && !feedback && current?.kind === 'intro' && (
         <IntroCard key={current.word.id} word={current.word} rate={rate} mode={mode} onLearn={() => onIntro(current.word, false)} onKnown={() => onIntro(current.word, true)} />
       )}
@@ -472,7 +475,7 @@ function ReviewCard({ item, rate, mode, hint, onDone }: { item: Extract<QueueIte
   }
 }
 
-function FeedbackView({ f, onNext }: { f: Feedback; onNext: () => void }) {
+function FeedbackView({ f, onNext, showDiff = true }: { f: Feedback; onNext: () => void; showDiff?: boolean }) {
   const { item, result } = f
   const [mnemonic, setMnemonic] = useState(item.word.mnemonic ?? '')
   const isSelf = item.card.skill === 'meaning' || item.card.skill === 'sense'
@@ -519,6 +522,20 @@ function FeedbackView({ f, onNext }: { f: Feedback; onNext: () => void }) {
           </div>
         )}
         <h2 className="font-word text-4xl font-bold">{result.answer ?? item.word.lemma}</h2>
+        {/* 틀린 철자 보기 (말해보카 오답 팁): 내가 쓴 단어에서 정답과 다른 글자를 주황으로 */}
+        {!result.correct && result.typed && showDiff && (
+          <p className="-mt-3 flex flex-wrap items-baseline gap-x-2 rounded-md bg-muted px-3 py-2 text-[15px]">
+            <span className="font-word text-lg">
+              {markTyped(result.typed, result.answer ?? item.word.lemma).map((c, i) => (
+                <span key={i} className={c.ok ? '' : 'font-bold text-warning underline decoration-2 underline-offset-4'}>
+                  {c.ch}
+                </span>
+              ))}
+            </span>
+            <span className="text-muted-foreground">– 정답과 {editDistance(result.typed, result.answer ?? item.word.lemma)}글자 달라요</span>
+          </p>
+        )}
+        {!result.correct && !result.typed && !isSelf && <p className="-mt-3 text-[13px] text-muted-foreground">아무것도 쓰지 않았어요</p>}
         <WordDetail word={item.word} exampleIndex={item.card.fsrs.reps} allExamples />
         {f.unlocked && (
           <p className="rounded-md bg-secondary px-3 py-2 text-sm text-secondary-foreground">

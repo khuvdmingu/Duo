@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { createContext, useContext, useEffect, useState } from 'react'
 import { Volume2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { speaker, type VoiceInfo } from '@/speech/tts'
@@ -10,6 +10,12 @@ import { cn } from '@/lib/utils'
 import { getSettings } from '@/srs/session'
 import { BackupPanel } from './BackupPanel'
 import { cancelDailyReminder, remindersSupported, scheduleSlotReminders } from '@/native/reminder'
+import { applyAudioSettings } from '@/lib/audioSettings'
+import { sfx } from '@/lib/sfx'
+import { reviewCap } from '@/srs/session'
+
+/** 설명 보기 (말해보카 「도움말 보기」): 끄면 항목 아래 설명을 숨긴다 */
+const HelpOn = createContext(true)
 
 export function SettingsScreen({ onExit }: { onExit: () => void }) {
   const [s, setS] = useState<Settings | null>(null)
@@ -26,6 +32,7 @@ export function SettingsScreen({ onExit }: { onExit: () => void }) {
 
   async function save() {
     await setKV('settings', s)
+    applyAudioSettings(s!)
     if (remindersSupported()) {
       if (s!.reminderOn) await scheduleSlotReminders({ weekendTime: s!.reminderTime, due: 0, studiedSlots: new Set() }).catch(() => false)
       else await cancelDailyReminder()
@@ -35,7 +42,16 @@ export function SettingsScreen({ onExit }: { onExit: () => void }) {
 
   return (
     <div className="flex min-h-full flex-col">
-      <TopBar title="설정" onBack={onExit} />
+      <TopBar
+        title="설정"
+        onBack={onExit}
+        right={
+          <button className="flex items-center gap-2 pr-3 text-[13px] text-muted-foreground" aria-pressed={s.showHelp !== false} onClick={() => update({ showHelp: s.showHelp === false })}>
+            설명 보기 <Switch on={s.showHelp !== false} />
+          </button>
+        }
+      />
+      <HelpOn.Provider value={s.showHelp !== false}>
       <div className="flex flex-1 flex-col gap-5 px-4 pb-4">
         <Field label="시험 날짜">
           <Input type="date" value={s.examDate} onChange={(e) => update({ examDate: e.target.value })} />
@@ -91,6 +107,46 @@ export function SettingsScreen({ onExit }: { onExit: () => void }) {
             ))}
           </div>
         </Field>
+        <Field label="복습 단어 비율" hint={REVIEW_HELP[s.reviewMode ?? 'normal']}>
+          <Choices
+            value={s.reviewMode ?? 'normal'}
+            onChange={(v) => update({ reviewMode: v })}
+            options={[
+              ['normal', '일반'],
+              ['custom', '직접 정하기'],
+              ['reviewOnly', '복습만'],
+            ]}
+          />
+          {s.reviewMode === 'custom' && (
+            <>
+              <input type="range" min={30} max={90} step={5} value={Math.round((s.reviewRatio ?? 0.6) * 100)} onChange={(e) => update({ reviewRatio: Number(e.target.value) / 100 })} className="w-full accent-[var(--primary)]" aria-label="복습 비율" />
+              <span className="flex justify-between text-xs text-muted-foreground">
+                <span>복습 {Math.round((s.reviewRatio ?? 0.6) * 100)}%</span>
+                <span>새 단어 20개면 복습 최대 {reviewCap(20, s)}장</span>
+              </span>
+            </>
+          )}
+        </Field>
+        <Field label="새 단어 난이도" hint="목표 수준 안에서 어떤 단어부터 새로 배울지 정해요.">
+          <div className="flex flex-col gap-2">
+            {(
+              [
+                ['easy', '쉬운 단어를 더 많이', `${s.goalLevels.join('·')} 중 쉬운 수준부터 나와요.`],
+                ['normal', '적당한 난이도 (권장)', '목표 수준을 고르게 섞어서 나와요.'],
+                ['hard', '어려운 단어를 더 많이', `${s.goalLevels.join('·')} 중 어려운 수준부터 나와요.`],
+              ] as const
+            ).map(([v, label, desc]) => (
+              <button
+                key={v}
+                onClick={() => update({ newDifficulty: v })}
+                className={cn('flex flex-col items-start gap-0.5 rounded-md border px-4 py-3 text-left', (s.newDifficulty ?? 'normal') === v ? 'border-primary bg-secondary' : '')}
+              >
+                <span className={cn('text-sm font-semibold', (s.newDifficulty ?? 'normal') === v ? 'text-secondary-foreground' : '')}>{label}</span>
+                <span className="text-xs text-muted-foreground">{desc}</span>
+              </button>
+            ))}
+          </div>
+        </Field>
         <Field label="빈칸 문장 힌트" hint="DET는 시험처럼 앞 글자 절반을, 글자 수는 칸 수만 보여 줘요. 숨김은 길이도 안 보여서 가장 어려워요.">
           <div className="flex gap-2">
             {(['det', 'length', 'none'] as const).map((m) => (
@@ -104,6 +160,7 @@ export function SettingsScreen({ onExit }: { onExit: () => void }) {
             ))}
           </div>
         </Field>
+        <Toggle label="틀린 철자 보기" hint="빈칸 문장·듣고 쓰기에서 틀리면 내가 쓴 단어에서 정답과 다른 글자를 표시해요. 예: understadd – 정답과 1글자 달라요" on={s.showSpellDiff !== false} onChange={(v) => update({ showSpellDiff: v })} />
         <Field label="넘기기 방식" hint="스와이프는 오른쪽이 안다, 왼쪽이 모른다, 위가 겨우예요. 버튼은 오른쪽 아래에 세로로 놓여요. 슬라이더는 0~100으로 채점해요.">
           <div className="flex gap-2">
             {(['swipe', 'buttons', 'slider'] as const).map((m) => (
@@ -136,10 +193,43 @@ export function SettingsScreen({ onExit }: { onExit: () => void }) {
         <Field label={`발음 속도 ${s.speechRate.toFixed(1)}배`}>
           <input type="range" min={0.6} max={1.2} step={0.1} value={s.speechRate} onChange={(e) => update({ speechRate: Number(e.target.value) })} className="w-full accent-[var(--primary)]" />
         </Field>
+        <Field label="발음 억양" hint="「자동」으로 음성을 고를 때 이 억양을 먼저 골라요. 음성을 직접 골랐으면 그 음성을 써요.">
+          <Choices
+            value={s.accent ?? 'us'}
+            onChange={(v) => update({ accent: v })}
+            options={[
+              ['us', '미국식'],
+              ['gb', '영국식'],
+              ['any', '상관없음'],
+            ]}
+          />
+        </Field>
+        <Field label={`발음 크기 ${Math.round((s.voiceVolume ?? 1) * 100)}%`}>
+          <input type="range" min={20} max={100} step={10} value={Math.round((s.voiceVolume ?? 1) * 100)} onChange={(e) => update({ voiceVolume: Number(e.target.value) / 100 })} className="w-full accent-[var(--primary)]" aria-label="발음 크기" />
+        </Field>
+        <Field label={`효과음 크기 ${Math.round((s.sfxVolume ?? 1) * 100)}%`}>
+          <input
+            type="range"
+            min={0}
+            max={100}
+            step={10}
+            value={Math.round((s.sfxVolume ?? 1) * 100)}
+            onChange={(e) => update({ sfxVolume: Number(e.target.value) / 100 })}
+            onPointerUp={() => {
+              applyAudioSettings({ ...s, muted: false })
+              sfx.correct()
+            }}
+            className="w-full accent-[var(--primary)]"
+            aria-label="효과음 크기"
+          />
+        </Field>
+        <Toggle label="진동" hint="맞혔을 때, 연속 정답, 목표를 채웠을 때 짧게 떨려요." on={s.haptics !== false} onChange={(v) => update({ haptics: v })} />
+        <Toggle label="소리 끄고 시작하기" hint="효과음과 자동 발음을 끈 채로 시작해요. 학습 화면 위 스피커 단추로 언제든 켜고 끌 수 있어요." on={!!s.muted} onChange={(v) => update({ muted: v })} />
         <Field label="학습 기록 백업" hint="기록은 이 기기에만 저장돼요.">
           <BackupPanel onRestored={() => void getSettings().then(setS)} />
         </Field>
       </div>
+      </HelpOn.Provider>
       <div className="action-bar">
         <Button size="lg" className="w-full" onClick={save}>
           저장
@@ -149,11 +239,51 @@ export function SettingsScreen({ onExit }: { onExit: () => void }) {
   )
 }
 
+const REVIEW_HELP = {
+  normal: '복습할 단어가 많아도 새 단어가 최소 25%는 나와요. 못 한 복습은 다음 판에 오래된 것부터 나와요.',
+  custom: '한 판에서 복습이 차지하는 비율을 직접 정해요. 꼼꼼히 외우고 싶으면 복습 비율을 올려 보세요.',
+  reviewOnly: '새 단어 없이 복습만 해요. 밀린 복습을 정리할 때 좋아요.',
+} as const
+
+function Choices<T extends string>({ value, onChange, options }: { value: T; onChange: (v: T) => void; options: [T, string][] }) {
+  return (
+    <div className="flex gap-2">
+      {options.map(([v, label]) => (
+        <button key={v} onClick={() => onChange(v)} className={cn('h-10 flex-1 rounded-md border text-sm font-semibold', value === v ? 'border-primary bg-secondary text-secondary-foreground' : 'text-muted-foreground')}>
+          {label}
+        </button>
+      ))}
+    </div>
+  )
+}
+
+function Switch({ on }: { on: boolean }) {
+  return (
+    <span className={cn('relative inline-block h-6 w-10 shrink-0 rounded-full transition-colors', on ? 'bg-primary' : 'bg-muted')}>
+      <span className={cn('absolute top-0.5 size-5 rounded-full bg-background transition-all', on ? 'left-[18px]' : 'left-0.5')} />
+    </span>
+  )
+}
+
+function Toggle({ label, hint, on, onChange }: { label: string; hint?: string; on: boolean; onChange: (v: boolean) => void }) {
+  const help = useContext(HelpOn)
+  return (
+    <button className="flex items-start justify-between gap-4 text-left" aria-pressed={on} onClick={() => onChange(!on)}>
+      <span className="flex flex-col gap-1">
+        <span className="text-sm font-semibold">{label}</span>
+        {hint && help && <span className="text-xs text-muted-foreground">{hint}</span>}
+      </span>
+      <Switch on={on} />
+    </button>
+  )
+}
+
 function Field({ label, hint, children }: { label: string; hint?: string; children: React.ReactNode }) {
+  const help = useContext(HelpOn)
   return (
     <div className="flex flex-col gap-2">
       <span className="text-sm font-semibold">{label}</span>
-      {hint && <span className="-mt-1 text-xs text-muted-foreground">{hint}</span>}
+      {hint && help && <span className="-mt-1 text-xs text-muted-foreground">{hint}</span>}
       {children}
     </div>
   )
