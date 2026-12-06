@@ -14,9 +14,12 @@ const UMBRELLA = '#7c8cff'
 const UMBRELLA_DARK = '#5a67d8'
 const HANDLE = '#c9c3b8'
 const SWEAT = '#8fd8ff'
+const PHONE = '#3a3f4b'
+const PHONE_CUP = '#2b2f38'
+const PHONE_LIGHT = '#8C9EFF'
 
 export type ClawdEyes = 'open' | 'closed' | 'happy' | 'wide'
-export type ClawdExtra = 'heart' | 'dots' | 'umbrella' | 'sweat' | 'bang' | 'note'
+export type ClawdExtra = 'heart' | 'dots' | 'umbrella' | 'sweat' | 'bang' | 'note' | 'headphones'
 
 export type ClawdPose = {
   /** 다리 넷(왼쪽부터)이 들린 칸 수 0~1 */
@@ -53,10 +56,76 @@ export type ClawdPose = {
 type Cell = { c: number; r: number; w: number; h: number; color: string }
 
 /** 칸 목록. face = 1 이면 오른쪽(앞)을 본다 */
-export function clawdCells(pose: ClawdPose, face: 1 | -1 = 1): Cell[] {
+export function clawdCells(pose: ClawdPose, face: 1 | -1 = 1, variant: PixelKind = 'clawd'): Cell[] {
   const out: Cell[] = []
   const flip = (c: number, w: number) => (face === 1 ? c : 17 - c - (w - 1))
   const put = (c: number, r: number, w: number, h: number, color: string) => out.push({ c: flip(c, w), r, w, h, color })
+  if (variant === 'mushroom') mushroomBody(pose, put)
+  else clawdBody(pose, put)
+  extras(pose, put, variant)
+  return out
+}
+
+type Put = (c: number, r: number, w: number, h: number, color: string) => void
+
+/**
+ * 버섯이 (Clawd 의 친구): 갈색 갓에 크림색 점, 크림색 기둥 몸, 눈은 Clawd 와 같은 세로 막대 눈,
+ * 기둥 옆 작은 팔과 다리 둘. Clawd 만큼 단순한 칸 그림
+ */
+const CAP = '#A8714A'
+const CAP_RIM = '#8A5A3A'
+const CAP_SPOT = '#EBD3AE'
+const STEM = '#F2E6CF'
+const STEM_DARK = '#DCCBAA'
+function mushroomBody(pose: ClawdPose, put: Put) {
+  const E = CLAWD_EYE
+  // 갓
+  put(6, 0, 6, 1, CAP)
+  put(4, 1, 10, 1, CAP)
+  put(3, 2, 12, 2, CAP)
+  put(3, 4, 12, 1, CAP_RIM)
+  put(6, 1, 1, 1, CAP_SPOT)
+  put(11, 2, 1, 1, CAP_SPOT)
+  put(5, 3, 1, 1, CAP_SPOT)
+  // 기둥 몸
+  put(6, 5, 6, 3, STEM)
+  // 팔 (앞팔 = 12·13칸, 손 흔들면 위로)
+  const front = pose.armF ?? (pose.cheer ? 2 : (pose.wave ?? 0))
+  const back = pose.armB ?? (pose.cheer ? 2 : 0)
+  put(12, 6 - Math.max(-1, front), 2, 1, STEM)
+  put(4, 6 - Math.max(-1, back), 2, 1, STEM)
+  // 눈: Clawd 와 같은 세로 막대 눈 (기둥 위쪽)
+  const eyes: ClawdEyes = pose.lie || pose.blink ? 'closed' : (pose.eyes ?? 'open')
+  const lx = Math.round(pose.look ?? 0)
+  if (eyes === 'closed') {
+    put(6, 6, 2, 1, E)
+    put(10, 6, 2, 1, E)
+  } else if (eyes === 'happy') {
+    for (const [c0, r0] of [
+      [6, 6],
+      [7, 5],
+      [8, 6],
+      [9, 6],
+      [10, 5],
+      [11, 6],
+    ])
+      put(c0, r0, 1, 1, E)
+  } else if (eyes === 'wide') {
+    put(7 + lx, 4, 1, 3, E)
+    put(10 + lx, 4, 1, 3, E)
+  } else {
+    put(7 + lx, 5 + (pose.lookUp ? -1 : 0), 1, 2, E)
+    put(10 + lx, 5 + (pose.lookUp ? -1 : 0), 1, 2, E)
+  }
+  // 다리 둘
+  if (!pose.lie && !pose.sit) {
+    const L = pose.legs ?? [0, 0, 0, 0]
+    put(7, 8, 1, L[0] || L[2] ? 1 : 2, STEM_DARK)
+    put(10, 8, 1, L[1] || L[3] ? 1 : 2, STEM_DARK)
+  }
+}
+
+function clawdBody(pose: ClawdPose, put: Put) {
   const B = CLAWD_BODY
   // 몸
   put(3, 0, 12, 8, B)
@@ -95,7 +164,10 @@ export function clawdCells(pose: ClawdPose, face: 1 | -1 = 1): Cell[] {
     const L = pose.legs ?? [0, 0, 0, 0]
     ;[4, 6, 11, 13].forEach((c, i) => put(c, 8, 1, L[i] ? 1 : 2, B))
   }
-  // 소품
+}
+
+/** 소품 (하트·생각 점·음표·우산·땀·느낌표·헤드폰): Clawd·꽃게 같이 */
+function extras(pose: ClawdPose, put: Put, variant: PixelKind) {
   const t = pose.extraT ?? 0
   switch (pose.extra) {
     case 'heart': {
@@ -139,12 +211,26 @@ export function clawdCells(pose: ClawdPose, face: 1 | -1 = 1): Cell[] {
       put(9, -5, 1, 3, WHITE)
       put(9, -1, 1, 1, WHITE)
       break
+    case 'headphones': {
+      // 듣기 모드: 머리에 띠 + 양쪽 귀덮개 (꽃게는 눈자루 위로)
+      const top = -1
+      const cup = variant === 'mushroom' ? 2 : 1
+      put(4, top, 10, 1, PHONE)
+      put(3, top + 1, 1, cup - top - 1, PHONE)
+      put(14, top + 1, 1, cup - top - 1, PHONE)
+      put(2, cup, 2, 3, PHONE_CUP)
+      put(14, cup, 2, 3, PHONE_CUP)
+      put(2, cup + 1, 1, 1, PHONE_LIGHT)
+      put(15, cup + 1, 1, 1, PHONE_LIGHT)
+      break
+    }
   }
-  return out
 }
 
 /** (x, ground) 가 발 가운데. p = 한 칸 크기(px) */
-export function drawClawd(c: CanvasRenderingContext2D, x: number, ground: number, p: number, pose: ClawdPose, face: 1 | -1 = 1) {
+export type PixelKind = 'clawd' | 'mushroom'
+
+export function drawClawd(c: CanvasRenderingContext2D, x: number, ground: number, p: number, pose: ClawdPose, face: 1 | -1 = 1, variant: PixelKind = 'clawd') {
   const rows = pose.lie || pose.sit ? 8 : 10
   const sy = pose.sy ?? 1
   const sxRaw = pose.sx ?? 1
@@ -153,7 +239,7 @@ export function drawClawd(c: CanvasRenderingContext2D, x: number, ground: number
   const sx = Math.max(0.08, Math.abs(sxRaw))
   const cx = x + (pose.dx ?? 0) * p
   const lean = pose.lean ?? 0
-  for (const k of clawdCells(pose, f)) {
+  for (const k of clawdCells(pose, f, variant)) {
     c.fillStyle = k.color
     const top = ground - (rows - k.r) * p * sy
     const y0 = Math.round(top)
@@ -264,11 +350,12 @@ export function clawdMovePose(m: ClawdMove, t: number, seed = 0): { pose: ClawdP
 }
 
 /** 고른 캐릭터를 바로 꺼내 쓰려고 기기에 적어 둔다 (설정은 비동기라 첫 화면이 깜빡이지 않게) */
-export type Character = 'kiwi' | 'clawd' | 'both'
+export type Character = 'kiwi' | 'clawd' | 'mushroom' | 'both'
+export const CHARACTER_NAME: Record<Exclude<Character, 'both'>, string> = { kiwi: '키위', clawd: 'Clawd', mushroom: '버섯이' }
 export function cachedCharacter(): Character {
   try {
     const v = localStorage.getItem('duo-character')
-    return v === 'clawd' || v === 'both' ? v : 'kiwi'
+    return v === 'clawd' || v === 'mushroom' || v === 'both' ? v : 'kiwi'
   } catch {
     return 'kiwi'
   }
@@ -283,5 +370,8 @@ export function cacheCharacter(c: Character | undefined) {
 
 /** 글 속 「키위」를 고른 캐릭터 이름으로 (Clawd 를 고르면 「Clawd 동네」·「Clawd가 춤춰요」) */
 export function palText(s: string): string {
-  return cachedCharacter() === 'clawd' ? s.replaceAll('키위랑', 'Clawd랑').replaceAll('키위', 'Clawd') : s
+  const ch = cachedCharacter()
+  if (ch === 'kiwi' || ch === 'both') return s
+  const name = CHARACTER_NAME[ch]
+  return s.replaceAll('키위랑', `${name}랑`).replaceAll('키위', name)
 }

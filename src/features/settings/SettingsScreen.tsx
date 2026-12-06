@@ -209,13 +209,14 @@ export function SettingsScreen({ onExit, onGuide }: { onExit: () => void; onGuid
           </div>
         </Field>
         <Toggle icon={SpellCheck} label="틀린 철자 보기" hint="빈칸 문장·듣고 쓰기에서 틀리면, 내가 쓴 단어에서 정답과 다른 글자를 표시해요. 예: understadd – 정답과 1글자 달라요" on={s.showSpellDiff !== false} onChange={(v) => update({ showSpellDiff: v })} />
-        <Field icon={Sparkles} label="캐릭터" hint="홈·학습 화면과 위젯에서 노는 친구를 골라요. 「둘 다」면 키위와 Clawd가 같이 놀고, 위젯엔 날마다 번갈아 나와요. 위젯은 앱을 한 번 열면 바뀌어요.">
-          <div className="flex gap-2">
+        <Field icon={Sparkles} label="캐릭터" hint="홈·학습 화면과 위젯에서 노는 친구를 골라요. 공부할수록 친구가 늘어 홈에 셋까지 나와요(Clawd의 친구는 버섯이). 「다 같이」면 키위·Clawd·버섯이가 같이 놀아요. 위젯엔 키위나 Clawd가 나와요.">
+          <div className="grid grid-cols-4 gap-2">
             {(
               [
                 ['kiwi', '키위'],
                 ['clawd', 'Clawd'],
-                ['both', '둘 다'],
+                ['mushroom', '버섯이'],
+                ['both', '다 같이'],
               ] as const
             ).map(([v, label]) => (
               <button
@@ -224,13 +225,13 @@ export function SettingsScreen({ onExit, onGuide }: { onExit: () => void; onGuid
                   cacheCharacter(v)
                   update({ character: v })
                 }}
-                className={cn('h-10 flex-1 rounded-md border text-sm font-semibold', (s.character ?? 'kiwi') === v ? 'border-primary bg-secondary text-secondary-foreground' : 'text-muted-foreground')}
+                className={cn('h-10 rounded-md border text-[13px] font-semibold', (s.character ?? 'kiwi') === v ? 'border-primary bg-secondary text-secondary-foreground' : 'text-muted-foreground')}
               >
                 {label}
               </button>
             ))}
           </div>
-          <KiwiStage character={s.character ?? 'kiwi'} count={1} height={72} className="rounded-md bg-muted/40" />
+          <KiwiStage character={s.character ?? 'kiwi'} count={3} height={72} className="rounded-md bg-muted/40" />
         </Field>
         {appIconSupported() && (
           <Field icon={Sparkles} label="앱 아이콘" hint="홈 화면 아이콘을 바꿔요. 바꾼 뒤 홈 화면의 아이콘이 사라지면 앱 목록에서 다시 꺼내 놓으세요.">

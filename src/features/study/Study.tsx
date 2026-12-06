@@ -3,7 +3,7 @@ import { learnerModel } from '@/srs/model'
 import { palText } from '@/components/clawd'
 import { useEffect, useRef, useState } from 'react'
 import { lines } from '@/components/Lines'
-import { Check, MessageCircleQuestion, Undo2, Volume2, VolumeX, X } from 'lucide-react'
+import { Check, MessageCircleQuestion, Repeat2, Star, Undo2, Volume2, VolumeX, X } from 'lucide-react'
 import { askClaude, buildQuestion } from '@/lib/askClaude'
 import { editDistance, markTyped } from '@/lib/spellDiff'
 import { Button } from '@/components/ui/button'
@@ -506,12 +506,7 @@ function ExitSheet({ cards, intros, onSave, onDiscard, onStay }: { cards: number
   )
 }
 
-/** 바를 정(正) 자로 세기: 5마다 正, 나머지는 一 丅 下 止 */
-function tally(n: number): string {
-  return '正'.repeat(Math.floor(n / 5)) + ['', '一', '丅', '下', '止'][n % 5]
-}
-
-/** 카드 위 한 줄: 몇 번째 복습인지, 이 단어를 몇 번 틀렸는지 (자꾸 틀리는 단어가 느껴지게) */
+/** 카드 위 한 줄: 몇 번째 복습인지(선 아이콘), 이 단어를 몇 번 틀렸는지 (별 5개까지, 넘으면 숫자) */
 function ReviewTally({ card }: { card: CardRow }) {
   const [wrong, setWrong] = useState<number | null>(null)
   useEffect(() => {
@@ -525,10 +520,21 @@ function ReviewTally({ card }: { card: CardRow }) {
   const nth = card.fsrs.reps + 1
   return (
     <div className="flex items-center gap-3 px-5 pt-1 pb-2 text-[13px] text-muted-foreground">
-      <span>🔁 {nth === 1 ? '첫 복습' : `${nth}번째 복습`}</span>
+      <span className="flex items-center gap-1">
+        <Repeat2 className="size-4" aria-hidden />
+        {nth === 1 ? '첫 복습' : `${nth}번째 복습`}
+      </span>
       {!!wrong && (
-        <span className={cn('flex items-center gap-1', wrong >= 3 ? 'font-bold text-danger' : 'text-warning')} aria-label={`이 단어 틀린 횟수 ${wrong}번`}>
-          ✗ <span className="tracking-[0.15em]">{tally(wrong)}</span> {wrong}번 틀림
+        <span className={cn('flex items-center gap-0.5', wrong >= 3 ? 'font-bold text-danger' : 'text-warning')} aria-label={`이 단어 틀린 횟수 ${wrong}번`}>
+          {wrong <= 5 ? (
+            Array.from({ length: wrong }, (_, i) => <Star key={i} className="size-3.5 fill-current" aria-hidden />)
+          ) : (
+            <>
+              <Star className="size-3.5 fill-current" aria-hidden />
+              <span className="tabular-nums">×{wrong}</span>
+            </>
+          )}
+          <span className="ml-1">틀림</span>
         </span>
       )}
     </div>

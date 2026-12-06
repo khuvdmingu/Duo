@@ -137,7 +137,7 @@ export interface Settings {
   /** 뜻 카드 복습을 어떻게 낼지: 카드(뜻 떠올리고 뒤집기) · 단어 채우기(DET 처럼 예문 빈칸에 쓰기) */
   reviewQuiz?: 'card' | 'fill'
   /** 화면·위젯에서 노는 캐릭터: 키위 · Clawd(Claude Code 의 주황 캐릭터) */
-  character?: 'kiwi' | 'clawd' | 'both'
+  character?: 'kiwi' | 'clawd' | 'mushroom' | 'both'
   /** 홈 무대 날씨: live = 고른 도시의 지금 날씨(Open-Meteo) · random = 날마다 무작위 · off */
   weatherMode?: 'live' | 'random' | 'off'
   /** 실시간 날씨 도시 (lib/weather.ts CITIES) */

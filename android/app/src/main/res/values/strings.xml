@@ -8,6 +8,8 @@
     <string name="widget_small_desc">연속 학습일과 오늘 남은 복습·새 단어</string>
     <string name="widget_word_label">오늘의 단어</string>
     <string name="widget_word_desc">배우는 단어를 누르면 뜻, 한 번 더 누르면 다음 단어</string>
+    <string name="widget_word3_label">오늘의 단어 + 지문</string>
+    <string name="widget_word3_desc">연속 학습·듣기 단추, 오늘의 단어, 다음 재미있는 지문 제목, 학습 시작 단추</string>
     <string name="widget_line_label">단어 한 줄</string>
     <string name="widget_line_desc">걷는 키위와 단어 한 줄. 누르면 뜻, 한 번 더 누르면 다음 단어</string>
     <string name="widget_listen_label">듣기 모드</string>

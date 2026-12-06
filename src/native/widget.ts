@@ -21,10 +21,13 @@ export interface WidgetPayload {
   best?: number
   /** 밀린 복습 (복습일이 오늘 이전인 카드) */
   overdue?: number
+  /** 4x3 위젯: 다음 재미있는 지문 제목과 읽은 수 */
+  readingTitle?: string
+  readingSub?: string
   /** 듣기 위젯에 보여 줄 최근 배운 단어 수 */
   listenCount?: number
   /** 위젯 캐릭터: kiwi · clawd */
-  character?: 'kiwi' | 'clawd' | 'both'
+  character?: 'kiwi' | 'clawd' | 'mushroom' | 'both'
 }
 
 interface WidgetBridge {

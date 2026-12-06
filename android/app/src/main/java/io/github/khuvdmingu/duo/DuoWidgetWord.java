@@ -42,6 +42,13 @@ public class DuoWidgetWord extends AppWidgetProvider {
     static void render(Context c, AppWidgetManager m, int id) {
         JSONObject d = WidgetData.load(c);
         RemoteViews v = new RemoteViews(c.getPackageName(), R.layout.widget_word);
+        fill(c, v, d);
+        v.setOnClickPendingIntent(R.id.w_reading, WidgetData.openScreen(c, "reading"));
+        m.updateAppWidget(id, v);
+    }
+
+    /** 4x2·4x3 같이: 캐릭터·단어·연속 학습·학습 단추·듣기 단추 */
+    static void fill(Context c, RemoteViews v, JSONObject d) {
         WidgetData.bindCharacter(v, d);
         WidgetData.bindWord(c, v, d, false);
         int streak = d.optInt("streak", 0);
@@ -49,7 +56,6 @@ public class DuoWidgetWord extends AppWidgetProvider {
         int due = d.optInt("due", 0);
         int overdue = d.optInt("overdue", 0);
         int fresh = d.optInt("newLeft", 0);
-        v.setTextViewText(R.id.w_rank, d.optString("rank", ""));
         v.setTextViewText(R.id.w_streak, streak > 0 ? "🔥 " + streak + "일 연속" : "🔥 오늘 시작해요");
         v.setTextViewText(R.id.w_best, best > streak ? "최고 " + best + "일" : "");
         String label;
@@ -62,7 +68,6 @@ public class DuoWidgetWord extends AppWidgetProvider {
         v.setOnClickPendingIntent(R.id.w_kiwi, WidgetData.openApp(c));
         v.setOnClickPendingIntent(R.id.w_clawd, WidgetData.openApp(c));
         v.setOnClickPendingIntent(R.id.w_start, WidgetData.openScreen(c, "study"));
-        v.setOnClickPendingIntent(R.id.w_reading, WidgetData.openScreen(c, "reading"));
-        m.updateAppWidget(id, v);
+        v.setOnClickPendingIntent(R.id.w_listen, WidgetData.openScreen(c, "listen-auto"));
     }
 }
