@@ -1,0 +1,204 @@
+import { useEffect, useState, type ReactNode } from 'react'
+import { Emoji } from '@/components/Emoji'
+import { lines } from '@/components/Lines'
+import { db } from '@/db/db'
+import type { Level } from '@/data/types'
+import { cn } from '@/lib/utils'
+import { getSettings } from '@/srs/session'
+import { learnerModel, type LearnerModel } from '@/srs/model'
+
+/*
+ * 통계 「내 패턴」: 내 답 기록으로 알아낸 것과, 그래서 앱이 바꾼 것 (srs/model.ts).
+ * 기록이 적을 땐 「더 쌓이면 보여요」로. 모든 계산은 폰 안에서만.
+ */
+const SKILL_KO: Record<string, string> = { meaning: '뜻 카드', spelling: '빈칸 문장', listening: '듣고 쓰기', sense: '다른 뜻' }
+const pct = (x: number) => `${Math.round(x * 100)}%`
+
+export function PatternTab() {
+  const [m, setM] = useState<LearnerModel | null>(null)
+  const [adaptive, setAdaptive] = useState(true)
+  const [check, setCheck] = useState<{ n: number; ok: number } | null>(null)
+  useEffect(() => {
+    void getSettings().then(async (s) => {
+      setAdaptive(s.adaptive !== false)
+      setM(await learnerModel(s, true))
+    })
+    void db.words
+      .filter((w) => !!w.decision?.check)
+      .toArray()
+      .then((ws) => setCheck({ n: ws.length, ok: ws.filter((w) => w.decision!.check!.ok).length }))
+  }, [])
+  if (!m) return <p className="p-8 text-muted-foreground">기록을 살펴보는 중…</p>
+
+  const weak = m.clusters.filter((c) => c.delta < -0.3).slice(0, 3)
+  const strong = [...m.clusters].reverse().filter((c) => c.delta > 0.3).slice(0, 3)
+  const slots = m.slots.filter((s) => s.sessions > 0)
+  const best = [...slots].filter((s) => s.sessions >= 2).sort((a, b) => b.acc - a.acc)[0]
+
+  return (
+    <div className="flex flex-col gap-3">
+      <Box emoji="brain" title="내 실력으로 본 「알 확률」">
+        {!m.ready && <Wait n={m.n} need={30} what="고른 단어·첫 복습" />}
+        <div className="flex flex-col gap-2">
+          {(['A2', 'B1', 'B2', 'C1'] as Level[]).map((lv) => (
+            <div key={lv} className="flex items-center gap-3">
+              <span className="w-8 text-sm font-semibold">{lv}</span>
+              <div className="h-2.5 flex-1 overflow-hidden rounded-full bg-muted">
+                <div className="h-full rounded-full bg-primary" style={{ width: pct(m.levelP[lv] ?? 0) }} />
+              </div>
+              <span className="w-10 text-right text-sm tabular-nums">{pct(m.levelP[lv] ?? 0)}</span>
+            </div>
+          ))}
+        </div>
+        <Note>{lines('그 수준의 보통 단어를 내가 알 확률이에요. 고른 단어, 거르기, 첫 복습, 어휘량 재기 결과로 계산해요.')}</Note>
+      </Box>
+
+      <Box emoji="bullseye" title="그래서 새 단어는 이렇게 골라요">
+        <p>
+          {lines(
+            adaptive
+              ? m.ready
+                ? '알 확률 45~90%인 「조금 어려운」 단어부터 내요. 이미 알 것 같은 단어(90% 넘음)는 뒤로 미루고, 약한 묶음 단어를 먼저 내요.'
+                : '기록이 30개쯤 쌓이면 알 확률에 맞춰 새 단어 순서를 바꿔요. 그 전엔 원래 순서대로 나와요.'
+              : '설정에서 「내 실력에 맞춰 새 단어 고르기」를 껐어요. 원래 순서대로 나와요.',
+          )}
+        </p>
+      </Box>
+
+      <Box emoji="card-index-dividers" title="약한 묶음 · 강한 묶음">
+        {!weak.length && !strong.length ? (
+          <Wait n={m.clusters.length} need={1} what="주제·품사별 기록 (묶음마다 5개)" />
+        ) : (
+          <div className="grid grid-cols-2 gap-2">
+            <Col title="😣 더 자주 낼게요" rows={weak.map((c) => [c.label, `${pct(c.acc)} · ${c.n}개`])} tone="danger" />
+            <Col title="😎 이미 강해요" rows={strong.map((c) => [c.label, `${pct(c.acc)} · ${c.n}개`])} tone="success" />
+          </div>
+        )}
+        <Note>주제 태그·품사마다 예상보다 더 아는지, 덜 아는지 봐요.</Note>
+      </Box>
+
+      <Box emoji="calendar" title="시간대별">
+        {!slots.length ? (
+          <Wait n={m.answers} need={20} what="답" />
+        ) : (
+          <div className="flex flex-col gap-1.5">
+            {slots.map((s) => (
+              <div key={s.key} className="flex items-center justify-between rounded-md bg-muted/60 px-3 py-2 text-[13px]">
+                <span className="font-semibold">
+                  {s.label}
+                  {best?.key === s.key && <span className="ml-1 text-primary">· 제일 잘 돼요</span>}
+                </span>
+                <span className="text-muted-foreground tabular-nums">
+                  {s.sessions}판 · 한 판 {s.medianCards}장 · 정답 {pct(s.acc)}
+                </span>
+              </div>
+            ))}
+          </div>
+        )}
+        <Note>그 시간대에 보통 푸는 만큼을 시작 창 기본 개수로 맞춰요.</Note>
+      </Box>
+
+      <Box emoji="high-voltage" title="지치는 지점">
+        {m.fatigueCurve.length < 2 ? (
+          <Wait n={m.fatigueCurve.reduce((s, b) => s + b.n, 0)} need={40} what="15장 넘게 푼 판의 답" />
+        ) : (
+          <>
+            <div className="flex h-16 items-end gap-1.5">
+              {m.fatigueCurve.slice(0, 8).map((b) => (
+                <div key={b.from} className="flex flex-1 flex-col items-center gap-1">
+                  <div className={cn('w-full rounded-t-sm', m.fatigueAt !== null && b.from > m.fatigueAt ? 'bg-warning' : 'bg-primary')} style={{ height: `${Math.max(6, b.acc * 100)}%` }} />
+                  <span className="text-[10px] text-muted-foreground">{b.from}~</span>
+                </div>
+              ))}
+            </div>
+            <p>{m.fatigueAt ? lines(`한 판에서 ${m.fatigueAt}장쯤 넘어가면 정답률이 떨어져요. 그쯤 「여기서 끊어도 돼요」라고 알려 드려요.`) : '아직은 한 판이 길어져도 정답률이 잘 버텨요.'}</p>
+          </>
+        )}
+      </Box>
+
+      <Box emoji="memo" title="카드 종류별 정답률">
+        {!m.skills.length ? (
+          <Wait n={0} need={1} what="복습" />
+        ) : (
+          <div className="flex flex-col gap-1.5">
+            {m.skills.map((s) => (
+              <div key={s.skill} className="flex items-center justify-between text-[13px]">
+                <span>{SKILL_KO[s.skill] ?? s.skill}</span>
+                <span className="tabular-nums text-muted-foreground">
+                  {pct(s.acc)} · {s.n}장
+                </span>
+              </div>
+            ))}
+          </div>
+        )}
+      </Box>
+
+      <Box emoji="eyes" title="안다고 한 단어, 진짜 알았나">
+        {!check?.n ? (
+          <Note>아직 확인한 단어가 없어요. 「고른 단어」 화면의 「진짜 아는지 확인하기」나, 3~7일 뒤 뜻 카드로 확인돼요.</Note>
+        ) : (
+          <p>
+            {lines(`확인한 ${check.n}개 중 ${check.ok}개를 맞혔어요 (${pct(check.ok / check.n)}). 틀린 ${check.n - check.ok}개는 다시 외울 단어로 옮겼어요.`)}
+          </p>
+        )}
+      </Box>
+
+      {m.confusions.length > 0 && (
+        <Box emoji="light-bulb" title="헷갈린 철자">
+          <div className="flex flex-col gap-1.5">
+            {m.confusions.map((c) => (
+              <div key={c.at} className="flex items-center gap-2 font-word text-[14px]">
+                <span className="text-danger line-through">{c.typed}</span>
+                <span className="text-muted-foreground">→</span>
+                <span className="font-semibold">{c.lemma}</span>
+              </div>
+            ))}
+          </div>
+        </Box>
+      )}
+      <p className="px-1 text-[12px] text-muted-foreground">기록은 이 폰 안에서만 계산하고 밖으로 보내지 않아요.</p>
+    </div>
+  )
+}
+
+function Box({ emoji, title, children }: { emoji: string; title: string; children: ReactNode }) {
+  return (
+    <section className="flex flex-col gap-3 rounded-lg border bg-card px-4 py-4 text-[14px] leading-6">
+      <div className="flex items-center gap-3">
+        <Emoji name={emoji} className="size-8" />
+        <h2 className="text-[15px] font-bold">{title}</h2>
+      </div>
+      {children}
+    </section>
+  )
+}
+
+function Note({ children }: { children: ReactNode }) {
+  return <p className="text-[12px] leading-5 text-muted-foreground">{children}</p>
+}
+
+function Wait({ n, need, what }: { n: number; need: number; what: string }) {
+  return (
+    <p className="rounded-md bg-muted/60 px-3 py-2 text-[13px] text-muted-foreground">
+      기록이 더 쌓이면 보여요 · {what} {n}/{need}
+    </p>
+  )
+}
+
+function Col({ title, rows, tone }: { title: string; rows: [string, string][]; tone: 'danger' | 'success' }) {
+  return (
+    <div className="flex flex-col gap-1.5 rounded-md bg-muted/60 px-3 py-2">
+      <span className={cn('text-[12px] font-semibold', tone === 'danger' ? 'text-danger' : 'text-success')}>{title}</span>
+      {rows.length ? (
+        rows.map(([a, b]) => (
+          <span key={a} className="flex flex-col text-[13px] leading-5">
+            <span className="font-semibold">{a}</span>
+            <span className="text-[12px] text-muted-foreground">{b}</span>
+          </span>
+        ))
+      ) : (
+        <span className="text-[12px] text-muted-foreground">아직 없어요</span>
+      )}
+    </div>
+  )
+}

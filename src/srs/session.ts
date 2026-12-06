@@ -1,3 +1,4 @@
+import { adaptOrder, learnerModel, type LearnerModel } from './model'
 import { db, getKV } from '@/db/db'
 import { CARD_KINDS, DEFAULT_SETTINGS, LEVELS, SKILLS, type CardRow, type Decision, type Level, type Settings, type Skill, type Word } from '@/data/types'
 import { startOfToday } from '@/lib/utils'
@@ -83,7 +84,7 @@ export async function studyStartLevel(s: Settings): Promise<Level> {
   return [...s.goalLevels].sort((a, b) => LEVELS.indexOf(a) - LEVELS.indexOf(b))[0] ?? 'B2'
 }
 
-export async function pickNewWords(n: number, difficulty: Settings['newDifficulty'] = 'normal', goal: Level[] = [], start: Level = 'B2'): Promise<Word[]> {
+export async function pickNewWords(n: number, difficulty: Settings['newDifficulty'] = 'normal', goal: Level[] = [], start: Level = 'B2', model?: LearnerModel | null): Promise<Word[]> {
   if (n <= 0) return []
   let pool = await db.words.where('status').equals('new').sortBy('priority')
   // 내 수준부터: 시작 수준(새 단어 난이도로 한 칸 아래·위) → 그 위 수준 차례 → 아래 수준은 뒤로.
@@ -91,6 +92,8 @@ export async function pickNewWords(n: number, difficulty: Settings['newDifficult
   const levels = newWordLevels(start, goal, difficulty)
   const order = (w: Word) => (w.source === 'user' ? -1 : w.level ? levels.indexOf(w.level) : 99)
   pool = [...pool].sort((a, b) => order(a) - order(b))
+  // 내 기록이 충분하면: 알 확률 45~90% 단어 먼저, 약한 묶음 먼저, 이미 알 듯한 단어는 뒤로 (srs/model.ts)
+  if (model) pool = adaptOrder(model, pool)
   const picked: Word[] = []
   for (const w of pool) {
     if (picked.length >= n) break
@@ -175,7 +178,8 @@ export async function buildQueue(now = Date.now(), opts: { newCount?: number; li
       : settings.reviewMode === 'reviewFirst'
         ? Math.max(0, dailyNew - dueCards.length - (await introducedToday()))
         : newWordBudget(dailyNew, dueCards.length, await introducedToday()))
-  const fresh = await pickNewWords(budget, settings.newDifficulty, settings.goalLevels, await studyStartLevel(settings))
+  const model = settings.adaptive !== false && budget > 0 ? await learnerModel(settings) : null
+  const fresh = await pickNewWords(budget, settings.newDifficulty, settings.goalLevels, await studyStartLevel(settings), model)
 
   // 복습 단어 비율 (말해보카): 새 단어가 있으면 복습은 비율만큼까지만. 남은 복습은 다음 판에 차례로 나온다
   const cap = reviewCap(fresh.length, settings)
@@ -315,10 +319,13 @@ export async function applyReview(
   await db.transaction('rw', db.cards, db.logs, db.words, async () => {
     await db.cards.put(next)
     await db.logs.add({ cardId: card.id, wordId: card.wordId, skill: card.skill, at: now.getTime(), rating: grade, correct, ms, confidence, ...(hint ? { hint } : {}), ...(overdue ? { overdue } : {}), ...(!correct && typed ? { typed } : {}) })
-    // 거르기에서 "안다"고 한 단어가 검증에서 틀리면 다시 배우는 단어로 돌린다
-    if (card.skill === 'meaning' && grade === Rating.Again) {
+    // 「알아요」로 뺀 단어: 뜻 카드 첫 복습이 곧 「진짜 아는지」 확인 → 결과를 남기고, 틀리면 다시 배우는 단어로
+    if (card.skill === 'meaning') {
       const w = await db.words.get(card.wordId)
-      if (w?.status === 'known') await db.words.update(w.id, { status: 'learning', introducedAt: now.getTime() })
+      const patch: Partial<Word> = {}
+      if (w?.decision?.kind === 'known' && !w.decision.check) patch.decision = { ...w.decision, check: { at: now.getTime(), ok: grade !== Rating.Again } }
+      if (grade === Rating.Again && w?.status === 'known') Object.assign(patch, { status: 'learning', introducedAt: now.getTime() })
+      if (w && Object.keys(patch).length) await db.words.update(w.id, patch)
     }
     if (card.skill === 'meaning' && next.fsrs.reps >= UNLOCK_REPS && next.fsrs.stability >= UNLOCK_STABILITY) {
       const locked = await db.cards.where('wordId').equals(card.wordId).and((c) => c.unlocked === 0).toArray()

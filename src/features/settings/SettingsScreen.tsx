@@ -193,6 +193,7 @@ export function SettingsScreen({ onExit, onGuide }: { onExit: () => void; onGuid
             ))}
           </div>
         </Field>
+        <Toggle icon={Sparkles} label="내 실력에 맞춰 새 단어 고르기" hint="내 답 기록으로 단어마다 알 확률을 계산해, 조금 어려운 단어부터 내요. 이미 알 것 같은 단어는 뒤로 미루고, 약한 주제는 먼저 내요. 통계 「내 패턴」에서 볼 수 있어요." on={s.adaptive !== false} onChange={(v) => update({ adaptive: v })} />
         <Field icon={Lightbulb} label="빈칸 문장 힌트" hint="DET는 시험처럼 앞 글자 절반을 보여 줘요. 글자 수는 칸 수만 보여 주고, 숨김은 길이도 안 보여서 가장 어려워요.">
           <div className="flex gap-2">
             {(['det', 'length', 'none'] as const).map((m) => (

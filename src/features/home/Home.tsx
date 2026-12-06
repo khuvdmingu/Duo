@@ -1,3 +1,4 @@
+import { learnerModel } from '@/srs/model'
 import { palText } from '@/components/clawd'
 import { useEffect, useState } from 'react'
 import { BarChart3, Bell, BookOpenCheck, ChevronRight, Download, Library, Settings as SettingsIcon, ShieldAlert } from 'lucide-react'
@@ -52,6 +53,8 @@ interface HomeData {
   mine: number
   /** 밀린 복습 (복습일이 오늘 이전) */
   overdue: number
+  /** 지금 시간대에 보통 푸는 카드 수 (내 패턴, 3판 이상일 때) */
+  slotFit: { label: string; cards: number } | null
   rank: Rank
   /** 오늘 읽을 지문과 읽은 수 */
   reading: { next: Reading; read: number }
@@ -116,9 +119,13 @@ export function Home({ go, onStudy, onQuick }: { go: (s: Screen) => void; onStud
       })
       const rank = await computeRank()
       const overdue = await db.cards.where('due').below(startOfToday()).and((c) => c.unlocked === 1).count()
+      const model = s.adaptive !== false ? await learnerModel(s) : null
+      const sk = slotAt()?.key ?? 'other'
+      const st = model?.slots.find((x) => x.key === sk)
+      const slotFit = st && st.sessions >= 3 && st.medianCards > 0 ? { label: st.label, cards: st.medianCards } : null
       const rd = await readingProgress()
       const reading = { next: nextReading(rd), read: Object.keys(rd).length }
-      setD({ s, goal, due, newToday, newTarget: nt.value, tooMuch: nt.tooMuch, days, best, lastPlacement: placements.at(-1) ?? null, backupDays, picked, unscreened, mine, overdue, rank, reading })
+      setD({ s, goal, due, newToday, newTarget: nt.value, tooMuch: nt.tooMuch, days, best, lastPlacement: placements.at(-1) ?? null, backupDays, picked, unscreened, mine, overdue, slotFit, rank, reading })
       // 하루 처음이면 출석 도장, 새 업데이트 소식이 있으면 종에 점
       void checkAttendance(days).then((a) => a && setAtt(a))
       void hasUnseenChanges().then(setUnseen)
@@ -415,6 +422,7 @@ export function Home({ go, onStudy, onQuick }: { go: (s: Screen) => void; onStud
           suggested={d.s.reviewMode === 'reviewOnly' ? 0 : d.s.reviewMode === 'reviewFirst' ? Math.min(suggested, Math.max(0, newLeft - d.due)) : suggested}
           capFor={(n) => reviewCap(n, d.s)}
           roundSize={d.s.roundSize}
+          fit={d.slotFit ? { n: Math.max(5, Math.round(d.slotFit.cards / 2)), why: `${d.slotFit.label}엔 보통 ${d.slotFit.cards}장쯤 하고 끝내서 새 단어를 ${Math.max(5, Math.round(d.slotFit.cards / 2))}개로 맞췄어요` } : undefined}
           onClose={() => setStarting(false)}
           onStart={(n) => {
             setStarting(false)

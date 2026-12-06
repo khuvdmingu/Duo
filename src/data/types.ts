@@ -80,6 +80,8 @@ export interface Decision {
   kind: 'known' | 'learn'
   at: number
   via: 'intro' | 'check' | 'words' | 'list' | 'reading'
+  /** 「알아요」로 뺀 단어를 진짜 아는지 확인한 결과 (뜻 카드 첫 복습 · 아는 단어 확인 퀴즈) */
+  check?: { at: number; ok: boolean }
 }
 
 export interface CardRow {
@@ -173,6 +175,8 @@ export interface Settings {
    * 내 어휘 위치 계산의 바탕이 되고, 새 단어를 어느 수준부터 꺼낼지 정한다
    */
   myGrade?: string
+  /** 내 기록으로 새 단어 순서 맞추기 (srs/model.ts) — 기본 켬 */
+  adaptive?: boolean
   /** 발음 음성 이름 (없으면 가장 자연스러운 영어 음성을 자동으로) */
   voiceName?: string
   /** 한 바퀴 새 단어 수: 이만큼 먼저 훑어 분류하고, 끝나면 「외울게요」 단어를 섞어서 떠올린다 */

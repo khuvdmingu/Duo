@@ -1,3 +1,4 @@
+import { learnerModel } from '@/srs/model'
 import { palText } from '@/components/clawd'
 import { useEffect, useRef, useState } from 'react'
 import { lines } from '@/components/Lines'
@@ -5,6 +6,7 @@ import { Check, MessageCircleQuestion, Undo2, Volume2, VolumeX, X } from 'lucide
 import { askClaude, buildQuestion } from '@/lib/askClaude'
 import { editDistance, markTyped } from '@/lib/spellDiff'
 import { Button } from '@/components/ui/button'
+import { cn } from '@/lib/utils'
 import { Input } from '@/components/ui/input'
 import { Progress } from '@/components/ui/progress'
 import { TopBar } from '@/components/TopBar'
@@ -90,6 +92,11 @@ export function Study({ onExit, onDecisions, newCount, quick }: { onExit: () => 
   const cheer = (text: string) => setToast({ text, id: Date.now() })
   // 떠 있는 친구: 맞힘·틀림·연속 정답에 반응 (설정에서 위치·나오는 때)
   const [buddy, setBuddy] = useState<BuddyReact | undefined>()
+  // 지침 알림 (srs/model.ts 의 지치는 지점)
+  const fatigueAt = useRef<number | null>(null)
+  const recent = useRef<boolean[]>([])
+  const answered = useRef(0)
+  const nudged = useRef(false)
   const [buddyPos, setBuddyPos] = useState<BuddyPos>('top')
   const [buddyShow, setBuddyShow] = useState<BuddyShow>('always')
   useEffect(() => {
@@ -107,6 +114,16 @@ export function Study({ onExit, onDecisions, newCount, quick }: { onExit: () => 
   const reward = (ok: boolean) => {
     setFlash({ ok, id: Date.now() })
     const say = (xs: string[]) => xs[Math.floor(Math.random() * xs.length)]
+    // 지친 것 같으면 한 번만 쉬자고 (내 패턴의 지치는 지점, 모르면 40장)
+    recent.current = [...recent.current.slice(-7), ok]
+    answered.current++
+    if (!nudged.current && answered.current >= (fatigueAt.current ?? 40) && recent.current.length >= 8 && recent.current.filter(Boolean).length / 8 < 0.6) {
+      nudged.current = true
+      setTimeout(() => {
+        cheer('😮‍💨 좀 지쳤나 봐요. 여기서 끊어도 괜찮아요')
+        setBuddy({ pool: 'sorry', id: Date.now(), text: '😮‍💨 쉬었다 해요' })
+      }, 900)
+    }
     if (!ok) {
       combo.current = 0
       wrongRun.current++
@@ -152,6 +169,7 @@ export function Study({ onExit, onDecisions, newCount, quick }: { onExit: () => 
       setSpellDiff(s.showSpellDiff !== false)
       setHint(s.clozeHint ?? 'det')
       setQuiz(s.reviewQuiz ?? 'card')
+      void learnerModel(s).then((m) => (fatigueAt.current = m.fatigueAt))
       setBuddyPos(s.buddyPos ?? 'top')
       setBuddyShow(s.buddyShow ?? 'always')
       stats.current.total = q.filter((x) => x.kind !== 'recall').length
@@ -397,6 +415,7 @@ export function Study({ onExit, onDecisions, newCount, quick }: { onExit: () => 
       {!stage && !feedback && current?.kind === 'intro' && (
         <IntroCard key={current.word.id} word={current.word} rate={rate} mode={mode} onLearn={() => onIntro(current.word, false)} onKnown={() => onIntro(current.word, true)} />
       )}
+      {!stage && !feedback && current?.kind === 'review' && <ReviewTally card={current.card} />}
       {!stage && !feedback && current?.kind === 'review' && <ReviewCard item={current} rate={rate} mode={mode} hint={hint} quiz={quiz} onDone={(r) => onAnswer(current, r)} />}
       {flash && (
         <div key={flash.id} aria-hidden className="flash-pop pointer-events-none fixed top-1/3 left-1/2 z-30 -translate-x-1/2">
@@ -481,6 +500,35 @@ function ExitSheet({ cards, intros, onSave, onDiscard, onStay }: { cards: number
           </>
         )}
       </div>
+    </div>
+  )
+}
+
+/** 바를 정(正) 자로 세기: 5마다 正, 나머지는 一 丅 下 止 */
+function tally(n: number): string {
+  return '正'.repeat(Math.floor(n / 5)) + ['', '一', '丅', '下', '止'][n % 5]
+}
+
+/** 카드 위 한 줄: 몇 번째 복습인지, 이 단어를 몇 번 틀렸는지 (자꾸 틀리는 단어가 느껴지게) */
+function ReviewTally({ card }: { card: CardRow }) {
+  const [wrong, setWrong] = useState<number | null>(null)
+  useEffect(() => {
+    void db.logs
+      .where('wordId')
+      .equals(card.wordId)
+      .filter((l) => !l.correct)
+      .count()
+      .then(setWrong)
+  }, [card.id, card.wordId])
+  const nth = card.fsrs.reps + 1
+  return (
+    <div className="flex items-center gap-3 px-5 pt-1 pb-2 text-[13px] text-muted-foreground">
+      <span>🔁 {nth === 1 ? '첫 복습' : `${nth}번째 복습`}</span>
+      {!!wrong && (
+        <span className={cn('flex items-center gap-1', wrong >= 3 ? 'font-bold text-danger' : 'text-warning')} aria-label={`이 단어 틀린 횟수 ${wrong}번`}>
+          ✗ <span className="tracking-[0.15em]">{tally(wrong)}</span> {wrong}번 틀림
+        </span>
+      )}
     </div>
   )
 }
