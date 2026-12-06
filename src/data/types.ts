@@ -140,6 +140,8 @@ export interface Settings {
   buddyShow?: 'always' | 'react'
   /** 앱 아이콘 (안드로이드 activity-alias): kiwi1 · kiwi4 · clawd1 · clawd4 */
   appIcon?: 'kiwi1' | 'kiwi4' | 'clawd1' | 'clawd4'
+  /** 자연스러운 발음(Kokoro 로 미리 만든 음성) 쓰기 — 기본 켬 */
+  naturalVoice?: boolean
   /** 학습 화면 「소리 끄기」: 효과음·자동 발음 끔 */
   muted?: boolean
   /** 연속 학습 목표 일수 (말해보카 연속 학습 목표). 없으면 30 */

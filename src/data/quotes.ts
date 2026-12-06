@@ -1,7 +1,7 @@
 import { palText } from '@/components/clawd'
 
 /*
- * 홈 맨 위 「오늘의 한 줄」: 날짜마다 하나씩 돌아가며 보여 준다.
+ * 홈 맨 위 「오늘의 한 줄」: 1시간마다 하나씩 돌아가며 보여 준다 (새벽 1시~8시는 그대로).
  * 오래된 속담·격언만 쓴다 (출처가 불분명한 현대 인물 인용은 넣지 않음). 한글은 직접 옮김.
  */
 export const QUOTES: { en: string; ko: string }[] = [
@@ -33,12 +33,73 @@ export const QUOTES: { en: string; ko: string }[] = [
   { en: 'Do a little every day.', ko: '매일 조금씩.' },
   { en: 'Even the longest day has its end.', ko: '아무리 긴 하루도 끝이 있다.' },
   { en: 'You learn something every day if you pay attention.', ko: '주의를 기울이면 날마다 뭔가를 배운다.' },
+  { en: 'Practice is the best of all instructors.', ko: '연습은 모든 스승 가운데 가장 좋은 스승이다.' },
+  { en: 'Patience is bitter, but its fruit is sweet.', ko: '참을성은 쓰지만 그 열매는 달다.' },
+  { en: 'Haste makes waste.', ko: '서두르면 일을 그르친다.' },
+  { en: 'Better late than never.', ko: '늦더라도 안 하는 것보다 낫다.' },
+  { en: 'No pain, no gain.', ko: '수고 없이는 얻는 것도 없다.' },
+  { en: 'Actions speak louder than words.', ko: '말보다 행동이 더 크게 말한다.' },
+  { en: 'Every day is a school day.', ko: '날마다 배우는 날이다.' },
+  { en: 'Live and learn.', ko: '살면서 배운다.' },
+  { en: 'The early bird catches the worm.', ko: '일찍 일어나는 새가 벌레를 잡는다.' },
+  { en: 'Use it or lose it.', ko: '쓰지 않으면 잃는다.' },
+  { en: 'Step by step, the ladder is climbed.', ko: '사다리는 한 칸씩 오른다.' },
+  { en: 'Drop by drop, the bucket fills.', ko: '한 방울씩 떨어져 양동이가 찬다.' },
+  { en: 'Knowledge is a treasure, but practice is the key to it.', ko: '지식은 보물이고, 연습은 그 보물 상자의 열쇠다.' },
+  { en: 'There is no royal road to learning.', ko: '배움에는 지름길이 없다.' },
+  { en: 'You never know until you try.', ko: '해 보기 전에는 모른다.' },
+  { en: 'Nothing ventured, nothing gained.', ko: '해 보지 않으면 얻는 것도 없다.' },
+  { en: 'Strike while the iron is hot.', ko: '쇠는 달았을 때 두드려라.' },
+  { en: "Don't put off until tomorrow what you can do today.", ko: '오늘 할 수 있는 일을 내일로 미루지 마라.' },
+  { en: 'Tomorrow is often the busiest day of the week.', ko: '내일은 대개 한 주에서 가장 바쁜 날이다.' },
+  { en: 'Experience is the teacher of all things.', ko: '경험은 모든 것의 스승이다.' },
+  { en: 'Fortune favors the bold.', ko: '행운은 용감한 사람 편이다.' },
+  { en: 'A good beginning makes a good ending.', ko: '시작이 좋으면 끝도 좋다.' },
+  { en: 'Little strokes fell great oaks.', ko: '작은 도끼질이 큰 참나무를 쓰러뜨린다.' },
+  { en: 'Diligence is the mother of good luck.', ko: '부지런함은 행운의 어머니다.' },
+  { en: 'Every day is a new beginning.', ko: '날마다 새로 시작이다.' },
+  { en: 'One today is worth two tomorrows.', ko: '오늘 하루는 내일 이틀만큼 값지다.' },
+  { en: 'Habit is second nature.', ko: '습관은 제2의 천성이다.' },
+  { en: 'Make hay while the sun shines.', ko: '해 뜰 때 건초를 말려라.' },
+  { en: 'Even a small star shines in the darkness.', ko: '작은 별도 어둠 속에서는 빛난다.' },
+  { en: 'Without haste, but without rest.', ko: '서두르지 말되, 쉬지도 말라.' },
+  { en: 'Something is better than nothing.', ko: '조금이라도 하는 게 안 하는 것보다 낫다.' },
+  { en: 'Time and tide wait for no man.', ko: '세월은 사람을 기다려 주지 않는다.' },
+  { en: 'Great oaks from little acorns grow.', ko: '큰 참나무도 작은 도토리에서 자란다.' },
+  { en: 'The more you practice, the luckier you get.', ko: '연습할수록 운도 따른다.' },
+  { en: 'Mistakes are the stepping stones to learning.', ko: '실수는 배움으로 가는 징검다리다.' },
+  { en: 'A word a day keeps forgetting away.', ko: '하루 한 단어면 잊어버리지 않는다.' },
 ]
 
-/** 날짜로 고르는 오늘의 한 줄 (하루 동안 같은 문장) */
-export function quoteOfDay(d = new Date()): { en: string; ko: string } {
-  const day = Math.floor((d.getTime() - d.getTimezoneOffset() * 60_000) / 86_400_000)
-  return QUOTES[day % QUOTES.length]
+/** 깨어 있는 시간: 오전 8시~밤 12시대(0시 포함) 17칸. 새벽 1시~8시는 잠자는 시간이라 바뀌지 않는다 */
+const AWAKE_FROM = 8
+const AWAKE_SLOTS = 17
+
+/**
+ * 1시간마다 바뀌는 한 줄. 잠자는 시간(새벽 1시~8시)엔 밤 12시대 문장을 그대로 둔다.
+ * 순서는 섞되(목록 길이와 서로소인 보폭) 한 바퀴 돌 때까지 같은 문장이 다시 나오지 않는다.
+ */
+export function quoteNow(d = new Date()): { en: string; ko: string } {
+  let day = Math.floor((d.getTime() - d.getTimezoneOffset() * 60_000) / 86_400_000)
+  const h = d.getHours()
+  let slot = h - AWAKE_FROM
+  if (h < AWAKE_FROM) {
+    // 0시~7시: 전날의 마지막 칸(밤 12시대)
+    day -= 1
+    slot = AWAKE_SLOTS - 1
+  }
+  const n = QUOTES.length
+  const step = [37, 41, 43, 47, 53].find((p) => n % p !== 0) ?? 1
+  return QUOTES[((day * AWAKE_SLOTS + slot) * step) % n]
+}
+
+/** 다음에 한 줄이 바뀌는 시각까지 남은 ms (잠자는 시간엔 오전 8시까지) */
+export function msToNextQuote(d = new Date()): number {
+  const next = new Date(d)
+  next.setMinutes(0, 0, 0)
+  next.setHours(d.getHours() + 1)
+  if (next.getHours() >= 1 && next.getHours() < AWAKE_FROM) next.setHours(AWAKE_FROM)
+  return Math.max(1000, next.getTime() - d.getTime() + 500)
 }
 
 /** 상황에 맞는 응원 한 줄과 키위 동작 (시간대는 src/lib/slots.ts) */

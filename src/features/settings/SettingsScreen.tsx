@@ -342,6 +342,7 @@ export function SettingsScreen({ onExit }: { onExit: () => void }) {
             </div>
           </Field>
         )}
+        <Toggle icon={Sparkles} label="자연스러운 발음" hint="오픈소스 음성 모델(Kokoro)로 미리 만든 사람 같은 발음을 들려줘요. 미국식이에요. 없는 단어·문장, 영국식을 골랐을 때는 아래 폰 음성으로 읽어요." on={s.naturalVoice !== false} onChange={(v) => update({ naturalVoice: v })} />
         <Field icon={Mic} label="발음 음성" hint="폰에 있는 영어 음성을 자연스러운 순서로 보여 줘요. 「자동」은 가장 자연스러운 음성을 골라요.">
           <VoicePicker value={s.voiceName} rate={s.speechRate} onChange={(v) => update({ voiceName: v })} />
         </Field>

@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { BarChart3, Bell, BookOpenCheck, ChevronRight, Download, Library, Settings as SettingsIcon, ShieldAlert } from 'lucide-react'
 import { Emoji } from '@/components/Emoji'
 import { lines } from '@/components/Lines'
-import { cheer, quoteOfDay } from '@/data/quotes'
+import { cheer, msToNextQuote, quoteNow } from '@/data/quotes'
 import { RankCard } from '@/features/rank/RankScreen'
 import { StartSheet } from '@/features/study/StartSheet'
 import { KiwiStage } from '@/components/KiwiStage'
@@ -65,6 +65,19 @@ export function Home({ go, onStudy, onQuick }: { go: (s: Screen) => void; onStud
   const [unseen, setUnseen] = useState(false)
   // 무대 날씨: 고른 도시의 지금 날씨 · 날마다 무작위 · 끄기 (설정)
   const [sw, setSw] = useState<StageWeather | null>(null)
+  // 한 줄(명언)이 1시간마다 바뀌니, 앱을 켜 둔 채여도 정시에 다시 그린다
+  const [, setHourTick] = useState(0)
+  useEffect(() => {
+    let t: ReturnType<typeof setTimeout>
+    const arm = () => {
+      t = setTimeout(() => {
+        setHourTick((n) => n + 1)
+        arm()
+      }, msToNextQuote())
+    }
+    arm()
+    return () => clearTimeout(t)
+  }, [])
 
   useEffect(() => {
     ;(async () => {
@@ -144,7 +157,7 @@ export function Home({ go, onStudy, onQuick }: { go: (s: Screen) => void; onStud
   const todayRatio = doneToday ? 1 : planned ? (today?.cards ?? 0) / planned : 0
   const goalRatio = d.goal.target ? d.goal.known / d.goal.target : 0
   const goalMonth = new Date(d.s.goalDate + 'T00:00:00')
-  const quote = quoteOfDay()
+  const quote = quoteNow()
   const c = cheer({ allDone: d.due === 0 && newLeft === 0, cardsToday: today?.cards ?? 0, streak, slot: slotAt()?.key ?? null })
   // 오늘 남은 새 단어를 남은 시간대(출근길·점심·퇴근길)에 고르게 나눈다
   const suggested = Math.ceil(newLeft / slotsLeftToday())
@@ -440,34 +453,83 @@ function Ring({ value, done }: { value: number; done: boolean }) {
   )
 }
 
-/** 최근 4주 학습 기록 (일~토). 끝낸 날 = 진한 칸, 조금 한 날 = 옅은 칸 */
+/** 그날까지 이어진 연속 학습 일수 (끝낸 날만) */
+function runOn(days: DayMap, d: Date): number {
+  let n = 0
+  while (days[dayKey(d)]?.done) {
+    n++
+    d = addDays(d, -1)
+  }
+  return n
+}
+
+/** 연속 학습 일수 이정표: 7일마다·30일·50일·100일 → 트로피 */
+const isMilestone = (n: number) => n > 0 && (n % 7 === 0 || n === 30 || n === 50 || n === 100)
+
+/**
+ * 최근 4주 학습 기록 (일~토). 칸마다 3D 아이콘:
+ * 끝낸 날 🔥 · 7일마다(이정표) 🏆 · 조금 한 날 🌱 · 오늘 아직 🎯(흐리게). 안 한 날은 빈칸 (꾸짖지 않음)
+ */
 function StreakGrid({ days }: { days: DayMap }) {
   const today = new Date()
   const end = addDays(today, 6 - today.getDay())
   const cells = Array.from({ length: 28 }, (_, i) => addDays(end, i - 27))
   return (
-    <div className="grid grid-cols-7 gap-2">
-      {['일', '월', '화', '수', '목', '금', '토'].map((w) => (
-        <span key={w} className="text-center text-[11px] text-muted-foreground">
-          {w}
+    <div className="flex flex-col gap-2">
+      <div className="grid grid-cols-7 gap-1.5">
+        {['일', '월', '화', '수', '목', '금', '토'].map((w) => (
+          <span key={w} className="text-center text-[11px] text-muted-foreground">
+            {w}
+          </span>
+        ))}
+        {cells.map((d) => {
+          const rec = days[dayKey(d)]
+          const future = d > today && dayKey(d) !== dayKey(today)
+          const isToday = dayKey(d) === dayKey(today)
+          const icon = future
+            ? null
+            : rec?.done
+              ? isMilestone(runOn(days, d))
+                ? 'trophy'
+                : 'fire'
+              : rec?.cards
+                ? 'seedling'
+                : isToday
+                  ? 'bullseye'
+                  : null
+          return (
+            <span
+              key={dayKey(d)}
+              title={dayKey(d)}
+              className={cn(
+                'relative flex h-10 items-center justify-center rounded-md',
+                future ? 'bg-transparent' : rec?.done ? 'bg-warning/25' : rec?.cards ? 'bg-warning/10' : 'bg-muted',
+                isToday && 'ring-2 ring-foreground/60',
+              )}
+            >
+              {icon ? (
+                <Emoji name={icon} className={cn('size-6', icon === 'bullseye' && 'opacity-40')} />
+              ) : (
+                !future && <span className="text-[10px] text-muted-foreground/50 tabular-nums">{d.getDate()}</span>
+              )}
+            </span>
+          )
+        })}
+      </div>
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-muted-foreground">
+        <span className="flex items-center gap-1">
+          <Emoji name="fire" className="size-3.5" /> 끝낸 날
         </span>
-      ))}
-      {cells.map((d) => {
-        const rec = days[dayKey(d)]
-        const future = d > today
-        const isToday = dayKey(d) === dayKey(today)
-        return (
-          <span
-            key={dayKey(d)}
-            title={dayKey(d)}
-            className={cn(
-              'h-6 rounded-md',
-              future ? 'bg-transparent' : rec?.done ? 'bg-warning' : rec?.cards ? 'bg-warning/30' : 'bg-muted',
-              isToday && 'ring-2 ring-foreground/60',
-            )}
-          />
-        )
-      })}
+        <span className="flex items-center gap-1">
+          <Emoji name="trophy" className="size-3.5" /> 7일마다
+        </span>
+        <span className="flex items-center gap-1">
+          <Emoji name="seedling" className="size-3.5" /> 조금 한 날
+        </span>
+        <span className="flex items-center gap-1">
+          <Emoji name="bullseye" className="size-3.5 opacity-60" /> 오늘
+        </span>
+      </div>
     </div>
   )
 }

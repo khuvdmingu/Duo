@@ -126,8 +126,12 @@ pnpm icons        # 앱 아이콘 다시 만들기 → public/
 ```
 
 안드로이드 앱은 Capacitor 9 로 감쌌다 (`android/`). 웹 코드를 고친 뒤 `pnpm build && pnpm exec cap sync android`.
-앱 아이콘을 바꾸면 `pnpm icons` 가 웹·안드로이드 아이콘을 함께 다시 만든다.
-발음은 웹에서는 Web Speech API, 앱에서는 폰 TTS 엔진 플러그인을 쓴다 (`src/speech/tts.ts`).
+웹 아이콘은 `pnpm icons`, 안드로이드 홈 화면 아이콘 4종(키위 머리띠·번쩍, Clawd 머리띠·번쩍)은 `python scripts/app-icons.py ../duo-assets/icon-2026-12-07` 로 만든다. 설정 「앱 아이콘」이 AndroidManifest 의 activity-alias 하나만 켠다.
+
+### 자연스러운 발음
+- 컴에서 [Kokoro-82M](https://huggingface.co/hexgrad/Kokoro-82M)(Apache-2.0, kokoro-js)으로 미리 만든 음성(opus)을 앱에 넣는다. 목소리는 미국식 af_heart.
+- 만들기: `work/duo-assets/tts` 에서 `node gen.mjs words` · `node gen.mjs sentences` (이미 만든 건 건너뜀) → `node scripts/audio-index.mjs ../duo-assets/tts` 가 `public/audio/{w,s}` 로 복사하고 `public/audio/index.json` 을 만든다.
+- 파일 이름은 글의 해시(`src/speech/audioKey.ts`, gen.mjs 와 같은 셈). 목록에 없는 글·영국식 억양·설정에서 끈 경우는 폰 음성(Web Speech API / 폰 TTS 엔진)으로 읽는다 (`src/speech/tts.ts`, `natural.ts`).
 
 ### 폴더
 
