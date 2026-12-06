@@ -128,7 +128,47 @@ const words = [...seen.values()].map((w) => {
   }
 })
 
-const version = `${words.length}-${lexicon.size}-${hashRank(JSON.stringify(words.map((w) => [w.id, w.senses, w.examples, w.tags, w.motion, w.img, w.etym, w.family, w.irr, w.syn, w.ant])))}`
+// 유의어·반의어 칩 옆에 붙일 짧은 한글 뜻 (12/7)
+//   단어장에 있는 말: 그 단어 첫 뜻의 첫 토막 (품사가 같은 줄을 먼저)
+//   없는 말(구·파생어): data/lexicon/syn-gloss.txt 「말|뜻」
+const GLOSS = new Map()
+const glossFile = path.join(ROOT, 'data', 'lexicon', 'syn-gloss.txt')
+if (fs.existsSync(glossFile))
+  for (const line of fs.readFileSync(glossFile, 'utf8').split(/\r?\n/)) {
+    const [t, ko] = line.split('|').map((x) => x?.trim())
+    if (t && ko) GLOSS.set(t, ko)
+  }
+const shortKo = (ko) => ko.split(/[,;]/)[0].replace(/\([^)]*\)/g, '').replace(/\s+/g, ' ').trim()
+const byLemma = new Map()
+for (const w of words) if (w.senses?.length) (byLemma.get(w.lemma) ?? byLemma.set(w.lemma, []).get(w.lemma)).push(w)
+// 짝마다 정한 뜻: data/lexicon/syn-gloss-pair.txt 「말|표제어|뜻」 (반의어는 표제어 앞에 ↔)
+//   단어장 뜻의 품사가 그 짝과 안 맞을 때 쓴다 (choose 옆 pick = 고르다)
+const PAIR = new Map()
+const pairFile = path.join(ROOT, 'data', 'lexicon', 'syn-gloss-pair.txt')
+if (fs.existsSync(pairFile))
+  for (const line of fs.readFileSync(pairFile, 'utf8').split(/\r?\n/)) {
+    const [t, head, ko] = line.split('|').map((x) => x?.trim())
+    if (t && head && ko) PAIR.set(`${head.replace(/^↔/, '')}>${t}`, ko)
+  }
+// 품사가 맞는 뜻을 먼저 (choose 의 pick 은 명사 「선택」이 아니라 동사 「고르다」)
+function glossOf(term, pos, head) {
+  const pair = PAIR.get(`${head}>${term}`)
+  if (pair) return pair
+  const senses = (byLemma.get(term) ?? []).flatMap((r) => r.senses.map((s, i) => ({ ko: s.ko, pos: s.pos ?? (i === 0 ? r.pos?.[0] : undefined) })))
+  const same = senses.find((s) => s.pos === pos)
+  if (same) return shortKo(same.ko)
+  return GLOSS.get(term) ?? (senses[0] ? shortKo(senses[0].ko) : '')
+}
+let glossMiss = 0
+for (const w of words) {
+  // 유의어·반의어는 대표 뜻 기준이라 대표 뜻의 품사로 맞춘다
+  const pos = w.senses?.[0]?.pos ?? w.pos?.[0]
+  if (w.syn) w.synKo = w.syn.map((t) => glossOf(t, pos, w.lemma) || (glossMiss++, ''))
+  if (w.ant) w.antKo = w.ant.map((t) => glossOf(t, pos, w.lemma) || (glossMiss++, ''))
+}
+if (glossMiss) console.log(`[build-words] 유의어·반의어 뜻 없음 ${glossMiss}개 (data/lexicon/syn-gloss.txt 에 채우기)`)
+
+const version = `${words.length}-${lexicon.size}-${hashRank(JSON.stringify(words.map((w) => [w.id, w.senses, w.examples, w.tags, w.motion, w.img, w.etym, w.family, w.irr, w.syn, w.ant, w.synKo, w.antKo])))}`
 fs.writeFileSync(OUT, JSON.stringify({ version, words }))
 const withContent = words.filter((w) => w.senses?.length).length
 console.log(`[build-words] 단어 ${words.length}개 (뜻 있음 ${withContent}개) → src/data/oxford.generated.json`)

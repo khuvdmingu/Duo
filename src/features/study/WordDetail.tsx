@@ -204,26 +204,26 @@ export function WordDetail({ word, exampleIndex = 0, allExamples = false }: { wo
 export function SynAnt({ word }: { word: Word }) {
   return (
     <div className="flex flex-col gap-2 text-[14px]">
-      {!!word.syn?.length && (
-        <div className="flex flex-wrap items-center gap-1.5">
-          <span className="mr-1 text-xs font-semibold text-success">≈ 비슷한 말</span>
-          {word.syn.map((s) => (
-            <span key={s} className="rounded-full bg-success-soft px-2.5 py-0.5 font-word text-[14px] text-success">
-              {s}
-            </span>
-          ))}
-        </div>
-      )}
-      {!!word.ant?.length && (
-        <div className="flex flex-wrap items-center gap-1.5">
-          <span className="mr-1 text-xs font-semibold text-danger">↔ 반대말</span>
-          {word.ant.map((s) => (
-            <span key={s} className="rounded-full bg-danger-soft px-2.5 py-0.5 font-word text-[14px] text-danger">
-              {s}
-            </span>
-          ))}
-        </div>
-      )}
+      {!!word.syn?.length && <SynRow label="≈ 비슷한 말" terms={word.syn} glosses={word.synKo} tone="success" />}
+      {!!word.ant?.length && <SynRow label="↔ 반대말" terms={word.ant} glosses={word.antKo} tone="danger" />}
+    </div>
+  )
+}
+
+/** 칩마다 말 + 짧은 한글 뜻 (12/7: 뜻을 몰라서 비슷한 말이 도움이 안 되던 문제) */
+function SynRow({ label, terms, glosses, tone }: { label: string; terms: string[]; glosses?: string[]; tone: 'success' | 'danger' }) {
+  return (
+    <div className="flex flex-wrap items-center gap-1.5">
+      <span className={`mr-1 text-xs font-semibold ${tone === 'success' ? 'text-success' : 'text-danger'}`}>{label}</span>
+      {terms.map((t, i) => (
+        <span
+          key={t}
+          className={`inline-flex items-baseline gap-1.5 rounded-full px-2.5 py-0.5 ${tone === 'success' ? 'bg-success-soft text-success' : 'bg-danger-soft text-danger'}`}
+        >
+          <span className="font-word text-[14px]">{t}</span>
+          {glosses?.[i] && <span className="text-[12px] text-foreground/70">{glosses[i]}</span>}
+        </span>
+      ))}
     </div>
   )
 }
