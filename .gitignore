@@ -12,3 +12,5 @@ data/raw/
 src/data/oxford.generated.json
 data/todo/
 data/lexicon/*.lock
+# 에이전트 중간 결과 (단어 DB 에 넣은 뒤에는 필요 없음)
+data/inbox/scenes/
