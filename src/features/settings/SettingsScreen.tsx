@@ -1,17 +1,16 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { TopBar } from '@/components/TopBar'
-import { db, setKV } from '@/db/db'
+import { setKV } from '@/db/db'
 import { LEVELS, type Level, type Settings } from '@/data/types'
 import { cn } from '@/lib/utils'
 import { getSettings } from '@/srs/session'
+import { BackupPanel } from './BackupPanel'
 import { cancelDailyReminder, remindersSupported, scheduleDailyReminder } from '@/native/reminder'
 
 export function SettingsScreen({ onExit }: { onExit: () => void }) {
   const [s, setS] = useState<Settings | null>(null)
-  const [msg, setMsg] = useState('')
-  const file = useRef<HTMLInputElement>(null)
 
   useEffect(() => {
     void getSettings().then(setS)
@@ -30,41 +29,6 @@ export function SettingsScreen({ onExit }: { onExit: () => void }) {
       else await cancelDailyReminder()
     }
     onExit()
-  }
-
-  // 데이터는 이 기기 브라우저에만 있으니 가끔 백업 파일로 내려받는다
-  async function exportBackup() {
-    const data = {
-      version: 1,
-      at: new Date().toISOString(),
-      words: await db.words.toArray(),
-      cards: await db.cards.toArray(),
-      logs: await db.logs.toArray(),
-      kv: await db.kv.toArray(),
-    }
-    const blob = new Blob([JSON.stringify(data)], { type: 'application/json' })
-    const a = document.createElement('a')
-    a.href = URL.createObjectURL(blob)
-    a.download = `duo-backup-${data.at.slice(0, 10)}.json`
-    a.click()
-    URL.revokeObjectURL(a.href)
-  }
-
-  async function importBackup(f: File) {
-    const data = JSON.parse(await f.text())
-    const revive = (c: { fsrs: { dueAt: string; lastReviewAt: string | null } }) => ({
-      ...c,
-      fsrs: { ...c.fsrs, dueAt: new Date(c.fsrs.dueAt), lastReviewAt: c.fsrs.lastReviewAt ? new Date(c.fsrs.lastReviewAt) : null },
-    })
-    await db.transaction('rw', db.words, db.cards, db.logs, db.kv, async () => {
-      await Promise.all([db.words.clear(), db.cards.clear(), db.logs.clear(), db.kv.clear()])
-      await db.words.bulkAdd(data.words)
-      await db.cards.bulkAdd(data.cards.map(revive))
-      await db.logs.bulkAdd(data.logs)
-      await db.kv.bulkAdd(data.kv)
-    })
-    setMsg('백업을 불러왔습니다.')
-    setS(await getSettings())
   }
 
   return (
@@ -141,17 +105,8 @@ export function SettingsScreen({ onExit }: { onExit: () => void }) {
         <Field label={`발음 속도 ${s.speechRate.toFixed(1)}배`}>
           <input type="range" min={0.6} max={1.2} step={0.1} value={s.speechRate} onChange={(e) => update({ speechRate: Number(e.target.value) })} className="w-full accent-[var(--primary)]" />
         </Field>
-        <Field label="백업" hint="학습 기록은 이 기기에만 저장됩니다. 가끔 내려받아 두세요.">
-          <div className="grid grid-cols-2 gap-2">
-            <Button variant="outline" onClick={exportBackup}>
-              내려받기
-            </Button>
-            <Button variant="outline" onClick={() => file.current?.click()}>
-              불러오기
-            </Button>
-          </div>
-          <input ref={file} type="file" accept="application/json" hidden onChange={(e) => e.target.files?.[0] && importBackup(e.target.files[0])} />
-          {msg && <p className="text-sm text-success">{msg}</p>}
+        <Field label="학습 기록 백업" hint="기록은 이 기기에만 저장됩니다">
+          <BackupPanel onRestored={() => void getSettings().then(setS)} />
         </Field>
       </div>
       <div className="action-bar sticky bottom-0 bg-background/90 backdrop-blur">

@@ -1,0 +1,250 @@
+import { Capacitor } from '@capacitor/core'
+import { Directory, Encoding, Filesystem } from '@capacitor/filesystem'
+import { Share } from '@capacitor/share'
+import Dexie from 'dexie'
+import { db, getKV, setKV, type KV } from '@/db/db'
+import type { CardRow, LogRow, Word } from '@/data/types'
+
+/*
+ * 학습 기록 백업 (세 겹)
+ * 1. 자동 백업: 학습을 끝낼 때마다(+ 하루 한 번 앱을 열 때)
+ *    - 앱: 폰의 문서/Duo/auto 폴더에 날짜별 파일, 최근 14일치. 앱을 지워도 남는다.
+ *    - 웹: 브라우저 안 별도 저장소에 최근 3개 (브라우저 데이터를 지우면 함께 사라짐)
+ * 2. 내보내기: 앱은 공유 창(구글 드라이브·카톡 등), 웹은 파일 내려받기
+ * 3. 복원: 복원 직전 상태를 먼저 자동 저장하고, 내용(날짜·단어·기록 수)을 확인받은 뒤 바꾼다
+ */
+
+export const APP_ID = 'duo-vocab'
+export const BACKUP_VERSION = 2
+const KEEP_NATIVE = 14
+const KEEP_WEB = 3
+const AUTO_DIR = 'Duo/auto'
+const EXPORT_DIR = 'Duo'
+
+export interface BackupFile {
+  app: typeof APP_ID
+  version: number
+  at: string
+  counts: { words: number; cards: number; logs: number }
+  words: Word[]
+  cards: CardRow[]
+  logs: LogRow[]
+  kv: KV[]
+}
+
+export interface BackupSummary {
+  at: string
+  words: number
+  learned: number
+  logs: number
+}
+
+const native = () => Capacitor.isNativePlatform()
+
+function stamp(d = new Date()) {
+  const p = (n: number) => String(n).padStart(2, '0')
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`
+}
+
+function stampTime(d = new Date()) {
+  const p = (n: number) => String(n).padStart(2, '0')
+  return `${stamp(d)}-${p(d.getHours())}${p(d.getMinutes())}`
+}
+
+export async function snapshot(): Promise<BackupFile> {
+  return db.transaction('r', db.words, db.cards, db.logs, db.kv, async () => {
+    const [words, cards, logs, kv] = await Promise.all([db.words.toArray(), db.cards.toArray(), db.logs.toArray(), db.kv.toArray()])
+    return {
+      app: APP_ID,
+      version: BACKUP_VERSION,
+      at: new Date().toISOString(),
+      counts: { words: words.length, cards: cards.length, logs: logs.length },
+      words,
+      cards,
+      logs,
+      kv,
+    }
+  })
+}
+
+/** 파일 내용을 확인한다. 이 앱의 백업이 아니거나 깨졌으면 한국어 오류를 던진다 */
+export function validate(raw: unknown): BackupFile {
+  const x = raw as Partial<BackupFile>
+  if (!x || typeof x !== 'object') throw new Error('백업 파일을 읽을 수 없습니다.')
+  if (x.app && x.app !== APP_ID) throw new Error('Duo 단어 앱의 백업 파일이 아닙니다.')
+  for (const k of ['words', 'cards', 'logs', 'kv'] as const) {
+    if (!Array.isArray(x[k])) throw new Error(`백업 파일에 ${k} 가 없습니다. 깨진 파일일 수 있습니다.`)
+  }
+  if ((x.version ?? 1) > BACKUP_VERSION) throw new Error('더 새 버전 앱에서 만든 백업입니다. 앱을 먼저 업데이트하세요.')
+  return {
+    app: APP_ID,
+    version: x.version ?? 1,
+    at: x.at ?? '',
+    counts: { words: x.words!.length, cards: x.cards!.length, logs: x.logs!.length },
+    words: x.words!,
+    cards: x.cards!,
+    logs: x.logs!,
+    kv: x.kv!,
+  }
+}
+
+export function summarize(b: BackupFile): BackupSummary {
+  return {
+    at: b.at,
+    words: b.words.length,
+    learned: b.words.filter((w) => w.status !== 'new').length,
+    logs: b.logs.length,
+  }
+}
+
+function reviveCards(cards: CardRow[]): CardRow[] {
+  return cards.map((c) => {
+    const f = c.fsrs as unknown as { dueAt: string | Date; lastReviewAt: string | Date | null }
+    return {
+      ...c,
+      fsrs: { ...c.fsrs, dueAt: new Date(f.dueAt), lastReviewAt: f.lastReviewAt ? new Date(f.lastReviewAt) : null },
+    } as CardRow
+  })
+}
+
+/** 복원: 지금 상태를 먼저 따로 저장해 두고 전부 바꾼다 */
+export async function restore(b: BackupFile): Promise<void> {
+  await autoBackup('before-restore')
+  await db.transaction('rw', db.words, db.cards, db.logs, db.kv, async () => {
+    await Promise.all([db.words.clear(), db.cards.clear(), db.logs.clear(), db.kv.clear()])
+    await db.words.bulkAdd(b.words)
+    await db.cards.bulkAdd(reviveCards(b.cards))
+    await db.logs.bulkAdd(b.logs)
+    await db.kv.bulkAdd(b.kv)
+  })
+  await setKV('lastRestoreAt', Date.now())
+}
+
+/* ---------------- 자동 백업 ---------------- */
+
+// 웹: 학습 DB 와 따로 둔 저장소 (학습 DB 가 꼬여도 남도록)
+class WebBackupDB extends Dexie {
+  snaps!: Dexie.Table<{ id: string; at: number; data: string }, string>
+  constructor() {
+    super('duo-vocab-backups')
+    this.version(1).stores({ snaps: 'id, at' })
+  }
+}
+let webDb: WebBackupDB | null = null
+const wdb = () => (webDb ??= new WebBackupDB())
+
+export type AutoReason = 'daily' | 'session' | 'before-restore'
+
+export async function autoBackup(reason: AutoReason = 'session'): Promise<void> {
+  try {
+    const b = await snapshot()
+    if (!b.logs.length && !b.words.some((w) => w.status === 'learning' || w.status === 'known')) return // 아직 학습 기록이 없으면 건너뜀
+    const data = JSON.stringify(b)
+    const name = reason === 'before-restore' ? `duo-before-restore-${stampTime()}.json` : `duo-auto-${stamp()}.json`
+    if (native()) {
+      await Filesystem.writeFile({ path: `${AUTO_DIR}/${name}`, data, directory: Directory.Documents, encoding: Encoding.UTF8, recursive: true })
+      const list = await listAutoBackups()
+      for (const old of list.filter((x) => x.name.startsWith('duo-auto-')).slice(KEEP_NATIVE)) {
+        await Filesystem.deleteFile({ path: `${AUTO_DIR}/${old.name}`, directory: Directory.Documents }).catch(() => {})
+      }
+    } else {
+      await wdb().snaps.put({ id: name, at: Date.now(), data })
+      const all = await wdb().snaps.orderBy('at').reverse().toArray()
+      const autos = all.filter((s) => s.id.startsWith('duo-auto-'))
+      const extra = [...autos.slice(KEEP_WEB), ...all.filter((s) => s.id.startsWith('duo-before-restore-')).slice(KEEP_WEB)]
+      await wdb().snaps.bulkDelete(extra.map((s) => s.id))
+    }
+    await setKV('lastAutoBackupAt', Date.now())
+  } catch (e) {
+    console.warn('자동 백업 실패', e)
+    await setKV('lastAutoBackupError', String(e))
+  }
+}
+
+/** 하루에 한 번: 앱을 열었을 때 오늘 자동 백업이 없으면 만든다 */
+export async function autoBackupIfDue(): Promise<void> {
+  const last = await getKV<number>('lastAutoBackupAt', 0)
+  if (stamp(new Date(last)) !== stamp()) await autoBackup('daily')
+}
+
+export interface AutoBackupEntry {
+  name: string
+  at: number
+}
+
+/** 최신순 */
+export async function listAutoBackups(): Promise<AutoBackupEntry[]> {
+  if (native()) {
+    try {
+      const r = await Filesystem.readdir({ path: AUTO_DIR, directory: Directory.Documents })
+      return r.files
+        .filter((f) => f.name.endsWith('.json'))
+        .map((f) => ({ name: f.name, at: Number(f.mtime) || 0 }))
+        .sort((a, b) => b.name.localeCompare(a.name) || b.at - a.at)
+    } catch {
+      return []
+    }
+  }
+  return (await wdb().snaps.orderBy('at').reverse().toArray()).map((s) => ({ name: s.id, at: s.at }))
+}
+
+export async function readAutoBackup(name: string): Promise<BackupFile> {
+  if (native()) {
+    const r = await Filesystem.readFile({ path: `${AUTO_DIR}/${name}`, directory: Directory.Documents, encoding: Encoding.UTF8 })
+    return validate(JSON.parse(String(r.data)))
+  }
+  const s = await wdb().snaps.get(name)
+  if (!s) throw new Error('백업을 찾을 수 없습니다.')
+  return validate(JSON.parse(s.data))
+}
+
+/* ---------------- 내보내기 ---------------- */
+
+export async function exportBackup(): Promise<string> {
+  const b = await snapshot()
+  const data = JSON.stringify(b)
+  const name = `duo-backup-${stampTime()}.json`
+  if (native()) {
+    const w = await Filesystem.writeFile({ path: `${EXPORT_DIR}/${name}`, data, directory: Directory.Documents, encoding: Encoding.UTF8, recursive: true })
+    await setKV('lastExportAt', Date.now())
+    try {
+      await Share.share({ title: 'Duo 단어 백업', text: `학습 기록 백업 (${stamp()})`, files: [w.uri], dialogTitle: '백업 파일 보내기' })
+    } catch {
+      // 공유 창을 닫아도 파일은 문서/Duo 에 남아 있다
+    }
+    return `문서/Duo/${name}`
+  }
+  const blob = new Blob([data], { type: 'application/json' })
+  const a = document.createElement('a')
+  a.href = URL.createObjectURL(blob)
+  a.download = name
+  document.body.appendChild(a)
+  a.click()
+  a.remove()
+  setTimeout(() => URL.revokeObjectURL(a.href), 5_000)
+  await setKV('lastExportAt', Date.now())
+  return name
+}
+
+export async function readBackupFile(f: File): Promise<BackupFile> {
+  let raw: unknown
+  try {
+    raw = JSON.parse(await f.text())
+  } catch {
+    throw new Error('JSON 파일이 아닙니다. Duo 백업 파일(.json)을 고르세요.')
+  }
+  return validate(raw)
+}
+
+/** 웹: 저장 공간이 부족해도 브라우저가 기록을 지우지 않도록 요청 */
+export async function requestPersistentStorage(): Promise<boolean> {
+  if (native() || !navigator.storage?.persist) return true
+  try {
+    return (await navigator.storage.persisted()) || (await navigator.storage.persist())
+  } catch {
+    return false
+  }
+}
+
+export const backupLocation = () =>
+  native() ? `폰의 문서/Duo/auto 폴더 (최근 ${KEEP_NATIVE}일치, 앱을 지워도 남음)` : `이 브라우저 안 (최근 ${KEEP_WEB}개, 브라우저 데이터를 지우면 함께 사라짐)`

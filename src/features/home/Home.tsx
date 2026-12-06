@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { BarChart3, BookOpenCheck, Filter, Flame, Gauge, Plus, Settings as SettingsIcon } from 'lucide-react'
+import { BarChart3, BookOpenCheck, Download, Filter, Flame, Gauge, Plus, Settings as SettingsIcon, ShieldAlert } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Progress } from '@/components/ui/progress'
@@ -10,6 +10,9 @@ import { computeGoal, dailyNewTarget, type GoalProgress } from '@/srs/progress'
 import { dueCount, getSettings, introducedToday } from '@/srs/session'
 import { addDays, dayKey, getDays, streakOf, type DayMap } from '@/srs/streak'
 import { scheduleDailyReminder } from '@/native/reminder'
+import { checkForUpdate, type UpdateInfo } from '@/native/update'
+import { exportBackup } from '@/backup/backup'
+import { db } from '@/db/db'
 
 export type Screen = 'home' | 'study' | 'placement' | 'screening' | 'add' | 'settings' | 'stats'
 
@@ -23,10 +26,14 @@ interface HomeData {
   days: DayMap
   best: number
   lastPlacement: PlacementResult | null
+  /** 마지막 내보내기 뒤 지난 날 (기록이 쌓였을 때만) */
+  backupDays: number | null
 }
 
 export function Home({ go }: { go: (s: Screen) => void }) {
   const [d, setD] = useState<HomeData | null>(null)
+  const [update, setUpdate] = useState<UpdateInfo | null>(null)
+  const [backupMsg, setBackupMsg] = useState('')
 
   useEffect(() => {
     ;(async () => {
@@ -40,7 +47,11 @@ export function Home({ go }: { go: (s: Screen) => void }) {
         getKV<number>('bestStreak', 0),
         getKV<PlacementResult[]>('placements', []),
       ])
-      setD({ s, goal, due, newToday, newTarget: nt.value, tooMuch: nt.tooMuch, days, best, lastPlacement: placements.at(-1) ?? null })
+      const lastExport = await getKV<number>('lastExportAt', 0)
+      const logCount = await db.logs.count()
+      const backupDays = logCount >= 30 ? Math.floor((Date.now() - (lastExport || 0)) / 86_400_000) : null
+      setD({ s, goal, due, newToday, newTarget: nt.value, tooMuch: nt.tooMuch, days, best, lastPlacement: placements.at(-1) ?? null, backupDays })
+      void checkForUpdate().then(setUpdate)
       if (s.reminderOn) void scheduleDailyReminder(s.reminderTime, due, !!days[dayKey()]?.done).catch(() => {})
     })()
   }, [])
@@ -74,6 +85,29 @@ export function Home({ go }: { go: (s: Screen) => void }) {
       </header>
 
       <div className="flex flex-1 flex-col gap-3 px-4 pb-4">
+        {update && (
+          <a
+            href={update.url}
+            target="_blank"
+            rel="noopener"
+            className="flex items-center gap-3 rounded-lg border border-primary/50 bg-secondary px-4 py-3 text-sm text-secondary-foreground"
+          >
+            <Download className="size-5 shrink-0" />
+            <span className="flex-1">새 버전 {update.tag} 이 나왔어요. 눌러서 받은 뒤 덮어 설치하면 기록은 그대로 남습니다.</span>
+          </a>
+        )}
+        {d.backupDays !== null && d.backupDays >= 14 && !backupMsg && (
+          <button
+            onClick={() => void exportBackup().then((n) => setBackupMsg(`내보냈습니다: ${n}`))}
+            className="flex items-center gap-3 rounded-lg border border-warning/50 px-4 py-3 text-left text-sm"
+          >
+            <ShieldAlert className="size-5 shrink-0 text-warning" />
+            <span className="flex-1">
+              {d.backupDays > 3650 ? '아직 학습 기록을 내보낸 적이 없어요.' : `학습 기록을 내보낸 지 ${d.backupDays}일 지났어요.`} 눌러서 구글 드라이브 등에 보관하세요.
+            </span>
+          </button>
+        )}
+        {backupMsg && <p className="text-sm text-success">{backupMsg}</p>}
         {/* 오늘 */}
         <Card>
           <CardContent className="flex items-center gap-4 pt-4">

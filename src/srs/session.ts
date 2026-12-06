@@ -71,6 +71,7 @@ export async function pickNewWords(n: number): Promise<Word[]> {
   const picked: Word[] = []
   for (const w of pool) {
     if (picked.length >= n) break
+    if (!w.ko) continue // 뜻이 아직 없는 단어는 기다린다
     if (picked.some((p) => confusable(p, w))) continue
     picked.push(w)
   }

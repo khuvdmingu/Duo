@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
-import { ensureSeed } from '@/data/load'
+import { ensureOxford, ensureSeed } from '@/data/load'
+import { autoBackupIfDue, requestPersistentStorage } from '@/backup/backup'
 import { AddWord } from '@/features/add/AddWord'
 import { CheckScreen } from '@/features/check/CheckScreen'
 import { Home, type Screen } from '@/features/home/Home'
@@ -14,7 +15,11 @@ export default function App() {
   const [homeKey, setHomeKey] = useState(0)
 
   useEffect(() => {
-    void ensureSeed().then(() => setReady(true))
+    void ensureSeed().then(ensureOxford).then(() => {
+      setReady(true)
+      void requestPersistentStorage()
+      void autoBackupIfDue()
+    })
   }, [])
 
   const home = () => {

@@ -5,18 +5,21 @@
   "type": "module",
   "description": "DET 대비 개인용 단어 앱 (PWA)",
   "scripts": {
-    "dev": "vite --host",
-    "build": "tsc -b && vite build",
+    "dev": "node scripts/build-words.mjs && vite --host",
+    "build": "node scripts/build-words.mjs && tsc -b && vite build",
     "preview": "vite preview --host",
-    "typecheck": "tsc -b",
+    "typecheck": "node scripts/build-words.mjs && tsc -b",
     "pseudowords": "node scripts/make-pseudowords.mjs",
-    "icons": "node scripts/make-icons.mjs"
+    "icons": "node scripts/make-icons.mjs",
+    "words": "node scripts/build-words.mjs"
   },
   "dependencies": {
     "@capacitor-community/text-to-speech": "^8.0.2",
     "@capacitor/android": "^9.1.0",
     "@capacitor/core": "^9.1.0",
+    "@capacitor/filesystem": "^9.0.0",
     "@capacitor/local-notifications": "^9.0.0",
+    "@capacitor/share": "^9.0.2",
     "@fontsource/atkinson-hyperlegible": "^5.3.0",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",

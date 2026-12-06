@@ -1,5 +1,5 @@
 import { db, getKV, setKV } from '@/db/db'
-import { DEFAULT_SETTINGS, type Level, type Word } from './types'
+import { DEFAULT_SETTINGS, type Example, type Level, type Word } from './types'
 import { SEED, SEED_VERSION } from './seed'
 import { basePriority } from '@/srs/progress'
 
@@ -7,7 +7,7 @@ import { basePriority } from '@/srs/progress'
 export function parseSenses(text: string, pos: string): { ko: string; moreSenses?: Word['moreSenses'] } {
   const parts = text.split(';').map((s) => s.trim()).filter(Boolean)
   const senses = parts.map((p) => {
-    const m = p.match(/^(n|v|adj|adv|prep|conj|phr):\s*(.+)$/)
+    const m = p.match(/^(n|v|adj|adv|prep|conj|pron|det|exclam|num|phr):\s*(.+)$/)
     return m ? { pos: m[1], ko: m[2] } : { pos, ko: p }
   })
   const [first, ...rest] = senses
@@ -77,4 +77,78 @@ export function markTarget(sentence: string, lemma: string): string {
   const stem = lemma.toLowerCase().replace(/e$/, '')
   const re = new RegExp(`\\b(${stem.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}[a-z]*)\\b`, 'i')
   return re.test(sentence) ? sentence.replace(re, '[$1]') : sentence
+}
+
+/* ---------------- Oxford 5000 ---------------- */
+
+interface OxWord {
+  id: string
+  lemma: string
+  pos: string[]
+  level: Level
+  list: '3000' | '5000'
+  note?: string
+  rank: number
+  senses?: string
+  example?: string
+  exampleKo?: string
+}
+
+let oxLoading: Promise<void> | null = null
+
+/**
+ * 빌드할 때 만든 Oxford 단어 파일(oxford.generated.json)을 DB 에 넣는다.
+ * 이미 있는 단어는 수준·뜻·예문만 고치고 진도(상태·카드)는 그대로 둔다.
+ */
+export function ensureOxford(): Promise<void> {
+  oxLoading ??= (async () => {
+    const mod = (await import('./oxford.generated.json')) as unknown as { default: { version: string; words: OxWord[] } }
+    const data = mod.default
+    if (!data.words?.length) return
+    if ((await getKV<string>('oxfordVersion', '')) === data.version) return
+    const now = Date.now()
+    await db.transaction('rw', db.words, db.kv, async () => {
+      const existing = new Map((await db.words.bulkGet(data.words.map((w) => w.id))).filter(Boolean).map((w) => [w!.id, w!]))
+      const adds: Word[] = []
+      for (const o of data.words) {
+        const pos = o.pos[0]
+        const content = o.senses ? parseSenses(o.senses, pos) : null
+        const ex: Example[] = o.example ? [{ en: o.example, ko: o.exampleKo || undefined }] : []
+        const old = existing.get(o.id)
+        if (old) {
+          const keepUser = old.examples.filter((e) => !ex.some((x) => x.en === e.en))
+          await db.words.update(o.id, {
+            level: o.level,
+            source: old.source === 'user' ? 'user' : 'oxford',
+            // 아직 안 배운 시작용 단어는 Oxford 단어와 같은 순서 규칙(수준별로 고르게 섞음)을 따른다
+            ...(old.status === 'new' && old.source === 'seed' ? { priority: basePriority(o.level, o.rank, DEFAULT_SETTINGS.goalLevels) } : {}),
+            // 직접 적은 뜻은 덮어쓰지 않는다
+            ...(content && !(old.source === 'user' && old.ko) ? content : {}),
+            examples: content ? [...(old.source === 'seed' ? [] : keepUser), ...ex] : old.examples,
+          })
+        } else {
+          adds.push({
+            id: o.id,
+            lemma: o.lemma,
+            pos,
+            level: o.level,
+            ko: content?.ko ?? '',
+            moreSenses: content?.moreSenses,
+            examples: ex,
+            source: 'oxford',
+            status: 'new',
+            priority: basePriority(o.level, o.rank, DEFAULT_SETTINGS.goalLevels),
+            addedAt: now,
+          })
+        }
+      }
+      if (adds.length) await db.words.bulkAdd(adds)
+      // 시작용 단어 중 Oxford 에 품사만 다르게 들어 있는 것(force#v ↔ force#n)은 아직 안 배웠으면 겹치지 않게 뺀다
+      const oxLemmas = new Set(data.words.map((w) => w.lemma))
+      const dupSeeds = (await db.words.where('source').equals('seed').toArray()).filter((w) => oxLemmas.has(w.lemma) && w.status === 'new')
+      for (const w of dupSeeds) await db.words.update(w.id, { status: 'suspended' })
+      await setKV('oxfordVersion', data.version)
+    })
+  })()
+  return oxLoading
 }

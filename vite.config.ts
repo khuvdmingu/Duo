@@ -34,6 +34,8 @@ export default defineConfig({
       workbox: {
         // 글꼴은 조각이 많아서 미리 받지 않고, 쓸 때 받아 캐시에 둔다
         globPatterns: ['**/*.{js,css,html,svg,png,json}'],
+        // 단어 파일이 커서(약 1MB) 기본 한도 2MB 를 넉넉히 늘린다
+        maximumFileSizeToCacheInBytes: 6 * 1024 * 1024,
         runtimeCaching: [
           {
             urlPattern: ({ url }) => url.pathname.endsWith('.woff2'),

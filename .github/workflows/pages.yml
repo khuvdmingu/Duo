@@ -27,6 +27,8 @@ jobs:
           node-version: 24
       - run: npm install -g pnpm@11.25.0
       - run: pnpm install --frozen-lockfile
+      # Oxford PDF 에서 단어 목록을 뽑는 데 쓴다 (수준 분류는 저장소에 넣지 않고 빌드 때 받는다)
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq poppler-utils
       - run: pnpm build
         env:
           DUO_BASE: /Duo/

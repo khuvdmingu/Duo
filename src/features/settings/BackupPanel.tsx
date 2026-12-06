@@ -1,0 +1,124 @@
+import { useEffect, useRef, useState } from 'react'
+import { DatabaseBackup, FileUp, History, Share2 } from 'lucide-react'
+import { Button } from '@/components/ui/button'
+import { getKV } from '@/db/db'
+import {
+  autoBackup,
+  backupLocation,
+  exportBackup,
+  listAutoBackups,
+  readAutoBackup,
+  readBackupFile,
+  restore,
+  summarize,
+  type AutoBackupEntry,
+  type BackupFile,
+} from '@/backup/backup'
+
+const fmt = (ms: number) =>
+  ms ? new Date(ms).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : '없음'
+
+export function BackupPanel({ onRestored }: { onRestored: () => void }) {
+  const [lastAuto, setLastAuto] = useState(0)
+  const [lastExport, setLastExport] = useState(0)
+  const [autos, setAutos] = useState<AutoBackupEntry[]>([])
+  const [showAutos, setShowAutos] = useState(false)
+  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null)
+  const [busy, setBusy] = useState(false)
+  const file = useRef<HTMLInputElement>(null)
+
+  const refresh = async () => {
+    setLastAuto(await getKV<number>('lastAutoBackupAt', 0))
+    setLastExport(await getKV<number>('lastExportAt', 0))
+    setAutos(await listAutoBackups())
+  }
+  useEffect(() => {
+    void refresh()
+  }, [])
+
+  async function run(fn: () => Promise<void>) {
+    setBusy(true)
+    setMsg(null)
+    try {
+      await fn()
+    } catch (e) {
+      setMsg({ ok: false, text: e instanceof Error ? e.message : String(e) })
+    } finally {
+      setBusy(false)
+      void refresh()
+    }
+  }
+
+  /** 복원 전에 무엇으로 바뀌는지 보여 주고 확인받는다 */
+  async function confirmRestore(b: BackupFile, label: string) {
+    const s = summarize(b)
+    const when = s.at ? new Date(s.at).toLocaleString('ko-KR') : '날짜 모름'
+    const ok = window.confirm(
+      `${label}\n\n만든 때: ${when}\n배운 단어: ${s.learned}개 / 전체 ${s.words}개\n학습 기록: ${s.logs}건\n\n지금 기록을 이 백업으로 바꿀까요?\n(바꾸기 전 지금 상태를 자동 백업에 따로 남깁니다)`,
+    )
+    if (!ok) return
+    await restore(b)
+    setMsg({ ok: true, text: '백업으로 복원했습니다.' })
+    onRestored()
+  }
+
+  return (
+    <div className="flex flex-col gap-3">
+      <div className="rounded-md border bg-card p-3 text-sm leading-relaxed">
+        <p>
+          <b>자동 백업</b> {fmt(lastAuto)}
+        </p>
+        <p className="text-muted-foreground">학습을 끝낼 때마다 {backupLocation()}</p>
+        <p className="mt-2">
+          <b>마지막 내보내기</b> {fmt(lastExport)}
+        </p>
+        <p className="text-muted-foreground">폰을 잃어버려도 남도록 2주에 한 번은 구글 드라이브 등으로 내보내세요.</p>
+      </div>
+
+      <div className="grid grid-cols-2 gap-2">
+        <Button variant="outline" disabled={busy} onClick={() => run(async () => setMsg({ ok: true, text: `내보냈습니다: ${await exportBackup()}` }))}>
+          <Share2 /> 내보내기
+        </Button>
+        <Button variant="outline" disabled={busy} onClick={() => run(async () => { await autoBackup('session'); setMsg({ ok: true, text: '지금 상태를 자동 백업에 저장했습니다.' }) })}>
+          <DatabaseBackup /> 지금 저장
+        </Button>
+        <Button variant="outline" disabled={busy} onClick={() => file.current?.click()}>
+          <FileUp /> 파일에서 복원
+        </Button>
+        <Button variant="outline" disabled={busy} onClick={() => setShowAutos((v) => !v)}>
+          <History /> 자동 백업에서
+        </Button>
+      </div>
+
+      <input
+        ref={file}
+        type="file"
+        accept="application/json,.json"
+        hidden
+        onChange={(e) => {
+          const f = e.target.files?.[0]
+          e.target.value = ''
+          if (f) void run(async () => confirmRestore(await readBackupFile(f), `파일: ${f.name}`))
+        }}
+      />
+
+      {showAutos && (
+        <div className="flex flex-col gap-1 rounded-md border bg-card p-2">
+          {autos.length === 0 && <p className="p-2 text-sm text-muted-foreground">아직 자동 백업이 없습니다.</p>}
+          {autos.map((a) => (
+            <button
+              key={a.name}
+              disabled={busy}
+              className="rounded-md px-2 py-2 text-left text-sm hover:bg-muted"
+              onClick={() => run(async () => confirmRestore(await readAutoBackup(a.name), `자동 백업: ${a.name}`))}
+            >
+              {a.name.replace('.json', '').replace('duo-auto-', '').replace('duo-before-restore-', '복원 직전 ')}
+            </button>
+          ))}
+        </div>
+      )}
+
+      {msg && <p className={msg.ok ? 'text-sm text-success' : 'text-sm text-danger'}>{msg.text}</p>}
+    </div>
+  )
+}

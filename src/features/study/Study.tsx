@@ -8,6 +8,7 @@ import { db } from '@/db/db'
 import type { CardRow, Settings, Word } from '@/data/types'
 import { applyReview, buildQueue, getSettings, introduceWord, type QueueItem } from '@/srs/session'
 import { markTodayDone, recordAnswer, recordNewWord } from '@/srs/streak'
+import { autoBackup } from '@/backup/backup'
 import { IntroCard, ListeningCard, MeaningCard, SpellingCard, type CardResult } from './Cards'
 import { WordDetail } from './WordDetail'
 
@@ -71,6 +72,7 @@ export function Study({ onExit }: { onExit: () => void }) {
 
   async function finish() {
     const s = await markTodayDone()
+    void autoBackup('session')
     setDone({ ...stats.current, streak: s.streak, best: s.best, firstToday: s.first })
   }
 

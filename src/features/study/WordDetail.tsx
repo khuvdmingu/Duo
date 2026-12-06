@@ -12,6 +12,10 @@ export const POS_KO: Record<string, string> = {
   adv: '부사',
   prep: '전치사',
   conj: '접속사',
+  pron: '대명사',
+  det: '한정사',
+  exclam: '감탄사',
+  num: '수사',
   phr: '구',
   x: '',
 }
