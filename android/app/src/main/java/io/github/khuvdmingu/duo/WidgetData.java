@@ -6,6 +6,8 @@ import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
+import android.widget.RemoteViews;
+import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
 
@@ -40,6 +42,37 @@ final class WidgetData {
         AppWidgetManager m = AppWidgetManager.getInstance(c);
         for (int id : m.getAppWidgetIds(new ComponentName(c, DuoWidgetSmall.class))) DuoWidgetSmall.render(c, m, id);
         for (int id : m.getAppWidgetIds(new ComponentName(c, DuoWidgetWord.class))) DuoWidgetWord.render(c, m, id);
+        for (int id : m.getAppWidgetIds(new ComponentName(c, DuoWidgetLine.class))) DuoWidgetLine.render(c, m, id);
+        for (int id : m.getAppWidgetIds(new ComponentName(c, DuoWidgetBig.class))) DuoWidgetBig.render(c, m, id);
+    }
+
+    /** 오늘의 단어 채우기 (단어·품사·뜻, 큰 위젯은 예문까지). 누름 상태(revealed·idx)는 위젯끼리 같이 쓴다 */
+    static void bindWord(Context c, RemoteViews v, JSONObject d, boolean example) {
+        SharedPreferences p = prefs(c);
+        JSONArray words = d.optJSONArray("words");
+        if (words == null || words.length() == 0) {
+            v.setTextViewText(R.id.w_lemma, "Duo");
+            v.setTextViewText(R.id.w_pos, "");
+            v.setTextViewText(R.id.w_meaning, "앱을 열면 오늘의 단어가 나와요");
+            if (example) v.setTextViewText(R.id.w_example, "");
+            return;
+        }
+        JSONObject w = words.optJSONObject(Math.floorMod(p.getInt("idx", 0), words.length()));
+        boolean revealed = p.getBoolean("revealed", false);
+        v.setTextViewText(R.id.w_lemma, w == null ? "" : w.optString("lemma"));
+        v.setTextViewText(R.id.w_pos, w == null ? "" : w.optString("pos"));
+        v.setTextViewText(R.id.w_meaning, revealed && w != null ? w.optString("ko") : "눌러서 뜻 보기");
+        if (example) {
+            String ex = w == null ? "" : w.optString("ex", "");
+            String exKo = w == null ? "" : w.optString("exKo", "");
+            v.setTextViewText(R.id.w_example, revealed && !exKo.isEmpty() ? ex + "\n" + exKo : ex);
+        }
+    }
+
+    /** 단어를 누르면: 뜻 보기 → 다음 단어 */
+    static PendingIntent tap(Context c) {
+        Intent tap = new Intent(c, DuoWidgetWord.class).setAction(DuoWidgetWord.ACTION_TAP);
+        return PendingIntent.getBroadcast(c, 1, tap, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
     }
 
     /** 위젯을 누르면 앱 열기 */

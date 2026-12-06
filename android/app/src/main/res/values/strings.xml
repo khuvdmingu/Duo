@@ -8,4 +8,8 @@
     <string name="widget_small_desc">연속 학습일과 오늘 남은 복습·새 단어</string>
     <string name="widget_word_label">오늘의 단어</string>
     <string name="widget_word_desc">배우는 단어를 누르면 뜻, 한 번 더 누르면 다음 단어</string>
+    <string name="widget_line_label">단어 한 줄</string>
+    <string name="widget_line_desc">걷는 키위와 단어 한 줄. 누르면 뜻, 한 번 더 누르면 다음 단어</string>
+    <string name="widget_big_label">키위 대시보드</string>
+    <string name="widget_big_desc">연속 학습일·등급, 오늘 할 일, 오늘의 단어와 예문, 학습 시작 단추</string>
 </resources>

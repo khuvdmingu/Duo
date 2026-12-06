@@ -19,6 +19,7 @@ import { addDays, dayKey, getDays, streakOf, type DayMap } from '@/srs/streak'
 import { scheduleSlotReminders } from '@/native/reminder'
 import { updateWidget } from '@/native/widget'
 import { POS_KO } from '@/features/study/WordDetail'
+import { plainExample } from '@/data/load'
 import { checkForUpdate, type UpdateInfo } from '@/native/update'
 import { exportBackup } from '@/backup/backup'
 import { db } from '@/db/db'
@@ -95,7 +96,18 @@ export function Home({ go, onStudy, onQuick }: { go: (s: Screen) => void; onStud
         newLeft: left,
         cheer: cheer({ allDone: due === 0 && left === 0, cardsToday: days[dayKey()]?.cards ?? 0, streak: streakOf(days), slot: slotAt()?.key ?? null }).text,
         rank: rank.measured ? `${rank.tier.name} ${rank.cefr}${rank.top !== null ? ` · 상위 ${rank.top}%` : ''}` : '',
-        words: pool.slice(0, 10).map((w) => ({ lemma: w.lemma, pos: POS_KO[w.pos] ?? w.pos, ko: w.ko })),
+        words: pool.slice(0, 10).map((w) => ({
+          lemma: w.lemma,
+          pos: POS_KO[w.pos] ?? w.pos,
+          ko: w.ko,
+          ...(w.examples[0] ? { ex: plainExample(w.examples[0].en), exKo: w.examples[0].ko ?? '' } : {}),
+        })),
+        progress: (() => {
+          const t = days[dayKey()]
+          const plannedAll = (t?.cards ?? 0) + due + left * 2
+          return t?.done ? 100 : plannedAll ? Math.round(((t?.cards ?? 0) / plannedAll) * 100) : 0
+        })(),
+        doneToday: !!days[dayKey()]?.done,
       })
       void checkForUpdate().then(setUpdate)
       if (s.reminderOn) {
