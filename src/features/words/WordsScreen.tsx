@@ -28,7 +28,7 @@ const fmtDate = (d: Date | number | null | undefined) => (d ? new Date(d).toLoca
  */
 
 /** 상태 거르기: 원래 앎과 배워서 익힌 단어를 나눠 본다 */
-type StateFilter = 'all' | 'original' | 'learned' | 'learning' | 'retry' | 'snoozed' | 'new' | 'user' | 'suspended'
+type StateFilter = 'all' | 'original' | 'learned' | 'learning' | 'retry' | 'snoozed' | 'irregular' | 'new' | 'user' | 'suspended'
 const STATE_FILTERS: { key: StateFilter; label: string }[] = [
   { key: 'all', label: '전체' },
   { key: 'original', label: '원래 앎' },
@@ -36,6 +36,7 @@ const STATE_FILTERS: { key: StateFilter; label: string }[] = [
   { key: 'learning', label: '배우는 중' },
   { key: 'retry', label: '재도전' },
   { key: 'snoozed', label: '당분간 안 봄' },
+  { key: 'irregular', label: '불규칙 변화' },
   { key: 'new', label: '안 배움' },
   { key: 'user', label: '직접 넣음' },
   { key: 'suspended', label: '뺀 단어' },
@@ -46,6 +47,7 @@ const inState = (f: StateFilter, k: KnowKey, w: Word, due?: number) =>
   f === 'all' ||
   (f === 'retry' && due !== undefined && due < todayStart() && k !== 'suspended' && k !== 'new') ||
   (f === 'snoozed' && (w.snoozeUntil ?? 0) > Date.now()) ||
+  (f === 'irregular' && !!w.irr) ||
   (f === 'original' && (k === 'original' || k === 'original-pending')) ||
   (f === 'learned' && k === 'learned') ||
   (f === 'learning' && (k === 'learning' || k === 'relearning')) ||
