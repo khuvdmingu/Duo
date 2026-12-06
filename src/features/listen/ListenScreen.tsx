@@ -236,6 +236,8 @@ export function ListenScreen({ onExit }: { onExit: () => void }) {
                 <PosTag pos={w.pos} />
                 <p className={cn('text-xl font-semibold transition-colors', step === 'ko' ? 'text-primary' : 'text-foreground/85')}>{w.ko}</p>
                 {ex && <p className={cn('font-word text-[15px] leading-6 transition-colors', step === 'ex' ? 'text-foreground' : 'text-muted-foreground')}>{plain(ex.en)}</p>}
+                {/* 예문 해석 */}
+                {ex?.ko && <p className="text-[14px] leading-6 text-muted-foreground">{ex.ko}</p>}
               </>
             )}
           </>
