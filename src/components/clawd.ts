@@ -69,12 +69,12 @@ export function clawdCells(pose: ClawdPose, face: 1 | -1 = 1, variant: PixelKind
 type Put = (c: number, r: number, w: number, h: number, color: string) => void
 
 /**
- * 버섯이 (Clawd 의 친구): 갈색 갓에 크림색 점, 크림색 기둥 몸, 눈은 Clawd 와 같은 세로 막대 눈,
+ * 버섯이 (Clawd 의 친구): 보라 갓에 연보라 점, 크림색 기둥 몸, 눈은 Clawd 와 같은 세로 막대 눈,
  * 기둥 옆 작은 팔과 다리 둘. Clawd 만큼 단순한 칸 그림
  */
-const CAP = '#A8714A'
-const CAP_RIM = '#8A5A3A'
-const CAP_SPOT = '#EBD3AE'
+const CAP = '#8E6BD6'
+const CAP_RIM = '#6F4FB8'
+const CAP_SPOT = '#E9DDFB'
 const STEM = '#F2E6CF'
 const STEM_DARK = '#DCCBAA'
 function mushroomBody(pose: ClawdPose, put: Put) {
