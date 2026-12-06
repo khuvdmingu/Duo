@@ -63,6 +63,9 @@ export interface Word {
   /** 유의어·반의어 (대표 뜻 기준, 흔한 말 위주) */
   syn?: string[]
   ant?: string[]
+  /** syn·ant 와 같은 순서의 짧은 한글 뜻 (없으면 빈 글자) */
+  synKo?: string[]
+  antKo?: string[]
   source: Source
   /** 단어장에서 뜻·예문을 직접 고쳤으면 true. 단어 데이터를 다시 넣어도 덮어쓰지 않는다 */
   userEdited?: boolean

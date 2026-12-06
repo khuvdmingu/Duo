@@ -44,6 +44,23 @@ export function SwipeCard({ children, onSwipe, mode, labels, tones = {}, enabled
   const [flying, setFlying] = useState<SwipeDir | null>(null)
   // 밀기(제스처)는 스와이프·버튼+스와이프에서. 아래 단추 모양은 스와이프만 글자 단추, 나머지는 큰 버튼
   const swipe = mode === 'swipe' || mode === 'both'
+  // 내용이 화면보다 긴 카드: 위아래 끌기는 스크롤에 양보한다 (겨우 떠올림은 아래 단추로)
+  const [tall, setTall] = useState(false)
+  useEffect(() => {
+    const el = ref.current
+    if (!el || !swipe) return
+    const check = () => setTall(scrollsVertically(el))
+    check()
+    const ro = new ResizeObserver(check)
+    ro.observe(el)
+    for (const c of Array.from(el.children)) ro.observe(c)
+    window.addEventListener('resize', check)
+    return () => {
+      ro.disconnect()
+      window.removeEventListener('resize', check)
+    }
+  }, [swipe])
+  const upGesture = !!labels.up && !tall
 
   const fly = (dir: SwipeDir) => {
     if (flying || !enabled) return
@@ -70,13 +87,13 @@ export function SwipeCard({ children, onSwipe, mode, labels, tones = {}, enabled
   const h = ref.current?.offsetHeight ?? 480
   const pr = Math.max(0, Math.min(1, d.x / (w * DIST)))
   const pl = Math.max(0, Math.min(1, -d.x / (w * DIST)))
-  const pu = labels.up && Math.abs(d.y) > Math.abs(d.x) ? Math.max(0, Math.min(1, -d.y / (h * 0.22))) : 0
+  const pu = upGesture && Math.abs(d.y) > Math.abs(d.x) ? Math.max(0, Math.min(1, -d.y / (h * 0.22))) : 0
 
   const transform = flying
     ? flying === 'up'
       ? 'translate(0, -130%)'
       : `translate(${flying === 'right' ? 140 : -140}%, ${d.y}px) rotate(${flying === 'right' ? 18 : -18}deg)`
-    : `translate(${d.x}px, ${labels.up ? Math.min(0, d.y) : 0}px) rotate(${d.x / 24}deg)`
+    : `translate(${d.x}px, ${upGesture ? Math.min(0, d.y) : 0}px) rotate(${d.x / 24}deg)`
 
   const handlers = swipe
     ? {
@@ -103,10 +120,10 @@ export function SwipeCard({ children, onSwipe, mode, labels, tones = {}, enabled
             setD({ x: 0, y: 0 })
             return onTap?.()
           }
-          if (labels.up && -d.y > h * 0.22 && Math.abs(d.y) > Math.abs(d.x)) return fly('up')
+          if (upGesture && -d.y > h * 0.22 && Math.abs(d.y) > Math.abs(d.x)) return fly('up')
           if (d.x > w * DIST || (vx > FLING && d.x > 30)) return fly('right')
           if (-d.x > w * DIST || (-vx > FLING && d.x < -30)) return fly('left')
-          if (labels.up && -vy > FLING && d.y < -30) return fly('up')
+          if (upGesture && -vy > FLING && d.y < -30) return fly('up')
           setD({ x: 0, y: 0 })
         },
         onPointerCancel: () => {
@@ -125,9 +142,9 @@ export function SwipeCard({ children, onSwipe, mode, labels, tones = {}, enabled
           aria-label={`오른쪽: ${labels.right}, 왼쪽: ${labels.left}${labels.up ? `, 위: ${labels.up}` : ''}`}
           className={cn(
             'card-in relative flex flex-1 select-none flex-col overflow-hidden rounded-2xl border bg-card shadow-[0_8px_32px_rgba(0,0,0,0.35)]',
-            // 카드 위에서도 위아래로 스크롤되게: 위로 밀기(겨우)를 쓰는 카드만 손가락 끌기를 다 막는다
-            // (12/7 새 단어 카드가 길어지면 아래로 스크롤이 안 되던 문제)
-            swipe && (enabled && labels.up ? 'touch-none' : 'touch-pan-y'),
+            // 카드 위에서도 위아래로 스크롤되게: 위로 밀기(겨우)를 쓰는 짧은 카드만 손가락 끌기를 다 막는다
+            // (12/7 새 단어 카드·뜻이 긴 뜻 카드에서 아래로 스크롤이 안 되던 문제)
+            swipe && (enabled && upGesture ? 'touch-none' : 'touch-pan-y'),
           )}
           style={
             swipe
@@ -185,6 +202,16 @@ export function SwipeCard({ children, onSwipe, mode, labels, tones = {}, enabled
       </div>
     </div>
   )
+}
+
+/** 카드가 들어 있는 화면(또는 그 위 스크롤 상자)이 위아래로 스크롤될 만큼 긴가 */
+function scrollsVertically(el: HTMLElement): boolean {
+  for (let p = el.parentElement; p; p = p.parentElement) {
+    const oy = getComputedStyle(p).overflowY
+    if ((oy === 'auto' || oy === 'scroll') && p.scrollHeight > p.clientHeight + 2) return true
+  }
+  const doc = document.scrollingElement ?? document.documentElement
+  return doc.scrollHeight > window.innerHeight + 2
 }
 
 function Stamp({ show, className, children }: { show: number; className: string; children: ReactNode }) {
