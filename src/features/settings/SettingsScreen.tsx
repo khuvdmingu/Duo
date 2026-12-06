@@ -231,7 +231,27 @@ export function SettingsScreen({ onExit, onGuide }: { onExit: () => void; onGuid
               </button>
             ))}
           </div>
-          <KiwiStage character={s.character ?? 'kiwi'} count={3} height={72} className="rounded-md bg-muted/40" />
+          <KiwiStage character={s.character ?? 'kiwi'} count={typeof s.friends === 'number' ? s.friends : 3} height={72} className="rounded-md bg-muted/40" />
+          <span className="text-[13px] text-muted-foreground">홈 친구 수</span>
+          <div className="grid grid-cols-4 gap-2">
+            {(
+              [
+                ['auto', '자동'],
+                [1, '1마리'],
+                [2, '2마리'],
+                [3, '3마리'],
+              ] as const
+            ).map(([v, label]) => (
+              <button
+                key={String(v)}
+                onClick={() => update({ friends: v })}
+                className={cn('h-10 rounded-md border text-sm font-semibold', (s.friends ?? 'auto') === v ? 'border-primary bg-secondary text-secondary-foreground' : 'text-muted-foreground')}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+          <span className="text-[12px] text-muted-foreground">자동은 처음 1마리, 오늘 공부를 시작하면 2마리, 오늘 몫을 끝내면 3마리예요.</span>
         </Field>
         {appIconSupported() && (
           <Field icon={Sparkles} label="앱 아이콘" hint="홈 화면 아이콘을 바꿔요. 바꾼 뒤 홈 화면의 아이콘이 사라지면 앱 목록에서 다시 꺼내 놓으세요.">

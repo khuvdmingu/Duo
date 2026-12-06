@@ -5,6 +5,7 @@ import { Progress } from '@/components/ui/progress'
 import { TimerBar, TopBar } from '@/components/TopBar'
 import { Emoji } from '@/components/Emoji'
 import { Eye } from 'lucide-react'
+import { LeaveSheet, useBackGuard } from '@/components/LeaveSheet'
 import { PosTag } from '@/features/study/WordDetail'
 import { StudyBuddy, type BuddyPos, type BuddyReact, type BuddyShow } from '@/components/StudyBuddy'
 import { MeaningCheck, pickForCheck, type MeaningCheckResult } from './MeaningCheck'
@@ -153,6 +154,26 @@ export function CheckScreen({ mode, onExit, onDecisions }: { mode: Mode; onExit:
 
   const copy = COPY[mode]
 
+  // 중간에 나가기: 거르기는 지금까지 고른 것을 저장할지 묻는다 (휴대폰 뒤로 가기도 같이)
+  const [askExit, setAskExit] = useState(false)
+  const leave = () => {
+    if (checkWords) return // 뜻 확인 단계는 그 화면이 묻는다
+    if (mode === 'screening' && started && !screening && answers.length > 0) setAskExit(true)
+    else onExit()
+  }
+  useBackGuard(leave)
+  const leaveSheet = askExit && (
+    <LeaveSheet
+      summary={`지금까지 ${answers.length}개를 골랐어요 (맞았어요 ${answers.filter((a) => a.yes).length}개).`}
+      onSave={() => {
+        setAskExit(false)
+        void finish(answers)
+      }}
+      onDiscard={onExit}
+      onStay={() => setAskExit(false)}
+    />
+  )
+
   if (placement) return <PlacementDone r={placement} rank={rank} onExit={onExit} />
   if (checkWords && !screening)
     return (
@@ -160,6 +181,7 @@ export function CheckScreen({ mode, onExit, onDecisions }: { mode: Mode; onExit:
         words={checkWords}
         title="뜻 확인"
         onExit={onExit}
+        canSavePartial
         onDone={(r) => {
           setCheckWords(null)
           void finish(pendingAnswers.current, r)
@@ -197,7 +219,8 @@ export function CheckScreen({ mode, onExit, onDecisions }: { mode: Mode; onExit:
     return (
       <div className="flex min-h-full flex-col">
         <StudyBuddy pos={buddyPos} show={buddyShow} react={buddy} />
-        <TopBar title={copy.title} onBack={onExit} right={<span className="pr-3 text-sm text-muted-foreground">{Math.min(i + 1, items!.length)} / {items!.length}</span>} />
+        {leaveSheet}
+        <TopBar title={copy.title} onBack={leave} right={<span className="pr-3 text-sm text-muted-foreground">{Math.min(i + 1, items!.length)} / {items!.length}</span>} />
         {/* 위 가운데 친구의 칩이 진행 막대를 가리지 않게 */}
         {buddyPos === 'top' && buddyShow === 'always' && <div aria-hidden className="h-8 shrink-0" />}
         <div className="px-4">

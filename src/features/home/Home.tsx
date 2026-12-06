@@ -185,7 +185,7 @@ export function Home({ go, onStudy, onQuick }: { go: (s: Screen) => void; onStud
   const suggested = Math.ceil(newLeft / slotsLeftToday())
   const dayIndex = Math.floor((Date.now() - new Date().getTimezoneOffset() * 60_000) / 86_400_000)
   // 공부할수록 친구가 는다: 처음 1 → 오늘 공부를 시작하면 2 → 오늘 몫을 끝내면 3
-  const kiwiCount = Math.min(3, 1 + (today?.cards ? 1 : 0) + (doneToday ? 1 : 0))
+  const kiwiCount = typeof d.s.friends === 'number' ? d.s.friends : Math.min(3, 1 + (today?.cards ? 1 : 0) + (doneToday ? 1 : 0))
   void dayIndex
   const hourNow = new Date().getHours()
   const night = hourNow >= 22 || hourNow < 6
