@@ -41,7 +41,46 @@ export function StudyBuddy({ pos, show, react }: { pos: BuddyPos; show: BuddySho
 
   useEffect(() => setVisible(show === 'always'), [show])
 
+  // 글을 쓰는 동안(키보드가 열림)엔 입력칸 오른쪽 끝에 작게 앉는다 — 화면이 줄어 떠 있는 친구가 문장을 가리지 않게
+  const [field, setField] = useState<{ top: number; height: number; right: number } | null>(null)
+  useEffect(() => {
+    const isField = (el: Element | EventTarget | null): el is HTMLElement =>
+      el instanceof HTMLElement && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.isContentEditable)
+    const measure = () => {
+      const el = document.activeElement
+      if (!isField(el)) return setField(null)
+      const r = el.getBoundingClientRect()
+      setField({ top: r.top, height: r.height, right: r.right })
+    }
+    const later = () => setTimeout(measure, 60)
+    const vv = window.visualViewport
+    document.addEventListener('focusin', later)
+    document.addEventListener('focusout', later)
+    vv?.addEventListener('resize', measure)
+    vv?.addEventListener('scroll', measure)
+    window.addEventListener('scroll', measure, { passive: true })
+    return () => {
+      document.removeEventListener('focusin', later)
+      document.removeEventListener('focusout', later)
+      vv?.removeEventListener('resize', measure)
+      vv?.removeEventListener('scroll', measure)
+      window.removeEventListener('scroll', measure)
+    }
+  }, [])
+
   if (pos === 'off') return null
+  if (field) {
+    const h = 44
+    return (
+      <div
+        aria-hidden
+        className="pointer-events-none fixed z-30"
+        style={{ top: field.top + (field.height - h) / 2, right: Math.max(4, window.innerWidth - field.right + 6), width: both ? 96 : 64, height: h }}
+      >
+        <KiwiStage count={both ? 2 : 1} height={h} scale={1.25} react={react} buddy />
+      </div>
+    )
+  }
   const place =
     pos === 'top'
       ? 'top-[calc(env(safe-area-inset-top)+2px)] left-1/2 -translate-x-1/2'
