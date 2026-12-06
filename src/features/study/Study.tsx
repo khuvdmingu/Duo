@@ -329,7 +329,7 @@ export function Study({ onExit, onDecisions, newCount, quick }: { onExit: () => 
     return (
       <div className="flex min-h-full flex-col">
         <div className="flex flex-1 flex-col items-center justify-center gap-4 px-8 text-center">
-          <KiwiStage count={1} mood="breath" height={104} className="max-w-60" />
+          <KiwiStage count={1} mood={quick ? 'sidenap' : 'sunbathe'} pool="doze" height={104} className="max-w-60" />
           <h2 className="text-xl font-bold">{quick ? '복습할 카드가 아직 없어요' : '오늘 카드는 모두 퇴근했어요'}</h2>
           <p className="text-[15px] leading-relaxed text-muted-foreground">
             {quick ? '「오늘 학습 시작」에서 새 단어를 배우면 여기에 쌓여요. 키위는 그동안 낮잠 중.' : '오늘 몫은 다 했어요. 내일 또 만나요!'}
@@ -572,6 +572,7 @@ function Done({ s, onExit, onDecisions }: { s: Summary; onExit: () => void; onDe
         <div className="flex size-32 animate-[pop_600ms_ease-out] items-center justify-center rounded-full bg-warning/12">
           <Emoji name="fire" className="size-24" />
         </div>
+        <KiwiStage count={2} mood="joy" pool="gladhop" height={84} className="-my-2 w-full max-w-72" />
         <div>
           <p className="text-5xl font-bold tabular-nums">{s.streak}일</p>
           <p className="mt-1 text-muted-foreground">{s.firstToday ? '연속 학습 이어 가기 성공!' : '오늘 목표는 이미 채웠어요. 보너스 판 완료!'}</p>

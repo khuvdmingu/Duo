@@ -5,6 +5,7 @@ import { Progress } from '@/components/ui/progress'
 import { TopBar } from '@/components/TopBar'
 import { Emoji } from '@/components/Emoji'
 import { Confetti } from '@/components/Confetti'
+import { KiwiStage } from '@/components/KiwiStage'
 import { db, getKV, setKV } from '@/db/db'
 import { READINGS, plainText, type Choice, type ReadSentence, type Reading } from '@/data/readings'
 import type { Word } from '@/data/types'
@@ -404,6 +405,7 @@ function Quiz({ r, onBack, onFinish, onList }: { r: Reading; onBack: () => void;
         <TopBar title="결과" onBack={onList} />
         <div className="flex flex-1 flex-col items-center justify-center gap-3 px-6 text-center break-keep">
           <Emoji name={allRight ? 'trophy' : 'open-book'} className="size-24 animate-[pop_600ms_ease-out]" />
+          <KiwiStage count={allRight ? 2 : 1} mood={allRight ? 'proud' : 'think'} pool={allRight ? 'gladhop' : 'study'} height={72} className="w-full max-w-64" />
           <p className="text-3xl font-bold tabular-nums">
             {score} / {total}
           </p>

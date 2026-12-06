@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button'
 import { Progress } from '@/components/ui/progress'
 import { TopBar } from '@/components/TopBar'
 import { Emoji } from '@/components/Emoji'
+import { KiwiStage } from '@/components/KiwiStage'
 import { db } from '@/db/db'
 import type { Word } from '@/data/types'
 import { cn } from '@/lib/utils'
@@ -185,6 +186,7 @@ export function ListenScreen({ onExit }: { onExit: () => void }) {
           ))}
         </div>
         {words && words.length > 0 && <Progress value={(i + (ended ? 1 : 0)) / words.length} />}
+        <KiwiStage count={1} mood={playing ? 'listen' : 'breath'} pool="listen" height={64} className="w-full" />
       </div>
 
       {/* 문장은 왼쪽 정렬 (가운데 정렬 쓰지 않음) */}

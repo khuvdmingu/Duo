@@ -57,7 +57,7 @@
         android:orientation="horizontal">
 
         <include
-            layout="@layout/widget_kiwi"
+            layout="@layout/widget_kiwi_nap"
             android:layout_width="72dp"
             android:layout_height="58dp" />
 

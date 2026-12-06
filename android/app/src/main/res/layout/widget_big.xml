@@ -65,7 +65,7 @@
         android:orientation="horizontal">
 
         <include
-            layout="@layout/widget_kiwi"
+            layout="@layout/widget_kiwi_show"
             android:layout_width="104dp"
             android:layout_height="84dp" />
 

@@ -12,13 +12,55 @@ type Act = (typeof acts)[KiwiAct]
 
 const LEG = '#E8972E' // 게임 tokens.beak
 
-/** 기분(시간대)마다 고르는 동작 묶음 — 같은 동작만 반복하지 않게 넓게 섞는다 */
-const POOLS: Record<string, KiwiAct[]> = {
-  // 그림 안에 다리가 따로 그려진 동작(sidenap·sit·legstretch·march·onefoot·footscratch)은 코드 다리와 겹쳐 빨간 막대처럼 보여서 뺐다 (12/6)
-  doze: ['doze', 'curlball', 'breath'],
-  gladhop: ['gladhop', 'groove', 'cheernod', 'tiptoe', 'idea'],
-  any: ['think', 'peer', 'listen', 'groove', 'idea', 'tiptoe', 'write', 'readlines', 'breath', 'eager', 'cheernod', 'curlball'],
+/**
+ * 상황마다 고르는 동작 묶음 — 같은 동작만 반복하지 않게 넓게 섞는다.
+ * 그림 안에 다리가 그려진 동작(sidenap·sit·legstretch·march·onefoot·footscratch·loll·belly)은
+ * 다리 색을 맞추고 코드 다리를 숨긴다(legs: false) — 12/6 빨간 막대처럼 보이던 문제 해결 (scripts/kiwi-acts-import.py)
+ */
+export type KiwiPool = 'doze' | 'gladhop' | 'any' | 'oops' | 'study' | 'listen' | 'rain' | 'snow' | 'wind' | 'hello'
+const POOLS: Record<KiwiPool, KiwiAct[]> = {
+  // 잘 때: 엎드려 자기·앉아 쉬기·몸 말기
+  doze: ['sidenap', 'doze', 'rest', 'curlball', 'yawn', 'loll', 'belly', 'breath'],
+  // 기쁠 때: 폴짝·뿌듯·빙글·인사
+  gladhop: ['gladhop', 'joy', 'proud', 'spin', 'yes', 'giggle', 'groove', 'cheernod', 'tiptoe', 'idea', 'bow', 'kiss', 'holdup'],
+  // 평소: 기지개·콕콕·두리번·갸웃·꼬리 흔들기·앉기·다리 뻗기…
+  any: [
+    'think', 'peer', 'listen', 'groove', 'idea', 'tiptoe', 'write', 'readlines', 'breath', 'eager', 'cheernod', 'curlball',
+    'stretch', 'nibble', 'lookup', 'tilt', 'nod', 'blink', 'sniff', 'probe', 'lookaround', 'wiggle', 'wag', 'beakwipe',
+    'sing', 'sit', 'legstretch', 'onefoot', 'footscratch', 'march', 'nuzzle', 'squint', 'counttaps', 'sunbathe',
+  ],
+  // 아쉬울 때(틀렸을 때·빈 화면)
+  oops: ['startle', 'sigh', 'shy', 'hiccup', 'no', 'trip', 'pout', 'cower', 'think'],
+  // 공부할 때(지문·결과)
+  study: ['readlines', 'write', 'think', 'idea', 'counttaps', 'peer', 'nod', 'tilt'],
+  // 듣기 모드
+  listen: ['listen', 'sing', 'nod', 'groove', 'tilt', 'blink'],
+  // 날씨 (게임 atmos.js 의 비·눈·바람과 짝)
+  rain: ['rainleaf', 'shake', 'shiver', 'squint'],
+  snow: ['snowcatch', 'coldfeet', 'shiver', 'sneeze'],
+  wind: ['brace', 'squint', 'shake', 'cower'],
+  // 인사(출석)
+  hello: ['bow', 'cheernod', 'holdup', 'kiss', 'yes', 'gladhop'],
 }
+/** 잘 때 머리 위에 z 를 띄우는 동작 */
+const SLEEPY = new Set<string>(['sidenap', 'doze', 'rest', 'curlball', 'loll', 'belly'])
+
+export type KiwiWeather = 'clear' | 'rain' | 'snow' | 'wind'
+
+/** 오늘의 키위 동네 날씨: 날짜마다 같은 값(계절 따라), 실제 날씨를 조회하지 않는다 (위치 전송 없음) */
+export function todayWeather(d = new Date()): KiwiWeather {
+  // 시험용: 주소 뒤에 ?weather=rain|snow|wind|clear
+  const forced = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('weather') : null
+  if (forced === 'rain' || forced === 'snow' || forced === 'wind' || forced === 'clear') return forced
+  const day = Math.floor((d.getTime() - d.getTimezoneOffset() * 60_000) / 86_400_000)
+  const r = rnd(day * 7 + 3)
+  const m = d.getMonth() + 1
+  if (m === 12 || m <= 2) return r < 0.3 ? 'snow' : r < 0.4 ? 'wind' : r < 0.5 ? 'rain' : 'clear'
+  if (m <= 5) return r < 0.2 ? 'rain' : r < 0.4 ? 'wind' : 'clear'
+  if (m <= 8) return r < 0.35 ? 'rain' : 'clear'
+  return r < 0.25 ? 'wind' : r < 0.4 ? 'rain' : 'clear'
+}
+export const WEATHER_KO: Record<KiwiWeather, string> = { clear: '맑음', rain: '비', snow: '눈', wind: '바람' }
 const HIP: [number, number] = [0.02, -0.15]
 const HOP = 0.42
 const BASE = import.meta.env.BASE_URL
@@ -97,15 +139,35 @@ function measure(img: HTMLImageElement): Spr {
   return { img, x: -xb * sc, y: BOT - y1 * sc, w: w * sc, h: h * sc, tilt }
 }
 
-const rnd = (s: number) => {
+function rnd(s: number) {
   const x = Math.sin(s * 9301 + 49297) * 233280
   return x - Math.floor(x)
 }
 
-export function KiwiStage({ count = 1, mood = 'breath', height = 96, className }: { count?: number; mood?: KiwiAct; height?: number; className?: string }) {
+export function KiwiStage({
+  count = 1,
+  mood = 'breath',
+  height = 96,
+  className,
+  pool,
+  weather = 'clear',
+}: {
+  count?: number
+  mood?: KiwiAct
+  height?: number
+  className?: string
+  /** 이 상황의 동작 묶음 (없으면 평소 묶음) */
+  pool?: KiwiPool
+  /** 날씨 효과: 비·눈·바람 (게임 atmos.js 와 같은 수치·색) */
+  weather?: KiwiWeather
+}) {
   const ref = useRef<HTMLCanvasElement>(null)
   const moodRef = useRef(mood)
   moodRef.current = mood
+  const poolRef = useRef(pool)
+  poolRef.current = pool
+  const weatherRef = useRef(weather)
+  weatherRef.current = weather
 
   useEffect(() => {
     const cv = ref.current
@@ -117,6 +179,11 @@ export function KiwiStage({ count = 1, mood = 'breath', height = 96, className }
     const sheets = new Map<KiwiAct, HTMLImageElement>()
     let agents: Agent[] = []
     let last = performance.now()
+    // 날씨 입자 (게임 atmos.js: 빗줄기·눈송이·나뭇잎)
+    let drops: { x: number; y: number; life: number; age: number; len: number }[] = []
+    const flakes: { x: number; y: number; r: number; ph: number; sp: number }[] = []
+    const leaves: { x: number; y: number; rot: number; spin: number; sp: number; c: string; s: number }[] = []
+    let clock = 0
 
     const size = () => {
       const d = Math.min(2, window.devicePixelRatio || 1)
@@ -138,6 +205,10 @@ export function KiwiStage({ count = 1, mood = 'breath', height = 96, className }
       const r = rnd(a.seed++)
       const m = moodRef.current
       const margin = k() * 0.8
+      const w = weatherRef.current
+      if (w !== 'clear' && r < 0.25) return play(a, pick(POOLS[w], a))
+      const named = poolRef.current
+      if (named && r < 0.6) return play(a, pick(POOLS[named], a))
       if (m === 'doze' && r < 0.7) return play(a, pick(POOLS.doze, a))
       if (r < 0.4) {
         a.state = 'walk'
@@ -271,6 +342,104 @@ export function KiwiStage({ count = 1, mood = 'breath', height = 96, className }
             const u = spr.w / spr.img.naturalWidth
             c.drawImage(sheet, (i % ac.cols) * ac.fw, Math.floor(i / ac.cols) * ac.fh, ac.fw, ac.fh, spr.x * kk + ac.ox * u * kk, spr.y * kk + ac.oy * u * kk, ac.dw * u * kk, ac.dh * u * kk)
           } else c.drawImage(spr.img, spr.x * kk, spr.y * kk, spr.w * kk, spr.h * kk)
+          c.restore()
+        }
+      }
+      // 잘 때: 머리 위에 z z (게임 drawSleep 과 같은 색)
+      if (spr) {
+        const kk = k()
+        const G = ground()
+        for (const a of agents) {
+          if (a.state !== 'act' || !SLEEPY.has(a.act)) continue
+          const dur = (acts[a.act] as Act).n / (acts[a.act] as Act).fps
+          if (a.t < 0.9 || a.t > dur - 0.5) continue
+          c.save()
+          c.lineJoin = 'round'
+          c.fillStyle = '#fff8ea'
+          c.strokeStyle = 'rgba(70, 48, 28, 0.45)'
+          c.lineWidth = Math.max(1, kk * 0.022)
+          for (let i = 0; i < 2; i++) {
+            const ph = ((a.t - 0.9) * 0.55 + i * 0.5) % 1
+            const size = kk * (0.16 + i * 0.06)
+            c.globalAlpha = Math.sin(ph * Math.PI)
+            c.font = `bold ${size}px sans-serif`
+            const x = a.x + a.face * (0.25 + ph * 0.25 + i * 0.12) * kk
+            const y = G - (0.7 + ph * 0.45 + i * 0.1) * kk
+            c.strokeText(i ? 'Z' : 'z', x, y)
+            c.fillText(i ? 'Z' : 'z', x, y)
+          }
+          c.restore()
+        }
+      }
+      // 날씨 (게임 atmos.js 의 수치를 작은 무대에 맞게: u = 화면 배율)
+      {
+        const W = dim.W
+        const H = dim.H
+        const u = dim.d * 0.8
+        const area = (W * H) / 1e6
+        const w = reduce ? 'clear' : weatherRef.current
+        clock += dt
+        if (w === 'rain') {
+          const n = 260 * area * dt * 10
+          for (let i = 0; i < n; i++) if (Math.random() < 0.1) drops.push({ x: Math.random() * W, y: Math.random() * H * 0.9, life: 0.26 + Math.random() * 0.14, age: 0, len: (16 + Math.random() * 10) * u })
+        }
+        for (const d of drops) d.age += dt
+        drops = drops.filter((d) => d.age < d.life)
+        if (drops.length) {
+          c.save()
+          c.lineWidth = Math.max(1, 1.2 * u)
+          c.lineCap = 'round'
+          c.strokeStyle = 'rgb(232,238,244)'
+          for (const d of drops) {
+            const kq = d.age / d.life
+            c.globalAlpha = Math.sin(Math.PI * kq) * 0.45
+            c.beginPath()
+            c.moveTo(d.x + d.len * 0.4 * kq, d.y + d.len * kq)
+            c.lineTo(d.x + d.len * 0.4 * (kq + 0.5), d.y + d.len * (kq + 0.5))
+            c.stroke()
+          }
+          c.restore()
+        }
+        const nSnow = w === 'snow' ? Math.round(170 * area * 3) : 0
+        while (flakes.length < nSnow) flakes.push({ x: Math.random() * W, y: Math.random() * H, r: (1.4 + Math.random() * 2.2) * u, ph: Math.random() * 6.28, sp: (10 + Math.random() * 14) * u })
+        if (flakes.length > nSnow) flakes.length = nSnow
+        if (flakes.length) {
+          for (const f of flakes) {
+            f.y += f.sp * dt
+            f.x += Math.sin(clock * 0.8 + f.ph) * 12 * u * dt
+            if (f.y > H + 5) {
+              f.y = -5
+              f.x = Math.random() * W
+            }
+          }
+          c.save()
+          c.fillStyle = 'rgba(255,255,255,0.92)'
+          c.beginPath()
+          for (const f of flakes) {
+            c.moveTo(f.x + f.r, f.y)
+            c.arc(f.x, f.y, f.r, 0, 6.29)
+          }
+          c.fill()
+          c.restore()
+        }
+        const nLeaf = w === 'wind' ? Math.round(26 * Math.sqrt(area * 2)) : 0
+        while (leaves.length < nLeaf) leaves.push({ x: -20 - Math.random() * W * 0.5, y: Math.random() * H * 0.85, rot: Math.random() * 6, spin: (Math.random() - 0.5) * 6, sp: (90 + Math.random() * 90) * u, c: Math.random() < 0.6 ? '#5E7F68' : '#D9A960', s: (4 + Math.random() * 3) * u })
+        if (leaves.length > nLeaf) leaves.length = nLeaf
+        for (const l of leaves) {
+          l.x += l.sp * dt
+          l.y += Math.sin(clock * 2 + l.rot) * 20 * u * dt
+          l.rot += l.spin * dt
+          if (l.x > W + 20) {
+            l.x = -20
+            l.y = Math.random() * H * 0.85
+          }
+          c.save()
+          c.translate(l.x, l.y)
+          c.rotate(l.rot)
+          c.fillStyle = l.c
+          c.beginPath()
+          c.ellipse(0, 0, l.s, l.s * 0.45, 0, 0, 6.29)
+          c.fill()
           c.restore()
         }
       }

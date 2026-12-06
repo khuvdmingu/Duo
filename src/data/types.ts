@@ -133,9 +133,10 @@ export interface Settings {
   showSpellDiff?: boolean
   /**
    * 복습 단어 비율 (말해보카): normal = 복습이 많아도 새 단어가 최소 25% ·
-   * custom = reviewRatio 만큼까지 복습 · reviewOnly = 새 단어 없이 복습만
+   * custom = reviewRatio 만큼까지 복습 · reviewOnly = 새 단어 없이 복습만 ·
+   * reviewFirst = 복습 위주(하루 새 단어 목표에서 오늘 복습 장수를 뺀 만큼만 새 단어)
    */
-  reviewMode?: 'normal' | 'custom' | 'reviewOnly'
+  reviewMode?: 'normal' | 'custom' | 'reviewOnly' | 'reviewFirst'
   /** custom 일 때 한 판 중 복습 비율 0.3~0.9 */
   reviewRatio?: number
   /** 새 단어 난이도: easy = 목표 수준 중 쉬운 쪽부터 · normal = 섞어서 · hard = 어려운 쪽부터 */

@@ -64,7 +64,7 @@ export function AttendanceSheet({ att, streak, onClose }: { att: Attendance; str
           <span className="text-primary tabular-nums">{att.count}</span>번째 출석
         </p>
         <p className="text-[15px] leading-6">{lineFor(att.count, att.milestone)}</p>
-        <KiwiStage count={att.milestone ? 3 : 1} mood={att.milestone ? 'gladhop' : 'eager'} height={72} className="w-full" />
+        <KiwiStage count={att.milestone ? 3 : 1} mood={att.milestone ? 'joy' : 'bow'} pool={att.milestone ? 'gladhop' : 'hello'} height={72} className="w-full" />
         {streak > 1 && (
           <p className="flex items-center gap-1 text-[13px] text-muted-foreground">
             <Emoji name="fire" className="size-4" /> 연속 학습 {streak}일째 이어 가는 중

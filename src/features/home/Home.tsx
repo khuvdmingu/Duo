@@ -4,7 +4,8 @@ import { Emoji } from '@/components/Emoji'
 import { cheer, quoteOfDay } from '@/data/quotes'
 import { RankCard } from '@/features/rank/RankScreen'
 import { StartSheet } from '@/features/study/StartSheet'
-import { KiwiStage } from '@/components/KiwiStage'
+import { KiwiStage, WEATHER_KO, todayWeather } from '@/components/KiwiStage'
+import { CloudRain, Snowflake, Wind } from 'lucide-react'
 import { slotAt, slotOfTime, slotsLeftToday } from '@/lib/slots'
 import { computeRank, type Rank } from '@/srs/rank'
 import { Button } from '@/components/ui/button'
@@ -134,6 +135,9 @@ export function Home({ go, onStudy, onQuick }: { go: (s: Screen) => void; onStud
   const suggested = Math.ceil(newLeft / slotsLeftToday())
   const dayIndex = Math.floor((Date.now() - new Date().getTimezoneOffset() * 60_000) / 86_400_000)
   const kiwiCount = c.kiwi === 'gladhop' ? 3 : dayIndex % 3 === 0 ? 3 : 1
+  const hourNow = new Date().getHours()
+  const night = hourNow >= 22 || hourNow < 6
+  const weather = todayWeather()
   const dateLabel = new Date().toLocaleDateString('ko-KR', { month: 'long', day: 'numeric', weekday: 'short' })
 
   return (
@@ -176,7 +180,16 @@ export function Home({ go, onStudy, onQuick }: { go: (s: Screen) => void; onStud
             </div>
           </figure>
           {/* 키위 무대: 오늘 몫을 다 했으면 셋이 축하, 아니면 대개 하나 (사흘에 한 번은 셋이 나들이). 누르면 폴짝 */}
-          <KiwiStage count={kiwiCount} mood={c.kiwi} height={88} className="-mt-1" />
+          {/* 키위 동네: 밤(22시~6시)엔 누워 자고, 오늘 날씨(계절 따라 날마다 다름)에 반응한다 */}
+          <div className="relative -mt-1">
+            <KiwiStage count={kiwiCount} mood={night ? 'doze' : c.kiwi} pool={night ? 'doze' : undefined} weather={weather} height={88} />
+            {weather !== 'clear' && (
+              <span className="absolute top-1 right-1 flex items-center gap-1 rounded-full bg-card/70 px-2 py-0.5 text-[11px] text-muted-foreground backdrop-blur">
+                {weather === 'rain' ? <CloudRain className="size-3" /> : weather === 'snow' ? <Snowflake className="size-3" /> : <Wind className="size-3" />}
+                키위 동네 {WEATHER_KO[weather]}
+              </span>
+            )}
+          </div>
         </div>
         {update && (
           <a
@@ -336,7 +349,7 @@ export function Home({ go, onStudy, onQuick }: { go: (s: Screen) => void; onStud
       {starting && (
         <StartSheet
           due={d.due}
-          suggested={d.s.reviewMode === 'reviewOnly' ? 0 : suggested}
+          suggested={d.s.reviewMode === 'reviewOnly' ? 0 : d.s.reviewMode === 'reviewFirst' ? Math.min(suggested, Math.max(0, newLeft - d.due)) : suggested}
           capFor={(n) => reviewCap(n, d.s)}
           roundSize={d.s.roundSize}
           onClose={() => setStarting(false)}

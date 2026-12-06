@@ -159,7 +159,13 @@ export async function buildQueue(now = Date.now(), opts: { newCount?: number; li
   }
 
   // 시작 전에 직접 고른 수가 있으면 그대로 (과부하 안내는 시작 창에서 한다)
-  const budget = opts.newCount ?? (settings.reviewMode === 'reviewOnly' ? 0 : newWordBudget(dailyNew, dueCards.length, await introducedToday()))
+  const budget =
+    opts.newCount ??
+    (settings.reviewMode === 'reviewOnly'
+      ? 0
+      : settings.reviewMode === 'reviewFirst'
+        ? Math.max(0, dailyNew - dueCards.length - (await introducedToday()))
+        : newWordBudget(dailyNew, dueCards.length, await introducedToday()))
   const fresh = await pickNewWords(budget, settings.newDifficulty, [...settings.goalLevels].sort((a, b) => LEVELS.indexOf(a) - LEVELS.indexOf(b)))
 
   // 복습 단어 비율 (말해보카): 새 단어가 있으면 복습은 비율만큼까지만. 남은 복습은 다음 판에 차례로 나온다
@@ -175,7 +181,7 @@ export async function buildQueue(now = Date.now(), opts: { newCount?: number; li
 
 /** 한 판 중 복습 비율 (일반 75% = 새 단어 최소 25%, 직접 = 설정값) */
 export function reviewShare(s: Settings): number | null {
-  if (s.reviewMode === 'reviewOnly') return null
+  if (s.reviewMode === 'reviewOnly' || s.reviewMode === 'reviewFirst') return null
   return s.reviewMode === 'custom' ? Math.min(0.9, Math.max(0.3, s.reviewRatio ?? 0.6)) : 0.75
 }
 

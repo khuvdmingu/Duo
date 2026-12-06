@@ -113,7 +113,8 @@ export function SettingsScreen({ onExit }: { onExit: () => void }) {
             onChange={(v) => update({ reviewMode: v })}
             options={[
               ['normal', '일반'],
-              ['custom', '직접 정하기'],
+              ['reviewFirst', '복습 위주'],
+              ['custom', '직접'],
               ['reviewOnly', '복습만'],
             ]}
           />
@@ -243,6 +244,7 @@ const REVIEW_HELP = {
   normal: '복습할 단어가 많아도 새 단어가 최소 25%는 나와요. 못 한 복습은 다음 판에 오래된 것부터 나와요.',
   custom: '한 판에서 복습이 차지하는 비율을 직접 정해요. 꼼꼼히 외우고 싶으면 복습 비율을 올려 보세요.',
   reviewOnly: '새 단어 없이 복습만 해요. 밀린 복습을 정리할 때 좋아요.',
+  reviewFirst: '하루 새 단어 목표에서 오늘 복습할 장수를 뺀 만큼만 새 단어가 나와요. 복습이 쌓였을 때 새 단어를 자동으로 줄여요.',
 } as const
 
 function Choices<T extends string>({ value, onChange, options }: { value: T; onChange: (v: T) => void; options: [T, string][] }) {
