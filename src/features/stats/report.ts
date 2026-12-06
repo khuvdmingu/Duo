@@ -37,7 +37,7 @@ export async function buildStudyReport(): Promise<string> {
   const L: string[] = []
   const today = new Date()
 
-  L.push(`# 발목잡히지마 학습 데이터 (${today.toLocaleString('ko-KR', { dateStyle: 'medium', timeStyle: 'short' })})`)
+  L.push(`# 발목 잡히지마! 학습 데이터 (${today.toLocaleString('ko-KR', { dateStyle: 'medium', timeStyle: 'short' })})`)
   L.push('> 이 글을 Claude 에게 붙여 넣고 「이걸로 공부 방식 조정해 줘」라고 보내 주세요.')
   L.push('')
 

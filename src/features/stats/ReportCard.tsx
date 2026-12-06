@@ -37,8 +37,8 @@ export function ReportCard() {
 
   async function share() {
     const t = await get()
-    if (Capacitor.isNativePlatform()) await Share.share({ title: '발목잡히지마 학습 데이터', text: t })
-    else if (navigator.share) await navigator.share({ title: '발목잡히지마 학습 데이터', text: t })
+    if (Capacitor.isNativePlatform()) await Share.share({ title: '발목 잡히지마! 학습 데이터', text: t })
+    else if (navigator.share) await navigator.share({ title: '발목 잡히지마! 학습 데이터', text: t })
     else await copy()
   }
 

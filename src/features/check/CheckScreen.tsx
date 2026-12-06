@@ -199,7 +199,7 @@ export function CheckScreen({ mode, onExit, onDecisions }: { mode: Mode; onExit:
         <StudyBuddy pos={buddyPos} show={buddyShow} react={buddy} />
         <TopBar title={copy.title} onBack={onExit} right={<span className="pr-3 text-sm text-muted-foreground">{Math.min(i + 1, items!.length)} / {items!.length}</span>} />
         {/* 위 가운데 친구의 칩이 진행 막대를 가리지 않게 */}
-        {buddyPos === 'top' && buddyShow === 'always' && <div aria-hidden className="h-5 shrink-0" />}
+        {buddyPos === 'top' && buddyShow === 'always' && <div aria-hidden className="h-8 shrink-0" />}
         <div className="px-4">
           <Progress value={i / items!.length} />
         </div>

@@ -45,7 +45,7 @@ async function loadWords(src: Source): Promise<Word[]> {
   return ws.filter((w): w is Word => !!w)
 }
 
-export function ListenScreen({ onExit }: { onExit: () => void }) {
+export function ListenScreen({ onExit, autoStart = false }: { onExit: () => void; autoStart?: boolean }) {
   const [src, setSrc] = useState<Source>('recent')
   const [words, setWords] = useState<Word[] | null>(null)
   const [i, setI] = useState(0)
@@ -71,6 +71,15 @@ export function ListenScreen({ onExit }: { onExit: () => void }) {
   }, [src]) // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => () => stop(), []) // eslint-disable-line react-hooks/exhaustive-deps
+
+  // 듣기 위젯으로 열었으면 단어를 불러오자마자 바로 읽기 시작 (한 번만)
+  const autoDone = useRef(false)
+  useEffect(() => {
+    if (autoStart && !autoDone.current && words?.length) {
+      autoDone.current = true
+      void play(0)
+    }
+  }, [autoStart, words]) // eslint-disable-line react-hooks/exhaustive-deps
 
   async function keepAwake(on: boolean) {
     try {

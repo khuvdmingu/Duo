@@ -386,7 +386,7 @@ export function Study({ onExit, onDecisions, newCount, quick }: { onExit: () => 
         }
       />
       {/* 위 가운데 친구의 칩이 본문 첫 줄을 가리지 않게 */}
-      {!stage && buddyPos === 'top' && buddyShow === 'always' && <div aria-hidden className="h-5 shrink-0" />}
+      {!stage && buddyPos === 'top' && buddyShow === 'always' && <div aria-hidden className="h-8 shrink-0" />}
       <div className="px-4">
         <Progress value={progress} />
       </div>

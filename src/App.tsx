@@ -26,6 +26,8 @@ export default function App() {
   const [newCount, setNewCount] = useState<number | undefined>()
   // 1분 퀴즈: 복습 몇 장만
   const [quick, setQuick] = useState<number | undefined>()
+  // 듣기 위젯으로 열면 듣기를 바로 시작
+  const [listenAuto, setListenAuto] = useState(false)
 
   // 위젯 단추로 열었으면 그 화면으로 (학습 시작 · 1분 · 지문 · 듣기)
   useEffect(() => {
@@ -39,6 +41,9 @@ export default function App() {
         } else if (s === 'quick') {
           setQuick(10)
           setScreen('study')
+        } else if (s === 'listen-auto') {
+          setListenAuto(true)
+          setScreen('listen')
         } else if (s === 'reading' || s === 'listen') setScreen(s)
       })
     go()
@@ -86,7 +91,15 @@ export default function App() {
     case 'reading':
       return <ReadingScreen onExit={home} />
     case 'listen':
-      return <ListenScreen onExit={home} />
+      return (
+        <ListenScreen
+          onExit={() => {
+            setListenAuto(false)
+            home()
+          }}
+          autoStart={listenAuto}
+        />
+      )
     case 'rank':
       return <RankScreen onExit={home} onMeasure={() => setScreen('placement')} />
     default:
