@@ -9,7 +9,17 @@ import { LEVELS, KNOWN_STABILITY_DAYS, type CardRow, type Level, type Word, type
 import { cn } from '@/lib/utils'
 import { introduceWord } from '@/srs/session'
 import { isKnown } from '@/srs/progress'
-import { PosTag, SpeakButton, WordDetail } from '@/features/study/WordDetail'
+import { POS_KO, PosTag, SpeakButton, WordDetail } from '@/features/study/WordDetail'
+import tagDefs from '../../../data/lexicon/tags.json'
+
+const TAGS: { key: string; ko: string }[] = [...tagDefs.topics, ...tagDefs.traits]
+const TAG_KO = Object.fromEntries(TAGS.map((t) => [t.key, t.ko]))
+type PosFilter = 'n' | 'v' | 'adj' | 'adv' | 'etc'
+const POS_FILTERS: PosFilter[] = ['n', 'v', 'adj', 'adv', 'etc']
+const MAIN_POS = ['n', 'v', 'adj', 'adv']
+const SKILL_KO = { meaning: '뜻', spelling: '철자', listening: '듣기' } as const
+const STATE_KO = ['새 카드', '배우는 중', '복습', '다시 배우는 중']
+const fmtDate = (d: Date | number | null | undefined) => (d ? new Date(d).toLocaleDateString('ko-KR', { month: 'numeric', day: 'numeric' }) : '–')
 
 /*
  * 단어장 (Anki 의 Browse): 찾아보기, 뜻·예문 고치기, 아는 단어로 표시, 다시 배우기, 학습에서 빼기
@@ -26,6 +36,7 @@ const FILTERS: { key: Filter; label: string }[] = [
 ]
 const STATUS_KO: Record<WordStatus, string> = { new: '안 배움', learning: '배우는 중', known: '앎', suspended: '뺌' }
 const PAGE = 80
+const SKILL_ORDER = ['meaning', 'spelling', 'listening']
 
 export function WordsScreen({ onExit }: { onExit: () => void }) {
   const [words, setWords] = useState<Word[] | null>(null)
@@ -33,6 +44,8 @@ export function WordsScreen({ onExit }: { onExit: () => void }) {
   const [q, setQ] = useState('')
   const [filter, setFilter] = useState<Filter>('all')
   const [level, setLevel] = useState<Level | null>(null)
+  const [pos, setPos] = useState<PosFilter | null>(null)
+  const [tag, setTag] = useState<string | null>(null)
   const [limit, setLimit] = useState(PAGE)
   const [open, setOpen] = useState<Word | null>(null)
 
@@ -50,6 +63,8 @@ export function WordsScreen({ onExit }: { onExit: () => void }) {
     return words
       .filter((w) => {
         if (level && w.level !== level) return false
+        if (pos && (pos === 'etc' ? MAIN_POS.includes(w.pos) : w.pos !== pos)) return false
+        if (tag && !(w.tags ?? []).includes(tag)) return false
         if (filter === 'user' && w.source !== 'user') return false
         if (filter === 'known' && !isKnown(w, meaning.get(w.id))) return false
         if (filter === 'learning' && !(w.status === 'learning' && !isKnown(w, meaning.get(w.id)))) return false
@@ -63,7 +78,7 @@ export function WordsScreen({ onExit }: { onExit: () => void }) {
         if (t) return Number(!a.lemma.toLowerCase().startsWith(t)) - Number(!b.lemma.toLowerCase().startsWith(t)) || a.lemma.localeCompare(b.lemma)
         return (b.introducedAt ?? 0) - (a.introducedAt ?? 0) || a.lemma.localeCompare(b.lemma)
       })
-  }, [words, meaning, q, filter, level])
+  }, [words, meaning, q, filter, level, pos, tag])
 
   if (open) return <WordSheet word={open} card={meaning.get(open.id)} onClose={async () => { setOpen(null); await load() }} />
 
@@ -100,6 +115,20 @@ export function WordsScreen({ onExit }: { onExit: () => void }) {
             </Chip>
           ))}
         </div>
+        <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1">
+          {POS_FILTERS.map((p) => (
+            <Chip key={p} on={pos === p} onClick={() => setPos(pos === p ? null : p)}>
+              {p === 'etc' ? '그 밖의 품사' : POS_KO[p]}
+            </Chip>
+          ))}
+        </div>
+        <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1">
+          {TAGS.map((t) => (
+            <Chip key={t.key} on={tag === t.key} onClick={() => setTag(tag === t.key ? null : t.key)}>
+              #{t.ko}
+            </Chip>
+          ))}
+        </div>
       </div>
       {!words && <p className="p-8 text-center text-muted-foreground">불러오는 중…</p>}
       <ul className="flex flex-col px-4 pb-8">
@@ -113,6 +142,12 @@ export function WordsScreen({ onExit }: { onExit: () => void }) {
                   {w.level && <span className="text-xs text-muted-foreground">{w.level}</span>}
                 </div>
                 <p className="truncate text-sm text-muted-foreground">{w.ko || '뜻 없음'}</p>
+                {(w.tags?.length || meaning.get(w.id)) && (
+                  <p className="mt-0.5 truncate text-[11px] text-muted-foreground/80">
+                    {(w.tags ?? []).slice(0, 3).map((t) => `#${TAG_KO[t] ?? t}`).join(' ')}
+                    {meaning.get(w.id) && ` · 다음 복습 ${fmtDate(meaning.get(w.id)!.due)}`}
+                  </p>
+                )}
               </div>
               <span className={cn('shrink-0 text-xs', isKnown(w, meaning.get(w.id)) ? 'text-success' : 'text-muted-foreground')}>
                 {isKnown(w, meaning.get(w.id)) ? '앎' : STATUS_KO[w.status]}
@@ -189,6 +224,10 @@ function WordSheet({ word, card, onClose }: { word: Word; card?: CardRow; onClos
   }
 
   const known = isKnown(w, card)
+  const [cards, setCards] = useState<CardRow[]>([])
+  useEffect(() => {
+    void db.cards.where('wordId').equals(w.id).toArray().then((cs) => setCards(cs.sort((a, b) => SKILL_ORDER.indexOf(a.skill) - SKILL_ORDER.indexOf(b.skill))))
+  }, [w.id, w.status])
   return (
     <div className="flex min-h-full flex-col">
       <TopBar title="단어" onBack={onClose} />
@@ -198,6 +237,18 @@ function WordSheet({ word, card, onClose }: { word: Word; card?: CardRow; onClos
           <SpeakButton text={w.lemma} />
           {w.level && <span className="text-sm text-muted-foreground">{w.level}</span>}
         </div>
+        {((w.posList?.length ?? 0) > 1 || (w.tags?.length ?? 0) > 0) && (
+          <div className="-mt-2 flex flex-wrap gap-1.5">
+            {(w.posList ?? []).slice(1).map((p) => (
+              <PosTag key={p} pos={p} className="opacity-80" />
+            ))}
+            {(w.tags ?? []).map((t) => (
+              <span key={t} className="rounded-full bg-muted px-2 py-0.5 text-xs text-muted-foreground">
+                #{TAG_KO[t] ?? t}
+              </span>
+            ))}
+          </div>
+        )}
 
         {!editing ? (
           <WordDetail word={w} />
@@ -218,10 +269,37 @@ function WordSheet({ word, card, onClose }: { word: Word; card?: CardRow; onClos
             상태: <b className={known ? 'text-success' : ''}>{known ? '앎' : STATUS_KO[w.status]}</b>
             {w.userEdited && <span className="ml-2 text-xs text-muted-foreground">(직접 고침)</span>}
           </p>
+          {cards.length > 0 && (
+            <table className="mt-2 w-full text-xs tabular-nums">
+              <thead className="text-muted-foreground">
+                <tr>
+                  <th className="py-1 text-left font-normal">카드</th>
+                  <th className="py-1 text-left font-normal">단계</th>
+                  <th className="py-1 text-right font-normal">다음 복습</th>
+                  <th className="py-1 text-right font-normal">안정도</th>
+                  <th className="py-1 text-right font-normal">난이도</th>
+                  <th className="py-1 text-right font-normal">복습·잊음</th>
+                </tr>
+              </thead>
+              <tbody>
+                {cards.map((c) => (
+                  <tr key={c.id} className="border-t">
+                    <td className="py-1.5">{SKILL_KO[c.skill]}</td>
+                    <td className="py-1.5">{c.unlocked ? STATE_KO[c.fsrs.state] ?? '-' : '잠김'}</td>
+                    <td className="py-1.5 text-right">{c.unlocked ? fmtDate(c.due) : '–'}</td>
+                    <td className="py-1.5 text-right">{c.fsrs.stability ? `${c.fsrs.stability.toFixed(1)}일` : '–'}</td>
+                    <td className="py-1.5 text-right">{c.fsrs.difficulty ? c.fsrs.difficulty.toFixed(1) : '–'}</td>
+                    <td className="py-1.5 text-right">
+                      {c.fsrs.reps}·{c.fsrs.lapses}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
           {card && (
-            <p className="text-muted-foreground">
-              다음 복습 {new Date(card.due).toLocaleDateString('ko-KR')} · 기억 안정도 {card.fsrs.stability.toFixed(1)}일 (
-              {KNOWN_STABILITY_DAYS}일 넘으면 "앎") · 복습 {card.fsrs.reps}번 · 잊음 {card.fsrs.lapses}번
+            <p className="mt-1 text-xs text-muted-foreground">
+              뜻 카드 안정도가 {KNOWN_STABILITY_DAYS}일을 넘으면 "앎"으로 셉니다. 마지막 복습 {fmtDate(card.fsrs.lastReviewAt)}
             </p>
           )}
         </div>

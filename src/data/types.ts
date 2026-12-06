@@ -27,6 +27,12 @@ export interface Word {
   id: string // `${lemma}#${pos}`
   lemma: string
   pos: string
+  /** 품사 목록 (첫째가 주품사 pos). 단어 원본 DB 의 pos */
+  posList?: string[]
+  /** 주제·성격 태그 (data/lexicon/tags.json 의 key) */
+  tags?: string[]
+  /** 그림에 얹는 움직임 틀 (data/lexicon/motions.json 의 key) */
+  motion?: string
   level: Level | null
   /** 대표 뜻 (가장 많이 쓰이는 뜻). 뜻 카드는 이 뜻을 기준으로 채점한다 */
   ko: string

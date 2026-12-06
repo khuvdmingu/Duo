@@ -20,6 +20,10 @@ class DuoDB extends Dexie {
       logs: '++id, at, cardId, wordId',
       kv: 'key',
     })
+    // v2: 품사·태그로 찾을 수 있게 색인 추가 (기존 기록은 그대로)
+    this.version(2).stores({
+      words: 'id, lemma, status, priority, level, source, introducedAt, pos, *tags',
+    })
   }
 }
 

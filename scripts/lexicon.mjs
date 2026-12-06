@@ -1,0 +1,226 @@
+// 단어 원본 DB 명령 모음. 스키마와 쓰임은 data/lexicon/SCHEMA.md
+import fs from 'node:fs'
+import path from 'node:path'
+import {
+  ROOT,
+  blank,
+  loadMotions,
+  loadTags,
+  parseCsv,
+  parseSenses,
+  readLexicon,
+  sensesToText,
+  toCsv,
+  today,
+  validate,
+  writeLexicon,
+} from './lexicon-lib.mjs'
+
+const [cmd, ...args] = process.argv.slice(2)
+const opt = (name, dflt) => {
+  const i = args.indexOf(`--${name}`)
+  return i >= 0 ? args[i + 1] : dflt
+}
+const positional = args.filter((a, i) => !a.startsWith('--') && !(i > 0 && args[i - 1].startsWith('--')))
+const lines = (file) => fs.readFileSync(file, 'utf8').split(/\r?\n/).filter((l) => l.trim() && !l.startsWith('#'))
+
+const CSV_HEAD = ['id', 'lemma', 'pos', 'senses', 'example_en', 'example_ko', 'tags', 'motion', 'scene_text', 'scene_by', 'scene_weak', 'image_status', 'notes']
+
+function goalInfo() {
+  // 수준·학습 순서는 빌드 결과(oxford.generated.json)에서 읽는다 (Oxford 분류는 저장소에 없음)
+  const f = path.join(ROOT, 'src', 'data', 'oxford.generated.json')
+  if (!fs.existsSync(f)) throw new Error('먼저 node scripts/build-words.mjs 를 돌려 주세요')
+  return new Map(JSON.parse(fs.readFileSync(f, 'utf8')).words.map((w) => [w.id, w]))
+}
+
+const commands = {
+  validate() {
+    const map = readLexicon()
+    const problems = validate(map)
+    console.log(`단어 ${map.size}개, 문제 ${problems.length}건`)
+    for (const p of problems.slice(0, 80)) console.log(' -', p)
+    process.exitCode = problems.length ? 1 : 0
+  },
+
+  stats() {
+    const map = readLexicon()
+    const rows = [...map.values()]
+    const count = (f) => rows.reduce((m, r) => (f(r) ?? []).concat([]).reduce((mm, k) => ((mm[k] = (mm[k] ?? 0) + 1), mm), m), {})
+    console.log(`단어 ${rows.length}개`)
+    console.log('주품사', count((r) => [r.pos[0]]))
+    console.log('태그', count((r) => r.tags), `(태그 없음 ${rows.filter((r) => !r.tags.length).length})`)
+    console.log('장면', count((r) => [r.scene ? `${r.scene.by}${r.scene.weak ? '(약함)' : ''}` : '없음']))
+    console.log('그림', count((r) => [r.image?.status ?? 'none']))
+    console.log('움직임', count((r) => [r.motion ?? '없음']))
+    console.log('뜻 작성', count((r) => [`${r.by.content}${r.by.edited ? '+수정' : ''}`]))
+  },
+
+  'export-csv'() {
+    const out = positional[0] ?? 'lexicon.csv'
+    const rows = [CSV_HEAD]
+    for (const r of readLexicon().values()) {
+      rows.push([
+        r.id,
+        r.lemma,
+        r.pos.join(','),
+        sensesToText(r.senses),
+        r.examples[0]?.en ?? '',
+        r.examples[0]?.ko ?? '',
+        r.tags.join(','),
+        r.motion ?? '',
+        r.scene?.text ?? '',
+        r.scene?.by ?? '',
+        r.scene?.weak ? '1' : '',
+        r.image?.status ?? '',
+        r.notes,
+      ])
+    }
+    fs.writeFileSync(out, toCsv(rows))
+    console.log(`${rows.length - 1}개 → ${out}`)
+  },
+
+  'import-csv'() {
+    const file = positional[0]
+    const map = readLexicon()
+    const [head, ...rows] = parseCsv(fs.readFileSync(file, 'utf8'))
+    const col = Object.fromEntries(head.map((h, i) => [h.trim(), i]))
+    let changed = 0
+    for (const row of rows) {
+      const get = (k) => (col[k] === undefined ? undefined : (row[col[k]] ?? '').trim())
+      const r = map.get(get('id'))
+      if (!r) {
+        console.warn(`없는 id 건너뜀: ${get('id')}`)
+        continue
+      }
+      const before = JSON.stringify(r)
+      if (get('pos') !== undefined) r.pos = get('pos').split(',').map((s) => s.trim()).filter(Boolean)
+      if (get('senses') !== undefined && get('senses') !== sensesToText(r.senses)) {
+        r.senses = parseSenses(get('senses'), r.pos[0])
+        r.by.edited = true
+      }
+      if (get('example_en') !== undefined && get('example_en') !== (r.examples[0]?.en ?? '')) {
+        r.examples[0] = { ...(r.examples[0] ?? {}), en: get('example_en') }
+        r.by.edited = true
+      }
+      if (get('example_ko') !== undefined && get('example_ko') !== (r.examples[0]?.ko ?? '')) {
+        r.examples[0] = { ...(r.examples[0] ?? { en: '' }), ko: get('example_ko') }
+        r.by.edited = true
+      }
+      if (get('tags') !== undefined) r.tags = get('tags').split(',').map((s) => s.trim()).filter(Boolean)
+      if (get('motion') !== undefined) r.motion = get('motion') || null
+      if (get('scene_text') !== undefined && get('scene_text') !== (r.scene?.text ?? '')) {
+        r.scene = get('scene_text') ? { ...(r.scene ?? {}), text: get('scene_text'), by: 'user', at: today() } : null
+      }
+      if (get('scene_weak') !== undefined && r.scene) r.scene.weak = get('scene_weak') === '1'
+      if (get('image_status') !== undefined && get('image_status')) r.image = { ...(r.image ?? {}), status: get('image_status') }
+      if (get('notes') !== undefined) r.notes = get('notes')
+      if (JSON.stringify(r) !== before) {
+        r.by.at = today()
+        changed++
+      }
+    }
+    writeLexicon(map)
+    console.log(`${changed}개 바뀜`)
+    commands.validate()
+  },
+
+  /** id|뜻|예문|해석 (에이전트 결과) */
+  'import-content'() {
+    const map = readLexicon()
+    const by = opt('by', 'sonnet-5.5')
+    const info = fs.existsSync(path.join(ROOT, 'src', 'data', 'oxford.generated.json')) ? goalInfo() : new Map()
+    let n = 0
+    for (const file of positional) {
+      for (const line of lines(file)) {
+        const [id, senses, en, ko] = line.split('|').map((s) => s?.trim())
+        if (!id || !senses) continue
+        const r = map.get(id) ?? blank(id)
+        if (info.get(id)?.pos) r.pos = info.get(id).pos
+        r.senses = parseSenses(senses, r.pos[0])
+        r.examples = en ? [{ en, ...(ko ? { ko } : {}) }, ...r.examples.slice(1)] : r.examples
+        r.by = { content: by, at: today(), edited: false }
+        map.set(id, r)
+        n++
+      }
+    }
+    writeLexicon(map)
+    console.log(`뜻·예문 ${n}개 넣음 (${by})`)
+  },
+
+  /** id|짧은 뜻|장면[|태그,태그|weak|motion] */
+  'import-scenes'() {
+    const map = readLexicon()
+    const by = opt('by', 'sonnet-5.5')
+    const tags = loadTags()
+    const motions = loadMotions()
+    let n = 0
+    for (const file of positional) {
+      for (const line of lines(file)) {
+        const [id, meaning, text, tagText, weak, motion] = line.split('|').map((s) => s?.trim())
+        const r = map.get(id)
+        if (!r) {
+          console.warn(`단어 DB 에 없는 id 건너뜀: ${id}`)
+          continue
+        }
+        r.scene = { meaning, text, by, weak: weak === '1' || weak === 'weak', at: today() }
+        if (tagText) r.tags = [...new Set(tagText.split(',').map((s) => s.trim()).filter((t) => tags.has(t)))]
+        if (motion !== undefined) r.motion = motions.has(motion) ? motion : null
+        n++
+      }
+    }
+    writeLexicon(map)
+    console.log(`장면 ${n}개 넣음 (${by})`)
+  },
+
+  /** 묶음 폴더(words.txt + cells/*.webp)의 그림을 "done" 으로 */
+  'set-images'() {
+    const map = readLexicon()
+    const dir = path.resolve(positional[0])
+    const by = opt('by', 'codex/gpt-6.2-sol')
+    const status = opt('status', 'done')
+    const rel = path.relative(path.join(ROOT, '..'), dir).replace(/\\/g, '/')
+    let n = 0
+    for (const id of lines(path.join(dir, 'words.txt')).map((s) => s.trim())) {
+      const slug = id.replace(/#/g, '-')
+      const r = map.get(id)
+      if (!r) continue
+      const has = fs.existsSync(path.join(dir, 'cells', `${slug}.webp`))
+      r.image = { status: has ? status : 'none', src: has ? `${rel}/cells/${slug}.webp` : null, by, at: today() }
+      n++
+    }
+    writeLexicon(map)
+    console.log(`그림 ${n}개 표시 (${status})`)
+  },
+
+  /** 장면이 필요한 목표 단어를 학습 순서대로 N 개씩: todo scene|opus|fable N 폴더 */
+  todo() {
+    const [kind, per = '450', outDir = 'data/todo/' + positional[0]] = positional
+    const info = goalInfo()
+    const goal = new Set(opt('levels', 'B2,C1').split(','))
+    const rows = [...readLexicon().values()]
+      .filter((r) => goal.has(info.get(r.id)?.level))
+      .filter((r) => r.image?.status !== 'done' && r.image?.status !== 'skip')
+      .filter((r) =>
+        kind === 'scene' ? !r.scene : kind === 'opus' ? r.scene?.weak && r.scene.by === 'sonnet-5.5' : kind === 'fable' ? r.scene?.weak && r.scene.by === 'opus-5.5' : false,
+      )
+      .sort((a, b) => (info.get(a.id)?.rank ?? 0) - (info.get(b.id)?.rank ?? 0))
+    fs.rmSync(outDir, { recursive: true, force: true })
+    fs.mkdirSync(outDir, { recursive: true })
+    const n = Number(per)
+    for (let i = 0; i * n < rows.length; i++) {
+      const part = rows.slice(i * n, (i + 1) * n)
+      fs.writeFileSync(
+        path.join(outDir, `part-${String(i + 1).padStart(2, '0')}.tsv`),
+        part.map((r) => [r.id, r.pos.join(','), sensesToText(r.senses), r.examples[0]?.en ?? '', r.scene?.text ?? ''].join('\t')).join('\n') + '\n',
+      )
+    }
+    console.log(`${kind}: ${rows.length}개를 ${Math.ceil(rows.length / n)}개 파일로 → ${outDir}`)
+  },
+}
+
+if (!commands[cmd]) {
+  console.log('명령: ' + Object.keys(commands).join(', ') + '  (자세한 쓰임은 data/lexicon/SCHEMA.md)')
+  process.exitCode = 1
+} else {
+  commands[cmd]()
+}
