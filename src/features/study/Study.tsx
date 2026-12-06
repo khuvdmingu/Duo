@@ -259,7 +259,7 @@ export function Study({ onExit, onDecisions, newCount, quick }: { onExit: () => 
     const snap = await takeSnapshot(item.card.wordId)
     remember(snap)
     const prevCombo = combo.current
-    const out = await applyReview(item.card, r.grade, r.correct, r.ms, new Date(), r.confidence, r.hinted)
+    const out = await applyReview(item.card, r.grade, r.correct, r.ms, new Date(), r.confidence, r.hinted, r.typed)
     reward(r.correct)
     await recordAnswer(r.correct)
     stats.current.cards++

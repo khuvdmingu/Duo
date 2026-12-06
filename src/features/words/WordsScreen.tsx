@@ -27,18 +27,24 @@ const fmtDate = (d: Date | number | null | undefined) => (d ? new Date(d).toLoca
  */
 
 /** 상태 거르기: 원래 앎과 배워서 익힌 단어를 나눠 본다 */
-type StateFilter = 'all' | 'original' | 'learned' | 'learning' | 'new' | 'user' | 'suspended'
+type StateFilter = 'all' | 'original' | 'learned' | 'learning' | 'retry' | 'snoozed' | 'new' | 'user' | 'suspended'
 const STATE_FILTERS: { key: StateFilter; label: string }[] = [
   { key: 'all', label: '전체' },
   { key: 'original', label: '원래 앎' },
   { key: 'learned', label: '익힘' },
   { key: 'learning', label: '배우는 중' },
+  { key: 'retry', label: '재도전' },
+  { key: 'snoozed', label: '당분간 안 봄' },
   { key: 'new', label: '안 배움' },
   { key: 'user', label: '직접 넣음' },
   { key: 'suspended', label: '뺀 단어' },
 ]
-const inState = (f: StateFilter, k: KnowKey, w: Word) =>
+/** 재도전: 복습일(오늘 이전)을 지나친 단어 · 당분간 안 봄: 미룬 날짜가 아직 안 옴 */
+const todayStart = () => new Date(new Date().setHours(0, 0, 0, 0)).getTime()
+const inState = (f: StateFilter, k: KnowKey, w: Word, due?: number) =>
   f === 'all' ||
+  (f === 'retry' && due !== undefined && due < todayStart() && k !== 'suspended' && k !== 'new') ||
+  (f === 'snoozed' && (w.snoozeUntil ?? 0) > Date.now()) ||
   (f === 'original' && (k === 'original' || k === 'original-pending')) ||
   (f === 'learned' && k === 'learned') ||
   (f === 'learning' && (k === 'learning' || k === 'relearning')) ||
@@ -93,7 +99,7 @@ export function WordsScreen({ onExit }: { onExit: () => void }) {
   const states = useMemo(() => new Map((words ?? []).map((w) => [w.id, knowState(w, meaning.get(w.id))])), [words, meaning])
   const counts = useMemo(() => {
     const c: Partial<Record<StateFilter, number>> = {}
-    for (const w of words ?? []) for (const f of STATE_FILTERS) if (f.key !== 'all' && inState(f.key, states.get(w.id)!, w)) c[f.key] = (c[f.key] ?? 0) + 1
+    for (const w of words ?? []) for (const f of STATE_FILTERS) if (f.key !== 'all' && inState(f.key, states.get(w.id)!, w, meaning.get(w.id)?.due)) c[f.key] = (c[f.key] ?? 0) + 1
     return c
   }, [words, states])
 
@@ -105,7 +111,7 @@ export function WordsScreen({ onExit }: { onExit: () => void }) {
         if (level && w.level !== level) return false
         if (pos && (pos === 'etc' ? MAIN_POS.includes(w.pos) : w.pos !== pos)) return false
         if (tag && !(w.tags ?? []).includes(tag)) return false
-        if (!inState(filter, states.get(w.id)!, w)) return false
+        if (!inState(filter, states.get(w.id)!, w, meaning.get(w.id)?.due)) return false
         if (!t) return true
         return w.lemma.toLowerCase().includes(t) || w.ko.includes(t) || (w.moreSenses ?? []).some((s) => s.ko.includes(t))
       })
@@ -352,8 +358,22 @@ function WordSheet({ word, card, onClose }: { word: Word; card?: CardRow; onClos
     const until = Date.now() + days * 86_400_000
     const cs = await db.cards.where('wordId').equals(w.id).toArray()
     await db.cards.bulkPut(cs.map((c) => (c.unlocked === 1 && c.due < until ? { ...c, due: until } : c)))
+    await db.words.update(w.id, { snoozeUntil: until })
+    setW({ ...w, snoozeUntil: until })
     setCards(cs.map((c) => (c.unlocked === 1 && c.due < until ? { ...c, due: until } : c)).sort((a, b) => SKILL_ORDER.indexOf(a.skill) - SKILL_ORDER.indexOf(b.skill)))
     setMsg(`${label} 동안 복습에 안 나와요. 기억 기록은 그대로예요.`)
+  }
+
+  /** 미룬 것 취소: 지금 바로 복습에 나오게 */
+  async function unsnooze() {
+    const now = Date.now()
+    const cs = await db.cards.where('wordId').equals(w.id).toArray()
+    const next = cs.map((c) => (c.unlocked === 1 && c.due > now ? { ...c, due: Math.min(c.due, new Date(c.fsrs.dueAt).getTime() || now) } : c))
+    await db.cards.bulkPut(next)
+    await db.words.update(w.id, { snoozeUntil: undefined })
+    setW({ ...w, snoozeUntil: undefined })
+    setCards(next.sort((a, b) => SKILL_ORDER.indexOf(a.skill) - SKILL_ORDER.indexOf(b.skill)))
+    setMsg('다시 원래 복습 일정대로 나와요.')
   }
 
   const k = knowState(w, card)
@@ -445,7 +465,9 @@ function WordSheet({ word, card, onClose }: { word: Word; card?: CardRow; onClos
           )}
           {cards.some((c) => c.unlocked === 1) && w.status !== 'suspended' && (
             <div className="mt-3 flex flex-wrap items-center gap-2">
-              <span className="text-xs text-muted-foreground">당분간 안 보기</span>
+              <span className="text-xs text-muted-foreground">
+                {(w.snoozeUntil ?? 0) > Date.now() ? `${fmtDate(w.snoozeUntil)}까지 안 봐요 · 더 미루기` : '당분간 안 보기'}
+              </span>
               {([
                 [7, '1주'],
                 [30, '1달'],
@@ -455,6 +477,11 @@ function WordSheet({ word, card, onClose }: { word: Word; card?: CardRow; onClos
                   {label}
                 </button>
               ))}
+              {(w.snoozeUntil ?? 0) > Date.now() && (
+                <button className="rounded-full border border-primary/50 px-3 py-1 text-xs font-semibold text-primary active:bg-muted" onClick={() => void unsnooze()}>
+                  다시 보기
+                </button>
+              )}
             </div>
           )}
         </div>

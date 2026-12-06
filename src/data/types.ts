@@ -64,6 +64,8 @@ export interface Word {
   priority: number
   addedAt: number
   introducedAt?: number
+  /** 「당분간 안 보기」로 미룬 날짜 (이때까지 복습에 안 나옴, 단어장 거르기용) */
+  snoozeUntil?: number
 }
 
 /**
@@ -102,6 +104,8 @@ export interface LogRow {
   hint?: boolean
   /** 복습일이 지난 날 이전이었음 = 재도전 (복습 정답률에서 뺀다) */
   overdue?: boolean
+  /** 입력형 카드에서 틀렸을 때 내가 쓴 답 (자주 틀리는 철자 보기) */
+  typed?: string
 }
 
 export interface Settings {

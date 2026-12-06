@@ -44,6 +44,7 @@ export async function buildStudyReport(): Promise<string> {
   // ---- 목표·설정 ----
   L.push('## 목표·설정')
   L.push(`- 시험 ${s.examDate}, 목표 DET ${s.targetScore} / 단기 목표 ${s.goalDate}까지 ${s.goalLevels.join('·')} ${Math.round(s.goalRatio * 100)}%`)
+  L.push(`- 복습 단어 비율 ${({ normal: '일반(새 단어 최소 25%)', custom: `직접(복습 ${Math.round((s.reviewRatio ?? 0.6) * 100)}%)`, reviewOnly: '복습만' } as const)[s.reviewMode ?? 'normal']} · 새 단어 난이도 ${({ easy: '쉬운 쪽부터', normal: '섞어서', hard: '어려운 쪽부터' } as const)[s.newDifficulty ?? 'normal']}`)
   L.push(`- 하루 새 단어 ${s.dailyNewMode === 'auto' ? '자동' : `직접 ${s.dailyNew}개`} · 한 바퀴 ${s.roundSize}개 · 빈칸 힌트 ${({ det: 'DET 형식', length: '글자 수', none: '숨김' } as const)[s.clozeHint] ?? s.clozeHint} · 넘기기 ${({ swipe: '스와이프', buttons: '버튼', slider: '슬라이더' } as const)[s.inputStyle] ?? s.inputStyle} · 알림 ${s.reminderOn ? '켬' : '끔'} · 소리 ${s.muted ? '끔' : '켬'}`)
   L.push('')
 
@@ -127,6 +128,29 @@ export async function buildStudyReport(): Promise<string> {
     .filter((x) => x.lapses >= 3)
     .sort((a, b) => b.lapses - a.lapses)
   L.push(`- 자꾸 잊는 단어(3번 넘게 잊음) ${leeches.length}개${leeches.length ? ': ' + leeches.slice(0, 15).map((x) => `${x.w.lemma}(${x.lapses})`).join(', ') : ''}`)
+  // 말해보카식 지표: 복습 정답률(힌트·재도전 뺌), 숙련도 단계, 자주 틀린 철자
+  const counted = recent.filter((l) => !l.hint && !l.overdue)
+  L.push(`- 복습 정답률(힌트·재도전 뺌): ${pct(counted.filter((l) => l.correct).length, counted.length)} (힌트 ${recent.filter((l) => l.hint).length}장 · 재도전 ${recent.filter((l) => l.overdue).length}장)`)
+  const dayStart = startOfToday()
+  const stage = { s1: 0, s2: 0, s3: 0, retry: 0 }
+  for (const c of meaning.values()) {
+    const st = words.find((w) => w.id === c.wordId)?.status
+    if (c.unlocked !== 1 || (st !== 'learning' && st !== 'known') || !c.fsrs.lastReviewAt) continue
+    if (c.due < dayStart) stage.retry++
+    else {
+      const gap = (c.due - new Date(c.fsrs.lastReviewAt).getTime()) / 86_400_000
+      if (gap <= 30) stage.s1++
+      else if (gap <= 120) stage.s2++
+      else stage.s3++
+    }
+  }
+  L.push(`- 숙련도: 아직 서툰(30일 이하) ${stage.s1} · 숙달(31~120일) ${stage.s2} · 매우 숙달(121일~) ${stage.s3} · 재도전(복습일 지남) ${stage.retry}`)
+  const typos = recent.filter((l) => l.typed)
+  if (typos.length) {
+    const byWord = new Map<string, string[]>()
+    for (const l of typos) byWord.set(l.wordId, [...(byWord.get(l.wordId) ?? []), l.typed!])
+    L.push(`- 틀린 철자 ${typos.length}번: ${[...byWord.entries()].slice(0, 12).map(([id, ts]) => `${id.split('#')[0]}←${[...new Set(ts)].slice(0, 2).join('/')}`).join(', ')}`)
+  }
   const senseCards = cards.filter((c) => c.skill === 'sense').length
   L.push(`- 「모름」으로 만든 다른 뜻 카드 ${senseCards}장`)
   L.push('')
