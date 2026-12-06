@@ -192,6 +192,21 @@ function clawdPose(a: Agent, st: number, now: number, kk: number): { pose: Clawd
   return { pose: { blink, sy: 1 + Math.sin(t * 2.2 + a.seed) * 0.012 }, lift: 0 }
 }
 
+/** 대사 줄바꿈: 공백에서 끊어 한 줄을 max 글자쯤으로 (이모지는 한 글자로 셈) */
+function wrapSay(text: string, max: number): string[] {
+  const out: string[] = []
+  let cur = ''
+  for (const w of text.split(' ')) {
+    const next = cur ? `${cur} ${w}` : w
+    if (cur && [...next].length > max) {
+      out.push(cur)
+      cur = w
+    } else cur = next
+  }
+  if (cur) out.push(cur)
+  return out.slice(0, 3)
+}
+
 function rnd(s: number) {
   const x = Math.sin(s * 9301 + 49297) * 233280
   return x - Math.floor(x)
@@ -208,6 +223,7 @@ export function KiwiStage({
   react,
   buddy = false,
   scale = 1,
+  say,
 }: {
   count?: number
   mood?: KiwiAct
@@ -225,6 +241,8 @@ export function KiwiStage({
   buddy?: boolean
   /** 무대 높이에 비해 캐릭터를 크게 (떠 있는 친구는 1.25) */
   scale?: number
+  /** 첫 번째 친구 머리 위에 띄우는 짧은 대사 (말풍선 없이 따라다님). 공백에서 짧게 줄바꿈 */
+  say?: string
 }) {
   const ref = useRef<HTMLCanvasElement>(null)
   const moodRef = useRef(mood)
@@ -233,6 +251,8 @@ export function KiwiStage({
   poolRef.current = pool
   const weatherRef = useRef(weather)
   weatherRef.current = weather
+  const sayRef = useRef(say)
+  sayRef.current = say
   const reactRef = useRef(react)
   reactRef.current = react
 
@@ -261,6 +281,8 @@ export function KiwiStage({
     let agents: Agent[] = []
     let last = performance.now()
     let seenReact = reactRef.current?.id
+    let sayShown = ''
+    let sayT = 0
     // 날씨 입자 (게임 atmos.js: 빗줄기·눈송이·나뭇잎)
     let drops: { x: number; y: number; life: number; age: number; len: number }[] = []
     const flakes: { x: number; y: number; r: number; ph: number; sp: number }[] = []
@@ -469,6 +491,39 @@ export function KiwiStage({
           } else c.drawImage(spr.img, spr.x * kk, spr.y * kk, spr.w * kk, spr.h * kk)
           c.restore()
         }
+      }
+      // 대사: 첫 번째 친구 머리 위에 (바뀌면 0.3초 동안 떠오르며 나타남)
+      const line = sayRef.current
+      if (line && spr && agents[0]) {
+        if (line !== sayShown) {
+          sayShown = line
+          sayT = now
+        }
+        const kk = k()
+        const G = ground()
+        const a = agents[0]
+        const fs = Math.round(Math.max(11, Math.min(14, kk * 0.3)) * dim.d)
+        c.save()
+        c.font = `700 ${fs}px Pretendard Variable, Pretendard, system-ui, sans-serif`
+        c.textAlign = 'center'
+        c.textBaseline = 'bottom'
+        const rows = wrapSay(line, 10)
+        const w = Math.max(...rows.map((r) => c.measureText(r).width))
+        const head = a.state === 'sleep' ? 0.62 : isC(a) ? 0.85 : 1.0
+        const p = Math.min(1, (now - sayT) / 300)
+        const x = Math.max(w / 2 + 4 * dim.d, Math.min(dim.W - w / 2 - 4 * dim.d, a.x))
+        const yBottom = G - head * kk - 6 * dim.d + (1 - p) * 6 * dim.d
+        c.globalAlpha = p
+        c.lineJoin = 'round'
+        c.lineWidth = 3 * dim.d
+        c.strokeStyle = 'rgba(15,17,21,0.85)'
+        c.fillStyle = '#eceef2'
+        rows.forEach((r, i) => {
+          const yy = yBottom - (rows.length - 1 - i) * fs * 1.25
+          c.strokeText(r, x, yy)
+          c.fillText(r, x, yy)
+        })
+        c.restore()
       }
       // 잘 때: 머리 위에 z z (게임 drawSleep 과 같은 색)
       if (spr) {

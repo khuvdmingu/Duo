@@ -50,6 +50,8 @@ interface HomeData {
   /** 아직 거르지 않은 목표 단어 · 내가 넣은 단어 */
   unscreened: number
   mine: number
+  /** 밀린 복습 (복습일이 오늘 이전) */
+  overdue: number
   rank: Rank
   /** 오늘 읽을 지문과 읽은 수 */
   reading: { next: Reading; read: number }
@@ -68,6 +70,8 @@ export function Home({ go, onStudy, onQuick }: { go: (s: Screen) => void; onStud
   const [sw, setSw] = useState<StageWeather | null>(null)
   // 무대 위 캐릭터 대사: 6초마다 다음 말, 무대를 누르면 바로 다음 말
   const [sayAt, setSayAt] = useState(0)
+  // 홈에 올 때마다 맨 위 한마디(「키위도 졸린데 딱 10분만」 같은)를 다르게
+  const [openSeed] = useState(() => Math.floor(Math.random() * 1_000_000))
   useEffect(() => {
     const t = setInterval(() => setSayAt((n) => n + 1), 6000)
     return () => clearInterval(t)
@@ -111,9 +115,10 @@ export function Home({ go, onStudy, onQuick }: { go: (s: Screen) => void; onStud
         if (w.source === 'user') mine++
       })
       const rank = await computeRank()
+      const overdue = await db.cards.where('due').below(startOfToday()).and((c) => c.unlocked === 1).count()
       const rd = await readingProgress()
       const reading = { next: nextReading(rd), read: Object.keys(rd).length }
-      setD({ s, goal, due, newToday, newTarget: nt.value, tooMuch: nt.tooMuch, days, best, lastPlacement: placements.at(-1) ?? null, backupDays, picked, unscreened, mine, rank, reading })
+      setD({ s, goal, due, newToday, newTarget: nt.value, tooMuch: nt.tooMuch, days, best, lastPlacement: placements.at(-1) ?? null, backupDays, picked, unscreened, mine, overdue, rank, reading })
       // 하루 처음이면 출석 도장, 새 업데이트 소식이 있으면 종에 점
       void checkAttendance(days).then((a) => a && setAtt(a))
       void hasUnseenChanges().then(setUnseen)
@@ -143,7 +148,7 @@ export function Home({ go, onStudy, onQuick }: { go: (s: Screen) => void; onStud
         doneToday: !!days[dayKey()]?.done,
         best: Math.max(best, streakOf(days)),
         character: s.character ?? 'kiwi',
-        overdue: await db.cards.where('due').below(startOfToday()).and((c) => c.unlocked === 1).count(),
+        overdue,
       })
       void checkForUpdate().then(setUpdate)
       if (s.reminderOn) {
@@ -165,7 +170,7 @@ export function Home({ go, onStudy, onQuick }: { go: (s: Screen) => void; onStud
   const goalRatio = d.goal.target ? d.goal.known / d.goal.target : 0
   const goalMonth = new Date(d.s.goalDate + 'T00:00:00')
   const quote = quoteNow()
-  const c = cheer({ allDone: d.due === 0 && newLeft === 0, cardsToday: today?.cards ?? 0, streak, slot: slotAt()?.key ?? null })
+  const c = cheer({ allDone: d.due === 0 && newLeft === 0, cardsToday: today?.cards ?? 0, streak, slot: slotAt()?.key ?? null, seed: openSeed })
   // 오늘 남은 새 단어를 남은 시간대(출근길·점심·퇴근길)에 고르게 나눈다
   const suggested = Math.ceil(newLeft / slotsLeftToday())
   const dayIndex = Math.floor((Date.now() - new Date().getTimezoneOffset() * 60_000) / 86_400_000)
@@ -217,17 +222,18 @@ export function Home({ go, onStudy, onQuick }: { go: (s: Screen) => void; onStud
           {/* 키위 무대: 오늘 몫을 다 했으면 셋이 축하, 아니면 대개 하나 (사흘에 한 번은 셋이 나들이). 누르면 폴짝 */}
           {/* 밤(22시~6시)엔 누워 자고, 날씨(고른 도시의 지금 날씨 또는 날마다 무작위)에 반응한다 */}
           <div className="relative -mt-1" onPointerDown={() => setSayAt((n) => n + 1)}>
-            <KiwiStage count={kiwiCount} mood={night ? 'doze' : c.kiwi} pool={night ? 'doze' : undefined} weather={weather} height={88} />
-            {/* 캐릭터 대사 (이모지 + 짧은 응원). 지금 상황·시간대·날씨에 맞춰 돌아가며 */}
-            {(() => {
-              const talk = stageLines({ due: d.due, newLeft, streak, done: doneToday, night, weather, slot: slotAt()?.key ?? null })
-              const line = talk[sayAt % talk.length]
-              return (
-                <span key={line} className="card-in pointer-events-none absolute top-1 left-1 max-w-[62%] truncate rounded-full rounded-bl-sm border bg-card/90 px-3 py-1 text-[12px] font-semibold shadow-lg backdrop-blur">
-                  {palText(line)}
-                </span>
-              )
-            })()}
+            {/* 캐릭터 대사: 말풍선 없이 머리 위에 따라다님. 상황·시간대·날씨 응원과 쓴소리를 돌아가며 */}
+            <KiwiStage
+              count={kiwiCount}
+              mood={night ? 'doze' : c.kiwi}
+              pool={night ? 'doze' : undefined}
+              weather={weather}
+              height={96}
+              say={(() => {
+                const talk = stageLines({ due: d.due, overdue: d.overdue, newLeft, streak, missedYesterday: !d.days[dayKey(addDays(new Date(), -1))]?.cards, studiedToday: !!today?.cards, done: doneToday, night, hour: hourNow, weather, slot: slotAt()?.key ?? null })
+                return palText(talk[sayAt % talk.length])
+              })()}
+            />
             {!!sw?.label && (
               <span className="absolute top-1 right-1 flex items-center gap-1 rounded-full bg-card/70 px-2 py-0.5 text-[11px] text-muted-foreground backdrop-blur">
                 {weather === 'rain' ? <CloudRain className="size-3" /> : weather === 'snow' ? <Snowflake className="size-3" /> : <Wind className="size-3" />}
@@ -452,23 +458,31 @@ function QuickButton({ icon, label, sub, onClick }: { icon: React.ReactNode; lab
   )
 }
 
-/** 홈 무대 캐릭터 대사: 할 일 → 연속 학습 → 시간대·날씨 → 그냥 응원 순서로 섞어 돌린다 */
-function stageLines(o: { due: number; newLeft: number; streak: number; done: boolean; night: boolean; weather: string; slot: 'morning' | 'lunch' | 'evening' | null }): string[] {
+/**
+ * 홈 무대 캐릭터 대사 (짧게, 이모지로 시작). 할 일 → 쓴소리 → 연속 학습 → 시간대·날씨 → 응원 순서로 모아 돌린다.
+ * 쓴소리는 사용자가 원해서 넣음(12/7): 밀린 복습·어제 쉰 날·늦게까지 안 한 날에만, 짧고 장난스럽게.
+ */
+function stageLines(o: { due: number; overdue: number; newLeft: number; streak: number; missedYesterday: boolean; studiedToday: boolean; done: boolean; night: boolean; hour: number; weather: string; slot: 'morning' | 'lunch' | 'evening' | null }): string[] {
   const out: string[] = []
-  if (o.done) out.push('🎉 오늘 몫 끝! 내일 또 봐요', '😎 오늘 정말 수고했어요')
+  if (o.done) out.push('🎉 오늘 몫 끝!', '😎 오늘 정말 수고했어요')
   else {
-    if (o.due) out.push(`🧠 복습 ${o.due}장이 기다려요`)
-    if (o.newLeft) out.push(`🌱 새 단어 ${o.newLeft}개, 한 판만 해요`)
+    if (o.due) out.push(`🧠 복습 ${o.due}장 기다려요`)
+    if (o.newLeft) out.push(`🌱 새 단어 ${o.newLeft}개 남았어요`)
   }
-  out.push(o.streak ? `🔥 ${o.streak}일째 연속이에요!` : '💪 오늘부터 다시 시작해요')
-  if (o.night) out.push('🌙 졸리면 1분 퀴즈만 해도 돼요', '😴 자기 전 10분이 제일 잘 남아요')
-  else if (o.slot === 'morning') out.push('☕ 출근길 두 정거장이면 끝나요')
-  else if (o.slot === 'lunch') out.push('🍱 점심 먹고 딱 10분!')
-  else if (o.slot === 'evening') out.push('🚇 퇴근길에 가볍게 복습해요')
-  if (o.weather === 'rain') out.push('☔ 비 오는 날엔 실내에서 한 판')
+  // 쓴소리
+  if (o.overdue) out.push(`😤 밀린 복습 ${o.overdue}장, 다 까먹겠어요`, '📉 미루면 다시 외워야 해요')
+  if (o.missedYesterday && !o.studiedToday) out.push('👀 어제 쉬었죠? 오늘은 꼭!', '🙄 핑계는 시험이 안 받아줘요')
+  if (!o.studiedToday && !o.done && o.hour >= 18) out.push('⏰ 오늘 아직 0장이에요', '📱 폰 볼 시간에 한 판!')
+  if (!o.done && !o.night) out.push('😑 구경만 하지 말고 눌러요')
+  out.push(o.streak ? `🔥 ${o.streak}일째 연속!` : '💪 오늘부터 다시 시작')
+  if (o.night) out.push('🌙 졸리면 1분만', '😴 자기 전 10분이 남아요')
+  else if (o.slot === 'morning') out.push('☕ 두 정거장이면 끝나요')
+  else if (o.slot === 'lunch') out.push('🍱 점심 먹고 딱 10분')
+  else if (o.slot === 'evening') out.push('🚇 퇴근길에 가볍게')
+  if (o.weather === 'rain') out.push('☔ 비 오는 날엔 한 판')
   else if (o.weather === 'snow') out.push('⛄ 눈 와요! 따뜻하게 한 판')
-  else if (o.weather === 'wind') out.push('🍃 바람에 단어 날아가기 전에 복습!')
-  out.push('✨ 한 번에 한 단어씩', '📚 오늘도 한 걸음', '👊 영어한테 발목 잡히지 말자')
+  else if (o.weather === 'wind') out.push('🍃 단어 날아가기 전에!')
+  out.push('✨ 한 번에 한 단어씩', '📚 오늘도 한 걸음', '👊 발목 잡히지 말자')
   return out
 }
 
