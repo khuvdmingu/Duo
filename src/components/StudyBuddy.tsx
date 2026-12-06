@@ -41,6 +41,24 @@ export function StudyBuddy({ pos, show, react }: { pos: BuddyPos; show: BuddySho
 
   useEffect(() => setVisible(show === 'always'), [show])
 
+  // 글을 쓰는 동안(키보드가 열리면 화면이 줄어 아래 자리 친구가 문장을 가림) 아래·오른쪽 자리는 잠깐 숨긴다
+  const [typing, setTyping] = useState(false)
+  useEffect(() => {
+    const isField = (el: EventTarget | null) => el instanceof HTMLElement && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.isContentEditable)
+    const onIn = (e: FocusEvent) => isField(e.target) && setTyping(true)
+    const onOut = (e: FocusEvent) => isField(e.target) && setTyping(false)
+    const vv = window.visualViewport
+    const onResize = () => vv && setTyping(vv.height < window.innerHeight * 0.75 || isField(document.activeElement))
+    document.addEventListener('focusin', onIn)
+    document.addEventListener('focusout', onOut)
+    vv?.addEventListener('resize', onResize)
+    return () => {
+      document.removeEventListener('focusin', onIn)
+      document.removeEventListener('focusout', onOut)
+      vv?.removeEventListener('resize', onResize)
+    }
+  }, [])
+
   if (pos === 'off') return null
   const place =
     pos === 'top'
@@ -54,7 +72,7 @@ export function StudyBuddy({ pos, show, react }: { pos: BuddyPos; show: BuddySho
       className={cn(
         'pointer-events-none fixed z-30 flex flex-col items-center transition-[opacity,translate] duration-300',
         place,
-        visible ? 'opacity-100' : 'translate-y-2 opacity-0',
+        visible && !(typing && pos !== 'top') ? 'opacity-100' : 'translate-y-2 opacity-0',
       )}
     >
       {/* 「둘 다」면 키위와 Clawd 가 나란히 */}
