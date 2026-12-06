@@ -78,11 +78,14 @@ export function SwipeCard({ children, onSwipe, mode, labels, tones = {}, enabled
         onPointerDown: (e: React.PointerEvent) => {
           if (flying) return
           start.current = { x: e.clientX, y: e.clientY, t: performance.now() }
-          ref.current?.setPointerCapture?.(e.pointerId)
         },
         onPointerMove: (e: React.PointerEvent) => {
           if (!start.current || !enabled) return
-          setD({ x: e.clientX - start.current.x, y: e.clientY - start.current.y })
+          const dx = e.clientX - start.current.x
+          const dy = e.clientY - start.current.y
+          // 손가락이 조금 움직였을 때만 붙잡는다. 그냥 누르면 카드 안 버튼(해석·발음)이 눌리도록
+          if (Math.hypot(dx, dy) > 6 && !ref.current?.hasPointerCapture?.(e.pointerId)) ref.current?.setPointerCapture?.(e.pointerId)
+          setD({ x: dx, y: dy })
         },
         onPointerUp: () => {
           if (!start.current) return

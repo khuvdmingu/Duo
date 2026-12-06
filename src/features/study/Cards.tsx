@@ -9,7 +9,7 @@ import type { Word } from '@/data/types'
 import { SLIDER_ZONES, gradeSelf, gradeSlider, gradeTyped, normalize, sliderZone, type SelfAnswer } from '@/srs/grading'
 import type { Grade } from '@/srs/scheduler'
 import { speaker } from '@/speech/tts'
-import { PosTag, SpeakButton, WordDetail } from './WordDetail'
+import { Meaning, SpeakButton, WordDetail } from './WordDetail'
 
 export interface CardResult {
   grade: Grade
@@ -58,7 +58,6 @@ function WordHead({ word, rate }: { word: Word; rate: number }) {
     <div className="flex flex-wrap items-center gap-2" onPointerDown={(e) => e.stopPropagation()}>
       <h2 className="font-word text-4xl font-bold">{word.lemma}</h2>
       <SpeakButton text={word.lemma} rate={rate} />
-      <PosTag pos={word.pos} />
     </div>
   )
 }
@@ -214,7 +213,7 @@ export function SpellingCard({ word, onDone }: { word: Word; onDone: (r: CardRes
       <div className="flex flex-1 flex-col gap-5 px-4 pt-4">
         <span className="text-sm text-muted-foreground">빈칸의 나머지 글자를 채우세요</span>
         <TimerBar total={SPELL_LIMIT} left={left} />
-        <p className="text-lg text-muted-foreground">{word.ko}</p>
+        <Meaning word={word} className="text-lg" showMore={false} />
         <p className="font-word text-xl leading-loose">
           {t.before}
           <span className="font-bold">{prefix}</span>

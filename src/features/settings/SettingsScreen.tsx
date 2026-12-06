@@ -6,6 +6,7 @@ import { db, setKV } from '@/db/db'
 import { LEVELS, type Level, type Settings } from '@/data/types'
 import { cn } from '@/lib/utils'
 import { getSettings } from '@/srs/session'
+import { cancelDailyReminder, remindersSupported, scheduleDailyReminder } from '@/native/reminder'
 
 export function SettingsScreen({ onExit }: { onExit: () => void }) {
   const [s, setS] = useState<Settings | null>(null)
@@ -24,6 +25,10 @@ export function SettingsScreen({ onExit }: { onExit: () => void }) {
 
   async function save() {
     await setKV('settings', s)
+    if (remindersSupported()) {
+      if (s!.reminderOn) await scheduleDailyReminder(s!.reminderTime, 0, false).catch(() => false)
+      else await cancelDailyReminder()
+    }
     onExit()
   }
 
@@ -120,6 +125,19 @@ export function SettingsScreen({ onExit }: { onExit: () => void }) {
             ))}
           </div>
         </Field>
+        {remindersSupported() && (
+          <Field label="매일 복습 알림" hint="정한 시간에 오늘 복습할 단어 수를 알려 줍니다">
+            <div className="flex gap-2">
+              <button
+                onClick={() => update({ reminderOn: !s.reminderOn })}
+                className={cn('h-12 w-24 rounded-md border text-sm font-semibold', s.reminderOn ? 'border-primary bg-secondary text-secondary-foreground' : 'text-muted-foreground')}
+              >
+                {s.reminderOn ? '켜짐' : '꺼짐'}
+              </button>
+              <Input type="time" value={s.reminderTime} disabled={!s.reminderOn} onChange={(e) => update({ reminderTime: e.target.value })} />
+            </div>
+          </Field>
+        )}
         <Field label={`발음 속도 ${s.speechRate.toFixed(1)}배`}>
           <input type="range" min={0.6} max={1.2} step={0.1} value={s.speechRate} onChange={(e) => update({ speechRate: Number(e.target.value) })} className="w-full accent-[var(--primary)]" />
         </Field>

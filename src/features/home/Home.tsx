@@ -9,6 +9,7 @@ import { cn, daysUntil } from '@/lib/utils'
 import { computeGoal, dailyNewTarget, type GoalProgress } from '@/srs/progress'
 import { dueCount, getSettings, introducedToday } from '@/srs/session'
 import { addDays, dayKey, getDays, streakOf, type DayMap } from '@/srs/streak'
+import { scheduleDailyReminder } from '@/native/reminder'
 
 export type Screen = 'home' | 'study' | 'placement' | 'screening' | 'add' | 'settings' | 'stats'
 
@@ -40,6 +41,7 @@ export function Home({ go }: { go: (s: Screen) => void }) {
         getKV<PlacementResult[]>('placements', []),
       ])
       setD({ s, goal, due, newToday, newTarget: nt.value, tooMuch: nt.tooMuch, days, best, lastPlacement: placements.at(-1) ?? null })
+      if (s.reminderOn) void scheduleDailyReminder(s.reminderTime, due, !!days[dayKey()]?.done).catch(() => {})
     })()
   }, [])
 

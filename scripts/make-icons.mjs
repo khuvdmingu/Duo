@@ -49,8 +49,9 @@ function png(size, pixel) {
 }
 
 // 좌표는 0~1. 둥근 사각형 바탕, 굵은 D, 주황 점
-function shape(u, v, { rounded, scale }) {
+function shape(u, v, { rounded, scale, circle = false, transparent = false }) {
   const inRound = (() => {
+    if (circle) return (u - 0.5) ** 2 + (v - 0.5) ** 2 <= 0.25
     if (!rounded) return true
     const r = 0.22
     const dx = Math.max(r - u, u - (1 - r), 0)
@@ -70,7 +71,7 @@ function shape(u, v, { rounded, scale }) {
   const inner = D(0.39, 0.47, 0.17, 0.5)
   if ((x - 0.7) ** 2 + (y - 0.27) ** 2 <= 0.055 ** 2) return DOT
   if (outer && !inner) return FG
-  return BG
+  return transparent ? null : BG
 }
 
 function render(size, opts) {
@@ -97,4 +98,36 @@ fs.writeFileSync(
   out('favicon.svg'),
   `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="rgb(${BG})"/><path d="M17.3 13.4h12.8a19.2 19.2 0 0 1 0 38.4H17.3z M25 24.6v16.2h5.1a8.1 8.1 0 0 0 0-16.2z" fill="rgb(${FG})" fill-rule="evenodd"/><circle cx="44.8" cy="17.3" r="3.5" fill="rgb(${DOT})"/></svg>`,
 )
-console.log('아이콘 4개를 public/ 에 썼습니다.')
+console.log('웹 아이콘 4개를 public/ 에 썼습니다.')
+
+// 안드로이드 앱 아이콘 (android/ 가 있을 때만)
+const res = new URL('../android/app/src/main/res/', import.meta.url)
+if (fs.existsSync(res)) {
+  const dens = { mdpi: 1, hdpi: 1.5, xhdpi: 2, xxhdpi: 3, xxxhdpi: 4 }
+  for (const [d, k] of Object.entries(dens)) {
+    const dir = new URL(`mipmap-${d}/`, res)
+    fs.mkdirSync(dir, { recursive: true })
+    fs.writeFileSync(new URL('ic_launcher.png', dir), render(Math.round(48 * k), { rounded: true, scale: 1 }))
+    fs.writeFileSync(new URL('ic_launcher_round.png', dir), render(Math.round(48 * k), { circle: true, scale: 0.9 }))
+    // 적응형 아이콘 앞면: 108dp 중 가운데 66dp 안전 영역에 글자를 둔다
+    fs.writeFileSync(new URL('ic_launcher_foreground.png', dir), render(Math.round(108 * k), { scale: 0.62, transparent: true }))
+  }
+  fs.writeFileSync(
+    new URL('values/ic_launcher_background.xml', res),
+    `<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="ic_launcher_background">#${BG.map((c) => c.toString(16).padStart(2, '0')).join('')}</color>
+</resources>
+`,
+  )
+  // 알림 아이콘: 흰색 단색 벡터
+  fs.writeFileSync(
+    new URL('drawable/ic_stat_duo.xml', res),
+    `<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="24dp" android:height="24dp" android:viewportWidth="64" android:viewportHeight="64">
+  <path android:fillColor="#FFFFFFFF" android:fillType="evenOdd" android:pathData="M17.3,13.4h12.8a19.2,19.2 0,0 1,0 38.4H17.3z M25,24.6v16.2h5.1a8.1,8.1 0,0 0,0 -16.2z"/>
+  <path android:fillColor="#FFFFFFFF" android:pathData="M44.8,17.3m-3.5,0a3.5,3.5 0,1 1,7 0a3.5,3.5 0,1 1,-7 0"/>
+</vector>
+`,
+  )
+  console.log('안드로이드 아이콘(5개 밀도 × 3종)과 알림 아이콘을 썼습니다.')
+}

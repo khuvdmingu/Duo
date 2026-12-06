@@ -1,0 +1,69 @@
+# 안드로이드 앱(APK)을 빌드해서 Releases 에 올린다.
+# 폰에서 받는 주소(항상 최신): https://github.com/khuvdmingu/Duo/releases/latest/download/duo.apk
+# 서명 키는 저장소 Secrets 의 DUO_KEYSTORE_B64 / DUO_KEYSTORE_PASSWORD 에서 받는다.
+name: Android APK
+
+on:
+  push:
+    branches: [main]
+    paths-ignore: ['**.md']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: android
+  cancel-in-progress: true
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: 서명 키 확인
+        env:
+          B64: ${{ secrets.DUO_KEYSTORE_B64 }}
+          PW: ${{ secrets.DUO_KEYSTORE_PASSWORD }}
+        run: |
+          if [ -z "$B64" ] || [ -z "$PW" ]; then
+            echo "::error::서명 키 시크릿(DUO_KEYSTORE_B64, DUO_KEYSTORE_PASSWORD)을 먼저 등록하세요. 키가 매번 같아야 학습 기록을 지우지 않고 업데이트할 수 있습니다."
+            exit 1
+          fi
+          echo "$B64" | base64 -d > "$RUNNER_TEMP/duo.p12"
+          echo "DUO_KEYSTORE=$RUNNER_TEMP/duo.p12" >> "$GITHUB_ENV"
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm install -g pnpm@11.25.0
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build
+      - run: pnpm exec cap sync android
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: APK 빌드
+        working-directory: android
+        env:
+          DUO_KEYSTORE_PASSWORD: ${{ secrets.DUO_KEYSTORE_PASSWORD }}
+          DUO_VERSION_CODE: ${{ github.run_number }}
+          DUO_VERSION_NAME: 0.1.${{ github.run_number }}
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleRelease --no-daemon --stacktrace
+          cp app/build/outputs/apk/release/app-release.apk "$RUNNER_TEMP/duo.apk"
+
+      - name: Releases 에 올리기
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="v0.1.${{ github.run_number }}"
+          gh release create "$TAG" "$RUNNER_TEMP/duo.apk" \
+            --title "Duo 단어 $TAG" \
+            --notes "커밋 ${GITHUB_SHA::7} 기준 빌드. 폰에서 duo.apk 를 받아 설치하세요 (기존 앱 위에 덮어 설치하면 학습 기록이 유지됩니다)." \
+            --latest

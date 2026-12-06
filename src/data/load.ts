@@ -3,20 +3,31 @@ import { DEFAULT_SETTINGS, type Level, type Word } from './types'
 import { SEED, SEED_VERSION } from './seed'
 import { basePriority } from '@/srs/progress'
 
+/** "뜻1; 뜻2; n:뜻3" → 대표 뜻 + 나머지 뜻(품사가 다르면 표시) */
+export function parseSenses(text: string, pos: string): { ko: string; moreSenses?: Word['moreSenses'] } {
+  const parts = text.split(';').map((s) => s.trim()).filter(Boolean)
+  const senses = parts.map((p) => {
+    const m = p.match(/^(n|v|adj|adv|prep|conj|phr):\s*(.+)$/)
+    return m ? { pos: m[1], ko: m[2] } : { pos, ko: p }
+  })
+  const [first, ...rest] = senses
+  return { ko: first?.ko ?? '', moreSenses: rest.length ? rest.map((s) => (s.pos === pos ? { ko: s.ko } : s)) : undefined }
+}
+
 export function parseSeed(text: string): Word[] {
   const now = Date.now()
   return text
     .trim()
     .split('\n')
     .map((line, i) => {
-      const [lemma, pos, level, ko, example] = line.split('|').map((s) => s.trim())
+      const [lemma, pos, level, senses, example, exampleKo] = line.split('|').map((s) => s.trim())
       return {
         id: `${lemma}#${pos}`,
         lemma,
         pos,
         level: level as Level,
-        ko,
-        examples: example ? [{ en: example }] : [],
+        ...parseSenses(senses, pos),
+        examples: example ? [{ en: example, ko: exampleKo || undefined }] : [],
         source: 'seed',
         status: 'new',
         priority: basePriority(level as Level, i, DEFAULT_SETTINGS.goalLevels),
@@ -33,8 +44,16 @@ export function ensureSeed(): Promise<void> {
     const v = await getKV<number>('seedVersion', 0)
     if (v >= SEED_VERSION) return
     const words = parseSeed(SEED)
-    const existing = new Set(await db.words.toCollection().primaryKeys())
+    const existing = new Map((await db.words.bulkGet(words.map((w) => w.id))).filter(Boolean).map((w) => [w!.id, w!]))
     await db.words.bulkAdd(words.filter((w) => !existing.has(w.id)))
+    // 이미 있는 시작용 단어는 내용(뜻·예문·수준)만 새로 고치고 진도는 그대로 둔다
+    for (const w of words) {
+      const old = existing.get(w.id)
+      if (old && old.source === 'seed') {
+        const userExamples = old.examples.filter((e) => !w.examples.some((x) => x.en === e.en) && e.en !== old.examples.at(-1)?.en)
+        await db.words.update(w.id, { ko: w.ko, moreSenses: w.moreSenses, level: w.level, examples: [...userExamples, ...w.examples] })
+      }
+    }
     await setKV('seedVersion', SEED_VERSION)
   })
   return seeding

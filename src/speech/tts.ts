@@ -1,7 +1,10 @@
+import { Capacitor } from '@capacitor/core'
+import { TextToSpeech } from '@capacitor-community/text-to-speech'
+
 /**
- * 발음 읽어 주기. 지금은 브라우저 음성 합성(Web Speech API)을 쓴다.
- * 안드로이드 앱(Capacitor)으로 감쌀 때는 WebView 에 speechSynthesis 가 없을 수 있으니
- * 이 인터페이스에 맞춰 네이티브 TTS 플러그인 구현으로 바꿔 끼운다.
+ * 발음 읽어 주기.
+ * - 웹(PWA): 브라우저 음성 합성(Web Speech API)
+ * - 안드로이드 앱: WebView 에는 음성 합성이 없을 수 있어 폰의 TTS 엔진(플러그인)을 쓴다
  */
 export interface Speaker {
   available(): boolean
@@ -52,4 +55,23 @@ class WebSpeaker implements Speaker {
   }
 }
 
-export const speaker: Speaker = new WebSpeaker()
+class NativeSpeaker implements Speaker {
+  available() {
+    return true
+  }
+
+  async speak(text: string, rate = 0.9) {
+    try {
+      await TextToSpeech.stop()
+      await TextToSpeech.speak({ text, lang: 'en-US', rate, pitch: 1, volume: 1 })
+    } catch {
+      // TTS 엔진이 없거나 영어 음성이 없으면 조용히 넘어간다
+    }
+  }
+
+  stop() {
+    void TextToSpeech.stop().catch(() => {})
+  }
+}
+
+export const speaker: Speaker = Capacitor.isNativePlatform() ? new NativeSpeaker() : new WebSpeaker()

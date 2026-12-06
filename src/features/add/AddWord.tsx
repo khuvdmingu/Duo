@@ -3,7 +3,9 @@ import { Button } from '@/components/ui/button'
 import { Input, Textarea } from '@/components/ui/input'
 import { TopBar } from '@/components/TopBar'
 import { db } from '@/db/db'
-import { markTarget } from '@/data/load'
+import { markTarget, parseSenses } from '@/data/load'
+import { POS_KO } from '@/features/study/WordDetail'
+import { cn } from '@/lib/utils'
 import type { Word } from '@/data/types'
 
 /**
@@ -13,6 +15,7 @@ import type { Word } from '@/data/types'
 export function AddWord({ onExit }: { onExit: () => void }) {
   const [lemma, setLemma] = useState('')
   const [ko, setKo] = useState('')
+  const [pos, setPos] = useState('v')
   const [sentence, setSentence] = useState('')
   const [msg, setMsg] = useState('')
   const [recent, setRecent] = useState<Word[]>([])
@@ -29,22 +32,23 @@ export function AddWord({ onExit }: { onExit: () => void }) {
     if (!l) return
     const now = Date.now()
     const example = sentence.trim() ? [{ en: markTarget(sentence.trim(), l) }] : []
+    const senses = parseSenses(ko, pos)
     const existing = await db.words.where('lemma').equals(l).first()
     if (existing) {
       await db.words.update(existing.id, {
         priority: -now,
-        ko: ko.trim() || existing.ko,
+        ...(ko.trim() ? senses : {}),
         examples: [...example, ...existing.examples],
         status: existing.status === 'known' ? 'learning' : existing.status,
       })
       setMsg(`「${l}」은 이미 있는 단어라 맨 앞으로 옮기고 문장을 더했습니다.`)
     } else {
       await db.words.add({
-        id: `${l}#x`,
+        id: `${l}#${pos}`,
         lemma: l,
-        pos: 'x',
+        pos,
         level: null,
-        ko: ko.trim(),
+        ...senses,
         examples: example,
         source: 'user',
         status: 'new',
@@ -70,7 +74,19 @@ export function AddWord({ onExit }: { onExit: () => void }) {
         }}
       >
         <Input autoFocus autoCapitalize="none" autoCorrect="off" spellCheck={false} placeholder="영어 단어" value={lemma} onChange={(e) => setLemma(e.target.value)} className="font-word text-lg" />
-        <Input placeholder="한글 뜻 (나중에 채워도 됨)" value={ko} onChange={(e) => setKo(e.target.value)} />
+        <div className="flex flex-wrap gap-2">
+          {(['n', 'v', 'adj', 'adv', 'phr'] as const).map((p) => (
+            <button
+              type="button"
+              key={p}
+              onClick={() => setPos(p)}
+              className={cn('h-9 rounded-md border px-3 text-sm font-semibold', pos === p ? 'border-primary bg-secondary text-secondary-foreground' : 'text-muted-foreground')}
+            >
+              {POS_KO[p]}
+            </button>
+          ))}
+        </div>
+        <Input placeholder="한글 뜻 (많이 쓰는 뜻부터 ; 로 나눔)" value={ko} onChange={(e) => setKo(e.target.value)} />
         <Textarea placeholder="만난 문장 (Arno 지문에서 복사해 붙여 넣기)" value={sentence} onChange={(e) => setSentence(e.target.value)} className="font-word" />
         <Button size="lg" type="submit" disabled={!lemma.trim()}>
           넣기

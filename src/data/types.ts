@@ -28,7 +28,10 @@ export interface Word {
   lemma: string
   pos: string
   level: Level | null
+  /** 대표 뜻 (가장 많이 쓰이는 뜻). 뜻 카드는 이 뜻을 기준으로 채점한다 */
   ko: string
+  /** 나머지 뜻, 많이 쓰이는 순서. 품사가 다르면 pos 를 따로 적는다 */
+  moreSenses?: { ko: string; pos?: string }[]
   examples: Example[]
   forms?: string[]
   collocations?: string[]
@@ -84,9 +87,14 @@ export interface Settings {
   speechRate: number
   /** 카드 넘기기 방식 (slider: 뜻 카드를 0~100 슬라이더로 채점) */
   inputStyle: 'swipe' | 'buttons' | 'slider'
+  /** 매일 복습 알림 (안드로이드 앱에서만) */
+  reminderOn: boolean
+  reminderTime: string // HH:MM
 }
 
 export const DEFAULT_SETTINGS: Settings = {
+  reminderOn: true,
+  reminderTime: '21:00',
   inputStyle: 'swipe',
   examDate: '2027-10-01',
   targetScore: 135,

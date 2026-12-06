@@ -15,9 +15,12 @@ Duolingo English Test(DET) 대비용 개인 단어 앱. 사용자는 나 한 명
 | 오늘 학습 | 복습 → 새 단어 소개 → 뜻·철자·듣기 카드. 끝나면 연속 기록 화면 |
 | 아는 단어 거르기 | 목표 단어를 5초씩 보여 주고 아는 단어를 빼기 (가짜 단어 섞음) |
 | 어휘량 재기 | 수준별 표본 + 가짜 단어로 어휘 수준을 잰다. 한 달에 한 번 |
-| 단어 추가 | Arno 에서 만난 단어와 문장을 넣으면 다음 학습에서 가장 먼저 나온다 |
+| 단어 추가 | Arno 에서 만난 단어·품사·뜻·문장을 넣으면 다음 학습에서 가장 먼저 나온다 |
 | 학습 통계 | 일자별·시간대별 푼 카드와 정답률, 7일 복습 예보, 카드 종류별 정답률 |
 | 설정 | 시험·목표 날짜, 목표 비율·수준, 하루 새 단어(자동/직접), 넘기기 방식, 발음 속도, 백업 |
+
+단어 화면에는 품사 태그(한글)와 함께 대표 뜻을 크게, 나머지 뜻을 많이 쓰이는 순서로 ②③… 작게 보여 준다.
+예문은 처음엔 영어만 보이고, 누르면 한글 해석이 펼쳐진다.
 
 넘기기 방식은 설정에서 고른다.
 - **스와이프**(기본): 오른쪽 = 안다/알았음, 왼쪽 = 모른다/몰랐음, 위 = 겨우 떠올림
@@ -59,6 +62,18 @@ Duolingo English Test(DET) 대비용 개인 단어 앱. 사용자는 나 한 명
 
 **Anki 에 없는 것**: 반응 시간 자동 채점, DET 형식 철자 카드(앞 절반 보여 주기), 가짜 단어 어휘 시험, 목표 날짜에 맞춘 새 단어 수 자동 계산.
 
+## 폰에 설치
+
+**안드로이드 앱 (권장)**: 폰 브라우저로 아래 주소를 열어 `duo.apk` 를 받아 설치한다. 처음 한 번은 "출처를 알 수 없는 앱 설치"를 허용해야 한다.
+업데이트도 같은 주소에서 받아 덮어 설치하면 학습 기록이 그대로 남는다.
+
+- 항상 최신: https://github.com/khuvdmingu/Duo/releases/latest/download/duo.apk
+- APK 는 `main` 에 올릴 때마다 GitHub Actions(`.github/workflows/android.yml`)가 빌드해 Releases 에 올린다.
+- 서명 키는 저장소에 없다. 저장소 Settings → Secrets → Actions 에 `DUO_KEYSTORE_B64`, `DUO_KEYSTORE_PASSWORD` 를 등록해야 빌드된다 (키 파일은 이 PC의 `work/_keys/duo/`).
+- 앱에서만 되는 것: 매일 복습 알림(설정에서 시간), 폰 TTS 엔진으로 발음.
+
+**웹 버전**: https://khuvdmingu.github.io/Duo/ (처음 한 번 Settings → Pages → Source 를 GitHub Actions 로). 앱과 웹은 기록이 따로 저장되니 하나만 쓰고, 옮길 때는 설정 → 백업을 쓴다.
+
 ## 개발
 
 Node 24 이상, pnpm.
@@ -71,9 +86,9 @@ pnpm pseudowords  # 가짜 단어 3,000개 다시 만들기 → src/data/pseudow
 pnpm icons        # 앱 아이콘 다시 만들기 → public/
 ```
 
-폰 홈 화면에 앱으로 설치하려면 HTTPS 주소가 필요하다 (GitHub Pages 등). Pages 에 올릴 때는 `DUO_BASE=/Duo/ pnpm build`.
-
-안드로이드 앱으로 감싸야 할 때(매일 복습 알림 등)는 Capacitor 를 쓴다. WebView 에는 음성 합성이 없을 수 있으니 `src/speech/tts.ts` 의 `Speaker` 를 네이티브 TTS 플러그인으로 바꿔 끼운다.
+안드로이드 앱은 Capacitor 9 로 감쌌다 (`android/`). 웹 코드를 고친 뒤 `pnpm build && pnpm exec cap sync android`.
+앱 아이콘을 바꾸면 `pnpm icons` 가 웹·안드로이드 아이콘을 함께 다시 만든다.
+발음은 웹에서는 Web Speech API, 앱에서는 폰 TTS 엔진 플러그인을 쓴다 (`src/speech/tts.ts`).
 
 ### 폴더
 
