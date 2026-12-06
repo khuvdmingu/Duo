@@ -232,7 +232,7 @@ export function Home({ go, onStudy, onQuick }: { go: (s: Screen) => void; onStud
               {d.goal.neededPerDay === 0
                 ? '목표보다 앞서가는 중! 하루 10개씩 여유 있게 가요.'
                 : d.tooMuch
-                  ? `하루 ${d.goal.neededPerDay}개가 필요해요. 상한 40개를 넘으니 「아는 단어 거르기」로 아는 단어부터 빼 볼까요?`
+                  ? `하루 ${d.goal.neededPerDay}개가 필요해요. 상한 60개를 넘으니 「아는 단어 거르기」로 아는 단어부터 빼 볼까요?`
                   : `목표까지 하루에 새 단어 ${d.newTarget}개씩`}
             </p>
           </CardContent>

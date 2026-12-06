@@ -137,8 +137,9 @@ export const DEFAULT_SETTINGS: Settings = {
   goalDate: '2027-01-31',
   goalRatio: 0.8,
   goalLevels: ['B2', 'C1'],
-  dailyNewMode: 'auto',
-  dailyNew: 20,
+  // 12/6 사용자: 하루 44개(자동 계산) 대신 50개로 — 쉬는 날이 있어도 1월 말 목표에 여유
+  dailyNewMode: 'fixed',
+  dailyNew: 50,
   speechRate: 0.9,
 }
 
@@ -152,4 +153,6 @@ export interface PlacementResult {
   falseAlarm: number
   startLevel: Level
   estimatedWords: number | null
+  /** 뜻 확인: 안다고 한 단어 중 뜻까지 맞힌 수 (이 비율만큼 수준별 점수를 낮췄다) */
+  meaningCheck?: { asked: number; correct: number }
 }

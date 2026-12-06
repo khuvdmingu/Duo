@@ -8,7 +8,7 @@ import { cn } from '@/lib/utils'
  * 학습 시작 전: 이번에 새 단어를 몇 개 할지 고른다 (버튼 · 슬라이더 · 직접 입력)
  * 복습은 오늘 몫을 먼저 한다. 밀린 복습이 많으면 새 단어를 줄이라고 알려 준다.
  */
-const PRESETS = [0, 10, 20, 30, 40]
+const PRESETS = [0, 10, 20, 30, 40, 50]
 const MAX = 60
 
 export function StartSheet({
@@ -75,7 +75,7 @@ export function StartSheet({
           aria-label="새 단어 수"
         />
 
-        <div className="grid grid-cols-5 gap-2">
+        <div className="grid grid-cols-6 gap-2">
           {PRESETS.map((p) => (
             <button
               key={p}

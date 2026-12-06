@@ -62,7 +62,7 @@ export function SettingsScreen({ onExit }: { onExit: () => void }) {
             ))}
           </div>
         </Field>
-        <Field label="하루 새 단어" hint={s.dailyNewMode === 'auto' ? '목표 날짜에 맞춰 5~40개 사이로 자동으로 정해요.' : undefined}>
+        <Field label="하루 새 단어" hint={s.dailyNewMode === 'auto' ? '목표 날짜에 맞춰 5~60개 사이로 자동으로 정해요.' : undefined}>
           <div className="flex gap-2">
             {(['auto', 'fixed'] as const).map((m) => (
               <button

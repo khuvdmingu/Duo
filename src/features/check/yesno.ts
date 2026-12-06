@@ -4,6 +4,7 @@ import { LEVELS, type Level, type PlacementResult, type Settings, type Word } fr
 import { shuffle } from '@/lib/utils'
 import { inGoal } from '@/srs/progress'
 import { introduceWord } from '@/srs/session'
+import type { MeaningCheckResult } from './MeaningCheck'
 
 /*
  * 단어 체크: 가짜 단어를 섞은 Yes/No 어휘 시험 (Meara 방식).
@@ -56,13 +57,24 @@ export async function buildPlacement(): Promise<YesNoItem[]> {
   return shuffle([...items, ...pickPseudo(Math.round(items.length * 0.3))])
 }
 
-export async function scorePlacement(answers: YesNoAnswer[]): Promise<PlacementResult> {
+/**
+ * 뜻 확인 비율: 안다고 한 단어 중 뜻까지 맞힌 비율. 수준마다 2개 넘게 물었으면 그 수준 비율, 아니면 전체 비율.
+ * 표본이 작아 한두 개에 크게 흔들리지 않게 조금 누그러뜨린다 ((맞힘+1)/(물음+1.2))
+ */
+function meaningRate(checks: MeaningCheckResult[], lv?: Level): number {
+  const pick = (xs: MeaningCheckResult[]) => (xs.length ? Math.min(1, (xs.filter((c) => c.ok).length + 1) / (xs.length + 1.2)) : 1)
+  const mine = checks.filter((c) => c.level === lv)
+  return mine.length >= 2 ? pick(mine) : pick(checks)
+}
+
+export async function scorePlacement(answers: YesNoAnswer[], checks: MeaningCheckResult[] = []): Promise<PlacementResult> {
   const f = falseAlarmRate(answers)
   const levels: Partial<Record<Level, number>> = {}
   for (const lv of LEVELS) {
     const real = answers.filter((a) => a.item.real && a.item.word?.level === lv)
     if (!real.length) continue
-    levels[lv] = correctedRate(real.filter((a) => a.yes).length / real.length, f)
+    // 알아보기(안다) 비율에 뜻 확인 비율을 곱한다 — 「본 적은 있는데 뜻은 모름」을 빼려고
+    levels[lv] = correctedRate(real.filter((a) => a.yes).length / real.length, f) * (checks.length ? meaningRate(checks, lv) : 1)
   }
   const present = LEVELS.filter((l) => levels[l] !== undefined)
   const startLevel = present.find((l) => (levels[l] ?? 0) < 0.85) ?? present[present.length - 1] ?? 'B2'
@@ -75,7 +87,14 @@ export async function scorePlacement(answers: YesNoAnswer[]): Promise<PlacementR
       present.reduce((sum, l) => sum + (levels[l] ?? 0) * oxford.filter((w) => w.level === l).length, 0),
     )
   }
-  const result: PlacementResult = { at: Date.now(), levels, falseAlarm: f, startLevel, estimatedWords }
+  const result: PlacementResult = {
+    at: Date.now(),
+    levels,
+    falseAlarm: f,
+    startLevel,
+    estimatedWords,
+    ...(checks.length ? { meaningCheck: { asked: checks.length, correct: checks.filter((c) => c.ok).length } } : {}),
+  }
   const history = await getKV<PlacementResult[]>('placements', [])
   await setKV('placements', [...history, result])
   return result
@@ -97,21 +116,35 @@ export interface ScreeningResult {
   unknown: number
   falseAlarm: number
   checkInDays: number
+  /** 뜻 확인에서 틀려 바로 배울 단어로 돌린 수 / 물어본 수 */
+  missed?: number
+  asked?: number
 }
 
 /**
  * "안다"고 답한 단어는 '아는 단어'로 빼고, 며칠 뒤 뜻 카드로 한 번 검증한다.
  * 가짜 단어를 10% 넘게 안다고 했으면 믿기 어려우니 내일 바로 검증한다.
  */
-export async function applyScreening(answers: YesNoAnswer[]): Promise<ScreeningResult> {
+export async function applyScreening(answers: YesNoAnswer[], checks: MeaningCheckResult[] = []): Promise<ScreeningResult> {
   const f = falseAlarmRate(answers)
-  const checkInDays = f > 0.1 ? 1 : 3
+  const failed = new Set(checks.filter((c) => !c.ok).map((c) => c.wordId))
+  // 뜻 확인을 70% 못 넘었으면 나머지 「안다」도 믿기 어려우니 내일 바로 확인
+  const okRate = checks.length ? (checks.length - failed.size) / checks.length : 1
+  const checkInDays = f > 0.1 || okRate < 0.7 ? 1 : 3
   const yes = answers.filter((a) => a.item.real && a.yes && a.item.word)
-  for (const a of yes) await introduceWord(a.item.word!, { asKnown: true, checkInDays, via: 'check' })
+  for (const a of yes) {
+    if (failed.has(a.item.word!.id)) {
+      // 뜻을 몰랐던 단어: 아는 단어로 빼지 않고, 다음 학습에서 새 단어로 가장 먼저
+      await db.words.update(a.item.word!.id, { priority: -Date.now() })
+      continue
+    }
+    await introduceWord(a.item.word!, { asKnown: true, checkInDays, via: 'check' })
+  }
   return {
-    known: yes.length,
+    known: yes.length - failed.size,
     unknown: answers.filter((a) => a.item.real && !a.yes).length,
     falseAlarm: f,
     checkInDays,
+    ...(checks.length ? { missed: failed.size, asked: checks.length } : {}),
   }
 }

@@ -107,7 +107,7 @@ export async function computeGoal(s: Settings): Promise<GoalProgress> {
 }
 
 export const AUTO_MIN = 5
-export const AUTO_MAX = 40
+export const AUTO_MAX = 60
 
 /** 오늘 새 단어 목표: auto 면 목표 진도로 계산, 목표를 넘었으면 10개씩 꾸준히 */
 export async function dailyNewTarget(s: Settings): Promise<{ value: number; tooMuch: boolean }> {

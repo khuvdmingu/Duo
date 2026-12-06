@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { BarChart } from '@/components/BarChart'
+import { ReportCard } from './ReportCard'
 import { TopBar } from '@/components/TopBar'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { loadStats, type Stats } from './stats'
@@ -20,6 +21,7 @@ export function StatsScreen({ onExit }: { onExit: () => void }) {
         <p className="p-8 text-center text-muted-foreground">불러오는 중…</p>
       ) : (
         <div className="flex flex-col gap-3 px-4 pb-8">
+          <ReportCard />
           <div className="grid grid-cols-3 gap-2">
             <Tile label="누적 복습" value={s.totalCards.toLocaleString()} />
             <Tile label="답한 시간" value={`${s.totalMinutes}분`} />

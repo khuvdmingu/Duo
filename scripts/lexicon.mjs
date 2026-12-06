@@ -301,6 +301,26 @@ const commands = {
     const [kind, per = '450', outDir = 'data/todo/' + positional[0]] = positional
     const info = goalInfo()
     const goal = new Set(opt('levels', 'B2,C1').split(','))
+    // content: 아직 뜻이 없는 Oxford 단어 (B1 등 새 수준을 채울 때) — id·품사만
+    if (kind === 'content') {
+      const lex = readLexicon()
+      const rows = [...info.values()]
+        .filter((w) => goal.has(w.level) && !(lex.get(w.id)?.senses.length))
+        .sort((a, b) => a.rank - b.rank)
+      fs.rmSync(outDir, { recursive: true, force: true })
+      fs.mkdirSync(outDir, { recursive: true })
+      const n = Number(per)
+      for (let i = 0; i * n < rows.length; i++)
+        fs.writeFileSync(
+          path.join(outDir, `part-${String(i + 1).padStart(2, '0')}.tsv`),
+          rows
+            .slice(i * n, (i + 1) * n)
+            .map((w) => [w.id, w.pos.join(','), w.level].join('\t'))
+            .join('\n') + '\n',
+        )
+      console.log(`content: ${rows.length}개를 ${Math.ceil(rows.length / n)}개 파일로 → ${outDir}`)
+      return
+    }
     const rows = [...readLexicon().values()]
       .filter((r) => kind === 'examples' || goal.has(info.get(r.id)?.level))
       .filter((r) => kind === 'examples' || (r.image?.status !== 'done' && r.image?.status !== 'skip'))

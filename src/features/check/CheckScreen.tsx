@@ -4,6 +4,8 @@ import { Card, CardContent } from '@/components/ui/card'
 import { Progress } from '@/components/ui/progress'
 import { TimerBar, TopBar } from '@/components/TopBar'
 import { Emoji } from '@/components/Emoji'
+import { MeaningCheck, pickForCheck, type MeaningCheckResult } from './MeaningCheck'
+import type { Word } from '@/data/types'
 import { computeRank, type Rank } from '@/srs/rank'
 import { RankDelta } from '@/features/rank/RankScreen'
 import { SwipeCard, type InputStyle } from '@/components/SwipeCard'
@@ -52,6 +54,9 @@ export function CheckScreen({ mode, onExit, onDecisions }: { mode: Mode; onExit:
   const [rank, setRank] = useState<{ before: Rank | null; after: Rank } | null>(null)
   const rankBefore = useRef<Rank | null>(null)
   const shownAt = useRef(0)
+  // 뜻 확인 단계 (안다/모른다가 끝난 뒤)
+  const [checkWords, setCheckWords] = useState<Word[] | null>(null)
+  const pendingAnswers = useRef<YesNoAnswer[]>([])
 
   const [inputStyle, setInputStyle] = useState<InputStyle>('swipe')
 
@@ -71,8 +76,8 @@ export function CheckScreen({ mode, onExit, onDecisions }: { mode: Mode; onExit:
   }, [mode])
 
   const finish = useCallback(
-    async (all: YesNoAnswer[]) => {
-      const result = mode === 'placement' ? await scorePlacement(all) : await applyScreening(all)
+    async (all: YesNoAnswer[], checks: MeaningCheckResult[] = []) => {
+      const result = mode === 'placement' ? await scorePlacement(all, checks) : await applyScreening(all, checks)
       setRank({ before: rankBefore.current, after: await computeRank() })
       if (mode === 'placement') setPlacement(result as PlacementResult)
       else setScreening(result as ScreeningResult)
@@ -85,7 +90,15 @@ export function CheckScreen({ mode, onExit, onDecisions }: { mode: Mode; onExit:
       if (!items || i >= items.length) return
       const next = [...answers, { item: items[i], yes, ms: performance.now() - shownAt.current }]
       setAnswers(next)
-      if (i + 1 >= items.length) void finish(next)
+      if (i + 1 >= items.length) {
+        // 안다고 한 단어가 3개 넘으면 10개까지 뜻을 확인하고 끝낸다
+        const known = next.filter((a) => a.item.real && a.yes && a.item.word).map((a) => a.item.word!)
+        const pick = pickForCheck(known, 10)
+        if (pick.length >= 3) {
+          pendingAnswers.current = next
+          setCheckWords(pick)
+        } else void finish(next)
+      }
       setI(i + 1)
     },
     [answers, finish, i, items],
@@ -111,6 +124,18 @@ export function CheckScreen({ mode, onExit, onDecisions }: { mode: Mode; onExit:
   const copy = COPY[mode]
 
   if (placement) return <PlacementDone r={placement} rank={rank} onExit={onExit} />
+  if (checkWords && !screening)
+    return (
+      <MeaningCheck
+        words={checkWords}
+        title="뜻 확인"
+        onExit={onExit}
+        onDone={(r) => {
+          setCheckWords(null)
+          void finish(pendingAnswers.current, r)
+        }}
+      />
+    )
   if (screening) return <ScreeningDone r={screening} rank={rank} onExit={onExit} onDecisions={onDecisions} />
 
   if (!started) {
@@ -181,6 +206,11 @@ function PlacementDone({ r, rank, onExit }: { r: PlacementResult; rank: { before
           <b>{r.startLevel}</b> 단어부터 시작해요.
           {r.estimatedWords !== null && <> 추정 어휘량은 Oxford 5000 기준 약 <b>{r.estimatedWords.toLocaleString()}</b>개예요.</>}
         </p>
+        {r.meaningCheck && (
+          <p className="text-sm text-muted-foreground">
+            안다고 한 단어 {r.meaningCheck.asked}개 중 뜻까지 맞힌 건 <b className="text-foreground">{r.meaningCheck.correct}개</b>예요. 그만큼 반영해서 계산했어요.
+          </p>
+        )}
         {rank && <RankDelta before={rank.before} after={rank.after} />}
         <p className="text-sm text-muted-foreground">
           가짜 단어를 안다고 한 비율은 {Math.round(r.falseAlarm * 100)}%예요. 이만큼 점수를 보정했어요.
@@ -209,6 +239,11 @@ function ScreeningDone({ r, rank, onExit, onDecisions }: { r: ScreeningResult; r
           뺀 단어는 {r.checkInDays}일 뒤 뜻 카드로 확인해요.
           {r.falseAlarm > 0.1 && ` 가짜 단어를 ${Math.round(r.falseAlarm * 100)}% 안다고 해서 확인을 앞당겼어요.`}
         </p>
+        {r.asked ? (
+          <p className="text-muted-foreground">
+            뜻 확인 {r.asked}개 중 <b className="text-foreground">{r.missed}개</b>는 뜻이 헷갈려서, 아는 단어로 빼지 않고 다음 학습에서 먼저 나오게 했어요.
+          </p>
+        ) : null}
         {rank && <RankDelta before={rank.before} after={rank.after} />}
       </div>
       <div className="action-bar flex flex-col gap-2">
