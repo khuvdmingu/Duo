@@ -182,6 +182,7 @@ export function WordDetail({ word, exampleIndex = 0, allExamples = false }: { wo
       {word.image && <MotionImage src={word.image.src} motion={word.motion} />}
       <Meaning word={word} />
       {word.irr && <Irregular word={word} />}
+      {!!(word.syn?.length || word.ant?.length) && <SynAnt word={word} />}
       {main && <Sentence key={main.en} example={main} lemma={word.lemma} />}
       {others.length > 0 && (
         <div className="flex flex-col gap-3 border-t pt-4">
@@ -194,6 +195,34 @@ export function WordDetail({ word, exampleIndex = 0, allExamples = false }: { wo
       {word.etym && <Etymology word={word} />}
       {word.mnemonic && (
         <p className="rounded-md bg-secondary px-3 py-2 text-sm text-secondary-foreground">연상: {word.mnemonic}</p>
+      )}
+    </div>
+  )
+}
+
+/** 유의어·반의어 (대표 뜻 기준) */
+export function SynAnt({ word }: { word: Word }) {
+  return (
+    <div className="flex flex-col gap-2 text-[14px]">
+      {!!word.syn?.length && (
+        <div className="flex flex-wrap items-center gap-1.5">
+          <span className="mr-1 text-xs font-semibold text-success">≈ 비슷한 말</span>
+          {word.syn.map((s) => (
+            <span key={s} className="rounded-full bg-success-soft px-2.5 py-0.5 font-word text-[14px] text-success">
+              {s}
+            </span>
+          ))}
+        </div>
+      )}
+      {!!word.ant?.length && (
+        <div className="flex flex-wrap items-center gap-1.5">
+          <span className="mr-1 text-xs font-semibold text-danger">↔ 반대말</span>
+          {word.ant.map((s) => (
+            <span key={s} className="rounded-full bg-danger-soft px-2.5 py-0.5 font-word text-[14px] text-danger">
+              {s}
+            </span>
+          ))}
+        </div>
       )}
     </div>
   )

@@ -19,6 +19,7 @@ import { sfx } from '@/lib/sfx'
 import { reviewCap } from '@/srs/session'
 import { cacheCharacter } from '@/components/clawd'
 import { CITIES } from '@/lib/weather'
+import { bgmConfigure, bgmNext, bgmNow, onBgmChange } from '@/lib/bgm'
 import { APP_ICONS, appIconSupported, setAppIcon } from '@/native/widget'
 import { KiwiStage } from '@/components/KiwiStage'
 
@@ -383,6 +384,48 @@ export function SettingsScreen({ onExit, onGuide }: { onExit: () => void; onGuid
             aria-label="효과음 크기"
           />
         </Field>
+        <Field icon={Music} label="배경음악" hint="공부할 때 잔잔한 곡을 틀어요(키위 게임용으로 만든 곡). 발음이 나올 땐 소리를 줄이고, 앱을 내리면 멈춰요. 「소리 끄기」를 누르면 같이 꺼져요.">
+          <div className="grid grid-cols-4 gap-2">
+            {(
+              [
+                ['auto', '자동'],
+                ['day', '낮 곡'],
+                ['night', '밤 곡'],
+                ['off', '끄기'],
+              ] as const
+            ).map(([v, label]) => (
+              <button
+                key={v}
+                onClick={() => {
+                  update({ bgm: v })
+                  bgmConfigure({ mode: v, volume: s.bgmVolume ?? 0.3, muted: false })
+                }}
+                className={cn('h-10 rounded-md border text-sm font-semibold', (s.bgm ?? 'auto') === v ? 'border-primary bg-secondary text-secondary-foreground' : 'text-muted-foreground')}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+          {(s.bgm ?? 'auto') !== 'off' && (
+            <>
+              <input
+                type="range"
+                min={5}
+                max={80}
+                step={5}
+                value={Math.round((s.bgmVolume ?? 0.3) * 100)}
+                onChange={(e) => {
+                  const v = Number(e.target.value) / 100
+                  update({ bgmVolume: v })
+                  bgmConfigure({ volume: v })
+                }}
+                className="w-full accent-[var(--primary)]"
+                aria-label="배경음악 크기"
+              />
+              <BgmNow />
+            </>
+          )}
+        </Field>
         <Toggle icon={Vibrate} label="진동" hint="맞혔을 때, 연속 정답, 목표를 채웠을 때 짧게 떨려요." on={s.haptics !== false} onChange={(v) => update({ haptics: v })} />
         <Toggle icon={VolumeX} label="소리 끄고 시작하기" hint="효과음과 자동 발음을 끈 채로 시작해요. 학습 화면 위 스피커 단추로 언제든 켜고 끌 수 있어요." on={!!s.muted} onChange={(v) => update({ muted: v })} />
         <Field icon={ShieldCheck} label="학습 기록 백업" hint="기록은 이 기기에만 저장돼요.">
@@ -437,6 +480,21 @@ function Switch({ on }: { on: boolean }) {
     <span className={cn('relative inline-block h-6 w-10 shrink-0 rounded-full transition-colors', on ? 'bg-primary' : 'bg-muted')}>
       <span className={cn('absolute top-0.5 size-5 rounded-full bg-background transition-all', on ? 'left-[18px]' : 'left-0.5')} />
     </span>
+  )
+}
+
+/** 지금 나오는 곡과 「다음 곡」 */
+function BgmNow() {
+  const [, setTick] = useState(0)
+  useEffect(() => onBgmChange(() => setTick((n) => n + 1)), [])
+  const now = bgmNow()
+  return (
+    <div className="flex items-center justify-between gap-2 text-[13px] text-muted-foreground">
+      <span className="truncate">{now ? `🎵 ${now}` : '화면을 한 번 누르면 시작해요'}</span>
+      <button className="shrink-0 rounded-full border px-3 py-1 font-semibold active:bg-muted" onClick={() => bgmNext()}>
+        다음 곡
+      </button>
+    </div>
   )
 }
 

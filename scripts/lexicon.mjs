@@ -284,6 +284,33 @@ const commands = {
     console.log(`어원 이야기 ${n}개 넣음, ${skipped}개 건너뜀`)
   },
 
+  /** id|유의어,유의어|반의어,반의어 — 대표 뜻 기준 (빈칸이면 지움) */
+  'import-synonyms'() {
+    const map = readLexicon()
+    let n = 0
+    let skipped = 0
+    for (const file of positional) {
+      for (const line of lines(file)) {
+        const [id, syn, ant] = line.split('|').map((s) => s?.trim() ?? '')
+        const r = map.get(id)
+        if (!r) {
+          skipped++
+          continue
+        }
+        const list = (s) => [...new Set(s.split(',').map((x) => x.trim()).filter((x) => x && x.toLowerCase() !== r.lemma.toLowerCase()))].slice(0, 3)
+        const sy = list(syn)
+        const an = list(ant).slice(0, 2)
+        if (sy.length) r.synonyms = sy
+        else delete r.synonyms
+        if (an.length) r.antonyms = an
+        else delete r.antonyms
+        n++
+      }
+    }
+    writeLexicon(map)
+    console.log(`유의어·반의어 ${n}개 넣음, ${skipped}개 건너뜀`)
+  },
+
   /** id|태그,태그|motion — 태그·움직임만 고치기 */
   'import-tags'() {
     const map = readLexicon()
@@ -414,7 +441,7 @@ const commands = {
 if (!commands[cmd]) {
   console.log('명령: ' + Object.keys(commands).join(', ') + '  (자세한 쓰임은 data/lexicon/SCHEMA.md)')
   process.exitCode = 1
-} else if (['import-csv', 'import-content', 'import-scenes', 'import-etymology', 'import-etym-story', 'import-tags', 'import-examples', 'add-examples', 'set-images', 'publish-images'].includes(cmd)) {
+} else if (['import-csv', 'import-content', 'import-scenes', 'import-etymology', 'import-etym-story', 'import-synonyms', 'import-tags', 'import-examples', 'add-examples', 'set-images', 'publish-images'].includes(cmd)) {
   // 고치는 명령은 잠금을 잡고 (그림 실행기와 동시에 돌아도 서로 덮어쓰지 않게)
   withLock(() => commands[cmd]())
 } else {

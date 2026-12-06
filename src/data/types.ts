@@ -60,6 +60,9 @@ export interface Word {
   family?: string[]
   /** 불규칙 변화: verb = [과거, 과거분사], plural = [복수], compare = [비교급, 최상급]. 「a/b」는 둘 다 됨 */
   irr?: { kind: 'verb' | 'plural' | 'compare'; forms: string[] }
+  /** 유의어·반의어 (대표 뜻 기준, 흔한 말 위주) */
+  syn?: string[]
+  ant?: string[]
   source: Source
   /** 단어장에서 뜻·예문을 직접 고쳤으면 true. 단어 데이터를 다시 넣어도 덮어쓰지 않는다 */
   userEdited?: boolean
@@ -146,6 +149,9 @@ export interface Settings {
   appIcon?: 'kiwi1' | 'kiwi4' | 'clawd1' | 'clawd4'
   /** 자연스러운 발음(Kokoro 로 미리 만든 음성) 쓰기 — 기본 켬 */
   naturalVoice?: boolean
+  /** 배경음악: 자동(낮·밤) · 낮 곡 · 밤 곡 · 끄기, 크기 0~1 */
+  bgm?: 'auto' | 'day' | 'night' | 'off'
+  bgmVolume?: number
   /** 학습 화면 「소리 끄기」: 효과음·자동 발음 끔 */
   muted?: boolean
   /** 연속 학습 목표 일수 (말해보카 연속 학습 목표). 없으면 30 */

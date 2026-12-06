@@ -1,3 +1,4 @@
+import { bgmConfigure } from '@/lib/bgm'
 import { learnerModel } from '@/srs/model'
 import { palText } from '@/components/clawd'
 import { useEffect, useRef, useState } from 'react'
@@ -107,6 +108,7 @@ export function Study({ onExit, onDecisions, newCount, quick }: { onExit: () => 
     const m = !soundOff
     setSoundOff(m)
     setMuted(m)
+    bgmConfigure({ muted: m })
     const cur = await getKV<Partial<Settings>>('settings', {})
     await setKV('settings', { ...cur, muted: m })
   }
