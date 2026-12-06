@@ -14,9 +14,10 @@ const LEG = '#E8972E' // 게임 tokens.beak
 
 /** 기분(시간대)마다 고르는 동작 묶음 — 같은 동작만 반복하지 않게 넓게 섞는다 */
 const POOLS: Record<string, KiwiAct[]> = {
-  doze: ['doze', 'sidenap', 'curlball', 'sit', 'breath', 'legstretch'],
-  gladhop: ['gladhop', 'groove', 'march', 'cheernod', 'onefoot', 'tiptoe', 'idea'],
-  any: ['think', 'peer', 'listen', 'groove', 'idea', 'footscratch', 'legstretch', 'onefoot', 'tiptoe', 'march', 'sit', 'write', 'readlines', 'breath', 'eager', 'cheernod'],
+  // 그림 안에 다리가 따로 그려진 동작(sidenap·sit·legstretch·march·onefoot·footscratch)은 코드 다리와 겹쳐 빨간 막대처럼 보여서 뺐다 (12/6)
+  doze: ['doze', 'curlball', 'breath'],
+  gladhop: ['gladhop', 'groove', 'cheernod', 'tiptoe', 'idea'],
+  any: ['think', 'peer', 'listen', 'groove', 'idea', 'tiptoe', 'write', 'readlines', 'breath', 'eager', 'cheernod', 'curlball'],
 }
 const HIP: [number, number] = [0.02, -0.15]
 const HOP = 0.42
