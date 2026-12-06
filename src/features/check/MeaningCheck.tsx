@@ -97,7 +97,7 @@ export function MeaningCheck({ words, title, onDone, onExit }: { words: Word[]; 
         <p className="p-8 text-center text-muted-foreground">준비 중…</p>
       ) : (
         <>
-          <div className="flex flex-1 flex-col items-center justify-center gap-3 px-6 text-center">
+          <div className="flex flex-1 flex-col items-start justify-center gap-3 px-4">
             <p className="text-sm text-muted-foreground">안다고 한 단어예요. 뜻을 골라 보세요</p>
             <p className="font-word text-5xl font-bold">{q.word.lemma}</p>
             <PosTag pos={q.word.pos} />

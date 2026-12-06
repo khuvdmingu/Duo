@@ -62,7 +62,7 @@ export function IntroCard({
               <PosTag key={p} pos={p} />
             ))}
           </div>
-          <p className="mt-auto pb-2 text-center text-sm text-muted-foreground">뜻을 떠올려 보고, 아는 단어인지 골라 주세요</p>
+          <p className="mt-auto pb-2 text-sm text-muted-foreground">뜻을 떠올려 보고, 아는 단어인지 골라 주세요</p>
         </div>
       </SwipeCard>
     )
@@ -161,7 +161,7 @@ export function MeaningCard({ word, rate, mode, onDone, exampleIndex = 0, sense 
             <WordDetail word={word} exampleIndex={exampleIndex} />
           )
         ) : (
-          <p className="mt-auto pb-2 text-center text-sm text-muted-foreground">카드를 누르면 뜻이 보여요</p>
+          <p className="mt-auto pb-2 text-sm text-muted-foreground">카드를 누르면 뜻이 보여요</p>
         )}
       </div>
     </SwipeCard>
@@ -368,12 +368,15 @@ export function ListeningCard({ word, rate, onDone }: { word: Word; rate: number
         submit(onDone)
       }}
     >
-      <div className="flex flex-1 flex-col items-center gap-6 px-4 pt-10">
+      {/* 퀴즈 글은 왼쪽 정렬 (가운데 정렬 쓰지 않음) */}
+      <div className="flex flex-1 flex-col gap-5 px-4 pt-4">
         <span className="text-sm text-muted-foreground">들리는 단어를 쓰세요</span>
-        <Button type="button" variant="secondary" className="size-24 rounded-full [&_svg]:size-10" onClick={play} disabled={plays >= 3}>
-          <Volume2 />
-        </Button>
-        <span className="text-sm text-muted-foreground">{3 - plays}번 더 들을 수 있어요</span>
+        <div className="flex items-center gap-4">
+          <Button type="button" variant="secondary" className="size-20 rounded-full [&_svg]:size-9" onClick={play} disabled={plays >= 3}>
+            <Volume2 />
+          </Button>
+          <span className="text-sm text-muted-foreground">{3 - plays}번 더 들을 수 있어요</span>
+        </div>
         <Input
           autoFocus
           autoComplete="off"
@@ -382,7 +385,7 @@ export function ListeningCard({ word, rate, onDone }: { word: Word; rate: number
           spellCheck={false}
           value={typed}
           onChange={(e) => setTyped(e.target.value)}
-          className="font-word text-center text-xl"
+          className="font-word text-xl"
         />
       </div>
       <div className="action-bar">

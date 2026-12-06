@@ -185,7 +185,8 @@ export function ListenScreen({ onExit }: { onExit: () => void }) {
         {words && words.length > 0 && <Progress value={(i + (ended ? 1 : 0)) / words.length} />}
       </div>
 
-      <div className="flex flex-1 flex-col items-center justify-center gap-4 px-6 py-6 text-center">
+      {/* 문장은 왼쪽 정렬 (가운데 정렬 쓰지 않음) */}
+      <div className="flex flex-1 flex-col items-start justify-center gap-4 px-4 py-6 break-keep">
         {!words ? (
           <p className="text-muted-foreground">불러오는 중…</p>
         ) : !w ? (
@@ -226,7 +227,7 @@ export function ListenScreen({ onExit }: { onExit: () => void }) {
       </div>
 
       <div className="action-bar flex flex-col gap-3">
-        <div className="flex flex-wrap justify-center gap-2">
+        <div className="flex flex-wrap gap-2">
           <Toggle on={quiz} onClick={() => setQuiz((v) => !v)}>
             빈칸 퀴즈
           </Toggle>
@@ -251,7 +252,7 @@ export function ListenScreen({ onExit }: { onExit: () => void }) {
             {playing ? <Pause /> : <Play />} {playing ? '멈춤' : ended ? '처음부터 다시' : '듣기 시작'}
           </Button>
         </div>
-        <p className="text-center text-[12px] text-muted-foreground">채점 없이 듣기만 해요 · 화면을 켜 둔 채로 들어 주세요</p>
+        <p className="text-[12px] text-muted-foreground">채점 없이 듣기만 해요 · 화면을 켜 둔 채로 들어 주세요</p>
       </div>
     </div>
   )
