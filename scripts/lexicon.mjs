@@ -176,6 +176,30 @@ const commands = {
     console.log(`장면 ${n}개 넣음 (${by})`)
   },
 
+  /**
+   * id|새 예문(목표 단어 [괄호])|새 해석 — 예문이 대표 뜻이 아닌 단어의 예문 바꾸기.
+   * 원래 예문은 버리지 않고 두 번째로 돌린다(다른 뜻의 예로 쓸모 있음). notes 의 「예문 고칠 것」 표시는 지운다.
+   */
+  'import-examples'() {
+    const map = readLexicon()
+    const by = opt('by', 'sonnet-5.5')
+    let n = 0
+    for (const file of positional) {
+      for (const line of lines(file)) {
+        const [id, en, ko] = line.split('|').map((s) => s?.trim())
+        const r = map.get(id)
+        if (!r || !en) continue
+        const old = r.examples.filter((e) => e.en !== en)
+        r.examples = [{ en, ...(ko ? { ko } : {}) }, ...old].slice(0, 3)
+        r.notes = r.notes.replace(/( \/ )?예문이 대표 뜻과 다른 뜻 \(예문 고칠 것\)/g, '').replace(/^ \/ /, '')
+        r.by = { ...r.by, examplesBy: by, at: today() }
+        n++
+      }
+    }
+    writeLexicon(map)
+    console.log(`예문 ${n}개 바꿈 (${by})`)
+  },
+
   /** id|태그,태그|motion — 태그·움직임만 고치기 */
   'import-tags'() {
     const map = readLexicon()
@@ -253,17 +277,17 @@ const commands = {
     const info = goalInfo()
     const goal = new Set(opt('levels', 'B2,C1').split(','))
     const rows = [...readLexicon().values()]
-      .filter((r) => goal.has(info.get(r.id)?.level))
-      .filter((r) => r.image?.status !== 'done' && r.image?.status !== 'skip')
+      .filter((r) => kind === 'examples' || goal.has(info.get(r.id)?.level))
+      .filter((r) => kind === 'examples' || (r.image?.status !== 'done' && r.image?.status !== 'skip'))
       .filter((r) =>
-        kind === 'scene' ? !r.scene : kind === 'opus' ? r.scene?.weak && r.scene.by === 'sonnet-5.5' : kind === 'fable' ? r.scene?.weak && r.scene.by === 'opus-5.5' : false,
+        kind === 'examples' ? r.examples.length > 0 : kind === 'scene' ? !r.scene : kind === 'opus' ? r.scene?.weak && r.scene.by === 'sonnet-5.5' : kind === 'fable' ? r.scene?.weak && r.scene.by === 'opus-5.5' : false,
       )
       // 앱의 학습 순서와 같게: 목표 수준 순(B2 → C1), 같은 수준 안에서는 섞인 순서(rank)
       .sort((a, b) => {
         const lv = [...goal]
         const la = lv.indexOf(info.get(a.id)?.level)
         const lb = lv.indexOf(info.get(b.id)?.level)
-        return la - lb || (info.get(a.id)?.rank ?? 0) - (info.get(b.id)?.rank ?? 0)
+        return (la < 0 ? 9 : la) - (lb < 0 ? 9 : lb) || (info.get(a.id)?.rank ?? 0) - (info.get(b.id)?.rank ?? 0)
       })
     fs.rmSync(outDir, { recursive: true, force: true })
     fs.mkdirSync(outDir, { recursive: true })
@@ -272,7 +296,11 @@ const commands = {
       const part = rows.slice(i * n, (i + 1) * n)
       fs.writeFileSync(
         path.join(outDir, `part-${String(i + 1).padStart(2, '0')}.tsv`),
-        part.map((r) => [r.id, r.pos.join(','), sensesToText(r.senses), r.examples[0]?.en ?? '', r.scene?.text ?? ''].join('\t')).join('\n') + '\n',
+        part
+          .map((r) =>
+            [r.id, r.pos.join(','), sensesToText(r.senses), r.examples[0]?.en ?? '', kind === 'examples' ? r.examples[0]?.ko ?? '' : r.scene?.text ?? ''].join('\t'),
+          )
+          .join('\n') + '\n',
       )
     }
     console.log(`${kind}: ${rows.length}개를 ${Math.ceil(rows.length / n)}개 파일로 → ${outDir}`)
@@ -282,7 +310,7 @@ const commands = {
 if (!commands[cmd]) {
   console.log('명령: ' + Object.keys(commands).join(', ') + '  (자세한 쓰임은 data/lexicon/SCHEMA.md)')
   process.exitCode = 1
-} else if (['import-csv', 'import-content', 'import-scenes', 'import-tags', 'set-images', 'publish-images'].includes(cmd)) {
+} else if (['import-csv', 'import-content', 'import-scenes', 'import-tags', 'import-examples', 'set-images', 'publish-images'].includes(cmd)) {
   // 고치는 명령은 잠금을 잡고 (그림 실행기와 동시에 돌아도 서로 덮어쓰지 않게)
   withLock(() => commands[cmd]())
 } else {

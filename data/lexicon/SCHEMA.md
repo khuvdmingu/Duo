@@ -67,9 +67,11 @@ node scripts/lexicon.mjs import-csv in.csv     # 고친 CSV 를 되돌려 넣기
 node scripts/lexicon.mjs import-content x.tsv --by sonnet-5.5        # id|뜻|예문|해석
 node scripts/lexicon.mjs import-scenes x.tsv --by opus-5.5           # id|짧은 뜻|장면[|태그,태그|weak|motion]
 node scripts/lexicon.mjs import-tags x.tsv                            # id|태그,태그|motion (태그·움직임만)
+node scripts/lexicon.mjs import-examples x.tsv --by sonnet-5.5     # id|새 예문 [단어]|해석 (원래 예문은 둘째로)
 node scripts/lexicon.mjs set-images ../duo-assets/batch-001           # 묶음 폴더의 그림을 done 으로
 node scripts/lexicon.mjs publish-images                               # 다 그린 그림을 public/img/words/ 에 (720x540 webp)
 node scripts/lexicon.mjs todo scene 450 data/todo/scene              # 장면이 없는 목표 단어를 450개씩 (학습 순서)
 node scripts/lexicon.mjs todo opus 160 data/todo/opus                # 소넷이 약하다고 한 단어 → Opus 가 다시
 node scripts/lexicon.mjs todo fable 50 data/todo/fable               # Opus 도 약하다고 한 단어 → Fable 이 다시
+node scripts/lexicon.mjs todo examples 463 data/todo/examples       # 모든 단어의 대표 뜻·예문·해석 (예문 점검용, data/inbox/EXAMPLES-BRIEF.md)
 ```
