@@ -119,6 +119,8 @@ const words = [...seen.values()].map((w) => {
     // 어원은 확실한 것만 (틀린 어원은 학습을 망친다)
     etym: x.etymology?.sure ? { type: x.etymology.type, parts: x.etymology.parts, ko: x.etymology.ko, story: x.etymology.story } : undefined,
     irr: irregularOf(w.lemma, x.pos?.length ? x.pos : w.pos),
+    syn: x.synonyms?.length ? x.synonyms : undefined,
+    ant: x.antonyms?.length ? x.antonyms : undefined,
     family: x.etymology?.sure ? x.family : undefined,
     imageStatus: x.image?.status ?? 'none',
     // 앱에 들어간 그림만 (public/img/words/…)
@@ -126,7 +128,7 @@ const words = [...seen.values()].map((w) => {
   }
 })
 
-const version = `${words.length}-${lexicon.size}-${hashRank(JSON.stringify(words.map((w) => [w.id, w.senses, w.examples, w.tags, w.motion, w.img, w.etym, w.family, w.irr])))}`
+const version = `${words.length}-${lexicon.size}-${hashRank(JSON.stringify(words.map((w) => [w.id, w.senses, w.examples, w.tags, w.motion, w.img, w.etym, w.family, w.irr, w.syn, w.ant])))}`
 fs.writeFileSync(OUT, JSON.stringify({ version, words }))
 const withContent = words.filter((w) => w.senses?.length).length
 console.log(`[build-words] 단어 ${words.length}개 (뜻 있음 ${withContent}개) → src/data/oxford.generated.json`)

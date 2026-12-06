@@ -15,6 +15,10 @@ import { ListenScreen } from '@/features/listen/ListenScreen'
 import { ReadingScreen } from '@/features/reading/ReadingScreen'
 import { getSettings } from '@/srs/session'
 import { applyAudioSettings } from '@/lib/audioSettings'
+import { bgmInit } from '@/lib/bgm'
+
+// 배경음악: 첫 누름부터 틀고, 앱을 내리면 멈춘다 (한 번만)
+bgmInit()
 import { takeWidgetScreen } from '@/native/widget'
 
 export default function App() {

@@ -192,21 +192,6 @@ function clawdPose(a: Agent, st: number, now: number, kk: number): { pose: Clawd
   return { pose: { blink, sy: 1 + Math.sin(t * 2.2 + a.seed) * 0.012 }, lift: 0 }
 }
 
-/** 대사 줄바꿈: 공백에서 끊어 한 줄을 max 글자쯤으로 (이모지는 한 글자로 셈) */
-function wrapSay(text: string, max: number): string[] {
-  const out: string[] = []
-  let cur = ''
-  for (const w of text.split(' ')) {
-    const next = cur ? `${cur} ${w}` : w
-    if (cur && [...next].length > max) {
-      out.push(cur)
-      cur = w
-    } else cur = next
-  }
-  if (cur) out.push(cur)
-  return out.slice(0, 3)
-}
-
 function rnd(s: number) {
   const x = Math.sin(s * 9301 + 49297) * 233280
   return x - Math.floor(x)
@@ -514,13 +499,19 @@ export function KiwiStage({
         const kk = k()
         const G = ground()
         const a = agents[0]
-        const fs = Math.round(Math.max(11, Math.min(14, kk * 0.3)) * dim.d)
+        // 한 줄로만 (12/7 사용자): 무대보다 길면 글자를 줄여서 맞춘다
+        let fs = Math.round(Math.max(11, Math.min(14, kk * 0.3)) * dim.d)
         c.save()
-        c.font = `700 ${fs}px Pretendard Variable, Pretendard, system-ui, sans-serif`
+        const setFont = () => (c.font = `700 ${fs}px Pretendard Variable, Pretendard, system-ui, sans-serif`)
+        setFont()
+        while (fs > 9 * dim.d && c.measureText(line).width > dim.W - 16 * dim.d) {
+          fs -= dim.d
+          setFont()
+        }
         c.textAlign = 'center'
         c.textBaseline = 'bottom'
-        const rows = wrapSay(line, 10)
-        const w = Math.max(...rows.map((r) => c.measureText(r).width))
+        const rows = [line]
+        const w = c.measureText(line).width
         const head = a.state === 'sleep' ? 0.62 : isC(a) ? 0.85 : 1.0
         const p = Math.min(1, (now - sayT) / 300)
         const x = Math.max(w / 2 + 4 * dim.d, Math.min(dim.W - w / 2 - 4 * dim.d, a.x))

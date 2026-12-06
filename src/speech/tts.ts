@@ -1,6 +1,7 @@
 import { Capacitor } from '@capacitor/core'
 import { TextToSpeech } from '@capacitor-community/text-to-speech'
 import { naturalUrl, playNatural, stopNatural } from './natural'
+import { bgmDuck } from '@/lib/bgm'
 
 /**
  * 발음 읽어 주기.
@@ -211,12 +212,17 @@ export function setNatural(on: boolean) {
 export const speaker: Speaker = {
   available: () => true,
   async speak(text: string, rate = 0.9) {
-    if (natural && accent !== 'gb') {
-      base.stop()
-      const url = await naturalUrl(text)
-      if (url && (await playNatural(url, rate, volume))) return
+    bgmDuck(true)
+    try {
+      if (natural && accent !== 'gb') {
+        base.stop()
+        const url = await naturalUrl(text)
+        if (url && (await playNatural(url, rate, volume))) return
+      }
+      return await base.speak(text, rate)
+    } finally {
+      bgmDuck(false)
     }
-    return base.speak(text, rate)
   },
   speakKo: (text, rate) => {
     stopNatural()
