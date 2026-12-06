@@ -102,13 +102,12 @@ export async function scorePlacement(answers: YesNoAnswer[], checks: MeaningChec
 
 /* ---------- 빠른 거르기 (목표 단어 하나하나) ---------- */
 
-export const SCREEN_BATCH = 100 // 한 판 약 5분 (5초 × 100개 + 가짜 25개)
+export const SCREEN_BATCH = 50 // 한 판: 뜻을 떠올리고 뒤집어 스스로 채점 (한 장 5~8초)
 
+/** 거르기: 뜻을 뒤집어 직접 맞았는지 채점하니 가짜 단어는 섞지 않는다 */
 export async function buildScreening(s: Settings): Promise<YesNoItem[]> {
-  const pool = (await db.words.where('status').equals('new').sortBy('priority')).filter((w) => inGoal(w, s))
-  const real = pool.slice(0, SCREEN_BATCH).map((w) => ({ text: w.lemma, real: true, word: w }))
-  if (!real.length) return []
-  return shuffle([...real, ...pickPseudo(Math.max(4, Math.round(real.length * 0.25)))])
+  const pool = (await db.words.where('status').equals('new').sortBy('priority')).filter((w) => inGoal(w, s) && w.ko)
+  return shuffle(pool.slice(0, SCREEN_BATCH).map((w) => ({ text: w.lemma, real: true, word: w })))
 }
 
 export interface ScreeningResult {
@@ -130,7 +129,9 @@ export async function applyScreening(answers: YesNoAnswer[], checks: MeaningChec
   const failed = new Set(checks.filter((c) => !c.ok).map((c) => c.wordId))
   // 뜻 확인을 70% 못 넘었으면 나머지 「안다」도 믿기 어려우니 내일 바로 확인
   const okRate = checks.length ? (checks.length - failed.size) / checks.length : 1
-  const checkInDays = f > 0.1 || okRate < 0.7 ? 1 : 3
+  // 뜻을 뒤집어 보고 맞았다고 한 단어는 믿을 만하니 일주일 뒤에 확인
+  const selfGraded = answers.length > 0 && answers.every((a) => a.item.real)
+  const checkInDays = f > 0.1 || okRate < 0.7 ? 1 : selfGraded ? 7 : 3
   const yes = answers.filter((a) => a.item.real && a.yes && a.item.word)
   for (const a of yes) {
     if (failed.has(a.item.word!.id)) {

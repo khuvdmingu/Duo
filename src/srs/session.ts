@@ -3,6 +3,7 @@ import { CARD_KINDS, DEFAULT_SETTINGS, LEVELS, SKILLS, type CardRow, type Decisi
 import { startOfToday } from '@/lib/utils'
 import { Rating, reviveCard, schedulerPromise, type Grade } from './scheduler'
 import { dailyNewTarget } from './progress'
+import { newWordLevels, studyLevelOfGrade } from './grades'
 
 /*
  * 하루 학습 순서 (근거는 README 「학습 방식」 참고)
@@ -71,17 +72,25 @@ export function confusable(a: Word, b: Word): boolean {
   return d <= 2 && Math.min(a.lemma.length, b.lemma.length) >= 4
 }
 
-export async function pickNewWords(n: number, difficulty: Settings['newDifficulty'] = 'normal', goal: Level[] = []): Promise<Word[]> {
+/**
+ * 새 단어를 어느 수준부터 꺼낼까: 직접 정한 내 수준 → 마지막 어휘량 재기 결과 → 목표 수준의 첫째
+ */
+export async function studyStartLevel(s: Settings): Promise<Level> {
+  const manual = s.myGrade ? studyLevelOfGrade(s.myGrade) : null
+  if (manual) return manual
+  const last = (await getKV<{ startLevel: Level }[]>('placements', [])).at(-1)
+  if (last?.startLevel) return last.startLevel
+  return [...s.goalLevels].sort((a, b) => LEVELS.indexOf(a) - LEVELS.indexOf(b))[0] ?? 'B2'
+}
+
+export async function pickNewWords(n: number, difficulty: Settings['newDifficulty'] = 'normal', goal: Level[] = [], start: Level = 'B2'): Promise<Word[]> {
   if (n <= 0) return []
   let pool = await db.words.where('status').equals('new').sortBy('priority')
-  // 새 단어 난이도 (말해보카): 목표 수준 안에서 쉬운 쪽(B2 먼저) 또는 어려운 쪽(C1 먼저)부터
-  if (difficulty !== 'normal' && goal.length > 1) {
-    const rank = (w: Word) => {
-      const i = goal.indexOf(w.level as Level)
-      return i < 0 ? 99 : difficulty === 'easy' ? i : goal.length - 1 - i
-    }
-    pool = [...pool].sort((a, b) => rank(a) - rank(b))
-  }
+  // 내 수준부터: 시작 수준(새 단어 난이도로 한 칸 아래·위) → 그 위 수준 차례 → 아래 수준은 뒤로.
+  // 목표 수준 단어가 먼저, 같은 수준 안에서는 원래 순서. 직접 넣은 단어는 늘 맨 앞
+  const levels = newWordLevels(start, goal, difficulty)
+  const order = (w: Word) => (w.source === 'user' ? -1 : w.level ? levels.indexOf(w.level) : 99)
+  pool = [...pool].sort((a, b) => order(a) - order(b))
   const picked: Word[] = []
   for (const w of pool) {
     if (picked.length >= n) break
@@ -166,7 +175,7 @@ export async function buildQueue(now = Date.now(), opts: { newCount?: number; li
       : settings.reviewMode === 'reviewFirst'
         ? Math.max(0, dailyNew - dueCards.length - (await introducedToday()))
         : newWordBudget(dailyNew, dueCards.length, await introducedToday()))
-  const fresh = await pickNewWords(budget, settings.newDifficulty, [...settings.goalLevels].sort((a, b) => LEVELS.indexOf(a) - LEVELS.indexOf(b)))
+  const fresh = await pickNewWords(budget, settings.newDifficulty, settings.goalLevels, await studyStartLevel(settings))
 
   // 복습 단어 비율 (말해보카): 새 단어가 있으면 복습은 비율만큼까지만. 남은 복습은 다음 판에 차례로 나온다
   const cap = reviewCap(fresh.length, settings)

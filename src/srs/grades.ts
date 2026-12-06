@@ -4,6 +4,8 @@
  * 경계는 Milton & Alexiou (2009) 구간을 따르고, B1·B2 는 둘로 나눴다 (B1 2750–3000 / B1+ 3000–3250 …).
  * 할 수 있는 것·예문은 앱에서 직접 쓴 글이다 (CEFR 자기 평가표의 결을 참고).
  */
+import type { Level } from '@/data/types'
+
 export interface Grade {
   /** 화면에 쓰는 이름 */
   label: string
@@ -96,6 +98,56 @@ export const GRADES: Grade[] = [
     example: { en: 'The novel’s understated prose conceals a deep ambivalence about the very idea of home.', ko: '그 소설의 담담한 문장 뒤에는 「집」이라는 생각 자체에 대한 깊은 양가감정이 숨어 있어요.' },
   },
 ]
+
+/**
+ * 이 등급이면 새 단어를 어느 수준부터 꺼낼까: 그 등급에서 아직 다 채우지 못한 수준
+ * (A2+ 는 A2 를 거의 채웠으니 B1, B2+ 는 B2 를 거의 채웠으니 C1, C2 는 가장 높은 C1)
+ */
+const STUDY_LEVEL: Record<string, Level> = {
+  입문: 'A1',
+  A1: 'A1',
+  A2: 'A2',
+  'A2+': 'B1',
+  B1: 'B1',
+  'B1+': 'B1',
+  B2: 'B2',
+  'B2+': 'C1',
+  C1: 'C1',
+  C2: 'C1',
+}
+export function studyLevelOfGrade(label: string): Level | null {
+  return STUDY_LEVEL[label] ?? null
+}
+
+const ALL: Level[] = ['A1', 'A2', 'B1', 'B2', 'C1']
+
+/**
+ * 새 단어를 꺼낼 수준 순서: 목표 수준이 먼저, 그 안에서 시작 수준(새 단어 난이도로 한 칸 아래·위)부터 위로 차례,
+ * 시작보다 아래 수준은 뒤로. 화면 안내와 실제 고르기가 같은 순서를 쓴다
+ */
+export function newWordLevels(start: Level, goal: Level[], difficulty: 'easy' | 'normal' | 'hard' = 'normal'): Level[] {
+  const shift = difficulty === 'easy' ? -1 : difficulty === 'hard' ? 1 : 0
+  const si = Math.max(0, Math.min(ALL.length - 1, ALL.indexOf(start) + shift))
+  const key = (lv: Level) => {
+    const i = ALL.indexOf(lv)
+    return (goal.length && !goal.includes(lv) ? 100 : 0) + (i >= si ? i - si : 10 + (si - i))
+  }
+  return [...ALL].sort((a, b) => key(a) - key(b))
+}
+
+/** 안내 글: 「B2 → C1 순서로」 (목표 수준 안의 순서만) */
+export function newWordLevelsText(start: Level, goal: Level[], difficulty: 'easy' | 'normal' | 'hard' = 'normal'): string {
+  const lv = newWordLevels(start, goal, difficulty).filter((l) => !goal.length || goal.includes(l))
+  return lv.join(' → ')
+}
+
+/** 등급 가운데쯤의 어휘량 (직접 정한 수준을 내 어휘 위치에 쓸 때) */
+export function gradeMidWords(label: string): number | null {
+  const i = GRADES.findIndex((g) => g.label === label)
+  if (i < 0) return null
+  const next = GRADES[i + 1]?.from ?? 5000
+  return Math.round((GRADES[i].from + next) / 2)
+}
 
 export function gradeIndexOf(words: number): number {
   return Math.max(0, GRADES.findLastIndex((g) => words >= g.from))

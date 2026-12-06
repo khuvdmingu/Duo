@@ -1,12 +1,17 @@
+import { palText } from '@/components/clawd'
 import { useEffect, useState } from 'react'
 import { ChevronRight, TrendingDown, TrendingUp, Volume2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Progress } from '@/components/ui/progress'
 import { TopBar } from '@/components/TopBar'
 import { Emoji } from '@/components/Emoji'
+import { lines } from '@/components/Lines'
 import { cn } from '@/lib/utils'
 import { DET_MEAN, TIERS, computeRank, topPercentOfScore, type Rank } from '@/srs/rank'
-import { GRADES, gradeIndexOf } from '@/srs/grades'
+import { GRADES, gradeIndexOf, newWordLevelsText, studyLevelOfGrade } from '@/srs/grades'
+import { getKV, setKV } from '@/db/db'
+import type { Level, Settings } from '@/data/types'
+import { getSettings } from '@/srs/session'
 import { speaker } from '@/speech/tts'
 
 const GOAL_SCORE = 135
@@ -26,10 +31,10 @@ export function RankDelta({ before, after }: { before: Rank | null; after: Rank 
       {up && (
         <div className="flex items-center gap-3 rounded-lg bg-warning/15 px-3 py-2">
           <Emoji name="party-popper" className="size-8" />
-          <span className="font-bold text-warning">{after.tier.name} 승급! 키위가 메달 걸어 줬어요</span>
+          <span className="font-bold text-warning">{after.tier.name} 승급! {palText('키위가 메달 걸어 줬어요')}</span>
         </div>
       )}
-      {down && <p className="rounded-lg bg-danger-soft px-3 py-2 text-sm font-semibold text-danger">{after.tier.name}(으)로 한 칸 내려왔어요. 복습 몇 판이면 금방 돌아가요.</p>}
+      {down && <p className="rounded-lg bg-danger-soft px-3 py-2 text-sm font-semibold text-danger">{lines(`${after.tier.name}(으)로 한 칸 내려왔어요. 복습 몇 판이면 금방 돌아가요.`)}</p>}
       <div className="flex items-center gap-3">
         <Emoji name={after.tier.emoji} className="size-12" />
         <div className="flex flex-1 flex-col">
@@ -90,7 +95,7 @@ export function RankCard({ rank, onOpen, onMeasure }: { rank: Rank; onOpen: () =
       </span>
       {rank.checkDue && (
         <span onClick={(e) => { e.stopPropagation(); onMeasure() }} className="rounded-lg bg-warning/15 px-3 py-2 text-[13px] font-semibold text-warning">
-          정기 점검할 때예요 (마지막 점검 {rank.sinceCheck}일 전). 결과에 따라 순위가 오르거나 내려가요 ›
+          {lines(`정기 점검할 때예요 (마지막 점검 ${rank.sinceCheck}일 전). 결과에 따라 순위가 오르거나 내려가요 ›`)}
         </span>
       )}
       {rank.next && (
@@ -111,6 +116,14 @@ export function RankCard({ rank, onOpen, onMeasure }: { rank: Rank; onOpen: () =
 /** 자세히: 등급 사다리, 상위 % 막대(나·목표·평균), 지난주 대비, 근거 */
 export function RankScreen({ onExit, onMeasure }: { onExit: () => void; onMeasure: () => void }) {
   const [rank, setRank] = useState<Rank | null>(null)
+  const [goal, setGoal] = useState<Level[]>(['B2', 'C1'])
+  const [difficulty, setDifficulty] = useState<Settings['newDifficulty']>('normal')
+  useEffect(() => {
+    void getSettings().then((s) => {
+      setGoal(s.goalLevels)
+      setDifficulty(s.newDifficulty)
+    })
+  }, [])
   useEffect(() => {
     void computeRank().then(setRank)
   }, [])
@@ -135,7 +148,7 @@ export function RankScreen({ onExit, onMeasure }: { onExit: () => void; onMeasur
               어휘만 보면 DET 응시자 중 <b className="text-xl text-primary tabular-nums">상위 {rank.top}%</b>쯤
             </p>
           ) : (
-            <p className="text-[15px] text-muted-foreground">DET 응시자 대부분(B1 이상)보다 아래 구간이에요. 브론즈부터 순위가 나와요.</p>
+            <p className="text-[15px] text-muted-foreground">{lines('DET 응시자 대부분(B1 이상)보다 아래 구간이에요. 브론즈부터 순위가 나와요.')}</p>
           )}
           {rank.before && (dWords !== 0 || dTop !== 0) && (
             <p className="flex items-center gap-2 rounded-full bg-success/15 px-3 py-1 text-sm font-semibold text-success">
@@ -146,7 +159,17 @@ export function RankScreen({ onExit, onMeasure }: { onExit: () => void; onMeasur
           )}
         </section>
 
-        <GradeSection words={rank.words} />
+        <GradeSection
+          words={rank.words}
+          manual={rank.manual}
+          goal={goal}
+          difficulty={difficulty}
+          onSet={async (label) => {
+            const cur = await getKV<Partial<Settings>>('settings', {})
+            await setKV('settings', { ...cur, myGrade: label ?? undefined })
+            setRank(await computeRank())
+          }}
+        />
 
         {rank.top !== null && <PercentBar me={rank.top} goal={goalTop} mean={meanTop} />}
 
@@ -175,7 +198,9 @@ export function RankScreen({ onExit, onMeasure }: { onExit: () => void; onMeasur
           </ul>
           {rank.next && (
             <p className="text-sm text-muted-foreground">
-              {rank.next.name}({rank.next.cefr})까지 <b className="text-foreground">{rank.toNext.toLocaleString()}단어</b>. 아는 단어가 늘거나 「어휘량 재기」 결과가 오르면 같이 올라가요.
+              {rank.next.name}({rank.next.cefr})까지 <b className="text-foreground">{rank.toNext.toLocaleString()}단어</b>.
+              <br />
+              아는 단어가 늘거나 「어휘량 재기」 결과가 오르면 같이 올라가요.
             </p>
           )}
         </section>
@@ -187,11 +212,18 @@ export function RankScreen({ onExit, onMeasure }: { onExit: () => void; onMeasur
         <section className="flex flex-col gap-2 rounded-xl border p-4 text-[13px] leading-5 text-muted-foreground">
           <p className="font-semibold text-foreground">계산 방법</p>
           <p>
-            추정 어휘량 = 원래 알던 양(정기 점검의 수준별 보정 정답률과 「알아요」로 확인한 단어 중 큰 쪽) + 새로 배운 양(배운 단어의 기억 안정도 × 지금 떠올릴 확률). 복습을 거르면 내려가고, 점검 결과에 따라 오르거나 내려가요. Oxford 5000을 5,000단어 기준으로 맞춰요. 등급은 수준별 어휘량 연구(Milton &amp; Alexiou, 2009)를,
+            추정 어휘량 = 원래 알던 양(정기 점검의 수준별 보정 정답률과 「알아요」로 확인한 단어 중 큰 쪽) + 새로 배운 양(배운 단어의 기억 안정도 × 지금 떠올릴 확률).
+            <br />
+            복습을 거르면 내려가요. 점검 결과에 따라서도 오르거나 내려가요.
+            <br />
+            Oxford 5000을 5,000단어 기준으로 맞춰요.
+            <br />
+            등급은 수준별 어휘량 연구(Milton &amp; Alexiou, 2009)를 따라요.
+            <br />
             상위 %는 DET 공식 기술 문서에 나온 2023년 응시자 약 10만 명의 점수 분포를 따라요.
           </p>
           <p>
-            어휘만 보고 「비슷한 DET 점수」를 짐작한 값이라 실제 점수와 다를 수 있어요. DET는 읽기·듣기·쓰기·말하기를 모두 봐요. 응시자도 주로 유학 준비생이라 일반 인구 중 순위는 아니에요.
+            {lines('어휘만 보고 「비슷한 DET 점수」를 짐작한 값이라 실제 점수와 다를 수 있어요. DET는 읽기·듣기·쓰기·말하기를 모두 봐요. 응시자도 주로 유학 준비생이라, 일반 인구 중 순위는 아니에요.')}
           </p>
         </section>
       </div>
@@ -229,7 +261,8 @@ function Marker({ left, label, tone, below }: { left: string; label: string; ton
 }
 
 /** 어휘 등급 10단계: 칸을 누르면 그 등급에서 할 수 있는 것과 예문 (예문 뜻은 눌러야 보임) */
-function GradeSection({ words }: { words: number }) {
+function GradeSection({ words, manual, onSet, goal, difficulty }: { words: number; manual?: string; onSet: (label: string | null) => void; goal: Level[]; difficulty?: Settings['newDifficulty'] }) {
+  const startText = (label: string) => newWordLevelsText(studyLevelOfGrade(label) ?? 'B2', goal, difficulty)
   const mine = gradeIndexOf(words)
   const [sel, setSel] = useState(mine)
   const [showKo, setShowKo] = useState(false)
@@ -284,6 +317,21 @@ function GradeSection({ words }: { words: number }) {
         </p>
         <p className="text-[15px] leading-6">{g.can}</p>
         {g.det && <p className="text-[13px] text-muted-foreground">{g.det}</p>}
+        {/* 내 수준 직접 정하기: 이 등급으로 → 내 어휘 위치와 새 단어 시작 수준이 바뀐다 */}
+        <div className="flex flex-wrap items-center gap-2">
+          {manual === g.label ? (
+            <span className="rounded-full border border-primary/50 px-3 py-1 text-[12px] font-semibold text-primary">직접 정한 내 수준 · 새 단어 {startText(g.label)}</span>
+          ) : (
+            <button className="rounded-full border px-3 py-1 text-[12px] font-semibold active:bg-muted" onClick={() => onSet(g.label)}>
+              이 등급을 내 수준으로 · 새 단어 {startText(g.label)}
+            </button>
+          )}
+          {manual && (
+            <button className="text-[12px] font-semibold text-muted-foreground underline-offset-4 hover:underline" onClick={() => onSet(null)}>
+              자동(어휘량 재기)으로 되돌리기
+            </button>
+          )}
+        </div>
         <div className="mt-1 flex flex-col gap-1 rounded-md bg-card p-3">
           <div className="flex items-start gap-2">
             <p className="flex-1 font-word text-[15px] leading-6">{g.example.en}</p>

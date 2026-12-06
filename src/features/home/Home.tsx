@@ -1,10 +1,12 @@
 import { useEffect, useState } from 'react'
 import { BarChart3, Bell, BookOpenCheck, ChevronRight, Download, Library, Settings as SettingsIcon, ShieldAlert } from 'lucide-react'
 import { Emoji } from '@/components/Emoji'
+import { lines } from '@/components/Lines'
 import { cheer, quoteOfDay } from '@/data/quotes'
 import { RankCard } from '@/features/rank/RankScreen'
 import { StartSheet } from '@/features/study/StartSheet'
-import { KiwiStage, WEATHER_KO, todayWeather } from '@/components/KiwiStage'
+import { KiwiStage } from '@/components/KiwiStage'
+import { stageWeather, type StageWeather } from '@/lib/weather'
 import { CloudRain, Snowflake, Wind } from 'lucide-react'
 import { slotAt, slotOfTime, slotsLeftToday } from '@/lib/slots'
 import { computeRank, type Rank } from '@/srs/rank'
@@ -14,7 +16,7 @@ import { Progress } from '@/components/ui/progress'
 import { getKV, setKV } from '@/db/db'
 import type { PlacementResult, Settings } from '@/data/types'
 import { cn, daysUntil, startOfToday } from '@/lib/utils'
-import { computeGoal, dailyNewTarget, type GoalProgress } from '@/srs/progress'
+import { computeGoal, dailyNewTarget, inGoal, type GoalProgress } from '@/srs/progress'
 import { dueCount, getSettings, introducedToday, reviewCap } from '@/srs/session'
 import { addDays, dayKey, getDays, streakOf, type DayMap } from '@/srs/streak'
 import { scheduleSlotReminders } from '@/native/reminder'
@@ -44,6 +46,9 @@ interface HomeData {
   backupDays: number | null
   /** 고른 단어 수 (알아요 / 외울게요) */
   picked: { known: number; learn: number }
+  /** 아직 거르지 않은 목표 단어 · 내가 넣은 단어 */
+  unscreened: number
+  mine: number
   rank: Rank
   /** 오늘 읽을 지문과 읽은 수 */
   reading: { next: Reading; read: number }
@@ -58,6 +63,8 @@ export function Home({ go, onStudy, onQuick }: { go: (s: Screen) => void; onStud
   const [att, setAtt] = useState<Attendance | null>(null)
   const [news, setNews] = useState(false)
   const [unseen, setUnseen] = useState(false)
+  // 무대 날씨: 고른 도시의 지금 날씨 · 날마다 무작위 · 끄기 (설정)
+  const [sw, setSw] = useState<StageWeather | null>(null)
 
   useEffect(() => {
     ;(async () => {
@@ -75,17 +82,22 @@ export function Home({ go, onStudy, onQuick }: { go: (s: Screen) => void; onStud
       const logCount = await db.logs.count()
       const backupDays = logCount >= 30 ? Math.floor((Date.now() - (lastExport || 0)) / 86_400_000) : null
       const picked = { known: 0, learn: 0 }
+      let unscreened = 0
+      let mine = 0
       await db.words.each((w) => {
         const k = w.decision?.kind ?? (w.status === 'known' ? 'known' : w.status === 'learning' && w.introducedAt ? 'learn' : null)
         if (k) picked[k]++
+        if (w.status === 'new' && w.ko && inGoal(w, s)) unscreened++
+        if (w.source === 'user') mine++
       })
       const rank = await computeRank()
       const rd = await readingProgress()
       const reading = { next: nextReading(rd), read: Object.keys(rd).length }
-      setD({ s, goal, due, newToday, newTarget: nt.value, tooMuch: nt.tooMuch, days, best, lastPlacement: placements.at(-1) ?? null, backupDays, picked, rank, reading })
+      setD({ s, goal, due, newToday, newTarget: nt.value, tooMuch: nt.tooMuch, days, best, lastPlacement: placements.at(-1) ?? null, backupDays, picked, unscreened, mine, rank, reading })
       // 하루 처음이면 출석 도장, 새 업데이트 소식이 있으면 종에 점
       void checkAttendance(days).then((a) => a && setAtt(a))
       void hasUnseenChanges().then(setUnseen)
+      void stageWeather(s).then(setSw)
 
       // 홈 화면 위젯(안드로이드 앱)에 오늘 숫자와 「오늘의 단어」를 넘긴다
       const left = Math.max(0, nt.value - newToday)
@@ -109,6 +121,9 @@ export function Home({ go, onStudy, onQuick }: { go: (s: Screen) => void; onStud
           return t?.done ? 100 : plannedAll ? Math.round(((t?.cards ?? 0) / plannedAll) * 100) : 0
         })(),
         doneToday: !!days[dayKey()]?.done,
+        best: Math.max(best, streakOf(days)),
+        character: s.character ?? 'kiwi',
+        overdue: await db.cards.where('due').below(startOfToday()).and((c) => c.unlocked === 1).count(),
       })
       void checkForUpdate().then(setUpdate)
       if (s.reminderOn) {
@@ -137,7 +152,7 @@ export function Home({ go, onStudy, onQuick }: { go: (s: Screen) => void; onStud
   const kiwiCount = c.kiwi === 'gladhop' ? 3 : dayIndex % 3 === 0 ? 3 : 1
   const hourNow = new Date().getHours()
   const night = hourNow >= 22 || hourNow < 6
-  const weather = todayWeather()
+  const weather = sw?.weather ?? 'clear'
   const dateLabel = new Date().toLocaleDateString('ko-KR', { month: 'long', day: 'numeric', weekday: 'short' })
 
   return (
@@ -180,13 +195,13 @@ export function Home({ go, onStudy, onQuick }: { go: (s: Screen) => void; onStud
             </div>
           </figure>
           {/* 키위 무대: 오늘 몫을 다 했으면 셋이 축하, 아니면 대개 하나 (사흘에 한 번은 셋이 나들이). 누르면 폴짝 */}
-          {/* 키위 동네: 밤(22시~6시)엔 누워 자고, 오늘 날씨(계절 따라 날마다 다름)에 반응한다 */}
+          {/* 밤(22시~6시)엔 누워 자고, 날씨(고른 도시의 지금 날씨 또는 날마다 무작위)에 반응한다 */}
           <div className="relative -mt-1">
             <KiwiStage count={kiwiCount} mood={night ? 'doze' : c.kiwi} pool={night ? 'doze' : undefined} weather={weather} height={88} />
-            {weather !== 'clear' && (
+            {!!sw?.label && (
               <span className="absolute top-1 right-1 flex items-center gap-1 rounded-full bg-card/70 px-2 py-0.5 text-[11px] text-muted-foreground backdrop-blur">
                 {weather === 'rain' ? <CloudRain className="size-3" /> : weather === 'snow' ? <Snowflake className="size-3" /> : <Wind className="size-3" />}
-                키위 동네 {WEATHER_KO[weather]}
+                {sw.label}
               </span>
             )}
           </div>
@@ -199,7 +214,7 @@ export function Home({ go, onStudy, onQuick }: { go: (s: Screen) => void; onStud
             className="flex items-center gap-3 rounded-lg border border-primary/50 bg-secondary px-4 py-3 text-sm text-secondary-foreground"
           >
             <Download className="size-5 shrink-0" />
-            <span className="flex-1">새 버전({update.tag})이 나왔어요. 눌러서 받은 뒤 덮어 설치하면 기록은 그대로 남아요.</span>
+            <span className="flex-1">{lines(`새 버전(${update.tag})이 나왔어요. 눌러서 받아 덮어 설치하면 기록은 그대로예요.`)}</span>
           </a>
         )}
         {d.backupDays !== null && d.backupDays >= 14 && !backupMsg && (
@@ -209,7 +224,8 @@ export function Home({ go, onStudy, onQuick }: { go: (s: Screen) => void; onStud
           >
             <ShieldAlert className="size-5 shrink-0 text-warning" />
             <span className="flex-1">
-              {d.backupDays > 3650 ? '아직 학습 기록을 내보낸 적이 없어요.' : `학습 기록을 내보낸 지 ${d.backupDays}일 지났어요.`} 눌러서 구글 드라이브 등에 보관하세요.
+              {d.backupDays > 3650 ? '아직 학습 기록을 내보낸 적이 없어요.' : `학습 기록을 내보낸 지 ${d.backupDays}일 지났어요.`}
+              <br />눌러서 구글 드라이브 등에 보관해 두세요.
             </span>
           </button>
         )}
@@ -294,18 +310,18 @@ export function Home({ go, onStudy, onQuick }: { go: (s: Screen) => void; onStud
             ))}
             <p className={cn('text-sm', d.tooMuch ? 'text-warning' : 'text-muted-foreground')}>
               {d.goal.neededPerDay === 0
-                ? '목표보다 앞서가는 중! 하루 10개씩 여유 있게 가요.'
+                ? lines('목표보다 앞서가는 중이에요! 하루 10개씩 여유 있게 가요.')
                 : d.tooMuch
-                  ? `하루 ${d.goal.neededPerDay}개가 필요해요. 상한 60개를 넘으니 「아는 단어 거르기」로 아는 단어부터 빼 볼까요?`
+                  ? lines(`하루 ${d.goal.neededPerDay}개가 필요해요. 상한 60개를 넘으니 「아는 단어 거르기」로 아는 단어부터 빼 볼까요?`)
                   : `목표까지 하루에 새 단어 ${d.newTarget}개씩`}
             </p>
           </CardContent>
         </Card>
 
         <div className="grid grid-cols-3 gap-2">
-          <QuickButton icon={<Emoji name="check-mark-button" className="size-8" />} label="아는 단어 거르기" onClick={() => go('screening')} />
-          <QuickButton icon={<Emoji name="chart-increasing" className="size-8" />} label="어휘량 재기" sub={d.lastPlacement ? `${d.lastPlacement.startLevel}부터` : undefined} onClick={() => go('placement')} />
-          <QuickButton icon={<Emoji name="memo" className="size-8" />} label="단어 추가" onClick={() => go('add')} />
+          <QuickButton icon={<Emoji name="check-mark-button" className="size-8" />} label="아는 단어 거르기" sub={d.unscreened ? `남은 ${d.unscreened.toLocaleString()}개` : '다 걸렀어요'} onClick={() => go('screening')} />
+          <QuickButton icon={<Emoji name="chart-increasing" className="size-8" />} label="어휘량 재기" sub={d.s.myGrade ? `내 수준 ${d.s.myGrade}` : d.lastPlacement ? `${d.lastPlacement.startLevel}부터` : undefined} onClick={() => go('placement')} />
+          <QuickButton icon={<Emoji name="memo" className="size-8" />} label="단어 추가" sub={d.mine ? `내 단어 ${d.mine}개` : '모르는 단어 담기'} onClick={() => go('add')} />
         </div>
         {d.picked.known + d.picked.learn > 0 && (
           <button onClick={() => go('decisions')} className="flex items-center gap-3 rounded-lg border bg-card px-4 py-3 text-left active:scale-[0.99]">
@@ -372,7 +388,7 @@ function StreakGoal({ streak, goal, hadStreak, onChange }: { streak: number; goa
     <div className="flex flex-col gap-1">
       <div className="flex items-center justify-between text-[13px]">
         <span className={done ? 'font-semibold text-success' : 'text-muted-foreground'}>
-          {done ? `목표 ${goal}일 달성! 다음 목표를 골라 볼까요` : streak === 0 && hadStreak ? '끊겨도 괜찮아요. 오늘 3분이면 다시 1일이에요' : `목표까지 ${goal - streak}일`}
+          {done ? lines(`목표 ${goal}일 달성! 다음 목표를 골라 볼까요?`) : streak === 0 && hadStreak ? lines('끊겨도 괜찮아요. 오늘 3분이면 다시 1일이에요.') : `목표까지 ${goal - streak}일`}
         </span>
         <button className="rounded-full border px-3 py-1 text-[12px] font-semibold active:bg-muted" aria-label={`연속 학습 목표 ${goal}일, 누르면 ${next}일로`} onClick={() => onChange(next)}>
           목표 {goal}일

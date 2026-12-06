@@ -42,14 +42,27 @@ public class DuoWidgetWord extends AppWidgetProvider {
     static void render(Context c, AppWidgetManager m, int id) {
         JSONObject d = WidgetData.load(c);
         RemoteViews v = new RemoteViews(c.getPackageName(), R.layout.widget_word);
+        WidgetData.bindCharacter(v, d);
         WidgetData.bindWord(c, v, d, false);
+        int streak = d.optInt("streak", 0);
+        int best = d.optInt("best", 0);
+        int due = d.optInt("due", 0);
+        int overdue = d.optInt("overdue", 0);
+        int fresh = d.optInt("newLeft", 0);
         v.setTextViewText(R.id.w_rank, d.optString("rank", ""));
-        v.setTextViewText(R.id.w_streak, "🔥 " + d.optInt("streak", 0) + "일");
-        v.setTextViewText(R.id.w_due, String.valueOf(d.optInt("due", 0)));
-        v.setTextViewText(R.id.w_new, String.valueOf(d.optInt("newLeft", 0)));
+        v.setTextViewText(R.id.w_streak, streak > 0 ? "🔥 " + streak + "일 연속" : "🔥 오늘 시작해요");
+        v.setTextViewText(R.id.w_best, best > streak ? "최고 " + best + "일" : "");
+        String label;
+        if (due + fresh == 0) label = d.optBoolean("doneToday", false) ? "오늘 몫 끝! 조금 더 하기" : "학습 시작";
+        else if (overdue > 0) label = "밀린 복습 " + overdue + " · 새 단어 " + fresh;
+        else label = "복습 " + due + " · 새 단어 " + fresh;
+        v.setTextViewText(R.id.w_start_label, label);
         v.setOnClickPendingIntent(R.id.w_wordbox, WidgetData.tap(c));
         v.setOnClickPendingIntent(R.id.w_open, WidgetData.openApp(c));
         v.setOnClickPendingIntent(R.id.w_kiwi, WidgetData.openApp(c));
+        v.setOnClickPendingIntent(R.id.w_clawd, WidgetData.openApp(c));
+        v.setOnClickPendingIntent(R.id.w_start, WidgetData.openScreen(c, "study"));
+        v.setOnClickPendingIntent(R.id.w_reading, WidgetData.openScreen(c, "reading"));
         m.updateAppWidget(id, v);
     }
 }

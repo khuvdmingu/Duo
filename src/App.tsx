@@ -14,6 +14,7 @@ import { ListenScreen } from '@/features/listen/ListenScreen'
 import { ReadingScreen } from '@/features/reading/ReadingScreen'
 import { getSettings } from '@/srs/session'
 import { applyAudioSettings } from '@/lib/audioSettings'
+import { takeWidgetScreen } from '@/native/widget'
 
 export default function App() {
   const [ready, setReady] = useState(false)
@@ -24,6 +25,26 @@ export default function App() {
   const [newCount, setNewCount] = useState<number | undefined>()
   // 1분 퀴즈: 복습 몇 장만
   const [quick, setQuick] = useState<number | undefined>()
+
+  // 위젯 단추로 열었으면 그 화면으로 (학습 시작 · 1분 · 지문 · 듣기)
+  useEffect(() => {
+    if (!ready) return
+    const go = () =>
+      void takeWidgetScreen().then((s) => {
+        if (s === 'study') {
+          setNewCount(undefined)
+          setQuick(undefined)
+          setScreen('study')
+        } else if (s === 'quick') {
+          setQuick(10)
+          setScreen('study')
+        } else if (s === 'reading' || s === 'listen') setScreen(s)
+      })
+    go()
+    const onVis = () => !document.hidden && go()
+    document.addEventListener('visibilitychange', onVis)
+    return () => document.removeEventListener('visibilitychange', onVis)
+  }, [ready])
 
   useEffect(() => {
     void ensureSeed().then(ensureOxford).then(() => {

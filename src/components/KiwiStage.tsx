@@ -1,4 +1,6 @@
 import { useEffect, useRef } from 'react'
+import { CLAWD_MOVES, CLAWD_POOLS, cacheCharacter, cachedCharacter, clawdMovePose, drawClawd, type ClawdMove, type ClawdPose } from './clawd'
+import { getSettings } from '@/srs/session'
 import acts from '@/data/kiwi-acts.json'
 
 /*
@@ -17,7 +19,7 @@ const LEG = '#E8972E' // 게임 tokens.beak
  * 그림 안에 다리가 그려진 동작(sidenap·sit·legstretch·march·onefoot·footscratch·loll·belly)은
  * 다리 색을 맞추고 코드 다리를 숨긴다(legs: false) — 12/6 빨간 막대처럼 보이던 문제 해결 (scripts/kiwi-acts-import.py)
  */
-export type KiwiPool = 'doze' | 'gladhop' | 'any' | 'oops' | 'study' | 'listen' | 'rain' | 'snow' | 'wind' | 'hello'
+export type KiwiPool = 'doze' | 'gladhop' | 'any' | 'oops' | 'study' | 'listen' | 'rain' | 'snow' | 'wind' | 'hello' | 'cheer' | 'sorry' | 'combo'
 const POOLS: Record<KiwiPool, KiwiAct[]> = {
   // 잘 때: 엎드려 자기·앉아 쉬기·몸 말기
   doze: ['sidenap', 'doze', 'rest', 'curlball', 'yawn', 'loll', 'belly', 'breath'],
@@ -41,6 +43,10 @@ const POOLS: Record<KiwiPool, KiwiAct[]> = {
   wind: ['brace', 'squint', 'shake', 'cower'],
   // 인사(출석)
   hello: ['bow', 'cheernod', 'holdup', 'kiss', 'yes', 'gladhop'],
+  // 학습 중 떠 있는 친구의 반응 (미리 받아 두는 몇 개만): 맞힘 · 틀림 · 연속 정답
+  cheer: ['gladhop', 'yes', 'cheernod'],
+  sorry: ['startle', 'shy', 'sigh'],
+  combo: ['groove', 'joy'],
 }
 /** 잘 때 머리 위에 z 를 띄우는 동작 */
 const SLEEPY = new Set<string>(['sidenap', 'doze', 'rest', 'curlball', 'loll', 'belly'])
@@ -77,7 +83,9 @@ interface Spr {
 interface Agent {
   x: number
   face: 1 | -1
-  state: 'idle' | 'walk' | 'peck' | 'act' | 'hop'
+  state: 'idle' | 'walk' | 'peck' | 'act' | 'hop' | 'sleep'
+  /** 누른 곳까지 걸어가면 콕 쪼기 */
+  peckAfter?: boolean
   t: number // 이 상태에서 지난 시간
   until: number // idle 이 끝나는 시간
   to: number // walk 목표 x
@@ -139,6 +147,49 @@ function measure(img: HTMLImageElement): Spr {
   return { img, x: -xb * sc, y: BOT - y1 * sc, w: w * sc, h: h * sc, tilt }
 }
 
+/** 게임 setKiwiSleep 과 같은 셈: 꼬리~부리 끝 = 1.16k (깨어 있을 때보다 살짝 웅크림), 몸 가운데쯤이 발 자리 */
+function measureSleep(img: HTMLImageElement) {
+  const w = img.naturalWidth
+  const h = img.naturalHeight
+  const c = document.createElement('canvas')
+  c.width = w
+  c.height = h
+  const g = c.getContext('2d', { willReadFrequently: true })!
+  g.drawImage(img, 0, 0)
+  const a = g.getImageData(0, 0, w, h).data
+  let x0 = w,
+    x1 = 0,
+    y1 = 0
+  for (let y = 0; y < h; y += 2)
+    for (let x = 0; x < w; x += 2)
+      if (a[(y * w + x) * 4 + 3] > 60) {
+        if (x < x0) x0 = x
+        if (x > x1) x1 = x
+        if (y > y1) y1 = y
+      }
+  const sc = 1.16 / Math.max(1, x1 - x0)
+  const xm = x0 + (x1 - x0) * 0.4
+  return { img, x: -xm * sc, y: 0.03 - y1 * sc, w: w * sc, h: h * sc }
+}
+
+/** Clawd 한 장면: 걷기·쉬기·잠은 여기서, 나머지 몸짓은 clawd.ts 의 표에서 */
+function clawdPose(a: Agent, st: number, now: number, kk: number): { pose: ClawdPose; lift: number } {
+  const t = now / 1000
+  const blink = (t + a.seed * 0.37) % 3.4 < 0.13
+  if (a.state === 'sleep') return { pose: { lie: true, sy: 1 + Math.sin(t * 1.6 + a.seed) * 0.03 }, lift: 0 }
+  if (a.state === 'walk') {
+    const legs: [number, number, number, number] = st > 0.25 ? [1, 0, 1, 0] : st < -0.25 ? [0, 1, 0, 1] : [0, 0, 0, 0]
+    return { pose: { legs, blink }, lift: Math.abs(st) > 0.6 ? kk * 0.04 : 0 }
+  }
+  // 누른 곳에 도착: 손 흔들기
+  if (a.state === 'peck') return { pose: { wave: Math.floor(a.t * 8) % 2 ? 2 : 1, eyes: 'happy' }, lift: 0 }
+  if (a.state === 'act' && a.act in CLAWD_MOVES) {
+    const r = clawdMovePose(a.act as unknown as ClawdMove, a.t, a.seed)
+    return { pose: r.pose, lift: r.lift * kk }
+  }
+  return { pose: { blink, sy: 1 + Math.sin(t * 2.2 + a.seed) * 0.012 }, lift: 0 }
+}
+
 function rnd(s: number) {
   const x = Math.sin(s * 9301 + 49297) * 233280
   return x - Math.floor(x)
@@ -151,6 +202,10 @@ export function KiwiStage({
   className,
   pool,
   weather = 'clear',
+  character,
+  react,
+  buddy = false,
+  scale = 1,
 }: {
   count?: number
   mood?: KiwiAct
@@ -160,6 +215,14 @@ export function KiwiStage({
   pool?: KiwiPool
   /** 날씨 효과: 비·눈·바람 (게임 atmos.js 와 같은 수치·색) */
   weather?: KiwiWeather
+  /** 캐릭터를 정해서 보여 줄 때 (설정 미리보기). 없으면 설정을 따른다 */
+  character?: 'kiwi' | 'clawd'
+  /** 바로 반응: id 가 바뀔 때마다 이 묶음의 동작을 한다 (학습 중 친구) */
+  react?: { pool: KiwiPool; id: number }
+  /** 학습 중 떠 있는 친구: 반응 동작을 미리 받아 둔다 */
+  buddy?: boolean
+  /** 무대 높이에 비해 캐릭터를 크게 (떠 있는 친구는 1.25) */
+  scale?: number
 }) {
   const ref = useRef<HTMLCanvasElement>(null)
   const moodRef = useRef(mood)
@@ -168,6 +231,8 @@ export function KiwiStage({
   poolRef.current = pool
   const weatherRef = useRef(weather)
   weatherRef.current = weather
+  const reactRef = useRef(react)
+  reactRef.current = react
 
   useEffect(() => {
     const cv = ref.current
@@ -176,9 +241,18 @@ export function KiwiStage({
     let raf = 0
     let alive = true
     let spr: Spr | null = null
+    // 키위 대신 Clawd (설정 「캐릭터」)
+    let clawd = (character ?? cachedCharacter()) === 'clawd'
+    if (!character)
+      void getSettings().then((s) => {
+        clawd = s.character === 'clawd'
+        cacheCharacter(s.character)
+      })
+    let sleepSpr: ReturnType<typeof measureSleep> | null = null
     const sheets = new Map<KiwiAct, HTMLImageElement>()
     let agents: Agent[] = []
     let last = performance.now()
+    let seenReact = reactRef.current?.id
     // 날씨 입자 (게임 atmos.js: 빗줄기·눈송이·나뭇잎)
     let drops: { x: number; y: number; life: number; age: number; len: number }[] = []
     const flakes: { x: number; y: number; r: number; ph: number; sp: number }[] = []
@@ -193,7 +267,7 @@ export function KiwiStage({
       return { W: cv.width, H: cv.height, d }
     }
     let dim = size()
-    const k = () => dim.H * 0.5 // 키위 크기 (꼬리~부리 1.21k) — 12/6 사용자 요청으로 0.8배
+    const k = () => dim.H * 0.5 * scale // 키위 크기 (꼬리~부리 1.21k) — 12/6 사용자 요청으로 0.8배
     const ground = () => dim.H * 0.94
 
     const newIdle = (a: Agent) => {
@@ -206,10 +280,16 @@ export function KiwiStage({
       const m = moodRef.current
       const margin = k() * 0.8
       const w = weatherRef.current
-      if (w !== 'clear' && r < 0.25) return play(a, pick(POOLS[w], a))
+      if (w !== 'clear' && r < 0.25) return playFrom(a, w)
       const named = poolRef.current
-      if (named && r < 0.6) return play(a, pick(POOLS[named], a))
-      if (m === 'doze' && r < 0.7) return play(a, pick(POOLS.doze, a))
+      if ((sleepSpr || clawd) && (m === 'doze' || named === 'doze') && r < 0.5) {
+        a.state = 'sleep'
+        a.t = 0
+        a.until = 8 + rnd(a.seed++) * 10
+        return
+      }
+      if (named && r < 0.6) return playFrom(a, named)
+      if (m === 'doze' && r < 0.7) return playFrom(a, 'doze')
       if (r < 0.4) {
         a.state = 'walk'
         a.t = 0
@@ -218,9 +298,18 @@ export function KiwiStage({
       } else if (r < 0.6) {
         a.state = 'peck'
         a.t = 0
-      } else play(a, rnd(a.seed++) < 0.3 ? m : pick(m === 'gladhop' ? POOLS.gladhop : POOLS.any, a))
+      } else if (clawd) playFrom(a, m === 'gladhop' ? 'gladhop' : 'any')
+      else play(a, rnd(a.seed++) < 0.3 ? m : pick(m === 'gladhop' ? POOLS.gladhop : POOLS.any, a))
     }
-    const pick = (pool: KiwiAct[], a: Agent) => pool[Math.floor(rnd(a.seed++) * pool.length)]
+    const pick = <T,>(pool: T[], a: Agent) => pool[Math.floor(rnd(a.seed++) * pool.length)]
+    /** 상황 묶음에서 하나: 키위는 게임 동작, Clawd 는 코드 몸짓 */
+    const playFrom = (a: Agent, pool: KiwiPool) => (clawd ? playClawd(a, pick(CLAWD_POOLS[pool] ?? CLAWD_POOLS.any, a)) : play(a, pick(POOLS[pool], a)))
+    const playClawd = (a: Agent, m: ClawdMove) => {
+      a.state = 'act'
+      a.t = 0
+      a.act = m as unknown as KiwiAct
+      a.until = CLAWD_MOVES[m]
+    }
     // 띠 그림은 그 동작을 처음 할 때 받는다 (받는 동안은 그냥 서 있다가 다음에)
     const play = (a: Agent, act: KiwiAct) => {
       if (!acts[act]) return newIdle(a)
@@ -284,6 +373,12 @@ export function KiwiStage({
       last = now
       const c = cv.getContext('2d')!
       c.clearRect(0, 0, dim.W, dim.H)
+      // 바로 반응 (맞힘·틀림): 자고 있어도 깨서
+      const rq = reactRef.current
+      if (rq && rq.id !== seenReact) {
+        seenReact = rq.id
+        if (!reduce) for (const a of agents) playFrom(a, rq.pool)
+      }
       if (spr) {
         const kk = k()
         const G = ground()
@@ -296,13 +391,19 @@ export function KiwiStage({
               const v = kk * 0.9 * dt
               if (Math.abs(a.to - a.x) <= v) {
                 a.x = a.to
-                newIdle(a)
+                if (a.peckAfter) {
+                  a.peckAfter = false
+                  a.state = 'peck'
+                  a.t = 0
+                } else newIdle(a)
               } else a.x += Math.sign(a.to - a.x) * v
             } else if (a.state === 'peck' && a.t > 0.9) newIdle(a)
+            else if (a.state === 'sleep' && a.t > a.until) newIdle(a)
+            else if (a.state === 'hop' && a.t > HOP && clawd) playFrom(a, 'gladhop')
             else if (a.state === 'hop' && a.t > HOP) play(a, moodRef.current === 'doze' ? 'breath' : moodRef.current === 'breath' ? 'eager' : moodRef.current)
             else if (a.state === 'act') {
-              const ac = acts[a.act] as Act
-              if (a.t > ac.n / ac.fps) newIdle(a)
+              const ac = acts[a.act] as Act | undefined
+              if (!ac || clawd ? a.t > a.until : a.t > ac.n / ac.fps) newIdle(a)
             }
           }
           const moving = a.state === 'walk'
@@ -317,6 +418,21 @@ export function KiwiStage({
           c.fill()
           c.restore()
 
+          if (clawd) {
+            const { pose, lift } = clawdPose(a, st, now, kk)
+            drawClawd(c, a.x, G - hopY - lift, Math.max(1, Math.round(kk * 0.075)), pose, a.face < 0 ? -1 : 1)
+            continue
+          }
+          if (a.state === 'sleep' && sleepSpr) {
+            const sit = Math.min(1, a.t / 0.45)
+            const breath = Math.sin(now / 1000 * 1.6 + a.seed) * 0.018
+            c.save()
+            c.translate(a.x, G)
+            c.scale(a.face, 1 + breath + (1 - sit) * 0.08)
+            c.drawImage(sleepSpr.img, sleepSpr.x * kk, sleepSpr.y * kk, sleepSpr.w * kk, sleepSpr.h * kk)
+            c.restore()
+            continue
+          }
           c.save()
           c.translate(a.x, G - hopY)
           c.scale(a.face, 1)
@@ -350,9 +466,12 @@ export function KiwiStage({
         const kk = k()
         const G = ground()
         for (const a of agents) {
-          if (a.state !== 'act' || !SLEEPY.has(a.act)) continue
-          const dur = (acts[a.act] as Act).n / (acts[a.act] as Act).fps
-          if (a.t < 0.9 || a.t > dur - 0.5) continue
+          const sleeping = a.state === 'sleep' && a.t > 1.2 && a.t < a.until - 0.3
+          if (!sleeping && (a.state !== 'act' || !SLEEPY.has(a.act))) continue
+          if (!sleeping) {
+            const dur = (acts[a.act] as Act).n / (acts[a.act] as Act).fps
+            if (a.t < 0.9 || a.t > dur - 0.5) continue
+          }
           c.save()
           c.lineJoin = 'round'
           c.fillStyle = '#fff8ea'
@@ -451,10 +570,20 @@ export function KiwiStage({
       const r = cv.getBoundingClientRect()
       const x = (e.clientX - r.left) * dim.d
       const a = agents.reduce<Agent | null>((b, g) => (!b || Math.abs(g.x - x) < Math.abs(b.x - x) ? g : b), null)
-      if (a && !reduce) {
-        a.state = 'hop'
-        a.t = 0
+      if (!a || reduce) return
+      const kk = k()
+      if (Math.abs(a.x - x) < kk * 0.45 && a.state !== 'sleep') {
+        // 직접 눌렀으면 반가워하는 몸짓
+        if (clawd) playClawd(a, pick(CLAWD_POOLS.tap, a))
+        else play(a, pick(['cheernod', 'tilt', 'nod', 'giggle', 'wag'] as KiwiAct[], a))
+        return
       }
+      const margin = kk * 0.6
+      a.to = Math.max(margin, Math.min(dim.W - margin, x))
+      a.face = a.to > a.x ? 1 : -1
+      a.state = 'walk'
+      a.t = 0
+      a.peckAfter = true
     }
     cv.addEventListener('pointerdown', onTap)
     const ro = new ResizeObserver(() => {
@@ -472,11 +601,18 @@ export function KiwiStage({
     }
     document.addEventListener('visibilitychange', onVis)
 
+    void load(`${BASE}kiwi/sleep.webp`).then((img) => {
+      if (alive) sleepSpr = measureSleep(img)
+    }).catch(() => {})
     void load(`${BASE}kiwi/body.webp`).then((img) => {
       if (!alive) return
       spr = measure(img)
       place()
     })
+    // 학습 중 친구: 반응 동작을 미리 (처음 맞혔을 때 바로 움직이게)
+    if (buddy && !clawd)
+      for (const act of [...POOLS.cheer, ...POOLS.sorry, ...POOLS.combo])
+        void load(`${BASE}kiwi/${act}.webp`).then((im) => sheets.set(act, im)).catch(() => {})
     // 지금 기분의 동작만 먼저 받아 둔다 (나머지는 할 때 받음)
     void load(`${BASE}kiwi/${moodRef.current}.webp`).then((im) => sheets.set(moodRef.current, im)).catch(() => {})
     raf = requestAnimationFrame(frame)
@@ -488,7 +624,7 @@ export function KiwiStage({
       document.removeEventListener('visibilitychange', onVis)
       ro.disconnect()
     }
-  }, [count, height])
+  }, [count, height, character, buddy, scale])
 
   return <canvas ref={ref} aria-hidden className={className} style={{ width: '100%', height, display: 'block', touchAction: 'manipulation' }} />
 }

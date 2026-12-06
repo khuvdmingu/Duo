@@ -17,6 +17,7 @@ public class DuoWidgetSmall extends AppWidgetProvider {
     static void render(Context c, AppWidgetManager m, int id) {
         JSONObject d = WidgetData.load(c);
         RemoteViews v = new RemoteViews(c.getPackageName(), R.layout.widget_small);
+        WidgetData.bindCharacter(v, d);
         int due = d.optInt("due", 0);
         int fresh = d.optInt("newLeft", 0);
         v.setTextViewText(R.id.w_streak, "🔥 " + d.optInt("streak", 0) + "일");

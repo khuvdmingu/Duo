@@ -225,6 +225,65 @@ const commands = {
     console.log(`예문 ${n}개 덧붙임, ${skipped}개 건너뜀 (${by})`)
   },
 
+  /** id|type|parts|ko|family|sure — 어원 (data/inbox/ETYM-BRIEF.md). none 이면 지운다 */
+  'import-etymology'() {
+    const map = readLexicon()
+    const by = opt('by', 'sonnet-5.5')
+    let n = 0
+    let skipped = 0
+    for (const file of positional) {
+      for (const line of lines(file)) {
+        const [id, type, parts, ko, family, sure] = line.split('|').map((s) => s?.trim())
+        const r = map.get(id)
+        if (!r || !type) {
+          skipped++
+          continue
+        }
+        if (type === 'none' || !ko) {
+          delete r.etymology
+          delete r.family
+          continue
+        }
+        r.etymology = {
+          type,
+          ...(parts ? { parts: parts.split(' + ').map((p) => { const i = p.indexOf('='); return i < 0 ? { text: p.trim(), ko: '' } : { text: p.slice(0, i).trim(), ko: p.slice(i + 1).trim() } }) } : {}),
+          ko,
+          sure: sure === '1',
+          by,
+        }
+        const fam = (family ?? '').split(',').map((s) => s.trim()).filter(Boolean)
+        if (fam.length) r.family = fam
+        else delete r.family
+        n++
+      }
+    }
+    writeLexicon(map)
+    console.log(`어원 ${n}개 넣음, ${skipped}개 건너뜀 (${by})`)
+  },
+
+  /** id|story — 어원 역사 이야기 (2~3문장). - 이면 건너뛴다. 어원이 있는 단어에만 */
+  'import-etym-story'() {
+    const map = readLexicon()
+    let n = 0
+    let skipped = 0
+    for (const file of positional) {
+      for (const line of lines(file)) {
+        const i = line.indexOf('|')
+        const id = line.slice(0, i).trim()
+        const story = line.slice(i + 1).trim()
+        const r = map.get(id)
+        if (!r?.etymology || !story || story === '-') {
+          skipped++
+          continue
+        }
+        r.etymology.story = story
+        n++
+      }
+    }
+    writeLexicon(map)
+    console.log(`어원 이야기 ${n}개 넣음, ${skipped}개 건너뜀`)
+  },
+
   /** id|태그,태그|motion — 태그·움직임만 고치기 */
   'import-tags'() {
     const map = readLexicon()
@@ -355,7 +414,7 @@ const commands = {
 if (!commands[cmd]) {
   console.log('명령: ' + Object.keys(commands).join(', ') + '  (자세한 쓰임은 data/lexicon/SCHEMA.md)')
   process.exitCode = 1
-} else if (['import-csv', 'import-content', 'import-scenes', 'import-tags', 'import-examples', 'add-examples', 'set-images', 'publish-images'].includes(cmd)) {
+} else if (['import-csv', 'import-content', 'import-scenes', 'import-etymology', 'import-etym-story', 'import-tags', 'import-examples', 'add-examples', 'set-images', 'publish-images'].includes(cmd)) {
   // 고치는 명령은 잠금을 잡고 (그림 실행기와 동시에 돌아도 서로 덮어쓰지 않게)
   withLock(() => commands[cmd]())
 } else {

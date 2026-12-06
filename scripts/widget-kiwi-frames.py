@@ -17,6 +17,9 @@ from PIL import Image, ImageDraw, ImageFont
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 BODY = os.path.join(ROOT, 'public', 'kiwi', 'body.webp')
+# 게임의 잠든 키위 그림 (kiwi-footprints assets/kiwi-sleep.webp 와 같은 파일)
+SLEEP = os.path.join(ROOT, 'public', 'kiwi', 'sleep.webp')
+FLIP_MS = 110  # 장면 넘기는 간격 (짧을수록 부드럽다)
 OUT = os.path.join(ROOT, 'android', 'app', 'src', 'main', 'res', 'drawable-nodpi')
 
 SS = 4  # 슈퍼샘플링
@@ -155,22 +158,58 @@ def act_frame(img, spr, W, H, gx, gy, act, i, z=0.0):
     cell = cell.resize((max(1, int(dw)), max(1, int(dh))), Image.LANCZOS)
     canvas.alpha_composite(cell, (int(gx + spr['x'] * KK + a['ox'] * u * KK), int(gy + spr['y'] * KK + a['oy'] * u * KK)))
     if z:
-        # 잘 때 z z (게임 drawSleep 과 같은 색)
-        FONT = FONT or {}
-        d = ImageDraw.Draw(canvas)
-        for j in range(2):
-            ph = (z + j * 0.5) % 1
-            size = int(KK * (0.18 + j * 0.07))
-            if size not in FONT:
-                FONT[size] = ImageFont.truetype('C:/Windows/Fonts/arialbd.ttf', size)
-            alpha = int(255 * math.sin(ph * math.pi))
-            x = gx + (0.3 + ph * 0.25 + j * 0.12) * KK
-            y = gy - (0.75 + ph * 0.45 + j * 0.1) * KK
-            d.text((x, y), 'Z' if j else 'z', font=FONT[size], fill=(255, 248, 234, alpha), stroke_width=int(KK * 0.02), stroke_fill=(70, 48, 28, int(alpha * 0.45)))
+        draw_z(canvas, gx, gy, z)
     return canvas
 
 
-def save_set(name, frames, W, H):
+def draw_z(canvas, gx, gy, z, lift=0.0, dx=0.0):
+    """잘 때 z z (게임 drawSleep 과 같은 색). z = 0~1 떠오르는 단계.
+    글자는 따로 그린 판을 겹친다 (바로 그리면 반투명 글자가 몸 그림에 구멍을 낸다)"""
+    global FONT
+    FONT = FONT or {}
+    layer = Image.new('RGBA', canvas.size, (0, 0, 0, 0))
+    d = ImageDraw.Draw(layer)
+    for j in range(2):
+        ph = (z + j * 0.5) % 1
+        size = int(KK * (0.18 + j * 0.07))
+        if size not in FONT:
+            FONT[size] = ImageFont.truetype('C:/Windows/Fonts/arialbd.ttf', size)
+        alpha = int(255 * math.sin(ph * math.pi))
+        x = gx + (0.3 + dx + ph * 0.25 + j * 0.12) * KK
+        y = gy - (0.75 + lift + ph * 0.45 + j * 0.1) * KK
+        d.text((x, y), 'Z' if j else 'z', font=FONT[size], fill=(255, 248, 234, alpha), stroke_width=int(KK * 0.02), stroke_fill=(70, 48, 28, int(alpha * 0.45)))
+    canvas.alpha_composite(layer)
+
+
+def measure_sleep(img):
+    """게임 setKiwiSleep 과 같은 셈: 꼬리~부리 끝 = 1.16k, 몸 40% 자리가 발 자리, 바닥은 그림 아래 끝"""
+    w, h = img.size
+    a = img.getchannel('A').load()
+    x0, x1, y1 = w, 0, 0
+    for y in range(0, h, 2):
+        for x in range(0, w, 2):
+            if a[x, y] > 60:
+                x0, x1, y1 = min(x0, x), max(x1, x), max(y1, y)
+    sc = 1.16 / max(1, x1 - x0)
+    xm = x0 + (x1 - x0) * 0.4
+    return {'x': -xm * sc, 'y': 0.03 - y1 * sc, 'w': w * sc, 'h': h * sc}
+
+
+def sleep_frame(simg, sspr, W, H, gx, gy, breath=0.0, sit=1.0, z=0.0):
+    """게임 drawSleep: 바닥에 붙어 숨 쉬듯 위아래로 부풀고(±1.8%), 막 앉을 땐 8% 늘었다 눌린다. 다리는 없다"""
+    canvas = Image.new('RGBA', (W, H), (0, 0, 0, 0))
+    d = ImageDraw.Draw(canvas)
+    d.ellipse([gx - KK * 0.5, gy + 0.02 * KK - KK * 0.07, gx + KK * 0.5, gy + 0.02 * KK + KK * 0.07], fill=(0, 0, 0, 70))
+    sy = 1 + math.sin(breath * 2 * math.pi) * 0.018 + (1 - sit) * 0.08
+    dw, dh = sspr['w'] * KK, sspr['h'] * KK * sy
+    im = simg.resize((max(1, int(dw)), max(1, int(dh))), Image.LANCZOS)
+    canvas.alpha_composite(im, (int(gx + sspr['x'] * KK), int(gy + sspr['y'] * KK * sy)))
+    if z:
+        draw_z(canvas, gx, gy, z, lift=0.1, dx=0.12)
+    return canvas
+
+
+def save_set(name, frames, W, H, char='kiwi'):
     # 한 묶음의 모든 장면을 같은 자리로 자른다 (넘길 때 흔들리지 않게)
     box = None
     for f in frames:
@@ -180,14 +219,19 @@ def save_set(name, frames, W, H):
         box = b if box is None else (min(box[0], b[0]), min(box[1], b[1]), max(box[2], b[2]), max(box[3], b[3]))
     pad = 2 * SS
     box = (max(0, box[0] - pad), max(0, box[1] - pad), min(W, box[2] + pad), min(H, box[3] + pad))
-    prefix = 'widget_kiwi' if name == 'walk' else f'widget_kiwi_{name}'
+    prefix = f'widget_{char}' if name == 'walk' else f'widget_{char}_{name}'
     for old in os.listdir(OUT):
         if old.startswith(prefix + '_f') and old.endswith('.png'):
             os.remove(os.path.join(OUT, old))
-    for i, f in enumerate(frames):
-        c = f.crop(box)
-        c = c.resize((c.width // SS, c.height // SS), Image.LANCZOS)
-        c.save(os.path.join(OUT, f'{prefix}_f{i}.png'), optimize=True)
+    names, seen = [], {}
+    for f in frames:
+        key = id(f)
+        if key not in seen:
+            seen[key] = len(seen)
+            c = f.crop(box)
+            c = c.resize((c.width // SS, c.height // SS), Image.LANCZOS)
+            c.save(os.path.join(OUT, f'{prefix}_f{seen[key]}.png'), optimize=True)
+        names.append(f'{prefix}_f{seen[key]}')
     # 레이아웃: ViewFlipper 가 장면을 넘긴다
     items = ''.join(f"""
     <ImageView
@@ -195,20 +239,84 @@ def save_set(name, frames, W, H):
         android:layout_height="match_parent"
         android:contentDescription="@null"
         android:scaleType="fitCenter"
-        android:src="@drawable/{prefix}_f{i}" />
-""" for i in range(len(frames)))
+        android:src="@drawable/{n}" />
+""" for n in names)
     lay = os.path.join(ROOT, 'android', 'app', 'src', 'main', 'res', 'layout', f'{prefix}.xml')
     open(lay, 'w', encoding='utf-8', newline='\n').write(f"""<?xml version="1.0" encoding="utf-8"?>
-<!-- 위젯 키위 「{name}」: 장면 {len(frames)}장을 넘겨서 움직인다. scripts/widget-kiwi-frames.py 가 만든다 (손으로 고치지 말 것) -->
+<!-- 위젯 {char} 「{name}」: 장면 {len(frames)}장(그림 {len(seen)}장)을 {FLIP_MS}ms 마다 넘겨서 움직인다. scripts/widget-kiwi-frames.py 가 만든다 (손으로 고치지 말 것) -->
 <ViewFlipper xmlns:android="http://schemas.android.com/apk/res/android"
-    android:id="@+id/w_kiwi"
+    android:id="@+id/w_{char}"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
+    android:visibility="{'gone' if char == 'clawd' else 'visible'}"
     android:autoStart="true"
-    android:flipInterval="190">
+    android:flipInterval="{FLIP_MS}">
 {items}</ViewFlipper>
 """)
-    print(name, len(frames), 'frames', c.size)
+    print(name, len(frames), 'flips', len(seen), 'pngs', c.size)
+
+
+# ---------- Clawd: src/components/clawd.ts 와 같은 칸 (18×10, 몸 12×8, 팔 2×2, 세로 눈, 다리 넷) ----------
+CLAWD_BODY = (0xD7, 0x77, 0x57, 255)
+CLAWD_EYE = (0x1B, 0x13, 0x10, 255)
+CP = round(96 * 0.075) * SS  # 한 칸 = 7px (위젯에서 또렷하게 정수 칸)
+
+
+def clawd_cells(legs=(0, 0, 0, 0), lie=False, blink=False, wave=0, cheer=False):
+    out = []
+    put = lambda c, r, w=1, h=1, eye=False: out.append((c, r, w, h, eye))
+    put(3, 0, 12, 8)
+    front = 2 if cheer else wave
+    back = 2 if cheer else 0
+    put(15, 4 - front, 2, 2)
+    put(1, 4 - back, 2, 2)
+    if blink or lie:
+        put(4, 3, 2, 1, True)
+        put(12, 3, 2, 1, True)
+    else:
+        put(5, 2, 1, 2, True)
+        put(12, 2, 1, 2, True)
+    if not lie:
+        for i, c in enumerate((4, 6, 11, 13)):
+            put(c, 8, 1, 1 if legs[i] else 2)
+    return out
+
+
+def clawd_frame(W, H, gx, gy, lift=0.0, sy=1.0, z=0.0, **pose):
+    canvas = Image.new('RGBA', (W, H), (0, 0, 0, 0))
+    d = ImageDraw.Draw(canvas)
+    d.ellipse([gx - KK * 0.42, gy + 0.02 * KK - KK * 0.07, gx + KK * 0.42, gy + 0.02 * KK + KK * 0.07], fill=(0, 0, 0, 70))
+    rows = 8 if pose.get('lie') else 10
+    base = gy - round(lift * KK / SS) * SS
+    x0 = gx - 9 * CP
+    for (c, r, w, h, eye) in clawd_cells(**pose):
+        top = base - (rows - r) * CP * sy
+        y0, y1 = round(top), round(top + h * CP * sy)
+        d.rectangle([x0 + c * CP, y0, x0 + (c + w) * CP - 1, y1 - 1], fill=CLAWD_EYE if eye else CLAWD_BODY)
+    if z:
+        draw_z(canvas, gx, gy, z, lift=-0.05, dx=0.05)
+    return canvas
+
+
+def clawd_sets(W, H, gx, gy):
+    gx, gy = gx // SS * SS, gy // SS * SS
+    STAND = clawd_frame(W, H, gx, gy)
+    BLINK = clawd_frame(W, H, gx, gy, blink=True)
+    # 걷기: 다리 두 쌍이 번갈아 들리고 몸이 살짝 뜬다
+    A = clawd_frame(W, H, gx, gy, lift=0.04, legs=(1, 0, 1, 0))
+    B = clawd_frame(W, H, gx, gy, lift=0.04, legs=(0, 1, 0, 1))
+    WALK = [A, STAND, B, STAND]
+    WAVE = [clawd_frame(W, H, gx, gy, wave=w) for w in (1, 2)]
+    # 폴짝: 9장 (내려앉을 때 살짝 눌림)
+    JUMP = []
+    for k in range(9):
+        h = math.sin(k / 8 * math.pi)
+        JUMP.append(clawd_frame(W, H, gx, gy, lift=h * 0.28, sy=0.92 if k in (0, 8) else 1.0, cheer=h > 0.3))
+    # 잠: 누워서 숨 쉬기 24장 (z z 같은 주기)
+    SLEEP = [clawd_frame(W, H, gx, gy, sy=1 + math.sin(k / 24 * 2 * math.pi) * 0.03, z=(k / 24) or 0.001, lie=True) for k in range(24)]
+    save_set('walk', WALK * 4 + [STAND] * 4 + [BLINK] + [STAND] * 3 + WAVE * 3, W, H, 'clawd')
+    save_set('nap', WALK * 3 + [STAND, BLINK, STAND] + SLEEP * 3 + [BLINK, STAND], W, H, 'clawd')
+    save_set('show', WALK * 3 + JUMP * 2 + [STAND] * 2 + WAVE * 4 + [STAND, BLINK, STAND] + SLEEP * 2, W, H, 'clawd')
 
 
 def main():
@@ -216,10 +324,20 @@ def main():
     spr = measure(img)
     W, H = int(KK * 2.6), int(KK * 1.9)
     gx, gy = int(KK * 1.0), int(KK * 1.65)
-    walk = lambda: [frame(img, spr, W, H, gx, gy)] + [frame(img, spr, W, H, gx, gy, math.sin(i * math.pi / 3)) for i in range(1, 7)]
-    stand = lambda: frame(img, spr, W, H, gx, gy)
+    WALK = [frame(img, spr, W, H, gx, gy, math.sin(i * math.pi / 6)) for i in range(12)]
+    walk = lambda: list(WALK)
+    STAND = frame(img, spr, W, H, gx, gy)
+    stand = lambda: STAND
+    simg = Image.open(SLEEP).convert('RGBA')
+    sspr = measure_sleep(simg)
+    # 막 앉기 3장 (8% 늘었다 눌림) + 숨 한 번 24장 (z z 도 같은 주기)
+    SETTLE = [sleep_frame(simg, sspr, W, H, gx, gy, 0, sit=k / 3) for k in range(3)]
+    BREATH = [sleep_frame(simg, sspr, W, H, gx, gy, k / 24, 1.0, (k / 24) or 0.001) for k in range(24)]
 
-    def act(name, every=3, z=False):
+    def sleep(cycles=2):
+        return SETTLE + BREATH * cycles
+
+    def act(name, every=2, z=False):
         n = ACTS[name]['n']
         out = []
         for k, i in enumerate(range(0, n, every)):
@@ -229,14 +347,15 @@ def main():
             out.append(act_frame(img, spr, W, H, gx, gy, name, i, zz))
         return out
 
-    # walk: 원래 10장 그대로
-    save_set('walk', walk() + [stand(), frame(img, spr, W, H, gx, gy, 0, 0.6), frame(img, spr, W, H, gx, gy, 0, 1.0)], W, H)
-    # nap: 걷다가 엎드려 자고(z z) 일어난다 — 자는 동안은 조금 더 오래
-    nap = act('sidenap', 3, z=True)
-    mid = nap[6:13]
-    save_set('nap', walk() + [stand()] + nap[:13] + mid + mid + nap[13:], W, H)
-    # show: 걷기 → 폴짝 → 기지개 → 끄덕 → 인사 → 엎드려 자기
-    save_set('show', walk() + act('joy', 4) + [stand()] + act('stretch', 4) + act('nod', 4) + act('bow', 4) + act('sidenap', 4, z=True), W, H)
+    P1 = frame(img, spr, W, H, gx, gy, 0, 0.6)
+    P2 = frame(img, spr, W, H, gx, gy, 0, 1.0)
+    # walk: 두 걸음 → 서서 콕 쪼기
+    save_set('walk', walk() * 2 + [stand(), P1, P2, P1, stand()], W, H)
+    # nap: 걷다가 게임처럼 바닥에 누워 숨 쉬며 자고(z z) 일어난다
+    save_set('nap', walk() * 2 + [stand()] + sleep(3) + [stand()], W, H)
+    # show: 걷기 → 폴짝 → 기지개 → 누워 자기
+    save_set('show', walk() * 2 + act('joy') + [stand()] + act('stretch') + [stand()] + sleep(2), W, H)
+    clawd_sets(W, H, gx, gy)
 
 
 if __name__ == '__main__':

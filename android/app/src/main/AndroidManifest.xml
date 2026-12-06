@@ -16,13 +16,64 @@
             android:theme="@style/AppTheme.NoActionBarLaunch"
             android:launchMode="singleTask"
             android:exported="true">
+        </activity>
 
+        <!-- 앱 아이콘 고르기 (설정 「앱 아이콘」 → WidgetBridge.setIcon): 켜진 별칭 하나만 홈 화면에 보인다 -->
+        <activity-alias
+            android:name=".IconKiwi1"
+            android:enabled="true"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher"
+            android:label="@string/title_activity_main"
+            android:roundIcon="@mipmap/ic_launcher_round"
+            android:targetActivity=".MainActivity">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+        </activity-alias>
 
-        </activity>
+        <activity-alias
+            android:name=".IconKiwi4"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_kiwi4"
+            android:label="@string/title_activity_main"
+            android:roundIcon="@mipmap/ic_launcher_kiwi4_round"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <activity-alias
+            android:name=".IconClawd1"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_clawd1"
+            android:label="@string/title_activity_main"
+            android:roundIcon="@mipmap/ic_launcher_clawd1_round"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <activity-alias
+            android:name=".IconClawd4"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_clawd4"
+            android:label="@string/title_activity_main"
+            android:roundIcon="@mipmap/ic_launcher_clawd4_round"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
 
         <!-- 홈 화면 위젯: 작은 「오늘」, 중간 「오늘의 단어」 (데이터는 WidgetBridgePlugin 이 넘겨줌) -->
         <receiver

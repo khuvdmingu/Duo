@@ -20,6 +20,7 @@ public class DuoWidgetBig extends AppWidgetProvider {
     static void render(Context c, AppWidgetManager m, int id) {
         JSONObject d = WidgetData.load(c);
         RemoteViews v = new RemoteViews(c.getPackageName(), R.layout.widget_big);
+        WidgetData.bindCharacter(v, d);
         WidgetData.bindWord(c, v, d, true);
         int due = d.optInt("due", 0);
         int fresh = d.optInt("newLeft", 0);
@@ -33,9 +34,10 @@ public class DuoWidgetBig extends AppWidgetProvider {
         v.setTextViewText(R.id.w_start_label, d.optBoolean("doneToday", false) ? "조금 더 하기" : "오늘 학습 시작");
         v.setOnClickPendingIntent(R.id.w_open, WidgetData.openApp(c));
         v.setOnClickPendingIntent(R.id.w_kiwi, WidgetData.openApp(c));
+        v.setOnClickPendingIntent(R.id.w_clawd, WidgetData.openApp(c));
         v.setOnClickPendingIntent(R.id.w_wordbox, WidgetData.tap(c));
-        v.setOnClickPendingIntent(R.id.w_quick, WidgetData.openApp(c));
-        v.setOnClickPendingIntent(R.id.w_start, WidgetData.openApp(c));
+        v.setOnClickPendingIntent(R.id.w_quick, WidgetData.openScreen(c, "quick"));
+        v.setOnClickPendingIntent(R.id.w_start, WidgetData.openScreen(c, "study"));
         m.updateAppWidget(id, v);
     }
 }

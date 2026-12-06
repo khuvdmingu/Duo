@@ -1,0 +1,73 @@
+import { useEffect, useState } from 'react'
+import { KiwiStage, type KiwiPool } from './KiwiStage'
+import { cn } from '@/lib/utils'
+
+export type BuddyPos = 'top' | 'right' | 'left' | 'off'
+export type BuddyShow = 'always' | 'react'
+export type BuddyReact = { pool: KiwiPool; id: number; text?: string }
+
+/*
+ * 학습 중 떠 있는 친구 (키위 · Clawd). 맞히면 폴짝, 틀리면 깜짝, 연속 정답이면 춤.
+ * 아래 칩: 평소엔 짧은 응원이 돌아가고, 반응할 땐 잠깐 한마디(「🎉 정답!」·「😅 아깝다」).
+ * 위치(위 가운데 · 오른쪽 위 · 왼쪽 아래)와 나오는 때(늘 · 반응할 때만)는 설정에서.
+ * 누르기는 막지 않는다 (아래 카드·단추를 그대로 누를 수 있게).
+ */
+const IDLE = ['💪 할 수 있어요', '📚 한 장씩 차근차근', '✨ 좋은 흐름이에요', '☕ 쉬엄쉬엄 해요', '🧠 떠올리면 남아요', '🙌 같이 가요']
+
+export function StudyBuddy({ pos, show, react }: { pos: BuddyPos; show: BuddyShow; react?: BuddyReact }) {
+  const [visible, setVisible] = useState(show === 'always')
+  const [say, setSay] = useState<string | null>(null)
+  // 평소 칩: 8초마다 다른 응원
+  const [tick, setTick] = useState(0)
+  useEffect(() => {
+    const t = setInterval(() => setTick((n) => n + 1), 8000)
+    return () => clearInterval(t)
+  }, [])
+  const idle = IDLE[tick % IDLE.length]
+
+  useEffect(() => {
+    if (!react) return
+    setSay(react.text ?? null)
+    if (show === 'react') setVisible(true)
+    const t1 = setTimeout(() => setSay(null), 1800)
+    const t2 = show === 'react' ? setTimeout(() => setVisible(false), 2600) : undefined
+    return () => {
+      clearTimeout(t1)
+      if (t2) clearTimeout(t2)
+    }
+  }, [react?.id, show]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  useEffect(() => setVisible(show === 'always'), [show])
+
+  if (pos === 'off') return null
+  const place =
+    pos === 'top'
+      ? 'top-[calc(env(safe-area-inset-top)+2px)] left-1/2 -translate-x-1/2'
+      : pos === 'right'
+        ? 'top-[calc(env(safe-area-inset-top)+60px)] right-2'
+        : 'bottom-36 left-2'
+  return (
+    <div
+      aria-hidden
+      className={cn(
+        'pointer-events-none fixed z-30 flex flex-col items-center transition-[opacity,translate] duration-300',
+        place,
+        visible ? 'opacity-100' : 'translate-y-2 opacity-0',
+      )}
+    >
+      <div className="w-24">
+        <KiwiStage count={1} height={60} scale={1.25} react={react} buddy />
+      </div>
+      {/* 칩: 평소엔 돌아가며 짧은 응원, 반응할 땐 한마디 (이모지 + 짧은 말) */}
+      <span
+        key={say ?? idle}
+        className={cn(
+          'card-in -mt-1 max-w-44 truncate rounded-full border px-3 py-0.5 text-[12px] font-semibold shadow-lg backdrop-blur',
+          say ? 'border-primary/40 bg-secondary/95 text-secondary-foreground' : 'bg-card/90 text-muted-foreground',
+        )}
+      >
+        {say ?? idle}
+      </span>
+    </div>
+  )
+}

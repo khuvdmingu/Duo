@@ -44,7 +44,7 @@
 | 필드 | 뜻 |
 |---|---|
 | `definition` | 영영 풀이 (대표 뜻 기준 한 줄, 직접 쓴 문장. 사전 문장을 옮기지 않는다) |
-| `etymology` | 어원. `{ "type": "morpheme" \| "compound" \| "history" \| "shift", "parts": [{ "text": "re-", "ko": "다시" }], "ko": "한 줄 이야기", "sure": true }` — 확실하지 않으면 비운다 (틀린 어원은 학습을 망친다) |
+| `etymology` | 어원. `{ "type": "morpheme" \| "compound" \| "history" \| "shift", "parts": [{ "text": "re-", "ko": "다시" }], "ko": "한 줄 이야기", "story": "어원 역사 이야기 2~3문장 (import-etym-story)", "sure": true }` — 확실하지 않으면 비운다 (틀린 어원은 학습을 망친다) |
 | `family` | 같은 어원 단어 id 목록 (`["dictate#v", "contradict#v"]`) |
 | `confusables` | 헷갈리는 단어 id 와 차이 한 줄 (`[{ "id": "affect#v", "ko": "affect 는 영향을 주다(동사), effect 는 결과(명사)" }]`) |
 

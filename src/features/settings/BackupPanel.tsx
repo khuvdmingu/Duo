@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { DatabaseBackup, FileUp, History, Share2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { lines } from '@/components/Lines'
 import { getKV } from '@/db/db'
 import {
   autoBackup,
@@ -118,7 +119,7 @@ export function BackupPanel({ onRestored }: { onRestored: () => void }) {
         </div>
       )}
 
-      {msg && <p className={msg.ok ? 'text-sm text-success' : 'text-sm text-danger'}>{msg.text}</p>}
+      {msg && <p className={msg.ok ? 'text-sm text-success' : 'text-sm text-danger'}>{lines(msg.text)}</p>}
     </div>
   )
 }

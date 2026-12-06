@@ -23,6 +23,8 @@ export interface CardResult {
   hinted?: boolean
   /** 내가 쓴 답 (입력형 카드, 틀린 철자 보기에 씀) */
   typed?: string
+  /** 뜻 카드를 단어 채우기로 냈나 (결과 화면을 보여 준다) */
+  asFill?: boolean
 }
 
 /* ---------- 새 단어 소개 ---------- */

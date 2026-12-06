@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Check, HelpCircle, X } from 'lucide-react'
+import { lines } from '@/components/Lines'
 import { Button } from '@/components/ui/button'
 import { Progress } from '@/components/ui/progress'
 import { TopBar } from '@/components/TopBar'
@@ -98,7 +99,7 @@ export function MeaningCheck({ words, title, onDone, onExit }: { words: Word[]; 
       ) : (
         <>
           <div className="flex flex-1 flex-col items-start justify-center gap-3 px-4">
-            <p className="text-sm text-muted-foreground">안다고 한 단어예요. 뜻을 골라 보세요</p>
+            <p className="text-sm text-muted-foreground">{lines('안다고 한 단어예요. 뜻을 골라 보세요.')}</p>
             <p className="font-word text-5xl font-bold">{q.word.lemma}</p>
             <PosTag pos={q.word.pos} />
           </div>

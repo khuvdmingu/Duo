@@ -1,5 +1,6 @@
 import { createContext, useContext, useEffect, useState } from 'react'
-import { Bell, CalendarDays, FastForward, Flag, Gauge, Globe, Hand, Layers, Lightbulb, Mic, Music, Percent, Repeat, RotateCcw, ShieldCheck, Sparkles, SpellCheck, Target, Vibrate, Volume2, VolumeX, type LucideIcon } from 'lucide-react'
+import { Bell, CalendarDays, CloudSun, Smile, FastForward, Flag, Gauge, Globe, GraduationCap, Hand, Layers, Lightbulb, Mic, Music, PenLine, Percent, Repeat, RotateCcw, ShieldCheck, Sparkles, SpellCheck, Target, Vibrate, Volume2, VolumeX, type LucideIcon } from 'lucide-react'
+import { lines } from '@/components/Lines'
 import { Button } from '@/components/ui/button'
 import { speaker, type VoiceInfo } from '@/speech/tts'
 import { Input } from '@/components/ui/input'
@@ -11,8 +12,13 @@ import { getSettings } from '@/srs/session'
 import { BackupPanel } from './BackupPanel'
 import { cancelDailyReminder, remindersSupported, scheduleSlotReminders } from '@/native/reminder'
 import { applyAudioSettings } from '@/lib/audioSettings'
+import { GRADES, newWordLevelsText, studyLevelOfGrade } from '@/srs/grades'
 import { sfx } from '@/lib/sfx'
 import { reviewCap } from '@/srs/session'
+import { cacheCharacter } from '@/components/clawd'
+import { CITIES } from '@/lib/weather'
+import { APP_ICONS, appIconSupported, setAppIcon } from '@/native/widget'
+import { KiwiStage } from '@/components/KiwiStage'
 
 /** 설명 보기 (말해보카 「도움말 보기」): 끄면 항목 아래 설명을 숨긴다 */
 const HelpOn = createContext(true)
@@ -59,11 +65,29 @@ export function SettingsScreen({ onExit }: { onExit: () => void }) {
         <Field icon={Target} label="목표 점수">
           <Input type="number" inputMode="numeric" value={s.targetScore} onChange={(e) => update({ targetScore: Number(e.target.value) })} />
         </Field>
-        <Field icon={Flag} label="단기 목표 날짜" hint="이날까지 목표 단어를 아래 비율만큼 아는 게 목표예요.">
+        <Field icon={Flag} label="단기 목표 날짜" hint="이날까지 목표 단어 중 아래 비율을 아는 게 목표예요.">
           <Input type="date" value={s.goalDate} onChange={(e) => update({ goalDate: e.target.value })} />
         </Field>
         <Field icon={Percent} label={`목표 비율 ${Math.round(s.goalRatio * 100)}%`}>
           <input type="range" min={50} max={100} step={5} value={s.goalRatio * 100} onChange={(e) => update({ goalRatio: Number(e.target.value) / 100 })} className="w-full accent-[var(--primary)]" />
+        </Field>
+        <Field icon={GraduationCap} label="내 수준" hint="직접 정하면 어휘량 재기 결과 대신 이 수준으로 내 어휘 위치를 셈해요. 새 단어도 이 수준부터 나와요. 「자동」은 어휘량 재기 결과를 따라요.">
+          <div className="grid grid-cols-4 gap-2">
+            {(['', ...GRADES.map((g) => g.label)] as string[]).map((label) => (
+              <button
+                key={label || 'auto'}
+                onClick={() => update({ myGrade: label || undefined })}
+                className={cn('h-10 rounded-md border text-sm font-semibold', (s.myGrade ?? '') === label ? 'border-primary bg-secondary text-secondary-foreground' : 'text-muted-foreground')}
+              >
+                {label || '자동'}
+              </button>
+            ))}
+          </div>
+          {s.myGrade && (
+            <span className="text-xs text-muted-foreground">
+              새 단어는 목표 수준 안에서 {newWordLevelsText(studyLevelOfGrade(s.myGrade) ?? 'B2', s.goalLevels, s.newDifficulty)} 순서로 나와요
+            </span>
+          )}
         </Field>
         <Field icon={Layers} label="목표 수준" hint="Oxford 5000에서 고른 수준의 단어가 목표 단어예요.">
           <div className="flex gap-2">
@@ -94,7 +118,7 @@ export function SettingsScreen({ onExit }: { onExit: () => void }) {
             <Input type="number" inputMode="numeric" min={0} max={60} value={s.dailyNew} onChange={(e) => update({ dailyNew: Number(e.target.value) })} />
           )}
         </Field>
-        <Field icon={Repeat} label="한 바퀴 새 단어" hint="이만큼 먼저 훑으며 나누고, 다 훑으면 외울 단어만 섞어서 떠올려요. 많을수록 떠올리기는 어렵지만 오래 남아요.">
+        <Field icon={Repeat} label="한 바퀴 새 단어" hint="이만큼 먼저 훑으며 나눠요. 다 훑으면 외울 단어만 섞어서 떠올려요. 많을수록 떠올리기는 어렵지만 오래 남아요.">
           <div className="flex gap-2">
             {([10, 20, 40] as const).map((n) => (
               <button
@@ -143,12 +167,31 @@ export function SettingsScreen({ onExit }: { onExit: () => void }) {
                 className={cn('flex flex-col items-start gap-0.5 rounded-md border px-4 py-3 text-left', (s.newDifficulty ?? 'normal') === v ? 'border-primary bg-secondary' : '')}
               >
                 <span className={cn('text-sm font-semibold', (s.newDifficulty ?? 'normal') === v ? 'text-secondary-foreground' : '')}>{label}</span>
-                <span className="text-xs text-muted-foreground">{desc}</span>
+                <span className="text-xs text-muted-foreground">{lines(desc)}</span>
               </button>
             ))}
           </div>
         </Field>
-        <Field icon={Lightbulb} label="빈칸 문장 힌트" hint="DET는 시험처럼 앞 글자 절반을, 글자 수는 칸 수만 보여 줘요. 숨김은 길이도 안 보여서 가장 어려워요.">
+        <Field icon={PenLine} label="복습 퀴즈 방식" hint="외운 단어를 복습할 때 어떻게 낼지 정해요.">
+          <div className="flex flex-col gap-2">
+            {(
+              [
+                ['card', '카드로 떠올리기', '단어를 보고 뜻을 떠올린 다음 뒤집어서 채점해요.'],
+                ['fill', '단어 채우기 (DET 형식)', '예문 빈칸에 단어 나머지를 직접 써요.\n예문이 없는 단어는 카드로 나와요.'],
+              ] as const
+            ).map(([v, label, desc]) => (
+              <button
+                key={v}
+                onClick={() => update({ reviewQuiz: v })}
+                className={cn('flex flex-col items-start gap-0.5 rounded-md border px-4 py-3 text-left', (s.reviewQuiz ?? 'card') === v ? 'border-primary bg-secondary' : '')}
+              >
+                <span className={cn('text-sm font-semibold', (s.reviewQuiz ?? 'card') === v ? 'text-secondary-foreground' : '')}>{label}</span>
+                <span className="text-xs text-muted-foreground">{lines(desc)}</span>
+              </button>
+            ))}
+          </div>
+        </Field>
+        <Field icon={Lightbulb} label="빈칸 문장 힌트" hint="DET는 시험처럼 앞 글자 절반을 보여 줘요. 글자 수는 칸 수만 보여 주고, 숨김은 길이도 안 보여서 가장 어려워요.">
           <div className="flex gap-2">
             {(['det', 'length', 'none'] as const).map((m) => (
               <button
@@ -161,7 +204,118 @@ export function SettingsScreen({ onExit }: { onExit: () => void }) {
             ))}
           </div>
         </Field>
-        <Toggle icon={SpellCheck} label="틀린 철자 보기" hint="빈칸 문장·듣고 쓰기에서 틀리면 내가 쓴 단어에서 정답과 다른 글자를 표시해요. 예: understadd – 정답과 1글자 달라요" on={s.showSpellDiff !== false} onChange={(v) => update({ showSpellDiff: v })} />
+        <Toggle icon={SpellCheck} label="틀린 철자 보기" hint="빈칸 문장·듣고 쓰기에서 틀리면, 내가 쓴 단어에서 정답과 다른 글자를 표시해요. 예: understadd – 정답과 1글자 달라요" on={s.showSpellDiff !== false} onChange={(v) => update({ showSpellDiff: v })} />
+        <Field icon={Sparkles} label="캐릭터" hint="홈·학습 화면과 위젯에서 노는 친구를 골라요. 위젯은 앱을 한 번 열면 바뀌어요.">
+          <div className="flex gap-2">
+            {(
+              [
+                ['kiwi', '키위'],
+                ['clawd', 'Clawd'],
+              ] as const
+            ).map(([v, label]) => (
+              <button
+                key={v}
+                onClick={() => {
+                  cacheCharacter(v)
+                  update({ character: v })
+                }}
+                className={cn('h-10 flex-1 rounded-md border text-sm font-semibold', (s.character ?? 'kiwi') === v ? 'border-primary bg-secondary text-secondary-foreground' : 'text-muted-foreground')}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+          <KiwiStage character={s.character ?? 'kiwi'} count={1} height={72} className="rounded-md bg-muted/40" />
+        </Field>
+        {appIconSupported() && (
+          <Field icon={Sparkles} label="앱 아이콘" hint="홈 화면 아이콘을 바꿔요. 바꾼 뒤 홈 화면에 둔 아이콘이 사라지면 앱 목록에서 다시 꺼내 놓아요.">
+            <div className="grid grid-cols-4 gap-2">
+              {APP_ICONS.map((ic) => {
+                const on = (s.appIcon ?? 'kiwi1') === ic.id
+                return (
+                  <button
+                    key={ic.id}
+                    onClick={() => {
+                      update({ appIcon: ic.id })
+                      void setAppIcon(ic.id)
+                    }}
+                    className={cn('flex flex-col items-center gap-1 rounded-md border p-2', on ? 'border-primary bg-secondary' : '')}
+                    aria-pressed={on}
+                  >
+                    <img src={`${import.meta.env.BASE_URL}icons/${ic.id}.webp`} alt="" className="size-14 rounded-[14px]" />
+                    <span className={cn('text-[11px] leading-tight', on ? 'font-semibold text-secondary-foreground' : 'text-muted-foreground')}>{ic.label}</span>
+                  </button>
+                )
+              })}
+            </div>
+          </Field>
+        )}
+        <Field icon={Smile} label="학습 친구" hint="퀴즈를 풀 때 캐릭터가 떠서 응원해요. 맞히면 폴짝, 틀리면 깜짝 놀라요.">
+          <div className="grid grid-cols-4 gap-2">
+            {(
+              [
+                ['top', '위 가운데'],
+                ['right', '오른쪽 위'],
+                ['left', '왼쪽 아래'],
+                ['off', '끄기'],
+              ] as const
+            ).map(([v, label]) => (
+              <button
+                key={v}
+                onClick={() => update({ buddyPos: v })}
+                className={cn('h-10 rounded-md border text-[13px] font-semibold', (s.buddyPos ?? 'top') === v ? 'border-primary bg-secondary text-secondary-foreground' : 'text-muted-foreground')}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+          {(s.buddyPos ?? 'top') !== 'off' && (
+            <div className="flex gap-2">
+              {(
+                [
+                  ['always', '늘 보이기'],
+                  ['react', '반응할 때만'],
+                ] as const
+              ).map(([v, label]) => (
+                <button
+                  key={v}
+                  onClick={() => update({ buddyShow: v })}
+                  className={cn('h-10 flex-1 rounded-md border text-sm font-semibold', (s.buddyShow ?? 'always') === v ? 'border-primary bg-secondary text-secondary-foreground' : 'text-muted-foreground')}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+          )}
+        </Field>
+        <Field icon={CloudSun} label="무대 날씨" hint="홈 캐릭터 무대에 비·눈·바람을 보여 줘요. 실시간은 고른 도시의 지금 날씨예요. 내 위치는 보내지 않아요.">
+          <div className="flex gap-2">
+            {(
+              [
+                ['live', '실시간'],
+                ['random', '날마다 무작위'],
+                ['off', '끄기'],
+              ] as const
+            ).map(([v, label]) => (
+              <button
+                key={v}
+                onClick={() => update({ weatherMode: v })}
+                className={cn('h-10 flex-1 rounded-md border text-sm font-semibold', (s.weatherMode ?? 'live') === v ? 'border-primary bg-secondary text-secondary-foreground' : 'text-muted-foreground')}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+          {(s.weatherMode ?? 'live') === 'live' && (
+            <select value={s.weatherCity ?? '서울'} onChange={(e) => update({ weatherCity: e.target.value })} className="h-11 rounded-md border bg-card pl-4 text-sm" aria-label="날씨 도시">
+              {Object.keys(CITIES).map((c) => (
+                <option key={c} value={c}>
+                  {c}
+                </option>
+              ))}
+            </select>
+          )}
+        </Field>
         <Field icon={Hand} label="넘기기 방식" hint="스와이프는 오른쪽이 안다, 왼쪽이 모른다, 위가 겨우예요. 버튼은 오른쪽 아래에 세로로 놓여요. 슬라이더는 0~100으로 채점해요.">
           <div className="flex gap-2">
             {(['swipe', 'buttons', 'slider'] as const).map((m) => (
@@ -276,7 +430,7 @@ function Toggle({ icon: Icon, label, hint, on, onChange }: { icon?: LucideIcon; 
           {Icon && <Icon className="size-4 text-primary" aria-hidden />}
           {label}
         </span>
-        {hint && help && <span className="text-xs text-muted-foreground">{hint}</span>}
+        {hint && help && <span className="text-xs text-muted-foreground">{lines(hint)}</span>}
       </span>
       <Switch on={on} />
     </button>
@@ -291,7 +445,7 @@ function Field({ icon: Icon, label, hint, children }: { icon?: LucideIcon; label
         {Icon && <Icon className="size-4 text-primary" aria-hidden />}
         {label}
       </span>
-      {hint && help && <span className="-mt-1 text-xs text-muted-foreground">{hint}</span>}
+      {hint && help && <span className="-mt-1 text-xs text-muted-foreground">{lines(hint)}</span>}
       {children}
     </div>
   )

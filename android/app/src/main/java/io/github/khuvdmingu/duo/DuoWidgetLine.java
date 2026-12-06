@@ -17,6 +17,7 @@ public class DuoWidgetLine extends AppWidgetProvider {
     static void render(Context c, AppWidgetManager m, int id) {
         JSONObject d = WidgetData.load(c);
         RemoteViews v = new RemoteViews(c.getPackageName(), R.layout.widget_line);
+        WidgetData.bindCharacter(v, d);
         WidgetData.bindWord(c, v, d, false);
         v.setTextViewText(R.id.w_streak, "🔥 " + d.optInt("streak", 0));
         v.setOnClickPendingIntent(R.id.w_root, WidgetData.openApp(c));

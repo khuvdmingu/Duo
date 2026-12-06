@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button'
 import { Progress } from '@/components/ui/progress'
 import { TopBar } from '@/components/TopBar'
 import { Emoji } from '@/components/Emoji'
+import { lines } from '@/components/Lines'
 import { Confetti } from '@/components/Confetti'
 import { KiwiStage } from '@/components/KiwiStage'
 import { db, getKV, setKV } from '@/db/db'
@@ -66,7 +67,7 @@ export function ReadingScreen({ onExit, startId }: { onExit: () => void; startId
       <TopBar title="재미있는 지문" onBack={onExit} />
       <div className="flex flex-col gap-3 px-4 pb-8">
         <p className="text-[13px] leading-5 text-muted-foreground">
-          신기하지만 사실인 이야기예요. 문장을 누르면 끊어 읽기와 해석이 나오고, 다 읽으면 DET 형식 문제 세 개를 풀어요.
+          {lines('신기하지만 사실인 이야기예요. 문장을 누르면 끊어 읽기와 해석이 나와요. 다 읽으면 DET 형식 문제 세 개를 풀어요.')}
         </p>
         <ul className="flex flex-col gap-2">
           {READINGS.map((x) => {
@@ -180,7 +181,7 @@ function Reader({ r, onBack, onQuiz }: { r: Reading; onBack: () => void; onQuiz:
             {r.level} · {r.topic}
           </span>
           <h2 className="font-word text-2xl leading-8 font-bold">{r.title}</h2>
-          <p className="text-[13px] text-muted-foreground">문장을 누르면 끊어 읽기와 해석, 밑줄 단어를 누르면 뜻이 나와요</p>
+          <p className="text-[13px] text-muted-foreground">{lines('문장을 누르면 끊어 읽기와 해석이 나와요. 밑줄 단어를 누르면 뜻이 나와요.')}</p>
         </header>
         {paras.map((p, k) => (
           <section key={k} className="flex flex-col gap-1">
@@ -293,7 +294,7 @@ function WordPeek({ lemma, gloss, onClose }: { lemma: string; gloss?: string; on
             {w.moreSenses?.length ? ` · ${w.moreSenses.map((m) => m.ko).join(' · ')}` : ''}
           </p>
         )}
-        {w === null && <p className="text-[13px] text-muted-foreground">목표 단어장(Oxford 5000) 밖의 단어예요. 뜻만 알고 넘어가도 돼요.</p>}
+        {w === null && <p className="text-[13px] text-muted-foreground">{lines('목표 단어장(Oxford 5000) 밖의 단어예요. 뜻만 알고 넘어가도 돼요.')}</p>}
         {state && <p className="text-[13px] text-muted-foreground">지금 상태: {state}</p>}
         <div className="mt-1 flex gap-2">
           <Button size="lg" variant="outline" className="flex-1" onClick={onClose}>
@@ -413,7 +414,7 @@ function Quiz({ r, onBack, onFinish, onList }: { r: Reading; onBack: () => void;
             빈칸 {cScore}/{blanks.length}
             {hints > 0 ? `(힌트 ${hints}번)` : ''} · 요지 {picks[0] === r.quiz.idea.answer ? '맞힘' : '아쉬움'} · 제목 {picks[1] === r.quiz.title.answer ? '맞힘' : '아쉬움'}
           </p>
-          <p className="text-[15px]">{allRight ? '완벽해요! 이야기도 단어도 다 내 것' : cScore < blanks.length / 2 ? '빈칸은 앞뒤 단어와 문법이 힌트예요. 한 번 더 읽어 볼까요?' : '좋아요, 거의 다 왔어요'}</p>
+          <p className="text-[15px]">{lines(allRight ? '완벽해요! 이야기도 단어도 다 내 것이에요.' : cScore < blanks.length / 2 ? '빈칸은 앞뒤 단어와 문법이 힌트예요. 한 번 더 읽어 볼까요?' : '좋아요, 거의 다 왔어요.')}</p>
         </div>
         <div className="action-bar flex flex-col gap-2">
           <Button size="lg" variant="outline" className="w-full" onClick={onBack}>

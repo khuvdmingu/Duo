@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { lines } from '@/components/Lines'
 import { Languages, Volume2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { plainExample, targetOf } from '@/data/load'
@@ -110,14 +111,14 @@ export function Meaning({ word, className = 'text-2xl', showMore = true, senseEd
                     : 'h-8 shrink-0 rounded-full border px-3 text-xs text-muted-foreground'
                 }
               >
-                {c ? (learned ? '익힘' : '배우는 중') : '모름'}
+                {c ? (learned ? '익힘 ✓' : '외우는 중') : '+ 이 뜻도 외우기'}
               </button>
             )}
           </div>
         )
       })}
       {senseEdit && more.length > 0 && cards.size === 0 && (
-        <p className="text-xs text-muted-foreground/70">모르는 뜻은 「모름」을 누르면 그 뜻만 따로 외워요</p>
+        <p className="text-xs text-muted-foreground/70">{lines('모르는 뜻이 있으면 「+ 이 뜻도 외우기」를 눌러요. 그 뜻만 따로 카드로 나와요. 다시 누르면 그만둬요.')}</p>
       )}
     </div>
   )
@@ -189,8 +190,46 @@ export function WordDetail({ word, exampleIndex = 0, allExamples = false }: { wo
           ))}
         </div>
       )}
+      {word.etym && <Etymology word={word} />}
       {word.mnemonic && (
         <p className="rounded-md bg-secondary px-3 py-2 text-sm text-secondary-foreground">연상: {word.mnemonic}</p>
+      )}
+    </div>
+  )
+}
+
+const ETYM_KIND: Record<string, string> = { morpheme: '조각으로 보기', compound: '두 단어가 합쳐짐', history: '이름의 유래', shift: '뜻이 바뀐 이야기' }
+
+/** 어원: 조각(접두사·어근·접미사)마다 뜻 → 한 줄로 이어 지금 뜻이 되는 이유. 같은 어원 단어도 */
+export function Etymology({ word }: { word: Word }) {
+  const e = word.etym!
+  return (
+    <div className="flex flex-col gap-2 rounded-lg border border-primary/25 bg-primary/5 px-4 py-3">
+      <span className="text-xs font-semibold text-primary">어원 · {ETYM_KIND[e.type] ?? '어원'}</span>
+      {e.parts && e.parts.length > 0 && (
+        <div className="flex flex-wrap items-center gap-1.5">
+          {e.parts.map((p, i) => (
+            <span key={i} className="flex items-center gap-1.5">
+              {i > 0 && <span className="text-muted-foreground">+</span>}
+              <span className="flex flex-col rounded-md bg-card px-2 py-1 leading-tight">
+                <span className="font-word text-[15px] font-bold">{p.text}</span>
+                {p.ko && <span className="text-[11px] text-muted-foreground">{p.ko}</span>}
+              </span>
+            </span>
+          ))}
+        </div>
+      )}
+      <p className="text-[14px] leading-6">{e.ko}</p>
+      {e.story && (
+        <div className="flex flex-col gap-1 rounded-md bg-card px-3 py-2">
+          <span className="text-[11px] font-semibold text-muted-foreground">어원 이야기</span>
+          <p className="text-[13px] leading-6 text-foreground/90">{lines(e.story)}</p>
+        </div>
+      )}
+      {word.family && word.family.length > 0 && (
+        <p className="text-[12px] text-muted-foreground">
+          같은 어원: <span className="font-word">{word.family.join(' · ')}</span>
+        </p>
       )}
     </div>
   )

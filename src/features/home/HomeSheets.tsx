@@ -1,3 +1,4 @@
+import { palText } from '@/components/clawd'
 import { Button } from '@/components/ui/button'
 import { Emoji } from '@/components/Emoji'
 import { Confetti } from '@/components/Confetti'
@@ -42,6 +43,10 @@ const LINES = [
 ]
 
 function lineFor(count: number, milestone: boolean): string {
+  return palText(lineOf(count, milestone))
+}
+
+function lineOf(count: number, milestone: boolean): string {
   if (count === 1) return '첫 출석! 키위랑 같이 시작해요'
   if (count === 7) return '일주일 출석! 습관이 자리 잡는 중이에요'
   if (milestone) return `${count}번째라니, 키위가 춤추는 중이에요`

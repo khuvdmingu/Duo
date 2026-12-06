@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react'
 import { BarChart3, CalendarDays, ChevronLeft, ChevronRight, Clock, HelpCircle, Layers, Sprout, Target, TrendingUp } from 'lucide-react'
+import { lines } from '@/components/Lines'
 import { BarChart } from '@/components/BarChart'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
@@ -304,7 +305,7 @@ export function MyVocabCard({ rank, onRank, onMeasure }: { rank: Rank; onRank: (
           <Stat label="DET 응시자 중" value={rank.top !== null ? `상위 ${rank.top}%` : '–'} />
         </span>
       </span>
-      <span className="text-[12px] text-muted-foreground">추정값이에요. 공인 시험 결과가 아니에요 · 눌러서 자세히</span>
+      <span className="text-[12px] text-muted-foreground">{lines('추정값이에요. 공인 시험 결과가 아니에요 · 눌러서 자세히')}</span>
     </button>
   )
 }
@@ -447,14 +448,16 @@ export function StageCard({ ins }: { ins: Insights }) {
       </CardContent>
       {help && (
         <HelpSheet title="숙련도 단계" onClose={() => setHelp(false)}>
-          <p>학습 단어는 뜻 카드의 다음 복습 예정일까지 남은 간격으로 세 단계로 나눠요. 기억이 단단할수록 복습 간격이 길어져요.</p>
+          <p>{lines('학습 단어는 뜻 카드의 다음 복습 예정일까지 남은 간격으로 세 단계로 나눠요. 기억이 단단할수록 복습 간격이 길어져요.')}</p>
           <ul className="flex flex-col gap-1">
             <li>· 1단계 아직 서툰 단어: 1~30일 뒤 복습</li>
             <li>· 2단계 숙달된 단어: 31~120일 뒤 복습</li>
             <li>· 3단계 매우 숙달된 단어: 121일 뒤~</li>
           </ul>
           <p>
-            <b className="text-warning">재도전 단어</b>는 복습 예정일을 지나쳐서 다시 도전해야 하는 단어예요. 이 단어의 답은 복습 정답률에 넣지 않아요.
+            <b className="text-warning">재도전 단어</b>는 복습 예정일을 지나쳐서 다시 도전해야 하는 단어예요.
+            <br />
+            이 단어의 답은 복습 정답률에 넣지 않아요.
           </p>
         </HelpSheet>
       )}

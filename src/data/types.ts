@@ -54,6 +54,10 @@ export interface Word {
   image?: { src: string; kind: 'scene' | 'mnemonic' }
   /** 연상 문장 (예: "abandon - 어! 밴(van)을 버리고 도망") */
   mnemonic?: string
+  /** 어원 (확실한 것만): 조각(접두사·어근·접미사)과 한 줄 이야기 — 뜻을 논리로 이해하게 */
+  etym?: { type: 'morpheme' | 'compound' | 'history' | 'shift'; parts?: { text: string; ko: string }[]; ko: string; story?: string }
+  /** 같은 어원 단어 (흔한 것 2~4개) */
+  family?: string[]
   source: Source
   /** 단어장에서 뜻·예문을 직접 고쳤으면 true. 단어 데이터를 다시 넣어도 덮어쓰지 않는다 */
   userEdited?: boolean
@@ -123,6 +127,19 @@ export interface Settings {
   inputStyle: 'swipe' | 'buttons' | 'slider'
   /** 빈칸 문장 힌트: det = 앞 글자 절반 보여 주기(DET Fill in the Blanks 형식) · length = 글자 수만 · none = 숨김 */
   clozeHint: 'det' | 'length' | 'none'
+  /** 뜻 카드 복습을 어떻게 낼지: 카드(뜻 떠올리고 뒤집기) · 단어 채우기(DET 처럼 예문 빈칸에 쓰기) */
+  reviewQuiz?: 'card' | 'fill'
+  /** 화면·위젯에서 노는 캐릭터: 키위 · Clawd(Claude Code 의 주황 캐릭터) */
+  character?: 'kiwi' | 'clawd'
+  /** 홈 무대 날씨: live = 고른 도시의 지금 날씨(Open-Meteo) · random = 날마다 무작위 · off */
+  weatherMode?: 'live' | 'random' | 'off'
+  /** 실시간 날씨 도시 (lib/weather.ts CITIES) */
+  weatherCity?: string
+  /** 학습 중 떠 있는 친구: 위치(위 가운데 · 오른쪽 위 · 왼쪽 아래 · 끄기)와 나오는 때(늘 · 반응할 때만) */
+  buddyPos?: 'top' | 'right' | 'left' | 'off'
+  buddyShow?: 'always' | 'react'
+  /** 앱 아이콘 (안드로이드 activity-alias): kiwi1 · kiwi4 · clawd1 · clawd4 */
+  appIcon?: 'kiwi1' | 'kiwi4' | 'clawd1' | 'clawd4'
   /** 학습 화면 「소리 끄기」: 효과음·자동 발음 끔 */
   muted?: boolean
   /** 연속 학습 목표 일수 (말해보카 연속 학습 목표). 없으면 30 */
@@ -149,6 +166,11 @@ export interface Settings {
   sfxVolume?: number
   /** 진동 (정답·연속 정답·목표 달성). 없으면 켬 */
   haptics?: boolean
+  /**
+   * 내 수준을 직접 정함: 어휘 등급 이름(입문·A1·…·C2). 없으면 자동(어휘량 재기 결과).
+   * 내 어휘 위치 계산의 바탕이 되고, 새 단어를 어느 수준부터 꺼낼지 정한다
+   */
+  myGrade?: string
   /** 발음 음성 이름 (없으면 가장 자연스러운 영어 음성을 자동으로) */
   voiceName?: string
   /** 한 바퀴 새 단어 수: 이만큼 먼저 훑어 분류하고, 끝나면 「외울게요」 단어를 섞어서 떠올린다 */
