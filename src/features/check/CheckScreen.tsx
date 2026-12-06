@@ -1,0 +1,210 @@
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { Button } from '@/components/ui/button'
+import { Card, CardContent } from '@/components/ui/card'
+import { Progress } from '@/components/ui/progress'
+import { TimerBar, TopBar } from '@/components/TopBar'
+import { SwipeCard, type InputStyle } from '@/components/SwipeCard'
+import { LEVELS, type PlacementResult } from '@/data/types'
+import { getSettings } from '@/srs/session'
+import {
+  TIME_LIMIT_MS,
+  applyScreening,
+  buildPlacement,
+  buildScreening,
+  scorePlacement,
+  type ScreeningResult,
+  type YesNoAnswer,
+  type YesNoItem,
+} from './yesno'
+
+type Mode = 'placement' | 'screening'
+
+const COPY: Record<Mode, { title: string; intro: string[] }> = {
+  placement: {
+    title: '어휘량 재기',
+    intro: [
+      '단어가 하나씩 5초 동안 나옵니다. 뜻을 아는 진짜 영어 단어면 「안다」를 누르세요.',
+      '가짜 단어도 섞여 있습니다. 모르는 단어를 안다고 하면 점수가 깎이도록 보정합니다.',
+      '한 달에 한 번 재면 어휘가 느는 게 보입니다.',
+    ],
+  },
+  screening: {
+    title: '아는 단어 거르기',
+    intro: [
+      '목표 단어 중 이미 아는 단어를 빼는 단계입니다. 뜻을 바로 떠올릴 수 있을 때만 「안다」를 누르세요.',
+      '「안다」고 한 단어는 며칠 뒤 뜻 카드로 한 번 확인합니다. 틀리면 다시 배우는 단어로 돌아갑니다.',
+      '가짜 단어도 섞여 있습니다.',
+    ],
+  },
+}
+
+export function CheckScreen({ mode, onExit }: { mode: Mode; onExit: () => void }) {
+  const [items, setItems] = useState<YesNoItem[] | null>(null)
+  const [started, setStarted] = useState(false)
+  const [i, setI] = useState(0)
+  const [answers, setAnswers] = useState<YesNoAnswer[]>([])
+  const [left, setLeft] = useState(TIME_LIMIT_MS)
+  const [placement, setPlacement] = useState<PlacementResult | null>(null)
+  const [screening, setScreening] = useState<ScreeningResult | null>(null)
+  const shownAt = useRef(0)
+
+  const [inputStyle, setInputStyle] = useState<InputStyle>('swipe')
+
+  useEffect(() => {
+    let stale = false
+    ;(async () => {
+      const s = await getSettings()
+      const list = mode === 'placement' ? await buildPlacement() : await buildScreening(s)
+      if (stale) return
+      setInputStyle(s.inputStyle)
+      setItems(list)
+    })()
+    return () => {
+      stale = true
+    }
+  }, [mode])
+
+  const finish = useCallback(
+    async (all: YesNoAnswer[]) => {
+      if (mode === 'placement') setPlacement(await scorePlacement(all))
+      else setScreening(await applyScreening(all))
+    },
+    [mode],
+  )
+
+  const answer = useCallback(
+    (yes: boolean) => {
+      if (!items || i >= items.length) return
+      const next = [...answers, { item: items[i], yes, ms: performance.now() - shownAt.current }]
+      setAnswers(next)
+      if (i + 1 >= items.length) void finish(next)
+      setI(i + 1)
+    },
+    [answers, finish, i, items],
+  )
+
+  // 5초 타이머. 시간이 지나면 「모름」 처리 (DET 도 시간 초과는 오답)
+  useEffect(() => {
+    if (!started || !items || i >= items.length) return
+    shownAt.current = performance.now()
+    setLeft(TIME_LIMIT_MS)
+    const t = setInterval(() => {
+      const l = TIME_LIMIT_MS - (performance.now() - shownAt.current)
+      setLeft(l)
+      if (l <= 0) {
+        clearInterval(t)
+        answer(false)
+      }
+    }, 100)
+    return () => clearInterval(t)
+  }, [started, i, items]) // eslint-disable-line react-hooks/exhaustive-deps
+
+
+  const copy = COPY[mode]
+
+  if (placement) return <PlacementDone r={placement} onExit={onExit} />
+  if (screening) return <ScreeningDone r={screening} onExit={onExit} />
+
+  if (!started) {
+    return (
+      <div className="flex min-h-full flex-col">
+        <TopBar title={copy.title} onBack={onExit} />
+        <div className="flex flex-1 flex-col gap-4 px-4 pt-4">
+          {copy.intro.map((t) => (
+            <p key={t} className="text-[15px] leading-relaxed text-muted-foreground">
+              {t}
+            </p>
+          ))}
+          {items && items.length === 0 && (
+            <p className="text-[15px] text-warning">거를 단어가 남아 있지 않습니다.</p>
+          )}
+        </div>
+        <div className="action-bar">
+          <Button size="lg" className="w-full" disabled={!items?.length} onClick={() => setStarted(true)}>
+            {items ? `시작 (${items.length}개)` : '준비 중…'}
+          </Button>
+        </div>
+      </div>
+    )
+  }
+
+  const item = items![Math.min(i, items!.length - 1)]
+  return (
+    <div className="flex min-h-full flex-col">
+      <TopBar title={copy.title} onBack={onExit} right={<span className="pr-3 text-sm text-muted-foreground">{Math.min(i + 1, items!.length)} / {items!.length}</span>} />
+      <div className="px-4">
+        <Progress value={i / items!.length} />
+      </div>
+      <SwipeCard
+        key={i}
+        mode={inputStyle}
+        labels={{ left: '모름 · 가짜', right: '안다' }}
+        tones={{ left: 'outline', right: 'default' }}
+        onSwipe={(dir) => answer(dir === 'right')}
+      >
+        <div className="flex flex-1 flex-col items-center justify-center gap-8 p-6">
+          <p className="font-word text-5xl font-bold tracking-wide">{item.text}</p>
+          <div className="w-48">
+            <TimerBar total={TIME_LIMIT_MS} left={left} />
+          </div>
+        </div>
+      </SwipeCard>
+    </div>
+  )
+}
+
+function PlacementDone({ r, onExit }: { r: PlacementResult; onExit: () => void }) {
+  return (
+    <div className="flex min-h-full flex-col">
+      <TopBar title="어휘량 결과" onBack={onExit} />
+      <div className="flex flex-1 flex-col gap-4 px-4 pt-2">
+        <Card>
+          <CardContent className="flex flex-col gap-3 pt-4">
+            {LEVELS.filter((l) => r.levels[l] !== undefined).map((l) => (
+              <div key={l} className="flex items-center gap-3">
+                <span className="w-8 text-sm font-semibold">{l}</span>
+                <Progress value={r.levels[l] ?? 0} className="h-3" />
+                <span className="w-12 text-right text-sm tabular-nums">{Math.round((r.levels[l] ?? 0) * 100)}%</span>
+              </div>
+            ))}
+          </CardContent>
+        </Card>
+        <p className="text-[15px] leading-relaxed">
+          <b>{r.startLevel}</b> 단어부터 공부를 시작합니다.
+          {r.estimatedWords !== null && <> 추정 어휘량은 Oxford 5000 기준 약 <b>{r.estimatedWords.toLocaleString()}</b>개입니다.</>}
+        </p>
+        <p className="text-sm text-muted-foreground">
+          가짜 단어를 안다고 한 비율 {Math.round(r.falseAlarm * 100)}% (이만큼 보정했습니다)
+          {r.falseAlarm > 0.1 && ' · 10%가 넘으니 다음엔 확실할 때만 「안다」를 눌러 보세요.'}
+        </p>
+      </div>
+      <div className="action-bar">
+        <Button size="lg" className="w-full" onClick={onExit}>
+          확인
+        </Button>
+      </div>
+    </div>
+  )
+}
+
+function ScreeningDone({ r, onExit }: { r: ScreeningResult; onExit: () => void }) {
+  return (
+    <div className="flex min-h-full flex-col">
+      <TopBar title="거르기 결과" onBack={onExit} />
+      <div className="flex flex-1 flex-col gap-3 px-4 pt-4 text-[15px] leading-relaxed">
+        <p>
+          아는 단어 <b>{r.known}</b>개를 뺐고, 모르는 단어 <b>{r.unknown}</b>개는 학습 순서에 남겼습니다.
+        </p>
+        <p className="text-muted-foreground">
+          뺀 단어는 {r.checkInDays}일 뒤 뜻 카드로 확인합니다.
+          {r.falseAlarm > 0.1 && ` 가짜 단어를 ${Math.round(r.falseAlarm * 100)}% 안다고 해서 확인을 앞당겼습니다.`}
+        </p>
+      </div>
+      <div className="action-bar">
+        <Button size="lg" className="w-full" onClick={onExit}>
+          확인
+        </Button>
+      </div>
+    </div>
+  )
+}

@@ -1,0 +1,10 @@
+node_modules
+dist
+dev-dist
+*.local
+.DS_Store
+# 내려받은 원본 단어 목록(저작권 자료)은 올리지 않는다
+data/raw/
+# 이 PC 전용 미리보기 설정
+.claude/
+*.tsbuildinfo

@@ -1,0 +1,297 @@
+import { useEffect, useRef, useState } from 'react'
+import { Eye, Volume2 } from 'lucide-react'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+import { TimerBar } from '@/components/TopBar'
+import { SwipeCard, type InputStyle } from '@/components/SwipeCard'
+import { targetOf } from '@/data/load'
+import type { Word } from '@/data/types'
+import { SLIDER_ZONES, gradeSelf, gradeSlider, gradeTyped, normalize, sliderZone, type SelfAnswer } from '@/srs/grading'
+import type { Grade } from '@/srs/scheduler'
+import { speaker } from '@/speech/tts'
+import { PosTag, SpeakButton, WordDetail } from './WordDetail'
+
+export interface CardResult {
+  grade: Grade
+  correct: boolean
+  ms: number
+  answer?: string
+  confidence?: number
+}
+
+/* ---------- 새 단어 소개 ---------- */
+
+export function IntroCard({
+  word,
+  rate,
+  mode,
+  onLearn,
+  onKnown,
+}: {
+  word: Word
+  rate: number
+  mode: InputStyle
+  onLearn: () => void
+  onKnown: () => void
+}) {
+  useEffect(() => {
+    void speaker.speak(word.lemma, rate)
+  }, [word.id]) // eslint-disable-line react-hooks/exhaustive-deps
+  return (
+    <SwipeCard
+      mode={mode}
+      labels={{ left: '외울게요', right: '이미 알아요' }}
+      tones={{ left: 'default', right: 'outline' }}
+      onSwipe={(dir) => (dir === 'right' ? onKnown() : onLearn())}
+    >
+      <div className="flex flex-col gap-5 p-5">
+        <span className="text-sm font-semibold text-primary">새 단어{word.level ? ` · ${word.level}` : ''}</span>
+        <WordHead word={word} rate={rate} />
+        <WordDetail word={word} />
+      </div>
+    </SwipeCard>
+  )
+}
+
+function WordHead({ word, rate }: { word: Word; rate: number }) {
+  return (
+    <div className="flex flex-wrap items-center gap-2" onPointerDown={(e) => e.stopPropagation()}>
+      <h2 className="font-word text-4xl font-bold">{word.lemma}</h2>
+      <SpeakButton text={word.lemma} rate={rate} />
+      <PosTag pos={word.pos} />
+    </div>
+  )
+}
+
+/* ---------- 뜻 카드: 영어 → 뜻 떠올리기 (스스로 채점) ---------- */
+
+export function MeaningCard({ word, rate, mode, onDone }: { word: Word; rate: number; mode: InputStyle; onDone: (r: CardResult) => void }) {
+  const [revealedMs, setRevealedMs] = useState<number | null>(null)
+  const start = useRef(performance.now())
+  useEffect(() => {
+    start.current = performance.now()
+    setRevealedMs(null)
+  }, [word.id])
+
+  const reveal = () => revealedMs === null && setRevealedMs(performance.now() - start.current)
+  const grade = (a: SelfAnswer) => {
+    const ms = revealedMs ?? 0
+    onDone({ grade: gradeSelf(a, ms), correct: a !== 'again', ms })
+  }
+
+  const slider =
+    mode === 'slider' && revealedMs !== null ? (
+      <SliderGrade
+        onSubmit={(v) => onDone({ grade: gradeSlider(v), correct: sliderZone(v) > 0, ms: revealedMs, confidence: v })}
+      />
+    ) : undefined
+
+  return (
+    <SwipeCard
+      mode={mode}
+      enabled={revealedMs !== null}
+      pending={{ label: <><Eye /> 뜻 보기</>, onClick: reveal }}
+      onTap={reveal}
+      footer={slider}
+      labels={{ left: '몰랐음', up: '겨우 떠올림', right: '알았음' }}
+      onSwipe={(dir) => grade(dir === 'left' ? 'again' : dir === 'up' ? 'hard' : 'good')}
+    >
+      <div className="flex flex-1 flex-col gap-5 p-5">
+        <span className="text-sm text-muted-foreground">뜻을 떠올려 보세요</span>
+        <WordHead word={word} rate={rate} />
+        {revealedMs !== null ? (
+          <WordDetail word={word} />
+        ) : (
+          <p className="mt-auto pb-2 text-center text-sm text-muted-foreground">카드를 누르면 뜻이 보입니다</p>
+        )}
+      </div>
+    </SwipeCard>
+  )
+}
+
+/* ---------- 슬라이더 채점: 0~100, 네 구간 ---------- */
+
+function SliderGrade({ onSubmit }: { onSubmit: (v: number) => void }) {
+  const [v, setV] = useState(60)
+  const zone = SLIDER_ZONES[sliderZone(v)]
+  const track = `linear-gradient(to right, ${SLIDER_ZONES.map((z, i) => {
+    const end = SLIDER_ZONES[i + 1]?.min ?? 100
+    return `color-mix(in oklab, ${z.tone} 55%, transparent) ${z.min}% ${end}%`
+  }).join(', ')})`
+  return (
+    <div className="flex flex-col gap-3">
+      <div className="flex items-baseline justify-between">
+        <span className="text-sm text-muted-foreground">얼마나 잘 떠올렸나요?</span>
+        <span className="text-lg font-bold" style={{ color: zone.tone }}>
+          {zone.label} <span className="text-sm tabular-nums text-muted-foreground">{v}</span>
+        </span>
+      </div>
+      <input
+        type="range"
+        min={0}
+        max={100}
+        value={v}
+        onChange={(e) => setV(Number(e.target.value))}
+        aria-label="떠올린 정도"
+        className="h-3 w-full cursor-pointer appearance-none rounded-full accent-[var(--foreground)]"
+        style={{ background: track }}
+      />
+      <div className="relative h-4 text-[11px] text-muted-foreground">
+        {SLIDER_ZONES.map((z, i) => {
+          const end = SLIDER_ZONES[i + 1]?.min ?? 100
+          return (
+            <span key={z.label} className="absolute -translate-x-1/2 whitespace-nowrap" style={{ left: `${(z.min + end) / 2}%` }}>
+              {z.label}
+            </span>
+          )
+        })}
+      </div>
+      <Button size="lg" className="w-full" onClick={() => onSubmit(v)}>
+        확인
+      </Button>
+    </div>
+  )
+}
+
+/* ---------- 입력형 공통: 정답 확인 + 피드백 ---------- */
+
+function useTyped(word: Word, answer: string, accept: (typed: string) => boolean, skill: 'spelling' | 'listening', limitMs?: number) {
+  const [typed, setTyped] = useState('')
+  const [left, setLeft] = useState(limitMs ?? 0)
+  const start = useRef(performance.now())
+  const done = useRef(false)
+
+  useEffect(() => {
+    start.current = performance.now()
+    done.current = false
+    setTyped('')
+  }, [word.id])
+
+  const submit = (onDone: (r: CardResult) => void, value = typed) => {
+    if (done.current) return
+    done.current = true
+    const ms = performance.now() - start.current
+    const ok = accept(value)
+    onDone({ grade: gradeTyped(skill, ok, ms), correct: ok, ms, answer })
+  }
+
+  useEffect(() => {
+    if (!limitMs) return
+    const t = setInterval(() => setLeft(limitMs - (performance.now() - start.current)), 100)
+    return () => clearInterval(t)
+  }, [word.id, limitMs])
+
+  return { typed, setTyped, submit, left }
+}
+
+/* ---------- 철자 카드: 문장 속 단어 뒷부분 채우기 (Fill in the Blanks 형식, 20초) ---------- */
+
+const SPELL_LIMIT = 20_000
+
+export function SpellingCard({ word, onDone }: { word: Word; onDone: (r: CardResult) => void }) {
+  const t = targetOf(word.examples[0]?.en, word.lemma)
+  const shown = Math.max(1, Math.min(t.target.length - 1, Math.floor(t.target.length / 2)))
+  const prefix = t.target.slice(0, shown)
+  const rest = t.target.slice(shown)
+  const accept = (v: string) => {
+    const n = normalize(v)
+    return n === normalize(rest) || n === normalize(t.target) || (word.forms ?? []).map(normalize).includes(normalize(prefix + n))
+  }
+  const { typed, setTyped, submit, left } = useTyped(word, t.target, accept, 'spelling', SPELL_LIMIT)
+
+  useEffect(() => {
+    if (left <= 0) submit(onDone)
+  }, [left]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  return (
+    <form
+      className="flex flex-1 flex-col"
+      onSubmit={(e) => {
+        e.preventDefault()
+        submit(onDone)
+      }}
+    >
+      <div className="flex flex-1 flex-col gap-5 px-4 pt-4">
+        <span className="text-sm text-muted-foreground">빈칸의 나머지 글자를 채우세요</span>
+        <TimerBar total={SPELL_LIMIT} left={left} />
+        <p className="text-lg text-muted-foreground">{word.ko}</p>
+        <p className="font-word text-xl leading-loose">
+          {t.before}
+          <span className="font-bold">{prefix}</span>
+          <span className="inline-block min-w-16 border-b-2 border-primary px-1 font-bold text-primary">{typed || ' '}</span>
+          {t.after}
+        </p>
+        <Input
+          autoFocus
+          autoComplete="off"
+          autoCapitalize="none"
+          autoCorrect="off"
+          spellCheck={false}
+          value={typed}
+          onChange={(e) => setTyped(e.target.value)}
+          className="font-word text-xl"
+          placeholder={`${prefix}…`}
+        />
+      </div>
+      <div className="action-bar">
+        <Button size="lg" className="w-full" type="submit">
+          확인
+        </Button>
+      </div>
+    </form>
+  )
+}
+
+/* ---------- 듣기 카드: 듣고 철자 쓰기 (최대 3번 듣기, Listen and Type 규칙) ---------- */
+
+export function ListeningCard({ word, rate, onDone }: { word: Word; rate: number; onDone: (r: CardResult) => void }) {
+  const [plays, setPlays] = useState(0)
+  const accept = (v: string) => {
+    const n = normalize(v)
+    return n === normalize(word.lemma) || (word.forms ?? []).map(normalize).includes(n)
+  }
+  const { typed, setTyped, submit } = useTyped(word, word.lemma, accept, 'listening')
+  const play = () => {
+    if (plays >= 3) return
+    setPlays((p) => p + 1)
+    void speaker.speak(word.lemma, rate)
+  }
+  useEffect(() => {
+    setPlays(0)
+    const id = setTimeout(play, 250)
+    return () => clearTimeout(id)
+  }, [word.id]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  return (
+    <form
+      className="flex flex-1 flex-col"
+      onSubmit={(e) => {
+        e.preventDefault()
+        submit(onDone)
+      }}
+    >
+      <div className="flex flex-1 flex-col items-center gap-6 px-4 pt-10">
+        <span className="text-sm text-muted-foreground">들리는 단어를 쓰세요</span>
+        <Button type="button" variant="secondary" className="size-24 rounded-full [&_svg]:size-10" onClick={play} disabled={plays >= 3}>
+          <Volume2 />
+        </Button>
+        <span className="text-sm text-muted-foreground">{3 - plays}번 더 들을 수 있음</span>
+        <Input
+          autoFocus
+          autoComplete="off"
+          autoCapitalize="none"
+          autoCorrect="off"
+          spellCheck={false}
+          value={typed}
+          onChange={(e) => setTyped(e.target.value)}
+          className="font-word text-center text-xl"
+        />
+      </div>
+      <div className="action-bar">
+        <Button size="lg" className="w-full" type="submit">
+          확인
+        </Button>
+      </div>
+    </form>
+  )
+}

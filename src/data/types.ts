@@ -1,0 +1,111 @@
+import type { SchedCard } from '@/srs/scheduler'
+
+/** Oxford 5000 의 CEFR 수준. null = 목록 밖 단어(직접 추가 등) */
+export type Level = 'A1' | 'A2' | 'B1' | 'B2' | 'C1'
+export const LEVELS: Level[] = ['A1', 'A2', 'B1', 'B2', 'C1']
+
+/**
+ * seed   : 앱에 들어 있는 시작용 단어 (수준은 임시값, Oxford 목록을 넣으면 덮어씀)
+ * oxford : Oxford 3000/5000
+ * opal   : Oxford Phrasal Academic Lexicon
+ * user   : Arno 등에서 만나 직접 넣은 단어
+ */
+export type Source = 'seed' | 'oxford' | 'opal' | 'user'
+
+export type Skill = 'meaning' | 'spelling' | 'listening'
+export const SKILLS: Skill[] = ['meaning', 'spelling', 'listening']
+
+export interface Example {
+  /** 목표 단어를 [대괄호]로 표시. 예: "They had to [abandon] the car." */
+  en: string
+  ko?: string
+}
+
+export type WordStatus = 'new' | 'learning' | 'known' | 'suspended'
+
+export interface Word {
+  id: string // `${lemma}#${pos}`
+  lemma: string
+  pos: string
+  level: Level | null
+  ko: string
+  examples: Example[]
+  forms?: string[]
+  collocations?: string[]
+  root?: string
+  /**
+   * 연상용 그림 (한글 뜻·예문과 같이 보여 준다)
+   * scene    : 단어 뜻이 드러나는 장면 (구체어 위주)
+   * mnemonic : 소리·모양 연상 그림 (자꾸 틀리는 단어용)
+   */
+  image?: { src: string; kind: 'scene' | 'mnemonic' }
+  /** 연상 문장 (예: "abandon - 어! 밴(van)을 버리고 도망") */
+  mnemonic?: string
+  source: Source
+  status: WordStatus
+  /** 작을수록 먼저 나온다. 직접 넣은 단어는 음수로 맨 앞 */
+  priority: number
+  addedAt: number
+  introducedAt?: number
+}
+
+export interface CardRow {
+  id: string // `${wordId}|${skill}`
+  wordId: string
+  skill: Skill
+  unlocked: 0 | 1
+  due: number // 색인용 ms
+  fsrs: SchedCard
+}
+
+export interface LogRow {
+  id?: number
+  cardId: string
+  wordId: string
+  skill: Skill
+  at: number
+  rating: number
+  correct: boolean
+  ms: number
+  /** 슬라이더로 채점했을 때의 0~100 값 */
+  confidence?: number
+}
+
+export interface Settings {
+  examDate: string // YYYY-MM-DD
+  targetScore: number
+  /** 단기 목표: goalDate 까지 목표 단어의 goalRatio 를 안다 */
+  goalDate: string
+  goalRatio: number
+  goalLevels: Level[]
+  /** auto = 목표 날짜에 맞춰 하루 새 단어 수를 계산 */
+  dailyNewMode: 'auto' | 'fixed'
+  dailyNew: number
+  speechRate: number
+  /** 카드 넘기기 방식 (slider: 뜻 카드를 0~100 슬라이더로 채점) */
+  inputStyle: 'swipe' | 'buttons' | 'slider'
+}
+
+export const DEFAULT_SETTINGS: Settings = {
+  inputStyle: 'swipe',
+  examDate: '2027-10-01',
+  targetScore: 135,
+  goalDate: '2027-01-31',
+  goalRatio: 0.8,
+  goalLevels: ['B2', 'C1'],
+  dailyNewMode: 'auto',
+  dailyNew: 20,
+  speechRate: 0.9,
+}
+
+/** "안다"의 기준: 뜻 카드 기억 안정도(일). 7 = 일주일 뒤에도 90% 확률로 떠올림 */
+export const KNOWN_STABILITY_DAYS = 7
+
+export interface PlacementResult {
+  at: number
+  /** 수준별 보정 정답률 0~1 */
+  levels: Partial<Record<Level, number>>
+  falseAlarm: number
+  startLevel: Level
+  estimatedWords: number | null
+}

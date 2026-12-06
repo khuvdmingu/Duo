@@ -1,0 +1,191 @@
+import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { Button } from '@/components/ui/button'
+import { cn } from '@/lib/utils'
+
+/*
+ * 넘기기 카드. 설정의 「넘기기 방식」에 따라 스와이프 또는 버튼으로 동작한다.
+ * 방향 약속은 앱 전체에서 같다.
+ *   오른쪽 → 안다 / 알았음      왼쪽 ← 모른다 / 몰랐음      위 ↑ 겨우 떠올림
+ * 스와이프: 화면 폭의 28%를 넘게 밀거나 빠르게 튕기면 넘어가고, 아니면 제자리로.
+ * 키보드(←, →, ↑)는 두 방식 모두에서 된다.
+ */
+export type SwipeDir = 'left' | 'right' | 'up'
+/** slider 는 뜻 카드 채점에만 쓰고, 그 밖의 카드에서는 버튼처럼 동작한다 */
+export type InputStyle = 'swipe' | 'buttons' | 'slider'
+type Tone = 'danger' | 'success' | 'secondary' | 'default' | 'outline'
+
+interface Props {
+  children: ReactNode
+  onSwipe: (dir: SwipeDir) => void
+  mode: InputStyle
+  labels: { left: string; right: string; up?: string }
+  tones?: { left?: Tone; right?: Tone; up?: Tone }
+  /** false 면 넘길 수 없다 (예: 뜻을 보기 전) */
+  enabled?: boolean
+  /** 넘기기 전 단계의 버튼 (예: 뜻 보기) */
+  pending?: { label: ReactNode; onClick: () => void }
+  /** 카드를 톡 눌렀을 때 */
+  onTap?: () => void
+  /** 아래 조작 영역을 통째로 바꿀 때 (슬라이더 채점) */
+  footer?: ReactNode
+}
+
+const DIST = 0.28
+const FLING = 0.6 // px/ms
+
+export function SwipeCard({ children, onSwipe, mode, labels, tones = {}, enabled = true, pending, onTap, footer }: Props) {
+  const ref = useRef<HTMLDivElement>(null)
+  const start = useRef<{ x: number; y: number; t: number } | null>(null)
+  const [d, setD] = useState({ x: 0, y: 0 })
+  const [flying, setFlying] = useState<SwipeDir | null>(null)
+  const swipe = mode === 'swipe'
+
+  const fly = (dir: SwipeDir) => {
+    if (flying || !enabled) return
+    if (dir === 'up' && !labels.up) return
+    navigator.vibrate?.(12)
+    if (!swipe) return onSwipe(dir)
+    setFlying(dir)
+    setTimeout(() => onSwipe(dir), 180)
+  }
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.target as HTMLElement)?.tagName === 'INPUT') return
+      if (e.key === 'ArrowRight') fly('right')
+      if (e.key === 'ArrowLeft') fly('left')
+      if (e.key === 'ArrowUp') fly('up')
+      if ((e.key === ' ' || e.key === 'Enter') && !enabled) pending?.onClick()
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  })
+
+  const w = ref.current?.offsetWidth ?? 360
+  const h = ref.current?.offsetHeight ?? 480
+  const pr = Math.max(0, Math.min(1, d.x / (w * DIST)))
+  const pl = Math.max(0, Math.min(1, -d.x / (w * DIST)))
+  const pu = labels.up && Math.abs(d.y) > Math.abs(d.x) ? Math.max(0, Math.min(1, -d.y / (h * 0.22))) : 0
+
+  const transform = flying
+    ? flying === 'up'
+      ? 'translate(0, -130%)'
+      : `translate(${flying === 'right' ? 140 : -140}%, ${d.y}px) rotate(${flying === 'right' ? 18 : -18}deg)`
+    : `translate(${d.x}px, ${labels.up ? Math.min(0, d.y) : 0}px) rotate(${d.x / 24}deg)`
+
+  const handlers = swipe
+    ? {
+        onPointerDown: (e: React.PointerEvent) => {
+          if (flying) return
+          start.current = { x: e.clientX, y: e.clientY, t: performance.now() }
+          ref.current?.setPointerCapture?.(e.pointerId)
+        },
+        onPointerMove: (e: React.PointerEvent) => {
+          if (!start.current || !enabled) return
+          setD({ x: e.clientX - start.current.x, y: e.clientY - start.current.y })
+        },
+        onPointerUp: () => {
+          if (!start.current) return
+          const dt = Math.max(1, performance.now() - start.current.t)
+          const moved = Math.hypot(d.x, d.y)
+          const vx = d.x / dt
+          const vy = d.y / dt
+          start.current = null
+          if (moved < 8) {
+            setD({ x: 0, y: 0 })
+            return onTap?.()
+          }
+          if (labels.up && -d.y > h * 0.22 && Math.abs(d.y) > Math.abs(d.x)) return fly('up')
+          if (d.x > w * DIST || (vx > FLING && d.x > 30)) return fly('right')
+          if (-d.x > w * DIST || (-vx > FLING && d.x < -30)) return fly('left')
+          if (labels.up && -vy > FLING && d.y < -30) return fly('up')
+          setD({ x: 0, y: 0 })
+        },
+        onPointerCancel: () => {
+          start.current = null
+          setD({ x: 0, y: 0 })
+        },
+      }
+    : { onClick: () => onTap?.() }
+
+  return (
+    <div className="flex flex-1 flex-col">
+      <div className="relative flex flex-1 px-4 pt-2">
+        <div
+          ref={ref}
+          role="group"
+          aria-label={`오른쪽: ${labels.right}, 왼쪽: ${labels.left}${labels.up ? `, 위: ${labels.up}` : ''}`}
+          className={cn(
+            'relative flex flex-1 select-none flex-col overflow-hidden rounded-2xl border bg-card shadow-[0_8px_32px_rgba(0,0,0,0.35)]',
+            swipe && 'touch-none',
+          )}
+          style={
+            swipe
+              ? { transform, transition: start.current ? 'none' : 'transform 220ms cubic-bezier(.2,.8,.2,1)' }
+              : undefined
+          }
+          {...handlers}
+        >
+          {children}
+          {swipe && (
+            <>
+              <Stamp show={pr} className="left-4 border-success text-success">{labels.right}</Stamp>
+              <Stamp show={pl} className="right-4 border-danger text-danger">{labels.left}</Stamp>
+              {labels.up && <Stamp show={pu} className="left-1/2 -translate-x-1/2 border-warning text-warning">{labels.up}</Stamp>}
+            </>
+          )}
+        </div>
+      </div>
+
+      <div className="action-bar">
+        {footer ? (
+          footer
+        ) : !enabled && pending ? (
+          <Button size="lg" className="w-full" onClick={pending.onClick}>
+            {pending.label}
+          </Button>
+        ) : swipe ? (
+          <div className="flex items-center justify-between text-sm text-muted-foreground">
+            <HintButton onClick={() => fly('left')}>← {labels.left}</HintButton>
+            {labels.up && <HintButton onClick={() => fly('up')}>↑ {labels.up}</HintButton>}
+            <HintButton onClick={() => fly('right')}>{labels.right} →</HintButton>
+          </div>
+        ) : (
+          <div className={cn('grid gap-3', labels.up ? 'grid-cols-3' : 'grid-cols-2')}>
+            <Button variant={tones.left ?? 'danger'} size="lg" onClick={() => fly('left')}>
+              {labels.left}
+            </Button>
+            {labels.up && (
+              <Button variant={tones.up ?? 'secondary'} size="lg" onClick={() => fly('up')}>
+                {labels.up}
+              </Button>
+            )}
+            <Button variant={tones.right ?? 'success'} size="lg" onClick={() => fly('right')}>
+              {labels.right}
+            </Button>
+          </div>
+        )}
+      </div>
+    </div>
+  )
+}
+
+function Stamp({ show, className, children }: { show: number; className: string; children: ReactNode }) {
+  return (
+    <span
+      aria-hidden
+      className={cn('pointer-events-none absolute top-5 rounded-md border-2 bg-card/80 px-3 py-1 text-lg font-bold', className)}
+      style={{ opacity: show }}
+    >
+      {children}
+    </span>
+  )
+}
+
+function HintButton({ children, onClick }: { children: ReactNode; onClick: () => void }) {
+  return (
+    <button className="rounded-md px-3 py-2 active:bg-muted" onClick={onClick}>
+      {children}
+    </button>
+  )
+}

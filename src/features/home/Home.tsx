@@ -1,0 +1,219 @@
+import { useEffect, useState } from 'react'
+import { BarChart3, BookOpenCheck, Filter, Flame, Gauge, Plus, Settings as SettingsIcon } from 'lucide-react'
+import { Button } from '@/components/ui/button'
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { Progress } from '@/components/ui/progress'
+import { getKV } from '@/db/db'
+import type { PlacementResult, Settings } from '@/data/types'
+import { cn, daysUntil } from '@/lib/utils'
+import { computeGoal, dailyNewTarget, type GoalProgress } from '@/srs/progress'
+import { dueCount, getSettings, introducedToday } from '@/srs/session'
+import { addDays, dayKey, getDays, streakOf, type DayMap } from '@/srs/streak'
+
+export type Screen = 'home' | 'study' | 'placement' | 'screening' | 'add' | 'settings' | 'stats'
+
+interface HomeData {
+  s: Settings
+  goal: GoalProgress
+  due: number
+  newToday: number
+  newTarget: number
+  tooMuch: boolean
+  days: DayMap
+  best: number
+  lastPlacement: PlacementResult | null
+}
+
+export function Home({ go }: { go: (s: Screen) => void }) {
+  const [d, setD] = useState<HomeData | null>(null)
+
+  useEffect(() => {
+    ;(async () => {
+      const s = await getSettings()
+      const [goal, due, newToday, nt, days, best, placements] = await Promise.all([
+        computeGoal(s),
+        dueCount(),
+        introducedToday(),
+        dailyNewTarget(s),
+        getDays(),
+        getKV<number>('bestStreak', 0),
+        getKV<PlacementResult[]>('placements', []),
+      ])
+      setD({ s, goal, due, newToday, newTarget: nt.value, tooMuch: nt.tooMuch, days, best, lastPlacement: placements.at(-1) ?? null })
+    })()
+  }, [])
+
+  if (!d) return <p className="p-8 text-center text-muted-foreground">불러오는 중…</p>
+
+  const today = d.days[dayKey()]
+  const doneToday = !!today?.done
+  const streak = streakOf(d.days)
+  const newLeft = Math.max(0, d.newTarget - d.newToday)
+  const planned = (today?.cards ?? 0) + d.due + newLeft * 2
+  const todayRatio = doneToday ? 1 : planned ? (today?.cards ?? 0) / planned : 0
+  const goalRatio = d.goal.target ? d.goal.known / d.goal.target : 0
+  const goalMonth = new Date(d.s.goalDate + 'T00:00:00')
+
+  return (
+    <div className="flex min-h-full flex-col">
+      <header className="pt-safe flex min-h-14 items-center justify-between px-4">
+        <span className="text-lg font-bold">Duo 단어</span>
+        <div className="flex items-center gap-1">
+          <span className="flex items-center gap-1 rounded-full bg-warning/15 px-3 py-1 text-sm font-bold text-warning">
+            <Flame className="size-4" /> {streak}
+          </span>
+          <Button variant="ghost" size="icon" aria-label="학습 통계" onClick={() => go('stats')}>
+            <BarChart3 />
+          </Button>
+          <Button variant="ghost" size="icon" aria-label="설정" onClick={() => go('settings')}>
+            <SettingsIcon />
+          </Button>
+        </div>
+      </header>
+
+      <div className="flex flex-1 flex-col gap-3 px-4 pb-4">
+        {/* 오늘 */}
+        <Card>
+          <CardContent className="flex items-center gap-4 pt-4">
+            <Ring value={todayRatio} done={doneToday} />
+            <div className="flex flex-col gap-1">
+              <p className="text-sm text-muted-foreground">오늘</p>
+              <p className="text-[15px]">
+                복습 <b className="tabular-nums">{d.due}</b> · 새 단어 <b className="tabular-nums">{newLeft}</b>
+              </p>
+              <p className="text-sm text-muted-foreground">{doneToday ? '오늘 목표를 채웠어요' : `시험까지 D-${daysUntil(d.s.examDate)}`}</p>
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* 연속 학습 */}
+        <Card>
+          <CardHeader className="flex-row items-center justify-between">
+            <CardTitle>연속 학습 {streak}일</CardTitle>
+            <span className="text-sm text-muted-foreground">최고 {Math.max(d.best, streak)}일</span>
+          </CardHeader>
+          <CardContent>
+            <StreakGrid days={d.days} />
+          </CardContent>
+        </Card>
+
+        {/* 단기 목표 */}
+        <Card>
+          <CardHeader>
+            <CardTitle>
+              {goalMonth.getMonth() + 1}월 {goalMonth.getDate()}일까지 목표 단어 {Math.round(d.s.goalRatio * 100)}%
+            </CardTitle>
+            <p className="text-sm text-muted-foreground">
+              아는 단어 <b className="text-foreground tabular-nums">{d.goal.known}</b> / 목표 {d.goal.target}개 (전체 {d.goal.total}개) · D-
+              {Math.max(0, d.goal.daysLeft)}
+            </p>
+          </CardHeader>
+          <CardContent className="flex flex-col gap-3">
+            <Progress value={goalRatio} className="h-3" />
+            {d.goal.byLevel.map((l) => (
+              <div key={l.level} className="flex items-center gap-3 text-sm">
+                <span className="w-7 font-semibold">{l.level}</span>
+                <Progress value={l.total ? l.known / l.total : 0} />
+                <span className="w-16 text-right tabular-nums text-muted-foreground">
+                  {l.known}/{l.total}
+                </span>
+              </div>
+            ))}
+            <p className={cn('text-sm', d.tooMuch ? 'text-warning' : 'text-muted-foreground')}>
+              {d.goal.neededPerDay === 0
+                ? '목표 페이스를 넘었어요. 새 단어는 하루 10개씩 이어 갑니다.'
+                : d.tooMuch
+                  ? `하루 ${d.goal.neededPerDay}개가 필요해 상한(40개)을 넘습니다. 「아는 단어 거르기」로 먼저 줄이거나 목표 날짜를 조정하세요.`
+                  : `목표까지 하루 새 단어 ${d.newTarget}개 페이스`}
+            </p>
+          </CardContent>
+        </Card>
+
+        <div className="grid grid-cols-3 gap-2">
+          <QuickButton icon={<Filter />} label="아는 단어 거르기" onClick={() => go('screening')} />
+          <QuickButton icon={<Gauge />} label="어휘량 재기" sub={d.lastPlacement ? `${d.lastPlacement.startLevel}부터` : undefined} onClick={() => go('placement')} />
+          <QuickButton icon={<Plus />} label="단어 추가" onClick={() => go('add')} />
+        </div>
+      </div>
+
+      <div className="action-bar sticky bottom-0 bg-background/90 backdrop-blur">
+        <Button size="lg" className="w-full" onClick={() => go('study')}>
+          <BookOpenCheck /> {doneToday ? '조금 더 하기' : '오늘 학습 시작'}
+        </Button>
+      </div>
+    </div>
+  )
+}
+
+function QuickButton({ icon, label, sub, onClick }: { icon: React.ReactNode; label: string; sub?: string; onClick: () => void }) {
+  return (
+    <button
+      onClick={onClick}
+      className="flex flex-col items-center gap-1 rounded-lg border bg-card px-2 py-3 text-center text-[13px] leading-tight active:scale-[0.98] [&_svg]:size-5 [&_svg]:text-primary"
+    >
+      {icon}
+      <span>{label}</span>
+      {sub && <span className="text-xs text-muted-foreground">{sub}</span>}
+    </button>
+  )
+}
+
+/** 오늘 진행 링 */
+function Ring({ value, done }: { value: number; done: boolean }) {
+  const r = 30
+  const c = 2 * Math.PI * r
+  const v = Math.max(0, Math.min(1, value))
+  return (
+    <svg width="76" height="76" viewBox="0 0 76 76" className="shrink-0" aria-label={`오늘 진행 ${Math.round(v * 100)}%`}>
+      <circle cx="38" cy="38" r={r} fill="none" stroke="var(--muted)" strokeWidth="8" />
+      <circle
+        cx="38"
+        cy="38"
+        r={r}
+        fill="none"
+        stroke={done ? 'var(--success)' : 'var(--primary)'}
+        strokeWidth="8"
+        strokeLinecap="round"
+        strokeDasharray={c}
+        strokeDashoffset={c * (1 - v)}
+        transform="rotate(-90 38 38)"
+        style={{ transition: 'stroke-dashoffset 600ms ease' }}
+      />
+      <text x="38" y="43" textAnchor="middle" fontSize="15" fontWeight="700" fill="var(--foreground)">
+        {Math.round(v * 100)}%
+      </text>
+    </svg>
+  )
+}
+
+/** 최근 4주 학습 기록 (일~토). 끝낸 날 = 진한 칸, 조금 한 날 = 옅은 칸 */
+function StreakGrid({ days }: { days: DayMap }) {
+  const today = new Date()
+  const end = addDays(today, 6 - today.getDay())
+  const cells = Array.from({ length: 28 }, (_, i) => addDays(end, i - 27))
+  return (
+    <div className="grid grid-cols-7 gap-1.5">
+      {['일', '월', '화', '수', '목', '금', '토'].map((w) => (
+        <span key={w} className="text-center text-[11px] text-muted-foreground">
+          {w}
+        </span>
+      ))}
+      {cells.map((d) => {
+        const rec = days[dayKey(d)]
+        const future = d > today
+        const isToday = dayKey(d) === dayKey(today)
+        return (
+          <span
+            key={dayKey(d)}
+            title={dayKey(d)}
+            className={cn(
+              'h-6 rounded-md',
+              future ? 'bg-transparent' : rec?.done ? 'bg-warning' : rec?.cards ? 'bg-warning/30' : 'bg-muted',
+              isToday && 'ring-2 ring-foreground/60',
+            )}
+          />
+        )
+      })}
+    </div>
+  )
+}

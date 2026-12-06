@@ -1,0 +1,79 @@
+import { useState, type ReactNode } from 'react'
+import { cn } from '@/lib/utils'
+
+/*
+ * 단일 계열 막대 차트 (HTML). 계열이 하나라 범례 없이 제목이 이름을 대신한다.
+ * - 막대: 강조색 한 가지, 위쪽만 4px 둥글게, 막대 사이 2px 간격
+ * - 눌러서(또는 마우스를 올려) 고른 막대의 세부 수치를 차트 위 한 줄에 보여 준다
+ * - 축·눈금은 옅게, 최댓값만 표시
+ */
+export interface Bar {
+  label: string
+  value: number
+  detail: ReactNode
+}
+
+export function BarChart({
+  bars,
+  height = 112,
+  tickEvery = 1,
+  defaultIndex,
+  unit = '',
+}: {
+  bars: Bar[]
+  height?: number
+  tickEvery?: number
+  defaultIndex?: number
+  unit?: string
+}) {
+  const [sel, setSel] = useState(defaultIndex ?? bars.length - 1)
+  const max = Math.max(1, ...bars.map((b) => b.value))
+  const cur = bars[sel]
+
+  return (
+    <div className="flex flex-col gap-2">
+      <div className="min-h-10 text-sm leading-snug" aria-live="polite">
+        {cur && (
+          <>
+            <span className="font-semibold">{cur.label}</span> <span className="text-muted-foreground">{cur.detail}</span>
+          </>
+        )}
+      </div>
+      <div className="relative" style={{ height }}>
+        <span className="absolute -top-0.5 left-0 text-[11px] tabular-nums text-muted-foreground">
+          {max}
+          {unit}
+        </span>
+        <div className="absolute inset-x-0 top-1.5 border-t border-dashed border-border" />
+        <div className="absolute inset-x-0 bottom-0 border-t border-muted-foreground/40" />
+        <div className="absolute inset-0 flex items-end gap-0.5 pt-1.5" role="list">
+          {bars.map((b, i) => (
+            <button
+              key={b.label + i}
+              role="listitem"
+              aria-label={`${b.label} ${b.value}${unit}`}
+              onClick={() => setSel(i)}
+              onMouseEnter={() => setSel(i)}
+              className="group relative flex h-full flex-1 items-end"
+            >
+              <span
+                className={cn(
+                  'w-full rounded-t-[4px] transition-colors',
+                  i === sel ? 'bg-primary' : 'bg-primary/55 group-hover:bg-primary/80',
+                )}
+                style={{ height: `${(b.value / max) * 100}%`, minHeight: b.value > 0 ? 2 : 0 }}
+              />
+            </button>
+          ))}
+        </div>
+      </div>
+      <div className="flex gap-0.5">
+        {bars.map((b, i) => (
+          <span key={b.label + i} className="flex-1 text-center text-[10px] text-muted-foreground">
+            {i % tickEvery === 0 ? b.label : ''}
+          </span>
+        ))}
+      </div>
+    </div>
+  )
+}

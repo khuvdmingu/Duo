@@ -1,0 +1,113 @@
+@import 'tailwindcss';
+@import 'pretendard/dist/web/variable/pretendardvariable-dynamic-subset.css';
+@import '@fontsource/atkinson-hyperlegible/400.css';
+@import '@fontsource/atkinson-hyperlegible/700.css';
+
+/* 디자인 토큰: 색은 여기서만 정한다. 간격은 Tailwind 기본(4px 단위)을 그대로 쓴다.
+   테마는 다크 고정. 라이트가 필요해지면 [data-theme='light'] 블록을 쓴다. */
+:root {
+  color-scheme: dark;
+  --background: #0f1115;
+  --foreground: #eceef2;
+  --card: #181b21;
+  --card-foreground: #eceef2;
+  --muted: #22262e;
+  --muted-foreground: #9aa1ad;
+  --border: #2b3038;
+  --primary: #8c9eff;
+  --primary-foreground: #0f1115;
+  --secondary: #252a3d;
+  --secondary-foreground: #c5cae9;
+  --success: #5fd08f;
+  --success-soft: #16301f;
+  --danger: #ff7b72;
+  --danger-soft: #3a1a18;
+  --warning: #f0b25a;
+  --ring: #8c9eff;
+  --radius: 16px;
+}
+
+:root[data-theme='light'] {
+  color-scheme: light;
+  --background: #f7f8fa;
+  --foreground: #16181d;
+  --card: #ffffff;
+  --card-foreground: #16181d;
+  --muted: #eef0f4;
+  --muted-foreground: #5d6472;
+  --border: #e1e4ea;
+  --primary: #3949ab;
+  --primary-foreground: #ffffff;
+  --secondary: #e8eaf6;
+  --secondary-foreground: #283593;
+  --success: #1f8a4c;
+  --success-soft: #e3f4ea;
+  --danger: #c62828;
+  --danger-soft: #fdecea;
+  --warning: #b26a00;
+  --ring: #5c6bc0;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-border: var(--border);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-success: var(--success);
+  --color-success-soft: var(--success-soft);
+  --color-danger: var(--danger);
+  --color-danger-soft: var(--danger-soft);
+  --color-warning: var(--warning);
+  --color-ring: var(--ring);
+  --radius-lg: var(--radius);
+  --radius-md: calc(var(--radius) - 4px);
+  --font-sans: 'Pretendard Variable', Pretendard, system-ui, sans-serif;
+  /* 영어 단어: I·l·1, rn·m 이 잘 구분되는 글꼴 */
+  --font-word: 'Atkinson Hyperlegible', 'Pretendard Variable', sans-serif;
+}
+
+/* S25 Ultra 기준: 세로로 긴 화면(CSS 폭 약 384~412px), 위 카메라 구멍·아래 제스처 바.
+   버튼은 엄지가 닿는 아래쪽 action-bar 에, 위아래 안전 영역은 비운다. */
+@utility action-bar {
+  padding: 16px 16px max(32px, calc(env(safe-area-inset-bottom) + 16px));
+}
+
+@utility pt-safe {
+  padding-top: env(safe-area-inset-top);
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+#root {
+  max-width: 440px;
+  margin: 0 auto;
+}
+
+body {
+  background: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-sans);
+  -webkit-tap-highlight-color: transparent;
+  overscroll-behavior: none;
+}
+
+* {
+  border-color: var(--border);
+}
+
+@keyframes pop {
+  0% { transform: scale(0.4); opacity: 0; }
+  60% { transform: scale(1.12); opacity: 1; }
+  100% { transform: scale(1); }
+}

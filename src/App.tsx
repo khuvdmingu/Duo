@@ -1,0 +1,43 @@
+import { useEffect, useState } from 'react'
+import { ensureSeed } from '@/data/load'
+import { AddWord } from '@/features/add/AddWord'
+import { CheckScreen } from '@/features/check/CheckScreen'
+import { Home, type Screen } from '@/features/home/Home'
+import { SettingsScreen } from '@/features/settings/SettingsScreen'
+import { StatsScreen } from '@/features/stats/StatsScreen'
+import { Study } from '@/features/study/Study'
+
+export default function App() {
+  const [ready, setReady] = useState(false)
+  const [screen, setScreen] = useState<Screen>('home')
+  // 홈으로 돌아올 때마다 새로 계산하도록 key 를 바꾼다
+  const [homeKey, setHomeKey] = useState(0)
+
+  useEffect(() => {
+    void ensureSeed().then(() => setReady(true))
+  }, [])
+
+  const home = () => {
+    setHomeKey((k) => k + 1)
+    setScreen('home')
+  }
+
+  if (!ready) return <p className="p-8 text-center text-muted-foreground">준비 중…</p>
+
+  switch (screen) {
+    case 'study':
+      return <Study onExit={home} />
+    case 'placement':
+      return <CheckScreen mode="placement" onExit={home} />
+    case 'screening':
+      return <CheckScreen mode="screening" onExit={home} />
+    case 'add':
+      return <AddWord onExit={home} />
+    case 'settings':
+      return <SettingsScreen onExit={home} />
+    case 'stats':
+      return <StatsScreen onExit={home} />
+    default:
+      return <Home key={homeKey} go={setScreen} />
+  }
+}

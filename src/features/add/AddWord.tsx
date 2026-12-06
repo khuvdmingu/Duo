@@ -1,0 +1,92 @@
+import { useEffect, useState } from 'react'
+import { Button } from '@/components/ui/button'
+import { Input, Textarea } from '@/components/ui/input'
+import { TopBar } from '@/components/TopBar'
+import { db } from '@/db/db'
+import { markTarget } from '@/data/load'
+import type { Word } from '@/data/types'
+
+/**
+ * Arno 등에서 만난 단어를 바로 넣는다. 직접 넣은 단어는 다음 학습에서 가장 먼저 나온다.
+ * 문장을 같이 넣으면 그 문장이 예문이 된다 (직접 만난 문맥이라 더 잘 기억된다).
+ */
+export function AddWord({ onExit }: { onExit: () => void }) {
+  const [lemma, setLemma] = useState('')
+  const [ko, setKo] = useState('')
+  const [sentence, setSentence] = useState('')
+  const [msg, setMsg] = useState('')
+  const [recent, setRecent] = useState<Word[]>([])
+
+  const loadRecent = async () =>
+    setRecent((await db.words.where('source').equals('user').reverse().sortBy('addedAt')).slice(0, 15))
+
+  useEffect(() => {
+    void loadRecent()
+  }, [])
+
+  async function save() {
+    const l = lemma.trim().toLowerCase()
+    if (!l) return
+    const now = Date.now()
+    const example = sentence.trim() ? [{ en: markTarget(sentence.trim(), l) }] : []
+    const existing = await db.words.where('lemma').equals(l).first()
+    if (existing) {
+      await db.words.update(existing.id, {
+        priority: -now,
+        ko: ko.trim() || existing.ko,
+        examples: [...example, ...existing.examples],
+        status: existing.status === 'known' ? 'learning' : existing.status,
+      })
+      setMsg(`「${l}」은 이미 있는 단어라 맨 앞으로 옮기고 문장을 더했습니다.`)
+    } else {
+      await db.words.add({
+        id: `${l}#x`,
+        lemma: l,
+        pos: 'x',
+        level: null,
+        ko: ko.trim(),
+        examples: example,
+        source: 'user',
+        status: 'new',
+        priority: -now,
+        addedAt: now,
+      })
+      setMsg(`「${l}」을 넣었습니다. 다음 학습에서 먼저 나옵니다.`)
+    }
+    setLemma('')
+    setKo('')
+    setSentence('')
+    void loadRecent()
+  }
+
+  return (
+    <div className="flex min-h-full flex-col">
+      <TopBar title="단어 추가" onBack={onExit} />
+      <form
+        className="flex flex-col gap-3 px-4"
+        onSubmit={(e) => {
+          e.preventDefault()
+          void save()
+        }}
+      >
+        <Input autoFocus autoCapitalize="none" autoCorrect="off" spellCheck={false} placeholder="영어 단어" value={lemma} onChange={(e) => setLemma(e.target.value)} className="font-word text-lg" />
+        <Input placeholder="한글 뜻 (나중에 채워도 됨)" value={ko} onChange={(e) => setKo(e.target.value)} />
+        <Textarea placeholder="만난 문장 (Arno 지문에서 복사해 붙여 넣기)" value={sentence} onChange={(e) => setSentence(e.target.value)} className="font-word" />
+        <Button size="lg" type="submit" disabled={!lemma.trim()}>
+          넣기
+        </Button>
+        {msg && <p className="text-sm text-success">{msg}</p>}
+      </form>
+      <div className="mt-6 flex flex-col gap-2 px-4 pb-8">
+        <p className="text-sm font-semibold text-muted-foreground">최근 넣은 단어</p>
+        {recent.length === 0 && <p className="text-sm text-muted-foreground">아직 없습니다.</p>}
+        {recent.map((w) => (
+          <div key={w.id} className="flex items-baseline justify-between gap-3 rounded-md border bg-card px-3 py-2">
+            <span className="font-word font-semibold">{w.lemma}</span>
+            <span className="truncate text-sm text-muted-foreground">{w.ko || '뜻 없음'}</span>
+          </div>
+        ))}
+      </div>
+    </div>
+  )
+}
