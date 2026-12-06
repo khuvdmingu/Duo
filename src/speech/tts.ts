@@ -1,5 +1,6 @@
 import { Capacitor } from '@capacitor/core'
 import { TextToSpeech } from '@capacitor-community/text-to-speech'
+import { naturalUrl, playNatural, stopNatural } from './natural'
 
 /**
  * 발음 읽어 주기.
@@ -198,4 +199,34 @@ class NativeSpeaker implements Speaker {
   }
 }
 
-export const speaker: Speaker = Capacitor.isNativePlatform() ? new NativeSpeaker() : new WebSpeaker()
+const base: Speaker = Capacitor.isNativePlatform() ? new NativeSpeaker() : new WebSpeaker()
+
+/** 자연스러운 발음(Kokoro 로 미리 만든 음성)을 쓸지. 설정 「자연스러운 발음」 (영국식을 고르면 폰 음성) */
+let natural = true
+export function setNatural(on: boolean) {
+  natural = on
+}
+
+/** 미리 만든 음성이 있으면 그걸, 없으면 폰 음성으로 */
+export const speaker: Speaker = {
+  available: () => true,
+  async speak(text: string, rate = 0.9) {
+    if (natural && accent !== 'gb') {
+      base.stop()
+      const url = await naturalUrl(text)
+      if (url && (await playNatural(url, rate, volume))) return
+    }
+    return base.speak(text, rate)
+  },
+  speakKo: (text, rate) => {
+    stopNatural()
+    return base.speakKo(text, rate)
+  },
+  stop() {
+    stopNatural()
+    base.stop()
+  },
+  voices: () => base.voices(),
+  setVoice: (name) => base.setVoice(name),
+  configure: (o) => base.configure(o),
+}

@@ -103,15 +103,8 @@ console.log('웹 아이콘 4개를 public/ 에 썼습니다.')
 // 안드로이드 앱 아이콘 (android/ 가 있을 때만)
 const res = new URL('../android/app/src/main/res/', import.meta.url)
 if (fs.existsSync(res)) {
-  const dens = { mdpi: 1, hdpi: 1.5, xhdpi: 2, xxhdpi: 3, xxxhdpi: 4 }
-  for (const [d, k] of Object.entries(dens)) {
-    const dir = new URL(`mipmap-${d}/`, res)
-    fs.mkdirSync(dir, { recursive: true })
-    fs.writeFileSync(new URL('ic_launcher.png', dir), render(Math.round(48 * k), { rounded: true, scale: 1 }))
-    fs.writeFileSync(new URL('ic_launcher_round.png', dir), render(Math.round(48 * k), { circle: true, scale: 0.9 }))
-    // 적응형 아이콘 앞면: 108dp 중 가운데 66dp 안전 영역에 글자를 둔다
-    fs.writeFileSync(new URL('ic_launcher_foreground.png', dir), render(Math.round(108 * k), { scale: 0.62, transparent: true }))
-  }
+  // 홈 화면 아이콘(ic_launcher*)은 12/7부터 scripts/app-icons.py 가 만든다 (키위·Clawd 4종, 설정에서 바꾸기).
+  // 여기서는 바탕색과 알림 아이콘만.
   fs.writeFileSync(
     new URL('values/ic_launcher_background.xml', res),
     `<?xml version="1.0" encoding="utf-8"?>

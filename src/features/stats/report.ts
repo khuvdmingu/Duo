@@ -45,7 +45,7 @@ export async function buildStudyReport(): Promise<string> {
   L.push('## 목표·설정')
   L.push(`- 시험 ${s.examDate}, 목표 DET ${s.targetScore} / 단기 목표 ${s.goalDate}까지 ${s.goalLevels.join('·')} ${Math.round(s.goalRatio * 100)}%`)
   L.push(`- 복습 단어 비율 ${({ normal: '일반(새 단어 최소 25%)', custom: `직접(복습 ${Math.round((s.reviewRatio ?? 0.6) * 100)}%)`, reviewOnly: '복습만', reviewFirst: '복습 위주(새 단어 = 목표 − 오늘 복습)' } as const)[s.reviewMode ?? 'normal']} · 새 단어 난이도 ${({ easy: '쉬운 쪽부터', normal: '섞어서', hard: '어려운 쪽부터' } as const)[s.newDifficulty ?? 'normal']}`)
-  L.push(`- 하루 새 단어 ${s.dailyNewMode === 'auto' ? '자동' : `직접 ${s.dailyNew}개`} · 한 바퀴 ${s.roundSize}개 · 빈칸 힌트 ${({ det: 'DET 형식', length: '글자 수', none: '숨김' } as const)[s.clozeHint] ?? s.clozeHint} · 넘기기 ${({ swipe: '스와이프', buttons: '버튼', slider: '슬라이더' } as const)[s.inputStyle] ?? s.inputStyle} · 알림 ${s.reminderOn ? '켬' : '끔'} · 소리 ${s.muted ? '끔' : '켬'}`)
+  L.push(`- 하루 새 단어 ${s.dailyNewMode === 'auto' ? '자동' : `직접 ${s.dailyNew}개`} · 한 바퀴 ${s.roundSize}개 · 빈칸 힌트 ${({ det: 'DET 형식', length: '글자 수', none: '숨김' } as const)[s.clozeHint] ?? s.clozeHint} · 넘기기 ${({ swipe: '스와이프', buttons: '버튼', both: '버튼 + 스와이프', slider: '슬라이더' } as const)[s.inputStyle] ?? s.inputStyle} · 알림 ${s.reminderOn ? '켬' : '끔'} · 소리 ${s.muted ? '끔' : '켬'}`)
   L.push('')
 
   // ---- 지금 수준 ----

@@ -1,6 +1,7 @@
 import { createContext, useContext, useEffect, useState } from 'react'
-import { Bell, CalendarDays, CloudSun, Smile, FastForward, Flag, Gauge, Globe, GraduationCap, Hand, Layers, Lightbulb, Mic, Music, PenLine, Percent, Repeat, RotateCcw, ShieldCheck, Sparkles, SpellCheck, Target, Vibrate, Volume2, VolumeX, type LucideIcon } from 'lucide-react'
+import { Bell, CalendarDays, ChevronRight, CloudSun, Smile, FastForward, Flag, Gauge, Globe, GraduationCap, Hand, Layers, Lightbulb, Mic, Music, PenLine, Percent, Repeat, RotateCcw, ShieldCheck, Sparkles, SpellCheck, Target, Vibrate, Volume2, VolumeX, type LucideIcon } from 'lucide-react'
 import { lines } from '@/components/Lines'
+import { Emoji } from '@/components/Emoji'
 import { Button } from '@/components/ui/button'
 import { speaker, type VoiceInfo } from '@/speech/tts'
 import { Input } from '@/components/ui/input'
@@ -10,6 +11,7 @@ import { LEVELS, type Level, type Settings } from '@/data/types'
 import { cn } from '@/lib/utils'
 import { getSettings } from '@/srs/session'
 import { BackupPanel } from './BackupPanel'
+import { ResetPanel } from './ResetPanel'
 import { cancelDailyReminder, remindersSupported, scheduleSlotReminders } from '@/native/reminder'
 import { applyAudioSettings } from '@/lib/audioSettings'
 import { GRADES, newWordLevelsText, studyLevelOfGrade } from '@/srs/grades'
@@ -23,7 +25,7 @@ import { KiwiStage } from '@/components/KiwiStage'
 /** 설명 보기 (말해보카 「도움말 보기」): 끄면 항목 아래 설명을 숨긴다 */
 const HelpOn = createContext(true)
 
-export function SettingsScreen({ onExit }: { onExit: () => void }) {
+export function SettingsScreen({ onExit, onGuide }: { onExit: () => void; onGuide?: () => void }) {
   const [s, setS] = useState<Settings | null>(null)
 
   useEffect(() => {
@@ -205,12 +207,13 @@ export function SettingsScreen({ onExit }: { onExit: () => void }) {
           </div>
         </Field>
         <Toggle icon={SpellCheck} label="틀린 철자 보기" hint="빈칸 문장·듣고 쓰기에서 틀리면, 내가 쓴 단어에서 정답과 다른 글자를 표시해요. 예: understadd – 정답과 1글자 달라요" on={s.showSpellDiff !== false} onChange={(v) => update({ showSpellDiff: v })} />
-        <Field icon={Sparkles} label="캐릭터" hint="홈·학습 화면과 위젯에서 노는 친구를 골라요. 위젯은 앱을 한 번 열면 바뀌어요.">
+        <Field icon={Sparkles} label="캐릭터" hint="홈·학습 화면과 위젯에서 노는 친구를 골라요. 「둘 다」면 키위와 Clawd가 같이 놀고, 위젯엔 날마다 번갈아 나와요. 위젯은 앱을 한 번 열면 바뀌어요.">
           <div className="flex gap-2">
             {(
               [
                 ['kiwi', '키위'],
                 ['clawd', 'Clawd'],
+                ['both', '둘 다'],
               ] as const
             ).map(([v, label]) => (
               <button
@@ -228,7 +231,7 @@ export function SettingsScreen({ onExit }: { onExit: () => void }) {
           <KiwiStage character={s.character ?? 'kiwi'} count={1} height={72} className="rounded-md bg-muted/40" />
         </Field>
         {appIconSupported() && (
-          <Field icon={Sparkles} label="앱 아이콘" hint="홈 화면 아이콘을 바꿔요. 바꾼 뒤 홈 화면에 둔 아이콘이 사라지면 앱 목록에서 다시 꺼내 놓아요.">
+          <Field icon={Sparkles} label="앱 아이콘" hint="홈 화면 아이콘을 바꿔요. 바꾼 뒤 홈 화면의 아이콘이 사라지면 앱 목록에서 다시 꺼내 놓으세요.">
             <div className="grid grid-cols-4 gap-2">
               {APP_ICONS.map((ic) => {
                 const on = (s.appIcon ?? 'kiwi1') === ic.id
@@ -316,15 +319,15 @@ export function SettingsScreen({ onExit }: { onExit: () => void }) {
             </select>
           )}
         </Field>
-        <Field icon={Hand} label="넘기기 방식" hint="스와이프는 오른쪽이 안다, 왼쪽이 모른다, 위가 겨우예요. 버튼은 오른쪽 아래에 세로로 놓여요. 슬라이더는 0~100으로 채점해요.">
-          <div className="flex gap-2">
-            {(['swipe', 'buttons', 'slider'] as const).map((m) => (
+        <Field icon={Hand} label="넘기기 방식" hint="스와이프는 오른쪽이 안다, 왼쪽이 모른다, 위가 겨우예요. 버튼은 오른쪽 아래에 세로로 놓여요. 버튼+스와이프는 버튼도 보이고 카드를 밀어도 돼요. 슬라이더는 0~100으로 채점해요.">
+          <div className="grid grid-cols-2 gap-2">
+            {(['swipe', 'buttons', 'both', 'slider'] as const).map((m) => (
               <button
                 key={m}
                 onClick={() => update({ inputStyle: m })}
-                className={cn('h-10 flex-1 rounded-md border text-sm font-semibold', s.inputStyle === m ? 'border-primary bg-secondary text-secondary-foreground' : 'text-muted-foreground')}
+                className={cn('h-10 rounded-md border text-sm font-semibold', s.inputStyle === m ? 'border-primary bg-secondary text-secondary-foreground' : 'text-muted-foreground')}
               >
-                {{ swipe: '스와이프', buttons: '버튼', slider: '슬라이더' }[m]}
+                {{ swipe: '스와이프', buttons: '버튼', both: '버튼 + 스와이프', slider: '슬라이더' }[m]}
               </button>
             ))}
           </div>
@@ -342,6 +345,7 @@ export function SettingsScreen({ onExit }: { onExit: () => void }) {
             </div>
           </Field>
         )}
+        <Toggle icon={Sparkles} label="자연스러운 발음" hint="오픈소스 음성 모델(Kokoro)로 미리 만든, 사람 목소리 같은 발음을 들려줘요. 미국식이에요. 음성이 없는 단어·문장이나 영국식을 골랐을 땐 아래 폰 음성으로 읽어요." on={s.naturalVoice !== false} onChange={(v) => update({ naturalVoice: v })} />
         <Field icon={Mic} label="발음 음성" hint="폰에 있는 영어 음성을 자연스러운 순서로 보여 줘요. 「자동」은 가장 자연스러운 음성을 골라요.">
           <VoicePicker value={s.voiceName} rate={s.speechRate} onChange={(v) => update({ voiceName: v })} />
         </Field>
@@ -382,6 +386,20 @@ export function SettingsScreen({ onExit }: { onExit: () => void }) {
         <Toggle icon={VolumeX} label="소리 끄고 시작하기" hint="효과음과 자동 발음을 끈 채로 시작해요. 학습 화면 위 스피커 단추로 언제든 켜고 끌 수 있어요." on={!!s.muted} onChange={(v) => update({ muted: v })} />
         <Field icon={ShieldCheck} label="학습 기록 백업" hint="기록은 이 기기에만 저장돼요.">
           <BackupPanel onRestored={() => void getSettings().then(setS)} />
+        </Field>
+        {/* 정보 */}
+        {onGuide && (
+          <button onClick={onGuide} className="flex items-center gap-3 rounded-lg border bg-card px-4 py-3 text-left active:scale-[0.99]">
+            <Emoji name="brain" className="size-9" />
+            <span className="flex flex-1 flex-col">
+              <span className="text-[15px] font-semibold">학습 알고리즘 알아보기</span>
+              <span className="text-[13px] text-muted-foreground">언제 어떤 카드가 나오는지 쉽게 풀었어요</span>
+            </span>
+            <ChevronRight className="size-5 text-muted-foreground" />
+          </button>
+        )}
+        <Field icon={RotateCcw} label="공부 기록 되돌리기" hint="고른 기간에 한 공부를 없던 일로 해요. 그때 처음 배운 단어는 다시 새 단어가 되고, 전부터 배우던 단어는 남은 기록으로 복습 날짜를 다시 계산해요.">
+          <ResetPanel />
         </Field>
       </div>
       </HelpOn.Provider>

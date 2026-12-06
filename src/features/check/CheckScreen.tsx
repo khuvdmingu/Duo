@@ -6,6 +6,7 @@ import { TimerBar, TopBar } from '@/components/TopBar'
 import { Emoji } from '@/components/Emoji'
 import { Eye } from 'lucide-react'
 import { PosTag } from '@/features/study/WordDetail'
+import { StudyBuddy, type BuddyPos, type BuddyReact, type BuddyShow } from '@/components/StudyBuddy'
 import { MeaningCheck, pickForCheck, type MeaningCheckResult } from './MeaningCheck'
 import type { Word } from '@/data/types'
 import { computeRank, type Rank } from '@/srs/rank'
@@ -66,6 +67,10 @@ export function CheckScreen({ mode, onExit, onDecisions }: { mode: Mode; onExit:
   const [flipped, setFlipped] = useState(false)
   useEffect(() => setFlipped(false), [i])
   const selfGrade = mode === 'screening'
+  // 거르기에도 떠 있는 친구 (설정 「학습 친구」): 맞았어요 → 폴짝, 틀렸어요·모름 → 깜짝
+  const [buddy, setBuddy] = useState<BuddyReact | undefined>()
+  const [buddyPos, setBuddyPos] = useState<BuddyPos>('top')
+  const [buddyShow, setBuddyShow] = useState<BuddyShow>('always')
 
   useEffect(() => {
     let stale = false
@@ -75,6 +80,8 @@ export function CheckScreen({ mode, onExit, onDecisions }: { mode: Mode; onExit:
       const list = mode === 'placement' ? await buildPlacement() : await buildScreening(s)
       if (stale) return
       setInputStyle(s.inputStyle)
+      setBuddyPos(s.buddyPos ?? 'top')
+      setBuddyShow(s.buddyShow ?? 'always')
       setItems(list)
     })()
     return () => {
@@ -97,6 +104,19 @@ export function CheckScreen({ mode, onExit, onDecisions }: { mode: Mode; onExit:
       if (!items || i >= items.length) return
       const next = [...answers, { item: items[i], yes, ms: performance.now() - shownAt.current }]
       setAnswers(next)
+      if (selfGrade) {
+        const say = (xs: string[]) => xs[Math.floor(Math.random() * xs.length)]
+        // 연속으로 「맞았어요」면 춤
+        let run = 0
+        for (let k = next.length - 1; k >= 0 && next[k].yes; k--) run++
+        setBuddy(
+          yes
+            ? run >= 5 && run % 5 === 0
+              ? { pool: 'combo', id: Date.now(), text: `🔥 ${run}개 연속 앎!` }
+              : { pool: 'cheer', id: Date.now(), text: say(['🎉 알고 있었네요', '👍 하나 빼요', '✨ 이건 통과', '😎 쉽죠?']) }
+            : { pool: 'sorry', id: Date.now(), text: say(['📌 외울 단어로', '🙂 괜찮아요', '📚 곧 배워요']) },
+        )
+      }
       if (i + 1 >= items.length) {
         // 안다고 한 단어가 3개 넘으면 10개까지 뜻을 확인하고 끝낸다
         const known = next.filter((a) => a.item.real && a.yes && a.item.word).map((a) => a.item.word!)
@@ -176,14 +196,17 @@ export function CheckScreen({ mode, onExit, onDecisions }: { mode: Mode; onExit:
     const w = item.word
     return (
       <div className="flex min-h-full flex-col">
+        <StudyBuddy pos={buddyPos} show={buddyShow} react={buddy} />
         <TopBar title={copy.title} onBack={onExit} right={<span className="pr-3 text-sm text-muted-foreground">{Math.min(i + 1, items!.length)} / {items!.length}</span>} />
+        {/* 위 가운데 친구의 칩이 진행 막대를 가리지 않게 */}
+        {buddyPos === 'top' && buddyShow === 'always' && <div aria-hidden className="h-5 shrink-0" />}
         <div className="px-4">
           <Progress value={i / items!.length} />
         </div>
         <SwipeCard
           key={i}
-          // 맞았어요·틀렸어요는 눌러서 고르게 (단추가 늘 보이게)
-          mode="buttons"
+          // 맞았어요·틀렸어요는 단추가 늘 보이게. 스와이프를 쓰던 사람은 밀어도 되게
+          mode={inputStyle === 'swipe' || inputStyle === 'both' ? 'both' : 'buttons'}
           enabled={flipped}
           onTap={() => setFlipped(true)}
           labels={{ left: '틀렸어요', right: '맞았어요' }}

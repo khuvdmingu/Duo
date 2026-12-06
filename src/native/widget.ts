@@ -22,7 +22,7 @@ export interface WidgetPayload {
   /** 밀린 복습 (복습일이 오늘 이전인 카드) */
   overdue?: number
   /** 위젯 캐릭터: kiwi · clawd */
-  character?: 'kiwi' | 'clawd'
+  character?: 'kiwi' | 'clawd' | 'both'
 }
 
 interface WidgetBridge {

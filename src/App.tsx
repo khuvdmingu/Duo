@@ -5,6 +5,7 @@ import { AddWord } from '@/features/add/AddWord'
 import { CheckScreen } from '@/features/check/CheckScreen'
 import { Home, type Screen } from '@/features/home/Home'
 import { SettingsScreen } from '@/features/settings/SettingsScreen'
+import { GuideScreen } from '@/features/guide/GuideScreen'
 import { StatsScreen } from '@/features/stats/StatsScreen'
 import { WordsScreen } from '@/features/words/WordsScreen'
 import { DecisionsScreen } from '@/features/words/DecisionsScreen'
@@ -73,7 +74,9 @@ export default function App() {
     case 'add':
       return <AddWord onExit={home} />
     case 'settings':
-      return <SettingsScreen onExit={home} />
+      return <SettingsScreen onExit={home} onGuide={() => setScreen('guide')} />
+    case 'guide':
+      return <GuideScreen onExit={() => setScreen('settings')} />
     case 'stats':
       return <StatsScreen onExit={home} onRank={() => setScreen('rank')} onMeasure={() => setScreen('placement')} />
     case 'words':

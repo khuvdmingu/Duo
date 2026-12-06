@@ -21,7 +21,7 @@ export function HelpSheet({ title, children, onClose }: { title: string; childre
       <div
         role="dialog"
         aria-label={title}
-        className="sheet-in flex max-h-[80vh] w-full max-w-[440px] flex-col gap-4 overflow-y-auto rounded-t-[38px] border-t bg-card px-5 pt-6 pb-[max(20px,calc(env(safe-area-inset-bottom)+12px))] text-[14px] leading-6 break-keep"
+        className="sheet-in flex max-h-[80vh] w-full max-w-[440px] flex-col gap-4 overflow-y-auto rounded-t-[38px] border-t bg-card px-5 pt-6 pb-sheet text-[14px] leading-6 break-keep"
         onClick={(e) => e.stopPropagation()}
       >
         <h2 className="text-lg font-bold">{title}</h2>

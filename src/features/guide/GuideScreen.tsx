@@ -1,0 +1,186 @@
+import { useEffect, type ReactNode } from 'react'
+import { TopBar } from '@/components/TopBar'
+import { Emoji } from '@/components/Emoji'
+import { KiwiStage } from '@/components/KiwiStage'
+import { palText } from '@/components/clawd'
+import { lines } from '@/components/Lines'
+
+/*
+ * 정보 → 「학습 알고리즘 알아보기」: 앱이 언제·어떤 카드를 내는지 쉬운 말로.
+ * 숫자는 실제 설정과 같게 (srs/scheduler.ts 목표 기억률 90%·최대 365일, session.ts 잠금 풀기·자꾸 틀리는 단어 4번,
+ * Study.tsx 3연속 오답·6연속 정답, insights.ts 숙련도 30·120일). 바꾸면 여기도 고친다.
+ */
+export function GuideScreen({ onExit }: { onExit: () => void }) {
+  // 설정 화면의 스크롤 위치를 이어받지 않게 맨 위부터
+  useEffect(() => window.scrollTo(0, 0), [])
+  return (
+    <div className="flex min-h-full flex-col">
+      <TopBar title="학습 알고리즘 알아보기" onBack={onExit} />
+      <div className="flex flex-col gap-4 px-4 pb-10">
+        <div className="relative">
+          <KiwiStage count={2} pool="study" height={84} />
+        </div>
+        <p className="text-[15px] leading-7">
+          {lines(palText('이 앱은 「잊기 직전에 다시 보기」로 단어를 오래 남겨요. 키위가 그 원리를 하나씩 알려 줄게요.'))}
+        </p>
+
+        <Section emoji="brain" title="잊기 직전에 다시 보면 오래 남아요">
+          <p>{lines('새로 본 단어는 하루만 지나도 꽤 많이 잊어요. 그런데 잊을 듯할 때 다시 떠올리면, 다음엔 더 천천히 잊어요.')}</p>
+          <ForgettingCurve />
+          <p>{lines('그래서 복습할수록 간격이 점점 길어져요.')}</p>
+        </Section>
+
+        <Section emoji="calendar" title="다음 복습 날은 FSRS가 정해요">
+          <p>{lines('단어마다 「며칠 버틸 수 있는지(기억 안정도)」와 「얼마나 어려운지」를 기억해 둬요. 그리고 기억할 확률이 90%로 떨어질 즈음 다시 내요.')}</p>
+          <Ladder steps={['오늘', '1일', '3일', '1주', '3주', '2달']} />
+          <Note>예를 들면 이렇게 늘어나요. 실제 간격은 내 답에 따라 달라지고, 가장 길면 1년이에요.</Note>
+        </Section>
+
+        <Section emoji="bullseye" title="채점은 세 가지예요">
+          <Rows
+            rows={[
+              ['check-mark-button', '알았음', '간격이 크게 늘어요'],
+              ['light-bulb', '겨우', '간격이 조금만 늘어요. 힌트를 쓰면 맞혀도 여기까지예요'],
+              ['eyes', '몰랐음', '1분 뒤, 10분 뒤에 같은 학습 안에서 다시 나와요'],
+            ]}
+          />
+        </Section>
+
+        <Section emoji="seedling" title="새 단어는 이렇게 익혀요">
+          <Rows
+            rows={[
+              ['open-book', '① 훑기', '뜻을 가린 채 보고 「알 것 같아요 / 모르겠어요」를 골라요'],
+              ['memo', '② 떠올리기', '한 바퀴(20개)가 끝나면 섞어서 뜻을 떠올려요'],
+              ['headphone', '③ 쓰기·듣기', '뜻 카드를 처음 맞히면 다음 날부터 빈칸 문장·듣고 쓰기 카드가 열려요'],
+            ]}
+          />
+        </Section>
+
+        <Section emoji="high-voltage" title="지금 내 상태에 맞춰 골라요">
+          <p>{lines('3번 연달아 틀리면 숨 고르기로 쉬운 카드를 하나 내요. 6번 연달아 맞히면 어려운 카드로 도전해요.')}</p>
+          <p>{lines('같은 단어의 다른 카드는 하루에 하나만 내요. 몰아서 보면 금방 잊으니까요.')}</p>
+        </Section>
+
+        <Section emoji="fire" title="자꾸 틀리는 단어">
+          <p>{lines('한 단어를 4번 잊으면 「자꾸 틀리는 단어」로 알려 줘요. 연상 문장을 적거나 다른 예문을 보면 도움이 돼요.')}</p>
+        </Section>
+
+        <Section emoji="chart-increasing" title="숙련도 3단계">
+          <Rows
+            rows={[
+              ['seedling', '외우는 중', '다음 복습까지 30일 이하'],
+              ['gem-stone', '익숙해짐', '31~120일'],
+              ['trophy', '익힘', '121일 넘게 버텨요'],
+            ]}
+          />
+          <Note>복습 날을 넘기면 「재도전」으로 따로 모아 보여 줘요.</Note>
+        </Section>
+
+        <Section emoji="check-mark-button" title="아는 단어 거르기 · 어휘량 재기">
+          <p>{lines('거르기는 뜻을 떠올린 뒤 뒤집어서 직접 채점해요. 맞힌 단어만 빼고, 일주일 뒤 한 번 더 확인해요.')}</p>
+          <p>{lines('어휘량 재기엔 가짜 단어가 섞여 있어요. 가짜를 「안다」고 한 만큼 점수를 깎아 부풀림을 바로잡아요(Meara 방식).')}</p>
+        </Section>
+
+        <Section emoji="1st-place-medal" title="내 어휘 위치">
+          <p>{lines('아는 단어 수로 등급을 정하고(Milton & Alexiou, 2009), DET 응시자 중 몇 %쯤인지 보여 줘요. 7일마다 점검하면 오르거나 내려가요.')}</p>
+        </Section>
+
+        <Section emoji="bell" title="하루 몫과 시간대">
+          <p>{lines('목표일까지 남은 단어를 남은 날로 나눠 하루 몫을 정해요. 그걸 출근길·점심·퇴근길로 고르게 나눠요.')}</p>
+        </Section>
+
+        <Section emoji="wrapped-gift" title="앞으로: 나한테 맞춰지는 학습">
+          <p>{lines('답 기록이 1,000개쯤 쌓이면 FSRS를 내 기억 속도에 맞게 다시 맞출 거예요. 공부가 잘 되는 시간대나 지치는 지점 같은 내 학습 패턴도 보여 드릴게요.')}</p>
+          <Note>기록은 이 폰 안에서만 쓰고 밖으로 보내지 않아요.</Note>
+        </Section>
+      </div>
+    </div>
+  )
+}
+
+function Section({ emoji, title, children }: { emoji: string; title: string; children: ReactNode }) {
+  return (
+    <section className="flex flex-col gap-3 rounded-lg border bg-card px-4 py-4">
+      <div className="flex items-center gap-3">
+        <Emoji name={emoji} className="size-9" />
+        <h2 className="text-[16px] font-bold">{title}</h2>
+      </div>
+      <div className="flex flex-col gap-3 text-[14px] leading-6 text-foreground/90">{children}</div>
+    </section>
+  )
+}
+
+function Note({ children }: { children: ReactNode }) {
+  return <p className="text-[12px] leading-5 text-muted-foreground">{children}</p>
+}
+
+function Rows({ rows }: { rows: [string, string, string][] }) {
+  return (
+    <div className="flex flex-col gap-2">
+      {rows.map(([e, k, v]) => (
+        <div key={k} className="flex items-start gap-3 rounded-md bg-muted/60 px-3 py-2">
+          <Emoji name={e} className="mt-0.5 size-6" />
+          <div className="flex flex-col">
+            <span className="text-[14px] font-semibold">{k}</span>
+            <span className="text-[13px] leading-5 text-muted-foreground">{v}</span>
+          </div>
+        </div>
+      ))}
+    </div>
+  )
+}
+
+/** 복습 간격 사다리 (예시) */
+function Ladder({ steps }: { steps: string[] }) {
+  return (
+    <div className="flex flex-wrap items-center gap-1.5">
+      {steps.map((s, i) => (
+        <span key={s} className="flex items-center gap-1.5">
+          {i > 0 && <span className="text-muted-foreground">→</span>}
+          <span className={i === 0 ? 'rounded-full bg-primary px-2.5 py-0.5 text-[12px] font-semibold text-primary-foreground' : 'rounded-full bg-secondary px-2.5 py-0.5 text-[12px] font-semibold text-secondary-foreground'}>{s}</span>
+        </span>
+      ))}
+    </div>
+  )
+}
+
+/** 잊는 곡선: 복습할 때마다 다시 100%로 오르고, 다음엔 더 천천히 떨어진다 */
+function ForgettingCurve() {
+  const W = 300
+  const H = 120
+  const x = (d: number) => 24 + (d / 30) * (W - 36)
+  const y = (r: number) => 12 + (1 - r) * (H - 36)
+  // 복습 시점(일)과 그때마다 길어지는 안정도
+  const reviews = [0, 2, 7, 18]
+  const stab = [1.5, 5, 13, 40]
+  const segs = reviews.map((t0, i) => {
+    const t1 = reviews[i + 1] ?? 30
+    const pts: string[] = []
+    for (let t = t0; t <= t1 + 1e-9; t += 0.25) pts.push(`${x(t).toFixed(1)},${y(Math.pow(1 + (t - t0) / (9 * stab[i]), -1)).toFixed(1)}`)
+    return pts.join(' ')
+  })
+  return (
+    <svg viewBox={`0 0 ${W} ${H}`} className="w-full" role="img" aria-label="복습할수록 천천히 잊는 곡선">
+      <line x1={24} y1={y(0.9)} x2={W - 8} y2={y(0.9)} stroke="var(--warning)" strokeDasharray="4 4" strokeWidth={1} opacity={0.7} />
+      <text x={W - 8} y={y(0.9) - 4} textAnchor="end" fontSize="10" fill="var(--warning)">
+        기억 90%
+      </text>
+      <line x1={24} y1={y(0)} x2={W - 8} y2={y(0)} stroke="var(--border)" strokeWidth={1} />
+      {segs.map((p, i) => (
+        <polyline key={i} points={p} fill="none" stroke="var(--primary)" strokeWidth={2.5} strokeLinecap="round" strokeLinejoin="round" />
+      ))}
+      {reviews.slice(1).map((t) => (
+        <g key={t}>
+          <line x1={x(t)} y1={y(1)} x2={x(t)} y2={y(0)} stroke="var(--primary)" strokeOpacity={0.2} strokeWidth={1} />
+          <circle cx={x(t)} cy={y(1)} r={3.5} fill="var(--primary)" />
+        </g>
+      ))}
+      <text x={24} y={H - 6} fontSize="10" fill="var(--muted-foreground)">
+        처음 본 날
+      </text>
+      <text x={W - 8} y={H - 6} textAnchor="end" fontSize="10" fill="var(--muted-foreground)">
+        한 달 뒤
+      </text>
+    </svg>
+  )
+}

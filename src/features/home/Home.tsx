@@ -1,8 +1,9 @@
+import { palText } from '@/components/clawd'
 import { useEffect, useState } from 'react'
 import { BarChart3, Bell, BookOpenCheck, ChevronRight, Download, Library, Settings as SettingsIcon, ShieldAlert } from 'lucide-react'
 import { Emoji } from '@/components/Emoji'
 import { lines } from '@/components/Lines'
-import { cheer, quoteOfDay } from '@/data/quotes'
+import { cheer, msToNextQuote, quoteNow } from '@/data/quotes'
 import { RankCard } from '@/features/rank/RankScreen'
 import { StartSheet } from '@/features/study/StartSheet'
 import { KiwiStage } from '@/components/KiwiStage'
@@ -30,7 +31,7 @@ import { AttendanceSheet, UpdatesSheet, checkAttendance, hasUnseenChanges, type 
 import { nextReading, readingProgress } from '@/features/reading/ReadingScreen'
 import { READINGS, type Reading } from '@/data/readings'
 
-export type Screen = 'home' | 'study' | 'placement' | 'screening' | 'add' | 'settings' | 'stats' | 'words' | 'decisions' | 'rank' | 'listen' | 'reading'
+export type Screen = 'home' | 'study' | 'placement' | 'screening' | 'add' | 'settings' | 'stats' | 'words' | 'decisions' | 'rank' | 'listen' | 'reading' | 'guide'
 
 interface HomeData {
   s: Settings
@@ -49,6 +50,8 @@ interface HomeData {
   /** 아직 거르지 않은 목표 단어 · 내가 넣은 단어 */
   unscreened: number
   mine: number
+  /** 밀린 복습 (복습일이 오늘 이전) */
+  overdue: number
   rank: Rank
   /** 오늘 읽을 지문과 읽은 수 */
   reading: { next: Reading; read: number }
@@ -65,6 +68,27 @@ export function Home({ go, onStudy, onQuick }: { go: (s: Screen) => void; onStud
   const [unseen, setUnseen] = useState(false)
   // 무대 날씨: 고른 도시의 지금 날씨 · 날마다 무작위 · 끄기 (설정)
   const [sw, setSw] = useState<StageWeather | null>(null)
+  // 무대 위 캐릭터 대사: 6초마다 다음 말, 무대를 누르면 바로 다음 말
+  const [sayAt, setSayAt] = useState(0)
+  // 홈에 올 때마다 맨 위 한마디(「키위도 졸린데 딱 10분만」 같은)를 다르게
+  const [openSeed] = useState(() => Math.floor(Math.random() * 1_000_000))
+  useEffect(() => {
+    const t = setInterval(() => setSayAt((n) => n + 1), 6000)
+    return () => clearInterval(t)
+  }, [])
+  // 한 줄(명언)이 1시간마다 바뀌니, 앱을 켜 둔 채여도 정시에 다시 그린다
+  const [, setHourTick] = useState(0)
+  useEffect(() => {
+    let t: ReturnType<typeof setTimeout>
+    const arm = () => {
+      t = setTimeout(() => {
+        setHourTick((n) => n + 1)
+        arm()
+      }, msToNextQuote())
+    }
+    arm()
+    return () => clearTimeout(t)
+  }, [])
 
   useEffect(() => {
     ;(async () => {
@@ -91,9 +115,10 @@ export function Home({ go, onStudy, onQuick }: { go: (s: Screen) => void; onStud
         if (w.source === 'user') mine++
       })
       const rank = await computeRank()
+      const overdue = await db.cards.where('due').below(startOfToday()).and((c) => c.unlocked === 1).count()
       const rd = await readingProgress()
       const reading = { next: nextReading(rd), read: Object.keys(rd).length }
-      setD({ s, goal, due, newToday, newTarget: nt.value, tooMuch: nt.tooMuch, days, best, lastPlacement: placements.at(-1) ?? null, backupDays, picked, unscreened, mine, rank, reading })
+      setD({ s, goal, due, newToday, newTarget: nt.value, tooMuch: nt.tooMuch, days, best, lastPlacement: placements.at(-1) ?? null, backupDays, picked, unscreened, mine, overdue, rank, reading })
       // 하루 처음이면 출석 도장, 새 업데이트 소식이 있으면 종에 점
       void checkAttendance(days).then((a) => a && setAtt(a))
       void hasUnseenChanges().then(setUnseen)
@@ -123,7 +148,7 @@ export function Home({ go, onStudy, onQuick }: { go: (s: Screen) => void; onStud
         doneToday: !!days[dayKey()]?.done,
         best: Math.max(best, streakOf(days)),
         character: s.character ?? 'kiwi',
-        overdue: await db.cards.where('due').below(startOfToday()).and((c) => c.unlocked === 1).count(),
+        overdue,
       })
       void checkForUpdate().then(setUpdate)
       if (s.reminderOn) {
@@ -144,8 +169,8 @@ export function Home({ go, onStudy, onQuick }: { go: (s: Screen) => void; onStud
   const todayRatio = doneToday ? 1 : planned ? (today?.cards ?? 0) / planned : 0
   const goalRatio = d.goal.target ? d.goal.known / d.goal.target : 0
   const goalMonth = new Date(d.s.goalDate + 'T00:00:00')
-  const quote = quoteOfDay()
-  const c = cheer({ allDone: d.due === 0 && newLeft === 0, cardsToday: today?.cards ?? 0, streak, slot: slotAt()?.key ?? null })
+  const quote = quoteNow()
+  const c = cheer({ allDone: d.due === 0 && newLeft === 0, cardsToday: today?.cards ?? 0, streak, slot: slotAt()?.key ?? null, seed: openSeed })
   // 오늘 남은 새 단어를 남은 시간대(출근길·점심·퇴근길)에 고르게 나눈다
   const suggested = Math.ceil(newLeft / slotsLeftToday())
   const dayIndex = Math.floor((Date.now() - new Date().getTimezoneOffset() * 60_000) / 86_400_000)
@@ -196,8 +221,19 @@ export function Home({ go, onStudy, onQuick }: { go: (s: Screen) => void; onStud
           </figure>
           {/* 키위 무대: 오늘 몫을 다 했으면 셋이 축하, 아니면 대개 하나 (사흘에 한 번은 셋이 나들이). 누르면 폴짝 */}
           {/* 밤(22시~6시)엔 누워 자고, 날씨(고른 도시의 지금 날씨 또는 날마다 무작위)에 반응한다 */}
-          <div className="relative -mt-1">
-            <KiwiStage count={kiwiCount} mood={night ? 'doze' : c.kiwi} pool={night ? 'doze' : undefined} weather={weather} height={88} />
+          <div className="relative -mt-1" onPointerDown={() => setSayAt((n) => n + 1)}>
+            {/* 캐릭터 대사: 말풍선 없이 머리 위에 따라다님. 상황·시간대·날씨 응원과 쓴소리를 돌아가며 */}
+            <KiwiStage
+              count={kiwiCount}
+              mood={night ? 'doze' : c.kiwi}
+              pool={night ? 'doze' : undefined}
+              weather={weather}
+              height={96}
+              say={(() => {
+                const talk = stageLines({ due: d.due, overdue: d.overdue, newLeft, streak, missedYesterday: !d.days[dayKey(addDays(new Date(), -1))]?.cards, studiedToday: !!today?.cards, done: doneToday, night, hour: hourNow, weather, slot: slotAt()?.key ?? null })
+                return palText(talk[sayAt % talk.length])
+              })()}
+            />
             {!!sw?.label && (
               <span className="absolute top-1 right-1 flex items-center gap-1 rounded-full bg-card/70 px-2 py-0.5 text-[11px] text-muted-foreground backdrop-blur">
                 {weather === 'rain' ? <CloudRain className="size-3" /> : weather === 'snow' ? <Snowflake className="size-3" /> : <Wind className="size-3" />}
@@ -241,6 +277,16 @@ export function Home({ go, onStudy, onQuick }: { go: (s: Screen) => void; onStud
               </p>
               <p className="text-sm text-muted-foreground">{doneToday ? '오늘 목표를 채웠어요' : `시험까지 D-${daysUntil(d.s.examDate)}`}</p>
             </div>
+            {/* 복습 퀴즈만 바로 (새 단어 없이). 오른손 엄지 쪽 */}
+            <button
+              onClick={() => onStudy(0)}
+              disabled={d.due === 0}
+              className="ml-auto flex shrink-0 flex-col items-center gap-0.5 rounded-xl border px-3 py-2 text-[12px] font-semibold active:scale-[0.97] disabled:opacity-40"
+              aria-label={d.due ? `복습 퀴즈 ${d.due}장 바로 하기` : '오늘 복습할 카드가 없어요'}
+            >
+              <Emoji name="brain" className="size-7" />
+              {d.due ? `복습 ${d.due}` : '복습 끝'}
+            </button>
           </CardContent>
         </Card>
 
@@ -412,6 +458,34 @@ function QuickButton({ icon, label, sub, onClick }: { icon: React.ReactNode; lab
   )
 }
 
+/**
+ * 홈 무대 캐릭터 대사 (짧게, 이모지로 시작). 할 일 → 쓴소리 → 연속 학습 → 시간대·날씨 → 응원 순서로 모아 돌린다.
+ * 쓴소리는 사용자가 원해서 넣음(12/7): 밀린 복습·어제 쉰 날·늦게까지 안 한 날에만, 짧고 장난스럽게.
+ */
+function stageLines(o: { due: number; overdue: number; newLeft: number; streak: number; missedYesterday: boolean; studiedToday: boolean; done: boolean; night: boolean; hour: number; weather: string; slot: 'morning' | 'lunch' | 'evening' | null }): string[] {
+  const out: string[] = []
+  if (o.done) out.push('🎉 오늘 몫 끝!', '😎 오늘 정말 수고했어요')
+  else {
+    if (o.due) out.push(`🧠 복습 ${o.due}장 기다려요`)
+    if (o.newLeft) out.push(`🌱 새 단어 ${o.newLeft}개 남았어요`)
+  }
+  // 쓴소리
+  if (o.overdue) out.push(`😤 밀린 복습 ${o.overdue}장, 다 까먹겠어요`, '📉 미루면 다시 외워야 해요')
+  if (o.missedYesterday && !o.studiedToday) out.push('👀 어제 쉬었죠? 오늘은 꼭!', '🙄 핑계는 시험이 안 받아줘요')
+  if (!o.studiedToday && !o.done && o.hour >= 18) out.push('⏰ 오늘 아직 0장이에요', '📱 폰 볼 시간에 한 판!')
+  if (!o.done && !o.night) out.push('😑 구경만 하지 말고 눌러요')
+  out.push(o.streak ? `🔥 ${o.streak}일째 연속!` : '💪 오늘부터 다시 시작')
+  if (o.night) out.push('🌙 졸리면 1분만', '😴 자기 전 10분이 남아요')
+  else if (o.slot === 'morning') out.push('☕ 두 정거장이면 끝나요')
+  else if (o.slot === 'lunch') out.push('🍱 점심 먹고 딱 10분')
+  else if (o.slot === 'evening') out.push('🚇 퇴근길에 가볍게')
+  if (o.weather === 'rain') out.push('☔ 비 오는 날엔 한 판')
+  else if (o.weather === 'snow') out.push('⛄ 눈 와요! 따뜻하게 한 판')
+  else if (o.weather === 'wind') out.push('🍃 단어 날아가기 전에!')
+  out.push('✨ 한 번에 한 단어씩', '📚 오늘도 한 걸음', '👊 발목 잡히지 말자')
+  return out
+}
+
 /** 오늘 진행 링 */
 function Ring({ value, done }: { value: number; done: boolean }) {
   const r = 30
@@ -440,34 +514,83 @@ function Ring({ value, done }: { value: number; done: boolean }) {
   )
 }
 
-/** 최근 4주 학습 기록 (일~토). 끝낸 날 = 진한 칸, 조금 한 날 = 옅은 칸 */
+/** 그날까지 이어진 연속 학습 일수 (끝낸 날만) */
+function runOn(days: DayMap, d: Date): number {
+  let n = 0
+  while (days[dayKey(d)]?.done) {
+    n++
+    d = addDays(d, -1)
+  }
+  return n
+}
+
+/** 연속 학습 일수 이정표: 7일마다·30일·50일·100일 → 트로피 */
+const isMilestone = (n: number) => n > 0 && (n % 7 === 0 || n === 30 || n === 50 || n === 100)
+
+/**
+ * 최근 4주 학습 기록 (일~토). 칸마다 3D 아이콘:
+ * 끝낸 날 🔥 · 7일마다(이정표) 🏆 · 조금 한 날 🌱 · 오늘 아직 🎯(흐리게). 안 한 날은 빈칸 (꾸짖지 않음)
+ */
 function StreakGrid({ days }: { days: DayMap }) {
   const today = new Date()
   const end = addDays(today, 6 - today.getDay())
   const cells = Array.from({ length: 28 }, (_, i) => addDays(end, i - 27))
   return (
-    <div className="grid grid-cols-7 gap-2">
-      {['일', '월', '화', '수', '목', '금', '토'].map((w) => (
-        <span key={w} className="text-center text-[11px] text-muted-foreground">
-          {w}
+    <div className="flex flex-col gap-2">
+      <div className="grid grid-cols-7 gap-1.5">
+        {['일', '월', '화', '수', '목', '금', '토'].map((w) => (
+          <span key={w} className="text-center text-[11px] text-muted-foreground">
+            {w}
+          </span>
+        ))}
+        {cells.map((d) => {
+          const rec = days[dayKey(d)]
+          const future = d > today && dayKey(d) !== dayKey(today)
+          const isToday = dayKey(d) === dayKey(today)
+          const icon = future
+            ? null
+            : rec?.done
+              ? isMilestone(runOn(days, d))
+                ? 'trophy'
+                : 'fire'
+              : rec?.cards
+                ? 'seedling'
+                : isToday
+                  ? 'bullseye'
+                  : null
+          return (
+            <span
+              key={dayKey(d)}
+              title={dayKey(d)}
+              className={cn(
+                'relative flex h-10 items-center justify-center rounded-md',
+                future ? 'bg-transparent' : rec?.done ? 'bg-warning/25' : rec?.cards ? 'bg-warning/10' : 'bg-muted',
+                isToday && 'ring-2 ring-foreground/60',
+              )}
+            >
+              {icon ? (
+                <Emoji name={icon} className={cn('size-6', icon === 'bullseye' && 'opacity-40')} />
+              ) : (
+                !future && <span className="text-[10px] text-muted-foreground/50 tabular-nums">{d.getDate()}</span>
+              )}
+            </span>
+          )
+        })}
+      </div>
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-muted-foreground">
+        <span className="flex items-center gap-1">
+          <Emoji name="fire" className="size-3.5" /> 끝낸 날
         </span>
-      ))}
-      {cells.map((d) => {
-        const rec = days[dayKey(d)]
-        const future = d > today
-        const isToday = dayKey(d) === dayKey(today)
-        return (
-          <span
-            key={dayKey(d)}
-            title={dayKey(d)}
-            className={cn(
-              'h-6 rounded-md',
-              future ? 'bg-transparent' : rec?.done ? 'bg-warning' : rec?.cards ? 'bg-warning/30' : 'bg-muted',
-              isToday && 'ring-2 ring-foreground/60',
-            )}
-          />
-        )
-      })}
+        <span className="flex items-center gap-1">
+          <Emoji name="trophy" className="size-3.5" /> 7일마다
+        </span>
+        <span className="flex items-center gap-1">
+          <Emoji name="seedling" className="size-3.5" /> 조금 한 날
+        </span>
+        <span className="flex items-center gap-1">
+          <Emoji name="bullseye" className="size-3.5 opacity-60" /> 오늘
+        </span>
+      </div>
     </div>
   )
 }
