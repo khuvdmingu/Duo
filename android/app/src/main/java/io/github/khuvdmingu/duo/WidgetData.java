@@ -18,6 +18,7 @@ import org.json.JSONObject;
  */
 final class WidgetData {
     static final String PREFS = "duo_widget";
+    static final String EXTRA_SCREEN = "duo_screen";
 
     private WidgetData() {}
 
@@ -28,6 +29,13 @@ final class WidgetData {
     static void save(Context c, String json) {
         // 새 단어 목록이 오면 뜻 가리기부터 다시
         prefs(c).edit().putString("data", json).putBoolean("revealed", false).apply();
+    }
+
+    /** 키위 · Clawd 중 고른 캐릭터만 보이게 (두 장면 묶음이 같은 자리에 있다) */
+    static void bindCharacter(RemoteViews v, JSONObject d) {
+        boolean clawd = "clawd".equals(d.optString("character", "kiwi"));
+        v.setViewVisibility(R.id.w_kiwi, clawd ? android.view.View.GONE : android.view.View.VISIBLE);
+        v.setViewVisibility(R.id.w_clawd, clawd ? android.view.View.VISIBLE : android.view.View.GONE);
     }
 
     static JSONObject load(Context c) {
@@ -77,8 +85,15 @@ final class WidgetData {
 
     /** 위젯을 누르면 앱 열기 */
     static PendingIntent openApp(Context c) {
+        return openScreen(c, null);
+    }
+
+    /** 앱을 열고 바로 그 화면으로 (study · quick · reading · listen) */
+    static PendingIntent openScreen(Context c, String screen) {
         Intent i = new Intent(c, MainActivity.class);
-        i.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
-        return PendingIntent.getActivity(c, 0, i, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
+        i.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+        if (screen != null) i.putExtra(EXTRA_SCREEN, screen);
+        int code = screen == null ? 0 : 10 + Math.abs(screen.hashCode() % 1000);
+        return PendingIntent.getActivity(c, code, i, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
     }
 }

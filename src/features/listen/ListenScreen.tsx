@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button'
 import { Progress } from '@/components/ui/progress'
 import { TopBar } from '@/components/TopBar'
 import { Emoji } from '@/components/Emoji'
+import { lines } from '@/components/Lines'
 import { KiwiStage } from '@/components/KiwiStage'
 import { db } from '@/db/db'
 import type { Word } from '@/data/types'
@@ -196,7 +197,7 @@ export function ListenScreen({ onExit }: { onExit: () => void }) {
         ) : !w ? (
           <>
             <Emoji name="headphone" className="size-20" />
-            <p className="text-[15px] text-muted-foreground">{meta.empty}</p>
+            <p className="text-[15px] text-muted-foreground">{lines(meta.empty)}</p>
           </>
         ) : ended ? (
           <>

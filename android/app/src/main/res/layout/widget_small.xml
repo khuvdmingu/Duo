@@ -87,4 +87,10 @@
         android:layout_width="52dp"
         android:layout_height="44dp"
         android:layout_marginStart="4dp" />
+
+    <include
+        layout="@layout/widget_clawd"
+        android:layout_width="52dp"
+        android:layout_height="44dp"
+        android:layout_marginStart="4dp" />
 </LinearLayout>

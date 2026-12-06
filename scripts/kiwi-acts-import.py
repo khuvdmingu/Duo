@@ -62,6 +62,8 @@ def read_meta():
 # 그림 안에 다리가 그려진 동작 (코드 다리와 겹치지 않게 legs: false). 돌·두루마리 소품이 붙은 동작(tapnote·restnote·longing·lettertrace)과
 # 배를 드러낸 onback 은 앱에 안 어울려 뺐다
 LEGGED = {'sidenap', 'sit', 'legstretch', 'onefoot', 'march', 'footscratch', 'loll', 'belly'}
+# 누운 동작은 다리를 아예 지운다 (12/7 사용자: 「누울 때 다리 지우고」) — 서 있는 동작은 다리 색만 맞춘다
+LYING = {'sidenap', 'loll', 'belly'}
 
 LEG = (232, 151, 46)
 LH, LS, LV = colorsys.rgb_to_hsv(*[c / 255 for c in LEG])
@@ -97,6 +99,37 @@ def recolor(im):
                 px[x, y] = (int(nr * 255), int(ng * 255), int(nb * 255), a)
 
 
+def erase_legs(im):
+    """빨간 다리를 지운다: 순수 빨강을 찾고, 그 둘레 2px 안의 붉은 가장자리까지 투명하게"""
+    px = im.load()
+    W, H = im.size
+    core = set()
+    for y in range(H):
+        for x in range(W):
+            r, g, b, a = px[x, y]
+            if a < 20:
+                continue
+            h, s, v = colorsys.rgb_to_hsv(r / 255, g / 255, b / 255)
+            if (h < 0.03 or h > 0.97) and s > 0.7 and v > 0.5:
+                core.add((x, y))
+    edge = set()
+    for (x, y) in core:
+        for dy in range(-2, 3):
+            for dx in range(-2, 3):
+                q = (x + dx, y + dy)
+                if q in core or not (0 <= q[0] < W and 0 <= q[1] < H):
+                    continue
+                r, g, b, a = px[q]
+                if a < 20:
+                    continue
+                h, s, v = colorsys.rgb_to_hsv(r / 255, g / 255, b / 255)
+                if (h < 0.05 or h > 0.93) and s > 0.45:
+                    edge.add(q)
+    for q in core | edge:
+        px[q] = (0, 0, 0, 0)
+    return len(core), len(edge)
+
+
 def main():
     meta = read_meta()
     acts = json.load(open(JSON, encoding='utf-8'))
@@ -116,7 +149,9 @@ def main():
         if k in LEGGED:
             legs = False
             legged.append(k)
-        if red_pixels(half) > 0:
+        if k in LYING:
+            print('erase legs', k, erase_legs(half))
+        elif red_pixels(half) > 0:
             recolor(half)
         if sheet_mode:
             i = m['n'] // 2

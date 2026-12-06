@@ -1,5 +1,6 @@
 package io.github.khuvdmingu.duo;
 
+import com.getcapacitor.JSObject;
 import com.getcapacitor.Plugin;
 import com.getcapacitor.PluginCall;
 import com.getcapacitor.PluginMethod;
@@ -22,5 +23,15 @@ public class WidgetBridgePlugin extends Plugin {
         WidgetData.save(getContext(), json);
         WidgetData.refreshAll(getContext());
         call.resolve();
+    }
+
+    /** 위젯에서 누른 화면을 한 번 꺼내 간다 (없으면 빈 값) */
+    @PluginMethod
+    public void takeScreen(PluginCall call) {
+        String s = WidgetData.prefs(getContext()).getString("screen", "");
+        WidgetData.prefs(getContext()).edit().remove("screen").apply();
+        JSObject r = new JSObject();
+        r.put("screen", s);
+        call.resolve(r);
     }
 }

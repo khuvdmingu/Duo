@@ -4,6 +4,8 @@ import { Card, CardContent } from '@/components/ui/card'
 import { Progress } from '@/components/ui/progress'
 import { TimerBar, TopBar } from '@/components/TopBar'
 import { Emoji } from '@/components/Emoji'
+import { Eye } from 'lucide-react'
+import { PosTag } from '@/features/study/WordDetail'
 import { MeaningCheck, pickForCheck, type MeaningCheckResult } from './MeaningCheck'
 import type { Word } from '@/data/types'
 import { computeRank, type Rank } from '@/srs/rank'
@@ -36,9 +38,10 @@ const COPY: Record<Mode, { title: string; intro: string[] }> = {
   screening: {
     title: '아는 단어 거르기',
     intro: [
-      '목표 단어 중 이미 아는 단어를 빼는 단계예요. 뜻이 바로 떠오를 때만 「안다」를 누르세요.',
-      '「안다」고 한 단어는 며칠 뒤 뜻 카드로 한 번 확인해요. 틀리면 다시 배우는 단어로 돌아가요.',
-      '가짜 단어도 섞여 있어요.',
+      '목표 단어 중에 이미 아는 단어를 빼요.',
+      '단어를 보고 뜻을 먼저 떠올려요.\n그다음 카드를 뒤집어 뜻을 확인해요.',
+      '뜻이 맞았으면 「맞았어요」,\n틀렸으면 「틀렸어요」를 눌러요.\n아예 모르겠으면 「모름」을 눌러도 돼요.',
+      '맞힌 단어는 일주일 뒤 한 번 더 확인해요.',
     ],
   },
 }
@@ -59,6 +62,10 @@ export function CheckScreen({ mode, onExit, onDecisions }: { mode: Mode; onExit:
   const pendingAnswers = useRef<YesNoAnswer[]>([])
 
   const [inputStyle, setInputStyle] = useState<InputStyle>('swipe')
+  // 거르기: 뜻을 뒤집었나
+  const [flipped, setFlipped] = useState(false)
+  useEffect(() => setFlipped(false), [i])
+  const selfGrade = mode === 'screening'
 
   useEffect(() => {
     let stale = false
@@ -93,7 +100,8 @@ export function CheckScreen({ mode, onExit, onDecisions }: { mode: Mode; onExit:
       if (i + 1 >= items.length) {
         // 안다고 한 단어가 3개 넘으면 10개까지 뜻을 확인하고 끝낸다
         const known = next.filter((a) => a.item.real && a.yes && a.item.word).map((a) => a.item.word!)
-        const pick = pickForCheck(known, 10)
+        // 거르기는 뒤집어서 이미 확인했으니 4지선다 뜻 확인은 건너뛴다
+        const pick = selfGrade ? [] : pickForCheck(known, 10)
         if (pick.length >= 3) {
           pendingAnswers.current = next
           setCheckWords(pick)
@@ -101,13 +109,15 @@ export function CheckScreen({ mode, onExit, onDecisions }: { mode: Mode; onExit:
       }
       setI(i + 1)
     },
-    [answers, finish, i, items],
+    [answers, finish, i, items, selfGrade],
   )
 
   // 5초 타이머. 시간이 지나면 「모름」 처리 (DET 도 시간 초과는 오답)
   useEffect(() => {
     if (!started || !items || i >= items.length) return
     shownAt.current = performance.now()
+    // 거르기는 천천히 떠올려도 된다 (시간 제한 없음)
+    if (selfGrade) return
     setLeft(TIME_LIMIT_MS)
     const t = setInterval(() => {
       const l = TIME_LIMIT_MS - (performance.now() - shownAt.current)
@@ -144,7 +154,7 @@ export function CheckScreen({ mode, onExit, onDecisions }: { mode: Mode; onExit:
         <TopBar title={copy.title} onBack={onExit} />
         <div className="flex flex-1 flex-col gap-4 px-4 pt-4">
           {copy.intro.map((t) => (
-            <p key={t} className="text-[15px] leading-relaxed text-muted-foreground">
+            <p key={t} className="text-[15px] leading-relaxed whitespace-pre-line text-muted-foreground">
               {t}
             </p>
           ))}
@@ -162,6 +172,52 @@ export function CheckScreen({ mode, onExit, onDecisions }: { mode: Mode; onExit:
   }
 
   const item = items![Math.min(i, items!.length - 1)]
+  if (selfGrade && item.word) {
+    const w = item.word
+    return (
+      <div className="flex min-h-full flex-col">
+        <TopBar title={copy.title} onBack={onExit} right={<span className="pr-3 text-sm text-muted-foreground">{Math.min(i + 1, items!.length)} / {items!.length}</span>} />
+        <div className="px-4">
+          <Progress value={i / items!.length} />
+        </div>
+        <SwipeCard
+          key={i}
+          // 맞았어요·틀렸어요는 눌러서 고르게 (단추가 늘 보이게)
+          mode="buttons"
+          enabled={flipped}
+          onTap={() => setFlipped(true)}
+          labels={{ left: '틀렸어요', right: '맞았어요' }}
+          tones={{ left: 'outline', right: 'default' }}
+          onSwipe={(dir) => answer(dir === 'right')}
+          footer={
+            flipped ? undefined : (
+              <div className="flex gap-2">
+                <Button size="lg" variant="outline" className="flex-1" onClick={() => answer(false)}>
+                  모름
+                </Button>
+                <Button size="lg" className="flex-[2]" onClick={() => setFlipped(true)}>
+                  <Eye /> 뜻 보기
+                </Button>
+              </div>
+            )
+          }
+        >
+          <div className="flex flex-1 flex-col items-start justify-center gap-4 p-6">
+            <p className="font-word text-5xl font-bold tracking-wide">{w.lemma}</p>
+            {flipped ? (
+              <div className="card-in flex flex-col items-start gap-2">
+                <PosTag pos={w.pos} />
+                <p className="text-xl leading-8 font-semibold break-keep">{w.ko}</p>
+                <p className="text-sm text-muted-foreground">떠올린 뜻과 같았나요?</p>
+              </div>
+            ) : (
+              <p className="text-sm text-muted-foreground">뜻을 떠올린 다음 뒤집어 보세요</p>
+            )}
+          </div>
+        </SwipeCard>
+      </div>
+    )
+  }
   return (
     <div className="flex min-h-full flex-col">
       <TopBar title={copy.title} onBack={onExit} right={<span className="pr-3 text-sm text-muted-foreground">{Math.min(i + 1, items!.length)} / {items!.length}</span>} />
@@ -204,17 +260,21 @@ function PlacementDone({ r, rank, onExit }: { r: PlacementResult; rank: { before
         </Card>
         <p className="text-[15px] leading-relaxed">
           <b>{r.startLevel}</b> 단어부터 시작해요.
-          {r.estimatedWords !== null && <> 추정 어휘량은 Oxford 5000 기준 약 <b>{r.estimatedWords.toLocaleString()}</b>개예요.</>}
+          {r.estimatedWords !== null && <><br />추정 어휘량은 Oxford 5000 기준 약 <b>{r.estimatedWords.toLocaleString()}</b>개예요.</>}
         </p>
         {r.meaningCheck && (
           <p className="text-sm text-muted-foreground">
-            안다고 한 단어 {r.meaningCheck.asked}개 중 뜻까지 맞힌 건 <b className="text-foreground">{r.meaningCheck.correct}개</b>예요. 그만큼 반영해서 계산했어요.
+            안다고 한 단어 {r.meaningCheck.asked}개 중 뜻까지 맞힌 건 <b className="text-foreground">{r.meaningCheck.correct}개</b>예요.
+            <br />
+            그만큼 반영해서 계산했어요.
           </p>
         )}
         {rank && <RankDelta before={rank.before} after={rank.after} />}
         <p className="text-sm text-muted-foreground">
-          가짜 단어를 안다고 한 비율은 {Math.round(r.falseAlarm * 100)}%예요. 이만큼 점수를 보정했어요.
-          {r.falseAlarm > 0.1 && ' 10%가 넘으니 다음엔 확실할 때만 「안다」를 눌러 보세요.'}
+          가짜 단어를 안다고 한 비율은 {Math.round(r.falseAlarm * 100)}%예요.
+          <br />
+          이만큼 점수를 보정했어요.
+          {r.falseAlarm > 0.1 && <><br />10%가 넘으니 다음엔 확실할 때만 「안다」를 눌러 보세요.</>}
         </p>
       </div>
       <div className="action-bar">
@@ -233,15 +293,19 @@ function ScreeningDone({ r, rank, onExit, onDecisions }: { r: ScreeningResult; r
       <div className="flex flex-1 flex-col gap-3 px-4 pt-4 text-[15px] leading-relaxed">
         <Emoji name="party-popper" className="size-20 self-center" />
         <p>
-          아는 단어 <b>{r.known}</b>개를 뺐고, 모르는 단어 <b>{r.unknown}</b>개는 학습 순서에 남겼어요.
+          맞힌 단어 <b>{r.known}</b>개는 아는 단어로 뺐어요.
+          <br />
+          틀리거나 모른 단어 <b>{r.unknown}</b>개는 학습 순서에 남겼어요.
         </p>
         <p className="text-muted-foreground">
-          뺀 단어는 {r.checkInDays}일 뒤 뜻 카드로 확인해요.
-          {r.falseAlarm > 0.1 && ` 가짜 단어를 ${Math.round(r.falseAlarm * 100)}% 안다고 해서 확인을 앞당겼어요.`}
+          뺀 단어는 {r.checkInDays}일 뒤 뜻 카드로 한 번 더 확인해요.
+          {r.falseAlarm > 0.1 && <><br />가짜 단어를 {Math.round(r.falseAlarm * 100)}% 안다고 해서 확인을 앞당겼어요.</>}
         </p>
         {r.asked ? (
           <p className="text-muted-foreground">
-            뜻 확인 {r.asked}개 중 <b className="text-foreground">{r.missed}개</b>는 뜻이 헷갈려서, 아는 단어로 빼지 않고 다음 학습에서 먼저 나오게 했어요.
+            뜻 확인 {r.asked}개 중 <b className="text-foreground">{r.missed}개</b>는 뜻이 헷갈려서 아는 단어로 빼지 않았어요.
+            <br />
+            다음 학습에서 먼저 나오게 했어요.
           </p>
         ) : null}
         {rank && <RankDelta before={rank.before} after={rank.after} />}

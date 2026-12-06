@@ -17,6 +17,11 @@
         android:layout_width="48dp"
         android:layout_height="40dp" />
 
+    <include
+        layout="@layout/widget_clawd"
+        android:layout_width="48dp"
+        android:layout_height="40dp" />
+
     <LinearLayout
         android:id="@+id/w_wordbox"
         android:layout_width="0dp"

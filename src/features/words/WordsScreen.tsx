@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Search, SlidersHorizontal, X } from 'lucide-react'
+import { lines } from '@/components/Lines'
 import { Button } from '@/components/ui/button'
 import { Input, Textarea } from '@/components/ui/input'
 import { TopBar } from '@/components/TopBar'
@@ -343,7 +344,8 @@ function WordSheet({ word, card, onClose }: { word: Word; card?: CardRow; onClos
       setMsg('원본이 없는 단어예요 (직접 넣은 단어).')
       return
     }
-    if (!window.confirm(`「${w.lemma}」의 뜻·예문을 원래대로 되돌릴까요? 고친 내용은 사라져요.`)) return
+    if (!window.confirm(`「${w.lemma}」의 뜻·예문을 원래대로 되돌릴까요?
+고친 내용은 사라져요.`)) return
     const next = { ...w, ...o, userEdited: false }
     await db.words.put(next)
     setW(next)
@@ -413,7 +415,7 @@ function WordSheet({ word, card, onClose }: { word: Word; card?: CardRow; onClos
             <Textarea value={ex} onChange={(e) => setEx(e.target.value)} className="font-word" />
             <label className="text-sm font-semibold">예문 해석</label>
             <Textarea value={exKo} onChange={(e) => setExKo(e.target.value)} />
-            {ex && !/\[.+\]/.test(ex) && <p className="text-xs text-warning">빈칸 문장 카드에 쓰려면 단어를 [대괄호]로 감싸 주세요. 예: {plainExample(ex).split(' ')[0]} …</p>}
+            {ex && !/\[.+\]/.test(ex) && <p className="text-xs text-warning">{lines('빈칸 문장 카드에 쓰려면 단어를 [대괄호]로 감싸 주세요.')}<br />예: {plainExample(ex).split(' ')[0]} …</p>}
           </div>
         )}
 
@@ -429,7 +431,7 @@ function WordSheet({ word, card, onClose }: { word: Word; card?: CardRow; onClos
               </>
             )}
           </p>
-          <p className="mt-1 text-xs text-muted-foreground">{KNOW_HELP[k]}</p>
+          <p className="mt-1 text-xs text-muted-foreground">{lines(KNOW_HELP[k])}</p>
           {cards.length > 0 && (
             <table className="mt-2 w-full text-xs tabular-nums">
               <thead className="text-muted-foreground">
@@ -460,7 +462,9 @@ function WordSheet({ word, card, onClose }: { word: Word; card?: CardRow; onClos
           )}
           {card && (
             <p className="mt-1 text-xs text-muted-foreground">
-              뜻 카드 안정도가 {KNOWN_STABILITY_DAYS}일을 넘으면 아는 단어로 쳐요. 마지막 복습 {fmtDate(card.fsrs.lastReviewAt)}
+              뜻 카드 안정도가 {KNOWN_STABILITY_DAYS}일을 넘으면 아는 단어로 쳐요.
+              <br />
+              마지막 복습 {fmtDate(card.fsrs.lastReviewAt)}
             </p>
           )}
           {cards.some((c) => c.unlocked === 1) && w.status !== 'suspended' && (
@@ -486,7 +490,7 @@ function WordSheet({ word, card, onClose }: { word: Word; card?: CardRow; onClos
           )}
         </div>
 
-        {msg && <p className="text-sm text-success">{msg}</p>}
+        {msg && <p className="text-sm text-success">{lines(msg)}</p>}
       </div>
       <div className="action-bar flex flex-col gap-2">
         {editing ? (

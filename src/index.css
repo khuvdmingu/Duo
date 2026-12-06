@@ -256,3 +256,16 @@ body {
   60% { transform: scale(1.12); opacity: 1; }
   100% { transform: scale(1); }
 }
+
+/* 한글 줄바꿈: 낱말 가운데서 끊지 않고(keep-all), 긴 영어는 넘치지 않게, 마지막 줄에 한 낱말만 남지 않게(pretty).
+   제목은 줄 길이를 고르게(balance). 문장마다 줄을 바꿀 땐 components/Lines 의 lines() 를 쓴다 */
+body {
+  word-break: keep-all;
+  overflow-wrap: break-word;
+  text-wrap: pretty;
+}
+h1,
+h2,
+h3 {
+  text-wrap: balance;
+}

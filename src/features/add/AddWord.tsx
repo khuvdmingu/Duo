@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Button } from '@/components/ui/button'
+import { lines } from '@/components/Lines'
 import { Input, Textarea } from '@/components/ui/input'
 import { TopBar } from '@/components/TopBar'
 import { db } from '@/db/db'
@@ -91,7 +92,7 @@ export function AddWord({ onExit }: { onExit: () => void }) {
         <Button size="lg" type="submit" disabled={!lemma.trim()}>
           넣기
         </Button>
-        {msg && <p className="text-sm text-success">{msg}</p>}
+        {msg && <p className="text-sm text-success">{lines(msg)}</p>}
       </form>
       <div className="mt-6 flex flex-col gap-2 px-4 pb-8">
         <p className="text-sm font-semibold text-muted-foreground">최근 넣은 단어</p>

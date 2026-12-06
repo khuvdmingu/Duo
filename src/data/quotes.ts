@@ -1,3 +1,5 @@
+import { palText } from '@/components/clawd'
+
 /*
  * 홈 맨 위 「오늘의 한 줄」: 날짜마다 하나씩 돌아가며 보여 준다.
  * 오래된 속담·격언만 쓴다 (출처가 불분명한 현대 인물 인용은 넣지 않음). 한글은 직접 옮김.
@@ -47,7 +49,7 @@ export function cheer(o: { allDone: boolean; cardsToday: number; streak: number;
   const h = o.hour ?? new Date().getHours()
   // 같은 말만 보지 않게 날짜마다 돌아가며 고른다
   const day = Math.floor(Date.now() / 86_400_000)
-  const one = (xs: string[]) => xs[day % xs.length]
+  const one = (xs: string[]) => palText(xs[day % xs.length])
   if (o.allDone) return { text: one(['오늘 몫 끝! 키위가 춤춰요', '다 했어요! 퇴근 도장 쾅', '오늘 숙제 끝, 내일 또 봐요']), kiwi: 'gladhop' }
   if (o.slot === 'morning')
     return { text: o.cardsToday ? '한 판 더? 아직 정거장 남았잖아요' : one(['출근길 한 판, 커피보다 빨라요', '지하철 두 정거장이면 끝나요', '출근 도장 찍고 가요']), kiwi: 'eager' }
@@ -65,7 +67,7 @@ export function comboLine(n: number): string {
   if (n === 3) return '🔥 3연속! 손 풀렸네요'
   if (n === 5) return '🔥 5연속! 오늘 좀 되는 날'
   if (n === 10) return '🔥 10연속! 단어들이 줄 서요'
-  if (n === 20) return '🔥 20연속! 키위가 놀랐어요'
+  if (n === 20) return palText('🔥 20연속! 키위가 놀랐어요')
   return `🔥 ${n}연속! 멈출 수가 없네요`
 }
 

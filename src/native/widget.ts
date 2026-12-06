@@ -17,12 +17,29 @@ export interface WidgetPayload {
   progress?: number
   /** 오늘 목표를 채웠나 (큰 위젯 단추 글) */
   doneToday?: boolean
+  /** 최고 연속 학습일 */
+  best?: number
+  /** 밀린 복습 (복습일이 오늘 이전인 카드) */
+  overdue?: number
+  /** 위젯 캐릭터: kiwi · clawd */
+  character?: 'kiwi' | 'clawd'
 }
 
 interface WidgetBridge {
   update(o: { json: string }): Promise<void>
+  takeScreen(): Promise<{ screen: string }>
 }
 const Bridge = registerPlugin<WidgetBridge>('WidgetBridge')
+
+/** 위젯 단추로 앱을 열었으면 그 화면 이름(study · quick · reading · listen)을 한 번 꺼낸다 */
+export async function takeWidgetScreen(): Promise<string> {
+  if (!Capacitor.isNativePlatform()) return ''
+  try {
+    return (await Bridge.takeScreen()).screen ?? ''
+  } catch {
+    return ''
+  }
+}
 
 export async function updateWidget(p: WidgetPayload): Promise<void> {
   if (!Capacitor.isNativePlatform()) return

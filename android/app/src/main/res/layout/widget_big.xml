@@ -69,6 +69,11 @@
             android:layout_width="104dp"
             android:layout_height="84dp" />
 
+        <include
+            layout="@layout/widget_clawd_show"
+            android:layout_width="104dp"
+            android:layout_height="84dp" />
+
         <TextView
             android:id="@+id/w_cheer"
             android:layout_width="0dp"
