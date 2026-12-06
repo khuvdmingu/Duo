@@ -164,18 +164,19 @@ export function SwipeCard({ children, onSwipe, mode, labels, tones = {}, enabled
           // 버튼형: 오른손 한 손으로 쓰기 좋게 오른쪽 아래에 세로로 쌓는다.
           // 엄지가 가장 쉽게 닿는 맨 아래가 「안다/알았음」, 위로 갈수록 「겨우」「모른다」
           // 세 버튼 모두 같은 높이(56px)·같은 폭, 앞에 아이콘
-          <div className="flex flex-col items-end gap-3">
-            <Button variant={tones.left ?? 'danger'} size="lg" className="w-48 justify-start" onClick={() => fly('left')}>
+          // 12/7: 내용을 덜 가리게 단추 높이 48·간격 8·폭 176 으로 줄임
+          <div className="flex flex-col items-end gap-2">
+            <Button variant={tones.left ?? 'danger'} size="lg" className="h-12 w-44 justify-start text-base" onClick={() => fly('left')}>
               {icons.left ?? <X />}
               {labels.left}
             </Button>
             {labels.up && (
-              <Button variant={tones.up ?? 'secondary'} size="lg" className="w-48 justify-start" onClick={() => fly('up')}>
+              <Button variant={tones.up ?? 'secondary'} size="lg" className="h-12 w-44 justify-start text-base" onClick={() => fly('up')}>
                 {icons.up ?? <Hourglass />}
                 {labels.up}
               </Button>
             )}
-            <Button variant={tones.right ?? 'success'} size="lg" className="w-48 justify-start" onClick={() => fly('right')}>
+            <Button variant={tones.right ?? 'success'} size="lg" className="h-12 w-44 justify-start text-base" onClick={() => fly('right')}>
               {icons.right ?? <Check />}
               {labels.right}
             </Button>
