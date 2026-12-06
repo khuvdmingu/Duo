@@ -17,6 +17,7 @@ import { sfx } from '@/lib/sfx'
 import { reviewCap } from '@/srs/session'
 import { cacheCharacter } from '@/components/clawd'
 import { CITIES } from '@/lib/weather'
+import { APP_ICONS, appIconSupported, setAppIcon } from '@/native/widget'
 import { KiwiStage } from '@/components/KiwiStage'
 
 /** 설명 보기 (말해보카 「도움말 보기」): 끄면 항목 아래 설명을 숨긴다 */
@@ -226,6 +227,29 @@ export function SettingsScreen({ onExit }: { onExit: () => void }) {
           </div>
           <KiwiStage character={s.character ?? 'kiwi'} count={1} height={72} className="rounded-md bg-muted/40" />
         </Field>
+        {appIconSupported() && (
+          <Field icon={Sparkles} label="앱 아이콘" hint="홈 화면 아이콘을 바꿔요. 바꾼 뒤 홈 화면에 둔 아이콘이 사라지면 앱 목록에서 다시 꺼내 놓아요.">
+            <div className="grid grid-cols-4 gap-2">
+              {APP_ICONS.map((ic) => {
+                const on = (s.appIcon ?? 'kiwi1') === ic.id
+                return (
+                  <button
+                    key={ic.id}
+                    onClick={() => {
+                      update({ appIcon: ic.id })
+                      void setAppIcon(ic.id)
+                    }}
+                    className={cn('flex flex-col items-center gap-1 rounded-md border p-2', on ? 'border-primary bg-secondary' : '')}
+                    aria-pressed={on}
+                  >
+                    <img src={`${import.meta.env.BASE_URL}icons/${ic.id}.webp`} alt="" className="size-14 rounded-[14px]" />
+                    <span className={cn('text-[11px] leading-tight', on ? 'font-semibold text-secondary-foreground' : 'text-muted-foreground')}>{ic.label}</span>
+                  </button>
+                )
+              })}
+            </div>
+          </Field>
+        )}
         <Field icon={Smile} label="학습 친구" hint="퀴즈를 풀 때 캐릭터가 떠서 응원해요. 맞히면 폴짝, 틀리면 깜짝 놀라요.">
           <div className="grid grid-cols-4 gap-2">
             {(

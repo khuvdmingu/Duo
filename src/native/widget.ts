@@ -28,8 +28,28 @@ export interface WidgetPayload {
 interface WidgetBridge {
   update(o: { json: string }): Promise<void>
   takeScreen(): Promise<{ screen: string }>
+  setIcon(o: { name: string }): Promise<void>
 }
 const Bridge = registerPlugin<WidgetBridge>('WidgetBridge')
+
+/** 앱 아이콘 바꾸기 (안드로이드만). 홈 화면에 둔 아이콘은 다시 놓아야 할 수 있다 */
+export const APP_ICONS = [
+  { id: 'kiwi1', label: '키위 머리띠' },
+  { id: 'kiwi4', label: '키위 번쩍' },
+  { id: 'clawd1', label: 'Clawd 머리띠' },
+  { id: 'clawd4', label: 'Clawd 번쩍' },
+] as const
+export type AppIcon = (typeof APP_ICONS)[number]['id']
+export const appIconSupported = () => Capacitor.getPlatform() === 'android'
+export async function setAppIcon(name: AppIcon): Promise<boolean> {
+  if (!appIconSupported()) return false
+  try {
+    await Bridge.setIcon({ name })
+    return true
+  } catch {
+    return false
+  }
+}
 
 /** 위젯 단추로 앱을 열었으면 그 화면 이름(study · quick · reading · listen)을 한 번 꺼낸다 */
 export async function takeWidgetScreen(): Promise<string> {

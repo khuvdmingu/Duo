@@ -138,6 +138,8 @@ export interface Settings {
   /** 학습 중 떠 있는 친구: 위치(위 가운데 · 오른쪽 위 · 왼쪽 아래 · 끄기)와 나오는 때(늘 · 반응할 때만) */
   buddyPos?: 'top' | 'right' | 'left' | 'off'
   buddyShow?: 'always' | 'react'
+  /** 앱 아이콘 (안드로이드 activity-alias): kiwi1 · kiwi4 · clawd1 · clawd4 */
+  appIcon?: 'kiwi1' | 'kiwi4' | 'clawd1' | 'clawd4'
   /** 학습 화면 「소리 끄기」: 효과음·자동 발음 끔 */
   muted?: boolean
   /** 연속 학습 목표 일수 (말해보카 연속 학습 목표). 없으면 30 */
