@@ -170,7 +170,7 @@ export function DecisionsScreen({ onExit, initial = 'known' }: { onExit: () => v
   const checkedOk = checked.filter((r) => r.d.check!.ok).length
 
   if (checking)
-    return <MeaningCheck words={checking} title="아는 단어 확인" onExit={() => setChecking(null)} onDone={(rs) => void finishCheck(rs)} />
+    return <MeaningCheck words={checking} title="아는 단어 확인" canSavePartial onExit={() => setChecking(null)} onDone={(rs) => void finishCheck(rs)} />
 
   return (
     <div className="flex min-h-full flex-col">

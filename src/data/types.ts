@@ -138,6 +138,8 @@ export interface Settings {
   reviewQuiz?: 'card' | 'fill'
   /** 화면·위젯에서 노는 캐릭터: 키위 · Clawd(Claude Code 의 주황 캐릭터) */
   character?: 'kiwi' | 'clawd' | 'mushroom' | 'both'
+  /** 홈 친구 수: auto = 공부할수록 1→2→3, 숫자면 늘 그만큼 */
+  friends?: 'auto' | 1 | 2 | 3
   /** 홈 무대 날씨: live = 고른 도시의 지금 날씨(Open-Meteo) · random = 날마다 무작위 · off */
   weatherMode?: 'live' | 'random' | 'off'
   /** 실시간 날씨 도시 (lib/weather.ts CITIES) */

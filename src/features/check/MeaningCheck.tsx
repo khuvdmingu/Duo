@@ -9,6 +9,7 @@ import type { Word } from '@/data/types'
 import { shuffle } from '@/lib/utils'
 import { sfx } from '@/lib/sfx'
 import { PosTag } from '@/features/study/WordDetail'
+import { LeaveSheet, useBackGuard } from '@/components/LeaveSheet'
 
 /*
  * 뜻 확인: 「안다」는 「본 적 있다」일 수도 있다 (알아보기 ≠ 뜻 알기).
@@ -48,7 +49,7 @@ export function pickForCheck(known: Word[], n = 10): Word[] {
   return out
 }
 
-export function MeaningCheck({ words, title, onDone, onExit }: { words: Word[]; title: string; onDone: (r: MeaningCheckResult[]) => void; onExit: () => void }) {
+export function MeaningCheck({ words, title, onDone, onExit, canSavePartial = false }: { words: Word[]; title: string; onDone: (r: MeaningCheckResult[]) => void; onExit: () => void; canSavePartial?: boolean }) {
   const [qs, setQs] = useState<Q[] | null>(null)
   const [i, setI] = useState(0)
   const [picked, setPicked] = useState<number | null>(null)
@@ -70,6 +71,11 @@ export function MeaningCheck({ words, title, onDone, onExit }: { words: Word[]; 
     })
   }, [words])
 
+  // 중간에 나가기: 답한 게 있으면 저장할지 묻는다 (휴대폰 뒤로 가기도 같이)
+  const [askExit, setAskExit] = useState(false)
+  const leave = () => (canSavePartial && results.length > 0 ? setAskExit(true) : onExit())
+  useBackGuard(leave)
+
   const q = qs?.[i]
   const progress = useMemo(() => (qs ? i / qs.length : 0), [i, qs])
 
@@ -90,7 +96,18 @@ export function MeaningCheck({ words, title, onDone, onExit }: { words: Word[]; 
 
   return (
     <div className="flex min-h-full flex-col">
-      <TopBar title={title} onBack={onExit} right={qs && <span className="pr-3 text-sm text-muted-foreground">{Math.min(i + 1, qs.length)} / {qs.length}</span>} />
+      {askExit && (
+        <LeaveSheet
+          summary={`${results.length}개 답했어요 (맞힘 ${results.filter((r) => r.ok).length}개).`}
+          onSave={() => {
+            setAskExit(false)
+            onDone(results)
+          }}
+          onDiscard={onExit}
+          onStay={() => setAskExit(false)}
+        />
+      )}
+      <TopBar title={title} onBack={leave} right={qs && <span className="pr-3 text-sm text-muted-foreground">{Math.min(i + 1, qs.length)} / {qs.length}</span>} />
       <div className="px-4">
         <Progress value={progress} />
       </div>
