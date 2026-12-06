@@ -9,6 +9,7 @@ import type { CardRow, Settings, Word } from '@/data/types'
 import { applyReview, buildQueue, getSettings, introduceWord, restoreSnapshot, shuffle, takeSnapshot, type QueueItem, type UndoSnapshot } from '@/srs/session'
 import { markTodayDone, recordAnswer, recordNewWord, unrecordAnswer, unrecordNewWord, unrecordSession } from '@/srs/streak'
 import { Emoji } from '@/components/Emoji'
+import { KiwiSprite } from '@/components/KiwiSprite'
 import { computeRank, type Rank } from '@/srs/rank'
 import { RankDelta } from '@/features/rank/RankScreen'
 import { autoBackup } from '@/backup/backup'
@@ -63,6 +64,8 @@ export function Study({ onExit, onDecisions, newCount, quick }: { onExit: () => 
   const [undo, setUndo] = useState<UndoEntry | null>(null)
   const [stage, setStage] = useState<Stage | null>(null)
   const [askExit, setAskExit] = useState(false)
+  /** 풀 카드가 하나도 없었다 (오늘 완료로 치지 않는다) */
+  const [empty, setEmpty] = useState(false)
   const busy = useRef(false)
   const rankBefore = useRef<Rank | null>(null)
   const stats = useRef({ cards: 0, correct: 0, newWords: 0, intros: 0, total: 0, known: 0 })
@@ -95,9 +98,11 @@ export function Study({ onExit, onDecisions, newCount, quick }: { onExit: () => 
 
   // 다음 카드 고르기: 지금 나올 수 있는 카드 먼저, 없으면 가장 빠른 카드
   useEffect(() => {
-    if (!queue || current || feedback || done || stage) return
+    if (!queue || current || feedback || done || stage || empty) return
     if (queue.length === 0) {
-      void finish()
+      // 아무것도 안 풀었으면 끝 화면(연속 학습 기록) 대신 「지금 풀 카드가 없어요」
+      if (stats.current.cards + stats.current.intros === 0) setEmpty(true)
+      else void finish()
       return
     }
     const now = Date.now()
@@ -123,7 +128,7 @@ export function Study({ onExit, onDecisions, newCount, quick }: { onExit: () => 
     lastKind.current = item.kind
     setCurrent(item)
     setQueue(rest)
-  }, [queue, current, feedback, done, stage]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [queue, current, feedback, done, stage, empty]) // eslint-disable-line react-hooks/exhaustive-deps
 
   // 휴대폰 뒤로 가기도 「나갈까요?」를 묻는다
   const exitRef = useRef<() => void>(() => {})
@@ -251,6 +256,23 @@ export function Study({ onExit, onDecisions, newCount, quick }: { onExit: () => 
   const progress = stats.current.total ? (stats.current.cards + stats.current.intros) / stats.current.total : 0
 
   if (done) return <Done s={done} onExit={onExit} onDecisions={onDecisions} />
+  if (empty)
+    return (
+      <div className="flex min-h-full flex-col">
+        <div className="flex flex-1 flex-col items-center justify-center gap-4 px-8 text-center">
+          <KiwiSprite act="breath" height={96} />
+          <h2 className="text-xl font-bold">지금 풀 카드가 없어요</h2>
+          <p className="text-[15px] leading-relaxed text-muted-foreground">
+            {quick ? '오늘 복습은 다 했어요. 「오늘 학습 시작」에서 새 단어를 배우면 여기에 쌓여요.' : '오늘 복습과 새 단어를 다 했어요. 내일 다시 만나요.'}
+          </p>
+        </div>
+        <div className="action-bar">
+          <Button size="lg" className="w-full" onClick={onExit}>
+            홈으로
+          </Button>
+        </div>
+      </div>
+    )
 
   return (
     <div className="flex min-h-full flex-col">
@@ -372,9 +394,9 @@ function FeedbackView({ f, onNext }: { f: Feedback; onNext: () => void }) {
   const [mnemonic, setMnemonic] = useState(item.word.mnemonic ?? '')
   const isSelf = item.card.skill === 'meaning'
 
-  // 맞힌 입력형 카드는 잠깐 보여 주고 넘어간다
+  // 맞힌 입력형 카드는 잠깐 보여 주고 넘어간다 (다른 예문이 있으면 읽을 수 있게 멈춘다)
   useEffect(() => {
-    if (!isSelf && result.correct && !f.leech && !f.unlocked) {
+    if (!isSelf && result.correct && !f.leech && !f.unlocked && item.word.examples.length <= 1) {
       const t = setTimeout(onNext, 900)
       return () => clearTimeout(t)
     }

@@ -251,7 +251,7 @@ function WordSheet({ word, card, onClose }: { word: Word; card?: CardRow; onClos
         )}
 
         {!editing ? (
-          <WordDetail word={w} />
+          <WordDetail word={w} allExamples />
         ) : (
           <div className="flex flex-col gap-2">
             <label className="text-sm font-semibold">뜻 (많이 쓰는 뜻부터, ; 로 나눔, 다른 품사는 n: v: adj: 를 앞에)</label>
