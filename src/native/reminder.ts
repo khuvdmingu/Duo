@@ -22,8 +22,8 @@ export async function scheduleDailyReminder(time: string, due: number, doneToday
     notifications: [
       {
         id: ID,
-        title: doneToday ? '내일도 이어 가요' : '오늘 단어 할 시간',
-        body: doneToday ? '연속 학습 기록을 지켜 주세요.' : due > 0 ? `복습할 단어 ${due}개가 기다려요.` : '새 단어 몇 개만 보고 가요.',
+        title: doneToday ? '내일도 이어 가요' : '키위가 기다리고 있어요',
+        body: doneToday ? '연속 기록, 내일도 지켜 줄 거죠?' : due > 0 ? `복습할 단어 ${due}개가 줄 서 있어요.` : '새 단어 몇 개만 보고 가요. 5분이면 돼요.',
         schedule: { on: { hour, minute }, allowWhileIdle: true },
         smallIcon: 'ic_stat_duo',
       },
@@ -38,6 +38,12 @@ export async function scheduleDailyReminder(time: string, due: number, doneToday
  * 오늘 이미 공부한 시간대와 지나간 시각은 건너뛴다.
  */
 const SLOT_BASE = 1100
+const SLOT_TITLE: Record<string, string> = {
+  morning: '출근길 한 판 어때요? 🚇',
+  lunch: '점심 먹고 단어 디저트 🍰',
+  evening: '퇴근길 마무리 한 판 🌙',
+  weekend: '주말에도 키위는 기다려요',
+}
 
 export async function scheduleSlotReminders(o: { weekendTime: string; due: number; studiedSlots: Set<string> }): Promise<boolean> {
   if (!remindersSupported()) return false
@@ -65,8 +71,8 @@ export async function scheduleSlotReminders(o: { weekendTime: string; due: numbe
       if (day === 0 && o.studiedSlots.has(t.key)) return
       list.push({
         id: SLOT_BASE + day * 4 + k,
-        title: `${t.label} 한 판 할 시간`,
-        body: day === 0 && o.due > 0 ? `복습할 단어 ${o.due}개가 기다려요.` : '새 단어 몇 개만 보고 가요.',
+        title: SLOT_TITLE[t.key] ?? `${t.label} 한 판 할 시간`,
+        body: day === 0 && o.due > 0 ? `복습할 단어 ${o.due}개가 줄 서 있어요.` : '새 단어 몇 개만 보고 가요. 5분이면 돼요.',
         schedule: { at, allowWhileIdle: true },
         smallIcon: 'ic_stat_duo',
       })

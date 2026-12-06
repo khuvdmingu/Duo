@@ -205,7 +205,7 @@ export function DecisionsScreen({ onExit, initial = 'known' }: { onExit: () => v
         {rows && groups.total === 0 && (
           <div className="flex flex-col items-center gap-3 py-12 text-center text-sm text-muted-foreground">
             <Emoji name="card-index-dividers" className="size-16 opacity-80" />
-            {q ? '맞는 단어가 없어요.' : tab === 'known' ? '아직 「알아요」로 고른 단어가 없어요.' : '아직 「외울게요」로 고른 단어가 없어요.'}
+            {q ? '맞는 단어가 없어요.' : tab === 'known' ? '아직 비어 있어요. 학습에서 「알아요」를 고르면 여기 모여요.' : '아직 비어 있어요. 학습에서 「외울게요」를 고르면 여기 모여요.'}
           </div>
         )}
       </div>

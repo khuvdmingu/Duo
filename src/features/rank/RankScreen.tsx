@@ -24,10 +24,10 @@ export function RankDelta({ before, after }: { before: Rank | null; after: Rank 
       {up && (
         <div className="flex items-center gap-3 rounded-lg bg-warning/15 px-3 py-2">
           <Emoji name="party-popper" className="size-8" />
-          <span className="font-bold text-warning">{after.tier.name} 승급!</span>
+          <span className="font-bold text-warning">{after.tier.name} 승급! 키위가 메달 걸어 줬어요</span>
         </div>
       )}
-      {down && <p className="rounded-lg bg-danger-soft px-3 py-2 text-sm font-semibold text-danger">{after.tier.name}(으)로 내려왔어요. 복습하면 다시 올라가요.</p>}
+      {down && <p className="rounded-lg bg-danger-soft px-3 py-2 text-sm font-semibold text-danger">{after.tier.name}(으)로 한 칸 내려왔어요. 복습 몇 판이면 금방 돌아가요.</p>}
       <div className="flex items-center gap-3">
         <Emoji name={after.tier.emoji} className="size-12" />
         <div className="flex flex-1 flex-col">
@@ -49,7 +49,7 @@ export function RankDelta({ before, after }: { before: Rank | null; after: Rank 
         <p className="flex items-center gap-2 text-sm">
           {dPlace ? (rising ? <TrendingUp className="size-4 text-success" /> : <TrendingDown className="size-4 text-danger" />) : null}
           DET 응시자 1,000명 중 <b className="tabular-nums">{after.place}등</b>
-          {dPlace ? <span className={rising ? 'text-success' : 'text-danger'}>({Math.abs(dPlace)}명{dPlace > 0 ? ' 앞지름' : '에게 밀림'})</span> : <span className="text-muted-foreground">(그대로)</span>}
+          {dPlace ? <span className={rising ? 'text-success' : 'text-danger'}>({Math.abs(dPlace)}명{dPlace > 0 ? ' 제침' : '에게 잠깐 밀림'})</span> : <span className="text-muted-foreground">(그대로)</span>}
         </p>
       )}
     </div>
@@ -63,7 +63,7 @@ export function RankCard({ rank, onOpen, onMeasure }: { rank: Rank; onOpen: () =
       <button onClick={onMeasure} className="flex items-center gap-3 rounded-lg border bg-card px-4 py-4 text-left active:scale-[0.99]">
         <Emoji name="2nd-place-medal" className="size-12 opacity-60 grayscale" />
         <span className="flex flex-1 flex-col gap-1">
-          <span className="text-[15px] font-semibold">내 어휘 위치 알아보기</span>
+          <span className="text-[15px] font-semibold">나는 상위 몇 %일까?</span>
           <span className="text-[13px] leading-5 text-muted-foreground">「어휘량 재기」를 한 번 하면 등급과 DET 응시자 중 상위 몇 %쯤인지 보여 줘요</span>
         </span>
         <ChevronRight className="size-5 text-muted-foreground" />

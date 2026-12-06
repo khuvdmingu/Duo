@@ -45,13 +45,35 @@ export function cheer(o: { allDone: boolean; cardsToday: number; streak: number;
   kiwi: 'gladhop' | 'cheernod' | 'eager' | 'breath' | 'doze'
 } {
   const h = o.hour ?? new Date().getHours()
-  if (o.allDone) return { text: '오늘 몫 끝! 잘했어요', kiwi: 'gladhop' }
-  if (o.slot === 'morning') return { text: o.cardsToday ? '출근길 한 판 더?' : '출근길 한 판, 가볍게', kiwi: 'eager' }
-  if (o.slot === 'lunch') return { text: '점심 먹고 한 판', kiwi: 'breath' }
-  if (o.slot === 'evening') return { text: '퇴근길 마무리 한 판', kiwi: 'cheernod' }
-  if (h >= 22 || h < 6) return { text: '자기 전 10분만', kiwi: 'doze' }
-  if (o.cardsToday > 0) return { text: '조금만 더 하면 끝', kiwi: 'cheernod' }
-  if (o.streak >= 2) return { text: `${o.streak}일째, 오늘도 이어 가요`, kiwi: 'eager' }
-  if (h < 11) return { text: '좋은 아침이에요', kiwi: 'eager' }
-  return { text: '오늘도 한 걸음씩', kiwi: 'breath' }
+  // 같은 말만 보지 않게 날짜마다 돌아가며 고른다
+  const day = Math.floor(Date.now() / 86_400_000)
+  const one = (xs: string[]) => xs[day % xs.length]
+  if (o.allDone) return { text: one(['오늘 몫 끝! 키위가 춤춰요', '다 했어요! 퇴근 도장 쾅', '오늘 숙제 끝, 내일 또 봐요']), kiwi: 'gladhop' }
+  if (o.slot === 'morning')
+    return { text: o.cardsToday ? '한 판 더? 아직 정거장 남았잖아요' : one(['출근길 한 판, 커피보다 빨라요', '지하철 두 정거장이면 끝나요', '출근 도장 찍고 가요']), kiwi: 'eager' }
+  if (o.slot === 'lunch') return { text: one(['밥 먹고 단어 디저트 어때요', '점심시간 5분이면 충분해요', '소화도 시킬 겸 한 판']), kiwi: 'breath' }
+  if (o.slot === 'evening') return { text: one(['퇴근길 마무리 한 판', '오늘의 종점은 단어역', '퇴근길 지하철은 단어 열차']), kiwi: 'cheernod' }
+  if (h >= 22 || h < 6) return { text: one(['자기 전 10분, 꿈에서 복습돼요', '키위도 졸린데 딱 10분만']), kiwi: 'doze' }
+  if (o.cardsToday > 0) return { text: one(['조금만 더 하면 오늘 끝!', '여기서 멈추면 아쉽잖아요']), kiwi: 'cheernod' }
+  if (o.streak >= 2) return { text: one([`${o.streak}일째 연속! 끊기엔 아까워요`, `연속 ${o.streak}일, 키위가 세고 있어요`]), kiwi: 'eager' }
+  if (h < 11) return { text: '좋은 아침! 단어 한 숟갈?', kiwi: 'eager' }
+  return { text: one(['오늘도 키위 걸음으로 한 걸음', '영어한테 발목 잡히지 말자']), kiwi: 'breath' }
+}
+
+/** 연속 정답 알림 (3, 5, 10, 15, 20, … 에서) */
+export function comboLine(n: number): string {
+  if (n === 3) return '🔥 3연속! 손 풀렸네요'
+  if (n === 5) return '🔥 5연속! 오늘 좀 되는 날'
+  if (n === 10) return '🔥 10연속! 단어들이 줄 서요'
+  if (n === 20) return '🔥 20연속! 키위가 놀랐어요'
+  return `🔥 ${n}연속! 멈출 수가 없네요`
+}
+
+/** 새 단어 10개마다 */
+export function newWordsLine(n: number): string {
+  if (n === 10) return '🌱 새 단어 10개 돌파!'
+  if (n === 20) return '🌱 20개! 오늘 단어 부자'
+  if (n === 30) return '🌱 30개! 머릿속 단어장이 두꺼워져요'
+  if (n === 40) return '🌱 40개! 오늘 몫 클리어 각'
+  return `🌱 새 단어 ${n}개!`
 }

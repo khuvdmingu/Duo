@@ -10,6 +10,7 @@ import { applyReview, buildQueue, getSettings, introduceWord, restoreSnapshot, s
 import { markTodayDone, recordAnswer, recordNewWord, unrecordAnswer, unrecordNewWord, unrecordSession } from '@/srs/streak'
 import { Emoji } from '@/components/Emoji'
 import { Confetti } from '@/components/Confetti'
+import { comboLine, newWordsLine } from '@/data/quotes'
 import { isMuted, setMuted, sfx } from '@/lib/sfx'
 import { getKV, setKV } from '@/db/db'
 import { KiwiStage } from '@/components/KiwiStage'
@@ -96,7 +97,7 @@ export function Study({ onExit, onDecisions, newCount, quick }: { onExit: () => 
     const n = combo.current
     if (n >= 3 && (n === 3 || n % 5 === 0)) {
       sfx.combo(n)
-      cheer(`🔥 ${n}연속 정답!`)
+      cheer(comboLine(n))
     } else sfx.correct()
   }
   const busy = useRef(false)
@@ -150,7 +151,7 @@ export function Study({ onExit, onDecisions, newCount, quick }: { onExit: () => 
       const rec = shuffle(pendingRecall.current)
       pendingRecall.current = []
       if (rec.length) sfx.stage()
-      if (rec.length) setStage({ emoji: 'brain', title: `방금 본 ${rec.length}개를 떠올려 봐요`, sub: '뜻을 떠올린 뒤 넘겨서 확인하세요. 틀린 단어는 조금 뒤에 다시 나와요.' })
+      if (rec.length) setStage({ emoji: 'brain', title: `방금 본 ${rec.length}개, 기억나요?`, sub: '뜻을 떠올린 다음 넘겨서 확인해요. 틀려도 괜찮아요, 조금 뒤에 다시 만나요.' })
       lastKind.current = 'recall'
       setQueue([...rec, ...rest])
       return
@@ -160,7 +161,7 @@ export function Study({ onExit, onDecisions, newCount, quick }: { onExit: () => 
       const n = rest.findIndex((x) => x.kind === 'recall')
       const count = (n < 0 ? rest.length : n) + 1
       sfx.stage()
-      setStage({ emoji: 'eyes', title: `새 단어 ${count}개를 먼저 훑어요`, sub: '단어만 보고 뜻이 떠오르면 「알 것 같아요」, 아니면 「모르겠어요」를 고르세요. 뜻은 고른 뒤에 보여 줘요. 다 보면 외울 단어만 섞어서 떠올려요.' })
+      setStage({ emoji: 'eyes', title: `새 단어 ${count}개, 먼저 훑어볼게요`, sub: '단어만 보고 뜻이 떠오르면 「알 것 같아요」, 아니면 「모르겠어요」. 뜻은 고른 다음에 짠 하고 보여 줘요.' })
     }
     lastKind.current = item.kind
     setCurrent(item)
@@ -222,7 +223,7 @@ export function Study({ onExit, onDecisions, newCount, quick }: { onExit: () => 
       stats.current.total++
       const fresh = (await db.words.get(word.id)) ?? word
       pendingRecall.current.push({ kind: 'review', card: meaning, word: fresh, notBefore: 0, recall: true })
-      if (stats.current.newWords % 10 === 0) cheer(`🌱 새 단어 ${stats.current.newWords}개!`)
+      if (stats.current.newWords % 10 === 0) cheer(newWordsLine(stats.current.newWords))
     }
     setUndo({ snap, item: { kind: 'intro', word }, newWord: !known, combo: prevCombo })
     setCurrent(null)
@@ -306,9 +307,9 @@ export function Study({ onExit, onDecisions, newCount, quick }: { onExit: () => 
       <div className="flex min-h-full flex-col">
         <div className="flex flex-1 flex-col items-center justify-center gap-4 px-8 text-center">
           <KiwiStage count={1} mood="breath" height={104} className="max-w-60" />
-          <h2 className="text-xl font-bold">지금 풀 카드가 없어요</h2>
+          <h2 className="text-xl font-bold">{quick ? '복습할 카드가 아직 없어요' : '오늘 카드는 모두 퇴근했어요'}</h2>
           <p className="text-[15px] leading-relaxed text-muted-foreground">
-            {quick ? '오늘 복습은 다 했어요. 「오늘 학습 시작」에서 새 단어를 배우면 여기에 쌓여요.' : '오늘 복습과 새 단어를 다 했어요. 내일 다시 만나요.'}
+            {quick ? '「오늘 학습 시작」에서 새 단어를 배우면 여기에 쌓여요. 키위는 그동안 낮잠 중.' : '오늘 몫은 다 했어요. 내일 또 만나요!'}
           </p>
         </div>
         <div className="action-bar">
@@ -342,7 +343,7 @@ export function Study({ onExit, onDecisions, newCount, quick }: { onExit: () => 
         <Progress value={progress} />
       </div>
       {!queue && <p className="p-8 text-center text-muted-foreground">불러오는 중…</p>}
-      {queue && queue.length === 0 && !current && !feedback && !stage && <p className="p-8 text-center text-muted-foreground">결과 정리 중…</p>}
+      {queue && queue.length === 0 && !current && !feedback && !stage && <p className="p-8 text-center text-muted-foreground">점수 계산 중…</p>}
       {stage && <StageView stage={stage} onStart={() => setStage(null)} />}
       {!stage && feedback && <FeedbackView f={feedback} onNext={() => setFeedback(null)} />}
       {!stage && !feedback && current?.kind === 'intro' && (
@@ -403,7 +404,7 @@ function ExitSheet({ cards, intros, onSave, onDiscard, onStay }: { cards: number
         className="sheet-in flex w-full max-w-[440px] flex-col gap-2 rounded-t-[28px] border-t bg-card px-4 pt-5 pb-[max(20px,calc(env(safe-area-inset-bottom)+12px))]"
         onClick={(e) => e.stopPropagation()}
       >
-        <h2 className="text-lg font-bold">학습을 멈출까요?</h2>
+        <h2 className="text-lg font-bold">벌써 가요? 여기서 멈출까요?</h2>
         <p className="mb-2 text-sm text-muted-foreground">
           이번에 카드 {cards}장, 새 단어 {intros}개를 봤어요.{' '}
           {confirm ? '저장하지 않으면 이번에 답하고 고른 것이 모두 처음으로 돌아가요.' : '저장하면 다음에 남은 것부터 이어서 해요.'}
@@ -487,19 +488,19 @@ function FeedbackView({ f, onNext }: { f: Feedback; onNext: () => void }) {
             }
           >
             {result.correct ? <Check className="size-5" /> : <X className="size-5" />}
-            {result.correct ? '맞았어요' : '틀렸어요'}
+            {result.correct ? '정답!' : '아깝다! 조금 뒤에 다시 나와요'}
           </div>
         )}
         <h2 className="font-word text-4xl font-bold">{result.answer ?? item.word.lemma}</h2>
         <WordDetail word={item.word} exampleIndex={item.card.fsrs.reps} allExamples />
         {f.unlocked && (
           <p className="rounded-md bg-secondary px-3 py-2 text-sm text-secondary-foreground">
-            뜻을 익혀서 이 단어의 빈칸 문장·듣기 카드가 열렸어요.
+            새 카드 해금! 뜻을 익혀서 이 단어의 빈칸 문장·듣기 카드가 열렸어요.
           </p>
         )}
         {f.leech && (
           <div className="flex flex-col gap-2 rounded-md border border-warning/40 p-3">
-            <p className="text-sm font-semibold text-warning">자꾸 잊는 단어예요. 나만의 연상 문장을 적어 두면 다음에 같이 보여 줘요.</p>
+            <p className="text-sm font-semibold text-warning">자꾸 도망가는 단어예요. 나만의 연상 문장으로 붙잡아 두면 다음에 같이 보여 줘요.</p>
             <Input value={mnemonic} onChange={(e) => setMnemonic(e.target.value)} placeholder="예: abandon - 어! 밴(van)을 버리고 도망" />
           </div>
         )}
@@ -524,10 +525,10 @@ function Done({ s, onExit, onDecisions }: { s: Summary; onExit: () => void; onDe
         </div>
         <div>
           <p className="text-5xl font-bold tabular-nums">{s.streak}일</p>
-          <p className="mt-1 text-muted-foreground">{s.firstToday ? '연속 학습 기록을 이어 갔어요' : '오늘 목표는 이미 채웠어요'}</p>
+          <p className="mt-1 text-muted-foreground">{s.firstToday ? '연속 학습 이어 가기 성공!' : '오늘 목표는 이미 채웠어요. 보너스 판 완료!'}</p>
           {s.streak > 0 && s.streak === s.best && (
             <p className="mt-2 inline-flex items-center gap-2 text-sm font-semibold text-warning">
-              <Emoji name="trophy" className="size-6" /> 최고 기록
+              <Emoji name="trophy" className="size-6" /> 최고 기록 경신!
             </p>
           )}
         </div>

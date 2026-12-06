@@ -230,9 +230,9 @@ export function Home({ go, onStudy, onQuick }: { go: (s: Screen) => void; onStud
             ))}
             <p className={cn('text-sm', d.tooMuch ? 'text-warning' : 'text-muted-foreground')}>
               {d.goal.neededPerDay === 0
-                ? '목표 페이스보다 앞서 있어요. 새 단어는 하루 10개씩 이어 가요.'
+                ? '목표보다 앞서가는 중! 하루 10개씩 여유 있게 가요.'
                 : d.tooMuch
-                  ? `하루 ${d.goal.neededPerDay}개가 필요해서 상한 40개를 넘어요. 「아는 단어 거르기」로 먼저 줄이거나 목표 날짜를 바꿔 보세요.`
+                  ? `하루 ${d.goal.neededPerDay}개가 필요해요. 상한 40개를 넘으니 「아는 단어 거르기」로 아는 단어부터 빼 볼까요?`
                   : `목표까지 하루에 새 단어 ${d.newTarget}개씩`}
             </p>
           </CardContent>
