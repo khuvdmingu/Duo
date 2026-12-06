@@ -2,7 +2,8 @@
 //   → src/data/oxford.generated.json (저장소에 넣지 않음, 빌드할 때마다 만든다)
 //
 // Oxford 의 수준 분류는 저장소에 넣지 않는다. PDF 가 없으면 공식 사이트에서 받아
-// pdftotext + scripts/parse_oxford.py 로 뽑는다 (GitHub Actions 에서도 같은 방식).
+// pdf.js(scripts/pdf-to-text.mjs) 로 글자를 읽고 scripts/parse_oxford.py 로 뽑는다.
+// pdftotext 는 Xpdf/Poppler 판마다 결과가 달라(빌드 서버에서 단어가 덜 뽑혔음) 쓰지 않는다.
 //
 // 실행: node scripts/build-words.mjs            앱용 파일 만들기
 //       node scripts/build-words.mjs --todo N   뜻이 없는 목표 단어를 N 개씩 나눠 data/todo/ 에 쓰기
@@ -11,6 +12,7 @@ import path from 'node:path'
 import { execFileSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
 import wordListPath from 'word-list'
+import { pdfToText } from './pdf-to-text.mjs'
 
 const ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url)))
 const RAW = path.join(ROOT, 'data', 'raw', 'oxford')
@@ -34,8 +36,8 @@ async function ensureOxford() {
   const json = path.join(RAW, 'oxford.json')
   if (fs.existsSync(json)) return JSON.parse(fs.readFileSync(json, 'utf8'))
   const py = which(['python3', 'python'])
-  if (!py || !which(['pdftotext'])) {
-    console.warn('[build-words] pdftotext 또는 python 이 없어 Oxford 목록 없이 만듭니다 (시작용 단어만).')
+  if (!py) {
+    console.warn('[build-words] python 이 없어 Oxford 목록 없이 만듭니다 (시작용 단어만).')
     return []
   }
   fs.mkdirSync(RAW, { recursive: true })
@@ -47,8 +49,8 @@ async function ensureOxford() {
       if (!res.ok) throw new Error(`Oxford PDF 받기 실패 ${res.status}: ${f}`)
       fs.writeFileSync(pdf, Buffer.from(await res.arrayBuffer()))
     }
-    txt[k] = pdf.replace(/\.pdf$/, '.raw.txt')
-    execFileSync('pdftotext', [pdf, txt[k]])
+    txt[k] = pdf.replace(/\.pdf$/, '.pdfjs.txt')
+    fs.writeFileSync(txt[k], await pdfToText(pdf))
   }
   const out = execFileSync(py, ['-I', path.join(ROOT, 'scripts', 'parse_oxford.py'), txt[3000], txt[5000], wordListPath], {
     maxBuffer: 64 * 1024 * 1024,

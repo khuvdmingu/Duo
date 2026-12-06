@@ -19,7 +19,7 @@ POS_ALT = '|'.join(sorted((re.escape(p) for p in POS_MAP), key=len, reverse=True
 POS_GROUP = rf'(?:{POS_ALT})(?:\s*[,/]\s*(?:{POS_ALT}))*'
 ENTRY = re.compile(rf'(?P<head>[^\s].*?)\s+(?P<pos>{POS_GROUP})(?=\s|$)')
 LEVEL = re.compile(r'^(A1|A2|B1|B2|C1)$')
-NOISE = re.compile(r'(Oxford University Press|The Oxford [35]000TM by CEFR level|^\s*\d+\s*/\s*\d+\s*$|^The Oxford [35]000 (is|is an))')
+NOISE = re.compile(r'(Oxford University Press|The Oxford [35]000(TM|™)? by CEFR level|^\s*\d+\s*/\s*\d+\s*$|^The Oxford [35]000 (is|is an))')
 
 
 def load_words(path):
@@ -73,7 +73,8 @@ def parse_block(text, level, list_name, words):
         if nm:
             note = nm.group(1).strip()
             head = (head[: nm.start()] + head[nm.end():]).strip()
-        head = re.sub(r'(?<=[A-Za-z])\d+$', '', head).strip()  # do1 → do
+        head = head.replace('’', "'").replace('™', '').replace('TM', '') if head.endswith('TM') or '™' in head or '’' in head else head
+        head = re.sub(r'(?<=[A-Za-z])\s?\d+$', '', head).strip()  # do1, do 1 → do
         if head.startswith('a, an'):
             head = 'a'
         head = fix_spacing(head, words)
@@ -88,6 +89,7 @@ def main():
     words = load_words(wl)
     rows = parse(open(t3, encoding='utf-8', errors='replace').read(), '3000', words)
     rows += parse(open(t5, encoding='utf-8', errors='replace').read(), '5000', words)
+    sys.stdout.reconfigure(encoding='utf-8')  # Windows 기본(cp949) 대신 UTF-8 로
     json.dump(rows, sys.stdout, ensure_ascii=False)
 
 
