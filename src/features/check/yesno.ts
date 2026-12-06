@@ -83,7 +83,7 @@ export async function scorePlacement(answers: YesNoAnswer[]): Promise<PlacementR
 
 /* ---------- 빠른 거르기 (목표 단어 하나하나) ---------- */
 
-export const SCREEN_BATCH = 40
+export const SCREEN_BATCH = 100 // 한 판 약 5분 (5초 × 100개 + 가짜 25개)
 
 export async function buildScreening(s: Settings): Promise<YesNoItem[]> {
   const pool = (await db.words.where('status').equals('new').sortBy('priority')).filter((w) => inGoal(w, s))
