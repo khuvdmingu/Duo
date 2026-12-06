@@ -1,3 +1,4 @@
+import { palText } from '@/components/clawd'
 import { useEffect, useState } from 'react'
 import { BarChart3, Bell, BookOpenCheck, ChevronRight, Download, Library, Settings as SettingsIcon, ShieldAlert } from 'lucide-react'
 import { Emoji } from '@/components/Emoji'
@@ -30,7 +31,7 @@ import { AttendanceSheet, UpdatesSheet, checkAttendance, hasUnseenChanges, type 
 import { nextReading, readingProgress } from '@/features/reading/ReadingScreen'
 import { READINGS, type Reading } from '@/data/readings'
 
-export type Screen = 'home' | 'study' | 'placement' | 'screening' | 'add' | 'settings' | 'stats' | 'words' | 'decisions' | 'rank' | 'listen' | 'reading'
+export type Screen = 'home' | 'study' | 'placement' | 'screening' | 'add' | 'settings' | 'stats' | 'words' | 'decisions' | 'rank' | 'listen' | 'reading' | 'guide'
 
 interface HomeData {
   s: Settings
@@ -65,6 +66,12 @@ export function Home({ go, onStudy, onQuick }: { go: (s: Screen) => void; onStud
   const [unseen, setUnseen] = useState(false)
   // 무대 날씨: 고른 도시의 지금 날씨 · 날마다 무작위 · 끄기 (설정)
   const [sw, setSw] = useState<StageWeather | null>(null)
+  // 무대 위 캐릭터 대사: 6초마다 다음 말, 무대를 누르면 바로 다음 말
+  const [sayAt, setSayAt] = useState(0)
+  useEffect(() => {
+    const t = setInterval(() => setSayAt((n) => n + 1), 6000)
+    return () => clearInterval(t)
+  }, [])
   // 한 줄(명언)이 1시간마다 바뀌니, 앱을 켜 둔 채여도 정시에 다시 그린다
   const [, setHourTick] = useState(0)
   useEffect(() => {
@@ -209,8 +216,18 @@ export function Home({ go, onStudy, onQuick }: { go: (s: Screen) => void; onStud
           </figure>
           {/* 키위 무대: 오늘 몫을 다 했으면 셋이 축하, 아니면 대개 하나 (사흘에 한 번은 셋이 나들이). 누르면 폴짝 */}
           {/* 밤(22시~6시)엔 누워 자고, 날씨(고른 도시의 지금 날씨 또는 날마다 무작위)에 반응한다 */}
-          <div className="relative -mt-1">
+          <div className="relative -mt-1" onPointerDown={() => setSayAt((n) => n + 1)}>
             <KiwiStage count={kiwiCount} mood={night ? 'doze' : c.kiwi} pool={night ? 'doze' : undefined} weather={weather} height={88} />
+            {/* 캐릭터 대사 (이모지 + 짧은 응원). 지금 상황·시간대·날씨에 맞춰 돌아가며 */}
+            {(() => {
+              const talk = stageLines({ due: d.due, newLeft, streak, done: doneToday, night, weather, slot: slotAt()?.key ?? null })
+              const line = talk[sayAt % talk.length]
+              return (
+                <span key={line} className="card-in pointer-events-none absolute top-1 left-1 max-w-[62%] truncate rounded-full rounded-bl-sm border bg-card/90 px-3 py-1 text-[12px] font-semibold shadow-lg backdrop-blur">
+                  {palText(line)}
+                </span>
+              )
+            })()}
             {!!sw?.label && (
               <span className="absolute top-1 right-1 flex items-center gap-1 rounded-full bg-card/70 px-2 py-0.5 text-[11px] text-muted-foreground backdrop-blur">
                 {weather === 'rain' ? <CloudRain className="size-3" /> : weather === 'snow' ? <Snowflake className="size-3" /> : <Wind className="size-3" />}
@@ -433,6 +450,26 @@ function QuickButton({ icon, label, sub, onClick }: { icon: React.ReactNode; lab
       {sub && <span className="text-xs text-muted-foreground">{sub}</span>}
     </button>
   )
+}
+
+/** 홈 무대 캐릭터 대사: 할 일 → 연속 학습 → 시간대·날씨 → 그냥 응원 순서로 섞어 돌린다 */
+function stageLines(o: { due: number; newLeft: number; streak: number; done: boolean; night: boolean; weather: string; slot: 'morning' | 'lunch' | 'evening' | null }): string[] {
+  const out: string[] = []
+  if (o.done) out.push('🎉 오늘 몫 끝! 내일 또 봐요', '😎 오늘 정말 수고했어요')
+  else {
+    if (o.due) out.push(`🧠 복습 ${o.due}장이 기다려요`)
+    if (o.newLeft) out.push(`🌱 새 단어 ${o.newLeft}개, 한 판만 해요`)
+  }
+  out.push(o.streak ? `🔥 ${o.streak}일째 연속이에요!` : '💪 오늘부터 다시 시작해요')
+  if (o.night) out.push('🌙 졸리면 1분 퀴즈만 해도 돼요', '😴 자기 전 10분이 제일 잘 남아요')
+  else if (o.slot === 'morning') out.push('☕ 출근길 두 정거장이면 끝나요')
+  else if (o.slot === 'lunch') out.push('🍱 점심 먹고 딱 10분!')
+  else if (o.slot === 'evening') out.push('🚇 퇴근길에 가볍게 복습해요')
+  if (o.weather === 'rain') out.push('☔ 비 오는 날엔 실내에서 한 판')
+  else if (o.weather === 'snow') out.push('⛄ 눈 와요! 따뜻하게 한 판')
+  else if (o.weather === 'wind') out.push('🍃 바람에 단어 날아가기 전에 복습!')
+  out.push('✨ 한 번에 한 단어씩', '📚 오늘도 한 걸음', '👊 영어한테 발목 잡히지 말자')
+  return out
 }
 
 /** 오늘 진행 링 */

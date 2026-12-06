@@ -1,6 +1,7 @@
 import { createContext, useContext, useEffect, useState } from 'react'
-import { Bell, CalendarDays, CloudSun, Smile, FastForward, Flag, Gauge, Globe, GraduationCap, Hand, Layers, Lightbulb, Mic, Music, PenLine, Percent, Repeat, RotateCcw, ShieldCheck, Sparkles, SpellCheck, Target, Vibrate, Volume2, VolumeX, type LucideIcon } from 'lucide-react'
+import { Bell, CalendarDays, ChevronRight, CloudSun, Smile, FastForward, Flag, Gauge, Globe, GraduationCap, Hand, Layers, Lightbulb, Mic, Music, PenLine, Percent, Repeat, RotateCcw, ShieldCheck, Sparkles, SpellCheck, Target, Vibrate, Volume2, VolumeX, type LucideIcon } from 'lucide-react'
 import { lines } from '@/components/Lines'
+import { Emoji } from '@/components/Emoji'
 import { Button } from '@/components/ui/button'
 import { speaker, type VoiceInfo } from '@/speech/tts'
 import { Input } from '@/components/ui/input'
@@ -24,7 +25,7 @@ import { KiwiStage } from '@/components/KiwiStage'
 /** 설명 보기 (말해보카 「도움말 보기」): 끄면 항목 아래 설명을 숨긴다 */
 const HelpOn = createContext(true)
 
-export function SettingsScreen({ onExit }: { onExit: () => void }) {
+export function SettingsScreen({ onExit, onGuide }: { onExit: () => void; onGuide?: () => void }) {
   const [s, setS] = useState<Settings | null>(null)
 
   useEffect(() => {
@@ -230,7 +231,7 @@ export function SettingsScreen({ onExit }: { onExit: () => void }) {
           <KiwiStage character={s.character ?? 'kiwi'} count={1} height={72} className="rounded-md bg-muted/40" />
         </Field>
         {appIconSupported() && (
-          <Field icon={Sparkles} label="앱 아이콘" hint="홈 화면 아이콘을 바꿔요. 바꾼 뒤 홈 화면에 둔 아이콘이 사라지면 앱 목록에서 다시 꺼내 놓아요.">
+          <Field icon={Sparkles} label="앱 아이콘" hint="홈 화면 아이콘을 바꿔요. 바꾼 뒤 홈 화면의 아이콘이 사라지면 앱 목록에서 다시 꺼내 놓으세요.">
             <div className="grid grid-cols-4 gap-2">
               {APP_ICONS.map((ic) => {
                 const on = (s.appIcon ?? 'kiwi1') === ic.id
@@ -344,7 +345,7 @@ export function SettingsScreen({ onExit }: { onExit: () => void }) {
             </div>
           </Field>
         )}
-        <Toggle icon={Sparkles} label="자연스러운 발음" hint="오픈소스 음성 모델(Kokoro)로 미리 만든 사람 같은 발음을 들려줘요. 미국식이에요. 없는 단어·문장, 영국식을 골랐을 때는 아래 폰 음성으로 읽어요." on={s.naturalVoice !== false} onChange={(v) => update({ naturalVoice: v })} />
+        <Toggle icon={Sparkles} label="자연스러운 발음" hint="오픈소스 음성 모델(Kokoro)로 미리 만든, 사람 목소리 같은 발음을 들려줘요. 미국식이에요. 음성이 없는 단어·문장이나 영국식을 골랐을 땐 아래 폰 음성으로 읽어요." on={s.naturalVoice !== false} onChange={(v) => update({ naturalVoice: v })} />
         <Field icon={Mic} label="발음 음성" hint="폰에 있는 영어 음성을 자연스러운 순서로 보여 줘요. 「자동」은 가장 자연스러운 음성을 골라요.">
           <VoicePicker value={s.voiceName} rate={s.speechRate} onChange={(v) => update({ voiceName: v })} />
         </Field>
@@ -386,7 +387,18 @@ export function SettingsScreen({ onExit }: { onExit: () => void }) {
         <Field icon={ShieldCheck} label="학습 기록 백업" hint="기록은 이 기기에만 저장돼요.">
           <BackupPanel onRestored={() => void getSettings().then(setS)} />
         </Field>
-        <Field icon={RotateCcw} label="공부 기록 되돌리기" hint="고른 날짜에 한 공부를 없던 일로 해요. 그때 처음 배운 단어는 다시 새 단어가 되고, 전에 배우던 단어는 남은 기록으로 복습 날짜를 다시 계산해요.">
+        {/* 정보 */}
+        {onGuide && (
+          <button onClick={onGuide} className="flex items-center gap-3 rounded-lg border bg-card px-4 py-3 text-left active:scale-[0.99]">
+            <Emoji name="brain" className="size-9" />
+            <span className="flex flex-1 flex-col">
+              <span className="text-[15px] font-semibold">학습 알고리즘 알아보기</span>
+              <span className="text-[13px] text-muted-foreground">언제 어떤 카드가 나오는지 쉽게 풀었어요</span>
+            </span>
+            <ChevronRight className="size-5 text-muted-foreground" />
+          </button>
+        )}
+        <Field icon={RotateCcw} label="공부 기록 되돌리기" hint="고른 기간에 한 공부를 없던 일로 해요. 그때 처음 배운 단어는 다시 새 단어가 되고, 전부터 배우던 단어는 남은 기록으로 복습 날짜를 다시 계산해요.">
           <ResetPanel />
         </Field>
       </div>
