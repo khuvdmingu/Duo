@@ -71,7 +71,7 @@ export async function snapshot(): Promise<BackupFile> {
 export function validate(raw: unknown): BackupFile {
   const x = raw as Partial<BackupFile>
   if (!x || typeof x !== 'object') throw new Error('백업 파일을 읽을 수 없어요.')
-  if (x.app && x.app !== APP_ID) throw new Error('Duo 단어 앱의 백업 파일이 아니에요.')
+  if (x.app && x.app !== APP_ID) throw new Error('발목잡히지마 앱의 백업 파일이 아니에요.')
   for (const k of ['words', 'cards', 'logs', 'kv'] as const) {
     if (!Array.isArray(x[k])) throw new Error(`백업 파일에 ${k} 항목이 없어요. 파일이 깨졌을 수 있어요.`)
   }
@@ -208,7 +208,7 @@ export async function exportBackup(): Promise<string> {
     const w = await Filesystem.writeFile({ path: `${EXPORT_DIR}/${name}`, data, directory: Directory.Documents, encoding: Encoding.UTF8, recursive: true })
     await setKV('lastExportAt', Date.now())
     try {
-      await Share.share({ title: 'Duo 단어 백업', text: `학습 기록 백업 (${stamp()})`, files: [w.uri], dialogTitle: '백업 파일 보내기' })
+      await Share.share({ title: '발목잡히지마 백업', text: `학습 기록 백업 (${stamp()})`, files: [w.uri], dialogTitle: '백업 파일 보내기' })
     } catch {
       // 공유 창을 닫아도 파일은 문서/Duo 에 남아 있다
     }

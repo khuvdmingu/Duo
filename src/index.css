@@ -26,7 +26,7 @@
   --danger-soft: #3a1a18;
   --warning: #f0b25a;
   --ring: #8c9eff;
-  --radius: 16px;
+  --radius: 20px;
 }
 
 :root[data-theme='light'] {
@@ -128,18 +128,20 @@
 }
 
 /* iOS 스쿼클(이어지는 둥근 모서리): 지원하는 브라우저(최신 Chrome·안드로이드 WebView)에서만.
-   스쿼클은 같은 반지름이면 덜 둥글어 보여서 반지름을 1.4배쯤 키운다. 알약 모양(rounded-full)은 그대로 둔다 */
+   스쿼클은 같은 반지름이면 덜 둥글어 보여서 반지름을 크게 잡는다. 알약 모양(rounded-full)은 그대로 둔다 */
 @supports (corner-shape: squircle) {
   :root {
-    --radius: 22px;
-    --radius-sm: 8px;
-    --radius-xl: 20px;
-    --radius-2xl: 24px;
-    --radius-3xl: 32px;
+    /* iOS 느낌으로 크게 (12/6 사용자 요청): 카드 28 · 입력·작은 버튼 24 · 목록 묶음 24 · 학습 카드 32 · 시트 38 */
+    --radius: 28px;
+    --radius-sm: 10px;
+    --radius-xl: 24px;
+    --radius-2xl: 32px;
+    --radius-3xl: 40px;
   }
+  /* squircle(=superellipse(2))은 iOS 연속 곡선보다 각져 보여서 1.5 로 (1 = 원, 2 = 스쿼클) */
   [class*='rounded']:not([class*='rounded-full']),
   .sheet-in {
-    corner-shape: squircle;
+    corner-shape: superellipse(1.5);
   }
 }
 

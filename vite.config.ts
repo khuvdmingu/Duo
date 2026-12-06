@@ -17,8 +17,8 @@ export default defineConfig({
       registerType: 'autoUpdate',
       includeAssets: ['favicon.svg'],
       manifest: {
-        name: 'Duo 단어',
-        short_name: 'Duo 단어',
+        name: '발목잡히지마 — DET 영단어',
+        short_name: '발목잡히지마',
         description: 'DET 대비 개인용 단어 앱',
         lang: 'ko',
         display: 'standalone',

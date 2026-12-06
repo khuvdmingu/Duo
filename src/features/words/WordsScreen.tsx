@@ -215,7 +215,7 @@ export function WordsScreen({ onExit }: { onExit: () => void }) {
           <div
             role="dialog"
             aria-label="필터"
-            className="sheet-in flex max-h-[85vh] w-full max-w-[440px] flex-col gap-5 overflow-y-auto rounded-t-[28px] border-t bg-card px-4 pt-6 pb-[max(20px,calc(env(safe-area-inset-bottom)+12px))]"
+            className="sheet-in flex max-h-[85vh] w-full max-w-[440px] flex-col gap-5 overflow-y-auto rounded-t-[38px] border-t bg-card px-4 pt-6 pb-[max(20px,calc(env(safe-area-inset-bottom)+12px))]"
             onClick={(e) => e.stopPropagation()}
           >
             <h2 className="text-lg font-bold">필터</h2>
