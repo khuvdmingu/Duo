@@ -34,6 +34,10 @@ export interface Stats {
   totalMinutes: number
   accuracy30: number
   bestHour: HourStat | null
+  /** 최근 8주 요일별 하루 평균 카드 (일~토) */
+  weekdays: { label: string; avg: number; studied: number; total: number }[]
+  /** 최근 30일 하루 최고 기록 */
+  monthBest: { label: string; cards: number } | null
 }
 
 const median = (xs: number[]) => {
@@ -99,7 +103,28 @@ export async function loadStats(span = 14): Promise<Stats> {
   // 표본이 너무 적은 시간대는 "가장 잘 되는 시간" 후보에서 뺀다
   const bestHour = hours.filter((h) => h.cards >= 20).sort((a, b) => b.correct / b.cards - a.correct / a.cards)[0] ?? null
 
+  // 요일별 평균 (최근 8주, 안 한 날도 0으로 쳐서 평균) · 한 달 최고 기록 (말해보카 통계 탭)
+  const WD = ['일', '월', '화', '수', '목', '금', '토']
+  const weekdays = WD.map((label) => ({ label, avg: 0, studied: 0, total: 0 }))
+  for (let i = 0; i < 56; i++) {
+    const d = addDays(today, -i)
+    const w = weekdays[d.getDay()]
+    const c = dayRecs[dayKey(d)]?.cards ?? 0
+    w.total++
+    w.avg += c
+    if (c) w.studied++
+  }
+  for (const w of weekdays) w.avg = Math.round((w.avg / w.total) * 10) / 10
+  let monthBest: { label: string; cards: number } | null = null
+  for (let i = 0; i < 30; i++) {
+    const d = addDays(today, -i)
+    const c = dayRecs[dayKey(d)]?.cards ?? 0
+    if (c && (!monthBest || c > monthBest.cards)) monthBest = { label: `${d.getMonth() + 1}/${d.getDate()}`, cards: c }
+  }
+
   return {
+    weekdays,
+    monthBest,
     days,
     hours,
     skills: [...skills.values()],

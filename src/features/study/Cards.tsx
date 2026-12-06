@@ -7,6 +7,7 @@ import { SwipeCard, type InputStyle } from '@/components/SwipeCard'
 import { targetOf } from '@/data/load'
 import type { Word } from '@/data/types'
 import { SLIDER_ZONES, gradeSelf, gradeSlider, gradeTyped, normalize, sliderZone, type SelfAnswer } from '@/srs/grading'
+import { Rating } from 'ts-fsrs'
 import type { Grade } from '@/srs/scheduler'
 import { speaker } from '@/speech/tts'
 import { isMuted } from '@/lib/sfx'
@@ -250,10 +251,14 @@ const SPELL_LIMIT = 20_000
  * 빈칸 문장 카드 (말해보카의 빈칸 퀴즈 + DET 「Fill in the Blanks」)
  * - 복습할 때마다 다른 예문을 쓴다 (exampleIndex = 복습 횟수)
  * - 힌트: det = 앞 글자 절반을 보여 주고 나머지만 쓰기 · length = 글자 수만 · none = 길이도 숨김 (설정)
+ * - 「힌트」 버튼: 누를 때마다 한 글자씩 더 보여 준다 (말해보카 문맥 힌트). 쓰면 맞혀도 「겨우」로 채점
  */
 export function SpellingCard({ word, onDone, exampleIndex = 0, hint = 'det' }: { word: Word; onDone: (r: CardResult) => void; exampleIndex?: number; hint?: 'det' | 'length' | 'none' }) {
   const t = targetOf(exampleAt(word, exampleIndex)?.en, word.lemma)
-  const shown = hint === 'det' ? Math.max(1, Math.min(t.target.length - 1, Math.floor(t.target.length / 2))) : 0
+  const base = hint === 'det' ? Math.max(1, Math.min(t.target.length - 1, Math.floor(t.target.length / 2))) : 0
+  const [extra, setExtra] = useState(0)
+  useEffect(() => setExtra(0), [word.id])
+  const shown = Math.min(t.target.length - 1, base + extra)
   const prefix = t.target.slice(0, shown)
   const rest = t.target.slice(shown)
   const accept = (v: string) => {
@@ -261,9 +266,12 @@ export function SpellingCard({ word, onDone, exampleIndex = 0, hint = 'det' }: {
     return n === normalize(rest) || n === normalize(t.target) || (word.forms ?? []).map(normalize).includes(normalize(prefix + n))
   }
   const { typed, setTyped, submit, left } = useTyped(word, t.target, accept, 'spelling', SPELL_LIMIT)
+  // 힌트를 썼으면 맞혀도 「겨우」까지만
+  const finish = (r: CardResult) => onDone(extra && r.correct && r.grade > Rating.Hard ? { ...r, grade: Rating.Hard } : r)
+  const canHint = shown < t.target.length - 1
 
   useEffect(() => {
-    if (left <= 0) submit(onDone)
+    if (left <= 0) submit(finish)
   }, [left]) // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
@@ -271,11 +279,14 @@ export function SpellingCard({ word, onDone, exampleIndex = 0, hint = 'det' }: {
       className="flex flex-1 flex-col"
       onSubmit={(e) => {
         e.preventDefault()
-        submit(onDone)
+        submit(finish)
       }}
     >
       <div className="flex flex-1 flex-col gap-5 px-4 pt-4">
-        <span className="text-sm text-muted-foreground">{hint === 'det' ? '빈칸의 나머지 글자를 채우세요' : '빈칸에 들어갈 단어를 쓰세요'}</span>
+        <span className="text-sm text-muted-foreground">
+          {shown ? '빈칸의 나머지 글자를 채우세요' : '빈칸에 들어갈 단어를 쓰세요'}
+          {extra > 0 && <b className="text-warning"> · 힌트 {extra}글자</b>}
+        </span>
         <TimerBar total={SPELL_LIMIT} left={left} />
         <Meaning word={word} className="text-lg" showMore={false} />
         <p className="font-word text-xl leading-loose">
@@ -301,11 +312,26 @@ export function SpellingCard({ word, onDone, exampleIndex = 0, hint = 'det' }: {
           value={typed}
           onChange={(e) => setTyped(e.target.value)}
           className="font-word text-xl"
-          placeholder={hint === 'det' ? `${prefix}…` : '단어 전체'}
+          placeholder={shown ? `${prefix}…` : '단어 전체'}
         />
       </div>
-      <div className="action-bar">
-        <Button size="lg" className="w-full" type="submit">
+      <div className="action-bar flex gap-2">
+        <Button
+          size="lg"
+          variant="outline"
+          type="button"
+          className="shrink-0"
+          disabled={!canHint}
+          onClick={() => {
+            // 이미 친 글자가 새로 보일 글자로 시작하면 그 글자는 지운다
+            const next = t.target[shown]
+            setTyped((v) => (v[0]?.toLowerCase() === next?.toLowerCase() ? v.slice(1) : v))
+            setExtra((x) => x + 1)
+          }}
+        >
+          <Lightbulb /> 힌트
+        </Button>
+        <Button size="lg" className="flex-1" type="submit">
           확인
         </Button>
       </div>

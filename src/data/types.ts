@@ -117,6 +117,8 @@ export interface Settings {
   clozeHint: 'det' | 'length' | 'none'
   /** 학습 화면 「소리 끄기」: 효과음·자동 발음 끔 */
   muted?: boolean
+  /** 연속 학습 목표 일수 (말해보카 연속 학습 목표). 없으면 30 */
+  streakGoal?: number
   /** 발음 음성 이름 (없으면 가장 자연스러운 영어 음성을 자동으로) */
   voiceName?: string
   /** 한 바퀴 새 단어 수: 이만큼 먼저 훑어 분류하고, 끝나면 「외울게요」 단어를 섞어서 떠올린다 */

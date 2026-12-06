@@ -46,6 +46,21 @@ export function StatsScreen({ onExit }: { onExit: () => void }) {
 
           <Card>
             <CardHeader>
+              <CardTitle>요일별 하루 평균 (최근 8주)</CardTitle>
+              <p className="text-sm text-muted-foreground">
+                {s.monthBest ? `한 달 최고 기록: ${s.monthBest.label} 하루 ${s.monthBest.cards}장` : '공부한 날이 쌓이면 한 달 최고 기록을 보여 줘요.'}
+              </p>
+            </CardHeader>
+            <CardContent>
+              <BarChart
+                defaultIndex={new Date().getDay()}
+                bars={s.weekdays.map((w) => ({ label: w.label, value: w.avg, detail: `평균 ${w.avg}장 · 공부한 날 ${w.studied}/${w.total}` }))}
+              />
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader>
               <CardTitle>시간대별 푼 카드 (최근 30일)</CardTitle>
               <p className="text-sm text-muted-foreground">
                 {s.bestHour

@@ -329,6 +329,15 @@ function WordSheet({ word, card, onClose }: { word: Word; card?: CardRow; onClos
     setW((await db.words.get(w.id)) ?? w)
   }
 
+  /** 당분간 안 보기 (말해보카 「당분간 복습하지 않기」): 열린 카드의 다음 복습만 뒤로 미룬다. 기억 기록은 그대로 */
+  async function snooze(days: number, label: string) {
+    const until = Date.now() + days * 86_400_000
+    const cs = await db.cards.where('wordId').equals(w.id).toArray()
+    await db.cards.bulkPut(cs.map((c) => (c.unlocked === 1 && c.due < until ? { ...c, due: until } : c)))
+    setCards(cs.map((c) => (c.unlocked === 1 && c.due < until ? { ...c, due: until } : c)).sort((a, b) => SKILL_ORDER.indexOf(a.skill) - SKILL_ORDER.indexOf(b.skill)))
+    setMsg(`${label} 동안 복습에 안 나와요. 기억 기록은 그대로예요.`)
+  }
+
   const k = knowState(w, card)
   const [cards, setCards] = useState<CardRow[]>([])
   useEffect(() => {
@@ -408,6 +417,20 @@ function WordSheet({ word, card, onClose }: { word: Word; card?: CardRow; onClos
             <p className="mt-1 text-xs text-muted-foreground">
               뜻 카드 안정도가 {KNOWN_STABILITY_DAYS}일을 넘으면 아는 단어로 쳐요. 마지막 복습 {fmtDate(card.fsrs.lastReviewAt)}
             </p>
+          )}
+          {cards.some((c) => c.unlocked === 1) && w.status !== 'suspended' && (
+            <div className="mt-3 flex flex-wrap items-center gap-2">
+              <span className="text-xs text-muted-foreground">당분간 안 보기</span>
+              {([
+                [7, '1주'],
+                [30, '1달'],
+                [90, '3달'],
+              ] as const).map(([d, label]) => (
+                <button key={d} className="rounded-full border px-3 py-1 text-xs font-semibold active:bg-muted" onClick={() => void snooze(d, label)}>
+                  {label}
+                </button>
+              ))}
+            </div>
           )}
         </div>
 

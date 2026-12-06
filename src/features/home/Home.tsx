@@ -10,7 +10,7 @@ import { computeRank, type Rank } from '@/srs/rank'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Progress } from '@/components/ui/progress'
-import { getKV } from '@/db/db'
+import { getKV, setKV } from '@/db/db'
 import type { PlacementResult, Settings } from '@/data/types'
 import { cn, daysUntil, startOfToday } from '@/lib/utils'
 import { computeGoal, dailyNewTarget, type GoalProgress } from '@/srs/progress'
@@ -217,13 +217,23 @@ export function Home({ go, onStudy, onQuick }: { go: (s: Screen) => void; onStud
           <ChevronRight className="size-5 text-muted-foreground" />
         </button>
 
-        {/* 연속 학습 */}
+        {/* 연속 학습 + 목표 (누르면 목표 일수 바꾸기). 끊겨도 꾸짖지 않는다 */}
         <Card>
           <CardHeader className="flex-row items-center justify-between">
             <CardTitle>연속 학습 {streak}일</CardTitle>
             <span className="text-sm text-muted-foreground">최고 {Math.max(d.best, streak)}일</span>
           </CardHeader>
-          <CardContent>
+          <CardContent className="flex flex-col gap-3">
+            <StreakGoal
+              streak={streak}
+              goal={d.s.streakGoal ?? 30}
+              hadStreak={d.best > 0}
+              onChange={(g) => {
+                const s = { ...d.s, streakGoal: g }
+                setD({ ...d, s })
+                void setKV('settings', s)
+              }}
+            />
             <StreakGrid days={d.days} />
           </CardContent>
         </Card>
@@ -323,6 +333,26 @@ export function Home({ go, onStudy, onQuick }: { go: (s: Screen) => void; onStud
           }}
         />
       )}
+    </div>
+  )
+}
+
+const STREAK_GOALS = [7, 14, 30, 66, 100]
+
+function StreakGoal({ streak, goal, hadStreak, onChange }: { streak: number; goal: number; hadStreak: boolean; onChange: (g: number) => void }) {
+  const done = streak >= goal
+  const next = STREAK_GOALS.find((g) => g > goal) ?? STREAK_GOALS[0]
+  return (
+    <div className="flex flex-col gap-1">
+      <div className="flex items-center justify-between text-[13px]">
+        <span className={done ? 'font-semibold text-success' : 'text-muted-foreground'}>
+          {done ? `목표 ${goal}일 달성! 다음 목표를 골라 볼까요` : streak === 0 && hadStreak ? '끊겨도 괜찮아요. 오늘 3분이면 다시 1일이에요' : `목표까지 ${goal - streak}일`}
+        </span>
+        <button className="rounded-full border px-3 py-1 text-[12px] font-semibold active:bg-muted" aria-label={`연속 학습 목표 ${goal}일, 누르면 ${next}일로`} onClick={() => onChange(next)}>
+          목표 {goal}일
+        </button>
+      </div>
+      <Progress value={Math.min(1, streak / goal)} className="h-2" />
     </div>
   )
 }
