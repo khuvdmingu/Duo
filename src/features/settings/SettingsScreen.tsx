@@ -7,7 +7,7 @@ import { LEVELS, type Level, type Settings } from '@/data/types'
 import { cn } from '@/lib/utils'
 import { getSettings } from '@/srs/session'
 import { BackupPanel } from './BackupPanel'
-import { cancelDailyReminder, remindersSupported, scheduleDailyReminder } from '@/native/reminder'
+import { cancelDailyReminder, remindersSupported, scheduleSlotReminders } from '@/native/reminder'
 
 export function SettingsScreen({ onExit }: { onExit: () => void }) {
   const [s, setS] = useState<Settings | null>(null)
@@ -25,7 +25,7 @@ export function SettingsScreen({ onExit }: { onExit: () => void }) {
   async function save() {
     await setKV('settings', s)
     if (remindersSupported()) {
-      if (s!.reminderOn) await scheduleDailyReminder(s!.reminderTime, 0, false).catch(() => false)
+      if (s!.reminderOn) await scheduleSlotReminders({ weekendTime: s!.reminderTime, due: 0, studiedSlots: new Set() }).catch(() => false)
       else await cancelDailyReminder()
     }
     onExit()
@@ -103,7 +103,7 @@ export function SettingsScreen({ onExit }: { onExit: () => void }) {
           </div>
         </Field>
         {remindersSupported() && (
-          <Field label="매일 복습 알림" hint="정한 시간에 오늘 복습할 단어 수를 알려 줍니다">
+          <Field label="학습 알림" hint="평일은 출근길 8:50 · 점심 11:30 · 퇴근길 18:00 (그 시간대에 이미 했으면 건너뜀), 주말은 아래 시각에 한 번">
             <div className="flex gap-2">
               <button
                 onClick={() => update({ reminderOn: !s.reminderOn })}

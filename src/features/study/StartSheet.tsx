@@ -1,0 +1,104 @@
+import { useState } from 'react'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+import { Emoji } from '@/components/Emoji'
+import { cn } from '@/lib/utils'
+
+/*
+ * 학습 시작 전: 이번에 새 단어를 몇 개 할지 고른다 (버튼 · 슬라이더 · 직접 입력)
+ * 복습은 오늘 몫을 먼저 한다. 밀린 복습이 많으면 새 단어를 줄이라고 알려 준다.
+ */
+const PRESETS = [0, 10, 20, 30, 40]
+const MAX = 60
+
+export function StartSheet({
+  due,
+  suggested,
+  roundSize,
+  onStart,
+  onClose,
+}: {
+  due: number
+  suggested: number
+  roundSize: number
+  onStart: (newCount: number) => void
+  onClose: () => void
+}) {
+  const [n, setN] = useState(Math.min(MAX, suggested))
+  const heavy = due > Math.max(40, n * 10)
+  const rounds = n ? Math.ceil(n / roundSize) : 0
+  const minutes = Math.max(1, Math.round(due * 0.15 + n * 0.5))
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/55 backdrop-blur-[2px]" onClick={onClose}>
+      <div
+        role="dialog"
+        aria-label="이번 학습 분량"
+        className="sheet-in flex w-full max-w-[440px] flex-col gap-4 rounded-t-[28px] border-t bg-card px-4 pt-6 pb-[max(20px,calc(env(safe-area-inset-bottom)+12px))]"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="flex items-center gap-3">
+          <Emoji name="bullseye" className="size-10" />
+          <div className="flex flex-col">
+            <h2 className="text-lg font-bold">이번에 몇 개 할까요?</h2>
+            <p className="text-[13px] text-muted-foreground">
+              복습 <b className="text-foreground tabular-nums">{due}</b>장은 먼저 해요 · 오늘 목표 새 단어 {suggested}개
+            </p>
+          </div>
+        </div>
+
+        <div className="flex items-end gap-3">
+          <div className="flex flex-1 flex-col gap-1">
+            <span className="text-[13px] text-muted-foreground">새 단어</span>
+            <span className="text-5xl leading-none font-bold tabular-nums">{n}</span>
+          </div>
+          <Input
+            type="number"
+            inputMode="numeric"
+            min={0}
+            max={MAX}
+            value={n}
+            onChange={(e) => setN(Math.max(0, Math.min(MAX, Math.round(Number(e.target.value) || 0))))}
+            className="w-24 text-center text-lg"
+            aria-label="새 단어 수 직접 입력"
+          />
+        </div>
+
+        <input
+          type="range"
+          min={0}
+          max={MAX}
+          step={1}
+          value={n}
+          onChange={(e) => setN(Number(e.target.value))}
+          className="h-8 w-full accent-[var(--primary)]"
+          aria-label="새 단어 수"
+        />
+
+        <div className="grid grid-cols-5 gap-2">
+          {PRESETS.map((p) => (
+            <button
+              key={p}
+              onClick={() => setN(p)}
+              className={cn('h-10 rounded-full border text-sm font-semibold tabular-nums', n === p ? 'border-primary bg-secondary text-secondary-foreground' : 'text-muted-foreground')}
+            >
+              {p === 0 ? '복습만' : p}
+            </button>
+          ))}
+        </div>
+
+        <p className={cn('text-[13px] leading-5', heavy ? 'text-warning' : 'text-muted-foreground')}>
+          {heavy
+            ? `밀린 복습이 ${due}장이라 새 단어는 줄이는 게 좋아요. 복습이 쌓이면 꾸준히 하기 어려워져요.`
+            : n
+              ? `${roundSize}개씩 ${rounds}바퀴 · 약 ${minutes}분`
+              : `복습만 해요 · 약 ${minutes}분`}
+        </p>
+
+        <Button size="lg" className="rounded-full" onClick={() => onStart(n)} disabled={n === 0 && due === 0}>
+          시작하기
+        </Button>
+      </div>
+    </div>
+  )
+}

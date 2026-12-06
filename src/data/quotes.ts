@@ -39,14 +39,19 @@ export function quoteOfDay(d = new Date()): { en: string; ko: string } {
   return QUOTES[day % QUOTES.length]
 }
 
-/** 상황에 맞는 응원 한 줄 */
-export function cheer(o: { doneToday: boolean; cardsToday: number; streak: number; hour?: number }): string {
+/** 상황에 맞는 응원 한 줄과 키위 동작 (시간대는 src/lib/slots.ts) */
+export function cheer(o: { allDone: boolean; cardsToday: number; streak: number; slot: 'morning' | 'lunch' | 'evening' | null; hour?: number }): {
+  text: string
+  kiwi: 'gladhop' | 'cheernod' | 'eager' | 'breath' | 'doze'
+} {
   const h = o.hour ?? new Date().getHours()
-  if (o.doneToday) return '오늘 몫 끝! 잘했어요'
-  if (o.cardsToday > 0) return '조금만 더 하면 끝'
-  if (o.streak >= 2) return `${o.streak}일째, 오늘도 이어 가요`
-  if (o.streak === 1) return '어제처럼 오늘도'
-  if (h < 11) return '좋은 아침이에요'
-  if (h < 18) return '오늘도 한 걸음씩'
-  return '자기 전 10분만'
+  if (o.allDone) return { text: '오늘 몫 끝! 잘했어요', kiwi: 'gladhop' }
+  if (o.slot === 'morning') return { text: o.cardsToday ? '출근길 한 판 더?' : '출근길 한 판, 가볍게', kiwi: 'eager' }
+  if (o.slot === 'lunch') return { text: '점심 먹고 한 판', kiwi: 'breath' }
+  if (o.slot === 'evening') return { text: '퇴근길 마무리 한 판', kiwi: 'cheernod' }
+  if (h >= 22 || h < 6) return { text: '자기 전 10분만', kiwi: 'doze' }
+  if (o.cardsToday > 0) return { text: '조금만 더 하면 끝', kiwi: 'cheernod' }
+  if (o.streak >= 2) return { text: `${o.streak}일째, 오늘도 이어 가요`, kiwi: 'eager' }
+  if (h < 11) return { text: '좋은 아침이에요', kiwi: 'eager' }
+  return { text: '오늘도 한 걸음씩', kiwi: 'breath' }
 }

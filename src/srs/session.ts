@@ -120,7 +120,7 @@ function burySiblings(cards: CardRow[], seenToday: Set<string>): CardRow[] {
   return out
 }
 
-export async function buildQueue(now = Date.now()): Promise<QueueItem[]> {
+export async function buildQueue(now = Date.now(), opts: { newCount?: number } = {}): Promise<QueueItem[]> {
   const settings = await getSettings()
   const seenToday = new Set((await db.logs.where('at').aboveOrEqual(startOfToday()).toArray()).map((l) => l.wordId))
   const allDue = await db.cards.where('due').belowOrEqual(now).and((c) => c.unlocked === 1).sortBy('due')
@@ -131,7 +131,8 @@ export async function buildQueue(now = Date.now()): Promise<QueueItem[]> {
     .map((c) => ({ kind: 'review', card: { ...c, fsrs: reviveCard(c.fsrs) }, word: words.get(c.wordId)!, notBefore: 0 }))
 
   const { value: dailyNew } = await dailyNewTarget(settings)
-  const budget = newWordBudget(dailyNew, dueCards.length, await introducedToday())
+  // 시작 전에 직접 고른 수가 있으면 그대로 (과부하 안내는 시작 창에서 한다)
+  const budget = opts.newCount ?? newWordBudget(dailyNew, dueCards.length, await introducedToday())
   const fresh = await pickNewWords(budget)
 
   // 복습 먼저, 그다음 새 단어를 한 바퀴씩: [훑기 n개] → [떠올리기] → [훑기 n개] → [떠올리기] …

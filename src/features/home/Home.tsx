@@ -2,21 +2,26 @@ import { useEffect, useState } from 'react'
 import { BarChart3, BookOpenCheck, ChevronRight, Download, Library, Settings as SettingsIcon, ShieldAlert } from 'lucide-react'
 import { Emoji } from '@/components/Emoji'
 import { cheer, quoteOfDay } from '@/data/quotes'
+import { RankCard } from '@/features/rank/RankScreen'
+import { StartSheet } from '@/features/study/StartSheet'
+import { KiwiSprite } from '@/components/KiwiSprite'
+import { slotAt, slotOfTime, slotsLeftToday } from '@/lib/slots'
+import { computeRank, type Rank } from '@/srs/rank'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Progress } from '@/components/ui/progress'
 import { getKV } from '@/db/db'
 import type { PlacementResult, Settings } from '@/data/types'
-import { cn, daysUntil } from '@/lib/utils'
+import { cn, daysUntil, startOfToday } from '@/lib/utils'
 import { computeGoal, dailyNewTarget, type GoalProgress } from '@/srs/progress'
 import { dueCount, getSettings, introducedToday } from '@/srs/session'
 import { addDays, dayKey, getDays, streakOf, type DayMap } from '@/srs/streak'
-import { scheduleDailyReminder } from '@/native/reminder'
+import { scheduleSlotReminders } from '@/native/reminder'
 import { checkForUpdate, type UpdateInfo } from '@/native/update'
 import { exportBackup } from '@/backup/backup'
 import { db } from '@/db/db'
 
-export type Screen = 'home' | 'study' | 'placement' | 'screening' | 'add' | 'settings' | 'stats' | 'words' | 'decisions'
+export type Screen = 'home' | 'study' | 'placement' | 'screening' | 'add' | 'settings' | 'stats' | 'words' | 'decisions' | 'rank'
 
 interface HomeData {
   s: Settings
@@ -32,12 +37,15 @@ interface HomeData {
   backupDays: number | null
   /** 고른 단어 수 (알아요 / 외울게요) */
   picked: { known: number; learn: number }
+  rank: Rank
 }
 
-export function Home({ go }: { go: (s: Screen) => void }) {
+export function Home({ go, onStudy }: { go: (s: Screen) => void; onStudy: (newCount: number) => void }) {
   const [d, setD] = useState<HomeData | null>(null)
   const [update, setUpdate] = useState<UpdateInfo | null>(null)
   const [backupMsg, setBackupMsg] = useState('')
+  const [starting, setStarting] = useState(false)
+  const [showKo, setShowKo] = useState(false)
 
   useEffect(() => {
     ;(async () => {
@@ -59,9 +67,14 @@ export function Home({ go }: { go: (s: Screen) => void }) {
         const k = w.decision?.kind ?? (w.status === 'known' ? 'known' : w.status === 'learning' && w.introducedAt ? 'learn' : null)
         if (k) picked[k]++
       })
-      setD({ s, goal, due, newToday, newTarget: nt.value, tooMuch: nt.tooMuch, days, best, lastPlacement: placements.at(-1) ?? null, backupDays, picked })
+      const rank = await computeRank()
+      setD({ s, goal, due, newToday, newTarget: nt.value, tooMuch: nt.tooMuch, days, best, lastPlacement: placements.at(-1) ?? null, backupDays, picked, rank })
       void checkForUpdate().then(setUpdate)
-      if (s.reminderOn) void scheduleDailyReminder(s.reminderTime, due, !!days[dayKey()]?.done).catch(() => {})
+      if (s.reminderOn) {
+        // 오늘 공부한 시간대는 알림을 건너뛴다
+        const studied = new Set((await db.logs.where('at').aboveOrEqual(startOfToday()).toArray()).map((l) => slotOfTime(l.at)).filter(Boolean) as string[])
+        void scheduleSlotReminders({ weekendTime: s.reminderTime, due, studiedSlots: studied }).catch(() => {})
+      }
     })()
   }, [])
 
@@ -76,11 +89,15 @@ export function Home({ go }: { go: (s: Screen) => void }) {
   const goalRatio = d.goal.target ? d.goal.known / d.goal.target : 0
   const goalMonth = new Date(d.s.goalDate + 'T00:00:00')
   const quote = quoteOfDay()
+  const c = cheer({ allDone: d.due === 0 && newLeft === 0, cardsToday: today?.cards ?? 0, streak, slot: slotAt()?.key ?? null })
+  // 오늘 남은 새 단어를 남은 시간대(출근길·점심·퇴근길)에 고르게 나눈다
+  const suggested = Math.ceil(newLeft / slotsLeftToday())
+  const dateLabel = new Date().toLocaleDateString('ko-KR', { month: 'long', day: 'numeric', weekday: 'short' })
 
   return (
     <div className="flex min-h-full flex-col">
       <header className="top-bar pt-safe flex min-h-14 items-center justify-between gap-2 px-4">
-        <span className="line-clamp-2 min-w-0 text-[17px] leading-6 font-bold">{cheer({ doneToday, cardsToday: today?.cards ?? 0, streak })}</span>
+        <span className="min-w-0 truncate text-[15px] font-semibold text-muted-foreground">{dateLabel}</span>
         <div className="flex shrink-0 items-center gap-1">
           <span className="flex items-center gap-1 rounded-full bg-warning/15 py-1 pr-3 pl-2 text-sm font-bold text-warning">
             <Emoji name="fire" className="size-5" /> {streak}
@@ -98,10 +115,21 @@ export function Home({ go }: { go: (s: Screen) => void }) {
       </header>
 
       <div className="flex flex-1 flex-col gap-3 px-4 pb-4">
-        <figure className="px-1 pb-1">
-          <blockquote className="font-word text-[15px] leading-6 text-foreground/90">“{quote.en}”</blockquote>
-          <figcaption className="mt-1 text-[13px] leading-5 text-muted-foreground">{quote.ko}</figcaption>
-        </figure>
+        <div className="flex items-end gap-2">
+          <KiwiSprite act={c.kiwi} height={80} className="-mb-1" />
+          <figure className="relative mb-2 flex-1 rounded-2xl rounded-bl-sm border bg-card px-4 py-3">
+            <p className="text-[17px] leading-6 font-bold">{c.text}</p>
+            {/* 명언은 영어로, 누르면 해석 */}
+            <button onClick={() => setShowKo((v) => !v)} className="mt-2 block text-left" aria-expanded={showKo}>
+              <blockquote className="font-word text-[14px] leading-5 text-foreground/85">“{quote.en}”</blockquote>
+              {showKo ? (
+                <figcaption className="mt-1 text-[12px] leading-4 text-muted-foreground">{quote.ko}</figcaption>
+              ) : (
+                <span className="mt-1 block text-[12px] leading-4 text-muted-foreground/60">눌러서 해석 보기</span>
+              )}
+            </button>
+          </figure>
+        </div>
         {update && (
           <a
             href={update.url}
@@ -138,6 +166,8 @@ export function Home({ go }: { go: (s: Screen) => void }) {
             </div>
           </CardContent>
         </Card>
+
+        <RankCard rank={d.rank} onOpen={() => go('rank')} onMeasure={() => go('placement')} />
 
         {/* 연속 학습 */}
         <Card>
@@ -203,10 +233,22 @@ export function Home({ go }: { go: (s: Screen) => void }) {
       </div>
 
       <div className="action-bar">
-        <Button size="lg" className="w-full" onClick={() => go('study')}>
+        <Button size="lg" className="w-full" onClick={() => setStarting(true)}>
           <BookOpenCheck /> {doneToday ? '조금 더 하기' : '오늘 학습 시작'}
         </Button>
       </div>
+      {starting && (
+        <StartSheet
+          due={d.due}
+          suggested={suggested}
+          roundSize={d.s.roundSize}
+          onClose={() => setStarting(false)}
+          onStart={(n) => {
+            setStarting(false)
+            onStudy(n)
+          }}
+        />
+      )}
     </div>
   )
 }

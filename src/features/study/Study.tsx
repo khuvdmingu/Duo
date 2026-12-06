@@ -9,6 +9,8 @@ import type { CardRow, Settings, Word } from '@/data/types'
 import { applyReview, buildQueue, getSettings, introduceWord, restoreSnapshot, shuffle, takeSnapshot, type QueueItem, type UndoSnapshot } from '@/srs/session'
 import { markTodayDone, recordAnswer, recordNewWord, unrecordAnswer, unrecordNewWord, unrecordSession } from '@/srs/streak'
 import { Emoji } from '@/components/Emoji'
+import { computeRank, type Rank } from '@/srs/rank'
+import { RankDelta } from '@/features/rank/RankScreen'
 import { autoBackup } from '@/backup/backup'
 import { IntroCard, ListeningCard, MeaningCard, SpellingCard, type CardResult } from './Cards'
 import { WordDetail } from './WordDetail'
@@ -40,6 +42,7 @@ interface UndoEntry {
 }
 
 interface Summary {
+  rank: { before: Rank | null; after: Rank }
   intros: number
   cards: number
   correct: number
@@ -49,7 +52,7 @@ interface Summary {
   firstToday: boolean
 }
 
-export function Study({ onExit, onDecisions }: { onExit: () => void; onDecisions?: () => void }) {
+export function Study({ onExit, onDecisions, newCount }: { onExit: () => void; onDecisions?: () => void; newCount?: number }) {
   const [queue, setQueue] = useState<QueueItem[] | null>(null)
   const [current, setCurrent] = useState<QueueItem | null>(null)
   const [feedback, setFeedback] = useState<Feedback | null>(null)
@@ -60,6 +63,7 @@ export function Study({ onExit, onDecisions }: { onExit: () => void; onDecisions
   const [stage, setStage] = useState<Stage | null>(null)
   const [askExit, setAskExit] = useState(false)
   const busy = useRef(false)
+  const rankBefore = useRef<Rank | null>(null)
   const stats = useRef({ cards: 0, correct: 0, newWords: 0, intros: 0, total: 0, known: 0 })
   /** 이번 바퀴에서 「외울게요」 한 단어의 뜻 카드 (바퀴가 끝나면 섞어서 낸다) */
   const pendingRecall = useRef<ReviewItem[]>([])
@@ -74,7 +78,8 @@ export function Study({ onExit, onDecisions }: { onExit: () => void; onDecisions
     let stale = false // 늦게 도착한 목록이 진행 중인 목록을 덮어쓰지 않게
     ;(async () => {
       const s = await getSettings()
-      const q = await buildQueue()
+      void computeRank().then((r) => (rankBefore.current = r))
+      const q = await buildQueue(Date.now(), { newCount })
       if (stale) return
       setRate(s.speechRate)
       setMode(s.inputStyle)
@@ -149,7 +154,8 @@ export function Study({ onExit, onDecisions }: { onExit: () => void; onDecisions
   async function finish() {
     const s = await markTodayDone()
     void autoBackup('session')
-    setDone({ ...stats.current, streak: s.streak, best: s.best, firstToday: s.first })
+    const after = await computeRank()
+    setDone({ ...stats.current, streak: s.streak, best: s.best, firstToday: s.first, rank: { before: rankBefore.current, after } })
   }
 
   async function onIntro(word: Word, known: boolean) {
@@ -440,6 +446,7 @@ function Done({ s, onExit, onDecisions }: { s: Summary; onExit: () => void; onDe
           <Stat label="정답률" value={`${acc}%`} />
           <Stat label="새 단어" value={s.newWords} />
         </div>
+        <RankDelta before={s.rank.before} after={s.rank.after} />
       </div>
       <div className="action-bar flex flex-col gap-2">
         {onDecisions && s.intros > 0 && (

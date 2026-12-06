@@ -8,6 +8,7 @@ import { SettingsScreen } from '@/features/settings/SettingsScreen'
 import { StatsScreen } from '@/features/stats/StatsScreen'
 import { WordsScreen } from '@/features/words/WordsScreen'
 import { DecisionsScreen } from '@/features/words/DecisionsScreen'
+import { RankScreen } from '@/features/rank/RankScreen'
 import { Study } from '@/features/study/Study'
 
 export default function App() {
@@ -15,6 +16,8 @@ export default function App() {
   const [screen, setScreen] = useState<Screen>('home')
   // 홈으로 돌아올 때마다 새로 계산하도록 key 를 바꾼다
   const [homeKey, setHomeKey] = useState(0)
+  // 시작 창에서 고른 새 단어 수
+  const [newCount, setNewCount] = useState<number | undefined>()
 
   useEffect(() => {
     void ensureSeed().then(ensureOxford).then(() => {
@@ -33,7 +36,7 @@ export default function App() {
 
   switch (screen) {
     case 'study':
-      return <Study onExit={home} onDecisions={() => setScreen('decisions')} />
+      return <Study onExit={home} onDecisions={() => setScreen('decisions')} newCount={newCount} />
     case 'placement':
       return <CheckScreen mode="placement" onExit={home} />
     case 'screening':
@@ -48,7 +51,18 @@ export default function App() {
       return <WordsScreen onExit={home} />
     case 'decisions':
       return <DecisionsScreen onExit={home} />
+    case 'rank':
+      return <RankScreen onExit={home} onMeasure={() => setScreen('placement')} />
     default:
-      return <Home key={homeKey} go={setScreen} />
+      return (
+        <Home
+          key={homeKey}
+          go={setScreen}
+          onStudy={(n) => {
+            setNewCount(n)
+            setScreen('study')
+          }}
+        />
+      )
   }
 }

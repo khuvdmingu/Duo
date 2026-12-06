@@ -4,6 +4,8 @@ import { Card, CardContent } from '@/components/ui/card'
 import { Progress } from '@/components/ui/progress'
 import { TimerBar, TopBar } from '@/components/TopBar'
 import { Emoji } from '@/components/Emoji'
+import { computeRank, type Rank } from '@/srs/rank'
+import { RankDelta } from '@/features/rank/RankScreen'
 import { SwipeCard, type InputStyle } from '@/components/SwipeCard'
 import { LEVELS, type PlacementResult } from '@/data/types'
 import { getSettings } from '@/srs/session'
@@ -47,6 +49,8 @@ export function CheckScreen({ mode, onExit, onDecisions }: { mode: Mode; onExit:
   const [left, setLeft] = useState(TIME_LIMIT_MS)
   const [placement, setPlacement] = useState<PlacementResult | null>(null)
   const [screening, setScreening] = useState<ScreeningResult | null>(null)
+  const [rank, setRank] = useState<{ before: Rank | null; after: Rank } | null>(null)
+  const rankBefore = useRef<Rank | null>(null)
   const shownAt = useRef(0)
 
   const [inputStyle, setInputStyle] = useState<InputStyle>('swipe')
@@ -55,6 +59,7 @@ export function CheckScreen({ mode, onExit, onDecisions }: { mode: Mode; onExit:
     let stale = false
     ;(async () => {
       const s = await getSettings()
+      void computeRank().then((r) => (rankBefore.current = r))
       const list = mode === 'placement' ? await buildPlacement() : await buildScreening(s)
       if (stale) return
       setInputStyle(s.inputStyle)
@@ -67,8 +72,10 @@ export function CheckScreen({ mode, onExit, onDecisions }: { mode: Mode; onExit:
 
   const finish = useCallback(
     async (all: YesNoAnswer[]) => {
-      if (mode === 'placement') setPlacement(await scorePlacement(all))
-      else setScreening(await applyScreening(all))
+      const result = mode === 'placement' ? await scorePlacement(all) : await applyScreening(all)
+      setRank({ before: rankBefore.current, after: await computeRank() })
+      if (mode === 'placement') setPlacement(result as PlacementResult)
+      else setScreening(result as ScreeningResult)
     },
     [mode],
   )
@@ -103,8 +110,8 @@ export function CheckScreen({ mode, onExit, onDecisions }: { mode: Mode; onExit:
 
   const copy = COPY[mode]
 
-  if (placement) return <PlacementDone r={placement} onExit={onExit} />
-  if (screening) return <ScreeningDone r={screening} onExit={onExit} onDecisions={onDecisions} />
+  if (placement) return <PlacementDone r={placement} rank={rank} onExit={onExit} />
+  if (screening) return <ScreeningDone r={screening} rank={rank} onExit={onExit} onDecisions={onDecisions} />
 
   if (!started) {
     return (
@@ -154,7 +161,7 @@ export function CheckScreen({ mode, onExit, onDecisions }: { mode: Mode; onExit:
   )
 }
 
-function PlacementDone({ r, onExit }: { r: PlacementResult; onExit: () => void }) {
+function PlacementDone({ r, rank, onExit }: { r: PlacementResult; rank: { before: Rank | null; after: Rank } | null; onExit: () => void }) {
   return (
     <div className="flex min-h-full flex-col">
       <TopBar title="어휘량 결과" onBack={onExit} />
@@ -174,6 +181,7 @@ function PlacementDone({ r, onExit }: { r: PlacementResult; onExit: () => void }
           <b>{r.startLevel}</b> 단어부터 공부를 시작합니다.
           {r.estimatedWords !== null && <> 추정 어휘량은 Oxford 5000 기준 약 <b>{r.estimatedWords.toLocaleString()}</b>개입니다.</>}
         </p>
+        {rank && <RankDelta before={rank.before} after={rank.after} />}
         <p className="text-sm text-muted-foreground">
           가짜 단어를 안다고 한 비율 {Math.round(r.falseAlarm * 100)}% (이만큼 보정했습니다)
           {r.falseAlarm > 0.1 && ' · 10%가 넘으니 다음엔 확실할 때만 「안다」를 눌러 보세요.'}
@@ -188,7 +196,7 @@ function PlacementDone({ r, onExit }: { r: PlacementResult; onExit: () => void }
   )
 }
 
-function ScreeningDone({ r, onExit, onDecisions }: { r: ScreeningResult; onExit: () => void; onDecisions?: () => void }) {
+function ScreeningDone({ r, rank, onExit, onDecisions }: { r: ScreeningResult; rank: { before: Rank | null; after: Rank } | null; onExit: () => void; onDecisions?: () => void }) {
   return (
     <div className="flex min-h-full flex-col">
       <TopBar title="거르기 결과" onBack={onExit} />
@@ -201,6 +209,7 @@ function ScreeningDone({ r, onExit, onDecisions }: { r: ScreeningResult; onExit:
           뺀 단어는 {r.checkInDays}일 뒤 뜻 카드로 확인합니다.
           {r.falseAlarm > 0.1 && ` 가짜 단어를 ${Math.round(r.falseAlarm * 100)}% 안다고 해서 확인을 앞당겼습니다.`}
         </p>
+        {rank && <RankDelta before={rank.before} after={rank.after} />}
       </div>
       <div className="action-bar flex flex-col gap-2">
         {onDecisions && r.known > 0 && (

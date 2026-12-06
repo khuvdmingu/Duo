@@ -1,0 +1,225 @@
+import { useEffect, useState } from 'react'
+import { ChevronRight, TrendingDown, TrendingUp } from 'lucide-react'
+import { Button } from '@/components/ui/button'
+import { Progress } from '@/components/ui/progress'
+import { TopBar } from '@/components/TopBar'
+import { Emoji } from '@/components/Emoji'
+import { cn } from '@/lib/utils'
+import { DET_MEAN, TIERS, computeRank, topPercentOfScore, type Rank } from '@/srs/rank'
+
+const GOAL_SCORE = 135
+
+/** 결과 화면(학습·거르기·점검이 끝났을 때): 순위가 어떻게 바뀌었나 */
+export function RankDelta({ before, after }: { before: Rank | null; after: Rank }) {
+  if (!after.measured)
+    return <p className="text-[13px] text-muted-foreground">「어휘량 재기」를 한 번 하면 끝날 때마다 순위 변화가 보여요</p>
+  const up = before && after.tier.from > before.tier.from
+  const down = before && after.tier.from < before.tier.from
+  const dTop = before?.topExact != null && after.topExact != null ? Math.round((before.topExact - after.topExact) * 10) / 10 : null
+  const dPlace = before?.place != null && after.place != null ? before.place - after.place : null
+  const dWords = before ? after.words - before.words : null
+  const rising = (dTop ?? dWords ?? 0) >= 0
+  return (
+    <div className="flex w-full flex-col gap-3 rounded-xl border bg-card p-4 text-left">
+      {up && (
+        <div className="flex items-center gap-3 rounded-lg bg-warning/15 px-3 py-2">
+          <Emoji name="party-popper" className="size-8" />
+          <span className="font-bold text-warning">{after.tier.name} 승급!</span>
+        </div>
+      )}
+      {down && <p className="rounded-lg bg-danger-soft px-3 py-2 text-sm font-semibold text-danger">{after.tier.name}(으)로 내려왔어요. 복습하면 다시 올라가요</p>}
+      <div className="flex items-center gap-3">
+        <Emoji name={after.tier.emoji} className="size-12" />
+        <div className="flex flex-1 flex-col">
+          <span className="text-[13px] text-muted-foreground">
+            {after.tier.name} {after.cefr} · 추정 {after.words.toLocaleString()}단어
+            {dWords ? <b className={rising ? 'text-success' : 'text-danger'}> ({dWords > 0 ? '+' : ''}{dWords})</b> : null}
+          </span>
+          {after.topExact !== null ? (
+            <span className="text-xl font-bold tabular-nums">
+              {before?.topExact != null && before.topExact !== after.topExact && <span className="text-base font-semibold text-muted-foreground">상위 {before.topExact.toFixed(1)}% → </span>}
+              <span className="text-primary">상위 {after.topExact.toFixed(1)}%</span>
+            </span>
+          ) : (
+            <span className="text-[15px] font-semibold">{after.next ? `${after.next.name}까지 ${after.toNext.toLocaleString()}단어` : ''}</span>
+          )}
+        </div>
+      </div>
+      {after.place !== null && (
+        <p className="flex items-center gap-2 text-sm">
+          {dPlace ? (rising ? <TrendingUp className="size-4 text-success" /> : <TrendingDown className="size-4 text-danger" />) : null}
+          DET 응시자 1,000명 중 <b className="tabular-nums">{after.place}등</b>
+          {dPlace ? <span className={rising ? 'text-success' : 'text-danger'}>({Math.abs(dPlace)}명 {dPlace > 0 ? '앞지름' : '에게 밀림'})</span> : <span className="text-muted-foreground">(그대로)</span>}
+        </p>
+      )}
+    </div>
+  )
+}
+
+/** 홈에 놓는 작은 카드: 등급 · 상위 % · 다음 등급까지 */
+export function RankCard({ rank, onOpen, onMeasure }: { rank: Rank; onOpen: () => void; onMeasure: () => void }) {
+  if (!rank.measured)
+    return (
+      <button onClick={onMeasure} className="flex items-center gap-3 rounded-lg border bg-card px-4 py-4 text-left active:scale-[0.99]">
+        <Emoji name="2nd-place-medal" className="size-12 opacity-60 grayscale" />
+        <span className="flex flex-1 flex-col gap-1">
+          <span className="text-[15px] font-semibold">내 어휘 위치 알아보기</span>
+          <span className="text-[13px] leading-5 text-muted-foreground">「어휘량 재기」를 한 번 하면 등급과 DET 응시자 중 상위 몇 % 쯤인지 보여 줘요</span>
+        </span>
+        <ChevronRight className="size-5 text-muted-foreground" />
+      </button>
+    )
+  return (
+    <button onClick={onOpen} className="flex flex-col gap-3 rounded-lg border bg-card px-4 py-4 text-left active:scale-[0.99]">
+      <span className="flex items-center gap-3">
+        <Emoji name={rank.tier.emoji} className="size-12" />
+        <span className="flex flex-1 flex-col">
+          <span className="text-[13px] text-muted-foreground">내 어휘 위치</span>
+          <span className="text-lg font-bold">
+            {rank.tier.name} <span className="text-[15px] font-semibold text-muted-foreground">{rank.cefr}</span>
+          </span>
+        </span>
+        {rank.top !== null && (
+          <span className="flex flex-col items-end">
+            <span className="text-[13px] text-muted-foreground">DET 응시자 중</span>
+            <span className="text-xl font-bold text-primary tabular-nums">상위 {rank.top}%</span>
+          </span>
+        )}
+      </span>
+      {rank.checkDue && (
+        <span onClick={(e) => { e.stopPropagation(); onMeasure() }} className="rounded-lg bg-warning/15 px-3 py-2 text-[13px] font-semibold text-warning">
+          정기 점검할 때예요 (마지막 점검 {rank.sinceCheck}일 전) · 결과대로 순위가 오르거나 내려가요 ›
+        </span>
+      )}
+      {rank.next && (
+        <span className="flex flex-col gap-1">
+          <Progress value={rank.inTier} className="h-2" />
+          <span className="flex justify-between text-[13px] text-muted-foreground">
+            <span>추정 {rank.words.toLocaleString()}단어</span>
+            <span>
+              {rank.next.name}까지 <b className="text-foreground tabular-nums">{rank.toNext.toLocaleString()}</b>단어
+            </span>
+          </span>
+        </span>
+      )}
+    </button>
+  )
+}
+
+/** 자세히: 등급 사다리, 상위 % 막대(나·목표·평균), 지난주 대비, 근거 */
+export function RankScreen({ onExit, onMeasure }: { onExit: () => void; onMeasure: () => void }) {
+  const [rank, setRank] = useState<Rank | null>(null)
+  useEffect(() => {
+    void computeRank().then(setRank)
+  }, [])
+  if (!rank) return <p className="p-8 text-center text-muted-foreground">계산 중…</p>
+
+  const goalTop = Math.round(topPercentOfScore(GOAL_SCORE))
+  const meanTop = Math.round(topPercentOfScore(DET_MEAN))
+  const dWords = rank.before ? rank.words - rank.before.words : 0
+  const dTop = rank.before?.top != null && rank.top != null ? rank.before.top - rank.top : 0
+
+  return (
+    <div className="flex min-h-full flex-col">
+      <TopBar title="내 어휘 위치" onBack={onExit} />
+      <div className="flex flex-col gap-4 px-4 pb-8">
+        <section className="flex flex-col items-center gap-2 py-4 text-center">
+          <Emoji name={rank.tier.emoji} className="size-28 animate-[pop_600ms_ease-out]" />
+          <p className="text-3xl font-bold">
+            {rank.tier.name} <span className="text-xl text-muted-foreground">{rank.cefr}</span>
+          </p>
+          {rank.top !== null ? (
+            <p className="text-[15px] text-muted-foreground">
+              어휘만 보면 DET 응시자 중 <b className="text-xl text-primary tabular-nums">상위 {rank.top}%</b> 쯤
+            </p>
+          ) : (
+            <p className="text-[15px] text-muted-foreground">DET 응시자 대부분(B1 이상)보다 아래 구간이에요. 브론즈부터 순위가 나와요</p>
+          )}
+          {rank.before && (dWords !== 0 || dTop !== 0) && (
+            <p className="flex items-center gap-2 rounded-full bg-success/15 px-3 py-1 text-sm font-semibold text-success">
+              <TrendingUp className="size-4" />
+              {rank.before.day.slice(5).replace('-', '/')}보다 {dWords >= 0 ? '+' : ''}
+              {dWords}단어{dTop > 0 ? ` · 상위 ${dTop}%p 올라감` : ''}
+            </p>
+          )}
+        </section>
+
+        {rank.top !== null && <PercentBar me={rank.top} goal={goalTop} mean={meanTop} />}
+
+        <section className="flex flex-col gap-2">
+          <h3 className="text-sm font-semibold text-muted-foreground">등급 사다리 (추정 어휘량, 5,000단어 기준)</h3>
+          <ul className="overflow-hidden rounded-xl border bg-card">
+            {[...TIERS].reverse().map((t, i, arr) => {
+              const upper = arr[i - 1]?.from
+              const mine = t.key === rank.tier.key
+              return (
+                <li key={t.key} className={cn('flex items-center gap-3 border-b px-4 py-3 last:border-b-0', mine && 'bg-secondary/60')}>
+                  <Emoji name={t.emoji} className={cn('size-8', !mine && rank.words < t.from && 'opacity-40 grayscale')} />
+                  <span className="flex flex-1 flex-col">
+                    <span className={cn('text-[15px] font-semibold', mine && 'text-primary')}>
+                      {t.name} <span className="text-[13px] font-normal text-muted-foreground">{t.cefr}</span>
+                    </span>
+                    <span className="text-[13px] text-muted-foreground tabular-nums">
+                      {t.from.toLocaleString()}
+                      {upper ? `–${(upper - 1).toLocaleString()}` : '+'}단어
+                    </span>
+                  </span>
+                  {mine && <span className="text-[13px] font-semibold text-primary">지금 여기</span>}
+                </li>
+              )
+            })}
+          </ul>
+          {rank.next && (
+            <p className="text-sm text-muted-foreground">
+              {rank.next.name}({rank.next.cefr})까지 <b className="text-foreground">{rank.toNext.toLocaleString()}단어</b>. 아는 단어가 늘거나 「어휘량 재기」 결과가 오르면 같이 오릅니다.
+            </p>
+          )}
+        </section>
+
+        <Button variant="outline" onClick={onMeasure}>
+          정기 점검 하기 {rank.sinceCheck !== null ? `(마지막 ${rank.sinceCheck}일 전 · 7일마다 권장)` : ''}
+        </Button>
+
+        <section className="flex flex-col gap-2 rounded-xl border p-4 text-[13px] leading-5 text-muted-foreground">
+          <p className="font-semibold text-foreground">어떻게 셈하나요</p>
+          <p>
+            추정 어휘량 = 원래 알던 양(정기 점검의 수준별 보정 정답률, 또는 「알아요」로 확인한 단어 중 큰 쪽) + 새로 배운 양(배운 단어의 기억 안정도 × 지금 떠올릴 확률). 복습을 거르면 내려가고, 점검 결과에 따라 오르거나 내려갑니다. Oxford 5000 을 5,000단어 기준으로 맞춥니다. 등급은 수준별 어휘량 연구(Milton &amp; Alexiou, 2009)를,
+            상위 %는 DET 공식 기술 문서의 2023년 응시자 약 10만 명 점수 분포를 씁니다.
+          </p>
+          <p>
+            어휘만 보고 「비슷한 DET 점수」를 짐작한 값이라 실제 점수와 다를 수 있어요. DET 는 읽기·듣기·쓰기·말하기를 모두 보고, 응시자는 주로 유학 준비생이라 일반 인구 순위도 아닙니다.
+          </p>
+        </section>
+      </div>
+    </div>
+  )
+}
+
+/** 상위 % 막대: 왼쪽이 하위, 오른쪽이 상위. 나 · 목표 135 · 응시자 평균 표시 */
+function PercentBar({ me, goal, mean }: { me: number; goal: number; mean: number }) {
+  const pos = (top: number) => `${Math.min(98, Math.max(2, 100 - top))}%`
+  return (
+    <section className="flex flex-col gap-2 rounded-xl border bg-card px-4 pt-4 pb-4">
+      <h3 className="text-sm font-semibold">DET 응시자 사이에서 내 위치</h3>
+      <div className="relative mt-8 mb-8 h-3 rounded-full bg-gradient-to-r from-muted via-secondary to-primary/70">
+        <Marker left={pos(mean)} label={`평균 ${Math.round(DET_MEAN)}점`} tone="muted" below />
+        <Marker left={pos(goal)} label={`목표 135 · 상위 ${goal}%`} tone="warning" />
+        <Marker left={pos(me)} label={`나 · 상위 ${me}%`} tone="primary" below />
+      </div>
+      <p className="flex justify-between text-xs text-muted-foreground">
+        <span>하위</span>
+        <span>상위</span>
+      </p>
+    </section>
+  )
+}
+
+function Marker({ left, label, tone, below }: { left: string; label: string; tone: 'primary' | 'warning' | 'muted'; below?: boolean }) {
+  const color = tone === 'primary' ? 'bg-primary text-primary-foreground' : tone === 'warning' ? 'bg-warning text-background' : 'bg-muted text-muted-foreground'
+  return (
+    <div className="absolute top-1/2 -translate-x-1/2 -translate-y-1/2" style={{ left }}>
+      <div className={cn('size-4 rounded-full border-2 border-background', tone === 'primary' ? 'bg-primary' : tone === 'warning' ? 'bg-warning' : 'bg-muted-foreground')} />
+      <span className={cn('absolute left-1/2 -translate-x-1/2 whitespace-nowrap rounded-md px-2 py-0.5 text-xs font-semibold', color, below ? 'top-6' : 'bottom-6')}>{label}</span>
+    </div>
+  )
+}
