@@ -24,6 +24,31 @@
 
         </activity>
 
+        <!-- 홈 화면 위젯: 작은 「오늘」, 중간 「오늘의 단어」 (데이터는 WidgetBridgePlugin 이 넘겨줌) -->
+        <receiver
+            android:name=".DuoWidgetSmall"
+            android:exported="false"
+            android:label="@string/widget_small_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_small_info" />
+        </receiver>
+
+        <receiver
+            android:name=".DuoWidgetWord"
+            android:exported="false"
+            android:label="@string/widget_word_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_word_info" />
+        </receiver>
+
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.fileprovider"

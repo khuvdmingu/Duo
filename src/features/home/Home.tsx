@@ -17,6 +17,8 @@ import { computeGoal, dailyNewTarget, type GoalProgress } from '@/srs/progress'
 import { dueCount, getSettings, introducedToday } from '@/srs/session'
 import { addDays, dayKey, getDays, streakOf, type DayMap } from '@/srs/streak'
 import { scheduleSlotReminders } from '@/native/reminder'
+import { updateWidget } from '@/native/widget'
+import { POS_KO } from '@/features/study/WordDetail'
 import { checkForUpdate, type UpdateInfo } from '@/native/update'
 import { exportBackup } from '@/backup/backup'
 import { db } from '@/db/db'
@@ -69,6 +71,19 @@ export function Home({ go, onStudy }: { go: (s: Screen) => void; onStudy: (newCo
       })
       const rank = await computeRank()
       setD({ s, goal, due, newToday, newTarget: nt.value, tooMuch: nt.tooMuch, days, best, lastPlacement: placements.at(-1) ?? null, backupDays, picked, rank })
+
+      // 홈 화면 위젯(안드로이드 앱)에 오늘 숫자와 「오늘의 단어」를 넘긴다
+      const left = Math.max(0, nt.value - newToday)
+      const learning = (await db.words.where('status').equals('learning').toArray()).sort((a, b) => (b.introducedAt ?? 0) - (a.introducedAt ?? 0))
+      const pool = learning.length ? learning : (await db.words.where('status').equals('new').sortBy('priority')).filter((w) => w.ko)
+      void updateWidget({
+        streak: streakOf(days),
+        due,
+        newLeft: left,
+        cheer: cheer({ allDone: due === 0 && left === 0, cardsToday: days[dayKey()]?.cards ?? 0, streak: streakOf(days), slot: slotAt()?.key ?? null }).text,
+        rank: rank.measured ? `${rank.tier.name} ${rank.cefr}${rank.top !== null ? ` · 상위 ${rank.top}%` : ''}` : '',
+        words: pool.slice(0, 10).map((w) => ({ lemma: w.lemma, pos: POS_KO[w.pos] ?? w.pos, ko: w.ko })),
+      })
       void checkForUpdate().then(setUpdate)
       if (s.reminderOn) {
         // 오늘 공부한 시간대는 알림을 건너뛴다
