@@ -124,7 +124,7 @@ export interface Settings {
   dailyNew: number
   speechRate: number
   /** 카드 넘기기 방식 (slider: 뜻 카드를 0~100 슬라이더로 채점) */
-  inputStyle: 'swipe' | 'buttons' | 'slider'
+  inputStyle: 'swipe' | 'buttons' | 'both' | 'slider'
   /** 빈칸 문장 힌트: det = 앞 글자 절반 보여 주기(DET Fill in the Blanks 형식) · length = 글자 수만 · none = 숨김 */
   clozeHint: 'det' | 'length' | 'none'
   /** 뜻 카드 복습을 어떻게 낼지: 카드(뜻 떠올리고 뒤집기) · 단어 채우기(DET 처럼 예문 빈칸에 쓰기) */

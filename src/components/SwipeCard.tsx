@@ -12,7 +12,8 @@ import { cn } from '@/lib/utils'
  */
 export type SwipeDir = 'left' | 'right' | 'up'
 /** slider 는 뜻 카드 채점에만 쓰고, 그 밖의 카드에서는 버튼처럼 동작한다 */
-export type InputStyle = 'swipe' | 'buttons' | 'slider'
+/** both = 버튼도 보이고 카드를 밀어서도 고른다 */
+export type InputStyle = 'swipe' | 'buttons' | 'both' | 'slider'
 type Tone = 'danger' | 'success' | 'secondary' | 'default' | 'outline'
 
 interface Props {
@@ -41,7 +42,8 @@ export function SwipeCard({ children, onSwipe, mode, labels, tones = {}, enabled
   const start = useRef<{ x: number; y: number; t: number } | null>(null)
   const [d, setD] = useState({ x: 0, y: 0 })
   const [flying, setFlying] = useState<SwipeDir | null>(null)
-  const swipe = mode === 'swipe'
+  // 밀기(제스처)는 스와이프·버튼+스와이프에서. 아래 단추 모양은 스와이프만 글자 단추, 나머지는 큰 버튼
+  const swipe = mode === 'swipe' || mode === 'both'
 
   const fly = (dir: SwipeDir) => {
     if (flying || !enabled) return
@@ -150,7 +152,7 @@ export function SwipeCard({ children, onSwipe, mode, labels, tones = {}, enabled
           <Button size="lg" className="w-full" onClick={pending.onClick}>
             {pending.label}
           </Button>
-        ) : swipe ? (
+        ) : mode === 'swipe' ? (
           <div className="flex items-center justify-between text-sm text-muted-foreground">
             <HintButton onClick={() => fly('left')}>← {labels.left}</HintButton>
             {labels.up && <HintButton onClick={() => fly('up')}>↑ {labels.up}</HintButton>}

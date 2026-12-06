@@ -316,15 +316,15 @@ export function SettingsScreen({ onExit }: { onExit: () => void }) {
             </select>
           )}
         </Field>
-        <Field icon={Hand} label="넘기기 방식" hint="스와이프는 오른쪽이 안다, 왼쪽이 모른다, 위가 겨우예요. 버튼은 오른쪽 아래에 세로로 놓여요. 슬라이더는 0~100으로 채점해요.">
-          <div className="flex gap-2">
-            {(['swipe', 'buttons', 'slider'] as const).map((m) => (
+        <Field icon={Hand} label="넘기기 방식" hint="스와이프는 오른쪽이 안다, 왼쪽이 모른다, 위가 겨우예요. 버튼은 오른쪽 아래에 세로로 놓여요. 버튼+스와이프는 버튼도 보이고 카드를 밀어도 돼요. 슬라이더는 0~100으로 채점해요.">
+          <div className="grid grid-cols-2 gap-2">
+            {(['swipe', 'buttons', 'both', 'slider'] as const).map((m) => (
               <button
                 key={m}
                 onClick={() => update({ inputStyle: m })}
-                className={cn('h-10 flex-1 rounded-md border text-sm font-semibold', s.inputStyle === m ? 'border-primary bg-secondary text-secondary-foreground' : 'text-muted-foreground')}
+                className={cn('h-10 rounded-md border text-sm font-semibold', s.inputStyle === m ? 'border-primary bg-secondary text-secondary-foreground' : 'text-muted-foreground')}
               >
-                {{ swipe: '스와이프', buttons: '버튼', slider: '슬라이더' }[m]}
+                {{ swipe: '스와이프', buttons: '버튼', both: '버튼 + 스와이프', slider: '슬라이더' }[m]}
               </button>
             ))}
           </div>
