@@ -1,151 +1,204 @@
 import { useEffect, useState } from 'react'
 import { BarChart } from '@/components/BarChart'
+import { Button } from '@/components/ui/button'
 import { ReportCard } from './ReportCard'
 import { TopBar } from '@/components/TopBar'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { cn } from '@/lib/utils'
+import { computeRank, type Rank } from '@/srs/rank'
 import { loadStats, type Stats } from './stats'
+import { loadInsights, type Insights } from './insights'
+import { LevelCard, MeasureHistory, MyVocabCard, PeriodCard, SplitCard, StageCard, YearHeatmap } from './StatsCards'
 
+/*
+ * 학습 통계: 말해보카처럼 세 탭
+ * - 기간별: 연간 잔디 · 주/월/년 학습 시간·학습량 · 요일별 평균 · 복습 예보
+ * - 학습별: 복습 정답률 · 학습 단어 구분 · 카드 종류별 · 시간대별 · Claude 에게 데이터 보내기
+ * - 어휘력: 나의 어휘력 · 어휘량 추이 · 수준별 학습 현황 · 숙련도별 학습 현황
+ */
 const SKILL_KO = { meaning: '뜻', spelling: '빈칸 문장', listening: '듣기', sense: '다른 뜻' } as const
 const pct = (a: number, b: number) => (b ? `${Math.round((a / b) * 100)}%` : '–')
+type Tab = 'period' | 'study' | 'vocab'
+const TABS: [Tab, string][] = [
+  ['period', '기간별'],
+  ['study', '학습별'],
+  ['vocab', '어휘력'],
+]
 
-export function StatsScreen({ onExit }: { onExit: () => void }) {
+export function StatsScreen({ onExit, onRank, onMeasure }: { onExit: () => void; onRank?: () => void; onMeasure?: () => void }) {
   const [s, setS] = useState<Stats | null>(null)
+  const [ins, setIns] = useState<Insights | null>(null)
+  const [rank, setRank] = useState<Rank | null>(null)
+  const [tab, setTab] = useState<Tab>(() => {
+    try {
+      return (sessionStorage.getItem('statsTab') as Tab) || 'period'
+    } catch {
+      return 'period'
+    }
+  })
   useEffect(() => {
     void loadStats(14).then(setS)
+    void loadInsights().then(setIns)
+    void computeRank().then(setRank)
   }, [])
+  const pick = (t: Tab) => {
+    setTab(t)
+    try {
+      sessionStorage.setItem('statsTab', t)
+    } catch {
+      // 저장 못 해도 괜찮다
+    }
+  }
 
   return (
     <div className="flex min-h-full flex-col">
       <TopBar title="학습 통계" onBack={onExit} />
-      {!s ? (
-        <p className="p-8 text-center text-muted-foreground">불러오는 중…</p>
+      <div role="tablist" className="sticky top-14 z-10 mx-4 mb-3 grid grid-cols-3 gap-1 rounded-xl bg-muted p-1">
+        {TABS.map(([t, label]) => (
+          <button
+            key={t}
+            role="tab"
+            aria-selected={tab === t}
+            onClick={() => pick(t)}
+            className={cn('h-10 rounded-lg text-[15px] font-semibold transition-colors', tab === t ? 'bg-card text-foreground shadow-sm' : 'text-muted-foreground')}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+      {!s || !ins ? (
+        <p className="p-8 text-muted-foreground">불러오는 중…</p>
       ) : (
         <div className="flex flex-col gap-3 px-4 pb-8">
-          <ReportCard />
-          <div className="grid grid-cols-3 gap-2">
-            <Tile label="누적 복습" value={s.totalCards.toLocaleString()} />
-            <Tile label="답한 시간" value={`${s.totalMinutes}분`} />
-            <Tile label="30일 정답률" value={s.totalCards ? `${Math.round(s.accuracy30 * 100)}%` : '–'} />
-          </div>
+          {tab === 'period' && (
+            <>
+              <YearHeatmap ins={ins} />
+              <PeriodCard ins={ins} />
+              <Card>
+                <CardHeader>
+                  <CardTitle>요일별 하루 평균 (최근 8주)</CardTitle>
+                  <p className="text-sm text-muted-foreground">
+                    {s.monthBest ? `한 달 최고 기록: ${s.monthBest.label} 하루 ${s.monthBest.cards}장` : '공부한 날이 쌓이면 한 달 최고 기록을 보여 줘요.'}
+                  </p>
+                </CardHeader>
+                <CardContent>
+                  <BarChart defaultIndex={new Date().getDay()} bars={s.weekdays.map((w) => ({ label: w.label, value: w.avg, detail: `평균 ${w.avg}장 · 공부한 날 ${w.studied}/${w.total}` }))} />
+                </CardContent>
+              </Card>
+              <Card>
+                <CardHeader>
+                  <CardTitle>앞으로 7일 복습 예보</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <BarChart defaultIndex={0} bars={s.forecast.map((f) => ({ label: f.label, value: f.cards, detail: `복습 ${f.cards}장 예정` }))} />
+                </CardContent>
+              </Card>
+              <DayTable s={s} />
+            </>
+          )}
 
-          <Card>
-            <CardHeader>
-              <CardTitle>날짜별 푼 카드 (최근 14일)</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <BarChart
-                tickEvery={2}
-                bars={s.days.map((d) => ({
-                  label: d.label,
-                  value: d.cards,
-                  detail: `카드 ${d.cards}장 · 정답률 ${pct(d.correct, d.cards)} · 새 단어 ${d.newWords}개 · ${Math.round(d.minutes)}분`,
-                }))}
-              />
-            </CardContent>
-          </Card>
+          {tab === 'study' && (
+            <>
+              <div className="grid grid-cols-3 gap-2">
+                <Tile label="누적 답한 카드" value={s.totalCards.toLocaleString()} />
+                <Tile label="답한 시간" value={`${s.totalMinutes}분`} />
+                <Tile label="복습 정답률" value={pct(ins.reviewAcc.ok, ins.reviewAcc.n)} />
+              </div>
+              <SplitCard ins={ins} />
+              <Card>
+                <CardHeader>
+                  <CardTitle>카드 종류별 (최근 30일)</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <table className="w-full text-sm">
+                    <thead className="text-muted-foreground">
+                      <tr>
+                        <th className="py-1 text-left font-normal">종류</th>
+                        <th className="py-1 text-right font-normal">카드</th>
+                        <th className="py-1 text-right font-normal">정답률</th>
+                        <th className="py-1 text-right font-normal">답한 시간(중앙값)</th>
+                      </tr>
+                    </thead>
+                    <tbody className="tabular-nums">
+                      {s.skills.map((k) => (
+                        <tr key={k.skill} className="border-t">
+                          <td className="py-2">{SKILL_KO[k.skill]}</td>
+                          <td className="py-2 text-right">{k.cards}</td>
+                          <td className="py-2 text-right">{pct(k.correct, k.cards)}</td>
+                          <td className="py-2 text-right">{k.cards ? `${(k.medianMs / 1000).toFixed(1)}초` : '–'}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </CardContent>
+              </Card>
+              <Card>
+                <CardHeader>
+                  <CardTitle>시간대별 푼 카드 (최근 30일)</CardTitle>
+                  <p className="text-sm text-muted-foreground">
+                    {s.bestHour
+                      ? `정답률이 가장 높은 시간: ${s.bestHour.hour}시 (${pct(s.bestHour.correct, s.bestHour.cards)})`
+                      : '시간대별로 20장 넘게 쌓이면 공부가 가장 잘 되는 시간을 알려 줘요.'}
+                  </p>
+                </CardHeader>
+                <CardContent>
+                  <BarChart
+                    tickEvery={6}
+                    defaultIndex={s.bestHour?.hour ?? new Date().getHours()}
+                    bars={s.hours.map((h) => ({ label: `${h.hour}시`, value: h.cards, detail: `카드 ${h.cards}장 · 정답률 ${pct(h.correct, h.cards)}` }))}
+                  />
+                </CardContent>
+              </Card>
+              <ReportCard />
+            </>
+          )}
 
-          <Card>
-            <CardHeader>
-              <CardTitle>요일별 하루 평균 (최근 8주)</CardTitle>
-              <p className="text-sm text-muted-foreground">
-                {s.monthBest ? `한 달 최고 기록: ${s.monthBest.label} 하루 ${s.monthBest.cards}장` : '공부한 날이 쌓이면 한 달 최고 기록을 보여 줘요.'}
-              </p>
-            </CardHeader>
-            <CardContent>
-              <BarChart
-                defaultIndex={new Date().getDay()}
-                bars={s.weekdays.map((w) => ({ label: w.label, value: w.avg, detail: `평균 ${w.avg}장 · 공부한 날 ${w.studied}/${w.total}` }))}
-              />
-            </CardContent>
-          </Card>
-
-          <Card>
-            <CardHeader>
-              <CardTitle>시간대별 푼 카드 (최근 30일)</CardTitle>
-              <p className="text-sm text-muted-foreground">
-                {s.bestHour
-                  ? `정답률이 가장 높은 시간: ${s.bestHour.hour}시 (${pct(s.bestHour.correct, s.bestHour.cards)})`
-                  : '시간대별로 20장 넘게 쌓이면 공부가 가장 잘 되는 시간을 알려 줘요.'}
-              </p>
-            </CardHeader>
-            <CardContent>
-              <BarChart
-                tickEvery={6}
-                defaultIndex={s.bestHour?.hour ?? new Date().getHours()}
-                bars={s.hours.map((h) => ({
-                  label: `${h.hour}시`,
-                  value: h.cards,
-                  detail: `카드 ${h.cards}장 · 정답률 ${pct(h.correct, h.cards)}`,
-                }))}
-              />
-            </CardContent>
-          </Card>
-
-          <Card>
-            <CardHeader>
-              <CardTitle>앞으로 7일 복습 예보</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <BarChart defaultIndex={0} bars={s.forecast.map((f) => ({ label: f.label, value: f.cards, detail: `복습 ${f.cards}장 예정` }))} />
-            </CardContent>
-          </Card>
-
-          <Card>
-            <CardHeader>
-              <CardTitle>카드 종류별 (최근 30일)</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <table className="w-full text-sm">
-                <thead className="text-muted-foreground">
-                  <tr>
-                    <th className="py-1 text-left font-normal">종류</th>
-                    <th className="py-1 text-right font-normal">카드</th>
-                    <th className="py-1 text-right font-normal">정답률</th>
-                    <th className="py-1 text-right font-normal">답한 시간(중앙값)</th>
-                  </tr>
-                </thead>
-                <tbody className="tabular-nums">
-                  {s.skills.map((k) => (
-                    <tr key={k.skill} className="border-t">
-                      <td className="py-2">{SKILL_KO[k.skill]}</td>
-                      <td className="py-2 text-right">{k.cards}</td>
-                      <td className="py-2 text-right">{pct(k.correct, k.cards)}</td>
-                      <td className="py-2 text-right">{k.cards ? `${(k.medianMs / 1000).toFixed(1)}초` : '–'}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </CardContent>
-          </Card>
-
-          <details className="rounded-lg border bg-card p-4 text-sm">
-            <summary className="cursor-pointer font-semibold">날짜별 기록 표로 보기</summary>
-            <table className="mt-3 w-full tabular-nums">
-              <thead className="text-muted-foreground">
-                <tr>
-                  <th className="py-1 text-left font-normal">날짜</th>
-                  <th className="py-1 text-right font-normal">카드</th>
-                  <th className="py-1 text-right font-normal">정답률</th>
-                  <th className="py-1 text-right font-normal">새 단어</th>
-                  <th className="py-1 text-right font-normal">분</th>
-                </tr>
-              </thead>
-              <tbody>
-                {[...s.days].reverse().map((d) => (
-                  <tr key={d.key} className="border-t">
-                    <td className="py-2">{d.label}</td>
-                    <td className="py-2 text-right">{d.cards}</td>
-                    <td className="py-2 text-right">{pct(d.correct, d.cards)}</td>
-                    <td className="py-2 text-right">{d.newWords}</td>
-                    <td className="py-2 text-right">{Math.round(d.minutes)}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </details>
+          {tab === 'vocab' && (
+            <>
+              {rank && <MyVocabCard rank={rank} onRank={() => onRank?.()} onMeasure={() => onMeasure?.()} />}
+              <MeasureHistory ins={ins} />
+              <LevelCard ins={ins} />
+              <StageCard ins={ins} />
+              {onMeasure && (
+                <Button size="lg" onClick={onMeasure}>
+                  어휘량 재기
+                </Button>
+              )}
+            </>
+          )}
         </div>
       )}
     </div>
+  )
+}
+
+function DayTable({ s }: { s: Stats }) {
+  return (
+    <details className="rounded-lg border bg-card p-4 text-sm">
+      <summary className="cursor-pointer font-semibold">날짜별 기록 표로 보기 (최근 14일)</summary>
+      <table className="mt-3 w-full tabular-nums">
+        <thead className="text-muted-foreground">
+          <tr>
+            <th className="py-1 text-left font-normal">날짜</th>
+            <th className="py-1 text-right font-normal">카드</th>
+            <th className="py-1 text-right font-normal">정답률</th>
+            <th className="py-1 text-right font-normal">새 단어</th>
+            <th className="py-1 text-right font-normal">분</th>
+          </tr>
+        </thead>
+        <tbody>
+          {[...s.days].reverse().map((d) => (
+            <tr key={d.key} className="border-t">
+              <td className="py-2">{d.label}</td>
+              <td className="py-2 text-right">{d.cards}</td>
+              <td className="py-2 text-right">{pct(d.correct, d.cards)}</td>
+              <td className="py-2 text-right">{d.newWords}</td>
+              <td className="py-2 text-right">{Math.round(d.minutes)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </details>
   )
 }
 

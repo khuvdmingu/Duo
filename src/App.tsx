@@ -58,7 +58,7 @@ export default function App() {
     case 'settings':
       return <SettingsScreen onExit={home} />
     case 'stats':
-      return <StatsScreen onExit={home} />
+      return <StatsScreen onExit={home} onRank={() => setScreen('rank')} onMeasure={() => setScreen('placement')} />
     case 'words':
       return <WordsScreen onExit={home} />
     case 'decisions':

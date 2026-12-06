@@ -263,7 +263,12 @@ export async function applyReview(
   ms: number,
   now = new Date(),
   confidence?: number,
+  hint?: boolean,
 ): Promise<ReviewOutcome> {
+  // 복습일이 오늘 이전이었으면 「재도전」 (복습 주기를 지나침)
+  const dayStart = new Date(now)
+  dayStart.setHours(0, 0, 0, 0)
+  const overdue = card.due < dayStart.getTime()
   const sched = await schedulerPromise
   const res = sched.review({ card: reviveCard(card.fsrs), grade, now })
   const next: CardRow = { ...card, fsrs: res.card, due: res.card.dueAt.getTime() }
@@ -271,7 +276,7 @@ export async function applyReview(
 
   await db.transaction('rw', db.cards, db.logs, db.words, async () => {
     await db.cards.put(next)
-    await db.logs.add({ cardId: card.id, wordId: card.wordId, skill: card.skill, at: now.getTime(), rating: grade, correct, ms, confidence })
+    await db.logs.add({ cardId: card.id, wordId: card.wordId, skill: card.skill, at: now.getTime(), rating: grade, correct, ms, confidence, ...(hint ? { hint } : {}), ...(overdue ? { overdue } : {}) })
     // 거르기에서 "안다"고 한 단어가 검증에서 틀리면 다시 배우는 단어로 돌린다
     if (card.skill === 'meaning' && grade === Rating.Again) {
       const w = await db.words.get(card.wordId)

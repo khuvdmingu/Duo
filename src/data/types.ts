@@ -98,6 +98,10 @@ export interface LogRow {
   ms: number
   /** 슬라이더로 채점했을 때의 0~100 값 */
   confidence?: number
+  /** 힌트를 보고 답함 (복습 정답률에서 뺀다 — 말해보카 규칙) */
+  hint?: boolean
+  /** 복습일이 지난 날 이전이었음 = 재도전 (복습 정답률에서 뺀다) */
+  overdue?: boolean
 }
 
 export interface Settings {

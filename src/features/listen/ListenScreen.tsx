@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Pause, Play, SkipBack, SkipForward } from 'lucide-react'
+import { Lightbulb, Pause, Play, SkipBack, SkipForward } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Progress } from '@/components/ui/progress'
 import { TopBar } from '@/components/TopBar'
@@ -54,6 +54,7 @@ export function ListenScreen({ onExit }: { onExit: () => void }) {
   const [slow, setSlow] = useState(false)
   const [quiz, setQuiz] = useState(false)
   const [revealed, setRevealed] = useState(true)
+  const [hintOn, setHintOn] = useState(false)
   const [ended, setEnded] = useState(false)
   // 재생을 멈추거나 넘길 때마다 올려서, 진행 중인 읽기 고리를 끊는다
   const run = useRef(0)
@@ -105,6 +106,7 @@ export function ListenScreen({ onExit }: { onExit: () => void }) {
       if (quiz && t && (t.before || t.after)) {
         // 빈칸 퀴즈: 앞부분 → (빈칸, 조용히) → 뒷부분 → 3초 생각 → 정답 → 뜻
         setRevealed(false)
+        setHintOn(false)
         setStep('ex')
         if (t.before.trim()) await speaker.speak(t.before, rate)
         await wait(900)
@@ -206,6 +208,17 @@ export function ListenScreen({ onExit }: { onExit: () => void }) {
               <>
                 <p className="font-word text-5xl font-bold text-muted-foreground">?</p>
                 <p className="text-[13px] text-muted-foreground">빈칸에 들어갈 단어를 속으로 말해 보세요</p>
+                {hintOn ? (
+                  <p className="font-word text-2xl font-bold tracking-[0.2em]">
+                    {targetOf(ex?.en, w.lemma).target[0]}
+                    <span className="text-muted-foreground">{'_'.repeat(Math.max(0, targetOf(ex?.en, w.lemma).target.length - 1))}</span>
+                    <span className="ml-2 text-sm font-normal tracking-normal text-warning">{targetOf(ex?.en, w.lemma).target.length}글자</span>
+                  </p>
+                ) : (
+                  <button className="flex items-center gap-1 rounded-full border px-3 py-1.5 text-[13px] font-semibold text-muted-foreground active:bg-muted" onClick={() => setHintOn(true)}>
+                    <Lightbulb className="size-4" /> 힌트
+                  </button>
+                )}
                 {ex && (
                   <p className="font-word text-lg leading-7">
                     {targetOf(ex.en, w.lemma).before}

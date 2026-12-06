@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Check, ChevronDown, ChevronRight, Pause, Volume2, X } from 'lucide-react'
+import { Check, ChevronDown, ChevronRight, Lightbulb, Pause, Volume2, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Progress } from '@/components/ui/progress'
 import { TopBar } from '@/components/TopBar'
@@ -347,6 +347,26 @@ function Quiz({ r, onBack, onFinish, onList }: { r: Reading; onBack: () => void;
   const [checked, setChecked] = useState(false)
   const [picks, setPicks] = useState<(number | null)[]>([null, null])
   const inputs = useRef<(HTMLInputElement | null)[]>([])
+  // 힌트: 지금 칸(없으면 아직 못 채운 첫 칸)에 맞는 글자를 한 글자 더
+  const [focused, setFocused] = useState(0)
+  const [hints, setHints] = useState(0)
+  const rightPrefix = (v: string, miss: string) => {
+    let k = 0
+    while (k < v.length && k < miss.length && v[k].toLowerCase() === miss[k].toLowerCase()) k++
+    return k
+  }
+  function hint() {
+    const done = (i: number) => rightPrefix(typed[i], blanks[i].miss) === blanks[i].miss.length
+    const bi = !done(focused) ? focused : blanks.findIndex((_, i) => !done(i))
+    if (bi < 0) return
+    const miss = blanks[bi].miss
+    const v = miss.slice(0, rightPrefix(typed[bi], miss) + 1)
+    setTyped((t) => t.map((x, j) => (j === bi ? v : x)))
+    setHints((h) => h + 1)
+    const el = v.length >= miss.length ? inputs.current[bi + 1] : inputs.current[bi]
+    el?.focus()
+    setFocused(v.length >= miss.length ? bi + 1 : bi)
+  }
   const okBlank = (b: Blank, i: number) => typed[i].trim().toLowerCase() === b.miss.toLowerCase()
   const cScore = blanks.filter(okBlank).length
   const total = blanks.length + 2
@@ -388,7 +408,8 @@ function Quiz({ r, onBack, onFinish, onList }: { r: Reading; onBack: () => void;
             {score} / {total}
           </p>
           <p className="text-[15px] text-muted-foreground">
-            빈칸 {cScore}/{blanks.length} · 요지 {picks[0] === r.quiz.idea.answer ? '맞힘' : '아쉬움'} · 제목 {picks[1] === r.quiz.title.answer ? '맞힘' : '아쉬움'}
+            빈칸 {cScore}/{blanks.length}
+            {hints > 0 ? `(힌트 ${hints}번)` : ''} · 요지 {picks[0] === r.quiz.idea.answer ? '맞힘' : '아쉬움'} · 제목 {picks[1] === r.quiz.title.answer ? '맞힘' : '아쉬움'}
           </p>
           <p className="text-[15px]">{allRight ? '완벽해요! 이야기도 단어도 다 내 것' : cScore < blanks.length / 2 ? '빈칸은 앞뒤 단어와 문법이 힌트예요. 한 번 더 읽어 볼까요?' : '좋아요, 거의 다 왔어요'}</p>
         </div>
@@ -434,6 +455,7 @@ function Quiz({ r, onBack, onFinish, onList }: { r: Reading; onBack: () => void;
                       autoComplete="off"
                       spellCheck={false}
                       aria-label={`${p.keep}로 시작하는 단어의 나머지 ${p.miss.length}글자`}
+                      onFocus={() => setFocused(bi)}
                       onChange={(e) => {
                         const v = e.target.value.replace(/[^A-Za-z]/g, '')
                         setTyped((t) => t.map((x, j) => (j === bi ? v : x)))
@@ -454,6 +476,7 @@ function Quiz({ r, onBack, onFinish, onList }: { r: Reading; onBack: () => void;
             {checked && (
               <p className="text-[15px] font-semibold">
                 {cScore}/{blanks.length} 맞았어요 {cScore === blanks.length ? '— 전부!' : ''}
+                {hints > 0 && <span className="text-[13px] font-normal text-muted-foreground"> (힌트 {hints}번)</span>}
               </p>
             )}
           </>
@@ -462,9 +485,15 @@ function Quiz({ r, onBack, onFinish, onList }: { r: Reading; onBack: () => void;
       </div>
       <div className="action-bar">
         {step === 0 && !checked ? (
-          <Button size="lg" className="w-full" onClick={checkC}>
-            채점하기
-          </Button>
+          <div className="flex gap-2">
+            {/* 누를 때 입력칸 포커스를 뺏지 않게(키보드가 닫히지 않게) */}
+            <Button size="lg" variant="outline" className="shrink-0" onPointerDown={(e) => e.preventDefault()} onClick={hint}>
+              <Lightbulb /> 힌트
+            </Button>
+            <Button size="lg" className="flex-1" onClick={checkC}>
+              채점하기
+            </Button>
+          </div>
         ) : (
           <Button size="lg" className="w-full" disabled={step > 0 && picks[step - 1] === null} onClick={() => setStep(step + 1)}>
             {step === 2 ? '결과 보기' : '다음 문제'}

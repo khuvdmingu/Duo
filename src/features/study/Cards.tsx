@@ -19,6 +19,8 @@ export interface CardResult {
   ms: number
   answer?: string
   confidence?: number
+  /** 힌트를 보고 답했나 */
+  hinted?: boolean
 }
 
 /* ---------- 새 단어 소개 ---------- */
@@ -267,7 +269,7 @@ export function SpellingCard({ word, onDone, exampleIndex = 0, hint = 'det' }: {
   }
   const { typed, setTyped, submit, left } = useTyped(word, t.target, accept, 'spelling', SPELL_LIMIT)
   // 힌트를 썼으면 맞혀도 「겨우」까지만
-  const finish = (r: CardResult) => onDone(extra && r.correct && r.grade > Rating.Hard ? { ...r, grade: Rating.Hard } : r)
+  const finish = (r: CardResult) => onDone(extra ? { ...r, hinted: true, grade: r.correct && r.grade > Rating.Hard ? Rating.Hard : r.grade } : r)
   const canHint = shown < t.target.length - 1
 
   useEffect(() => {
@@ -348,6 +350,9 @@ export function ListeningCard({ word, rate, onDone }: { word: Word; rate: number
     return n === normalize(word.lemma) || (word.forms ?? []).map(normalize).includes(n)
   }
   const { typed, setTyped, submit } = useTyped(word, word.lemma, accept, 'listening')
+  const [shown, setShown] = useState(0)
+  useEffect(() => setShown(0), [word.id])
+  const finish = (r: CardResult) => onDone(shown ? { ...r, hinted: true, grade: r.correct && r.grade > Rating.Hard ? Rating.Hard : r.grade } : r)
   const play = () => {
     if (plays >= 3) return
     setPlays((p) => p + 1)
@@ -365,7 +370,7 @@ export function ListeningCard({ word, rate, onDone }: { word: Word; rate: number
       className="flex flex-1 flex-col"
       onSubmit={(e) => {
         e.preventDefault()
-        submit(onDone)
+        submit(finish)
       }}
     >
       {/* 퀴즈 글은 왼쪽 정렬 (가운데 정렬 쓰지 않음) */}
@@ -377,6 +382,13 @@ export function ListeningCard({ word, rate, onDone }: { word: Word; rate: number
           </Button>
           <span className="text-sm text-muted-foreground">{3 - plays}번 더 들을 수 있어요</span>
         </div>
+        {shown > 0 && (
+          <p className="font-word text-2xl font-bold tracking-[0.2em]" aria-label={`힌트: ${word.lemma.slice(0, shown)}로 시작하는 ${word.lemma.length}글자`}>
+            {word.lemma.slice(0, shown)}
+            <span className="text-muted-foreground">{'_'.repeat(word.lemma.length - shown)}</span>
+            <span className="ml-2 text-sm font-normal tracking-normal text-warning">힌트 · {word.lemma.length}글자</span>
+          </p>
+        )}
         <Input
           autoFocus
           autoComplete="off"
@@ -388,8 +400,11 @@ export function ListeningCard({ word, rate, onDone }: { word: Word; rate: number
           className="font-word text-xl"
         />
       </div>
-      <div className="action-bar">
-        <Button size="lg" className="w-full" type="submit">
+      <div className="action-bar flex gap-2">
+        <Button size="lg" variant="outline" type="button" className="shrink-0" disabled={shown >= word.lemma.length - 1} onPointerDown={(e) => e.preventDefault()} onClick={() => setShown((n) => n + 1)}>
+          <Lightbulb /> 힌트
+        </Button>
+        <Button size="lg" className="flex-1" type="submit">
           확인
         </Button>
       </div>
