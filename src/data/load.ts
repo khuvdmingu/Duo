@@ -95,6 +95,7 @@ interface OxWord {
   tags?: string[]
   motion?: string
   imageStatus?: string
+  img?: string
 }
 
 let oxLoading: Promise<void> | null = null
@@ -119,7 +120,7 @@ export function ensureOxford(): Promise<void> {
           ? { ko: o.senses[0].ko, moreSenses: o.senses.length > 1 ? o.senses.slice(1).map((s) => (s.pos && s.pos !== pos ? s : { ko: s.ko })) : undefined }
           : null
         const ex: Example[] = o.examples ?? []
-        const extra = { posList: o.pos, tags: o.tags ?? [], motion: o.motion }
+        const extra = { posList: o.pos, tags: o.tags ?? [], motion: o.motion, image: o.img ? { src: o.img, kind: 'scene' as const } : undefined }
         const old = existing.get(o.id)
         if (old) {
           const keepUser = old.examples.filter((e) => !ex.some((x) => x.en === e.en))
