@@ -101,6 +101,18 @@
         </receiver>
 
         <receiver
+            android:name=".DuoWidgetWord3"
+            android:exported="false"
+            android:label="@string/widget_word3_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_word3_info" />
+        </receiver>
+
+        <receiver
             android:name=".DuoWidgetLine"
             android:exported="false"
             android:label="@string/widget_line_label">

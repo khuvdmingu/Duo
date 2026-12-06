@@ -156,6 +156,8 @@ export function Home({ go, onStudy, onQuick }: { go: (s: Screen) => void; onStud
         best: Math.max(best, streakOf(days)),
         character: s.character ?? 'kiwi',
         listenCount: Math.min(learning.length, 30),
+        readingTitle: reading.next?.hook,
+        readingSub: `재미있는 지문 · ${reading.read}/${READINGS.length} 읽음`,
         overdue,
       })
       void checkForUpdate().then(setUpdate)
@@ -182,7 +184,9 @@ export function Home({ go, onStudy, onQuick }: { go: (s: Screen) => void; onStud
   // 오늘 남은 새 단어를 남은 시간대(출근길·점심·퇴근길)에 고르게 나눈다
   const suggested = Math.ceil(newLeft / slotsLeftToday())
   const dayIndex = Math.floor((Date.now() - new Date().getTimezoneOffset() * 60_000) / 86_400_000)
-  const kiwiCount = c.kiwi === 'gladhop' ? 3 : dayIndex % 3 === 0 ? 3 : 1
+  // 공부할수록 친구가 는다: 처음 1 → 오늘 공부를 시작하면 2 → 오늘 몫을 끝내면 3
+  const kiwiCount = Math.min(3, 1 + (today?.cards ? 1 : 0) + (doneToday ? 1 : 0))
+  void dayIndex
   const hourNow = new Date().getHours()
   const night = hourNow >= 22 || hourNow < 6
   const weather = sw?.weather ?? 'clear'
@@ -191,7 +195,16 @@ export function Home({ go, onStudy, onQuick }: { go: (s: Screen) => void; onStud
   return (
     <div className="flex min-h-full flex-col">
       <header className="top-bar pt-safe flex min-h-14 items-center justify-between gap-2 px-4">
-        <span className="min-w-0 truncate text-[15px] font-semibold text-muted-foreground">{dateLabel}</span>
+        {/* 날짜 바로 아래 날씨 칩 (12/7 사용자: 무대 위에서 여기로) */}
+        <div className="flex min-w-0 flex-col items-start gap-0.5 py-1.5">
+          <span className="min-w-0 truncate text-[15px] font-semibold text-muted-foreground">{dateLabel}</span>
+          {!!sw?.label && (
+            <span className="flex max-w-full items-center gap-1 truncate rounded-full bg-card/70 px-2 py-0.5 text-[11px] text-muted-foreground">
+              {weather === 'rain' ? <CloudRain className="size-3 shrink-0" /> : weather === 'snow' ? <Snowflake className="size-3 shrink-0" /> : <Wind className="size-3 shrink-0" />}
+              {sw.label}
+            </span>
+          )}
+        </div>
         <div className="-mr-2.5 flex shrink-0 items-center gap-1">
           <span className="flex items-center gap-1 rounded-full bg-warning/15 py-1 pr-3 pl-2 text-sm font-bold text-warning">
             <Emoji name="fire" className="size-5" /> {streak}
@@ -239,15 +252,14 @@ export function Home({ go, onStudy, onQuick }: { go: (s: Screen) => void; onStud
               height={96}
               say={(() => {
                 const talk = stageLines({ due: d.due, overdue: d.overdue, newLeft, streak, missedYesterday: !d.days[dayKey(addDays(new Date(), -1))]?.cards, studiedToday: !!today?.cards, done: doneToday, night, hour: hourNow, weather, slot: slotAt()?.key ?? null })
-                return palText(talk[sayAt % talk.length])
+                // 혼자면 한 줄씩, 친구가 있으면 차례로 주고받는다 (한 번에 한 명만 말함)
+                if (kiwiCount < 2) return palText(talk[sayAt % talk.length])
+                const convo = friendTalk({ done: doneToday, overdue: d.overdue, streak, n: kiwiCount, night })
+                const lines = convo[Math.floor(sayAt / kiwiCount) % convo.length]
+                const who = sayAt % kiwiCount
+                return Array.from({ length: kiwiCount }, (_, i) => (i === who ? palText(lines[i % lines.length]) : null))
               })()}
             />
-            {!!sw?.label && (
-              <span className="absolute top-1 right-1 flex items-center gap-1 rounded-full bg-card/70 px-2 py-0.5 text-[11px] text-muted-foreground backdrop-blur">
-                {weather === 'rain' ? <CloudRain className="size-3" /> : weather === 'snow' ? <Snowflake className="size-3" /> : <Wind className="size-3" />}
-                {sw.label}
-              </span>
-            )}
           </div>
         </div>
         {update && (
@@ -492,6 +504,23 @@ function stageLines(o: { due: number; overdue: number; newLeft: number; streak: 
   else if (o.weather === 'snow') out.push('⛄ 눈 와요! 따뜻하게 한 판')
   else if (o.weather === 'wind') out.push('🍃 단어 날아가기 전에!')
   out.push('✨ 한 번에 한 단어씩', '📚 오늘도 한 걸음', '👊 발목 잡히지 말자')
+  return out
+}
+
+/** 친구끼리 주고받는 말 (둘이면 두 줄, 셋이면 세 줄을 차례로). 응원·장난·쓴소리 섞어서 */
+function friendTalk(o: { done: boolean; overdue: number; streak: number; n: number; night: boolean }): string[][] {
+  const out: string[][] = []
+  if (o.done) out.push(['🎉 오늘 몫 끝났대!', '🥳 파티다!', '😎 내일도 이렇게만']) 
+  if (o.overdue) out.push(['👀 밀린 복습 봤어?', '😤 오늘 다 치우자', '💪 내가 옆에 있을게'])
+  if (o.streak >= 2) out.push([`🔥 벌써 ${o.streak}일째래`, '👏 대단하다!', '🙌 끊지 말자'])
+  if (o.night) out.push(['😴 졸리다…', '🌙 1분만 하고 자자', '💤 꿈에서 복습하자'])
+  out.push(
+    ['🙋 나 왔어!', '🙌 어서 와, 같이 하자', '✨ 셋이면 금방이야'],
+    ['🤔 오늘 몇 개 했어?', '😎 벌써 한 판 했지', '👍 나도 따라갈게'],
+    ['💡 이 단어 어려웠지?', '🔁 다시 보면 기억나', '🧠 그게 복습이야'],
+    ['🎧 듣기 모드 해 볼래?', '👂 귀로도 외워 보자', '🎵 좋아!'],
+    ['📚 한 판만 더?', '⏱️ 1분이면 돼', '🔥 가 보자!'],
+  )
   return out
 }
 

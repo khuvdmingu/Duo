@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
   중간 위젯 「오늘의 단어」 (4x2)
-  위 = 연속 학습(크게)·최고·등급 / 가운데 = 걷는 키위 + 큰 단어(누르면 뜻 → 다음 단어)
+  위 = 연속 학습(크게)·최고·듣기 단추 / 가운데 = 걷는 키위 + 큰 단어(누르면 뜻 → 다음 단어)
   아래 = 큰 단추 [밀린·오늘 복습 · 새 단어 → 학습 바로 시작] [재미있는 지문]
   안쪽 여백 20dp (모서리 24dp 와 어울리게)
 -->
@@ -44,15 +44,33 @@
             android:textColor="#9AA1AD"
             android:textSize="12sp" />
 
-        <TextView
-            android:id="@+id/w_rank"
+        <!-- 듣기 모드 바로 시작 (등급 대신, 12/7 사용자) -->
+        <LinearLayout
+            android:id="@+id/w_listen"
             android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:ellipsize="end"
-            android:maxLines="1"
-            android:textColor="#F0B25A"
-            android:textSize="12sp"
-            android:textStyle="bold" />
+            android:layout_height="32dp"
+            android:background="@drawable/widget_card"
+            android:gravity="center"
+            android:orientation="horizontal"
+            android:paddingStart="10dp"
+            android:paddingEnd="12dp">
+
+            <ImageView
+                android:layout_width="16dp"
+                android:layout_height="16dp"
+                android:contentDescription="@null"
+                android:src="@drawable/ic_w_headphones"
+                android:tint="#8C9EFF" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="6dp"
+                android:text="듣기"
+                android:textColor="#ECEEF2"
+                android:textSize="13sp"
+                android:textStyle="bold" />
+        </LinearLayout>
     </LinearLayout>
 
     <!-- 가운데: 키위 + 큰 단어 -->

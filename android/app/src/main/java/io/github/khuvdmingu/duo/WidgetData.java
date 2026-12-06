@@ -35,7 +35,8 @@ final class WidgetData {
     static void bindCharacter(RemoteViews v, JSONObject d) {
         String ch = d.optString("character", "kiwi");
         // 「둘 다」면 날마다 번갈아 (위젯 칸이 좁아 한 마리씩)
-        boolean clawd = "clawd".equals(ch) || ("both".equals(ch) && (System.currentTimeMillis() / 86400000L) % 2 == 1);
+        // 픽셀 친구(Clawd·버섯이)는 위젯에서 Clawd 로, 「다 같이」면 날마다 번갈아
+        boolean clawd = "clawd".equals(ch) || "mushroom".equals(ch) || ("both".equals(ch) && (System.currentTimeMillis() / 86400000L) % 2 == 1);
         v.setViewVisibility(R.id.w_kiwi, clawd ? android.view.View.GONE : android.view.View.VISIBLE);
         v.setViewVisibility(R.id.w_clawd, clawd ? android.view.View.VISIBLE : android.view.View.GONE);
     }
@@ -55,6 +56,7 @@ final class WidgetData {
         for (int id : m.getAppWidgetIds(new ComponentName(c, DuoWidgetLine.class))) DuoWidgetLine.render(c, m, id);
         for (int id : m.getAppWidgetIds(new ComponentName(c, DuoWidgetBig.class))) DuoWidgetBig.render(c, m, id);
         for (int id : m.getAppWidgetIds(new ComponentName(c, DuoWidgetListen.class))) DuoWidgetListen.render(c, m, id);
+        for (int id : m.getAppWidgetIds(new ComponentName(c, DuoWidgetWord3.class))) DuoWidgetWord3.render(c, m, id);
     }
 
     /** 오늘의 단어 채우기 (단어·품사·뜻, 큰 위젯은 예문까지). 누름 상태(revealed·idx)는 위젯끼리 같이 쓴다 */

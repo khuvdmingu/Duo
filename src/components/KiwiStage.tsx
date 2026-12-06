@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react'
-import { CLAWD_MOVES, CLAWD_POOLS, cacheCharacter, cachedCharacter, clawdMovePose, drawClawd, type ClawdMove, type ClawdPose } from './clawd'
+import { CLAWD_MOVES, CLAWD_POOLS, cacheCharacter, cachedCharacter, clawdMovePose, drawClawd, type Character, type ClawdMove, type ClawdPose, type PixelKind } from './clawd'
 import { getSettings } from '@/srs/session'
 import acts from '@/data/kiwi-acts.json'
 
@@ -93,7 +93,7 @@ interface Agent {
   act: KiwiAct
   seed: number
   /** 이 친구가 키위인지 Clawd 인지 (「둘 다」면 번갈아) */
-  kind?: 'kiwi' | 'clawd'
+  kind?: 'kiwi' | PixelKind
 }
 
 const imgCache = new Map<string, Promise<HTMLImageElement>>()
@@ -219,7 +219,7 @@ export function KiwiStage({
   /** 날씨 효과: 비·눈·바람 (게임 atmos.js 와 같은 수치·색) */
   weather?: KiwiWeather
   /** 캐릭터를 정해서 보여 줄 때 (설정 미리보기). 없으면 설정을 따른다 */
-  character?: 'kiwi' | 'clawd' | 'both'
+  character?: Character
   /** 바로 반응: id 가 바뀔 때마다 이 묶음의 동작을 한다 (학습 중 친구) */
   react?: { pool: KiwiPool; id: number }
   /** 학습 중 떠 있는 친구: 반응 동작을 미리 받아 둔다 */
@@ -227,7 +227,7 @@ export function KiwiStage({
   /** 무대 높이에 비해 캐릭터를 크게 (떠 있는 친구는 1.25) */
   scale?: number
   /** 첫 번째 친구 머리 위에 띄우는 짧은 대사 (말풍선 없이 따라다님). 공백에서 짧게 줄바꿈 */
-  say?: string
+  say?: string | (string | null)[]
 }) {
   const ref = useRef<HTMLCanvasElement>(null)
   const moodRef = useRef(mood)
@@ -250,8 +250,15 @@ export function KiwiStage({
     let spr: Spr | null = null
     // 캐릭터 (설정 「캐릭터」): 키위 · Clawd · 둘 다 (둘 다면 키위와 Clawd 가 번갈아 서고, 적어도 둘)
     let mode = character ?? cachedCharacter()
-    const isC = (a: Agent) => a.kind === 'clawd'
-    const kindAt = (i: number): 'kiwi' | 'clawd' => (mode === 'both' ? (i % 2 ? 'clawd' : 'kiwi') : mode)
+    const isC = (a: Agent) => !!a.kind && a.kind !== 'kiwi'
+    // 친구 차례: 키위는 키위끼리, Clawd 와 버섯이는 서로, 「다 같이」는 키위·Clawd·버섯이
+    const FRIENDS: Record<Character, ('kiwi' | PixelKind)[]> = {
+      kiwi: ['kiwi', 'kiwi', 'kiwi'],
+      clawd: ['clawd', 'mushroom', 'clawd'],
+      mushroom: ['mushroom', 'clawd', 'mushroom'],
+      both: ['kiwi', 'clawd', 'mushroom'],
+    }
+    const kindAt = (i: number): 'kiwi' | PixelKind => FRIENDS[mode][i % 3]
     if (!character)
       void getSettings().then((s) => {
         const next = s.character ?? 'kiwi'
@@ -448,7 +455,9 @@ export function KiwiStage({
 
           if (isC(a)) {
             const { pose, lift } = clawdPose(a, st, now, kk)
-            drawClawd(c, a.x, G - hopY - lift, Math.max(1, Math.round(kk * 0.075)), pose, a.face < 0 ? -1 : 1)
+            // 듣기 모드에선 헤드폰을 쓴다
+            if (poolRef.current === 'listen') pose.extra = 'headphones'
+            drawClawd(c, a.x, G - hopY - lift, Math.max(1, Math.round(kk * 0.075)), pose, a.face < 0 ? -1 : 1, a.kind as PixelKind)
             continue
           }
           if (a.state === 'sleep' && sleepSpr) {
@@ -489,45 +498,45 @@ export function KiwiStage({
           c.restore()
         }
       }
-      // 대사: 첫 번째 친구 머리 위에 (바뀌면 0.3초 동안 떠오르며 나타남)
-      const line = sayRef.current
-      if (line && spr && agents[0]) {
-        if (line !== sayShown) {
-          sayShown = line
-          sayT = now
-        }
-        const kk = k()
-        const G = ground()
-        const a = agents[0]
-        // 한 줄로만 (12/7 사용자): 무대보다 길면 글자를 줄여서 맞춘다
-        let fs = Math.round(Math.max(11, Math.min(14, kk * 0.3)) * dim.d)
-        c.save()
-        const setFont = () => (c.font = `700 ${fs}px Pretendard Variable, Pretendard, system-ui, sans-serif`)
-        setFont()
-        while (fs > 9 * dim.d && c.measureText(line).width > dim.W - 16 * dim.d) {
-          fs -= dim.d
-          setFont()
-        }
-        c.textAlign = 'center'
-        c.textBaseline = 'bottom'
-        const rows = [line]
-        const w = c.measureText(line).width
-        const head = a.state === 'sleep' ? 0.62 : isC(a) ? 0.85 : 1.0
-        const p = Math.min(1, (now - sayT) / 300)
-        const x = Math.max(w / 2 + 4 * dim.d, Math.min(dim.W - w / 2 - 4 * dim.d, a.x))
-        const yBottom = G - head * kk - 6 * dim.d + (1 - p) * 6 * dim.d
-        c.globalAlpha = p
-        c.lineJoin = 'round'
-        c.lineWidth = 3 * dim.d
-        c.strokeStyle = 'rgba(15,17,21,0.85)'
-        c.fillStyle = '#eceef2'
-        rows.forEach((r, i) => {
-          const yy = yBottom - (rows.length - 1 - i) * fs * 1.25
-          c.strokeText(r, x, yy)
-          c.fillText(r, x, yy)
-        })
-        c.restore()
+      // 대사: 친구마다 머리 위에 한 줄 (배열이면 i 번째 친구, 바뀌면 0.3초 동안 떠오르며 나타남)
+      const said = sayRef.current
+      const talks = Array.isArray(said) ? said : [said ?? null]
+      const sayKey = talks.join('|')
+      if (sayKey !== sayShown) {
+        sayShown = sayKey
+        sayT = now
       }
+      if (spr)
+        talks.forEach((line, i) => {
+          const a = agents[i]
+          if (!line || !a) return
+          const kk = k()
+          const G = ground()
+          // 한 줄로만 (12/7 사용자): 무대보다 길면 글자를 줄여서 맞춘다
+          let fs = Math.round(Math.max(11, Math.min(14, kk * 0.3)) * dim.d)
+          c.save()
+          const setFont = () => (c.font = `700 ${fs}px Pretendard Variable, Pretendard, system-ui, sans-serif`)
+          setFont()
+          while (fs > 9 * dim.d && c.measureText(line).width > dim.W - 16 * dim.d) {
+            fs -= dim.d
+            setFont()
+          }
+          c.textAlign = 'center'
+          c.textBaseline = 'bottom'
+          const w = c.measureText(line).width
+          const head = a.state === 'sleep' ? 0.62 : isC(a) ? 0.85 : 1.0
+          const p = Math.min(1, (now - sayT) / 300)
+          const x = Math.max(w / 2 + 4 * dim.d, Math.min(dim.W - w / 2 - 4 * dim.d, a.x))
+          const y = G - head * kk - 6 * dim.d + (1 - p) * 6 * dim.d
+          c.globalAlpha = p
+          c.lineJoin = 'round'
+          c.lineWidth = 3 * dim.d
+          c.strokeStyle = 'rgba(15,17,21,0.85)'
+          c.fillStyle = '#eceef2'
+          c.strokeText(line, x, y)
+          c.fillText(line, x, y)
+          c.restore()
+        })
       // 잘 때: 머리 위에 z z (게임 drawSleep 과 같은 색)
       if (spr) {
         const kk = k()
