@@ -154,16 +154,18 @@ export function SwipeCard({ children, onSwipe, mode, labels, tones = {}, enabled
             <HintButton onClick={() => fly('right')}>{labels.right} →</HintButton>
           </div>
         ) : (
-          <div className={cn('grid gap-3', labels.up ? 'grid-cols-3' : 'grid-cols-2')}>
-            <Button variant={tones.left ?? 'danger'} size="lg" onClick={() => fly('left')}>
+          // 버튼형: 오른손 한 손으로 쓰기 좋게 오른쪽 아래에 세로로 쌓는다.
+          // 엄지가 가장 쉽게 닿는 맨 아래가 「안다/알았음」, 위로 갈수록 「겨우」「모른다」
+          <div className="flex flex-col items-end gap-3">
+            <Button variant={tones.left ?? 'danger'} className="w-44" onClick={() => fly('left')}>
               {labels.left}
             </Button>
             {labels.up && (
-              <Button variant={tones.up ?? 'secondary'} size="lg" onClick={() => fly('up')}>
+              <Button variant={tones.up ?? 'secondary'} className="w-44" onClick={() => fly('up')}>
                 {labels.up}
               </Button>
             )}
-            <Button variant={tones.right ?? 'success'} size="lg" onClick={() => fly('right')}>
+            <Button variant={tones.right ?? 'success'} size="lg" className="w-44" onClick={() => fly('right')}>
               {labels.right}
             </Button>
           </div>

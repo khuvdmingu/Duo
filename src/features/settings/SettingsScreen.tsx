@@ -89,7 +89,7 @@ export function SettingsScreen({ onExit }: { onExit: () => void }) {
             ))}
           </div>
         </Field>
-        <Field label="넘기기 방식" hint="스와이프: 오른쪽 안다 · 왼쪽 모른다 · 위 겨우 / 슬라이더: 뜻 카드를 0~100으로 채점">
+        <Field label="넘기기 방식" hint="스와이프: 오른쪽 안다 · 왼쪽 모른다 · 위 겨우 / 버튼: 오른쪽 아래 세로 버튼(한 손용) / 슬라이더: 뜻 카드를 0~100으로 채점">
           <div className="flex gap-2">
             {(['swipe', 'buttons', 'slider'] as const).map((m) => (
               <button
