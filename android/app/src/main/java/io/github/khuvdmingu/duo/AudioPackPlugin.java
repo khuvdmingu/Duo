@@ -26,6 +26,8 @@ import java.util.zip.ZipInputStream;
 @CapacitorPlugin(name = "AudioPack")
 public class AudioPackPlugin extends Plugin {
     static final String[] KINDS = {"w", "s", "wm", "sm"};
+    /** 지금 받는 중인 묶음 */
+    private static final java.util.Set<String> BUSY = java.util.Collections.synchronizedSet(new java.util.HashSet<>());
 
     static File root(android.content.Context c) {
         return new File(c.getFilesDir(), "audio");
@@ -59,8 +61,14 @@ public class AudioPackPlugin extends Plugin {
             call.reject("url · kind 가 필요합니다");
             return;
         }
+        // 같은 묶음을 두 번 동시에 받으면 임시 파일·폴더가 겹친다
+        if (!BUSY.add(kind)) {
+            call.reject("이미 받는 중입니다");
+            return;
+        }
         new Thread(() -> {
             File tmp = new File(getContext().getCacheDir(), "audio-" + kind + ".zip");
+            File stage = new File(root(getContext()), kind + ".new");
             try {
                 HttpURLConnection con = (HttpURLConnection) new URL(url).openConnection();
                 con.setConnectTimeout(20000);
@@ -82,10 +90,10 @@ public class AudioPackPlugin extends Plugin {
                     }
                 }
                 progress(kind, "download", done, total);
+                if (total > 0 && done != total) throw new Exception("덜 받음 " + done + "/" + total);
 
                 // 새 폴더에 다 푼 뒤 바꿔 끼운다 (중간에 끊겨도 예전 것이 남게)
                 File root = root(getContext());
-                File stage = new File(root, kind + ".new");
                 File dest = new File(root, kind);
                 deleteRec(stage);
                 if (!stage.mkdirs()) throw new Exception("폴더를 못 만듦");
@@ -107,6 +115,11 @@ public class AudioPackPlugin extends Plugin {
                         if (files % 500 == 0) progress(kind, "unzip", files, -1);
                     }
                 }
+                // zip 이 아닌 응답(와이파이 로그인 화면 등)이면 아무것도 안 풀린다: 예전 묶음을 지우지 않는다
+                if (files == 0) throw new Exception("빈 묶음");
+                // 버전 표시부터 지운다 (바꾸는 중에 끊기면 「받음」으로 남지 않게)
+                //noinspection ResultOfMethodCallIgnored
+                new File(root, kind + ".version").delete();
                 deleteRec(dest);
                 if (!stage.renameTo(dest)) throw new Exception("폴더 바꾸기 실패");
                 try (OutputStream out = new FileOutputStream(new File(root, kind + ".version"))) {
@@ -116,10 +129,12 @@ public class AudioPackPlugin extends Plugin {
                 r.put("files", files);
                 call.resolve(r);
             } catch (Exception ex) {
+                deleteRec(stage);
                 call.reject("받기 실패: " + ex.getMessage());
             } finally {
                 //noinspection ResultOfMethodCallIgnored
                 tmp.delete();
+                BUSY.remove(kind);
             }
         }).start();
     }

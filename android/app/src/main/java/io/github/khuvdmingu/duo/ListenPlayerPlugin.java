@@ -24,6 +24,13 @@ public class ListenPlayerPlugin extends Plugin {
         self = this;
     }
 
+    @Override
+    protected void handleOnDestroy() {
+        // 화면이 닫혀도 서비스는 계속 도니, 닫힌 화면을 붙잡고 있지 않게
+        if (self == this) self = null;
+        super.handleOnDestroy();
+    }
+
     static JSObject snapshot() {
         JSObject s = new JSObject();
         s.put("session", ListenService.session);
@@ -101,13 +108,14 @@ public class ListenPlayerPlugin extends Plugin {
 
     @PluginMethod
     public void pause(PluginCall call) {
-        if (ListenService.playing) send(ListenService.ACT_TOGGLE);
+        // 뒤집기(TOGGLE) 대신 정확히 멈춤: 그새 잠금 화면에서 멈췄어도 거꾸로 다시 읽지 않게
+        send(ListenService.ACT_PAUSE);
         call.resolve();
     }
 
     @PluginMethod
     public void resume(PluginCall call) {
-        if (!ListenService.playing) send(ListenService.ACT_TOGGLE);
+        send(ListenService.ACT_RESUME);
         call.resolve();
     }
 

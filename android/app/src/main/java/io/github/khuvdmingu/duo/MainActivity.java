@@ -17,7 +17,8 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(ListenPlayerPlugin.class);
         super.onCreate(savedInstanceState);
         EdgeToEdge.enable(this);
-        keepScreen(getIntent());
+        // 다시 만들어진 화면(앱이 정리된 뒤 최근 앱에서 열기 등)은 처음 받은 위젯 단추를 또 적지 않는다
+        if (savedInstanceState == null) keepScreen(getIntent());
     }
 
     @Override
@@ -28,8 +29,12 @@ public class MainActivity extends BridgeActivity {
 
     /** 위젯 단추가 고른 화면을 적어 두면 웹이 WidgetBridge.takeScreen 으로 꺼내 간다 */
     private void keepScreen(Intent intent) {
-        if (intent == null) return;
+        if (intent == null || (intent.getFlags() & Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) != 0) return;
         String screen = intent.getStringExtra(WidgetData.EXTRA_SCREEN);
-        if (screen != null) WidgetData.prefs(this).edit().putString("screen", screen).apply();
+        if (screen != null) {
+            WidgetData.prefs(this).edit().putString("screen", screen).apply();
+            // 한 번 쓴 단추는 지운다 (같은 인텐트로 다시 만들어져도 듣기가 저절로 시작되지 않게)
+            intent.removeExtra(WidgetData.EXTRA_SCREEN);
+        }
     }
 }
