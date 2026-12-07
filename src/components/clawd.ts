@@ -241,13 +241,12 @@ function cactusBody(pose: ClawdPose, put: Put) {
 }
 
 /**
- * 자벌레 (12/8): 지렁이처럼 길고 매끈한 분홍 몸, 더듬이 없이 둥근 머리에 눈만, 몸 가운데 띠 한 줄.
+ * 자벌레 (12/8): 초록 몸마디 애벌레 (더듬이 없음), 네모난 머리에 Clawd 같은 세로 막대 눈 둘.
  * 움직일 땐 자벌레처럼 꼬리를 머리 쪽으로 끌어당기며 등을 활(Ω)처럼 휘었다가 다시 쭉 편다.
  * 공부(type)할 땐 단어 카드를 사과처럼 파먹고(한 입씩 줄고 부스러기), 생각(think·look)할 땐 책 더미 옆에서 고개를 들고 본다
  */
-const WORM_A = '#E79AA3'
-const WORM_B = '#D9848F'
-const WORM_BAND = '#C66B79'
+const WORM_A = '#8BD46F'
+const WORM_B = '#6FBF57'
 function wormBody(pose: ClawdPose, put: Put) {
   const u = pose.u ?? 0
   const eat = pose.move === 'type'
@@ -256,27 +255,25 @@ function wormBody(pose: ClawdPose, put: Put) {
   const walking = !!pose.legs?.some((x) => x)
   const ph = pose.phase ?? 0
   const bob = eat ? Math.floor(u * 16) % 2 : 0
-  const hx = 13 + ox + bob
+  // 머리 4×5, 눈은 Clawd 처럼 세로 막대 둘 — 작은 화면에서도 알아보게 (12/8)
+  const hx = 12 + ox + bob
+  const hy = read ? 3 : 5
   // 휜 정도 0~1: 걸을 땐 폈다 휘었다를 되풀이, 쉴 땐 살짝 숨 쉬듯
   const arch = pose.lie || pose.sit ? 0 : eat || read ? 0.15 : walking ? (Math.sin(ph * 0.9) + 1) / 2 : 0.12 + Math.sin(ph * 0.8) * 0.08
-  // 몸: 꼬리가 머리 쪽으로 다가올수록 가운데가 활처럼 솟는다 (두 칸 굵기, 칸 사이는 이어 칠함)
-  const tail = 1 + ox + Math.round(arch * 6)
+  // 몸: 세 칸 굵기 마디(두 칸씩 색을 번갈아). 꼬리가 머리 쪽으로 다가올수록 가운데가 활처럼 솟는다 (칸 사이는 이어 칠함)
+  const tail = ox + Math.round(arch * 5)
   const span = Math.max(1, hx - tail)
   let prev = 9
   for (let x = tail; x < hx; x++) {
     const y = 9 - Math.round(arch * 4.5 * Math.sin((Math.PI * (x - tail)) / span))
-    const top = Math.min(y, prev) - 1
+    const top = Math.min(y, prev) - 2
     const bot = Math.max(y, prev)
-    put(x, top, 1, bot - top + 1, x === tail + Math.floor(span * 0.55) ? WORM_BAND : (x - tail) % 2 ? WORM_B : WORM_A)
+    put(x, top, 1, bot - top + 1, Math.floor((x - tail) / 2) % 2 ? WORM_B : WORM_A)
     prev = y
   }
-  // 머리: 둥근 끝 (책을 볼 땐 들고, 파먹을 땐 카드 쪽으로 콕콕)
-  const hy = read ? 5 : 7
-  put(hx, hy, 3, 3, WORM_A)
-  put(hx + 1, hy - 1, 2, 1, WORM_A)
-  if (read) put(hx - 1, hy + 2, 1, 2, WORM_A)
-  // 옆모습이라 눈 하나
-  eyesAt({ ...pose, look: read ? 1 : pose.look }, put, hx + 1, hy, 0, true)
+  put(hx, hy, 4, 5, WORM_A)
+  if (read) put(hx - 1, hy + 3, 1, 3, WORM_A)
+  eyesAt({ ...pose, look: read ? 1 : pose.look }, put, hx + 1, hy + 1, 2)
   if (eat) {
     // 단어 카드: 왼쪽부터 한 입씩 줄어든다 + 부스러기
     const bites = Math.min(6, Math.floor(u * 7))
