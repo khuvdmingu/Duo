@@ -1,5 +1,6 @@
 import { Capacitor } from '@capacitor/core'
 import { LocalNotifications } from '@capacitor/local-notifications'
+import { notifyCopy, type NotifyCtx } from './notifyCopy'
 
 /*
  * 매일 복습 알림 (안드로이드 앱에서만). 연속 학습을 이어 가게 하는 리텐션 장치.
@@ -9,7 +10,7 @@ const ID = 1001
 
 export const remindersSupported = () => Capacitor.isNativePlatform()
 
-export async function scheduleDailyReminder(time: string, due: number, doneToday: boolean): Promise<boolean> {
+export async function scheduleDailyReminder(time: string, due: number, doneToday: boolean, ctx?: Partial<NotifyCtx>): Promise<boolean> {
   if (!remindersSupported()) return false
   const perm = await LocalNotifications.checkPermissions()
   if (perm.display !== 'granted') {
@@ -18,12 +19,14 @@ export async function scheduleDailyReminder(time: string, due: number, doneToday
   }
   await LocalNotifications.cancel({ notifications: [{ id: ID }] })
   const [hour, minute] = time.split(':').map(Number)
+  // 매일 반복 알림이라 진도 문구(연속·등급·거르기)로 고른다
+  const copy = notifyCopy({ ...EMPTY_CTX, ...ctx, due, doneToday }, 'daily', 1, new Date().getDate())
   await LocalNotifications.schedule({
     notifications: [
       {
         id: ID,
-        title: doneToday ? '내일도 이어 가요' : '키위가 기다리고 있어요',
-        body: doneToday ? '연속 기록, 내일도 지켜 줄 거죠?' : due > 0 ? `복습할 단어 ${due}개가 줄 서 있어요.` : '새 단어 몇 개만 보고 가요. 5분이면 돼요.',
+        title: copy.title,
+        body: copy.body,
         schedule: { on: { hour, minute }, allowWhileIdle: true },
         smallIcon: 'ic_stat_duo',
       },
@@ -45,7 +48,10 @@ const SLOT_TITLE: Record<string, string> = {
   weekend: '주말에도 키위는 기다려요',
 }
 
-export async function scheduleSlotReminders(o: { weekendTime: string; due: number; studiedSlots: Set<string> }): Promise<boolean> {
+const EMPTY_CTX: NotifyCtx = { due: 0, overdue: 0, streak: 0, doneToday: false, unscreened: 0, toLearn: 0, toNext: null, nextTier: null, examDays: null }
+
+/** ctx: 진도·패턴 (홈에서 알 수 있는 것만 넘겨도 된다). 문구는 notifyCopy.ts */
+export async function scheduleSlotReminders(o: { weekendTime: string; due: number; studiedSlots: Set<string>; ctx?: Partial<NotifyCtx> }): Promise<boolean> {
   if (!remindersSupported()) return false
   const perm = await LocalNotifications.checkPermissions()
   if (perm.display !== 'granted') {
@@ -69,10 +75,13 @@ export async function scheduleSlotReminders(o: { weekendTime: string; due: numbe
       const at = new Date(d.getFullYear(), d.getMonth(), d.getDate(), h, m)
       if (at <= now) return
       if (day === 0 && o.studiedSlots.has(t.key)) return
+      // 진도·패턴에 따라 날짜·시간대마다 다른 문구 (12/7)
+      const slot = (t.key in SLOT_TITLE ? t.key : 'weekend') as 'morning' | 'lunch' | 'evening' | 'weekend'
+      const copy = notifyCopy({ ...EMPTY_CTX, ...o.ctx, due: o.due }, slot, day, d.getDate() * 3 + k)
       list.push({
         id: SLOT_BASE + day * 4 + k,
-        title: SLOT_TITLE[t.key] ?? `${t.label} 한 판 할 시간`,
-        body: day === 0 && o.due > 0 ? `복습할 단어 ${o.due}개가 줄 서 있어요.` : '새 단어 몇 개만 보고 가요. 5분이면 돼요.',
+        title: copy.title,
+        body: copy.body,
         schedule: { at, allowWhileIdle: true },
         smallIcon: 'ic_stat_duo',
       })
