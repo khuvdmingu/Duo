@@ -8,18 +8,31 @@ import { audioKey } from './audioKey'
  * 만드는 법: work/duo-assets/tts/gen.mjs (README 「자연스러운 발음」)
  */
 const BASE = import.meta.env.BASE_URL
-let index: { w: Set<string>; s: Set<string> } | null = null
+type Kind = 'w' | 's' | 'wm' | 'sm'
+let index: Record<Kind, Set<string>> | null = null
+/**
+ * 발음 목소리 (12/7): female = 여자(af_heart), male = 남자(am_michael), mix = 번갈아(기본). 없는 쪽은 다른 목소리로.
+ * 번갈아는 같은 단어도 들을 때마다, 날마다 목소리가 바뀐다 — 여러 화자로 들어야 처음 듣는 목소리도 잘 알아듣는다
+ * (여러 화자 발음 훈련 HVPT). DET 듣기도 문제마다 목소리가 다르다
+ */
+export type VoiceGender = 'female' | 'male' | 'mix'
+let gender: VoiceGender = 'mix'
+/** 이번에 앱을 켠 뒤 글마다 몇 번 들었나 (번갈아에서 다음 목소리를 고르는 데 쓴다) */
+const plays = new Map<string, number>()
+export function setVoiceGender(g: VoiceGender) {
+  gender = g
+}
 let loading: Promise<void> | null = null
 
 function loadIndex(): Promise<void> {
   if (index) return Promise.resolve()
   loading ??= fetch(`${BASE}audio/index.json`)
     .then((r) => (r.ok ? r.json() : {}))
-    .then((j: { w?: string[]; s?: string[] }) => {
-      index = { w: new Set(j.w ?? []), s: new Set(j.s ?? []) }
+    .then((j: Partial<Record<Kind, string[]>>) => {
+      index = { w: new Set(j.w ?? []), s: new Set(j.s ?? []), wm: new Set(j.wm ?? []), sm: new Set(j.sm ?? []) }
     })
     .catch(() => {
-      index = { w: new Set(), s: new Set() }
+      index = { w: new Set(), s: new Set(), wm: new Set(), sm: new Set() }
     })
   return loading
 }
@@ -28,8 +41,16 @@ function loadIndex(): Promise<void> {
 export async function naturalUrl(text: string): Promise<string | null> {
   await loadIndex()
   const k = audioKey(text)
-  if (index!.w.has(k)) return `${BASE}audio/w/${k}.ogg`
-  if (index!.s.has(k)) return `${BASE}audio/s/${k}.ogg`
+  // 번갈아: 글(해시 끝자리) + 날짜 + 이번에 들은 횟수로 → 같은 단어도 들을 때마다·날마다 바뀐다
+  let male = gender === 'male'
+  if (gender === 'mix') {
+    const n = plays.get(k) ?? 0
+    plays.set(k, n + 1)
+    const day = Math.floor((Date.now() - new Date().getTimezoneOffset() * 60_000) / 86_400_000)
+    male = (parseInt(k.slice(-1), 16) + day + n) % 2 === 1
+  }
+  const order: Kind[] = male ? ['wm', 'sm', 'w', 's'] : ['w', 's', 'wm', 'sm']
+  for (const kind of order) if (index![kind].has(k)) return `${BASE}audio/${kind}/${k}.ogg`
   return null
 }
 
