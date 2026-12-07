@@ -180,7 +180,7 @@ export function SettingsScreen({ onExit, onGuide }: { onExit: () => void; onGuid
             {(
               [
                 ['card', '카드로 떠올리기', '단어를 보고 뜻을 떠올린 다음 뒤집어서 채점해요.'],
-                ['fill', '단어 채우기 (DET 형식)', '예문 빈칸에 단어 나머지를 직접 써요.\n예문이 없는 단어는 카드로 나와요.'],
+                ['fill', '단어 채우기 (DET 형식)', '예문 빈칸에 단어 나머지를 직접 써요.\n틀려도 뜻을 알았다면 뜻은 맞은 걸로 치고,\n철자만 따로 연습해요.\n예문이 없는 단어는 카드로 나와요.'],
               ] as const
             ).map(([v, label, desc]) => (
               <button

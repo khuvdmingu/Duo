@@ -141,26 +141,37 @@ function burySiblings(cards: CardRow[], seenToday: Set<string>): CardRow[] {
   return out
 }
 
+/**
+ * 뜻이 먼저 (12/7): 뜻·다른 뜻 카드를 철자·듣기 카드보다 앞에 둔다 (같은 무리 안에선 복습일 순서 그대로).
+ * - 한 단어의 뜻 카드와 철자 카드가 같은 날 밀려 있으면 뜻 카드를 내고 철자는 내일로
+ * - 복습 수를 줄여야 할 때(새 단어 비율, 1분 퀴즈)도 철자·듣기 카드부터 빠진다
+ */
+function meaningFirst(cards: CardRow[]): CardRow[] {
+  const first = (c: CardRow) => c.skill === 'meaning' || c.skill === 'sense'
+  return [...cards.filter(first), ...cards.filter((c) => !first(c))]
+}
+
 export async function buildQueue(now = Date.now(), opts: { newCount?: number; limit?: number } = {}): Promise<QueueItem[]> {
   const settings = await getSettings()
   const seenToday = new Set((await db.logs.where('at').aboveOrEqual(startOfToday()).toArray()).map((l) => l.wordId))
   const allDue = await db.cards.where('due').belowOrEqual(now).and((c) => c.unlocked === 1).sortBy('due')
-  const dueCards = burySiblings(allDue, seenToday).slice(0, MAX_REVIEWS)
+  const dueCards = burySiblings(meaningFirst(allDue), seenToday).slice(0, MAX_REVIEWS)
   const words = new Map((await db.words.bulkGet([...new Set(dueCards.map((c) => c.wordId))])).filter(Boolean).map((w) => [w!.id, w!]))
-  const reviews: QueueItem[] = interleave(dueCards)
-    .filter((c) => words.has(c.wordId) && words.get(c.wordId)!.status !== 'suspended')
-    .map((c) => ({ kind: 'review', card: { ...c, fsrs: reviveCard(c.fsrs) }, word: words.get(c.wordId)!, notBefore: 0 }))
+  // 고르는 건 뜻 먼저, 내는 순서는 종류를 섞어서 (interleave)
+  const valid = dueCards.filter((c) => words.has(c.wordId) && words.get(c.wordId)!.status !== 'suspended')
+  const toItems = (cs: CardRow[]): QueueItem[] => interleave(cs).map((c) => ({ kind: 'review', card: { ...c, fsrs: reviveCard(c.fsrs) }, word: words.get(c.wordId)!, notBefore: 0 }))
+  const reviews = toItems(valid)
 
   const { value: dailyNew } = await dailyNewTarget(settings)
   // 1분 퀴즈: 복습 limit 장만. 오늘 할 복습이 모자라면 곧 나올 카드를 앞당겨 채운다 (FSRS 는 일찍 본 복습도 계산한다)
   if (opts.limit) {
-    const quick = reviews.slice(0, opts.limit)
+    const quick = toItems(valid.slice(0, opts.limit))
     if (quick.length < opts.limit) {
       const have = new Set(quick.map((q) => (q.kind === 'review' ? q.card.wordId : '')))
       const soon = (await db.cards.where('due').above(now).and((c) => c.unlocked === 1).sortBy('due')).filter(
         (c) => !have.has(c.wordId) && !seenToday.has(c.wordId),
       )
-      const more = burySiblings(soon, seenToday).slice(0, opts.limit - quick.length)
+      const more = burySiblings(meaningFirst(soon), seenToday).slice(0, opts.limit - quick.length)
       const ws = new Map((await db.words.bulkGet(more.map((c) => c.wordId))).filter(Boolean).map((w) => [w!.id, w!]))
       for (const c of more) {
         const w = ws.get(c.wordId)
@@ -183,7 +194,7 @@ export async function buildQueue(now = Date.now(), opts: { newCount?: number; li
 
   // 복습 단어 비율 (말해보카): 새 단어가 있으면 복습은 비율만큼까지만. 남은 복습은 다음 판에 차례로 나온다
   const cap = reviewCap(fresh.length, settings)
-  const queue: QueueItem[] = [...(cap === null ? reviews : reviews.slice(0, cap))]
+  const queue: QueueItem[] = cap === null ? reviews : toItems(valid.slice(0, cap))
   const round = settings.roundSize ?? DEFAULT_SETTINGS.roundSize
   for (let i = 0; i < fresh.length; i += round) {
     for (const w of spreadTopics(fresh.slice(i, i + round))) queue.push({ kind: 'intro', word: w })
@@ -340,6 +351,17 @@ export async function applyReview(
 
   const soon = next.due - now.getTime() <= 20 * 60_000
   return { card: next, againAt: soon ? next.due : null, unlockedNow, leech: next.fsrs.lapses >= LEECH_LAPSES }
+}
+
+/**
+ * 뜻은 알았는데 철자만 틀림 (단어 채우기 복습, 12/7): 뜻 카드 대신 철자(빈칸) 카드에 「몰랐음」을 남긴다.
+ * 철자 카드가 아직 잠겨 있으면 잠금을 풀어 내일부터 낸다. 뜻을 아는 게 먼저라 뜻 카드는 깎지 않는다.
+ */
+export async function missSpelling(wordId: string, typed?: string, now = new Date()): Promise<void> {
+  const c = await db.cards.get(`${wordId}|spelling`)
+  if (!c) return
+  if (c.unlocked === 1) await applyReview({ ...c, fsrs: reviveCard(c.fsrs) }, Rating.Again, false, 0, now, undefined, undefined, typed)
+  else await db.cards.update(c.id, { unlocked: 1, due: startOfToday(now) + 86_400_000 })
 }
 
 /* ---------------- 되돌리기 (Anki 의 Undo) ---------------- */

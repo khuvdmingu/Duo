@@ -13,6 +13,7 @@ import { introduceWord } from '@/srs/session'
 import { KNOW_LABEL, knowState, type KnowKey } from '@/srs/progress'
 import { POS_KO, PosTag, SpeakButton, WordDetail } from '@/features/study/WordDetail'
 import tagDefs from '../../../data/lexicon/tags.json'
+import { fitWord } from '@/lib/fitWord'
 
 const TAGS: { key: string; ko: string }[] = [...tagDefs.topics, ...tagDefs.traits]
 const TAG_KO = Object.fromEntries(TAGS.map((t) => [t.key, t.ko]))
@@ -390,7 +391,7 @@ function WordSheet({ word, card, onClose }: { word: Word; card?: CardRow; onClos
       <TopBar title="단어" onBack={onClose} />
       <div className="flex flex-1 flex-col gap-5 px-4 pb-4">
         <div className="flex flex-wrap items-center gap-2">
-          <h2 className="font-word text-4xl font-bold">{w.lemma}</h2>
+          <h2 className="font-word text-4xl font-bold" style={fitWord(w.lemma, 36, 48)}>{w.lemma}</h2>
           <SpeakButton text={w.lemma} />
           {w.level && <span className="text-sm text-muted-foreground">{w.level}</span>}
         </div>
