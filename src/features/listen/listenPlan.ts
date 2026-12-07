@@ -6,6 +6,11 @@ import { shuffle } from '@/lib/utils'
 import type { Settings } from '@/data/types'
 import { bgmConfigure } from '@/lib/bgm'
 import { patchWidget, widgetControls } from '@/native/widget'
+import { BGM_TRACKS } from '@/lib/bgm'
+import { targetOf } from '@/data/load'
+import { naturalPick } from '@/speech/natural'
+import { localPath, packStatus, remoteUrl } from '@/native/audioPack'
+import { playerState, type ListenItem, type ListenStep, type PlayerState } from '@/native/listenPlayer'
 
 /*
  * 듣기 모드 한 판 (12/7)
@@ -259,4 +264,95 @@ export async function plannedCount(src: ListenSource, p: ListenPrefs): Promise<n
     n++
   }
   return n
+}
+
+/* ---------- 화면을 꺼도 듣기: 재생 서비스에 넘길 차례 (안드로이드, 12/7) ---------- */
+
+/** 이 판을 가리키는 이름 (서비스가 읽던 판과 같은지 볼 때) */
+export const sessionOf = (ph: ListenPhase) => `${ph.day}:${ph.src}:${ph.ids.length}:${ph.ids[0] ?? ''}`
+
+const plainEx = (s: string) => s.replace(/[[\]]/g, '')
+
+/** 영어 한 마디: 받아 둔 파일 → 인터넷 → 폰 음성 순으로 서비스가 고른다 */
+async function enStep(text: string, rel = 1, mark?: ListenStep['mark']): Promise<ListenStep> {
+  const pick = await naturalPick(text)
+  const step: ListenStep = { t: 'say', lang: 'en', text, rel, ...(mark ? { mark } : {}) }
+  if (pick) {
+    const path = localPath(pick.kind, pick.key)
+    if (path) step.path = path
+    step.url = remoteUrl(pick.kind, pick.key)
+  }
+  return step
+}
+
+const koStep = (text: string, mark?: ListenStep['mark']): ListenStep => ({ t: 'say', lang: 'ko', text, ...(mark ? { mark } : {}) })
+const pause = (ms: number): ListenStep => ({ t: 'pause', ms: Math.round(ms) })
+
+/** 한 단어를 읽는 차례 (ListenScreen 의 웹 재생과 같은 순서·틈) */
+export async function stepsFor(w: Word, p: ListenPrefs): Promise<ListenStep[]> {
+  const g = GAP_X[p.gap]
+  const out: ListenStep[] = []
+  const ko = w.ko ? w.ko.split(/[;,]/)[0] : ''
+  const ex = exampleAt(w, 0)
+  const t = ex ? targetOf(ex.en, w.lemma) : null
+  if (p.quiz && t && (t.before || t.after)) {
+    // 빈칸 퀴즈: 앞부분 → (빈칸) → 뒷부분 → 생각 시간 → 정답 → 뜻
+    if (t.before.trim()) out.push({ ...(await enStep(t.before)), mark: 'blank' })
+    else out.push({ ...pause(10), mark: 'blank' })
+    out.push(pause(900 * g))
+    if (t.after.trim()) out.push(await enStep(t.after))
+    out.push(pause(p.think * 1000))
+    out.push(await enStep(w.lemma, 1, 'word'))
+    out.push(pause(400 * g))
+    if (p.readKo && ko) out.push(koStep(ko, 'ko'))
+    out.push(pause(900 * g))
+    return out
+  }
+  for (let r = 0; r < p.repeat; r++) {
+    out.push(await enStep(w.lemma, r === 0 ? 1 : 0.85, r === 0 ? 'word' : undefined))
+    out.push(pause((r < p.repeat - 1 ? 500 : 400) * g))
+  }
+  if (p.readKo && ko) {
+    out.push(koStep(ko, 'ko'))
+    out.push(pause(500 * g))
+  }
+  if (p.readEx && ex) {
+    out.push(await enStep(plainEx(ex.en), 1, 'ex'))
+    out.push(pause(900 * g))
+    if (p.readExKo && ex.ko) {
+      out.push(koStep(ex.ko))
+      out.push(pause(600 * g))
+    }
+  }
+  return out
+}
+
+export async function buildItems(words: Word[], p: ListenPrefs): Promise<ListenItem[]> {
+  await packStatus()
+  const k = await paceFactor()
+  const out: ListenItem[] = []
+  for (const w of words) out.push({ id: w.id, lemma: w.lemma, ko: w.ko ?? '', est: secPerWord(w, p) * k, steps: await stepsFor(w, p) })
+  return out
+}
+
+/** 서비스가 틀 배경음악 곡 (설정의 낮·밤·자동, 곡은 앱 안에 있다) */
+export async function bgmForPlayer(): Promise<{ volume: number; tracks: string[] }> {
+  const raw = await getKV<Partial<Settings>>('settings', {})
+  const mode = raw.bgm && raw.bgm !== 'off' ? raw.bgm : (raw.bgmPrev ?? 'auto')
+  const hour = new Date().getHours()
+  const mood = mode === 'auto' ? (hour >= 6 && hour < 21 ? 'day' : 'night') : mode
+  return { volume: raw.bgmVolume ?? 0.3, tracks: BGM_TRACKS.filter((t) => t.mood === mood).map((t) => t.id) }
+}
+
+/** 서비스가 읽던 자리를 이 판에 반영 (앱을 다시 열 때·홈에서). 끝났으면 다 들은 것으로 */
+export async function syncFromPlayer(): Promise<PlayerState | null> {
+  const st = await playerState()
+  const ph = await getPhase()
+  if (!st || !ph || st.session !== sessionOf(ph)) return st
+  const idx = st.ended ? ph.ids.length : Math.min(st.index, ph.ids.length)
+  if (idx !== ph.idx) {
+    await savePhase({ ...ph, idx })
+    if (st.ended) await markHeard(ph.ids)
+  }
+  return st
 }

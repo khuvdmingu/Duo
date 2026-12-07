@@ -15,12 +15,18 @@ import { targetOf } from '@/data/load'
 import { fitWord } from '@/lib/fitWord'
 import { dayKey } from '@/srs/streak'
 import { patchWidget } from '@/native/widget'
+import { bgmConfigure } from '@/lib/bgm'
+import { applyAudioSettings } from '@/lib/audioSettings'
+import { getSettings } from '@/srs/session'
+import { nativeListen, onPlayerState, playerPause, playerSeek, playerStart, playerStop, type PlayerState } from '@/native/listenPlayer'
 import {
   GAP_X,
   MINUTES,
   SOURCE_LABEL,
   SPEEDS,
+  bgmForPlayer,
   bgmIsOn,
+  buildItems,
   buildPhase,
   getListenPrefs,
   getPhase,
@@ -32,10 +38,12 @@ import {
   recordPace,
   savePhase,
   secPerWord,
+  sessionOf,
   setBgmOn,
   setListenPrefs,
   setSpeed,
   speedLabel,
+  syncFromPlayer,
   syncFromWidget,
   type Gap,
   type ListenPhase,
@@ -50,6 +58,8 @@ import {
  * 「빈칸 퀴즈」: 예문을 읽되 단어 자리는 조용히 비우고, 몇 초 동안 속으로 답한 뒤 정답 → 뜻 (말해보카 핸즈프리)
  * 12/7: 한 판은 시간으로 (10~30분, listenPlan.ts). 들은 자리를 저장해 이어 듣고, 위젯에 남은 단어를 보여 준다.
  *       빠르기·읽는 횟수·쉬는 틈·예문 해석·생각 시간·섞기·배경음악을 「세부 설정」에서. 빠르기·배경음악은 위젯에서도.
+ * 안드로이드 앱은 재생 서비스(native/listenPlayer.ts)가 읽는다: 화면을 꺼도·앱을 나가도 계속, 잠금 화면·이어폰 단추로 멈춤·넘기기.
+ *   이 화면은 서비스가 보내는 자리·멈춤·끝을 받아 보여 준다. 웹(PWA)은 예전처럼 화면 안에서 읽는다.
  */
 const SOURCES: { key: ListenSource; empty: string }[] = [
   { key: 'recent', empty: '아직 배운 단어가 없어요. 오늘 학습을 먼저 한 판 해 볼까요?' },
@@ -80,6 +90,12 @@ export function ListenScreen({ onExit, autoStart = false }: { onExit: () => void
   // 읽는 도중에 바뀐 설정(위젯 빠르기 포함)을 다음 단어부터 쓰도록
   const prefsRef = useRef<ListenPrefs | null>(null)
   const phaseRef = useRef<ListenPhase | null>(null)
+  const native = nativeListen()
+  const playingRef = useRef(false)
+  const endedOnce = useRef('')
+  useEffect(() => {
+    playingRef.current = playing
+  }, [playing])
 
   const applyPrefs = (p: ListenPrefs) => {
     prefsRef.current = p
@@ -92,18 +108,64 @@ export function ListenScreen({ onExit, autoStart = false }: { onExit: () => void
       const ph = await getPhase()
       setSrc(ph && ph.day === dayKey() && ph.idx < ph.ids.length ? ph.src : 'recent')
     })()
-    return () => stop()
+    // 안드로이드는 화면을 나가도 서비스가 계속 읽는다 (멈춤은 알림·잠금 화면에서)
+    return () => {
+      if (!native) return stop()
+      run.current++
+      if (!playingRef.current) void restoreBgm()
+    }
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
+
+  // 재생 서비스가 알려 주는 자리·멈춤·끝 (안드로이드)
+  useEffect(() => {
+    if (!native) return
+    let h: { remove: () => Promise<void> } | null = null
+    let gone = false
+    void onPlayerState((st) => void applyPlayer(st)).then((x) => {
+      if (gone) void x.remove()
+      else h = x
+    })
+    return () => {
+      gone = true
+      void h?.remove()
+    }
+  }, []) // eslint-disable-line react-hooks/exhaustive-deps
+
+  async function applyPlayer(st: PlayerState) {
+    const ph = phaseRef.current
+    if (!ph || st.session !== sessionOf(ph)) return
+    setPlaying(st.playing)
+    if (st.ended) {
+      if (endedOnce.current === st.session) return
+      endedOnce.current = st.session
+      setStep(null)
+      setEnded(true)
+      await finishPhase()
+      void restoreBgm()
+      return
+    }
+    setI(st.index)
+    setRevealed(st.mark !== 'blank')
+    setStep(st.mark === 'blank' ? 'ex' : st.mark === 'word' || st.mark === 'ko' || st.mark === 'ex' ? st.mark : null)
+    if (st.index !== ph.idx) void saveAt(st.index)
+  }
+
+  /** 서비스가 읽는 동안 꺼 둔 앱 배경음악을 설정대로 되돌린다 */
+  async function restoreBgm() {
+    applyAudioSettings(await getSettings())
+  }
 
   useEffect(() => {
     if (src) void load(src, false)
   }, [src]) // eslint-disable-line react-hooks/exhaustive-deps
 
   async function load(s: ListenSource, fresh: boolean) {
-    stop()
+    halt()
     setWords(null)
     setEnded(false)
     await syncFromWidget()
+    // 화면을 끈 채 들은 자리를 먼저 반영 (안드로이드 서비스)
+    const st = native ? await syncFromPlayer() : null
     const p = await getListenPrefs()
     applyPrefs(p)
     setBgm(await bgmIsOn())
@@ -115,7 +177,14 @@ export function ListenScreen({ onExit, autoStart = false }: { onExit: () => void
       setPhase(ph)
       setWords(ws)
       setI(Math.min(ph.idx, Math.max(0, ws.length - 1)))
+      // 서비스가 이 판을 읽는 중이면 화면도 재생 중으로
+      if (st?.alive && st.session === sessionOf(ph)) {
+        setPlaying(st.playing)
+        setI(Math.min(st.index, Math.max(0, ws.length - 1)))
+      }
     } else {
+      // 다른 판을 읽던 서비스는 멈춘다
+      if (native && st?.alive) void playerStop()
       const b = await buildPhase(s, p)
       phaseRef.current = b.phase
       setPhase(b.phase)
@@ -146,12 +215,33 @@ export function ListenScreen({ onExit, autoStart = false }: { onExit: () => void
     }
   }
 
-  function stop() {
+  /** 화면 안 읽기(웹) 멈추기 */
+  function halt() {
     run.current++
     speaker.stop()
     setPlaying(false)
     setStep(null)
     void keepAwake(false)
+  }
+
+  function stop() {
+    if (native) {
+      void playerPause()
+      setPlaying(false)
+      return
+    }
+    halt()
+  }
+
+  async function finishPhase() {
+    const ph = phaseRef.current
+    if (!ph) return
+    const done = { ...ph, idx: ph.ids.length }
+    phaseRef.current = done
+    setPhase(done)
+    await savePhase(done)
+    await markHeard(ph.ids)
+    if (prefsRef.current) void tellWidget(done, prefsRef.current)
   }
 
   async function tellWidget(ph: ListenPhase, p: ListenPrefs) {
@@ -177,6 +267,24 @@ export function ListenScreen({ onExit, autoStart = false }: { onExit: () => void
 
   async function play(from: number) {
     if (!words?.length) return
+    if (native) {
+      // 안드로이드: 한 판을 통째로 재생 서비스에 넘긴다 (화면을 꺼도 계속)
+      const ph = phaseRef.current
+      if (!ph) return
+      const p = prefsRef.current ?? (await getListenPrefs())
+      halt()
+      endedOnce.current = ''
+      setEnded(false)
+      setPlaying(true)
+      bgmConfigure({ muted: true }) // 배경음악은 서비스가 튼다 (겹치지 않게)
+      try {
+        await playerStart({ session: sessionOf(ph), items: await buildItems(words, p), index: from, bgm: await bgmForPlayer() })
+      } catch {
+        setPlaying(false)
+        void restoreBgm()
+      }
+      return
+    }
     const me = ++run.current
     setPlaying(true)
     setEnded(false)
@@ -255,20 +363,18 @@ export function ListenScreen({ onExit, autoStart = false }: { onExit: () => void
     setStep(null)
     setEnded(true)
     void keepAwake(false)
-    const ph = phaseRef.current
-    if (ph) {
-      const done = { ...ph, idx: ph.ids.length }
-      phaseRef.current = done
-      setPhase(done)
-      await savePhase(done)
-      await markHeard(ph.ids)
-      if (prefsRef.current) void tellWidget(done, prefsRef.current)
-    }
+    await finishPhase()
   }
 
   function jump(to: number) {
     if (!words?.length) return
     const k = Math.max(0, Math.min(words.length - 1, to))
+    if (native) {
+      setI(k)
+      void saveAt(k)
+      if (playing) void playerSeek(k)
+      return
+    }
     const wasPlaying = playing
     stop()
     setI(k)
@@ -278,6 +384,8 @@ export function ListenScreen({ onExit, autoStart = false }: { onExit: () => void
 
   async function change(patch: Partial<ListenPrefs>) {
     applyPrefs(await setListenPrefs(patch))
+    // 서비스가 읽는 중이면 지금 단어부터 새 설정으로 다시 (빠르기는 서비스가 단어마다 읽어서 그대로)
+    if (native && playingRef.current) void play(i)
   }
 
   async function changeSpeed(dir: -1 | 1) {

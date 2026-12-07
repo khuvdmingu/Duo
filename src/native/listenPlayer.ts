@@ -1,0 +1,66 @@
+import { Capacitor, registerPlugin, type PluginListenerHandle } from '@capacitor/core'
+
+/*
+ * 듣기 모드 재생 서비스 (안드로이드, 12/7): 화면을 꺼도 읽는다 (ListenService.java · ListenPlayerPlugin.java).
+ * 웹은 단어마다 읽을 차례(steps)를 만들어 넘기고, 서비스가 보내는 상태로 화면을 맞춘다.
+ */
+export interface ListenStep {
+  t: 'say' | 'pause'
+  lang?: 'en' | 'ko'
+  text?: string
+  /** 빠르기 배율 (두 번째로 읽는 단어 0.85) */
+  rel?: number
+  /** 받아 둔 음성 파일 경로 → 없으면 url → 둘 다 안 되면 폰 음성 */
+  path?: string
+  url?: string
+  /** 화면 표시: word · ko · ex · blank(빈칸 퀴즈) */
+  mark?: 'word' | 'ko' | 'ex' | 'blank'
+  ms?: number
+}
+export interface ListenItem {
+  id: string
+  lemma: string
+  ko: string
+  /** 어림 시간 (초): 위젯의 남은 분 */
+  est: number
+  steps: ListenStep[]
+}
+export interface PlayerState {
+  session: string
+  index: number
+  total: number
+  playing: boolean
+  ended: boolean
+  mark: string
+  alive: boolean
+}
+
+interface ListenPlayerPlugin {
+  start(o: { session: string; items: ListenItem[]; index: number; bgm: { volume: number; tracks: string[] } }): Promise<PlayerState>
+  pause(): Promise<void>
+  resume(): Promise<void>
+  seek(o: { index: number }): Promise<void>
+  stop(): Promise<void>
+  state(): Promise<PlayerState>
+  addListener(e: 'state', f: (s: PlayerState) => void): Promise<PluginListenerHandle>
+}
+const Player = registerPlugin<ListenPlayerPlugin>('ListenPlayer')
+
+/** 이 기기에서 재생 서비스를 쓰나 (안드로이드 앱) */
+export const nativeListen = () => Capacitor.getPlatform() === 'android'
+
+export async function playerState(): Promise<PlayerState | null> {
+  if (!nativeListen()) return null
+  try {
+    return await Player.state()
+  } catch {
+    return null
+  }
+}
+
+export const playerStart = (o: Parameters<ListenPlayerPlugin['start']>[0]) => Player.start(o)
+export const playerPause = () => Player.pause().catch(() => {})
+export const playerResume = () => Player.resume().catch(() => {})
+export const playerSeek = (index: number) => Player.seek({ index }).catch(() => {})
+export const playerStop = () => Player.stop().catch(() => {})
+export const onPlayerState = (f: (s: PlayerState) => void) => Player.addListener('state', f)

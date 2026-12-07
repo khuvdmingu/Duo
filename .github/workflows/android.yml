@@ -46,6 +46,8 @@ jobs:
       - run: pnpm build
         env:
           VITE_DUO_BUILD: ${{ github.run_number }}
+          # 발음 음성은 APK 에 넣지 않는다 (앱이 Pages 의 묶음을 한 번 받는다, 12/7)
+          DUO_NO_AUDIO: '1'
       - run: pnpm exec cap sync android
 
       - uses: actions/setup-java@v5

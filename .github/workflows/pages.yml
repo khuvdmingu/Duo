@@ -30,6 +30,17 @@ jobs:
       - run: pnpm build
         env:
           DUO_BASE: /Duo/
+      # 발음 음성 묶음: 안드로이드 앱이 한 번 받아 폰에 풀어 둔다 (src/native/audioPack.ts, 12/7)
+      # ogg 는 이미 압축돼 있어 zip 은 저장만(-0)
+      - name: 발음 음성 묶음
+        run: |
+          mkdir -p dist/audio-pack
+          cd dist/audio
+          for k in w s wm sm; do
+            if [ -d "$k" ]; then zip -q -r -0 "../audio-pack/$k.zip" "$k"; fi
+          done
+          cd ../..
+          node scripts/audio-pack-manifest.mjs dist
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist
