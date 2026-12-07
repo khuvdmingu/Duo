@@ -19,7 +19,7 @@ import { getKV, setKV } from '@/db/db'
 import type { PlacementResult, Settings } from '@/data/types'
 import { cn, daysUntil, startOfToday } from '@/lib/utils'
 import { computeGoal, dailyNewTarget, type GoalProgress } from '@/srs/progress'
-import { screenable } from '@/features/check/yesno'
+import { bulkWatch, reopenBulkLevel, screenable, type BulkWatch } from '@/features/check/yesno'
 import { dueCount, getSettings, introducedToday, reviewCap } from '@/srs/session'
 import { addDays, dayKey, getDays, streakOf, type DayMap } from '@/srs/streak'
 import { scheduleSlotReminders } from '@/native/reminder'
@@ -54,6 +54,8 @@ interface HomeData {
   mine: number
   /** 밀린 복습 (복습일이 오늘 이전) */
   overdue: number
+  /** 빠른 거르기로 한꺼번에 뺀 수준 중 확인 통과율이 낮은 것 */
+  watch: BulkWatch[]
   /** 지금 시간대에 보통 푸는 카드 수 (내 패턴, 3판 이상일 때) */
   slotFit: { label: string; cards: number } | null
   rank: Rank
@@ -129,7 +131,10 @@ export function Home({ go, onStudy, onQuick }: { go: (s: Screen) => void; onStud
       const slotFit = st && st.sessions >= 3 && st.medianCards > 0 ? { label: st.label, cards: st.medianCards } : null
       const rd = await readingProgress()
       const reading = { next: nextReading(rd), read: Object.keys(rd).length }
-      setD({ s, goal, due, newToday, newTarget: nt.value, tooMuch: nt.tooMuch, days, best, lastPlacement: placements.at(-1) ?? null, backupDays, picked, unscreened, mine, overdue, slotFit, rank, reading })
+      // 「괜찮아요」로 넘긴 수준은 확인이 8개 더 쌓일 때까지 다시 묻지 않는다
+      const dismissed = await getKV<Record<string, number>>('bulkWatchDismiss', {})
+      const watch = (await bulkWatch()).filter((x) => x.checked >= (dismissed[x.level] ?? 0) + 8)
+      setD({ s, goal, due, newToday, newTarget: nt.value, tooMuch: nt.tooMuch, days, best, lastPlacement: placements.at(-1) ?? null, backupDays, picked, unscreened, mine, overdue, slotFit, rank, reading, watch })
       // 하루 처음이면 출석 도장, 새 업데이트 소식이 있으면 종에 점
       void checkAttendance(days).then((a) => a && setAtt(a))
       void hasUnseenChanges().then(setUnseen)
@@ -327,6 +332,34 @@ export function Home({ go, onStudy, onQuick }: { go: (s: Screen) => void; onStud
 
         {/* 내 어휘 위치: 설정 「홈에 내 어휘 위치 보이기」로만 켜고 끈다 (12/7, 홈에선 조작하지 않음).
             꺼도 공부·거르기 끝 화면에선 점수 변화가 보인다 */}
+        {/* 빠른 거르기 감시: 한꺼번에 뺀 수준의 확인 통과율이 85% 아래면 다시 하나씩 거르자고 묻는다 */}
+        {d.watch.map((x) => (
+          <div key={x.level} className="flex flex-col gap-2 rounded-lg border border-warning/50 bg-warning/5 px-4 py-3 text-[14px]">
+            <span className="font-semibold">⚠️ {x.level} 다시 걸러 볼까요?</span>
+            <span className="text-[13px] leading-5 text-muted-foreground">
+              점수로 한꺼번에 뺀 {x.level} 단어를 확인해 보니 {x.checked}개 중 {x.ok}개만 맞았어요 ({Math.round((x.ok / x.checked) * 100)}%). 아직 확인 안 한 {x.left.toLocaleString()}개를 거르기 전으로 되돌리고 하나씩 걸러요.
+            </span>
+            <div className="grid grid-cols-2 gap-2">
+              <Button
+                variant="outline"
+                onClick={async () => {
+                  await setKV('bulkWatchDismiss', { ...(await getKV<Record<string, number>>('bulkWatchDismiss', {})), [x.level]: x.checked })
+                  setD((v) => (v ? { ...v, watch: v.watch.filter((y) => y.level !== x.level) } : v))
+                }}
+              >
+                괜찮아요
+              </Button>
+              <Button
+                onClick={async () => {
+                  await reopenBulkLevel(x.level)
+                  go('screening')
+                }}
+              >
+                다시 거르기로
+              </Button>
+            </div>
+          </div>
+        ))}
         {!d.s.hideRank && <RankCard rank={d.rank} onOpen={() => go('rank')} onMeasure={() => go('placement')} />}
 
         {/* 재미있는 지문: 한 줄 미끼로 끌어들인다 */}

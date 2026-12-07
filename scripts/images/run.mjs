@@ -2,7 +2,7 @@
 // 단어 DB 에서 장면이 준비된 단어를 학습 순서대로 24개씩(2x2 판 6장) 묶어 코덱스로 그리고,
 // 자르기 → 확인판 → 단어 DB 표시 → 앱에 넣기까지 한다. 한도에 걸리면 멈춘다.
 //
-//   CODEX=<codex.exe> node scripts/images/run.mjs [--calls 10] [--par 3] [--assets ../duo-assets] [--dry]
+//   CODEX=<codex.exe> node scripts/images/run.mjs [--calls 10] [--par 3] [--levels B2,C1,B1] [--assets ../duo-assets] [--dry]
 //
 // - 장면이 "약함"인 단어는 Opus·Fable 이 다시 쓸 때까지 건너뛴다 (fable 까지 약하면 그림 없이 skip).
 // - 결과 폴더: <assets>/batch-NNN/ (scenes.tsv, prompt.txt, words.txt, sheet-*.png, cells/, _확인판.jpg, codex.log)
@@ -31,7 +31,8 @@ const POS = ['Top-left', 'Top-right', 'Bottom-left', 'Bottom-right']
 
 function queue() {
   const info = new Map(JSON.parse(fs.readFileSync(path.join(ROOT, 'src', 'data', 'oxford.generated.json'), 'utf8')).words.map((w) => [w.id, w]))
-  const levels = ['B2', 'C1', 'B1']
+  // --levels C1 처럼 고를 수 있다 (12/7: 이미 알 것 같은 쉬운 수준은 빼고 모를 법한 단어부터)
+  const levels = String(opt('levels', 'B2,C1,B1')).split(',').map((x) => x.trim()).filter(Boolean)
   return [...readLexicon().values()]
     .filter((r) => r.scene && !r.scene.weak && levels.includes(info.get(r.id)?.level))
     .filter((r) => !r.image || r.image.status === 'none' || r.image.status === 'queued' || r.image.status === 'redo')
