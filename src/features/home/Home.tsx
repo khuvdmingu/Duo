@@ -119,11 +119,13 @@ export function Home({ go, onStudy, onQuick }: { go: (s: Screen) => void; onStud
       const picked = { known: 0, learn: 0 }
       let unscreened = 0
       let mine = 0
+      let toLearn = 0
       await db.words.each((w) => {
         const k = w.decision?.kind ?? (w.status === 'known' ? 'known' : w.status === 'learning' && w.introducedAt ? 'learn' : null)
         if (k) picked[k]++
         // 5천 개 1차 분류: 아직 거르지 않은 단어 (목표 수준과 상관없이)
         if (screenable(w)) unscreened++
+        if (w.screened?.ok === false && w.status === 'new') toLearn++
         if (w.source === 'user') mine++
       })
       const rank = await computeRank()
@@ -173,7 +175,18 @@ export function Home({ go, onStudy, onQuick }: { go: (s: Screen) => void; onStud
       if (s.reminderOn) {
         // 오늘 공부한 시간대는 알림을 건너뛴다
         const studied = new Set((await db.logs.where('at').aboveOrEqual(startOfToday()).toArray()).map((l) => slotOfTime(l.at)).filter(Boolean) as string[])
-        void scheduleSlotReminders({ weekendTime: s.reminderTime, due, studiedSlots: studied }).catch(() => {})
+        // 알림 문구는 진도·패턴에 따라 (native/notifyCopy.ts)
+        const ctx = {
+          overdue,
+          streak: streakOf(days),
+          doneToday: !!days[dayKey()]?.done,
+          unscreened,
+          toLearn,
+          toNext: rank.next ? rank.toNext : null,
+          nextTier: rank.next?.name ?? null,
+          examDays: s.examDate ? daysUntil(s.examDate) : null,
+        }
+        void scheduleSlotReminders({ weekendTime: s.reminderTime, due, studiedSlots: studied, ctx }).catch(() => {})
       }
     })()
   }, [])
