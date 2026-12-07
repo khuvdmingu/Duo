@@ -180,7 +180,69 @@ for (const w of words) {
 }
 if (glossMiss) console.log(`[build-words] 유의어·반의어 뜻 없음 ${glossMiss}개 (data/lexicon/syn-gloss.txt 에 채우기)`)
 
-const version = `${words.length}-${lexicon.size}-${hashRank(JSON.stringify(words.map((w) => [w.id, w.senses, w.examples, w.tags, w.motion, w.img, w.etym, w.family, w.irr, w.syn, w.ant, w.synKo, w.antKo, w.quiz])))}`
+// 헷갈리는 철자 짝 (12/7): 「비슷한 철자 구분」 연습에 쓴다 → Word.conf (짝 단어 id, 3개까지)
+//   규칙: 둘 다 5글자 이상 · 앞 두 글자가 같음 · 한쪽이 다른 쪽으로 시작하지 않음(use/user 같은 붙임 빼기)
+//         둘 중 하나는 B1 이상 · 글자 차이 1 (7글자 이상이면 2)
+//   + 유명한 혼동 짝은 규칙과 상관없이 (affect/effect 처럼 첫 글자가 달라도)
+const CLASSIC_CONF = [
+  ['affect', 'effect'], ['accept', 'except'], ['adapt', 'adopt'], ['advice', 'advise'], ['complement', 'compliment'],
+  ['principal', 'principle'], ['stationary', 'stationery'], ['lose', 'loose'], ['quite', 'quiet'], ['desert', 'dessert'],
+  ['weather', 'whether'], ['personal', 'personnel'], ['conscious', 'conscience'], ['emigrate', 'immigrate'], ['ensure', 'insure'],
+  ['economic', 'economical'], ['historic', 'historical'], ['sensible', 'sensitive'], ['continual', 'continuous'], ['imply', 'infer'],
+  ['raise', 'rise'], ['respectful', 'respective'], ['comprehensive', 'comprehensible'], ['eligible', 'legible'], ['elicit', 'illicit'],
+  ['eminent', 'imminent'], ['access', 'excess'], ['addition', 'edition'], ['allusion', 'illusion'], ['council', 'counsel'],
+  ['device', 'devise'], ['moral', 'morale'], ['precede', 'proceed'], ['prescribe', 'proscribe'], ['wander', 'wonder'],
+  ['assure', 'ensure'], ['breath', 'breathe'], ['cloth', 'clothe'], ['later', 'latter'], ['thorough', 'through'],
+]
+{
+  const LVN = { A1: 0, A2: 1, B1: 2, B2: 3, C1: 4 }
+  const pool = words.filter((w) => w.senses?.length && /^[a-z]+$/.test(w.lemma))
+  const byLemmaId = new Map()
+  for (const w of pool) if (!byLemmaId.has(w.lemma)) byLemmaId.set(w.lemma, w.id)
+  const ed = (a, b) => {
+    const m = a.length
+    const n = b.length
+    let prev = Array.from({ length: n + 1 }, (_, j) => j)
+    for (let i = 1; i <= m; i++) {
+      const cur = [i]
+      for (let j = 1; j <= n; j++) cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1))
+      prev = cur
+    }
+    return prev[n]
+  }
+  const conf = new Map()
+  const add = (a, b) => {
+    const ia = byLemmaId.get(a)
+    const ib = byLemmaId.get(b)
+    if (!ia || !ib) return
+    for (const [x, y] of [[ia, ib], [ib, ia]]) {
+      const list = conf.get(x) ?? []
+      if (!list.includes(y) && list.length < 3) list.push(y)
+      conf.set(x, list)
+    }
+  }
+  for (const [a, b] of CLASSIC_CONF) add(a, b)
+  const long = pool.filter((w) => w.lemma.length >= 5)
+  const byPrefix = new Map()
+  for (const w of long) (byPrefix.get(w.lemma.slice(0, 2)) ?? byPrefix.set(w.lemma.slice(0, 2), []).get(w.lemma.slice(0, 2))).push(w)
+  let pairs = 0
+  for (const group of byPrefix.values())
+    for (let i = 0; i < group.length; i++)
+      for (let j = i + 1; j < group.length; j++) {
+        const a = group[i].lemma
+        const b = group[j].lemma
+        if (a === b || Math.abs(a.length - b.length) > 1 || a.startsWith(b) || b.startsWith(a)) continue
+        if (Math.max(LVN[group[i].level] ?? 0, LVN[group[j].level] ?? 0) < 2) continue
+        if (ed(a, b) <= (Math.min(a.length, b.length) >= 7 ? 2 : 1)) {
+          add(a, b)
+          pairs++
+        }
+      }
+  for (const w of words) if (conf.has(w.id)) w.conf = conf.get(w.id)
+  console.log(`[build-words] 헷갈리는 철자 짝 ${pairs}쌍 + 유명한 짝 ${CLASSIC_CONF.length}쌍 → 단어 ${conf.size}개에 conf`)
+}
+
+const version = `${words.length}-${lexicon.size}-${hashRank(JSON.stringify(words.map((w) => [w.id, w.senses, w.examples, w.tags, w.motion, w.img, w.etym, w.family, w.irr, w.syn, w.ant, w.synKo, w.antKo, w.quiz, w.conf])))}`
 fs.writeFileSync(OUT, JSON.stringify({ version, words }))
 const withContent = words.filter((w) => w.senses?.length).length
 console.log(`[build-words] 단어 ${words.length}개 (뜻 있음 ${withContent}개) → src/data/oxford.generated.json`)
