@@ -60,7 +60,7 @@ const COPY: Record<Mode, { title: string; say: string; lead: string; steps: Intr
     steps: [
       { emoji: 'high-voltage', title: '5초 안에 골라요', desc: '단어가 하나씩 5초 동안 나와요.\n뜻을 아는 진짜 영어 단어면 「안다」를 눌러요.' },
       { emoji: 'eyes', title: '가짜 단어가 섞여 있어요', desc: '없는 단어를 안다고 하면\n그만큼 점수를 깎아서 계산해요.\n헷갈리면 「모른다」가 나아요.' },
-      { emoji: 'chart-increasing', title: '한 달에 한 번', desc: '한 달에 한 번 재면\n어휘가 얼마나 늘었는지 보여요.' },
+      { emoji: 'chart-increasing', title: '새 단어 100개쯤마다', desc: '새 단어를 100개쯤 배울 때마다(늦어도 한 달에 한 번)\n다시 재면 어휘가 얼마나 늘었는지 보여요.\n일주일 안에 또 재는 건 권하지 않아요.' },
     ],
   },
   screening: {
@@ -139,6 +139,9 @@ export function CheckScreen({ mode, onExit, onDecisions, onScreening, onPlacemen
       // 빠른 거르기 대상: 어휘량 재기 결과가 있으면 그걸로(지금 실력을 직접 잰 것), 없으면 예전 시험 점수로
       const est = mode === 'screening' ? scoreEstimate(s.testScores) : null
       const lastPlacement = mode === 'screening' ? (await getKV<PlacementResult[]>('placements', [])).at(-1) : undefined
+      // 「이어서 거르기」 표시는 거르기 화면이 열리면 바로 지운다 (쓰이지 않고 남아 나중에 엉뚱하게 시작되지 않게)
+      const autoFast = mode === 'screening' && (await getKV<boolean>('autoFast', false))
+      if (autoFast) await setKV('autoFast', false)
       const src: { levels: Level[]; source: FastSource } | null = lastPlacement
         ? {
             levels: placementFastLevels(lastPlacement.levels),
@@ -157,8 +160,7 @@ export function CheckScreen({ mode, onExit, onDecisions, onScreening, onPlacemen
           const offer = { levels, left: levels.reduce((n, lv) => n + (counts[lv] ?? 0), 0), from: src.source.label, src: src.source }
           setFastOffer(offer)
           // 어휘량 재기 끝 화면에서 「이어서 거르기」로 왔으면 바로 시작
-          if (await getKV<boolean>('autoFast', false)) {
-            await setKV('autoFast', false)
+          if (autoFast) {
             fastSrc.current = src.source
             setItems(await buildFastScreening(levels))
             setFast(levels)
