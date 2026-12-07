@@ -498,7 +498,7 @@ export function Home({ go, onStudy, onQuick }: { go: (s: Screen) => void; onStud
           <QuickButton icon={<Emoji name="check-mark-button" className="size-8" />} label="아는 단어 거르기" sub={d.unscreened ? `남은 ${d.unscreened.toLocaleString()}개` : '다 걸렀어요'} onClick={() => go('screening')} />
           <QuickButton icon={<Emoji name="chart-increasing" className="size-8" />} label="어휘량 재기" sub={d.s.myGrade ? `내 수준 ${d.s.myGrade}` : d.lastPlacement ? `${d.lastPlacement.startLevel}부터` : undefined} onClick={() => go('placement')} />
           <QuickButton icon={<Emoji name="memo" className="size-8" />} label="단어 추가" sub={d.mine ? `내 단어 ${d.mine}개` : '모르는 단어 담기'} onClick={() => go('add')} />
-          <QuickButton icon={<Emoji name="eyes" className="size-8" />} label="헷갈리는 철자" sub="adapt·adopt 구분" onClick={() => go('confuse')} />
+          <QuickButton icon={<Emoji name="eyes" className="size-8" />} label="헷갈리는 철자" sub="비슷한 철자 구분하기" onClick={() => go('confuse')} />
           <QuickButton icon={<Emoji name="light-bulb" className="size-8" />} label="해석 연습" sub="문장 뜻 떠올리기" onClick={() => go('translate')} />
         </div>
         {d.picked.known + d.picked.learn > 0 && (
