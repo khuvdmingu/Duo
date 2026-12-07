@@ -76,6 +76,12 @@
         </activity-alias>
 
         <!-- 홈 화면 위젯: 작은 「오늘」, 중간 「오늘의 단어」 (데이터는 WidgetBridgePlugin 이 넘겨줌) -->
+        <!-- 듣기 모드 재생 서비스: 잠금 화면·알림·이어폰 단추로 멈춤·넘기기 (12/7) -->
+        <service
+            android:name=".ListenService"
+            android:exported="false"
+            android:foregroundServiceType="mediaPlayback" />
+
         <receiver
             android:name=".DuoWidgetSmall"
             android:exported="false"
@@ -199,6 +205,10 @@
     <!-- Permissions -->
 
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- 듣기 모드: 화면을 꺼도 읽는 재생 서비스 (ListenService, 12/7) -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
     <!-- 매일 복습 알림 (안드로이드 13 이상은 알림 권한을 따로 묻는다) -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <!-- 폰을 껐다 켜도 알림이 다시 잡히도록 -->

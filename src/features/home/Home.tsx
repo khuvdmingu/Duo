@@ -24,7 +24,9 @@ import { dueCount, getSettings, introducedToday, reviewCap } from '@/srs/session
 import { addDays, dayKey, getDays, streakOf, type DayMap } from '@/srs/streak'
 import { scheduleSlotReminders } from '@/native/reminder'
 import { updateWidget } from '@/native/widget'
-import { SOURCE_LABEL, getListenPrefs, getPhase, phaseLeft, plannedCount, syncFromWidget, type ListenSource } from '@/features/listen/listenPlan'
+import { SOURCE_LABEL, getListenPrefs, getPhase, phaseLeft, plannedCount, syncFromPlayer, syncFromWidget, type ListenSource } from '@/features/listen/listenPlan'
+import { packStatus, packSupported } from '@/native/audioPack'
+import { bgmConfigure } from '@/lib/bgm'
 import { POS_KO } from '@/features/study/WordDetail'
 import { plainExample } from '@/data/load'
 import { checkForUpdate, type UpdateInfo } from '@/native/update'
@@ -34,7 +36,7 @@ import { AttendanceSheet, UpdatesSheet, checkAttendance, hasUnseenChanges, type 
 import { nextReading, readingProgress } from '@/features/reading/ReadingScreen'
 import { READINGS, type Reading } from '@/data/readings'
 
-export type Screen = 'home' | 'study' | 'placement' | 'screening' | 'add' | 'settings' | 'stats' | 'words' | 'decisions' | 'rank' | 'listen' | 'reading' | 'guide' | 'confuse'
+export type Screen = 'home' | 'study' | 'placement' | 'screening' | 'add' | 'settings' | 'stats' | 'words' | 'decisions' | 'rank' | 'listen' | 'reading' | 'guide' | 'confuse' | 'translate'
 
 interface HomeData {
   s: Settings
@@ -75,6 +77,7 @@ export function Home({ go, onStudy, onQuick }: { go: (s: Screen) => void; onStud
   const [unseen, setUnseen] = useState(false)
   // 무대 날씨: 고른 도시의 지금 날씨 · 날마다 무작위 · 끄기 (설정)
   const [sw, setSw] = useState<StageWeather | null>(null)
+  const [packAsk, setPackAsk] = useState(false)
   // 무대 위 캐릭터 대사: 6초마다 다음 말, 무대를 누르면 바로 다음 말
   const [sayAt, setSayAt] = useState(0)
   // 홈에 올 때마다 맨 위 한마디(「키위도 졸린데 딱 10분만」 같은)를 다르게
@@ -140,12 +143,20 @@ export function Home({ go, onStudy, onQuick }: { go: (s: Screen) => void; onStud
       void checkAttendance(days).then((a) => a && setAtt(a))
       void hasUnseenChanges().then(setUnseen)
       void stageWeather(s).then(setSw)
+      // 발음 음성을 아직 안 받았으면 한 번 권한다 (앱에는 음성 파일이 없다, 12/7)
+      if (packSupported())
+        void packStatus().then(async (ps) => {
+          if (ps && Object.keys(ps.kinds).length === 0 && !(await getKV<boolean>('audioPackAskDismiss', false))) setPackAsk(true)
+        })
 
       // 홈 화면 위젯(안드로이드 앱)에 오늘 숫자와 「오늘의 단어」를 넘긴다
       const left = Math.max(0, nt.value - newToday)
       const learning = (await db.words.where('status').equals('learning').toArray()).sort((a, b) => (b.introducedAt ?? 0) - (a.introducedAt ?? 0))
       const pool = learning.length ? learning : (await db.words.where('status').equals('new').sortBy('priority')).filter((w) => w.ko)
       // 듣기 위젯 (12/7): 듣던 판의 남은 단어·시간, 없으면 한 판 길이와 단어 수. 위젯에서 바꾼 빠르기·배경음악도 먼저 맞춘다
+      // 화면을 끈 채 들은 자리도 반영하고, 서비스가 멈춰 있으면 꺼 두었던 앱 배경음악을 되돌린다
+      const pst = await syncFromPlayer()
+      if (pst && !pst.playing) bgmConfigure({ muted: !!s.muted })
       await syncFromWidget()
       const lp = await getListenPrefs()
       const lph = await getPhase()
@@ -350,6 +361,26 @@ export function Home({ go, onStudy, onQuick }: { go: (s: Screen) => void; onStud
         {/* 내 어휘 위치: 설정 「홈에 내 어휘 위치 보이기」로만 켜고 끈다 (12/7, 홈에선 조작하지 않음).
             꺼도 공부·거르기 끝 화면에선 점수 변화가 보인다 */}
         {/* 빠른 거르기 감시: 한꺼번에 뺀 수준의 확인 통과율이 85% 아래면 다시 하나씩 거르자고 묻는다 */}
+        {packAsk && (
+          <div className="flex flex-col gap-2 rounded-lg border border-primary/40 bg-primary/5 px-4 py-3 text-[14px]">
+            <span className="font-semibold">🎧 발음 음성을 받아 두세요</span>
+            <span className="text-[13px] leading-5 text-muted-foreground">
+              앱을 가볍게 하려고 자연스러운 발음 파일을 앱에서 뺐어요. 와이파이에서 한 번 받아 두면(약 200MB) 인터넷이 없어도 들려줘요. 받기 전에는 인터넷으로 그때그때 들려줘요.
+            </span>
+            <div className="grid grid-cols-2 gap-2">
+              <Button
+                variant="outline"
+                onClick={async () => {
+                  await setKV('audioPackAskDismiss', true)
+                  setPackAsk(false)
+                }}
+              >
+                나중에
+              </Button>
+              <Button onClick={() => go('settings')}>설정에서 받기</Button>
+            </div>
+          </div>
+        )}
         {d.watch.map((x) => (
           <div key={x.level} className="flex flex-col gap-2 rounded-lg border border-warning/50 bg-warning/5 px-4 py-3 text-[14px]">
             <span className="font-semibold">⚠️ {x.level} 다시 걸러 볼까요?</span>
@@ -456,6 +487,7 @@ export function Home({ go, onStudy, onQuick }: { go: (s: Screen) => void; onStud
           <QuickButton icon={<Emoji name="chart-increasing" className="size-8" />} label="어휘량 재기" sub={d.s.myGrade ? `내 수준 ${d.s.myGrade}` : d.lastPlacement ? `${d.lastPlacement.startLevel}부터` : undefined} onClick={() => go('placement')} />
           <QuickButton icon={<Emoji name="memo" className="size-8" />} label="단어 추가" sub={d.mine ? `내 단어 ${d.mine}개` : '모르는 단어 담기'} onClick={() => go('add')} />
           <QuickButton icon={<Emoji name="eyes" className="size-8" />} label="헷갈리는 철자" sub="adapt·adopt 구분" onClick={() => go('confuse')} />
+          <QuickButton icon={<Emoji name="light-bulb" className="size-8" />} label="해석 연습" sub="문장 뜻 떠올리기" onClick={() => go('translate')} />
         </div>
         {d.picked.known + d.picked.learn > 0 && (
           <button onClick={() => go('decisions')} className="flex items-center gap-3 rounded-lg border bg-card px-4 py-3 text-left active:scale-[0.99]">

@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useState } from 'react'
-import { Bell, Trophy, CalendarDays, ChevronRight, CloudSun, Smile, FastForward, Flag, Gauge, Globe, GraduationCap, Hand, Layers, Lightbulb, Mic, Music, PenLine, Percent, Repeat, RotateCcw, ShieldCheck, Sparkles, SpellCheck, Target, Vibrate, Volume2, VolumeX, type LucideIcon } from 'lucide-react'
+import { Bell, Download, Trophy, CalendarDays, ChevronRight, CloudSun, Smile, FastForward, Flag, Gauge, Globe, GraduationCap, Hand, Layers, Lightbulb, Mic, Music, PenLine, Percent, Repeat, RotateCcw, ShieldCheck, Sparkles, SpellCheck, Target, Vibrate, Volume2, VolumeX, type LucideIcon } from 'lucide-react'
 import { lines } from '@/components/Lines'
 import { Emoji } from '@/components/Emoji'
 import { Button } from '@/components/ui/button'
@@ -22,6 +22,8 @@ import { cacheCharacter } from '@/components/clawd'
 import { CITIES } from '@/lib/weather'
 import { bgmConfigure, bgmNext, bgmNow, onBgmChange } from '@/lib/bgm'
 import { APP_ICONS, appIconSupported, patchWidget, setAppIcon } from '@/native/widget'
+import { PACK_KINDS, PACK_LABEL, downloadPacks, packManifest, packStatus, packSupported, removePacks, type PackKind, type PackManifest } from '@/native/audioPack'
+import { Progress } from '@/components/ui/progress'
 import { KiwiStage } from '@/components/KiwiStage'
 
 /** 설명 보기 (말해보카 「도움말 보기」): 끄면 항목 아래 설명을 숨긴다 */
@@ -395,6 +397,11 @@ export function SettingsScreen({ onExit, onGuide }: { onExit: () => void; onGuid
             </div>
           </Field>
         )}
+        {s.naturalVoice !== false && packSupported() && (
+          <Field icon={Download} label="발음 음성 받아 두기" hint="자연스러운 발음 파일은 앱에 들어 있지 않아요(앱이 가벼워져 업데이트가 빨라요). 한 번 받아 두면 인터넷이 없어도 들려줘요. 받기 전에는 인터넷으로 그때그때 받아 들려줘요.">
+            <AudioPackField />
+          </Field>
+        )}
         <Field icon={Mic} label="발음 음성" hint="폰에 있는 영어 음성을 자연스러운 것부터 보여 줘요. 「자동」은 가장 자연스러운 음성을 골라요.">
           <VoicePicker value={s.voiceName} rate={s.speechRate} onChange={(v) => update({ voiceName: v })} />
         </Field>
@@ -531,6 +538,86 @@ function Switch({ on }: { on: boolean }) {
     <span className={cn('relative inline-block h-6 w-10 shrink-0 rounded-full transition-colors', on ? 'bg-primary' : 'bg-muted')}>
       <span className={cn('absolute top-0.5 size-5 rounded-full bg-background transition-all', on ? 'left-[18px]' : 'left-0.5')} />
     </span>
+  )
+}
+
+/** 발음 음성 묶음 받기 (안드로이드): 받은 상태·크기, 받기·다시 받기, 진행 막대 (native/audioPack.ts) */
+function AudioPackField() {
+  const [st, setSt] = useState<Awaited<ReturnType<typeof packStatus>>>(null)
+  const [m, setM] = useState<PackManifest | null | undefined>(undefined)
+  const [prog, setProg] = useState<{ r: number; label: string } | null>(null)
+  const [err, setErr] = useState('')
+  useEffect(() => {
+    void packStatus(true).then(setSt)
+    void packManifest().then(setM)
+  }, [])
+  const have = PACK_KINDS.filter((k) => st?.kinds[k])
+  const total = m ? m.packs.reduce((s, p) => s + p.bytes, 0) : 0
+  const stale = !!m && have.some((k) => st?.kinds[k] !== m.version)
+  const missing = m ? m.packs.filter((p) => !st?.kinds[p.kind]) : []
+  const mb = (b: number) => `${Math.round(b / 1e6)}MB`
+  const start = async (only?: PackKind[]) => {
+    if (!m) return
+    setErr('')
+    setProg({ r: 0, label: '' })
+    try {
+      await downloadPacks(m, (r, label) => setProg({ r, label }), only)
+      setSt(await packStatus(true))
+    } catch (e) {
+      setErr(String((e as Error)?.message ?? e))
+    } finally {
+      setProg(null)
+    }
+  }
+  return (
+    <div className="flex flex-col gap-2 text-[13px]">
+      <span className="text-muted-foreground">
+        {have.length === 0
+          ? '아직 안 받았어요 · 지금은 인터넷으로 들려줘요'
+          : `받아 둠: ${have.map((k) => PACK_LABEL[k]).join(' · ')} (${mb(st?.bytes ?? 0)})${stale ? ' · 새 음성이 있어요' : ''}`}
+      </span>
+      {prog ? (
+        <div className="flex flex-col gap-1">
+          <Progress value={prog.r} />
+          <span className="text-muted-foreground tabular-nums">
+            {prog.label ? `${prog.label} 받는 중` : '준비 중'} · {Math.round(prog.r * 100)}% (화면을 켜 두세요)
+          </span>
+        </div>
+      ) : m === undefined ? (
+        <span className="text-muted-foreground">받을 수 있는지 확인하는 중…</span>
+      ) : !m ? (
+        <span className="text-muted-foreground">지금은 받을 수 없어요 (인터넷 연결을 확인해 주세요)</span>
+      ) : (
+        <div className="flex flex-wrap gap-2">
+          {(have.length === 0 || stale) && (
+            <Button size="sm" onClick={() => void start()}>
+              {have.length === 0 ? '전부 받기' : '새로 받기'} ({mb(total)})
+            </Button>
+          )}
+          {have.length > 0 && !stale && missing.length > 0 && (
+            <Button size="sm" variant="outline" onClick={() => void start(missing.map((p) => p.kind))}>
+              나머지 받기 ({mb(missing.reduce((s, p) => s + p.bytes, 0))})
+            </Button>
+          )}
+          {have.length > 0 && (
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() =>
+                void (async () => {
+                  await removePacks()
+                  setSt(await packStatus(true))
+                })()
+              }
+            >
+              지우기
+            </Button>
+          )}
+        </div>
+      )}
+      {err && <span className="text-danger">{err}</span>}
+      <span className="text-[12px] text-muted-foreground">와이파이에서 받기를 권해요. 받는 동안 앱을 닫지 마세요.</span>
+    </div>
   )
 }
 

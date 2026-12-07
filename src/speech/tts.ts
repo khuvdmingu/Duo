@@ -1,6 +1,6 @@
 import { Capacitor } from '@capacitor/core'
 import { TextToSpeech } from '@capacitor-community/text-to-speech'
-import { naturalUrl, playNatural, stopNatural } from './natural'
+import { naturalUrls, playNatural, stopNatural } from './natural'
 import { bgmDuck } from '@/lib/bgm'
 
 /**
@@ -216,8 +216,8 @@ export const speaker: Speaker = {
     try {
       if (natural && accent !== 'gb') {
         base.stop()
-        const url = await naturalUrl(text)
-        if (url && (await playNatural(url, rate, volume))) return
+        // 받아 둔 파일 → 인터넷(Pages) 순으로, 다 안 되면 폰 음성
+        for (const url of await naturalUrls(text)) if (await playNatural(url, rate, volume)) return
       }
       return await base.speak(text, rate)
     } finally {

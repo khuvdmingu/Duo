@@ -1,4 +1,6 @@
+import { Capacitor } from '@capacitor/core'
 import { audioKey } from './audioKey'
+import { localUrl, packStatus, remoteUrl } from '@/native/audioPack'
 
 /*
  * 자연스러운 발음: 컴에서 Kokoro-82M(오픈소스, Apache-2.0)으로 미리 만든 음성 파일을 튼다.
@@ -6,6 +8,7 @@ import { audioKey } from './audioKey'
  * - 예문: public/audio/s/<key>.ogg (있을 때만)
  * 목록(public/audio/index.json)에 없는 글은 폰 음성으로 읽는다 (tts.ts).
  * 만드는 법: work/duo-assets/tts/gen.mjs (README 「자연스러운 발음」)
+ * 12/7: 안드로이드 앱(APK)에는 음성 파일이 없다. 받아 둔 묶음(files/audio) → GitHub Pages → 폰 음성 순 (native/audioPack.ts)
  */
 const BASE = import.meta.env.BASE_URL
 type Kind = 'w' | 's' | 'wm' | 'sm'
@@ -37,8 +40,8 @@ function loadIndex(): Promise<void> {
   return loading
 }
 
-/** 이 글의 미리 만든 음성 주소 (없으면 null) */
-export async function naturalUrl(text: string): Promise<string | null> {
+/** 이 글의 미리 만든 음성: 어느 묶음의 어떤 파일인지 (없으면 null). 번갈아면 부를 때마다 목소리를 고른다 */
+export async function naturalPick(text: string): Promise<{ kind: Kind; key: string } | null> {
   await loadIndex()
   const k = audioKey(text)
   // 번갈아: 글(해시 끝자리) + 날짜 + 이번에 들은 횟수로 → 같은 단어도 들을 때마다·날마다 바뀐다
@@ -50,8 +53,18 @@ export async function naturalUrl(text: string): Promise<string | null> {
     male = (parseInt(k.slice(-1), 16) + day + n) % 2 === 1
   }
   const order: Kind[] = male ? ['wm', 'sm', 'w', 's'] : ['w', 's', 'wm', 'sm']
-  for (const kind of order) if (index![kind].has(k)) return `${BASE}audio/${kind}/${k}.ogg`
+  for (const kind of order) if (index![kind].has(k)) return { kind, key: k }
   return null
+}
+
+/** 틀어 볼 주소들 (앞에서부터): 웹은 같은 사이트, 앱은 받아 둔 파일 → Pages */
+export async function naturalUrls(text: string): Promise<string[]> {
+  const p = await naturalPick(text)
+  if (!p) return []
+  if (!Capacitor.isNativePlatform()) return [`${BASE}audio/${p.kind}/${p.key}.ogg`]
+  await packStatus()
+  const local = localUrl(p.kind, p.key)
+  return [...(local ? [local] : []), remoteUrl(p.kind, p.key)]
 }
 
 let current: HTMLAudioElement | null = null

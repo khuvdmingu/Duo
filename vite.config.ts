@@ -1,3 +1,5 @@
+import fs from 'node:fs'
+import path from 'node:path'
 import { fileURLToPath, URL } from 'node:url'
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
@@ -11,6 +13,17 @@ export default defineConfig({
     alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) },
   },
   plugins: [
+    // 안드로이드 APK 빌드(DUO_NO_AUDIO=1)는 발음 음성 파일(약 200MB)을 빼고 목록(index.json)만 남긴다.
+    // 앱은 Pages 에 올린 묶음을 한 번 받아 쓴다 (src/native/audioPack.ts, 12/7)
+    {
+      name: 'duo-no-audio',
+      apply: 'build',
+      closeBundle() {
+        if (process.env.DUO_NO_AUDIO !== '1') return
+        for (const k of ['w', 's', 'wm', 'sm']) fs.rmSync(path.resolve('dist', 'audio', k), { recursive: true, force: true })
+        console.log('[duo-no-audio] dist/audio 의 음성 파일을 뺐어요 (index.json 만 남김)')
+      },
+    },
     react(),
     tailwindcss(),
     VitePWA({

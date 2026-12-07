@@ -1,0 +1,107 @@
+import { Capacitor, registerPlugin, type PluginListenerHandle } from '@capacitor/core'
+
+/*
+ * 발음 음성 묶음 (12/7): APK 에는 음성 파일을 넣지 않는다 (295MB → 약 90MB, 업데이트가 가벼워진다).
+ * - 묶음은 GitHub Pages 에 있다: <REMOTE>audio-pack/{w,s,wm,sm}.zip + manifest.json (pages.yml 이 만든다)
+ * - 앱(안드로이드)이 설정 「발음 음성 받기」에서 한 번 받아 files/audio/ 에 풀어 둔다 (AudioPackPlugin.java)
+ * - 받기 전이거나 묶음에 없는 파일은 Pages 에서 그때그때 받아 튼다 (natural.ts). 그것도 안 되면 폰 음성
+ * 웹(PWA·미리보기)은 예전처럼 같은 사이트의 audio/ 를 쓴다.
+ */
+export type PackKind = 'w' | 's' | 'wm' | 'sm'
+export const PACK_KINDS: PackKind[] = ['w', 's', 'wm', 'sm']
+export const PACK_LABEL: Record<PackKind, string> = { w: '단어 (여자)', s: '예문 (여자)', wm: '단어 (남자)', sm: '예문 (남자)' }
+/** 음성 파일을 내보내는 곳 (GitHub Pages, CORS 허용) */
+export const REMOTE = 'https://khuvdmingu.github.io/Duo/'
+
+export interface PackManifest {
+  /** audio/index.json 의 해시 (음성이 바뀌면 바뀐다) */
+  version: string
+  packs: { kind: PackKind; bytes: number; files: number }[]
+}
+
+interface PackStatus {
+  dir: string
+  /** 받은 묶음과 그 판 */
+  kinds: Partial<Record<PackKind, string>>
+  bytes: number
+}
+
+interface AudioPackPlugin {
+  status(): Promise<PackStatus>
+  download(o: { url: string; kind: PackKind; version: string }): Promise<{ files: number }>
+  remove(): Promise<void>
+  addListener(e: 'progress', f: (p: { kind: PackKind; phase: 'download' | 'unzip'; done: number; total: number }) => void): Promise<PluginListenerHandle>
+}
+const Pack = registerPlugin<AudioPackPlugin>('AudioPack')
+
+export const packSupported = () => Capacitor.getPlatform() === 'android'
+
+let status: PackStatus | null = null
+let statusP: Promise<PackStatus | null> | null = null
+
+/** 받은 묶음 (안드로이드가 아니거나 옛 앱이면 null) */
+export function packStatus(refresh = false): Promise<PackStatus | null> {
+  if (!packSupported()) return Promise.resolve(null)
+  if (refresh) statusP = null
+  statusP ??= Pack.status()
+    .then((s) => (status = s))
+    .catch(() => null)
+  return statusP
+}
+
+/** 이미 읽어 둔 상태로 바로 (natural.ts 가 파일 주소를 고를 때) */
+export function packStatusNow(): PackStatus | null {
+  return status
+}
+
+export async function packManifest(): Promise<PackManifest | null> {
+  try {
+    const r = await fetch(`${REMOTE}audio-pack/manifest.json`, { cache: 'no-store' })
+    return r.ok ? ((await r.json()) as PackManifest) : null
+  } catch {
+    return null
+  }
+}
+
+/** 폰에 받아 둔 파일의 웹 주소 (WebView 가 읽을 수 있게) */
+export function localUrl(kind: PackKind, key: string): string | null {
+  if (!status?.kinds[kind]) return null
+  return Capacitor.convertFileSrc(`${status.dir}/${kind}/${key}.ogg`)
+}
+
+/** 폰에 받아 둔 파일의 경로 (듣기 서비스가 직접 연다) */
+export function localPath(kind: PackKind, key: string): string | null {
+  if (!status?.kinds[kind]) return null
+  return `${status.dir}/${kind}/${key}.ogg`
+}
+
+export const remoteUrl = (kind: PackKind, key: string) => `${REMOTE}audio/${kind}/${key}.ogg`
+
+/** 묶음 받기. onProgress(0~1, 지금 받는 묶음 이름) */
+export async function downloadPacks(m: PackManifest, onProgress: (ratio: number, label: string) => void, only?: PackKind[]): Promise<void> {
+  const packs = m.packs.filter((p) => !only || only.includes(p.kind))
+  const total = packs.reduce((s, p) => s + p.bytes, 0) || 1
+  let before = 0
+  for (const p of packs) {
+    const h = await Pack.addListener('progress', (e) => {
+      if (e.kind !== p.kind) return
+      // 받기 90% + 풀기 10%
+      const part = e.phase === 'download' ? (e.done / Math.max(1, e.total > 0 ? e.total : p.bytes)) * 0.9 : 0.9 + Math.min(1, e.done / Math.max(1, p.files)) * 0.1
+      onProgress((before + p.bytes * part) / total, PACK_LABEL[p.kind])
+    })
+    try {
+      await Pack.download({ url: `${REMOTE}audio-pack/${p.kind}.zip`, kind: p.kind, version: m.version })
+    } finally {
+      await h.remove()
+    }
+    before += p.bytes
+    onProgress(before / total, PACK_LABEL[p.kind])
+  }
+  await packStatus(true)
+}
+
+export async function removePacks(): Promise<void> {
+  if (!packSupported()) return
+  await Pack.remove()
+  await packStatus(true)
+}
