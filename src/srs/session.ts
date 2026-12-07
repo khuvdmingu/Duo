@@ -232,7 +232,10 @@ export function spreadTopics(words: Word[]): Word[] {
   const out: Word[] = []
   while (left.length) {
     const prev = out.at(-1)
-    let i = prev ? left.findIndex((w) => key(w) !== key(prev) && w.tags?.[0] !== prev.tags?.[0]) : 0
+    // 같은 주제·같은 의미 묶음이 붙어 나오지 않게 (뜻이 비슷한 단어를 연달아 배우면 서로 헷갈린다 — 의미 간섭)
+    const sameSem = (w: Word) => w.sem !== undefined && w.sem === prev?.sem
+    let i = prev ? left.findIndex((w) => key(w) !== key(prev) && w.tags?.[0] !== prev.tags?.[0] && !sameSem(w)) : 0
+    if (i < 0) i = prev ? left.findIndex((w) => key(w) !== key(prev) && !sameSem(w)) : 0
     if (i < 0) i = prev ? left.findIndex((w) => key(w) !== key(prev)) : 0
     if (i < 0) i = 0
     out.push(left.splice(i, 1)[0])

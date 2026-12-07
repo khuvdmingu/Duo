@@ -49,6 +49,9 @@ export interface Word {
   quiz?: Example[]
   /** 철자가 헷갈리는 짝 단어 id (build-words 가 계산, 「헷갈리는 철자」 연습) */
   conf?: string[]
+  /** 의미 묶음 번호 (clusters.json, 이름은 semLabels.generated.json) · 뜻이 가까운 단어 id 3개 */
+  sem?: number
+  nn?: string[]
   forms?: string[]
   collocations?: string[]
   root?: string
