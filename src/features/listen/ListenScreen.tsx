@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState } from 'react'
-import { Lightbulb, Pause, Play, SkipBack, SkipForward } from 'lucide-react'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { Lightbulb, Music, Pause, Play, Settings2, SkipBack, SkipForward, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Progress } from '@/components/ui/progress'
 import { TopBar } from '@/components/TopBar'
@@ -13,72 +13,124 @@ import { speaker } from '@/speech/tts'
 import { PosTag, exampleAt } from '@/features/study/WordDetail'
 import { targetOf } from '@/data/load'
 import { fitWord } from '@/lib/fitWord'
+import { dayKey } from '@/srs/streak'
+import { patchWidget } from '@/native/widget'
+import {
+  GAP_X,
+  MINUTES,
+  SOURCE_LABEL,
+  SPEEDS,
+  bgmIsOn,
+  buildPhase,
+  getListenPrefs,
+  getPhase,
+  markHeard,
+  paceFactor,
+  phaseLeft,
+  plannedCount,
+  rateOf,
+  recordPace,
+  savePhase,
+  secPerWord,
+  setBgmOn,
+  setListenPrefs,
+  setSpeed,
+  speedLabel,
+  syncFromWidget,
+  type Gap,
+  type ListenPhase,
+  type ListenPrefs,
+  type ListenSource,
+} from './listenPlan'
 
 /*
  * 듣기 모드 (손 안 쓰는 출퇴근길용): 단어 → 한국어 뜻 → 예문을 차례로 읽어 준다.
  * 채점은 하지 않는다 (복습 주기를 건드리지 않음). 귀로 한 번 더 보는 용도.
  * 화면이 꺼지면 앱이 멈출 수 있어 재생 중엔 화면 켜짐을 요청한다 (Wake Lock, 지원하는 곳만).
- * 「빈칸 퀴즈」: 예문을 읽되 단어 자리는 조용히 비우고, 3초 동안 속으로 답한 뒤 정답 → 뜻 (말해보카 핸즈프리)
+ * 「빈칸 퀴즈」: 예문을 읽되 단어 자리는 조용히 비우고, 몇 초 동안 속으로 답한 뒤 정답 → 뜻 (말해보카 핸즈프리)
+ * 12/7: 한 판은 시간으로 (10~30분, listenPlan.ts). 들은 자리를 저장해 이어 듣고, 위젯에 남은 단어를 보여 준다.
+ *       빠르기·읽는 횟수·쉬는 틈·예문 해석·생각 시간·섞기·배경음악을 「세부 설정」에서. 빠르기·배경음악은 위젯에서도.
  */
-type Source = 'recent' | 'due' | 'hard'
-
-const SOURCES: { key: Source; label: string; empty: string }[] = [
-  { key: 'recent', label: '최근 배운 단어', empty: '아직 배운 단어가 없어요. 오늘 학습을 먼저 한 판 해 볼까요?' },
-  { key: 'due', label: '오늘 복습', empty: '오늘 복습할 단어가 없어요. 깔끔해요!' },
-  { key: 'hard', label: '자꾸 잊는 단어', empty: '한 번이라도 잊은 단어가 아직 없어요.' },
+const SOURCES: { key: ListenSource; empty: string }[] = [
+  { key: 'recent', empty: '아직 배운 단어가 없어요. 오늘 학습을 먼저 한 판 해 볼까요?' },
+  { key: 'due', empty: '오늘 복습할 단어가 없어요. 깔끔해요!' },
+  { key: 'hard', empty: '한 번이라도 잊은 단어가 아직 없어요.' },
 ]
 
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms))
 const plain = (s: string) => s.replace(/[[\]]/g, '')
 
-async function loadWords(src: Source): Promise<Word[]> {
-  if (src === 'recent') {
-    const ws = await db.words.where('status').equals('learning').toArray()
-    return ws.filter((w) => w.introducedAt).sort((a, b) => (b.introducedAt ?? 0) - (a.introducedAt ?? 0)).slice(0, 40)
-  }
-  const cards = await db.cards.where('skill').equals('meaning').toArray()
-  const pick =
-    src === 'due'
-      ? cards.filter((c) => c.unlocked === 1 && c.due <= Date.now()).sort((a, b) => a.due - b.due)
-      : cards.filter((c) => c.fsrs.lapses >= 1).sort((a, b) => b.fsrs.lapses - a.fsrs.lapses)
-  const ids = pick.slice(0, 40).map((c) => c.wordId)
-  const ws = await db.words.bulkGet(ids)
-  return ws.filter((w): w is Word => !!w)
-}
-
 export function ListenScreen({ onExit, autoStart = false }: { onExit: () => void; autoStart?: boolean }) {
-  const [src, setSrc] = useState<Source>('recent')
+  const [src, setSrc] = useState<ListenSource | null>(null)
+  const [prefs, setPrefs] = useState<ListenPrefs | null>(null)
   const [words, setWords] = useState<Word[] | null>(null)
+  const [phase, setPhase] = useState<ListenPhase | null>(null)
+  const [pace, setPace] = useState(1)
   const [i, setI] = useState(0)
   const [playing, setPlaying] = useState(false)
   const [step, setStep] = useState<'word' | 'ko' | 'ex' | null>(null)
-  const [readKo, setReadKo] = useState(true)
-  const [readEx, setReadEx] = useState(true)
-  const [slow, setSlow] = useState(false)
-  const [quiz, setQuiz] = useState(false)
   const [revealed, setRevealed] = useState(true)
   const [hintOn, setHintOn] = useState(false)
   const [ended, setEnded] = useState(false)
+  const [bgm, setBgm] = useState(true)
+  const [sheet, setSheet] = useState(false)
   // 재생을 멈추거나 넘길 때마다 올려서, 진행 중인 읽기 고리를 끊는다
   const run = useRef(0)
   const lock = useRef<{ release: () => Promise<void> } | null>(null)
+  // 읽는 도중에 바뀐 설정(위젯 빠르기 포함)을 다음 단어부터 쓰도록
+  const prefsRef = useRef<ListenPrefs | null>(null)
+  const phaseRef = useRef<ListenPhase | null>(null)
+
+  const applyPrefs = (p: ListenPrefs) => {
+    prefsRef.current = p
+    setPrefs(p)
+  }
+
+  // 처음 열 때: 오늘 듣던 판이 있으면 그 묶음으로 이어서
+  useEffect(() => {
+    void (async () => {
+      const ph = await getPhase()
+      setSrc(ph && ph.day === dayKey() && ph.idx < ph.ids.length ? ph.src : 'recent')
+    })()
+    return () => stop()
+  }, []) // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
-    stop()
-    setWords(null)
-    setI(0)
-    setEnded(false)
-    void loadWords(src).then(setWords)
+    if (src) void load(src, false)
   }, [src]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  useEffect(() => () => stop(), []) // eslint-disable-line react-hooks/exhaustive-deps
+  async function load(s: ListenSource, fresh: boolean) {
+    stop()
+    setWords(null)
+    setEnded(false)
+    await syncFromWidget()
+    const p = await getListenPrefs()
+    applyPrefs(p)
+    setBgm(await bgmIsOn())
+    setPace(await paceFactor())
+    const ph = await getPhase()
+    if (!fresh && ph && ph.day === dayKey() && ph.src === s && ph.idx < ph.ids.length) {
+      const ws = (await db.words.bulkGet(ph.ids)).filter((w): w is Word => !!w)
+      phaseRef.current = ph
+      setPhase(ph)
+      setWords(ws)
+      setI(Math.min(ph.idx, Math.max(0, ws.length - 1)))
+    } else {
+      const b = await buildPhase(s, p)
+      phaseRef.current = b.phase
+      setPhase(b.phase)
+      setWords(b.words)
+      setI(0)
+      void tellWidget(b.phase, p)
+    }
+  }
 
-  // 듣기 위젯으로 열었으면 단어를 불러오자마자 바로 읽기 시작 (한 번만)
+  // 듣기 위젯으로 열었으면 단어를 불러오자마자 듣던 자리부터 바로 읽기 (한 번만)
   const autoDone = useRef(false)
   useEffect(() => {
     if (autoStart && !autoDone.current && words?.length) {
       autoDone.current = true
-      void play(0)
+      void play(i)
     }
   }, [autoStart, words]) // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -102,68 +154,116 @@ export function ListenScreen({ onExit, autoStart = false }: { onExit: () => void
     void keepAwake(false)
   }
 
+  async function tellWidget(ph: ListenPhase, p: ListenPrefs) {
+    const left = await phaseLeft(ph, p)
+    void patchWidget({
+      listenLeft: left?.left ?? 0,
+      listenMin: left?.min ?? 0,
+      listenMinutes: p.minutes,
+      listenSrc: SOURCE_LABEL[ph.src],
+      ...(left ? {} : { listenPlanned: await plannedCount(ph.src, p) }),
+    })
+  }
+
+  async function saveAt(k: number) {
+    const ph = phaseRef.current
+    if (!ph) return
+    const next = { ...ph, idx: k }
+    phaseRef.current = next
+    setPhase(next)
+    await savePhase(next)
+    if (prefsRef.current) void tellWidget(next, prefsRef.current)
+  }
+
   async function play(from: number) {
     if (!words?.length) return
     const me = ++run.current
     setPlaying(true)
     setEnded(false)
     void keepAwake(true)
-    const rate = slow ? 0.7 : 0.9
     for (let k = from; k < words.length; k++) {
       if (run.current !== me) return
+      // 위젯에서 바꾼 빠르기·배경음악은 단어마다 확인
+      if (await syncFromWidget()) {
+        applyPrefs(await getListenPrefs())
+        setBgm(await bgmIsOn())
+      }
+      const p = prefsRef.current ?? (await getListenPrefs())
+      const rate = rateOf(p.speed)
+      const koRate = Math.max(0.6, Math.min(1.6, p.speed))
+      const g = GAP_X[p.gap]
       const w = words[k]
       setI(k)
+      void saveAt(k)
+      const t0 = performance.now()
       const qex = exampleAt(w, 0)
       const t = qex ? targetOf(qex.en, w.lemma) : null
-      if (quiz && t && (t.before || t.after)) {
-        // 빈칸 퀴즈: 앞부분 → (빈칸, 조용히) → 뒷부분 → 3초 생각 → 정답 → 뜻
+      if (p.quiz && t && (t.before || t.after)) {
+        // 빈칸 퀴즈: 앞부분 → (빈칸, 조용히) → 뒷부분 → 생각 시간 → 정답 → 뜻
         setRevealed(false)
         setHintOn(false)
         setStep('ex')
         if (t.before.trim()) await speaker.speak(t.before, rate)
-        await wait(900)
+        await wait(900 * g)
         if (run.current !== me) return
         if (t.after.trim()) await speaker.speak(t.after, rate)
-        await wait(3000)
+        await wait(p.think * 1000)
         if (run.current !== me) return
         setRevealed(true)
         setStep('word')
         await speaker.speak(w.lemma, rate)
-        await wait(400)
+        await wait(400 * g)
         if (run.current !== me) return
-        if (readKo && w.ko) {
+        if (p.readKo && w.ko) {
           setStep('ko')
-          await speaker.speakKo(w.ko.split(/[;,]/)[0], 1)
+          await speaker.speakKo(w.ko.split(/[;,]/)[0], koRate)
         }
-        await wait(900)
-        continue
+        await wait(900 * g)
+      } else {
+        setRevealed(true)
+        setStep('word')
+        for (let r = 0; r < p.repeat; r++) {
+          // 두 번째부터는 조금 천천히
+          await speaker.speak(w.lemma, r === 0 ? rate : rate * 0.85)
+          await wait((r < p.repeat - 1 ? 500 : 400) * g)
+          if (run.current !== me) return
+        }
+        if (p.readKo && w.ko) {
+          setStep('ko')
+          await speaker.speakKo(w.ko.split(/[;,]/)[0], koRate)
+          await wait(500 * g)
+        }
+        if (run.current !== me) return
+        const ex = exampleAt(w, 0)
+        if (p.readEx && ex) {
+          setStep('ex')
+          await speaker.speak(plain(ex.en), rate)
+          await wait(900 * g)
+          if (run.current !== me) return
+          if (p.readExKo && ex.ko) {
+            await speaker.speakKo(ex.ko, koRate)
+            await wait(600 * g)
+          }
+        }
       }
-      setRevealed(true)
-      setStep('word')
-      await speaker.speak(w.lemma, rate)
-      await wait(500)
       if (run.current !== me) return
-      await speaker.speak(w.lemma, rate * 0.85)
-      await wait(400)
-      if (run.current !== me) return
-      if (readKo && w.ko) {
-        setStep('ko')
-        await speaker.speakKo(w.ko.split(/[;,]/)[0], 1)
-        await wait(500)
-      }
-      if (run.current !== me) return
-      const ex = exampleAt(w, 0)
-      if (readEx && ex) {
-        setStep('ex')
-        await speaker.speak(plain(ex.en), rate)
-        await wait(900)
-      }
+      // 실제 걸린 시간으로 다음 판 길이 어림을 맞춘다
+      void recordPace((performance.now() - t0) / 1000, secPerWord(w, p))
     }
     if (run.current !== me) return
     setPlaying(false)
     setStep(null)
     setEnded(true)
     void keepAwake(false)
+    const ph = phaseRef.current
+    if (ph) {
+      const done = { ...ph, idx: ph.ids.length }
+      phaseRef.current = done
+      setPhase(done)
+      await savePhase(done)
+      await markHeard(ph.ids)
+      if (prefsRef.current) void tellWidget(done, prefsRef.current)
+    }
   }
 
   function jump(to: number) {
@@ -172,12 +272,38 @@ export function ListenScreen({ onExit, autoStart = false }: { onExit: () => void
     const wasPlaying = playing
     stop()
     setI(k)
+    void saveAt(k)
     if (wasPlaying) void play(k)
+  }
+
+  async function change(patch: Partial<ListenPrefs>) {
+    applyPrefs(await setListenPrefs(patch))
+  }
+
+  async function changeSpeed(dir: -1 | 1) {
+    const cur = prefsRef.current?.speed ?? 1
+    let idx = SPEEDS.findIndex((s) => Math.abs(s - cur) < 0.001)
+    if (idx < 0) idx = SPEEDS.indexOf(1)
+    const next = SPEEDS[Math.max(0, Math.min(SPEEDS.length - 1, idx + dir))]
+    applyPrefs(await setSpeed(next))
+  }
+
+  async function toggleBgm() {
+    const on = !bgm
+    setBgm(on)
+    await setBgmOn(on)
   }
 
   const w = words?.[i]
   const ex = w ? exampleAt(w, 0) : undefined
-  const meta = SOURCES.find((s) => s.key === src)!
+  const meta = SOURCES.find((s) => s.key === src) ?? SOURCES[0]
+  // 남은 시간 어림 (지금 단어부터)
+  const leftMin = useMemo(() => {
+    if (!words || !prefs) return 0
+    const sec = words.slice(i).reduce((s, x) => s + secPerWord(x, prefs), 0) * pace
+    return Math.max(1, Math.round(sec / 60))
+  }, [words, prefs, i, pace])
+  const filled = phase && words ? Math.max(0, words.length - phase.main) : 0
 
   return (
     <div className="flex min-h-full flex-col">
@@ -192,11 +318,19 @@ export function ListenScreen({ onExit, autoStart = false }: { onExit: () => void
               onClick={() => setSrc(s.key)}
               className={cn('shrink-0 rounded-full border px-4 py-2 text-[13px] font-semibold', src === s.key ? 'border-primary bg-primary text-primary-foreground' : 'bg-card text-muted-foreground')}
             >
-              {s.label}
+              {SOURCE_LABEL[s.key]}
             </button>
           ))}
         </div>
-        {words && words.length > 0 && <Progress value={(i + (ended ? 1 : 0)) / words.length} />}
+        {words && words.length > 0 && prefs && (
+          <>
+            <Progress value={(i + (ended ? 1 : 0)) / words.length} />
+            <p className="text-[13px] text-muted-foreground">
+              {prefs.minutes}분 한 판 · {words.length}단어{!ended && <> · 남은 {words.length - i}단어, 약 {leftMin}분</>}
+              {filled > 0 && <span className="block text-[12px]">고른 단어가 모자라 곧 복습할 단어 {filled}개를 더했어요</span>}
+            </p>
+          </>
+        )}
         <KiwiStage count={1} mood={playing ? 'listen' : 'breath'} pool="listen" height={64} className="w-full" />
       </div>
 
@@ -212,8 +346,25 @@ export function ListenScreen({ onExit, autoStart = false }: { onExit: () => void
         ) : ended ? (
           <>
             <Emoji name="party-popper" className="size-20" />
-            <p className="text-xl font-bold">{words.length}단어 다 들었어요</p>
+            <p className="text-xl font-bold">
+              {prefs?.minutes}분 한 판 끝! {words.length}단어 들었어요
+            </p>
             <p className="text-[15px] text-muted-foreground">귀로 한 번 더 들은 단어는 다음 복습 때 더 빨리 떠올라요.</p>
+            <div className="flex gap-2">
+              <Button
+                onClick={() =>
+                  void (async () => {
+                    if (src) await load(src, true)
+                    autoDone.current = false
+                  })()
+                }
+              >
+                다음 판 만들기
+              </Button>
+              <Button variant="outline" onClick={() => void play(0)}>
+                이 판 다시 듣기
+              </Button>
+            </div>
           </>
         ) : (
           <>
@@ -255,33 +406,193 @@ export function ListenScreen({ onExit, autoStart = false }: { onExit: () => void
       </div>
 
       <div className="action-bar flex flex-col gap-3">
-        <div className="flex flex-wrap gap-2">
-          <Toggle on={quiz} onClick={() => setQuiz((v) => !v)}>
-            빈칸 퀴즈
-          </Toggle>
-          <Toggle on={readKo} onClick={() => setReadKo((v) => !v)}>
-            뜻 읽기
-          </Toggle>
-          <Toggle on={readEx && !quiz} onClick={() => setReadEx((v) => !v)}>
-            예문 읽기
-          </Toggle>
-          <Toggle on={slow} onClick={() => setSlow((v) => !v)}>
-            천천히
-          </Toggle>
-        </div>
-        <div className="flex items-center gap-3">
-          <Button size="lg" variant="outline" className="shrink-0 px-4" aria-label="이전 단어" disabled={!words?.length} onClick={() => jump(i - 1)}>
+        {prefs && (
+          <div className="flex flex-wrap gap-2">
+            <Toggle on={prefs.quiz} onClick={() => void change({ quiz: !prefs.quiz })}>
+              빈칸 퀴즈
+            </Toggle>
+            <Toggle on={prefs.readKo} onClick={() => void change({ readKo: !prefs.readKo })}>
+              뜻 읽기
+            </Toggle>
+            <Toggle on={prefs.readEx && !prefs.quiz} onClick={() => void change({ readEx: !prefs.readEx })}>
+              예문 읽기
+            </Toggle>
+            <button
+              aria-pressed={bgm}
+              aria-label={bgm ? '배경음악 끄기' : '배경음악 켜기'}
+              onClick={() => void toggleBgm()}
+              className={cn('flex items-center gap-1 rounded-full border px-3 py-1.5 text-[13px] font-semibold', bgm ? 'border-primary/60 bg-secondary text-secondary-foreground' : 'text-muted-foreground line-through')}
+            >
+              <Music className="size-3.5" /> 배경음악
+            </button>
+            <button aria-label="듣기 세부 설정" onClick={() => setSheet(true)} className="flex items-center gap-1 rounded-full border px-3 py-1.5 text-[13px] font-semibold text-muted-foreground active:bg-muted">
+              <Settings2 className="size-3.5" /> 세부 설정
+            </button>
+          </div>
+        )}
+        <div className="flex items-center gap-2">
+          <Button size="lg" variant="outline" className="shrink-0 px-3" aria-label="이전 단어" disabled={!words?.length} onClick={() => jump(i - 1)}>
             <SkipBack />
           </Button>
-          <Button size="lg" variant="outline" className="shrink-0 px-4" aria-label="다음 단어" disabled={!words?.length} onClick={() => jump(i + 1)}>
+          <Button size="lg" variant="outline" className="shrink-0 px-3" aria-label="다음 단어" disabled={!words?.length} onClick={() => jump(i + 1)}>
             <SkipForward />
           </Button>
-          <Button size="lg" className="flex-1" disabled={!words?.length} onClick={() => (playing ? stop() : void play(ended ? 0 : i))}>
-            {playing ? <Pause /> : <Play />} {playing ? '멈춤' : ended ? '처음부터 다시' : '듣기 시작'}
+          {/* 빠르기 − 1.0× + (위젯에서 바꿔도 여기 맞춰짐) */}
+          <div className="flex h-12 shrink-0 items-center rounded-md border">
+            <button className="h-full px-2.5 text-lg font-bold active:bg-muted" aria-label="느리게" onClick={() => void changeSpeed(-1)}>
+              −
+            </button>
+            <span className="min-w-10 text-center text-[13px] font-bold tabular-nums text-primary" aria-label="빠르기">
+              {speedLabel(prefs?.speed ?? 1)}
+            </span>
+            <button className="h-full px-2.5 text-lg font-bold active:bg-muted" aria-label="빠르게" onClick={() => void changeSpeed(1)}>
+              +
+            </button>
+          </div>
+          <Button size="lg" className="flex-1 px-3" disabled={!words?.length} onClick={() => (playing ? stop() : void play(ended ? 0 : i))}>
+            {playing ? <Pause /> : <Play />} {playing ? '멈춤' : ended ? '다시' : i > 0 ? '이어 듣기' : '듣기 시작'}
           </Button>
         </div>
         <p className="text-[12px] text-muted-foreground">채점 없이 듣기만 해요 · 화면을 켜 둔 채로 들어 주세요</p>
       </div>
+
+      {sheet && prefs && (
+        <SettingsSheet
+          prefs={prefs}
+          bgm={bgm}
+          onChange={(p) => void change(p)}
+          onSpeed={(s) => void setSpeed(s).then(applyPrefs)}
+          onBgm={() => void toggleBgm()}
+          onRebuild={() => {
+            setSheet(false)
+            if (src) void load(src, true)
+          }}
+          onClose={() => setSheet(false)}
+        />
+      )}
+    </div>
+  )
+}
+
+function SettingsSheet({
+  prefs: p,
+  bgm,
+  onChange,
+  onSpeed,
+  onBgm,
+  onRebuild,
+  onClose,
+}: {
+  prefs: ListenPrefs
+  bgm: boolean
+  onChange: (p: Partial<ListenPrefs>) => void
+  onSpeed: (s: number) => void
+  onBgm: () => void
+  onRebuild: () => void
+  onClose: () => void
+}) {
+  return (
+    <div className="fixed inset-0 z-50 flex flex-col justify-end bg-black/50" onClick={onClose}>
+      <div className="flex max-h-[85dvh] flex-col rounded-t-2xl border-t bg-background" onClick={(e) => e.stopPropagation()} role="dialog" aria-label="듣기 세부 설정">
+        <div className="flex items-center justify-between px-4 pt-4 pb-2">
+          <p className="text-lg font-bold">듣기 세부 설정</p>
+          <button className="rounded-md p-2 active:bg-muted" aria-label="닫기" onClick={onClose}>
+            <X className="size-5" />
+          </button>
+        </div>
+        <div className="flex flex-col gap-5 overflow-y-auto px-4 pb-4">
+          <Row label="한 판 길이" help="정한 시간만큼 단어를 골라요. 다음 판부터 바뀌어요.">
+            <Seg options={MINUTES.map((m) => ({ v: m, label: `${m}분` }))} value={p.minutes} onChange={(m) => onChange({ minutes: m })} />
+          </Row>
+          <Row label="빠르기" help="위젯의 − + 와 같은 값이에요.">
+            <Seg options={SPEEDS.map((s) => ({ v: s, label: speedLabel(s) }))} value={p.speed} onChange={onSpeed} />
+          </Row>
+          <Row label="단어 읽는 횟수" help="두 번째부터는 조금 천천히 읽어요.">
+            <Seg options={[1, 2, 3].map((n) => ({ v: n as 1 | 2 | 3, label: `${n}번` }))} value={p.repeat} onChange={(n) => onChange({ repeat: n })} />
+          </Row>
+          <Row label="읽기 사이 쉬는 틈">
+            <Seg
+              options={(['short', 'normal', 'long'] as Gap[]).map((g) => ({ v: g, label: g === 'short' ? '짧게' : g === 'normal' ? '보통' : '길게' }))}
+              value={p.gap}
+              onChange={(g) => onChange({ gap: g })}
+            />
+          </Row>
+          <Row label="읽을 것">
+            <div className="flex flex-wrap gap-2">
+              <Toggle on={p.readKo} onClick={() => onChange({ readKo: !p.readKo })}>
+                뜻
+              </Toggle>
+              <Toggle on={p.readEx} onClick={() => onChange({ readEx: !p.readEx })}>
+                예문
+              </Toggle>
+              <Toggle on={p.readExKo && p.readEx} onClick={() => onChange({ readExKo: !p.readExKo, ...(p.readExKo ? {} : { readEx: true }) })}>
+                예문 해석
+              </Toggle>
+            </div>
+          </Row>
+          <Row label="빈칸 퀴즈" help="예문에서 단어 자리를 비우고, 생각할 시간을 준 뒤 정답을 읽어요.">
+            <div className="flex flex-wrap items-center gap-2">
+              <Toggle on={p.quiz} onClick={() => onChange({ quiz: !p.quiz })}>
+                켜기
+              </Toggle>
+              <span className="text-[13px] text-muted-foreground">생각 시간</span>
+              <Seg options={[2, 3, 5].map((n) => ({ v: n, label: `${n}초` }))} value={p.think} onChange={(n) => onChange({ think: n })} />
+            </div>
+          </Row>
+          <Row label="순서" help="다음 판부터 바뀌어요.">
+            <Seg
+              options={[
+                { v: false, label: '차례대로' },
+                { v: true, label: '섞기' },
+              ]}
+              value={p.shuffle}
+              onChange={(v) => onChange({ shuffle: v })}
+            />
+          </Row>
+          <Row label="배경음악" help="위젯의 음표 단추와 같아요.">
+            <Seg
+              options={[
+                { v: true, label: '켜기' },
+                { v: false, label: '끄기' },
+              ]}
+              value={bgm}
+              onChange={(v) => v !== bgm && onBgm()}
+            />
+          </Row>
+          <Button variant="outline" onClick={onRebuild}>
+            이 설정으로 새 판 만들기
+          </Button>
+        </div>
+      </div>
+    </div>
+  )
+}
+
+function Row({ label, help, children }: { label: string; help?: string; children: React.ReactNode }) {
+  return (
+    <div className="flex flex-col gap-2">
+      <div>
+        <p className="text-[15px] font-semibold">{label}</p>
+        {help && <p className="text-[12px] text-muted-foreground">{help}</p>}
+      </div>
+      {children}
+    </div>
+  )
+}
+
+function Seg<T extends string | number | boolean>({ options, value, onChange }: { options: { v: T; label: string }[]; value: T; onChange: (v: T) => void }) {
+  return (
+    <div className="flex flex-wrap gap-1.5">
+      {options.map((o) => (
+        <button
+          key={String(o.v)}
+          aria-pressed={o.v === value}
+          onClick={() => onChange(o.v)}
+          className={cn('h-9 min-w-12 rounded-md border px-2.5 text-[13px] font-semibold tabular-nums', o.v === value ? 'border-primary bg-secondary text-secondary-foreground' : 'text-muted-foreground')}
+        >
+          {o.label}
+        </button>
+      ))}
     </div>
   )
 }

@@ -56,6 +56,31 @@ public class WidgetBridgePlugin extends Plugin {
         return new ComponentName(pkg, "io.github.khuvdmingu.duo." + cls);
     }
 
+    /** 일부만 바꾸기 (듣기 진행·빠르기·배경음악). 바뀐 값은 듣기 위젯만 다시 그린다 */
+    @PluginMethod
+    public void patch(PluginCall call) {
+        String json = call.getString("json");
+        if (json == null) {
+            call.reject("json 이 없습니다");
+            return;
+        }
+        WidgetData.patch(getContext(), json);
+        WidgetData.refreshListen(getContext());
+        call.resolve();
+    }
+
+    /** 위젯에서 바꾼 빠르기·배경음악 (바꾼 때와 함께) */
+    @PluginMethod
+    public void controls(PluginCall call) {
+        android.content.SharedPreferences p = WidgetData.prefs(getContext());
+        JSObject r = new JSObject();
+        r.put("speed", (double) p.getFloat("listenSpeed", 1f));
+        r.put("speedAt", p.getLong("listenSpeedAt", 0));
+        r.put("bgmOn", p.getBoolean("bgmOn", true));
+        r.put("bgmAt", p.getLong("bgmAt", 0));
+        call.resolve(r);
+    }
+
     /** 위젯에서 누른 화면을 한 번 꺼내 간다 (없으면 빈 값) */
     @PluginMethod
     public void takeScreen(PluginCall call) {

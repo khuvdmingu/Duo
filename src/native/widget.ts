@@ -24,14 +24,27 @@ export interface WidgetPayload {
   /** 4x3 위젯: 다음 재미있는 지문 제목과 읽은 수 */
   readingTitle?: string
   readingSub?: string
-  /** 듣기 위젯에 보여 줄 최근 배운 단어 수 */
+  /** 듣기 위젯에 보여 줄 최근 배운 단어 수 (예전 판) */
   listenCount?: number
+  /** 듣기 위젯 (12/7): 듣던 판의 남은 단어·분, 새 판 길이(분)·단어 수, 묶음 이름 */
+  listenLeft?: number
+  listenMin?: number
+  listenMinutes?: number
+  listenPlanned?: number
+  listenSrc?: string
+  /** 빠르기·배경음악과 바꾼 때 (위젯에서 바꾼 것과 맞추기: 늦은 쪽이 이김) */
+  listenSpeed?: number
+  listenSpeedAt?: number
+  bgmOn?: boolean
+  bgmAt?: number
   /** 위젯 캐릭터: kiwi · clawd */
   character?: 'kiwi' | 'clawd' | 'mushroom' | 'both'
 }
 
 interface WidgetBridge {
   update(o: { json: string }): Promise<void>
+  patch(o: { json: string }): Promise<void>
+  controls(): Promise<WidgetControls>
   takeScreen(): Promise<{ screen: string }>
   setIcon(o: { name: string }): Promise<void>
 }
@@ -63,6 +76,33 @@ export async function takeWidgetScreen(): Promise<string> {
     return (await Bridge.takeScreen()).screen ?? ''
   } catch {
     return ''
+  }
+}
+
+export interface WidgetControls {
+  speed: number
+  speedAt: number
+  bgmOn: boolean
+  bgmAt: number
+}
+
+/** 위젯에서 바꾼 빠르기·배경음악 (안드로이드만, 아니면 null) */
+export async function widgetControls(): Promise<WidgetControls | null> {
+  if (!Capacitor.isNativePlatform()) return null
+  try {
+    return await Bridge.controls()
+  } catch {
+    return null
+  }
+}
+
+/** 위젯 데이터 일부만 바꾸기 (듣기 진행·빠르기·배경음악) */
+export async function patchWidget(p: Partial<WidgetPayload>): Promise<void> {
+  if (!Capacitor.isNativePlatform()) return
+  try {
+    await Bridge.patch({ json: JSON.stringify(p) })
+  } catch {
+    // 옛 버전 앱이면 조용히 넘어간다
   }
 }
 

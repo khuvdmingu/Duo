@@ -21,7 +21,7 @@ import { reviewCap } from '@/srs/session'
 import { cacheCharacter } from '@/components/clawd'
 import { CITIES } from '@/lib/weather'
 import { bgmConfigure, bgmNext, bgmNow, onBgmChange } from '@/lib/bgm'
-import { APP_ICONS, appIconSupported, setAppIcon } from '@/native/widget'
+import { APP_ICONS, appIconSupported, patchWidget, setAppIcon } from '@/native/widget'
 import { KiwiStage } from '@/components/KiwiStage'
 
 /** 설명 보기 (말해보카 「도움말 보기」): 끄면 항목 아래 설명을 숨긴다 */
@@ -444,8 +444,12 @@ export function SettingsScreen({ onExit, onGuide }: { onExit: () => void; onGuid
               <button
                 key={v}
                 onClick={() => {
-                  update({ bgm: v })
+                  // 켜고 끈 때를 남겨 듣기 위젯의 음표 단추와 맞춘다 (12/7)
+                  const at = Date.now()
+                  const cur = s.bgm ?? 'auto'
+                  update({ bgm: v, bgmAt: at, ...(cur !== 'off' ? { bgmPrev: cur } : {}) })
                   bgmConfigure({ mode: v, volume: s.bgmVolume ?? 0.3, muted: false })
+                  void patchWidget({ bgmOn: v !== 'off', bgmAt: at })
                 }}
                 className={cn('h-10 rounded-md border text-sm font-semibold', (s.bgm ?? 'auto') === v ? 'border-primary bg-secondary text-secondary-foreground' : 'text-muted-foreground')}
               >

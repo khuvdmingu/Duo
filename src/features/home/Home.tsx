@@ -24,6 +24,7 @@ import { dueCount, getSettings, introducedToday, reviewCap } from '@/srs/session
 import { addDays, dayKey, getDays, streakOf, type DayMap } from '@/srs/streak'
 import { scheduleSlotReminders } from '@/native/reminder'
 import { updateWidget } from '@/native/widget'
+import { SOURCE_LABEL, getListenPrefs, getPhase, phaseLeft, plannedCount, syncFromWidget, type ListenSource } from '@/features/listen/listenPlan'
 import { POS_KO } from '@/features/study/WordDetail'
 import { plainExample } from '@/data/load'
 import { checkForUpdate, type UpdateInfo } from '@/native/update'
@@ -144,6 +145,13 @@ export function Home({ go, onStudy, onQuick }: { go: (s: Screen) => void; onStud
       const left = Math.max(0, nt.value - newToday)
       const learning = (await db.words.where('status').equals('learning').toArray()).sort((a, b) => (b.introducedAt ?? 0) - (a.introducedAt ?? 0))
       const pool = learning.length ? learning : (await db.words.where('status').equals('new').sortBy('priority')).filter((w) => w.ko)
+      // 듣기 위젯 (12/7): 듣던 판의 남은 단어·시간, 없으면 한 판 길이와 단어 수. 위젯에서 바꾼 빠르기·배경음악도 먼저 맞춘다
+      await syncFromWidget()
+      const lp = await getListenPrefs()
+      const lph = await getPhase()
+      const lleft = await phaseLeft(lph, lp)
+      const lsrc: ListenSource = lleft && lph ? lph.src : 'recent'
+      const lraw = await getKV<Partial<Settings>>('settings', {})
       void updateWidget({
         streak: streakOf(days),
         due,
@@ -165,6 +173,15 @@ export function Home({ go, onStudy, onQuick }: { go: (s: Screen) => void; onStud
         best: Math.max(best, streakOf(days)),
         character: s.character ?? 'kiwi',
         listenCount: Math.min(learning.length, 30),
+        listenLeft: lleft?.left ?? 0,
+        listenMin: lleft?.min ?? 0,
+        listenMinutes: lp.minutes,
+        listenPlanned: lleft ? lleft.total : await plannedCount(lsrc, lp),
+        listenSrc: SOURCE_LABEL[lsrc],
+        listenSpeed: lp.speed,
+        listenSpeedAt: lp.speedAt,
+        bgmOn: (lraw.bgm ?? 'auto') !== 'off',
+        bgmAt: lraw.bgmAt ?? 0,
         readingTitle: reading.next?.hook,
         readingSub: `재미있는 지문 · ${reading.read}/${READINGS.length} 읽음`,
         overdue,

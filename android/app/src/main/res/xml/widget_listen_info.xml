@@ -1,12 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- 듣기 위젯: 12/7 부터 4x1 (빠르기·배경음악 단추가 들어감). 2칸까지 줄이면 글과 재생 단추만 -->
 <appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
     android:description="@string/widget_listen_desc"
     android:initialLayout="@layout/widget_listen"
-    android:minWidth="110dp"
+    android:minWidth="250dp"
     android:minHeight="40dp"
+    android:minResizeWidth="110dp"
+    android:minResizeHeight="40dp"
     android:previewLayout="@layout/widget_listen"
     android:resizeMode="horizontal|vertical"
-    android:targetCellWidth="2"
+    android:targetCellWidth="4"
     android:targetCellHeight="1"
     android:updatePeriodMillis="1800000"
     android:widgetCategory="home_screen|keyguard" />

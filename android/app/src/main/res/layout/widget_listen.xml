@@ -1,7 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  듣기 위젯 (2x1): 누르면 앱이 열리면서 듣기 모드가 바로 시작돼요 (최근 배운 단어를 단어·뜻·예문 순서로 읽어 줌)
-  안쪽 여백 16dp, 오른쪽 끝에 큰 재생 단추 (오른손 엄지 쪽)
+  듣기 위젯 (4x1, 12/7): 듣는 친구 / 「듣기 · 42개 남음」 「약 7분 · 최근 배운 단어」 / 빠르기 − 1.0× + / 배경음악 / 재생
+  누르면 앱이 열리면서 듣기 모드가 바로 이어진다. 빠르기·배경음악은 위젯에서 바로 바꾸고, 앱이 열릴 때 맞춘다.
+  좁게 줄이면 캐릭터 → 빠르기 −/+ (빠르기 글자를 누르면 차례로 바뀜) → 배경음악 순으로 숨긴다 (DuoWidgetListen.fit)
+  친구: Clawd·버섯이는 헤드폰 쓰고 까딱이기(listen), 키위는 아직 걷기 장면
 -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/w_root"
@@ -10,28 +12,39 @@
     android:background="@drawable/widget_bg"
     android:gravity="center_vertical"
     android:orientation="horizontal"
-    android:paddingStart="16dp"
-    android:paddingTop="8dp"
+    android:paddingStart="10dp"
+    android:paddingTop="6dp"
     android:paddingEnd="12dp"
-    android:paddingBottom="8dp">
+    android:paddingBottom="6dp">
 
-    <ImageView
-        android:layout_width="28dp"
-        android:layout_height="28dp"
-        android:contentDescription="@null"
-        android:src="@drawable/ic_w_headphones"
-        android:tint="#8C9EFF" />
+    <include
+        layout="@layout/widget_kiwi"
+        android:layout_width="52dp"
+        android:layout_height="48dp" />
+
+    <include
+        layout="@layout/widget_clawd_listen"
+        android:layout_width="52dp"
+        android:layout_height="48dp" />
+
+    <include
+        layout="@layout/widget_mushroom_listen"
+        android:layout_width="52dp"
+        android:layout_height="48dp" />
 
     <LinearLayout
+        android:id="@+id/w_listen_text"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
-        android:layout_marginStart="12dp"
+        android:layout_marginStart="8dp"
         android:layout_weight="1"
         android:orientation="vertical">
 
         <TextView
-            android:layout_width="wrap_content"
+            android:id="@+id/w_listen_title"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:ellipsize="end"
             android:maxLines="1"
             android:text="듣기 모드"
             android:textColor="#ECEEF2"
@@ -40,7 +53,7 @@
 
         <TextView
             android:id="@+id/w_listen_sub"
-            android:layout_width="wrap_content"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:ellipsize="end"
             android:maxLines="1"
@@ -49,11 +62,85 @@
             android:textSize="12sp" />
     </LinearLayout>
 
+    <!-- 빠르기: − 1.0× + -->
+    <LinearLayout
+        android:id="@+id/w_speed_box"
+        android:layout_width="wrap_content"
+        android:layout_height="36dp"
+        android:layout_marginStart="6dp"
+        android:background="@drawable/widget_card"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <TextView
+            android:id="@+id/w_speed_down"
+            android:layout_width="28dp"
+            android:layout_height="match_parent"
+            android:contentDescription="느리게"
+            android:gravity="center"
+            android:text="−"
+            android:textColor="#ECEEF2"
+            android:textSize="18sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/w_speed"
+            android:layout_width="wrap_content"
+            android:layout_height="match_parent"
+            android:contentDescription="빠르기"
+            android:gravity="center"
+            android:minWidth="36dp"
+            android:paddingStart="4dp"
+            android:paddingEnd="4dp"
+            android:text="1.0×"
+            android:textColor="#8C9EFF"
+            android:textSize="13sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/w_speed_up"
+            android:layout_width="28dp"
+            android:layout_height="match_parent"
+            android:contentDescription="빠르게"
+            android:gravity="center"
+            android:text="+"
+            android:textColor="#ECEEF2"
+            android:textSize="18sp"
+            android:textStyle="bold" />
+    </LinearLayout>
+
+    <!-- 배경음악 켜고 끄기 -->
+    <LinearLayout
+        android:id="@+id/w_bgm"
+        android:layout_width="36dp"
+        android:layout_height="36dp"
+        android:layout_marginStart="6dp"
+        android:background="@drawable/widget_card"
+        android:gravity="center">
+
+        <ImageView
+            android:id="@+id/w_bgm_on"
+            android:layout_width="18dp"
+            android:layout_height="18dp"
+            android:contentDescription="배경음악 켜짐"
+            android:src="@drawable/ic_w_music"
+            android:tint="#8C9EFF" />
+
+        <ImageView
+            android:id="@+id/w_bgm_off"
+            android:layout_width="18dp"
+            android:layout_height="18dp"
+            android:contentDescription="배경음악 꺼짐"
+            android:src="@drawable/ic_w_music_off"
+            android:tint="#6B7280"
+            android:visibility="gone" />
+    </LinearLayout>
+
     <LinearLayout
         android:id="@+id/w_listen_play"
         android:layout_width="44dp"
         android:layout_height="44dp"
-        android:layout_marginStart="8dp"
+        android:layout_marginStart="6dp"
         android:background="@drawable/widget_btn"
         android:gravity="center">
 

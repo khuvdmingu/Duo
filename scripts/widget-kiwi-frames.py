@@ -9,7 +9,14 @@
   nap   → widget_kiwi_nap_f*.png  (4x2)      걷기 → 엎드려 자기(z z) → 일어나기
   show  → widget_kiwi_show_f*.png (4x5)      걷기 → 폴짝 → 기지개 → 끄덕 → 엎드려 자기
 레이아웃(res/layout/widget_kiwi*.xml)도 함께 만든다.
+
+  python scripts/widget-kiwi-frames.py listen
+듣기 위젯 (12/7): Clawd·버섯이가 헤드폰을 쓰고 박자에 맞춰 까딱이며 음표가 떠오른다
+  → widget_clawd_listen_f*.png · widget_mushroom_listen_f*.png
+  칸 모양은 scripts/widget-pixel-listen.mjs 가 앱의 src/components/clawd.ts 로 만든다 (node 필요). 키위 듣기 장면은 아직 없음
 """
+import subprocess
+import sys
 import json
 import math
 import os
@@ -248,7 +255,7 @@ def save_set(name, frames, W, H, char='kiwi'):
     android:id="@+id/w_{char}"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:visibility="{'gone' if char == 'clawd' else 'visible'}"
+    android:visibility="{'visible' if char == 'kiwi' else 'gone'}"
     android:autoStart="true"
     android:flipInterval="{FLIP_MS}">
 {items}</ViewFlipper>
@@ -319,6 +326,36 @@ def clawd_sets(W, H, gx, gy):
     save_set('show', WALK * 3 + JUMP * 2 + [STAND] * 2 + WAVE * 4 + [STAND, BLINK, STAND] + SLEEP * 2, W, H, 'clawd')
 
 
+def hex_rgba(h):
+    h = h.lstrip('#')
+    return (int(h[0:2], 16), int(h[2:4], 16), int(h[4:6], 16), 255)
+
+
+def pixel_frame(fr, W, H, gx, gy):
+    """src/components/clawd.ts 의 drawClawd 와 같은 셈 (칸 경계는 슈퍼샘플 눈금에 맞춰 또렷하게)"""
+    canvas = Image.new('RGBA', (W, H), (0, 0, 0, 0))
+    d = ImageDraw.Draw(canvas)
+    d.ellipse([gx - KK * 0.42, gy + 0.02 * KK - KK * 0.07, gx + KK * 0.42, gy + 0.02 * KK + KK * 0.07], fill=(0, 0, 0, 70))
+    p, rows, sy, lean = CP, fr['rows'], fr['sy'], fr['lean']
+    base = gy - round(fr['lift'] * KK / SS) * SS
+    snap = lambda v: int(round(v / SS)) * SS
+    for k in fr['cells']:
+        top = base - (rows - k['r']) * p * sy
+        y0, y1 = snap(top), snap(top + k['h'] * p * sy)
+        shear = lean * (rows - (k['r'] + k['h'] / 2)) / rows
+        x0, x1 = snap(gx + (k['c'] - 9 + shear) * p), snap(gx + (k['c'] + k['w'] - 9 + shear) * p)
+        d.rectangle([x0, y0, max(x0 + SS, x1) - 1, max(y0 + SS, y1) - 1], fill=hex_rgba(k['color']))
+    return canvas
+
+
+def pixel_listen_sets(W, H, gx, gy):
+    gx, gy = gx // SS * SS, gy // SS * SS
+    js = subprocess.run(['node', os.path.join(ROOT, 'scripts', 'widget-pixel-listen.mjs')], capture_output=True, check=True).stdout
+    data = json.loads(js)
+    for char in ('clawd', 'mushroom'):
+        save_set('listen', [pixel_frame(fr, W, H, gx, gy) for fr in data[char]], W, H, char)
+
+
 def main():
     img = Image.open(BODY).convert('RGBA')
     spr = measure(img)
@@ -359,4 +396,7 @@ def main():
 
 
 if __name__ == '__main__':
-    main()
+    if sys.argv[1:] == ['listen']:
+        pixel_listen_sets(int(KK * 2.6), int(KK * 1.9), int(KK * 1.0), int(KK * 1.65))
+    else:
+        main()
