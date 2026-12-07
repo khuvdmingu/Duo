@@ -4,6 +4,7 @@ import { slotOfTime } from '@/lib/slots'
 import { studyLevelOfGrade } from './grades'
 import { levelRatesOf, scoreEstimate } from './scoreLevel'
 import tagDefs from '../../data/lexicon/tags.json'
+import semLabels from '@/data/semLabels.generated.json'
 
 /*
  * 학습자 모델: 내 답 기록으로 「이 단어를 내가 알 확률」을 셈하고, 학습 패턴을 모은다. 전부 폰 안에서.
@@ -34,10 +35,13 @@ export function wordDifficulty(w: Pick<Word, 'level' | 'lemma'>): number {
 function clustersOf(w: Word): string[] {
   const out = (w.tags ?? []).filter((t) => TAG_KO[t]).map((t) => `tag:${t}`)
   if (POS_KO[w.pos]) out.push(`pos:${w.pos}`)
+  // 의미 묶음 (12/7): 「법·재판」「감정·기분」처럼 주제 태그보다 잘게
+  if (typeof w.sem === 'number') out.push(`sem:${w.sem}`)
   return out
 }
 export function clusterLabel(k: string): string {
   const [kind, v] = k.split(':')
+  if (kind === 'sem') return (semLabels as Record<string, string>)[v] ?? `묶음 ${v}`
   return kind === 'tag' ? TAG_KO[v] ?? v : `${POS_KO[v] ?? v}`
 }
 

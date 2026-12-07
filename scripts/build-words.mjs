@@ -242,7 +242,25 @@ const CLASSIC_CONF = [
   console.log(`[build-words] 헷갈리는 철자 짝 ${pairs}쌍 + 유명한 짝 ${CLASSIC_CONF.length}쌍 → 단어 ${conf.size}개에 conf`)
 }
 
-const version = `${words.length}-${lexicon.size}-${hashRank(JSON.stringify(words.map((w) => [w.id, w.senses, w.examples, w.tags, w.motion, w.img, w.etym, w.family, w.irr, w.syn, w.ant, w.synKo, w.antKo, w.quiz, w.conf])))}`
+// 의미 묶음 (12/7): data/lexicon/clusters.json (MiniLM 임베딩 + k-means 159개, duo-assets/clusters 에서 만듦)
+//   → Word.sem (묶음 번호), Word.nn (뜻이 가까운 단어 3개). 묶음 이름은 src/data/semLabels.generated.json
+{
+  const cf = path.join(ROOT, 'data', 'lexicon', 'clusters.json')
+  const C = fs.existsSync(cf) ? JSON.parse(fs.readFileSync(cf, 'utf8')) : null
+  let n = 0
+  if (C)
+    for (const w of words) {
+      const x = C.words[w.id]
+      if (!x) continue
+      w.sem = x.c
+      if (x.nn?.length) w.nn = x.nn
+      n++
+    }
+  fs.writeFileSync(path.join(ROOT, 'src', 'data', 'semLabels.generated.json'), JSON.stringify(C?.labels ?? {}))
+  if (C) console.log(`[build-words] 의미 묶음 ${Object.keys(C.labels).length}개 → 단어 ${n}개`)
+}
+
+const version = `${words.length}-${lexicon.size}-${hashRank(JSON.stringify(words.map((w) => [w.id, w.senses, w.examples, w.tags, w.motion, w.img, w.etym, w.family, w.irr, w.syn, w.ant, w.synKo, w.antKo, w.quiz, w.conf, w.sem, w.nn])))}`
 fs.writeFileSync(OUT, JSON.stringify({ version, words }))
 const withContent = words.filter((w) => w.senses?.length).length
 console.log(`[build-words] 단어 ${words.length}개 (뜻 있음 ${withContent}개) → src/data/oxford.generated.json`)
