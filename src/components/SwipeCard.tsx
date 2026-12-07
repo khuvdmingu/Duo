@@ -44,7 +44,8 @@ export function SwipeCard({ children, onSwipe, mode, labels, tones = {}, enabled
   const [flying, setFlying] = useState<SwipeDir | null>(null)
   // 밀기(제스처)는 스와이프·버튼+스와이프에서. 아래 단추 모양은 스와이프만 글자 단추, 나머지는 큰 버튼
   const swipe = mode === 'swipe' || mode === 'both'
-  // 내용이 화면보다 긴 카드: 위아래 끌기는 스크롤에 양보한다 (겨우 떠올림은 아래 단추로)
+  // 내용이 화면보다 긴 카드: 위아래 끌기는 스크롤에 양보한다
+  // (겨우 떠올림은 끝까지 내린 뒤 한 번 더 위로 밀거나 아래 단추로 — 아래 pull)
   const [tall, setTall] = useState(false)
   useEffect(() => {
     const el = ref.current
@@ -70,6 +71,48 @@ export function SwipeCard({ children, onSwipe, mode, labels, tones = {}, enabled
     setFlying(dir)
     setTimeout(() => onSwipe(dir), 180)
   }
+  const flyRef = useRef(fly)
+  flyRef.current = fly
+
+  // 긴 카드의 겨우 떠올림 (12/7): 끝까지 내려간 뒤에도 손가락을 더 올리면 「겨우」로 넘긴다.
+  // 스크롤은 브라우저가 맡으므로(touch-pan-y) 터치 이벤트로 잰다: 손가락이 올라간 거리 − 실제로 스크롤된 거리
+  //   = 끝에 막혀서 더 민 거리. 스크롤 중 touchmove 가 띄엄띄엄 와도 손을 뗄 때 값은 정확하다
+  const [pull, setPull] = useState(0)
+  const pullAt = Math.min(110, (typeof window === 'undefined' ? 800 : window.innerHeight) * 0.14)
+  useEffect(() => {
+    const el = ref.current
+    if (!el || !swipe || !tall || !labels.up) return
+    const sc = scrollerOf(el)
+    let s: { x: number; y: number; top: number } | null = null
+    const amount = (t: Touch | undefined) => {
+      if (!s || !t || sc.scrollTop + sc.clientHeight < sc.scrollHeight - 2) return 0
+      const up = s.y - t.clientY - (sc.scrollTop - s.top)
+      return up > 0 && up > Math.abs(t.clientX - s.x) * 1.5 ? up : 0
+    }
+    const onStart = (e: TouchEvent) => {
+      const t = e.touches[0]
+      s = e.touches.length === 1 && t ? { x: t.clientX, y: t.clientY, top: sc.scrollTop } : null
+    }
+    const onMove = (e: TouchEvent) => {
+      if (s) setPull(amount(e.touches[0]))
+    }
+    const onEnd = (e: TouchEvent) => {
+      const p = amount(e.changedTouches[0])
+      s = null
+      setPull(0)
+      if (p > pullAt) flyRef.current('up')
+    }
+    el.addEventListener('touchstart', onStart, { passive: true })
+    el.addEventListener('touchmove', onMove, { passive: true })
+    el.addEventListener('touchend', onEnd, { passive: true })
+    el.addEventListener('touchcancel', onEnd, { passive: true })
+    return () => {
+      el.removeEventListener('touchstart', onStart)
+      el.removeEventListener('touchmove', onMove)
+      el.removeEventListener('touchend', onEnd)
+      el.removeEventListener('touchcancel', onEnd)
+    }
+  }, [swipe, tall, labels.up, pullAt])
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -87,13 +130,15 @@ export function SwipeCard({ children, onSwipe, mode, labels, tones = {}, enabled
   const h = ref.current?.offsetHeight ?? 480
   const pr = Math.max(0, Math.min(1, d.x / (w * DIST)))
   const pl = Math.max(0, Math.min(1, -d.x / (w * DIST)))
-  const pu = upGesture && Math.abs(d.y) > Math.abs(d.x) ? Math.max(0, Math.min(1, -d.y / (h * 0.22))) : 0
+  const pu = upGesture
+    ? Math.abs(d.y) > Math.abs(d.x) ? Math.max(0, Math.min(1, -d.y / (h * 0.22))) : 0
+    : Math.min(1, pull / pullAt)
 
   const transform = flying
     ? flying === 'up'
       ? 'translate(0, -130%)'
       : `translate(${flying === 'right' ? 140 : -140}%, ${d.y}px) rotate(${flying === 'right' ? 18 : -18}deg)`
-    : `translate(${d.x}px, ${upGesture ? Math.min(0, d.y) : 0}px) rotate(${d.x / 24}deg)`
+    : `translate(${d.x}px, ${upGesture ? Math.min(0, d.y) : -Math.min(pull, pullAt * 1.5) * 0.6}px) rotate(${d.x / 24}deg)`
 
   const handlers = swipe
     ? {
@@ -158,7 +203,12 @@ export function SwipeCard({ children, onSwipe, mode, labels, tones = {}, enabled
             <>
               <Stamp show={pr} className="left-4 border-success text-success">{labels.right}</Stamp>
               <Stamp show={pl} className="right-4 border-danger text-danger">{labels.left}</Stamp>
-              {labels.up && <Stamp show={pu} className="left-1/2 -translate-x-1/2 border-warning text-warning">{labels.up}</Stamp>}
+              {/* 긴 카드는 끝까지 내린 뒤 당기므로 도장도 카드 아래쪽에 */}
+              {labels.up && (
+                <Stamp show={pu} className={cn('left-1/2 -translate-x-1/2 border-warning text-warning', tall && 'top-auto bottom-6')}>
+                  {labels.up}
+                </Stamp>
+              )}
             </>
           )}
         </div>
@@ -206,12 +256,17 @@ export function SwipeCard({ children, onSwipe, mode, labels, tones = {}, enabled
 
 /** 카드가 들어 있는 화면(또는 그 위 스크롤 상자)이 위아래로 스크롤될 만큼 긴가 */
 function scrollsVertically(el: HTMLElement): boolean {
+  const sc = scrollerOf(el)
+  return sc.scrollHeight > sc.clientHeight + 2
+}
+
+/** 카드를 위아래로 움직이는 스크롤 상자 (없으면 문서) */
+function scrollerOf(el: HTMLElement): HTMLElement {
   for (let p = el.parentElement; p; p = p.parentElement) {
     const oy = getComputedStyle(p).overflowY
-    if ((oy === 'auto' || oy === 'scroll') && p.scrollHeight > p.clientHeight + 2) return true
+    if ((oy === 'auto' || oy === 'scroll') && p.scrollHeight > p.clientHeight + 2) return p
   }
-  const doc = document.scrollingElement ?? document.documentElement
-  return doc.scrollHeight > window.innerHeight + 2
+  return (document.scrollingElement ?? document.documentElement) as HTMLElement
 }
 
 function Stamp({ show, className, children }: { show: number; className: string; children: ReactNode }) {
