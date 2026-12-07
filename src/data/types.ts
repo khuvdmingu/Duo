@@ -87,7 +87,8 @@ export interface Word {
    * decision 과 따로 두는 건, 아직 배우지 않은 단어를 「외운 단어」 수에 넣지 않기 위해서
    */
   /** at = 언제(날짜·시각), ms = 뜻을 떠올려 답하기까지 걸린 시간 */
-  screened?: { at: number; ok: boolean; ms?: number; bulk?: boolean }
+  /** bulk: 빠른 거르기로 한꺼번에 뺐으면 그 기록 id (FilterBatch.id, 12/8 전에는 true) */
+  screened?: { at: number; ok: boolean; ms?: number; bulk?: boolean | string }
   /** 작을수록 먼저 나온다. 직접 넣은 단어는 음수로 맨 앞 */
   priority: number
   addedAt: number
@@ -253,8 +254,37 @@ export const DEFAULT_SETTINGS: Settings = {
 /** "안다"의 기준: 뜻 카드 기억 안정도(일). 7 = 일주일 뒤에도 90% 확률로 떠올림 */
 export const KNOWN_STABILITY_DAYS = 7
 
+/**
+ * 빠른 거르기 기록 (12/8, db.batches): 수준 하나를 한꺼번에 거른 한 번.
+ * 언제·무엇을 근거로(어휘량 재기·시험 점수)·표본 몇 개 중 몇 개·몇 단어를 뺐는지, 되돌렸으면 언제·왜·몇 개.
+ * 뺀 단어는 Word.screened.bulk 에 이 id 를 남긴다 → 어휘량을 다시 재서 수준이 낮아지면 이 기록으로 뺀 단어를 되돌린다
+ */
+export interface FilterBatch {
+  id: string
+  at: number
+  level: Level
+  source: 'placement' | 'scores'
+  /** 근거가 된 어휘량 재기의 시각 (점수면 없음) · 화면에 보일 근거 이름 */
+  sourceAt?: number
+  sourceLabel: string
+  /** 그 근거에서 본 이 수준의 정답률 (어휘량 재기일 때) */
+  sourceRate?: number
+  asked: number
+  ok: number
+  passed: boolean
+  /** 한꺼번에 아는 단어로 뺀 수 */
+  words: number
+  /** applied = 적용 중 · failed = 표본에서 통과 못 함 · reverted = 되돌림 */
+  state: 'applied' | 'failed' | 'reverted'
+  revertedAt?: number
+  revertReason?: 'placement' | 'checks' | 'manual'
+  revertedWords?: number
+}
+
 export interface PlacementResult {
   at: number
+  /** 이 재기로 수준이 낮아져 되돌린 빠른 거르기 (수준·단어 수·그때 정답률) */
+  reverted?: { level: Level; words: number; rate: number }[]
   /** 수준별 보정 정답률 0~1 */
   levels: Partial<Record<Level, number>>
   falseAlarm: number

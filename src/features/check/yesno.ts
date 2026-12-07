@@ -1,6 +1,6 @@
 import pseudowords from '@/data/pseudowords.json'
 import { db, getKV, setKV } from '@/db/db'
-import { LEVELS, type Level, type PlacementResult, type Word } from '@/data/types'
+import { LEVELS, type FilterBatch, type Level, type PlacementResult, type Word } from '@/data/types'
 import { FAST_PASS, FAST_SAMPLE } from '@/srs/scoreLevel'
 import { shuffle } from '@/lib/utils'
 import { introduceWord } from '@/srs/session'
@@ -104,6 +104,9 @@ export async function scorePlacement(answers: YesNoAnswer[], checks: MeaningChec
     estimatedWords,
     ...(checks.length ? { meaningCheck: { asked: checks.length, correct: checks.filter((c) => c.ok).length } } : {}),
   }
+  // 지난 빠른 거르기와 견주기: 이번에 수준이 낮아졌으면 그때 한꺼번에 뺀(아직 확인 안 한) 단어를 다시 거르기로 (12/8)
+  const reverted = await reconcileBatches(result)
+  if (reverted.length) result.reverted = reverted
   const history = await getKV<PlacementResult[]>('placements', [])
   await setKV('placements', [...history, result])
   return result
@@ -155,7 +158,20 @@ export interface FastLevelResult {
   passed: boolean
   /** 한꺼번에 아는 단어로 뺀 수 */
   bulk: number
+  /** 저장한 기록 id (db.batches) */
+  batchId?: string
 }
+
+/** 빠른 거르기 근거: 어휘량 재기(그 시각·수준별 정답률) 또는 예전 시험 점수 */
+export interface FastSource {
+  kind: 'placement' | 'scores'
+  label: string
+  at?: number
+  rates?: Partial<Record<Level, number>>
+}
+
+/** 어휘량을 다시 재서 정답률이 이 아래로 내려가면, 그 수준을 한꺼번에 뺀 기록을 되돌린다 (권할 때 85% 와 사이를 둠) */
+export const REVERT_BELOW = 0.75
 
 /** 수준마다 아직 안 거른 단어 수 */
 export async function screenableByLevel(): Promise<Partial<Record<Level, number>>> {
@@ -177,7 +193,7 @@ export async function buildFastScreening(levels: Level[], n = FAST_SAMPLE): Prom
  * 확인 카드가 한꺼번에 몰리지 않게 7개에 하나꼴만 뜻 확인 카드를 7~60일에 흩어 만들고, 나머지는 카드 없이 「아는 단어」로 둔다.
  * (확인에서 틀리면 그 단어는 다시 배울 단어로 돌아가고, 어휘 위치는 그 수준 확인 통과율로 다시 센다)
  */
-export async function applyFastBulk(answers: YesNoAnswer[], levels: Level[]): Promise<FastLevelResult[]> {
+export async function applyFastBulk(answers: YesNoAnswer[], levels: Level[], src?: FastSource): Promise<FastLevelResult[]> {
   const answered = new Set(answers.map((a) => a.item.word?.id).filter(Boolean))
   const now = Date.now()
   const out: FastLevelResult[] = []
@@ -185,6 +201,7 @@ export async function applyFastBulk(answers: YesNoAnswer[], levels: Level[]): Pr
     const mine = answers.filter((a) => a.item.word?.level === lv)
     const ok = mine.filter((a) => a.yes).length
     const passed = mine.length >= 15 && ok / mine.length >= FAST_PASS
+    const batchId = `fb-${now}-${lv}`
     let bulk = 0
     if (passed) {
       const rest = (await db.words.where('status').equals('new').toArray()).filter((w) => w.level === lv && screenable(w) && !answered.has(w.id))
@@ -192,13 +209,96 @@ export async function applyFastBulk(answers: YesNoAnswer[], levels: Level[]): Pr
         const w = rest[i]
         if (i % 7 === 0) await introduceWord(w, { asKnown: true, checkInDays: 7 + (Math.floor(i / 7) % 54), via: 'check' })
         else await db.words.update(w.id, { status: 'known', introducedAt: undefined, decision: { kind: 'known', at: now, via: 'check' } })
-        await db.words.update(w.id, { screened: { at: now, ok: true, bulk: true } })
+        await db.words.update(w.id, { screened: { at: now, ok: true, bulk: batchId } })
         bulk++
       }
     }
-    out.push({ level: lv, asked: mine.length, ok, passed, bulk })
+    // 기록 남기기 (통과 못 한 수준도 남겨서 언제 해 봤는지 보이게)
+    await db.batches.put({
+      id: batchId,
+      at: now,
+      level: lv,
+      source: src?.kind ?? 'scores',
+      sourceLabel: src?.label ?? '시험 점수',
+      ...(src?.at ? { sourceAt: src.at } : {}),
+      ...(src?.rates?.[lv] !== undefined ? { sourceRate: src.rates[lv] } : {}),
+      asked: mine.length,
+      ok,
+      passed,
+      words: bulk,
+      state: passed ? 'applied' : 'failed',
+    })
+    out.push({ level: lv, asked: mine.length, ok, passed, bulk, batchId })
   }
   return out
+}
+
+/** 빠른 거르기 기록 (최근 것부터) */
+export function listBatches(): Promise<FilterBatch[]> {
+  return db.batches.orderBy('at').reverse().toArray()
+}
+
+/** 기록 하나로 뺀 단어 중 아직 확인하지 않은 것을 거르기 전으로 되돌린다. 되돌린 수 */
+export async function revertBatch(id: string, reason: 'placement' | 'checks' | 'manual'): Promise<number> {
+  const b = await db.batches.get(id)
+  if (!b || b.state !== 'applied') return 0
+  const n = await revertWords((w) => w.screened?.bulk === id)
+  await db.batches.update(id, { state: 'reverted', revertedAt: Date.now(), revertReason: reason, revertedWords: n })
+  return n
+}
+
+/** 조건에 맞는(한꺼번에 뺐고 확인 전인) 아는 단어를 거르기 전으로. 아직 안 본 확인 카드는 지운다 */
+async function revertWords(match: (w: Word) => boolean): Promise<number> {
+  const ws = (await db.words.where('status').equals('known').toArray()).filter((w) => match(w) && !w.decision?.check)
+  await db.transaction('rw', db.words, db.cards, async () => {
+    for (const w of ws) {
+      const cards = await db.cards.where('wordId').equals(w.id).toArray()
+      const fresh = cards.filter((c) => !c.fsrs.reps)
+      if (fresh.length) await db.cards.bulkDelete(fresh.map((c) => c.id))
+      await db.words.update(w.id, { status: 'new', decision: undefined, screened: undefined, introducedAt: undefined })
+    }
+  })
+  return ws.length
+}
+
+/**
+ * 어휘량 재기마다: 적용 중인 기록의 수준이 이번 재기에서 REVERT_BELOW 아래로 내려갔으면 그 기록을 되돌린다.
+ * (확인 카드로 이미 맞힌 단어는 그대로 아는 단어)
+ */
+export async function reconcileBatches(p: PlacementResult): Promise<{ level: Level; words: number; rate: number }[]> {
+  const applied = await db.batches.where('state').equals('applied').toArray()
+  const out: { level: Level; words: number; rate: number }[] = []
+  for (const b of applied) {
+    const rate = p.levels[b.level]
+    if (rate === undefined || rate >= REVERT_BELOW) continue
+    const n = await revertBatch(b.id, 'placement')
+    const prev = out.find((x) => x.level === b.level)
+    if (prev) prev.words += n
+    else out.push({ level: b.level, words: n, rate })
+  }
+  // 12/8 전 기록(표시만 true)도 그 수준이면 같이
+  for (const lv of LEVELS) {
+    const rate = p.levels[lv]
+    if (rate === undefined || rate >= REVERT_BELOW) continue
+    const n = await revertWords((w) => w.level === lv && w.screened?.bulk === true)
+    if (!n) continue
+    const prev = out.find((x) => x.level === lv)
+    if (prev) prev.words += n
+    else out.push({ level: lv, words: n, rate })
+  }
+  return out
+}
+
+/**
+ * 이 수준에 빠른 거르기를 권해도 되나: 되돌린 기록이 있으면, 그 뒤에 잰 어휘량 재기로만 다시 권한다
+ * (같은 근거로 같은 일을 되풀이하지 않게)
+ */
+export async function fastAllowed(level: Level, src: FastSource): Promise<boolean> {
+  const reverted = (await db.batches.where('level').equals(level).toArray()).filter((b) => b.state === 'reverted')
+  const legacy = (await getKV<(Level | { level: Level; at: number })[]>('fastReopened', [])).map((x) => (typeof x === 'string' ? { level: x, at: 0 } : x)).filter((x) => x.level === level)
+  const last = Math.max(0, ...reverted.map((b) => b.revertedAt ?? 0), ...legacy.map((x) => x.at))
+  if (!reverted.length && !legacy.length) return true
+  return src.kind === 'placement' && (src.at ?? 0) > last
 }
 
 /* ---------- 빠른 거르기 감시 (12/7): 한꺼번에 뺀 단어의 확인 결과가 나쁘면 다시 거르기로 ---------- */
@@ -235,20 +335,15 @@ export async function bulkWatch(): Promise<BulkWatch[]> {
  * 그 수준에서 한꺼번에 뺐고 아직 확인하지 않은 단어를 거르기 전으로 되돌린다 (다시 하나씩 거르기).
  * 아직 한 번도 안 본 확인 카드는 지운다. 이미 확인한 단어는 결과대로 둔다
  */
-export async function reopenBulkLevel(level: Level): Promise<number> {
-  const ws = (await db.words.where('status').equals('known').toArray()).filter((w) => w.level === level && w.screened?.bulk && !w.decision?.check)
-  await db.transaction('rw', db.words, db.cards, async () => {
-    for (const w of ws) {
-      const cards = await db.cards.where('wordId').equals(w.id).toArray()
-      const fresh = cards.filter((c) => !c.fsrs.reps)
-      if (fresh.length) await db.cards.bulkDelete(fresh.map((c) => c.id))
-      await db.words.update(w.id, { status: 'new', decision: undefined, screened: undefined, introducedAt: undefined })
-    }
-  })
-  // 한 번 되돌린 수준은 빠른 거르기를 다시 권하지 않는다 (같은 일을 되풀이하지 않게)
-  const reopened = await getKV<Level[]>('fastReopened', [])
-  if (!reopened.includes(level)) await setKV('fastReopened', [...reopened, level])
-  return ws.length
+export async function reopenBulkLevel(level: Level, reason: 'checks' | 'manual' = 'checks'): Promise<number> {
+  // 그 수준의 적용 중 기록을 모두 되돌리고, 12/8 전 표시(true)만 있는 단어도 같이
+  let n = 0
+  for (const b of (await db.batches.where('level').equals(level).toArray()).filter((x) => x.state === 'applied')) n += await revertBatch(b.id, reason)
+  n += await revertWords((w) => w.level === level && w.screened?.bulk === true)
+  // 되돌린 때를 남긴다: 그 뒤의 어휘량 재기로만 다시 권한다 (fastAllowed)
+  const reopened = (await getKV<(Level | { level: Level; at: number })[]>('fastReopened', [])).map((x) => (typeof x === 'string' ? { level: x, at: 0 } : x))
+  await setKV('fastReopened', [...reopened.filter((x) => x.level !== level), { level, at: Date.now() }])
+  return n
 }
 
 /** 1차 분류가: 거른 수 / 거를 수 있는 전체, 먼저 외울 단어(아직 안 배움) 수 */
