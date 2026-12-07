@@ -3,7 +3,7 @@ import { Directory, Encoding, Filesystem } from '@capacitor/filesystem'
 import { Share } from '@capacitor/share'
 import Dexie from 'dexie'
 import { db, getKV, setKV, type KV } from '@/db/db'
-import type { CardRow, LogRow, Word } from '@/data/types'
+import type { CardRow, FilterBatch, LogRow, Word } from '@/data/types'
 
 /*
  * 학습 기록 백업 (세 겹)
@@ -30,6 +30,8 @@ export interface BackupFile {
   cards: CardRow[]
   logs: LogRow[]
   kv: KV[]
+  /** 빠른 거르기 기록 (12/8 부터, 예전 백업엔 없음) */
+  batches?: FilterBatch[]
 }
 
 export interface BackupSummary {
@@ -52,8 +54,8 @@ function stampTime(d = new Date()) {
 }
 
 export async function snapshot(): Promise<BackupFile> {
-  return db.transaction('r', db.words, db.cards, db.logs, db.kv, async () => {
-    const [words, cards, logs, kv] = await Promise.all([db.words.toArray(), db.cards.toArray(), db.logs.toArray(), db.kv.toArray()])
+  return db.transaction('r', db.words, db.cards, db.logs, db.kv, db.batches, async () => {
+    const [words, cards, logs, kv, batches] = await Promise.all([db.words.toArray(), db.cards.toArray(), db.logs.toArray(), db.kv.toArray(), db.batches.toArray()])
     return {
       app: APP_ID,
       version: BACKUP_VERSION,
@@ -63,6 +65,7 @@ export async function snapshot(): Promise<BackupFile> {
       cards,
       logs,
       kv,
+      batches,
     }
   })
 }
@@ -110,12 +113,13 @@ function reviveCards(cards: CardRow[]): CardRow[] {
 /** 복원: 지금 상태를 먼저 따로 저장해 두고 전부 바꾼다 */
 export async function restore(b: BackupFile): Promise<void> {
   await autoBackup('before-restore')
-  await db.transaction('rw', db.words, db.cards, db.logs, db.kv, async () => {
-    await Promise.all([db.words.clear(), db.cards.clear(), db.logs.clear(), db.kv.clear()])
+  await db.transaction('rw', db.words, db.cards, db.logs, db.kv, db.batches, async () => {
+    await Promise.all([db.words.clear(), db.cards.clear(), db.logs.clear(), db.kv.clear(), db.batches.clear()])
     await db.words.bulkAdd(b.words)
     await db.cards.bulkAdd(reviveCards(b.cards))
     await db.logs.bulkAdd(b.logs)
     await db.kv.bulkAdd(b.kv)
+    if (b.batches?.length) await db.batches.bulkAdd(b.batches)
   })
   await setKV('lastRestoreAt', Date.now())
 }

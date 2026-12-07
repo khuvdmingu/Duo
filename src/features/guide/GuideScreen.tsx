@@ -12,7 +12,10 @@ import { lines } from '@/components/Lines'
  */
 export function GuideScreen({ onExit }: { onExit: () => void }) {
   // 설정 화면의 스크롤 위치를 이어받지 않게 맨 위부터
-  useEffect(() => window.scrollTo(0, 0), [])
+  // 중괄호로 감싸 아무것도 돌려주지 않게: 요즘 크롬·웹뷰는 scrollTo 가 Promise 를 돌려줘서, 그대로 두면 React 가 정리 함수로 착각해 화면을 닫을 때 앱이 멈춘다 (12/8 빈 화면)
+  useEffect(() => {
+    window.scrollTo(0, 0)
+  }, [])
   return (
     <div className="flex min-h-full flex-col">
       <TopBar title="학습 알고리즘 알아보기" onBack={onExit} />

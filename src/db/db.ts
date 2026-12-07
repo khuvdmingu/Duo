@@ -1,5 +1,5 @@
 import Dexie, { type Table } from 'dexie'
-import type { CardRow, LogRow, Word } from '@/data/types'
+import type { CardRow, FilterBatch, LogRow, Word } from '@/data/types'
 
 export interface KV {
   key: string
@@ -11,6 +11,7 @@ class DuoDB extends Dexie {
   cards!: Table<CardRow, string>
   logs!: Table<LogRow, number>
   kv!: Table<KV, string>
+  batches!: Table<FilterBatch, string>
 
   constructor() {
     super('duo-vocab')
@@ -23,6 +24,10 @@ class DuoDB extends Dexie {
     // v2: 품사·태그로 찾을 수 있게 색인 추가 (기존 기록은 그대로)
     this.version(2).stores({
       words: 'id, lemma, status, priority, level, source, introducedAt, pos, *tags',
+    })
+    // v3 (12/8): 빠른 거르기 기록 — 수준을 한꺼번에 거른 한 번씩 (재기로 수준이 낮아지면 이 기록으로 되돌린다)
+    this.version(3).stores({
+      batches: 'id, at, level, state',
     })
   }
 }
