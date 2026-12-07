@@ -39,6 +39,19 @@ export function ReadingScreen({ onExit, startId }: { onExit: () => void; startId
   const [done, setDone] = useState<Done>({})
   const [open, setOpen] = useState<string | null>(startId ?? null)
   const [mode, setMode] = useState<'read' | 'quiz'>('read')
+  // 거르기 (12/7): 수준·주제는 여러 개 같이 고르기, 안 읽은 것만
+  const [lvSel, setLvSel] = useState<Set<string>>(new Set())
+  const [topicSel, setTopicSel] = useState<Set<string>>(new Set())
+  const [unreadOnly, setUnreadOnly] = useState(false)
+  const levelsIn = useMemo(() => [...new Set(READINGS.map((x) => x.level))].sort(), [])
+  const topicsIn = useMemo(() => [...new Set(READINGS.map((x) => x.topic))], [])
+  const toggleIn = (set: Set<string>, v: string) => {
+    const n = new Set(set)
+    if (n.has(v)) n.delete(v)
+    else n.add(v)
+    return n
+  }
+  const shown = READINGS.filter((x) => (!lvSel.size || lvSel.has(x.level)) && (!topicSel.size || topicSel.has(x.topic)) && (!unreadOnly || !done[x.id]))
 
   useEffect(() => {
     void readingProgress().then(setDone)
@@ -70,8 +83,41 @@ export function ReadingScreen({ onExit, startId }: { onExit: () => void; startId
         <p className="text-[13px] leading-5 text-muted-foreground">
           {lines('신기하지만 사실인 이야기예요. 문장을 누르면 끊어 읽기와 해석이 나와요. 다 읽으면 DET 형식 문제를 세 개 풀어요.')}
         </p>
+        {/* 수준·주제로 거르기 (여러 개 같이 고를 수 있어요) */}
+        <div className="flex flex-col gap-2">
+          <div className="flex flex-wrap gap-2">
+            {levelsIn.map((lv) => (
+              <button
+                key={lv}
+                onClick={() => setLvSel(toggleIn(lvSel, lv))}
+                className={cn('h-9 rounded-full border px-4 text-sm', lvSel.has(lv) ? 'border-primary bg-secondary font-semibold text-secondary-foreground' : 'text-muted-foreground')}
+              >
+                {lv} <span className="tabular-nums opacity-70">{READINGS.filter((x) => x.level === lv).length}</span>
+              </button>
+            ))}
+            <button
+              onClick={() => setUnreadOnly(!unreadOnly)}
+              className={cn('h-9 rounded-full border px-4 text-sm', unreadOnly ? 'border-primary bg-secondary font-semibold text-secondary-foreground' : 'text-muted-foreground')}
+            >
+              안 읽은 것만
+            </button>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            {topicsIn.map((t) => (
+              <button
+                key={t}
+                onClick={() => setTopicSel(toggleIn(topicSel, t))}
+                className={cn('h-8 rounded-full border px-3 text-[13px]', topicSel.has(t) ? 'border-primary bg-secondary font-semibold text-secondary-foreground' : 'text-muted-foreground')}
+              >
+                {t}
+              </button>
+            ))}
+          </div>
+          {(lvSel.size > 0 || topicSel.size > 0 || unreadOnly) && <p className="text-[12px] text-muted-foreground">{shown.length}개 보여요</p>}
+        </div>
         <ul className="flex flex-col gap-2">
-          {READINGS.map((x) => {
+          {shown.length === 0 && <li className="py-8 text-center text-sm text-muted-foreground">고른 조건에 맞는 지문이 없어요.</li>}
+          {shown.map((x) => {
             const d = done[x.id]
             return (
               <li key={x.id}>
