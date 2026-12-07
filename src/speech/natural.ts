@@ -10,9 +10,15 @@ import { audioKey } from './audioKey'
 const BASE = import.meta.env.BASE_URL
 type Kind = 'w' | 's' | 'wm' | 'sm'
 let index: Record<Kind, Set<string>> | null = null
-/** 발음 목소리 (12/7): female = 여자(af_heart), male = 남자(am_michael), mix = 글마다 번갈아. 없는 쪽은 다른 목소리로 */
+/**
+ * 발음 목소리 (12/7): female = 여자(af_heart), male = 남자(am_michael), mix = 번갈아(기본). 없는 쪽은 다른 목소리로.
+ * 번갈아는 같은 단어도 들을 때마다, 날마다 목소리가 바뀐다 — 여러 화자로 들어야 처음 듣는 목소리도 잘 알아듣는다
+ * (여러 화자 발음 훈련 HVPT). DET 듣기도 문제마다 목소리가 다르다
+ */
 export type VoiceGender = 'female' | 'male' | 'mix'
-let gender: VoiceGender = 'female'
+let gender: VoiceGender = 'mix'
+/** 이번에 앱을 켠 뒤 글마다 몇 번 들었나 (번갈아에서 다음 목소리를 고르는 데 쓴다) */
+const plays = new Map<string, number>()
 export function setVoiceGender(g: VoiceGender) {
   gender = g
 }
@@ -35,8 +41,14 @@ function loadIndex(): Promise<void> {
 export async function naturalUrl(text: string): Promise<string | null> {
   await loadIndex()
   const k = audioKey(text)
-  // 번갈아: 글마다 정해진 쪽 (같은 글은 늘 같은 목소리)
-  const male = gender === 'male' || (gender === 'mix' && parseInt(k.slice(-1), 16) % 2 === 1)
+  // 번갈아: 글(해시 끝자리) + 날짜 + 이번에 들은 횟수로 → 같은 단어도 들을 때마다·날마다 바뀐다
+  let male = gender === 'male'
+  if (gender === 'mix') {
+    const n = plays.get(k) ?? 0
+    plays.set(k, n + 1)
+    const day = Math.floor((Date.now() - new Date().getTimezoneOffset() * 60_000) / 86_400_000)
+    male = (parseInt(k.slice(-1), 16) + day + n) % 2 === 1
+  }
   const order: Kind[] = male ? ['wm', 'sm', 'w', 's'] : ['w', 's', 'wm', 'sm']
   for (const kind of order) if (index![kind].has(k)) return `${BASE}audio/${kind}/${k}.ogg`
   return null

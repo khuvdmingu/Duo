@@ -9,7 +9,7 @@ export function applyAudioSettings(s: Settings) {
   speaker.configure({ accent: s.accent ?? 'us', volume: s.voiceVolume ?? 1 })
   speaker.setVoice(s.voiceName)
   setNatural(s.naturalVoice !== false)
-  setVoiceGender(s.voiceGender ?? 'female')
+  setVoiceGender(s.voiceGender ?? 'mix')
   bgmConfigure({ mode: s.bgm ?? 'auto', volume: s.bgmVolume ?? 0.3, muted: !!s.muted })
   setMuted(!!s.muted)
   setSfxVolume(s.sfxVolume ?? 1)
