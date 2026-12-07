@@ -82,7 +82,7 @@ export interface Word {
    * decision 과 따로 두는 건, 아직 배우지 않은 단어를 「외운 단어」 수에 넣지 않기 위해서
    */
   /** at = 언제(날짜·시각), ms = 뜻을 떠올려 답하기까지 걸린 시간 */
-  screened?: { at: number; ok: boolean; ms?: number }
+  screened?: { at: number; ok: boolean; ms?: number; bulk?: boolean }
   /** 작을수록 먼저 나온다. 직접 넣은 단어는 음수로 맨 앞 */
   priority: number
   addedAt: number
@@ -202,6 +202,11 @@ export interface Settings {
    * 내 어휘 위치 계산의 바탕이 되고, 새 단어를 어느 수준부터 꺼낼지 정한다
    */
   myGrade?: string
+  /**
+   * 예전에 본 시험 점수 (12/7): 실력 모델·어휘 위치의 출발값과 「빠른 거르기」에 쓴다 (srs/scoreLevel.ts).
+   * det = 그냥 봤을 때, detBest = 최고점, *At = 'YYYY-MM'
+   */
+  testScores?: { det?: number; detBest?: number; detAt?: string; toeic?: number; toeicAt?: string }
   /** 내 기록으로 새 단어 순서 맞추기 (srs/model.ts) — 기본 켬 */
   adaptive?: boolean
   /** 홈에서 내 어휘 위치(점수·상위 %) 숨기기. 공부·거르기 끝 화면의 점수 변화는 그대로 보인다 */

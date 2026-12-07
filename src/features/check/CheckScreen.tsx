@@ -17,6 +17,9 @@ import { LEVELS, type PlacementResult } from '@/data/types'
 import { getSettings, introduceWord, restoreSnapshot, takeSnapshot, type UndoSnapshot } from '@/srs/session'
 import {
   TIME_LIMIT_MS,
+  applyFastBulk,
+  buildFastScreening,
+  screenableByLevel,
   autoScreenBatch,
   recordScreenPace,
   buildPlacement,
@@ -29,6 +32,8 @@ import {
 } from './yesno'
 import { fitWord } from '@/lib/fitWord'
 import { KiwiStage } from '@/components/KiwiStage'
+import { FAST_PASS, FAST_SAMPLE, fastScreenLevels, scoreEstimate } from '@/srs/scoreLevel'
+import type { Level } from '@/data/types'
 import { db, getKV, setKV } from '@/db/db'
 import { Input } from '@/components/ui/input'
 import { cn } from '@/lib/utils'
@@ -99,6 +104,9 @@ export function CheckScreen({ mode, onExit, onDecisions }: { mode: Mode; onExit:
   const [customText, setCustomText] = useState('')
   // 시작 화면에 1차 분류 진행 (거르기)
   const [prog, setProg] = useState<{ done: number; left: number; toLearn: number } | null>(null)
+  // 빠른 거르기 (시험 점수로 거의 다 알 수준을 표본 확인 → 한꺼번에)
+  const [fastOffer, setFastOffer] = useState<{ levels: Level[]; left: number; from: string } | null>(null)
+  const [fast, setFast] = useState<Level[] | null>(null)
   const countOf = (b: 'auto' | number, p = pace) => (b === 'auto' ? autoScreenBatch(p) : b)
   const chooseBatch = async (b: 'auto' | number) => {
     setBatch(b)
@@ -118,6 +126,12 @@ export function CheckScreen({ mode, onExit, onDecisions }: { mode: Mode; onExit:
       setBatch(b)
       setPace(p)
       if (mode === 'screening') void screeningProgress().then((x) => !stale && setProg(x))
+      const est = mode === 'screening' ? scoreEstimate(s.testScores) : null
+      if (est) {
+        const counts = await screenableByLevel()
+        const levels = fastScreenLevels(est.words).filter((lv) => (counts[lv] ?? 0) > FAST_SAMPLE)
+        if (!stale && levels.length) setFastOffer({ levels, left: levels.reduce((n, lv) => n + (counts[lv] ?? 0), 0), from: est.from.join(' · ') })
+      }
       if (typeof b === 'number' && ![20, 50, 100, 200].includes(b)) setCustomText(String(b))
       setInputStyle(s.inputStyle)
       setBuddyPos(s.buddyPos ?? 'top')
@@ -154,13 +168,13 @@ export function CheckScreen({ mode, onExit, onDecisions }: { mode: Mode; onExit:
         mode === 'placement'
           ? await scorePlacement(all, checks)
           : // 이미 하나씩 저장했으니 개수만 센다
-            { known: all.filter((a) => a.yes).length, unknown: all.filter((a) => !a.yes).length, falseAlarm: 0, checkInDays: SCREEN_CHECK_DAYS, progress: await screeningProgress() }
+            { known: all.filter((a) => a.yes).length, unknown: all.filter((a) => !a.yes).length, falseAlarm: 0, checkInDays: SCREEN_CHECK_DAYS, ...(fast ? { fast: await applyFastBulk(all, fast) } : {}), progress: await screeningProgress() }
       if (mode === 'screening') await recordScreenPace(all.map((a) => a.ms))
       setRank({ before: rankBefore.current, after: await computeRank() })
       if (mode === 'placement') setPlacement(result as PlacementResult)
       else setScreening(result as ScreeningResult)
     },
-    [mode],
+    [mode, fast],
   )
 
   const answer = useCallback(
@@ -263,6 +277,25 @@ export function CheckScreen({ mode, onExit, onDecisions }: { mode: Mode; onExit:
           {/* 내 캐릭터가 한마디 */}
           <KiwiStage count={1} mood="joy" height={104} say={copy.say} className="-mb-1 w-full" />
           <p className="text-[15px] leading-relaxed font-semibold whitespace-pre-line">{copy.lead}</p>
+          {selfGrade && fastOffer && (
+            <div className="flex flex-col gap-2 rounded-lg border border-primary/50 bg-secondary/40 px-4 py-3 text-[14px]">
+              <span className="font-semibold">⚡ 점수로 빠르게 거르기</span>
+              <span className="text-[13px] leading-5 text-muted-foreground">
+                {fastOffer.from} 점수로 보면 {fastOffer.levels.join('·')} 수준은 거의 다 알 거예요. 수준마다 {FAST_SAMPLE}개만 확인하고, {Math.round(FAST_PASS * 100)}% 넘게 맞으면 나머지 {fastOffer.left.toLocaleString()}개를 한꺼번에 아는 단어로 빼요.
+                <br />그중 일부는 1주~2달 사이에 뜻 카드로 다시 확인해요.
+              </span>
+              <Button
+                size="lg"
+                onClick={async () => {
+                  setItems(await buildFastScreening(fastOffer.levels))
+                  setFast(fastOffer.levels)
+                  setStarted(true)
+                }}
+              >
+                빠르게 거르기 ({fastOffer.levels.length * FAST_SAMPLE}개 확인)
+              </Button>
+            </div>
+          )}
           {selfGrade && prog && (
             <div className="flex flex-col gap-2 rounded-lg border bg-card px-4 py-3 text-[14px]">
               <div className="flex items-baseline justify-between">
@@ -487,6 +520,17 @@ function ScreeningDone({ r, rank, onExit, onDecisions }: { r: ScreeningResult; r
           <br />
           틀리거나 모른 단어 <b>{r.unknown}</b>개는 「먼저 외울 단어」로 표시했어요. 새 단어를 배울 때 이 단어부터 나와요.
         </p>
+        {r.fast && r.fast.length > 0 && (
+          <div className="flex flex-col gap-1.5 rounded-lg border bg-card px-4 py-3 text-[14px]">
+            <span className="font-semibold">⚡ 빠른 거르기</span>
+            {r.fast.map((f) => (
+              <span key={f.level} className="text-[13px] leading-5">
+                <b>{f.level}</b> {f.asked}개 중 {f.ok}개 맞음 →{' '}
+                {f.passed ? <span className="text-success">나머지 {f.bulk.toLocaleString()}개를 아는 단어로 뺐어요</span> : <span className="text-muted-foreground">90%가 안 돼서 하나씩 거르기로 남겨요</span>}
+              </span>
+            ))}
+          </div>
+        )}
         {r.progress && (
           <div className="flex flex-col gap-2 rounded-lg border bg-card px-4 py-3 text-[14px]">
             <div className="flex items-baseline justify-between">

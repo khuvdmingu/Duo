@@ -1,0 +1,112 @@
+/*
+ * 시험 점수로 어휘 출발점 잡기 (12/7)
+ * - DET → 어휘량: rank.ts 의 「어휘량 → 비슷한 DET 점수」(CEFR 경계를 이은 선)를 거꾸로
+ *   DET ↔ CEFR: B1 60–95 · B2 100–125 · C1 130–150 · C2 155–160 (DET 공식 대응)
+ * - TOEIC L&R → CEFR (ETS 대응표 최소 점수): A1 120 · A2 225 · B1 550 · B2 785 · C1 945
+ *   → 그 구간 안 위치로 Milton & Alexiou 수준별 어휘량(B1 2750–3250, B2 3250–3750, C1 3750–4500)에 맞춘다
+ * - 오래된 점수일수록 덜 믿는다: 무게 = 1 / (1 + 지난 해)
+ * - 점수만으로 단어를 바로 빼지 않는다. 「거의 다 알 수준」을 골라 빠른 거르기(표본 확인)에 쓴다
+ */
+import type { Level, Settings } from '@/data/types'
+
+export type TestScores = NonNullable<Settings['testScores']>
+
+const DET_TO_VOCAB: [number, number][] = [
+  [10, 1000],
+  [60, 2750],
+  [97.5, 3250],
+  [127.5, 3750],
+  [152.5, 4500],
+  [160, 5000],
+]
+const TOEIC_TO_VOCAB: [number, number][] = [
+  [120, 1000],
+  [225, 1500],
+  [550, 2750],
+  [785, 3250],
+  [945, 3750],
+  [990, 4100],
+]
+
+function lerp(points: [number, number][], x: number): number {
+  if (x <= points[0][0]) return points[0][1]
+  for (let i = 1; i < points.length; i++) {
+    const [x0, y0] = points[i - 1]
+    const [x1, y1] = points[i]
+    if (x <= x1) return y0 + ((x - x0) / (x1 - x0)) * (y1 - y0)
+  }
+  return points[points.length - 1][1]
+}
+
+/** 'YYYY-MM' → 지금까지 지난 해 (없으면 1년으로 본다) */
+function yearsAgo(ym?: string, now = new Date()): number {
+  if (!ym) return 1
+  const [y, m] = ym.split('-').map(Number)
+  if (!y) return 1
+  return Math.max(0, (now.getFullYear() - y) + (now.getMonth() + 1 - (m || 1)) / 12)
+}
+
+export interface ScoreEstimate {
+  /** 5,000 기준 어휘량 */
+  words: number
+  /** 믿는 정도 0~1 (점수가 오래될수록 작다) */
+  weight: number
+  /** 어디서 왔나 (화면 설명용) */
+  from: string[]
+}
+
+export function scoreEstimate(t: TestScores | undefined, now = new Date()): ScoreEstimate | null {
+  if (!t) return null
+  const parts: { v: number; w: number; label: string }[] = []
+  // DET: 평소 점수와 최고 점수가 둘 다 있으면 가운데 (유형 공부로 오른 몫은 어휘가 아닐 수 있다)
+  const dets = [t.det, t.detBest].filter((x): x is number => typeof x === 'number' && x >= 10 && x <= 160)
+  if (dets.length) {
+    const d = dets.reduce((a, b) => a + b, 0) / dets.length
+    parts.push({ v: lerp(DET_TO_VOCAB, d), w: 1 / (1 + yearsAgo(t.detAt, now)), label: `DET ${dets.join('·')}` })
+  }
+  if (typeof t.toeic === 'number' && t.toeic >= 10 && t.toeic <= 990) parts.push({ v: lerp(TOEIC_TO_VOCAB, t.toeic), w: 0.8 / (1 + yearsAgo(t.toeicAt, now)), label: `TOEIC ${t.toeic}` })
+  if (!parts.length) return null
+  const wsum = parts.reduce((s, p) => s + p.w, 0)
+  return { words: Math.round(parts.reduce((s, p) => s + p.v * p.w, 0) / wsum), weight: Math.min(1, wsum), from: parts.map((p) => p.label) }
+}
+
+/** Oxford 수준별 단어 수 (A1 부터 차례로 채워 간다고 본다) */
+const LEVEL_SIZE: [Level, number][] = [
+  ['A1', 902],
+  ['A2', 871],
+  ['B1', 808],
+  ['B2', 1428],
+  ['C1', 1313],
+]
+
+/**
+ * 어휘량 → 수준별 아는 비율. 쉬운 수준부터 차례로 채운다고 보고, 경계는 조금 무르게
+ * (실력 모델 출발값·어휘 위치에서 근거 없는 단어의 비율로 쓴다)
+ */
+export function levelRatesOf(words: number): Partial<Record<Level, number>> {
+  const total = LEVEL_SIZE.reduce((s, [, n]) => s + n, 0)
+  let left = (words * total) / 5000
+  const out: Partial<Record<Level, number>> = {}
+  for (const [lv, n] of LEVEL_SIZE) {
+    const r = Math.max(0, Math.min(1, left / n))
+    out[lv] = 0.05 + 0.9 * r
+    left -= n
+  }
+  return out
+}
+
+/** 빠른 거르기 대상: 어휘량으로 보면 거의 다 알 수준 (쉬운 쪽부터 꽉 찬 수준) */
+export function fastScreenLevels(words: number): Level[] {
+  const total = LEVEL_SIZE.reduce((s, [, n]) => s + n, 0)
+  let left = (words * total) / 5000
+  const out: Level[] = []
+  for (const [lv, n] of LEVEL_SIZE) {
+    if (left >= n) out.push(lv)
+    left -= n
+  }
+  return out
+}
+
+/** 표본 확인 규칙: 수준마다 20개, 90% 넘게 맞으면 그 수준 나머지를 한꺼번에 아는 단어로 */
+export const FAST_SAMPLE = 20
+export const FAST_PASS = 0.9

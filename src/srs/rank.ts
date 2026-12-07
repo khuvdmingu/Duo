@@ -1,6 +1,7 @@
 import { db, getKV, setKV } from '@/db/db'
 import { DEFAULT_SETTINGS, type Level, type PlacementResult, type Settings, type Word } from '@/data/types'
 import { knowProb, learnerModel } from './model'
+import { levelRatesOf, scoreEstimate } from './scoreLevel'
 import { schedulerPromise, type SchedCard } from './scheduler'
 import { dayKey } from './streak'
 import { gradeMidWords, gradeOf } from './grades'
@@ -18,7 +19,7 @@ import { gradeMidWords, gradeOf } from './grades'
  * 계산 (12/7 고도화 — IRT 기대 점수 τ(θ)=ΣP_i(θ) 와 같은 생각)
  * 1. 추정 어휘량 = 단어마다 「지금 알 확률」 p_i 의 합, 5,000 기준으로 맞춤
  *    - 뜻 카드를 복습한 적 있음 → FSRS-7 기억 곡선의 지금 떠올릴 확률 (스케줄러와 같은 식)
- *    - 「알아요」로 뺐고 아직 확인 전 → 그 수준에서 확인을 통과한 비율 (맞힘+1)/(물음+2)
+ *    - 「알아요」로 뺐고 아직 확인 전 → 그 수준에서 확인을 통과한 비율 (맞힘+9)/(물음+10), 확인 전엔 90%
  *    - 「외울게요」로 골랐는데 아직 복습 전 · 거르기에서 「모름」 → 낮게 (0.08)
  *    - 근거가 없는 단어 → 실력 모델(θ, 기록 30개 넘으면)의 알 확률, 아니면 어휘량 재기의 수준별 비율
  *    → 복습하면 오르고, 거르면 조금씩 내려간다. 거르기로 단어를 훑을수록 추정이 아니라 셈이 된다
@@ -168,8 +169,11 @@ export async function computeRank(): Promise<Rank> {
   const raw = await getKV<Partial<Settings>>('settings', {})
   const model = await learnerModel({ ...DEFAULT_SETTINGS, ...raw } as Settings)
   const recall = await recallNow()
+  // 예전 시험 점수로 본 수준별 아는 비율 (어휘량 재기·실력 모델이 없을 때의 출발값)
+  const scoreEst = scoreEstimate((raw as Settings).testScores)
+  const scoreRates = scoreEst ? levelRatesOf(scoreEst.words) : null
 
-  // 「알아요」 단어의 확인 통과율: 수준마다 3개 넘게 확인했으면 그 수준, 아니면 전체 (라플라스)
+  // 「알아요」 단어의 확인 통과율: 수준마다 3개 넘게 확인했으면 그 수준, 아니면 전체
   const pass = new Map<string, [number, number]>()
   for (const w of words) {
     if (!w.decision?.check) continue
@@ -182,7 +186,8 @@ export async function computeRank(): Promise<Rank> {
   }
   const passRate = (lv: Level) => {
     const [ok, n] = (pass.get(lv)?.[1] ?? 0) >= 3 ? pass.get(lv)! : pass.get('all') ?? [0, 0]
-    return (ok + 1) / (n + 2)
+    // 확인 전 기본값 90% (베타 사전 9:1) — 확인이 쌓이면 실제 통과율로 (12/7: 빠른 거르기로 한꺼번에 뺀 단어가 50%로 깎이던 문제)
+    return (ok + 9) / (n + 10)
   }
 
   const learnt = (w: Word) => w.decision?.kind === 'learn' || (w.status === 'learning' && !w.decision)
@@ -200,7 +205,7 @@ export async function computeRank(): Promise<Rank> {
     else if (learnt(w) || w.screened?.ok === false) p = UNKNOWN_P
     if (p === null) {
       // 근거 없는 단어: 실력 모델 → 어휘량 재기 → 0 (아는 단어만 센다)
-      p = model.ready ? knowProb(model, w) : (last?.levels[w.level as Level] ?? 0)
+      p = model.ready ? knowProb(model, w) : (last?.levels[w.level as Level] ?? scoreRates?.[w.level as Level] ?? 0)
       const x = noEv.get(w.level!) ?? { n: 0, p: 0 }
       x.n++
       x.p += p
@@ -249,7 +254,7 @@ export async function computeRank(): Promise<Rank> {
     top,
     topExact,
     place: topExact === null ? null : Math.max(1, Math.round(topExact * 10)),
-    measured: !!last || model.ready || mid !== null,
+    measured: !!last || model.ready || mid !== null || !!scoreEst,
     manual: mid !== null ? myGrade : undefined,
     sinceCheck: last ? Math.floor((Date.now() - last.at) / 86_400_000) : null,
     checkDue: !!last && Date.now() - last.at >= CHECK_EVERY_DAYS * 86_400_000,

@@ -2,6 +2,7 @@ import { db, getKV } from '@/db/db'
 import type { Level, LogRow, PlacementResult, Settings, Word } from '@/data/types'
 import { slotOfTime } from '@/lib/slots'
 import { studyLevelOfGrade } from './grades'
+import { levelRatesOf, scoreEstimate } from './scoreLevel'
 import tagDefs from '../../data/lexicon/tags.json'
 
 /*
@@ -122,6 +123,9 @@ export async function buildModel(settings: Settings): Promise<LearnerModel> {
   // 어휘량 재기 (가장 최근 한 번): 수준별 비율
   const last = placements.at(-1)
   if (last) for (const [lv, r] of Object.entries(last.levels) as [Level, number][]) obs.push({ b: LEVEL_B[lv], ks: [], y: r, wt: 6 })
+  // 예전 시험 점수 (DET·TOEIC): 수준별 아는 비율을 출발값으로 (오래된 점수일수록 가볍게) — 12/7
+  const est = scoreEstimate(settings.testScores)
+  if (est) for (const [lv, r] of Object.entries(levelRatesOf(est.words)) as [Level, number][]) obs.push({ b: LEVEL_B[lv], ks: [], y: r, wt: 3 * est.weight })
 
   // 사전값: 직접 정한 내 수준 > 어휘량 재기 시작 수준 > B1
   const lv0 = (settings.myGrade && studyLevelOfGrade(settings.myGrade)) || last?.startLevel || 'B1'
