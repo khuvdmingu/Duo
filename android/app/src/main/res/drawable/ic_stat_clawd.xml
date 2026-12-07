@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 알림 줄 아이콘: Clawd 픽셀 실루엣 (몸 12x8, 팔, 다리 넷, 눈은 뚫음). 앱 아이콘을 Clawd 로 고르면 쓴다 -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="20"
+    android:viewportHeight="20">
+  <path
+      android:fillColor="#FFFFFFFF"
+      android:fillType="evenOdd"
+      android:pathData="M4,4h12v8h-12z M6,6h1v2h-1z M13,6h1v2h-1z" />
+  <path
+      android:fillColor="#FFFFFFFF"
+      android:pathData="M2,8h2v2h-2z M16,8h2v2h-2z M5,12h1v2h-1z M7,12h1v2h-1z M12,12h1v2h-1z M14,12h1v2h-1z" />
+</vector>
