@@ -45,6 +45,8 @@ export interface Word {
   /** 나머지 뜻, 많이 쓰이는 순서. 품사가 다르면 pos 를 따로 적는다 */
   moreSenses?: { ko: string; pos?: string }[]
   examples: Example[]
+  /** 퀴즈 전용 문장: 빈칸 퀴즈에만 쓰고 단어 카드엔 안 보인다 (본 예문을 외워서 맞히지 않게) */
+  quiz?: Example[]
   forms?: string[]
   collocations?: string[]
   root?: string

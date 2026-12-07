@@ -107,6 +107,13 @@ export function RankCard({ rank, onOpen, onMeasure }: { rank: Rank; onOpen: () =
               {rank.next.name}까지 <b className="text-foreground tabular-nums">{rank.toNext.toLocaleString()}</b>단어
             </span>
           </span>
+          {/* 점 하나 대신 범위와 확률 (12/7) */}
+          <span className="flex justify-between text-[12px] text-muted-foreground/80">
+            <span className="tabular-nums">
+              범위 {rank.low.toLocaleString()}–{rank.high.toLocaleString()}
+            </span>
+            {rank.nextProb !== null && <span className="tabular-nums">{rank.next.name}일 확률 {Math.round(rank.nextProb * 100)}%</span>}
+          </span>
         </span>
       )}
     </button>
@@ -212,9 +219,13 @@ export function RankScreen({ onExit, onMeasure }: { onExit: () => void; onMeasur
         <section className="flex flex-col gap-2 rounded-xl border p-4 text-[13px] leading-5 text-muted-foreground">
           <p className="font-semibold text-foreground">계산 방법</p>
           <p>
-            추정 어휘량 = 원래 알던 양(정기 점검의 수준별 보정 정답률과 「알아요」로 확인한 단어 중 큰 쪽) + 새로 배운 양(배운 단어의 기억 안정도 × 지금 떠올릴 확률).
+            추정 어휘량 = 단어마다 「지금 알 확률」을 더한 값이에요.
             <br />
-            복습을 거르면 내려가요. 점검 결과에 따라서도 오르거나 내려가요.
+            배운 단어는 기억 곡선(FSRS-7)으로 지금 떠올릴 확률, 「알아요」로 뺀 단어는 확인을 통과한 비율, 거르기에서 「모름」 한 단어는 낮게, 아직 모르는 단어는 내 실력 모델이나 어휘량 재기 결과로 셈해요.
+            <br />
+            거르기로 단어를 훑을수록 범위가 좁아져요. 복습을 거르면 내려가요.
+            <br />
+            어휘량 재기는 X_Lex처럼 「아는 비율 − 가짜 단어에 안다고 한 비율」로 채점해요.
             <br />
             Oxford 5000을 5,000단어 기준으로 맞춰요.
             <br />

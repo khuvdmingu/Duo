@@ -11,7 +11,7 @@ import { Rating } from 'ts-fsrs'
 import type { Grade } from '@/srs/scheduler'
 import { speaker } from '@/speech/tts'
 import { isMuted } from '@/lib/sfx'
-import { Meaning, PosTag, SpeakButton, WordDetail, exampleAt } from './WordDetail'
+import { Meaning, PosTag, SpeakButton, WordDetail, quizExampleAt } from './WordDetail'
 import { fitWord } from '@/lib/fitWord'
 import { db } from '@/db/db'
 import { shuffle } from '@/lib/utils'
@@ -75,7 +75,7 @@ export function IntroCard({
               <PosTag key={p} pos={p} />
             ))}
           </div>
-          <p className="mt-auto pb-2 text-sm text-muted-foreground">뜻을 떠올려 보고, 아는 단어인지 골라 주세요</p>
+          <p className="mt-auto pb-2 text-sm text-muted-foreground">뜻을 떠올려 보고 아는 단어인지 골라 주세요</p>
         </div>
       </SwipeCard>
     )
@@ -267,7 +267,7 @@ const SPELL_LIMIT = 20_000
  * - 「힌트」 버튼: 누를 때마다 한 글자씩 더 보여 준다 (말해보카 문맥 힌트). 쓰면 맞혀도 「겨우」로 채점
  */
 export function SpellingCard({ word, onDone, exampleIndex = 0, hint = 'det' }: { word: Word; onDone: (r: CardResult) => void; exampleIndex?: number; hint?: 'det' | 'length' | 'none' }) {
-  const t = targetOf(exampleAt(word, exampleIndex)?.en, word.lemma)
+  const t = targetOf(quizExampleAt(word, exampleIndex)?.en, word.lemma)
   const base = hint === 'det' ? Math.max(1, Math.min(t.target.length - 1, Math.floor(t.target.length / 2))) : 0
   const [extra, setExtra] = useState(0)
   useEffect(() => setExtra(0), [word.id])
@@ -364,7 +364,7 @@ export function SpellingCard({ word, onDone, exampleIndex = 0, hint = 'det' }: {
  * 맞혀도 「겨우」로 채점해 곧 쓰기 카드로 다시 나오게 한다. 틀린 보기가 모자라면 쓰기 카드로.
  */
 export function SpellChoiceCard({ word, onDone, exampleIndex = 0, hint }: { word: Word; onDone: (r: CardResult) => void; exampleIndex?: number; hint?: 'det' | 'length' | 'none' }) {
-  const t = targetOf(exampleAt(word, exampleIndex)?.en, word.lemma)
+  const t = targetOf(quizExampleAt(word, exampleIndex)?.en, word.lemma)
   const [options, setOptions] = useState<string[] | null>(null)
   const [picked, setPicked] = useState<string | null>(null)
   const start = useRef(performance.now())

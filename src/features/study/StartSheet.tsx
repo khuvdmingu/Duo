@@ -100,7 +100,7 @@ export function StartSheet({
 
         <p className={cn('text-[13px] leading-5', heavy ? 'text-warning' : 'text-muted-foreground')}>
           {heavy
-            ? lines(`밀린 복습이 ${due}장 쌓였어요. 오늘은 새 단어를 조금만 받는 게 좋아요.`)
+            ? lines(`밀린 복습이 ${due}장 쌓였어요. 오늘은 새 단어를 조금만 하는 게 좋아요.`)
             : n
               ? `${roundSize}개씩 ${rounds}바퀴 · 약 ${minutes}분`
               : `복습만 해요 · 약 ${minutes}분`}

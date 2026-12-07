@@ -26,6 +26,14 @@ export interface YesNoAnswer {
 
 export const TIME_LIMIT_MS = 5_000
 
+/**
+ * X_Lex 와 같은 채점 (12/7): 아는 비율 − 가짜에 안다고 한 비율. Milton 등급 경계(2750·3250·3750·4500)가
+ * 이 척도(5000·(h−f))로 만들어져서, 등급·DET 쪽 숫자는 이걸로 센다
+ */
+export function xlexRate(hit: number, falseAlarm: number): number {
+  return Math.max(0, Math.min(1, hit - falseAlarm))
+}
+
 export function correctedRate(hit: number, falseAlarm: number): number {
   if (falseAlarm >= 1) return 0
   return Math.max(0, Math.min(1, (hit - falseAlarm) / (1 - falseAlarm)))
@@ -53,7 +61,8 @@ export async function buildPlacement(): Promise<YesNoItem[]> {
     const pool = all.filter((w) => w.level === lv)
     items.push(...shuffle(pool).slice(0, PER_LEVEL).map((w) => ({ text: w.lemma, real: true, word: w })))
   }
-  return shuffle([...items, ...pickPseudo(Math.round(items.length * 0.3))])
+  // 가짜 단어 30개 (12/7: 18개 → 30개, LexTALE 처럼 셋 중 하나 꼴). 적으면 오경보율이 한두 개에 크게 흔들린다
+  return shuffle([...items, ...pickPseudo(Math.max(30, Math.round(items.length * 0.5)))])
 }
 
 /**
@@ -73,7 +82,7 @@ export async function scorePlacement(answers: YesNoAnswer[], checks: MeaningChec
     const real = answers.filter((a) => a.item.real && a.item.word?.level === lv)
     if (!real.length) continue
     // 알아보기(안다) 비율에 뜻 확인 비율을 곱한다 — 「본 적은 있는데 뜻은 모름」을 빼려고
-    levels[lv] = correctedRate(real.filter((a) => a.yes).length / real.length, f) * (checks.length ? meaningRate(checks, lv) : 1)
+    levels[lv] = xlexRate(real.filter((a) => a.yes).length / real.length, f) * (checks.length ? meaningRate(checks, lv) : 1)
   }
   const present = LEVELS.filter((l) => levels[l] !== undefined)
   const startLevel = present.find((l) => (levels[l] ?? 0) < 0.85) ?? present[present.length - 1] ?? 'B2'

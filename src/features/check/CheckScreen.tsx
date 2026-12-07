@@ -275,7 +275,7 @@ export function CheckScreen({ mode, onExit, onDecisions }: { mode: Mode; onExit:
               <span className="text-[12px] leading-5 text-muted-foreground">
                 남은 {prog.left.toLocaleString()}개 · 먼저 외울 단어 {prog.toLearn.toLocaleString()}개
                 <br />
-                쉬운 수준부터 나와요. A1·A2는 아직 뜻이 없어서 B1부터예요.
+                쉬운 수준(A1)부터 나와요.
               </span>
             </div>
           )}

@@ -508,41 +508,47 @@ function QuickButton({ icon, label, sub, onClick }: { icon: React.ReactNode; lab
  */
 function stageLines(o: { due: number; overdue: number; newLeft: number; streak: number; missedYesterday: boolean; studiedToday: boolean; done: boolean; night: boolean; hour: number; weather: string; slot: 'morning' | 'lunch' | 'evening' | null }): string[] {
   const out: string[] = []
-  if (o.done) out.push('🎉 오늘 몫 끝!', '😎 오늘 정말 수고했어요')
+  if (o.done) out.push('🎉 오늘 몫 끝!', '😎 오늘 정말 수고했어요', '🍵 이제 편하게 쉬어요', '🏅 오늘의 나, 칭찬해요')
   else {
-    if (o.due) out.push(`🧠 복습 ${o.due}장 기다려요`)
-    if (o.newLeft) out.push(`🌱 새 단어 ${o.newLeft}개 남았어요`)
+    if (o.due) out.push(`🧠 복습 ${o.due}장 기다려요`, `📬 복습 카드 ${o.due}장 도착했어요`)
+    if (o.newLeft) out.push(`🌱 새 단어 ${o.newLeft}개 남았어요`, `🆕 새 단어 ${o.newLeft}개가 손 흔들어요`)
   }
   // 쓴소리
-  if (o.overdue) out.push(`😤 밀린 복습 ${o.overdue}장, 다 까먹겠어요`, '📉 미루면 다시 외워야 해요')
-  if (o.missedYesterday && !o.studiedToday) out.push('👀 어제 쉬었죠? 오늘은 꼭!', '🙄 핑계는 시험이 안 받아줘요')
-  if (!o.studiedToday && !o.done && o.hour >= 18) out.push('⏰ 오늘 아직 0장이에요', '📱 폰 볼 시간에 한 판!')
-  if (!o.done && !o.night) out.push('😑 구경만 하지 말고 눌러요')
+  if (o.overdue) out.push(`😤 밀린 복습 ${o.overdue}장, 다 까먹겠어요`, '📉 미루면 다시 외워야 해요', `🗂️ ${o.overdue}장이 줄 서 있어요`, '🐢 미룬 복습은 이자가 붙어요')
+  if (o.missedYesterday && !o.studiedToday) out.push('👀 어제 쉬었죠? 오늘은 꼭!', '🙄 핑계는 시험이 안 받아줘요', '😏 어제 몫까지 오늘 해요', '🫣 하루 쉬면 이틀 까먹어요')
+  if (!o.studiedToday && !o.done && o.hour >= 18) out.push('⏰ 오늘 아직 0장이에요', '📱 폰 볼 시간에 한 판!', '🌆 해 졌는데 아직이에요?', '🛋️ 소파보다 단어 먼저!')
+  if (!o.done && !o.night) out.push('😑 구경만 하지 말고 눌러요', '🙃 보기만 해선 안 외워져요')
   out.push(o.streak ? `🔥 ${o.streak}일째 연속!` : '💪 오늘부터 다시 시작')
-  if (o.night) out.push('🌙 졸리면 1분만', '😴 자기 전 10분이 남아요')
-  else if (o.slot === 'morning') out.push('☕ 두 정거장이면 끝나요')
-  else if (o.slot === 'lunch') out.push('🍱 점심 먹고 딱 10분')
-  else if (o.slot === 'evening') out.push('🚇 퇴근길에 가볍게')
-  if (o.weather === 'rain') out.push('☔ 비 오는 날엔 한 판')
-  else if (o.weather === 'snow') out.push('⛄ 눈 와요! 따뜻하게 한 판')
-  else if (o.weather === 'wind') out.push('🍃 단어 날아가기 전에!')
-  out.push('✨ 한 번에 한 단어씩', '📚 오늘도 한 걸음', '👊 발목 잡히지 말자')
+  out.push(o.streak ? `📆 ${o.streak}일 기록, 오늘도 이어요` : '🌤️ 첫 한 장만 넘겨 봐요')
+  if (o.night) out.push('🌙 졸리면 1분만', '😴 자기 전 10분이 남아요', '🛌 누워서 한 판만 해요', '🌌 오늘 단어 꿈에서 만나요')
+  else if (o.slot === 'morning') out.push('☕ 두 정거장이면 끝나요', '🌅 아침 머리가 제일 잘 외워요')
+  else if (o.slot === 'lunch') out.push('🍱 점심 먹고 딱 10분', '😋 소화시킬 겸 한 판 해요')
+  else if (o.slot === 'evening') out.push('🚇 퇴근길에 가볍게', '🌇 집 가는 길에 다섯 장')
+  if (o.weather === 'rain') out.push('☔ 비 오는 날엔 한 판', '🌧️ 빗소리 들으며 외워요')
+  else if (o.weather === 'snow') out.push('⛄ 눈 와요! 따뜻하게 한 판', '❄️ 밖은 추우니 안에서 한 판')
+  else if (o.weather === 'wind') out.push('🍃 단어 날아가기 전에!', '💨 바람 불어도 단어는 꽉!')
+  out.push('✨ 한 번에 한 단어씩', '📚 오늘도 한 걸음', '👊 발목 잡히지 말자', '🤝 키위랑 같이 한 판 해요', '🧩 오늘 단어가 내일 실력', '🐣 조금씩 해도 쌓여요')
   return out
 }
 
 /** 친구끼리 주고받는 말 (둘이면 두 줄, 셋이면 세 줄을 차례로). 응원·장난·쓴소리 섞어서 */
 function friendTalk(o: { done: boolean; overdue: number; streak: number; n: number; night: boolean }): string[][] {
   const out: string[][] = []
-  if (o.done) out.push(['🎉 오늘 몫 끝났대!', '🥳 파티다!', '😎 내일도 이렇게만']) 
-  if (o.overdue) out.push(['👀 밀린 복습 봤어?', '😤 오늘 다 치우자', '💪 내가 옆에 있을게'])
-  if (o.streak >= 2) out.push([`🔥 벌써 ${o.streak}일째래`, '👏 대단하다!', '🙌 끊지 말자'])
-  if (o.night) out.push(['😴 졸리다…', '🌙 1분만 하고 자자', '💤 꿈에서 복습하자'])
+  if (o.done) out.push(['🎉 오늘 몫 끝났대!', '🥳 파티다!', '😎 내일도 이렇게만'], ['🍰 다 끝났으니 간식 먹자', '😋 나 케이크!', '🧁 난 컵케이크!'])
+  if (o.overdue) out.push(['👀 밀린 복습 봤어?', '😤 오늘 다 치우자', '💪 내가 옆에 있을게'], ['📦 복습이 산처럼 쌓였어', '😅 미룬 사람 누구야?', '🫡 지금 치우면 돼!'])
+  if (o.streak >= 2) out.push([`🔥 벌써 ${o.streak}일째래`, '👏 대단하다!', '🙌 끊지 말자'], [`📆 ${o.streak}일 연속이라니`, '😮 진짜 꾸준하다', '🏆 오늘도 이어 가자'])
+  if (o.night) out.push(['😴 졸리다…', '🌙 1분만 하고 자자', '💤 꿈에서 복습하자'], ['🥱 하품 나와…', '🛌 딱 한 판만 하자', '🌙 그럼 같이 자자'])
   out.push(
     ['🙋 나 왔어!', '🙌 어서 와, 같이 하자', '✨ 셋이면 금방이야'],
     ['🤔 오늘 몇 개 했어?', '😎 벌써 한 판 했지', '👍 나도 따라갈게'],
     ['💡 이 단어 어려웠지?', '🔁 다시 보면 기억나', '🧠 그게 복습이야'],
     ['🎧 듣기 모드 해 볼래?', '👂 귀로도 외워 보자', '🎵 좋아!'],
     ['📚 한 판만 더?', '⏱️ 1분이면 돼', '🔥 가 보자!'],
+    ['😏 오늘 또 미룰 거야?', '🙅 아니, 지금 할 거야', '👏 오, 멋있다!'],
+    ['📝 어제 단어 기억나?', '🤔 음… 반쯤?', '🔁 그럼 복습 가자'],
+    ['🐌 너 오늘 좀 느리다?', '😤 지금 시작이야!', '🏃 그럼 나도 뛴다'],
+    ['🎯 오늘 목표 뭐야?', '📚 오늘 몫 다 하기', '🙌 좋아, 같이 하자'],
+    ['🍀 이 단어 시험에 나올걸', '😳 진짜? 외워야지', '✍️ 나도 적어 둘래'],
   )
   return out
 }
