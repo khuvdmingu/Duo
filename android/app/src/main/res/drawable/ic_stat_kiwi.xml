@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 알림 줄 아이콘: 키위 새 실루엣 (둥근 몸, 머리, 긴 부리, 다리 둘). 앱 아이콘을 키위로 고르면 쓴다.
+     겹치는 도형이 서로 지우지 않게 도형마다 path 를 따로 둔다 -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+  <path android:fillColor="#FFFFFFFF" android:pathData="M3,14a7.5,5.8 0,1 0,15 0a7.5,5.8 0,1 0,-15 0z" />
+  <path android:fillColor="#FFFFFFFF" android:pathData="M14,9.5a3.2,3.2 0,1 0,6.4 0a3.2,3.2 0,1 0,-6.4 0z" />
+  <path android:fillColor="#FFFFFFFF" android:pathData="M13.5,11.2L17.5,11.6L16.8,15L12.8,14.6z" />
+  <path android:fillColor="#FFFFFFFF" android:pathData="M19.6,10.6L23.4,16.4L22.6,16.9L18.9,11.4z" />
+  <path android:fillColor="#FFFFFFFF" android:pathData="M7.8,19h1.3v3.5h-1.3z" />
+  <path android:fillColor="#FFFFFFFF" android:pathData="M12,19h1.3v3.5h-1.3z" />
+</vector>

@@ -1,6 +1,17 @@
 import { Capacitor } from '@capacitor/core'
 import { LocalNotifications } from '@capacitor/local-notifications'
 import { notifyCopy, type NotifyCtx } from './notifyCopy'
+import { getKV } from '@/db/db'
+
+/**
+ * 알림 아이콘을 설정한 앱 아이콘에 맞춘다 (12/7).
+ * - 알림 줄(작은 아이콘, 흰 실루엣만 보임): 키위 아이콘이면 키위 새, Clawd 아이콘이면 Clawd
+ * - 알림 안 큰 아이콘: 고른 앱 아이콘 그림 그대로 (res/drawable-nodpi/notif_<아이콘>.png)
+ */
+async function notifyIcons(): Promise<{ smallIcon: string; largeIcon: string }> {
+  const id = (await getKV<{ appIcon?: string }>('settings', {})).appIcon ?? 'kiwi1'
+  return { smallIcon: id.startsWith('clawd') ? 'ic_stat_clawd' : 'ic_stat_kiwi', largeIcon: `notif_${id}` }
+}
 
 /*
  * 매일 복습 알림 (안드로이드 앱에서만). 연속 학습을 이어 가게 하는 리텐션 장치.
@@ -21,6 +32,7 @@ export async function scheduleDailyReminder(time: string, due: number, doneToday
   const [hour, minute] = time.split(':').map(Number)
   // 매일 반복 알림이라 진도 문구(연속·등급·거르기)로 고른다
   const copy = notifyCopy({ ...EMPTY_CTX, ...ctx, due, doneToday }, 'daily', 1, new Date().getDate())
+  const icons = await notifyIcons()
   await LocalNotifications.schedule({
     notifications: [
       {
@@ -28,7 +40,7 @@ export async function scheduleDailyReminder(time: string, due: number, doneToday
         title: copy.title,
         body: copy.body,
         schedule: { on: { hour, minute }, allowWhileIdle: true },
-        smallIcon: 'ic_stat_duo',
+        ...icons,
       },
     ],
   })
@@ -63,6 +75,7 @@ export async function scheduleSlotReminders(o: { weekendTime: string; due: numbe
   if (old.length) await LocalNotifications.cancel({ notifications: old.map((n) => ({ id: n.id })) })
 
   const { STUDY_SLOTS, isWeekday } = await import('@/lib/slots')
+  const icons = await notifyIcons()
   const now = new Date()
   const list: Parameters<typeof LocalNotifications.schedule>[0]['notifications'] = []
   for (let day = 0; day < 7; day++) {
@@ -83,7 +96,7 @@ export async function scheduleSlotReminders(o: { weekendTime: string; due: numbe
         title: copy.title,
         body: copy.body,
         schedule: { at, allowWhileIdle: true },
-        smallIcon: 'ic_stat_duo',
+        ...icons,
       })
     })
   }
