@@ -6,7 +6,7 @@ import android.content.Context;
 import android.widget.RemoteViews;
 import org.json.JSONObject;
 
-/** 응원 · 진도 (4x2): 왼쪽 큰 캐릭터, 오른쪽 연속 학습일 · 응원 두 줄 · 오늘 진행 막대 · 복습/새 단어. 누르면 앱이 열린다 */
+/** 응원 · 진도 (4x2): 왼쪽 큰 캐릭터, 오른쪽 연속 학습일 · 듣기 단추 · 응원 두 줄 · 오늘 진행 막대 · 복습/새 단어. 누르면 앱이 열린다 */
 public class DuoWidgetCheer42 extends AppWidgetProvider {
 
     @Override
@@ -28,6 +28,8 @@ public class DuoWidgetCheer42 extends AppWidgetProvider {
         v.setOnClickPendingIntent(R.id.w_root, WidgetData.openApp(c));
         v.setOnClickPendingIntent(R.id.w_kiwi, WidgetData.openApp(c));
         v.setOnClickPendingIntent(R.id.w_clawd, WidgetData.openApp(c));
+        // 듣기 단추: 앱을 열고 듣기 모드를 바로 시작 (듣기 위젯과 같은 동작)
+        v.setOnClickPendingIntent(R.id.w_listen, WidgetData.openScreen(c, "listen-auto"));
         m.updateAppWidget(id, v);
     }
 }
