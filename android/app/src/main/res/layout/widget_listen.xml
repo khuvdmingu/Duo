@@ -145,9 +145,10 @@
         android:gravity="center">
 
         <ImageView
+            android:id="@+id/w_listen_play_icon"
             android:layout_width="18dp"
             android:layout_height="18dp"
-            android:contentDescription="듣기 시작"
+            android:contentDescription="듣기 시작·멈춤"
             android:src="@drawable/ic_w_play"
             android:tint="#181C2C" />
     </LinearLayout>

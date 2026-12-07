@@ -77,6 +77,12 @@ function resume() {
   else if (!audio?.src || audio.ended) playNext()
 }
 
+/** 앱이 다시 앞으로 올 때 음악을 다시 틀기 전에 할 일 (위젯에서 바꾼 켜고 끄기를 먼저 맞춘다, App.tsx) */
+let resumeGate: (() => Promise<unknown>) | null = null
+export function setBgmResumeGate(f: () => Promise<unknown>) {
+  resumeGate = f
+}
+
 /** 앱 시작 때 한 번: 첫 누름에 틀기, 앱을 내리면 멈추기 */
 export function bgmInit() {
   const unlock = () => {
@@ -86,6 +92,7 @@ export function bgmInit() {
   document.addEventListener('pointerdown', unlock, { once: true })
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) audio?.pause()
+    else if (resumeGate) void resumeGate().catch(() => {}).finally(resume)
     else resume()
   })
 }

@@ -418,6 +418,14 @@ public class ListenService extends Service {
 
     /* ---------- 배경음악 (앱 안 곡을 서비스가 직접 튼다) ---------- */
 
+    /** 위젯 음표 단추: 바로 켜고 끈다 (멈춰 있으면 다음에 틀 때) */
+    void bgmChanged() {
+        h.post(() -> {
+            if (playing) syncBgm();
+            else if (!WidgetData.bgmOn(this)) stopBgm();
+        });
+    }
+
     private void syncBgm() {
         boolean on = WidgetData.bgmOn(this) && pl != null && !pl.bgmTracks.isEmpty();
         bgmOn = on;
@@ -604,6 +612,8 @@ public class ListenService extends Service {
     public void onDestroy() {
         live = null;
         playing = false;
+        // 위젯 재생 단추를 ▶(앱 열어 시작)로 되돌린다
+        WidgetData.refreshListen(this);
         h.removeCallbacksAndMessages(null);
         releaseMp();
         stopBgm();
