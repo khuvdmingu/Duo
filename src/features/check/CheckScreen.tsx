@@ -32,7 +32,7 @@ import {
 } from './yesno'
 import { fitWord } from '@/lib/fitWord'
 import { KiwiStage } from '@/components/KiwiStage'
-import { FAST_PASS, FAST_SAMPLE, fastScreenLevels, scoreEstimate } from '@/srs/scoreLevel'
+import { FAST_PASS, FAST_SAMPLE, fastScreenLevels, placementFastLevels, scoreEstimate } from '@/srs/scoreLevel'
 import type { Level } from '@/data/types'
 import { db, getKV, setKV } from '@/db/db'
 import { Input } from '@/components/ui/input'
@@ -73,7 +73,7 @@ const COPY: Record<Mode, { title: string; say: string; lead: string; steps: Intr
   },
 }
 
-export function CheckScreen({ mode, onExit, onDecisions }: { mode: Mode; onExit: () => void; onDecisions?: () => void }) {
+export function CheckScreen({ mode, onExit, onDecisions, onScreening, onPlacement }: { mode: Mode; onExit: () => void; onDecisions?: () => void; onScreening?: () => void; onPlacement?: () => void }) {
   const [items, setItems] = useState<YesNoItem[] | null>(null)
   const [started, setStarted] = useState(false)
   const [i, setI] = useState(0)
@@ -107,6 +107,8 @@ export function CheckScreen({ mode, onExit, onDecisions }: { mode: Mode; onExit:
   // 빠른 거르기 (시험 점수로 거의 다 알 수준을 표본 확인 → 한꺼번에)
   const [fastOffer, setFastOffer] = useState<{ levels: Level[]; left: number; from: string } | null>(null)
   const [fast, setFast] = useState<Level[] | null>(null)
+  // 빠른 거르기를 아직 못 쓸 때 (재기 결과·시험 점수가 없음): 어디서 시작하면 되는지 알려 준다
+  const [fastHint, setFastHint] = useState(false)
   const countOf = (b: 'auto' | number, p = pace) => (b === 'auto' ? autoScreenBatch(p) : b)
   const chooseBatch = async (b: 'auto' | number) => {
     setBatch(b)
@@ -126,12 +128,31 @@ export function CheckScreen({ mode, onExit, onDecisions }: { mode: Mode; onExit:
       setBatch(b)
       setPace(p)
       if (mode === 'screening') void screeningProgress().then((x) => !stale && setProg(x))
+      // 빠른 거르기 대상: 어휘량 재기 결과가 있으면 그걸로(지금 실력을 직접 잰 것), 없으면 예전 시험 점수로
       const est = mode === 'screening' ? scoreEstimate(s.testScores) : null
-      if (est) {
+      const lastPlacement = mode === 'screening' ? (await getKV<PlacementResult[]>('placements', [])).at(-1) : undefined
+      const src = lastPlacement
+        ? { levels: placementFastLevels(lastPlacement.levels), from: `어휘량 재기 결과(${new Date(lastPlacement.at).getMonth() + 1}월 ${new Date(lastPlacement.at).getDate()}일)` }
+        : est
+          ? { levels: fastScreenLevels(est.words), from: `${est.from.join(' · ')} 점수` }
+          : null
+      if (mode === 'screening' && !src && !stale) setFastHint(true)
+      if (src) {
         const counts = await screenableByLevel()
         const reopened = await getKV<Level[]>('fastReopened', [])
-        const levels = fastScreenLevels(est.words).filter((lv) => (counts[lv] ?? 0) > FAST_SAMPLE && !reopened.includes(lv))
-        if (!stale && levels.length) setFastOffer({ levels, left: levels.reduce((n, lv) => n + (counts[lv] ?? 0), 0), from: est.from.join(' · ') })
+        const levels = src.levels.filter((lv) => (counts[lv] ?? 0) > FAST_SAMPLE && !reopened.includes(lv))
+        if (!stale && levels.length) {
+          const offer = { levels, left: levels.reduce((n, lv) => n + (counts[lv] ?? 0), 0), from: src.from }
+          setFastOffer(offer)
+          // 어휘량 재기 끝 화면에서 「이어서 거르기」로 왔으면 바로 시작
+          if (await getKV<boolean>('autoFast', false)) {
+            await setKV('autoFast', false)
+            setItems(await buildFastScreening(levels))
+            setFast(levels)
+            setStarted(true)
+            return
+          }
+        }
       }
       if (typeof b === 'number' && ![20, 50, 100, 200].includes(b)) setCustomText(String(b))
       setInputStyle(s.inputStyle)
@@ -254,7 +275,7 @@ export function CheckScreen({ mode, onExit, onDecisions }: { mode: Mode; onExit:
     />
   )
 
-  if (placement) return <PlacementDone r={placement} rank={rank} onExit={onExit} />
+  if (placement) return <PlacementDone r={placement} rank={rank} onExit={onExit} onScreening={onScreening} />
   if (checkWords && !screening)
     return (
       <MeaningCheck
@@ -280,9 +301,9 @@ export function CheckScreen({ mode, onExit, onDecisions }: { mode: Mode; onExit:
           <p className="text-[15px] leading-relaxed font-semibold whitespace-pre-line">{copy.lead}</p>
           {selfGrade && fastOffer && (
             <div className="flex flex-col gap-2 rounded-lg border border-primary/50 bg-secondary/40 px-4 py-3 text-[14px]">
-              <span className="font-semibold">⚡ 점수로 빠르게 거르기</span>
+              <span className="font-semibold">⚡ 수준별로 빠르게 거르기</span>
               <span className="text-[13px] leading-5 text-muted-foreground">
-                {fastOffer.from} 점수로 보면 {fastOffer.levels.join('·')} 수준은 거의 다 알 거예요. 수준마다 {FAST_SAMPLE}개만 확인하고, {Math.round(FAST_PASS * 100)}% 넘게 맞으면 나머지 {fastOffer.left.toLocaleString()}개를 한꺼번에 아는 단어로 빼요.
+                {fastOffer.from}로 보면 {fastOffer.levels.join('·')} 수준은 거의 다 알 거예요. 수준마다 {FAST_SAMPLE}개만 확인하고, {Math.round(FAST_PASS * 100)}% 넘게 맞으면 나머지 {fastOffer.left.toLocaleString()}개를 한꺼번에 아는 단어로 빼요.
                 <br />그중 일부는 1주~2달 사이에 뜻 카드로 다시 확인해요.
               </span>
               <Button
@@ -295,6 +316,20 @@ export function CheckScreen({ mode, onExit, onDecisions }: { mode: Mode; onExit:
               >
                 빠르게 거르기 ({fastOffer.levels.length * FAST_SAMPLE}개 확인)
               </Button>
+            </div>
+          )}
+          {selfGrade && !fastOffer && fastHint && (
+            <div className="flex flex-col gap-2 rounded-lg border border-dashed border-primary/50 px-4 py-3 text-[14px]">
+              <span className="font-semibold">⚡ 수준별로 빠르게 거르기</span>
+              <span className="text-[13px] leading-5 text-muted-foreground">
+                「어휘량 재기」를 한 번 하면(약 3분), 거의 다 아는 쉬운 수준을 {FAST_SAMPLE}개씩만 확인하고 한꺼번에 거를 수 있어요.
+                <br />예전 시험 점수(설정 → 목표·시험)를 넣어도 돼요.
+              </span>
+              {onPlacement && (
+                <Button size="lg" variant="outline" onClick={onPlacement}>
+                  어휘량 재기 먼저 하기
+                </Button>
+              )}
             </div>
           )}
           {selfGrade && prog && (
@@ -466,7 +501,17 @@ export function CheckScreen({ mode, onExit, onDecisions }: { mode: Mode; onExit:
   )
 }
 
-function PlacementDone({ r, rank, onExit }: { r: PlacementResult; rank: { before: Rank | null; after: Rank } | null; onExit: () => void }) {
+function PlacementDone({ r, rank, onExit, onScreening }: { r: PlacementResult; rank: { before: Rank | null; after: Rank } | null; onExit: () => void; onScreening?: () => void }) {
+  // 말해보카처럼: 재기가 끝나면 거의 다 아는 수준을 바로 이어서 한 번에 거른다 (수준마다 표본 확인)
+  const [fastLv, setFastLv] = useState<{ levels: Level[]; left: number } | null>(null)
+  useEffect(() => {
+    void (async () => {
+      const counts = await screenableByLevel()
+      const reopened = await getKV<Level[]>('fastReopened', [])
+      const levels = placementFastLevels(r.levels).filter((lv) => (counts[lv] ?? 0) > FAST_SAMPLE && !reopened.includes(lv))
+      if (levels.length) setFastLv({ levels, left: levels.reduce((n, lv) => n + (counts[lv] ?? 0), 0) })
+    })()
+  }, [r])
   return (
     <div className="flex min-h-full flex-col">
       <TopBar title="어휘량 결과" onBack={onExit} />
@@ -492,6 +537,23 @@ function PlacementDone({ r, rank, onExit }: { r: PlacementResult; rank: { before
             <br />
             그만큼 반영해서 계산했어요.
           </p>
+        )}
+        {fastLv && onScreening && (
+          <div className="flex flex-col gap-2 rounded-lg border border-primary/50 bg-secondary/40 px-4 py-3 text-[14px]">
+            <span className="font-semibold">⚡ 이어서 한 번에 거르기</span>
+            <span className="text-[13px] leading-5 text-muted-foreground">
+              {fastLv.levels.join('·')} 수준은 거의 다 아시네요. 수준마다 {FAST_SAMPLE}개만 확인하고, {Math.round(FAST_PASS * 100)}% 넘게 맞으면 나머지 {fastLv.left.toLocaleString()}개를 아는 단어로 빼요. 그래야 새 단어가 정말 모르는 단어부터 나와요.
+            </span>
+            <Button
+              size="lg"
+              onClick={async () => {
+                await setKV('autoFast', true)
+                onScreening()
+              }}
+            >
+              이어서 거르기 ({fastLv.levels.length * FAST_SAMPLE}개 확인)
+            </Button>
+          </div>
         )}
         {rank && <RankDelta before={rank.before} after={rank.after} />}
         <p className="text-sm text-muted-foreground">

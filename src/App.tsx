@@ -79,9 +79,9 @@ export default function App() {
     case 'study':
       return <Study onExit={home} onDecisions={() => setScreen('decisions')} newCount={newCount} quick={quick} />
     case 'placement':
-      return <CheckScreen mode="placement" onExit={home} />
+      return <CheckScreen mode="placement" onExit={home} onScreening={() => setScreen('screening')} />
     case 'screening':
-      return <CheckScreen mode="screening" onExit={home} onDecisions={() => setScreen('decisions')} />
+      return <CheckScreen mode="screening" onExit={home} onDecisions={() => setScreen('decisions')} onPlacement={() => setScreen('placement')} />
     case 'add':
       return <AddWord onExit={home} />
     case 'settings':

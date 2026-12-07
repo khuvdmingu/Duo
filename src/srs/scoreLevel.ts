@@ -107,6 +107,20 @@ export function fastScreenLevels(words: number): Level[] {
   return out
 }
 
+/**
+ * 어휘량 재기 결과로 빠른 거르기 대상 (12/8, 말해보카처럼 첫 테스트 → 거르기): A1 부터 차례로
+ * 보정 정답률이 85% 이상인 수준까지. 중간에 낮은 수준이 나오면 거기서 멈춘다 (쉬운 수준부터 채운다고 보고)
+ */
+export const PLACEMENT_FAST = 0.85
+export function placementFastLevels(levels: Partial<Record<Level, number>>): Level[] {
+  const out: Level[] = []
+  for (const [lv] of LEVEL_SIZE) {
+    if ((levels[lv] ?? 0) < PLACEMENT_FAST) break
+    out.push(lv)
+  }
+  return out
+}
+
 /** 표본 확인 규칙: 수준마다 20개, 90% 넘게 맞으면 그 수준 나머지를 한꺼번에 아는 단어로 */
 export const FAST_SAMPLE = 20
 export const FAST_PASS = 0.9

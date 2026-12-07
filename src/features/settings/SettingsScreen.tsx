@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useRef, useState } from 'react'
-import { Bell, Download, Trophy, CalendarDays, ChevronRight, CloudSun, Smile, FastForward, Flag, Gauge, Globe, GraduationCap, Hand, Layers, Lightbulb, Mic, Music, PenLine, Percent, Repeat, RotateCcw, ShieldCheck, Sparkles, SpellCheck, Target, Vibrate, Volume2, VolumeX, type LucideIcon } from 'lucide-react'
+import { Bell, Download, Info, Trophy, CalendarDays, ChevronRight, CloudSun, Smile, FastForward, Flag, Gauge, Globe, GraduationCap, Hand, Layers, Lightbulb, Mic, Music, PenLine, Percent, Repeat, RotateCcw, ShieldCheck, Sparkles, SpellCheck, Target, Vibrate, Volume2, VolumeX, type LucideIcon } from 'lucide-react'
 import { lines } from '@/components/Lines'
 import { Emoji } from '@/components/Emoji'
 import { Button } from '@/components/ui/button'
@@ -26,6 +26,9 @@ import { bgmConfigure, bgmNext, bgmNow, onBgmChange } from '@/lib/bgm'
 import { APP_ICONS, appIconSupported, patchWidget, setAppIcon } from '@/native/widget'
 import { PACK_KINDS, PACK_LABEL, downloadPacks, packManifest, packStatus, packSupported, removePacks, type PackKind, type PackManifest } from '@/native/audioPack'
 import { Progress } from '@/components/ui/progress'
+import { Capacitor } from '@capacitor/core'
+import { BUILD, checkForUpdate, type UpdateInfo } from '@/native/update'
+import { CHANGELOG } from '@/data/changelog'
 import { KiwiStage } from '@/components/KiwiStage'
 
 /** 설명 보기 (말해보카 「도움말 보기」): 끄면 항목 아래 설명을 숨긴다 */
@@ -511,6 +514,9 @@ export function SettingsScreen({ onExit, onGuide }: { onExit: () => void; onGuid
         <Field icon={RotateCcw} label="공부 기록 되돌리기" hint="고른 기간에 한 공부를 없던 일로 해요. 그때 처음 배운 단어는 다시 새 단어가 되고, 전부터 배우던 단어는 남은 기록으로 복습 날짜를 다시 계산해요.">
           <ResetPanel />
         </Field>
+        <Field icon={Info} label="버전 정보">
+          <VersionField />
+        </Field>
         </>)}
       </div>
       </HelpOn.Provider>
@@ -528,7 +534,7 @@ function SettingsMenu({ s, onOpen }: { s: Settings; onOpen: (x: Sec) => void }) 
     study: `하루 새 단어 ${s.dailyNewMode === 'auto' ? '자동' : `${s.dailyNew}개`} · ${INPUT[s.inputStyle]}${s.reminderOn ? ` · 알림 ${s.reminderTime}` : ''}`,
     friends: party.map((p) => `${CHARACTER_NAME[p.kind]} ${p.n}`).join(' · '),
     sound: `${s.naturalVoice === false ? '폰 음성' : `${VOICE[s.voiceGender ?? 'mix']} 목소리`} · 배경음악 ${(s.bgm ?? 'auto') === 'off' ? '끔' : '켬'}`,
-    data: '백업 · 공부 기록 되돌리기 · 사용 설명서',
+    data: `${BUILD ? `v0.1.${BUILD}` : '웹판'} · 백업 · 공부 기록 되돌리기`,
   }
   return (
     <div className="flex flex-col gap-3">
@@ -739,6 +745,41 @@ function AudioPackField() {
       )}
       {err && <span className="text-danger">{err}</span>}
       <span className="text-[12px] text-muted-foreground">와이파이에서 받기를 권해요. 받는 동안 앱을 닫지 마세요.</span>
+    </div>
+  )
+}
+
+/** 버전 정보: 지금 버전·마지막 업데이트 소식, 「업데이트 확인」으로 새 버전이 있으면 받기 링크 (12/8) */
+function VersionField() {
+  const [chk, setChk] = useState<'idle' | 'busy' | 'latest' | UpdateInfo>('idle')
+  const latest = CHANGELOG[0]
+  return (
+    <div className="flex flex-col gap-2 text-[13px]">
+      <span>
+        <b className="text-[15px]">{BUILD ? `v0.1.${BUILD}` : '웹판 (GitHub Pages)'}</b>
+        {latest && <span className="text-muted-foreground"> · 마지막 소식 {latest.date} 「{latest.title}」</span>}
+      </span>
+      {Capacitor.isNativePlatform() && BUILD > 0 && (
+        <div className="flex flex-wrap items-center gap-2">
+          <Button
+            size="sm"
+            variant="outline"
+            disabled={chk === 'busy'}
+            onClick={() => {
+              setChk('busy')
+              void checkForUpdate(true).then((u) => setChk(u ?? 'latest'))
+            }}
+          >
+            {chk === 'busy' ? '확인하는 중…' : '업데이트 확인'}
+          </Button>
+          {chk === 'latest' && <span className="text-muted-foreground">최신 버전이에요</span>}
+          {typeof chk === 'object' && (
+            <a href={chk.url} target="_blank" rel="noopener" className="font-semibold text-primary underline">
+              새 버전 {chk.tag} 받기
+            </a>
+          )}
+        </div>
+      )}
     </div>
   )
 }
