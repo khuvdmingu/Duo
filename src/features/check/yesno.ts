@@ -112,11 +112,28 @@ export function screenable(w: Word): boolean {
   return w.status === 'new' && !!w.ko && !w.screened && w.source !== 'user'
 }
 
-export async function buildScreening(): Promise<YesNoItem[]> {
+/**
+ * 거르기 한 판 개수 「자동」: 지난 거르기에서 잰 한 장 평균 시간(screenPace)으로 5분쯤 걸리는 만큼, 30~100개 (10개 단위).
+ * 아직 재 본 적이 없으면 50개
+ */
+export function autoScreenBatch(paceMs: number): number {
+  if (!paceMs) return SCREEN_BATCH
+  return Math.max(30, Math.min(100, Math.round(300_000 / paceMs / 10) * 10))
+}
+
+/** 이번 판 한 장 평균 시간을 지난 기록과 섞어 저장 (오래 멈춘 장은 30초로 자른다) */
+export async function recordScreenPace(msList: number[]): Promise<void> {
+  if (msList.length < 5) return
+  const avg = msList.reduce((s, m) => s + Math.min(m, 30_000), 0) / msList.length
+  const old = await getKV<number>('screenPace', 0)
+  await setKV('screenPace', old ? old * 0.6 + avg * 0.4 : avg)
+}
+
+export async function buildScreening(n = SCREEN_BATCH): Promise<YesNoItem[]> {
   const pool = (await db.words.where('status').equals('new').toArray()).filter(screenable)
   const lv = (w: Word) => (w.level ? LEVELS.indexOf(w.level) : 99)
   pool.sort((a, b) => lv(a) - lv(b) || a.priority - b.priority)
-  return shuffle(pool.slice(0, SCREEN_BATCH).map((w) => ({ text: w.lemma, real: true, word: w })))
+  return shuffle(pool.slice(0, n).map((w) => ({ text: w.lemma, real: true, word: w })))
 }
 
 /** 1차 분류가 어디까지 왔나: 거른 수 / 거를 수 있는 전체, 먼저 외울 단어(아직 안 배움) 수 */

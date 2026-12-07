@@ -40,6 +40,8 @@ export interface Word {
   level: Level | null
   /** 대표 뜻 (가장 많이 쓰이는 뜻). 뜻 카드는 이 뜻을 기준으로 채점한다 */
   ko: string
+  /** Oxford 목록: 3000 = 핵심(가장 중요한 3천), 5000 = 확장 (단어장 「중요도」 필터) */
+  oxList?: '3000' | '5000'
   /** 나머지 뜻, 많이 쓰이는 순서. 품사가 다르면 pos 를 따로 적는다 */
   moreSenses?: { ko: string; pos?: string }[]
   examples: Example[]
@@ -77,7 +79,8 @@ export interface Word {
    * false = 틀렸어요·모름 → 「먼저 외울 단어」: 새 단어를 배울 때 이 단어부터 나온다.
    * decision 과 따로 두는 건, 아직 배우지 않은 단어를 「외운 단어」 수에 넣지 않기 위해서
    */
-  screened?: { at: number; ok: boolean }
+  /** at = 언제(날짜·시각), ms = 뜻을 떠올려 답하기까지 걸린 시간 */
+  screened?: { at: number; ok: boolean; ms?: number }
   /** 작을수록 먼저 나온다. 직접 넣은 단어는 음수로 맨 앞 */
   priority: number
   addedAt: number
@@ -145,11 +148,14 @@ export interface Settings {
   clozeHint: 'det' | 'length' | 'none'
   /** 뜻 카드 복습을 어떻게 낼지: 카드(뜻 떠올리고 뒤집기) · 단어 채우기(DET 처럼 예문 빈칸에 쓰기) */
   reviewQuiz?: 'card' | 'fill'
+  /** 아는 단어 거르기 한 판 개수: auto = 내 거르기 속도로 5분쯤, 숫자 = 직접 정한 개수 */
+  screenBatch?: 'auto' | number
   /** 화면·위젯에서 노는 캐릭터: 키위 · Clawd(Claude Code 의 주황 캐릭터) */
   character?: 'kiwi' | 'clawd' | 'mushroom' | 'both'
   /** 홈 친구 수: auto = 공부할수록 1→2→3, 숫자면 늘 그만큼 */
   friends?: 'auto' | 1 | 2 | 3
   /** 홈 무대 날씨: live = 고른 도시의 지금 날씨(Open-Meteo) · random = 날마다 무작위 · off */
+  /** random = 「계절에 맞게」 (예전 이름 그대로 둠) */
   weatherMode?: 'live' | 'random' | 'off'
   /** 실시간 날씨 도시 (lib/weather.ts CITIES) */
   weatherCity?: string
@@ -196,6 +202,8 @@ export interface Settings {
   myGrade?: string
   /** 내 기록으로 새 단어 순서 맞추기 (srs/model.ts) — 기본 켬 */
   adaptive?: boolean
+  /** 홈에서 내 어휘 위치(점수·상위 %) 숨기기. 공부·거르기 끝 화면의 점수 변화는 그대로 보인다 */
+  hideRank?: boolean
   /** 발음 음성 이름 (없으면 가장 자연스러운 영어 음성을 자동으로) */
   voiceName?: string
   /** 한 바퀴 새 단어 수: 이만큼 먼저 훑어 분류하고, 끝나면 「외울게요」 단어를 섞어서 떠올린다 */

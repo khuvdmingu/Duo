@@ -9,7 +9,7 @@ import { RankCard } from '@/features/rank/RankScreen'
 import { StartSheet } from '@/features/study/StartSheet'
 import { KiwiStage } from '@/components/KiwiStage'
 import { stageWeather, type StageWeather } from '@/lib/weather'
-import { CloudRain, Snowflake, Wind } from 'lucide-react'
+import { CloudRain, Eye, EyeOff, Snowflake, Wind } from 'lucide-react'
 import { slotAt, slotOfTime, slotsLeftToday } from '@/lib/slots'
 import { computeRank, type Rank } from '@/srs/rank'
 import { Button } from '@/components/ui/button'
@@ -63,6 +63,13 @@ interface HomeData {
 
 export function Home({ go, onStudy, onQuick }: { go: (s: Screen) => void; onStudy: (newCount: number) => void; onQuick: () => void }) {
   const [d, setD] = useState<HomeData | null>(null)
+  // 내 어휘 위치 숨기기: 숨겼어도 눌러서 이번에만 볼 수 있다
+  const [peekRank, setPeekRank] = useState(false)
+  const setHideRank = async (hide: boolean) => {
+    await setKV('settings', { ...(await getKV<Record<string, unknown>>('settings', {})), hideRank: hide })
+    setPeekRank(false)
+    setD((x) => (x ? { ...x, s: { ...x.s, hideRank: hide } } : x))
+  }
   const [update, setUpdate] = useState<UpdateInfo | null>(null)
   const [backupMsg, setBackupMsg] = useState('')
   const [starting, setStarting] = useState(false)
@@ -312,7 +319,21 @@ export function Home({ go, onStudy, onQuick }: { go: (s: Screen) => void; onStud
           </CardContent>
         </Card>
 
-        <RankCard rank={d.rank} onOpen={() => go('rank')} onMeasure={() => go('placement')} />
+        {/* 내 어휘 위치: 홈에서 숨길 수 있다 (12/7). 숨겨도 공부·거르기 끝 화면에선 점수 변화가 보인다 */}
+        {d.s.hideRank && !peekRank ? (
+          <button onClick={() => setPeekRank(true)} className="flex items-center gap-3 rounded-lg border border-dashed bg-card/60 px-4 py-3 text-left text-sm text-muted-foreground active:scale-[0.99]">
+            <EyeOff className="size-5 shrink-0" />
+            <span className="flex-1">내 어휘 위치는 숨겨 뒀어요 · 눌러서 잠깐 보기</span>
+          </button>
+        ) : (
+          <div className="flex flex-col gap-1">
+            <RankCard rank={d.rank} onOpen={() => go('rank')} onMeasure={() => go('placement')} />
+            <button onClick={() => void setHideRank(!d.s.hideRank)} className="flex items-center gap-1.5 self-end px-1 py-1 text-[12px] text-muted-foreground">
+              {d.s.hideRank ? <Eye className="size-3.5" /> : <EyeOff className="size-3.5" />}
+              {d.s.hideRank ? '홈에 계속 보이기' : '홈에서 숨기기'}
+            </button>
+          </div>
+        )}
 
         {/* 재미있는 지문: 한 줄 미끼로 끌어들인다 */}
         <button onClick={() => go('reading')} className="flex items-center gap-3 rounded-lg border bg-card px-4 py-4 text-left active:scale-[0.99]">

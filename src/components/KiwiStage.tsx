@@ -61,10 +61,11 @@ export function todayWeather(d = new Date()): KiwiWeather {
   const day = Math.floor((d.getTime() - d.getTimezoneOffset() * 60_000) / 86_400_000)
   const r = rnd(day * 7 + 3)
   const m = d.getMonth() + 1
-  if (m === 12 || m <= 2) return r < 0.3 ? 'snow' : r < 0.4 ? 'wind' : r < 0.5 ? 'rain' : 'clear'
-  if (m <= 5) return r < 0.2 ? 'rain' : r < 0.4 ? 'wind' : 'clear'
-  if (m <= 8) return r < 0.35 ? 'rain' : 'clear'
-  return r < 0.25 ? 'wind' : r < 0.4 ? 'rain' : 'clear'
+  // 계절다운 날씨가 자주 (12/7): 겨울 눈 60%, 봄 꽃바람 40%, 여름 장마·소나기 50%, 가을 낙엽 바람 45%
+  if (m === 12 || m <= 2) return r < 0.6 ? 'snow' : r < 0.7 ? 'wind' : 'clear'
+  if (m <= 5) return r < 0.4 ? 'wind' : r < 0.55 ? 'rain' : 'clear'
+  if (m <= 8) return r < 0.5 ? 'rain' : r < 0.6 ? 'wind' : 'clear'
+  return r < 0.45 ? 'wind' : r < 0.6 ? 'rain' : 'clear'
 }
 export const WEATHER_KO: Record<KiwiWeather, string> = { clear: '맑음', rain: '비', snow: '눈', wind: '바람' }
 const HIP: [number, number] = [0.02, -0.15]

@@ -17,6 +17,8 @@ import { LEVELS, type PlacementResult } from '@/data/types'
 import { getSettings, introduceWord, restoreSnapshot, takeSnapshot, type UndoSnapshot } from '@/srs/session'
 import {
   TIME_LIMIT_MS,
+  autoScreenBatch,
+  recordScreenPace,
   buildPlacement,
   buildScreening,
   screeningProgress,
@@ -26,29 +28,42 @@ import {
   type YesNoItem,
 } from './yesno'
 import { fitWord } from '@/lib/fitWord'
-import { db } from '@/db/db'
+import { KiwiStage } from '@/components/KiwiStage'
+import { db, getKV, setKV } from '@/db/db'
+import { Input } from '@/components/ui/input'
+import { cn } from '@/lib/utils'
 
 type Mode = 'placement' | 'screening'
 /** 거르기에서 맞았다고 한 단어는 일주일 뒤 뜻 카드로 한 번 더 확인 (뒤집어 보고 스스로 채점했으니) */
 const SCREEN_CHECK_DAYS = 7
 
-const COPY: Record<Mode, { title: string; intro: string[] }> = {
+/** 시작 전 안내 (12/7: 캐릭터·아이콘으로 단계마다 자세히) */
+interface IntroStep {
+  emoji: string
+  title: string
+  desc: string
+}
+const COPY: Record<Mode, { title: string; say: string; lead: string; steps: IntroStep[] }> = {
   placement: {
     title: '어휘량 재기',
-    intro: [
-      '단어가 하나씩 5초 동안 나와요. 뜻을 아는 진짜 영어 단어면 「안다」를 누르세요.',
-      '가짜 단어도 섞여 있어요. 모르는 단어를 안다고 하면 그만큼 점수를 깎아서 계산해요.',
-      '한 달에 한 번 재면 어휘가 느는 게 보여요.',
+    say: '얼마나 아는지 재 볼까요?',
+    lead: '내가 영어 단어를 몇 개쯤 아는지 재요.\n결과는 「내 어휘 위치」 점수에 바로 반영돼요.',
+    steps: [
+      { emoji: 'high-voltage', title: '5초 안에 골라요', desc: '단어가 하나씩 5초 동안 나와요.\n뜻을 아는 진짜 영어 단어면 「안다」를 눌러요.' },
+      { emoji: 'eyes', title: '가짜 단어가 섞여 있어요', desc: '없는 단어를 안다고 하면\n그만큼 점수를 깎아서 계산해요.\n헷갈리면 「모른다」가 나아요.' },
+      { emoji: 'chart-increasing', title: '한 달에 한 번', desc: '한 달에 한 번 재면\n어휘가 얼마나 늘었는지 보여요.' },
     ],
   },
   screening: {
     title: '아는 단어 거르기',
-    intro: [
-      'Oxford 5천 단어를 한 번씩 훑어서\n이미 아는 단어와 먼저 외울 단어로 나눠요.\n쉬운 수준부터 50개씩 나와요.\n(A1·A2는 아직 뜻이 없어서 B1부터 나와요.)',
-      '단어를 보고 뜻을 먼저 떠올려요.\n그다음 카드를 뒤집어 뜻을 확인해요.',
-      '뜻이 맞았으면 「맞았어요」,\n틀렸으면 「틀렸어요」를 눌러요.\n아예 모르겠으면 「모름」을 눌러도 돼요.',
-      '맞힌 단어는 아는 단어로 빼고 일주일 뒤 한 번 더 확인해요.\n틀리거나 모른 단어는 새 단어를 배울 때 먼저 나와요.',
-      '누를 때마다 저장돼서 중간에 나가도 괜찮아요.',
+    say: '아는 건 빼고, 모르는 것만 남겨요!',
+    lead: 'Oxford 5천 단어를 한 번씩 훑어서\n이미 아는 단어와 먼저 외울 단어로 나눠요.',
+    steps: [
+      { emoji: 'eyes', title: '단어를 보고 뜻을 떠올려요', desc: '머릿속으로 먼저 떠올려 봐요.\n시간 제한은 없어요.' },
+      { emoji: 'card-index-dividers', title: '뒤집어서 맞춰 봐요', desc: '「뜻 보기」나 카드를 눌러 뒤집어요.\n아예 모르겠으면 바로 「모름」.' },
+      { emoji: 'check-mark-button', title: '맞았어요 → 아는 단어', desc: '학습에서 빼고, 일주일 뒤\n뜻 카드로 한 번 더 확인해요.' },
+      { emoji: 'bullseye', title: '틀렸어요·모름 → 먼저 외울 단어', desc: '다음 거르기엔 안 나오고,\n새 단어를 배울 때 이 단어부터 나와요.' },
+      { emoji: 'memo', title: '누를 때마다 저장돼요', desc: '중간에 나가도 고른 건 남아요.\n결과는 「내 어휘 위치」에도 반영돼요.' },
     ],
   },
 }
@@ -78,13 +93,32 @@ export function CheckScreen({ mode, onExit, onDecisions }: { mode: Mode; onExit:
   const [buddyPos, setBuddyPos] = useState<BuddyPos>('top')
   const [buddyShow, setBuddyShow] = useState<BuddyShow>('always')
 
+  // 거르기 한 판 개수: 자동(내 속도로 5분쯤) 또는 직접 (12/7). 고른 건 설정에 남긴다
+  const [batch, setBatch] = useState<'auto' | number>('auto')
+  const [pace, setPace] = useState(0)
+  const [customText, setCustomText] = useState('')
+  // 시작 화면에 1차 분류 진행 (거르기)
+  const [prog, setProg] = useState<{ done: number; left: number; toLearn: number } | null>(null)
+  const countOf = (b: 'auto' | number, p = pace) => (b === 'auto' ? autoScreenBatch(p) : b)
+  const chooseBatch = async (b: 'auto' | number) => {
+    setBatch(b)
+    setItems(await buildScreening(countOf(b)))
+    await setKV('settings', { ...(await getKV<Record<string, unknown>>('settings', {})), screenBatch: b })
+  }
+
   useEffect(() => {
     let stale = false
     ;(async () => {
       const s = await getSettings()
       void computeRank().then((r) => (rankBefore.current = r))
-      const list = mode === 'placement' ? await buildPlacement() : await buildScreening()
+      const b = s.screenBatch ?? 'auto'
+      const p = await getKV<number>('screenPace', 0)
+      const list = mode === 'placement' ? await buildPlacement() : await buildScreening(countOf(b, p))
       if (stale) return
+      setBatch(b)
+      setPace(p)
+      if (mode === 'screening') void screeningProgress().then((x) => !stale && setProg(x))
+      if (typeof b === 'number' && ![20, 50, 100, 200].includes(b)) setCustomText(String(b))
       setInputStyle(s.inputStyle)
       setBuddyPos(s.buddyPos ?? 'top')
       setBuddyShow(s.buddyShow ?? 'always')
@@ -100,11 +134,11 @@ export function CheckScreen({ mode, onExit, onDecisions }: { mode: Mode; onExit:
   const saving = useRef<Promise<void>>(Promise.resolve())
   const snaps = useRef<UndoSnapshot[]>([])
   // 맞았어요 → 아는 단어로 빼기, 틀렸어요·모름 → 「먼저 외울 단어」로 표시 (새 단어를 배울 때 먼저)
-  const saveNow = (w: Word, ok: boolean) => {
+  const saveNow = (w: Word, ok: boolean, ms: number) => {
     saving.current = saving.current.then(async () => {
       snaps.current.push(await takeSnapshot(w.id))
       if (ok) await introduceWord(w, { asKnown: true, checkInDays: SCREEN_CHECK_DAYS, via: 'check' })
-      await db.words.update(w.id, { screened: { at: Date.now(), ok } })
+      await db.words.update(w.id, { screened: { at: Date.now(), ok, ms: Math.round(ms) } })
     })
   }
   const discardSaved = async () => {
@@ -121,6 +155,7 @@ export function CheckScreen({ mode, onExit, onDecisions }: { mode: Mode; onExit:
           ? await scorePlacement(all, checks)
           : // 이미 하나씩 저장했으니 개수만 센다
             { known: all.filter((a) => a.yes).length, unknown: all.filter((a) => !a.yes).length, falseAlarm: 0, checkInDays: SCREEN_CHECK_DAYS, progress: await screeningProgress() }
+      if (mode === 'screening') await recordScreenPace(all.map((a) => a.ms))
       setRank({ before: rankBefore.current, after: await computeRank() })
       if (mode === 'placement') setPlacement(result as PlacementResult)
       else setScreening(result as ScreeningResult)
@@ -133,7 +168,7 @@ export function CheckScreen({ mode, onExit, onDecisions }: { mode: Mode; onExit:
       if (!items || i >= items.length) return
       const next = [...answers, { item: items[i], yes, ms: performance.now() - shownAt.current }]
       setAnswers(next)
-      if (selfGrade && items[i].word) saveNow(items[i].word!, yes)
+      if (selfGrade && items[i].word) saveNow(items[i].word!, yes, next[next.length - 1].ms)
       if (selfGrade) {
         const say = (xs: string[]) => xs[Math.floor(Math.random() * xs.length)]
         // 연속으로 「맞았어요」면 춤
@@ -224,12 +259,91 @@ export function CheckScreen({ mode, onExit, onDecisions }: { mode: Mode; onExit:
     return (
       <div className="flex min-h-full flex-col">
         <TopBar title={copy.title} onBack={onExit} />
-        <div className="flex flex-1 flex-col gap-4 px-4 pt-4">
-          {copy.intro.map((t) => (
-            <p key={t} className="text-[15px] leading-relaxed whitespace-pre-line text-muted-foreground">
-              {t}
-            </p>
-          ))}
+        <div className="flex flex-1 flex-col gap-4 px-4 pt-2 pb-4">
+          {/* 내 캐릭터가 한마디 */}
+          <KiwiStage count={1} mood="joy" height={104} say={copy.say} className="-mb-1 w-full" />
+          <p className="text-[15px] leading-relaxed font-semibold whitespace-pre-line">{copy.lead}</p>
+          {selfGrade && prog && (
+            <div className="flex flex-col gap-2 rounded-lg border bg-card px-4 py-3 text-[14px]">
+              <div className="flex items-baseline justify-between">
+                <span className="font-semibold">1차 분류 진행</span>
+                <span className="tabular-nums text-muted-foreground">
+                  {prog.done.toLocaleString()} / {(prog.done + prog.left).toLocaleString()}
+                </span>
+              </div>
+              <Progress value={(prog.done / Math.max(1, prog.done + prog.left)) * 100} />
+              <span className="text-[12px] leading-5 text-muted-foreground">
+                남은 {prog.left.toLocaleString()}개 · 먼저 외울 단어 {prog.toLearn.toLocaleString()}개
+                <br />
+                쉬운 수준부터 나와요. A1·A2는 아직 뜻이 없어서 B1부터예요.
+              </span>
+            </div>
+          )}
+          {selfGrade && (
+            <div className="flex flex-col gap-3 rounded-lg border bg-card px-4 py-3">
+              <span className="text-sm font-semibold">한 판에 몇 개씩 할까요?</span>
+              <div className="flex flex-wrap gap-2">
+                {(['auto', 20, 50, 100, 200, 'custom'] as const).map((b) => {
+                  const custom = b === 'custom'
+                  const on = custom ? typeof batch === 'number' && ![20, 50, 100, 200].includes(batch) || customText !== '' && batch === Number(customText) : batch === b
+                  return (
+                    <button
+                      key={String(b)}
+                      onClick={() => {
+                        if (custom) setCustomText(customText || String(countOf(batch)))
+                        else {
+                          setCustomText('')
+                          void chooseBatch(b)
+                        }
+                      }}
+                      className={cn('h-10 rounded-full border px-4 text-sm font-semibold', on || (custom && customText !== '') ? 'border-primary bg-secondary text-secondary-foreground' : 'text-muted-foreground')}
+                    >
+                      {b === 'auto' ? '자동' : custom ? '직접' : `${b}개`}
+                    </button>
+                  )
+                })}
+              </div>
+              {customText !== '' && (
+                <div className="flex items-center gap-2">
+                  <Input
+                    type="number"
+                    inputMode="numeric"
+                    min={5}
+                    max={500}
+                    value={customText}
+                    onChange={(e) => {
+                      setCustomText(e.target.value)
+                      const n = Number(e.target.value)
+                      if (n >= 5 && n <= 500) void chooseBatch(Math.round(n))
+                    }}
+                    className="w-28 text-lg tabular-nums"
+                  />
+                  <span className="text-sm text-muted-foreground">개 (5~500)</span>
+                </div>
+              )}
+              <span className="text-xs leading-5 text-muted-foreground">
+                {batch === 'auto'
+                  ? pace
+                    ? `자동: 지난 거르기 속도(한 장 약 ${Math.round(pace / 1000)}초)로 5분쯤 걸리는 만큼이에요.`
+                    : '자동: 처음엔 50개, 한 번 해 보면 내 속도에 맞춰 5분쯤 걸리는 만큼 골라요.'
+                  : '고른 개수는 다음에도 그대로예요.'}
+              </span>
+            </div>
+          )}
+          <ol className="flex flex-col gap-2">
+            {copy.steps.map((st, k) => (
+              <li key={st.title} className="flex items-start gap-3 rounded-lg bg-muted/50 px-3 py-3">
+                <span className="relative shrink-0">
+                  <Emoji name={st.emoji} className="size-10" />
+                  <span className="absolute -top-1 -left-1 flex size-5 items-center justify-center rounded-full bg-primary text-[11px] font-bold text-primary-foreground">{k + 1}</span>
+                </span>
+                <span className="flex min-w-0 flex-col gap-0.5">
+                  <span className="text-[15px] font-semibold">{st.title}</span>
+                  <span className="text-[13px] leading-5 whitespace-pre-line text-muted-foreground">{st.desc}</span>
+                </span>
+              </li>
+            ))}
+          </ol>
           {items && items.length === 0 && (
             <p className="text-[15px] text-warning">거를 단어가 남아 있지 않아요.</p>
           )}
