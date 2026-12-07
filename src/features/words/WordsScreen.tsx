@@ -80,14 +80,76 @@ const KNOW_SHORT: Record<KnowKey, string> = { ...KNOW_LABEL, 'original-pending':
 const PAGE = 80
 const SKILL_ORDER = ['meaning', 'sense', 'spelling', 'listening']
 
+/*
+ * 필터 고도화 (12/7): 무리마다 여러 개를 같이 고를 수 있다 (같은 무리 안은 「또는」, 무리끼리는 「그리고」).
+ * - 틀린 횟수: 0·1·2·3·4번 이상 (답 기록에서 셈) · 틀린 곳: 뜻·빈칸(철자)·듣기 — 고르면 그 카드에서 틀린 것만 센다
+ * - 중요도: 핵심(Oxford 3000) · 확장(Oxford 5000) · 먼저 외울 단어(거르기에서 모름) · 직접 넣은 단어
+ * - 내게 어려운 정도: 뜻 카드의 FSRS 난이도(1~10) — 쉬움 4 아래 · 보통 · 어려움 7 이상 (배운 단어만)
+ * - 정렬: 최근 배운 순 · 많이 틀린 순 · 어려운 순 · 수준 순 · 알파벳 순
+ */
+type MissBucket = 0 | 1 | 2 | 3 | 4
+const MISS_BUCKETS: { key: MissBucket; label: string }[] = [
+  { key: 0, label: '안 틀림' },
+  { key: 1, label: '1번' },
+  { key: 2, label: '2번' },
+  { key: 3, label: '3번' },
+  { key: 4, label: '4번 이상' },
+]
+type MissSkill = 'meaning' | 'spelling' | 'listening'
+const MISS_SKILLS: { key: MissSkill; label: string }[] = [
+  { key: 'meaning', label: '뜻' },
+  { key: 'spelling', label: '빈칸(철자)' },
+  { key: 'listening', label: '듣기' },
+]
+type Importance = 'core' | 'ext' | 'first' | 'mine'
+const IMPORTANCE: { key: Importance; label: string }[] = [
+  { key: 'core', label: '핵심 3000' },
+  { key: 'ext', label: '확장 5000' },
+  { key: 'first', label: '먼저 외울 단어' },
+  { key: 'mine', label: '직접 넣은 단어' },
+]
+const isImportance = (k: Importance, w: Word) =>
+  (k === 'core' && w.oxList === '3000') ||
+  (k === 'ext' && w.oxList === '5000') ||
+  (k === 'first' && w.screened?.ok === false && w.status === 'new') ||
+  (k === 'mine' && w.source === 'user')
+type Diff = 'easy' | 'mid' | 'hard'
+const DIFFS: { key: Diff; label: string }[] = [
+  { key: 'easy', label: '쉬움' },
+  { key: 'mid', label: '보통' },
+  { key: 'hard', label: '어려움' },
+]
+const diffOf = (c?: CardRow): Diff | null => (!c || !c.fsrs.reps ? null : c.fsrs.difficulty < 4 ? 'easy' : c.fsrs.difficulty >= 7 ? 'hard' : 'mid')
+type SortKey = 'recent' | 'misses' | 'hard' | 'level' | 'abc'
+const SORTS: { key: SortKey; label: string }[] = [
+  { key: 'recent', label: '최근 배운 순' },
+  { key: 'misses', label: '많이 틀린 순' },
+  { key: 'hard', label: '어려운 순' },
+  { key: 'level', label: '수준 순' },
+  { key: 'abc', label: '알파벳 순' },
+]
+type MissCount = Record<MissSkill, number>
+const toggle = <T,>(set: Set<T>, v: T) => {
+  const n = new Set(set)
+  if (n.has(v)) n.delete(v)
+  else n.add(v)
+  return n
+}
+
 export function WordsScreen({ onExit }: { onExit: () => void }) {
   const [words, setWords] = useState<Word[] | null>(null)
   const [meaning, setMeaning] = useState<Map<string, CardRow>>(new Map())
+  const [missMap, setMissMap] = useState<Map<string, MissCount>>(new Map())
   const [q, setQ] = useState('')
   const [filter, setFilter] = useState<StateFilter>('all')
-  const [level, setLevel] = useState<Level | null>(null)
-  const [pos, setPos] = useState<PosFilter | null>(null)
-  const [tag, setTag] = useState<string | null>(null)
+  const [levels, setLevels] = useState<Set<Level>>(new Set())
+  const [poses, setPoses] = useState<Set<PosFilter>>(new Set())
+  const [tags, setTags] = useState<Set<string>>(new Set())
+  const [misses, setMisses] = useState<Set<MissBucket>>(new Set())
+  const [missSkills, setMissSkills] = useState<Set<MissSkill>>(new Set())
+  const [imps, setImps] = useState<Set<Importance>>(new Set())
+  const [diffs, setDiffs] = useState<Set<Diff>>(new Set())
+  const [sort, setSort] = useState<SortKey>('recent')
   const [limit, setLimit] = useState(PAGE)
   const [open, setOpen] = useState<Word | null>(null)
   const [sheet, setSheet] = useState(false)
@@ -95,10 +157,26 @@ export function WordsScreen({ onExit }: { onExit: () => void }) {
   const load = async () => {
     setWords(await db.words.toArray())
     setMeaning(new Map((await db.cards.where('skill').equals('meaning').toArray()).map((c) => [c.wordId, c])))
+    // 단어마다 어디서 몇 번 틀렸나 (다른 뜻 카드는 뜻으로 센다)
+    const m = new Map<string, MissCount>()
+    await db.logs.each((l) => {
+      if (l.correct) return
+      const k: MissSkill = l.skill === 'spelling' ? 'spelling' : l.skill === 'listening' ? 'listening' : 'meaning'
+      const x = m.get(l.wordId) ?? { meaning: 0, spelling: 0, listening: 0 }
+      x[k]++
+      m.set(l.wordId, x)
+    })
+    setMissMap(m)
   }
   useEffect(() => {
     void load()
   }, [])
+
+  const missOf = (id: string) => {
+    const x = missMap.get(id)
+    if (!x) return 0
+    return missSkills.size ? [...missSkills].reduce((s, k) => s + x[k], 0) : x.meaning + x.spelling + x.listening
+  }
 
   const states = useMemo(() => new Map((words ?? []).map((w) => [w.id, knowState(w, meaning.get(w.id))])), [words, meaning])
   const counts = useMemo(() => {
@@ -110,30 +188,59 @@ export function WordsScreen({ onExit }: { onExit: () => void }) {
   const list = useMemo(() => {
     if (!words) return []
     const t = q.trim().toLowerCase()
+    const lv = (w: Word) => (w.level ? LEVELS.indexOf(w.level) : 99)
     return words
       .filter((w) => {
-        if (level && w.level !== level) return false
-        if (pos && (pos === 'etc' ? MAIN_POS.includes(w.pos) : w.pos !== pos)) return false
-        if (tag && !(w.tags ?? []).includes(tag)) return false
+        if (levels.size && !(w.level && levels.has(w.level))) return false
+        if (poses.size && ![...poses].some((p) => (p === 'etc' ? !MAIN_POS.includes(w.pos) : w.pos === p))) return false
+        if (tags.size && !(w.tags ?? []).some((x) => tags.has(x))) return false
         if (!inState(filter, states.get(w.id)!, w, meaning.get(w.id)?.due)) return false
+        if (imps.size && ![...imps].some((k) => isImportance(k, w))) return false
+        if (diffs.size) {
+          const d = diffOf(meaning.get(w.id))
+          if (!d || !diffs.has(d)) return false
+        }
+        if (misses.size) {
+          const n = Math.min(4, missOf(w.id)) as MissBucket
+          if (!misses.has(n)) return false
+        } else if (missSkills.size && missOf(w.id) === 0) return false // 틀린 곳만 골랐으면: 거기서 틀린 단어
         if (!t) return true
         return w.lemma.toLowerCase().includes(t) || w.ko.includes(t) || (w.moreSenses ?? []).some((s) => s.ko.includes(t))
       })
       .sort((a, b) => {
-        // 찾을 때는 앞이 맞는 단어 먼저, 아니면 최근에 배운 순
+        // 찾을 때는 앞이 맞는 단어 먼저
         if (t) return Number(!a.lemma.toLowerCase().startsWith(t)) - Number(!b.lemma.toLowerCase().startsWith(t)) || a.lemma.localeCompare(b.lemma)
+        if (sort === 'misses') return missOf(b.id) - missOf(a.id) || a.lemma.localeCompare(b.lemma)
+        if (sort === 'hard') return (meaning.get(b.id)?.fsrs.difficulty ?? 0) - (meaning.get(a.id)?.fsrs.difficulty ?? 0) || a.lemma.localeCompare(b.lemma)
+        if (sort === 'level') return lv(a) - lv(b) || a.lemma.localeCompare(b.lemma)
+        if (sort === 'abc') return a.lemma.localeCompare(b.lemma)
         return (b.introducedAt ?? b.decision?.at ?? 0) - (a.introducedAt ?? a.decision?.at ?? 0) || a.lemma.localeCompare(b.lemma)
       })
-  }, [words, states, q, filter, level, pos, tag])
+  }, [words, states, q, filter, levels, poses, tags, misses, missSkills, imps, diffs, sort, missMap]) // eslint-disable-line react-hooks/exhaustive-deps
 
   if (open) return <WordSheet word={open} card={meaning.get(open.id)} onClose={async () => { setOpen(null); await load() }} />
 
+  const clearAll = () => {
+    setFilter('all')
+    setLevels(new Set())
+    setPoses(new Set())
+    setTags(new Set())
+    setMisses(new Set())
+    setMissSkills(new Set())
+    setImps(new Set())
+    setDiffs(new Set())
+    setLimit(PAGE)
+  }
   // 고른 조건 (줄바꿈되는 칩, 눌러서 빼기)
-  const active: { label: string; clear: () => void }[] = [
-    ...(filter !== 'all' ? [{ label: STATE_FILTERS.find((f) => f.key === filter)!.label, clear: () => setFilter('all') }] : []),
-    ...(level ? [{ label: level, clear: () => setLevel(null) }] : []),
-    ...(pos ? [{ label: pos === 'etc' ? '그 밖의 품사' : POS_KO[pos], clear: () => setPos(null) }] : []),
-    ...(tag ? [{ label: `#${TAG_KO[tag] ?? tag}`, clear: () => setTag(null) }] : []),
+  const active: { key: string; label: string; clear: () => void }[] = [
+    ...(filter !== 'all' ? [{ key: 'state', label: STATE_FILTERS.find((f) => f.key === filter)!.label, clear: () => setFilter('all') }] : []),
+    ...[...misses].map((m) => ({ key: `miss${m}`, label: `틀림 ${MISS_BUCKETS.find((b) => b.key === m)!.label}`, clear: () => setMisses(toggle(misses, m)) })),
+    ...[...missSkills].map((s) => ({ key: `ms${s}`, label: `${MISS_SKILLS.find((b) => b.key === s)!.label}에서 틀림`, clear: () => setMissSkills(toggle(missSkills, s)) })),
+    ...[...imps].map((k) => ({ key: `imp${k}`, label: IMPORTANCE.find((b) => b.key === k)!.label, clear: () => setImps(toggle(imps, k)) })),
+    ...[...diffs].map((k) => ({ key: `d${k}`, label: `내게 ${DIFFS.find((b) => b.key === k)!.label}`, clear: () => setDiffs(toggle(diffs, k)) })),
+    ...[...levels].map((l) => ({ key: `lv${l}`, label: l, clear: () => setLevels(toggle(levels, l)) })),
+    ...[...poses].map((p) => ({ key: `pos${p}`, label: p === 'etc' ? '그 밖의 품사' : POS_KO[p], clear: () => setPoses(toggle(poses, p)) })),
+    ...[...tags].map((t) => ({ key: `tag${t}`, label: `#${TAG_KO[t] ?? t}`, clear: () => setTags(toggle(tags, t)) })),
   ]
 
   return (
@@ -162,16 +269,23 @@ export function WordsScreen({ onExit }: { onExit: () => void }) {
             {active.length > 0 && <span className="absolute -top-1 -right-1 flex size-5 items-center justify-center rounded-full bg-primary text-[11px] font-bold text-primary-foreground">{active.length}</span>}
           </Button>
         </div>
-        {active.length > 0 && (
+        {(active.length > 0 || sort !== 'recent') && (
           <div className="flex flex-wrap gap-2">
             {active.map((a) => (
-              <button key={a.label} onClick={() => { a.clear(); setLimit(PAGE) }} className="flex h-8 items-center gap-1 rounded-full bg-secondary px-3 text-sm text-secondary-foreground">
+              <button key={a.key} onClick={() => { a.clear(); setLimit(PAGE) }} className="flex h-8 items-center gap-1 rounded-full bg-secondary px-3 text-sm text-secondary-foreground">
                 {a.label} <X className="size-4" />
               </button>
             ))}
-            <button onClick={() => { setFilter('all'); setLevel(null); setPos(null); setTag(null); setLimit(PAGE) }} className="h-8 px-2 text-sm text-muted-foreground">
-              모두 지우기
-            </button>
+            {sort !== 'recent' && (
+              <button onClick={() => setSort('recent')} className="flex h-8 items-center gap-1 rounded-full border px-3 text-sm text-muted-foreground">
+                {SORTS.find((s) => s.key === sort)!.label} <X className="size-4" />
+              </button>
+            )}
+            {active.length > 0 && (
+              <button onClick={clearAll} className="h-8 px-2 text-sm text-muted-foreground">
+                모두 지우기
+              </button>
+            )}
           </div>
         )}
         {words && (
@@ -189,6 +303,7 @@ export function WordsScreen({ onExit }: { onExit: () => void }) {
             {list.slice(0, limit).map((w) => {
               const k = states.get(w.id)!
               const m = meaning.get(w.id)
+              const miss = missOf(w.id)
               return (
                 <li key={w.id} className="border-b last:border-b-0">
                   <button onClick={() => setOpen(w)} className="flex w-full items-center gap-3 px-4 py-3 text-left active:bg-muted">
@@ -197,6 +312,7 @@ export function WordsScreen({ onExit }: { onExit: () => void }) {
                         <span className="font-word text-[17px] font-semibold">{w.lemma}</span>
                         <PosTag pos={w.pos} />
                         {w.level && <span className="text-xs text-muted-foreground">{w.level}</span>}
+                        {miss > 0 && <span className="text-xs font-semibold text-danger tabular-nums">✗{miss}</span>}
                       </div>
                       <p className="truncate text-sm text-muted-foreground">{w.ko || '뜻 없음'}</p>
                       {((w.tags?.length ?? 0) > 0 || m) && (
@@ -226,10 +342,22 @@ export function WordsScreen({ onExit }: { onExit: () => void }) {
           <div
             role="dialog"
             aria-label="필터"
-            className="sheet-in flex max-h-[85vh] w-full max-w-[440px] flex-col gap-5 overflow-y-auto rounded-t-[38px] border-t bg-card px-4 pt-6 pb-sheet"
+            className="sheet-in flex max-h-[85vh] w-full max-w-[440px] flex-col rounded-t-[38px] border-t bg-card pt-6 pb-sheet"
             onClick={(e) => e.stopPropagation()}
           >
-            <h2 className="text-lg font-bold">필터</h2>
+            {/* 고르는 칸만 스크롤, 아래 단추는 늘 보이게 (12/7: 단추가 마지막 칩을 가리던 문제) */}
+            <div className="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto px-4 pb-4">
+            <div className="flex flex-col gap-1">
+              <h2 className="text-lg font-bold">필터</h2>
+              <p className="text-[13px] text-muted-foreground">{lines('한 무리에서 여러 개를 같이 고를 수 있어요. 무리끼리는 모두 맞는 단어만 보여요.')}</p>
+            </div>
+            <FilterGroup title="정렬">
+              {SORTS.map((s) => (
+                <Chip key={s.key} on={sort === s.key} onClick={() => setSort(s.key)}>
+                  {s.label}
+                </Chip>
+              ))}
+            </FilterGroup>
             <FilterGroup title="상태">
               {STATE_FILTERS.map((f) => (
                 <Chip key={f.key} on={filter === f.key} onClick={() => { setFilter(f.key); setLimit(PAGE) }}>
@@ -238,29 +366,58 @@ export function WordsScreen({ onExit }: { onExit: () => void }) {
                 </Chip>
               ))}
             </FilterGroup>
+            <FilterGroup title="틀린 횟수">
+              {MISS_BUCKETS.map((b) => (
+                <Chip key={b.key} on={misses.has(b.key)} onClick={() => { setMisses(toggle(misses, b.key)); setLimit(PAGE) }}>
+                  {b.label}
+                </Chip>
+              ))}
+            </FilterGroup>
+            <FilterGroup title="틀린 곳 (고르면 그 카드에서 틀린 것만 세요)">
+              {MISS_SKILLS.map((b) => (
+                <Chip key={b.key} on={missSkills.has(b.key)} onClick={() => { setMissSkills(toggle(missSkills, b.key)); setLimit(PAGE) }}>
+                  {b.label}
+                </Chip>
+              ))}
+            </FilterGroup>
+            <FilterGroup title="중요도">
+              {IMPORTANCE.map((b) => (
+                <Chip key={b.key} on={imps.has(b.key)} onClick={() => { setImps(toggle(imps, b.key)); setLimit(PAGE) }}>
+                  {b.label}
+                </Chip>
+              ))}
+            </FilterGroup>
+            <FilterGroup title="내게 어려운 정도 (배운 단어의 기억 난이도)">
+              {DIFFS.map((b) => (
+                <Chip key={b.key} on={diffs.has(b.key)} onClick={() => { setDiffs(toggle(diffs, b.key)); setLimit(PAGE) }}>
+                  {b.label}
+                </Chip>
+              ))}
+            </FilterGroup>
             <FilterGroup title="수준">
               {LEVELS.map((l) => (
-                <Chip key={l} on={level === l} onClick={() => setLevel(level === l ? null : l)}>
+                <Chip key={l} on={levels.has(l)} onClick={() => { setLevels(toggle(levels, l)); setLimit(PAGE) }}>
                   {l}
                 </Chip>
               ))}
             </FilterGroup>
             <FilterGroup title="품사">
               {POS_FILTERS.map((p) => (
-                <Chip key={p} on={pos === p} onClick={() => setPos(pos === p ? null : p)}>
+                <Chip key={p} on={poses.has(p)} onClick={() => { setPoses(toggle(poses, p)); setLimit(PAGE) }}>
                   {p === 'etc' ? '그 밖의 품사' : POS_KO[p]}
                 </Chip>
               ))}
             </FilterGroup>
             <FilterGroup title="주제">
               {TAGS.map((t) => (
-                <Chip key={t.key} on={tag === t.key} onClick={() => setTag(tag === t.key ? null : t.key)}>
+                <Chip key={t.key} on={tags.has(t.key)} onClick={() => { setTags(toggle(tags, t.key)); setLimit(PAGE) }}>
                   #{t.ko}
                 </Chip>
               ))}
             </FilterGroup>
-            <div className="grid grid-cols-2 gap-2">
-              <Button size="lg" variant="outline" className="rounded-full" onClick={() => { setFilter('all'); setLevel(null); setPos(null); setTag(null) }}>
+            </div>
+            <div className="grid grid-cols-2 gap-2 border-t px-4 pt-3">
+              <Button size="lg" variant="outline" className="rounded-full" onClick={clearAll}>
                 초기화
               </Button>
               <Button size="lg" className="rounded-full" onClick={() => setSheet(false)}>

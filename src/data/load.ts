@@ -124,12 +124,16 @@ export async function originalOf(id: string): Promise<Pick<Word, 'ko' | 'moreSen
  * 빌드할 때 만든 Oxford 단어 파일(oxford.generated.json)을 DB 에 넣는다.
  * 이미 있는 단어는 수준·뜻·예문만 고치고 진도(상태·카드)는 그대로 둔다.
  */
+const LOADER_REV = 'r2'
+
 export function ensureOxford(): Promise<void> {
   oxLoading ??= (async () => {
     const mod = (await import('./oxford.generated.json')) as unknown as { default: { version: string; words: OxWord[] } }
     const data = mod.default
     if (!data.words?.length) return
-    if ((await getKV<string>('oxfordVersion', '')) === data.version) return
+    // LOADER_REV: 넣는 칸이 늘면 올려서 한 번 더 넣는다 (r2 = oxList, 12/7)
+    const version = `${data.version}·${LOADER_REV}`
+    if ((await getKV<string>('oxfordVersion', '')) === version) return
     const now = Date.now()
     await db.transaction('rw', db.words, db.kv, async () => {
       const existing = new Map((await db.words.bulkGet(data.words.map((w) => w.id))).filter(Boolean).map((w) => [w!.id, w!]))
@@ -140,7 +144,7 @@ export function ensureOxford(): Promise<void> {
           ? { ko: o.senses[0].ko, moreSenses: o.senses.length > 1 ? o.senses.slice(1).map((s) => (s.pos && s.pos !== pos ? s : { ko: s.ko })) : undefined }
           : null
         const ex: Example[] = o.examples ?? []
-        const extra = { posList: o.pos, tags: o.tags ?? [], motion: o.motion, image: o.img ? { src: o.img, kind: 'scene' as const } : undefined, etym: o.etym, family: o.family, irr: o.irr, syn: o.syn, ant: o.ant, synKo: o.synKo, antKo: o.antKo, forms: o.irr ? o.irr.forms.flatMap((f) => f.split('/')) : undefined }
+        const extra = { oxList: o.list, posList: o.pos, tags: o.tags ?? [], motion: o.motion, image: o.img ? { src: o.img, kind: 'scene' as const } : undefined, etym: o.etym, family: o.family, irr: o.irr, syn: o.syn, ant: o.ant, synKo: o.synKo, antKo: o.antKo, forms: o.irr ? o.irr.forms.flatMap((f) => f.split('/')) : undefined }
         const old = existing.get(o.id)
         if (old) {
           const keepUser = old.examples.filter((e) => !ex.some((x) => x.en === e.en))
@@ -176,7 +180,7 @@ export function ensureOxford(): Promise<void> {
       const oxLemmas = new Set(data.words.map((w) => w.lemma))
       const dupSeeds = (await db.words.where('source').equals('seed').toArray()).filter((w) => oxLemmas.has(w.lemma) && w.status === 'new')
       for (const w of dupSeeds) await db.words.update(w.id, { status: 'suspended' })
-      await setKV('oxfordVersion', data.version)
+      await setKV('oxfordVersion', version)
     })
   })()
   return oxLoading

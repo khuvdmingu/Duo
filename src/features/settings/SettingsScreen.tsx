@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useState } from 'react'
-import { Bell, CalendarDays, ChevronRight, CloudSun, Smile, FastForward, Flag, Gauge, Globe, GraduationCap, Hand, Layers, Lightbulb, Mic, Music, PenLine, Percent, Repeat, RotateCcw, ShieldCheck, Sparkles, SpellCheck, Target, Vibrate, Volume2, VolumeX, type LucideIcon } from 'lucide-react'
+import { Bell, Trophy, CalendarDays, ChevronRight, CloudSun, Smile, FastForward, Flag, Gauge, Globe, GraduationCap, Hand, Layers, Lightbulb, Mic, Music, PenLine, Percent, Repeat, RotateCcw, ShieldCheck, Sparkles, SpellCheck, Target, Vibrate, Volume2, VolumeX, type LucideIcon } from 'lucide-react'
 import { lines } from '@/components/Lines'
 import { Emoji } from '@/components/Emoji'
 import { Button } from '@/components/ui/button'
@@ -194,6 +194,7 @@ export function SettingsScreen({ onExit, onGuide }: { onExit: () => void; onGuid
             ))}
           </div>
         </Field>
+        <Toggle icon={Trophy} label="홈에 내 어휘 위치 보이기" hint="끄면 홈에서 점수·상위 %를 숨겨요. 공부나 거르기를 끝낸 화면에서는 점수가 얼마나 올랐는지 그대로 보여요." on={!s.hideRank} onChange={(v) => update({ hideRank: !v })} />
         <Toggle icon={Sparkles} label="내 실력에 맞춰 새 단어 고르기" hint="내 답 기록으로 단어마다 알 확률을 계산해, 조금 어려운 단어부터 내요. 이미 알 것 같은 단어는 뒤로 미루고, 약한 주제는 먼저 내요. 통계 「내 패턴」에서 볼 수 있어요." on={s.adaptive !== false} onChange={(v) => update({ adaptive: v })} />
         <Field icon={Lightbulb} label="빈칸 문장 힌트" hint="DET는 시험처럼 앞 글자 절반을 보여 줘요. 글자 수는 칸 수만 보여 주고, 숨김은 길이도 안 보여서 가장 어려워요.">
           <div className="flex gap-2">
@@ -314,12 +315,12 @@ export function SettingsScreen({ onExit, onGuide }: { onExit: () => void; onGuid
             </div>
           )}
         </Field>
-        <Field icon={CloudSun} label="무대 날씨" hint="홈 캐릭터 무대에 비·눈·바람을 보여 줘요. 실시간은 고른 도시의 지금 날씨예요. 내 위치는 보내지 않아요.">
+        <Field icon={CloudSun} label="무대 날씨" hint="홈 캐릭터 무대에 비·눈·바람을 보여 줘요. 실시간은 고른 도시의 지금 날씨예요(내 위치는 보내지 않아요). 계절에 맞게는 겨울엔 눈, 여름엔 비, 봄·가을엔 바람이 자주 오도록 날마다 골라요.">
           <div className="flex gap-2">
             {(
               [
                 ['live', '실시간'],
-                ['random', '날마다 무작위'],
+                ['random', '계절에 맞게'],
                 ['off', '끄기'],
               ] as const
             ).map(([v, label]) => (

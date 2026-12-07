@@ -4,7 +4,7 @@ import type { Settings } from '@/data/types'
 /*
  * 홈 무대 날씨.
  * - live: 고른 도시의 지금 날씨 (Open-Meteo, 키 없는 무료 API). 기기 위치는 보내지 않고 도시 좌표만 쓴다.
- * - random: 날마다 계절에 맞춰 무작위 (인터넷 없이)
+ * - random(「계절에 맞게」): 날마다 계절다운 날씨 (겨울 눈, 여름 비, 봄·가을 바람이 잦게, 인터넷 없이)
  * - off: 날씨 효과 없음
  * 30분 동안은 받아 둔 값을 쓰고, 못 받으면 random 으로.
  */
@@ -25,7 +25,7 @@ export const CITIES: Record<string, [number, number]> = {
 
 export interface StageWeather {
   weather: KiwiWeather
-  /** 무대 위 작은 글: 「서울 지금 비」·「오늘의 날씨 놀이 · 눈」 */
+  /** 무대 위 작은 글: 「서울 지금 비」·「눈」 */
   label: string
 }
 
@@ -81,5 +81,6 @@ export async function stageWeather(s: Pick<Settings, 'weatherMode' | 'weatherCit
     if (w) return { weather: w, label: w === 'clear' ? '' : `${city} 지금 ${KO[w]}` }
   }
   const w = todayWeather()
-  return { weather: w, label: w === 'clear' ? '' : `오늘의 날씨 놀이 · ${KO[w]}` }
+  // 12/7: 「오늘의 날씨 놀이」 글자는 빼고 날씨만
+  return { weather: w, label: w === 'clear' ? '' : KO[w] }
 }
