@@ -13,6 +13,7 @@ import { RankScreen } from '@/features/rank/RankScreen'
 import { Study } from '@/features/study/Study'
 import { ListenScreen } from '@/features/listen/ListenScreen'
 import { ReadingScreen } from '@/features/reading/ReadingScreen'
+import { ConfuseScreen } from '@/features/study/ConfuseScreen'
 import { getSettings } from '@/srs/session'
 import { applyAudioSettings } from '@/lib/audioSettings'
 import { bgmInit } from '@/lib/bgm'
@@ -94,6 +95,8 @@ export default function App() {
       return <DecisionsScreen onExit={home} />
     case 'reading':
       return <ReadingScreen onExit={home} />
+    case 'confuse':
+      return <ConfuseScreen onExit={home} />
     case 'listen':
       return (
         <ListenScreen

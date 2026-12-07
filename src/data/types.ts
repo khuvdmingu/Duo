@@ -47,6 +47,8 @@ export interface Word {
   examples: Example[]
   /** 퀴즈 전용 문장: 빈칸 퀴즈에만 쓰고 단어 카드엔 안 보인다 (본 예문을 외워서 맞히지 않게) */
   quiz?: Example[]
+  /** 철자가 헷갈리는 짝 단어 id (build-words 가 계산, 「헷갈리는 철자」 연습) */
+  conf?: string[]
   forms?: string[]
   collocations?: string[]
   root?: string

@@ -33,7 +33,7 @@ import { AttendanceSheet, UpdatesSheet, checkAttendance, hasUnseenChanges, type 
 import { nextReading, readingProgress } from '@/features/reading/ReadingScreen'
 import { READINGS, type Reading } from '@/data/readings'
 
-export type Screen = 'home' | 'study' | 'placement' | 'screening' | 'add' | 'settings' | 'stats' | 'words' | 'decisions' | 'rank' | 'listen' | 'reading' | 'guide'
+export type Screen = 'home' | 'study' | 'placement' | 'screening' | 'add' | 'settings' | 'stats' | 'words' | 'decisions' | 'rank' | 'listen' | 'reading' | 'guide' | 'confuse'
 
 interface HomeData {
   s: Settings
@@ -438,6 +438,7 @@ export function Home({ go, onStudy, onQuick }: { go: (s: Screen) => void; onStud
           <QuickButton icon={<Emoji name="check-mark-button" className="size-8" />} label="아는 단어 거르기" sub={d.unscreened ? `남은 ${d.unscreened.toLocaleString()}개` : '다 걸렀어요'} onClick={() => go('screening')} />
           <QuickButton icon={<Emoji name="chart-increasing" className="size-8" />} label="어휘량 재기" sub={d.s.myGrade ? `내 수준 ${d.s.myGrade}` : d.lastPlacement ? `${d.lastPlacement.startLevel}부터` : undefined} onClick={() => go('placement')} />
           <QuickButton icon={<Emoji name="memo" className="size-8" />} label="단어 추가" sub={d.mine ? `내 단어 ${d.mine}개` : '모르는 단어 담기'} onClick={() => go('add')} />
+          <QuickButton icon={<Emoji name="eyes" className="size-8" />} label="헷갈리는 철자" sub="adapt·adopt 구분" onClick={() => go('confuse')} />
         </div>
         {d.picked.known + d.picked.learn > 0 && (
           <button onClick={() => go('decisions')} className="flex items-center gap-3 rounded-lg border bg-card px-4 py-3 text-left active:scale-[0.99]">
@@ -555,8 +556,33 @@ function stageLines(o: { due: number; overdue: number; newLeft: number; streak: 
   else if (o.weather === 'snow') out.push('⛄ 눈 와요! 따뜻하게 한 판', '❄️ 밖은 추우니 안에서 한 판')
   else if (o.weather === 'wind') out.push('🍃 단어 날아가기 전에!', '💨 바람 불어도 단어는 꽉!')
   out.push('✨ 한 번에 한 단어씩', '📚 오늘도 한 걸음', '👊 발목 잡히지 말자', '🤝 키위랑 같이 한 판 해요', '🧩 오늘 단어가 내일 실력', '🐣 조금씩 해도 쌓여요')
+  // 학습 연구 한 줄 (12/7): 볼 때마다 셋씩 섞어 넣는다
+  out.push(...[...RESEARCH_LINES].sort(() => Math.random() - 0.5).slice(0, 3))
   return out
 }
+
+/**
+ * 캐릭터가 들려주는 학습 연구 한 줄. 근거가 탄탄한 것만 (괄호는 출처·이름, 화면엔 안 나옴).
+ * 무대 대사는 한 줄이라 짧게 줄였다.
+ */
+const RESEARCH_LINES = [
+  '⏳ 몰아서보다 나눠 외워야 오래가요', // 간격 효과 (Ebbinghaus 1885; Cepeda et al. 2006 메타분석)
+  '🧠 다시 읽기보다 떠올리기가 세요', // 인출 연습·시험 효과 (Roediger & Karpicke 2006)
+  '😴 자고 나면 단어가 자리 잡아요', // 수면과 기억 굳히기 (Dumay & Gaskell 2007, 새 단어 학습)
+  '✍️ 직접 써 보면 더 잘 남아요', // 생성 효과 (Slamecka & Graf 1978)
+  '🗣️ 소리 내 읽으면 더 기억해요', // 산출 효과 (MacLeod et al. 2010)
+  '🔀 섞어서 풀면 오래 남아요', // 섞어 하기 (Rohrer & Taylor 2007)
+  '🖼️ 그림이랑 보면 두 번 저장돼요', // 이중 부호화 (Paivio 1971)
+  '🎧 여러 목소리로 들으면 귀가 트여요', // 여러 화자 발음 훈련 HVPT (Logan, Lively & Pisoni 1991)
+  '🔁 단어는 10번쯤 만나야 내 것', // 노출 횟수 (Webb 2007, 약 10번)
+  '📖 98% 알면 글이 술술 읽혀요', // 읽기 이해와 아는 단어 비율 (Hu & Nation 2000)
+  '😳 확신하고 틀린 건 더 잘 고쳐져요', // 과잉 교정 효과 (Butterfield & Metcalfe 2001)
+  '🧩 어원 조각 알면 새 단어가 보여요', // 형태 인식과 어휘 (Nagy & Anderson 1984)
+  '🔑 소리 연상법이 외우기에 통해요', // 키워드 기억법 (Atkinson & Raugh 1975)
+  '🎯 조금 어려운 게 제일 잘 남아요', // 바람직한 어려움 (Bjork 1994)
+  '📰 문장 속 단어가 더 오래가요', // 맥락 속 학습 (Webb 2008)
+  '⏱️ 하루 10분도 매일이면 이겨요', // 분산 연습 (Cepeda et al. 2006)
+]
 
 /** 친구끼리 주고받는 말 (둘이면 두 줄, 셋이면 세 줄을 차례로). 응원·장난·쓴소리 섞어서 */
 function friendTalk(o: { done: boolean; overdue: number; streak: number; n: number; night: boolean }): string[][] {
