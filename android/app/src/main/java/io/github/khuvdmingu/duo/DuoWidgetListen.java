@@ -67,6 +67,8 @@ public class DuoWidgetListen extends AppWidgetProvider {
         // 친구: Clawd·버섯이는 헤드폰 장면, 키위는 아직 걷기 장면. 「둘 다」면 날마다 번갈아
         String ch = d.optString("character", "kiwi");
         String who = "both".equals(ch) ? ((System.currentTimeMillis() / 86400000L) % 2 == 1 ? "clawd" : "kiwi") : ch;
+        // 12/8: 소라게·책벌레·선인장·화분이는 듣기 장면이 생기기 전까지 Clawd 로
+        if (!"kiwi".equals(who) && !"clawd".equals(who) && !"mushroom".equals(who)) who = "clawd";
         boolean chars = w >= 320;
         v.setViewVisibility(R.id.w_kiwi, chars && "kiwi".equals(who) ? View.VISIBLE : View.GONE);
         v.setViewVisibility(R.id.w_clawd, chars && "clawd".equals(who) ? View.VISIBLE : View.GONE);

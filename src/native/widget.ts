@@ -37,8 +37,8 @@ export interface WidgetPayload {
   listenSpeedAt?: number
   bgmOn?: boolean
   bgmAt?: number
-  /** 위젯 캐릭터: kiwi · clawd */
-  character?: 'kiwi' | 'clawd' | 'mushroom' | 'both'
+  /** 위젯 캐릭터: 키위 그림 아니면 픽셀 친구 (새 친구들은 아직 Clawd 그림으로) */
+  character?: 'kiwi' | 'clawd' | 'mushroom' | 'hermit' | 'bookworm' | 'worm' | 'cactus' | 'plant' | 'both'
 }
 
 interface WidgetBridge {

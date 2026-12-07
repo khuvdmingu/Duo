@@ -1,5 +1,5 @@
 import { learnerModel } from '@/srs/model'
-import { palText } from '@/components/clawd'
+import { palText, partyList } from '@/components/clawd'
 import { useEffect, useState } from 'react'
 import { BarChart3, Bell, BookOpenCheck, ChevronRight, Download, Library, Settings as SettingsIcon, ShieldAlert } from 'lucide-react'
 import { Emoji } from '@/components/Emoji'
@@ -26,6 +26,7 @@ import { scheduleSlotReminders } from '@/native/reminder'
 import { updateWidget } from '@/native/widget'
 import { SOURCE_LABEL, getListenPrefs, getPhase, phaseLeft, plannedCount, syncFromPlayer, syncFromWidget, type ListenSource } from '@/features/listen/listenPlan'
 import { packStatus, packSupported } from '@/native/audioPack'
+import { loadPlant, plantLine, type PlantView } from '@/srs/plant'
 import { bgmConfigure } from '@/lib/bgm'
 import { POS_KO } from '@/features/study/WordDetail'
 import { plainExample } from '@/data/load'
@@ -78,6 +79,7 @@ export function Home({ go, onStudy, onQuick }: { go: (s: Screen) => void; onStud
   // 무대 날씨: 고른 도시의 지금 날씨 · 날마다 무작위 · 끄기 (설정)
   const [sw, setSw] = useState<StageWeather | null>(null)
   const [packAsk, setPackAsk] = useState(false)
+  const [plant, setPlant] = useState<PlantView | null>(null)
   // 무대 위 캐릭터 대사: 6초마다 다음 말, 무대를 누르면 바로 다음 말
   const [sayAt, setSayAt] = useState(0)
   // 홈에 올 때마다 맨 위 한마디(「키위도 졸린데 딱 10분만」 같은)를 다르게
@@ -143,6 +145,8 @@ export function Home({ go, onStudy, onQuick }: { go: (s: Screen) => void; onStud
       void checkAttendance(days).then((a) => a && setAtt(a))
       void hasUnseenChanges().then(setUnseen)
       void stageWeather(s).then(setSw)
+      // 화분이: 공부 기록으로 다시 계산 (무대도 이 값을 그린다)
+      void loadPlant().then(setPlant)
       // 발음 음성을 아직 안 받았으면 한 번 권한다 (앱에는 음성 파일이 없다, 12/7)
       if (packSupported())
         void packStatus().then(async (ps) => {
@@ -233,7 +237,9 @@ export function Home({ go, onStudy, onQuick }: { go: (s: Screen) => void; onStud
   const suggested = Math.ceil(newLeft / slotsLeftToday())
   const dayIndex = Math.floor((Date.now() - new Date().getTimezoneOffset() * 60_000) / 86_400_000)
   // 공부할수록 친구가 는다: 처음 1 → 오늘 공부를 시작하면 2 → 오늘 몫을 끝내면 3
-  const kiwiCount = typeof d.s.friends === 'number' ? d.s.friends : Math.min(3, 1 + (today?.cards ? 1 : 0) + (doneToday ? 1 : 0))
+  // 홈 친구: 설정 「홈 친구」에서 고른 친구 모두 (12/8)
+  const party = partyList(d.s)
+  const kiwiCount = party.length
   void dayIndex
   const hourNow = new Date().getHours()
   const night = hourNow >= 22 || hourNow < 6
@@ -308,6 +314,12 @@ export function Home({ go, onStudy, onQuick }: { go: (s: Screen) => void; onStud
                 return Array.from({ length: kiwiCount }, (_, i) => (i === who ? palText(lines[i % lines.length]) : null))
               })()}
             />
+            {/* 화분이: 지금 단계와 다음 단계까지 (되찾기·목마름도 여기서 알린다) */}
+            {party.includes('plant') && plant && (
+              <p className={cn('px-1 text-center text-[12px] leading-4', plant.comeback || plant.replantLeft ? 'font-semibold text-primary' : plant.health !== 'ok' ? 'text-warning' : 'text-muted-foreground')}>
+                🌱 {plantLine(plant)}
+              </p>
+            )}
           </div>
         </div>
         {update && (
