@@ -9,7 +9,8 @@ const ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url)))
 const AUDIO = path.join(ROOT, 'public', 'audio')
 const src = process.argv[2]
 const index = {}
-for (const kind of ['w', 's']) {
+// w·s = 여자(af_heart), wm·sm = 남자(am_michael, 12/7). 있는 폴더만
+for (const kind of ['w', 's', 'wm', 'sm']) {
   const dir = path.join(AUDIO, kind)
   fs.mkdirSync(dir, { recursive: true })
   if (src) {
@@ -24,7 +25,11 @@ for (const kind of ['w', 's']) {
     console.log(`${kind}: 새로 ${n}개 복사`)
   }
   index[kind] = fs.readdirSync(dir).filter((f) => f.endsWith('.ogg')).map((f) => f.slice(0, -4)).sort()
+  if (!index[kind].length) {
+    delete index[kind]
+    fs.rmdirSync(dir)
+  }
 }
 fs.writeFileSync(path.join(AUDIO, 'index.json'), JSON.stringify(index))
 const size = (k) => fs.readdirSync(path.join(AUDIO, k)).reduce((s, f) => s + fs.statSync(path.join(AUDIO, k, f)).size, 0)
-console.log(`단어 ${index.w.length}개 (${(size('w') / 1e6).toFixed(1)}MB) · 예문 ${index.s.length}개 (${(size('s') / 1e6).toFixed(1)}MB)`)
+for (const k of Object.keys(index)) console.log(`${k}: ${index[k].length}개 (${(size(k) / 1e6).toFixed(1)}MB)`)

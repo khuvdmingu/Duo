@@ -374,6 +374,27 @@ export function SettingsScreen({ onExit, onGuide }: { onExit: () => void; onGuid
           </Field>
         )}
         <Toggle icon={Sparkles} label="자연스러운 발음" hint="오픈소스 음성 모델(Kokoro)로 미리 만든, 사람 목소리 같은 미국식 발음이에요. 음성이 없는 단어·문장이나 영국식을 고르면 아래 폰 음성으로 읽어요." on={s.naturalVoice !== false} onChange={(v) => update({ naturalVoice: v })} />
+        {s.naturalVoice !== false && (
+          <Field icon={Mic} label="발음 목소리" hint="자연스러운 발음을 어떤 목소리로 들을지 골라요. 번갈아는 단어·문장마다 여자·남자 목소리가 섞여 나와요. 아직 그 목소리가 없는 글은 다른 목소리로 읽어요.">
+            <div className="grid grid-cols-3 gap-2">
+              {(
+                [
+                  ['female', '여자'],
+                  ['male', '남자'],
+                  ['mix', '번갈아'],
+                ] as const
+              ).map(([v, label]) => (
+                <button
+                  key={v}
+                  onClick={() => update({ voiceGender: v })}
+                  className={cn('h-10 rounded-md border text-sm font-semibold', (s.voiceGender ?? 'female') === v ? 'border-primary bg-secondary text-secondary-foreground' : 'text-muted-foreground')}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+          </Field>
+        )}
         <Field icon={Mic} label="발음 음성" hint="폰에 있는 영어 음성을 자연스러운 것부터 보여 줘요. 「자동」은 가장 자연스러운 음성을 골라요.">
           <VoicePicker value={s.voiceName} rate={s.speechRate} onChange={(v) => update({ voiceName: v })} />
         </Field>

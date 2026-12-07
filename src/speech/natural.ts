@@ -8,18 +8,25 @@ import { audioKey } from './audioKey'
  * 만드는 법: work/duo-assets/tts/gen.mjs (README 「자연스러운 발음」)
  */
 const BASE = import.meta.env.BASE_URL
-let index: { w: Set<string>; s: Set<string> } | null = null
+type Kind = 'w' | 's' | 'wm' | 'sm'
+let index: Record<Kind, Set<string>> | null = null
+/** 발음 목소리 (12/7): female = 여자(af_heart), male = 남자(am_michael), mix = 글마다 번갈아. 없는 쪽은 다른 목소리로 */
+export type VoiceGender = 'female' | 'male' | 'mix'
+let gender: VoiceGender = 'female'
+export function setVoiceGender(g: VoiceGender) {
+  gender = g
+}
 let loading: Promise<void> | null = null
 
 function loadIndex(): Promise<void> {
   if (index) return Promise.resolve()
   loading ??= fetch(`${BASE}audio/index.json`)
     .then((r) => (r.ok ? r.json() : {}))
-    .then((j: { w?: string[]; s?: string[] }) => {
-      index = { w: new Set(j.w ?? []), s: new Set(j.s ?? []) }
+    .then((j: Partial<Record<Kind, string[]>>) => {
+      index = { w: new Set(j.w ?? []), s: new Set(j.s ?? []), wm: new Set(j.wm ?? []), sm: new Set(j.sm ?? []) }
     })
     .catch(() => {
-      index = { w: new Set(), s: new Set() }
+      index = { w: new Set(), s: new Set(), wm: new Set(), sm: new Set() }
     })
   return loading
 }
@@ -28,8 +35,10 @@ function loadIndex(): Promise<void> {
 export async function naturalUrl(text: string): Promise<string | null> {
   await loadIndex()
   const k = audioKey(text)
-  if (index!.w.has(k)) return `${BASE}audio/w/${k}.ogg`
-  if (index!.s.has(k)) return `${BASE}audio/s/${k}.ogg`
+  // 번갈아: 글마다 정해진 쪽 (같은 글은 늘 같은 목소리)
+  const male = gender === 'male' || (gender === 'mix' && parseInt(k.slice(-1), 16) % 2 === 1)
+  const order: Kind[] = male ? ['wm', 'sm', 'w', 's'] : ['w', 's', 'wm', 'sm']
+  for (const kind of order) if (index![kind].has(k)) return `${BASE}audio/${kind}/${k}.ogg`
   return null
 }
 

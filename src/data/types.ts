@@ -168,6 +168,8 @@ export interface Settings {
   appIcon?: 'kiwi1' | 'kiwi4' | 'clawd1' | 'clawd4'
   /** 자연스러운 발음(Kokoro 로 미리 만든 음성) 쓰기 — 기본 켬 */
   naturalVoice?: boolean
+  /** 자연스러운 발음 목소리: 여자 · 남자 · 번갈아 (12/7) */
+  voiceGender?: 'female' | 'male' | 'mix'
   /** 배경음악: 자동(낮·밤) · 낮 곡 · 밤 곡 · 끄기, 크기 0~1 */
   bgm?: 'auto' | 'day' | 'night' | 'off'
   bgmVolume?: number
