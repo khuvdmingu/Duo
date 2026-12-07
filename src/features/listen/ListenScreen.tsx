@@ -12,6 +12,7 @@ import { cn } from '@/lib/utils'
 import { speaker } from '@/speech/tts'
 import { PosTag, exampleAt } from '@/features/study/WordDetail'
 import { targetOf } from '@/data/load'
+import { fitWord } from '@/lib/fitWord'
 
 /*
  * 듣기 모드 (손 안 쓰는 출퇴근길용): 단어 → 한국어 뜻 → 예문을 차례로 읽어 준다.
@@ -241,7 +242,7 @@ export function ListenScreen({ onExit, autoStart = false }: { onExit: () => void
               </>
             ) : (
               <>
-                <p className={cn('font-word font-bold break-words transition-colors', w.lemma.length > 11 ? 'text-4xl' : 'text-5xl', step === 'word' && 'text-primary')}>{w.lemma}</p>
+                <p className={cn('font-word text-5xl font-bold break-words transition-colors', step === 'word' && 'text-primary')} style={fitWord(w.lemma, 48, 96)}>{w.lemma}</p>
                 <PosTag pos={w.pos} />
                 <p className={cn('text-xl font-semibold transition-colors', step === 'ko' ? 'text-primary' : 'text-foreground/85')}>{w.ko}</p>
                 {ex && <p className={cn('font-word text-[15px] leading-6 transition-colors', step === 'ex' ? 'text-foreground' : 'text-muted-foreground')}>{plain(ex.en)}</p>}

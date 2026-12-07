@@ -18,6 +18,7 @@ export function PatternTab() {
   const [m, setM] = useState<LearnerModel | null>(null)
   const [adaptive, setAdaptive] = useState(true)
   const [check, setCheck] = useState<{ n: number; ok: number } | null>(null)
+  const [spellWeak, setSpellWeak] = useState<SpellWeak[] | null>(null)
   useEffect(() => {
     void getSettings().then(async (s) => {
       setAdaptive(s.adaptive !== false)
@@ -27,6 +28,7 @@ export function PatternTab() {
       .filter((w) => !!w.decision?.check)
       .toArray()
       .then((ws) => setCheck({ n: ws.length, ok: ws.filter((w) => w.decision!.check!.ok).length }))
+    void spellingWeakWords().then(setSpellWeak)
   }, [])
   if (!m) return <p className="p-8 text-muted-foreground">기록을 살펴보는 중…</p>
 
@@ -133,6 +135,25 @@ export function PatternTab() {
         )}
       </Box>
 
+      <Box emoji="open-book" title="뜻은 아는데 철자가 약한 단어">
+        {!spellWeak?.length ? (
+          <Note>{lines('아직 없어요. 뜻 카드는 잘 맞히는데 빈칸(철자)에서 틀린 단어가 여기 모여요.')}</Note>
+        ) : (
+          <div className="flex flex-col gap-1.5">
+            {spellWeak.map((s) => (
+              <div key={s.lemma} className="flex items-center justify-between gap-2 rounded-md bg-muted/60 px-3 py-2 text-[13px]">
+                <span className="flex min-w-0 items-baseline gap-2">
+                  <span className="font-word text-[15px] font-semibold">{s.lemma}</span>
+                  {s.typed && <span className="truncate font-word text-danger line-through">{s.typed}</span>}
+                </span>
+                <span className="shrink-0 tabular-nums text-muted-foreground">철자 {s.misses}번 틀림</span>
+              </div>
+            ))}
+          </div>
+        )}
+        <Note>{lines('뜻을 아는 게 먼저라 이 단어들은 뜻 카드를 깎지 않고, 빈칸 카드로 철자만 더 자주 연습해요. 최근 30일 기록이에요.')}</Note>
+      </Box>
+
       <Box emoji="eyes" title="안다고 한 단어, 진짜 알았나">
         {!check?.n ? (
           <Note>아직 확인한 단어가 없어요. 「고른 단어」 화면의 「진짜 아는지 확인하기」나, 3~7일 뒤 뜻 카드로 확인돼요.</Note>
@@ -159,6 +180,37 @@ export function PatternTab() {
       <p className="px-1 text-[12px] text-muted-foreground">기록은 이 폰 안에서만 계산하고 밖으로 보내지 않아요.</p>
     </div>
   )
+}
+
+interface SpellWeak {
+  lemma: string
+  misses: number
+  typed?: string
+}
+
+/** 최근 30일 빈칸(철자)에서 틀렸지만 뜻은 아는 단어 (뜻 카드 기억 3일 넘음 또는 아는 단어), 많이 틀린 순 8개 */
+async function spellingWeakWords(): Promise<SpellWeak[]> {
+  const since = Date.now() - 30 * 86_400_000
+  const misses = await db.logs
+    .where('at')
+    .aboveOrEqual(since)
+    .and((l) => l.skill === 'spelling' && !l.correct)
+    .toArray()
+  const by = new Map<string, { misses: number; typed?: string }>()
+  for (const l of misses) {
+    const x = by.get(l.wordId) ?? { misses: 0 }
+    x.misses++
+    if (l.typed) x.typed = l.typed
+    by.set(l.wordId, x)
+  }
+  const ids = [...by.keys()]
+  const [words, meaning] = await Promise.all([db.words.bulkGet(ids), db.cards.bulkGet(ids.map((id) => `${id}|meaning`))])
+  return ids
+    .map((id, i) => ({ id, w: words[i], m: meaning[i] }))
+    .filter((x) => x.w && (x.w.status === 'known' || (x.m?.fsrs.stability ?? 0) >= 3))
+    .map((x) => ({ lemma: x.w!.lemma, ...by.get(x.id)! }))
+    .sort((a, b) => b.misses - a.misses)
+    .slice(0, 8)
 }
 
 function Box({ emoji, title, children }: { emoji: string; title: string; children: ReactNode }) {

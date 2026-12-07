@@ -10,6 +10,7 @@ import { shuffle } from '@/lib/utils'
 import { sfx } from '@/lib/sfx'
 import { PosTag } from '@/features/study/WordDetail'
 import { LeaveSheet, useBackGuard } from '@/components/LeaveSheet'
+import { fitWord } from '@/lib/fitWord'
 
 /*
  * 뜻 확인: 「안다」는 「본 적 있다」일 수도 있다 (알아보기 ≠ 뜻 알기).
@@ -117,7 +118,7 @@ export function MeaningCheck({ words, title, onDone, onExit, canSavePartial = fa
         <>
           <div className="flex flex-1 flex-col items-start justify-center gap-3 px-4">
             <p className="text-sm text-muted-foreground">{lines('안다고 한 단어예요. 뜻을 골라 보세요.')}</p>
-            <p className="font-word text-5xl font-bold">{q.word.lemma}</p>
+            <p className="font-word text-5xl font-bold" style={fitWord(q.word.lemma, 48, 48)}>{q.word.lemma}</p>
             <PosTag pos={q.word.pos} />
           </div>
           <div className="action-bar flex flex-col gap-2">

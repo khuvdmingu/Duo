@@ -12,6 +12,11 @@ import type { Grade } from '@/srs/scheduler'
 import { speaker } from '@/speech/tts'
 import { isMuted } from '@/lib/sfx'
 import { Meaning, PosTag, SpeakButton, WordDetail, exampleAt } from './WordDetail'
+import { fitWord } from '@/lib/fitWord'
+import { db } from '@/db/db'
+import { shuffle } from '@/lib/utils'
+import { misspellings, pickMisspellings } from '@/srs/misspell'
+import { cn } from '@/lib/utils'
 
 export interface CardResult {
   grade: Grade
@@ -25,6 +30,8 @@ export interface CardResult {
   typed?: string
   /** 뜻 카드를 단어 채우기로 냈나 (결과 화면을 보여 준다) */
   asFill?: boolean
+  /** 단어 채우기에서 틀렸을 때 고른 것: meaning = 뜻은 알았고 철자만 틀림, none = 뜻도 몰랐음 */
+  split?: 'meaning' | 'none'
 }
 
 /* ---------- 새 단어 소개 ---------- */
@@ -104,7 +111,7 @@ export function IntroCard({
 function WordHead({ word, rate }: { word: Word; rate: number }) {
   return (
     <div className="flex flex-wrap items-center gap-2" onPointerDown={(e) => e.stopPropagation()}>
-      <h2 className="font-word text-4xl font-bold">{word.lemma}</h2>
+      <h2 className="font-word text-4xl font-bold" style={fitWord(word.lemma, 36, 88)}>{word.lemma}</h2>
       <SpeakButton text={word.lemma} rate={rate} />
     </div>
   )
@@ -346,6 +353,85 @@ export function SpellingCard({ word, onDone, exampleIndex = 0, hint = 'det' }: {
         </Button>
       </div>
     </form>
+  )
+}
+
+/* ---------- 철자 고르기: 철자 카드 첫 단계 (12/7) ---------- */
+
+/**
+ * 뜻을 아는 것과 철자를 쓰는 것은 다르다. 철자 카드를 처음 볼 땐 바로 쓰게 하지 않고
+ * 그럴듯한 틀린 철자 3개 사이에서 맞는 철자를 고르게 한다 (알아보기 → 쓰기 순서).
+ * 맞혀도 「겨우」로 채점해 곧 쓰기 카드로 다시 나오게 한다. 틀린 보기가 모자라면 쓰기 카드로.
+ */
+export function SpellChoiceCard({ word, onDone, exampleIndex = 0, hint }: { word: Word; onDone: (r: CardResult) => void; exampleIndex?: number; hint?: 'det' | 'length' | 'none' }) {
+  const t = targetOf(exampleAt(word, exampleIndex)?.en, word.lemma)
+  const [options, setOptions] = useState<string[] | null>(null)
+  const [picked, setPicked] = useState<string | null>(null)
+  const start = useRef(performance.now())
+  useEffect(() => {
+    let stale = false
+    setPicked(null)
+    start.current = performance.now()
+    // 틀린 보기가 진짜 단어면 안 된다 (adapt 의 adept 처럼): 단어장에 있는 말·이 단어의 변화형은 뺀다
+    const cands = misspellings(t.target).flat()
+    void db.words
+      .where('lemma')
+      .anyOf(cands)
+      .toArray()
+      .then((real) => {
+        if (stale) return
+        const no = new Set([...real.map((w) => w.lemma.toLowerCase()), ...(word.forms ?? []).map((f) => f.toLowerCase())])
+        const wrong = pickMisspellings(t.target, 3, (x) => no.has(x))
+        setOptions(shuffle([t.target, ...wrong]))
+      })
+    return () => {
+      stale = true
+    }
+  }, [word.id, exampleIndex]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  if (options && options.length < 3) return <SpellingCard word={word} onDone={onDone} exampleIndex={exampleIndex} hint={hint} />
+
+  const choose = (o: string) => {
+    if (picked) return
+    setPicked(o)
+    const ok = o === t.target
+    navigator.vibrate?.(ok ? 12 : [20, 40, 20])
+    const ms = performance.now() - start.current
+    setTimeout(() => onDone({ grade: ok ? Rating.Hard : Rating.Again, correct: ok, ms, answer: t.target, typed: ok ? undefined : o }), 350)
+  }
+
+  return (
+    <div className="flex flex-1 flex-col">
+      <div className="flex flex-1 flex-col gap-5 px-4 pt-4">
+        <span className="text-sm text-muted-foreground">
+          빈칸에 맞는 철자를 고르세요 <b className="text-primary">· 철자 첫 연습</b>
+        </span>
+        <Meaning word={word} className="text-lg" showMore={false} senseEdit={false} />
+        <p className="font-word text-xl leading-loose">
+          {t.before}
+          <span className={cn('inline-block min-w-16 border-b-2 border-primary px-1 font-bold', picked && (picked === t.target ? 'text-success' : 'text-danger'))}>{picked ?? '\u00a0'}</span>
+          {t.after}
+        </p>
+      </div>
+      {/* 오른손 엄지가 닿는 아래쪽에 보기 넷 */}
+      <div className="action-bar flex flex-col gap-2">
+        {(options ?? []).map((o) => (
+          <Button
+            key={o}
+            size="lg"
+            variant="outline"
+            className={cn(
+              'h-12 justify-start font-word text-lg',
+              picked && o === t.target && 'border-success bg-success-soft text-success',
+              picked === o && o !== t.target && 'border-danger bg-danger-soft text-danger',
+            )}
+            onClick={() => choose(o)}
+          >
+            {o}
+          </Button>
+        ))}
+      </div>
+    </div>
   )
 }
 

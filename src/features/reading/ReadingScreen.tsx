@@ -16,6 +16,7 @@ import { speaker } from '@/speech/tts'
 import { introduceWord } from '@/srs/session'
 import { KNOW_LABEL, knowState } from '@/srs/progress'
 import { PosTag } from '@/features/study/WordDetail'
+import { fitWord } from '@/lib/fitWord'
 
 /*
  * 재미있는 지문 읽기
@@ -277,7 +278,7 @@ function WordPeek({ lemma, gloss, onClose }: { lemma: string; gloss?: string; on
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center gap-2">
-          <span className="font-word text-3xl font-bold">{lemma}</span>
+          <span className="font-word text-3xl font-bold" style={fitWord(lemma, 30, 160)}>{lemma}</span>
           {gPos && <PosTag pos={gPos} />}
           {w?.level && <span className="rounded-full border px-2 py-0.5 text-[12px] font-semibold text-muted-foreground">{w.level}</span>}
           <button aria-label="발음 듣기" className="ml-auto rounded-full p-2 text-muted-foreground active:bg-muted" onClick={() => void speaker.speak(lemma)}>

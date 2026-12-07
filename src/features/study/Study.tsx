@@ -13,7 +13,8 @@ import { Progress } from '@/components/ui/progress'
 import { TopBar } from '@/components/TopBar'
 import { db } from '@/db/db'
 import type { CardRow, Settings, Word } from '@/data/types'
-import { applyReview, buildQueue, getSettings, introduceWord, restoreSnapshot, shuffle, takeSnapshot, type QueueItem, type UndoSnapshot } from '@/srs/session'
+import { applyReview, buildQueue, getSettings, introduceWord, missSpelling, restoreSnapshot, shuffle, takeSnapshot, type QueueItem, type UndoSnapshot } from '@/srs/session'
+import { Rating } from 'ts-fsrs'
 import { markTodayDone, recordAnswer, recordNewWord, unrecordAnswer, unrecordNewWord, unrecordSession } from '@/srs/streak'
 import { Emoji } from '@/components/Emoji'
 import { Confetti } from '@/components/Confetti'
@@ -25,8 +26,9 @@ import { StudyBuddy, type BuddyPos, type BuddyReact, type BuddyShow } from '@/co
 import { computeRank, type Rank } from '@/srs/rank'
 import { RankDelta } from '@/features/rank/RankScreen'
 import { autoBackup } from '@/backup/backup'
-import { IntroCard, ListeningCard, MeaningCard, SpellingCard, type CardResult } from './Cards'
+import { IntroCard, ListeningCard, MeaningCard, SpellChoiceCard, SpellingCard, type CardResult } from './Cards'
 import { WordDetail } from './WordDetail'
+import { fitWord } from '@/lib/fitWord'
 
 const SKILL_LABEL = { meaning: '뜻', spelling: '빈칸 문장', listening: '듣기', sense: '다른 뜻' } as const
 type ReviewItem = Extract<QueueItem, { kind: 'review' }>
@@ -43,6 +45,8 @@ interface Feedback {
   result: CardResult
   leech: boolean
   unlocked: boolean
+  /** 단어 채우기에서 틀림: 채점 전에 「뜻은 알았나요?」를 묻는다 */
+  askSplit?: boolean
 }
 
 /** 방금 한 답 하나를 되돌리기 위한 기록 */
@@ -294,13 +298,23 @@ export function Study({ onExit, onDecisions, newCount, quick }: { onExit: () => 
     busy.current = false
   }
 
-  async function onAnswer(item: Extract<QueueItem, { kind: 'review' }>, r: CardResult) {
+  async function onAnswer(item: Extract<QueueItem, { kind: 'review' }>, answer: CardResult) {
     if (busy.current) return
+    // 뜻을 아는 것과 철자를 아는 것은 다르다 (12/7): 단어 채우기에서 틀리면 채점 전에 뜻은 알았는지 묻는다
+    if (answer.asFill && !answer.correct && !answer.split) {
+      setFeedback({ item, result: answer, leech: false, unlocked: false, askSplit: true })
+      setCurrent(null)
+      return
+    }
     busy.current = true
+    // 뜻은 알았음 → 뜻 카드는 「겨우」로 맞음, 틀린 건 철자 카드로
+    const meaningOk = answer.split === 'meaning'
+    const r: CardResult = meaningOk ? { ...answer, grade: Rating.Hard, correct: true } : answer
     const snap = await takeSnapshot(item.card.wordId)
     remember(snap)
     const prevCombo = combo.current
-    const out = await applyReview(item.card, r.grade, r.correct, r.ms, new Date(), r.confidence, r.hinted, r.typed)
+    const out = await applyReview(item.card, r.grade, r.correct, r.ms, new Date(), r.confidence, r.hinted, meaningOk ? undefined : r.typed)
+    if (meaningOk) await missSpelling(item.card.wordId, answer.typed)
     reward(r.correct)
     await recordAnswer(r.correct)
     stats.current.cards++
@@ -310,7 +324,9 @@ export function Study({ onExit, onDecisions, newCount, quick }: { onExit: () => 
       setQueue((q) => [...(q ?? []), { ...item, card: out.card, notBefore: out.againAt! }])
     }
     // 뜻 카드는 이미 답을 보고 채점했으니, 알릴 게 없으면 바로 다음으로
-    if ((item.card.skill !== 'meaning' && item.card.skill !== 'sense') || r.asFill || out.leech || out.unlockedNow) {
+    // (단어 채우기에서 뜻을 알았는지 골랐으면 답은 이미 봤으니 마찬가지)
+    if (answer.split) setFeedback(out.leech || out.unlockedNow ? { item, result: r, leech: out.leech, unlocked: out.unlockedNow } : null)
+    else if ((item.card.skill !== 'meaning' && item.card.skill !== 'sense') || r.asFill || out.leech || out.unlockedNow) {
       setFeedback({ item, result: r, leech: out.leech, unlocked: out.unlockedNow })
     }
     setUndo({ snap, item, correct: r.correct, requeuedCardId: out.againAt ? item.card.id : undefined, combo: prevCombo })
@@ -413,7 +429,15 @@ export function Study({ onExit, onDecisions, newCount, quick }: { onExit: () => 
       {!queue && <p className="p-8 text-center text-muted-foreground">불러오는 중…</p>}
       {queue && queue.length === 0 && !current && !feedback && !stage && <p className="p-8 text-center text-muted-foreground">점수 계산 중…</p>}
       {stage && <StageView stage={stage} onStart={() => setStage(null)} />}
-      {!stage && feedback && <FeedbackView f={feedback} showDiff={spellDiff} onNext={() => setFeedback(null)} />}
+      {!stage && feedback && (
+        <FeedbackView
+          key={`${feedback.item.card.id}-${feedback.askSplit ? 1 : 0}`}
+          f={feedback}
+          showDiff={spellDiff}
+          onNext={() => setFeedback(null)}
+          onSplit={(meaning) => void onAnswer(feedback.item, { ...feedback.result, split: meaning ? 'meaning' : 'none' })}
+        />
+      )}
       {!stage && !feedback && current?.kind === 'intro' && (
         <IntroCard key={current.word.id} word={current.word} rate={rate} mode={mode} onLearn={() => onIntro(current.word, false)} onKnown={() => onIntro(current.word, true)} />
       )}
@@ -552,6 +576,8 @@ function ReviewCard({ item, rate, mode, hint, quiz, onDone }: { item: Extract<Qu
         return <SpellingCard key={key} word={item.word} onDone={(r) => onDone({ ...r, asFill: true })} exampleIndex={ex} hint={hint} />
       return <MeaningCard key={key} word={item.word} rate={rate} mode={mode} onDone={onDone} exampleIndex={ex} />
     case 'spelling':
+      // 철자 카드 첫 단계는 맞는 철자 고르기, 한 번 맞힐 때까지 (처음 틀리면 기억이 1일 아래로 남는다), 그다음부터 직접 쓰기
+      if (item.card.fsrs.reps === 0 || (item.card.fsrs.lapses === 0 && item.card.fsrs.stability < 1)) return <SpellChoiceCard key={key} word={item.word} onDone={onDone} exampleIndex={ex} hint={hint} />
       return <SpellingCard key={key} word={item.word} onDone={onDone} exampleIndex={ex} hint={hint} />
     case 'listening':
       return <ListeningCard key={key} word={item.word} rate={rate} onDone={onDone} />
@@ -560,7 +586,7 @@ function ReviewCard({ item, rate, mode, hint, quiz, onDone }: { item: Extract<Qu
   }
 }
 
-function FeedbackView({ f, onNext, showDiff = true }: { f: Feedback; onNext: () => void; showDiff?: boolean }) {
+function FeedbackView({ f, onNext, onSplit, showDiff = true }: { f: Feedback; onNext: () => void; onSplit?: (meaningKnown: boolean) => void; showDiff?: boolean }) {
   const { item, result } = f
   const [mnemonic, setMnemonic] = useState(item.word.mnemonic ?? '')
   const isSelf = (item.card.skill === 'meaning' || item.card.skill === 'sense') && !result.asFill
@@ -573,8 +599,13 @@ function FeedbackView({ f, onNext, showDiff = true }: { f: Feedback; onNext: () 
     }
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
 
+  // 단어 채우기에서 틀림: 오타 수준(정답과 1~2글자 차이)이면 「철자만 틀렸어요」를 먼저 권한다
+  const answerWord = result.answer ?? item.word.lemma
+  const typoLike = !!result.typed && editDistance(result.typed, answerWord) <= Math.max(1, Math.floor(answerWord.length / 4))
+  const split = f.askSplit && onSplit
+
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => e.key === 'Enter' && onNext()
+    const onKey = (e: KeyboardEvent) => e.key === 'Enter' && (split ? split(typoLike) : onNext())
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
   }, [onNext])
@@ -603,10 +634,18 @@ function FeedbackView({ f, onNext, showDiff = true }: { f: Feedback; onNext: () 
             }
           >
             {result.correct ? <Check className="size-5" /> : <X className="size-5" />}
-            <span>{result.correct ? '정답!' : lines('아깝다! 조금 뒤에 다시 나와요.')}</span>
+            <span>
+              {result.split === 'meaning'
+                ? lines('뜻은 맞은 걸로 쳤어요. 철자는 빈칸 카드로 따로 연습해요.')
+                : result.correct
+                  ? '정답!'
+                  : f.askSplit
+                    ? lines('아깝다! 뜻은 알았나요?')
+                    : lines('아깝다! 조금 뒤에 다시 나와요.')}
+            </span>
           </div>
         )}
-        <h2 className="font-word text-4xl font-bold">{result.answer ?? item.word.lemma}</h2>
+        <h2 className="font-word text-4xl font-bold" style={fitWord(result.answer ?? item.word.lemma, 36, 48)}>{result.answer ?? item.word.lemma}</h2>
         {/* 틀린 철자 보기 (말해보카 오답 팁): 내가 쓴 단어에서 정답과 다른 글자를 주황으로 */}
         {!result.correct && result.typed && showDiff && (
           <p className="-mt-3 flex flex-wrap items-baseline gap-x-2 rounded-md bg-muted px-3 py-2 text-[15px]">
@@ -621,6 +660,11 @@ function FeedbackView({ f, onNext, showDiff = true }: { f: Feedback; onNext: () 
           </p>
         )}
         {!result.correct && !result.typed && !isSelf && <p className="-mt-3 text-[13px] text-muted-foreground">아무것도 쓰지 않았어요</p>}
+        {split && (
+          <p className="-mt-2 text-[13px] leading-5 text-muted-foreground">
+            {typoLike ? lines('철자만 살짝 틀린 것 같아요. 뜻을 알았다면 뜻은 맞은 걸로 칠게요.') : lines('뜻을 알았다면 뜻은 맞은 걸로 치고, 철자만 따로 연습해요.')}
+          </p>
+        )}
         <WordDetail word={item.word} exampleIndex={item.card.fsrs.reps} allExamples />
         {f.unlocked && (
           <p className="rounded-md bg-secondary px-3 py-2 text-sm text-secondary-foreground">
@@ -640,9 +684,21 @@ function FeedbackView({ f, onNext, showDiff = true }: { f: Feedback; onNext: () 
         )}
       </div>
       <div className="action-bar">
-        <Button size="lg" className="w-full" onClick={f.leech ? saveMnemonic : onNext}>
-          다음
-        </Button>
+        {split ? (
+          // 뜻이 먼저: 뜻을 알았으면 뜻 카드는 맞은 걸로 치고, 철자는 철자 카드에서 따로 연습한다
+          <div className="flex flex-col gap-2">
+            <Button size="lg" variant={typoLike ? 'default' : 'outline'} onClick={() => split(true)}>
+              뜻은 알았어요 · 철자만 틀림
+            </Button>
+            <Button size="lg" variant={typoLike ? 'outline' : 'default'} onClick={() => split(false)}>
+              뜻도 몰랐어요
+            </Button>
+          </div>
+        ) : (
+          <Button size="lg" className="w-full" onClick={f.leech ? saveMnemonic : onNext}>
+            다음
+          </Button>
+        )}
       </div>
     </div>
   )

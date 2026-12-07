@@ -14,10 +14,9 @@ import { computeRank, type Rank } from '@/srs/rank'
 import { RankDelta } from '@/features/rank/RankScreen'
 import { SwipeCard, type InputStyle } from '@/components/SwipeCard'
 import { LEVELS, type PlacementResult } from '@/data/types'
-import { getSettings } from '@/srs/session'
+import { getSettings, introduceWord, restoreSnapshot, takeSnapshot, type UndoSnapshot } from '@/srs/session'
 import {
   TIME_LIMIT_MS,
-  applyScreening,
   buildPlacement,
   buildScreening,
   scorePlacement,
@@ -25,8 +24,11 @@ import {
   type YesNoAnswer,
   type YesNoItem,
 } from './yesno'
+import { fitWord } from '@/lib/fitWord'
 
 type Mode = 'placement' | 'screening'
+/** 거르기에서 맞았다고 한 단어는 일주일 뒤 뜻 카드로 한 번 더 확인 (뒤집어 보고 스스로 채점했으니) */
+const SCREEN_CHECK_DAYS = 7
 
 const COPY: Record<Mode, { title: string; intro: string[] }> = {
   placement: {
@@ -90,9 +92,30 @@ export function CheckScreen({ mode, onExit, onDecisions }: { mode: Mode; onExit:
     }
   }, [mode])
 
+  // 거르기는 「맞았어요」를 누를 때마다 바로 저장한다 (12/7: 앱을 내리거나 꺼져도 고른 것이 남게).
+  // 차례대로 저장하려고 한 줄로 잇고, 「이번 판 지우기」를 위해 저장 전 상태를 남긴다
+  const saving = useRef<Promise<void>>(Promise.resolve())
+  const snaps = useRef<UndoSnapshot[]>([])
+  const saveNow = (w: Word) => {
+    saving.current = saving.current.then(async () => {
+      snaps.current.push(await takeSnapshot(w.id))
+      await introduceWord(w, { asKnown: true, checkInDays: SCREEN_CHECK_DAYS, via: 'check' })
+    })
+  }
+  const discardSaved = async () => {
+    await saving.current
+    for (const s of [...snaps.current].reverse()) await restoreSnapshot(s)
+    snaps.current = []
+  }
+
   const finish = useCallback(
     async (all: YesNoAnswer[], checks: MeaningCheckResult[] = []) => {
-      const result = mode === 'placement' ? await scorePlacement(all, checks) : await applyScreening(all, checks)
+      await saving.current
+      const result =
+        mode === 'placement'
+          ? await scorePlacement(all, checks)
+          : // 이미 하나씩 저장했으니 개수만 센다
+            { known: all.filter((a) => a.yes).length, unknown: all.filter((a) => !a.yes).length, falseAlarm: 0, checkInDays: SCREEN_CHECK_DAYS }
       setRank({ before: rankBefore.current, after: await computeRank() })
       if (mode === 'placement') setPlacement(result as PlacementResult)
       else setScreening(result as ScreeningResult)
@@ -105,6 +128,7 @@ export function CheckScreen({ mode, onExit, onDecisions }: { mode: Mode; onExit:
       if (!items || i >= items.length) return
       const next = [...answers, { item: items[i], yes, ms: performance.now() - shownAt.current }]
       setAnswers(next)
+      if (selfGrade && yes && items[i].word) saveNow(items[i].word!)
       if (selfGrade) {
         const say = (xs: string[]) => xs[Math.floor(Math.random() * xs.length)]
         // 연속으로 「맞았어요」면 춤
@@ -169,7 +193,8 @@ export function CheckScreen({ mode, onExit, onDecisions }: { mode: Mode; onExit:
         setAskExit(false)
         void finish(answers)
       }}
-      onDiscard={onExit}
+      autoSaved
+      onDiscard={() => void discardSaved().then(onExit)}
       onStay={() => setAskExit(false)}
     />
   )
@@ -249,7 +274,7 @@ export function CheckScreen({ mode, onExit, onDecisions }: { mode: Mode; onExit:
           }
         >
           <div className="flex flex-1 flex-col items-start justify-center gap-4 p-6">
-            <p className="font-word text-5xl font-bold tracking-wide">{w.lemma}</p>
+            <p className="font-word text-5xl font-bold tracking-wide" style={fitWord(w.lemma, 48, 96)}>{w.lemma}</p>
             {flipped ? (
               <div className="card-in flex flex-col items-start gap-2">
                 <PosTag pos={w.pos} />
@@ -278,7 +303,7 @@ export function CheckScreen({ mode, onExit, onDecisions }: { mode: Mode; onExit:
         onSwipe={(dir) => answer(dir === 'right')}
       >
         <div className="flex flex-1 flex-col items-center justify-center gap-8 p-6">
-          <p className="font-word text-5xl font-bold tracking-wide">{item.text}</p>
+          <p className="font-word text-5xl font-bold tracking-wide" style={fitWord(item.text, 48, 96)}>{item.text}</p>
           <div className="w-48">
             <TimerBar total={TIME_LIMIT_MS} left={left} />
           </div>

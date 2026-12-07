@@ -4,8 +4,9 @@ import { Button } from '@/components/ui/button'
 /**
  * 중간에 나갈 때 묻는 창 (거르기·아는 단어 확인 등): 저장하고 나가기 / 저장하지 않고 나가기 / 계속하기.
  * 학습 화면(Study)의 ExitSheet 와 같은 모양.
+ * autoSaved: 고를 때마다 이미 저장한 화면 (거르기). 「저장하지 않기」 대신 「이번 판 지우기」
  */
-export function LeaveSheet({ summary, onSave, onDiscard, onStay }: { summary: string; onSave: () => void; onDiscard: () => void; onStay: () => void }) {
+export function LeaveSheet({ summary, onSave, onDiscard, onStay, autoSaved = false }: { summary: string; onSave: () => void; onDiscard: () => void; onStay: () => void; autoSaved?: boolean }) {
   const [confirm, setConfirm] = useState(false)
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/55 backdrop-blur-[2px]" onClick={onStay}>
@@ -19,15 +20,21 @@ export function LeaveSheet({ summary, onSave, onDiscard, onStay }: { summary: st
         <p className="mb-2 text-sm text-muted-foreground">
           {summary}
           <br />
-          {confirm ? '저장하지 않으면 이번에 고른 것이 모두 사라져요.' : '저장하면 지금까지 고른 것만 반영해요.'}
+          {confirm
+            ? autoSaved
+              ? '지우면 이번 판에 고른 것이 모두 사라져요.'
+              : '저장하지 않으면 이번에 고른 것이 모두 사라져요.'
+            : autoSaved
+              ? '고른 것은 누를 때마다 저장해 뒀어요. 그냥 나가도 남아요.'
+              : '저장하면 지금까지 고른 것만 반영해요.'}
         </p>
         {!confirm ? (
           <>
             <Button size="lg" onClick={onSave}>
-              저장하고 나가기
+              {autoSaved ? '결과 보고 나가기' : '저장하고 나가기'}
             </Button>
             <Button size="lg" variant="outline" className="text-danger" onClick={() => setConfirm(true)}>
-              저장하지 않고 나가기
+              {autoSaved ? '이번 판 지우고 나가기' : '저장하지 않고 나가기'}
             </Button>
             <Button size="lg" variant="ghost" onClick={onStay}>
               계속하기
@@ -36,7 +43,7 @@ export function LeaveSheet({ summary, onSave, onDiscard, onStay }: { summary: st
         ) : (
           <>
             <Button size="lg" className="bg-danger text-background" onClick={onDiscard}>
-              모두 취소하고 나가기
+              {autoSaved ? '지우고 나가기' : '모두 취소하고 나가기'}
             </Button>
             <Button size="lg" variant="ghost" onClick={() => setConfirm(false)}>
               돌아가기
