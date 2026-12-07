@@ -91,9 +91,15 @@ export async function pickNewWords(n: number, difficulty: Settings['newDifficult
   // 목표 수준 단어가 먼저, 같은 수준 안에서는 원래 순서. 직접 넣은 단어는 늘 맨 앞
   const levels = newWordLevels(start, goal, difficulty)
   const order = (w: Word) => (w.source === 'user' ? -1 : w.level ? levels.indexOf(w.level) : 99)
-  pool = [...pool].sort((a, b) => order(a) - order(b))
+  // 거르기(1차 분류)에서 「틀렸어요·모름」 한 단어가 직접 넣은 단어 다음으로 먼저 (12/7). 그 안에선 쉬운 수준부터
+  const flagged = (w: Word) => w.source !== 'user' && w.screened?.ok === false
+  const lv = (w: Word) => (w.level ? LEVELS.indexOf(w.level) : 99)
+  const mine = pool.filter((w) => w.source === 'user')
+  const first = pool.filter(flagged).sort((a, b) => lv(a) - lv(b) || a.screened!.at - b.screened!.at)
+  let rest = pool.filter((w) => w.source !== 'user' && !flagged(w)).sort((a, b) => order(a) - order(b))
   // 내 기록이 충분하면: 알 확률 45~90% 단어 먼저, 약한 묶음 먼저, 이미 알 듯한 단어는 뒤로 (srs/model.ts)
-  if (model) pool = adaptOrder(model, pool)
+  if (model) rest = adaptOrder(model, rest)
+  pool = [...mine, ...first, ...rest]
   const picked: Word[] = []
   for (const w of pool) {
     if (picked.length >= n) break

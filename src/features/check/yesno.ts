@@ -1,8 +1,7 @@
 import pseudowords from '@/data/pseudowords.json'
 import { db, getKV, setKV } from '@/db/db'
-import { LEVELS, type Level, type PlacementResult, type Settings, type Word } from '@/data/types'
+import { LEVELS, type Level, type PlacementResult, type Word } from '@/data/types'
 import { shuffle } from '@/lib/utils'
-import { inGoal } from '@/srs/progress'
 import { introduceWord } from '@/srs/session'
 import type { MeaningCheckResult } from './MeaningCheck'
 
@@ -104,10 +103,29 @@ export async function scorePlacement(answers: YesNoAnswer[], checks: MeaningChec
 
 export const SCREEN_BATCH = 50 // 한 판: 뜻을 떠올리고 뒤집어 스스로 채점 (한 장 5~8초)
 
-/** 거르기: 뜻을 뒤집어 직접 맞았는지 채점하니 가짜 단어는 섞지 않는다 */
-export async function buildScreening(s: Settings): Promise<YesNoItem[]> {
-  const pool = (await db.words.where('status').equals('new').sortBy('priority')).filter((w) => inGoal(w, s) && w.ko)
+/**
+ * 거르기 = 5천 개 1차 분류 (12/7): 목표 수준만이 아니라 전체 단어를, 아직 거르지 않은 것만 쉬운 수준(A1)부터.
+ * 맞았어요 → 아는 단어로 빼고, 틀렸어요·모름 → 「먼저 외울 단어」로 표시 (Word.screened).
+ * 뜻을 뒤집어 직접 채점하니 가짜 단어는 섞지 않는다. 직접 넣은 단어는 외우려고 넣은 것이니 거르지 않는다
+ */
+export function screenable(w: Word): boolean {
+  return w.status === 'new' && !!w.ko && !w.screened && w.source !== 'user'
+}
+
+export async function buildScreening(): Promise<YesNoItem[]> {
+  const pool = (await db.words.where('status').equals('new').toArray()).filter(screenable)
+  const lv = (w: Word) => (w.level ? LEVELS.indexOf(w.level) : 99)
+  pool.sort((a, b) => lv(a) - lv(b) || a.priority - b.priority)
   return shuffle(pool.slice(0, SCREEN_BATCH).map((w) => ({ text: w.lemma, real: true, word: w })))
+}
+
+/** 1차 분류가 어디까지 왔나: 거른 수 / 거를 수 있는 전체, 먼저 외울 단어(아직 안 배움) 수 */
+export async function screeningProgress(): Promise<{ done: number; left: number; toLearn: number }> {
+  const all = await db.words.toArray()
+  const left = all.filter(screenable).length
+  const done = all.filter((w) => w.screened).length
+  const toLearn = all.filter((w) => w.screened && !w.screened.ok && w.status === 'new').length
+  return { done, left, toLearn }
 }
 
 export interface ScreeningResult {
@@ -118,6 +136,8 @@ export interface ScreeningResult {
   /** 뜻 확인에서 틀려 바로 배울 단어로 돌린 수 / 물어본 수 */
   missed?: number
   asked?: number
+  /** 5천 개 1차 분류 진행 (거르기) */
+  progress?: { done: number; left: number; toLearn: number }
 }
 
 /**

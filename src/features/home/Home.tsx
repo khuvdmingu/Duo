@@ -18,7 +18,8 @@ import { Progress } from '@/components/ui/progress'
 import { getKV, setKV } from '@/db/db'
 import type { PlacementResult, Settings } from '@/data/types'
 import { cn, daysUntil, startOfToday } from '@/lib/utils'
-import { computeGoal, dailyNewTarget, inGoal, type GoalProgress } from '@/srs/progress'
+import { computeGoal, dailyNewTarget, type GoalProgress } from '@/srs/progress'
+import { screenable } from '@/features/check/yesno'
 import { dueCount, getSettings, introducedToday, reviewCap } from '@/srs/session'
 import { addDays, dayKey, getDays, streakOf, type DayMap } from '@/srs/streak'
 import { scheduleSlotReminders } from '@/native/reminder'
@@ -114,7 +115,8 @@ export function Home({ go, onStudy, onQuick }: { go: (s: Screen) => void; onStud
       await db.words.each((w) => {
         const k = w.decision?.kind ?? (w.status === 'known' ? 'known' : w.status === 'learning' && w.introducedAt ? 'learn' : null)
         if (k) picked[k]++
-        if (w.status === 'new' && w.ko && inGoal(w, s)) unscreened++
+        // 5천 개 1차 분류: 아직 거르지 않은 단어 (목표 수준과 상관없이)
+        if (screenable(w)) unscreened++
         if (w.source === 'user') mine++
       })
       const rank = await computeRank()

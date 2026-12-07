@@ -105,6 +105,8 @@ export async function buildModel(settings: Settings): Promise<LearnerModel> {
 
   // 고른 것 (알아요 / 외울게요)
   for (const w of words) {
+    // 거르기에서 「틀렸어요·모름」 (아직 안 배움): 모르는 단어로 센다
+    if (!w.decision && w.screened?.ok === false) obs.push({ b: wordDifficulty(w), ks: clustersOf(w), y: 0, wt: 1 })
     if (!w.decision) continue
     // 안다고 했는데 확인에서 틀렸으면 모르는 단어로 센다
     const y = w.decision.kind === 'known' ? (w.decision.check?.ok === false ? 0 : 1) : 0
