@@ -38,7 +38,7 @@ async function collect(from: string, to: string) {
   const inRange = (t?: number) => t !== undefined && t >= start && t < end
   const logsIn = await db.logs.where('at').between(start, end, true, false).toArray()
   // 그 기간에 처음 배웠거나 아는 단어로 뺀 단어 중, 그 전엔 답한 적이 없는 단어 → 통째로 새 단어로
-  const touched = await db.words.filter((w) => inRange(w.introducedAt) || inRange(w.decision?.at)).toArray()
+  const touched = await db.words.filter((w) => inRange(w.introducedAt) || inRange(w.decision?.at) || inRange(w.screened?.at)).toArray()
   const revert: { id: string; known: boolean }[] = []
   for (const w of touched) {
     const before = await db.logs.where('wordId').equals(w.id).and((l) => l.at < start).count()
@@ -105,7 +105,7 @@ export async function applyReset(from: string, to: string): Promise<ResetPlan> {
     for (const id of c.revertIds) {
       await db.cards.where('wordId').equals(id).delete()
       await db.logs.where('wordId').equals(id).delete()
-      await db.words.update(id, { status: 'new', introducedAt: undefined, decision: undefined })
+      await db.words.update(id, { status: 'new', introducedAt: undefined, decision: undefined, screened: undefined })
     }
     // 2) 전에 배우던 단어: 그 기간 기록만 지우고 간격을 다시 셈
     await db.logs.where('at').between(c.start, c.end, true, false).delete()

@@ -19,12 +19,14 @@ import {
   TIME_LIMIT_MS,
   buildPlacement,
   buildScreening,
+  screeningProgress,
   scorePlacement,
   type ScreeningResult,
   type YesNoAnswer,
   type YesNoItem,
 } from './yesno'
 import { fitWord } from '@/lib/fitWord'
+import { db } from '@/db/db'
 
 type Mode = 'placement' | 'screening'
 /** 거르기에서 맞았다고 한 단어는 일주일 뒤 뜻 카드로 한 번 더 확인 (뒤집어 보고 스스로 채점했으니) */
@@ -42,10 +44,11 @@ const COPY: Record<Mode, { title: string; intro: string[] }> = {
   screening: {
     title: '아는 단어 거르기',
     intro: [
-      '목표 단어 중에 이미 아는 단어를 빼요.',
+      'Oxford 5천 단어를 한 번씩 훑어서\n이미 아는 단어와 먼저 외울 단어로 나눠요.\n쉬운 수준부터 50개씩 나와요.\n(A1·A2는 아직 뜻이 없어서 B1부터 나와요.)',
       '단어를 보고 뜻을 먼저 떠올려요.\n그다음 카드를 뒤집어 뜻을 확인해요.',
       '뜻이 맞았으면 「맞았어요」,\n틀렸으면 「틀렸어요」를 눌러요.\n아예 모르겠으면 「모름」을 눌러도 돼요.',
-      '맞힌 단어는 일주일 뒤 한 번 더 확인해요.',
+      '맞힌 단어는 아는 단어로 빼고 일주일 뒤 한 번 더 확인해요.\n틀리거나 모른 단어는 새 단어를 배울 때 먼저 나와요.',
+      '누를 때마다 저장돼서 중간에 나가도 괜찮아요.',
     ],
   },
 }
@@ -80,7 +83,7 @@ export function CheckScreen({ mode, onExit, onDecisions }: { mode: Mode; onExit:
     ;(async () => {
       const s = await getSettings()
       void computeRank().then((r) => (rankBefore.current = r))
-      const list = mode === 'placement' ? await buildPlacement() : await buildScreening(s)
+      const list = mode === 'placement' ? await buildPlacement() : await buildScreening()
       if (stale) return
       setInputStyle(s.inputStyle)
       setBuddyPos(s.buddyPos ?? 'top')
@@ -96,10 +99,12 @@ export function CheckScreen({ mode, onExit, onDecisions }: { mode: Mode; onExit:
   // 차례대로 저장하려고 한 줄로 잇고, 「이번 판 지우기」를 위해 저장 전 상태를 남긴다
   const saving = useRef<Promise<void>>(Promise.resolve())
   const snaps = useRef<UndoSnapshot[]>([])
-  const saveNow = (w: Word) => {
+  // 맞았어요 → 아는 단어로 빼기, 틀렸어요·모름 → 「먼저 외울 단어」로 표시 (새 단어를 배울 때 먼저)
+  const saveNow = (w: Word, ok: boolean) => {
     saving.current = saving.current.then(async () => {
       snaps.current.push(await takeSnapshot(w.id))
-      await introduceWord(w, { asKnown: true, checkInDays: SCREEN_CHECK_DAYS, via: 'check' })
+      if (ok) await introduceWord(w, { asKnown: true, checkInDays: SCREEN_CHECK_DAYS, via: 'check' })
+      await db.words.update(w.id, { screened: { at: Date.now(), ok } })
     })
   }
   const discardSaved = async () => {
@@ -115,7 +120,7 @@ export function CheckScreen({ mode, onExit, onDecisions }: { mode: Mode; onExit:
         mode === 'placement'
           ? await scorePlacement(all, checks)
           : // 이미 하나씩 저장했으니 개수만 센다
-            { known: all.filter((a) => a.yes).length, unknown: all.filter((a) => !a.yes).length, falseAlarm: 0, checkInDays: SCREEN_CHECK_DAYS }
+            { known: all.filter((a) => a.yes).length, unknown: all.filter((a) => !a.yes).length, falseAlarm: 0, checkInDays: SCREEN_CHECK_DAYS, progress: await screeningProgress() }
       setRank({ before: rankBefore.current, after: await computeRank() })
       if (mode === 'placement') setPlacement(result as PlacementResult)
       else setScreening(result as ScreeningResult)
@@ -128,7 +133,7 @@ export function CheckScreen({ mode, onExit, onDecisions }: { mode: Mode; onExit:
       if (!items || i >= items.length) return
       const next = [...answers, { item: items[i], yes, ms: performance.now() - shownAt.current }]
       setAnswers(next)
-      if (selfGrade && yes && items[i].word) saveNow(items[i].word!)
+      if (selfGrade && items[i].word) saveNow(items[i].word!, yes)
       if (selfGrade) {
         const say = (xs: string[]) => xs[Math.floor(Math.random() * xs.length)]
         // 연속으로 「맞았어요」면 춤
@@ -366,8 +371,22 @@ function ScreeningDone({ r, rank, onExit, onDecisions }: { r: ScreeningResult; r
         <p>
           맞힌 단어 <b>{r.known}</b>개는 아는 단어로 뺐어요.
           <br />
-          틀리거나 모른 단어 <b>{r.unknown}</b>개는 학습 순서에 남겼어요.
+          틀리거나 모른 단어 <b>{r.unknown}</b>개는 「먼저 외울 단어」로 표시했어요. 새 단어를 배울 때 이 단어부터 나와요.
         </p>
+        {r.progress && (
+          <div className="flex flex-col gap-2 rounded-lg border bg-card px-4 py-3 text-[14px]">
+            <div className="flex items-baseline justify-between">
+              <span className="font-semibold">단어 1차 분류</span>
+              <span className="tabular-nums text-muted-foreground">
+                {r.progress.done.toLocaleString()} / {(r.progress.done + r.progress.left).toLocaleString()}
+              </span>
+            </div>
+            <Progress value={(r.progress.done / Math.max(1, r.progress.done + r.progress.left)) * 100} />
+            <span className="text-[13px] text-muted-foreground">
+              남은 {r.progress.left.toLocaleString()}개 · 먼저 외울 단어 {r.progress.toLearn.toLocaleString()}개
+            </span>
+          </div>
+        )}
         <p className="text-muted-foreground">
           뺀 단어는 {r.checkInDays}일 뒤 뜻 카드로 한 번 더 확인해요.
           {r.falseAlarm > 0.1 && <><br />가짜 단어를 {Math.round(r.falseAlarm * 100)}% 안다고 해서 확인을 앞당겼어요.</>}

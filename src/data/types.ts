@@ -72,6 +72,12 @@ export interface Word {
   status: WordStatus
   /** 처음 만났을 때 내가 고른 것(알아요 / 외울게요). 「고른 단어」 화면에서 보고 바꾼다 */
   decision?: Decision
+  /**
+   * 아는 단어 거르기(5천 개 1차 분류) 결과. ok = 맞았어요(아는 단어로 뺌),
+   * false = 틀렸어요·모름 → 「먼저 외울 단어」: 새 단어를 배울 때 이 단어부터 나온다.
+   * decision 과 따로 두는 건, 아직 배우지 않은 단어를 「외운 단어」 수에 넣지 않기 위해서
+   */
+  screened?: { at: number; ok: boolean }
   /** 작을수록 먼저 나온다. 직접 넣은 단어는 음수로 맨 앞 */
   priority: number
   addedAt: number
