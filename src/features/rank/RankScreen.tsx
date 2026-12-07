@@ -7,7 +7,7 @@ import { TopBar } from '@/components/TopBar'
 import { Emoji } from '@/components/Emoji'
 import { lines } from '@/components/Lines'
 import { cn } from '@/lib/utils'
-import { DET_MEAN, TIERS, computeRank, topPercentOfScore, type Rank } from '@/srs/rank'
+import { CHECK_NEW_WORDS, DET_MEAN, TIERS, computeRank, topPercentOfScore, type Rank } from '@/srs/rank'
 import { GRADES, gradeIndexOf, newWordLevelsText, studyLevelOfGrade } from '@/srs/grades'
 import { getKV, setKV } from '@/db/db'
 import type { Level, Settings } from '@/data/types'
@@ -17,9 +17,11 @@ import { speaker } from '@/speech/tts'
 const GOAL_SCORE = 135
 
 /** 결과 화면(학습·거르기·점검이 끝났을 때): 순위가 어떻게 바뀌었나 */
-export function RankDelta({ before, after }: { before: Rank | null; after: Rank }) {
+export function RankDelta({ before: prev, after }: { before: Rank | null; after: Rank }) {
   if (!after.measured)
     return <p className="text-[13px] text-muted-foreground">「어휘량 재기」를 한 번 하면 끝날 때마다 순위 변화가 보여요</p>
+  // 처음 잰 거면 비교할 「전」이 없다 (안 잰 상태의 0단어와 비교해 +수천·승급으로 보이지 않게)
+  const before = prev?.measured ? prev : null
   const up = before && after.tier.from > before.tier.from
   const down = before && after.tier.from < before.tier.from
   const dTop = before?.topExact != null && after.topExact != null ? Math.round((before.topExact - after.topExact) * 10) / 10 : null
@@ -56,7 +58,7 @@ export function RankDelta({ before, after }: { before: Rank | null; after: Rank 
         <p className="flex items-center gap-2 text-sm">
           {dPlace ? (rising ? <TrendingUp className="size-4 text-success" /> : <TrendingDown className="size-4 text-danger" />) : null}
           DET 응시자 1,000명 중 <b className="tabular-nums">{after.place}등</b>
-          {dPlace ? <span className={rising ? 'text-success' : 'text-danger'}>({Math.abs(dPlace)}명{dPlace > 0 ? ' 제침' : '에게 잠깐 밀림'})</span> : <span className="text-muted-foreground">(그대로)</span>}
+          {dPlace ? <span className={rising ? 'text-success' : 'text-danger'}>({Math.abs(dPlace)}명{dPlace > 0 ? ' 제침' : '에게 잠깐 밀림'})</span> : dPlace === 0 ? <span className="text-muted-foreground">(그대로)</span> : null}
         </p>
       )}
     </div>
@@ -95,7 +97,7 @@ export function RankCard({ rank, onOpen, onMeasure }: { rank: Rank; onOpen: () =
       </span>
       {rank.checkDue && (
         <span onClick={(e) => { e.stopPropagation(); onMeasure() }} className="rounded-lg bg-warning/15 px-3 py-2 text-[13px] font-semibold text-warning">
-          {lines(`정기 점검할 때예요 (마지막 점검 ${rank.sinceCheck}일 전). 결과에 따라 순위가 오르거나 내려가요 ›`)}
+          {lines(`정기 점검할 때예요 (지난 점검 뒤 새 단어 +${rank.newSinceCheck ?? 0}개 · ${rank.sinceCheck}일 전). 결과에 따라 순위가 오르거나 내려가요 ›`)}
         </span>
       )}
       {rank.next && (
@@ -213,7 +215,7 @@ export function RankScreen({ onExit, onMeasure }: { onExit: () => void; onMeasur
         </section>
 
         <Button variant="outline" onClick={onMeasure}>
-          정기 점검하기 {rank.sinceCheck !== null ? `(마지막 점검 ${rank.sinceCheck}일 전 · 7일마다 권장)` : ''}
+          정기 점검하기 {rank.sinceCheck !== null ? `(${rank.sinceCheck}일 전 · 그 뒤 새 단어 +${rank.newSinceCheck ?? 0}개 · 새 단어 ${CHECK_NEW_WORDS}개마다 권장)` : ''}
         </Button>
 
         <section className="flex flex-col gap-2 rounded-xl border p-4 text-[13px] leading-5 text-muted-foreground">

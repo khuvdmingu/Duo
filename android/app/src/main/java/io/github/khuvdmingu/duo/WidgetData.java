@@ -32,7 +32,8 @@ final class WidgetData {
         return c.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
     }
 
-    static void save(Context c, String json) {
+    // 앱(플러그인 스레드)과 듣기 서비스(메인 스레드)가 동시에 고쳐도 한쪽이 사라지지 않게 synchronized
+    static synchronized void save(Context c, String json) {
         // 새 단어 목록이 오면 뜻 가리기부터 다시
         prefs(c).edit().putString("data", json).putBoolean("revealed", false).apply();
         try {
@@ -43,7 +44,7 @@ final class WidgetData {
     }
 
     /** 일부만 바꾸기 (듣기 진행처럼 자주 바뀌는 값). 뜻 가리기 상태는 그대로 */
-    static void patch(Context c, String json) {
+    static synchronized void patch(Context c, String json) {
         try {
             JSONObject d = load(c);
             JSONObject p = new JSONObject(json);

@@ -54,6 +54,10 @@ public class ListenService extends Service {
     static final String ACT_PREV = "prev";
     static final String ACT_STOP = "stop";
     static final String ACT_SEEK = "seek";
+    static final String ACT_PAUSE = "pause";
+    static final String ACT_RESUME = "resume";
+    /** 멈춘 채로 이만큼 지나면 서비스를 끝낸다 (그 전까진 잠금 화면·이어폰으로 바로 이어 듣기) */
+    static final long IDLE_STOP_MS = 10 * 60 * 1000L;
 
     /* ---------- 한 판 (앱에서 받음) ---------- */
 
@@ -97,6 +101,10 @@ public class ListenService extends Service {
 
     private Playlist pl;
     private final Handler h = new Handler(Looper.getMainLooper());
+    /** 멈춘 뒤 끝내기 타이머 (h 를 비울 때 같이 지워지지 않게 따로) */
+    private final Handler idle = new Handler(Looper.getMainLooper());
+    private boolean ttsInitDone = false;
+    private Locale ttsLang;
     private int gen = 0; // 멈추거나 넘길 때마다 올려서 진행 중인 콜백을 끊는다
     private int stepIdx = 0;
     private float speed = 1f;
@@ -130,6 +138,7 @@ public class ListenService extends Service {
         wake.setReferenceCounted(false);
         tts = new TextToSpeech(this, st -> {
             ttsReady = st == TextToSpeech.SUCCESS;
+            ttsInitDone = true; // 실패해도 끝은 났다 (기다리지 않고 파일·인터넷 음성만으로 읽는다)
             if (afterTtsInit != null) {
                 Runnable r = afterTtsInit;
                 afterTtsInit = null;
@@ -159,6 +168,7 @@ public class ListenService extends Service {
 
             @Override
             public void onPause() {
+                pausedByFocus = false; // 직접 멈춘 거면 통화가 끝나도 저절로 다시 읽지 않는다
                 pause();
             }
 
@@ -196,6 +206,12 @@ public class ListenService extends Service {
         // 포그라운드 서비스는 시작하고 곧바로 알림을 띄워야 한다
         foreground();
         if (ACT_START.equals(a) && pending != null) {
+            // 읽던 판이 있으면 소리부터 끊는다 (새 판과 겹치지 않게)
+            gen++;
+            h.removeCallbacksAndMessages(null);
+            idle.removeCallbacksAndMessages(null);
+            releaseMp();
+            if (tts != null) tts.stop();
             pl = pending;
             pending = null;
             session = pl.session;
@@ -204,14 +220,23 @@ public class ListenService extends Service {
             index = Math.max(0, Math.min(total - 1, pl.index));
             playing = true;
             begin();
-        } else if (ACT_TOGGLE.equals(a)) {
-            if (playing) pause();
-            else resume();
-        } else if (ACT_NEXT.equals(a)) seek(index + 1);
+            return START_NOT_STICKY;
+        }
+        // 읽을 판이 없으면(앱이 정리된 뒤 위젯·남은 알림 단추로 깨어남 등) 빈 알림으로 남지 말고 끝낸다
+        if (pl == null || ACT_STOP.equals(a)) {
+            stopAll();
+            return START_NOT_STICKY;
+        }
+        if (ACT_TOGGLE.equals(a) || ACT_PAUSE.equals(a) || ACT_RESUME.equals(a)) {
+            boolean toPlay = ACT_TOGGLE.equals(a) ? !playing : ACT_RESUME.equals(a);
+            pausedByFocus = false; // 직접 누른 거면 통화가 끝나도 저절로 바꾸지 않는다
+            if (toPlay) resume();
+            else pause();
+        }
+        else if (ACT_NEXT.equals(a)) seek(index + 1);
         else if (ACT_PREV.equals(a)) seek(index - 1);
         else if (ACT_SEEK.equals(a)) seek(intent.getIntExtra("index", index));
-        else if (ACT_STOP.equals(a)) stopAll();
-        else if (pl == null) stopAll();
+        else if (!playing) armIdleStop(); // 알 수 없는 깨움: 멈춰 있던 거면 타이머만 다시
         return START_NOT_STICKY;
     }
 
@@ -222,9 +247,14 @@ public class ListenService extends Service {
             stopAll();
             return;
         }
-        requestFocus();
+        idle.removeCallbacksAndMessages(null);
+        if (!requestFocus()) {
+            // 통화 중 등 소리를 못 받으면 멈춘 채로 둔다 (잠금 화면 ▶ 로 다시)
+            pause();
+            return;
+        }
         wake.acquire(60 * 60 * 1000L);
-        if (ttsReady) startWord();
+        if (ttsInitDone) startWord();
         else afterTtsInit = this::startWord;
     }
 
@@ -236,6 +266,7 @@ public class ListenService extends Service {
         }
         gen++;
         stepIdx = 0;
+        wake.acquire(60 * 60 * 1000L); // 한 시간 넘게 들어도 화면이 꺼진 채 계속 (단어마다 늘린다)
         // 위젯에서 바꾼 빠르기·배경음악
         speed = WidgetData.listenSpeed(this);
         syncBgm();
@@ -314,17 +345,32 @@ public class ListenService extends Service {
     }
 
     private void speak(Step s, int g) {
-        if (!ttsReady) {
-            next();
+        // 폰 음성이 없거나 읽을 글이 비었으면 다음 차례로 (같은 줄에서 바로 부르지 않고 한 박자 뒤에)
+        if (!ttsReady || s.text == null || s.text.isEmpty()) {
+            skipStep(g);
             return;
         }
         boolean ko = "ko".equals(s.lang);
-        tts.setLanguage(ko ? Locale.KOREAN : Locale.US);
+        Locale want = ko ? Locale.KOREAN : Locale.US;
+        if (!want.equals(ttsLang)) {
+            tts.setLanguage(want); // 오래 걸리는 호출이라 언어가 바뀔 때만
+            ttsLang = want;
+        }
         // 앱의 폰 음성 눈금과 같게: 영어 0.9 × 빠르기, 한국어 1 × 빠르기
         tts.setSpeechRate(ko ? Math.max(0.6f, Math.min(1.6f, speed)) : 0.9f * speed * s.rel);
         Bundle b = new Bundle();
         b.putInt(TextToSpeech.Engine.KEY_PARAM_STREAM, AudioManager.STREAM_MUSIC);
-        tts.speak(s.text == null ? "" : s.text, TextToSpeech.QUEUE_FLUSH, b, g + ":" + index + ":" + stepIdx);
+        // 읽기 요청이 거절되면 끝 알림이 오지 않으니 직접 넘긴다 (멈춰 서지 않게)
+        if (tts.speak(s.text, TextToSpeech.QUEUE_FLUSH, b, g + ":" + index + ":" + stepIdx) == TextToSpeech.ERROR) skipStep(g);
+    }
+
+    private void skipStep(int g) {
+        h.post(() -> {
+            if (g == gen && playing) {
+                duck(false);
+                next();
+            }
+        });
     }
 
     private void stepDone(String id) {
@@ -346,9 +392,17 @@ public class ListenService extends Service {
         updateSession();
         notifyNow();
         ListenPlayerPlugin.emitState();
-        // 멈춘 동안에는 알림을 밀어서 지울 수 있게
-        if (Build.VERSION.SDK_INT >= 33) stopForeground(STOP_FOREGROUND_DETACH);
-        else stopForeground(false);
+        // 멈춰도 포그라운드는 유지한다: 내려놓으면 1분쯤 뒤 시스템이 서비스를 끝내 잠금 화면 ▶ 가 안 되고,
+        // 통화 뒤 다시 읽을 때 백그라운드라 포그라운드로 못 올라온다 (안드로이드 17 은 소리도 막힘).
+        // 대신 오래 멈춰 있으면 스스로 끝낸다.
+        armIdleStop();
+    }
+
+    private void armIdleStop() {
+        idle.removeCallbacksAndMessages(null);
+        idle.postDelayed(() -> {
+            if (!playing) stopAll();
+        }, IDLE_STOP_MS);
     }
 
     private void resume() {
@@ -356,6 +410,7 @@ public class ListenService extends Service {
         if (ended) index = 0;
         ended = false;
         playing = true;
+        idle.removeCallbacksAndMessages(null);
         foreground();
         begin();
     }
@@ -393,6 +448,7 @@ public class ListenService extends Service {
         playing = false;
         gen++;
         h.removeCallbacksAndMessages(null);
+        idle.removeCallbacksAndMessages(null);
         releaseMp();
         if (tts != null) tts.stop();
         stopBgm();
@@ -402,7 +458,16 @@ public class ListenService extends Service {
         ListenPlayerPlugin.emitState();
         if (Build.VERSION.SDK_INT >= 33) stopForeground(STOP_FOREGROUND_REMOVE);
         else stopForeground(true);
+        cancelNotif(); // 예전 판에서 떼어 둔 알림도 같이 지운다
         stopSelf();
+    }
+
+    private void cancelNotif() {
+        try {
+            getSystemService(NotificationManager.class).cancel(NOTIF_ID);
+        } catch (Exception ignored) {
+            // 없으면 그만
+        }
     }
 
     private void releaseMp() {
@@ -452,7 +517,18 @@ public class ListenService extends Service {
             MediaPlayer p = new MediaPlayer();
             p.setAudioAttributes(new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build());
             p.setDataSource(f.getAbsolutePath());
-            p.setOnCompletionListener(x -> nextBgm());
+            p.setOnCompletionListener(x -> {
+                if (bgm == x) nextBgm();
+            });
+            // 못 여는 곡이면 그 파일을 지우고 이번 판은 음악 없이 (오류 → 끝남 → 다음 곡 무한 반복을 막는다)
+            p.setOnErrorListener((x, w, e) -> {
+                if (bgm == x) {
+                    stopBgm();
+                    //noinspection ResultOfMethodCallIgnored
+                    f.delete();
+                }
+                return true;
+            });
             p.setOnPreparedListener(x -> {
                 bgmReady = true;
                 duck(mp != null);
@@ -473,11 +549,14 @@ public class ListenService extends Service {
         dir.mkdirs();
         File f = new File(dir, id + ".ogg");
         if (f.exists() && f.length() > 0) return f;
-        try (InputStream in = getAssets().open("public/bgm/" + id + ".ogg"); OutputStream out = new FileOutputStream(f)) {
+        // 다 쓴 뒤에 이름을 바꾼다 (중간에 끊겨 반쯤 쓴 파일을 계속 쓰지 않게)
+        File tmp = new File(dir, id + ".ogg.part");
+        try (InputStream in = getAssets().open("public/bgm/" + id + ".ogg"); OutputStream out = new FileOutputStream(tmp)) {
             byte[] buf = new byte[32 * 1024];
             int n;
             while ((n = in.read(buf)) > 0) out.write(buf, 0, n);
         }
+        if (!tmp.renameTo(f)) throw new Exception("bgm cache");
         return f;
     }
 
@@ -506,13 +585,19 @@ public class ListenService extends Service {
 
     /* ---------- 오디오 포커스 (전화·다른 앱 소리) ---------- */
 
-    private void requestFocus() {
+    /** @return 소리를 받았나 (통화 중이면 거절될 수 있다) */
+    private boolean requestFocus() {
         if (focus == null) {
             focus = new AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN)
                 .setAudioAttributes(new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build())
                 .setOnAudioFocusChangeListener(f -> {
-                    if (f == AudioManager.AUDIOFOCUS_LOSS || f == AudioManager.AUDIOFOCUS_LOSS_TRANSIENT) {
-                        pausedByFocus = playing;
+                    if (f == AudioManager.AUDIOFOCUS_LOSS) {
+                        // 다른 앱이 소리를 가져감: 멈추고 저절로 다시 읽지 않는다
+                        pausedByFocus = false;
+                        pause();
+                    } else if (f == AudioManager.AUDIOFOCUS_LOSS_TRANSIENT || f == AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK) {
+                        // 전화·길 안내 등 잠깐: 말소리라 줄여 읽지 않고 멈췄다가, 끝나면 이어 읽는다
+                        if (playing) pausedByFocus = true;
                         pause();
                     } else if (f == AudioManager.AUDIOFOCUS_GAIN && pausedByFocus) {
                         pausedByFocus = false;
@@ -521,7 +606,7 @@ public class ListenService extends Service {
                 })
                 .build();
         }
-        am.requestAudioFocus(focus);
+        return am.requestAudioFocus(focus) != AudioManager.AUDIOFOCUS_REQUEST_FAILED;
     }
 
     private void abandonFocus() {
@@ -614,7 +699,11 @@ public class ListenService extends Service {
         playing = false;
         // 위젯 재생 단추를 ▶(앱 열어 시작)로 되돌린다
         WidgetData.refreshListen(this);
+        // 시스템이 끝낸 경우에도 앱 화면이 멈춤으로 맞추게
+        ListenPlayerPlugin.emitState();
         h.removeCallbacksAndMessages(null);
+        idle.removeCallbacksAndMessages(null);
+        cancelNotif();
         releaseMp();
         stopBgm();
         if (tts != null) tts.shutdown();

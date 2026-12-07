@@ -80,8 +80,16 @@ const DET_CUM: [number, number][] = [
 ]
 /** DET 기술 매뉴얼 2025-07 (2024.7–2025.6 응시자) 평균 */
 export const DET_MEAN = 110.59
-/** 정기 점검 주기(일) */
-export const CHECK_EVERY_DAYS = 7
+/**
+ * 정기 점검(어휘량 재기)을 권할 때 (12/8): 지난 점검 뒤 새로 배운 단어가 CHECK_NEW_WORDS 개를 넘거나
+ * CHECK_MAX_DAYS 일이 지나면 (둘 중 먼저). 단 CHECK_MIN_DAYS 일 안에는 다시 권하지 않는다
+ * (재기 한 번의 잡음이 커서 너무 자주 재면 점수가 괜히 오르내리고, 빠른 거르기가 잡음으로 되돌려질 수 있다)
+ */
+export const CHECK_NEW_WORDS = 100
+export const CHECK_MIN_DAYS = 7
+export const CHECK_MAX_DAYS = 30
+/** 예전 이름 (7일) — 다른 곳에서 쓰면 CHECK_MIN_DAYS */
+export const CHECK_EVERY_DAYS = CHECK_MIN_DAYS
 
 /** 「외울게요」로 고르고 아직 복습 전인 단어, 거르기에서 「모름」 한 단어의 알 확률 */
 const UNKNOWN_P = 0.08
@@ -157,6 +165,8 @@ export interface Rank {
   sinceCheck: number | null
   /** 정기 점검할 때가 됐나 */
   checkDue: boolean
+  /** 지난 점검 뒤 새로 배운 단어 수 */
+  newSinceCheck: number | null
   /** 지난번(7일쯤 전) 기록 */
   before?: { day: string; words: number; top: number | null }
 }
@@ -240,6 +250,8 @@ export async function computeRank(): Promise<Rank> {
   const topExact = detExact === null ? null : Math.round(topPercentOfScore(detExact) * 10) / 10
   const top = topExact === null ? null : Math.round(topExact)
   const clamp = (x: number) => Math.max(0, Math.min(5000, Math.round(x / 10) * 10))
+  const sinceCheck = last ? Math.floor((Date.now() - last.at) / 86_400_000) : null
+  const newSinceCheck = last ? await db.words.where('introducedAt').aboveOrEqual(last.at).count() : null
   const rank: Rank = {
     words: scaled,
     low: clamp(exact - 1.96 * sd),
@@ -256,8 +268,9 @@ export async function computeRank(): Promise<Rank> {
     place: topExact === null ? null : Math.max(1, Math.round(topExact * 10)),
     measured: !!last || model.ready || mid !== null || !!scoreEst,
     manual: mid !== null ? myGrade : undefined,
-    sinceCheck: last ? Math.floor((Date.now() - last.at) / 86_400_000) : null,
-    checkDue: !!last && Date.now() - last.at >= CHECK_EVERY_DAYS * 86_400_000,
+    sinceCheck,
+    checkDue: sinceCheck !== null && sinceCheck >= CHECK_MIN_DAYS && ((newSinceCheck ?? 0) >= CHECK_NEW_WORDS || sinceCheck >= CHECK_MAX_DAYS),
+    newSinceCheck,
   }
 
   // 하루 한 번 기록해 두고, 7일쯤 전 기록과 비교한다
