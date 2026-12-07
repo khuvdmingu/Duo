@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useState } from 'react'
+import { createContext, useContext, useEffect, useRef, useState } from 'react'
 import { Bell, Download, Trophy, CalendarDays, ChevronRight, CloudSun, Smile, FastForward, Flag, Gauge, Globe, GraduationCap, Hand, Layers, Lightbulb, Mic, Music, PenLine, Percent, Repeat, RotateCcw, ShieldCheck, Sparkles, SpellCheck, Target, Vibrate, Volume2, VolumeX, type LucideIcon } from 'lucide-react'
 import { lines } from '@/components/Lines'
 import { Emoji } from '@/components/Emoji'
@@ -18,7 +18,9 @@ import { fastScreenLevels, scoreEstimate, type TestScores } from '@/srs/scoreLev
 import { GRADES, newWordLevelsText, studyLevelOfGrade } from '@/srs/grades'
 import { sfx } from '@/lib/sfx'
 import { reviewCap } from '@/srs/session'
-import { cacheCharacter } from '@/components/clawd'
+import { CHARACTER_NAME, PARTY_MAX, cacheCharacter, cacheParty, drawClawd, partyList, type CharKind, type PartyItem } from '@/components/clawd'
+import { drawPlant, plantCells } from '@/components/plant'
+import { plantNow } from '@/srs/plant'
 import { CITIES } from '@/lib/weather'
 import { bgmConfigure, bgmNext, bgmNow, onBgmChange } from '@/lib/bgm'
 import { APP_ICONS, appIconSupported, patchWidget, setAppIcon } from '@/native/widget'
@@ -29,34 +31,69 @@ import { KiwiStage } from '@/components/KiwiStage'
 /** 설명 보기 (말해보카 「도움말 보기」): 끄면 항목 아래 설명을 숨긴다 */
 const HelpOn = createContext(true)
 
+/** 설정 메뉴 (12/8): 한 화면에 다 늘어놓지 않고 다섯 갈래로 */
+type Sec = 'goal' | 'study' | 'friends' | 'sound' | 'data'
+const SECTIONS: { key: Sec; title: string; icon: LucideIcon }[] = [
+  { key: 'goal', title: '목표·시험', icon: Target },
+  { key: 'study', title: '학습', icon: GraduationCap },
+  { key: 'friends', title: '캐릭터·화면', icon: Smile },
+  { key: 'sound', title: '소리·발음', icon: Volume2 },
+  { key: 'data', title: '기록·정보', icon: ShieldCheck },
+]
+
+/** 바꾸면 바로 저장 (소리·알림도 바로 적용) */
+async function persist(next: Settings) {
+  await setKV('settings', next)
+  applyAudioSettings(next)
+  if (remindersSupported()) {
+    if (next.reminderOn) await scheduleSlotReminders({ weekendTime: next.reminderTime, due: 0, studiedSlots: new Set() }).catch(() => false)
+    else await cancelDailyReminder()
+  }
+}
+
 export function SettingsScreen({ onExit, onGuide }: { onExit: () => void; onGuide?: () => void }) {
   const [s, setS] = useState<Settings | null>(null)
+  const [sec, setSec] = useState<Sec | null>(null)
+  const saveT = useRef<number | undefined>(undefined)
+  const pending = useRef<Settings | null>(null)
 
   useEffect(() => {
     void getSettings().then(setS)
+    // 나갈 때 아직 안 쓴 게 있으면 마저 저장
+    return () => {
+      window.clearTimeout(saveT.current)
+      if (pending.current) void persist(pending.current)
+    }
   }, [])
 
   if (!s) return null
 
-  const update = (patch: Partial<Settings>) => setS({ ...s, ...patch })
+  const update = (patch: Partial<Settings>) => {
+    const next = { ...s, ...patch }
+    setS(next)
+    pending.current = next
+    window.clearTimeout(saveT.current)
+    saveT.current = window.setTimeout(() => {
+      pending.current = null
+      void persist(next)
+    }, 400)
+  }
+  const leave = () => {
+    window.clearTimeout(saveT.current)
+    const p = pending.current
+    pending.current = null
+    if (p) void persist(p).then(onExit)
+    else onExit()
+  }
+  const meta = SECTIONS.find((x) => x.key === sec)
   const toggleLevel = (l: Level) =>
     update({ goalLevels: s.goalLevels.includes(l) ? s.goalLevels.filter((x) => x !== l) : [...s.goalLevels, l].sort() as Level[] })
-
-  async function save() {
-    await setKV('settings', s)
-    applyAudioSettings(s!)
-    if (remindersSupported()) {
-      if (s!.reminderOn) await scheduleSlotReminders({ weekendTime: s!.reminderTime, due: 0, studiedSlots: new Set() }).catch(() => false)
-      else await cancelDailyReminder()
-    }
-    onExit()
-  }
 
   return (
     <div className="flex min-h-full flex-col">
       <TopBar
-        title="설정"
-        onBack={onExit}
+        title={meta ? meta.title : '설정'}
+        onBack={sec ? () => setSec(null) : leave}
         right={
           <button className="flex items-center gap-2 pr-3 text-[13px] text-muted-foreground" aria-pressed={s.showHelp !== false} onClick={() => update({ showHelp: s.showHelp === false })}>
             설명 보기 <Switch on={s.showHelp !== false} />
@@ -65,6 +102,8 @@ export function SettingsScreen({ onExit, onGuide }: { onExit: () => void; onGuid
       />
       <HelpOn.Provider value={s.showHelp !== false}>
       <div className="flex flex-1 flex-col gap-5 px-4 pb-4">
+        {!sec && <SettingsMenu s={s} onOpen={setSec} />}
+        {sec === 'goal' && (<>
         <Field icon={CalendarDays} label="시험 날짜">
           <Input type="date" value={s.examDate} onChange={(e) => update({ examDate: e.target.value })} />
         </Field>
@@ -111,6 +150,8 @@ export function SettingsScreen({ onExit, onGuide }: { onExit: () => void; onGuid
             ))}
           </div>
         </Field>
+        </>)}
+        {sec === 'study' && (<>
         <Field icon={Sparkles} label="하루 새 단어" hint={s.dailyNewMode === 'auto' ? '목표 날짜에 맞춰 5~60개 사이에서 알아서 정해요.' : undefined}>
           <div className="flex gap-2">
             {(['auto', 'fixed'] as const).map((m) => (
@@ -216,49 +257,10 @@ export function SettingsScreen({ onExit, onGuide }: { onExit: () => void; onGuid
           </div>
         </Field>
         <Toggle icon={SpellCheck} label="틀린 철자 보기" hint="빈칸 문장·듣고 쓰기에서 틀리면 내가 쓴 단어에서 정답과 다른 글자를 표시해요. 예: understadd – 정답과 1글자 달라요" on={s.showSpellDiff !== false} onChange={(v) => update({ showSpellDiff: v })} />
-        <Field icon={Sparkles} label="캐릭터" hint="홈·학습 화면과 위젯에서 노는 친구를 골라요. 공부할수록 친구가 늘어 홈에 셋까지 나와요(Clawd의 친구는 버섯이). 「다 같이」면 키위·Clawd·버섯이가 같이 놀아요. 위젯엔 키위나 Clawd가 나와요.">
-          <div className="grid grid-cols-4 gap-2">
-            {(
-              [
-                ['kiwi', '키위'],
-                ['clawd', 'Clawd'],
-                ['mushroom', '버섯이'],
-                ['both', '다 같이'],
-              ] as const
-            ).map(([v, label]) => (
-              <button
-                key={v}
-                onClick={() => {
-                  cacheCharacter(v)
-                  update({ character: v })
-                }}
-                className={cn('h-10 rounded-md border text-[13px] font-semibold', (s.character ?? 'kiwi') === v ? 'border-primary bg-secondary text-secondary-foreground' : 'text-muted-foreground')}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
-          <KiwiStage character={s.character ?? 'kiwi'} count={typeof s.friends === 'number' ? s.friends : 3} height={72} className="rounded-md bg-muted/40" />
-          <span className="text-[13px] text-muted-foreground">홈 친구 수</span>
-          <div className="grid grid-cols-4 gap-2">
-            {(
-              [
-                ['auto', '자동'],
-                [1, '1마리'],
-                [2, '2마리'],
-                [3, '3마리'],
-              ] as const
-            ).map(([v, label]) => (
-              <button
-                key={String(v)}
-                onClick={() => update({ friends: v })}
-                className={cn('h-10 rounded-md border text-sm font-semibold', (s.friends ?? 'auto') === v ? 'border-primary bg-secondary text-secondary-foreground' : 'text-muted-foreground')}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
-          <span className="text-[12px] text-muted-foreground">「자동」은 처음엔 1마리, 오늘 공부를 시작하면 2마리, 오늘 몫을 끝내면 3마리예요.</span>
+        </>)}
+        {sec === 'friends' && (<>
+        <Field icon={Sparkles} label="홈 친구" hint="홈·학습 화면에서 노는 친구를 직접 골라요. 캐릭터마다 − + 로 마릿수를 정하고, 같은 친구를 여러 마리 넣어도 돼요. 화분이는 공부한 날과 외운 단어만큼 가지부터 자라는 화분이에요: 7일 동안 안 오면 씨앗으로 돌아가지만, 3일 안에 다시 시작하면 예전 크기까지 3배 빨리 자라요. 위젯엔 아직 키위나 Clawd가 나와요.">
+          <PartyField s={s} update={update} />
         </Field>
         {appIconSupported() && (
           <Field icon={Sparkles} label="앱 아이콘" hint="홈 화면 아이콘을 바꿔요. 바꾼 뒤 홈 화면의 아이콘이 사라지면 앱 목록에서 다시 꺼내 놓으세요.">
@@ -349,6 +351,8 @@ export function SettingsScreen({ onExit, onGuide }: { onExit: () => void; onGuid
             </select>
           )}
         </Field>
+        </>)}
+        {sec === 'study' && (<>
         <Field icon={Hand} label="넘기기 방식" hint="스와이프는 오른쪽이 「안다」, 왼쪽이 「모른다」, 위가 「겨우」예요. 버튼은 오른쪽 아래에 세로로 놓여요. 「버튼 + 스와이프」는 버튼을 눌러도, 카드를 밀어도 돼요. 슬라이더는 0~100으로 채점해요.">
           <div className="grid grid-cols-2 gap-2">
             {(['swipe', 'buttons', 'both', 'slider'] as const).map((m) => (
@@ -375,6 +379,8 @@ export function SettingsScreen({ onExit, onGuide }: { onExit: () => void; onGuid
             </div>
           </Field>
         )}
+        </>)}
+        {sec === 'sound' && (<>
         <Toggle icon={Sparkles} label="자연스러운 발음" hint="오픈소스 음성 모델(Kokoro)로 미리 만든, 사람 목소리 같은 미국식 발음이에요. 음성이 없는 단어·문장이나 영국식을 고르면 아래 폰 음성으로 읽어요." on={s.naturalVoice !== false} onChange={(v) => update({ naturalVoice: v })} />
         {s.naturalVoice !== false && (
           <Field icon={Mic} label="발음 목소리" hint="자연스러운 발음을 어떤 목소리로 들을지 골라요. 번갈아(기본)는 같은 단어도 들을 때마다 여자·남자 목소리가 바뀌어요. 여러 목소리로 들어야 시험에서 처음 듣는 목소리도 잘 알아들어요. 아직 그 목소리가 없는 글은 다른 목소리로 읽어요.">
@@ -486,6 +492,8 @@ export function SettingsScreen({ onExit, onGuide }: { onExit: () => void; onGuid
         </Field>
         <Toggle icon={Vibrate} label="진동" hint="맞혔을 때, 연달아 맞혔을 때, 목표를 채웠을 때 짧게 떨려요." on={s.haptics !== false} onChange={(v) => update({ haptics: v })} />
         <Toggle icon={VolumeX} label="소리 끄고 시작하기" hint="효과음과 자동 발음을 끈 채로 시작해요. 학습 화면 위 스피커 단추로 언제든 켜고 끌 수 있어요." on={!!s.muted} onChange={(v) => update({ muted: v })} />
+        </>)}
+        {sec === 'data' && (<>
         <Field icon={ShieldCheck} label="학습 기록 백업" hint="기록은 이 기기에만 남아요.">
           <BackupPanel onRestored={() => void getSettings().then(setS)} />
         </Field>
@@ -503,15 +511,129 @@ export function SettingsScreen({ onExit, onGuide }: { onExit: () => void; onGuid
         <Field icon={RotateCcw} label="공부 기록 되돌리기" hint="고른 기간에 한 공부를 없던 일로 해요. 그때 처음 배운 단어는 다시 새 단어가 되고, 전부터 배우던 단어는 남은 기록으로 복습 날짜를 다시 계산해요.">
           <ResetPanel />
         </Field>
+        </>)}
       </div>
       </HelpOn.Provider>
-      <div className="action-bar">
-        <Button size="lg" className="w-full" onClick={save}>
-          저장
-        </Button>
-      </div>
     </div>
   )
+}
+
+/** 설정 첫 화면: 갈래마다 지금 설정을 한 줄로 */
+function SettingsMenu({ s, onOpen }: { s: Settings; onOpen: (x: Sec) => void }) {
+  const INPUT = { swipe: '스와이프', buttons: '버튼', both: '버튼+스와이프', slider: '슬라이더' } as const
+  const VOICE = { female: '여자', male: '남자', mix: '번갈아' } as const
+  const party = s.party?.length ? s.party : groupParty(partyList(s))
+  const line: Record<Sec, string> = {
+    goal: `시험 ${s.examDate.replaceAll('-', '.')} · 목표 ${s.targetScore}점 · ${s.goalLevels.join('·')}`,
+    study: `하루 새 단어 ${s.dailyNewMode === 'auto' ? '자동' : `${s.dailyNew}개`} · ${INPUT[s.inputStyle]}${s.reminderOn ? ` · 알림 ${s.reminderTime}` : ''}`,
+    friends: party.map((p) => `${CHARACTER_NAME[p.kind]} ${p.n}`).join(' · '),
+    sound: `${s.naturalVoice === false ? '폰 음성' : `${VOICE[s.voiceGender ?? 'mix']} 목소리`} · 배경음악 ${(s.bgm ?? 'auto') === 'off' ? '끔' : '켬'}`,
+    data: '백업 · 공부 기록 되돌리기 · 사용 설명서',
+  }
+  return (
+    <div className="flex flex-col gap-3">
+      {SECTIONS.map(({ key, title, icon: Icon }) => (
+        <button key={key} onClick={() => onOpen(key)} className="flex items-center gap-3 rounded-lg border bg-card px-4 py-4 text-left active:scale-[0.99]">
+          <Icon className="size-6 shrink-0 text-primary" aria-hidden />
+          <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+            <span className="text-[15px] font-semibold">{title}</span>
+            <span className="truncate text-[13px] text-muted-foreground">{line[key]}</span>
+          </span>
+          <ChevronRight className="size-5 shrink-0 text-muted-foreground" />
+        </button>
+      ))}
+      <p className="text-[12px] text-muted-foreground">바꾸면 바로 저장돼요.</p>
+    </div>
+  )
+}
+
+const KINDS: CharKind[] = ['kiwi', 'clawd', 'mushroom', 'hermit', 'bookworm', 'worm', 'cactus', 'plant']
+
+function groupParty(list: CharKind[]): PartyItem[] {
+  const out: PartyItem[] = []
+  for (const k of list) {
+    const p = out.find((x) => x.kind === k)
+    if (p) p.n++
+    else out.push({ kind: k, n: 1 })
+  }
+  return out
+}
+
+/** 홈 친구 고르기: 캐릭터마다 − 숫자 +, 맨 처음 넣은 친구가 대표 (위젯·학습 친구·글 속 이름) */
+function PartyField({ s, update }: { s: Settings; update: (p: Partial<Settings>) => void }) {
+  const items = s.party?.length ? s.party : groupParty(partyList(s))
+  const total = items.reduce((a, p) => a + p.n, 0)
+  const set = (kind: CharKind, n: number) => {
+    let next = items.some((p) => p.kind === kind) ? items.map((p) => (p.kind === kind ? { ...p, n } : p)) : [...items, { kind, n }]
+    next = next.filter((p) => p.n > 0)
+    if (!next.length) return
+    cacheParty(partyList({ party: next }))
+    cacheCharacter(next[0].kind)
+    update({ party: next, character: next[0].kind, friends: undefined })
+  }
+  return (
+    <>
+      <div className="grid grid-cols-2 gap-2">
+        {KINDS.map((kind) => {
+          const n = items.find((p) => p.kind === kind)?.n ?? 0
+          const max = kind === 'plant' ? 1 : PARTY_MAX
+          return (
+            <div key={kind} className={cn('flex flex-col gap-1.5 rounded-lg border p-2', n ? 'border-primary/60 bg-secondary/40' : '')}>
+              <span className="flex items-center gap-2">
+                <CharThumb kind={kind} />
+                <span className="text-[14px] font-semibold">{CHARACTER_NAME[kind]}</span>
+                {items[0]?.kind === kind && <span className="ml-auto rounded-full bg-primary/15 px-1.5 py-0.5 text-[11px] font-semibold text-primary">대표</span>}
+              </span>
+              <span className="flex items-center justify-between">
+              <button className="size-9 rounded-md border text-base font-bold disabled:opacity-30" aria-label={`${CHARACTER_NAME[kind]} 빼기`} disabled={n === 0 || total <= 1} onClick={() => set(kind, n - 1)}>
+                −
+              </button>
+              <span className="text-center text-[15px] font-semibold tabular-nums">{n}마리</span>
+              <button className="size-9 rounded-md border text-base font-bold disabled:opacity-30" aria-label={`${CHARACTER_NAME[kind]} 더하기`} disabled={n >= max || total >= PARTY_MAX} onClick={() => set(kind, n + 1)}>
+                +
+              </button>
+              </span>
+            </div>
+          )
+        })}
+      </div>
+      <KiwiStage party={partyList({ party: items })} height={84} className="rounded-md bg-muted/40" />
+      <span className="text-[12px] text-muted-foreground">
+        모두 {total}마리 (최대 {PARTY_MAX}) · 맨 처음 넣은 친구가 대표예요: 위젯과 학습 중 친구로 나와요. 화분이는 한 그루만 키워요.
+      </span>
+    </>
+  )
+}
+
+/** 캐릭터 작은 그림 (픽셀 친구는 칸, 키위는 몸 그림, 화분이는 지금 자란 모습) */
+function CharThumb({ kind }: { kind: CharKind }) {
+  const ref = useRef<HTMLCanvasElement>(null)
+  useEffect(() => {
+    const cv = ref.current
+    if (!cv) return
+    const d = Math.min(2, window.devicePixelRatio || 1)
+    cv.width = 36 * d
+    cv.height = 32 * d
+    const c = cv.getContext('2d')!
+    c.imageSmoothingEnabled = kind === 'kiwi'
+    if (kind === 'kiwi') {
+      const im = new Image()
+      im.onload = () => {
+        const h = 26 * d
+        const w = (im.naturalWidth / im.naturalHeight) * h
+        c.drawImage(im, (cv.width - w) / 2, cv.height - h - 2 * d, w, h)
+      }
+      im.src = `${import.meta.env.BASE_URL}kiwi/body.webp`
+    } else if (kind === 'plant') {
+      // 지금 자란 모습을 칸에 꽉 차게 (씨앗이면 화분만 크게)
+      const v = plantNow()
+      const cells = plantCells(v?.stage ?? 3, 'ok', v?.stage ? 'smile' : 'sleep')
+      const top = cells.reduce((m, p) => Math.min(m, p.y), 30)
+      const cell = Math.max(1, Math.floor(Math.min((cv.height - 2 * d) / (30 - top), cv.width / 24)))
+      drawPlant(c, cells, cv.width / 2, cv.height - d, cell)
+    } else drawClawd(c, cv.width / 2, cv.height - d, Math.max(1, Math.floor(1.6 * d)), {}, 1, kind)
+  }, [kind])
+  return <canvas ref={ref} aria-hidden style={{ width: 36, height: 32 }} className="shrink-0" />
 }
 
 const REVIEW_HELP = {

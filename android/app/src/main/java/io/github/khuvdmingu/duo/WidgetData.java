@@ -141,7 +141,9 @@ final class WidgetData {
         String ch = d.optString("character", "kiwi");
         // 「둘 다」면 날마다 번갈아 (위젯 칸이 좁아 한 마리씩)
         // 픽셀 친구(Clawd·버섯이)는 위젯에서 Clawd 로, 「다 같이」면 날마다 번갈아
-        boolean clawd = "clawd".equals(ch) || "mushroom".equals(ch) || ("both".equals(ch) && (System.currentTimeMillis() / 86400000L) % 2 == 1);
+        // 12/8: 소라게·책벌레·선인장·화분이도 위젯 장면이 생기기 전까지는 Clawd 장면으로
+        boolean pixel = !"kiwi".equals(ch) && !"both".equals(ch);
+        boolean clawd = pixel || ("both".equals(ch) && (System.currentTimeMillis() / 86400000L) % 2 == 1);
         v.setViewVisibility(R.id.w_kiwi, clawd ? android.view.View.GONE : android.view.View.VISIBLE);
         v.setViewVisibility(R.id.w_clawd, clawd ? android.view.View.VISIBLE : android.view.View.GONE);
     }

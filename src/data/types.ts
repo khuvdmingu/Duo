@@ -158,7 +158,10 @@ export interface Settings {
   /** 아는 단어 거르기 한 판 개수: auto = 내 거르기 속도로 5분쯤, 숫자 = 직접 정한 개수 */
   screenBatch?: 'auto' | number
   /** 화면·위젯에서 노는 캐릭터: 키위 · Clawd(Claude Code 의 주황 캐릭터) */
-  character?: 'kiwi' | 'clawd' | 'mushroom' | 'both'
+  /** 대표 캐릭터 (위젯·글 속 이름). 홈 친구 목록 party 의 첫 친구와 같게 둔다 */
+  character?: 'kiwi' | 'clawd' | 'mushroom' | 'hermit' | 'bookworm' | 'worm' | 'cactus' | 'plant' | 'both'
+  /** 홈 친구 (12/8): 캐릭터마다 마릿수. 고른 순서대로 무대에 선다 (최대 6, 화분이는 하나) */
+  party?: { kind: 'kiwi' | 'clawd' | 'mushroom' | 'hermit' | 'bookworm' | 'worm' | 'cactus' | 'plant'; n: number }[]
   /** 홈 친구 수: auto = 공부할수록 1→2→3, 숫자면 늘 그만큼 */
   friends?: 'auto' | 1 | 2 | 3
   /** 홈 무대 날씨: live = 고른 도시의 지금 날씨(Open-Meteo) · random = 날마다 무작위 · off */

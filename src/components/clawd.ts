@@ -51,6 +51,11 @@ export type ClawdPose = {
   extra?: ClawdExtra
   /** 소품 움직임 0~1 */
   extraT?: number
+  /** 지금 하는 몸짓과 진행(0~1): 자벌레처럼 몸짓마다 따로 그리는 친구가 쓴다 */
+  move?: ClawdMove
+  u?: number
+  /** 걷기·숨 시간 (자벌레 몸마디 물결) */
+  phase?: number
 }
 
 type Cell = { c: number; r: number; w: number; h: number; color: string }
@@ -61,6 +66,10 @@ export function clawdCells(pose: ClawdPose, face: 1 | -1 = 1, variant: PixelKind
   const flip = (c: number, w: number) => (face === 1 ? c : 17 - c - (w - 1))
   const put = (c: number, r: number, w: number, h: number, color: string) => out.push({ c: flip(c, w), r, w, h, color })
   if (variant === 'mushroom') mushroomBody(pose, put)
+  else if (variant === 'hermit') hermitBody(pose, put)
+  else if (variant === 'bookworm') bookwormBody(pose, put)
+  else if (variant === 'cactus') cactusBody(pose, put)
+  else if (variant === 'worm') wormBody(pose, put)
   else clawdBody(pose, put)
   extras(pose, put, variant)
   return out
@@ -122,6 +131,170 @@ function mushroomBody(pose: ClawdPose, put: Put) {
     const L = pose.legs ?? [0, 0, 0, 0]
     put(7, 8, 1, L[0] || L[2] ? 1 : 2, STEM_DARK)
     put(10, 8, 1, L[1] || L[3] ? 1 : 2, STEM_DARK)
+  }
+}
+
+/** 눈 셋 모양 (세로 막대 · 감음 · 웃음 · 놀람) — 새 친구들이 같이 쓴다. (c0, r0) = 왼눈 위칸, gap = 두 눈 사이 */
+function eyesAt(pose: ClawdPose, put: Put, c0: number, r0: number, gap: number, one = false) {
+  const E = CLAWD_EYE
+  const eyes: ClawdEyes = pose.lie || pose.blink ? 'closed' : (pose.eyes ?? 'open')
+  const lx = Math.round(pose.look ?? 0)
+  const up = pose.lookUp ? -1 : 0
+  for (const c of one ? [c0] : [c0, c0 + gap]) {
+    if (eyes === 'closed') put(c - 1, r0 + 1, 2, 1, E)
+    else if (eyes === 'happy') {
+      put(c - 1, r0 + 1, 1, 1, E)
+      put(c, r0, 1, 1, E)
+      put(c + 1, r0 + 1, 1, 1, E)
+    } else if (eyes === 'wide') put(c + lx, r0 - 1, 1, 3, E)
+    else put(c + lx, r0 + up, 1, 2, E)
+  }
+}
+
+/**
+ * 소라게 (12/8): 등에 단어 카드 한 장(줄 하나 = 단어)을 집처럼 지고 다닌다. 눈은 몸 위에 서 있고 앞에 집게 하나
+ */
+const HERMIT = '#E0664B'
+const CARD = '#FFF3E0'
+const CARD_LINE = '#7F93D6'
+function hermitBody(pose: ClawdPose, put: Put) {
+  put(3, 1, 6, 1, CARD)
+  put(2, 2, 8, 4, CARD)
+  put(3, 6, 6, 1, CARD)
+  put(4, 3, 4, 1, CARD_LINE)
+  put(10, 3, 6, 5, HERMIT)
+  // 집게: 앞팔 높이를 따른다
+  const front = pose.armF ?? (pose.cheer ? 2 : (pose.wave ?? 0))
+  put(16, 4 - Math.max(-1, front), 2, 2, HERMIT)
+  if (pose.cheer || (pose.armB ?? 0) > 0) put(9, 2, 1, 2, HERMIT)
+  eyesAt(pose, put, 11, 1, 3)
+  if (!pose.lie && !pose.sit) {
+    const L = pose.legs ?? [0, 0, 0, 0]
+    ;[10, 12, 13, 15].forEach((c, i) => put(c, 8, 1, L[i] ? 1 : 2, HERMIT))
+  }
+}
+
+/**
+ * 책벌레 (12/8): 펼친 단어장(왼쪽 쪽 영어 줄·오른쪽 쪽 뜻 줄)에서 고개를 내민 애벌레. 책이 다리로 걷는다
+ */
+const WORM = '#7CCB6B'
+const PAGE = '#F4EBD8'
+const COVER = '#4C5FB8'
+function bookwormBody(pose: ClawdPose, put: Put) {
+  put(7, -1, 4, 1, WORM)
+  put(6, 0, 6, 5, WORM)
+  put(7, -2, 1, 1, WORM)
+  put(10, -2, 1, 1, WORM)
+  // 작은 팔 (손 흔들기·기쁨)
+  const front = pose.armF ?? (pose.cheer ? 2 : (pose.wave ?? 0))
+  const back = pose.armB ?? (pose.cheer ? 2 : 0)
+  if (front > 0) put(12, 3 - front, 1, 1, WORM)
+  if (back > 0) put(5, 3 - back, 1, 1, WORM)
+  eyesAt(pose, put, 7, 1, 3)
+  put(2, 5, 6, 2, PAGE)
+  put(10, 5, 6, 2, PAGE)
+  put(2, 7, 14, 1, COVER)
+  put(8, 5, 2, 3, COVER)
+  put(3, 5, 3, 1, CARD_LINE)
+  put(12, 5, 3, 1, '#F2A98A')
+  if (!pose.lie && !pose.sit) {
+    const L = pose.legs ?? [0, 0, 0, 0]
+    ;[4, 6, 11, 13].forEach((c, i) => put(c, 8, 1, L[i] ? 1 : 2, COVER))
+  }
+}
+
+/**
+ * 춤추는 선인장 (12/8): 화분 위 선인장, 머리에 꽃 한 칸. 화분 밑 작은 바퀴로 굴러 다닌다 (걸을 때 바퀴 가운데가 돈다)
+ * 팔: 0 = 아래로, 1 = 쭉 폄, 2 = 위로. 춤(웨이브)은 팔을 번갈아 든다
+ */
+const CACTUS = '#5DBB63'
+const CACTUS_POT = '#D9774A'
+const WHEEL = '#3a3f4b'
+const HUB = '#C9CED8'
+function cactusBody(pose: ClawdPose, put: Put) {
+  put(6, 0, 6, 7, CACTUS)
+  put(8, -1, 2, 1, '#F28CB8')
+  const arm = (left: boolean, h: number) => {
+    const x = left ? 3 : 12
+    const tip = left ? 3 : 14
+    if (h >= 2) {
+      put(x, 3, 3, 1, CACTUS)
+      put(tip, 0, 1, 3, CACTUS)
+    } else if (h === 1) put(left ? 2 : 12, 3, 4, 1, CACTUS)
+    else {
+      put(x, 3, 3, 1, CACTUS)
+      put(tip, 4, 1, 2, CACTUS)
+    }
+  }
+  arm(false, Math.max(0, pose.armF ?? (pose.cheer ? 2 : (pose.wave ?? 0))))
+  arm(true, Math.max(0, pose.armB ?? (pose.cheer ? 2 : 0)))
+  eyesAt(pose, put, 7, 1, 3)
+  put(5, 7, 8, 1, CACTUS_POT)
+  put(6, 8, 6, 1, CACTUS_POT)
+  // 바퀴: 다리가 번갈아 들리면(걷기) 가운데 칸이 옮겨 가며 굴러간다
+  const L = pose.legs ?? [0, 0, 0, 0]
+  const spin = L[0] || L[2] ? 1 : 0
+  for (const wx of [6, 10]) {
+    put(wx, 9, 2, 1, WHEEL)
+    put(wx + spin, 9, 1, 1, HUB)
+  }
+}
+
+/**
+ * 자벌레 (12/8): 지렁이처럼 길고 매끈한 분홍 몸, 더듬이 없이 둥근 머리에 눈만, 몸 가운데 띠 한 줄.
+ * 움직일 땐 자벌레처럼 꼬리를 머리 쪽으로 끌어당기며 등을 활(Ω)처럼 휘었다가 다시 쭉 편다.
+ * 공부(type)할 땐 단어 카드를 사과처럼 파먹고(한 입씩 줄고 부스러기), 생각(think·look)할 땐 책 더미 옆에서 고개를 들고 본다
+ */
+const WORM_A = '#E79AA3'
+const WORM_B = '#D9848F'
+const WORM_BAND = '#C66B79'
+function wormBody(pose: ClawdPose, put: Put) {
+  const u = pose.u ?? 0
+  const eat = pose.move === 'type'
+  const read = pose.move === 'think' || pose.move === 'look'
+  const ox = eat || read ? -2 : 0
+  const walking = !!pose.legs?.some((x) => x)
+  const ph = pose.phase ?? 0
+  const bob = eat ? Math.floor(u * 16) % 2 : 0
+  const hx = 13 + ox + bob
+  // 휜 정도 0~1: 걸을 땐 폈다 휘었다를 되풀이, 쉴 땐 살짝 숨 쉬듯
+  const arch = pose.lie || pose.sit ? 0 : eat || read ? 0.15 : walking ? (Math.sin(ph * 0.9) + 1) / 2 : 0.12 + Math.sin(ph * 0.8) * 0.08
+  // 몸: 꼬리가 머리 쪽으로 다가올수록 가운데가 활처럼 솟는다 (두 칸 굵기, 칸 사이는 이어 칠함)
+  const tail = 1 + ox + Math.round(arch * 6)
+  const span = Math.max(1, hx - tail)
+  let prev = 9
+  for (let x = tail; x < hx; x++) {
+    const y = 9 - Math.round(arch * 4.5 * Math.sin((Math.PI * (x - tail)) / span))
+    const top = Math.min(y, prev) - 1
+    const bot = Math.max(y, prev)
+    put(x, top, 1, bot - top + 1, x === tail + Math.floor(span * 0.55) ? WORM_BAND : (x - tail) % 2 ? WORM_B : WORM_A)
+    prev = y
+  }
+  // 머리: 둥근 끝 (책을 볼 땐 들고, 파먹을 땐 카드 쪽으로 콕콕)
+  const hy = read ? 5 : 7
+  put(hx, hy, 3, 3, WORM_A)
+  put(hx + 1, hy - 1, 2, 1, WORM_A)
+  if (read) put(hx - 1, hy + 2, 1, 2, WORM_A)
+  // 옆모습이라 눈 하나
+  eyesAt({ ...pose, look: read ? 1 : pose.look }, put, hx + 1, hy, 0, true)
+  if (eat) {
+    // 단어 카드: 왼쪽부터 한 입씩 줄어든다 + 부스러기
+    const bites = Math.min(6, Math.floor(u * 7))
+    for (let r = 4; r <= 9; r++)
+      for (let c = 15; c <= 17; c++) {
+        const k = (r - 4) % 3
+        if (c === 15 && k + (r > 6 ? 3 : 0) < bites) continue
+        if (c === 16 && bites >= 5 && r >= 5 && r <= 7) continue
+        put(c, r, 1, 1, r === 6 && c > 15 ? CARD_LINE : CARD)
+      }
+    if (bob) put(14, 10 - (Math.floor(u * 9) % 3), 1, 1, CARD)
+  } else if (read) {
+    // 책 더미 셋 (맨 위 책은 펼쳐 둠)
+    put(13, 8, 5, 2, COVER)
+    put(14, 7, 4, 1, '#E2554F')
+    put(13, 6, 4, 1, '#F2C14E')
+    put(13, 5, 2, 1, PAGE)
+    put(15, 5, 2, 1, PAGE)
   }
 }
 
@@ -228,10 +401,11 @@ function extras(pose: ClawdPose, put: Put, variant: PixelKind) {
 }
 
 /** (x, ground) 가 발 가운데. p = 한 칸 크기(px) */
-export type PixelKind = 'clawd' | 'mushroom'
+export type PixelKind = 'clawd' | 'mushroom' | 'hermit' | 'bookworm' | 'cactus' | 'worm'
 
 export function drawClawd(c: CanvasRenderingContext2D, x: number, ground: number, p: number, pose: ClawdPose, face: 1 | -1 = 1, variant: PixelKind = 'clawd') {
-  const rows = pose.lie || pose.sit ? 8 : 10
+  // 앉거나 누우면 다리를 숨기고 땅에 붙는다 (선인장은 바퀴 달린 화분이라 그대로)
+  const rows = (pose.lie || pose.sit) && variant !== 'cactus' ? 8 : 10
   const sy = pose.sy ?? 1
   const sxRaw = pose.sx ?? 1
   // 빙글: 가로 크기가 0 을 지나면 뒤돌아선다
@@ -284,6 +458,11 @@ export const CLAWD_POOLS: Record<string, ClawdMove[]> = {
 
 /** 몸짓의 t초 째 모습과 뜬 높이(칸 크기 k 배) */
 export function clawdMovePose(m: ClawdMove, t: number, seed = 0): { pose: ClawdPose; lift: number } {
+  const r = movePose(m, t, seed)
+  return { pose: { ...r.pose, move: m, u: Math.min(1, t / CLAWD_MOVES[m]) }, lift: r.lift }
+}
+
+function movePose(m: ClawdMove, t: number, seed: number): { pose: ClawdPose; lift: number } {
   const T = CLAWD_MOVES[m]
   const u = Math.min(1, t / T)
   const tick = (hz: number) => Math.floor(t * hz) % 2 === 1
@@ -350,12 +529,22 @@ export function clawdMovePose(m: ClawdMove, t: number, seed = 0): { pose: ClawdP
 }
 
 /** 고른 캐릭터를 바로 꺼내 쓰려고 기기에 적어 둔다 (설정은 비동기라 첫 화면이 깜빡이지 않게) */
-export type Character = 'kiwi' | 'clawd' | 'mushroom' | 'both'
-export const CHARACTER_NAME: Record<Exclude<Character, 'both'>, string> = { kiwi: '키위', clawd: 'Clawd', mushroom: '버섯이' }
+export type Character = 'kiwi' | 'clawd' | 'mushroom' | 'hermit' | 'bookworm' | 'worm' | 'cactus' | 'plant' | 'both'
+export const CHARACTERS: Character[] = ['kiwi', 'clawd', 'mushroom', 'hermit', 'bookworm', 'worm', 'cactus', 'plant', 'both']
+export const CHARACTER_NAME: Record<Exclude<Character, 'both'>, string> = {
+  kiwi: '키위',
+  clawd: 'Clawd',
+  mushroom: '버섯이',
+  hermit: '소라게',
+  bookworm: '책벌레',
+  worm: '자벌레',
+  cactus: '선인장',
+  plant: '화분이',
+}
 export function cachedCharacter(): Character {
   try {
-    const v = localStorage.getItem('duo-character')
-    return v === 'clawd' || v === 'mushroom' || v === 'both' ? v : 'kiwi'
+    const v = localStorage.getItem('duo-character') as Character | null
+    return v && CHARACTERS.includes(v) ? v : 'kiwi'
   } catch {
     return 'kiwi'
   }
@@ -363,6 +552,62 @@ export function cachedCharacter(): Character {
 export function cacheCharacter(c: Character | undefined) {
   try {
     localStorage.setItem('duo-character', c ?? 'kiwi')
+  } catch {
+    /* 저장이 막혀도 괜찮다 */
+  }
+}
+
+/* ---------- 홈 친구 고르기 (12/8): 캐릭터마다 마릿수를 정한다 ---------- */
+
+export type CharKind = Exclude<Character, 'both'>
+export type PartyItem = { kind: CharKind; n: number }
+/** 무대에 한꺼번에 나오는 친구 수 (화분이는 하나만) */
+export const PARTY_MAX = 6
+
+/** 예전 설정(캐릭터 하나 + 친구 수)에서 친구 목록 만들기 */
+function legacyParty(character?: Character, friends?: 'auto' | number): CharKind[] {
+  const c = character ?? 'kiwi'
+  const base: CharKind[] =
+    c === 'both' ? ['kiwi', 'clawd', 'hermit'] : c === 'clawd' ? ['clawd', 'mushroom', 'clawd'] : c === 'mushroom' ? ['mushroom', 'clawd', 'mushroom'] : c === 'plant' ? ['plant', 'cactus', 'worm'] : [c, c, c]
+  return base.slice(0, typeof friends === 'number' ? friends : 3)
+}
+
+/** 설정의 친구 목록을 무대에 세울 차례로 펼친다 (고른 순서대로, 최대 PARTY_MAX) */
+export function partyList(s: { party?: PartyItem[]; character?: Character; friends?: 'auto' | number }): CharKind[] {
+  if (!s.party?.length) return legacyParty(s.character, s.friends)
+  const out: CharKind[] = []
+  // 화분이는 내 공부로 자라는 나무 하나뿐
+  for (const p of s.party) for (let i = 0; i < (p.kind === 'plant' ? Math.min(1, p.n) : p.n) && out.length < PARTY_MAX; i++) out.push(p.kind)
+  return out.length ? out : ['kiwi']
+}
+
+/** 같은 친구가 이어 서지 않게 섞어 세운다 (고른 순서는 지키며 번갈아) */
+export function interleave(list: CharKind[]): CharKind[] {
+  const groups = new Map<CharKind, number>()
+  for (const k of list) groups.set(k, (groups.get(k) ?? 0) + 1)
+  const out: CharKind[] = []
+  while (out.length < list.length)
+    for (const [k, n] of groups)
+      if (n > 0) {
+        out.push(k)
+        groups.set(k, n - 1)
+      }
+  return out
+}
+
+export function cachedParty(): CharKind[] {
+  try {
+    const v = JSON.parse(localStorage.getItem('duo-party') ?? 'null') as CharKind[] | null
+    if (Array.isArray(v) && v.length && v.every((k) => CHARACTERS.includes(k))) return v.filter((k, i) => k !== 'plant' || v.indexOf('plant') === i)
+  } catch {
+    /* 없으면 예전 캐릭터로 */
+  }
+  return legacyParty(cachedCharacter())
+}
+
+export function cacheParty(list: CharKind[]) {
+  try {
+    localStorage.setItem('duo-party', JSON.stringify(list))
   } catch {
     /* 저장이 막혀도 괜찮다 */
   }

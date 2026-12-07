@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { KiwiStage, type KiwiPool } from './KiwiStage'
-import { cachedCharacter } from './clawd'
+import { cachedParty } from './clawd'
 import { cn } from '@/lib/utils'
 
 export type BuddyPos = 'top' | 'right' | 'left' | 'off'
@@ -17,7 +17,8 @@ const IDLE = ['💪 할 수 있어요', '📚 한 장씩 차근차근', '✨ 좋
 
 export function StudyBuddy({ pos, show, react }: { pos: BuddyPos; show: BuddyShow; react?: BuddyReact }) {
   const [visible, setVisible] = useState(show === 'always')
-  const both = cachedCharacter() === 'both'
+  // 홈 친구가 두 종류 이상이면 학습 중에도 둘이 응원한다 (12/8)
+  const both = new Set(cachedParty()).size >= 2
   const [say, setSay] = useState<string | null>(null)
   // 평소 칩: 8초마다 다른 응원
   const [tick, setTick] = useState(0)
