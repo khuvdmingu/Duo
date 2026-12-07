@@ -226,6 +226,13 @@ def save_set(name, frames, W, H, char='kiwi'):
         box = b if box is None else (min(box[0], b[0]), min(box[1], b[1]), max(box[2], b[2]), max(box[3], b[3]))
     pad = 2 * SS
     box = (max(0, box[0] - pad), max(0, box[1] - pad), min(W, box[2] + pad), min(H, box[3] + pad))
+    # 12/7: 첫 장면(서 있는 자세)이 좌우 가운데 오게 자른다. 잠자기·z z 처럼 한쪽으로 넓은 장면 때문에
+    # 캐릭터가 그림 왼쪽에 쏠려, 정사각 위젯(2x2)에서 가운데가 안 맞던 문제
+    b0 = frames[0].getchannel('A').getbbox()
+    if b0:
+        cx = (b0[0] + b0[2]) / 2
+        half = max(cx - box[0], box[2] - cx)
+        box = (max(0, int(cx - half)), box[1], min(W, int(cx + half + 0.5)), box[3])
     prefix = f'widget_{char}' if name == 'walk' else f'widget_{char}_{name}'
     for old in os.listdir(OUT):
         if old.startswith(prefix + '_f') and old.endswith('.png'):

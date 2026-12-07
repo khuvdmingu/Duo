@@ -120,6 +120,16 @@ final class WidgetData {
         if (h > 0) v.setViewLayoutHeight(id, h, TypedValue.COMPLEX_UNIT_DIP);
     }
 
+    static void maxLines(RemoteViews v, int id, int n) {
+        v.setInt(id, "setMaxLines", n);
+    }
+
+    /** 좁을 때 캐릭터를 통째로 숨긴다 (bindCharacter 뒤에 부른다) */
+    static void hideCharacter(RemoteViews v) {
+        show(v, R.id.w_kiwi, false);
+        show(v, R.id.w_clawd, false);
+    }
+
     /** 캐릭터 상자 (키위·Clawd 두 장면 묶음 모두) */
     static void characterBox(RemoteViews v, float w, float h) {
         box(v, R.id.w_kiwi, w, h);
