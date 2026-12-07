@@ -529,11 +529,11 @@ export function ListenScreen({ onExit, autoStart = false }: { onExit: () => void
               aria-pressed={bgm}
               aria-label={bgm ? '배경음악 끄기' : '배경음악 켜기'}
               onClick={() => void toggleBgm()}
-              className={cn('flex items-center gap-1 rounded-full border px-3 py-1.5 text-[13px] font-semibold', bgm ? 'border-primary/60 bg-secondary text-secondary-foreground' : 'text-muted-foreground line-through')}
+              className={cn('flex h-9 items-center gap-1 rounded-full border px-3 text-[13px] font-semibold', bgm ? 'border-primary/60 bg-secondary text-secondary-foreground' : 'text-muted-foreground line-through')}
             >
               <Music className="size-3.5" /> 배경음악
             </button>
-            <button aria-label="듣기 세부 설정" onClick={() => setSheet(true)} className="flex items-center gap-1 rounded-full border px-3 py-1.5 text-[13px] font-semibold text-muted-foreground active:bg-muted">
+            <button aria-label="듣기 세부 설정" onClick={() => setSheet(true)} className="flex h-9 items-center gap-1 rounded-full border px-3 text-[13px] font-semibold text-muted-foreground active:bg-muted">
               <Settings2 className="size-3.5" /> 세부 설정
             </button>
           </div>
@@ -667,7 +667,10 @@ function SettingsSheet({
               onChange={(v) => v !== bgm && onBgm()}
             />
           </Row>
-          <Button variant="outline" onClick={onRebuild}>
+        </div>
+        {/* 아래 단추: 스크롤 밖에 고정, 다른 화면 아래 단추와 같은 높이(48), 제스처 막대만큼 아래 여백 (12/8) */}
+        <div className="border-t px-4 pt-3 pb-[max(20px,calc(env(safe-area-inset-bottom)+12px))]">
+          <Button size="lg" variant="outline" className="w-full" onClick={onRebuild}>
             이 설정으로 새 판 만들기
           </Button>
         </div>
@@ -710,7 +713,7 @@ function Toggle({ on, onClick, children }: { on: boolean; onClick: () => void; c
     <button
       aria-pressed={on}
       onClick={onClick}
-      className={cn('rounded-full border px-3 py-1.5 text-[13px] font-semibold', on ? 'border-primary/60 bg-secondary text-secondary-foreground' : 'text-muted-foreground')}
+      className={cn('inline-flex h-9 items-center rounded-full border px-3 text-[13px] font-semibold', on ? 'border-primary/60 bg-secondary text-secondary-foreground' : 'text-muted-foreground')}
     >
       {on ? '✓ ' : ''}
       {children}
