@@ -49,6 +49,9 @@ public class DuoWidgetListen extends AppWidgetProvider {
             WidgetData.refreshListen(c);
         } else if (ACTION_BGM.equals(a)) {
             p.edit().putBoolean("bgmOn", !WidgetData.bgmOn(c)).putLong("bgmAt", System.currentTimeMillis()).apply();
+            // 듣는 중이면 다음 단어까지 기다리지 않고 바로 켜고 끈다 (12/8)
+            ListenService s = ListenService.live;
+            if (s != null) s.bgmChanged();
             WidgetData.refreshListen(c);
         }
     }
@@ -91,9 +94,16 @@ public class DuoWidgetListen extends AppWidgetProvider {
         WidgetData.show(v, R.id.w_bgm_on, bgm);
         WidgetData.show(v, R.id.w_bgm_off, !bgm);
 
-        PendingIntent open = WidgetData.openScreen(c, "listen-auto");
+        // 재생 단추 (12/8): 듣는 중이면 ⏸ 로 바로 멈추고, 멈춘 뒤엔 ▶ 로 그 자리부터 다시. 아직 시작 전이면 앱을 열어 시작
+        boolean alive = ListenService.live != null;
+        boolean playing = alive && ListenService.playing;
+        v.setImageViewResource(R.id.w_listen_play_icon, playing ? R.drawable.ic_w_pause : R.drawable.ic_w_play);
+        PendingIntent open = WidgetData.openScreen(c, alive ? "listen" : "listen-auto");
         v.setOnClickPendingIntent(R.id.w_root, open);
-        v.setOnClickPendingIntent(R.id.w_listen_play, open);
+        if (alive) {
+            Intent t = new Intent(c, ListenService.class).setAction(ListenService.ACT_TOGGLE);
+            v.setOnClickPendingIntent(R.id.w_listen_play, PendingIntent.getForegroundService(c, 205, t, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT));
+        } else v.setOnClickPendingIntent(R.id.w_listen_play, open);
         v.setOnClickPendingIntent(R.id.w_speed_down, action(c, ACTION_SPEED, -1, 201));
         v.setOnClickPendingIntent(R.id.w_speed_up, action(c, ACTION_SPEED, 1, 202));
         v.setOnClickPendingIntent(R.id.w_speed, action(c, ACTION_SPEED, 0, 203));

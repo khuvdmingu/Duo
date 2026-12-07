@@ -17,10 +17,13 @@ import { ConfuseScreen } from '@/features/study/ConfuseScreen'
 import { TranslateScreen } from '@/features/translate/TranslateScreen'
 import { getSettings } from '@/srs/session'
 import { applyAudioSettings } from '@/lib/audioSettings'
-import { bgmInit } from '@/lib/bgm'
+import { bgmInit, setBgmResumeGate } from '@/lib/bgm'
+import { syncFromWidget } from '@/features/listen/listenPlan'
 
 // 배경음악: 첫 누름부터 틀고, 앱을 내리면 멈춘다 (한 번만)
 bgmInit()
+// 앱이 다시 앞으로 오면 위젯에서 바꾼 배경음악·빠르기를 먼저 맞추고 나서 음악을 다시 튼다 (12/8: 위젯에서 꺼도 앱 음악이 계속 나오던 문제)
+setBgmResumeGate(syncFromWidget)
 import { takeWidgetScreen } from '@/native/widget'
 
 export default function App() {
