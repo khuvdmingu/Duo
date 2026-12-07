@@ -444,20 +444,49 @@ export function KiwiStage({
         const G = ground()
         for (const a of agents) {
           if (isPlant(a)) {
-            // 화분이: 제자리. 기분은 자란 모습(srs/plant.ts)에서, 누르거나 반응하면 잠깐 바뀐다
+            // 화분이: 기분은 자란 모습(srs/plant.ts)에서, 누르거나 반응하면 잠깐 바뀐다.
+            // 작을 땐(첫 가지까지) 화분째 깡총깡총 뛰어 옮겨 다니고, 가지를 뻗기 시작하면 제자리에 서 있다 (12/8)
             a.t += dt
+            const v = plantNow()
+            const small = (v?.stage ?? 0) <= 3
             if (a.state === 'act' && a.t > a.until) {
               a.state = 'idle'
               a.plantMood = undefined
+              a.t = 0
+              a.until = 2 + rnd(a.seed++) * 3
             }
-            const v = plantNow()
+            if (!reduce && small && a.state === 'idle' && a.t > a.until && (v?.mood ?? 'sleep') !== 'sleep') {
+              const margin = kk * 0.8
+              a.to = margin + rnd(a.seed++) * Math.max(1, dim.W - margin * 2)
+              a.face = a.to > a.x ? 1 : -1
+              a.state = 'walk'
+              a.t = 0
+              a.phase = 0
+            } else if (a.state === 'walk') {
+              if (!small || reduce) a.state = 'idle'
+              else {
+                a.phase += dt / 0.42
+                const step = kk * 0.55 * dt
+                if (Math.abs(a.to - a.x) <= step) {
+                  a.x = a.to
+                  a.state = 'idle'
+                  a.t = 0
+                  a.until = 2.5 + rnd(a.seed++) * 3.5
+                } else a.x += Math.sign(a.to - a.x) * step
+              }
+            }
             const t = now / 1000 + a.seed
             const mood: PlantMood = a.state === 'act' && a.plantMood ? a.plantMood : (v?.mood ?? 'sleep')
             const blink = mood !== 'grin' && t % 3.4 < 0.13
             const cells = plantCellsFor(mood, blink)
             // 칸 크기: 친구들과 같게, 나무가 커서 무대를 넘으면 그만큼 줄인다 (씨앗·새싹 화분이 너무 작지 않게)
             const cell = Math.max(1, Math.floor(Math.min(kk * 0.075, (G * 0.97) / (PLANT_H - plantTop(cells) + 1))))
-            const m = reduce ? {} : plantMotion(mood, a.state === 'act' ? a.t : t)
+            const hop = a.state === 'walk' ? Math.abs(Math.sin(a.phase * Math.PI)) : 0
+            const m = reduce
+              ? {}
+              : a.state === 'walk'
+                ? { sway: -a.face * hop * 0.9, lift: hop * 2.4, sy: hop < 0.12 ? 0.92 : 1 }
+                : plantMotion(mood, a.state === 'act' ? a.t : t)
             c.save()
             c.fillStyle = 'rgba(0,0,0,0.28)'
             c.beginPath()
