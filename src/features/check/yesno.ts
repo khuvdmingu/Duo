@@ -1,6 +1,7 @@
 import pseudowords from '@/data/pseudowords.json'
 import { db, getKV, setKV } from '@/db/db'
 import { LEVELS, type Level, type PlacementResult, type Word } from '@/data/types'
+import { FAST_PASS, FAST_SAMPLE } from '@/srs/scoreLevel'
 import { shuffle } from '@/lib/utils'
 import { introduceWord } from '@/srs/session'
 import type { MeaningCheckResult } from './MeaningCheck'
@@ -145,7 +146,62 @@ export async function buildScreening(n = SCREEN_BATCH): Promise<YesNoItem[]> {
   return shuffle(pool.slice(0, n).map((w) => ({ text: w.lemma, real: true, word: w })))
 }
 
-/** 1차 분류가 어디까지 왔나: 거른 수 / 거를 수 있는 전체, 먼저 외울 단어(아직 안 배움) 수 */
+/* ---------- 빠른 거르기 (12/7): 시험 점수로 거의 다 알 수준을 표본 확인 → 한꺼번에 ---------- */
+
+export interface FastLevelResult {
+  level: Level
+  asked: number
+  ok: number
+  passed: boolean
+  /** 한꺼번에 아는 단어로 뺀 수 */
+  bulk: number
+}
+
+/** 수준마다 아직 안 거른 단어 수 */
+export async function screenableByLevel(): Promise<Partial<Record<Level, number>>> {
+  const out: Partial<Record<Level, number>> = {}
+  for (const w of (await db.words.where('status').equals('new').toArray()).filter(screenable)) if (w.level) out[w.level] = (out[w.level] ?? 0) + 1
+  return out
+}
+
+/** 수준마다 안 거른 단어에서 n개씩 무작위로 */
+export async function buildFastScreening(levels: Level[], n = FAST_SAMPLE): Promise<YesNoItem[]> {
+  const pool = (await db.words.where('status').equals('new').toArray()).filter(screenable)
+  const items: YesNoItem[] = []
+  for (const lv of levels) items.push(...shuffle(pool.filter((w) => w.level === lv)).slice(0, n).map((w) => ({ text: w.lemma, real: true, word: w })))
+  return shuffle(items)
+}
+
+/**
+ * 표본 결과로 수준마다 판단: 15개 넘게 답했고 90% 넘게 맞으면 그 수준 나머지를 한꺼번에 아는 단어로.
+ * 확인 카드가 한꺼번에 몰리지 않게 7개에 하나꼴만 뜻 확인 카드를 7~60일에 흩어 만들고, 나머지는 카드 없이 「아는 단어」로 둔다.
+ * (확인에서 틀리면 그 단어는 다시 배울 단어로 돌아가고, 어휘 위치는 그 수준 확인 통과율로 다시 센다)
+ */
+export async function applyFastBulk(answers: YesNoAnswer[], levels: Level[]): Promise<FastLevelResult[]> {
+  const answered = new Set(answers.map((a) => a.item.word?.id).filter(Boolean))
+  const now = Date.now()
+  const out: FastLevelResult[] = []
+  for (const lv of levels) {
+    const mine = answers.filter((a) => a.item.word?.level === lv)
+    const ok = mine.filter((a) => a.yes).length
+    const passed = mine.length >= 15 && ok / mine.length >= FAST_PASS
+    let bulk = 0
+    if (passed) {
+      const rest = (await db.words.where('status').equals('new').toArray()).filter((w) => w.level === lv && screenable(w) && !answered.has(w.id))
+      for (let i = 0; i < rest.length; i++) {
+        const w = rest[i]
+        if (i % 7 === 0) await introduceWord(w, { asKnown: true, checkInDays: 7 + (Math.floor(i / 7) % 54), via: 'check' })
+        else await db.words.update(w.id, { status: 'known', introducedAt: undefined, decision: { kind: 'known', at: now, via: 'check' } })
+        await db.words.update(w.id, { screened: { at: now, ok: true, bulk: true } })
+        bulk++
+      }
+    }
+    out.push({ level: lv, asked: mine.length, ok, passed, bulk })
+  }
+  return out
+}
+
+/** 1차 분류가: 거른 수 / 거를 수 있는 전체, 먼저 외울 단어(아직 안 배움) 수 */
 export async function screeningProgress(): Promise<{ done: number; left: number; toLearn: number }> {
   const all = await db.words.toArray()
   const left = all.filter(screenable).length
@@ -164,6 +220,8 @@ export interface ScreeningResult {
   asked?: number
   /** 5천 개 1차 분류 진행 (거르기) */
   progress?: { done: number; left: number; toLearn: number }
+  /** 빠른 거르기 결과 (수준별) */
+  fast?: FastLevelResult[]
 }
 
 /**
