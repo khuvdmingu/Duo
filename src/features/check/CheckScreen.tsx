@@ -129,7 +129,8 @@ export function CheckScreen({ mode, onExit, onDecisions }: { mode: Mode; onExit:
       const est = mode === 'screening' ? scoreEstimate(s.testScores) : null
       if (est) {
         const counts = await screenableByLevel()
-        const levels = fastScreenLevels(est.words).filter((lv) => (counts[lv] ?? 0) > FAST_SAMPLE)
+        const reopened = await getKV<Level[]>('fastReopened', [])
+        const levels = fastScreenLevels(est.words).filter((lv) => (counts[lv] ?? 0) > FAST_SAMPLE && !reopened.includes(lv))
         if (!stale && levels.length) setFastOffer({ levels, left: levels.reduce((n, lv) => n + (counts[lv] ?? 0), 0), from: est.from.join(' · ') })
       }
       if (typeof b === 'number' && ![20, 50, 100, 200].includes(b)) setCustomText(String(b))

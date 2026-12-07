@@ -201,6 +201,56 @@ export async function applyFastBulk(answers: YesNoAnswer[], levels: Level[]): Pr
   return out
 }
 
+/* ---------- 빠른 거르기 감시 (12/7): 한꺼번에 뺀 단어의 확인 결과가 나쁘면 다시 거르기로 ---------- */
+
+/** 확인을 이만큼 넘게 했는데 통과율이 이 아래면 그 수준을 다시 하나씩 거르자고 묻는다 */
+export const WATCH_MIN_CHECKS = 8
+export const WATCH_PASS = 0.85
+
+export interface BulkWatch {
+  level: Level
+  checked: number
+  ok: number
+  /** 아직 확인하지 않은, 한꺼번에 뺀 단어 수 (되돌릴 대상) */
+  left: number
+}
+
+/** 수준별 한꺼번에 뺀 단어의 확인 결과. 확인이 충분하고 통과율이 낮은 수준만 */
+export async function bulkWatch(): Promise<BulkWatch[]> {
+  const by = new Map<Level, BulkWatch>()
+  await db.words.each((w) => {
+    if (!w.screened?.bulk || !w.level) return
+    const x = by.get(w.level) ?? { level: w.level, checked: 0, ok: 0, left: 0 }
+    const c = w.decision?.check
+    if (c) {
+      x.checked++
+      if (c.ok) x.ok++
+    } else if (w.status === 'known') x.left++
+    by.set(w.level, x)
+  })
+  return [...by.values()].filter((x) => x.checked >= WATCH_MIN_CHECKS && x.ok / x.checked < WATCH_PASS && x.left > 0)
+}
+
+/**
+ * 그 수준에서 한꺼번에 뺐고 아직 확인하지 않은 단어를 거르기 전으로 되돌린다 (다시 하나씩 거르기).
+ * 아직 한 번도 안 본 확인 카드는 지운다. 이미 확인한 단어는 결과대로 둔다
+ */
+export async function reopenBulkLevel(level: Level): Promise<number> {
+  const ws = (await db.words.where('status').equals('known').toArray()).filter((w) => w.level === level && w.screened?.bulk && !w.decision?.check)
+  await db.transaction('rw', db.words, db.cards, async () => {
+    for (const w of ws) {
+      const cards = await db.cards.where('wordId').equals(w.id).toArray()
+      const fresh = cards.filter((c) => !c.fsrs.reps)
+      if (fresh.length) await db.cards.bulkDelete(fresh.map((c) => c.id))
+      await db.words.update(w.id, { status: 'new', decision: undefined, screened: undefined, introducedAt: undefined })
+    }
+  })
+  // 한 번 되돌린 수준은 빠른 거르기를 다시 권하지 않는다 (같은 일을 되풀이하지 않게)
+  const reopened = await getKV<Level[]>('fastReopened', [])
+  if (!reopened.includes(level)) await setKV('fastReopened', [...reopened, level])
+  return ws.length
+}
+
 /** 1차 분류가: 거른 수 / 거를 수 있는 전체, 먼저 외울 단어(아직 안 배움) 수 */
 export async function screeningProgress(): Promise<{ done: number; left: number; toLearn: number }> {
   const all = await db.words.toArray()
