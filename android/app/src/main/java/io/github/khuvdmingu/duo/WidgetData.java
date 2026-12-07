@@ -57,6 +57,26 @@ final class WidgetData {
         for (int id : m.getAppWidgetIds(new ComponentName(c, DuoWidgetBig.class))) DuoWidgetBig.render(c, m, id);
         for (int id : m.getAppWidgetIds(new ComponentName(c, DuoWidgetListen.class))) DuoWidgetListen.render(c, m, id);
         for (int id : m.getAppWidgetIds(new ComponentName(c, DuoWidgetWord3.class))) DuoWidgetWord3.render(c, m, id);
+        for (int id : m.getAppWidgetIds(new ComponentName(c, DuoWidgetCheer41.class))) DuoWidgetCheer41.render(c, m, id);
+        for (int id : m.getAppWidgetIds(new ComponentName(c, DuoWidgetCheer42.class))) DuoWidgetCheer42.render(c, m, id);
+        for (int id : m.getAppWidgetIds(new ComponentName(c, DuoWidgetCheer22.class))) DuoWidgetCheer22.render(c, m, id);
+    }
+
+    /** 오늘 진행 0~100 (오늘 목표를 채웠으면 100) */
+    static int progress(JSONObject d) {
+        if (d.optBoolean("doneToday", false)) return 100;
+        return Math.max(0, Math.min(100, d.optInt("progress", 0)));
+    }
+
+    /** 응원 · 진도 위젯의 응원 한 줄: 앱이 넘긴 cheer 가 있으면 그대로, 없으면 오늘 진행으로 만든다 */
+    static String cheerLine(JSONObject d) {
+        String cheer = d.optString("cheer", "").trim();
+        if (!cheer.isEmpty()) return cheer;
+        if (!d.has("streak")) return "앱을 열면 오늘 진도가 보여요";
+        int p = progress(d);
+        if (p >= 100) return "오늘 몫 끝! 멋져요";
+        if (p > 0) return "조금만 더! 거의 다 왔어요";
+        return "한 판만 하고 가요";
     }
 
     /** 오늘의 단어 채우기 (단어·품사·뜻, 큰 위젯은 예문까지). 누름 상태(revealed·idx)는 위젯끼리 같이 쓴다 */

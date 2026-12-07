@@ -16,4 +16,10 @@
     <string name="widget_listen_desc">누르면 듣기 모드가 바로 시작돼요. 최근 배운 단어를 단어·뜻·예문 순서로 읽어 줘요</string>
     <string name="widget_big_label">키위 대시보드</string>
     <string name="widget_big_desc">연속 학습일·등급, 오늘 할 일, 오늘의 단어와 예문, 학습 시작 단추</string>
+    <string name="widget_cheer41_label">응원 · 진도 (4x1)</string>
+    <string name="widget_cheer41_desc">걷는 키위와 응원 한 줄, 오늘 진행 %와 연속 학습일</string>
+    <string name="widget_cheer42_label">응원 · 진도 (4x2)</string>
+    <string name="widget_cheer42_desc">키위와 응원, 오늘 진행 막대, 남은 복습·새 단어, 연속 학습일</string>
+    <string name="widget_cheer22_label">응원 · 진도 (2x2)</string>
+    <string name="widget_cheer22_desc">키위와 오늘 진행 %, 연속 학습일</string>
 </resources>
