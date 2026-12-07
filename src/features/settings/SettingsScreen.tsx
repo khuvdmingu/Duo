@@ -68,13 +68,13 @@ export function SettingsScreen({ onExit, onGuide }: { onExit: () => void; onGuid
         <Field icon={Target} label="목표 점수">
           <Input type="number" inputMode="numeric" value={s.targetScore} onChange={(e) => update({ targetScore: Number(e.target.value) })} />
         </Field>
-        <Field icon={Flag} label="단기 목표 날짜" hint="이날까지 목표 단어 중 아래 비율을 아는 게 목표예요.">
+        <Field icon={Flag} label="단기 목표 날짜" hint="이날까지 목표 단어를 아래 비율만큼 아는 게 목표예요.">
           <Input type="date" value={s.goalDate} onChange={(e) => update({ goalDate: e.target.value })} />
         </Field>
         <Field icon={Percent} label={`목표 비율 ${Math.round(s.goalRatio * 100)}%`}>
           <input type="range" min={50} max={100} step={5} value={s.goalRatio * 100} onChange={(e) => update({ goalRatio: Number(e.target.value) / 100 })} className="w-full accent-[var(--primary)]" />
         </Field>
-        <Field icon={GraduationCap} label="내 수준" hint="직접 정하면 어휘량 재기 결과 대신 이 수준으로 내 어휘 위치를 셈해요. 새 단어도 이 수준부터 나와요. 「자동」은 어휘량 재기 결과를 따라요.">
+        <Field icon={GraduationCap} label="내 수준" hint="직접 정하면 어휘량 재기 결과 대신 이 수준으로 내 어휘 위치를 계산해요. 새 단어도 이 수준부터 나와요. 「자동」은 어휘량 재기 결과를 따라요.">
           <div className="grid grid-cols-4 gap-2">
             {(['', ...GRADES.map((g) => g.label)] as string[]).map((label) => (
               <button
@@ -105,7 +105,7 @@ export function SettingsScreen({ onExit, onGuide }: { onExit: () => void; onGuid
             ))}
           </div>
         </Field>
-        <Field icon={Sparkles} label="하루 새 단어" hint={s.dailyNewMode === 'auto' ? '목표 날짜에 맞춰 5~60개 사이로 자동으로 정해요.' : undefined}>
+        <Field icon={Sparkles} label="하루 새 단어" hint={s.dailyNewMode === 'auto' ? '목표 날짜에 맞춰 5~60개 사이에서 알아서 정해요.' : undefined}>
           <div className="flex gap-2">
             {(['auto', 'fixed'] as const).map((m) => (
               <button
@@ -160,7 +160,7 @@ export function SettingsScreen({ onExit, onGuide }: { onExit: () => void; onGuid
             {(
               [
                 ['easy', '쉬운 단어를 더 많이', `${s.goalLevels.join('·')} 중 쉬운 수준부터 나와요.`],
-                ['normal', '적당한 난이도 (권장)', '목표 수준을 고르게 섞어서 나와요.'],
+                ['normal', '적당한 난이도 (권장)', '목표 수준의 단어가 고르게 섞여 나와요.'],
                 ['hard', '어려운 단어를 더 많이', `${s.goalLevels.join('·')} 중 어려운 수준부터 나와요.`],
               ] as const
             ).map(([v, label, desc]) => (
@@ -180,7 +180,7 @@ export function SettingsScreen({ onExit, onGuide }: { onExit: () => void; onGuid
             {(
               [
                 ['card', '카드로 떠올리기', '단어를 보고 뜻을 떠올린 다음 뒤집어서 채점해요.'],
-                ['fill', '단어 채우기 (DET 형식)', '예문 빈칸에 단어 나머지를 직접 써요.\n틀려도 뜻을 알았다면 뜻은 맞은 걸로 치고,\n철자만 따로 연습해요.\n예문이 없는 단어는 카드로 나와요.'],
+                ['fill', '단어 채우기 (DET 형식)', '예문 빈칸에 나머지 글자를 직접 써요.\n틀려도 뜻을 알았다면 뜻은 맞은 걸로 치고,\n철자만 따로 연습해요.\n예문이 없는 단어는 카드로 나와요.'],
               ] as const
             ).map(([v, label, desc]) => (
               <button
@@ -195,8 +195,8 @@ export function SettingsScreen({ onExit, onGuide }: { onExit: () => void; onGuid
           </div>
         </Field>
         <Toggle icon={Trophy} label="홈에 내 어휘 위치 보이기" hint="끄면 홈에서 점수·상위 %를 숨겨요. 공부나 거르기를 끝낸 화면에서는 점수가 얼마나 올랐는지 그대로 보여요." on={!s.hideRank} onChange={(v) => update({ hideRank: !v })} />
-        <Toggle icon={Sparkles} label="내 실력에 맞춰 새 단어 고르기" hint="내 답 기록으로 단어마다 알 확률을 계산해, 조금 어려운 단어부터 내요. 이미 알 것 같은 단어는 뒤로 미루고, 약한 주제는 먼저 내요. 통계 「내 패턴」에서 볼 수 있어요." on={s.adaptive !== false} onChange={(v) => update({ adaptive: v })} />
-        <Field icon={Lightbulb} label="빈칸 문장 힌트" hint="DET는 시험처럼 앞 글자 절반을 보여 줘요. 글자 수는 칸 수만 보여 주고, 숨김은 길이도 안 보여서 가장 어려워요.">
+        <Toggle icon={Sparkles} label="내 실력에 맞춰 새 단어 고르기" hint="내 답 기록으로 단어마다 알 확률을 계산해서 조금 어려운 단어부터 내요. 이미 알 것 같은 단어는 뒤로 미루고, 약한 주제는 먼저 내요. 통계 「내 패턴」에서 볼 수 있어요." on={s.adaptive !== false} onChange={(v) => update({ adaptive: v })} />
+        <Field icon={Lightbulb} label="빈칸 문장 힌트" hint="「DET 형식」은 시험처럼 앞 글자 절반을 보여 줘요. 「글자 수」는 칸 수만 보여 주고, 「숨김」은 길이도 안 보여 줘서 가장 어려워요.">
           <div className="flex gap-2">
             {(['det', 'length', 'none'] as const).map((m) => (
               <button
@@ -209,7 +209,7 @@ export function SettingsScreen({ onExit, onGuide }: { onExit: () => void; onGuid
             ))}
           </div>
         </Field>
-        <Toggle icon={SpellCheck} label="틀린 철자 보기" hint="빈칸 문장·듣고 쓰기에서 틀리면, 내가 쓴 단어에서 정답과 다른 글자를 표시해요. 예: understadd – 정답과 1글자 달라요" on={s.showSpellDiff !== false} onChange={(v) => update({ showSpellDiff: v })} />
+        <Toggle icon={SpellCheck} label="틀린 철자 보기" hint="빈칸 문장·듣고 쓰기에서 틀리면 내가 쓴 단어에서 정답과 다른 글자를 표시해요. 예: understadd – 정답과 1글자 달라요" on={s.showSpellDiff !== false} onChange={(v) => update({ showSpellDiff: v })} />
         <Field icon={Sparkles} label="캐릭터" hint="홈·학습 화면과 위젯에서 노는 친구를 골라요. 공부할수록 친구가 늘어 홈에 셋까지 나와요(Clawd의 친구는 버섯이). 「다 같이」면 키위·Clawd·버섯이가 같이 놀아요. 위젯엔 키위나 Clawd가 나와요.">
           <div className="grid grid-cols-4 gap-2">
             {(
@@ -252,7 +252,7 @@ export function SettingsScreen({ onExit, onGuide }: { onExit: () => void; onGuid
               </button>
             ))}
           </div>
-          <span className="text-[12px] text-muted-foreground">자동은 처음 1마리, 오늘 공부를 시작하면 2마리, 오늘 몫을 끝내면 3마리예요.</span>
+          <span className="text-[12px] text-muted-foreground">「자동」은 처음엔 1마리, 오늘 공부를 시작하면 2마리, 오늘 몫을 끝내면 3마리예요.</span>
         </Field>
         {appIconSupported() && (
           <Field icon={Sparkles} label="앱 아이콘" hint="홈 화면 아이콘을 바꿔요. 바꾼 뒤 홈 화면의 아이콘이 사라지면 앱 목록에서 다시 꺼내 놓으세요.">
@@ -277,7 +277,7 @@ export function SettingsScreen({ onExit, onGuide }: { onExit: () => void; onGuid
             </div>
           </Field>
         )}
-        <Field icon={Smile} label="학습 친구" hint="퀴즈를 풀 때 캐릭터가 떠서 응원해요. 맞히면 폴짝, 틀리면 깜짝 놀라요.">
+        <Field icon={Smile} label="학습 친구" hint="퀴즈를 풀 때 캐릭터가 나와서 응원해요. 맞히면 폴짝, 틀리면 깜짝 놀라요.">
           <div className="grid grid-cols-4 gap-2">
             {(
               [
@@ -315,7 +315,7 @@ export function SettingsScreen({ onExit, onGuide }: { onExit: () => void; onGuid
             </div>
           )}
         </Field>
-        <Field icon={CloudSun} label="무대 날씨" hint="홈 캐릭터 무대에 비·눈·바람을 보여 줘요. 실시간은 고른 도시의 지금 날씨예요(내 위치는 보내지 않아요). 계절에 맞게는 겨울엔 눈, 여름엔 비, 봄·가을엔 바람이 자주 오도록 날마다 골라요.">
+        <Field icon={CloudSun} label="무대 날씨" hint="홈 캐릭터 무대에 비·눈·바람을 보여 줘요. 「실시간」은 고른 도시의 지금 날씨예요(내 위치는 보내지 않아요). 「계절에 맞게」는 겨울엔 눈, 여름엔 비, 봄·가을엔 바람이 자주 오도록 날마다 골라요.">
           <div className="flex gap-2">
             {(
               [
@@ -343,7 +343,7 @@ export function SettingsScreen({ onExit, onGuide }: { onExit: () => void; onGuid
             </select>
           )}
         </Field>
-        <Field icon={Hand} label="넘기기 방식" hint="스와이프는 오른쪽이 안다, 왼쪽이 모른다, 위가 겨우예요. 버튼은 오른쪽 아래에 세로로 놓여요. 버튼+스와이프는 버튼도 보이고 카드를 밀어도 돼요. 슬라이더는 0~100으로 채점해요.">
+        <Field icon={Hand} label="넘기기 방식" hint="스와이프는 오른쪽이 「안다」, 왼쪽이 「모른다」, 위가 「겨우」예요. 버튼은 오른쪽 아래에 세로로 놓여요. 「버튼 + 스와이프」는 버튼을 눌러도, 카드를 밀어도 돼요. 슬라이더는 0~100으로 채점해요.">
           <div className="grid grid-cols-2 gap-2">
             {(['swipe', 'buttons', 'both', 'slider'] as const).map((m) => (
               <button
@@ -369,14 +369,14 @@ export function SettingsScreen({ onExit, onGuide }: { onExit: () => void; onGuid
             </div>
           </Field>
         )}
-        <Toggle icon={Sparkles} label="자연스러운 발음" hint="오픈소스 음성 모델(Kokoro)로 미리 만든, 사람 목소리 같은 발음을 들려줘요. 미국식이에요. 음성이 없는 단어·문장이나 영국식을 골랐을 땐 아래 폰 음성으로 읽어요." on={s.naturalVoice !== false} onChange={(v) => update({ naturalVoice: v })} />
-        <Field icon={Mic} label="발음 음성" hint="폰에 있는 영어 음성을 자연스러운 순서로 보여 줘요. 「자동」은 가장 자연스러운 음성을 골라요.">
+        <Toggle icon={Sparkles} label="자연스러운 발음" hint="오픈소스 음성 모델(Kokoro)로 미리 만든, 사람 목소리 같은 미국식 발음이에요. 음성이 없는 단어·문장이나 영국식을 고르면 아래 폰 음성으로 읽어요." on={s.naturalVoice !== false} onChange={(v) => update({ naturalVoice: v })} />
+        <Field icon={Mic} label="발음 음성" hint="폰에 있는 영어 음성을 자연스러운 것부터 보여 줘요. 「자동」은 가장 자연스러운 음성을 골라요.">
           <VoicePicker value={s.voiceName} rate={s.speechRate} onChange={(v) => update({ voiceName: v })} />
         </Field>
         <Field icon={FastForward} label={`발음 속도 ${s.speechRate.toFixed(1)}배`}>
           <input type="range" min={0.6} max={1.2} step={0.1} value={s.speechRate} onChange={(e) => update({ speechRate: Number(e.target.value) })} className="w-full accent-[var(--primary)]" />
         </Field>
-        <Field icon={Globe} label="발음 억양" hint="「자동」으로 음성을 고를 때 이 억양을 먼저 골라요. 음성을 직접 골랐으면 그 음성을 써요.">
+        <Field icon={Globe} label="발음 억양" hint="「자동」으로 고를 때 이 억양의 음성을 먼저 찾아요. 음성을 직접 골랐으면 그 음성을 써요.">
           <Choices
             value={s.accent ?? 'us'}
             onChange={(v) => update({ accent: v })}
@@ -448,9 +448,9 @@ export function SettingsScreen({ onExit, onGuide }: { onExit: () => void; onGuid
             </>
           )}
         </Field>
-        <Toggle icon={Vibrate} label="진동" hint="맞혔을 때, 연속 정답, 목표를 채웠을 때 짧게 떨려요." on={s.haptics !== false} onChange={(v) => update({ haptics: v })} />
+        <Toggle icon={Vibrate} label="진동" hint="맞혔을 때, 연달아 맞혔을 때, 목표를 채웠을 때 짧게 떨려요." on={s.haptics !== false} onChange={(v) => update({ haptics: v })} />
         <Toggle icon={VolumeX} label="소리 끄고 시작하기" hint="효과음과 자동 발음을 끈 채로 시작해요. 학습 화면 위 스피커 단추로 언제든 켜고 끌 수 있어요." on={!!s.muted} onChange={(v) => update({ muted: v })} />
-        <Field icon={ShieldCheck} label="학습 기록 백업" hint="기록은 이 기기에만 저장돼요.">
+        <Field icon={ShieldCheck} label="학습 기록 백업" hint="기록은 이 기기에만 남아요.">
           <BackupPanel onRestored={() => void getSettings().then(setS)} />
         </Field>
         {/* 정보 */}
@@ -479,10 +479,10 @@ export function SettingsScreen({ onExit, onGuide }: { onExit: () => void; onGuid
 }
 
 const REVIEW_HELP = {
-  normal: '복습할 단어가 많아도 새 단어가 최소 25%는 나와요. 못 한 복습은 다음 판에 오래된 것부터 나와요.',
-  custom: '한 판에서 복습이 차지하는 비율을 직접 정해요. 꼼꼼히 외우고 싶으면 복습 비율을 올려 보세요.',
+  normal: '복습할 단어가 많아도 새 단어가 적어도 25%는 나와요. 못 한 복습은 다음 판에 오래된 것부터 나와요.',
+  custom: '한 판에 복습을 얼마나 넣을지 직접 정해요. 꼼꼼히 외우고 싶으면 복습 비율을 올려 보세요.',
   reviewOnly: '새 단어 없이 복습만 해요. 밀린 복습을 정리할 때 좋아요.',
-  reviewFirst: '하루 새 단어 목표에서 오늘 복습할 장수를 뺀 만큼만 새 단어가 나와요. 복습이 쌓였을 때 새 단어를 자동으로 줄여요.',
+  reviewFirst: '하루 새 단어 목표에서 오늘 복습할 장수를 뺀 만큼만 새 단어가 나와요. 복습이 쌓이면 새 단어를 알아서 줄여요.',
 } as const
 
 function Choices<T extends string>({ value, onChange, options }: { value: T; onChange: (v: T) => void; options: [T, string][] }) {

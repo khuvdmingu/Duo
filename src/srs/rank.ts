@@ -1,6 +1,7 @@
 import { db, getKV, setKV } from '@/db/db'
-import { LEVELS, type Level, type PlacementResult } from '@/data/types'
-import { KNOWN_STABILITY_DAYS } from '@/data/types'
+import { DEFAULT_SETTINGS, type Level, type PlacementResult, type Settings, type Word } from '@/data/types'
+import { knowProb, learnerModel } from './model'
+import { schedulerPromise, type SchedCard } from './scheduler'
 import { dayKey } from './streak'
 import { gradeMidWords, gradeOf } from './grades'
 
@@ -14,14 +15,16 @@ import { gradeMidWords, gradeOf } from './grades'
  * - DET 응시자 분포: DET Technical Manual Table 17 (2023년 5–12월, n = 99,415), 점수 이하 누적 비율
  * - DET ↔ CEFR: B1 60–95 · B2 100–125 · C1 130–150 · C2 155–160
  *
- * 계산
- * 1. 추정 어휘량 = Σ수준 [ 원래 알던 양 + 새로 배운 양 ], 5,000 기준으로 맞춤
- *    - 원래 알던 양 = max(어휘량 재기의 보정 정답률 × 그 수준 단어 수, 「알아요」로 확인한 단어 수)
- *    - 새로 배운 양 = 「외울게요」 단어마다 min(1, 뜻 카드 기억 안정도 ÷ 7일) × 지금 떠올릴 확률(FSRS 기억 곡선)
- *      → 복습하면 오르고, 복습을 거르면 조금씩 내려간다
- *    - 정기 점검(어휘량 재기, 7일마다 권함)이 「원래 알던 양」을 새로 정한다 → 결과대로 오르거나 내려간다
- * 2. Milton 구간으로 등급(CEFR)
- * 3. 구간 경계를 이은 선으로 「비슷한 DET 점수」를 잡고, Table 17 로 상위 % 를 구한다
+ * 계산 (12/7 고도화 — IRT 기대 점수 τ(θ)=ΣP_i(θ) 와 같은 생각)
+ * 1. 추정 어휘량 = 단어마다 「지금 알 확률」 p_i 의 합, 5,000 기준으로 맞춤
+ *    - 뜻 카드를 복습한 적 있음 → FSRS-7 기억 곡선의 지금 떠올릴 확률 (스케줄러와 같은 식)
+ *    - 「알아요」로 뺐고 아직 확인 전 → 그 수준에서 확인을 통과한 비율 (맞힘+1)/(물음+2)
+ *    - 「외울게요」로 골랐는데 아직 복습 전 · 거르기에서 「모름」 → 낮게 (0.08)
+ *    - 근거가 없는 단어 → 실력 모델(θ, 기록 30개 넘으면)의 알 확률, 아니면 어휘량 재기의 수준별 비율
+ *    → 복습하면 오르고, 거르면 조금씩 내려간다. 거르기로 단어를 훑을수록 추정이 아니라 셈이 된다
+ * 2. 범위: 분산 ≈ Σp(1−p) + (근거 없는 단어 수 × 비율의 표준오차)² → 95% 범위, 다음 등급일 확률 Φ((N−경계)/SD)
+ * 3. Milton 구간으로 등급(CEFR)
+ * 4. 구간 경계를 이은 선으로 「비슷한 DET 점수」를 잡고, Table 17 로 상위 % 를 구한다
  *    → 어휘만 본 추정이다. 실제 DET 점수는 읽기·듣기·쓰기·말하기를 모두 본다.
  */
 
@@ -74,14 +77,37 @@ const DET_CUM: [number, number][] = [
   [155, 99.5],
   [160, 99.9],
 ]
-export const DET_MEAN = 108.65
+/** DET 기술 매뉴얼 2025-07 (2024.7–2025.6 응시자) 평균 */
+export const DET_MEAN = 110.59
 /** 정기 점검 주기(일) */
 export const CHECK_EVERY_DAYS = 7
 
-/** FSRS 기억 곡선: 마지막 복습 뒤 t일, 안정도 S일일 때 지금 떠올릴 확률 (t = S 이면 90%) */
-function retrievability(tDays: number, s: number): number {
-  if (s <= 0) return 0
-  return Math.pow(1 + (19 / 81) * (Math.max(0, tDays) / s), -0.5)
+/** 「외울게요」로 고르고 아직 복습 전인 단어, 거르기에서 「모름」 한 단어의 알 확률 */
+const UNKNOWN_P = 0.08
+/** 어휘량 재기 한 수준의 진짜 단어 수 (yesno.ts PER_LEVEL) — 비율의 표준오차에 쓴다 */
+const PLACEMENT_ITEMS = 12
+
+/**
+ * FSRS-7 기억 곡선 (스케줄러와 같은 식, 빠른·느린 기억을 섞는다).
+ * 12/7 전에는 FSRS-4.5 곡선을 손으로 적어 써서 30일 뒤 기억을 낮게 잡았다
+ */
+async function recallNow(): Promise<(c: SchedCard) => number> {
+  const s = await schedulerPromise
+  const fc = s.model.forgettingCurve as unknown as (m: unknown, days: number) => number
+  return (c) => {
+    if (!c.reps || !c.lastReviewAt) return 0
+    const t = Math.max(0, (Date.now() - new Date(c.lastReviewAt).getTime()) / 86_400_000)
+    const r = fc(c, t)
+    return Number.isFinite(r) ? Math.max(0, Math.min(1, r)) : 0
+  }
+}
+
+/** 표준정규 누적분포 Φ (Abramowitz–Stegun 근사) */
+function phi(z: number): number {
+  const t = 1 / (1 + 0.2316419 * Math.abs(z))
+  const d = 0.3989423 * Math.exp((-z * z) / 2)
+  const p = d * t * (0.3193815 + t * (-0.3565638 + t * (1.781478 + t * (-1.821256 + t * 1.330274))))
+  return z > 0 ? 1 - p : p
 }
 
 function lerp(points: [number, number][], x: number): number {
@@ -102,6 +128,11 @@ export function topPercentOfScore(score: number): number {
 export interface Rank {
   /** 5,000 기준 추정 어휘량 */
   words: number
+  /** 95% 범위 (5,000 기준) */
+  low: number
+  high: number
+  /** 다음 등급(이상)일 확률 0~1 (다음 등급이 없으면 null) */
+  nextProb: number | null
   cefr: string
   tier: Tier
   next: Tier | null
@@ -134,37 +165,66 @@ export async function computeRank(): Promise<Rank> {
   const last = placements.at(-1)
   const words = (await db.words.where('source').equals('oxford').toArray()).filter((w) => w.level)
   const meaning = new Map((await db.cards.where('skill').equals('meaning').toArray()).map((c) => [c.wordId, c] as const))
-  let est = 0
-  for (const lv of LEVELS) {
-    const ws = words.filter((w) => w.level === lv)
-    let knewBefore = 0
-    let learned = 0
-    for (const w of ws) {
-      const learnt = w.decision?.kind === 'learn' || (w.status === 'learning' && !w.decision)
-      if (learnt) {
-        const f = meaning.get(w.id)?.fsrs
-        const st = f?.stability ?? 0
-        const last = f?.lastReviewAt ? new Date(f.lastReviewAt).getTime() : Date.now()
-        learned += Math.min(1, st / KNOWN_STABILITY_DAYS) * retrievability((Date.now() - last) / 86_400_000, st)
-      } else if (w.status === 'known') knewBefore++
+  const raw = await getKV<Partial<Settings>>('settings', {})
+  const model = await learnerModel({ ...DEFAULT_SETTINGS, ...raw } as Settings)
+  const recall = await recallNow()
+
+  // 「알아요」 단어의 확인 통과율: 수준마다 3개 넘게 확인했으면 그 수준, 아니면 전체 (라플라스)
+  const pass = new Map<string, [number, number]>()
+  for (const w of words) {
+    if (!w.decision?.check) continue
+    for (const k of [w.level!, 'all']) {
+      const x = pass.get(k) ?? [0, 0]
+      x[1]++
+      if (w.decision.check.ok) x[0]++
+      pass.set(k, x)
     }
-    const base = Math.max((last?.levels[lv as Level] ?? 0) * ws.length, knewBefore)
-    est += Math.min(ws.length, base + learned)
   }
-  let exact = (est * 5000) / Math.max(5000, words.length)
+  const passRate = (lv: Level) => {
+    const [ok, n] = (pass.get(lv)?.[1] ?? 0) >= 3 ? pass.get(lv)! : pass.get('all') ?? [0, 0]
+    return (ok + 1) / (n + 2)
+  }
+
+  const learnt = (w: Word) => w.decision?.kind === 'learn' || (w.status === 'learning' && !w.decision)
+  let est = 0
+  let varSum = 0
+  let learnedOnly = 0
+  const noEv = new Map<Level, { n: number; p: number }>()
+  for (const w of words) {
+    const c = meaning.get(w.id)
+    let p: number | null = null
+    if (c && c.fsrs.reps > 0) {
+      p = recall(c.fsrs)
+      if (learnt(w)) learnedOnly += p
+    } else if (w.status === 'known') p = passRate(w.level!)
+    else if (learnt(w) || w.screened?.ok === false) p = UNKNOWN_P
+    if (p === null) {
+      // 근거 없는 단어: 실력 모델 → 어휘량 재기 → 0 (아는 단어만 센다)
+      p = model.ready ? knowProb(model, w) : (last?.levels[w.level as Level] ?? 0)
+      const x = noEv.get(w.level!) ?? { n: 0, p: 0 }
+      x.n++
+      x.p += p
+      noEv.set(w.level!, x)
+    }
+    est += p
+    varSum += p * (1 - p)
+  }
+  // 추정 자체의 흔들림: 근거 없는 단어 수 × 그 수준 비율의 표준오차 (표본 = 어휘량 재기 12개, 모델이면 기록 수만큼 더)
+  for (const { n, p } of noEv.values()) {
+    if (!n) continue
+    const pm = p / n
+    const k = PLACEMENT_ITEMS + (model.ready ? model.n / 5 : 0)
+    varSum += (n * Math.sqrt((pm * (1 - pm)) / k)) ** 2
+  }
+  const scale = 5000 / Math.max(5000, words.length)
+  let exact = est * scale
+  let sd = Math.sqrt(varSum) * scale
   // 직접 정한 수준: 어휘량 재기 대신 그 등급 가운데를 바탕으로 (배워서 더 많이 알게 되면 그만큼 오른다)
-  const myGrade = (await getKV<{ myGrade?: string }>('settings', {})).myGrade
+  const myGrade = raw.myGrade
   const mid = myGrade ? gradeMidWords(myGrade) : null
   if (mid !== null) {
-    let learnedOnly = 0
-    for (const w of words) {
-      if (!(w.decision?.kind === 'learn' || (w.status === 'learning' && !w.decision))) continue
-      const f = meaning.get(w.id)?.fsrs
-      const st = f?.stability ?? 0
-      const lr = f?.lastReviewAt ? new Date(f.lastReviewAt).getTime() : Date.now()
-      learnedOnly += Math.min(1, st / KNOWN_STABILITY_DAYS) * retrievability((Date.now() - lr) / 86_400_000, st)
-    }
-    exact = Math.max(mid, mid + (learnedOnly * 5000) / Math.max(5000, words.length) * 0.5)
+    exact = Math.max(mid, mid + learnedOnly * scale * 0.5)
+    sd = Math.max(sd, 150)
   }
   const scaled = Math.round(exact)
   const tierIdx = TIERS.findLastIndex((t) => scaled >= t.from)
@@ -174,8 +234,12 @@ export async function computeRank(): Promise<Rank> {
   const det = detExact === null ? null : Math.round(detExact)
   const topExact = detExact === null ? null : Math.round(topPercentOfScore(detExact) * 10) / 10
   const top = topExact === null ? null : Math.round(topExact)
+  const clamp = (x: number) => Math.max(0, Math.min(5000, Math.round(x / 10) * 10))
   const rank: Rank = {
     words: scaled,
+    low: clamp(exact - 1.96 * sd),
+    high: clamp(exact + 1.96 * sd),
+    nextProb: next && sd > 0 ? Math.round(phi((exact - next.from) / sd) * 100) / 100 : null,
     cefr: cefrOf(scaled),
     tier,
     next,
@@ -185,7 +249,7 @@ export async function computeRank(): Promise<Rank> {
     top,
     topExact,
     place: topExact === null ? null : Math.max(1, Math.round(topExact * 10)),
-    measured: !!last || mid !== null,
+    measured: !!last || model.ready || mid !== null,
     manual: mid !== null ? myGrade : undefined,
     sinceCheck: last ? Math.floor((Date.now() - last.at) / 86_400_000) : null,
     checkDue: !!last && Date.now() - last.at >= CHECK_EVERY_DAYS * 86_400_000,

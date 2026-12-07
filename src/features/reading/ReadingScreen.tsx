@@ -68,7 +68,7 @@ export function ReadingScreen({ onExit, startId }: { onExit: () => void; startId
       <TopBar title="재미있는 지문" onBack={onExit} />
       <div className="flex flex-col gap-3 px-4 pb-8">
         <p className="text-[13px] leading-5 text-muted-foreground">
-          {lines('신기하지만 사실인 이야기예요. 문장을 누르면 끊어 읽기와 해석이 나와요. 다 읽으면 DET 형식 문제 세 개를 풀어요.')}
+          {lines('신기하지만 사실인 이야기예요. 문장을 누르면 끊어 읽기와 해석이 나와요. 다 읽으면 DET 형식 문제를 세 개 풀어요.')}
         </p>
         <ul className="flex flex-col gap-2">
           {READINGS.map((x) => {
@@ -437,7 +437,7 @@ function Quiz({ r, onBack, onFinish, onList }: { r: Reading; onBack: () => void;
       <div className="flex flex-1 flex-col gap-4 px-4 pt-4 pb-8">
         {step === 0 && (
           <>
-            <p className="text-[13px] text-muted-foreground">DET 「Complete the Words」처럼, 지문 속 문장에서 지워진 글자를 채워 보세요.</p>
+            <p className="text-[13px] text-muted-foreground">DET 「Complete the Words」처럼 지문 속 문장의 빠진 글자를 채워 보세요.</p>
             <p className="font-word text-[17px] leading-10">
               {pieces.map((p, i) => {
                 if (typeof p === 'string') return <span key={i}>{p}</span>

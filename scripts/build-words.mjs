@@ -159,6 +159,18 @@ function glossOf(term, pos, head) {
   if (same) return shortKo(same.ko)
   return GLOSS.get(term) ?? (senses[0] ? shortKo(senses[0].ko) : '')
 }
+// 퀴즈 전용 문장 (12/7): 빈칸 퀴즈에만 쓰고 단어 카드엔 안 보인다 — 본 예문을 외워서 맞히지 않게
+//   data/lexicon/quiz-sentences.txt 「id|영어 [단어]|한글」
+const QUIZ = new Map()
+const quizFile = path.join(ROOT, 'data', 'lexicon', 'quiz-sentences.txt')
+if (fs.existsSync(quizFile))
+  for (const line of fs.readFileSync(quizFile, 'utf8').split(/\r?\n/)) {
+    const [id, en, ko] = line.split('|').map((x) => x?.trim())
+    if (!id || !en || !/\[[^\]]+\]/.test(en)) continue
+    ;(QUIZ.get(id) ?? QUIZ.set(id, []).get(id)).push({ en, ...(ko ? { ko } : {}) })
+  }
+for (const w of words) if (QUIZ.has(w.id)) w.quiz = QUIZ.get(w.id)
+if (QUIZ.size) console.log(`[build-words] 퀴즈 전용 문장 ${[...QUIZ.values()].flat().length}개 (단어 ${QUIZ.size}개)`)
 let glossMiss = 0
 for (const w of words) {
   // 유의어·반의어는 대표 뜻 기준이라 대표 뜻의 품사로 맞춘다
@@ -168,7 +180,7 @@ for (const w of words) {
 }
 if (glossMiss) console.log(`[build-words] 유의어·반의어 뜻 없음 ${glossMiss}개 (data/lexicon/syn-gloss.txt 에 채우기)`)
 
-const version = `${words.length}-${lexicon.size}-${hashRank(JSON.stringify(words.map((w) => [w.id, w.senses, w.examples, w.tags, w.motion, w.img, w.etym, w.family, w.irr, w.syn, w.ant, w.synKo, w.antKo])))}`
+const version = `${words.length}-${lexicon.size}-${hashRank(JSON.stringify(words.map((w) => [w.id, w.senses, w.examples, w.tags, w.motion, w.img, w.etym, w.family, w.irr, w.syn, w.ant, w.synKo, w.antKo, w.quiz])))}`
 fs.writeFileSync(OUT, JSON.stringify({ version, words }))
 const withContent = words.filter((w) => w.senses?.length).length
 console.log(`[build-words] 단어 ${words.length}개 (뜻 있음 ${withContent}개) → src/data/oxford.generated.json`)

@@ -164,6 +164,14 @@ export function Sentence({ example, lemma, small = false }: { example: Example; 
 }
 
 /** 복습할 때마다 다른 예문 (복습 횟수로 돌아가며 고른다, 말해보카처럼 여러 문맥에서 보기) */
+/** 빈칸 퀴즈용 문장: 퀴즈 전용 문장이 있으면 그것부터 (본 예문과 번갈아), 없으면 예문 */
+export function quizExampleAt(word: Word, index = 0): Example | undefined {
+  const q = word.quiz ?? []
+  if (!q.length) return exampleAt(word, index)
+  // 짝수 번째 복습은 퀴즈 전용, 홀수 번째는 예문 — 전용 문장이 적어도 같은 문장만 나오지 않게
+  return index % 2 === 0 || !word.examples.length ? q[Math.floor(index / 2) % q.length] : exampleAt(word, index)
+}
+
 export function exampleAt(word: Word, index = 0): Example | undefined {
   const n = word.examples.length
   return n ? word.examples[((index % n) + n) % n] : undefined

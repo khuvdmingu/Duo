@@ -213,7 +213,7 @@ export function ListenScreen({ onExit, autoStart = false }: { onExit: () => void
           <>
             <Emoji name="party-popper" className="size-20" />
             <p className="text-xl font-bold">{words.length}단어 다 들었어요</p>
-            <p className="text-[15px] text-muted-foreground">귀로 한 번 더 본 단어는 다음 복습 때 더 빨리 떠올라요.</p>
+            <p className="text-[15px] text-muted-foreground">귀로 한 번 더 들은 단어는 다음 복습 때 더 빨리 떠올라요.</p>
           </>
         ) : (
           <>

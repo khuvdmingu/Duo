@@ -13,7 +13,7 @@ export type BuddyReact = { pool: KiwiPool; id: number; text?: string }
  * 위치(위 가운데 · 오른쪽 위 · 왼쪽 아래)와 나오는 때(늘 · 반응할 때만)는 설정에서.
  * 누르기는 막지 않는다 (아래 카드·단추를 그대로 누를 수 있게).
  */
-const IDLE = ['💪 할 수 있어요', '📚 한 장씩 차근차근', '✨ 좋은 흐름이에요', '☕ 쉬엄쉬엄 해요', '🧠 떠올리면 남아요', '🙌 같이 가요']
+const IDLE = ['💪 할 수 있어요', '📚 한 장씩 차근차근', '✨ 좋은 흐름이에요', '☕ 쉬엄쉬엄 해요', '🧠 떠올리면 남아요', '🙌 같이 가요', '🌱 조금씩 자라요', '🐢 느려도 괜찮아요', '🔁 틀려도 또 나와요', '👀 천천히 읽어 봐요', '😏 이건 알잖아요', '🎯 하나씩 맞혀 가요']
 
 export function StudyBuddy({ pos, show, react }: { pos: BuddyPos; show: BuddyShow; react?: BuddyReact }) {
   const [visible, setVisible] = useState(show === 'always')

@@ -1,0 +1,467 @@
+abandon#v|The crew had to [abandon] the sinking ship and swim to the shore.|선원들은 가라앉는 배를 버리고 해안까지 헤엄쳐 가야 했다.
+absolute#adj|I have [absolute] trust in my sister, so I told her everything.|나는 언니를 완전히 믿기 때문에 모든 것을 말했다.
+academic#n|The conference brought together [academics] from universities all over the world.|그 학회에는 전 세계 대학의 학자들이 모였다.
+acceptable#adj|Arriving ten minutes late is not [acceptable] at a job interview.|면접에 10분 늦게 도착하는 것은 용납되지 않는다.
+accompany#v|Children under twelve must be [accompanied] by an adult in the pool.|12세 미만 어린이는 수영장에서 어른과 함께 있어야 한다.
+account#v|Rising fuel prices [account] for most of the increase in ticket costs.|연료 가격 상승이 표값 인상의 대부분을 설명해 준다.
+accurate#adj|The weather forecast was surprisingly [accurate]; it rained exactly at noon.|일기 예보는 놀랄 만큼 정확해서 정확히 정오에 비가 왔다.
+accuse#v|The manager [accused] him of stealing money from the office safe.|관리자는 그가 사무실 금고에서 돈을 훔쳤다고 비난했다.
+acknowledge#v|He finally [acknowledged] that his plan had been a mistake.|그는 마침내 자기 계획이 실수였다는 것을 인정했다.
+acquire#v|She [acquired] fluent Spanish after living in Madrid for five years.|그녀는 마드리드에서 5년 동안 살면서 유창한 스페인어를 익혔다.
+actual#adj|The [actual] cost of the trip was much higher than we had planned.|여행의 실제 비용은 우리가 계획한 것보다 훨씬 높았다.
+adapt#v|Moving to a cold country was hard, but my body slowly [adapted].|추운 나라로 이사하는 것은 힘들었지만 내 몸은 서서히 적응했다.
+additional#adj|There is an [additional] charge of five dollars for extra luggage.|추가 수하물에는 5달러의 추가 요금이 있다.
+address#v|The new law aims to [address] the problem of rising rents.|새 법은 치솟는 임대료 문제를 해결하는 것을 목표로 한다.
+administration#n|Teachers complain that too much time goes into paperwork and [administration].|교사들은 서류 작업과 행정에 너무 많은 시간이 든다고 불평한다.
+adopt#v|Many companies have [adopted] a four-day working week this year.|올해 많은 회사가 주 4일 근무제를 채택했다.
+advance#n|Recent [advances] in medicine have helped people live much longer.|최근 의학의 발전 덕분에 사람들이 훨씬 오래 살게 되었다.
+affair#n|The minister refused to talk about the [affair] with journalists.|장관은 기자들에게 그 사건에 대해 말하기를 거부했다.
+afterwards#adv|We watched a film and went for dinner [afterwards].|우리는 영화를 보고 그 후에 저녁을 먹으러 갔다.
+agency#n|She found her new job through an employment [agency] in the city.|그녀는 시내의 직업 소개 기관을 통해 새 일자리를 구했다.
+agenda#n|The budget is the first item on the [agenda] for today's meeting.|예산 문제가 오늘 회의 안건의 첫 항목이다.
+aggressive#adj|The dog became [aggressive] and started barking at every stranger.|그 개는 공격적으로 변해서 낯선 사람마다 짖기 시작했다.
+aid#n|The government sent food and medical [aid] to the flooded region.|정부는 홍수 피해 지역에 식량과 의료 지원을 보냈다.
+aircraft#n|The airport can handle more than fifty [aircraft] every hour.|그 공항은 시간당 50대가 넘는 항공기를 처리할 수 있다.
+alarm#v|The sudden drop in sales [alarmed] the company's investors.|매출의 갑작스러운 하락은 회사 투자자들을 불안하게 했다.
+alter#v|The tailor [altered] my suit so that it fits perfectly now.|재단사가 내 정장을 고쳐서 이제 딱 맞는다.
+anger#n|His face turned red with [anger] when he saw the broken window.|깨진 창문을 보자 그의 얼굴이 분노로 붉어졌다.
+angle#n|The photographer took pictures of the building from every possible [angle].|사진작가는 가능한 모든 각도에서 건물 사진을 찍었다.
+anniversary#n|My parents celebrated their twentieth wedding [anniversary] in Paris.|부모님은 결혼 20주년 기념일을 파리에서 보내셨다.
+annual#adj|Every summer, the town holds its [annual] music festival by the lake.|매년 여름 그 마을은 호숫가에서 연례 음악 축제를 연다.
+anxious#adj|She felt [anxious] while waiting for the results of her exam.|그녀는 시험 결과를 기다리며 불안했다.
+apparent#adj|It soon became [apparent] that nobody knew the way back.|아무도 돌아가는 길을 모른다는 것이 곧 분명해졌다.
+apparently#adv|[Apparently], the restaurant is closing next month, but I'm not sure.|듣자 하니 그 식당이 다음 달에 문을 닫는다던데, 확실하지는 않다.
+appeal#n|The quiet beaches are a big part of the island's [appeal].|조용한 해변은 그 섬이 가진 매력의 큰 부분이다.
+approach#n|Our teacher uses a playful [approach] to make grammar easier.|우리 선생님은 문법을 쉽게 만들려고 놀이 같은 방식을 쓴다.
+appropriate#adj|Jeans are not [appropriate] for a formal business meeting.|청바지는 공식 업무 회의에 적절하지 않다.
+approval#n|You need your manager's [approval] before you can take a holiday.|휴가를 가려면 먼저 관리자의 승인이 필요하다.
+approve#v|The city council [approved] the plan to build a new park.|시의회는 새 공원을 짓는 계획을 승인했다.
+arise#v|Call me if any problems [arise] while I'm away.|내가 없는 동안 문제가 생기면 전화해.
+armed#adj|Two [armed] guards with guns stood at the bank entrance.|총을 든 무장 경비원 두 명이 은행 입구에 서 있었다.
+arms#n|The country agreed to stop selling [arms] to the rebels.|그 나라는 반군에게 무기를 파는 것을 중단하기로 합의했다.
+artificial#adj|The football pitch uses [artificial] grass because real grass dies in winter.|그 축구장은 진짜 잔디가 겨울에 죽어서 인조 잔디를 쓴다.
+artistic#adj|Even as a child, she showed great [artistic] talent in drawing.|그녀는 어린 시절에도 그림에 뛰어난 예술적 재능을 보였다.
+ashamed#adj|He was [ashamed] of lying to his best friend.|그는 가장 친한 친구에게 거짓말한 것이 부끄러웠다.
+aspect#n|Money is only one [aspect] to consider when choosing a job.|돈은 직업을 고를 때 고려할 한 가지 측면일 뿐이다.
+assess#v|Doctors will [assess] his condition before deciding on surgery.|의사들은 수술을 결정하기 전에 그의 상태를 평가할 것이다.
+assessment#n|The teacher's [assessment] of my essay was fair but strict.|내 에세이에 대한 선생님의 평가는 공정했지만 엄격했다.
+associate#v|Most people [associate] the colour red with danger.|대부분의 사람들은 빨간색을 위험과 연관 짓는다.
+associated#adj|There are serious health risks [associated] with smoking.|흡연과 관련된 심각한 건강 위험이 있다.
+association#n|He joined a local [association] for amateur photographers.|그는 아마추어 사진가들을 위한 지역 협회에 가입했다.
+assume#v|I [assumed] she was French because of her accent, but she was Belgian.|억양 때문에 그녀가 프랑스인이라고 생각했지만 벨기에인이었다.
+attempt#n|He passed the driving test on his third [attempt].|그는 세 번째 시도에서 운전면허 시험에 합격했다.
+back#v|Most parents [backed] the school's decision to ban phones in class.|대부분의 학부모는 수업 중 휴대폰을 금지한 학교의 결정을 지지했다.
+bacteria#n|Washing your hands removes most of the harmful [bacteria].|손을 씻으면 해로운 세균 대부분이 제거된다.
+bar#v|Fans who threw bottles were [barred] from the stadium for a year.|병을 던진 팬들은 1년간 경기장 출입이 금지되었다.
+barrier#n|Not speaking the language can be a real [barrier] to finding work.|그 언어를 못하는 것은 일자리를 구하는 데 큰 장벽이 될 수 있다.
+basically#adv|The two phones are [basically] the same, except for the colour.|두 휴대폰은 색깔만 빼면 기본적으로 똑같다.
+battle#v|Firefighters [battled] the flames for six hours before the fire was out.|소방관들은 불이 꺼지기 전까지 여섯 시간 동안 불길과 싸웠다.
+beat#n|Everyone started dancing to the fast [beat] of the drums.|모두가 빠른 북 박자에 맞춰 춤추기 시작했다.
+beg#v|The little boy [begged] his mother to buy him the toy.|어린 소년은 엄마에게 장난감을 사 달라고 간청했다.
+being#n|The film imagines a world where human [beings] live on Mars.|그 영화는 인간이 화성에 사는 세상을 상상한다.
+bent#adj|I can't open the door because the key is [bent].|열쇠가 휘어서 문을 열 수가 없다.
+bet#v|He [bet] fifty dollars that his team would win the final.|그는 자기 팀이 결승에서 이길 거라는 데 50달러를 걸었다.
+beyond#prep|Our hotel was located just [beyond] the bridge, on the other side of the river.|우리 호텔은 강 건너편, 다리 바로 너머에 있었다.
+bill#v|The hotel will [bill] you for any drinks taken from the minibar.|호텔은 미니바에서 꺼낸 음료에 대해 요금을 청구할 것이다.
+bitter#adj|This coffee is too [bitter]; can I have some sugar?|이 커피는 너무 써요. 설탕 좀 주시겠어요?
+blame#v|Don't [blame] me for the mistake; I wasn't even there.|그 실수를 내 탓으로 돌리지 마. 나는 거기 있지도 않았어.
+blind#adj|After the accident, he went [blind] and learned to read Braille.|사고 후 그는 시력을 잃고 점자 읽는 법을 배웠다.
+bond#n|Sharing hard times created a strong [bond] between the two soldiers.|힘든 시간을 함께하며 두 군인 사이에 강한 유대가 생겼다.
+border#v|France [borders] Spain to the south, along the mountains.|프랑스는 남쪽으로 산맥을 따라 스페인과 접해 있다.
+breath#n|Take a deep [breath] and try to relax before you speak.|말하기 전에 숨을 깊이 들이쉬고 긴장을 풀어 봐.
+brief#adj|The manager gave a [brief] speech that lasted only two minutes.|관리자는 2분밖에 안 되는 짧은 연설을 했다.
+broad#adj|The river is very [broad] here, almost a kilometre across.|강은 여기서 매우 넓어서 폭이 거의 1킬로미터다.
+broadcast#v|The final match will be [broadcast] live on national television.|결승전은 전국 텔레비전으로 생방송될 것이다.
+budget#n|We had to cancel the party because it was over [budget].|파티는 예산을 넘어서서 취소해야 했다.
+bullet#n|The police found a [bullet] in the wall near the window.|경찰은 창문 근처 벽에서 총알을 발견했다.
+bunch#n|He gave her a [bunch] of roses on their first date.|그는 첫 데이트에서 그녀에게 장미 한 다발을 주었다.
+burn#n|She got a bad [burn] on her hand from the hot pan.|그녀는 뜨거운 팬에 손을 심하게 데었다.
+bush#n|The cat was hiding in the [bushes] behind the house.|고양이가 집 뒤 덤불 속에 숨어 있었다.
+but#prep|Everyone [but] Tom came to the party; he was ill.|톰을 제외한 모두가 파티에 왔다. 그는 아팠다.
+cable#n|Please connect the printer to the computer with this [cable].|이 케이블로 프린터를 컴퓨터에 연결해 주세요.
+calculate#v|Use this app to [calculate] how much tax you need to pay.|이 앱을 써서 내야 할 세금이 얼마인지 계산해 봐.
+cancel#v|The concert was [cancelled] because the singer was ill.|가수가 아파서 콘서트가 취소되었다.
+cancer#n|Smoking greatly increases the risk of lung [cancer].|흡연은 폐암 위험을 크게 높인다.
+capable#adj|She is perfectly [capable] of solving this problem on her own.|그녀는 이 문제를 혼자서 충분히 해결할 수 있다.
+capacity#n|The new stadium has a [capacity] of sixty thousand people.|새 경기장은 6만 명을 수용할 수 있다.
+capture#v|The photo perfectly [captures] the beauty of the sunset.|그 사진은 노을의 아름다움을 완벽하게 담아낸다.
+cast#n|The whole [cast] came on stage to thank the audience after the play.|연극이 끝난 후 출연진 전원이 무대에 나와 관객에게 감사 인사를 했다.
+catch#n|The flight is very cheap, so there must be a [catch].|항공권이 너무 싸니 분명 숨은 함정이 있을 것이다.
+cell#n|Under the microscope, we could see the [cells] of the leaf clearly.|현미경으로 잎의 세포를 또렷이 볼 수 있었다.
+chain#v|He [chained] his bike to the fence so nobody could steal it.|그는 아무도 훔쳐 가지 못하게 자전거를 울타리에 사슬로 묶었다.
+chair#v|The director will [chair] the meeting and decide who speaks next.|이사가 회의를 주재하며 다음 발언자를 정할 것이다.
+challenge#v|Several scientists have [challenged] the results of the study.|여러 과학자가 그 연구 결과에 이의를 제기했다.
+characteristic#n|Long ears are a typical [characteristic] of this breed of dog.|긴 귀는 이 품종 개의 전형적인 특징이다.
+chart#v|The app [charts] your sleep patterns over several weeks.|그 앱은 몇 주에 걸친 수면 패턴을 도표로 보여 준다.
+chief#adj|The [chief] reason for the delay was bad weather.|지연의 주된 이유는 악천후였다.
+circumstance#n|Under normal [circumstances], the trip takes about two hours.|평소 상황이라면 그 여행은 두 시간쯤 걸린다.
+cite#v|The report [cites] several studies to support its main argument.|보고서는 주요 주장을 뒷받침하려고 여러 연구를 인용한다.
+citizen#n|Every [citizen] over eighteen has the right to vote.|18세 이상의 모든 시민은 투표할 권리가 있다.
+civil#adj|The new law protects the [civil] rights of all residents.|새 법은 모든 주민의 시민권을 보호한다.
+classic#adj|Forgetting your keys inside the car is a [classic] mistake.|차 안에 열쇠를 두고 내리는 것은 전형적인 실수다.
+close#n|By the [close] of the evening, most guests had already gone home.|저녁이 끝날 무렵 대부분의 손님은 이미 집에 갔다.
+closely#adv|The detective [closely] examined every footprint in the garden.|형사는 정원의 발자국 하나하나를 면밀히 살폈다.
+collapse#v|The old bridge [collapsed] during the storm, so the road is closed.|오래된 다리가 폭풍 중에 무너져서 도로가 폐쇄되었다.
+combination#n|Success usually comes from a [combination] of talent and hard work.|성공은 보통 재능과 노력의 조합에서 나온다.
+comfort#n|After work, I like to relax in the [comfort] of my own home.|퇴근 후에는 내 집의 편안함 속에서 쉬는 것을 좋아한다.
+command#n|The soldiers waited for the captain's [command] before moving forward.|병사들은 전진하기 전에 대위의 명령을 기다렸다.
+commission#n|The salesman earns a ten percent [commission] on every car he sells.|그 판매원은 차를 한 대 팔 때마다 10퍼센트의 수수료를 받는다.
+commitment#n|Learning a language well requires years of [commitment] and practice.|언어를 잘 배우려면 수년간의 헌신과 연습이 필요하다.
+committee#n|A [committee] of five teachers will choose the winner of the contest.|교사 다섯 명으로 이루어진 위원회가 대회 우승자를 뽑을 것이다.
+commonly#adv|Aspirin is [commonly] used by many people to treat headaches.|아스피린은 많은 사람이 두통 치료에 흔히 쓴다.
+complex#n|They live in a large apartment [complex] with its own pool.|그들은 자체 수영장이 있는 대형 아파트 단지에 산다.
+complicated#adj|The instructions were so [complicated] that nobody could follow them.|설명서가 너무 복잡해서 아무도 따라 할 수 없었다.
+component#n|The factory makes small electronic [components] for mobile phones.|그 공장은 휴대폰용 소형 전자 부품을 만든다.
+concentration#n|Loud music in the next room ruined my [concentration].|옆방의 시끄러운 음악 때문에 집중력이 흐트러졌다.
+concept#n|The [concept] of time travel has fascinated writers for centuries.|시간 여행이라는 개념은 수 세기 동안 작가들을 매료해 왔다.
+concern#n|There is growing [concern] about air pollution in big cities.|대도시의 대기 오염에 대한 우려가 커지고 있다.
+concerned#adj|Her parents were [concerned] when she didn't come home last night.|어젯밤 그녀가 집에 오지 않자 부모님은 걱정했다.
+conduct#v|The researchers [conducted] a survey of two thousand students.|연구원들은 학생 2천 명을 대상으로 설문 조사를 실시했다.
+confidence#n|Winning the prize gave her the [confidence] to keep painting.|상을 받은 것이 그녀에게 계속 그림을 그릴 자신감을 주었다.
+conflict#n|The [conflict] between the two neighbours started over a parking space.|두 이웃 사이의 갈등은 주차 공간 문제로 시작됐다.
+confusing#adj|The road signs were so [confusing] that we took the wrong exit.|도로 표지판이 너무 헷갈려서 우리는 엉뚱한 출구로 나갔다.
+conscious#adj|He became [conscious] that everyone in the room was staring at him.|그는 방 안의 모두가 자신을 쳐다보고 있다는 것을 의식하게 되었다.
+conservative#adj|My grandfather has very [conservative] views and dislikes change.|할아버지는 매우 보수적인 생각을 지니셔서 변화를 싫어하신다.
+consideration#n|After careful [consideration], we decided not to buy the house.|신중히 고려한 끝에 우리는 그 집을 사지 않기로 했다.
+consistent#adj|To lose weight, you need [consistent] exercise, not one big effort.|살을 빼려면 한 번의 큰 노력이 아니라 꾸준한 운동이 필요하다.
+constant#adj|The [constant] noise from the building site kept me awake.|공사장의 끊임없는 소음 때문에 잠을 잘 수 없었다.
+constantly#adv|My little brother is [constantly] asking questions about everything.|내 남동생은 모든 것에 대해 끊임없이 질문한다.
+construct#v|The Romans [constructed] roads that are still used today.|로마인들은 오늘날에도 쓰이는 도로를 건설했다.
+construction#n|The new hospital is still under [construction] and will open next year.|새 병원은 아직 공사 중이며 내년에 문을 연다.
+contemporary#adj|The museum shows [contemporary] art by young living artists.|그 미술관은 젊은 현역 작가들의 현대 미술을 전시한다.
+contest#n|She won first prize in a national singing [contest].|그녀는 전국 노래 경연 대회에서 1등을 했다.
+contract#n|He signed a two-year [contract] with the football club.|그는 그 축구 클럽과 2년 계약을 맺었다.
+contribute#v|Everyone [contributed] ten dollars to buy a gift for the teacher.|모두가 선생님 선물을 사려고 10달러씩 보탰다.
+contribution#n|She received an award for her [contribution] to children's education.|그녀는 아동 교육에 기여한 공로로 상을 받았다.
+convert#v|They [converted] the old factory into modern apartments.|그들은 오래된 공장을 현대식 아파트로 바꾸었다.
+convinced#adj|I'm [convinced] that she is telling the truth; I trust her.|나는 그녀가 진실을 말하고 있다고 확신한다. 나는 그녀를 믿는다.
+core#n|Honesty is at the [core] of every good relationship.|정직은 모든 좋은 관계의 핵심이다.
+corporate#adj|The bank moved its [corporate] headquarters to London.|그 은행은 기업 본사를 런던으로 옮겼다.
+council#n|The local [council] decided to close the library on Sundays.|지역 의회는 일요일에 도서관을 닫기로 결정했다.
+courage#n|It took a lot of [courage] to stand up and speak against the boss.|일어서서 상사에게 반대 의견을 말하는 데는 큰 용기가 필요했다.
+crash#n|Nobody was badly hurt in the [crash] between the bus and the truck.|버스와 트럭의 충돌 사고에서 크게 다친 사람은 없었다.
+creation#n|The [creation] of new jobs is the government's main goal this year.|새 일자리 창출이 올해 정부의 주요 목표다.
+creature#n|Many strange [creatures] live at the bottom of the ocean.|바다 밑바닥에는 이상한 생물이 많이 산다.
+credit#v|The invention of the telephone is usually [credited] to Bell.|전화의 발명은 보통 벨의 공으로 여겨진다.
+crew#n|The pilot and his [crew] welcomed the passengers on board.|조종사와 승무원들이 탑승객을 맞이했다.
+crisis#n|Many families lost their homes during the financial [crisis].|금융 위기 동안 많은 가족이 집을 잃었다.
+criterion#n|Price is the main [criterion] I use when choosing a hotel.|가격은 내가 호텔을 고를 때 쓰는 주요 기준이다.
+critic#n|The film was praised by [critics] but few people went to see it.|그 영화는 평론가들의 칭찬을 받았지만 보러 간 사람은 적었다.
+critical#adj|The report was highly [critical] of the way the police handled the case.|보고서는 경찰이 사건을 처리한 방식을 강하게 비판했다.
+criticism#n|The coach faced strong [criticism] after the team lost five games in a row.|팀이 다섯 경기를 연달아 지자 감독은 거센 비판을 받았다.
+criticize#v|Fans [criticized] the club for raising ticket prices again.|팬들은 클럽이 또 표값을 올렸다고 비판했다.
+crop#n|The farmers lost most of their [crops] because of the drought.|농부들은 가뭄 때문에 작물 대부분을 잃었다.
+crucial#adj|Getting enough sleep is [crucial] before an important exam.|중요한 시험 전에 잠을 충분히 자는 것은 매우 중요하다.
+cry#n|We heard a loud [cry] for help from the river.|강에서 도와 달라는 큰 외침이 들렸다.
+cure#v|The doctor said this medicine would [cure] my infection in a week.|의사는 이 약이 일주일 안에 내 감염을 낫게 할 거라고 했다.
+current#n|The [current] was too strong, so swimming in the river was forbidden.|물살이 너무 세서 강에서 수영하는 것이 금지되었다.
+curve#n|The driver slowed down before the sharp [curve] in the road.|운전자는 도로의 급커브 앞에서 속도를 줄였다.
+curved#adj|The bridge has a beautiful [curved] shape, like a rainbow.|그 다리는 무지개처럼 아름다운 곡선 모양이다.
+date#v|The letter was [dated] the fifth of May, 1945.|그 편지에는 1945년 5월 5일이라는 날짜가 적혀 있었다.
+debate#n|There was a heated [debate] in class about school uniforms.|교복에 관해 수업 시간에 열띤 토론이 있었다.
+debt#n|It took him ten years to pay off his student [debt].|그가 학자금 빚을 다 갚는 데 10년이 걸렸다.
+decent#adj|It's hard to find a [decent] apartment in this city for a fair price.|이 도시에서 적당한 가격에 괜찮은 아파트를 찾기는 어렵다.
+declare#v|After the vote, the city [declared] a state of emergency.|투표 후 시는 비상사태를 선포했다.
+decline#v|The number of visitors has [declined] sharply since the museum raised its prices.|박물관이 입장료를 올린 뒤 방문객 수가 급격히 줄었다.
+decoration#n|We put up colourful [decorations] for her birthday party.|우리는 그녀의 생일 파티를 위해 화려한 장식을 달았다.
+decrease#v|The temperature [decreases] as you climb higher up the mountain.|산을 높이 오를수록 기온이 떨어진다.
+deeply#adv|She was [deeply] moved by the old man's sad story.|그녀는 노인의 슬픈 이야기에 깊이 감동했다.
+defeat#v|Our team [defeated] the champions three goals to one.|우리 팀이 챔피언을 3대 1로 물리쳤다.
+defence#n|The city walls were built as a [defence] against enemy attacks.|그 도시 성벽은 적의 공격을 막는 방어 시설로 지어졌다.
+defend#v|The mother bird [defended] her nest from the hungry cat.|어미 새는 배고픈 고양이로부터 둥지를 지켰다.
+delay#v|Heavy snow [delayed] our flight by three hours.|폭설 때문에 우리 비행기가 세 시간 지연되었다.
+deliberate#adj|It wasn't an accident; it was a [deliberate] attempt to hurt him.|그건 사고가 아니었다. 그를 다치게 하려는 고의적인 시도였다.
+deliberately#adv|He [deliberately] broke the vase because he was angry.|그는 화가 나서 일부러 꽃병을 깨뜨렸다.
+delight#v|The clown's tricks [delighted] the children at the party.|광대의 묘기가 파티에 온 아이들을 아주 기쁘게 했다.
+delighted#adj|We were [delighted] to hear that you passed the exam.|네가 시험에 합격했다는 소식을 듣고 우리는 무척 기뻤다.
+delivery#n|The shop offers free [delivery] on orders over fifty dollars.|그 가게는 50달러가 넘는 주문은 무료로 배송해 준다.
+demand#n|There is high [demand] for nurses, so finding a job is easy.|간호사 수요가 많아서 일자리를 구하기 쉽다.
+demonstrate#v|The salesperson [demonstrated] how the new vacuum cleaner works.|판매원이 새 진공청소기의 작동 방법을 보여 주었다.
+deny#v|He [denied] eating the cake, but there was chocolate on his face.|그는 케이크를 먹었다는 것을 부인했지만 얼굴에 초콜릿이 묻어 있었다.
+depressed#adj|He felt [depressed] for months after losing his job.|그는 직장을 잃은 뒤 몇 달 동안 우울했다.
+depressing#adj|Grey skies all winter can be really [depressing].|겨울 내내 흐린 하늘은 정말 우울하게 만들 수 있다.
+depth#n|The lake has a [depth] of over a hundred metres in the middle.|그 호수는 가운데의 깊이가 100미터가 넘는다.
+desert#v|The soldier [deserted] his unit and ran away at night.|그 병사는 밤에 부대를 버리고 도망쳤다.
+deserve#v|After working so hard all year, you [deserve] a long holiday.|일 년 내내 그렇게 열심히 일했으니 너는 긴 휴가를 받을 만하다.
+desire#n|She has a strong [desire] to travel around the world.|그녀는 세계 일주를 하고 싶은 강한 욕구가 있다.
+desperate#adj|After days without food, the lost hikers were [desperate] for help.|며칠 동안 먹지 못한 길 잃은 등산객들은 도움이 절실했다.
+detail#v|The report [details] every step of the experiment.|보고서는 실험의 모든 단계를 상세히 설명한다.
+detailed#adj|The guide gave us a [detailed] map with every street marked.|가이드는 모든 거리가 표시된 자세한 지도를 주었다.
+detect#v|The machine can [detect] even very small amounts of smoke.|그 기계는 아주 적은 양의 연기도 감지할 수 있다.
+dig#v|The dog [dug] a hole in the garden to hide its bone.|개는 뼈를 숨기려고 정원에 구멍을 팠다.
+discipline#n|The new teacher had trouble keeping [discipline] in the noisy class.|새 선생님은 시끄러운 반에서 규율을 지키는 데 애를 먹었다.
+discount#v|All winter coats are [discounted] by thirty percent this week.|이번 주에는 모든 겨울 코트를 30퍼센트 할인한다.
+dishonest#adj|It was [dishonest] of him to keep the money he found.|그가 주운 돈을 가진 것은 정직하지 못한 일이었다.
+dismiss#v|She [dismissed] my idea as silly without even thinking about it.|그녀는 생각해 보지도 않고 내 아이디어를 어리석다고 일축했다.
+display#v|The shop [displays] its newest shoes in the front window.|그 가게는 앞쪽 진열창에 최신 신발을 전시한다.
+distribute#v|Volunteers [distributed] free water to the runners along the route.|자원봉사자들이 경로를 따라 주자들에게 무료로 물을 나누어 주었다.
+distribution#n|The [distribution] of food to the villages took several days.|마을들에 식량을 나누어 주는 데 며칠이 걸렸다.
+district#n|We live in a quiet residential [district] far from the city centre.|우리는 도심에서 먼 조용한 주택 지역에 산다.
+divide#n|There is a growing [divide] between rich and poor in the country.|그 나라에서는 부자와 가난한 사람 사이의 간극이 커지고 있다.
+division#n|The [division] of the money between the three brothers caused a fight.|세 형제가 돈을 나누는 문제로 싸움이 났다.
+document#v|The scientist [documented] every change in the plants with photos.|과학자는 식물의 모든 변화를 사진으로 기록했다.
+domestic#adj|[Domestic] flights within the country are usually cheaper than international ones.|나라 안을 오가는 국내선은 보통 국제선보다 싸다.
+dominate#v|One company [dominates] the market, selling seventy percent of all phones.|한 회사가 전체 휴대폰의 70퍼센트를 팔며 시장을 지배한다.
+downwards#adv|The road slopes gently [downwards] towards the sea.|길은 바다 쪽으로 완만하게 아래로 기울어 있다.
+dozen#n|I bought a [dozen] eggs, so we have twelve for the week.|달걀 한 다스를 샀으니 이번 주에 먹을 12개가 있다.
+draft#n|This is only the first [draft] of my essay, so it still has mistakes.|이건 내 에세이의 초안일 뿐이라 아직 실수가 있다.
+drag#v|He [dragged] the heavy suitcase up the stairs because it had no wheels.|바퀴가 없어서 그는 무거운 여행 가방을 계단 위로 끌고 올라갔다.
+dramatic#adj|There has been a [dramatic] rise in house prices this year.|올해 집값이 급격히 올랐다.
+edit#v|She spent the night [editing] the video before posting it online.|그녀는 영상을 온라인에 올리기 전에 밤새 편집했다.
+edition#n|The new [edition] of the dictionary includes over a thousand new words.|그 사전의 새 판에는 천 개가 넘는 새 단어가 실려 있다.
+efficient#adj|The new heating system is more [efficient] and uses less energy.|새 난방 시스템은 더 효율적이고 에너지를 덜 쓴다.
+elderly#adj|The young man gave his seat to an [elderly] woman on the bus.|그 청년은 버스에서 나이 드신 여성에게 자리를 양보했다.
+elect#v|She was [elected] class president with over half the votes.|그녀는 과반이 넘는 표를 얻어 반장으로 선출되었다.
+elsewhere#adv|This shop is too expensive; let's look [elsewhere].|이 가게는 너무 비싸니 다른 곳을 둘러보자.
+emerge#v|The sun [emerged] from behind the clouds after the rain.|비가 그친 뒤 해가 구름 뒤에서 나타났다.
+emotional#adj|The wedding was very [emotional], and many guests cried.|결혼식은 무척 감동적이어서 많은 하객이 울었다.
+emphasis#n|Our school puts a strong [emphasis] on sports and teamwork.|우리 학교는 운동과 팀워크를 크게 강조한다.
+emphasize#v|The doctor [emphasized] the importance of drinking enough water.|의사는 물을 충분히 마시는 것의 중요성을 강조했다.
+enable#v|The scholarship [enabled] her to study abroad for a year.|장학금 덕분에 그녀는 1년 동안 해외에서 공부할 수 있었다.
+encounter#v|We [encountered] many problems when we first moved abroad.|처음 해외로 이사했을 때 우리는 많은 문제에 맞닥뜨렸다.
+engage#v|A good teacher knows how to [engage] students in the lesson.|좋은 교사는 학생들을 수업에 참여시키는 법을 안다.
+enhance#v|Good lighting can [enhance] the beauty of a room.|좋은 조명은 방의 아름다움을 더 돋보이게 할 수 있다.
+enquiry#n|For any [enquiries] about your order, please call our customer service.|주문 관련 문의는 고객 서비스로 전화해 주세요.
+ensure#v|Please [ensure] that all windows are closed before you leave.|나가기 전에 모든 창문이 닫혀 있는지 꼭 확인해 주세요.
+enthusiasm#n|The children showed great [enthusiasm] for the new science project.|아이들은 새 과학 프로젝트에 큰 열의를 보였다.
+enthusiastic#adj|The [enthusiastic] crowd cheered loudly when the band appeared.|밴드가 등장하자 열광적인 관중이 크게 환호했다.
+entire#adj|We spent the [entire] day at the beach, from morning till night.|우리는 아침부터 밤까지 하루 종일 해변에서 보냈다.
+entirely#adv|I [entirely] agree with you; you are completely right.|전적으로 동의해. 네 말이 완전히 맞아.
+equal#n|She treats her students as [equals], not as children.|그녀는 학생들을 아이가 아니라 대등한 사람으로 대한다.
+establish#v|The company was [established] in 1990 by two brothers.|그 회사는 1990년에 두 형제가 설립했다.
+estate#n|The family owns a large [estate] in the countryside with a lake.|그 가족은 시골에 호수가 딸린 넓은 사유지를 갖고 있다.
+estimate#v|Experts [estimate] that the repairs will cost about a million dollars.|전문가들은 수리비가 약 백만 달러가 들 것으로 추정한다.
+ethical#adj|Testing cosmetics on animals raises serious [ethical] questions.|동물에게 화장품을 실험하는 것은 심각한 윤리적 문제를 제기한다.
+evaluate#v|The teacher will [evaluate] each student's project next week.|선생님은 다음 주에 각 학생의 프로젝트를 평가할 것이다.
+even#adj|You need an [even] surface to put up the tent safely.|텐트를 안전하게 치려면 평평한 바닥이 필요하다.
+evil#adj|In the story, an [evil] queen tries to kill the princess.|이야기 속에서 사악한 여왕이 공주를 죽이려 한다.
+examination#n|Students must pass a written [examination] before they can graduate.|학생들은 졸업하기 전에 필기시험에 합격해야 한다.
+excuse#n|His [excuse] for being late was that his alarm didn't ring.|그가 늦은 핑계는 알람이 울리지 않았다는 것이었다.
+executive#n|The company's top [executives] met to discuss the new strategy.|회사의 최고 임원들이 새 전략을 논의하려고 모였다.
+existence#n|Scientists are still arguing about the [existence] of life on other planets.|과학자들은 아직도 다른 행성에 생명이 존재하는지를 두고 논쟁한다.
+expectation#n|The film didn't meet my [expectations]; it was quite boring.|그 영화는 내 기대에 미치지 못했다. 꽤 지루했다.
+expense#n|Travel [expenses] will be paid by the company, including hotels.|호텔을 포함한 출장 비용은 회사가 낼 것이다.
+exploration#n|Space [exploration] has taught us a lot about our own planet.|우주 탐사는 우리 행성에 대해 많은 것을 알려 주었다.
+expose#v|Don't [expose] your skin to strong sunlight without sunscreen.|선크림 없이 피부를 강한 햇빛에 노출하지 마라.
+extend#v|They decided to [extend] their holiday by another week.|그들은 휴가를 일주일 더 연장하기로 했다.
+extent#n|We still don't know the full [extent] of the damage after the earthquake.|지진 후 피해가 어느 정도인지 아직 다 알지 못한다.
+external#adj|The [external] walls of the house need painting before winter.|그 집의 바깥 벽은 겨울 전에 칠해야 한다.
+extraordinary#adj|She has an [extraordinary] memory and can remember every phone number.|그녀는 비범한 기억력이 있어서 모든 전화번호를 기억할 수 있다.
+extreme#n|The weather here goes from one [extreme] to the other: very hot or freezing.|이곳 날씨는 매우 덥거나 얼어붙을 듯 추운, 극과 극을 오간다.
+facility#n|The hotel has excellent sports [facilities], including a gym and a pool.|그 호텔에는 헬스장과 수영장을 포함한 훌륭한 운동 시설이 있다.
+failure#n|The plan ended in [failure] because nobody followed the rules.|아무도 규칙을 따르지 않아서 계획은 실패로 끝났다.
+faith#n|I have great [faith] in my doctor; she has never let me down.|나는 내 의사를 무척 믿는다. 그녀는 나를 실망시킨 적이 없다.
+fault#n|It's my [fault] that we missed the train; I woke up late.|우리가 기차를 놓친 건 내 잘못이다. 내가 늦게 일어났다.
+favour#v|Most students [favour] online classes because they can study at home.|대부분의 학생들은 집에서 공부할 수 있어서 온라인 수업을 선호한다.
+feather#n|The pillow is filled with soft goose [feathers].|그 베개는 부드러운 거위 깃털로 채워져 있다.
+fee#n|The university charges a [fee] of fifty dollars for each application.|그 대학은 지원서 한 건마다 50달러의 수수료를 받는다.
+feed#n|The farmer bought several bags of chicken [feed] at the market.|농부는 시장에서 닭 사료 몇 포대를 샀다.
+feedback#n|The teacher gave me useful [feedback] on how to improve my writing.|선생님은 내 글을 더 낫게 하는 방법에 대해 유용한 피드백을 주셨다.
+feel#n|The café has a warm, homely [feel] that makes people stay longer.|그 카페는 따뜻하고 아늑한 분위기가 있어 사람들이 오래 머문다.
+fellow#adj|He was very popular with his [fellow] students at university.|그는 대학에서 동료 학생들에게 인기가 많았다.
+figure#v|I [figured] you'd be hungry, so I made some sandwiches.|네가 배고플 것 같아서 샌드위치를 좀 만들었어.
+file#v|She [filed] a complaint with the police after her car was damaged.|그녀는 차가 파손된 뒤 경찰에 고소장을 제출했다.
+finance#n|He works in [finance], managing money for big companies.|그는 금융 분야에서 일하며 대기업의 자금을 관리한다.
+finding#n|The [findings] of the study show that exercise improves memory.|그 연구 결과는 운동이 기억력을 높인다는 것을 보여 준다.
+firm#n|She works as a lawyer for a large [firm] in New York.|그녀는 뉴욕의 대형 회사에서 변호사로 일한다.
+fix#n|Restarting the computer is only a quick [fix]; the real problem remains.|컴퓨터를 다시 켜는 것은 임시 해결책일 뿐이고 진짜 문제는 남아 있다.
+flame#n|The [flames] spread quickly through the dry forest.|불길이 메마른 숲으로 빠르게 번졌다.
+flash#n|A sudden [flash] of lightning lit up the whole sky.|갑작스러운 번갯불이 온 하늘을 밝혔다.
+flexible#adj|My job has [flexible] hours, so I can start work at any time.|내 일은 근무 시간이 유연해서 아무 때나 일을 시작할 수 있다.
+float#v|The children watched their paper boats [float] slowly down the river.|아이들은 종이배가 강을 따라 천천히 떠내려가는 것을 지켜보았다.
+fold#n|There was a small note hidden in the [folds] of the curtain.|커튼 주름 속에 작은 쪽지가 숨겨져 있었다.
+folding#adj|We took two [folding] chairs to the beach so they'd fit in the car.|차에 들어가도록 접이식 의자 두 개를 해변에 가져갔다.
+following#prep|[Following] the meeting, there will be a short lunch.|회의에 이어 간단한 점심 식사가 있을 것이다.
+forgive#v|She will never [forgive] him for forgetting her birthday.|그녀는 그가 자기 생일을 잊은 것을 결코 용서하지 않을 것이다.
+former#adj|The [former] president now gives speeches around the world.|전직 대통령은 지금 세계 곳곳에서 강연을 한다.
+fortune#n|He made a [fortune] selling houses and now owns three cars.|그는 집을 팔아 큰돈을 벌었고 지금은 차가 세 대 있다.
+forward#adj|The [forward] part of the plane was damaged in the accident.|사고로 비행기의 앞쪽 부분이 손상되었다.
+found#v|The hospital was [founded] by a group of doctors in 1920.|그 병원은 1920년에 의사들이 설립했다.
+free#v|The prisoners were [freed] after ten years in jail.|죄수들은 10년간 감옥에 있다가 풀려났다.
+freedom#n|Teenagers often want more [freedom] to make their own decisions.|십 대들은 흔히 스스로 결정할 수 있는 더 많은 자유를 원한다.
+frequency#n|The [frequency] of buses increases during rush hour.|출퇴근 시간에는 버스 운행 빈도가 늘어난다.
+fuel#v|The ship stopped at the port to be [fuelled] before the long trip.|그 배는 긴 항해 전에 연료를 넣으려고 항구에 들렀다.
+fully#adv|The hotel is [fully] booked, so there are no rooms left.|호텔 예약이 꽉 차서 남은 방이 없다.
+function#v|The heart [functions] like a pump, moving blood around the body.|심장은 피를 온몸으로 보내는 펌프처럼 기능한다.
+fund#n|The school is raising a [fund] to build a new library.|학교는 새 도서관을 짓기 위한 기금을 모으고 있다.
+fundamental#adj|There is a [fundamental] difference between the two plans.|두 계획 사이에는 근본적인 차이가 있다.
+funding#n|The research project stopped when government [funding] ran out.|정부 자금 지원이 끊기자 그 연구 프로젝트는 중단되었다.
+furthermore#adv|The flat is too small; [furthermore], it's far from the station.|그 집은 너무 좁다. 게다가 역에서도 멀다.
+gain#v|He [gained] five kilos over the holidays from eating too much.|그는 연휴 동안 너무 많이 먹어서 5킬로그램이 늘었다.
+gang#n|A [gang] of teenagers was causing trouble outside the shop.|십 대 무리가 가게 밖에서 소란을 피우고 있었다.
+gender#n|Job adverts should not ask about a person's age or [gender].|구인 광고는 사람의 나이나 성별을 물어서는 안 된다.
+generate#v|The wind farm [generates] enough electricity for ten thousand homes.|그 풍력 발전 단지는 만 가구에 충분한 전기를 만들어 낸다.
+genre#n|Horror is not my favourite [genre]; I prefer comedies and romance films.|공포물은 내가 좋아하는 장르가 아니다. 나는 코미디와 로맨스 영화가 더 좋다.
+govern#v|The country was [governed] by a king for hundreds of years.|그 나라는 수백 년 동안 왕이 다스렸다.
+grab#v|He [grabbed] my arm to stop me from falling.|그는 내가 넘어지지 않도록 내 팔을 움켜잡았다.
+grade#v|Teachers spent the weekend [grading] hundreds of exam papers.|교사들은 수백 장의 시험지를 채점하며 주말을 보냈다.
+gradually#adv|The pain [gradually] went away over the next few days.|통증은 그 후 며칠에 걸쳐 서서히 사라졌다.
+grand#adj|The wedding was held in a [grand] old palace with huge rooms.|결혼식은 방이 거대한 웅장한 옛 궁전에서 열렸다.
+grant#v|The bank [granted] him a loan to start his own business.|은행은 그가 사업을 시작할 수 있도록 대출을 허락했다.
+guarantee#v|The company [guarantees] that your order will arrive within two days.|그 회사는 주문이 이틀 안에 도착한다고 보증한다.
+handle#v|She [handles] all customer complaints calmly and politely.|그녀는 모든 고객 불만을 침착하고 정중하게 처리한다.
+harm#n|A little chocolate won't do you any [harm].|초콜릿 조금은 너에게 아무 해도 되지 않을 거야.
+harmful#adj|Staying in the sun too long without protection can be [harmful] to your skin.|보호 없이 햇볕에 너무 오래 있으면 피부에 해로울 수 있다.
+hearing#n|The court will hold a [hearing] next week to decide the case.|법원은 그 사건을 판결하기 위해 다음 주에 심리를 열 것이다.
+heaven#n|She believes her grandmother is now in [heaven].|그녀는 할머니가 지금 천국에 계신다고 믿는다.
+heel#n|My new shoes rubbed the back of my [heel] and gave me a blister.|새 신발이 발꿈치 뒤쪽에 쓸려 물집이 생겼다.
+hell#n|Working in that kitchen in summer was pure [hell]; it was so hot.|여름에 그 주방에서 일하는 건 정말 지옥이었다. 너무 더웠다.
+hesitate#v|If you need anything, don't [hesitate] to ask me.|필요한 게 있으면 망설이지 말고 나에게 물어봐.
+high#n|Petrol prices reached a new [high] this month.|이번 달 휘발유 가격이 최고치를 새로 기록했다.
+hire#n|The company welcomed fifty new [hires] in its first week of January.|그 회사는 1월 첫 주에 신입 사원 50명을 맞이했다.
+hold#n|Keep a firm [hold] on the rope so you don't fall.|떨어지지 않게 밧줄을 꽉 잡고 있어.
+hollow#adj|The old tree was [hollow] inside, and an owl lived in it.|그 오래된 나무는 속이 비어 있었고 그 안에 부엉이가 살았다.
+holy#adj|Pilgrims travel thousands of kilometres to visit the [holy] city.|순례자들은 그 성스러운 도시를 찾아 수천 킬로미터를 여행한다.
+honour#n|It was a great [honour] to meet the president in person.|대통령을 직접 만난 것은 큰 영광이었다.
+host#v|Japan [hosted] the Olympic Games in 2021, welcoming athletes from everywhere.|일본은 2021년에 올림픽을 주최해 세계 곳곳의 선수들을 맞이했다.
+house#v|The old castle now [houses] a museum of local history.|그 오래된 성에는 지금 지역 역사 박물관이 들어서 있다.
+household#n|Almost every [household] in the village has a television now.|이제 그 마을의 거의 모든 가구에 텔레비전이 있다.
+housing#n|The city needs more cheap [housing] for young families.|그 도시는 젊은 가족을 위한 저렴한 주택이 더 필요하다.
+however#conj|You can decorate your room [however] you like.|방은 네가 원하는 대로 꾸며도 돼.
+humorous#adj|He wrote a [humorous] speech that made everyone laugh.|그는 모두를 웃게 만든 재미있는 연설문을 썼다.
+humour#n|She has a great sense of [humour] and always makes us laugh.|그녀는 유머 감각이 뛰어나서 늘 우리를 웃게 한다.
+hunt#n|The police started a [hunt] for the escaped prisoner.|경찰은 탈옥한 죄수 추적에 나섰다.
+hunting#n|[Hunting] wild animals is banned in this national park.|이 국립공원에서는 야생 동물 사냥이 금지되어 있다.
+hurt#n|Time will help heal the [hurt] of losing a friend.|친구를 잃은 아픔은 시간이 치유해 줄 것이다.
+ideal#n|She has always lived by her [ideals] of honesty and kindness.|그녀는 늘 정직과 친절이라는 이상에 따라 살아왔다.
+illustrate#v|The teacher used a simple story to [illustrate] the meaning of the word.|선생님은 그 단어의 뜻을 보여 주려고 간단한 이야기를 들었다.
+illustration#n|The children's book is full of colourful [illustrations] of animals.|그 동화책은 동물을 그린 화려한 삽화로 가득하다.
+imagination#n|Children use their [imagination] to turn a box into a spaceship.|아이들은 상상력을 발휘해 상자를 우주선으로 바꾼다.
+impatient#adj|The passengers grew [impatient] after waiting two hours for the train.|승객들은 기차를 두 시간 기다리자 초조해졌다.
+imply#v|Are you [implying] that I'm lying? I told you the truth!|내가 거짓말한다는 뜻이야? 난 사실을 말했어!
+impose#v|The government [imposed] a new tax on sugary drinks.|정부는 설탕이 든 음료에 새 세금을 부과했다.
+impress#v|She [impressed] the interviewers with her excellent English.|그녀는 뛰어난 영어로 면접관들에게 깊은 인상을 주었다.
+impressed#adj|I was really [impressed] by how quickly he learned to swim.|그가 수영을 얼마나 빨리 배웠는지에 정말 감탄했다.
+inch#n|She is two [inches] taller than her older sister.|그녀는 언니보다 2인치 더 크다.
+incident#n|The police are investigating an [incident] at the train station last night.|경찰은 어젯밤 기차역에서 일어난 사건을 조사하고 있다.
+income#n|Nearly half of his monthly [income] goes on rent.|그의 월 소득의 거의 절반이 집세로 나간다.
+increasingly#adv|It is becoming [increasingly] difficult to find cheap flats in the city.|도시에서 싼 집을 찾기가 갈수록 어려워지고 있다.
+industrial#adj|The river was polluted by [industrial] waste from nearby factories.|그 강은 근처 공장에서 나온 산업 폐기물로 오염되었다.
+infection#n|Wash the cut carefully with clean water to prevent [infection].|감염을 막으려면 베인 상처를 깨끗한 물로 잘 씻어라.
+inform#v|Please [inform] us if you change your address.|주소가 바뀌면 저희에게 알려 주세요.
+initial#adj|My [initial] reaction was anger, but later I understood.|처음에는 화가 났지만 나중에는 이해했다.
+initially#adv|[Initially], I hated the city, but now I love living here.|처음에는 그 도시가 싫었지만 지금은 여기 사는 게 정말 좋다.
+initiative#n|The school started a new [initiative] to reduce plastic waste.|학교는 플라스틱 쓰레기를 줄이려는 새 계획을 시작했다.
+inner#adj|The [inner] rooms of the palace were open only to the royal family.|궁전의 안쪽 방들은 왕족에게만 열려 있었다.
+inquiry#n|The hotel received many [inquiries] about its summer prices.|호텔은 여름 요금에 관한 문의를 많이 받았다.
+insight#n|The book gives a fascinating [insight] into the life of a soldier.|그 책은 군인의 삶에 대한 흥미로운 통찰을 준다.
+insist#v|He [insisted] on paying for dinner, even though I offered.|내가 내겠다고 했는데도 그는 저녁값을 자기가 내겠다고 고집했다.
+inspire#v|Her success [inspired] many young girls to study science.|그녀의 성공은 많은 어린 소녀들이 과학을 공부하도록 영감을 주었다.
+install#v|A technician came to [install] the new air conditioner.|기술자가 새 에어컨을 설치하러 왔다.
+instance#n|There have been several [instances] of theft in the building this month.|이번 달 건물에서 여러 건의 도난 사례가 있었다.
+institute#n|He works at a research [institute] that studies climate change.|그는 기후 변화를 연구하는 연구소에서 일한다.
+institution#n|Banks and other financial [institutions] were hit hard by the crisis.|은행과 다른 금융 기관들이 위기로 큰 타격을 입었다.
+insurance#n|Our travel [insurance] paid for the hospital bill in Spain.|여행자 보험이 스페인 병원비를 내 주었다.
+intended#adj|The film is [intended] for adults, not young children.|그 영화는 어린아이가 아니라 어른을 대상으로 한다.
+intense#adj|The heat in the desert was so [intense] that we couldn't walk at noon.|사막의 더위가 너무 극심해서 정오에는 걸을 수 없었다.
+internal#adj|He suffered [internal] injuries in the crash, though he looked fine.|그는 멀쩡해 보였지만 충돌 사고로 내부 장기를 다쳤다.
+interpret#v|It's hard to [interpret] his silence; is he angry or just tired?|그의 침묵을 해석하기 어렵다. 화가 난 걸까, 그냥 피곤한 걸까?
+interrupt#v|Please don't [interrupt] me while I'm speaking; wait until I finish.|내가 말하는 동안 끼어들지 말고 끝날 때까지 기다려 줘.
+investigation#n|The police have started an [investigation] into the robbery.|경찰은 그 강도 사건에 대한 수사를 시작했다.
+investment#n|Buying a house in that area was a good [investment].|그 지역에 집을 산 것은 좋은 투자였다.
+issue#v|The airport [issued] a warning about long delays because of the snow.|공항은 눈 때문에 긴 지연이 있을 거라는 경고를 발표했다.
+joy#n|The baby's first steps filled her parents with [joy].|아기의 첫걸음은 부모를 기쁨으로 가득 채웠다.
+judgement#n|I trust your [judgement]; you always make wise decisions.|나는 너의 판단을 믿어. 넌 늘 현명한 결정을 내리잖아.
+junior#adj|He started as a [junior] doctor and is now head of the hospital.|그는 하급 의사로 시작해 지금은 병원장이다.
+justice#n|The victims' families are still waiting for [justice].|피해자 가족들은 아직도 정의가 실현되기를 기다리고 있다.
+justify#v|How can you [justify] spending so much money on a phone?|휴대폰에 그렇게 많은 돈을 쓰는 걸 어떻게 정당화할 수 있어?
+labour#n|The factory moved abroad because [labour] there is much cheaper.|그 공장은 노동력이 훨씬 싼 해외로 옮겨 갔다.
+landscape#n|The hills and lakes make the [landscape] here beautiful.|언덕과 호수 덕분에 이곳 풍경이 아름답다.
+largely#adv|The success of the project was [largely] due to her hard work.|프로젝트의 성공은 주로 그녀의 노력 덕분이었다.
+latest#n|Have you heard the [latest]? Our teacher is getting married!|최신 소식 들었어? 우리 선생님이 결혼하신대!
+launch#v|The company will [launch] its new phone in September.|그 회사는 9월에 새 휴대폰을 출시할 것이다.
+leadership#n|Under her [leadership], the team won three championships.|그녀의 지도 아래 팀은 세 번 우승했다.
+league#n|Our team finished second in the [league] this season.|우리 팀은 이번 시즌 리그에서 2위를 했다.
+lean#v|He [leaned] against the wall because he felt dizzy.|그는 어지러워서 벽에 기댔다.
+leave#n|She is on maternity [leave] and will return to work in June.|그녀는 출산 휴가 중이고 6월에 복귀할 것이다.
+level#v|The builders [levelled] the ground before laying the floor.|건설 노동자들은 바닥을 깔기 전에 땅을 평평하게 골랐다.
+licence#n|You need a special [licence] to sell alcohol in this country.|이 나라에서 술을 팔려면 특별 허가증이 필요하다.
+limited#adj|Seats are [limited], so please book your ticket early.|좌석이 한정되어 있으니 표를 일찍 예매해 주세요.
+line#v|Thousands of fans [lined] the streets to welcome the team home.|수천 명의 팬이 거리에 줄지어 서서 팀의 귀국을 환영했다.
+lively#adj|The market is always [lively], full of music and noisy sellers.|그 시장은 음악과 시끄러운 상인들로 늘 활기차다.
+load#n|The truck was carrying a heavy [load] of bricks.|그 트럭은 무거운 벽돌 짐을 싣고 있었다.
+loan#n|They took out a bank [loan] to buy their first house.|그들은 첫 집을 사려고 은행 대출을 받았다.
+logical#adj|Since it's raining, the [logical] choice is to stay inside.|비가 오니 실내에 있는 것이 타당한 선택이다.
+long-term#adj|Smoking can cause serious [long-term] health problems later in life.|흡연은 나중에 심각한 장기적 건강 문제를 일으킬 수 있다.
+loose#adj|This screw is [loose]; can you tighten it for me?|이 나사가 헐거워. 좀 조여 줄래?
+lord#n|In the Middle Ages, the [lord] owned the land and the farmers worked on it.|중세에는 영주가 땅을 소유하고 농민들이 그 땅에서 일했다.
+low#n|The temperature dropped to a [low] of minus ten degrees last night.|어젯밤 기온은 최저 영하 10도까지 떨어졌다.
+lower#v|Please [lower] your voice; the baby is sleeping.|아기가 자고 있으니 목소리를 낮춰 주세요.
+lung#n|Running every day has made my [lungs] stronger.|매일 달리기를 해서 폐가 더 튼튼해졌다.
+maintain#v|It's important to [maintain] a healthy weight as you get older.|나이가 들수록 건강한 체중을 유지하는 것이 중요하다.
+majority#n|The [majority] of students voted for a longer lunch break.|대다수의 학생이 점심시간 연장에 찬성표를 던졌다.
+make#n|What [make] is your car? Is it a Toyota?|네 차는 어느 회사 거야? 도요타야?
+map#v|Scientists used satellites to [map] the ocean floor.|과학자들은 위성을 이용해 해저 지도를 만들었다.
+mass#n|A large [mass] of ice broke off the glacier and fell into the sea.|거대한 얼음 덩어리가 빙하에서 떨어져 나와 바다로 떨어졌다.
+massive#adj|A [massive] wave destroyed hundreds of homes along the coast.|거대한 파도가 해안의 집 수백 채를 부수었다.
+master#n|He studied painting for years under a Japanese [master].|그는 일본의 대가 밑에서 수년간 그림을 배웠다.
+matching#adj|The twins wore [matching] red jackets at the party.|쌍둥이는 파티에 똑같은 빨간 재킷을 맞춰 입고 왔다.
+material#adj|Many people believe [material] things like money can't buy happiness.|많은 사람이 돈 같은 물질적인 것으로는 행복을 살 수 없다고 믿는다.
+maximum#adj|The [maximum] number of guests allowed in the hall is two hundred.|그 홀에 들어갈 수 있는 최대 손님 수는 200명이다.
+means#n|For many people, the bicycle is the cheapest [means] of transport.|많은 사람에게 자전거는 가장 싼 교통수단이다.
+measurement#n|The tailor took my [measurements] for a new suit.|재단사가 새 정장을 맞추려고 내 치수를 쟀다.
+medium#n|Television is still a powerful [medium] for advertising.|텔레비전은 여전히 강력한 광고 매체다.
+melt#v|The snow [melted] quickly when the sun came out.|해가 나오자 눈이 빠르게 녹았다.
+military#adj|Young men in that country must do two years of [military] service.|그 나라의 젊은 남성은 2년간 군 복무를 해야 한다.
+mineral#n|The mountains are rich in [minerals] like gold and copper.|그 산맥에는 금과 구리 같은 광물이 풍부하다.
+minimum#adj|The [minimum] age for driving a car here is eighteen.|이곳에서 차를 운전할 수 있는 최소 나이는 18세다.
+minister#n|The health [minister] announced new rules for hospitals.|보건부 장관이 병원에 관한 새 규정을 발표했다.
+minor#adj|Don't worry; it's only a [minor] problem that we can fix quickly.|걱정 마. 금방 고칠 수 있는 사소한 문제일 뿐이야.
+minority#n|Only a small [minority] of people voted against the plan.|소수의 사람만이 그 계획에 반대표를 던졌다.
+mission#n|The astronauts' [mission] is to repair the space station.|우주 비행사들의 임무는 우주 정거장을 수리하는 것이다.
+mistake#v|I [mistook] her for her sister because they look so alike.|두 사람이 너무 닮아서 그녀를 언니로 착각했다.
+mixed#adj|The film received [mixed] reviews; some loved it and others hated it.|그 영화는 엇갈린 평을 받았다. 어떤 사람은 좋아했고 어떤 사람은 싫어했다.
+modify#v|We had to [modify] our plans because of the bad weather.|악천후 때문에 우리는 계획을 수정해야 했다.
+moral#adj|Parents have a [moral] duty to teach their children right from wrong.|부모는 자녀에게 옳고 그름을 가르칠 도덕적 의무가 있다.
+motor#n|The fan stopped working because its [motor] burned out.|모터가 타 버려서 선풍기가 멈췄다.
+multiple#adj|The driver suffered [multiple] injuries, including a broken leg and arm.|운전자는 다리와 팔이 부러지는 등 여러 군데를 다쳤다.
+multiply#v|If you [multiply] seven by six, you get forty-two.|7에 6을 곱하면 42가 된다.
+mysterious#adj|A [mysterious] stranger left a letter at the door and disappeared.|정체를 알 수 없는 낯선 사람이 문 앞에 편지를 두고 사라졌다.
+narrow#v|The road [narrows] here, so only one car can pass at a time.|길이 여기서 좁아져서 한 번에 차 한 대만 지나갈 수 있다.
+neat#adj|Her desk is always [neat], with every pen in its place.|그녀의 책상은 펜 하나하나가 제자리에 있어 늘 깔끔하다.
+nerve#n|The injury damaged a [nerve] in his hand, so he can't feel his fingers.|부상으로 손의 신경이 손상되어 그는 손가락에 감각이 없다.
+nevertheless#adv|The weather was terrible; [nevertheless], we enjoyed the trip.|날씨는 끔찍했다. 그럼에도 불구하고 우리는 여행을 즐겼다.
+nightmare#n|The child woke up screaming after a [nightmare] about monsters.|아이는 괴물 악몽을 꾸고 비명을 지르며 깼다.
+notion#n|He rejected the [notion] that boys are naturally better at maths than girls.|그는 남자아이가 원래 여자아이보다 수학을 잘한다는 생각을 받아들이지 않았다.
+numerous#adj|He has visited Paris on [numerous] occasions, at least twenty times.|그는 파리를 수없이, 적어도 스무 번은 방문했다.
+obey#v|Drivers must [obey] the speed limit near schools.|운전자는 학교 근처에서 제한 속도를 지켜야 한다.
+object#v|Many residents [objected] to the plan to build a factory near their homes.|많은 주민이 집 근처에 공장을 짓는 계획에 반대했다.
+objective#n|Our main [objective] this year is to double our sales.|올해 우리의 주요 목표는 매출을 두 배로 늘리는 것이다.
+obligation#n|You are under no [obligation] to buy anything; just look around.|아무것도 사야 할 의무는 없으니 그냥 둘러보세요.
+observation#n|The patient was kept in hospital overnight for [observation].|환자는 관찰을 위해 하룻밤 병원에 머물렀다.
+observe#v|Scientists [observed] the birds for months to learn how they build nests.|과학자들은 새가 둥지를 짓는 방법을 알아내려고 몇 달 동안 새를 관찰했다.
+obtain#v|You must [obtain] a visa before you travel to that country.|그 나라로 여행하기 전에 비자를 받아야 한다.
+occasionally#adv|We usually cook at home, but [occasionally] we eat out.|우리는 보통 집에서 요리하지만 가끔 외식을 한다.
+offence#n|Driving without a licence is a serious [offence].|면허 없이 운전하는 것은 심각한 위법 행위다.
+offend#v|I hope I didn't [offend] you with my joke about your hair.|네 머리에 대한 내 농담 때문에 기분 상하지 않았으면 좋겠어.
+offensive#adj|Some viewers found the comedian's jokes [offensive] and walked out.|일부 관객은 코미디언의 농담이 불쾌해서 나가 버렸다.
+official#n|A government [official] refused to answer the reporters' questions.|한 정부 관계자는 기자들의 질문에 답하기를 거부했다.
+opening#n|Hundreds of people came to the [opening] of the new shopping centre.|새 쇼핑센터 개장식에 수백 명이 왔다.
+operate#v|Only trained staff are allowed to [operate] this machine.|훈련받은 직원만 이 기계를 작동할 수 있다.
+opponent#n|The boxer knocked down his [opponent] in the second round.|그 권투 선수는 2라운드에서 상대를 쓰러뜨렸다.
+oppose#v|Many teachers [oppose] the plan to make the school day longer.|많은 교사가 수업 시간을 늘리는 계획에 반대한다.
+opposed#adj|My parents were strongly [opposed] to my moving abroad alone.|부모님은 내가 혼자 해외로 이사하는 것에 강하게 반대하셨다.
+opposition#n|The new airport faced strong [opposition] from local people.|새 공항은 지역 주민들의 거센 반대에 부딪혔다.
+organ#n|The heart and the lungs are vital [organs] of the body.|심장과 폐는 몸의 중요한 장기다.
+origin#n|The [origin] of the word is Latin, not Greek.|그 단어의 기원은 그리스어가 아니라 라틴어다.
+otherwise#adv|Wear a coat; [otherwise], you'll catch a cold.|코트를 입어. 그렇지 않으면 감기에 걸릴 거야.
+outcome#n|Nobody can predict the [outcome] of the election yet.|아직 아무도 선거 결과를 예측할 수 없다.
+outer#adj|The [outer] layer of the cake is chocolate, and the inside is vanilla.|케이크의 바깥층은 초콜릿이고 안쪽은 바닐라다.
+outline#n|Write a short [outline] of your essay before you start the full draft.|전체 초안을 쓰기 전에 에세이의 짧은 개요를 써라.
+overall#adj|The [overall] cost of the holiday, including flights, was two thousand dollars.|항공료를 포함한 휴가 전체 비용은 2천 달러였다.
+owe#v|I still [owe] my brother twenty dollars from last week.|나는 아직 지난주에 형에게 빌린 20달러를 갚지 못했다.
+pace#n|He walked at a fast [pace] to catch the bus.|그는 버스를 타려고 빠른 걸음으로 걸었다.
+package#v|The cookies are [packaged] in small boxes for gifts.|쿠키는 선물용으로 작은 상자에 포장되어 있다.
+panel#n|A [panel] of experts will judge the science competition.|전문가 위원단이 과학 대회를 심사할 것이다.
+parliament#n|The new law was passed by [parliament] after a long debate.|새 법은 긴 토론 끝에 의회를 통과했다.
+participant#n|Each [participant] in the race received a free T-shirt.|경주의 참가자 모두 무료 티셔츠를 받았다.
+partly#adv|The accident was [partly] caused by the wet road.|그 사고는 부분적으로 젖은 도로 때문에 일어났다.
+passage#n|The teacher asked us to read a short [passage] from the novel.|선생님은 소설의 짧은 구절을 읽으라고 하셨다.
+patient#adj|Be [patient]; the doctor will see you in a few minutes.|조금만 참고 기다리세요. 의사 선생님이 몇 분 뒤에 진료하실 거예요.
+pension#n|After forty years of work, he now lives on his [pension].|40년 동안 일한 뒤 그는 이제 연금으로 생활한다.
+permanent#adj|After years of short contracts, she finally got a [permanent] job.|몇 년간 단기 계약을 한 끝에 그녀는 마침내 정규직을 얻었다.
+permit#v|Smoking is not [permitted] anywhere inside the building.|건물 안 어디에서도 흡연은 허용되지 않는다.
+perspective#n|Living abroad gave me a completely new [perspective] on my own country.|해외 생활은 내 나라를 보는 완전히 새로운 관점을 주었다.
+phase#n|The first [phase] of the project will be finished by March.|프로젝트의 첫 단계는 3월까지 끝날 것이다.
+phenomenon#n|The northern lights are a natural [phenomenon] seen near the poles.|오로라는 극지방 근처에서 볼 수 있는 자연 현상이다.
+philosophy#n|She studied [philosophy] and loves asking questions about the meaning of life.|그녀는 철학을 공부했고 삶의 의미에 대해 질문하기를 좋아한다.

@@ -205,11 +205,11 @@ export function Study({ onExit, onDecisions, newCount, quick }: { onExit: () => 
       if (ready.length > 1 && wrongRun.current >= 3) {
         idx = ready.reduce((a, b) => (b.q.card.fsrs.stability > a.q.card.fsrs.stability ? b : a)).i
         wrongRun.current = 0
-        cheer('숨 고르기: 조금 쉬운 카드 하나 갈게요')
+        cheer('숨 고르기: 조금 쉬운 카드를 하나 낼게요')
       } else if (ready.length > 1 && combo.current >= 6 && combo.current % 6 === 0 && challenged.current !== combo.current) {
         idx = ready.reduce((a, b) => (b.q.card.fsrs.difficulty > a.q.card.fsrs.difficulty ? b : a)).i
         challenged.current = combo.current
-        cheer('잘 나가요! 어려운 카드 하나 도전')
+        cheer('잘 풀리네요! 어려운 카드 하나 도전해요')
       }
     }
     const item = queue[idx]
@@ -501,7 +501,7 @@ function ExitSheet({ cards, intros, onSave, onDiscard, onStay }: { cards: number
         <p className="mb-2 text-sm text-muted-foreground">
           이번에 카드 {cards}장, 새 단어 {intros}개를 봤어요.
           <br />
-          {confirm ? '저장하지 않으면 이번에 답하고 고른 것이 모두 처음으로 돌아가요.' : '저장하면 다음에 남은 것부터 이어서 해요.'}
+          {confirm ? '저장하지 않으면 이번에 답하고 고른 게 모두 없던 일이 돼요.' : '저장하면 다음에 남은 것부터 이어서 해요.'}
         </p>
         {!confirm ? (
           <>
@@ -518,7 +518,7 @@ function ExitSheet({ cards, intros, onSave, onDiscard, onStay }: { cards: number
         ) : (
           <>
             <Button size="lg" className="bg-danger text-background" onClick={onDiscard}>
-              이번 학습 모두 취소하고 나가기
+              이번 학습 취소하고 나가기
             </Button>
             <Button size="lg" variant="ghost" onClick={() => setConfirm(false)}>
               돌아가기
@@ -614,7 +614,7 @@ function FeedbackView({ f, onNext, onSplit, showDiff = true }: { f: Feedback; on
   async function ask() {
     const ex = item.word.examples.length ? item.word.examples[item.card.fsrs.reps % item.word.examples.length] : undefined
     const how = await askClaude(buildQuestion(item.word, { sentence: item.card.skill === 'spelling' || result.asFill ? ex?.en : undefined, correct: result.correct }))
-    setAsked(how === 'copied' ? '질문을 복사했어요. Claude 앱에 붙여 넣어 보내 보세요.' : '')
+    setAsked(how === 'copied' ? '질문을 복사했어요. Claude 앱에 붙여 넣어 보내세요.' : '')
   }
 
   async function saveMnemonic() {
@@ -673,7 +673,7 @@ function FeedbackView({ f, onNext, onSplit, showDiff = true }: { f: Feedback; on
         )}
         {/* 왜 틀렸는지 그 자리에서: 이 단어·문장을 담은 질문을 Claude 로 (앱 안 AI·티켓 없음) */}
         <button className="flex items-center gap-1.5 self-start text-[13px] font-semibold text-muted-foreground" onClick={() => void ask()}>
-          <MessageCircleQuestion className="size-4" /> Claude 에게 묻기
+          <MessageCircleQuestion className="size-4" /> Claude에게 묻기
         </button>
         {asked && <p className="-mt-3 text-[13px] text-success">{lines(asked)}</p>}
         {f.leech && (

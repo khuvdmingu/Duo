@@ -72,7 +72,7 @@ const KNOW_HELP: Record<KnowKey, string> = {
   learned: '「외울게요」로 배워서 익힌 단어예요. 뜻 기억이 7일 넘게 버텼어요.',
   learning: '배우고 있는 단어예요. 뜻 기억이 7일을 넘기면 「익힘」이 돼요.',
   relearning: '「알아요」로 골랐지만 확인 카드에서 틀려서 다시 배우는 단어예요.',
-  new: '아직 학습에 나오지 않은 단어예요.',
+  new: '아직 학습에 안 나온 단어예요.',
   suspended: '학습과 목표 계산에서 뺀 단어예요.',
 }
 const KNOW_SHORT: Record<KnowKey, string> = { ...KNOW_LABEL, 'original-pending': '원래 앎 · 확인 전', relearning: '다시 배움' }
@@ -349,7 +349,7 @@ export function WordsScreen({ onExit }: { onExit: () => void }) {
             <div className="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto px-4 pb-4">
             <div className="flex flex-col gap-1">
               <h2 className="text-lg font-bold">필터</h2>
-              <p className="text-[13px] text-muted-foreground">{lines('한 무리에서 여러 개를 같이 고를 수 있어요. 무리끼리는 모두 맞는 단어만 보여요.')}</p>
+              <p className="text-[13px] text-muted-foreground">{lines('한 묶음 안에서는 여러 개를 같이 고를 수 있어요. 묶음끼리는 모두 맞는 단어만 보여요.')}</p>
             </div>
             <FilterGroup title="정렬">
               {SORTS.map((s) => (
@@ -501,7 +501,7 @@ function WordSheet({ word, card, onClose }: { word: Word; card?: CardRow; onClos
   async function revert() {
     const o = await originalOf(w.id)
     if (!o) {
-      setMsg('원본이 없는 단어예요 (직접 넣은 단어).')
+      setMsg('직접 넣은 단어라 원본이 없어요.')
       return
     }
     if (!window.confirm(`「${w.lemma}」의 뜻·예문을 원래대로 되돌릴까요?
@@ -668,9 +668,9 @@ function WordSheet({ word, card, onClose }: { word: Word; card?: CardRow; onClos
               </Button>
               <Button
                 variant="outline"
-                onClick={() => void askClaude(buildQuestion(w)).then((how) => setMsg(how === 'copied' ? '질문을 복사했어요. Claude 앱에 붙여 넣어 보내 보세요.' : ''))}
+                onClick={() => void askClaude(buildQuestion(w)).then((how) => setMsg(how === 'copied' ? '질문을 복사했어요. Claude 앱에 붙여 넣어 보내세요.' : ''))}
               >
-                Claude 에게 묻기
+                Claude에게 묻기
               </Button>
             </div>
             <div className="grid grid-cols-3 gap-2">
