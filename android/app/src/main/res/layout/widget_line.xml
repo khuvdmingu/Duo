@@ -39,7 +39,7 @@
             android:maxLines="1"
             android:text="Duo"
             android:textColor="#ECEEF2"
-            android:textSize="18sp"
+            android:textSize="20sp"
             android:textStyle="bold" />
 
         <TextView
@@ -65,7 +65,7 @@
             android:maxLines="1"
             android:text="눌러서 뜻 보기"
             android:textColor="#8C9EFF"
-            android:textSize="13sp" />
+            android:textSize="14sp" />
     </LinearLayout>
 
     <TextView

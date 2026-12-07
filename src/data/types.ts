@@ -178,6 +178,9 @@ export interface Settings {
   /** 배경음악: 자동(낮·밤) · 낮 곡 · 밤 곡 · 끄기, 크기 0~1 */
   bgm?: 'auto' | 'day' | 'night' | 'off'
   bgmVolume?: number
+  /** 배경음악을 끄기 전 방식 (켜고 끄기 단추로 다시 켤 때) · 마지막으로 켜고 끈 때 (위젯과 맞추기) */
+  bgmPrev?: 'auto' | 'day' | 'night'
+  bgmAt?: number
   /** 학습 화면 「소리 끄기」: 효과음·자동 발음 끔 */
   muted?: boolean
   /** 연속 학습 목표 일수 (말해보카 연속 학습 목표). 없으면 30 */

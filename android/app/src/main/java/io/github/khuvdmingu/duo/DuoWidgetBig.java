@@ -17,6 +17,11 @@ public class DuoWidgetBig extends AppWidgetProvider {
         for (int id : ids) render(c, m, id);
     }
 
+    @Override
+    public void onAppWidgetOptionsChanged(Context c, AppWidgetManager m, int id, android.os.Bundle o) {
+        render(c, m, id); // 크기를 바꾸면 다시 맞춘다
+    }
+
     static void render(Context c, AppWidgetManager m, int id) {
         JSONObject d = WidgetData.load(c);
         RemoteViews v = new RemoteViews(c.getPackageName(), R.layout.widget_big);
@@ -38,6 +43,27 @@ public class DuoWidgetBig extends AppWidgetProvider {
         v.setOnClickPendingIntent(R.id.w_wordbox, WidgetData.tap(c));
         v.setOnClickPendingIntent(R.id.w_quick, WidgetData.openScreen(c, "quick"));
         v.setOnClickPendingIntent(R.id.w_start, WidgetData.openScreen(c, "study"));
+        fit(v, WidgetData.size(m, id, 340, 420));
         m.updateAppWidget(id, v);
+    }
+
+    /** 크기에 맞추기: 4x4 (약 340×420dp) 기준. 낮아지면 예문 → 캐릭터·응원 → 오늘 할 일 순으로 숨긴다 */
+    static void fit(RemoteViews v, float[] s) {
+        float k = WidgetData.scale(s, 340, 420, 0.85f, 1.3f);
+        float h = s[1];
+        WidgetData.sp(v, R.id.w_streak, 16 * k);
+        WidgetData.sp(v, R.id.w_rank, 12 * k);
+        WidgetData.sp(v, R.id.w_cheer, 17 * k);
+        WidgetData.sp(v, R.id.w_due, 13 * k);
+        WidgetData.sp(v, R.id.w_new, 13 * k);
+        WidgetData.sp(v, R.id.w_lemma, 26 * k);
+        WidgetData.sp(v, R.id.w_meaning, 15 * k);
+        WidgetData.sp(v, R.id.w_example, 13 * k);
+        WidgetData.sp(v, R.id.w_start_label, 14 * k);
+        WidgetData.show(v, R.id.w_example, h >= 400);
+        WidgetData.maxLines(v, R.id.w_example, h >= 480 ? 3 : 2);
+        WidgetData.show(v, R.id.w_hero, h >= 330);
+        WidgetData.show(v, R.id.w_today, h >= 260);
+        WidgetData.characterBox(v, 104 * k, 84 * k);
     }
 }

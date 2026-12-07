@@ -39,12 +39,32 @@ public class DuoWidgetWord extends AppWidgetProvider {
         WidgetData.refreshAll(c);
     }
 
+    @Override
+    public void onAppWidgetOptionsChanged(Context c, AppWidgetManager m, int id, android.os.Bundle o) {
+        render(c, m, id); // 크기를 바꾸면 다시 맞춘다
+    }
+
     static void render(Context c, AppWidgetManager m, int id) {
         JSONObject d = WidgetData.load(c);
         RemoteViews v = new RemoteViews(c.getPackageName(), R.layout.widget_word);
         fill(c, v, d);
         v.setOnClickPendingIntent(R.id.w_reading, WidgetData.openScreen(c, "reading"));
+        fit(v, WidgetData.size(m, id, 340, 190));
         m.updateAppWidget(id, v);
+    }
+
+    /** 크기에 맞추기: 4x2 (약 340×190dp) 기준 */
+    static void fit(RemoteViews v, float[] s) {
+        float k = WidgetData.scale(s, 340, 190, 0.8f, 1.35f);
+        WidgetData.sp(v, R.id.w_streak, 16 * k);
+        WidgetData.sp(v, R.id.w_best, 12 * k);
+        WidgetData.sp(v, R.id.w_lemma, 30 * k);
+        WidgetData.sp(v, R.id.w_pos, 12 * k);
+        WidgetData.sp(v, R.id.w_meaning, 16 * k);
+        WidgetData.show(v, R.id.w_best, s[0] >= 320);
+        WidgetData.maxLines(v, R.id.w_meaning, s[1] >= 170 ? 2 : 1);
+        WidgetData.characterBox(v, 68 * k, 56 * k);
+        if (s[0] < 260) WidgetData.hideCharacter(v);
     }
 
     /** 4x2·4x3 같이: 캐릭터·단어·연속 학습·학습 단추·듣기 단추 */

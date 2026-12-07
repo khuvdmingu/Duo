@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  큰 위젯 「키위 대시보드」 (4x5): 연속·등급 / 걷는 키위 + 응원 / 오늘 할 일 막대 / 오늘의 단어(뜻·예문) / 단추
+  큰 위젯 「키위 대시보드」 (기본 4x4, 4x3~4x5로 늘이고 줄임. 12/7): 연속·등급 / 걷는 키위 + 응원 / 오늘 할 일 막대 / 오늘의 단어(뜻·예문) / 단추
   안쪽 여백 20dp, 칸 사이 12dp
 -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
@@ -22,19 +22,16 @@
         android:gravity="center_vertical"
         android:orientation="horizontal">
 
+        <!-- 12/7: 빈칸용 <View> 는 홈 위젯에서 못 쓰는 부품이라 위젯 전체가 안 그려졌다 → 연속 글을 weight 로 늘린다 -->
         <TextView
             android:id="@+id/w_streak"
-            android:layout_width="wrap_content"
+            android:layout_width="0dp"
+            android:layout_weight="1"
             android:layout_height="wrap_content"
             android:text="🔥 0일"
             android:textColor="#F0B25A"
             android:textSize="16sp"
             android:textStyle="bold" />
-
-        <View
-            android:layout_width="0dp"
-            android:layout_height="1dp"
-            android:layout_weight="1" />
 
         <ImageView
             android:layout_width="14dp"
@@ -56,8 +53,9 @@
             android:textStyle="bold" />
     </LinearLayout>
 
-    <!-- 키위 + 응원 -->
+    <!-- 키위 + 응원 (낮으면 숨김) -->
     <LinearLayout
+        android:id="@+id/w_hero"
         android:layout_width="match_parent"
         android:layout_height="0dp"
         android:layout_weight="1"
@@ -88,8 +86,9 @@
             android:textStyle="bold" />
     </LinearLayout>
 
-    <!-- 오늘 할 일 -->
+    <!-- 오늘 할 일 (아주 낮으면 숨김) -->
     <LinearLayout
+        android:id="@+id/w_today"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:background="@drawable/widget_card"
