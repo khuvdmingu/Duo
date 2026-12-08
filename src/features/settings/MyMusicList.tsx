@@ -16,13 +16,15 @@ const MOOD_LABEL = { both: '낮·밤', day: '낮', night: '밤' } as const
 const mb = (n: number) => `${(n / 1024 / 1024).toFixed(1)}MB`
 const pill = 'h-8 shrink-0 rounded-full border px-2 text-[12px] active:bg-muted'
 
-export function MyMusicList({ mine, skip, onChange, row }: { mine: MyMusic[]; skip: string[]; onChange: (skip: string[]) => void; row: Row }) {
+export function MyMusicList({ mine, skip, onChange, row, anyMood = false }: { mine: MyMusic[]; skip: string[]; onChange: (skip: string[]) => void; row: Row; anyMood?: boolean }) {
   const { albums, singles } = myMusicGroups(mine)
   const [open, setOpen] = useState<string | null>(null)
 
-  // 이 곡들을 다 끄면 낮이나 밤에 틀 곡이 하나도 안 남나
+  // 이 곡들을 다 끄면 낮이나 밤에 틀 곡이 하나도 안 남나 (직접 고르기 anyMood 면 낮밤 상관없이 하나라도)
   const wouldEmpty = (ids: string[]) =>
-    (['day', 'night'] as const).some(
+    anyMood
+      ? BGM_TRACKS.filter((t) => !skip.includes(t.id)).length + mine.filter((m) => !ids.includes(m.id) && !skip.includes(m.id)).length === 0
+      : (['day', 'night'] as const).some(
       (md) =>
         BGM_TRACKS.filter((t) => t.mood === md && !skip.includes(t.id)).length +
           mine.filter((m) => (m.mood === md || m.mood === 'both') && !ids.includes(m.id) && !skip.includes(m.id)).length ===

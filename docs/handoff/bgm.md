@@ -25,7 +25,11 @@
 | `src/lib/audioTags.ts` (새) | ogg(OpusTags·vorbis 주석) 앞 64KB 에서 제목·묶음·곡 번호·DUO_LUFS·DUO_MOOD 읽기 |
 | `src/lib/myMusic.ts` | `MyMusic` 에 `album?`·`track?` 추가. 넣을 때 태그를 읽어 이름·묶음을 정하고, DUO_LUFS 가 있으면 소리 크기 재기를 건너뜀(빨라짐). 같은 곡(묶음·이름·크기) 다시 넣으면 건너뜀(`dup`). 파일 이름 번호 차례로 넣음. 같은 묶음은 이미 넣은 곡의 낮/밤을 따라가고, 처음이면 태그 DUO_MOOD 를 따름. `removeMyMusic`·`setMyMusicMood` 가 id 배열도 받음. `myMusicGroups()` 새로 |
 | `src/features/settings/MyMusicList.tsx` (새) | 내 음악 목록. 묶음은 한 줄(💿 이름·곡 수·크기, 낮·밤 전체, 지우기 전체, 전체 켬/끔 — 일부만 켜졌으면 가운데 줄), 눌러 펼치면 곡마다 ▶·낮밤·켬/끔. 묶음 없는 곡은 예전 그대로 |
-| `src/features/settings/SettingsScreen.tsx` | **작게 고침**: import 두 줄, BgmPicker 안 `mine.map(...)` 블록(약 28줄)을 `<MyMusicList … />` 한 줄로, `MOOD_NEXT`·`MOOD_LABEL` 상수 두 줄 뺌, 넣기 결과 문구에 「이미 있는 N곡은 건너뜀」, 빈 목록 안내에 「40MB가 넘는 긴 모음은 PC에서 곡마다 잘라서 넣어요」 |
+| `src/lib/bgm.ts` | 틀 곡 방식에 **직접 고르기(`pick`)** 추가. `bgmPoolFor({mode, skip, pick, hour})` 하나로 앱 배경음악과 듣기 모드 서비스가 같은 목록을 씀. `bgmAllIds()`·`moodAt()`. 직접 고르기는 시간·뺀 곡 무시, 고른 곡이 다 없어지면 시간대 자동으로. 곡을 빼면 지금 곡이 목록 밖일 때 바로 다음 곡 |
+| `src/data/types.ts` | **작게 고침(3줄)**: `bgm` 에 `'pick'`, `bgmPrev` 에 `'pick'`, 새 `bgmPick?: string[]` |
+| `src/lib/audioSettings.ts` | bgmConfigure 에 `pick: s.bgmPick` 넘김 |
+| `src/features/listen/listenPlan.ts` | `bgmForPlayer()` 가 `bgmPoolFor` 를 씀 (직접 고르기도 듣기 모드에 반영) |
+| `src/features/settings/SettingsScreen.tsx` | (12/8 둘째) 배경음악 단추를 [자동][낮 곡][밤 곡][끄기] → **[시간대 자동][직접 고르기][끄기]** 로, 아래 한 줄 설명(지금 낮/밤 곡 · 체크한 곡만). 처음 직접 고르기로 바꾸면 지금 켜 둔 곡으로 시작. BgmPicker 가 `mode·skip·pick·onSkip·onPick` 을 받아, 직접 고르기면 「고르지 않은 곡 = 뺀 곡」으로 바꿔 같은 목록 화면을 씀. 직접 고르기 중 넣은 곡은 바로 고른 곡에. 예전 「낮 곡」「밤 곡」 설정은 그대로 돌고 화면엔 시간대 자동 칸에 불이 들어옴. (첫 판) 작게 고침: import 두 줄, BgmPicker 안 `mine.map(...)` 블록(약 28줄)을 `<MyMusicList … />` 한 줄로, `MOOD_NEXT`·`MOOD_LABEL` 상수 두 줄 뺌, 넣기 결과 문구에 「이미 있는 N곡은 건너뜀」, 빈 목록 안내에 「40MB가 넘는 긴 모음은 PC에서 곡마다 잘라서 넣어요」 |
 
 `types.ts`·`KiwiStage.tsx`·`Home.tsx`·`changelog.ts` 는 안 건드렸어요. 설정(Settings) 키도 새로 안 만들었어요 (묶음 정보는 KV `myMusic` 목록 안에 들어감 → 백업에도 같이 들어감).
 
@@ -51,12 +55,16 @@ $node = "C:/Users/TOOT/.cache/codex-runtimes/codex-primary-runtime/dependencies/
 - 결과 파일 소리 크기를 ffmpeg ebur128 로 다시 잼: 원래 -43.3 ~ -26.1 LUFS 였던 곡이 모두 **-16.0 LUFS**
 - 태그가 파일 안에 `title=…|album=…|TRACKNUMBER=1/3|DUO_LUFS=-16` 로 들어간 것 확인
 - `tsc -b` 통과
+- 곡 목록 계산 `bgmPoolFor` 를 Node 24 로 lib/bgm.ts 를 바로 불러 시험: 낮 10시·밤 23시·새벽 5시(밤), 뺀 곡, 직접 고르기(밤에도 낮 곡, 지운 곡 빠짐, skip 무시), 고른 곡 없으면 시간대 자동, 예전 night 설정 — 모두 통과
 - 실제 파일(메이플 브금 모음 m4a 3:01:50, 129kbps): 구간 66개로 잘림, 149MB(곡마다 1~6MB), 약 8분
 - 앱 태그 읽기 `readAudioTags` 를 Node 24(TS 바로 실행)로 66곡에 돌려 66/66 제목·묶음·번호·-16 확인
   - 처음 판엔 `p += u32()` 가 p 를 먼저 읽어 4바이트 어긋나 **태그를 하나도 못 읽던 버그**가 있었음 → 고침
 - 묶기: 66곡 특징 재기 약 2분 40초, k=5 (실루엣 0.17 — 곡들이 뚜렷이 갈리진 않음). 장조/단조는 나란한조(F 장조↔D 단조)를 헷갈리기 쉬워, 밝은 곡 몇 개가 밤 묶음에 들어감 → 앱에서 곡마다 낮밤을 바꿀 수 있게 함
 
 ## 사용자 결정·지금 상태 (12/8)
+
+- 사용자: 「음악은 내가 선택하는 거랑 시간대에 따라 자동으로 하는 옵션을 넣자」 → 시간대 자동 · 직접 고르기 · 끄기. 직접 고르기의 고른 목록(bgmPick)은 시간대 자동의 뺀 목록(bgmSkip)과 따로 저장.
+- 사용자 질문 「듣기 모드일 때도 음악 듣고 싶은데 소리 조절해야 하나」 → 이미 나옴(설정 크기 그대로, 읽는 동안 40% 로 줄임, ListenService.duck). 듣기 모드 전용 크기는 안 만듦(제안만).
 
 - 사용자가 메이플 브금 모음(유튜브, m4a)을 `work/Duo/ref/music_m.m4a` 에 받아 둠. `ref/` 는 저장소 `.git/info/exclude` 에 넣어 git 에 안 잡히게 함(이 PC 에서만, 저장소 변경 없음). **통합 세션도 `ref/` 를 커밋하지 말 것**.
 - 구간 목록: `work/duo-assets/my-music/메이플 브금 구간.txt` (66곡).
@@ -71,6 +79,8 @@ $node = "C:/Users/TOOT/.cache/codex-runtimes/codex-primary-runtime/dependencies/
   - 설정 → 소리 → 배경음악 → 곡 고르기 → 「+ 음악 파일 넣기」로 자른 .ogg 여러 개 → 💿 묶음 한 줄로 모이는지, 곡 번호 차례인지
   - 묶음 줄 누르면 펼쳐지고 곡마다 ▶ 미리 듣기·체크가 되는지, 묶음 체크(전체 켬/끔·일부면 가운데 줄), 낮·밤 전체 바꾸기, 지우기(확인 창)
   - 같은 파일을 다시 넣으면 「이미 있는 N곡은 건너뜀」
+  - [시간대 자동][직접 고르기][끄기] 단추와 아래 설명 줄, 직접 고르기로 바꿨을 때 체크 상태(지금 켜 둔 곡 그대로), 체크를 풀면 지금 곡이 바로 넘어가는지, 마지막 한 곡은 못 끄는지
+  - 듣기 모드에서 직접 고르기 곡이 나오는지 (폰)
   - 태그 없는 mp3 하나 넣으면 예전처럼 한 줄(낮·밤·지우기)로 나오는지
   - 시험 곡 만들기: `scripts/music-split.mjs` 에 아무 음악 파일을 `--every 1m` 으로 주면 묶음 곡이 나옴
 - 실제 폰(APK)에서 여러 파일 한꺼번에 고르기·넣기 속도 (안드로이드 파일 고르는 창의 여러 개 고르기는 길게 눌러 고름)
@@ -81,6 +91,7 @@ $node = "C:/Users/TOOT/.cache/codex-runtimes/codex-primary-runtime/dependencies/
 
 - 긴 배경음악 모음도 넣을 수 있어요. PC에서 곡마다 잘라 넣으면 「내 음악」에 묶음으로 모여요. 묶음째 켜고 끄고, 낮·밤을 정하고, 지울 수 있어요.
 - 비슷한 분위기끼리 미리 묶어 둔 곡은 넣자마자 낮·밤이 맞춰져요. 묶음을 펼치면 곡마다 낮·밤을 바꿀 수 있어요.
+- 배경음악을 「시간대 자동」과 「직접 고르기」 중에 골라요. 직접 고르기는 체크한 곡만 시간과 상관없이 틀어요. 듣기 모드도 같아요.
 - 같은 곡을 다시 넣으면 건너뛰어요.
 
 ## 미리보기 주의
