@@ -342,24 +342,44 @@ export function SettingsScreen({ onExit, onGuide, start }: { onExit: () => void;
             </div>
           )}
         </Field>
-        <Field icon={CloudSun} label="무대 날씨" hint="홈 캐릭터 무대에 비·눈·바람을 보여 줘요. 「실시간」은 고른 도시의 지금 날씨예요(내 위치는 보내지 않아요). 「계절에 맞게」는 겨울엔 눈, 여름엔 비, 봄·가을엔 바람이 자주 오도록 날마다 골라요.">
-          <div className="flex gap-2">
+        <Field icon={CloudSun} label="무대 날씨" hint="홈 캐릭터 무대에 비·눈·바람을 보여 줘요. 「실시간」은 고른 도시의 지금 날씨예요(내 위치는 보내지 않아요). 「계절에 맞게」는 늘 계절 날씨예요: 겨울엔 눈, 여름엔 비, 봄·가을엔 바람(2시간마다 조금씩 바뀌어요). 「직접 고르기」는 고른 날씨 그대로예요.">
+          <div className="grid grid-cols-4 gap-2">
             {(
               [
                 ['live', '실시간'],
                 ['random', '계절에 맞게'],
+                ['pick', '직접 고르기'],
                 ['off', '끄기'],
               ] as const
             ).map(([v, label]) => (
               <button
                 key={v}
                 onClick={() => update({ weatherMode: v })}
-                className={cn('h-10 flex-1 rounded-md border text-sm font-semibold', (s.weatherMode ?? 'live') === v ? 'border-primary bg-secondary text-secondary-foreground' : 'text-muted-foreground')}
+                className={cn('h-10 rounded-md border px-1 text-[13px] font-semibold', (s.weatherMode ?? 'live') === v ? 'border-primary bg-secondary text-secondary-foreground' : 'text-muted-foreground')}
               >
                 {label}
               </button>
             ))}
           </div>
+          {s.weatherMode === 'pick' && (
+            <div className="flex gap-2">
+              {(
+                [
+                  ['snow', '❄️ 눈'],
+                  ['rain', '🌧️ 비'],
+                  ['wind', '🍃 바람'],
+                ] as const
+              ).map(([v, label]) => (
+                <button
+                  key={v}
+                  onClick={() => update({ weatherPick: v })}
+                  className={cn('h-10 flex-1 rounded-md border text-sm font-semibold', (s.weatherPick ?? 'snow') === v ? 'border-primary bg-secondary text-secondary-foreground' : 'text-muted-foreground')}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+          )}
           {(s.weatherMode ?? 'live') === 'live' && (
             <select value={s.weatherCity ?? '서울'} onChange={(e) => update({ weatherCity: e.target.value })} className="h-11 rounded-md border bg-card pl-4 text-sm" aria-label="날씨 도시">
               {Object.keys(CITIES).map((c) => (

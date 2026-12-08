@@ -61,14 +61,15 @@ export function todayWeather(d = new Date()): KiwiWeather {
   // 시험용: 주소 뒤에 ?weather=rain|snow|wind|clear
   const forced = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('weather') : null
   if (forced === 'rain' || forced === 'snow' || forced === 'wind' || forced === 'clear') return forced
-  const day = Math.floor((d.getTime() - d.getTimezoneOffset() * 60_000) / 86_400_000)
-  const r = rnd(day * 7 + 3)
+  // 12/9: 「계절에 맞게」인데 하루 종일 맑음이 뽑혀 아무것도 안 나오던 것을 고침.
+  // 맑음 없이 늘 계절 날씨를 내고, 2시간마다 둘 중 하나로 바꾼다 (겨울 눈 75% · 봄 꽃바람 70% · 여름 비 70% · 가을 낙엽 바람 75%)
+  const block = Math.floor((d.getTime() - d.getTimezoneOffset() * 60_000) / 7_200_000)
+  const r = rnd(block * 7 + 3)
   const m = d.getMonth() + 1
-  // 계절다운 날씨가 자주 (12/7): 겨울 눈 60%, 봄 꽃바람 40%, 여름 장마·소나기 50%, 가을 낙엽 바람 45%
-  if (m === 12 || m <= 2) return r < 0.6 ? 'snow' : r < 0.7 ? 'wind' : 'clear'
-  if (m <= 5) return r < 0.4 ? 'wind' : r < 0.55 ? 'rain' : 'clear'
-  if (m <= 8) return r < 0.5 ? 'rain' : r < 0.6 ? 'wind' : 'clear'
-  return r < 0.45 ? 'wind' : r < 0.6 ? 'rain' : 'clear'
+  if (m === 12 || m <= 2) return r < 0.75 ? 'snow' : 'wind'
+  if (m <= 5) return r < 0.7 ? 'wind' : 'rain'
+  if (m <= 8) return r < 0.7 ? 'rain' : 'wind'
+  return r < 0.75 ? 'wind' : 'rain'
 }
 export const WEATHER_KO: Record<KiwiWeather, string> = { clear: '맑음', rain: '비', snow: '눈', wind: '바람' }
 const HIP: [number, number] = [0.02, -0.15]

@@ -4,7 +4,8 @@ import type { Settings } from '@/data/types'
 /*
  * 홈 무대 날씨.
  * - live: 고른 도시의 지금 날씨 (Open-Meteo, 키 없는 무료 API). 기기 위치는 보내지 않고 도시 좌표만 쓴다.
- * - random(「계절에 맞게」): 날마다 계절다운 날씨 (겨울 눈, 여름 비, 봄·가을 바람이 잦게, 인터넷 없이)
+ * - random(「계절에 맞게」): 늘 계절 날씨 (겨울 눈, 여름 비, 봄·가을 바람. 2시간마다 둘 중 하나, 인터넷 없이)
+ * - pick(「직접 고르기」, 12/9): 고른 날씨(눈 · 비 · 바람) 그대로
  * - off: 날씨 효과 없음
  * 30분 동안은 받아 둔 값을 쓰고, 못 받으면 random 으로.
  */
@@ -69,12 +70,13 @@ async function fetchLive(city: string): Promise<KiwiWeather | null> {
 }
 
 /** 지금 무대에 쓸 날씨 */
-export async function stageWeather(s: Pick<Settings, 'weatherMode' | 'weatherCity'>): Promise<StageWeather> {
+export async function stageWeather(s: Pick<Settings, 'weatherMode' | 'weatherCity' | 'weatherPick'>): Promise<StageWeather> {
   const mode = s.weatherMode ?? 'live'
   // 시험용: 주소 뒤 ?weather=rain|snow|wind|clear
   const forced = new URLSearchParams(location.search).get('weather')
   if (forced === 'rain' || forced === 'snow' || forced === 'wind' || forced === 'clear') return { weather: forced, label: `시험 날씨 · ${KO[forced]}` }
   if (mode === 'off') return { weather: 'clear', label: '' }
+  if (mode === 'pick') return { weather: s.weatherPick ?? 'snow', label: '' }
   if (mode === 'live') {
     const city = s.weatherCity ?? '서울'
     const w = await fetchLive(city)

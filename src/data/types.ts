@@ -171,9 +171,10 @@ export interface Settings {
   plantSeason?: 'auto' | 'none'
   /** 홈 친구 수: auto = 공부할수록 1→2→3, 숫자면 늘 그만큼 */
   friends?: 'auto' | 1 | 2 | 3
-  /** 홈 무대 날씨: live = 고른 도시의 지금 날씨(Open-Meteo) · random = 날마다 무작위 · off */
-  /** random = 「계절에 맞게」 (예전 이름 그대로 둠) */
-  weatherMode?: 'live' | 'random' | 'off'
+  /** 홈 무대 날씨: live = 고른 도시의 지금 날씨(Open-Meteo) · random = 「계절에 맞게」(예전 이름 그대로 둠) · pick = 직접 고르기(12/9) · off */
+  weatherMode?: 'live' | 'random' | 'pick' | 'off'
+  /** 직접 고른 무대 날씨 (weatherMode pick) */
+  weatherPick?: 'snow' | 'rain' | 'wind'
   /** 실시간 날씨 도시 (lib/weather.ts CITIES) */
   weatherCity?: string
   /** 학습 중 떠 있는 친구: 위치(위 가운데 · 오른쪽 위 · 왼쪽 아래 · 끄기)와 나오는 때(늘 · 반응할 때만) */
