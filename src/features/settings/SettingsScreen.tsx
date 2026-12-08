@@ -22,7 +22,7 @@ import { CHARACTER_NAME, PARTY_MAX, cacheCharacter, cacheParty, drawClawd, party
 import { drawPlant, plantCells } from '@/components/plant'
 import { plantNow } from '@/srs/plant'
 import { CITIES } from '@/lib/weather'
-import { bgmConfigure, bgmNext, bgmNow, onBgmChange } from '@/lib/bgm'
+import { BGM_TRACKS, bgmConfigure, bgmCurrent, bgmNext, bgmNow, bgmPlay, onBgmChange } from '@/lib/bgm'
 import { APP_ICONS, appIconSupported, patchWidget, setAppIcon } from '@/native/widget'
 import { PACK_KINDS, PACK_LABEL, downloadPacks, packManifest, packStatus, packSupported, removePacks, type PackKind, type PackManifest } from '@/native/audioPack'
 import { Progress } from '@/components/ui/progress'
@@ -490,6 +490,13 @@ export function SettingsScreen({ onExit, onGuide }: { onExit: () => void; onGuid
                 aria-label="배경음악 크기"
               />
               <BgmNow />
+              <BgmPicker
+                skip={s.bgmSkip ?? []}
+                onChange={(skip) => {
+                  update({ bgmSkip: skip })
+                  bgmConfigure({ skip })
+                }}
+              />
             </>
           )}
         </Field>
@@ -795,6 +802,69 @@ function BgmNow() {
       <button className="shrink-0 rounded-full border px-3 py-1 font-semibold active:bg-muted" onClick={() => bgmNext()}>
         다음 곡
       </button>
+    </div>
+  )
+}
+
+/** 곡 고르기 (12/8): 곡마다 ▶ 로 미리 듣고, 끈 곡은 배경음악·듣기 모드에서 빠진다 */
+function BgmPicker({ skip, onChange }: { skip: string[]; onChange: (skip: string[]) => void }) {
+  const [open, setOpen] = useState(false)
+  const [, setTick] = useState(0)
+  useEffect(() => onBgmChange(() => setTick((n) => n + 1)), [])
+  const cur = bgmCurrent()
+  const onCount = BGM_TRACKS.filter((t) => !skip.includes(t.id)).length
+  const group = (mood: 'day' | 'night') => {
+    const ts = BGM_TRACKS.filter((t) => t.mood === mood)
+    const left = ts.filter((t) => !skip.includes(t.id)).length
+    return (
+      <div className="flex flex-col gap-1">
+        <span className="text-[12px] font-semibold text-muted-foreground">{mood === 'day' ? '낮 곡 (6~21시)' : '밤 곡'}</span>
+        {ts.map((t) => {
+          const on = !skip.includes(t.id)
+          const [place, inst] = t.title.split(' · ')
+          return (
+            <div key={t.id} className={cn('flex items-center gap-2 rounded-md border px-2 py-1.5', !on && 'opacity-50')}>
+              <button
+                className={cn('flex size-8 shrink-0 items-center justify-center rounded-full border text-[12px] active:bg-muted', cur === t.id && 'border-primary text-primary')}
+                aria-label={`${place} 미리 듣기`}
+                onClick={() => bgmPlay(t.id)}
+              >
+                {cur === t.id ? '♪' : '▶'}
+              </button>
+              <span className="flex min-w-0 flex-1 flex-col leading-tight">
+                <span className="truncate text-[13px] font-semibold">{place}</span>
+                <span className="truncate text-[12px] text-muted-foreground">{inst}</span>
+              </span>
+              <input
+                type="checkbox"
+                className="size-5 shrink-0 accent-[var(--primary)]"
+                checked={on}
+                // 그 무리의 마지막 한 곡은 끌 수 없다 (다 끄면 틀 곡이 없다)
+                disabled={on && left <= 1}
+                aria-label={`${place} 틀기`}
+                onChange={(e) => onChange(e.target.checked ? skip.filter((x) => x !== t.id) : [...skip, t.id])}
+              />
+            </div>
+          )
+        })}
+      </div>
+    )
+  }
+  return (
+    <div className="flex flex-col gap-2">
+      <button className="flex h-9 items-center justify-between rounded-md border px-3 text-[13px] font-semibold active:bg-muted" onClick={() => setOpen((o) => !o)}>
+        <span>곡 고르기</span>
+        <span className="text-muted-foreground">
+          {onCount} / {BGM_TRACKS.length}곡 켬 {open ? '▴' : '▾'}
+        </span>
+      </button>
+      {open && (
+        <div className="flex flex-col gap-3">
+          <p className="text-[12px] leading-5 text-muted-foreground">▶ 로 미리 듣고, 마음에 안 드는 곡은 체크를 풀어요. 듣기 모드 배경음악도 같이 바뀌어요.</p>
+          {group('day')}
+          {group('night')}
+        </div>
+      )}
     </div>
   )
 }
