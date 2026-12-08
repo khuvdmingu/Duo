@@ -2,9 +2,10 @@
  * 음악 파일 태그 읽기 (12/8): ogg(opus·vorbis) 안의 제목·묶음·곡 번호
  * - scripts/music-split.mjs 가 자른 곡에는 title·album·TRACKNUMBER 와 DUO_LUFS(맞춘 소리 크기)가 들어 있다
  * - scripts/music-cluster.mjs 로 묶으면 album 이 「모음 · 묶음 이름」이 되고 DUO_MOOD(day|night|both)가 붙는다
+ * - scripts/music-place.mjs 로 장소(맵)를 적으면 DUO_PLACE 가 붙는다 (내 음악 [맵별] 보기)
  * - 파일 앞부분만 본다. 못 읽으면 빈 값 (mp3·m4a 는 파일 이름을 그대로 쓴다)
  */
-export type AudioTags = { title?: string; album?: string; track?: number; lufs?: number; mood?: 'both' | 'day' | 'night' }
+export type AudioTags = { title?: string; album?: string; track?: number; lufs?: number; mood?: 'both' | 'day' | 'night'; place?: string }
 
 const MAGIC = [
   [0x4f, 0x70, 0x75, 0x73, 0x54, 0x61, 0x67, 0x73], // OpusTags
@@ -53,6 +54,7 @@ export function readAudioTags(buf: ArrayBuffer): AudioTags {
       album: tags.ALBUM || undefined,
       track: Number.isFinite(track) && track > 0 ? track : undefined,
       lufs: tags.DUO_LUFS && Number.isFinite(lufs) ? lufs : undefined,
+      place: tags.DUO_PLACE?.trim() || undefined,
       mood: tags.DUO_MOOD === 'day' || tags.DUO_MOOD === 'night' || tags.DUO_MOOD === 'both' ? tags.DUO_MOOD : undefined,
     }
   } catch {

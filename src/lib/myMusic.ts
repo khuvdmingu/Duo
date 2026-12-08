@@ -28,6 +28,8 @@ export type MyMusic = {
   album?: string
   /** 묶음 안 차례 */
   track?: number
+  /** 장소(맵) — 태그 DUO_PLACE. 내 음악 [맵별] 보기에서 이걸로 묶는다 */
+  place?: string
 }
 
 const native = () => Capacitor.getPlatform() === 'android'
@@ -170,7 +172,7 @@ export async function addMyMusic(picked: File[], onStep?: (i: number, n: number)
       const ext = extOf(f)
       if (native()) await Filesystem.writeFile({ path: `${DIR}/${id}.${ext}`, data: toBase64(buf), directory: Directory.Data, recursive: true })
       else await files().put({ id, blob: new Blob([buf], { type: f.type || 'audio/mpeg' }) })
-      const m: MyMusic = { id, name, mood: 'both', ext, size: f.size, gain, at: Date.now(), ...(tags.album ? { album: tags.album, track: tags.track } : {}) }
+      const m: MyMusic = { id, name, mood: 'both', ext, size: f.size, gain, at: Date.now(), ...(tags.album ? { album: tags.album, track: tags.track } : {}), ...(tags.place ? { place: tags.place } : {}) }
       // 같은 묶음을 이미 낮/밤으로 정해 뒀으면 그대로 따르고, 아니면 태그(music-cluster.mjs 가 정한 낮밤)를 따른다
       const sib = tags.album ? list.find((x) => x.album === tags.album) : undefined
       m.mood = sib?.mood ?? tags.mood ?? 'both'
@@ -218,14 +220,31 @@ export async function setMyMusicMood(id: string | string[], mood: MyMusic['mood'
   publish()
 }
 
-/** 묶음별로 나누기: 묶음은 곡 번호 차례, 묶음 없는 곡은 따로 (넣은 차례) */
-export function myMusicGroups(ms: MyMusic[] = list): { albums: { name: string; tracks: MyMusic[] }[]; singles: MyMusic[] } {
-  const by = new Map<string, MyMusic[]>()
+/**
+ * 묶음별로 나누기: 묶음은 곡 번호 차례, 묶음 없는 곡은 따로 (넣은 차례)
+ * view 'place' 면 장소가 있는 곡은 장소(맵)로 묶고 첫 곡 번호 차례로 (장소 없는 곡은 원래 묶음대로)
+ */
+export function myMusicGroups(
+  ms: MyMusic[] = list,
+  view: 'album' | 'place' = 'album',
+): { albums: { name: string; kind: 'album' | 'place'; tracks: MyMusic[] }[]; singles: MyMusic[] } {
+  const by = new Map<string, { name: string; kind: 'album' | 'place'; tracks: MyMusic[] }>()
   const singles: MyMusic[] = []
   for (const m of ms) {
-    if (m.album) by.set(m.album, [...(by.get(m.album) ?? []), m])
-    else singles.push(m)
+    const place = view === 'place' ? m.place : undefined
+    const key = place ? `p:${place}` : m.album ? `a:${m.album}` : null
+    if (!key) {
+      singles.push(m)
+      continue
+    }
+    const g = by.get(key) ?? { name: place ?? m.album!, kind: place ? ('place' as const) : ('album' as const), tracks: [] }
+    g.tracks.push(m)
+    by.set(key, g)
   }
-  const albums = [...by].map(([name, tracks]) => ({ name, tracks: tracks.sort((a, b) => (a.track ?? 1e9) - (b.track ?? 1e9) || a.at - b.at) }))
+  const byTrack = (a: MyMusic, b: MyMusic) => (a.track ?? 1e9) - (b.track ?? 1e9) || a.at - b.at
+  const albums = [...by.values()].map((g) => ({ ...g, tracks: g.tracks.sort(byTrack) }))
+  // 장소 묶음은 모음 안 차례(첫 곡 번호)대로, 앞에
+  const first = (g: { tracks: MyMusic[] }) => g.tracks[0]?.track ?? 1e9
+  albums.sort((a, b) => (a.kind === b.kind ? (a.kind === 'place' ? first(a) - first(b) : 0) : a.kind === 'place' ? -1 : 1))
   return { albums, singles }
 }

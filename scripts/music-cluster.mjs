@@ -14,11 +14,10 @@
  * 결과: <폴더>/분류.txt · 분류.json
  */
 import { spawn } from 'node:child_process'
-import { existsSync, readdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
+import { existsSync, readdirSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
-import { fileURLToPath } from 'node:url'
+import { FFMPEG, readTags, rewriteTags } from './music-lib.mjs'
 
-const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const argv = process.argv.slice(2)
 const dir = argv.find((a) => !a.startsWith('--') && argv[argv.indexOf(a) - 1] !== '--k')
 const apply = argv.includes('--apply')
@@ -27,33 +26,6 @@ if (!dir || !existsSync(dir)) {
   console.error('쓰는 법: node scripts/music-cluster.mjs <music-split 결과 폴더> [--apply] [--k 4]')
   process.exit(1)
 }
-const FFMPEG = [process.env.FFMPEG, path.resolve(ROOT, '..', 'duo-assets', 'tts', 'node_modules', 'ffmpeg-static', 'ffmpeg.exe')].find((p) => p && existsSync(p)) ?? 'ffmpeg'
-
-// ---------- 태그 (앱 src/lib/audioTags.ts 와 같은 방식) ----------
-function readTags(file) {
-  const b = readFileSync(file).subarray(0, 64 * 1024)
-  const i = b.indexOf('OpusTags')
-  if (i < 0) return {}
-  let p = i + 8
-  const u32 = () => {
-    const n = b.readUInt32LE(p)
-    p += 4
-    return n
-  }
-  const vendor = u32() // p += u32() 는 p 를 먼저 읽어 어긋남
-  p += vendor
-  const n = u32()
-  const t = {}
-  for (let k = 0; k < n; k++) {
-    const len = u32()
-    const s = b.subarray(p, p + len).toString('utf8')
-    p += len
-    const eq = s.indexOf('=')
-    if (eq > 0) t[s.slice(0, eq).toUpperCase()] = s.slice(eq + 1)
-  }
-  return t
-}
-
 // ---------- 소리 읽기 ----------
 const SR = 22050
 function decode(file) {
@@ -277,7 +249,7 @@ function silhouette(X, lab) {
 
 // ---------- 실행 ----------
 const files = readdirSync(dir)
-  .filter((f) => f.endsWith('.ogg'))
+  .filter((f) => f.endsWith('.ogg') && !f.includes('.tmp.'))
   .sort((a, b) => a.localeCompare(b, 'ko', { numeric: true }))
 if (files.length < 6) {
   console.error('곡이 6개보다 적으면 묶을 게 없어요')
@@ -360,22 +332,11 @@ if (!apply) {
   process.exit(0)
 }
 
-// ---------- 태그 고쳐 쓰기 (소리는 그대로 복사) ----------
-const run = (args) =>
-  new Promise((resolve, reject) => {
-    const p = spawn(FFMPEG, ['-hide_banner', '-nostdin', '-loglevel', 'error', ...args], { stdio: ['ignore', 'ignore', 'pipe'] })
-    let err = ''
-    p.stderr.on('data', (d) => (err += d))
-    p.on('close', (c) => (c === 0 ? resolve() : reject(new Error(err))))
-  })
+// ---------- 태그 고쳐 쓰기 (소리는 그대로 복사, 장소 등 다른 태그는 남김 — music-lib.mjs) ----------
 let n = 0
 for (const g of groups) {
   for (const s of g.songs) {
-    const src = path.join(dir, s.file)
-    const tmp = src.replace(/\.ogg$/, '.tmp.ogg')
-    const meta = { ...Object.fromEntries(Object.entries(s.tags).filter(([k]) => !['ENCODER', 'ALBUM', 'DUO_MOOD'].includes(k))), ALBUM: `${albumBase} · ${g.name}`, DUO_MOOD: g.app }
-    await run(['-y', '-i', src, '-map_metadata', '-1', '-c', 'copy', ...Object.entries(meta).flatMap(([k, v]) => ['-metadata', `${k === 'TITLE' ? 'title' : k === 'ALBUM' ? 'album' : k === 'TRACKNUMBER' ? 'track' : k}=${v}`]), tmp])
-    renameSync(tmp, src)
+    await rewriteTags(path.join(dir, s.file), { ALBUM: `${albumBase} · ${g.name}`, DUO_MOOD: g.app })
     process.stdout.write(`\r태그 쓰는 중 ${++n}/${songs.length}`)
   }
 }
