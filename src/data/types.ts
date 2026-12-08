@@ -163,6 +163,12 @@ export interface Settings {
   character?: 'kiwi' | 'clawd' | 'mushroom' | 'hermit' | 'bookworm' | 'worm' | 'cactus' | 'plant' | 'both'
   /** 홈 친구 (12/8): 캐릭터마다 마릿수. 고른 순서대로 무대에 선다 (최대 6, 화분이는 하나) */
   party?: { kind: 'kiwi' | 'clawd' | 'mushroom' | 'hermit' | 'bookworm' | 'worm' | 'cactus' | 'plant'; n: number }[]
+  /** 클라드 꾸미기 (12/8): 자동(공부 보상·계절) · 안 함 · 하나 골라 고정 */
+  clawdOutfit?: 'auto' | 'none' | 'grad' | 'glasses' | 'scarf' | 'santa' | 'beanie' | 'sprout' | 'bow' | 'crown'
+  /** 화분이 화분 색 · 꽃 색 · 계절 (자동 = 달마다 봄 꽃잎·여름 열매·가을 단풍·겨울 눈) */
+  plantPot?: 'terra' | 'sky' | 'cream' | 'mint'
+  plantFlower?: 'pink' | 'yellow' | 'sky' | 'white'
+  plantSeason?: 'auto' | 'none'
   /** 홈 친구 수: auto = 공부할수록 1→2→3, 숫자면 늘 그만큼 */
   friends?: 'auto' | 1 | 2 | 3
   /** 홈 무대 날씨: live = 고른 도시의 지금 날씨(Open-Meteo) · random = 날마다 무작위 · off */

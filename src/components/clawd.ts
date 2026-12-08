@@ -544,7 +544,8 @@ function extras(pose: ClawdPose, put: Put, variant: PixelKind) {
       break
     }
     case 'yawn': {
-      // 하품: 입이 크게 벌어졌다 닫힘 + 눈물 한 방울
+      // 하품: 입이 크게 벌어졌다 닫힘 + 눈물 한 방울 (입은 Clawd 몸에만)
+      if (variant !== 'clawd') break
       const open = Math.round(t * 3)
       if (open > 0) put(8, 5, 2, Math.min(2, open), '#5a2b22')
       if (t > 0.6) put(14, 4, 1, 1, SWEAT)
@@ -618,21 +619,22 @@ export const CLAWD_MOVE_NAME: Partial<Record<ClawdMove, string>> = {
 
 /** 상황별 몸짓 묶음 (키위 KiwiPool 과 같은 이름) */
 export const CLAWD_POOLS: Record<string, ClawdMove[]> = {
-  doze: ['sit', 'nod', 'look', 'stretch'],
-  gladhop: ['jump', 'cheer', 'dance', 'spin', 'love', 'jelly', 'wave'],
-  any: ['look', 'think', 'type', 'stretch', 'jelly', 'tapdance', 'wave', 'nod', 'sit', 'spin', 'dance', 'sing'],
-  oops: ['surprise', 'sweat', 'shiver', 'look', 'nod'],
-  study: ['type', 'think', 'look', 'nod'],
+  // 12/8: 새 몸짓(책 읽기·하품·카드·풍선·재채기·몸 털기)을 상황에 맞게 섞음. 물 주기는 화분이 옆에서만 (KiwiStage)
+  doze: ['sit', 'nod', 'look', 'stretch', 'yawn', 'yawn', 'read'],
+  gladhop: ['jump', 'cheer', 'dance', 'spin', 'love', 'jelly', 'wave', 'balloon', 'card'],
+  any: ['look', 'think', 'type', 'stretch', 'jelly', 'tapdance', 'wave', 'nod', 'sit', 'spin', 'dance', 'sing', 'read', 'card', 'balloon', 'yawn', 'sneeze'],
+  oops: ['surprise', 'sweat', 'shiver', 'look', 'nod', 'sneeze'],
+  study: ['type', 'think', 'look', 'nod', 'read', 'read', 'card'],
   listen: ['sing', 'dance', 'nod', 'tapdance', 'jelly'],
-  rain: ['umbrella', 'umbrella', 'shiver', 'sweat'],
-  snow: ['shiver', 'jump', 'look', 'tapdance'],
-  wind: ['lean', 'lean', 'shiver', 'look'],
-  hello: ['wave', 'love', 'cheer', 'jump'],
-  tap: ['love', 'jump', 'spin', 'jelly', 'surprise', 'cheer', 'dance'],
+  rain: ['umbrella', 'umbrella', 'shiver', 'sweat', 'shake'],
+  snow: ['shiver', 'jump', 'look', 'tapdance', 'sneeze', 'shake'],
+  wind: ['lean', 'lean', 'shiver', 'look', 'sneeze'],
+  hello: ['wave', 'love', 'cheer', 'jump', 'card'],
+  tap: ['love', 'jump', 'spin', 'jelly', 'surprise', 'cheer', 'dance', 'sneeze', 'balloon'],
   // 학습 중 친구: 맞힘 · 틀림 · 연속 정답
-  cheer: ['jump', 'cheer', 'love', 'spin', 'jelly'],
+  cheer: ['jump', 'cheer', 'love', 'spin', 'jelly', 'card'],
   sorry: ['surprise', 'sweat', 'nod'],
-  combo: ['dance', 'spin', 'cheer'],
+  combo: ['dance', 'spin', 'cheer', 'balloon'],
 }
 
 /** 몸짓의 t초 째 모습과 뜬 높이(칸 크기 k 배) */
