@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>캐릭터 시안</title>
+    <style>
+      :root { color-scheme: dark; }
+      body { margin: 0; background: #12151f; color: #e8e6f0; font-family: system-ui, 'Malgun Gothic', sans-serif; }
+      main { max-width: 980px; margin: 0 auto; padding: 16px; }
+      h1 { font-size: 20px; margin: 8px 0 4px; }
+      h2 { font-size: 16px; margin: 24px 0 8px; color: #b9c3e6; }
+      p.lead { margin: 0 0 8px; color: #9aa0b4; font-size: 13px; line-height: 1.6; }
+      .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(168px, 1fr)); gap: 8px; }
+      figure { margin: 0; background: #181c2c; border: 1px solid #2a3046; border-radius: 10px; padding: 8px; }
+      canvas { width: 100%; height: auto; image-rendering: pixelated; display: block; }
+      figcaption { font-size: 13px; margin-top: 4px; }
+      figcaption b { color: #8c9eff; margin-right: 4px; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>클라드 · 화분이 새 룩·모션 시안</h1>
+      <p class="lead">마음에 드는 번호를 골라 주세요 (예: A1 A3 B2 B5 C2 D1). 고른 것만 앱에 넣어요. 꾸미기는 설정에서 고르거나, 계절·날짜에 맞춰 저절로 바뀌게 할 수도 있어요.</p>
+      <div id="root"></div>
+    </main>
+    <script type="module" src="/dev/chars.ts"></script>
+  </body>
+</html>
