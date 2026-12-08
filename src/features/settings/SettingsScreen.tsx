@@ -1002,7 +1002,14 @@ function BgmPicker({
       if (added.length) onPick([...pick, ...added])
     }
     const dup = r.dup ? ` · 이미 있는 ${r.dup}곡은 건너뜀` : ''
-    setNote(r.failed.length ? `${r.added}곡 넣음${dup} · 못 넣은 파일: ${r.failed.join(', ')}` : `✓ ${r.added}곡 넣었어요${dup}`)
+    // 모두 이미 있던 곡이면 「0곡 넣었어요」 대신 건너뛴 것만 (12/9 통합)
+    setNote(
+      r.failed.length
+        ? `${r.added}곡 넣음${dup} · 못 넣은 파일: ${r.failed.join(', ')}`
+        : r.added === 0 && r.dup
+          ? `이미 넣은 곡이라 ${r.dup}곡 모두 건너뛰었어요`
+          : `✓ ${r.added}곡 넣었어요${dup}`,
+    )
     if (fileRef.current) fileRef.current.value = ''
   }
   const builtinIds = BGM_TRACKS.map((t) => t.id)
