@@ -53,8 +53,8 @@ export interface Word {
   sem?: number
   nn?: string[]
   forms?: string[]
+  /** 연어 (아직 넣는 곳 없음 — 연어 만들기 계획용 자리) */
   collocations?: string[]
-  root?: string
   /**
    * 연상용 그림 (한글 뜻·예문과 같이 보여 준다)
    * scene    : 단어 뜻이 드러나는 장면 (구체어 위주)

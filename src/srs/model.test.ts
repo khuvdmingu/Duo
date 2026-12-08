@@ -60,6 +60,20 @@ describe('fitModel — B1: 방금 본 단어를 맞힌 것을 「원래 알던 �
   })
 })
 
+describe('fitModel — D3: 같은 표제어의 품사 줄은 한 단어로 센다', () => {
+  it('account#n·account#v 를 둘 다 「알아요」 해도 한 단어를 「알아요」 한 것과 θ 가 같다', () => {
+    const k = { kind: 'known' as const, at: T0, via: 'check' as const }
+    // 품사 묶음 보정(pos:n·pos:v)이 끼지 않게 묶음을 만들지 않는 품사(prep·det)로 무게만 본다
+    const a = word({ id: 'round#prep', lemma: 'round', pos: 'prep', level: 'C1', status: 'known', decision: k })
+    const b = word({ id: 'round#det', lemma: 'round', pos: 'det', level: 'C1', status: 'known', decision: k })
+    const one = fitModel([...base(), a], [], [], settings())
+    const two = fitModel([...base(), a, b], [], [], settings())
+    const old = fitModel([...base(), a, { ...b, lemma: 'round2' }], [], [], settings()) // 예전처럼 두 단어로 셌다면
+    expect(two.theta).toBeCloseTo(one.theta, 9)
+    expect(old.theta).toBeGreaterThan(one.theta)
+  })
+})
+
 describe('adaptOrder', () => {
   it('기록이 모자라면(ready=false) 순서를 그대로 둔다', () => {
     const pool = [word({ level: 'C1' }), word({ level: 'A1' }), word({ level: 'B2' })]

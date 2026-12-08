@@ -83,7 +83,8 @@ export function editDistance(a: string, b: string): number {
 /** 모양은 비슷한데 뜻이 다른 단어 (affect/effect, adapt/adopt). 같은 어근이면 오히려 같이 배운다 */
 export function confusable(a: Word, b: Word): boolean {
   if (a.lemma === b.lemma) return false
-  if (a.root && a.root === b.root) return false
+  // 같은 어원 단어(family)면 같이 배워도 된다 (12/9 D5: 예전엔 넣는 곳이 없어 늘 비어 있던 root 를 읽었다)
+  if (a.family?.includes(b.lemma) || b.family?.includes(a.lemma)) return false
   const d = editDistance(a.lemma, b.lemma)
   return d <= 2 && Math.min(a.lemma.length, b.lemma.length) >= 4
 }
@@ -115,11 +116,13 @@ export async function pickNewWords(n: number, difficulty: Settings['newDifficult
   // 내 기록이 충분하면: 알 확률 45~90% 단어 먼저, 약한 묶음 먼저, 이미 알 듯한 단어는 뒤로 (srs/model.ts)
   if (model) rest = adaptOrder(model, rest)
   pool = [...mine, ...first, ...rest]
+  // 같은 표제어(품사만 다른 줄, account#n·account#v)는 같은 날 새 단어로 같이 내지 않는다 (12/9 D3). 오늘 앞 판에서 낸 것도
+  const todayLex = new Set((await db.words.where('introducedAt').aboveOrEqual(startOfToday()).toArray()).map((w) => w.lemma))
   const picked: Word[] = []
   for (const w of pool) {
     if (picked.length >= n) break
     if (!w.ko) continue // 뜻이 아직 없는 단어는 기다린다
-    if (picked.some((p) => confusable(p, w))) continue
+    if (todayLex.has(w.lemma) || picked.some((p) => p.lemma === w.lemma || confusable(p, w))) continue
     picked.push(w)
   }
   return picked
@@ -148,19 +151,27 @@ function interleave(cards: CardRow[]): CardRow[] {
  * 형제 카드 미루기 (Anki 의 sibling burying 과 같은 방식)
  * 같은 단어의 뜻·철자·듣기 카드는 하루에 하나만 낸다. 같은 날 형제 카드를 먼저 보면
  * 답이 쉬워져서 기억을 제대로 재지 못하기 때문. 나머지는 내일로 넘어간다.
+ * 같은 표제어의 다른 품사 줄(account#n·account#v)도 형제로 본다 (12/9 D3) — 배우는 중(1분·10분 단계) 카드만 예외.
  */
 export function burySiblings(cards: CardRow[], seenToday: Set<string>): CardRow[] {
   const out: CardRow[] = []
   const used = new Set<string>()
+  const usedLex = new Set<string>()
+  const seenLex = new Set([...seenToday].map(lexOf))
   for (const c of cards) {
     if (used.has(c.wordId)) continue
-    // 오늘 이 단어의 다른 카드를 이미 봤다면 미룬다 (같은 카드의 재학습은 예외)
-    if (seenToday.has(c.wordId) && c.fsrs.state !== 1 && c.fsrs.state !== 3) continue
+    const lex = lexOf(c.wordId)
+    // 오늘 이 단어(같은 표제어)의 다른 카드를 이미 봤다면 미룬다 (배우는 중·재학습 카드는 예외)
+    if ((seenLex.has(lex) || usedLex.has(lex)) && c.fsrs.state !== 1 && c.fsrs.state !== 3) continue
     used.add(c.wordId)
+    usedLex.add(lex)
     out.push(c)
   }
   return out
 }
+
+/** 표제어 묶음 열쇠 (12/9 D3): id 의 첫 부분 = lemma. 품사만 다른 줄(account#n·account#v)이 같은 열쇠 */
+export const lexOf = (wordId: string): string => wordId.split('#')[0]
 
 /**
  * 뜻이 먼저 (12/7): 뜻·다른 뜻 카드를 철자·듣기 카드보다 앞에 둔다 (같은 무리 안에선 복습일 순서 그대로).

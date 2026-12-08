@@ -50,6 +50,8 @@ interface Obs {
   ks: string[]
   y: number
   wt: number
+  /** 단어에서 나온 관찰이면 그 단어 (같은 표제어끼리 무게를 나누려고) */
+  w?: Word
 }
 
 export interface ClusterStat {
@@ -116,11 +118,11 @@ export function fitModel(words: Word[], logs: LogRow[], placements: PlacementRes
   // 고른 것 (알아요 / 외울게요)
   for (const w of words) {
     // 거르기에서 「틀렸어요·모름」 (아직 안 배움): 모르는 단어로 센다
-    if (!w.decision && w.screened?.ok === false) obs.push({ b: wordDifficulty(w), ks: clustersOf(w), y: 0, wt: 1 })
+    if (!w.decision && w.screened?.ok === false) obs.push({ b: wordDifficulty(w), ks: clustersOf(w), y: 0, wt: 1, w })
     if (!w.decision) continue
     // 안다고 했는데 확인에서 틀렸으면 모르는 단어로 센다
     const y = w.decision.kind === 'known' ? (w.decision.check?.ok === false ? 0 : 1) : 0
-    obs.push({ b: wordDifficulty(w), ks: clustersOf(w), y, wt: w.decision.check ? 1.2 : w.decision.via === 'check' ? 1 : 0.7 })
+    obs.push({ b: wordDifficulty(w), ks: clustersOf(w), y, wt: w.decision.check ? 1.2 : w.decision.via === 'check' ? 1 : 0.7, w })
   }
   // 뜻 카드 첫 답: 고른 것(decision)이 없는 단어만 (12/9 B1)
   //  - 「외울게요」 단어의 첫 뜻 답은 몇 분 전에 뜻을 본 바퀴 끝 떠올리기라, 넣으면 「원래 알던 것」으로 잘못 센다
@@ -129,8 +131,12 @@ export function fitModel(words: Word[], logs: LogRow[], placements: PlacementRes
   for (const l of [...logs].sort((a, b) => a.at - b.at)) if (l.skill === 'meaning' && !firstMeaning.has(l.wordId)) firstMeaning.set(l.wordId, l)
   for (const [wid, l] of firstMeaning) {
     const w = byId.get(wid)
-    if (w && !w.decision) obs.push({ b: wordDifficulty(w), ks: clustersOf(w), y: l.correct ? 1 : 0, wt: 0.8 })
+    if (w && !w.decision) obs.push({ b: wordDifficulty(w), ks: clustersOf(w), y: l.correct ? 1 : 0, wt: 0.8, w })
   }
+  // 같은 표제어(품사만 다른 줄, account#n·account#v)는 한 단어처럼: 관찰 무게를 그 묶음의 단어 수로 나눈다 (12/9 D3)
+  const lexWords = new Map<string, Set<string>>()
+  for (const o of obs) if (o.w) (lexWords.get(o.w.lemma) ?? lexWords.set(o.w.lemma, new Set()).get(o.w.lemma)!).add(o.w.id)
+  for (const o of obs) if (o.w) o.wt /= lexWords.get(o.w.lemma)!.size
   // 어휘량 재기 (가장 최근 한 번): 수준별 비율
   const last = placements.at(-1)
   if (last) for (const [lv, r] of Object.entries(last.levels) as [Level, number][]) obs.push({ b: LEVEL_B[lv], ks: [], y: r, wt: 6 })

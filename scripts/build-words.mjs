@@ -10,6 +10,7 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import { execFileSync } from 'node:child_process'
+import { createHash } from 'node:crypto'
 import { fileURLToPath } from 'node:url'
 import wordListPath from 'word-list'
 import { pdfToText } from './pdf-to-text.mjs'
@@ -267,7 +268,9 @@ const CLASSIC_CONF = [
   if (dangling.length) console.warn(`[build-words] 앱 목록에 없는 단어를 가리키는 nn·conf ${dangling.length}개: ${dangling.slice(0, 5).join(', ')}`)
 }
 
-const version = `${words.length}-${lexicon.size}-${hashRank(JSON.stringify(words.map((w) => [w.id, w.senses, w.examples, w.tags, w.motion, w.img, w.etym, w.family, w.irr, w.syn, w.ant, w.synKo, w.antKo, w.quiz, w.conf, w.sem, w.nn])))}`
+// 폰이 새 자료를 읽을지 가르는 판 이름: 단어 전체(수준·품사 포함)로 셈한다 (12/9 D5: 예전엔 일부 필드만 섞은 10만 가지 해시라
+// 수준·품사만 바뀌면 폰이 새 자료를 안 읽었다)
+const version = `${words.length}-${lexicon.size}-${createHash('sha1').update(JSON.stringify(words)).digest('hex').slice(0, 16)}`
 fs.writeFileSync(OUT, JSON.stringify({ version, words }))
 const withContent = words.filter((w) => w.senses?.length).length
 console.log(`[build-words] 단어 ${words.length}개 (뜻 있음 ${withContent}개) → src/data/oxford.generated.json`)
