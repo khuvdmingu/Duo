@@ -9,7 +9,7 @@ import { patchWidget, widgetControls } from '@/native/widget'
 import { bgmPoolFor } from '@/lib/bgm'
 import { listMyMusic, myMusicPath, myMusicReady } from '@/lib/myMusic'
 import { targetOf } from '@/data/load'
-import { naturalPick } from '@/speech/natural'
+import { koKey, naturalPick } from '@/speech/natural'
 import { localPath, packStatus, remoteUrl } from '@/native/audioPack'
 import { playerState, type ListenItem, type ListenStep, type PlayerState } from '@/native/listenPlayer'
 
@@ -288,7 +288,17 @@ async function enStep(text: string, rel = 1, mark?: ListenStep['mark']): Promise
   return step
 }
 
-const koStep = (text: string, mark?: ListenStep['mark']): ListenStep => ({ t: 'say', lang: 'ko', text, ...(mark ? { mark } : {}) })
+/** 한국어 한 마디: 미리 만든 AI 음성(받아 둔 파일 → 인터넷) → 폰 음성 순 (12/9) */
+async function koStep(text: string, mark?: ListenStep['mark']): Promise<ListenStep> {
+  const step: ListenStep = { t: 'say', lang: 'ko', text, ...(mark ? { mark } : {}) }
+  const key = await koKey(text)
+  if (key) {
+    const path = localPath('k', key)
+    if (path) step.path = path
+    step.url = remoteUrl('k', key)
+  }
+  return step
+}
 const pause = (ms: number): ListenStep => ({ t: 'pause', ms: Math.round(ms) })
 
 /** 한 단어를 읽는 차례 (ListenScreen 의 웹 재생과 같은 순서·틈) */
@@ -307,7 +317,7 @@ export async function stepsFor(w: Word, p: ListenPrefs): Promise<ListenStep[]> {
     out.push(pause(p.think * 1000))
     out.push(await enStep(w.lemma, 1, 'word'))
     out.push(pause(400 * g))
-    if (p.readKo && ko) out.push(koStep(ko, 'ko'))
+    if (p.readKo && ko) out.push(await koStep(ko, 'ko'))
     out.push(pause(900 * g))
     return out
   }
@@ -316,14 +326,14 @@ export async function stepsFor(w: Word, p: ListenPrefs): Promise<ListenStep[]> {
     out.push(pause((r < p.repeat - 1 ? 500 : 400) * g))
   }
   if (p.readKo && ko) {
-    out.push(koStep(ko, 'ko'))
+    out.push(await koStep(ko, 'ko'))
     out.push(pause(500 * g))
   }
   if (p.readEx && ex) {
     out.push(await enStep(plainEx(ex.en), 1, 'ex'))
     out.push(pause(900 * g))
     if (p.readExKo && ex.ko) {
-      out.push(koStep(ex.ko))
+      out.push(await koStep(ex.ko))
       out.push(pause(600 * g))
     }
   }

@@ -9,8 +9,8 @@ const ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url)))
 const AUDIO = path.join(ROOT, 'public', 'audio')
 const src = process.argv[2]
 const index = {}
-// w·s = 여자(af_heart), wm·sm = 남자(am_michael, 12/7). 있는 폴더만
-for (const kind of ['w', 's', 'wm', 'sm']) {
+// w·s = 여자(af_heart), wm·sm = 남자(am_michael, 12/7), k = 한국어 뜻 · 예문 해석(Supertonic 3 F3, 12/9). 있는 폴더만
+for (const kind of ['w', 's', 'wm', 'sm', 'k']) {
   const dir = path.join(AUDIO, kind)
   fs.mkdirSync(dir, { recursive: true })
   if (src) {

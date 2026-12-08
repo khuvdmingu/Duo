@@ -36,7 +36,7 @@ jobs:
         run: |
           mkdir -p dist/audio-pack
           cd dist/audio
-          for k in w s wm sm; do
+          for k in w s wm sm k; do
             if [ -d "$k" ]; then zip -q -r -0 "../audio-pack/$k.zip" "$k"; fi
           done
           cd ../..

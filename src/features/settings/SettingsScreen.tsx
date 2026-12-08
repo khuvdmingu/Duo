@@ -807,7 +807,9 @@ function AudioPackField() {
   }, [])
   const have = PACK_KINDS.filter((k) => st?.kinds[k])
   const total = m ? m.packs.reduce((s, p) => s + p.bytes, 0) : 0
-  const stale = !!m && have.some((k) => st?.kinds[k] !== m.version)
+  // 12/9: 묶음마다 판(version)을 따로 본다 → 한국어 묶음이 새로 생겨도 받아 둔 영어 묶음은 다시 받지 않는다
+  const staleP = m ? m.packs.filter((p) => st?.kinds[p.kind] && st.kinds[p.kind] !== (p.version ?? m.version)) : []
+  const stale = staleP.length > 0
   const missing = m ? m.packs.filter((p) => !st?.kinds[p.kind]) : []
   const mb = (b: number) => `${Math.round(b / 1e6)}MB`
   const start = async (only?: PackKind[]) => {
@@ -843,9 +845,14 @@ function AudioPackField() {
         <span className="text-muted-foreground">지금은 받을 수 없어요 (인터넷 연결을 확인해 주세요)</span>
       ) : (
         <div className="flex flex-wrap gap-2">
-          {(have.length === 0 || stale) && (
+          {have.length === 0 && (
             <Button size="sm" onClick={() => void start()}>
-              {have.length === 0 ? '전부 받기' : '새로 받기'} ({mb(total)})
+              전부 받기 ({mb(total)})
+            </Button>
+          )}
+          {have.length > 0 && stale && (
+            <Button size="sm" onClick={() => void start([...staleP, ...missing].map((p) => p.kind))}>
+              새 음성 받기 ({mb([...staleP, ...missing].reduce((s, p) => s + p.bytes, 0))})
             </Button>
           )}
           {have.length > 0 && !stale && missing.length > 0 && (

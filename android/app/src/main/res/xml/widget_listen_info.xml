@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 듣기 위젯: 12/7 부터 4x1 (빠르기·배경음악 단추가 들어감). 2칸까지 줄이면 글과 재생 단추만 -->
+<!-- 듣기 위젯 (12/9): 2x1 · 2x2 · 4x1 · 4x2 크기마다 모양이 바뀐다 (DuoWidgetListen). 기본 4x1 -->
 <appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
     android:description="@string/widget_listen_desc"
     android:initialLayout="@layout/widget_listen"

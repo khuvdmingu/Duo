@@ -56,6 +56,8 @@ public class ListenService extends Service {
     static final String ACT_SEEK = "seek";
     static final String ACT_PAUSE = "pause";
     static final String ACT_RESUME = "resume";
+    /** 위젯 「다음 곡」 (12/9): 배경음악만 다음 곡으로 */
+    static final String ACT_BGM_NEXT = "bgmNext";
     /** 멈춘 채로 이만큼 지나면 서비스를 끝낸다 (그 전까진 잠금 화면·이어폰으로 바로 이어 듣기) */
     static final long IDLE_STOP_MS = 10 * 60 * 1000L;
 
@@ -239,6 +241,10 @@ public class ListenService extends Service {
         else if (ACT_NEXT.equals(a)) seek(index + 1);
         else if (ACT_PREV.equals(a)) seek(index - 1);
         else if (ACT_SEEK.equals(a)) seek(intent.getIntExtra("index", index));
+        else if (ACT_BGM_NEXT.equals(a)) {
+            if (bgmOn) nextBgm();
+            if (!playing) armIdleStop();
+        }
         else if (!playing) armIdleStop(); // 알 수 없는 깨움: 멈춰 있던 거면 타이머만 다시
         return START_NOT_STICKY;
     }
@@ -639,12 +645,21 @@ public class ListenService extends Service {
         WidgetData.prefs(this).edit().putString("listenSession", session).putInt("listenIdx", index).putBoolean("listenEnded", ended).apply();
         if (pl == null) return;
         float sec = 0;
+        float all = 0;
         int from = ended ? pl.items.size() : index;
-        for (int i = from; i < pl.items.size(); i++) sec += pl.items.get(i).est;
+        for (int i = 0; i < pl.items.size(); i++) {
+            all += pl.items.get(i).est;
+            if (i >= from) sec += pl.items.get(i).est;
+        }
         try {
             JSONObject p = new JSONObject();
             p.put("listenLeft", Math.max(0, pl.items.size() - from));
             p.put("listenMin", Math.max(ended ? 0 : 1, Math.round(sec / 60f)));
+            // 12/9 듣기 위젯: 남은 시간 / 총 시간, 지금 읽는 단어와 뜻
+            p.put("listenTotalMin", Math.max(1, Math.round(all / 60f)));
+            Item cur = !ended && index >= 0 && index < pl.items.size() ? pl.items.get(index) : null;
+            p.put("listenWord", cur == null ? "" : cur.lemma);
+            p.put("listenKo", cur == null || cur.ko == null ? "" : cur.ko.split("[;,]")[0].trim());
             WidgetData.patch(this, p.toString());
             WidgetData.refreshListen(this);
         } catch (Exception ignored) {

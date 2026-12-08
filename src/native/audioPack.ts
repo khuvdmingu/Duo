@@ -7,16 +7,18 @@ import { Capacitor, registerPlugin, type PluginListenerHandle } from '@capacitor
  * - 받기 전이거나 묶음에 없는 파일은 Pages 에서 그때그때 받아 튼다 (natural.ts). 그것도 안 되면 폰 음성
  * 웹(PWA·미리보기)은 예전처럼 같은 사이트의 audio/ 를 쓴다.
  */
-export type PackKind = 'w' | 's' | 'wm' | 'sm'
-export const PACK_KINDS: PackKind[] = ['w', 's', 'wm', 'sm']
-export const PACK_LABEL: Record<PackKind, string> = { w: '단어 (여자)', s: '예문 (여자)', wm: '단어 (남자)', sm: '예문 (남자)' }
+/** k = 한국어 뜻 · 예문 해석 (Supertonic 3 F3 여자, 12/9) */
+export type PackKind = 'w' | 's' | 'wm' | 'sm' | 'k'
+export const PACK_KINDS: PackKind[] = ['w', 's', 'wm', 'sm', 'k']
+export const PACK_LABEL: Record<PackKind, string> = { w: '단어 (여자)', s: '예문 (여자)', wm: '단어 (남자)', sm: '예문 (남자)', k: '한국어 뜻 (여자)' }
 /** 음성 파일을 내보내는 곳 (GitHub Pages, CORS 허용) */
 export const REMOTE = 'https://khuvdmingu.github.io/Duo/'
 
 export interface PackManifest {
-  /** audio/index.json 의 해시 (음성이 바뀌면 바뀐다) */
+  /** 영어 묶음(w·s·wm·sm) 목록의 해시 (음성이 바뀌면 바뀐다) */
   version: string
-  packs: { kind: PackKind; bytes: number; files: number }[]
+  /** version: 묶음마다 따로 (12/9 한국어 묶음부터). 없으면 위 version */
+  packs: { kind: PackKind; bytes: number; files: number; version?: string }[]
 }
 
 interface PackStatus {
@@ -90,7 +92,7 @@ export async function downloadPacks(m: PackManifest, onProgress: (ratio: number,
       onProgress((before + p.bytes * part) / total, PACK_LABEL[p.kind])
     })
     try {
-      await Pack.download({ url: `${REMOTE}audio-pack/${p.kind}.zip`, kind: p.kind, version: m.version })
+      await Pack.download({ url: `${REMOTE}audio-pack/${p.kind}.zip`, kind: p.kind, version: p.version ?? m.version })
     } finally {
       await h.remove()
     }

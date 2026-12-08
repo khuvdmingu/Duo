@@ -104,6 +104,9 @@ const I = {
   check: '<svg viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>',
   x: '<svg viewBox="0 0 24 24"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg>',
   chev: '<svg viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg>',
+  prev: '<svg viewBox="0 0 24 24"><path d="M18 6v12L9 12z" fill="currentColor" stroke="none"/><path d="M6 6v12"/></svg>',
+  next: '<svg viewBox="0 0 24 24"><path d="M6 6v12l9-6z" fill="currentColor" stroke="none"/><path d="M18 6v12"/></svg>',
+  skipSong: '<svg viewBox="0 0 24 24"><path d="M9 18V6l9 6z"/><path d="M4 7v10"/></svg>',
 }
 
 /*
@@ -205,23 +208,65 @@ function word4x3() {
   </div>`
 }
 
-/* ---------- 위젯 3. 듣기 ---------- */
+/* ---------- 위젯 3. 듣기 (12/9 새 안) ---------- */
+// 지금 읽는 단어를 보여 주고(소리 + 글자), 음악 앱처럼 ⏮ ⏯ ⏭. 단추는 48dp 안팎, 빈 곳을 눌러도 앱이 안 열림(글자 칸만)
+// 빠르기 · 배경음악 · 다음 곡은 2x2 · 4x2 에만 (자주 안 바꾸는 것)
+const SONGS = ['바닷가 낮 · 칼림바', '숲속 밤 · 오카리나', '내 음악 · 첫 마을', '편지 읽기 · 오르골']
+let song = 0
 const lbar = () => `<div class="lbar"><i style="width:${started ? Math.round(((LTOTAL - lleft) / LTOTAL) * 100) : 0}%"></i></div>`
+const nowWord = () => WORDS[(LTOTAL - lleft) % WORDS.length]
+const leftLine = () => (started ? `${lleft}개 남음 · 약 ${Math.max(1, Math.ceil((lleft * 0.45) / speed))}분` : '30단어 · 최근 배운 단어')
+const tr = (big = false) =>
+  started
+    ? `<button class="tbtn" data-go="lprev" title="이전 단어">${I.prev}</button><button class="pbtn${big ? ' big' : ''}" data-go="play">${playing ? I.pause : I.play}</button><button class="tbtn" data-go="lnext" title="다음 단어">${I.next}</button>`
+    : `<button class="pbtn${big ? ' big' : ''}" data-go="play">${I.play}</button>`
+function wordBlock(lemmaSize: number, koSize: number, two = false) {
+  if (!started) return `<span class="s${lemmaSize === 24 ? 22 : 16} b one">15분 듣기</span><span class="muted s${koSize} one">단어 · 뜻 · 예문을 읽어 줘요</span>`
+  const w = nowWord()
+  return `<span class="lemma one" style="font-size:${lemmaSize}px">${w.lemma}</span><span class="s${koSize} ${two ? 'two' : 'one'}" style="color:#c5cae9">${w.ko}</span>`
+}
 function listen2x1() {
   return `<div class="w" style="width:170px;height:72px;padding:8px 10px 10px 16px;gap:8px">
-    <div class="col grow gap4 tap" data-go="open:듣기"><span class="s15 b one">${listenTitle()}</span><span class="muted s12 one">${listenSub(true)}</span></div>
+    <div class="col grow gap4 tap" data-go="open:듣기">${wordBlock(16, 12)}</div>
     <button class="pbtn" data-go="play">${playing ? I.pause : I.play}</button>
+    ${lbar()}
+  </div>`
+}
+function listen2x2() {
+  return `<div class="w col" style="width:165px;height:185px;padding:10px 12px 14px;align-items:stretch;gap:6px">
+    <div class="row gap6"><span class="muted s12 grow one">${started ? `${lleft}개 남음`.replace(' 남음', '') : '30단어'}</span><button class="chip2" data-go="scycle">${speed.toFixed(1)}×</button><button class="chip2 ic" data-go="bgm">${bgm ? I.music : I.musicOff}</button></div>
+    <div class="row gap6 grow tap" data-go="open:듣기">${cv('listen', 40, 40, 2)}<div class="col grow gap4">${wordBlock(18, 12, true)}</div></div>
+    <div class="row between">${started ? tr() : `<span></span>${tr()}<span></span>`}</div>
     ${lbar()}
   </div>`
 }
 function listen4x1() {
   return `<div class="w" style="width:340px;height:72px;padding:8px 10px 10px 4px;gap:6px">
     ${cv('listen', 50, 52, 3)}
-    <div class="col grow gap4 tap" data-go="open:듣기"><span class="s15 b one">${listenTitle()}</span><span class="muted s12 one">${listenSub()}</span></div>
-    <div class="speed card"><button data-go="sdown">−</button><span data-go="scycle">${speed.toFixed(1)}×</span><button data-go="sup">+</button></div>
-    <button class="ibtn" data-go="bgm" title="배경음악">${bgm ? I.music : I.musicOff}</button>
-    <button class="pbtn" data-go="play">${playing ? I.pause : I.play}</button>
+    <div class="col grow gap4 tap" data-go="open:듣기">${wordBlock(17, 13)}</div>
+    ${tr()}
     ${lbar()}
+  </div>`
+}
+function listen4x2() {
+  // 12/9 사용자: 「1x1 정도에 캐릭터가 있고 전체는 4x2」 → 왼쪽 한 칸(76×76)은 친구, 오른쪽에 단어 · 막대 · ⏮ ⏯ ⏭ · 빠르기/음악/다음 곡
+  const done = LTOTAL - lleft
+  return `<div class="w" style="width:340px;height:190px;padding:12px 14px 12px 10px;gap:10px;align-items:stretch">
+    <div class="col tap" data-go="open:듣기" style="width:80px;align-items:center;justify-content:center;gap:6px">
+      <div class="card center" style="width:80px;height:80px;border-radius:20px">${cv('listen', 76, 76, 4)}</div>
+      <span class="muted s12">${started ? `${done}/${LTOTAL}` : '30단어'}</span>
+    </div>
+    <div class="col grow" style="justify-content:space-between">
+      <div class="col gap4 tap" data-go="open:듣기">${wordBlock(22, 14)}</div>
+      ${bar(started ? Math.round((done / LTOTAL) * 100) : 0, 4)}
+      <div class="row" style="justify-content:space-around">${started ? tr(true) : `<span></span>${tr(true)}<span></span>`}</div>
+      <div class="row gap6">
+        <div class="speed card" style="height:32px"><button data-go="sdown" style="height:32px">−</button><span data-go="scycle">${speed.toFixed(1)}×</span><button data-go="sup" style="height:32px">+</button></div>
+        <span class="grow"></span>
+        <button class="chip2 ic" data-go="bgm" title="배경음악">${bgm ? I.music : I.musicOff}</button>
+        <button class="chip2" data-go="song" title="다음 곡" ${bgm ? '' : 'disabled style="opacity:.45"'}>${I.skipSong}<span style="margin-left:4px">곡</span></button>
+      </div>
+    </div>
   </div>`
 }
 
@@ -297,9 +342,9 @@ function render() {
     <div class="wall">${fig('4x1', word4x1())}${fig('4x2', word4x2())}${fig('4x3 · 예문까지', word4x3())}</div>
   </div>
   <div class="block">
-    <h3>③ 듣기 <span class="muted s13">2x1 · 4x1</span></h3>
-    <div class="desc">지금 듣기 위젯 그대로에 <b>얼마나 들었는지 얇은 막대</b>를 더했어요. 좁히면 재생 단추만 남아요. <b>합치는 것: 듣기 모드</b></div>
-    <div class="wall">${fig('2x1', listen2x1())}${fig('4x1', listen4x1())}</div>
+    <h3>③ 듣기 <span class="muted s13">2x1 · 2x2 · 4x1 · 4x2 (새 안)</span></h3>
+    <div class="desc"><b>지금 읽는 단어와 뜻</b>이 보이고(소리와 글자를 같이), 음악 앱처럼 <b>⏮ ⏯ ⏭</b>. 단추는 손가락 크기(40~56)로 키우고, 빈 곳을 눌러도 앱이 안 열려요. 빠르기 · 배경음악 · <b>다음 곡</b>은 2x2 · 4x2 에. ▶ 를 눌러 보세요.${started ? ` · 지금 곡: ${SONGS[song]}` : ''}</div>
+    <div class="wall">${fig('2x1', listen2x1())}${fig('2x2', listen2x2())}${fig('4x1', listen4x1())}${fig('4x2 · 왼쪽 한 칸 친구 · 빠르기 · 음악 · 다음 곡', listen4x2())}</div>
   </div>
   <div class="block">
     <h3>④ 한눈에 <span class="muted s13">4x3 ~ 4x5 (기본 4x4)</span></h3>
@@ -443,6 +488,11 @@ document.addEventListener('click', (e) => {
     i = go === 'scycle' ? (i + 1) % SPEEDS.length : Math.max(0, Math.min(SPEEDS.length - 1, i + (go === 'sup' ? 1 : -1)))
     speed = SPEEDS[i]
     if (playing) setPlaying(true)
+  } else if (go === 'lprev' || go === 'lnext') {
+    lleft = Math.max(1, Math.min(LTOTAL, lleft + (go === 'lprev' ? 1 : -1)))
+  } else if (go === 'song') {
+    song = (song + 1) % SONGS.length
+    toast(`다음 곡: ${SONGS[song]}`)
   } else if (go === 'bgm') bgm = !bgm
   render()
 })

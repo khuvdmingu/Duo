@@ -9,7 +9,7 @@
     <string name="widget_word_label">단어 카드</string>
     <string name="widget_word_desc">단어를 보고 뜻을 떠올린 뒤 누르면 뜻, 알았어 · 몰랐어를 고르면 다음 단어. 몰랐던 단어는 다음 학습 때 먼저 (4x1 · 4x2 · 4x3)</string>
     <string name="widget_listen_label">듣기</string>
-    <string name="widget_listen_desc">헤드폰 쓴 친구와 남은 단어·시간. 빠르기와 배경음악을 위젯에서 바로 바꾸고, 누르면 이어서 들어요</string>
+    <string name="widget_listen_desc">지금 듣는 단어와 뜻, 남은 시간 / 총 시간, ⏮ ⏯ ⏭. 2x2 · 4x2 는 빠르기 · 배경음악 · 다음 곡까지 (2x1 · 2x2 · 4x1 · 4x2)</string>
     <string name="widget_big_label">한눈에</string>
     <string name="widget_big_desc">오늘 할 일, 단어 카드, 지금 할 일 단추와 듣기 · 지문 · 1분을 한곳에 (4x3 ~ 4x5)</string>
 </resources>

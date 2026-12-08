@@ -1,0 +1,195 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  듣기 위젯 2x2 (12/9): 위 줄 남은 시간 / 총 시간 + 빠르기(누르면 차례로) + 배경음악 /
+  친구(44×40) + 지금 읽는 단어 · 뜻 / ⏮ ⏯ ⏭
+-->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/w_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/widget_bg"
+    android:orientation="vertical"
+    android:paddingStart="12dp"
+    android:paddingTop="10dp"
+    android:paddingEnd="12dp"
+    android:paddingBottom="12dp">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="32dp"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <TextView
+            android:id="@+id/w_time"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:text="총 15분"
+            android:textColor="#9AA1AD"
+            android:textSize="12sp"
+            android:layout_weight="1" />
+
+        <TextView
+            android:id="@+id/w_speed"
+            android:layout_width="wrap_content"
+            android:layout_height="32dp"
+            android:background="@drawable/widget_btn2"
+            android:contentDescription="빠르기"
+            android:gravity="center"
+            android:minWidth="40dp"
+            android:paddingStart="8dp"
+            android:paddingEnd="8dp"
+            android:text="1.0×"
+            android:textColor="#8C9EFF"
+            android:textSize="12sp"
+            android:textStyle="bold" />
+
+        <LinearLayout
+            android:id="@+id/w_bgm"
+            android:layout_width="32dp"
+            android:layout_height="32dp"
+            android:layout_marginStart="6dp"
+            android:background="@drawable/widget_btn2"
+            android:contentDescription="배경음악 켜고 끄기"
+            android:gravity="center">
+
+            <ImageView
+                android:id="@+id/w_bgm_on"
+                android:layout_width="16dp"
+                android:layout_height="16dp"
+                android:contentDescription="배경음악 켜짐"
+                android:src="@drawable/ic_w_music"
+                android:tint="#8C9EFF" />
+
+            <ImageView
+                android:id="@+id/w_bgm_off"
+                android:layout_width="16dp"
+                android:layout_height="16dp"
+                android:contentDescription="배경음악 꺼짐"
+                android:src="@drawable/ic_w_music_off"
+                android:tint="#6B7280"
+                android:visibility="gone" />
+        </LinearLayout>
+    </LinearLayout>
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <include
+            layout="@layout/widget_kiwi"
+            android:layout_width="44dp"
+            android:layout_height="40dp" />
+
+        <include
+            layout="@layout/widget_clawd_listen"
+            android:layout_width="44dp"
+            android:layout_height="40dp" />
+
+        <include
+            layout="@layout/widget_mushroom_listen"
+            android:layout_width="44dp"
+            android:layout_height="40dp" />
+
+        <LinearLayout
+            android:id="@+id/w_tap"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="8dp"
+            android:layout_weight="1"
+            android:orientation="vertical">
+
+            <TextView
+                android:id="@+id/w_listen_title"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:ellipsize="end"
+                android:fontFamily="@font/atkinson_bold"
+                android:maxLines="1"
+                android:text="15분 듣기"
+                android:textColor="#ECEEF2"
+                android:textSize="18sp" />
+
+            <TextView
+                android:id="@+id/w_listen_sub"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:ellipsize="end"
+                android:maxLines="2"
+                android:text="단어 · 뜻 · 예문을 읽어 줘요"
+                android:textColor="#C5CAE9"
+                android:textSize="12sp" />
+        </LinearLayout>
+    </LinearLayout>
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="48dp"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <LinearLayout
+            android:id="@+id/w_prev"
+            android:layout_width="44dp"
+            android:layout_height="44dp"
+            android:background="@drawable/widget_card"
+            android:contentDescription="이전 단어"
+            android:gravity="center">
+
+            <ImageView
+                android:layout_width="16dp"
+                android:layout_height="16dp"
+                android:contentDescription="@null"
+                android:src="@drawable/ic_w_prev"
+                android:tint="#ECEEF2" />
+        </LinearLayout>
+
+        <FrameLayout
+            android:layout_width="0dp"
+            android:layout_height="1dp"
+            android:layout_weight="1" />
+
+        <LinearLayout
+            android:id="@+id/w_listen_play"
+            android:layout_width="52dp"
+            android:layout_height="48dp"
+            android:background="@drawable/widget_btn"
+            android:contentDescription="듣기 시작·멈춤"
+            android:gravity="center">
+
+            <ImageView
+                android:id="@+id/w_listen_play_icon"
+                android:layout_width="20dp"
+                android:layout_height="20dp"
+                android:contentDescription="@null"
+                android:src="@drawable/ic_w_play"
+                android:tint="#181C2C" />
+        </LinearLayout>
+
+        <FrameLayout
+            android:layout_width="0dp"
+            android:layout_height="1dp"
+            android:layout_weight="1" />
+
+        <LinearLayout
+            android:id="@+id/w_next"
+            android:layout_width="44dp"
+            android:layout_height="44dp"
+            android:background="@drawable/widget_card"
+            android:contentDescription="다음 단어"
+            android:gravity="center">
+
+            <ImageView
+                android:layout_width="16dp"
+                android:layout_height="16dp"
+                android:contentDescription="@null"
+                android:src="@drawable/ic_w_next"
+                android:tint="#ECEEF2" />
+        </LinearLayout>
+    </LinearLayout>
+</LinearLayout>

@@ -1,6 +1,6 @@
 import { Capacitor } from '@capacitor/core'
 import { TextToSpeech } from '@capacitor-community/text-to-speech'
-import { naturalUrls, playNatural, stopNatural } from './natural'
+import { naturalKoUrls, naturalUrls, playNatural, stopNatural } from './natural'
 import { bgmDuck } from '@/lib/bgm'
 
 /**
@@ -224,9 +224,19 @@ export const speaker: Speaker = {
       bgmDuck(false)
     }
   },
-  speakKo: (text, rate) => {
-    stopNatural()
-    return base.speakKo(text, rate)
+  // 12/9: 한국어 뜻도 미리 만든 AI 음성(Supertonic F3) 먼저, 없으면 폰 음성. rate 1 = 보통 (playNatural 은 0.9 가 보통)
+  async speakKo(text: string, rate = 1) {
+    bgmDuck(true)
+    try {
+      stopNatural()
+      if (natural) {
+        base.stop()
+        for (const url of await naturalKoUrls(text)) if (await playNatural(url, rate * 0.9, volume)) return
+      }
+      return await base.speakKo(text, rate)
+    } finally {
+      bgmDuck(false)
+    }
   },
   stop() {
     stopNatural()

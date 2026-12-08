@@ -11,7 +11,7 @@ import { localUrl, packStatus, remoteUrl } from '@/native/audioPack'
  * 12/7: 안드로이드 앱(APK)에는 음성 파일이 없다. 받아 둔 묶음(files/audio) → GitHub Pages → 폰 음성 순 (native/audioPack.ts)
  */
 const BASE = import.meta.env.BASE_URL
-type Kind = 'w' | 's' | 'wm' | 'sm'
+type Kind = 'w' | 's' | 'wm' | 'sm' | 'k'
 let index: Record<Kind, Set<string>> | null = null
 /**
  * 발음 목소리 (12/7): female = 여자(af_heart), male = 남자(am_michael), mix = 번갈아(기본). 없는 쪽은 다른 목소리로.
@@ -32,10 +32,10 @@ function loadIndex(): Promise<void> {
   loading ??= fetch(`${BASE}audio/index.json`)
     .then((r) => (r.ok ? r.json() : {}))
     .then((j: Partial<Record<Kind, string[]>>) => {
-      index = { w: new Set(j.w ?? []), s: new Set(j.s ?? []), wm: new Set(j.wm ?? []), sm: new Set(j.sm ?? []) }
+      index = { w: new Set(j.w ?? []), s: new Set(j.s ?? []), wm: new Set(j.wm ?? []), sm: new Set(j.sm ?? []), k: new Set(j.k ?? []) }
     })
     .catch(() => {
-      index = { w: new Set(), s: new Set(), wm: new Set(), sm: new Set() }
+      index = { w: new Set(), s: new Set(), wm: new Set(), sm: new Set(), k: new Set() }
     })
   return loading
 }
@@ -55,6 +55,23 @@ export async function naturalPick(text: string): Promise<{ kind: Kind; key: stri
   const order: Kind[] = male ? ['wm', 'sm', 'w', 's'] : ['w', 's', 'wm', 'sm']
   for (const kind of order) if (index![kind].has(k)) return { kind, key: k }
   return null
+}
+
+/** 한국어(뜻 · 예문 해석) 미리 만든 음성 파일 이름 (없으면 null). 12/9: Supertonic 3 F3 여자 목소리 하나 */
+export async function koKey(text: string): Promise<string | null> {
+  await loadIndex()
+  const k = audioKey(text)
+  return index!.k.has(k) ? k : null
+}
+
+/** 한국어 음성 틀어 볼 주소들 (받아 둔 파일 → Pages, 웹은 같은 사이트) */
+export async function naturalKoUrls(text: string): Promise<string[]> {
+  const k = await koKey(text)
+  if (!k) return []
+  if (!Capacitor.isNativePlatform()) return [`${BASE}audio/k/${k}.ogg`]
+  await packStatus()
+  const local = localUrl('k', k)
+  return [...(local ? [local] : []), remoteUrl('k', k)]
 }
 
 /** 틀어 볼 주소들 (앞에서부터): 웹은 같은 사이트, 앱은 받아 둔 파일 → Pages */

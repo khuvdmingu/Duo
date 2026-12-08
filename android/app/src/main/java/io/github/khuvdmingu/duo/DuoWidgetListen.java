@@ -12,15 +12,21 @@ import android.widget.RemoteViews;
 import org.json.JSONObject;
 
 /**
- * 듣기 위젯 (4x1, 12/7): 헤드폰 쓴 친구 · 남은 단어와 시간 · 빠르기 −/+ · 배경음악 · 재생.
- * 누르면 앱이 열리면서 듣기 모드가 바로 이어진다 (screen = "listen-auto").
+ * 듣기 위젯 (12/9 다시 짜기). 크기마다 모양이 바뀐다:
+ *   2x1 widget_listen_s · 2x2 widget_listen_q · 4x1 widget_listen · 4x2 widget_listen_m (왼쪽 한 칸 친구).
+ * - 지금 읽는 단어와 뜻을 보여 준다 (소리와 글자를 같이). 막대 대신 「남은 시간 / 총 시간」 (사용자 12/9).
+ * - 음악 앱처럼 ⏮ ⏯ ⏭. 듣는 중이면 앱을 안 열고 서비스에 바로 (멈춤·이어 듣기·이전·다음 단어).
+ *   아직 시작 전이면 ⏯ 가 앱을 열어 듣기를 바로 시작한다 (screen = "listen-auto").
+ * - 빠르기 · 배경음악은 2x2(빠르기 글자를 누르면 차례로) · 4x2(− +), 「다음 곡」은 4x2.
+ * - 글자 칸만 누르면 앱이 열린다 (단추 사이 빈 곳을 잘못 눌러도 안 열리게).
  * 빠르기·배경음악은 위젯에서 바로 바꾸고(SharedPreferences), 앱이 열릴 때와 단어마다 읽어 맞춘다.
- * 좁게 줄이면 캐릭터 → −/+ (가운데 빠르기 글자를 누르면 차례로 바뀜) → 배경음악 → 빠르기 순으로 숨긴다.
  */
 public class DuoWidgetListen extends AppWidgetProvider {
     static final String ACTION_SPEED = "io.github.khuvdmingu.duo.WIDGET_LISTEN_SPEED";
     static final String ACTION_BGM = "io.github.khuvdmingu.duo.WIDGET_LISTEN_BGM";
     static final String EXTRA_STEP = "step";
+    static final int S = 0, Q = 1, W = 2, M = 3;
+    static final int[] LAYOUT = {R.layout.widget_listen_s, R.layout.widget_listen_q, R.layout.widget_listen, R.layout.widget_listen_m};
 
     @Override
     public void onUpdate(Context c, AppWidgetManager m, int[] ids) {
@@ -40,12 +46,12 @@ public class DuoWidgetListen extends AppWidgetProvider {
         if (ACTION_SPEED.equals(a)) {
             int step = intent.getIntExtra(EXTRA_STEP, 1);
             float cur = WidgetData.listenSpeed(c);
-            float[] S = WidgetData.SPEEDS;
+            float[] S_ = WidgetData.SPEEDS;
             int i = 0;
-            for (int k = 0; k < S.length; k++) if (Math.abs(S[k] - cur) < Math.abs(S[i] - cur)) i = k;
+            for (int k = 0; k < S_.length; k++) if (Math.abs(S_[k] - cur) < Math.abs(S_[i] - cur)) i = k;
             // step 0 = 차례로 (끝에서 처음으로)
-            int n = step == 0 ? (i + 1) % S.length : Math.max(0, Math.min(S.length - 1, i + step));
-            p.edit().putFloat("listenSpeed", S[n]).putLong("listenSpeedAt", System.currentTimeMillis()).apply();
+            int n = step == 0 ? (i + 1) % S_.length : Math.max(0, Math.min(S_.length - 1, i + step));
+            p.edit().putFloat("listenSpeed", S_[n]).putLong("listenSpeedAt", System.currentTimeMillis()).apply();
             WidgetData.refreshListen(c);
         } else if (ACTION_BGM.equals(a)) {
             p.edit().putBoolean("bgmOn", !WidgetData.bgmOn(c)).putLong("bgmAt", System.currentTimeMillis()).apply();
@@ -61,71 +67,98 @@ public class DuoWidgetListen extends AppWidgetProvider {
         return PendingIntent.getBroadcast(c, code, i, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
     }
 
+    /** 듣기 서비스에 바로 (멈춤·이전·다음·다음 곡) */
+    static PendingIntent service(Context c, String act, int code) {
+        Intent t = new Intent(c, ListenService.class).setAction(act);
+        return PendingIntent.getForegroundService(c, code, t, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
+    }
+
+    /** 폭 250dp(4칸)·높이 110dp(2칸) 기준 */
+    static int variant(float[] s) {
+        boolean wide = s[0] >= 250;
+        boolean tall = s[1] >= 110;
+        return wide ? (tall ? M : W) : (tall ? Q : S);
+    }
+
     static void render(Context c, AppWidgetManager m, int id) {
         JSONObject d = WidgetData.load(c);
-        RemoteViews v = new RemoteViews(c.getPackageName(), R.layout.widget_listen);
         float[] s = WidgetData.size(m, id, 340, 72);
-        float w = s[0];
-
-        // 친구: Clawd·버섯이는 헤드폰 장면, 키위는 아직 걷기 장면. 「둘 다」면 날마다 번갈아
-        String ch = d.optString("character", "kiwi");
-        String who = "both".equals(ch) ? ((System.currentTimeMillis() / 86400000L) % 2 == 1 ? "clawd" : "kiwi") : ch;
-        // 12/8: 소라게·책벌레·선인장·화분이는 듣기 장면이 생기기 전까지 Clawd 로
-        if (!"kiwi".equals(who) && !"clawd".equals(who) && !"mushroom".equals(who)) who = "clawd";
-        boolean chars = w >= 320;
-        v.setViewVisibility(R.id.w_kiwi, chars && "kiwi".equals(who) ? View.VISIBLE : View.GONE);
-        v.setViewVisibility(R.id.w_clawd, chars && "clawd".equals(who) ? View.VISIBLE : View.GONE);
-        v.setViewVisibility(R.id.w_mushroom, chars && "mushroom".equals(who) ? View.VISIBLE : View.GONE);
-
-        // 글: 듣던 판이 있으면 남은 단어 · 시간, 없으면 한 판 길이 · 단어 수
-        int left = d.optInt("listenLeft", 0);
-        String src = d.optString("listenSrc", "최근 배운 단어");
-        if (left > 0) {
-            v.setTextViewText(R.id.w_listen_title, left + "개 남음");
-            v.setTextViewText(R.id.w_listen_sub, "약 " + Math.max(1, d.optInt("listenMin", 1)) + "분 · " + src);
-        } else {
-            int planned = d.optInt("listenPlanned", d.optInt("listenCount", 0));
-            v.setTextViewText(R.id.w_listen_title, d.optInt("listenMinutes", 15) + "분 듣기");
-            v.setTextViewText(R.id.w_listen_sub, planned > 0 ? planned + "단어 · " + src : "단어·뜻·예문을 읽어 줘요");
-        }
-
-        // 12/9: 듣던 판을 얼마나 들었는지 얇은 막대 (듣던 판이 없으면 숨김)
-        int planTotal = d.optInt("listenPlanned", 0);
-        boolean prog = left > 0 && planTotal > 0;
-        WidgetData.show(v, R.id.w_listen_prog, prog);
-        if (prog) v.setProgressBar(R.id.w_listen_prog, 100, Math.max(0, Math.min(100, Math.round((planTotal - left) * 100f / planTotal))), false);
-        v.setTextViewText(R.id.w_speed, WidgetData.speedLabel(WidgetData.listenSpeed(c)));
-        boolean bgm = WidgetData.bgmOn(c);
-        WidgetData.show(v, R.id.w_bgm_on, bgm);
-        WidgetData.show(v, R.id.w_bgm_off, !bgm);
-
-        // 재생 단추 (12/8): 듣는 중이면 ⏸ 로 바로 멈추고, 멈춘 뒤엔 ▶ 로 그 자리부터 다시. 아직 시작 전이면 앱을 열어 시작
+        int var = variant(s);
+        RemoteViews v = new RemoteViews(c.getPackageName(), LAYOUT[var]);
         boolean alive = ListenService.live != null;
         boolean playing = alive && ListenService.playing;
+
+        // 친구: Clawd·버섯이는 헤드폰 장면, 키위는 걷기 장면. 「둘 다」면 날마다 번갈아 (2x1 은 친구 없음)
+        if (var != S) {
+            String ch = d.optString("character", "kiwi");
+            String who = "both".equals(ch) ? ((System.currentTimeMillis() / 86400000L) % 2 == 1 ? "clawd" : "kiwi") : ch;
+            // 소라게·책벌레·선인장·화분이는 듣기 장면이 생기기 전까지 Clawd 로
+            if (!"kiwi".equals(who) && !"clawd".equals(who) && !"mushroom".equals(who)) who = "clawd";
+            boolean chars = var != W || s[0] >= 300;
+            v.setViewVisibility(R.id.w_kiwi, chars && "kiwi".equals(who) ? View.VISIBLE : View.GONE);
+            v.setViewVisibility(R.id.w_clawd, chars && "clawd".equals(who) ? View.VISIBLE : View.GONE);
+            v.setViewVisibility(R.id.w_mushroom, chars && "mushroom".equals(who) ? View.VISIBLE : View.GONE);
+        }
+
+        // 글: 듣는 중이면 지금 단어 · 뜻, 멈춘 판이 남았으면 「이어 듣기」, 아니면 한 판 길이
+        int left = d.optInt("listenLeft", 0);
+        int min = d.optInt("listenMin", 0);
+        int totalMin = d.optInt("listenTotalMin", 0);
+        int planMin = d.optInt("listenMinutes", 15);
+        String word = d.optString("listenWord", "");
+        String ko = d.optString("listenKo", "");
+        String src = d.optString("listenSrc", "최근 배운 단어");
+        String title, sub, time;
+        if (alive && !word.isEmpty()) {
+            title = word;
+            sub = ko;
+            time = "남은 " + Math.max(1, min) + "분 / " + Math.max(1, totalMin > 0 ? totalMin : planMin) + "분";
+        } else if (left > 0) {
+            title = "이어 듣기";
+            sub = left + "개 남음 · " + src;
+            time = "남은 " + Math.max(1, min) + "분 / " + Math.max(1, totalMin > 0 ? totalMin : planMin) + "분";
+        } else {
+            int planned = d.optInt("listenPlanned", d.optInt("listenCount", 0));
+            title = planMin + "분 듣기";
+            sub = planned > 0 ? planned + "단어 · " + src : "단어 · 뜻 · 예문을 읽어 줘요";
+            time = "총 " + planMin + "분";
+        }
+        // 4x2 는 친구 밑 좁은 칸이라 두 줄로
+        if (var == M) time = time.replace(" / ", "\n/ ");
+        v.setTextViewText(R.id.w_listen_title, title);
+        if (var != S) v.setTextViewText(R.id.w_listen_sub, sub);
+        v.setTextViewText(R.id.w_time, time);
+
+        // 단추
         v.setImageViewResource(R.id.w_listen_play_icon, playing ? R.drawable.ic_w_pause : R.drawable.ic_w_play);
         PendingIntent open = WidgetData.openScreen(c, alive ? "listen" : "listen-auto");
-        v.setOnClickPendingIntent(R.id.w_root, open);
-        if (alive) {
-            Intent t = new Intent(c, ListenService.class).setAction(ListenService.ACT_TOGGLE);
-            v.setOnClickPendingIntent(R.id.w_listen_play, PendingIntent.getForegroundService(c, 205, t, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT));
-        } else v.setOnClickPendingIntent(R.id.w_listen_play, open);
-        v.setOnClickPendingIntent(R.id.w_speed_down, action(c, ACTION_SPEED, -1, 201));
-        v.setOnClickPendingIntent(R.id.w_speed_up, action(c, ACTION_SPEED, 1, 202));
-        v.setOnClickPendingIntent(R.id.w_speed, action(c, ACTION_SPEED, 0, 203));
-        v.setOnClickPendingIntent(R.id.w_bgm, action(c, ACTION_BGM, 0, 204));
-
-        // 크기에 맞추기: 4x1 (약 340×72dp) 기준
-        float k = WidgetData.scale(s, 340, 72, 0.85f, 1.5f);
-        WidgetData.show(v, R.id.w_speed_box, w >= 220);
-        WidgetData.show(v, R.id.w_speed_down, w >= 280);
-        WidgetData.show(v, R.id.w_speed_up, w >= 280);
-        WidgetData.show(v, R.id.w_bgm, w >= 250);
-        WidgetData.sp(v, R.id.w_listen_title, 16 * k);
-        WidgetData.sp(v, R.id.w_listen_sub, 12 * k);
-        WidgetData.sp(v, R.id.w_speed, 13 * k);
-        WidgetData.box(v, R.id.w_kiwi, 52 * k, 48 * k);
-        WidgetData.box(v, R.id.w_clawd, 52 * k, 48 * k);
-        WidgetData.box(v, R.id.w_mushroom, 52 * k, 48 * k);
+        v.setOnClickPendingIntent(R.id.w_tap, open);
+        v.setOnClickPendingIntent(R.id.w_listen_play, alive ? service(c, ListenService.ACT_TOGGLE, 205) : open);
+        if (var != S) {
+            WidgetData.show(v, R.id.w_prev, alive);
+            WidgetData.show(v, R.id.w_next, alive);
+            if (alive) {
+                v.setOnClickPendingIntent(R.id.w_prev, service(c, ListenService.ACT_PREV, 206));
+                v.setOnClickPendingIntent(R.id.w_next, service(c, ListenService.ACT_NEXT, 207));
+            }
+        }
+        if (var == Q || var == M) {
+            v.setTextViewText(R.id.w_speed, WidgetData.speedLabel(WidgetData.listenSpeed(c)));
+            v.setOnClickPendingIntent(R.id.w_speed, action(c, ACTION_SPEED, 0, 203));
+            boolean bgm = WidgetData.bgmOn(c);
+            WidgetData.show(v, R.id.w_bgm_on, bgm);
+            WidgetData.show(v, R.id.w_bgm_off, !bgm);
+            v.setOnClickPendingIntent(R.id.w_bgm, action(c, ACTION_BGM, 0, 204));
+        }
+        if (var == M) {
+            v.setOnClickPendingIntent(R.id.w_speed_down, action(c, ACTION_SPEED, -1, 201));
+            v.setOnClickPendingIntent(R.id.w_speed_up, action(c, ACTION_SPEED, 1, 202));
+            v.setOnClickPendingIntent(R.id.w_friendcol, open);
+            // 다음 곡: 듣는 중이고 배경음악이 켜져 있을 때만
+            boolean song = alive && WidgetData.bgmOn(c);
+            WidgetData.show(v, R.id.w_song, song);
+            if (song) v.setOnClickPendingIntent(R.id.w_song, service(c, ListenService.ACT_BGM_NEXT, 208));
+        }
         m.updateAppWidget(id, v);
     }
 }

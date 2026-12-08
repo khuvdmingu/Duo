@@ -34,6 +34,15 @@ final class WidgetData {
 
     // 앱(플러그인 스레드)과 듣기 서비스(메인 스레드)가 동시에 고쳐도 한쪽이 사라지지 않게 synchronized
     static synchronized void save(Context c, String json) {
+        // 듣기 서비스가 단어마다 적는 값(지금 단어 · 뜻 · 총 시간)은 앱이 보낸 데이터에 없으면 그대로 둔다 (12/9)
+        try {
+            JSONObject nu = new JSONObject(json);
+            JSONObject old = load(c);
+            for (String k : new String[] {"listenWord", "listenKo", "listenTotalMin"}) if (!nu.has(k) && old.has(k)) nu.put(k, old.get(k));
+            json = nu.toString();
+        } catch (JSONException e) {
+            // 그대로 저장
+        }
         // 새 단어 목록이 오면 뜻 가리기부터 다시
         prefs(c).edit().putString("data", json).putBoolean("revealed", false).apply();
         try {

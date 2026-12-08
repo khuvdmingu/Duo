@@ -9,12 +9,16 @@ const dist = process.argv[2] ?? 'dist'
 const idxFile = path.join(dist, 'audio', 'index.json')
 const raw = fs.readFileSync(idxFile)
 const index = JSON.parse(raw.toString('utf8'))
-const version = crypto.createHash('sha1').update(raw).digest('hex').slice(0, 12)
+// 영어 묶음 version 은 예전과 같은 셈(w·s·wm·sm 만 그 차례로 JSON) → 한국어 묶음(k)을 더해도 받아 둔 영어 묶음을 다시 받지 않는다 (12/9)
+const EN = ['w', 's', 'wm', 'sm']
+const enIndex = Object.fromEntries(EN.filter((k) => index[k]).map((k) => [k, index[k]]))
+const hash = (s) => crypto.createHash('sha1').update(s).digest('hex').slice(0, 12)
+const version = Object.keys(index).every((k) => EN.includes(k)) ? hash(raw) : hash(JSON.stringify(enIndex))
 const packs = []
-for (const kind of ['w', 's', 'wm', 'sm']) {
+for (const kind of [...EN, 'k']) {
   const zip = path.join(dist, 'audio-pack', `${kind}.zip`)
   if (!fs.existsSync(zip)) continue
-  packs.push({ kind, bytes: fs.statSync(zip).size, files: (index[kind] ?? []).length })
+  packs.push({ kind, bytes: fs.statSync(zip).size, files: (index[kind] ?? []).length, version: EN.includes(kind) ? version : hash(JSON.stringify(index[kind] ?? [])) })
 }
 fs.writeFileSync(path.join(dist, 'audio-pack', 'manifest.json'), JSON.stringify({ version, packs }))
 console.log('audio-pack', version, packs.map((p) => `${p.kind} ${(p.bytes / 1e6).toFixed(1)}MB ${p.files}개`).join(' · '))
