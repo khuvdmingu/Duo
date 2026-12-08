@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useRef, useState } from 'react'
-import { Bell, Download, Info, Trophy, CalendarDays, ChevronRight, CloudSun, Smile, FastForward, Flag, Gauge, Globe, GraduationCap, Hand, Layers, Lightbulb, Mic, Music, PenLine, Percent, Repeat, RotateCcw, ShieldCheck, Sparkles, SpellCheck, Target, Vibrate, Volume2, VolumeX, type LucideIcon } from 'lucide-react'
+import { Bell, Download, Info, Trophy, CalendarDays, ChevronRight, CloudSun, Smile, FastForward, FlaskConical, Flag, Gauge, Globe, GraduationCap, Hand, Layers, Lightbulb, Mic, Music, PenLine, Percent, Repeat, RotateCcw, ShieldCheck, Sparkles, SpellCheck, Target, Vibrate, Volume2, VolumeX, type LucideIcon } from 'lucide-react'
 import { lines } from '@/components/Lines'
 import { Emoji } from '@/components/Emoji'
 import { Button } from '@/components/ui/button'
@@ -34,23 +34,26 @@ import { KiwiStage } from '@/components/KiwiStage'
 import { CLAWD_OUTFIT_NAME, type ClawdOutfit } from '@/components/clawd'
 import { PLANT_FLOWER_NAME, PLANT_POT_NAME, PLANT_SEASON_NAME, type PlantFlower, type PlantPot } from '@/components/plant'
 import { outfitWhy, refreshLooks, seasonOf } from '@/components/looks'
+import { LAB_ITEMS, setLab } from '@/fun/lab'
 
 /** 설명 보기 (말해보카 「도움말 보기」): 끄면 항목 아래 설명을 숨긴다 */
 const HelpOn = createContext(true)
 
 /** 설정 메뉴 (12/8): 한 화면에 다 늘어놓지 않고 다섯 갈래로 */
-type Sec = 'goal' | 'study' | 'friends' | 'sound' | 'data'
+type Sec = 'goal' | 'study' | 'friends' | 'sound' | 'lab' | 'data'
 const SECTIONS: { key: Sec; title: string; icon: LucideIcon }[] = [
   { key: 'goal', title: '목표·시험', icon: Target },
   { key: 'study', title: '학습', icon: GraduationCap },
   { key: 'friends', title: '캐릭터·화면', icon: Smile },
   { key: 'sound', title: '소리·발음', icon: Volume2 },
+  { key: 'lab', title: '실험실', icon: FlaskConical },
   { key: 'data', title: '기록·정보', icon: ShieldCheck },
 ]
 
 /** 바꾸면 바로 저장 (소리·알림도 바로 적용) */
 async function persist(next: Settings) {
   await setKV('settings', next)
+  setLab(next)
   applyAudioSettings(next)
   void refreshLooks()
   if (remindersSupported()) {
@@ -111,6 +114,12 @@ export function SettingsScreen({ onExit, onGuide }: { onExit: () => void; onGuid
       <HelpOn.Provider value={s.showHelp !== false}>
       <div className="flex flex-1 flex-col gap-5 px-4 pb-4">
         {!sec && <SettingsMenu s={s} onOpen={setSec} />}
+        {sec === 'lab' && (<>
+        <p className="text-[13px] leading-5 text-muted-foreground">{lines('공부를 더 재미있게 하려고 시험 중인 기능이에요. 하나씩 켜 보고 별로면 끄면 돼요. 꺼도 기록은 그대로예요.')}</p>
+        {LAB_ITEMS.map((x) => (
+          <Toggle key={x.key} label={x.title} hint={x.hint} on={!!s.lab?.[x.key]} onChange={(v) => update({ lab: { ...s.lab, [x.key]: v } })} />
+        ))}
+        </>)}
         {sec === 'goal' && (<>
         <Field icon={CalendarDays} label="시험 날짜">
           <Input type="date" value={s.examDate} onChange={(e) => update({ examDate: e.target.value })} />
@@ -549,6 +558,10 @@ function SettingsMenu({ s, onOpen }: { s: Settings; onOpen: (x: Sec) => void }) 
     study: `하루 새 단어 ${s.dailyNewMode === 'auto' ? '자동' : `${s.dailyNew}개`} · ${INPUT[s.inputStyle]}${s.reminderOn ? ` · 알림 ${s.reminderTime}` : ''}`,
     friends: party.map((p) => `${CHARACTER_NAME[p.kind]} ${p.n}`).join(' · '),
     sound: `${s.naturalVoice === false ? '폰 음성' : `${VOICE[s.voiceGender ?? 'mix']} 목소리`} · 배경음악 ${(s.bgm ?? 'auto') === 'off' ? '끔' : '켬'}`,
+    lab: (() => {
+      const on = LAB_ITEMS.filter((x) => s.lab?.[x.key])
+      return on.length ? `켬: ${on.map((x) => x.title).join(' · ')}` : '재미 기능 시험해 보기 (모두 꺼짐)'
+    })(),
     data: `${BUILD ? `v0.1.${BUILD}` : '웹판'} · 백업 · 공부 기록 되돌리기`,
   }
   return (

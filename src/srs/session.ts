@@ -17,6 +17,8 @@ import { newWordLevels, studyLevelOfGrade } from './grades'
  * 5. 기술(뜻·철자·듣기)과 단어를 섞어서 낸다 (섞어 풀기)
  */
 
+import { setLab } from '@/fun/lab'
+
 export const LEECH_LAPSES = 4 // 이만큼 잊으면 "자꾸 틀리는 단어"
 // 빈칸 문장(철자)·듣기 카드는 뜻을 한 번 떠올린 다음 날부터 연다 (말해보카처럼 빈칸 문장을 일찍)
 const UNLOCK_REPS = 1 // 뜻 카드를 이만큼 맞히고
@@ -30,7 +32,9 @@ export type QueueItem =
   | { kind: 'recall' }
 
 export async function getSettings(): Promise<Settings> {
-  return { ...DEFAULT_SETTINGS, ...(await getKV<Partial<Settings>>('settings', {})) }
+  const s = { ...DEFAULT_SETTINGS, ...(await getKV<Partial<Settings>>('settings', {})) }
+  setLab(s)
+  return s
 }
 
 /** 오늘 이미 소개한 새 단어 수 */
