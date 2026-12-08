@@ -32,6 +32,7 @@ import { fitWord } from '@/lib/fitWord'
 import { labOn } from '@/fun/lab'
 import { afterAnswerStreak } from '@/fun/streakPlus'
 import { LabProgress } from '@/fun/LabProgress'
+import { BetChip, betAccuracy, clearBetMiss, recordBet } from '@/fun/Bet'
 import { PackCardBack, PackOpen, RarityLine, rollRarity, saveRarity, type Rarity } from '@/fun/Pack'
 
 const SKILL_LABEL = { meaning: '뜻', spelling: '빈칸 문장', listening: '듣기', sense: '다른 뜻' } as const
@@ -51,6 +52,8 @@ interface Feedback {
   unlocked: boolean
   /** 단어 채우기에서 틀림: 채점 전에 「뜻은 알았나요?」를 묻는다 */
   askSplit?: boolean
+  /** 실험실 「확신 걸기」: 확신을 걸고 틀림 → 정답을 크게 다시 보여 준다 */
+  betMiss?: boolean
 }
 
 /** 방금 한 답 하나를 되돌리기 위한 기록 */
@@ -61,6 +64,8 @@ interface UndoEntry {
   newWord?: boolean
   /** 이 답 전의 연속 정답 수 (되돌리면 그대로) */
   combo?: number
+  /** 확신을 걸고 한 답 */
+  bet?: boolean
   requeuedCardId?: string
 }
 
@@ -73,6 +78,8 @@ interface Summary {
   streak: number
   best: number
   firstToday: boolean
+  /** 실험실 「확신 걸기」: 이번 판 적중·빗나감, 최근 걸기 정답률 */
+  bets?: { won: number; lost: number; acc: { n: number; ok: number } | null }
 }
 
 export function Study({ onExit, onDecisions, newCount, quick }: { onExit: () => void; onDecisions?: () => void; newCount?: number; quick?: number }) {
@@ -92,6 +99,14 @@ export function Study({ onExit, onDecisions, newCount, quick }: { onExit: () => 
   const [flipped, setFlipped] = useState<string | null>(null)
   const rarityRef = useRef<Record<string, Rarity>>({})
   const roundIds = useRef<string[]>([])
+  // 실험실 「확신 걸기」: 건 카드 · 이미 건드려서(뒤집기·쓰기) 못 거는 카드
+  const [betId, setBetIdState] = useState<string | null>(null)
+  const betRef = useRef<string | null>(null)
+  const setBetId = (id: string | null) => {
+    betRef.current = id
+    setBetIdState(id)
+  }
+  const [lockedId, setLockedId] = useState<string | null>(null)
   /** 풀 카드가 하나도 없었다 (오늘 완료로 치지 않는다) */
   const [empty, setEmpty] = useState(false)
   // 작은 성취감: 연속 정답, 맞음/틀림 반짝, 알림 띠
@@ -160,7 +175,7 @@ export function Study({ onExit, onDecisions, newCount, quick }: { onExit: () => 
   }
   const busy = useRef(false)
   const rankBefore = useRef<Rank | null>(null)
-  const stats = useRef({ cards: 0, correct: 0, newWords: 0, intros: 0, total: 0, known: 0 })
+  const stats = useRef({ cards: 0, correct: 0, newWords: 0, intros: 0, total: 0, known: 0, betWon: 0, betLost: 0 })
   /** 이번 바퀴에서 「외울게요」 한 단어의 뜻 카드 (바퀴가 끝나면 섞어서 낸다) */
   const pendingRecall = useRef<ReviewItem[]>([])
   const lastKind = useRef<QueueItem['kind'] | null>(null)
@@ -287,7 +302,9 @@ export function Study({ onExit, onDecisions, newCount, quick }: { onExit: () => 
     const after = await computeRank()
     if (rankBefore.current && after.tier.from > rankBefore.current.tier.from) sfx.levelUp()
     else sfx.done()
-    setDone({ ...stats.current, streak: s.streak, best: s.best, firstToday: s.first, rank: { before: rankBefore.current, after } })
+    const st = stats.current
+    const bets = st.betWon + st.betLost ? { won: st.betWon, lost: st.betLost, acc: await betAccuracy() } : undefined
+    setDone({ ...st, streak: s.streak, best: s.best, firstToday: s.first, rank: { before: rankBefore.current, after }, bets })
   }
 
   async function onIntro(word: Word, known: boolean) {
@@ -342,13 +359,25 @@ export function Study({ onExit, onDecisions, newCount, quick }: { onExit: () => 
       stats.current.total++
       setQueue((q) => [...(q ?? []), { ...item, card: out.card, notBefore: out.againAt! }])
     }
+    // 실험실 「확신 걸기」: 맞히면 두 배, 틀리면 정답을 크게 다시 (과잉수정 효과)
+    const bet = labOn('bet') && betRef.current === item.card.id
+    const betMiss = bet && !r.correct
+    setLockedId(null) // 같은 카드가 조금 뒤 다시 나오면 다시 걸 수 있게
+    if (bet) {
+      setBetId(null)
+      void recordBet(item.card.wordId, r.correct)
+      if (r.correct) {
+        stats.current.betWon++
+        setTimeout(() => cheer('🎯 확신 적중! 두 배!'), 350)
+      } else stats.current.betLost++
+    } else if (labOn('bet') && r.correct) void clearBetMiss(item.card.wordId)
     // 뜻 카드는 이미 답을 보고 채점했으니, 알릴 게 없으면 바로 다음으로
     // (단어 채우기에서 뜻을 알았는지 골랐으면 답은 이미 봤으니 마찬가지)
-    if (answer.split) setFeedback(out.leech || out.unlockedNow ? { item, result: r, leech: out.leech, unlocked: out.unlockedNow } : null)
-    else if ((item.card.skill !== 'meaning' && item.card.skill !== 'sense') || r.asFill || out.leech || out.unlockedNow) {
-      setFeedback({ item, result: r, leech: out.leech, unlocked: out.unlockedNow })
+    if (answer.split) setFeedback(out.leech || out.unlockedNow || betMiss ? { item, result: r, leech: out.leech, unlocked: out.unlockedNow, betMiss } : null)
+    else if ((item.card.skill !== 'meaning' && item.card.skill !== 'sense') || r.asFill || out.leech || out.unlockedNow || betMiss) {
+      setFeedback({ item, result: r, leech: out.leech, unlocked: out.unlockedNow, betMiss })
     }
-    setUndo({ snap, item, correct: r.correct, requeuedCardId: out.againAt ? item.card.id : undefined, combo: prevCombo })
+    setUndo({ snap, item, correct: r.correct, requeuedCardId: out.againAt ? item.card.id : undefined, combo: prevCombo, bet })
     setCurrent(null)
     busy.current = false
   }
@@ -366,6 +395,11 @@ export function Study({ onExit, onDecisions, newCount, quick }: { onExit: () => 
       await unrecordAnswer(!!u.correct)
       st.cards--
       if (u.correct) st.correct--
+      if (u.bet) {
+        if (u.correct) st.betWon--
+        else st.betLost--
+        setBetId(u.item.card.id)
+      }
     } else {
       st.intros--
       if (!u.newWord) st.known--
@@ -490,8 +524,20 @@ export function Study({ onExit, onDecisions, newCount, quick }: { onExit: () => 
             <IntroCard key={current.word.id} word={current.word} rate={rate} mode={mode} onLearn={() => onIntro(current.word, false)} onKnown={() => onIntro(current.word, true)} />
           </div>
         ))}
-      {!stage && !feedback && current?.kind === 'review' && <ReviewTally card={current.card} />}
-      {!stage && !feedback && current?.kind === 'review' && <ReviewCard item={current} rate={rate} mode={mode} hint={hint} quiz={quiz} onDone={(r) => onAnswer(current, r)} />}
+      {!stage && !feedback && current?.kind === 'review' && !labOn('bet') && <ReviewTally card={current.card} />}
+      {!stage && !feedback && current?.kind === 'review' && !labOn('bet') && <ReviewCard item={current} rate={rate} mode={mode} hint={hint} quiz={quiz} onDone={(r) => onAnswer(current, r)} />}
+      {/* 실험실 「확신 걸기」: 카드를 건드리기 전에만 걸 수 있다 (누르거나 쓰기 시작하면 잠금) */}
+      {!stage && !feedback && current?.kind === 'review' && labOn('bet') && (
+        <>
+          <div className="flex items-center justify-between gap-2 pr-4">
+            <ReviewTally card={current.card} />
+            <BetChip on={betId === current.card.id} locked={lockedId === current.card.id} onToggle={() => setBetId(betId === current.card.id ? null : current.card.id)} />
+          </div>
+          <div className="flex flex-1 flex-col" onPointerDownCapture={() => setLockedId(current.card.id)} onKeyDownCapture={() => setLockedId(current.card.id)}>
+            <ReviewCard item={current} rate={rate} mode={mode} hint={hint} quiz={quiz} onDone={(r) => onAnswer(current, r)} />
+          </div>
+        </>
+      )}
       {flash && (
         <div key={flash.id} aria-hidden className="flash-pop pointer-events-none fixed top-1/3 left-1/2 z-30 -translate-x-1/2">
           <div className={flash.ok ? 'flex size-16 items-center justify-center rounded-full bg-success text-background shadow-lg' : 'flex size-16 items-center justify-center rounded-full bg-danger text-background shadow-lg'}>
@@ -674,6 +720,12 @@ function FeedbackView({ f, onNext, onSplit, showDiff = true }: { f: Feedback; on
   return (
     <div className="flex flex-1 flex-col">
       <div className="flex flex-1 flex-col gap-5 px-4 pt-4">
+        {f.betMiss && (
+          <div className="flex flex-col gap-1 rounded-lg border-2 border-warning bg-warning/10 px-4 py-3">
+            <span className="text-lg font-bold">😳 확신했는데 틀렸어요</span>
+            <span className="text-[13px] leading-5 text-muted-foreground">{lines('확신하고 틀린 답은 오히려 더 잘 고쳐져요. 정답을 한 번 더 크게 소리 내 읽어 봐요.')}</span>
+          </div>
+        )}
         {!isSelf && (
           <div
             className={
@@ -694,7 +746,8 @@ function FeedbackView({ f, onNext, onSplit, showDiff = true }: { f: Feedback; on
             </span>
           </div>
         )}
-        <h2 className="font-word text-4xl font-bold" style={fitWord(result.answer ?? item.word.lemma, 36, 48)}>{result.answer ?? item.word.lemma}</h2>
+        <h2 className={cn('font-word font-bold', f.betMiss ? 'text-5xl text-warning' : 'text-4xl')} style={fitWord(result.answer ?? item.word.lemma, f.betMiss ? 48 : 36, f.betMiss ? 60 : 48)}>{result.answer ?? item.word.lemma}</h2>
+        {f.betMiss && <p className="-mt-3 text-xl font-semibold">{item.card.skill === 'sense' && item.card.sense !== undefined ? item.word.moreSenses?.[item.card.sense]?.ko : item.word.ko}</p>}
         {/* 틀린 철자 보기 (말해보카 오답 팁): 내가 쓴 단어에서 정답과 다른 글자를 주황으로 */}
         {!result.correct && result.typed && showDiff && (
           <p className="-mt-3 flex flex-wrap items-baseline gap-x-2 rounded-md bg-muted px-3 py-2 text-[15px]">
@@ -777,6 +830,19 @@ function Done({ s, onExit, onDecisions }: { s: Summary; onExit: () => void; onDe
           <Stat label="정답률" value={`${acc}%`} />
           <Stat label="새 단어" value={s.newWords} />
         </div>
+        {s.bets && (
+          <div className="flex w-full flex-col gap-1 rounded-lg border border-warning/40 bg-warning/5 px-4 py-3 text-left">
+            <span className="text-[15px] font-bold">
+              🎯 확신 적중 {s.bets.won}/{s.bets.won + s.bets.lost} · 보너스 +{s.bets.won}
+            </span>
+            {s.bets.acc && (
+              <span className="text-[13px] text-muted-foreground">
+                최근 {s.bets.acc.n}번 확신했을 때 정답률 {Math.round((s.bets.acc.ok / s.bets.acc.n) * 100)}%
+                {s.bets.acc.ok / s.bets.acc.n >= 0.9 ? ' · 확신이 잘 맞아요' : s.bets.acc.ok / s.bets.acc.n < 0.7 ? ' · 확신을 조금 아껴 봐요' : ''}
+              </span>
+            )}
+          </div>
+        )}
         <RankDelta before={s.rank.before} after={s.rank.after} />
       </div>
       <div className="action-bar flex flex-col gap-2">
