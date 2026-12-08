@@ -8,7 +8,7 @@
 
 - 브랜치: `feat/bgm` (main d6ff0fae 에서 땀)
 - 워크트리: `C:\Users\TOOT\Desktop\work\Duo-bgm`
-- 커밋: (아래 「커밋」 칸에 push 뒤 채움)
+- 커밋: e3fa4302 (도구·태그 읽기·내 음악 묶음·인계 메모)
 
 ## 왜
 
