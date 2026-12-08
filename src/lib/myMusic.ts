@@ -4,6 +4,7 @@ import { Directory, Filesystem } from '@capacitor/filesystem'
 import { getKV, setKV } from '@/db/db'
 import { bgmSetUserTracks, type UserTrack } from '@/lib/bgm'
 import { readAudioTags } from '@/lib/audioTags'
+import { isZip, listZip } from '@/lib/unzip'
 
 /*
  * 내 음악 (12/8): 폰에 있는 음악 파일을 골라 배경음악·듣기 모드에 같이 튼다.
@@ -148,11 +149,44 @@ function toBase64(buf: ArrayBuffer): string {
 const gainFromLufs = (lufs: number) => Math.max(0.15, Math.min(1, Math.pow(10, (-16 - lufs) / 20)))
 
 /** 고른 파일들을 넣는다. 돌려주는 값: 넣은 수, 못 넣은 이름, 이미 있어 건너뛴 수 */
+const AUDIO_EXT: Record<string, string> = { ogg: 'audio/ogg', opus: 'audio/ogg', mp3: 'audio/mpeg', m4a: 'audio/mp4', aac: 'audio/aac', wav: 'audio/wav', flac: 'audio/flac' }
+
+/** 고른 파일 중 zip 은 안의 음악 파일로 바꾼다 (12/9: 받은 압축 파일을 풀지 않고 그대로 넣기). 묶음당 300MB 까지 */
+async function expandZips(picked: File[], failed: string[]): Promise<File[]> {
+  const out: File[] = []
+  for (const f of picked) {
+    if (!isZip(f)) {
+      out.push(f)
+      continue
+    }
+    try {
+      if (f.size > 300 * 1024 * 1024) throw new Error('too big')
+      const entries = listZip(await f.arrayBuffer())
+      let n = 0
+      for (const e of entries) {
+        const ext = /\.([a-z0-9]{2,4})$/i.exec(e.name)?.[1]?.toLowerCase() ?? ''
+        if (!AUDIO_EXT[ext]) continue
+        try {
+          out.push(new File([(await e.read()) as BlobPart], e.name, { type: AUDIO_EXT[ext] }))
+          n++
+        } catch {
+          failed.push(`${f.name} 안의 ${e.name}`)
+        }
+      }
+      if (!n) failed.push(`${f.name}(음악 파일 없음)`)
+    } catch (e) {
+      failed.push(e instanceof Error && e.message === 'too big' ? `${f.name}(300MB 넘음)` : `${f.name}(못 푼 압축 파일)`)
+    }
+  }
+  return out
+}
+
 export async function addMyMusic(picked: File[], onStep?: (i: number, n: number) => void): Promise<{ added: number; failed: string[]; dup: number }> {
   await myMusicReady()
   const failed: string[] = []
   let added = 0
   let dup = 0
+  picked = await expandZips(picked, failed)
   // 묶음 곡은 곡 번호대로 넣는다 (파일 고르는 창이 차례를 섞어 줘도)
   const sorted = [...picked].sort((a, b) => a.name.localeCompare(b.name, 'ko', { numeric: true }))
   for (let i = 0; i < sorted.length; i++) {

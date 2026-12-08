@@ -1057,7 +1057,7 @@ function BgmPicker({
           <div className="flex flex-col gap-1">
             <span className="text-[12px] font-semibold text-muted-foreground">내 음악 (이 폰에만 저장)</span>
             <MyMusicList mine={mine} skip={skip} onChange={onChange} row={row} anyMood={pickMode} />
-            <input ref={fileRef} type="file" accept="audio/*" multiple className="hidden" onChange={(e) => void add(e.target.files)} />
+            <input ref={fileRef} type="file" accept="audio/*,.zip,application/zip" multiple className="hidden" onChange={(e) => void add(e.target.files)} />
             <div className="grid grid-cols-2 gap-2">
               <button className="h-9 rounded-md border text-[13px] font-semibold active:bg-muted disabled:opacity-50" disabled={!!busy} onClick={() => fileRef.current?.click()}>
                 {busy ?? '+ 음악 파일 넣기'}
@@ -1071,7 +1071,7 @@ function BgmPicker({
               </button>
             </div>
             {note && <span className="text-[12px] text-muted-foreground">{note}</span>}
-            {!mine.length && <span className="text-[12px] leading-5 text-muted-foreground">폰에 있는 mp3·m4a·ogg 파일을 골라 넣어요. 여러 개를 한 번에 골라도 돼요. 소리 크기는 기본 곡에 맞춰 줄여요. 40MB가 넘는 긴 모음은 PC에서 곡마다 잘라서 넣어요.</span>}
+            {!mine.length && <span className="text-[12px] leading-5 text-muted-foreground">폰에 있는 mp3·m4a·ogg 파일이나 그 파일을 묶은 압축 파일(zip)을 골라 넣어요. 여러 개를 한 번에 골라도 되고, zip 은 풀지 않고 그대로 넣으면 돼요. 소리 크기는 기본 곡에 맞춰 줄여요. 40MB가 넘는 긴 곡은 PC에서 곡마다 잘라서 넣어요.</span>}
           </div>
           {group('day')}
           {group('night')}
