@@ -21,7 +21,7 @@ export const LAB_ITEMS: { key: LabKey; title: string; hint: string }[] = [
   {
     key: 'pack',
     title: '하루 팩 열기',
-    hint: '새 단어 한 바퀴를 카드 팩처럼 찢어서 열고, 한 장씩 뒤집어 봐요. 어려운 단어일수록 반짝이 카드예요.',
+    hint: '새 단어 한 바퀴를 카드 팩처럼 찢어서 열고, 뒷면의 수준·주제를 보고 짐작한 다음 한 장씩 뒤집어요. 가끔 반짝이 카드가 나와요.',
   },
   {
     key: 'bet',

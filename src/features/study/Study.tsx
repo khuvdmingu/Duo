@@ -32,6 +32,7 @@ import { fitWord } from '@/lib/fitWord'
 import { labOn } from '@/fun/lab'
 import { afterAnswerStreak } from '@/fun/streakPlus'
 import { LabProgress } from '@/fun/LabProgress'
+import { PackCardBack, PackOpen, RarityLine, rollRarity, saveRarity, type Rarity } from '@/fun/Pack'
 
 const SKILL_LABEL = { meaning: '뜻', spelling: '빈칸 문장', listening: '듣기', sense: '다른 뜻' } as const
 type ReviewItem = Extract<QueueItem, { kind: 'review' }>
@@ -86,6 +87,11 @@ export function Study({ onExit, onDecisions, newCount, quick }: { onExit: () => 
   const [undo, setUndo] = useState<UndoEntry | null>(null)
   const [stage, setStage] = useState<Stage | null>(null)
   const [askExit, setAskExit] = useState(false)
+  // 실험실 「하루 팩 열기」: 지금 찢을 팩, 뒤집은 카드, 이번 판 카드 등급·바퀴 순서
+  const [pack, setPack] = useState<{ words: Word[]; rarity: Record<string, Rarity> } | null>(null)
+  const [flipped, setFlipped] = useState<string | null>(null)
+  const rarityRef = useRef<Record<string, Rarity>>({})
+  const roundIds = useRef<string[]>([])
   /** 풀 카드가 하나도 없었다 (오늘 완료로 치지 않는다) */
   const [empty, setEmpty] = useState(false)
   // 작은 성취감: 연속 정답, 맞음/틀림 반짝, 알림 띠
@@ -231,6 +237,14 @@ export function Study({ onExit, onDecisions, newCount, quick }: { onExit: () => 
       // 새 바퀴 시작
       const n = rest.findIndex((x) => x.kind === 'recall')
       const count = (n < 0 ? rest.length : n) + 1
+      if (labOn('pack')) {
+        const words = [item.word, ...rest.slice(0, count - 1).flatMap((x) => (x.kind === 'intro' ? [x.word] : []))]
+        const rarity = rollRarity(words)
+        Object.assign(rarityRef.current, rarity)
+        roundIds.current = words.map((w) => w.id)
+        void saveRarity(rarity)
+        setPack({ words, rarity })
+      }
       sfx.stage()
       setStage({ emoji: 'eyes', title: `새 단어 ${count}개, 먼저 훑어볼게요`, sub: '단어만 보고 뜻이 떠오르면 「알 것 같아요」, 아니면 「모르겠어요」를 골라요. 뜻은 고른 다음에 짠 하고 보여 줘요.' })
     }
@@ -434,7 +448,19 @@ export function Study({ onExit, onDecisions, newCount, quick }: { onExit: () => 
       </div>
       {!queue && <p className="p-8 text-center text-muted-foreground">불러오는 중…</p>}
       {queue && queue.length === 0 && !current && !feedback && !stage && <p className="p-8 text-center text-muted-foreground">점수 계산 중…</p>}
-      {stage && <StageView stage={stage} onStart={() => setStage(null)} />}
+      {stage &&
+        (pack ? (
+          <PackOpen
+            words={pack.words}
+            rarity={pack.rarity}
+            onDone={() => {
+              setPack(null)
+              setStage(null)
+            }}
+          />
+        ) : (
+          <StageView stage={stage} onStart={() => setStage(null)} />
+        ))}
       {!stage && feedback && (
         <FeedbackView
           key={`${feedback.item.card.id}-${feedback.askSplit ? 1 : 0}`}
@@ -444,9 +470,26 @@ export function Study({ onExit, onDecisions, newCount, quick }: { onExit: () => 
           onSplit={(meaning) => void onAnswer(feedback.item, { ...feedback.result, split: meaning ? 'meaning' : 'none' })}
         />
       )}
-      {!stage && !feedback && current?.kind === 'intro' && (
+      {!stage && !feedback && current?.kind === 'intro' && !rarityRef.current[current.word.id] && (
         <IntroCard key={current.word.id} word={current.word} rate={rate} mode={mode} onLearn={() => onIntro(current.word, false)} onKnown={() => onIntro(current.word, true)} />
       )}
+      {/* 실험실 「하루 팩 열기」: 팩에서 나온 카드는 뒷면부터, 눌러서 뒤집으면 새 단어 카드 */}
+      {!stage && !feedback && current?.kind === 'intro' && !!rarityRef.current[current.word.id] &&
+        (flipped !== current.word.id ? (
+          <PackCardBack
+            key={`back-${current.word.id}`}
+            word={current.word}
+            rarity={rarityRef.current[current.word.id]}
+            index={roundIds.current.indexOf(current.word.id) + 1}
+            count={roundIds.current.length}
+            onFlip={() => setFlipped(current.word.id)}
+          />
+        ) : (
+          <div className="lab-flip-in flex flex-1 flex-col">
+            <RarityLine rarity={rarityRef.current[current.word.id]} />
+            <IntroCard key={current.word.id} word={current.word} rate={rate} mode={mode} onLearn={() => onIntro(current.word, false)} onKnown={() => onIntro(current.word, true)} />
+          </div>
+        ))}
       {!stage && !feedback && current?.kind === 'review' && <ReviewTally card={current.card} />}
       {!stage && !feedback && current?.kind === 'review' && <ReviewCard item={current} rate={rate} mode={mode} hint={hint} quiz={quiz} onDone={(r) => onAnswer(current, r)} />}
       {flash && (
