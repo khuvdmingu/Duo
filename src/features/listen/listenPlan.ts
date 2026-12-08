@@ -45,6 +45,8 @@ export interface ListenPrefs {
   think: number
   /** 순서 섞기 */
   shuffle: boolean
+  /** 듣기 모드 배경음악 크기 0~1. 없으면 설정의 배경음악 크기를 따른다 (12/8) */
+  bgmVolume?: number
 }
 
 export const LISTEN_DEFAULT: ListenPrefs = {
@@ -336,14 +338,22 @@ export async function buildItems(words: Word[], p: ListenPrefs): Promise<ListenI
   return out
 }
 
+/** 듣기 모드 배경음악 크기: 듣기 세부 설정에서 정한 값, 없으면 설정의 배경음악 크기 */
+export async function listenBgmVolume(): Promise<number> {
+  const lp = await getListenPrefs()
+  if (typeof lp.bgmVolume === 'number') return lp.bgmVolume
+  return (await getKV<Partial<Settings>>('settings', {})).bgmVolume ?? 0.3
+}
+
 /**
  * 서비스가 틀 배경음악 곡 (설정의 시간대 자동·직접 고르기, lib/bgm.ts bgmPoolFor). 기본 곡은 번호(앱 안 파일), 내 음악은 「파일 경로|크기 맞춤」
+ * 크기는 듣기 모드 크기 (listenBgmVolume). 서비스는 읽는 동안 이 크기의 40% 로 줄인다 (ListenService.duck)
  */
 export async function bgmForPlayer(): Promise<{ volume: number; tracks: string[] }> {
   await myMusicReady()
   const raw = await getKV<Partial<Settings>>('settings', {})
   const mode = raw.bgm && raw.bgm !== 'off' ? raw.bgm : (raw.bgmPrev ?? 'auto')
-  return { volume: raw.bgmVolume ?? 0.3, tracks: bgmPoolFor({ mode, skip: raw.bgmSkip ?? [], pick: raw.bgmPick ?? [] }).map((id) => {
+  return { volume: await listenBgmVolume(), tracks: bgmPoolFor({ mode, skip: raw.bgmSkip ?? [], pick: raw.bgmPick ?? [] }).map((id) => {
       const path = myMusicPath(id)
       return path ? `${path}|${listMyMusic().find((m) => m.id === id)?.gain ?? 1}` : id
     }),

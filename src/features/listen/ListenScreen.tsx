@@ -29,6 +29,7 @@ import {
   buildItems,
   buildPhase,
   getListenPrefs,
+  listenBgmVolume,
   getPhase,
   markHeard,
   paceFactor,
@@ -83,6 +84,8 @@ export function ListenScreen({ onExit, autoStart = false }: { onExit: () => void
   const [hintOn, setHintOn] = useState(false)
   const [ended, setEnded] = useState(false)
   const [bgm, setBgm] = useState(true)
+  /** 설정의 배경음악 크기 (듣기 모드 크기를 따로 안 정했을 때 쓰는 값) */
+  const [baseVol, setBaseVol] = useState(0.3)
   const [sheet, setSheet] = useState(false)
   // 재생을 멈추거나 넘길 때마다 올려서, 진행 중인 읽기 고리를 끊는다
   const run = useRef(0)
@@ -169,6 +172,7 @@ export function ListenScreen({ onExit, autoStart = false }: { onExit: () => void
     const p = await getListenPrefs()
     applyPrefs(p)
     setBgm(await bgmIsOn())
+    setBaseVol((await getSettings()).bgmVolume ?? 0.3)
     setPace(await paceFactor())
     const ph = await getPhase()
     if (!fresh && ph && ph.day === dayKey() && ph.src === s && ph.idx < ph.ids.length) {
@@ -231,6 +235,7 @@ export function ListenScreen({ onExit, autoStart = false }: { onExit: () => void
       return
     }
     halt()
+    void restoreBgm()
   }
 
   async function finishPhase() {
@@ -289,6 +294,8 @@ export function ListenScreen({ onExit, autoStart = false }: { onExit: () => void
     setPlaying(true)
     setEnded(false)
     void keepAwake(true)
+    // 웹: 앱 배경음악을 듣기 모드 크기로 (멈추거나 나가면 설정대로 되돌림)
+    bgmConfigure({ volume: await listenBgmVolume() })
     for (let k = from; k < words.length; k++) {
       if (run.current !== me) return
       // 위젯에서 바꾼 빠르기·배경음악은 단어마다 확인
@@ -384,6 +391,7 @@ export function ListenScreen({ onExit, autoStart = false }: { onExit: () => void
 
   async function change(patch: Partial<ListenPrefs>) {
     applyPrefs(await setListenPrefs(patch))
+    if ('bgmVolume' in patch && !native && playingRef.current) bgmConfigure({ volume: patch.bgmVolume ?? baseVol })
     // 서비스가 읽는 중이면 지금 단어부터 새 설정으로 다시 (빠르기는 서비스가 단어마다 읽어서 그대로)
     if (native && playingRef.current) void play(i)
   }
@@ -568,6 +576,7 @@ export function ListenScreen({ onExit, autoStart = false }: { onExit: () => void
         <SettingsSheet
           prefs={prefs}
           bgm={bgm}
+          baseVol={baseVol}
           onChange={(p) => void change(p)}
           onSpeed={(s) => void setSpeed(s).then(applyPrefs)}
           onBgm={() => void toggleBgm()}
@@ -585,6 +594,7 @@ export function ListenScreen({ onExit, autoStart = false }: { onExit: () => void
 function SettingsSheet({
   prefs: p,
   bgm,
+  baseVol,
   onChange,
   onSpeed,
   onBgm,
@@ -593,6 +603,7 @@ function SettingsSheet({
 }: {
   prefs: ListenPrefs
   bgm: boolean
+  baseVol: number
   onChange: (p: Partial<ListenPrefs>) => void
   onSpeed: (s: number) => void
   onBgm: () => void
@@ -667,6 +678,11 @@ function SettingsSheet({
               onChange={(v) => v !== bgm && onBgm()}
             />
           </Row>
+          {bgm && (
+            <Row label="배경음악 크기" help="듣기 모드에서만 쓰는 크기예요. 단어를 읽는 동안엔 저절로 줄었다가 다시 커져요. 읽는 중에 바꾸면 지금 단어부터 다시 읽어요.">
+              <BgmVolume value={p.bgmVolume} base={baseVol} onCommit={(v) => onChange({ bgmVolume: v })} />
+            </Row>
+          )}
         </div>
         {/* 아래 단추: 스크롤 밖에 고정, 다른 화면 아래 단추와 같은 높이(48), 제스처 막대만큼 아래 여백 (12/8) */}
         <div className="border-t px-4 pt-3 pb-[max(20px,calc(env(safe-area-inset-bottom)+12px))]">
@@ -704,6 +720,51 @@ function Seg<T extends string | number | boolean>({ options, value, onChange }: 
           {o.label}
         </button>
       ))}
+    </div>
+  )
+}
+
+/** 듣기 모드 배경음악 크기: 막대를 놓을 때 저장 (끄는 동안 서비스를 계속 다시 부르지 않게), 「설정과 같게」면 따로 안 정함 */
+function BgmVolume({ value, base, onCommit }: { value?: number; base: number; onCommit: (v: number | undefined) => void }) {
+  const [v, setV] = useState(value ?? base)
+  const sent = useRef(value)
+  useEffect(() => setV(value ?? base), [value, base])
+  const commit = () => {
+    if (sent.current === v) return
+    sent.current = v
+    onCommit(v)
+  }
+  const same = value === undefined
+  return (
+    <div className="flex flex-col gap-2">
+      <div className="flex items-center gap-3">
+        <input
+          type="range"
+          min={5}
+          max={80}
+          step={5}
+          value={Math.round(v * 100)}
+          onChange={(e) => setV(Number(e.target.value) / 100)}
+          onPointerUp={commit}
+          onTouchEnd={commit}
+          onKeyUp={commit}
+          className="min-w-0 flex-1 accent-[var(--primary)]"
+          aria-label="듣기 모드 배경음악 크기"
+        />
+        <span className="w-10 shrink-0 text-right text-[13px] font-semibold tabular-nums">{Math.round(v * 100)}%</span>
+      </div>
+      <div>
+        <Toggle
+          on={same}
+          onClick={() => {
+            if (same) return
+            sent.current = undefined
+            onCommit(undefined)
+          }}
+        >
+          설정과 같게 ({Math.round(base * 100)}%)
+        </Toggle>
+      </div>
     </div>
   )
 }
