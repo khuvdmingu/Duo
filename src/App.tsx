@@ -15,6 +15,7 @@ import { ListenScreen } from '@/features/listen/ListenScreen'
 import { ReadingScreen } from '@/features/reading/ReadingScreen'
 import { ConfuseScreen } from '@/features/study/ConfuseScreen'
 import { TranslateScreen } from '@/features/translate/TranslateScreen'
+import { DexScreen } from '@/fun/DexScreen'
 import { getSettings } from '@/srs/session'
 import { applyAudioSettings } from '@/lib/audioSettings'
 import { bgmInit, setBgmResumeGate } from '@/lib/bgm'
@@ -113,6 +114,17 @@ export default function App() {
             home()
           }}
           autoStart={listenAuto}
+        />
+      )
+    case 'dex':
+      // 실험실 「단어 카드 도감」: 바랜 카드 닦기 = 복습 n장
+      return (
+        <DexScreen
+          onExit={home}
+          onPolish={(n) => {
+            setQuick(n)
+            setScreen('study')
+          }}
         />
       )
     case 'rank':

@@ -100,7 +100,7 @@ const PLACEMENT_ITEMS = 12
  * FSRS-7 기억 곡선 (스케줄러와 같은 식, 빠른·느린 기억을 섞는다).
  * 12/7 전에는 FSRS-4.5 곡선을 손으로 적어 써서 30일 뒤 기억을 낮게 잡았다
  */
-async function recallNow(): Promise<(c: SchedCard) => number> {
+export async function recallNow(): Promise<(c: SchedCard) => number> {
   const s = await schedulerPromise
   const fc = s.model.forgettingCurve as unknown as (m: unknown, days: number) => number
   return (c) => {

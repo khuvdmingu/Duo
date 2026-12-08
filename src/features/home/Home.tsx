@@ -26,6 +26,7 @@ import { labOn } from '@/fun/lab'
 import { settleStreakPlus, type StreakPlusState } from '@/fun/streakPlus'
 import { StreakPlusPanel } from '@/fun/StreakPlusPanel'
 import { HEAD_START } from '@/fun/LabProgress'
+import { dexSummary } from '@/fun/dex'
 import { scheduleSlotReminders } from '@/native/reminder'
 import { updateWidget } from '@/native/widget'
 import { SOURCE_LABEL, getListenPrefs, getPhase, phaseLeft, plannedCount, syncFromPlayer, syncFromWidget, type ListenSource } from '@/features/listen/listenPlan'
@@ -41,7 +42,7 @@ import { AttendanceSheet, UpdatesSheet, checkAttendance, hasUnseenChanges, type 
 import { nextReading, readingProgress } from '@/features/reading/ReadingScreen'
 import { READINGS, type Reading } from '@/data/readings'
 
-export type Screen = 'home' | 'study' | 'placement' | 'screening' | 'add' | 'settings' | 'stats' | 'words' | 'decisions' | 'rank' | 'listen' | 'reading' | 'guide' | 'confuse' | 'translate'
+export type Screen = 'home' | 'study' | 'placement' | 'screening' | 'add' | 'settings' | 'stats' | 'words' | 'decisions' | 'rank' | 'listen' | 'reading' | 'guide' | 'confuse' | 'translate' | 'dex'
 
 interface HomeData {
   s: Settings
@@ -71,6 +72,8 @@ interface HomeData {
   reading: { next: Reading; read: number }
   /** 실험실 「연속 기록 다시 짜기」를 켰을 때: 되살리기·이번 주 걸기·쉬는 날 카드 */
   sp: StreakPlusState | null
+  /** 실험실 「단어 카드 도감」: 모은 카드·바랜 카드 수 */
+  dex: { total: number; faded: number } | null
 }
 
 export function Home({ go, onStudy, onQuick }: { go: (s: Screen) => void; onStudy: (newCount: number) => void; onQuick: () => void }) {
@@ -113,6 +116,7 @@ export function Home({ go, onStudy, onQuick }: { go: (s: Screen) => void; onStud
       const s = await getSettings()
       // 실험실: 지난 걸기 정리·빠진 날 막기를 먼저 (아래 getDays 가 바뀐 기록을 읽게)
       const sp = labOn('streak', s) ? await settleStreakPlus() : null
+      const dex = labOn('dex', s) ? await dexSummary() : null
       const [goal, due, newToday, nt, days, best, placements] = await Promise.all([
         computeGoal(s),
         dueCount(),
@@ -148,7 +152,7 @@ export function Home({ go, onStudy, onQuick }: { go: (s: Screen) => void; onStud
       // 「괜찮아요」로 넘긴 수준은 확인이 8개 더 쌓일 때까지 다시 묻지 않는다
       const dismissed = await getKV<Record<string, number>>('bulkWatchDismiss', {})
       const watch = (await bulkWatch()).filter((x) => x.checked >= (dismissed[x.level] ?? 0) + 8)
-      setD({ s, goal, due, newToday, newTarget: nt.value, tooMuch: nt.tooMuch, days, best, lastPlacement: placements.at(-1) ?? null, backupDays, picked, unscreened, mine, overdue, slotFit, rank, reading, watch, sp })
+      setD({ s, goal, due, newToday, newTarget: nt.value, tooMuch: nt.tooMuch, days, best, lastPlacement: placements.at(-1) ?? null, backupDays, picked, unscreened, mine, overdue, slotFit, rank, reading, watch, sp, dex })
       // 하루 처음이면 출석 도장, 새 업데이트 소식이 있으면 종에 점
       void checkAttendance(days).then((a) => a && setAtt(a))
       void hasUnseenChanges().then(setUnseen)
@@ -431,6 +435,18 @@ export function Home({ go, onStudy, onQuick }: { go: (s: Screen) => void; onStud
           </div>
         ))}
         {!d.s.hideRank && <RankCard rank={d.rank} onOpen={() => go('rank')} onMeasure={() => go('placement')} />}
+
+        {/* 실험실 「단어 카드 도감」: 바랜 카드가 있으면 닦자고 */}
+        {d.dex && (
+          <button onClick={() => go('dex')} className="flex items-center gap-3 rounded-lg border bg-card px-4 py-4 text-left active:scale-[0.99]">
+            <Emoji name="gem-stone" className="size-12" />
+            <span className="flex flex-1 flex-col gap-1">
+              <span className="text-[13px] text-muted-foreground">단어 카드 도감 · 모은 카드 {d.dex.total}장</span>
+              <span className="text-[15px] leading-6 font-semibold break-keep">{d.dex.faded ? `빛이 바랜 카드 ${d.dex.faded}장, 닦아 줄까요?` : d.dex.total ? '모든 카드가 반짝여요 ✨' : '단어를 배우면 카드가 모여요'}</span>
+            </span>
+            <ChevronRight className="size-5 text-muted-foreground" />
+          </button>
+        )}
 
         {/* 재미있는 지문: 한 줄 미끼로 끌어들인다 */}
         <button onClick={() => go('reading')} className="flex items-center gap-3 rounded-lg border bg-card px-4 py-4 text-left active:scale-[0.99]">
