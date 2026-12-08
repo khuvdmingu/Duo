@@ -25,6 +25,7 @@ import { addDays, dayKey, getDays, keptDay, streakOf, type DayMap } from '@/srs/
 import { labOn } from '@/fun/lab'
 import { settleStreakPlus, type StreakPlusState } from '@/fun/streakPlus'
 import { StreakPlusPanel } from '@/fun/StreakPlusPanel'
+import { HEAD_START } from '@/fun/LabProgress'
 import { scheduleSlotReminders } from '@/native/reminder'
 import { updateWidget } from '@/native/widget'
 import { SOURCE_LABEL, getListenPrefs, getPhase, phaseLeft, plannedCount, syncFromPlayer, syncFromWidget, type ListenSource } from '@/features/listen/listenPlan'
@@ -235,7 +236,9 @@ export function Home({ go, onStudy, onQuick }: { go: (s: Screen) => void; onStud
   const streak = streakOf(d.days)
   const newLeft = Math.max(0, d.newTarget - d.newToday)
   const planned = (today?.cards ?? 0) + d.due + newLeft * 2
-  const todayRatio = doneToday ? 1 : planned ? (today?.cards ?? 0) / planned : 0
+  // 실험실 「진행 막대 미리 칠하기」: 오늘 링도 몸풀기 두 칸을 칠한 채 시작
+  const head = labOn('progress', d.s) ? HEAD_START : 0
+  const todayRatio = doneToday ? 1 : planned ? ((today?.cards ?? 0) + head) / (planned + head) : 0
   const goalRatio = d.goal.target ? d.goal.known / d.goal.target : 0
   const goalMonth = new Date(d.s.goalDate + 'T00:00:00')
   const quote = quoteNow()

@@ -31,6 +31,7 @@ import { WordDetail } from './WordDetail'
 import { fitWord } from '@/lib/fitWord'
 import { labOn } from '@/fun/lab'
 import { afterAnswerStreak } from '@/fun/streakPlus'
+import { LabProgress } from '@/fun/LabProgress'
 
 const SKILL_LABEL = { meaning: '뜻', spelling: '빈칸 문장', listening: '듣기', sense: '다른 뜻' } as const
 type ReviewItem = Extract<QueueItem, { kind: 'review' }>
@@ -428,7 +429,8 @@ export function Study({ onExit, onDecisions, newCount, quick }: { onExit: () => 
       {/* 위 가운데 친구의 칩이 본문 첫 줄을 가리지 않게 */}
       {!stage && buddyPos === 'top' && buddyShow === 'always' && <div aria-hidden className="h-8 shrink-0" />}
       <div className="px-4">
-        <Progress value={progress} />
+        {/* 실험실 「진행 막대 미리 칠하기」: 몸풀기 두 칸 + 5장마다 마디 */}
+        {labOn('progress') ? <LabProgress done={stats.current.cards + stats.current.intros} total={stats.current.total} /> : <Progress value={progress} />}
       </div>
       {!queue && <p className="p-8 text-center text-muted-foreground">불러오는 중…</p>}
       {queue && queue.length === 0 && !current && !feedback && !stage && <p className="p-8 text-center text-muted-foreground">점수 계산 중…</p>}

@@ -98,6 +98,26 @@ export const sfx = {
     tone(scale[base + 1], 0.06, 0.1)
     tone(scale[base + 2], 0.12, 0.22)
   },
+  /** 진행 막대 마디 (실험실 「진행 막대 미리 칠하기」, 5장마다): 맑은 두 음 */
+  milestone() {
+    vibrate(8)
+    if (muted) return
+    tone(N.C6, 0, 0.09, 'sine', 0.11)
+    tone(N.G6, 0.07, 0.2, 'sine', 0.09)
+  },
+  /** 카드 뒤집기·팩 찢기 (실험실 「하루 팩 열기」) */
+  flip(shiny = false) {
+    vibrate(shiny ? [10, 30, 10] : 6)
+    if (muted) return
+    tone(N.E5, 0, 0.06, 'triangle', 0.08)
+    tone(N.B5, 0.04, 0.1, 'triangle', 0.08)
+    if (shiny) [N.E6, N.G6, N.C6 * 2].forEach((f, i) => tone(f, 0.12 + i * 0.07, 0.24, 'sine', 0.07))
+  },
+  tear() {
+    vibrate([8, 20, 8, 20, 14])
+    if (muted) return
+    ;[N.G4, N.C5, N.E5, N.G5].forEach((f, i) => tone(f, i * 0.035, 0.08, 'sawtooth', 0.035))
+  },
   /** 단계 시작 (새 바퀴·떠올리기) */
   stage() {
     if (muted) return
