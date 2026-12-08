@@ -19,7 +19,19 @@ const PHONE_CUP = '#2b2f38'
 const PHONE_LIGHT = '#8C9EFF'
 
 export type ClawdEyes = 'open' | 'closed' | 'happy' | 'wide'
-export type ClawdExtra = 'heart' | 'dots' | 'umbrella' | 'sweat' | 'bang' | 'note' | 'headphones'
+export type ClawdExtra = 'heart' | 'dots' | 'umbrella' | 'sweat' | 'bang' | 'note' | 'headphones' | 'book' | 'zzz' | 'card' | 'can' | 'balloon' | 'puff' | 'drops' | 'yawn'
+/** 머리·몸 꾸미기 (12/8 시안): 학사모·안경·목도리·산타 모자·비니·새싹·리본·왕관 */
+export type ClawdOutfit = 'grad' | 'glasses' | 'scarf' | 'santa' | 'beanie' | 'sprout' | 'bow' | 'crown'
+export const CLAWD_OUTFIT_NAME: Record<ClawdOutfit, string> = {
+  grad: '학사모',
+  glasses: '동그란 안경',
+  scarf: '목도리',
+  santa: '산타 모자',
+  beanie: '방울 비니',
+  sprout: '머리 새싹',
+  bow: '리본',
+  crown: '왕관',
+}
 
 export type ClawdPose = {
   /** 다리 넷(왼쪽부터)이 들린 칸 수 0~1 */
@@ -49,6 +61,8 @@ export type ClawdPose = {
   /** 위쪽일수록 옆으로 기울이기 (칸, 바람·춤) */
   lean?: number
   extra?: ClawdExtra
+  /** 꾸미기 (Clawd 만) */
+  outfit?: ClawdOutfit
   /** 소품 움직임 0~1 */
   extraT?: number
   /** 지금 하는 몸짓과 진행(0~1): 자벌레처럼 몸짓마다 따로 그리는 친구가 쓴다 */
@@ -71,8 +85,84 @@ export function clawdCells(pose: ClawdPose, face: 1 | -1 = 1, variant: PixelKind
   else if (variant === 'cactus') cactusBody(pose, put)
   else if (variant === 'worm') wormBody(pose, put)
   else clawdBody(pose, put)
+  if (variant === 'clawd' && pose.outfit) outfits(pose.outfit, put)
   extras(pose, put, variant)
   return out
+}
+
+const GOLD = '#F0B25A'
+const CAP_BLACK = '#2b2f38'
+const SCARF = '#E2504C'
+const SANTA = '#D9363E'
+const KNIT = ['#8CB8F2', '#6F9BDB']
+const SPROUT = ['#9BDB86', '#62BF68']
+const BOW = ['#FF8FB1', '#E2678F']
+const GLASS = '#FFF1C9'
+
+/** 꾸미기: 몸(3~14칸, 0~7줄) 위·둘레에 칸을 더 칠한다 */
+function outfits(l: ClawdOutfit, put: Put) {
+  switch (l) {
+    case 'grad':
+      put(5, -1, 8, 1, '#3a3f4b')
+      put(1, -2, 16, 1, CAP_BLACK)
+      put(16, -1, 1, 2, GOLD)
+      put(15, 1, 2, 1, GOLD)
+      break
+    case 'glasses':
+      for (const c0 of [4, 11]) {
+        put(c0, 1, 3, 1, GLASS)
+        put(c0, 4, 3, 1, GLASS)
+        put(c0, 2, 1, 2, GLASS)
+        put(c0 + 2, 2, 1, 2, GLASS)
+      }
+      put(7, 2, 4, 1, GLASS)
+      break
+    case 'scarf':
+      // 몸통 아래쪽을 한 바퀴 (몸보다 한 칸씩 넓게) + 앞으로 늘어진 끝자락 (흰 줄무늬는 이빨처럼 보여 뺌)
+      put(2, 5, 14, 1, SCARF)
+      put(2, 6, 14, 1, '#B83C39')
+      put(12, 7, 2, 2, SCARF)
+      put(12, 9, 1, 1, '#B83C39')
+      put(13, 9, 1, 1, SCARF)
+      break
+    case 'santa':
+      put(3, -1, 12, 1, WHITE)
+      put(4, -2, 10, 1, SANTA)
+      put(6, -3, 7, 1, SANTA)
+      put(9, -4, 5, 1, SANTA)
+      put(13, -5, 2, 1, SANTA)
+      put(15, -6, 2, 2, WHITE)
+      break
+    case 'beanie':
+      put(4, -1, 10, 1, KNIT[1])
+      for (let c0 = 5; c0 < 14; c0 += 2) put(c0, -1, 1, 1, KNIT[0])
+      put(5, -2, 8, 1, KNIT[0])
+      put(6, -3, 6, 1, KNIT[0])
+      put(8, -5, 2, 2, WHITE)
+      break
+    case 'sprout':
+      put(9, -2, 1, 2, SPROUT[1])
+      put(7, -3, 2, 1, SPROUT[0])
+      put(8, -2, 1, 1, SPROUT[0])
+      put(10, -4, 2, 1, SPROUT[0])
+      put(10, -3, 1, 1, SPROUT[1])
+      break
+    case 'bow':
+      put(11, -2, 2, 2, BOW[0])
+      put(14, -2, 2, 2, BOW[0])
+      put(13, -1, 1, 1, BOW[1])
+      put(12, 0, 1, 1, BOW[1])
+      put(14, 0, 1, 1, BOW[1])
+      break
+    case 'crown':
+      put(5, -1, 8, 1, '#F6C445')
+      put(5, -2, 1, 1, '#F6C445')
+      put(8, -3, 2, 2, '#F6C445')
+      put(12, -2, 1, 1, '#F6C445')
+      put(6, -1, 1, 1, '#E2504C')
+      put(11, -1, 1, 1, '#7c8cff')
+      break
+  }
 }
 
 type Put = (c: number, r: number, w: number, h: number, color: string) => void
@@ -381,6 +471,86 @@ function extras(pose: ClawdPose, put: Put, variant: PixelKind) {
       put(9, -5, 1, 3, WHITE)
       put(9, -1, 1, 1, WHITE)
       break
+    case 'book': {
+      // 펼친 책 (앞쪽 아래), 1.6초마다 한 장 넘김
+      put(11, 3, 3, 3, CARD)
+      put(14, 3, 3, 3, '#E9DFC8')
+      put(11, 6, 6, 1, '#4C5FB8')
+      put(12, 4, 1, 1, '#B9C3E6')
+      put(15, 4, 1, 1, '#B9C3E6')
+      if (t > 0.75) put(16 - Math.floor(((t - 0.75) / 0.25) * 4), 2, 1, 4, CARD)
+      break
+    }
+    case 'zzz': {
+      // z 둘이 번갈아 비스듬히 떠오른다
+      for (let i = 0; i < 2; i++) {
+        const k = (t + i / 2) % 1
+        const r0 = -1 - Math.round(k * 7)
+        const c0 = 13 + Math.round(k * 4)
+        if (k > 0.8) continue
+        put(c0, r0, 3, 1, WHITE)
+        put(c0 + 1, r0 + 1, 1, 1, WHITE)
+        put(c0, r0 + 2, 3, 1, WHITE)
+      }
+      break
+    }
+    case 'card': {
+      // 단어 카드를 머리 위로 들어 보인다
+      put(12, -4, 7, 5, CARD)
+      put(13, -3, 5, 1, '#7F93D6')
+      put(13, -1, 3, 1, '#B9C3E6')
+      break
+    }
+    case 'can': {
+      // 물뿌리개 (앞팔) + 떨어지는 물방울
+      put(16, 3, 3, 3, '#7FB7E6')
+      put(16, 2, 1, 1, '#5A93C8')
+      put(19, 3, 2, 1, '#5A93C8')
+      put(21, 2, 1, 1, '#5A93C8')
+      for (let i = 0; i < 3; i++) {
+        const k = (t * 1.6 + i / 3) % 1
+        put(21 + (i % 2), 4 + Math.round(k * 6), 1, 1, SWEAT)
+      }
+      break
+    }
+    case 'balloon': {
+      // 풍선 (앞팔에 줄), 살랑
+      const dx = Math.round(Math.sin(t * 2.2) * 0.8)
+      put(14 + dx, -10, 4, 4, '#ff6b81')
+      put(15 + dx, -9, 1, 1, WHITE)
+      put(15 + dx, -6, 2, 1, '#E2504C')
+      put(16, -5, 1, 7, HANDLE)
+      break
+    }
+    case 'puff': {
+      // 재채기 구름
+      if (t > 0.45 && t < 0.95) {
+        const k = (t - 0.45) / 0.5
+        const c0 = 17 + Math.round(k * 3)
+        put(c0, 3, 2, 2, WHITE)
+        put(c0 + 2, 2, 1, 1, WHITE)
+        put(c0 + 2, 5, 1, 1, WHITE)
+        put(c0 + 3, 4, 1, 1, WHITE)
+      }
+      break
+    }
+    case 'drops': {
+      // 몸을 털면 물방울이 양옆으로
+      for (let i = 0; i < 4; i++) {
+        const k = (t * 3 + i / 4) % 1
+        const side = i % 2 ? 1 : -1
+        put(side > 0 ? 16 + Math.round(k * 4) : 1 - Math.round(k * 4), 1 + i - Math.round(k * 2), 1, 1, SWEAT)
+      }
+      break
+    }
+    case 'yawn': {
+      // 하품: 입이 크게 벌어졌다 닫힘 + 눈물 한 방울 (입은 Clawd 몸에만)
+      if (variant !== 'clawd') break
+      const open = Math.round(t * 3)
+      if (open > 0) put(8, 5, 2, Math.min(2, open), '#5a2b22')
+      if (t > 0.6) put(14, 4, 1, 1, SWEAT)
+      break
+    }
     case 'headphones': {
       // 듣기 모드: 머리에 띠 + 양쪽 귀덮개 (꽃게는 눈자루 위로)
       const top = -1
@@ -427,30 +597,44 @@ export function drawClawd(c: CanvasRenderingContext2D, x: number, ground: number
 export type ClawdMove =
   | 'jump' | 'cheer' | 'dance' | 'spin' | 'love' | 'wave' | 'nod' | 'look' | 'think' | 'type'
   | 'stretch' | 'jelly' | 'tapdance' | 'surprise' | 'shiver' | 'umbrella' | 'lean' | 'sweat' | 'sit' | 'sing'
+  // 12/8 시안
+  | 'read' | 'sleep' | 'yawn' | 'card' | 'water' | 'sneeze' | 'balloon' | 'shake'
 
 /** 몸짓 길이(초) */
 export const CLAWD_MOVES: Record<ClawdMove, number> = {
   jump: 1.4, cheer: 1.6, dance: 2.4, spin: 1.0, love: 1.8, wave: 1.6, nod: 1.4, look: 2.2, think: 2.4, type: 2.0,
   stretch: 1.6, jelly: 1.2, tapdance: 1.6, surprise: 1.2, shiver: 1.6, umbrella: 2.8, lean: 2.0, sweat: 1.6, sit: 3.2, sing: 2.4,
+  read: 4.8, sleep: 4.0, yawn: 2.2, card: 2.4, water: 3.0, sneeze: 1.8, balloon: 3.2, shake: 1.4,
+}
+export const CLAWD_MOVE_NAME: Partial<Record<ClawdMove, string>> = {
+  read: '책 읽기',
+  sleep: '쿨쿨 자기',
+  yawn: '하품',
+  card: '단어 카드 들어 보이기',
+  water: '물 주기',
+  sneeze: '재채기',
+  balloon: '풍선 들고 둥실',
+  shake: '몸 털기',
 }
 
 /** 상황별 몸짓 묶음 (키위 KiwiPool 과 같은 이름) */
 export const CLAWD_POOLS: Record<string, ClawdMove[]> = {
-  doze: ['sit', 'nod', 'look', 'stretch'],
-  gladhop: ['jump', 'cheer', 'dance', 'spin', 'love', 'jelly', 'wave'],
-  any: ['look', 'think', 'type', 'stretch', 'jelly', 'tapdance', 'wave', 'nod', 'sit', 'spin', 'dance', 'sing'],
-  oops: ['surprise', 'sweat', 'shiver', 'look', 'nod'],
-  study: ['type', 'think', 'look', 'nod'],
+  // 12/8: 새 몸짓(책 읽기·하품·카드·풍선·재채기·몸 털기)을 상황에 맞게 섞음. 물 주기는 화분이 옆에서만 (KiwiStage)
+  doze: ['sit', 'nod', 'look', 'stretch', 'yawn', 'yawn', 'read'],
+  gladhop: ['jump', 'cheer', 'dance', 'spin', 'love', 'jelly', 'wave', 'balloon', 'card'],
+  any: ['look', 'think', 'type', 'stretch', 'jelly', 'tapdance', 'wave', 'nod', 'sit', 'spin', 'dance', 'sing', 'read', 'card', 'balloon', 'yawn', 'sneeze'],
+  oops: ['surprise', 'sweat', 'shiver', 'look', 'nod', 'sneeze'],
+  study: ['type', 'think', 'look', 'nod', 'read', 'read', 'card'],
   listen: ['sing', 'dance', 'nod', 'tapdance', 'jelly'],
-  rain: ['umbrella', 'umbrella', 'shiver', 'sweat'],
-  snow: ['shiver', 'jump', 'look', 'tapdance'],
-  wind: ['lean', 'lean', 'shiver', 'look'],
-  hello: ['wave', 'love', 'cheer', 'jump'],
-  tap: ['love', 'jump', 'spin', 'jelly', 'surprise', 'cheer', 'dance'],
+  rain: ['umbrella', 'umbrella', 'shiver', 'sweat', 'shake'],
+  snow: ['shiver', 'jump', 'look', 'tapdance', 'sneeze', 'shake'],
+  wind: ['lean', 'lean', 'shiver', 'look', 'sneeze'],
+  hello: ['wave', 'love', 'cheer', 'jump', 'card'],
+  tap: ['love', 'jump', 'spin', 'jelly', 'surprise', 'cheer', 'dance', 'sneeze', 'balloon'],
   // 학습 중 친구: 맞힘 · 틀림 · 연속 정답
-  cheer: ['jump', 'cheer', 'love', 'spin', 'jelly'],
+  cheer: ['jump', 'cheer', 'love', 'spin', 'jelly', 'card'],
   sorry: ['surprise', 'sweat', 'nod'],
-  combo: ['dance', 'spin', 'cheer'],
+  combo: ['dance', 'spin', 'cheer', 'balloon'],
 }
 
 /** 몸짓의 t초 째 모습과 뜬 높이(칸 크기 k 배) */
@@ -522,6 +706,27 @@ function movePose(m: ClawdMove, t: number, seed: number): { pose: ClawdPose; lif
       return { pose: { sit: true, blink, sy: 1 + Math.sin(t * 1.6) * 0.015 }, lift: 0 }
     case 'sing':
       return { pose: { eyes: tick(2) ? 'happy' : 'closed', extra: 'note', extraT: u, sy: 1 + Math.abs(Math.sin(t * Math.PI * 2)) * 0.04 }, lift: 0 }
+    case 'read':
+      return { pose: { sit: true, armF: -1, look: 1, blink, extra: 'book', extraT: (t % 1.6) / 1.6, sy: 1 + Math.sin(t * 1.4) * 0.012 }, lift: 0 }
+    case 'sleep':
+      return { pose: { lie: true, extra: 'zzz', extraT: (t % 2.4) / 2.4, sy: 1 + Math.sin(t * 1.6) * 0.03 }, lift: 0 }
+    case 'yawn': {
+      const open = u < 0.25 ? u / 0.25 : u < 0.7 ? 1 : Math.max(0, 1 - (u - 0.7) / 0.2)
+      return { pose: { eyes: 'closed', sy: 1 + open * 0.1, cheer: open > 0.6, extra: 'yawn', extraT: u < 0.7 ? open * 0.99 : 0.6 + (u - 0.7) }, lift: 0 }
+    }
+    case 'card':
+      return { pose: { armF: 2, armB: tick(4) ? 1 : 0, eyes: 'happy', extra: 'card' }, lift: Math.abs(Math.sin(t * Math.PI * 2)) * 0.05 }
+    case 'water':
+      return { pose: { armF: 1, look: 1, blink, extra: 'can', extraT: t, lean: 0.3 }, lift: 0 }
+    case 'sneeze': {
+      if (u < 0.45) return { pose: { eyes: 'closed', lookUp: true, sy: 1 + (u / 0.45) * 0.08, lean: -(u / 0.45) * 0.4, extra: 'puff', extraT: u }, lift: 0 }
+      if (u < 0.6) return { pose: { eyes: 'closed', sy: 0.88, dx: -0.4, lean: 0.6, extra: 'puff', extraT: u }, lift: 0 }
+      return { pose: { blink, extra: 'puff', extraT: u, eyes: 'wide' }, lift: 0 }
+    }
+    case 'balloon':
+      return { pose: { armF: 2, eyes: 'happy', extra: 'balloon', extraT: t, legs: [1, 1, 1, 1] }, lift: 0.1 + Math.sin(t * 2.2) * 0.05 }
+    case 'shake':
+      return { pose: { dx: tick(16) ? 0.3 : -0.3, lean: tick(16) ? 0.5 : -0.5, blink: true, extra: 'drops', extraT: u }, lift: 0 }
   }
 }
 

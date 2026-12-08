@@ -24,16 +24,44 @@ const FACE = '#3a2420'
 const SHINE = '#FFF8EA'
 const SWEAT = '#8FD8FF'
 
+/** 꾸미기 (12/8 시안): 화분 색 · 꽃 색 · 계절 */
+export type PlantLook = { pot?: PlantPot; flower?: PlantFlower; season?: PlantSeason }
+export type PlantPot = 'terra' | 'sky' | 'cream' | 'mint'
+export type PlantFlower = 'pink' | 'yellow' | 'sky' | 'white'
+export type PlantSeason = 'none' | 'spring' | 'summer' | 'autumn' | 'winter'
+export const PLANT_POT_NAME: Record<PlantPot, string> = { terra: '테라코타', sky: '하늘 도자기', cream: '흰 도자기 줄무늬', mint: '민트' }
+export const PLANT_FLOWER_NAME: Record<PlantFlower, string> = { pink: '분홍 꽃', yellow: '노란 꽃', sky: '하늘 꽃', white: '흰 꽃' }
+export const PLANT_SEASON_NAME: Record<PlantSeason, string> = { none: '그대로', spring: '봄 꽃잎', summer: '여름 열매', autumn: '가을 단풍', winter: '겨울 눈' }
+const POTS: Record<PlantPot, string[]> = {
+  terra: POT,
+  sky: ['#B5DDF5', '#8CC4E8', '#6AA5CF'],
+  cream: ['#FFF8EA', '#F1E7D2', '#D9CBB0'],
+  mint: ['#B8EBD3', '#8ED8B8', '#68BC9A'],
+}
+const FLOWERS: Record<PlantFlower, string[]> = {
+  pink: BLOS,
+  yellow: ['#FFF4C2', '#F6C445'],
+  sky: ['#E3F2FF', '#8CC4F2'],
+  white: ['#FFFFFF', '#E9E3F0'],
+}
+const AUTUMN = ['#F6C25B', '#E8913A', '#C9642E', '#9A4526']
+const SNOW = ['#FFFFFF', '#E3EEF8']
+const PETAL = '#FFD0E0'
+const BERRY = ['#FF6B6B', '#D63E4A']
+
 export type PlantCell = { x: number; y: number; c: string }
 type Grid = Map<number, string>
 const put = (g: Grid, x: number, y: number, c: string) => {
   if (x >= 0 && x < PLANT_W && y >= 0 && y < PLANT_H) g.set(y * PLANT_W + x, c)
 }
 
-function pot(g: Grid) {
+function pot(g: Grid, kind: PlantPot = 'terra') {
+  const P = POTS[kind]
   for (let x = 7; x < 17; x++) put(g, x, 23, (x * 7) % 5 ? SOIL[0] : SOIL[1])
-  for (let x = 6; x < 18; x++) put(g, x, 24, x <= 7 ? POT[0] : x >= 17 ? POT[2] : POT[1])
-  for (let y = 25; y < 29; y++) for (let x = 7; x < 17; x++) put(g, x, y, x === 8 && y < 28 ? POT[0] : x === 16 ? POT[2] : POT[1])
+  for (let x = 6; x < 18; x++) put(g, x, 24, x <= 7 ? P[0] : x >= 17 ? P[2] : P[1])
+  for (let y = 25; y < 29; y++) for (let x = 7; x < 17; x++) put(g, x, y, x === 8 && y < 28 ? P[0] : x === 16 ? P[2] : P[1])
+  // 흰 도자기는 파란 줄 하나
+  if (kind === 'cream') for (let x = 7; x < 17; x++) put(g, x, 28, '#7F93D6')
 }
 
 /** 줄기·가지: (x0,y0) 에서 (x1,y1) 까지 한 칸 굵기 선 */
@@ -107,11 +135,13 @@ const BIG: [number, number, number][] = [
 /**
  * 화분 그림의 칸. sway 는 바람·춤에 흔들리는 정도(칸, 위로 갈수록 크게 기운다).
  */
-export function plantCells(stage: PlantStage, health: PlantHealth, mood: PlantMood, blink = false): PlantCell[] {
+export function plantCells(stage: PlantStage, health: PlantHealth, mood: PlantMood, blink = false, look: PlantLook = {}): PlantCell[] {
   const g: Grid = new Map()
-  const pal = health === 'wilting' ? DRY : health === 'thirsty' ? THIRSTY : LEAF
+  const season = health === 'ok' ? (look.season ?? 'none') : 'none'
+  const pal = health === 'wilting' ? DRY : health === 'thirsty' ? THIRSTY : season === 'autumn' ? AUTUMN : LEAF
+  const BL = FLOWERS[look.flower ?? 'pink']
   const holes = health === 'wilting' ? 0.38 : 0
-  pot(g)
+  pot(g, look.pot)
   if (stage === 0) {
     put(g, 11, 22, '#F3D9A4')
     put(g, 12, 22, '#E0B877')
@@ -146,10 +176,37 @@ export function plantCells(stage: PlantStage, health: PlantHealth, mood: PlantMo
     BIG.forEach(([x, y, r], i) => blob(g, x, y, r, pal, i < 3, holes))
     if (stage === 7 && health === 'ok')
       for (const [x, y] of [[7, 6], [16, 5], [12, 3], [9, 10], [15, 9], [18, 8], [5, 9], [11, 7], [13, 0]] as const) {
-        put(g, x, y, BLOS[1])
-        put(g, x + 1, y, BLOS[1])
-        put(g, x, y - 1, BLOS[0])
+        put(g, x, y, BL[1])
+        put(g, x + 1, y, BL[1])
+        put(g, x, y - 1, BL[0])
       }
+  }
+  // 계절 (잎이 있는 단계부터): 봄 꽃잎 · 여름 열매 · 겨울 눈 (가을은 잎 색으로)
+  if (stage >= 4 && season !== 'none' && season !== 'autumn') {
+    const leaf = new Set(pal)
+    if (season === 'winter') {
+      // 잎 뭉치 맨 윗칸마다 눈
+      for (let x = 0; x < PLANT_W; x++)
+        for (let y = 0; y < 23; y++) {
+          const c = g.get(y * PLANT_W + x)
+          if (!c) continue
+          if (leaf.has(c)) {
+            put(g, x, y, SNOW[(x + y) % 3 ? 0 : 1])
+            if (y + 1 < 23 && leaf.has(g.get((y + 1) * PLANT_W + x) ?? '') && x % 2) put(g, x, y + 1, SNOW[1])
+          }
+          break
+        }
+    } else {
+      const spots = season === 'spring' ? [[6, 7], [15, 4], [10, 2], [17, 9], [8, 11], [13, 8], [11, 5], [19, 6]] : [[7, 9], [16, 8], [11, 6], [14, 11], [9, 4], [18, 5]]
+      for (const [x, y] of spots) {
+        if (!leaf.has(g.get(y * PLANT_W + x) ?? '')) continue
+        if (season === 'spring') put(g, x, y, PETAL)
+        else {
+          put(g, x, y, BERRY[0])
+          put(g, x, y + 1, BERRY[1])
+        }
+      }
+    }
   }
   if (health === 'wilting' && stage >= 2)
     for (const [x, y, t] of [[4, 18, 1], [19, 20, 2], [5, 22, 0], [18, 14, 1]] as const) put(g, x, y, DRY[t])
@@ -263,4 +320,133 @@ export function drawPlant(c: CanvasRenderingContext2D, cells: PlantCell[], cx: n
       c.fillRect(px, py + cell, cell, cell)
     }
   }
+}
+
+/* ---------- 화분이 몸짓 시안 (12/8) ---------- */
+
+export type PlantAct = 'stretch' | 'water' | 'butterfly' | 'groove' | 'shake' | 'sun' | 'doze' | 'bloom'
+export const PLANT_ACT_NAME: Record<PlantAct, string> = {
+  stretch: '기지개',
+  water: '물 받기',
+  butterfly: '나비가 놀러 옴',
+  groove: '음악에 까딱까딱',
+  shake: '잎 털기 (잎 하나 떨어짐)',
+  sun: '햇볕 쬐기',
+  doze: '꾸벅꾸벅 졸기',
+  bloom: '꽃이 퐁퐁 피기',
+}
+export const PLANT_ACT_SEC: Record<PlantAct, number> = { stretch: 2, water: 3, butterfly: 5, groove: 3.2, shake: 2.2, sun: 4, doze: 4, bloom: 3 }
+
+/** 몸짓의 t초 째: 흔들림·뜸·눌림과 얼굴(mood·눈 감기), 덧그림 */
+export function plantActPose(a: PlantAct, t: number): { sway: number; lift: number; sy: number; mood: PlantMood; blink: boolean; bloomN?: number } {
+  const T = PLANT_ACT_SEC[a]
+  const u = Math.min(1, t / T)
+  switch (a) {
+    case 'stretch': {
+      const k = Math.sin(u * Math.PI)
+      return { sway: 0, lift: 0, sy: 1 + k * 0.1, mood: 'smile', blink: k > 0.4 }
+    }
+    case 'water':
+      return { sway: Math.sin(t * 2) * 0.3, lift: 0, sy: 1 + Math.max(0, Math.sin(t * 3)) * 0.02, mood: u > 0.3 ? 'grin' : 'smile', blink: false }
+    case 'butterfly':
+      return { sway: Math.sin(t * 1.3) * 0.6, lift: 0, sy: 1, mood: 'smile', blink: (t % 2.5) < 0.12 }
+    case 'groove': {
+      const beat = Math.sin(t * Math.PI * 2.4)
+      return { sway: beat * 1.6, lift: Math.max(0, beat) * 0.3, sy: 1 - Math.abs(beat) * 0.02, mood: 'grin', blink: false }
+    }
+    case 'shake':
+      return { sway: u < 0.5 ? (Math.floor(t * 18) % 2 ? 1.4 : -1.4) : Math.sin(t * 2) * 0.4, lift: 0, sy: 1, mood: 'smile', blink: u < 0.5 }
+    case 'sun':
+      return { sway: Math.sin(t * 0.9) * 0.4 - 0.6, lift: 0, sy: 1.02, mood: 'smile', blink: true }
+    case 'doze': {
+      const nod = (t % 2) < 0.3 ? Math.sin(((t % 2) / 0.3) * Math.PI) : 0
+      return { sway: -nod * 1.2, lift: 0, sy: 1 - nod * 0.04, mood: 'sleep', blink: true }
+    }
+    case 'bloom':
+      return { sway: Math.sin(t * 1.3) * 0.4, lift: 0, sy: 1, mood: u > 0.85 ? 'grin' : 'smile', blink: false, bloomN: Math.floor(u * 10) }
+  }
+}
+
+/** 덧그림: 물방울·나비·떨어지는 잎·해·z·음표. (cx, ground, cell) 은 drawPlant 와 같게 */
+export function drawPlantAct(c: CanvasRenderingContext2D, a: PlantAct, t: number, cx: number, ground: number, cell: number, top = 0) {
+  const x0 = Math.round(cx - (PLANT_W / 2) * cell)
+  const Y = (y: number) => ground - (PLANT_H - y) * cell
+  const dot = (x: number, y: number, col: string, w = 1, h = 1) => {
+    c.fillStyle = col
+    c.fillRect(Math.round(x0 + x * cell), Math.round(Y(y)), w * cell, h * cell)
+  }
+  switch (a) {
+    case 'water':
+      // 위에서 물방울이 떨어져 잎에 닿으면 반짝
+      for (let i = 0; i < 5; i++) {
+        const k = (t * 0.9 + i / 5) % 1
+        const x = 6 + ((i * 7) % 13)
+        const y = top - 4 + k * 8
+        dot(x, y, SWEAT)
+        if (k > 0.85) dot(x - 1, top + 1, SHINE)
+      }
+      break
+    case 'butterfly': {
+      const bx = 12 + Math.cos(t * 0.9) * 11
+      const by = top + 2 + Math.sin(t * 1.8) * 4
+      // 날개 2×2 둘이 접혔다 폈다 (몸은 세로 3칸)
+      const flap = Math.floor(t * 7) % 2
+      dot(bx, by - 1, '#3a2420', 1, 3)
+      if (flap) {
+        dot(bx - 2, by - 2, '#FFB347', 2, 2)
+        dot(bx + 1, by - 2, '#FFB347', 2, 2)
+        dot(bx - 1, by, '#F6C445')
+        dot(bx + 1, by, '#F6C445')
+      } else {
+        dot(bx - 1, by - 2, '#FFB347', 1, 3)
+        dot(bx + 1, by - 2, '#FFB347', 1, 3)
+      }
+      break
+    }
+    case 'shake': {
+      const k = Math.min(1, Math.max(0, (t - 0.6) / 1.6))
+      if (k > 0 && k < 1) dot(16 + Math.sin(k * 9) * 2, top + 4 + k * (22 - top - 4), LEAF[1], 2, 1)
+      break
+    }
+    case 'sun': {
+      dot(1, top - 3, '#F6C445', 3, 3)
+      if (Math.floor(t * 2) % 2) {
+        dot(0, top - 5, '#F6C445')
+        dot(4, top - 4, '#F6C445')
+        dot(-1, top - 1, '#F6C445')
+      }
+      break
+    }
+    case 'doze':
+      for (let i = 0; i < 2; i++) {
+        const k = (t / 2.4 + i / 2) % 1
+        const x = 18 + i
+        const y = 20 - k * 8
+        if (k > 0.8) continue
+        dot(x, y, SHINE, 3, 1)
+        dot(x + 1, y + 1, SHINE)
+        dot(x, y + 2, SHINE, 3, 1)
+      }
+      break
+    case 'groove':
+      for (let i = 0; i < 2; i++) {
+        const k = (t / 1.6 + i / 2) % 1
+        const x = i ? 19 : 3
+        const y = top + 4 - k * 6
+        dot(x + 1, y, SHINE, 1, 3)
+        dot(x + 2, y, SHINE)
+        dot(x, y + 2, SHINE, 2, 1)
+      }
+      break
+  }
+}
+
+/** 꽃이 퐁퐁: 꽃 핀 나무의 꽃을 n 개까지만 (0~9) */
+export function plantBloomCells(cells: PlantCell[], n: number, look: PlantLook = {}): PlantCell[] {
+  const BL = FLOWERS[look.flower ?? 'pink']
+  const flower = new Set(BL)
+  const spots = [[7, 6], [16, 5], [12, 3], [9, 10], [15, 9], [18, 8], [5, 9], [11, 7], [13, 0]]
+  const hide = new Set(spots.slice(n).flatMap(([x, y]) => [`${x},${y}`, `${x + 1},${y}`, `${x},${y - 1}`]))
+  const leaf = cells.find((p) => LEAF.includes(p.c))?.c ?? LEAF[1]
+  return cells.map((p) => (flower.has(p.c) && hide.has(`${p.x},${p.y}`) ? { ...p, c: leaf } : p))
 }

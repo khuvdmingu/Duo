@@ -31,6 +31,9 @@ import { Capacitor } from '@capacitor/core'
 import { BUILD, checkForUpdate, type UpdateInfo } from '@/native/update'
 import { CHANGELOG } from '@/data/changelog'
 import { KiwiStage } from '@/components/KiwiStage'
+import { CLAWD_OUTFIT_NAME, type ClawdOutfit } from '@/components/clawd'
+import { PLANT_FLOWER_NAME, PLANT_POT_NAME, PLANT_SEASON_NAME, type PlantFlower, type PlantPot } from '@/components/plant'
+import { outfitWhy, refreshLooks, seasonOf } from '@/components/looks'
 
 /** 설명 보기 (말해보카 「도움말 보기」): 끄면 항목 아래 설명을 숨긴다 */
 const HelpOn = createContext(true)
@@ -49,6 +52,7 @@ const SECTIONS: { key: Sec; title: string; icon: LucideIcon }[] = [
 async function persist(next: Settings) {
   await setKV('settings', next)
   applyAudioSettings(next)
+  void refreshLooks()
   if (remindersSupported()) {
     if (next.reminderOn) await scheduleSlotReminders({ weekendTime: next.reminderTime, due: 0, studiedSlots: new Set() }).catch(() => false)
     else await cancelDailyReminder()
@@ -265,6 +269,9 @@ export function SettingsScreen({ onExit, onGuide }: { onExit: () => void; onGuid
         {sec === 'friends' && (<>
         <Field icon={Sparkles} label="홈 친구" hint="홈·학습 화면에서 노는 친구를 직접 골라요. 캐릭터마다 − + 로 마릿수를 정하고, 같은 친구를 여러 마리 넣어도 돼요. 화분이는 공부한 날과 외운 단어만큼 가지부터 자라는 화분이에요: 7일 동안 안 오면 씨앗으로 돌아가지만, 3일 안에 다시 시작하면 예전 크기까지 3배 빨리 자라요. 위젯엔 아직 키위나 Clawd가 나와요.">
           <PartyField s={s} update={update} />
+        </Field>
+        <Field icon={Sparkles} label="꾸미기" hint="클라드가 쓰는 것과 화분이 모습을 골라요. 「자동」이면 공부한 만큼 보상으로 바뀌어요.">
+          <LooksField s={s} update={update} />
         </Field>
         {appIconSupported() && (
           <Field icon={Sparkles} label="앱 아이콘" hint="홈 화면 아이콘을 바꿔요. 바꾼 뒤 홈 화면의 아이콘이 사라지면 앱 목록에서 다시 꺼내 놓으세요.">
@@ -574,6 +581,67 @@ function groupParty(list: CharKind[]): PartyItem[] {
 }
 
 /** 홈 친구 고르기: 캐릭터마다 − 숫자 +, 맨 처음 넣은 친구가 대표 (위젯·학습 친구·글 속 이름) */
+/** 꾸미기 (12/8): 클라드 모자 등 · 화분이 화분 색·꽃 색·계절 (components/looks.ts 가 규칙) */
+function LooksField({ s, update }: { s: Settings; update: (p: Partial<Settings>) => void }) {
+  const outfit = s.clawdOutfit ?? 'auto'
+  const goal = s.streakGoal ?? 30
+  const [why, setWhy] = useState(outfitWhy())
+  useEffect(() => {
+    // 설정은 0.4초 뒤에 저장되니 그 뒤에 다시 읽는다
+    const id = window.setTimeout(() => void refreshLooks().then((l) => setWhy(l.outfit ? `${CLAWD_OUTFIT_NAME[l.outfit]}${l.why ? ` (${l.why})` : ''}` : '없음')), 600)
+    return () => window.clearTimeout(id)
+  }, [s.clawdOutfit, s.streakGoal])
+  const chip = (on: boolean) => cn('h-9 rounded-md border px-1 text-[12px] font-semibold', on ? 'border-primary bg-secondary text-secondary-foreground' : 'text-muted-foreground')
+  const label = 'text-[12px] font-semibold text-muted-foreground'
+  return (
+    <div className="flex flex-col gap-3">
+      <KiwiStage party={['plant', 'clawd']} height={96} className="rounded-md bg-muted/40" />
+      <div className="flex flex-col gap-1.5">
+        <span className={label}>클라드</span>
+        <div className="grid grid-cols-5 gap-1.5">
+          {(['auto', 'none', ...(Object.keys(CLAWD_OUTFIT_NAME) as ClawdOutfit[])] as const).map((o) => (
+            <button key={o} className={chip(outfit === o)} aria-pressed={outfit === o} onClick={() => update({ clawdOutfit: o })}>
+              {o === 'auto' ? '자동' : o === 'none' ? '안 함' : CLAWD_OUTFIT_NAME[o].replace('동그란 ', '').replace('방울 ', '')}
+            </button>
+          ))}
+        </div>
+        {outfit === 'auto' && (
+          <span className="text-[12px] leading-5 text-muted-foreground">
+            연속 학습 {goal}일 달성 → 왕관 · 오늘 목표 채움 → 학사모 · 그 밖엔 계절 (12월 산타 모자, 1~2월 비니, 3~4월 새싹, 11월 목도리). 지금: {why || '…'}
+          </span>
+        )}
+      </div>
+      <div className="flex flex-col gap-1.5">
+        <span className={label}>화분이 화분</span>
+        <div className="grid grid-cols-4 gap-1.5">
+          {(Object.keys(PLANT_POT_NAME) as PlantPot[]).map((p) => (
+            <button key={p} className={chip((s.plantPot ?? 'terra') === p)} onClick={() => update({ plantPot: p })}>
+              {PLANT_POT_NAME[p].replace(' 줄무늬', '')}
+            </button>
+          ))}
+        </div>
+        <span className={label}>꽃 색 (꽃 핀 나무가 되면)</span>
+        <div className="grid grid-cols-4 gap-1.5">
+          {(Object.keys(PLANT_FLOWER_NAME) as PlantFlower[]).map((p) => (
+            <button key={p} className={chip((s.plantFlower ?? 'pink') === p)} onClick={() => update({ plantFlower: p })}>
+              {PLANT_FLOWER_NAME[p]}
+            </button>
+          ))}
+        </div>
+        <span className={label}>계절</span>
+        <div className="grid grid-cols-2 gap-1.5">
+          <button className={chip((s.plantSeason ?? 'auto') === 'auto')} onClick={() => update({ plantSeason: 'auto' })}>
+            달마다 (지금 {PLANT_SEASON_NAME[seasonOf()]})
+          </button>
+          <button className={chip(s.plantSeason === 'none')} onClick={() => update({ plantSeason: 'none' })}>
+            늘 초록
+          </button>
+        </div>
+      </div>
+    </div>
+  )
+}
+
 function PartyField({ s, update }: { s: Settings; update: (p: Partial<Settings>) => void }) {
   const items = s.party?.length ? s.party : groupParty(partyList(s))
   const total = items.reduce((a, p) => a + p.n, 0)
