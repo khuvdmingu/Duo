@@ -27,6 +27,8 @@ import { settleStreakPlus, type StreakPlusState } from '@/fun/streakPlus'
 import { StreakPlusPanel } from '@/fun/StreakPlusPanel'
 import { HEAD_START } from '@/fun/LabProgress'
 import { dexSummary } from '@/fun/dex'
+import { ClawdActor, Coach, useCoach } from '@/fun/Coach'
+import { COACH } from '@/fun/coachScripts'
 import { scheduleSlotReminders } from '@/native/reminder'
 import { updateWidget } from '@/native/widget'
 import { SOURCE_LABEL, getListenPrefs, getPhase, phaseLeft, plannedCount, syncFromPlayer, syncFromWidget, type ListenSource } from '@/features/listen/listenPlan'
@@ -42,7 +44,7 @@ import { AttendanceSheet, UpdatesSheet, checkAttendance, hasUnseenChanges, type 
 import { nextReading, readingProgress } from '@/features/reading/ReadingScreen'
 import { READINGS, type Reading } from '@/data/readings'
 
-export type Screen = 'home' | 'study' | 'placement' | 'screening' | 'add' | 'settings' | 'stats' | 'words' | 'decisions' | 'rank' | 'listen' | 'reading' | 'guide' | 'confuse' | 'translate' | 'dex'
+export type Screen = 'home' | 'study' | 'placement' | 'screening' | 'add' | 'settings' | 'stats' | 'words' | 'decisions' | 'rank' | 'listen' | 'reading' | 'guide' | 'confuse' | 'translate' | 'dex' | 'lab'
 
 interface HomeData {
   s: Settings
@@ -74,6 +76,8 @@ interface HomeData {
   sp: StreakPlusState | null
   /** 실험실 「단어 카드 도감」: 모은 카드·바랜 카드 수 */
   dex: { total: number; faded: number } | null
+  /** 도파민 모드를 아직 하나도 안 켰고 안내를 닫지 않았다 → 홈에 한 번 알린다 */
+  labNudge: boolean
 }
 
 export function Home({ go, onStudy, onQuick }: { go: (s: Screen) => void; onStudy: (newCount: number) => void; onQuick: () => void }) {
@@ -89,6 +93,8 @@ export function Home({ go, onStudy, onQuick }: { go: (s: Screen) => void; onStud
   const [sw, setSw] = useState<StageWeather | null>(null)
   const [packAsk, setPackAsk] = useState(false)
   const [plant, setPlant] = useState<PlantView | null>(null)
+  // 도파민 모드 「연속 기록 다시 짜기」를 켠 뒤 처음 홈에 오면 클라드가 알려 준다 (출석 도장이 먼저)
+  const [streakCoach, closeStreakCoach] = useCoach('streak', !!d?.sp && !att)
   // 무대 위 캐릭터 대사: 6초마다 다음 말, 무대를 누르면 바로 다음 말
   const [sayAt, setSayAt] = useState(0)
   // 홈에 올 때마다 맨 위 한마디(「키위도 졸린데 딱 10분만」 같은)를 다르게
@@ -117,6 +123,7 @@ export function Home({ go, onStudy, onQuick }: { go: (s: Screen) => void; onStud
       // 실험실: 지난 걸기 정리·빠진 날 막기를 먼저 (아래 getDays 가 바뀐 기록을 읽게)
       const sp = labOn('streak', s) ? await settleStreakPlus() : null
       const dex = labOn('dex', s) ? await dexSummary() : null
+      const labNudge = !Object.values(s.lab ?? {}).some(Boolean) && !(await getKV<boolean>('labNudgeDismissed', false))
       const [goal, due, newToday, nt, days, best, placements] = await Promise.all([
         computeGoal(s),
         dueCount(),
@@ -152,7 +159,7 @@ export function Home({ go, onStudy, onQuick }: { go: (s: Screen) => void; onStud
       // 「괜찮아요」로 넘긴 수준은 확인이 8개 더 쌓일 때까지 다시 묻지 않는다
       const dismissed = await getKV<Record<string, number>>('bulkWatchDismiss', {})
       const watch = (await bulkWatch()).filter((x) => x.checked >= (dismissed[x.level] ?? 0) + 8)
-      setD({ s, goal, due, newToday, newTarget: nt.value, tooMuch: nt.tooMuch, days, best, lastPlacement: placements.at(-1) ?? null, backupDays, picked, unscreened, mine, overdue, slotFit, rank, reading, watch, sp, dex })
+      setD({ s, goal, due, newToday, newTarget: nt.value, tooMuch: nt.tooMuch, days, best, lastPlacement: placements.at(-1) ?? null, backupDays, picked, unscreened, mine, overdue, slotFit, rank, reading, watch, sp, dex, labNudge })
       // 하루 처음이면 출석 도장, 새 업데이트 소식이 있으면 종에 점
       void checkAttendance(days).then((a) => a && setAtt(a))
       void hasUnseenChanges().then(setUnseen)
@@ -436,6 +443,31 @@ export function Home({ go, onStudy, onQuick }: { go: (s: Screen) => void; onStud
         ))}
         {!d.s.hideRank && <RankCard rank={d.rank} onOpen={() => go('rank')} onMeasure={() => go('placement')} />}
 
+        {/* 도파민 모드 안내 (한 번): 클라드가 손짓 → 설정의 도파민 모드로 바로 */}
+        {d.labNudge && (
+          <div className="flex flex-col gap-3 rounded-2xl border-2 border-warning/50 bg-warning/5 px-4 py-3">
+            <div className="flex items-end gap-3">
+              <ClawdActor move="wave" px={4} className="shrink-0" />
+              <span className="flex flex-col gap-1 pb-1">
+                <span className="text-[15px] font-bold">⚡ 도파민 모드가 생겼어요</span>
+                <span className="text-[13px] leading-5 break-keep text-muted-foreground">카드 팩 찢기, 확신 걸기, 단어 도감… 공부를 게임처럼! 제가 하나씩 알려 줄게요.</span>
+              </span>
+            </div>
+            <div className="grid grid-cols-2 gap-2">
+              <Button
+                variant="outline"
+                onClick={async () => {
+                  await setKV('labNudgeDismissed', true)
+                  setD((v) => (v ? { ...v, labNudge: false } : v))
+                }}
+              >
+                나중에
+              </Button>
+              <Button onClick={() => go('lab')}>구경하기</Button>
+            </div>
+          </div>
+        )}
+
         {/* 실험실 「단어 카드 도감」: 바랜 카드가 있으면 닦자고 */}
         {d.dex && (
           <button onClick={() => go('dex')} className="flex items-center gap-3 rounded-lg border bg-card px-4 py-4 text-left active:scale-[0.99]">
@@ -558,6 +590,7 @@ export function Home({ go, onStudy, onQuick }: { go: (s: Screen) => void; onStud
           </Button>
         </div>
       </div>
+      {streakCoach && !starting && <Coach steps={COACH.streak} onDone={closeStreakCoach} />}
       {att && !starting && <AttendanceSheet att={att} streak={streak} onClose={() => setAtt(null)} />}
       {news && (
         <UpdatesSheet

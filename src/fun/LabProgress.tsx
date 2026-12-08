@@ -32,7 +32,7 @@ export function LabProgress({ done, total }: { done: number; total: number }) {
   }, [done, step, total])
   const next = marks.find((m) => m > done)
   return (
-    <div className="flex flex-col gap-1">
+    <div className="flex flex-col gap-1" data-coach="progress-bar">
       <div
         role="progressbar"
         aria-valuemin={0}

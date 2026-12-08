@@ -102,6 +102,7 @@ export function PackOpen({ words, rarity, onDone }: { words: Word[]; rarity: Rec
               <div
                 role="button"
                 aria-label="팩 윗부분을 찢어서 열기"
+                data-coach="pack-strip"
                 className={cn('relative flex h-14 touch-none items-center justify-center border-b-2 border-dashed border-white/50 text-[12px] font-semibold', cut === 1 && 'lab-tear-off')}
                 onPointerDown={(e) => {
                   ;(e.target as HTMLElement).setPointerCapture?.(e.pointerId)
@@ -165,6 +166,7 @@ export function PackCardBack({ word, rarity, index, count, onFlip }: { word: Wor
         <button
           onClick={flip}
           aria-label={`${R.name} 뒤집기`}
+          data-coach="pack-card"
           className={cn(
             // 학습 화면 글은 왼쪽 정렬 (새 단어 카드와 같은 자리에 같은 순서로)
             'card-in relative flex flex-1 flex-col items-start justify-between gap-4 rounded-2xl border p-5 text-left shadow-[0_8px_32px_rgba(0,0,0,0.35)]',

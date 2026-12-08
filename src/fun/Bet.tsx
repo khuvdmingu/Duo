@@ -46,6 +46,7 @@ export function BetChip({ on, locked, onToggle }: { on: boolean; locked: boolean
     <button
       onClick={onToggle}
       disabled={locked}
+      data-coach="bet-chip"
       aria-pressed={on}
       className={cn(
         'flex shrink-0 items-center gap-1 rounded-full border px-3 py-1 text-[12px] font-bold transition-colors',

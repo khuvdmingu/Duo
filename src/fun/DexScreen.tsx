@@ -9,6 +9,8 @@ import { cn } from '@/lib/utils'
 import { POS_KO } from '@/features/study/WordDetail'
 import { PAGE, loadDex, type Dex, type DexCard } from './dex'
 import { RARITY } from './Pack'
+import { Coach, useCoach } from './Coach'
+import { COACH } from './coachScripts'
 
 /** 바랜 카드 닦기 한 번에 낼 최대 장수 */
 const POLISH_MAX = 30
@@ -25,6 +27,8 @@ export function DexScreen({ onExit, onPolish }: { onExit: () => void; onPolish: 
       setTopic(d.topics[0]?.topic ?? null)
     })
   }, [])
+  // 클라드 코치: 카드가 생긴 뒤 처음 열 때
+  const [coach, closeCoach] = useCoach('dex', !!dex && dex.cards.length > 0)
   const t = dex?.topics.find((x) => x.topic === topic) ?? null
   const pages = useMemo(() => {
     if (!t) return []
@@ -42,7 +46,7 @@ export function DexScreen({ onExit, onPolish }: { onExit: () => void; onPolish: 
       <TopBar title="단어 카드 도감" onBack={onExit} />
       <div className="flex flex-1 flex-col gap-4 px-4 pb-4">
         {/* 모은 카드 · 바랜 카드 닦기 */}
-        <div className="flex flex-col gap-3 rounded-lg border bg-card px-4 py-3">
+        <div className="flex flex-col gap-3 rounded-lg border bg-card px-4 py-3" data-coach="dex-summary">
           <p className="text-[15px]">
             모은 카드 <b className="tabular-nums">{dex.cards.length}</b>장 · ✨ 반짝 <b className="tabular-nums">{dex.bright}</b> · 바램{' '}
             <b className={cn('tabular-nums', dex.faded && 'text-warning')}>{dex.faded}</b>
@@ -91,7 +95,7 @@ export function DexScreen({ onExit, onPolish }: { onExit: () => void; onPolish: 
             {pages.map((pg, pi) => {
               const lastPage = !onlyFaded && pi === pages.length - 1 && left > 0
               return (
-                <section key={pi} className="flex flex-col gap-2">
+                <section key={pi} className="flex flex-col gap-2" data-coach={pi === 0 ? 'dex-page' : undefined}>
                   <h3 className="flex items-center justify-between text-[13px] font-semibold">
                     <span>{onlyFaded ? '바랜 카드' : `${pi + 1}쪽`}</span>
                     {!onlyFaded && <span className={lastPage ? 'text-primary' : 'text-success'}>{lastPage ? `이 쪽 채우기까지 ${left}장` : '✓ 다 채움'}</span>}
@@ -115,6 +119,7 @@ export function DexScreen({ onExit, onPolish }: { onExit: () => void; onPolish: 
         )}
       </div>
       {open && <DexSheet c={open} onClose={() => setOpen(null)} />}
+      {coach && <Coach steps={COACH.dex} onDone={closeCoach} />}
     </div>
   )
 }

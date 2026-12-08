@@ -92,6 +92,9 @@ export default function App() {
       return <AddWord onExit={home} />
     case 'settings':
       return <SettingsScreen onExit={home} onGuide={() => setScreen('guide')} />
+    case 'lab':
+      // 홈 「도파민 모드」 안내에서: 설정의 도파민 모드 갈래로 바로
+      return <SettingsScreen onExit={home} onGuide={() => setScreen('guide')} start="lab" />
     case 'guide':
       return <GuideScreen onExit={() => setScreen('settings')} />
     case 'stats':

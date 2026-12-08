@@ -33,6 +33,8 @@ import { labOn } from '@/fun/lab'
 import { afterAnswerStreak } from '@/fun/streakPlus'
 import { LabProgress } from '@/fun/LabProgress'
 import { BetChip, betAccuracy, clearBetMiss, recordBet } from '@/fun/Bet'
+import { Coach, useCoachPick } from '@/fun/Coach'
+import { COACH, type CoachId } from '@/fun/coachScripts'
 import { PackCardBack, PackOpen, RarityLine, rollRarity, saveRarity, type Rarity } from '@/fun/Pack'
 
 const SKILL_LABEL = { meaning: '뜻', spelling: '빈칸 문장', listening: '듣기', sense: '다른 뜻' } as const
@@ -176,6 +178,14 @@ export function Study({ onExit, onDecisions, newCount, quick }: { onExit: () => 
   const busy = useRef(false)
   const rankBefore = useRef<Rank | null>(null)
   const stats = useRef({ cards: 0, correct: 0, newWords: 0, intros: 0, total: 0, known: 0, betWon: 0, betLost: 0 })
+  // 도파민 모드 클라드 코치: 기능을 처음 만나는 그 자리에서 하나씩 (팩 → 카드 뒷면 → 확신 → 진행 막대)
+  const showingBack = !stage && !feedback && current?.kind === 'intro' && !!rarityRef.current[current.word.id] && flipped !== current.word.id
+  const [coachId, closeCoach] = useCoachPick([
+    !!stage && !!pack && 'pack',
+    showingBack && 'pack-back',
+    !stage && !feedback && current?.kind === 'review' && labOn('bet') && lockedId !== current.card.id && 'bet',
+    !stage && !feedback && !!current && labOn('progress') && stats.current.cards + stats.current.intros >= 1 && 'progress',
+  ])
   /** 이번 바퀴에서 「외울게요」 한 단어의 뜻 카드 (바퀴가 끝나면 섞어서 낸다) */
   const pendingRecall = useRef<ReviewItem[]>([])
   const lastKind = useRef<QueueItem['kind'] | null>(null)
@@ -550,6 +560,7 @@ export function Study({ onExit, onDecisions, newCount, quick }: { onExit: () => 
           {toast.text}
         </div>
       )}
+      {coachId && <Coach steps={COACH[coachId as CoachId]} onDone={closeCoach} />}
       {askExit && (
         <ExitSheet
           cards={stats.current.cards}

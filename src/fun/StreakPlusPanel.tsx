@@ -15,7 +15,7 @@ export function StreakPlusPanel({ sp, onChange }: { sp: StreakPlusState; onChang
   const cards = today?.cards ?? 0
   const { wager, week, canPlace } = sp.view
   return (
-    <div className="flex flex-col gap-3">
+    <div className="flex flex-col gap-3" data-coach="streak-panel">
       {sp.events.map((e) => (
         <p key={e} className="rounded-md bg-primary/10 px-3 py-2 text-[13px] leading-5 font-semibold text-primary">
           {lines(e)}

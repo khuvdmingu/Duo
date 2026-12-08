@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useRef, useState } from 'react'
-import { Bell, Download, Info, Trophy, CalendarDays, ChevronRight, CloudSun, Smile, FastForward, FlaskConical, Flag, Gauge, Globe, GraduationCap, Hand, Layers, Lightbulb, Mic, Music, PenLine, Percent, Repeat, RotateCcw, ShieldCheck, Sparkles, SpellCheck, Target, Vibrate, Volume2, VolumeX, type LucideIcon } from 'lucide-react'
+import { Bell, Download, Info, Trophy, CalendarDays, ChevronRight, CloudSun, Smile, FastForward, Flag, Gauge, Globe, GraduationCap, Hand, Layers, Lightbulb, Mic, Music, PenLine, Percent, Repeat, RotateCcw, ShieldCheck, Sparkles, SpellCheck, Target, Vibrate, Volume2, VolumeX, type LucideIcon } from 'lucide-react'
 import { lines } from '@/components/Lines'
 import { Emoji } from '@/components/Emoji'
 import { Button } from '@/components/ui/button'
@@ -35,6 +35,7 @@ import { CLAWD_OUTFIT_NAME, type ClawdOutfit } from '@/components/clawd'
 import { PLANT_FLOWER_NAME, PLANT_POT_NAME, PLANT_SEASON_NAME, type PlantFlower, type PlantPot } from '@/components/plant'
 import { outfitWhy, refreshLooks, seasonOf } from '@/components/looks'
 import { LAB_ITEMS, setLab } from '@/fun/lab'
+import { LabSection } from '@/fun/LabSection'
 
 /** 설명 보기 (말해보카 「도움말 보기」): 끄면 항목 아래 설명을 숨긴다 */
 const HelpOn = createContext(true)
@@ -46,7 +47,7 @@ const SECTIONS: { key: Sec; title: string; icon: LucideIcon }[] = [
   { key: 'study', title: '학습', icon: GraduationCap },
   { key: 'friends', title: '캐릭터·화면', icon: Smile },
   { key: 'sound', title: '소리·발음', icon: Volume2 },
-  { key: 'lab', title: '실험실', icon: FlaskConical },
+  { key: 'lab', title: '도파민 모드', icon: Sparkles },
   { key: 'data', title: '기록·정보', icon: ShieldCheck },
 ]
 
@@ -62,9 +63,10 @@ async function persist(next: Settings) {
   }
 }
 
-export function SettingsScreen({ onExit, onGuide }: { onExit: () => void; onGuide?: () => void }) {
+export function SettingsScreen({ onExit, onGuide, start }: { onExit: () => void; onGuide?: () => void; start?: 'lab' }) {
   const [s, setS] = useState<Settings | null>(null)
-  const [sec, setSec] = useState<Sec | null>(null)
+  // start: 홈 도파민 모드 안내에서 바로 들어올 때 (12/8)
+  const [sec, setSec] = useState<Sec | null>(start ?? null)
   const saveT = useRef<number | undefined>(undefined)
   const pending = useRef<Settings | null>(null)
 
@@ -114,12 +116,8 @@ export function SettingsScreen({ onExit, onGuide }: { onExit: () => void; onGuid
       <HelpOn.Provider value={s.showHelp !== false}>
       <div className="flex flex-1 flex-col gap-5 px-4 pb-4">
         {!sec && <SettingsMenu s={s} onOpen={setSec} />}
-        {sec === 'lab' && (<>
-        <p className="text-[13px] leading-5 text-muted-foreground">{lines('공부를 더 재미있게 하려고 시험 중인 기능이에요. 하나씩 켜 보고 별로면 끄면 돼요. 꺼도 기록은 그대로예요.')}</p>
-        {LAB_ITEMS.map((x) => (
-          <Toggle key={x.key} label={x.title} hint={x.hint} on={!!s.lab?.[x.key]} onChange={(v) => update({ lab: { ...s.lab, [x.key]: v } })} />
-        ))}
-        </>)}
+        {/* 도파민 모드 (실험실): 재미 장치 다섯, 클라드 코치 */}
+        {sec === 'lab' && <LabSection s={s} update={update} />}
         {sec === 'goal' && (<>
         <Field icon={CalendarDays} label="시험 날짜">
           <Input type="date" value={s.examDate} onChange={(e) => update({ examDate: e.target.value })} />
@@ -560,7 +558,7 @@ function SettingsMenu({ s, onOpen }: { s: Settings; onOpen: (x: Sec) => void }) 
     sound: `${s.naturalVoice === false ? '폰 음성' : `${VOICE[s.voiceGender ?? 'mix']} 목소리`} · 배경음악 ${(s.bgm ?? 'auto') === 'off' ? '끔' : '켬'}`,
     lab: (() => {
       const on = LAB_ITEMS.filter((x) => s.lab?.[x.key])
-      return on.length ? `켬: ${on.map((x) => x.title).join(' · ')}` : '재미 기능 시험해 보기 (모두 꺼짐)'
+      return on.length === LAB_ITEMS.length ? '모두 켬 · 공부를 게임처럼' : on.length ? `${on.length}개 켬: ${on.map((x) => x.title).join(' · ')}` : '공부를 게임처럼 · 클라드가 알려 줘요 (꺼짐)'
     })(),
     data: `${BUILD ? `v0.1.${BUILD}` : '웹판'} · 백업 · 공부 기록 되돌리기`,
   }
