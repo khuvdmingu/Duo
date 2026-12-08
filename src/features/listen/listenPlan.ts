@@ -6,7 +6,7 @@ import { shuffle } from '@/lib/utils'
 import type { Settings } from '@/data/types'
 import { bgmConfigure } from '@/lib/bgm'
 import { patchWidget, widgetControls } from '@/native/widget'
-import { BGM_TRACKS } from '@/lib/bgm'
+import { bgmPool } from '@/lib/bgm'
 import { targetOf } from '@/data/load'
 import { naturalPick } from '@/speech/natural'
 import { localPath, packStatus, remoteUrl } from '@/native/audioPack'
@@ -341,7 +341,7 @@ export async function bgmForPlayer(): Promise<{ volume: number; tracks: string[]
   const mode = raw.bgm && raw.bgm !== 'off' ? raw.bgm : (raw.bgmPrev ?? 'auto')
   const hour = new Date().getHours()
   const mood = mode === 'auto' ? (hour >= 6 && hour < 21 ? 'day' : 'night') : mode
-  return { volume: raw.bgmVolume ?? 0.3, tracks: BGM_TRACKS.filter((t) => t.mood === mood).map((t) => t.id) }
+  return { volume: raw.bgmVolume ?? 0.3, tracks: bgmPool(mood, raw.bgmSkip ?? []) }
 }
 
 /** 서비스가 읽던 자리를 이 판에 반영 (앱을 다시 열 때·홈에서). 끝났으면 다 들은 것으로 */

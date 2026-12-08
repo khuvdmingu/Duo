@@ -1,6 +1,9 @@
 /*
- * 배경음악: 키위 게임용으로 12/2 만든 잔잔한 곡(ElevenLabs Music, 직접 만듦) 중 공부에 맞는 9곡.
+ * 배경음악: 키위 게임용으로 12/2 만든 잔잔한 곡(ElevenLabs Music, 직접 만듦) 중 공부에 맞는 곡.
  * 원본 work/kiwi-assets/audio-2026-12-02b/files → public/bgm/<번호>.ogg (opus 48kbps)
+ * - 12/8: 오르골·칼림바처럼 기계 같은 소리 말고, 사람이 연주한 듯한 따뜻한 곡 10개를 더함
+ *   (아코디언 왈츠·우쿨렐레·나무 피리·켈틱 하프·기타·바이올린 — 게임 마을 브금 느낌). 크기는 -16 LUFS 로 맞춤
+ * - 설정에서 곡마다 미리 듣고 끌 수 있다 (Settings.bgmSkip)
  * - 자동: 낮(6~21시)엔 낮 곡, 밤엔 밤 곡을 섞어서 차례로
  * - 앱을 내리면 멈추고, 발음을 읽는 동안엔 소리를 줄인다 (bgmDuck)
  * - 처음 화면을 누를 때부터 튼다 (브라우저·웹뷰는 누르기 전엔 소리를 못 냄)
@@ -19,7 +22,25 @@ export const BGM_TRACKS: { id: string; title: string; mood: 'day' | 'night' }[] 
   { id: '111', title: '바닷가 밤 · 오르골', mood: 'night' },
   { id: '304', title: '잠자리 자장가 · 하프', mood: 'night' },
   { id: '114', title: '가을 호숫가 밤 · 첼로', mood: 'night' },
+  // 12/8 더함: 따뜻한 연주 곡
+  { id: '123', title: '라벤더 언덕 · 아코디언 왈츠', mood: 'day' },
+  { id: '124', title: '해바라기 강가 · 우쿨렐레·만돌린', mood: 'day' },
+  { id: '125', title: '튤립 운하 · 아코디언·피치카토', mood: 'day' },
+  { id: '155', title: '라벤더 모래톱 · 아코디언·기타', mood: 'day' },
+  { id: '102', title: '숲속 낮 · 나무 피리·마림바', mood: 'day' },
+  { id: '141', title: '헤더 언덕 · 켈틱 하프·틴 휘슬', mood: 'day' },
+  { id: '128', title: '솔숲 바위 만 · 기타·나무 피리', mood: 'day' },
+  { id: '112', title: '숲속 밤 · 오카리나·마림바', mood: 'night' },
+  { id: '133', title: '붉은 협곡 · 기타·피리 메아리', mood: 'night' },
+  { id: '139', title: '피오르 · 바이올린·하프', mood: 'night' },
 ]
+
+/** 낮·밤 곡 중 끄지 않은 것 (다 껐으면 그 무리 전부) */
+export function bgmPool(mood: 'day' | 'night', skip: readonly string[] = []): string[] {
+  const all = BGM_TRACKS.filter((t) => t.mood === mood).map((t) => t.id)
+  const on = all.filter((id) => !skip.includes(id))
+  return on.length ? on : all
+}
 
 let audio: HTMLAudioElement | null = null
 let mode: BgmMode = 'auto'
@@ -30,6 +51,7 @@ let unlocked = false
 let order: string[] = []
 let idx = 0
 let current: string | null = null
+let skip: string[] = []
 const listeners = new Set<() => void>()
 
 const moodNow = (): 'day' | 'night' => {
@@ -55,11 +77,17 @@ function applyVolume() {
 function playNext() {
   if (off() || !unlocked || document.hidden) return
   const mood = moodNow()
-  if (idx >= order.length || !order.every((id) => BGM_TRACKS.find((t) => t.id === id)?.mood === mood)) {
-    order = shuffled(BGM_TRACKS.filter((t) => t.mood === mood).map((t) => t.id))
+  const pool = bgmPool(mood, skip)
+  if (idx >= order.length || !order.every((id) => pool.includes(id))) {
+    order = shuffled(pool)
+    if (order[0] === current && order.length > 1) order.push(order.shift()!) // 같은 곡 연달아 안 나오게
     idx = 0
   }
-  current = order[idx++]
+  playId(order[idx++])
+}
+
+function playId(id: string) {
+  current = id
   if (!audio) {
     audio = new Audio()
     audio.preload = 'auto'
@@ -98,9 +126,18 @@ export function bgmInit() {
 }
 
 /** 설정 적용 (앱 시작·설정 저장·소리 끄기) */
-export function bgmConfigure(o: { mode?: BgmMode; volume?: number; muted?: boolean }) {
+export function bgmConfigure(o: { mode?: BgmMode; volume?: number; muted?: boolean; skip?: string[] }) {
   const before = moodNow()
   if (o.mode) mode = o.mode
+  if (o.skip) {
+    skip = o.skip
+    // 지금 곡을 껐으면 바로 다음 곡으로
+    if (current && skip.includes(current) && !off() && unlocked) {
+      order = []
+      playNext()
+      return
+    }
+  }
   if (o.volume !== undefined) volume = o.volume
   if (o.muted !== undefined) muted = o.muted
   if (off()) {
@@ -122,6 +159,17 @@ export function bgmDuck(on: boolean) {
 
 export function bgmNext() {
   playNext()
+}
+
+/** 설정에서 한 곡 미리 듣기 (그 곡을 지금 틀고, 끝나면 평소 차례로) */
+export function bgmPlay(id: string) {
+  if (off()) return
+  unlocked = true
+  playId(id)
+}
+
+export function bgmCurrent(): string | null {
+  return current
 }
 
 export function bgmNow(): string | null {

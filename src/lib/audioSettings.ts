@@ -10,7 +10,7 @@ export function applyAudioSettings(s: Settings) {
   speaker.setVoice(s.voiceName)
   setNatural(s.naturalVoice !== false)
   setVoiceGender(s.voiceGender ?? 'mix')
-  bgmConfigure({ mode: s.bgm ?? 'auto', volume: s.bgmVolume ?? 0.3, muted: !!s.muted })
+  bgmConfigure({ mode: s.bgm ?? 'auto', volume: s.bgmVolume ?? 0.3, muted: !!s.muted, skip: s.bgmSkip ?? [] })
   setMuted(!!s.muted)
   setSfxVolume(s.sfxVolume ?? 1)
   setHaptics(s.haptics !== false)
