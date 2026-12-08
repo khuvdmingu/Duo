@@ -21,7 +21,10 @@ import { cn, daysUntil, startOfToday } from '@/lib/utils'
 import { computeGoal, dailyNewTarget, type GoalProgress } from '@/srs/progress'
 import { bulkWatch, reopenBulkLevel, screenable, type BulkWatch } from '@/features/check/yesno'
 import { dueCount, getSettings, introducedToday, reviewCap } from '@/srs/session'
-import { addDays, dayKey, getDays, streakOf, type DayMap } from '@/srs/streak'
+import { addDays, dayKey, getDays, keptDay, streakOf, type DayMap } from '@/srs/streak'
+import { labOn } from '@/fun/lab'
+import { settleStreakPlus, type StreakPlusState } from '@/fun/streakPlus'
+import { StreakPlusPanel } from '@/fun/StreakPlusPanel'
 import { scheduleSlotReminders } from '@/native/reminder'
 import { updateWidget } from '@/native/widget'
 import { SOURCE_LABEL, getListenPrefs, getPhase, phaseLeft, plannedCount, syncFromPlayer, syncFromWidget, type ListenSource } from '@/features/listen/listenPlan'
@@ -65,6 +68,8 @@ interface HomeData {
   rank: Rank
   /** 오늘 읽을 지문과 읽은 수 */
   reading: { next: Reading; read: number }
+  /** 실험실 「연속 기록 다시 짜기」를 켰을 때: 되살리기·이번 주 걸기·쉬는 날 카드 */
+  sp: StreakPlusState | null
 }
 
 export function Home({ go, onStudy, onQuick }: { go: (s: Screen) => void; onStudy: (newCount: number) => void; onQuick: () => void }) {
@@ -105,6 +110,8 @@ export function Home({ go, onStudy, onQuick }: { go: (s: Screen) => void; onStud
   useEffect(() => {
     ;(async () => {
       const s = await getSettings()
+      // 실험실: 지난 걸기 정리·빠진 날 막기를 먼저 (아래 getDays 가 바뀐 기록을 읽게)
+      const sp = labOn('streak', s) ? await settleStreakPlus() : null
       const [goal, due, newToday, nt, days, best, placements] = await Promise.all([
         computeGoal(s),
         dueCount(),
@@ -140,7 +147,7 @@ export function Home({ go, onStudy, onQuick }: { go: (s: Screen) => void; onStud
       // 「괜찮아요」로 넘긴 수준은 확인이 8개 더 쌓일 때까지 다시 묻지 않는다
       const dismissed = await getKV<Record<string, number>>('bulkWatchDismiss', {})
       const watch = (await bulkWatch()).filter((x) => x.checked >= (dismissed[x.level] ?? 0) + 8)
-      setD({ s, goal, due, newToday, newTarget: nt.value, tooMuch: nt.tooMuch, days, best, lastPlacement: placements.at(-1) ?? null, backupDays, picked, unscreened, mine, overdue, slotFit, rank, reading, watch })
+      setD({ s, goal, due, newToday, newTarget: nt.value, tooMuch: nt.tooMuch, days, best, lastPlacement: placements.at(-1) ?? null, backupDays, picked, unscreened, mine, overdue, slotFit, rank, reading, watch, sp })
       // 하루 처음이면 출석 도장, 새 업데이트 소식이 있으면 종에 점
       void checkAttendance(days).then((a) => a && setAtt(a))
       void hasUnseenChanges().then(setUnseen)
@@ -451,7 +458,8 @@ export function Home({ go, onStudy, onQuick }: { go: (s: Screen) => void; onStud
                 void setKV('settings', s)
               }}
             />
-            <StreakGrid days={d.days} />
+            {d.sp && <StreakPlusPanel sp={d.sp} onChange={(sp) => setD({ ...d, sp })} />}
+            <StreakGrid days={d.days} plus={!!d.sp} />
           </CardContent>
         </Card>
 
@@ -698,7 +706,7 @@ function Ring({ value, done }: { value: number; done: boolean }) {
 /** 그날까지 이어진 연속 학습 일수 (끝낸 날만) */
 function runOn(days: DayMap, d: Date): number {
   let n = 0
-  while (days[dayKey(d)]?.done) {
+  while (keptDay(days[dayKey(d)])) {
     n++
     d = addDays(d, -1)
   }
@@ -712,7 +720,7 @@ const isMilestone = (n: number) => n > 0 && (n % 7 === 0 || n === 30 || n === 50
  * 최근 4주 학습 기록 (일~토). 칸마다 3D 아이콘:
  * 끝낸 날 🔥 · 7일마다(이정표) 🏆 · 조금 한 날 🌱 · 오늘 아직 🎯(흐리게). 안 한 날은 빈칸 (꾸짖지 않음)
  */
-function StreakGrid({ days }: { days: DayMap }) {
+function StreakGrid({ days, plus = false }: { days: DayMap; plus?: boolean }) {
   const today = new Date()
   const end = addDays(today, 6 - today.getDay())
   const cells = Array.from({ length: 28 }, (_, i) => addDays(end, i - 27))
@@ -728,9 +736,13 @@ function StreakGrid({ days }: { days: DayMap }) {
           const rec = days[dayKey(d)]
           const future = d > today && dayKey(d) !== dayKey(today)
           const isToday = dayKey(d) === dayKey(today)
+          // 실험실(plus): 10장 넘긴 날·되살린 날도 이어진 날 🔥, 다 끝낸 날은 ✓ 표시, 쉬는 날 카드로 막은 날은 ❄
+          const kept = keptDay(rec)
           const icon = future
             ? null
-            : rec?.done
+            : plus && rec?.frozen && !rec.cards
+              ? 'freeze'
+              : kept
               ? isMilestone(runOn(days, d))
                 ? 'trophy'
                 : 'fire'
@@ -745,23 +757,37 @@ function StreakGrid({ days }: { days: DayMap }) {
               title={dayKey(d)}
               className={cn(
                 'relative flex h-10 items-center justify-center rounded-md',
-                future ? 'bg-transparent' : rec?.done ? 'bg-warning/25' : rec?.cards ? 'bg-warning/10' : 'bg-muted',
+                future ? 'bg-transparent' : icon === 'freeze' ? 'bg-sky-500/15' : kept ? 'bg-warning/25' : rec?.cards ? 'bg-warning/10' : 'bg-muted',
                 isToday && 'ring-2 ring-foreground/60',
               )}
             >
-              {icon ? (
+              {icon === 'freeze' ? (
+                <Snowflake className="size-5 text-sky-500" aria-label="쉬는 날 카드" />
+              ) : icon ? (
                 <Emoji name={icon} className={cn('size-6', icon === 'bullseye' && 'opacity-40')} />
               ) : (
                 !future && <span className="text-[10px] text-muted-foreground/50 tabular-nums">{d.getDate()}</span>
               )}
+              {plus && rec?.done && <span className="absolute -top-1 -right-1 flex size-4 items-center justify-center rounded-full bg-success text-[10px] font-bold text-background">✓</span>}
+              {plus && rec?.repaired && !rec.done && <span className="absolute -top-1 -right-1 text-[11px]">🔧</span>}
             </span>
           )
         })}
       </div>
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-muted-foreground">
         <span className="flex items-center gap-1">
-          <Emoji name="fire" className="size-3.5" /> 끝낸 날
+          <Emoji name="fire" className="size-3.5" /> {plus ? '이어진 날(10장)' : '끝낸 날'}
         </span>
+        {plus && (
+          <>
+            <span className="flex items-center gap-1">
+              <span className="flex size-3.5 items-center justify-center rounded-full bg-success text-[9px] font-bold text-background">✓</span> 다 끝낸 날
+            </span>
+            <span className="flex items-center gap-1">
+              <Snowflake className="size-3.5 text-sky-500" /> 쉬는 날 카드
+            </span>
+          </>
+        )}
         <span className="flex items-center gap-1">
           <Emoji name="trophy" className="size-3.5" /> 7일마다
         </span>

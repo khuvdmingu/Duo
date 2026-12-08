@@ -29,6 +29,8 @@ import { autoBackup } from '@/backup/backup'
 import { IntroCard, ListeningCard, MeaningCard, SpellChoiceCard, SpellingCard, type CardResult } from './Cards'
 import { WordDetail } from './WordDetail'
 import { fitWord } from '@/lib/fitWord'
+import { labOn } from '@/fun/lab'
+import { afterAnswerStreak } from '@/fun/streakPlus'
 
 const SKILL_LABEL = { meaning: '뜻', spelling: '빈칸 문장', listening: '듣기', sense: '다른 뜻' } as const
 type ReviewItem = Extract<QueueItem, { kind: 'review' }>
@@ -316,7 +318,9 @@ export function Study({ onExit, onDecisions, newCount, quick }: { onExit: () => 
     const out = await applyReview(item.card, r.grade, r.correct, r.ms, new Date(), r.confidence, r.hinted, meaningOk ? undefined : r.typed)
     if (meaningOk) await missSpelling(item.card.wordId, answer.typed)
     reward(r.correct)
-    await recordAnswer(r.correct)
+    const daysNow = await recordAnswer(r.correct)
+    // 실험실 「연속 기록 다시 짜기」: 오늘 10장 채움 · 30장으로 어제 되살림을 그 자리에서 알린다
+    if (labOn('streak')) void afterAnswerStreak(daysNow).then((m) => m && setTimeout(() => cheer(m), 700))
     stats.current.cards++
     if (r.correct) stats.current.correct++
     if (out.againAt) {
