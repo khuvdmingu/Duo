@@ -7,6 +7,7 @@ import type { Settings } from '@/data/types'
 import { bgmConfigure } from '@/lib/bgm'
 import { patchWidget, widgetControls } from '@/native/widget'
 import { bgmPool } from '@/lib/bgm'
+import { listMyMusic, myMusicPath, myMusicReady } from '@/lib/myMusic'
 import { targetOf } from '@/data/load'
 import { naturalPick } from '@/speech/natural'
 import { localPath, packStatus, remoteUrl } from '@/native/audioPack'
@@ -335,13 +336,20 @@ export async function buildItems(words: Word[], p: ListenPrefs): Promise<ListenI
   return out
 }
 
-/** 서비스가 틀 배경음악 곡 (설정의 낮·밤·자동, 곡은 앱 안에 있다) */
+/**
+ * 서비스가 틀 배경음악 곡 (설정의 낮·밤·자동). 기본 곡은 번호(앱 안 파일), 내 음악은 「파일 경로|크기 맞춤」
+ */
 export async function bgmForPlayer(): Promise<{ volume: number; tracks: string[] }> {
+  await myMusicReady()
   const raw = await getKV<Partial<Settings>>('settings', {})
   const mode = raw.bgm && raw.bgm !== 'off' ? raw.bgm : (raw.bgmPrev ?? 'auto')
   const hour = new Date().getHours()
   const mood = mode === 'auto' ? (hour >= 6 && hour < 21 ? 'day' : 'night') : mode
-  return { volume: raw.bgmVolume ?? 0.3, tracks: bgmPool(mood, raw.bgmSkip ?? []) }
+  return { volume: raw.bgmVolume ?? 0.3, tracks: bgmPool(mood, raw.bgmSkip ?? []).map((id) => {
+      const path = myMusicPath(id)
+      return path ? `${path}|${listMyMusic().find((m) => m.id === id)?.gain ?? 1}` : id
+    }),
+  }
 }
 
 /** 서비스가 읽던 자리를 이 판에 반영 (앱을 다시 열 때·홈에서). 끝났으면 다 들은 것으로 */

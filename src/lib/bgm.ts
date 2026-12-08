@@ -4,6 +4,7 @@
  * - 12/8: 오르골·칼림바처럼 기계 같은 소리 말고, 사람이 연주한 듯한 따뜻한 곡 10개를 더함
  *   (아코디언 왈츠·우쿨렐레·나무 피리·켈틱 하프·기타·바이올린 — 게임 마을 브금 느낌). 크기는 -16 LUFS 로 맞춤
  * - 설정에서 곡마다 미리 듣고 끌 수 있다 (Settings.bgmSkip)
+ * - 내 음악: 폰에서 넣은 곡도 같이 섞는다 (lib/myMusic.ts → bgmSetUserTracks)
  * - 자동: 낮(6~21시)엔 낮 곡, 밤엔 밤 곡을 섞어서 차례로
  * - 앱을 내리면 멈추고, 발음을 읽는 동안엔 소리를 줄인다 (bgmDuck)
  * - 처음 화면을 누를 때부터 튼다 (브라우저·웹뷰는 누르기 전엔 소리를 못 냄)
@@ -35,9 +36,13 @@ export const BGM_TRACKS: { id: string; title: string; mood: 'day' | 'night' }[] 
   { id: '139', title: '피오르 · 바이올린·하프', mood: 'night' },
 ]
 
+/** 폰에서 넣은 곡 (both = 낮·밤 다), gain = 크기 맞춤 0~1 */
+export type UserTrack = { id: string; title: string; mood: 'both' | 'day' | 'night'; url: string; gain: number }
+let user: UserTrack[] = []
+
 /** 낮·밤 곡 중 끄지 않은 것 (다 껐으면 그 무리 전부) */
 export function bgmPool(mood: 'day' | 'night', skip: readonly string[] = []): string[] {
-  const all = BGM_TRACKS.filter((t) => t.mood === mood).map((t) => t.id)
+  const all = [...BGM_TRACKS.filter((t) => t.mood === mood).map((t) => t.id), ...user.filter((t) => t.mood === mood || t.mood === 'both').map((t) => t.id)]
   const on = all.filter((id) => !skip.includes(id))
   return on.length ? on : all
 }
@@ -71,7 +76,8 @@ function shuffled<T>(xs: T[]): T[] {
 }
 
 function applyVolume() {
-  if (audio) audio.volume = Math.max(0, Math.min(1, ducked ? volume * 0.25 : volume))
+  const g = user.find((t) => t.id === current)?.gain ?? 1
+  if (audio) audio.volume = Math.max(0, Math.min(1, (ducked ? volume * 0.25 : volume) * g))
 }
 
 function playNext() {
@@ -93,7 +99,7 @@ function playId(id: string) {
     audio.preload = 'auto'
     audio.onended = () => playNext()
   }
-  audio.src = `${BASE}bgm/${current}.ogg`
+  audio.src = user.find((t) => t.id === id)?.url ?? `${BASE}bgm/${id}.ogg`
   applyVolume()
   void audio.play().catch(() => {})
   listeners.forEach((f) => f())
@@ -173,7 +179,18 @@ export function bgmCurrent(): string | null {
 }
 
 export function bgmNow(): string | null {
-  return BGM_TRACKS.find((t) => t.id === current)?.title ?? null
+  return BGM_TRACKS.find((t) => t.id === current)?.title ?? user.find((t) => t.id === current)?.title ?? null
+}
+
+/** 내 음악 목록이 바뀜 (지금 곡이 지워졌으면 다음 곡으로) */
+export function bgmSetUserTracks(tracks: UserTrack[]) {
+  user = tracks
+  order = []
+  if (current?.startsWith('my-') && !tracks.some((t) => t.id === current)) {
+    if (audio) audio.pause()
+    playNext()
+  } else applyVolume()
+  listeners.forEach((f) => f())
 }
 
 export function onBgmChange(f: () => void): () => void {

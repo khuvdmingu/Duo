@@ -23,6 +23,7 @@ import { drawPlant, plantCells } from '@/components/plant'
 import { plantNow } from '@/srs/plant'
 import { CITIES } from '@/lib/weather'
 import { BGM_TRACKS, bgmConfigure, bgmCurrent, bgmNext, bgmNow, bgmPlay, onBgmChange } from '@/lib/bgm'
+import { addMyMusic, listMyMusic, myMusicReady, removeMyMusic, setMyMusicMood } from '@/lib/myMusic'
 import { APP_ICONS, appIconSupported, patchWidget, setAppIcon } from '@/native/widget'
 import { PACK_KINDS, PACK_LABEL, downloadPacks, packManifest, packStatus, packSupported, removePacks, type PackKind, type PackManifest } from '@/native/audioPack'
 import { Progress } from '@/components/ui/progress'
@@ -806,61 +807,141 @@ function BgmNow() {
   )
 }
 
-/** 곡 고르기 (12/8): 곡마다 ▶ 로 미리 듣고, 끈 곡은 배경음악·듣기 모드에서 빠진다 */
+/**
+ * 곡 고르기 (12/8): 곡마다 ▶ 로 미리 듣고, 끈 곡은 배경음악·듣기 모드에서 빠진다.
+ * 내 음악: 폰에 있는 음악 파일을 넣어 같이 튼다 (lib/myMusic.ts). 파일은 이 기기 안에만 둔다
+ */
 function BgmPicker({ skip, onChange }: { skip: string[]; onChange: (skip: string[]) => void }) {
   const [open, setOpen] = useState(false)
   const [, setTick] = useState(0)
+  const [busy, setBusy] = useState<string | null>(null)
+  const [note, setNote] = useState<string | null>(null)
+  const fileRef = useRef<HTMLInputElement>(null)
   useEffect(() => onBgmChange(() => setTick((n) => n + 1)), [])
+  useEffect(() => {
+    void myMusicReady().then(() => setTick((n) => n + 1))
+  }, [])
   const cur = bgmCurrent()
-  const onCount = BGM_TRACKS.filter((t) => !skip.includes(t.id)).length
-  const group = (mood: 'day' | 'night') => {
-    const ts = BGM_TRACKS.filter((t) => t.mood === mood)
-    const left = ts.filter((t) => !skip.includes(t.id)).length
+  const mine = listMyMusic()
+  const total = BGM_TRACKS.length + mine.length
+  const onCount = BGM_TRACKS.filter((t) => !skip.includes(t.id)).length + mine.filter((m) => !skip.includes(m.id)).length
+  // 이 곡을 끄면 낮이나 밤에 틀 곡이 하나도 안 남나
+  const lastOf = (id: string) => {
+    const left = (mood: 'day' | 'night') =>
+      BGM_TRACKS.filter((t) => t.mood === mood && t.id !== id && !skip.includes(t.id)).length +
+      mine.filter((m) => (m.mood === mood || m.mood === 'both') && m.id !== id && !skip.includes(m.id)).length
+    const t = BGM_TRACKS.find((x) => x.id === id)
+    const m = mine.find((x) => x.id === id)
+    const moods: ('day' | 'night')[] = t ? [t.mood] : m?.mood === 'both' ? ['day', 'night'] : m ? [m.mood] : []
+    return moods.some((md) => left(md) === 0)
+  }
+  const toggle = (id: string, on: boolean) => onChange(on ? skip.filter((x) => x !== id) : [...skip, id])
+  const row = (id: string, title: string, sub: string, extra?: React.ReactNode) => {
+    const on = !skip.includes(id)
     return (
-      <div className="flex flex-col gap-1">
-        <span className="text-[12px] font-semibold text-muted-foreground">{mood === 'day' ? '낮 곡 (6~21시)' : '밤 곡'}</span>
-        {ts.map((t) => {
-          const on = !skip.includes(t.id)
-          const [place, inst] = t.title.split(' · ')
-          return (
-            <div key={t.id} className={cn('flex items-center gap-2 rounded-md border px-2 py-1.5', !on && 'opacity-50')}>
-              <button
-                className={cn('flex size-8 shrink-0 items-center justify-center rounded-full border text-[12px] active:bg-muted', cur === t.id && 'border-primary text-primary')}
-                aria-label={`${place} 미리 듣기`}
-                onClick={() => bgmPlay(t.id)}
-              >
-                {cur === t.id ? '♪' : '▶'}
-              </button>
-              <span className="flex min-w-0 flex-1 flex-col leading-tight">
-                <span className="truncate text-[13px] font-semibold">{place}</span>
-                <span className="truncate text-[12px] text-muted-foreground">{inst}</span>
-              </span>
-              <input
-                type="checkbox"
-                className="size-5 shrink-0 accent-[var(--primary)]"
-                checked={on}
-                // 그 무리의 마지막 한 곡은 끌 수 없다 (다 끄면 틀 곡이 없다)
-                disabled={on && left <= 1}
-                aria-label={`${place} 틀기`}
-                onChange={(e) => onChange(e.target.checked ? skip.filter((x) => x !== t.id) : [...skip, t.id])}
-              />
-            </div>
-          )
-        })}
+      <div key={id} className={cn('flex items-center gap-2 rounded-md border px-2 py-1.5', !on && 'opacity-50')}>
+        <button
+          className={cn('flex size-8 shrink-0 items-center justify-center rounded-full border text-[12px] active:bg-muted', cur === id && 'border-primary text-primary')}
+          aria-label={`${title} 미리 듣기`}
+          onClick={() => bgmPlay(id)}
+        >
+          {cur === id ? '♪' : '▶'}
+        </button>
+        <span className="flex min-w-0 flex-1 flex-col leading-tight">
+          <span className="truncate text-[13px] font-semibold">{title}</span>
+          <span className="truncate text-[12px] text-muted-foreground">{sub}</span>
+        </span>
+        {extra}
+        <input
+          type="checkbox"
+          className="size-5 shrink-0 accent-[var(--primary)]"
+          checked={on}
+          // 마지막 한 곡은 끌 수 없다 (다 끄면 틀 곡이 없다)
+          disabled={on && lastOf(id)}
+          aria-label={`${title} 틀기`}
+          onChange={(e) => toggle(id, e.target.checked)}
+        />
       </div>
     )
   }
+  const group = (mood: 'day' | 'night') => (
+    <div className="flex flex-col gap-1">
+      <span className="text-[12px] font-semibold text-muted-foreground">{mood === 'day' ? '낮 곡 (6~21시)' : '밤 곡'}</span>
+      {BGM_TRACKS.filter((t) => t.mood === mood).map((t) => {
+        const [place, inst] = t.title.split(' · ')
+        return row(t.id, place, inst)
+      })}
+    </div>
+  )
+  const MOOD_NEXT = { both: 'day', day: 'night', night: 'both' } as const
+  const MOOD_LABEL = { both: '낮·밤', day: '낮', night: '밤' } as const
+  async function add(list: FileList | null) {
+    if (!list?.length) return
+    setNote(null)
+    const r = await addMyMusic([...list], (i, n) => setBusy(`넣는 중 ${i}/${n}`))
+    setBusy(null)
+    setNote(r.failed.length ? `${r.added}곡 넣음 · 못 넣은 파일: ${r.failed.join(', ')}` : `✓ ${r.added}곡 넣었어요`)
+    if (fileRef.current) fileRef.current.value = ''
+  }
+  const builtinIds = BGM_TRACKS.map((t) => t.id)
+  const onlyMine = mine.length > 0 && builtinIds.every((id) => skip.includes(id))
   return (
     <div className="flex flex-col gap-2">
       <button className="flex h-9 items-center justify-between rounded-md border px-3 text-[13px] font-semibold active:bg-muted" onClick={() => setOpen((o) => !o)}>
         <span>곡 고르기</span>
         <span className="text-muted-foreground">
-          {onCount} / {BGM_TRACKS.length}곡 켬 {open ? '▴' : '▾'}
+          {onCount} / {total}곡 켬 {open ? '▴' : '▾'}
         </span>
       </button>
       {open && (
         <div className="flex flex-col gap-3">
           <p className="text-[12px] leading-5 text-muted-foreground">▶ 로 미리 듣고, 마음에 안 드는 곡은 체크를 풀어요. 듣기 모드 배경음악도 같이 바뀌어요.</p>
+          <div className="flex flex-col gap-1">
+            <span className="text-[12px] font-semibold text-muted-foreground">내 음악 (이 폰에만 저장)</span>
+            {mine.map((m) =>
+              row(
+                m.id,
+                m.name,
+                `${(m.size / 1024 / 1024).toFixed(1)}MB${m.gain < 0.98 ? ` · 소리 ${Math.round(m.gain * 100)}%로 맞춤` : ''}`,
+                <>
+                  <button
+                    className="h-8 shrink-0 rounded-full border px-2 text-[12px] font-semibold active:bg-muted"
+                    aria-label={`${m.name} 낮밤 바꾸기`}
+                    onClick={() => void setMyMusicMood(m.id, MOOD_NEXT[m.mood])}
+                  >
+                    {MOOD_LABEL[m.mood]}
+                  </button>
+                  <button
+                    className="h-8 shrink-0 rounded-full border px-2 text-[12px] text-muted-foreground active:bg-muted"
+                    aria-label={`${m.name} 지우기`}
+                    onClick={() => {
+                      if (window.confirm(`「${m.name}」을 지울까요? 이 폰에서 지워져요.`)) {
+                        onChange(skip.filter((x) => x !== m.id))
+                        void removeMyMusic(m.id)
+                      }
+                    }}
+                  >
+                    지우기
+                  </button>
+                </>,
+              ),
+            )}
+            <input ref={fileRef} type="file" accept="audio/*" multiple className="hidden" onChange={(e) => void add(e.target.files)} />
+            <div className="grid grid-cols-2 gap-2">
+              <button className="h-9 rounded-md border text-[13px] font-semibold active:bg-muted disabled:opacity-50" disabled={!!busy} onClick={() => fileRef.current?.click()}>
+                {busy ?? '+ 음악 파일 넣기'}
+              </button>
+              <button
+                className={cn('h-9 rounded-md border text-[13px] font-semibold active:bg-muted disabled:opacity-40', onlyMine && 'border-primary text-primary')}
+                disabled={!mine.length}
+                onClick={() => onChange(onlyMine ? skip.filter((x) => !builtinIds.includes(x)) : [...new Set([...skip.filter((x) => !mine.some((m) => m.id === x)), ...builtinIds])])}
+              >
+                {onlyMine ? '기본 곡 다시 켜기' : '내 음악만 틀기'}
+              </button>
+            </div>
+            {note && <span className="text-[12px] text-muted-foreground">{note}</span>}
+            {!mine.length && <span className="text-[12px] leading-5 text-muted-foreground">폰에 있는 mp3·m4a·ogg 파일을 골라 넣어요. 여러 개를 한 번에 골라도 돼요. 소리 크기는 기본 곡에 맞춰 줄여요.</span>}
+          </div>
           {group('day')}
           {group('night')}
         </div>
