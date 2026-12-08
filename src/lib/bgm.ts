@@ -9,10 +9,12 @@
  * - 앱을 내리면 멈추고, 발음을 읽는 동안엔 소리를 줄인다 (bgmDuck)
  * - 처음 화면을 누를 때부터 튼다 (브라우저·웹뷰는 누르기 전엔 소리를 못 냄)
  * - 「소리 끄기」(muted)면 같이 멈춘다
+ * - 12/8 틀 곡 정하는 방식 둘: 시간대 자동(auto: 낮·밤 곡 중 끄지 않은 곡) · 직접 고르기(pick: 고른 곡만, 시간 상관없음)
+ *   day·night(낮 곡만·밤 곡만)는 예전 설정이 남아 있을 때만 쓴다
  */
-const BASE = import.meta.env.BASE_URL
+const BASE = import.meta.env?.BASE_URL ?? '/'
 
-export type BgmMode = 'auto' | 'day' | 'night' | 'off'
+export type BgmMode = 'auto' | 'pick' | 'day' | 'night' | 'off'
 export const BGM_TRACKS: { id: string; title: string; mood: 'day' | 'night' }[] = [
   { id: '303', title: '집중 쉬는 시간 · 우쿨렐레', mood: 'day' },
   { id: '302', title: '편지 읽기 · 오르골', mood: 'day' },
@@ -47,6 +49,28 @@ export function bgmPool(mood: 'day' | 'night', skip: readonly string[] = []): st
   return on.length ? on : all
 }
 
+/** 지금 있는 곡 전부 (기본 곡 + 내 음악) */
+export function bgmAllIds(): string[] {
+  return [...BGM_TRACKS.map((t) => t.id), ...user.map((t) => t.id)]
+}
+
+/** 직접 고르기: 고른 곡 중 지금 있는 것 (지운 내 음악은 빠짐). 하나도 없으면 시간대 자동으로 */
+export function bgmPickPool(pick: readonly string[], fallbackMood: 'day' | 'night', skip: readonly string[] = []): string[] {
+  const all = bgmAllIds()
+  const on = pick.filter((id) => all.includes(id))
+  return on.length ? on : bgmPool(fallbackMood, skip)
+}
+
+/** 시간으로 낮·밤 (6~21시 낮) */
+export const moodAt = (h = new Date().getHours()): 'day' | 'night' => (h >= 21 || h < 6 ? 'night' : 'day')
+
+/** 방식·설정으로 틀 곡 목록 (앱 배경음악·듣기 모드 서비스가 같이 씀) */
+export function bgmPoolFor(o: { mode?: BgmMode; skip?: readonly string[]; pick?: readonly string[]; hour?: number }): string[] {
+  const m = o.mode ?? 'auto'
+  if (m === 'pick') return bgmPickPool(o.pick ?? [], moodAt(o.hour), o.skip)
+  return bgmPool(m === 'day' || m === 'night' ? m : moodAt(o.hour), o.skip)
+}
+
 let audio: HTMLAudioElement | null = null
 let mode: BgmMode = 'auto'
 let volume = 0.3
@@ -57,13 +81,11 @@ let order: string[] = []
 let idx = 0
 let current: string | null = null
 let skip: string[] = []
+let pick: string[] = []
 const listeners = new Set<() => void>()
 
-const moodNow = (): 'day' | 'night' => {
-  if (mode === 'day' || mode === 'night') return mode
-  const h = new Date().getHours()
-  return h >= 21 || h < 6 ? 'night' : 'day'
-}
+/** 지금 틀 곡 무리를 가르는 열쇠: 직접 고르기는 하나, 나머지는 낮·밤 (바뀌면 차례를 새로 섞는다) */
+const moodNow = (): string => (mode === 'pick' ? 'pick' : mode === 'day' || mode === 'night' ? mode : moodAt())
 const off = () => mode === 'off' || muted
 
 function shuffled<T>(xs: T[]): T[] {
@@ -82,8 +104,7 @@ function applyVolume() {
 
 function playNext() {
   if (off() || !unlocked || document.hidden) return
-  const mood = moodNow()
-  const pool = bgmPool(mood, skip)
+  const pool = bgmPoolFor({ mode, skip, pick })
   if (idx >= order.length || !order.every((id) => pool.includes(id))) {
     order = shuffled(pool)
     if (order[0] === current && order.length > 1) order.push(order.shift()!) // 같은 곡 연달아 안 나오게
@@ -132,13 +153,22 @@ export function bgmInit() {
 }
 
 /** 설정 적용 (앱 시작·설정 저장·소리 끄기) */
-export function bgmConfigure(o: { mode?: BgmMode; volume?: number; muted?: boolean; skip?: string[] }) {
+export function bgmConfigure(o: { mode?: BgmMode; volume?: number; muted?: boolean; skip?: string[]; pick?: string[] }) {
   const before = moodNow()
   if (o.mode) mode = o.mode
+  if (o.pick) {
+    pick = o.pick
+    // 직접 고르기에서 지금 곡을 뺐으면 바로 다음 곡으로
+    if (mode === 'pick' && current && !bgmPoolFor({ mode, skip, pick }).includes(current) && !off() && unlocked) {
+      order = []
+      playNext()
+      return
+    }
+  }
   if (o.skip) {
     skip = o.skip
-    // 지금 곡을 껐으면 바로 다음 곡으로
-    if (current && skip.includes(current) && !off() && unlocked) {
+    // 지금 곡이 틀 곡에서 빠졌으면 바로 다음 곡으로
+    if (current && !bgmPoolFor({ mode, skip, pick }).includes(current) && !off() && unlocked) {
       order = []
       playNext()
       return

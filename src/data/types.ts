@@ -185,14 +185,16 @@ export interface Settings {
   naturalVoice?: boolean
   /** 자연스러운 발음 목소리: 여자 · 남자 · 번갈아 (12/7) */
   voiceGender?: 'female' | 'male' | 'mix'
-  /** 배경음악: 자동(낮·밤) · 낮 곡 · 밤 곡 · 끄기, 크기 0~1 */
-  bgm?: 'auto' | 'day' | 'night' | 'off'
+  /** 배경음악: 시간대 자동(낮·밤) · 직접 고르기(pick, 12/8) · 끄기 (낮 곡·밤 곡은 예전 설정), 크기 0~1 */
+  bgm?: 'auto' | 'pick' | 'day' | 'night' | 'off'
   bgmVolume?: number
   /** 배경음악을 끄기 전 방식 (켜고 끄기 단추로 다시 켤 때) · 마지막으로 켜고 끈 때 (위젯과 맞추기) */
-  bgmPrev?: 'auto' | 'day' | 'night'
+  bgmPrev?: 'auto' | 'pick' | 'day' | 'night'
   bgmAt?: number
   /** 배경음악에서 뺀 곡 번호 (설정 → 소리 → 곡 고르기, 12/8) */
   bgmSkip?: string[]
+  /** 직접 고르기에서 고른 곡 번호 (12/8, 시간대 자동의 bgmSkip 과 따로) */
+  bgmPick?: string[]
   /** 학습 화면 「소리 끄기」: 효과음·자동 발음 끔 */
   muted?: boolean
   /** 연속 학습 목표 일수 (말해보카 연속 학습 목표). 없으면 30 */

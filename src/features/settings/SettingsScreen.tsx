@@ -22,8 +22,9 @@ import { CHARACTER_NAME, PARTY_MAX, cacheCharacter, cacheParty, drawClawd, party
 import { drawPlant, plantCells } from '@/components/plant'
 import { plantNow } from '@/srs/plant'
 import { CITIES } from '@/lib/weather'
-import { BGM_TRACKS, bgmConfigure, bgmCurrent, bgmNext, bgmNow, bgmPlay, onBgmChange } from '@/lib/bgm'
-import { addMyMusic, listMyMusic, myMusicReady, removeMyMusic, setMyMusicMood } from '@/lib/myMusic'
+import { BGM_TRACKS, bgmAllIds, bgmConfigure, bgmCurrent, bgmNext, bgmNow, bgmPlay, moodAt, onBgmChange } from '@/lib/bgm'
+import { addMyMusic, listMyMusic, myMusicReady } from '@/lib/myMusic'
+import { MyMusicList } from './MyMusicList'
 import { APP_ICONS, appIconSupported, patchWidget, setAppIcon } from '@/native/widget'
 import { PACK_KINDS, PACK_LABEL, downloadPacks, packManifest, packStatus, packSupported, removePacks, type PackKind, type PackManifest } from '@/native/audioPack'
 import { Progress } from '@/components/ui/progress'
@@ -456,12 +457,12 @@ export function SettingsScreen({ onExit, onGuide }: { onExit: () => void; onGuid
           />
         </Field>
         <Field icon={Music} label="배경음악" hint="공부할 때 잔잔한 곡을 틀어요(키위 게임용으로 만든 곡). 발음이 나올 땐 소리를 줄이고, 앱을 내리면 멈춰요. 「소리 끄기」를 누르면 같이 꺼져요.">
-          <div className="grid grid-cols-4 gap-2">
+          {/* 12/8: 시간대 자동 · 직접 고르기 · 끄기 (예전 「낮 곡」「밤 곡」 설정은 시간대 자동 칸에 불이 들어온다) */}
+          <div className="grid grid-cols-3 gap-2">
             {(
               [
-                ['auto', '자동'],
-                ['day', '낮 곡'],
-                ['night', '밤 곡'],
+                ['auto', '시간대 자동'],
+                ['pick', '직접 고르기'],
                 ['off', '끄기'],
               ] as const
             ).map(([v, label]) => (
@@ -471,16 +472,28 @@ export function SettingsScreen({ onExit, onGuide }: { onExit: () => void; onGuid
                   // 켜고 끈 때를 남겨 듣기 위젯의 음표 단추와 맞춘다 (12/7)
                   const at = Date.now()
                   const cur = s.bgm ?? 'auto'
-                  update({ bgm: v, bgmAt: at, ...(cur !== 'off' ? { bgmPrev: cur } : {}) })
-                  bgmConfigure({ mode: v, volume: s.bgmVolume ?? 0.3, muted: false })
+                  // 처음 직접 고르기로 바꾸면 지금 켜 둔 곡에서 시작한다
+                  const pick = v === 'pick' && !s.bgmPick?.length ? bgmAllIds().filter((id) => !(s.bgmSkip ?? []).includes(id)) : undefined
+                  update({ bgm: v, bgmAt: at, ...(cur !== 'off' ? { bgmPrev: cur } : {}), ...(pick ? { bgmPick: pick } : {}) })
+                  bgmConfigure({ mode: v, volume: s.bgmVolume ?? 0.3, muted: false, ...(pick ? { pick } : {}) })
                   void patchWidget({ bgmOn: v !== 'off', bgmAt: at })
                 }}
-                className={cn('h-10 rounded-md border text-sm font-semibold', (s.bgm ?? 'auto') === v ? 'border-primary bg-secondary text-secondary-foreground' : 'text-muted-foreground')}
+                className={cn(
+                  'h-10 rounded-md border text-sm font-semibold',
+                  (s.bgm === 'pick' ? 'pick' : s.bgm === 'off' ? 'off' : 'auto') === v ? 'border-primary bg-secondary text-secondary-foreground' : 'text-muted-foreground',
+                )}
               >
                 {label}
               </button>
             ))}
           </div>
+          {(s.bgm ?? 'auto') !== 'off' && (
+            <p className="text-[12px] leading-5 text-muted-foreground">
+              {s.bgm === 'pick'
+                ? '「곡 고르기」에서 체크한 곡만 시간과 상관없이 섞어서 틀어요.'
+                : `지금은 ${moodAt() === 'day' ? '낮' : '밤'} 곡을 틀어요. 낮(6~21시)엔 낮 곡, 밤엔 밤 곡으로 저절로 바뀌어요.`}
+            </p>
+          )}
           {(s.bgm ?? 'auto') !== 'off' && (
             <>
               <input
@@ -499,10 +512,16 @@ export function SettingsScreen({ onExit, onGuide }: { onExit: () => void; onGuid
               />
               <BgmNow />
               <BgmPicker
+                mode={s.bgm === 'pick' ? 'pick' : 'auto'}
                 skip={s.bgmSkip ?? []}
-                onChange={(skip) => {
+                pick={s.bgmPick ?? []}
+                onSkip={(skip) => {
                   update({ bgmSkip: skip })
                   bgmConfigure({ skip })
+                }}
+                onPick={(pick) => {
+                  update({ bgmPick: pick })
+                  bgmConfigure({ pick })
                 }}
               />
             </>
@@ -878,8 +897,21 @@ function BgmNow() {
 /**
  * 곡 고르기 (12/8): 곡마다 ▶ 로 미리 듣고, 끈 곡은 배경음악·듣기 모드에서 빠진다.
  * 내 음악: 폰에 있는 음악 파일을 넣어 같이 튼다 (lib/myMusic.ts). 파일은 이 기기 안에만 둔다
+ * 시간대 자동은 뺀 곡(bgmSkip), 직접 고르기는 고른 곡(bgmPick)을 고친다. 화면은 둘 다 「체크 = 튼다」
  */
-function BgmPicker({ skip, onChange }: { skip: string[]; onChange: (skip: string[]) => void }) {
+function BgmPicker({
+  mode,
+  skip: skipAuto,
+  pick,
+  onSkip,
+  onPick,
+}: {
+  mode: 'auto' | 'pick'
+  skip: string[]
+  pick: string[]
+  onSkip: (skip: string[]) => void
+  onPick: (pick: string[]) => void
+}) {
   const [open, setOpen] = useState(false)
   const [, setTick] = useState(0)
   const [busy, setBusy] = useState<string | null>(null)
@@ -891,10 +923,16 @@ function BgmPicker({ skip, onChange }: { skip: string[]; onChange: (skip: string
   }, [])
   const cur = bgmCurrent()
   const mine = listMyMusic()
+  const pickMode = mode === 'pick'
+  const allIds = [...BGM_TRACKS.map((t) => t.id), ...mine.map((m) => m.id)]
+  // 아래는 「뺀 곡」 하나로 다룬다: 직접 고르기면 고르지 않은 곡이 뺀 곡
+  const skip = pickMode ? allIds.filter((id) => !pick.includes(id)) : skipAuto
+  const onChange = (next: string[]) => (pickMode ? onPick(allIds.filter((id) => !next.includes(id))) : onSkip(next))
   const total = BGM_TRACKS.length + mine.length
   const onCount = BGM_TRACKS.filter((t) => !skip.includes(t.id)).length + mine.filter((m) => !skip.includes(m.id)).length
-  // 이 곡을 끄면 낮이나 밤에 틀 곡이 하나도 안 남나
+  // 이 곡을 끄면 낮이나 밤에 틀 곡이 하나도 안 남나 (직접 고르기는 시간 상관없이 한 곡은 남긴다)
   const lastOf = (id: string) => {
+    if (pickMode) return onCount <= 1
     const left = (mood: 'day' | 'night') =>
       BGM_TRACKS.filter((t) => t.mood === mood && t.id !== id && !skip.includes(t.id)).length +
       mine.filter((m) => (m.mood === mood || m.mood === 'both') && m.id !== id && !skip.includes(m.id)).length
@@ -941,14 +979,19 @@ function BgmPicker({ skip, onChange }: { skip: string[]; onChange: (skip: string
       })}
     </div>
   )
-  const MOOD_NEXT = { both: 'day', day: 'night', night: 'both' } as const
-  const MOOD_LABEL = { both: '낮·밤', day: '낮', night: '밤' } as const
   async function add(list: FileList | null) {
     if (!list?.length) return
     setNote(null)
+    const before = new Set(listMyMusic().map((m) => m.id))
     const r = await addMyMusic([...list], (i, n) => setBusy(`넣는 중 ${i}/${n}`))
     setBusy(null)
-    setNote(r.failed.length ? `${r.added}곡 넣음 · 못 넣은 파일: ${r.failed.join(', ')}` : `✓ ${r.added}곡 넣었어요`)
+    // 직접 고르기 중에 넣은 곡은 바로 고른 곡에 넣는다
+    if (pickMode) {
+      const added = listMyMusic().filter((m) => !before.has(m.id)).map((m) => m.id)
+      if (added.length) onPick([...pick, ...added])
+    }
+    const dup = r.dup ? ` · 이미 있는 ${r.dup}곡은 건너뜀` : ''
+    setNote(r.failed.length ? `${r.added}곡 넣음${dup} · 못 넣은 파일: ${r.failed.join(', ')}` : `✓ ${r.added}곡 넣었어요${dup}`)
     if (fileRef.current) fileRef.current.value = ''
   }
   const builtinIds = BGM_TRACKS.map((t) => t.id)
@@ -963,37 +1006,12 @@ function BgmPicker({ skip, onChange }: { skip: string[]; onChange: (skip: string
       </button>
       {open && (
         <div className="flex flex-col gap-3">
-          <p className="text-[12px] leading-5 text-muted-foreground">▶ 로 미리 듣고, 마음에 안 드는 곡은 체크를 풀어요. 듣기 모드 배경음악도 같이 바뀌어요.</p>
+          <p className="text-[12px] leading-5 text-muted-foreground">
+            {pickMode ? '▶ 로 미리 듣고, 틀 곡에 체크해요. 낮 곡·밤 곡 구분 없이 체크한 곡만 나와요.' : '▶ 로 미리 듣고, 마음에 안 드는 곡은 체크를 풀어요.'} 듣기 모드 배경음악도 같이 바뀌어요.
+          </p>
           <div className="flex flex-col gap-1">
             <span className="text-[12px] font-semibold text-muted-foreground">내 음악 (이 폰에만 저장)</span>
-            {mine.map((m) =>
-              row(
-                m.id,
-                m.name,
-                `${(m.size / 1024 / 1024).toFixed(1)}MB${m.gain < 0.98 ? ` · 소리 ${Math.round(m.gain * 100)}%로 맞춤` : ''}`,
-                <>
-                  <button
-                    className="h-8 shrink-0 rounded-full border px-2 text-[12px] font-semibold active:bg-muted"
-                    aria-label={`${m.name} 낮밤 바꾸기`}
-                    onClick={() => void setMyMusicMood(m.id, MOOD_NEXT[m.mood])}
-                  >
-                    {MOOD_LABEL[m.mood]}
-                  </button>
-                  <button
-                    className="h-8 shrink-0 rounded-full border px-2 text-[12px] text-muted-foreground active:bg-muted"
-                    aria-label={`${m.name} 지우기`}
-                    onClick={() => {
-                      if (window.confirm(`「${m.name}」을 지울까요? 이 폰에서 지워져요.`)) {
-                        onChange(skip.filter((x) => x !== m.id))
-                        void removeMyMusic(m.id)
-                      }
-                    }}
-                  >
-                    지우기
-                  </button>
-                </>,
-              ),
-            )}
+            <MyMusicList mine={mine} skip={skip} onChange={onChange} row={row} anyMood={pickMode} />
             <input ref={fileRef} type="file" accept="audio/*" multiple className="hidden" onChange={(e) => void add(e.target.files)} />
             <div className="grid grid-cols-2 gap-2">
               <button className="h-9 rounded-md border text-[13px] font-semibold active:bg-muted disabled:opacity-50" disabled={!!busy} onClick={() => fileRef.current?.click()}>
@@ -1008,7 +1026,7 @@ function BgmPicker({ skip, onChange }: { skip: string[]; onChange: (skip: string
               </button>
             </div>
             {note && <span className="text-[12px] text-muted-foreground">{note}</span>}
-            {!mine.length && <span className="text-[12px] leading-5 text-muted-foreground">폰에 있는 mp3·m4a·ogg 파일을 골라 넣어요. 여러 개를 한 번에 골라도 돼요. 소리 크기는 기본 곡에 맞춰 줄여요.</span>}
+            {!mine.length && <span className="text-[12px] leading-5 text-muted-foreground">폰에 있는 mp3·m4a·ogg 파일을 골라 넣어요. 여러 개를 한 번에 골라도 돼요. 소리 크기는 기본 곡에 맞춰 줄여요. 40MB가 넘는 긴 모음은 PC에서 곡마다 잘라서 넣어요.</span>}
           </div>
           {group('day')}
           {group('night')}
