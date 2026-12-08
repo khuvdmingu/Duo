@@ -1,9 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!--
+  위젯 「단어 카드」 (12/9): 4x1 · 4x2 · 4x3 높이마다 모양이 바뀐다 (DuoWidgetWord). 기본 4x2.
+  예전 「단어 한 줄」 · 「오늘의 단어」 · 「오늘의 단어 + 지문」을 하나로
+-->
 <appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
     android:description="@string/widget_word_desc"
     android:initialLayout="@layout/widget_word"
     android:minWidth="250dp"
     android:minHeight="110dp"
+    android:minResizeWidth="180dp"
+    android:minResizeHeight="40dp"
     android:previewLayout="@layout/widget_word"
     android:resizeMode="horizontal|vertical"
     android:targetCellWidth="4"

@@ -30,7 +30,8 @@ import { dexSummary } from '@/fun/dex'
 import { ClawdActor, Coach, useCoach } from '@/fun/Coach'
 import { COACH } from '@/fun/coachScripts'
 import { scheduleSlotReminders } from '@/native/reminder'
-import { updateWidget } from '@/native/widget'
+import { takeWidgetAnswers, updateWidget } from '@/native/widget'
+import { applyWidgetAnswers } from '@/srs/widgetAnswers'
 import { SOURCE_LABEL, getListenPrefs, getPhase, phaseLeft, plannedCount, syncFromPlayer, syncFromWidget, type ListenSource } from '@/features/listen/listenPlan'
 import { packStatus, packSupported } from '@/native/audioPack'
 import { loadPlant, plantLine, type PlantView } from '@/srs/plant'
@@ -124,6 +125,8 @@ export function Home({ go, onStudy, onQuick }: { go: (s: Screen) => void; onStud
       const sp = labOn('streak', s) ? await settleStreakPlus() : null
       const dex = labOn('dex', s) ? await dexSummary() : null
       const labNudge = !Object.values(s.lab ?? {}).some(Boolean) && !(await getKV<boolean>('labNudgeDismissed', false))
+      // 위젯 단어 카드에서 「몰랐어」 고른 단어는 오늘 복습 앞으로 (아래 복습 수에 들어가게 먼저)
+      await applyWidgetAnswers(await takeWidgetAnswers())
       const [goal, due, newToday, nt, days, best, placements] = await Promise.all([
         computeGoal(s),
         dueCount(),
@@ -190,9 +193,10 @@ export function Home({ go, onStudy, onQuick }: { go: (s: Screen) => void; onStud
         streak: streakOf(days),
         due,
         newLeft: left,
-        cheer: cheer({ allDone: due === 0 && left === 0, cardsToday: days[dayKey()]?.cards ?? 0, streak: streakOf(days), slot: slotAt()?.key ?? null }).text,
+        cheer: palText(cheer({ allDone: due === 0 && left === 0, cardsToday: days[dayKey()]?.cards ?? 0, streak: streakOf(days), slot: slotAt()?.key ?? null }).text),
         rank: rank.measured ? `${rank.tier.name} ${rank.cefr}${rank.top !== null ? ` · 상위 ${rank.top}%` : ''}` : '',
         words: pool.slice(0, 10).map((w) => ({
+          id: w.id,
           lemma: w.lemma,
           pos: POS_KO[w.pos] ?? w.pos,
           ko: w.ko,

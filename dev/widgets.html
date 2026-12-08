@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>위젯 다시 짜기</title>
+    <style>
+      :root { color-scheme: dark; --bg: #12151f; --ink: #eceef2; --mute: #9aa1ad; --acc: #8c9eff; --fire: #f0b25a; --card: #1f2436; --line: #2b3038; }
+      * { box-sizing: border-box; }
+      body { margin: 0; background: var(--bg); color: var(--ink); font-family: system-ui, 'Malgun Gothic', 'Apple SD Gothic Neo', sans-serif; }
+      main { max-width: 1040px; margin: 0 auto; padding: 16px 16px 64px; }
+      h1 { font-size: 22px; margin: 8px 0 4px; }
+      h2 { font-size: 17px; margin: 32px 0 8px; color: #c5cae9; }
+      h3 { font-size: 15px; margin: 0 0 2px; }
+      p.lead { margin: 0 0 12px; color: var(--mute); font-size: 14px; line-height: 1.65; }
+      ul.plain, ol.plain { margin: 0; padding-left: 20px; color: #d5d8e2; font-size: 14px; line-height: 1.75; }
+      ul.plain b, ol.plain b { color: var(--ink); }
+
+      /* 겹침 표 */
+      .tablewrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 12px; }
+      table.mx { border-collapse: collapse; width: 100%; min-width: 760px; font-size: 13px; }
+      .mx th, .mx td { padding: 7px 8px; border-bottom: 1px solid #232838; text-align: center; white-space: nowrap; }
+      .mx th { color: var(--mute); font-weight: 600; background: #161a28; position: sticky; top: 0; }
+      .mx td:first-child, .mx th:first-child { text-align: left; }
+      .mx tr.grp td { background: #171b29; color: var(--acc); font-weight: 700; font-size: 12px; padding: 5px 8px; text-align: left; }
+      .mx .dot { color: var(--ink); }
+      .mx .txt { color: var(--fire); font-size: 12px; }
+      .mx .to { color: var(--acc); font-weight: 700; }
+      .mx .sz { color: var(--mute); font-size: 12px; margin-left: 4px; }
+
+      /* 조작 */
+      .controls { display: flex; flex-wrap: wrap; gap: 8px 20px; align-items: center; margin: 4px 0 12px; position: sticky; top: 0; z-index: 5; background: var(--bg); padding: 8px 0; }
+      .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 999px; overflow: hidden; }
+      .seg button { background: none; border: 0; color: var(--mute); padding: 7px 12px; font: inherit; font-size: 13px; cursor: pointer; }
+      .seg button.on { background: var(--acc); color: #181c2c; font-weight: 700; }
+      .controls .lab { color: var(--mute); font-size: 13px; margin-right: 6px; }
+
+      /* 새 위젯 묶음 */
+      .block { margin: 0 0 20px; }
+      .block .desc { color: var(--mute); font-size: 13px; line-height: 1.6; margin: 2px 0 8px; }
+      .block .desc b { color: #c5cae9; font-weight: 600; }
+      .wall { display: flex; flex-wrap: wrap; gap: 20px 16px; align-items: flex-end; padding: 20px 16px 14px; border-radius: 16px;
+        background: radial-gradient(120% 140% at 0% 0%, #3a3f6a 0%, #262b48 45%, #1a1e33 100%); }
+      figure { margin: 0; display: flex; flex-direction: column; gap: 6px; align-items: flex-start; }
+      figcaption { font-size: 12px; color: #c5cae9; }
+
+      /* 위젯 공통 (안드로이드 widget_bg · card · btn 색 그대로) */
+      .w { position: relative; display: flex; align-items: center; background: rgba(24, 28, 44, 0.94); border: 1px solid var(--line); border-radius: 24px; overflow: hidden; color: var(--ink); }
+      .col { display: flex; flex-direction: column; min-width: 0; }
+      .row { display: flex; align-items: center; min-width: 0; }
+      .between { justify-content: space-between; }
+      .center { display: flex; align-items: center; justify-content: center; }
+      .grow { flex: 1 1 auto; min-width: 0; }
+      .gap4 { gap: 4px; } .gap6 { gap: 6px; } .gap8 { gap: 8px; }
+      .s12 { font-size: 12px; } .s13 { font-size: 13px; } .s14 { font-size: 14px; } .s15 { font-size: 15px; } .s16 { font-size: 16px; } .s17 { font-size: 17px; } .s20 { font-size: 20px; } .s22 { font-size: 22px; } .s28 { font-size: 28px; }
+      .b { font-weight: 700; }
+      .muted { color: var(--mute); }
+      .streak { color: var(--fire); font-weight: 700; white-space: nowrap; }
+      .lemma, .en { font-family: 'Atkinson Hyperlegible', system-ui, sans-serif; }
+      .lemma { font-weight: 700; letter-spacing: 0; }
+      body.sysfont .lemma, body.sysfont .en { font-family: system-ui, 'Malgun Gothic', sans-serif; }
+      body.sysfont .lemma { font-weight: 800; letter-spacing: -0.01em; }
+      .acc { color: var(--acc); }
+      .one { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      .two { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; line-height: 1.35; }
+      .chip { background: #252a3d; color: #c5cae9; border-radius: 6px; padding: 1px 6px; font-size: 12px; white-space: nowrap; }
+      .chip.rank { color: var(--acc); }
+      .card { background: var(--card); border-radius: 16px; }
+      .bar { width: 100%; background: #2b3048; border-radius: 3px; overflow: hidden; }
+      .bar i { display: block; height: 100%; background: var(--acc); border-radius: 3px; }
+      .lbar { position: absolute; left: 18px; right: 18px; bottom: 5px; height: 3px; background: #2b3048; border-radius: 2px; overflow: hidden; }
+      .lbar i { display: block; height: 100%; background: var(--acc); }
+      button { font: inherit; cursor: pointer; }
+      .btn { border: 0; background: var(--acc); color: #181c2c; border-radius: 20px; height: 40px; font-weight: 800; font-size: 14px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 0 12px; }
+      .btn2 { border: 0; background: var(--card); color: var(--ink); border-radius: 20px; height: 40px; font-weight: 700; font-size: 14px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 0 12px; }
+      .ibtn { border: 0; background: var(--card); color: var(--ink); border-radius: 16px; width: 40px; height: 40px; display: inline-flex; align-items: center; justify-content: center; flex: none; }
+      .pbtn { border: 0; background: var(--acc); color: #181c2c; border-radius: 20px; width: 48px; height: 48px; display: inline-flex; align-items: center; justify-content: center; flex: none; }
+      .rbtn { border: 0; border-radius: 18px; width: 40px; height: 40px; display: inline-flex; align-items: center; justify-content: center; flex: none; }
+      .rbtn.no { background: var(--card); color: #c5cae9; }
+      .rbtn.yes { background: var(--acc); color: #181c2c; }
+      .rbtn.sm { width: 32px; height: 32px; border-radius: 14px; }
+      .speed { display: inline-flex; align-items: center; height: 40px; padding: 0 2px; flex: none; }
+      .speed button { background: none; border: 0; color: var(--ink); width: 26px; height: 40px; font-size: 17px; }
+      .speed span { font-size: 13px; min-width: 34px; text-align: center; cursor: pointer; }
+      .smallbtn { flex: 1; height: 40px; border: 0; background: var(--card); color: var(--ink); border-radius: 16px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; font-size: 13px; font-weight: 600; }
+      .tap { cursor: pointer; }
+      .ic, .w svg { flex: none; }
+      .w svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+      .pbtn svg { width: 20px; height: 20px; }
+      .rbtn.sm svg { width: 16px; height: 16px; }
+      canvas { display: block; image-rendering: pixelated; flex: none; }
+      .new { position: absolute; top: -9px; right: 14px; background: var(--fire); color: #181c2c; font-size: 11px; font-weight: 800; padding: 1px 7px; border-radius: 999px; }
+
+      /* 앱으로 가는 단추를 누르면 */
+      #toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%) translateY(20px); opacity: 0; transition: 0.2s; background: #2b3150; color: var(--ink); padding: 10px 16px; border-radius: 12px; font-size: 14px; box-shadow: 0 8px 24px #0008; pointer-events: none; z-index: 10; max-width: calc(100% - 32px); }
+      #toast.on { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+      .rules { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 10px; }
+      .rule { background: #181c2c; border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; font-size: 14px; line-height: 1.6; }
+      .rule b { display: block; color: var(--acc); font-size: 13px; margin-bottom: 2px; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>위젯 다시 짜기 시안</h1>
+      <p class="lead">
+        지금 위젯이 9개인데, 크기만 다르고 내용이 겹치는 것이 많아요. 4개로 줄이고, 위젯을 늘이거나 줄이면 그 크기에 맞는 모양으로 바뀌게 하는 안이에요.<br />
+        아래 시안은 눌러 볼 수 있어요. 단어 카드는 뜻 보기 → 알았어·몰랐어, 듣기는 재생·빠르기·배경음악이 움직여요. 친구 그림은 앱 그림 코드를 그대로 써요.
+      </p>
+
+      <h2>1. 지금 위젯 9개: 어디가 겹치나</h2>
+      <p class="lead">● 는 그 위젯에 있는 것, 주황 글은 같은 정보를 다른 방식으로 보여 주는 곳이에요. 맨 오른쪽은 바꾼 뒤 들어갈 새 위젯이에요.</p>
+      <div class="tablewrap" id="matrix"></div>
+
+      <h2>2. 고칠 점</h2>
+      <ul class="plain">
+        <li><b>비슷한 위젯이 많아요.</b> 4x1에 셋, 4x2에 둘, 4x3 이상에 둘이 있어요. 위젯을 고를 때 이름만으로는 차이를 알기 어려워요.</li>
+        <li><b>오늘 진도를 네 가지로 보여 줘요.</b> 남은 개수, %, 막대, 단추 글. 위젯마다 달라서 한눈에 들어오지 않아요.</li>
+        <li><b>단추가 위젯마다 달라요.</b> 듣기는 세 위젯에만, 지문은 두 위젯에만, 1분은 대시보드에만 있고 자리도 제각각이에요.</li>
+        <li><b>단어 위젯에서 떠올려 본 결과가 남지 않아요.</b> 뜻을 보고 넘기면 끝이라, 몰랐던 단어도 앱은 몰라요. 인출 연습을 해 놓고 학습으로 이어지지 않아요.</li>
+        <li><b>응원 문구 규칙이 세 갈래예요.</b> 「오늘」 위젯은 Clawd를 골라도 「키위가 박수 쳐요」라고 해요. 연속 0일도 「🔥 0일」과 「🔥 오늘 시작해요」로 섞여 있어요.</li>
+        <li><b>새 친구와 옷이 위젯에 안 나와요.</b> 소라게·책벌레·선인장·화분이는 위젯에서 Clawd로 바뀌고, 오늘 옷(12월 산타 모자 등)도 위젯엔 없어요.</li>
+      </ul>
+
+      <h2>3. 바꾼 모습: 위젯 4개</h2>
+      <div class="controls">
+        <span><span class="lab">오늘 상태</span><span class="seg" id="segState"></span></span>
+        <span><span class="lab">친구</span><span class="seg" id="segFriend"></span></span>
+        <span><span class="lab">영어 글꼴</span><span class="seg" id="segFont"></span></span>
+      </div>
+      <div id="widgets"></div>
+
+      <h2>4. 모든 위젯 공통 규칙</h2>
+      <div class="rules">
+        <div class="rule"><b>연속 학습</b>늘 왼쪽 위, 같은 글. 「🔥 12일」, 0일이면 「🔥 오늘 시작」.</div>
+        <div class="rule"><b>오늘 진도</b>막대 하나와 남은 개수(「복습 18 · 새 단어 10」). % 숫자는 쓰지 않아요.</div>
+        <div class="rule"><b>큰 단추는 하나</b>글이 상황에 따라 바뀌어요: 학습 시작 → 이어서 하기 → 밀린 복습 → 다 했으면 지문 한 편.</div>
+        <div class="rule"><b>작은 단추 순서</b>있으면 늘 듣기 · 지문 · 1분 순서, 같은 아이콘.</div>
+        <div class="rule"><b>응원 한 줄</b>앱이 정한 문구 하나를 모든 위젯이 같이 써요. 고른 친구 이름으로.</div>
+        <div class="rule"><b>친구 크기</b>칸을 꽉 채우지 않고 위젯 높이에 맞춰 정해요. 1칸 높이는 몸 48×30, 2칸 이상은 64×40, 4x2 왼쪽 자리만 80×50. 모자까지 넣어도 위젯 높이의 절반쯤이 넘지 않게.</div>
+        <div class="rule"><b>글꼴</b>영어 단어와 예문만 앱과 같은 Atkinson Hyperlegible(I · l · 1 처럼 헷갈리는 글자가 잘 구분되는 글꼴). 한글은 폰 기본 글꼴 그대로.</div>
+        <div class="rule"><b>친구 그림</b>앱이 지금 친구·오늘 옷·화분이 상태를 그려서 위젯에 넘겨요. 새 친구 넷도 바로 나와요. 키위는 지금 그림 그대로.</div>
+      </div>
+
+      <h2>5. 학습 효과가 큰 순서</h2>
+      <ol class="plain">
+        <li><b>단어 카드의 알았어 · 몰랐어</b>: 위젯에서 떠올린 결과가 학습 기록에 남아요. 몰랐던 단어는 다음 학습 때 먼저 나와요. 알았어는 복습 날짜를 당기지 않아요(진짜 기준은 앱 안 시험). 그래서 위젯을 대충 눌러도 기록이 부풀지 않아요.</li>
+        <li><b>큰 단추 하나</b>: 뭘 먼저 할지 고르지 않고 바로 시작해요. 밀린 복습이 있으면 그것부터.</li>
+        <li><b>친구가 오늘 상태를 보여 줌</b>: 쉬면 화분이가 목말라하는 모습이 홈 화면에 그대로 보여요.</li>
+        <li><b>위젯 수 줄이기</b>: 고르기 쉽고, 고칠 곳도 줄어요.</li>
+      </ol>
+
+      <h2>6. 바꿀 때 알아 둘 것</h2>
+      <ul class="plain">
+        <li>「오늘」「오늘의 단어」「듣기 모드」「키위 대시보드」를 둔 자리는 새 모양으로 그대로 바뀌어요.</li>
+        <li>「단어 한 줄」「오늘의 단어 + 지문」「응원·진도」 3종은 없어져요. 홈 화면에서 지우고 새 위젯을 다시 놓아야 해요.</li>
+        <li>크기마다 모양을 따로 두는 건 안드로이드 12 이상에서 돼요. 그 전 폰은 기본 크기 모양 하나로 보여요.</li>
+        <li>친구 그림은 앱을 열 때마다 새로 그려 넘겨요. 위젯 안 움직임은 지금처럼 그림 몇 장을 넘기는 방식이에요.</li>
+      </ul>
+    </main>
+    <div id="toast"></div>
+    <script type="module" src="/dev/widgets.ts"></script>
+  </body>
+</html>

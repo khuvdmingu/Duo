@@ -81,6 +81,14 @@ public class WidgetBridgePlugin extends Plugin {
         call.resolve(r);
     }
 
+    /** 위젯 단어 카드에서 고른 알았어 · 몰랐어를 한 번 꺼내 간다 (꺼내면 비운다, 12/9) */
+    @PluginMethod
+    public void takeAnswers(PluginCall call) {
+        JSObject r = new JSObject();
+        r.put("json", WidgetData.takeAnswers(getContext()));
+        call.resolve(r);
+    }
+
     /** 위젯에서 누른 화면을 한 번 꺼내 간다 (없으면 빈 값) */
     @PluginMethod
     public void takeScreen(PluginCall call) {

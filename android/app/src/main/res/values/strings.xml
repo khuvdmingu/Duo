@@ -5,21 +5,11 @@
     <string name="package_name">io.github.khuvdmingu.duo</string>
     <string name="custom_url_scheme">io.github.khuvdmingu.duo</string>
     <string name="widget_small_label">오늘</string>
-    <string name="widget_small_desc">연속 학습일과 오늘 남은 복습·새 단어</string>
-    <string name="widget_word_label">오늘의 단어</string>
-    <string name="widget_word_desc">배우는 단어를 누르면 뜻, 한 번 더 누르면 다음 단어</string>
-    <string name="widget_word3_label">오늘의 단어 + 지문</string>
-    <string name="widget_word3_desc">연속 학습·듣기 단추, 오늘의 단어, 다음 재미있는 지문 제목, 학습 시작 단추</string>
-    <string name="widget_line_label">단어 한 줄</string>
-    <string name="widget_line_desc">걷는 키위와 단어 한 줄. 누르면 뜻, 한 번 더 누르면 다음 단어</string>
-    <string name="widget_listen_label">듣기 모드</string>
+    <string name="widget_small_desc">친구와 연속 학습, 오늘 막대, 지금 할 일. 크기를 바꾸면 모양도 바뀌어요 (2x1 · 2x2 · 4x1 · 4x2)</string>
+    <string name="widget_word_label">단어 카드</string>
+    <string name="widget_word_desc">단어를 보고 뜻을 떠올린 뒤 누르면 뜻, 알았어 · 몰랐어를 고르면 다음 단어. 몰랐던 단어는 다음 학습 때 먼저 (4x1 · 4x2 · 4x3)</string>
+    <string name="widget_listen_label">듣기</string>
     <string name="widget_listen_desc">헤드폰 쓴 친구와 남은 단어·시간. 빠르기와 배경음악을 위젯에서 바로 바꾸고, 누르면 이어서 들어요</string>
-    <string name="widget_big_label">키위 대시보드</string>
-    <string name="widget_big_desc">연속 학습일·등급, 오늘 할 일, 오늘의 단어와 예문, 학습 시작 단추</string>
-    <string name="widget_cheer41_label">응원 · 진도 (4x1)</string>
-    <string name="widget_cheer41_desc">걷는 키위와 응원 한 줄, 오늘 진행 %와 연속 학습일</string>
-    <string name="widget_cheer42_label">응원 · 진도 (4x2)</string>
-    <string name="widget_cheer42_desc">키위와 응원, 오늘 진행 막대, 남은 복습·새 단어, 연속 학습일</string>
-    <string name="widget_cheer22_label">응원 · 진도 (2x2)</string>
-    <string name="widget_cheer22_desc">키위와 오늘 진행 %, 연속 학습일</string>
+    <string name="widget_big_label">한눈에</string>
+    <string name="widget_big_desc">오늘 할 일, 단어 카드, 지금 할 일 단추와 듣기 · 지문 · 1분을 한곳에 (4x3 ~ 4x5)</string>
 </resources>

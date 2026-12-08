@@ -89,6 +89,11 @@ public class DuoWidgetListen extends AppWidgetProvider {
             v.setTextViewText(R.id.w_listen_sub, planned > 0 ? planned + "단어 · " + src : "단어·뜻·예문을 읽어 줘요");
         }
 
+        // 12/9: 듣던 판을 얼마나 들었는지 얇은 막대 (듣던 판이 없으면 숨김)
+        int planTotal = d.optInt("listenPlanned", 0);
+        boolean prog = left > 0 && planTotal > 0;
+        WidgetData.show(v, R.id.w_listen_prog, prog);
+        if (prog) v.setProgressBar(R.id.w_listen_prog, 100, Math.max(0, Math.min(100, Math.round((planTotal - left) * 100f / planTotal))), false);
         v.setTextViewText(R.id.w_speed, WidgetData.speedLabel(WidgetData.listenSpeed(c)));
         boolean bgm = WidgetData.bgmOn(c);
         WidgetData.show(v, R.id.w_bgm_on, bgm);

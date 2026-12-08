@@ -9,13 +9,18 @@ import android.widget.RemoteViews;
 import org.json.JSONObject;
 
 /**
- * 중간 위젯 「오늘의 단어」 (4x2): 걷는 키위 + 배우는 중인 단어 하나.
- * 단어를 한 번 누르면 뜻이 보이고, 한 번 더 누르면 다음 단어로 넘어간다 (인출 연습).
- * 위에는 등급·상위 %, 아래에는 연속 학습일·복습·새 단어, 누르면 앱이 열린다.
- * 「단어 한 줄」(4x1)·「키위 대시보드」(4x5)도 같은 단어·같은 누름 상태를 쓴다.
+ * 위젯 「단어 카드」 (12/9 다시 짜기): 예전 「단어 한 줄」(4x1) · 「오늘의 단어」(4x2) · 「오늘의 단어 + 지문」(4x3)을 하나로.
+ * 높이마다 모양이 바뀐다: 4x1 widget_word_s · 4x2 widget_word · 4x3 widget_word_l (예문 칸).
+ * 단어를 보고 뜻을 떠올린 뒤 누르면 뜻이 나오고, ✕ 몰랐어 · ✓ 알았어를 고르면 다음 단어 (인출 연습).
+ * 고른 것은 앱을 열 때 가져가서, 몰랐던 단어는 오늘 복습 앞으로 간다 (WidgetData.recordAnswer → src/srs/widgetAnswers.ts).
+ * 「한눈에」 위젯도 같은 단어 · 같은 누름 상태를 쓴다.
  */
 public class DuoWidgetWord extends AppWidgetProvider {
     static final String ACTION_TAP = "io.github.khuvdmingu.duo.WIDGET_WORD_TAP";
+    static final String ACTION_KNOW = "io.github.khuvdmingu.duo.WIDGET_WORD_KNOW";
+    static final String ACTION_UNKNOWN = "io.github.khuvdmingu.duo.WIDGET_WORD_UNKNOWN";
+    static final int S = 0, M = 1, L = 2;
+    static final int[] LAYOUT = {R.layout.widget_word_s, R.layout.widget_word, R.layout.widget_word_l};
 
     @Override
     public void onUpdate(Context c, AppWidgetManager m, int[] ids) {
@@ -25,69 +30,45 @@ public class DuoWidgetWord extends AppWidgetProvider {
     @Override
     public void onReceive(Context c, Intent intent) {
         super.onReceive(c, intent);
-        if (!ACTION_TAP.equals(intent.getAction())) return;
-        SharedPreferences p = WidgetData.prefs(c);
-        boolean revealed = p.getBoolean("revealed", false);
-        int idx = p.getInt("idx", 0);
-        if (revealed) {
-            idx++;
-            revealed = false;
-        } else {
-            revealed = true;
+        String a = intent.getAction();
+        if (ACTION_TAP.equals(a)) {
+            // 뜻 보기. 뜻을 본 뒤엔 알았어 · 몰랐어로만 넘어간다 (떠올린 결과를 꼭 남기게)
+            SharedPreferences p = WidgetData.prefs(c);
+            if (p.getBoolean("revealed", false)) return;
+            p.edit().putBoolean("revealed", true).apply();
+            WidgetData.refreshWords(c);
+        } else if (ACTION_KNOW.equals(a) || ACTION_UNKNOWN.equals(a)) {
+            WidgetData.recordAnswer(c, ACTION_KNOW.equals(a));
+            WidgetData.refreshWords(c);
         }
-        p.edit().putBoolean("revealed", revealed).putInt("idx", idx).apply();
-        WidgetData.refreshAll(c);
     }
 
     @Override
     public void onAppWidgetOptionsChanged(Context c, AppWidgetManager m, int id, android.os.Bundle o) {
-        render(c, m, id); // 크기를 바꾸면 다시 맞춘다
+        render(c, m, id); // 크기를 바꾸면 그 크기 모양으로
+    }
+
+    /** 높이 110dp(2칸) · 250dp(3칸) 기준 */
+    static int variant(float[] s) {
+        return s[1] < 110 ? S : s[1] < 250 ? M : L;
     }
 
     static void render(Context c, AppWidgetManager m, int id) {
         JSONObject d = WidgetData.load(c);
-        RemoteViews v = new RemoteViews(c.getPackageName(), R.layout.widget_word);
-        fill(c, v, d);
-        v.setOnClickPendingIntent(R.id.w_reading, WidgetData.openScreen(c, "reading"));
-        fit(v, WidgetData.size(m, id, 340, 190));
+        float[] s = WidgetData.size(m, id, 340, 190);
+        int var = variant(s);
+        RemoteViews v = new RemoteViews(c.getPackageName(), LAYOUT[var]);
+        int f = var == S ? WidgetData.CARD_HINT : var == M ? WidgetData.CARD_REVEAL : WidgetData.CARD_REVEAL | WidgetData.CARD_EX | WidgetData.CARD_EXKO;
+        WidgetData.bindCard(c, v, d, f);
+        if (var != S) {
+            WidgetData.bindCharacter(v, d);
+            v.setTextViewText(R.id.w_streak, WidgetData.streakText(d, false));
+            v.setTextViewText(R.id.w_tally, WidgetData.tally(c));
+            if (s[0] < 260) WidgetData.hideCharacter(v);
+        }
+        if (var == L) v.setTextViewText(R.id.w_foot, WidgetData.foot(c));
+        // 단어 칸 밖(가장자리)을 누르면 앱
+        v.setOnClickPendingIntent(R.id.w_root, WidgetData.openApp(c));
         m.updateAppWidget(id, v);
-    }
-
-    /** 크기에 맞추기: 4x2 (약 340×190dp) 기준 */
-    static void fit(RemoteViews v, float[] s) {
-        float k = WidgetData.scale(s, 340, 190, 0.8f, 1.35f);
-        WidgetData.sp(v, R.id.w_streak, 16 * k);
-        WidgetData.sp(v, R.id.w_best, 12 * k);
-        WidgetData.sp(v, R.id.w_lemma, 30 * k);
-        WidgetData.sp(v, R.id.w_pos, 12 * k);
-        WidgetData.sp(v, R.id.w_meaning, 16 * k);
-        WidgetData.show(v, R.id.w_best, s[0] >= 320);
-        WidgetData.maxLines(v, R.id.w_meaning, s[1] >= 170 ? 2 : 1);
-        WidgetData.characterBox(v, 68 * k, 56 * k);
-        if (s[0] < 260) WidgetData.hideCharacter(v);
-    }
-
-    /** 4x2·4x3 같이: 캐릭터·단어·연속 학습·학습 단추·듣기 단추 */
-    static void fill(Context c, RemoteViews v, JSONObject d) {
-        WidgetData.bindCharacter(v, d);
-        WidgetData.bindWord(c, v, d, false);
-        int streak = d.optInt("streak", 0);
-        int best = d.optInt("best", 0);
-        int due = d.optInt("due", 0);
-        int overdue = d.optInt("overdue", 0);
-        int fresh = d.optInt("newLeft", 0);
-        v.setTextViewText(R.id.w_streak, streak > 0 ? "🔥 " + streak + "일 연속" : "🔥 오늘 시작해요");
-        v.setTextViewText(R.id.w_best, best > streak ? "최고 " + best + "일" : "");
-        String label;
-        if (due + fresh == 0) label = d.optBoolean("doneToday", false) ? "오늘 몫 끝! 조금 더 하기" : "학습 시작";
-        else if (overdue > 0) label = "밀린 복습 " + overdue + " · 새 단어 " + fresh;
-        else label = "복습 " + due + " · 새 단어 " + fresh;
-        v.setTextViewText(R.id.w_start_label, label);
-        v.setOnClickPendingIntent(R.id.w_wordbox, WidgetData.tap(c));
-        v.setOnClickPendingIntent(R.id.w_open, WidgetData.openApp(c));
-        v.setOnClickPendingIntent(R.id.w_kiwi, WidgetData.openApp(c));
-        v.setOnClickPendingIntent(R.id.w_clawd, WidgetData.openApp(c));
-        v.setOnClickPendingIntent(R.id.w_start, WidgetData.openScreen(c, "study"));
-        v.setOnClickPendingIntent(R.id.w_listen, WidgetData.openScreen(c, "listen-auto"));
     }
 }

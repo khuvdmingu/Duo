@@ -5,11 +5,15 @@
   좁게 줄이면 캐릭터 → 빠르기 −/+ (빠르기 글자를 누르면 차례로 바뀜) → 배경음악 순으로 숨긴다 (DuoWidgetListen.fit)
   친구: Clawd·버섯이는 헤드폰 쓰고 까딱이기(listen), 키위는 아직 걷기 장면
 -->
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/w_root"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@drawable/widget_bg"
+    android:background="@drawable/widget_bg">
+
+<LinearLayout
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
     android:gravity="center_vertical"
     android:orientation="horizontal"
     android:paddingStart="10dp"
@@ -153,3 +157,19 @@
             android:tint="#181C2C" />
     </LinearLayout>
 </LinearLayout>
+
+    <!-- 12/9: 듣던 판을 얼마나 들었는지 얇은 막대 (듣던 판이 없으면 숨김) -->
+    <ProgressBar
+        android:id="@+id/w_listen_prog"
+        style="@android:style/Widget.ProgressBar.Horizontal"
+        android:layout_width="match_parent"
+        android:layout_height="3dp"
+        android:layout_gravity="bottom"
+        android:layout_marginStart="20dp"
+        android:layout_marginEnd="20dp"
+        android:layout_marginBottom="4dp"
+        android:max="100"
+        android:progress="0"
+        android:progressDrawable="@drawable/widget_progress"
+        android:visibility="gone" />
+</FrameLayout>

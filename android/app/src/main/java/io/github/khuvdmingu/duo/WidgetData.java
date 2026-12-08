@@ -161,18 +161,27 @@ final class WidgetData {
         AppWidgetManager m = AppWidgetManager.getInstance(c);
         for (int id : m.getAppWidgetIds(new ComponentName(c, DuoWidgetSmall.class))) DuoWidgetSmall.render(c, m, id);
         for (int id : m.getAppWidgetIds(new ComponentName(c, DuoWidgetWord.class))) DuoWidgetWord.render(c, m, id);
-        for (int id : m.getAppWidgetIds(new ComponentName(c, DuoWidgetLine.class))) DuoWidgetLine.render(c, m, id);
         for (int id : m.getAppWidgetIds(new ComponentName(c, DuoWidgetBig.class))) DuoWidgetBig.render(c, m, id);
         for (int id : m.getAppWidgetIds(new ComponentName(c, DuoWidgetListen.class))) DuoWidgetListen.render(c, m, id);
-        for (int id : m.getAppWidgetIds(new ComponentName(c, DuoWidgetWord3.class))) DuoWidgetWord3.render(c, m, id);
-        for (int id : m.getAppWidgetIds(new ComponentName(c, DuoWidgetCheer41.class))) DuoWidgetCheer41.render(c, m, id);
-        for (int id : m.getAppWidgetIds(new ComponentName(c, DuoWidgetCheer42.class))) DuoWidgetCheer42.render(c, m, id);
-        for (int id : m.getAppWidgetIds(new ComponentName(c, DuoWidgetCheer22.class))) DuoWidgetCheer22.render(c, m, id);
+    }
+
+    /** 단어 카드가 있는 위젯만 (알았어 · 몰랐어 · 뜻 보기 뒤) */
+    static void refreshWords(Context c) {
+        AppWidgetManager m = AppWidgetManager.getInstance(c);
+        for (int id : m.getAppWidgetIds(new ComponentName(c, DuoWidgetWord.class))) DuoWidgetWord.render(c, m, id);
+        for (int id : m.getAppWidgetIds(new ComponentName(c, DuoWidgetBig.class))) DuoWidgetBig.render(c, m, id);
     }
 
     static void refreshListen(Context c) {
         AppWidgetManager m = AppWidgetManager.getInstance(c);
         for (int id : m.getAppWidgetIds(new ComponentName(c, DuoWidgetListen.class))) DuoWidgetListen.render(c, m, id);
+    }
+
+    /* ---------- 모든 위젯 공통 글 (12/9 다시 짜기: 같은 정보는 어디서나 같은 글) ---------- */
+
+    /** 앱을 한 번이라도 열어 데이터가 왔나 */
+    static boolean ready(JSONObject d) {
+        return d.has("streak");
     }
 
     /** 오늘 진행 0~100 (오늘 목표를 채웠으면 100) */
@@ -181,44 +190,205 @@ final class WidgetData {
         return Math.max(0, Math.min(100, d.optInt("progress", 0)));
     }
 
-    /** 응원 · 진도 위젯의 응원 한 줄: 앱이 넘긴 cheer 가 있으면 그대로, 없으면 오늘 진행으로 만든다 */
+    /** 연속 학습: 늘 같은 글. 0일이면 「오늘 시작」 */
+    static String streakText(JSONObject d, boolean long_) {
+        int n = d.optInt("streak", 0);
+        if (n <= 0) return "🔥 오늘 시작";
+        return long_ ? "🔥 " + n + "일 연속" : "🔥 " + n + "일";
+    }
+
+    static int leftCount(JSONObject d) {
+        return Math.max(0, d.optInt("due", 0)) + Math.max(0, d.optInt("newLeft", 0));
+    }
+
+    /** 남은 것 (막대 아래·오늘 칸) */
+    static String leftText(JSONObject d) {
+        if (!ready(d)) return "앱을 열면 오늘 할 일이 보여요";
+        if (d.optBoolean("doneToday", false)) return "오늘 몫 끝 · 더 하면 덤";
+        int over = d.optInt("overdue", 0);
+        int fresh = d.optInt("newLeft", 0);
+        if (over > 0) return "밀린 복습 " + over + " · 새 단어 " + fresh;
+        return "복습 " + d.optInt("due", 0) + " · 새 단어 " + fresh;
+    }
+
+    /** 작은 위젯용 짧은 글 */
+    static String shortLeft(JSONObject d) {
+        if (!ready(d)) return "앱을 열어 주세요";
+        if (d.optBoolean("doneToday", false) || leftCount(d) == 0) return "오늘 몫 끝!";
+        return leftCount(d) + "개 남음";
+    }
+
+    /** 응원 한 줄: 앱이 정한 문구(고른 친구 이름으로) 하나를 모든 위젯이 같이 쓴다 */
     static String cheerLine(JSONObject d) {
         String cheer = d.optString("cheer", "").trim();
         if (!cheer.isEmpty()) return cheer;
-        if (!d.has("streak")) return "앱을 열면 오늘 진도가 보여요";
+        if (!ready(d)) return "앱을 열면 오늘 진도가 보여요";
         int p = progress(d);
         if (p >= 100) return "오늘 몫 끝! 멋져요";
         if (p > 0) return "조금만 더! 거의 다 왔어요";
         return "한 판만 하고 가요";
     }
 
-    /** 오늘의 단어 채우기 (단어·품사·뜻, 큰 위젯은 예문까지). 누름 상태(revealed·idx)는 위젯끼리 같이 쓴다 */
-    static void bindWord(Context c, RemoteViews v, JSONObject d, boolean example) {
-        SharedPreferences p = prefs(c);
-        JSONArray words = d.optJSONArray("words");
-        if (words == null || words.length() == 0) {
-            v.setTextViewText(R.id.w_lemma, "Duo");
-            v.setTextViewText(R.id.w_pos, "");
-            v.setTextViewText(R.id.w_meaning, "앱을 열면 오늘의 단어가 나와요");
-            if (example) v.setTextViewText(R.id.w_example, "");
-            return;
-        }
-        JSONObject w = words.optJSONObject(Math.floorMod(p.getInt("idx", 0), words.length()));
-        boolean revealed = p.getBoolean("revealed", false);
-        v.setTextViewText(R.id.w_lemma, w == null ? "" : w.optString("lemma"));
-        v.setTextViewText(R.id.w_pos, w == null ? "" : w.optString("pos"));
-        v.setTextViewText(R.id.w_meaning, revealed && w != null ? w.optString("ko") : "눌러서 뜻 보기");
-        if (example) {
-            String ex = w == null ? "" : w.optString("ex", "");
-            String exKo = w == null ? "" : w.optString("exKo", "");
-            v.setTextViewText(R.id.w_example, revealed && !exKo.isEmpty() ? ex + "\n" + exKo : ex);
-        }
+    /** 큰 단추 하나: 학습 시작 → 이어서 하기 → 밀린 복습 → 다 했으면 지문 한 편 */
+    static String ctaLabel(JSONObject d) {
+        if (!ready(d)) return "앱 열기";
+        if (d.optBoolean("doneToday", false)) return "지문 한 편 읽기";
+        int over = d.optInt("overdue", 0);
+        int n = leftCount(d);
+        if (over > 0) return "밀린 복습 " + over + "개";
+        if (n == 0) return "지문 한 편 읽기";
+        if (d.optInt("progress", 0) > 0) return "이어서 하기 · " + n + "개";
+        return "학습 시작 · " + n + "개";
     }
 
-    /** 단어를 누르면: 뜻 보기 → 다음 단어 */
+    /** 큰 단추가 여는 화면 (study · reading) */
+    static String ctaScreen(JSONObject d) {
+        if (!ready(d)) return null;
+        if (d.optBoolean("doneToday", false) || leftCount(d) == 0) return "reading";
+        return "study";
+    }
+
+    /* ---------- 단어 카드 (단어 카드 · 한눈에 위젯이 같은 단어 · 같은 누름 상태) ---------- */
+
+    static final int CARD_HINT = 1; // 오른쪽 > (4x1)
+    static final int CARD_REVEAL = 2; // 「뜻 보기」 단추 줄 (4x2 · 4x3)
+    static final int CARD_EX = 4; // 예문
+    static final int CARD_EXKO = 8; // 예문 해석 + 예문 칸 (4x3)
+    static final int INK = 0xFFECEEF2;
+    static final int MUTED = 0xFF9AA1AD;
+    static final int ACCENT = 0xFF8C9EFF;
+
+    static JSONObject currentWord(Context c, JSONObject d) {
+        JSONArray words = d.optJSONArray("words");
+        if (words == null || words.length() == 0) return null;
+        return words.optJSONObject(Math.floorMod(prefs(c).getInt("idx", 0), words.length()));
+    }
+
+    /** 예문 속 단어를 앱 색으로 (대소문자 무시, 첫 번째만) */
+    static CharSequence markLemma(String ex, String lemma) {
+        if (ex.isEmpty() || lemma.isEmpty()) return ex;
+        int i = ex.toLowerCase(Locale.ROOT).indexOf(lemma.toLowerCase(Locale.ROOT));
+        if (i < 0) return ex;
+        android.text.SpannableString sp = new android.text.SpannableString(ex);
+        sp.setSpan(new android.text.style.ForegroundColorSpan(ACCENT), i, i + lemma.length(), android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        sp.setSpan(new android.text.style.StyleSpan(android.graphics.Typeface.BOLD), i, i + lemma.length(), android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        return sp;
+    }
+
+    /**
+     * 단어 카드 채우기. f 는 그 레이아웃에 있는 칸 (없는 칸을 건드리면 위젯이 통째로 안 그려지니 꼭 맞춰 준다).
+     * 앞면: 단어 · 품사 · 「눌러서 뜻 보기」 → 누르면 뜻(+예문 해석)과 ✕ 몰랐어 · ✓ 알았어 → 고르면 다음 단어
+     */
+    static void bindCard(Context c, RemoteViews v, JSONObject d, int f) {
+        JSONObject w = currentWord(c, d);
+        boolean revealed = w != null && prefs(c).getBoolean("revealed", false);
+        String lemma = w == null ? "Duo" : w.optString("lemma");
+        String pos = w == null ? "" : w.optString("pos");
+        v.setTextViewText(R.id.w_lemma, lemma);
+        v.setTextViewText(R.id.w_pos, pos);
+        show(v, R.id.w_pos, !pos.isEmpty());
+        String front = (f & CARD_REVEAL) != 0 ? "뜻을 떠올려 보세요" : "눌러서 뜻 보기";
+        v.setTextViewText(R.id.w_meaning, w == null ? "앱을 열면 오늘의 단어가 나와요" : revealed ? w.optString("ko") : front);
+        v.setTextColor(R.id.w_meaning, revealed ? INK : MUTED);
+        show(v, R.id.w_answers, revealed);
+        if ((f & CARD_HINT) != 0) show(v, R.id.w_hint, w != null && !revealed);
+        if ((f & CARD_REVEAL) != 0) show(v, R.id.w_reveal, w != null && !revealed);
+        String ex = w == null ? "" : w.optString("ex", "");
+        if ((f & CARD_EX) != 0) {
+            v.setTextViewText(R.id.w_example, markLemma(ex, lemma));
+            if ((f & CARD_EXKO) == 0) show(v, R.id.w_example, !ex.isEmpty());
+        }
+        if ((f & CARD_EXKO) != 0) {
+            String exKo = w == null ? "" : w.optString("exKo", "");
+            v.setTextViewText(R.id.w_example_ko, revealed ? exKo : "예문 해석은 뜻을 본 뒤에");
+            show(v, R.id.w_example_ko, !revealed || !exKo.isEmpty());
+            show(v, R.id.w_excard, !ex.isEmpty());
+        }
+        v.setOnClickPendingIntent(R.id.w_wordbox, tap(c));
+        if ((f & CARD_REVEAL) != 0) v.setOnClickPendingIntent(R.id.w_reveal, tap(c));
+        v.setOnClickPendingIntent(R.id.w_no, answer(c, false));
+        v.setOnClickPendingIntent(R.id.w_yes, answer(c, true));
+    }
+
+    /** 오늘 날짜 (기기 시간대) */
+    static String today() {
+        java.util.Calendar k = java.util.Calendar.getInstance();
+        return String.format(Locale.US, "%04d-%02d-%02d", k.get(java.util.Calendar.YEAR), k.get(java.util.Calendar.MONTH) + 1, k.get(java.util.Calendar.DAY_OF_MONTH));
+    }
+
+    /** 오늘 위젯에서 고른 수 {알았어, 전체, 몰랐어} (날이 바뀌면 0) */
+    static int[] tallyNums(Context c) {
+        SharedPreferences p = prefs(c);
+        if (!today().equals(p.getString("tallyDay", ""))) return new int[] {0, 0, 0};
+        int known = p.getInt("tallyKnown", 0);
+        int total = p.getInt("tallyTotal", 0);
+        return new int[] {known, total, total - known};
+    }
+
+    static String tally(Context c) {
+        int[] t = tallyNums(c);
+        return t[1] > 0 ? "오늘 " + t[1] + "개 중 " + t[0] + "개 알았어요" : "떠올려 보고 눌러요";
+    }
+
+    static String tallyShort(Context c) {
+        int[] t = tallyNums(c);
+        return t[1] > 0 ? "알았어 " + t[0] + "/" + t[1] : "";
+    }
+
+    static String foot(Context c) {
+        int[] t = tallyNums(c);
+        return t[2] > 0 ? "몰랐던 " + t[2] + "개는 다음 학습 때 먼저 나와요" : "알았어 · 몰랐어는 앱을 열 때 학습 기록에 들어가요";
+    }
+
+    /**
+     * 알았어 · 몰랐어 고르기: 앱이 가져갈 목록(answers)에 쌓고(최대 200), 오늘 수를 세고, 다음 단어로.
+     * 앱은 열릴 때 WidgetBridge.takeAnswers 로 가져가서 몰랐던 단어를 오늘 복습 앞으로 당긴다 (src/srs/widgetAnswers.ts)
+     */
+    static synchronized void recordAnswer(Context c, boolean known) {
+        SharedPreferences p = prefs(c);
+        JSONObject w = currentWord(c, load(c));
+        SharedPreferences.Editor e = p.edit();
+        if (w != null && !w.optString("id").isEmpty()) {
+            JSONArray xs;
+            try {
+                xs = new JSONArray(p.getString("answers", "[]"));
+            } catch (JSONException ex) {
+                xs = new JSONArray();
+            }
+            try {
+                xs.put(new JSONObject().put("id", w.optString("id")).put("known", known).put("at", System.currentTimeMillis()));
+            } catch (JSONException ex) {
+                // 그대로 둔다
+            }
+            while (xs.length() > 200) xs.remove(0);
+            e.putString("answers", xs.toString());
+        }
+        String day = today();
+        boolean same = day.equals(p.getString("tallyDay", ""));
+        int k = same ? p.getInt("tallyKnown", 0) : 0;
+        int t = same ? p.getInt("tallyTotal", 0) : 0;
+        e.putString("tallyDay", day).putInt("tallyKnown", k + (known ? 1 : 0)).putInt("tallyTotal", t + 1);
+        e.putInt("idx", p.getInt("idx", 0) + 1).putBoolean("revealed", false);
+        e.apply();
+    }
+
+    /** 앱이 가져가면 비운다 */
+    static synchronized String takeAnswers(Context c) {
+        SharedPreferences p = prefs(c);
+        String s = p.getString("answers", "[]");
+        p.edit().remove("answers").apply();
+        return s;
+    }
+
+    /** 단어 카드를 누르면: 뜻 보기 (뜻을 본 뒤엔 알았어 · 몰랐어로만 넘어간다) */
     static PendingIntent tap(Context c) {
         Intent tap = new Intent(c, DuoWidgetWord.class).setAction(DuoWidgetWord.ACTION_TAP);
         return PendingIntent.getBroadcast(c, 1, tap, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
+    }
+
+    static PendingIntent answer(Context c, boolean known) {
+        Intent i = new Intent(c, DuoWidgetWord.class).setAction(known ? DuoWidgetWord.ACTION_KNOW : DuoWidgetWord.ACTION_UNKNOWN);
+        return PendingIntent.getBroadcast(c, known ? 2 : 3, i, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
     }
 
     /** 위젯을 누르면 앱 열기 */

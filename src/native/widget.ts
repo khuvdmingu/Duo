@@ -12,7 +12,7 @@ export interface WidgetPayload {
   /** 예: "실버 B2 · 상위 67%" (점검 전이면 빈 문자열) */
   rank: string
   /** 「오늘의 단어」 위젯이 돌아가며 보여 줄 단어 (배우는 중인 단어 위주, 최대 10개). 큰 위젯은 예문도 보여 준다 */
-  words: { lemma: string; pos: string; ko: string; ex?: string; exKo?: string }[]
+  words: { id: string; lemma: string; pos: string; ko: string; ex?: string; exKo?: string }[]
   /** 오늘 진행 0~100 (큰 위젯 막대) */
   progress?: number
   /** 오늘 목표를 채웠나 (큰 위젯 단추 글) */
@@ -46,6 +46,7 @@ interface WidgetBridge {
   patch(o: { json: string }): Promise<void>
   controls(): Promise<WidgetControls>
   takeScreen(): Promise<{ screen: string }>
+  takeAnswers(): Promise<{ json: string }>
   setIcon(o: { name: string }): Promise<void>
 }
 const Bridge = registerPlugin<WidgetBridge>('WidgetBridge')
@@ -76,6 +77,18 @@ export async function takeWidgetScreen(): Promise<string> {
     return (await Bridge.takeScreen()).screen ?? ''
   } catch {
     return ''
+  }
+}
+
+/** 위젯 단어 카드에서 고른 알았어 · 몰랐어를 한 번 꺼낸다 (안드로이드만, 꺼내면 위젯 쪽은 비운다) */
+export async function takeWidgetAnswers(): Promise<{ id: string; known: boolean; at: number }[]> {
+  if (!Capacitor.isNativePlatform()) return []
+  try {
+    const r = await Bridge.takeAnswers()
+    const xs = JSON.parse(r.json || '[]') as { id?: string; known?: boolean; at?: number }[]
+    return xs.filter((x) => typeof x.id === 'string').map((x) => ({ id: x.id!, known: !!x.known, at: x.at ?? 0 }))
+  } catch {
+    return []
   }
 }
 
