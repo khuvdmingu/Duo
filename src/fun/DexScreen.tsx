@@ -95,8 +95,8 @@ export function DexScreen({ onExit, onPolish }: { onExit: () => void; onPolish: 
             {pages.map((pg, pi) => {
               const lastPage = !onlyFaded && pi === pages.length - 1 && left > 0
               return (
-                <section key={pi} className="flex flex-col gap-2" data-coach={pi === 0 ? 'dex-page' : undefined}>
-                  <h3 className="flex items-center justify-between text-[13px] font-semibold">
+                <section key={pi} className="flex flex-col gap-2">
+                  <h3 className="flex items-center justify-between text-[13px] font-semibold" data-coach={pi === 0 ? 'dex-page' : undefined}>
                     <span>{onlyFaded ? '바랜 카드' : `${pi + 1}쪽`}</span>
                     {!onlyFaded && <span className={lastPage ? 'text-primary' : 'text-success'}>{lastPage ? `이 쪽 채우기까지 ${left}장` : '✓ 다 채움'}</span>}
                   </h3>

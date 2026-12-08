@@ -166,7 +166,6 @@ export function PackCardBack({ word, rarity, index, count, onFlip }: { word: Wor
         <button
           onClick={flip}
           aria-label={`${R.name} 뒤집기`}
-          data-coach="pack-card"
           className={cn(
             // 학습 화면 글은 왼쪽 정렬 (새 단어 카드와 같은 자리에 같은 순서로)
             'card-in relative flex flex-1 flex-col items-start justify-between gap-4 rounded-2xl border p-5 text-left shadow-[0_8px_32px_rgba(0,0,0,0.35)]',
@@ -178,7 +177,7 @@ export function PackCardBack({ word, rarity, index, count, onFlip }: { word: Wor
           <span className="text-sm font-semibold opacity-75">
             {index}/{count} · {R.name}
           </span>
-          <span className="flex flex-col items-start gap-4">
+          <span className="flex flex-col items-start gap-4" data-coach="pack-card">
             <span className="text-8xl leading-none font-black opacity-80">?</span>
             <span className="flex flex-wrap gap-2">
               {word.level && <span className={cn(chip, 'font-bold')}>{word.level}</span>}

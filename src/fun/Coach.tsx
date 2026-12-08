@@ -145,7 +145,9 @@ export function Coach({ steps, onDone, title = '클라드' }: { steps: CoachStep
     if (!step.target) return
     const el = document.querySelector<HTMLElement>(`[data-coach="${step.target}"]`)
     if (!el) return
-    el.scrollIntoView({ block: 'center', behavior: 'smooth' })
+    // 비출 칸을 화면 위쪽에 두고 말풍선은 아래에 (긴 칸도 가리지 않게)
+    el.style.scrollMarginTop = '72px'
+    el.scrollIntoView({ block: 'start', behavior: 'smooth' })
     const measure = () => setRect(el.getBoundingClientRect())
     const t = setTimeout(measure, 380)
     window.addEventListener('resize', measure)
@@ -164,8 +166,8 @@ export function Coach({ steps, onDone, title = '클라드' }: { steps: CoachStep
       setI(i + 1)
     } else onDone()
   }
-  // 비춘 칸이 화면 아래쪽이면 클라드는 위에
-  const atTop = !!rect && rect.top + rect.height / 2 > window.innerHeight * 0.55
+  // 말풍선은 아래가 기본. 비춘 칸이 화면 끝이라 위로 못 올라와 아래를 차지하면 위로
+  const atTop = !!rect && rect.bottom > window.innerHeight - 320 && rect.top > 320
   const pad = 6
 
   return (
