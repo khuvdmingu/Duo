@@ -172,6 +172,19 @@ export function quizExampleAt(word: Word, index = 0): Example | undefined {
   return index % 2 === 0 || !word.examples.length ? q[Math.floor(index / 2) % q.length] : exampleAt(word, index)
 }
 
+/** 몇 번째 예문을 보여 주나 (답 기록 LogRow.ex 용): e2 = examples[2] */
+export function exampleKey(word: Word, index = 0): string | undefined {
+  const n = word.examples.length
+  return n ? `e${((index % n) + n) % n}` : undefined
+}
+
+/** quizExampleAt 과 같은 규칙으로 고른 문장의 이름: q0 = quiz[0], e1 = examples[1] */
+export function quizExampleKey(word: Word, index = 0): string | undefined {
+  const q = word.quiz ?? []
+  if (!q.length) return exampleKey(word, index)
+  return index % 2 === 0 || !word.examples.length ? `q${Math.floor(index / 2) % q.length}` : exampleKey(word, index)
+}
+
 export function exampleAt(word: Word, index = 0): Example | undefined {
   const n = word.examples.length
   return n ? word.examples[((index % n) + n) % n] : undefined

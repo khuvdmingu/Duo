@@ -5,7 +5,7 @@ import { Input } from '@/components/ui/input'
 import { TimerBar } from '@/components/TopBar'
 import { SwipeCard, type InputStyle } from '@/components/SwipeCard'
 import { targetOf } from '@/data/load'
-import type { Word } from '@/data/types'
+import type { LogFormat, Word } from '@/data/types'
 import { SLIDER_ZONES, gradeSelf, gradeSlider, gradeTyped, normalize, sliderZone, type SelfAnswer } from '@/srs/grading'
 import { Rating } from 'ts-fsrs'
 import type { Grade } from '@/srs/scheduler'
@@ -32,6 +32,9 @@ export interface CardResult {
   asFill?: boolean
   /** 단어 채우기에서 틀렸을 때 고른 것: meaning = 뜻은 알았고 철자만 틀림, none = 뜻도 몰랐음 */
   split?: 'meaning' | 'none'
+  /** 답 기록용 (12/9 D6): 낸 꼴 · 보여 준 예문 (Study 의 ReviewCard 가 채운다) */
+  fmt?: LogFormat
+  ex?: string
 }
 
 /* ---------- 새 단어 소개 ---------- */

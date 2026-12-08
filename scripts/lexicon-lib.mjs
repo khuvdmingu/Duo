@@ -160,6 +160,67 @@ export function validate(map) {
       if (!SCENE_BY.includes(r.scene.by)) p(`장면 작성자 ${r.scene.by} 를 모름`)
     }
     if (r.image && !IMAGE_STATUS.includes(r.image.status)) p(`그림 상태 ${r.image.status} 를 모름`)
+    // 12/9 (스키마 v2): 확장 필드 형식
+    for (const k of ['synonyms', 'antonyms', 'family'])
+      if (r[k] !== undefined && (!Array.isArray(r[k]) || r[k].some((x) => typeof x !== 'string' || !x.trim() || x.includes('#'))))
+        p(`${k} 는 낱말(표제어) 글자 목록이어야 함: ${JSON.stringify(r[k])}`)
+    if (r.etymology) {
+      if (!ETYM_TYPES.includes(r.etymology.type)) p(`어원 종류 ${r.etymology.type} 를 모름`)
+      if (!r.etymology.ko?.trim()) p('어원 한 줄 이야기(ko)가 비었음')
+    }
+  }
+  problems.push(...validateSideFiles(map))
+  return problems
+}
+
+export const ETYM_TYPES = ['morpheme', 'compound', 'history', 'shift']
+
+/**
+ * 곁 파일 점검 (12/9, 스키마 v2): 단어에 붙는 자료 중 words.jsonl 밖에 있는 것.
+ * 가리키는 id·표제어가 원본에 있는지, 줄 형식이 맞는지 본다. 파일이 없으면 건너뛴다.
+ */
+export function validateSideFiles(map) {
+  const problems = []
+  const ids = new Set(map.keys())
+  const lemmas = new Set([...map.values()].map((r) => r.lemma))
+  const lines = (name) => {
+    const f = path.join(LEX_DIR, name)
+    return fs.existsSync(f) ? fs.readFileSync(f, 'utf8').split(/\r?\n/).map((l, i) => [l, i + 1]).filter(([l]) => l.trim()) : []
+  }
+  // quiz-sentences.txt: id|영어 [단어]|한글
+  for (const [l, n] of lines('quiz-sentences.txt')) {
+    const [id, en, ko] = l.split('|')
+    const p = (msg) => problems.push(`quiz-sentences.txt ${n}째 줄 (${id}): ${msg}`)
+    if (!ids.has(id)) p('원본에 없는 id')
+    if ((en?.match(/\[[^\]]+\]/g) ?? []).length !== 1) p('영어 문장의 [단어] 괄호가 하나가 아님')
+    if (!ko?.trim()) p('해석이 없음')
+  }
+  // syn-gloss.txt: 말|뜻
+  for (const [l, n] of lines('syn-gloss.txt')) if (l.split('|').length !== 2 || l.split('|').some((x) => !x.trim())) problems.push(`syn-gloss.txt ${n}째 줄: 「말|뜻」 꼴이 아님`)
+  // syn-gloss-pair.txt: 말|표제어(반의어면 ↔표제어)|뜻
+  for (const [l, n] of lines('syn-gloss-pair.txt')) {
+    const [t, head, ko] = l.split('|')
+    if (!t?.trim() || !head?.trim() || !ko?.trim()) problems.push(`syn-gloss-pair.txt ${n}째 줄: 「말|표제어|뜻」 꼴이 아님`)
+    else if (!lemmas.has(head.replace(/^↔/, '').trim())) problems.push(`syn-gloss-pair.txt ${n}째 줄: 표제어 ${head} 가 원본에 없음`)
+  }
+  // clusters.json: words[id] = { c: 묶음 번호, nn: [가까운 단어 id 3개] }
+  const cf = path.join(LEX_DIR, 'clusters.json')
+  if (fs.existsSync(cf)) {
+    const C = JSON.parse(fs.readFileSync(cf, 'utf8'))
+    const labels = new Set(Object.keys(C.labels ?? {}).map(Number))
+    for (const [id, x] of Object.entries(C.words ?? {})) {
+      if (!ids.has(id)) problems.push(`clusters.json: 원본에 없는 id ${id}`)
+      if (!labels.has(x.c)) problems.push(`clusters.json ${id}: 이름 없는 묶음 ${x.c}`)
+      for (const nn of x.nn ?? []) if (!ids.has(nn)) problems.push(`clusters.json ${id}: 가까운 단어 ${nn} 가 원본에 없음`)
+    }
+  }
+  // irregular.json: verbs 원형 → [과거, 과거분사] · plurals 단수 → 복수 · compare 원급 → [비교급, 최상급]
+  const irf = path.join(LEX_DIR, 'irregular.json')
+  if (fs.existsSync(irf)) {
+    const I = JSON.parse(fs.readFileSync(irf, 'utf8'))
+    for (const [k, v] of Object.entries(I.verbs ?? {})) if (!Array.isArray(v) || v.length !== 2) problems.push(`irregular.json verbs.${k}: [과거, 과거분사] 가 아님`)
+    for (const [k, v] of Object.entries(I.plurals ?? {})) if (typeof v !== 'string' || !v) problems.push(`irregular.json plurals.${k}: 복수형 글자가 아님`)
+    for (const [k, v] of Object.entries(I.compare ?? {})) if (!Array.isArray(v) || v.length !== 2) problems.push(`irregular.json compare.${k}: [비교급, 최상급] 이 아님`)
   }
   return problems
 }

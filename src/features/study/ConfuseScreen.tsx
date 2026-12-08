@@ -110,7 +110,7 @@ export function ConfuseScreen({ onExit }: { onExit: () => void }) {
     setPicked(o.lemma)
     navigator.vibrate?.(o.ok ? 12 : [20, 40, 20])
     if (o.ok) setScore((s) => s + 1)
-    else void missSpelling(q.word.id, o.lemma)
+    else void missSpelling(q.word.id, o.lemma, new Date(), { fmt: 'confuse' })
     void speaker.speak(q.word.lemma)
   }
 

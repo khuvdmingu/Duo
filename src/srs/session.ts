@@ -1,8 +1,8 @@
 import { adaptOrder, learnerModel, type LearnerModel } from './model'
 import { db, getKV } from '@/db/db'
-import { CARD_KINDS, DEFAULT_SETTINGS, LEVELS, SKILLS, type CardRow, type Decision, type Level, type Settings, type Skill, type Word } from '@/data/types'
+import { CARD_KINDS, DEFAULT_SETTINGS, LEVELS, SKILLS, type CardRow, type Decision, type Level, type LogRow, type Settings, type Skill, type Word } from '@/data/types'
 import { startOfToday } from '@/lib/utils'
-import { Rating, reviveCard, schedulerPromise, type Grade } from './scheduler'
+import { Rating, recallAt, reviveCard, schedulerPromise, type Grade } from './scheduler'
 import { dailyNewTarget } from './progress'
 import { newWordLevels, studyLevelOfGrade } from './grades'
 
@@ -23,7 +23,7 @@ export const LEECH_LAPSES = 4 // 이만큼 잊으면 "자꾸 틀리는 단어"
 // 빈칸 문장(철자)·듣기 카드는 뜻을 한 번 떠올린 다음 날부터 연다 (말해보카처럼 빈칸 문장을 일찍)
 const UNLOCK_REPS = 1 // 뜻 카드를 이만큼 맞히고
 const UNLOCK_STABILITY = 1 // 기억 안정도(일)가 이 이상이면
-const MAX_REVIEWS = 300
+export const MAX_REVIEWS = 300
 
 export type QueueItem =
   | { kind: 'intro'; word: Word }
@@ -42,20 +42,30 @@ export async function introducedToday(): Promise<number> {
   return db.words.where('introducedAt').aboveOrEqual(startOfToday()).count()
 }
 
-export async function dueCount(now = Date.now()): Promise<number> {
+/** 오늘 밀린 복습 전부 (형제 카드 미루기만 한 수, 하루 상한으로 자르기 전) */
+export async function dueTotal(now = Date.now()): Promise<number> {
   const seenToday = new Set((await db.logs.where('at').aboveOrEqual(startOfToday()).toArray()).map((l) => l.wordId))
   const due = await db.cards.where('due').belowOrEqual(now).and((c) => c.unlocked === 1).sortBy('due')
-  return Math.min(MAX_REVIEWS, burySiblings(due, seenToday).length)
+  return burySiblings(due, seenToday).length
+}
+
+/** 오늘 낼 복습 장수 (하루 상한 MAX_REVIEWS 로 자른 수) */
+export async function dueCount(now = Date.now()): Promise<number> {
+  return Math.min(MAX_REVIEWS, await dueTotal(now))
 }
 
 /**
- * 밀린 복습량에 따른 새 단어 수.
- * 복습이 하루 목표의 10배를 넘으면 새 단어를 줄이고, 15배를 넘으면 쉰다.
+ * 밀린 복습량에 따른 새 단어 수. due 는 하루 상한으로 자르기 전 장수를 넘긴다(dueTotal).
+ * 복습이 하루 새 단어의 4배를 넘으면 새 단어를 절반으로, 6배를 넘으면 쉰다.
+ * (12/9 B2: 예전 문턱 10배·15배는 하루 50개면 500·750장이라, 300장에서 자른 수로는 절대 안 걸렸다.
+ *  시간으로 재는 방식(C1)으로 바꾸기 전의 임시 처방)
  */
+export const OVERLOAD_HALF = 4
+export const OVERLOAD_STOP = 6
 export function newWordBudget(dailyNew: number, due: number, already: number): number {
   const left = Math.max(0, dailyNew - already)
-  if (due > dailyNew * 15) return 0
-  if (due > dailyNew * 10) return Math.min(left, Math.ceil(dailyNew / 2))
+  if (due > dailyNew * OVERLOAD_STOP) return 0
+  if (due > dailyNew * OVERLOAD_HALF) return Math.min(left, Math.ceil(dailyNew / 2))
   return left
 }
 
@@ -138,7 +148,7 @@ function interleave(cards: CardRow[]): CardRow[] {
  * 같은 단어의 뜻·철자·듣기 카드는 하루에 하나만 낸다. 같은 날 형제 카드를 먼저 보면
  * 답이 쉬워져서 기억을 제대로 재지 못하기 때문. 나머지는 내일로 넘어간다.
  */
-function burySiblings(cards: CardRow[], seenToday: Set<string>): CardRow[] {
+export function burySiblings(cards: CardRow[], seenToday: Set<string>): CardRow[] {
   const out: CardRow[] = []
   const used = new Set<string>()
   for (const c of cards) {
@@ -156,7 +166,7 @@ function burySiblings(cards: CardRow[], seenToday: Set<string>): CardRow[] {
  * - 한 단어의 뜻 카드와 철자 카드가 같은 날 밀려 있으면 뜻 카드를 내고 철자는 내일로
  * - 복습 수를 줄여야 할 때(새 단어 비율, 1분 퀴즈)도 철자·듣기 카드부터 빠진다
  */
-function meaningFirst(cards: CardRow[]): CardRow[] {
+export function meaningFirst(cards: CardRow[]): CardRow[] {
   const first = (c: CardRow) => c.skill === 'meaning' || c.skill === 'sense'
   return [...cards.filter(first), ...cards.filter((c) => !first(c))]
 }
@@ -165,7 +175,8 @@ export async function buildQueue(now = Date.now(), opts: { newCount?: number; li
   const settings = await getSettings()
   const seenToday = new Set((await db.logs.where('at').aboveOrEqual(startOfToday()).toArray()).map((l) => l.wordId))
   const allDue = await db.cards.where('due').belowOrEqual(now).and((c) => c.unlocked === 1).sortBy('due')
-  const dueCards = burySiblings(meaningFirst(allDue), seenToday).slice(0, MAX_REVIEWS)
+  const dueAll = burySiblings(meaningFirst(allDue), seenToday)
+  const dueCards = dueAll.slice(0, MAX_REVIEWS)
   const words = new Map((await db.words.bulkGet([...new Set(dueCards.map((c) => c.wordId))])).filter(Boolean).map((w) => [w!.id, w!]))
   // 고르는 건 뜻 먼저, 내는 순서는 종류를 섞어서 (interleave)
   const valid = dueCards.filter((c) => words.has(c.wordId) && words.get(c.wordId)!.status !== 'suspended')
@@ -198,7 +209,7 @@ export async function buildQueue(now = Date.now(), opts: { newCount?: number; li
       ? 0
       : settings.reviewMode === 'reviewFirst'
         ? Math.max(0, dailyNew - dueCards.length - (await introducedToday()))
-        : newWordBudget(dailyNew, dueCards.length, await introducedToday()))
+        : newWordBudget(dailyNew, dueAll.length, await introducedToday()))
   const model = settings.adaptive !== false && budget > 0 ? await learnerModel(settings) : null
   const fresh = await pickNewWords(budget, settings.newDifficulty, settings.goalLevels, await studyStartLevel(settings), model)
 
@@ -223,7 +234,8 @@ export function reviewShare(s: Settings): number | null {
 export function reviewCap(newCount: number, s: Settings): number | null {
   const share = reviewShare(s)
   if (share === null || newCount <= 0) return null
-  return Math.ceil((newCount * share) / (1 - share))
+  // 1e-9: 0.9/(1-0.9) 가 9.000…01 로 셈돼 한 장 더 붙던 것 막기 (12/9 시험에서 찾음)
+  return Math.ceil((newCount * share) / (1 - share) - 1e-9)
 }
 
 /**
@@ -330,19 +342,25 @@ export async function applyReview(
   confidence?: number,
   hint?: boolean,
   typed?: string,
+  /** 답 기록에 더 남길 것 (12/9 D6): 낸 꼴·보여 준 예문·판 번호 */
+  meta: Pick<LogRow, 'fmt' | 'ex' | 'sess'> = {},
 ): Promise<ReviewOutcome> {
   // 복습일이 오늘 이전이었으면 「재도전」 (복습 주기를 지나침)
   const dayStart = new Date(now)
   dayStart.setHours(0, 0, 0, 0)
   const overdue = card.due < dayStart.getTime()
   const sched = await schedulerPromise
-  const res = sched.review({ card: reviveCard(card.fsrs), grade, now })
+  const before = reviveCard(card.fsrs)
+  // 답하기 직전 예측 기억률·안정도 (처음 보는 카드는 남기지 않음)
+  const known = before.reps > 0 && !!before.lastReviewAt
+  const pre = known ? { r: Math.round(recallAt(sched, before, now) * 1000) / 1000, s: Math.round(before.stability * 100) / 100 } : {}
+  const res = sched.review({ card: before, grade, now })
   const next: CardRow = { ...card, fsrs: res.card, due: res.card.dueAt.getTime() }
   let unlockedNow = false
 
   await db.transaction('rw', db.cards, db.logs, db.words, async () => {
     await db.cards.put(next)
-    await db.logs.add({ cardId: card.id, wordId: card.wordId, skill: card.skill, at: now.getTime(), rating: grade, correct, ms, confidence, ...(hint ? { hint } : {}), ...(overdue ? { overdue } : {}), ...(!correct && typed ? { typed } : {}) })
+    await db.logs.add({ cardId: card.id, wordId: card.wordId, skill: card.skill, at: now.getTime(), rating: grade, correct, ms, confidence, ...(hint ? { hint } : {}), ...(overdue ? { overdue } : {}), ...(!correct && typed ? { typed } : {}), ...pre, ...meta })
     // 「알아요」로 뺀 단어: 뜻 카드 첫 복습이 곧 「진짜 아는지」 확인 → 결과를 남기고, 틀리면 다시 배우는 단어로
     if (card.skill === 'meaning') {
       const w = await db.words.get(card.wordId)
@@ -370,10 +388,10 @@ export async function applyReview(
  * 뜻은 알았는데 철자만 틀림 (단어 채우기 복습, 12/7): 뜻 카드 대신 철자(빈칸) 카드에 「몰랐음」을 남긴다.
  * 철자 카드가 아직 잠겨 있으면 잠금을 풀어 내일부터 낸다. 뜻을 아는 게 먼저라 뜻 카드는 깎지 않는다.
  */
-export async function missSpelling(wordId: string, typed?: string, now = new Date()): Promise<void> {
+export async function missSpelling(wordId: string, typed?: string, now = new Date(), meta: Pick<LogRow, 'fmt' | 'ex' | 'sess'> = { fmt: 'split' }): Promise<void> {
   const c = await db.cards.get(`${wordId}|spelling`)
   if (!c) return
-  if (c.unlocked === 1) await applyReview({ ...c, fsrs: reviveCard(c.fsrs) }, Rating.Again, false, 0, now, undefined, undefined, typed)
+  if (c.unlocked === 1) await applyReview({ ...c, fsrs: reviveCard(c.fsrs) }, Rating.Again, false, 0, now, undefined, undefined, typed, meta)
   else await db.cards.update(c.id, { unlocked: 1, due: startOfToday(now) + 86_400_000 })
 }
 

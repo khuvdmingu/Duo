@@ -13,7 +13,7 @@ import semLabels from '@/data/semLabels.generated.json'
  *      알 확률 p = 1 / (1 + e^-(θ + 묶음 보정 - b))
  *    b 는 단어 수준(A1~C1)과 길이로 정한다. θ 는 아래 관찰로 맞춘다(뉴턴법, 사전값 쪽으로 살짝 당김).
  *    - 고른 것: 「알아요」·거르기 「맞았어요」 = 1, 「외울게요」·「틀렸어요/모름」 = 0
- *    - 뜻 카드 첫 답: 맞힘 1 / 틀림 0
+ *    - 뜻 카드 첫 답: 맞힘 1 / 틀림 0 — 고른 것이 없는 단어만 (외울게요 단어의 첫 답은 방금 본 뒤 떠올리기라 뺀다, 12/9)
  *    - 어휘량 재기: 수준별 아는 비율 (수준마다 6개 몫)
  * 2) 묶음(주제 태그·품사)마다 「예상보다 더 아는지 / 모르는지」 보정 δ (기록이 적으면 0 쪽으로 줄임)
  *    → 약한 묶음은 새 단어로 더 먼저, 강한 묶음은 뒤로
@@ -105,6 +105,11 @@ export async function buildModel(settings: Settings): Promise<LearnerModel> {
     db.logs.toArray(),
     getKV<PlacementResult[]>('placements', []),
   ])
+  return fitModel(words, logs, placements, settings)
+}
+
+/** 셈만 하는 부분 (DB 를 읽지 않는다 — 시험은 여기에 붙는다, src/srs/model.test.ts) */
+export function fitModel(words: Word[], logs: LogRow[], placements: PlacementResult[], settings: Settings): LearnerModel {
   const byId = new Map(words.map((w) => [w.id, w]))
   const obs: Obs[] = []
 
@@ -117,12 +122,14 @@ export async function buildModel(settings: Settings): Promise<LearnerModel> {
     const y = w.decision.kind === 'known' ? (w.decision.check?.ok === false ? 0 : 1) : 0
     obs.push({ b: wordDifficulty(w), ks: clustersOf(w), y, wt: w.decision.check ? 1.2 : w.decision.via === 'check' ? 1 : 0.7 })
   }
-  // 뜻 카드 첫 답
+  // 뜻 카드 첫 답: 고른 것(decision)이 없는 단어만 (12/9 B1)
+  //  - 「외울게요」 단어의 첫 뜻 답은 몇 분 전에 뜻을 본 바퀴 끝 떠올리기라, 넣으면 「원래 알던 것」으로 잘못 센다
+  //  - 「알아요」 단어의 첫 뜻 답은 곧 확인(decision.check)이라 위에서 이미 셌다
   const firstMeaning = new Map<string, LogRow>()
   for (const l of [...logs].sort((a, b) => a.at - b.at)) if (l.skill === 'meaning' && !firstMeaning.has(l.wordId)) firstMeaning.set(l.wordId, l)
   for (const [wid, l] of firstMeaning) {
     const w = byId.get(wid)
-    if (w) obs.push({ b: wordDifficulty(w), ks: clustersOf(w), y: l.correct ? 1 : 0, wt: 0.8 })
+    if (w && !w.decision) obs.push({ b: wordDifficulty(w), ks: clustersOf(w), y: l.correct ? 1 : 0, wt: 0.8 })
   }
   // 어휘량 재기 (가장 최근 한 번): 수준별 비율
   const last = placements.at(-1)

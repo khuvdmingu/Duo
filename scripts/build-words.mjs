@@ -260,6 +260,13 @@ const CLASSIC_CONF = [
   if (C) console.log(`[build-words] 의미 묶음 ${Object.keys(C.labels).length}개 → 단어 ${n}개`)
 }
 
+// 가리키는 id 가 앱 단어 목록에 다 있는지 (12/9 스키마 v2): 원본에만 있고 Oxford 목록에 없는 단어(10개쯤)를 가리키면 앱에서 끊긴다
+{
+  const appIds = new Set(words.map((w) => w.id))
+  const dangling = words.flatMap((w) => [...(w.nn ?? []), ...(w.conf ?? [])].filter((id) => !appIds.has(id)).map((id) => `${w.id}→${id}`))
+  if (dangling.length) console.warn(`[build-words] 앱 목록에 없는 단어를 가리키는 nn·conf ${dangling.length}개: ${dangling.slice(0, 5).join(', ')}`)
+}
+
 const version = `${words.length}-${lexicon.size}-${hashRank(JSON.stringify(words.map((w) => [w.id, w.senses, w.examples, w.tags, w.motion, w.img, w.etym, w.family, w.irr, w.syn, w.ant, w.synKo, w.antKo, w.quiz, w.conf, w.sem, w.nn])))}`
 fs.writeFileSync(OUT, JSON.stringify({ version, words }))
 const withContent = words.filter((w) => w.senses?.length).length

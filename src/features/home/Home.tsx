@@ -20,7 +20,7 @@ import type { PlacementResult, Settings } from '@/data/types'
 import { cn, daysUntil, startOfToday } from '@/lib/utils'
 import { computeGoal, dailyNewTarget, type GoalProgress } from '@/srs/progress'
 import { bulkWatch, reopenBulkLevel, screenable, type BulkWatch } from '@/features/check/yesno'
-import { dueCount, getSettings, introducedToday, reviewCap } from '@/srs/session'
+import { dueTotal, getSettings, introducedToday, MAX_REVIEWS, newWordBudget, reviewCap } from '@/srs/session'
 import { addDays, dayKey, getDays, keptDay, streakOf, type DayMap } from '@/srs/streak'
 import { labOn } from '@/fun/lab'
 import { settleStreakPlus, type StreakPlusState } from '@/fun/streakPlus'
@@ -51,6 +51,8 @@ interface HomeData {
   s: Settings
   goal: GoalProgress
   due: number
+  /** 하루 상한으로 자르기 전 밀린 복습 (과부하 판단용) */
+  dueAll: number
   newToday: number
   newTarget: number
   tooMuch: boolean
@@ -127,15 +129,16 @@ export function Home({ go, onStudy, onQuick }: { go: (s: Screen) => void; onStud
       const labNudge = !Object.values(s.lab ?? {}).some(Boolean) && !(await getKV<boolean>('labNudgeDismissed', false))
       // 위젯 단어 카드에서 「몰랐어」 고른 단어는 오늘 복습 앞으로 (아래 복습 수에 들어가게 먼저)
       await applyWidgetAnswers(await takeWidgetAnswers())
-      const [goal, due, newToday, nt, days, best, placements] = await Promise.all([
+      const [goal, dueAll, newToday, nt, days, best, placements] = await Promise.all([
         computeGoal(s),
-        dueCount(),
+        dueTotal(),
         introducedToday(),
         dailyNewTarget(s),
         getDays(),
         getKV<number>('bestStreak', 0),
         getKV<PlacementResult[]>('placements', []),
       ])
+      const due = Math.min(MAX_REVIEWS, dueAll)
       const lastExport = await getKV<number>('lastExportAt', 0)
       const logCount = await db.logs.count()
       const backupDays = logCount >= 30 ? Math.floor((Date.now() - (lastExport || 0)) / 86_400_000) : null
@@ -162,7 +165,7 @@ export function Home({ go, onStudy, onQuick }: { go: (s: Screen) => void; onStud
       // 「괜찮아요」로 넘긴 수준은 확인이 8개 더 쌓일 때까지 다시 묻지 않는다
       const dismissed = await getKV<Record<string, number>>('bulkWatchDismiss', {})
       const watch = (await bulkWatch()).filter((x) => x.checked >= (dismissed[x.level] ?? 0) + 8)
-      setD({ s, goal, due, newToday, newTarget: nt.value, tooMuch: nt.tooMuch, days, best, lastPlacement: placements.at(-1) ?? null, backupDays, picked, unscreened, mine, overdue, slotFit, rank, reading, watch, sp, dex, labNudge })
+      setD({ s, goal, due, dueAll, newToday, newTarget: nt.value, tooMuch: nt.tooMuch, days, best, lastPlacement: placements.at(-1) ?? null, backupDays, picked, unscreened, mine, overdue, slotFit, rank, reading, watch, sp, dex, labNudge })
       // 하루 처음이면 출석 도장, 새 업데이트 소식이 있으면 종에 점
       void checkAttendance(days).then((a) => a && setAtt(a))
       void hasUnseenChanges().then(setUnseen)
@@ -259,7 +262,8 @@ export function Home({ go, onStudy, onQuick }: { go: (s: Screen) => void; onStud
   const quote = quoteNow()
   const c = cheer({ allDone: d.due === 0 && newLeft === 0, cardsToday: today?.cards ?? 0, streak, slot: slotAt()?.key ?? null, seed: openSeed })
   // 오늘 남은 새 단어를 남은 시간대(출근길·점심·퇴근길)에 고르게 나눈다
-  const suggested = Math.ceil(newLeft / slotsLeftToday())
+  // 밀린 복습이 많으면 권하는 새 단어를 줄인다 (12/9 B2, 학습 시작 때와 같은 문턱 newWordBudget)
+  const suggested = Math.ceil(newWordBudget(d.newTarget, d.dueAll, d.newToday) / slotsLeftToday())
   const dayIndex = Math.floor((Date.now() - new Date().getTimezoneOffset() * 60_000) / 86_400_000)
   // 공부할수록 친구가 는다: 처음 1 → 오늘 공부를 시작하면 2 → 오늘 몫을 끝내면 3
   // 홈 친구: 설정 「홈 친구」에서 고른 친구 모두 (12/8)

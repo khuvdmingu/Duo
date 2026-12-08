@@ -19,6 +19,14 @@ export type Grade = typeof Rating.Again | typeof Rating.Hard | typeof Rating.Goo
 
 export { Rating }
 
+/** 이 시각에 떠올릴 확률 (FSRS 가 예측한 기억률 0~1). 처음 보는 카드는 0 */
+export function recallAt(s: Scheduler, c: SchedCard, now: number | Date = Date.now()): number {
+  if (!c.reps || !c.lastReviewAt) return 0
+  const t = Math.max(0, (new Date(now).getTime() - new Date(c.lastReviewAt).getTime()) / 86_400_000)
+  const r = (s.model.forgettingCurve as unknown as (m: unknown, days: number) => number)(c, t)
+  return Number.isFinite(r) ? Math.max(0, Math.min(1, r)) : 0
+}
+
 /** IndexedDB 에서 꺼낸 카드의 날짜가 문자열이면 Date 로 되돌린다 */
 export function reviveCard(c: SchedCard): SchedCard {
   const anyC = c as SchedCard & { dueAt: Date | string; lastReviewAt: Date | string | null }

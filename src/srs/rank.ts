@@ -2,7 +2,7 @@ import { db, getKV, setKV } from '@/db/db'
 import { DEFAULT_SETTINGS, type Level, type PlacementResult, type Settings, type Word } from '@/data/types'
 import { knowProb, learnerModel } from './model'
 import { levelRatesOf, scoreEstimate } from './scoreLevel'
-import { schedulerPromise, type SchedCard } from './scheduler'
+import { recallAt, schedulerPromise, type SchedCard } from './scheduler'
 import { dayKey } from './streak'
 import { gradeMidWords, gradeOf } from './grades'
 
@@ -102,13 +102,7 @@ const PLACEMENT_ITEMS = 12
  */
 export async function recallNow(): Promise<(c: SchedCard) => number> {
   const s = await schedulerPromise
-  const fc = s.model.forgettingCurve as unknown as (m: unknown, days: number) => number
-  return (c) => {
-    if (!c.reps || !c.lastReviewAt) return 0
-    const t = Math.max(0, (Date.now() - new Date(c.lastReviewAt).getTime()) / 86_400_000)
-    const r = fc(c, t)
-    return Number.isFinite(r) ? Math.max(0, Math.min(1, r)) : 0
-  }
+  return (c) => recallAt(s, c)
 }
 
 /** 표준정규 누적분포 Φ (Abramowitz–Stegun 근사) */

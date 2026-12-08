@@ -40,6 +40,7 @@
 - 어디: `src/srs/session.ts:55-60` `newWordBudget`, `:168` 의 `.slice(0, MAX_REVIEWS)`
 - 무슨 일: 문턱이 「밀린 복습 > 하루 새 단어 × 10」이라 50개 설정이면 500장이다. 그런데 넘겨주는 `dueCards.length` 는 300장에서 잘린 값이라 500 을 넘을 수 없다. 지금 기본 설정(고정 50개)에서 이 안전장치는 죽은 코드다. 하루 29개 밑으로 내려야만 걸린다.
 - 고치기: 장수가 아니라 시간으로 잰다. 3장의 C1 과 함께 한다. 급하면 먼저 자르기 전 장수(`allDue` 를 형제 미루기만 한 수)를 넘기고 문턱을 「새 단어 × 4 / × 6」쯤으로 낮춘다.
+- 덧붙임 (12/9 구현 때 코드를 다시 읽고 찾음): 홈 → 시작 창으로 들어가면 고른 개수를 `buildQueue(…, { newCount })` 로 바로 넘겨서 `newWordBudget` 을 아예 안 거친다. 시작 창이 권하는 개수(`Home.tsx` 의 `suggested`)도 밀린 복습을 보지 않았다. 그래서 시작 창이 권하는 개수에도 같은 문턱을 걸었다.
 
 ### B3. 거르기에서 「맞았어요」 한 단어가 모두 정규 복습에 남는다
 
@@ -149,6 +150,7 @@
 - `SCHEMA.md` 는 `etymology`·`family` 를 「지금은 비어 있음」이라 하는데 615개·593개가 차 있다. `synonyms`(3,277개)·`antonyms`(1,400개)·`image.file`·`by.examplesBy` 는 문서에 없다. `confusables` 는 예약만 돼 있고, 실제로는 빌드가 셈한 `conf` 를 쓴다. `definition` 은 0개다.
 - 「유일한 원본」이라 했지만 단어에 붙는 자료가 곁 파일 다섯에 흩어져 있다: `quiz-sentences.txt`, `syn-gloss.txt`, `syn-gloss-pair.txt`, `irregular.json`, `clusters.json`. 형식도 세 가지(jsonl, `|` 글, json)다.
 - 고치기: `SCHEMA.md` 를 v2 로 올려 실제 필드와 곁 파일을 모두 적는다. 곁 파일은 옮기지 않아도 된다. 다만 `lexicon.mjs validate` 가 곁 파일의 id 가 원본에 있는지, `nn`·`conf`·`family` 가 가리키는 id 가 있는지까지 보게 한다.
+- 바로잡음 (12/9 구현): `family` 는 id 가 아니라 표제어 글자 목록이다(`["present", "presence"]`). 1,655개 중 438개는 단어장에 없는 말이라 「원본에 있는지」는 검사하지 않고 꼴만 본다. `conf` 는 빌드가 원본 표제어로 셈해서 끊길 수 없고, `nn` 은 `clusters.json` 에서 검사한다.
 
 ### D2. 예문이 어느 뜻의 예문인지 적혀 있지 않다 (중간)
 
@@ -208,3 +210,33 @@
 - 한 바퀴 뒤 떠올리기, 형제 카드 미루기, 뜻 먼저, 체감 난이도, 빠른 거르기 되돌리기 기록(`db.batches`)은 그대로 둔다.
 - 어휘 위치(`rank.ts`) 계산식은 바꾸지 않는다. B1·B3 로 입력이 바뀌어 숫자가 한 번 움직일 수 있으니, 그날 변화는 「계산을 고쳐서 바뀌었어요」로 알리는 글을 통합 세션에 넘긴다.
 - `src/fun`(도파민 모드), `guide/`, 위젯 쪽은 손대지 않는다.
+
+## 9. 진행 기록 (구현 세션, `feat/learning-algo`)
+
+브랜치 push 까지만 했다. main 합치기·APK·changelog 는 통합 세션 몫이다. 단계마다 아래에 「통합 세션이 할 것」을 적는다.
+
+이 워크트리에서 돌리는 법: `node_modules` 는 정션이 아니라 따로 깔았다(`pnpm install`, 16초). Oxford 원본은 `work/Duo/data/raw/oxford` 를 복사했다(저장소엔 안 들어감). 시험 `pnpm test`, 타입 `pnpm typecheck`.
+
+### 1단계 (12/9) — 시험 준비 + B1 + B2 임시 처방 + D6 + D1
+
+한 것:
+
+- **시험 준비**: `vitest` 를 넣고(`pnpm test`), `buildModel` 을 「읽기」와 「셈」(`fitModel(words, logs, placements, settings)`)으로 나눴다. 시험 파일 4개 21개: `model.test.ts`(B1·`adaptOrder`), `session.test.ts`(`newWordBudget`·`reviewCap`·`spreadTopics`), `grading.test.ts`, `scoreLevel.test.ts`. 시험용 단어 만들기는 `src/srs/testkit.ts`.
+- **B1**: 뜻 카드 첫 답은 고른 것(`decision`)이 없는 단어만 센다. 같은 시험 기록(알아요 20 + 외울게요 10 위에 C1 외울게요 30개를 떠올리기에서 모두 맞힘)에서 θ 가 예전 셈으로는 0.71 → 1.24 로 올랐고, 고친 뒤에는 0.71 → −0.00 으로 내려간다.
+- **B2**: `newWordBudget` 에 자르기 전 장수(`dueTotal`)를 넘기고 문턱을 4배(절반)·6배(쉼)로 낮췄다. 시작 창이 권하는 개수도 같은 문턱을 따른다(위 B2 덧붙임).
+- **덤으로 찾은 것**: `reviewCap` 이 복습 비율 90%에서 0.9/0.1 = 9.000…01 로 셈해 한 장 더 붙였다(새 단어 10개 → 복습 91장). 고쳤다.
+- **D6**: `LogRow` 에 `r`(예측 기억률)·`s`(안정도)·`fmt`(낸 꼴)·`ex`(보여 준 예문 `e2`/`q0`)·`sess`(판 번호 = 학습 화면 연 시각)를 더했다. 모두 없어도 되는 필드라 Dexie 버전·색인은 그대로다. `fmt` 는 `card`·`fill`·`choice`·`type`·`listen`·`check`(고른 단어 확인)·`split`(단어 채우기에서 철자만 틀림)·`confuse`(헷갈리는 철자 연습). 기억률 셈은 `scheduler.ts` 의 `recallAt` 하나로 모았다(`rank.ts` 의 `recallNow` 도 이걸 쓴다).
+- **D1**: `SCHEMA.md` v2(실제 필드·빌드가 붙이는 것·곁 파일 표). `validate` 가 곁 파일을 본다: `quiz-sentences.txt` id·괄호, `syn-gloss*.txt` 칸, `syn-gloss-pair.txt` 표제어, `clusters.json` id·`nn`·묶음 이름, `irregular.json` 칸, `synonyms`·`antonyms`·`family` 꼴, 어원 종류. 지금 자료는 문제 0건, 일부러 망가뜨린 자료에선 10건을 잡았다. 빌드는 `nn`·`conf` 가 앱 목록 밖을 가리키면 알린다(지금 0건).
+- README 「학습 방식과 근거」: 과부하 막기 줄 고침, 실력 모델 줄 더함. 「개발」에 `pnpm test`.
+
+통합 세션이 할 것:
+
+- **changelog 글** (맨 위에 한 항목으로):
+  - 제목: `학습 계산 바로잡기: 실력 계산 · 밀린 복습`
+  - `실력 계산을 바로잡았어요. 「외울게요」 한 단어를 바퀴 끝에서 맞힌 걸 「원래 알던 단어」로 세고 있었어요. 방금 뜻을 본 뒤라 맞히는 게 당연해서 이제는 빼요. 그래서 내 어휘 위치 숫자가 한 번 조금 내려갈 수 있어요(계산을 고쳐서 바뀐 거예요).`
+  - `밀린 복습이 많은 날엔 새 단어를 줄여요. 밀린 복습이 하루 새 단어의 4배를 넘으면 절반만, 6배를 넘으면 오늘은 복습만 권해요. 시작 창의 기본 개수도 이걸 따라요.`
+- **화면 확인** (이 워크트리에선 미리보기를 안 띄웠다):
+  - 홈 → 학습 시작 창: 밀린 복습이 적을 때 권하는 개수가 예전과 같은지.
+  - 학습 한 판 뒤 통계 「Claude 에게 학습 데이터 보내기」나 개발자 도구에서 `logs` 새 줄에 `fmt`·`sess`(복습 카드면 `r`·`s`, 예문이 있으면 `ex`)가 남는지.
+  - 고른 단어 화면 「확인 퀴즈」, 헷갈리는 철자 연습이 전처럼 되는지(답 기록에 `fmt: check`·`confuse`).
+- 합칠 때: `package.json`·`pnpm-lock.yaml` 에 `vitest` 가 더해졌다. `pnpm install` 한 번 필요.

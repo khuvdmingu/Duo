@@ -27,7 +27,7 @@ import { computeRank, type Rank } from '@/srs/rank'
 import { RankDelta } from '@/features/rank/RankScreen'
 import { autoBackup } from '@/backup/backup'
 import { IntroCard, ListeningCard, MeaningCard, SpellChoiceCard, SpellingCard, type CardResult } from './Cards'
-import { WordDetail } from './WordDetail'
+import { WordDetail, exampleKey, quizExampleKey } from './WordDetail'
 import { fitWord } from '@/lib/fitWord'
 import { labOn } from '@/fun/lab'
 import { afterAnswerStreak } from '@/fun/streakPlus'
@@ -176,6 +176,8 @@ export function Study({ onExit, onDecisions, newCount, quick }: { onExit: () => 
     }
   }
   const busy = useRef(false)
+  /** 판 번호 = 이 화면을 연 시각 (답 기록 LogRow.sess, 12/9) */
+  const sessId = useRef(Date.now())
   const rankBefore = useRef<Rank | null>(null)
   const stats = useRef({ cards: 0, correct: 0, newWords: 0, intros: 0, total: 0, known: 0, betWon: 0, betLost: 0 })
   // 도파민 모드 클라드 코치: 기능을 처음 만나는 그 자리에서 하나씩 (팩 → 카드 뒷면 → 확신 → 진행 막대)
@@ -357,8 +359,8 @@ export function Study({ onExit, onDecisions, newCount, quick }: { onExit: () => 
     const snap = await takeSnapshot(item.card.wordId)
     remember(snap)
     const prevCombo = combo.current
-    const out = await applyReview(item.card, r.grade, r.correct, r.ms, new Date(), r.confidence, r.hinted, meaningOk ? undefined : r.typed)
-    if (meaningOk) await missSpelling(item.card.wordId, answer.typed)
+    const out = await applyReview(item.card, r.grade, r.correct, r.ms, new Date(), r.confidence, r.hinted, meaningOk ? undefined : r.typed, { fmt: r.fmt, ex: r.ex, sess: sessId.current })
+    if (meaningOk) await missSpelling(item.card.wordId, answer.typed, new Date(), { fmt: 'split', ex: r.ex, sess: sessId.current })
     reward(r.correct)
     const daysNow = await recordAnswer(r.correct)
     // 실험실 「연속 기록 다시 짜기」: 오늘 10장 채움 · 30장으로 어제 되살림을 그 자리에서 알린다
@@ -679,16 +681,17 @@ function ReviewCard({ item, rate, mode, hint, quiz, onDone }: { item: Extract<Qu
     case 'meaning':
       // 단어 채우기: 예문이 있으면 DET 처럼 빈칸에 쓰기 (없으면 카드)
       if (quiz === 'fill' && item.word.examples.length > 0)
-        return <SpellingCard key={key} word={item.word} onDone={(r) => onDone({ ...r, asFill: true })} exampleIndex={ex} hint={hint} />
-      return <MeaningCard key={key} word={item.word} rate={rate} mode={mode} onDone={onDone} exampleIndex={ex} />
+        return <SpellingCard key={key} word={item.word} onDone={(r) => onDone({ ...r, asFill: true, fmt: 'fill', ex: quizExampleKey(item.word, ex) })} exampleIndex={ex} hint={hint} />
+      return <MeaningCard key={key} word={item.word} rate={rate} mode={mode} onDone={(r) => onDone({ ...r, fmt: 'card', ex: exampleKey(item.word, ex) })} exampleIndex={ex} />
     case 'spelling':
       // 철자 카드 첫 단계는 맞는 철자 고르기, 한 번 맞힐 때까지 (처음 틀리면 기억이 1일 아래로 남는다), 그다음부터 직접 쓰기
-      if (item.card.fsrs.reps === 0 || (item.card.fsrs.lapses === 0 && item.card.fsrs.stability < 1)) return <SpellChoiceCard key={key} word={item.word} onDone={onDone} exampleIndex={ex} hint={hint} />
-      return <SpellingCard key={key} word={item.word} onDone={onDone} exampleIndex={ex} hint={hint} />
+      if (item.card.fsrs.reps === 0 || (item.card.fsrs.lapses === 0 && item.card.fsrs.stability < 1))
+        return <SpellChoiceCard key={key} word={item.word} onDone={(r) => onDone({ ...r, fmt: 'choice', ex: quizExampleKey(item.word, ex) })} exampleIndex={ex} hint={hint} />
+      return <SpellingCard key={key} word={item.word} onDone={(r) => onDone({ ...r, fmt: 'type', ex: quizExampleKey(item.word, ex) })} exampleIndex={ex} hint={hint} />
     case 'listening':
-      return <ListeningCard key={key} word={item.word} rate={rate} onDone={onDone} />
+      return <ListeningCard key={key} word={item.word} rate={rate} onDone={(r) => onDone({ ...r, fmt: 'listen' })} />
     case 'sense':
-      return <MeaningCard key={key} word={item.word} rate={rate} mode={mode} onDone={onDone} sense={item.card.sense ?? 0} />
+      return <MeaningCard key={key} word={item.word} rate={rate} mode={mode} onDone={(r) => onDone({ ...r, fmt: 'card' })} sense={item.card.sense ?? 0} />
   }
 }
 

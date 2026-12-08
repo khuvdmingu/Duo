@@ -137,7 +137,27 @@ export interface LogRow {
   overdue?: boolean
   /** 입력형 카드에서 틀렸을 때 내가 쓴 답 (자주 틀리는 철자 보기) */
   typed?: string
+  /*
+   * 12/9 (D6): 간격 반복을 내 기록에 맞추고 「목표 기억률 대 실제」를 견주려고 더 남긴다. 그 전 기록에는 없다.
+   */
+  /** 답하기 직전 FSRS 가 예측한 기억률 0~1 (처음 보는 카드는 없음) */
+  r?: number
+  /** 답하기 직전 기억 안정도(일) (처음 보는 카드는 없음) */
+  s?: number
+  /** 낸 꼴 — 같은 카드도 꼴에 따라 어렵기가 다르다 */
+  fmt?: LogFormat
+  /** 보여 준 예문: e2 = examples[2], q0 = quiz[0] (예문이 없으면 없음) */
+  ex?: string
+  /** 판 번호 = 학습 화면을 연 시각(ms). 같은 판의 답은 같은 값 (예전엔 20분 틈으로 추정) */
+  sess?: number
 }
+
+/**
+ * 답 기록의 낸 꼴: card = 뜻 카드(뒤집기·슬라이더) · fill = 뜻 카드를 단어 채우기로 · choice = 맞는 철자 고르기 ·
+ * type = 빈칸 문장에 쓰기 · listen = 듣고 쓰기 · check = 「알아요」 확인 4지선다 · split = 단어 채우기에서 뜻은 알고 철자만 틀림 ·
+ * confuse = 헷갈리는 철자 구분 연습
+ */
+export type LogFormat = 'card' | 'fill' | 'choice' | 'type' | 'listen' | 'check' | 'split' | 'confuse'
 
 export interface Settings {
   examDate: string // YYYY-MM-DD
