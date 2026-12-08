@@ -1,4 +1,5 @@
 import { getKV, setKV } from '@/db/db'
+import { labOn } from '@/fun/lab'
 
 /*
  * 리텐션 기록: 하루 기록, 연속 학습일(스트릭), 최고 기록.
@@ -9,6 +10,22 @@ export interface DayRec {
   correct: number
   newWords: number
   done: boolean
+  /** 실험실 「연속 기록 다시 짜기」(12/8): 다음 날 30장으로 되살린 날 · 쉬는 날 카드로 막은 날 */
+  repaired?: boolean
+  frozen?: boolean
+}
+
+/** 실험실 「연속 기록 다시 짜기」: 이만큼 풀면 그날 연속이 이어진다 */
+export const KEEP_CARDS = 10
+
+/**
+ * 연속 학습에 드는 날. 기본은 그날 학습을 끝까지 한 날(done).
+ * 실험실을 켜면 카드 10장만 풀어도 들고, 되살린 날·쉬는 날 카드로 막은 날도 든다
+ */
+export function keptDay(r: DayRec | undefined): boolean {
+  if (!r) return false
+  if (r.done) return true
+  return labOn('streak') && (r.cards >= KEEP_CARDS || !!r.repaired || !!r.frozen)
 }
 
 export type DayMap = Record<string, DayRec>
@@ -76,9 +93,9 @@ export async function markTodayDone(): Promise<{ streak: number; best: number; f
 
 /** 오늘까지(오늘 안 했으면 어제까지) 이어진 연속 학습일 */
 export function streakOf(days: DayMap, today = new Date()): number {
-  let d = days[dayKey(today)]?.done ? today : addDays(today, -1)
+  let d = keptDay(days[dayKey(today)]) ? today : addDays(today, -1)
   let n = 0
-  while (days[dayKey(d)]?.done) {
+  while (keptDay(days[dayKey(d)])) {
     n++
     d = addDays(d, -1)
   }

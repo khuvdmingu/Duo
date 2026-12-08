@@ -1,0 +1,61 @@
+import { Target } from 'lucide-react'
+import { getKV, setKV } from '@/db/db'
+import { cn } from '@/lib/utils'
+
+/*
+ * 실험실 「확신 걸기」(12/8). 근거: 리서치-2026-12-08.md 카드게임 표(마블 스냅 「스냅」) + 과잉수정 효과
+ * (Butterfield & Metcalfe 2001: 확신하고 틀린 답은 정답을 보여 주면 오히려 더 잘 고쳐진다).
+ * - 복습 카드를 건드리기 전에만 건다 (뜻 카드는 뒤집은 뒤 걸면 의미가 없으니, 카드를 누르는 순간 잠근다)
+ * - 맞히면 이번 판 점수 두 배, 틀리면 정답을 크게 다시 보여 주고 그 단어를 「확신하고 틀린 카드」로 남긴다
+ * - 기록: KV bets (최근 500번) → 끝 화면에 「확신했을 때 정답률」
+ */
+export interface BetRec {
+  at: number
+  wordId: string
+  ok: boolean
+}
+
+export async function recordBet(wordId: string, ok: boolean) {
+  const all = await getKV<BetRec[]>('bets', [])
+  all.push({ at: Date.now(), wordId, ok })
+  await setKV('bets', all.slice(-500))
+  const miss = await getKV<Record<string, number>>('betMiss', {})
+  if (!ok) miss[wordId] = Date.now()
+  else delete miss[wordId]
+  await setKV('betMiss', miss)
+}
+
+/** 확신하고 틀린 단어가 나중에 (걸지 않고) 맞으면 표시를 지운다 */
+export async function clearBetMiss(wordId: string) {
+  const miss = await getKV<Record<string, number>>('betMiss', {})
+  if (!(wordId in miss)) return
+  delete miss[wordId]
+  await setKV('betMiss', miss)
+}
+
+/** 최근 n번 걸었을 때 정답률 (보정: 내 확신이 얼마나 맞는지) */
+export async function betAccuracy(n = 50): Promise<{ n: number; ok: number } | null> {
+  const all = (await getKV<BetRec[]>('bets', [])).slice(-n)
+  if (all.length < 5) return null
+  return { n: all.length, ok: all.filter((b) => b.ok).length }
+}
+
+/** 카드 위 오른쪽 「확신 걸기」 단추 */
+export function BetChip({ on, locked, onToggle }: { on: boolean; locked: boolean; onToggle: () => void }) {
+  return (
+    <button
+      onClick={onToggle}
+      disabled={locked}
+      data-coach="bet-chip"
+      aria-pressed={on}
+      className={cn(
+        'flex shrink-0 items-center gap-1 rounded-full border px-3 py-1 text-[12px] font-bold transition-colors',
+        on ? 'border-warning bg-warning text-background' : 'text-muted-foreground',
+        locked && !on && 'opacity-35',
+      )}
+    >
+      <Target className="size-3.5" aria-hidden />
+      {on ? '확신 ×2 걸었어요' : locked ? '확신 걸기 (답 보기 전만)' : '확신 걸기'}
+    </button>
+  )
+}

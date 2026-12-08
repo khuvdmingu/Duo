@@ -21,7 +21,14 @@ import { cn, daysUntil, startOfToday } from '@/lib/utils'
 import { computeGoal, dailyNewTarget, type GoalProgress } from '@/srs/progress'
 import { bulkWatch, reopenBulkLevel, screenable, type BulkWatch } from '@/features/check/yesno'
 import { dueCount, getSettings, introducedToday, reviewCap } from '@/srs/session'
-import { addDays, dayKey, getDays, streakOf, type DayMap } from '@/srs/streak'
+import { addDays, dayKey, getDays, keptDay, streakOf, type DayMap } from '@/srs/streak'
+import { labOn } from '@/fun/lab'
+import { settleStreakPlus, type StreakPlusState } from '@/fun/streakPlus'
+import { StreakPlusPanel } from '@/fun/StreakPlusPanel'
+import { HEAD_START } from '@/fun/LabProgress'
+import { dexSummary } from '@/fun/dex'
+import { ClawdActor, Coach, useCoach } from '@/fun/Coach'
+import { COACH } from '@/fun/coachScripts'
 import { scheduleSlotReminders } from '@/native/reminder'
 import { updateWidget } from '@/native/widget'
 import { SOURCE_LABEL, getListenPrefs, getPhase, phaseLeft, plannedCount, syncFromPlayer, syncFromWidget, type ListenSource } from '@/features/listen/listenPlan'
@@ -37,7 +44,7 @@ import { AttendanceSheet, UpdatesSheet, checkAttendance, hasUnseenChanges, type 
 import { nextReading, readingProgress } from '@/features/reading/ReadingScreen'
 import { READINGS, type Reading } from '@/data/readings'
 
-export type Screen = 'home' | 'study' | 'placement' | 'screening' | 'add' | 'settings' | 'stats' | 'words' | 'decisions' | 'rank' | 'listen' | 'reading' | 'guide' | 'confuse' | 'translate'
+export type Screen = 'home' | 'study' | 'placement' | 'screening' | 'add' | 'settings' | 'stats' | 'words' | 'decisions' | 'rank' | 'listen' | 'reading' | 'guide' | 'confuse' | 'translate' | 'dex' | 'lab'
 
 interface HomeData {
   s: Settings
@@ -65,6 +72,12 @@ interface HomeData {
   rank: Rank
   /** 오늘 읽을 지문과 읽은 수 */
   reading: { next: Reading; read: number }
+  /** 실험실 「연속 기록 다시 짜기」를 켰을 때: 되살리기·이번 주 걸기·쉬는 날 카드 */
+  sp: StreakPlusState | null
+  /** 실험실 「단어 카드 도감」: 모은 카드·바랜 카드 수 */
+  dex: { total: number; faded: number } | null
+  /** 도파민 모드를 아직 하나도 안 켰고 안내를 닫지 않았다 → 홈에 한 번 알린다 */
+  labNudge: boolean
 }
 
 export function Home({ go, onStudy, onQuick }: { go: (s: Screen) => void; onStudy: (newCount: number) => void; onQuick: () => void }) {
@@ -80,6 +93,8 @@ export function Home({ go, onStudy, onQuick }: { go: (s: Screen) => void; onStud
   const [sw, setSw] = useState<StageWeather | null>(null)
   const [packAsk, setPackAsk] = useState(false)
   const [plant, setPlant] = useState<PlantView | null>(null)
+  // 도파민 모드 「연속 기록 다시 짜기」를 켠 뒤 처음 홈에 오면 클라드가 알려 준다 (출석 도장이 먼저)
+  const [streakCoach, closeStreakCoach] = useCoach('streak', !!d?.sp && !att)
   // 무대 위 캐릭터 대사: 6초마다 다음 말, 무대를 누르면 바로 다음 말
   const [sayAt, setSayAt] = useState(0)
   // 홈에 올 때마다 맨 위 한마디(「키위도 졸린데 딱 10분만」 같은)를 다르게
@@ -105,6 +120,10 @@ export function Home({ go, onStudy, onQuick }: { go: (s: Screen) => void; onStud
   useEffect(() => {
     ;(async () => {
       const s = await getSettings()
+      // 실험실: 지난 걸기 정리·빠진 날 막기를 먼저 (아래 getDays 가 바뀐 기록을 읽게)
+      const sp = labOn('streak', s) ? await settleStreakPlus() : null
+      const dex = labOn('dex', s) ? await dexSummary() : null
+      const labNudge = !Object.values(s.lab ?? {}).some(Boolean) && !(await getKV<boolean>('labNudgeDismissed', false))
       const [goal, due, newToday, nt, days, best, placements] = await Promise.all([
         computeGoal(s),
         dueCount(),
@@ -140,7 +159,7 @@ export function Home({ go, onStudy, onQuick }: { go: (s: Screen) => void; onStud
       // 「괜찮아요」로 넘긴 수준은 확인이 8개 더 쌓일 때까지 다시 묻지 않는다
       const dismissed = await getKV<Record<string, number>>('bulkWatchDismiss', {})
       const watch = (await bulkWatch()).filter((x) => x.checked >= (dismissed[x.level] ?? 0) + 8)
-      setD({ s, goal, due, newToday, newTarget: nt.value, tooMuch: nt.tooMuch, days, best, lastPlacement: placements.at(-1) ?? null, backupDays, picked, unscreened, mine, overdue, slotFit, rank, reading, watch })
+      setD({ s, goal, due, newToday, newTarget: nt.value, tooMuch: nt.tooMuch, days, best, lastPlacement: placements.at(-1) ?? null, backupDays, picked, unscreened, mine, overdue, slotFit, rank, reading, watch, sp, dex, labNudge })
       // 하루 처음이면 출석 도장, 새 업데이트 소식이 있으면 종에 점
       void checkAttendance(days).then((a) => a && setAtt(a))
       void hasUnseenChanges().then(setUnseen)
@@ -228,7 +247,9 @@ export function Home({ go, onStudy, onQuick }: { go: (s: Screen) => void; onStud
   const streak = streakOf(d.days)
   const newLeft = Math.max(0, d.newTarget - d.newToday)
   const planned = (today?.cards ?? 0) + d.due + newLeft * 2
-  const todayRatio = doneToday ? 1 : planned ? (today?.cards ?? 0) / planned : 0
+  // 실험실 「진행 막대 미리 칠하기」: 오늘 링도 몸풀기 두 칸을 칠한 채 시작
+  const head = labOn('progress', d.s) ? HEAD_START : 0
+  const todayRatio = doneToday ? 1 : planned ? ((today?.cards ?? 0) + head) / (planned + head) : 0
   const goalRatio = d.goal.target ? d.goal.known / d.goal.target : 0
   const goalMonth = new Date(d.s.goalDate + 'T00:00:00')
   const quote = quoteNow()
@@ -422,6 +443,43 @@ export function Home({ go, onStudy, onQuick }: { go: (s: Screen) => void; onStud
         ))}
         {!d.s.hideRank && <RankCard rank={d.rank} onOpen={() => go('rank')} onMeasure={() => go('placement')} />}
 
+        {/* 도파민 모드 안내 (한 번): 클라드가 손짓 → 설정의 도파민 모드로 바로 */}
+        {d.labNudge && (
+          <div className="flex flex-col gap-3 rounded-2xl border-2 border-warning/50 bg-warning/5 px-4 py-3">
+            <div className="flex items-end gap-3">
+              <ClawdActor move="wave" px={4} className="shrink-0" />
+              <span className="flex flex-col gap-1 pb-1">
+                <span className="text-[15px] font-bold">⚡ 도파민 모드가 생겼어요</span>
+                <span className="text-[13px] leading-5 break-keep text-muted-foreground">카드 팩 찢기, 확신 걸기, 단어 도감… 공부를 게임처럼! 제가 하나씩 알려 줄게요.</span>
+              </span>
+            </div>
+            <div className="grid grid-cols-2 gap-2">
+              <Button
+                variant="outline"
+                onClick={async () => {
+                  await setKV('labNudgeDismissed', true)
+                  setD((v) => (v ? { ...v, labNudge: false } : v))
+                }}
+              >
+                나중에
+              </Button>
+              <Button onClick={() => go('lab')}>구경하기</Button>
+            </div>
+          </div>
+        )}
+
+        {/* 실험실 「단어 카드 도감」: 바랜 카드가 있으면 닦자고 */}
+        {d.dex && (
+          <button onClick={() => go('dex')} className="flex items-center gap-3 rounded-lg border bg-card px-4 py-4 text-left active:scale-[0.99]">
+            <Emoji name="gem-stone" className="size-12" />
+            <span className="flex flex-1 flex-col gap-1">
+              <span className="text-[13px] text-muted-foreground">단어 카드 도감 · 모은 카드 {d.dex.total}장</span>
+              <span className="text-[15px] leading-6 font-semibold break-keep">{d.dex.faded ? `빛이 바랜 카드 ${d.dex.faded}장, 닦아 줄까요?` : d.dex.total ? '모든 카드가 반짝여요 ✨' : '단어를 배우면 카드가 모여요'}</span>
+            </span>
+            <ChevronRight className="size-5 text-muted-foreground" />
+          </button>
+        )}
+
         {/* 재미있는 지문: 한 줄 미끼로 끌어들인다 */}
         <button onClick={() => go('reading')} className="flex items-center gap-3 rounded-lg border bg-card px-4 py-4 text-left active:scale-[0.99]">
           <Emoji name="open-book" className="size-12" />
@@ -451,7 +509,8 @@ export function Home({ go, onStudy, onQuick }: { go: (s: Screen) => void; onStud
                 void setKV('settings', s)
               }}
             />
-            <StreakGrid days={d.days} />
+            {d.sp && <StreakPlusPanel sp={d.sp} onChange={(sp) => setD({ ...d, sp })} />}
+            <StreakGrid days={d.days} plus={!!d.sp} />
           </CardContent>
         </Card>
 
@@ -531,6 +590,7 @@ export function Home({ go, onStudy, onQuick }: { go: (s: Screen) => void; onStud
           </Button>
         </div>
       </div>
+      {streakCoach && !starting && <Coach steps={COACH.streak} onDone={closeStreakCoach} />}
       {att && !starting && <AttendanceSheet att={att} streak={streak} onClose={() => setAtt(null)} />}
       {news && (
         <UpdatesSheet
@@ -698,7 +758,7 @@ function Ring({ value, done }: { value: number; done: boolean }) {
 /** 그날까지 이어진 연속 학습 일수 (끝낸 날만) */
 function runOn(days: DayMap, d: Date): number {
   let n = 0
-  while (days[dayKey(d)]?.done) {
+  while (keptDay(days[dayKey(d)])) {
     n++
     d = addDays(d, -1)
   }
@@ -712,7 +772,7 @@ const isMilestone = (n: number) => n > 0 && (n % 7 === 0 || n === 30 || n === 50
  * 최근 4주 학습 기록 (일~토). 칸마다 3D 아이콘:
  * 끝낸 날 🔥 · 7일마다(이정표) 🏆 · 조금 한 날 🌱 · 오늘 아직 🎯(흐리게). 안 한 날은 빈칸 (꾸짖지 않음)
  */
-function StreakGrid({ days }: { days: DayMap }) {
+function StreakGrid({ days, plus = false }: { days: DayMap; plus?: boolean }) {
   const today = new Date()
   const end = addDays(today, 6 - today.getDay())
   const cells = Array.from({ length: 28 }, (_, i) => addDays(end, i - 27))
@@ -728,9 +788,13 @@ function StreakGrid({ days }: { days: DayMap }) {
           const rec = days[dayKey(d)]
           const future = d > today && dayKey(d) !== dayKey(today)
           const isToday = dayKey(d) === dayKey(today)
+          // 실험실(plus): 10장 넘긴 날·되살린 날도 이어진 날 🔥, 다 끝낸 날은 ✓ 표시, 쉬는 날 카드로 막은 날은 ❄
+          const kept = keptDay(rec)
           const icon = future
             ? null
-            : rec?.done
+            : plus && rec?.frozen && !rec.cards
+              ? 'freeze'
+              : kept
               ? isMilestone(runOn(days, d))
                 ? 'trophy'
                 : 'fire'
@@ -745,23 +809,37 @@ function StreakGrid({ days }: { days: DayMap }) {
               title={dayKey(d)}
               className={cn(
                 'relative flex h-10 items-center justify-center rounded-md',
-                future ? 'bg-transparent' : rec?.done ? 'bg-warning/25' : rec?.cards ? 'bg-warning/10' : 'bg-muted',
+                future ? 'bg-transparent' : icon === 'freeze' ? 'bg-sky-500/15' : kept ? 'bg-warning/25' : rec?.cards ? 'bg-warning/10' : 'bg-muted',
                 isToday && 'ring-2 ring-foreground/60',
               )}
             >
-              {icon ? (
+              {icon === 'freeze' ? (
+                <Snowflake className="size-5 text-sky-500" aria-label="쉬는 날 카드" />
+              ) : icon ? (
                 <Emoji name={icon} className={cn('size-6', icon === 'bullseye' && 'opacity-40')} />
               ) : (
                 !future && <span className="text-[10px] text-muted-foreground/50 tabular-nums">{d.getDate()}</span>
               )}
+              {plus && rec?.done && <span className="absolute -top-1 -right-1 flex size-4 items-center justify-center rounded-full bg-success text-[10px] font-bold text-background">✓</span>}
+              {plus && rec?.repaired && !rec.done && <span className="absolute -top-1 -right-1 text-[11px]">🔧</span>}
             </span>
           )
         })}
       </div>
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-muted-foreground">
         <span className="flex items-center gap-1">
-          <Emoji name="fire" className="size-3.5" /> 끝낸 날
+          <Emoji name="fire" className="size-3.5" /> {plus ? '이어진 날(10장)' : '끝낸 날'}
         </span>
+        {plus && (
+          <>
+            <span className="flex items-center gap-1">
+              <span className="flex size-3.5 items-center justify-center rounded-full bg-success text-[9px] font-bold text-background">✓</span> 다 끝낸 날
+            </span>
+            <span className="flex items-center gap-1">
+              <Snowflake className="size-3.5 text-sky-500" /> 쉬는 날 카드
+            </span>
+          </>
+        )}
         <span className="flex items-center gap-1">
           <Emoji name="trophy" className="size-3.5" /> 7일마다
         </span>

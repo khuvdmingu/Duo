@@ -1,0 +1,41 @@
+/* 실험실 재미 UX (12/8, src/fun/*) 전용 움직임. index.css 와 따로 둬서 합칠 때 겹치지 않게 */
+
+/* 반짝이 카드: 빛 띠가 비스듬히 지나간다 */
+/* 위치(relative·absolute)는 쓰는 쪽 클래스로 정한다 (여기서 정하면 absolute 를 덮어씀) */
+.lab-shine {
+  overflow: hidden;
+}
+.lab-shine::after {
+  content: '';
+  position: absolute;
+  inset: -40%;
+  background: linear-gradient(115deg, transparent 35%, rgb(255 255 255 / 0.55) 48%, transparent 60%);
+  animation: lab-shimmer 2.4s ease-in-out infinite;
+  pointer-events: none;
+}
+@keyframes lab-shimmer {
+  0% { translate: -60% 0; }
+  60%, 100% { translate: 60% 0; }
+}
+
+/* 카드 뒤집기 */
+.lab-flip-out { animation: lab-flip-out 280ms ease-in both; }
+@keyframes lab-flip-out { from { rotate: y 0deg; scale: 1; } to { rotate: y 90deg; scale: 0.96; } }
+.lab-flip-in { animation: lab-flip-in 300ms cubic-bezier(.2,.8,.2,1) both; }
+@keyframes lab-flip-in { from { rotate: y -90deg; scale: 0.96; } to { rotate: y 0deg; scale: 1; } }
+
+/* 팩 윗부분이 찢겨 날아간다 */
+.lab-tear-off { animation: lab-tear-off 520ms cubic-bezier(.3,.6,.4,1) both; }
+@keyframes lab-tear-off { to { translate: 120% -60%; rotate: 24deg; opacity: 0; } }
+
+/* 팩에서 카드가 부채꼴로 나온다 */
+.lab-fan-in { animation: lab-fan-in 420ms cubic-bezier(.2,.8,.2,1) both; }
+@keyframes lab-fan-in { from { translate: 0 40px; opacity: 0; } to { translate: 0 0; opacity: 1; } }
+
+/* 도감: 빛이 바랜 카드 */
+.lab-faded { filter: grayscale(0.85) sepia(0.25) brightness(0.92); opacity: 0.7; }
+
+@media (prefers-reduced-motion: reduce) {
+  .lab-shine::after { animation: none; }
+  .lab-flip-out, .lab-flip-in, .lab-tear-off, .lab-fan-in { animation-duration: 1ms; }
+}
