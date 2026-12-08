@@ -81,12 +81,18 @@ export function PackOpen({ words, rarity, onDone }: { words: Word[]; rarity: Rec
             <div className="absolute inset-0">
               {words.slice(0, 10).map((w, i, arr) => {
                 const mid = (arr.length - 1) / 2
+                // 바깥 칸이 부채꼴 자리·기울기, 안쪽 칸이 올라오는 움직임 (같은 칸에 두면 움직임이 자리를 덮어씀)
                 return (
                   <div
                     key={w.id}
-                    className={cn('lab-fan-in absolute top-8 left-1/2 h-44 w-28 rounded-xl border-2 border-background shadow-lg', RARITY[rarity[w.id]].back, rarity[w.id] !== 'plain' && 'lab-shine')}
-                    style={{ translate: `calc(-50% + ${(i - mid) * 12}px) ${Math.abs(i - mid) * 3}px`, rotate: `${(i - mid) * 5}deg`, animationDelay: `${i * 45}ms`, zIndex: i }}
-                  />
+                    className="absolute top-8 left-1/2 h-44 w-28 origin-bottom"
+                    style={{ transform: `translateX(calc(-50% + ${(i - mid) * 14}px)) translateY(${Math.abs(i - mid) * 4}px) rotate(${(i - mid) * 6}deg)`, zIndex: i }}
+                  >
+                    <div
+                      className={cn('lab-fan-in relative size-full rounded-xl border-2 border-background shadow-lg', RARITY[rarity[w.id]].back, rarity[w.id] !== 'plain' && 'lab-shine')}
+                      style={{ animationDelay: `${i * 45}ms` }}
+                    />
+                  </div>
                 )
               })}
             </div>
@@ -145,6 +151,8 @@ export function PackOpen({ words, rarity, onDone }: { words: Word[]; rarity: Rec
 export function PackCardBack({ word, rarity, index, count, onFlip }: { word: Word; rarity: Rarity; index: number; count: number; onFlip: () => void }) {
   const [flipping, setFlipping] = useState(false)
   const R = RARITY[rarity]
+  // 보통 카드(어두운 바탕)는 칩을 밝게, 반짝이(밝은 바탕)는 어둡게
+  const chip = cn('rounded-full px-3 py-1 text-[13px] font-semibold', rarity === 'plain' ? 'bg-foreground/10' : 'bg-black/10')
   const flip = () => {
     if (flipping) return
     setFlipping(true)
@@ -158,26 +166,29 @@ export function PackCardBack({ word, rarity, index, count, onFlip }: { word: Wor
           onClick={flip}
           aria-label={`${R.name} 뒤집기`}
           className={cn(
-            'card-in flex flex-1 flex-col items-center justify-center gap-4 rounded-2xl border p-6 shadow-[0_8px_32px_rgba(0,0,0,0.35)]',
+            // 학습 화면 글은 왼쪽 정렬 (새 단어 카드와 같은 자리에 같은 순서로)
+            'card-in relative flex flex-1 flex-col items-start justify-between gap-4 rounded-2xl border p-5 text-left shadow-[0_8px_32px_rgba(0,0,0,0.35)]',
             R.back,
             rarity !== 'plain' && 'lab-shine',
             flipping && 'lab-flip-out',
           )}
         >
-          <span className="text-[13px] font-semibold opacity-75">
+          <span className="text-sm font-semibold opacity-75">
             {index}/{count} · {R.name}
           </span>
-          <span className="text-7xl font-black opacity-80">?</span>
-          <span className="flex flex-wrap justify-center gap-2">
-            {word.level && <span className="rounded-full bg-black/10 px-3 py-1 text-[13px] font-bold">{word.level}</span>}
-            {(word.posList?.length ? word.posList : [word.pos]).slice(0, 2).map((p) => (
-              <span key={p} className="rounded-full bg-black/10 px-3 py-1 text-[13px] font-semibold">
-                {POS_KO[p] ?? p}
-              </span>
-            ))}
-            <span className="rounded-full bg-black/10 px-3 py-1 text-[13px] font-semibold">{topicOf(word)}</span>
+          <span className="flex flex-col items-start gap-4">
+            <span className="text-8xl leading-none font-black opacity-80">?</span>
+            <span className="flex flex-wrap gap-2">
+              {word.level && <span className={cn(chip, 'font-bold')}>{word.level}</span>}
+              {(word.posList?.length ? word.posList : [word.pos]).slice(0, 2).map((p) => (
+                <span key={p} className={chip}>
+                  {POS_KO[p] ?? p}
+                </span>
+              ))}
+              <span className={chip}>{topicOf(word)}</span>
+            </span>
           </span>
-          <span className="text-[15px] font-semibold">무슨 단어일까요?</span>
+          <span className="pb-2 text-sm opacity-80">무슨 단어일까요? 짐작해 보고 눌러서 뒤집어요</span>
         </button>
       </div>
       <div className="action-bar">
@@ -194,7 +205,7 @@ export function RarityLine({ rarity }: { rarity: Rarity }) {
   if (rarity === 'plain') return null
   return (
     <div className="px-5 pt-1">
-      <span className={cn('lab-shine inline-flex items-center gap-1 rounded-full px-3 py-0.5 text-[12px] font-bold', RARITY[rarity].chip)}>✨ {RARITY[rarity].name}</span>
+      <span className={cn('lab-shine relative inline-flex items-center gap-1 rounded-full px-3 py-0.5 text-[12px] font-bold', RARITY[rarity].chip)}>✨ {RARITY[rarity].name}</span>
     </div>
   )
 }

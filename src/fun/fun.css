@@ -1,8 +1,8 @@
 /* 실험실 재미 UX (12/8, src/fun/*) 전용 움직임. index.css 와 따로 둬서 합칠 때 겹치지 않게 */
 
 /* 반짝이 카드: 빛 띠가 비스듬히 지나간다 */
+/* 위치(relative·absolute)는 쓰는 쪽 클래스로 정한다 (여기서 정하면 absolute 를 덮어씀) */
 .lab-shine {
-  position: relative;
   overflow: hidden;
 }
 .lab-shine::after {
