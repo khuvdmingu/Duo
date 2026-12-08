@@ -2,7 +2,7 @@ import { Capacitor } from '@capacitor/core'
 import { Directory, Encoding, Filesystem } from '@capacitor/filesystem'
 import { Share } from '@capacitor/share'
 import Dexie from 'dexie'
-import { db, getKV, setKV, type KV } from '@/db/db'
+import { db, getKV, MIGRATIONS, setKV, type KV } from '@/db/db'
 import type { CardRow, FilterBatch, LogRow, Word } from '@/data/types'
 
 /*
@@ -88,6 +88,8 @@ export function validate(raw: unknown): BackupFile {
     cards: x.cards!,
     logs: x.logs!,
     kv: x.kv!,
+    // 12/9: 빠른 거르기 기록도 넘긴다 (전엔 여기서 빠져 파일로 복원하면 사라졌다 — 백업 왕복 시험에서 찾음)
+    ...(Array.isArray(x.batches) ? { batches: x.batches } : {}),
   }
 }
 
@@ -122,6 +124,9 @@ export async function restore(b: BackupFile): Promise<void> {
     if (b.batches?.length) await db.batches.bulkAdd(b.batches)
   })
   await setKV('lastRestoreAt', Date.now())
+  // 옛 백업(지금 규칙 전)을 되돌려도 지금 규칙으로 다시 옮기게 옮기기 단계를 모두 걸어 둔다.
+  // 부른 쪽이 runDataMigrations 를 돌린다 (src/db/migrate.ts, 단계는 몇 번 돌려도 같다)
+  await setKV('pendingMigrations', [...MIGRATIONS])
 }
 
 /* ---------------- 자동 백업 ---------------- */
@@ -137,12 +142,13 @@ class WebBackupDB extends Dexie {
 let webDb: WebBackupDB | null = null
 const wdb = () => (webDb ??= new WebBackupDB())
 
-export type AutoReason = 'daily' | 'session' | 'before-restore' | 'before-reset'
+export type AutoReason = 'daily' | 'session' | 'before-restore' | 'before-reset' | 'before-migrate'
 
-export async function autoBackup(reason: AutoReason = 'session'): Promise<void> {
+/** 자동 백업. 저장했거나 저장할 기록이 없으면 true, 실패하면 false (폰 기록 옮기기는 false 면 멈춘다) */
+export async function autoBackup(reason: AutoReason = 'session'): Promise<boolean> {
   try {
     const b = await snapshot()
-    if (!b.logs.length && !b.words.some((w) => w.status === 'learning' || w.status === 'known')) return // 아직 학습 기록이 없으면 건너뜀
+    if (!b.logs.length && !b.words.some((w) => w.status === 'learning' || w.status === 'known')) return true // 아직 학습 기록이 없으면 건너뜀
     const data = JSON.stringify(b)
     const name = reason.startsWith('before-') ? `duo-${reason}-${stampTime()}.json` : `duo-auto-${stamp()}.json`
     if (native()) {
@@ -159,9 +165,11 @@ export async function autoBackup(reason: AutoReason = 'session'): Promise<void> 
       await wdb().snaps.bulkDelete(extra.map((s) => s.id))
     }
     await setKV('lastAutoBackupAt', Date.now())
+    return true
   } catch (e) {
     console.warn('자동 백업 실패', e)
     await setKV('lastAutoBackupError', String(e))
+    return false
   }
 }
 

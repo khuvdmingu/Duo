@@ -1,4 +1,4 @@
-import { DefaultScheduler, Rating } from 'ts-fsrs'
+import { DefaultScheduler, Rating, State } from 'ts-fsrs'
 
 /**
  * FSRS 간격 반복 스케줄러 (ts-fsrs v6, FSRS-7 모델).
@@ -17,7 +17,7 @@ export type Scheduler = Awaited<typeof schedulerPromise>
 export type SchedCard = ReturnType<Scheduler['newCard']>
 export type Grade = typeof Rating.Again | typeof Rating.Hard | typeof Rating.Good | typeof Rating.Easy
 
-export { Rating }
+export { Rating, State }
 
 /** 이 시각에 떠올릴 확률 (FSRS 가 예측한 기억률 0~1). 처음 보는 카드는 0 */
 export function recallAt(s: Scheduler, c: SchedCard, now: number | Date = Date.now()): number {

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { ensureOxford, ensureSeed } from '@/data/load'
 import { autoBackupIfDue, requestPersistentStorage } from '@/backup/backup'
+import { runDataMigrations } from '@/db/migrate'
 import { AddWord } from '@/features/add/AddWord'
 import { CheckScreen } from '@/features/check/CheckScreen'
 import { Home, type Screen } from '@/features/home/Home'
@@ -65,7 +66,8 @@ export default function App() {
   }, [ready])
 
   useEffect(() => {
-    void ensureSeed().then(ensureOxford).then(() => {
+    // 폰 기록 옮기기(있으면 자동 백업을 먼저 하고)는 화면을 그리기 전에 (src/db/migrate.ts)
+    void ensureSeed().then(ensureOxford).then(() => runDataMigrations().catch((e) => console.warn('기록 옮기기 실패', e))).then(() => {
       setReady(true)
       // 발음 음성·소리 끄기 설정을 처음에 적용
       void getSettings().then(applyAudioSettings)

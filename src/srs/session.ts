@@ -5,6 +5,7 @@ import { startOfToday } from '@/lib/utils'
 import { Rating, recallAt, reviveCard, schedulerPromise, type Grade } from './scheduler'
 import { dailyNewTarget } from './progress'
 import { newWordLevels, studyLevelOfGrade } from './grades'
+import { graduateCard, keepsSkillsLocked } from './graduate'
 
 /*
  * 하루 학습 순서 (근거는 README 「학습 방식」 참고)
@@ -355,21 +356,24 @@ export async function applyReview(
   const known = before.reps > 0 && !!before.lastReviewAt
   const pre = known ? { r: Math.round(recallAt(sched, before, now) * 1000) / 1000, s: Math.round(before.stability * 100) / 100 } : {}
   const res = sched.review({ card: before, grade, now })
-  const next: CardRow = { ...card, fsrs: res.card, due: res.card.dueAt.getTime() }
+  let next: CardRow = { ...card, fsrs: res.card, due: res.card.dueAt.getTime() }
   let unlockedNow = false
 
   await db.transaction('rw', db.cards, db.logs, db.words, async () => {
+    const w = card.skill === 'meaning' ? await db.words.get(card.wordId) : undefined
+    // 「알아요」로 뺀 단어를 확인에서 맞힘 → 졸업: 다음 확인은 33일 뒤 (12/9 B3, srs/graduate.ts)
+    if (w?.decision?.kind === 'known' && !w.decision.check && w.status === 'known' && grade !== Rating.Again) next = graduateCard(next, now)
     await db.cards.put(next)
     await db.logs.add({ cardId: card.id, wordId: card.wordId, skill: card.skill, at: now.getTime(), rating: grade, correct, ms, confidence, ...(hint ? { hint } : {}), ...(overdue ? { overdue } : {}), ...(!correct && typed ? { typed } : {}), ...pre, ...meta })
     // 「알아요」로 뺀 단어: 뜻 카드 첫 복습이 곧 「진짜 아는지」 확인 → 결과를 남기고, 틀리면 다시 배우는 단어로
-    if (card.skill === 'meaning') {
-      const w = await db.words.get(card.wordId)
+    if (w) {
       const patch: Partial<Word> = {}
-      if (w?.decision?.kind === 'known' && !w.decision.check) patch.decision = { ...w.decision, check: { at: now.getTime(), ok: grade !== Rating.Again } }
-      if (grade === Rating.Again && w?.status === 'known') Object.assign(patch, { status: 'learning', introducedAt: now.getTime() })
-      if (w && Object.keys(patch).length) await db.words.update(w.id, patch)
+      if (w.decision?.kind === 'known' && !w.decision.check) patch.decision = { ...w.decision, check: { at: now.getTime(), ok: grade !== Rating.Again } }
+      if (grade === Rating.Again && w.status === 'known') Object.assign(patch, { status: 'learning', introducedAt: now.getTime() })
+      if (Object.keys(patch).length) await db.words.update(w.id, patch)
     }
-    if (card.skill === 'meaning' && next.fsrs.reps >= UNLOCK_REPS && next.fsrs.stability >= UNLOCK_STABILITY) {
+    // 철자·듣기 카드 열기 — 「원래 앎」 단어는 열지 않는다 (12/9 B3 사용자 결정). 확인에서 틀려 배우는 단어가 되면 그 뒤에 연다
+    if (card.skill === 'meaning' && !keepsSkillsLocked(w) && next.fsrs.reps >= UNLOCK_REPS && next.fsrs.stability >= UNLOCK_STABILITY) {
       const locked = await db.cards.where('wordId').equals(card.wordId).and((c) => c.unlocked === 0).toArray()
       if (locked.length) {
         // 잠금을 푼 카드는 내일부터 낸다 (오늘 뜻 카드를 봤으니 형제 카드는 미룸)
