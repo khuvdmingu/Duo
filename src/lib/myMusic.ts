@@ -171,9 +171,9 @@ export async function addMyMusic(picked: File[], onStep?: (i: number, n: number)
       if (native()) await Filesystem.writeFile({ path: `${DIR}/${id}.${ext}`, data: toBase64(buf), directory: Directory.Data, recursive: true })
       else await files().put({ id, blob: new Blob([buf], { type: f.type || 'audio/mpeg' }) })
       const m: MyMusic = { id, name, mood: 'both', ext, size: f.size, gain, at: Date.now(), ...(tags.album ? { album: tags.album, track: tags.track } : {}) }
-      // 같은 묶음을 이미 낮/밤으로 정해 뒀으면 그대로 따른다
+      // 같은 묶음을 이미 낮/밤으로 정해 뒀으면 그대로 따르고, 아니면 태그(music-cluster.mjs 가 정한 낮밤)를 따른다
       const sib = tags.album ? list.find((x) => x.album === tags.album) : undefined
-      if (sib) m.mood = sib.mood
+      m.mood = sib?.mood ?? tags.mood ?? 'both'
       if (!(await resolve(m))) throw new Error('resolve')
       list = [...list, m]
       added++

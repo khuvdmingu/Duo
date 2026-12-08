@@ -120,7 +120,7 @@ export function parseChapters(text) {
     const start = toSec(m[1])
     if (start == null) continue
     const title = (line.slice(0, m.index + m[0].indexOf(m[1])) + ' ' + line.slice(m.index + m[0].length))
-      .replace(/[[\](){}]/g, ' ')
+      .replace(/\[\s*\]|\(\s*\)|\{\s*\}/g, ' ') // 시간을 감쌌던 빈 괄호만 (「(구) 메인화면」의 괄호는 남김)
       .replace(/^\s*\d{1,3}\s*[.)]\s+/, '') // 앞 번호 「01. 」
       .replace(/^[\s\-–—|:~·•]+|[\s\-–—|:~·•]+$/g, '')
       .replace(/\s+/g, ' ')

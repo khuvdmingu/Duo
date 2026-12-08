@@ -4,7 +4,8 @@ import { myMusicGroups, removeMyMusic, setMyMusicMood, type MyMusic } from '@/li
 
 /*
  * 내 음악 목록 (12/8): 자른 모음(scripts/music-split.mjs)은 묶음 한 줄로 접어 보여 준다
- * - 묶음 줄: 켬/끔(전체), 낮·밤(전체), 지우기(전체), 눌러서 펼치면 곡마다 ▶ 미리 듣기·켬/끔
+ * - 묶음 줄: 켬/끔(전체), 낮·밤(전체), 지우기(전체), 눌러서 펼치면 곡마다 ▶ 미리 듣기·낮밤·켬/끔
+ * - music-cluster.mjs 로 묶은 곡은 「모음 · 빠른·장조」처럼 소리 특징 묶음마다 한 줄
  * - 묶음 없는 곡은 예전처럼 한 줄씩 (낮·밤, 지우기)
  * 줄 모양(row)은 곡 고르기(SettingsScreen BgmPicker)의 것을 그대로 받아 쓴다
  */
@@ -66,7 +67,21 @@ export function MyMusicList({ mine, skip, onChange, row }: { mine: MyMusic[]; sk
                 onChange={(on) => onChange(on ? skip.filter((x) => !ids.includes(x)) : [...new Set([...skip, ...ids])])}
               />
             </div>
-            {isOpen && <div className="flex flex-col gap-1 pl-3">{a.tracks.map((m) => row(m.id, m.name, `${m.track ? `${m.track}번 · ` : ''}${mb(m.size)}`))}</div>}
+            {isOpen && (
+              <div className="flex flex-col gap-1 pl-3">
+                {a.tracks.map((m) =>
+                  row(
+                    m.id,
+                    m.name,
+                    `${m.track ? `${m.track}번 · ` : ''}${mb(m.size)}`,
+                    // 묶음이 정한 낮밤이 안 맞는 곡은 한 곡씩 바꾼다
+                    <button className={`${pill} font-semibold`} aria-label={`${m.name} 낮밤 바꾸기`} onClick={() => void setMyMusicMood(m.id, MOOD_NEXT[m.mood])}>
+                      {MOOD_LABEL[m.mood]}
+                    </button>,
+                  ),
+                )}
+              </div>
+            )}
           </div>
         )
       })}

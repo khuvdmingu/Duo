@@ -2,13 +2,13 @@
 
 ## 한 줄
 
-유튜브 브금 모음처럼 몇 시간짜리 큰 파일 하나를 PC 에서 곡마다 잘라(`scripts/music-split.mjs`), 「내 음악」에 한꺼번에 넣으면 묶음(앨범) 한 줄로 접혀 보이게 했어요.
+유튜브 브금 모음처럼 몇 시간짜리 큰 파일 하나를 PC 에서 곡마다 잘라(`scripts/music-split.mjs`), 소리 특징으로 비슷한 곡끼리 묶고(`scripts/music-cluster.mjs`), 「내 음악」에 한꺼번에 넣으면 묶음(앨범) 한 줄로 접혀 보이게 했어요. 묶음마다 낮·밤도 미리 정해져 들어가요.
 
 ## 브랜치·커밋
 
 - 브랜치: `feat/bgm` (main d6ff0fae 에서 땀)
 - 워크트리: `C:\Users\TOOT\Desktop\work\Duo-bgm`
-- 커밋: e3fa4302 (도구·태그 읽기·내 음악 묶음·인계 메모)
+- 커밋: e3fa4302 (자르기 도구·태그 읽기·내 음악 묶음·인계 메모), 그 뒤 커밋은 `git log main..feat/bgm`
 
 ## 왜
 
@@ -21,9 +21,10 @@
 | 파일 | 내용 |
 |---|---|
 | `scripts/music-split.mjs` (새) | 큰 파일 → 곡마다 .ogg. 기준 셋: `--chapters 목록.txt`(유튜브 「00:00 제목」 줄), `--silence`(조용한 틈), `--every 10m`(일정 길이). 곡마다 loudnorm 2-pass 로 -16 LUFS, 앞뒤 짧은 페이드, opus 96kbps(`--kbps`), 태그 title·album·TRACKNUMBER·DUO_LUFS. `--dry` 로 구간만 미리 봄. 저장소 안에는 못 쓰게 막음 |
-| `src/lib/audioTags.ts` (새) | ogg(OpusTags·vorbis 주석) 앞 64KB 에서 제목·묶음·곡 번호·DUO_LUFS 읽기 |
-| `src/lib/myMusic.ts` | `MyMusic` 에 `album?`·`track?` 추가. 넣을 때 태그를 읽어 이름·묶음을 정하고, DUO_LUFS 가 있으면 소리 크기 재기를 건너뜀(빨라짐). 같은 곡(묶음·이름·크기) 다시 넣으면 건너뜀(`dup`). 파일 이름 번호 차례로 넣음. 같은 묶음은 낮/밤 설정을 따라감. `removeMyMusic`·`setMyMusicMood` 가 id 배열도 받음. `myMusicGroups()` 새로 |
-| `src/features/settings/MyMusicList.tsx` (새) | 내 음악 목록. 묶음은 한 줄(💿 이름·곡 수·크기, 낮·밤 전체, 지우기 전체, 전체 켬/끔 — 일부만 켜졌으면 가운데 줄), 눌러 펼치면 곡마다 ▶·켬/끔. 묶음 없는 곡은 예전 그대로 |
+| `scripts/music-cluster.mjs` (새) | 자른 폴더의 곡마다 빠르기(BPM)·리듬 뚜렷함·바쁨(스펙트럼 변화)·밝기(무게중심)·장조/단조(크룸한슬 윤곽)·출렁임·저음 비중을 재고, 표준화 뒤 k-means(k=3~5, 실루엣으로 고름). 묶음 이름은 가장 두드러진 특징 두 개(예: 「빠른·장조」), 낮·밤은 기분(장조+밝기)·기운(빠르기+바쁨+리듬)으로. `--apply` 하면 album 을 「모음 · 묶음 이름」, DUO_MOOD 를 day/night/both 로 고쳐 씀(소리는 복사만). 결과 `분류.txt`·`분류.json` |
+| `src/lib/audioTags.ts` (새) | ogg(OpusTags·vorbis 주석) 앞 64KB 에서 제목·묶음·곡 번호·DUO_LUFS·DUO_MOOD 읽기 |
+| `src/lib/myMusic.ts` | `MyMusic` 에 `album?`·`track?` 추가. 넣을 때 태그를 읽어 이름·묶음을 정하고, DUO_LUFS 가 있으면 소리 크기 재기를 건너뜀(빨라짐). 같은 곡(묶음·이름·크기) 다시 넣으면 건너뜀(`dup`). 파일 이름 번호 차례로 넣음. 같은 묶음은 이미 넣은 곡의 낮/밤을 따라가고, 처음이면 태그 DUO_MOOD 를 따름. `removeMyMusic`·`setMyMusicMood` 가 id 배열도 받음. `myMusicGroups()` 새로 |
+| `src/features/settings/MyMusicList.tsx` (새) | 내 음악 목록. 묶음은 한 줄(💿 이름·곡 수·크기, 낮·밤 전체, 지우기 전체, 전체 켬/끔 — 일부만 켜졌으면 가운데 줄), 눌러 펼치면 곡마다 ▶·낮밤·켬/끔. 묶음 없는 곡은 예전 그대로 |
 | `src/features/settings/SettingsScreen.tsx` | **작게 고침**: import 두 줄, BgmPicker 안 `mine.map(...)` 블록(약 28줄)을 `<MyMusicList … />` 한 줄로, `MOOD_NEXT`·`MOOD_LABEL` 상수 두 줄 뺌, 넣기 결과 문구에 「이미 있는 N곡은 건너뜀」, 빈 목록 안내에 「40MB가 넘는 긴 모음은 PC에서 곡마다 잘라서 넣어요」 |
 
 `types.ts`·`KiwiStage.tsx`·`Home.tsx`·`changelog.ts` 는 안 건드렸어요. 설정(Settings) 키도 새로 안 만들었어요 (묶음 정보는 KV `myMusic` 목록 안에 들어감 → 백업에도 같이 들어감).
@@ -38,6 +39,7 @@ $node = "C:/Users/TOOT/.cache/codex-runtimes/codex-primary-runtime/dependencies/
 
 - ffmpeg 는 `work/duo-assets/tts/node_modules/ffmpeg-static/ffmpeg.exe` 를 씀 (없으면 `FFMPEG` 환경변수나 PATH).
 - 결과: `work/duo-assets/my-music/<묶음>/NN 제목.ogg` + `목록.txt`.
+- 묶기(선택): `& $node scripts/music-cluster.mjs "../duo-assets/my-music/메이플 브금"` 으로 먼저 보고, 괜찮으면 `--apply`.
 - 폰: 폴더째 옮긴 뒤 설정 → 소리 → 배경음악 → 곡 고르기 → 「+ 음악 파일 넣기」에서 .ogg 를 한꺼번에 고름.
 
 ## 시험한 것
@@ -49,6 +51,10 @@ $node = "C:/Users/TOOT/.cache/codex-runtimes/codex-primary-runtime/dependencies/
 - 결과 파일 소리 크기를 ffmpeg ebur128 로 다시 잼: 원래 -43.3 ~ -26.1 LUFS 였던 곡이 모두 **-16.0 LUFS**
 - 태그가 파일 안에 `title=…|album=…|TRACKNUMBER=1/3|DUO_LUFS=-16` 로 들어간 것 확인
 - `tsc -b` 통과
+- 실제 파일(메이플 브금 모음 m4a 3:01:50, 129kbps): 구간 66개로 잘림, 149MB(곡마다 1~6MB), 약 8분
+- 앱 태그 읽기 `readAudioTags` 를 Node 24(TS 바로 실행)로 66곡에 돌려 66/66 제목·묶음·번호·-16 확인
+  - 처음 판엔 `p += u32()` 가 p 를 먼저 읽어 4바이트 어긋나 **태그를 하나도 못 읽던 버그**가 있었음 → 고침
+- 묶기: 66곡 특징 재기 약 2분 40초, k=5 (실루엣 0.17 — 곡들이 뚜렷이 갈리진 않음). 장조/단조는 나란한조(F 장조↔D 단조)를 헷갈리기 쉬워, 밝은 곡 몇 개가 밤 묶음에 들어감 → 앱에서 곡마다 낮밤을 바꿀 수 있게 함
 
 ## 확인 못 한 것
 
