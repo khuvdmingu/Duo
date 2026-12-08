@@ -121,6 +121,8 @@ public class ListenService extends Service {
     private boolean bgmReady = false;
     private boolean bgmOn = false;
     private int bgmIdx = 0;
+    private int bgmFails = 0;
+    private float bgmGain = 1f;
     private final BroadcastReceiver noisy = new BroadcastReceiver() {
         @Override
         public void onReceive(Context c, Intent i) {
@@ -212,6 +214,7 @@ public class ListenService extends Service {
             idle.removeCallbacksAndMessages(null);
             releaseMp();
             if (tts != null) tts.stop();
+            bgmFails = 0;
             pl = pending;
             pending = null;
             session = pl.session;
@@ -512,25 +515,41 @@ public class ListenService extends Service {
         stopBgm();
         if (pl == null || pl.bgmTracks.isEmpty()) return;
         String id = pl.bgmTracks.get(bgmIdx++ % pl.bgmTracks.size());
+        // 내 음악(폰에서 넣은 곡)은 「/파일/경로|크기 맞춤」, 기본 곡은 번호
+        final boolean own = id.startsWith("/");
+        float g = 1f;
+        String path = id;
+        if (own && id.lastIndexOf('|') > 0) {
+            path = id.substring(0, id.lastIndexOf('|'));
+            try {
+                g = Math.max(0.1f, Math.min(1f, Float.parseFloat(id.substring(id.lastIndexOf('|') + 1))));
+            } catch (Exception ignored) {
+                // 크기 맞춤 없이
+            }
+        }
+        bgmGain = g;
         try {
-            File f = bgmFile(id);
+            final File f = own ? new File(path) : bgmFile(id);
+            if (!f.exists()) throw new Exception("no file");
             MediaPlayer p = new MediaPlayer();
             p.setAudioAttributes(new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build());
             p.setDataSource(f.getAbsolutePath());
             p.setOnCompletionListener(x -> {
                 if (bgm == x) nextBgm();
             });
-            // 못 여는 곡이면 그 파일을 지우고 이번 판은 음악 없이 (오류 → 끝남 → 다음 곡 무한 반복을 막는다)
+            // 못 여는 곡은 건너뛴다 (기본 곡은 깨진 캐시를 지움). 모든 곡이 안 되면 이번 판은 음악 없이 (무한 반복 막기)
             p.setOnErrorListener((x, w, e) -> {
                 if (bgm == x) {
                     stopBgm();
                     //noinspection ResultOfMethodCallIgnored
-                    f.delete();
+                    if (!own) f.delete();
+                    if (++bgmFails < pl.bgmTracks.size()) nextBgm();
                 }
                 return true;
             });
             p.setOnPreparedListener(x -> {
                 bgmReady = true;
+                bgmFails = 0;
                 duck(mp != null);
                 if (playing && bgmOn) x.start();
             });
@@ -539,6 +558,7 @@ public class ListenService extends Service {
             p.prepareAsync();
         } catch (Exception e) {
             bgm = null;
+            if (++bgmFails < pl.bgmTracks.size()) h.post(this::nextBgm);
         }
     }
 
@@ -575,7 +595,7 @@ public class ListenService extends Service {
     /** 읽는 동안 배경음악을 줄인다 */
     private void duck(boolean on) {
         if (bgm == null || pl == null) return;
-        float v = pl.bgmVol * (on ? 0.4f : 1f);
+        float v = pl.bgmVol * bgmGain * (on ? 0.4f : 1f);
         try {
             bgm.setVolume(v, v);
         } catch (Exception ignored) {
