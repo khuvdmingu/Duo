@@ -3,6 +3,7 @@ import { Capacitor } from '@capacitor/core'
 import { Directory, Filesystem } from '@capacitor/filesystem'
 import { getKV, setKV } from '@/db/db'
 import { bgmSetUserTracks, type UserTrack } from '@/lib/bgm'
+import { readAudioTags } from '@/lib/audioTags'
 
 /*
  * 내 음악 (12/8): 폰에 있는 음악 파일을 골라 배경음악·듣기 모드에 같이 튼다.
@@ -11,8 +12,23 @@ import { bgmSetUserTracks, type UserTrack } from '@/lib/bgm'
  *   웹: 따로 둔 IndexedDB 'duo-music' (백업 파일에 음악 덩어리가 섞이지 않게)
  * - 목록(이름·낮밤·크기 맞춤)은 KV 'myMusic'. 백업에서 되살렸는데 파일이 없으면 목록에서 뺀다
  * - 넣을 때 소리 크기를 재서 기본 곡(-16 LUFS)과 비슷하게 맞춘다 (gain, 키우지는 않고 줄이기만)
+ * - 12/8: 큰 모음 파일은 PC 에서 scripts/music-split.mjs 로 곡마다 잘라 넣는다.
+ *   자른 곡의 태그(제목·묶음·곡 번호·DUO_LUFS)를 읽어 묶음(album)으로 보여 주고, 이미 맞춘 곡은 크기 재기를 건너뛴다
+ *   같은 곡(같은 묶음·이름·크기)을 다시 넣으면 건너뛴다
  */
-export type MyMusic = { id: string; name: string; mood: 'both' | 'day' | 'night'; ext: string; size: number; gain: number; at: number }
+export type MyMusic = {
+  id: string
+  name: string
+  mood: 'both' | 'day' | 'night'
+  ext: string
+  size: number
+  gain: number
+  at: number
+  /** 묶음 이름 (태그 album) */
+  album?: string
+  /** 묶음 안 차례 */
+  track?: number
+}
 
 const native = () => Capacitor.getPlatform() === 'android'
 const DIR = 'music'
@@ -126,57 +142,90 @@ function toBase64(buf: ArrayBuffer): string {
   return btoa(s)
 }
 
-/** 고른 파일들을 넣는다. 돌려주는 값: 넣은 수, 못 넣은 이름 */
-export async function addMyMusic(picked: File[], onStep?: (i: number, n: number) => void): Promise<{ added: number; failed: string[] }> {
+/** 맞춘 소리 크기(LUFS)를 아는 곡: 기본 곡과 같은 크기가 되게 (줄이기만) */
+const gainFromLufs = (lufs: number) => Math.max(0.15, Math.min(1, Math.pow(10, (-16 - lufs) / 20)))
+
+/** 고른 파일들을 넣는다. 돌려주는 값: 넣은 수, 못 넣은 이름, 이미 있어 건너뛴 수 */
+export async function addMyMusic(picked: File[], onStep?: (i: number, n: number) => void): Promise<{ added: number; failed: string[]; dup: number }> {
   await myMusicReady()
   const failed: string[] = []
   let added = 0
-  for (let i = 0; i < picked.length; i++) {
-    const f = picked[i]
-    onStep?.(i + 1, picked.length)
+  let dup = 0
+  // 묶음 곡은 곡 번호대로 넣는다 (파일 고르는 창이 차례를 섞어 줘도)
+  const sorted = [...picked].sort((a, b) => a.name.localeCompare(b.name, 'ko', { numeric: true }))
+  for (let i = 0; i < sorted.length; i++) {
+    const f = sorted[i]
+    onStep?.(i + 1, sorted.length)
     try {
       if (f.size > 40 * 1024 * 1024) throw new Error('too big')
       const buf = await f.arrayBuffer()
-      const gain = await measureGain(buf)
+      const tags = readAudioTags(buf)
+      const name = tags.title ?? f.name.replace(/\.[^.]+$/, '')
+      if (list.some((m) => m.size === f.size && m.name === name && m.album === tags.album)) {
+        dup++
+        continue
+      }
+      const gain = tags.lufs !== undefined ? gainFromLufs(tags.lufs) : await measureGain(buf)
       const id = `my-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}`
       const ext = extOf(f)
       if (native()) await Filesystem.writeFile({ path: `${DIR}/${id}.${ext}`, data: toBase64(buf), directory: Directory.Data, recursive: true })
       else await files().put({ id, blob: new Blob([buf], { type: f.type || 'audio/mpeg' }) })
-      const m: MyMusic = { id, name: f.name.replace(/\.[^.]+$/, ''), mood: 'both', ext, size: f.size, gain, at: Date.now() }
+      const m: MyMusic = { id, name, mood: 'both', ext, size: f.size, gain, at: Date.now(), ...(tags.album ? { album: tags.album, track: tags.track } : {}) }
+      // 같은 묶음을 이미 낮/밤으로 정해 뒀으면 그대로 따른다
+      const sib = tags.album ? list.find((x) => x.album === tags.album) : undefined
+      if (sib) m.mood = sib.mood
       if (!(await resolve(m))) throw new Error('resolve')
       list = [...list, m]
       added++
+    } catch (e) {
+      failed.push(e instanceof Error && e.message === 'too big' ? `${f.name}(40MB 넘음)` : f.name)
+    }
+  }
+  await setKV('myMusic', list)
+  publish()
+  return { added, failed, dup }
+}
+
+/** 지우기 (한 곡이나 묶음 전체) */
+export async function removeMyMusic(id: string | string[]) {
+  const ids = new Set(Array.isArray(id) ? id : [id])
+  const gone = list.filter((x) => ids.has(x.id))
+  if (!gone.length) return
+  list = list.filter((x) => !ids.has(x.id))
+  await setKV('myMusic', list)
+  for (const m of gone) {
+    try {
+      if (native()) await Filesystem.deleteFile({ path: `${DIR}/${m.id}.${m.ext}`, directory: Directory.Data })
+      else {
+        await files().delete(m.id)
+        const u = urls.get(m.id)
+        if (u) URL.revokeObjectURL(u)
+      }
     } catch {
-      failed.push(f.name)
+      // 이미 없음
     }
+    urls.delete(m.id)
+    paths.delete(m.id)
   }
-  await setKV('myMusic', list)
-  publish()
-  return { added, failed }
-}
-
-export async function removeMyMusic(id: string) {
-  const m = list.find((x) => x.id === id)
-  if (!m) return
-  list = list.filter((x) => x.id !== id)
-  await setKV('myMusic', list)
-  try {
-    if (native()) await Filesystem.deleteFile({ path: `${DIR}/${m.id}.${m.ext}`, directory: Directory.Data })
-    else {
-      await files().delete(id)
-      const u = urls.get(id)
-      if (u) URL.revokeObjectURL(u)
-    }
-  } catch {
-    // 이미 없음
-  }
-  urls.delete(id)
-  paths.delete(id)
   publish()
 }
 
-export async function setMyMusicMood(id: string, mood: MyMusic['mood']) {
-  list = list.map((m) => (m.id === id ? { ...m, mood } : m))
+/** 낮·밤 정하기 (한 곡이나 묶음 전체) */
+export async function setMyMusicMood(id: string | string[], mood: MyMusic['mood']) {
+  const ids = new Set(Array.isArray(id) ? id : [id])
+  list = list.map((m) => (ids.has(m.id) ? { ...m, mood } : m))
   await setKV('myMusic', list)
   publish()
+}
+
+/** 묶음별로 나누기: 묶음은 곡 번호 차례, 묶음 없는 곡은 따로 (넣은 차례) */
+export function myMusicGroups(ms: MyMusic[] = list): { albums: { name: string; tracks: MyMusic[] }[]; singles: MyMusic[] } {
+  const by = new Map<string, MyMusic[]>()
+  const singles: MyMusic[] = []
+  for (const m of ms) {
+    if (m.album) by.set(m.album, [...(by.get(m.album) ?? []), m])
+    else singles.push(m)
+  }
+  const albums = [...by].map(([name, tracks]) => ({ name, tracks: tracks.sort((a, b) => (a.track ?? 1e9) - (b.track ?? 1e9) || a.at - b.at) }))
+  return { albums, singles }
 }

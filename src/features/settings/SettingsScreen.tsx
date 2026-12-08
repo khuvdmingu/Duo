@@ -23,7 +23,8 @@ import { drawPlant, plantCells } from '@/components/plant'
 import { plantNow } from '@/srs/plant'
 import { CITIES } from '@/lib/weather'
 import { BGM_TRACKS, bgmConfigure, bgmCurrent, bgmNext, bgmNow, bgmPlay, onBgmChange } from '@/lib/bgm'
-import { addMyMusic, listMyMusic, myMusicReady, removeMyMusic, setMyMusicMood } from '@/lib/myMusic'
+import { addMyMusic, listMyMusic, myMusicReady } from '@/lib/myMusic'
+import { MyMusicList } from './MyMusicList'
 import { APP_ICONS, appIconSupported, patchWidget, setAppIcon } from '@/native/widget'
 import { PACK_KINDS, PACK_LABEL, downloadPacks, packManifest, packStatus, packSupported, removePacks, type PackKind, type PackManifest } from '@/native/audioPack'
 import { Progress } from '@/components/ui/progress'
@@ -941,14 +942,13 @@ function BgmPicker({ skip, onChange }: { skip: string[]; onChange: (skip: string
       })}
     </div>
   )
-  const MOOD_NEXT = { both: 'day', day: 'night', night: 'both' } as const
-  const MOOD_LABEL = { both: '낮·밤', day: '낮', night: '밤' } as const
   async function add(list: FileList | null) {
     if (!list?.length) return
     setNote(null)
     const r = await addMyMusic([...list], (i, n) => setBusy(`넣는 중 ${i}/${n}`))
     setBusy(null)
-    setNote(r.failed.length ? `${r.added}곡 넣음 · 못 넣은 파일: ${r.failed.join(', ')}` : `✓ ${r.added}곡 넣었어요`)
+    const dup = r.dup ? ` · 이미 있는 ${r.dup}곡은 건너뜀` : ''
+    setNote(r.failed.length ? `${r.added}곡 넣음${dup} · 못 넣은 파일: ${r.failed.join(', ')}` : `✓ ${r.added}곡 넣었어요${dup}`)
     if (fileRef.current) fileRef.current.value = ''
   }
   const builtinIds = BGM_TRACKS.map((t) => t.id)
@@ -966,34 +966,7 @@ function BgmPicker({ skip, onChange }: { skip: string[]; onChange: (skip: string
           <p className="text-[12px] leading-5 text-muted-foreground">▶ 로 미리 듣고, 마음에 안 드는 곡은 체크를 풀어요. 듣기 모드 배경음악도 같이 바뀌어요.</p>
           <div className="flex flex-col gap-1">
             <span className="text-[12px] font-semibold text-muted-foreground">내 음악 (이 폰에만 저장)</span>
-            {mine.map((m) =>
-              row(
-                m.id,
-                m.name,
-                `${(m.size / 1024 / 1024).toFixed(1)}MB${m.gain < 0.98 ? ` · 소리 ${Math.round(m.gain * 100)}%로 맞춤` : ''}`,
-                <>
-                  <button
-                    className="h-8 shrink-0 rounded-full border px-2 text-[12px] font-semibold active:bg-muted"
-                    aria-label={`${m.name} 낮밤 바꾸기`}
-                    onClick={() => void setMyMusicMood(m.id, MOOD_NEXT[m.mood])}
-                  >
-                    {MOOD_LABEL[m.mood]}
-                  </button>
-                  <button
-                    className="h-8 shrink-0 rounded-full border px-2 text-[12px] text-muted-foreground active:bg-muted"
-                    aria-label={`${m.name} 지우기`}
-                    onClick={() => {
-                      if (window.confirm(`「${m.name}」을 지울까요? 이 폰에서 지워져요.`)) {
-                        onChange(skip.filter((x) => x !== m.id))
-                        void removeMyMusic(m.id)
-                      }
-                    }}
-                  >
-                    지우기
-                  </button>
-                </>,
-              ),
-            )}
+            <MyMusicList mine={mine} skip={skip} onChange={onChange} row={row} />
             <input ref={fileRef} type="file" accept="audio/*" multiple className="hidden" onChange={(e) => void add(e.target.files)} />
             <div className="grid grid-cols-2 gap-2">
               <button className="h-9 rounded-md border text-[13px] font-semibold active:bg-muted disabled:opacity-50" disabled={!!busy} onClick={() => fileRef.current?.click()}>
@@ -1008,7 +981,7 @@ function BgmPicker({ skip, onChange }: { skip: string[]; onChange: (skip: string
               </button>
             </div>
             {note && <span className="text-[12px] text-muted-foreground">{note}</span>}
-            {!mine.length && <span className="text-[12px] leading-5 text-muted-foreground">폰에 있는 mp3·m4a·ogg 파일을 골라 넣어요. 여러 개를 한 번에 골라도 돼요. 소리 크기는 기본 곡에 맞춰 줄여요.</span>}
+            {!mine.length && <span className="text-[12px] leading-5 text-muted-foreground">폰에 있는 mp3·m4a·ogg 파일을 골라 넣어요. 여러 개를 한 번에 골라도 돼요. 소리 크기는 기본 곡에 맞춰 줄여요. 40MB가 넘는 긴 모음은 PC에서 곡마다 잘라서 넣어요.</span>}
           </div>
           {group('day')}
           {group('night')}
