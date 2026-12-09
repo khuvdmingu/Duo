@@ -30,7 +30,7 @@ export const isDown = (m: ScoreMood) => m === 'tierDown' || m === 'bigDown' || m
 /** 95% 범위의 반폭 (단어) */
 export const halfWidth = (r: Rank) => Math.round((r.high - r.low) / 2)
 
-type Kind = 'placement' | 'screening'
+type Kind = 'placement' | 'screening' | 'study'
 const pick = <T,>(xs: T[], seed: number) => xs[Math.abs(Math.floor(seed)) % xs.length]
 
 /**
@@ -40,13 +40,33 @@ const pick = <T,>(xs: T[], seed: number) => xs[Math.abs(Math.floor(seed)) % xs.l
  */
 export function cheerOf(mood: ScoreMood, before: Rank | null, after: Rank, kind: Kind, seed = Date.now(), knownRate?: number): { say: string; line: string } {
   const d = before ? Math.abs(after.words - before.words) : 0
+  const tier = after.tier.name
+  // 학습·복습 끝 (12/9): 복습으로 기억이 단단해지면 오르고, 틀리면 그 단어 기억 확률이 내려가서 조금 내린다
+  if (kind === 'study') {
+    switch (mood) {
+      case 'first':
+        return { say: '첫 기록!', line: '오늘 공부까지 넣은 첫 점수예요. 내일부터 오르는 게 보여요' }
+      case 'tierUp':
+        return { say: '해냈다!', line: `${tier}(으)로 올라섰어요! 오늘 공부가 등급을 넘겼어요` }
+      case 'bigUp':
+        return { say: '쑥 올랐다!', line: pick([`+${d}단어! 오늘 공부가 점수로 확 보여요`, '복습한 만큼 기억이 단단해졌어요'], seed) }
+      case 'up':
+        return { say: '올랐어요', line: pick([`+${d}단어, 오늘도 한 칸 쌓았어요`, '외운 게 점수로 남았어요', '복습할수록 잊을 확률이 줄어요'], seed) }
+      case 'same':
+        return { say: '그대로예요', line: pick(['오늘 기억을 지켜 냈어요. 복습은 안 까먹는 공부예요', '점수는 그대로, 기억은 더 오래가요'], seed) }
+      case 'down':
+      case 'bigDown':
+        return { say: '살짝 내려갔어요', line: pick(['헷갈린 단어가 있어서 조금 내려갔어요. 곧 다시 나와서 금방 돌아와요', '틀린 단어를 찾은 판이에요. 다음 복습에서 되찾아요'], seed) }
+      case 'tierDown':
+        return { say: '한 칸 내려왔어요', line: `${tier}(으)로 내려왔지만 틀린 단어가 곧 다시 나와요. 몇 판이면 돌아가요` }
+    }
+  }
   // 거르기에서 거의 다 알았는데 내려감: 「알아요」 단어는 확인 카드를 맞히기 전까지 조금 낮춰 세서 그렇다 (외울 단어를 찾은 게 아님)
   if (kind === 'screening' && isDown(mood) && (knownRate ?? 0) >= 0.8)
     return {
       say: mood === 'tierDown' ? '한 칸 내려왔어요' : '살짝 내려갔어요',
       line: '거의 다 알았는데 내려간 건, 확인 전 단어를 조금 낮춰 세서예요. 일주일 뒤 확인 카드를 맞히면 다시 올라가요',
     }
-  const tier = after.tier.name
   const narrowed = before?.measured ? halfWidth(before) - halfWidth(after) : 0
   const inRange = d <= halfWidth(after)
   switch (mood) {

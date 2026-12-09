@@ -11,6 +11,14 @@ export interface ChangeEntry {
 
 export const CHANGELOG: ChangeEntry[] = [
   {
+    id: '2026-12-09m',
+    date: '12월 9일',
+    title: '학습이 끝나면 점수가 오르내려요',
+    items: [
+      '학습 · 복습 · 1분 퀴즈가 끝나면 맨 아래에서 내 어휘 점수가 전 점수에서 새 점수로 세어져요. 오르면 올라가는 소리, 내리면 다독이는 소리와 한마디, 승급하면 축하 소리와 꽃가루가 나와요.',
+    ],
+  },
+  {
     id: '2026-12-09l',
     date: '12월 9일',
     title: '감각 위젯이 움직여요',

@@ -16,13 +16,13 @@ import { cheerOf, halfWidth, isDown, isUp, moodOf, trendOf, type SessionStats, t
  * 「움직임 줄이기」면 세지 않고 바로 보여 준다 (꽃가루도 Confetti 가 알아서 안 뿌림)
  */
 
-type Kind = 'placement' | 'screening'
+type Kind = 'placement' | 'screening' | 'study'
 const COUNT_MS = 1400
 const START_DELAY = 450
 const reduced = () => typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
 
 /** from → to 로 세는 숫자. 세는 동안 onStep(0~7), 다 세면 onDone 한 번 */
-function useCountUp(from: number, to: number, onStep: (i: number) => void, onDone: () => void) {
+function useCountUp(from: number, to: number, onStep: (i: number) => void, onDone: () => void, delay = START_DELAY) {
   const [v, setV] = useState(from)
   const [going, setGoing] = useState(false)
   const cb = useRef({ onStep, onDone })
@@ -31,7 +31,7 @@ function useCountUp(from: number, to: number, onStep: (i: number) => void, onDon
     if (reduced() || from === to) {
       setV(to)
       setGoing(true)
-      const t = setTimeout(() => cb.current.onDone(), from === to ? START_DELAY : 0)
+      const t = setTimeout(() => cb.current.onDone(), from === to ? delay : 0)
       return () => clearTimeout(t)
     }
     let raf = 0
@@ -52,16 +52,19 @@ function useCountUp(from: number, to: number, onStep: (i: number) => void, onDon
         else cb.current.onDone()
       }
       raf = requestAnimationFrame(f)
-    }, START_DELAY)
+    }, delay)
     return () => {
       clearTimeout(timer)
       cancelAnimationFrame(raf)
     }
-  }, [from, to])
+  }, [from, to, delay])
   return { v, going }
 }
 
-export function ScoreReveal({ before, after, kind, knownRate }: { before: Rank | null; after: Rank; kind: Kind; knownRate?: number }) {
+/**
+ * compact (12/9 학습 끝 화면): 위에 이미 친구·꽃가루·축하 소리가 있어서 캐릭터와 꽃가루는 빼고, 축하 소리가 끝난 뒤(delay)에 세기 시작한다
+ */
+export function ScoreReveal({ before, after, kind, knownRate, compact = false, delay }: { before: Rank | null; after: Rank; kind: Kind; knownRate?: number; compact?: boolean; delay?: number }) {
   const prev = before?.measured ? before : null
   const mood = moodOf(prev, after)
   const cheer = useMemo(() => cheerOf(mood, prev, after, kind, Date.now(), knownRate), []) // eslint-disable-line react-hooks/exhaustive-deps
@@ -80,6 +83,7 @@ export function ScoreReveal({ before, after, kind, knownRate }: { before: Rank |
       else if (down) sfx.scoreDown()
       else sfx.steady()
     },
+    delay ?? (compact ? 1100 : START_DELAY),
   )
   const pool: KiwiPool = mood === 'tierUp' || mood === 'bigUp' ? 'combo' : up ? 'gladhop' : 'study'
   // 등급 막대: 같은 등급이면 전 자리에서, 올라왔으면 0 에서, 내려왔으면 끝에서 출발
@@ -88,9 +92,9 @@ export function ScoreReveal({ before, after, kind, knownRate }: { before: Rank |
   const dPlace = prev?.place != null && after.place != null ? prev.place - after.place : null
 
   return (
-    <div className="relative flex flex-col items-center gap-1 overflow-hidden rounded-2xl border bg-card px-4 pt-2 pb-4 text-center">
-      {done && (mood === 'tierUp' || mood === 'bigUp' || mood === 'first' || mood === 'up') && <Confetti burst={mood === 'tierUp' ? 180 : mood === 'up' ? 45 : 110} />}
-      <KiwiStage
+    <div className={cn('relative flex w-full flex-col items-center gap-1 overflow-hidden rounded-2xl border bg-card px-4 pb-4 text-center', compact ? 'pt-4' : 'pt-2')}>
+      {done && (mood === 'tierUp' || (!compact && (mood === 'bigUp' || mood === 'first' || mood === 'up'))) && <Confetti burst={mood === 'tierUp' ? 180 : mood === 'up' ? 45 : 110} />}
+      {!compact && <KiwiStage
         count={1}
         mood={up ? 'joy' : down ? 'think' : 'nod'}
         pool={pool}
@@ -98,7 +102,7 @@ export function ScoreReveal({ before, after, kind, knownRate }: { before: Rank |
         say={done ? cheer.say : going ? '두구두구…' : undefined}
         height={92}
         className="-mb-1 w-full max-w-64"
-      />
+      />}
       {done && mood === 'tierUp' && (
         <span className="flex items-center gap-1.5 rounded-full bg-warning/15 px-3 py-1 text-[14px] font-bold text-warning motion-safe:animate-[banner-pop_0.55s_ease-out]">
           <Emoji name={after.tier.emoji} className="size-5" /> {after.tier.name} 승급!

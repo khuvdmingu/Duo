@@ -65,3 +65,13 @@ describe('숫자로 보기', () => {
     expect(trendOf([{ day: '2026-10-01', words: 1 }, ...cal], 200, now)!.points).toHaveLength(11)
   })
 })
+
+describe('학습 끝 응원 (12/9)', () => {
+  it('학습에서 내려가면 「헷갈린 단어」 쪽, 오르면 쌓였다 쪽', () => {
+    expect(cheerOf('down', rank(3000), rank(2995), 'study', 0).line).toMatch(/헷갈린|틀린/)
+    expect(cheerOf('up', rank(3000), rank(3008), 'study', 0).line).toMatch(/\+8단어/)
+    expect(cheerOf('tierUp', rank(3200), rank(3260), 'study', 0).line).toMatch(/^실버/)
+    // 학습에서는 「확인 전 낮춰 센다」 설명을 쓰지 않는다 (거르기 전용)
+    expect(cheerOf('down', rank(3000), rank(2995), 'study', 0, 0.95).line).not.toMatch(/확인 전/)
+  })
+})

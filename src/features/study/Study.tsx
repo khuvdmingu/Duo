@@ -26,6 +26,7 @@ import { KiwiStage } from '@/components/KiwiStage'
 import { StudyBuddy, type BuddyPos, type BuddyReact, type BuddyShow } from '@/components/StudyBuddy'
 import { computeRank, type Rank } from '@/srs/rank'
 import { RankDelta } from '@/features/rank/RankScreen'
+import { ScoreReveal } from '@/features/check/ScoreReveal'
 import { autoBackup } from '@/backup/backup'
 import { IntroCard, ListeningCard, MeaningCard, SpellChoiceCard, SpellingCard, type CardResult } from './Cards'
 import { WordDetail, exampleKey, hasQuizSentence, quizExampleAt, quizExampleKey } from './WordDetail'
@@ -405,8 +406,8 @@ export function Study({ onExit, onDecisions, newCount, quick }: { onExit: () => 
     const s = await markTodayDone()
     void autoBackup('session')
     const after = await computeRank()
-    if (rankBefore.current && after.tier.from > rankBefore.current.tier.from) sfx.levelUp()
-    else sfx.done()
+    // 승급 소리는 끝 화면 점수 연출(ScoreReveal)이 점수를 다 센 뒤에 낸다 (12/9). 여기선 한 판 끝 팡파르만
+    sfx.done()
     const st = stats.current
     const bets = st.betWon + st.betLost ? { won: st.betWon, lost: st.betLost, acc: await betAccuracy() } : undefined
     setDone({ ...st, streak: s.streak, best: s.best, firstToday: s.first, rank: { before: rankBefore.current, after }, bets })
@@ -986,7 +987,7 @@ function Done({ s, onExit, onDecisions }: { s: Summary; onExit: () => void; onDe
             )}
           </div>
         )}
-        <RankDelta before={s.rank.before} after={s.rank.after} />
+        {s.rank.after.measured ? <ScoreReveal before={s.rank.before} after={s.rank.after} kind="study" compact /> : <RankDelta before={s.rank.before} after={s.rank.after} />}
       </div>
       <div className="action-bar flex flex-col gap-2">
         {onDecisions && s.intros > 0 && (
