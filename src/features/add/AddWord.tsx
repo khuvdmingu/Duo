@@ -3,6 +3,7 @@ import { Button } from '@/components/ui/button'
 import { lines } from '@/components/Lines'
 import { Input, Textarea } from '@/components/ui/input'
 import { TopBar } from '@/components/TopBar'
+import { LeaveSheet, useBackGuard } from '@/components/LeaveSheet'
 import { db } from '@/db/db'
 import { markTarget, parseSenses } from '@/data/load'
 import { POS_KO } from '@/features/study/WordDetail'
@@ -27,6 +28,12 @@ export function AddWord({ onExit }: { onExit: () => void }) {
   useEffect(() => {
     void loadRecent()
   }, [])
+
+  // 중간에 나가기 (12/10): 쓰던 게 있으면 저장할지 묻는다. 휴대폰 뒤로 가기도 같이
+  const [ask, setAsk] = useState(false)
+  const dirty = !!(lemma.trim() || ko.trim() || sentence.trim())
+  const leave = () => (dirty ? setAsk(true) : onExit())
+  useBackGuard(leave)
 
   async function save() {
     const l = lemma.trim().toLowerCase()
@@ -66,7 +73,18 @@ export function AddWord({ onExit }: { onExit: () => void }) {
 
   return (
     <div className="flex min-h-full flex-col">
-      <TopBar title="단어 추가" onBack={onExit} />
+      <TopBar title="단어 추가" onBack={leave} />
+      {ask && (
+        <LeaveSheet
+          summary={lemma.trim() ? `「${lemma.trim()}」을 쓰던 중이에요.` : '쓰던 뜻이나 문장이 있어요.'}
+          canSave={!!lemma.trim()}
+          note={lemma.trim() ? '저장하면 다음 학습에서 먼저 나와요.' : '영어 단어를 써야 저장할 수 있어요.'}
+          confirmNote="저장하지 않으면 쓴 글이 사라져요."
+          onSave={() => void save().then(onExit)}
+          onDiscard={onExit}
+          onStay={() => setAsk(false)}
+        />
+      )}
       <form
         className="flex flex-col gap-3 px-4"
         onSubmit={(e) => {

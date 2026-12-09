@@ -91,7 +91,7 @@ interface Summary {
   bets?: { won: number; lost: number; acc: { n: number; ok: number } | null }
 }
 
-export function Study({ onExit, onDecisions, newCount, quick }: { onExit: () => void; onDecisions?: () => void; newCount?: number; quick?: number }) {
+export function Study({ onExit, onDecisions, onMistakes, newCount, quick }: { onExit: () => void; onDecisions?: () => void; onMistakes?: () => void; newCount?: number; quick?: number }) {
   const [queue, setQueue] = useState<QueueItem[] | null>(null)
   const [strictEasy, setStrictEasy] = useState(false)
   const [current, setCurrent] = useState<QueueItem | null>(null)
@@ -540,7 +540,7 @@ export function Study({ onExit, onDecisions, newCount, quick }: { onExit: () => 
 
   const progress = stats.current.total ? (stats.current.cards + stats.current.intros) / stats.current.total : 0
 
-  if (done) return <Done s={done} onExit={onExit} onDecisions={onDecisions} />
+  if (done) return <Done s={done} onExit={onExit} onDecisions={onDecisions} onMistakes={onMistakes} />
   if (empty)
     return (
       <div className="flex min-h-full flex-col">
@@ -950,7 +950,7 @@ function FeedbackView({ f, onNext, onSplit, showDiff = true }: { f: Feedback; on
   )
 }
 
-function Done({ s, onExit, onDecisions }: { s: Summary; onExit: () => void; onDecisions?: () => void }) {
+function Done({ s, onExit, onDecisions, onMistakes }: { s: Summary; onExit: () => void; onDecisions?: () => void; onMistakes?: () => void }) {
   const acc = s.cards ? Math.round((s.correct / s.cards) * 100) : 0
   return (
     <div className="flex min-h-full flex-col">
@@ -990,6 +990,12 @@ function Done({ s, onExit, onDecisions }: { s: Summary; onExit: () => void; onDe
         {s.rank.after.measured ? <ScoreReveal before={s.rank.before} after={s.rank.after} kind="study" compact /> : <RankDelta before={s.rank.before} after={s.rank.after} />}
       </div>
       <div className="action-bar flex flex-col gap-2">
+        {/* 오답노트 (12/10): 이번 판에 틀린 게 있으면 오늘 틀린 단어로 */}
+        {onMistakes && s.cards > s.correct && (
+          <Button size="lg" variant="outline" className="w-full" onClick={onMistakes}>
+            오늘 틀린 단어 보기 ({s.cards - s.correct})
+          </Button>
+        )}
         {onDecisions && s.intros > 0 && (
           <Button size="lg" variant="outline" className="w-full" onClick={onDecisions}>
             오늘 고른 단어 보기 · 고치기
