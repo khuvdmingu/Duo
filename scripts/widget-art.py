@@ -78,10 +78,7 @@ def streak_bgs():
 POSTER = {
     # 산호 · 연두 · 하늘 (레퍼런스 쪽)
     "wa_poster_1": ["#F08A6E", "#F6C08A", "#7FE0B0", "#7CB8F2"],
-    # 보라 · 분홍 · 금
-    "wa_poster_2": ["#B58CFF", "#FF8DC7", "#FFD28A", "#FF9E7A"],
-    # 청록 · 라임 · 하늘
-    "wa_poster_3": ["#4FD1C5", "#B8F27C", "#7CC4FF", "#9F8CFF"],
+    # 2 · 3 색과 움직이는 불꽃은 scripts/widget-anim.py (여기 1 은 고르는 화면 미리보기용)
 }
 
 
@@ -169,12 +166,7 @@ def peeks():
     c = clawd.crop((0, 0, clawd.width, int(clawd.height * 0.66)))
     c = c.resize((c.width * 4, c.height * 4), Image.NEAREST)
     out["wa_clawd_peek"] = c
-    for name, im in list(out.items()):
-        # 배고플 때: 어둡게 + 눈 감은 느낌은 글자(z z)로
-        a = np.asarray(im, np.float32)
-        dark = a.copy()
-        dark[..., :3] *= 0.55
-        out[name + "_sleep"] = Image.fromarray(dark.astype(np.uint8))
+    # 움직이는 친구(깨어 있음 · 잘 때)는 scripts/widget-anim.py. 여기 둘은 고르는 화면 미리보기용
     for name, im in out.items():
         im.save(OUT / f"{name}.webp", "WEBP", quality=90, method=6, lossless=name.startswith("wa_clawd"))
     return out

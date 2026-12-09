@@ -13,7 +13,8 @@ import org.json.JSONObject;
  * 누름은 DuoWidgetWord 가 받아서 refreshWords 로 이 위젯도 다시 그린다. 오른쪽 위 동그라미 = 듣기 바로 시작
  */
 public class DuoWidgetPoster extends AppWidgetProvider {
-    static final int[] ART = {R.drawable.wa_poster_1, R.drawable.wa_poster_2, R.drawable.wa_poster_3};
+    /** 불꽃 세 색, 갈래마다 살랑이는 움직이는 판 (scripts/widget-anim.py 가 widget_art_poster.xml 에서 만든다) */
+    static final int[] ART = {R.layout.widget_art_poster_1, R.layout.widget_art_poster_2, R.layout.widget_art_poster_3};
     /** 불꽃 색에 맞춘 단어 색 (산호 · 분홍 · 민트) */
     static final int[] INK = {0xFFF08A6E, 0xFFFF8DC7, 0xFF7FE0B0};
 
@@ -29,9 +30,8 @@ public class DuoWidgetPoster extends AppWidgetProvider {
 
     static void render(Context c, AppWidgetManager m, int id) {
         JSONObject d = WidgetData.load(c);
-        RemoteViews v = new RemoteViews(c.getPackageName(), R.layout.widget_art_poster);
         int k = Calendar.getInstance().get(Calendar.DAY_OF_YEAR) % ART.length;
-        v.setImageViewResource(R.id.wa_bg, ART[k]);
+        RemoteViews v = new RemoteViews(c.getPackageName(), ART[k]);
         v.setTextColor(R.id.wa_word, INK[k]);
         JSONObject w = WidgetData.currentWord(c, d);
         boolean revealed = w != null && WidgetData.prefs(c).getBoolean("revealed", false);
