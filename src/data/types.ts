@@ -162,6 +162,8 @@ export interface LogRow {
   ex?: string
   /** 판 번호 = 학습 화면을 연 시각(ms). 같은 판의 답은 같은 값 (예전엔 20분 틈으로 추정) */
   sess?: number
+  /** 12/10 P1: 첫 답이라 「바로 앎」을 「알았음」으로 낮춰 넣었다 (rating 은 낮춘 값) */
+  capped?: boolean
 }
 
 /**

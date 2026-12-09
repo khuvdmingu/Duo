@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { easyCheck, gradeSelf, gradeTyped, recallCalibration } from './grading'
+import { capFirstGrade, easyCheck, firstEasyStats, gradeSelf, gradeTyped, recallCalibration } from './grading'
 import { Rating } from './scheduler'
 
 describe('gradeSelf (뜻 카드 스스로 채점)', () => {
@@ -88,5 +88,53 @@ describe('recallCalibration — 예측 기억률 대 실제 (12/10 M2)', () => {
     expect(recallCalibration([now], [before, now]).answers).toHaveLength(1)
     const soon = l('a|meaning', 1 * H, 0.97, true)
     expect(recallCalibration([soon], [before, soon]).answers).toHaveLength(0)
+  })
+})
+
+describe('capFirstGrade — 첫 답은 빨라도 「알았음」까지만 (12/10 P1)', () => {
+  it('뜻·다른 뜻 카드는 복습 0·1번째 답', () => {
+    expect(capFirstGrade('meaning', 0, Rating.Easy)).toBe(Rating.Good)
+    expect(capFirstGrade('meaning', 1, Rating.Easy)).toBe(Rating.Good)
+    expect(capFirstGrade('sense', 1, Rating.Easy)).toBe(Rating.Good)
+    expect(capFirstGrade('meaning', 2, Rating.Easy)).toBe(Rating.Easy)
+  })
+  it('빈칸·듣기 카드는 첫 답만', () => {
+    expect(capFirstGrade('spelling', 0, Rating.Easy)).toBe(Rating.Good)
+    expect(capFirstGrade('listening', 0, Rating.Easy)).toBe(Rating.Good)
+    expect(capFirstGrade('listening', 1, Rating.Easy)).toBe(Rating.Easy)
+  })
+  it('「바로 앎」 말고는 그대로', () => {
+    for (const g of [Rating.Again, Rating.Hard, Rating.Good]) expect(capFirstGrade('meaning', 0, g)).toBe(g)
+  })
+})
+
+describe('easyCheck — 뒤집기 카드 기록만 (12/10)', () => {
+  it('「빈칸으로」 모드의 쓰기 답(fill)은 안 센다', () => {
+    const H = 3_600_000
+    const logs = [
+      { cardId: 'a|meaning', skill: 'meaning' as const, at: 0, rating: Rating.Easy, correct: true, fmt: 'fill' as const },
+      { cardId: 'a|meaning', skill: 'meaning' as const, at: 48 * H, rating: Rating.Good, correct: false, fmt: 'fill' as const },
+      { cardId: 'b|meaning', skill: 'meaning' as const, at: 0, rating: Rating.Easy, correct: true, fmt: 'card' as const },
+      { cardId: 'b|meaning', skill: 'meaning' as const, at: 48 * H, rating: Rating.Good, correct: true, fmt: 'card' as const },
+      { cardId: 'c|meaning', skill: 'meaning' as const, at: 0, rating: Rating.Easy, correct: true }, // 12/9 전 기록 (꼴 없음)
+      { cardId: 'c|meaning', skill: 'meaning' as const, at: 48 * H, rating: Rating.Good, correct: true },
+    ]
+    expect(easyCheck(logs).easy).toEqual({ n: 2, acc: 1 })
+  })
+})
+
+describe('firstEasyStats — 첫 답 「바로 앎」 크기 (12/10 P1 리포트)', () => {
+  const D = 86_400_000
+  it('첫 답 중 「바로 앎」 비율과 한 달 넘게 뒤로 간 카드', () => {
+    const now = 100 * D
+    const logs = [
+      { cardId: 'a#n|meaning', skill: 'meaning' as const, at: 90 * D, rating: Rating.Easy },
+      { cardId: 'b#n|meaning', skill: 'meaning' as const, at: 90 * D, rating: Rating.Good, capped: true },
+      { cardId: 'c#n|meaning', skill: 'meaning' as const, at: 90 * D, rating: Rating.Good },
+      { cardId: 'k#n|meaning', skill: 'meaning' as const, at: 90 * D, rating: Rating.Easy },
+    ]
+    const card = (wordId: string, due: number) => ({ id: `${wordId}|meaning`, wordId, skill: 'meaning' as const, due, fsrs: { reps: 1, lapses: 0 } })
+    const s = firstEasyStats(logs, [card('a#n', 144 * D), card('c#n', 95 * D), card('k#n', 144 * D)], new Set(['k#n']), now)
+    expect(s).toEqual({ first: 4, easy: 3, far: 1 })
   })
 })

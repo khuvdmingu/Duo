@@ -12,9 +12,8 @@ import { Input } from '@/components/ui/input'
 import { Progress } from '@/components/ui/progress'
 import { TopBar } from '@/components/TopBar'
 import { db } from '@/db/db'
-import { easyCheck } from '@/srs/grading'
 import type { CardRow, Settings, Word } from '@/data/types'
-import { applyReview, buildQueue, getSettings, introduceWord, missSpelling, restoreSnapshot, takeSnapshot, type QueueItem, type UndoSnapshot } from '@/srs/session'
+import { applyReview, buildQueue, easyStrictNow, getSettings, introduceWord, missSpelling, restoreSnapshot, takeSnapshot, type QueueItem, type UndoSnapshot } from '@/srs/session'
 import { Rating } from 'ts-fsrs'
 import { markTodayDone, recordAnswer, recordNewWord, unrecordAnswer, unrecordNewWord, unrecordSession } from '@/srs/streak'
 import { Emoji } from '@/components/Emoji'
@@ -263,8 +262,8 @@ export function Study({ onExit, onDecisions, onMistakes, newCount, quick }: { on
     ;(async () => {
       const s = await getSettings()
       void computeRank().then((r) => (rankBefore.current = r))
-      // 「바로 앎」 판정을 조일지: 최근 90일 기록에서 Easy 뒤 다음 복습 정답률이 낮으면 (12/9 C5)
-      void db.logs.where('at').aboveOrEqual(Date.now() - 90 * 86_400_000).toArray().then((ls) => !stale && setStrictEasy(easyCheck(ls).strict))
+      // 「바로 앎」 판정을 조일지: 최근 90일 기록에서 Easy 뒤 다음 복습 정답률이 낮으면, 한 번 켜지면 유지 (12/9 C5 · 12/10)
+      void easyStrictNow().then((on) => !stale && setStrictEasy(on))
       const q = await buildQueue(Date.now(), quick ? { limit: quick } : { newCount })
       if (stale) return
       setRate(s.speechRate)

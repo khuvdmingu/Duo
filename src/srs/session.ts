@@ -1,5 +1,5 @@
 import { adaptOrder, learnerModel, type LearnerModel } from './model'
-import { db, getKV } from '@/db/db'
+import { db, getKV, setKV } from '@/db/db'
 import { CARD_KINDS, DEFAULT_SETTINGS, LEVELS, SKILLS, type CardRow, type Decision, type Level, type LogRow, type Settings, type Skill, type Word } from '@/data/types'
 import { startOfToday } from '@/lib/utils'
 import { Rating, recallAt, reviveCard, schedulerFor, schedulerPromise, type Grade } from './scheduler'
@@ -8,6 +8,7 @@ import { newWordLevels, studyLevelOfGrade } from './grades'
 import { goalLevels, graduateCard, keepsSkillsLocked } from './graduate'
 import { studyPace, type Pace } from './pace'
 import { applyWidgetAnswers } from './widgetAnswers'
+import { capFirstGrade, easyCheck } from './grading'
 import { takeWidgetAnswers } from '@/native/widget'
 
 /*
@@ -75,6 +76,17 @@ export function newWordBudget(dailyNew: number, due: number, already: number, pa
 export function backlogOrder(cards: CardRow[], recall: (c: CardRow) => number): CardRow[] {
   const r = new Map(cards.map((c) => [c.id, recall(c)]))
   return [...cards].sort((a, b) => r.get(b.id)! - r.get(a.id)! || a.due - b.due)
+}
+
+/**
+ * 「바로 앎」 판정 조이기 (12/9 C5): 최근 90일 기록에서 Easy 뒤 다음 복습 정답률이 낮으면 켠다.
+ * 12/10 P1: 한 번 켜지면 KV easyStrict 에 남겨 유지한다 (옛 기록이 90일 창에서 빠지면 다시 꺼지던 것)
+ */
+export async function easyStrictNow(now = Date.now()): Promise<boolean> {
+  if (await getKV<boolean>('easyStrict', false)) return true
+  const on = easyCheck(await db.logs.where('at').aboveOrEqual(now - 90 * 86_400_000).toArray()).strict
+  if (on) await setKV('easyStrict', true)
+  return on
 }
 
 /** 두 단어의 편집 거리 (철자가 비슷한 단어를 같은 날 넣지 않기 위해) */
@@ -402,6 +414,9 @@ export async function applyReview(
   // 답하기 직전 예측 기억률·안정도 (처음 보는 카드는 남기지 않음)
   const known = before.reps > 0 && !!before.lastReviewAt
   const pre = known ? { r: Math.round(recallAt(sched, before, now) * 1000) / 1000, s: Math.round(before.stability * 100) / 100 } : {}
+  // 첫 답은 빨라도 「알았음」까지만 (12/10 P1, 사용자 결정 ①) — 뒤에서 쓰는 grade 도 낮춘 값
+  const raw = grade
+  grade = capFirstGrade(card.skill, before.reps, grade)
   const res = sched.review({ card: before, grade, now })
   let next: CardRow = { ...card, fsrs: res.card, due: res.card.dueAt.getTime() }
   let unlockedNow = false
@@ -412,7 +427,7 @@ export async function applyReview(
     // 「알아요」로 뺀 단어를 확인에서 맞힘 → 졸업: 다음 확인은 33일 뒤 (12/9 B3, srs/graduate.ts)
     if (w?.decision?.kind === 'known' && !w.decision.check && w.status === 'known' && grade !== Rating.Again) next = graduateCard(next, now)
     await db.cards.put(next)
-    await db.logs.add({ cardId: card.id, wordId: card.wordId, skill: card.skill, at: now.getTime(), rating: grade, correct, ms, confidence, ...(hint ? { hint } : {}), ...(overdue ? { overdue } : {}), ...(!correct && typed ? { typed } : {}), ...pre, ...meta })
+    await db.logs.add({ cardId: card.id, wordId: card.wordId, skill: card.skill, at: now.getTime(), rating: grade, correct, ms, confidence, ...(hint ? { hint } : {}), ...(overdue ? { overdue } : {}), ...(!correct && typed ? { typed } : {}), ...pre, ...meta, ...(raw !== grade ? { capped: true } : {}) })
     // 「알아요」로 뺀 단어: 뜻 카드 첫 복습이 곧 「진짜 아는지」 확인 → 결과를 남기고, 틀리면 다시 배우는 단어로
     if (w) {
       const patch: Partial<Word> = {}

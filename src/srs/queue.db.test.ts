@@ -38,3 +38,42 @@ describe('buildQueue — 위젯 「몰랐어」 (12/10 Q5)', () => {
     expect(q.some((x) => x.kind === 'review' && x.card.id === 'sturdy#a|meaning')).toBe(true)
   })
 })
+
+describe('applyReview — 첫 답 상한 (12/10 P1)', () => {
+  it('새 단어 첫 뜻 답이 「바로 앎」이어도 「알았음」으로 넣는다: 다음 복습 5일 안쪽, 철자·듣기 안 열림, 기록에 표시', async () => {
+    const { applyReview } = await import('./session')
+    const { Rating, reviveCard } = await import('./scheduler')
+    const now = new Date('2026-12-10T09:00:00')
+    const w = word({ id: 'brisk#a', lemma: 'brisk', pos: 'a', level: 'B2' })
+    await db.words.put(w)
+    await introduceWord(w, { now })
+    const m = (await db.cards.get('brisk#a|meaning'))!
+    const out = await applyReview({ ...m, fsrs: reviveCard(m.fsrs) }, Rating.Easy, true, 900, new Date(now.getTime() + 600_000), undefined, undefined, undefined, { fmt: 'card' })
+    expect((out.card.due - now.getTime()) / DAY).toBeLessThan(6)
+    expect(out.unlockedNow).toBe(false)
+    expect((await db.cards.get('brisk#a|spelling'))!.unlocked).toBe(0)
+    const [l] = await db.logs.where('wordId').equals('brisk#a').toArray()
+    expect(l).toMatchObject({ rating: Rating.Good, capped: true })
+  })
+  it('빈칸 카드 첫 답도 「알았음」까지만 (0.85 에서 140일 → 15일 쪽)', async () => {
+    const { applyReview } = await import('./session')
+    const { Rating, reviveCard } = await import('./scheduler')
+    const now = new Date('2026-12-10T09:00:00')
+    const w = word({ id: 'gleam#v', lemma: 'gleam', pos: 'v', level: 'B2' })
+    await db.words.put(w)
+    await introduceWord(w, { now })
+    const s = (await db.cards.get('gleam#v|spelling'))!
+    const out = await applyReview({ ...s, unlocked: 1, fsrs: reviveCard(s.fsrs) }, Rating.Easy, true, 2000, now)
+    expect((out.card.due - now.getTime()) / DAY).toBeLessThan(20)
+  })
+})
+
+describe('easyStrictNow — 한 번 켜지면 유지 (12/10)', () => {
+  it('KV 에 남아 있으면 기록이 없어도 켜져 있다', async () => {
+    const { easyStrictNow } = await import('./session')
+    const { setKV } = await import('@/db/db')
+    expect(await easyStrictNow()).toBe(false)
+    await setKV('easyStrict', true)
+    expect(await easyStrictNow()).toBe(true)
+  })
+})

@@ -6,7 +6,7 @@ import { computeRank } from '@/srs/rank'
 import { addDays, dayKey, getDays, streakOf } from '@/srs/streak'
 import { slotOfTime } from '@/lib/slots'
 import { startOfToday } from '@/lib/utils'
-import { easyCheck, recallCalibration } from '@/srs/grading'
+import { easyCheck, firstEasyStats, recallCalibration } from '@/srs/grading'
 import { lastGoalForecast } from '@/srs/forecast'
 
 /*
@@ -114,8 +114,12 @@ export async function buildStudyReport(): Promise<string> {
   if (recent.length) L.push(`- 채점 분포: ${grades.join(' · ')}`)
   // 「바로 앎」이 섣부른가 (12/9 C5): 뜻 카드 Easy·Good 뒤 다음 복습 정답률, 목표 90% (기록 90일)
   const ec = easyCheck(logs.filter((l) => l.at >= now - 90 * 86_400_000))
+  const strictOn = ec.strict || (await getKV<boolean>('easyStrict', false))
   if (ec.easy.n || ec.good.n)
-    L.push(`- 뜻 카드 다음 복습 정답률: 「쉬움(바로 앎)」 뒤 ${ec.easy.n ? pct(ec.easy.acc * ec.easy.n, ec.easy.n) : '–'} (${ec.easy.n}번) · 「알았음」 뒤 ${ec.good.n ? pct(ec.good.acc * ec.good.n, ec.good.n) : '–'} (${ec.good.n}번) — 목표 90%${ec.strict ? ' → 「바로 앎」 판정을 조이는 중(첫 두 번은 Good, 그 뒤 1.5초 안만 Easy)' : ''}`)
+    L.push(`- 뜻 카드 다음 복습 정답률: 「쉬움(바로 앎)」 뒤 ${ec.easy.n ? pct(ec.easy.acc * ec.easy.n, ec.easy.n) : '–'} (${ec.easy.n}번) · 「알았음」 뒤 ${ec.good.n ? pct(ec.good.acc * ec.good.n, ec.good.n) : '–'} (${ec.good.n}번) — 목표 90%${strictOn ? ' → 「바로 앎」 판정을 조이는 중(1.5초 안만 Easy)' : ''}`)
+  // 첫 답 「바로 앎」 (12/10 P1): 12/10 부터 첫 두 답은 「알았음」까지만. 그 전에 「바로 앎」으로 멀리 간 카드를 당길지 정하려고
+  const fe = firstEasyStats(logs, cards, new Set(words.filter((w) => w.decision?.kind === 'known').map((w) => w.id)), now)
+  if (fe.first) L.push(`- 뜻 카드 첫 답 「바로 앎」: ${pct(fe.easy, fe.first)} (첫 답 ${fe.first}번) · 그래서 한 달 넘게 뒤로 가 있는 카드 ${fe.far}장`)
   // 카드 종류별 목표 기억률 대 실제 (12/9 D6: 답하기 직전 예측 기억률 r 이 있는 답만).
   // 12/10 M2: 같은 카드의 앞 답에서 12시간 넘게 지난 답만 (같은 판 다시 보기 빼기) + 예측 구간별
   const cal = recallCalibration(recent, logs)
