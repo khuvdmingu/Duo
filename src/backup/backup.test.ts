@@ -367,7 +367,8 @@ describe('applyReview: 확인을 맞히면 졸업, 철자·듣기는 「원래 �
   it('철자·듣기 카드는 목표 기억률 0.8 이라 같은 답에도 뜻 카드보다 간격이 길다 (12/10 결정 ②)', async () => {
     const sp = (await db.cards.get('grape#n|spelling'))!
     const me = (await db.cards.get('grape#n|meaning'))!
-    const at = new Date(sp.due)
+    // 목표 날짜(기본 2027-01-31) 뒤에 견준다: 그 전에는 빈칸·듣기 간격을 21일까지만 둔다 (12/10 결정 ②)
+    const at = new Date('2027-03-01T09:00:00')
     const base = { ...me.fsrs, dueAt: at } // 같은 기억 상태에서 견줌
     const a = await applyReview({ ...me, fsrs: reviveCard(base) }, Rating.Good, true, 3000, at)
     const b = await applyReview({ ...sp, fsrs: reviveCard(base) }, Rating.Good, true, 3000, at)

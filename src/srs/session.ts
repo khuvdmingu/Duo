@@ -2,7 +2,7 @@ import { adaptOrder, learnerModel, type LearnerModel } from './model'
 import { db, getKV, setKV } from '@/db/db'
 import { CARD_KINDS, DEFAULT_SETTINGS, LEVELS, SKILLS, type CardRow, type Decision, type Level, type LogRow, type Settings, type Skill, type Word } from '@/data/types'
 import { startOfToday } from '@/lib/utils'
-import { Rating, recallAt, reviveCard, schedulerFor, schedulerPromise, type Grade } from './scheduler'
+import { isBeforeGoal, Rating, recallAt, reviveCard, schedulerFor, schedulerPromise, type Grade } from './scheduler'
 import { dailyNewTarget } from './progress'
 import { newWordLevels, studyLevelOfGrade } from './grades'
 import { goalLevels, graduateCard, keepsSkillsLocked } from './graduate'
@@ -407,7 +407,10 @@ export async function applyReview(
   dayStart.setHours(0, 0, 0, 0)
   const overdue = card.due < dayStart.getTime()
   // 카드 종류마다 목표 기억률이 다르다 (뜻 0.9 · 철자·듣기 0.8, scheduler.ts)
-  const sched = await schedulerFor(card.skill)
+  const skillCard = card.skill === 'spelling' || card.skill === 'listening'
+  // 목표 날짜 전에는 빈칸·듣기 간격을 21일까지만 (12/10 사용자 결정 ②). 설정은 트랜잭션 밖에서 읽는다
+  const goalDate = skillCard ? ((await getKV<Partial<Settings>>('settings', {})).goalDate ?? DEFAULT_SETTINGS.goalDate) : undefined
+  const sched = await schedulerFor(card.skill, skillCard && isBeforeGoal(goalDate, now))
   // 목표 수준 외래어는 「원래 앎」이어도 철자·듣기를 연다 — 설정은 트랜잭션 밖에서 읽는다 (graduate.ts)
   const goal = card.skill === 'meaning' ? await goalLevels() : []
   const before = reviveCard(card.fsrs)

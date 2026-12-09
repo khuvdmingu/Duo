@@ -252,7 +252,7 @@ export async function computeGoalForecast(s: Settings, now = Date.now()): Promis
     dailyNewTarget(s),
     goalLevels(),
     schedulerFor('meaning'),
-    schedulerFor('spelling'),
+    schedulerFor('spelling', true), // 예상은 목표 날짜까지만 굴리니 늘 「시험 전 21일 상한」
     db.logs.where('at').aboveOrEqual(now - 30 * DAY).toArray(),
   ])
   const goalWords = words.filter((w) => inGoal(w, s))
