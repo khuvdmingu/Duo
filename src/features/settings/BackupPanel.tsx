@@ -3,6 +3,7 @@ import { DatabaseBackup, FileUp, History, Share2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { lines } from '@/components/Lines'
 import { getKV } from '@/db/db'
+import { runDataMigrations } from '@/db/migrate'
 import {
   autoBackup,
   backupLocation,
@@ -59,6 +60,8 @@ export function BackupPanel({ onRestored }: { onRestored: () => void }) {
     )
     if (!ok) return
     await restore(b)
+    // 옛 백업이면 지금 규칙으로 다시 옮긴다 (예: 확인을 맞힌 원래 아는 단어는 33일 뒤로, 12/9)
+    await runDataMigrations()
     setMsg({ ok: true, text: '백업으로 복원했어요.' })
     onRestored()
   }

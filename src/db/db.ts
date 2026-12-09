@@ -29,8 +29,21 @@ class DuoDB extends Dexie {
     this.version(3).stores({
       batches: 'id, at, level, state',
     })
+    // v4 (12/9 B3): 표 모양은 그대로. 「원래 앎」 확인을 통과한 카드를 옮기는 단계를 걸어 둔다.
+    // 실제 옮기기는 앱이 켜진 뒤 자동 백업을 먼저 하고 돌린다 (src/db/migrate.ts)
+    this.version(4)
+      .stores({})
+      .upgrade(async (tx) => {
+        const row = (await tx.table('kv').get('pendingMigrations')) as KV | undefined
+        const list = new Set([...((row?.value as string[] | undefined) ?? []), 'b3-graduate'])
+        await tx.table('kv').put({ key: 'pendingMigrations', value: [...list] })
+      })
   }
 }
+
+/** 폰 기록 옮기기 단계 이름 (src/db/migrate.ts). 새 단계는 끝에 더하고 Dexie 버전을 올린다 */
+export const MIGRATIONS = ['b3-graduate'] as const
+export type MigrationName = (typeof MIGRATIONS)[number]
 
 export const db = new DuoDB()
 

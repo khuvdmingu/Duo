@@ -10,6 +10,7 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import { execFileSync } from 'node:child_process'
+import { createHash } from 'node:crypto'
 import { fileURLToPath } from 'node:url'
 import wordListPath from 'word-list'
 import { pdfToText } from './pdf-to-text.mjs'
@@ -125,8 +126,27 @@ const words = [...seen.values()].map((w) => {
     imageStatus: x.image?.status ?? 'none',
     // 앱에 들어간 그림만 (public/img/words/…)
     img: x.image?.file && fs.existsSync(path.join(ROOT, 'public', x.image.file)) ? x.image.file : undefined,
+    freq: typeof x.freq === 'number' ? x.freq : undefined,
+    // 한국어 외래어 (12/9): 실력 모델 묶음·뜻 카드 뒷면·뜻 확인 보기에 쓴다
+    loan: x.loan ?? undefined,
   }
 })
+
+// 빈도 (12/9 C6): 같은 수준 평균보다 얼마나 흔한가 → Word.fz (실력 모델 난이도 b 에서 뺀다). freq 자체는 앱에 안 넣는다
+{
+  const sum = {}
+  for (const w of words) if (typeof w.freq === 'number') (sum[w.level] ??= []).push(w.freq)
+  const mean = Object.fromEntries(Object.entries(sum).map(([lv, xs]) => [lv, xs.reduce((a, b) => a + b, 0) / xs.length]))
+  let n = 0
+  for (const w of words) {
+    if (typeof w.freq === 'number' && mean[w.level] !== undefined) {
+      w.fz = Math.round((w.freq - mean[w.level]) * 100) / 100
+      n++
+    }
+    delete w.freq
+  }
+  if (n) console.log(`[build-words] 빈도 ${n}개 → fz (수준 평균과의 차)`)
+}
 
 // 유의어·반의어 칩 옆에 붙일 짧은 한글 뜻 (12/7)
 //   단어장에 있는 말: 그 단어 첫 뜻의 첫 토막 (품사가 같은 줄을 먼저)
@@ -260,7 +280,16 @@ const CLASSIC_CONF = [
   if (C) console.log(`[build-words] 의미 묶음 ${Object.keys(C.labels).length}개 → 단어 ${n}개`)
 }
 
-const version = `${words.length}-${lexicon.size}-${hashRank(JSON.stringify(words.map((w) => [w.id, w.senses, w.examples, w.tags, w.motion, w.img, w.etym, w.family, w.irr, w.syn, w.ant, w.synKo, w.antKo, w.quiz, w.conf, w.sem, w.nn])))}`
+// 가리키는 id 가 앱 단어 목록에 다 있는지 (12/9 스키마 v2): 원본에만 있고 Oxford 목록에 없는 단어(10개쯤)를 가리키면 앱에서 끊긴다
+{
+  const appIds = new Set(words.map((w) => w.id))
+  const dangling = words.flatMap((w) => [...(w.nn ?? []), ...(w.conf ?? [])].filter((id) => !appIds.has(id)).map((id) => `${w.id}→${id}`))
+  if (dangling.length) console.warn(`[build-words] 앱 목록에 없는 단어를 가리키는 nn·conf ${dangling.length}개: ${dangling.slice(0, 5).join(', ')}`)
+}
+
+// 폰이 새 자료를 읽을지 가르는 판 이름: 단어 전체(수준·품사 포함)로 셈한다 (12/9 D5: 예전엔 일부 필드만 섞은 10만 가지 해시라
+// 수준·품사만 바뀌면 폰이 새 자료를 안 읽었다)
+const version = `${words.length}-${lexicon.size}-${createHash('sha1').update(JSON.stringify(words)).digest('hex').slice(0, 16)}`
 fs.writeFileSync(OUT, JSON.stringify({ version, words }))
 const withContent = words.filter((w) => w.senses?.length).length
 console.log(`[build-words] 단어 ${words.length}개 (뜻 있음 ${withContent}개) → src/data/oxford.generated.json`)

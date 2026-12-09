@@ -2,8 +2,9 @@ import { Capacitor } from '@capacitor/core'
 import { Directory, Encoding, Filesystem } from '@capacitor/filesystem'
 import { Share } from '@capacitor/share'
 import Dexie from 'dexie'
-import { db, getKV, setKV, type KV } from '@/db/db'
+import { db, getKV, MIGRATIONS, setKV, type KV } from '@/db/db'
 import type { CardRow, FilterBatch, LogRow, Word } from '@/data/types'
+import { appWordMap, hydrateWords, slimWords, type SlimWord } from '@/data/load'
 
 /*
  * 학습 기록 백업 (세 겹)
@@ -15,7 +16,11 @@ import type { CardRow, FilterBatch, LogRow, Word } from '@/data/types'
  */
 
 export const APP_ID = 'duo-vocab'
-export const BACKUP_VERSION = 2
+/**
+ * 3 (12/9 D4): 단어는 줄여서 담는다(slim) — 내 진도 칸과 앱 단어 파일과 다른 내용 칸만. 되돌릴 때 앱 파일로 다시 채운다.
+ * 2 이하(단어 내용 통째로)도 그대로 읽는다.
+ */
+export const BACKUP_VERSION = 3
 const KEEP_NATIVE = 14
 const KEEP_WEB = 3
 const AUTO_DIR = 'Duo/auto'
@@ -26,7 +31,9 @@ export interface BackupFile {
   version: number
   at: string
   counts: { words: number; cards: number; logs: number }
-  words: Word[]
+  /** slim 이면 줄인 단어 (data/load.ts slimWords), 아니면 통째로 */
+  words: SlimWord[]
+  slim?: boolean
   cards: CardRow[]
   logs: LogRow[]
   kv: KV[]
@@ -54,20 +61,24 @@ function stampTime(d = new Date()) {
 }
 
 export async function snapshot(): Promise<BackupFile> {
-  return db.transaction('r', db.words, db.cards, db.logs, db.kv, db.batches, async () => {
+  // 앱 단어 파일은 트랜잭션 밖에서 먼저 읽는다 (안에서 다른 걸 기다리면 트랜잭션이 끝나 버린다)
+  const app = await appWordMap()
+  const b = await db.transaction('r', db.words, db.cards, db.logs, db.kv, db.batches, async () => {
     const [words, cards, logs, kv, batches] = await Promise.all([db.words.toArray(), db.cards.toArray(), db.logs.toArray(), db.kv.toArray(), db.batches.toArray()])
-    return {
-      app: APP_ID,
-      version: BACKUP_VERSION,
-      at: new Date().toISOString(),
-      counts: { words: words.length, cards: cards.length, logs: logs.length },
-      words,
-      cards,
-      logs,
-      kv,
-      batches,
-    }
+    return { words, cards, logs, kv, batches }
   })
+  return {
+    app: APP_ID,
+    version: BACKUP_VERSION,
+    at: new Date().toISOString(),
+    counts: { words: b.words.length, cards: b.cards.length, logs: b.logs.length },
+    words: slimWords(b.words, app),
+    slim: true,
+    cards: b.cards,
+    logs: b.logs,
+    kv: b.kv,
+    batches: b.batches,
+  }
 }
 
 /** 파일 내용을 확인한다. 이 앱의 백업이 아니거나 깨졌으면 한국어 오류를 던진다 */
@@ -88,6 +99,9 @@ export function validate(raw: unknown): BackupFile {
     cards: x.cards!,
     logs: x.logs!,
     kv: x.kv!,
+    ...(x.slim ? { slim: true } : {}),
+    // 12/9: 빠른 거르기 기록도 넘긴다 (전엔 여기서 빠져 파일로 복원하면 사라졌다 — 백업 왕복 시험에서 찾음)
+    ...(Array.isArray(x.batches) ? { batches: x.batches } : {}),
   }
 }
 
@@ -113,15 +127,20 @@ function reviveCards(cards: CardRow[]): CardRow[] {
 /** 복원: 지금 상태를 먼저 따로 저장해 두고 전부 바꾼다 */
 export async function restore(b: BackupFile): Promise<void> {
   await autoBackup('before-restore')
+  // 줄인 단어(판 3)는 앱 단어 파일로 다시 채운다. 통째로 든 예전 백업은 그대로 넣는다 (다음 실행의 ensureOxford 가 예전처럼 새 내용으로 고침)
+  const words = b.slim ? hydrateWords(b.words, await appWordMap()) : (b.words as Word[])
   await db.transaction('rw', db.words, db.cards, db.logs, db.kv, db.batches, async () => {
     await Promise.all([db.words.clear(), db.cards.clear(), db.logs.clear(), db.kv.clear(), db.batches.clear()])
-    await db.words.bulkAdd(b.words)
+    await db.words.bulkAdd(words)
     await db.cards.bulkAdd(reviveCards(b.cards))
     await db.logs.bulkAdd(b.logs)
     await db.kv.bulkAdd(b.kv)
     if (b.batches?.length) await db.batches.bulkAdd(b.batches)
   })
   await setKV('lastRestoreAt', Date.now())
+  // 옛 백업(지금 규칙 전)을 되돌려도 지금 규칙으로 다시 옮기게 옮기기 단계를 모두 걸어 둔다.
+  // 부른 쪽이 runDataMigrations 를 돌린다 (src/db/migrate.ts, 단계는 몇 번 돌려도 같다)
+  await setKV('pendingMigrations', [...MIGRATIONS])
 }
 
 /* ---------------- 자동 백업 ---------------- */
@@ -137,12 +156,13 @@ class WebBackupDB extends Dexie {
 let webDb: WebBackupDB | null = null
 const wdb = () => (webDb ??= new WebBackupDB())
 
-export type AutoReason = 'daily' | 'session' | 'before-restore' | 'before-reset'
+export type AutoReason = 'daily' | 'session' | 'before-restore' | 'before-reset' | 'before-migrate'
 
-export async function autoBackup(reason: AutoReason = 'session'): Promise<void> {
+/** 자동 백업. 저장했거나 저장할 기록이 없으면 true, 실패하면 false (폰 기록 옮기기는 false 면 멈춘다) */
+export async function autoBackup(reason: AutoReason = 'session'): Promise<boolean> {
   try {
     const b = await snapshot()
-    if (!b.logs.length && !b.words.some((w) => w.status === 'learning' || w.status === 'known')) return // 아직 학습 기록이 없으면 건너뜀
+    if (!b.logs.length && !b.words.some((w) => w.status === 'learning' || w.status === 'known')) return true // 아직 학습 기록이 없으면 건너뜀
     const data = JSON.stringify(b)
     const name = reason.startsWith('before-') ? `duo-${reason}-${stampTime()}.json` : `duo-auto-${stamp()}.json`
     if (native()) {
@@ -159,9 +179,11 @@ export async function autoBackup(reason: AutoReason = 'session'): Promise<void> 
       await wdb().snaps.bulkDelete(extra.map((s) => s.id))
     }
     await setKV('lastAutoBackupAt', Date.now())
+    return true
   } catch (e) {
     console.warn('자동 백업 실패', e)
     await setKV('lastAutoBackupError', String(e))
+    return false
   }
 }
 

@@ -1,0 +1,84 @@
+import { describe, expect, it } from 'vitest'
+import { FAST_MAX_MISS, fastVerdict, withoutGoal } from '@/srs/scoreLevel'
+import { bulkCheckDays, BULK_CHECK_EVERY, fastNeedsMore, screeningOrder, type YesNoAnswer } from './yesno'
+import { word } from '@/srs/testkit'
+import type { Level } from '@/data/types'
+
+describe('fastVerdict — C3: 순차 표본', () => {
+  it('20개 다 맞으면 통과', () => expect(fastVerdict(20, 20, false)).toBe('pass'))
+  it('한두 개 틀리면 10개 더', () => {
+    expect(fastVerdict(20, 19, false)).toBe('more')
+    expect(fastVerdict(20, 18, false)).toBe('more')
+  })
+  it('셋 넘게 틀리면 통과 못 함', () => expect(fastVerdict(20, 17, false)).toBe('fail'))
+  it('더 물은 뒤엔 30개 중 28개 넘어야(틀린 게 2개까지) 통과', () => {
+    expect(fastVerdict(30, 28, true)).toBe('pass')
+    expect(fastVerdict(30, 27, true)).toBe('fail')
+  })
+  it('15개 밑으로 답했으면 통과 못 함', () => expect(fastVerdict(12, 12, false)).toBe('fail'))
+  it('실제로 80% 아는 수준이 통과할 확률: 예전 21% → 약 4%', () => {
+    const C = (n: number, k: number) => {
+      let r = 1
+      for (let i = 0; i < k; i++) r = (r * (n - i)) / (i + 1)
+      return r
+    }
+    const binom = (n: number, k: number, p: number) => C(n, k) * p ** k * (1 - p) ** (n - k)
+    const p = 0.8
+    const old = binom(20, 18, p) + binom(20, 19, p) + binom(20, 20, p)
+    // 새 규칙: 20/20, 또는 19/20 뒤 10개 중 9개 넘게, 또는 18/20 뒤 10/10
+    const now = binom(20, 20, p) + binom(20, 19, p) * (binom(10, 9, p) + binom(10, 10, p)) + binom(20, 18, p) * binom(10, 10, p)
+    expect(old).toBeCloseTo(0.206, 2)
+    expect(now).toBeLessThan(0.05)
+    expect(FAST_MAX_MISS).toBe(2)
+  })
+})
+
+describe('fastNeedsMore', () => {
+  const ans = (lv: Level, ok: number, n = 20): YesNoAnswer[] =>
+    Array.from({ length: n }, (_, i) => ({ item: { text: `w${i}`, real: true, word: word({ lemma: `${lv}w${i}`, level: lv }) }, yes: i < ok, ms: 3000 }))
+  it('그 수준만 본다', () => {
+    const a = [...ans('A1', 19), ...ans('A2', 20)]
+    expect(fastNeedsMore(a, 'A1')).toBe(true)
+    expect(fastNeedsMore(a, 'A2')).toBe(false)
+  })
+  it('이미 더 물었으면(20개 넘게) 다시 안 묻는다', () => expect(fastNeedsMore(ans('B1', 29, 30), 'B1')).toBe(false))
+})
+
+describe('한꺼번에 뺀 단어의 확인 카드 — C3', () => {
+  it('5개에 하나, 7~30일에 흩어서', () => {
+    expect(BULK_CHECK_EVERY).toBe(5)
+    const days = Array.from({ length: 900 }, (_, i) => i).filter((i) => i % BULK_CHECK_EVERY === 0).map(bulkCheckDays)
+    expect(days).toHaveLength(180)
+    expect(Math.min(...days)).toBe(7)
+    expect(Math.max(...days)).toBe(30)
+  })
+})
+
+describe('withoutGoal — 결정 ③: 목표 수준은 빠른 거르기에서 뺀다', () => {
+  it('B2·C1 이 목표면 A1~B1 만', () => expect(withoutGoal(['A1', 'A2', 'B1', 'B2'], ['B2', 'C1'])).toEqual(['A1', 'A2', 'B1']))
+})
+
+describe('screeningOrder — C2: 모를 법한 단어 쪽으로', () => {
+  const pool = [
+    word({ lemma: 'cat', level: 'A1', priority: 1 }),
+    word({ lemma: 'measure', level: 'B2', priority: 2 }),
+    word({ lemma: 'ubiquitous', level: 'C1', priority: 3 }),
+    word({ lemma: 'transparency', level: 'C1', priority: 4 }),
+    word({ lemma: 'harvest', level: 'B1', priority: 5 }),
+  ]
+  it('모델이 준비 안 됐으면 예전처럼 쉬운 수준부터', () => {
+    expect(screeningOrder(pool, { ready: false, theta: 0, delta: {} }, ['B2', 'C1']).map((w) => w.lemma)).toEqual(['cat', 'harvest', 'measure', 'ubiquitous', 'transparency'])
+  })
+  it('준비됐으면 알 확률 30~95% 만, 목표 수준 먼저, 50%에 가까운 단어부터', () => {
+    // θ = 1.0: A1(b≈−2.4) p≈0.97 → 뺌, B1 p≈0.8, B2 p≈0.6, C1 p≈0.4 안팎
+    const out = screeningOrder(pool, { ready: true, theta: 1.0, delta: {} }, ['B2', 'C1']).map((w) => w.lemma)
+    expect(out).not.toContain('cat')
+    expect(out.at(-1)).toBe('harvest') // 목표 수준이 아니라 맨 뒤
+    expect(out.slice(0, 3).sort()).toEqual(['measure', 'transparency', 'ubiquitous'])
+  })
+  it('거의 모르는 단어(30% 밑)는 거르지 않는다', () => {
+    const out = screeningOrder(pool, { ready: true, theta: -2.5, delta: {} }, ['B2', 'C1']).map((w) => w.lemma)
+    expect(out).not.toContain('ubiquitous')
+    expect(out).toContain('cat')
+  })
+})

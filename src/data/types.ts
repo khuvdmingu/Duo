@@ -25,6 +25,8 @@ export interface Example {
   /** 목표 단어를 [대괄호]로 표시. 예: "They had to [abandon] the car." */
   en: string
   ko?: string
+  /** 몇 번째 뜻의 예문인가 (12/9 D2): 0 = 대표 뜻(ko), 1 = moreSenses[0] … 없으면 0 */
+  s?: number
 }
 
 export type WordStatus = 'new' | 'learning' | 'known' | 'suspended'
@@ -55,8 +57,16 @@ export interface Word {
   sem?: number
   nn?: string[]
   forms?: string[]
+  /** 연어 (아직 넣는 곳 없음 — 연어 만들기 계획용 자리) */
   collocations?: string[]
-  root?: string
+  /**
+   * 한국어 외래어 (12/9): ko = 한글 표기(컨셉), same = 한국에서 쓰는 뜻이 대표 뜻과 같은가.
+   * same 이 false 면 note = 한국에서 쓰는 뜻. 그중 ff(콩글리시) = 그 뜻이 이 영어 단어의 뜻이 아님(loyalty 「로열티」=저작권 사용료)
+   * → ff 만 뜻 확인 4지선다의 틀린 보기로 쓴다 (bug 「버그」=프로그램 오류처럼 영어에도 있는 다른 뜻은 틀린 보기가 될 수 없다)
+   */
+  loan?: { ko: string; same: boolean; note?: string; ff?: boolean }
+  /** 빈도: 같은 수준 평균보다 얼마나 흔한가 (Zipf 차, + 흔함). 빌드가 단어 원본의 freq 로 셈 (12/9 C6, 빈도 자료를 넣기 전엔 없음) */
+  fz?: number
   /**
    * 연상용 그림 (한글 뜻·예문과 같이 보여 준다)
    * scene    : 단어 뜻이 드러나는 장면 (구체어 위주)
@@ -139,7 +149,27 @@ export interface LogRow {
   overdue?: boolean
   /** 입력형 카드에서 틀렸을 때 내가 쓴 답 (자주 틀리는 철자 보기) */
   typed?: string
+  /*
+   * 12/9 (D6): 간격 반복을 내 기록에 맞추고 「목표 기억률 대 실제」를 견주려고 더 남긴다. 그 전 기록에는 없다.
+   */
+  /** 답하기 직전 FSRS 가 예측한 기억률 0~1 (처음 보는 카드는 없음) */
+  r?: number
+  /** 답하기 직전 기억 안정도(일) (처음 보는 카드는 없음) */
+  s?: number
+  /** 낸 꼴 — 같은 카드도 꼴에 따라 어렵기가 다르다 */
+  fmt?: LogFormat
+  /** 보여 준 예문: e2 = examples[2], q0 = quiz[0] (예문이 없으면 없음) */
+  ex?: string
+  /** 판 번호 = 학습 화면을 연 시각(ms). 같은 판의 답은 같은 값 (예전엔 20분 틈으로 추정) */
+  sess?: number
 }
+
+/**
+ * 답 기록의 낸 꼴: card = 뜻 카드(뒤집기·슬라이더) · fill = 뜻 카드를 단어 채우기로 · choice = 맞는 철자 고르기 ·
+ * type = 빈칸 문장에 쓰기 · listen = 듣고 쓰기 · check = 「알아요」 확인 4지선다 · split = 단어 채우기에서 뜻은 알고 철자만 틀림 ·
+ * confuse = 헷갈리는 철자 구분 연습
+ */
+export type LogFormat = 'card' | 'fill' | 'choice' | 'type' | 'listen' | 'check' | 'split' | 'confuse'
 
 export interface Settings {
   examDate: string // YYYY-MM-DD

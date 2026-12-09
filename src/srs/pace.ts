@@ -1,0 +1,86 @@
+import { db } from '@/db/db'
+import type { LogRow } from '@/data/types'
+
+/*
+ * 공부 속도와 하루 공부 시간 (12/9 C1): 「오늘 복습 약 N분」과 시간으로 재는 과부하 막기에 쓴다.
+ * - 답 하나에 드는 초: 판(학습 화면 한 번) 안의 벽시계 시간 ÷ 답 수, 판마다 낸 값의 가운데값.
+ *   새 단어 소개는 답 기록이 없어 그 시간까지 섞여 조금 넉넉하게 나온다.
+ * - 새 단어 하나: 소개 + 바퀴 끝 떠올리기 + 가끔 다시 → 답 하나의 2.5배로 본다.
+ * - 하루 공부 시간: 최근 14일 중 공부한 날의 공부 분(판 시간 합), 위쪽 4분의 1 값(p75).
+ *   덜 한 날에 끌려 내려가 새 단어가 점점 줄지 않게 위쪽 값을 쓰고, 45분 밑으로는 안 잡는다.
+ * 기록이 모자라면 기본값(답 10초 · 새 단어 25초 · 하루 45분). 근거·숫자는 scripts/sim-load.mjs
+ */
+
+export interface Pace {
+  reviewSec: number
+  newWordSec: number
+  availMin: number
+  /** 오늘 이미 답한 수 (바퀴 끝 떠올리기 포함) */
+  doneToday: number
+  /** 기록으로 셈했나 (false = 기본값) */
+  measured: boolean
+}
+
+export const PACE_DEFAULT = { reviewSec: 10, newWordSec: 25, availMin: 45 } as const
+const GAP = 20 * 60_000
+const DAY = 86_400_000
+
+const median = (xs: number[]) => {
+  const s = [...xs].sort((a, b) => a - b)
+  return s.length ? s[Math.floor(s.length / 2)] : NaN
+}
+const quantile = (xs: number[], q: number) => {
+  const s = [...xs].sort((a, b) => a - b)
+  return s.length ? s[Math.min(s.length - 1, Math.floor(s.length * q))] : NaN
+}
+const dayOf = (ms: number) => {
+  const d = new Date(ms)
+  d.setHours(0, 0, 0, 0)
+  return d.getTime()
+}
+
+/** 답 기록 → 판 묶음 (판 번호 sess 가 있으면 그걸로, 없으면 20분 넘게 끊긴 곳에서 나눔) */
+export function sessionsOf(logs: LogRow[]): LogRow[][] {
+  const sorted = [...logs].sort((a, b) => a.at - b.at)
+  const out: LogRow[][] = []
+  for (const l of sorted) {
+    const cur = out.at(-1)
+    const last = cur?.at(-1)
+    const same = cur && last && (l.sess !== undefined && last.sess !== undefined ? l.sess === last.sess : l.at - last.at < GAP)
+    if (same) cur.push(l)
+    else out.push([l])
+  }
+  return out
+}
+
+export function paceFromLogs(logs: LogRow[], now = Date.now()): Pace {
+  const today = dayOf(now)
+  const recent = logs.filter((l) => l.at >= today - 30 * DAY && l.at <= now)
+  const sessions = sessionsOf(recent)
+  // 답 하나에 드는 초: 8장 넘는 판만
+  const per = sessions.filter((s) => s.length >= 8).map((s) => (s[s.length - 1].at - s[0].at) / 1000 / (s.length - 1))
+  const measured = per.length >= 3
+  const reviewSec = measured ? Math.min(40, Math.max(4, median(per))) : PACE_DEFAULT.reviewSec
+  const newWordSec = measured ? Math.round(reviewSec * 2.5) : PACE_DEFAULT.newWordSec
+  // 하루 공부 분: 오늘을 뺀 최근 14일 중 공부한 날
+  const byDay = new Map<number, number>()
+  for (const s of sessions) {
+    const d = dayOf(s[0].at)
+    if (d >= today || d < today - 14 * DAY) continue
+    byDay.set(d, (byDay.get(d) ?? 0) + (s[s.length - 1].at - s[0].at) / 60_000 + reviewSec / 60)
+  }
+  const days = [...byDay.values()]
+  const availMin = days.length >= 3 ? Math.max(PACE_DEFAULT.availMin, Math.min(180, Math.round(quantile(days, 0.75)))) : PACE_DEFAULT.availMin
+  const doneToday = logs.filter((l) => l.at >= today && l.at <= now).length
+  return { reviewSec: Math.round(reviewSec * 10) / 10, newWordSec, availMin, doneToday, measured }
+}
+
+/** 최근 30일 답 기록으로 셈 */
+export async function studyPace(now = Date.now()): Promise<Pace> {
+  return paceFromLogs(await db.logs.where('at').aboveOrEqual(dayOf(now) - 30 * DAY).toArray(), now)
+}
+
+/** 복습 n장에 드는 분 (반올림, 1장이라도 있으면 1분 이상) */
+export function reviewMinutes(n: number, pace: Pick<Pace, 'reviewSec'>): number {
+  return n > 0 ? Math.max(1, Math.round((n * pace.reviewSec) / 60)) : 0
+}

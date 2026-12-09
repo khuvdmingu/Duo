@@ -13,7 +13,7 @@ import semLabels from '@/data/semLabels.generated.json'
  *      알 확률 p = 1 / (1 + e^-(θ + 묶음 보정 - b))
  *    b 는 단어 수준(A1~C1)과 길이로 정한다. θ 는 아래 관찰로 맞춘다(뉴턴법, 사전값 쪽으로 살짝 당김).
  *    - 고른 것: 「알아요」·거르기 「맞았어요」 = 1, 「외울게요」·「틀렸어요/모름」 = 0
- *    - 뜻 카드 첫 답: 맞힘 1 / 틀림 0
+ *    - 뜻 카드 첫 답: 맞힘 1 / 틀림 0 — 고른 것이 없는 단어만 (외울게요 단어의 첫 답은 방금 본 뒤 떠올리기라 뺀다, 12/9)
  *    - 어휘량 재기: 수준별 아는 비율 (수준마다 6개 몫)
  * 2) 묶음(주제 태그·품사)마다 「예상보다 더 아는지 / 모르는지」 보정 δ (기록이 적으면 0 쪽으로 줄임)
  *    → 약한 묶음은 새 단어로 더 먼저, 강한 묶음은 뒤로
@@ -26,9 +26,14 @@ const TAG_KO: Record<string, string> = Object.fromEntries([...tagDefs.topics, ..
 const POS_KO: Record<string, string> = { n: '명사', v: '동사', adj: '형용사', adv: '부사' }
 const sig = (x: number) => 1 / (1 + Math.exp(-x))
 
-/** 단어 난이도(사전값): 수준 + 길이 */
-export function wordDifficulty(w: Pick<Word, 'level' | 'lemma'>): number {
-  return (w.level ? LEVEL_B[w.level] : 0.5) + 0.06 * (w.lemma.length - 7)
+/**
+ * 단어 난이도(사전값): 수준 + 길이 − 빈도.
+ * 빈도(fz, 12/9 C6)는 같은 수준 평균보다 얼마나 흔한가(Zipf 차). Zipf 1 차이에 0.35 — 같은 수준 안 1,400개가 한 난이도로 뭉치지
+ * 않게 하는 어림값이다. 뜻 카드 첫 확인이 300개쯤 쌓이면 내 기록으로 계수를 맞춘다. 빈도 자료가 없으면 0 이라 예전과 같다.
+ */
+export const FREQ_COEF = 0.35
+export function wordDifficulty(w: Pick<Word, 'level' | 'lemma'> & { fz?: number }): number {
+  return (w.level ? LEVEL_B[w.level] : 0.5) + 0.06 * (w.lemma.length - 7) - FREQ_COEF * (w.fz ?? 0)
 }
 
 /** 단어가 속한 묶음: 주제 태그 + 품사 */
@@ -37,10 +42,14 @@ function clustersOf(w: Word): string[] {
   if (POS_KO[w.pos]) out.push(`pos:${w.pos}`)
   // 의미 묶음 (12/7): 「법·재판」「감정·기분」처럼 주제 태그보다 잘게
   if (typeof w.sem === 'number') out.push(`sem:${w.sem}`)
+  // 한국어 외래어 (12/9): 이미 반쯤 아는 단어(동족어 효과) · 뜻이 다른 콩글리시는 오히려 헷갈림.
+  // 얼마나 쉬운지·어려운지는 어림하지 않고 내 기록에서 묶음 보정으로 배운다
+  if (w.loan) out.push(w.loan.same ? 'loan:same' : 'loan:diff')
   return out
 }
 export function clusterLabel(k: string): string {
   const [kind, v] = k.split(':')
+  if (kind === 'loan') return v === 'same' ? '외래어(같은 뜻)' : '외래어(한국에선 다른 뜻)'
   if (kind === 'sem') return (semLabels as Record<string, string>)[v] ?? `묶음 ${v}`
   return kind === 'tag' ? TAG_KO[v] ?? v : `${POS_KO[v] ?? v}`
 }
@@ -50,6 +59,8 @@ interface Obs {
   ks: string[]
   y: number
   wt: number
+  /** 단어에서 나온 관찰이면 그 단어 (같은 표제어끼리 무게를 나누려고) */
+  w?: Word
 }
 
 export interface ClusterStat {
@@ -105,25 +116,36 @@ export async function buildModel(settings: Settings): Promise<LearnerModel> {
     db.logs.toArray(),
     getKV<PlacementResult[]>('placements', []),
   ])
+  return fitModel(words, logs, placements, settings)
+}
+
+/** 셈만 하는 부분 (DB 를 읽지 않는다 — 시험은 여기에 붙는다, src/srs/model.test.ts) */
+export function fitModel(words: Word[], logs: LogRow[], placements: PlacementResult[], settings: Settings): LearnerModel {
   const byId = new Map(words.map((w) => [w.id, w]))
   const obs: Obs[] = []
 
   // 고른 것 (알아요 / 외울게요)
   for (const w of words) {
     // 거르기에서 「틀렸어요·모름」 (아직 안 배움): 모르는 단어로 센다
-    if (!w.decision && w.screened?.ok === false) obs.push({ b: wordDifficulty(w), ks: clustersOf(w), y: 0, wt: 1 })
+    if (!w.decision && w.screened?.ok === false) obs.push({ b: wordDifficulty(w), ks: clustersOf(w), y: 0, wt: 1, w })
     if (!w.decision) continue
     // 안다고 했는데 확인에서 틀렸으면 모르는 단어로 센다
     const y = w.decision.kind === 'known' ? (w.decision.check?.ok === false ? 0 : 1) : 0
-    obs.push({ b: wordDifficulty(w), ks: clustersOf(w), y, wt: w.decision.check ? 1.2 : w.decision.via === 'check' ? 1 : 0.7 })
+    obs.push({ b: wordDifficulty(w), ks: clustersOf(w), y, wt: w.decision.check ? 1.2 : w.decision.via === 'check' ? 1 : 0.7, w })
   }
-  // 뜻 카드 첫 답
+  // 뜻 카드 첫 답: 고른 것(decision)이 없는 단어만 (12/9 B1)
+  //  - 「외울게요」 단어의 첫 뜻 답은 몇 분 전에 뜻을 본 바퀴 끝 떠올리기라, 넣으면 「원래 알던 것」으로 잘못 센다
+  //  - 「알아요」 단어의 첫 뜻 답은 곧 확인(decision.check)이라 위에서 이미 셌다
   const firstMeaning = new Map<string, LogRow>()
   for (const l of [...logs].sort((a, b) => a.at - b.at)) if (l.skill === 'meaning' && !firstMeaning.has(l.wordId)) firstMeaning.set(l.wordId, l)
   for (const [wid, l] of firstMeaning) {
     const w = byId.get(wid)
-    if (w) obs.push({ b: wordDifficulty(w), ks: clustersOf(w), y: l.correct ? 1 : 0, wt: 0.8 })
+    if (w && !w.decision) obs.push({ b: wordDifficulty(w), ks: clustersOf(w), y: l.correct ? 1 : 0, wt: 0.8, w })
   }
+  // 같은 표제어(품사만 다른 줄, account#n·account#v)는 한 단어처럼: 관찰 무게를 그 묶음의 단어 수로 나눈다 (12/9 D3)
+  const lexWords = new Map<string, Set<string>>()
+  for (const o of obs) if (o.w) (lexWords.get(o.w.lemma) ?? lexWords.set(o.w.lemma, new Set()).get(o.w.lemma)!).add(o.w.id)
+  for (const o of obs) if (o.w) o.wt /= lexWords.get(o.w.lemma)!.size
   // 어휘량 재기 (가장 최근 한 번): 수준별 비율
   const last = placements.at(-1)
   if (last) for (const [lv, r] of Object.entries(last.levels) as [Level, number][]) obs.push({ b: LEVEL_B[lv], ks: [], y: r, wt: 6 })

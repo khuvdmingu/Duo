@@ -12,6 +12,7 @@ import { Input } from '@/components/ui/input'
 import { Progress } from '@/components/ui/progress'
 import { TopBar } from '@/components/TopBar'
 import { db } from '@/db/db'
+import { easyCheck } from '@/srs/grading'
 import type { CardRow, Settings, Word } from '@/data/types'
 import { applyReview, buildQueue, getSettings, introduceWord, missSpelling, restoreSnapshot, shuffle, takeSnapshot, type QueueItem, type UndoSnapshot } from '@/srs/session'
 import { Rating } from 'ts-fsrs'
@@ -27,7 +28,7 @@ import { computeRank, type Rank } from '@/srs/rank'
 import { RankDelta } from '@/features/rank/RankScreen'
 import { autoBackup } from '@/backup/backup'
 import { IntroCard, ListeningCard, MeaningCard, SpellChoiceCard, SpellingCard, type CardResult } from './Cards'
-import { WordDetail } from './WordDetail'
+import { WordDetail, exampleKey, hasQuizSentence, quizExampleAt, quizExampleKey } from './WordDetail'
 import { fitWord } from '@/lib/fitWord'
 import { labOn } from '@/fun/lab'
 import { QUIZ_MODES, heldBy, quizModeOf, saveQuizMode } from '@/srs/quizMode'
@@ -54,6 +55,8 @@ interface Feedback {
   result: CardResult
   leech: boolean
   unlocked: boolean
+  /** 자꾸 잊는 단어라 빈칸·듣기 카드를 잠시 쉬게 함 (12/9) */
+  paused?: boolean
   /** 단어 채우기에서 틀림: 채점 전에 「뜻은 알았나요?」를 묻는다 */
   askSplit?: boolean
   /** 실험실 「확신 걸기」: 확신을 걸고 틀림 → 정답을 크게 다시 보여 준다 */
@@ -88,6 +91,7 @@ interface Summary {
 
 export function Study({ onExit, onDecisions, newCount, quick }: { onExit: () => void; onDecisions?: () => void; newCount?: number; quick?: number }) {
   const [queue, setQueue] = useState<QueueItem[] | null>(null)
+  const [strictEasy, setStrictEasy] = useState(false)
   const [current, setCurrent] = useState<QueueItem | null>(null)
   const [feedback, setFeedback] = useState<Feedback | null>(null)
   const [rate, setRate] = useState(0.9)
@@ -180,6 +184,8 @@ export function Study({ onExit, onDecisions, newCount, quick }: { onExit: () => 
     }
   }
   const busy = useRef(false)
+  /** 판 번호 = 이 화면을 연 시각 (답 기록 LogRow.sess, 12/9) */
+  const sessId = useRef(Date.now())
   const rankBefore = useRef<Rank | null>(null)
   const stats = useRef({ cards: 0, correct: 0, newWords: 0, intros: 0, total: 0, known: 0, betWon: 0, betLost: 0 })
   // 도파민 모드 클라드 코치: 기능을 처음 만나는 그 자리에서 하나씩 (팩 → 카드 뒷면 → 확신 → 진행 막대)
@@ -204,6 +210,8 @@ export function Study({ onExit, onDecisions, newCount, quick }: { onExit: () => 
     ;(async () => {
       const s = await getSettings()
       void computeRank().then((r) => (rankBefore.current = r))
+      // 「바로 앎」 판정을 조일지: 최근 90일 기록에서 Easy 뒤 다음 복습 정답률이 낮으면 (12/9 C5)
+      void db.logs.where('at').aboveOrEqual(Date.now() - 90 * 86_400_000).toArray().then((ls) => !stale && setStrictEasy(easyCheck(ls).strict))
       const q = await buildQueue(Date.now(), quick ? { limit: quick } : { newCount })
       if (stale) return
       setRate(s.speechRate)
@@ -380,8 +388,8 @@ export function Study({ onExit, onDecisions, newCount, quick }: { onExit: () => 
     const snap = await takeSnapshot(item.card.wordId)
     remember(snap)
     const prevCombo = combo.current
-    const out = await applyReview(item.card, r.grade, r.correct, r.ms, new Date(), r.confidence, r.hinted, meaningOk ? undefined : r.typed)
-    if (meaningOk) await missSpelling(item.card.wordId, answer.typed)
+    const out = await applyReview(item.card, r.grade, r.correct, r.ms, new Date(), r.confidence, r.hinted, meaningOk ? undefined : r.typed, { fmt: r.fmt, ex: r.ex, sess: sessId.current })
+    if (meaningOk) await missSpelling(item.card.wordId, answer.typed, new Date(), { fmt: 'split', ex: r.ex, sess: sessId.current })
     reward(r.correct)
     const daysNow = await recordAnswer(r.correct)
     // 실험실 「연속 기록 다시 짜기」: 오늘 10장 채움 · 30장으로 어제 되살림을 그 자리에서 알린다
@@ -406,9 +414,9 @@ export function Study({ onExit, onDecisions, newCount, quick }: { onExit: () => 
     } else if (labOn('bet') && r.correct) void clearBetMiss(item.card.wordId)
     // 뜻 카드는 이미 답을 보고 채점했으니, 알릴 게 없으면 바로 다음으로
     // (단어 채우기에서 뜻을 알았는지 골랐으면 답은 이미 봤으니 마찬가지)
-    if (answer.split) setFeedback(out.leech || out.unlockedNow || betMiss ? { item, result: r, leech: out.leech, unlocked: out.unlockedNow, betMiss } : null)
+    if (answer.split) setFeedback(out.leech || out.unlockedNow || betMiss ? { item, result: r, leech: out.leech, unlocked: out.unlockedNow, paused: out.pausedSkills, betMiss } : null)
     else if ((item.card.skill !== 'meaning' && item.card.skill !== 'sense') || r.asFill || out.leech || out.unlockedNow || betMiss) {
-      setFeedback({ item, result: r, leech: out.leech, unlocked: out.unlockedNow, betMiss })
+      setFeedback({ item, result: r, leech: out.leech, unlocked: out.unlockedNow, paused: out.pausedSkills, betMiss })
     }
     setUndo({ snap, item, correct: r.correct, requeuedCardId: out.againAt ? item.card.id : undefined, combo: prevCombo, bet })
     setCurrent(null)
@@ -590,7 +598,7 @@ export function Study({ onExit, onDecisions, newCount, quick }: { onExit: () => 
           </div>
         ))}
       {!stage && !feedback && current?.kind === 'review' && !labOn('bet') && <ReviewTally card={current.card} />}
-      {!stage && !feedback && current?.kind === 'review' && !labOn('bet') && <ReviewCard item={current} rate={rate} mode={mode} hint={hint} quiz={quiz} onDone={(r) => onAnswer(current, r)} />}
+      {!stage && !feedback && current?.kind === 'review' && !labOn('bet') && <ReviewCard item={current} rate={rate} mode={mode} hint={hint} quiz={quiz} strictEasy={strictEasy} onDone={(r) => onAnswer(current, r)} />}
       {/* 실험실 「확신 걸기」: 카드를 건드리기 전에만 걸 수 있다 (누르거나 쓰기 시작하면 잠금) */}
       {!stage && !feedback && current?.kind === 'review' && labOn('bet') && (
         <>
@@ -599,7 +607,7 @@ export function Study({ onExit, onDecisions, newCount, quick }: { onExit: () => 
             <BetChip on={betId === current.card.id} locked={lockedId === current.card.id} onToggle={() => setBetId(betId === current.card.id ? null : current.card.id)} />
           </div>
           <div className="flex flex-1 flex-col" onPointerDownCapture={() => setLockedId(current.card.id)} onKeyDownCapture={() => setLockedId(current.card.id)}>
-            <ReviewCard item={current} rate={rate} mode={mode} hint={hint} quiz={quiz} onDone={(r) => onAnswer(current, r)} />
+            <ReviewCard item={current} rate={rate} mode={mode} hint={hint} quiz={quiz} strictEasy={strictEasy} onDone={(r) => onAnswer(current, r)} />
           </div>
         </>
       )}
@@ -726,24 +734,27 @@ function ReviewTally({ card }: { card: CardRow }) {
   )
 }
 
-function ReviewCard({ item, rate, mode, hint, quiz, onDone }: { item: Extract<QueueItem, { kind: 'review' }>; rate: number; mode: Settings['inputStyle']; hint: Settings['clozeHint']; quiz: QuizMode; onDone: (r: CardResult) => void }) {
+function ReviewCard({ item, rate, mode, hint, quiz, strictEasy = false, onDone }: { item: Extract<QueueItem, { kind: 'review' }>; rate: number; mode: Settings['inputStyle']; hint: Settings['clozeHint']; quiz: QuizMode; strictEasy?: boolean; onDone: (r: CardResult) => void }) {
+  // 「바로 앎」을 조일 때 뜻 카드 채점에 넘기는 것 (첫 두 번은 빨라도 Good)
+  const strict = strictEasy ? { reps: item.card.fsrs.reps } : undefined
   const key = `${item.card.id}-${item.card.fsrs.reps}`
   // 복습할 때마다 다른 예문 (복습 횟수로 돌아감)
   const ex = item.card.fsrs.reps
   switch (item.card.skill) {
     case 'meaning':
       // 단어 채우기: 예문이 있으면 DET 처럼 빈칸에 쓰기 (없으면 카드)
-      if (quiz === 'fill' && item.word.examples.length > 0)
-        return <SpellingCard key={key} word={item.word} onDone={(r) => onDone({ ...r, asFill: true })} exampleIndex={ex} hint={hint} />
-      return <MeaningCard key={key} word={item.word} rate={rate} mode={mode} onDone={onDone} exampleIndex={ex} />
+      if (quiz === 'fill' && hasQuizSentence(item.word))
+        return <SpellingCard key={key} word={item.word} onDone={(r) => onDone({ ...r, asFill: true, fmt: 'fill', ex: quizExampleKey(item.word, ex) })} exampleIndex={ex} hint={hint} />
+      return <MeaningCard key={key} word={item.word} rate={rate} mode={mode} onDone={(r) => onDone({ ...r, fmt: 'card', ex: exampleKey(item.word, ex) })} exampleIndex={ex} strict={strict} />
     case 'spelling':
       // 철자 카드 첫 단계는 맞는 철자 고르기, 한 번 맞힐 때까지 (처음 틀리면 기억이 1일 아래로 남는다), 그다음부터 직접 쓰기
-      if (item.card.fsrs.reps === 0 || (item.card.fsrs.lapses === 0 && item.card.fsrs.stability < 1)) return <SpellChoiceCard key={key} word={item.word} onDone={onDone} exampleIndex={ex} hint={hint} />
-      return <SpellingCard key={key} word={item.word} onDone={onDone} exampleIndex={ex} hint={hint} />
+      if (item.card.fsrs.reps === 0 || (item.card.fsrs.lapses === 0 && item.card.fsrs.stability < 1))
+        return <SpellChoiceCard key={key} word={item.word} onDone={(r) => onDone({ ...r, fmt: 'choice', ex: quizExampleKey(item.word, ex) })} exampleIndex={ex} hint={hint} />
+      return <SpellingCard key={key} word={item.word} onDone={(r) => onDone({ ...r, fmt: 'type', ex: quizExampleKey(item.word, ex) })} exampleIndex={ex} hint={hint} />
     case 'listening':
-      return <ListeningCard key={key} word={item.word} rate={rate} onDone={onDone} />
+      return <ListeningCard key={key} word={item.word} rate={rate} onDone={(r) => onDone({ ...r, fmt: 'listen' })} />
     case 'sense':
-      return <MeaningCard key={key} word={item.word} rate={rate} mode={mode} onDone={onDone} sense={item.card.sense ?? 0} />
+      return <MeaningCard key={key} word={item.word} rate={rate} mode={mode} onDone={(r) => onDone({ ...r, fmt: 'card', ex: exampleKey(item.word, ex, (item.card.sense ?? 0) + 1) })} sense={item.card.sense ?? 0} exampleIndex={ex} strict={strict} />
   }
 }
 
@@ -773,7 +784,8 @@ function FeedbackView({ f, onNext, onSplit, showDiff = true }: { f: Feedback; on
 
   const [asked, setAsked] = useState('')
   async function ask() {
-    const ex = item.word.examples.length ? item.word.examples[item.card.fsrs.reps % item.word.examples.length] : undefined
+    // 빈칸으로 냈던 바로 그 문장 (퀴즈 전용 문장·대표 뜻 예문을 번갈아 쓰는 규칙 그대로, 12/9)
+    const ex = quizExampleAt(item.word, item.card.fsrs.reps)
     const how = await askClaude(buildQuestion(item.word, { sentence: item.card.skill === 'spelling' || result.asFill ? ex?.en : undefined, correct: result.correct }))
     setAsked(how === 'copied' ? '질문을 복사했어요. Claude 앱에 붙여 넣어 보내세요.' : '')
   }
@@ -847,6 +859,7 @@ function FeedbackView({ f, onNext, onSplit, showDiff = true }: { f: Feedback; on
         {f.leech && (
           <div className="flex flex-col gap-2 rounded-md border border-warning/40 p-3">
             <p className="text-sm font-semibold text-warning">{lines('자꾸 도망가는 단어예요. 나만의 연상 문장으로 붙잡아 두면 다음에 같이 보여 줘요.')}</p>
+            {f.paused && <p className="text-[13px] text-muted-foreground">{lines('뜻이 다시 자리 잡을 때까지(4일쯤) 이 단어의 빈칸·듣기 카드는 쉬어요.')}</p>}
             <Input value={mnemonic} onChange={(e) => setMnemonic(e.target.value)} placeholder="예: abandon - 어! 밴(van)을 버리고 도망" />
           </div>
         )}

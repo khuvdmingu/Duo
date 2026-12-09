@@ -1,0 +1,127 @@
+import { describe, expect, it } from 'vitest'
+import { adaptOrder, fitModel, knowProb, wordDifficulty } from './model'
+import { log, settings, word } from './testkit'
+import type { Word } from '@/data/types'
+
+const DAY = 86_400_000
+const T0 = Date.UTC(2026, 11, 1)
+
+/** 수준이 섞인 단어 묶음: 알아요 몇 개 + 외울게요 몇 개 */
+function base() {
+  const known = Array.from({ length: 20 }, (_, i) =>
+    word({ lemma: `known${i}`, level: i % 2 ? 'B1' : 'B2', status: 'known', decision: { kind: 'known', at: T0, via: 'intro' } }),
+  )
+  const learn = Array.from({ length: 10 }, (_, i) =>
+    word({ lemma: `learn${i}`, level: 'B2', status: 'learning', decision: { kind: 'learn', at: T0, via: 'intro' } }),
+  )
+  return [...known, ...learn]
+}
+
+describe('fitModel — B1: 방금 본 단어를 맞힌 것을 「원래 알던 것」으로 세지 않는다', () => {
+  it('외울게요 30개를 바퀴 끝 떠올리기에서 모두 맞혀도 θ 가 오르지 않는다', () => {
+    const words = base()
+    const before = fitModel(words, [], [], settings())
+
+    const fresh = Array.from({ length: 30 }, (_, i) =>
+      word({ lemma: `fresh${i}`, level: 'C1', status: 'learning', decision: { kind: 'learn', at: T0 + DAY, via: 'intro' } }),
+    )
+    // 몇 분 뒤 떠올리기에서 모두 맞힘 (뜻 카드 첫 답)
+    const logs = fresh.map((w, i) => log({ wordId: w.id, at: T0 + DAY + 600_000 + i * 1000, correct: true, rating: 3 }))
+    const after = fitModel([...words, ...fresh], logs, [], settings())
+
+    // 「외울게요」 = 모르는 단어라는 관찰만 들어가니 θ 는 그대로이거나 내려가야 한다
+    expect(after.theta).toBeLessThanOrEqual(before.theta + 1e-9)
+  })
+
+  it('외울게요 단어의 떠올리기 결과는 맞든 틀리든 θ 에 영향이 없다', () => {
+    const fresh = Array.from({ length: 30 }, (_, i) =>
+      word({ lemma: `fresh${i}`, level: 'C1', status: 'learning', decision: { kind: 'learn', at: T0, via: 'intro' } }),
+    )
+    const words = [...base(), ...fresh]
+    const right = fresh.map((w, i) => log({ wordId: w.id, at: T0 + i, correct: true }))
+    const wrong = fresh.map((w, i) => log({ wordId: w.id, at: T0 + i, correct: false, rating: 1 }))
+    expect(fitModel(words, right, [], settings()).theta).toBeCloseTo(fitModel(words, wrong, [], settings()).theta, 9)
+  })
+
+  it('알아요 단어의 첫 뜻 답은 확인(decision.check)으로만 한 번 센다', () => {
+    const w = word({ lemma: 'checked', status: 'known', decision: { kind: 'known', at: T0, via: 'intro', check: { at: T0 + 3 * DAY, ok: true } } })
+    const words = [...base(), w]
+    const withLog = fitModel(words, [log({ wordId: w.id, at: T0 + 3 * DAY, correct: true })], [], settings())
+    const noLog = fitModel(words, [], [], settings())
+    expect(withLog.theta).toBeCloseTo(noLog.theta, 9)
+  })
+
+  it('고른 것이 없는 옛 단어는 예전처럼 첫 뜻 답을 센다', () => {
+    const old = Array.from({ length: 20 }, (_, i) => word({ lemma: `old${i}`, level: 'C1', status: 'learning' }))
+    const words = [...base(), ...old]
+    const right = fitModel(words, old.map((w, i) => log({ wordId: w.id, at: T0 + i, correct: true })), [], settings())
+    const wrong = fitModel(words, old.map((w, i) => log({ wordId: w.id, at: T0 + i, correct: false, rating: 1 })), [], settings())
+    expect(right.theta).toBeGreaterThan(wrong.theta)
+  })
+})
+
+describe('fitModel — D3: 같은 표제어의 품사 줄은 한 단어로 센다', () => {
+  it('account#n·account#v 를 둘 다 「알아요」 해도 한 단어를 「알아요」 한 것과 θ 가 같다', () => {
+    const k = { kind: 'known' as const, at: T0, via: 'check' as const }
+    // 품사 묶음 보정(pos:n·pos:v)이 끼지 않게 묶음을 만들지 않는 품사(prep·det)로 무게만 본다
+    const a = word({ id: 'round#prep', lemma: 'round', pos: 'prep', level: 'C1', status: 'known', decision: k })
+    const b = word({ id: 'round#det', lemma: 'round', pos: 'det', level: 'C1', status: 'known', decision: k })
+    const one = fitModel([...base(), a], [], [], settings())
+    const two = fitModel([...base(), a, b], [], [], settings())
+    const old = fitModel([...base(), a, { ...b, lemma: 'round2' }], [], [], settings()) // 예전처럼 두 단어로 셌다면
+    expect(two.theta).toBeCloseTo(one.theta, 9)
+    expect(old.theta).toBeGreaterThan(one.theta)
+  })
+})
+
+describe('fitModel — 외래어 묶음 (12/9)', () => {
+  it('외래어를 잘 알면 외래어 묶음 보정이 오르고, 아직 안 본 외래어의 알 확률이 오른다', () => {
+    const k = { kind: 'known' as const, at: T0, via: 'check' as const }
+    const learn = { kind: 'learn' as const, at: T0, via: 'intro' as const }
+    const ws = [
+      ...base(),
+      // 외래어 C1 20개는 다 알고, 외래어 아닌 C1 20개는 다 모름
+      ...Array.from({ length: 20 }, (_, i) => word({ lemma: `loanw${i}q`, level: 'C1', status: 'known', decision: k, loan: { ko: '외래', same: true } })),
+      ...Array.from({ length: 20 }, (_, i) => word({ lemma: `plain${i}q`, level: 'C1', status: 'learning', decision: learn })),
+    ]
+    const m = fitModel(ws, [], [], settings())
+    expect(m.delta['loan:same']).toBeGreaterThan(0.3)
+    const unseenLoan = word({ lemma: 'scenario', level: 'C1', loan: { ko: '시나리오', same: true } })
+    const unseenPlain = word({ lemma: 'scenarix', level: 'C1' })
+    expect(knowProb(m, unseenLoan)).toBeGreaterThan(knowProb(m, unseenPlain))
+  })
+})
+
+describe('wordDifficulty — C6: 빈도', () => {
+  it('빈도 자료가 없으면 예전과 같다', () => {
+    expect(wordDifficulty(word({ lemma: 'measure', level: 'B2' }))).toBeCloseTo(0.5, 9)
+  })
+  it('같은 수준에서 더 흔한 단어가 쉽다', () => {
+    const common = wordDifficulty(word({ lemma: 'measure', level: 'B2', fz: 1 }))
+    const rare = wordDifficulty(word({ lemma: 'measure', level: 'B2', fz: -1 }))
+    expect(common).toBeLessThan(rare)
+    expect(rare - common).toBeCloseTo(0.7, 9)
+  })
+})
+
+describe('adaptOrder', () => {
+  it('기록이 모자라면(ready=false) 순서를 그대로 둔다', () => {
+    const pool = [word({ level: 'C1' }), word({ level: 'A1' }), word({ level: 'B2' })]
+    const m = fitModel([], [], [], settings())
+    expect(m.ready).toBe(false)
+    expect(adaptOrder(m, pool)).toEqual(pool)
+  })
+
+  it('알 확률 45~90% → 45% 아래 → 90% 넘음 순서, 직접 넣은 단어는 맨 앞', () => {
+    const m = { ...fitModel(base(), [], [], settings()), ready: true, theta: 0.5, delta: {}, clusters: [] }
+    const easy = word({ lemma: 'cat', level: 'A1' })
+    const hard = word({ lemma: 'incomprehensibility', level: 'C1' })
+    const mid = word({ lemma: 'measure', level: 'B2' })
+    const mine = word({ lemma: 'zeitgeist', level: null, source: 'user' })
+    const band = (w: Word) => knowProb(m, w)
+    expect(band(easy)).toBeGreaterThan(0.9)
+    expect(band(hard)).toBeLessThan(0.45)
+    expect(band(mid)).toBeGreaterThanOrEqual(0.45)
+    expect(adaptOrder(m, [easy, hard, mid, mine]).map((w) => w.lemma)).toEqual(['zeitgeist', 'measure', 'incomprehensibility', 'cat'])
+  })
+})

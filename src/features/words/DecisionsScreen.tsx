@@ -73,7 +73,7 @@ export function DecisionsScreen({ onExit, initial = 'known' }: { onExit: () => v
     let wrong = 0
     for (const r of rs) {
       const card = await db.cards.get(`${r.wordId}|meaning`)
-      if (card) await applyReview(card, r.ok ? Rating.Good : Rating.Again, r.ok, 0, now)
+      if (card) await applyReview(card, r.ok ? Rating.Good : Rating.Again, r.ok, 0, now, undefined, undefined, undefined, { fmt: 'check' })
       const w = await db.words.get(r.wordId)
       if (w?.decision) await db.words.update(w.id, { decision: { ...w.decision, check: { at: now.getTime(), ok: r.ok } } })
       if (!r.ok) {

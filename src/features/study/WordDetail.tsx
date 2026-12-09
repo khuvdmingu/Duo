@@ -163,19 +163,49 @@ export function Sentence({ example, lemma, small = false }: { example: Example; 
   )
 }
 
-/** 복습할 때마다 다른 예문 (복습 횟수로 돌아가며 고른다, 말해보카처럼 여러 문맥에서 보기) */
-/** 빈칸 퀴즈용 문장: 퀴즈 전용 문장이 있으면 그것부터 (본 예문과 번갈아), 없으면 예문 */
+/**
+ * 이 뜻의 예문과 원래 번호 (12/9 D2): 예문마다 몇 번째 뜻의 예문인지(s, 0 = 대표 뜻, 없으면 0) 적혀 있다.
+ * 뜻 카드·빈칸 퀴즈는 대표 뜻 예문만, 다른 뜻 카드는 그 뜻 예문만 쓴다.
+ */
+export function senseExamples(word: Word, sense = 0): { e: Example; i: number }[] {
+  return word.examples.map((e, i) => ({ e, i })).filter((x) => (x.e.s ?? 0) === sense)
+}
+
+/** 복습할 때마다 다른 예문 (복습 횟수로 돌아가며 고른다, 말해보카처럼 여러 문맥에서 보기). sense = 몇 번째 뜻(0 = 대표) */
+function pickExample(word: Word, index: number, sense: number): { e: Example; i: number } | undefined {
+  const xs = senseExamples(word, sense)
+  return xs.length ? xs[((index % xs.length) + xs.length) % xs.length] : undefined
+}
+
+/** 빈칸 퀴즈용 문장: 퀴즈 전용 문장이 있으면 그것부터 (본 예문과 번갈아), 없으면 대표 뜻 예문 */
 export function quizExampleAt(word: Word, index = 0): Example | undefined {
   const q = word.quiz ?? []
   if (!q.length) return exampleAt(word, index)
   // 짝수 번째 복습은 퀴즈 전용, 홀수 번째는 예문 — 전용 문장이 적어도 같은 문장만 나오지 않게
-  return index % 2 === 0 || !word.examples.length ? q[Math.floor(index / 2) % q.length] : exampleAt(word, index)
+  return index % 2 === 0 || !senseExamples(word).length ? q[Math.floor(index / 2) % q.length] : exampleAt(word, index)
 }
 
-export function exampleAt(word: Word, index = 0): Example | undefined {
-  const n = word.examples.length
-  return n ? word.examples[((index % n) + n) % n] : undefined
+/** 몇 번째 예문을 보여 주나 (답 기록 LogRow.ex 용): e2 = examples[2] (원래 번호) */
+export function exampleKey(word: Word, index = 0, sense = 0): string | undefined {
+  const x = pickExample(word, index, sense)
+  return x ? `e${x.i}` : undefined
 }
+
+/** quizExampleAt 과 같은 규칙으로 고른 문장의 이름: q0 = quiz[0], e1 = examples[1] */
+export function quizExampleKey(word: Word, index = 0): string | undefined {
+  const q = word.quiz ?? []
+  if (!q.length) return exampleKey(word, index)
+  return index % 2 === 0 || !senseExamples(word).length ? `q${Math.floor(index / 2) % q.length}` : exampleKey(word, index)
+}
+
+/** 빈칸으로 낼 문장이 있나 (퀴즈 전용 문장이나 대표 뜻 예문) */
+export const hasQuizSentence = (word: Word): boolean => !!word.quiz?.length || senseExamples(word).length > 0
+
+export function exampleAt(word: Word, index = 0, sense = 0): Example | undefined {
+  return pickExample(word, index, sense)?.e
+}
+
+const CIRCLED = '①②③④⑤⑥⑦⑧⑨'
 
 /**
  * 그림 + 품사·뜻 + 예문(누르면 해석) + 연상 문장을 한 덩어리로 (이중 부호화)
@@ -185,10 +215,13 @@ export function exampleAt(word: Word, index = 0): Example | undefined {
 export function WordDetail({ word, exampleIndex = 0, allExamples = false }: { word: Word; exampleIndex?: number; allExamples?: boolean }) {
   const main = exampleAt(word, exampleIndex)
   const others = allExamples ? word.examples.filter((e) => e !== main) : []
+  // 대표 뜻이 아닌 뜻의 예문은 몇 번째 뜻인지 붙인다 (②③, 12/9 D2)
+  const tagOf = (e: Example) => ((e.s ?? 0) > 0 ? `${CIRCLED[e.s!] ?? `${e.s! + 1}`} 뜻` : null)
   return (
     <div className="flex flex-col gap-4">
       {word.image && <MotionImage src={word.image.src} motion={word.motion} />}
       <Meaning word={word} />
+      {word.loan && <LoanLine loan={word.loan} />}
       {word.irr && <Irregular word={word} />}
       {!!(word.syn?.length || word.ant?.length) && <SynAnt word={word} />}
       {main && <Sentence key={main.en} example={main} lemma={word.lemma} />}
@@ -196,7 +229,10 @@ export function WordDetail({ word, exampleIndex = 0, allExamples = false }: { wo
         <div className="flex flex-col gap-3 border-t pt-4">
           <span className="text-xs font-semibold text-muted-foreground">다른 예문</span>
           {others.map((e) => (
-            <Sentence key={e.en} example={e} lemma={word.lemma} small />
+            <div key={e.en} className="flex flex-col gap-1">
+              {tagOf(e) && <span className="self-start rounded-full bg-muted px-2 py-0.5 text-[11px] text-muted-foreground">{tagOf(e)}</span>}
+              <Sentence example={e} lemma={word.lemma} small />
+            </div>
           ))}
         </div>
       )}
@@ -205,6 +241,20 @@ export function WordDetail({ word, exampleIndex = 0, allExamples = false }: { wo
         <p className="rounded-md bg-secondary px-3 py-2 text-sm text-secondary-foreground">연상: {word.mnemonic}</p>
       )}
     </div>
+  )
+}
+
+/**
+ * 한국어 외래어 (12/9): 이미 아는 외래어면 다리로 보여 주고(동족어 효과), 한국에서 쓰는 뜻이 다르면(콩글리시) 짚어 준다.
+ * 뜻을 본 뒤(뒷면·상세)에만 보인다 — 앞면에 보이면 답을 알려 주는 셈이라
+ */
+export function LoanLine({ loan }: { loan: NonNullable<Word['loan']> }) {
+  if (loan.same) return <p className="-mt-2 text-[13px] text-muted-foreground">🔗 외래어 「{loan.ko}」와 같은 말이에요</p>
+  // 콩글리시: 한국에서 쓰는 뜻이 영어엔 없다 / 그 밖: 한국에선 다른 뜻(영어에도 있음)으로 주로 쓴다
+  return loan.ff ? (
+    <p className="-mt-2 text-[13px] leading-5 text-warning">⚠ 콩글리시예요. 한국에서 쓰는 「{loan.ko}」({loan.note})는 이 단어의 영어 뜻이 아니에요</p>
+  ) : (
+    <p className="-mt-2 text-[13px] leading-5 text-muted-foreground">🔗 외래어 「{loan.ko}」는 한국에선 다른 뜻({loan.note})으로 주로 써요. 여기선 대표 뜻을 외워요</p>
   )
 }
 

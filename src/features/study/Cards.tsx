@@ -5,13 +5,13 @@ import { Input } from '@/components/ui/input'
 import { TimerBar } from '@/components/TopBar'
 import { SwipeCard, type InputStyle } from '@/components/SwipeCard'
 import { targetOf } from '@/data/load'
-import type { Word } from '@/data/types'
+import type { LogFormat, Word } from '@/data/types'
 import { SLIDER_ZONES, gradeSelf, gradeSlider, gradeTyped, normalize, sliderZone, type SelfAnswer } from '@/srs/grading'
 import { Rating } from 'ts-fsrs'
 import type { Grade } from '@/srs/scheduler'
 import { speaker } from '@/speech/tts'
 import { isMuted } from '@/lib/sfx'
-import { Meaning, PosTag, SpeakButton, WordDetail, quizExampleAt } from './WordDetail'
+import { Meaning, PosTag, Sentence, SpeakButton, WordDetail, exampleAt, quizExampleAt } from './WordDetail'
 import { fitWord } from '@/lib/fitWord'
 import { db } from '@/db/db'
 import { shuffle } from '@/lib/utils'
@@ -32,6 +32,9 @@ export interface CardResult {
   asFill?: boolean
   /** 단어 채우기에서 틀렸을 때 고른 것: meaning = 뜻은 알았고 철자만 틀림, none = 뜻도 몰랐음 */
   split?: 'meaning' | 'none'
+  /** 답 기록용 (12/9 D6): 낸 꼴 · 보여 준 예문 (Study 의 ReviewCard 가 채운다) */
+  fmt?: LogFormat
+  ex?: string
 }
 
 /* ---------- 새 단어 소개 ---------- */
@@ -122,8 +125,9 @@ function WordHead({ word, rate }: { word: Word; rate: number }) {
 /**
  * 뜻 카드 (sense 가 있으면 「다른 뜻」 카드: 대표 뜻이 아닌 그 뜻·품사만 묻는다)
  */
-export function MeaningCard({ word, rate, mode, onDone, exampleIndex = 0, sense }: { word: Word; rate: number; mode: InputStyle; onDone: (r: CardResult) => void; exampleIndex?: number; sense?: number }) {
+export function MeaningCard({ word, rate, mode, onDone, exampleIndex = 0, sense, strict }: { word: Word; rate: number; mode: InputStyle; onDone: (r: CardResult) => void; exampleIndex?: number; sense?: number; strict?: { reps: number } }) {
   const other = sense !== undefined ? word.moreSenses?.[sense] : undefined
+  const senseEx = other && sense !== undefined ? exampleAt(word, exampleIndex, sense + 1) : undefined
   const [revealedMs, setRevealedMs] = useState<number | null>(null)
   const start = useRef(performance.now())
   useEffect(() => {
@@ -134,7 +138,7 @@ export function MeaningCard({ word, rate, mode, onDone, exampleIndex = 0, sense 
   const reveal = () => revealedMs === null && setRevealedMs(performance.now() - start.current)
   const grade = (a: SelfAnswer) => {
     const ms = revealedMs ?? 0
-    onDone({ grade: gradeSelf(a, ms), correct: a !== 'again', ms })
+    onDone({ grade: gradeSelf(a, ms, strict), correct: a !== 'again', ms })
   }
 
   const slider =
@@ -165,6 +169,8 @@ export function MeaningCard({ word, rate, mode, onDone, exampleIndex = 0, sense 
                 <PosTag pos={other.pos ?? word.pos} />
                 {other.ko}
               </p>
+              {/* 이 뜻으로 쓰인 예문 (12/9 D2: 예문마다 뜻 번호가 있다. moreSenses[i] = i+1 번째 뜻) */}
+              {senseEx && <Sentence key={senseEx.en} example={senseEx} lemma={word.lemma} />}
               <div className="rounded-md border p-3">
                 <span className="text-xs text-muted-foreground">전체 뜻</span>
                 <Meaning word={word} className="text-lg" />

@@ -1,9 +1,10 @@
 import pseudowords from '@/data/pseudowords.json'
 import { db, getKV, setKV } from '@/db/db'
 import { LEVELS, type FilterBatch, type Level, type PlacementResult, type Word } from '@/data/types'
-import { FAST_PASS, FAST_SAMPLE } from '@/srs/scoreLevel'
+import { FAST_SAMPLE, fastVerdict } from '@/srs/scoreLevel'
 import { shuffle } from '@/lib/utils'
-import { introduceWord } from '@/srs/session'
+import { getSettings, introduceWord } from '@/srs/session'
+import { knowProb, learnerModel, type LearnerModel } from '@/srs/model'
 import type { MeaningCheckResult } from './MeaningCheck'
 
 /*
@@ -144,9 +145,30 @@ export async function recordScreenPace(msList: number[]): Promise<void> {
 
 export async function buildScreening(n = SCREEN_BATCH): Promise<YesNoItem[]> {
   const pool = (await db.words.where('status').equals('new').toArray()).filter(screenable)
+  const s = await getSettings()
+  const m = s.adaptive !== false ? await learnerModel(s) : null
+  return shuffle(screeningOrder(pool, m, s.goalLevels).slice(0, n).map((w) => ({ text: w.lemma, real: true, word: w })))
+}
+
+/** 하나씩 거르기에 낼 알 확률 범위 (12/9 C2): 이 밖은 거르지 않는다 */
+export const SCREEN_P_MIN = 0.3
+export const SCREEN_P_MAX = 0.95
+
+/**
+ * 하나씩 거르기 순서 (12/9 C2). 실력 모델이 준비됐으면(기록이 충분) 알 확률 p 로 나눈다:
+ * - p ≥ 0.95: 거의 확실히 안다 → 하나씩 거르기에 안 낸다 (빠른 거르기 표본 대상, 학습 중엔 「알아요」로 빠르게)
+ * - 0.3 ≤ p < 0.95: 하나씩 거르기. 목표 수준 먼저, 그 안에서 p 가 0.5 에 가까운 단어부터 (답 하나가 주는 정보가 가장 큼)
+ * - p < 0.3: 거의 확실히 모른다 → 거르지 않고 새 단어로 바로 배운다
+ * 모델이 준비 안 됐으면 예전처럼 쉬운 수준(A1)부터.
+ */
+export function screeningOrder(pool: Word[], m: Pick<LearnerModel, 'ready' | 'theta' | 'delta'> | null, goal: Level[]): Word[] {
   const lv = (w: Word) => (w.level ? LEVELS.indexOf(w.level) : 99)
-  pool.sort((a, b) => lv(a) - lv(b) || a.priority - b.priority)
-  return shuffle(pool.slice(0, n).map((w) => ({ text: w.lemma, real: true, word: w })))
+  if (!m?.ready) return [...pool].sort((a, b) => lv(a) - lv(b) || a.priority - b.priority)
+  const p = new Map(pool.map((w) => [w.id, knowProb(m, w)]))
+  const inGoal = (w: Word) => (w.level && goal.includes(w.level) ? 0 : 1)
+  return pool
+    .filter((w) => p.get(w.id)! >= SCREEN_P_MIN && p.get(w.id)! < SCREEN_P_MAX)
+    .sort((a, b) => inGoal(a) - inGoal(b) || Math.abs(p.get(a.id)! - 0.5) - Math.abs(p.get(b.id)! - 0.5) || a.priority - b.priority)
 }
 
 /* ---------- 빠른 거르기 (12/7): 시험 점수로 거의 다 알 수준을 표본 확인 → 한꺼번에 ---------- */
@@ -180,18 +202,29 @@ export async function screenableByLevel(): Promise<Partial<Record<Level, number>
   return out
 }
 
-/** 수준마다 안 거른 단어에서 n개씩 무작위로 */
-export async function buildFastScreening(levels: Level[], n = FAST_SAMPLE): Promise<YesNoItem[]> {
-  const pool = (await db.words.where('status').equals('new').toArray()).filter(screenable)
+/** 수준마다 안 거른 단어에서 n개씩 무작위로 (exclude: 이번 판에 이미 낸 단어) */
+export async function buildFastScreening(levels: Level[], n = FAST_SAMPLE, exclude: Set<string> = new Set()): Promise<YesNoItem[]> {
+  const pool = (await db.words.where('status').equals('new').toArray()).filter((w) => screenable(w) && !exclude.has(w.id))
   const items: YesNoItem[] = []
   for (const lv of levels) items.push(...shuffle(pool.filter((w) => w.level === lv)).slice(0, n).map((w) => ({ text: w.lemma, real: true, word: w })))
   return shuffle(items)
 }
 
+/** 이 수준 표본을 10개 더 물어야 하나 (이번 판 답으로) */
+export function fastNeedsMore(answers: YesNoAnswer[], lv: Level): boolean {
+  const mine = answers.filter((a) => a.item.word?.level === lv)
+  return fastVerdict(mine.length, mine.filter((a) => a.yes).length, mine.length > FAST_SAMPLE) === 'more'
+}
+
+/** 한꺼번에 뺀 단어 중 뜻 확인 카드를 만드는 비율(5개에 하나)과 날짜(7~30일에 흩어서) — 12/9 C3: 예전 7개에 하나 · 7~60일 */
+export const BULK_CHECK_EVERY = 5
+export const bulkCheckDays = (i: number): number => 7 + (Math.floor(i / BULK_CHECK_EVERY) % 24)
+
 /**
- * 표본 결과로 수준마다 판단: 15개 넘게 답했고 90% 넘게 맞으면 그 수준 나머지를 한꺼번에 아는 단어로.
- * 확인 카드가 한꺼번에 몰리지 않게 7개에 하나꼴만 뜻 확인 카드를 7~60일에 흩어 만들고, 나머지는 카드 없이 「아는 단어」로 둔다.
+ * 표본 결과로 수준마다 판단 (fastVerdict: 20개 다 맞음, 또는 30개 중 28개): 통과하면 그 수준 나머지를 한꺼번에 아는 단어로.
+ * 확인 카드가 한꺼번에 몰리지 않게 5개에 하나꼴만 뜻 확인 카드를 7~30일에 흩어 만들고, 나머지는 카드 없이 「아는 단어」로 둔다.
  * (확인에서 틀리면 그 단어는 다시 배울 단어로 돌아가고, 어휘 위치는 그 수준 확인 통과율로 다시 센다)
+ * 10개를 더 물어야 하는데 못 물었으면(중간에 나감) 통과로 치지 않는다.
  */
 export async function applyFastBulk(answers: YesNoAnswer[], levels: Level[], src?: FastSource): Promise<FastLevelResult[]> {
   const answered = new Set(answers.map((a) => a.item.word?.id).filter(Boolean))
@@ -200,14 +233,14 @@ export async function applyFastBulk(answers: YesNoAnswer[], levels: Level[], src
   for (const lv of levels) {
     const mine = answers.filter((a) => a.item.word?.level === lv)
     const ok = mine.filter((a) => a.yes).length
-    const passed = mine.length >= 15 && ok / mine.length >= FAST_PASS
+    const passed = fastVerdict(mine.length, ok, mine.length > FAST_SAMPLE) === 'pass'
     const batchId = `fb-${now}-${lv}`
     let bulk = 0
     if (passed) {
       const rest = (await db.words.where('status').equals('new').toArray()).filter((w) => w.level === lv && screenable(w) && !answered.has(w.id))
       for (let i = 0; i < rest.length; i++) {
         const w = rest[i]
-        if (i % 7 === 0) await introduceWord(w, { asKnown: true, checkInDays: 7 + (Math.floor(i / 7) % 54), via: 'check' })
+        if (i % BULK_CHECK_EVERY === 0) await introduceWord(w, { asKnown: true, checkInDays: bulkCheckDays(i), via: 'check' })
         else await db.words.update(w.id, { status: 'known', introducedAt: undefined, decision: { kind: 'known', at: now, via: 'check' } })
         await db.words.update(w.id, { screened: { at: now, ok: true, bulk: batchId } })
         bulk++

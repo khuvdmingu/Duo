@@ -121,6 +121,26 @@ export function placementFastLevels(levels: Partial<Record<Level, number>>): Lev
   return out
 }
 
-/** 표본 확인 규칙: 수준마다 20개, 90% 넘게 맞으면 그 수준 나머지를 한꺼번에 아는 단어로 */
+/**
+ * 표본 확인 규칙 (12/9 C3, 순차): 수준마다 20개. 다 맞으면 그 수준 나머지를 한꺼번에 아는 단어로.
+ * 한두 개 틀리면 10개를 더 물어 30개 중 28개 넘게(틀린 게 2개까지) 맞아야 통과. 셋 넘게 틀리면 통과 못 함.
+ * 예전 규칙(20개 중 18개)은 실제로 80% 만 아는 수준도 21% 확률로 통과했다 → 이 규칙은 약 4%.
+ */
 export const FAST_SAMPLE = 20
+export const FAST_MORE = 10
+export const FAST_MAX_MISS = 2
+/** 예전 규칙의 정답률 (화면 글에서만 쓰던 값, 남겨 둠) */
 export const FAST_PASS = 0.9
+
+/** 표본 판단: pass = 통과 · more = 10개 더 · fail = 통과 못 함. extended = 이미 더 물어봤나 */
+export function fastVerdict(asked: number, ok: number, extended: boolean): 'pass' | 'more' | 'fail' {
+  const miss = asked - ok
+  if (asked < 15 || miss > FAST_MAX_MISS) return 'fail'
+  if (extended) return 'pass'
+  return miss === 0 ? 'pass' : 'more'
+}
+
+/** 빠른 거르기는 목표 수준에 쓰지 않는다 (12/9 결정 ③): 1월 목표 진도가 확인 안 된 단어로 채워지지 않게 */
+export function withoutGoal(levels: Level[], goal: Level[]): Level[] {
+  return levels.filter((l) => !goal.includes(l))
+}

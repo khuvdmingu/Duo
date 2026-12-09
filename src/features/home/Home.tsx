@@ -21,7 +21,9 @@ import type { PlacementResult, Settings } from '@/data/types'
 import { cn, daysUntil, startOfToday } from '@/lib/utils'
 import { computeGoal, dailyNewTarget, type GoalProgress } from '@/srs/progress'
 import { bulkWatch, reopenBulkLevel, screenable, type BulkWatch } from '@/features/check/yesno'
-import { dueCount, getSettings, introducedToday, reviewCap } from '@/srs/session'
+import { dueTotal, getSettings, introducedToday, MAX_REVIEWS, newWordBudget, reviewCap } from '@/srs/session'
+import { reviewMinutes, studyPace, type Pace } from '@/srs/pace'
+import { lastGoalForecast, type GoalForecast } from '@/srs/forecast'
 import { addDays, dayKey, getDays, keptDay, streakOf, type DayMap } from '@/srs/streak'
 import { labOn } from '@/fun/lab'
 import { settleStreakPlus, type StreakPlusState } from '@/fun/streakPlus'
@@ -46,12 +48,18 @@ import { AttendanceSheet, UpdatesSheet, checkAttendance, hasUnseenChanges, type 
 import { nextReading, readingProgress } from '@/features/reading/ReadingScreen'
 import { READINGS, type Reading } from '@/data/readings'
 
-export type Screen = 'home' | 'study' | 'placement' | 'screening' | 'add' | 'settings' | 'stats' | 'words' | 'decisions' | 'rank' | 'listen' | 'reading' | 'guide' | 'confuse' | 'translate' | 'dex' | 'lab'
+export type Screen = 'home' | 'study' | 'placement' | 'screening' | 'add' | 'settings' | 'stats' | 'words' | 'decisions' | 'rank' | 'listen' | 'reading' | 'guide' | 'confuse' | 'confuse-meaning' | 'translate' | 'dex' | 'lab'
 
 interface HomeData {
   s: Settings
   goal: GoalProgress
   due: number
+  /** 하루 상한으로 자르기 전 밀린 복습 (과부하 판단용) */
+  dueAll: number
+  /** 공부 속도·하루 공부 시간 (srs/pace.ts) */
+  pace: Pace
+  /** 마지막으로 계산한 목표 예상 (통계 → 어휘력, srs/forecast.ts) */
+  forecast: GoalForecast | null
   newToday: number
   newTarget: number
   tooMuch: boolean
@@ -128,15 +136,18 @@ export function Home({ go, onStudy, onQuick }: { go: (s: Screen) => void; onStud
       const labNudge = !Object.values(s.lab ?? {}).some(Boolean) && !(await getKV<boolean>('labNudgeDismissed', false))
       // 위젯 단어 카드에서 「몰랐어」 고른 단어는 오늘 복습 앞으로 (아래 복습 수에 들어가게 먼저)
       await applyWidgetAnswers(await takeWidgetAnswers())
-      const [goal, due, newToday, nt, days, best, placements] = await Promise.all([
+      const [goal, dueAll, newToday, nt, days, best, placements, pace, forecast] = await Promise.all([
         computeGoal(s),
-        dueCount(),
+        dueTotal(),
         introducedToday(),
         dailyNewTarget(s),
         getDays(),
         getKV<number>('bestStreak', 0),
         getKV<PlacementResult[]>('placements', []),
+        studyPace(),
+        lastGoalForecast(),
       ])
+      const due = Math.min(MAX_REVIEWS, dueAll)
       const lastExport = await getKV<number>('lastExportAt', 0)
       const logCount = await db.logs.count()
       const backupDays = logCount >= 30 ? Math.floor((Date.now() - (lastExport || 0)) / 86_400_000) : null
@@ -163,7 +174,7 @@ export function Home({ go, onStudy, onQuick }: { go: (s: Screen) => void; onStud
       // 「괜찮아요」로 넘긴 수준은 확인이 8개 더 쌓일 때까지 다시 묻지 않는다
       const dismissed = await getKV<Record<string, number>>('bulkWatchDismiss', {})
       const watch = (await bulkWatch()).filter((x) => x.checked >= (dismissed[x.level] ?? 0) + 8)
-      setD({ s, goal, due, newToday, newTarget: nt.value, tooMuch: nt.tooMuch, days, best, lastPlacement: placements.at(-1) ?? null, backupDays, picked, unscreened, mine, overdue, slotFit, rank, reading, watch, sp, dex, labNudge })
+      setD({ s, goal, due, dueAll, pace, forecast, newToday, newTarget: nt.value, tooMuch: nt.tooMuch, days, best, lastPlacement: placements.at(-1) ?? null, backupDays, picked, unscreened, mine, overdue, slotFit, rank, reading, watch, sp, dex, labNudge })
       // 하루 처음이면 출석 도장, 새 업데이트 소식이 있으면 종에 점
       void checkAttendance(days).then((a) => a && setAtt(a))
       void hasUnseenChanges().then(setUnseen)
@@ -260,7 +271,8 @@ export function Home({ go, onStudy, onQuick }: { go: (s: Screen) => void; onStud
   const quote = quoteNow()
   const c = cheer({ allDone: d.due === 0 && newLeft === 0, cardsToday: today?.cards ?? 0, streak, slot: slotAt()?.key ?? null, seed: openSeed })
   // 오늘 남은 새 단어를 남은 시간대(출근길·점심·퇴근길)에 고르게 나눈다
-  const suggested = Math.ceil(newLeft / slotsLeftToday())
+  // 오늘 복습에 드는 시간이 하루 공부 시간을 넘으면 권하는 새 단어를 줄인다 (12/9 C1, 학습 시작 때와 같은 셈 newWordBudget)
+  const suggested = Math.ceil(newWordBudget(d.newTarget, d.dueAll, d.newToday, d.pace) / slotsLeftToday())
   const dayIndex = Math.floor((Date.now() - new Date().getTimezoneOffset() * 60_000) / 86_400_000)
   // 공부할수록 친구가 는다: 처음 1 → 오늘 공부를 시작하면 2 → 오늘 몫을 끝내면 3
   // 홈 친구: 설정 「홈 친구」에서 고른 친구 모두 (12/8)
@@ -379,7 +391,8 @@ export function Home({ go, onStudy, onQuick }: { go: (s: Screen) => void; onStud
             <div className="flex flex-col gap-1">
               <p className="text-sm text-muted-foreground">오늘</p>
               <p className="text-[15px]">
-                복습 <b className="tabular-nums">{d.due}</b> · 새 단어 <b className="tabular-nums">{newLeft}</b>
+                복습 <b className="tabular-nums">{d.due}</b>
+                {d.due > 0 && <span className="text-muted-foreground"> (약 {reviewMinutes(d.due, d.pace)}분)</span>} · 새 단어 <b className="tabular-nums">{newLeft}</b>
               </p>
               <p className="text-sm text-muted-foreground">{doneToday ? '오늘 목표를 채웠어요' : `시험까지 D-${daysUntil(d.s.examDate)}`}</p>
             </div>
@@ -555,6 +568,12 @@ export function Home({ go, onStudy, onQuick }: { go: (s: Screen) => void; onStud
                   ? lines(`하루 ${d.goal.neededPerDay}개가 필요해요. 상한 60개를 넘으니 「아는 단어 거르기」로 아는 단어부터 빼 볼까요?`)
                   : `목표까지 하루에 새 단어 ${d.newTarget}개씩`}
             </p>
+            {/* 목표 예상 (12/9): 통계 → 어휘력에서 계산한 값이 일주일 안이면 한 줄 */}
+            {d.forecast && Date.now() - d.forecast.at < 7 * 86_400_000 && (
+              <button onClick={() => go('stats')} className="text-left text-sm text-muted-foreground">
+                이대로면 {Number(d.forecast.goalDate.slice(5, 7))}월 {Number(d.forecast.goalDate.slice(8, 10))}일에 약 <b className={cn('tabular-nums', d.forecast.limited.pct >= d.forecast.goalRatio ? 'text-success' : 'text-warning')}>{Math.round(d.forecast.limited.pct * 100)}%</b> (자세히 ›)
+              </button>
+            )}
           </CardContent>
         </Card>
 
@@ -564,6 +583,7 @@ export function Home({ go, onStudy, onQuick }: { go: (s: Screen) => void; onStud
           <QuickButton icon={<Emoji name="memo" className="size-8" />} label="단어 추가" sub={d.mine ? `내 단어 ${d.mine}개` : '모르는 단어 담기'} onClick={() => go('add')} />
           <QuickButton icon={<Emoji name="eyes" className="size-8" />} label="헷갈리는 철자" sub="비슷한 철자 구분하기" onClick={() => go('confuse')} />
           <QuickButton icon={<Emoji name="light-bulb" className="size-8" />} label="해석 연습" sub="문장 뜻 떠올리기" onClick={() => go('translate')} />
+          <QuickButton icon={<Emoji name="brain" className="size-8" />} label="비슷한 뜻" sub="가까운 뜻 구분하기" onClick={() => go('confuse-meaning')} />
         </div>
         {d.picked.known + d.picked.learn > 0 && (
           <button onClick={() => go('decisions')} className="flex items-center gap-3 rounded-lg border bg-card px-4 py-3 text-left active:scale-[0.99]">
@@ -610,6 +630,7 @@ export function Home({ go, onStudy, onQuick }: { go: (s: Screen) => void; onStud
           due={d.due}
           suggested={d.s.reviewMode === 'reviewOnly' ? 0 : d.s.reviewMode === 'reviewFirst' ? Math.min(suggested, Math.max(0, newLeft - d.due)) : suggested}
           capFor={(n) => reviewCap(n, d.s)}
+          pace={d.pace}
           roundSize={d.s.roundSize}
           fit={d.slotFit ? { n: Math.max(5, Math.round(d.slotFit.cards / 2)), why: `${d.slotFit.label}엔 보통 ${d.slotFit.cards}장쯤 하고 끝내서 새 단어를 ${Math.max(5, Math.round(d.slotFit.cards / 2))}개로 맞췄어요` } : undefined}
           quiz={quizModeOf(d.s)}

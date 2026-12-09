@@ -1,12 +1,16 @@
-# 단어 원본 DB (lexicon) 스키마 v1
+# 단어 원본 DB (lexicon) 스키마 v2
 
-우리가 만든 단어 정보의 **유일한 원본**이다. 앱용 파일은 빌드할 때 여기서 만든다.
+우리가 만든 단어 정보의 원본이다. 앱용 파일(`src/data/oxford.generated.json`)은 빌드할 때 여기서 만든다.
+중심은 `words.jsonl` 이고, 단어에 붙는 자료 일부는 곁 파일에 따로 있다(아래 「곁 파일」).
 
 - 파일: `data/lexicon/words.jsonl` — 단어 하나가 한 줄(JSON), **id 순으로 정렬**, UTF-8, 줄 끝 LF.
   git 에서 바뀐 단어만 줄 단위로 보이고, 파이썬·jq·스프레드시트로 바로 다룰 수 있다.
-- 태그 목록: `data/lexicon/tags.json`, 움직임 틀 목록: `data/lexicon/motions.json` (앱도 같은 파일을 읽는다)
 - 고치기·가공은 `node scripts/lexicon.mjs <명령>` 으로 한다 (아래). 손으로 고쳐도 되지만 `validate` 를 꼭 돌린다.
+  `validate` 는 곁 파일까지 본다(가리키는 id·표제어가 원본에 있는지, 줄 형식). 빌드도 같은 검사를 돌리고 문제가 있으면 멈춘다.
 - **Oxford 의 수준(CEFR) 분류는 넣지 않는다.** 빌드할 때 공식 PDF 에서 뽑아 합친다 (`scripts/build-words.mjs`).
+- 원본에는 5,332줄, 앱 목록(Oxford 3000/5000)에는 5,322개가 있다. 나머지 10줄은 앱에 안 들어간다 — Oxford 목록에선 다른 품사 줄에 합쳐져 있거나(`advocate#v`·`force#v`·`yield#v`, 목록은 `advocate#n` 한 줄에 n·v) 목록에 없는 단어다(`ambiguous`·`rigid`).
+
+v1 → v2 (2026-12-09): 실제로 쓰고 있던 필드(`synonyms`·`antonyms`·`etymology`·`family`·`image.file`·`by.examplesBy`)와 곁 파일을 문서에 올리고, 「지금은 비어 있음」이던 설명을 고쳤다. 자료의 모양은 바뀌지 않았다(옮길 것 없음).
 
 ## 한 줄(단어 하나)의 모양
 
@@ -19,9 +23,11 @@
   "examples": [{ "en": "They had to [abandon] the car in the snow.", "ko": "그들은 눈 속에 차를 버리고 가야 했다." }],
   "tags": ["daily", "feeling"],
   "scene": { "meaning": "leave behind", "text": "a small car left alone in deep snow …", "by": "opus-5.5", "weak": false, "at": "2026-12-06" },
-  "image": { "status": "done", "src": "duo-assets/batch-001/cells/abandon-v.webp", "by": "codex/gpt-6.2-sol", "at": "2026-12-06" },
+  "image": { "status": "done", "src": "duo-assets/batch-001/cells/abandon-v.webp", "by": "codex/gpt-6.2-sol", "at": "2026-12-06", "file": "img/words/abandon-v.webp" },
   "notes": "",
-  "by": { "content": "sonnet-5.5", "at": "2026-12-06", "edited": false }
+  "by": { "content": "sonnet-5.5", "at": "2026-12-06", "edited": false, "examplesBy": "sonnet-5.5", "moreExamplesBy": "sonnet-5.5" },
+  "synonyms": ["leave", "desert", "give up"],
+  "antonyms": ["keep", "continue"]
 }
 ```
 
@@ -31,24 +37,58 @@
 | `lemma` | ○ | 표제어 (id 의 첫 부분과 같아야 함) |
 | `pos` | ○ | 품사 목록, 첫째가 주품사. `n v adj adv prep conj pron det exclam num phr` |
 | `senses` | ○ | 뜻 목록, **많이 쓰이는 순**. 첫째가 대표 뜻(뜻 카드 채점 기준). 주품사와 다른 품사의 뜻은 `pos` 를 적는다. 한 뜻 안의 비슷한 말은 `, ` 로 |
-| `examples` | ○ | 예문 목록(최대 4개). 첫째를 처음 볼 때 쓰고, 복습마다 다음 예문으로 돌아간다. `en` 은 목표 단어를 `[대괄호]` 로 **한 번** 감싼다(철자 카드가 쓴다). `ko` 는 자연스러운 해석 |
+| `examples` | ○ | 예문 목록(최대 4개, 빈 목록도 됨 — 지금 1,760개가 예문 없음). 첫째를 처음 볼 때 쓰고, 복습마다 다음 예문으로 돌아간다. `en` 은 목표 단어를 `[대괄호]` 로 **한 번** 감싼다(철자 카드가 쓴다). `ko` 는 자연스러운 해석. `s` = 몇 번째 뜻의 예문인가(0 = 대표 뜻, 없으면 0, 12/9). 뜻이 둘 넘는 단어는 4,128개 예문에 붙어 있다(`import-example-senses`). 앱은 뜻 카드·빈칸 퀴즈에 대표 뜻 예문만, 다른 뜻 카드에 그 뜻 예문을 쓴다 |
 | `tags` | | 주제 태그 1~3개 + 성격 태그. `tags.json` 안의 key 만 |
 | `scene` | | 그림 장면 설명. `by` = `sonnet-5.5`·`opus-5.5`·`fable-5.2`·`user`. `weak` = 그림으로 뜻이 잘 안 드러남 |
-| `image` | | 그림 상태. `status`: `none`(아직) · `queued`(대기열) · `done` · `redo`(다시 그릴 것) · `skip`(그림 없이) |
+| `image` | | 그림 상태. `status`: `none`(아직) · `queued`(대기열) · `done` · `redo`(다시 그릴 것) · `skip`(그림 없이). `src` = 그린 원본(`work/duo-assets`), `file` = 앱에 넣은 그림(`public/` 아래 경로, `publish-images` 가 채움 — 이 파일이 실제로 있을 때만 앱에 들어간다) |
 | `motion` | | 그림에 얹는 움직임 틀 key (`motions.json`). 뜻을 도울 때만 (예: fluctuate → `wave`) |
 | `notes` | | 자유 메모 |
-| `by` | ○ | 뜻·예문을 누가 만들었는지(`content`), 언제(`at`), 사람이 고쳤는지(`edited`) |
+| `by` | ○ | 뜻·예문을 누가 만들었는지(`content`), 언제(`at`), 사람이 고쳤는지(`edited`). `examplesBy` = 대표 뜻에 맞춰 예문을 다시 쓴 쪽(`import-examples`), `moreExamplesBy` = 덧붙인 예문을 쓴 쪽(`add-examples`) |
+| `synonyms` | | 유의어 (대표 뜻 기준, 흔한 말 위주). **표제어 글자** 목록(id 아님) — 단어장 밖의 말·구도 된다. 3,277개 단어에 있음 |
+| `antonyms` | | 반의어. 꼴은 `synonyms` 와 같다. 1,400개 단어에 있음 |
+| `etymology` | | 어원. `{ "type": "morpheme" \| "compound" \| "history" \| "shift", "parts": [{ "text": "re-", "ko": "다시" }], "ko": "한 줄 이야기", "story": "어원 역사 이야기 2~3문장 (import-etym-story)", "sure": true, "by": "…" }` — **`sure: true` 인 것만 앱에 들어간다**(틀린 어원은 학습을 망친다). 615개 단어에 있음 |
+| `loan` | | 한국어 외래어 (12/9): `{ "ko": "컨셉", "same": true }` · 한국에선 다른 뜻으로 쓰면 `{ "ko": "버그", "same": false, "note": "프로그램 오류" }` · 그 뜻이 영어 뜻이 아니면(콩글리시) `"ff": true` 를 더함(`loyalty` 「로열티」=저작권 사용료). 목표 수준 2,741개를 확인했고(`by.loanBy`) 469개가 외래어(같은 뜻 352 · 다른 뜻 100 · 콩글리시 17). `import-loans`, 지침 `data/inbox/LOANWORDS-BRIEF.md` |
+| `freq` | | 빈도, Zipf 척도(0~8, 보통 1~7). 빌드가 「같은 수준 평균과의 차」(`fz`)로 바꿔 실력 모델 난이도에 쓴다. 12/9 칸만 만들어 둠 — 자료는 아직 안 넣음(`import-freq`, 출처·라이선스는 `work/duo-assets/저작권-점검-나중에.md`) |
+| `family` | | 같은 어원 낱말. **표제어 글자** 목록(id 아님, 예: `["present", "presence"]`) — 단어장에 없는 말도 된다(1,655개 중 438개). 어원이 `sure` 일 때만 앱에 보인다. 593개 단어에 있음 |
 
-### 예약 필드 (말해보카 결과창 도구용, 내용을 만들 때 채운다 — 지금은 비어 있음)
+### 예약 필드 (아직 비어 있음)
 
 | 필드 | 뜻 |
 |---|---|
-| `definition` | 영영 풀이 (대표 뜻 기준 한 줄, 직접 쓴 문장. 사전 문장을 옮기지 않는다) |
-| `etymology` | 어원. `{ "type": "morpheme" \| "compound" \| "history" \| "shift", "parts": [{ "text": "re-", "ko": "다시" }], "ko": "한 줄 이야기", "story": "어원 역사 이야기 2~3문장 (import-etym-story)", "sure": true }` — 확실하지 않으면 비운다 (틀린 어원은 학습을 망친다) |
-| `family` | 같은 어원 단어 id 목록 (`["dictate#v", "contradict#v"]`) |
-| `confusables` | 헷갈리는 단어 id 와 차이 한 줄 (`[{ "id": "affect#v", "ko": "affect 는 영향을 주다(동사), effect 는 결과(명사)" }]`) |
+| `definition` | 영영 풀이 (대표 뜻 기준 한 줄, 직접 쓴 문장. 사전 문장을 옮기지 않는다). 지금 0개 |
+| `confusables` | 헷갈리는 단어 id 와 차이 한 줄 (`[{ "id": "affect#v", "ko": "affect 는 영향을 주다(동사), effect 는 결과(명사)" }]`). 지금은 쓰지 않고, 앱은 빌드가 철자로 셈한 `conf`(아래)를 쓴다 |
 
-앱 쪽 기록(단어 원본 DB 가 아니라 기기 안 IndexedDB)에는 이런 학습 기록이 있다: 답마다 힌트를 봤는지(`hint`)·복습일을 지나친 재도전인지(`overdue`)·틀렸을 때 내가 쓴 철자(`typed`), 단어마다 「당분간 안 보기」 날짜(`snoozeUntil`), 하루 한 번 남기는 어휘량(`rankHistory`)·숙련도 단계(`stageHistory`) 기록.
+### 빌드가 붙이는 것 (원본에 없음)
+
+`build-words.mjs` 가 원본과 곁 파일·Oxford 목록을 합쳐 앱용 단어(`src/data/types.ts` 의 `Word`)에 붙인다.
+
+| 앱 필드 | 어디서 |
+|---|---|
+| `level`·`oxList` | Oxford PDF (CEFR 수준, 3000/5000) |
+| `conf` | 철자가 비슷한 단어 id 3개까지 (편집 거리 + 유명한 혼동 짝 40쌍, 빌드가 셈) |
+| `sem`·`nn` | `clusters.json` (의미 묶음 번호, 뜻이 가까운 단어 id 3개) |
+| `quiz` | `quiz-sentences.txt` (빈칸 퀴즈 전용 문장) |
+| `synKo`·`antKo` | 단어장 뜻의 첫 토막 → 없으면 `syn-gloss-pair.txt`·`syn-gloss.txt` |
+| `irr`·`forms` | `irregular.json` (품사가 맞는 단어에만) |
+| `img` | `image.file` 이 `public/` 아래에 실제로 있을 때 |
+
+빌드는 `nn`·`conf` 가 앱 목록에 없는 단어를 가리키면 알린다(멈추지는 않음).
+
+## 곁 파일
+
+| 파일 | 꼴 | 뜻 | `validate` 가 보는 것 |
+|---|---|---|---|
+| `tags.json` | json | 주제 12 + 성격 3 태그 목록 (앱도 읽음) | 단어의 `tags` 가 여기 있는지 |
+| `motions.json` | json | 그림에 얹는 움직임 틀 14개 (앱도 읽음) | 단어의 `motion` 이 여기 있는지 |
+| `quiz-sentences.txt` | `id\|영어 [단어]\|한글` 한 줄에 하나 | 빈칸 퀴즈 전용 문장 (단어 카드엔 안 보임) | id 가 원본에 있는지, 괄호 하나, 해석 있음 |
+| `syn-gloss.txt` | `말\|뜻` | 단어장에 없는 유의어·반의어의 짧은 뜻 | 두 칸 |
+| `syn-gloss-pair.txt` | `말\|표제어\|뜻` (반의어면 `↔표제어`) | 그 짝에서만 쓰는 뜻 (choose 옆 pick = 고르다) | 세 칸, 표제어가 원본에 있는지 |
+| `irregular.json` | json `{ verbs, plurals, compare }` | 불규칙 변화 (원형 → 변화형) | 칸 수 |
+| `clusters.json` | json `{ version, model, k, labels, reps, words: { id: { c, nn } } }` | 의미 묶음 159개 (MiniLM 임베딩 + k-means, `work/duo-assets/clusters` 에서 만듦). 12/9 `scripts/clusters-refresh.mjs` 로 글을 「단어 (품사): 대표 뜻 예문」으로 다시 임베딩해 묶음을 한 걸음 맞추고 가까운 단어를 다시 골랐다(이름은 그대로, 판 2) | id·`nn` 이 원본에 있는지, 묶음 번호에 이름이 있는지 |
+
+곁 파일은 지금 자리에 둔다(옮기지 않음). 새 자료를 붙일 때는 되도록 `words.jsonl` 의 필드로 더한다.
+
+앱 쪽 기록(단어 원본 DB 가 아니라 기기 안 IndexedDB)에는 이런 학습 기록이 있다: 답마다 힌트를 봤는지(`hint`)·복습일을 지나친 재도전인지(`overdue`)·틀렸을 때 내가 쓴 철자(`typed`), 12/9 부터는 답하기 직전 예측 기억률(`r`)·안정도(`s`)·낸 꼴(`fmt`)·보여 준 예문(`ex`, `e2`·`q0`)·판 번호(`sess`)도 남긴다(`LogRow`, 그 전 기록엔 없음). 단어마다 「당분간 안 보기」 날짜(`snoozeUntil`), 하루 한 번 남기는 어휘량(`rankHistory`)·숙련도 단계(`stageHistory`) 기록.
 
 **확장 규칙**: 새 필드는 끝에 더하고(없으면 비어 있는 것으로 본다) 기존 필드의 뜻은 바꾸지 않는다. 뜻이 바뀌어야 하면 이 문서의 판 번호를 올리고 `migrate` 단계를 더한다.
 
@@ -71,7 +111,7 @@ DB 표시·앱에 넣기·빌드까지 한다. 코덱스 한도에 걸리면 멈
 ## 명령
 
 ```bash
-node scripts/lexicon.mjs validate              # 형식 점검 (빌드 전에 자동)
+node scripts/lexicon.mjs validate              # 형식 점검 + 곁 파일 점검 (빌드 전에 자동)
 node scripts/lexicon.mjs stats                 # 개수·태그·그림 상태
 node scripts/lexicon.mjs export-csv out.csv    # 스프레드시트로 (Excel 용 BOM)
 node scripts/lexicon.mjs import-csv in.csv     # 고친 CSV 를 되돌려 넣기 (바뀐 칸만, edited 표시)
@@ -86,4 +126,10 @@ node scripts/lexicon.mjs todo scene 450 data/todo/scene              # 장면이
 node scripts/lexicon.mjs todo opus 160 data/todo/opus                # 소넷이 약하다고 한 단어 → Opus 가 다시
 node scripts/lexicon.mjs todo fable 50 data/todo/fable               # Opus 도 약하다고 한 단어 → Fable 이 다시
 node scripts/lexicon.mjs todo examples 463 data/todo/examples       # 모든 단어의 대표 뜻·예문·해석 (예문 점검용, data/inbox/EXAMPLES-BRIEF.md)
+node scripts/lexicon.mjs todo example-senses 460 data/todo/example-senses   # 뜻이 둘 넘고 예문 뜻 번호가 없는 단어 (data/inbox/EXAMPLE-SENSES-BRIEF.md)
+node scripts/lexicon.mjs import-example-senses x.tsv --by sonnet-5.5  # id|예문 번호|뜻 번호|예문 첫 15글자
+node scripts/lexicon.mjs import-freq x.tsv --source wordfreq-3.1      # id|zipf 또는 lemma|zipf (빈도, 원본 파일은 저장소에 안 넣음)
+node scripts/lexicon.mjs todo loanwords 914 data/todo/loanwords       # 목표 수준 중 외래어를 아직 확인 안 한 단어 (data/inbox/LOANWORDS-BRIEF.md)
+node scripts/lexicon.mjs import-loans x.tsv --by sonnet-5.5           # id|- · id|컨셉|same · id|버그|diff|프로그램 오류 · id|로열티|ff|저작권 사용료
+node scripts/clusters-refresh.mjs [--dry] [--show]                     # 의미 묶음·가까운 단어를 대표 뜻 예문으로 다시 맞추기 (work/duo-assets 의 MiniLM)
 ```
