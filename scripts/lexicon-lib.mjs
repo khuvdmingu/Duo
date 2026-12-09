@@ -152,6 +152,8 @@ export function validate(map) {
       const br = e.en?.match(/\[[^\]]+\]/g) ?? []
       if (br.length !== 1) p(`예문 괄호가 ${br.length}개: ${e.en}`)
       if (e.ko && /[[\]]/.test(e.ko)) p('해석에 괄호가 남음')
+      // 12/9 D2: 몇 번째 뜻의 예문인가 (0 = 대표 뜻, 없으면 0)
+      if (e.s !== undefined && !(Number.isInteger(e.s) && e.s >= 0 && e.s < r.senses.length)) p(`예문의 뜻 번호 s=${e.s} 가 뜻 수(${r.senses.length})와 안 맞음: ${e.en}`)
     }
     for (const t of r.tags) if (!tags.has(t)) p(`모르는 태그 ${t}`)
     if (r.motion && !motions.has(r.motion)) p(`모르는 움직임 ${r.motion}`)

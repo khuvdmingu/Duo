@@ -11,7 +11,7 @@ import { Rating } from 'ts-fsrs'
 import type { Grade } from '@/srs/scheduler'
 import { speaker } from '@/speech/tts'
 import { isMuted } from '@/lib/sfx'
-import { Meaning, PosTag, SpeakButton, WordDetail, quizExampleAt } from './WordDetail'
+import { Meaning, PosTag, Sentence, SpeakButton, WordDetail, exampleAt, quizExampleAt } from './WordDetail'
 import { fitWord } from '@/lib/fitWord'
 import { db } from '@/db/db'
 import { shuffle } from '@/lib/utils'
@@ -127,6 +127,7 @@ function WordHead({ word, rate }: { word: Word; rate: number }) {
  */
 export function MeaningCard({ word, rate, mode, onDone, exampleIndex = 0, sense }: { word: Word; rate: number; mode: InputStyle; onDone: (r: CardResult) => void; exampleIndex?: number; sense?: number }) {
   const other = sense !== undefined ? word.moreSenses?.[sense] : undefined
+  const senseEx = other && sense !== undefined ? exampleAt(word, exampleIndex, sense + 1) : undefined
   const [revealedMs, setRevealedMs] = useState<number | null>(null)
   const start = useRef(performance.now())
   useEffect(() => {
@@ -168,6 +169,8 @@ export function MeaningCard({ word, rate, mode, onDone, exampleIndex = 0, sense 
                 <PosTag pos={other.pos ?? word.pos} />
                 {other.ko}
               </p>
+              {/* 이 뜻으로 쓰인 예문 (12/9 D2: 예문마다 뜻 번호가 있다. moreSenses[i] = i+1 번째 뜻) */}
+              {senseEx && <Sentence key={senseEx.en} example={senseEx} lemma={word.lemma} />}
               <div className="rounded-md border p-3">
                 <span className="text-xs text-muted-foreground">전체 뜻</span>
                 <Meaning word={word} className="text-lg" />

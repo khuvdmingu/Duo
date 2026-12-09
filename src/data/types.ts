@@ -23,6 +23,8 @@ export interface Example {
   /** 목표 단어를 [대괄호]로 표시. 예: "They had to [abandon] the car." */
   en: string
   ko?: string
+  /** 몇 번째 뜻의 예문인가 (12/9 D2): 0 = 대표 뜻(ko), 1 = moreSenses[0] … 없으면 0 */
+  s?: number
 }
 
 export type WordStatus = 'new' | 'learning' | 'known' | 'suspended'

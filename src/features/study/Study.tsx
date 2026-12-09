@@ -27,7 +27,7 @@ import { computeRank, type Rank } from '@/srs/rank'
 import { RankDelta } from '@/features/rank/RankScreen'
 import { autoBackup } from '@/backup/backup'
 import { IntroCard, ListeningCard, MeaningCard, SpellChoiceCard, SpellingCard, type CardResult } from './Cards'
-import { WordDetail, exampleKey, quizExampleKey } from './WordDetail'
+import { WordDetail, exampleKey, hasQuizSentence, quizExampleAt, quizExampleKey } from './WordDetail'
 import { fitWord } from '@/lib/fitWord'
 import { labOn } from '@/fun/lab'
 import { afterAnswerStreak } from '@/fun/streakPlus'
@@ -680,7 +680,7 @@ function ReviewCard({ item, rate, mode, hint, quiz, onDone }: { item: Extract<Qu
   switch (item.card.skill) {
     case 'meaning':
       // 단어 채우기: 예문이 있으면 DET 처럼 빈칸에 쓰기 (없으면 카드)
-      if (quiz === 'fill' && item.word.examples.length > 0)
+      if (quiz === 'fill' && hasQuizSentence(item.word))
         return <SpellingCard key={key} word={item.word} onDone={(r) => onDone({ ...r, asFill: true, fmt: 'fill', ex: quizExampleKey(item.word, ex) })} exampleIndex={ex} hint={hint} />
       return <MeaningCard key={key} word={item.word} rate={rate} mode={mode} onDone={(r) => onDone({ ...r, fmt: 'card', ex: exampleKey(item.word, ex) })} exampleIndex={ex} />
     case 'spelling':
@@ -691,7 +691,7 @@ function ReviewCard({ item, rate, mode, hint, quiz, onDone }: { item: Extract<Qu
     case 'listening':
       return <ListeningCard key={key} word={item.word} rate={rate} onDone={(r) => onDone({ ...r, fmt: 'listen' })} />
     case 'sense':
-      return <MeaningCard key={key} word={item.word} rate={rate} mode={mode} onDone={(r) => onDone({ ...r, fmt: 'card' })} sense={item.card.sense ?? 0} />
+      return <MeaningCard key={key} word={item.word} rate={rate} mode={mode} onDone={(r) => onDone({ ...r, fmt: 'card', ex: exampleKey(item.word, ex, (item.card.sense ?? 0) + 1) })} sense={item.card.sense ?? 0} exampleIndex={ex} />
   }
 }
 
@@ -721,7 +721,8 @@ function FeedbackView({ f, onNext, onSplit, showDiff = true }: { f: Feedback; on
 
   const [asked, setAsked] = useState('')
   async function ask() {
-    const ex = item.word.examples.length ? item.word.examples[item.card.fsrs.reps % item.word.examples.length] : undefined
+    // 빈칸으로 냈던 바로 그 문장 (퀴즈 전용 문장·대표 뜻 예문을 번갈아 쓰는 규칙 그대로, 12/9)
+    const ex = quizExampleAt(item.word, item.card.fsrs.reps)
     const how = await askClaude(buildQuestion(item.word, { sentence: item.card.skill === 'spelling' || result.asFill ? ex?.en : undefined, correct: result.correct }))
     setAsked(how === 'copied' ? '질문을 복사했어요. Claude 앱에 붙여 넣어 보내세요.' : '')
   }
