@@ -26,9 +26,14 @@ const TAG_KO: Record<string, string> = Object.fromEntries([...tagDefs.topics, ..
 const POS_KO: Record<string, string> = { n: '명사', v: '동사', adj: '형용사', adv: '부사' }
 const sig = (x: number) => 1 / (1 + Math.exp(-x))
 
-/** 단어 난이도(사전값): 수준 + 길이 */
-export function wordDifficulty(w: Pick<Word, 'level' | 'lemma'>): number {
-  return (w.level ? LEVEL_B[w.level] : 0.5) + 0.06 * (w.lemma.length - 7)
+/**
+ * 단어 난이도(사전값): 수준 + 길이 − 빈도.
+ * 빈도(fz, 12/9 C6)는 같은 수준 평균보다 얼마나 흔한가(Zipf 차). Zipf 1 차이에 0.35 — 같은 수준 안 1,400개가 한 난이도로 뭉치지
+ * 않게 하는 어림값이다. 뜻 카드 첫 확인이 300개쯤 쌓이면 내 기록으로 계수를 맞춘다. 빈도 자료가 없으면 0 이라 예전과 같다.
+ */
+export const FREQ_COEF = 0.35
+export function wordDifficulty(w: Pick<Word, 'level' | 'lemma'> & { fz?: number }): number {
+  return (w.level ? LEVEL_B[w.level] : 0.5) + 0.06 * (w.lemma.length - 7) - FREQ_COEF * (w.fz ?? 0)
 }
 
 /** 단어가 속한 묶음: 주제 태그 + 품사 */

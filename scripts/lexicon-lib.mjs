@@ -170,6 +170,8 @@ export function validate(map) {
       if (!ETYM_TYPES.includes(r.etymology.type)) p(`어원 종류 ${r.etymology.type} 를 모름`)
       if (!r.etymology.ko?.trim()) p('어원 한 줄 이야기(ko)가 비었음')
     }
+    // 12/9 C6: 빈도 (Zipf 척도, 0~8)
+    if (r.freq !== undefined && !(typeof r.freq === 'number' && r.freq >= 0 && r.freq <= 8)) p(`빈도 freq 가 Zipf(0~8) 숫자가 아님: ${r.freq}`)
   }
   problems.push(...validateSideFiles(map))
   return problems

@@ -258,6 +258,31 @@ const commands = {
     console.log(`예문 뜻 번호 ${n}개 넣음 (${by})${bad.length ? `, 못 넣은 줄 ${bad.length}개: ${bad.slice(0, 5).join(' / ')}` : ''}`)
   },
 
+  /**
+   * 빈도 (12/9 C6): `id|zipf` 또는 `lemma|zipf` 한 줄에 하나 (lemma 면 그 표제어의 모든 품사 줄에). --source 로 출처를 남긴다.
+   * Zipf = log10(10억 단어당 나온 수), 보통 1~7. 저장소가 공개라 원본 빈도 파일은 넣지 않고 값만 넣는다 (라이선스는 출처를 보고)
+   */
+  'import-freq'() {
+    const map = readLexicon()
+    const source = opt('source', '')
+    const byLemma = new Map()
+    for (const r of map.values()) (byLemma.get(r.lemma) ?? byLemma.set(r.lemma, []).get(r.lemma)).push(r)
+    let n = 0
+    for (const file of positional)
+      for (const line of lines(file)) {
+        const [key, z] = line.split('|').map((s) => s?.trim())
+        const v = Math.round(Number(z) * 100) / 100
+        if (!key || !Number.isFinite(v)) continue
+        for (const r of key.includes('#') ? [map.get(key)].filter(Boolean) : byLemma.get(key) ?? []) {
+          r.freq = v
+          if (source) r.by = { ...r.by, freqBy: source }
+          n++
+        }
+      }
+    writeLexicon(map)
+    console.log(`빈도 ${n}줄 넣음${source ? ` (${source})` : ''}`)
+  },
+
   /** id|type|parts|ko|family|sure — 어원 (data/inbox/ETYM-BRIEF.md). none 이면 지운다 */
   'import-etymology'() {
     const map = readLexicon()
@@ -496,7 +521,7 @@ const commands = {
 if (!commands[cmd]) {
   console.log('명령: ' + Object.keys(commands).join(', ') + '  (자세한 쓰임은 data/lexicon/SCHEMA.md)')
   process.exitCode = 1
-} else if (['import-csv', 'import-content', 'import-scenes', 'import-etymology', 'import-etym-story', 'import-synonyms', 'import-tags', 'import-examples', 'add-examples', 'import-example-senses', 'set-images', 'publish-images'].includes(cmd)) {
+} else if (['import-csv', 'import-content', 'import-scenes', 'import-etymology', 'import-etym-story', 'import-synonyms', 'import-tags', 'import-examples', 'add-examples', 'import-example-senses', 'import-freq', 'set-images', 'publish-images'].includes(cmd)) {
   // 고치는 명령은 잠금을 잡고 (그림 실행기와 동시에 돌아도 서로 덮어쓰지 않게)
   withLock(() => commands[cmd]())
 } else {

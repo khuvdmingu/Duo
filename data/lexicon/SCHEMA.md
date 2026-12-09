@@ -37,7 +37,7 @@ v1 → v2 (2026-12-09): 실제로 쓰고 있던 필드(`synonyms`·`antonyms`·`
 | `lemma` | ○ | 표제어 (id 의 첫 부분과 같아야 함) |
 | `pos` | ○ | 품사 목록, 첫째가 주품사. `n v adj adv prep conj pron det exclam num phr` |
 | `senses` | ○ | 뜻 목록, **많이 쓰이는 순**. 첫째가 대표 뜻(뜻 카드 채점 기준). 주품사와 다른 품사의 뜻은 `pos` 를 적는다. 한 뜻 안의 비슷한 말은 `, ` 로 |
-| `examples` | ○ | 예문 목록(최대 4개, 빈 목록도 됨 — 지금 1,760개가 예문 없음). 첫째를 처음 볼 때 쓰고, 복습마다 다음 예문으로 돌아간다. `en` 은 목표 단어를 `[대괄호]` 로 **한 번** 감싼다(철자 카드가 쓴다). `ko` 는 자연스러운 해석. 어느 뜻의 예문인지는 아직 표시가 없다 |
+| `examples` | ○ | 예문 목록(최대 4개, 빈 목록도 됨 — 지금 1,760개가 예문 없음). 첫째를 처음 볼 때 쓰고, 복습마다 다음 예문으로 돌아간다. `en` 은 목표 단어를 `[대괄호]` 로 **한 번** 감싼다(철자 카드가 쓴다). `ko` 는 자연스러운 해석. `s` = 몇 번째 뜻의 예문인가(0 = 대표 뜻, 없으면 0, 12/9). 뜻이 둘 넘는 단어는 4,128개 예문에 붙어 있다(`import-example-senses`). 앱은 뜻 카드·빈칸 퀴즈에 대표 뜻 예문만, 다른 뜻 카드에 그 뜻 예문을 쓴다 |
 | `tags` | | 주제 태그 1~3개 + 성격 태그. `tags.json` 안의 key 만 |
 | `scene` | | 그림 장면 설명. `by` = `sonnet-5.5`·`opus-5.5`·`fable-5.2`·`user`. `weak` = 그림으로 뜻이 잘 안 드러남 |
 | `image` | | 그림 상태. `status`: `none`(아직) · `queued`(대기열) · `done` · `redo`(다시 그릴 것) · `skip`(그림 없이). `src` = 그린 원본(`work/duo-assets`), `file` = 앱에 넣은 그림(`public/` 아래 경로, `publish-images` 가 채움 — 이 파일이 실제로 있을 때만 앱에 들어간다) |
@@ -47,6 +47,7 @@ v1 → v2 (2026-12-09): 실제로 쓰고 있던 필드(`synonyms`·`antonyms`·`
 | `synonyms` | | 유의어 (대표 뜻 기준, 흔한 말 위주). **표제어 글자** 목록(id 아님) — 단어장 밖의 말·구도 된다. 3,277개 단어에 있음 |
 | `antonyms` | | 반의어. 꼴은 `synonyms` 와 같다. 1,400개 단어에 있음 |
 | `etymology` | | 어원. `{ "type": "morpheme" \| "compound" \| "history" \| "shift", "parts": [{ "text": "re-", "ko": "다시" }], "ko": "한 줄 이야기", "story": "어원 역사 이야기 2~3문장 (import-etym-story)", "sure": true, "by": "…" }` — **`sure: true` 인 것만 앱에 들어간다**(틀린 어원은 학습을 망친다). 615개 단어에 있음 |
+| `freq` | | 빈도, Zipf 척도(0~8, 보통 1~7). 빌드가 「같은 수준 평균과의 차」(`fz`)로 바꿔 실력 모델 난이도에 쓴다. 12/9 칸만 만들어 둠 — 자료는 아직 안 넣음(`import-freq`, 출처·라이선스는 `work/duo-assets/저작권-점검-나중에.md`) |
 | `family` | | 같은 어원 낱말. **표제어 글자** 목록(id 아님, 예: `["present", "presence"]`) — 단어장에 없는 말도 된다(1,655개 중 438개). 어원이 `sure` 일 때만 앱에 보인다. 593개 단어에 있음 |
 
 ### 예약 필드 (아직 비어 있음)
@@ -82,7 +83,7 @@ v1 → v2 (2026-12-09): 실제로 쓰고 있던 필드(`synonyms`·`antonyms`·`
 | `syn-gloss.txt` | `말\|뜻` | 단어장에 없는 유의어·반의어의 짧은 뜻 | 두 칸 |
 | `syn-gloss-pair.txt` | `말\|표제어\|뜻` (반의어면 `↔표제어`) | 그 짝에서만 쓰는 뜻 (choose 옆 pick = 고르다) | 세 칸, 표제어가 원본에 있는지 |
 | `irregular.json` | json `{ verbs, plurals, compare }` | 불규칙 변화 (원형 → 변화형) | 칸 수 |
-| `clusters.json` | json `{ version, model, k, labels, reps, words: { id: { c, nn } } }` | 의미 묶음 159개 (MiniLM 임베딩 + k-means, `work/duo-assets/clusters` 에서 만듦) | id·`nn` 이 원본에 있는지, 묶음 번호에 이름이 있는지 |
+| `clusters.json` | json `{ version, model, k, labels, reps, words: { id: { c, nn } } }` | 의미 묶음 159개 (MiniLM 임베딩 + k-means, `work/duo-assets/clusters` 에서 만듦). 12/9 `scripts/clusters-refresh.mjs` 로 글을 「단어 (품사): 대표 뜻 예문」으로 다시 임베딩해 묶음을 한 걸음 맞추고 가까운 단어를 다시 골랐다(이름은 그대로, 판 2) | id·`nn` 이 원본에 있는지, 묶음 번호에 이름이 있는지 |
 
 곁 파일은 지금 자리에 둔다(옮기지 않음). 새 자료를 붙일 때는 되도록 `words.jsonl` 의 필드로 더한다.
 
@@ -124,4 +125,8 @@ node scripts/lexicon.mjs todo scene 450 data/todo/scene              # 장면이
 node scripts/lexicon.mjs todo opus 160 data/todo/opus                # 소넷이 약하다고 한 단어 → Opus 가 다시
 node scripts/lexicon.mjs todo fable 50 data/todo/fable               # Opus 도 약하다고 한 단어 → Fable 이 다시
 node scripts/lexicon.mjs todo examples 463 data/todo/examples       # 모든 단어의 대표 뜻·예문·해석 (예문 점검용, data/inbox/EXAMPLES-BRIEF.md)
+node scripts/lexicon.mjs todo example-senses 460 data/todo/example-senses   # 뜻이 둘 넘고 예문 뜻 번호가 없는 단어 (data/inbox/EXAMPLE-SENSES-BRIEF.md)
+node scripts/lexicon.mjs import-example-senses x.tsv --by sonnet-5.5  # id|예문 번호|뜻 번호|예문 첫 15글자
+node scripts/lexicon.mjs import-freq x.tsv --source wordfreq-3.1      # id|zipf 또는 lemma|zipf (빈도, 원본 파일은 저장소에 안 넣음)
+node scripts/clusters-refresh.mjs [--dry] [--show]                     # 의미 묶음·가까운 단어를 대표 뜻 예문으로 다시 맞추기 (work/duo-assets 의 MiniLM)
 ```

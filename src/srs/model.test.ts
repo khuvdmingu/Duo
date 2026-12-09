@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { adaptOrder, fitModel, knowProb } from './model'
+import { adaptOrder, fitModel, knowProb, wordDifficulty } from './model'
 import { log, settings, word } from './testkit'
 import type { Word } from '@/data/types'
 
@@ -71,6 +71,18 @@ describe('fitModel — D3: 같은 표제어의 품사 줄은 한 단어로 센�
     const old = fitModel([...base(), a, { ...b, lemma: 'round2' }], [], [], settings()) // 예전처럼 두 단어로 셌다면
     expect(two.theta).toBeCloseTo(one.theta, 9)
     expect(old.theta).toBeGreaterThan(one.theta)
+  })
+})
+
+describe('wordDifficulty — C6: 빈도', () => {
+  it('빈도 자료가 없으면 예전과 같다', () => {
+    expect(wordDifficulty(word({ lemma: 'measure', level: 'B2' }))).toBeCloseTo(0.5, 9)
+  })
+  it('같은 수준에서 더 흔한 단어가 쉽다', () => {
+    const common = wordDifficulty(word({ lemma: 'measure', level: 'B2', fz: 1 }))
+    const rare = wordDifficulty(word({ lemma: 'measure', level: 'B2', fz: -1 }))
+    expect(common).toBeLessThan(rare)
+    expect(rare - common).toBeCloseTo(0.7, 9)
   })
 })
 

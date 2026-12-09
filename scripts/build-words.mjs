@@ -126,8 +126,25 @@ const words = [...seen.values()].map((w) => {
     imageStatus: x.image?.status ?? 'none',
     // 앱에 들어간 그림만 (public/img/words/…)
     img: x.image?.file && fs.existsSync(path.join(ROOT, 'public', x.image.file)) ? x.image.file : undefined,
+    freq: typeof x.freq === 'number' ? x.freq : undefined,
   }
 })
+
+// 빈도 (12/9 C6): 같은 수준 평균보다 얼마나 흔한가 → Word.fz (실력 모델 난이도 b 에서 뺀다). freq 자체는 앱에 안 넣는다
+{
+  const sum = {}
+  for (const w of words) if (typeof w.freq === 'number') (sum[w.level] ??= []).push(w.freq)
+  const mean = Object.fromEntries(Object.entries(sum).map(([lv, xs]) => [lv, xs.reduce((a, b) => a + b, 0) / xs.length]))
+  let n = 0
+  for (const w of words) {
+    if (typeof w.freq === 'number' && mean[w.level] !== undefined) {
+      w.fz = Math.round((w.freq - mean[w.level]) * 100) / 100
+      n++
+    }
+    delete w.freq
+  }
+  if (n) console.log(`[build-words] 빈도 ${n}개 → fz (수준 평균과의 차)`)
+}
 
 // 유의어·반의어 칩 옆에 붙일 짧은 한글 뜻 (12/7)
 //   단어장에 있는 말: 그 단어 첫 뜻의 첫 토막 (품사가 같은 줄을 먼저)

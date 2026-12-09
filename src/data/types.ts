@@ -57,6 +57,8 @@ export interface Word {
   forms?: string[]
   /** 연어 (아직 넣는 곳 없음 — 연어 만들기 계획용 자리) */
   collocations?: string[]
+  /** 빈도: 같은 수준 평균보다 얼마나 흔한가 (Zipf 차, + 흔함). 빌드가 단어 원본의 freq 로 셈 (12/9 C6, 빈도 자료를 넣기 전엔 없음) */
+  fz?: number
   /**
    * 연상용 그림 (한글 뜻·예문과 같이 보여 준다)
    * scene    : 단어 뜻이 드러나는 장면 (구체어 위주)
