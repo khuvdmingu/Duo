@@ -73,6 +73,10 @@ export function pickDistractors(w: Word, pool: Word[], rand: () => number = Math
   ]
   const out: string[] = []
   const add = (ko: string) => !out.includes(ko) && out.length < 3 && out.push(ko)
+  // 콩글리시(12/9): 한국에서 쓰는 뜻을 틀린 보기로 꼭 넣는다 — 「로열티라서 안다」가 뜻까지 아는 건지 가른다.
+  // 영어에도 있는 다른 뜻(bug 「버그」)은 틀린 보기가 될 수 없어 ff 만, 다른 뜻 목록과 겹쳐도 뺀다
+  const allSenses = new Set([w.ko, ...(w.moreSenses ?? []).map((s) => s.ko)].flatMap(koParts))
+  if (w.loan?.ff && w.loan.note && !koParts(w.loan.note).some((k) => allSenses.has(k))) add(w.loan.note)
   const nClose = rand() < 0.5 ? 1 : 2
   for (const p of close) if (out.length < nClose) add(p.ko)
   const same = ok.filter((p) => p.pos === w.pos)

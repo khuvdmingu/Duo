@@ -42,10 +42,14 @@ function clustersOf(w: Word): string[] {
   if (POS_KO[w.pos]) out.push(`pos:${w.pos}`)
   // 의미 묶음 (12/7): 「법·재판」「감정·기분」처럼 주제 태그보다 잘게
   if (typeof w.sem === 'number') out.push(`sem:${w.sem}`)
+  // 한국어 외래어 (12/9): 이미 반쯤 아는 단어(동족어 효과) · 뜻이 다른 콩글리시는 오히려 헷갈림.
+  // 얼마나 쉬운지·어려운지는 어림하지 않고 내 기록에서 묶음 보정으로 배운다
+  if (w.loan) out.push(w.loan.same ? 'loan:same' : 'loan:diff')
   return out
 }
 export function clusterLabel(k: string): string {
   const [kind, v] = k.split(':')
+  if (kind === 'loan') return v === 'same' ? '외래어(같은 뜻)' : '외래어(한국에선 다른 뜻)'
   if (kind === 'sem') return (semLabels as Record<string, string>)[v] ?? `묶음 ${v}`
   return kind === 'tag' ? TAG_KO[v] ?? v : `${POS_KO[v] ?? v}`
 }

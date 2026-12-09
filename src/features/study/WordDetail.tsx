@@ -221,6 +221,7 @@ export function WordDetail({ word, exampleIndex = 0, allExamples = false }: { wo
     <div className="flex flex-col gap-4">
       {word.image && <MotionImage src={word.image.src} motion={word.motion} />}
       <Meaning word={word} />
+      {word.loan && <LoanLine loan={word.loan} />}
       {word.irr && <Irregular word={word} />}
       {!!(word.syn?.length || word.ant?.length) && <SynAnt word={word} />}
       {main && <Sentence key={main.en} example={main} lemma={word.lemma} />}
@@ -240,6 +241,20 @@ export function WordDetail({ word, exampleIndex = 0, allExamples = false }: { wo
         <p className="rounded-md bg-secondary px-3 py-2 text-sm text-secondary-foreground">연상: {word.mnemonic}</p>
       )}
     </div>
+  )
+}
+
+/**
+ * 한국어 외래어 (12/9): 이미 아는 외래어면 다리로 보여 주고(동족어 효과), 한국에서 쓰는 뜻이 다르면(콩글리시) 짚어 준다.
+ * 뜻을 본 뒤(뒷면·상세)에만 보인다 — 앞면에 보이면 답을 알려 주는 셈이라
+ */
+export function LoanLine({ loan }: { loan: NonNullable<Word['loan']> }) {
+  if (loan.same) return <p className="-mt-2 text-[13px] text-muted-foreground">🔗 외래어 「{loan.ko}」와 같은 말이에요</p>
+  // 콩글리시: 한국에서 쓰는 뜻이 영어엔 없다 / 그 밖: 한국에선 다른 뜻(영어에도 있음)으로 주로 쓴다
+  return loan.ff ? (
+    <p className="-mt-2 text-[13px] leading-5 text-warning">⚠ 콩글리시예요. 한국에서 쓰는 「{loan.ko}」({loan.note})는 이 단어의 영어 뜻이 아니에요</p>
+  ) : (
+    <p className="-mt-2 text-[13px] leading-5 text-muted-foreground">🔗 외래어 「{loan.ko}」는 한국에선 다른 뜻({loan.note})으로 주로 써요. 여기선 대표 뜻을 외워요</p>
   )
 }
 

@@ -5,7 +5,7 @@ import { startOfToday } from '@/lib/utils'
 import { Rating, recallAt, reviveCard, schedulerFor, schedulerPromise, type Grade } from './scheduler'
 import { dailyNewTarget } from './progress'
 import { newWordLevels, studyLevelOfGrade } from './grades'
-import { graduateCard, keepsSkillsLocked } from './graduate'
+import { goalLevels, graduateCard, keepsSkillsLocked } from './graduate'
 import { studyPace, type Pace } from './pace'
 
 /*
@@ -414,6 +414,8 @@ export async function applyReview(
   const overdue = card.due < dayStart.getTime()
   // 카드 종류마다 목표 기억률이 다르다 (뜻 0.9 · 철자·듣기 0.85, scheduler.ts)
   const sched = await schedulerFor(card.skill)
+  // 목표 수준 외래어는 「원래 앎」이어도 철자·듣기를 연다 — 설정은 트랜잭션 밖에서 읽는다 (graduate.ts)
+  const goal = card.skill === 'meaning' ? await goalLevels() : []
   const before = reviveCard(card.fsrs)
   // 답하기 직전 예측 기억률·안정도 (처음 보는 카드는 남기지 않음)
   const known = before.reps > 0 && !!before.lastReviewAt
@@ -435,8 +437,9 @@ export async function applyReview(
       if (grade === Rating.Again && w.status === 'known') Object.assign(patch, { status: 'learning', introducedAt: now.getTime() })
       if (Object.keys(patch).length) await db.words.update(w.id, patch)
     }
-    // 철자·듣기 카드 열기 — 「원래 앎」 단어는 열지 않는다 (12/9 B3 사용자 결정). 확인에서 틀려 배우는 단어가 되면 그 뒤에 연다
-    if (card.skill === 'meaning' && !keepsSkillsLocked(w) && next.fsrs.reps >= UNLOCK_REPS && next.fsrs.stability >= UNLOCK_STABILITY) {
+    // 철자·듣기 카드 열기 — 「원래 앎」 단어는 열지 않는다 (12/9 B3 사용자 결정). 확인에서 틀려 배우는 단어가 되면 그 뒤에 연다.
+    // 목표 수준 외래어는 「원래 앎」이어도 연다 (12/9 사용자 결정, 확인을 맞혀 졸업하면 안정도 33일이라 바로 열림)
+    if (card.skill === 'meaning' && !keepsSkillsLocked(w, goal) && next.fsrs.reps >= UNLOCK_REPS && next.fsrs.stability >= UNLOCK_STABILITY) {
       const locked = await db.cards.where('wordId').equals(card.wordId).and((c) => c.unlocked === 0).toArray()
       if (locked.length) {
         // 잠금을 푼 카드는 내일부터 낸다 (오늘 뜻 카드를 봤으니 형제 카드는 미룸)

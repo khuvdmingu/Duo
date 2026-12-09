@@ -283,6 +283,44 @@ const commands = {
     console.log(`빈도 ${n}줄 넣음${source ? ` (${source})` : ''}`)
   },
 
+  /**
+   * 한국어 외래어 (12/9, data/inbox/LOANWORDS-BRIEF.md). 한 줄에 한 단어:
+   *   id|-                       외래어 아님 (확인함)
+   *   id|컨셉|same               한국에서 쓰는 뜻이 대표 뜻과 같음
+   *   id|버그|diff|프로그램 오류     한국에서는 대표 뜻이 아닌 다른 (영어에도 있는) 뜻으로 씀 — 넷째 칸 = 한국에서 쓰는 뜻
+   *   id|로열티|ff|저작권 사용료     콩글리시: 한국에서 쓰는 뜻이 이 영어 단어의 뜻이 아님 (뜻 확인 4지선다의 틀린 보기로 씀)
+   * 확인한 단어는 by.loanBy 를 남긴다 (다시 돌릴 때 건너뛰려고)
+   */
+  'import-loans'() {
+    const map = readLexicon()
+    const by = opt('by', 'sonnet-5.5')
+    let loan = 0
+    let none = 0
+    const bad = []
+    for (const file of positional)
+      for (const line of lines(file)) {
+        const [id, ko, kind, note] = line.split('|').map((s) => s?.trim())
+        const r = map.get(id)
+        if (!r) {
+          bad.push(line)
+          continue
+        }
+        if (ko === '-') {
+          delete r.loan
+          none++
+        } else if (ko && /[가-힣]/.test(ko) && (kind === 'same' || ((kind === 'diff' || kind === 'ff') && note))) {
+          r.loan = { ko, same: kind === 'same', ...(kind !== 'same' ? { note } : {}), ...(kind === 'ff' ? { ff: true } : {}) }
+          loan++
+        } else {
+          bad.push(line)
+          continue
+        }
+        r.by = { ...r.by, loanBy: by }
+      }
+    writeLexicon(map)
+    console.log(`외래어 ${loan}개 · 외래어 아님 ${none}개 (${by})${bad.length ? `, 못 넣은 줄 ${bad.length}개: ${bad.slice(0, 5).join(' / ')}` : ''}`)
+  },
+
   /** id|type|parts|ko|family|sure — 어원 (data/inbox/ETYM-BRIEF.md). none 이면 지운다 */
   'import-etymology'() {
     const map = readLexicon()
@@ -467,6 +505,25 @@ const commands = {
       console.log(`example-senses: ${rows.length}개(예문 ${rows.reduce((a, r) => a + r.examples.length, 0)}개)를 ${Math.ceil(rows.length / n)}개 파일로 → ${outDir}`)
       return
     }
+    // loanwords (12/9): 목표 수준 단어 중 외래어를 아직 확인 안 한 것. 한 줄: id \t 품사 \t 뜻 목록(0: … ‖ 1: …)
+    if (kind === 'loanwords') {
+      const rows = [...readLexicon().values()]
+        .filter((r) => goal.has(info.get(r.id)?.level) && !r.by?.loanBy && r.senses.length)
+        .sort((a, b) => (info.get(a.id)?.rank ?? 0) - (info.get(b.id)?.rank ?? 0))
+      fs.rmSync(outDir, { recursive: true, force: true })
+      fs.mkdirSync(outDir, { recursive: true })
+      const n = Number(per)
+      for (let i = 0; i * n < rows.length; i++)
+        fs.writeFileSync(
+          path.join(outDir, `part-${String(i + 1).padStart(2, '0')}.tsv`),
+          rows
+            .slice(i * n, (i + 1) * n)
+            .map((r) => [r.id, r.pos.join(','), r.senses.map((s, k) => `${k}: ${s.pos ? `(${s.pos}) ` : ''}${s.ko}`).join(' ‖ ')].join('\t'))
+            .join('\n') + '\n',
+        )
+      console.log(`loanwords: ${rows.length}개를 ${Math.ceil(rows.length / n)}개 파일로 → ${outDir}`)
+      return
+    }
     // content: 아직 뜻이 없는 Oxford 단어 (B1 등 새 수준을 채울 때) — id·품사만
     if (kind === 'content') {
       const lex = readLexicon()
@@ -521,7 +578,7 @@ const commands = {
 if (!commands[cmd]) {
   console.log('명령: ' + Object.keys(commands).join(', ') + '  (자세한 쓰임은 data/lexicon/SCHEMA.md)')
   process.exitCode = 1
-} else if (['import-csv', 'import-content', 'import-scenes', 'import-etymology', 'import-etym-story', 'import-synonyms', 'import-tags', 'import-examples', 'add-examples', 'import-example-senses', 'import-freq', 'set-images', 'publish-images'].includes(cmd)) {
+} else if (['import-csv', 'import-content', 'import-scenes', 'import-etymology', 'import-etym-story', 'import-synonyms', 'import-tags', 'import-examples', 'add-examples', 'import-example-senses', 'import-freq', 'import-loans', 'set-images', 'publish-images'].includes(cmd)) {
   // 고치는 명령은 잠금을 잡고 (그림 실행기와 동시에 돌아도 서로 덮어쓰지 않게)
   withLock(() => commands[cmd]())
 } else {

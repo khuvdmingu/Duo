@@ -109,6 +109,8 @@ interface OxWord {
   family?: string[]
   /** 같은 수준 평균보다 얼마나 흔한가 (Zipf 차, 12/9 C6) */
   fz?: number
+  /** 한국어 외래어 (12/9) */
+  loan?: Word['loan']
 }
 
 let oxLoading: Promise<void> | null = null
@@ -136,7 +138,7 @@ function sensesOf(o: OxWord): { ko: string; moreSenses?: Word['moreSenses'] } | 
 
 /** 앱용 단어 파일에서 오는 칸 (뜻·예문 말고 나머지 내용) */
 function extraOf(o: OxWord) {
-  return { sem: o.sem, nn: o.nn, conf: o.conf, quiz: o.quiz, oxList: o.list, posList: o.pos, tags: o.tags ?? [], motion: o.motion, image: o.img ? { src: o.img, kind: 'scene' as const } : undefined, etym: o.etym, family: o.family, irr: o.irr, syn: o.syn, ant: o.ant, synKo: o.synKo, antKo: o.antKo, forms: o.irr ? o.irr.forms.flatMap((f) => f.split('/')) : undefined, fz: o.fz }
+  return { sem: o.sem, nn: o.nn, conf: o.conf, quiz: o.quiz, oxList: o.list, posList: o.pos, tags: o.tags ?? [], motion: o.motion, image: o.img ? { src: o.img, kind: 'scene' as const } : undefined, etym: o.etym, family: o.family, irr: o.irr, syn: o.syn, ant: o.ant, synKo: o.synKo, antKo: o.antKo, forms: o.irr ? o.irr.forms.flatMap((f) => f.split('/')) : undefined, fz: o.fz, loan: o.loan }
 }
 
 /** Dexie update 처럼: 값이 undefined 인 칸은 지운다 */
@@ -151,7 +153,7 @@ function clean<T extends object>(x: T): T {
  * 단어의 「내용」 칸: 앱용 단어 파일(oxford.generated.json)에서 다시 채울 수 있는 것.
  * 나머지(status·decision·screened·priority·introducedAt·snoozeUntil·mnemonic·userEdited·addedAt·source)는 내 진도.
  */
-const CONTENT_KEYS = ['lemma', 'pos', 'level', 'ko', 'moreSenses', 'examples', 'sem', 'nn', 'conf', 'quiz', 'oxList', 'posList', 'tags', 'motion', 'image', 'etym', 'family', 'irr', 'syn', 'ant', 'synKo', 'antKo', 'forms', 'fz'] as const
+const CONTENT_KEYS = ['lemma', 'pos', 'level', 'ko', 'moreSenses', 'examples', 'sem', 'nn', 'conf', 'quiz', 'oxList', 'posList', 'tags', 'motion', 'image', 'etym', 'family', 'irr', 'syn', 'ant', 'synKo', 'antKo', 'forms', 'fz', 'loan'] as const
 type ContentKey = (typeof CONTENT_KEYS)[number]
 
 /** 앱용 단어 파일의 한 단어가 DB 에 새로 들어갈 때의 내용 칸 (ensureOxford 와 같은 모양) */

@@ -170,6 +170,12 @@ export function validate(map) {
       if (!ETYM_TYPES.includes(r.etymology.type)) p(`어원 종류 ${r.etymology.type} 를 모름`)
       if (!r.etymology.ko?.trim()) p('어원 한 줄 이야기(ko)가 비었음')
     }
+    // 12/9: 한국어 외래어 { ko: 한글 표기, same: 한국에서 쓰는 뜻이 대표 뜻과 같은가, note: 다르면 한국에서 쓰는 뜻 }
+    if (r.loan !== undefined) {
+      if (!r.loan || typeof r.loan.ko !== 'string' || !/[가-힣]/.test(r.loan.ko) || typeof r.loan.same !== 'boolean') p(`외래어 loan 꼴이 이상함: ${JSON.stringify(r.loan)}`)
+      else if (!r.loan.same && !r.loan.note?.trim()) p('외래어 뜻이 다르면(same:false) 한국에서 쓰는 뜻(note)이 있어야 함')
+      else if (r.loan.ff !== undefined && (r.loan.ff !== true || r.loan.same)) p('콩글리시 표시(ff)는 same:false 일 때 true 로만')
+    }
     // 12/9 C6: 빈도 (Zipf 척도, 0~8)
     if (r.freq !== undefined && !(typeof r.freq === 'number' && r.freq >= 0 && r.freq <= 8)) p(`빈도 freq 가 Zipf(0~8) 숫자가 아님: ${r.freq}`)
   }

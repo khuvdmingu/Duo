@@ -57,6 +57,12 @@ export interface Word {
   forms?: string[]
   /** 연어 (아직 넣는 곳 없음 — 연어 만들기 계획용 자리) */
   collocations?: string[]
+  /**
+   * 한국어 외래어 (12/9): ko = 한글 표기(컨셉), same = 한국에서 쓰는 뜻이 대표 뜻과 같은가.
+   * same 이 false 면 note = 한국에서 쓰는 뜻. 그중 ff(콩글리시) = 그 뜻이 이 영어 단어의 뜻이 아님(loyalty 「로열티」=저작권 사용료)
+   * → ff 만 뜻 확인 4지선다의 틀린 보기로 쓴다 (bug 「버그」=프로그램 오류처럼 영어에도 있는 다른 뜻은 틀린 보기가 될 수 없다)
+   */
+  loan?: { ko: string; same: boolean; note?: string; ff?: boolean }
   /** 빈도: 같은 수준 평균보다 얼마나 흔한가 (Zipf 차, + 흔함). 빌드가 단어 원본의 freq 로 셈 (12/9 C6, 빈도 자료를 넣기 전엔 없음) */
   fz?: number
   /**

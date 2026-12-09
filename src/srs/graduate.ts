@@ -1,5 +1,5 @@
-import { db } from '@/db/db'
-import type { CardRow, Word } from '@/data/types'
+import { db, getKV } from '@/db/db'
+import { DEFAULT_SETTINGS, type CardRow, type Level, type Settings, type Word } from '@/data/types'
 import { reviveCard, State } from './scheduler'
 
 /*
@@ -9,13 +9,21 @@ import { reviveCard, State } from './scheduler'
  * - 확인을 맞히면 다음 확인을 33일 뒤로 민다(FSRS 가 더 멀리 잡았으면 그대로). 안정도도 33일로 올려서
  *   그때 또 맞히면 FSRS 가 훨씬 멀리 보낸다(알았음 약 216일 · 바로 앎 365일 · 겨우 86일). 틀리면 지금처럼 배우는 단어로.
  * - 「원래 앎」인 동안은 철자·듣기 카드를 열지 않는다. 확인에서 틀려 배우는 단어가 되면 그때부터 연다.
+ *   단 목표 수준(B2·C1)의 외래어(concept 「컨셉」)는 확인을 맞히면 연다 (12/9 사용자 결정): 뜻은 이미 알아도
+ *   영어 철자·발음을 틀리기 쉽고(aesthetic ↔ 에스테틱) DET 빈칸 채우기·듣고 쓰기에서 걸린다.
  */
 
 export const GRADUATE_DAYS = 33
 const DAY = 86_400_000
 
-/** 철자·듣기 카드를 열지 않는 단어: 「원래 앎」(알아요·거르기로 뺐고 아직 확인에서 안 틀림) */
-export const keepsSkillsLocked = (w: Pick<Word, 'status'> | undefined): boolean => w?.status === 'known'
+/** 철자·듣기 카드를 열지 않는 단어: 「원래 앎」(알아요·거르기로 뺐고 아직 확인에서 안 틀림). 목표 수준 외래어는 예외 */
+export const keepsSkillsLocked = (w: Pick<Word, 'status' | 'loan' | 'level'> | undefined, goal: Level[] = []): boolean =>
+  w?.status === 'known' && !(w.loan && w.level && goal.includes(w.level))
+
+/** 지금 설정의 목표 수준 (트랜잭션 밖에서 읽는다) */
+export async function goalLevels(): Promise<Level[]> {
+  return (await getKV<Partial<Settings>>('settings', {})).goalLevels ?? DEFAULT_SETTINGS.goalLevels
+}
 
 /** 확인을 맞힌 뜻 카드를 졸업시킨다: 다음 복습은 from 에서 33일 뒤(더 멀면 그대로), 안정도는 33일 이상 */
 export function graduateCard(c: CardRow, from: Date): CardRow {
@@ -34,17 +42,24 @@ export function graduateCard(c: CardRow, from: Date): CardRow {
  * 이미 쌓인 기록 옮기기 (Dexie v4, src/db/migrate.ts 가 자동 백업 뒤에 부른다). 몇 번 돌려도 결과가 같다.
  * - 확인을 맞힌 「원래 앎」 단어의 뜻 카드: 마지막 복습(없으면 확인한 때)에서 33일 뒤로
  * - 「원래 앎」 단어의 철자·듣기 카드 중 열렸지만 한 번도 안 푼 것: 다시 잠금
+ * - 단 목표 수준 외래어는 확인을 맞혔으면 철자·듣기를 연다(잠겨 있으면 내일부터), 확인 전이면 그대로 둔다
  */
-export async function migrateGraduates(): Promise<{ graduated: number; relocked: number }> {
+export async function migrateGraduates(now = new Date()): Promise<{ graduated: number; relocked: number; opened: number }> {
+  const goal = await goalLevels()
+  const tomorrow = new Date(now)
+  tomorrow.setHours(0, 0, 0, 0)
+  tomorrow.setDate(tomorrow.getDate() + 1)
   return db.transaction('rw', db.words, db.cards, async () => {
     const known = await db.words.where('status').equals('known').toArray()
-    if (!known.length) return { graduated: 0, relocked: 0 }
+    if (!known.length) return { graduated: 0, relocked: 0, opened: 0 }
     const byWord = new Map<string, CardRow[]>()
     for (const c of await db.cards.where('wordId').anyOf(known.map((w) => w.id)).toArray()) (byWord.get(c.wordId) ?? byWord.set(c.wordId, []).get(c.wordId)!).push(c)
     const changed: CardRow[] = []
     let graduated = 0
     let relocked = 0
+    let opened = 0
     for (const w of known) {
+      const locked = keepsSkillsLocked(w, goal)
       for (const c of byWord.get(w.id) ?? []) {
         if (c.skill === 'meaning') {
           const check = w.decision?.check
@@ -55,13 +70,18 @@ export async function migrateGraduates(): Promise<{ graduated: number; relocked:
             changed.push(g)
             graduated++
           }
-        } else if ((c.skill === 'spelling' || c.skill === 'listening') && c.unlocked === 1 && c.fsrs.reps === 0) {
-          changed.push({ ...c, unlocked: 0 })
-          relocked++
+        } else if (c.skill === 'spelling' || c.skill === 'listening') {
+          if (locked && c.unlocked === 1 && c.fsrs.reps === 0) {
+            changed.push({ ...c, unlocked: 0 })
+            relocked++
+          } else if (!locked && c.unlocked === 0 && w.decision?.check?.ok) {
+            changed.push({ ...c, unlocked: 1, due: tomorrow.getTime(), fsrs: { ...reviveCard(c.fsrs), dueAt: tomorrow } })
+            opened++
+          }
         }
       }
     }
     if (changed.length) await db.cards.bulkPut(changed)
-    return { graduated, relocked }
+    return { graduated, relocked, opened }
   })
 }

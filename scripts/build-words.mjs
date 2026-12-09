@@ -127,6 +127,8 @@ const words = [...seen.values()].map((w) => {
     // 앱에 들어간 그림만 (public/img/words/…)
     img: x.image?.file && fs.existsSync(path.join(ROOT, 'public', x.image.file)) ? x.image.file : undefined,
     freq: typeof x.freq === 'number' ? x.freq : undefined,
+    // 한국어 외래어 (12/9): 실력 모델 묶음·뜻 카드 뒷면·뜻 확인 보기에 쓴다
+    loan: x.loan ?? undefined,
   }
 })
 

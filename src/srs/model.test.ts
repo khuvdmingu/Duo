@@ -74,6 +74,24 @@ describe('fitModel — D3: 같은 표제어의 품사 줄은 한 단어로 센�
   })
 })
 
+describe('fitModel — 외래어 묶음 (12/9)', () => {
+  it('외래어를 잘 알면 외래어 묶음 보정이 오르고, 아직 안 본 외래어의 알 확률이 오른다', () => {
+    const k = { kind: 'known' as const, at: T0, via: 'check' as const }
+    const learn = { kind: 'learn' as const, at: T0, via: 'intro' as const }
+    const ws = [
+      ...base(),
+      // 외래어 C1 20개는 다 알고, 외래어 아닌 C1 20개는 다 모름
+      ...Array.from({ length: 20 }, (_, i) => word({ lemma: `loanw${i}q`, level: 'C1', status: 'known', decision: k, loan: { ko: '외래', same: true } })),
+      ...Array.from({ length: 20 }, (_, i) => word({ lemma: `plain${i}q`, level: 'C1', status: 'learning', decision: learn })),
+    ]
+    const m = fitModel(ws, [], [], settings())
+    expect(m.delta['loan:same']).toBeGreaterThan(0.3)
+    const unseenLoan = word({ lemma: 'scenario', level: 'C1', loan: { ko: '시나리오', same: true } })
+    const unseenPlain = word({ lemma: 'scenarix', level: 'C1' })
+    expect(knowProb(m, unseenLoan)).toBeGreaterThan(knowProb(m, unseenPlain))
+  })
+})
+
 describe('wordDifficulty — C6: 빈도', () => {
   it('빈도 자료가 없으면 예전과 같다', () => {
     expect(wordDifficulty(word({ lemma: 'measure', level: 'B2' }))).toBeCloseTo(0.5, 9)

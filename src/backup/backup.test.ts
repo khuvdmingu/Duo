@@ -107,7 +107,7 @@ describe('Dexie v3 → v4: 자동 백업을 먼저 하고 「원래 앎」 확�
     // 다 돌렸으면 다시 안 돌고, 단계 자체도 두 번 돌려도 같다
     expect(await getKV<string[]>('pendingMigrations', [])).toEqual([])
     expect(await runDataMigrations()).toBe(0)
-    expect(await migrateGraduates()).toEqual({ graduated: 0, relocked: 0 })
+    expect(await migrateGraduates()).toEqual({ graduated: 0, relocked: 0, opened: 0 })
     expect((await getKV<{ name: string; result: Record<string, number> }[]>('migrationLog', []))[0]).toMatchObject({ name: 'b3-graduate', result: { graduated: 2, relocked: 2 } })
   })
 
@@ -144,7 +144,7 @@ describe('Dexie v3 → v4: 자동 백업을 먼저 하고 「원래 앎」 확�
     expect((await db.cards.get('apple#n|meaning'))!.fsrs.dueAt).toBeInstanceOf(Date)
     // 되돌린 뒤엔 옮기기가 다시 걸리고(옛 백업 대비), 돌려도 바뀌는 게 없다
     expect(await getKV<string[]>('pendingMigrations', [])).toEqual(['b3-graduate'])
-    expect(await migrateGraduates()).toEqual({ graduated: 0, relocked: 0 })
+    expect(await migrateGraduates()).toEqual({ graduated: 0, relocked: 0, opened: 0 })
     // 되돌리기 전 상태도 따로 남았다
     expect(await webBackups('duo-before-restore-')).toHaveLength(1)
   })
@@ -190,6 +190,45 @@ describe('applyReview: 확인을 맞히면 졸업, 철자·듣기는 「원래 �
     const after = (await db.words.get('eagle#n'))!
     expect(after.status).toBe('known')
     expect(after.decision?.check).toEqual({ at: at.getTime(), ok: true })
+  })
+
+  it('목표 수준 외래어는 「원래 앎」이어도 확인을 맞히면 철자·듣기를 연다 (12/9 사용자 결정)', async () => {
+    const loan = { ko: '컨셉', same: true }
+    const goalWord = w('concept#n', { level: 'B2', loan })
+    const easyWord = w('pizza#n', { level: 'A1', loan: { ko: '피자', same: true } })
+    for (const x of [goalWord, easyWord]) {
+      await db.words.put(x)
+      await introduceWord(x, { asKnown: true, checkInDays: 3, via: 'check', now: T })
+    }
+    const at = new Date(T.getTime() + 3 * DAY)
+    const review = async (id: string) => {
+      const m = (await db.cards.get(`${id}|meaning`))!
+      return applyReview({ ...m, fsrs: reviveCard(m.fsrs) }, Rating.Good, true, 3000, at)
+    }
+    const a = await review('concept#n')
+    expect(a.card.due).toBe(at.getTime() + GRADUATE_DAYS * DAY) // 뜻 카드는 그대로 졸업
+    expect(a.unlockedNow).toBe(true)
+    expect((await db.cards.get('concept#n|spelling'))!.unlocked).toBe(1)
+    // 목표 수준이 아닌 외래어(A1)는 예전처럼 잠근 채
+    expect((await review('pizza#n')).unlockedNow).toBe(false)
+    expect((await db.cards.get('pizza#n|spelling'))!.unlocked).toBe(0)
+  })
+
+  it('옮기기: 확인을 맞힌 목표 수준 외래어의 잠긴 철자·듣기는 내일부터 연다', async () => {
+    const x = w('trend#n', { level: 'B2', status: 'known', loan: { ko: '트렌드', same: true }, decision: { kind: 'known', at: 0, via: 'check', check: { at: T.getTime(), ok: true } } })
+    await db.words.put(x)
+    const s = await schedulerPromise
+    const passed = s.review({ card: s.newCard({ now: T }), grade: Rating.Good, now: T }).card
+    await db.cards.bulkPut([
+      { id: 'trend#n|meaning', wordId: 'trend#n', skill: 'meaning', unlocked: 1, due: passed.dueAt.getTime(), fsrs: passed },
+      { id: 'trend#n|spelling', wordId: 'trend#n', skill: 'spelling', unlocked: 0, due: 0, fsrs: s.newCard({ now: T }) },
+    ])
+    const r = await migrateGraduates(T)
+    expect(r.opened).toBe(1)
+    const sp = (await db.cards.get('trend#n|spelling'))!
+    expect(sp.unlocked).toBe(1)
+    expect(sp.due).toBeGreaterThan(T.getTime())
+    expect((await migrateGraduates(T)).opened).toBe(0) // 두 번 돌려도 같다
   })
 
   it('확인에서 틀리면 배우는 단어가 되고, 그 뒤 맞히면 철자·듣기가 열린다', async () => {

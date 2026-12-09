@@ -47,6 +47,7 @@ v1 → v2 (2026-12-09): 실제로 쓰고 있던 필드(`synonyms`·`antonyms`·`
 | `synonyms` | | 유의어 (대표 뜻 기준, 흔한 말 위주). **표제어 글자** 목록(id 아님) — 단어장 밖의 말·구도 된다. 3,277개 단어에 있음 |
 | `antonyms` | | 반의어. 꼴은 `synonyms` 와 같다. 1,400개 단어에 있음 |
 | `etymology` | | 어원. `{ "type": "morpheme" \| "compound" \| "history" \| "shift", "parts": [{ "text": "re-", "ko": "다시" }], "ko": "한 줄 이야기", "story": "어원 역사 이야기 2~3문장 (import-etym-story)", "sure": true, "by": "…" }` — **`sure: true` 인 것만 앱에 들어간다**(틀린 어원은 학습을 망친다). 615개 단어에 있음 |
+| `loan` | | 한국어 외래어 (12/9): `{ "ko": "컨셉", "same": true }` · 한국에선 다른 뜻으로 쓰면 `{ "ko": "버그", "same": false, "note": "프로그램 오류" }` · 그 뜻이 영어 뜻이 아니면(콩글리시) `"ff": true` 를 더함(`loyalty` 「로열티」=저작권 사용료). 목표 수준 2,741개를 확인했고(`by.loanBy`) 469개가 외래어(같은 뜻 352 · 다른 뜻 100 · 콩글리시 17). `import-loans`, 지침 `data/inbox/LOANWORDS-BRIEF.md` |
 | `freq` | | 빈도, Zipf 척도(0~8, 보통 1~7). 빌드가 「같은 수준 평균과의 차」(`fz`)로 바꿔 실력 모델 난이도에 쓴다. 12/9 칸만 만들어 둠 — 자료는 아직 안 넣음(`import-freq`, 출처·라이선스는 `work/duo-assets/저작권-점검-나중에.md`) |
 | `family` | | 같은 어원 낱말. **표제어 글자** 목록(id 아님, 예: `["present", "presence"]`) — 단어장에 없는 말도 된다(1,655개 중 438개). 어원이 `sure` 일 때만 앱에 보인다. 593개 단어에 있음 |
 
@@ -128,5 +129,7 @@ node scripts/lexicon.mjs todo examples 463 data/todo/examples       # 모든 단
 node scripts/lexicon.mjs todo example-senses 460 data/todo/example-senses   # 뜻이 둘 넘고 예문 뜻 번호가 없는 단어 (data/inbox/EXAMPLE-SENSES-BRIEF.md)
 node scripts/lexicon.mjs import-example-senses x.tsv --by sonnet-5.5  # id|예문 번호|뜻 번호|예문 첫 15글자
 node scripts/lexicon.mjs import-freq x.tsv --source wordfreq-3.1      # id|zipf 또는 lemma|zipf (빈도, 원본 파일은 저장소에 안 넣음)
+node scripts/lexicon.mjs todo loanwords 914 data/todo/loanwords       # 목표 수준 중 외래어를 아직 확인 안 한 단어 (data/inbox/LOANWORDS-BRIEF.md)
+node scripts/lexicon.mjs import-loans x.tsv --by sonnet-5.5           # id|- · id|컨셉|same · id|버그|diff|프로그램 오류 · id|로열티|ff|저작권 사용료
 node scripts/clusters-refresh.mjs [--dry] [--show]                     # 의미 묶음·가까운 단어를 대표 뜻 예문으로 다시 맞추기 (work/duo-assets 의 MiniLM)
 ```

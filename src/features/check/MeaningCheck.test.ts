@@ -14,6 +14,18 @@ const pool = [
   ...['기르다', '세우다', '빌리다', '고치다', '나르다'].map((ko, i) => word({ id: `far${i}#v`, lemma: `far${i}`, pos: 'v', level: 'B2', ko })),
 ]
 
+describe('pickDistractors — 외래어 (12/9)', () => {
+  const others = ['기르다', '세우다', '빌리다', '고치다', '나르다'].map((ko, i) => word({ id: `x${i}#n`, lemma: `xword${i}`, pos: 'n', level: 'B2', ko }))
+  it('콩글리시(ff)는 한국에서 쓰는 뜻을 틀린 보기로 꼭 넣는다', () => {
+    const loyalty = word({ id: 'loyalty#n', lemma: 'loyalty', pos: 'n', level: 'B2', ko: '충성, 충실', loan: { ko: '로열티', same: false, ff: true, note: '저작권 사용료' } })
+    for (let s = 0; s < 10; s++) expect(pickDistractors(loyalty, [loyalty, ...others])).toContain('저작권 사용료')
+  })
+  it('영어에도 있는 다른 뜻(diff)은 틀린 보기로 안 쓴다', () => {
+    const bug = word({ id: 'bug#n', lemma: 'bug', pos: 'n', level: 'B2', ko: '벌레', moreSenses: [{ ko: '오류, 버그' }], loan: { ko: '버그', same: false, note: '프로그램 오류' } })
+    for (let s = 0; s < 10; s++) expect(pickDistractors(bug, [bug, ...others])).not.toContain('프로그램 오류')
+  })
+})
+
 describe('pickDistractors', () => {
   it('오답은 3개, 서로 다르고 정답이 아니다', () => {
     for (let s = 0; s < 20; s++) {
