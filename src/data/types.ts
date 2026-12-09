@@ -2,6 +2,8 @@ import type { SchedCard } from '@/srs/scheduler'
 
 /** Oxford 5000 의 CEFR 수준. null = 목록 밖 단어(직접 추가 등) */
 export type Level = 'A1' | 'A2' | 'B1' | 'B2' | 'C1'
+/** 문제 모양 (12/9): 자동 · 카드만 · 빈칸으로 */
+export type QuizMode = 'auto' | 'card' | 'fill'
 export const LEVELS: Level[] = ['A1', 'A2', 'B1', 'B2', 'C1']
 
 /**
@@ -156,6 +158,8 @@ export interface Settings {
   clozeHint: 'det' | 'length' | 'none'
   /** 뜻 카드 복습을 어떻게 낼지: 카드(뜻 떠올리고 뒤집기) · 단어 채우기(DET 처럼 예문 빈칸에 쓰기) */
   reviewQuiz?: 'card' | 'fill'
+  /** 문제 모양 (12/9, srs/quizMode.ts): 자동 · 카드만 · 빈칸으로. 시작 창과 학습 중 칩에서 고른다. 없으면 reviewQuiz 를 따른다 */
+  quizMode?: QuizMode
   /** 아는 단어 거르기 한 판 개수: auto = 내 거르기 속도로 5분쯤, 숫자 = 직접 정한 개수 */
   screenBatch?: 'auto' | number
   /** 화면·위젯에서 노는 캐릭터: 키위 · Clawd(Claude Code 의 주황 캐릭터) */
@@ -192,7 +196,7 @@ export interface Settings {
   /** 배경음악을 끄기 전 방식 (켜고 끄기 단추로 다시 켤 때) · 마지막으로 켜고 끈 때 (위젯과 맞추기) */
   bgmPrev?: 'auto' | 'pick' | 'day' | 'night'
   bgmAt?: number
-  /** 배경음악에서 뺀 곡 번호 (설정 → 소리 → 곡 고르기, 12/8) */
+  /** 배경음악에서 뺀 곡 번호 (설정 → 음악·효과음 → 곡 고르기, 12/8) */
   bgmSkip?: string[]
   /** 직접 고르기에서 고른 곡 번호 (12/8, 시간대 자동의 bgmSkip 과 따로) */
   bgmPick?: string[]

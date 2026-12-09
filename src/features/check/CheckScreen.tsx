@@ -340,7 +340,7 @@ export function CheckScreen({ mode, onExit, onDecisions, onScreening, onPlacemen
               <span className="font-semibold">⚡ 수준별로 빠르게 거르기</span>
               <span className="text-[13px] leading-5 text-muted-foreground">
                 「어휘량 재기」를 한 번 하면(약 3분), 거의 다 아는 쉬운 수준을 {FAST_SAMPLE}개씩만 확인하고 한꺼번에 거를 수 있어요.
-                <br />예전 시험 점수(설정 → 목표·시험)를 넣어도 돼요.
+                <br />예전 시험 점수(설정 → 목표·실력)를 넣어도 돼요.
               </span>
               {onPlacement && (
                 <Button size="lg" variant="outline" onClick={onPlacement}>

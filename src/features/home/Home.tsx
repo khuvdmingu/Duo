@@ -7,6 +7,7 @@ import { lines } from '@/components/Lines'
 import { cheer, msToNextQuote, quoteNow } from '@/data/quotes'
 import { RankCard } from '@/features/rank/RankScreen'
 import { StartSheet } from '@/features/study/StartSheet'
+import { quizModeOf, saveQuizMode } from '@/srs/quizMode'
 import { KiwiStage } from '@/components/KiwiStage'
 import { stageWeather, type StageWeather } from '@/lib/weather'
 import { CloudRain, Snowflake, Wind } from 'lucide-react'
@@ -611,10 +612,12 @@ export function Home({ go, onStudy, onQuick }: { go: (s: Screen) => void; onStud
           capFor={(n) => reviewCap(n, d.s)}
           roundSize={d.s.roundSize}
           fit={d.slotFit ? { n: Math.max(5, Math.round(d.slotFit.cards / 2)), why: `${d.slotFit.label}엔 보통 ${d.slotFit.cards}장쯤 하고 끝내서 새 단어를 ${Math.max(5, Math.round(d.slotFit.cards / 2))}개로 맞췄어요` } : undefined}
+          quiz={quizModeOf(d.s)}
           onClose={() => setStarting(false)}
-          onStart={(n) => {
+          onStart={(n, quiz) => {
             setStarting(false)
-            onStudy(n)
+            // 고른 문제 모양을 먼저 남기고 학습 화면으로 (학습 화면이 설정을 읽는다)
+            void saveQuizMode(quiz).then(() => onStudy(n))
           }}
         />
       )}

@@ -3,7 +3,7 @@ import { learnerModel } from '@/srs/model'
 import { palText } from '@/components/clawd'
 import { useEffect, useRef, useState } from 'react'
 import { lines } from '@/components/Lines'
-import { Check, MessageCircleQuestion, Repeat2, Star, Undo2, Volume2, VolumeX, X } from 'lucide-react'
+import { Check, ChevronDown, MessageCircleQuestion, Repeat2, Star, Undo2, Volume2, VolumeX, X } from 'lucide-react'
 import { askClaude, buildQuestion } from '@/lib/askClaude'
 import { editDistance, markTyped } from '@/lib/spellDiff'
 import { Button } from '@/components/ui/button'
@@ -30,6 +30,8 @@ import { IntroCard, ListeningCard, MeaningCard, SpellChoiceCard, SpellingCard, t
 import { WordDetail } from './WordDetail'
 import { fitWord } from '@/lib/fitWord'
 import { labOn } from '@/fun/lab'
+import { QUIZ_MODES, heldBy, quizModeOf, saveQuizMode } from '@/srs/quizMode'
+import type { QuizMode } from '@/data/types'
 import { afterAnswerStreak } from '@/fun/streakPlus'
 import { LabProgress } from '@/fun/LabProgress'
 import { BetChip, betAccuracy, clearBetMiss, recordBet } from '@/fun/Bet'
@@ -91,7 +93,9 @@ export function Study({ onExit, onDecisions, newCount, quick }: { onExit: () => 
   const [rate, setRate] = useState(0.9)
   const [mode, setMode] = useState<Settings['inputStyle']>('swipe')
   const [hint, setHint] = useState<Settings['clozeHint']>('det')
-  const [quiz, setQuiz] = useState<Settings['reviewQuiz']>('card')
+  // 문제 모양 (12/9): 자동 · 카드만 · 빈칸으로. 위 칩으로 학습 중에도 바꾼다
+  const [quiz, setQuiz] = useState<QuizMode>('auto')
+  const [quizOpen, setQuizOpen] = useState(false)
   const [done, setDone] = useState<Summary | null>(null)
   const [undo, setUndo] = useState<UndoEntry | null>(null)
   const [stage, setStage] = useState<Stage | null>(null)
@@ -208,7 +212,7 @@ export function Study({ onExit, onDecisions, newCount, quick }: { onExit: () => 
       setSoundOff(!!s.muted)
       setSpellDiff(s.showSpellDiff !== false)
       setHint(s.clozeHint ?? 'det')
-      setQuiz(s.reviewQuiz ?? 'card')
+      setQuiz(quizModeOf(s))
       void learnerModel(s).then((m) => (fatigueAt.current = m.fatigueAt))
       setBuddyPos(s.buddyPos ?? 'top')
       setBuddyShow(s.buddyShow ?? 'always')
@@ -223,19 +227,21 @@ export function Study({ onExit, onDecisions, newCount, quick }: { onExit: () => 
   // 다음 카드 고르기: 지금 나올 수 있는 카드 먼저, 없으면 가장 빠른 카드
   useEffect(() => {
     if (!queue || current || feedback || done || stage || empty) return
-    if (queue.length === 0) {
+    // 카드만: 빈칸 문장·듣기 카드는 목록에 둔 채 건너뛴다 (다시 「자동」으로 바꾸면 이어서 나온다)
+    const held = (q: QueueItem) => q.kind === 'review' && heldBy(quiz, q.card.skill)
+    if (!queue.some((q) => !held(q))) {
       // 아무것도 안 풀었으면 끝 화면(연속 학습 기록) 대신 「지금 풀 카드가 없어요」
       if (stats.current.cards + stats.current.intros === 0) setEmpty(true)
       else void finish()
       return
     }
     const now = Date.now()
-    let idx = queue.findIndex((q) => q.kind !== 'review' || q.notBefore <= now)
-    if (idx < 0) idx = 0
+    let idx = queue.findIndex((q) => !held(q) && (q.kind !== 'review' || q.notBefore <= now))
+    if (idx < 0) idx = queue.findIndex((q) => !held(q))
     // 체감 난이도 (말해보카 「아슬아슬하게 아는 단어」): 연속 3번 틀리면 기억이 가장 단단한 카드로 숨 고르기,
     // 연속 6번 맞히면 가장 어려운 카드로 도전. 복습 카드끼리만 순서를 바꾼다 (새 단어 바퀴는 그대로)
     if (queue[idx].kind === 'review') {
-      const ready = queue.flatMap((q, i) => (q.kind === 'review' && q.notBefore <= now ? [{ q, i }] : []))
+      const ready = queue.flatMap((q, i) => (q.kind === 'review' && !held(q) && q.notBefore <= now ? [{ q, i }] : []))
       if (ready.length > 1 && wrongRun.current >= 3) {
         idx = ready.reduce((a, b) => (b.q.card.fsrs.stability > a.q.card.fsrs.stability ? b : a)).i
         wrongRun.current = 0
@@ -276,7 +282,24 @@ export function Study({ onExit, onDecisions, newCount, quick }: { onExit: () => 
     lastKind.current = item.kind
     setCurrent(item)
     setQueue(rest)
-  }, [queue, current, feedback, done, stage, empty]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [queue, current, feedback, done, stage, empty, quiz]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  /** 학습 중 문제 모양 바꾸기: 다음 공부 기본값으로도 남긴다 */
+  const changeQuiz = (m: QuizMode) => {
+    setQuizOpen(false)
+    if (m === quiz) return
+    setQuiz(m)
+    void saveQuizMode(m)
+    if (m !== 'card') return
+    // 풀던 카드가 빈칸·듣기면 목록에 돌려놓고 다음 카드로
+    const back = !feedback && current?.kind === 'review' && heldBy('card', current.card.skill)
+    if (back) {
+      setQueue((q) => [current, ...(q ?? [])])
+      setCurrent(null)
+    }
+    const n = (queue ?? []).filter((q) => q.kind === 'review' && heldBy('card', q.card.skill)).length + (back ? 1 : 0)
+    if (n) cheer(`빈칸·듣기 ${n}장은 다음 공부로 미뤄요`)
+  }
 
   // 휴대폰 뒤로 가기도 「나갈까요?」를 묻는다
   const exitRef = useRef<() => void>(() => {})
@@ -471,6 +494,38 @@ export function Study({ onExit, onDecisions, newCount, quick }: { onExit: () => 
         title={current?.kind === 'review' ? (current.recall ? '떠올리기' : `${SKILL_LABEL[current.card.skill]} 카드`) : current?.kind === 'intro' ? '새 단어 훑기' : ''}
         right={
           <div className="flex items-center gap-1 pr-2">
+            {/* 문제 모양 칩 (12/9): 누르면 자동 · 카드만 · 빈칸으로 */}
+            <div className="relative">
+              <button
+                className={cn('flex h-8 items-center gap-0.5 rounded-full border px-2.5 text-[12px] font-semibold', quiz !== 'auto' ? 'border-primary text-primary' : 'text-muted-foreground')}
+                onClick={() => setQuizOpen((o) => !o)}
+                aria-expanded={quizOpen}
+                aria-label={`문제 모양: ${QUIZ_MODES.find((x) => x.key === quiz)?.label}`}
+              >
+                {QUIZ_MODES.find((x) => x.key === quiz)?.short}
+                <ChevronDown className="size-3.5" aria-hidden />
+              </button>
+              {quizOpen && (
+                <>
+                  <div className="fixed inset-0 z-40" onClick={() => setQuizOpen(false)} aria-hidden />
+                  <div role="menu" aria-label="문제 모양" className="absolute top-full right-0 z-50 mt-2 flex w-64 flex-col gap-1 rounded-lg border bg-card p-2 shadow-lg">
+                    <span className="px-2 pt-1 text-[12px] font-semibold text-muted-foreground">문제 모양 · 다음 공부도 이대로</span>
+                    {QUIZ_MODES.map((m) => (
+                      <button
+                        key={m.key}
+                        role="menuitemradio"
+                        aria-checked={quiz === m.key}
+                        onClick={() => changeQuiz(m.key)}
+                        className={cn('flex flex-col items-start gap-0.5 rounded-md px-2 py-2 text-left', quiz === m.key ? 'bg-secondary text-secondary-foreground' : 'active:bg-muted')}
+                      >
+                        <span className="text-sm font-semibold">{m.label}</span>
+                        <span className="text-[12px] leading-4 text-muted-foreground">{m.desc}</span>
+                      </button>
+                    ))}
+                  </div>
+                </>
+              )}
+            </div>
             <Button variant="ghost" size="icon" onClick={toggleSound} aria-label={soundOff ? '소리 켜기' : '소리 끄기'} aria-pressed={soundOff}>
               {soundOff ? <VolumeX className="text-muted-foreground" /> : <Volume2 />}
             </Button>
@@ -480,7 +535,7 @@ export function Study({ onExit, onDecisions, newCount, quick }: { onExit: () => 
                 <Undo2 className="size-4" /> {buddyPos !== 'top' && '되돌리기'}
               </Button>
             )}
-            <span className="text-sm tabular-nums text-muted-foreground">{queue ? queue.filter((x) => x.kind !== 'recall').length + pendingRecall.current.length + (current ? 1 : 0) : ''} 남음</span>
+            <span className="text-sm tabular-nums text-muted-foreground">{queue ? queue.filter((x) => x.kind !== 'recall' && !(x.kind === 'review' && heldBy(quiz, x.card.skill))).length + pendingRecall.current.length + (current ? 1 : 0) : ''} 남음</span>
           </div>
         }
       />
@@ -491,7 +546,7 @@ export function Study({ onExit, onDecisions, newCount, quick }: { onExit: () => 
         {labOn('progress') ? <LabProgress done={stats.current.cards + stats.current.intros} total={stats.current.total} /> : <Progress value={progress} />}
       </div>
       {!queue && <p className="p-8 text-center text-muted-foreground">불러오는 중…</p>}
-      {queue && queue.length === 0 && !current && !feedback && !stage && <p className="p-8 text-center text-muted-foreground">점수 계산 중…</p>}
+      {queue && !queue.some((x) => !(x.kind === 'review' && heldBy(quiz, x.card.skill))) && !current && !feedback && !stage && <p className="p-8 text-center text-muted-foreground">점수 계산 중…</p>}
       {stage &&
         (pack ? (
           <PackOpen
@@ -671,7 +726,7 @@ function ReviewTally({ card }: { card: CardRow }) {
   )
 }
 
-function ReviewCard({ item, rate, mode, hint, quiz, onDone }: { item: Extract<QueueItem, { kind: 'review' }>; rate: number; mode: Settings['inputStyle']; hint: Settings['clozeHint']; quiz: Settings['reviewQuiz']; onDone: (r: CardResult) => void }) {
+function ReviewCard({ item, rate, mode, hint, quiz, onDone }: { item: Extract<QueueItem, { kind: 'review' }>; rate: number; mode: Settings['inputStyle']; hint: Settings['clozeHint']; quiz: QuizMode; onDone: (r: CardResult) => void }) {
   const key = `${item.card.id}-${item.card.fsrs.reps}`
   // 복습할 때마다 다른 예문 (복습 횟수로 돌아감)
   const ex = item.card.fsrs.reps

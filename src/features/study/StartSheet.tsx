@@ -4,9 +4,12 @@ import { Input } from '@/components/ui/input'
 import { lines } from '@/components/Lines'
 import { Emoji } from '@/components/Emoji'
 import { cn } from '@/lib/utils'
+import type { QuizMode } from '@/data/types'
+import { QUIZ_MODES } from '@/srs/quizMode'
 
 /*
  * 학습 시작 전: 이번에 새 단어를 몇 개 할지 고른다 (버튼 · 슬라이더 · 직접 입력)
+ * 문제 모양(자동 · 카드만 · 빈칸으로)도 여기서 고른다 (12/9). 고른 것은 다음 공부 기본값으로 남는다.
  * 복습은 오늘 몫을 먼저 한다. 밀린 복습이 많으면 새 단어를 줄이라고 알려 준다.
  */
 const PRESETS = [0, 10, 20, 30, 40, 50]
@@ -20,17 +23,21 @@ export function StartSheet({
   onStart,
   onClose,
   fit,
+  quiz: quiz0,
 }: {
   due: number
   suggested: number
   /** 새 단어 n개와 같이 할 때 복습 최대 장수 (복습 단어 비율 설정, null = 제한 없음) */
   capFor?: (n: number) => number | null
   roundSize: number
-  onStart: (newCount: number) => void
+  onStart: (newCount: number, quiz: QuizMode) => void
   onClose: () => void
   /** 내 패턴으로 맞춘 기본 개수와 이유 (이 시간대에 보통 푸는 만큼) */
   fit?: { n: number; why: string }
+  /** 지난번에 고른 문제 모양 */
+  quiz: QuizMode
 }) {
+  const [quiz, setQuiz] = useState<QuizMode>(quiz0)
   const [n, setN] = useState(Math.min(MAX, fit ? Math.min(fit.n, suggested) : suggested))
   // 복습 단어 비율 설정에 따라 이번 판 복습 장수
   const cap = capFor?.(n) ?? null
@@ -98,6 +105,23 @@ export function StartSheet({
           ))}
         </div>
 
+        <div className="flex flex-col gap-2">
+          <span className="text-[13px] text-muted-foreground">문제 모양</span>
+          <div className="grid grid-cols-3 gap-2">
+            {QUIZ_MODES.map((m) => (
+              <button
+                key={m.key}
+                onClick={() => setQuiz(m.key)}
+                aria-pressed={quiz === m.key}
+                className={cn('h-10 rounded-full border text-sm font-semibold', quiz === m.key ? 'border-primary bg-secondary text-secondary-foreground' : 'text-muted-foreground')}
+              >
+                {m.label}
+              </button>
+            ))}
+          </div>
+          <p className="text-[12px] leading-4 text-muted-foreground">{QUIZ_MODES.find((m) => m.key === quiz)?.desc} 공부 중에도 위 칩에서 바꿀 수 있어요.</p>
+        </div>
+
         <p className={cn('text-[13px] leading-5', heavy ? 'text-warning' : 'text-muted-foreground')}>
           {heavy
             ? lines(`밀린 복습이 ${due}장 쌓였어요. 오늘은 새 단어를 조금만 하는 게 좋아요.`)
@@ -106,7 +130,7 @@ export function StartSheet({
               : `복습만 해요 · 약 ${minutes}분`}
         </p>
 
-        <Button size="lg" className="rounded-full" onClick={() => onStart(n)} disabled={n === 0 && due === 0}>
+        <Button size="lg" className="rounded-full" onClick={() => onStart(n, quiz)} disabled={n === 0 && due === 0}>
           시작
         </Button>
       </div>
