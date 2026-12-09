@@ -59,7 +59,7 @@ export function MyMusicList({ mine, skip, onChange, row, anyMood = false }: { mi
   return (
     <>
       {hasPlace && (
-        <div className="flex gap-1.5" role="group" aria-label="내 음악 보기">
+        <div className="flex gap-2" role="group" aria-label="내 음악 보기">
           {(
             [
               ['album', '분위기별'],
@@ -85,8 +85,8 @@ export function MyMusicList({ mine, skip, onChange, row, anyMood = false }: { mi
         const key = `${a.kind}:${a.name}`
         const isOpen = open === key
         return (
-          <div key={key} className="flex flex-col gap-1">
-            <div className={`flex items-center gap-2 rounded-md border px-2 py-1.5 ${onN ? '' : 'opacity-50'}`}>
+          <div key={key} className="flex flex-col gap-2">
+            <div className={`flex items-center gap-2 rounded-md border px-3 py-2 ${onN ? '' : 'opacity-50'}`}>
               <button className="flex min-w-0 flex-1 flex-col text-left leading-tight" aria-expanded={isOpen} onClick={() => setOpen(isOpen ? null : key)}>
                 <span className="truncate text-[13px] font-semibold">
                   {a.kind === 'place' ? '📍' : '💿'} {a.name}
@@ -110,7 +110,7 @@ export function MyMusicList({ mine, skip, onChange, row, anyMood = false }: { mi
               />
             </div>
             {isOpen && (
-              <div className="flex flex-col gap-1 pl-3">
+              <div className="flex flex-col gap-2 pl-3">
                 {a.tracks.map((m) =>
                   row(
                     m.id,

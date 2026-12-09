@@ -119,7 +119,7 @@ export function SettingsScreen({ onExit, onGuide, start }: { onExit: () => void;
         }
       />
       <HelpOn.Provider value={s.showHelp !== false}>
-      <div className="flex flex-1 flex-col gap-5 px-4 pb-4">
+      <div className="flex flex-1 flex-col gap-6 px-4 pb-8">
         {!sec && <SettingsMenu s={s} onOpen={setSec} />}
         {/* 도파민 모드 (실험실): 재미 장치 다섯, 클라드 코치 */}
         {sec === 'lab' && <LabSection s={s} update={update} />}
@@ -425,7 +425,7 @@ export function SettingsScreen({ onExit, onGuide, start }: { onExit: () => void;
               aria-label="배경음악 크기"
             />
           </Field>
-          <Field icon={ListMusic} label="곡 고르기 · 내 음악" hint="▶ 로 미리 듣고 틀 곡을 체크해요. 폰에 있는 음악 파일이나 zip 도 여기서 넣어요.">
+          <Field icon={ListMusic} label="내 음악 · 곡 고르기" hint="폰에 있는 음악 파일이나 zip 을 넣고, 곡 목록에서 틀 곡을 골라요.">
             <BgmNow />
             <BgmPicker
               mode={s.bgm === 'pick' ? 'pick' : 'auto'}
@@ -672,8 +672,8 @@ function SettingsMenu({ s, onOpen }: { s: Settings; onOpen: (x: Sec) => void }) 
 /** 갈래 안 작은 묶음 (12/9): 제목 한 줄, 두 번째 묶음부터 위에 구분선 */
 function Group({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <section className="flex flex-col gap-5 border-t pt-4 first:border-t-0 first:pt-0">
-      <h3 className="-mb-2 text-[12px] font-semibold text-muted-foreground">{title}</h3>
+    <section className="flex flex-col gap-6 border-t pt-6 first:border-t-0 first:pt-0">
+      <h3 className="-mb-3 text-[12px] font-semibold text-muted-foreground">{title}</h3>
       {children}
     </section>
   )
@@ -1044,7 +1044,7 @@ function BgmPicker({
   const row = (id: string, title: string, sub: string, extra?: React.ReactNode) => {
     const on = !skip.includes(id)
     return (
-      <div key={id} className={cn('flex items-center gap-2 rounded-md border px-2 py-1.5', !on && 'opacity-50')}>
+      <div key={id} className={cn('flex items-center gap-3 rounded-md border px-3 py-2', !on && 'opacity-50')}>
         <button
           className={cn('flex size-8 shrink-0 items-center justify-center rounded-full border text-[12px] active:bg-muted', cur === id && 'border-primary text-primary')}
           aria-label={`${title} 미리 듣기`}
@@ -1070,7 +1070,7 @@ function BgmPicker({
     )
   }
   const group = (mood: 'day' | 'night') => (
-    <div className="flex flex-col gap-1">
+    <div className="flex flex-col gap-2">
       <span className="text-[12px] font-semibold text-muted-foreground">{mood === 'day' ? '낮 곡 (6~21시)' : '밤 곡'}</span>
       {BGM_TRACKS.filter((t) => t.mood === mood).map((t) => {
         const [place, inst] = t.title.split(' · ')
@@ -1103,37 +1103,40 @@ function BgmPicker({
   const builtinIds = BGM_TRACKS.map((t) => t.id)
   const onlyMine = mine.length > 0 && builtinIds.every((id) => skip.includes(id))
   return (
-    <div className="flex flex-col gap-2">
-      <button className="flex h-9 items-center justify-between rounded-md border px-3 text-[13px] font-semibold active:bg-muted" onClick={() => setOpen((o) => !o)}>
-        <span>{open ? '곡 목록 접기' : '곡 목록 · 내 음악 넣기'}</span>
+    <div className="flex flex-col gap-3">
+      {/* 12/9: 내 음악 넣기는 목록을 안 열어도 바로 보이게 (목록 안에 있어 못 찾았다) */}
+      <input ref={fileRef} type="file" accept="audio/*,.zip,application/zip" multiple className="hidden" onChange={(e) => void add(e.target.files)} />
+      <div className="grid grid-cols-2 gap-2">
+        <button className="h-10 rounded-md border text-[13px] font-semibold active:bg-muted disabled:opacity-50" disabled={!!busy} onClick={() => fileRef.current?.click()}>
+          {busy ?? '+ 음악 파일 넣기'}
+        </button>
+        <button
+          className={cn('h-10 rounded-md border text-[13px] font-semibold active:bg-muted disabled:opacity-40', onlyMine && 'border-primary text-primary')}
+          disabled={!mine.length}
+          onClick={() => onChange(onlyMine ? skip.filter((x) => !builtinIds.includes(x)) : [...new Set([...skip.filter((x) => !mine.some((m) => m.id === x)), ...builtinIds])])}
+        >
+          {onlyMine ? '기본 곡 다시 켜기' : '내 음악만 틀기'}
+        </button>
+      </div>
+      {note && <span className="text-[12px] text-muted-foreground">{note}</span>}
+      {!mine.length && <span className="text-[12px] leading-5 text-muted-foreground">폰에 있는 mp3·m4a·ogg 파일이나 그 파일을 묶은 압축 파일(zip)을 골라 넣어요. 여러 개를 한 번에 골라도 되고, zip 은 풀지 않고 그대로 넣으면 돼요. 소리 크기는 기본 곡에 맞춰 줄여요. 40MB가 넘는 긴 곡은 PC에서 곡마다 잘라서 넣어요.</span>}
+      <button className="flex h-10 items-center justify-between rounded-md border px-3 text-[13px] font-semibold active:bg-muted" onClick={() => setOpen((o) => !o)} aria-expanded={open}>
+        <span>{open ? '곡 목록 접기' : '곡 목록 열기'}</span>
         <span className="text-muted-foreground">
           {onCount} / {total}곡 켬 {open ? '▴' : '▾'}
         </span>
       </button>
       {open && (
-        <div className="flex flex-col gap-3">
+        <div className="flex flex-col gap-5">
           <p className="text-[12px] leading-5 text-muted-foreground">
             {pickMode ? '▶ 로 미리 듣고, 틀 곡에 체크해요. 낮 곡·밤 곡 구분 없이 체크한 곡만 나와요.' : '▶ 로 미리 듣고, 마음에 안 드는 곡은 체크를 풀어요.'} 듣기 모드 배경음악도 같이 바뀌어요.
           </p>
-          <div className="flex flex-col gap-1">
-            <span className="text-[12px] font-semibold text-muted-foreground">내 음악 (이 폰에만 저장)</span>
-            <MyMusicList mine={mine} skip={skip} onChange={onChange} row={row} anyMood={pickMode} />
-            <input ref={fileRef} type="file" accept="audio/*,.zip,application/zip" multiple className="hidden" onChange={(e) => void add(e.target.files)} />
-            <div className="grid grid-cols-2 gap-2">
-              <button className="h-9 rounded-md border text-[13px] font-semibold active:bg-muted disabled:opacity-50" disabled={!!busy} onClick={() => fileRef.current?.click()}>
-                {busy ?? '+ 음악 파일 넣기'}
-              </button>
-              <button
-                className={cn('h-9 rounded-md border text-[13px] font-semibold active:bg-muted disabled:opacity-40', onlyMine && 'border-primary text-primary')}
-                disabled={!mine.length}
-                onClick={() => onChange(onlyMine ? skip.filter((x) => !builtinIds.includes(x)) : [...new Set([...skip.filter((x) => !mine.some((m) => m.id === x)), ...builtinIds])])}
-              >
-                {onlyMine ? '기본 곡 다시 켜기' : '내 음악만 틀기'}
-              </button>
+          {mine.length > 0 && (
+            <div className="flex flex-col gap-2">
+              <span className="text-[12px] font-semibold text-muted-foreground">내 음악 (이 폰에만 저장)</span>
+              <MyMusicList mine={mine} skip={skip} onChange={onChange} row={row} anyMood={pickMode} />
             </div>
-            {note && <span className="text-[12px] text-muted-foreground">{note}</span>}
-            {!mine.length && <span className="text-[12px] leading-5 text-muted-foreground">폰에 있는 mp3·m4a·ogg 파일이나 그 파일을 묶은 압축 파일(zip)을 골라 넣어요. 여러 개를 한 번에 골라도 되고, zip 은 풀지 않고 그대로 넣으면 돼요. 소리 크기는 기본 곡에 맞춰 줄여요. 40MB가 넘는 긴 곡은 PC에서 곡마다 잘라서 넣어요.</span>}
-          </div>
+          )}
           {group('day')}
           {group('night')}
         </div>
@@ -1184,7 +1187,7 @@ function Toggle({ icon: Icon, label, hint, on, onChange }: { icon?: LucideIcon; 
           {Icon && <Icon className="size-4 text-primary" aria-hidden />}
           {label}
         </span>
-        {hint && help && <span className="text-xs text-muted-foreground">{lines(hint)}</span>}
+        {hint && help && <span className="text-xs leading-5 text-muted-foreground">{lines(hint)}</span>}
       </span>
       <Switch on={on} />
     </button>
@@ -1194,12 +1197,12 @@ function Toggle({ icon: Icon, label, hint, on, onChange }: { icon?: LucideIcon; 
 function Field({ icon: Icon, label, hint, children }: { icon?: LucideIcon; label: string; hint?: string; children: React.ReactNode }) {
   const help = useContext(HelpOn)
   return (
-    <div className="flex flex-col gap-2">
+    <div className="flex flex-col gap-3">
       <span className="flex items-center gap-2 text-sm font-semibold">
         {Icon && <Icon className="size-4 text-primary" aria-hidden />}
         {label}
       </span>
-      {hint && help && <span className="-mt-1 text-xs text-muted-foreground">{lines(hint)}</span>}
+      {hint && help && <span className="-mt-2 text-xs leading-5 text-muted-foreground">{lines(hint)}</span>}
       {children}
     </div>
   )
