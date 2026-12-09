@@ -252,37 +252,63 @@ describe('applyReview: 확인을 맞히면 졸업, 철자·듣기는 「원래 �
     expect(after.decision?.check).toEqual({ at: at.getTime(), ok: true })
   })
 
-  it('자꾸 잊는 단어(뜻을 4번째 잊음)는 빈칸·듣기를 쉬고, 뜻이 다시 자리 잡으면 연다', async () => {
+  it('자꾸 잊는 단어(최근 30일에 뜻을 잊은 날이 4일째)는 빈칸·듣기를 쉬고, 다른 날 뜻을 맞혀 자리 잡으면 연다 (12/10 P5)', async () => {
     const word = w('fragile#adj', { status: 'learning', decision: { kind: 'learn', at: 0, via: 'intro' } })
     await db.words.put(word)
     const s = await schedulerPromise
     const at = new Date(T.getTime() + 20 * DAY)
     const base = s.review({ card: s.newCard({ now: T }), grade: Rating.Good, now: T }).card
-    const worn = { ...base, lapses: 3, stability: 6, dueAt: at, lastReviewAt: new Date(at.getTime() - 6 * DAY) }
+    // 잊기 전 안정도가 커서 잊은 직후에도 4일을 넘는 단어 (예전엔 다음 답 한 번에 바로 다시 열렸다)
+    const worn = { ...base, lapses: 3, stability: 30, dueAt: at, lastReviewAt: new Date(at.getTime() - 30 * DAY) }
+    // 빈칸 카드는 복습한 적 있고 원래 복습일이 3주 뒤
+    const spell = { ...s.review({ card: s.newCard({ now: T }), grade: Rating.Good, now: T }).card, dueAt: new Date(at.getTime() + 21 * DAY) }
     await db.cards.bulkPut([
       { id: 'fragile#adj|meaning', wordId: 'fragile#adj', skill: 'meaning', unlocked: 1, due: at.getTime(), fsrs: worn },
-      { id: 'fragile#adj|spelling', wordId: 'fragile#adj', skill: 'spelling', unlocked: 1, due: at.getTime(), fsrs: s.newCard({ now: T }) },
+      { id: 'fragile#adj|spelling', wordId: 'fragile#adj', skill: 'spelling', unlocked: 1, due: at.getTime() + 21 * DAY, fsrs: spell },
       { id: 'fragile#adj|listening', wordId: 'fragile#adj', skill: 'listening', unlocked: 1, due: at.getTime(), fsrs: s.newCard({ now: T }) },
     ])
+    // 최근 30일에 이미 사흘 잊었다
+    await db.logs.bulkAdd([3, 9, 15].map((d) => ({ cardId: 'fragile#adj|meaning', wordId: 'fragile#adj', skill: 'meaning' as const, at: at.getTime() - d * DAY, rating: Rating.Again, correct: false, ms: 4000, r: 0.8 })))
     const m = (await db.cards.get('fragile#adj|meaning'))!
     const miss = await applyReview({ ...m, fsrs: reviveCard(m.fsrs) }, Rating.Again, false, 4000, at)
     expect(miss.leech).toBe(true)
     expect(miss.pausedSkills).toBe(true)
-    expect((await db.cards.get('fragile#adj|spelling'))!.unlocked).toBe(0)
+    const sp = (await db.cards.get('fragile#adj|spelling'))!
+    expect(sp.unlocked).toBe(0)
+    expect(sp.pausedAt).toBe(at.getTime())
     expect((await db.cards.get('fragile#adj|listening'))!.unlocked).toBe(0)
-    // 뜻을 다시 맞혀 안정도가 4일을 넘으면 연다
-    let card = miss.card
-    let opened = false
-    for (let i = 0; i < 8 && !opened; i++) {
-      const out = await applyReview(card, Rating.Good, true, 3000, new Date(Math.max(card.due, at.getTime() + 600_000)))
-      card = out.card
-      opened = out.unlockedNow
-      expect(out.pausedSkills).toBe(false)
-      // 맞힌 답에는 「자꾸 도망가는 단어」 상자를 안 띄운다 (12/10)
-      expect(out.leech).toBe(false)
-    }
-    expect(opened).toBe(true)
-    expect((await db.cards.get('fragile#adj|spelling'))!.unlocked).toBe(1)
+    // 같은 날 다시 맞혀도(안정도가 4일을 넘어도) 열지 않는다
+    const sameDay = await applyReview(miss.card, Rating.Good, true, 3000, new Date(at.getTime() + 600_000))
+    expect(sameDay.card.fsrs.stability).toBeGreaterThanOrEqual(4)
+    expect(sameDay.unlockedNow).toBe(false)
+    // 다음 날 맞히면 연다. 복습한 적 있는 빈칸 카드는 원래 복습일(3주 뒤)을 그대로
+    const next = await applyReview(sameDay.card, Rating.Good, true, 3000, new Date(at.getTime() + DAY))
+    expect(next.unlockedNow).toBe(true)
+    expect(next.pausedSkills).toBe(false)
+    expect(next.leech).toBe(false) // 맞힌 답에는 「자꾸 도망가는 단어」 상자를 안 띄운다 (12/10)
+    const reopened = (await db.cards.get('fragile#adj|spelling'))!
+    expect(reopened.unlocked).toBe(1)
+    expect(reopened.pausedAt).toBeUndefined()
+    expect(reopened.due).toBe(at.getTime() + 21 * DAY)
+    expect((await db.cards.get('fragile#adj|listening'))!.due).toBe(new Date(at.getTime() + DAY).setHours(0, 0, 0, 0) + DAY)
+  })
+
+  it('잊은 날이 30일 안에 사흘뿐이면 쉬지 않는다 (예전 기준: 평생 4번)', async () => {
+    const word = w('brittle#adj', { status: 'learning', decision: { kind: 'learn', at: 0, via: 'intro' } })
+    await db.words.put(word)
+    const s = await schedulerPromise
+    const at = new Date(T.getTime() + 20 * DAY)
+    const base = s.review({ card: s.newCard({ now: T }), grade: Rating.Good, now: T }).card
+    await db.cards.bulkPut([
+      { id: 'brittle#adj|meaning', wordId: 'brittle#adj', skill: 'meaning', unlocked: 1, due: at.getTime(), fsrs: { ...base, lapses: 9, stability: 6, dueAt: at, lastReviewAt: new Date(at.getTime() - 6 * DAY) } },
+      { id: 'brittle#adj|spelling', wordId: 'brittle#adj', skill: 'spelling', unlocked: 1, due: at.getTime(), fsrs: s.newCard({ now: T }) },
+    ])
+    await db.logs.bulkAdd([5, 40, 60].map((d) => ({ cardId: 'brittle#adj|meaning', wordId: 'brittle#adj', skill: 'meaning' as const, at: at.getTime() - d * DAY, rating: Rating.Again, correct: false, ms: 4000, r: 0.8 })))
+    const m = (await db.cards.get('brittle#adj|meaning'))!
+    const out = await applyReview({ ...m, fsrs: reviveCard(m.fsrs) }, Rating.Again, false, 4000, at)
+    expect(out.pausedSkills).toBe(false)
+    expect(out.leech).toBe(true) // 연상 문장 상자는 평생 잊은 수로 (틀린 답일 때)
+    expect((await db.cards.get('brittle#adj|spelling'))!.unlocked).toBe(1)
   })
 
   it('목표 수준 외래어는 「원래 앎」이어도 확인을 맞히면 철자·듣기를 연다 (12/9 사용자 결정)', async () => {

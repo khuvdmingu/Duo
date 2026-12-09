@@ -130,6 +130,10 @@ export interface CardRow {
   unlocked: 0 | 1
   due: number // 색인용 ms
   fsrs: SchedCard
+  /** 12/10 P5: 뜻을 자꾸 잊어 쉬게 한 빈칸·듣기 카드 — 잊은 시각. 그날 뒤 다른 날 뜻을 맞혀 안정도 4일이 되면 연다 */
+  pausedAt?: number
+  /** 12/10 S2: 「뜻은 알았음 · 철자만 틀림」으로 직접 연 빈칸 카드 (옮기기가 「원래 앎」이라고 다시 잠그지 않게) */
+  openedBy?: 'miss'
 }
 
 export interface LogRow {

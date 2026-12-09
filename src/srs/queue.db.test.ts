@@ -104,3 +104,71 @@ describe('빈칸·듣기 간격 상한 (12/10 결정 ②: 0.8 + 시험 전 21일
     expect((b.card.due - after.getTime()) / DAY).toBeGreaterThan(SKILL_MAX_BEFORE_GOAL + 1)
   })
 })
+
+describe('복습 고르기 — 미뤄 둔 카드·뺀 단어 (12/10 P4)', () => {
+  const now = new Date('2026-12-10T09:00:00').getTime()
+  const card = (wordId: string, skill: 'meaning' | 'spelling' | 'listening', due: number, state = 2) =>
+    ({ id: `${wordId}|${skill}`, wordId, skill, unlocked: 1 as const, due, fsrs: { state, reps: 3, lapses: 0, stability: 10, difficulty: 5, dueAt: new Date(due), lastReviewAt: new Date(due - 10 * DAY), scheduledDays: 10, learningStep: 0, stabilityFast: 1, scheduleStatus: 'review' } }) as never
+  it('소리를 끈 날에도 듣기가 그 단어 자리를 차지하지 않아 빈칸 카드가 나온다', async () => {
+    const { buildQueue, dueCounts } = await import('./session')
+    await db.words.put(word({ id: 'vivid#a', lemma: 'vivid', pos: 'a', level: 'B2', status: 'learning' }))
+    // 같은 날 듣기·빈칸이 둘 다 밀림. 듣기가 먼저 (예전엔 듣기가 자리를 차지한 채 미뤄져 빈칸이 안 나왔다)
+    await db.cards.bulkPut([card('vivid#a', 'listening', now - 2 * DAY), card('vivid#a', 'spelling', now - DAY)])
+    const q = await buildQueue(now, { newCount: 0, silent: true })
+    const live = q.filter((x) => x.kind === 'review' && x.card.skill !== 'listening')
+    expect(live.map((x) => (x.kind === 'review' ? x.card.id : ''))).toEqual(['vivid#a|spelling'])
+    await (await import('@/db/db')).setKV('settings', { muted: true })
+    expect(await dueCounts(now)).toEqual({ due: 1, held: 0 }) // 듣기는 형제 미루기로 내일 (빈칸을 냈으니)
+  })
+  it('「카드만」이면 빈칸·듣기는 복습 수·새 단어 계산에서 빠지고 따로 센다, 뺀 단어 카드는 아예 안 센다', async () => {
+    const { buildQueue, dueCounts } = await import('./session')
+    const { setKV } = await import('@/db/db')
+    await db.words.bulkPut([
+      word({ id: 'calm#a', lemma: 'calm', pos: 'a', status: 'learning' }),
+      word({ id: 'dull#a', lemma: 'dull', pos: 'a', status: 'learning' }),
+      word({ id: 'gone#a', lemma: 'gone', pos: 'a', status: 'suspended' }),
+    ])
+    await db.cards.bulkPut([card('calm#a', 'meaning', now - DAY), card('dull#a', 'spelling', now - DAY), card('gone#a', 'meaning', now - DAY)])
+    await setKV('settings', { quizMode: 'card' })
+    expect(await dueCounts(now)).toEqual({ due: 1, held: 1 })
+    const q = await buildQueue(now, { newCount: 0 })
+    // 미룬 빈칸 카드는 목록 맨 뒤에 남는다 (학습 중 「자동」으로 바꾸면 나오게), 뺀 단어는 없다
+    expect(q.map((x) => (x.kind === 'review' ? x.card.id : x.kind))).toEqual(['calm#a|meaning', 'dull#a|spelling'])
+    await setKV('settings', {})
+    expect(await dueCounts(now)).toEqual({ due: 2, held: 0 })
+  })
+})
+
+describe('1분 퀴즈 앞당기기 — 「원래 앎」 확인 카드는 안 당김 (12/10 S3)', () => {
+  it('방금 「알아요」 한 단어의 확인 카드는 당겨 오지 않는다', async () => {
+    const { buildQueue } = await import('./session')
+    const now = new Date('2026-12-10T09:00:00')
+    const known = word({ id: 'apple2#n', lemma: 'appletwo', level: 'A1' })
+    const learn = word({ id: 'pear2#n', lemma: 'peartwo', level: 'B2' })
+    await db.words.bulkPut([known, learn])
+    await introduceWord(known, { now, asKnown: true, checkInDays: 3 })
+    await introduceWord(learn, { now: new Date(now.getTime() - 3 * DAY) })
+    const m = (await db.cards.get('pear2#n|meaning'))!
+    await db.cards.put({ ...m, due: now.getTime() + 2 * DAY, fsrs: { ...m.fsrs, reps: 1, dueAt: new Date(now.getTime() + 2 * DAY) } })
+    const q = await buildQueue(now.getTime() + 60_000, { limit: 10 })
+    const ids = q.map((x) => (x.kind === 'review' ? x.card.wordId : ''))
+    expect(ids).toContain('pear2#n')
+    expect(ids).not.toContain('apple2#n')
+  })
+})
+
+describe('missSpelling — 직접 연 빈칸 카드 (12/10 S2)', () => {
+  it('「원래 앎」 단어라도 철자만 틀리면 열고, 옮기기가 다시 잠그지 않는다', async () => {
+    const { missSpelling } = await import('./session')
+    const { migrateGraduates } = await import('./graduate')
+    const now = new Date('2026-12-10T09:00:00')
+    const w = word({ id: 'novel#a', lemma: 'novel', pos: 'a', level: 'A2' })
+    await db.words.put(w)
+    await introduceWord(w, { now, asKnown: true, checkInDays: 3 })
+    await missSpelling('novel#a', 'nouvel', now)
+    const sp = (await db.cards.get('novel#a|spelling'))!
+    expect(sp).toMatchObject({ unlocked: 1, openedBy: 'miss' })
+    await migrateGraduates(now)
+    expect((await db.cards.get('novel#a|spelling'))!.unlocked).toBe(1)
+  })
+})

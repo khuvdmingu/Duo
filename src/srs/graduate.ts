@@ -71,7 +71,8 @@ export async function migrateGraduates(now = new Date()): Promise<{ graduated: n
             graduated++
           }
         } else if (c.skill === 'spelling' || c.skill === 'listening') {
-          if (locked && c.unlocked === 1 && c.fsrs.reps === 0) {
+          // 「철자만 틀림」으로 직접 연 카드는 그대로 둔다 (12/10 S2)
+          if (locked && c.unlocked === 1 && c.fsrs.reps === 0 && c.openedBy !== 'miss') {
             changed.push({ ...c, unlocked: 0 })
             relocked++
           } else if (!locked && c.unlocked === 0 && w.decision?.check?.ok) {
