@@ -1,5 +1,6 @@
 import { db } from '@/db/db'
 import type { LogRow, Word } from '@/data/types'
+import { meaningMixSince } from './meaningMix'
 
 /*
  * 오답노트 (12/10 사용자 요청). 기록(logs)에서 최근 틀린 답을 단어 · 기술(뜻 · 철자 · 듣기)마다 모으고,
@@ -20,6 +21,8 @@ export interface MistakeRow {
   typed: string[]
   /** 헷갈리는 짝 연습에서 고른 다른 단어 (철자 구분) */
   confusedWith: string[]
+  /** 뜻을 고를 때 대신 고른 다른 뜻 (4지선다 확인 · 비슷한 뜻 연습, 12/10) */
+  mixed: { ko: string; lemma?: string }[]
 }
 
 const skillOf = (s: LogRow['skill']): MissSkill | null => (s === 'meaning' || s === 'sense' ? 'meaning' : s === 'spelling' ? 'spelling' : s === 'listening' ? 'listening' : null)
@@ -27,12 +30,12 @@ const skillOf = (s: LogRow['skill']): MissSkill | null => (s === 'meaning' || s 
 export async function recentMistakes(days: number, now = Date.now()): Promise<MistakeRow[]> {
   const since = now - days * 86_400_000
   const logs = (await db.logs.where('at').aboveOrEqual(since).toArray()).filter((l) => !l.correct)
-  const by = new Map<string, { wordId: string; skill: MissSkill; n: number; last: number; typed: string[]; confused: string[] }>()
+  const by = new Map<string, { wordId: string; skill: MissSkill; n: number; last: number; typed: string[]; confused: string[]; mixed: { ko: string; lemma?: string }[] }>()
   for (const l of logs.sort((a, b) => b.at - a.at)) {
     const skill = skillOf(l.skill)
     if (!skill) continue
     const k = `${l.wordId}|${skill}`
-    const x = by.get(k) ?? { wordId: l.wordId, skill, n: 0, last: l.at, typed: [], confused: [] }
+    const x = by.get(k) ?? { wordId: l.wordId, skill, n: 0, last: l.at, typed: [], confused: [], mixed: [] }
     x.n++
     const t = (l.typed ?? '').trim()
     if (t) {
@@ -41,11 +44,20 @@ export async function recentMistakes(days: number, now = Date.now()): Promise<Mi
     }
     by.set(k, x)
   }
+  // 헷갈린 뜻: 뜻 칸에 더한다 (4지선다 확인은 기록(logs)에 안 남아서 여기가 유일한 흔적이다)
+  for (const m of (await meaningMixSince(since)).sort((a, b) => b.at - a.at)) {
+    const k = `${m.wordId}|meaning`
+    const x = by.get(k) ?? { wordId: m.wordId, skill: 'meaning' as const, n: 0, last: m.at, typed: [], confused: [], mixed: [] }
+    x.n++
+    x.last = Math.max(x.last, m.at)
+    if (!x.mixed.some((y) => y.ko === m.ko) && x.mixed.length < 3) x.mixed.push({ ko: m.ko, lemma: m.lemma })
+    by.set(k, x)
+  }
   const ids = [...new Set([...by.values()].map((x) => x.wordId))]
   const words = new Map((await db.words.bulkGet(ids)).filter((w): w is Word => !!w).map((w) => [w.id, w]))
   return [...by.values()]
     .filter((x) => words.has(x.wordId))
-    .map((x) => ({ word: words.get(x.wordId)!, skill: x.skill, n: x.n, last: x.last, typed: x.typed, confusedWith: x.confused }))
+    .map((x) => ({ word: words.get(x.wordId)!, skill: x.skill, n: x.n, last: x.last, typed: x.typed, confusedWith: x.confused, mixed: x.mixed }))
     .sort((a, b) => b.n - a.n || b.last - a.last)
 }
 

@@ -30,7 +30,7 @@ describe('오답노트: 철자 실수 나누기 (12/10)', () => {
 
   it('종류별로 묶고 많은 순, 뜻 오답은 빼기', () => {
     const w = (lemma: string) => ({ id: `${lemma}#n`, lemma }) as Word
-    const row = (lemma: string, skill: MistakeRow['skill'], typed: string[], confusedWith: string[] = []): MistakeRow => ({ word: w(lemma), skill, n: typed.length || 1, last: 0, typed, confusedWith })
+    const row = (lemma: string, skill: MistakeRow['skill'], typed: string[], confusedWith: string[] = []): MistakeRow => ({ word: w(lemma), skill, n: typed.length || 1, last: 0, typed, confusedWith, mixed: [] })
     const ps = spellPatterns([
       row('committee', 'spelling', ['comittee', 'commitee']),
       row('separate', 'listening', ['seperate']),

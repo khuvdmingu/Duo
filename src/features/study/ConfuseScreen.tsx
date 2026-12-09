@@ -3,6 +3,7 @@ import { Check, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { TopBar } from '@/components/TopBar'
 import { LeaveSheet, useBackGuard } from '@/components/LeaveSheet'
+import { recordMeaningMix } from '@/srs/meaningMix'
 import { Emoji } from '@/components/Emoji'
 import { KiwiStage } from '@/components/KiwiStage'
 import { lines } from '@/components/Lines'
@@ -165,8 +166,9 @@ export function ConfuseScreen({ onExit, kind = 'spell' }: { onExit: () => void; 
     setPicked(o.lemma)
     navigator.vibrate?.(o.ok ? 12 : [20, 40, 20])
     if (o.ok) setScore((s) => s + 1)
-    // 철자 구분에서 틀리면 빈칸 카드에 남긴다. 비슷한 뜻은 채점 없는 연습
+    // 철자 구분에서 틀리면 빈칸 카드에 남긴다. 비슷한 뜻은 채점 없는 연습이지만 오답노트 「헷갈린 뜻」에는 남긴다 (12/10)
     else if (!meaning) void missSpelling(q.word.id, o.lemma, new Date(), { fmt: 'confuse' })
+    else void recordMeaningMix({ wordId: q.word.id, ko: o.ko, lemma: o.lemma, at: Date.now(), src: 'similar' })
     void speaker.speak(q.word.lemma)
   }
 

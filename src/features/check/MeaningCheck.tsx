@@ -1,3 +1,4 @@
+import { recordMeaningMix } from '@/srs/meaningMix'
 import { useEffect, useMemo, useState } from 'react'
 import { Check, HelpCircle, X } from 'lucide-react'
 import { lines } from '@/components/Lines'
@@ -26,6 +27,8 @@ export interface MeaningCheckResult {
 interface Q {
   word: Word
   options: string[]
+  /** 보기마다 그 뜻의 단어 (헷갈린 뜻을 오답노트에 남길 때, 12/10) */
+  lemmas?: (string | undefined)[]
   answer: number
 }
 
@@ -96,10 +99,11 @@ export function MeaningCheck({ words, title, onDone, onExit, canSavePartial = fa
   useEffect(() => {
     void db.words.toArray().then((all) => {
       const pool = all.filter((w) => w.ko && w.source !== 'user')
+      const lemmaOf = new Map(pool.map((p) => [p.ko, p.lemma] as const))
       setQs(
         words.map((w) => {
           const options = shuffle([w.ko, ...pickDistractors(w, pool)])
-          return { word: w, options, answer: options.indexOf(w.ko) }
+          return { word: w, options, lemmas: options.map((o) => lemmaOf.get(o)), answer: options.indexOf(w.ko) }
         }),
       )
     })
@@ -118,7 +122,11 @@ export function MeaningCheck({ words, title, onDone, onExit, canSavePartial = fa
     setPicked(k)
     const ok = k === q.answer
     if (ok) sfx.correct()
-    else sfx.wrong()
+    else {
+      sfx.wrong()
+      // 오답노트 「헷갈린 뜻」 (12/10)
+      void recordMeaningMix({ wordId: q.word.id, ko: q.options[k], lemma: q.lemmas?.[k], at: Date.now(), src: 'check' })
+    }
     const next = [...results, { wordId: q.word.id, level: q.word.level, ok }]
     setResults(next)
     setTimeout(() => {

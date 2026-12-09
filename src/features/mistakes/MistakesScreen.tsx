@@ -13,12 +13,14 @@ import { editDistance, markTyped } from '@/lib/spellDiff'
 import { cn } from '@/lib/utils'
 import { speaker } from '@/speech/tts'
 import { SPELL_KIND, recentMistakes, spellPatterns, type MissSkill, type MistakeRow } from '@/srs/mistakes'
+import { tipsFor, type Tip } from '@/srs/tips'
 
 /*
  * 오답노트 (12/10 사용자 요청)
  * - 최근(오늘 · 7일 · 30일) 틀린 단어를 뜻 · 철자 · 듣기로 모아 본다. 철자 · 듣기는 내가 쓴 답과 정답을 틀린 글자만 색칠해 나란히
  * - 「내 철자 실수 유형」: 겹글자 · 끝부분 · 소리 안 나는 글자 … 로 묶어 많은 순 (DET 는 빈칸 · 받아쓰기로 철자를 많이 본다)
  * - 단어를 누르면 뜻 · 예문과 외우는 방법(메모)을 바로 적을 수 있다
+ * - 12/10: 헷갈린 뜻(4지선다 확인 · 비슷한 뜻에서 고른 다른 뜻)과 「외우는 팁」(A1 · A2 는 빼고, srs/tips.ts)
  * - 「틀린 것만 다시 풀기」: 채점 없는 연습. 복습 날짜 · 기록은 건드리지 않는다 (일찍 몰아 풀면 오래 남는 효과가 작고 날짜가 흐트러져서)
  */
 
@@ -39,7 +41,15 @@ export function MistakesScreen({ onExit, days: days0 = 7 }: { onExit: () => void
   const [skill, setSkill] = useState<MissSkill | 'all'>('all')
   const [open, setOpen] = useState<string | null>(null)
   const [practice, setPractice] = useState<MistakeRow[] | null>(null)
-  const load = () => void recentMistakes(days).then(setRows)
+  // 헷갈린 짝 · 고른 다른 뜻의 단어 뜻 (팁에서 두 뜻을 나란히 보여 줄 때)
+  const [koMap, setKoMap] = useState<Map<string, string>>(new Map())
+  const load = () =>
+    void recentMistakes(days).then(async (rs) => {
+      setRows(rs)
+      const lemmas = [...new Set(rs.flatMap((r) => [...r.confusedWith, ...r.mixed.map((m) => m.lemma ?? '')]).filter(Boolean))]
+      if (lemmas.length) setKoMap(new Map((await db.words.where('lemma').anyOf(lemmas).toArray()).map((w) => [w.lemma, w.ko] as const)))
+    })
+  const tipsOf = (r: MistakeRow): Tip[] => tipsFor(r.word, { skill: r.skill, typed: r.typed, confusedWith: r.confusedWith, mixed: r.mixed, koOf: (l) => koMap.get(l) })
   useEffect(load, [days]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const patterns = useMemo(() => (rows ? spellPatterns(rows) : []), [rows])
@@ -47,7 +57,7 @@ export function MistakesScreen({ onExit, days: days0 = 7 }: { onExit: () => void
   const count = (k: MissSkill) => (rows ?? []).filter((r) => r.skill === k).length
   const words = new Set((rows ?? []).map((r) => r.word.id)).size
 
-  if (practice) return <Practice rows={practice} onExit={() => setPractice(null)} />
+  if (practice) return <Practice rows={practice} tipsOf={tipsOf} onExit={() => setPractice(null)} />
 
   return (
     <div className="flex min-h-full flex-col">
@@ -136,6 +146,13 @@ export function MistakesScreen({ onExit, days: days0 = 7 }: { onExit: () => void
                           </span>
                         )}
                         {r.confusedWith.length > 0 && <span className="text-[13px] text-muted-foreground">헷갈린 짝: {r.confusedWith.join(' · ')}</span>}
+                        {r.mixed.length > 0 && (
+                          <span className="text-[13px]">
+                            헷갈린 뜻: {r.mixed.map((m) => `「${m.ko.split(/[;,]/)[0]}」${m.lemma ? `(${m.lemma})` : ''}`).join(' · ')}
+                          </span>
+                        )}
+                        {/* 접힌 줄엔 팁 한 줄 (헷갈린 뜻은 바로 위 줄에 있으니 그 대비는 빼고) */}
+                        {open !== key && tipsOf(r).find((t) => t.kind !== 'mix') && <span className="line-clamp-2 text-[12px] leading-5 text-primary">💡 {tipsOf(r).find((t) => t.kind !== 'mix')!.text}</span>}
                       </span>
                       <span className="flex shrink-0 flex-col items-end gap-0.5">
                         <span className="rounded-full bg-danger-soft px-2 py-0.5 text-[12px] font-semibold text-danger tabular-nums">{r.n}번</span>
@@ -144,6 +161,17 @@ export function MistakesScreen({ onExit, days: days0 = 7 }: { onExit: () => void
                     </button>
                     {open === key && (
                       <div className="flex flex-col gap-3 border-t px-4 py-3">
+                        {/* 펼치면 아래 단어 상세에 비슷한 말 · 반대말이 있으니 팁에서는 뺀다 */}
+                        {tipsOf(r).some((t) => t.kind !== 'syn') && (
+                          <div className="flex flex-col gap-1.5 rounded-lg bg-secondary/50 px-3 py-2.5">
+                            <span className="text-[13px] font-semibold">💡 외우는 팁</span>
+                            {tipsOf(r).filter((t) => t.kind !== 'syn').map((t, k) => (
+                              <span key={k} className="text-[13px] leading-5">
+                                {t.text}
+                              </span>
+                            ))}
+                          </div>
+                        )}
                         <WordDetail word={r.word} />
                         <MemoBox word={r.word} onSaved={load} />
                       </div>
@@ -251,7 +279,7 @@ function clozeOf(word: Word): { before: string; after: string; answer: string } 
   return { before: plain(ex.en.slice(0, m.index)), after: plain(ex.en.slice(m.index + m[0].length)), answer: m[1] }
 }
 
-function Practice({ rows, onExit }: { rows: MistakeRow[]; onExit: () => void }) {
+function Practice({ rows, onExit, tipsOf }: { rows: MistakeRow[]; onExit: () => void; tipsOf: (r: MistakeRow) => Tip[] }) {
   const [i, setI] = useState(0)
   const [typed, setTyped] = useState('')
   const [shown, setShown] = useState(false)
@@ -323,6 +351,7 @@ function Practice({ rows, onExit }: { rows: MistakeRow[]; onExit: () => void }) 
               <PosTag pos={r.word.pos} />
             </div>
             {shown ? <p className="text-xl font-semibold">{r.word.ko}</p> : <p className="text-muted-foreground">뜻을 떠올린 뒤 눌러 봐요</p>}
+            {shown && tipsOf(r)[0] && <p className="rounded-md bg-secondary/50 px-3 py-2 text-[13px] leading-5">💡 {tipsOf(r)[0].text}</p>}
           </>
         ) : (
           <>
@@ -371,6 +400,7 @@ function Practice({ rows, onExit }: { rows: MistakeRow[]; onExit: () => void }) 
                 )}
               </p>
             )}
+            {shown && tipsOf(r)[0] && <p className="rounded-md bg-secondary/50 px-3 py-2 text-[13px] leading-5">💡 {tipsOf(r)[0].text}</p>}
           </>
         )}
       </div>
