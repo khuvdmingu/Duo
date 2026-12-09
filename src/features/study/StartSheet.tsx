@@ -4,6 +4,7 @@ import { Input } from '@/components/ui/input'
 import { lines } from '@/components/Lines'
 import { Emoji } from '@/components/Emoji'
 import { cn } from '@/lib/utils'
+import type { Pace } from '@/srs/pace'
 
 /*
  * 학습 시작 전: 이번에 새 단어를 몇 개 할지 고른다 (버튼 · 슬라이더 · 직접 입력)
@@ -20,8 +21,11 @@ export function StartSheet({
   onStart,
   onClose,
   fit,
+  pace,
 }: {
   due: number
+  /** 공부 속도·하루 공부 시간 (srs/pace.ts). 없으면 예전 어림(복습 9초·새 단어 30초) */
+  pace?: Pick<Pace, 'reviewSec' | 'newWordSec' | 'availMin'>
   suggested: number
   /** 새 단어 n개와 같이 할 때 복습 최대 장수 (복습 단어 비율 설정, null = 제한 없음) */
   capFor?: (n: number) => number | null
@@ -35,9 +39,11 @@ export function StartSheet({
   // 복습 단어 비율 설정에 따라 이번 판 복습 장수
   const cap = capFor?.(n) ?? null
   const reviews = cap === null ? due : Math.min(due, cap)
-  const heavy = reviews > Math.max(40, n * 10)
   const rounds = n ? Math.ceil(n / roundSize) : 0
-  const minutes = Math.max(1, Math.round(reviews * 0.15 + n * 0.5))
+  const minutes = Math.max(1, Math.round(pace ? (reviews * pace.reviewSec + n * pace.newWordSec) / 60 : reviews * 0.15 + n * 0.5))
+  // 오늘 복습만으로 하루 공부 시간의 4분의 3을 넘으면 새 단어를 줄이라고 알린다 (12/9 C1, 시간으로 잼)
+  const dueMin = pace ? Math.round((due * pace.reviewSec) / 60) : 0
+  const heavy = pace ? dueMin > pace.availMin * 0.75 : reviews > Math.max(40, n * 10)
 
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/55 backdrop-blur-[2px]" onClick={onClose}>
@@ -100,7 +106,11 @@ export function StartSheet({
 
         <p className={cn('text-[13px] leading-5', heavy ? 'text-warning' : 'text-muted-foreground')}>
           {heavy
-            ? lines(`밀린 복습이 ${due}장 쌓였어요. 오늘은 새 단어를 조금만 하는 게 좋아요.`)
+            ? lines(
+                pace
+                  ? `밀린 복습만 약 ${dueMin}분이에요. 하루에 보통 ${pace.availMin}분쯤 공부하니까 오늘은 새 단어를 조금만 하는 게 좋아요.`
+                  : `밀린 복습이 ${due}장 쌓였어요. 오늘은 새 단어를 조금만 하는 게 좋아요.`,
+              )
             : n
               ? `${roundSize}개씩 ${rounds}바퀴 · 약 ${minutes}분`
               : `복습만 해요 · 약 ${minutes}분`}

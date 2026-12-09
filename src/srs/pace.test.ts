@@ -1,0 +1,54 @@
+import { describe, expect, it } from 'vitest'
+import { PACE_DEFAULT, paceFromLogs, reviewMinutes, sessionsOf } from './pace'
+import { log } from './testkit'
+
+const NOW = new Date('2026-12-20T21:00:00+09:00').getTime()
+const DAY = 86_400_000
+
+/** day 일 전 hour 시에 sec 초 간격으로 n 장 답한 판 하나 */
+function session(daysAgo: number, hour: number, n: number, sec: number, sess?: number) {
+  const d = new Date(NOW - daysAgo * DAY)
+  d.setHours(hour, 0, 0, 0)
+  return Array.from({ length: n }, (_, i) => log({ wordId: `w${daysAgo}-${hour}-${i}`, at: d.getTime() + i * sec * 1000, sess }))
+}
+
+describe('paceFromLogs', () => {
+  it('기록이 모자라면 기본값', () => {
+    expect(paceFromLogs([], NOW)).toMatchObject({ ...PACE_DEFAULT, doneToday: 0, measured: false })
+  })
+
+  it('답 하나 초 = 판 안 벽시계 시간 ÷ 답 수의 가운데값, 새 단어는 그 2.5배', () => {
+    const logs = [...session(1, 9, 20, 8), ...session(2, 9, 20, 12), ...session(3, 12, 30, 10)]
+    const p = paceFromLogs(logs, NOW)
+    expect(p.measured).toBe(true)
+    expect(p.reviewSec).toBe(10)
+    expect(p.newWordSec).toBe(25)
+  })
+
+  it('하루 공부 시간은 최근 14일 공부한 날의 위쪽 값(p75), 45분 밑으로는 안 잡는다', () => {
+    // 하루 두 판 × 40분 = 80분인 날 셋, 20분인 날 하나
+    const heavy = [1, 2, 3].flatMap((d) => [...session(d, 9, 241, 10), ...session(d, 19, 241, 10)])
+    const light = session(4, 12, 121, 10)
+    expect(paceFromLogs([...heavy, ...light], NOW).availMin).toBe(80)
+    expect(paceFromLogs([...session(1, 9, 61, 10), ...session(2, 9, 61, 10), ...session(3, 9, 61, 10)], NOW).availMin).toBe(45)
+  })
+
+  it('오늘 답한 수를 센다', () => {
+    expect(paceFromLogs(session(0, 9, 12, 10), NOW).doneToday).toBe(12)
+  })
+
+  it('판 번호(sess)가 있으면 20분 넘게 쉬어도 한 판', () => {
+    const a = session(1, 9, 5, 10, 111)
+    const b = session(1, 10, 5, 10, 111)
+    expect(sessionsOf([...a, ...b])).toHaveLength(1)
+    expect(sessionsOf([...session(1, 9, 5, 10), ...session(1, 10, 5, 10)])).toHaveLength(2)
+  })
+})
+
+describe('reviewMinutes', () => {
+  it('장수 × 초, 1장이라도 있으면 1분 이상', () => {
+    expect(reviewMinutes(0, { reviewSec: 10 })).toBe(0)
+    expect(reviewMinutes(1, { reviewSec: 10 })).toBe(1)
+    expect(reviewMinutes(120, { reviewSec: 10 })).toBe(20)
+  })
+})

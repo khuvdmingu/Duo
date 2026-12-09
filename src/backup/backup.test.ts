@@ -18,7 +18,7 @@ const { db, getKV } = await import('@/db/db')
 const { restore, snapshot, validate } = await import('./backup')
 const { runDataMigrations } = await import('@/db/migrate')
 const { migrateGraduates, GRADUATE_DAYS } = await import('@/srs/graduate')
-const { applyReview, introduceWord } = await import('@/srs/session')
+const { applyReview, introduceWord, UNLOCK_STABILITY } = await import('@/srs/session')
 const { Rating, reviveCard, schedulerPromise } = await import('@/srs/scheduler')
 
 const w = (id: string, p: Partial<Word>): Word => ({ id, lemma: id.split('#')[0], pos: 'n', level: 'A2', ko: '뜻', examples: [], source: 'oxford', status: 'new', priority: 1, addedAt: 0, ...p })
@@ -176,21 +176,44 @@ describe('applyReview: 확인을 맞히면 졸업, 철자·듣기는 「원래 �
     const miss = await applyReview({ ...m, fsrs: reviveCard(m.fsrs) }, Rating.Again, false, 5000, at)
     expect((await db.words.get('flute#n'))!.status).toBe('learning')
     expect(miss.card.due - at.getTime()).toBeLessThan(DAY)
-    // 다음 날 맞힘 → 이제 배우는 단어라 철자·듣기를 연다
-    const later = new Date(at.getTime() + DAY)
-    const ok = await applyReview(miss.card, Rating.Good, true, 3000, later)
-    if (ok.card.fsrs.stability >= 1) {
-      expect(ok.unlockedNow).toBe(true)
-      expect((await db.cards.get('flute#n|spelling'))!.unlocked).toBe(1)
+    // 이제 배우는 단어라, 뜻이 자리 잡으면(안정도 4일) 철자·듣기를 연다
+    let card = miss.card
+    let opened = false
+    for (let i = 0; i < 6 && !opened; i++) {
+      const out = await applyReview(card, Rating.Good, true, 3000, new Date(Math.max(card.due, at.getTime() + 600_000)))
+      card = out.card
+      opened = out.unlockedNow
+      if (opened) expect(card.fsrs.stability).toBeGreaterThanOrEqual(UNLOCK_STABILITY)
     }
+    expect(opened).toBe(true)
+    expect((await db.cards.get('flute#n|spelling'))!.unlocked).toBe(1)
   })
 
-  it('「외울게요」 단어는 예전처럼 뜻을 한 번 맞히면 다음 날 철자·듣기를 연다', async () => {
+  it('「외울게요」 단어는 뜻 안정도가 4일이 되면 다음 날 철자·듣기를 연다 (12/9 C1, 예전엔 한 번 맞힌 다음 날)', async () => {
     const word = w('grape#n', {})
     await db.words.put(word)
     const m = await introduceWord(word, { via: 'intro', now: T })
-    const out = await applyReview({ ...m, fsrs: reviveCard(m.fsrs) }, Rating.Good, true, 3000, new Date(T.getTime() + 600_000))
-    expect(out.unlockedNow).toBe(true)
-    expect(out.card.due).toBeLessThan(T.getTime() + 10 * DAY)
+    // 바퀴 끝 떠올리기: 안정도 3.9일 → 아직 안 연다
+    const first = await applyReview({ ...m, fsrs: reviveCard(m.fsrs) }, Rating.Good, true, 3000, new Date(T.getTime() + 600_000))
+    expect(first.card.fsrs.stability).toBeLessThan(UNLOCK_STABILITY)
+    expect(first.unlockedNow).toBe(false)
+    // 다음 복습에서 맞히면 연다 (내일부터)
+    const at = new Date(first.card.due)
+    const second = await applyReview(first.card, Rating.Good, true, 3000, at)
+    expect(second.card.fsrs.stability).toBeGreaterThanOrEqual(UNLOCK_STABILITY)
+    expect(second.unlockedNow).toBe(true)
+    const sp = (await db.cards.get('grape#n|spelling'))!
+    expect(sp.unlocked).toBe(1)
+    expect(sp.due).toBeGreaterThan(at.getTime())
+  })
+
+  it('철자·듣기 카드는 목표 기억률 0.85 라 같은 답에도 뜻 카드보다 간격이 길다', async () => {
+    const sp = (await db.cards.get('grape#n|spelling'))!
+    const me = (await db.cards.get('grape#n|meaning'))!
+    const at = new Date(sp.due)
+    const base = { ...me.fsrs, dueAt: at } // 같은 기억 상태에서 견줌
+    const a = await applyReview({ ...me, fsrs: reviveCard(base) }, Rating.Good, true, 3000, at)
+    const b = await applyReview({ ...sp, fsrs: reviveCard(base) }, Rating.Good, true, 3000, at)
+    expect(b.card.due).toBeGreaterThan(a.card.due)
   })
 })

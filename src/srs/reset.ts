@@ -1,7 +1,7 @@
 import { db, getKV, setKV } from '@/db/db'
 import { autoBackup } from '@/backup/backup'
 import type { CardRow, LogRow, PlacementResult } from '@/data/types'
-import { reviveCard, schedulerPromise, type Grade } from './scheduler'
+import { reviveCard, schedulerFor, type Grade } from './scheduler'
 import { addDays, type DayMap } from './streak'
 
 /*
@@ -66,7 +66,7 @@ export async function planReset(from: string, to: string): Promise<ResetPlan> {
 
 /** 남은 답 기록으로 카드 하나의 복습 간격을 처음부터 다시 셈 */
 async function replayCard(card: CardRow, logs: LogRow[]): Promise<CardRow> {
-  const sched = await schedulerPromise
+  const sched = await schedulerFor(card.skill)
   if (!logs.length) {
     const fresh = sched.newCard({ now: new Date() })
     return { ...card, fsrs: fresh, due: fresh.dueAt.getTime() }

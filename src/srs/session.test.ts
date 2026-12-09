@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { burySiblings, confusable, newWordBudget, reviewCap, spreadTopics } from './session'
+import { backlogOrder, burySiblings, confusable, newWordBudget, reviewCap, spreadTopics } from './session'
 import { settings, word } from './testkit'
 import type { CardRow } from '@/data/types'
 
@@ -46,6 +46,33 @@ describe('newWordBudget — B2: 하루 50개 설정에서도 과부하 막기가
   })
   it('이미 다 했으면 0', () => {
     expect(newWordBudget(50, 0, 60)).toBe(0)
+  })
+})
+
+describe('newWordBudget — C1: 시간으로 재기', () => {
+  const pace = { reviewSec: 10, newWordSec: 25, availMin: 45, doneToday: 0 }
+  it('복습이 적으면 하루 목표 그대로 (늘리지는 않는다)', () => {
+    expect(newWordBudget(50, 60, 0, pace)).toBe(50)
+  })
+  it('복습 시간을 빼고 남은 시간만큼: 45분 − 200장×10초 = 700초 → 새 단어 28개', () => {
+    expect(newWordBudget(50, 200, 0, pace)).toBe(28)
+  })
+  it('오늘 이미 한 새 단어·복습도 센다', () => {
+    // 오늘 새 단어 20개(떠올리기 답 20) + 복습 80장 했고 남은 복습 120장 → 복습 200장 몫 → 오늘 몫 28개 중 20개 했으니 8개
+    expect(newWordBudget(50, 120, 20, { ...pace, doneToday: 100 })).toBe(8)
+  })
+  it('복습만으로 하루 시간을 넘으면 쉰다 (상한 300장까지만 셈)', () => {
+    expect(newWordBudget(50, 280, 0, pace)).toBe(0)
+    // 900장 밀려도 오늘 볼 300장(50분)만 시간에 넣는다: 120분이면 70분 남아 168개 몫 (하루 목표 200개일 때)
+    expect(newWordBudget(200, 900, 0, { ...pace, availMin: 120 })).toBe(Math.floor((7200 - 3000) / 25))
+  })
+})
+
+describe('backlogOrder — 밀린 날은 기억률이 높은 카드부터', () => {
+  it('기억률 내림차순, 같으면 복습일 순서', () => {
+    const cs = [card('a#n', 'meaning'), card('b#n', 'meaning'), card('c#n', 'meaning')].map((c, i) => ({ ...c, due: 10 - i }))
+    const r: Record<string, number> = { 'a#n|meaning': 0.5, 'b#n|meaning': 0.9, 'c#n|meaning': 0.5 }
+    expect(backlogOrder(cs, (c) => r[c.id]).map((c) => c.wordId)).toEqual(['b#n', 'c#n', 'a#n'])
   })
 })
 

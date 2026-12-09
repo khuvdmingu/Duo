@@ -2,10 +2,11 @@ import { adaptOrder, learnerModel, type LearnerModel } from './model'
 import { db, getKV } from '@/db/db'
 import { CARD_KINDS, DEFAULT_SETTINGS, LEVELS, SKILLS, type CardRow, type Decision, type Level, type LogRow, type Settings, type Skill, type Word } from '@/data/types'
 import { startOfToday } from '@/lib/utils'
-import { Rating, recallAt, reviveCard, schedulerPromise, type Grade } from './scheduler'
+import { Rating, recallAt, reviveCard, schedulerFor, schedulerPromise, type Grade } from './scheduler'
 import { dailyNewTarget } from './progress'
 import { newWordLevels, studyLevelOfGrade } from './grades'
 import { graduateCard, keepsSkillsLocked } from './graduate'
+import { studyPace, type Pace } from './pace'
 
 /*
  * 하루 학습 순서 (근거는 README 「학습 방식」 참고)
@@ -21,9 +22,10 @@ import { graduateCard, keepsSkillsLocked } from './graduate'
 import { setLab } from '@/fun/lab'
 
 export const LEECH_LAPSES = 4 // 이만큼 잊으면 "자꾸 틀리는 단어"
-// 빈칸 문장(철자)·듣기 카드는 뜻을 한 번 떠올린 다음 날부터 연다 (말해보카처럼 빈칸 문장을 일찍)
+// 빈칸 문장(철자)·듣기 카드는 뜻이 자리 잡은 뒤 연다: 뜻 카드 안정도 4일 (12/9 C1 사용자 결정, 예전엔 1일 = 한 번 맞힌 다음 날).
+// 모의 실험(scripts/sim-load.mjs)에서 첫 몇 주 하루 시간이 83분 → 70분, 1/31 아는 단어는 69% → 72% (하루 50개·90분)
 const UNLOCK_REPS = 1 // 뜻 카드를 이만큼 맞히고
-const UNLOCK_STABILITY = 1 // 기억 안정도(일)가 이 이상이면
+export const UNLOCK_STABILITY = 4 // 기억 안정도(일)가 이 이상이면
 export const MAX_REVIEWS = 300
 
 export type QueueItem =
@@ -57,17 +59,34 @@ export async function dueCount(now = Date.now()): Promise<number> {
 
 /**
  * 밀린 복습량에 따른 새 단어 수. due 는 하루 상한으로 자르기 전 장수를 넘긴다(dueTotal).
- * 복습이 하루 새 단어의 4배를 넘으면 새 단어를 절반으로, 6배를 넘으면 쉰다.
- * (12/9 B2: 예전 문턱 10배·15배는 하루 50개면 500·750장이라, 300장에서 자른 수로는 절대 안 걸렸다.
- *  시간으로 재는 방식(C1)으로 바꾸기 전의 임시 처방)
+ * - pace 가 있으면 시간으로 잰다 (12/9 C1): 오늘 복습(한 것 + 남은 것)에 드는 시간을 하루 공부 시간에서 빼고,
+ *   남는 시간에 들어가는 만큼만 새 단어 (srs/pace.ts). 하루 목표보다 늘리지는 않는다.
+ * - pace 가 없으면 장수로: 복습이 하루 새 단어의 4배를 넘으면 절반, 6배를 넘으면 쉰다 (12/9 B2 임시 처방.
+ *   예전 문턱 10배·15배는 하루 50개면 500·750장이라 300장에서 자른 수로는 절대 안 걸렸다)
  */
 export const OVERLOAD_HALF = 4
 export const OVERLOAD_STOP = 6
-export function newWordBudget(dailyNew: number, due: number, already: number): number {
+export function newWordBudget(dailyNew: number, due: number, already: number, pace?: Pick<Pace, 'reviewSec' | 'newWordSec' | 'availMin' | 'doneToday'>): number {
   const left = Math.max(0, dailyNew - already)
+  if (pace) {
+    const reviews = Math.max(0, pace.doneToday - already) + Math.min(due, MAX_REVIEWS)
+    const room = pace.availMin * 60 - reviews * pace.reviewSec
+    const allowedToday = Math.floor(room / pace.newWordSec)
+    return Math.max(0, Math.min(left, allowedToday - already))
+  }
   if (due > dailyNew * OVERLOAD_STOP) return 0
   if (due > dailyNew * OVERLOAD_HALF) return Math.min(left, Math.ceil(dailyNew / 2))
   return left
+}
+
+/**
+ * 다 못 볼 만큼 밀린 날(하루 상한을 넘음)의 순서: 지금 떠올릴 확률이 아직 높은 카드부터 (12/9 C1).
+ * 밀린 복습이 많을 때 Anki FSRS 사용자들이 권하는 「Retrievability descending」과 같다 — 같은 시간에 건지는 카드가 많다.
+ * 이미 거의 잊은 카드는 하루 더 늦어도 잃는 게 적다. 평소(상한 안)에는 복습일 순서 그대로.
+ */
+export function backlogOrder(cards: CardRow[], recall: (c: CardRow) => number): CardRow[] {
+  const r = new Map(cards.map((c) => [c.id, recall(c)]))
+  return [...cards].sort((a, b) => r.get(b.id)! - r.get(a.id)! || a.due - b.due)
 }
 
 /** 두 단어의 편집 거리 (철자가 비슷한 단어를 같은 날 넣지 않기 위해) */
@@ -187,7 +206,12 @@ export async function buildQueue(now = Date.now(), opts: { newCount?: number; li
   const settings = await getSettings()
   const seenToday = new Set((await db.logs.where('at').aboveOrEqual(startOfToday()).toArray()).map((l) => l.wordId))
   const allDue = await db.cards.where('due').belowOrEqual(now).and((c) => c.unlocked === 1).sortBy('due')
-  const dueAll = burySiblings(meaningFirst(allDue), seenToday)
+  let dueAll = burySiblings(meaningFirst(allDue), seenToday)
+  if (dueAll.length > MAX_REVIEWS) {
+    // 밀린 날: 기억률이 아직 높은 카드부터 (뜻 먼저·형제 미루기는 그대로)
+    const s = await schedulerPromise
+    dueAll = burySiblings(meaningFirst(backlogOrder(allDue, (c) => recallAt(s, reviveCard(c.fsrs), now))), seenToday)
+  }
   const dueCards = dueAll.slice(0, MAX_REVIEWS)
   const words = new Map((await db.words.bulkGet([...new Set(dueCards.map((c) => c.wordId))])).filter(Boolean).map((w) => [w!.id, w!]))
   // 고르는 건 뜻 먼저, 내는 순서는 종류를 섞어서 (interleave)
@@ -221,7 +245,7 @@ export async function buildQueue(now = Date.now(), opts: { newCount?: number; li
       ? 0
       : settings.reviewMode === 'reviewFirst'
         ? Math.max(0, dailyNew - dueCards.length - (await introducedToday()))
-        : newWordBudget(dailyNew, dueAll.length, await introducedToday()))
+        : newWordBudget(dailyNew, dueAll.length, await introducedToday(), await studyPace(now)))
   const model = settings.adaptive !== false && budget > 0 ? await learnerModel(settings) : null
   const fresh = await pickNewWords(budget, settings.newDifficulty, settings.goalLevels, await studyStartLevel(settings), model)
 
@@ -361,7 +385,8 @@ export async function applyReview(
   const dayStart = new Date(now)
   dayStart.setHours(0, 0, 0, 0)
   const overdue = card.due < dayStart.getTime()
-  const sched = await schedulerPromise
+  // 카드 종류마다 목표 기억률이 다르다 (뜻 0.9 · 철자·듣기 0.85, scheduler.ts)
+  const sched = await schedulerFor(card.skill)
   const before = reviveCard(card.fsrs)
   // 답하기 직전 예측 기억률·안정도 (처음 보는 카드는 남기지 않음)
   const known = before.reps > 0 && !!before.lastReviewAt
