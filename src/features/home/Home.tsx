@@ -57,7 +57,7 @@ interface HomeData {
   dueAll: number
   /** 공부 속도·하루 공부 시간 (srs/pace.ts) */
   pace: Pace
-  /** 마지막으로 셈한 목표 예보 (통계 → 어휘력, srs/forecast.ts) */
+  /** 마지막으로 계산한 목표 예상 (통계 → 어휘력, srs/forecast.ts) */
   forecast: GoalForecast | null
   newToday: number
   newTarget: number
@@ -567,10 +567,10 @@ export function Home({ go, onStudy, onQuick }: { go: (s: Screen) => void; onStud
                   ? lines(`하루 ${d.goal.neededPerDay}개가 필요해요. 상한 60개를 넘으니 「아는 단어 거르기」로 아는 단어부터 빼 볼까요?`)
                   : `목표까지 하루에 새 단어 ${d.newTarget}개씩`}
             </p>
-            {/* 목표 예보 (12/9): 통계 → 어휘력에서 셈한 값이 일주일 안이면 한 줄 */}
+            {/* 목표 예상 (12/9): 통계 → 어휘력에서 계산한 값이 일주일 안이면 한 줄 */}
             {d.forecast && Date.now() - d.forecast.at < 7 * 86_400_000 && (
               <button onClick={() => go('stats')} className="text-left text-sm text-muted-foreground">
-                이대로면 {Number(d.forecast.goalDate.slice(5, 7))}월 {Number(d.forecast.goalDate.slice(8, 10))}일에 약 <b className={cn('tabular-nums', d.forecast.limited.pct >= d.forecast.goalRatio ? 'text-success' : 'text-warning')}>{Math.round(d.forecast.limited.pct * 100)}%</b> (예보 ›)
+                이대로면 {Number(d.forecast.goalDate.slice(5, 7))}월 {Number(d.forecast.goalDate.slice(8, 10))}일에 약 <b className={cn('tabular-nums', d.forecast.limited.pct >= d.forecast.goalRatio ? 'text-success' : 'text-warning')}>{Math.round(d.forecast.limited.pct * 100)}%</b> (자세히 ›)
               </button>
             )}
           </CardContent>

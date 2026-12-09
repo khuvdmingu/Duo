@@ -6,9 +6,9 @@ import { getSettings } from '@/srs/session'
 import { computeGoalForecast, lastGoalForecast, type GoalForecast } from '@/srs/forecast'
 
 /*
- * 1월 목표 예보 (12/9): 지금 카드 상태·내 속도·하루 공부 시간으로 목표 날짜까지 굴려 본다 (srs/forecast.ts).
+ * 1월 목표 예상 (12/9): 지금 카드 상태·내 속도·하루 공부 시간으로 목표 날짜까지 굴려 본다 (srs/forecast.ts).
  * 몇 초 걸려서 누를 때만 계산하고, 결과는 남겨 두었다가 다음에 연 때도 보여 준다(계산한 날짜와 함께).
- * 단추 글은 「예보 보기」·「다시 계산하기」 (12/9 사용자: 「셈하기」가 어색함)
+ * 화면 글은 「목표 예상」·「예상 보기」·「다시 계산하기」 (12/9 사용자: 「셈하기」·「예보」가 어색함 — 예보는 날씨 말)
  */
 const pct = (x: number) => `${Math.round(x * 100)}%`
 const md = (ymd: string) => {
@@ -34,7 +34,7 @@ export function GoalForecastCard() {
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="text-base">{f ? `${md(f.goalDate)} 목표 예보` : '목표 예보'}</CardTitle>
+        <CardTitle className="text-base">{f ? `${md(f.goalDate)} 목표 예상` : '목표 예상'}</CardTitle>
       </CardHeader>
       <CardContent className="flex flex-col gap-3 text-[14px] leading-6">
         {f ? (
@@ -64,7 +64,7 @@ export function GoalForecastCard() {
           <p className="text-muted-foreground">{lines('지금 속도로 1월 목표에 닿는지 계산해 봐요. 몇 초 걸려요.')}</p>
         )}
         <Button variant={f ? 'outline' : 'default'} disabled={busy} onClick={() => void run()}>
-          {busy ? '계산하는 중…' : f ? '다시 계산하기' : '예보 보기'}
+          {busy ? '계산하는 중…' : f ? '다시 계산하기' : '예상 보기'}
         </Button>
       </CardContent>
     </Card>

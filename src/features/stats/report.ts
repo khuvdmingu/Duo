@@ -66,7 +66,7 @@ export async function buildStudyReport(): Promise<string> {
   const fc = await lastGoalForecast()
   if (fc)
     L.push(
-      `- 목표 예보(${fmtDay(fc.at)} 계산): 하루 ${fc.availMin}분 안에서 ${s.goalDate} 에 ${Math.round(fc.limited.pct * 100)}% · 하루 ${fc.dailyNew}개를 다 하면 ${Math.round(fc.full.pct * 100)}%(하루 평균 ${Math.round(fc.full.avgMinutes)}분, 많은 날 ${Math.round(fc.full.peakMinutes)}분)`,
+      `- 목표 예상(${fmtDay(fc.at)} 계산): 하루 ${fc.availMin}분 안에서 ${s.goalDate} 에 ${Math.round(fc.limited.pct * 100)}% · 하루 ${fc.dailyNew}개를 다 하면 ${Math.round(fc.full.pct * 100)}%(하루 평균 ${Math.round(fc.full.avgMinutes)}분, 많은 날 ${Math.round(fc.full.peakMinutes)}분)`,
     )
   const ks: Partial<Record<KnowKey, number>> = {}
   for (const w of words) {
@@ -141,7 +141,7 @@ export async function buildStudyReport(): Promise<string> {
     const start = i === 0 ? 0 : startOfToday(addDays(today, i))
     return open.filter((c) => c.due >= start && c.due < end).length
   })
-  L.push(`- 앞으로 7일 복습 예보(오늘은 밀린 것 포함): ${forecast.join(' · ')}`)
+  L.push(`- 앞으로 7일 복습 예정(오늘은 밀린 것 포함): ${forecast.join(' · ')}`)
   // 실제 기억률: 복습 상태 카드의 첫 시도 정답률
   const reviewFirst = recent.filter((l) => l.rating > 0 && l.skill !== 'sense')
   L.push(`- 실제로 떠올린 비율(최근 30일 모든 답): ${pct(reviewFirst.filter((l) => l.correct).length, reviewFirst.length)}`)

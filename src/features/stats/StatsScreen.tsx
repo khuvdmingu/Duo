@@ -98,7 +98,7 @@ export function StatsScreen({ onExit, onRank, onMeasure }: { onExit: () => void;
                 <CardHeader>
                   <CardTitle className="flex items-center gap-2">
                     <CalendarClock className="size-4 text-primary" aria-hidden />
-                    앞으로 7일 복습 예보
+                    앞으로 7일 복습 예정
                   </CardTitle>
                 </CardHeader>
                 <CardContent>
