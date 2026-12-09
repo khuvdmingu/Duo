@@ -6,6 +6,7 @@ import { computeRank } from '@/srs/rank'
 import { addDays, dayKey, getDays, streakOf } from '@/srs/streak'
 import { slotOfTime } from '@/lib/slots'
 import { startOfToday } from '@/lib/utils'
+import { easyCheck } from '@/srs/grading'
 
 /*
  * 「Claude 에게 보낼 학습 데이터」: 지금 수준·공부 주기·학습 패턴을 글 한 덩어리로 모은다.
@@ -104,10 +105,23 @@ export async function buildStudyReport(): Promise<string> {
   if (kinds.length) L.push(`- 카드 종류별: ${kinds.join(' · ')}`)
   const grades = [1, 2, 3, 4].map((r) => `${RATING_KO[r]} ${pct(recent.filter((l) => l.rating === r).length, recent.length)}`)
   if (recent.length) L.push(`- 채점 분포: ${grades.join(' · ')}`)
+  // 「바로 앎」이 섣부른가 (12/9 C5): 뜻 카드 Easy·Good 뒤 다음 복습 정답률, 목표 90% (기록 90일)
+  const ec = easyCheck(logs.filter((l) => l.at >= now - 90 * 86_400_000))
+  if (ec.easy.n || ec.good.n)
+    L.push(`- 뜻 카드 다음 복습 정답률: 「쉬움(바로 앎)」 뒤 ${ec.easy.n ? pct(ec.easy.acc * ec.easy.n, ec.easy.n) : '–'} (${ec.easy.n}번) · 「알았음」 뒤 ${ec.good.n ? pct(ec.good.acc * ec.good.n, ec.good.n) : '–'} (${ec.good.n}번) — 목표 90%${ec.strict ? ' → 「바로 앎」 판정을 조이는 중(첫 두 번은 Good, 그 뒤 1.5초 안만 Easy)' : ''}`)
+  // 카드 종류별 목표 기억률 대 실제 (12/9 D6: 답하기 직전 예측 기억률 r 이 있는 답만)
+  const withR = recent.filter((l) => typeof l.r === 'number' && !l.hint)
+  const vsTarget = CARD_KINDS.map((k) => {
+    const xs = withR.filter((l) => l.skill === k)
+    if (xs.length < 10) return null
+    const pred = xs.reduce((a, l) => a + l.r!, 0) / xs.length
+    return `${SKILL_KO[k]} 예측 ${Math.round(pred * 100)}% · 실제 ${pct(xs.filter((l) => l.correct).length, xs.length)} (${xs.length}번)`
+  }).filter(Boolean)
+  if (vsTarget.length) L.push(`- 예측 기억률 대 실제(복습 카드): ${vsTarget.join(' · ')}`)
   L.push('')
 
   // ---- 공부 주기 (FSRS) ----
-  L.push('## 공부 주기 (FSRS, 목표 기억률 90%)')
+  L.push('## 공부 주기 (FSRS, 목표 기억률 뜻 90% · 빈칸 문장·듣기 85%)')
   const open = cards.filter((c) => c.unlocked === 1)
   const stateN = [0, 0, 0, 0]
   for (const c of open) stateN[c.fsrs.state] = (stateN[c.fsrs.state] ?? 0) + 1

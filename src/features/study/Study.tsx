@@ -12,6 +12,7 @@ import { Input } from '@/components/ui/input'
 import { Progress } from '@/components/ui/progress'
 import { TopBar } from '@/components/TopBar'
 import { db } from '@/db/db'
+import { easyCheck } from '@/srs/grading'
 import type { CardRow, Settings, Word } from '@/data/types'
 import { applyReview, buildQueue, getSettings, introduceWord, missSpelling, restoreSnapshot, shuffle, takeSnapshot, type QueueItem, type UndoSnapshot } from '@/srs/session'
 import { Rating } from 'ts-fsrs'
@@ -86,6 +87,7 @@ interface Summary {
 
 export function Study({ onExit, onDecisions, newCount, quick }: { onExit: () => void; onDecisions?: () => void; newCount?: number; quick?: number }) {
   const [queue, setQueue] = useState<QueueItem[] | null>(null)
+  const [strictEasy, setStrictEasy] = useState(false)
   const [current, setCurrent] = useState<QueueItem | null>(null)
   const [feedback, setFeedback] = useState<Feedback | null>(null)
   const [rate, setRate] = useState(0.9)
@@ -202,6 +204,8 @@ export function Study({ onExit, onDecisions, newCount, quick }: { onExit: () => 
     ;(async () => {
       const s = await getSettings()
       void computeRank().then((r) => (rankBefore.current = r))
+      // 「바로 앎」 판정을 조일지: 최근 90일 기록에서 Easy 뒤 다음 복습 정답률이 낮으면 (12/9 C5)
+      void db.logs.where('at').aboveOrEqual(Date.now() - 90 * 86_400_000).toArray().then((ls) => !stale && setStrictEasy(easyCheck(ls).strict))
       const q = await buildQueue(Date.now(), quick ? { limit: quick } : { newCount })
       if (stale) return
       setRate(s.speechRate)
@@ -537,7 +541,7 @@ export function Study({ onExit, onDecisions, newCount, quick }: { onExit: () => 
           </div>
         ))}
       {!stage && !feedback && current?.kind === 'review' && !labOn('bet') && <ReviewTally card={current.card} />}
-      {!stage && !feedback && current?.kind === 'review' && !labOn('bet') && <ReviewCard item={current} rate={rate} mode={mode} hint={hint} quiz={quiz} onDone={(r) => onAnswer(current, r)} />}
+      {!stage && !feedback && current?.kind === 'review' && !labOn('bet') && <ReviewCard item={current} rate={rate} mode={mode} hint={hint} quiz={quiz} strictEasy={strictEasy} onDone={(r) => onAnswer(current, r)} />}
       {/* 실험실 「확신 걸기」: 카드를 건드리기 전에만 걸 수 있다 (누르거나 쓰기 시작하면 잠금) */}
       {!stage && !feedback && current?.kind === 'review' && labOn('bet') && (
         <>
@@ -546,7 +550,7 @@ export function Study({ onExit, onDecisions, newCount, quick }: { onExit: () => 
             <BetChip on={betId === current.card.id} locked={lockedId === current.card.id} onToggle={() => setBetId(betId === current.card.id ? null : current.card.id)} />
           </div>
           <div className="flex flex-1 flex-col" onPointerDownCapture={() => setLockedId(current.card.id)} onKeyDownCapture={() => setLockedId(current.card.id)}>
-            <ReviewCard item={current} rate={rate} mode={mode} hint={hint} quiz={quiz} onDone={(r) => onAnswer(current, r)} />
+            <ReviewCard item={current} rate={rate} mode={mode} hint={hint} quiz={quiz} strictEasy={strictEasy} onDone={(r) => onAnswer(current, r)} />
           </div>
         </>
       )}
@@ -673,7 +677,9 @@ function ReviewTally({ card }: { card: CardRow }) {
   )
 }
 
-function ReviewCard({ item, rate, mode, hint, quiz, onDone }: { item: Extract<QueueItem, { kind: 'review' }>; rate: number; mode: Settings['inputStyle']; hint: Settings['clozeHint']; quiz: Settings['reviewQuiz']; onDone: (r: CardResult) => void }) {
+function ReviewCard({ item, rate, mode, hint, quiz, strictEasy = false, onDone }: { item: Extract<QueueItem, { kind: 'review' }>; rate: number; mode: Settings['inputStyle']; hint: Settings['clozeHint']; quiz: Settings['reviewQuiz']; strictEasy?: boolean; onDone: (r: CardResult) => void }) {
+  // 「바로 앎」을 조일 때 뜻 카드 채점에 넘기는 것 (첫 두 번은 빨라도 Good)
+  const strict = strictEasy ? { reps: item.card.fsrs.reps } : undefined
   const key = `${item.card.id}-${item.card.fsrs.reps}`
   // 복습할 때마다 다른 예문 (복습 횟수로 돌아감)
   const ex = item.card.fsrs.reps
@@ -682,7 +688,7 @@ function ReviewCard({ item, rate, mode, hint, quiz, onDone }: { item: Extract<Qu
       // 단어 채우기: 예문이 있으면 DET 처럼 빈칸에 쓰기 (없으면 카드)
       if (quiz === 'fill' && hasQuizSentence(item.word))
         return <SpellingCard key={key} word={item.word} onDone={(r) => onDone({ ...r, asFill: true, fmt: 'fill', ex: quizExampleKey(item.word, ex) })} exampleIndex={ex} hint={hint} />
-      return <MeaningCard key={key} word={item.word} rate={rate} mode={mode} onDone={(r) => onDone({ ...r, fmt: 'card', ex: exampleKey(item.word, ex) })} exampleIndex={ex} />
+      return <MeaningCard key={key} word={item.word} rate={rate} mode={mode} onDone={(r) => onDone({ ...r, fmt: 'card', ex: exampleKey(item.word, ex) })} exampleIndex={ex} strict={strict} />
     case 'spelling':
       // 철자 카드 첫 단계는 맞는 철자 고르기, 한 번 맞힐 때까지 (처음 틀리면 기억이 1일 아래로 남는다), 그다음부터 직접 쓰기
       if (item.card.fsrs.reps === 0 || (item.card.fsrs.lapses === 0 && item.card.fsrs.stability < 1))
@@ -691,7 +697,7 @@ function ReviewCard({ item, rate, mode, hint, quiz, onDone }: { item: Extract<Qu
     case 'listening':
       return <ListeningCard key={key} word={item.word} rate={rate} onDone={(r) => onDone({ ...r, fmt: 'listen' })} />
     case 'sense':
-      return <MeaningCard key={key} word={item.word} rate={rate} mode={mode} onDone={(r) => onDone({ ...r, fmt: 'card', ex: exampleKey(item.word, ex, (item.card.sense ?? 0) + 1) })} sense={item.card.sense ?? 0} exampleIndex={ex} />
+      return <MeaningCard key={key} word={item.word} rate={rate} mode={mode} onDone={(r) => onDone({ ...r, fmt: 'card', ex: exampleKey(item.word, ex, (item.card.sense ?? 0) + 1) })} sense={item.card.sense ?? 0} exampleIndex={ex} strict={strict} />
   }
 }
 

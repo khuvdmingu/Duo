@@ -1,5 +1,5 @@
 import { Rating, type Grade } from './scheduler'
-import type { Skill } from '@/data/types'
+import type { LogRow, Skill } from '@/data/types'
 
 /**
  * 자동 채점: 정답 여부 + 걸린 시간.
@@ -20,11 +20,50 @@ export function gradeTyped(skill: Exclude<Skill, 'meaning' | 'sense'>, correct: 
 
 export type SelfAnswer = 'again' | 'hard' | 'good'
 
-/** 뜻 카드: 스스로 채점. 뜻 보기까지 2.5초 안이고 "알았음"이면 Easy */
-export function gradeSelf(answer: SelfAnswer, revealMs: number): Grade {
+/**
+ * 뜻 카드: 스스로 채점. 뜻 보기까지 2.5초 안이고 "알았음"이면 Easy.
+ * strict (12/9 C5, 내 기록에서 Easy 뒤 다음 복습 정답률이 목표보다 눈에 띄게 낮을 때만 켜짐 — easyCheck):
+ * 첫 두 번의 답(reps 0·1)은 빨라도 Good, 그 뒤로는 1.5초 안일 때만 Easy. 넘기기에 익숙해지면 2.5초는 쉽게 나오고,
+ * Easy 는 간격을 크게 늘려 섣불리 붙으면 다음 복습에서 잊는다.
+ */
+export function gradeSelf(answer: SelfAnswer, revealMs: number, strict?: { reps: number }): Grade {
   if (answer === 'again') return Rating.Again
   if (answer === 'hard') return Rating.Hard
+  if (strict) return strict.reps >= 2 && revealMs <= 1_500 ? Rating.Easy : Rating.Good
   return revealMs <= 2_500 ? Rating.Easy : Rating.Good
+}
+
+export interface FollowUp {
+  n: number
+  acc: number
+}
+
+/** Easy 판정을 조일지: Easy 뒤 다음 복습을 30번 넘게 봤고 정답률이 85% 밑 (목표 90%) */
+export const EASY_MIN_N = 30
+export const EASY_MIN_ACC = 0.85
+
+/**
+ * 뜻 카드의 「바로 앎(Easy)」·「알았음(Good)」 뒤 다음 복습 정답률 (12/9 C5).
+ * 같은 카드의 다음 답 중 12시간 넘게 뒤의 것(같은 판 다시 보기 말고 진짜 다음 복습)만 센다.
+ */
+export function easyCheck(logs: Pick<LogRow, 'cardId' | 'skill' | 'at' | 'rating' | 'correct'>[]): { easy: FollowUp; good: FollowUp; strict: boolean } {
+  const by = new Map<string, typeof logs>()
+  for (const l of logs) if (l.skill === 'meaning') (by.get(l.cardId) ?? by.set(l.cardId, []).get(l.cardId)!).push(l)
+  const tally = { [Rating.Easy]: { n: 0, ok: 0 }, [Rating.Good]: { n: 0, ok: 0 } } as Record<number, { n: number; ok: number }>
+  for (const ls of by.values()) {
+    ls.sort((a, b) => a.at - b.at)
+    for (let i = 0; i < ls.length - 1; i++) {
+      const t = tally[ls[i].rating]
+      if (!t) continue
+      const next = ls.slice(i + 1).find((x) => x.at - ls[i].at >= 12 * 3_600_000)
+      if (!next) continue
+      t.n++
+      if (next.correct) t.ok++
+    }
+  }
+  const f = (t: { n: number; ok: number }): FollowUp => ({ n: t.n, acc: t.n ? t.ok / t.n : 0 })
+  const easy = f(tally[Rating.Easy])
+  return { easy, good: f(tally[Rating.Good]), strict: easy.n >= EASY_MIN_N && easy.acc < EASY_MIN_ACC }
 }
 
 /**

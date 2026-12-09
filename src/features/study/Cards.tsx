@@ -125,7 +125,7 @@ function WordHead({ word, rate }: { word: Word; rate: number }) {
 /**
  * 뜻 카드 (sense 가 있으면 「다른 뜻」 카드: 대표 뜻이 아닌 그 뜻·품사만 묻는다)
  */
-export function MeaningCard({ word, rate, mode, onDone, exampleIndex = 0, sense }: { word: Word; rate: number; mode: InputStyle; onDone: (r: CardResult) => void; exampleIndex?: number; sense?: number }) {
+export function MeaningCard({ word, rate, mode, onDone, exampleIndex = 0, sense, strict }: { word: Word; rate: number; mode: InputStyle; onDone: (r: CardResult) => void; exampleIndex?: number; sense?: number; strict?: { reps: number } }) {
   const other = sense !== undefined ? word.moreSenses?.[sense] : undefined
   const senseEx = other && sense !== undefined ? exampleAt(word, exampleIndex, sense + 1) : undefined
   const [revealedMs, setRevealedMs] = useState<number | null>(null)
@@ -138,7 +138,7 @@ export function MeaningCard({ word, rate, mode, onDone, exampleIndex = 0, sense 
   const reveal = () => revealedMs === null && setRevealedMs(performance.now() - start.current)
   const grade = (a: SelfAnswer) => {
     const ms = revealedMs ?? 0
-    onDone({ grade: gradeSelf(a, ms), correct: a !== 'again', ms })
+    onDone({ grade: gradeSelf(a, ms, strict), correct: a !== 'again', ms })
   }
 
   const slider =
