@@ -7,7 +7,8 @@ import { computeGoalForecast, lastGoalForecast, type GoalForecast } from '@/srs/
 
 /*
  * 1월 목표 예보 (12/9): 지금 카드 상태·내 속도·하루 공부 시간으로 목표 날짜까지 굴려 본다 (srs/forecast.ts).
- * 몇 초 걸려서 누를 때만 셈하고, 결과는 남겨 두었다가 다음에 연 때도 보여 준다(셈한 날짜와 함께).
+ * 몇 초 걸려서 누를 때만 계산하고, 결과는 남겨 두었다가 다음에 연 때도 보여 준다(계산한 날짜와 함께).
+ * 단추 글은 「예보 보기」·「다시 계산하기」 (12/9 사용자: 「셈하기」가 어색함)
  */
 const pct = (x: number) => `${Math.round(x * 100)}%`
 const md = (ymd: string) => {
@@ -55,15 +56,15 @@ export function GoalForecastCard() {
             </p>
             <p className="text-xs text-muted-foreground">
               {lines(
-                `어림값이에요. 내 기록의 속도와 FSRS 기억 모형으로 ${f.limited.days}일을 굴려 봤어요. 새 단어는 목표 단어에서 나온다고 봐서 조금 후할 수 있어요.${stale ? ` ${new Date(f.at).getMonth() + 1}월 ${new Date(f.at).getDate()}일에 셈한 거예요.` : ''}`,
+                `어림값이에요. 내 기록의 속도와 FSRS 기억 모형으로 ${f.limited.days}일을 굴려 봤어요. 새 단어는 목표 단어에서 나온다고 봐서 조금 후할 수 있어요.${stale ? ` ${new Date(f.at).getMonth() + 1}월 ${new Date(f.at).getDate()}일에 계산한 거예요.` : ''}`,
               )}
             </p>
           </>
         ) : (
-          <p className="text-muted-foreground">{lines('지금 속도로 1월 목표에 닿는지 셈해 봐요. 몇 초 걸려요.')}</p>
+          <p className="text-muted-foreground">{lines('지금 속도로 1월 목표에 닿는지 계산해 봐요. 몇 초 걸려요.')}</p>
         )}
         <Button variant={f ? 'outline' : 'default'} disabled={busy} onClick={() => void run()}>
-          {busy ? '셈하는 중…' : f ? '다시 셈하기' : '예보 셈하기'}
+          {busy ? '계산하는 중…' : f ? '다시 계산하기' : '예보 보기'}
         </Button>
       </CardContent>
     </Card>

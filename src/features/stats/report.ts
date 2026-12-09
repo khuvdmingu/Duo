@@ -66,7 +66,7 @@ export async function buildStudyReport(): Promise<string> {
   const fc = await lastGoalForecast()
   if (fc)
     L.push(
-      `- 목표 예보(${fmtDay(fc.at)} 셈): 하루 ${fc.availMin}분 안에서 ${s.goalDate} 에 ${Math.round(fc.limited.pct * 100)}% · 하루 ${fc.dailyNew}개를 다 하면 ${Math.round(fc.full.pct * 100)}%(하루 평균 ${Math.round(fc.full.avgMinutes)}분, 많은 날 ${Math.round(fc.full.peakMinutes)}분)`,
+      `- 목표 예보(${fmtDay(fc.at)} 계산): 하루 ${fc.availMin}분 안에서 ${s.goalDate} 에 ${Math.round(fc.limited.pct * 100)}% · 하루 ${fc.dailyNew}개를 다 하면 ${Math.round(fc.full.pct * 100)}%(하루 평균 ${Math.round(fc.full.avgMinutes)}분, 많은 날 ${Math.round(fc.full.peakMinutes)}분)`,
     )
   const ks: Partial<Record<KnowKey, number>> = {}
   for (const w of words) {
