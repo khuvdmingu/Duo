@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Check, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { TopBar } from '@/components/TopBar'
+import { LeaveSheet, useBackGuard } from '@/components/LeaveSheet'
 import { Emoji } from '@/components/Emoji'
 import { KiwiStage } from '@/components/KiwiStage'
 import { lines } from '@/components/Lines'
@@ -117,6 +118,12 @@ export function ConfuseScreen({ onExit, kind = 'spell' }: { onExit: () => void; 
   }
   useEffect(start, []) // eslint-disable-line react-hooks/exhaustive-deps
 
+  // 중간에 나가기 (12/10): 답마다 이미 남으니(철자 틀림은 빈칸 카드에) 결과만 보고 나갈지 묻는다. 휴대폰 뒤로 가기도 같이
+  const [ask, setAsk] = useState(false)
+  const answered = i + (picked ? 1 : 0)
+  const leave = () => (qs && answered > 0 && i < qs.length ? setAsk(true) : onExit())
+  useBackGuard(leave)
+
   if (!qs) return <p className="p-8 text-center text-muted-foreground">짝을 고르는 중…</p>
   if (!qs.length)
     return (
@@ -165,7 +172,22 @@ export function ConfuseScreen({ onExit, kind = 'spell' }: { onExit: () => void; 
 
   return (
     <div className="flex min-h-full flex-col">
-      <TopBar title={title} onBack={onExit} right={<span className="pr-3 text-sm text-muted-foreground tabular-nums">{i + 1} / {qs.length}</span>} />
+      <TopBar title={title} onBack={leave} right={<span className="pr-3 text-sm text-muted-foreground tabular-nums">{i + 1} / {qs.length}</span>} />
+      {ask && (
+        <LeaveSheet
+          practice
+          summary={`${answered}문제 중 ${score}개 맞혔어요.`}
+          note={meaning ? '채점 없는 연습이라 그냥 나가도 돼요.' : '틀린 철자는 이미 빈칸 카드에 남겨 뒀어요. 그냥 나가도 돼요.'}
+          onSave={() => {
+            setAsk(false)
+            setQs(qs.slice(0, answered))
+            setI(answered)
+            setPicked(null)
+          }}
+          onDiscard={onExit}
+          onStay={() => setAsk(false)}
+        />
+      )}
       <div className="flex flex-1 flex-col gap-5 px-4 pt-2">
         {i === 0 && !picked && <KiwiStage count={1} mood="joy" height={80} say={meaning ? '🔍 뜻이 비슷해도 쓰임이 달라요' : '🔍 비슷해 보여도 뜻이 달라요'} className="-mb-2 w-full" />}
         <span className="text-sm text-muted-foreground">{meaning ? '해석에 맞는 단어를 고르세요' : '빈칸에 맞는 단어를 고르세요'}</span>

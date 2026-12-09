@@ -12,4 +12,22 @@
     <string name="widget_listen_desc">지금 듣는 단어와 뜻, 남은 시간 / 총 시간, ⏮ ⏯ ⏭. 2x2 · 4x2 는 빠르기 · 배경음악 · 다음 곡까지 (2x1 · 2x2 · 4x1 · 4x2)</string>
     <string name="widget_big_label">한눈에</string>
     <string name="widget_big_desc">오늘 할 일, 단어 카드, 지금 할 일 단추와 듣기 · 지문 · 1분을 한곳에 (4x3 ~ 4x5)</string>
+    <string name="widget_friend_label">친구</string>
+    <string name="widget_friend_desc">고른 친구와 연속 학습 날수. 저녁 6시가 지나도록 공부 전이면 친구가 배고파해요 (1x1)</string>
+    <string name="widget_dday_label">시험 D-day</string>
+    <string name="widget_dday_desc">DET 시험까지 남은 날(없으면 목표일), 연속 학습, 하루 새 단어 수 (2x1)</string>
+    <string name="widget_rank_label">내 등급</string>
+    <string name="widget_rank_desc">등급 메달, 상위 몇 %, 다음 등급까지 남은 단어, 하루에 몇 단어씩 느는지 (2x2)</string>
+    <string name="widget_quiz_label">뜻 고르기</string>
+    <string name="widget_quiz_desc">단어를 보고 뜻 두 개 중 하나를 골라요. 맞히면 콤보, 틀린 단어는 다음 학습 때 먼저 (4x2)</string>
+    <string name="widget_today2_label">오늘 (작게)</string>
+    <string name="widget_today2_desc">친구, 연속 학습, 오늘 막대, 남은 수. 키우면 「오늘」 큰 모양으로 (2x2)</string>
+    <string name="widget_wordsq_label">단어 카드 (작게)</string>
+    <string name="widget_wordsq_desc">단어를 보고 떠올린 뒤 누르면 뜻, 알았어 · 몰랐어로 다음 단어 (2x2)</string>
+    <string name="widget_art_streak_label">연속 학습</string>
+    <string name="widget_art_streak_desc">노을빛 바탕에 큰 숫자, 아래에서 친구가 빼꼼. 공부 전 저녁엔 밤하늘로 바뀌어요 (2x2)</string>
+    <string name="widget_art_poster_label">오늘의 단어 포스터</string>
+    <string name="widget_art_poster_desc">어두운 바탕에 불꽃, 크게 쓴 오늘의 단어. 뜻 보기 → 알았어 · 몰랐어 (4x2)</string>
+    <string name="widget_art_routine_label">바로 가기</string>
+    <string name="widget_art_routine_desc">학습 시작 · 1분 퀴즈 · 듣기 · 지문 한 편을 동그란 단추로 바로 (4x2)</string>
 </resources>

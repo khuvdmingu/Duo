@@ -265,6 +265,14 @@ body {
   100% { transform: scale(1); }
 }
 
+/* 점수 연출 (12/9 거르기·어휘량 재기 결과, features/check/ScoreReveal.tsx) */
+@keyframes score-pop { 0% { scale: 1; } 40% { scale: 1.14; } 100% { scale: 1; } }
+@keyframes score-sink { 0% { translate: 0 0; } 35% { translate: 0 7px; } 70% { translate: 0 -2px; } 100% { translate: 0 0; } }
+@keyframes delta-in { 0% { opacity: 0; translate: 0 10px; scale: 0.8; } 60% { opacity: 1; translate: 0 -3px; scale: 1.08; } 100% { opacity: 1; translate: 0 0; scale: 1; } }
+@keyframes arrow-bob { 0%, 100% { translate: 0 0; } 50% { translate: 0 -3px; } }
+@keyframes arrow-dip { 0%, 100% { translate: 0 0; } 50% { translate: 0 3px; } }
+@keyframes banner-pop { 0% { opacity: 0; scale: 0.5; } 60% { opacity: 1; scale: 1.1; } 100% { opacity: 1; scale: 1; } }
+
 /* 한글 줄바꿈: 낱말 가운데서 끊지 않고(keep-all), 긴 영어는 넘치지 않게, 마지막 줄에 한 낱말만 남지 않게(pretty).
    제목은 줄 길이를 고르게(balance). 문장마다 줄을 바꿀 땐 components/Lines 의 lines() 를 쓴다 */
 body {

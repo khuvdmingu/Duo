@@ -17,7 +17,7 @@ import org.json.JSONObject;
  * - 지금 읽는 단어와 뜻을 보여 준다 (소리와 글자를 같이). 막대 대신 「남은 시간 / 총 시간」 (사용자 12/9).
  * - 음악 앱처럼 ⏮ ⏯ ⏭. 듣는 중이면 앱을 안 열고 서비스에 바로 (멈춤·이어 듣기·이전·다음 단어).
  *   아직 시작 전이면 ⏯ 가 앱을 열어 듣기를 바로 시작한다 (screen = "listen-auto").
- * - 빠르기 · 배경음악은 2x2(빠르기 글자를 누르면 차례로) · 4x2(− +), 「다음 곡」은 4x2.
+ * - 빠르기 · 배경음악은 2x2 · 4x2 (빠르기 글자를 누르면 차례로, 4x2 는 12/9 밤부터 − + 대신 칩 하나), 「다음 곡」은 4x2.
  * - 글자 칸만 누르면 앱이 열린다 (단추 사이 빈 곳을 잘못 눌러도 안 열리게).
  * 빠르기·배경음악은 위젯에서 바로 바꾸고(SharedPreferences), 앱이 열릴 때와 단어마다 읽어 맞춘다.
  */
@@ -151,11 +151,14 @@ public class DuoWidgetListen extends AppWidgetProvider {
             v.setOnClickPendingIntent(R.id.w_bgm, action(c, ACTION_BGM, 0, 204));
         }
         if (var == M) {
-            v.setOnClickPendingIntent(R.id.w_speed_down, action(c, ACTION_SPEED, -1, 201));
-            v.setOnClickPendingIntent(R.id.w_speed_up, action(c, ACTION_SPEED, 1, 202));
+            // 12/9 밤: − + 대신 빠르기 칩 하나(누르면 차례로, 위 Q 와 같은 동작) + 남은 시간 막대
+            boolean going = (alive && !word.isEmpty()) || left > 0;
+            int total = Math.max(1, totalMin > 0 ? totalMin : planMin);
+            WidgetData.show(v, R.id.w_lprog, going);
+            if (going) v.setProgressBar(R.id.w_lprog, 100, Math.max(3, Math.min(100, Math.round(100f * (total - Math.max(0, min)) / total))), false);
             v.setOnClickPendingIntent(R.id.w_friendcol, open);
-            // 다음 곡: 듣는 중이고 배경음악이 켜져 있을 때만
-            boolean song = alive && WidgetData.bgmOn(c);
+            // 다음 곡: 듣는 중이고 배경음악이 켜져 있을 때만. 폭이 좁으면(340dp 아래) 단추 줄이 넘치지 않게 숨긴다
+            boolean song = alive && WidgetData.bgmOn(c) && s[0] >= 340;
             WidgetData.show(v, R.id.w_song, song);
             if (song) v.setOnClickPendingIntent(R.id.w_song, service(c, ListenService.ACT_BGM_NEXT, 208));
         }

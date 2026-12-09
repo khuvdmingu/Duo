@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 위젯 「친구」 배고픈 때 (저녁까지 공부 전): 평소 바탕보다 어둡게, 친구는 졸고 있다 -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <solid android:color="#F0111420" />
+    <corners android:radius="24dp" />
+    <stroke android:width="1dp" android:color="#262B36" />
+</shape>

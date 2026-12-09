@@ -131,6 +131,37 @@ export const sfx = {
     ;[N.C5, N.E5, N.G5, N.C6].forEach((f, i) => tone(f, i * 0.09, 0.22))
     tone(N.E6, 0.38, 0.4)
   },
+  /** 점수 세는 동안 똑딱 (12/9 결과 연출): 오를 땐 한 칸씩 높게, 내릴 땐 낮게. 아주 작게 */
+  tick(i: number, up = true) {
+    if (muted) return
+    const scale = [N.C5, N.E5, N.G5, N.A5, N.C6, N.E6, N.G6]
+    const k = Math.min(scale.length - 1, i)
+    tone(up ? scale[k] : scale[scale.length - 1 - k] / 2, 0, 0.05, 'triangle', 0.045)
+  },
+  /** 점수가 올랐을 때: 빠른 올림 화음 + 반짝 (big 이면 한 번 더) */
+  scoreUp(big = false) {
+    vibrate(big ? [16, 40, 16, 40, 40] : [12, 30, 20])
+    if (muted) return
+    ;[N.C5, N.E5, N.G5, N.C6].forEach((f, i) => tone(f, i * 0.06, 0.18))
+    tone(N.E6, 0.26, 0.3, 'sine', 0.1)
+    if (big) [N.G6, N.C6 * 2].forEach((f, i) => tone(f, 0.38 + i * 0.07, 0.3, 'sine', 0.07))
+  },
+  /** 그대로: 같은 음 두 번 (다져지는 느낌) */
+  steady() {
+    vibrate(10)
+    if (muted) return
+    tone(N.G5, 0, 0.12, 'sine', 0.11)
+    tone(N.G5, 0.14, 0.2, 'sine', 0.09)
+  },
+  /** 점수가 내렸을 때: 살짝 내려갔다가 다시 올라가는 소리 (괜찮아요, 혼내는 소리 말고) */
+  scoreDown() {
+    vibrate([18, 50, 12])
+    if (muted) return
+    tone(N.E5, 0, 0.16, 'sine', 0.11)
+    tone(N.C5, 0.12, 0.2, 'sine', 0.1)
+    tone(N.E5, 0.4, 0.14, 'sine', 0.08)
+    tone(N.G5, 0.5, 0.26, 'sine', 0.08)
+  },
   /** 승급·목표 달성 */
   levelUp() {
     vibrate([30, 50, 30, 50, 120])

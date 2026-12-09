@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 감각 위젯(12/9 저녁) 바깥 틀: 둥근 모서리로 바탕 그림을 잘라 낸다 (레이아웃의 clipToOutline). 색은 그림이 덮는다 -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <solid android:color="#FF161616" />
+    <corners android:radius="26dp" />
+</shape>

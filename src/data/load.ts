@@ -190,6 +190,12 @@ export function slimWords(words: Word[], app: Map<string, OxWord>): SlimWord[] {
   })
 }
 
+/**
+ * 다시 채우지 못한 단어 (12/9): 줄인 백업을 만든 뒤 앱 단어 파일에서 이 id 가 빠지거나 바뀌면
+ * 표제어·뜻·예문이 비어 들어온다. 그대로 넣으면 그 단어 카드가 나올 때 학습 화면이 멈추니 되돌리기에서 뺀다
+ */
+export const brokenWord = (w: Partial<Word>) => typeof w.lemma !== 'string' || !w.lemma || typeof w.ko !== 'string' || !Array.isArray(w.examples)
+
 /** 백업에서 되돌릴 때: 줄인 단어를 앱 파일 내용으로 다시 채운다 (예전 백업처럼 통째로 든 단어는 그대로) */
 export function hydrateWords(words: SlimWord[], app: Map<string, OxWord>): Word[] {
   return words.map((w) => {

@@ -1,40 +1,60 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  위젯 「오늘」 4x2 (12/9): 왼쪽 친구(96×72dp, 누르면 앱) / 🔥 연속 + 듣기 단추 / 응원 두 줄 / 오늘 막대 + 남은 수 / 지금 할 일 큰 단추.
-  예전 「응원 · 진도」 4x2 를 대신한다. 친구는 위젯을 키워도 이 크기 그대로 (너무 크지 않게)
+  위젯 「오늘」 4x2 (12/9 저녁 다시): 위아래가 비어 보인다는 말에 맞춰 칸을 붙였다.
+  왼쪽 친구(96×64dp, 누르면 앱) + 응원 두 줄 / 오른쪽: 🔥 연속 · 남은 수 / 오늘 막대 / 오늘의 단어 한 줄 / 지금 할 일 단추 + 듣기.
+  오른쪽은 가운데 정렬이라 위젯이 높아져도 위아래로 고르게 남는다 (예전엔 응원 칸이 남는 높이를 다 먹었다)
 -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/w_root"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@drawable/widget_bg"
+    android:gravity="center_vertical"
     android:orientation="horizontal"
     android:paddingStart="8dp"
-    android:paddingTop="12dp"
+    android:paddingTop="10dp"
     android:paddingEnd="14dp"
-    android:paddingBottom="14dp">
+    android:paddingBottom="10dp">
 
-    <FrameLayout
+    <LinearLayout
         android:id="@+id/w_friend"
         android:layout_width="100dp"
-        android:layout_height="match_parent">
+        android:layout_height="wrap_content"
+        android:gravity="center_horizontal"
+        android:orientation="vertical">
 
-        <include
-            layout="@layout/widget_kiwi_show"
+        <FrameLayout
             android:layout_width="96dp"
-            android:layout_height="72dp"
-            android:layout_gravity="center" />
+            android:layout_height="64dp">
 
-        <include
-            layout="@layout/widget_clawd_show"
-            android:layout_width="96dp"
-            android:layout_height="72dp"
-            android:layout_gravity="center" />
-    </FrameLayout>
+            <include
+                layout="@layout/widget_kiwi_show"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent" />
+
+            <include
+                layout="@layout/widget_clawd_show"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent" />
+        </FrameLayout>
+
+        <TextView
+            android:id="@+id/w_cheer"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="2dp"
+            android:ellipsize="end"
+            android:gravity="center"
+            android:lineSpacingExtra="1dp"
+            android:maxLines="2"
+            android:text="앱을 열면 오늘 진도가 보여요"
+            android:textColor="#C5CAE9"
+            android:textSize="11.5sp" />
+    </LinearLayout>
 
     <LinearLayout
         android:layout_width="0dp"
-        android:layout_height="match_parent"
+        android:layout_height="wrap_content"
         android:layout_marginStart="6dp"
         android:layout_weight="1"
         android:orientation="vertical">
@@ -47,20 +67,80 @@
 
             <TextView
                 android:id="@+id/w_streak"
-                android:layout_width="0dp"
+                android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:ellipsize="end"
                 android:maxLines="1"
                 android:text="🔥 오늘 시작"
                 android:textColor="#F0B25A"
-                android:textSize="16sp"
+                android:textSize="15sp"
                 android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/w_left"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="8dp"
+                android:layout_weight="1"
+                android:ellipsize="end"
+                android:gravity="end"
+                android:maxLines="1"
+                android:text="복습 0 · 새 단어 0"
+                android:textColor="#9AA1AD"
+                android:textSize="12sp" />
+        </LinearLayout>
+
+        <ProgressBar
+            android:id="@+id/w_progress"
+            style="@android:style/Widget.ProgressBar.Horizontal"
+            android:layout_width="match_parent"
+            android:layout_height="6dp"
+            android:layout_marginTop="8dp"
+            android:max="100"
+            android:progress="0"
+            android:progressDrawable="@drawable/widget_progress" />
+
+        <TextView
+            android:id="@+id/w_tword"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:text="오늘의 단어는 앱을 열면 나와요"
+            android:textColor="#9AA1AD"
+            android:textSize="12.5sp" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="40dp"
+            android:layout_marginTop="10dp"
+            android:orientation="horizontal">
+
+            <LinearLayout
+                android:id="@+id/w_cta"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:background="@drawable/widget_btn"
+                android:gravity="center">
+
+                <TextView
+                    android:id="@+id/w_cta_label"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:ellipsize="end"
+                    android:maxLines="1"
+                    android:text="학습 시작"
+                    android:textColor="#181C2C"
+                    android:textSize="14sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
 
             <LinearLayout
                 android:id="@+id/w_listen"
                 android:layout_width="40dp"
                 android:layout_height="40dp"
+                android:layout_marginStart="8dp"
                 android:background="@drawable/widget_card"
                 android:contentDescription="듣기"
                 android:gravity="center">
@@ -72,63 +152,6 @@
                     android:src="@drawable/ic_w_headphones"
                     android:tint="#ECEEF2" />
             </LinearLayout>
-        </LinearLayout>
-
-        <TextView
-            android:id="@+id/w_cheer"
-            android:layout_width="match_parent"
-            android:layout_height="0dp"
-            android:layout_weight="1"
-            android:autoSizeMaxTextSize="17sp"
-            android:autoSizeMinTextSize="13sp"
-            android:autoSizeStepGranularity="1sp"
-            android:autoSizeTextType="uniform"
-            android:ellipsize="end"
-            android:gravity="center_vertical|start"
-            android:maxLines="2"
-            android:text="앱을 열면 오늘 진도가 보여요"
-            android:textColor="#ECEEF2"
-            android:textSize="17sp"
-            android:textStyle="bold" />
-
-        <ProgressBar
-            android:id="@+id/w_progress"
-            style="@android:style/Widget.ProgressBar.Horizontal"
-            android:layout_width="match_parent"
-            android:layout_height="6dp"
-            android:max="100"
-            android:progress="0"
-            android:progressDrawable="@drawable/widget_progress" />
-
-        <TextView
-            android:id="@+id/w_left"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="4dp"
-            android:ellipsize="end"
-            android:maxLines="1"
-            android:text="복습 0 · 새 단어 0"
-            android:textColor="#9AA1AD"
-            android:textSize="12sp" />
-
-        <LinearLayout
-            android:id="@+id/w_cta"
-            android:layout_width="match_parent"
-            android:layout_height="40dp"
-            android:layout_marginTop="8dp"
-            android:background="@drawable/widget_btn"
-            android:gravity="center">
-
-            <TextView
-                android:id="@+id/w_cta_label"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:ellipsize="end"
-                android:maxLines="1"
-                android:text="학습 시작"
-                android:textColor="#181C2C"
-                android:textSize="14sp"
-                android:textStyle="bold" />
         </LinearLayout>
     </LinearLayout>
 </LinearLayout>

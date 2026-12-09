@@ -19,8 +19,8 @@ public class DuoWidgetWord extends AppWidgetProvider {
     static final String ACTION_TAP = "io.github.khuvdmingu.duo.WIDGET_WORD_TAP";
     static final String ACTION_KNOW = "io.github.khuvdmingu.duo.WIDGET_WORD_KNOW";
     static final String ACTION_UNKNOWN = "io.github.khuvdmingu.duo.WIDGET_WORD_UNKNOWN";
-    static final int S = 0, M = 1, L = 2;
-    static final int[] LAYOUT = {R.layout.widget_word_s, R.layout.widget_word, R.layout.widget_word_l};
+    static final int S = 0, M = 1, L = 2, Q = 3;
+    static final int[] LAYOUT = {R.layout.widget_word_s, R.layout.widget_word, R.layout.widget_word_l, R.layout.widget_word_q};
 
     @Override
     public void onUpdate(Context c, AppWidgetManager m, int[] ids) {
@@ -48,9 +48,11 @@ public class DuoWidgetWord extends AppWidgetProvider {
         render(c, m, id); // 크기를 바꾸면 그 크기 모양으로
     }
 
-    /** 높이 110dp(2칸) · 250dp(3칸) 기준 */
+    /** 높이 110dp(2칸) · 250dp(3칸) 기준. 좁고(4칸 미만) 2칸 넘게 높으면 정사각 카드 (12/9 저녁, DuoWidgetWordSq 기본) */
     static int variant(float[] s) {
-        return s[1] < 110 ? S : s[1] < 250 ? M : L;
+        if (s[1] < 110) return S;
+        if (s[0] < 250) return Q;
+        return s[1] < 250 ? M : L;
     }
 
     static void render(Context c, AppWidgetManager m, int id) {
@@ -58,9 +60,10 @@ public class DuoWidgetWord extends AppWidgetProvider {
         float[] s = WidgetData.size(m, id, 340, 190);
         int var = variant(s);
         RemoteViews v = new RemoteViews(c.getPackageName(), LAYOUT[var]);
-        int f = var == S ? WidgetData.CARD_HINT : var == M ? WidgetData.CARD_REVEAL : WidgetData.CARD_REVEAL | WidgetData.CARD_EX | WidgetData.CARD_EXKO;
+        int f = var == S ? WidgetData.CARD_HINT : var == Q ? 0 : var == M ? WidgetData.CARD_REVEAL : WidgetData.CARD_REVEAL | WidgetData.CARD_EX | WidgetData.CARD_EXKO;
         WidgetData.bindCard(c, v, d, f);
-        if (var != S) {
+        if (var == Q) v.setTextViewText(R.id.w_tally, WidgetData.tallyShort(c));
+        if (var == M || var == L) {
             WidgetData.bindCharacter(v, d);
             v.setTextViewText(R.id.w_streak, WidgetData.streakText(d, false));
             v.setTextViewText(R.id.w_tally, WidgetData.tally(c));

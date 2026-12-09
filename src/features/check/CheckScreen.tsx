@@ -12,6 +12,8 @@ import { MeaningCheck, pickForCheck, type MeaningCheckResult } from './MeaningCh
 import type { FilterBatch, Word } from '@/data/types'
 import { computeRank, type Rank } from '@/srs/rank'
 import { RankDelta } from '@/features/rank/RankScreen'
+import { ScoreReveal, ScoreStats } from './ScoreReveal'
+import { sessionOf } from './scoreFx'
 import { SwipeCard, type InputStyle } from '@/components/SwipeCard'
 import { LEVELS, type PlacementResult } from '@/data/types'
 import { getSettings, introduceWord, restoreSnapshot, takeSnapshot, type UndoSnapshot } from '@/srs/session'
@@ -122,6 +124,8 @@ export function CheckScreen({ mode, onExit, onDecisions, onScreening, onPlacemen
   const [goal, setGoal] = useState<Level[]>([])
   // 빠른 거르기를 아직 못 쓸 때 (재기 결과·시험 점수가 없음): 어디서 시작하면 되는지 알려 준다
   const [fastHint, setFastHint] = useState(false)
+  // 중간에 나가기 창 (아래 leave). 창이 떠 있는 동안 어휘량 재기 5초 시계를 멈추려고 여기서 선언한다 (12/10)
+  const [askExit, setAskExit] = useState(false)
   const countOf = (b: 'auto' | number, p = pace) => (b === 'auto' ? autoScreenBatch(p) : b)
   const chooseBatch = async (b: 'auto' | number) => {
     setBatch(b)
@@ -212,7 +216,7 @@ export function CheckScreen({ mode, onExit, onDecisions, onScreening, onPlacemen
         mode === 'placement'
           ? await scorePlacement(all, checks)
           : // 이미 하나씩 저장했으니 개수만 센다
-            { known: all.filter((a) => a.yes).length, unknown: all.filter((a) => !a.yes).length, falseAlarm: 0, checkInDays: SCREEN_CHECK_DAYS, ...(fast ? { fast: await applyFastBulk(all, fast, fastSrc.current) } : {}), progress: await screeningProgress() }
+            { known: all.filter((a) => a.yes).length, unknown: all.filter((a) => !a.yes).length, falseAlarm: 0, checkInDays: SCREEN_CHECK_DAYS, ...(fast ? { fast: await applyFastBulk(all, fast, fastSrc.current) } : {}), progress: await screeningProgress(), session: sessionOf(all) }
       if (mode === 'screening') await recordScreenPace(all.map((a) => a.ms))
       setRank({ before: rankBefore.current, after: await computeRank() })
       if (mode === 'placement') setPlacement(result as PlacementResult)
@@ -272,7 +276,7 @@ export function CheckScreen({ mode, onExit, onDecisions, onScreening, onPlacemen
 
   // 5초 타이머. 시간이 지나면 「모름」 처리 (DET 도 시간 초과는 오답)
   useEffect(() => {
-    if (!started || !items || i >= items.length) return
+    if (!started || !items || i >= items.length || askExit) return
     shownAt.current = performance.now()
     // 거르기는 천천히 떠올려도 된다 (시간 제한 없음)
     if (selfGrade) return
@@ -286,20 +290,35 @@ export function CheckScreen({ mode, onExit, onDecisions, onScreening, onPlacemen
       }
     }, 100)
     return () => clearInterval(t)
-  }, [started, i, items]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [started, i, items, askExit]) // eslint-disable-line react-hooks/exhaustive-deps
 
 
   const copy = COPY[mode]
 
   // 중간에 나가기: 거르기는 지금까지 고른 것을 저장할지 묻는다 (휴대폰 뒤로 가기도 같이)
-  const [askExit, setAskExit] = useState(false)
+  // 12/10: 어휘량 재기도 묻는다 (예전엔 답한 게 말없이 사라졌다). 절반 넘게 답했으면 거기까지로 계산할 수 있다
   const leave = () => {
     if (checkWords) return // 뜻 확인 단계는 그 화면이 묻는다
     if (mode === 'screening' && started && !screening && answers.length > 0) setAskExit(true)
+    else if (mode === 'placement' && started && !placement && answers.length > 0) setAskExit(true)
     else onExit()
   }
   useBackGuard(leave)
-  const leaveSheet = askExit && (
+  const half = items ? Math.ceil(items.length / 2) : 0
+  const leaveSheet = askExit && mode === 'placement' ? (
+    <LeaveSheet
+      summary={`${items?.length ?? 0}개 중 ${answers.length}개에 답했어요.`}
+      canSave={answers.length >= half}
+      note={answers.length >= half ? '지금까지 답한 것으로 어휘량을 계산해요. 끝까지 하면 더 정확해요.' : `절반(${half}개)은 넘게 답해야 어휘량을 계산할 수 있어요. 지금 나가면 이번 재기는 남지 않아요.`}
+      confirmNote="저장하지 않으면 이번 재기에 답한 것이 모두 사라져요."
+      onSave={() => {
+        setAskExit(false)
+        void finish(answers)
+      }}
+      onDiscard={onExit}
+      onStay={() => setAskExit(false)}
+    />
+  ) : askExit && (
     <LeaveSheet
       summary={`지금까지 ${answers.length}개를 골랐어요 (맞았어요 ${answers.filter((a) => a.yes).length}개).`}
       onSave={() => {
@@ -523,7 +542,8 @@ export function CheckScreen({ mode, onExit, onDecisions, onScreening, onPlacemen
   }
   return (
     <div className="flex min-h-full flex-col">
-      <TopBar title={copy.title} onBack={onExit} right={<span className="pr-3 text-sm text-muted-foreground">{Math.min(i + 1, items!.length)} / {items!.length}</span>} />
+      {leaveSheet}
+      <TopBar title={copy.title} onBack={leave} right={<span className="pr-3 text-sm text-muted-foreground">{Math.min(i + 1, items!.length)} / {items!.length}</span>} />
       <div className="px-4">
         <Progress value={i / items!.length} />
       </div>
@@ -615,7 +635,8 @@ function PlacementDone({ r, rank, onExit, onScreening }: { r: PlacementResult; r
   return (
     <div className="flex min-h-full flex-col">
       <TopBar title="어휘량 결과" onBack={onExit} />
-      <div className="flex flex-1 flex-col gap-4 px-4 pt-2">
+      <div className="flex flex-1 flex-col gap-4 px-4 pt-2 pb-4">
+        {rank?.after.measured && <ScoreReveal before={rank.before} after={rank.after} kind="placement" />}
         <Card>
           <CardContent className="flex flex-col gap-3 pt-4">
             {LEVELS.filter((l) => r.levels[l] !== undefined).map((l) => (
@@ -666,7 +687,7 @@ function PlacementDone({ r, rank, onExit, onScreening }: { r: PlacementResult; r
             </Button>
           </div>
         )}
-        {rank && <RankDelta before={rank.before} after={rank.after} />}
+        {rank && (rank.after.measured ? <ScoreStats before={rank.before} after={rank.after} kind="placement" /> : <RankDelta before={rank.before} after={rank.after} />)}
         <p className="text-sm text-muted-foreground">
           가짜 단어를 안다고 한 비율은 {Math.round(r.falseAlarm * 100)}%예요.
           <br />
@@ -687,8 +708,8 @@ function ScreeningDone({ r, rank, onExit, onDecisions }: { r: ScreeningResult; r
   return (
     <div className="flex min-h-full flex-col">
       <TopBar title="거르기 결과" onBack={onExit} />
-      <div className="flex flex-1 flex-col gap-3 px-4 pt-4 text-[15px] leading-relaxed">
-        <Emoji name="party-popper" className="size-20 self-center" />
+      <div className="flex flex-1 flex-col gap-3 px-4 pt-4 pb-4 text-[15px] leading-relaxed">
+        {rank?.after.measured ? <ScoreReveal before={rank.before} after={rank.after} kind="screening" knownRate={r.known / Math.max(1, r.known + r.unknown)} /> : <Emoji name="party-popper" className="size-20 self-center" />}
         <p>
           맞힌 단어 <b>{r.known}</b>개는 아는 단어로 뺐어요.
           <br />
@@ -742,7 +763,7 @@ function ScreeningDone({ r, rank, onExit, onDecisions }: { r: ScreeningResult; r
             다음 학습에서 먼저 나오게 했어요.
           </p>
         ) : null}
-        {rank && <RankDelta before={rank.before} after={rank.after} />}
+        {rank && (rank.after.measured ? <ScoreStats before={rank.before} after={rank.after} kind="screening" session={r.session} /> : <RankDelta before={rank.before} after={rank.after} />)}
       </div>
       <div className="action-bar flex flex-col gap-2">
         {onDecisions && r.known > 0 && (

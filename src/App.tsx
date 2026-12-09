@@ -15,6 +15,7 @@ import { Study } from '@/features/study/Study'
 import { ListenScreen } from '@/features/listen/ListenScreen'
 import { ReadingScreen } from '@/features/reading/ReadingScreen'
 import { ConfuseScreen } from '@/features/study/ConfuseScreen'
+import { MistakesScreen } from '@/features/mistakes/MistakesScreen'
 import { TranslateScreen } from '@/features/translate/TranslateScreen'
 import { DexScreen } from '@/fun/DexScreen'
 import { getSettings } from '@/srs/session'
@@ -85,7 +86,7 @@ export default function App() {
 
   switch (screen) {
     case 'study':
-      return <Study onExit={home} onDecisions={() => setScreen('decisions')} newCount={newCount} quick={quick} />
+      return <Study onExit={home} onDecisions={() => setScreen('decisions')} onMistakes={() => setScreen('mistakes-today')} newCount={newCount} quick={quick} />
     case 'placement':
       return <CheckScreen key="placement" mode="placement" onExit={home} onScreening={() => setScreen('screening')} />
     case 'screening':
@@ -109,6 +110,10 @@ export default function App() {
       return <ReadingScreen onExit={home} />
     case 'confuse':
       return <ConfuseScreen onExit={home} />
+    case 'mistakes':
+      return <MistakesScreen onExit={home} />
+    case 'mistakes-today':
+      return <MistakesScreen key="today" days={1} onExit={home} />
     case 'confuse-meaning':
       return <ConfuseScreen key="meaning" kind="meaning" onExit={home} />
     case 'translate':

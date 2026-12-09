@@ -35,6 +35,8 @@ import { COACH } from '@/fun/coachScripts'
 import { scheduleSlotReminders } from '@/native/reminder'
 import { takeWidgetAnswers, updateWidget } from '@/native/widget'
 import { applyWidgetAnswers } from '@/srs/widgetAnswers'
+import { quizAlt, shortKo } from '@/native/widgetQuiz'
+import { trendOf } from '@/features/check/scoreFx'
 import { SOURCE_LABEL, getListenPrefs, getPhase, phaseLeft, plannedCount, syncFromPlayer, syncFromWidget, type ListenSource } from '@/features/listen/listenPlan'
 import { packStatus, packSupported } from '@/native/audioPack'
 import { loadPlant, plantLine, type PlantView } from '@/srs/plant'
@@ -48,7 +50,7 @@ import { AttendanceSheet, UpdatesSheet, checkAttendance, hasUnseenChanges, type 
 import { nextReading, readingProgress } from '@/features/reading/ReadingScreen'
 import { READINGS, type Reading } from '@/data/readings'
 
-export type Screen = 'home' | 'study' | 'placement' | 'screening' | 'add' | 'settings' | 'stats' | 'words' | 'decisions' | 'rank' | 'listen' | 'reading' | 'guide' | 'confuse' | 'confuse-meaning' | 'translate' | 'dex' | 'lab'
+export type Screen = 'home' | 'study' | 'placement' | 'screening' | 'add' | 'settings' | 'stats' | 'words' | 'decisions' | 'rank' | 'listen' | 'reading' | 'guide' | 'confuse' | 'confuse-meaning' | 'translate' | 'dex' | 'lab' | 'mistakes' | 'mistakes-today'
 
 interface HomeData {
   s: Settings
@@ -73,6 +75,8 @@ interface HomeData {
   /** 아직 거르지 않은 목표 단어 · 내가 넣은 단어 */
   unscreened: number
   mine: number
+  /** 최근 7일 틀린 단어 수 (오답노트 줄) */
+  wrong7: number
   /** 밀린 복습 (복습일이 오늘 이전) */
   overdue: number
   /** 빠른 거르기로 한꺼번에 뺀 수준 중 확인 통과율이 낮은 것 */
@@ -174,7 +178,8 @@ export function Home({ go, onStudy, onQuick }: { go: (s: Screen) => void; onStud
       // 「괜찮아요」로 넘긴 수준은 확인이 8개 더 쌓일 때까지 다시 묻지 않는다
       const dismissed = await getKV<Record<string, number>>('bulkWatchDismiss', {})
       const watch = (await bulkWatch()).filter((x) => x.checked >= (dismissed[x.level] ?? 0) + 8)
-      setD({ s, goal, due, dueAll, pace, forecast, newToday, newTarget: nt.value, tooMuch: nt.tooMuch, days, best, lastPlacement: placements.at(-1) ?? null, backupDays, picked, unscreened, mine, overdue, slotFit, rank, reading, watch, sp, dex, labNudge })
+      const wrong7 = new Set((await db.logs.where('at').aboveOrEqual(Date.now() - 7 * 86_400_000).toArray()).filter((l) => !l.correct).map((l) => l.wordId)).size
+      setD({ s, goal, due, dueAll, pace, forecast, newToday, newTarget: nt.value, tooMuch: nt.tooMuch, days, best, lastPlacement: placements.at(-1) ?? null, backupDays, picked, unscreened, mine, wrong7, overdue, slotFit, rank, reading, watch, sp, dex, labNudge })
       // 하루 처음이면 출석 도장, 새 업데이트 소식이 있으면 종에 점
       void checkAttendance(days).then((a) => a && setAtt(a))
       void hasUnseenChanges().then(setUnseen)
@@ -201,17 +206,38 @@ export function Home({ go, onStudy, onQuick }: { go: (s: Screen) => void; onStud
       const lleft = await phaseLeft(lph, lp)
       const lsrc: ListenSource = lleft && lph ? lph.src : 'recent'
       const lraw = await getKV<Partial<Settings>>('settings', {})
+      // 위젯 「뜻 고르기」 오답: 같은 품사 단어에서 (12/9)
+      const top10 = pool.slice(0, 10)
+      const cands = (await db.words.where('pos').anyOf([...new Set(top10.map((w) => w.pos))]).toArray()).filter((w) => w.ko)
+      const trend = trendOf(await getKV<{ day: string; words: number }[]>('rankHistory', []), rank.toNext)
+      const exam = s.examDate ? daysUntil(s.examDate) : -1
+      const dday = exam >= 0 ? exam : s.goalDate ? daysUntil(s.goalDate) : null
       void updateWidget({
         streak: streakOf(days),
         due,
         newLeft: left,
         cheer: palText(cheer({ allDone: due === 0 && left === 0, cardsToday: days[dayKey()]?.cards ?? 0, streak: streakOf(days), slot: slotAt()?.key ?? null }).text),
         rank: rank.measured ? `${rank.tier.name} ${rank.cefr}${rank.top !== null ? ` · 상위 ${rank.top}%` : ''}` : '',
-        words: pool.slice(0, 10).map((w) => ({
+        rankKey: rank.measured ? rank.tier.key : '',
+        rankName: rank.tier.name,
+        rankCefr: rank.cefr,
+        rankTop: rank.topExact,
+        rankNext: rank.next?.name ?? '',
+        rankToNext: rank.toNext,
+        rankIn: Math.round(rank.inTier * 100),
+        rankPerDay: trend && trend.perDay !== 0 ? trend.perDay : null,
+        dday: dday !== null && dday >= 0 ? dday : null,
+        ddayLabel: exam >= 0 ? 'DET 시험까지' : '목표일까지',
+        dailyNew: nt.value,
+        day: dayKey(),
+        words: top10.map((w) => ({
           id: w.id,
           lemma: w.lemma,
           pos: POS_KO[w.pos] ?? w.pos,
           ko: w.ko,
+          level: w.level ?? undefined,
+          short: shortKo(w.ko),
+          alt: quizAlt({ id: w.id, pos: w.pos, level: w.level ?? undefined, ko: w.ko }, cands.map((x) => ({ id: x.id, pos: x.pos, level: x.level ?? undefined, ko: x.ko })), dayKey()),
           ...(w.examples[0] ? { ex: plainExample(w.examples[0].en), exKo: w.examples[0].ko ?? '' } : {}),
         })),
         progress: (() => {
@@ -585,6 +611,15 @@ export function Home({ go, onStudy, onQuick }: { go: (s: Screen) => void; onStud
           <QuickButton icon={<Emoji name="light-bulb" className="size-8" />} label="해석 연습" sub="문장 뜻 떠올리기" onClick={() => go('translate')} />
           <QuickButton icon={<Emoji name="brain" className="size-8" />} label="비슷한 뜻" sub="가까운 뜻 구분하기" onClick={() => go('confuse-meaning')} />
         </div>
+        {/* 오답노트 (12/10): 최근 7일 틀린 단어 · 내 철자 실수 유형 · 채점 없이 다시 풀기 */}
+        <button onClick={() => go('mistakes')} className="flex items-center gap-3 rounded-lg border bg-card px-4 py-3 text-left active:scale-[0.99]">
+          <Emoji name="open-book" className="size-8" />
+          <span className="flex flex-1 flex-col">
+            <span className="text-[15px] font-semibold">오답노트</span>
+            <span className="text-[13px] text-muted-foreground">{d.wrong7 ? `최근 7일 틀린 단어 ${d.wrong7}개 · 내 철자 실수 유형` : '틀린 단어가 여기 모여요'}</span>
+          </span>
+          <ChevronRight className="size-5 text-muted-foreground" />
+        </button>
         {d.picked.known + d.picked.learn > 0 && (
           <button onClick={() => go('decisions')} className="flex items-center gap-3 rounded-lg border bg-card px-4 py-3 text-left active:scale-[0.99]">
             <Emoji name="card-index-dividers" className="size-8" />

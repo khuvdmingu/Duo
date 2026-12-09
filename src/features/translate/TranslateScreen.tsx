@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Languages, Volume2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { TopBar } from '@/components/TopBar'
+import { LeaveSheet, useBackGuard } from '@/components/LeaveSheet'
 import { Emoji } from '@/components/Emoji'
 import { KiwiStage } from '@/components/KiwiStage'
 import { lines } from '@/components/Lines'
@@ -39,6 +40,10 @@ export function TranslateScreen({ onExit }: { onExit: () => void }) {
   }
   useEffect(start, [])
   useEffect(() => () => speaker.stop(), [])
+  // 중간에 나가기 (12/10): 고른 건 문장마다 이미 남는다. 결과를 보면 「잘 모르겠어요」 단어를 모아 보여 준다
+  const [ask, setAsk] = useState(false)
+  const leave = () => (round && i > 0 && i < round.qs.length ? setAsk(true) : onExit())
+  useBackGuard(leave)
 
   if (!round) return <p className="p-8 text-center text-muted-foreground">문장을 고르는 중…</p>
   const { qs, filled, more } = round
@@ -65,7 +70,20 @@ export function TranslateScreen({ onExit }: { onExit: () => void }) {
 
   return (
     <div className="flex min-h-full flex-col">
-      <TopBar title="해석 연습" onBack={onExit} right={<span className="pr-3 text-sm text-muted-foreground tabular-nums">{i + 1} / {qs.length}</span>} />
+      <TopBar title="해석 연습" onBack={leave} right={<span className="pr-3 text-sm text-muted-foreground tabular-nums">{i + 1} / {qs.length}</span>} />
+      {ask && (
+        <LeaveSheet
+          practice
+          summary={`${qs.length}문장 중 ${i}문장을 해석했어요.`}
+          note="고른 건 이미 남아 있어요. 결과를 보면 「잘 모르겠어요」 단어를 모아 보여 줘요."
+          onSave={() => {
+            setAsk(false)
+            setRound({ ...round, qs: qs.slice(0, i) })
+          }}
+          onDiscard={onExit}
+          onStay={() => setAsk(false)}
+        />
+      )}
       <div key={q.key} className="card-in flex flex-1 flex-col gap-5 px-4 pt-2 break-keep">
         {i === 0 && !shown && <KiwiStage count={1} mood="joy" height={80} say="📖 배운 단어를 문장에서 찾아봐요" className="-mb-2 w-full" />}
         {i === 0 && filled.known + filled.new > 0 && (
