@@ -2,12 +2,31 @@ import 'fake-indexeddb/auto'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { db } from '@/db/db'
 import { pickNewWords } from './session'
-import { word } from './testkit'
+import { word, settings } from './testkit'
+import { computeGoalForecast, lastGoalForecast } from './forecast'
 
 /* 새 단어 고르기 (DB 를 읽는 함수라 fake-indexeddb 로) */
 
 beforeEach(async () => {
   await Promise.all([db.words.clear(), db.cards.clear(), db.logs.clear()])
+})
+
+describe('computeGoalForecast — 폰 상태에서 목표 예보', () => {
+  it('목표 단어·하루 목표로 두 번 굴려 남겨 둔다', async () => {
+    await db.kv.clear()
+    await db.words.bulkPut([
+      ...Array.from({ length: 30 }, (_, i) => word({ id: `goal${i}#n`, lemma: `goalword${i}`, level: 'B2', status: 'new' })),
+      ...Array.from({ length: 10 }, (_, i) => word({ id: `known${i}#n`, lemma: `knownword${i}`, level: 'C1', status: 'known' })),
+      word({ id: 'easy#n', lemma: 'easy', level: 'A1', status: 'new' }), // 목표 수준 밖
+    ])
+    const s = settings({ goalDate: '2027-01-31', dailyNewMode: 'fixed', dailyNew: 10 })
+    const f = await computeGoalForecast(s, new Date('2026-12-09T09:00:00+09:00').getTime())
+    expect(f.limited.total).toBe(40)
+    expect(f.full.newWords).toBe(30) // 목표 단어만큼만
+    expect(f.full.known).toBeGreaterThanOrEqual(10) // 원래 앎 10개는 그대로
+    expect(f.full.pct).toBeGreaterThan(0.8)
+    expect((await lastGoalForecast())?.dailyNew).toBe(10)
+  }, 60_000)
 })
 
 describe('pickNewWords — D3: 같은 표제어는 같은 날 새 단어로 같이 안 낸다', () => {

@@ -192,6 +192,37 @@ describe('applyReview: 확인을 맞히면 졸업, 철자·듣기는 「원래 �
     expect(after.decision?.check).toEqual({ at: at.getTime(), ok: true })
   })
 
+  it('자꾸 잊는 단어(뜻을 4번째 잊음)는 빈칸·듣기를 쉬고, 뜻이 다시 자리 잡으면 연다', async () => {
+    const word = w('fragile#adj', { status: 'learning', decision: { kind: 'learn', at: 0, via: 'intro' } })
+    await db.words.put(word)
+    const s = await schedulerPromise
+    const at = new Date(T.getTime() + 20 * DAY)
+    const base = s.review({ card: s.newCard({ now: T }), grade: Rating.Good, now: T }).card
+    const worn = { ...base, lapses: 3, stability: 6, dueAt: at, lastReviewAt: new Date(at.getTime() - 6 * DAY) }
+    await db.cards.bulkPut([
+      { id: 'fragile#adj|meaning', wordId: 'fragile#adj', skill: 'meaning', unlocked: 1, due: at.getTime(), fsrs: worn },
+      { id: 'fragile#adj|spelling', wordId: 'fragile#adj', skill: 'spelling', unlocked: 1, due: at.getTime(), fsrs: s.newCard({ now: T }) },
+      { id: 'fragile#adj|listening', wordId: 'fragile#adj', skill: 'listening', unlocked: 1, due: at.getTime(), fsrs: s.newCard({ now: T }) },
+    ])
+    const m = (await db.cards.get('fragile#adj|meaning'))!
+    const miss = await applyReview({ ...m, fsrs: reviveCard(m.fsrs) }, Rating.Again, false, 4000, at)
+    expect(miss.leech).toBe(true)
+    expect(miss.pausedSkills).toBe(true)
+    expect((await db.cards.get('fragile#adj|spelling'))!.unlocked).toBe(0)
+    expect((await db.cards.get('fragile#adj|listening'))!.unlocked).toBe(0)
+    // 뜻을 다시 맞혀 안정도가 4일을 넘으면 연다
+    let card = miss.card
+    let opened = false
+    for (let i = 0; i < 8 && !opened; i++) {
+      const out = await applyReview(card, Rating.Good, true, 3000, new Date(Math.max(card.due, at.getTime() + 600_000)))
+      card = out.card
+      opened = out.unlockedNow
+      expect(out.pausedSkills).toBe(false)
+    }
+    expect(opened).toBe(true)
+    expect((await db.cards.get('fragile#adj|spelling'))!.unlocked).toBe(1)
+  })
+
   it('목표 수준 외래어는 「원래 앎」이어도 확인을 맞히면 철자·듣기를 연다 (12/9 사용자 결정)', async () => {
     const loan = { ko: '컨셉', same: true }
     const goalWord = w('concept#n', { level: 'B2', loan })

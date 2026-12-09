@@ -4,6 +4,7 @@ import { PatternTab } from './PatternTab'
 import { BarChart } from '@/components/BarChart'
 import { Button } from '@/components/ui/button'
 import { ReportCard } from './ReportCard'
+import { GoalForecastCard } from './GoalForecastCard'
 import { TopBar } from '@/components/TopBar'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { cn } from '@/lib/utils'
@@ -174,6 +175,7 @@ export function StatsScreen({ onExit, onRank, onMeasure }: { onExit: () => void;
           {tab === 'vocab' && (
             <>
               {rank && <MyVocabCard rank={rank} onRank={() => onRank?.()} onMeasure={() => onMeasure?.()} />}
+              <GoalForecastCard />
               <MeasureHistory ins={ins} />
               <LevelCard ins={ins} />
               <StageCard ins={ins} />

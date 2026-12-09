@@ -22,6 +22,7 @@ import { computeGoal, dailyNewTarget, type GoalProgress } from '@/srs/progress'
 import { bulkWatch, reopenBulkLevel, screenable, type BulkWatch } from '@/features/check/yesno'
 import { dueTotal, getSettings, introducedToday, MAX_REVIEWS, newWordBudget, reviewCap } from '@/srs/session'
 import { reviewMinutes, studyPace, type Pace } from '@/srs/pace'
+import { lastGoalForecast, type GoalForecast } from '@/srs/forecast'
 import { addDays, dayKey, getDays, keptDay, streakOf, type DayMap } from '@/srs/streak'
 import { labOn } from '@/fun/lab'
 import { settleStreakPlus, type StreakPlusState } from '@/fun/streakPlus'
@@ -56,6 +57,8 @@ interface HomeData {
   dueAll: number
   /** 공부 속도·하루 공부 시간 (srs/pace.ts) */
   pace: Pace
+  /** 마지막으로 셈한 목표 예보 (통계 → 어휘력, srs/forecast.ts) */
+  forecast: GoalForecast | null
   newToday: number
   newTarget: number
   tooMuch: boolean
@@ -132,7 +135,7 @@ export function Home({ go, onStudy, onQuick }: { go: (s: Screen) => void; onStud
       const labNudge = !Object.values(s.lab ?? {}).some(Boolean) && !(await getKV<boolean>('labNudgeDismissed', false))
       // 위젯 단어 카드에서 「몰랐어」 고른 단어는 오늘 복습 앞으로 (아래 복습 수에 들어가게 먼저)
       await applyWidgetAnswers(await takeWidgetAnswers())
-      const [goal, dueAll, newToday, nt, days, best, placements, pace] = await Promise.all([
+      const [goal, dueAll, newToday, nt, days, best, placements, pace, forecast] = await Promise.all([
         computeGoal(s),
         dueTotal(),
         introducedToday(),
@@ -141,6 +144,7 @@ export function Home({ go, onStudy, onQuick }: { go: (s: Screen) => void; onStud
         getKV<number>('bestStreak', 0),
         getKV<PlacementResult[]>('placements', []),
         studyPace(),
+        lastGoalForecast(),
       ])
       const due = Math.min(MAX_REVIEWS, dueAll)
       const lastExport = await getKV<number>('lastExportAt', 0)
@@ -169,7 +173,7 @@ export function Home({ go, onStudy, onQuick }: { go: (s: Screen) => void; onStud
       // 「괜찮아요」로 넘긴 수준은 확인이 8개 더 쌓일 때까지 다시 묻지 않는다
       const dismissed = await getKV<Record<string, number>>('bulkWatchDismiss', {})
       const watch = (await bulkWatch()).filter((x) => x.checked >= (dismissed[x.level] ?? 0) + 8)
-      setD({ s, goal, due, dueAll, pace, newToday, newTarget: nt.value, tooMuch: nt.tooMuch, days, best, lastPlacement: placements.at(-1) ?? null, backupDays, picked, unscreened, mine, overdue, slotFit, rank, reading, watch, sp, dex, labNudge })
+      setD({ s, goal, due, dueAll, pace, forecast, newToday, newTarget: nt.value, tooMuch: nt.tooMuch, days, best, lastPlacement: placements.at(-1) ?? null, backupDays, picked, unscreened, mine, overdue, slotFit, rank, reading, watch, sp, dex, labNudge })
       // 하루 처음이면 출석 도장, 새 업데이트 소식이 있으면 종에 점
       void checkAttendance(days).then((a) => a && setAtt(a))
       void hasUnseenChanges().then(setUnseen)
@@ -563,6 +567,12 @@ export function Home({ go, onStudy, onQuick }: { go: (s: Screen) => void; onStud
                   ? lines(`하루 ${d.goal.neededPerDay}개가 필요해요. 상한 60개를 넘으니 「아는 단어 거르기」로 아는 단어부터 빼 볼까요?`)
                   : `목표까지 하루에 새 단어 ${d.newTarget}개씩`}
             </p>
+            {/* 목표 예보 (12/9): 통계 → 어휘력에서 셈한 값이 일주일 안이면 한 줄 */}
+            {d.forecast && Date.now() - d.forecast.at < 7 * 86_400_000 && (
+              <button onClick={() => go('stats')} className="text-left text-sm text-muted-foreground">
+                이대로면 {Number(d.forecast.goalDate.slice(5, 7))}월 {Number(d.forecast.goalDate.slice(8, 10))}일에 약 <b className={cn('tabular-nums', d.forecast.limited.pct >= d.forecast.goalRatio ? 'text-success' : 'text-warning')}>{Math.round(d.forecast.limited.pct * 100)}%</b> (예보 ›)
+              </button>
+            )}
           </CardContent>
         </Card>
 

@@ -7,6 +7,7 @@ import { addDays, dayKey, getDays, streakOf } from '@/srs/streak'
 import { slotOfTime } from '@/lib/slots'
 import { startOfToday } from '@/lib/utils'
 import { easyCheck } from '@/srs/grading'
+import { lastGoalForecast } from '@/srs/forecast'
 
 /*
  * 「Claude 에게 보낼 학습 데이터」: 지금 수준·공부 주기·학습 패턴을 글 한 덩어리로 모은다.
@@ -61,6 +62,12 @@ export async function buildStudyReport(): Promise<string> {
   } else L.push('- 어휘량 재기 아직 안 함')
   L.push(`- 목표 진도: 아는 단어 ${goal.known}/${goal.target} (원래 앎 ${goal.screenedKnown} · 익힘 ${goal.learnedKnown} · 배우는 중 ${goal.learning} · 안 배움 ${goal.untouched}) · 남은 날 ${goal.daysLeft} · 필요 페이스 하루 ${goal.neededPerDay}개`)
   L.push(`- 수준별: ${goal.byLevel.map((b) => `${b.level} ${b.known}/${b.total}`).join(' · ')}`)
+  // 목표 예보 (12/9, 통계 → 어휘력에서 셈한 값)
+  const fc = await lastGoalForecast()
+  if (fc)
+    L.push(
+      `- 목표 예보(${fmtDay(fc.at)} 셈): 하루 ${fc.availMin}분 안에서 ${s.goalDate} 에 ${Math.round(fc.limited.pct * 100)}% · 하루 ${fc.dailyNew}개를 다 하면 ${Math.round(fc.full.pct * 100)}%(하루 평균 ${Math.round(fc.full.avgMinutes)}분, 많은 날 ${Math.round(fc.full.peakMinutes)}분)`,
+    )
   const ks: Partial<Record<KnowKey, number>> = {}
   for (const w of words) {
     const k = knowState(w, meaning.get(w.id))

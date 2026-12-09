@@ -53,6 +53,8 @@ interface Feedback {
   result: CardResult
   leech: boolean
   unlocked: boolean
+  /** 자꾸 잊는 단어라 빈칸·듣기 카드를 잠시 쉬게 함 (12/9) */
+  paused?: boolean
   /** 단어 채우기에서 틀림: 채점 전에 「뜻은 알았나요?」를 묻는다 */
   askSplit?: boolean
   /** 실험실 「확신 걸기」: 확신을 걸고 틀림 → 정답을 크게 다시 보여 준다 */
@@ -389,9 +391,9 @@ export function Study({ onExit, onDecisions, newCount, quick }: { onExit: () => 
     } else if (labOn('bet') && r.correct) void clearBetMiss(item.card.wordId)
     // 뜻 카드는 이미 답을 보고 채점했으니, 알릴 게 없으면 바로 다음으로
     // (단어 채우기에서 뜻을 알았는지 골랐으면 답은 이미 봤으니 마찬가지)
-    if (answer.split) setFeedback(out.leech || out.unlockedNow || betMiss ? { item, result: r, leech: out.leech, unlocked: out.unlockedNow, betMiss } : null)
+    if (answer.split) setFeedback(out.leech || out.unlockedNow || betMiss ? { item, result: r, leech: out.leech, unlocked: out.unlockedNow, paused: out.pausedSkills, betMiss } : null)
     else if ((item.card.skill !== 'meaning' && item.card.skill !== 'sense') || r.asFill || out.leech || out.unlockedNow || betMiss) {
-      setFeedback({ item, result: r, leech: out.leech, unlocked: out.unlockedNow, betMiss })
+      setFeedback({ item, result: r, leech: out.leech, unlocked: out.unlockedNow, paused: out.pausedSkills, betMiss })
     }
     setUndo({ snap, item, correct: r.correct, requeuedCardId: out.againAt ? item.card.id : undefined, combo: prevCombo, bet })
     setCurrent(null)
@@ -802,6 +804,7 @@ function FeedbackView({ f, onNext, onSplit, showDiff = true }: { f: Feedback; on
         {f.leech && (
           <div className="flex flex-col gap-2 rounded-md border border-warning/40 p-3">
             <p className="text-sm font-semibold text-warning">{lines('자꾸 도망가는 단어예요. 나만의 연상 문장으로 붙잡아 두면 다음에 같이 보여 줘요.')}</p>
+            {f.paused && <p className="text-[13px] text-muted-foreground">{lines('뜻이 다시 자리 잡을 때까지(4일쯤) 이 단어의 빈칸·듣기 카드는 쉬어요.')}</p>}
             <Input value={mnemonic} onChange={(e) => setMnemonic(e.target.value)} placeholder="예: abandon - 어! 밴(van)을 버리고 도망" />
           </div>
         )}

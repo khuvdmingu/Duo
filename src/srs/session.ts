@@ -394,6 +394,8 @@ export interface ReviewOutcome {
   againAt: number | null
   unlockedNow: boolean
   leech: boolean
+  /** 자꾸 잊는 단어라 빈칸·듣기 카드를 잠시 쉬게 했나 (12/9) */
+  pausedSkills: boolean
 }
 
 export async function applyReview(
@@ -423,6 +425,7 @@ export async function applyReview(
   const res = sched.review({ card: before, grade, now })
   let next: CardRow = { ...card, fsrs: res.card, due: res.card.dueAt.getTime() }
   let unlockedNow = false
+  let pausedSkills = false
 
   await db.transaction('rw', db.cards, db.logs, db.words, async () => {
     const w = card.skill === 'meaning' ? await db.words.get(card.wordId) : undefined
@@ -448,10 +451,19 @@ export async function applyReview(
         unlockedNow = true
       }
     }
+    // 자꾸 잊는 단어 (12/9, 인계 문서 4장): 뜻을 4번 넘게 잊었으면 뜻이 다시 자리 잡을 때(안정도 4일)까지 빈칸·듣기를 쉰다.
+    // 뜻을 모르는 채로 철자·듣기를 돌리면 헛돈다. 다시 여는 건 위의 「열기」가 맡는다(내일부터, 복습 기록은 그대로)
+    if (card.skill === 'meaning' && grade === Rating.Again && next.fsrs.lapses >= LEECH_LAPSES) {
+      const open = await db.cards.where('wordId').equals(card.wordId).and((c) => c.unlocked === 1 && (c.skill === 'spelling' || c.skill === 'listening')).toArray()
+      if (open.length) {
+        await db.cards.bulkPut(open.map((c) => ({ ...c, unlocked: 0 as const })))
+        pausedSkills = true
+      }
+    }
   })
 
   const soon = next.due - now.getTime() <= 20 * 60_000
-  return { card: next, againAt: soon ? next.due : null, unlockedNow, leech: next.fsrs.lapses >= LEECH_LAPSES }
+  return { card: next, againAt: soon ? next.due : null, unlockedNow, leech: next.fsrs.lapses >= LEECH_LAPSES, pausedSkills }
 }
 
 /**
