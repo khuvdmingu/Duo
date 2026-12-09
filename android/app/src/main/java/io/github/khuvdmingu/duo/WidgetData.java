@@ -179,6 +179,10 @@ final class WidgetData {
         for (int id : m.getAppWidgetIds(new ComponentName(c, DuoWidgetDday.class))) DuoWidgetDday.render(c, m, id);
         for (int id : m.getAppWidgetIds(new ComponentName(c, DuoWidgetRank.class))) DuoWidgetRank.render(c, m, id);
         for (int id : m.getAppWidgetIds(new ComponentName(c, DuoWidgetQuiz.class))) DuoWidgetQuiz.render(c, m, id);
+        // 감각 위젯 (12/9 저녁)
+        for (int id : m.getAppWidgetIds(new ComponentName(c, DuoWidgetStreakArt.class))) DuoWidgetStreakArt.render(c, m, id);
+        for (int id : m.getAppWidgetIds(new ComponentName(c, DuoWidgetPoster.class))) DuoWidgetPoster.render(c, m, id);
+        for (int id : m.getAppWidgetIds(new ComponentName(c, DuoWidgetRoutine.class))) DuoWidgetRoutine.render(c, m, id);
     }
 
     /** 단어 카드가 있는 위젯만 (알았어 · 몰랐어 · 뜻 보기 뒤) */
@@ -187,6 +191,7 @@ final class WidgetData {
         for (int id : m.getAppWidgetIds(new ComponentName(c, DuoWidgetWord.class))) DuoWidgetWord.render(c, m, id);
         for (int id : m.getAppWidgetIds(new ComponentName(c, DuoWidgetBig.class))) DuoWidgetBig.render(c, m, id);
         for (int id : m.getAppWidgetIds(new ComponentName(c, DuoWidgetWordSq.class))) DuoWidgetWord.render(c, m, id);
+        for (int id : m.getAppWidgetIds(new ComponentName(c, DuoWidgetPoster.class))) DuoWidgetPoster.render(c, m, id);
     }
 
     static void refreshQuiz(Context c) {

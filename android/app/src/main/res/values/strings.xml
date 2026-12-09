@@ -24,4 +24,10 @@
     <string name="widget_today2_desc">친구, 연속 학습, 오늘 막대, 남은 수. 키우면 「오늘」 큰 모양으로 (2x2)</string>
     <string name="widget_wordsq_label">단어 카드 (작게)</string>
     <string name="widget_wordsq_desc">단어를 보고 떠올린 뒤 누르면 뜻, 알았어 · 몰랐어로 다음 단어 (2x2)</string>
+    <string name="widget_art_streak_label">연속 학습</string>
+    <string name="widget_art_streak_desc">노을빛 바탕에 큰 숫자, 아래에서 친구가 빼꼼. 공부 전 저녁엔 밤하늘로 바뀌어요 (2x2)</string>
+    <string name="widget_art_poster_label">오늘의 단어 포스터</string>
+    <string name="widget_art_poster_desc">어두운 바탕에 불꽃, 크게 쓴 오늘의 단어. 뜻 보기 → 알았어 · 몰랐어 (4x2)</string>
+    <string name="widget_art_routine_label">바로 가기</string>
+    <string name="widget_art_routine_desc">학습 시작 · 1분 퀴즈 · 듣기 · 지문 한 편을 동그란 단추로 바로 (4x2)</string>
 </resources>

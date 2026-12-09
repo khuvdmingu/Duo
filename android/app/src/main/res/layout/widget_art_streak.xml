@@ -1,0 +1,89 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  감각 위젯 「연속 학습」 2x2 (12/9 저녁, 사용자 레퍼런스: 그라데이션 바탕 + 큰 숫자 + 아래에서 빼꼼한 큰 캐릭터).
+  바탕은 상태마다 그림 바꾸기(노을 · 모브 · 밤 · 잿빛, scripts/widget-art.py), 친구는 키위 · Clawd 중 고른 쪽. DuoWidgetStreakArt
+-->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/w_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/wa_round"
+    android:clipToOutline="true">
+
+    <ImageView
+        android:id="@+id/wa_bg"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:contentDescription="@null"
+        android:scaleType="centerCrop"
+        android:src="@drawable/wa_streak_calm" />
+
+    <ImageView
+        android:id="@+id/wa_kiwi"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:layout_marginTop="58dp"
+        android:contentDescription="@null"
+        android:scaleType="fitEnd"
+        android:src="@drawable/wa_kiwi_peek" />
+
+    <ImageView
+        android:id="@+id/wa_clawd"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:layout_marginStart="12dp"
+        android:layout_marginTop="78dp"
+        android:layout_marginEnd="12dp"
+        android:contentDescription="@null"
+        android:scaleType="fitEnd"
+        android:src="@drawable/wa_clawd_peek"
+        android:visibility="gone" />
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_horizontal"
+        android:orientation="vertical"
+        android:paddingTop="12dp">
+
+        <TextView
+            android:id="@+id/wa_label"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:maxLines="1"
+            android:shadowColor="#40000000"
+            android:shadowDy="1"
+            android:shadowRadius="4"
+            android:text="연속 학습"
+            android:textColor="#F2FFFFFF"
+            android:textSize="13sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/wa_num"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:fontFamily="sans-serif-black"
+            android:includeFontPadding="false"
+            android:maxLines="1"
+            android:shadowColor="#40000000"
+            android:shadowDy="2"
+            android:shadowRadius="8"
+            android:text="0"
+            android:textColor="#FFFFFFFF"
+            android:textSize="44sp" />
+    </LinearLayout>
+
+    <TextView
+        android:id="@+id/wa_zz"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="top|end"
+        android:layout_marginTop="40dp"
+        android:layout_marginEnd="16dp"
+        android:text="z z"
+        android:textColor="#CCFFFFFF"
+        android:textSize="13sp"
+        android:textStyle="bold"
+        android:visibility="gone" />
+</FrameLayout>

@@ -202,6 +202,42 @@
                 android:resource="@xml/widget_quiz_info" />
         </receiver>
 
+        <receiver
+            android:name=".DuoWidgetStreakArt"
+            android:exported="false"
+            android:label="@string/widget_art_streak_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_art_streak_info" />
+        </receiver>
+
+        <receiver
+            android:name=".DuoWidgetPoster"
+            android:exported="false"
+            android:label="@string/widget_art_poster_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_art_poster_info" />
+        </receiver>
+
+        <receiver
+            android:name=".DuoWidgetRoutine"
+            android:exported="false"
+            android:label="@string/widget_art_routine_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_art_routine_info" />
+        </receiver>
+
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.fileprovider"
