@@ -14,7 +14,7 @@ import { BackupPanel } from './BackupPanel'
 import { ResetPanel } from './ResetPanel'
 import { cancelDailyReminder, remindersSupported, scheduleSlotReminders } from '@/native/reminder'
 import { applyAudioSettings } from '@/lib/audioSettings'
-import { fastScreenLevels, scoreEstimate, type TestScores } from '@/srs/scoreLevel'
+import { fastScreenLevels, scoreEstimate, withoutGoal, type TestScores } from '@/srs/scoreLevel'
 import { GRADES, newWordLevelsText, studyLevelOfGrade } from '@/srs/grades'
 import { sfx } from '@/lib/sfx'
 import { reviewCap } from '@/srs/session'
@@ -151,7 +151,7 @@ export function SettingsScreen({ onExit, onGuide, start }: { onExit: () => void;
           )}
         </Field>
         <Field icon={Trophy} label="예전 시험 점수" hint="넣으면 내 실력 모델과 어휘 위치의 출발값이 되고, 「빠른 거르기」로 거의 아는 수준을 한꺼번에 거를 수 있어요. 오래된 점수일수록 덜 믿어요.">
-          <ScoreInputs scores={s.testScores ?? {}} onChange={(testScores) => update({ testScores })} />
+          <ScoreInputs scores={s.testScores ?? {}} goal={s.goalLevels} onChange={(testScores) => update({ testScores })} />
         </Field>
         <Field icon={Layers} label="목표 수준" hint="Oxford 5000에서 고른 수준의 단어가 목표 단어예요.">
           <div className="flex gap-2">
@@ -1055,10 +1055,11 @@ function BgmPicker({
 }
 
 /** 예전 시험 점수 칸: DET 평소·최고·본 달, TOEIC·본 달 → 어림 어휘량과 빠른 거르기 대상 수준 (srs/scoreLevel.ts) */
-function ScoreInputs({ scores, onChange }: { scores: TestScores; onChange: (t: TestScores) => void }) {
+function ScoreInputs({ scores, goal, onChange }: { scores: TestScores; goal: Level[]; onChange: (t: TestScores) => void }) {
   const num = (v: string) => (v.trim() === '' ? undefined : Number(v))
   const est = scoreEstimate(scores)
-  const fast = est ? fastScreenLevels(est.words) : []
+  // 목표 수준은 빠른 거르기에 쓰지 않는다 (12/9)
+  const fast = est ? withoutGoal(fastScreenLevels(est.words), goal) : []
   const row = 'grid grid-cols-[4.5rem_1fr_1fr] items-center gap-2'
   return (
     <div className="flex flex-col gap-2">
