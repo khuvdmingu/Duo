@@ -406,7 +406,7 @@ export async function applyReview(
   const dayStart = new Date(now)
   dayStart.setHours(0, 0, 0, 0)
   const overdue = card.due < dayStart.getTime()
-  // 카드 종류마다 목표 기억률이 다르다 (뜻 0.9 · 철자·듣기 0.85, scheduler.ts)
+  // 카드 종류마다 목표 기억률이 다르다 (뜻 0.9 · 철자·듣기 0.8, scheduler.ts)
   const sched = await schedulerFor(card.skill)
   // 목표 수준 외래어는 「원래 앎」이어도 철자·듣기를 연다 — 설정은 트랜잭션 밖에서 읽는다 (graduate.ts)
   const goal = card.skill === 'meaning' ? await goalLevels() : []

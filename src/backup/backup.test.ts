@@ -364,7 +364,7 @@ describe('applyReview: 확인을 맞히면 졸업, 철자·듣기는 「원래 �
     expect(sp.due).toBeGreaterThan(at.getTime())
   })
 
-  it('철자·듣기 카드는 목표 기억률 0.85 라 같은 답에도 뜻 카드보다 간격이 길다', async () => {
+  it('철자·듣기 카드는 목표 기억률 0.8 이라 같은 답에도 뜻 카드보다 간격이 길다 (12/10 결정 ②)', async () => {
     const sp = (await db.cards.get('grape#n|spelling'))!
     const me = (await db.cards.get('grape#n|meaning'))!
     const at = new Date(sp.due)

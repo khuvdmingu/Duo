@@ -66,7 +66,7 @@ export async function buildStudyReport(): Promise<string> {
   const fc = await lastGoalForecast()
   if (fc)
     L.push(
-      `- 목표 예상(${fmtDay(fc.at)} 계산): 하루 ${fc.availMin}분 안에서 ${s.goalDate} 에 ${Math.round(fc.limited.pct * 100)}% · 하루 ${fc.dailyNew}개를 다 하면 ${Math.round(fc.full.pct * 100)}%(하루 평균 ${Math.round(fc.full.avgMinutes)}분, 많은 날 ${Math.round(fc.full.peakMinutes)}분)`,
+      `- 목표 예상(${fmtDay(fc.at)} 계산): ${fc.minBasis === 'avg14' ? `최근 2주 하루 평균 ${fc.availMin}분으로` : `하루 ${fc.availMin}분 안에서`} ${s.goalDate} 에 ${Math.round(fc.limited.pct * 100)}% · 하루 ${fc.dailyNew}개를 다 하면 ${Math.round(fc.full.pct * 100)}%(하루 평균 ${Math.round(fc.full.avgMinutes)}분, 많은 날 ${Math.round(fc.full.peakMinutes)}분)`,
     )
   const ks: Partial<Record<KnowKey, number>> = {}
   for (const w of words) {
@@ -136,7 +136,7 @@ export async function buildStudyReport(): Promise<string> {
   L.push('')
 
   // ---- 공부 주기 (FSRS) ----
-  L.push('## 공부 주기 (FSRS, 목표 기억률 뜻 90% · 빈칸 문장·듣기 85%)')
+  L.push('## 공부 주기 (FSRS, 목표 기억률 뜻 90% · 빈칸 문장·듣기 80%)')
   const open = cards.filter((c) => c.unlocked === 1)
   const stateN = [0, 0, 0, 0]
   for (const c of open) stateN[c.fsrs.state] = (stateN[c.fsrs.state] ?? 0) + 1

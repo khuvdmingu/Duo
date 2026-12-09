@@ -33,6 +33,19 @@ describe('paceFromLogs', () => {
     expect(paceFromLogs([...session(1, 9, 61, 10), ...session(2, 9, 61, 10), ...session(3, 9, 61, 10)], NOW).availMin).toBe(45)
   })
 
+  it('최근 하루 평균(목표 예상 「이대로면」)은 달력 날 평균, 쉰 날 0분 (12/10 결정 ⑬)', () => {
+    // 80분인 날 셋 + 20분인 날 하나, 처음 공부한 날이 나흘 전 → (80×3 + 20) ÷ 4 ≈ 65분 (p75 는 80분)
+    const heavy = [1, 2, 3].flatMap((d) => [...session(d, 9, 241, 10), ...session(d, 19, 241, 10)])
+    const light = session(4, 12, 121, 10)
+    const p = paceFromLogs([...heavy, ...light], NOW)
+    expect(p.recentAvgMin).toBe(65)
+    expect(p.availMin).toBe(80)
+    // 열흘 쉬었다가 다시 한 경우: 13일 전 첫날부터 나눠서 낮게 나온다
+    const gap = [...session(13, 9, 241, 10), ...session(2, 9, 241, 10), ...session(1, 9, 241, 10)]
+    expect(paceFromLogs(gap, NOW).recentAvgMin).toBe(Math.round((40.17 * 3) / 13))
+    expect(paceFromLogs([], NOW).recentAvgMin).toBe(PACE_DEFAULT.availMin)
+  })
+
   it('오늘 답한 수를 센다', () => {
     expect(paceFromLogs(session(0, 9, 12, 10), NOW).doneToday).toBe(12)
   })

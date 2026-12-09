@@ -1,8 +1,9 @@
 import { db, getKV, setKV } from '@/db/db'
-import { type CardRow, type Settings } from '@/data/types'
-import { Rating, recallAt, reviveCard, schedulerFor, type SchedCard, type Scheduler } from './scheduler'
+import { type CardRow, type LogRow, type Settings } from '@/data/types'
+import { Rating, recallAt, reviveCard, schedulerFor, type Grade, type SchedCard, type Scheduler } from './scheduler'
 import { dailyNewTarget, inGoal } from './progress'
-import { keepsSkillsLocked, goalLevels } from './graduate'
+import { keepsSkillsLocked, goalLevels, graduateCard } from './graduate'
+import { capFirstGrade } from './grading'
 import { MAX_REVIEWS, UNLOCK_STABILITY } from './session'
 import { studyPace, type Pace } from './pace'
 
@@ -13,13 +14,36 @@ import { studyPace, type Pace } from './pace'
  * - 규칙은 앱과 같게: 뜻 먼저·형제 미루기(하루 한 장)·하루 상한 300장·밀린 날 기억률 높은 것부터·철자·듣기는 뜻 안정도 4일에 열기·
  *   원래 아는 단어는 철자·듣기 안 열기(목표 수준 외래어 예외)·카드 종류별 목표 기억률.
  * - 새 단어는 아직 안 배운 목표 단어에서 하루 목표만큼 (실제 앱은 수준 차례대로 다른 수준을 먼저 낼 수도 있어 조금 낙관적이다).
- * - 두 번 돌린다: ① 하루 공부 시간(pace.availMin) 안에서만 — 「이대로면」 ② 시간 제한 없이 하루 목표를 다 — 「하루 몫을 다 하면」과 그때 드는 분.
+ * - 두 번 돌린다: ① 하루 공부 시간 안에서만 — 「이대로면」 ② 시간 제한 없이 하루 목표를 다 — 「하루 몫을 다 하면」과 그때 드는 분.
+ * 12/10 M1 (인계 문서 learning-algo-2.md): 앱 규칙과 더 맞췄다.
+ * - 맞힌 답의 등급을 내 기록의 채점 분포(겨우·바로 앎 비율, 최근 30일)에서 뽑고, 첫 답 상한(capFirstGrade)을 건다. 예전엔 모두 「알았음」.
+ * - 「알아요」 단어의 확인을 맞히면 졸업(graduateCard, 33일 뒤)시키고, 틀리면 그 단어는 「원래 앎」에서 빠져 배우는 단어로 센다.
+ * - 「이대로면」의 하루 시간은 최근 14일 달력 날 평균(쉰 날 0분, pace.recentAvgMin — 사용자 결정 ⑬). 예전엔 공부한 날의 위쪽 값·바닥 45분.
  */
 
 const DAY = 86_400_000
 const FIRST_RECALL = 0.85
 const FIRST_SKILL = 0.75
 const FIRST_CHECK = 0.9
+
+/** 맞힌 답 중 「겨우」·「바로 앎」 비율 (나머지는 「알았음」) */
+export interface GradeMix {
+  hard: number
+  easy: number
+}
+
+/**
+ * 내 기록의 채점 분포 (최근 30일, 첫 답 빼고 맞힌 답만): 뜻·다른 뜻 / 빈칸·듣기 따로. 30번 밑이면 모두 「알았음」으로 본다.
+ */
+export function gradeMixOf(logs: Pick<LogRow, 'skill' | 'at' | 'rating' | 'correct' | 'r'>[], now = Date.now()): { meaning: GradeMix; skill: GradeMix } {
+  const recent = logs.filter((l) => l.correct && typeof l.r === 'number' && l.at >= now - 30 * DAY)
+  const mixOf = (xs: typeof recent): GradeMix =>
+    xs.length < 30 ? { hard: 0, easy: 0 } : { hard: xs.filter((l) => l.rating === Rating.Hard).length / xs.length, easy: xs.filter((l) => l.rating === Rating.Easy).length / xs.length }
+  return {
+    meaning: mixOf(recent.filter((l) => l.skill === 'meaning' || l.skill === 'sense')),
+    skill: mixOf(recent.filter((l) => l.skill === 'spelling' || l.skill === 'listening')),
+  }
+}
 
 interface SimCard {
   wordId: string
@@ -38,6 +62,10 @@ export interface ForecastInput {
   knownIds: Set<string>
   /** 철자·듣기를 열지 않는 단어 id (원래 앎, 목표 수준 외래어 빼고) */
   lockedIds: Set<string>
+  /** 「알아요」로 뺐고 뜻 카드 확인을 기다리는 단어 id (맞히면 졸업, 틀리면 배우는 단어) */
+  pendingCheck?: Set<string>
+  /** 맞힌 답의 등급 분포 (없으면 모두 「알았음」) */
+  grades?: { meaning: GradeMix; skill: GradeMix }
   /** 이미 소개한 단어의 카드 전부 (뜻·철자·듣기·다른 뜻) */
   cards: CardRow[]
   /** 아직 안 배운 목표 단어 수 */
@@ -85,10 +113,25 @@ export async function simulate(input: ForecastInput, sched: { meaning: Scheduler
   const cards: SimCard[] = input.cards.map((c) => ({ wordId: c.wordId, skill: c.skill, c: reviveCard(c.fsrs), unlocked: c.unlocked === 1 }))
   const byWord = new Map<string, SimCard[]>()
   for (const x of cards) (byWord.get(x.wordId) ?? byWord.set(x.wordId, []).get(x.wordId)!).push(x)
-  const schedOf = (x: SimCard) => (x.skill === 'spelling' || x.skill === 'listening' ? sched.skill : sched.meaning)
+  const isSkill = (x: SimCard) => x.skill === 'spelling' || x.skill === 'listening'
+  const schedOf = (x: SimCard) => (isSkill(x) ? sched.skill : sched.meaning)
+  // 맞힌 답의 등급: 내 채점 분포에서 뽑고 첫 답 상한을 건다 (앱 applyReview 와 같게)
+  const okGrade = (x: SimCard): Grade => {
+    const m = input.grades?.[isSkill(x) ? 'skill' : 'meaning']
+    let g: Grade = Rating.Good
+    if (m && (m.hard || m.easy)) {
+      const u = R()
+      g = u < m.hard ? Rating.Hard : u < m.hard + m.easy ? Rating.Easy : Rating.Good
+    }
+    return capFirstGrade(x.skill, x.c.reps, g)
+  }
+  const locked = new Set(input.lockedIds)
+  const pending = new Set(input.pendingCheck ?? [])
+  /** 확인에서 틀려 「원래 앎」에서 빠진 단어 */
+  const lost = new Set<string>()
   const recall = (c: SchedCard, at: number) => recallAt(sched.meaning, c, at)
   const unlock = (m: SimCard, at: number) => {
-    if (input.lockedIds.has(m.wordId) || m.c.reps < 1 || m.c.stability < UNLOCK_STABILITY) return
+    if (locked.has(m.wordId) || m.c.reps < 1 || m.c.stability < UNLOCK_STABILITY) return
     for (const x of byWord.get(m.wordId) ?? []) if (!x.unlocked) {
       x.unlocked = true
       x.c = { ...x.c, dueAt: new Date(at + DAY) }
@@ -125,11 +168,21 @@ export async function simulate(input: ForecastInput, sched: { meaning: Scheduler
       const p = x.c.reps ? recall(x.c, at) : x.skill === 'meaning' ? FIRST_CHECK : FIRST_SKILL
       const when = new Date(at)
       sec += input.pace.reviewSec
-      if (R() < p) x.c = s.review({ card: x.c, grade: Rating.Good, now: when }).card
+      const right = R() < p
+      if (right) x.c = s.review({ card: x.c, grade: okGrade(x), now: when }).card
       else {
         x.c = s.review({ card: x.c, grade: Rating.Again, now: when }).card
         x.c = s.review({ card: x.c, grade: Rating.Good, now: new Date(at + 600_000) }).card
         sec += input.pace.reviewSec
+      }
+      // 「알아요」 확인: 맞히면 졸업(33일 뒤), 틀리면 배우는 단어로 (앱 applyReview 와 같게)
+      if (x.skill === 'meaning' && pending.has(x.wordId)) {
+        pending.delete(x.wordId)
+        if (right) x.c = graduateCard({ id: '', wordId: x.wordId, skill: 'meaning', unlocked: 1, due: x.c.dueAt.getTime(), fsrs: x.c }, when).fsrs
+        else {
+          lost.add(x.wordId)
+          locked.delete(x.wordId)
+        }
       }
       if (x.skill === 'meaning') unlock(x, at)
     }
@@ -152,7 +205,7 @@ export async function simulate(input: ForecastInput, sched: { meaning: Scheduler
       mk('listening', false)
       sec += input.pace.newWordSec
       const t = new Date(at + 600_000)
-      if (R() < FIRST_RECALL) m.c = sched.meaning.review({ card: m.c, grade: Rating.Good, now: t }).card
+      if (R() < FIRST_RECALL) m.c = sched.meaning.review({ card: m.c, grade: okGrade(m), now: t }).card
       else {
         m.c = sched.meaning.review({ card: m.c, grade: Rating.Again, now: t }).card
         m.c = sched.meaning.review({ card: m.c, grade: Rating.Good, now: new Date(at + 1_200_000) }).card
@@ -164,14 +217,14 @@ export async function simulate(input: ForecastInput, sched: { meaning: Scheduler
     peak = Math.max(peak, sec / 60)
     if (yieldEvery && d % yieldEvery === yieldEvery - 1) await new Promise((res) => setTimeout(res, 0))
   }
-  // 목표 날짜에 아는 목표 단어: 원래 앎 + 뜻 카드 2번 넘게 복습 & 안정도 7일 (새로 배운 단어는 목표 단어로 본다)
+  // 목표 날짜에 아는 목표 단어: 원래 앎(확인에서 안 틀림) + 뜻 카드 2번 넘게 복습 & 안정도 7일 (새로 배운 단어는 목표 단어로 본다)
   let known = 0
   for (const [id, xs] of byWord) {
-    if (!(input.goalIds.has(id) || id.startsWith('__new')) || input.knownIds.has(id)) continue
+    if (!(input.goalIds.has(id) || id.startsWith('__new')) || (input.knownIds.has(id) && !lost.has(id))) continue
     const m = xs.find((x) => x.skill === 'meaning')
     if (m && m.c.reps >= 2 && m.c.stability >= 7) known++
   }
-  known += input.knownIds.size
+  for (const id of input.knownIds) if (!lost.has(id)) known++
   const total = input.goalIds.size
   return { known, total, pct: total ? known / total : 0, newWords: introduced, avgMinutes: days ? totalSec / 60 / days : 0, peakMinutes: peak, backlog, days }
 }
@@ -181,7 +234,9 @@ export interface GoalForecast {
   goalDate: string
   goalRatio: number
   dailyNew: number
+  /** 「이대로면」에 쓴 하루 분 (minBasis 가 avg14 면 최근 14일 달력 날 평균, 없으면 12/10 전 계산 = 공부한 날의 위쪽 값) */
   availMin: number
+  minBasis?: 'avg14'
   /** 하루 공부 시간 안에서만 */
   limited: ForecastResult
   /** 하루 목표를 다 하면 (시간 제한 없음) */
@@ -190,7 +245,7 @@ export interface GoalForecast {
 
 /** 폰의 지금 상태로 예상을 계산하고 KV goalForecast 에 남긴다 (통계 화면에서 부름, 몇 초 걸림) */
 export async function computeGoalForecast(s: Settings, now = Date.now()): Promise<GoalForecast> {
-  const [words, cards, pace, nt, goal, meaning, skill] = await Promise.all([
+  const [words, cards, pace, nt, goal, meaning, skill, logs] = await Promise.all([
     db.words.toArray(),
     db.cards.toArray(),
     studyPace(now),
@@ -198,6 +253,7 @@ export async function computeGoalForecast(s: Settings, now = Date.now()): Promis
     goalLevels(),
     schedulerFor('meaning'),
     schedulerFor('spelling'),
+    db.logs.where('at').aboveOrEqual(now - 30 * DAY).toArray(),
   ])
   const goalWords = words.filter((w) => inGoal(w, s))
   // 배우는 중·원래 앎 단어의 카드만 (뺀 단어·아직 안 배운 단어 제외)
@@ -208,15 +264,18 @@ export async function computeGoalForecast(s: Settings, now = Date.now()): Promis
     goalIds: new Set(goalWords.map((w) => w.id)),
     knownIds: new Set(goalWords.filter((w) => w.status === 'known').map((w) => w.id)),
     lockedIds: new Set(words.filter((w) => keepsSkillsLocked(w, goal)).map((w) => w.id)),
+    pendingCheck: new Set(words.filter((w) => w.status === 'known' && w.decision?.kind === 'known' && !w.decision.check).map((w) => w.id)),
+    grades: gradeMixOf(logs, now),
     cards: cards.filter((c) => active.has(c.wordId)),
     newPool: goalWords.filter((w) => w.status === 'new' && w.ko).length,
     dailyNew: nt.value,
     pace,
   }
   const sched = { meaning, skill }
-  const limited = await simulate({ ...input, limitTime: true }, sched)
+  // 「이대로면」은 최근 14일 달력 날 평균 시간으로 (12/10 결정 ⑬)
+  const limited = await simulate({ ...input, pace: { ...pace, availMin: pace.recentAvgMin }, limitTime: true }, sched)
   const full = await simulate({ ...input, limitTime: false }, sched)
-  const out: GoalForecast = { at: now, goalDate: s.goalDate, goalRatio: s.goalRatio, dailyNew: nt.value, availMin: pace.availMin, limited, full }
+  const out: GoalForecast = { at: now, goalDate: s.goalDate, goalRatio: s.goalRatio, dailyNew: nt.value, availMin: pace.recentAvgMin, minBasis: 'avg14', limited, full }
   await setKV('goalForecast', out)
   return out
 }

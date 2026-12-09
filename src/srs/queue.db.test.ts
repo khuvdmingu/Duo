@@ -55,7 +55,7 @@ describe('applyReview — 첫 답 상한 (12/10 P1)', () => {
     const [l] = await db.logs.where('wordId').equals('brisk#a').toArray()
     expect(l).toMatchObject({ rating: Rating.Good, capped: true })
   })
-  it('빈칸 카드 첫 답도 「알았음」까지만 (0.85 에서 140일 → 15일 쪽)', async () => {
+  it('빈칸 카드 첫 답도 「알았음」까지만 (「바로 앎」이면 140일 넘게 → 「알았음」 몇 주)', async () => {
     const { applyReview } = await import('./session')
     const { Rating, reviveCard } = await import('./scheduler')
     const now = new Date('2026-12-10T09:00:00')
@@ -64,7 +64,7 @@ describe('applyReview — 첫 답 상한 (12/10 P1)', () => {
     await introduceWord(w, { now })
     const s = (await db.cards.get('gleam#v|spelling'))!
     const out = await applyReview({ ...s, unlocked: 1, fsrs: reviveCard(s.fsrs) }, Rating.Easy, true, 2000, now)
-    expect((out.card.due - now.getTime()) / DAY).toBeLessThan(20)
+    expect((out.card.due - now.getTime()) / DAY).toBeLessThan(40)
   })
 })
 

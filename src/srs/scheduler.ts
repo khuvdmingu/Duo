@@ -4,9 +4,10 @@ import type { Skill } from '@/data/types'
 /**
  * FSRS 간격 반복 스케줄러 (ts-fsrs v6, FSRS-7 모델).
  * 처음 틀린 카드는 1분·10분 뒤 같은 세션에서 다시 나온다.
- * 목표 기억률은 카드 종류마다 (12/9 C1, 사용자 결정): 뜻·다른 뜻 0.9, 빈칸 문장(철자)·듣기 0.85.
+ * 목표 기억률은 카드 종류마다: 뜻·다른 뜻 0.9, 빈칸 문장(철자)·듣기 0.8 (12/9 C1 에서 0.85 → 12/10 P2 사용자 결정 ② 로 0.8).
  * 1월 말 목표는 뜻 카드로 세고, 철자·듣기까지 0.9 로 두면 복습이 시간을 다 먹는다 (scripts/sim-load.mjs).
- * 기억 모형(망각 곡선)은 같고 「언제 다시 낼지」만 다르다.
+ * 기억 모형(망각 곡선)은 같고 「언제 다시 낼지」만 다르다. 0.85 도 「조금 덜 자주」가 아니라 간격이 뜻 카드의 약 3배였다
+ * (첫 「알았음」 뒤 뜻 4.8일 · 0.85 15일). 하루 45분 모의 실험에서 1/31 아는 단어 0.85 38% → 0.8 46%.
  */
 const make = (desiredRetention: number) =>
   DefaultScheduler({
@@ -18,7 +19,7 @@ const make = (desiredRetention: number) =>
     maximumInterval: 365,
   })
 
-export const RETENTION: Record<Skill, number> = { meaning: 0.9, sense: 0.9, spelling: 0.85, listening: 0.85 }
+export const RETENTION: Record<Skill, number> = { meaning: 0.9, sense: 0.9, spelling: 0.8, listening: 0.8 }
 
 /** 뜻 카드용 (기본). 기억률 셈·새 카드 만들기처럼 종류와 상관없는 일에도 쓴다 */
 export const schedulerPromise = make(RETENTION.meaning)

@@ -9,6 +9,7 @@ import { computeGoalForecast, lastGoalForecast, type GoalForecast } from '@/srs/
  * 1월 목표 예상 (12/9): 지금 카드 상태·내 속도·하루 공부 시간으로 목표 날짜까지 굴려 본다 (srs/forecast.ts).
  * 몇 초 걸려서 누를 때만 계산하고, 결과는 남겨 두었다가 다음에 연 때도 보여 준다(계산한 날짜와 함께).
  * 화면 글은 「목표 예상」·「예상 보기」·「다시 계산하기」 (12/9 사용자: 「셈하기」·「예보」가 어색함 — 예보는 날씨 말)
+ * 12/10 (결정 ⑬): 「이대로면」은 최근 2주 하루 평균(쉰 날 0분)으로. 그 전에 계산해 둔 예상(minBasis 없음)은 예전 글 그대로.
  */
 const pct = (x: number) => `${Math.round(x * 100)}%`
 const md = (ymd: string) => {
@@ -31,6 +32,8 @@ export function GoalForecastCard() {
     }
   }
   const stale = f && new Date(f.at).toDateString() !== new Date().toDateString()
+  const avg = f?.minBasis === 'avg14'
+  const pace = f ? (avg ? `최근 2주 하루 평균 ${f.availMin}분` : `하루 ${f.availMin}분쯤`) : ''
   return (
     <Card>
       <CardHeader>
@@ -40,7 +43,7 @@ export function GoalForecastCard() {
         {f ? (
           <>
             <p>
-              이대로면(하루 {f.availMin}분쯤) {md(f.goalDate)}에 목표 단어의 <b className="tabular-nums">{pct(f.limited.pct)}</b>를 알아요. 목표는 {pct(f.goalRatio)}예요.
+              이대로면({pace}) {md(f.goalDate)}에 목표 단어의 <b className="tabular-nums">{pct(f.limited.pct)}</b>를 알아요. 목표는 {pct(f.goalRatio)}예요.
             </p>
             <p className="text-muted-foreground">
               하루 새 단어 {f.dailyNew}개를 다 하면 <b className="text-foreground tabular-nums">{pct(f.full.pct)}</b> · 하루 평균 {Math.round(f.full.avgMinutes)}분(많은 날 {Math.round(f.full.peakMinutes)}분)이 들어요.
@@ -50,13 +53,13 @@ export function GoalForecastCard() {
                 f.limited.pct >= f.goalRatio
                   ? '지금 속도로 목표에 닿아요.'
                   : f.full.pct >= f.goalRatio
-                    ? `목표에 닿으려면 하루 ${Math.ceil(f.full.avgMinutes)}분쯤 필요해요. 지금은 하루 ${f.availMin}분쯤 공부해요.`
+                    ? `목표에 닿으려면 하루 ${Math.ceil(f.full.avgMinutes)}분쯤 필요해요. ${avg ? `최근 2주는 하루 평균 ${f.availMin}분(쉰 날 포함)이에요.` : `지금은 하루 ${f.availMin}분쯤 공부해요.`}`
                     : `하루 ${f.dailyNew}개로는 ${pct(f.goalRatio)}에 못 미쳐요. 하루 새 단어를 늘리거나, 거르기로 원래 아는 목표 단어를 더 빼 보세요.`,
               )}
             </p>
             <p className="text-xs text-muted-foreground">
               {lines(
-                `어림값이에요. 내 기록의 속도와 FSRS 기억 모형으로 ${f.limited.days}일을 굴려 봤어요. 새 단어는 목표 단어에서 나온다고 봐서 조금 후할 수 있어요.${stale ? ` ${new Date(f.at).getMonth() + 1}월 ${new Date(f.at).getDate()}일에 계산한 거예요.` : ''}`,
+                `어림값이에요. 내 기록의 속도·채점과 FSRS 기억 모형으로 ${f.limited.days}일을 굴려 봤어요. 새 단어는 목표 단어에서 나온다고 봐서 조금 후할 수 있어요.${stale ? ` ${new Date(f.at).getMonth() + 1}월 ${new Date(f.at).getDate()}일에 계산한 거예요.` : ''}`,
               )}
             </p>
           </>

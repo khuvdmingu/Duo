@@ -215,6 +215,7 @@ const variants = [
   { name: '철자·듣기 0.8 · 안정도 4일', retMeaning: 0.9, retSkill: 0.8, unlockS: 4 },
   // 12/10 결정 ② 후보: 시험 전 빈칸·듣기 연습 횟수 보장 (간격 상한 21일)
   { name: '철자·듣기 0.85 · 4일 · 간격 상한 21일', retMeaning: 0.9, retSkill: 0.85, unlockS: 4, maxSkill: 21 },
+  { name: '철자·듣기 0.8 · 4일 · 간격 상한 21일', retMeaning: 0.9, retSkill: 0.8, unlockS: 4, maxSkill: 21 },
 ].map((x) => ({ ...x, newPerDay: N, avail: AVAIL, order: args.order ?? 'rdesc' }))
 
 const pick = [7, 14, 30, 45].filter((d) => d < DAYS)
