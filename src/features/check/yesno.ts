@@ -1,10 +1,11 @@
 import type { SessionStats } from './scoreFx'
 import pseudowords from '@/data/pseudowords.json'
 import { db, getKV, setKV } from '@/db/db'
-import { LEVELS, type FilterBatch, type Level, type PlacementResult, type Word } from '@/data/types'
+import { LEVELS, type CardRow, type FilterBatch, type Level, type PlacementResult, type Word } from '@/data/types'
 import { FAST_SAMPLE, fastVerdict } from '@/srs/scoreLevel'
 import { shuffle } from '@/lib/utils'
-import { getSettings, introduceWord } from '@/srs/session'
+import { getSettings, newCardRows } from '@/srs/session'
+import { schedulerPromise } from '@/srs/scheduler'
 import { knowProb, learnerModel, type LearnerModel } from '@/srs/model'
 import type { MeaningCheckResult } from './MeaningCheck'
 
@@ -243,31 +244,38 @@ export async function applyFastBulk(answers: YesNoAnswer[], levels: Level[], src
     const ok = mine.filter((a) => a.yes).length
     const passed = fastVerdict(mine.length, ok, mine.length > FAST_SAMPLE) === 'pass'
     const batchId = `fb-${now}-${lv}`
-    let bulk = 0
+    // 12/10 F4: 단어·카드·기록을 한 트랜잭션으로 (예전엔 단어마다 따로 쓰고 기록은 맨 뒤라, 중간에 꺼지면 되돌릴 수 없는 단어가 남았다)
+    const wordsOut: Word[] = []
+    const cardsOut: CardRow[] = []
     if (passed) {
+      const sched = await schedulerPromise
       const rest = (await db.words.where('status').equals('new').toArray()).filter((w) => w.level === lv && screenable(w) && !answered.has(w.id))
-      for (let i = 0; i < rest.length; i++) {
-        const w = rest[i]
-        if (i % BULK_CHECK_EVERY === 0) await introduceWord(w, { asKnown: true, checkInDays: bulkCheckDays(i), via: 'check' })
-        else await db.words.update(w.id, { status: 'known', introducedAt: undefined, decision: { kind: 'known', at: now, via: 'check' } })
-        await db.words.update(w.id, { screened: { at: now, ok: true, bulk: batchId } })
-        bulk++
-      }
+      rest.forEach((w, i) => {
+        const { introducedAt: _i, ...base } = w
+        wordsOut.push({ ...base, status: 'known', decision: { kind: 'known', at: now, via: 'check' }, screened: { at: now, ok: true, bulk: batchId } })
+        // 5개에 하나는 뜻 확인 카드 (7~30일에 흩어서)
+        if (i % BULK_CHECK_EVERY === 0) cardsOut.push(...newCardRows(w.id, sched, new Date(now), now + bulkCheckDays(i) * 86_400_000))
+      })
     }
-    // 기록 남기기 (통과 못 한 수준도 남겨서 언제 해 봤는지 보이게)
-    await db.batches.put({
-      id: batchId,
-      at: now,
-      level: lv,
-      source: src?.kind ?? 'scores',
-      sourceLabel: src?.label ?? '시험 점수',
-      ...(src?.at ? { sourceAt: src.at } : {}),
-      ...(src?.rates?.[lv] !== undefined ? { sourceRate: src.rates[lv] } : {}),
-      asked: mine.length,
-      ok,
-      passed,
-      words: bulk,
-      state: passed ? 'applied' : 'failed',
+    const bulk = wordsOut.length
+    await db.transaction('rw', db.words, db.cards, db.batches, async () => {
+      if (wordsOut.length) await db.words.bulkPut(wordsOut)
+      if (cardsOut.length) await db.cards.bulkPut(cardsOut)
+      // 기록 남기기 (통과 못 한 수준도 남겨서 언제 해 봤는지 보이게)
+      await db.batches.put({
+        id: batchId,
+        at: now,
+        level: lv,
+        source: src?.kind ?? 'scores',
+        sourceLabel: src?.label ?? '시험 점수',
+        ...(src?.at ? { sourceAt: src.at } : {}),
+        ...(src?.rates?.[lv] !== undefined ? { sourceRate: src.rates[lv] } : {}),
+        asked: mine.length,
+        ok,
+        passed,
+        words: bulk,
+        state: passed ? 'applied' : 'failed',
+      })
     })
     out.push({ level: lv, asked: mine.length, ok, passed, bulk, batchId })
   }

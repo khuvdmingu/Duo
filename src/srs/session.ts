@@ -2,10 +2,10 @@ import { adaptOrder, learnerModel, type LearnerModel } from './model'
 import { db, getKV, setKV } from '@/db/db'
 import { CARD_KINDS, DEFAULT_SETTINGS, LEVELS, SKILLS, type CardRow, type Decision, type Level, type LogRow, type Settings, type Skill, type Word } from '@/data/types'
 import { startOfToday } from '@/lib/utils'
-import { isBeforeGoal, Rating, recallAt, reviveCard, schedulerFor, schedulerPromise, type Grade } from './scheduler'
+import { isBeforeGoal, Rating, recallAt, reviveCard, schedulerFor, schedulerPromise, type Grade, type Scheduler } from './scheduler'
 import { dailyNewTarget } from './progress'
 import { newWordLevels, studyLevelOfGrade } from './grades'
-import { goalLevels, graduateCard, keepsSkillsLocked } from './graduate'
+import { GRADUATE_DAYS, goalLevels, graduateCard, keepsSkillsLocked } from './graduate'
 import { studyPace, type Pace } from './pace'
 import { applyWidgetAnswers } from './widgetAnswers'
 import { capFirstGrade, easyCheck } from './grading'
@@ -361,26 +361,55 @@ export function spreadTopics(words: Word[]): Word[] {
  * asKnown: 빠른 거르기에서 "안다"고 답한 단어. 오늘 진도에 세지 않고,
  *          checkInDays 뒤에 뜻 카드로 한 번 검증한다(틀리면 다시 배우는 단어로).
  */
+/** 새 단어의 카드 3장 (뜻은 열림, 철자·듣기는 잠김). meaningDue 가 있으면 뜻 카드를 그때 낸다 */
+export function newCardRows(wordId: string, sched: Scheduler, now: Date, meaningDue?: number): CardRow[] {
+  return SKILLS.map((skill) => {
+    let fsrs = sched.newCard({ now })
+    if (meaningDue !== undefined && skill === 'meaning') fsrs = { ...fsrs, dueAt: new Date(meaningDue) }
+    return { id: `${wordId}|${skill}`, wordId, skill, unlocked: skill === 'meaning' ? 1 : 0, due: fsrs.dueAt.getTime(), fsrs }
+  })
+}
+
+/** 카드가 없는 단어에 빠진 카드만 만든다 (단어 상태는 안 건드림). 뜻 카드를 돌려준다 (12/10 F3) */
+export async function ensureCards(wordId: string, now = new Date(), meaningDue?: number): Promise<CardRow> {
+  const sched = await schedulerPromise
+  const have = new Set((await db.cards.where('wordId').equals(wordId).toArray()).map((c) => c.id))
+  const missing = newCardRows(wordId, sched, now, meaningDue).filter((c) => !have.has(c.id))
+  if (missing.length) await db.cards.bulkPut(missing)
+  return (await db.cards.get(`${wordId}|meaning`))!
+}
+
+/**
+ * 폰 기록 옮기기 f3-orphans (12/10 F3, Dexie 판 5): 빠른 거르기는 5개 중 4개를 카드 없이 「아는 단어」로 둔다.
+ * 그 단어가 확인 퀴즈에서 틀리면 「배우는 중」인데 카드가 없어 복습에도, 새 단어에도 안 나왔다(미아) → 카드를 만들어 바로 복습에 낸다.
+ * 확인을 맞혔는데 카드가 없는 「원래 앎」 단어는 33일 재확인이 안 잡혔다 → 확인한 날 + 33일에 나올 뜻 카드를 만든다.
+ * 몇 번 돌려도 결과가 같다 (카드가 있으면 건너뜀).
+ */
+export async function reviveOrphans(now = new Date()): Promise<{ learning: number; recheck: number }> {
+  const withMeaning = new Set((await db.cards.where('skill').equals('meaning').toArray()).map((c) => c.wordId))
+  const words = await db.words.where('status').anyOf('learning', 'known').toArray()
+  let learning = 0
+  let recheck = 0
+  for (const w of words) {
+    if (withMeaning.has(w.id)) continue
+    if (w.status === 'learning') {
+      await ensureCards(w.id, now)
+      learning++
+    } else if (w.decision?.kind === 'known' && w.decision.check?.ok) {
+      await ensureCards(w.id, now, Math.max(now.getTime(), w.decision.check.at + GRADUATE_DAYS * 86_400_000))
+      recheck++
+    }
+  }
+  return { learning, recheck }
+}
+
 export async function introduceWord(
   word: Word,
   opts: { now?: Date; asKnown?: boolean; checkInDays?: number; via?: Decision['via'] } = {},
 ): Promise<CardRow> {
   const now = opts.now ?? new Date()
   const sched = await schedulerPromise
-  const rows: CardRow[] = SKILLS.map((skill) => {
-    let fsrs = sched.newCard({ now })
-    if (opts.asKnown && skill === 'meaning') {
-      fsrs = { ...fsrs, dueAt: new Date(now.getTime() + (opts.checkInDays ?? 3) * 86_400_000) }
-    }
-    return {
-      id: `${word.id}|${skill}`,
-      wordId: word.id,
-      skill,
-      unlocked: skill === 'meaning' ? 1 : 0,
-      due: fsrs.dueAt.getTime(),
-      fsrs,
-    }
-  })
+  const rows = newCardRows(word.id, sched, now, opts.asKnown ? now.getTime() + (opts.checkInDays ?? 3) * 86_400_000 : undefined)
   await db.transaction('rw', db.cards, db.words, async () => {
     await db.cards.bulkPut(rows)
     const decision: Decision = { kind: opts.asKnown ? 'known' : 'learn', at: now.getTime(), via: opts.via ?? 'intro' }

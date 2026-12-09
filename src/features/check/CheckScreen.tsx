@@ -209,8 +209,14 @@ export function CheckScreen({ mode, onExit, onDecisions, onScreening, onPlacemen
     snaps.current = []
   }
 
+  // 12/10 F6: 저장(빠른 거르기 적용)이 끝나기 전에 다시 부르면 두 번 적용됐다 → 한 번만, 그동안 「저장하는 중」을 띄우고 나가기를 막는다
+  const finishing = useRef(false)
+  const [applying, setApplying] = useState(false)
   const finish = useCallback(
     async (all: YesNoAnswer[], checks: MeaningCheckResult[] = []) => {
+      if (finishing.current) return
+      finishing.current = true
+      setApplying(true)
       await saving.current
       const result =
         mode === 'placement'
@@ -221,6 +227,7 @@ export function CheckScreen({ mode, onExit, onDecisions, onScreening, onPlacemen
       setRank({ before: rankBefore.current, after: await computeRank() })
       if (mode === 'placement') setPlacement(result as PlacementResult)
       else setScreening(result as ScreeningResult)
+      setApplying(false)
     },
     [mode, fast, items],
   )
@@ -298,7 +305,7 @@ export function CheckScreen({ mode, onExit, onDecisions, onScreening, onPlacemen
   // 중간에 나가기: 거르기는 지금까지 고른 것을 저장할지 묻는다 (휴대폰 뒤로 가기도 같이)
   // 12/10: 어휘량 재기도 묻는다 (예전엔 답한 게 말없이 사라졌다). 절반 넘게 답했으면 거기까지로 계산할 수 있다
   const leave = () => {
-    if (checkWords) return // 뜻 확인 단계는 그 화면이 묻는다
+    if (checkWords || finishing.current) return // 뜻 확인 단계는 그 화면이 묻는다 · 저장하는 중엔 나가지 않는다 (F6)
     if (mode === 'screening' && started && !screening && answers.length > 0) setAskExit(true)
     else if (mode === 'placement' && started && !placement && answers.length > 0) setAskExit(true)
     else onExit()
@@ -332,6 +339,7 @@ export function CheckScreen({ mode, onExit, onDecisions, onScreening, onPlacemen
   )
 
   if (placement) return <PlacementDone r={placement} rank={rank} onExit={onExit} onScreening={onScreening} />
+  if (applying && !screening) return <p className="p-8 text-center text-muted-foreground">{fast ? '거른 단어를 저장하는 중…' : '저장하는 중…'}</p>
   if (checkWords && !screening)
     return (
       <MeaningCheck

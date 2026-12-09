@@ -12,7 +12,7 @@ import { introduceWord, restoreSnapshot, takeSnapshot, type UndoSnapshot } from 
 import { recordNewWord, unrecordNewWord } from '@/srs/streak'
 import { PosTag, WordDetail } from '@/features/study/WordDetail'
 import { MeaningCheck, type MeaningCheckResult } from '@/features/check/MeaningCheck'
-import { applyReview } from '@/srs/session'
+import { applyReview, ensureCards } from '@/srs/session'
 import { Rating } from '@/srs/scheduler'
 import { shuffle } from '@/lib/utils'
 
@@ -72,8 +72,9 @@ export function DecisionsScreen({ onExit, initial = 'known' }: { onExit: () => v
     const now = new Date()
     let wrong = 0
     for (const r of rs) {
-      const card = await db.cards.get(`${r.wordId}|meaning`)
-      if (card) await applyReview(card, r.ok ? Rating.Good : Rating.Again, r.ok, 0, now, undefined, undefined, undefined, { fmt: 'check' })
+      // 빠른 거르기로 카드 없이 뺀 단어는 카드를 만들어 같은 길로 (12/10 F3: 틀리면 카드 없는 「배우는 중」 미아가 되고, 맞혀도 33일 재확인이 안 잡혔다)
+      const card = (await db.cards.get(`${r.wordId}|meaning`)) ?? (await ensureCards(r.wordId, now))
+      await applyReview(card, r.ok ? Rating.Good : Rating.Again, r.ok, 0, now, undefined, undefined, undefined, { fmt: 'check' })
       const w = await db.words.get(r.wordId)
       if (w?.decision) await db.words.update(w.id, { decision: { ...w.decision, check: { at: now.getTime(), ok: r.ok } } })
       if (!r.ok) {

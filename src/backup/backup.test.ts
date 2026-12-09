@@ -19,7 +19,7 @@ const { restore, snapshot, validate } = await import('./backup')
 const { runDataMigrations } = await import('@/db/migrate')
 const { appWordMap, brokenWord, hydrateWords } = await import('@/data/load')
 const { migrateGraduates, GRADUATE_DAYS } = await import('@/srs/graduate')
-const { applyReview, introduceWord, UNLOCK_STABILITY } = await import('@/srs/session')
+const { applyReview, introduceWord, reviveOrphans, UNLOCK_STABILITY } = await import('@/srs/session')
 const { Rating, reviveCard, schedulerPromise } = await import('@/srs/scheduler')
 
 const w = (id: string, p: Partial<Word>): Word => ({ id, lemma: id.split('#')[0], pos: 'n', level: 'A2', ko: '뜻', examples: [], source: 'oxford', status: 'new', priority: 1, addedAt: 0, ...p })
@@ -61,6 +61,9 @@ describe('Dexie v3 → v4: 자동 백업을 먼저 하고 「원래 앎」 확�
       w('bread#n', { status: 'known', decision: known }), // 확인 전
       w('cloud#n', { status: 'learning', decision: { kind: 'learn', at: 0, via: 'intro' } }), // 배우는 단어
       w('drum#n', { status: 'known', decision: { ...known, check: { at: checkAt.getTime(), ok: true } } }), // 철자를 이미 풀어 봄
+      // 12/10 F3: 빠른 거르기로 카드 없이 뺐다가 확인 퀴즈에서 틀려 「배우는 중」이 된 미아 · 확인을 맞혔는데 카드 없는 단어
+      w('eel#n', { status: 'learning', introducedAt: checkAt.getTime(), decision: { ...known, check: { at: checkAt.getTime(), ok: false } }, screened: { at: 1, ok: true, bulk: 'fb-1-A1' } }),
+      w('fig#n', { status: 'known', decision: { ...known, check: { at: checkAt.getTime(), ok: true } }, screened: { at: 1, ok: true, bulk: 'fb-1-A1' } }),
     ])
     await old.table('cards').bulkPut([
       row('apple#n', 'meaning', passed, 1),
@@ -80,8 +83,11 @@ describe('Dexie v3 → v4: 자동 백업을 먼저 하고 「원래 앎」 확�
   })
 
   it('v4 로 열면 옮기기가 걸리고, 돌리면 백업부터 남긴 뒤 옮긴다', async () => {
-    expect(await getKV<string[]>('pendingMigrations', [])).toEqual(['b3-graduate'])
-    expect(await runDataMigrations()).toBe(1)
+    // v3 에서 v5 로 한 번에: 두 단계가 다 걸린다 (판 5 = 12/10 F3 미아 되살리기 + 안 쓰는 색인 빼기)
+    expect(await getKV<string[]>('pendingMigrations', [])).toEqual(['b3-graduate', 'f3-orphans'])
+    expect(db.verno).toBe(5)
+    expect(db.words.schema.indexes.map((i) => i.name).sort()).toEqual(['introducedAt', 'lemma', 'pos', 'source', 'status'])
+    expect(await runDataMigrations()).toBe(2)
 
     const card = (id: string) => db.cards.get(id) as Promise<CardRow>
     // 확인 통과: 마지막 복습(확인)에서 33일 뒤, 안정도 33일 이상
@@ -96,6 +102,14 @@ describe('Dexie v3 → v4: 자동 백업을 먼저 하고 「원래 앎」 확�
     expect((await card('bread#n|meaning')).due).toBe(T.getTime() + 2 * DAY)
     expect((await card('cloud#n|spelling')).unlocked).toBe(1)
     expect((await card('drum#n|spelling')).unlocked).toBe(1)
+    // F3: 미아는 카드가 생겨 바로 복습에 나오고(철자·듣기는 잠김), 확인을 맞힌 카드 없는 단어는 확인한 날 + 33일에 재확인
+    expect((await card('eel#n|meaning')).unlocked).toBe(1)
+    expect((await card('eel#n|meaning')).due).toBeLessThanOrEqual(Date.now())
+    expect((await card('eel#n|spelling')).unlocked).toBe(0)
+    const fig = (await card('fig#n|meaning')).due
+    expect(fig).toBeGreaterThanOrEqual(checkAt.getTime() + GRADUATE_DAYS * DAY) // 지난 날이면 지금(곧 복습)
+    expect(fig).toBeLessThanOrEqual(Math.max(Date.now(), checkAt.getTime() + GRADUATE_DAYS * DAY))
+    expect((await db.words.get('eel#n'))!.status).toBe('learning')
 
     // 옮기기 전에 백업이 남았고, 그 백업에는 옮기기 전 복습일이 들어 있다
     const snaps = await webBackups('duo-before-migrate-')
@@ -109,6 +123,8 @@ describe('Dexie v3 → v4: 자동 백업을 먼저 하고 「원래 앎」 확�
     expect(await runDataMigrations()).toBe(0)
     expect(await migrateGraduates()).toEqual({ graduated: 0, relocked: 0, opened: 0 })
     expect((await getKV<{ name: string; result: Record<string, number> }[]>('migrationLog', []))[0]).toMatchObject({ name: 'b3-graduate', result: { graduated: 2, relocked: 2 } })
+    expect((await getKV<{ name: string; result: Record<string, number> }[]>('migrationLog', []))[1]).toMatchObject({ name: 'f3-orphans', result: { learning: 1, recheck: 1 } })
+    expect(await reviveOrphans()).toEqual({ learning: 0, recheck: 0 })
   })
 
   it('백업 왕복: 내보낸 파일로 되돌리면 단어·카드·기록·거르기 기록·설정이 그대로다', async () => {
@@ -143,7 +159,7 @@ describe('Dexie v3 → v4: 자동 백업을 먼저 하고 「원래 앎」 확�
     // 날짜는 Date 로 되살아난다
     expect((await db.cards.get('apple#n|meaning'))!.fsrs.dueAt).toBeInstanceOf(Date)
     // 되돌린 뒤엔 옮기기가 다시 걸리고(옛 백업 대비), 돌려도 바뀌는 게 없다
-    expect(await getKV<string[]>('pendingMigrations', [])).toEqual(['b3-graduate'])
+    expect(await getKV<string[]>('pendingMigrations', [])).toEqual(['b3-graduate', 'f3-orphans'])
     expect(await migrateGraduates()).toEqual({ graduated: 0, relocked: 0, opened: 0 })
     // 되돌리기 전 상태도 따로 남았다
     expect(await webBackups('duo-before-restore-')).toHaveLength(1)
