@@ -7,7 +7,7 @@ import { MAX_REVIEWS, UNLOCK_STABILITY } from './session'
 import { studyPace, type Pace } from './pace'
 
 /*
- * 1월 목표 예보 (12/9): scripts/sim-load.mjs 의 모의 실험을 앱으로 옮겼다. 지금 폰의 카드 상태·내 속도·하루 공부 시간에서 출발해
+ * 1월 목표 예상 (12/9): scripts/sim-load.mjs 의 모의 실험을 앱으로 옮겼다. 지금 폰의 카드 상태·내 속도·하루 공부 시간에서 출발해
  * 목표 날짜까지 날마다 복습과 새 단어를 굴려 보고, 그날 「아는 단어」(progress.ts 의 isKnown 과 같은 기준) 비율을 낸다.
  * - 정답 확률은 FSRS 가 예측한 기억률로 뽑는다(씨앗 고정). 처음 보는 철자·듣기 카드 75%, 바퀴 끝 떠올리기 85%, 「알아요」 확인 90%.
  * - 규칙은 앱과 같게: 뜻 먼저·형제 미루기(하루 한 장)·하루 상한 300장·밀린 날 기억률 높은 것부터·철자·듣기는 뜻 안정도 4일에 열기·
@@ -113,14 +113,14 @@ export async function simulate(input: ForecastInput, sched: { meaning: Scheduler
       seen.add(x.wordId)
       queue.push(x)
     }
-    let today = queue.slice(0, MAX_REVIEWS)
-    if (input.limitTime) {
-      let t = 0
-      const cut = today.findIndex(() => (t += input.pace.reviewSec) > input.pace.availMin * 60)
-      if (cut >= 0) today = today.slice(0, cut)
-    }
+    const today = queue.slice(0, MAX_REVIEWS)
+    const avail = input.pace.availMin * 60
     let sec = 0
+    let done = 0
     for (const x of today) {
+      // 시간 제한: 틀려서 한 번 더 본 시간까지 실제로 쓴 초로 센다 (12/10 M0). 다음 답이 하루 시간을 넘기면 거기서 멈춘다
+      if (input.limitTime && sec + input.pace.reviewSec > avail) break
+      done++
       const s = schedOf(x)
       const p = x.c.reps ? recall(x.c, at) : x.skill === 'meaning' ? FIRST_CHECK : FIRST_SKILL
       const when = new Date(at)
@@ -133,14 +133,16 @@ export async function simulate(input: ForecastInput, sched: { meaning: Scheduler
       }
       if (x.skill === 'meaning') unlock(x, at)
     }
-    backlog = queue.length - today.length
+    backlog = queue.length - done
     // 새 단어
     let n = Math.min(input.dailyNew, pool)
-    if (input.limitTime) n = Math.max(0, Math.min(n, Math.floor((input.pace.availMin * 60 - sec) / input.pace.newWordSec)))
+    if (input.limitTime) n = Math.max(0, Math.min(n, Math.floor((avail - sec) / input.pace.newWordSec)))
     for (let i = 0; i < n; i++) {
       const id = `__new${introduced++}`
       const mk = (skill: CardRow['skill'], unlocked: boolean): SimCard => {
-        const x = { wordId: id, skill, c: (skill === 'meaning' ? sched.meaning : sched.skill).newCard({ now: new Date(at) }), unlocked }
+        // 카드 id 를 고정해야 ts-fsrs 의 간격 흔들기(씨앗 = 카드 id + 복습 횟수)도 같은 값이 나온다 (12/10 M0)
+        const c = (skill === 'meaning' ? sched.meaning : sched.skill).newCard({ now: new Date(at), cardId: `${id}|${skill}` })
+        const x = { wordId: id, skill, c, unlocked }
         cards.push(x)
         ;(byWord.get(id) ?? byWord.set(id, []).get(id)!).push(x)
         return x
@@ -186,7 +188,7 @@ export interface GoalForecast {
   full: ForecastResult
 }
 
-/** 폰의 지금 상태로 예보를 셈하고 KV goalForecast 에 남긴다 (통계 화면에서 부름, 몇 초 걸림) */
+/** 폰의 지금 상태로 예상을 계산하고 KV goalForecast 에 남긴다 (통계 화면에서 부름, 몇 초 걸림) */
 export async function computeGoalForecast(s: Settings, now = Date.now()): Promise<GoalForecast> {
   const [words, cards, pace, nt, goal, meaning, skill] = await Promise.all([
     db.words.toArray(),
@@ -219,5 +221,5 @@ export async function computeGoalForecast(s: Settings, now = Date.now()): Promis
   return out
 }
 
-/** 남겨 둔 예보 (없으면 null) */
+/** 남겨 둔 예상 (없으면 null) */
 export const lastGoalForecast = () => getKV<GoalForecast | null>('goalForecast', null)

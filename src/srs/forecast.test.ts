@@ -34,7 +34,14 @@ describe('simulate', async () => {
     const limited = await simulate(base({ limitTime: true }), sched, 0)
     expect(limited.newWords).toBeLessThan(full.newWords)
     expect(limited.pct).toBeLessThan(full.pct)
-    expect(limited.peakMinutes).toBeLessThanOrEqual(60 + 1)
+    // 실제로 쓴 초로 자르므로 가장 많은 날도 하루 시간 + 답 두 개를 안 넘는다 (12/10 M0)
+    expect(limited.peakMinutes).toBeLessThanOrEqual(60 + (2 * 10) / 60)
+  }, 60_000)
+
+  it('같은 입력이면 두 번 굴려도 같은 답이 나온다 (간격 흔들기 씨앗까지 고정, 12/10 M0)', async () => {
+    const a = await simulate(base({ limitTime: true }), sched, 0)
+    const b = await simulate(base({ limitTime: true }), sched, 0)
+    expect(b).toEqual(a)
   }, 60_000)
 
   it('원래 아는 목표 단어는 그대로 센다', async () => {
