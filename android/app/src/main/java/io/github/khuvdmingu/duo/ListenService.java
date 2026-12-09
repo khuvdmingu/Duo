@@ -697,7 +697,7 @@ public class ListenService extends Service {
             text = it.ko;
         }
         Notification.Builder b = new Notification.Builder(this, CH)
-            .setSmallIcon(R.drawable.ic_stat_kiwi)
+            .setSmallIcon(R.drawable.ic_stat_clawd)
             .setContentTitle(title)
             .setContentText(text)
             .setSubText(total > 0 ? (index + 1) + " / " + total : null)

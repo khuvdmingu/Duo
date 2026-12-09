@@ -4,13 +4,13 @@ import { notifyCopy, type NotifyCtx } from './notifyCopy'
 import { getKV } from '@/db/db'
 
 /**
- * 알림 아이콘을 설정한 앱 아이콘에 맞춘다 (12/7).
- * - 알림 줄(작은 아이콘, 흰 실루엣만 보임): 키위 아이콘이면 키위 새, Clawd 아이콘이면 Clawd
- * - 알림 안 큰 아이콘: 고른 앱 아이콘 그림 그대로 (res/drawable-nodpi/notif_<아이콘>.png)
+ * 알림 아이콘 (12/9 사용자: 키위 대신 클로드): 앱 아이콘과 상관없이 늘 Clawd.
+ * - 알림 줄(작은 아이콘, 흰 실루엣만 보임): Clawd 실루엣
+ * - 알림 안 큰 아이콘: Clawd 앱 아이콘을 골랐으면 그 그림, 아니면 Clawd 기본 (res/drawable-nodpi/notif_clawd*.png)
  */
 async function notifyIcons(): Promise<{ smallIcon: string; largeIcon: string }> {
   const id = (await getKV<{ appIcon?: string }>('settings', {})).appIcon ?? 'kiwi1'
-  return { smallIcon: id.startsWith('clawd') ? 'ic_stat_clawd' : 'ic_stat_kiwi', largeIcon: `notif_${id}` }
+  return { smallIcon: 'ic_stat_clawd', largeIcon: id.startsWith('clawd') ? `notif_${id}` : 'notif_clawd1' }
 }
 
 /*
