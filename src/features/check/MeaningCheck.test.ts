@@ -1,0 +1,44 @@
+import { describe, expect, it } from 'vitest'
+import { pickDistractors } from './MeaningCheck'
+import { word } from '@/srs/testkit'
+
+/* C4-1 (12/9): 뜻 확인 4지선다 오답 — 뜻이 가까운 단어 1~2개 + 같은 품사·수준, 유의어는 빼기 */
+const target = word({ id: 'abandon#v', lemma: 'abandon', pos: 'v', level: 'B2', ko: '버리다, 떠나다', sem: 3, nn: ['desert#v', 'quit#v', 'discard#v'], syn: ['leave', 'desert'] })
+const pool = [
+  target,
+  word({ id: 'desert#v', lemma: 'desert', pos: 'v', level: 'B2', ko: '저버리다' }), // 유의어 → 빼기
+  word({ id: 'quit#v', lemma: 'quit', pos: 'v', level: 'B2', ko: '그만두다' }), // 가까운 단어
+  word({ id: 'discard#v', lemma: 'discard', pos: 'v', level: 'B2', ko: '버리다' }), // 뜻 토막 겹침 → 빼기
+  word({ id: 'resign#v', lemma: 'resign', pos: 'v', level: 'B2', ko: '사임하다', sem: 3 }), // 같은 의미 묶음
+  word({ id: 'abandon#n', lemma: 'abandon', pos: 'n', level: 'C1', ko: '방종' }), // 같은 표제어 → 빼기
+  ...['기르다', '세우다', '빌리다', '고치다', '나르다'].map((ko, i) => word({ id: `far${i}#v`, lemma: `far${i}`, pos: 'v', level: 'B2', ko })),
+]
+
+describe('pickDistractors', () => {
+  it('오답은 3개, 서로 다르고 정답이 아니다', () => {
+    for (let s = 0; s < 20; s++) {
+      const out = pickDistractors(target, pool)
+      expect(out).toHaveLength(3)
+      expect(new Set(out).size).toBe(3)
+      expect(out).not.toContain(target.ko)
+    }
+  })
+  it('유의어·뜻 토막이 겹치는 말·같은 표제어는 안 쓴다', () => {
+    for (let s = 0; s < 30; s++) {
+      const out = pickDistractors(target, pool)
+      expect(out).not.toContain('저버리다')
+      expect(out).not.toContain('버리다')
+      expect(out).not.toContain('방종')
+    }
+  })
+  it('뜻이 가까운 단어가 1~2개 들어간다', () => {
+    const close = new Set(['그만두다', '사임하다'])
+    for (const r of [0.1, 0.9]) {
+      let k = 0
+      const rand = () => ((k = (k * 9301 + 49297) % 233280), k / 233280) * 0 + r
+      const n = pickDistractors(target, pool, rand).filter((x) => close.has(x)).length
+      expect(n).toBeGreaterThanOrEqual(1)
+      expect(n).toBeLessThanOrEqual(2)
+    }
+  })
+})

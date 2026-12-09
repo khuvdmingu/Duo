@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { backlogOrder, burySiblings, confusable, newWordBudget, reviewCap, spreadTopics } from './session'
+import { backlogOrder, burySiblings, confusable, newWordBudget, pickFrom, reviewCap, spreadTopics } from './session'
 import { settings, word } from './testkit'
 import type { CardRow } from '@/data/types'
 
@@ -18,6 +18,34 @@ describe('burySiblings — D3: 같은 표제어의 다른 품사 줄도 형제',
     const seen = new Set(['account#n'])
     expect(burySiblings([card('account#v', 'meaning')], seen)).toEqual([])
     expect(burySiblings([card('account#v', 'meaning', 1)], seen)).toHaveLength(1)
+  })
+})
+
+describe('pickFrom — C4-2: 떼어 놓는 범위', () => {
+  const ctx = (recent: ReturnType<typeof word>[] = [], round = 20) => ({ todayLex: new Set<string>(), recent, round })
+  it('한 바퀴에 같은 의미 묶음은 2개까지 (다음 바퀴엔 또 2개)', () => {
+    const lemmas = ['court', 'judge', 'trial', 'lawyer', 'verdict', 'jury']
+    const pool = lemmas.map((lemma) => word({ lemma, sem: 7 }))
+    expect(pickFrom(pool, 6, ctx())).toHaveLength(2)
+    expect(pickFrom(pool, 6, ctx([], 2)).map((w) => w.lemma)).toEqual(lemmas)
+  })
+  it('어제 배운 단어의 가까운 단어(nn)·헷갈리는 철자(conf)는 미룬다 — 양쪽 어느 쪽에 적혀 있어도', () => {
+    const adapt = word({ id: 'adapt#v', lemma: 'adapt', conf: ['adopt#v'], introducedAt: Date.now() - 86_400_000 })
+    const adopt = word({ id: 'adopt#v', lemma: 'adopt' })
+    const adjust = word({ id: 'adjust#v', lemma: 'adjust', nn: ['adapt#v'] })
+    const harbor = word({ id: 'harbor#n', lemma: 'harbor' })
+    expect(pickFrom([adopt, adjust, harbor], 3, ctx([adapt])).map((w) => w.lemma)).toEqual(['harbor'])
+    expect(pickFrom([adopt, adjust, harbor], 3, ctx()).map((w) => w.lemma)).toEqual(['adopt', 'adjust', 'harbor'])
+  })
+  it('같은 판에서도 서로 가까운 단어는 하나만', () => {
+    const a = word({ id: 'joy#n', lemma: 'joy', nn: ['delight#n'] })
+    const b = word({ id: 'delight#n', lemma: 'delight' })
+    expect(pickFrom([a, b], 2, ctx()).map((w) => w.lemma)).toEqual(['joy'])
+  })
+  it('직접 넣은 단어는 이 규칙을 안 따른다', () => {
+    const recent = word({ id: 'adapt#v', lemma: 'adapt', conf: ['adopt#v'] })
+    const mine = word({ id: 'adopt#v', lemma: 'adopt', source: 'user' })
+    expect(pickFrom([mine], 1, ctx([recent]))).toHaveLength(1)
   })
 })
 

@@ -119,7 +119,7 @@ export async function studyStartLevel(s: Settings): Promise<Level> {
   return [...s.goalLevels].sort((a, b) => LEVELS.indexOf(a) - LEVELS.indexOf(b))[0] ?? 'B2'
 }
 
-export async function pickNewWords(n: number, difficulty: Settings['newDifficulty'] = 'normal', goal: Level[] = [], start: Level = 'B2', model?: LearnerModel | null): Promise<Word[]> {
+export async function pickNewWords(n: number, difficulty: Settings['newDifficulty'] = 'normal', goal: Level[] = [], start: Level = 'B2', model?: LearnerModel | null, round: number = DEFAULT_SETTINGS.roundSize): Promise<Word[]> {
   if (n <= 0) return []
   let pool = await db.words.where('status').equals('new').sortBy('priority')
   // 내 수준부터: 시작 수준(새 단어 난이도로 한 칸 아래·위) → 그 위 수준 차례 → 아래 수준은 뒤로.
@@ -135,13 +135,40 @@ export async function pickNewWords(n: number, difficulty: Settings['newDifficult
   // 내 기록이 충분하면: 알 확률 45~90% 단어 먼저, 약한 묶음 먼저, 이미 알 듯한 단어는 뒤로 (srs/model.ts)
   if (model) rest = adaptOrder(model, rest)
   pool = [...mine, ...first, ...rest]
-  // 같은 표제어(품사만 다른 줄, account#n·account#v)는 같은 날 새 단어로 같이 내지 않는다 (12/9 D3). 오늘 앞 판에서 낸 것도
-  const todayLex = new Set((await db.words.where('introducedAt').aboveOrEqual(startOfToday()).toArray()).map((w) => w.lemma))
+  // 오늘·어제 새로 배운 단어 (같은 표제어·가까운 단어를 떼어 놓으려고)
+  const recent = await db.words.where('introducedAt').aboveOrEqual(startOfToday() - 86_400_000).toArray()
+  const today = startOfToday()
+  return pickFrom(pool, n, {
+    todayLex: new Set(recent.filter((w) => (w.introducedAt ?? 0) >= today).map((w) => w.lemma)),
+    recent,
+    round,
+  })
+}
+
+/**
+ * 새 단어 고르기의 셈 부분 (DB 를 안 읽음). 차례대로 보며 건너뛰는 것:
+ * - 뜻이 아직 없는 단어
+ * - 같은 표제어(품사만 다른 줄, account#n·account#v): 같은 날 같이 안 낸다 (12/9 D3). 오늘 앞 판에서 낸 것도
+ * - 철자가 비슷한 단어(adapt/adopt): 같은 판에 같이 안 낸다 (confusable)
+ * - 최근 2일(오늘·어제) 새로 배운 단어와 뜻이 가깝거나(nn) 철자가 헷갈리는(conf) 단어: 며칠 뒤로 (12/9 C4-2)
+ *   — 예전엔 같은 날 뽑은 단어끼리만 봐서 어제 배운 adapt 다음 날 adopt 가 올 수 있었다
+ * - 한 바퀴(roundSize)에 같은 의미 묶음(sem)은 2개까지 (12/9 C4-2, 예전엔 바로 옆에만 안 오게)
+ * 직접 넣은 단어는 외우려고 넣은 것이라 뒤의 두 규칙을 안 따른다.
+ */
+export function pickFrom(pool: Word[], n: number, ctx: { todayLex: Set<string>; recent: Word[]; round: number }): Word[] {
+  const near = new Set(ctx.recent.flatMap((w) => [...(w.nn ?? []), ...(w.conf ?? [])]))
+  const recentIds = new Set(ctx.recent.map((w) => w.id))
   const picked: Word[] = []
+  const kin = (a: Word, b: Word) => !!(a.nn?.includes(b.id) || b.nn?.includes(a.id) || a.conf?.includes(b.id) || b.conf?.includes(a.id))
   for (const w of pool) {
     if (picked.length >= n) break
     if (!w.ko) continue // 뜻이 아직 없는 단어는 기다린다
-    if (todayLex.has(w.lemma) || picked.some((p) => p.lemma === w.lemma || confusable(p, w))) continue
+    if (ctx.todayLex.has(w.lemma) || picked.some((p) => p.lemma === w.lemma || confusable(p, w))) continue
+    if (w.source !== 'user') {
+      if (near.has(w.id) || [...(w.nn ?? []), ...(w.conf ?? [])].some((id) => recentIds.has(id)) || picked.some((p) => kin(p, w))) continue
+      const roundStart = Math.floor(picked.length / ctx.round) * ctx.round
+      if (w.sem !== undefined && picked.slice(roundStart).filter((p) => p.sem === w.sem).length >= 2) continue
+    }
     picked.push(w)
   }
   return picked
@@ -247,7 +274,7 @@ export async function buildQueue(now = Date.now(), opts: { newCount?: number; li
         ? Math.max(0, dailyNew - dueCards.length - (await introducedToday()))
         : newWordBudget(dailyNew, dueAll.length, await introducedToday(), await studyPace(now)))
   const model = settings.adaptive !== false && budget > 0 ? await learnerModel(settings) : null
-  const fresh = await pickNewWords(budget, settings.newDifficulty, settings.goalLevels, await studyStartLevel(settings), model)
+  const fresh = await pickNewWords(budget, settings.newDifficulty, settings.goalLevels, await studyStartLevel(settings), model, settings.roundSize ?? DEFAULT_SETTINGS.roundSize)
 
   // 복습 단어 비율 (말해보카): 새 단어가 있으면 복습은 비율만큼까지만. 남은 복습은 다음 판에 차례로 나온다
   const cap = reviewCap(fresh.length, settings)

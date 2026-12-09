@@ -50,22 +50,51 @@ export function pickForCheck(known: Word[], n = 10): Word[] {
   return out
 }
 
+/** 뜻 토막 (쉼표로 나뉜 같은 뜻의 말, 괄호 뺌) */
+const koParts = (ko: string) => ko.split(/[,;]/).map((s) => s.replace(/\([^)]*\)/g, '').trim()).filter(Boolean)
+
+/**
+ * 4지선다 오답 3개 (12/9 C4-1): 무작위 같은 수준 단어만이면 너무 쉬워 「본 적은 있는데 뜻은 모름」을 못 거른다.
+ * - 1~2개는 뜻이 가까운 단어(가까운 단어 nn, 같은 의미 묶음 sem)에서, 같은 품사 먼저
+ * - 나머지는 예전처럼 같은 품사·같은 수준(없으면 같은 품사)
+ * - 뜻이 사실상 같은 말은 오답으로 안 쓴다: 유의어(syn), 같은 표제어, 뜻 토막이 겹치는 단어
+ */
+export function pickDistractors(w: Word, pool: Word[], rand: () => number = Math.random): string[] {
+  const mine = new Set(koParts(w.ko))
+  const synonym = (p: Word) =>
+    p.id === w.id || p.lemma === w.lemma || p.ko === w.ko || !!w.syn?.includes(p.lemma) || !!p.syn?.includes(w.lemma) || koParts(p.ko).some((k) => mine.has(k))
+  const ok = pool.filter((p) => p.ko && !synonym(p))
+  const mix = <T,>(xs: T[]) => xs.map((x) => ({ x, r: rand() })).sort((a, b) => a.r - b.r).map((y) => y.x)
+  const nn = new Set(w.nn ?? [])
+  const close = [
+    ...mix(ok.filter((p) => nn.has(p.id) && p.pos === w.pos)),
+    ...mix(ok.filter((p) => nn.has(p.id) && p.pos !== w.pos)),
+    ...mix(ok.filter((p) => w.sem !== undefined && p.sem === w.sem && p.pos === w.pos && !nn.has(p.id))),
+  ]
+  const out: string[] = []
+  const add = (ko: string) => !out.includes(ko) && out.length < 3 && out.push(ko)
+  const nClose = rand() < 0.5 ? 1 : 2
+  for (const p of close) if (out.length < nClose) add(p.ko)
+  const same = ok.filter((p) => p.pos === w.pos)
+  const near = same.filter((p) => p.level === w.level)
+  for (const p of mix(near.length >= 3 ? near : same)) add(p.ko)
+  for (const p of mix(ok)) add(p.ko) // 같은 품사가 모자랄 때
+  return out
+}
+
 export function MeaningCheck({ words, title, onDone, onExit, canSavePartial = false }: { words: Word[]; title: string; onDone: (r: MeaningCheckResult[]) => void; onExit: () => void; canSavePartial?: boolean }) {
   const [qs, setQs] = useState<Q[] | null>(null)
   const [i, setI] = useState(0)
   const [picked, setPicked] = useState<number | null>(null)
   const [results, setResults] = useState<MeaningCheckResult[]>([])
 
-  // 오답 보기: 같은 품사의 다른 단어 뜻 (가능하면 같은 수준)
+  // 오답 보기: 뜻이 가까운 단어 1~2개 + 같은 품사·수준의 다른 단어 (pickDistractors)
   useEffect(() => {
     void db.words.toArray().then((all) => {
       const pool = all.filter((w) => w.ko && w.source !== 'user')
       setQs(
         words.map((w) => {
-          const same = pool.filter((p) => p.id !== w.id && p.pos === w.pos && p.ko !== w.ko)
-          const near = same.filter((p) => p.level === w.level)
-          const wrong = [...new Set(shuffle(near.length >= 3 ? near : same).map((p) => p.ko))].slice(0, 3)
-          const options = shuffle([w.ko, ...wrong])
+          const options = shuffle([w.ko, ...pickDistractors(w, pool)])
           return { word: w, options, answer: options.indexOf(w.ko) }
         }),
       )
