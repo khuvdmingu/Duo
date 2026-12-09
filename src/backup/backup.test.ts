@@ -17,6 +17,7 @@ const T = new Date('2026-12-09T09:00:00+09:00')
 const { db, getKV } = await import('@/db/db')
 const { restore, snapshot, validate } = await import('./backup')
 const { runDataMigrations } = await import('@/db/migrate')
+const { appWordMap, hydrateWords } = await import('@/data/load')
 const { migrateGraduates, GRADUATE_DAYS } = await import('@/srs/graduate')
 const { applyReview, introduceWord, UNLOCK_STABILITY } = await import('@/srs/session')
 const { Rating, reviveCard, schedulerPromise } = await import('@/srs/scheduler')
@@ -112,7 +113,15 @@ describe('Dexie v3 → v4: 자동 백업을 먼저 하고 「원래 앎」 확�
 
   it('백업 왕복: 내보낸 파일로 되돌리면 단어·카드·기록·거르기 기록·설정이 그대로다', async () => {
     await db.logs.add({ cardId: 'apple#n|meaning', wordId: 'apple#n', skill: 'meaning', at: T.getTime(), rating: 3, correct: true, ms: 1800, r: 0.93, s: 33, fmt: 'card', ex: 'e0', sess: T.getTime() })
+    // 앱 단어 파일 내용이 든 실제 단어도 하나 (줄여 담고 다시 채우는지)
+    const app = (await appWordMap()).get('orange#n')!
+    await db.words.put({ ...hydrateWords([{ id: 'orange#n', source: 'oxford', status: 'learning', priority: 3, addedAt: 1, introducedAt: 5 }], new Map([['orange#n', app]]))[0], mnemonic: '오렌지' })
+    const wordsBefore = await db.words.toArray()
     const before = await snapshot()
+    expect(before.slim).toBe(true)
+    const orange = before.words.find((w) => w.id === 'orange#n')!
+    expect(orange.ko).toBeUndefined() // 앱 파일과 같은 뜻은 백업에 안 담는다
+    expect(orange.mnemonic).toBe('오렌지')
     const file = validate(JSON.parse(JSON.stringify(before)))
     // 되돌리기 전에 조금 바꿔 둔다 (되돌리면 사라져야 함)
     await db.words.update('bread#n', { status: 'learning' })
@@ -122,6 +131,10 @@ describe('Dexie v3 → v4: 자동 백업을 먼저 하고 「원래 앎」 확�
     const after = await snapshot()
     const plain = (x: unknown) => JSON.parse(JSON.stringify(x))
     expect(plain(after.words)).toEqual(plain(before.words))
+    // 폰 DB 의 단어도 (다시 채운 내용까지) 되돌리기 전과 똑같다
+    const byId = (ws: unknown[]) => plain(ws).sort((a: { id: string }, b: { id: string }) => a.id.localeCompare(b.id))
+    expect(byId(await db.words.toArray())).toEqual(byId(wordsBefore))
+    expect((await db.words.get('orange#n'))!.ko).toBe(app.senses![0].ko)
     expect(plain(after.cards)).toEqual(plain(before.cards))
     expect(plain(after.logs)).toEqual(plain(before.logs))
     expect(after.batches).toHaveLength(1)
@@ -134,6 +147,18 @@ describe('Dexie v3 → v4: 자동 백업을 먼저 하고 「원래 앎」 확�
     expect(await migrateGraduates()).toEqual({ graduated: 0, relocked: 0 })
     // 되돌리기 전 상태도 따로 남았다
     expect(await webBackups('duo-before-restore-')).toHaveLength(1)
+  })
+
+  it('12/9 전 백업(판 2, 단어 내용 통째로)도 그대로 되돌린다', async () => {
+    const full = await db.words.toArray()
+    const cur = await snapshot()
+    const v2 = { ...JSON.parse(JSON.stringify(cur)), version: 2, slim: undefined, words: JSON.parse(JSON.stringify(full)) }
+    delete v2.slim
+    await db.words.clear()
+    await restore(validate(v2))
+    const plain = (x: unknown) => JSON.parse(JSON.stringify(x))
+    const byId = (ws: unknown[]) => plain(ws).sort((a: { id: string }, b: { id: string }) => a.id.localeCompare(b.id))
+    expect(byId(await db.words.toArray())).toEqual(byId(full))
   })
 
   it('옛 백업(옮기기 전)을 되돌리면 지금 규칙으로 다시 옮긴다', async () => {

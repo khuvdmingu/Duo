@@ -124,9 +124,87 @@ export async function originalOf(id: string): Promise<Pick<Word, 'ko' | 'moreSen
   }
 }
 
+/** 뜻 목록 → 대표 뜻 + 나머지 뜻 (주품사와 같은 품사는 pos 를 적지 않는다) */
+function sensesOf(o: OxWord): { ko: string; moreSenses?: Word['moreSenses'] } | null {
+  const pos = o.pos[0]
+  return o.senses?.length
+    ? { ko: o.senses[0].ko, moreSenses: o.senses.length > 1 ? o.senses.slice(1).map((s) => (s.pos && s.pos !== pos ? s : { ko: s.ko })) : undefined }
+    : null
+}
+
+/** 앱용 단어 파일에서 오는 칸 (뜻·예문 말고 나머지 내용) */
+function extraOf(o: OxWord) {
+  return { sem: o.sem, nn: o.nn, conf: o.conf, quiz: o.quiz, oxList: o.list, posList: o.pos, tags: o.tags ?? [], motion: o.motion, image: o.img ? { src: o.img, kind: 'scene' as const } : undefined, etym: o.etym, family: o.family, irr: o.irr, syn: o.syn, ant: o.ant, synKo: o.synKo, antKo: o.antKo, forms: o.irr ? o.irr.forms.flatMap((f) => f.split('/')) : undefined }
+}
+
+/** Dexie update 처럼: 값이 undefined 인 칸은 지운다 */
+function clean<T extends object>(x: T): T {
+  for (const k of Object.keys(x) as (keyof T)[]) if (x[k] === undefined) delete x[k]
+  return x
+}
+
+/* ---------------- 백업 줄이기 (12/9 D4 가벼운 처방) ---------------- */
+
+/**
+ * 단어의 「내용」 칸: 앱용 단어 파일(oxford.generated.json)에서 다시 채울 수 있는 것.
+ * 나머지(status·decision·screened·priority·introducedAt·snoozeUntil·mnemonic·userEdited·addedAt·source)는 내 진도.
+ */
+const CONTENT_KEYS = ['lemma', 'pos', 'level', 'ko', 'moreSenses', 'examples', 'sem', 'nn', 'conf', 'quiz', 'oxList', 'posList', 'tags', 'motion', 'image', 'etym', 'family', 'irr', 'syn', 'ant', 'synKo', 'antKo', 'forms'] as const
+type ContentKey = (typeof CONTENT_KEYS)[number]
+
+/** 앱용 단어 파일의 한 단어가 DB 에 새로 들어갈 때의 내용 칸 (ensureOxford 와 같은 모양) */
+function contentOf(o: OxWord): Partial<Pick<Word, ContentKey>> {
+  const s = sensesOf(o)
+  return clean({ lemma: o.lemma, pos: o.pos[0], level: o.level, ...extraOf(o), ko: s?.ko ?? '', moreSenses: s?.moreSenses, examples: o.examples ?? [] })
+}
+
+let appWords: Promise<Map<string, OxWord>> | null = null
+/** 앱용 단어 파일 (id → 단어) */
+export function appWordMap(): Promise<Map<string, OxWord>> {
+  appWords ??= import('./oxford.generated.json').then((m) => new Map(((m as unknown as { default: { words: OxWord[] } }).default.words ?? []).map((w) => [w.id, w])))
+  return appWords
+}
+
+/** 백업에 담는 줄인 단어: 앱 파일과 같은 내용 칸은 빼고, 앱 파일엔 있는데 이 단어엔 없는 칸은 _none 에 적는다 */
+export type SlimWord = Partial<Word> & Pick<Word, 'id'> & { _none?: string[] }
+const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b)
+
+/**
+ * 백업 줄이기: 내 진도 칸 + 앱 파일과 다른 내용 칸만 남긴다 (직접 넣은 단어는 통째로).
+ * 단어장에서 고친 뜻, 「단어 넣기」로 더한 문장처럼 내가 바꾼 내용은 앱 파일과 달라서 남는다.
+ */
+export function slimWords(words: Word[], app: Map<string, OxWord>): SlimWord[] {
+  return words.map((w) => {
+    const o = app.get(w.id)
+    if (!o || w.source === 'user') return w
+    const c = contentOf(o) as Record<string, unknown>
+    const out: Record<string, unknown> = {}
+    for (const [k, v] of Object.entries(w)) if (!(CONTENT_KEYS as readonly string[]).includes(k) || !same(v, c[k])) out[k] = v
+    const none = Object.keys(c).filter((k) => !(k in w))
+    if (none.length) out._none = none
+    return out as SlimWord
+  })
+}
+
+/** 백업에서 되돌릴 때: 줄인 단어를 앱 파일 내용으로 다시 채운다 (예전 백업처럼 통째로 든 단어는 그대로) */
+export function hydrateWords(words: SlimWord[], app: Map<string, OxWord>): Word[] {
+  return words.map((w) => {
+    const o = app.get(w.id)
+    if (!o || w.source === 'user') {
+      const { _none: _, ...rest } = w
+      return rest as Word
+    }
+    const merged: Record<string, unknown> = { ...contentOf(o), ...w }
+    for (const k of w._none ?? []) delete merged[k]
+    delete merged._none
+    return merged as unknown as Word
+  })
+}
+
 /**
  * 빌드할 때 만든 Oxford 단어 파일(oxford.generated.json)을 DB 에 넣는다.
  * 이미 있는 단어는 수준·뜻·예문만 고치고 진도(상태·카드)는 그대로 둔다.
+ * 12/9 (D4): 한 단어씩 update 하던 것을 메모리에서 합쳐 bulkPut 한 번으로 (앱을 올린 뒤 첫 실행이 빨라짐).
  */
 const LOADER_REV = 'r5'
 
@@ -142,17 +220,17 @@ export function ensureOxford(): Promise<void> {
     await db.transaction('rw', db.words, db.kv, async () => {
       const existing = new Map((await db.words.bulkGet(data.words.map((w) => w.id))).filter(Boolean).map((w) => [w!.id, w!]))
       const adds: Word[] = []
+      const puts: Word[] = []
       for (const o of data.words) {
         const pos = o.pos[0]
-        const content = o.senses?.length
-          ? { ko: o.senses[0].ko, moreSenses: o.senses.length > 1 ? o.senses.slice(1).map((s) => (s.pos && s.pos !== pos ? s : { ko: s.ko })) : undefined }
-          : null
+        const content = sensesOf(o)
         const ex: Example[] = o.examples ?? []
-        const extra = { sem: o.sem, nn: o.nn, conf: o.conf, quiz: o.quiz, oxList: o.list, posList: o.pos, tags: o.tags ?? [], motion: o.motion, image: o.img ? { src: o.img, kind: 'scene' as const } : undefined, etym: o.etym, family: o.family, irr: o.irr, syn: o.syn, ant: o.ant, synKo: o.synKo, antKo: o.antKo, forms: o.irr ? o.irr.forms.flatMap((f) => f.split('/')) : undefined }
+        const extra = extraOf(o)
         const old = existing.get(o.id)
         if (old) {
           const keepUser = old.examples.filter((e) => !ex.some((x) => x.en === e.en))
-          await db.words.update(o.id, {
+          puts.push(clean({
+            ...old,
             level: o.level,
             ...extra,
             source: old.source === 'user' ? 'user' : 'oxford',
@@ -161,7 +239,7 @@ export function ensureOxford(): Promise<void> {
             // 직접 적은 뜻은 덮어쓰지 않는다
             ...(content && !old.userEdited && !(old.source === 'user' && old.ko) ? content : {}),
             examples: content && !old.userEdited ? [...(old.source === 'seed' ? [] : keepUser), ...ex] : old.examples,
-          })
+          }))
         } else {
           adds.push({
             id: o.id,
@@ -179,11 +257,12 @@ export function ensureOxford(): Promise<void> {
           })
         }
       }
+      if (puts.length) await db.words.bulkPut(puts)
       if (adds.length) await db.words.bulkAdd(adds)
       // 시작용 단어 중 Oxford 에 품사만 다르게 들어 있는 것(force#v ↔ force#n)은 아직 안 배웠으면 겹치지 않게 뺀다
       const oxLemmas = new Set(data.words.map((w) => w.lemma))
       const dupSeeds = (await db.words.where('source').equals('seed').toArray()).filter((w) => oxLemmas.has(w.lemma) && w.status === 'new')
-      for (const w of dupSeeds) await db.words.update(w.id, { status: 'suspended' })
+      if (dupSeeds.length) await db.words.bulkPut(dupSeeds.map((w) => ({ ...w, status: 'suspended' as const })))
       await setKV('oxfordVersion', version)
     })
   })()
