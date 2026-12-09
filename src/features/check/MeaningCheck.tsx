@@ -51,7 +51,7 @@ export function pickForCheck(known: Word[], n = 10): Word[] {
 }
 
 /** 뜻 토막 (쉼표로 나뉜 같은 뜻의 말, 괄호 뺌) */
-const koParts = (ko: string) => ko.split(/[,;]/).map((s) => s.replace(/\([^)]*\)/g, '').trim()).filter(Boolean)
+export const koParts = (ko: string) => ko.split(/[,;]/).map((s) => s.replace(/\([^)]*\)/g, '').trim()).filter(Boolean)
 
 /**
  * 4지선다 오답 3개 (12/9 C4-1): 무작위 같은 수준 단어만이면 너무 쉬워 「본 적은 있는데 뜻은 모름」을 못 거른다.

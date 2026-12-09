@@ -11,7 +11,9 @@ import type { Example, Word } from '@/data/types'
 import { cn, shuffle } from '@/lib/utils'
 import { missSpelling } from '@/srs/session'
 import { speaker } from '@/speech/tts'
-import { quizExampleAt } from './WordDetail'
+import { quizExampleAt, senseExamples } from './WordDetail'
+import { koParts } from '@/features/check/MeaningCheck'
+import { KNOWN_STABILITY_DAYS } from '@/data/types'
 
 /*
  * 헷갈리는 철자 구분 (12/7): adapt·adopt, infection·injection 처럼 철자가 비슷한 짝을 문장 빈칸에서 고른다.
@@ -20,6 +22,14 @@ import { quizExampleAt } from './WordDetail'
  * - 고른 뒤 짝 단어들의 뜻을 나란히 보여 준다. 틀리면 그 단어 빈칸(철자) 카드에 「몰랐음」을 남긴다
  */
 const ROUND = 10
+
+/**
+ * 비슷한 뜻 구분 (12/9 C4-3): 뜻이 가까운 단어는 처음 배울 땐 떼어 놓고(pickFrom), 둘 다 자리 잡은 뒤(뜻 카드 안정도 7일
+ * 또는 원래 앎)에 일부러 나란히 놓고 고르게 한다. 재료는 가까운 단어(nn)와 같은 의미 묶음(sem·같은 품사).
+ * 문장 해석을 같이 보여 줘서 뜻이 거의 같은 말끼리도 문맥으로 가를 수 있게 하고, 뜻 토막이 겹치는 말은 보기에서 뺀다.
+ * 채점 없는 연습: 틀려도 카드에 남기지 않는다.
+ */
+export type ConfuseKind = 'spell' | 'meaning'
 
 interface Q {
   word: Word
@@ -30,6 +40,38 @@ interface Q {
   options: { lemma: string; ko: string; ok: boolean }[]
 }
 
+export async function buildMeaningRound(): Promise<Q[]> {
+  const words = await db.words.filter((w) => !!w.ko && (w.status === 'learning' || w.status === 'known')).toArray()
+  const stab = new Map((await db.cards.where('skill').equals('meaning').toArray()).map((c) => [c.wordId, c.fsrs.stability]))
+  const pool = words.filter((w) => w.status === 'known' || (stab.get(w.id) ?? 0) >= KNOWN_STABILITY_DAYS)
+  const byId = new Map(pool.map((w) => [w.id, w]))
+  const bySem = new Map<number, Word[]>()
+  for (const w of pool) if (w.sem !== undefined) (bySem.get(w.sem) ?? bySem.set(w.sem, []).get(w.sem)!).push(w)
+  const out: Q[] = []
+  for (const w of shuffle(pool)) {
+    if (out.length >= ROUND) break
+    // 대표 뜻 예문 중 해석이 있는 것
+    const ex = shuffle(senseExamples(w).map((x) => x.e)).find((e) => !!e.ko)
+    if (!ex) continue
+    const mine = new Set(koParts(w.ko))
+    const near = [...(w.nn ?? []).map((id) => byId.get(id)).filter((x): x is Word => !!x), ...shuffle((bySem.get(w.sem ?? -1) ?? []).filter((x) => x.pos === w.pos))]
+    const others: Word[] = []
+    for (const x of near)
+      if (others.length < 2 && x.id !== w.id && x.lemma !== w.lemma && !others.some((o) => o.id === x.id) && !koParts(x.ko).some((k) => mine.has(k))) others.push(x)
+    if (!others.length) continue
+    const t = targetOf(ex.en, w.lemma)
+    out.push({
+      word: w,
+      ex,
+      before: t.before,
+      after: t.after,
+      answer: t.target,
+      options: shuffle([{ lemma: w.lemma, ko: w.ko, ok: true }, ...others.map((o) => ({ lemma: o.lemma, ko: o.ko, ok: false }))]),
+    })
+  }
+  return out
+}
+
 async function buildRound(): Promise<Q[]> {
   const all = await db.words.filter((w) => !!w.conf?.length && w.status !== 'suspended').toArray()
   const byId = new Map((await db.words.bulkGet([...new Set(all.flatMap((w) => w.conf ?? []))])).filter(Boolean).map((w) => [w!.id, w!]))
@@ -38,8 +80,8 @@ async function buildRound(): Promise<Q[]> {
   const out: Q[] = []
   for (const w of [...mine, ...rest]) {
     if (out.length >= ROUND) break
-    // 빈칸 단어가 기본형 그대로인 문장만 (보기도 기본형이라)
-    const exs = [...(w.quiz ?? []), ...w.examples]
+    // 빈칸 단어가 기본형 그대로인 문장만 (보기도 기본형이라). 예문은 대표 뜻 것만 (12/9 D2)
+    const exs = [...(w.quiz ?? []), ...senseExamples(w).map((x) => x.e)]
     const ex = exs.find((e) => targetOf(e.en, w.lemma).target.toLowerCase() === w.lemma) ?? (exs.length ? quizExampleAt(w, 0) : undefined)
     if (!ex) continue
     const t = targetOf(ex.en, w.lemma)
@@ -58,40 +100,46 @@ async function buildRound(): Promise<Q[]> {
   return out
 }
 
-export function ConfuseScreen({ onExit }: { onExit: () => void }) {
+export function ConfuseScreen({ onExit, kind = 'spell' }: { onExit: () => void; kind?: ConfuseKind }) {
   const [qs, setQs] = useState<Q[] | null>(null)
   const [i, setI] = useState(0)
   const [picked, setPicked] = useState<string | null>(null)
   const [score, setScore] = useState(0)
+  const meaning = kind === 'meaning'
+  const title = meaning ? '비슷한 뜻' : '헷갈리는 철자'
 
   const start = () => {
     setQs(null)
     setI(0)
     setPicked(null)
     setScore(0)
-    void buildRound().then(setQs)
+    void (meaning ? buildMeaningRound() : buildRound()).then(setQs)
   }
-  useEffect(start, [])
+  useEffect(start, []) // eslint-disable-line react-hooks/exhaustive-deps
 
   if (!qs) return <p className="p-8 text-center text-muted-foreground">짝을 고르는 중…</p>
   if (!qs.length)
     return (
       <div className="flex min-h-full flex-col">
-        <TopBar title="헷갈리는 철자" onBack={onExit} />
-        <p className="p-8 text-center text-muted-foreground">연습할 짝이 아직 없어요.</p>
+        <TopBar title={title} onBack={onExit} />
+        <p className="p-8 text-left text-muted-foreground">
+          {meaning ? lines('연습할 짝이 아직 없어요. 뜻을 일주일 넘게 기억하는 단어가 늘면 뜻이 가까운 짝끼리 나와요.') : '연습할 짝이 아직 없어요.'}
+        </p>
       </div>
     )
 
   if (i >= qs.length)
     return (
       <div className="flex min-h-full flex-col">
-        <TopBar title="헷갈리는 철자" onBack={onExit} />
+        <TopBar title={title} onBack={onExit} />
         <div className="flex flex-1 flex-col items-center justify-center gap-4 px-6 text-center">
           <Emoji name={score >= qs.length * 0.8 ? 'trophy' : 'light-bulb'} className="size-20" />
           <p className="text-2xl font-bold">
             {qs.length}개 중 {score}개 맞았어요
           </p>
-          <p className="text-sm text-muted-foreground">{lines('틀린 단어는 빈칸 카드로 철자를 한 번 더 연습해요.')}</p>
+          <p className="text-sm text-muted-foreground">
+            {lines(meaning ? '뜻이 가까운 단어는 나란히 견줘 볼수록 또렷해져요. 채점에는 안 들어가요.' : '틀린 단어는 빈칸 카드로 철자를 한 번 더 연습해요.')}
+          </p>
         </div>
         <div className="action-bar flex flex-col gap-2">
           <Button size="lg" onClick={start}>
@@ -110,16 +158,18 @@ export function ConfuseScreen({ onExit }: { onExit: () => void }) {
     setPicked(o.lemma)
     navigator.vibrate?.(o.ok ? 12 : [20, 40, 20])
     if (o.ok) setScore((s) => s + 1)
-    else void missSpelling(q.word.id, o.lemma, new Date(), { fmt: 'confuse' })
+    // 철자 구분에서 틀리면 빈칸 카드에 남긴다. 비슷한 뜻은 채점 없는 연습
+    else if (!meaning) void missSpelling(q.word.id, o.lemma, new Date(), { fmt: 'confuse' })
     void speaker.speak(q.word.lemma)
   }
 
   return (
     <div className="flex min-h-full flex-col">
-      <TopBar title="헷갈리는 철자" onBack={onExit} right={<span className="pr-3 text-sm text-muted-foreground tabular-nums">{i + 1} / {qs.length}</span>} />
+      <TopBar title={title} onBack={onExit} right={<span className="pr-3 text-sm text-muted-foreground tabular-nums">{i + 1} / {qs.length}</span>} />
       <div className="flex flex-1 flex-col gap-5 px-4 pt-2">
-        {i === 0 && !picked && <KiwiStage count={1} mood="joy" height={80} say="🔍 비슷해 보여도 뜻이 달라요" className="-mb-2 w-full" />}
-        <span className="text-sm text-muted-foreground">빈칸에 맞는 단어를 고르세요</span>
+        {i === 0 && !picked && <KiwiStage count={1} mood="joy" height={80} say={meaning ? '🔍 뜻이 비슷해도 쓰임이 달라요' : '🔍 비슷해 보여도 뜻이 달라요'} className="-mb-2 w-full" />}
+        <span className="text-sm text-muted-foreground">{meaning ? '해석에 맞는 단어를 고르세요' : '빈칸에 맞는 단어를 고르세요'}</span>
+        {meaning && !picked && q.ex.ko && <p className="-mb-2 text-[15px] text-muted-foreground">{q.ex.ko}</p>}
         <p className="font-word text-xl leading-loose">
           {q.before}
           <span className={cn('inline-block min-w-16 border-b-2 border-primary px-1 font-bold', picked && (q.options.find((o) => o.lemma === picked)?.ok ? 'text-success' : 'text-danger'))}>

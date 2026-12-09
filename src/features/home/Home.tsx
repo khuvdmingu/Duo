@@ -46,7 +46,7 @@ import { AttendanceSheet, UpdatesSheet, checkAttendance, hasUnseenChanges, type 
 import { nextReading, readingProgress } from '@/features/reading/ReadingScreen'
 import { READINGS, type Reading } from '@/data/readings'
 
-export type Screen = 'home' | 'study' | 'placement' | 'screening' | 'add' | 'settings' | 'stats' | 'words' | 'decisions' | 'rank' | 'listen' | 'reading' | 'guide' | 'confuse' | 'translate' | 'dex' | 'lab'
+export type Screen = 'home' | 'study' | 'placement' | 'screening' | 'add' | 'settings' | 'stats' | 'words' | 'decisions' | 'rank' | 'listen' | 'reading' | 'guide' | 'confuse' | 'confuse-meaning' | 'translate' | 'dex' | 'lab'
 
 interface HomeData {
   s: Settings
@@ -572,6 +572,7 @@ export function Home({ go, onStudy, onQuick }: { go: (s: Screen) => void; onStud
           <QuickButton icon={<Emoji name="memo" className="size-8" />} label="단어 추가" sub={d.mine ? `내 단어 ${d.mine}개` : '모르는 단어 담기'} onClick={() => go('add')} />
           <QuickButton icon={<Emoji name="eyes" className="size-8" />} label="헷갈리는 철자" sub="비슷한 철자 구분하기" onClick={() => go('confuse')} />
           <QuickButton icon={<Emoji name="light-bulb" className="size-8" />} label="해석 연습" sub="문장 뜻 떠올리기" onClick={() => go('translate')} />
+          <QuickButton icon={<Emoji name="brain" className="size-8" />} label="비슷한 뜻" sub="가까운 뜻 구분하기" onClick={() => go('confuse-meaning')} />
         </div>
         {d.picked.known + d.picked.learn > 0 && (
           <button onClick={() => go('decisions')} className="flex items-center gap-3 rounded-lg border bg-card px-4 py-3 text-left active:scale-[0.99]">

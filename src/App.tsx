@@ -109,6 +109,8 @@ export default function App() {
       return <ReadingScreen onExit={home} />
     case 'confuse':
       return <ConfuseScreen onExit={home} />
+    case 'confuse-meaning':
+      return <ConfuseScreen key="meaning" kind="meaning" onExit={home} />
     case 'translate':
       return <TranslateScreen onExit={home} />
     case 'listen':
