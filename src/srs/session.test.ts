@@ -58,29 +58,13 @@ describe('confusable — D5: 같은 어원(family)이면 떼지 않는다', () =
   })
 })
 
-describe('newWordBudget — B2: 하루 50개 설정에서도 과부하 막기가 걸린다', () => {
-  it('밀린 복습이 적으면 남은 새 단어 그대로', () => {
-    expect(newWordBudget(50, 100, 0)).toBe(50)
-    expect(newWordBudget(50, 100, 20)).toBe(30)
-    expect(newWordBudget(50, 200, 0)).toBe(50)
-  })
-  it('새 단어의 4배를 넘으면 절반으로', () => {
-    expect(newWordBudget(50, 201, 0)).toBe(25)
-    expect(newWordBudget(50, 250, 40)).toBe(10)
-  })
-  it('6배를 넘으면 쉰다 — 하루 상한(300장)으로 자르기 전 장수를 넘겨야 걸린다', () => {
-    expect(newWordBudget(50, 301, 0)).toBe(0)
-    expect(newWordBudget(50, 900, 0)).toBe(0)
-  })
-  it('이미 다 했으면 0', () => {
-    expect(newWordBudget(50, 0, 60)).toBe(0)
-  })
-})
-
 describe('newWordBudget — C1: 시간으로 재기', () => {
   const pace = { reviewSec: 10, newWordSec: 25, availMin: 45, doneToday: 0 }
   it('복습이 적으면 하루 목표 그대로 (늘리지는 않는다)', () => {
     expect(newWordBudget(50, 60, 0, pace)).toBe(50)
+  })
+  it('이미 다 했으면 0', () => {
+    expect(newWordBudget(50, 0, 60, { ...pace, doneToday: 60 })).toBe(0)
   })
   it('복습 시간을 빼고 남은 시간만큼: 45분 − 200장×10초 = 700초 → 새 단어 28개', () => {
     expect(newWordBudget(50, 200, 0, pace)).toBe(28)

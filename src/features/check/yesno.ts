@@ -68,6 +68,9 @@ export async function buildPlacement(): Promise<YesNoItem[]> {
   return shuffle([...items, ...pickPseudo(Math.max(30, Math.round(items.length * 0.5)))])
 }
 
+/** 뜻 확인이 이보다 적으면 뜻 보정을 하지 않는다 (12/10 F7: 한 문제만 풀고 저장하면 모든 수준이 0.45배가 되던 것) */
+export const MEANING_CHECK_MIN = 5
+
 /**
  * 뜻 확인 비율: 안다고 한 단어 중 뜻까지 맞힌 비율. 수준마다 2개 넘게 물었으면 그 수준 비율, 아니면 전체 비율.
  * 표본이 작아 한두 개에 크게 흔들리지 않게 조금 누그러뜨린다 ((맞힘+1)/(물음+1.2))
@@ -78,14 +81,15 @@ function meaningRate(checks: MeaningCheckResult[], lv?: Level): number {
   return mine.length >= 2 ? pick(mine) : pick(checks)
 }
 
-export async function scorePlacement(answers: YesNoAnswer[], checks: MeaningCheckResult[] = []): Promise<PlacementResult> {
+/** partial: 중간에 저장하고 나간 재기 — 표본이 적어 흔들리니 지난 빠른 거르기를 저절로 되돌리지 않는다 (12/10 F7) */
+export async function scorePlacement(answers: YesNoAnswer[], checks: MeaningCheckResult[] = [], opts: { partial?: boolean } = {}): Promise<PlacementResult> {
   const f = falseAlarmRate(answers)
   const levels: Partial<Record<Level, number>> = {}
   for (const lv of LEVELS) {
     const real = answers.filter((a) => a.item.real && a.item.word?.level === lv)
     if (!real.length) continue
     // 알아보기(안다) 비율에 뜻 확인 비율을 곱한다 — 「본 적은 있는데 뜻은 모름」을 빼려고
-    levels[lv] = xlexRate(real.filter((a) => a.yes).length / real.length, f) * (checks.length ? meaningRate(checks, lv) : 1)
+    levels[lv] = xlexRate(real.filter((a) => a.yes).length / real.length, f) * (checks.length >= MEANING_CHECK_MIN ? meaningRate(checks, lv) : 1)
   }
   const present = LEVELS.filter((l) => levels[l] !== undefined)
   const startLevel = present.find((l) => (levels[l] ?? 0) < 0.85) ?? present[present.length - 1] ?? 'B2'
@@ -104,11 +108,14 @@ export async function scorePlacement(answers: YesNoAnswer[], checks: MeaningChec
     falseAlarm: f,
     startLevel,
     estimatedWords,
-    ...(checks.length ? { meaningCheck: { asked: checks.length, correct: checks.filter((c) => c.ok).length } } : {}),
+    ...(checks.length >= MEANING_CHECK_MIN ? { meaningCheck: { asked: checks.length, correct: checks.filter((c) => c.ok).length } } : {}),
+    ...(opts.partial ? { partial: true } : {}),
   }
   // 지난 빠른 거르기와 견주기: 이번에 수준이 낮아졌으면 그때 한꺼번에 뺀(아직 확인 안 한) 단어를 다시 거르기로 (12/8)
-  const reverted = await reconcileBatches(result)
-  if (reverted.length) result.reverted = reverted
+  if (!opts.partial) {
+    const reverted = await reconcileBatches(result)
+    if (reverted.length) result.reverted = reverted
+  }
   const history = await getKV<PlacementResult[]>('placements', [])
   await setKV('placements', [...history, result])
   return result
@@ -405,32 +412,3 @@ export interface ScreeningResult {
   session?: SessionStats
 }
 
-/**
- * "안다"고 답한 단어는 '아는 단어'로 빼고, 며칠 뒤 뜻 카드로 한 번 검증한다.
- * 가짜 단어를 10% 넘게 안다고 했으면 믿기 어려우니 내일 바로 검증한다.
- */
-export async function applyScreening(answers: YesNoAnswer[], checks: MeaningCheckResult[] = []): Promise<ScreeningResult> {
-  const f = falseAlarmRate(answers)
-  const failed = new Set(checks.filter((c) => !c.ok).map((c) => c.wordId))
-  // 뜻 확인을 70% 못 넘었으면 나머지 「안다」도 믿기 어려우니 내일 바로 확인
-  const okRate = checks.length ? (checks.length - failed.size) / checks.length : 1
-  // 뜻을 뒤집어 보고 맞았다고 한 단어는 믿을 만하니 일주일 뒤에 확인
-  const selfGraded = answers.length > 0 && answers.every((a) => a.item.real)
-  const checkInDays = f > 0.1 || okRate < 0.7 ? 1 : selfGraded ? 7 : 3
-  const yes = answers.filter((a) => a.item.real && a.yes && a.item.word)
-  for (const a of yes) {
-    if (failed.has(a.item.word!.id)) {
-      // 뜻을 몰랐던 단어: 아는 단어로 빼지 않고, 다음 학습에서 새 단어로 가장 먼저
-      await db.words.update(a.item.word!.id, { priority: -Date.now() })
-      continue
-    }
-    await introduceWord(a.item.word!, { asKnown: true, checkInDays, via: 'check' })
-  }
-  return {
-    known: yes.length - failed.size,
-    unknown: answers.filter((a) => a.item.real && !a.yes).length,
-    falseAlarm: f,
-    checkInDays,
-    ...(checks.length ? { missed: failed.size, asked: checks.length } : {}),
-  }
-}

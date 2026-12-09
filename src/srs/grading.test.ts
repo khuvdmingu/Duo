@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { easyCheck, gradeSelf, gradeTyped } from './grading'
+import { easyCheck, gradeSelf, gradeTyped, recallCalibration } from './grading'
 import { Rating } from './scheduler'
 
 describe('gradeSelf (뜻 카드 스스로 채점)', () => {
@@ -62,5 +62,31 @@ describe('gradeTyped (철자·듣기 자동 채점)', () => {
     expect(gradeTyped('spelling', true, 3000)).toBe(Rating.Easy)
     expect(gradeTyped('spelling', true, 8000)).toBe(Rating.Good)
     expect(gradeTyped('spelling', true, 13000)).toBe(Rating.Hard)
+  })
+})
+
+describe('recallCalibration — 예측 기억률 대 실제 (12/10 M2)', () => {
+  const H = 3_600_000
+  const l = (cardId: string, at: number, r: number | undefined, correct: boolean, hint = false) => ({ cardId, skill: 'meaning' as const, at, r, correct, hint })
+  it('같은 판에서 몇 분 뒤 다시 본 답은 안 센다', () => {
+    const logs = [
+      l('a|meaning', 0, undefined, true), // 첫 답
+      l('a|meaning', 48 * H, 0.82, false), // 이틀 뒤 복습: 틀림 → 센다
+      l('a|meaning', 48 * H + 10 * 60_000, 0.99, true), // 10분 뒤 다시 → 안 센다
+      l('b|meaning', 0, undefined, true),
+      l('b|meaning', 30 * H, 0.95, true, true), // 힌트 → 안 센다
+    ]
+    const c = recallCalibration(logs)
+    expect(c.answers).toHaveLength(1)
+    expect(c.answers[0].r).toBe(0.82)
+    expect(c.bands.find((b) => b.label === '0.8~0.9')).toMatchObject({ n: 1, actual: 0 })
+    expect(c.bands.find((b) => b.label === '0.9 위')!.n).toBe(0)
+  })
+  it('앞 답은 넓은 기록에서 찾는다 (최근 기록 밖의 앞 답)', () => {
+    const before = l('a|meaning', 0, undefined, true)
+    const now = l('a|meaning', 20 * H, 0.9, true)
+    expect(recallCalibration([now], [before, now]).answers).toHaveLength(1)
+    const soon = l('a|meaning', 1 * H, 0.97, true)
+    expect(recallCalibration([soon], [before, soon]).answers).toHaveLength(0)
   })
 })

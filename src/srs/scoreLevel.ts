@@ -136,7 +136,8 @@ export const FAST_PASS = 0.9
 export function fastVerdict(asked: number, ok: number, extended: boolean): 'pass' | 'more' | 'fail' {
   const miss = asked - ok
   if (asked < 15 || miss > FAST_MAX_MISS) return 'fail'
-  if (extended) return 'pass'
+  // 더 물었으면 10개를 다 답해야 통과 (12/10 F2: 하나만 더 답하고 나가면 통과되던 것)
+  if (extended) return asked >= FAST_SAMPLE + FAST_MORE ? 'pass' : 'fail'
   return miss === 0 ? 'pass' : 'more'
 }
 

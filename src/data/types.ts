@@ -341,4 +341,6 @@ export interface PlacementResult {
   estimatedWords: number | null
   /** 뜻 확인: 안다고 한 단어 중 뜻까지 맞힌 수 (이 비율만큼 수준별 점수를 낮췄다) */
   meaningCheck?: { asked: number; correct: number }
+  /** 중간에 저장하고 나간 재기 (이걸로는 빠른 거르기를 되돌리지 않는다, 12/10) */
+  partial?: boolean
 }

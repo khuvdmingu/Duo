@@ -15,6 +15,11 @@ describe('fastVerdict — C3: 순차 표본', () => {
     expect(fastVerdict(30, 28, true)).toBe('pass')
     expect(fastVerdict(30, 27, true)).toBe('fail')
   })
+  it('더 묻는 10개를 다 답하지 않고 나가면 통과 못 함 (12/10 F2)', () => {
+    for (let asked = 21; asked < 30; asked++) expect(fastVerdict(asked, asked - 1, true)).toBe('fail')
+    expect(fastVerdict(21, 19, true)).toBe('fail')
+    expect(fastVerdict(31, 29, true)).toBe('pass')
+  })
   it('15개 밑으로 답했으면 통과 못 함', () => expect(fastVerdict(12, 12, false)).toBe('fail'))
   it('실제로 80% 아는 수준이 통과할 확률: 예전 21% → 약 4%', () => {
     const C = (n: number, k: number) => {

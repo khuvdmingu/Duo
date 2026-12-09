@@ -1,0 +1,62 @@
+import 'fake-indexeddb/auto'
+import { beforeEach, describe, expect, it } from 'vitest'
+import { db } from '@/db/db'
+import { word } from '@/srs/testkit'
+import type { Level, Word } from '@/data/types'
+import type { MeaningCheckResult } from './MeaningCheck'
+import { MEANING_CHECK_MIN, scorePlacement, type YesNoAnswer } from './yesno'
+
+/* 어휘량 재기 점수 (12/10 F7): 뜻 확인 한두 개로 모든 수준이 깎이지 않게 · 중간에 저장한 재기로는 빠른 거르기를 되돌리지 않게 */
+
+const LV: Level[] = ['A1', 'A2', 'B1', 'B2', 'C1']
+const words: Word[] = LV.flatMap((level) => Array.from({ length: 12 }, (_, i) => word({ id: `${level}w${i}#n`, lemma: `${level.toLowerCase()}word${i}`, level })))
+/** 수준마다 앞의 k개를 「안다」 */
+const answers = (k: Partial<Record<Level, number>>): YesNoAnswer[] => [
+  ...words.map((w, i) => ({ item: { text: w.lemma, real: true, word: w }, yes: i % 12 < (k[w.level as Level] ?? 12), ms: 900 })),
+  ...Array.from({ length: 30 }, (_, i) => ({ item: { text: `zorbel${i}`, real: false }, yes: false, ms: 900 })),
+]
+const check = (ok: boolean, level: Level = 'A1', i = 0): MeaningCheckResult => ({ wordId: `${level}w${i}#n`, level, ok })
+
+beforeEach(async () => {
+  await Promise.all([db.words.clear(), db.cards.clear(), db.kv.clear(), db.batches.clear()])
+  await db.words.bulkPut(words)
+})
+
+describe('scorePlacement — 뜻 확인 보정', () => {
+  it(`뜻 확인이 ${MEANING_CHECK_MIN}개 밑이면 하나 틀려도 수준값을 깎지 않는다`, async () => {
+    const r = await scorePlacement(answers({}), [check(false)])
+    for (const lv of LV) expect(r.levels[lv]).toBe(1)
+    expect(r.meaningCheck).toBeUndefined()
+    expect(r.startLevel).toBe('C1')
+  })
+  it(`${MEANING_CHECK_MIN}개 넘게 확인했으면 예전처럼 보정한다`, async () => {
+    const checks = [check(false, 'A1', 0), ...LV.map((lv) => check(true, lv, 1))]
+    const r = await scorePlacement(answers({}), checks)
+    expect(r.meaningCheck).toEqual({ asked: 6, correct: 5 })
+    expect(r.levels.B2!).toBeLessThan(1)
+  })
+})
+
+describe('scorePlacement — 중간에 저장한 재기', () => {
+  const applied = async () => {
+    await db.batches.put({ id: 'fb-1-A1', at: 1, level: 'A1', source: 'placement', sourceLabel: '어휘량 재기', asked: 20, ok: 20, passed: true, words: 3, state: 'applied' })
+    await db.words.bulkPut(
+      Array.from({ length: 3 }, (_, i) => word({ id: `bulkA1w${i}#n`, lemma: `bulka${i}`, level: 'A1', status: 'known', decision: { kind: 'known', at: 1, via: 'check' }, screened: { at: 1, ok: true, bulk: 'fb-1-A1' } })),
+    )
+  }
+  it('A1 이 낮게 나와도 중간에 저장한 재기면 빠른 거르기를 되돌리지 않는다', async () => {
+    await applied()
+    const r = await scorePlacement(answers({ A1: 6 }).slice(0, 40), [], { partial: true })
+    expect(r.levels.A1!).toBeLessThan(0.75)
+    expect(r.partial).toBe(true)
+    expect(r.reverted).toBeUndefined()
+    expect((await db.batches.get('fb-1-A1'))?.state).toBe('applied')
+    expect((await db.words.get('bulkA1w0#n'))?.status).toBe('known')
+  })
+  it('끝까지 한 재기면 예전처럼 되돌린다', async () => {
+    await applied()
+    const r = await scorePlacement(answers({ A1: 6 }))
+    expect(r.reverted?.[0]).toMatchObject({ level: 'A1', words: 3 })
+    expect((await db.batches.get('fb-1-A1'))?.state).toBe('reverted')
+  })
+})

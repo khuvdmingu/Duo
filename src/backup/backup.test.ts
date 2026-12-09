@@ -7,7 +7,7 @@ import type { CardRow, FilterBatch, LogRow, Word } from '@/data/types'
  * 백업 왕복 + 폰 기록 옮기기 시험 (12/9 B3). 브라우저 대신 fake-indexeddb 로 진짜 Dexie 를 돌린다.
  * 웹 자동 백업(별도 IndexedDB duo-vocab-backups)을 쓰도록 Capacitor 는 「웹」으로 흉내 낸다.
  */
-vi.mock('@capacitor/core', () => ({ Capacitor: { isNativePlatform: () => false } }))
+vi.mock('@capacitor/core', () => ({ Capacitor: { isNativePlatform: () => false }, registerPlugin: () => ({}) }))
 vi.mock('@capacitor/filesystem', () => ({ Directory: {}, Encoding: {}, Filesystem: {} }))
 vi.mock('@capacitor/share', () => ({ Share: {} }))
 
@@ -188,6 +188,47 @@ describe('Dexie v3 → v4: 자동 백업을 먼저 하고 「원래 앎」 확�
     // 빠진 단어가 없으면 0
     expect(await restore(validate(JSON.parse(JSON.stringify(await snapshot()))))).toEqual({ dropped: 0 })
   })
+
+  it('지금 상태를 먼저 백업하지 못하면 아무것도 지우지 않고 멈춘다 (12/10 K4)', async () => {
+    const file = validate(JSON.parse(JSON.stringify(await snapshot())))
+    await db.words.update('bread#n', { status: 'learning' })
+    const logs = await db.logs.count()
+    // 백업 파일을 글로 바꾸는 순간 실패하게 (저장 공간이 없을 때처럼)
+    const orig = JSON.stringify
+    const spy = vi.spyOn(JSON, 'stringify').mockImplementation(((v: unknown, ...rest: never[]) => {
+      if (v && typeof v === 'object' && 'app' in v && 'logs' in v) throw new Error('저장 공간 없음')
+      return orig(v, ...rest)
+    }) as typeof JSON.stringify)
+    try {
+      await expect(restore(file)).rejects.toThrow('복원을 멈췄어요')
+    } finally {
+      spy.mockRestore()
+    }
+    expect((await db.words.get('bread#n'))!.status).toBe('learning')
+    expect(await db.logs.count()).toBe(logs)
+    await restore(file)
+    expect((await db.words.get('bread#n'))!.status).not.toBe('learning')
+  })
+})
+
+describe('backupsToPrune — 폰 자동 백업 정리 (12/10 K5)', () => {
+  it('날마다 백업은 14개, 직전 백업은 종류와 상관없이 최근 5개만 남긴다', async () => {
+    const { backupsToPrune } = await import('./backup')
+    const autos = Array.from({ length: 16 }, (_, i) => `duo-auto-2026-12-${String(i + 1).padStart(2, '0')}.json`)
+    const befores = [
+      'duo-before-migrate-2026-12-01-0900.json',
+      'duo-before-restore-2026-12-02-0900.json',
+      'duo-before-reset-2026-12-03-0900.json',
+      'duo-before-migrate-2026-12-04-0900.json',
+      'duo-before-restore-2026-12-05-0900.json',
+      'duo-before-restore-2026-12-05-2100.json',
+      'duo-before-migrate-2026-12-06-0900.json',
+    ]
+    const gone = backupsToPrune([...autos, ...befores, 'my-export.json'])
+    expect(gone.filter((n) => n.startsWith('duo-auto-'))).toEqual(['duo-auto-2026-12-02.json', 'duo-auto-2026-12-01.json'])
+    expect(gone.filter((n) => n.startsWith('duo-before-')).sort()).toEqual(['duo-before-migrate-2026-12-01-0900.json', 'duo-before-restore-2026-12-02-0900.json'])
+    expect(gone).not.toContain('my-export.json')
+  })
 })
 
 describe('applyReview: 확인을 맞히면 졸업, 철자·듣기는 「원래 앎」인 동안 안 연다', () => {
@@ -237,6 +278,8 @@ describe('applyReview: 확인을 맞히면 졸업, 철자·듣기는 「원래 �
       card = out.card
       opened = out.unlockedNow
       expect(out.pausedSkills).toBe(false)
+      // 맞힌 답에는 「자꾸 도망가는 단어」 상자를 안 띄운다 (12/10)
+      expect(out.leech).toBe(false)
     }
     expect(opened).toBe(true)
     expect((await db.cards.get('fragile#adj|spelling'))!.unlocked).toBe(1)

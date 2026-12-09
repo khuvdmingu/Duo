@@ -194,6 +194,8 @@ export async function computeRank(): Promise<Rank> {
     return (ok + 9) / (n + 10)
   }
 
+  // 근거 없을 때의 값: 실력 모델 → 어휘량 재기 → 예전 시험 점수 → 0
+  const prior = (w: Word) => (model.ready ? knowProb(model, w) : (last?.levels[w.level as Level] ?? scoreRates?.[w.level as Level] ?? 0))
   const learnt = (w: Word) => w.decision?.kind === 'learn' || (w.status === 'learning' && !w.decision)
   let est = 0
   let varSum = 0
@@ -205,11 +207,15 @@ export async function computeRank(): Promise<Rank> {
     if (c && c.fsrs.reps > 0) {
       p = recall(c.fsrs)
       if (learnt(w)) learnedOnly += p
-    } else if (w.status === 'known') p = passRate(w.level!)
+    } else if (w.status === 'known') {
+      // 확인 전 「알아요」: 「안다」는 답은 아는 쪽 증거라 안 건드렸을 때보다 내려가면 안 된다 (12/10 M4).
+      // 통과율은 「알아요」 단어 전체 평균이라 쉬운 단어(A1 0.97)를 0.9 로 깎았다
+      p = Math.max(prior(w), passRate(w.level!))
+    }
     else if (learnt(w) || w.screened?.ok === false) p = UNKNOWN_P
     if (p === null) {
       // 근거 없는 단어: 실력 모델 → 어휘량 재기 → 0 (아는 단어만 센다)
-      p = model.ready ? knowProb(model, w) : (last?.levels[w.level as Level] ?? scoreRates?.[w.level as Level] ?? 0)
+      p = prior(w)
       const x = noEv.get(w.level!) ?? { n: 0, p: 0 }
       x.n++
       x.p += p

@@ -6,7 +6,7 @@ import { computeRank } from '@/srs/rank'
 import { addDays, dayKey, getDays, streakOf } from '@/srs/streak'
 import { slotOfTime } from '@/lib/slots'
 import { startOfToday } from '@/lib/utils'
-import { easyCheck } from '@/srs/grading'
+import { easyCheck, recallCalibration } from '@/srs/grading'
 import { lastGoalForecast } from '@/srs/forecast'
 
 /*
@@ -116,15 +116,19 @@ export async function buildStudyReport(): Promise<string> {
   const ec = easyCheck(logs.filter((l) => l.at >= now - 90 * 86_400_000))
   if (ec.easy.n || ec.good.n)
     L.push(`- 뜻 카드 다음 복습 정답률: 「쉬움(바로 앎)」 뒤 ${ec.easy.n ? pct(ec.easy.acc * ec.easy.n, ec.easy.n) : '–'} (${ec.easy.n}번) · 「알았음」 뒤 ${ec.good.n ? pct(ec.good.acc * ec.good.n, ec.good.n) : '–'} (${ec.good.n}번) — 목표 90%${ec.strict ? ' → 「바로 앎」 판정을 조이는 중(첫 두 번은 Good, 그 뒤 1.5초 안만 Easy)' : ''}`)
-  // 카드 종류별 목표 기억률 대 실제 (12/9 D6: 답하기 직전 예측 기억률 r 이 있는 답만)
-  const withR = recent.filter((l) => typeof l.r === 'number' && !l.hint)
+  // 카드 종류별 목표 기억률 대 실제 (12/9 D6: 답하기 직전 예측 기억률 r 이 있는 답만).
+  // 12/10 M2: 같은 카드의 앞 답에서 12시간 넘게 지난 답만 (같은 판 다시 보기 빼기) + 예측 구간별
+  const cal = recallCalibration(recent, logs)
+  const withR = cal.answers
   const vsTarget = CARD_KINDS.map((k) => {
     const xs = withR.filter((l) => l.skill === k)
     if (xs.length < 10) return null
     const pred = xs.reduce((a, l) => a + l.r!, 0) / xs.length
     return `${SKILL_KO[k]} 예측 ${Math.round(pred * 100)}% · 실제 ${pct(xs.filter((l) => l.correct).length, xs.length)} (${xs.length}번)`
   }).filter(Boolean)
-  if (vsTarget.length) L.push(`- 예측 기억률 대 실제(복습 카드): ${vsTarget.join(' · ')}`)
+  if (vsTarget.length) L.push(`- 예측 기억률 대 실제(다른 날 복습만): ${vsTarget.join(' · ')}`)
+  const bands = cal.bands.filter((b) => b.n >= 10).map((b) => `예측 ${b.label}: 예측 ${Math.round(b.pred * 100)}% · 실제 ${Math.round(b.actual * 100)}% (${b.n}번)`)
+  if (bands.length) L.push(`- 예측 구간별: ${bands.join(' · ')}`)
   L.push('')
 
   // ---- 공부 주기 (FSRS) ----

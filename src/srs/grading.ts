@@ -66,6 +66,41 @@ export function easyCheck(logs: Pick<LogRow, 'cardId' | 'skill' | 'at' | 'rating
   return { easy, good: f(tally[Rating.Good]), strict: easy.n >= EASY_MIN_N && easy.acc < EASY_MIN_ACC }
 }
 
+/** 예측 기억률 구간 */
+export const RECALL_BANDS: { label: string; lo: number; hi: number }[] = [
+  { label: '0.8 밑', lo: 0, hi: 0.8 },
+  { label: '0.8~0.9', lo: 0.8, hi: 0.9 },
+  { label: '0.9 위', lo: 0.9, hi: Infinity },
+]
+
+/**
+ * 예측 기억률 대 실제 (12/10 M2): 답하기 직전 예측(r)이 있는 답 중 같은 카드의 앞 답에서 12시간 넘게 지난 것만, 힌트 없이.
+ * 같은 판에서 몇 분 뒤 다시 본 답은 예측도 실제도 100% 가까이라 섞이면 둘 다 그쪽으로 끌린다.
+ * all 은 앞 답을 찾을 전체 기록 (recent 보다 넓어도 된다).
+ */
+export function recallCalibration(
+  recent: Pick<LogRow, 'cardId' | 'skill' | 'at' | 'correct' | 'r' | 'hint'>[],
+  all: Pick<LogRow, 'cardId' | 'at'>[] = recent,
+): { answers: typeof recent; bands: { label: string; n: number; pred: number; actual: number }[] } {
+  const times = new Map<string, number[]>()
+  for (const l of all) (times.get(l.cardId) ?? times.set(l.cardId, []).get(l.cardId)!).push(l.at)
+  for (const t of times.values()) t.sort((a, b) => a - b)
+  const prevAt = (l: { cardId: string; at: number }) => {
+    let p = -Infinity
+    for (const x of times.get(l.cardId) ?? []) {
+      if (x >= l.at) break
+      p = x
+    }
+    return p
+  }
+  const answers = recent.filter((l) => typeof l.r === 'number' && !l.hint && l.at - prevAt(l) > 12 * 3_600_000)
+  const bands = RECALL_BANDS.map(({ label, lo, hi }) => {
+    const xs = answers.filter((l) => l.r! >= lo && l.r! < hi)
+    return { label, n: xs.length, pred: xs.length ? xs.reduce((a, l) => a + l.r!, 0) / xs.length : 0, actual: xs.length ? xs.filter((l) => l.correct).length / xs.length : 0 }
+  })
+  return { answers, bands }
+}
+
 /**
  * 슬라이더 채점: 0~100 "얼마나 잘 떠올렸나". FSRS 는 4단계만 받으므로 구간으로 나눈다.
  * 0~24 몰랐음(Again) · 25~54 겨우(Hard) · 55~84 알았음(Good) · 85~100 바로(Easy)

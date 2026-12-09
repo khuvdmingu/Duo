@@ -7,6 +7,8 @@ import { dailyNewTarget } from './progress'
 import { newWordLevels, studyLevelOfGrade } from './grades'
 import { goalLevels, graduateCard, keepsSkillsLocked } from './graduate'
 import { studyPace, type Pace } from './pace'
+import { applyWidgetAnswers } from './widgetAnswers'
+import { takeWidgetAnswers } from '@/native/widget'
 
 /*
  * 하루 학습 순서 (근거는 README 「학습 방식」 참고)
@@ -24,7 +26,6 @@ import { setLab } from '@/fun/lab'
 export const LEECH_LAPSES = 4 // 이만큼 잊으면 "자꾸 틀리는 단어"
 // 빈칸 문장(철자)·듣기 카드는 뜻이 자리 잡은 뒤 연다: 뜻 카드 안정도 4일 (12/9 C1 사용자 결정, 예전엔 1일 = 한 번 맞힌 다음 날).
 // 모의 실험(scripts/sim-load.mjs)에서 첫 몇 주 하루 시간이 83분 → 70분, 1/31 아는 단어는 69% → 72% (하루 50개·90분)
-const UNLOCK_REPS = 1 // 뜻 카드를 이만큼 맞히고
 export const UNLOCK_STABILITY = 4 // 기억 안정도(일)가 이 이상이면
 export const MAX_REVIEWS = 300
 
@@ -52,31 +53,18 @@ export async function dueTotal(now = Date.now()): Promise<number> {
   return burySiblings(due, seenToday).length
 }
 
-/** 오늘 낼 복습 장수 (하루 상한 MAX_REVIEWS 로 자른 수) */
-export async function dueCount(now = Date.now()): Promise<number> {
-  return Math.min(MAX_REVIEWS, await dueTotal(now))
-}
-
 /**
  * 밀린 복습량에 따른 새 단어 수. due 는 하루 상한으로 자르기 전 장수를 넘긴다(dueTotal).
- * - pace 가 있으면 시간으로 잰다 (12/9 C1): 오늘 복습(한 것 + 남은 것)에 드는 시간을 하루 공부 시간에서 빼고,
- *   남는 시간에 들어가는 만큼만 새 단어 (srs/pace.ts). 하루 목표보다 늘리지는 않는다.
- * - pace 가 없으면 장수로: 복습이 하루 새 단어의 4배를 넘으면 절반, 6배를 넘으면 쉰다 (12/9 B2 임시 처방.
- *   예전 문턱 10배·15배는 하루 50개면 500·750장이라 300장에서 자른 수로는 절대 안 걸렸다)
+ * 시간으로 잰다 (12/9 C1): 오늘 복습(한 것 + 남은 것)에 드는 시간을 하루 공부 시간에서 빼고,
+ * 남는 시간에 들어가는 만큼만 새 단어 (srs/pace.ts). 하루 목표보다 늘리지는 않는다.
+ * (12/9 B2 의 장수 문턱 갈래 — 복습이 새 단어의 4배·6배를 넘으면 절반·쉼 — 는 부르는 곳이 모두 pace 를 넘겨 12/10 S5 에서 뺐다)
  */
-export const OVERLOAD_HALF = 4
-export const OVERLOAD_STOP = 6
-export function newWordBudget(dailyNew: number, due: number, already: number, pace?: Pick<Pace, 'reviewSec' | 'newWordSec' | 'availMin' | 'doneToday'>): number {
+export function newWordBudget(dailyNew: number, due: number, already: number, pace: Pick<Pace, 'reviewSec' | 'newWordSec' | 'availMin' | 'doneToday'>): number {
   const left = Math.max(0, dailyNew - already)
-  if (pace) {
-    const reviews = Math.max(0, pace.doneToday - already) + Math.min(due, MAX_REVIEWS)
-    const room = pace.availMin * 60 - reviews * pace.reviewSec
-    const allowedToday = Math.floor(room / pace.newWordSec)
-    return Math.max(0, Math.min(left, allowedToday - already))
-  }
-  if (due > dailyNew * OVERLOAD_STOP) return 0
-  if (due > dailyNew * OVERLOAD_HALF) return Math.min(left, Math.ceil(dailyNew / 2))
-  return left
+  const reviews = Math.max(0, pace.doneToday - already) + Math.min(due, MAX_REVIEWS)
+  const room = pace.availMin * 60 - reviews * pace.reviewSec
+  const allowedToday = Math.floor(room / pace.newWordSec)
+  return Math.max(0, Math.min(left, allowedToday - already))
 }
 
 /**
@@ -230,6 +218,8 @@ export function meaningFirst(cards: CardRow[]): CardRow[] {
 }
 
 export async function buildQueue(now = Date.now(), opts: { newCount?: number; limit?: number } = {}): Promise<QueueItem[]> {
+  // 위젯에서 「몰랐어」 고른 단어를 먼저 앞으로 (12/10 Q5: 위젯 단추로 바로 학습에 들어오면 홈을 안 거쳐 빠지던 것)
+  await applyWidgetAnswers(await takeWidgetAnswers())
   const settings = await getSettings()
   const seenToday = new Set((await db.logs.where('at').aboveOrEqual(startOfToday()).toArray()).map((l) => l.wordId))
   const allDue = await db.cards.where('due').belowOrEqual(now).and((c) => c.unlocked === 1).sortBy('due')
@@ -320,16 +310,6 @@ export function spreadTopics(words: Word[]): Word[] {
     out.push(left.splice(i, 1)[0])
   }
   return out
-}
-
-/** 배열을 무작위로 섞는다 (떠올리기 순서) */
-export function shuffle<T>(xs: T[]): T[] {
-  const a = [...xs]
-  for (let i = a.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1))
-    ;[a[i], a[j]] = [a[j], a[i]]
-  }
-  return a
 }
 
 /**
@@ -442,7 +422,7 @@ export async function applyReview(
     }
     // 철자·듣기 카드 열기 — 「원래 앎」 단어는 열지 않는다 (12/9 B3 사용자 결정). 확인에서 틀려 배우는 단어가 되면 그 뒤에 연다.
     // 목표 수준 외래어는 「원래 앎」이어도 연다 (12/9 사용자 결정, 확인을 맞혀 졸업하면 안정도 33일이라 바로 열림)
-    if (card.skill === 'meaning' && !keepsSkillsLocked(w, goal) && next.fsrs.reps >= UNLOCK_REPS && next.fsrs.stability >= UNLOCK_STABILITY) {
+    if (card.skill === 'meaning' && !keepsSkillsLocked(w, goal) && next.fsrs.stability >= UNLOCK_STABILITY) {
       const locked = await db.cards.where('wordId').equals(card.wordId).and((c) => c.unlocked === 0).toArray()
       if (locked.length) {
         // 잠금을 푼 카드는 내일부터 낸다 (오늘 뜻 카드를 봤으니 형제 카드는 미룸)
@@ -463,7 +443,8 @@ export async function applyReview(
   })
 
   const soon = next.due - now.getTime() <= 20 * 60_000
-  return { card: next, againAt: soon ? next.due : null, unlockedNow, leech: next.fsrs.lapses >= LEECH_LAPSES, pausedSkills }
+  // 「자꾸 도망가는 단어」 상자는 틀린 답일 때만 (12/10: 맞힌 답에도 매번 뜨던 것)
+  return { card: next, againAt: soon ? next.due : null, unlockedNow, leech: grade === Rating.Again && next.fsrs.lapses >= LEECH_LAPSES, pausedSkills }
 }
 
 /**

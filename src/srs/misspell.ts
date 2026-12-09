@@ -14,8 +14,44 @@ const SWAPS: [string, string][] = [
   ['er', 'or'], ['or', 'er'], ['ary', 'ery'], ['ery', 'ary'],
   ['ous', 'us'], ['ph', 'f'], ['ck', 'k'], ['ce', 'se'], ['se', 'ce'],
   ['ise', 'ice'], ['ice', 'ise'], ['ful', 'full'],
-  ['ate', 'ite'], ['ite', 'ate'], ['al', 'el'], ['el', 'al'], ['our', 'or'],
+  ['ate', 'ite'], ['ite', 'ate'], ['al', 'el'], ['el', 'al'],
 ]
+
+/*
+ * 영국식·미국식 철자 (12/10 Q4): colour 의 보기로 color 가 「틀린 철자」로 나오면 안 된다.
+ * 틀린 보기에서 빼는 데만 쓰니 넉넉하게 잡는다 (acre → acer 처럼 실제로는 없는 꼴이 섞여도 보기 하나가 줄 뿐).
+ * 정답으로 받아 주는 쪽(Q3)은 이 규칙이 아니라 확인한 짝 표를 써야 한다.
+ */
+const WHOLE: [string, string][] = [
+  ['grey', 'gray'], ['programme', 'program'], ['tyre', 'tire'], ['cheque', 'check'], ['plough', 'plow'], ['mould', 'mold'],
+  ['aluminium', 'aluminum'], ['aeroplane', 'airplane'], ['pyjamas', 'pajamas'], ['jewellery', 'jewelry'], ['kerb', 'curb'],
+  ['storey', 'story'], ['draught', 'draft'], ['sceptical', 'skeptical'], ['sceptic', 'skeptic'], ['ageing', 'aging'],
+  ['skilful', 'skillful'], ['wilful', 'willful'], ['fulfil', 'fulfill'], ['enrol', 'enroll'], ['instalment', 'installment'], ['distil', 'distill'],
+]
+const ENDS: [RegExp, string][] = [
+  [/tre$/, 'ter'], [/ter$/, 'tre'], [/ence$/, 'ense'], [/ense$/, 'ence'], [/ogue$/, 'og'],
+  [/ise$/, 'ize'], [/ize$/, 'ise'], [/ised$/, 'ized'], [/ising$/, 'izing'], [/isation$/, 'ization'], [/ization$/, 'isation'],
+  [/yse$/, 'yze'], [/yze$/, 'yse'], [/gement$/, 'gment'], [/gment$/, 'gement'],
+  [/([aeiou])ll(er|ed|ing|ery|or)$/, '$1l$2'], [/([aeiou])l(er|ed|ing|ery|or)$/, '$1ll$2'],
+]
+
+/** 이 단어의 영국식·미국식 다른 철자 후보 (소문자) */
+export function spellingVariants(word: string): Set<string> {
+  const w = word.toLowerCase()
+  const out = new Set<string>()
+  for (const [a, b] of WHOLE) {
+    if (w.includes(a)) out.add(w.replace(a, b))
+    if (w.includes(b)) out.add(w.replace(b, a))
+  }
+  // colour → color, color → colour (첫 글자 뒤에서만)
+  for (let at = w.indexOf('our', 1); at > 0; at = w.indexOf('our', at + 1)) out.add(w.slice(0, at) + 'or' + w.slice(at + 3))
+  for (let at = w.indexOf('or', 1); at > 0; at = w.indexOf('or', at + 1)) if (w[at + 2] !== 'u') out.add(w.slice(0, at) + 'our' + w.slice(at + 2))
+  for (const [re, to] of ENDS) if (re.test(w)) out.add(w.replace(re, to))
+  // ae·oe → e (encyclopaedia, manoeuvre)
+  if (/[ao]e/.test(w.slice(1))) out.add(w[0] + w.slice(1).replace(/([ao])e/g, 'e'))
+  out.delete(w)
+  return out
+}
 const VOWELS = 'aeiou'
 const VOWEL_TO: Record<string, string> = { a: 'e', e: 'a', i: 'e', o: 'a', u: 'o' }
 const isVowel = (c: string) => VOWELS.includes(c)
@@ -44,7 +80,7 @@ export function misspellings(word: string): string[][] {
   for (let i = 1; i < last; i++) if (isVowel(w[i])) t3.add(w.slice(0, i) + VOWEL_TO[w[i]] + w.slice(i + 1))
   for (let i = 1; i < last - 1; i++) if (w[i] !== w[i + 1]) t3.add(w.slice(0, i) + w[i + 1] + w[i] + w.slice(i + 2))
   if (w.length >= 6) for (let i = 2; i < last - 1; i++) t3.add(w.slice(0, i) + w.slice(i + 1))
-  const seen = new Set<string>([w])
+  const seen = new Set<string>([w, ...spellingVariants(w)])
   return [t1, t2, t3].map((t) =>
     [...t].filter((x) => {
       if (x.length < 3 || seen.has(x)) return false

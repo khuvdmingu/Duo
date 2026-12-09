@@ -60,7 +60,9 @@ export const koParts = (ko: string) => ko.split(/[,;]/).map((s) => s.replace(/\(
  * - 뜻이 사실상 같은 말은 오답으로 안 쓴다: 유의어(syn), 같은 표제어, 뜻 토막이 겹치는 단어
  */
 export function pickDistractors(w: Word, pool: Word[], rand: () => number = Math.random): string[] {
-  const mine = new Set(koParts(w.ko))
+  // 다른 뜻까지 본다 (12/10 F5: busy[바쁜 / 붐비는] 에 「붐비는」이 틀린 보기로 나와 정답이 둘이던 것)
+  const allSenses = new Set([w.ko, ...(w.moreSenses ?? []).map((s) => s.ko)].flatMap(koParts))
+  const mine = allSenses
   const synonym = (p: Word) =>
     p.id === w.id || p.lemma === w.lemma || p.ko === w.ko || !!w.syn?.includes(p.lemma) || !!p.syn?.includes(w.lemma) || koParts(p.ko).some((k) => mine.has(k))
   const ok = pool.filter((p) => p.ko && !synonym(p))
@@ -75,9 +77,9 @@ export function pickDistractors(w: Word, pool: Word[], rand: () => number = Math
   const add = (ko: string) => !out.includes(ko) && out.length < 3 && out.push(ko)
   // 콩글리시(12/9): 한국에서 쓰는 뜻을 틀린 보기로 꼭 넣는다 — 「로열티라서 안다」가 뜻까지 아는 건지 가른다.
   // 영어에도 있는 다른 뜻(bug 「버그」)은 틀린 보기가 될 수 없어 ff 만, 다른 뜻 목록과 겹쳐도 뺀다
-  const allSenses = new Set([w.ko, ...(w.moreSenses ?? []).map((s) => s.ko)].flatMap(koParts))
   if (w.loan?.ff && w.loan.note && !koParts(w.loan.note).some((k) => allSenses.has(k))) add(w.loan.note)
-  const nClose = rand() < 0.5 ? 1 : 2
+  // 콩글리시 보기는 「가까운 보기」 수에 안 친다 (12/10)
+  const nClose = out.length + (rand() < 0.5 ? 1 : 2)
   for (const p of close) if (out.length < nClose) add(p.ko)
   const same = ok.filter((p) => p.pos === w.pos)
   const near = same.filter((p) => p.level === w.level)

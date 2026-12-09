@@ -214,7 +214,7 @@ export function CheckScreen({ mode, onExit, onDecisions, onScreening, onPlacemen
       await saving.current
       const result =
         mode === 'placement'
-          ? await scorePlacement(all, checks)
+          ? await scorePlacement(all, checks, { partial: all.length < (items?.length ?? 0) })
           : // 이미 하나씩 저장했으니 개수만 센다
             { known: all.filter((a) => a.yes).length, unknown: all.filter((a) => !a.yes).length, falseAlarm: 0, checkInDays: SCREEN_CHECK_DAYS, ...(fast ? { fast: await applyFastBulk(all, fast, fastSrc.current) } : {}), progress: await screeningProgress(), session: sessionOf(all) }
       if (mode === 'screening') await recordScreenPace(all.map((a) => a.ms))
@@ -222,7 +222,7 @@ export function CheckScreen({ mode, onExit, onDecisions, onScreening, onPlacemen
       if (mode === 'placement') setPlacement(result as PlacementResult)
       else setScreening(result as ScreeningResult)
     },
-    [mode, fast],
+    [mode, fast, items],
   )
 
   const answer = useCallback(
@@ -399,7 +399,7 @@ export function CheckScreen({ mode, onExit, onDecisions, onScreening, onPlacemen
                   {prog.done.toLocaleString()} / {(prog.done + prog.left).toLocaleString()}
                 </span>
               </div>
-              <Progress value={(prog.done / Math.max(1, prog.done + prog.left)) * 100} />
+              <Progress value={prog.done / Math.max(1, prog.done + prog.left)} />
               <span className="text-[12px] leading-5 text-muted-foreground">
                 남은 {prog.left.toLocaleString()}개 · 먼저 외울 단어 {prog.toLearn.toLocaleString()}개
                 <br />
@@ -709,7 +709,7 @@ function ScreeningDone({ r, rank, onExit, onDecisions }: { r: ScreeningResult; r
     <div className="flex min-h-full flex-col">
       <TopBar title="거르기 결과" onBack={onExit} />
       <div className="flex flex-1 flex-col gap-3 px-4 pt-4 pb-4 text-[15px] leading-relaxed">
-        {rank?.after.measured ? <ScoreReveal before={rank.before} after={rank.after} kind="screening" knownRate={r.known / Math.max(1, r.known + r.unknown)} /> : <Emoji name="party-popper" className="size-20 self-center" />}
+        {rank?.after.measured ? <ScoreReveal before={rank.before} after={rank.after} kind="screening" /> : <Emoji name="party-popper" className="size-20 self-center" />}
         <p>
           맞힌 단어 <b>{r.known}</b>개는 아는 단어로 뺐어요.
           <br />
@@ -730,7 +730,7 @@ function ScreeningDone({ r, rank, onExit, onDecisions }: { r: ScreeningResult; r
                   <span className="text-success">→ 나머지 {f.bulk.toLocaleString()}개를 아는 단어로 뺐어요. 그중 5개에 하나는 1주~한 달 뒤 뜻 카드로 다시 확인해요.</span>
                 ) : (
                   <span className="text-muted-foreground">
-                    → {f.asked > FAST_SAMPLE ? `${f.asked}개 중 ${f.asked - FAST_MAX_MISS}개를 못 넘어서` : f.asked - f.ok > FAST_MAX_MISS ? `${FAST_MAX_MISS + 1}개 넘게 틀려서` : '더 확인할 단어를 다 못 봐서'} 그대로 두었어요. 하나씩 거르기에서 걸러요.
+                    → {f.asked - f.ok > FAST_MAX_MISS ? (f.asked > FAST_SAMPLE ? `${f.asked}개 중 ${f.asked - FAST_MAX_MISS}개를 못 넘어서` : `${FAST_MAX_MISS + 1}개 넘게 틀려서`) : '더 확인할 단어를 다 못 봐서'} 그대로 두었어요. 하나씩 거르기에서 걸러요.
                   </span>
                 )}
               </span>
@@ -754,15 +754,7 @@ function ScreeningDone({ r, rank, onExit, onDecisions }: { r: ScreeningResult; r
         )}
         <p className="text-muted-foreground">
           뺀 단어는 {r.checkInDays}일 뒤 뜻 카드로 한 번 더 확인해요.
-          {r.falseAlarm > 0.1 && <><br />가짜 단어를 {Math.round(r.falseAlarm * 100)}% 안다고 해서 확인을 앞당겼어요.</>}
         </p>
-        {r.asked ? (
-          <p className="text-muted-foreground">
-            뜻 확인 {r.asked}개 중 <b className="text-foreground">{r.missed}개</b>는 뜻이 헷갈려서 아는 단어로 빼지 않았어요.
-            <br />
-            다음 학습에서 먼저 나오게 했어요.
-          </p>
-        ) : null}
         {rank && (rank.after.measured ? <ScoreStats before={rank.before} after={rank.after} kind="screening" session={r.session} /> : <RankDelta before={rank.before} after={rank.after} />)}
       </div>
       <div className="action-bar flex flex-col gap-2">
