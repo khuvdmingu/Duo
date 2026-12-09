@@ -32,6 +32,7 @@ import { WordDetail, exampleKey, hasQuizSentence, quizExampleAt, quizExampleKey 
 import { fitWord } from '@/lib/fitWord'
 import { labOn } from '@/fun/lab'
 import { QUIZ_MODES, heldBy, quizModeOf, saveQuizMode } from '@/srs/quizMode'
+import { headsetOn } from '@/native/audioPack'
 import type { QuizMode } from '@/data/types'
 import { afterAnswerStreak } from '@/fun/streakPlus'
 import { LabProgress } from '@/fun/LabProgress'
@@ -142,14 +143,65 @@ export function Study({ onExit, onDecisions, newCount, quick }: { onExit: () => 
     const t = setTimeout(() => setBuddy({ pool: 'cheer', id: Date.now(), text: '👋 같이 해요' }), 1200)
     return () => clearTimeout(t)
   }, [])
-  const toggleSound = async () => {
-    const m = !soundOff
+  const applySound = (m: boolean) => {
     setSoundOff(m)
     setMuted(m)
     bgmConfigure({ muted: m })
+  }
+  /** 소리를 끌 때 (12/9): 풀던 듣기 카드는 목록에 돌려놓고, 미루는 듣기 장수를 알린다 */
+  const silenceNote = (why: string, always: boolean) => {
+    const cur = current
+    const back = !feedback && cur?.kind === 'review' && cur.card.skill === 'listening'
+    if (back) {
+      setQueue((q) => [cur, ...(q ?? [])])
+      setCurrent(null)
+    }
+    const n = (queue ?? []).filter((q) => q.kind === 'review' && q.card.skill === 'listening').length + (back ? 1 : 0)
+    if (n) cheer(`${why} · 듣기 ${n}장은 다음에`)
+    else if (always) cheer(why)
+  }
+  const toggleSound = async () => {
+    const m = !soundOff
+    autoMuted.current = false
+    applySound(m)
+    if (m) silenceNote('소리를 껐어요', false)
     const cur = await getKV<Partial<Settings>>('settings', {})
     await setKV('settings', { ...cur, muted: m })
   }
+  // 이어폰 (12/9): 시작할 때와 카드마다 연결을 보고, 빠지면 소리를 끄고 다시 끼면 켠다. 직접 끈 소리는 건드리지 않는다
+  const autoMuted = useRef(false)
+  const lastHs = useRef<boolean | null>(null)
+  const byHeadset = useRef(false)
+  useEffect(() => {
+    if (!current || !byHeadset.current) return
+    let gone = false
+    void headsetOn().then((hs) => {
+      if (gone || hs === null || hs === lastHs.current) return
+      lastHs.current = hs
+      if (!hs && !soundOff) {
+        autoMuted.current = true
+        applySound(true)
+        silenceNote('이어폰이 빠져서 소리를 껐어요', true)
+      } else if (hs && autoMuted.current) {
+        autoMuted.current = false
+        applySound(false)
+        cheer('이어폰이 연결돼서 소리를 켰어요')
+      }
+    })
+    return () => {
+      gone = true
+    }
+  }, [current]) // eslint-disable-line react-hooks/exhaustive-deps
+  // 이어폰 때문에 끈 소리는 나갈 때 되돌린다 (설정의 「소리 끄고 시작하기」와 따로)
+  useEffect(
+    () => () => {
+      if (autoMuted.current) {
+        setMuted(false)
+        bgmConfigure({ muted: false })
+      }
+    },
+    [],
+  )
   /** 맞음·틀림 소리와 연속 정답 */
   const reward = (ok: boolean) => {
     setFlash({ ok, id: Date.now() })
@@ -218,6 +270,18 @@ export function Study({ onExit, onDecisions, newCount, quick }: { onExit: () => 
       setMode(s.inputStyle)
       setMuted(!!s.muted)
       setSoundOff(!!s.muted)
+      // 이어폰이 없으면 소리를 끄고 시작 (안드로이드 앱, 설정 「이어폰 없으면 소리 끄기」)
+      byHeadset.current = s.soundByHeadset !== false
+      if (byHeadset.current) {
+        const hs = await headsetOn()
+        if (stale) return
+        lastHs.current = hs
+        if (hs === false && !s.muted) {
+          autoMuted.current = true
+          applySound(true)
+          cheer('이어폰이 없어서 소리를 끄고 시작해요')
+        }
+      }
       setSpellDiff(s.showSpellDiff !== false)
       setHint(s.clozeHint ?? 'det')
       setQuiz(quizModeOf(s))
@@ -236,7 +300,7 @@ export function Study({ onExit, onDecisions, newCount, quick }: { onExit: () => 
   useEffect(() => {
     if (!queue || current || feedback || done || stage || empty) return
     // 카드만: 빈칸 문장·듣기 카드는 목록에 둔 채 건너뛴다 (다시 「자동」으로 바꾸면 이어서 나온다)
-    const held = (q: QueueItem) => q.kind === 'review' && heldBy(quiz, q.card.skill)
+    const held = (q: QueueItem) => q.kind === 'review' && heldBy(quiz, q.card.skill, soundOff)
     if (!queue.some((q) => !held(q))) {
       // 아무것도 안 풀었으면 끝 화면(연속 학습 기록) 대신 「지금 풀 카드가 없어요」
       if (stats.current.cards + stats.current.intros === 0) setEmpty(true)
@@ -290,7 +354,7 @@ export function Study({ onExit, onDecisions, newCount, quick }: { onExit: () => 
     lastKind.current = item.kind
     setCurrent(item)
     setQueue(rest)
-  }, [queue, current, feedback, done, stage, empty, quiz]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [queue, current, feedback, done, stage, empty, quiz, soundOff]) // eslint-disable-line react-hooks/exhaustive-deps
 
   /** 학습 중 문제 모양 바꾸기: 다음 공부 기본값으로도 남긴다 */
   const changeQuiz = (m: QuizMode) => {
@@ -543,7 +607,7 @@ export function Study({ onExit, onDecisions, newCount, quick }: { onExit: () => 
                 <Undo2 className="size-4" /> {buddyPos !== 'top' && '되돌리기'}
               </Button>
             )}
-            <span className="text-sm tabular-nums text-muted-foreground">{queue ? queue.filter((x) => x.kind !== 'recall' && !(x.kind === 'review' && heldBy(quiz, x.card.skill))).length + pendingRecall.current.length + (current ? 1 : 0) : ''} 남음</span>
+            <span className="text-sm tabular-nums text-muted-foreground">{queue ? queue.filter((x) => x.kind !== 'recall' && !(x.kind === 'review' && heldBy(quiz, x.card.skill, soundOff))).length + pendingRecall.current.length + (current ? 1 : 0) : ''} 남음</span>
           </div>
         }
       />
@@ -554,7 +618,7 @@ export function Study({ onExit, onDecisions, newCount, quick }: { onExit: () => 
         {labOn('progress') ? <LabProgress done={stats.current.cards + stats.current.intros} total={stats.current.total} /> : <Progress value={progress} />}
       </div>
       {!queue && <p className="p-8 text-center text-muted-foreground">불러오는 중…</p>}
-      {queue && !queue.some((x) => !(x.kind === 'review' && heldBy(quiz, x.card.skill))) && !current && !feedback && !stage && <p className="p-8 text-center text-muted-foreground">점수 계산 중…</p>}
+      {queue && !queue.some((x) => !(x.kind === 'review' && heldBy(quiz, x.card.skill, soundOff))) && !current && !feedback && !stage && <p className="p-8 text-center text-muted-foreground">점수 계산 중…</p>}
       {stage &&
         (pack ? (
           <PackOpen

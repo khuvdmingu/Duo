@@ -139,6 +139,32 @@ public class AudioPackPlugin extends Plugin {
         }).start();
     }
 
+    /**
+     * 이어폰(유선·USB·블루투스) 연결 여부 (12/9): 소리를 못 듣는 때 학습 화면이 소리를 끄고 듣기 카드를 미룬다.
+     * 블루투스 스피커도 블루투스 오디오라 「연결됨」으로 본다.
+     */
+    @PluginMethod
+    public void headset(PluginCall call) {
+        boolean on = false;
+        android.media.AudioManager am = (android.media.AudioManager) getContext().getSystemService(android.content.Context.AUDIO_SERVICE);
+        if (am != null) {
+            for (android.media.AudioDeviceInfo d : am.getDevices(android.media.AudioManager.GET_DEVICES_OUTPUTS)) {
+                int t = d.getType();
+                if (t == android.media.AudioDeviceInfo.TYPE_WIRED_HEADSET
+                        || t == android.media.AudioDeviceInfo.TYPE_WIRED_HEADPHONES
+                        || t == android.media.AudioDeviceInfo.TYPE_BLUETOOTH_A2DP
+                        || t == android.media.AudioDeviceInfo.TYPE_BLUETOOTH_SCO
+                        || t == android.media.AudioDeviceInfo.TYPE_USB_HEADSET
+                        || (android.os.Build.VERSION.SDK_INT >= 31 && t == android.media.AudioDeviceInfo.TYPE_BLE_HEADSET)) {
+                    on = true;
+                }
+            }
+        }
+        JSObject r = new JSObject();
+        r.put("on", on);
+        call.resolve(r);
+    }
+
     @PluginMethod
     public void remove(PluginCall call) {
         deleteRec(root(getContext()));

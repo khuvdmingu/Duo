@@ -32,11 +32,22 @@ interface AudioPackPlugin {
   status(): Promise<PackStatus>
   download(o: { url: string; kind: PackKind; version: string }): Promise<{ files: number }>
   remove(): Promise<void>
+  headset(): Promise<{ on: boolean }>
   addListener(e: 'progress', f: (p: { kind: PackKind; phase: 'download' | 'unzip'; done: number; total: number }) => void): Promise<PluginListenerHandle>
 }
 const Pack = registerPlugin<AudioPackPlugin>('AudioPack')
 
 export const packSupported = () => Capacitor.getPlatform() === 'android'
+
+/** 이어폰(유선·블루투스) 연결 여부 (12/9). 안드로이드 앱이 아니거나 옛 앱이면 null = 모름 */
+export async function headsetOn(): Promise<boolean | null> {
+  if (!packSupported()) return null
+  try {
+    return (await Pack.headset()).on
+  } catch {
+    return null
+  }
+}
 
 let status: PackStatus | null = null
 let statusP: Promise<PackStatus | null> | null = null

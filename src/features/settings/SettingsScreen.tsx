@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useRef, useState } from 'react'
-import { Bell, Download, Info, Trophy, CalendarCheck, CalendarDays, ListMusic, ChevronRight, CloudSun, Smile, FastForward, Flag, Gauge, Globe, GraduationCap, Hand, Layers, Lightbulb, Mic, Music, PenLine, Percent, Repeat, RotateCcw, ShieldCheck, Sparkles, SpellCheck, Target, Vibrate, Volume2, VolumeX, type LucideIcon } from 'lucide-react'
+import { Bell, Download, Headphones, Info, Trophy, CalendarCheck, CalendarDays, ListMusic, ChevronRight, CloudSun, Smile, FastForward, Flag, Gauge, Globe, GraduationCap, Hand, Layers, Lightbulb, Mic, Music, PenLine, Percent, Repeat, RotateCcw, ShieldCheck, Sparkles, SpellCheck, Target, Vibrate, Volume2, VolumeX, type LucideIcon } from 'lucide-react'
 import { lines } from '@/components/Lines'
 import { Emoji } from '@/components/Emoji'
 import { Button } from '@/components/ui/button'
@@ -461,6 +461,9 @@ export function SettingsScreen({ onExit, onGuide, start }: { onExit: () => void;
             />
           </Field>
           <Toggle icon={Vibrate} label="진동" hint="맞혔을 때, 연달아 맞혔을 때, 목표를 채웠을 때 짧게 떨려요." on={s.haptics !== false} onChange={(v) => update({ haptics: v })} />
+          {packSupported() && (
+            <Toggle icon={Headphones} label="이어폰 없으면 소리 끄기" hint="공부를 시작할 때 이어폰(블루투스 포함)이 없으면 소리를 끄고 시작해요. 공부 중에 이어폰이 빠지면 끄고, 다시 연결하면 켜요. 소리가 꺼진 동안 듣기 카드는 다음 공부로 미뤄요." on={s.soundByHeadset !== false} onChange={(v) => update({ soundByHeadset: v })} />
+          )}
           <Toggle icon={VolumeX} label="소리 끄고 시작하기" hint="효과음과 자동 발음을 끈 채로 시작해요. 학습 화면 위 스피커 단추로 언제든 켜고 끌 수 있어요." on={!!s.muted} onChange={(v) => update({ muted: v })} />
         </Group>
         </>)}

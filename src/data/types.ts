@@ -232,6 +232,8 @@ export interface Settings {
   bgmPick?: string[]
   /** 학습 화면 「소리 끄기」: 효과음·자동 발음 끔 */
   muted?: boolean
+  /** 이어폰 없으면 소리 끄기 (12/9, 안드로이드): 시작할 때 이어폰이 없으면 끄고, 공부 중 빠지면 끄고 다시 끼면 켠다. 없으면 켬 */
+  soundByHeadset?: boolean
   /** 연속 학습 목표 일수 (말해보카 연속 학습 목표). 없으면 30 */
   streakGoal?: number
   /** 설정 화면 설명 보이기 (말해보카 「도움말 보기」). 없으면 켬 */

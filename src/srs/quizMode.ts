@@ -21,5 +21,9 @@ export async function saveQuizMode(m: QuizMode) {
   await setKV('settings', { ...cur, quizMode: m })
 }
 
-/** 카드만일 때 이번 공부에 안 내는 카드 (빈칸 문장 · 듣기) */
-export const heldBy = (m: QuizMode, skill: string) => m === 'card' && (skill === 'spelling' || skill === 'listening')
+/**
+ * 이번 공부에 안 내고 미루는 카드
+ * - 카드만: 빈칸 문장 · 듣기
+ * - 소리를 껐을 때 (12/9, 이어폰이 없거나 직접 끔): 듣기 (못 듣는 채로 풀면 틀린 기록만 쌓인다)
+ */
+export const heldBy = (m: QuizMode, skill: string, silent = false) => (m === 'card' && (skill === 'spelling' || skill === 'listening')) || (silent && skill === 'listening')
