@@ -27,7 +27,7 @@ import { computeRank, type Rank } from '@/srs/rank'
 import { RankDelta } from '@/features/rank/RankScreen'
 import { ScoreReveal } from '@/features/check/ScoreReveal'
 import { autoBackup } from '@/backup/backup'
-import { IntroCard, ListeningCard, MeaningCard, SpellChoiceCard, SpellingCard, type CardResult } from './Cards'
+import { CardPause, IntroCard, ListeningCard, MeaningCard, SpellChoiceCard, SpellingCard, type CardResult } from './Cards'
 import { WordDetail, exampleKey, hasQuizSentence, quizExampleAt, quizExampleKey } from './WordDetail'
 import { fitWord } from '@/lib/fitWord'
 import { labOn } from '@/fun/lab'
@@ -530,6 +530,9 @@ export function Study({ onExit, onDecisions, onMistakes, newCount, quick }: { on
     if (sessionSnaps.current.get(u.snap.wordId) === u.snap) sessionSnaps.current.delete(u.snap.wordId)
     const st = stats.current
     if (u.item.kind === 'review') {
+      const undone = u.item
+      // 판 끝 「한 번 더」에 넣어 둔 것도 뺀다 (12/10 S1)
+      practiceLater.current = practiceLater.current.filter((x) => x.card.id !== undone.card.id)
       await unrecordAnswer(!!u.correct)
       st.cards--
       if (u.correct) st.correct--
@@ -553,15 +556,20 @@ export function Study({ onExit, onDecisions, onMistakes, newCount, quick }: { on
       let next = [...(q ?? [])]
       // 이 답 때문에 끼워 넣은 카드(새 단어 재시험·1분 뒤 재시험)를 뺀다
       if (u.item.kind === 'intro') next = next.filter((x) => !(x.kind === 'review' && x.card.wordId === u.snap.wordId))
+      let dropped = false
       if (u.requeuedCardId) {
         const i = next.map((x) => (x.kind === 'review' ? x.card.id : '')).lastIndexOf(u.requeuedCardId)
         if (i >= 0) {
           next.splice(i, 1)
           st.total--
+          dropped = true
         }
       }
+      // 지금 보던 카드가 바로 그 다시 낼 사본이면 버린다 (12/10 Q2: 남은 카드가 한 장일 때 되돌린 「몰랐음」이 사본으로 되살아나던 것)
+      const curIsCopy = !dropped && !!u.requeuedCardId && current?.kind === 'review' && current.card.id === u.requeuedCardId
+      if (curIsCopy) st.total--
       // 지금 보던 카드는 다시 앞으로
-      if (current) next.unshift(current)
+      if (current && !curIsCopy) next.unshift(current)
       return next
     })
     setFeedback(null)
@@ -715,7 +723,7 @@ export function Study({ onExit, onDecisions, onMistakes, newCount, quick }: { on
           </div>
         ))}
       {!stage && !feedback && current?.kind === 'review' && !labOn('bet') && <ReviewTally card={current.card} />}
-      {!stage && !feedback && current?.kind === 'review' && !labOn('bet') && <ReviewCard item={current} rate={rate} mode={mode} hint={hint} quiz={quiz} strictEasy={strictEasy} onDone={(r) => onAnswer(current, r)} />}
+      {!stage && !feedback && current?.kind === 'review' && !labOn('bet') && <CardPause.Provider value={askExit || quizOpen}><ReviewCard item={current} rate={rate} mode={mode} hint={hint} quiz={quiz} strictEasy={strictEasy} onDone={(r) => onAnswer(current, r)} /></CardPause.Provider>}
       {/* 실험실 「확신 걸기」: 카드를 건드리기 전에만 걸 수 있다 (누르거나 쓰기 시작하면 잠금) */}
       {!stage && !feedback && current?.kind === 'review' && labOn('bet') && (
         <>
@@ -724,7 +732,7 @@ export function Study({ onExit, onDecisions, onMistakes, newCount, quick }: { on
             <BetChip on={betId === current.card.id} locked={lockedId === current.card.id} onToggle={() => setBetId(betId === current.card.id ? null : current.card.id)} />
           </div>
           <div className="flex flex-1 flex-col" onPointerDownCapture={() => setLockedId(current.card.id)} onKeyDownCapture={() => setLockedId(current.card.id)}>
-            <ReviewCard item={current} rate={rate} mode={mode} hint={hint} quiz={quiz} strictEasy={strictEasy} onDone={(r) => onAnswer(current, r)} />
+            <CardPause.Provider value={askExit || quizOpen}><ReviewCard item={current} rate={rate} mode={mode} hint={hint} quiz={quiz} strictEasy={strictEasy} onDone={(r) => onAnswer(current, r)} /></CardPause.Provider>
           </div>
         </>
       )}

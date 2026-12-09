@@ -86,6 +86,8 @@ interface OxWord {
   id: string
   lemma: string
   pos: string[]
+  /** 영·미 다른 철자 (12/10 Q3) */
+  alt?: string[]
   level: Level
   list: '3000' | '5000'
   note?: string
@@ -138,7 +140,13 @@ function sensesOf(o: OxWord): { ko: string; moreSenses?: Word['moreSenses'] } | 
 
 /** 앱용 단어 파일에서 오는 칸 (뜻·예문 말고 나머지 내용) */
 function extraOf(o: OxWord) {
-  return { sem: o.sem, nn: o.nn, conf: o.conf, quiz: o.quiz, oxList: o.list, posList: o.pos, tags: o.tags ?? [], motion: o.motion, image: o.img ? { src: o.img, kind: 'scene' as const } : undefined, etym: o.etym, family: o.family, irr: o.irr, syn: o.syn, ant: o.ant, synKo: o.synKo, antKo: o.antKo, forms: o.irr ? o.irr.forms.flatMap((f) => f.split('/')) : undefined, fz: o.fz, loan: o.loan }
+  return { sem: o.sem, nn: o.nn, conf: o.conf, quiz: o.quiz, oxList: o.list, posList: o.pos, tags: o.tags ?? [], motion: o.motion, image: o.img ? { src: o.img, kind: 'scene' as const } : undefined, etym: o.etym, family: o.family, irr: o.irr, syn: o.syn, ant: o.ant, synKo: o.synKo, antKo: o.antKo, forms: formsOf(o), fz: o.fz, loan: o.loan }
+}
+
+/** 정답으로 받아 줄 다른 꼴: 불규칙 변화형 + 영·미 다른 철자 (12/10 Q3, data/lexicon/spelling-variants.json) */
+function formsOf(o: OxWord): string[] | undefined {
+  const xs = [...(o.irr ? o.irr.forms.flatMap((f) => f.split('/')) : []), ...(o.alt ?? [])]
+  return xs.length ? xs : undefined
 }
 
 /** Dexie update 처럼: 값이 undefined 인 칸은 지운다 */
@@ -238,7 +246,9 @@ export function ensureOxford(): Promise<void> {
         const extra = extraOf(o)
         const old = existing.get(o.id)
         if (old) {
-          const keepUser = old.examples.filter((e) => !ex.some((x) => x.en === e.en))
+          // 내가 넣은 문장만 남긴다 (12/10 K1: 예전엔 「새 자료에 없는 옛 예문」 전부라, 원본에서 고쳐진 옛 예문이 내 문장처럼 맨 앞에 쌓였다).
+          // 직접 넣은 문장은 user 표시, 그 전 것은 해석(ko)이 없다 — 원본 예문은 모두 해석이 있다
+          const keepUser = old.examples.filter((e) => (e.user || !e.ko) && !ex.some((x) => x.en === e.en))
           puts.push(clean({
             ...old,
             level: o.level,

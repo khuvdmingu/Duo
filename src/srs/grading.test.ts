@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { capFirstGrade, easyCheck, firstEasyStats, gradeSelf, gradeTyped, recallCalibration } from './grading'
+import { acceptTyped, capFirstGrade, easyCheck, firstEasyStats, gradeSelf, gradeTyped, recallCalibration } from './grading'
 import { Rating } from './scheduler'
 
 describe('gradeSelf (뜻 카드 스스로 채점)', () => {
@@ -136,5 +136,27 @@ describe('firstEasyStats — 첫 답 「바로 앎」 크기 (12/10 P1 리포트
     const card = (wordId: string, due: number) => ({ id: `${wordId}|meaning`, wordId, skill: 'meaning' as const, due, fsrs: { reps: 1, lapses: 0 } })
     const s = firstEasyStats(logs, [card('a#n', 144 * D), card('c#n', 95 * D), card('k#n', 144 * D)], new Set(['k#n']), now)
     expect(s).toEqual({ first: 4, easy: 3, far: 1 })
+  })
+})
+
+describe('acceptTyped — 쓰기 답 판정 (12/10 Q3)', () => {
+  it('영·미 다른 철자 (forms) 를 받는다', () => {
+    expect(acceptTyped('color', 'colour', ['color'])).toBe(true)
+    expect(acceptTyped('colour', 'colour', ['color'])).toBe(true)
+    expect(acceptTyped('colr', 'colour', ['color'])).toBe(false)
+    // 빈칸: 앞 절반을 보여 주고 나머지만 쓰기 — colo + r
+    expect(acceptTyped('r', 'colour', ['color'], 'colo')).toBe(true)
+    expect(acceptTyped('ur', 'colour', ['color'], 'colo')).toBe(true)
+  })
+  it('띄어쓰기·하이픈은 지우고 견준다', () => {
+    expect(acceptTyped('icecream', 'ice cream')).toBe(true)
+    expect(acceptTyped('wifi', 'Wi-Fi')).toBe(true)
+    expect(acceptTyped('percent', 'per cent')).toBe(true)
+    expect(acceptTyped('T shirt', 't-shirt')).toBe(true)
+    expect(acceptTyped('', 'ice cream')).toBe(false)
+  })
+  it('빈 칸·딴 단어는 틀림', () => {
+    expect(acceptTyped('  ', 'abandon')).toBe(false)
+    expect(acceptTyped('abandom', 'abandon')).toBe(false)
   })
 })

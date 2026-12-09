@@ -508,4 +508,16 @@
 - **F6** `CheckScreen.finish`: 한 번만 돈다(`finishing`), 도는 동안 「거른 단어를 저장하는 중…」을 띄우고 나가기(뒤로 가기 포함)를 막는다.
 - 시험: `backup.test.ts`(v3 DB → v5: 두 단계가 걸리고 자동 백업 뒤 옮김, 색인 목록, 미아에 카드·재확인 카드, 두 번 돌려도 같음 · 백업 왕복은 판 5 에서 그대로 통과, 되돌리면 두 단계 다시 걸림), `fastbulk.db.test.ts`(통과·실패·쓰다가 끊김).
 
+### 6단계 — Q1 시계 · Q2 되돌리기 · Q3 철자 허용 · K1 · K2 · K6 ✔ (결정 없음)
+
+- **Q1** `Cards.tsx` `useTyped`: 시계가 멈추는 때 = 학습 화면이 겹친 창(「나갈까요?」·문제 모양 메뉴)을 띄움(`CardPause` 컨텍스트, `Study.tsx` 가 `askExit || quizOpen` 을 넘김) 또는 앱이 가려짐(`visibilitychange`). 멈춘 동안 0 이 돼도 자동 제출 안 함, 멈춘 시간은 응답 시간 `ms` 에서도 뺀다. 듣기 카드는 시계가 없어 `ms` 만 맞춰진다.
+- **Q2** `undoLast`: 지금 보던 카드가 그 답 때문에 다시 낼 사본이면 버린다(남은 카드 한 장일 때 되돌린 「몰랐음」이 되살아나던 것). 판 끝 「한 번 더」 목록에서도 뺀다.
+- **Q3** `grading.ts` `acceptTyped`(순수 함수): 나머지만·단어 전체·앞 글자+쓴 것·쓴 것 자체가 다른 꼴(`forms`)이면 맞음, 띄어쓰기·하이픈은 지우고 견줌(icecream·wifi·percent·tshirt). 영·미 짝은 **사람이 확인한 표** `data/lexicon/spelling-variants.json`(62 표제어, 단어 줄 64개) → `build-words` 가 `alt` 로 넣고 `load.ts` `formsOf` 가 불규칙 변화형과 합쳐 `forms` 로. 규칙(`misspell.ts` `spellingVariants`)은 틀린 보기에서 빼는 데만 쓴다. 단어장엔 -ize 미국식 표제어 22개(organize …)도 있어 영국식 -ise 를 받는다.
+- **K1** `ensureOxford`: 자료가 바뀌면 옛 예문 중 **내가 넣은 것**(`Example.user`, 그 전 자료는 해석 없음)만 남긴다. 단어 넣기는 이제 `user: true` 를 단다. 이번 판에서 단어 파일 판 이름이 바뀌어(alt 칸) 다음 실행에 한 번 정리된다.
+- **K2** 단어 넣기: 찾을 때 `표제어#품사` 먼저, 뜻을 적었으면 `userEdited: true`.
+- **K6** `lexicon.mjs import-content`: 뜻이 바뀌면 예문의 `s` 를 지우고(다시 붙이게), `by` 는 펼쳐 합친다.
+- 시험: `grading.test.ts`(acceptTyped), `load.test.ts`(옛 앱 예문 버리고 내 문장 남김 · colour 에 color).
+
+화면 확인(통합 세션): ⑩ 빈칸 카드에서 「나갈까요?」를 20초 넘게 띄워도 「몰랐음」이 안 들어가는지, 앱을 내렸다 올려도 시계가 그대로인지 ⑪ colour 빈칸에 「colo」+「r」, ice cream 듣기에 「icecream」이 맞는지.
+
 화면 확인(통합 세션): ⑧ 첫 실행에 「옮기기 전 자동 백업」(`duo-before-migrate-…`)이 하나 더 생기고 리포트의 옮기기 기록에 `f3-orphans` 결과가 남는지 ⑨ 빠른 거르기 저장 중 뒤로 가기가 안 먹고 「저장하는 중…」이 뜨는지.

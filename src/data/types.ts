@@ -27,6 +27,8 @@ export interface Example {
   ko?: string
   /** 몇 번째 뜻의 예문인가 (12/9 D2): 0 = 대표 뜻(ko), 1 = moreSenses[0] … 없으면 0 */
   s?: number
+  /** 12/10 K1: 내가 직접 넣은 문장 (단어 넣기). 앱 자료가 바뀌어도 이것만 남긴다. 그 전 자료는 「해석 없음」으로 가른다 */
+  user?: boolean
 }
 
 export type WordStatus = 'new' | 'learning' | 'known' | 'suspended'

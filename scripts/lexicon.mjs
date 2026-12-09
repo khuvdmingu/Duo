@@ -140,9 +140,13 @@ const commands = {
         if (!id || !senses) continue
         const r = map.get(id) ?? blank(id)
         if (info.get(id)?.pos) r.pos = info.get(id).pos
+        const before = JSON.stringify(r.senses ?? [])
         r.senses = parseSenses(senses, r.pos[0])
         r.examples = en ? [{ en, ...(ko ? { ko } : {}) }, ...r.examples.slice(1)] : r.examples
-        r.by = { content: by, at: today(), edited: false }
+        // 12/10 K6: 뜻이 바뀌면 예문의 뜻 번호(s)는 옛 뜻 기준이라 지워서 다시 붙이게 한다 (todo example-senses 에 다시 나옴)
+        if (JSON.stringify(r.senses) !== before) r.examples = r.examples.map(({ s: _s, ...e }) => e)
+        // by 는 통째로 새로 쓰지 않고 펼쳐서 합친다 (예문·뜻 번호·외래어 확인 기록을 지우던 것)
+        r.by = { ...r.by, content: by, at: today(), edited: false }
         map.set(id, r)
         n++
       }

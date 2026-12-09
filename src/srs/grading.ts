@@ -161,3 +161,18 @@ export function gradeSlider(v: number): Grade {
 export function normalize(s: string): string {
   return s.trim().toLowerCase().replace(/[’']/g, "'")
 }
+
+/** 견줄 때만: 띄어쓰기·하이픈을 지운다 (12/10 Q3: ice cream·T-shirt·Wi-Fi·per cent 를 icecream·tshirt·wifi·percent 로 써도 맞게) */
+const compact = (s: string) => normalize(s).replace(/[\s\-‐–]/g, '')
+
+/**
+ * 쓰기 답 판정 (12/10 Q3, 순수 함수라 시험이 붙는다). 빈칸 카드는 앞 글자(prefix)를 보여 주고 나머지를 쓰게 한다.
+ * 맞음: 나머지만 · 단어 전체 · 앞 글자 + 쓴 것이 다른 꼴(forms: 불규칙 변화형·영·미 다른 철자)이거나, 쓴 것 자체가 다른 꼴
+ */
+export function acceptTyped(typed: string, target: string, forms: string[] = [], prefix = ''): boolean {
+  const n = compact(typed)
+  if (!n) return false
+  const rest = target.slice(prefix.length)
+  const alts = forms.map(compact)
+  return n === compact(rest) || n === compact(target) || alts.includes(compact(prefix + typed)) || alts.includes(n)
+}

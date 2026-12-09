@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { createContext, useContext, useEffect, useRef, useState } from 'react'
 import { Eye, HelpCircle, Lightbulb, Volume2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -6,7 +6,7 @@ import { TimerBar } from '@/components/TopBar'
 import { SwipeCard, type InputStyle } from '@/components/SwipeCard'
 import { targetOf } from '@/data/load'
 import type { LogFormat, Word } from '@/data/types'
-import { SLIDER_ZONES, gradeSelf, gradeSlider, gradeTyped, normalize, sliderZone, type SelfAnswer } from '@/srs/grading'
+import { SLIDER_ZONES, acceptTyped, gradeSelf, gradeSlider, gradeTyped, normalize, sliderZone, type SelfAnswer } from '@/srs/grading'
 import { Rating } from 'ts-fsrs'
 import type { Grade } from '@/srs/scheduler'
 import { speaker } from '@/speech/tts'
@@ -233,33 +233,62 @@ function SliderGrade({ onSubmit }: { onSubmit: (v: number) => void }) {
 
 /* ---------- 입력형 공통: 정답 확인 + 피드백 ---------- */
 
+/**
+ * 카드 시계를 멈출 때 (12/10 Q1): 학습 화면이 「나갈까요?」·문제 모양 메뉴 같은 겹친 창을 띄우면 true 를 넘긴다.
+ * 앱이 가려진 동안(document.hidden)도 멈춘다. 멈춘 시간은 응답 시간(ms)에서도 뺀다
+ */
+export const CardPause = createContext(false)
+
 function useTyped(word: Word, answer: string, accept: (typed: string) => boolean, skill: 'spelling' | 'listening', limitMs?: number) {
   const [typed, setTyped] = useState('')
   const [left, setLeft] = useState(limitMs ?? 0)
   const start = useRef(performance.now())
   const done = useRef(false)
+  // 멈춘 시간: 지금까지 멈춘 합 + 멈춘 시각(멈춰 있으면)
+  const pausedMs = useRef(0)
+  const pausedAt = useRef<number | null>(null)
+  const overlay = useContext(CardPause)
+  const [hidden, setHidden] = useState(typeof document !== 'undefined' && document.hidden)
+  const paused = overlay || hidden
+  const elapsed = () => performance.now() - start.current - pausedMs.current - (pausedAt.current !== null ? performance.now() - pausedAt.current : 0)
 
   useEffect(() => {
     start.current = performance.now()
+    pausedMs.current = 0
+    pausedAt.current = paused ? performance.now() : null
     done.current = false
     setTyped('')
-  }, [word.id])
+  }, [word.id]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  useEffect(() => {
+    const on = () => setHidden(document.hidden)
+    document.addEventListener('visibilitychange', on)
+    return () => document.removeEventListener('visibilitychange', on)
+  }, [])
+  useEffect(() => {
+    if (paused && pausedAt.current === null) pausedAt.current = performance.now()
+    if (!paused && pausedAt.current !== null) {
+      pausedMs.current += performance.now() - pausedAt.current
+      pausedAt.current = null
+    }
+  }, [paused])
 
   const submit = (onDone: (r: CardResult) => void, value = typed) => {
     if (done.current) return
     done.current = true
-    const ms = performance.now() - start.current
+    const ms = elapsed()
     const ok = accept(value)
     onDone({ grade: gradeTyped(skill, ok, ms), correct: ok, ms, answer, typed: value.trim() })
   }
 
   useEffect(() => {
     if (!limitMs) return
-    const t = setInterval(() => setLeft(limitMs - (performance.now() - start.current)), 100)
+    const t = setInterval(() => setLeft(limitMs - elapsed()), 100)
     return () => clearInterval(t)
-  }, [word.id, limitMs])
+  }, [word.id, limitMs]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  return { typed, setTyped, submit, left }
+  // 멈춘 동안엔 0 이 돼도 자동 제출하지 않는다 (부르는 쪽이 left <= 0 && !paused 로 본다)
+  return { typed, setTyped, submit, left, paused }
 }
 
 /* ---------- 철자 카드: 문장 속 단어 뒷부분 채우기 (Fill in the Blanks 형식, 20초) ---------- */
@@ -280,11 +309,9 @@ export function SpellingCard({ word, onDone, exampleIndex = 0, hint = 'det' }: {
   const shown = Math.min(t.target.length - 1, base + extra)
   const prefix = t.target.slice(0, shown)
   const rest = t.target.slice(shown)
-  const accept = (v: string) => {
-    const n = normalize(v)
-    return n === normalize(rest) || n === normalize(t.target) || (word.forms ?? []).map(normalize).includes(normalize(prefix + n))
-  }
-  const { typed, setTyped, submit, left } = useTyped(word, t.target, accept, 'spelling', SPELL_LIMIT)
+  // 정답 판정은 grading.ts acceptTyped (12/10 Q3: 영·미 다른 철자·띄어쓰기·하이픈)
+  const accept = (v: string) => acceptTyped(v, t.target, word.forms, prefix)
+  const { typed, setTyped, submit, left, paused } = useTyped(word, t.target, accept, 'spelling', SPELL_LIMIT)
   // 힌트를 썼으면 맞혀도 「겨우」까지만
   const finish = (r: CardResult) => {
     const full = r.typed && !normalize(r.typed).startsWith(normalize(prefix)) ? prefix + r.typed : r.typed
@@ -294,8 +321,8 @@ export function SpellingCard({ word, onDone, exampleIndex = 0, hint = 'det' }: {
   const canHint = shown < t.target.length - 1
 
   useEffect(() => {
-    if (left <= 0) submit(finish)
-  }, [left]) // eslint-disable-line react-hooks/exhaustive-deps
+    if (left <= 0 && !paused) submit(finish)
+  }, [left, paused]) // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
     <form
@@ -445,10 +472,7 @@ export function SpellChoiceCard({ word, onDone, exampleIndex = 0, hint }: { word
 
 export function ListeningCard({ word, rate, onDone }: { word: Word; rate: number; onDone: (r: CardResult) => void }) {
   const [plays, setPlays] = useState(0)
-  const accept = (v: string) => {
-    const n = normalize(v)
-    return n === normalize(word.lemma) || (word.forms ?? []).map(normalize).includes(n)
-  }
+  const accept = (v: string) => acceptTyped(v, word.lemma, word.forms)
   const { typed, setTyped, submit } = useTyped(word, word.lemma, accept, 'listening')
   const [shown, setShown] = useState(0)
   useEffect(() => setShown(0), [word.id])

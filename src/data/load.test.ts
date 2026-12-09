@@ -18,6 +18,11 @@ describe('ensureOxford — 메모리에서 합쳐 한 번에 넣기', () => {
       id: 'abandon#v', lemma: 'abandon', pos: 'v', level: 'B2', ko: '내가 고친 뜻', examples: [], source: 'oxford', status: 'learning', priority: 5, addedAt: 1,
       introducedAt: 123, userEdited: true, mnemonic: '어! 밴을 버려', decision: { kind: 'learn', at: 123, via: 'intro' },
     })
+    // 12/10 K1: 옛 앱 예문(해석 있음, 지금 자료엔 없음) · 예전에 직접 넣은 문장(해석 없음) · 표시 단 내 문장
+    await db.words.put({
+      id: 'ability#n', lemma: 'ability', pos: 'n', level: 'A2', ko: '능력', source: 'oxford', status: 'learning', priority: 6, addedAt: 1,
+      examples: [{ en: 'An old [ability] sentence from the app.', ko: '옛 앱 예문', s: 1 }, { en: 'My own [ability] note.' }, { en: 'Marked [ability] line.', ko: '내 해석', user: true }],
+    })
     await setKV('oxfordVersion', '')
     await ensureOxford()
   })
@@ -33,6 +38,16 @@ describe('ensureOxford — 메모리에서 합쳐 한 번에 넣기', () => {
     expect(w).toMatchObject({ status: 'learning', introducedAt: 123, userEdited: true, ko: '내가 고친 뜻', mnemonic: '어! 밴을 버려', priority: 5 })
     expect(w.oxList).toBeDefined()
     expect(w.sem).toBeDefined()
+  })
+
+  it('자료가 바뀌면 옛 앱 예문은 버리고 내가 넣은 문장만 남긴다 (12/10 K1)', async () => {
+    const ens = (await db.words.get('ability#n'))!.examples.map((e) => e.en)
+    expect(ens).not.toContain('An old [ability] sentence from the app.')
+    expect(ens.slice(0, 2)).toEqual(['My own [ability] note.', 'Marked [ability] line.'])
+  })
+
+  it('영·미 다른 철자가 정답 꼴(forms)로 들어간다 (12/10 Q3)', async () => {
+    expect((await db.words.get('colour#n'))?.forms).toContain('color')
   })
 })
 
