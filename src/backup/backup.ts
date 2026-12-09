@@ -4,7 +4,7 @@ import { Share } from '@capacitor/share'
 import Dexie from 'dexie'
 import { db, getKV, MIGRATIONS, setKV, type KV } from '@/db/db'
 import type { CardRow, FilterBatch, LogRow, Word } from '@/data/types'
-import { appWordMap, hydrateWords, slimWords, type SlimWord } from '@/data/load'
+import { appWordMap, brokenWord, hydrateWords, slimWords, type SlimWord } from '@/data/load'
 
 /*
  * 학습 기록 백업 (세 겹)
@@ -125,14 +125,18 @@ function reviveCards(cards: CardRow[]): CardRow[] {
 }
 
 /** 복원: 지금 상태를 먼저 따로 저장해 두고 전부 바꾼다 */
-export async function restore(b: BackupFile): Promise<void> {
+export async function restore(b: BackupFile): Promise<{ dropped: number }> {
   await autoBackup('before-restore')
   // 줄인 단어(판 3)는 앱 단어 파일로 다시 채운다. 통째로 든 예전 백업은 그대로 넣는다 (다음 실행의 ensureOxford 가 예전처럼 새 내용으로 고침)
-  const words = b.slim ? hydrateWords(b.words, await appWordMap()) : (b.words as Word[])
+  const all = b.slim ? hydrateWords(b.words, await appWordMap()) : (b.words as Word[])
+  // 앱 단어 파일에 없어 내용을 못 채운 단어는 단어·카드를 빼고 넣는다. 공부 기록(logs)은 남긴다 (12/9)
+  const gone = new Set(all.filter(brokenWord).map((w) => w.id))
+  const words = gone.size ? all.filter((w) => !gone.has(w.id)) : all
+  const cards = gone.size ? b.cards.filter((c) => !gone.has(c.wordId)) : b.cards
   await db.transaction('rw', db.words, db.cards, db.logs, db.kv, db.batches, async () => {
     await Promise.all([db.words.clear(), db.cards.clear(), db.logs.clear(), db.kv.clear(), db.batches.clear()])
     await db.words.bulkAdd(words)
-    await db.cards.bulkAdd(reviveCards(b.cards))
+    await db.cards.bulkAdd(reviveCards(cards))
     await db.logs.bulkAdd(b.logs)
     await db.kv.bulkAdd(b.kv)
     if (b.batches?.length) await db.batches.bulkAdd(b.batches)
@@ -141,6 +145,7 @@ export async function restore(b: BackupFile): Promise<void> {
   // 옛 백업(지금 규칙 전)을 되돌려도 지금 규칙으로 다시 옮기게 옮기기 단계를 모두 걸어 둔다.
   // 부른 쪽이 runDataMigrations 를 돌린다 (src/db/migrate.ts, 단계는 몇 번 돌려도 같다)
   await setKV('pendingMigrations', [...MIGRATIONS])
+  return { dropped: gone.size }
 }
 
 /* ---------------- 자동 백업 ---------------- */

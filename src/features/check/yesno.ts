@@ -1,3 +1,4 @@
+import type { SessionStats } from './scoreFx'
 import pseudowords from '@/data/pseudowords.json'
 import { db, getKV, setKV } from '@/db/db'
 import { LEVELS, type FilterBatch, type Level, type PlacementResult, type Word } from '@/data/types'
@@ -400,6 +401,8 @@ export interface ScreeningResult {
   progress?: { done: number; left: number; toLearn: number }
   /** 빠른 거르기 결과 (수준별) */
   fast?: FastLevelResult[]
+  /** 이번 판 수준별 결과·평균 시간 (12/9 결과 화면 「숫자로 보기」) */
+  session?: SessionStats
 }
 
 /**

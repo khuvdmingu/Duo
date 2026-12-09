@@ -17,7 +17,7 @@ const T = new Date('2026-12-09T09:00:00+09:00')
 const { db, getKV } = await import('@/db/db')
 const { restore, snapshot, validate } = await import('./backup')
 const { runDataMigrations } = await import('@/db/migrate')
-const { appWordMap, hydrateWords } = await import('@/data/load')
+const { appWordMap, brokenWord, hydrateWords } = await import('@/data/load')
 const { migrateGraduates, GRADUATE_DAYS } = await import('@/srs/graduate')
 const { applyReview, introduceWord, UNLOCK_STABILITY } = await import('@/srs/session')
 const { Rating, reviveCard, schedulerPromise } = await import('@/srs/scheduler')
@@ -168,6 +168,25 @@ describe('Dexie v3 → v4: 자동 백업을 먼저 하고 「원래 앎」 확�
     await runDataMigrations()
     expect((await db.cards.get('apple#n|meaning'))!.due).toBe(checkAt.getTime() + GRADUATE_DAYS * DAY)
     expect((await db.cards.get('apple#n|spelling'))!.unlocked).toBe(0)
+  })
+
+  it('앱 단어 파일에서 빠진 단어가 든 줄인 백업은 그 단어·카드만 빼고 되돌린다 (공부 기록은 남김, 12/9)', async () => {
+    const cur = JSON.parse(JSON.stringify(await snapshot()))
+    expect(cur.slim).toBe(true)
+    // 다음 판 앱에서 id 가 빠지거나 바뀐 단어 흉내: 내용 칸이 빠진 채로 담긴 단어 + 그 카드 + 기록
+    cur.words.push({ id: 'zzgone#n', source: 'oxford', status: 'learning', priority: 1, addedAt: 1 })
+    cur.cards.push({ ...cur.cards[0], id: 'zzgone#n|meaning', wordId: 'zzgone#n' })
+    cur.logs.push({ cardId: 'zzgone#n|meaning', wordId: 'zzgone#n', skill: 'meaning', at: T.getTime(), rating: 3, correct: true, ms: 1500 })
+    const n = cur.words.length
+    expect(await restore(validate(cur))).toEqual({ dropped: 1 })
+    expect(await db.words.get('zzgone#n')).toBeUndefined()
+    expect(await db.cards.where('wordId').equals('zzgone#n').count()).toBe(0)
+    expect(await db.logs.where('wordId').equals('zzgone#n').count()).toBe(1)
+    expect(await db.words.count()).toBe(n - 1)
+    // 남은 단어는 모두 내용이 채워졌다
+    expect((await db.words.toArray()).filter(brokenWord)).toHaveLength(0)
+    // 빠진 단어가 없으면 0
+    expect(await restore(validate(JSON.parse(JSON.stringify(await snapshot()))))).toEqual({ dropped: 0 })
   })
 })
 

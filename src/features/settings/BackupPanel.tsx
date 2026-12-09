@@ -59,10 +59,10 @@ export function BackupPanel({ onRestored }: { onRestored: () => void }) {
       `${label}\n\n만든 때: ${when}\n배운 단어: ${s.learned}개 / 전체 ${s.words}개\n학습 기록: ${s.logs}건\n\n지금 기록을 이 백업으로 바꿀까요?\n바꾸기 전에 지금 상태를 자동 백업에 따로 남겨 둬요.`,
     )
     if (!ok) return
-    await restore(b)
+    const { dropped } = await restore(b)
     // 옛 백업이면 지금 규칙으로 다시 옮긴다 (예: 확인을 맞힌 원래 아는 단어는 33일 뒤로, 12/9)
     await runDataMigrations()
-    setMsg({ ok: true, text: '백업으로 복원했어요.' })
+    setMsg({ ok: true, text: dropped ? `백업으로 복원했어요. 지금 앱에 없는 단어 ${dropped}개는 빼고 되돌렸어요 (공부 기록은 남겨 뒀어요).` : '백업으로 복원했어요.' })
     onRestored()
   }
 
