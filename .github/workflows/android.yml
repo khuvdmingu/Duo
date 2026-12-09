@@ -50,10 +50,13 @@ jobs:
           DUO_NO_AUDIO: '1'
       - run: pnpm exec cap sync android
 
+      # cache: gradle (12/9): Gradle 과 안드로이드 라이브러리를 GitHub 보관함에 맡겨 다음 빌드에 다시 쓴다
+      # (빌드 설정 파일이 바뀌면 새로 받는다. 7일 안 쓰면 GitHub 가 지운다)
       - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: 21
+          cache: gradle
 
       - name: APK 빌드
         working-directory: android
