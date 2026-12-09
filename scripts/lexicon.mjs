@@ -240,7 +240,8 @@ const commands = {
         const r = map.get(id)
         const s = Number(si)
         let i = Number(ei)
-        if (r && head) {
+        // 번호가 가리키는 문장이 첫 글자와 맞으면 그대로, 아니면 첫 글자로 찾는다 (첫 15글자가 같은 예문이 둘일 수 있어 번호가 먼저)
+        if (r && head && !r.examples[i]?.en.startsWith(head)) {
           const at = r.examples.findIndex((e) => e.en.startsWith(head))
           if (at >= 0) i = at
         }
