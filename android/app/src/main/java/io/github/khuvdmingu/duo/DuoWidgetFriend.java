@@ -41,7 +41,8 @@ public class DuoWidgetFriend extends AppWidgetProvider {
         int n = d.optInt("streak", 0);
         String t;
         if (!WidgetData.ready(d)) t = "앱 열기";
-        else if (hungry) t = "배고파요";
+        else if (WidgetData.streakAtRisk(d)) t = "자정 전!"; // 12/10: 밤 10시 넘도록 오늘 몫 전
+        else if (hungry) t = WidgetData.hungryLine(true);
         else if (WidgetData.fresh(d) && d.optBoolean("doneToday", false)) t = "🔥 " + n + " ✓";
         else t = n > 0 ? "🔥 " + n : "🔥 시작";
         v.setTextViewText(R.id.w_streak, t);

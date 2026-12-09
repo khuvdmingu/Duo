@@ -409,6 +409,24 @@ final class WidgetData {
         return fresh(d) && (d.optBoolean("doneToday", false) || d.optInt("progress", 0) > 0);
     }
 
+    /**
+     * 연속 기록이 끊기기 직전 (12/10): 밤 10시~자정인데 오늘 몫을 아직 안 채웠고 연속 기록이 있다.
+     * 연속은 오늘 몫(목표)을 채워야 이어지므로 글은 「오늘 몫 채우면 N+1일째」
+     */
+    static boolean streakAtRisk(JSONObject d) {
+        if (!ready(d) || d.optInt("streak", 0) <= 0) return false;
+        if (fresh(d) && d.optBoolean("doneToday", false)) return false;
+        return java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY) >= 22;
+    }
+
+    /** 배고픈 친구 말: 30분마다 다시 그릴 때 돌아가며 (1x1 은 짧게) */
+    static String hungryLine(boolean small) {
+        String[] xs = small ? new String[] {"배고파요", "한 입만요", "한 판?"} : new String[] {"배고파요", "단어 한 입만요", "오늘 한 판?"};
+        java.util.Calendar k = java.util.Calendar.getInstance();
+        int slot = k.get(java.util.Calendar.HOUR_OF_DAY) * 2 + k.get(java.util.Calendar.MINUTE) / 30;
+        return xs[slot % xs.length];
+    }
+
     /** 짧은 뜻 (앱이 보낸 short, 없으면 ko) */
     static String shortKo(JSONObject w) {
         String s = w.optString("short", "");

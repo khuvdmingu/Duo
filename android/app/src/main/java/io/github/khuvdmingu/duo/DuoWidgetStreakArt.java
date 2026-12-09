@@ -35,7 +35,7 @@ public class DuoWidgetStreakArt extends AppWidgetProvider {
         RemoteViews v = new RemoteViews(c.getPackageName(), layout);
         int bg = hungry ? R.drawable.wa_streak_night : studied ? R.drawable.wa_streak_warm : n <= 0 ? R.drawable.wa_streak_zero : R.drawable.wa_streak_calm;
         v.setImageViewResource(R.id.wa_bg, bg);
-        v.setTextViewText(R.id.wa_label, !WidgetData.ready(d) ? "앱을 열어 주세요" : hungry ? "배고파요" : studied && d.optBoolean("doneToday", false) ? "연속 학습 ✓" : "연속 학습");
+        v.setTextViewText(R.id.wa_label, !WidgetData.ready(d) ? "앱을 열어 주세요" : WidgetData.streakAtRisk(d) ? "오늘 몫 채우면 " + (n + 1) + "일째" : hungry ? "연속 학습 · " + WidgetData.hungryLine(false) : studied && d.optBoolean("doneToday", false) ? "연속 학습 ✓" : "연속 학습");
         v.setTextViewText(R.id.wa_num, String.valueOf(Math.max(0, n)));
         v.setOnClickPendingIntent(R.id.w_root, WidgetData.openScreen(c, WidgetData.ctaScreen(d)));
         m.updateAppWidget(id, v);

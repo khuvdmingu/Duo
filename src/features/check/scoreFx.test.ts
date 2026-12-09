@@ -75,3 +75,11 @@ describe('학습 끝 응원 (12/9)', () => {
     expect(cheerOf('down', rank(3000), rank(2995), 'study', 0, 0.95).line).not.toMatch(/확인 전/)
   })
 })
+
+describe('받침에 맞춘 (으)로 (12/10)', () => {
+  it('실버로 · 골드로 · 다이아로 · 새싹으로, 한글이 아니면 (으)로', async () => {
+    const { ro } = await import('./scoreFx')
+    expect(['실버', '골드', '다이아', '브론즈', '새싹'].map(ro)).toEqual(['실버로', '골드로', '다이아로', '브론즈로', '새싹으로'])
+    expect(ro('B2')).toBe('B2(으)로')
+  })
+})

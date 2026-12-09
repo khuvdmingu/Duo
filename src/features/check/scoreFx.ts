@@ -33,6 +33,14 @@ export const halfWidth = (r: Rank) => Math.round((r.high - r.low) / 2)
 type Kind = 'placement' | 'screening' | 'study'
 const pick = <T,>(xs: T[], seed: number) => xs[Math.abs(Math.floor(seed)) % xs.length]
 
+/** 「실버로」 · 「새싹으로」: 마지막 글자 받침에 맞춘 (으)로 (ㄹ 받침은 「로」) */
+export function ro(word: string): string {
+  const c = word.charCodeAt(word.length - 1) - 0xac00
+  if (c < 0 || c > 11171) return `${word}(으)로`
+  const jong = c % 28
+  return word + (jong === 0 || jong === 8 ? '로' : '으로')
+}
+
 /**
  * 응원: 캐릭터 머리 위 짧은 말(say) + 아래 한 줄(line).
  * - 거르기에서 내려가면: 실력이 준 게 아니라 추정이 실제 기록으로 바뀐 것 → 외울 단어를 찾았다고 말해 준다
@@ -47,7 +55,7 @@ export function cheerOf(mood: ScoreMood, before: Rank | null, after: Rank, kind:
       case 'first':
         return { say: '첫 기록!', line: '오늘 공부까지 넣은 첫 점수예요. 내일부터 오르는 게 보여요' }
       case 'tierUp':
-        return { say: '해냈다!', line: `${tier}(으)로 올라섰어요! 오늘 공부가 등급을 넘겼어요` }
+        return { say: '해냈다!', line: `${ro(tier)} 올라섰어요! 오늘 공부가 등급을 넘겼어요` }
       case 'bigUp':
         return { say: '쑥 올랐다!', line: pick([`+${d}단어! 오늘 공부가 점수로 확 보여요`, '복습한 만큼 기억이 단단해졌어요'], seed) }
       case 'up':
@@ -58,14 +66,14 @@ export function cheerOf(mood: ScoreMood, before: Rank | null, after: Rank, kind:
       case 'bigDown':
         return { say: '살짝 내려갔어요', line: pick(['헷갈린 단어가 있어서 조금 내려갔어요. 곧 다시 나와서 금방 돌아와요', '틀린 단어를 찾은 판이에요. 다음 복습에서 되찾아요'], seed) }
       case 'tierDown':
-        return { say: '한 칸 내려왔어요', line: `${tier}(으)로 내려왔지만 틀린 단어가 곧 다시 나와요. 몇 판이면 돌아가요` }
+        return { say: '한 칸 내려왔어요', line: `${ro(tier)} 내려왔지만 틀린 단어가 곧 다시 나와요. 몇 판이면 돌아가요` }
     }
   }
   // 거르기에서 거의 다 알았는데 내려감: 「알아요」 단어는 확인 카드를 맞히기 전까지 조금 낮춰 세서 그렇다 (외울 단어를 찾은 게 아님)
   if (kind === 'screening' && isDown(mood) && (knownRate ?? 0) >= 0.8)
     return {
       say: mood === 'tierDown' ? '한 칸 내려왔어요' : '살짝 내려갔어요',
-      line: '거의 다 알았는데 내려간 건, 확인 전 단어를 조금 낮춰 세서예요. 일주일 뒤 확인 카드를 맞히면 다시 올라가요',
+      line: '거의 다 알았는데 내려간 건, 확인 전 단어는 조금 낮춰 계산해서예요. 일주일 뒤 확인 카드를 맞히면 다시 올라가요',
     }
   const narrowed = before?.measured ? halfWidth(before) - halfWidth(after) : 0
   const inRange = d <= halfWidth(after)
@@ -73,7 +81,7 @@ export function cheerOf(mood: ScoreMood, before: Rank | null, after: Rank, kind:
     case 'first':
       return { say: '첫 기록!', line: pick(['여기가 출발선이에요. 이제 올라갈 일만 남았어요', '첫 점수가 나왔어요. 거르고 외울수록 이 숫자가 움직여요'], seed) }
     case 'tierUp':
-      return { say: '해냈다!', line: pick([`${tier}(으)로 올라섰어요! 오늘 한 거 자랑해도 돼요`, '한 칸 올라갔어요. 이 기세 그대로 가요'], seed) }
+      return { say: '해냈다!', line: pick([`${ro(tier)} 올라섰어요! 오늘 한 거 자랑해도 돼요`, '한 칸 올라갔어요. 이 기세 그대로 가요'], seed) }
     case 'bigUp':
       return {
         say: '쑥 올랐다!',
@@ -97,7 +105,7 @@ export function cheerOf(mood: ScoreMood, before: Rank | null, after: Rank, kind:
             : pick(['몇 판 복습하면 금방 돌아가요', '숫자보다 어디를 외울지 아는 게 더 중요해요'], seed),
       }
     case 'tierDown':
-      return { say: '한 칸 내려왔어요', line: kind === 'screening' ? `${tier}(으)로 내려왔지만 외울 단어가 정확해졌어요. 다시 올라가요` : `${tier}(으)로 내려왔어요. 복습 몇 판이면 돌아가요` }
+      return { say: '한 칸 내려왔어요', line: kind === 'screening' ? `${ro(tier)} 내려왔지만 외울 단어가 정확해졌어요. 다시 올라가요` : `${ro(tier)} 내려왔어요. 복습 몇 판이면 돌아가요` }
   }
 }
 

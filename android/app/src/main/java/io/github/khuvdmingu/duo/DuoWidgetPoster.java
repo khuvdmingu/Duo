@@ -49,7 +49,7 @@ public class DuoWidgetPoster extends AppWidgetProvider {
             if (!level.isEmpty()) tag.append(" · ").append(level);
             if (!pos.isEmpty()) tag.append(" · ").append(pos);
             int[] t = WidgetData.tallyNums(c);
-            if (t[1] > 0) tag.append("   ").append(t[0]).append("/").append(t[1]);
+            if (t[1] > 0) tag.append("   알았어 ").append(t[0]).append("/").append(t[1]);
             v.setTextViewText(R.id.wa_tag, tag.toString());
             v.setTextViewText(R.id.wa_word, w.optString("lemma"));
             v.setTextViewText(R.id.wa_mean, revealed ? w.optString("ko") : "뜻을 떠올려 보세요");

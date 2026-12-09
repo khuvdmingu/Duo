@@ -220,7 +220,7 @@ export function ScoreStats({ before, after, kind, session }: { before: Rank | nu
         </div>
       )}
 
-      <Row label="추정 범위 (95%)" value={`${after.low.toLocaleString()}–${after.high.toLocaleString()}단어`} note={rangeNote} />
+      <Row label="실제 어휘량 범위 (95% 확률)" value={`${after.low.toLocaleString()}–${after.high.toLocaleString()}단어`} note={rangeNote} />
 
       {after.next && after.nextProb !== null && (
         <Row
@@ -232,8 +232,8 @@ export function ScoreStats({ before, after, kind, session }: { before: Rank | nu
 
       {after.det !== null && (
         <Row
-          label="DET 응시자 평균과"
-          value={`${after.det - DET_MEAN >= 0 ? '+' : '−'}${Math.abs(Math.round((after.det - DET_MEAN) * 10) / 10)}점`}
+          label="DET 응시자 평균보다"
+          value={`${Math.abs(Math.round((after.det - DET_MEAN) * 10) / 10)}점 ${after.det - DET_MEAN >= 0 ? '높아요' : '낮아요'}`}
           note={`평균 ${DET_MEAN.toFixed(1)}점 (2024.7–2025.6 응시자). 어휘만 본 추정이라 실제 시험과는 달라요`}
         />
       )}

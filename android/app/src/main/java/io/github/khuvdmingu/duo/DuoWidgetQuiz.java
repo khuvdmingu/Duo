@@ -85,6 +85,15 @@ public class DuoWidgetQuiz extends AppWidgetProvider {
         p.edit().putInt("qIdx", p.getInt("qIdx", 0) + 1).putInt("qPick", -1).apply();
     }
 
+    /** 맞혔을 때 한 줄: 5 · 10 · 20연속엔 칭찬 한마디 (12/10) */
+    static String comboLine(int combo) {
+        if (combo >= 20 && combo % 10 == 0) return "✓ " + combo + "연속! 오늘 무적이에요";
+        if (combo == 10) return "✓ 10연속! 오늘 감 좋아요";
+        if (combo == 5) return "✓ 5연속! 손이 풀렸네요";
+        if (combo >= 3) return "✓ " + combo + "연속! 누르면 다음 단어";
+        return "✓ 맞아요! 누르면 다음 단어";
+    }
+
     static PendingIntent send(Context c, String action, int code) {
         Intent i = new Intent(c, DuoWidgetQuiz.class).setAction(action);
         return PendingIntent.getBroadcast(c, code, i, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
@@ -137,7 +146,7 @@ public class DuoWidgetQuiz extends AppWidgetProvider {
             boolean correct = picked == side;
             v.setInt(R.id.w_qa, "setBackgroundResource", side == 0 ? R.drawable.widget_opt_ok : picked == 0 ? R.drawable.widget_opt_no : R.drawable.widget_opt);
             v.setInt(R.id.w_qb, "setBackgroundResource", side == 1 ? R.drawable.widget_opt_ok : picked == 1 ? R.drawable.widget_opt_no : R.drawable.widget_opt);
-            v.setTextViewText(R.id.w_qhint, correct ? (combo >= 3 ? "✓ " + combo + "연속! 누르면 다음 단어" : "✓ 맞아요! 누르면 다음 단어") : "✕ 정답은 「" + right + "」 · 누르면 다음");
+            v.setTextViewText(R.id.w_qhint, correct ? comboLine(combo) : "✕ 정답은 「" + right + "」 · 누르면 다음");
             v.setTextColor(R.id.w_qhint, correct ? OK : 0xFFF09595);
             v.setTextViewText(R.id.w_qmark, correct ? "✓" : "✕");
             v.setTextColor(R.id.w_qmark, correct ? OK : NO);
