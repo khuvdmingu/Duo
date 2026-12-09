@@ -44,7 +44,7 @@ final class WidgetData {
             // 그대로 저장
         }
         // 새 단어 목록이 오면 뜻 가리기부터 다시
-        prefs(c).edit().putString("data", json).putBoolean("revealed", false).apply();
+        prefs(c).edit().putString("data", json).putBoolean("revealed", false).putInt("qPick", -1).apply();
         try {
             mergeControls(c, new JSONObject(json));
         } catch (JSONException e) {
@@ -172,6 +172,13 @@ final class WidgetData {
         for (int id : m.getAppWidgetIds(new ComponentName(c, DuoWidgetWord.class))) DuoWidgetWord.render(c, m, id);
         for (int id : m.getAppWidgetIds(new ComponentName(c, DuoWidgetBig.class))) DuoWidgetBig.render(c, m, id);
         for (int id : m.getAppWidgetIds(new ComponentName(c, DuoWidgetListen.class))) DuoWidgetListen.render(c, m, id);
+        // 12/9 저녁: 크기별로 고르는 화면에 바로 보이게 따로 둔 위젯들
+        for (int id : m.getAppWidgetIds(new ComponentName(c, DuoWidgetToday2.class))) DuoWidgetSmall.render(c, m, id);
+        for (int id : m.getAppWidgetIds(new ComponentName(c, DuoWidgetWordSq.class))) DuoWidgetWord.render(c, m, id);
+        for (int id : m.getAppWidgetIds(new ComponentName(c, DuoWidgetFriend.class))) DuoWidgetFriend.render(c, m, id);
+        for (int id : m.getAppWidgetIds(new ComponentName(c, DuoWidgetDday.class))) DuoWidgetDday.render(c, m, id);
+        for (int id : m.getAppWidgetIds(new ComponentName(c, DuoWidgetRank.class))) DuoWidgetRank.render(c, m, id);
+        for (int id : m.getAppWidgetIds(new ComponentName(c, DuoWidgetQuiz.class))) DuoWidgetQuiz.render(c, m, id);
     }
 
     /** 단어 카드가 있는 위젯만 (알았어 · 몰랐어 · 뜻 보기 뒤) */
@@ -179,6 +186,12 @@ final class WidgetData {
         AppWidgetManager m = AppWidgetManager.getInstance(c);
         for (int id : m.getAppWidgetIds(new ComponentName(c, DuoWidgetWord.class))) DuoWidgetWord.render(c, m, id);
         for (int id : m.getAppWidgetIds(new ComponentName(c, DuoWidgetBig.class))) DuoWidgetBig.render(c, m, id);
+        for (int id : m.getAppWidgetIds(new ComponentName(c, DuoWidgetWordSq.class))) DuoWidgetWord.render(c, m, id);
+    }
+
+    static void refreshQuiz(Context c) {
+        AppWidgetManager m = AppWidgetManager.getInstance(c);
+        for (int id : m.getAppWidgetIds(new ComponentName(c, DuoWidgetQuiz.class))) DuoWidgetQuiz.render(c, m, id);
     }
 
     static void refreshListen(Context c) {
@@ -378,6 +391,71 @@ final class WidgetData {
         int t = same ? p.getInt("tallyTotal", 0) : 0;
         e.putString("tallyDay", day).putInt("tallyKnown", k + (known ? 1 : 0)).putInt("tallyTotal", t + 1);
         e.putInt("idx", p.getInt("idx", 0) + 1).putBoolean("revealed", false);
+        e.apply();
+    }
+
+    /** 앱이 보낸 데이터가 오늘 것인가 (앱이 day 를 보낸 뒤부터, 12/9). 날이 바뀌면 진행·다 했나는 어제 값이라 믿지 않는다 */
+    static boolean fresh(JSONObject d) {
+        return today().equals(d.optString("day", ""));
+    }
+
+    /** 오늘 공부를 시작했나 (오늘 데이터일 때만) */
+    static boolean studiedToday(JSONObject d) {
+        return fresh(d) && (d.optBoolean("doneToday", false) || d.optInt("progress", 0) > 0);
+    }
+
+    /** 짧은 뜻 (앱이 보낸 short, 없으면 ko) */
+    static String shortKo(JSONObject w) {
+        String s = w.optString("short", "");
+        return s.isEmpty() ? w.optString("ko", "") : s;
+    }
+
+    /** 「오늘」 4x2 의 오늘의 단어 한 줄: 날마다 단어 목록에서 하나 (단어는 흰 굵은 글, 뜻은 옅은 보라) */
+    static CharSequence todayWord(JSONObject d) {
+        JSONArray ws = d.optJSONArray("words");
+        if (ws == null || ws.length() == 0) return "오늘의 단어는 앱을 열면 나와요";
+        JSONObject w = ws.optJSONObject(java.util.Calendar.getInstance().get(java.util.Calendar.DAY_OF_YEAR) % ws.length());
+        if (w == null) return "오늘의 단어는 앱을 열면 나와요";
+        String lemma = w.optString("lemma");
+        String ko = shortKo(w);
+        String head = "오늘의 단어  ";
+        String all = head + lemma + "  " + ko;
+        android.text.SpannableString sp = new android.text.SpannableString(all);
+        int a = head.length();
+        int b = a + lemma.length();
+        sp.setSpan(new android.text.style.ForegroundColorSpan(INK), a, b, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        sp.setSpan(new android.text.style.StyleSpan(android.graphics.Typeface.BOLD), a, b, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        sp.setSpan(new android.text.style.ForegroundColorSpan(0xFFC5CAE9), b, all.length(), android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        return sp;
+    }
+
+    /**
+     * 「뜻 고르기」 위젯에서 고른 결과: 단어 카드와 같은 목록(answers)·같은 오늘 수에 넣는다 (맞음 = 알았어).
+     * 다음 단어로 넘기는 건 위젯이 따로 (정답을 보여 준 뒤)
+     */
+    static synchronized void recordQuiz(Context c, String id, boolean correct) {
+        SharedPreferences p = prefs(c);
+        SharedPreferences.Editor e = p.edit();
+        if (id != null && !id.isEmpty()) {
+            JSONArray xs;
+            try {
+                xs = new JSONArray(p.getString("answers", "[]"));
+            } catch (JSONException ex) {
+                xs = new JSONArray();
+            }
+            try {
+                xs.put(new JSONObject().put("id", id).put("known", correct).put("at", System.currentTimeMillis()));
+            } catch (JSONException ex) {
+                // 그대로 둔다
+            }
+            while (xs.length() > 200) xs.remove(0);
+            e.putString("answers", xs.toString());
+        }
+        String day = today();
+        boolean same = day.equals(p.getString("tallyDay", ""));
+        int k = same ? p.getInt("tallyKnown", 0) : 0;
+        int t = same ? p.getInt("tallyTotal", 0) : 0;
+        e.putString("tallyDay", day).putInt("tallyKnown", k + (correct ? 1 : 0)).putInt("tallyTotal", t + 1);
         e.apply();
     }
 

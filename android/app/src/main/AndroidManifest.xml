@@ -130,6 +130,78 @@
                 android:resource="@xml/widget_big_info" />
         </receiver>
 
+        <receiver
+            android:name=".DuoWidgetFriend"
+            android:exported="false"
+            android:label="@string/widget_friend_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_friend_info" />
+        </receiver>
+
+        <receiver
+            android:name=".DuoWidgetToday2"
+            android:exported="false"
+            android:label="@string/widget_today2_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_today2_info" />
+        </receiver>
+
+        <receiver
+            android:name=".DuoWidgetDday"
+            android:exported="false"
+            android:label="@string/widget_dday_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_dday_info" />
+        </receiver>
+
+        <receiver
+            android:name=".DuoWidgetRank"
+            android:exported="false"
+            android:label="@string/widget_rank_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_rank_info" />
+        </receiver>
+
+        <receiver
+            android:name=".DuoWidgetWordSq"
+            android:exported="false"
+            android:label="@string/widget_wordsq_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_wordsq_info" />
+        </receiver>
+
+        <receiver
+            android:name=".DuoWidgetQuiz"
+            android:exported="false"
+            android:label="@string/widget_quiz_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_quiz_info" />
+        </receiver>
+
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.fileprovider"

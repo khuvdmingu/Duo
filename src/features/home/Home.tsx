@@ -35,6 +35,8 @@ import { COACH } from '@/fun/coachScripts'
 import { scheduleSlotReminders } from '@/native/reminder'
 import { takeWidgetAnswers, updateWidget } from '@/native/widget'
 import { applyWidgetAnswers } from '@/srs/widgetAnswers'
+import { quizAlt, shortKo } from '@/native/widgetQuiz'
+import { trendOf } from '@/features/check/scoreFx'
 import { SOURCE_LABEL, getListenPrefs, getPhase, phaseLeft, plannedCount, syncFromPlayer, syncFromWidget, type ListenSource } from '@/features/listen/listenPlan'
 import { packStatus, packSupported } from '@/native/audioPack'
 import { loadPlant, plantLine, type PlantView } from '@/srs/plant'
@@ -201,17 +203,38 @@ export function Home({ go, onStudy, onQuick }: { go: (s: Screen) => void; onStud
       const lleft = await phaseLeft(lph, lp)
       const lsrc: ListenSource = lleft && lph ? lph.src : 'recent'
       const lraw = await getKV<Partial<Settings>>('settings', {})
+      // 위젯 「뜻 고르기」 오답: 같은 품사 단어에서 (12/9)
+      const top10 = pool.slice(0, 10)
+      const cands = (await db.words.where('pos').anyOf([...new Set(top10.map((w) => w.pos))]).toArray()).filter((w) => w.ko)
+      const trend = trendOf(await getKV<{ day: string; words: number }[]>('rankHistory', []), rank.toNext)
+      const exam = s.examDate ? daysUntil(s.examDate) : -1
+      const dday = exam >= 0 ? exam : s.goalDate ? daysUntil(s.goalDate) : null
       void updateWidget({
         streak: streakOf(days),
         due,
         newLeft: left,
         cheer: palText(cheer({ allDone: due === 0 && left === 0, cardsToday: days[dayKey()]?.cards ?? 0, streak: streakOf(days), slot: slotAt()?.key ?? null }).text),
         rank: rank.measured ? `${rank.tier.name} ${rank.cefr}${rank.top !== null ? ` · 상위 ${rank.top}%` : ''}` : '',
-        words: pool.slice(0, 10).map((w) => ({
+        rankKey: rank.measured ? rank.tier.key : '',
+        rankName: rank.tier.name,
+        rankCefr: rank.cefr,
+        rankTop: rank.topExact,
+        rankNext: rank.next?.name ?? '',
+        rankToNext: rank.toNext,
+        rankIn: Math.round(rank.inTier * 100),
+        rankPerDay: trend && trend.perDay !== 0 ? trend.perDay : null,
+        dday: dday !== null && dday >= 0 ? dday : null,
+        ddayLabel: exam >= 0 ? 'DET 시험까지' : '목표일까지',
+        dailyNew: nt.value,
+        day: dayKey(),
+        words: top10.map((w) => ({
           id: w.id,
           lemma: w.lemma,
           pos: POS_KO[w.pos] ?? w.pos,
           ko: w.ko,
+          level: w.level ?? undefined,
+          short: shortKo(w.ko),
+          alt: quizAlt({ id: w.id, pos: w.pos, level: w.level ?? undefined, ko: w.ko }, cands.map((x) => ({ id: x.id, pos: x.pos, level: x.level ?? undefined, ko: x.ko })), dayKey()),
           ...(w.examples[0] ? { ex: plainExample(w.examples[0].en), exKo: w.examples[0].ko ?? '' } : {}),
         })),
         progress: (() => {

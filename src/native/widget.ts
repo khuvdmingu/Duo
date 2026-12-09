@@ -12,7 +12,22 @@ export interface WidgetPayload {
   /** 예: "실버 B2 · 상위 67%" (점검 전이면 빈 문자열) */
   rank: string
   /** 「오늘의 단어」 위젯이 돌아가며 보여 줄 단어 (배우는 중인 단어 위주, 최대 10개). 큰 위젯은 예문도 보여 준다 */
-  words: { id: string; lemma: string; pos: string; ko: string; ex?: string; exKo?: string }[]
+  words: { id: string; lemma: string; pos: string; ko: string; ex?: string; exKo?: string; level?: string; short?: string; alt?: string }[]
+  /** 위젯 「내 등급」 (12/9): 등급 열쇠·이름·CEFR·상위 %(소수 한 자리)·다음 등급·남은 단어·등급 안 진행(0~100)·하루 변화 */
+  rankKey?: string
+  rankName?: string
+  rankCefr?: string
+  rankTop?: number | null
+  rankNext?: string
+  rankToNext?: number
+  rankIn?: number
+  rankPerDay?: number | null
+  /** 이 데이터를 만든 날 (YYYY-MM-DD). 위젯이 날이 바뀐 걸 알아채서 어제 진행을 오늘로 착각하지 않게 (12/9) */
+  day?: string
+  /** 위젯 「시험 D-day」: 남은 날 (시험일이 지났거나 없으면 목표일), 무엇까지인지, 하루 새 단어 수 */
+  dday?: number | null
+  ddayLabel?: string
+  dailyNew?: number
   /** 오늘 진행 0~100 (큰 위젯 막대) */
   progress?: number
   /** 오늘 목표를 채웠나 (큰 위젯 단추 글) */
