@@ -63,6 +63,17 @@
             android:layout_width="72dp"
             android:layout_height="56dp" />
 
+        <!-- 12/11: Clawd 상태별 장면 (scripts/widget-clawd.py, WidgetData.bindMood 가 하나만 보이게) -->
+        <include
+            layout="@layout/widget_clawd_cheer"
+            android:layout_width="72dp"
+            android:layout_height="56dp" />
+
+        <include
+            layout="@layout/widget_clawd_worry"
+            android:layout_width="72dp"
+            android:layout_height="56dp" />
+
         <TextView
             android:id="@+id/w_cheer"
             android:layout_width="0dp"

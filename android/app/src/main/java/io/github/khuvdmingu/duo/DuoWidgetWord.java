@@ -71,6 +71,8 @@ public class DuoWidgetWord extends AppWidgetProvider {
         }
         if (var == M || var == L) {
             WidgetData.bindCharacter(v, d);
+            // 12/11: 4x2 · 4x3 도 정사각과 같이 뜻 보기 전 「…?」, 뜻 본 뒤 만세 (예전엔 낮잠 장면이라 거의 자고만 있었다)
+            WidgetData.bindMood(v, d, WidgetData.prefs(c).getBoolean("revealed", false) ? R.id.w_cl_cheer : R.id.w_cl_think);
             v.setTextViewText(R.id.w_streak, WidgetData.streakText(d, false));
             v.setTextViewText(R.id.w_tally, WidgetData.tally(c));
             if (s[0] < 260) WidgetData.hideCharacter(v);

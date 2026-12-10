@@ -94,6 +94,7 @@ def sparkle(d, cx, cy, k):
 
 GLYPH = {  # 픽셀 글자
     '?': ['.##.', '#..#', '...#', '..#.', '.#..', '....', '.#..'],
+    '!': ['.##.', '.##.', '.##.', '.##.', '.##.', '....', '.##.'],
     'z': ['###', '..#', '.#.', '#..', '###'],
 }
 
@@ -121,7 +122,21 @@ def bubble(d, ax, ay, kind, n=3):
         glyph(d, kind, x + int(1.5 * h), y + int(1.5 * h), h, INK_BUBBLE)
 
 
-def frame(dx=0, lift=0, sy=1.0, sx=1.0, mirror=False, spark=(), say=None, z=None, **pose):
+SWEAT = (0x8F, 0xD3, 0xFF, 255)
+SWEAT_HI = (0xE6, 0xF6, 0xFF, 255)
+
+
+def sweat_drop(d, x, y):
+    """식은땀 한 방울 (반 칸 픽셀, 위가 뾰족)"""
+    h = 4 * P  # 한 알 4px — 반 칸(3.5px)으론 십자처럼 보였다
+    for r, row in enumerate(['.#.', '.#.', '###', '###', '###', '.#.']):
+        for c, v in enumerate(row):
+            if v == '#':
+                d.rectangle([x + c * h, y + r * h, x + (c + 1) * h - 1, y + (r + 1) * h - 1], fill=SWEAT)
+    d.rectangle([x, y + 2 * h, x + h - 1, y + 3 * h - 1], fill=SWEAT_HI)
+
+
+def frame(dx=0, lift=0, sy=1.0, sx=1.0, mirror=False, spark=(), say=None, z=None, sweat=None, **pose):
     """한 장면. dx · lift 는 출력 px (가로 · 위로), sy · sx 는 발 기준 늘림(1 = 그대로)"""
     im = Image.new('RGBA', (W, H), (0, 0, 0, 0))
     d = ImageDraw.Draw(im)
@@ -146,6 +161,8 @@ def frame(dx=0, lift=0, sy=1.0, sx=1.0, mirror=False, spark=(), say=None, z=None
     if say:
         kind, n = say
         bubble(d, int(gx + 5.0 * CP), int(top - 0.3 * CP), kind, n)
+    if sweat is not None:  # 머리 왼쪽 위에서 흘러내린다 (sweat = 0~1)
+        sweat_drop(d, int(gx - 8.0 * CP), int(top - 0.6 * CP + sweat * 2.0 * CP))
     if z is not None:  # z 두 개가 번갈아 떠오른다 (z = 0~1)
         for j in range(2):
             ph = (z + j * 0.5) % 1
@@ -331,6 +348,25 @@ def main():
     med_spark = [(f'ms{k}', dict(medal=True, eyes='happy', spark=((-0.0, 6.0, k),))) for k in (0, 1, 2, 1, 0)]
     medal = breathe(2, **M) + med_spark + blink(**M) + hop(2, **M) + look_around(**M) + jump(14, **M) + twinkle(6, **M) + breathe(1, **M)
     save_set('medal', medal, 'w_cl_medal', True)
+
+    # oops (뜻 고르기 위젯에서 틀렸을 때): 깜짝 「!」 → 식은땀 · 고개 젓기 → 머쓱 → 다시 기운
+    startle = [('st0', dict(sy=0.9, sx=1.06)), ('st1', dict(lift=8, arm_f=2, arm_b=2, say=('!', 0))), ('st1', dict(lift=8, arm_f=2, arm_b=2, say=('!', 0))), ('st2', dict(lift=3, say=('!', 0))), ('st3', dict(sy=0.92, sx=1.05, say=('!', 0))), ('st4', dict(say=('!', 0)))]
+    shake = [(f'sh{k}', dict(look=l, dx=l, sweat=s)) for k, (l, s) in enumerate([(-1, 0.0), (1, 0.15), (-1, 0.3), (1, 0.45), (-1, 0.6), (1, 0.75), (0, 0.9)])]
+    sheepish = [('shy', dict(eyes='closed', arm_f=1, sweat=1.0))] * 3 + [('shy2', dict(eyes='half', arm_f=1))] * 3
+    oops = breathe(1) + startle + shake + sheepish + blink() + hop(1) + wave(1) + breathe(1)
+    save_set('oops', oops, 'w_cl_oops', False)
+
+    # worry (밤 10시 넘었는데 오늘 몫 전): 발 동동 · 식은땀 · 「!」 · 두리번
+    tap = []
+    for k in range(8):
+        legs = (0, 0, 0, 1) if k % 2 == 0 else (0, 0, 0, 0)
+        tap.append((f'tap{k % 2}{k // 2}', dict(legs=legs, sweat=k / 8, lift=1 if k % 2 == 0 else 0)))
+    worry = (
+        breathe(1) + tap + [('wl', dict(look=-1, sweat=1.0))] * 2 + [('wr', dict(look=1))] * 2
+        + [('w!', dict(say=('!', 0), arm_f=2))] * 4 + [('w!2', dict(say=('!', 0)))] * 2
+        + tap + blink() + hop(1) + breathe(1)
+    )
+    save_set('worry', worry, 'w_cl_worry', False)
 
 
 if __name__ == '__main__':

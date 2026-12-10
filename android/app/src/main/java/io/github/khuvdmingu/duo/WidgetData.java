@@ -138,12 +138,42 @@ final class WidgetData {
     static void hideCharacter(RemoteViews v) {
         show(v, R.id.w_kiwi, false);
         show(v, R.id.w_clawd, false);
+        for (int id : MOODS) show(v, id, false);
     }
 
     /** 캐릭터 상자 (키위·Clawd 두 장면 묶음 모두) */
     static void characterBox(RemoteViews v, float w, float h) {
         box(v, R.id.w_kiwi, w, h);
         box(v, R.id.w_clawd, w, h);
+        for (int id : MOODS) box(v, id, w, h);
+    }
+
+    /* ---------- Clawd 기분 장면 (12/11, scripts/widget-clawd.py) ----------
+     * 레이아웃마다 Clawd 기본 장면(w_clawd) 옆에 기분 장면을 겹쳐 두고, 지금 상태에 맞는 하나만 보인다.
+     * 레이아웃에 없는 장면 id 는 RemoteViews 가 그냥 넘어간다. 키위를 고른 사람에겐 기분 장면을 모두 숨긴다 */
+    static final int[] MOODS = {R.id.w_cl_think, R.id.w_cl_cheer, R.id.w_cl_oops, R.id.w_cl_worry};
+
+    /** 위젯에 Clawd 가 나오나 (bindCharacter 와 같은 규칙) */
+    static boolean isClawd(JSONObject d) {
+        String ch = d.optString("character", "kiwi");
+        if ("kiwi".equals(ch)) return false;
+        if (!"both".equals(ch)) return true;
+        return (System.currentTimeMillis() / 86400000L) % 2 == 1;
+    }
+
+    /** mood = 0 이면 기본 장면(w_clawd), 아니면 그 기분 장면 하나. bindCharacter 뒤 · hideCharacter 앞에 부른다 */
+    static void bindMood(RemoteViews v, JSONObject d, int mood) {
+        boolean cl = isClawd(d);
+        for (int id : MOODS) show(v, id, cl && id == mood);
+        if (cl) show(v, R.id.w_clawd, mood == 0);
+    }
+
+    /** 오늘 위젯들의 기분: 오늘 몫을 채웠으면 만세, 밤 10시 넘도록 안 했으면 초조, 아니면 기본 */
+    static int dayMood(JSONObject d) {
+        if (!ready(d)) return 0;
+        if (fresh(d) && d.optBoolean("doneToday", false)) return R.id.w_cl_cheer;
+        if (streakAtRisk(d)) return R.id.w_cl_worry;
+        return 0;
     }
 
     /** 키위 · Clawd 중 고른 캐릭터만 보이게 (두 장면 묶음이 같은 자리에 있다) */

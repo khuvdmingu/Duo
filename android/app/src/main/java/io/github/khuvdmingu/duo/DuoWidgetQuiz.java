@@ -106,6 +106,9 @@ public class DuoWidgetQuiz extends AppWidgetProvider {
         WidgetData.bindCharacter(v, d);
         v.setOnClickPendingIntent(R.id.w_root, WidgetData.openApp(c));
         JSONObject w = current(c, d);
+        // 12/11: Clawd 가 문제를 같이 푼다 — 고르기 전 「…?」, 맞히면 만세, 틀리면 「앗!」
+        int pk = p.getInt("qPick", -1);
+        WidgetData.bindMood(v, d, w == null ? 0 : pk == -1 ? R.id.w_cl_think : pk == side(c, w) ? R.id.w_cl_cheer : R.id.w_cl_oops);
         if (w == null) {
             v.setTextViewText(R.id.w_qlemma, "Duo");
             WidgetData.show(v, R.id.w_qpos, false);

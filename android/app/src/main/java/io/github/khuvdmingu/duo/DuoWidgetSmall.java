@@ -42,6 +42,7 @@ public class DuoWidgetSmall extends AppWidgetProvider {
         int var = variant(s);
         RemoteViews v = new RemoteViews(c.getPackageName(), LAYOUT[var]);
         WidgetData.bindCharacter(v, d);
+        WidgetData.bindMood(v, d, WidgetData.dayMood(d));
         PendingIntent go = WidgetData.openScreen(c, WidgetData.ctaScreen(d));
         v.setOnClickPendingIntent(R.id.w_root, go);
         v.setTextViewText(R.id.w_streak, WidgetData.streakText(d, var == M));

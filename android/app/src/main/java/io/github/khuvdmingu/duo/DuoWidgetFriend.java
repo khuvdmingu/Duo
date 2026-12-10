@@ -38,6 +38,8 @@ public class DuoWidgetFriend extends AppWidgetProvider {
         boolean hungry = hungry(d);
         RemoteViews v = new RemoteViews(c.getPackageName(), hungry ? R.layout.widget_friend_nap : R.layout.widget_friend);
         WidgetData.bindCharacter(v, d);
+        // 배고픈 판(widget_friend_nap)은 조는 장면 그대로. 낮 판만 기분 장면 (12/11)
+        if (!hungry) WidgetData.bindMood(v, d, WidgetData.dayMood(d));
         int n = d.optInt("streak", 0);
         String t;
         if (!WidgetData.ready(d)) t = "앱 열기";

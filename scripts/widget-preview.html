@@ -78,6 +78,9 @@ await add('<div class="chip">명사</div><div class="lemma">committee</div><div 
 await add('<div class="medal">🥈</div><div class="tier">실버 B2+</div><div class="top">상위 32.1%</div><div class="bar"><i></i></div><div class="sub">골드까지 109단어<br><b style="color:#5FD08F">하루 +12단어</b></div>', '내 등급 2x2 · medal', [['widget_clawd_medal', { right: '8px', bottom: '6px', width: '48px', height: '36px' }]])
 // 연속 학습 2x2 (감각 위젯): 배경 그림 + 아래에서 빼꼼
 await add(`<img src="${base}/drawable-nodpi/wa_streak_calm.webp" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover"><div style="position:absolute;left:0;right:0;top:12px;text-align:center;font-weight:700;font-size:13px">연속 학습</div><div style="position:absolute;left:0;right:0;top:30px;text-align:center;font:900 44px/1 system-ui">12</div>`, '연속 학습 2x2 · 빼꼼', [['widget_art_streak_clawd', { left: '12px', right: '12px', top: '74px', bottom: '0', width: 'calc(100% - 24px)', height: 'calc(100% - 74px)', objectPosition: 'bottom' }]])
+await add('<div class="sub" style="top:118px">🔥 12일째 · 오늘 몫 끝!</div>', '오늘 2x2 · cheer (오늘 몫 채움)', [['widget_clawd_cheer', { left: '30px', top: '14px', width: '96px', height: '72px' }]])
+await add('<div class="sub" style="top:118px;color:#F0B25A">자정 전! 🔥 12일째</div>', '오늘 2x2 · worry (밤 10시 넘음)', [['widget_clawd_worry', { left: '30px', top: '14px', width: '96px', height: '72px' }]])
+await add('<div class="lemma" style="top:96px;font-size:18px">reluctant</div><div class="mean" style="top:122px;color:#F09595">✕ 정답은 「꺼리는」</div>', '뜻 고르기 · oops (틀림)', [['widget_clawd_oops', { left: '30px', top: '8px', width: '96px', height: '80px' }]])
 await add('', '2x1 · 4x1 · walk', [['widget_clawd', { left: '20px', top: '40px', width: '116px', height: '80px' }]])
 // 크게 (모양 보기용)
 await add('', 'show 크게', [['widget_clawd_show', { left: '0', top: '0', width: '100%', height: '100%' }]], true)

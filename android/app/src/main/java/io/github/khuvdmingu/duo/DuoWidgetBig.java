@@ -28,6 +28,7 @@ public class DuoWidgetBig extends AppWidgetProvider {
         JSONObject d = WidgetData.load(c);
         RemoteViews v = new RemoteViews(c.getPackageName(), R.layout.widget_big);
         WidgetData.bindCharacter(v, d);
+        WidgetData.bindMood(v, d, WidgetData.dayMood(d));
         WidgetData.bindCard(c, v, d, WidgetData.CARD_EX);
         String rank = d.optString("rank", "");
         v.setTextViewText(R.id.w_streak, WidgetData.streakText(d, true));
