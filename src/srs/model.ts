@@ -3,6 +3,7 @@ import type { Level, LogRow, PlacementResult, Settings, Word } from '@/data/type
 import { slotOfTime } from '@/lib/slots'
 import { studyLevelOfGrade } from './grades'
 import { levelRatesOf, scoreEstimate } from './scoreLevel'
+import { sessionsOf } from './pace'
 import tagDefs from '../../data/lexicon/tags.json'
 import semLabels from '@/data/semLabels.generated.json'
 
@@ -129,8 +130,11 @@ export function fitModel(words: Word[], logs: LogRow[], placements: PlacementRes
     // 거르기에서 「틀렸어요·모름」 (아직 안 배움): 모르는 단어로 센다
     if (!w.decision && w.screened?.ok === false) obs.push({ b: wordDifficulty(w), ks: clustersOf(w), y: 0, wt: 1, w })
     if (!w.decision) continue
+    // 빠른 거르기로 한꺼번에 뺀 단어는 하나하나 본 게 아니다: 확인 카드를 보기 전엔 관찰에서 뺀다 (12/10 P3).
+    // 그 정보는 표본 답(하나씩 남음)과 어휘량 재기에 이미 들어 있다. 수백 개가 관찰 하나씩이 되면 θ 가 부푼다
+    if (w.screened?.bulk && !w.decision.check) continue
     // 안다고 했는데 확인에서 틀렸으면 모르는 단어로 센다
-    const y = w.decision.kind === 'known' ? (w.decision.check?.ok === false ? 0 : 1) : 0
+    const y = w.decision.kind === 'known' ? (w.decision.check?.ok === false || w.decision.recheck?.ok === false ? 0 : 1) : 0
     obs.push({ b: wordDifficulty(w), ks: clustersOf(w), y, wt: w.decision.check ? 1.2 : w.decision.via === 'check' ? 1 : 0.7, w })
   }
   // 뜻 카드 첫 답: 고른 것(decision)이 없는 단어만 (12/9 B1)
@@ -199,13 +203,9 @@ export function fitModel(words: Word[], logs: LogRow[], placements: PlacementRes
     .sort((a, b) => a.delta - b.delta)
 
   // ---- 학습 패턴 (답 기록) ----
+  // 판 나누기는 판 번호(sess)로, 없는 옛 기록만 20분 틈으로 (12/10 M3: pace.ts 와 같은 규칙)
   const sorted = [...logs].sort((a, b) => a.at - b.at)
-  const sessions: LogRow[][] = []
-  for (const l of sorted) {
-    const cur = sessions.at(-1)
-    if (cur && l.at - cur[cur.length - 1].at < 20 * 60_000) cur.push(l)
-    else sessions.push([l])
-  }
+  const sessions = sessionsOf(logs)
   const median = (xs: number[]) => {
     const s = [...xs].sort((a, b) => a - b)
     return s.length ? s[Math.floor(s.length / 2)] : 0

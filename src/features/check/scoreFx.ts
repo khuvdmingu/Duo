@@ -46,7 +46,7 @@ export function ro(word: string): string {
  * - 거르기에서 내려가면: 실력이 준 게 아니라 추정이 실제 기록으로 바뀐 것 → 외울 단어를 찾았다고 말해 준다
  * - 재기에서 범위 안으로 내려가면: 재기 한 번의 흔들림일 수 있다고 말해 준다
  */
-export function cheerOf(mood: ScoreMood, before: Rank | null, after: Rank, kind: Kind, seed = Date.now(), knownRate?: number): { say: string; line: string } {
+export function cheerOf(mood: ScoreMood, before: Rank | null, after: Rank, kind: Kind, seed = Date.now()): { say: string; line: string } {
   const d = before ? Math.abs(after.words - before.words) : 0
   const tier = after.tier.name
   // 학습·복습 끝 (12/9): 복습으로 기억이 단단해지면 오르고, 틀리면 그 단어 기억 확률이 내려가서 조금 내린다
@@ -69,12 +69,6 @@ export function cheerOf(mood: ScoreMood, before: Rank | null, after: Rank, kind:
         return { say: '한 칸 내려왔어요', line: `${ro(tier)} 내려왔지만 틀린 단어가 곧 다시 나와요. 몇 판이면 돌아가요` }
     }
   }
-  // 거르기에서 거의 다 알았는데 내려감: 「알아요」 단어는 확인 카드를 맞히기 전까지 조금 낮춰 세서 그렇다 (외울 단어를 찾은 게 아님)
-  if (kind === 'screening' && isDown(mood) && (knownRate ?? 0) >= 0.8)
-    return {
-      say: mood === 'tierDown' ? '한 칸 내려왔어요' : '살짝 내려갔어요',
-      line: '거의 다 알았는데 내려간 건, 확인 전 단어는 조금 낮춰 계산해서예요. 일주일 뒤 확인 카드를 맞히면 다시 올라가요',
-    }
   const narrowed = before?.measured ? halfWidth(before) - halfWidth(after) : 0
   const inRange = d <= halfWidth(after)
   switch (mood) {

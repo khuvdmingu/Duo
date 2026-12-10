@@ -1,6 +1,7 @@
 import { getKV, MIGRATIONS, setKV, type MigrationName } from './db'
 import { autoBackup } from '@/backup/backup'
 import { migrateGraduates } from '@/srs/graduate'
+import { reviveOrphans } from '@/srs/session'
 
 /*
  * 폰 기록 옮기기 (12/9): Dexie 버전을 올릴 때 upgrade 가 단계 이름을 KV pendingMigrations 에 걸어 두고,
@@ -11,6 +12,8 @@ import { migrateGraduates } from '@/srs/graduate'
 const STEPS: Record<MigrationName, () => Promise<Record<string, number>>> = {
   // B3: 확인을 맞힌 「원래 앎」 단어를 33일 뒤로, 열렸지만 안 푼 철자·듣기 카드는 다시 잠금
   'b3-graduate': migrateGraduates,
+  // F3 (12/10): 카드 없이 「배우는 중」이 된 단어에 카드, 확인을 맞혔는데 카드 없는 단어에 33일 재확인 카드
+  'f3-orphans': async () => reviveOrphans(),
 }
 
 export interface MigrationLog {

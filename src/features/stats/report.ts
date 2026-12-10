@@ -6,7 +6,7 @@ import { computeRank } from '@/srs/rank'
 import { addDays, dayKey, getDays, streakOf } from '@/srs/streak'
 import { slotOfTime } from '@/lib/slots'
 import { startOfToday } from '@/lib/utils'
-import { easyCheck } from '@/srs/grading'
+import { easyCheck, firstEasyStats, recallCalibration } from '@/srs/grading'
 import { lastGoalForecast } from '@/srs/forecast'
 
 /*
@@ -60,13 +60,13 @@ export async function buildStudyReport(): Promise<string> {
     const lv = LEVELS.filter((l) => last.levels[l] !== undefined).map((l) => `${l} ${Math.round((last.levels[l] ?? 0) * 100)}%`).join(' · ')
     L.push(`- 마지막 어휘량 재기 ${fmtDay(last.at)}: ${lv} · 가짜 단어 오경보 ${Math.round(last.falseAlarm * 100)}%${last.meaningCheck ? ` · 뜻 확인 ${last.meaningCheck.correct}/${last.meaningCheck.asked}` : ''} (지금까지 ${placements.length}번)`)
   } else L.push('- 어휘량 재기 아직 안 함')
-  L.push(`- 목표 진도: 아는 단어 ${goal.known}/${goal.target} (원래 앎 ${goal.screenedKnown} · 익힘 ${goal.learnedKnown} · 배우는 중 ${goal.learning} · 안 배움 ${goal.untouched}) · 남은 날 ${goal.daysLeft} · 필요 페이스 하루 ${goal.neededPerDay}개`)
+  L.push(`- 목표 진도: 아는 단어 ${goal.known}/${goal.target} (확인한 ${goal.known - goal.pending} + 확인 전 ${goal.pending}, 확인 통과율 ${Math.round(goal.pendingPass * 100)}% · 원래 앎 ${goal.screenedKnown} · 익힘 ${goal.learnedKnown} · 배우는 중 ${goal.learning} · 안 배움 ${goal.untouched}) · 남은 날 ${goal.daysLeft} · 필요 페이스 하루 ${goal.neededPerDay}개`)
   L.push(`- 수준별: ${goal.byLevel.map((b) => `${b.level} ${b.known}/${b.total}`).join(' · ')}`)
   // 목표 예보 (12/9, 통계 → 어휘력에서 셈한 값)
   const fc = await lastGoalForecast()
   if (fc)
     L.push(
-      `- 목표 예상(${fmtDay(fc.at)} 계산): 하루 ${fc.availMin}분 안에서 ${s.goalDate} 에 ${Math.round(fc.limited.pct * 100)}% · 하루 ${fc.dailyNew}개를 다 하면 ${Math.round(fc.full.pct * 100)}%(하루 평균 ${Math.round(fc.full.avgMinutes)}분, 많은 날 ${Math.round(fc.full.peakMinutes)}분)`,
+      `- 목표 예상(${fmtDay(fc.at)} 계산): ${fc.minBasis === 'avg14' ? `최근 2주 하루 평균 ${fc.availMin}분으로` : `하루 ${fc.availMin}분 안에서`} ${s.goalDate} 에 ${Math.round(fc.limited.pct * 100)}% · 하루 ${fc.dailyNew}개를 다 하면 ${Math.round(fc.full.pct * 100)}%(하루 평균 ${Math.round(fc.full.avgMinutes)}분, 많은 날 ${Math.round(fc.full.peakMinutes)}분)`,
     )
   const ks: Partial<Record<KnowKey, number>> = {}
   for (const w of words) {
@@ -114,21 +114,29 @@ export async function buildStudyReport(): Promise<string> {
   if (recent.length) L.push(`- 채점 분포: ${grades.join(' · ')}`)
   // 「바로 앎」이 섣부른가 (12/9 C5): 뜻 카드 Easy·Good 뒤 다음 복습 정답률, 목표 90% (기록 90일)
   const ec = easyCheck(logs.filter((l) => l.at >= now - 90 * 86_400_000))
+  const strictOn = ec.strict || (await getKV<boolean>('easyStrict', false))
   if (ec.easy.n || ec.good.n)
-    L.push(`- 뜻 카드 다음 복습 정답률: 「쉬움(바로 앎)」 뒤 ${ec.easy.n ? pct(ec.easy.acc * ec.easy.n, ec.easy.n) : '–'} (${ec.easy.n}번) · 「알았음」 뒤 ${ec.good.n ? pct(ec.good.acc * ec.good.n, ec.good.n) : '–'} (${ec.good.n}번) — 목표 90%${ec.strict ? ' → 「바로 앎」 판정을 조이는 중(첫 두 번은 Good, 그 뒤 1.5초 안만 Easy)' : ''}`)
-  // 카드 종류별 목표 기억률 대 실제 (12/9 D6: 답하기 직전 예측 기억률 r 이 있는 답만)
-  const withR = recent.filter((l) => typeof l.r === 'number' && !l.hint)
+    L.push(`- 뜻 카드 다음 복습 정답률: 「쉬움(바로 앎)」 뒤 ${ec.easy.n ? pct(ec.easy.acc * ec.easy.n, ec.easy.n) : '–'} (${ec.easy.n}번) · 「알았음」 뒤 ${ec.good.n ? pct(ec.good.acc * ec.good.n, ec.good.n) : '–'} (${ec.good.n}번) — 목표 90%${strictOn ? ' → 「바로 앎」 판정을 조이는 중(1.5초 안만 Easy)' : ''}`)
+  // 첫 답 「바로 앎」 (12/10 P1): 12/10 부터 첫 두 답은 「알았음」까지만. 그 전에 「바로 앎」으로 멀리 간 카드를 당길지 정하려고
+  const fe = firstEasyStats(logs, cards, new Set(words.filter((w) => w.decision?.kind === 'known').map((w) => w.id)), now)
+  if (fe.first) L.push(`- 뜻 카드 첫 답 「바로 앎」: ${pct(fe.easy, fe.first)} (첫 답 ${fe.first}번) · 그래서 한 달 넘게 뒤로 가 있는 카드 ${fe.far}장`)
+  // 카드 종류별 목표 기억률 대 실제 (12/9 D6: 답하기 직전 예측 기억률 r 이 있는 답만).
+  // 12/10 M2: 같은 카드의 앞 답에서 12시간 넘게 지난 답만 (같은 판 다시 보기 빼기) + 예측 구간별
+  const cal = recallCalibration(recent, logs)
+  const withR = cal.answers
   const vsTarget = CARD_KINDS.map((k) => {
     const xs = withR.filter((l) => l.skill === k)
     if (xs.length < 10) return null
     const pred = xs.reduce((a, l) => a + l.r!, 0) / xs.length
     return `${SKILL_KO[k]} 예측 ${Math.round(pred * 100)}% · 실제 ${pct(xs.filter((l) => l.correct).length, xs.length)} (${xs.length}번)`
   }).filter(Boolean)
-  if (vsTarget.length) L.push(`- 예측 기억률 대 실제(복습 카드): ${vsTarget.join(' · ')}`)
+  if (vsTarget.length) L.push(`- 예측 기억률 대 실제(다른 날 복습만): ${vsTarget.join(' · ')}`)
+  const bands = cal.bands.filter((b) => b.n >= 10).map((b) => `예측 ${b.label}: 예측 ${Math.round(b.pred * 100)}% · 실제 ${Math.round(b.actual * 100)}% (${b.n}번)`)
+  if (bands.length) L.push(`- 예측 구간별: ${bands.join(' · ')}`)
   L.push('')
 
   // ---- 공부 주기 (FSRS) ----
-  L.push('## 공부 주기 (FSRS, 목표 기억률 뜻 90% · 빈칸 문장·듣기 85%)')
+  L.push('## 공부 주기 (FSRS, 목표 기억률 뜻 90% · 빈칸 문장·듣기 80%)')
   const open = cards.filter((c) => c.unlocked === 1)
   const stateN = [0, 0, 0, 0]
   for (const c of open) stateN[c.fsrs.state] = (stateN[c.fsrs.state] ?? 0) + 1

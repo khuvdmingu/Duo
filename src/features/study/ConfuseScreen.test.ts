@@ -35,3 +35,22 @@ describe('buildMeaningRound', () => {
     expect(await buildMeaningRound()).toEqual([])
   })
 })
+
+describe('buildMeaningRound — 12/10 V1 보기 규칙', () => {
+  it('다른 품사 · 유의어 · 문장에 이미 있는 낱말은 보기로 안 쓰고, 변화형 문장은 안 낸다', async () => {
+    await db.words.bulkPut([
+      word({ id: 'costly#adj', lemma: 'costly', pos: 'adj', ko: '값비싼', status: 'learning', syn: ['expensive'], nn: ['expensive#adj', 'price#n', 'cheap#adj', 'luxury#adj'], examples: [{ en: 'A [costly] mistake, not a cheap one.', ko: '비싼 실수였다.' }] }),
+      word({ id: 'expensive#adj', lemma: 'expensive', pos: 'adj', ko: '돈이 많이 드는', status: 'known', examples: [] }),
+      word({ id: 'price#n', lemma: 'price', pos: 'n', ko: '가격', status: 'known', examples: [] }),
+      word({ id: 'cheap#adj', lemma: 'cheap', pos: 'adj', ko: '싼', status: 'known', examples: [] }),
+      word({ id: 'luxury#adj', lemma: 'luxury', pos: 'adj', ko: '고급의', status: 'known', examples: [] }),
+      word({ id: 'walk#v', lemma: 'walk', pos: 'v', ko: '걷다', status: 'learning', nn: ['run#v'], examples: [{ en: 'She [walked] home.', ko: '그녀는 집에 걸어갔다.' }] }),
+      word({ id: 'run#v', lemma: 'run', pos: 'v', ko: '달리다', status: 'known', examples: [] }),
+    ])
+    await db.cards.bulkPut([meaningCard('costly#adj', 10), meaningCard('walk#v', 10)])
+    const qs = await buildMeaningRound()
+    const q = qs.find((x) => x.word.id === 'costly#adj')!
+    expect(q.options.map((o) => o.lemma).sort()).toEqual(['costly', 'luxury'])
+    expect(qs.some((x) => x.word.id === 'walk#v')).toBe(false)
+  })
+})

@@ -23,6 +23,8 @@ export const APP_ID = 'duo-vocab'
 export const BACKUP_VERSION = 3
 const KEEP_NATIVE = 14
 const KEEP_WEB = 3
+/** 폰: 옮기기·복원·지우기 직전 백업은 최근 몇 개만 (답 기록 전체가 들어 있어 쌓이면 크다, 12/10 K5) */
+const KEEP_BEFORE_NATIVE = 5
 const AUTO_DIR = 'Duo/auto'
 const EXPORT_DIR = 'Duo'
 
@@ -126,7 +128,8 @@ function reviveCards(cards: CardRow[]): CardRow[] {
 
 /** 복원: 지금 상태를 먼저 따로 저장해 두고 전부 바꾼다 */
 export async function restore(b: BackupFile): Promise<{ dropped: number }> {
-  await autoBackup('before-restore')
+  // 지금 상태를 못 남겼으면 지우지 않고 멈춘다 (12/10 K4: 예전엔 실패해도 그대로 전부 지웠다)
+  if (!(await autoBackup('before-restore'))) throw new Error('지금 기록을 먼저 백업하지 못해서 복원을 멈췄어요. 저장 공간을 확인하고 다시 해 주세요.')
   // 줄인 단어(판 3)는 앱 단어 파일로 다시 채운다. 통째로 든 예전 백업은 그대로 넣는다 (다음 실행의 ensureOxford 가 예전처럼 새 내용으로 고침)
   const all = b.slim ? hydrateWords(b.words, await appWordMap()) : (b.words as Word[])
   // 앱 단어 파일에 없어 내용을 못 채운 단어는 단어·카드를 빼고 넣는다. 공부 기록(logs)은 남긴다 (12/9)
@@ -172,9 +175,8 @@ export async function autoBackup(reason: AutoReason = 'session'): Promise<boolea
     const name = reason.startsWith('before-') ? `duo-${reason}-${stampTime()}.json` : `duo-auto-${stamp()}.json`
     if (native()) {
       await Filesystem.writeFile({ path: `${AUTO_DIR}/${name}`, data, directory: Directory.Documents, encoding: Encoding.UTF8, recursive: true })
-      const list = await listAutoBackups()
-      for (const old of list.filter((x) => x.name.startsWith('duo-auto-')).slice(KEEP_NATIVE)) {
-        await Filesystem.deleteFile({ path: `${AUTO_DIR}/${old.name}`, directory: Directory.Documents }).catch(() => {})
+      for (const old of backupsToPrune((await listAutoBackups()).map((x) => x.name))) {
+        await Filesystem.deleteFile({ path: `${AUTO_DIR}/${old}`, directory: Directory.Documents }).catch(() => {})
       }
     } else {
       await wdb().snaps.put({ id: name, at: Date.now(), data })
@@ -190,6 +192,17 @@ export async function autoBackup(reason: AutoReason = 'session'): Promise<boolea
     await setKV('lastAutoBackupError', String(e))
     return false
   }
+}
+
+/**
+ * 폰에서 지울 자동 백업 이름: 날마다 백업(duo-auto-)은 최근 14개, 직전 백업(duo-before-*)은 종류와 상관없이 최근 5개만 남긴다.
+ * 직전 백업은 이름이 duo-before-<종류>-<날짜-시각> 이라 이름 순서가 시간 순서가 아니어서 날짜-시각으로 줄 세운다.
+ */
+export function backupsToPrune(names: string[], keepAuto = KEEP_NATIVE, keepBefore = KEEP_BEFORE_NATIVE): string[] {
+  const autos = names.filter((n) => n.startsWith('duo-auto-')).sort((a, b) => b.localeCompare(a))
+  const when = (n: string) => n.replace(/^duo-before-[a-z]+-/, '')
+  const befores = names.filter((n) => n.startsWith('duo-before-')).sort((a, b) => when(b).localeCompare(when(a)))
+  return [...autos.slice(keepAuto), ...befores.slice(keepBefore)]
 }
 
 /** 하루에 한 번: 앱을 열었을 때 오늘 자동 백업이 없으면 만든다 */

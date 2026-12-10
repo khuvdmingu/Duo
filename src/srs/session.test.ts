@@ -37,6 +37,12 @@ describe('pickFrom — C4-2: 떼어 놓는 범위', () => {
     expect(pickFrom([adopt, adjust, harbor], 3, ctx([adapt])).map((w) => w.lemma)).toEqual(['harbor'])
     expect(pickFrom([adopt, adjust, harbor], 3, ctx()).map((w) => w.lemma)).toEqual(['adopt', 'adjust', 'harbor'])
   })
+  it('같은 어원 철자 짝(political/politics)은 같이 배워도 된다 (12/10 결정 ⑨)', () => {
+    const politics = word({ id: 'politics#n', lemma: 'politics', conf: ['political#adj'], family: ['political'] })
+    const political = word({ id: 'political#adj', lemma: 'political', pos: 'adj' })
+    expect(pickFrom([political], 1, ctx([politics])).map((w) => w.lemma)).toEqual(['political'])
+    expect(pickFrom([politics, political], 2, ctx()).map((w) => w.lemma)).toEqual(['politics', 'political'])
+  })
   it('같은 판에서도 서로 가까운 단어는 하나만', () => {
     const a = word({ id: 'joy#n', lemma: 'joy', nn: ['delight#n'] })
     const b = word({ id: 'delight#n', lemma: 'delight' })
@@ -58,29 +64,13 @@ describe('confusable — D5: 같은 어원(family)이면 떼지 않는다', () =
   })
 })
 
-describe('newWordBudget — B2: 하루 50개 설정에서도 과부하 막기가 걸린다', () => {
-  it('밀린 복습이 적으면 남은 새 단어 그대로', () => {
-    expect(newWordBudget(50, 100, 0)).toBe(50)
-    expect(newWordBudget(50, 100, 20)).toBe(30)
-    expect(newWordBudget(50, 200, 0)).toBe(50)
-  })
-  it('새 단어의 4배를 넘으면 절반으로', () => {
-    expect(newWordBudget(50, 201, 0)).toBe(25)
-    expect(newWordBudget(50, 250, 40)).toBe(10)
-  })
-  it('6배를 넘으면 쉰다 — 하루 상한(300장)으로 자르기 전 장수를 넘겨야 걸린다', () => {
-    expect(newWordBudget(50, 301, 0)).toBe(0)
-    expect(newWordBudget(50, 900, 0)).toBe(0)
-  })
-  it('이미 다 했으면 0', () => {
-    expect(newWordBudget(50, 0, 60)).toBe(0)
-  })
-})
-
 describe('newWordBudget — C1: 시간으로 재기', () => {
   const pace = { reviewSec: 10, newWordSec: 25, availMin: 45, doneToday: 0 }
   it('복습이 적으면 하루 목표 그대로 (늘리지는 않는다)', () => {
     expect(newWordBudget(50, 60, 0, pace)).toBe(50)
+  })
+  it('이미 다 했으면 0', () => {
+    expect(newWordBudget(50, 0, 60, { ...pace, doneToday: 60 })).toBe(0)
   })
   it('복습 시간을 빼고 남은 시간만큼: 45분 − 200장×10초 = 700초 → 새 단어 28개', () => {
     expect(newWordBudget(50, 200, 0, pace)).toBe(28)
@@ -134,5 +124,16 @@ describe('spreadTopics', () => {
     expect(spreadTopics([])).toEqual([])
     const one = [word()]
     expect(spreadTopics(one)).toEqual(one)
+  })
+})
+
+describe('reviewCapFor — 밀린 날 비율 상한 (12/10 R2)', () => {
+  it('평소엔 새 단어 3배, 새 단어가 시간 때문에 줄어든 날은 오늘 복습 ÷ 남은 시간대까지', async () => {
+    const { reviewCapFor } = await import('./session')
+    const s = settings()
+    expect(reviewCapFor(3, s)).toBe(9)
+    expect(reviewCapFor(3, s, 250, 3)).toBe(84)
+    expect(reviewCapFor(30, s, 60, 3)).toBe(90) // 비율 쪽이 더 크면 그대로
+    expect(reviewCapFor(0, s, 250, 3)).toBeNull() // 새 단어가 없으면 제한 없음
   })
 })

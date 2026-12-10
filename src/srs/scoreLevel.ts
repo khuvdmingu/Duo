@@ -123,12 +123,12 @@ export function placementFastLevels(levels: Partial<Record<Level, number>>): Lev
 
 /**
  * 표본 확인 규칙 (12/9 C3, 순차): 수준마다 20개. 다 맞으면 그 수준 나머지를 한꺼번에 아는 단어로.
- * 한두 개 틀리면 10개를 더 물어 30개 중 28개 넘게(틀린 게 2개까지) 맞아야 통과. 셋 넘게 틀리면 통과 못 함.
- * 예전 규칙(20개 중 18개)은 실제로 80% 만 아는 수준도 21% 확률로 통과했다 → 이 규칙은 약 4%.
+ * 12/10 사용자 결정 ④: 하나 틀리면 10개를 더 물어 30개 중 29개(틀린 게 하나까지)여야 통과, 둘 넘게 틀리면 통과 못 함.
+ * 통과 확률 — 실제 90% 아는 수준: 12/9 규칙 42% → 약 20%, 80%: 4.8% → 1.6%. 통과 못 한 수준은 다음 어휘량 재기 전까지 다시 못 한다(fastAllowed).
  */
 export const FAST_SAMPLE = 20
 export const FAST_MORE = 10
-export const FAST_MAX_MISS = 2
+export const FAST_MAX_MISS = 1
 /** 예전 규칙의 정답률 (화면 글에서만 쓰던 값, 남겨 둠) */
 export const FAST_PASS = 0.9
 
@@ -136,7 +136,8 @@ export const FAST_PASS = 0.9
 export function fastVerdict(asked: number, ok: number, extended: boolean): 'pass' | 'more' | 'fail' {
   const miss = asked - ok
   if (asked < 15 || miss > FAST_MAX_MISS) return 'fail'
-  if (extended) return 'pass'
+  // 더 물었으면 10개를 다 답해야 통과 (12/10 F2: 하나만 더 답하고 나가면 통과되던 것)
+  if (extended) return asked >= FAST_SAMPLE + FAST_MORE ? 'pass' : 'fail'
   return miss === 0 ? 'pass' : 'more'
 }
 

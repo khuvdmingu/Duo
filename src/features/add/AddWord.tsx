@@ -39,13 +39,15 @@ export function AddWord({ onExit }: { onExit: () => void }) {
     const l = lemma.trim().toLowerCase()
     if (!l) return
     const now = Date.now()
-    const example = sentence.trim() ? [{ en: markTarget(sentence.trim(), l) }] : []
+    const example = sentence.trim() ? [{ en: markTarget(sentence.trim(), l), user: true }] : []
     const senses = parseSenses(ko, pos)
-    const existing = await db.words.where('lemma').equals(l).first()
+    // 고른 품사 줄 먼저 (12/10 K2: 표제어만으로 찾아 account 를 동사로 넣어도 account#n 에 걸리던 것)
+    const existing = (await db.words.get(`${l}#${pos}`)) ?? (await db.words.where('lemma').equals(l).first())
     if (existing) {
       await db.words.update(existing.id, {
         priority: -now,
-        ...(ko.trim() ? senses : {}),
+        // 뜻을 적었으면 직접 고친 단어로 (12/10 K2: 다음 자료 갱신 때 앱 뜻으로 덮이던 것)
+        ...(ko.trim() ? { ...senses, userEdited: true } : {}),
         examples: [...example, ...existing.examples],
         status: existing.status === 'known' ? 'learning' : existing.status,
       })

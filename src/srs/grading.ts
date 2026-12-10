@@ -1,5 +1,5 @@
 import { Rating, type Grade } from './scheduler'
-import type { LogRow, Skill } from '@/data/types'
+import type { CardRow, LogRow, Skill } from '@/data/types'
 
 /**
  * 자동 채점: 정답 여부 + 걸린 시간.
@@ -22,15 +22,51 @@ export type SelfAnswer = 'again' | 'hard' | 'good'
 
 /**
  * 뜻 카드: 스스로 채점. 뜻 보기까지 2.5초 안이고 "알았음"이면 Easy.
- * strict (12/9 C5, 내 기록에서 Easy 뒤 다음 복습 정답률이 목표보다 눈에 띄게 낮을 때만 켜짐 — easyCheck):
- * 첫 두 번의 답(reps 0·1)은 빨라도 Good, 그 뒤로는 1.5초 안일 때만 Easy. 넘기기에 익숙해지면 2.5초는 쉽게 나오고,
- * Easy 는 간격을 크게 늘려 섣불리 붙으면 다음 복습에서 잊는다.
+ * strict (12/9 C5, 내 기록에서 Easy 뒤 다음 복습 정답률이 목표보다 눈에 띄게 낮을 때 켜지고 한 번 켜지면 유지 — easyStrictNow):
+ * 1.5초 안일 때만 Easy. 넘기기에 익숙해지면 2.5초는 쉽게 나오고, Easy 는 간격을 크게 늘려 섣불리 붙으면 다음 복습에서 잊는다.
+ * 첫 두 번의 답(reps 0·1)은 strict 와 상관없이 applyReview 의 capFirstGrade 가 Good 으로 낮춘다 (12/10 P1).
  */
 export function gradeSelf(answer: SelfAnswer, revealMs: number, strict?: { reps: number }): Grade {
   if (answer === 'again') return Rating.Again
   if (answer === 'hard') return Rating.Hard
   if (strict) return strict.reps >= 2 && revealMs <= 1_500 ? Rating.Easy : Rating.Good
   return revealMs <= 2_500 ? Rating.Easy : Rating.Good
+}
+
+/**
+ * 첫 답 상한 (12/10 P1, 사용자 결정 ①): 뜻·다른 뜻 카드는 복습 0·1번째 답, 빈칸·듣기 카드는 첫 답이 빨라도 「알았음」까지만.
+ * 새 단어를 본 몇 분 뒤 떠올리기는 2.5초 안에 쉽게 넘겨져, 「바로 앎」이면 다음 복습이 54일 뒤(빈칸·듣기는 140일 뒤)가 됐다.
+ * 모든 꼴(뒤집기·슬라이더·고르기·쓰기·듣기)에 같이 걸리도록 applyReview 가 부른다.
+ */
+export function capFirstGrade(skill: Skill, reps: number, grade: Grade): Grade {
+  if (grade !== Rating.Easy) return grade
+  const first = skill === 'meaning' || skill === 'sense' ? reps < 2 : reps < 1
+  return first ? Rating.Good : grade
+}
+
+/**
+ * 첫 답 「바로 앎」의 크기 (12/10 P1 · 결정 ① 뒷부분을 폰 숫자로 정하려고, 리포트 한 줄):
+ * first = 뜻 카드 첫 답 수 · easy = 그중 「바로 앎」(낮춰 넣은 답 포함) ·
+ * far = 첫 답이 「바로 앎」이라 한 달 넘게 뒤로 가 있는 뜻 카드 (복습 1번 · 잊은 적 없음 · 「알아요」 단어 빼고)
+ */
+export function firstEasyStats(
+  logs: Pick<LogRow, 'cardId' | 'skill' | 'at' | 'rating' | 'capped'>[],
+  cards: (Pick<CardRow, 'id' | 'wordId' | 'skill' | 'due'> & { fsrs: { reps: number; lapses: number } })[],
+  knownIds: Set<string>,
+  now = Date.now(),
+): { first: number; easy: number; far: number } {
+  const firstLog = new Map<string, (typeof logs)[number]>()
+  for (const l of logs) if (l.skill === 'meaning') {
+    const f = firstLog.get(l.cardId)
+    if (!f || l.at < f.at) firstLog.set(l.cardId, l)
+  }
+  const easyFirst = (l?: (typeof logs)[number]) => !!l && (l.rating === Rating.Easy || !!l.capped)
+  let easy = 0
+  for (const l of firstLog.values()) if (easyFirst(l)) easy++
+  const far = cards.filter(
+    (c) => c.skill === 'meaning' && c.fsrs.reps === 1 && c.fsrs.lapses === 0 && c.due > now + 30 * 86_400_000 && !knownIds.has(c.wordId) && firstLog.get(c.id)?.rating === Rating.Easy,
+  ).length
+  return { first: firstLog.size, easy, far }
 }
 
 export interface FollowUp {
@@ -45,10 +81,11 @@ export const EASY_MIN_ACC = 0.85
 /**
  * 뜻 카드의 「바로 앎(Easy)」·「알았음(Good)」 뒤 다음 복습 정답률 (12/9 C5).
  * 같은 카드의 다음 답 중 12시간 넘게 뒤의 것(같은 판 다시 보기 말고 진짜 다음 복습)만 센다.
+ * 12/10: 뒤집기 카드(fmt card, 그 전 기록은 꼴이 없음)만 센다 — 「빈칸으로」 모드의 쓰기 답은 「바로 앎」 기준이 다르다.
  */
-export function easyCheck(logs: Pick<LogRow, 'cardId' | 'skill' | 'at' | 'rating' | 'correct'>[]): { easy: FollowUp; good: FollowUp; strict: boolean } {
+export function easyCheck(logs: Pick<LogRow, 'cardId' | 'skill' | 'at' | 'rating' | 'correct' | 'fmt'>[]): { easy: FollowUp; good: FollowUp; strict: boolean } {
   const by = new Map<string, typeof logs>()
-  for (const l of logs) if (l.skill === 'meaning') (by.get(l.cardId) ?? by.set(l.cardId, []).get(l.cardId)!).push(l)
+  for (const l of logs) if (l.skill === 'meaning' && (l.fmt === undefined || l.fmt === 'card')) (by.get(l.cardId) ?? by.set(l.cardId, []).get(l.cardId)!).push(l)
   const tally = { [Rating.Easy]: { n: 0, ok: 0 }, [Rating.Good]: { n: 0, ok: 0 } } as Record<number, { n: number; ok: number }>
   for (const ls of by.values()) {
     ls.sort((a, b) => a.at - b.at)
@@ -64,6 +101,41 @@ export function easyCheck(logs: Pick<LogRow, 'cardId' | 'skill' | 'at' | 'rating
   const f = (t: { n: number; ok: number }): FollowUp => ({ n: t.n, acc: t.n ? t.ok / t.n : 0 })
   const easy = f(tally[Rating.Easy])
   return { easy, good: f(tally[Rating.Good]), strict: easy.n >= EASY_MIN_N && easy.acc < EASY_MIN_ACC }
+}
+
+/** 예측 기억률 구간 */
+export const RECALL_BANDS: { label: string; lo: number; hi: number }[] = [
+  { label: '0.8 밑', lo: 0, hi: 0.8 },
+  { label: '0.8~0.9', lo: 0.8, hi: 0.9 },
+  { label: '0.9 위', lo: 0.9, hi: Infinity },
+]
+
+/**
+ * 예측 기억률 대 실제 (12/10 M2): 답하기 직전 예측(r)이 있는 답 중 같은 카드의 앞 답에서 12시간 넘게 지난 것만, 힌트 없이.
+ * 같은 판에서 몇 분 뒤 다시 본 답은 예측도 실제도 100% 가까이라 섞이면 둘 다 그쪽으로 끌린다.
+ * all 은 앞 답을 찾을 전체 기록 (recent 보다 넓어도 된다).
+ */
+export function recallCalibration(
+  recent: Pick<LogRow, 'cardId' | 'skill' | 'at' | 'correct' | 'r' | 'hint'>[],
+  all: Pick<LogRow, 'cardId' | 'at'>[] = recent,
+): { answers: typeof recent; bands: { label: string; n: number; pred: number; actual: number }[] } {
+  const times = new Map<string, number[]>()
+  for (const l of all) (times.get(l.cardId) ?? times.set(l.cardId, []).get(l.cardId)!).push(l.at)
+  for (const t of times.values()) t.sort((a, b) => a - b)
+  const prevAt = (l: { cardId: string; at: number }) => {
+    let p = -Infinity
+    for (const x of times.get(l.cardId) ?? []) {
+      if (x >= l.at) break
+      p = x
+    }
+    return p
+  }
+  const answers = recent.filter((l) => typeof l.r === 'number' && !l.hint && l.at - prevAt(l) > 12 * 3_600_000)
+  const bands = RECALL_BANDS.map(({ label, lo, hi }) => {
+    const xs = answers.filter((l) => l.r! >= lo && l.r! < hi)
+    return { label, n: xs.length, pred: xs.length ? xs.reduce((a, l) => a + l.r!, 0) / xs.length : 0, actual: xs.length ? xs.filter((l) => l.correct).length / xs.length : 0 }
+  })
+  return { answers, bands }
 }
 
 /**
@@ -88,4 +160,19 @@ export function gradeSlider(v: number): Grade {
 /** 철자 비교: 대소문자·앞뒤 공백 무시, 영국식/미국식은 단어 데이터의 forms 로 허용 */
 export function normalize(s: string): string {
   return s.trim().toLowerCase().replace(/[’']/g, "'")
+}
+
+/** 견줄 때만: 띄어쓰기·하이픈을 지운다 (12/10 Q3: ice cream·T-shirt·Wi-Fi·per cent 를 icecream·tshirt·wifi·percent 로 써도 맞게) */
+const compact = (s: string) => normalize(s).replace(/[\s\-‐–]/g, '')
+
+/**
+ * 쓰기 답 판정 (12/10 Q3, 순수 함수라 시험이 붙는다). 빈칸 카드는 앞 글자(prefix)를 보여 주고 나머지를 쓰게 한다.
+ * 맞음: 나머지만 · 단어 전체 · 앞 글자 + 쓴 것이 다른 꼴(forms: 불규칙 변화형·영·미 다른 철자)이거나, 쓴 것 자체가 다른 꼴
+ */
+export function acceptTyped(typed: string, target: string, forms: string[] = [], prefix = ''): boolean {
+  const n = compact(typed)
+  if (!n) return false
+  const rest = target.slice(prefix.length)
+  const alts = forms.map(compact)
+  return n === compact(rest) || n === compact(target) || alts.includes(compact(prefix + typed)) || alts.includes(n)
 }

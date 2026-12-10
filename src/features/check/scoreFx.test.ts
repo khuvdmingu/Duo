@@ -28,9 +28,8 @@ describe('점수 연출: 오르내림 종류', () => {
     // 그대로인데 범위가 좁아졌으면 그 얘기를
     expect(cheerOf('same', rank(3000, 150), rank(3000, 100), 'screening').line).toMatch(/±50단어 좁아/)
     expect(cheerOf('tierUp', rank(3200), rank(3260), 'screening', 0).line).toMatch(/^실버/)
-    // 거의 다 알았는데 내려가면: 외울 단어를 찾았다가 아니라 확인 전이라 낮춰 센다고
-    expect(cheerOf('down', rank(3000), rank(2996), 'screening', 0, 0.95).line).toMatch(/확인 전/)
-    expect(cheerOf('down', rank(3000), rank(2996), 'screening', 0, 0.5).line).not.toMatch(/확인 전/)
+    // 12/10 M4: 「알아요」가 추정을 내리지 않게 계산을 고쳐서 「확인 전이라 낮춰 센다」 설명은 뺐다
+    expect(cheerOf('down', rank(3000), rank(2996), 'screening', 0).line).not.toMatch(/확인 전/)
   })
 })
 
@@ -71,8 +70,7 @@ describe('학습 끝 응원 (12/9)', () => {
     expect(cheerOf('down', rank(3000), rank(2995), 'study', 0).line).toMatch(/헷갈린|틀린/)
     expect(cheerOf('up', rank(3000), rank(3008), 'study', 0).line).toMatch(/\+8단어/)
     expect(cheerOf('tierUp', rank(3200), rank(3260), 'study', 0).line).toMatch(/^실버/)
-    // 학습에서는 「확인 전 낮춰 센다」 설명을 쓰지 않는다 (거르기 전용)
-    expect(cheerOf('down', rank(3000), rank(2995), 'study', 0, 0.95).line).not.toMatch(/확인 전/)
+    expect(cheerOf('down', rank(3000), rank(2995), 'study', 0).line).not.toMatch(/확인 전/)
   })
 })
 

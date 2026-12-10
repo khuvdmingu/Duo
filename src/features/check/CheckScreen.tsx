@@ -17,6 +17,7 @@ import { sessionOf } from './scoreFx'
 import { SwipeCard, type InputStyle } from '@/components/SwipeCard'
 import { LEVELS, type PlacementResult } from '@/data/types'
 import { getSettings, introduceWord, restoreSnapshot, takeSnapshot, type UndoSnapshot } from '@/srs/session'
+import { screenCheckDaysOf } from '@/srs/graduate'
 import {
   TIME_LIMIT_MS,
   applyFastBulk,
@@ -33,6 +34,7 @@ import {
   buildScreening,
   screeningProgress,
   scorePlacement,
+  revertLow,
   type ScreeningResult,
   type YesNoAnswer,
   type YesNoItem,
@@ -119,7 +121,7 @@ export function CheckScreen({ mode, onExit, onDecisions, onScreening, onPlacemen
   // 빠른 거르기 기록 (거르기 첫 화면에 보여 주고 한 건씩 되돌린다)
   const [batches, setBatches] = useState<FilterBatch[]>([])
   const [fast, setFast] = useState<Level[] | null>(null)
-  // 표본을 10개 더 물은 수준 (12/9 C3: 한두 개 틀리면 10개 더)
+  // 표본을 10개 더 물은 수준 (12/9 C3 · 12/10 결정 ④: 하나 틀리면 10개 더)
   const moreAsked = useRef(new Set<Level>())
   const [goal, setGoal] = useState<Level[]>([])
   // 빠른 거르기를 아직 못 쓸 때 (재기 결과·시험 점수가 없음): 어디서 시작하면 되는지 알려 준다
@@ -199,7 +201,8 @@ export function CheckScreen({ mode, onExit, onDecisions, onScreening, onPlacemen
   const saveNow = (w: Word, ok: boolean, ms: number) => {
     saving.current = saving.current.then(async () => {
       snaps.current.push(await takeSnapshot(w.id))
-      if (ok) await introduceWord(w, { asKnown: true, checkInDays: SCREEN_CHECK_DAYS, via: 'check' })
+      // 확인은 7~10일 뒤로 흩는다 (12/10 결정 ⑩: 하루 200개를 거르면 7일째에 200장이 몰렸다)
+      if (ok) await introduceWord(w, { asKnown: true, checkInDays: screenCheckDaysOf(w.id), via: 'check' })
       await db.words.update(w.id, { screened: { at: Date.now(), ok, ms: Math.round(ms) } })
     })
   }
@@ -209,20 +212,27 @@ export function CheckScreen({ mode, onExit, onDecisions, onScreening, onPlacemen
     snaps.current = []
   }
 
+  // 12/10 F6: 저장(빠른 거르기 적용)이 끝나기 전에 다시 부르면 두 번 적용됐다 → 한 번만, 그동안 「저장하는 중」을 띄우고 나가기를 막는다
+  const finishing = useRef(false)
+  const [applying, setApplying] = useState(false)
   const finish = useCallback(
     async (all: YesNoAnswer[], checks: MeaningCheckResult[] = []) => {
+      if (finishing.current) return
+      finishing.current = true
+      setApplying(true)
       await saving.current
       const result =
         mode === 'placement'
-          ? await scorePlacement(all, checks)
+          ? await scorePlacement(all, checks, { partial: all.length < (items?.length ?? 0) })
           : // 이미 하나씩 저장했으니 개수만 센다
             { known: all.filter((a) => a.yes).length, unknown: all.filter((a) => !a.yes).length, falseAlarm: 0, checkInDays: SCREEN_CHECK_DAYS, ...(fast ? { fast: await applyFastBulk(all, fast, fastSrc.current) } : {}), progress: await screeningProgress(), session: sessionOf(all) }
       if (mode === 'screening') await recordScreenPace(all.map((a) => a.ms))
       setRank({ before: rankBefore.current, after: await computeRank() })
       if (mode === 'placement') setPlacement(result as PlacementResult)
       else setScreening(result as ScreeningResult)
+      setApplying(false)
     },
-    [mode, fast],
+    [mode, fast, items],
   )
 
   const answer = useCallback(
@@ -245,7 +255,7 @@ export function CheckScreen({ mode, onExit, onDecisions, onScreening, onPlacemen
         )
       }
       if (i + 1 >= items.length && selfGrade && fast) {
-        // 빠른 거르기: 한두 개 틀린 수준은 10개를 더 묻고 이어 간다 (30개 중 28개 넘어야 통과, 12/9 C3)
+        // 빠른 거르기: 하나 틀린 수준은 10개를 더 묻고 이어 간다 (30개 중 29개여야 통과, 12/10 결정 ④)
         const need = fast.filter((lv) => !moreAsked.current.has(lv) && fastNeedsMore(next, lv))
         if (need.length) {
           need.forEach((lv) => moreAsked.current.add(lv))
@@ -298,7 +308,7 @@ export function CheckScreen({ mode, onExit, onDecisions, onScreening, onPlacemen
   // 중간에 나가기: 거르기는 지금까지 고른 것을 저장할지 묻는다 (휴대폰 뒤로 가기도 같이)
   // 12/10: 어휘량 재기도 묻는다 (예전엔 답한 게 말없이 사라졌다). 절반 넘게 답했으면 거기까지로 계산할 수 있다
   const leave = () => {
-    if (checkWords) return // 뜻 확인 단계는 그 화면이 묻는다
+    if (checkWords || finishing.current) return // 뜻 확인 단계는 그 화면이 묻는다 · 저장하는 중엔 나가지 않는다 (F6)
     if (mode === 'screening' && started && !screening && answers.length > 0) setAskExit(true)
     else if (mode === 'placement' && started && !placement && answers.length > 0) setAskExit(true)
     else onExit()
@@ -332,6 +342,7 @@ export function CheckScreen({ mode, onExit, onDecisions, onScreening, onPlacemen
   )
 
   if (placement) return <PlacementDone r={placement} rank={rank} onExit={onExit} onScreening={onScreening} />
+  if (applying && !screening) return <p className="p-8 text-center text-muted-foreground">{fast ? '거른 단어를 저장하는 중…' : '저장하는 중…'}</p>
   if (checkWords && !screening)
     return (
       <MeaningCheck
@@ -359,7 +370,7 @@ export function CheckScreen({ mode, onExit, onDecisions, onScreening, onPlacemen
             <div className="flex flex-col gap-2 rounded-lg border border-primary/50 bg-secondary/40 px-4 py-3 text-[14px]">
               <span className="font-semibold">⚡ 수준별로 빠르게 거르기</span>
               <span className="text-[13px] leading-5 text-muted-foreground">
-                {fastOffer.from}로 보면 {fastOffer.levels.join('·')} 수준은 거의 다 알 거예요. 수준마다 {FAST_SAMPLE}개를 확인해서 다 맞으면 나머지 {fastOffer.left.toLocaleString()}개를 한꺼번에 아는 단어로 빼요. 한두 개 틀리면 {FAST_MORE}개를 더 물어봐요.
+                {fastOffer.from}로 보면 {fastOffer.levels.join('·')} 수준은 거의 다 알 거예요. 수준마다 {FAST_SAMPLE}개를 확인해서 다 맞으면 나머지 {fastOffer.left.toLocaleString()}개를 한꺼번에 아는 단어로 빼요. 하나 틀리면 {FAST_MORE}개를 더 물어봐요. 통과 못 하면 다음 어휘량 재기 뒤에 다시 할 수 있어요.
                 <br />그중 5개에 하나는 1주~한 달 사이에 뜻 카드로 다시 확인해요.
                 {goal.length > 0 && <><br />목표 수준({goal.join('·')})은 하나씩 걸러요. 1월 목표 숫자를 확인한 단어로만 채우려고요.</>}
               </span>
@@ -399,7 +410,7 @@ export function CheckScreen({ mode, onExit, onDecisions, onScreening, onPlacemen
                   {prog.done.toLocaleString()} / {(prog.done + prog.left).toLocaleString()}
                 </span>
               </div>
-              <Progress value={(prog.done / Math.max(1, prog.done + prog.left)) * 100} />
+              <Progress value={prog.done / Math.max(1, prog.done + prog.left)} />
               <span className="text-[12px] leading-5 text-muted-foreground">
                 남은 {prog.left.toLocaleString()}개 · 먼저 외울 단어 {prog.toLearn.toLocaleString()}개
                 <br />
@@ -618,6 +629,43 @@ function BatchHistory({ batches, onChange }: { batches: FilterBatch[]; onChange:
   )
 }
 
+/** 낮게 나온 수준의 빠른 거르기를 되돌릴지 묻기 (12/10 결정 ⑤: 예전엔 저절로 되돌렸다) */
+function LowBatches({ r }: { r: PlacementResult }) {
+  const [low, setLow] = useState(r.lowBatches ?? [])
+  const [done, setDone] = useState<{ level: Level; words: number; rate: number }[]>([])
+  if (!low.length && !done.length) return null
+  return (
+    <div className="flex flex-col gap-2 rounded-lg border border-warning/50 bg-warning/5 px-4 py-3 text-[14px]">
+      {low.map((x) => (
+        <div key={x.level} className="flex flex-col gap-1.5">
+          <span className="text-[13px] leading-5">
+            <b>{x.level}</b> 이 이번엔 {Math.round(x.rate * 100)}%로 나왔어요. 전에 한꺼번에 뺀 단어 중 아직 확인 안 한 <b>{x.words.toLocaleString()}개</b>를 다시 거를 단어로 돌릴까요?
+          </span>
+          <span className="text-[12px] text-muted-foreground">재기 한 번은 수준마다 12개라 다 아는 수준도 열에 하나꼴로 낮게 나와요. 잘 모르겠으면 그대로 두고 다음 재기를 봐도 돼요.</span>
+          <Button
+            size="sm"
+            variant="outline"
+            className="self-start"
+            onClick={() =>
+              void revertLow(r, [x.level]).then((rv) => {
+                setLow((l) => l.filter((y) => y.level !== x.level))
+                setDone((d) => [...d, ...rv])
+              })
+            }
+          >
+            {x.level} 다시 거르기로
+          </Button>
+        </div>
+      ))}
+      {done.map((x) => (
+        <span key={x.level} className="text-[13px] leading-5">
+          ↩️ <b>{x.level}</b> {x.words.toLocaleString()}개를 다시 거를 단어로 돌렸어요.
+        </span>
+      ))}
+    </div>
+  )
+}
+
 function PlacementDone({ r, rank, onExit, onScreening }: { r: PlacementResult; rank: { before: Rank | null; after: Rank } | null; onExit: () => void; onScreening?: () => void }) {
   // 말해보카처럼: 재기가 끝나면 거의 다 아는 수준을 바로 이어서 한 번에 거른다 (수준마다 표본 확인)
   const [fastLv, setFastLv] = useState<{ levels: Level[]; left: number } | null>(null)
@@ -650,8 +698,9 @@ function PlacementDone({ r, rank, onExit, onScreening }: { r: PlacementResult; r
         </Card>
         <p className="text-[15px] leading-relaxed">
           <b>{r.startLevel}</b> 단어부터 시작해요.
-          {r.estimatedWords !== null && <><br />추정 어휘량은 Oxford 5000 기준 약 <b>{r.estimatedWords.toLocaleString()}</b>개예요.</>}
+          {r.estimatedWords !== null && <><br />추정 어휘량은 Oxford 5000 기준 약 <b>{r.estimatedWords.toLocaleString()}</b>개예요{r.estimatedRange ? <span className="text-muted-foreground"> (±{r.estimatedRange.toLocaleString()}개, 재기 한 번이라 흔들릴 수 있어요)</span> : null}.</>}
         </p>
+        <LowBatches r={r} />
         {r.meaningCheck && (
           <p className="text-sm text-muted-foreground">
             안다고 한 단어 {r.meaningCheck.asked}개 중 뜻까지 맞힌 건 <b className="text-foreground">{r.meaningCheck.correct}개</b>예요.
@@ -674,7 +723,7 @@ function PlacementDone({ r, rank, onExit, onScreening }: { r: PlacementResult; r
           <div className="flex flex-col gap-2 rounded-lg border border-primary/50 bg-secondary/40 px-4 py-3 text-[14px]">
             <span className="font-semibold">⚡ 이어서 한 번에 거르기</span>
             <span className="text-[13px] leading-5 text-muted-foreground">
-              {fastLv.levels.join('·')} 수준은 거의 다 아시네요. 수준마다 {FAST_SAMPLE}개를 확인해서 다 맞으면(한두 개 틀리면 {FAST_MORE}개 더) 나머지 {fastLv.left.toLocaleString()}개를 아는 단어로 빼요. 그래야 새 단어가 정말 모르는 단어부터 나와요.
+              {fastLv.levels.join('·')} 수준은 거의 다 아시네요. 수준마다 {FAST_SAMPLE}개를 확인해서 다 맞으면(하나 틀리면 {FAST_MORE}개 더) 나머지 {fastLv.left.toLocaleString()}개를 아는 단어로 빼요. 그래야 새 단어가 정말 모르는 단어부터 나와요.
             </span>
             <Button
               size="lg"
@@ -709,7 +758,7 @@ function ScreeningDone({ r, rank, onExit, onDecisions }: { r: ScreeningResult; r
     <div className="flex min-h-full flex-col">
       <TopBar title="거르기 결과" onBack={onExit} />
       <div className="flex flex-1 flex-col gap-3 px-4 pt-4 pb-4 text-[15px] leading-relaxed">
-        {rank?.after.measured ? <ScoreReveal before={rank.before} after={rank.after} kind="screening" knownRate={r.known / Math.max(1, r.known + r.unknown)} /> : <Emoji name="party-popper" className="size-20 self-center" />}
+        {rank?.after.measured ? <ScoreReveal before={rank.before} after={rank.after} kind="screening" /> : <Emoji name="party-popper" className="size-20 self-center" />}
         <p>
           맞힌 단어 <b>{r.known}</b>개는 아는 단어로 뺐어요.
           <br />
@@ -730,7 +779,7 @@ function ScreeningDone({ r, rank, onExit, onDecisions }: { r: ScreeningResult; r
                   <span className="text-success">→ 나머지 {f.bulk.toLocaleString()}개를 아는 단어로 뺐어요. 그중 5개에 하나는 1주~한 달 뒤 뜻 카드로 다시 확인해요.</span>
                 ) : (
                   <span className="text-muted-foreground">
-                    → {f.asked > FAST_SAMPLE ? `${f.asked}개 중 ${f.asked - FAST_MAX_MISS}개를 못 넘어서` : f.asked - f.ok > FAST_MAX_MISS ? `${FAST_MAX_MISS + 1}개 넘게 틀려서` : '더 확인할 단어를 다 못 봐서'} 그대로 두었어요. 하나씩 거르기에서 걸러요.
+                    → {f.asked - f.ok > FAST_MAX_MISS ? (f.asked > FAST_SAMPLE ? `${f.asked}개 중 ${f.asked - FAST_MAX_MISS}개를 못 넘어서` : `${FAST_MAX_MISS + 1}개 이상 틀려서`) : '더 확인할 단어를 다 못 봐서'} 그대로 두었어요. 하나씩 거르기에서 걸러요.
                   </span>
                 )}
               </span>
@@ -753,16 +802,8 @@ function ScreeningDone({ r, rank, onExit, onDecisions }: { r: ScreeningResult; r
           </div>
         )}
         <p className="text-muted-foreground">
-          뺀 단어는 {r.checkInDays}일 뒤 뜻 카드로 한 번 더 확인해요.
-          {r.falseAlarm > 0.1 && <><br />가짜 단어를 {Math.round(r.falseAlarm * 100)}% 안다고 해서 확인을 앞당겼어요.</>}
+          뺀 단어는 {r.checkInDays}~{r.checkInDays + 3}일 뒤 뜻 카드로 한 번 더 확인해요.
         </p>
-        {r.asked ? (
-          <p className="text-muted-foreground">
-            뜻 확인 {r.asked}개 중 <b className="text-foreground">{r.missed}개</b>는 뜻이 헷갈려서 아는 단어로 빼지 않았어요.
-            <br />
-            다음 학습에서 먼저 나오게 했어요.
-          </p>
-        ) : null}
         {rank && (rank.after.measured ? <ScoreStats before={rank.before} after={rank.after} kind="screening" session={r.session} /> : <RankDelta before={rank.before} after={rank.after} />)}
       </div>
       <div className="action-bar flex flex-col gap-2">

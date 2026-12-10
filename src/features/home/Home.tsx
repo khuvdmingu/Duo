@@ -21,7 +21,7 @@ import type { PlacementResult, Settings } from '@/data/types'
 import { cn, daysUntil, startOfToday } from '@/lib/utils'
 import { computeGoal, dailyNewTarget, type GoalProgress } from '@/srs/progress'
 import { bulkWatch, reopenBulkLevel, screenable, type BulkWatch } from '@/features/check/yesno'
-import { dueTotal, getSettings, introducedToday, MAX_REVIEWS, newWordBudget, reviewCap } from '@/srs/session'
+import { dueCounts, getSettings, introducedToday, MAX_REVIEWS, newWordBudget, reviewCap } from '@/srs/session'
 import { reviewMinutes, studyPace, type Pace } from '@/srs/pace'
 import { lastGoalForecast, type GoalForecast } from '@/srs/forecast'
 import { addDays, dayKey, getDays, keptDay, streakOf, type DayMap } from '@/srs/streak'
@@ -58,6 +58,8 @@ interface HomeData {
   due: number
   /** 하루 상한으로 자르기 전 밀린 복습 (과부하 판단용) */
   dueAll: number
+  /** 「카드만」·소리 끔으로 미뤄 둔 빈칸·듣기 (복습 수에 안 셈, 12/10 P4) */
+  held: number
   /** 공부 속도·하루 공부 시간 (srs/pace.ts) */
   pace: Pace
   /** 마지막으로 계산한 목표 예상 (통계 → 어휘력, srs/forecast.ts) */
@@ -140,9 +142,9 @@ export function Home({ go, onStudy, onQuick }: { go: (s: Screen) => void; onStud
       const labNudge = !Object.values(s.lab ?? {}).some(Boolean) && !(await getKV<boolean>('labNudgeDismissed', false))
       // 위젯 단어 카드에서 「몰랐어」 고른 단어는 오늘 복습 앞으로 (아래 복습 수에 들어가게 먼저)
       await applyWidgetAnswers(await takeWidgetAnswers())
-      const [goal, dueAll, newToday, nt, days, best, placements, pace, forecast] = await Promise.all([
+      const [goal, dc, newToday, nt, days, best, placements, pace, forecast] = await Promise.all([
         computeGoal(s),
-        dueTotal(),
+        dueCounts(),
         introducedToday(),
         dailyNewTarget(s),
         getDays(),
@@ -151,6 +153,7 @@ export function Home({ go, onStudy, onQuick }: { go: (s: Screen) => void; onStud
         studyPace(),
         lastGoalForecast(),
       ])
+      const dueAll = dc.due
       const due = Math.min(MAX_REVIEWS, dueAll)
       const lastExport = await getKV<number>('lastExportAt', 0)
       const logCount = await db.logs.count()
@@ -179,7 +182,7 @@ export function Home({ go, onStudy, onQuick }: { go: (s: Screen) => void; onStud
       const dismissed = await getKV<Record<string, number>>('bulkWatchDismiss', {})
       const watch = (await bulkWatch()).filter((x) => x.checked >= (dismissed[x.level] ?? 0) + 8)
       const wrong7 = new Set((await db.logs.where('at').aboveOrEqual(Date.now() - 7 * 86_400_000).toArray()).filter((l) => !l.correct).map((l) => l.wordId)).size
-      setD({ s, goal, due, dueAll, pace, forecast, newToday, newTarget: nt.value, tooMuch: nt.tooMuch, days, best, lastPlacement: placements.at(-1) ?? null, backupDays, picked, unscreened, mine, wrong7, overdue, slotFit, rank, reading, watch, sp, dex, labNudge })
+      setD({ s, goal, due, dueAll, held: dc.held, pace, forecast, newToday, newTarget: nt.value, tooMuch: nt.tooMuch, days, best, lastPlacement: placements.at(-1) ?? null, backupDays, picked, unscreened, mine, wrong7, overdue, slotFit, rank, reading, watch, sp, dex, labNudge })
       // 하루 처음이면 출석 도장, 새 업데이트 소식이 있으면 종에 점
       void checkAttendance(days).then((a) => a && setAtt(a))
       void hasUnseenChanges().then(setUnseen)
@@ -420,7 +423,8 @@ export function Home({ go, onStudy, onQuick }: { go: (s: Screen) => void; onStud
                 복습 <b className="tabular-nums">{d.due}</b>
                 {d.due > 0 && <span className="text-muted-foreground"> (약 {reviewMinutes(d.due, d.pace)}분)</span>} · 새 단어 <b className="tabular-nums">{newLeft}</b>
               </p>
-              <p className="text-sm text-muted-foreground">{doneToday ? '오늘 목표를 채웠어요' : `시험까지 D-${daysUntil(d.s.examDate)}`}</p>
+              {d.held > 0 && <p className="text-[13px] text-muted-foreground">미뤄 둔 {quizModeOf(d.s) === 'card' ? '빈칸·듣기' : '듣기'} {d.held}장</p>}
+              <p className="text-sm text-muted-foreground">{doneToday ? (d.due > 0 ? `오늘 몫은 했어요 · 밀린 복습 ${d.due}장 남음` : '오늘 목표를 채웠어요') : `시험까지 D-${daysUntil(d.s.examDate)}`}</p>
             </div>
             {/* 복습 퀴즈만 바로 (새 단어 없이). 오른손 엄지 쪽 */}
             <button
@@ -573,6 +577,13 @@ export function Home({ go, onStudy, onQuick }: { go: (s: Screen) => void; onStud
               <p className="text-[13px] text-muted-foreground">
                 원래 알던 단어 <b className="text-foreground tabular-nums">{d.goal.screenedKnown}</b> · 배워서 익힌 단어{' '}
                 <b className="text-success tabular-nums">{d.goal.learnedKnown}</b>
+              </p>
+            )}
+            {/* 12/10 결정 ⑥: 확인 전 「알아요」를 갈라 보인다 */}
+            {d.goal.pending > 0 && (
+              <p className="text-[13px] text-muted-foreground">
+                확인한 <b className="text-foreground tabular-nums">{d.goal.known - d.goal.pending}</b> + 확인 전 <b className="tabular-nums">{d.goal.pending}</b>
+                <span> (확인 카드에서 {Math.round(d.goal.pendingPass * 100)}%쯤 통과해요)</span>
               </p>
             )}
           </CardHeader>

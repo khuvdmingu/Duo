@@ -53,6 +53,25 @@ export function pickForCheck(known: Word[], n = 10): Word[] {
   return out
 }
 
+/** 두 낱말의 앞에서부터 같은 글자 수 */
+export const prefixLen = (a: string, b: string): number => {
+  let i = 0
+  while (i < a.length && i < b.length && a[i] === b[i]) i++
+  return i
+}
+
+/**
+ * 정답 보기 글 (12/10 결정 ⑪): feedback「피드백, 의견」처럼 대표 뜻에 외래어 표기가 그대로 있으면 소리로 맞힌다 →
+ * 뜻 토막이 둘 넘으면 외래어 표기 아닌 쪽만 보기로 (토막이 하나뿐이면 그대로)
+ */
+export function answerText(w: Pick<Word, 'ko' | 'loan'>): string {
+  if (!w.loan?.same || !w.loan.ko) return w.ko
+  const loanKo = w.loan.ko.replace(/\s/g, '')
+  const parts = koParts(w.ko)
+  const rest = parts.filter((k) => k.replace(/\s/g, '') !== loanKo)
+  return rest.length && rest.length < parts.length ? rest.join(', ') : w.ko
+}
+
 /** 뜻 토막 (쉼표로 나뉜 같은 뜻의 말, 괄호 뺌) */
 export const koParts = (ko: string) => ko.split(/[,;]/).map((s) => s.replace(/\([^)]*\)/g, '').trim()).filter(Boolean)
 
@@ -63,24 +82,25 @@ export const koParts = (ko: string) => ko.split(/[,;]/).map((s) => s.replace(/\(
  * - 뜻이 사실상 같은 말은 오답으로 안 쓴다: 유의어(syn), 같은 표제어, 뜻 토막이 겹치는 단어
  */
 export function pickDistractors(w: Word, pool: Word[], rand: () => number = Math.random): string[] {
-  const mine = new Set(koParts(w.ko))
+  // 다른 뜻까지 본다 (12/10 F5: busy[바쁜 / 붐비는] 에 「붐비는」이 틀린 보기로 나와 정답이 둘이던 것)
+  const allSenses = new Set([w.ko, ...(w.moreSenses ?? []).map((s) => s.ko)].flatMap(koParts))
+  const mine = allSenses
+  // 12/10 V2: 같은 어근 다른 품사(begin 의 보기로 「시작, 처음」= beginning)도 정답 같아 뺀다 — 앞 5글자 넘게 같은 표제어
+  const sameRoot = (p: Word) => prefixLen(p.lemma, w.lemma) >= 5
   const synonym = (p: Word) =>
-    p.id === w.id || p.lemma === w.lemma || p.ko === w.ko || !!w.syn?.includes(p.lemma) || !!p.syn?.includes(w.lemma) || koParts(p.ko).some((k) => mine.has(k))
+    p.id === w.id || p.lemma === w.lemma || p.ko === w.ko || !!w.syn?.includes(p.lemma) || !!p.syn?.includes(w.lemma) || koParts(p.ko).some((k) => mine.has(k)) || sameRoot(p)
   const ok = pool.filter((p) => p.ko && !synonym(p))
   const mix = <T,>(xs: T[]) => xs.map((x) => ({ x, r: rand() })).sort((a, b) => a.r - b.r).map((y) => y.x)
   const nn = new Set(w.nn ?? [])
-  const close = [
-    ...mix(ok.filter((p) => nn.has(p.id) && p.pos === w.pos)),
-    ...mix(ok.filter((p) => nn.has(p.id) && p.pos !== w.pos)),
-    ...mix(ok.filter((p) => w.sem !== undefined && p.sem === w.sem && p.pos === w.pos && !nn.has(p.id))),
-  ]
+  // 가까운 보기는 같은 품사만 (12/10 V2: 다른 품사 nn 은 문법만으로 지워지고 같은 어근 낱말이 끌려왔다)
+  const close = [...mix(ok.filter((p) => nn.has(p.id) && p.pos === w.pos)), ...mix(ok.filter((p) => w.sem !== undefined && p.sem === w.sem && p.pos === w.pos && !nn.has(p.id)))]
   const out: string[] = []
   const add = (ko: string) => !out.includes(ko) && out.length < 3 && out.push(ko)
   // 콩글리시(12/9): 한국에서 쓰는 뜻을 틀린 보기로 꼭 넣는다 — 「로열티라서 안다」가 뜻까지 아는 건지 가른다.
   // 영어에도 있는 다른 뜻(bug 「버그」)은 틀린 보기가 될 수 없어 ff 만, 다른 뜻 목록과 겹쳐도 뺀다
-  const allSenses = new Set([w.ko, ...(w.moreSenses ?? []).map((s) => s.ko)].flatMap(koParts))
   if (w.loan?.ff && w.loan.note && !koParts(w.loan.note).some((k) => allSenses.has(k))) add(w.loan.note)
-  const nClose = rand() < 0.5 ? 1 : 2
+  // 콩글리시 보기는 「가까운 보기」 수에 안 친다 (12/10)
+  const nClose = out.length + (rand() < 0.5 ? 1 : 2)
   for (const p of close) if (out.length < nClose) add(p.ko)
   const same = ok.filter((p) => p.pos === w.pos)
   const near = same.filter((p) => p.level === w.level)
@@ -102,8 +122,9 @@ export function MeaningCheck({ words, title, onDone, onExit, canSavePartial = fa
       const lemmaOf = new Map(pool.map((p) => [p.ko, p.lemma] as const))
       setQs(
         words.map((w) => {
-          const options = shuffle([w.ko, ...pickDistractors(w, pool)])
-          return { word: w, options, lemmas: options.map((o) => lemmaOf.get(o)), answer: options.indexOf(w.ko) }
+          const right = answerText(w)
+          const options = shuffle([right, ...pickDistractors(w, pool)])
+          return { word: w, options, lemmas: options.map((o) => (o === right ? w.lemma : lemmaOf.get(o))), answer: options.indexOf(right) }
         }),
       )
     })

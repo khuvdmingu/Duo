@@ -1,0 +1,218 @@
+import 'fake-indexeddb/auto'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+
+/* 학습 줄 세우기 buildQueue (DB 를 읽어서 fake-indexeddb 로). 위젯 답은 가짜로 바꿔 끼운다 */
+const widget = vi.hoisted(() => ({ answers: [] as { id: string; known: boolean; at: number }[] }))
+vi.mock('@/native/widget', () => ({
+  takeWidgetAnswers: async () => {
+    const xs = widget.answers
+    widget.answers = []
+    return xs
+  },
+}))
+
+import { db } from '@/db/db'
+import { buildQueue, introduceWord } from './session'
+import { word } from './testkit'
+
+const DAY = 86_400_000
+
+beforeEach(async () => {
+  await Promise.all([db.words.clear(), db.cards.clear(), db.logs.clear(), db.kv.clear()])
+  widget.answers = []
+})
+
+describe('buildQueue — 위젯 「몰랐어」 (12/10 Q5)', () => {
+  it('홈을 안 거치고 바로 학습에 들어와도 위젯에서 몰랐던 단어가 오늘 복습에 든다', async () => {
+    const now = Date.now()
+    const w = word({ id: 'sturdy#a', lemma: 'sturdy', pos: 'a', level: 'B2' })
+    await db.words.put(w)
+    await introduceWord(w, { now: new Date(now - 3 * DAY) })
+    // 뜻 카드는 열흘 뒤 복습 예정
+    const card = (await db.cards.get('sturdy#a|meaning'))!
+    await db.cards.put({ ...card, due: now + 10 * DAY, fsrs: { ...card.fsrs, reps: 2, dueAt: new Date(now + 10 * DAY) } })
+    expect((await buildQueue(now, { newCount: 0 })).some((q) => q.kind === 'review' && q.card.wordId === 'sturdy#a')).toBe(false)
+
+    widget.answers = [{ id: 'sturdy#a', known: false, at: now }]
+    const q = await buildQueue(now, { newCount: 0 })
+    expect(q.some((x) => x.kind === 'review' && x.card.id === 'sturdy#a|meaning')).toBe(true)
+  })
+})
+
+describe('applyReview — 첫 답 상한 (12/10 P1)', () => {
+  it('새 단어 첫 뜻 답이 「바로 앎」이어도 「알았음」으로 넣는다: 다음 복습 5일 안쪽, 철자·듣기 안 열림, 기록에 표시', async () => {
+    const { applyReview } = await import('./session')
+    const { Rating, reviveCard } = await import('./scheduler')
+    const now = new Date('2026-12-10T09:00:00')
+    const w = word({ id: 'brisk#a', lemma: 'brisk', pos: 'a', level: 'B2' })
+    await db.words.put(w)
+    await introduceWord(w, { now })
+    const m = (await db.cards.get('brisk#a|meaning'))!
+    const out = await applyReview({ ...m, fsrs: reviveCard(m.fsrs) }, Rating.Easy, true, 900, new Date(now.getTime() + 600_000), undefined, undefined, undefined, { fmt: 'card' })
+    expect((out.card.due - now.getTime()) / DAY).toBeLessThan(10) // 「바로 앎」이면 54일 (간격 흔들기가 있어 4.8일 언저리)
+    expect(out.unlockedNow).toBe(false)
+    expect((await db.cards.get('brisk#a|spelling'))!.unlocked).toBe(0)
+    const [l] = await db.logs.where('wordId').equals('brisk#a').toArray()
+    expect(l).toMatchObject({ rating: Rating.Good, capped: true })
+  })
+  it('빈칸 카드 첫 답도 「알았음」까지만 (「바로 앎」이면 140일 넘게 → 「알았음」 몇 주)', async () => {
+    const { applyReview } = await import('./session')
+    const { Rating, reviveCard } = await import('./scheduler')
+    const now = new Date('2026-12-10T09:00:00')
+    const w = word({ id: 'gleam#v', lemma: 'gleam', pos: 'v', level: 'B2' })
+    await db.words.put(w)
+    await introduceWord(w, { now })
+    const s = (await db.cards.get('gleam#v|spelling'))!
+    const out = await applyReview({ ...s, unlocked: 1, fsrs: reviveCard(s.fsrs) }, Rating.Easy, true, 2000, now)
+    expect((out.card.due - now.getTime()) / DAY).toBeLessThan(40)
+  })
+})
+
+describe('easyStrictNow — 한 번 켜지면 유지 (12/10)', () => {
+  it('KV 에 남아 있으면 기록이 없어도 켜져 있다', async () => {
+    const { easyStrictNow } = await import('./session')
+    const { setKV } = await import('@/db/db')
+    expect(await easyStrictNow()).toBe(false)
+    await setKV('easyStrict', true)
+    expect(await easyStrictNow()).toBe(true)
+  })
+})
+
+describe('빈칸·듣기 간격 상한 (12/10 결정 ②: 0.8 + 시험 전 21일)', () => {
+  it('목표 날짜 전에는 빈칸 카드 다음 복습이 21일을 안 넘고, 목표 날짜 뒤엔 넘을 수 있다', async () => {
+    const { applyReview } = await import('./session')
+    const { Rating, reviveCard, SKILL_MAX_BEFORE_GOAL } = await import('./scheduler')
+    const { setKV } = await import('@/db/db')
+    const w = word({ id: 'thrive#v', lemma: 'thrive', pos: 'v', level: 'B2' })
+    await db.words.put(w)
+    const before = new Date('2026-12-10T09:00:00')
+    await introduceWord(w, { now: before })
+    await setKV('settings', { goalDate: '2027-01-31' })
+    const s = (await db.cards.get('thrive#v|spelling'))!
+    // 이미 여러 번 맞혀 안정도가 큰 빈칸 카드 (상한 없는 스케줄러로 복습을 쌓아 만든다)
+    const { schedulerFor } = await import('./scheduler')
+    const free = await schedulerFor('spelling')
+    const grow = async (end: Date) => {
+      let c = free.newCard({ now: new Date(end.getTime() - 200 * DAY), cardId: 'thrive#v|spelling' })
+      for (let i = 0; i < 4; i++) c = free.review({ card: c, grade: Rating.Good, now: new Date(Math.min(c.dueAt.getTime(), end.getTime() - DAY)) }).card
+      return reviveCard({ ...c, dueAt: end })
+    }
+    const a = await applyReview({ ...s, unlocked: 1, fsrs: await grow(before) }, Rating.Good, true, 3000, before)
+    expect((a.card.due - before.getTime()) / DAY).toBeLessThanOrEqual(SKILL_MAX_BEFORE_GOAL + 0.01)
+    const after = new Date('2027-02-03T09:00:00')
+    const b = await applyReview({ ...s, unlocked: 1, fsrs: await grow(after) }, Rating.Good, true, 3000, after)
+    expect((b.card.due - after.getTime()) / DAY).toBeGreaterThan(SKILL_MAX_BEFORE_GOAL + 1)
+  })
+})
+
+describe('복습 고르기 — 미뤄 둔 카드·뺀 단어 (12/10 P4)', () => {
+  const now = new Date('2026-12-10T09:00:00').getTime()
+  const card = (wordId: string, skill: 'meaning' | 'spelling' | 'listening', due: number, state = 2) =>
+    ({ id: `${wordId}|${skill}`, wordId, skill, unlocked: 1 as const, due, fsrs: { state, reps: 3, lapses: 0, stability: 10, difficulty: 5, dueAt: new Date(due), lastReviewAt: new Date(due - 10 * DAY), scheduledDays: 10, learningStep: 0, stabilityFast: 1, scheduleStatus: 'review' } }) as never
+  it('소리를 끈 날에도 듣기가 그 단어 자리를 차지하지 않아 빈칸 카드가 나온다', async () => {
+    const { buildQueue, dueCounts } = await import('./session')
+    await db.words.put(word({ id: 'vivid#a', lemma: 'vivid', pos: 'a', level: 'B2', status: 'learning' }))
+    // 같은 날 듣기·빈칸이 둘 다 밀림. 듣기가 먼저 (예전엔 듣기가 자리를 차지한 채 미뤄져 빈칸이 안 나왔다)
+    await db.cards.bulkPut([card('vivid#a', 'listening', now - 2 * DAY), card('vivid#a', 'spelling', now - DAY)])
+    const q = await buildQueue(now, { newCount: 0, silent: true })
+    const live = q.filter((x) => x.kind === 'review' && x.card.skill !== 'listening')
+    expect(live.map((x) => (x.kind === 'review' ? x.card.id : ''))).toEqual(['vivid#a|spelling'])
+    await (await import('@/db/db')).setKV('settings', { muted: true })
+    expect(await dueCounts(now)).toEqual({ due: 1, held: 0 }) // 듣기는 형제 미루기로 내일 (빈칸을 냈으니)
+  })
+  it('「카드만」이면 빈칸·듣기는 복습 수·새 단어 계산에서 빠지고 따로 센다, 뺀 단어 카드는 아예 안 센다', async () => {
+    const { buildQueue, dueCounts } = await import('./session')
+    const { setKV } = await import('@/db/db')
+    await db.words.bulkPut([
+      word({ id: 'calm#a', lemma: 'calm', pos: 'a', status: 'learning' }),
+      word({ id: 'dull#a', lemma: 'dull', pos: 'a', status: 'learning' }),
+      word({ id: 'gone#a', lemma: 'gone', pos: 'a', status: 'suspended' }),
+    ])
+    await db.cards.bulkPut([card('calm#a', 'meaning', now - DAY), card('dull#a', 'spelling', now - DAY), card('gone#a', 'meaning', now - DAY)])
+    await setKV('settings', { quizMode: 'card' })
+    expect(await dueCounts(now)).toEqual({ due: 1, held: 1 })
+    const q = await buildQueue(now, { newCount: 0 })
+    // 미룬 빈칸 카드는 목록 맨 뒤에 남는다 (학습 중 「자동」으로 바꾸면 나오게), 뺀 단어는 없다
+    expect(q.map((x) => (x.kind === 'review' ? x.card.id : x.kind))).toEqual(['calm#a|meaning', 'dull#a|spelling'])
+    await setKV('settings', {})
+    expect(await dueCounts(now)).toEqual({ due: 2, held: 0 })
+  })
+})
+
+describe('1분 퀴즈 앞당기기 — 「원래 앎」 확인 카드는 안 당김 (12/10 S3)', () => {
+  it('방금 「알아요」 한 단어의 확인 카드는 당겨 오지 않는다', async () => {
+    const { buildQueue } = await import('./session')
+    const now = new Date('2026-12-10T09:00:00')
+    const known = word({ id: 'apple2#n', lemma: 'appletwo', level: 'A1' })
+    const learn = word({ id: 'pear2#n', lemma: 'peartwo', level: 'B2' })
+    await db.words.bulkPut([known, learn])
+    await introduceWord(known, { now, asKnown: true, checkInDays: 3 })
+    await introduceWord(learn, { now: new Date(now.getTime() - 3 * DAY) })
+    const m = (await db.cards.get('pear2#n|meaning'))!
+    await db.cards.put({ ...m, due: now.getTime() + 2 * DAY, fsrs: { ...m.fsrs, reps: 1, dueAt: new Date(now.getTime() + 2 * DAY) } })
+    const q = await buildQueue(now.getTime() + 60_000, { limit: 10 })
+    const ids = q.map((x) => (x.kind === 'review' ? x.card.wordId : ''))
+    expect(ids).toContain('pear2#n')
+    expect(ids).not.toContain('apple2#n')
+  })
+})
+
+describe('missSpelling — 직접 연 빈칸 카드 (12/10 S2)', () => {
+  it('「원래 앎」 단어라도 철자만 틀리면 열고, 옮기기가 다시 잠그지 않는다', async () => {
+    const { missSpelling } = await import('./session')
+    const { migrateGraduates } = await import('./graduate')
+    const now = new Date('2026-12-10T09:00:00')
+    const w = word({ id: 'novel#a', lemma: 'novel', pos: 'a', level: 'A2' })
+    await db.words.put(w)
+    await introduceWord(w, { now, asKnown: true, checkInDays: 3 })
+    await missSpelling('novel#a', 'nouvel', now)
+    const sp = (await db.cards.get('novel#a|spelling'))!
+    expect(sp).toMatchObject({ unlocked: 1, openedBy: 'miss' })
+    await migrateGraduates(now)
+    expect((await db.cards.get('novel#a|spelling'))!.unlocked).toBe(1)
+  })
+})
+
+describe('졸업 규칙 (12/10 결정 ⑩)', () => {
+  const setup = async (id: string) => {
+    const now = new Date('2026-12-10T09:00:00')
+    const w = word({ id, lemma: id.split('#')[0], level: 'A2' })
+    await db.words.put(w)
+    await introduceWord(w, { now, asKnown: true, checkInDays: 3 })
+    return { at: new Date(now.getTime() + 3 * DAY), m: (await db.cards.get(`${id}|meaning`))! }
+  }
+  it('「겨우」·힌트로 맞힌 확인은 졸업시키지 않는다', async () => {
+    const { applyReview } = await import('./session')
+    const { Rating, reviveCard } = await import('./scheduler')
+    const a = await setup('ox#n')
+    const hard = await applyReview({ ...a.m, fsrs: reviveCard(a.m.fsrs) }, Rating.Hard, true, 3000, a.at)
+    expect(hard.card.grad).toBeUndefined()
+    expect((hard.card.due - a.at.getTime()) / DAY).toBeLessThan(10)
+    const b = await setup('yak#n')
+    const hinted = await applyReview({ ...b.m, fsrs: reviveCard(b.m.fsrs) }, Rating.Good, true, 3000, b.at, undefined, true)
+    expect(hinted.card.grad).toBeUndefined()
+    const c = await setup('zebu#n')
+    const good = await applyReview({ ...c.m, fsrs: reviveCard(c.m.fsrs) }, Rating.Good, true, 3000, c.at)
+    expect(good.card.grad).toBe(c.at.getTime())
+    expect((good.card.due - c.at.getTime()) / DAY).toBeGreaterThanOrEqual(30)
+    expect((good.card.due - c.at.getTime()) / DAY).toBeLessThanOrEqual(36)
+  })
+  it('졸업한 카드를 재확인에서 틀리면 부풀린 안정도를 버리고, 재확인 실패를 따로 남긴다', async () => {
+    const { applyReview } = await import('./session')
+    const { Rating, reviveCard } = await import('./scheduler')
+    const c = await setup('gnu#n')
+    const good = await applyReview({ ...c.m, fsrs: reviveCard(c.m.fsrs) }, Rating.Good, true, 3000, c.at)
+    const at2 = new Date(good.card.due)
+    const miss = await applyReview(good.card, Rating.Again, false, 4000, at2)
+    expect(miss.card.grad).toBeUndefined()
+    expect(miss.card.fsrs.stability).toBeLessThan(3)
+    expect(miss.card.fsrs.lapses).toBe(1)
+    const w = (await db.words.get('gnu#n'))!
+    expect(w.status).toBe('learning')
+    expect(w.decision?.check?.ok).toBe(true)
+    expect(w.decision?.recheck).toEqual({ at: at2.getTime(), ok: false })
+    // 다음 날 한 번 맞혀도 아직 「아는 단어」(복습 2번 넘음 + 안정도 7일)가 아니다
+    const again = await applyReview(miss.card, Rating.Good, true, 3000, new Date(at2.getTime() + DAY))
+    expect(again.card.fsrs.stability).toBeLessThan(7)
+  })
+})

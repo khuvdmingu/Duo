@@ -7,14 +7,13 @@ import { Check, ChevronDown, MessageCircleQuestion, Repeat2, Star, Undo2, Volume
 import { askClaude, buildQuestion } from '@/lib/askClaude'
 import { editDistance, markTyped } from '@/lib/spellDiff'
 import { Button } from '@/components/ui/button'
-import { cn } from '@/lib/utils'
+import { cn, shuffle } from '@/lib/utils'
 import { Input } from '@/components/ui/input'
 import { Progress } from '@/components/ui/progress'
 import { TopBar } from '@/components/TopBar'
 import { db } from '@/db/db'
-import { easyCheck } from '@/srs/grading'
 import type { CardRow, Settings, Word } from '@/data/types'
-import { applyReview, buildQueue, getSettings, introduceWord, missSpelling, restoreSnapshot, shuffle, takeSnapshot, type QueueItem, type UndoSnapshot } from '@/srs/session'
+import { applyReview, buildQueue, easyStrictNow, getSettings, introduceWord, missSpelling, restoreSnapshot, takeSnapshot, type QueueItem, type UndoSnapshot } from '@/srs/session'
 import { Rating } from 'ts-fsrs'
 import { markTodayDone, recordAnswer, recordNewWord, unrecordAnswer, unrecordNewWord, unrecordSession } from '@/srs/streak'
 import { Emoji } from '@/components/Emoji'
@@ -28,7 +27,7 @@ import { computeRank, type Rank } from '@/srs/rank'
 import { RankDelta } from '@/features/rank/RankScreen'
 import { ScoreReveal } from '@/features/check/ScoreReveal'
 import { autoBackup } from '@/backup/backup'
-import { IntroCard, ListeningCard, MeaningCard, SpellChoiceCard, SpellingCard, type CardResult } from './Cards'
+import { CardPause, IntroCard, ListeningCard, MeaningCard, SpellChoiceCard, SpellingCard, type CardResult } from './Cards'
 import { WordDetail, exampleKey, hasQuizSentence, quizExampleAt, quizExampleKey } from './WordDetail'
 import { fitWord } from '@/lib/fitWord'
 import { labOn } from '@/fun/lab'
@@ -251,6 +250,8 @@ export function Study({ onExit, onDecisions, onMistakes, newCount, quick }: { on
   ])
   /** 이번 바퀴에서 「외울게요」 한 단어의 뜻 카드 (바퀴가 끝나면 섞어서 낸다) */
   const pendingRecall = useRef<ReviewItem[]>([])
+  /** 판 끝에 채점 없이 한 번 더 볼 카드 (틀렸는데 같은 판에 다시 안 나온 것, 12/10 S1) */
+  const practiceLater = useRef<ReviewItem[]>([])
   const lastKind = useRef<QueueItem['kind'] | null>(null)
   /** 이번 판에서 처음 건드리기 직전의 단어 상태 (저장하지 않고 나가기용) */
   const sessionSnaps = useRef(new Map<string, UndoSnapshot>())
@@ -263,15 +264,15 @@ export function Study({ onExit, onDecisions, onMistakes, newCount, quick }: { on
     ;(async () => {
       const s = await getSettings()
       void computeRank().then((r) => (rankBefore.current = r))
-      // 「바로 앎」 판정을 조일지: 최근 90일 기록에서 Easy 뒤 다음 복습 정답률이 낮으면 (12/9 C5)
-      void db.logs.where('at').aboveOrEqual(Date.now() - 90 * 86_400_000).toArray().then((ls) => !stale && setStrictEasy(easyCheck(ls).strict))
-      const q = await buildQueue(Date.now(), quick ? { limit: quick } : { newCount })
-      if (stale) return
+      // 「바로 앎」 판정을 조일지: 최근 90일 기록에서 Easy 뒤 다음 복습 정답률이 낮으면, 한 번 켜지면 유지 (12/9 C5 · 12/10)
+      void easyStrictNow().then((on) => !stale && setStrictEasy(on))
       setRate(s.speechRate)
       setMode(s.inputStyle)
       setMuted(!!s.muted)
       setSoundOff(!!s.muted)
       // 이어폰이 없으면 소리를 끄고 시작 (안드로이드 앱, 설정 「이어폰 없으면 소리 끄기」)
+      // 12/10 P4: 소리 상태를 줄 세우기 전에 본다 — 미룰 듣기 카드가 그 단어의 빈칸 카드 자리를 차지하지 않게
+      let silent = !!s.muted
       byHeadset.current = s.soundByHeadset !== false
       if (byHeadset.current) {
         const hs = await headsetOn()
@@ -279,17 +280,21 @@ export function Study({ onExit, onDecisions, onMistakes, newCount, quick }: { on
         lastHs.current = hs
         if (hs === false && !s.muted) {
           autoMuted.current = true
+          silent = true
           applySound(true)
           cheer('이어폰이 없어서 소리를 끄고 시작해요')
         }
       }
+      const q = await buildQueue(Date.now(), quick ? { limit: quick, silent } : { newCount, silent })
+      if (stale) return
       setSpellDiff(s.showSpellDiff !== false)
       setHint(s.clozeHint ?? 'det')
       setQuiz(quizModeOf(s))
       void learnerModel(s).then((m) => (fatigueAt.current = m.fatigueAt))
       setBuddyPos(s.buddyPos ?? 'top')
       setBuddyShow(s.buddyShow ?? 'always')
-      stats.current.total = q.filter((x) => x.kind !== 'recall').length
+      const qm = quizModeOf(s)
+      stats.current.total = q.filter((x) => x.kind !== 'recall' && !(x.kind === 'review' && heldBy(qm, x.card.skill, silent))).length
       setQueue(q)
     })()
     return () => {
@@ -302,6 +307,26 @@ export function Study({ onExit, onDecisions, onMistakes, newCount, quick }: { on
     if (!queue || current || feedback || done || stage || empty) return
     // 카드만: 빈칸 문장·듣기 카드는 목록에 둔 채 건너뛴다 (다시 「자동」으로 바꾸면 이어서 나온다)
     const held = (q: QueueItem) => q.kind === 'review' && heldBy(quiz, q.card.skill, soundOff)
+    const now0 = Date.now()
+    const live = queue.filter((q) => !held(q))
+    // 남은 게 조금 뒤에 다시 낼 카드 한 장뿐이면 기다리지 않고 판 끝 「한 번 더」로 돌린다 (12/10 S1: 예전엔 기다리지 않고 바로 냈다).
+    // 그 카드의 채점은 다음 공부에서 (복습일이 몇 분 뒤라 다음 판 맨 앞에 나온다)
+    if (live.length === 1 && live[0].kind === 'review' && !live[0].practice && live[0].notBefore > now0) {
+      const w = live[0]
+      practiceLater.current.push({ ...w, notBefore: 0, practice: true })
+      setQueue(queue.filter((q) => q !== w))
+      return
+    }
+    // 판 끝: 이번 판에 틀렸는데 같은 판에 다시 안 나온 카드를 채점 없이 한 번 더 (12/10 S1, 사용자 결정 ③)
+    if (!live.length && practiceLater.current.length) {
+      const again = practiceLater.current
+      practiceLater.current = []
+      sfx.stage()
+      setStage({ emoji: 'light-bulb', title: `틀린 ${again.length}개, 한 번 더 떠올려 봐요`, sub: '채점 없이 한 번 더 봐요. 기록과 복습 날짜는 그대로예요.' })
+      lastKind.current = 'review'
+      setQueue([...again, ...queue])
+      return
+    }
     if (!queue.some((q) => !held(q))) {
       // 아무것도 안 풀었으면 끝 화면(연속 학습 기록) 대신 「지금 풀 카드가 없어요」
       if (stats.current.cards + stats.current.intros === 0) setEmpty(true)
@@ -440,6 +465,13 @@ export function Study({ onExit, onDecisions, onMistakes, newCount, quick }: { on
 
   async function onAnswer(item: Extract<QueueItem, { kind: 'review' }>, answer: CardResult) {
     if (busy.current) return
+    // 판 끝 「한 번 더」(12/10 S1): 채점·기록 없이 정답만 보여 주고 넘어간다
+    if (item.practice) {
+      setFeedback(item.card.skill !== 'meaning' && item.card.skill !== 'sense' && !answer.correct ? { item, result: answer, leech: false, unlocked: false } : null)
+      setUndo(null)
+      setCurrent(null)
+      return
+    }
     // 뜻을 아는 것과 철자를 아는 것은 다르다 (12/7): 단어 채우기에서 틀리면 채점 전에 뜻은 알았는지 묻는다
     if (answer.asFill && !answer.correct && !answer.split) {
       setFeedback({ item, result: answer, leech: false, unlocked: false, askSplit: true })
@@ -464,7 +496,7 @@ export function Study({ onExit, onDecisions, onMistakes, newCount, quick }: { on
     if (out.againAt) {
       stats.current.total++
       setQueue((q) => [...(q ?? []), { ...item, card: out.card, notBefore: out.againAt! }])
-    }
+    } else if (!r.correct && !item.recall) practiceLater.current.push({ ...item, card: out.card, notBefore: 0, practice: true })
     // 실험실 「확신 걸기」: 맞히면 두 배, 틀리면 정답을 크게 다시 (과잉수정 효과)
     const bet = labOn('bet') && betRef.current === item.card.id
     const betMiss = bet && !r.correct
@@ -498,6 +530,9 @@ export function Study({ onExit, onDecisions, onMistakes, newCount, quick }: { on
     if (sessionSnaps.current.get(u.snap.wordId) === u.snap) sessionSnaps.current.delete(u.snap.wordId)
     const st = stats.current
     if (u.item.kind === 'review') {
+      const undone = u.item
+      // 판 끝 「한 번 더」에 넣어 둔 것도 뺀다 (12/10 S1)
+      practiceLater.current = practiceLater.current.filter((x) => x.card.id !== undone.card.id)
       await unrecordAnswer(!!u.correct)
       st.cards--
       if (u.correct) st.correct--
@@ -521,15 +556,20 @@ export function Study({ onExit, onDecisions, onMistakes, newCount, quick }: { on
       let next = [...(q ?? [])]
       // 이 답 때문에 끼워 넣은 카드(새 단어 재시험·1분 뒤 재시험)를 뺀다
       if (u.item.kind === 'intro') next = next.filter((x) => !(x.kind === 'review' && x.card.wordId === u.snap.wordId))
+      let dropped = false
       if (u.requeuedCardId) {
         const i = next.map((x) => (x.kind === 'review' ? x.card.id : '')).lastIndexOf(u.requeuedCardId)
         if (i >= 0) {
           next.splice(i, 1)
           st.total--
+          dropped = true
         }
       }
+      // 지금 보던 카드가 바로 그 다시 낼 사본이면 버린다 (12/10 Q2: 남은 카드가 한 장일 때 되돌린 「몰랐음」이 사본으로 되살아나던 것)
+      const curIsCopy = !dropped && !!u.requeuedCardId && current?.kind === 'review' && current.card.id === u.requeuedCardId
+      if (curIsCopy) st.total--
       // 지금 보던 카드는 다시 앞으로
-      if (current) next.unshift(current)
+      if (current && !curIsCopy) next.unshift(current)
       return next
     })
     setFeedback(null)
@@ -541,23 +581,43 @@ export function Study({ onExit, onDecisions, onMistakes, newCount, quick }: { on
   const progress = stats.current.total ? (stats.current.cards + stats.current.intros) / stats.current.total : 0
 
   if (done) return <Done s={done} onExit={onExit} onDecisions={onDecisions} onMistakes={onMistakes} />
-  if (empty)
+  if (empty) {
+    // 미뤄 둔 빈칸·듣기만 남았으면 그렇다고 알리고 바로 풀 수 있게 (12/10 P4: 홈은 「복습 N」인데 들어오면 「모두 퇴근」이던 것)
+    const heldQ = (queue ?? []).filter((q): q is ReviewItem => q.kind === 'review' && heldBy(quiz, q.card.skill, soundOff))
+    const byCard = quiz === 'card'
+    const resume = () => {
+      setEmpty(false)
+      if (byCard) changeQuiz('auto')
+      else void toggleSound()
+    }
     return (
       <div className="flex min-h-full flex-col">
         <div className="flex flex-1 flex-col items-center justify-center gap-4 px-8 text-center">
           <KiwiStage count={1} mood={quick ? 'sidenap' : 'sunbathe'} pool="doze" height={104} className="max-w-60" />
-          <h2 className="text-xl font-bold">{quick ? '복습할 카드가 아직 없어요' : '오늘 카드는 모두 퇴근했어요'}</h2>
+          <h2 className="text-xl font-bold">{heldQ.length ? '지금 풀 카드는 다 했어요' : quick ? '복습할 카드가 아직 없어요' : '오늘 카드는 모두 퇴근했어요'}</h2>
           <p className="text-[15px] leading-relaxed text-muted-foreground">
-            {lines(quick ? palText('「오늘 학습 시작」에서 새 단어를 배우면 여기에 쌓여요. 키위는 그동안 낮잠 자는 중이에요.') : '오늘 몫은 다 했어요. 내일 또 만나요!')}
+            {lines(
+              heldQ.length
+                ? `${byCard ? '빈칸·듣기' : '듣기'} ${heldQ.length}장은 ${byCard ? '「카드만」이라' : '소리를 꺼서'} 다음 공부로 미뤄 뒀어요.`
+                : quick
+                  ? palText('「오늘 학습 시작」에서 새 단어를 배우면 여기에 쌓여요. 키위는 그동안 낮잠 자는 중이에요.')
+                  : '오늘 몫은 다 했어요. 내일 또 만나요!',
+            )}
           </p>
         </div>
-        <div className="action-bar">
+        <div className="action-bar flex flex-col gap-2">
+          {heldQ.length > 0 && (
+            <Button size="lg" variant="outline" className="w-full" onClick={resume}>
+              {byCard ? '빈칸·듣기도 풀기' : '소리 켜고 듣기도 풀기'}
+            </Button>
+          )}
           <Button size="lg" className="w-full" onClick={onExit}>
             홈으로
           </Button>
         </div>
       </div>
     )
+  }
 
   return (
     <div className="flex min-h-full flex-col">
@@ -663,7 +723,7 @@ export function Study({ onExit, onDecisions, onMistakes, newCount, quick }: { on
           </div>
         ))}
       {!stage && !feedback && current?.kind === 'review' && !labOn('bet') && <ReviewTally card={current.card} />}
-      {!stage && !feedback && current?.kind === 'review' && !labOn('bet') && <ReviewCard item={current} rate={rate} mode={mode} hint={hint} quiz={quiz} strictEasy={strictEasy} onDone={(r) => onAnswer(current, r)} />}
+      {!stage && !feedback && current?.kind === 'review' && !labOn('bet') && <CardPause.Provider value={askExit || quizOpen}><ReviewCard item={current} rate={rate} mode={mode} hint={hint} quiz={quiz} strictEasy={strictEasy} onDone={(r) => onAnswer(current, r)} /></CardPause.Provider>}
       {/* 실험실 「확신 걸기」: 카드를 건드리기 전에만 걸 수 있다 (누르거나 쓰기 시작하면 잠금) */}
       {!stage && !feedback && current?.kind === 'review' && labOn('bet') && (
         <>
@@ -672,7 +732,7 @@ export function Study({ onExit, onDecisions, onMistakes, newCount, quick }: { on
             <BetChip on={betId === current.card.id} locked={lockedId === current.card.id} onToggle={() => setBetId(betId === current.card.id ? null : current.card.id)} />
           </div>
           <div className="flex flex-1 flex-col" onPointerDownCapture={() => setLockedId(current.card.id)} onKeyDownCapture={() => setLockedId(current.card.id)}>
-            <ReviewCard item={current} rate={rate} mode={mode} hint={hint} quiz={quiz} strictEasy={strictEasy} onDone={(r) => onAnswer(current, r)} />
+            <CardPause.Provider value={askExit || quizOpen}><ReviewCard item={current} rate={rate} mode={mode} hint={hint} quiz={quiz} strictEasy={strictEasy} onDone={(r) => onAnswer(current, r)} /></CardPause.Provider>
           </div>
         </>
       )}

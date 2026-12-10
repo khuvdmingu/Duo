@@ -125,3 +125,43 @@ describe('adaptOrder', () => {
     expect(adaptOrder(m, [easy, hard, mid, mine]).map((w) => w.lemma)).toEqual(['zeitgeist', 'measure', 'incomprehensibility', 'cat'])
   })
 })
+
+describe('fitModel — M3: 학습 패턴의 판 나누기는 판 번호(sess)로 (12/10)', () => {
+  it('20분 안에 이어 한 두 판도 판 번호가 다르면 두 판으로 센다', () => {
+    const words = Array.from({ length: 4 }, (_, i) => word({ id: `m3w${i}#n`, lemma: `mthree${i}`, level: 'B1' }))
+    const T = new Date('2026-12-09T08:00:00').getTime()
+    const logs = [
+      log({ wordId: words[0].id, at: T, sess: T }),
+      log({ wordId: words[1].id, at: T + 60_000, sess: T }),
+      log({ wordId: words[2].id, at: T + 5 * 60_000, sess: T + 5 * 60_000 }),
+      log({ wordId: words[3].id, at: T + 6 * 60_000, sess: T + 5 * 60_000 }),
+    ]
+    const m = fitModel(words, logs, [], settings())
+    expect(m.slots.reduce((a, s) => a + s.sessions, 0)).toBe(2)
+    // 판 번호가 없는 옛 기록은 예전처럼 20분 틈으로 한 판
+    const old = fitModel(words, logs.map(({ sess: _, ...l }) => l), [], settings())
+    expect(old.slots.reduce((a, s) => a + s.sessions, 0)).toBe(1)
+  })
+})
+
+describe('fitModel — P3: 빠른 거르기로 한꺼번에 뺀 단어 (12/10)', () => {
+  const placement = { at: 1, levels: { A1: 0.97, A2: 0.93, B1: 0.85, B2: 0.6, C1: 0.35 }, falseAlarm: 0, startLevel: 'B2' as const, estimatedWords: null }
+  const lvWords = (level: 'A1' | 'A2' | 'B1' | 'B2' | 'C1', n: number, p: Partial<Parameters<typeof word>[0]> = {}) =>
+    Array.from({ length: n }, (_, i) => word({ id: `p3${level}${i}#n`, lemma: `pthree${level.toLowerCase()}${i}`, level, ...p }))
+  it('확인 전인 한꺼번에 뺀 단어는 θ 를 부풀리지 않는다', () => {
+    const fresh = [...lvWords('A1', 400), ...lvWords('A2', 400), ...lvWords('B2', 300)]
+    const before = fitModel(fresh, [], [placement], settings())
+    const bulk = fresh.map((w) =>
+      w.level === 'B2' ? w : { ...w, status: 'known' as const, decision: { kind: 'known' as const, at: 2, via: 'check' as const }, screened: { at: 2, ok: true, bulk: `fb-2-${w.level}` } },
+    )
+    const after = fitModel(bulk, [], [placement], settings())
+    expect(after.theta).toBeCloseTo(before.theta, 6)
+  })
+  it('확인 카드를 본 단어는 센다 (맞힘은 앎, 틀림은 모름)', () => {
+    const base = lvWords('B1', 40)
+    const checked = (ok: boolean) => base.map((w) => ({ ...w, status: 'known' as const, decision: { kind: 'known' as const, at: 2, via: 'check' as const, check: { at: 3, ok } }, screened: { at: 2, ok: true, bulk: 'fb-2-B1' } }))
+    const up = fitModel(checked(true), [], [placement], settings()).theta
+    const down = fitModel(checked(false), [], [placement], settings()).theta
+    expect(up).toBeGreaterThan(down + 0.3)
+  })
+})

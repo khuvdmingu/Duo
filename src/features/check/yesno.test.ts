@@ -6,14 +6,20 @@ import type { Level } from '@/data/types'
 
 describe('fastVerdict — C3: 순차 표본', () => {
   it('20개 다 맞으면 통과', () => expect(fastVerdict(20, 20, false)).toBe('pass'))
-  it('한두 개 틀리면 10개 더', () => {
-    expect(fastVerdict(20, 19, false)).toBe('more')
-    expect(fastVerdict(20, 18, false)).toBe('more')
+  // 12/10 결정 ④: 하나 틀리면 10개 더, 30개 중 29개 (예전: 한두 개 틀리면 10개 더, 30개 중 28개)
+  it('하나 틀리면 10개 더', () => expect(fastVerdict(20, 19, false)).toBe('more'))
+  it('둘 넘게 틀리면 통과 못 함', () => {
+    expect(fastVerdict(20, 18, false)).toBe('fail')
+    expect(fastVerdict(20, 17, false)).toBe('fail')
   })
-  it('셋 넘게 틀리면 통과 못 함', () => expect(fastVerdict(20, 17, false)).toBe('fail'))
-  it('더 물은 뒤엔 30개 중 28개 넘어야(틀린 게 2개까지) 통과', () => {
-    expect(fastVerdict(30, 28, true)).toBe('pass')
-    expect(fastVerdict(30, 27, true)).toBe('fail')
+  it('더 물은 뒤엔 30개 중 29개(틀린 게 하나까지)여야 통과', () => {
+    expect(fastVerdict(30, 29, true)).toBe('pass')
+    expect(fastVerdict(30, 28, true)).toBe('fail')
+  })
+  it('더 묻는 10개를 다 답하지 않고 나가면 통과 못 함 (12/10 F2)', () => {
+    for (let asked = 21; asked < 30; asked++) expect(fastVerdict(asked, asked - 1, true)).toBe('fail')
+    expect(fastVerdict(21, 19, true)).toBe('fail')
+    expect(fastVerdict(31, 30, true)).toBe('pass')
   })
   it('15개 밑으로 답했으면 통과 못 함', () => expect(fastVerdict(12, 12, false)).toBe('fail'))
   it('실제로 80% 아는 수준이 통과할 확률: 예전 21% → 약 4%', () => {
@@ -25,11 +31,14 @@ describe('fastVerdict — C3: 순차 표본', () => {
     const binom = (n: number, k: number, p: number) => C(n, k) * p ** k * (1 - p) ** (n - k)
     const p = 0.8
     const old = binom(20, 18, p) + binom(20, 19, p) + binom(20, 20, p)
-    // 새 규칙: 20/20, 또는 19/20 뒤 10개 중 9개 넘게, 또는 18/20 뒤 10/10
-    const now = binom(20, 20, p) + binom(20, 19, p) * (binom(10, 9, p) + binom(10, 10, p)) + binom(20, 18, p) * binom(10, 10, p)
+    // 12/10 규칙: 20/20, 또는 19/20 뒤 10/10
+    const now = binom(20, 20, p) + binom(20, 19, p) * binom(10, 10, p)
     expect(old).toBeCloseTo(0.206, 2)
-    expect(now).toBeLessThan(0.05)
-    expect(FAST_MAX_MISS).toBe(2)
+    expect(now).toBeLessThan(0.02)
+    // 90% 아는 수준: 12/9 규칙 42% → 12/10 규칙 약 20%
+    const q = 0.9
+    expect(binom(20, 20, q) + binom(20, 19, q) * binom(10, 10, q)).toBeLessThan(0.22)
+    expect(FAST_MAX_MISS).toBe(1)
   })
 })
 

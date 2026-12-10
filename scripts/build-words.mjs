@@ -107,9 +107,12 @@ for (const r of rows) {
 const POS_FIX = { 'diplomatic#n': ['adj'] }
 for (const [id, pos] of Object.entries(POS_FIX)) if (seen.has(id)) seen.get(id).pos = pos
 
+// 영국식·미국식 철자 짝 (12/10 Q3): 빈칸·듣기 정답으로 받아 줄 다른 철자 (사람이 확인한 표만)
+const VARIANTS = JSON.parse(fs.readFileSync(path.join(ROOT, 'data', 'lexicon', 'spelling-variants.json'), 'utf8'))
 const words = [...seen.values()].map((w) => {
   const x = lexicon.get(w.id)
-  if (!x) return w
+  const alt = VARIANTS[w.lemma.toLowerCase()]
+  if (!x) return alt ? { ...w, alt } : w
   return {
     ...w,
     pos: x.pos?.length ? x.pos : w.pos,
@@ -129,6 +132,7 @@ const words = [...seen.values()].map((w) => {
     freq: typeof x.freq === 'number' ? x.freq : undefined,
     // 한국어 외래어 (12/9): 실력 모델 묶음·뜻 카드 뒷면·뜻 확인 보기에 쓴다
     loan: x.loan ?? undefined,
+    alt,
   }
 })
 

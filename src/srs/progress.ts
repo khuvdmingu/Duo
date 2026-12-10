@@ -52,6 +52,12 @@ export interface GoalProgress {
   known: number
   /** 아는 단어 중 원래 알던 것 (「알아요」) */
   screenedKnown: number
+  /**
+   * 12/10 결정 ⑥: 아는 단어 중 「알아요」로 뺐고 아직 확인 전인 것 (known 에 들어 있다). 화면은 「확인한 N + 확인 전 M」으로 가른다.
+   * 하루 필요 페이스는 확인 전 단어를 확인 통과율(pendingPass)만큼만 센다
+   */
+  pending: number
+  pendingPass: number
   /** 아는 단어 중 배워서 익힌 것 */
   learnedKnown: number
   learning: number
@@ -68,6 +74,7 @@ export async function computeGoal(s: Settings): Promise<GoalProgress> {
     (await db.cards.where('skill').equals('meaning').toArray()).map((c) => [c.wordId, c] as const),
   )
   let known = 0
+  let pending = 0
   let screenedKnown = 0
   let learnedKnown = 0
   let learning = 0
@@ -77,6 +84,7 @@ export async function computeGoal(s: Settings): Promise<GoalProgress> {
     const k = isKnown(w, meaning.get(w.id))
     if (k) known++
     if (w.status === 'known') screenedKnown++
+    if (w.status === 'known' && !w.decision?.check) pending++
     else if (k) learnedKnown++
     else if (w.status === 'learning') learning++
     else if (w.status === 'new') untouched++
@@ -89,13 +97,19 @@ export async function computeGoal(s: Settings): Promise<GoalProgress> {
   }
   const target = Math.ceil(words.length * s.goalRatio)
   const daysLeft = daysUntil(s.goalDate)
+  // 확인 전 「알아요」는 확인 통과율만큼만 (전체 확인 결과, 사전 9:1 — rank.ts 와 같은 셈)
+  const checked = (await db.words.where('status').anyOf('known', 'learning').toArray()).filter((w) => w.decision?.kind === 'known' && w.decision.check)
+  const pendingPass = (checked.filter((w) => w.decision!.check!.ok && w.decision!.recheck?.ok !== false).length + 9) / (checked.length + 10)
   // 새 단어가 "안다"(안정도 7일)에 이르기까지 대략 5일. 배우는 중인 단어의 70%는 그 전에 넘어간다고 본다.
-  const remaining = Math.max(0, target - known - Math.round(learning * 0.7))
+  const sure = known - pending + Math.round(pending * pendingPass)
+  const remaining = Math.max(0, target - sure - Math.round(learning * 0.7))
   const neededPerDay = remaining === 0 ? 0 : Math.ceil(remaining / Math.max(1, daysLeft - 5))
   return {
     total: words.length,
     target,
     known,
+    pending,
+    pendingPass,
     screenedKnown,
     learnedKnown,
     learning,

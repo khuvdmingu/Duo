@@ -27,6 +27,8 @@ export interface Example {
   ko?: string
   /** 몇 번째 뜻의 예문인가 (12/9 D2): 0 = 대표 뜻(ko), 1 = moreSenses[0] … 없으면 0 */
   s?: number
+  /** 12/10 K1: 내가 직접 넣은 문장 (단어 넣기). 앱 자료가 바뀌어도 이것만 남긴다. 그 전 자료는 「해석 없음」으로 가른다 */
+  user?: boolean
 }
 
 export type WordStatus = 'new' | 'learning' | 'known' | 'suspended'
@@ -119,6 +121,8 @@ export interface Decision {
   via: 'intro' | 'check' | 'words' | 'list' | 'reading'
   /** 「알아요」로 뺀 단어를 진짜 아는지 확인한 결과 (뜻 카드 첫 복습 · 아는 단어 확인 퀴즈) */
   check?: { at: number; ok: boolean }
+  /** 졸업 뒤 33일 재확인 결과 (12/10 결정 ⑩: 첫 확인 통과가 굳어 재확인에서 틀려도 통과로 세던 것) */
+  recheck?: { at: number; ok: boolean }
 }
 
 export interface CardRow {
@@ -130,6 +134,12 @@ export interface CardRow {
   unlocked: 0 | 1
   due: number // 색인용 ms
   fsrs: SchedCard
+  /** 12/10 P5: 뜻을 자꾸 잊어 쉬게 한 빈칸·듣기 카드 — 잊은 시각. 그날 뒤 다른 날 뜻을 맞혀 안정도 4일이 되면 연다 */
+  pausedAt?: number
+  /** 12/10 S2: 「뜻은 알았음 · 철자만 틀림」으로 직접 연 빈칸 카드 (옮기기가 「원래 앎」이라고 다시 잠그지 않게) */
+  openedBy?: 'miss'
+  /** 12/10 결정 ⑩: 졸업시킨 때 (안정도를 33일로 올렸다). 재확인에서 틀리면 그 안정도를 버린다 */
+  grad?: number
 }
 
 export interface LogRow {
@@ -162,6 +172,8 @@ export interface LogRow {
   ex?: string
   /** 판 번호 = 학습 화면을 연 시각(ms). 같은 판의 답은 같은 값 (예전엔 20분 틈으로 추정) */
   sess?: number
+  /** 12/10 P1: 첫 답이라 「바로 앎」을 「알았음」으로 낮춰 넣었다 (rating 은 낮춘 값) */
+  capped?: boolean
 }
 
 /**
@@ -341,4 +353,12 @@ export interface PlacementResult {
   estimatedWords: number | null
   /** 뜻 확인: 안다고 한 단어 중 뜻까지 맞힌 수 (이 비율만큼 수준별 점수를 낮췄다) */
   meaningCheck?: { asked: number; correct: number }
+  /** 중간에 저장하고 나간 재기 (이걸로는 빠른 거르기를 되돌리지 않는다, 12/10) */
+  partial?: boolean
+  /** 12/10 결정 ⑤: 이번 재기에서 낮게 나온 수준의 한꺼번에 뺀 단어 (확인 전 수) — 결과 화면이 되돌릴지 묻는다 */
+  lowBatches?: { level: Level; words: number; rate: number }[]
+  /** 추정 어휘량의 95% 범위 ± (12/10 R5) */
+  estimatedRange?: number
+  /** 문항별 답 [단어 id(가짜는 ~글자), 안다 1/0, ms] (12/10 R5) */
+  items?: [string, 0 | 1, number][]
 }

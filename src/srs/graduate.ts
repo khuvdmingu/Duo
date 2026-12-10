@@ -16,6 +16,17 @@ import { reviveCard, State } from './scheduler'
 export const GRADUATE_DAYS = 33
 const DAY = 86_400_000
 
+/** 단어 id 로 고정된 0..n-1 (확인 날짜를 흩을 때, 같은 단어는 늘 같은 값) */
+export function spreadOf(id: string, n: number): number {
+  let h = 0
+  for (let i = 0; i < id.length; i++) h = (h * 31 + id.charCodeAt(i)) | 0
+  return Math.abs(h) % n
+}
+/** 졸업 뒤 다음 확인까지 날 수: 33±3일 (12/10 결정 ⑩ R9: 정확히 33일이면 하루에 몇백 장이 몰렸다) */
+export const graduateDaysOf = (wordId: string): number => GRADUATE_DAYS - 3 + spreadOf(wordId, 7)
+/** 하나씩 거르기 「맞았어요」 단어의 확인까지 날 수: 7~10일 (12/10 결정 ⑩) */
+export const screenCheckDaysOf = (wordId: string): number => 7 + spreadOf(wordId, 4)
+
 /** 철자·듣기 카드를 열지 않는 단어: 「원래 앎」(알아요·거르기로 뺐고 아직 확인에서 안 틀림). 목표 수준 외래어는 예외 */
 export const keepsSkillsLocked = (w: Pick<Word, 'status' | 'loan' | 'level'> | undefined, goal: Level[] = []): boolean =>
   w?.status === 'known' && !(w.loan && w.level && goal.includes(w.level))
@@ -25,15 +36,19 @@ export async function goalLevels(): Promise<Level[]> {
   return (await getKV<Partial<Settings>>('settings', {})).goalLevels ?? DEFAULT_SETTINGS.goalLevels
 }
 
-/** 확인을 맞힌 뜻 카드를 졸업시킨다: 다음 복습은 from 에서 33일 뒤(더 멀면 그대로), 안정도는 33일 이상 */
+/**
+ * 확인을 맞힌 뜻 카드를 졸업시킨다: 다음 복습은 from 에서 33±3일 뒤(더 멀면 그대로), 안정도는 33일 이상.
+ * grad 표시를 남긴다 — 재확인에서 틀리면 부풀린 안정도를 되돌리려고 (session.ts applyReview, 12/10 결정 ⑩)
+ */
 export function graduateCard(c: CardRow, from: Date): CardRow {
   const fsrs = reviveCard(c.fsrs)
-  const due = Math.max(fsrs.dueAt.getTime(), from.getTime() + GRADUATE_DAYS * DAY)
-  if (due === fsrs.dueAt.getTime() && fsrs.stability >= GRADUATE_DAYS) return c
+  const due = Math.max(fsrs.dueAt.getTime(), from.getTime() + graduateDaysOf(c.wordId) * DAY)
+  if (due === fsrs.dueAt.getTime() && fsrs.stability >= GRADUATE_DAYS) return c.grad ? c : { ...c, grad: from.getTime() }
   const dueAt = new Date(due)
   return {
     ...c,
     due,
+    grad: from.getTime(),
     fsrs: { ...fsrs, stability: Math.max(fsrs.stability, GRADUATE_DAYS), state: State.Review, dueAt, scheduledDays: Math.round((due - from.getTime()) / DAY) },
   }
 }
@@ -71,7 +86,8 @@ export async function migrateGraduates(now = new Date()): Promise<{ graduated: n
             graduated++
           }
         } else if (c.skill === 'spelling' || c.skill === 'listening') {
-          if (locked && c.unlocked === 1 && c.fsrs.reps === 0) {
+          // 「철자만 틀림」으로 직접 연 카드는 그대로 둔다 (12/10 S2)
+          if (locked && c.unlocked === 1 && c.fsrs.reps === 0 && c.openedBy !== 'miss') {
             changed.push({ ...c, unlocked: 0 })
             relocked++
           } else if (!locked && c.unlocked === 0 && w.decision?.check?.ok) {

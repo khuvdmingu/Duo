@@ -64,10 +64,10 @@ function useCountUp(from: number, to: number, onStep: (i: number) => void, onDon
 /**
  * compact (12/9 학습 끝 화면): 위에 이미 친구·꽃가루·축하 소리가 있어서 캐릭터와 꽃가루는 빼고, 축하 소리가 끝난 뒤(delay)에 세기 시작한다
  */
-export function ScoreReveal({ before, after, kind, knownRate, compact = false, delay }: { before: Rank | null; after: Rank; kind: Kind; knownRate?: number; compact?: boolean; delay?: number }) {
+export function ScoreReveal({ before, after, kind, compact = false, delay }: { before: Rank | null; after: Rank; kind: Kind; compact?: boolean; delay?: number }) {
   const prev = before?.measured ? before : null
   const mood = moodOf(prev, after)
-  const cheer = useMemo(() => cheerOf(mood, prev, after, kind, Date.now(), knownRate), []) // eslint-disable-line react-hooks/exhaustive-deps
+  const cheer = useMemo(() => cheerOf(mood, prev, after, kind, Date.now()), []) // eslint-disable-line react-hooks/exhaustive-deps
   const up = isUp(mood)
   const down = isDown(mood)
   const d = prev ? after.words - prev.words : 0

@@ -7,7 +7,9 @@ import type { LogRow } from '@/data/types'
  *   새 단어 소개는 답 기록이 없어 그 시간까지 섞여 조금 넉넉하게 나온다.
  * - 새 단어 하나: 소개 + 바퀴 끝 떠올리기 + 가끔 다시 → 답 하나의 2.5배로 본다.
  * - 하루 공부 시간: 최근 14일 중 공부한 날의 공부 분(판 시간 합), 위쪽 4분의 1 값(p75).
- *   덜 한 날에 끌려 내려가 새 단어가 점점 줄지 않게 위쪽 값을 쓰고, 45분 밑으로는 안 잡는다.
+ *   덜 한 날에 끌려 내려가 새 단어가 점점 줄지 않게 위쪽 값을 쓰고, 45분 밑으로는 안 잡는다. (새 단어 예산용)
+ * - 최근 하루 평균(recentAvgMin, 12/10 M1 사용자 결정 ⑬): 최근 14일 달력 날 평균, 쉰 날은 0분. 목표 예상 「이대로면」에 쓴다.
+ *   앱을 쓴 지 14일이 안 됐으면 처음 공부한 날부터 센다.
  * 기록이 모자라면 기본값(답 10초 · 새 단어 25초 · 하루 45분). 근거·숫자는 scripts/sim-load.mjs
  */
 
@@ -19,6 +21,8 @@ export interface Pace {
   doneToday: number
   /** 기록으로 셈했나 (false = 기본값) */
   measured: boolean
+  /** 최근 14일 달력 날 평균 공부 분 (쉰 날 0분, 기록이 3일 밑이면 기본값) — 목표 예상 「이대로면」 */
+  recentAvgMin: number
 }
 
 export const PACE_DEFAULT = { reviewSec: 10, newWordSec: 25, availMin: 45 } as const
@@ -71,8 +75,12 @@ export function paceFromLogs(logs: LogRow[], now = Date.now()): Pace {
   }
   const days = [...byDay.values()]
   const availMin = days.length >= 3 ? Math.max(PACE_DEFAULT.availMin, Math.min(180, Math.round(quantile(days, 0.75)))) : PACE_DEFAULT.availMin
+  // 달력 날 평균: 처음 공부한 날(14일 안)부터 어제까지의 날 수로 나눈다 (쉰 날 0분)
+  const first = Math.min(...byDay.keys())
+  const span = Math.max(1, Math.round((today - Math.max(first, today - 14 * DAY)) / DAY))
+  const recentAvgMin = days.length >= 3 ? Math.round(days.reduce((a, x) => a + x, 0) / span) : PACE_DEFAULT.availMin
   const doneToday = logs.filter((l) => l.at >= today && l.at <= now).length
-  return { reviewSec: Math.round(reviewSec * 10) / 10, newWordSec, availMin, doneToday, measured }
+  return { reviewSec: Math.round(reviewSec * 10) / 10, newWordSec, availMin, doneToday, measured, recentAvgMin }
 }
 
 /** 최근 30일 답 기록으로 셈 */
