@@ -595,7 +595,11 @@ export function Home({ go, onStudy, onQuick }: { go: (s: Screen) => void; onStud
             )}
             {/* 3차 A1: 이미 아는 목표 단어는 거르기로 빼는 게 새로 배우는 것보다 훨씬 빠르다 — 거르기를 먼저 권한다 */}
             {d.goalScreen.n > 0 && (
-              <button className="self-start text-left text-[13px] text-primary underline-offset-2 active:underline" onClick={() => go('screening')}>
+              <button
+                className="self-start text-left text-[13px] text-primary underline-offset-2 active:underline"
+                aria-label={`목표 단어 중 아직 안 거른 ${d.goalScreen.n}개, 거르는 데 약 ${Math.max(1, d.goalScreen.min)}분. 거르기 시작`}
+                onClick={() => go('screening')}
+              >
                 목표 단어 중 아직 안 거른 <b className="tabular-nums">{d.goalScreen.n.toLocaleString()}</b>개 · 거르는 데 약 {Math.max(1, d.goalScreen.min)}분 ›
               </button>
             )}

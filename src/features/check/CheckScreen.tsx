@@ -49,7 +49,7 @@ import { Input } from '@/components/ui/input'
 import { cn } from '@/lib/utils'
 
 type Mode = 'placement' | 'screening'
-/** 거르기에서 맞았다고 한 단어는 일주일 뒤 뜻 카드로 한 번 더 확인 (뒤집어 보고 스스로 채점했으니) */
+/** 거르기에서 맞았다고 한 단어는 일주일 뒤부터 뜻 카드로 한 번 더 확인 (뒤집어 보고 스스로 채점했으니). 대기가 많으면 28일까지 흩는다 (3차 A2, graduate.ts checkDaysOf) */
 const SCREEN_CHECK_DAYS = 7
 
 /** 시작 전 안내 (12/7: 캐릭터·아이콘으로 단계마다 자세히) */
@@ -76,7 +76,7 @@ const COPY: Record<Mode, { title: string; say: string; lead: string; steps: Intr
     steps: [
       { emoji: 'eyes', title: '단어를 보고 뜻을 떠올려요', desc: '머릿속으로 먼저 떠올려 봐요.\n시간 제한은 없어요.' },
       { emoji: 'card-index-dividers', title: '뒤집어서 맞춰 봐요', desc: '「뜻 보기」나 카드를 눌러 뒤집어요.\n아예 모르겠으면 바로 「모름」.' },
-      { emoji: 'check-mark-button', title: '맞았어요 → 아는 단어', desc: '학습에서 빼고, 일주일 뒤\n뜻 카드로 한 번 더 확인해요.' },
+      { emoji: 'check-mark-button', title: '맞았어요 → 아는 단어', desc: '학습에서 빼고, 1~4주 뒤\n뜻 카드로 한 번 더 확인해요.' },
       { emoji: 'bullseye', title: '틀렸어요·모름 → 먼저 외울 단어', desc: '다음 거르기엔 안 나오고,\n새 단어를 배울 때 이 단어부터 나와요.' },
       { emoji: 'memo', title: '누를 때마다 저장돼요', desc: '중간에 나가도 고른 건 남아요.\n결과는 「내 어휘 위치」에도 반영돼요.' },
     ],
@@ -418,7 +418,7 @@ export function CheckScreen({ mode, onExit, onDecisions, onScreening, onPlacemen
               <span className="text-[12px] leading-5 text-muted-foreground">
                 남은 {prog.left.toLocaleString()}개 · 먼저 외울 단어 {prog.toLearn.toLocaleString()}개
                 <br />
-                기록이 적을 땐 쉬운 수준(A1)부터, 기록이 쌓이면 알쏭달쏭한 목표 단어부터 나와요.
+                기록이 적을 땐 쉬운 수준(A1)부터, 기록이 쌓이면 알 것 같은 목표 단어부터 나와요.
               </span>
             </div>
           )}
