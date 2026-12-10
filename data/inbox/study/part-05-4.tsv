@@ -24,7 +24,7 @@ core#n|C|an apple [core]|사과 속
 core#n|C|[core] values|핵심 가치
 core#n|D|the most important or central part of something
 title#v|M|ko|영화에 「타이틀」을 붙이는 일 → 제목을 붙이다
-title#v|C|[titled] ...|~라는 제목의
+title#v|C|an essay [titled]|~라는 제목의 에세이
 title#v|C|a book [titled]|~라는 제목의 책
 title#v|C|[title] the song|노래 제목을 붙이다
 title#v|D|to give a name to a book, film or piece of writing
@@ -43,7 +43,7 @@ beyond#prep|C|[beyond] belief|믿기 힘든
 beyond#prep|C|[beyond] repair|수리가 불가능한
 beyond#prep|C|[beyond] doubt|의심할 여지 없이
 beyond#prep|D|on the far side of something, or further than a point
-deny#v|M|pair|deny 는 「뭐? 아니」 하며 고개 젓다 → 부인하다
+deny#v|M|-|-
 deny#v|C|[deny] the charges|혐의를 부인하다
 deny#v|C|[deny] access|접근을 거부하다
 deny#v|C|[deny] it|그것을 부인하다
@@ -53,7 +53,7 @@ founder#n|C|the [founder] of|~의 창립자
 founder#n|C|a company [founder]|회사 창업자
 founder#n|C|a [founder] and CEO|창업자 겸 대표
 founder#n|D|a person who starts a company or an organization
-retain#v|M|pair|re(뒤로) + tain(잡다) → 놓치지 않고 쥐고 있다 → 유지하다
+retain#v|M|part|re(뒤로) + tain(잡다) → 놓치지 않고 쥐고 있다 → 유지하다
 retain#v|C|[retain] information|정보를 기억하다
 retain#v|C|[retain] control|통제권을 유지하다
 retain#v|C|[retain] water|물을 머금다
@@ -78,17 +78,17 @@ emission#n|C|carbon [emissions]|탄소 배출
 emission#n|C|cut [emissions]|배출을 줄이다
 emission#n|C|[emission] standards|배출 기준
 emission#n|D|gas or another substance sent out into the air
-strict#adj|M|ko|「스트릭트」 = 규칙을 꽉 조이는 → 엄격한
+strict#adj|M|-|-
 strict#adj|C|[strict] rules|엄격한 규칙
 strict#adj|C|a [strict] teacher|엄한 선생님
 strict#adj|C|[strict] about|~에 엄격한
 strict#adj|D|demanding that rules are followed exactly
-range#v|M|ko|「레인지」 = 화구의 강약처럼 폭이 다양 → 범위가 ~에 이르다
+range#v|M|ko|가스 「레인지」 불 세기가 약에서 강까지 → 범위가 ~에 이르다
 range#v|C|[range] from ... to|~에서 ~까지 이르다
 range#v|C|[range] widely|폭넓게 다양하다
 range#v|C|prices [range]|가격이 다양하다
 range#v|D|to vary between two limits
-corridor#n|M|ko|호텔 「코리도」 = 길게 이어진 통로 → 복도, 통로
+corridor#n|M|-|-
 corridor#n|C|a long [corridor]|긴 복도
 corridor#n|C|a hospital [corridor]|병원 복도
 corridor#n|C|walk down the [corridor]|복도를 걸어가다
@@ -98,7 +98,7 @@ programming#n|C|computer [programming]|컴퓨터 프로그래밍
 programming#n|C|learn [programming]|프로그래밍을 배우다
 programming#n|C|a [programming] language|프로그래밍 언어
 programming#n|D|the work of writing instructions that make computers do things
-tear#v|M|pair|tear(찢다)의 ear 는 「귀」 → 귀를 찢는 → 찢다
+tear#v|M|-|-
 tear#v|C|[tear] a page|종이를 찢다
 tear#v|C|[tear] apart|갈기갈기 찢다
 tear#v|C|[tear] down|허물다
@@ -118,7 +118,7 @@ inflation#n|C|high [inflation]|높은 물가 상승
 inflation#n|C|[inflation] rate|물가 상승률
 inflation#n|C|fight [inflation]|인플레이션을 잡다
 inflation#n|D|a general rise in prices over time
-compose#v|M|ko|「작곡」은 영어로 compose 「컴포즈」 → 작곡하다
+compose#v|M|part|com(함께) + pose(놓다) → 음을 함께 놓다 → 작곡하다
 compose#v|C|[compose] music|작곡하다
 compose#v|C|be [composed] of|~로 구성되다
 compose#v|C|[compose] yourself|마음을 가라앉히다
@@ -138,7 +138,7 @@ fee#n|C|an entry [fee]|입장료
 fee#n|C|a monthly [fee]|월 요금
 fee#n|C|pay a [fee]|수수료를 내다
 fee#n|D|an amount of money that you pay for a service or to enter a place
-swear#v|M|pair|sw(w)ear → 맹세할 때 wear 입은 옷에 손 얹고 → 맹세하다
+swear#v|M|-|-
 swear#v|C|[swear] to tell the truth|진실을 말하기로 맹세하다
 swear#v|C|[swear] an oath|선서하다
 swear#v|C|[swear] at|~에게 욕하다
@@ -178,17 +178,17 @@ wrap#v|C|[wrap] a gift|선물을 포장하다
 wrap#v|C|[wrap] up|마무리하다
 wrap#v|C|[wrap] in paper|종이로 싸다
 wrap#v|D|to cover something by putting paper or cloth around it
-tragic#adj|M|part|tragedy(비극) 에서 dy→c → 슬픈 결말의 → 비극적인
+tragic#adj|M|part|tragedy(비극)의 형용사 짝 → 슬픈 결말의 → 비극적인
 tragic#adj|C|a [tragic] accident|비극적인 사고
 tragic#adj|C|a [tragic] death|비통한 죽음
 tragic#adj|C|[tragic] events|비극적 사건
 tragic#adj|D|very sad, often because someone has died or been badly hurt
-invade#v|M|pair|in + vade → 안으로 들이닥치다 → 침략하다, 침입하다
+invade#v|M|part|in(안으로) + vade(가다) → 안으로 쳐들어가다 → 침략하다
 invade#v|C|[invade] a country|나라를 침략하다
 invade#v|C|[invade] privacy|사생활을 침해하다
 invade#v|C|an [invading] army|침략군
 invade#v|D|to enter a place by force in order to take control of it
-via#prep|M|ko|「비아」 = 경유지를 거쳐서 → ~을 통해, ~을 경유하여
+via#prep|M|-|-
 via#prep|C|[via] email|이메일을 통해
 via#prep|C|fly [via] Paris|파리를 경유해 비행하다
 via#prep|C|[via] the website|웹사이트를 통해
@@ -203,7 +203,7 @@ suburb#n|C|in the [suburbs]|교외에서
 suburb#n|C|a quiet [suburb]|조용한 교외
 suburb#n|C|a [suburb] of London|런던 근교
 suburb#n|D|an area of homes just outside the center of a city
-sum#n|M|ko|「썸」 → 숫자 「합」 = 모두 더한 값 → 합계, 총액
+sum#n|M|sound|「썸」 타는 두 숫자를 더하면 → 합계, 총액
 sum#n|C|a large [sum] of money|큰 액수의 돈
 sum#n|C|the total [sum]|총액
 sum#n|C|a lump [sum]|일시불
@@ -213,12 +213,12 @@ dramatically#adv|C|rise [dramatically]|급격히 오르다
 dramatically#adv|C|change [dramatically]|극적으로 변하다
 dramatically#adv|C|[dramatically] reduce|급격히 줄이다
 dramatically#adv|D|in a sudden and very noticeable way
-devote#v|M|part|de(아래로) + vote(서원) → 몸과 마음을 바쳐 → 바치다, 쏟다
+devote#v|M|-|-
 devote#v|C|[devote] time to|~에 시간을 쏟다
 devote#v|C|[devote] yourself to|~에 헌신하다
 devote#v|C|[devote] attention|주의를 기울이다
 devote#v|D|to give a lot of time or effort to something
-blame#v|M|ko|「블레임」 = 실수 뒤 누구 탓이냐 → 탓하다, 비난하다
+blame#v|M|-|-
 blame#v|C|[blame] someone for|~를 ~ 탓으로 돌리다
 blame#v|C|[blame] yourself|자신을 탓하다
 blame#v|C|to [blame] for|~에 책임이 있는
