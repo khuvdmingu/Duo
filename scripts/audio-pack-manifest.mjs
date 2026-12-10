@@ -15,7 +15,8 @@ const enIndex = Object.fromEntries(EN.filter((k) => index[k]).map((k) => [k, ind
 const hash = (s) => crypto.createHash('sha1').update(s).digest('hex').slice(0, 12)
 const version = Object.keys(index).every((k) => EN.includes(k)) ? hash(raw) : hash(JSON.stringify(enIndex))
 const packs = []
-for (const kind of [...EN, 'k']) {
+// k·x·xm 은 묶음마다 따로 판을 센다 (x·xm = 연어·풀이·새 예문, 12/11)
+for (const kind of [...EN, 'k', 'x', 'xm']) {
   const zip = path.join(dist, 'audio-pack', `${kind}.zip`)
   if (!fs.existsSync(zip)) continue
   packs.push({ kind, bytes: fs.statSync(zip).size, files: (index[kind] ?? []).length, version: EN.includes(kind) ? version : hash(JSON.stringify(index[kind] ?? [])) })

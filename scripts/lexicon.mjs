@@ -6,6 +6,7 @@ import { execFileSync } from 'node:child_process'
 import {
   ROOT,
   withLock,
+  HOOK_TYPES,
   blank,
   loadMotions,
   loadTags,
@@ -202,6 +203,75 @@ const commands = {
     }
     writeLexicon(map)
     console.log(`예문 ${n}개 바꿈 (${by})`)
+  },
+
+  /**
+   * 외우기 자료 (12/11, data/inbox/STUDY-BRIEF.md) — 한 파일에 세 가지 줄:
+   *   id|M|종류|기억 고리 한 줄      (종류: sound·part·scene·pair·ko, 「-」 면 고리 없음)
+   *   id|C|make a [decision]|결정을 내리다   (자주 붙는 말, 단어당 2~3개)
+   *   id|D|to leave someone or something for ever   (영영 풀이 한 줄, 대표 뜻)
+   * 같은 단어의 C 줄은 파일에 나온 순서대로 모아 통째로 바꾼다. 사람이 고친 단어(by.edited)도 이 칸들은 바꾼다(원래 비어 있던 칸).
+   */
+  'import-study'() {
+    const map = readLexicon()
+    const by = opt('by', 'sonnet-5.5')
+    const coll = new Map()
+    const n = { M: 0, C: 0, D: 0, none: 0 }
+    const bad = []
+    const touched = new Set()
+    for (const file of positional) {
+      for (const line of lines(file)) {
+        const cells = line.split('|').map((s) => s.trim())
+        const [id, kind] = cells
+        const r = map.get(id)
+        if (!r) {
+          bad.push(`없는 id: ${line}`)
+          continue
+        }
+        if (kind === 'M') {
+          const [type, ko] = [cells[2], cells.slice(3).join(' ')]
+          if (type === '-' || !ko || ko === '-') {
+            n.none++
+            touched.add(id)
+            continue
+          }
+          if (!HOOK_TYPES.includes(type) || !/[가-힣]/.test(ko)) {
+            bad.push(`고리 꼴: ${line}`)
+            continue
+          }
+          r.hook = { type, ko }
+          n.M++
+        } else if (kind === 'C') {
+          const [en, ko] = [cells[2], cells[3]]
+          if (!en || !ko || (en.match(/\[[^\]]+\]/g) ?? []).length !== 1) {
+            bad.push(`연어 꼴: ${line}`)
+            continue
+          }
+          if (!coll.has(id)) coll.set(id, [])
+          if (!coll.get(id).some((c) => c.en.toLowerCase() === en.toLowerCase())) coll.get(id).push({ en, ko })
+        } else if (kind === 'D') {
+          const def = cells.slice(2).join(' ').trim()
+          if (!/^[A-Za-z(]/.test(def) || /[가-힣]/.test(def)) {
+            bad.push(`풀이 꼴: ${line}`)
+            continue
+          }
+          r.definition = def
+          n.D++
+        } else {
+          bad.push(`모르는 줄: ${line}`)
+          continue
+        }
+        touched.add(id)
+      }
+    }
+    for (const [id, cs] of coll) {
+      map.get(id).collocations = cs.slice(0, 3)
+      n.C += Math.min(cs.length, 3)
+    }
+    for (const id of touched) map.get(id).by = { ...map.get(id).by, studyBy: by, studyAt: today() }
+    writeLexicon(map)
+    console.log(`기억 고리 ${n.M}개(고리 없음 ${n.none}) · 연어 ${n.C}개 · 영영 풀이 ${n.D}개 — 단어 ${touched.size}개 (${by})`)
+    if (bad.length) console.log(`건너뜀 ${bad.length}줄:\n` + bad.slice(0, 30).join('\n'))
   },
 
   /**
@@ -528,6 +598,34 @@ const commands = {
       console.log(`loanwords: ${rows.length}개를 ${Math.ceil(rows.length / n)}개 파일로 → ${outDir}`)
       return
     }
+    // study (12/11): 외우기 자료(기억 고리·연어·영영 풀이)가 아직 없는 단어, 학습 순서(수준 → rank)
+    //   한 줄: id \t 품사 \t 뜻 목록(0: … ‖ 1: …) \t 첫 예문 \t 확실한 어원 한 줄 \t 외래어
+    // examples-new (12/11): 예문이 하나도 없는 단어 (A1·A2) — id \t 품사 \t 뜻 목록
+    if (kind === 'study' || kind === 'examples-new') {
+      const lv = [...goal]
+      const rows = [...readLexicon().values()]
+        .filter((r) => goal.has(info.get(r.id)?.level) && r.senses.length)
+        .filter((r) => (kind === 'study' ? !r.by?.studyBy : !r.examples.length))
+        .sort((a, b) => lv.indexOf(info.get(a.id)?.level) - lv.indexOf(info.get(b.id)?.level) || (info.get(a.id)?.rank ?? 0) - (info.get(b.id)?.rank ?? 0))
+      fs.rmSync(outDir, { recursive: true, force: true })
+      fs.mkdirSync(outDir, { recursive: true })
+      const n = Number(per)
+      const senses = (r) => r.senses.map((s, k) => `${k}: ${s.pos ? `(${s.pos}) ` : ''}${s.ko}`).join(' ‖ ')
+      for (let i = 0; i * n < rows.length; i++)
+        fs.writeFileSync(
+          path.join(outDir, `part-${String(i + 1).padStart(2, '0')}.tsv`),
+          rows
+            .slice(i * n, (i + 1) * n)
+            .map((r) =>
+              kind === 'study'
+                ? [r.id, r.pos.join(','), senses(r), r.examples[0]?.en ?? '', r.etymology?.sure ? r.etymology.ko : '', r.loan ? r.loan.ko : ''].join('\t')
+                : [r.id, r.pos.join(','), senses(r)].join('\t'),
+            )
+            .join('\n') + '\n',
+        )
+      console.log(`${kind}: ${rows.length}개를 ${Math.ceil(rows.length / n)}개 파일로 → ${outDir}`)
+      return
+    }
     // content: 아직 뜻이 없는 Oxford 단어 (B1 등 새 수준을 채울 때) — id·품사만
     if (kind === 'content') {
       const lex = readLexicon()
@@ -582,7 +680,7 @@ const commands = {
 if (!commands[cmd]) {
   console.log('명령: ' + Object.keys(commands).join(', ') + '  (자세한 쓰임은 data/lexicon/SCHEMA.md)')
   process.exitCode = 1
-} else if (['import-csv', 'import-content', 'import-scenes', 'import-etymology', 'import-etym-story', 'import-synonyms', 'import-tags', 'import-examples', 'add-examples', 'import-example-senses', 'import-freq', 'import-loans', 'set-images', 'publish-images'].includes(cmd)) {
+} else if (['import-csv', 'import-content', 'import-scenes', 'import-etymology', 'import-etym-story', 'import-synonyms', 'import-tags', 'import-examples', 'add-examples', 'import-example-senses', 'import-freq', 'import-loans', 'import-study', 'set-images', 'publish-images'].includes(cmd)) {
   // 고치는 명령은 잠금을 잡고 (그림 실행기와 동시에 돌아도 서로 덮어쓰지 않게)
   withLock(() => commands[cmd]())
 } else {

@@ -178,12 +178,24 @@ export function validate(map) {
     }
     // 12/9 C6: 빈도 (Zipf 척도, 0~8)
     if (r.freq !== undefined && !(typeof r.freq === 'number' && r.freq >= 0 && r.freq <= 8)) p(`빈도 freq 가 Zipf(0~8) 숫자가 아님: ${r.freq}`)
+    // 12/11 외우기 자료: 기억 고리 · 자주 붙는 말(연어) · 영영 풀이
+    if (r.hook !== undefined && (!HOOK_TYPES.includes(r.hook?.type) || !/[가-힣]/.test(r.hook?.ko ?? ''))) p(`기억 고리 hook 꼴이 이상함: ${JSON.stringify(r.hook)}`)
+    if (r.collocations !== undefined) {
+      if (!Array.isArray(r.collocations)) p('collocations 는 목록이어야 함')
+      else
+        for (const c of r.collocations)
+          if (!c?.en?.trim() || !c?.ko?.trim() || (c.en.match(/\[[^\]]+\]/g) ?? []).length !== 1) p(`연어 꼴이 이상함(영어에 [단어] 하나 · 해석): ${JSON.stringify(c)}`)
+    }
+    if (r.definition !== undefined && (typeof r.definition !== 'string' || !/^[A-Za-z(]/.test(r.definition.trim()) || /[가-힣]/.test(r.definition)))
+      p(`영영 풀이 definition 이 영어 한 줄이 아님: ${r.definition}`)
   }
   problems.push(...validateSideFiles(map))
   return problems
 }
 
 export const ETYM_TYPES = ['morpheme', 'compound', 'history', 'shift']
+/** 기억 고리 종류 (12/11): sound = 소리 연상(키워드법) · part = 아는 조각으로 쪼개기 · scene = 장면 하나 · pair = 아는 말과 짝 · ko = 한국어 외래어·말과 잇기 */
+export const HOOK_TYPES = ['sound', 'part', 'scene', 'pair', 'ko']
 
 /**
  * 곁 파일 점검 (12/9, 스키마 v2): 단어에 붙는 자료 중 words.jsonl 밖에 있는 것.

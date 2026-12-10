@@ -11,7 +11,8 @@ import { localUrl, packStatus, remoteUrl } from '@/native/audioPack'
  * 12/7: 안드로이드 앱(APK)에는 음성 파일이 없다. 받아 둔 묶음(files/audio) → GitHub Pages → 폰 음성 순 (native/audioPack.ts)
  */
 const BASE = import.meta.env.BASE_URL
-type Kind = 'w' | 's' | 'wm' | 'sm' | 'k'
+// x·xm (12/11) = 영어 덧붙임 묶음: 연어 · 영영 풀이 · 쉬운 단어 예문 · 새 지문 (따로 묶어 받아 둔 s·sm 을 다시 받지 않게)
+type Kind = 'w' | 's' | 'wm' | 'sm' | 'k' | 'x' | 'xm'
 let index: Record<Kind, Set<string>> | null = null
 /**
  * 발음 목소리 (12/7): female = 여자(af_heart), male = 남자(am_michael), mix = 번갈아(기본). 없는 쪽은 다른 목소리로.
@@ -32,10 +33,10 @@ function loadIndex(): Promise<void> {
   loading ??= fetch(`${BASE}audio/index.json`)
     .then((r) => (r.ok ? r.json() : {}))
     .then((j: Partial<Record<Kind, string[]>>) => {
-      index = { w: new Set(j.w ?? []), s: new Set(j.s ?? []), wm: new Set(j.wm ?? []), sm: new Set(j.sm ?? []), k: new Set(j.k ?? []) }
+      index = { w: new Set(j.w ?? []), s: new Set(j.s ?? []), wm: new Set(j.wm ?? []), sm: new Set(j.sm ?? []), k: new Set(j.k ?? []), x: new Set(j.x ?? []), xm: new Set(j.xm ?? []) }
     })
     .catch(() => {
-      index = { w: new Set(), s: new Set(), wm: new Set(), sm: new Set(), k: new Set() }
+      index = { w: new Set(), s: new Set(), wm: new Set(), sm: new Set(), k: new Set(), x: new Set(), xm: new Set() }
     })
   return loading
 }
@@ -52,7 +53,7 @@ export async function naturalPick(text: string): Promise<{ kind: Kind; key: stri
     const day = Math.floor((Date.now() - new Date().getTimezoneOffset() * 60_000) / 86_400_000)
     male = (parseInt(k.slice(-1), 16) + day + n) % 2 === 1
   }
-  const order: Kind[] = male ? ['wm', 'sm', 'w', 's'] : ['w', 's', 'wm', 'sm']
+  const order: Kind[] = male ? ['wm', 'sm', 'xm', 'w', 's', 'x'] : ['w', 's', 'x', 'wm', 'sm', 'xm']
   for (const kind of order) if (index![kind].has(k)) return { kind, key: k }
   return null
 }

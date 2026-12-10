@@ -8,6 +8,9 @@
  *   (제목 정답은 위 제목을 그대로 쓰지 않고 바꿔 쓴 말로 — 보고 고르지 않도록)
  * 모두 앱에서 직접 쓴 글이다. 사실은 널리 알려진 연구·기록만 쓰고, 정설이 아닌 건 「~로 보인다」로 적었다.
  */
+import { MORE_READINGS_A } from './readings-more-a'
+import { MORE_READINGS_B } from './readings-more-b'
+
 export interface ReadSentence {
   en: string
   ko: string
@@ -35,7 +38,8 @@ export interface Reading {
   quiz: { ctest: number[]; idea: Choice; title: Choice }
 }
 
-export const READINGS: Reading[] = [
+/** 처음 쓴 지문 (12/6~12/10) */
+const BASE_READINGS: Reading[] = [
   {
     id: 'octopus-hearts',
     title: 'Three Hearts and Blue Blood',
@@ -2240,6 +2244,9 @@ export const READINGS: Reading[] = [
     },
   },
 ]
+
+/** 12/11 밤에 더한 지문 (readings-more-*.ts, 발음은 x·xm 묶음) */
+export const READINGS: Reading[] = [...BASE_READINGS, ...MORE_READINGS_A, ...MORE_READINGS_B]
 
 /** [모양|기본형] 표시를 걷어 낸 평문 */
 export const plainText = (en: string) => en.replace(/\[([^\]|]+)(\|[^\]]+)?\]/g, '$1')

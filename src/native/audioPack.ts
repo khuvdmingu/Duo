@@ -8,9 +8,9 @@ import { Capacitor, registerPlugin, type PluginListenerHandle } from '@capacitor
  * 웹(PWA·미리보기)은 예전처럼 같은 사이트의 audio/ 를 쓴다.
  */
 /** k = 한국어 뜻 · 예문 해석 (Supertonic 3 F3 여자, 12/9) */
-export type PackKind = 'w' | 's' | 'wm' | 'sm' | 'k'
-export const PACK_KINDS: PackKind[] = ['w', 's', 'wm', 'sm', 'k']
-export const PACK_LABEL: Record<PackKind, string> = { w: '단어 (여자)', s: '예문 (여자)', wm: '단어 (남자)', sm: '예문 (남자)', k: '한국어 뜻 (여자)' }
+export type PackKind = 'w' | 's' | 'wm' | 'sm' | 'k' | 'x' | 'xm'
+export const PACK_KINDS: PackKind[] = ['w', 's', 'wm', 'sm', 'k', 'x', 'xm']
+export const PACK_LABEL: Record<PackKind, string> = { w: '단어 (여자)', s: '예문 (여자)', wm: '단어 (남자)', sm: '예문 (남자)', k: '한국어 뜻 (여자)', x: '연어·풀이 (여자)', xm: '연어·풀이 (남자)' }
 /** 음성 파일을 내보내는 곳 (GitHub Pages, CORS 허용) */
 export const REMOTE = 'https://khuvdmingu.github.io/Duo/'
 

@@ -132,6 +132,10 @@ const words = [...seen.values()].map((w) => {
     freq: typeof x.freq === 'number' ? x.freq : undefined,
     // 한국어 외래어 (12/9): 실력 모델 묶음·뜻 카드 뒷면·뜻 확인 보기에 쓴다
     loan: x.loan ?? undefined,
+    // 외우기 자료 (12/11): 기억 고리 · 자주 붙는 말(연어) · 영영 풀이 (data/inbox/STUDY-BRIEF.md)
+    hook: x.hook ?? undefined,
+    collocations: x.collocations?.length ? x.collocations : undefined,
+    def: x.definition || undefined,
     alt,
   }
 })

@@ -222,9 +222,12 @@ export function WordDetail({ word, exampleIndex = 0, allExamples = false }: { wo
       {word.image && <MotionImage src={word.image.src} motion={word.motion} />}
       <Meaning word={word} />
       {word.loan && <LoanLine loan={word.loan} />}
+      {word.def && <DefinitionLine def={word.def} />}
+      {word.hook && <HookLine hook={word.hook} />}
       {word.irr && <Irregular word={word} />}
       {!!(word.syn?.length || word.ant?.length) && <SynAnt word={word} />}
       {main && <Sentence key={main.en} example={main} lemma={word.lemma} />}
+      {!!word.collocations?.length && <Collocations word={word} />}
       {others.length > 0 && (
         <div className="flex flex-col gap-3 border-t pt-4">
           <span className="text-xs font-semibold text-muted-foreground">다른 예문</span>
@@ -309,6 +312,65 @@ export function Irregular({ word }: { word: Word }) {
           </span>
         ))}
       </div>
+    </div>
+  )
+}
+
+const HOOK_KIND: Record<string, string> = { sound: '소리로 외우기', part: '쪼개서 외우기', scene: '장면으로 외우기', pair: '짝으로 외우기', ko: '아는 말로 외우기' }
+
+/**
+ * 기억 고리 (12/11): 단어 모양(소리·철자)에서 대표 뜻으로 건너가는 한 줄 (AI 가 씀, data/inbox/STUDY-BRIEF.md).
+ * 소리 연상(키워드법)은 놀이일 뿐 어원이 아니라서 그렇다고 적는다 — 어원은 아래 「어원」 칸(확실한 것만)
+ */
+export function HookLine({ hook }: { hook: NonNullable<Word['hook']> }) {
+  return (
+    <div className="flex flex-col gap-1">
+      <span className="text-xs font-semibold text-primary">
+        🧠 {HOOK_KIND[hook.type] ?? '외우는 고리'}
+        {hook.type === 'sound' && <span className="font-normal text-muted-foreground"> · 소리 놀이예요, 어원은 아니에요</span>}
+      </span>
+      <p className="text-[14px] leading-6">{hook.ko}</p>
+    </div>
+  )
+}
+
+/** 영영 풀이 (12/11): 대표 뜻을 쉬운 영어 한 줄로 — DET 는 영어로만 묻는다. 누르면 발음 */
+export function DefinitionLine({ def }: { def: string }) {
+  return (
+    <div className="flex flex-col gap-1">
+      <span className="text-xs font-semibold text-muted-foreground">영어로 풀면</span>
+      <p className="font-word text-[15px] leading-6 text-foreground/90">
+        {def}
+        <button className="ml-1 inline-flex translate-y-0.5 text-muted-foreground hover:text-foreground" aria-label="풀이 듣기" onClick={() => void speaker.speak(def, 0.9)}>
+          <Volume2 className="size-4" />
+        </button>
+      </p>
+    </div>
+  )
+}
+
+/**
+ * 자주 붙는 말 (12/11): 단어를 덩어리째(make a decision) 외우면 말하기·쓰기에서 바로 꺼내 쓴다.
+ * 한국어와 다르게 말하는 짝(동사 고르기·전치사·heavy rain)을 먼저 골랐다. 줄을 누르면 발음
+ */
+export function Collocations({ word }: { word: Word }) {
+  return (
+    <div className="flex flex-col gap-2">
+      <span className="text-xs font-semibold text-muted-foreground">자주 붙는 말</span>
+      {word.collocations!.map((c) => {
+        const t = targetOf(c.en, word.lemma)
+        return (
+          <button key={c.en} className="flex flex-wrap items-baseline gap-x-2 text-left" onClick={() => void speaker.speak(plainExample(c.en), 0.9)}>
+            <span className="font-word text-[15px]">
+              {t.before}
+              <b className="text-primary">{t.target}</b>
+              {t.after}
+            </span>
+            <span className="text-[13px] text-muted-foreground">{c.ko}</span>
+            <Volume2 className="size-3.5 shrink-0 translate-y-0.5 text-muted-foreground" />
+          </button>
+        )
+      })}
     </div>
   )
 }

@@ -113,6 +113,10 @@ interface OxWord {
   fz?: number
   /** 한국어 외래어 (12/9) */
   loan?: Word['loan']
+  /** 외우기 자료 (12/11): 기억 고리 · 연어 · 영영 풀이 */
+  hook?: Word['hook']
+  collocations?: Word['collocations']
+  def?: string
 }
 
 let oxLoading: Promise<void> | null = null
@@ -140,7 +144,7 @@ function sensesOf(o: OxWord): { ko: string; moreSenses?: Word['moreSenses'] } | 
 
 /** 앱용 단어 파일에서 오는 칸 (뜻·예문 말고 나머지 내용) */
 function extraOf(o: OxWord) {
-  return { sem: o.sem, nn: o.nn, conf: o.conf, quiz: o.quiz, oxList: o.list, posList: o.pos, tags: o.tags ?? [], motion: o.motion, image: o.img ? { src: o.img, kind: 'scene' as const } : undefined, etym: o.etym, family: o.family, irr: o.irr, syn: o.syn, ant: o.ant, synKo: o.synKo, antKo: o.antKo, forms: formsOf(o), fz: o.fz, loan: o.loan }
+  return { sem: o.sem, nn: o.nn, conf: o.conf, quiz: o.quiz, oxList: o.list, posList: o.pos, tags: o.tags ?? [], motion: o.motion, image: o.img ? { src: o.img, kind: 'scene' as const } : undefined, etym: o.etym, family: o.family, irr: o.irr, syn: o.syn, ant: o.ant, synKo: o.synKo, antKo: o.antKo, forms: formsOf(o), fz: o.fz, loan: o.loan, hook: o.hook, collocations: o.collocations, def: o.def }
 }
 
 /** 정답으로 받아 줄 다른 꼴: 불규칙 변화형 + 영·미 다른 철자 (12/10 Q3, data/lexicon/spelling-variants.json) */
@@ -161,7 +165,7 @@ function clean<T extends object>(x: T): T {
  * 단어의 「내용」 칸: 앱용 단어 파일(oxford.generated.json)에서 다시 채울 수 있는 것.
  * 나머지(status·decision·screened·priority·introducedAt·snoozeUntil·mnemonic·userEdited·addedAt·source)는 내 진도.
  */
-const CONTENT_KEYS = ['lemma', 'pos', 'level', 'ko', 'moreSenses', 'examples', 'sem', 'nn', 'conf', 'quiz', 'oxList', 'posList', 'tags', 'motion', 'image', 'etym', 'family', 'irr', 'syn', 'ant', 'synKo', 'antKo', 'forms', 'fz', 'loan'] as const
+const CONTENT_KEYS = ['lemma', 'pos', 'level', 'ko', 'moreSenses', 'examples', 'sem', 'nn', 'conf', 'quiz', 'oxList', 'posList', 'tags', 'motion', 'image', 'etym', 'family', 'irr', 'syn', 'ant', 'synKo', 'antKo', 'forms', 'fz', 'loan', 'hook', 'collocations', 'def'] as const
 type ContentKey = (typeof CONTENT_KEYS)[number]
 
 /** 앱용 단어 파일의 한 단어가 DB 에 새로 들어갈 때의 내용 칸 (ensureOxford 와 같은 모양) */
@@ -224,7 +228,7 @@ export function hydrateWords(words: SlimWord[], app: Map<string, OxWord>): Word[
  * 이미 있는 단어는 수준·뜻·예문만 고치고 진도(상태·카드)는 그대로 둔다.
  * 12/9 (D4): 한 단어씩 update 하던 것을 메모리에서 합쳐 bulkPut 한 번으로 (앱을 올린 뒤 첫 실행이 빨라짐).
  */
-const LOADER_REV = 'r5'
+const LOADER_REV = 'r6'
 
 export function ensureOxford(): Promise<void> {
   oxLoading ??= (async () => {

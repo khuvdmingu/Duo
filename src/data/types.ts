@@ -59,8 +59,16 @@ export interface Word {
   sem?: number
   nn?: string[]
   forms?: string[]
-  /** 연어 (아직 넣는 곳 없음 — 연어 만들기 계획용 자리) */
-  collocations?: string[]
+  /** 자주 붙는 말(연어) 2~3개 (12/11): en 은 목표 단어를 [ ] 로 한 번 감싼 덩어리(make a [decision]), ko 는 짧은 뜻 */
+  collocations?: { en: string; ko: string }[]
+  /**
+   * 기억 고리 (12/11, AI 가 쓴 것): 단어 모양에서 대표 뜻을 떠올리는 한 줄.
+   * sound = 소리 연상(키워드법, 어원 아님) · part = 아는 조각으로 쪼개기 · scene = 장면 · pair = 아는 말과 짝 · ko = 외래어·한국어와 잇기.
+   * 내가 직접 쓰는 연상 문장은 mnemonic (이건 단어 자료라 다시 넣으면 바뀐다)
+   */
+  hook?: { type: 'sound' | 'part' | 'scene' | 'pair' | 'ko'; ko: string }
+  /** 영영 풀이 (12/11): 대표 뜻을 쉬운 영어 한 줄로 (DET 는 영어로만 묻는다) */
+  def?: string
   /**
    * 한국어 외래어 (12/9): ko = 한글 표기(컨셉), same = 한국에서 쓰는 뜻이 대표 뜻과 같은가.
    * same 이 false 면 note = 한국에서 쓰는 뜻. 그중 ff(콩글리시) = 그 뜻이 이 영어 단어의 뜻이 아님(loyalty 「로열티」=저작권 사용료)
