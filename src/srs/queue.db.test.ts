@@ -118,7 +118,7 @@ describe('복습 고르기 — 미뤄 둔 카드·뺀 단어 (12/10 P4)', () => 
     const live = q.filter((x) => x.kind === 'review' && x.card.skill !== 'listening')
     expect(live.map((x) => (x.kind === 'review' ? x.card.id : ''))).toEqual(['vivid#a|spelling'])
     await (await import('@/db/db')).setKV('settings', { muted: true })
-    expect(await dueCounts(now)).toEqual({ due: 1, held: 0 }) // 듣기는 형제 미루기로 내일 (빈칸을 냈으니)
+    expect(await dueCounts(now)).toMatchObject({ due: 1, held: 0 }) // 듣기는 형제 미루기로 내일 (빈칸을 냈으니)
   })
   it('「카드만」이면 빈칸·듣기는 복습 수·새 단어 계산에서 빠지고 따로 센다, 뺀 단어 카드는 아예 안 센다', async () => {
     const { buildQueue, dueCounts } = await import('./session')
@@ -130,12 +130,12 @@ describe('복습 고르기 — 미뤄 둔 카드·뺀 단어 (12/10 P4)', () => 
     ])
     await db.cards.bulkPut([card('calm#a', 'meaning', now - DAY), card('dull#a', 'spelling', now - DAY), card('gone#a', 'meaning', now - DAY)])
     await setKV('settings', { quizMode: 'card' })
-    expect(await dueCounts(now)).toEqual({ due: 1, held: 1 })
+    expect(await dueCounts(now)).toMatchObject({ due: 1, held: 1 })
     const q = await buildQueue(now, { newCount: 0 })
     // 미룬 빈칸 카드는 목록 맨 뒤에 남는다 (학습 중 「자동」으로 바꾸면 나오게), 뺀 단어는 없다
     expect(q.map((x) => (x.kind === 'review' ? x.card.id : x.kind))).toEqual(['calm#a|meaning', 'dull#a|spelling'])
     await setKV('settings', {})
-    expect(await dueCounts(now)).toEqual({ due: 2, held: 0 })
+    expect(await dueCounts(now)).toMatchObject({ due: 2, held: 0 })
   })
 })
 
@@ -267,10 +267,53 @@ describe('3차 B3 — 홈 복습 수가 이어폰 상태를 본다', () => {
     await db.words.bulkPut([word({ id: 'hush#v', lemma: 'hush', pos: 'v', status: 'learning' }), word({ id: 'calmz#a', lemma: 'calmz', pos: 'a', status: 'learning' })])
     await db.cards.bulkPut([card('hush#v', 'listening', now - DAY), card('calmz#a', 'meaning', now - DAY)])
     await setKV('settings', {})
-    expect(await dueCounts(now, null)).toEqual({ due: 2, held: 0 }) // 모름
-    expect(await dueCounts(now, false)).toEqual({ due: 1, held: 1 }) // 이어폰 없음
-    expect(await dueCounts(now, true)).toEqual({ due: 2, held: 0 })
+    expect(await dueCounts(now, null)).toMatchObject({ due: 2, held: 0 }) // 모름
+    expect(await dueCounts(now, false)).toMatchObject({ due: 1, held: 1 }) // 이어폰 없음
+    expect(await dueCounts(now, true)).toMatchObject({ due: 2, held: 0 })
     await setKV('settings', { soundByHeadset: false })
-    expect(await dueCounts(now, false)).toEqual({ due: 2, held: 0 }) // 설정을 끈 사람은 그대로
+    expect(await dueCounts(now, false)).toMatchObject({ due: 2, held: 0 }) // 설정을 끈 사람은 그대로
+  })
+})
+
+describe('3차 A2 — 확인 카드 흩기 · 예산 · 밀린 날', () => {
+  it('한날 400개를 걸러도 확인 카드가 하루 50장 안팎으로 흩어진다', async () => {
+    const { checkDaysOf, screenCheckDaysOf } = await import('./graduate')
+    const perDay = new Map<number, number>()
+    for (let i = 0; i < 400; i++) {
+      const d = screenCheckDaysOf(`w${i}x#n`, i)
+      perDay.set(d, (perDay.get(d) ?? 0) + 1)
+    }
+    expect(Math.max(...perDay.values())).toBeLessThanOrEqual(70)
+    expect(Math.min(...perDay.keys())).toBeGreaterThanOrEqual(7)
+    expect(Math.max(...perDay.keys())).toBeLessThanOrEqual(28)
+    // 학습 중 「알아요」는 대기가 적으면 예전처럼 3일
+    expect(checkDaysOf('apple#n', 10, 3)).toBe(3)
+    expect(checkDaysOf('apple#n', 2000, 7)).toBe(28)
+  })
+  it('새 단어 예산은 확인 카드를 거르기 속도로 센다 — 확인 250장이어도 새 단어가 0 이 아니다', async () => {
+    const { newWordBudget } = await import('./session')
+    const pace = { reviewSec: 10, newWordSec: 25, availMin: 45, doneToday: 0 }
+    expect(newWordBudget(50, 250, 0, pace)).toBe(8)
+    expect(newWordBudget(50, 250, 0, pace, { n: 250, sec: 8 })).toBe(Math.floor((2700 - 2000) / 25))
+  })
+  it('밀린 날(300장 넘음)에도 확인 카드가 기억률 0 으로 맨 뒤에 잘리지 않는다', async () => {
+    const { selectDue } = await import('./session')
+    const now = new Date('2026-12-10T09:00:00').getTime()
+    const review = (id: string, r: number) => {
+      // 안정도 r 일 · 마지막 복습 r 일 전 → 지금 기억률 0.9 쯤
+      const due = now - DAY
+      return { id: `${id}|meaning`, wordId: id, skill: 'meaning' as const, unlocked: 1 as const, due, fsrs: { state: 2, reps: 2, lapses: 0, stability: r, difficulty: 5, dueAt: new Date(due), lastReviewAt: new Date(now - 3 * r * DAY), scheduledDays: r, learningStep: 0, stabilityFast: 1, scheduleStatus: 'review' } } as never
+    }
+    const learn = Array.from({ length: 320 }, (_, i) => word({ id: `bk${i}#n`, lemma: `backlog${i}`, status: 'learning' }))
+    const known = Array.from({ length: 20 }, (_, i) => word({ id: `ck${i}#n`, lemma: `checkword${i}`, status: 'known', decision: { kind: 'known', at: 0, via: 'check' } }))
+    await db.words.bulkPut([...learn, ...known])
+    const sched = await (await import('./scheduler')).schedulerPromise
+    await db.cards.bulkPut([
+      ...learn.map((w) => review(w.id, 10)),
+      ...known.map((w) => ({ id: `${w.id}|meaning`, wordId: w.id, skill: 'meaning' as const, unlocked: 1 as const, due: now - DAY, fsrs: { ...sched.newCard({ now: new Date(now - 8 * DAY) }), dueAt: new Date(now - DAY) } })),
+    ])
+    const sel = await selectDue(now)
+    const top = new Set(sel.cards.slice(0, 300).map((c) => c.wordId))
+    expect(known.every((w) => top.has(w.id))).toBe(true)
   })
 })

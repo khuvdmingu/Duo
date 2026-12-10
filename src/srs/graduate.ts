@@ -24,8 +24,19 @@ export function spreadOf(id: string, n: number): number {
 }
 /** 졸업 뒤 다음 확인까지 날 수: 33±3일 (12/10 결정 ⑩ R9: 정확히 33일이면 하루에 몇백 장이 몰렸다) */
 export const graduateDaysOf = (wordId: string): number => GRADUATE_DAYS - 3 + spreadOf(wordId, 7)
-/** 하나씩 거르기 「맞았어요」 단어의 확인까지 날 수: 7~10일 (12/10 결정 ⑩) */
-export const screenCheckDaysOf = (wordId: string): number => 7 + spreadOf(wordId, 4)
+/**
+ * 「알아요」 단어의 확인까지 날 수 (3차 A2): base(거르기 7일 · 학습 중 「알아요」 3일) + 대기 50장마다 하루 + 단어 id 로 고정한 0~3일, 길어도 28일.
+ * 대기 = 이미 기다리는 확인 카드 수(이번에 만든 것 포함). 50장씩 시작 날을 하루씩 미루고 나흘에 흩으니 하루 50장 안팎이 된다.
+ * 예전엔 7~10일로만 흩어 하루 1,000개를 거르면 나흘에 250장씩 몰렸다. (인계 문서의 「0~대기÷50 일」 폭 식은 한날 몰아 만들면
+ * 앞쪽 날에 겹쳐 쌓여 이 식으로 바꿨다.) 학습 중 「알아요」는 대기가 50장 밑이면 예전처럼 딱 3일
+ */
+export function checkDaysOf(wordId: string, pending = 0, base = 7): number {
+  const shift = Math.floor(pending / 50)
+  const width = base >= 7 || shift > 0 ? 3 : 0
+  return Math.min(28, base + shift + spreadOf(wordId, width + 1))
+}
+/** 하나씩 거르기 「맞았어요」 단어의 확인까지 날 수: 7~10일 (12/10 결정 ⑩), 대기가 많으면 더 넓게 (3차 A2) */
+export const screenCheckDaysOf = (wordId: string, pending = 0): number => checkDaysOf(wordId, pending, 7)
 
 /** 철자·듣기 카드를 열지 않는 단어: 「원래 앎」(알아요·거르기로 뺐고 아직 확인에서 안 틀림). 목표 수준 외래어는 예외 */
 export const keepsSkillsLocked = (w: Pick<Word, 'status' | 'loan' | 'level'> | undefined, goal: Level[] = []): boolean =>

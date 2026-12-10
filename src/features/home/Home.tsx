@@ -21,7 +21,7 @@ import type { PlacementResult, Settings } from '@/data/types'
 import { cn, daysUntil, startOfToday } from '@/lib/utils'
 import { computeGoal, dailyNewTarget, type GoalProgress } from '@/srs/progress'
 import { bulkWatch, reopenBulkLevel, screenable, type BulkWatch } from '@/features/check/yesno'
-import { dueCounts, getSettings, introducedToday, MAX_REVIEWS, newWordBudget, reviewCap } from '@/srs/session'
+import { checkCardSec, dueCounts, getSettings, introducedToday, MAX_REVIEWS, newWordBudget, reviewCap } from '@/srs/session'
 import { reviewMinutes, studyPace, type Pace } from '@/srs/pace'
 import { lastGoalForecast, type GoalForecast } from '@/srs/forecast'
 import { addDays, dayKey, getDays, keptDay, streakOf, type DayMap } from '@/srs/streak'
@@ -60,6 +60,9 @@ interface HomeData {
   dueAll: number
   /** 「카드만」·소리 끔으로 미뤄 둔 빈칸·듣기 (복습 수에 안 셈, 12/10 P4) */
   held: number
+  /** 오늘 복습 중 「알아요」 확인 카드 수와 한 장 초 (새 단어 예산에서 거르기 속도로, 3차 A2) */
+  dueChecks: number
+  checkSec: number
   /** 공부 속도·하루 공부 시간 (srs/pace.ts) */
   pace: Pace
   /** 마지막으로 계산한 목표 예상 (통계 → 어휘력, srs/forecast.ts) */
@@ -182,7 +185,7 @@ export function Home({ go, onStudy, onQuick }: { go: (s: Screen) => void; onStud
       const dismissed = await getKV<Record<string, number>>('bulkWatchDismiss', {})
       const watch = (await bulkWatch()).filter((x) => x.checked >= (dismissed[x.level] ?? 0) + 8)
       const wrong7 = new Set((await db.logs.where('at').aboveOrEqual(Date.now() - 7 * 86_400_000).toArray()).filter((l) => !l.correct).map((l) => l.wordId)).size
-      setD({ s, goal, due, dueAll, held: dc.held, pace, forecast, newToday, newTarget: nt.value, tooMuch: nt.tooMuch, days, best, lastPlacement: placements.at(-1) ?? null, backupDays, picked, unscreened, mine, wrong7, overdue, slotFit, rank, reading, watch, sp, dex, labNudge })
+      setD({ s, goal, due, dueAll, held: dc.held, dueChecks: dc.checks, checkSec: await checkCardSec(), pace, forecast, newToday, newTarget: nt.value, tooMuch: nt.tooMuch, days, best, lastPlacement: placements.at(-1) ?? null, backupDays, picked, unscreened, mine, wrong7, overdue, slotFit, rank, reading, watch, sp, dex, labNudge })
       // 하루 처음이면 출석 도장, 새 업데이트 소식이 있으면 종에 점
       void checkAttendance(days).then((a) => a && setAtt(a))
       void hasUnseenChanges().then(setUnseen)
@@ -301,7 +304,7 @@ export function Home({ go, onStudy, onQuick }: { go: (s: Screen) => void; onStud
   const c = cheer({ allDone: d.due === 0 && newLeft === 0, cardsToday: today?.cards ?? 0, streak, slot: slotAt()?.key ?? null, seed: openSeed })
   // 오늘 남은 새 단어를 남은 시간대(출근길·점심·퇴근길)에 고르게 나눈다
   // 오늘 복습에 드는 시간이 하루 공부 시간을 넘으면 권하는 새 단어를 줄인다 (12/9 C1, 학습 시작 때와 같은 셈 newWordBudget)
-  const suggested = Math.ceil(newWordBudget(d.newTarget, d.dueAll, d.newToday, d.pace) / slotsLeftToday())
+  const suggested = Math.ceil(newWordBudget(d.newTarget, d.dueAll, d.newToday, d.pace, { n: d.dueChecks, sec: d.checkSec }) / slotsLeftToday())
   const dayIndex = Math.floor((Date.now() - new Date().getTimezoneOffset() * 60_000) / 86_400_000)
   // 공부할수록 친구가 는다: 처음 1 → 오늘 공부를 시작하면 2 → 오늘 몫을 끝내면 3
   // 홈 친구: 설정 「홈 친구」에서 고른 친구 모두 (12/8)

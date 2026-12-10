@@ -16,7 +16,7 @@ import { ScoreReveal, ScoreStats } from './ScoreReveal'
 import { sessionOf } from './scoreFx'
 import { SwipeCard, type InputStyle } from '@/components/SwipeCard'
 import { LEVELS, type PlacementResult } from '@/data/types'
-import { getSettings, introduceWord, restoreSnapshot, takeSnapshot, type UndoSnapshot } from '@/srs/session'
+import { getSettings, introduceWord, pendingChecks, restoreSnapshot, takeSnapshot, type UndoSnapshot } from '@/srs/session'
 import { screenCheckDaysOf } from '@/srs/graduate'
 import {
   TIME_LIMIT_MS,
@@ -198,11 +198,15 @@ export function CheckScreen({ mode, onExit, onDecisions, onScreening, onPlacemen
   const saving = useRef<Promise<void>>(Promise.resolve())
   const snaps = useRef<UndoSnapshot[]>([])
   // 맞았어요 → 아는 단어로 빼기, 틀렸어요·모름 → 「먼저 외울 단어」로 표시 (새 단어를 배울 때 먼저)
+  const pendingRef = useRef<number | null>(null)
   const saveNow = (w: Word, ok: boolean, ms: number) => {
     saving.current = saving.current.then(async () => {
       snaps.current.push(await takeSnapshot(w.id))
-      // 확인은 7~10일 뒤로 흩는다 (12/10 결정 ⑩: 하루 200개를 거르면 7일째에 200장이 몰렸다)
-      if (ok) await introduceWord(w, { asKnown: true, checkInDays: screenCheckDaysOf(w.id), via: 'check' })
+      // 확인은 7~10일 뒤로 흩는다 (12/10 결정 ⑩), 기다리는 확인 카드가 많으면 더 넓게(길어도 28일, 3차 A2)
+      if (ok) {
+        pendingRef.current ??= await pendingChecks()
+        await introduceWord(w, { asKnown: true, checkInDays: screenCheckDaysOf(w.id, pendingRef.current++), via: 'check' })
+      }
       await db.words.update(w.id, { screened: { at: Date.now(), ok, ms: Math.round(ms) } })
     })
   }

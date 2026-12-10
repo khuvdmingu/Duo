@@ -13,7 +13,8 @@ import { Progress } from '@/components/ui/progress'
 import { TopBar } from '@/components/TopBar'
 import { db } from '@/db/db'
 import type { CardRow, Settings, Word } from '@/data/types'
-import { applyReview, buildQueue, easyStrictNow, getSettings, introduceWord, missSpelling, restoreSnapshot, takeSnapshot, type QueueItem, type UndoSnapshot } from '@/srs/session'
+import { applyReview, buildQueue, easyStrictNow, getSettings, introduceWord, missSpelling, pendingChecks, restoreSnapshot, takeSnapshot, type QueueItem, type UndoSnapshot } from '@/srs/session'
+import { checkDaysOf } from '@/srs/graduate'
 import { Rating } from 'ts-fsrs'
 import { markTodayDone, recordAnswer, recordNewWord, unrecordAnswer, unrecordNewWord, unrecordSession } from '@/srs/streak'
 import { Emoji } from '@/components/Emoji'
@@ -446,7 +447,8 @@ export function Study({ onExit, onDecisions, onMistakes, newCount, quick }: { on
     stats.current.intros++
     const prevCombo = combo.current
     if (known) {
-      await introduceWord(word, { asKnown: true, checkInDays: 3, via: 'intro' })
+      // 확인은 3일 뒤, 기다리는 확인 카드가 많으면 더 넓게 (3차 A2)
+      await introduceWord(word, { asKnown: true, checkInDays: checkDaysOf(word.id, await pendingChecks(), 3), via: 'intro' })
       stats.current.known++
       reward(true)
     } else {

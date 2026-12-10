@@ -68,24 +68,47 @@ export async function selectDue(now: number, held: HeldFn = () => false): Promis
   const later = live.filter(held)
   let order = meaningFirst(open)
   if (burySiblings(order, seenToday).length > MAX_REVIEWS) {
-    // 밀린 날: 기억률이 아직 높은 카드부터 (뜻 먼저·형제 미루기는 그대로)
+    // 밀린 날: 기억률이 아직 높은 카드부터 (뜻 먼저·형제 미루기는 그대로).
+    // 3차 A2: 한 번도 안 본 카드는 기억률이 0 이라 늘 맨 뒤로 잘렸다 → 「알아요」 확인 카드는 확인 통과율, 처음 여는 빈칸·듣기는 0.75
     const s = await schedulerPromise
-    order = meaningFirst(backlogOrder(open, (c) => recallAt(s, reviveCard(c.fsrs), now)))
+    const pass = await checkPassRate()
+    const r = (c: CardRow) => (c.fsrs.reps === 0 ? (isCheckCard(c, words.get(c.wordId)) ? pass : c.skill === 'spelling' || c.skill === 'listening' ? 0.75 : 0) : recallAt(s, reviveCard(c.fsrs), now))
+    order = meaningFirst(backlogOrder(open, r))
   }
   const picked = burySiblings([...order, ...meaningFirst(later)], seenToday)
   return { cards: picked.filter((c) => !held(c)), held: picked.filter(held), words }
 }
+
+/** 기다리는 「알아요」 확인 카드 수: 복습 0번이고 복습일이 앞으로인 뜻 카드 (3차 A2 — 확인 날짜를 흩는 폭에 쓴다) */
+export async function pendingChecks(now = Date.now()): Promise<number> {
+  return db.cards.where('due').above(now).and((c) => c.skill === 'meaning' && c.unlocked === 1 && c.fsrs.reps === 0).count()
+}
+
+/** 「원래 앎」 확인 카드인가: 「알아요」로 뺀 단어의 복습 0번 뜻 카드 (3차 A2) */
+export const isCheckCard = (c: Pick<CardRow, 'skill' | 'fsrs'>, w?: Pick<Word, 'status'>): boolean => c.skill === 'meaning' && c.fsrs.reps === 0 && w?.status === 'known'
 
 /** 오늘 밀린 복습 전부 (뺀 단어·미룰 카드 빼고 형제 미루기만 한 수, 하루 상한으로 자르기 전) · 미뤄 둔 빈칸·듣기 장수 */
 /**
  * headset: 이어폰 연결 여부(모르면 null). 「이어폰 없으면 소리 끄기」가 켜져 있고 이어폰이 없으면 학습 화면처럼 듣기 카드를 미룬다
  * (3차 B3: 홈은 설정의 「소리 끔」만 봐서, 이어폰 없는 날 홈 「복습 N」·새 단어 권장 수에 듣기 카드가 들어 있었다)
  */
-export async function dueCounts(now = Date.now(), headset: boolean | null = null): Promise<{ due: number; held: number }> {
+export async function dueCounts(now = Date.now(), headset: boolean | null = null): Promise<{ due: number; held: number; checks: number }> {
   const s = await getKV<Partial<Settings>>('settings', {})
   const silent = !!s.muted || (s.soundByHeadset !== false && headset === false)
   const sel = await selectDue(now, heldFn(s, silent))
-  return { due: sel.cards.length, held: sel.held.length }
+  return { due: sel.cards.length, held: sel.held.length, checks: sel.cards.filter((c) => isCheckCard(c, sel.words.get(c.wordId))).length }
+}
+
+/** 「알아요」 확인 통과율 (재확인 실패 포함, 사전 9:1 — progress.ts·rank.ts 와 같은 셈) */
+export async function checkPassRate(): Promise<number> {
+  const checked = (await db.words.where('status').anyOf('known', 'learning').toArray()).filter((w) => w.decision?.kind === 'known' && w.decision.check)
+  return (checked.filter((w) => w.decision!.check!.ok && w.decision!.recheck?.ok !== false).length + 9) / (checked.length + 10)
+}
+
+/** 확인 카드 한 장에 드는 초: 거르기 한 장 속도(KV screenPace, ms) + 뒤집기 조금, 기록이 없으면 8초 (3차 A2) */
+export async function checkCardSec(): Promise<number> {
+  const ms = await getKV<number>('screenPace', 0)
+  return ms ? Math.min(20, Math.max(3, ms / 1000 + 3)) : 8
 }
 
 export async function dueTotal(now = Date.now()): Promise<number> {
@@ -98,10 +121,19 @@ export async function dueTotal(now = Date.now()): Promise<number> {
  * 남는 시간에 들어가는 만큼만 새 단어 (srs/pace.ts). 하루 목표보다 늘리지는 않는다.
  * (12/9 B2 의 장수 문턱 갈래 — 복습이 새 단어의 4배·6배를 넘으면 절반·쉼 — 는 부르는 곳이 모두 pace 를 넘겨 12/10 S5 에서 뺐다)
  */
-export function newWordBudget(dailyNew: number, due: number, already: number, pace: Pick<Pace, 'reviewSec' | 'newWordSec' | 'availMin' | 'doneToday'>): number {
+export function newWordBudget(
+  dailyNew: number,
+  due: number,
+  already: number,
+  pace: Pick<Pace, 'reviewSec' | 'newWordSec' | 'availMin' | 'doneToday'>,
+  /** 3차 A2: due 중 「알아요」 확인 카드 수와 한 장 초 — 아는 단어 확인은 거르기처럼 빨리 넘어간다 (예전엔 답 하나 10초로 세어 확인 250장이면 새 단어가 0) */
+  checks: { n: number; sec: number } = { n: 0, sec: 0 },
+): number {
   const left = Math.max(0, dailyNew - already)
-  const reviews = Math.max(0, pace.doneToday - already) + Math.min(due, MAX_REVIEWS)
-  const room = pace.availMin * 60 - reviews * pace.reviewSec
+  const cut = Math.min(due, MAX_REVIEWS)
+  const nChecks = Math.min(checks.n, cut)
+  const reviews = Math.max(0, pace.doneToday - already) + cut - nChecks
+  const room = pace.availMin * 60 - reviews * pace.reviewSec - nChecks * checks.sec
   const allowedToday = Math.floor(room / pace.newWordSec)
   return Math.max(0, Math.min(left, allowedToday - already))
 }
@@ -315,7 +347,10 @@ export async function buildQueue(now = Date.now(), opts: { newCount?: number; li
       ? 0
       : settings.reviewMode === 'reviewFirst'
         ? Math.max(0, dailyNew - valid.length - (await introducedToday()))
-        : newWordBudget(dailyNew, dueAll.length, await introducedToday(), await studyPace(now)))
+        : newWordBudget(dailyNew, dueAll.length, await introducedToday(), await studyPace(now), {
+            n: dueAll.slice(0, MAX_REVIEWS).filter((c) => isCheckCard(c, words.get(c.wordId))).length,
+            sec: await checkCardSec(),
+          }))
   const model = settings.adaptive !== false && budget > 0 ? await learnerModel(settings) : null
   const fresh = await pickNewWords(budget, settings.newDifficulty, settings.goalLevels, await studyStartLevel(settings), model, settings.roundSize ?? DEFAULT_SETTINGS.roundSize)
 
