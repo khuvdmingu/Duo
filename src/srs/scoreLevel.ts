@@ -133,9 +133,14 @@ export const FAST_MAX_MISS = 1
 export const FAST_PASS = 0.9
 
 /** 표본 판단: pass = 통과 · more = 10개 더 · fail = 통과 못 함. extended = 이미 더 물어봤나 */
-export function fastVerdict(asked: number, ok: number, extended: boolean): 'pass' | 'more' | 'fail' {
+/**
+ * available: 이번에 거르기 시작할 때 그 수준에 남아 있던 단어 수 (표본 + 나머지). 20개를 못 채운 표본은
+ * 남은 단어가 20개 밑이라 더 낼 게 없을 때만 인정한다 (3차 B2: 15~19개만 다 맞히고 나가도 통과되던 것)
+ */
+export function fastVerdict(asked: number, ok: number, extended: boolean, available = Infinity): 'pass' | 'more' | 'fail' {
   const miss = asked - ok
   if (asked < 15 || miss > FAST_MAX_MISS) return 'fail'
+  if (asked < FAST_SAMPLE && available > asked) return 'fail'
   // 더 물었으면 10개를 다 답해야 통과 (12/10 F2: 하나만 더 답하고 나가면 통과되던 것)
   if (extended) return asked >= FAST_SAMPLE + FAST_MORE ? 'pass' : 'fail'
   return miss === 0 ? 'pass' : 'more'

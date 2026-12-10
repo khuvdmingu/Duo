@@ -38,7 +38,7 @@ import { applyWidgetAnswers } from '@/srs/widgetAnswers'
 import { quizAlt, shortKo } from '@/native/widgetQuiz'
 import { trendOf } from '@/features/check/scoreFx'
 import { SOURCE_LABEL, getListenPrefs, getPhase, phaseLeft, plannedCount, syncFromPlayer, syncFromWidget, type ListenSource } from '@/features/listen/listenPlan'
-import { packStatus, packSupported } from '@/native/audioPack'
+import { headsetOn, packStatus, packSupported } from '@/native/audioPack'
 import { loadPlant, plantLine, type PlantView } from '@/srs/plant'
 import { bgmConfigure } from '@/lib/bgm'
 import { POS_KO } from '@/features/study/WordDetail'
@@ -144,7 +144,7 @@ export function Home({ go, onStudy, onQuick }: { go: (s: Screen) => void; onStud
       await applyWidgetAnswers(await takeWidgetAnswers())
       const [goal, dc, newToday, nt, days, best, placements, pace, forecast] = await Promise.all([
         computeGoal(s),
-        dueCounts(),
+        headsetOn().then((hs) => dueCounts(Date.now(), hs)),
         introducedToday(),
         dailyNewTarget(s),
         getDays(),

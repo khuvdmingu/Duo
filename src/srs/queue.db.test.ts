@@ -216,3 +216,61 @@ describe('졸업 규칙 (12/10 결정 ⑩)', () => {
     expect(again.card.fsrs.stability).toBeLessThan(7)
   })
 })
+
+describe('3차 1단계 — 졸업 길 (A4) · 재확인 통과 뒤 (B1)', () => {
+  const setup = async (id: string) => {
+    const now = new Date('2026-12-10T09:00:00')
+    const w = word({ id, lemma: id.split('#')[0], level: 'A2' })
+    await db.words.put(w)
+    await introduceWord(w, { now, asKnown: true, checkInDays: 3 })
+    return { at: new Date(now.getTime() + 3 * DAY), m: (await db.cards.get(`${id}|meaning`))! }
+  }
+  it('확인을 「겨우」로 통과한 단어는 다음 복습을 「알았음」으로 맞히면 그때 졸업한다 (33±3일)', async () => {
+    const { applyReview } = await import('./session')
+    const { Rating, reviveCard } = await import('./scheduler')
+    const { graduateDaysOf } = await import('./graduate')
+    const a = await setup('emu#n')
+    const hard = await applyReview({ ...a.m, fsrs: reviveCard(a.m.fsrs) }, Rating.Hard, true, 3000, a.at)
+    expect(hard.card.grad).toBeUndefined()
+    expect((await db.words.get('emu#n'))!.decision?.check?.ok).toBe(true)
+    const at2 = new Date(Math.max(hard.card.due, a.at.getTime() + DAY))
+    const good = await applyReview(hard.card, Rating.Good, true, 3000, at2)
+    expect(good.card.grad).toBe(at2.getTime())
+    expect(good.card.due).toBe(at2.getTime() + graduateDaysOf('emu#n') * DAY)
+  })
+  it('재확인을 통과하면 졸업 표시를 지우고, 그 뒤 틀리면 새 카드가 아니라 FSRS 의 보통 잊음', async () => {
+    const { applyReview } = await import('./session')
+    const { Rating, reviveCard } = await import('./scheduler')
+    const c = await setup('tern#n')
+    const grad = await applyReview({ ...c.m, fsrs: reviveCard(c.m.fsrs) }, Rating.Good, true, 3000, c.at)
+    expect(grad.card.grad).toBeDefined()
+    const at2 = new Date(grad.card.due)
+    const pass = await applyReview(grad.card, Rating.Good, true, 3000, at2)
+    expect(pass.card.grad).toBeUndefined()
+    expect((await db.words.get('tern#n'))!.decision?.recheck).toEqual({ at: at2.getTime(), ok: true })
+    // 다시 졸업하지 않는다 (재확인 기록이 있으니)
+    const at3 = new Date(pass.card.due)
+    const later = await applyReview(pass.card, Rating.Again, false, 3000, at3)
+    expect(later.card.fsrs.lapses).toBe(1)
+    expect(later.card.fsrs.reps).toBeGreaterThan(2) // 새 카드로 돌리지 않았다
+    expect(later.card.fsrs.stability).toBeGreaterThan(3) // 쌓인 안정도에서 FSRS 가 줄인 값
+  })
+})
+
+describe('3차 B3 — 홈 복습 수가 이어폰 상태를 본다', () => {
+  it('「이어폰 없으면 소리 끄기」가 켜져 있고 이어폰이 없으면 듣기 카드는 미룬 쪽으로 센다', async () => {
+    const { dueCounts } = await import('./session')
+    const { setKV } = await import('@/db/db')
+    const now = new Date('2026-12-10T09:00:00').getTime()
+    const card = (wordId: string, skill: 'meaning' | 'listening', due: number) =>
+      ({ id: `${wordId}|${skill}`, wordId, skill, unlocked: 1 as const, due, fsrs: { state: 2, reps: 3, lapses: 0, stability: 10, difficulty: 5, dueAt: new Date(due), lastReviewAt: new Date(due - 10 * DAY), scheduledDays: 10, learningStep: 0, stabilityFast: 1, scheduleStatus: 'review' } }) as never
+    await db.words.bulkPut([word({ id: 'hush#v', lemma: 'hush', pos: 'v', status: 'learning' }), word({ id: 'calmz#a', lemma: 'calmz', pos: 'a', status: 'learning' })])
+    await db.cards.bulkPut([card('hush#v', 'listening', now - DAY), card('calmz#a', 'meaning', now - DAY)])
+    await setKV('settings', {})
+    expect(await dueCounts(now, null)).toEqual({ due: 2, held: 0 }) // 모름
+    expect(await dueCounts(now, false)).toEqual({ due: 1, held: 1 }) // 이어폰 없음
+    expect(await dueCounts(now, true)).toEqual({ due: 2, held: 0 })
+    await setKV('settings', { soundByHeadset: false })
+    expect(await dueCounts(now, false)).toEqual({ due: 2, held: 0 }) // 설정을 끈 사람은 그대로
+  })
+})

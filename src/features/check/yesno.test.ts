@@ -22,6 +22,12 @@ describe('fastVerdict — C3: 순차 표본', () => {
     expect(fastVerdict(31, 30, true)).toBe('pass')
   })
   it('15개 밑으로 답했으면 통과 못 함', () => expect(fastVerdict(12, 12, false)).toBe('fail'))
+  it('20개를 못 채운 표본은 그 수준에 남은 단어가 20개 밑일 때만 통과 (3차 B2)', () => {
+    for (let k = 15; k < 20; k++) expect(fastVerdict(k, k, false, 500)).toBe('fail')
+    expect(fastVerdict(17, 17, false, 17)).toBe('pass') // 남은 게 17개뿐
+    expect(fastVerdict(17, 17, false)).toBe('fail') // 모르면 통과 아님
+    expect(fastVerdict(20, 20, false, 500)).toBe('pass')
+  })
   it('실제로 80% 아는 수준이 통과할 확률: 예전 21% → 약 4%', () => {
     const C = (n: number, k: number) => {
       let r = 1

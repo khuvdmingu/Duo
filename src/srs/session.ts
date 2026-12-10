@@ -77,9 +77,14 @@ export async function selectDue(now: number, held: HeldFn = () => false): Promis
 }
 
 /** 오늘 밀린 복습 전부 (뺀 단어·미룰 카드 빼고 형제 미루기만 한 수, 하루 상한으로 자르기 전) · 미뤄 둔 빈칸·듣기 장수 */
-export async function dueCounts(now = Date.now()): Promise<{ due: number; held: number }> {
+/**
+ * headset: 이어폰 연결 여부(모르면 null). 「이어폰 없으면 소리 끄기」가 켜져 있고 이어폰이 없으면 학습 화면처럼 듣기 카드를 미룬다
+ * (3차 B3: 홈은 설정의 「소리 끔」만 봐서, 이어폰 없는 날 홈 「복습 N」·새 단어 권장 수에 듣기 카드가 들어 있었다)
+ */
+export async function dueCounts(now = Date.now(), headset: boolean | null = null): Promise<{ due: number; held: number }> {
   const s = await getKV<Partial<Settings>>('settings', {})
-  const sel = await selectDue(now, heldFn(s))
+  const silent = !!s.muted || (s.soundByHeadset !== false && headset === false)
+  const sel = await selectDue(now, heldFn(s, silent))
   return { due: sel.cards.length, held: sel.held.length }
 }
 
@@ -508,13 +513,21 @@ export async function applyReview(
     const w = card.skill === 'meaning' ? await db.words.get(card.wordId) : undefined
     // 「알아요」로 뺀 단어를 확인에서 맞힘 → 졸업: 다음 확인은 33일 뒤 (12/9 B3, srs/graduate.ts)
     // 12/10 결정 ⑩: 「알았음」 이상이고 힌트 없이 맞힌 확인만 졸업 (「겨우」·힌트·4지선다 찍기는 FSRS 그대로)
-    if (w?.decision?.kind === 'known' && !w.decision.check && w.status === 'known' && grade >= Rating.Good && !hint) next = graduateCard(next, now)
+    // 3차 A4 (12/10): 조건을 「아직 확인 기록 없음」 대신 「아직 졸업 안 함(grad·recheck 없음) + 확인에서 틀린 적 없음」으로.
+    // 예전엔 「겨우」·확인 퀴즈(4지선다 = 겨우)로 통과하면 확인 기록이 남아, 그 뒤 「알았음」으로 맞혀도 졸업하지 못했다
+    if (w?.decision?.kind === 'known' && w.status === 'known' && !card.grad && !w.decision.recheck && w.decision.check?.ok !== false && grade >= Rating.Good && !hint)
+      next = graduateCard(next, now)
     // 졸업한 카드를 재확인에서 틀리면: 졸업이 올려 둔 안정도(33일)를 버리고 처음 틀린 카드처럼 다시 (12/10 결정 ⑩ —
     // 예전엔 안정도 5.4쯤이 남아 다음 답 한 번에 「아는 단어」로 돌아갔다)
     else if (card.grad && grade === Rating.Again) {
       const fresh = sched.review({ card: sched.newCard({ now, cardId: card.id }), grade: Rating.Again, now }).card
       const { grad: _g, ...rest } = next
       next = { ...rest, fsrs: { ...fresh, lapses: before.lapses + 1 }, due: fresh.dueAt.getTime() }
+    }
+    // 재확인을 통과하면 졸업 표시를 지운다 (3차 B1): 그 뒤 안정도는 실제 기억에 근거한 값이라, 나중에 틀려도 FSRS 의 보통 「잊음」으로
+    else if (card.grad) {
+      const { grad: _g, ...rest } = next
+      next = rest
     }
     await db.cards.put(next)
     await db.logs.add({ cardId: card.id, wordId: card.wordId, skill: card.skill, at: now.getTime(), rating: grade, correct, ms, confidence, ...(hint ? { hint } : {}), ...(overdue ? { overdue } : {}), ...(!correct && typed ? { typed } : {}), ...pre, ...meta, ...(raw !== grade ? { capped: true } : {}) })

@@ -266,14 +266,15 @@ export async function applyFastBulk(answers: YesNoAnswer[], levels: Level[], src
   for (const lv of levels) {
     const mine = answers.filter((a) => a.item.word?.level === lv)
     const ok = mine.filter((a) => a.yes).length
-    const passed = fastVerdict(mine.length, ok, mine.length > FAST_SAMPLE) === 'pass'
+    // 남은 단어 (표본을 빼고) — 20개를 못 채운 표본은 남은 게 없을 때만 통과 (3차 B2)
+    const rest = (await db.words.where('status').equals('new').toArray()).filter((w) => w.level === lv && screenable(w) && !answered.has(w.id))
+    const passed = fastVerdict(mine.length, ok, mine.length > FAST_SAMPLE, mine.length + rest.length) === 'pass'
     const batchId = `fb-${now}-${lv}`
     // 12/10 F4: 단어·카드·기록을 한 트랜잭션으로 (예전엔 단어마다 따로 쓰고 기록은 맨 뒤라, 중간에 꺼지면 되돌릴 수 없는 단어가 남았다)
     const wordsOut: Word[] = []
     const cardsOut: CardRow[] = []
     if (passed) {
       const sched = await schedulerPromise
-      const rest = (await db.words.where('status').equals('new').toArray()).filter((w) => w.level === lv && screenable(w) && !answered.has(w.id))
       rest.forEach((w, i) => {
         const { introducedAt: _i, ...base } = w
         wordsOut.push({ ...base, status: 'known', decision: { kind: 'known', at: now, via: 'check' }, screened: { at: now, ok: true, bulk: batchId } })
