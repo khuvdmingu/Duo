@@ -74,7 +74,8 @@ export function DecisionsScreen({ onExit, initial = 'known' }: { onExit: () => v
     for (const r of rs) {
       // 빠른 거르기로 카드 없이 뺀 단어는 카드를 만들어 같은 길로 (12/10 F3: 틀리면 카드 없는 「배우는 중」 미아가 되고, 맞혀도 33일 재확인이 안 잡혔다)
       const card = (await db.cards.get(`${r.wordId}|meaning`)) ?? (await ensureCards(r.wordId, now))
-      await applyReview(card, r.ok ? Rating.Good : Rating.Again, r.ok, 0, now, undefined, undefined, undefined, { fmt: 'check' })
+      // 4지선다는 찍어도 25% 라 맞혀도 「겨우」로 넣는다 — 졸업(33일)은 뒤집기 카드로 「알았음」 이상일 때만 (12/10 결정 ⑩)
+      await applyReview(card, r.ok ? Rating.Hard : Rating.Again, r.ok, 0, now, undefined, undefined, undefined, { fmt: 'check' })
       const w = await db.words.get(r.wordId)
       if (w?.decision) await db.words.update(w.id, { decision: { ...w.decision, check: { at: now.getTime(), ok: r.ok } } })
       if (!r.ok) {

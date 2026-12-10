@@ -2,10 +2,11 @@ import { adaptOrder, learnerModel, type LearnerModel } from './model'
 import { db, getKV, setKV } from '@/db/db'
 import { CARD_KINDS, DEFAULT_SETTINGS, LEVELS, SKILLS, type CardRow, type Decision, type Level, type LogRow, type Settings, type Skill, type Word } from '@/data/types'
 import { startOfToday } from '@/lib/utils'
+import { slotsLeftToday } from '@/lib/slots'
 import { isBeforeGoal, Rating, recallAt, reviveCard, schedulerFor, schedulerPromise, type Grade, type Scheduler } from './scheduler'
 import { dailyNewTarget } from './progress'
 import { newWordLevels, studyLevelOfGrade } from './grades'
-import { GRADUATE_DAYS, goalLevels, graduateCard, keepsSkillsLocked } from './graduate'
+import { goalLevels, graduateCard, graduateDaysOf, keepsSkillsLocked } from './graduate'
 import { studyPace, type Pace } from './pace'
 import { applyWidgetAnswers } from './widgetAnswers'
 import { capFirstGrade, easyCheck } from './grading'
@@ -310,8 +311,12 @@ export async function buildQueue(now = Date.now(), opts: { newCount?: number; li
   const model = settings.adaptive !== false && budget > 0 ? await learnerModel(settings) : null
   const fresh = await pickNewWords(budget, settings.newDifficulty, settings.goalLevels, await studyStartLevel(settings), model, settings.roundSize ?? DEFAULT_SETTINGS.roundSize)
 
-  // 복습 단어 비율 (말해보카): 새 단어가 있으면 복습은 비율만큼까지만. 남은 복습은 다음 판에 차례로 나온다
-  const cap = reviewCap(fresh.length, settings)
+  // 복습 단어 비율 (말해보카): 새 단어가 있으면 복습은 비율만큼까지만. 남은 복습은 다음 판에 차례로 나온다.
+  // 12/10 R2 (사용자 결정 ⑬): 밀려서 새 단어가 시간 예산으로 줄어든 날은 「새 단어의 3배」와 「오늘 복습 ÷ 남은 시간대」 중 큰 쪽까지
+  // (예전엔 새 단어 3개면 복습도 9장뿐이라 밀린 복습이 줄지 않았다)
+  const already = await introducedToday()
+  const squeezed = opts.newCount === undefined && settings.reviewMode !== 'reviewOnly' && settings.reviewMode !== 'reviewFirst' && budget < Math.max(0, dailyNew - already)
+  const cap = reviewCapFor(fresh.length, settings, squeezed ? valid.length : 0, slotsLeftToday(new Date(now)))
   const queue: QueueItem[] = cap === null ? reviews : [...toItems(valid.slice(0, cap)), ...heldItems]
   const round = settings.roundSize ?? DEFAULT_SETTINGS.roundSize
   for (let i = 0; i < fresh.length; i += round) {
@@ -325,6 +330,16 @@ export async function buildQueue(now = Date.now(), opts: { newCount?: number; li
 export function reviewShare(s: Settings): number | null {
   if (s.reviewMode === 'reviewOnly' || s.reviewMode === 'reviewFirst') return null
   return s.reviewMode === 'custom' ? Math.min(0.9, Math.max(0.3, s.reviewRatio ?? 0.6)) : 0.75
+}
+
+/**
+ * 비율 상한 + 밀린 날 고침 (12/10 R2): squeezedDue 가 있으면(새 단어가 시간 예산으로 줄어든 날의 오늘 복습 수)
+ * 「오늘 복습 ÷ 남은 시간대」만큼은 이 판에 낸다
+ */
+export function reviewCapFor(newCount: number, s: Settings, squeezedDue = 0, slotsLeft = 1): number | null {
+  const cap = reviewCap(newCount, s)
+  if (cap === null || !squeezedDue) return cap
+  return Math.max(cap, Math.ceil(squeezedDue / Math.max(1, slotsLeft)))
 }
 
 /** 새 단어 n개와 같이 할 때 복습 최대 장수 (null = 제한 없음) */
@@ -396,7 +411,7 @@ export async function reviveOrphans(now = new Date()): Promise<{ learning: numbe
       await ensureCards(w.id, now)
       learning++
     } else if (w.decision?.kind === 'known' && w.decision.check?.ok) {
-      await ensureCards(w.id, now, Math.max(now.getTime(), w.decision.check.at + GRADUATE_DAYS * 86_400_000))
+      await ensureCards(w.id, now, Math.max(now.getTime(), w.decision.check.at + graduateDaysOf(w.id) * 86_400_000))
       recheck++
     }
   }
@@ -489,13 +504,22 @@ export async function applyReview(
   await db.transaction('rw', db.cards, db.logs, db.words, async () => {
     const w = card.skill === 'meaning' ? await db.words.get(card.wordId) : undefined
     // 「알아요」로 뺀 단어를 확인에서 맞힘 → 졸업: 다음 확인은 33일 뒤 (12/9 B3, srs/graduate.ts)
-    if (w?.decision?.kind === 'known' && !w.decision.check && w.status === 'known' && grade !== Rating.Again) next = graduateCard(next, now)
+    // 12/10 결정 ⑩: 「알았음」 이상이고 힌트 없이 맞힌 확인만 졸업 (「겨우」·힌트·4지선다 찍기는 FSRS 그대로)
+    if (w?.decision?.kind === 'known' && !w.decision.check && w.status === 'known' && grade >= Rating.Good && !hint) next = graduateCard(next, now)
+    // 졸업한 카드를 재확인에서 틀리면: 졸업이 올려 둔 안정도(33일)를 버리고 처음 틀린 카드처럼 다시 (12/10 결정 ⑩ —
+    // 예전엔 안정도 5.4쯤이 남아 다음 답 한 번에 「아는 단어」로 돌아갔다)
+    else if (card.grad && grade === Rating.Again) {
+      const fresh = sched.review({ card: sched.newCard({ now, cardId: card.id }), grade: Rating.Again, now }).card
+      const { grad: _g, ...rest } = next
+      next = { ...rest, fsrs: { ...fresh, lapses: before.lapses + 1 }, due: fresh.dueAt.getTime() }
+    }
     await db.cards.put(next)
     await db.logs.add({ cardId: card.id, wordId: card.wordId, skill: card.skill, at: now.getTime(), rating: grade, correct, ms, confidence, ...(hint ? { hint } : {}), ...(overdue ? { overdue } : {}), ...(!correct && typed ? { typed } : {}), ...pre, ...meta, ...(raw !== grade ? { capped: true } : {}) })
     // 「알아요」로 뺀 단어: 뜻 카드 첫 복습이 곧 「진짜 아는지」 확인 → 결과를 남기고, 틀리면 다시 배우는 단어로
     if (w) {
       const patch: Partial<Word> = {}
       if (w.decision?.kind === 'known' && !w.decision.check) patch.decision = { ...w.decision, check: { at: now.getTime(), ok: grade !== Rating.Again } }
+      else if (card.grad && w.decision) patch.decision = { ...w.decision, recheck: { at: now.getTime(), ok: grade !== Rating.Again } }
       if (grade === Rating.Again && w.status === 'known') Object.assign(patch, { status: 'learning', introducedAt: now.getTime() })
       if (Object.keys(patch).length) await db.words.update(w.id, patch)
     }

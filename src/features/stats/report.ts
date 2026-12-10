@@ -60,7 +60,7 @@ export async function buildStudyReport(): Promise<string> {
     const lv = LEVELS.filter((l) => last.levels[l] !== undefined).map((l) => `${l} ${Math.round((last.levels[l] ?? 0) * 100)}%`).join(' · ')
     L.push(`- 마지막 어휘량 재기 ${fmtDay(last.at)}: ${lv} · 가짜 단어 오경보 ${Math.round(last.falseAlarm * 100)}%${last.meaningCheck ? ` · 뜻 확인 ${last.meaningCheck.correct}/${last.meaningCheck.asked}` : ''} (지금까지 ${placements.length}번)`)
   } else L.push('- 어휘량 재기 아직 안 함')
-  L.push(`- 목표 진도: 아는 단어 ${goal.known}/${goal.target} (원래 앎 ${goal.screenedKnown} · 익힘 ${goal.learnedKnown} · 배우는 중 ${goal.learning} · 안 배움 ${goal.untouched}) · 남은 날 ${goal.daysLeft} · 필요 페이스 하루 ${goal.neededPerDay}개`)
+  L.push(`- 목표 진도: 아는 단어 ${goal.known}/${goal.target} (확인한 ${goal.known - goal.pending} + 확인 전 ${goal.pending}, 확인 통과율 ${Math.round(goal.pendingPass * 100)}% · 원래 앎 ${goal.screenedKnown} · 익힘 ${goal.learnedKnown} · 배우는 중 ${goal.learning} · 안 배움 ${goal.untouched}) · 남은 날 ${goal.daysLeft} · 필요 페이스 하루 ${goal.neededPerDay}개`)
   L.push(`- 수준별: ${goal.byLevel.map((b) => `${b.level} ${b.known}/${b.total}`).join(' · ')}`)
   // 목표 예보 (12/9, 통계 → 어휘력에서 셈한 값)
   const fc = await lastGoalForecast()

@@ -121,6 +121,8 @@ export interface Decision {
   via: 'intro' | 'check' | 'words' | 'list' | 'reading'
   /** 「알아요」로 뺀 단어를 진짜 아는지 확인한 결과 (뜻 카드 첫 복습 · 아는 단어 확인 퀴즈) */
   check?: { at: number; ok: boolean }
+  /** 졸업 뒤 33일 재확인 결과 (12/10 결정 ⑩: 첫 확인 통과가 굳어 재확인에서 틀려도 통과로 세던 것) */
+  recheck?: { at: number; ok: boolean }
 }
 
 export interface CardRow {
@@ -136,6 +138,8 @@ export interface CardRow {
   pausedAt?: number
   /** 12/10 S2: 「뜻은 알았음 · 철자만 틀림」으로 직접 연 빈칸 카드 (옮기기가 「원래 앎」이라고 다시 잠그지 않게) */
   openedBy?: 'miss'
+  /** 12/10 결정 ⑩: 졸업시킨 때 (안정도를 33일로 올렸다). 재확인에서 틀리면 그 안정도를 버린다 */
+  grad?: number
 }
 
 export interface LogRow {

@@ -24,3 +24,17 @@ describe('computeRank — 「알아요」는 추정을 내리지 않는다', () 
     expect(after.words).toBeGreaterThanOrEqual(before.words)
   })
 })
+
+describe('computeGoal — 확인한 N + 확인 전 M (12/10 결정 ⑥)', () => {
+  it('확인 전 「알아요」를 따로 세고 통과율을 낸다', async () => {
+    const { computeGoal } = await import('./progress')
+    const { settings } = await import('./testkit')
+    const b2 = words.filter((w) => w.level === 'B2')
+    const known = (w: Word, check?: { at: number; ok: boolean }) => ({ ...w, status: 'known' as const, decision: { kind: 'known' as const, at: 1, via: 'intro' as const, ...(check ? { check } : {}) } })
+    await db.words.bulkPut([...b2.slice(0, 10).map((w) => known(w)), ...b2.slice(10, 20).map((w) => known(w, { at: 2, ok: true }))])
+    const g = await computeGoal(settings())
+    expect(g.known).toBe(20)
+    expect(g.pending).toBe(10)
+    expect(g.pendingPass).toBeCloseTo(19 / 20, 5) // (10 + 9) / (10 + 10)
+  })
+})

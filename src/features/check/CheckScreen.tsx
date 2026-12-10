@@ -17,6 +17,7 @@ import { sessionOf } from './scoreFx'
 import { SwipeCard, type InputStyle } from '@/components/SwipeCard'
 import { LEVELS, type PlacementResult } from '@/data/types'
 import { getSettings, introduceWord, restoreSnapshot, takeSnapshot, type UndoSnapshot } from '@/srs/session'
+import { screenCheckDaysOf } from '@/srs/graduate'
 import {
   TIME_LIMIT_MS,
   applyFastBulk,
@@ -200,7 +201,8 @@ export function CheckScreen({ mode, onExit, onDecisions, onScreening, onPlacemen
   const saveNow = (w: Word, ok: boolean, ms: number) => {
     saving.current = saving.current.then(async () => {
       snaps.current.push(await takeSnapshot(w.id))
-      if (ok) await introduceWord(w, { asKnown: true, checkInDays: SCREEN_CHECK_DAYS, via: 'check' })
+      // 확인은 7~10일 뒤로 흩는다 (12/10 결정 ⑩: 하루 200개를 거르면 7일째에 200장이 몰렸다)
+      if (ok) await introduceWord(w, { asKnown: true, checkInDays: screenCheckDaysOf(w.id), via: 'check' })
       await db.words.update(w.id, { screened: { at: Date.now(), ok, ms: Math.round(ms) } })
     })
   }
@@ -800,7 +802,7 @@ function ScreeningDone({ r, rank, onExit, onDecisions }: { r: ScreeningResult; r
           </div>
         )}
         <p className="text-muted-foreground">
-          뺀 단어는 {r.checkInDays}일 뒤 뜻 카드로 한 번 더 확인해요.
+          뺀 단어는 {r.checkInDays}~{r.checkInDays + 3}일 뒤 뜻 카드로 한 번 더 확인해요.
         </p>
         {rank && (rank.after.measured ? <ScoreStats before={rank.before} after={rank.after} kind="screening" session={r.session} /> : <RankDelta before={rank.before} after={rank.after} />)}
       </div>

@@ -424,7 +424,7 @@ export function Home({ go, onStudy, onQuick }: { go: (s: Screen) => void; onStud
                 {d.due > 0 && <span className="text-muted-foreground"> (약 {reviewMinutes(d.due, d.pace)}분)</span>} · 새 단어 <b className="tabular-nums">{newLeft}</b>
               </p>
               {d.held > 0 && <p className="text-[13px] text-muted-foreground">미뤄 둔 {quizModeOf(d.s) === 'card' ? '빈칸·듣기' : '듣기'} {d.held}장</p>}
-              <p className="text-sm text-muted-foreground">{doneToday ? '오늘 목표를 채웠어요' : `시험까지 D-${daysUntil(d.s.examDate)}`}</p>
+              <p className="text-sm text-muted-foreground">{doneToday ? (d.due > 0 ? `오늘 몫은 했어요 · 밀린 복습 ${d.due}장 남음` : '오늘 목표를 채웠어요') : `시험까지 D-${daysUntil(d.s.examDate)}`}</p>
             </div>
             {/* 복습 퀴즈만 바로 (새 단어 없이). 오른손 엄지 쪽 */}
             <button
@@ -577,6 +577,13 @@ export function Home({ go, onStudy, onQuick }: { go: (s: Screen) => void; onStud
               <p className="text-[13px] text-muted-foreground">
                 원래 알던 단어 <b className="text-foreground tabular-nums">{d.goal.screenedKnown}</b> · 배워서 익힌 단어{' '}
                 <b className="text-success tabular-nums">{d.goal.learnedKnown}</b>
+              </p>
+            )}
+            {/* 12/10 결정 ⑥: 확인 전 「알아요」를 갈라 보인다 */}
+            {d.goal.pending > 0 && (
+              <p className="text-[13px] text-muted-foreground">
+                확인한 <b className="text-foreground tabular-nums">{d.goal.known - d.goal.pending}</b> + 확인 전 <b className="tabular-nums">{d.goal.pending}</b>
+                <span> (확인 카드에서 {Math.round(d.goal.pendingPass * 100)}%쯤 통과해요)</span>
               </p>
             )}
           </CardHeader>

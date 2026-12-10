@@ -18,7 +18,7 @@ const { db, getKV } = await import('@/db/db')
 const { restore, snapshot, validate } = await import('./backup')
 const { runDataMigrations } = await import('@/db/migrate')
 const { appWordMap, brokenWord, hydrateWords } = await import('@/data/load')
-const { migrateGraduates, GRADUATE_DAYS } = await import('@/srs/graduate')
+const { migrateGraduates, GRADUATE_DAYS, graduateDaysOf } = await import('@/srs/graduate')
 const { applyReview, introduceWord, reviveOrphans, UNLOCK_STABILITY } = await import('@/srs/session')
 const { Rating, reviveCard, schedulerPromise } = await import('@/srs/scheduler')
 
@@ -92,7 +92,7 @@ describe('Dexie v3 → v4: 자동 백업을 먼저 하고 「원래 앎」 확�
     const card = (id: string) => db.cards.get(id) as Promise<CardRow>
     // 확인 통과: 마지막 복습(확인)에서 33일 뒤, 안정도 33일 이상
     const a = await card('apple#n|meaning')
-    expect(a.due).toBe(checkAt.getTime() + GRADUATE_DAYS * DAY)
+    expect(a.due).toBe(checkAt.getTime() + graduateDaysOf('apple#n') * DAY) // 33±3일 (12/10 결정 ⑩)
     expect(reviveCard(a.fsrs).dueAt.getTime()).toBe(a.due)
     expect(a.fsrs.stability).toBeGreaterThanOrEqual(GRADUATE_DAYS)
     // 열렸지만 안 푼 철자·듣기는 다시 잠금
@@ -107,8 +107,8 @@ describe('Dexie v3 → v4: 자동 백업을 먼저 하고 「원래 앎」 확�
     expect((await card('eel#n|meaning')).due).toBeLessThanOrEqual(Date.now())
     expect((await card('eel#n|spelling')).unlocked).toBe(0)
     const fig = (await card('fig#n|meaning')).due
-    expect(fig).toBeGreaterThanOrEqual(checkAt.getTime() + GRADUATE_DAYS * DAY) // 지난 날이면 지금(곧 복습)
-    expect(fig).toBeLessThanOrEqual(Math.max(Date.now(), checkAt.getTime() + GRADUATE_DAYS * DAY))
+    expect(fig).toBeGreaterThanOrEqual(checkAt.getTime() + graduateDaysOf('fig#n') * DAY) // 지난 날이면 지금(곧 복습)
+    expect(fig).toBeLessThanOrEqual(Math.max(Date.now(), checkAt.getTime() + graduateDaysOf('fig#n') * DAY))
     expect((await db.words.get('eel#n'))!.status).toBe('learning')
 
     // 옮기기 전에 백업이 남았고, 그 백업에는 옮기기 전 복습일이 들어 있다
@@ -182,7 +182,7 @@ describe('Dexie v3 → v4: 자동 백업을 먼저 하고 「원래 앎」 확�
     await restore(validate(JSON.parse(snap.data)))
     expect((await db.cards.get('apple#n|meaning'))!.due).toBe(oldDueA)
     await runDataMigrations()
-    expect((await db.cards.get('apple#n|meaning'))!.due).toBe(checkAt.getTime() + GRADUATE_DAYS * DAY)
+    expect((await db.cards.get('apple#n|meaning'))!.due).toBe(checkAt.getTime() + graduateDaysOf('apple#n') * DAY)
     expect((await db.cards.get('apple#n|spelling'))!.unlocked).toBe(0)
   })
 
@@ -259,7 +259,7 @@ describe('applyReview: 확인을 맞히면 졸업, 철자·듣기는 「원래 �
     const at = new Date(T.getTime() + 3 * DAY)
     const m = (await db.cards.get('eagle#n|meaning'))!
     const out = await applyReview({ ...m, fsrs: reviveCard(m.fsrs) }, Rating.Good, true, 3000, at)
-    expect(out.card.due).toBe(at.getTime() + GRADUATE_DAYS * DAY)
+    expect(out.card.due).toBe(at.getTime() + graduateDaysOf('eagle#n') * DAY)
     expect(out.againAt).toBeNull()
     expect(out.unlockedNow).toBe(false)
     expect((await db.cards.get('eagle#n|spelling'))!.unlocked).toBe(0)
@@ -341,7 +341,7 @@ describe('applyReview: 확인을 맞히면 졸업, 철자·듣기는 「원래 �
       return applyReview({ ...m, fsrs: reviveCard(m.fsrs) }, Rating.Good, true, 3000, at)
     }
     const a = await review('concept#n')
-    expect(a.card.due).toBe(at.getTime() + GRADUATE_DAYS * DAY) // 뜻 카드는 그대로 졸업
+    expect(a.card.due).toBe(at.getTime() + graduateDaysOf('concept#n') * DAY) // 뜻 카드는 그대로 졸업
     expect(a.unlockedNow).toBe(true)
     expect((await db.cards.get('concept#n|spelling'))!.unlocked).toBe(1)
     // 목표 수준이 아닌 외래어(A1)는 예전처럼 잠근 채

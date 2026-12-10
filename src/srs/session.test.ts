@@ -120,3 +120,14 @@ describe('spreadTopics', () => {
     expect(spreadTopics(one)).toEqual(one)
   })
 })
+
+describe('reviewCapFor — 밀린 날 비율 상한 (12/10 R2)', () => {
+  it('평소엔 새 단어 3배, 새 단어가 시간 때문에 줄어든 날은 오늘 복습 ÷ 남은 시간대까지', async () => {
+    const { reviewCapFor } = await import('./session')
+    const s = settings()
+    expect(reviewCapFor(3, s)).toBe(9)
+    expect(reviewCapFor(3, s, 250, 3)).toBe(84)
+    expect(reviewCapFor(30, s, 60, 3)).toBe(90) // 비율 쪽이 더 크면 그대로
+    expect(reviewCapFor(0, s, 250, 3)).toBeNull() // 새 단어가 없으면 제한 없음
+  })
+})

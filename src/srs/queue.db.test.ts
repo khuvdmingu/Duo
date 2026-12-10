@@ -172,3 +172,47 @@ describe('missSpelling — 직접 연 빈칸 카드 (12/10 S2)', () => {
     expect((await db.cards.get('novel#a|spelling'))!.unlocked).toBe(1)
   })
 })
+
+describe('졸업 규칙 (12/10 결정 ⑩)', () => {
+  const setup = async (id: string) => {
+    const now = new Date('2026-12-10T09:00:00')
+    const w = word({ id, lemma: id.split('#')[0], level: 'A2' })
+    await db.words.put(w)
+    await introduceWord(w, { now, asKnown: true, checkInDays: 3 })
+    return { at: new Date(now.getTime() + 3 * DAY), m: (await db.cards.get(`${id}|meaning`))! }
+  }
+  it('「겨우」·힌트로 맞힌 확인은 졸업시키지 않는다', async () => {
+    const { applyReview } = await import('./session')
+    const { Rating, reviveCard } = await import('./scheduler')
+    const a = await setup('ox#n')
+    const hard = await applyReview({ ...a.m, fsrs: reviveCard(a.m.fsrs) }, Rating.Hard, true, 3000, a.at)
+    expect(hard.card.grad).toBeUndefined()
+    expect((hard.card.due - a.at.getTime()) / DAY).toBeLessThan(10)
+    const b = await setup('yak#n')
+    const hinted = await applyReview({ ...b.m, fsrs: reviveCard(b.m.fsrs) }, Rating.Good, true, 3000, b.at, undefined, true)
+    expect(hinted.card.grad).toBeUndefined()
+    const c = await setup('zebu#n')
+    const good = await applyReview({ ...c.m, fsrs: reviveCard(c.m.fsrs) }, Rating.Good, true, 3000, c.at)
+    expect(good.card.grad).toBe(c.at.getTime())
+    expect((good.card.due - c.at.getTime()) / DAY).toBeGreaterThanOrEqual(30)
+    expect((good.card.due - c.at.getTime()) / DAY).toBeLessThanOrEqual(36)
+  })
+  it('졸업한 카드를 재확인에서 틀리면 부풀린 안정도를 버리고, 재확인 실패를 따로 남긴다', async () => {
+    const { applyReview } = await import('./session')
+    const { Rating, reviveCard } = await import('./scheduler')
+    const c = await setup('gnu#n')
+    const good = await applyReview({ ...c.m, fsrs: reviveCard(c.m.fsrs) }, Rating.Good, true, 3000, c.at)
+    const at2 = new Date(good.card.due)
+    const miss = await applyReview(good.card, Rating.Again, false, 4000, at2)
+    expect(miss.card.grad).toBeUndefined()
+    expect(miss.card.fsrs.stability).toBeLessThan(3)
+    expect(miss.card.fsrs.lapses).toBe(1)
+    const w = (await db.words.get('gnu#n'))!
+    expect(w.status).toBe('learning')
+    expect(w.decision?.check?.ok).toBe(true)
+    expect(w.decision?.recheck).toEqual({ at: at2.getTime(), ok: false })
+    // 다음 날 한 번 맞혀도 아직 「아는 단어」(복습 2번 넘음 + 안정도 7일)가 아니다
+    const again = await applyReview(miss.card, Rating.Good, true, 3000, new Date(at2.getTime() + DAY))
+    expect(again.card.fsrs.stability).toBeLessThan(7)
+  })
+})

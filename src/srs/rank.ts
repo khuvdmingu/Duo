@@ -184,7 +184,7 @@ export async function computeRank(): Promise<Rank> {
     for (const k of [w.level!, 'all']) {
       const x = pass.get(k) ?? [0, 0]
       x[1]++
-      if (w.decision.check.ok) x[0]++
+      if (w.decision.check.ok && w.decision.recheck?.ok !== false) x[0]++
       pass.set(k, x)
     }
   }

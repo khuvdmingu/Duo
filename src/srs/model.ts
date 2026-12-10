@@ -134,7 +134,7 @@ export function fitModel(words: Word[], logs: LogRow[], placements: PlacementRes
     // 그 정보는 표본 답(하나씩 남음)과 어휘량 재기에 이미 들어 있다. 수백 개가 관찰 하나씩이 되면 θ 가 부푼다
     if (w.screened?.bulk && !w.decision.check) continue
     // 안다고 했는데 확인에서 틀렸으면 모르는 단어로 센다
-    const y = w.decision.kind === 'known' ? (w.decision.check?.ok === false ? 0 : 1) : 0
+    const y = w.decision.kind === 'known' ? (w.decision.check?.ok === false || w.decision.recheck?.ok === false ? 0 : 1) : 0
     obs.push({ b: wordDifficulty(w), ks: clustersOf(w), y, wt: w.decision.check ? 1.2 : w.decision.via === 'check' ? 1 : 0.7, w })
   }
   // 뜻 카드 첫 답: 고른 것(decision)이 없는 단어만 (12/9 B1)
