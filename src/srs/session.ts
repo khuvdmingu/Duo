@@ -189,16 +189,19 @@ export async function pickNewWords(n: number, difficulty: Settings['newDifficult
  * 직접 넣은 단어는 외우려고 넣은 것이라 뒤의 두 규칙을 안 따른다.
  */
 export function pickFrom(pool: Word[], n: number, ctx: { todayLex: Set<string>; recent: Word[]; round: number }): Word[] {
-  const near = new Set(ctx.recent.flatMap((w) => [...(w.nn ?? []), ...(w.conf ?? [])]))
+  // 철자 짝(conf) 중 같은 어원(family)인 짝은 빼고 본다 (12/10 결정 ⑨: political/politics 는 같이 배워도 된다 — confusable 과 맞춤)
+  const confOf = (w: Word) => (w.conf ?? []).filter((id) => !w.family?.includes(lexOf(id)))
+  const near = new Set(ctx.recent.flatMap((w) => [...(w.nn ?? []), ...confOf(w)]))
   const recentIds = new Set(ctx.recent.map((w) => w.id))
   const picked: Word[] = []
-  const kin = (a: Word, b: Word) => !!(a.nn?.includes(b.id) || b.nn?.includes(a.id) || a.conf?.includes(b.id) || b.conf?.includes(a.id))
+  const fam = (a: Word, b: Word) => !!(a.family?.includes(b.lemma) || b.family?.includes(a.lemma))
+  const kin = (a: Word, b: Word) => !!(a.nn?.includes(b.id) || b.nn?.includes(a.id) || (!fam(a, b) && (a.conf?.includes(b.id) || b.conf?.includes(a.id))))
   for (const w of pool) {
     if (picked.length >= n) break
     if (!w.ko) continue // 뜻이 아직 없는 단어는 기다린다
     if (ctx.todayLex.has(w.lemma) || picked.some((p) => p.lemma === w.lemma || confusable(p, w))) continue
     if (w.source !== 'user') {
-      if (near.has(w.id) || [...(w.nn ?? []), ...(w.conf ?? [])].some((id) => recentIds.has(id)) || picked.some((p) => kin(p, w))) continue
+      if (near.has(w.id) || [...(w.nn ?? []), ...confOf(w)].some((id) => recentIds.has(id)) || picked.some((p) => kin(p, w))) continue
       const roundStart = Math.floor(picked.length / ctx.round) * ctx.round
       if (w.sem !== undefined && picked.slice(roundStart).filter((p) => p.sem === w.sem).length >= 2) continue
     }

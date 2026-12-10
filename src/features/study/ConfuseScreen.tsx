@@ -44,21 +44,32 @@ interface Q {
 export async function buildMeaningRound(): Promise<Q[]> {
   const words = await db.words.filter((w) => !!w.ko && (w.status === 'learning' || w.status === 'known')).toArray()
   const stab = new Map((await db.cards.where('skill').equals('meaning').toArray()).map((c) => [c.wordId, c.fsrs.stability]))
-  const pool = words.filter((w) => w.status === 'known' || (stab.get(w.id) ?? 0) >= KNOWN_STABILITY_DAYS)
+  // 12/10 V1: 뜻 카드가 있는 단어 먼저 (「알아요」로만 뺀 단어보다 실제로 본 단어)
+  const pool = words.filter((w) => w.status === 'known' || (stab.get(w.id) ?? 0) >= KNOWN_STABILITY_DAYS).sort((a, b) => Number(stab.has(b.id)) - Number(stab.has(a.id)))
   const byId = new Map(pool.map((w) => [w.id, w]))
   const bySem = new Map<number, Word[]>()
   for (const w of pool) if (w.sem !== undefined) (bySem.get(w.sem) ?? bySem.set(w.sem, []).get(w.sem)!).push(w)
   const out: Q[] = []
-  for (const w of shuffle(pool)) {
+  const carded = shuffle(pool.filter((w) => stab.has(w.id)))
+  for (const w of [...carded, ...shuffle(pool.filter((w) => !stab.has(w.id)))]) {
     if (out.length >= ROUND) break
-    // 대표 뜻 예문 중 해석이 있는 것
-    const ex = shuffle(senseExamples(w).map((x) => x.e)).find((e) => !!e.ko)
+    // 대표 뜻 예문 중 해석이 있고, 빈칸 단어가 기본형 그대로인 것 (12/10 V1: 보기가 기본형이라 변화형 문장은 답이 티 났다)
+    const ex = shuffle(senseExamples(w).map((x) => x.e)).find((e) => !!e.ko && targetOf(e.en, w.lemma).target.toLowerCase() === w.lemma)
     if (!ex) continue
     const mine = new Set(koParts(w.ko))
-    const near = [...(w.nn ?? []).map((id) => byId.get(id)).filter((x): x is Word => !!x), ...shuffle((bySem.get(w.sem ?? -1) ?? []).filter((x) => x.pos === w.pos))]
+    const sentence = ex.en.toLowerCase()
+    // 12/10 V1: 같은 품사만 · 유의어 양쪽 막기 · 보기 낱말이 문장에 이미 있으면 빼기 (뜻 확인 4지선다와 같은 규칙)
+    const fit = (x: Word) =>
+      x.pos === w.pos &&
+      x.id !== w.id &&
+      x.lemma !== w.lemma &&
+      !w.syn?.includes(x.lemma) &&
+      !x.syn?.includes(w.lemma) &&
+      !new RegExp(`\\b${x.lemma.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`).test(sentence) &&
+      !koParts(x.ko).some((k) => mine.has(k))
+    const near = [...(w.nn ?? []).map((id) => byId.get(id)).filter((x): x is Word => !!x), ...shuffle(bySem.get(w.sem ?? -1) ?? [])]
     const others: Word[] = []
-    for (const x of near)
-      if (others.length < 2 && x.id !== w.id && x.lemma !== w.lemma && !others.some((o) => o.id === x.id) && !koParts(x.ko).some((k) => mine.has(k))) others.push(x)
+    for (const x of near) if (others.length < 2 && fit(x) && !others.some((o) => o.id === x.id)) others.push(x)
     if (!others.length) continue
     const t = targetOf(ex.en, w.lemma)
     out.push({

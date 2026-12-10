@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { pickDistractors } from './MeaningCheck'
+import { answerText, pickDistractors, prefixLen } from './MeaningCheck'
 import { word } from '@/srs/testkit'
 
 /* C4-1 (12/9): 뜻 확인 4지선다 오답 — 뜻이 가까운 단어 1~2개 + 같은 품사·수준, 유의어는 빼기 */
@@ -71,5 +71,25 @@ describe('pickDistractors — 12/10 F5', () => {
       expect(out).toContain('저작권 사용료')
       expect(out).toContain('헌신')
     }
+  })
+})
+
+describe('뜻 확인 보기 — 12/10 V2·⑪', () => {
+  const fill = ['기르다', '세우다', '빌리다', '고치다', '나르다'].map((ko, i) => word({ id: `q${i}#v`, lemma: `qword${i}`, pos: 'v', level: 'A2', ko }))
+  it('같은 어근 다른 품사(begin 에 beginning 「시작」)는 보기로 안 쓰고, 다른 품사 가까운 단어도 안 쓴다', () => {
+    const begin = word({ id: 'begin#v', lemma: 'begin', pos: 'v', level: 'A1', ko: '시작하다', nn: ['beginning#n', 'start#n'] })
+    const beginning = word({ id: 'beginning#n', lemma: 'beginning', pos: 'n', level: 'A2', ko: '시작, 처음' })
+    const start = word({ id: 'start#n', lemma: 'start', pos: 'n', level: 'A1', ko: '출발' })
+    for (let i = 0; i < 20; i++) {
+      const out = pickDistractors(begin, [begin, beginning, start, ...fill])
+      expect(out).not.toContain('시작, 처음')
+      expect(out).not.toContain('출발')
+    }
+  })
+  it('정답 보기에서 외래어 표기 뜻 토막은 뺀다 (feedback 「피드백, 의견」 → 「의견」)', () => {
+    expect(answerText({ ko: '피드백, 의견', loan: { ko: '피드백', same: true } })).toBe('의견')
+    expect(answerText({ ko: '피드백', loan: { ko: '피드백', same: true } })).toBe('피드백') // 토막 하나면 그대로
+    expect(answerText({ ko: '충성, 충실', loan: { ko: '로열티', same: false } })).toBe('충성, 충실')
+    expect(prefixLen('begin', 'beginning')).toBe(5)
   })
 })

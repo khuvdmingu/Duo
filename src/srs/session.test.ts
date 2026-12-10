@@ -37,6 +37,12 @@ describe('pickFrom — C4-2: 떼어 놓는 범위', () => {
     expect(pickFrom([adopt, adjust, harbor], 3, ctx([adapt])).map((w) => w.lemma)).toEqual(['harbor'])
     expect(pickFrom([adopt, adjust, harbor], 3, ctx()).map((w) => w.lemma)).toEqual(['adopt', 'adjust', 'harbor'])
   })
+  it('같은 어원 철자 짝(political/politics)은 같이 배워도 된다 (12/10 결정 ⑨)', () => {
+    const politics = word({ id: 'politics#n', lemma: 'politics', conf: ['political#adj'], family: ['political'] })
+    const political = word({ id: 'political#adj', lemma: 'political', pos: 'adj' })
+    expect(pickFrom([political], 1, ctx([politics])).map((w) => w.lemma)).toEqual(['political'])
+    expect(pickFrom([politics, political], 2, ctx()).map((w) => w.lemma)).toEqual(['politics', 'political'])
+  })
   it('같은 판에서도 서로 가까운 단어는 하나만', () => {
     const a = word({ id: 'joy#n', lemma: 'joy', nn: ['delight#n'] })
     const b = word({ id: 'delight#n', lemma: 'delight' })
