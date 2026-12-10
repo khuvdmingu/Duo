@@ -230,7 +230,9 @@ const commands = {
         }
         if (kind === 'M') {
           const [type, ko] = [cells[2], cells.slice(3).join(' ')]
+          // 「-」 = 고리 없음 (뒤 파일의 점검 줄이 앞 고리를 지울 수도 있다: data/inbox/study/zz-review-*.tsv)
           if (type === '-' || !ko || ko === '-') {
+            delete r.hook
             n.none++
             touched.add(id)
             continue

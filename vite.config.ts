@@ -20,7 +20,7 @@ export default defineConfig({
       apply: 'build',
       closeBundle() {
         if (process.env.DUO_NO_AUDIO !== '1') return
-        for (const k of ['w', 's', 'wm', 'sm']) fs.rmSync(path.resolve('dist', 'audio', k), { recursive: true, force: true })
+        for (const k of ['w', 's', 'wm', 'sm', 'x', 'xm']) fs.rmSync(path.resolve('dist', 'audio', k), { recursive: true, force: true })
         console.log('[duo-no-audio] dist/audio 의 음성 파일을 뺐어요 (index.json 만 남김)')
       },
     },
