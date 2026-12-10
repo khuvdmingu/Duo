@@ -2,7 +2,7 @@ import { db, getKV, setKV } from '@/db/db'
 import { type CardRow, type LogRow, type Settings } from '@/data/types'
 import { Rating, recallAt, reviveCard, schedulerFor, type Grade, type SchedCard, type Scheduler } from './scheduler'
 import { dailyNewTarget, inGoal } from './progress'
-import { keepsSkillsLocked, goalLevels, graduateCard } from './graduate'
+import { keepsSkillsLocked, goalLevels, graduateCard, pulledDue } from './graduate'
 import { capFirstGrade } from './grading'
 import { MAX_REVIEWS, pendingChecks, UNLOCK_STABILITY } from './session'
 import { checkDaysOf } from './graduate'
@@ -150,7 +150,13 @@ export async function simulate(input: ForecastInput, sched: { meaning: Scheduler
   for (let d = 0; d < days; d++) {
     const at = t0 + d * DAY
     const dayEnd = at + 12 * 3_600_000
-    const due = cards.filter((x) => x.unlocked && x.c.dueAt.getTime() < dayEnd)
+    // 시험 전 3주 당기기 (12/11 3차 결정 ②, 앱 selectDue 와 같은 규칙): 목표 날짜를 넘는 빈칸·듣기 카드는 3주 안의 날에
+    const pulledOK = (x: SimCard) => {
+      if (!isSkill(x)) return false
+      const p = pulledDue({ id: `${x.wordId}|${x.skill}`, skill: x.skill, due: x.c.dueAt.getTime(), fsrs: { lastReviewAt: x.c.lastReviewAt } }, input.goalDate, at)
+      return p !== null && p < dayEnd
+    }
+    const due = cards.filter((x) => x.unlocked && (x.c.dueAt.getTime() < dayEnd || pulledOK(x)))
     const first = (x: SimCard) => (x.skill === 'meaning' || x.skill === 'sense' ? 0 : 1)
     const heavy = due.length > MAX_REVIEWS
     const r = heavy ? new Map(due.map((x) => [x, recall(x.c, at)])) : null
@@ -271,7 +277,7 @@ export async function computeGoalForecast(s: Settings, now = Date.now()): Promis
     dailyNewTarget(s),
     goalLevels(),
     schedulerFor('meaning'),
-    schedulerFor('spelling', true), // 예상은 목표 날짜까지만 굴리니 늘 「시험 전 21일 상한」
+    schedulerFor('spelling'),
     db.logs.where('at').aboveOrEqual(now - 30 * DAY).toArray(),
   ])
   const goalWords = words.filter((w) => inGoal(w, s))

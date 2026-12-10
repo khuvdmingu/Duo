@@ -7,8 +7,8 @@ import type { Skill } from '@/data/types'
  * 목표 기억률은 카드 종류마다: 뜻·다른 뜻 0.9, 빈칸 문장(철자)·듣기 0.8 (12/9 C1 에서 0.85 → 12/10 P2 사용자 결정 ② 로 0.8).
  * 1월 말 목표는 뜻 카드로 세고, 철자·듣기까지 0.9 로 두면 복습이 시간을 다 먹는다 (scripts/sim-load.mjs).
  * 기억 모형(망각 곡선)은 같고 「언제 다시 낼지」만 다르다. 0.85 도 「조금 덜 자주」가 아니라 간격이 뜻 카드의 약 3배였다
- * (첫 「알았음」 뒤 뜻 4.8일 · 0.85 15일 · 0.8 37.6일). 그래서 목표 날짜 전에는 빈칸·듣기를 21일 넘게 미루지 않는다(사용자 결정 ②:
- * 0.8 + 시험 전 간격 상한 21일 — 하루 45분 모의 실험에서 1/31 아는 단어 40%, 빈칸·듣기 답 5,894번. 0.85 는 38%·5,820번).
+ * (첫 「알았음」 뒤 뜻 4.8일 · 0.85 15일 · 0.8 37.6일). 12/10 엔 목표 날짜 전 21일 상한을 뒀다가, 12/11 (3차 결정 ②) 에
+ * 「목표 날짜를 넘는 간격만 시험 전 3주 안으로 당기기」로 바꿨다 — 하루 45분 모의 실험에서 1/31 아는 단어 40% → 43%, 빈칸·듣기 답 6~7% 적음.
  */
 const make = (desiredRetention: number, maximumInterval = 365) =>
   DefaultScheduler({
@@ -25,14 +25,14 @@ export const RETENTION: Record<Skill, number> = { meaning: 0.9, sense: 0.9, spel
 /** 뜻 카드용 (기본). 기억률 셈·새 카드 만들기처럼 종류와 상관없는 일에도 쓴다 */
 export const schedulerPromise = make(RETENTION.meaning)
 const skillScheduler = make(RETENTION.spelling)
-/** 시험 전 빈칸·듣기 간격 상한 (일) — 목표 날짜(설정 goalDate) 전에만 */
-export const SKILL_MAX_BEFORE_GOAL = 21
-const skillSchedulerBeforeGoal = make(RETENTION.spelling, SKILL_MAX_BEFORE_GOAL)
 
-/** 카드 종류에 맞는 스케줄러. beforeGoal: 목표 날짜 전이면 빈칸·듣기 간격을 21일까지만 */
-export function schedulerFor(skill: Skill, beforeGoal = false): typeof schedulerPromise {
-  if (RETENTION[skill] === RETENTION.meaning) return schedulerPromise
-  return beforeGoal ? skillSchedulerBeforeGoal : skillScheduler
+/**
+ * 카드 종류에 맞는 스케줄러.
+ * 12/11 (3차 A3, 사용자 결정 ②): 빈칸·듣기의 「목표 날짜 전 21일 상한」을 뺐다. 간격은 FSRS 그대로고, 대신 다음 복습이
+ * 목표 날짜를 넘는 카드만 시험 전 3주 안으로 당겨 고른다 (graduate.ts pulledDue · session.ts selectDue)
+ */
+export function schedulerFor(skill: Skill): typeof schedulerPromise {
+  return RETENTION[skill] === RETENTION.meaning ? schedulerPromise : skillScheduler
 }
 
 /** 이 시각이 목표 날짜(그날 끝까지) 전인가 */

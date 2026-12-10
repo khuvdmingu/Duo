@@ -3,10 +3,10 @@ import { db, getKV, setKV } from '@/db/db'
 import { CARD_KINDS, DEFAULT_SETTINGS, LEVELS, SKILLS, type CardRow, type Decision, type Level, type LogRow, type Settings, type Skill, type Word } from '@/data/types'
 import { startOfToday } from '@/lib/utils'
 import { slotsLeftToday } from '@/lib/slots'
-import { isBeforeGoal, Rating, recallAt, reviveCard, schedulerFor, schedulerPromise, type Grade, type Scheduler } from './scheduler'
+import { Rating, recallAt, reviveCard, schedulerFor, schedulerPromise, type Grade, type Scheduler } from './scheduler'
 import { dailyNewTarget } from './progress'
 import { newWordLevels, studyLevelOfGrade } from './grades'
-import { goalLevels, graduateCard, graduateDaysOf, keepsSkillsLocked } from './graduate'
+import { goalEndOf, goalLevels, graduateCard, graduateDaysOf, keepsSkillsLocked, pulledDue } from './graduate'
 import { studyPace, type Pace } from './pace'
 import { applyWidgetAnswers } from './widgetAnswers'
 import { capFirstGrade, easyCheck } from './grading'
@@ -61,7 +61,18 @@ export const heldFn = (s: Partial<Settings>, silent = !!s.muted): HeldFn => (c) 
  */
 export async function selectDue(now: number, held: HeldFn = () => false): Promise<{ cards: CardRow[]; held: CardRow[]; words: Map<string, Word> }> {
   const seenToday = new Set((await db.logs.where('at').aboveOrEqual(startOfToday(new Date(now))).toArray()).map((l) => l.wordId))
-  const allDue = await db.cards.where('due').belowOrEqual(now).and((c) => c.unlocked === 1).sortBy('due')
+  const due0 = await db.cards.where('due').belowOrEqual(now).and((c) => c.unlocked === 1).sortBy('due')
+  // 시험 전 3주 당기기 (12/11 3차 결정 ②): 다음 복습이 목표 날짜를 넘는 빈칸·듣기 카드 중 3주 안에 아직 안 본 것은 당긴 날부터 낸다
+  const goalDate = (await getKV<Partial<Settings>>('settings', {})).goalDate ?? DEFAULT_SETTINGS.goalDate
+  const goalEnd = goalEndOf(goalDate)
+  const pulled =
+    goalEnd !== null && now <= goalEnd
+      ? (await db.cards.where('due').above(goalEnd).and((c) => c.unlocked === 1 && (c.skill === 'spelling' || c.skill === 'listening')).toArray()).filter((c) => {
+          const p = pulledDue(c, goalDate, now)
+          return p !== null && p <= now
+        })
+      : []
+  const allDue = [...due0, ...pulled]
   const words = new Map((await db.words.bulkGet([...new Set(allDue.map((c) => c.wordId))])).filter(Boolean).map((w) => [w!.id, w!]))
   const live = allDue.filter((c) => words.has(c.wordId) && words.get(c.wordId)!.status !== 'suspended')
   const open = live.filter((c) => !held(c))
@@ -526,10 +537,8 @@ export async function applyReview(
   dayStart.setHours(0, 0, 0, 0)
   const overdue = card.due < dayStart.getTime()
   // 카드 종류마다 목표 기억률이 다르다 (뜻 0.9 · 철자·듣기 0.8, scheduler.ts)
-  const skillCard = card.skill === 'spelling' || card.skill === 'listening'
-  // 목표 날짜 전에는 빈칸·듣기 간격을 21일까지만 (12/10 사용자 결정 ②). 설정은 트랜잭션 밖에서 읽는다
-  const goalDate = skillCard ? ((await getKV<Partial<Settings>>('settings', {})).goalDate ?? DEFAULT_SETTINGS.goalDate) : undefined
-  const sched = await schedulerFor(card.skill, skillCard && isBeforeGoal(goalDate, now))
+  // 12/11: 빈칸·듣기 21일 상한은 뺐다 — 시험 전 3주 당기기는 고를 때(selectDue) 한다 (3차 결정 ②)
+  const sched = await schedulerFor(card.skill)
   // 목표 수준 외래어는 「원래 앎」이어도 철자·듣기를 연다 — 설정은 트랜잭션 밖에서 읽는다 (graduate.ts)
   const goal = card.skill === 'meaning' ? await goalLevels() : []
   const before = reviveCard(card.fsrs)

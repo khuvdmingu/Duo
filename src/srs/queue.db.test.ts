@@ -64,7 +64,7 @@ describe('applyReview — 첫 답 상한 (12/10 P1)', () => {
     await introduceWord(w, { now })
     const s = (await db.cards.get('gleam#v|spelling'))!
     const out = await applyReview({ ...s, unlocked: 1, fsrs: reviveCard(s.fsrs) }, Rating.Easy, true, 2000, now)
-    expect((out.card.due - now.getTime()) / DAY).toBeLessThan(40)
+    expect((out.card.due - now.getTime()) / DAY).toBeLessThan(60) // 알았음 37.6일 ± 흔들기, 바로 앎이면 331일
   })
 })
 
@@ -78,30 +78,43 @@ describe('easyStrictNow — 한 번 켜지면 유지 (12/10)', () => {
   })
 })
 
-describe('빈칸·듣기 간격 상한 (12/10 결정 ②: 0.8 + 시험 전 21일)', () => {
-  it('목표 날짜 전에는 빈칸 카드 다음 복습이 21일을 안 넘고, 목표 날짜 뒤엔 넘을 수 있다', async () => {
-    const { applyReview } = await import('./session')
-    const { Rating, reviveCard, SKILL_MAX_BEFORE_GOAL } = await import('./scheduler')
+describe('빈칸·듣기 시험 전 3주 당기기 (12/11 3차 결정 ② — 12/10 의 21일 상한 대신)', () => {
+  const goalDate = '2027-01-31'
+  const goalDay = new Date(`${goalDate}T00:00:00`).getTime()
+  const skill = (id: string, due: number, last: number | null, s: 'spelling' | 'listening' = 'spelling') =>
+    ({ id: `${id}|${s}`, wordId: id, skill: s, unlocked: 1 as const, due, fsrs: { state: 2, reps: 3, lapses: 0, stability: 60, difficulty: 5, dueAt: new Date(due), lastReviewAt: last === null ? null : new Date(last), scheduledDays: 60, learningStep: 0, stabilityFast: 1, scheduleStatus: 'review' } }) as never
+  it('pulledDue: 목표 날짜를 넘는 간격만 시험 전 3주 안의 날로, 3주 안에 이미 봤거나 목표 날짜 전에 오는 카드는 그대로', async () => {
+    const { pulledDue, GOAL_PULL_DAYS } = await import('./graduate')
+    const now = new Date('2026-12-20T09:00:00').getTime()
+    const far = skill('far#n', goalDay + 40 * DAY, now - DAY)
+    const p = pulledDue(far, goalDate, now)!
+    expect(p).toBeGreaterThanOrEqual(goalDay - (GOAL_PULL_DAYS - 1) * DAY)
+    expect(p).toBeLessThanOrEqual(goalDay)
+    expect(pulledDue(skill('near#n', goalDay - 5 * DAY, now - DAY), goalDate, now)).toBeNull() // 시험 전에 온다
+    expect(pulledDue(skill('seen#n', goalDay + 40 * DAY, goalDay - 3 * DAY), goalDate, goalDay - 2 * DAY)).toBeNull() // 3주 안에 봤다
+    expect(pulledDue({ ...(far as object), skill: 'meaning' } as never, goalDate, now)).toBeNull() // 뜻 카드는 안 당김
+    expect(pulledDue(far, goalDate, goalDay + 2 * DAY)).toBeNull() // 목표 날짜가 지났다
+  })
+  it('selectDue: 당긴 날이 되면 저장된 복습일이 시험 뒤여도 오늘 복습에 든다 · 빈칸 간격엔 더 이상 21일 상한이 없다', async () => {
+    const { selectDue, applyReview } = await import('./session')
+    const { pulledDue } = await import('./graduate')
     const { setKV } = await import('@/db/db')
-    const w = word({ id: 'thrive#v', lemma: 'thrive', pos: 'v', level: 'B2' })
+    const { Rating, reviveCard, schedulerFor } = await import('./scheduler')
+    await setKV('settings', { goalDate })
+    const w = word({ id: 'thrive#v', lemma: 'thrive', pos: 'v', level: 'B2', status: 'learning' })
     await db.words.put(w)
-    const before = new Date('2026-12-10T09:00:00')
-    await introduceWord(w, { now: before })
-    await setKV('settings', { goalDate: '2027-01-31' })
-    const s = (await db.cards.get('thrive#v|spelling'))!
-    // 이미 여러 번 맞혀 안정도가 큰 빈칸 카드 (상한 없는 스케줄러로 복습을 쌓아 만든다)
-    const { schedulerFor } = await import('./scheduler')
+    const card = skill('thrive#v', goalDay + 60 * DAY, new Date('2026-12-01T09:00:00').getTime())
+    await db.cards.put(card)
+    const day = pulledDue(card, goalDate, Date.now())!
+    expect((await selectDue(day - DAY)).cards.map((c) => c.id)).not.toContain('thrive#v|spelling')
+    expect((await selectDue(day + 3_600_000)).cards.map((c) => c.id)).toContain('thrive#v|spelling')
+    // 그날 답하면 FSRS 간격 그대로 (상한 없음) — 시험을 넘어가도 3주 안에 봤으니 다시 안 당긴다
     const free = await schedulerFor('spelling')
-    const grow = async (end: Date) => {
-      let c = free.newCard({ now: new Date(end.getTime() - 200 * DAY), cardId: 'thrive#v|spelling' })
-      for (let i = 0; i < 4; i++) c = free.review({ card: c, grade: Rating.Good, now: new Date(Math.min(c.dueAt.getTime(), end.getTime() - DAY)) }).card
-      return reviveCard({ ...c, dueAt: end })
-    }
-    const a = await applyReview({ ...s, unlocked: 1, fsrs: await grow(before) }, Rating.Good, true, 3000, before)
-    expect((a.card.due - before.getTime()) / DAY).toBeLessThanOrEqual(SKILL_MAX_BEFORE_GOAL + 0.01)
-    const after = new Date('2027-02-03T09:00:00')
-    const b = await applyReview({ ...s, unlocked: 1, fsrs: await grow(after) }, Rating.Good, true, 3000, after)
-    expect((b.card.due - after.getTime()) / DAY).toBeGreaterThan(SKILL_MAX_BEFORE_GOAL + 1)
+    let c = free.newCard({ now: new Date(day - 200 * DAY), cardId: 'thrive#v|spelling' })
+    for (let i = 0; i < 4; i++) c = free.review({ card: c, grade: Rating.Good, now: new Date(Math.min(c.dueAt.getTime(), day - DAY)) }).card
+    const out = await applyReview({ ...(card as object), fsrs: reviveCard({ ...c, dueAt: new Date(day) }) } as never, Rating.Good, true, 3000, new Date(day + 3_600_000))
+    expect((out.card.due - day) / DAY).toBeGreaterThan(21)
+    expect((await selectDue(day + 2 * DAY)).cards.map((x) => x.id)).not.toContain('thrive#v|spelling')
   })
 })
 

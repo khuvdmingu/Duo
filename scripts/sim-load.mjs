@@ -99,7 +99,15 @@ async function run(v, seed) {
     const at = new Date(dayStart)
     const seen = new Set()
     // 오늘 복습: 복습일이 오늘 안인 열린 카드
-    let due = cards.filter((x) => x.unlocked && x.c.dueAt.getTime() < (CUTOFF_NOW ? dayStart : dayStart + 12 * 3600_000))
+    const cut = CUTOFF_NOW ? dayStart : dayStart + 12 * 3600_000
+    // 시험 전 3주 당기기 (v.pull, 12/11 3차 결정 ② — 앱 graduate.ts pulledDue 와 같은 규칙): 다음 복습이 목표 날을 넘는 빈칸·듣기 카드 중
+    // 3주 안에 아직 안 본 것은 3주 안의 날(카드마다 고정)에 낸다
+    const goalAt = START.getTime() + GOAL_DAY * DAY
+    const winStart = goalAt - (v.pull ?? 0) * DAY + DAY
+    const pulled = (x) =>
+      v.pull && x.skill !== 'meaning' && x.c.dueAt.getTime() > goalAt + 12 * 3600_000 && (!x.c.lastReviewAt || x.c.lastReviewAt.getTime() < winStart - 12 * 3600_000) &&
+      winStart + ((x.w * 13 + (x.skill === 'spelling' ? 0 : 7)) % v.pull) * DAY < cut
+    let due = cards.filter((x) => x.unlocked && (x.c.dueAt.getTime() < cut || pulled(x)))
     const meaningFirst = (a, b) => (a.skill === 'meaning' ? 0 : 1) - (b.skill === 'meaning' ? 0 : 1)
     // 다 못 볼 만큼 밀렸으면(상한이나 하루 시간을 넘음) 기억률이 아직 높은 카드부터 (order=rdesc)
     const backlog = due.length > MAX_REVIEWS || (v.avail && due.reduce((a, x) => a + SEC[x.skill], 0) > v.avail * 60)
@@ -216,6 +224,8 @@ const variants = [
   // 12/10 결정 ② 후보: 시험 전 빈칸·듣기 연습 횟수 보장 (간격 상한 21일)
   { name: '철자·듣기 0.85 · 4일 · 간격 상한 21일', retMeaning: 0.9, retSkill: 0.85, unlockS: 4, maxSkill: 21 },
   { name: '철자·듣기 0.8 · 4일 · 간격 상한 21일', retMeaning: 0.9, retSkill: 0.8, unlockS: 4, maxSkill: 21 },
+  // 12/11 3차 결정 ②: 상한 없이, 목표 날짜를 넘는 간격만 시험 전 3주 안으로 당김 (앱이 지금 쓰는 방식)
+  { name: '철자·듣기 0.8 · 4일 · 넘는 간격만 시험 전 3주 (지금)', retMeaning: 0.9, retSkill: 0.8, unlockS: 4, pull: 21 },
 ].map((x) => ({ ...x, newPerDay: N, avail: AVAIL, order: args.order ?? 'rdesc' }))
 
 const pick = [7, 14, 30, 45].filter((d) => d < DAYS)

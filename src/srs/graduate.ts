@@ -35,6 +35,38 @@ export function checkDaysOf(wordId: string, pending = 0, base = 7): number {
   const width = base >= 7 || shift > 0 ? 3 : 0
   return Math.min(28, base + shift + spreadOf(wordId, width + 1))
 }
+/** 시험 전 당기기 창 (일) — 3차 A3 사용자 결정 ② */
+export const GOAL_PULL_DAYS = 21
+
+/**
+ * 빈칸·듣기 카드가 시험 전에 한 번은 나오게 (12/11 3차 A3, 사용자 결정 ② — 12/10 의 「21일 상한」 대신):
+ * 다음 복습이 목표 날짜 뒤로 넘어가는데 시험 전 3주 안에 아직 안 본 카드는 그 3주 안의 날(카드 id 로 고정해 흩음)에 낸다.
+ * 저장된 복습일은 그대로 두고 고를 때만 쓴다 — 목표 날짜를 바꿔도, 이미 멀리 잡힌 카드에도 걸리고, 목표 날짜가 지나면 아무 일도 안 한다.
+ * 3주 안에 한 번 보면 다시 당기지 않는다(그 뒤 FSRS 간격이 시험을 넘어도 그대로).
+ * 돌려주는 값: 당겨 낼 날의 0시(ms). 당길 카드가 아니면 null
+ */
+export function pulledDue(
+  card: { id: string; skill: string; due: number; fsrs: { lastReviewAt: Date | string | null } },
+  goalDate: string | undefined,
+  now: number,
+): number | null {
+  if (!goalDate || (card.skill !== 'spelling' && card.skill !== 'listening')) return null
+  const goalDay = new Date(`${goalDate}T00:00:00`).getTime()
+  const goalEnd = goalDay + DAY - 1
+  if (!Number.isFinite(goalDay) || now > goalEnd || card.due <= goalEnd) return null
+  const windowStart = goalDay - (GOAL_PULL_DAYS - 1) * DAY
+  const last = card.fsrs.lastReviewAt ? new Date(card.fsrs.lastReviewAt).getTime() : 0
+  if (last >= windowStart) return null
+  return windowStart + spreadOf(card.id, GOAL_PULL_DAYS) * DAY
+}
+
+/** 목표 날짜 끝(그날 23:59:59.999, ms). 날짜가 없거나 이상하면 null */
+export function goalEndOf(goalDate: string | undefined): number | null {
+  if (!goalDate) return null
+  const t = new Date(`${goalDate}T00:00:00`).getTime()
+  return Number.isFinite(t) ? t + DAY - 1 : null
+}
+
 /** 하나씩 거르기 「맞았어요」 단어의 확인까지 날 수: 7~10일 (12/10 결정 ⑩), 대기가 많으면 더 넓게 (3차 A2) */
 export const screenCheckDaysOf = (wordId: string, pending = 0): number => checkDaysOf(wordId, pending, 7)
 
