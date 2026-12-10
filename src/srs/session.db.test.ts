@@ -26,6 +26,9 @@ describe('computeGoalForecast — 폰 상태에서 목표 예보', () => {
     expect(f.full.known).toBeGreaterThanOrEqual(10) // 원래 앎 10개는 그대로
     expect(f.full.pct).toBeGreaterThan(0.8)
     expect((await lastGoalForecast())?.dailyNew).toBe(10)
+    // 공부 기록이 3일 밑이면 하루 시간은 기본값 45분이라 「최근 2주 평균」이라고 쓰지 않는다 (12/10 통합 세션 화면 확인)
+    expect(f.minBasis).toBeUndefined()
+    expect(f.availMin).toBe(45)
   }, 60_000)
 })
 

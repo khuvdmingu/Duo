@@ -722,13 +722,13 @@ export function Study({ onExit, onDecisions, onMistakes, newCount, quick }: { on
             <IntroCard key={current.word.id} word={current.word} rate={rate} mode={mode} onLearn={() => onIntro(current.word, false)} onKnown={() => onIntro(current.word, true)} />
           </div>
         ))}
-      {!stage && !feedback && current?.kind === 'review' && !labOn('bet') && <ReviewTally card={current.card} />}
+      {!stage && !feedback && current?.kind === 'review' && !labOn('bet') && <ReviewTally card={current.card} practice={current.practice} />}
       {!stage && !feedback && current?.kind === 'review' && !labOn('bet') && <CardPause.Provider value={askExit || quizOpen}><ReviewCard item={current} rate={rate} mode={mode} hint={hint} quiz={quiz} strictEasy={strictEasy} onDone={(r) => onAnswer(current, r)} /></CardPause.Provider>}
       {/* 실험실 「확신 걸기」: 카드를 건드리기 전에만 걸 수 있다 (누르거나 쓰기 시작하면 잠금) */}
       {!stage && !feedback && current?.kind === 'review' && labOn('bet') && (
         <>
           <div className="flex items-center justify-between gap-2 pr-4">
-            <ReviewTally card={current.card} />
+            <ReviewTally card={current.card} practice={current.practice} />
             <BetChip on={betId === current.card.id} locked={lockedId === current.card.id} onToggle={() => setBetId(betId === current.card.id ? null : current.card.id)} />
           </div>
           <div className="flex flex-1 flex-col" onPointerDownCapture={() => setLockedId(current.card.id)} onKeyDownCapture={() => setLockedId(current.card.id)}>
@@ -825,7 +825,7 @@ function ExitSheet({ cards, intros, onSave, onDiscard, onStay }: { cards: number
 }
 
 /** 카드 위 한 줄: 몇 번째 복습인지(선 아이콘), 이 단어를 몇 번 틀렸는지 (별 5개까지, 넘으면 숫자) */
-function ReviewTally({ card }: { card: CardRow }) {
+function ReviewTally({ card, practice = false }: { card: CardRow; practice?: boolean }) {
   const [wrong, setWrong] = useState<number | null>(null)
   useEffect(() => {
     void db.logs
@@ -836,6 +836,14 @@ function ReviewTally({ card }: { card: CardRow }) {
       .then(setWrong)
   }, [card.id, card.wordId])
   const nth = card.fsrs.reps + 1
+  // 판 끝 「한 번 더」(12/10 S1)는 채점하는 카드처럼 보이지 않게 (통합 세션 화면 확인 ⑦)
+  if (practice)
+    return (
+      <div className="flex items-center gap-1 px-5 pt-1 pb-2 text-[13px] text-muted-foreground">
+        <Repeat2 className="size-4" aria-hidden />
+        한 번 더 · 채점 없음
+      </div>
+    )
   return (
     <div className="flex items-center gap-3 px-5 pt-1 pb-2 text-[13px] text-muted-foreground">
       <span className="flex items-center gap-1">

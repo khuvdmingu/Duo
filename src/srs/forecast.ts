@@ -275,7 +275,7 @@ export async function computeGoalForecast(s: Settings, now = Date.now()): Promis
   // 「이대로면」은 최근 14일 달력 날 평균 시간으로 (12/10 결정 ⑬)
   const limited = await simulate({ ...input, pace: { ...pace, availMin: pace.recentAvgMin }, limitTime: true }, sched)
   const full = await simulate({ ...input, limitTime: false }, sched)
-  const out: GoalForecast = { at: now, goalDate: s.goalDate, goalRatio: s.goalRatio, dailyNew: nt.value, availMin: pace.recentAvgMin, minBasis: 'avg14', limited, full }
+  const out: GoalForecast = { at: now, goalDate: s.goalDate, goalRatio: s.goalRatio, dailyNew: nt.value, availMin: pace.recentAvgMin, ...(pace.avgMeasured ? { minBasis: 'avg14' as const } : {}), limited, full }
   await setKV('goalForecast', out)
   return out
 }

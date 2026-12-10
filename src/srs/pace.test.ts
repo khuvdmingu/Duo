@@ -65,3 +65,11 @@ describe('reviewMinutes', () => {
     expect(reviewMinutes(120, { reviewSec: 10 })).toBe(20)
   })
 })
+
+describe('paceFromLogs — avgMeasured (12/10)', () => {
+  it('공부한 날이 3일 넘어야 하루 평균을 기록으로 셈했다고 본다', () => {
+    expect(paceFromLogs([], NOW).avgMeasured).toBe(false)
+    expect(paceFromLogs([...session(1, 9, 61, 10), ...session(2, 9, 61, 10)], NOW).avgMeasured).toBe(false)
+    expect(paceFromLogs([...session(1, 9, 61, 10), ...session(2, 9, 61, 10), ...session(3, 9, 61, 10)], NOW).avgMeasured).toBe(true)
+  })
+})

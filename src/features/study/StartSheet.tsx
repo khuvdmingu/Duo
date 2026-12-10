@@ -26,8 +26,11 @@ export function StartSheet({
   fit,
   quiz: quiz0,
   pace,
+  held = 0,
 }: {
   due: number
+  /** 「카드만」·소리 끔으로 미뤄 둔 빈칸·듣기 장수 (12/10 P4). 복습이 이것뿐이어도 시작할 수 있게 */
+  held?: number
   /** 공부 속도·하루 공부 시간 (srs/pace.ts). 없으면 예전 어림(복습 9초·새 단어 30초) */
   pace?: Pick<Pace, 'reviewSec' | 'newWordSec' | 'availMin'>
   suggested: number
@@ -140,7 +143,7 @@ export function StartSheet({
               : `복습만 해요 · 약 ${minutes}분`}
         </p>
 
-        <Button size="lg" className="rounded-full" onClick={() => onStart(n, quiz)} disabled={n === 0 && due === 0}>
+        <Button size="lg" className="rounded-full" onClick={() => onStart(n, quiz)} disabled={n === 0 && due === 0 && held === 0}>
           시작
         </Button>
       </div>

@@ -23,6 +23,8 @@ export interface Pace {
   measured: boolean
   /** 최근 14일 달력 날 평균 공부 분 (쉰 날 0분, 기록이 3일 밑이면 기본값) — 목표 예상 「이대로면」 */
   recentAvgMin: number
+  /** recentAvgMin 을 기록으로 셈했나 (공부한 날 3일 이상). false 면 기본값 45분 — 목표 예상이 「최근 2주 평균」이라 쓰지 않게 */
+  avgMeasured: boolean
 }
 
 export const PACE_DEFAULT = { reviewSec: 10, newWordSec: 25, availMin: 45 } as const
@@ -80,7 +82,7 @@ export function paceFromLogs(logs: LogRow[], now = Date.now()): Pace {
   const span = Math.max(1, Math.round((today - Math.max(first, today - 14 * DAY)) / DAY))
   const recentAvgMin = days.length >= 3 ? Math.round(days.reduce((a, x) => a + x, 0) / span) : PACE_DEFAULT.availMin
   const doneToday = logs.filter((l) => l.at >= today && l.at <= now).length
-  return { reviewSec: Math.round(reviewSec * 10) / 10, newWordSec, availMin, doneToday, measured, recentAvgMin }
+  return { reviewSec: Math.round(reviewSec * 10) / 10, newWordSec, availMin, doneToday, measured, recentAvgMin, avgMeasured: days.length >= 3 }
 }
 
 /** 최근 30일 답 기록으로 셈 */

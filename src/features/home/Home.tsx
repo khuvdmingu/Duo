@@ -674,6 +674,7 @@ export function Home({ go, onStudy, onQuick }: { go: (s: Screen) => void; onStud
       {starting && (
         <StartSheet
           due={d.due}
+          held={d.held}
           suggested={d.s.reviewMode === 'reviewOnly' ? 0 : d.s.reviewMode === 'reviewFirst' ? Math.min(suggested, Math.max(0, newLeft - d.due)) : suggested}
           capFor={(n) => reviewCap(n, d.s)}
           pace={d.pace}
