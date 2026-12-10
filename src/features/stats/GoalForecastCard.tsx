@@ -45,6 +45,12 @@ export function GoalForecastCard() {
             <p>
               이대로면({pace}) {md(f.goalDate)}에 목표 단어의 <b className="tabular-nums">{pct(f.limited.pct)}</b>를 알아요. 목표는 {pct(f.goalRatio)}예요.
             </p>
+            {f.screenFirst && !!f.unscreened && (
+              <p>
+                목표 단어 중 아직 안 거른 {f.unscreened.toLocaleString()}개(아마 아는 {(f.likelyKnown ?? 0).toLocaleString()}개)를 먼저 거르면{' '}
+                <b className="tabular-nums text-success">{pct(f.screenFirst.pct)}</b> · 거르는 데 약 {f.screenMin}분
+              </p>
+            )}
             <p className="text-muted-foreground">
               하루 새 단어 {f.dailyNew}개를 다 하면 <b className="text-foreground tabular-nums">{pct(f.full.pct)}</b> · 하루 평균 {Math.round(f.full.avgMinutes)}분(많은 날 {Math.round(f.full.peakMinutes)}분)이 들어요.
             </p>

@@ -1,7 +1,7 @@
 import type { SessionStats } from './scoreFx'
 import pseudowords from '@/data/pseudowords.json'
 import { db, getKV, setKV } from '@/db/db'
-import { LEVELS, type CardRow, type FilterBatch, type Level, type PlacementResult, type Word } from '@/data/types'
+import { LEVELS, type CardRow, type FilterBatch, type Level, type PlacementResult, type Settings, type Word } from '@/data/types'
 import { FAST_SAMPLE, fastVerdict } from '@/srs/scoreLevel'
 import { shuffle } from '@/lib/utils'
 import { getSettings, newCardRows } from '@/srs/session'
@@ -192,16 +192,33 @@ export const SCREEN_P_MAX = 0.95
  * - p ≥ 0.95: 거의 확실히 안다 → 하나씩 거르기에 안 낸다 (빠른 거르기 표본 대상, 학습 중엔 「알아요」로 빠르게)
  * - 0.3 ≤ p < 0.95: 하나씩 거르기. 목표 수준 먼저, 그 안에서 p 가 0.5 에 가까운 단어부터 (답 하나가 주는 정보가 가장 큼)
  * - p < 0.3: 거의 확실히 모른다 → 거르지 않고 새 단어로 바로 배운다
+ * 3차 A1 (사용자 결정 ①): 목표 수준은 위 문턱(0.95) 없이 내고 알 확률 **높은 것부터** — 같은 시간에 「아는 단어」가 가장 많이 나오는 순서.
+ *   (0.5 에 가까운 것부터는 모델을 빨리 맞추는 순서라 목표 밖 수준에만 남긴다. 예전엔 「아마 아는 목표 단어」가 어디에서도 안 나와
+ *   새 단어로 남은 채 목표 숫자에서 빠졌다)
  * 모델이 준비 안 됐으면 예전처럼 쉬운 수준(A1)부터.
  */
 export function screeningOrder(pool: Word[], m: Pick<LearnerModel, 'ready' | 'theta' | 'delta'> | null, goal: Level[]): Word[] {
   const lv = (w: Word) => (w.level ? LEVELS.indexOf(w.level) : 99)
   if (!m?.ready) return [...pool].sort((a, b) => lv(a) - lv(b) || a.priority - b.priority)
   const p = new Map(pool.map((w) => [w.id, knowProb(m, w)]))
-  const inGoal = (w: Word) => (w.level && goal.includes(w.level) ? 0 : 1)
-  return pool
-    .filter((w) => p.get(w.id)! >= SCREEN_P_MIN && p.get(w.id)! < SCREEN_P_MAX)
-    .sort((a, b) => inGoal(a) - inGoal(b) || Math.abs(p.get(a.id)! - 0.5) - Math.abs(p.get(b.id)! - 0.5) || a.priority - b.priority)
+  const isGoal = (w: Word) => !!w.level && goal.includes(w.level)
+  const goalWords = pool.filter((w) => isGoal(w) && p.get(w.id)! >= SCREEN_P_MIN).sort((a, b) => p.get(b.id)! - p.get(a.id)! || a.priority - b.priority)
+  const rest = pool
+    .filter((w) => !isGoal(w) && p.get(w.id)! >= SCREEN_P_MIN && p.get(w.id)! < SCREEN_P_MAX)
+    .sort((a, b) => Math.abs(p.get(a.id)! - 0.5) - Math.abs(p.get(b.id)! - 0.5) || a.priority - b.priority)
+  return [...goalWords, ...rest]
+}
+
+/**
+ * 아직 안 거른 목표 단어와 그 알 확률 (3차 A1): 실력 모델이 준비됐으면 모델의 알 확률, 아니면 마지막 어휘량 재기의 수준 비율.
+ * 하나씩 거르기에 나오는 단어(알 확률 0.3 이상)만 — 그 밑은 거르지 않고 바로 배운다
+ */
+export async function unscreenedGoal(s: Settings): Promise<{ word: Word; p: number }[]> {
+  const pool = (await db.words.where('status').equals('new').toArray()).filter((w) => screenable(w) && !!w.level && s.goalLevels.includes(w.level))
+  const m = s.adaptive !== false ? await learnerModel(s) : null
+  const last = (await getKV<PlacementResult[]>('placements', [])).at(-1)
+  const pOf = (w: Word) => (m?.ready ? knowProb(m, w) : (last?.levels[w.level as Level] ?? 0))
+  return pool.map((word) => ({ word, p: pOf(word) })).filter((x) => x.p >= SCREEN_P_MIN)
 }
 
 /* ---------- 빠른 거르기 (12/7): 시험 점수로 거의 다 알 수준을 표본 확인 → 한꺼번에 ---------- */

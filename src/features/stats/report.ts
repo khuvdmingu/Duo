@@ -66,7 +66,7 @@ export async function buildStudyReport(): Promise<string> {
   const fc = await lastGoalForecast()
   if (fc)
     L.push(
-      `- 목표 예상(${fmtDay(fc.at)} 계산): ${fc.minBasis === 'avg14' ? `최근 2주 하루 평균 ${fc.availMin}분으로` : `하루 ${fc.availMin}분 안에서`} ${s.goalDate} 에 ${Math.round(fc.limited.pct * 100)}% · 하루 ${fc.dailyNew}개를 다 하면 ${Math.round(fc.full.pct * 100)}%(하루 평균 ${Math.round(fc.full.avgMinutes)}분, 많은 날 ${Math.round(fc.full.peakMinutes)}분)`,
+      `- 목표 예상(${fmtDay(fc.at)} 계산): ${fc.minBasis === 'avg14' ? `최근 2주 하루 평균 ${fc.availMin}분으로` : `하루 ${fc.availMin}분 안에서`} ${s.goalDate} 에 ${Math.round(fc.limited.pct * 100)}% · 하루 ${fc.dailyNew}개를 다 하면 ${Math.round(fc.full.pct * 100)}%(하루 평균 ${Math.round(fc.full.avgMinutes)}분, 많은 날 ${Math.round(fc.full.peakMinutes)}분)${fc.screenFirst && fc.unscreened ? ` · 안 거른 목표 단어 ${fc.unscreened}개(아마 아는 ${fc.likelyKnown}개)를 먼저 거르면 ${Math.round(fc.screenFirst.pct * 100)}%(거르기 약 ${fc.screenMin}분)` : ''}`,
     )
   const ks: Partial<Record<KnowKey, number>> = {}
   for (const w of words) {

@@ -51,3 +51,25 @@ describe('pickNewWords — D3: 같은 표제어는 같은 날 새 단어로 같�
     expect((await pickNewWords(3, 'normal', ['B2'], 'B2')).map((w) => w.id)).toEqual(['harbor#n'])
   })
 })
+
+describe('목표 예상 셋째 줄 — 목표 단어 거르기를 먼저 끝내면 (3차 A1)', () => {
+  it('안 거른 목표 단어의 아는 몫을 넣으면 「이대로면」보다 높고, 다 거른 상태면 두 줄이 같다', async () => {
+    const { setKV } = await import('@/db/db')
+    await db.kv.clear()
+    // 목표 단어 200개 모두 안 거름. 실력 모델이 아직 없으니 어휘량 재기의 수준 비율(B2 70%)을 쓴다
+    await db.words.bulkPut(Array.from({ length: 200 }, (_, i) => word({ id: `gs${i}#n`, lemma: `goalscreen${i}`, level: 'B2', status: 'new' })))
+    await setKV('placements', [{ at: 1, levels: { A1: 1, A2: 1, B1: 0.9, B2: 0.7, C1: 0.4 }, falseAlarm: 0, startLevel: 'B2', estimatedWords: null }])
+    const s = settings({ goalDate: '2027-01-31', dailyNewMode: 'fixed', dailyNew: 10, goalLevels: ['B2'] })
+    const now = new Date('2026-12-10T09:00:00+09:00').getTime()
+    const f = await computeGoalForecast(s, now)
+    expect(f.unscreened).toBe(200)
+    expect(f.likelyKnown).toBe(140)
+    expect(f.screenMin).toBeGreaterThan(0)
+    expect(f.screenFirst!.pct).toBeGreaterThan(f.limited.pct)
+    // 다 거른 뒤라면(안 거른 목표 단어 없음) 셋째 줄은 「이대로면」과 같다
+    await db.words.bulkPut((await db.words.toArray()).map((w) => ({ ...w, screened: { at: 1, ok: false } })))
+    const g = await computeGoalForecast(s, now)
+    expect(g.unscreened).toBe(0)
+    expect(g.screenFirst).toEqual(g.limited)
+  }, 60_000)
+})

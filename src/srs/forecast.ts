@@ -4,7 +4,9 @@ import { Rating, recallAt, reviveCard, schedulerFor, type Grade, type SchedCard,
 import { dailyNewTarget, inGoal } from './progress'
 import { keepsSkillsLocked, goalLevels, graduateCard } from './graduate'
 import { capFirstGrade } from './grading'
-import { MAX_REVIEWS, UNLOCK_STABILITY } from './session'
+import { MAX_REVIEWS, pendingChecks, UNLOCK_STABILITY } from './session'
+import { checkDaysOf } from './graduate'
+import { unscreenedGoal } from '@/features/check/yesno'
 import { studyPace, type Pace } from './pace'
 
 /*
@@ -66,6 +68,8 @@ export interface ForecastInput {
   pendingCheck?: Set<string>
   /** 맞힌 답의 등급 분포 (없으면 모두 「알았음」) */
   grades?: { meaning: GradeMix; skill: GradeMix }
+  /** 첫 며칠에 먼저 쓸 거르기 시간(초) — 3차 A1 「목표 단어 거르기를 먼저 끝내면」 */
+  prepSec?: number
   /** 이미 소개한 단어의 카드 전부 (뜻·철자·듣기·다른 뜻) */
   cards: CardRow[]
   /** 아직 안 배운 목표 단어 수 */
@@ -138,6 +142,7 @@ export async function simulate(input: ForecastInput, sched: { meaning: Scheduler
     }
   }
   let pool = input.newPool
+  let prepLeft = input.prepSec ?? 0
   let introduced = 0
   let totalSec = 0
   let peak = 0
@@ -159,6 +164,12 @@ export async function simulate(input: ForecastInput, sched: { meaning: Scheduler
     const today = queue.slice(0, MAX_REVIEWS)
     const avail = input.pace.availMin * 60
     let sec = 0
+    // 거르기를 먼저 (3차 A1): 하루 시간을 다 쓸 때까지 그날은 거르기부터
+    if (prepLeft > 0) {
+      const take = Math.min(prepLeft, Math.max(avail, 60))
+      prepLeft -= take
+      sec += take
+    }
     let done = 0
     for (const x of today) {
       // 시간 제한: 틀려서 한 번 더 본 시간까지 실제로 쓴 초로 센다 (12/10 M0). 다음 답이 하루 시간을 넘기면 거기서 멈춘다
@@ -241,6 +252,14 @@ export interface GoalForecast {
   limited: ForecastResult
   /** 하루 목표를 다 하면 (시간 제한 없음) */
   full: ForecastResult
+  /**
+   * 3차 A1: 목표 단어 거르기를 먼저 끝내면 (하루 시간 안에서). 안 거른 목표 단어(알 확률 0.3 이상) 중 아는 몫(알 확률 합)을
+   * 확인 대기 카드로 넣고, 거르는 시간(안 거른 수 × 거르기 속도)을 첫 며칠에서 뺀다. 알 확률은 폰의 실력 모델(없으면 어휘량 재기)
+   */
+  screenFirst?: ForecastResult
+  unscreened?: number
+  likelyKnown?: number
+  screenMin?: number
 }
 
 /** 폰의 지금 상태로 예상을 계산하고 KV goalForecast 에 남긴다 (통계 화면에서 부름, 몇 초 걸림) */
@@ -273,9 +292,44 @@ export async function computeGoalForecast(s: Settings, now = Date.now()): Promis
   }
   const sched = { meaning, skill }
   // 「이대로면」은 최근 14일 달력 날 평균 시간으로 (12/10 결정 ⑬)
-  const limited = await simulate({ ...input, pace: { ...pace, availMin: pace.recentAvgMin }, limitTime: true }, sched)
+  const limitedPace = { ...pace, availMin: pace.recentAvgMin }
+  const limited = await simulate({ ...input, pace: limitedPace, limitTime: true }, sched)
   const full = await simulate({ ...input, limitTime: false }, sched)
-  const out: GoalForecast = { at: now, goalDate: s.goalDate, goalRatio: s.goalRatio, dailyNew: nt.value, availMin: pace.recentAvgMin, ...(pace.avgMeasured ? { minBasis: 'avg14' as const } : {}), limited, full }
+  // 셋째 줄 (3차 A1): 목표 단어 거르기를 먼저 끝내면
+  const un = await unscreenedGoal(s)
+  let screenFirst: ForecastResult = limited
+  let likelyKnown = 0
+  let screenMin = 0
+  if (un.length) {
+    const screenSec = Math.min(30, Math.max(2, (await getKV<number>('screenPace', 0)) / 1000 || 5))
+    const prepSec = un.length * screenSec
+    screenMin = Math.round(prepSec / 60)
+    likelyKnown = Math.round(un.reduce((a, x) => a + x.p, 0))
+    const prepDays = Math.ceil(prepSec / Math.max(60, limitedPace.availMin * 60))
+    const pending = await pendingChecks(now)
+    const chosen = [...un].sort((a, b) => b.p - a.p).slice(0, likelyKnown).map((x) => x.word)
+    const checkCards: CardRow[] = chosen.map((w, i) => {
+      const due = now + (prepDays + checkDaysOf(w.id, pending + i)) * DAY
+      const c = meaning.newCard({ now: new Date(now), cardId: `${w.id}|meaning` })
+      return { id: `${w.id}|meaning`, wordId: w.id, skill: 'meaning', unlocked: 1, due, fsrs: { ...c, dueAt: new Date(due) } }
+    })
+    const ids = chosen.map((w) => w.id)
+    screenFirst = await simulate(
+      {
+        ...input,
+        pace: limitedPace,
+        limitTime: true,
+        knownIds: new Set([...input.knownIds, ...ids]),
+        lockedIds: new Set([...input.lockedIds, ...ids]),
+        pendingCheck: new Set([...(input.pendingCheck ?? []), ...ids]),
+        cards: [...input.cards, ...checkCards],
+        newPool: Math.max(0, input.newPool - ids.length),
+        prepSec,
+      },
+      sched,
+    )
+  }
+  const out: GoalForecast = { at: now, goalDate: s.goalDate, goalRatio: s.goalRatio, dailyNew: nt.value, availMin: pace.recentAvgMin, ...(pace.avgMeasured ? { minBasis: 'avg14' as const } : {}), limited, full, screenFirst, unscreened: un.length, likelyKnown, screenMin }
   await setKV('goalForecast', out)
   return out
 }

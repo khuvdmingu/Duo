@@ -20,7 +20,7 @@ import { getKV, setKV } from '@/db/db'
 import type { PlacementResult, Settings } from '@/data/types'
 import { cn, daysUntil, startOfToday } from '@/lib/utils'
 import { computeGoal, dailyNewTarget, type GoalProgress } from '@/srs/progress'
-import { bulkWatch, reopenBulkLevel, screenable, type BulkWatch } from '@/features/check/yesno'
+import { bulkWatch, reopenBulkLevel, screenable, unscreenedGoal, type BulkWatch } from '@/features/check/yesno'
 import { checkCardSec, dueCounts, getSettings, introducedToday, MAX_REVIEWS, newWordBudget, reviewCap } from '@/srs/session'
 import { reviewMinutes, studyPace, type Pace } from '@/srs/pace'
 import { lastGoalForecast, type GoalForecast } from '@/srs/forecast'
@@ -60,6 +60,8 @@ interface HomeData {
   dueAll: number
   /** 「카드만」·소리 끔으로 미뤄 둔 빈칸·듣기 (복습 수에 안 셈, 12/10 P4) */
   held: number
+  /** 목표 단어 중 아직 안 거른 수(하나씩 거르기에 나올 것)와 거르는 데 드는 분 (3차 A1) */
+  goalScreen: { n: number; min: number }
   /** 오늘 복습 중 「알아요」 확인 카드 수와 한 장 초 (새 단어 예산에서 거르기 속도로, 3차 A2) */
   dueChecks: number
   checkSec: number
@@ -174,6 +176,8 @@ export function Home({ go, onStudy, onQuick }: { go: (s: Screen) => void; onStud
         if (w.source === 'user') mine++
       })
       const rank = await computeRank()
+      const ug = await unscreenedGoal(s)
+      const goalScreen = { n: ug.length, min: Math.round((ug.length * Math.min(30, Math.max(2, (await getKV<number>('screenPace', 0)) / 1000 || 5))) / 60) }
       const overdue = await db.cards.where('due').below(startOfToday()).and((c) => c.unlocked === 1).count()
       const model = s.adaptive !== false ? await learnerModel(s) : null
       const sk = slotAt()?.key ?? 'other'
@@ -185,7 +189,7 @@ export function Home({ go, onStudy, onQuick }: { go: (s: Screen) => void; onStud
       const dismissed = await getKV<Record<string, number>>('bulkWatchDismiss', {})
       const watch = (await bulkWatch()).filter((x) => x.checked >= (dismissed[x.level] ?? 0) + 8)
       const wrong7 = new Set((await db.logs.where('at').aboveOrEqual(Date.now() - 7 * 86_400_000).toArray()).filter((l) => !l.correct).map((l) => l.wordId)).size
-      setD({ s, goal, due, dueAll, held: dc.held, dueChecks: dc.checks, checkSec: await checkCardSec(), pace, forecast, newToday, newTarget: nt.value, tooMuch: nt.tooMuch, days, best, lastPlacement: placements.at(-1) ?? null, backupDays, picked, unscreened, mine, wrong7, overdue, slotFit, rank, reading, watch, sp, dex, labNudge })
+      setD({ s, goal, goalScreen, due, dueAll, held: dc.held, dueChecks: dc.checks, checkSec: await checkCardSec(), pace, forecast, newToday, newTarget: nt.value, tooMuch: nt.tooMuch, days, best, lastPlacement: placements.at(-1) ?? null, backupDays, picked, unscreened, mine, wrong7, overdue, slotFit, rank, reading, watch, sp, dex, labNudge })
       // 하루 처음이면 출석 도장, 새 업데이트 소식이 있으면 종에 점
       void checkAttendance(days).then((a) => a && setAtt(a))
       void hasUnseenChanges().then(setUnseen)
@@ -588,6 +592,12 @@ export function Home({ go, onStudy, onQuick }: { go: (s: Screen) => void; onStud
                 확인한 <b className="text-foreground tabular-nums">{d.goal.known - d.goal.pending}</b> + 확인 전 <b className="tabular-nums">{d.goal.pending}</b>
                 <span> (확인 카드에서 {Math.round(d.goal.pendingPass * 100)}%쯤 통과해요)</span>
               </p>
+            )}
+            {/* 3차 A1: 이미 아는 목표 단어는 거르기로 빼는 게 새로 배우는 것보다 훨씬 빠르다 — 거르기를 먼저 권한다 */}
+            {d.goalScreen.n > 0 && (
+              <button className="self-start text-left text-[13px] text-primary underline-offset-2 active:underline" onClick={() => go('screening')}>
+                목표 단어 중 아직 안 거른 <b className="tabular-nums">{d.goalScreen.n.toLocaleString()}</b>개 · 거르는 데 약 {Math.max(1, d.goalScreen.min)}분 ›
+              </button>
             )}
           </CardHeader>
           <CardContent className="flex flex-col gap-3">

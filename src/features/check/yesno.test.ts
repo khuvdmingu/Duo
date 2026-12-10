@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { FAST_MAX_MISS, fastVerdict, withoutGoal } from '@/srs/scoreLevel'
 import { bulkCheckDays, BULK_CHECK_EVERY, fastNeedsMore, screeningOrder, type YesNoAnswer } from './yesno'
+import { knowProb } from '@/srs/model'
 import { word } from '@/srs/testkit'
 import type { Level } from '@/data/types'
 
@@ -90,6 +91,17 @@ describe('screeningOrder — C2: 모를 법한 단어 쪽으로', () => {
     expect(out).not.toContain('cat')
     expect(out.at(-1)).toBe('harvest') // 목표 수준이 아니라 맨 뒤
     expect(out.slice(0, 3).sort()).toEqual(['measure', 'transparency', 'ubiquitous'])
+  })
+  it('목표 수준은 95% 넘어도 내고 알 확률 높은 것부터 (3차 A1, 결정 ①)', () => {
+    // θ = 4: B2 도 0.95 를 넘는다 — 예전엔 목표 단어인데 어디에서도 안 나왔다
+    const out = screeningOrder(pool, { ready: true, theta: 4, delta: {} }, ['B2', 'C1']).map((w) => w.lemma)
+    expect(out[0]).toBe('measure') // B2 가 C1 보다 알 확률이 높다
+    expect(out.slice(0, 3).sort()).toEqual(['measure', 'transparency', 'ubiquitous'])
+    expect(out).not.toContain('cat') // 목표 밖은 예전처럼 95% 넘으면 안 냄
+    const m = { ready: true, theta: 1.0, delta: {} }
+    const goal = screeningOrder(pool, m, ['B2', 'C1']).filter((w) => w.level === 'B2' || w.level === 'C1')
+    const ps = goal.map((w) => knowProb(m as never, w))
+    expect([...ps].sort((a, b) => b - a)).toEqual(ps)
   })
   it('거의 모르는 단어(30% 밑)는 거르지 않는다', () => {
     const out = screeningOrder(pool, { ready: true, theta: -2.5, delta: {} }, ['B2', 'C1']).map((w) => w.lemma)
