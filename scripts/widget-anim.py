@@ -115,11 +115,18 @@ def clawd_img(armF=0, armB=0, eyes="open", look=0, dy=0, dark=False):
 
     b = tuple(int(x * 0.55) for x in BODY[:3]) + (255,) if dark else BODY
     put(3, 0, 12, 8, b)
-    put(15, 4 - armF, 2, 2, b)
-    put(1, 4 - armB, 2, 2, b)
+    # 팔 3 = 만세 (몸 위로 한 칸, 12/11 widget-clawd.py 와 같은 규칙)
+    put(15, -1 if armF >= 3 else 4 - armF, 2, 2, b)
+    put(1, -1 if armB >= 3 else 4 - armB, 2, 2, b)
     if eyes == "closed":
         put(4, 3, 2, 1, EYE)
         put(12, 3, 2, 1, EYE)
+    elif eyes == "happy":  # ^ ^ (반 칸)
+        for cx in (5.5, 12.5):
+            put(cx - 1.0, 3.0, 0.5, 0.5, EYE)
+            put(cx - 0.5, 2.5, 0.5, 0.5, EYE)
+            put(cx, 2.5, 0.5, 0.5, EYE)
+            put(cx + 0.5, 3.0, 0.5, 0.5, EYE)
     else:
         put(5 + look, 2, 1, 2, EYE)
         put(12 + look, 2, 1, 2, EYE)
@@ -148,6 +155,22 @@ def clawd_frames():
     use("wa_clawd_l-1".replace("-", "m"), look=-1)
     use("wa_clawd_lm1", look=-1)
     use("wa_clawd_a0")
+    # 12/11 「모션 더 풍부하게」: 쏙 들어갔다가 튀어나와 만세 → 번갈아 만세 → 웃는 눈
+    for b in [8, 20, 34, 34]:
+        use(f"wa_clawd_d{b}", dy=b, eyes="closed" if b > 20 else "open")
+    for b in [18, 4]:
+        use(f"wa_clawd_u{b}", dy=b, armF=2, armB=2)
+    for _ in range(3):
+        use("wa_clawd_up", armF=3, armB=3, eyes="happy")
+    for _ in range(2):
+        use("wa_clawd_hf", armF=3, eyes="happy")
+        use("wa_clawd_hf", armF=3, eyes="happy")
+        use("wa_clawd_hb", armB=3, eyes="happy")
+        use("wa_clawd_hb", armB=3, eyes="happy")
+    use("wa_clawd_hp", eyes="happy")
+    use("wa_clawd_hp", eyes="happy")
+    for b in [0, 3, 6, 3]:
+        use(f"wa_clawd_a{b}", dy=b)
     awake = seq[:]
     seq.clear()
     for b in [0, 2, 4, 6, 8, 8, 6, 4, 2, 0]:

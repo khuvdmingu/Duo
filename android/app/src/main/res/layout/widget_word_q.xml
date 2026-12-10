@@ -22,24 +22,43 @@
         android:gravity="center"
         android:orientation="vertical">
 
-        <TextView
-            android:id="@+id/w_pos"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:background="@drawable/widget_chip"
-            android:maxLines="1"
-            android:paddingStart="6dp"
-            android:paddingTop="1dp"
-            android:paddingEnd="6dp"
-            android:paddingBottom="1dp"
-            android:textColor="#C5CAE9"
-            android:textSize="11sp" />
+        <!-- 12/11: 위 줄 = 품사 칩(가운데) + 움직이는 Clawd(오른쪽, 뜻 보기 전 think · 뜻 본 뒤 cheer, scripts/widget-clawd.py) -->
+        <FrameLayout
+            android:layout_width="match_parent"
+            android:layout_height="30dp">
+
+            <include
+                layout="@layout/widget_clawd_think"
+                android:layout_width="40dp"
+                android:layout_height="30dp"
+                android:layout_gravity="end|center_vertical" />
+
+            <include
+                layout="@layout/widget_clawd_cheer"
+                android:layout_width="40dp"
+                android:layout_height="30dp"
+                android:layout_gravity="end|center_vertical" />
+
+            <TextView
+                android:id="@+id/w_pos"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="center"
+                android:background="@drawable/widget_chip"
+                android:maxLines="1"
+                android:paddingStart="6dp"
+                android:paddingTop="1dp"
+                android:paddingEnd="6dp"
+                android:paddingBottom="1dp"
+                android:textColor="#C5CAE9"
+                android:textSize="11sp" />
+        </FrameLayout>
 
         <TextView
             android:id="@+id/w_lemma"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="4dp"
+            android:layout_marginTop="0dp"
             android:autoSizeMaxTextSize="24sp"
             android:autoSizeMinTextSize="14sp"
             android:autoSizeStepGranularity="1sp"

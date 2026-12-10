@@ -399,7 +399,8 @@ def main():
     save_set('nap', walk() * 2 + [stand()] + sleep(3) + [stand()], W, H)
     # show: 걷기 → 폴짝 → 기지개 → 누워 자기
     save_set('show', walk() * 2 + act('joy') + [stand()] + act('stretch') + [stand()] + sleep(2), W, H)
-    clawd_sets(W, H, gx, gy)
+    # Clawd 장면(walk · nap · show)은 12/11부터 scripts/widget-clawd.py 가 만든다 (여기서 다시 만들면 새 동작을 덮어쓴다).
+    # clawd_sets 는 옛 모양을 보려고 남겨 둔다
 
 
 if __name__ == '__main__':

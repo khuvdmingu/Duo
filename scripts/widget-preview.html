@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>위젯 Clawd 미리 보기</title>
+<!--
+  개발용: scripts/widget-clawd.py 가 만든 장면을 폰 위젯과 같은 간격으로 넘겨 본다.
+  vite 개발 서버에서 /scripts/widget-preview.html 로 연다 (레이아웃 XML 과 PNG 를 그대로 읽는다)
+-->
+<style>
+  :root { color-scheme: dark; }
+  body { margin: 0; padding: 16px; background: #0d0f16; color: #ECEEF2; font: 14px/1.5 system-ui, sans-serif; }
+  h1 { font-size: 18px; margin: 0 0 4px; }
+  p { color: #9AA1AD; margin: 0 0 16px; }
+  .grid { display: flex; flex-wrap: wrap; gap: 16px; }
+  .card { width: 156px; height: 156px; border-radius: 22px; background: #181C2C; position: relative; overflow: hidden; box-shadow: 0 0 0 1px #262b40 inset; }
+  .card.wide { width: 328px; }
+  .card img { position: absolute; object-fit: contain; }
+  .lbl { font-size: 12px; color: #9AA1AD; margin-top: 6px; width: 156px; }
+  .chip { position: absolute; left: 50%; top: 12px; transform: translateX(-50%); background: #262b40; color: #C5CAE9; font-size: 11px; padding: 1px 6px; border-radius: 8px; }
+  .lemma { position: absolute; left: 0; right: 0; top: 40px; text-align: center; font: 700 24px/1 'Atkinson Hyperlegible', system-ui; }
+  .mean { position: absolute; left: 0; right: 0; top: 72px; text-align: center; color: #9AA1AD; font-size: 13px; }
+  .tier { position: absolute; left: 56px; top: 16px; font-weight: 700; font-size: 15px; }
+  .top { position: absolute; left: 56px; top: 36px; color: #8C9EFF; font-weight: 700; font-size: 12.5px; }
+  .medal { position: absolute; left: 14px; top: 12px; font-size: 30px; }
+  .bar { position: absolute; left: 14px; right: 14px; top: 70px; height: 6px; border-radius: 3px; background: #262b40; }
+  .bar i { display: block; height: 100%; width: 40%; border-radius: 3px; background: #8C9EFF; }
+  .sub { position: absolute; left: 14px; right: 14px; top: 84px; color: #9AA1AD; font-size: 11.5px; }
+  .row { display: flex; gap: 24px; flex-wrap: wrap; margin-bottom: 24px; }
+  button { background: #262b40; color: #ECEEF2; border: 0; border-radius: 8px; padding: 6px 10px; margin-right: 6px; }
+</style>
+</head>
+<body>
+<h1>위젯 Clawd 미리 보기</h1>
+<p>폰과 같은 110ms 로 넘겨요. 실제 폰에서는 런처가 그림을 늘려 그려서 조금 더 부드러워 보일 수 있어요.</p>
+<div class="row" id="widgets"></div>
+<div><button id="slow">0.25배 느리게</button><button id="norm">원래 속도</button></div>
+<script type="module">
+const base = '/android/app/src/main/res'
+let speed = 1
+async function scene(name) {
+  const xml = await (await fetch(`${base}/layout/${name}.xml`)).text()
+  const doc = new DOMParser().parseFromString(xml, 'text/xml')
+  const fl = doc.getElementsByTagName('ViewFlipper')[0]
+  const ms = Number(fl.getAttribute('android:flipInterval') || 110)
+  const srcs = [...fl.getElementsByTagName('ImageView')].map((e) => e.getAttribute('android:src').replace('@drawable/', ''))
+  return { ms, srcs }
+}
+const file = (n) => `${base}/drawable-nodpi/${n}.${n.startsWith('wa_') ? 'webp' : 'png'}`
+function play(img, sc) {
+  let i = 0
+  const tick = () => { img.src = file(sc.srcs[i]); i = (i + 1) % sc.srcs.length; setTimeout(tick, sc.ms / speed) }
+  tick()
+}
+function card(html, label, wide) {
+  const wrap = document.createElement('div')
+  wrap.innerHTML = `<div class="card${wide ? ' wide' : ''}">${html}</div><div class="lbl">${label}</div>`
+  document.getElementById('widgets').append(wrap)
+  return wrap.querySelector('.card')
+}
+async function add(html, label, layers, wide = false) {
+  const c = card(html, label, wide)
+  for (const [name, style] of layers) {
+    const img = document.createElement('img')
+    Object.assign(img.style, style)
+    c.append(img)
+    play(img, await scene(name))
+  }
+}
+// 오늘 2x2: 가운데 96×72dp
+await add('<div class="sub" style="top:118px">🔥 12일째 · 복습 8 · 새 단어 20</div>', '오늘 2x2 · show', [['widget_clawd_show', { left: '30px', top: '14px', width: '96px', height: '72px' }]])
+await add('<div class="sub" style="top:118px">배고파요…</div>', '친구 · nap (저녁)', [['widget_clawd_nap', { left: '30px', top: '14px', width: '96px', height: '72px' }]])
+// 단어 카드 2x2: 위 줄 오른쪽 40×30dp
+await add('<div class="chip">명사</div><div class="lemma">committee</div><div class="mean">눌러서 뜻 보기</div>', '단어 카드 2x2 · think (뜻 보기 전)', [['widget_clawd_think', { right: '8px', top: '4px', width: '40px', height: '30px' }]])
+await add('<div class="chip">명사</div><div class="lemma">committee</div><div class="mean" style="color:#ECEEF2">위원회</div>', '단어 카드 2x2 · cheer (뜻 본 뒤)', [['widget_clawd_cheer', { right: '8px', top: '4px', width: '40px', height: '30px' }]])
+// 내 등급 2x2: 오른쪽 아래 구석 48×36dp
+await add('<div class="medal">🥈</div><div class="tier">실버 B2+</div><div class="top">상위 32.1%</div><div class="bar"><i></i></div><div class="sub">골드까지 109단어<br><b style="color:#5FD08F">하루 +12단어</b></div>', '내 등급 2x2 · medal', [['widget_clawd_medal', { right: '8px', bottom: '6px', width: '48px', height: '36px' }]])
+// 연속 학습 2x2 (감각 위젯): 배경 그림 + 아래에서 빼꼼
+await add(`<img src="${base}/drawable-nodpi/wa_streak_calm.webp" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover"><div style="position:absolute;left:0;right:0;top:12px;text-align:center;font-weight:700;font-size:13px">연속 학습</div><div style="position:absolute;left:0;right:0;top:30px;text-align:center;font:900 44px/1 system-ui">12</div>`, '연속 학습 2x2 · 빼꼼', [['widget_art_streak_clawd', { left: '12px', right: '12px', top: '74px', bottom: '0', width: 'calc(100% - 24px)', height: 'calc(100% - 74px)', objectPosition: 'bottom' }]])
+await add('', '2x1 · 4x1 · walk', [['widget_clawd', { left: '20px', top: '40px', width: '116px', height: '80px' }]])
+// 크게 (모양 보기용)
+await add('', 'show 크게', [['widget_clawd_show', { left: '0', top: '0', width: '100%', height: '100%' }]], true)
+await add('', 'cheer · medal 크게', [['widget_clawd_cheer', { left: '0', top: '0', width: '50%', height: '100%' }], ['widget_clawd_medal', { left: '50%', top: '0', width: '50%', height: '100%' }]], true)
+document.getElementById('slow').onclick = () => (speed = 0.25)
+document.getElementById('norm').onclick = () => (speed = 1)
+</script>
+</body>
+</html>

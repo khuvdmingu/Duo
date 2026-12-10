@@ -62,7 +62,13 @@ public class DuoWidgetWord extends AppWidgetProvider {
         RemoteViews v = new RemoteViews(c.getPackageName(), LAYOUT[var]);
         int f = var == S ? WidgetData.CARD_HINT : var == Q ? 0 : var == M ? WidgetData.CARD_REVEAL : WidgetData.CARD_REVEAL | WidgetData.CARD_EX | WidgetData.CARD_EXKO;
         WidgetData.bindCard(c, v, d, f);
-        if (var == Q) v.setTextViewText(R.id.w_tally, WidgetData.tallyShort(c));
+        if (var == Q) {
+            v.setTextViewText(R.id.w_tally, WidgetData.tallyShort(c));
+            // 12/11: 뜻 보기 전엔 Clawd 가 「…?」 생각, 뜻을 본 뒤엔 만세 (scripts/widget-clawd.py think · cheer)
+            boolean revealed = WidgetData.prefs(c).getBoolean("revealed", false);
+            WidgetData.show(v, R.id.w_cl_think, !revealed);
+            WidgetData.show(v, R.id.w_cl_cheer, revealed);
+        }
         if (var == M || var == L) {
             WidgetData.bindCharacter(v, d);
             v.setTextViewText(R.id.w_streak, WidgetData.streakText(d, false));
