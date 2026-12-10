@@ -1,10 +1,10 @@
 import 'fake-indexeddb/auto'
 import { beforeEach, describe, expect, it } from 'vitest'
-import { db } from '@/db/db'
+import { db, getKV } from '@/db/db'
 import { word } from '@/srs/testkit'
-import type { Level, Word } from '@/data/types'
+import type { Level, PlacementResult, Word } from '@/data/types'
 import type { MeaningCheckResult } from './MeaningCheck'
-import { MEANING_CHECK_MIN, scorePlacement, type YesNoAnswer } from './yesno'
+import { fastAllowed, MEANING_CHECK_MIN, monotoneLevels, revertLow, scorePlacement, type YesNoAnswer } from './yesno'
 
 /* 어휘량 재기 점수 (12/10 F7): 뜻 확인 한두 개로 모든 수준이 깎이지 않게 · 중간에 저장한 재기로는 빠른 거르기를 되돌리지 않게 */
 
@@ -53,10 +53,45 @@ describe('scorePlacement — 중간에 저장한 재기', () => {
     expect((await db.batches.get('fb-1-A1'))?.state).toBe('applied')
     expect((await db.words.get('bulkA1w0#n'))?.status).toBe('known')
   })
-  it('끝까지 한 재기면 예전처럼 되돌린다', async () => {
+  it('끝까지 한 재기도 저절로 되돌리지 않고 묻는다 — 「다시 거르기」를 누르면 그 수준만 되돌린다 (12/10 결정 ⑤)', async () => {
     await applied()
     const r = await scorePlacement(answers({ A1: 6 }))
-    expect(r.reverted?.[0]).toMatchObject({ level: 'A1', words: 3 })
+    expect(r.reverted).toBeUndefined()
+    expect(r.lowBatches).toEqual([{ level: 'A1', words: 3, rate: r.levels.A1 }])
+    expect((await db.batches.get('fb-1-A1'))?.state).toBe('applied')
+    const rv = await revertLow(r, ['A1'])
+    expect(rv[0]).toMatchObject({ level: 'A1', words: 3 })
     expect((await db.batches.get('fb-1-A1'))?.state).toBe('reverted')
+    const saved = (await getKV<PlacementResult[]>('placements', [])).at(-1)!
+    expect(saved.reverted?.[0]).toMatchObject({ level: 'A1', words: 3 })
+    expect(saved.lowBatches).toEqual([])
+  })
+})
+
+describe('scorePlacement — 시작 수준·범위·문항 (12/10 R5)', () => {
+  it('수준값을 단조로 다듬어 시작 수준을 정한다', () => {
+    expect(monotoneLevels([0.8, 0.95, 0.7])).toEqual([0.875, 0.875, 0.7])
+    expect(monotoneLevels([0.99, 0.9, 0.6])).toEqual([0.99, 0.9, 0.6])
+  })
+  it('뜻 확인 비율은 전체로 한 번: 한 수준에서 둘 다 틀려도 그 수준만 깎이지 않는다', async () => {
+    const checks = [check(false, 'B1', 0), check(false, 'B1', 1), ...(['A1', 'A2', 'B2', 'C1'] as const).map((lv) => check(true, lv, 1))]
+    const r = await scorePlacement(answers({}), checks)
+    expect(r.levels.B1).toBeCloseTo(r.levels.A1!, 9)
+  })
+  it('문항별 답을 남긴다', async () => {
+    const r = await scorePlacement(answers({ A1: 11 }))
+    expect(r.items).toHaveLength(words.length + 30)
+    expect(r.items!.find((x) => x[0] === 'A1w11#n')).toEqual(['A1w11#n', 0, 900])
+    expect(r.items!.some((x) => x[0].startsWith('~zorbel'))).toBe(true)
+  })
+})
+
+describe('fastAllowed — 통과 못 한 수준은 다음 재기 전까지 막기 (12/10 결정 ④)', () => {
+  it('통과 못 한 기록 뒤의 재기로만 다시 권한다', async () => {
+    await db.batches.put({ id: 'fb-50-A2', at: 50, level: 'A2', source: 'placement', sourceLabel: '어휘량 재기', asked: 20, ok: 18, passed: false, words: 0, state: 'failed' })
+    expect(await fastAllowed('A2', { kind: 'placement', label: '', at: 40 })).toBe(false)
+    expect(await fastAllowed('A2', { kind: 'scores', label: '' })).toBe(false)
+    expect(await fastAllowed('A2', { kind: 'placement', label: '', at: 60 })).toBe(true)
+    expect(await fastAllowed('B1', { kind: 'placement', label: '', at: 40 })).toBe(true)
   })
 })

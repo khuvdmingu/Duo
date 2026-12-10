@@ -351,4 +351,10 @@ export interface PlacementResult {
   meaningCheck?: { asked: number; correct: number }
   /** 중간에 저장하고 나간 재기 (이걸로는 빠른 거르기를 되돌리지 않는다, 12/10) */
   partial?: boolean
+  /** 12/10 결정 ⑤: 이번 재기에서 낮게 나온 수준의 한꺼번에 뺀 단어 (확인 전 수) — 결과 화면이 되돌릴지 묻는다 */
+  lowBatches?: { level: Level; words: number; rate: number }[]
+  /** 추정 어휘량의 95% 범위 ± (12/10 R5) */
+  estimatedRange?: number
+  /** 문항별 답 [단어 id(가짜는 ~글자), 안다 1/0, ms] (12/10 R5) */
+  items?: [string, 0 | 1, number][]
 }

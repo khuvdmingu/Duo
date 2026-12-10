@@ -73,13 +73,26 @@ export async function buildPlacement(): Promise<YesNoItem[]> {
 export const MEANING_CHECK_MIN = 5
 
 /**
- * 뜻 확인 비율: 안다고 한 단어 중 뜻까지 맞힌 비율. 수준마다 2개 넘게 물었으면 그 수준 비율, 아니면 전체 비율.
- * 표본이 작아 한두 개에 크게 흔들리지 않게 조금 누그러뜨린다 ((맞힘+1)/(물음+1.2))
+ * 뜻 확인 비율: 안다고 한 단어 중 뜻까지 맞힌 비율 — 전체 10개로 한 번만 낸다 (12/10 결정 ⑤: 예전엔 수준마다 2~3개라
+ * 한 문제 틀리면 그 수준만 0.625 배가 되어 빠른 거르기가 되돌려지곤 했다). 조금 누그러뜨린다 ((맞힘+1)/(물음+1.2))
  */
-function meaningRate(checks: MeaningCheckResult[], lv?: Level): number {
-  const pick = (xs: MeaningCheckResult[]) => (xs.length ? Math.min(1, (xs.filter((c) => c.ok).length + 1) / (xs.length + 1.2)) : 1)
-  const mine = checks.filter((c) => c.level === lv)
-  return mine.length >= 2 ? pick(mine) : pick(checks)
+function meaningRate(checks: MeaningCheckResult[]): number {
+  return checks.length ? Math.min(1, (checks.filter((c) => c.ok).length + 1) / (checks.length + 1.2)) : 1
+}
+
+/** 수준값을 쉬운 수준부터 내려가게(단조) 다듬는다 — 시작 수준을 정할 때만 (12/10 R5: A1 0.80 · A2 0.95 면 둘을 평균해 0.875) */
+export function monotoneLevels(xs: number[]): number[] {
+  // 위반 이웃 묶기 (pool adjacent violators), 쉬운 쪽이 더 높거나 같아야 한다
+  const blocks: { sum: number; n: number }[] = []
+  for (const x of xs) {
+    blocks.push({ sum: x, n: 1 })
+    while (blocks.length > 1 && blocks[blocks.length - 2].sum / blocks[blocks.length - 2].n < blocks[blocks.length - 1].sum / blocks[blocks.length - 1].n) {
+      const b = blocks.pop()!
+      blocks[blocks.length - 1].sum += b.sum
+      blocks[blocks.length - 1].n += b.n
+    }
+  }
+  return blocks.flatMap((b) => Array(b.n).fill(b.sum / b.n))
 }
 
 /** partial: 중간에 저장하고 나간 재기 — 표본이 적어 흔들리니 지난 빠른 거르기를 저절로 되돌리지 않는다 (12/10 F7) */
@@ -90,18 +103,25 @@ export async function scorePlacement(answers: YesNoAnswer[], checks: MeaningChec
     const real = answers.filter((a) => a.item.real && a.item.word?.level === lv)
     if (!real.length) continue
     // 알아보기(안다) 비율에 뜻 확인 비율을 곱한다 — 「본 적은 있는데 뜻은 모름」을 빼려고
-    levels[lv] = xlexRate(real.filter((a) => a.yes).length / real.length, f) * (checks.length >= MEANING_CHECK_MIN ? meaningRate(checks, lv) : 1)
+    levels[lv] = xlexRate(real.filter((a) => a.yes).length / real.length, f) * (checks.length >= MEANING_CHECK_MIN ? meaningRate(checks) : 1)
   }
   const present = LEVELS.filter((l) => levels[l] !== undefined)
-  const startLevel = present.find((l) => (levels[l] ?? 0) < 0.85) ?? present[present.length - 1] ?? 'B2'
+  const smooth = monotoneLevels(present.map((l) => levels[l] ?? 0))
+  const startLevel = present.find((_, i) => smooth[i] < 0.85) ?? present[present.length - 1] ?? 'B2'
 
-  // 어휘량 추정은 Oxford 목록이 들어온 뒤에만 의미가 있다
+  // 어휘량 추정은 Oxford 목록이 들어온 뒤에만 의미가 있다. ± 범위: 수준마다 표본 n개의 이항 표준오차 × 그 수준 단어 수 (95%)
   const oxford = await db.words.where('source').equals('oxford').toArray()
   let estimatedWords: number | null = null
+  let estimatedRange: number | undefined
   if (oxford.length >= 1000) {
-    estimatedWords = Math.round(
-      present.reduce((sum, l) => sum + (levels[l] ?? 0) * oxford.filter((w) => w.level === l).length, 0),
-    )
+    const size = (l: Level) => oxford.filter((w) => w.level === l).length
+    estimatedWords = Math.round(present.reduce((sum, l) => sum + (levels[l] ?? 0) * size(l), 0))
+    const v = present.reduce((sum, l) => {
+      const n = answers.filter((a) => a.item.real && a.item.word?.level === l).length
+      const p = Math.min(1, Math.max(0, levels[l] ?? 0))
+      return sum + (n ? (size(l) ** 2 * p * (1 - p)) / n : 0)
+    }, 0)
+    estimatedRange = Math.round((1.96 * Math.sqrt(v)) / 10) * 10
   }
   const result: PlacementResult = {
     at: Date.now(),
@@ -109,13 +129,17 @@ export async function scorePlacement(answers: YesNoAnswer[], checks: MeaningChec
     falseAlarm: f,
     startLevel,
     estimatedWords,
+    ...(estimatedRange !== undefined ? { estimatedRange } : {}),
     ...(checks.length >= MEANING_CHECK_MIN ? { meaningCheck: { asked: checks.length, correct: checks.filter((c) => c.ok).length } } : {}),
     ...(opts.partial ? { partial: true } : {}),
+    // 문항별 답 (12/10 R5): [단어 id(가짜 단어는 글자), 안다, 걸린 ms] — 빈도로 난이도를 맞출 때 가장 깨끗한 자료
+    items: answers.map((a) => [a.item.word?.id ?? `~${a.item.text}`, a.yes ? 1 : 0, Math.round(a.ms)] as [string, 0 | 1, number]),
   }
-  // 지난 빠른 거르기와 견주기: 이번에 수준이 낮아졌으면 그때 한꺼번에 뺀(아직 확인 안 한) 단어를 다시 거르기로 (12/8)
+  // 지난 빠른 거르기와 견주기: 이번에 수준이 낮아졌으면 그때 한꺼번에 뺀(아직 확인 안 한) 단어를 다시 거를지 묻는다
+  // (12/10 결정 ⑤: 예전엔 저절로 되돌렸다 — 다 아는 수준도 재기 한 번에 열에 하나꼴로 75% 밑으로 나온다). 결과 화면이 revertLow 로 되돌린다
   if (!opts.partial) {
-    const reverted = await reconcileBatches(result)
-    if (reverted.length) result.reverted = reverted
+    const low = await lowBatches(result)
+    if (low.length) result.lowBatches = low
   }
   const history = await getKV<PlacementResult[]>('placements', [])
   await setKV('placements', [...history, result])
@@ -314,12 +338,12 @@ async function revertWords(match: (w: Word) => boolean): Promise<number> {
  * 어휘량 재기마다: 적용 중인 기록의 수준이 이번 재기에서 REVERT_BELOW 아래로 내려갔으면 그 기록을 되돌린다.
  * (확인 카드로 이미 맞힌 단어는 그대로 아는 단어)
  */
-export async function reconcileBatches(p: PlacementResult): Promise<{ level: Level; words: number; rate: number }[]> {
+export async function reconcileBatches(p: PlacementResult, only?: Level[]): Promise<{ level: Level; words: number; rate: number }[]> {
   const applied = await db.batches.where('state').equals('applied').toArray()
   const out: { level: Level; words: number; rate: number }[] = []
   for (const b of applied) {
     const rate = p.levels[b.level]
-    if (rate === undefined || rate >= REVERT_BELOW) continue
+    if (rate === undefined || rate >= REVERT_BELOW || (only && !only.includes(b.level))) continue
     const n = await revertBatch(b.id, 'placement')
     const prev = out.find((x) => x.level === b.level)
     if (prev) prev.words += n
@@ -328,7 +352,7 @@ export async function reconcileBatches(p: PlacementResult): Promise<{ level: Lev
   // 12/8 전 기록(표시만 true)도 그 수준이면 같이
   for (const lv of LEVELS) {
     const rate = p.levels[lv]
-    if (rate === undefined || rate >= REVERT_BELOW) continue
+    if (rate === undefined || rate >= REVERT_BELOW || (only && !only.includes(lv))) continue
     const n = await revertWords((w) => w.level === lv && w.screened?.bulk === true)
     if (!n) continue
     const prev = out.find((x) => x.level === lv)
@@ -339,11 +363,43 @@ export async function reconcileBatches(p: PlacementResult): Promise<{ level: Lev
 }
 
 /**
+ * 이번 재기에서 낮게 나온 수준의 적용 중인 빠른 거르기 (되돌리지 않고 센다, 12/10 결정 ⑤): 수준 · 아직 확인 안 한 단어 수 · 이번 재기 값
+ */
+export async function lowBatches(p: PlacementResult): Promise<{ level: Level; words: number; rate: number }[]> {
+  const out: { level: Level; words: number; rate: number }[] = []
+  const applied = await db.batches.where('state').equals('applied').toArray()
+  const lowLv = LEVELS.filter((lv) => p.levels[lv] !== undefined && p.levels[lv]! < REVERT_BELOW)
+  if (!lowLv.length) return out
+  const ids = new Set(applied.filter((b) => lowLv.includes(b.level)).map((b) => b.id))
+  const ws = await db.words.where('status').equals('known').toArray()
+  for (const lv of lowLv) {
+    const n = ws.filter((w) => w.level === lv && !w.decision?.check && (w.screened?.bulk === true || (typeof w.screened?.bulk === 'string' && ids.has(w.screened.bulk)))).length
+    if (n) out.push({ level: lv, words: n, rate: p.levels[lv]! })
+  }
+  return out
+}
+
+/** 결과 화면에서 「다시 거르기」를 눌렀을 때: 고른 수준만 되돌리고 남긴 재기 기록에도 적는다 (12/10 결정 ⑤) */
+export async function revertLow(p: PlacementResult, levels: Level[]): Promise<{ level: Level; words: number; rate: number }[]> {
+  const reverted = await reconcileBatches(p, levels)
+  const history = await getKV<PlacementResult[]>('placements', [])
+  const i = history.findIndex((x) => x.at === p.at)
+  if (i >= 0) {
+    history[i] = { ...history[i], reverted: [...(history[i].reverted ?? []), ...reverted], lowBatches: (history[i].lowBatches ?? []).filter((x) => !levels.includes(x.level)) }
+    await setKV('placements', history)
+  }
+  return reverted
+}
+
+/**
  * 이 수준에 빠른 거르기를 권해도 되나: 되돌린 기록이 있으면, 그 뒤에 잰 어휘량 재기로만 다시 권한다
  * (같은 근거로 같은 일을 되풀이하지 않게)
  */
 export async function fastAllowed(level: Level, src: FastSource): Promise<boolean> {
-  const reverted = (await db.batches.where('level').equals(level).toArray()).filter((b) => b.state === 'reverted')
+  // 12/10 결정 ④: 통과 못 한 기록(failed)도 되돌린 기록처럼 막는다 — 다시 해 보기를 거듭하면 통과 확률이 쌓였다 (90% 아는 수준 세 번 안에 80%)
+  const reverted = (await db.batches.where('level').equals(level).toArray())
+    .filter((b) => b.state === 'reverted' || b.state === 'failed')
+    .map((b) => (b.state === 'failed' ? { ...b, revertedAt: b.at } : b))
   const legacy = (await getKV<(Level | { level: Level; at: number })[]>('fastReopened', [])).map((x) => (typeof x === 'string' ? { level: x, at: 0 } : x)).filter((x) => x.level === level)
   const last = Math.max(0, ...reverted.map((b) => b.revertedAt ?? 0), ...legacy.map((x) => x.at))
   if (!reverted.length && !legacy.length) return true
