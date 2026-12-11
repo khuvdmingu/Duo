@@ -4,7 +4,6 @@ import { Lightbulb, Volume2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { TopBar } from '@/components/TopBar'
 import { LeaveSheet, useBackGuard } from '@/components/LeaveSheet'
-import { Emoji } from '@/components/Emoji'
 import { lines } from '@/components/Lines'
 import { db } from '@/db/db'
 import type { Word } from '@/data/types'
@@ -449,7 +448,7 @@ function EndView({ done, startLv, end, onAgain, onExit }: { done: Done[]; startL
       <TopBar title="문장 만들기" onBack={onExit} />
       <div className="flex flex-1 flex-col gap-5 px-4 pt-6 pb-4 break-keep">
         <div className="flex items-center gap-3">
-          <Emoji name={right >= first.length * 0.8 ? 'trophy' : 'memo'} className="size-16" />
+          <SceneArt name={right >= first.length * 0.8 ? 'perfect' : 'done'} className="h-16 w-20 max-w-none shrink-0 rounded-md" />
           <p className="text-2xl font-bold">
             {first.length}문항 중 {right}문항 맞았어요
           </p>
