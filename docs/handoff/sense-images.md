@@ -70,3 +70,12 @@ node scripts/images/run.mjs --senses --dry                                     #
 
 - 아직 안 넣은 것: `welcome`(처음 켤 때 — 온보딩이 fun-ux 쪽이라 그쪽과 맞춰서), `backup`(백업 저장 뒤), `night`(밤 공부).
 - 그림을 못 불러오면 자리만 비운다(글은 그대로).
+
+---
+
+# 지문 머리 그림 40장 (같은 브랜치, 12/12)
+
+- 재미있는 지문 40편마다 한 장(단어 그림과 같은 밤 팔레트, 글자 없음). 장면은 `work/duo-assets/reading-2026-12-12/scenes.tsv`, 판·칸 원본도 그 폴더.
+- `public/img/reading/<지문 id>.webp` (640×480). 앱은 `src/data/readingArt.ts` 의 id 목록으로 있는지 안다.
+- 넣은 곳: 지문 목록 왼쪽 작은 그림(64×48), 지문을 열면 제목 위에 큰 그림(16:9 로 잘라 보임).
+- 새 지문을 더하면: scenes.tsv 에 `id|장면` 줄 → 코덱스(`scripts/images/codex-sheets.sh`, 4개씩 2×2 판) → `cut_grid.py` 로 잘라 640×480 webp → `readingArt.ts` 에 id.
