@@ -1,0 +1,389 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Duo 앱 지도</title>
+<style>
+:root{
+  --bg:#f6f5f2; --card:#ffffff; --ink:#1c1c1e; --ink2:#5b5b60; --line:#d9d6cf; --soft:#eeece7; --hub:#1c1c1e;
+  --new:#1f7a4d; --chg:#2f6fb3; --stale:#c2410c; --same:#b9b4a9; --acc:#6b5bd2;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){ --bg:#141416; --card:#1e1e21; --ink:#ececef; --ink2:#a3a3aa; --line:#3a3a40; --soft:#26262a; --hub:#ececef;
+    --new:#3fae78; --chg:#5d9be0; --stale:#f0773e; --same:#5a5a60; --acc:#9d8fff; }
+}
+:root[data-theme="dark"]{ --bg:#141416; --card:#1e1e21; --ink:#ececef; --ink2:#a3a3aa; --line:#3a3a40; --soft:#26262a; --hub:#ececef;
+  --new:#3fae78; --chg:#5d9be0; --stale:#f0773e; --same:#5a5a60; --acc:#9d8fff; }
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.55 "Pretendard","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;word-break:keep-all}
+a{color:inherit}
+.wrap{max-width:1280px;margin:0 auto;padding:32px 16px 240px}
+h1{font-size:24px;margin:0 0 4px}
+h2{font-size:18px;margin:48px 0 4px;scroll-margin-top:56px}
+h2 small{font-weight:400;color:var(--ink2);font-size:13px;margin-left:8px}
+.sub{color:var(--ink2);margin:0 0 16px}
+.mono{font-family:ui-monospace,"Cascadia Mono",Consolas,monospace;font-size:12px;word-break:break-all}
+nav.toc{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 16px;position:sticky;top:0;z-index:6;background:var(--bg);padding:8px 0}
+nav.toc a{font-size:13px;text-decoration:none;padding:4px 12px;border-radius:999px;background:var(--card);border:1px solid var(--line)}
+.stats{display:grid;grid-template-columns:repeat(6,1fr);gap:12px}
+.st{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 16px;min-width:0}
+.st b{display:block;font-size:22px;line-height:1.25}
+.st span{color:var(--ink2);font-size:12px}
+/* 한눈에 */
+.lead{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--ink);border-radius:12px;padding:16px 20px;margin-top:12px}
+.lead p{margin:0 0 4px;font-size:15px}
+.lead .goal{color:var(--ink2);font-size:13px;margin:0}
+.how{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:12px}
+.hw{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 16px}
+.hw b{display:block;font-size:13px;margin-bottom:4px}
+.hw span{font-size:13px;color:var(--ink2)}
+/* 소식 */
+.news{display:flex;flex-direction:column;gap:12px}
+.nd{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 16px}
+.nd h3{margin:0 0 8px;font-size:14px}
+.nd h3 em{font-style:normal;font-weight:400;color:var(--ink2);font-size:12px;margin-left:8px}
+.nd ul{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:4px}
+.nd li{display:flex;gap:8px;align-items:baseline;font-size:13px}
+.k{flex:none;font-size:12px;padding:0 8px;border-radius:999px;background:var(--soft);color:var(--ink2);line-height:20px;white-space:nowrap}
+.k.새{background:var(--new);color:var(--bg)} .k.바뀜{background:var(--chg);color:var(--bg)} .k.숫자,.k.확인{background:var(--stale);color:var(--bg)}
+.nd li.lnk{cursor:pointer} .nd li.lnk:hover span:last-child{text-decoration:underline}
+.more{margin-top:8px;background:none;border:1px solid var(--line);border-radius:999px;padding:4px 12px;color:inherit;font:inherit;font-size:13px;cursor:pointer}
+/* 모듈 지도 */
+.legend{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 12px}
+.lg{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border:1px solid var(--line);border-radius:999px;background:var(--card);cursor:pointer;user-select:none;font-size:13px}
+.lg.off{opacity:.35}
+.dot{width:10px;height:10px;border-radius:50%;flex:none}
+.find{flex:1;min-width:180px;max-width:320px;font:inherit;font-size:13px;padding:4px 12px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
+.ia-scroll{overflow-x:auto;padding-bottom:8px;-webkit-overflow-scrolling:touch}
+.ia{min-width:1720px;padding:0 4px}
+.ia-root{display:flex;justify-content:center}
+.ia-root .node{background:var(--hub);color:var(--bg);border-radius:12px;padding:10px 24px;font-weight:700;text-align:center}
+.ia-root .node small{display:block;font-weight:400;opacity:.75;font-size:12px}
+.ia-stem{width:2px;height:20px;background:var(--line);margin:0 auto}
+.ia-row{display:grid;grid-template-columns:repeat(9,1fr);gap:12px;position:relative;padding-top:20px;align-items:start}
+.ia-row::before{content:"";position:absolute;top:0;left:calc(100%/18);right:calc(100%/18);border-top:2px solid var(--line)}
+.ia-col{position:relative;min-width:0}
+.ia-col::before{content:"";position:absolute;top:-20px;left:50%;height:20px;border-left:2px solid var(--line)}
+.ia-cat{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 10px}
+.ia-cat b{display:flex;gap:6px;align-items:baseline;font-size:14px}
+.ia-cat b em{margin-left:auto;font-style:normal;color:var(--ink2);font-weight:400;font-size:11px;white-space:nowrap}
+.ia-cat p{margin:4px 0 0;font-size:12px;color:var(--ink2);line-height:1.45}
+.tree{list-style:none;margin:0 0 0 12px;padding:0 0 0 12px;border-left:1px solid var(--line)}
+.tree li{position:relative;margin:6px 0}
+.tree li::before{content:"";position:absolute;left:-12px;top:12px;width:10px;border-top:1px solid var(--line)}
+.cl{font-size:12px;font-weight:700;display:flex;align-items:center;gap:6px;padding-top:4px}
+.cl em{font-style:normal;color:var(--ink2);font-weight:400}
+.leaf{display:flex;gap:4px;align-items:center;width:100%;text-align:left;font:inherit;font-size:12px;line-height:1.35;padding:4px 6px 4px 8px;border-radius:6px;border:0;background:var(--soft);color:var(--ink);cursor:pointer;border-left:3px solid var(--c);min-width:0}
+.leaf .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.leaf .ln{margin-left:auto;color:var(--ink2);font-size:10px;flex:none}
+.leaf .fl{color:var(--stale);flex:none}
+.leaf:hover,.leaf.sel{outline:2px solid var(--ink)}
+.hide{display:none!important}
+/* 하루 한 판 */
+.steps{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;counter-reset:s}
+.sp{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 16px;position:relative;min-width:0}
+.sp h3{margin:0 0 6px;font-size:14px;display:flex;gap:8px;align-items:center}
+.sp h3 i{font-style:normal;flex:none;width:24px;height:24px;border-radius:50%;background:var(--ink);color:var(--bg);display:grid;place-items:center;font-size:12px}
+.sp p{margin:0 0 8px;font-size:13px;line-height:1.55}
+.sp .fn{font-size:11px;color:var(--ink2);margin-bottom:4px}
+.chips{display:flex;flex-wrap:wrap;gap:4px}
+.fc{border:1px solid var(--line);background:var(--soft);color:var(--ink);font:inherit;font-size:11px;padding:2px 8px;border-radius:6px;cursor:pointer;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fc:hover{outline:1px solid var(--ink)}
+.sp:not(:nth-child(4n)):not(:last-child)::after{content:"→";position:absolute;right:-11px;top:14px;color:var(--ink2);font-size:13px}
+/* 단어의 길 */
+.svbox{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;overflow-x:auto}
+.svbox svg{display:block;min-width:760px;width:100%;height:auto}
+.sv-node{fill:var(--soft);stroke:var(--line);stroke-width:1.5}
+.sv-node.k{fill:var(--card);stroke:var(--chg)} .sv-node.g{fill:var(--card);stroke:var(--new);stroke-width:2.5} .sv-node.w{stroke:var(--stale);stroke-dasharray:5 4}
+.sv-node.d{fill:none;stroke-dasharray:5 4}
+.sv-t{fill:var(--ink);font-size:15px;font-weight:700}
+.sv-s{fill:var(--ink2);font-size:11px}
+.sv-e{fill:none;stroke:var(--ink2);stroke-width:1.5}
+.sv-e.dash{stroke-dasharray:5 4}
+.sv-l{fill:var(--ink2);font-size:12px;paint-order:stroke;stroke:var(--card);stroke-width:5px;stroke-linejoin:round}
+.sv-arrow{fill:var(--ink2)}
+.cap{color:var(--ink2);font-size:13px;margin:8px 0 0}
+/* 카드 넷 */
+.cards4{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.c4{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 16px;min-width:0}
+.c4 h3{margin:0 0 2px;font-size:15px;display:flex;align-items:baseline;gap:8px}
+.c4 h3 .ret{margin-left:auto;font-size:20px;color:var(--acc)}
+.c4 .kk{font-size:11px;color:var(--ink2);margin-bottom:8px}
+.c4 dl{margin:0;display:grid;grid-template-columns:40px 1fr;gap:4px 8px;font-size:13px}
+.c4 dt{color:var(--ink2)} .c4 dd{margin:0}
+.why{background:var(--soft);border-radius:8px;padding:8px 12px;font-size:13px;margin-top:12px}
+/* 나를 재는 계산 */
+.meas{display:grid;grid-template-columns:repeat(auto-fill,minmax(232px,1fr));gap:12px}
+.ms{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 16px;min-width:0;display:flex;flex-direction:column;gap:6px}
+.ms h3{margin:0;font-size:14px}
+.ms .f{font-family:ui-monospace,"Cascadia Mono",Consolas,monospace;font-size:12px;background:var(--soft);border-radius:6px;padding:4px 8px}
+.ms p{margin:0;font-size:13px}
+/* 데이터 흐름 */
+.flow{display:grid;grid-template-columns:repeat(8,1fr);gap:12px 20px}
+.fb{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 12px;display:flex;flex-direction:column;gap:2px;position:relative;min-width:0}
+.fb b{font-size:13px} .fb .s{font-size:11px;color:var(--ink2);word-break:break-all} .fb span:last-child{font-size:12px}
+.fb:not(:last-child)::after{content:"→";position:absolute;right:-16px;top:12px;color:var(--ink2);font-size:13px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px}
+.box{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 16px;min-width:0}
+.box h3{margin:0 0 8px;font-size:14px}
+.box table{width:100%;border-collapse:collapse;font-size:13px}
+.box td{border-top:1px solid var(--line);padding:6px 4px;vertical-align:top}
+.box tr:first-child td{border-top:0}
+.box td:first-child{white-space:nowrap;width:1%;padding-right:12px}
+.bars{display:flex;flex-direction:column;gap:6px;font-size:12px}
+.br{display:grid;grid-template-columns:104px 1fr 76px;gap:8px;align-items:center}
+.br .t{height:8px;border-radius:4px;background:var(--soft);overflow:hidden}
+.br .t i{display:block;height:100%;background:var(--acc)}
+.br .n{text-align:right;color:var(--ink2)}
+/* 화면 */
+.scr{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:8px}
+.sc{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 12px;font-size:13px;cursor:pointer;min-width:0}
+.sc:hover{outline:2px solid var(--ink)}
+.sc .id{font-family:ui-monospace,Consolas,monospace;font-size:11px;color:var(--ink2)}
+.sc.home{border:2px solid var(--ink)}
+/* 숫자 */
+.ntab{width:100%;border-collapse:separate;border-spacing:0;background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden;font-size:13px}
+.ntab th,.ntab td{border-bottom:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}
+.ntab tr:last-child td{border-bottom:0}
+.ntab thead th{background:var(--soft);font-size:12px}
+.ntab td.v{font-weight:700;white-space:nowrap}
+.ntab td.bad{color:var(--stale)}
+.ntab td.w{color:var(--ink2)}
+.cl8{display:flex;flex-direction:column;gap:6px}
+.cl8 div{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 12px;font-size:13px;display:flex;gap:8px}
+.cl8 em{font-style:normal;color:var(--ink2);flex:none;width:72px}
+ol.read{margin:0;padding-left:24px;display:flex;flex-direction:column;gap:6px;font-size:13px}
+ol.read .mono{cursor:pointer;text-decoration:underline dotted}
+/* 서랍 */
+.drawer{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);width:min(820px,calc(100% - 32px));max-height:70vh;overflow:auto;background:var(--card);border:1px solid var(--line);border-radius:16px;box-shadow:0 12px 40px rgba(0,0,0,.2);padding:16px 20px;display:none;z-index:20}
+.drawer.on{display:block}
+.drawer .top{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.drawer .tag{font-size:12px;color:var(--bg);padding:2px 8px;border-radius:6px}
+.drawer .x{margin-left:auto;border:0;background:none;color:var(--ink2);font-size:24px;line-height:1;cursor:pointer}
+.drawer h4{margin:8px 0 2px;font-size:17px;word-break:break-all}
+.drawer .say{margin:8px 0;padding:8px 12px;border-left:3px solid var(--ink);background:var(--soft);border-radius:0 8px 8px 0;font-size:14px}
+.drawer .hd{font-size:13px;color:var(--ink2);margin:8px 0}
+.drawer .meta{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:12px;color:var(--ink2)}
+.drawer .warn{color:var(--stale);font-size:13px;margin-top:8px}
+.foot{margin-top:48px;color:var(--ink2);font-size:12px;line-height:1.7}
+@media (max-width:1000px){ .flow{grid-template-columns:repeat(4,1fr)} .flow .fb:nth-child(4n)::after{display:none} .stats{grid-template-columns:repeat(3,1fr)} .how,.cards4{grid-template-columns:repeat(2,1fr)} .steps{grid-template-columns:repeat(2,1fr)} .steps .sp::after{display:none} .two{grid-template-columns:1fr} }
+@media (max-width:560px){ .flow{grid-template-columns:repeat(2,1fr)} .flow .fb:nth-child(2n)::after{display:none} .stats{grid-template-columns:repeat(2,1fr)} .how,.cards4,.steps{grid-template-columns:1fr} h1{font-size:21px} .fb{width:128px} .br{grid-template-columns:88px 1fr 64px} }
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>발목잡히지마 앱 지도</h1>
+<p class="sub" id="sub"></p>
+<nav class="toc">
+  <a href="#s-news">소식</a><a href="#s-mod">모듈 지도</a><a href="#s-day">하루 한 판</a><a href="#s-life">단어의 길</a><a href="#s-cards">카드 넷</a><a href="#s-meas">나를 재는 계산</a><a href="#s-flow">데이터 흐름</a><a href="#s-scr">화면</a><a href="#s-num">핵심 숫자</a><a href="#s-read">읽는 순서</a>
+</nav>
+<div class="stats" id="stats"></div>
+<div class="lead" id="lead"></div>
+<div class="how" id="how"></div>
+
+<h2 id="s-news">소식 <small>지난 판과 달라진 것</small></h2>
+<div class="news" id="news"></div>
+
+<h2 id="s-mod">모듈 지도 <small>앱 → 모듈 9갈래 → 묶음 → 파일</small></h2>
+<p class="sub">파일을 누르면 아래에 쉬운 설명, 코드 머리말, 마지막 커밋이 열립니다. 색 단추로 상태를 숨기거나 보입니다. 오른쪽 숫자는 줄 수.</p>
+<div class="legend" id="legend"></div>
+<div class="ia-scroll"><div class="ia" id="ia"></div></div>
+
+<h2 id="s-day">하루 한 판 <small>홈에서 끝 화면까지 카드가 나오는 길</small></h2>
+<div class="steps" id="steps"></div>
+
+<h2 id="s-life">단어의 길 <small>단어 하나가 갖는 상태</small></h2>
+<div class="svbox" id="life"></div>
+<p class="cap" id="lifeNote"></p>
+
+<h2 id="s-cards">카드 넷 <small>단어 하나에 붙는 카드와 목표 기억률</small></h2>
+<div class="cards4" id="cards4"></div>
+<div class="why" id="cardsWhy"></div>
+
+<h2 id="s-meas">나를 재는 계산 <small>실력·위치·진도·예상·속도</small></h2>
+<div class="meas" id="meas"></div>
+
+<h2 id="s-flow">데이터 흐름 <small>단어 원본에서 내 기록까지</small></h2>
+<div class="flow" id="flow"></div>
+<div class="two">
+  <div class="box"><h3 id="dbH">폰 DB 표</h3><table id="db"></table></div>
+  <div class="box"><h3>단어 원본 칸 채움</h3><div class="bars" id="lex"></div></div>
+</div>
+<div class="box" style="margin-top:12px"><h3>곁가지</h3><table id="side"></table></div>
+
+<h2 id="s-scr">화면 <small>App.tsx 가 고르는 화면</small></h2>
+<div class="scr" id="scr"></div>
+
+<h2 id="s-num">핵심 숫자 <small>지도를 그릴 때 코드에서 바로 읽음</small></h2>
+<div style="overflow-x:auto"><table class="ntab" id="nums"></table></div>
+
+<h2 id="s-cl">앱 업데이트 소식 <small>홈 종 아래 글 (changelog.ts, 최근 8개)</small></h2>
+<div class="cl8" id="cl8"></div>
+
+<h2 id="s-read">읽는 순서 <small>알고리즘을 처음 볼 때</small></h2>
+<ol class="read" id="read"></ol>
+
+<div class="foot" id="foot"></div>
+</div>
+<div class="drawer" id="drawer"></div>
+<script>
+const D = /*DATA*/null;
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const num = (n) => Number(n).toLocaleString('ko-KR');
+const ST = { new: ['새 파일', 'var(--new)'], chg: ['바뀐 파일', 'var(--chg)'], same: ['그대로', 'var(--same)'] };
+const FILES = {};
+D.groups.forEach((g) => g.branches.forEach((b) => b.files.forEach((f) => { FILES[f.p] = { ...f, gname: g.name }; })));
+
+$('sub').textContent = `${D.date} 판 · 브랜치 ${D.branch} · main ${D.main || '?'} · 마지막 커밋 ${D.head.h} (${D.head.d}) ${D.head.s}`;
+const S = D.stats;
+$('stats').innerHTML = [
+  [S.screens, '화면'], [S.files, `파일 · 이번 주 바뀐 ${S.week}`], [num(S.codeLines), '앱 코드 줄 (src)'],
+  [S.testCases, `시험 · 파일 ${S.tests}개`], [num(S.words), '단어 원본 줄'], [S.changelog, '앱 업데이트 소식'],
+].map(([b, t]) => `<div class="st"><b>${b}</b><span>${t}</span></div>`).join('');
+$('lead').innerHTML = `<p>${esc(D.intro.one)}</p><p class="goal">목표: ${esc(D.intro.goal)}</p>`;
+$('how').innerHTML = (D.intro.how || []).map(([b, t]) => `<div class="hw"><b>${esc(b)}</b><span>${esc(t)}</span></div>`).join('');
+
+// 소식
+const newsHtml = (e) => `<div class="nd"><h3>${esc(e.date)}<em>커밋 ${esc(e.head)}</em></h3><ul>${e.items.map((i) =>
+  `<li class="${i.p ? 'lnk' : ''}" ${i.p ? `data-p="${esc(i.p)}"` : ''}><span class="k ${esc(i.k.split(' ')[0])}">${esc(i.k)}</span><span>${esc(i.t)}</span></li>`).join('')}</ul></div>`;
+const NEWS = D.news || [];
+$('news').innerHTML = NEWS.length ? NEWS.slice(0, 3).map(newsHtml).join('') + (NEWS.length > 3 ? `<button class="more" id="moreNews">지난 소식 ${NEWS.length - 3}개 더</button>` : '') : '<p class="sub">아직 없음</p>';
+document.addEventListener('click', (e) => {
+  if (e.target.id === 'moreNews') { $('news').innerHTML = NEWS.map(newsHtml).join(''); return; }
+  const li = e.target.closest('[data-p]');
+  if (li) openFile(li.dataset.p);
+});
+
+// 모듈 지도
+const off = new Set();
+let q = '';
+const stColor = (f) => ST[f.st][1];
+function leaf(f) {
+  return `<li><button class="leaf" data-p="${esc(f.p)}" data-st="${f.st}" data-stale="${f.stale ? 1 : 0}" style="--c:${stColor(f)}" title="${esc(f.p)}">
+    ${f.stale ? '<span class="fl" title="설명 다시 볼 것">⚑</span>' : ''}<span class="nm">${esc(f.name)}</span><span class="ln">${f.lines}</span></button></li>`;
+}
+$('ia').innerHTML = `<div class="ia-root"><div class="node">발목잡히지마 (Duo)<small>React 19 · Dexie · FSRS-7 · Capacitor 안드로이드</small></div></div><div class="ia-stem"></div>
+<div class="ia-row">${D.groups.map((g) => `<div class="ia-col" data-g="${g.key}">
+  <div class="ia-cat"><b>${esc(g.name)}<em>${g.files}개 · ${num(g.lines)}줄</em></b><p>${esc(g.say)}${g.tests ? ` · 시험 파일 ${g.tests}` : ''}${g.key === 'parts' && D.uiParts ? ` · 기본 UI 부품 ${D.uiParts}개는 뺌` : ''}</p></div>
+  <ul class="tree">${g.branches.map((b) => `<li class="br-li"><div class="cl">${esc(b.name)} <em>${b.files.length}</em></div><ul class="tree">${b.files.map(leaf).join('')}</ul></li>`).join('')}</ul>
+</div>`).join('')}</div>`;
+const cnt = { new: 0, chg: 0, same: 0, stale: 0 };
+Object.values(FILES).forEach((f) => { cnt[f.st]++; if (f.stale) cnt.stale++; });
+$('legend').innerHTML = Object.entries(ST).map(([k, [t, c]]) => `<span class="lg" data-k="${k}"><span class="dot" style="background:${c}"></span>${t} ${cnt[k]}</span>`).join('')
+  + `<span class="lg" data-k="stale"><span style="color:var(--stale)">⚑</span>설명 다시 볼 것 ${cnt.stale}</span>`
+  + `<input class="find" id="find" type="search" placeholder="파일·설명 찾기 (예: fsrs, 위젯, 백업)">`;
+function applyFilter() {
+  document.querySelectorAll('.leaf').forEach((el) => {
+    const f = FILES[el.dataset.p];
+    let hide = off.has(f.st);
+    if (off.has('stale') && f.stale) hide = true;
+    if (q) hide = hide || !`${f.p} ${f.say} ${f.head}`.toLowerCase().includes(q);
+    el.parentElement.classList.toggle('hide', hide);
+  });
+  document.querySelectorAll('.br-li').forEach((li) => li.classList.toggle('hide', !li.querySelector('li:not(.hide)')));
+}
+$('legend').addEventListener('click', (e) => {
+  const lg = e.target.closest('.lg'); if (!lg) return;
+  const k = lg.dataset.k; off.has(k) ? off.delete(k) : off.add(k); lg.classList.toggle('off'); applyFilter();
+});
+$('find').addEventListener('input', (e) => { q = e.target.value.trim().toLowerCase(); applyFilter(); });
+
+// 서랍
+const steps = D.algo.day || [];
+function openFile(p) {
+  const f = FILES[p];
+  document.querySelectorAll('.leaf.sel').forEach((el) => el.classList.remove('sel'));
+  const el = document.querySelector(`.leaf[data-p="${CSS.escape(p)}"]`);
+  if (el) el.classList.add('sel');
+  if (!f) {
+    $('drawer').innerHTML = `<div class="top"><span class="mono">${esc(p)}</span><button class="x" aria-label="닫기">×</button></div><p class="hd">지도에 없는 파일(문서·데이터·생성 파일)입니다.</p>`;
+    $('drawer').classList.add('on'); return;
+  }
+  const inSteps = steps.map((s, i) => (s.files || []).includes(p) ? `${i + 1}. ${s.t}` : '').filter(Boolean);
+  $('drawer').innerHTML = `<div class="top"><span class="tag" style="background:${stColor(f)}">${ST[f.st][0]}</span><span class="k">${esc(f.gname)} · ${esc(f.bn)}</span><button class="x" aria-label="닫기">×</button></div>
+    <h4>${esc(f.name)}</h4><div class="mono">${esc(f.p)}</div>
+    ${f.say ? `<div class="say">${esc(f.say)}</div>` : ''}
+    ${f.head ? `<p class="hd"><b>코드 머리말</b> · ${esc(f.head)}</p>` : ''}
+    ${!f.say && !f.head ? '<p class="warn">설명이 아직 없습니다 (notes.json files 에 적기).</p>' : ''}
+    ${f.stale ? '<p class="warn">⚑ 설명을 쓴 뒤 코드가 바뀌었습니다. 설명이 아직 맞는지 볼 것.</p>' : ''}
+    ${inSteps.length ? `<p class="hd"><b>하루 한 판</b> · ${esc(inSteps.join(' / '))}</p>` : ''}
+    <div class="meta"><span>${num(f.lines)}줄</span><span>마지막 커밋 ${esc(f.last.d)} <span class="mono">${esc(f.last.h)}</span> ${esc(f.last.s)}</span>${f.week ? `<span>최근 7일 커밋 ${f.week}개</span>` : ''}</div>`;
+  $('drawer').classList.add('on');
+}
+$('drawer').addEventListener('click', (e) => { if (e.target.closest('.x')) { $('drawer').classList.remove('on'); document.querySelectorAll('.leaf.sel').forEach((el) => el.classList.remove('sel')); } });
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') $('drawer').classList.remove('on'); });
+const chip = (p) => `<button class="fc" data-p="${esc(p)}" title="${esc(p)}">${esc(p.split('/').pop())}</button>`;
+
+// 하루 한 판
+$('steps').innerHTML = steps.map((s, i) => `<div class="sp"><h3><i>${i + 1}</i>${esc(s.t)}</h3><p>${esc(s.say)}</p>
+  ${s.fn ? `<div class="fn mono">${esc(s.fn)}</div>` : ''}<div class="chips">${(s.files || []).map(chip).join('')}</div></div>`).join('');
+
+// 단어의 길 (SVG)
+const L = D.algo.life || {};
+const node = (x, y, w, t, s, cls) => `<rect class="sv-node ${cls || ''}" x="${x}" y="${y}" width="${w}" height="58" rx="12"/>
+  <text class="sv-t" x="${x + w / 2}" y="${y + 26}" text-anchor="middle">${esc(t)}</text><text class="sv-s" x="${x + w / 2}" y="${y + 45}" text-anchor="middle">${esc(s)}</text>`;
+const lab = (x, y, t, anchor) => `<text class="sv-l" x="${x}" y="${y}" text-anchor="${anchor || 'middle'}">${esc(t)}</text>`;
+$('life').innerHTML = `<svg viewBox="0 0 1000 440" role="img" aria-label="단어 상태가 바뀌는 길">
+<defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="sv-arrow" d="M0,0 L10,5 L0,10 z"/></marker></defs>
+<path class="sv-e" d="M170,186 C230,150 240,76 298,72" marker-end="url(#ar)"/>
+<path class="sv-e" d="M170,216 C230,250 240,318 298,322" marker-end="url(#ar)"/>
+<path class="sv-e" d="M482,70 L618,70" marker-end="url(#ar)"/>
+<path class="sv-e" d="M660,40 C640,-4 760,-4 740,40" marker-end="url(#ar)"/>
+<path class="sv-e" d="M392,100 L392,290" marker-end="url(#ar)"/>
+<path class="sv-e dash" d="M640,100 C600,200 520,250 484,294" marker-end="url(#ar)"/>
+<path class="sv-e" d="M482,320 L618,320" marker-end="url(#ar)"/>
+<path class="sv-e dash" d="M700,352 C690,400 530,400 484,342" marker-end="url(#ar)"/>
+<path class="sv-e dash" d="M392,350 L392,374"/>
+${node(20, 172, 150, L.new, 'status new')}
+${node(300, 42, 182, L.known0, 'known · 확인 카드 대기', 'k')}
+${node(620, 42, 160, L.known, 'known · 확인 통과', 'g')}
+${node(300, 292, 182, L.learning, 'learning', '')}
+${node(620, 292, 160, L.mastered, 'learning · 안정도 높음', 'g')}
+${node(300, 376, 182, L.leech, '표시 · 빈칸·듣기 쉼', 'w')}
+${node(830, 172, 150, L.suspended, 'suspended', 'd')}
+${lab(200, 120, L.e_know)}${lab(200, 290, L.e_learn)}${lab(550, 62, L.e_ok)}${lab(700, 12, L.e_grad)}
+${lab(402, 196, L.e_fail, 'start')}${lab(586, 214, '다시 확인에서 틀림')}${lab(550, 312, L.e_master)}${lab(600, 412, '잊으면 다시')}${lab(404, 368, L.e_leech, 'start')}
+<text class="sv-l" x="905" y="252" text-anchor="middle">${esc(L.e_susp || '').split(' · ')[0]}</text><text class="sv-l" x="905" y="270" text-anchor="middle">${esc(L.e_susp || '').split(' · ').slice(1).join(' · ')}</text>
+</svg>`;
+$('lifeNote').textContent = L.note || '';
+
+// 카드 넷
+$('cards4').innerHTML = (D.algo.cards || []).map((c) => `<div class="c4"><h3>${esc(c.name)}<span class="ret">${esc(c.ret)}</span></h3><div class="kk mono">skill: ${esc(c.k)} · 목표 기억률</div>
+  <dl><dt>묻기</dt><dd>${esc(c.ask)}</dd><dt>열림</dt><dd>${esc(c.open)}</dd></dl></div>`).join('');
+$('cardsWhy').textContent = D.algo.cards_why || '';
+
+// 나를 재는 계산
+$('meas').innerHTML = (D.algo.measure || []).map((m) => `<div class="ms"><h3>${esc(m.t)}</h3><div class="f">${esc(m.f)}</div><p>${esc(m.say)}</p><div class="chips">${(m.files || []).map(chip).join('')}</div></div>`).join('');
+
+// 데이터 흐름
+$('flow').innerHTML = (D.algo.flow || []).map((b) => `<div class="fb"><b>${esc(b.t)}</b><span class="s">${esc(b.s)}</span><span>${esc(b.say)}</span></div>`).join('');
+$('dbH').textContent = `폰 DB 표 · Dexie 판 ${D.stats.dbVer}`;
+const DBN = D.algo.db || {};
+$('db').innerHTML = [...Object.keys(DBN).filter((t) => D.db.includes(t)), ...D.db.filter((t) => !(t in DBN))].map((t) => `<tr><td class="mono">${esc(t)}</td><td>${esc(DBN[t] || '설명 없음 — notes.json algo.db')}</td></tr>`).join('');
+const X = D.lex, LX = [['ko', '한글 뜻'], ['ex', '예문'], ['img', '그림'], ['hook', '외우는 고리'], ['definition', '영영 풀이'], ['collocations', '자주 붙는 말'], ['motion', '그림 움직임'], ['etymology', '어원'], ['loan', '외래어 표시'], ['story', '두 컷 이야기']];
+$('lex').innerHTML = `<div class="br"><span>단어 원본</span><span></span><span class="n">${num(X.total)}줄</span></div>` + LX.map(([k, t]) =>
+  `<div class="br"><span>${t}</span><span class="t"><i style="width:${X.total ? (X[k] / X.total * 100).toFixed(1) : 0}%"></i></span><span class="n">${num(X[k])}</span></div>`).join('');
+$('side').innerHTML = (D.algo.side || []).map(([a, b]) => `<tr><td>${esc(a)}</td><td>${esc(b)}</td></tr>`).join('');
+
+// 화면
+$('scr').innerHTML = D.screens.map((s) => `<div class="sc ${s.id === 'home' ? 'home' : ''}" data-p="${esc(s.file)}"><div class="id">${esc(s.id)}${s.comp ? ' · ' + esc(s.comp) : ''}</div>${esc(s.say || '설명 없음 — notes.json screens')}</div>`).join('');
+
+// 핵심 숫자
+$('nums').innerHTML = `<thead><tr><th>무엇</th><th>값</th><th>쉬운 뜻</th><th>코드</th></tr></thead><tbody>${D.nums.map((n) =>
+  `<tr><td>${esc(n.name)}</td><td class="v ${n.v == null ? 'bad' : ''}">${n.v == null ? '못 읽음' : esc(n.v)}</td><td class="w">${esc(n.say)}</td><td class="mono">${esc(n.where)}</td></tr>`).join('')}</tbody>`;
+
+// 업데이트 소식
+$('cl8').innerHTML = D.changelog.map((c) => `<div><em>${esc(c.date)}</em><span>${esc(c.title)}</span></div>`).join('');
+
+// 읽는 순서
+$('read').innerHTML = (D.read || []).map(([p, w]) => `<li><span class="mono" data-p="${esc(p)}">${esc(p)}</span> — ${esc(w)}</li>`).join('');
+
+$('foot').innerHTML = `다시 그리기: <span class="mono">python docs/map/build_map.py</span> (바뀐 게 없으면 건너뜀, <span class="mono">--force</span> 로 강제).
+쉬운 설명은 <span class="mono">docs/map/notes.json</span>, 숫자는 코드에서 바로 읽음(build_map.py NUMS).
+설명을 확인했으면 <span class="mono">--touch &lt;경로&gt;</span>. 판마다 <span class="mono">duo-map-YYYYMMDD.html</span> 로 남고 지난 판은 지우지 않음.
+${D.stale.length ? `<br>설명 다시 볼 파일 ${D.stale.length}개.` : ''}${D.nosay.length ? ` 설명 없는 파일 ${D.nosay.length}개.` : ''}`;
+</script>
+</body>
+</html>

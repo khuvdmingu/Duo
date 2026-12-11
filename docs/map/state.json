@@ -1,0 +1,755 @@
+{
+"date": "2026-12-11",
+"head": "6e770f7b",
+"files": {
+".github/workflows/android.yml": {
+"lines": 91,
+"h": "1f65a1aa"
+},
+".github/workflows/pages.yml": {
+"lines": 56,
+"h": "947ab6a9"
+},
+"android/app/src/main/java/io/github/khuvdmingu/duo/AudioPackPlugin.java": {
+"lines": 205,
+"h": "947ab6a9"
+},
+"android/app/src/main/java/io/github/khuvdmingu/duo/DuoWidgetBig.java": {
+"lines": 60,
+"h": "0ecf926e"
+},
+"android/app/src/main/java/io/github/khuvdmingu/duo/DuoWidgetDday.java": {
+"lines": 49,
+"h": "50611300"
+},
+"android/app/src/main/java/io/github/khuvdmingu/duo/DuoWidgetFriend.java": {
+"lines": 54,
+"h": "0ecf926e"
+},
+"android/app/src/main/java/io/github/khuvdmingu/duo/DuoWidgetListen.java": {
+"lines": 167,
+"h": "6b774007"
+},
+"android/app/src/main/java/io/github/khuvdmingu/duo/DuoWidgetPoster.java": {
+"lines": 72,
+"h": "c9bb77eb"
+},
+"android/app/src/main/java/io/github/khuvdmingu/duo/DuoWidgetQuiz.java": {
+"lines": 163,
+"h": "0ecf926e"
+},
+"android/app/src/main/java/io/github/khuvdmingu/duo/DuoWidgetRank.java": {
+"lines": 69,
+"h": "50611300"
+},
+"android/app/src/main/java/io/github/khuvdmingu/duo/DuoWidgetRoutine.java": {
+"lines": 48,
+"h": "ecafc878"
+},
+"android/app/src/main/java/io/github/khuvdmingu/duo/DuoWidgetSmall.java": {
+"lines": 65,
+"h": "0ecf926e"
+},
+"android/app/src/main/java/io/github/khuvdmingu/duo/DuoWidgetStreakArt.java": {
+"lines": 43,
+"h": "c9bb77eb"
+},
+"android/app/src/main/java/io/github/khuvdmingu/duo/DuoWidgetToday2.java": {
+"lines": 7,
+"h": "50611300"
+},
+"android/app/src/main/java/io/github/khuvdmingu/duo/DuoWidgetWord.java": {
+"lines": 85,
+"h": "0ecf926e"
+},
+"android/app/src/main/java/io/github/khuvdmingu/duo/DuoWidgetWordSq.java": {
+"lines": 7,
+"h": "50611300"
+},
+"android/app/src/main/java/io/github/khuvdmingu/duo/ListenPlayerPlugin.java": {
+"lines": 150,
+"h": "b6bc8565"
+},
+"android/app/src/main/java/io/github/khuvdmingu/duo/ListenService.java": {
+"lines": 767,
+"h": "74d1bf51"
+},
+"android/app/src/main/java/io/github/khuvdmingu/duo/MainActivity.java": {
+"lines": 40,
+"h": "b6bc8565"
+},
+"android/app/src/main/java/io/github/khuvdmingu/duo/WidgetBridgePlugin.java": {
+"lines": 101,
+"h": "7b219c8a"
+},
+"android/app/src/main/java/io/github/khuvdmingu/duo/WidgetData.java": {
+"lines": 547,
+"h": "0ecf926e"
+},
+"data/lexicon/SCHEMA.md": {
+"lines": 135,
+"h": "bec1b4ba"
+},
+"data/lexicon/clusters.json": {
+"lines": 5324,
+"h": "6967330f"
+},
+"data/lexicon/irregular.json": {
+"lines": 69,
+"h": "ba15f447"
+},
+"data/lexicon/motions.json": {
+"lines": 21,
+"h": "c1c6232c"
+},
+"data/lexicon/spelling-variants.json": {
+"lines": 65,
+"h": "dff2fd8b"
+},
+"data/lexicon/tags.json": {
+"lines": 23,
+"h": "c1c6232c"
+},
+"data/lexicon/words.jsonl": {
+"lines": 5332,
+"h": "6e770f7b"
+},
+"scripts/app-icons.py": {
+"lines": 75,
+"h": "6dc3f93d"
+},
+"scripts/audio-index.mjs": {
+"lines": 36,
+"h": "947ab6a9"
+},
+"scripts/audio-pack-manifest.mjs": {
+"lines": 25,
+"h": "947ab6a9"
+},
+"scripts/build-words.mjs": {
+"lines": 305,
+"h": "3d75b732"
+},
+"scripts/clusters-refresh.mjs": {
+"lines": 150,
+"h": "67e160a6"
+},
+"scripts/images/codex-sheets.sh": {
+"lines": 28,
+"h": "9d44726c"
+},
+"scripts/images/contact.py": {
+"lines": 35,
+"h": "9d44726c"
+},
+"scripts/images/cut_grid.py": {
+"lines": 46,
+"h": "9d44726c"
+},
+"scripts/images/run.mjs": {
+"lines": 136,
+"h": "d3a3d23c"
+},
+"scripts/images/story.mjs": {
+"lines": 196,
+"h": "3d75b732"
+},
+"scripts/images/story_contact.py": {
+"lines": 35,
+"h": "3d75b732"
+},
+"scripts/kiwi-acts-import.py": {
+"lines": 182,
+"h": "c16d936d"
+},
+"scripts/lexicon-lib.mjs": {
+"lines": 291,
+"h": "947ab6a9"
+},
+"scripts/lexicon.mjs": {
+"lines": 690,
+"h": "906b0e81"
+},
+"scripts/make-icons.mjs": {
+"lines": 126,
+"h": "839ea6aa"
+},
+"scripts/make-pseudowords.mjs": {
+"lines": 72,
+"h": "df72505b"
+},
+"scripts/migrations/001-initial.mjs": {
+"lines": 122,
+"h": "c1c6232c"
+},
+"scripts/music-cluster.mjs": {
+"lines": 343,
+"h": "ab20e257"
+},
+"scripts/music-lib.mjs": {
+"lines": 65,
+"h": "ab20e257"
+},
+"scripts/music-place.mjs": {
+"lines": 71,
+"h": "ab20e257"
+},
+"scripts/music-split.mjs": {
+"lines": 314,
+"h": "f4b974e7"
+},
+"scripts/nn-gloss.mjs": {
+"lines": 99,
+"h": "6967330f"
+},
+"scripts/parse_oxford.py": {
+"lines": 97,
+"h": "6404a1e1"
+},
+"scripts/pdf-to-text.mjs": {
+"lines": 69,
+"h": "6404a1e1"
+},
+"scripts/plant-preview.mjs": {
+"lines": 10,
+"h": "ff61d08e"
+},
+"scripts/publish_images.py": {
+"lines": 34,
+"h": "00bdc82b"
+},
+"scripts/sim-load.mjs": {
+"lines": 243,
+"h": "ae78a967"
+},
+"scripts/widget-anim.py": {
+"lines": 469,
+"h": "fd6a1d36"
+},
+"scripts/widget-art.py": {
+"lines": 202,
+"h": "579dc8eb"
+},
+"scripts/widget-clawd.py": {
+"lines": 373,
+"h": "0ecf926e"
+},
+"scripts/widget-kiwi-frames.py": {
+"lines": 410,
+"h": "fd6a1d36"
+},
+"scripts/widget-pixel-listen.mjs": {
+"lines": 35,
+"h": "0f0cab90"
+},
+"scripts/widget-preview.html": {
+"lines": 92,
+"h": "0ecf926e"
+},
+"src/App.tsx": {
+"lines": 161,
+"h": "50769c39"
+},
+"src/backup/backup.ts": {
+"lines": 294,
+"h": "3b25fdaf"
+},
+"src/components/BarChart.tsx": {
+"lines": 79,
+"h": "df72505b"
+},
+"src/components/Confetti.tsx": {
+"lines": 49,
+"h": "b02d77f1"
+},
+"src/components/Emoji.tsx": {
+"lines": 31,
+"h": "956fe449"
+},
+"src/components/KiwiStage.tsx": {
+"lines": 855,
+"h": "7eb430ea"
+},
+"src/components/LeaveSheet.tsx": {
+"lines": 96,
+"h": "50769c39"
+},
+"src/components/Lines.tsx": {
+"lines": 16,
+"h": "c16d936d"
+},
+"src/components/StudyBuddy.tsx": {
+"lines": 116,
+"h": "ff61d08e"
+},
+"src/components/SwipeCard.tsx": {
+"lines": 290,
+"h": "52e31ed4"
+},
+"src/components/TopBar.tsx": {
+"lines": 32,
+"h": "956fe449"
+},
+"src/components/clawd.ts": {
+"lines": 824,
+"h": "4e5fc365"
+},
+"src/components/looks.ts": {
+"lines": 74,
+"h": "4e5fc365"
+},
+"src/components/plant.ts": {
+"lines": 452,
+"h": "e868ea89"
+},
+"src/data/changelog.ts": {
+"lines": 636,
+"h": "a74b3a78"
+},
+"src/data/kiwi-acts.json": {
+"lines": 913,
+"h": "e5a29f83"
+},
+"src/data/load.ts": {
+"lines": 296,
+"h": "3d75b732"
+},
+"src/data/quotes.ts": {
+"lines": 236,
+"h": "4de55001"
+},
+"src/data/readings-more-a.ts": {
+"lines": 716,
+"h": "947ab6a9"
+},
+"src/data/readings-more-b.ts": {
+"lines": 718,
+"h": "947ab6a9"
+},
+"src/data/readings-more-c.ts": {
+"lines": 731,
+"h": "b12b2c6e"
+},
+"src/data/readings-more-d.ts": {
+"lines": 714,
+"h": "b12b2c6e"
+},
+"src/data/readings.ts": {
+"lines": 2254,
+"h": "b12b2c6e"
+},
+"src/data/seed.ts": {
+"lines": 134,
+"h": "3497bc75"
+},
+"src/data/types.ts": {
+"lines": 374,
+"h": "3d75b732"
+},
+"src/db/db.ts": {
+"lines": 66,
+"h": "b606b277"
+},
+"src/db/migrate.ts": {
+"lines": 38,
+"h": "b606b277"
+},
+"src/features/add/AddWord.tsx": {
+"lines": 129,
+"h": "dff2fd8b"
+},
+"src/features/check/CheckScreen.tsx": {
+"lines": 825,
+"h": "e8cc9212"
+},
+"src/features/check/MeaningCheck.tsx": {
+"lines": 218,
+"h": "2386502f"
+},
+"src/features/check/ScoreReveal.tsx": {
+"lines": 341,
+"h": "3b25fdaf"
+},
+"src/features/check/scoreFx.ts": {
+"lines": 156,
+"h": "3b25fdaf"
+},
+"src/features/check/yesno.ts": {
+"lines": 496,
+"h": "d11b54c0"
+},
+"src/features/guide/GuideScreen.tsx": {
+"lines": 191,
+"h": "62b3c8de"
+},
+"src/features/home/Home.tsx": {
+"lines": 947,
+"h": "e8cc9212"
+},
+"src/features/home/HomeSheets.tsx": {
+"lines": 129,
+"h": "06744f25"
+},
+"src/features/listen/ListenScreen.tsx": {
+"lines": 783,
+"h": "3d187aae"
+},
+"src/features/listen/listenPlan.ts": {
+"lines": 384,
+"h": "37263a93"
+},
+"src/features/mistakes/MistakesScreen.tsx": {
+"lines": 431,
+"h": "f1555393"
+},
+"src/features/rank/RankScreen.tsx": {
+"lines": 366,
+"h": "40555d6c"
+},
+"src/features/reading/ReadingScreen.tsx": {
+"lines": 583,
+"h": "93313aa4"
+},
+"src/features/settings/BackupPanel.tsx": {
+"lines": 128,
+"h": "0f6f31bf"
+},
+"src/features/settings/MyMusicList.tsx": {
+"lines": 167,
+"h": "0314f986"
+},
+"src/features/settings/ResetPanel.tsx": {
+"lines": 79,
+"h": "1ec7503f"
+},
+"src/features/settings/SettingsScreen.tsx": {
+"lines": 1246,
+"h": "47b24b7a"
+},
+"src/features/stats/GoalForecastCard.tsx": {
+"lines": 81,
+"h": "d11b54c0"
+},
+"src/features/stats/PatternTab.tsx": {
+"lines": 256,
+"h": "4de55001"
+},
+"src/features/stats/ReportCard.tsx": {
+"lines": 75,
+"h": "85a4237c"
+},
+"src/features/stats/StatsCards.tsx": {
+"lines": 466,
+"h": "06744f25"
+},
+"src/features/stats/StatsScreen.tsx": {
+"lines": 232,
+"h": "adb6e407"
+},
+"src/features/stats/insights.ts": {
+"lines": 153,
+"h": "47cc7271"
+},
+"src/features/stats/report.ts": {
+"lines": 200,
+"h": "d11b54c0"
+},
+"src/features/stats/stats.ts": {
+"lines": 137,
+"h": "245bd293"
+},
+"src/features/study/Cards.tsx": {
+"lines": 537,
+"h": "dff2fd8b"
+},
+"src/features/study/ConfuseScreen.tsx": {
+"lines": 250,
+"h": "2386502f"
+},
+"src/features/study/MotionImage.tsx": {
+"lines": 182,
+"h": "3d75b732"
+},
+"src/features/study/StartSheet.tsx": {
+"lines": 152,
+"h": "d10a5ddb"
+},
+"src/features/study/Study.tsx": {
+"lines": 1091,
+"h": "4c09ebc8"
+},
+"src/features/study/WordDetail.tsx": {
+"lines": 413,
+"h": "3d75b732"
+},
+"src/features/translate/TranslateScreen.tsx": {
+"lines": 228,
+"h": "50769c39"
+},
+"src/features/translate/round.ts": {
+"lines": 285,
+"h": "fc6d5af4"
+},
+"src/features/words/DecisionsScreen.tsx": {
+"lines": 296,
+"h": "1dc5fd57"
+},
+"src/features/words/WordsScreen.tsx": {
+"lines": 698,
+"h": "4de55001"
+},
+"src/fun/Bet.tsx": {
+"lines": 61,
+"h": "14199881"
+},
+"src/fun/Coach.tsx": {
+"lines": 222,
+"h": "0cb1fab9"
+},
+"src/fun/DexScreen.tsx": {
+"lines": 184,
+"h": "0cb1fab9"
+},
+"src/fun/LabProgress.tsx": {
+"lines": 71,
+"h": "14199881"
+},
+"src/fun/LabSection.tsx": {
+"lines": 100,
+"h": "14199881"
+},
+"src/fun/Pack.tsx": {
+"lines": 212,
+"h": "0cb1fab9"
+},
+"src/fun/StreakPlusPanel.tsx": {
+"lines": 106,
+"h": "14199881"
+},
+"src/fun/coachScripts.ts": {
+"lines": 107,
+"h": "14199881"
+},
+"src/fun/dex.ts": {
+"lines": 95,
+"h": "a478b9e2"
+},
+"src/fun/lab.ts": {
+"lines": 61,
+"h": "14199881"
+},
+"src/fun/streakPlus.ts": {
+"lines": 166,
+"h": "35455008"
+},
+"src/lib/askClaude.ts": {
+"lines": 54,
+"h": "726d5018"
+},
+"src/lib/audioSettings.ts": {
+"lines": 17,
+"h": "202a17a2"
+},
+"src/lib/audioTags.ts": {
+"lines": 63,
+"h": "ab20e257"
+},
+"src/lib/bgm.ts": {
+"lines": 229,
+"h": "202a17a2"
+},
+"src/lib/fitWord.ts": {
+"lines": 14,
+"h": "15a41699"
+},
+"src/lib/myMusic.ts": {
+"lines": 284,
+"h": "f5460b65"
+},
+"src/lib/sfx.ts": {
+"lines": 172,
+"h": "0f6f31bf"
+},
+"src/lib/slots.ts": {
+"lines": 51,
+"h": "40cdf0f2"
+},
+"src/lib/spellDiff.ts": {
+"lines": 39,
+"h": "540682f6"
+},
+"src/lib/unzip.ts": {
+"lines": 79,
+"h": "f5460b65"
+},
+"src/lib/utils.ts": {
+"lines": 26,
+"h": "df72505b"
+},
+"src/lib/weather.ts": {
+"lines": 88,
+"h": "7eb430ea"
+},
+"src/main.tsx": {
+"lines": 19,
+"h": "3497bc75"
+},
+"src/native/audioPack.ts": {
+"lines": 120,
+"h": "947ab6a9"
+},
+"src/native/listenPlayer.ts": {
+"lines": 66,
+"h": "fc6d5af4"
+},
+"src/native/notifyCopy.ts": {
+"lines": 71,
+"h": "9f4dcd5a"
+},
+"src/native/reminder.ts": {
+"lines": 112,
+"h": "74d1bf51"
+},
+"src/native/update.ts": {
+"lines": 34,
+"h": "6ac65be0"
+},
+"src/native/widget.ts": {
+"lines": 144,
+"h": "50611300"
+},
+"src/native/widgetQuiz.ts": {
+"lines": 41,
+"h": "50611300"
+},
+"src/speech/audioKey.ts": {
+"lines": 15,
+"h": "839ea6aa"
+},
+"src/speech/natural.ts": {
+"lines": 119,
+"h": "947ab6a9"
+},
+"src/speech/tts.ts": {
+"lines": 248,
+"h": "37263a93"
+},
+"src/srs/forecast.ts": {
+"lines": 344,
+"h": "ae78a967"
+},
+"src/srs/grades.ts": {
+"lines": 158,
+"h": "77a44d3c"
+},
+"src/srs/grading.ts": {
+"lines": 178,
+"h": "dff2fd8b"
+},
+"src/srs/graduate.ts": {
+"lines": 146,
+"h": "ae78a967"
+},
+"src/srs/meaningMix.ts": {
+"lines": 29,
+"h": "f1555393"
+},
+"src/srs/misspell.ts": {
+"lines": 108,
+"h": "3b25fdaf"
+},
+"src/srs/mistakes.ts": {
+"lines": 157,
+"h": "f1555393"
+},
+"src/srs/model.ts": {
+"lines": 286,
+"h": "1dc5fd57"
+},
+"src/srs/pace.ts": {
+"lines": 96,
+"h": "d10a5ddb"
+},
+"src/srs/plant.ts": {
+"lines": 180,
+"h": "ff61d08e"
+},
+"src/srs/progress.ts": {
+"lines": 142,
+"h": "1dc5fd57"
+},
+"src/srs/quizMode.ts": {
+"lines": 29,
+"h": "47b24b7a"
+},
+"src/srs/rank.ts": {
+"lines": 284,
+"h": "1dc5fd57"
+},
+"src/srs/reset.ts": {
+"lines": 150,
+"h": "dec121a5"
+},
+"src/srs/scheduler.ts": {
+"lines": 65,
+"h": "ae78a967"
+},
+"src/srs/scoreLevel.ts": {
+"lines": 152,
+"h": "a04ee4b4"
+},
+"src/srs/session.ts": {
+"lines": 665,
+"h": "ae78a967"
+},
+"src/srs/streak.ts": {
+"lines": 103,
+"h": "35455008"
+},
+"src/srs/testkit.ts": {
+"lines": 31,
+"h": "b486dc66"
+},
+"src/srs/tips.ts": {
+"lines": 110,
+"h": "f1555393"
+},
+"src/srs/widgetAnswers.ts": {
+"lines": 33,
+"h": "7b219c8a"
+}
+},
+"nums": {
+"RET_M": "90%",
+"RET_S": "80%",
+"MAX_IV": "365",
+"STEPS": "1분 · 10분",
+"UNLOCK": "4",
+"LEECH": "4",
+"MAX_REV": "300",
+"ROUND": "20",
+"DAILY_NEW": "50",
+"KNOWN_STAB": "7",
+"GOAL_DATE": "2027-01-31",
+"GOAL_RATIO": "80%",
+"GOAL_LV": "B2·C1",
+"GRAD": "33",
+"PULL": "21",
+"CHECK_BASE": "7",
+"P_HIGH": "90%",
+"P_LOW": "45%",
+"REVIEW_SEC": "10",
+"NEW_SEC": "25",
+"AVAIL": "45",
+"WRONG_RUN": "3",
+"COMBO": "6",
+"MODEL_READY": "30",
+"AUTO_MIN": "5",
+"AUTO_MAX": "60",
+"LEX_TOTAL": "5,332",
+"DB_VER": "5"
+},
+"changelog_top": "2026-12-11e",
+"notes_mtime": 1796976716.7235909,
+"tmpl_mtime": 1796976716.6855738
+}

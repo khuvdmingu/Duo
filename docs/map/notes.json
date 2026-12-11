@@ -1,0 +1,618 @@
+{
+ "_note": "Duo 앱 지도의 손글. build_map.py 가 읽는다. {대문자} 토큰은 코드에서 읽은 숫자로 바뀐다(build_map.py NUMS). files[경로].at 은 그 설명을 확인한 때의 커밋 — 코드가 그 뒤에 바뀌면 지도에 '설명 다시 볼 것'으로 뜬다. 확인했으면 python docs/map/build_map.py --touch <경로>.",
+ "intro": {
+  "one": "Oxford 5000 단어를 잊기 직전에 다시 보게 해서 오래 남기는 개인용 DET 단어 앱. 폰 안에서만 돌고, 서버가 없다.",
+  "goal": "{GOAL_DATE}까지 목표 수준({GOAL_LV}) 단어의 {GOAL_RATIO} 알기",
+  "how": [
+   [
+    "화면",
+    "React 화면이 학습 알고리즘(src/srs)의 함수를 불러 다음 카드를 받는다"
+   ],
+   [
+    "두뇌",
+    "FSRS가 카드마다 다음 날을, 실력 모델이 새 단어 순서를 정한다"
+   ],
+   [
+    "기억",
+    "모든 답은 폰 안 DB(Dexie)에 쌓이고, 세 겹으로 백업한다"
+   ],
+   [
+    "재료",
+    "단어 원본(words.jsonl)은 PC에서 Claude·스크립트로 다듬어 앱에 같이 넣는다"
+   ]
+  ]
+ },
+ "groups": {
+  "screens": {
+   "name": "화면",
+   "say": "눈에 보이는 곳. 홈에서 갈라져 학습·거르기·듣기·지문·통계·설정으로 간다"
+  },
+  "srs": {
+   "name": "학습 알고리즘",
+   "say": "언제 어떤 카드를 낼지 정하는 두뇌. 화면은 이 함수들을 불러 쓴다. DB를 안 건드리는 계산은 시험(vitest)이 붙어 있다"
+  },
+  "data": {
+   "name": "단어·글 데이터",
+   "say": "단어 원본 DB(words.jsonl)와 앱에 들어가는 글(지문·격언·업데이트 소식)"
+  },
+  "store": {
+   "name": "저장·백업",
+   "say": "폰 안 DB와 세 겹 백업, 판을 올릴 때 기록 옮기기"
+  },
+  "sound": {
+   "name": "소리",
+   "say": "발음(미리 만든 음성 → 없으면 폰 음성), 효과음·진동, 배경음악·내 음악"
+  },
+  "phone": {
+   "name": "폰 기능",
+   "say": "안드로이드에서만 되는 것: 위젯, 알림, 화면 꺼도 읽는 듣기, 업데이트 안내, 음성 묶음 받기"
+  },
+  "fun": {
+   "name": "캐릭터·재미",
+   "say": "키위·클라드·화분이, 홈 날씨, 도파민 모드(실험실, 기본 끔)"
+  },
+  "parts": {
+   "name": "공통 부품",
+   "say": "여러 화면이 같이 쓰는 카드·막대·차트·작은 도구"
+  },
+  "tools": {
+   "name": "만드는 도구",
+   "say": "앱 밖(PC·CI)에서 도는 것: 단어 DB 손보기, 그림·음성·아이콘 만들기, 모의 실험, APK·웹 빌드"
+  }
+ },
+ "folders": {
+  "src": "앱 뼈대",
+  "src/features/home": "홈",
+  "src/features/study": "오늘 학습",
+  "src/features/check": "거르기·재기",
+  "src/features/listen": "듣기 모드",
+  "src/features/reading": "지문",
+  "src/features/stats": "통계",
+  "src/features/settings": "설정",
+  "src/features/words": "단어장",
+  "src/features/mistakes": "오답노트",
+  "src/features/translate": "해석 연습",
+  "src/features/rank": "내 위치",
+  "src/features/guide": "알고리즘 안내",
+  "src/features/add": "단어 넣기",
+  "src/data": "앱에 들어가는 글",
+  "data/lexicon": "단어 원본 DB",
+  "src/db": "폰 DB",
+  "src/backup": "백업",
+  "src/speech": "발음",
+  "src/lib": "도구",
+  "src/native": "앱 ↔ 안드로이드 다리",
+  "android": "안드로이드 자바",
+  "src/fun": "도파민 모드",
+  "src/components": "부품",
+  "scripts": "그 밖의 스크립트",
+  "scripts/images": "단어 그림 만들기",
+  "scripts/migrations": "단어 DB 고친 기록",
+  ".github": "GitHub Actions"
+ },
+ "branch_rules": [
+  [
+   "^src/srs/(session|scheduler|grading|graduate|quizMode|meaningMix|misspell|widgetAnswers)\\.ts$",
+   "카드 고르기·채점·다음 날"
+  ],
+  [
+   "^src/srs/(model|rank|grades|progress|forecast|pace|scoreLevel)\\.ts$",
+   "나를 재는 계산"
+  ],
+  [
+   "^src/srs/",
+   "기록 다루기"
+  ],
+  [
+   "^src/data/(readings|quotes|changelog)",
+   "앱에 들어가는 글"
+  ],
+  [
+   "^src/data/",
+   "단어 넣기·모양"
+  ],
+  [
+   "^scripts/(lexicon|lexicon-lib|build-words|parse_oxford|pdf-to-text|make-pseudowords|nn-gloss|clusters-refresh)\\.",
+   "단어 DB 만들기·손보기"
+  ],
+  [
+   "^scripts/(audio-|music-)",
+   "소리·음악"
+  ],
+  [
+   "^scripts/(app-icons|make-icons|widget-|kiwi-acts|plant-preview|publish_images)",
+   "아이콘·위젯·캐릭터 그림"
+  ],
+  [
+   "^scripts/sim-load",
+   "모의 실험"
+  ]
+ ],
+ "screens": {
+  "home": "홈 — 오늘 복습 수·권장 새 단어, 연속 학습, 목표 진도, 내 위치, 키위 무대. 모든 화면의 출발점",
+  "study": "오늘 학습 — 복습 → 새 단어 한 바퀴(훑기 → 떠올리기) → 끝 화면. 홈 「⚡1분」도 여기(복습 10장만)",
+  "placement": "어휘량 재기 — 수준별 표본에 가짜 단어를 섞어 어휘 수준을 잰다. 7일마다 정기 점검",
+  "screening": "아는 단어 거르기 — 뜻을 떠올린 뒤 뒤집어 직접 채점, 맞힌 단어만 빼고 {CHECK_BASE}일쯤 뒤 확인",
+  "add": "단어 넣기 — Arno 등에서 만난 단어를 넣으면 다음 학습에 가장 먼저 나온다",
+  "settings": "설정 — 목표·하루 새 단어·문제 모양·소리·알림·백업·기록 되돌리기",
+  "lab": "설정 안 「도파민 모드」로 바로 가기",
+  "guide": "학습 알고리즘 알아보기 — 앱 안에서 보는 이 지도의 짧은 판",
+  "stats": "학습 통계 — 기간별·학습별·어휘력·내 패턴, 목표 예상, Claude 에게 보낼 학습 데이터",
+  "words": "단어장 — 찾기·필터, 뜻·예문 고치기(다시 넣어도 안 덮어씀), 상태 바꾸기",
+  "decisions": "고른 단어 — 「알아요」「외울게요」로 고른 것을 날짜별로 보고 바로잡기",
+  "reading": "재미있는 지문 — 문장마다 끊어 읽기·해석, DET 형식 빈칸·요지·제목",
+  "confuse": "헷갈리는 철자 — adapt·adopt 처럼 철자가 비슷한 짝 구분",
+  "confuse-meaning": "비슷한 뜻 — 자리 잡은 가까운 단어끼리 예문 빈칸으로 구분 (채점 없음)",
+  "mistakes": "오답노트 — 최근 틀린 단어를 외우는 팁과 함께",
+  "mistakes-today": "오늘 틀린 것만 보는 오답노트 (학습 끝 화면에서)",
+  "translate": "해석 연습 — 배운 단어가 든 문장을 읽고 뜻을 먼저 떠올리기",
+  "listen": "듣기 모드 — 손 안 쓰는 출퇴근길용. 단어 → 뜻 → 예문을 읽어 주고 화면을 꺼도 계속",
+  "dex": "단어 카드 도감 (도파민 모드) — 바랜 카드 닦기",
+  "rank": "내 어휘 위치 — 등급·DET 응시자 상위 %·1,000명 중 등수"
+ },
+ "files": {
+  "src/App.tsx": {
+   "say": "화면 전환 본부. 처음 켤 때 단어 넣기 → 기록 옮기기 → 자동 백업 순서로 준비하고, 지금 화면 하나를 골라 그린다. 위젯 단추로 열면 그 화면으로 바로",
+   "at": "50769c39"
+  },
+  "src/main.tsx": {
+   "say": "앱 시작점. 웹에서만 오프라인 캐시(서비스 워커)를 켠다",
+   "at": "3497bc75"
+  },
+  "src/features/home/Home.tsx": {
+   "say": "홈 화면. 오늘 복습 수·권장 새 단어·시간대 응원·연속 학습·목표 진도·내 위치를 모아 보여 주고 다른 화면으로 보낸다",
+   "at": "e8cc9212"
+  },
+  "src/features/study/Study.tsx": {
+   "say": "학습 한 판을 돌리는 곳. session.ts 가 만든 줄을 차례로 내고, 답을 채점·저장한다. {WRONG_RUN}번 연달아 틀리면 쉬운 카드, {COMBO}번 연달아 맞히면 어려운 카드를 끼운다",
+   "at": "4c09ebc8"
+  },
+  "src/features/study/Cards.tsx": {
+   "say": "카드 모양들: 뜻 뒤집기, 빈칸 쓰기, 듣고 쓰기, 맞는 철자 고르기, 힌트",
+   "at": "dff2fd8b"
+  },
+  "src/features/study/WordDetail.tsx": {
+   "say": "단어 자세히: 품사 태그, 대표 뜻 크게·나머지 ②③ 작게, 예문(누르면 해석), 그림, 외우는 고리·어원",
+   "at": "3d75b732"
+  },
+  "src/features/check/CheckScreen.tsx": {
+   "say": "거르기(screening)와 어휘량 재기(placement)를 한 화면이 모드로 나눠 맡는다. 결과는 실력 모델과 고른 단어에 남는다",
+   "at": "e8cc9212"
+  },
+  "src/features/rank/RankScreen.tsx": {
+   "say": "결과 화면. 학습·거르기·점검이 끝나면 내 위치가 얼마나 움직였는지(앞지름·밀림·승급)",
+   "at": "40555d6c"
+  },
+  "src/features/settings/SettingsScreen.tsx": {
+   "say": "설정 화면 전부: 목표·하루 새 단어·문제 모양·소리·알림·백업·되돌리기·도파민 모드",
+   "at": "47b24b7a"
+  },
+  "src/features/settings/BackupPanel.tsx": {
+   "say": "설정 속 백업 칸. 복원 전에 무엇으로 바뀌는지 보여 주고 확인받는다",
+   "at": "0f6f31bf"
+  },
+  "src/features/settings/ResetPanel.tsx": {
+   "say": "설정 속 되돌리기 칸. 날짜를 고르면 그 사이 공부 기록을 없앤다 (srs/reset.ts)",
+   "at": "1ec7503f"
+  },
+  "src/features/stats/ReportCard.tsx": {
+   "say": "통계 속 「Claude 에게 학습 데이터 보내기」 칸 (글은 report.ts 가 만든다)",
+   "at": "85a4237c"
+  },
+  "src/features/stats/stats.ts": {
+   "say": "통계 계산: 최근 8주 요일별 평균, 한 달 최고 같은 숫자",
+   "at": "245bd293"
+  },
+  "src/fun/DexScreen.tsx": {
+   "say": "도파민 모드 「단어 카드 도감」 화면. 바랜 카드 닦기",
+   "at": "0cb1fab9"
+  },
+  "src/fun/StreakPlusPanel.tsx": {
+   "say": "도파민 모드 「연속 기록 다시 짜기」를 켰을 때 홈 연속 학습 카드 안",
+   "at": "14199881"
+  },
+  "src/components/Confetti.tsx": {
+   "say": "끝 화면 꽃가루. 「움직임 줄이기」면 안 뿌린다",
+   "at": "b02d77f1"
+  },
+  "src/components/StudyBuddy.tsx": {
+   "say": "학습 중 떠 있는 친구(키위·클라드). 맞히면 폴짝, 틀리면 깜짝",
+   "at": "ff61d08e"
+  },
+  "src/components/TopBar.tsx": {
+   "say": "화면 위 막대: 제목·뒤로 가기·남은 시간",
+   "at": "956fe449"
+  },
+  "src/lib/audioSettings.ts": {
+   "say": "소리·발음·진동 설정을 한 번에 적용 (앱 시작·설정 저장 때)",
+   "at": "202a17a2"
+  },
+  "src/lib/utils.ts": {
+   "say": "클래스 이름 합치기(cn) 같은 작은 도구",
+   "at": "df72505b"
+  },
+  "src/data/load.ts": {
+   "say": "단어 원본을 폰 DB에 넣는다. 처음 열 때와 단어 파일 판이 바뀔 때. 진도와 직접 고친 뜻은 그대로 두고 내용만 새로",
+   "at": "3d75b732"
+  },
+  "src/data/types.ts": {
+   "say": "단어·카드·답 기록·설정의 모양과 기본 설정값(시험·목표 날짜, 하루 새 단어 {DAILY_NEW}개 …)",
+   "at": "3d75b732"
+  },
+  "src/data/kiwi-acts.json": {
+   "say": "홈 키위 동작 목록(키위 게임에서 옮긴 그림 이름·크기)",
+   "at": "e5a29f83"
+  },
+  "src/data/readings-more-b.ts": {
+   "say": "재미있는 지문 추가 묶음 B",
+   "at": "947ab6a9"
+  },
+  "src/data/readings-more-c.ts": {
+   "say": "재미있는 지문 추가 묶음 C (흔한 오해 바로잡기)",
+   "at": "b12b2c6e"
+  },
+  "src/db/db.ts": {
+   "say": "폰 안 DB(Dexie, 이름 duo-vocab). 표 다섯 개(words·cards·logs·kv·batches)와 판 올리기 기록",
+   "at": "b606b277"
+  },
+  "android/app/src/main/java/io/github/khuvdmingu/duo/MainActivity.java": {
+   "say": "안드로이드 앱 본체. 플러그인을 등록하고 위젯에서 넘어온 화면 이름을 받는다",
+   "at": "b6bc8565"
+  },
+  "data/lexicon/SCHEMA.md": {
+   "say": "단어 원본 한 줄의 칸 설명서",
+   "at": "bec1b4ba"
+  },
+  "data/lexicon/words.jsonl": {
+   "say": "단어 원본. 한 줄에 단어 하나(품사·뜻·예문·태그·그림·외우는 고리·연어·영영 풀이…). 앱 단어 정보의 유일한 원본",
+   "at": "6e770f7b"
+  },
+  "data/lexicon/clusters.json": {
+   "say": "같은 의미 묶음(sem). 문장 임베딩으로 나눈 묶음 — 한 바퀴에 같은 묶음은 2개까지만",
+   "at": "6967330f"
+  },
+  "data/lexicon/irregular.json": {
+   "say": "불규칙 변화(동사 과거·과거분사, 복수, 비교급). 빌드가 맞는 단어에 붙인다",
+   "at": "ba15f447"
+  },
+  "data/lexicon/motions.json": {
+   "say": "단어 그림 움직임 틀",
+   "at": "c1c6232c"
+  },
+  "data/lexicon/spelling-variants.json": {
+   "say": "영국식·미국식 철자 짝. 둘 다 정답으로 받는다",
+   "at": "dff2fd8b"
+  },
+  "data/lexicon/tags.json": {
+   "say": "주제 태그 12개와 성격 태그",
+   "at": "c1c6232c"
+  },
+  "scripts/music-cluster.mjs": {
+   "say": "내 음악: 곡을 분위기 묶음으로 나누기",
+   "at": "ab20e257"
+  },
+  "scripts/music-place.mjs": {
+   "say": "내 음악: 묶음을 앱 쓰임새(학습·듣기 등)에 놓기",
+   "at": "ab20e257"
+  },
+  "scripts/music-split.mjs": {
+   "say": "내 음악: 긴 모음 파일을 곡마다 자르기",
+   "at": "f4b974e7"
+  },
+  "scripts/widget-preview.html": {
+   "say": "위젯 그림을 PC에서 미리 보는 판",
+   "at": "0ecf926e"
+  },
+  "src/srs/session.ts": {
+   "say": "하루 학습 줄 만들기. 오늘 복습 고르기(형제 미루기·하루 {MAX_REV}장·밀린 날 순서), 새 단어 고르기(떼어 놓기 규칙), 시간으로 재는 새 단어 수",
+   "at": "ae78a967"
+  },
+  "src/srs/scheduler.ts": {
+   "say": "FSRS 스케줄러. 카드 종류마다 목표 기억률(뜻 {RET_M}·빈칸·듣기 {RET_S})로 다음 복습 날을 정한다. 가장 길면 {MAX_IV}일",
+   "at": "ae78a967"
+  },
+  "src/srs/grading.ts": {
+   "say": "채점. 뜻 카드는 스스로, 빈칸·듣기는 정답 + 걸린 시간. 첫 답은 빨라도 「알았음」까지",
+   "at": "dff2fd8b"
+  },
+  "src/srs/graduate.ts": {
+   "say": "「알아요」로 뺀 단어의 확인 일정과 졸업({GRAD}일 뒤 다시 확인), 시험 전 {PULL}일 안으로 당기기",
+   "at": "ae78a967"
+  },
+  "src/srs/model.ts": {
+   "say": "실력 모델(라쉬). 단어마다 내가 알 확률, 주제·품사 묶음 보정, 시간대·지치는 지점 같은 학습 패턴",
+   "at": "1dc5fd57"
+  },
+  "src/srs/rank.ts": {
+   "say": "추정 어휘량(단어마다 지금 알 확률의 합) → 등급·DET 응시자 상위 %",
+   "at": "1dc5fd57"
+  },
+  "src/srs/progress.ts": {
+   "say": "목표 진도(목표 단어 중 아는 비율)와 단어 상태 이름(원래 앎·익힘·배우는 중)",
+   "at": "1dc5fd57"
+  },
+  "src/srs/forecast.ts": {
+   "say": "목표 예상. 지금 카드 상태·내 속도·하루 공부 시간으로 목표 날짜까지 하루씩 굴려 본다",
+   "at": "ae78a967"
+  },
+  "src/srs/pace.ts": {
+   "say": "공부 속도. 답 하나 초, 새 단어 하나 초, 하루 공부 시간 — 기록이 모자라면 {REVIEW_SEC}초·{NEW_SEC}초·{AVAIL}분",
+   "at": "d10a5ddb"
+  }
+ },
+ "algo": {
+  "day": [
+   {
+    "t": "홈에서 오늘 몫 계산",
+    "say": "오늘 복습이 몇 장인지 센다. 복습에 드는 시간을 하루 공부 시간(기록 없으면 {AVAIL}분)에서 빼고, 남는 시간에 들어가는 만큼만 새 단어를 권한다.",
+    "files": [
+     "src/srs/session.ts",
+     "src/srs/pace.ts"
+    ],
+    "fn": "dueCounts · newWordBudget"
+   },
+   {
+    "t": "시작 창에서 개수 고르기",
+    "say": "새 단어 수를 버튼·슬라이더·직접 입력으로 고른다. 기본값은 남은 새 단어 ÷ 오늘 남은 시간대(출근길·점심·퇴근길).",
+    "files": [
+     "src/features/study/StartSheet.tsx",
+     "src/lib/slots.ts"
+    ],
+    "fn": ""
+   },
+   {
+    "t": "복습부터",
+    "say": "복습일이 온 카드를 모은다. 같은 단어 카드는 하루 한 장(형제 미루기), 하루 {MAX_REV}장까지. 더 밀린 날엔 아직 기억날 확률이 높은 카드부터. 목표 날짜를 넘겨 잡힌 빈칸·듣기 카드는 시험 전 {PULL}일 안으로 당긴다.",
+    "files": [
+     "src/srs/session.ts",
+     "src/srs/graduate.ts"
+    ],
+    "fn": "selectDue · backlogOrder · pulledDue"
+   },
+   {
+    "t": "새 단어 고르기",
+    "say": "직접 넣은 단어 → 거르기에서 모른다고 한 단어 → 내 수준부터, 목표 수준 먼저. 답이 {MODEL_READY}개쯤 쌓이면 알 확률 {P_LOW}~{P_HIGH}인 조금 어려운 단어부터. 같은 표제어·헷갈리는 철자·어제 배운 비슷한 뜻은 떼어 놓는다.",
+    "files": [
+     "src/srs/session.ts",
+     "src/srs/model.ts"
+    ],
+    "fn": "pickNewWords · pickFrom"
+   },
+   {
+    "t": "한 바퀴 훑기",
+    "say": "{ROUND}개씩 뜻을 가린 채 보고 「알 것 같아요 / 모르겠어요」. 알 것 같다면 뜻을 보고 맞았는지 한 번 더 묻는다.",
+    "files": [
+     "src/features/study/Study.tsx",
+     "src/features/study/Cards.tsx"
+    ],
+    "fn": ""
+   },
+   {
+    "t": "바퀴 끝 떠올리기",
+    "say": "외울 단어만 섞어서 뜻을 떠올린다. 틀리면 같은 판에서 {STEPS} 뒤에 또 나온다.",
+    "files": [
+     "src/features/study/Study.tsx",
+     "src/srs/scheduler.ts"
+    ],
+    "fn": ""
+   },
+   {
+    "t": "채점하고 다음 날 정하기",
+    "say": "뜻 카드는 스스로, 빈칸·듣기는 정답 + 걸린 시간으로 자동 채점. FSRS가 기억날 확률이 목표(뜻 {RET_M} · 빈칸·듣기 {RET_S})로 떨어질 날을 잡는다.",
+    "files": [
+     "src/srs/grading.ts",
+     "src/srs/scheduler.ts"
+    ],
+    "fn": "applyReview"
+   },
+   {
+    "t": "끝 화면",
+    "say": "내 위치가 얼마나 움직였는지 보여 주고, 자동 백업을 남긴다.",
+    "files": [
+     "src/features/rank/RankScreen.tsx",
+     "src/backup/backup.ts"
+    ],
+    "fn": ""
+   }
+  ],
+  "life": {
+   "new": "처음 보는 단어",
+   "known0": "원래 앎 · 확인 전",
+   "known": "원래 앎",
+   "learning": "배우는 중",
+   "mastered": "익힘",
+   "leech": "자꾸 잊는 단어",
+   "suspended": "뺀 단어",
+   "e_know": "「알아요」 · 거르기 맞힘",
+   "e_learn": "「외울게요」",
+   "e_ok": "확인 맞힘",
+   "e_fail": "확인 틀림",
+   "e_grad": "{GRAD}일마다 다시 확인",
+   "e_master": "복습 2번+ · 뜻 안정도 {KNOWN_STAB}일+",
+   "e_leech": "{LEECH}번 잊음",
+   "e_susp": "학습에서 빼기 · 당분간 안 보기 (어디서든)",
+   "note": "확인 카드는 거르기로 뺀 단어 {CHECK_BASE}일쯤, 학습 중 「알아요」 3일쯤 뒤에 나온다(기다리는 확인이 많으면 흩어서 길어도 28일). 목표 진도에서 「안다」로 세는 건 「원래 앎(확인됨)」과 「익힘」. 「원래 앎」인 동안은 빈칸·듣기 카드를 열지 않는다 — 단 목표 수준 외래어는 연다."
+  },
+  "cards": [
+   {
+    "k": "meaning",
+    "name": "뜻 카드",
+    "ask": "단어를 보고 뜻을 떠올린 뒤 뒤집어 스스로 채점",
+    "open": "모든 단어의 첫 카드",
+    "ret": "{RET_M}"
+   },
+   {
+    "k": "sense",
+    "name": "다른 뜻 카드",
+    "ask": "뜻 목록에서 「모름」을 누른 그 뜻만 묻는다",
+    "open": "다른 뜻에 「모름」을 누를 때",
+    "ret": "{RET_M}"
+   },
+   {
+    "k": "spelling",
+    "name": "빈칸 문장",
+    "ask": "예문 빈칸에 단어 쓰기 (DET 형식 힌트). 처음엔 맞는 철자 고르기부터",
+    "open": "뜻 안정도가 {UNLOCK}일이 되면 다음 날부터",
+    "ret": "{RET_S}"
+   },
+   {
+    "k": "listening",
+    "name": "듣기",
+    "ask": "듣고 쓰기. 이어폰이 없으면 미룬다",
+    "open": "빈칸 문장과 같다",
+    "ret": "{RET_S}"
+   }
+  ],
+  "cards_why": "1월 목표는 뜻 카드로 센다. 빈칸·듣기까지 {RET_M}로 두면 복습이 하루 시간을 다 먹어서(scripts/sim-load.mjs 모의 실험) {RET_S}로 덜 자주 낸다. 뜻을 {LEECH}번째 잊으면 뜻이 다시 자리 잡을 때까지 그 단어의 빈칸·듣기는 쉰다.",
+  "measure": [
+   {
+    "t": "실력 모델",
+    "f": "알 확률 = 1 / (1 + e^-(θ + δ − b))",
+    "say": "θ는 내 실력, b는 단어 어려움(수준 + 길이 − 빈도), δ는 주제·품사 묶음 보정. 「알아요/외울게요」, 거르기, 확인, 어휘량 재기, 시험 점수로 맞춘다.",
+    "files": [
+     "src/srs/model.ts",
+     "src/srs/scoreLevel.ts"
+    ]
+   },
+   {
+    "t": "내 위치",
+    "f": "추정 어휘량 = Σ 단어마다 지금 알 확률",
+    "say": "복습한 단어는 FSRS 기억 곡선, 「알아요」 단어는 그 수준의 확인 통과율로 센다. 5,000 기준 어휘량 → 등급 10단계(새싹~다이아) · DET 응시자 상위 %.",
+    "files": [
+     "src/srs/rank.ts",
+     "src/srs/grades.ts"
+    ]
+   },
+   {
+    "t": "목표 진도",
+    "f": "아는 목표 단어 ÷ 목표 단어",
+    "say": "목표 단어 = {GOAL_LV} + 직접 넣은 단어. 「안다」 = 거르기 확인 통과, 또는 뜻 카드 복습 2번+ · 안정도 {KNOWN_STAB}일+.",
+    "files": [
+     "src/srs/progress.ts"
+    ]
+   },
+   {
+    "t": "목표 예상",
+    "f": "오늘 → 목표 날짜까지 하루씩 굴리기",
+    "say": "지금 카드 상태·내 속도·하루 공부 시간으로 「이대로면 N%」「하루 목표를 다 하면 N%」. PC 모의 실험(sim-load.mjs)과 같은 규칙.",
+    "files": [
+     "src/srs/forecast.ts",
+     "scripts/sim-load.mjs"
+    ]
+   },
+   {
+    "t": "공부 속도",
+    "f": "답 하나 초 · 하루 공부 시간",
+    "say": "판마다 잰 값의 가운데값, 하루 시간은 최근 14일 위쪽 값. 기록이 모자라면 {REVIEW_SEC}초 · {AVAIL}분. 과부하 막기와 「복습 약 N분」에 쓴다.",
+    "files": [
+     "src/srs/pace.ts"
+    ]
+   }
+  ],
+  "flow": [
+   {
+    "t": "단어 원본",
+    "s": "data/lexicon/words.jsonl · {LEX_TOTAL}줄",
+    "say": "Claude·스크립트로 뜻·예문·장면을 채운 원본"
+   },
+   {
+    "t": "Oxford 수준",
+    "s": "공식 PDF (빌드 때 받음)",
+    "say": "수준 분류는 저장소에 안 넣는다"
+   },
+   {
+    "t": "빌드",
+    "s": "scripts/build-words.mjs",
+    "say": "둘을 합치고 점검이 실패하면 멈춘다"
+   },
+   {
+    "t": "앱 단어 파일",
+    "s": "src/data/oxford.generated.json",
+    "say": "저장소 밖, 앱에 같이 담긴다"
+   },
+   {
+    "t": "폰 DB",
+    "s": "Dexie duo-vocab · 판 {DB_VER}",
+    "say": "처음 열 때 넣고, 판이 바뀌면 내용만 새로"
+   },
+   {
+    "t": "공부",
+    "s": "logs 에 답이 쌓임",
+    "say": "채점·걸린 시간·힌트까지"
+   },
+   {
+    "t": "되먹임",
+    "s": "실력 모델 · 통계 · 내 위치",
+    "say": "다음 새 단어 순서와 하루 몫이 바뀐다"
+   },
+   {
+    "t": "백업 세 겹",
+    "s": "자동 · 내보내기 · 복원",
+    "say": "진도와 내가 바꾼 것만 담는다"
+   }
+  ],
+  "side": [
+   [
+    "단어 그림",
+    "scripts/images → public/img (코덱스로 그림, 두 컷 이야기 포함)"
+   ],
+   [
+    "발음 음성",
+    "PC에서 Kokoro로 미리 만들어 묶음으로 받는다 (scripts/audio-*)"
+   ],
+   [
+    "가짜 단어",
+    "어휘량 재기용 (scripts/make-pseudowords.mjs)"
+   ],
+   [
+    "APK · 웹",
+    "main 에 올리면 GitHub Actions 가 빌드 (android.yml · pages.yml)"
+   ]
+  ],
+  "db": {
+   "words": "단어 한 줄: 뜻·예문·태그와 상태(new·learning·known·suspended)",
+   "cards": "단어마다 카드(뜻·다른 뜻·빈칸·듣기)와 FSRS 상태(안정도·어려움·다음 날)",
+   "logs": "답 하나하나: 언제·어느 카드·채점·걸린 시간·힌트",
+   "kv": "설정과 작은 기록들(연속 학습, 본 소식, 판 옮기기 할 일 …)",
+   "batches": "빠른 거르기 기록 (수준을 한꺼번에 뺀 것, 되돌리기용)"
+  }
+ },
+ "read": [
+  [
+   "README.md",
+   "「학습 방식과 근거」 표 — 규칙마다 왜 그렇게 했는지"
+  ],
+  [
+   "src/features/guide/GuideScreen.tsx",
+   "앱 안 쉬운 설명. 이 지도의 짧은 판"
+  ],
+  [
+   "src/srs/session.ts",
+   "하루 학습 줄이 만들어지는 곳"
+  ],
+  [
+   "src/srs/scheduler.ts",
+   "FSRS 설정 (기억률·단계·최대 간격)"
+  ],
+  [
+   "src/srs/grading.ts",
+   "채점 규칙"
+  ],
+  [
+   "src/srs/graduate.ts",
+   "아는 단어 확인·졸업"
+  ],
+  [
+   "src/srs/model.ts",
+   "실력 모델"
+  ],
+  [
+   "src/features/study/Study.tsx",
+   "화면에서 실제로 도는 모습"
+  ],
+  [
+   "docs/handoff/learning-algo-3.md",
+   "가장 최근 알고리즘 점검·결정"
+  ]
+ ]
+}
