@@ -11,6 +11,14 @@ export interface ChangeEntry {
 
 export const CHANGELOG: ChangeEntry[] = [
   {
+    id: '2026-12-11l',
+    date: '12월 11일',
+    title: '연어 · 풀이 발음(여자 목소리) 다 채움',
+    items: [
+      '연어 · 영영 풀이 · 예문 발음(여자 목소리)을 다 채웠어요. 설정 → 발음 음성 받기에서 「연어·풀이 (여자)」를 한 번 더 받으면 돼요.',
+    ],
+  },
+  {
     id: '2026-12-11k',
     date: '12월 11일',
     title: '그림으로 묻기',
