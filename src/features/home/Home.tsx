@@ -49,7 +49,8 @@ import { db } from '@/db/db'
 import { AttendanceSheet, UpdatesSheet, checkAttendance, hasUnseenChanges, type Attendance } from './HomeSheets'
 import { nextReading, readingProgress } from '@/features/reading/ReadingScreen'
 import { READINGS, type Reading } from '@/data/readings'
-import { freshState, roundMinutes, type ComposeState } from '@/features/compose/skill'
+import { freshState, type ComposeState } from '@/features/compose/skill'
+import { composeMinutes } from '@/features/compose/round'
 import { DAILY_ROUNDS as COMPOSE_DAILY } from '@/features/compose/tuning'
 
 export type Screen = 'home' | 'study' | 'placement' | 'screening' | 'add' | 'settings' | 'stats' | 'words' | 'decisions' | 'rank' | 'listen' | 'reading' | 'guide' | 'confuse' | 'confuse-meaning' | 'translate' | 'dex' | 'lab' | 'mistakes' | 'mistakes-today' | 'compose'
@@ -194,7 +195,7 @@ export function Home({ go, onStudy, onQuick }: { go: (s: Screen) => void; onStud
       const watch = (await bulkWatch()).filter((x) => x.checked >= (dismissed[x.level] ?? 0) + 8)
       const wrong7 = new Set((await db.logs.where('at').aboveOrEqual(Date.now() - 7 * 86_400_000).toArray()).filter((l) => !l.correct).map((l) => l.wordId)).size
       const cs = { ...freshState(), ...(await getKV<Partial<ComposeState>>('composeState', {})) } as ComposeState
-      const compose = { today: cs.day?.d === dayKey() ? cs.day.n : 0, lv: cs.lv, min: roundMinutes(cs, Math.min(4, cs.lv)) }
+      const compose = { today: cs.day?.d === dayKey() ? cs.day.n : 0, lv: cs.lv, min: composeMinutes(cs) }
       setD({ s, goal, goalScreen, due, dueAll, held: dc.held, dueChecks: dc.checks, checkSec: await checkCardSec(), pace, forecast, newToday, newTarget: nt.value, tooMuch: nt.tooMuch, days, best, lastPlacement: placements.at(-1) ?? null, backupDays, picked, unscreened, mine, wrong7, compose, overdue, slotFit, rank, reading, watch, sp, dex, labNudge })
       // 하루 처음이면 출석 도장, 새 업데이트 소식이 있으면 종에 점
       void checkAttendance(days).then((a) => a && setAtt(a))

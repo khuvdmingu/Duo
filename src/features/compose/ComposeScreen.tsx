@@ -14,8 +14,8 @@ import { endPunct, joinToks, type GP, type Lexicon } from './tokens'
 import { shuffle, type Lv } from './items'
 import { gradeChips, type Diff, type Graded, type Res } from './grade'
 import { GP_NAME, LV_HOW, LV_NAME, subExplain, subName } from './labels'
-import { buildComposeRound, canWrite, finishComposeRound, patchComposeState, recordAnswer, type BuildResult, type RoundItem } from './round'
-import { roundMinutes, scoreOf, type ComposeState } from './skill'
+import { buildComposeRound, canWrite, composeMinutes, finishComposeRound, patchComposeState, recordAnswer, type BuildResult, type RoundItem } from './round'
+import { scoreOf, type ComposeState } from './skill'
 import { SlotPlay } from './SlotPlay'
 import { WritePlay } from './WritePlay'
 import * as T from './tuning'
@@ -181,7 +181,7 @@ function StartView({
               <span className="text-[14px] text-muted-foreground">{LV_HOW[built.lv]}</span>
               {built.focus && !['order', 'word', 'spell'].includes(built.focus) && <span className="text-[14px]">이번 판은 {GP_NAME[built.focus]} 문제를 많이 낼게요.</span>}
               <span className="text-[14px] text-muted-foreground">
-                {built.items.length}문항 · 약 {roundMinutes(st!, built.lv)}분
+                {built.items.length}문항 · 약 {composeMinutes(st!, shift)}분
               </span>
             </div>
             {/* L4 에서 오를 조건이 되면 한 번 묻는다 (문서 6.2). L5 는 저절로 안 오른다 */}

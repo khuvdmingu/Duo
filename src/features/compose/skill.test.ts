@@ -4,9 +4,9 @@ import type { CardRow } from '@/data/types'
 import { appWordsForTest } from './testdata'
 import { buildLexicon } from './tokens'
 import {
-  decayed, dueBoxes, errMean, finishRound, freshState, pushOutcome, sampleNeed, updateBox, updateGp, type ComposeState,
+  decayed, dueBoxes, errMean, finishRound, freshState, pushOutcome, roundMinutes, sampleNeed, updateBox, updateGp, type ComposeState,
 } from './skill'
-import { candidatesOf, canWrite, isComposeWord, primaryGp, roundLv, selectRound, type SelectInput } from './round'
+import { candidatesOf, canWrite, composeMinutes, isComposeWord, primaryGp, roundLv, selectRound, type SelectInput } from './round'
 import { buildComposeQuestion } from '@/lib/askClaude'
 import type { Lv } from './items'
 import * as T from './tuning'
@@ -254,6 +254,14 @@ describe('직접 쓰기(L5) 입구 · Claude 에게 묻기 (5단계)', () => {
     expect(roundLv({ lv: 2, l5: true }, 0)).toBe(5)
     expect(roundLv({ lv: 4, l5: true }, 1)).toBe(5)
     expect(roundLv({ lv: 4, l5: true }, -1)).toBe(4)
+  })
+
+  it('홈과 시작 창의 시간 어림: 직접 쓰기를 켜면 L5 기준 (12/11 통합에서 돌아옴)', () => {
+    const s: ComposeState = { ...freshState(), lv: 4, pace: { 4: [20_000], 5: [60_000] } }
+    expect(composeMinutes({ ...s, l5: false })).toBe(roundMinutes(s, 4))
+    expect(composeMinutes({ ...s, l5: true })).toBe(roundMinutes(s, 5))
+    expect(composeMinutes({ ...s, l5: true })).toBeGreaterThan(composeMinutes({ ...s, l5: false }))
+    expect(composeMinutes({ ...s, l5: true }, -1)).toBe(roundMinutes(s, 4))
   })
 
   it('켜는 단추는 L4 에 닿았거나 한 번 물었거나 이미 켰을 때', () => {

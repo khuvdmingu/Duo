@@ -9,7 +9,7 @@ import { buildLexicon, tokenize, type GP, type Lexicon } from './tokens'
 import { makeItem, type Item, type Lv, type Need, type Rng, type Src } from './items'
 import type { Diff, Res } from './grade'
 import {
-  dueBoxes, finishRound, freshState, pushOutcome, sampleNeed, updateBox, updateGp, type ComposeState,
+  dueBoxes, finishRound, freshState, pushOutcome, roundMinutes, sampleNeed, updateBox, updateGp, type ComposeState,
 } from './skill'
 import * as T from './tuning'
 
@@ -271,6 +271,9 @@ export function roundLv(state: Pick<ComposeState, 'lv' | 'l5'>, shift: -1 | 0 | 
   if (state.l5) return (shift < 0 ? 4 : 5) as Lv
   return Math.max(0, Math.min(4, state.lv + shift)) as Lv
 }
+
+/** 한 판 걸릴 어림(분) — 홈 줄과 시작 창이 같은 숫자를 내게 이 함수 하나로 (단은 roundLv 로 정한다) */
+export const composeMinutes = (state: ComposeState, shift: -1 | 0 | 1 = 0): number => roundMinutes(state, roundLv(state, shift))
 
 /** 직접 쓰기 켜기 단추를 시작 창에 보일까: L4 에 닿았거나, 한 번 물었거나, 이미 켰으면 */
 export const canWrite = (s: Pick<ComposeState, 'lv' | 'l5' | 'askL5'>): boolean => s.l5 || s.lv >= 4 || !!s.askL5
