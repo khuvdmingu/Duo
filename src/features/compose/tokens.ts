@@ -1,0 +1,291 @@
+import type { Word } from '@/data/types'
+import { buildFormIndex, formKinds, type FormEntry, type FormKind } from '@/lib/wordForms'
+
+/*
+ * 문장 만들기 1단계 (12/11, docs/handoff/sentence-make.md 3.3·3.4·부록 A·B)
+ * 예문을 토큰으로 자르고, 닫힌 낱말 표와 꼴 표로 토큰마다 종류·꼴을 붙이고, 문장에 든 문법 지점을 찾는다.
+ * DB 를 읽지 않는 순수 함수 — 단어 목록은 부르는 쪽이 buildLexicon 으로 넘긴다.
+ */
+
+/** 문법 지점 (문서 3.4) */
+export type GP = 'art' | 'num' | 'prep' | 'tense' | 'agr' | 'order' | 'subj' | 'verb' | 'form' | 'spell' | 'word' | 'etc'
+export const GPS: GP[] = ['art', 'num', 'prep', 'tense', 'agr', 'order', 'subj', 'verb', 'form', 'spell', 'word', 'etc']
+
+/** 닫힌 낱말 종류 (부록 A) */
+export type Cls = 'art' | 'prep' | 'aux' | 'modal' | 'pron' | 'conj'
+
+export interface Tok {
+  /** 보여 줄 글자 (첫 낱말은 이름이 아니면 소문자로 내린 것) */
+  t: string
+  /** 견줄 키: 소문자, ’→', 앞뒤 문장부호 뗌 */
+  k: string
+  /** [대괄호] 안의 목표 단어 */
+  target?: true
+  /** 단어장 단어 id (꼴 표로 찾은 것) */
+  w?: string
+  /** 표제어 (소문자). 닫힌 낱말 be·have·do 꼴도 표제어(be·have·do)를 단다 — 문서 3.3 에 더함: 같은 표제어 견주기에 쓴다 */
+  lem?: string
+  cls?: Cls
+  /** 표제어와 다른 꼴일 때 */
+  form?: FormKind
+  /** 원문에서 이 낱말 뒤에 쉼표가 있었음 (받아 주는 다른 어순에서 앞 덩어리 끝을 찾는 데만 쓴다 — 문서 3.3 에 더함) */
+  comma?: true
+}
+
+/* ---------------- 닫힌 낱말 표 (부록 A) ---------------- */
+
+export const ARTICLES = new Set(['a', 'an', 'the'])
+export const PREPS = new Set([
+  'in', 'on', 'at', 'to', 'for', 'of', 'with', 'by', 'from', 'about', 'into', 'over', 'under', 'after', 'before', 'during',
+  'between', 'among', 'through', 'against', 'without', 'within', 'toward', 'towards', 'across', 'behind', 'beyond', 'near',
+  'off', 'onto', 'since', 'until', 'upon', 'despite', 'like', 'as', 'than', 'above', 'below',
+])
+/** 전치사 헷갈림 묶음 — 함정 조각과 고르기 칸의 보기 */
+export const PREP_GROUPS: string[][] = [
+  ['in', 'on', 'at'], ['to', 'for'], ['of', 'from'], ['by', 'with'], ['during', 'for', 'while'], ['until', 'by'],
+  ['between', 'among'], ['about', 'on', 'of'], ['into', 'to', 'in'], ['over', 'above'], ['under', 'below'],
+]
+const BE = ['am', 'is', 'are', 'was', 'were', 'be', 'been', 'being']
+const HAVE = ['have', 'has', 'had', 'having']
+const DO = ['do', 'does', 'did']
+export const AUX_LEM: Record<string, string> = Object.fromEntries([
+  ...BE.map((x) => [x, 'be']), ...HAVE.map((x) => [x, 'have']), ...DO.map((x) => [x, 'do']),
+])
+export const MODALS = new Set(['will', 'would', 'can', 'could', 'shall', 'should', 'may', 'might', 'must'])
+export const PRONS = new Set([
+  'i', 'you', 'he', 'she', 'it', 'we', 'they', 'me', 'him', 'her', 'us', 'them', 'my', 'your', 'his', 'its', 'our', 'their',
+  'this', 'that', 'these', 'those', 'there',
+])
+export const CONJS = new Set(['and', 'but', 'or', 'so', 'because', 'although', 'though', 'while', 'if', 'unless', 'when', 'whereas', 'who', 'which', 'whose', 'where'])
+/** 가벼운 동사 (연어의 동사 고르기) */
+export const LIGHT_VERBS = new Set(['make', 'do', 'take', 'have', 'give', 'get', 'pay', 'keep', 'hold', 'set', 'go', 'come', 'put', 'run', 'catch', 'draw', 'reach', 'raise'])
+/** 함정에 쓰는 가벼운 동사 묶음 (문서 3.5) */
+export const LIGHT_TRAPS = ['make', 'do', 'take', 'have', 'give', 'get']
+/** 관사 대신 앞에 올 수 있는 한정사 (관사 없는 복수 명사 = ∅ 자리 판정) */
+export const DETERMINERS = new Set([
+  'a', 'an', 'the', 'this', 'that', 'these', 'those', 'my', 'your', 'his', 'her', 'its', 'our', 'their', 'some', 'any', 'many',
+  'few', 'several', 'all', 'both', 'each', 'every', 'no', 'more', 'most', 'other', 'such', 'what', 'which', 'whose', 'much',
+  'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'hundreds', 'thousands', 'millions', 'enough',
+])
+/** the 만 되는 앞뒤 말 (부록 A): 걸리면 a↔the 를 굳게 본다 */
+export const THE_ONLY = new Set(['same', 'only', 'first', 'last', 'next', 'sun', 'moon', 'world', 'sky', 'internet', 'environment', 'government'])
+const THE_ONLY_OF = new Set(['rest', 'end', 'middle', 'top'])
+/** 때를 나타내는 말 (받아 주는 다른 어순, 문서 4.1) */
+export const TIME_STARTERS = new Set(['yesterday', 'today', 'tomorrow', 'now', 'recently', 'sometimes', 'usually', 'often', 'every', 'last', 'next', 'tonight', 'later', 'soon', 'finally', 'suddenly', 'once'])
+
+/** 한국어 화자 함정 동사 (부록 B): 표제어 → 잘못 붙이는 전치사 */
+export const DIRECT_VERBS: Record<string, string[]> = {
+  discuss: ['about'], mention: ['about'], marry: ['with'], resemble: ['with'], enter: ['into', 'to'], reach: ['to', 'at'],
+  approach: ['to'], attend: ['to', 'at'], contact: ['to', 'with'], answer: ['to'], join: ['to', 'in'], await: ['for'],
+  access: ['to'], lack: ['of'], emphasize: ['on'], oppose: ['to', 'against'], influence: ['on'], affect: ['on', 'to'],
+}
+
+export function closedCls(k: string): Cls | undefined {
+  if (ARTICLES.has(k)) return 'art'
+  if (PREPS.has(k)) return 'prep'
+  if (MODALS.has(k)) return 'modal'
+  if (k in AUX_LEM) return 'aux'
+  if (PRONS.has(k)) return 'pron'
+  if (CONJS.has(k)) return 'conj'
+  return undefined
+}
+
+/* ---------------- 단어장 꼴 표 ---------------- */
+
+export interface Lexicon {
+  forms: Map<string, FormEntry[]>
+  /** 단어 id → 그 단어의 꼴 [모양, 종류, 과거분사이기도 함] */
+  kinds: Map<string, [string, FormKind | undefined, boolean?][]>
+  /** 단어 id → 유의어 (소문자) */
+  syn: Map<string, string[]>
+  /** 단어 id → 품사 */
+  pos: Map<string, string[]>
+  /** 예문 가운데에서 소문자로 쓰인 낱말 (첫 낱말이 이름인지 가르는 데 쓴다) */
+  lower: Set<string>
+}
+
+export function buildLexicon(words: Word[]): Lexicon {
+  const kinds = new Map<string, [string, FormKind | undefined, boolean?][]>()
+  const syn = new Map<string, string[]>()
+  const pos = new Map<string, string[]>()
+  for (const w of words) {
+    kinds.set(w.id, formKinds(w))
+    if (w.syn?.length) syn.set(w.id, w.syn.map((s) => s.toLowerCase()))
+    pos.set(w.id, [...new Set([w.pos, ...(w.posList ?? [])])])
+  }
+  const lower = new Set<string>()
+  for (const w of words)
+    for (const e of [...w.examples, ...(w.collocations ?? [])])
+      for (const p of e.en.replace(/[[\]]/g, '').split(/\s+/).slice(1)) if (/^[a-z]/.test(p)) lower.add(keyOf(p))
+  return { forms: buildFormIndex(words), kinds, syn, pos, lower }
+}
+
+/** 그 단어의 이 종류 꼴 (없으면 undefined). kind 가 undefined 면 표제어 */
+export function formOf(lex: Lexicon, id: string, kind: FormKind | undefined): string | undefined {
+  const xs = lex.kinds.get(id)
+  if (!xs) return undefined
+  return xs.find(([, k]) => k === kind)?.[0]
+}
+
+/* ---------------- 토큰 자르기 ---------------- */
+
+/** 견줄 키: 소문자, ’→', 앞뒤 문장부호 뗌 (낱말 안의 '·- 는 둔다) */
+export function keyOf(raw: string): string {
+  let s = raw.toLowerCase().replace(/[’‘]/g, "'").replace(/[“”]/g, '"')
+  s = s.replace(/^[^a-z0-9'é]+/, '').replace(/[^a-z0-9'é%]+$/, '')
+  // 앞에 붙은 따옴표 (작은따옴표로 연 인용)
+  if (s.startsWith("'")) s = s.replace(/^'+/, '').replace(/'+$/, '')
+  return s
+}
+
+/** 앞뒤 문장부호를 뗀 낱말 (students' 의 끝 ' 는 소유격이라 둔다) */
+export function trimWord(raw: string): string {
+  let t = raw.replace(/[’‘]/g, "'").replace(/^[^A-Za-z0-9'é]+/, '').replace(/[^A-Za-z0-9'é%]+$/, '')
+  t = t.replace(/^'+/, '')
+  if (!/s'$/i.test(t)) t = t.replace(/'+$/, '')
+  return t
+}
+
+const PP_BEFORE = new Set([...HAVE, ...BE])
+const SKIP_ADV = new Set(['not', "n't", 'already', 'just', 'never', 'also', 'recently', 'finally', 'always', 'ever', 'still', 'been', 'being', 'really', 'only', 'even', 'often'])
+
+/** have/be 꼴이 바로 앞(부사 건너뜀)에 있나 — made 가 과거인지 과거분사인지 가른다 */
+function afterHaveBe(ks: string[], i: number): boolean {
+  for (let j = i - 1; j >= 0 && j >= i - 3; j--) {
+    if (PP_BEFORE.has(ks[j])) return true
+    if (!SKIP_ADV.has(ks[j])) return false
+  }
+  return false
+}
+
+function lookup(lex: Lexicon, k: string): FormEntry[] | undefined {
+  return lex.forms.get(k) ?? (k.endsWith("'s") ? lex.forms.get(k.slice(0, -2)) : undefined) ?? (k.endsWith("s'") ? lex.forms.get(k.slice(0, -1)) : undefined)
+}
+
+/**
+ * 예문 → 토큰. [대괄호] 안 낱말은 target. sourceId 를 주면 목표 토큰은 그 단어로 본다.
+ * 띄어쓰기로 자르고 문장부호만 있는 조각은 버린다. don't · company's · well-known · 5 는 한 조각.
+ */
+export function tokenize(en: string, lex: Lexicon, sourceId?: string): Tok[] {
+  const raw: { s: string; target: boolean }[] = []
+  let inside = false
+  for (const piece of en.replace(/—/g, ' ').split(/\s+/)) {
+    if (!piece) continue
+    let s = piece
+    const open = s.includes('[')
+    if (open) inside = true
+    const target = inside
+    if (s.includes(']')) inside = false
+    s = s.replace(/[[\]]/g, '')
+    raw.push({ s, target })
+  }
+  const toks: Tok[] = []
+  for (const { s, target } of raw) {
+    const k = keyOf(s)
+    if (!k) continue
+    // 보여 줄 글자: 앞뒤 문장부호를 뗀 원래 글자
+    const tok: Tok = { t: trimWord(s) || k, k }
+    if (/,["'’”)]*$/.test(s)) tok.comma = true
+    if (target) tok.target = true
+    toks.push(tok)
+  }
+  const ks = toks.map((x) => x.k)
+  toks.forEach((tok, i) => {
+    const cls = closedCls(tok.k)
+    if (cls) tok.cls = cls
+    if (tok.k in AUX_LEM) tok.lem = AUX_LEM[tok.k]
+    // 닫힌 낱말은 단어장에 찾지 않는다 (that·like 가 내용어로, is 가 다른 단어 꼴로 잡히지 않게). be·have·do 는 위에서 표제어를 단다
+    if (cls && !tok.target) return
+    const es = lookup(lex, tok.k)
+    if (!es?.length) return
+    const e = (tok.target && sourceId && es.find((x) => x.id === sourceId)) || es[0]
+    tok.w = e.id
+    tok.lem ??= e.lemma
+    let kind = e.kind
+    if (e.ppToo && kind === 'past' && afterHaveBe(ks, i)) kind = 'pp'
+    if (kind) tok.form = kind
+  })
+  // 첫 낱말 대문자: I 가 아니고, 소문자로 내린 꼴이 닫힌 낱말이나 꼴 표에 있으면 내린다 (없으면 이름으로 보고 둔다)
+  const first = toks[0]
+  //   (12/11 더함: 다른 예문 가운데에서 소문자로 쓰인 낱말 · 닫힌 낱말로 시작하는 줄임말 It's · Don't 도 내린다)
+  const root = first?.k.replace(/'(s|re|ve|d|ll|m)$|n't$/, '')
+  if (first && first.t !== 'I' && !/^I'/.test(first.t) && /^[A-Z]/.test(first.t) && (first.cls || lex.forms.has(first.k) || lex.lower.has(first.k) || (first.k.endsWith('s') && (lex.lower.has(first.k.slice(0, -1)) || lex.forms.has(first.k.slice(0, -1)))) || TIME_STARTERS.has(first.k) || (root !== first.k && (closedCls(root!) || ['let', 'don', 'what', 'here', 'who', 'where', 'how'].includes(root!)))))
+    first.t = first.t[0].toLowerCase() + first.t.slice(1)
+  return toks
+}
+
+/** 토큰을 다시 붙인 문장 (문장부호 없음). 첫 글자는 대문자로 */
+export function joinToks(toks: Pick<Tok, 't'>[], capitalize = true): string {
+  const s = toks.map((x) => x.t).join(' ')
+  return capitalize && s ? s[0].toUpperCase() + s.slice(1) : s
+}
+
+/** 끝 문장부호 (정답을 보여 줄 때만 붙인다) */
+export function endPunct(en: string): string {
+  const m = en.trim().match(/([.!?])["'”’]?$/)
+  return m ? m[1] : '.'
+}
+
+/* ---------------- 문법 지점 찾기 (문서 3.4) ---------------- */
+
+/** to 다음이 동사 원형인가 (to 부정사): 단어장에서 동사로 찾히고 다른 꼴이 아님 */
+export function isInfinitiveTo(toks: Tok[], i: number, lex: Lexicon): boolean {
+  if (toks[i]?.k !== 'to') return false
+  const n = toks[i + 1]
+  if (!n || n.form || n.cls === 'art' || n.cls === 'pron') return false
+  if (n.k === 'be' || n.k === 'have' || n.k === 'do') return true
+  const pos = n.w ? lex.pos.get(n.w) : undefined
+  return !!pos?.includes('v')
+}
+
+/** 관사·한정사 없는 복수 명사 자리 (∅ 자리): 앞 두 토큰 안에 한정사가 없음 */
+export function zeroArticleAt(toks: Tok[], i: number): boolean {
+  const t = toks[i]
+  if (t.form !== 'pl') return false
+  for (let j = i - 1; j >= Math.max(0, i - 2); j--) {
+    const p = toks[j]
+    if (DETERMINERS.has(p.k) || /^\d/.test(p.k) || p.k.endsWith("'s")) return false
+    if (p.cls && p.cls !== 'art') break
+  }
+  return true
+}
+
+/** the 만 되는 자리인가 (토큰 i 가 the 이거나 the 가 올 자리일 때 그 뒤 말을 본다) */
+export function theOnlyAt(toks: Tok[], i: number): boolean {
+  const n = toks[i + 1]
+  if (!n) return false
+  if (THE_ONLY.has(n.k)) {
+    // next week 의 next 는 시간 말이라 빼고 (관사가 없는 자리), 여기선 the next ~ 를 the 만 되는 것으로 본다
+    return true
+  }
+  if (THE_ONLY_OF.has(n.k) && toks[i + 2]?.k === 'of') return true
+  if (n.k === 'most' || (n.form === 'comp' && n.k.endsWith('est'))) return true
+  return false
+}
+
+/** 문장에 든 문법 지점 (has). colloc = 연어 문항 */
+export function findGPs(toks: Tok[], lex: Lexicon, colloc = false): GP[] {
+  const has = new Set<GP>(['order'])
+  toks.forEach((t, i) => {
+    if (t.cls === 'art' || zeroArticleAt(toks, i)) has.add('art')
+    if (t.form === 'pl') has.add('num')
+    if (t.cls === 'prep' && !isInfinitiveTo(toks, i, lex)) has.add('prep')
+    if (isInfinitiveTo(toks, i, lex)) has.add('form')
+    if (t.form === 'ing' && i > 0 && toks[i - 1].cls === 'prep' && !isInfinitiveTo(toks, i - 1, lex)) has.add('form')
+    if (t.form === 'past' || t.form === 'pp' || t.form === 'ing') has.add('tense')
+    if (t.form === '3sg' || ['is', 'are', 'was', 'were', 'has', 'have', 'does', 'do'].includes(t.k)) has.add('agr')
+  })
+  if (toks[0] && (toks[0].k === 'it' || toks[0].k === 'there')) has.add('subj')
+  if (colloc && toks[0] && LIGHT_VERBS.has(toks[0].lem ?? toks[0].k)) has.add('verb')
+  return GPS.filter((g) => has.has(g))
+}
+
+/** a 인가 an 인가: 다음 말의 첫 소리로 (글자가 아니라 소리: an hour, a university) */
+export function aOrAn(next: string | undefined): 'a' | 'an' {
+  const s = (next ?? '').toLowerCase()
+  if (/^(hour|honest|honou?r|heir)/.test(s)) return 'an'
+  if (/^(uni|use|usu|uti|eu|one|once|ewe|ura|uro)/.test(s)) return 'a'
+  if (/^[aeiou]/.test(s)) return 'an'
+  if (/^[0-9]/.test(s)) return /^(8|11|18)/.test(s) ? 'an' : 'a'
+  return 'a'
+}

@@ -1,0 +1,198 @@
+import { describe, expect, it } from 'vitest'
+import { appWordsForTest } from './testdata'
+import { buildLexicon, tokenize } from './tokens'
+import { makeItem, type Item } from './items'
+import { align, expandContractions, gradeChips, gradeSlots, gradeToks, gradeWrite, normText, sameTok } from './grade'
+import { SUB_KEYS } from './labels'
+
+/*
+ * 채점과 나누기 (문서 13장 첫 묶음). 꼴 표는 앱 단어 파일 전체로 만든다 — 실제 앱과 같은 품사·불규칙 변화로 가른다.
+ */
+const lex = buildLexicon(appWordsForTest())
+const fixed = () => 0.42
+const item = (en: string, wordId = 'decision#n', lv: 0 | 1 | 2 | 3 | 4 | 5 = 2, colloc = false): Item =>
+  makeItem({ key: 'k', wordId, en, ko: '뜻', ...(colloc ? { colloc: true as const } : {}) }, lv, lex, {}, fixed)!
+const typed = (it: Item, s: string) => gradeToks(it, tokenize(s, lex, it.wordId), lex)
+const gps = (g: { diffs: { gp: string; sub: string }[] }) => g.diffs.map((d) => `${d.gp}.${d.sub}`)
+
+describe('같음 · 받아 주는 꼴', () => {
+  const it1 = item('The manager made a [decision] to move the meeting.')
+
+  it('같은 문장 → ok', () => {
+    expect(typed(it1, 'The manager made a decision to move the meeting').res).toBe('ok')
+  })
+
+  it('줄임말 · 영·미 철자 · 문장부호 · 대소문자 → ok (직접 쓰기)', () => {
+    const en = "We don't like the [colour] of the car."
+    const c = item(en, 'colour#n', 5)
+    expect(gradeWrite(c, 'we do not like the color of the car', lex, en).res).toBe('ok')
+    expect(gradeWrite(c, "WE DON'T LIKE THE COLOUR, OF THE CAR!", lex, en).res).toBe('ok')
+    expect(gradeWrite(it1, 'the manager made a decision to move the meeting.', lex, 'The manager made a [decision] to move the meeting.').res).toBe('ok')
+  })
+
+  it('줄임말 풀기: it\'s 는 is·has 두 가지', () => {
+    expect(expandContractions("it's done")).toEqual(['it is done', 'it has done'])
+    expect(normText('Hello,  World!')).toBe('hello world')
+    expect(sameTok('5', 'five')).toBe(true)
+    expect(sameTok('well-known', 'wellknown')).toBe(true)
+  })
+
+  it('때 덩어리를 앞 ↔ 뒤로 옮김 → ok (다른 어순)', () => {
+    const t = item('We made a [decision] yesterday.')
+    const g = typed(t, 'Yesterday we made a decision')
+    expect(g.res).toBe('ok')
+    expect(g.alt).toBe(true)
+    const p = item('We stayed home [because of] the snow in winter.', 'because of#prep')
+    expect(typed(p, 'in winter we stayed home because of the snow').res).toBe('ok')
+  })
+
+  it('목적어와 동사를 바꿈 → miss + order', () => {
+    const t = item('We made a [decision] quickly.')
+    const g = typed(t, 'We a decision made quickly')
+    expect(g.diffs.some((d) => d.gp === 'order')).toBe(true)
+    // 두 낱말 넘게 건너뛴 옮김은 굳은 차이 둘로 센다 → miss
+    expect(g.res).toBe('miss')
+    // 바로 옆과 자리만 바꾼 것(한 칸)은 하나 → near
+    expect(typed(t, 'We made a quickly decision').res).not.toBe('ok')
+  })
+
+  it('같은 키 조각 둘(the, the)을 바꿔 놓음 → ok', () => {
+    const t = item('The manager moved the [meeting] to Friday.', 'meeting#n')
+    const theIds = t.chips.filter((c) => c.tok.k === 'the').map((c) => c.id)
+    expect(theIds).toHaveLength(2)
+    const order = t.ans.map((a) => t.chips.find((c) => c.tok === a)!.id)
+    const swapped = order.map((id) => (id === theIds[0] ? theIds[1] : id === theIds[1] ? theIds[0] : id))
+    expect(gradeChips(t, swapped, lex).res).toBe('ok')
+  })
+})
+
+describe('관사 · 전치사', () => {
+  it('the → a → soft + art (무른 차이)', () => {
+    const t = item('She told me about the [decision] at lunch.')
+    const g = typed(t, 'She told me about a decision at lunch')
+    expect(g.res).toBe('soft')
+    expect(gps(g)).toEqual(['art.the'])
+    expect(g.diffs[0].hard).toBe(false)
+  })
+
+  it('the 만 되는 자리(the same)는 굳게', () => {
+    const t = item('We made the same [decision] again.')
+    const g = typed(t, 'We made a same decision again')
+    expect(gps(g)).toEqual(['art.theonly'])
+    expect(g.res).toBe('near')
+  })
+
+  it('관사를 빠뜨림 → near + 관사 · 빠뜨림', () => {
+    const t = item('The manager made a [decision] quickly.')
+    const g = typed(t, 'The manager made decision quickly')
+    expect(g.res).toBe('near')
+    expect(gps(g)).toEqual(['art.drop'])
+  })
+
+  it('a apple → 관사 · a/an', () => {
+    const t = item('She ate an [apple] after lunch.', 'apple#n')
+    expect(gps(typed(t, 'She ate a apple after lunch'))).toEqual(['art.aan'])
+  })
+
+  it('in → on → 전치사', () => {
+    const t = item('We had a [meeting] in the morning.', 'meeting#n')
+    const g = typed(t, 'We had a meeting on the morning')
+    expect(gps(g)).toEqual(['prep.swap'])
+    expect(g.res).toBe('near')
+  })
+
+  it('discuss about → 전치사 · 이 동사는 바로 목적어', () => {
+    const t = item('We will [discuss] the plan tomorrow.', 'discuss#v')
+    expect(gps(typed(t, 'We will discuss about the plan tomorrow'))).toEqual(['prep.direct'])
+  })
+})
+
+describe('수 · 수 일치 · 시제', () => {
+  it('decisions → decision → 복수', () => {
+    const t = item('They made two hard [decisions] today.')
+    expect(gps(typed(t, 'They made two hard decision today'))).toEqual(['num.pl'])
+  })
+
+  it('goes → go → 수 일치', () => {
+    const t = item('She [goes] to school by bus.', 'go#v')
+    expect(gps(typed(t, 'She go to school by bus'))).toEqual(['agr.agr'])
+  })
+
+  it('went → go, has gone → went → 시제', () => {
+    const t = item('He [went] to the market yesterday.', 'go#v')
+    expect(gps(typed(t, 'He go to the market yesterday'))).toEqual(['tense.form'])
+    const h = item('She has [gone] to the market.', 'go#v')
+    const g = typed(h, 'She went to the market')
+    expect(gps(g)).toEqual(['tense.form'])
+    expect(g.res).toBe('near')
+  })
+})
+
+describe('목표 단어 · 여러 차이', () => {
+  it('목표 단어 철자 한 글자 틀림 → spell + 철자 종류', () => {
+    const en = 'The manager made a [decision] quickly.'
+    const t = item(en, 'decision#n', 5)
+    const g = gradeWrite(t, 'The manager made a decison quickly', lex, en)
+    expect(g.diffs.map((d) => d.gp)).toEqual(['spell'])
+    expect(g.diffs[0].spell).toBe('missing')
+    expect(g.diffs[0].hard).toBe(true)
+  })
+
+  it('목표 단어를 유의어로 → soft + word', () => {
+    const w = appWordsForTest().find((x) => x.id === 'decision#n')!
+    const syn = w.syn?.[0]
+    if (!syn) return
+    const en = 'The manager made a [decision] quickly.'
+    const t = item(en, 'decision#n', 5)
+    const g = gradeWrite(t, `The manager made a ${syn} quickly`, lex, en)
+    expect(g.res).toBe('soft')
+    expect(gps(g)).toEqual(['word.syn'])
+  })
+
+  it('차이 둘(관사 + 전치사) → miss, 두 지점 모두 기록', () => {
+    const t = item('We had a [meeting] in the morning.', 'meeting#n')
+    const g = typed(t, 'We had meeting on the morning')
+    expect(g.res).toBe('miss')
+    expect(gps(g).sort()).toEqual(['art.drop', 'prep.swap'])
+  })
+
+  it('옮김: 빠뜨림과 더함의 키가 같으면 하나', () => {
+    const R = tokenize('I ate an apple', lex)
+    const A = tokenize('I an apple ate', lex)
+    expect(align(R, A).ops.filter((o) => o.op !== 'same').map((o) => o.op)).toEqual(['move'])
+  })
+})
+
+describe('빈칸 여럿 (L4)', () => {
+  const en = 'The manager made a [decision] in the morning.'
+  const t = item(en, 'decision#n', 4)
+  const right = Object.fromEntries(t.slots.map((s) => [s.id, s.kind === 'type' ? s.answer : s.answer]))
+
+  it('칸이 만들어지고 목표 단어는 쓰는 칸', () => {
+    expect(t.slots.some((s) => s.kind === 'type' && s.answer === 'decision')).toBe(true)
+    expect(t.slots.filter((s) => s.kind === 'pick').length).toBeGreaterThan(0)
+    expect(t.stake).toEqual(expect.arrayContaining(['word', 'spell']))
+  })
+
+  it('모두 맞으면 ok, 쓰는 칸에 표제어 꼴만 다르면 꼴 차이', () => {
+    expect(gradeSlots(t, right, lex).res).toBe('ok')
+    const typedSlot = t.slots.find((s) => s.kind === 'type')!
+    const g = gradeSlots(t, { ...right, [typedSlot.id]: 'decisions' }, lex)
+    expect(gps(g)).toEqual(['num.pl'])
+    expect(g.res).toBe('near')
+  })
+
+  it('고르기 칸 a↔the 는 무름, ∅ 는 빠뜨림', () => {
+    const art = t.slots.find((s) => s.gp === 'art' && s.answer === 'the')
+    if (!art) return
+    expect(gradeSlots(t, { ...right, [art.id]: 'a' }, lex).res).toBe('soft')
+    expect(gps(gradeSlots(t, { ...right, [art.id]: '∅' }, lex))).toEqual(['art.drop'])
+  })
+})
+
+describe('갈래 글', () => {
+  it('채점이 내는 갈래마다 화면 이름과 설명이 있다', () => {
+    const subs = ['art.drop', 'art.add', 'art.aan', 'art.the', 'art.a', 'art.theonly', 'prep.swap', 'prep.drop', 'prep.direct', 'prep.add', 'num.pl', 'agr.agr', 'tense.form', 'order.move', 'subj.drop', 'form.to', 'verb.light', 'spell.spell', 'word.syn', 'word.word', 'word.drop', 'etc.etc']
+    for (const s of subs) expect(SUB_KEYS).toContain(s)
+  })
+})

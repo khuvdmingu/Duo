@@ -1,0 +1,107 @@
+import { getKV } from '@/db/db'
+import { dayKey } from '@/srs/streak'
+import { GP_NAME, LV_NAME, subName } from './labels'
+import { LOG_KEY, loadComposeState, type ComposeLogRow } from './round'
+import { addDaysKey as addDays, errMean, median, type ComposeState } from './skill'
+import { GPS, type GP } from './tokens'
+
+/*
+ * 문장 만들기 통계 (12/11, 문서 8.5): 통계 화면 카드 하나 + 학습 리포트 한 문단.
+ * 셈은 순수 함수 composeSummary · reportLines, DB 는 loadComposeSummary 만 읽는다.
+ */
+
+export interface GpLine {
+  gp: GP
+  /** 최근 30일 · 그 전 30일: 그 지점을 물은 문항 수와 맞힌 수 (힌트·self 뺌) */
+  now: { n: number; ok: number }
+  prev: { n: number; ok: number }
+}
+
+export interface ComposeSummary {
+  lv: number
+  items: number
+  rounds: number
+  gps: GpLine[]
+  /** 가장 자주 틀린 갈래 (최근 30일, 굳은 차이) */
+  top: { gp: GP; sub: string; n: number }[]
+  /** 무른 차이 수 (the/a 를 다르게 고름 등) · 「맞아요」로 넘긴 수 */
+  soft: number
+  self: number
+  hint: number
+  /** 단마다 걸린 시간 가운데값(초)과 문항 수 */
+  pace: { lv: number; sec: number; n: number }[]
+}
+
+export function composeSummary(st: ComposeState, log: ComposeLogRow[], today: string): ComposeSummary {
+  const from30 = addDays(today, -29)
+  const from60 = addDays(today, -59)
+  const lines = new Map<GP, GpLine>()
+  const subs = new Map<string, { gp: GP; sub: string; n: number }>()
+  let soft = 0
+  let self = 0
+  let hint = 0
+  for (const r of log) {
+    if (r.d < from60) continue
+    const recent = r.d >= from30
+    if (recent && r.res === 'self') self++
+    if (recent && r.hint) hint++
+    if (r.hint || r.res === 'self') continue
+    const hard = new Set((r.diffs ?? []).filter((d) => d.length === 2).map((d) => d[0]))
+    if (recent) soft += (r.diffs ?? []).filter((d) => d.length === 3).length
+    for (const g of r.stake) {
+      const x = lines.get(g) ?? { gp: g, now: { n: 0, ok: 0 }, prev: { n: 0, ok: 0 } }
+      const b = recent ? x.now : x.prev
+      b.n++
+      if (!hard.has(g)) b.ok++
+      lines.set(g, x)
+    }
+    if (recent)
+      for (const d of r.diffs ?? []) {
+        if (d.length !== 2) continue
+        const k = `${d[0]}.${d[1]}`
+        subs.set(k, { gp: d[0], sub: d[1], n: (subs.get(k)?.n ?? 0) + 1 })
+      }
+  }
+  const byLv = new Map<number, number[]>()
+  for (const r of log) if (r.d >= from30 && !r.hint) byLv.set(r.lv, [...(byLv.get(r.lv) ?? []), r.ms])
+  return {
+    lv: st.lv,
+    items: st.items ?? log.length,
+    rounds: st.rounds ?? 0,
+    gps: GPS.filter((g) => lines.has(g)).map((g) => lines.get(g)!),
+    top: [...subs.values()].sort((a, b) => b.n - a.n).slice(0, 3),
+    soft,
+    self,
+    hint,
+    pace: [...byLv.entries()].sort((a, b) => a[0] - b[0]).map(([lv, ms]) => ({ lv, sec: Math.round(median(ms) / 100) / 10, n: ms.length })),
+  }
+}
+
+const pct = (ok: number, n: number) => (n ? `${Math.round((ok / n) * 100)}%` : '–')
+
+/** 학습 리포트 한 문단 (문서 8.5): 이 숫자로 tuning.ts 의 상수를 다시 맞춘다 */
+export function reportLines(sum: ComposeSummary, st: ComposeState, now: number): string[] {
+  const L: string[] = []
+  L.push('## 문장 만들기 (한→영, 최근 30일)')
+  if (!sum.items) {
+    L.push('- 아직 안 했음')
+    return L
+  }
+  L.push(`- 지금 단 L${sum.lv} ${LV_NAME[sum.lv] ?? ''} · 푼 문항 ${sum.items}개 · ${sum.rounds}판 · 힌트 ${sum.hint} · 「맞아요」로 넘김 ${sum.self} · 무른 차이(a/the 등) ${sum.soft}`)
+  L.push(`- 지점별 맞힌 비율 (최근 30일 / 그 전 30일): ${sum.gps.map((g) => `${GP_NAME[g.gp]} ${pct(g.now.ok, g.now.n)}(${g.now.n}) / ${pct(g.prev.ok, g.prev.n)}`).join(' · ')}`)
+  const gpModel = GPS.filter((g) => st.gp[g]).map((g) => `${GP_NAME[g]} ${Math.round(errMean(st.gp[g], now) * 100)}%`)
+  if (gpModel.length) L.push(`- 약점 모델 (틀릴 확률 평균, 반감기 30일): ${gpModel.join(' · ')}`)
+  if (sum.top.length) L.push(`- 자주 틀린 갈래: ${sum.top.map((t) => `${subName(t.gp, t.sub)} ${t.n}번`).join(' · ')}`)
+  if (sum.pace.length) L.push(`- 단마다 한 문항 걸린 시간(가운데값): ${sum.pace.map((p) => `L${p.lv} ${p.sec}초(${p.n})`).join(' · ')}`)
+  return L
+}
+
+export async function loadComposeSummary(now = Date.now()): Promise<{ sum: ComposeSummary; st: ComposeState }> {
+  const [st, log] = await Promise.all([loadComposeState(), getKV<ComposeLogRow[]>(LOG_KEY, [])])
+  return { sum: composeSummary(st, log, dayKey(new Date(now))), st }
+}
+
+export async function composeReport(now = Date.now()): Promise<string[]> {
+  const { sum, st } = await loadComposeSummary(now)
+  return reportLines(sum, st, now)
+}
