@@ -40,7 +40,7 @@ v1 → v2 (2026-12-09): 실제로 쓰고 있던 필드(`synonyms`·`antonyms`·`
 | `examples` | ○ | 예문 목록(최대 4개, 빈 목록도 됨 — 지금 1,760개가 예문 없음). 첫째를 처음 볼 때 쓰고, 복습마다 다음 예문으로 돌아간다. `en` 은 목표 단어를 `[대괄호]` 로 **한 번** 감싼다(철자 카드가 쓴다). `ko` 는 자연스러운 해석. `s` = 몇 번째 뜻의 예문인가(0 = 대표 뜻, 없으면 0, 12/9). 뜻이 둘 넘는 단어는 4,128개 예문에 붙어 있다(`import-example-senses`). 앱은 뜻 카드·빈칸 퀴즈에 대표 뜻 예문만, 다른 뜻 카드에 그 뜻 예문을 쓴다 |
 | `tags` | | 주제 태그 1~3개 + 성격 태그. `tags.json` 안의 key 만 |
 | `scene` | | 그림 장면 설명. `by` = `sonnet-5.5`·`opus-5.5`·`fable-5.2`·`user`. `weak` = 그림으로 뜻이 잘 안 드러남 |
-| `image` | | 그림 상태. `status`: `none`(아직) · `queued`(대기열) · `done` · `redo`(다시 그릴 것) · `skip`(그림 없이). `src` = 그린 원본(`work/duo-assets`), `file` = 앱에 넣은 그림(`public/` 아래 경로, `publish-images` 가 채움 — 이 파일이 실제로 있을 때만 앱에 들어간다) |
+| `image` | | 그림 상태. `status`: `none`(아직) · `queued`(대기열) · `done` · `redo`(다시 그릴 것) · `skip`(그림 없이). `src` = 그린 원본(`work/duo-assets`), `file` = 앱에 넣은 그림(`public/` 아래 경로, `publish-images` 가 채움 — 이 파일이 실제로 있을 때만 앱에 들어간다). `cue` = 그림 단서 등급(12/11): 한글 뜻 없이 그림만 보고 이 단어가 떠오르나 — 2 거의 정해짐 · 1 실마리 · 0 비유일 뿐. 2 만 앱의 「그림으로 묻기」에 쓴다(`import-cue`, 매긴 쪽은 `by.cueBy`) |
 | `motion` | | 그림에 얹는 움직임 틀 key (`motions.json`). 뜻을 도울 때만 (예: fluctuate → `wave`) |
 | `notes` | | 자유 메모 |
 | `by` | ○ | 뜻·예문을 누가 만들었는지(`content`), 언제(`at`), 사람이 고쳤는지(`edited`). `examplesBy` = 대표 뜻에 맞춰 예문을 다시 쓴 쪽(`import-examples`), `moreExamplesBy` = 덧붙인 예문을 쓴 쪽(`add-examples`) |
@@ -71,6 +71,7 @@ v1 → v2 (2026-12-09): 실제로 쓰고 있던 필드(`synonyms`·`antonyms`·`
 | `synKo`·`antKo` | 단어장 뜻의 첫 토막 → 없으면 `syn-gloss-pair.txt`·`syn-gloss.txt` |
 | `irr`·`forms` | `irregular.json` (품사가 맞는 단어에만) |
 | `img` | `image.file` 이 `public/` 아래에 실제로 있을 때 |
+| `cue` | `image.cue` (그림이 앱에 들어간 단어만) |
 
 빌드는 `nn`·`conf` 가 앱 목록에 없는 단어를 가리키면 알린다(멈추지는 않음).
 
@@ -122,6 +123,7 @@ node scripts/lexicon.mjs import-examples x.tsv --by sonnet-5.5     # id|새 예�
 node scripts/lexicon.mjs add-examples x.tsv --by sonnet-5.5        # id|예문 [단어]|해석 — 뒤에 덧붙이기 (최대 4개, data/inbox/EXAMPLES-MORE-BRIEF.md)
 node scripts/lexicon.mjs set-images ../duo-assets/batch-001           # 묶음 폴더의 그림을 done 으로
 node scripts/lexicon.mjs publish-images                               # 다 그린 그림을 public/img/words/ 에 (720x540 webp)
+node scripts/lexicon.mjs import-cue x.txt --by sonnet-5.5            # id|등급(0·1·2) — 그림 단서 등급 (그림으로 묻기)
 node scripts/lexicon.mjs todo scene 450 data/todo/scene              # 장면이 없는 목표 단어를 450개씩 (학습 순서)
 node scripts/lexicon.mjs todo opus 160 data/todo/opus                # 소넷이 약하다고 한 단어 → Opus 가 다시
 node scripts/lexicon.mjs todo fable 50 data/todo/fable               # Opus 도 약하다고 한 단어 → Fable 이 다시

@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useRef, useState } from 'react'
+import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
 import { Eye, HelpCircle, Lightbulb, Volume2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -35,6 +35,8 @@ export interface CardResult {
   /** 답 기록용 (12/9 D6): 낸 꼴 · 보여 준 예문 (Study 의 ReviewCard 가 채운다) */
   fmt?: LogFormat
   ex?: string
+  /** 그림으로 묻기 (12/11): 1 = 그림만 보고 답 · 2 = 한글 뜻을 열어 보고 답 */
+  pic?: 1 | 2
 }
 
 /* ---------- 새 단어 소개 ---------- */
@@ -301,7 +303,48 @@ const SPELL_LIMIT = 20_000
  * - 힌트: det = 앞 글자 절반을 보여 주고 나머지만 쓰기 · length = 글자 수만 · none = 길이도 숨김 (설정)
  * - 「힌트」 버튼: 누를 때마다 한 글자씩 더 보여 준다 (말해보카 문맥 힌트). 쓰면 맞혀도 「겨우」로 채점
  */
-export function SpellingCard({ word, onDone, exampleIndex = 0, hint = 'det' }: { word: Word; onDone: (r: CardResult) => void; exampleIndex?: number; hint?: 'det' | 'length' | 'none' }) {
+/*
+ * 그림으로 묻기 (12/11, srs/picture.ts): 빈칸 문장 카드의 한글 뜻 자리에 그림을 먼저 보여 준다.
+ * 「한글 뜻 보기」를 누르면 그림 아래에 뜻이 나온다 (그림이 모호할 때). 그림을 못 불러오면 바로 한글 뜻으로.
+ * pic: 1 = 그림만 보고 답 · 2 = 뜻을 열어 봄 · 없음 = 그림 문제가 아님
+ */
+function usePictureCue(word: Word, picture: boolean) {
+  const on = picture && !!word.image?.src
+  const [peeked, setPeeked] = useState(false)
+  const [broken, setBroken] = useState(false)
+  useEffect(() => {
+    setPeeked(false)
+    setBroken(false)
+  }, [word.id])
+  const active = on && !broken
+  return { active, peeked, peek: () => setPeeked(true), fail: () => setBroken(true), pic: active ? ((peeked ? 2 : 1) as 1 | 2) : undefined }
+}
+
+function PictureCue({ word, cue, children }: { word: Word; cue: ReturnType<typeof usePictureCue>; children: ReactNode }) {
+  if (!cue.active) return <>{children}</>
+  return (
+    <div className="flex flex-col gap-3">
+      <div className="flex items-end gap-3">
+        <img
+          src={import.meta.env.BASE_URL + word.image!.src}
+          alt=""
+          onError={cue.fail}
+          className="h-32 w-auto max-w-[62%] rounded-lg border object-cover"
+          draggable={false}
+        />
+        {!cue.peeked && (
+          <Button type="button" variant="outline" size="sm" onClick={cue.peek}>
+            한글 뜻 보기
+          </Button>
+        )}
+      </div>
+      {cue.peeked && children}
+    </div>
+  )
+}
+
+export function SpellingCard({ word, onDone, exampleIndex = 0, hint = 'det', picture = false }: { word: Word; onDone: (r: CardResult) => void; exampleIndex?: number; hint?: 'det' | 'length' | 'none'; picture?: boolean }) {
+  const cue = usePictureCue(word, picture)
   const t = targetOf(quizExampleAt(word, exampleIndex)?.en, word.lemma)
   const base = hint === 'det' ? Math.max(1, Math.min(t.target.length - 1, Math.floor(t.target.length / 2))) : 0
   const [extra, setExtra] = useState(0)
@@ -315,7 +358,7 @@ export function SpellingCard({ word, onDone, exampleIndex = 0, hint = 'det' }: {
   // 힌트를 썼으면 맞혀도 「겨우」까지만
   const finish = (r: CardResult) => {
     const full = r.typed && !normalize(r.typed).startsWith(normalize(prefix)) ? prefix + r.typed : r.typed
-    const withTyped = { ...r, typed: full }
+    const withTyped = { ...r, typed: full, ...(cue.pic ? { pic: cue.pic } : {}) }
     onDone(extra ? { ...withTyped, hinted: true, grade: r.correct && r.grade > Rating.Hard ? Rating.Hard : r.grade } : withTyped)
   }
   const canHint = shown < t.target.length - 1
@@ -338,7 +381,9 @@ export function SpellingCard({ word, onDone, exampleIndex = 0, hint = 'det' }: {
           {extra > 0 && <b className="text-warning"> · 힌트 {extra}글자</b>}
         </span>
         <TimerBar total={SPELL_LIMIT} left={left} />
-        <Meaning word={word} className="text-lg" showMore={false} />
+        <PictureCue word={word} cue={cue}>
+          <Meaning word={word} className="text-lg" showMore={false} />
+        </PictureCue>
         <p className="font-word text-xl leading-loose">
           {t.before}
           <span className="font-bold">{prefix}</span>
@@ -396,7 +441,8 @@ export function SpellingCard({ word, onDone, exampleIndex = 0, hint = 'det' }: {
  * 그럴듯한 틀린 철자 3개 사이에서 맞는 철자를 고르게 한다 (알아보기 → 쓰기 순서).
  * 맞혀도 「겨우」로 채점해 곧 쓰기 카드로 다시 나오게 한다. 틀린 보기가 모자라면 쓰기 카드로.
  */
-export function SpellChoiceCard({ word, onDone, exampleIndex = 0, hint }: { word: Word; onDone: (r: CardResult) => void; exampleIndex?: number; hint?: 'det' | 'length' | 'none' }) {
+export function SpellChoiceCard({ word, onDone, exampleIndex = 0, hint, picture = false }: { word: Word; onDone: (r: CardResult) => void; exampleIndex?: number; hint?: 'det' | 'length' | 'none'; picture?: boolean }) {
+  const cue = usePictureCue(word, picture)
   const t = targetOf(quizExampleAt(word, exampleIndex)?.en, word.lemma)
   const [options, setOptions] = useState<string[] | null>(null)
   const [picked, setPicked] = useState<string | null>(null)
@@ -422,7 +468,7 @@ export function SpellChoiceCard({ word, onDone, exampleIndex = 0, hint }: { word
     }
   }, [word.id, exampleIndex]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  if (options && options.length < 3) return <SpellingCard word={word} onDone={onDone} exampleIndex={exampleIndex} hint={hint} />
+  if (options && options.length < 3) return <SpellingCard word={word} onDone={onDone} exampleIndex={exampleIndex} hint={hint} picture={picture} />
 
   const choose = (o: string) => {
     if (picked) return
@@ -430,7 +476,7 @@ export function SpellChoiceCard({ word, onDone, exampleIndex = 0, hint }: { word
     const ok = o === t.target
     navigator.vibrate?.(ok ? 12 : [20, 40, 20])
     const ms = performance.now() - start.current
-    setTimeout(() => onDone({ grade: ok ? Rating.Hard : Rating.Again, correct: ok, ms, answer: t.target, typed: ok ? undefined : o }), 350)
+    setTimeout(() => onDone({ grade: ok ? Rating.Hard : Rating.Again, correct: ok, ms, answer: t.target, typed: ok ? undefined : o, ...(cue.pic ? { pic: cue.pic } : {}) }), 350)
   }
 
   return (
@@ -439,7 +485,9 @@ export function SpellChoiceCard({ word, onDone, exampleIndex = 0, hint }: { word
         <span className="text-sm text-muted-foreground">
           빈칸에 맞는 철자를 고르세요 <b className="text-primary">· 철자 첫 연습</b>
         </span>
-        <Meaning word={word} className="text-lg" showMore={false} senseEdit={false} />
+        <PictureCue word={word} cue={cue}>
+          <Meaning word={word} className="text-lg" showMore={false} senseEdit={false} />
+        </PictureCue>
         <p className="font-word text-xl leading-loose">
           {t.before}
           <span className={cn('inline-block min-w-16 border-b-2 border-primary px-1 font-bold', picked && (picked === t.target ? 'text-success' : 'text-danger'))}>{picked ?? '\u00a0'}</span>

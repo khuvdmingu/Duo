@@ -102,6 +102,8 @@ interface OxWord {
   motion?: string
   imageStatus?: string
   img?: string
+  /** 그림 단서 등급 0~2 (12/11) */
+  cue?: number
   etym?: Word['etym']
   irr?: Word['irr']
   syn?: string[]
@@ -146,7 +148,7 @@ function sensesOf(o: OxWord): { ko: string; moreSenses?: Word['moreSenses'] } | 
 
 /** 앱용 단어 파일에서 오는 칸 (뜻·예문 말고 나머지 내용) */
 function extraOf(o: OxWord) {
-  return { sem: o.sem, nn: o.nn, conf: o.conf, quiz: o.quiz, oxList: o.list, posList: o.pos, tags: o.tags ?? [], motion: o.motion, image: o.img ? { src: o.img, kind: 'scene' as const } : undefined, etym: o.etym, family: o.family, irr: o.irr, syn: o.syn, ant: o.ant, synKo: o.synKo, antKo: o.antKo, forms: formsOf(o), fz: o.fz, loan: o.loan, hook: o.hook, collocations: o.collocations, def: o.def, story: o.story }
+  return { sem: o.sem, nn: o.nn, conf: o.conf, quiz: o.quiz, oxList: o.list, posList: o.pos, tags: o.tags ?? [], motion: o.motion, image: o.img ? { src: o.img, kind: 'scene' as const, ...(typeof o.cue === 'number' ? { cue: o.cue } : {}) } : undefined, etym: o.etym, family: o.family, irr: o.irr, syn: o.syn, ant: o.ant, synKo: o.synKo, antKo: o.antKo, forms: formsOf(o), fz: o.fz, loan: o.loan, hook: o.hook, collocations: o.collocations, def: o.def, story: o.story }
 }
 
 /** 정답으로 받아 줄 다른 꼴: 불규칙 변화형 + 영·미 다른 철자 (12/10 Q3, data/lexicon/spelling-variants.json) */
