@@ -17,6 +17,7 @@ import { ReadingScreen } from '@/features/reading/ReadingScreen'
 import { ConfuseScreen } from '@/features/study/ConfuseScreen'
 import { MistakesScreen } from '@/features/mistakes/MistakesScreen'
 import { TranslateScreen } from '@/features/translate/TranslateScreen'
+import { ComposeScreen } from '@/features/compose/ComposeScreen'
 import { DexScreen } from '@/fun/DexScreen'
 import { getSettings } from '@/srs/session'
 import { applyAudioSettings } from '@/lib/audioSettings'
@@ -118,6 +119,8 @@ export default function App() {
       return <ConfuseScreen key="meaning" kind="meaning" onExit={home} />
     case 'translate':
       return <TranslateScreen onExit={home} />
+    case 'compose':
+      return <ComposeScreen onExit={home} />
     case 'listen':
       return (
         <ListenScreen

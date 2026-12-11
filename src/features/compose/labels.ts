@@ -68,3 +68,14 @@ export function subExplain(gp: GP, sub: string): string {
 
 /** 갈래 키 전부 (시험: 채점이 내는 갈래마다 글이 있는지) */
 export const SUB_KEYS = Object.keys(SUB)
+
+/** 단 이름 (문서 3.2) */
+export const LV_NAME = ['덩어리', '뒷부분 놓기', '다 놓기', '함정 섞어 놓기', '빈칸 여럿', '직접 쓰기'] as const
+export const LV_HOW = [
+  '뜻에 맞는 덩어리를 조각으로 놓아요',
+  '앞쪽은 놓여 있어요. 뒷부분만 순서대로 놓아요',
+  '조각을 모두 순서대로 놓아요',
+  '안 쓰는 조각이 두 개 섞여 있어요',
+  '목표 단어는 직접 쓰고, 작은 말은 골라요',
+  '한글 뜻만 보고 문장을 직접 써요',
+] as const

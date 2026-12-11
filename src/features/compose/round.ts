@@ -257,6 +257,8 @@ export interface BuildResult extends ComposeRound {
   /** 배운 단어가 모자라 판을 안 만듦 */
   blocked?: { learned: number; need: number }
   state: ComposeState
+  /** 채점에 쓰는 꼴 표 (화면이 받아 쓴다) */
+  lex?: Lexicon
 }
 
 /** 한 판 만들기. shift = 시작 창의 「한 단 쉽게 / 어렵게」 (그 판에만, 단은 안 바꿈) */
@@ -272,7 +274,8 @@ export async function buildComposeRound(shift: -1 | 0 | 1 = 0, now = Date.now())
   const spelling = new Map<string, CardRow>()
   for (const c of cards) (c.skill === 'meaning' ? meaning : spelling).set(c.wordId, c)
   const learnedWords = words.filter((w) => isComposeWord(w, meaning.get(w.id), now))
-  const lv = Math.max(0, Math.min(state.l5 ? 5 : 4, state.lv + shift)) as Lv
+  // 3단계: 화면이 조각 꼴(L0~L3)만 있어 L3 까지 (4단계에서 L4 화면을 넣으며 푼다)
+  const lv = Math.max(0, Math.min(3, state.lv + shift)) as Lv
   if (learnedWords.length < T.MIN_LEARNED) return { items: [], lv, state, blocked: { learned: learnedWords.length, need: T.MIN_LEARNED } }
 
   const [spSched, mSched, model, lex] = await Promise.all([schedulerFor('spelling'), schedulerFor('meaning'), learnerModel(settings), lexiconOf(words)])
@@ -303,7 +306,7 @@ export async function buildComposeRound(shift: -1 | 0 | 1 = 0, now = Date.now())
     today: dayKey(new Date(now)),
     rng: Math.random,
   })
-  return { ...round, state }
+  return { ...round, state, lex }
 }
 
 export interface AnswerInput {
