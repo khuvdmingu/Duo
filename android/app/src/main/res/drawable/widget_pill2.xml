@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 위젯 둘째 알약 단추 (⏮ ⏭ · 빠르기 · 배경음악, 12/12 듣기 위젯): 바탕보다 한 단계 밝은 면 -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <solid android:color="#2B3048" />
+    <corners android:radius="32dp" />
+</shape>

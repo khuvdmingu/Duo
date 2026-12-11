@@ -37,6 +37,8 @@ export interface PlayerState {
 
 interface ListenPlayerPlugin {
   start(o: { session: string; items: ListenItem[]; index: number; bgm: { volume: number; tracks: string[]; steady?: boolean } }): Promise<PlayerState>
+  /** 12/12: 읽지 않고 파일로만 넘겨 둔다 — 위젯 ▶ 가 앱을 열지 않고 이 판을 바로 읽는다 (ListenService.ACT_PLAY_READY) */
+  prepare(o: { session: string; items: ListenItem[]; index: number; bgm: { volume: number; tracks: string[]; steady?: boolean } }): Promise<void>
   pause(): Promise<void>
   resume(): Promise<void>
   seek(o: { index: number }): Promise<void>
@@ -59,6 +61,7 @@ export async function playerState(): Promise<PlayerState | null> {
 }
 
 export const playerStart = (o: Parameters<ListenPlayerPlugin['start']>[0]) => Player.start(o)
+export const playerPrepare = (o: Parameters<ListenPlayerPlugin['prepare']>[0]) => Player.prepare(o)
 export const playerPause = () => Player.pause().catch(() => {})
 export const playerResume = () => Player.resume().catch(() => {})
 export const playerSeek = (index: number) => Player.seek({ index }).catch(() => {})

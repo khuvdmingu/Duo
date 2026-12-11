@@ -1,40 +1,42 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  듣기 위젯 4x1 (12/9 다시 짜기): 친구 · 지금 읽는 단어 / 뜻 / 남은 시간 · 총 시간 · ⏮ ⏯ ⏭ (음악 앱처럼).
-  빠르기 · 배경음악은 2x2 · 4x2 에 (자주 안 바꾸는 것). 글자 칸만 누르면 앱
+  듣기 위젯 4x1 (12/12 다시: 단추를 크게). 친구(넓을 때만) · 지금 읽는 단어 / 뜻 / 남은 시간 · ⏮(48) ▶(56) ⏭(48).
+  시작 전엔 ⏮ ⏭ 없이 ▶ 가 「듣기 시작」 글이 붙은 알약이 된다. 빠르기 · 배경음악은 2x2 · 4x2 에.
+  단추 밖 빈 곳(바탕 w_root)을 누르면 앱이 열린다. ▶ 는 앱을 열지 않는다 (DuoWidgetListen)
 -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/w_root"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@drawable/widget_bg"
-    android:orientation="horizontal"
     android:gravity="center_vertical"
-    android:paddingStart="4dp"
-    android:paddingTop="6dp"
-    android:paddingEnd="10dp"
-    android:paddingBottom="6dp">
+    android:orientation="horizontal"
+    android:paddingStart="12dp"
+    android:paddingTop="8dp"
+    android:paddingEnd="12dp"
+    android:paddingBottom="8dp">
 
     <include
         layout="@layout/widget_kiwi"
-        android:layout_width="50dp"
-        android:layout_height="48dp" />
+        android:layout_width="48dp"
+        android:layout_height="48dp"
+        android:layout_marginEnd="8dp" />
 
     <include
         layout="@layout/widget_clawd_listen"
-        android:layout_width="50dp"
-        android:layout_height="48dp" />
+        android:layout_width="48dp"
+        android:layout_height="48dp"
+        android:layout_marginEnd="8dp" />
 
     <include
         layout="@layout/widget_mushroom_listen"
-        android:layout_width="50dp"
-        android:layout_height="48dp" />
+        android:layout_width="48dp"
+        android:layout_height="48dp"
+        android:layout_marginEnd="8dp" />
 
     <LinearLayout
-        android:id="@+id/w_tap"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
-        android:layout_marginStart="6dp"
         android:layout_weight="1"
         android:orientation="vertical">
 
@@ -47,7 +49,7 @@
             android:maxLines="1"
             android:text="15분 듣기"
             android:textColor="#ECEEF2"
-            android:textSize="16sp" />
+            android:textSize="17sp" />
 
         <TextView
             android:id="@+id/w_listen_sub"
@@ -67,21 +69,21 @@
             android:maxLines="1"
             android:text="총 15분"
             android:textColor="#9AA1AD"
-            android:textSize="11sp" />
+            android:textSize="12sp" />
     </LinearLayout>
 
     <LinearLayout
         android:id="@+id/w_prev"
-        android:layout_width="40dp"
-        android:layout_height="40dp"
-        android:background="@drawable/widget_card"
+        android:layout_width="48dp"
+        android:layout_height="48dp"
+        android:layout_marginStart="8dp"
+        android:background="@drawable/widget_pill2"
         android:contentDescription="이전 단어"
-        android:gravity="center"
-        android:layout_marginStart="6dp">
+        android:gravity="center">
 
         <ImageView
-            android:layout_width="16dp"
-            android:layout_height="16dp"
+            android:layout_width="20dp"
+            android:layout_height="20dp"
             android:contentDescription="@null"
             android:src="@drawable/ic_w_prev"
             android:tint="#ECEEF2" />
@@ -89,34 +91,49 @@
 
     <LinearLayout
         android:id="@+id/w_listen_play"
-        android:layout_width="48dp"
-        android:layout_height="48dp"
-        android:background="@drawable/widget_btn"
-        android:contentDescription="듣기 시작·멈춤"
+        android:layout_width="wrap_content"
+        android:layout_height="56dp"
+        android:layout_marginStart="8dp"
+        android:background="@drawable/widget_pill"
+        android:contentDescription="듣기 시작 · 멈춤"
         android:gravity="center"
-        android:layout_marginStart="6dp">
+        android:minWidth="56dp"
+        android:orientation="horizontal"
+        android:paddingStart="16dp"
+        android:paddingEnd="16dp">
 
         <ImageView
             android:id="@+id/w_listen_play_icon"
-            android:layout_width="20dp"
-            android:layout_height="20dp"
+            android:layout_width="24dp"
+            android:layout_height="24dp"
             android:contentDescription="@null"
             android:src="@drawable/ic_w_play"
             android:tint="#181C2C" />
+
+        <TextView
+            android:id="@+id/w_listen_play_label"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="8dp"
+            android:maxLines="1"
+            android:text="듣기 시작"
+            android:textColor="#181C2C"
+            android:textSize="15sp"
+            android:textStyle="bold" />
     </LinearLayout>
 
     <LinearLayout
         android:id="@+id/w_next"
-        android:layout_width="40dp"
-        android:layout_height="40dp"
-        android:background="@drawable/widget_card"
+        android:layout_width="48dp"
+        android:layout_height="48dp"
+        android:layout_marginStart="8dp"
+        android:background="@drawable/widget_pill2"
         android:contentDescription="다음 단어"
-        android:gravity="center"
-        android:layout_marginStart="6dp">
+        android:gravity="center">
 
         <ImageView
-            android:layout_width="16dp"
-            android:layout_height="16dp"
+            android:layout_width="20dp"
+            android:layout_height="20dp"
             android:contentDescription="@null"
             android:src="@drawable/ic_w_next"
             android:tint="#ECEEF2" />

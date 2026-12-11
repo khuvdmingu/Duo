@@ -1,13 +1,11 @@
 package io.github.khuvdmingu.duo;
 
 import android.content.Intent;
-import com.getcapacitor.JSArray;
 import com.getcapacitor.JSObject;
 import com.getcapacitor.Plugin;
 import com.getcapacitor.PluginCall;
 import com.getcapacitor.PluginMethod;
 import com.getcapacitor.annotation.CapacitorPlugin;
-import org.json.JSONArray;
 import org.json.JSONObject;
 
 /**
@@ -51,53 +49,41 @@ public class ListenPlayerPlugin extends Plugin {
     @PluginMethod
     public void start(PluginCall call) {
         try {
-            ListenService.Playlist pl = new ListenService.Playlist();
-            pl.session = call.getString("session", "");
-            pl.index = call.getInt("index", 0);
-            JSONObject bgm = call.getObject("bgm", new JSObject());
-            pl.bgmVol = (float) bgm.optDouble("volume", 0.3);
-            pl.bgmSteady = bgm.optBoolean("steady", false);
-            JSONArray tracks = bgm.optJSONArray("tracks");
-            if (tracks != null) {
-                java.util.List<String> ts = new java.util.ArrayList<>();
-                for (int i = 0; i < tracks.length(); i++) ts.add(tracks.getString(i));
-                pl.bgmTracks = ListenService.shuffled(ts);
-            }
-            JSArray items = call.getArray("items", new JSArray());
-            for (int i = 0; i < items.length(); i++) {
-                JSONObject o = items.getJSONObject(i);
-                ListenService.Item it = new ListenService.Item();
-                it.id = o.optString("id");
-                it.lemma = o.optString("lemma");
-                it.ko = o.optString("ko");
-                it.est = (float) o.optDouble("est", 8);
-                JSONArray steps = o.optJSONArray("steps");
-                if (steps != null)
-                    for (int k = 0; k < steps.length(); k++) {
-                        JSONObject so = steps.getJSONObject(k);
-                        ListenService.Step s = new ListenService.Step();
-                        s.t = so.optString("t", "say");
-                        s.lang = so.optString("lang", "en");
-                        s.text = so.optString("text", "");
-                        s.rel = (float) so.optDouble("rel", 1);
-                        s.path = so.has("path") ? so.optString("path") : null;
-                        s.url = so.has("url") ? so.optString("url") : null;
-                        s.mark = so.optString("mark", "");
-                        s.ms = so.optLong("ms", 0);
-                        it.steps.add(s);
-                    }
-                pl.items.add(it);
-            }
+            JSONObject data = call.getData();
+            ListenService.Playlist pl = ListenService.parse(data);
             if (pl.items.isEmpty()) {
                 call.reject("읽을 단어가 없습니다");
                 return;
             }
+            // 이 판을 파일로도 남긴다: 서비스가 쉬다 끝난 뒤에도 위젯 ▶ 로 앱 없이 이어 듣게 (12/12)
+            ListenService.saveReady(getContext(), data, pl.items.size());
             ListenService.pending = pl;
             Intent i = new Intent(getContext(), ListenService.class).setAction(ListenService.ACT_START);
             getContext().startForegroundService(i);
             call.resolve(snapshot());
         } catch (Exception e) {
             call.reject("듣기 시작 실패: " + e.getMessage());
+        }
+    }
+
+    /**
+     * 다음에 들을 판을 미리 받아 파일로만 둔다 (읽지는 않는다, 12/12).
+     * 위젯 ▶ 가 앱을 열지 않고 이 판을 바로 읽는다 (ListenService.ACT_PLAY_READY). 웹 쪽은 listenPlan.ts prepareForWidget
+     */
+    @PluginMethod
+    public void prepare(PluginCall call) {
+        try {
+            JSONObject data = call.getData();
+            ListenService.Playlist pl = ListenService.parse(data);
+            if (pl.items.isEmpty()) {
+                call.reject("읽을 단어가 없습니다");
+                return;
+            }
+            ListenService.saveReady(getContext(), data, pl.items.size());
+            WidgetData.refreshListen(getContext());
+            call.resolve();
+        } catch (Exception e) {
+            call.reject("듣기 준비 실패: " + e.getMessage());
         }
     }
 
