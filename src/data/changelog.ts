@@ -11,6 +11,16 @@ export interface ChangeEntry {
 
 export const CHANGELOG: ChangeEntry[] = [
   {
+    id: '2026-12-11e',
+    date: '12월 11일',
+    title: '두 컷 그림이 300단어를 넘었어요',
+    items: [
+      'B2·C1 그림을 공부 순서대로 전부 다시 훑어서, 한 장으로는 뜻이 약하던 단어를 두 컷으로 바꿨어요. 추상어(albeit, premise, solely …)뿐 아니라 구체어(stance, transition, availability …)도 약한 건 골랐어요.',
+      '그림이 없던 B1 단어(unless, despite, whether, throughout …)도 두 컷으로 채웠어요. 접속사·부사처럼 그리기 어려운 말이 「앞 → 뒤」로 보여요.',
+      '모두 306단어예요. 나머지 단어는 지금 그림이 뜻을 잘 보여 줘서 그대로 두고, 대신 움직임을 넣었어요.',
+    ],
+  },
+  {
     id: '2026-12-11d',
     date: '12월 11일',
     title: '그림이 두 컷으로 움직여요',
