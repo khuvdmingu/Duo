@@ -17,9 +17,21 @@ const SWEAT = '#8fd8ff'
 const PHONE = '#3a3f4b'
 const PHONE_CUP = '#2b2f38'
 const PHONE_LIGHT = '#8C9EFF'
+// 12/11 귀여운 몸짓 (ClaudeDesk docs/clawd-motion-lab/moves-1211.js 에서 옮김)
+const BLUSH = '#FF8FA3'
+const YELLOW = '#FFD66B'
+const COOKIE = '#D9A066'
+const CHOCO = '#6B4A3A'
+const LEAF = '#7FC96B'
+const ORANGE = '#FFB35C'
+/** 눈물: ClaudeDesk 는 파랑 금지라 크림색, Duo 는 하늘색 */
+const TEAR = '#9FD0FF'
 
 export type ClawdEyes = 'open' | 'closed' | 'happy' | 'wide'
-export type ClawdExtra = 'heart' | 'dots' | 'umbrella' | 'sweat' | 'bang' | 'note' | 'headphones' | 'book' | 'zzz' | 'card' | 'can' | 'balloon' | 'puff' | 'drops' | 'yawn'
+export type ClawdExtra =
+  | 'heart' | 'dots' | 'umbrella' | 'sweat' | 'bang' | 'note' | 'headphones' | 'book' | 'zzz' | 'card' | 'can' | 'balloon' | 'puff' | 'drops' | 'yawn'
+  // 12/11: 물음표 · 반짝 별 · 꽃가루 · 눈물 · 전구 · 쿠키
+  | 'question' | 'stars' | 'confetti' | 'tears' | 'bulb' | 'cookie'
 /** 머리·몸 꾸미기 (12/8 시안): 학사모·안경·목도리·산타 모자·비니·새싹·리본·왕관 */
 export type ClawdOutfit = 'grad' | 'glasses' | 'scarf' | 'santa' | 'beanie' | 'sprout' | 'bow' | 'crown'
 export const CLAWD_OUTFIT_NAME: Record<ClawdOutfit, string> = {
@@ -60,6 +72,10 @@ export type ClawdPose = {
   dx?: number
   /** 위쪽일수록 옆으로 기울이기 (칸, 바람·춤) */
   lean?: number
+  /** 앞으로 숙이기 (칸, 꾸벅 인사·훌쩍) — lean 과 달리 보는 쪽 기준. 옷 'bow'(리본)와 헷갈리지 않게 bend */
+  bend?: number
+  /** 볼터치 (부끄부끄·쿠키 다 먹고) */
+  blush?: boolean
   extra?: ClawdExtra
   /** 꾸미기 (Clawd 만) */
   outfit?: ClawdOutfit
@@ -85,10 +101,78 @@ export function clawdCells(pose: ClawdPose, face: 1 | -1 = 1, variant: PixelKind
   else if (variant === 'cactus') cactusBody(pose, put)
   else if (variant === 'worm') wormBody(pose, put)
   else clawdBody(pose, put)
+  if (pose.blush) {
+    // 볼터치: 눈 바깥 아래 (Clawd 는 두 칸, 친구는 한 칸)
+    const [lc, rc, row, w] = SPOTS[variant].blush
+    put(lc, row, w, 1, BLUSH)
+    put(rc, row, w, 1, BLUSH)
+  }
   if (variant === 'clawd' && pose.outfit) outfits(pose.outfit, put)
-  extras(pose, put, variant)
+  extras(pose, put, variant, face)
   return out
 }
+
+/**
+ * 친구마다 12/11 소품 자리 (칸): 친구들도 같은 몸짓을 하니 몸에 맞게 옮긴다
+ *  blush = [왼 칸, 오른 칸, 줄, 너비] · tear = [왼 칸, 오른 칸, 줄] (감은 눈 바깥 끝 아래)
+ *  hand = 쿠키를 Clawd 앞손 자리에서 옮길 [칸, 줄] · head = 머리 꼭대기가 Clawd 보다 아래인 줄 수 (물음표·전구)
+ */
+const SPOTS: Record<PixelKind, { blush: [number, number, number, number]; tear: [number, number, number]; hand: [number, number]; head: number }> = {
+  clawd: { blush: [3, 13, 4, 2], tear: [4, 13, 4], hand: [0, 0], head: 0 },
+  mushroom: { blush: [6, 11, 7, 1], tear: [6, 11, 7], hand: [-3, 4], head: 0 },
+  hermit: { blush: [10, 15, 3, 1], tear: [10, 14, 3], hand: [1, 0], head: 0 },
+  bookworm: { blush: [6, 11, 3, 1], tear: [6, 10, 3], hand: [-3, 0], head: 0 },
+  cactus: { blush: [6, 11, 3, 1], tear: [6, 10, 3], hand: [0, 0], head: 0 },
+  worm: { blush: [12, 15, 8, 1], tear: [12, 15, 8], hand: [0, 4], head: 5 },
+}
+
+/**
+ * 머리 위 소품(물음표·전구)이 모자와 닿지 않게: 후보 자리를 차례로 보고, 모자 칸과 한 칸 넘게 떨어질 때까지 올린다.
+ * 안 올려도 되는 첫 후보를 쓰고, 다 올려야 하면 가장 덜 높아지는 후보를 쓴다. 돌려주는 값 = [칸 옮김, 줄 옮김]
+ */
+const hatCache = new Map<ClawdOutfit, Cell[]>()
+function hatCells(o: ClawdOutfit): Cell[] {
+  let cells = hatCache.get(o)
+  if (!cells) {
+    const acc: Cell[] = []
+    outfits(o, (c, r, w, h, color) => acc.push({ c, r, w, h, color }))
+    // 몸에 겹치는 옷(안경·목도리)은 빼고 머리 위로 솟은 칸만 본다
+    cells = acc.filter((k) => k.r < 0)
+    hatCache.set(o, cells)
+  }
+  return cells
+}
+function clearOfHat(outfit: ClawdOutfit | undefined, glyph: [number, number][], tries: [number, number][]): [number, number] {
+  if (!outfit) return tries[0]
+  const hat = hatCells(outfit)
+  if (!hat.length) return tries[0]
+  const near = (c: number, r: number) => hat.some((k) => c >= k.c - 1 && c <= k.c + k.w && r >= k.r - 1 && r <= k.r + k.h)
+  let best: [number, number] = tries[0]
+  let bestTop = -Infinity
+  const top = Math.min(...glyph.map(([, r]) => r))
+  for (const [dc, dr] of tries) {
+    let up = 0
+    while (up < 12 && glyph.some(([c, r]) => near(c + dc, r + dr - up))) up++
+    if (up === 0) return [dc, dr]
+    if (top + dr - up > bestTop) {
+      bestTop = top + dr - up
+      best = [dc, dr - up]
+    }
+  }
+  return best
+}
+
+/** 물음표 4×6 (왼쪽 위 = 0,0) */
+const QUESTION: [number, number][] = [[1, 0], [2, 0], [0, 1], [3, 1], [3, 2], [2, 3], [2, 5]]
+/** 전구: 유리 · 꼭지 · 빛살 (번뜩일 때 깜빡) */
+const BULB: [number, number][] = [[9, -9], [8, -8], [9, -8], [10, -8], [8, -7], [9, -7], [10, -7], [9, -6]]
+const BULB_RAYS: [number, number][] = [[6, -8], [12, -8], [9, -11], [7, -10], [11, -10]]
+const THINK_DOTS: [number, number][] = [[10, -2], [12, -2], [14, -2]]
+/** 쿠키 12칸: 한 입마다 얼굴 쪽부터 사라지는 차례 (Clawd 앞손 기준) */
+const COOKIE_BITES: [number, number][] = [[16, 2], [17, 1], [16, 3], [17, 2], [17, 4], [17, 3], [18, 1], [18, 2], [19, 2], [18, 3], [19, 3], [18, 4]]
+/** 반짝 별 다섯 자리 (몸 둘레) */
+const STAR_SPOTS: [number, number][] = [[-2, 0], [18, -3], [8, -5], [1, -6], [15, -8]]
+const ease = (x: number) => x * x * (3 - 2 * x)
 
 const GOLD = '#F0B25A'
 const CAP_BLACK = '#2b2f38'
@@ -427,9 +511,99 @@ function clawdBody(pose: ClawdPose, put: Put) {
 }
 
 /** 소품 (하트·생각 점·음표·우산·땀·느낌표·헤드폰): Clawd·꽃게 같이 */
-function extras(pose: ClawdPose, put: Put, variant: PixelKind) {
+function extras(pose: ClawdPose, put: Put, variant: PixelKind, face: 1 | -1 = 1) {
   const t = pose.extraT ?? 0
+  const spot = SPOTS[variant]
   switch (pose.extra) {
+    // ---------- 12/11 ----------
+    case 'question': {
+      // 갸우뚱 물음표 (머리 앞쪽 위). 모자를 쓰면 모자 뒤쪽·옆으로 비키거나 위로 올린다
+      // 왼쪽을 보면 칸이 통째로 뒤집히니 글자는 미리 뒤집어 둔다 (거울 물음표가 되지 않게)
+      const glyph: [number, number][] = face === 1 ? QUESTION : QUESTION.map(([c, r]) => [3 - c, r])
+      const [dc, dr] = clearOfHat(variant === 'clawd' ? pose.outfit : undefined, glyph, [
+        [11, -8 + spot.head],
+        [3, -8 + spot.head],
+        [-2, -6 + spot.head],
+      ])
+      for (const [c, r] of glyph) put(dc + c, dr + r, 1, 1, WHITE)
+      break
+    }
+    case 'bulb': {
+      // 처음엔 생각 점 → 번뜩! 머리 위 전구 + 빛살 깜빡 (t = 진행 0~1)
+      const hat = variant === 'clawd' ? pose.outfit : undefined
+      if (t < 0.35) {
+        const [, dr] = clearOfHat(hat, THINK_DOTS, [[0, spot.head]])
+        const n = Math.floor(t * 12) % 4
+        for (let i = 0; i < n; i++) put(THINK_DOTS[i][0], THINK_DOTS[i][1] + dr, 1, 1, WHITE)
+        break
+      }
+      const [, dr] = clearOfHat(hat, [...BULB, [9, -5]], [[0, spot.head]])
+      for (const [c, r] of BULB) put(c, r + dr, 1, 1, YELLOW)
+      put(9, -5 + dr, 1, 1, HANDLE)
+      put(8, -8 + dr, 1, 1, WHITE)
+      if (Math.floor(t * 10) % 2 === 0) for (const [c, r] of BULB_RAYS) put(c, r + dr, 1, 1, YELLOW)
+      break
+    }
+    case 'cookie': {
+      // 동그란 쿠키(12칸)를 앞손에. t = 진행 0~1, 한 입마다 얼굴 쪽 칸부터 사라지고 부스러기가 떨어진다
+      const [hx, hy] = spot.hand
+      const gone = t < 0.22 ? 0 : t < 0.47 ? 2 : t < 0.72 ? 5 : t < 0.93 ? 8 : 12
+      for (let i = gone; i < COOKIE_BITES.length; i++) {
+        const [c, r] = COOKIE_BITES[i]
+        const chip = (c === 18 && r === 2) || (c === 17 && r === 3) || (c === 19 && r === 3)
+        put(c + hx, r + hy, 1, 1, chip ? CHOCO : COOKIE)
+      }
+      for (const b of [0.22, 0.47, 0.72, 0.93]) {
+        const k = (t - b) / 0.12
+        if (k <= 0 || k >= 1) continue
+        put(15 + hx, Math.min(9, 5 + hy + Math.round(k * 3)), 1, 1, COOKIE)
+        put(17 + hx, Math.min(9, 5 + hy + Math.round(k * 4)), 1, 1, COOKIE)
+      }
+      break
+    }
+    case 'stars':
+      // 몸 둘레 별 다섯이 차례로 반짝 (점 → 십자 → 점 → 꺼짐)
+      STAR_SPOTS.forEach(([c, r], i) => {
+        const k = (t * 0.9 + i * 0.37) % 1
+        if (k < 0.18 || (k >= 0.55 && k < 0.72)) put(c, r, 1, 1, YELLOW)
+        else if (k < 0.55) {
+          put(c, r, 1, 1, WHITE)
+          put(c - 1, r, 1, 1, YELLOW)
+          put(c + 1, r, 1, 1, YELLOW)
+          put(c, r - 1, 1, 1, YELLOW)
+          put(c, r + 1, 1, 1, YELLOW)
+        }
+      })
+      break
+    case 'confetti': {
+      // 꽃가루 10조각이 하늘하늘 (가로·세로로 뒤집히며). 몸에 겹치는 조각은 안 그림 → 몸 뒤로 지나가는 것처럼
+      const COLS = [HEART, YELLOW, ORANGE, LEAF, WHITE]
+      for (let i = 0; i < 10; i++) {
+        const fall = (t * 4.5 + i * 1.73) % 19
+        const r = Math.round(-10 + fall)
+        const c = ((i * 7) % 22) - 2 + Math.round(Math.sin(t * 3 + i) * 0.8)
+        const flip = Math.floor(t * 4 + i) % 2 === 0
+        const w = flip ? 2 : 1
+        const h = flip ? 1 : 2
+        if (c + w - 1 >= 3 && c <= 14 && r + h - 1 >= 0 && r <= 7) continue
+        put(c, r, w, h, COLS[i % 5])
+      }
+      break
+    }
+    case 'tears': {
+      // 감은 눈 바깥 끝에서 눈물 줄기가 주르륵 (길어졌다 짧아짐) + Clawd 는 몸 아래로 똑
+      const [lc, rc, row] = spot.tear
+      const len = Math.min(10 - row, 1 + (Math.floor(t * 2.5) % 3))
+      put(lc, row, 1, len, TEAR)
+      put(rc, row, 1, len, TEAR)
+      const k = (t * 1.2) % 1
+      if (variant === 'clawd' && k < 0.6) {
+        const r = 8 + Math.round(k * 3)
+        put(2, r, 1, 1, TEAR)
+        put(15, r, 1, 1, TEAR)
+      }
+      break
+    }
     case 'heart': {
       // 앞쪽 위로 떠오르는 하트
       const r0 = -5 - Math.round(t * 3)
@@ -579,7 +753,8 @@ export function drawClawd(c: CanvasRenderingContext2D, x: number, ground: number
   const f = (sxRaw < 0 ? -face : face) as 1 | -1
   const sx = Math.max(0.08, Math.abs(sxRaw))
   const cx = x + (pose.dx ?? 0) * p
-  const lean = pose.lean ?? 0
+  // 숙이기(bend)는 보는 쪽으로: 왼쪽을 보면 왼쪽으로 숙인다
+  const lean = (pose.lean ?? 0) + (pose.bend ?? 0) * f
   for (const k of clawdCells(pose, f, variant)) {
     c.fillStyle = k.color
     const top = ground - (rows - k.r) * p * sy
@@ -599,12 +774,15 @@ export type ClawdMove =
   | 'stretch' | 'jelly' | 'tapdance' | 'surprise' | 'shiver' | 'umbrella' | 'lean' | 'sweat' | 'sit' | 'sing'
   // 12/8 시안
   | 'read' | 'sleep' | 'yawn' | 'card' | 'water' | 'sneeze' | 'balloon' | 'shake'
+  // 12/11 귀여운 몸짓 (ClaudeDesk 에서 옮김). 꾸벅 인사는 옷 'bow'(리본)와 헷갈리지 않게 greet
+  | 'blush' | 'tilt' | 'greet' | 'sparkle' | 'confetti' | 'sniff' | 'idea' | 'snack'
 
 /** 몸짓 길이(초) */
 export const CLAWD_MOVES: Record<ClawdMove, number> = {
   jump: 1.4, cheer: 1.6, dance: 2.4, spin: 1.0, love: 1.8, wave: 1.6, nod: 1.4, look: 2.2, think: 2.4, type: 2.0,
   stretch: 1.6, jelly: 1.2, tapdance: 1.6, surprise: 1.2, shiver: 1.6, umbrella: 2.8, lean: 2.0, sweat: 1.6, sit: 3.2, sing: 2.4,
   read: 4.8, sleep: 4.0, yawn: 2.2, card: 2.4, water: 3.0, sneeze: 1.8, balloon: 3.2, shake: 1.4,
+  blush: 2.6, tilt: 2.4, greet: 2.0, sparkle: 2.4, confetti: 2.8, sniff: 2.6, idea: 2.2, snack: 3.6,
 }
 export const CLAWD_MOVE_NAME: Partial<Record<ClawdMove, string>> = {
   read: '책 읽기',
@@ -615,26 +793,36 @@ export const CLAWD_MOVE_NAME: Partial<Record<ClawdMove, string>> = {
   sneeze: '재채기',
   balloon: '풍선 들고 둥실',
   shake: '몸 털기',
+  blush: '부끄부끄',
+  tilt: '갸우뚱',
+  greet: '꾸벅 인사',
+  sparkle: '반짝반짝',
+  confetti: '빵빠레',
+  sniff: '훌쩍',
+  idea: '번뜩 아이디어',
+  snack: '쿠키 냠냠',
 }
 
 /** 상황별 몸짓 묶음 (키위 KiwiPool 과 같은 이름) */
 export const CLAWD_POOLS: Record<string, ClawdMove[]> = {
   // 12/8: 새 몸짓(책 읽기·하품·카드·풍선·재채기·몸 털기)을 상황에 맞게 섞음. 물 주기는 화분이 옆에서만 (KiwiStage)
-  doze: ['sit', 'nod', 'look', 'stretch', 'yawn', 'yawn', 'read'],
-  gladhop: ['jump', 'cheer', 'dance', 'spin', 'love', 'jelly', 'wave', 'balloon', 'card'],
+  // 12/11: 부끄부끄·갸우뚱·꾸벅 인사·반짝반짝·빵빠레·훌쩍·번뜩 아이디어·쿠키 냠냠
+  doze: ['sit', 'nod', 'look', 'stretch', 'yawn', 'yawn', 'read', 'snack'],
+  gladhop: ['jump', 'cheer', 'dance', 'spin', 'love', 'jelly', 'wave', 'balloon', 'card', 'sparkle'],
   any: ['look', 'think', 'type', 'stretch', 'jelly', 'tapdance', 'wave', 'nod', 'sit', 'spin', 'dance', 'sing', 'read', 'card', 'balloon', 'yawn', 'sneeze'],
   oops: ['surprise', 'sweat', 'shiver', 'look', 'nod', 'sneeze'],
-  study: ['type', 'think', 'look', 'nod', 'read', 'read', 'card'],
+  study: ['type', 'think', 'look', 'nod', 'read', 'read', 'card', 'tilt', 'idea'],
   listen: ['sing', 'dance', 'nod', 'tapdance', 'jelly'],
   rain: ['umbrella', 'umbrella', 'shiver', 'sweat', 'shake'],
   snow: ['shiver', 'jump', 'look', 'tapdance', 'sneeze', 'shake'],
   wind: ['lean', 'lean', 'shiver', 'look', 'sneeze'],
-  hello: ['wave', 'love', 'cheer', 'jump', 'card'],
-  tap: ['love', 'jump', 'spin', 'jelly', 'surprise', 'cheer', 'dance', 'sneeze', 'balloon'],
+  hello: ['wave', 'love', 'cheer', 'jump', 'card', 'greet', 'blush'],
+  tap: ['love', 'jump', 'spin', 'jelly', 'surprise', 'cheer', 'dance', 'sneeze', 'balloon', 'blush'],
   // 학습 중 친구: 맞힘 · 틀림 · 연속 정답
-  cheer: ['jump', 'cheer', 'love', 'spin', 'jelly', 'card'],
-  sorry: ['surprise', 'sweat', 'nod'],
-  combo: ['dance', 'spin', 'cheer', 'balloon'],
+  cheer: ['jump', 'cheer', 'love', 'spin', 'jelly', 'card', 'sparkle'],
+  // 훌쩍은 한 번만 (틀릴 때마다 울면 기운 빠지니 5번에 1번꼴)
+  sorry: ['surprise', 'sweat', 'nod', 'tilt', 'sniff'],
+  combo: ['dance', 'spin', 'cheer', 'balloon', 'confetti'],
 }
 
 /** 몸짓의 t초 째 모습과 뜬 높이(칸 크기 k 배) */
@@ -727,6 +915,73 @@ function movePose(m: ClawdMove, t: number, seed: number): { pose: ClawdPose; lif
       return { pose: { armF: 2, eyes: 'happy', extra: 'balloon', extraT: t, legs: [1, 1, 1, 1] }, lift: 0.1 + Math.sin(t * 2.2) * 0.05 }
     case 'shake':
       return { pose: { dx: tick(16) ? 0.3 : -0.3, lean: tick(16) ? 0.5 : -0.5, blink: true, extra: 'drops', extraT: u }, lift: 0 }
+    // ---------- 12/11 ----------
+    case 'blush': {
+      // 볼 빨개져 몸을 배배 꼼 (손은 아래로 모음)
+      const s = Math.sin(t * Math.PI * 1.2)
+      return { pose: { blush: true, eyes: 'happy', armF: -1, armB: -1, lean: s * 0.35, sy: 1 + Math.abs(s) * 0.02 }, lift: 0 }
+    }
+    case 'tilt': {
+      // 고개(몸 위쪽)를 한쪽으로 기울이며 물음표
+      const k = ease(Math.min(1, u / 0.25)) * (u > 0.8 ? 1 - ease((u - 0.8) / 0.2) : 1)
+      const dir = Math.round(seed) % 2 === 0 ? 1 : -1
+      return { pose: { lean: dir * k * 1.2, look: 1, lookUp: true, blink, extra: u > 0.12 && u < 0.88 ? 'question' : undefined }, lift: 0 }
+    }
+    case 'greet': {
+      // 꾸벅: 천천히 숙였다(눈 감고) 잠깐 멈췄다 올라와 웃음
+      const k = u < 0.3 ? ease(u / 0.3) : u < 0.6 ? 1 : u < 0.9 ? 1 - ease((u - 0.6) / 0.3) : 0
+      return { pose: { bend: k * 1.8, sy: 1 - k * 0.12, eyes: k > 0.5 ? 'closed' : u > 0.6 ? 'happy' : 'open', armF: -1, armB: -1 }, lift: 0 }
+    }
+    case 'sparkle': {
+      const up = Math.floor(t * 1.5) % 2 === 1
+      return {
+        pose: { eyes: 'happy', armF: up ? 2 : 1, armB: up ? 1 : 2, extra: 'stars', extraT: t, sy: 1 + Math.sin(t * Math.PI * 2) * 0.02 },
+        lift: (1 - Math.cos(t * Math.PI * 2)) * 0.03,
+      }
+    }
+    case 'confetti': {
+      // 펑! (잠깐 눈 동그랗게) → 만세하며 통통, 꽃가루
+      const popping = u < 0.15
+      return {
+        pose: { cheer: !popping, armF: popping ? 1 : undefined, eyes: popping ? 'wide' : 'happy', extra: 'confetti', extraT: t },
+        lift: popping ? 0 : Math.abs(Math.sin(t * Math.PI * 1.6)) * 0.08,
+      }
+    }
+    case 'sniff': {
+      // 훌쩍: 눈 감고 눈물, 앞손으로 눈가를 문지르고 어깨가 들썩
+      const sob = Math.abs(Math.sin(t * Math.PI * 1.5))
+      return { pose: { eyes: 'closed', armF: Math.floor(t * 1.2) % 2 ? 2 : 1, armB: -1, extra: 'tears', extraT: t, sy: 1 - sob * 0.035, bend: 0.25 }, lift: 0 }
+    }
+    case 'idea': {
+      // 골똘히(생각 점) → 번뜩! 한 팔 번쩍 + 전구
+      const aha = u > 0.35
+      return {
+        pose: { look: 1, lookUp: true, eyes: !aha ? 'open' : u < 0.55 ? 'wide' : 'happy', armF: aha ? 2 : 1, extra: 'bulb', extraT: u },
+        lift: aha && u < 0.5 ? Math.sin(((u - 0.35) / 0.15) * Math.PI) * 0.08 : 0,
+      }
+    }
+    case 'snack': {
+      // 쿠키를 네 입에 냠냠 (한 입마다 앞으로 숙이고, 씹을 땐 통통), 다 먹으면 볼 빨개짐
+      let since = 9
+      for (const b of [0.22, 0.47, 0.72, 0.93]) if (u >= b) since = u - b
+      const biting = since < 0.05
+      const chewing = since < 0.2
+      const done = u >= 0.93
+      return {
+        pose: {
+          armF: biting ? 2 : 1,
+          bend: biting ? 0.4 : 0,
+          look: 1,
+          blink: blink && !chewing && !done,
+          eyes: done ? 'happy' : chewing ? (Math.floor(t * 6) % 2 ? 'happy' : 'closed') : 'open',
+          extra: 'cookie',
+          extraT: u,
+          blush: done,
+          sy: 1 + (chewing ? Math.abs(Math.sin(t * Math.PI * 5)) * 0.035 : 0),
+        },
+        lift: 0,
+      }
+    }
   }
 }
 
