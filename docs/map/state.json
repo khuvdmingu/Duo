@@ -1,6 +1,6 @@
 {
 "date": "2026-12-11",
-"head": "7ebe5efd",
+"head": "b9b33e67",
 "files": {
 ".github/workflows/android.yml": {
 "lines": 91,
@@ -67,12 +67,12 @@
 "h": "50611300"
 },
 "android/app/src/main/java/io/github/khuvdmingu/duo/ListenPlayerPlugin.java": {
-"lines": 150,
-"h": "b6bc8565"
+"lines": 151,
+"h": "8076769b"
 },
 "android/app/src/main/java/io/github/khuvdmingu/duo/ListenService.java": {
-"lines": 767,
-"h": "74d1bf51"
+"lines": 769,
+"h": "8076769b"
 },
 "android/app/src/main/java/io/github/khuvdmingu/duo/MainActivity.java": {
 "lines": 40,
@@ -87,8 +87,8 @@
 "h": "0ecf926e"
 },
 "data/lexicon/SCHEMA.md": {
-"lines": 135,
-"h": "bec1b4ba"
+"lines": 137,
+"h": "d67e49f7"
 },
 "data/lexicon/clusters.json": {
 "lines": 5324,
@@ -112,7 +112,7 @@
 },
 "data/lexicon/words.jsonl": {
 "lines": 5332,
-"h": "4bbe6c04"
+"h": "d67e49f7"
 },
 "scripts/app-icons.py": {
 "lines": 75,
@@ -127,8 +127,8 @@
 "h": "947ab6a9"
 },
 "scripts/build-words.mjs": {
-"lines": 305,
-"h": "3d75b732"
+"lines": 307,
+"h": "d67e49f7"
 },
 "scripts/clusters-refresh.mjs": {
 "lines": 150,
@@ -167,8 +167,8 @@
 "h": "947ab6a9"
 },
 "scripts/lexicon.mjs": {
-"lines": 690,
-"h": "906b0e81"
+"lines": 710,
+"h": "d67e49f7"
 },
 "scripts/make-icons.mjs": {
 "lines": 126,
@@ -247,12 +247,16 @@
 "h": "0ecf926e"
 },
 "src/App.tsx": {
-"lines": 161,
-"h": "50769c39"
+"lines": 164,
+"h": "f1a18805"
 },
 "src/backup/backup.ts": {
 "lines": 294,
 "h": "3b25fdaf"
+},
+"src/components/AutoSpeak.tsx": {
+"lines": 74,
+"h": "42b608fd"
 },
 "src/components/BarChart.tsx": {
 "lines": 79,
@@ -303,16 +307,16 @@
 "h": "e868ea89"
 },
 "src/data/changelog.ts": {
-"lines": 645,
-"h": "4bbe6c04"
+"lines": 704,
+"h": "6df66e6f"
 },
 "src/data/kiwi-acts.json": {
 "lines": 913,
 "h": "e5a29f83"
 },
 "src/data/load.ts": {
-"lines": 296,
-"h": "3d75b732"
+"lines": 298,
+"h": "d67e49f7"
 },
 "src/data/quotes.ts": {
 "lines": 236,
@@ -343,8 +347,8 @@
 "h": "3497bc75"
 },
 "src/data/types.ts": {
-"lines": 374,
-"h": "3d75b732"
+"lines": 389,
+"h": "42b608fd"
 },
 "src/db/db.ts": {
 "lines": 66,
@@ -359,8 +363,8 @@
 "h": "dff2fd8b"
 },
 "src/features/check/CheckScreen.tsx": {
-"lines": 825,
-"h": "e8cc9212"
+"lines": 837,
+"h": "42b608fd"
 },
 "src/features/check/MeaningCheck.tsx": {
 "lines": 218,
@@ -378,13 +382,65 @@
 "lines": 496,
 "h": "d11b54c0"
 },
+"src/features/compose/ComposeScreen.tsx": {
+"lines": 478,
+"h": "13dc41e1"
+},
+"src/features/compose/ComposeStatsCard.tsx": {
+"lines": 68,
+"h": "dbe3591b"
+},
+"src/features/compose/SlotPlay.tsx": {
+"lines": 140,
+"h": "dbe3591b"
+},
+"src/features/compose/WritePlay.tsx": {
+"lines": 118,
+"h": "77d147a7"
+},
+"src/features/compose/grade.ts": {
+"lines": 393,
+"h": "0aba5ecc"
+},
+"src/features/compose/items.ts": {
+"lines": 308,
+"h": "77d147a7"
+},
+"src/features/compose/labels.ts": {
+"lines": 82,
+"h": "0aba5ecc"
+},
+"src/features/compose/round.ts": {
+"lines": 397,
+"h": "13dc41e1"
+},
+"src/features/compose/skill.ts": {
+"lines": 277,
+"h": "87b25fc4"
+},
+"src/features/compose/stats.ts": {
+"lines": 107,
+"h": "dbe3591b"
+},
+"src/features/compose/testdata.ts": {
+"lines": 40,
+"h": "3b79b7df"
+},
+"src/features/compose/tokens.ts": {
+"lines": 291,
+"h": "3b79b7df"
+},
+"src/features/compose/tuning.ts": {
+"lines": 83,
+"h": "3b79b7df"
+},
 "src/features/guide/GuideScreen.tsx": {
 "lines": 191,
 "h": "62b3c8de"
 },
 "src/features/home/Home.tsx": {
-"lines": 947,
-"h": "e8cc9212"
+"lines": 968,
+"h": "13dc41e1"
 },
 "src/features/home/HomeSheets.tsx": {
 "lines": 129,
@@ -396,7 +452,7 @@
 },
 "src/features/listen/listenPlan.ts": {
 "lines": 384,
-"h": "37263a93"
+"h": "8076769b"
 },
 "src/features/mistakes/MistakesScreen.tsx": {
 "lines": 431,
@@ -423,8 +479,8 @@
 "h": "1ec7503f"
 },
 "src/features/settings/SettingsScreen.tsx": {
-"lines": 1246,
-"h": "47b24b7a"
+"lines": 1257,
+"h": "d67e49f7"
 },
 "src/features/stats/GoalForecastCard.tsx": {
 "lines": 81,
@@ -443,24 +499,24 @@
 "h": "06744f25"
 },
 "src/features/stats/StatsScreen.tsx": {
-"lines": 232,
-"h": "adb6e407"
+"lines": 234,
+"h": "dbe3591b"
 },
 "src/features/stats/insights.ts": {
 "lines": 153,
 "h": "47cc7271"
 },
 "src/features/stats/report.ts": {
-"lines": 200,
-"h": "d11b54c0"
+"lines": 205,
+"h": "dbe3591b"
 },
 "src/features/stats/stats.ts": {
 "lines": 137,
 "h": "245bd293"
 },
 "src/features/study/Cards.tsx": {
-"lines": 537,
-"h": "dff2fd8b"
+"lines": 598,
+"h": "948b0a7e"
 },
 "src/features/study/ConfuseScreen.tsx": {
 "lines": 250,
@@ -475,8 +531,8 @@
 "h": "d10a5ddb"
 },
 "src/features/study/Study.tsx": {
-"lines": 1091,
-"h": "4c09ebc8"
+"lines": 1099,
+"h": "42b608fd"
 },
 "src/features/study/WordDetail.tsx": {
 "lines": 413,
@@ -487,8 +543,8 @@
 "h": "50769c39"
 },
 "src/features/translate/round.ts": {
-"lines": 285,
-"h": "fc6d5af4"
+"lines": 222,
+"h": "87b25fc4"
 },
 "src/features/words/DecisionsScreen.tsx": {
 "lines": 296,
@@ -520,7 +576,7 @@
 },
 "src/fun/Pack.tsx": {
 "lines": 212,
-"h": "0cb1fab9"
+"h": "3a597223"
 },
 "src/fun/StreakPlusPanel.tsx": {
 "lines": 106,
@@ -543,20 +599,20 @@
 "h": "35455008"
 },
 "src/lib/askClaude.ts": {
-"lines": 54,
-"h": "726d5018"
+"lines": 73,
+"h": "77d147a7"
 },
 "src/lib/audioSettings.ts": {
-"lines": 17,
-"h": "202a17a2"
+"lines": 18,
+"h": "42b608fd"
 },
 "src/lib/audioTags.ts": {
 "lines": 63,
 "h": "ab20e257"
 },
 "src/lib/bgm.ts": {
-"lines": 229,
-"h": "202a17a2"
+"lines": 231,
+"h": "8076769b"
 },
 "src/lib/fitWord.ts": {
 "lines": 14,
@@ -567,8 +623,8 @@
 "h": "f5460b65"
 },
 "src/lib/sfx.ts": {
-"lines": 172,
-"h": "0f6f31bf"
+"lines": 185,
+"h": "42b608fd"
 },
 "src/lib/slots.ts": {
 "lines": 51,
@@ -590,6 +646,10 @@
 "lines": 88,
 "h": "7eb430ea"
 },
+"src/lib/wordForms.ts": {
+"lines": 169,
+"h": "3b79b7df"
+},
 "src/main.tsx": {
 "lines": 19,
 "h": "3497bc75"
@@ -600,7 +660,7 @@
 },
 "src/native/listenPlayer.ts": {
 "lines": 66,
-"h": "fc6d5af4"
+"h": "8076769b"
 },
 "src/native/notifyCopy.ts": {
 "lines": 71,
@@ -670,6 +730,10 @@
 "lines": 96,
 "h": "d10a5ddb"
 },
+"src/srs/picture.ts": {
+"lines": 31,
+"h": "d67e49f7"
+},
 "src/srs/plant.ts": {
 "lines": 180,
 "h": "ff61d08e"
@@ -699,8 +763,8 @@
 "h": "a04ee4b4"
 },
 "src/srs/session.ts": {
-"lines": 665,
-"h": "ae78a967"
+"lines": 669,
+"h": "d67e49f7"
 },
 "src/srs/streak.ts": {
 "lines": 103,
@@ -749,7 +813,7 @@
 "LEX_TOTAL": "5,332",
 "DB_VER": "5"
 },
-"changelog_top": "2026-12-11f",
-"notes_mtime": 1796976770.0549443,
+"changelog_top": "2026-12-11l",
+"notes_mtime": 1796996727.9165127,
 "tmpl_mtime": 1796976794.5608704
 }

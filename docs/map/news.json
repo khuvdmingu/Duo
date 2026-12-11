@@ -1,8 +1,170 @@
 [
  {
   "date": "2026-12-11",
-  "head": "7ebe5efd",
+  "head": "b9b33e67",
   "items": [
+   {
+    "k": "커밋",
+    "t": "지난 판(2026-12-11) 뒤로 앱 커밋 17개"
+   },
+   {
+    "k": "새 파일",
+    "t": "src/components/AutoSpeak.tsx — 카드가 나올 때 발음 같이 듣기 (12/11 사용자: 「복습·거르기 할 때 카드 글자랑 소리 같이, 윗줄에서 켜고 끄게」) - 아는 단어 거르기는 윗줄 단추(AutoSpeakToggle), 학습은 윗줄 「문제 모양」 메뉴 안 줄(AutoSpeakMenuItem) — 학습 윗줄은 가운데 친구와 겹쳐서 메뉴 안에 둔다. Settings.autoSpeak (기본 켬) …",
+    "p": "src/components/AutoSpeak.tsx"
+   },
+   {
+    "k": "새 파일",
+    "t": "src/features/compose/ComposeScreen.tsx — 문장 만들기 (12/11, 문서 10장): 시작 창 → 문항(조각 놓기 L0~L3 · 빈칸 여럿 L4) → 채점 → 끝 화면. 답은 문항마다 KV(composeState · composeLog)에 바로 남는다. 카드·복습 일정은 건드리지 않는다. 화면 글은 해요체, 문장은 왼쪽 정렬.",
+    "p": "src/features/compose/ComposeScreen.tsx"
+   },
+   {
+    "k": "새 파일",
+    "t": "src/features/compose/ComposeStatsCard.tsx — 통계 화면 「학습별」 카드 (12/11, 문서 8.5): 지점별 맞힌 비율(최근 30일, 그 전 30일과 견줌), 지금 단, 푼 문항 수, 가장 자주 틀린 갈래 3개. 지점 이름 옆에 문법 거리 한 줄 — 틀려도 꾸짖지 않는 글로.",
+    "p": "src/features/compose/ComposeStatsCard.tsx"
+   },
+   {
+    "k": "새 파일",
+    "t": "src/features/compose/SlotPlay.tsx — L4 빈칸 여럿 (12/11, 문서 3.6·4.2): 목표 단어 자리는 직접 쓰고(글자 수만 보여 줌), 작은 말 1~3곳은 고른다(∅ 포함). 고르기 보기는 아래쪽(엄지 쪽)에 뜬다. 힌트 = 쓰는 칸의 첫 글자 (힌트를 쓰면 약점 셈에서 뺀다).",
+    "p": "src/features/compose/SlotPlay.tsx"
+   },
+   {
+    "k": "새 파일",
+    "t": "src/features/compose/WritePlay.tsx — L5 직접 쓰기 (12/11 5단계, 문서 3.2 · 4.3 · 10장): 한글 뜻과 「꼭 쓸 말」만 보고 문장 전체를 친다. 채점은 gradeWrite. 틀렸을 때(near·miss) 단추 둘: - 「내 문장도 맞아요」 → 결과 self (정답률 · 약점 셈 · 단 오르내리기에서 뺀다, 쓴 문장은 기록에 남김) …",
+    "p": "src/features/compose/WritePlay.tsx"
+   },
+   {
+    "k": "새 파일",
+    "t": "src/features/compose/grade.ts — 채점과 틀린 곳 나누기 (12/11, 문서 4·5장). 순수 함수. 결과: ok(정답·받아 주는 어순) · soft(무른 차이만) · near(굳은 차이 하나 + 목표 단어 맞음) · miss",
+    "p": "src/features/compose/grade.ts"
+   },
+   {
+    "k": "새 파일",
+    "t": "src/features/compose/items.ts — 문항 만들기 (12/11, 문서 3.2·3.5·3.6): 조각 · 함정 · 빈칸 여럿. 어느 지점에 함정·칸을 넣을지는 약점 표집 값(need)을 받아 고른다. 난수는 rng 로 넘겨 시험이 고정할 수 있게.",
+    "p": "src/features/compose/items.ts"
+   },
+   {
+    "k": "새 파일",
+    "t": "src/features/compose/labels.ts — 화면에 뜨는 지점 이름과 갈래별 한 줄 설명 (문서 5.2 · 부록 C). 해요체, 꾸짖지 않는 글로. 글을 늘리거나 고칠 때는 문서 1장의 문법 거리 표를 먼저 본다.",
+    "p": "src/features/compose/labels.ts"
+   },
+   {
+    "k": "새 파일",
+    "t": "src/features/compose/round.ts — 문장 만들기 한 판 고르기와 저장 (12/11, 문서 7장·9장). - selectRound 는 DB 를 읽지 않는 순수 함수 (시험은 여기에): 후보 → 점수 → 한 판 8문항 - buildComposeRound 가 DB 에서 재료를 모아 넘기고, recordAnswer·finishComposeRound 가 KV 두 칸에 쓴다 - 카드·답 기록(db.logs)·복습 날짜는 읽기만 한다 …",
+    "p": "src/features/compose/round.ts"
+   },
+   {
+    "k": "새 파일",
+    "t": "src/features/compose/skill.ts — 내 약점 모델 · 단 오르내리기 · 틀린 문장 상자 (12/11, 문서 6장·7.4·9장). 순수 함수 — 저장은 round.ts. FSRS 카드·답 기록(db.logs)·복습 날짜와 상관없다 (1단계 약속).",
+    "p": "src/features/compose/skill.ts"
+   },
+   {
+    "k": "새 파일",
+    "t": "src/features/compose/stats.ts — 문장 만들기 통계 (12/11, 문서 8.5): 통계 화면 카드 하나 + 학습 리포트 한 문단. 셈은 순수 함수 composeSummary · reportLines, DB 는 loadComposeSummary 만 읽는다.",
+    "p": "src/features/compose/stats.ts"
+   },
+   {
+    "k": "새 파일",
+    "t": "src/features/compose/testdata.ts — 시험 전용 (compose·wordForms 시험에서만 쓴다): 앱 단어 파일을 Word 모양으로. 꼴·토큰·채점에 쓰는 칸만 옮긴다 (load.ts 의 extraOf 와 같은 규칙: forms = 불규칙 변화형 + 영·미 다른 철자)",
+    "p": "src/features/compose/testdata.ts"
+   },
+   {
+    "k": "새 파일",
+    "t": "src/features/compose/tokens.ts — 문장 만들기 1단계 (12/11, docs/handoff/sentence-make.md 3.3·3.4·부록 A·B) 예문을 토큰으로 자르고, 닫힌 낱말 표와 꼴 표로 토큰마다 종류·꼴을 붙이고, 문장에 든 문법 지점을 찾는다. DB 를 읽지 않는 순수 함수 — 단어 목록은 부르는 쪽이 buildLexicon 으로 넘긴다.",
+    "p": "src/features/compose/tokens.ts"
+   },
+   {
+    "k": "새 파일",
+    "t": "src/features/compose/tuning.ts — 문장 만들기 상수 (12/11, docs/handoff/sentence-make.md 9장). 모두 「정함」 값이다. 폰 기록이 2주쯤 쌓이면 리포트 숫자(학습 리포트의 문장 만들기 문단)를 보고 다시 맞춘다.",
+    "p": "src/features/compose/tuning.ts"
+   },
+   {
+    "k": "새 파일",
+    "t": "src/lib/wordForms.ts — 단어의 꼴 표 (12/11 문장 만들기 1단계에서 해석 연습 `features/translate/round.ts` 안쪽 함수를 꺼냄). formsOf · buildFormMap 은 해석 연습 때와 한 글자도 다르지 않다 — 해석 연습이 같은 문장을 고르는지는 wordForms.test.ts 의 지문 시험이 지킨다. 문장 만들기는 여기에 꼴 종류(formKinds)를 더해 쓴다.",
+    "p": "src/lib/wordForms.ts"
+   },
+   {
+    "k": "새 파일",
+    "t": "src/srs/picture.ts — 그림으로 묻기 (12/11) 빈칸 문장(철자) 카드의 문제에서 한글 뜻 자리에 그림을 먼저 보여 준다. 「한글 뜻 보기」를 누르면 뜻이 나온다. - 카드 수·복습 간격·채점은 그대로다 (문제의 단서만 바뀐다). 그래서 폰 기록을 옮길 일이 없다. - 그림만 보고 단어가 떠오르는 단어에만 쓴다: 단어 자료의 그림 단서 등급(image.cue)이 2 인 것. …",
+    "p": "src/srs/picture.ts"
+   },
+   {
+    "k": "바뀜",
+    "t": "src/features/translate/round.ts (-63줄) — 문장 만들기 2단계: 약점 모델 · 단 오르내리기 · 틀린 문장 상자 · 한 판 고르기 · KV 저장",
+    "p": "src/features/translate/round.ts"
+   },
+   {
+    "k": "바뀜",
+    "t": "src/features/study/Cards.tsx (+61줄) — 그림으로 묻기 통합 손질: 그림 h-24(화면이 줄면 16dvh), 빈칸 입력 칸이 자판 위 단추 줄에 가리지 않게, changelog",
+    "p": "src/features/study/Cards.tsx"
+   },
+   {
+    "k": "바뀜",
+    "t": "src/data/changelog.ts (+59줄) — changelog: 연어·풀이 발음(여자) 다 채움",
+    "p": "src/data/changelog.ts"
+   },
+   {
+    "k": "바뀜",
+    "t": "src/features/home/Home.tsx (+21줄) — 문장 만들기: 홈과 시작 창의 시간 어림을 composeMinutes 하나로 (직접 쓰기 켜면 L5 기준)",
+    "p": "src/features/home/Home.tsx"
+   },
+   {
+    "k": "바뀜",
+    "t": "scripts/lexicon.mjs (+20줄) — 그림으로 묻기: 빈칸 문장 카드에서 그림 단서 먼저, 「한글 뜻 보기」 단추 (그림 단서 등급 image.cue 584단어, 기본 끔)",
+    "p": "scripts/lexicon.mjs"
+   },
+   {
+    "k": "바뀜",
+    "t": "src/lib/askClaude.ts (+19줄) — 문장 만들기 5단계: L5 직접 쓰기 화면 · 내 문장도 맞아요 · Claude 에게 묻기 · 직접 쓰기 입구",
+    "p": "src/lib/askClaude.ts"
+   },
+   {
+    "k": "바뀜",
+    "t": "src/data/types.ts (+15줄) — 카드가 나올 때 발음 같이 듣기: 뜻·떠올리기·새 단어 카드와 아는 단어 거르기, 학습은 윗줄 메뉴·거르기는 윗줄 「발음」 단추로 켜고 끔",
+    "p": "src/data/types.ts"
+   },
+   {
+    "k": "바뀜",
+    "t": "src/lib/sfx.ts (+13줄) — 카드가 나올 때 발음 같이 듣기: 뜻·떠올리기·새 단어 카드와 아는 단어 거르기, 학습은 윗줄 메뉴·거르기는 윗줄 「발음」 단추로 켜고 끔",
+    "p": "src/lib/sfx.ts"
+   },
+   {
+    "k": "바뀜",
+    "t": "src/features/check/CheckScreen.tsx (+12줄) — 카드가 나올 때 발음 같이 듣기: 뜻·떠올리기·새 단어 카드와 아는 단어 거르기, 학습은 윗줄 메뉴·거르기는 윗줄 「발음」 단추로 켜고 끔",
+    "p": "src/features/check/CheckScreen.tsx"
+   },
+   {
+    "k": "바뀜",
+    "t": "src/features/settings/SettingsScreen.tsx (+11줄) — 그림으로 묻기: 빈칸 문장 카드에서 그림 단서 먼저, 「한글 뜻 보기」 단추 (그림 단서 등급 image.cue 584단어, 기본 끔)",
+    "p": "src/features/settings/SettingsScreen.tsx"
+   },
+   {
+    "k": "바뀜",
+    "t": "그 밖에 16개 파일"
+   },
+   {
+    "k": "앱 소식",
+    "t": "12월 11일 · 연어 · 풀이 발음(여자 목소리) 다 채움"
+   },
+   {
+    "k": "앱 소식",
+    "t": "12월 11일 · 그림으로 묻기"
+   },
+   {
+    "k": "앱 소식",
+    "t": "12월 11일 · 문장 직접 쓰기"
+   },
+   {
+    "k": "앱 소식",
+    "t": "12월 11일 · 카드가 나올 때 발음도 같이"
+   },
+   {
+    "k": "앱 소식",
+    "t": "12월 11일 · 음악 크기 고정 · 끝 화면 위 여백"
+   },
+   {
+    "k": "앱 소식",
+    "t": "12월 11일 · 문장 만들기"
+   },
    {
     "k": "처음",
     "t": "첫 지도. 파일 179개, 화면 20개, 시험 181건"
