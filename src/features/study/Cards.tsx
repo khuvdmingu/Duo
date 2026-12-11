@@ -10,7 +10,7 @@ import { SLIDER_ZONES, acceptTyped, gradeSelf, gradeSlider, gradeTyped, normaliz
 import { Rating } from 'ts-fsrs'
 import type { Grade } from '@/srs/scheduler'
 import { speaker } from '@/speech/tts'
-import { isMuted } from '@/lib/sfx'
+import { autoSpeakOn, isMuted } from '@/lib/sfx'
 import { Meaning, PosTag, Sentence, SpeakButton, WordDetail, exampleAt, quizExampleAt } from './WordDetail'
 import { fitWord } from '@/lib/fitWord'
 import { db } from '@/db/db'
@@ -56,7 +56,7 @@ export function IntroCard({
   const [step, setStep] = useState<'guess' | 'check' | 'study'>('guess')
   useEffect(() => {
     setStep('guess')
-    if (!isMuted()) void speaker.speak(word.lemma, rate)
+    if (autoSpeakOn()) void speaker.speak(word.lemma, rate)
   }, [word.id]) // eslint-disable-line react-hooks/exhaustive-deps
   const tag = <span className="text-sm font-semibold text-primary">새 단어{word.level ? ` · ${word.level}` : ''}</span>
 
@@ -133,7 +133,9 @@ export function MeaningCard({ word, rate, mode, onDone, exampleIndex = 0, sense,
   useEffect(() => {
     start.current = performance.now()
     setRevealedMs(null)
-  }, [word.id])
+    // 카드 글자와 발음을 같이 (윗줄 「발음」, 12/11)
+    if (autoSpeakOn()) void speaker.speak(word.lemma, rate)
+  }, [word.id]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const reveal = () => revealedMs === null && setRevealedMs(performance.now() - start.current)
   const grade = (a: SelfAnswer) => {

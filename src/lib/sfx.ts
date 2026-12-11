@@ -1,9 +1,11 @@
 /*
  * 효과음 + 진동 (작은 성취감) — 소리 파일 없이 브라우저 오디오 합성(Web Audio)으로 만든다.
  * 학습 화면 위 「소리 끄기」를 켜면 효과음과 자동 발음이 모두 멈춘다 (발음 단추를 직접 누르면 들린다).
+ * 「발음」 단추(카드 나올 때 발음 듣기, 12/11)는 소리가 켜져 있을 때 카드마다 발음을 같이 낼지 정한다 (components/AutoSpeak.tsx).
  */
 let ctx: AudioContext | null = null
 let muted = false
+let autoSpeak = true
 let sfxVolume = 1
 let haptics = true
 /** 효과음 크기 0~1 (설정) */
@@ -22,6 +24,17 @@ export function isMuted() {
 export function setMuted(m: boolean) {
   muted = m
   listeners.forEach((f) => f(m))
+}
+/** 카드 나올 때 발음 듣기 설정값 (소리 끄기와 따로) */
+export function autoSpeakSetting() {
+  return autoSpeak
+}
+export function setAutoSpeak(on: boolean) {
+  autoSpeak = on
+}
+/** 지금 카드에서 발음을 저절로 낼까: 「발음」 켬 + 소리 켬 */
+export function autoSpeakOn() {
+  return autoSpeak && !muted
 }
 export function onMuteChange(f: (m: boolean) => void) {
   listeners.add(f)

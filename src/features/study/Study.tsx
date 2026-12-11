@@ -22,6 +22,7 @@ import { Confetti } from '@/components/Confetti'
 import { comboLine, newWordsLine } from '@/data/quotes'
 import { isMuted, setMuted, sfx } from '@/lib/sfx'
 import { getKV, setKV } from '@/db/db'
+import { AutoSpeakMenuItem } from '@/components/AutoSpeak'
 import { KiwiStage } from '@/components/KiwiStage'
 import { StudyBuddy, type BuddyPos, type BuddyReact, type BuddyShow } from '@/components/StudyBuddy'
 import { computeRank, type Rank } from '@/srs/rank'
@@ -657,6 +658,8 @@ export function Study({ onExit, onDecisions, onMistakes, newCount, quick }: { on
                         <span className="text-[12px] leading-4 text-muted-foreground">{m.desc}</span>
                       </button>
                     ))}
+                    {/* 카드 나올 때 발음 듣기 (12/11): 윗줄은 가운데 친구와 겹쳐서 이 메뉴 안에 */}
+                    <AutoSpeakMenuItem />
                   </div>
                 </>
               )}
