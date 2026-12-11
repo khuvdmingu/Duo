@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { SceneArt } from '@/components/SceneArt'
 import { Lightbulb, Volume2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { TopBar } from '@/components/TopBar'
@@ -453,6 +454,7 @@ function EndView({ done, startLv, end, onAgain, onExit }: { done: Done[]; startL
             {first.length}문항 중 {right}문항 맞았어요
           </p>
         </div>
+        {up && <SceneArt name="levelup" className="self-center" />}
         {up && <p className="rounded-lg bg-success-soft px-4 py-3 text-[15px]">한 단 올랐어요. 다음 판은 L{end.lv} {LV_NAME[end.lv as Lv]}예요.</p>}
         {down && <p className="rounded-lg bg-muted px-4 py-3 text-[15px]">다음 판은 한 단 쉽게 가요. 익숙해지면 다시 올라가요.</p>}
         {top && (

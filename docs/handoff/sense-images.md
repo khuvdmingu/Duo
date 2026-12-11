@@ -1,0 +1,72 @@
+# 둘째 뜻 그림 (12/12)
+
+브랜치 `feat/sense-images` (main 27fe08a9 에서 냄). main 합치기 · APK · changelog 는 통합 세션 몫.
+
+## 무엇
+
+뜻이 둘 이상인 단어에서 **둘째 뜻이 대표 뜻과 확실히 다른 것**에 그 뜻만의 그림을 따로 그렸다.
+예: anchor(닻 / 뉴스 앵커), regime(정권 / 식이 요법), passing(지나감 / 사망), colony(식민지 / 군체), pitch(경기장 / 음의 높이).
+
+그동안 「다른 뜻」 카드 뒷면에는 그림이 없었고, 단어 화면에는 대표 뜻 그림만 있어서 둘째 뜻을 외울 때 그림이 오히려 헷갈렸다.
+
+- 고른 기준: B1~C1 중 둘째 뜻 예문이 있는 503개 → 두 뜻이 거의 같은 것(grace 우아함/품위, independence 독립/자립)과
+  그림으로 못 그리는 것(terms 용어, proposition 명제, whilst 반면)을 빼고 **374개**.
+- 그림체는 단어 그림과 같다(밤 팔레트 플랫 벡터, 글자 없음). 코덱스 `gpt-6.2-sol`, 2×2 판 6장씩.
+
+## 앱
+
+- **「다른 뜻」 카드 뒷면**: 뜻을 열면 그 뜻 그림이 맨 위에 나온다(`Cards.tsx` MeaningCard). 그림이 없으면 예전처럼 안 나온다
+  — 대표 뜻 그림은 그 뜻과 달라 헷갈리니 일부러 안 넣는다.
+- **뜻 목록**(`WordDetail.tsx` Meaning, 단어 화면 · 카드 뒷면 · 단어장): 둘째 뜻 앞에 작은 그림(48×36). 누르면 그 아래에 크게, 다시 누르면 접힌다.
+  「+ 이 뜻도 외우기」 단추는 그대로.
+- 단어 화면 맨 위 큰 그림은 그대로 대표 뜻 그림.
+
+## 자료
+
+- `data/lexicon/words.jsonl` 의 `senseImages` = `{ "1": { ko, meaning, text, by, at, status, src, drawnBy, file } }`.
+  키는 뜻 번호(예문 `s` 와 같음, 1 = 둘째 뜻). `ko` 는 장면을 쓸 때의 그 뜻이다.
+  **뜻을 고치면 빌드가 그 그림을 빼고 `validate` 가 알린다** (그림이 다른 뜻에 붙지 않게).
+- 빌드(`build-words`)가 `senseImg: { "1": "img/words/anchor-n-s1.webp" }` 로 내보내고, 앱은 `word.senseImg` 로 받는다
+  (`load.ts` CONTENT_KEYS 에 더함 — 백업 줄이기에서도 앱 파일 내용으로 취급).
+- 그림 파일: `public/img/words/<slug>-s<번호>.webp` (720×540).
+
+## 다시 돌리기
+
+```
+node scripts/lexicon.mjs import-sense-scenes data/inbox/sense/a-senses.tsv   # id|뜻 번호|짧은 영어 뜻|장면
+CODEX=<codex.exe> node scripts/images/run.mjs --senses --calls 16 --par 3     # duo-assets/sense-NNN, 끝나면 publish·build
+node scripts/images/run.mjs --senses --dry                                     # 남은 수
+```
+
+- 한 장만 다시: 그 단어의 `senseImages[번호].status` 를 `redo` 로 두고 `--senses` 를 다시 돌린다.
+- 확인판: `duo-assets/sense-NNN/_확인판.jpg` (이름표에 「뜻 2」와 대표 뜻이 같이 나온다).
+
+## 확인할 것 (통합 세션)
+
+- 폰에서: 「+ 이 뜻도 외우기」로 만든 다른 뜻 카드 뒷면, 단어장에서 둘째 뜻 작은 그림 누르기.
+- Dexie 판 그대로(단어 칸 `senseImg` 하나 더할 뿐, 색인 없음). 단어 자료 version 에 내용 해시가 들어가 폰에서 다시 넣는다.
+
+---
+
+# 빈 화면·끝 화면 그림 (같은 브랜치, 12/12)
+
+사용자: 「단어에 별로 넣을 게 없으면 UI 같은 데 들어갈 걸 그려도 돼」, 「메인 캐릭터는 클로드랑 나무 두 개로 일단 계속하자」.
+
+- `src/components/SceneArt.tsx` — `<SceneArt name="done" />`. 그림은 `public/img/ui/<name>.webp` 12장(640×480, 모두 117KB).
+  원본·지시문은 `work/duo-assets/ui-2026-12-12` (`char-ref.png` = 앱 코드로 그린 클로드·화분이를 코덱스 참고 그림으로 붙임).
+- 넣은 곳:
+
+| 그림 | 자리 |
+|---|---|
+| `done` | 학습 끝 화면(키위 무대 대신) · 듣기 모드 끝 |
+| `rest` | 학습 끝 화면, 밤 9시~새벽 5시 |
+| `nolog` | 복습 퀴즈인데 카드가 아직 없을 때 · 듣기 「최근」 비었을 때 · 고른 단어 빈 칸 |
+| `tidy` | 듣기 「복습」 비었을 때 |
+| `perfect` | 틀린 단어 모음 빈 화면 · 듣기 「잊은 단어」 비었을 때 |
+| `notfound` | 단어장 찾기 결과 없음 · 고른 단어 찾기 결과 없음 |
+| `loading` | 앱 첫 「준비 중…」 |
+| `streak` | 홈 연속 학습 카드, 목표를 채웠을 때 |
+| `levelup` | 문장 만들기 끝, 한 단 올랐을 때 |
+
+- 아직 안 넣은 것: `welcome`(처음 켤 때 — 온보딩이 fun-ux 쪽이라 그쪽과 맞춰서), `backup`(백업 저장 뒤), `night`(밤 공부).
+- 그림을 못 불러오면 자리만 비운다(글은 그대로).

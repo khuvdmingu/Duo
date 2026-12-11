@@ -1,4 +1,5 @@
 import { learnerModel } from '@/srs/model'
+import { SceneArt } from '@/components/SceneArt'
 import { palText, partyList } from '@/components/clawd'
 import { useEffect, useState } from 'react'
 import { BarChart3, Bell, BookOpenCheck, ChevronRight, Download, Library, Settings as SettingsIcon, ShieldAlert } from 'lucide-react'
@@ -738,6 +739,8 @@ function StreakGoal({ streak, goal, hadStreak, onChange }: { streak: number; goa
   const next = STREAK_GOALS.find((g) => g > goal) ?? STREAK_GOALS[0]
   return (
     <div className="flex flex-col gap-1">
+      {/* 12/12: 목표를 채운 날엔 단상 위 클로드·화분이 */}
+      {done && <SceneArt name="streak" className="mb-2 self-center" />}
       <div className="flex items-center justify-between text-[13px]">
         <span className={done ? 'font-semibold text-success' : 'text-muted-foreground'}>
           {done ? lines(`목표 ${goal}일 달성! 다음 목표를 골라 볼까요?`) : streak === 0 && hadStreak ? lines('끊겨도 괜찮아요. 오늘 3분이면 다시 1일이에요.') : `목표까지 ${goal - streak}일`}

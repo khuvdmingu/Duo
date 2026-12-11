@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { SceneArt } from '@/components/SceneArt'
 import { ensureOxford, ensureSeed } from '@/data/load'
 import { autoBackupIfDue, requestPersistentStorage } from '@/backup/backup'
 import { runDataMigrations } from '@/db/migrate'
@@ -83,7 +84,13 @@ export default function App() {
     setScreen('home')
   }
 
-  if (!ready) return <p className="p-8 text-center text-muted-foreground">준비 중…</p>
+  if (!ready)
+    return (
+      <div className="flex min-h-dvh flex-col items-center justify-center gap-4 p-8 text-center text-muted-foreground">
+        <SceneArt name="loading" />
+        <p>준비 중…</p>
+      </div>
+    )
 
   switch (screen) {
     case 'study':
