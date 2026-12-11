@@ -26,6 +26,25 @@ export function buildQuestion(w: Word, o: { sentence?: string; correct?: boolean
   return lines.join('\n')
 }
 
+/**
+ * 문장 만들기 직접 쓰기(L5)에서 「Claude 에게 묻기」 (12/11, 문서 4.3): 한글 뜻 · 정답 · 내 문장 · 앱이 본 차이.
+ * 묻는 것은 셋: 내 문장이 문법에 맞는지, 정답과 뜻 차이가 있는지, 틀린 곳의 규칙 한 줄.
+ */
+export function buildComposeQuestion(o: { ko: string; answer: string; mine: string; diffs?: string[] }): string {
+  return [
+    'DET 135점을 준비하고 있어요. 한글 뜻을 보고 영어 문장을 직접 써 봤어요. 한국어로 짧고 정확하게 알려 주세요.',
+    '',
+    `- 한글 뜻: ${o.ko}`,
+    `- 앱의 정답: ${o.answer}`,
+    `- 내가 쓴 문장: ${o.mine}`,
+    ...(o.diffs?.length ? [`- 앱이 본 차이: ${o.diffs.join(', ')}`] : []),
+    '',
+    '1. 내 문장이 문법에 맞는지 (틀렸다면 고친 문장 하나)',
+    '2. 정답과 뜻이나 느낌 차이가 있는지',
+    '3. 틀린 곳이 있다면 그 규칙 한 줄과 O/X 예문 하나씩',
+  ].join('\n')
+}
+
 /** 공유 창(Claude 앱 고르기)이 있으면 공유, 없으면 복사. 돌려준 값: 'shared' | 'copied' */
 export async function askClaude(text: string): Promise<'shared' | 'copied'> {
   try {

@@ -71,6 +71,8 @@ export interface Item {
   stake: GP[]
   /** 받아 주는 다른 어순 (정답 토큰 자리 줄) */
   alts: number[][]
+  /** L5: 대괄호를 둔 원문 (직접 쓰기 채점이 줄임말을 풀어 다시 자를 때 목표 단어 자리를 안다) */
+  raw?: string
 }
 
 export const ZERO = '∅'
@@ -290,6 +292,7 @@ export function makeItem(src: Src, lv: Lv, lex: Lexicon, need: Need, rng: Rng = 
   item.stake = ['word', 'spell']
   if (lv === 5) {
     item.stake = [...new Set<GP>([...has, 'word', 'spell'])]
+    item.raw = src.en
     return item
   }
   const [a, len] = span
