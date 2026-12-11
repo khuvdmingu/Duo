@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { SceneArt } from '@/components/SceneArt'
 import { DatabaseBackup, FileUp, History, Share2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { lines } from '@/components/Lines'
@@ -122,6 +123,8 @@ export function BackupPanel({ onRestored }: { onRestored: () => void }) {
         </div>
       )}
 
+      {/* 12/12: 백업·내보내기가 잘 됐을 때 금고를 안은 클로드 */}
+      {msg?.ok && <SceneArt name="backup" className="max-w-40 self-center" />}
       {msg && <p className={msg.ok ? 'text-sm text-success' : 'text-sm text-danger'}>{lines(msg.text)}</p>}
     </div>
   )

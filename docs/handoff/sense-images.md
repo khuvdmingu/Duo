@@ -68,7 +68,8 @@ node scripts/images/run.mjs --senses --dry                                     #
 | `streak` | 홈 연속 학습 카드, 목표를 채웠을 때 |
 | `levelup` | 문장 만들기 끝, 한 단 올랐을 때 |
 
-- 아직 안 넣은 것: `welcome`(처음 켤 때 — 온보딩이 fun-ux 쪽이라 그쪽과 맞춰서), `backup`(백업 저장 뒤), `night`(밤 공부).
+- `backup`: 설정 → 백업에서 내보내기·자동 백업·복원이 잘 됐을 때.
+- 아직 안 넣은 것: `welcome`(처음 켤 때 — 온보딩이 fun-ux 쪽이라 그쪽과 맞춰서), `night`(밤 공부).
 - 그림을 못 불러오면 자리만 비운다(글은 그대로).
 
 ---
