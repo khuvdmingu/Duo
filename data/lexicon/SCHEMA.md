@@ -50,6 +50,7 @@ v1 → v2 (2026-12-09): 실제로 쓰고 있던 필드(`synonyms`·`antonyms`·`
 | `loan` | | 한국어 외래어 (12/9): `{ "ko": "컨셉", "same": true }` · 한국에선 다른 뜻으로 쓰면 `{ "ko": "버그", "same": false, "note": "프로그램 오류" }` · 그 뜻이 영어 뜻이 아니면(콩글리시) `"ff": true` 를 더함(`loyalty` 「로열티」=저작권 사용료). 목표 수준 2,741개를 확인했고(`by.loanBy`) 469개가 외래어(같은 뜻 352 · 다른 뜻 100 · 콩글리시 17). `import-loans`, 지침 `data/inbox/LOANWORDS-BRIEF.md` |
 | `freq` | | 빈도, Zipf 척도(0~8, 보통 1~7). 빌드가 「같은 수준 평균과의 차」(`fz`)로 바꿔 실력 모델 난이도에 쓴다. 12/9 칸만 만들어 둠 — 자료는 아직 안 넣음(`import-freq`, 출처·라이선스는 `work/duo-assets/저작권-점검-나중에.md`) |
 | `family` | | 같은 어원 낱말. **표제어 글자** 목록(id 아님, 예: `["present", "presence"]`) — 단어장에 없는 말도 된다(1,655개 중 438개). 어원이 `sure` 일 때만 앱에 보인다. 593개 단어에 있음 |
+| `senseImages` | | 둘째 뜻 그림 (12/12). `{ "1": { "ko": "뉴스 앵커", "meaning": "a news presenter", "text": "장면", "by": "opus-5.5", "at": "…", "status": "done", "src": "duo-assets/sense-001/cells/anchor-n-s1.webp", "drawnBy": "codex/gpt-6.2-sol", "file": "img/words/anchor-n-s1.webp" } }` — 키는 뜻 번호(예문 `s` 와 같음, 1 = 둘째 뜻). `ko` 는 장면을 쓸 때의 그 뜻이라, 뜻을 고치면 빌드가 그 그림을 빼고 `validate` 가 알린다. 장면은 `import-sense-scenes <tsv>`(`id\|뜻 번호\|짧은 영어 뜻\|장면`), 그림은 `run.mjs --senses`. 앱은 `senseImg`(아래)로 받아 「다른 뜻」 카드와 뜻 목록의 작은 그림에 쓴다 |
 
 ### 예약 필드 (아직 비어 있음)
 
@@ -71,6 +72,7 @@ v1 → v2 (2026-12-09): 실제로 쓰고 있던 필드(`synonyms`·`antonyms`·`
 | `synKo`·`antKo` | 단어장 뜻의 첫 토막 → 없으면 `syn-gloss-pair.txt`·`syn-gloss.txt` |
 | `irr`·`forms` | `irregular.json` (품사가 맞는 단어에만) |
 | `img` | `image.file` 이 `public/` 아래에 실제로 있을 때 |
+| `senseImg` | `senseImages` 중 뜻이 그대로이고 `file` 이 실제로 있는 것 → `{ 뜻 번호: 그림 }` |
 | `cue` | `image.cue` (그림이 앱에 들어간 단어만) |
 
 빌드는 `nn`·`conf` 가 앱 목록에 없는 단어를 가리키면 알린다(멈추지는 않음).

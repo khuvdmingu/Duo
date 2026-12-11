@@ -80,6 +80,14 @@ if (process.env.CI && rows.length < 5000) {
 const lexicon = readLexicon()
 // 불규칙 변화 (data/lexicon/irregular.json): 품사가 맞는 단어에만
 const IRR = JSON.parse(fs.readFileSync(path.join(ROOT, 'data', 'lexicon', 'irregular.json'), 'utf8'))
+/** 둘째 뜻 그림 (12/12): senseImages[s] 중 뜻이 그대로이고 그림이 앱에 들어간 것만 → { s: 'img/words/…-s1.webp' } */
+function senseImgOf(x) {
+  const out = {}
+  for (const [s, im] of Object.entries(x.senseImages ?? {}))
+    if (im.file && im.ko === x.senses?.[s]?.ko && fs.existsSync(path.join(ROOT, 'public', im.file))) out[s] = im.file
+  return Object.keys(out).length ? out : undefined
+}
+
 function irregularOf(lemma, pos) {
   const has = (p) => (pos ?? []).includes(p)
   if (has('v') && IRR.verbs[lemma]) return { kind: 'verb', forms: IRR.verbs[lemma] }
@@ -129,6 +137,8 @@ const words = [...seen.values()].map((w) => {
     imageStatus: x.image?.status ?? 'none',
     // 앱에 들어간 그림만 (public/img/words/…)
     img: x.image?.file && fs.existsSync(path.join(ROOT, 'public', x.image.file)) ? x.image.file : undefined,
+    // 둘째 뜻 그림 (12/12): { 뜻 번호(예문 s 와 같음): 그림 } — 그 뜻의 한글이 장면을 쓸 때와 같고 파일이 있을 때만
+    senseImg: senseImgOf(x),
     // 그림 단서 등급 (12/11 그림으로 묻기): 그림이 앱에 들어간 단어만
     cue: typeof x.image?.cue === 'number' && x.image?.file && fs.existsSync(path.join(ROOT, 'public', x.image.file)) ? x.image.cue : undefined,
     freq: typeof x.freq === 'number' ? x.freq : undefined,

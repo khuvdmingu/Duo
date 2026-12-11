@@ -21,6 +21,9 @@ const SHEETS = 6
 const PER_CALL = PER_SHEET * SHEETS
 const ASSETS = path.resolve(ROOT, opt('assets', '../duo-assets'))
 const DRY = args.includes('--dry')
+// --senses (12/12): 단어 대표 그림 대신 둘째 뜻 그림(senseImages)을 그린다. 결과 폴더는 sense-NNN
+const SENSES = args.includes('--senses')
+const PREFIX = SENSES ? 'sense' : 'batch'
 const HERE = path.dirname(new URL(import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1'))
 
 const STYLE =
@@ -30,6 +33,7 @@ const LAYOUT =
 const POS = ['Top-left', 'Top-right', 'Bottom-left', 'Bottom-right']
 
 function queue() {
+  if (SENSES) return senseQueue()
   const info = new Map(JSON.parse(fs.readFileSync(path.join(ROOT, 'src', 'data', 'oxford.generated.json'), 'utf8')).words.map((w) => [w.id, w]))
   // --levels C1 처럼 고를 수 있다 (12/7: 이미 알 것 같은 쉬운 수준은 빼고 모를 법한 단어부터)
   const levels = String(opt('levels', 'B2,C1,B1')).split(',').map((x) => x.trim()).filter(Boolean)
@@ -39,11 +43,27 @@ function queue() {
     .sort((a, b) => levels.indexOf(info.get(a.id).level) - levels.indexOf(info.get(b.id).level) || info.get(a.id).rank - info.get(b.id).rank)
 }
 
+/** 둘째 뜻 대기열: 한 줄 = 단어 하나의 뜻 하나. id 는 「단어 id~s뜻번호」, name 은 그림 파일 이름 */
+function senseQueue() {
+  const info = new Map(JSON.parse(fs.readFileSync(path.join(ROOT, 'src', 'data', 'oxford.generated.json'), 'utf8')).words.map((w) => [w.id, w]))
+  const levels = String(opt('levels', 'B2,C1,B1')).split(',').map((x) => x.trim()).filter(Boolean)
+  const rows = []
+  for (const r of readLexicon().values()) {
+    const w = info.get(r.id)
+    if (!w || !levels.includes(w.level)) continue
+    for (const [s, im] of Object.entries(r.senseImages ?? {})) {
+      if (!['none', 'queued', 'redo'].includes(im.status) || im.ko !== r.senses[s]?.ko) continue
+      rows.push({ id: `${r.id}~s${s}`, wid: r.id, s, lemma: r.lemma, name: `${slug(r.id)}-s${s}`, scene: { meaning: im.meaning, text: im.text, by: im.by }, level: w.level, rank: w.rank })
+    }
+  }
+  return rows.sort((a, b) => levels.indexOf(a.level) - levels.indexOf(b.level) || a.rank - b.rank)
+}
+
 function nextBatchDir() {
   fs.mkdirSync(ASSETS, { recursive: true })
-  const nums = fs.readdirSync(ASSETS).map((d) => d.match(/^batch-(\d+)$/)?.[1]).filter(Boolean).map(Number)
+  const nums = fs.readdirSync(ASSETS).map((d) => d.match(new RegExp(`^${PREFIX}-(\\d+)$`))?.[1]).filter(Boolean).map(Number)
   let n = Math.max(0, ...nums) + 1
-  return () => path.join(ASSETS, `batch-${String(n++).padStart(3, '0')}`)
+  return () => path.join(ASSETS, `${PREFIX}-${String(n++).padStart(3, '0')}`)
 }
 
 function writeBatch(dir, rows) {
@@ -78,18 +98,24 @@ function cutAndMark(dir, rows) {
     const sheet = path.join(dir, `sheet-${s + 1}.png`)
     const group = rows.slice(s * PER_SHEET, s * PER_SHEET + PER_SHEET)
     if (!fs.existsSync(sheet)) continue
-    execFileSync('python', [path.join(HERE, 'cut_grid.py'), sheet, path.join(dir, 'cells'), ...group.map((r) => slug(r.id))])
+    execFileSync('python', [path.join(HERE, 'cut_grid.py'), sheet, path.join(dir, 'cells'), ...group.map((r) => r.name ?? slug(r.id))])
     for (const r of group) {
-      const cell = path.join(dir, 'cells', `${slug(r.id)}.webp`)
+      const cell = path.join(dir, 'cells', `${r.name ?? slug(r.id)}.webp`)
       if (!fs.existsSync(cell)) continue
-      marks.push([r.id, { status: 'done', src: path.relative(path.join(ROOT, '..'), cell).replace(/\\/g, '/'), by: 'codex/gpt-6.2-sol', at: today() }])
+      marks.push([r, { status: 'done', src: path.relative(path.join(ROOT, '..'), cell).replace(/\\/g, '/'), by: 'codex/gpt-6.2-sol', at: today() }])
       done.push(r.id)
     }
   }
   // 그리지 못한 단어는 다음 실행에서 다시
-  for (const r of rows) if (!done.includes(r.id)) marks.push([r.id, { status: 'queued', src: null, by: null, at: today() }])
+  for (const r of rows) if (!done.includes(r.id)) marks.push([r, { status: 'queued', src: null, by: null, at: today() }])
   updateLexicon((map) => {
-    for (const [id, image] of marks) if (map.has(id)) map.get(id).image = image
+    for (const [r, image] of marks) {
+      const w = map.get(r.wid ?? r.id)
+      if (!w) continue
+      // 둘째 뜻이면 장면(ko·meaning·text)은 그대로 두고 그림 칸만
+      if (r.wid) w.senseImages[r.s] = { ...w.senseImages[r.s], status: image.status, src: image.src, at: image.at, drawnBy: image.by ?? undefined }
+      else w.image = image
+    }
   })
   try {
     execFileSync('python', [path.join(HERE, 'contact.py'), dir])

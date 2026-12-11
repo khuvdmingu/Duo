@@ -162,6 +162,14 @@ export function validate(map) {
       if (!SCENE_BY.includes(r.scene.by)) p(`장면 작성자 ${r.scene.by} 를 모름`)
     }
     if (r.image && !IMAGE_STATUS.includes(r.image.status)) p(`그림 상태 ${r.image.status} 를 모름`)
+    // 12/12: 둘째 뜻 그림 { 뜻 번호: { ko, meaning, text, by, status, src?, file? } } — 뜻 번호는 1 이상, 그 뜻이 있어야 함
+    for (const [s, im] of Object.entries(r.senseImages ?? {})) {
+      if (!(Number(s) >= 1 && r.senses[s])) p(`둘째 뜻 그림의 뜻 번호 ${s} 에 해당하는 뜻이 없음`)
+      if (!im.text?.trim() || !im.meaning?.trim()) p(`둘째 뜻 그림 ${s} 의 장면이 비었음`)
+      if (!IMAGE_STATUS.includes(im.status)) p(`둘째 뜻 그림 ${s} 상태 ${im.status} 를 모름`)
+      if (!SCENE_BY.includes(im.by)) p(`둘째 뜻 그림 ${s} 장면 작성자 ${im.by} 를 모름`)
+      if (r.senses[s] && im.ko !== r.senses[s].ko) p(`둘째 뜻 그림 ${s} 를 쓴 뒤 뜻이 바뀜(${im.ko} → ${r.senses[s].ko}) — 앱에 안 들어감`)
+    }
     // 12/9 (스키마 v2): 확장 필드 형식
     for (const k of ['synonyms', 'antonyms', 'family'])
       if (r[k] !== undefined && (!Array.isArray(r[k]) || r[k].some((x) => typeof x !== 'string' || !x.trim() || x.includes('#'))))

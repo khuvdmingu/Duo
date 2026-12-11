@@ -358,6 +358,33 @@ const commands = {
     console.log(`그림 단서 등급 ${n}개 넣음 (2: ${count[2]} · 1: ${count[1]} · 0: ${count[0]})${by ? ` (${by})` : ''}`)
   },
 
+  /**
+   * 둘째 뜻 그림 장면 (12/12): `id|뜻 번호|짧은 영어 뜻|장면` 한 줄에 하나 → senseImages[뜻 번호]
+   * 뜻 번호는 예문의 s 와 같다(1 = 둘째 뜻). 그때의 한글 뜻(ko)을 같이 적어 두고, 뜻이 바뀌면 빌드가 그림을 안 넣는다.
+   */
+  'import-sense-scenes'() {
+    const map = readLexicon()
+    const by = opt('by', 'opus-5.5')
+    let n = 0
+    const bad = []
+    for (const file of positional)
+      for (const line of lines(file)) {
+        const [id, si, meaning, text] = line.split('|').map((s) => s?.trim())
+        const s = Number(si)
+        const r = map.get(id)
+        if (!r || !Number.isInteger(s) || s < 1 || !r.senses[s] || !meaning || !text) {
+          bad.push(line.slice(0, 60))
+          continue
+        }
+        const old = r.senseImages?.[s]
+        const keep = old && old.text === text && old.ko === r.senses[s].ko
+        r.senseImages = { ...(r.senseImages ?? {}), [s]: keep ? old : { ko: r.senses[s].ko, meaning, text, by, at: today(), status: 'none' } }
+        n++
+      }
+    writeLexicon(map)
+    console.log(`둘째 뜻 장면 ${n}개 넣음${bad.length ? ` · 못 넣음 ${bad.length}: ${bad.join(' / ')}` : ''}`)
+  },
+
   'import-freq'() {
     const map = readLexicon()
     const source = opt('source', '')
@@ -561,14 +588,29 @@ const commands = {
       // 이미 넣었고 원본이 더 새롭지 않으면 건너뜀
       if (r.image.file === file && fs.existsSync(dst) && fs.statSync(dst).mtimeMs >= fs.statSync(src).mtimeMs) continue
       pairs.push([src, dst])
-      targets.push([r, file])
+      targets.push([r.image, file])
     }
+    // 둘째 뜻 그림 (12/12): senseImages[s] → img/words/<slug>-s<s>.webp
+    for (const r of map.values())
+      for (const [s, im] of Object.entries(r.senseImages ?? {})) {
+        if (im.status !== 'done' || !im.src) continue
+        const src = path.join(WORK, im.src)
+        if (!fs.existsSync(src)) {
+          console.warn(`원본 그림이 없음: ${r.id} 뜻 ${s} (${im.src})`)
+          continue
+        }
+        const file = `img/words/${slug(r.id)}-s${s}.webp`
+        const dst = path.join(ROOT, 'public', file)
+        if (im.file === file && fs.existsSync(dst) && fs.statSync(dst).mtimeMs >= fs.statSync(src).mtimeMs) continue
+        pairs.push([src, dst])
+        targets.push([im, file])
+      }
     if (pairs.length) {
       const list = path.join(os.tmpdir(), `duo-publish-${Date.now()}.json`)
       fs.writeFileSync(list, JSON.stringify(pairs))
       const out = execFileSync('python', [path.join(ROOT, 'scripts', 'publish_images.py'), list]).toString()
       fs.rmSync(list)
-      for (const [r, file] of targets) r.image.file = file
+      for (const [im, file] of targets) im.file = file
       writeLexicon(map)
       console.log(`그림 넣음: ${out.trim()}`)
     } else console.log('새로 넣을 그림 없음')
@@ -702,7 +744,7 @@ const commands = {
 if (!commands[cmd]) {
   console.log('명령: ' + Object.keys(commands).join(', ') + '  (자세한 쓰임은 data/lexicon/SCHEMA.md)')
   process.exitCode = 1
-} else if (['import-csv', 'import-content', 'import-scenes', 'import-etymology', 'import-etym-story', 'import-synonyms', 'import-tags', 'import-examples', 'add-examples', 'import-example-senses', 'import-freq', 'import-cue', 'import-loans', 'import-study', 'set-images', 'publish-images'].includes(cmd)) {
+} else if (['import-csv', 'import-content', 'import-scenes', 'import-etymology', 'import-etym-story', 'import-synonyms', 'import-tags', 'import-examples', 'add-examples', 'import-example-senses', 'import-freq', 'import-cue', 'import-sense-scenes', 'import-loans', 'import-study', 'set-images', 'publish-images'].includes(cmd)) {
   // 고치는 명령은 잠금을 잡고 (그림 실행기와 동시에 돌아도 서로 덮어쓰지 않게)
   withLock(() => commands[cmd]())
 } else {

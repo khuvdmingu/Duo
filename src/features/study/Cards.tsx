@@ -12,6 +12,7 @@ import type { Grade } from '@/srs/scheduler'
 import { speaker } from '@/speech/tts'
 import { autoSpeakOn, isMuted } from '@/lib/sfx'
 import { Meaning, PosTag, Sentence, SpeakButton, WordDetail, exampleAt, quizExampleAt } from './WordDetail'
+import { MotionImage } from './MotionImage'
 import { fitWord } from '@/lib/fitWord'
 import { db } from '@/db/db'
 import { shuffle } from '@/lib/utils'
@@ -169,6 +170,8 @@ export function MeaningCard({ word, rate, mode, onDone, exampleIndex = 0, sense,
         {revealedMs !== null ? (
           other ? (
             <div className="flex flex-col gap-4">
+              {/* 그 뜻의 그림 (12/12 둘째 뜻 그림). 없으면 대표 뜻 그림은 헷갈리니 안 보여 준다 */}
+              {sense !== undefined && word.senseImg?.[sense + 1] && <MotionImage key={`${word.id}-s${sense + 1}`} src={word.senseImg[sense + 1]} />}
               <p className="flex flex-wrap items-center gap-2 text-2xl font-semibold">
                 <PosTag pos={other.pos ?? word.pos} />
                 {other.ko}

@@ -90,6 +90,8 @@ export interface Word {
   }
   /** 두 컷 이야기 그림 [앞 컷, 뒤 컷] (public/img/story/…) — 있으면 image 대신 넘겨 보여 준다 */
   story?: string[]
+  /** 둘째 뜻 그림 (12/12): { 뜻 번호: 그림 } — 뜻 번호는 예문 s 와 같다(1 = moreSenses[0]). 「다른 뜻」 카드와 뜻 목록에 쓴다 */
+  senseImg?: Record<string, string>
   /** 연상 문장 (예: "abandon - 어! 밴(van)을 버리고 도망") */
   mnemonic?: string
   /** 어원 (확실한 것만): 조각(접두사·어근·접미사)과 한 줄 이야기 — 뜻을 논리로 이해하게 */
