@@ -1,6 +1,6 @@
 # 둘째 뜻 그림 (12/12)
 
-브랜치 `feat/sense-images` (main 27fe08a9 에서 냄). main 합치기 · APK · changelog 는 통합 세션 몫.
+브랜치 `feat/sense-images` (main 27fe08a9 에서 냄, 12/12 02시에 main b6b183c1 까지 합쳐 둠 — 단어 자료는 main 판에 `senseImages` 칸만 얹어 풀었고 시험 316개 통과, 그래서 main 에 그대로 합쳐진다). main 합치기 · APK · changelog 는 통합 세션 몫.
 
 ## 무엇
 
