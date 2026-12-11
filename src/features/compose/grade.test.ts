@@ -3,7 +3,7 @@ import { appWordsForTest } from './testdata'
 import { buildLexicon, tokenize } from './tokens'
 import { makeItem, type Item } from './items'
 import { align, expandContractions, gradeChips, gradeSlots, gradeToks, gradeWrite, normText, sameTok } from './grade'
-import { SUB_KEYS } from './labels'
+import { SUB_KEYS, subExplain } from './labels'
 
 /*
  * 채점과 나누기 (문서 13장 첫 묶음). 꼴 표는 앱 단어 파일 전체로 만든다 — 실제 앱과 같은 품사·불규칙 변화로 가른다.
@@ -113,6 +113,12 @@ describe('수 · 수 일치 · 시제', () => {
     expect(gps(typed(t, 'They made two hard decision today'))).toEqual(['num.pl'])
   })
 
+  it('decision → decisions → 하나인 자리 (반대 방향은 다른 글)', () => {
+    const t = item('She made a hard [decision] today.')
+    expect(gps(typed(t, 'She made a hard decisions today'))).toEqual(['num.sg'])
+    expect(subExplain('num', 'sg')).not.toBe(subExplain('num', 'pl'))
+  })
+
   it('goes → go → 수 일치', () => {
     const t = item('She [goes] to school by bus.', 'go#v')
     expect(gps(typed(t, 'She go to school by bus'))).toEqual(['agr.agr'])
@@ -178,7 +184,8 @@ describe('빈칸 여럿 (L4)', () => {
     expect(gradeSlots(t, right, lex).res).toBe('ok')
     const typedSlot = t.slots.find((s) => s.kind === 'type')!
     const g = gradeSlots(t, { ...right, [typedSlot.id]: 'decisions' }, lex)
-    expect(gps(g)).toEqual(['num.pl'])
+    // 정답이 하나(decision)인데 -s 를 붙임 → num.sg
+    expect(gps(g)).toEqual(['num.sg'])
     expect(g.res).toBe('near')
   })
 
@@ -192,7 +199,7 @@ describe('빈칸 여럿 (L4)', () => {
 
 describe('갈래 글', () => {
   it('채점이 내는 갈래마다 화면 이름과 설명이 있다', () => {
-    const subs = ['art.drop', 'art.add', 'art.aan', 'art.the', 'art.a', 'art.theonly', 'prep.swap', 'prep.drop', 'prep.direct', 'prep.add', 'num.pl', 'agr.agr', 'tense.form', 'order.move', 'subj.drop', 'form.to', 'verb.light', 'spell.spell', 'word.syn', 'word.word', 'word.drop', 'etc.etc']
+    const subs = ['art.drop', 'art.add', 'art.aan', 'art.the', 'art.a', 'art.theonly', 'prep.swap', 'prep.drop', 'prep.direct', 'prep.add', 'num.pl', 'num.sg', 'agr.agr', 'tense.form', 'order.move', 'subj.drop', 'form.to', 'verb.light', 'spell.spell', 'word.syn', 'word.word', 'word.drop', 'etc.etc']
     for (const s of subs) expect(SUB_KEYS).toContain(s)
   })
 })
