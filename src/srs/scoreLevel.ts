@@ -112,10 +112,20 @@ export function fastScreenLevels(words: number): Level[] {
  * 보정 정답률이 85% 이상인 수준까지. 중간에 낮은 수준이 나오면 거기서 멈춘다 (쉬운 수준부터 채운다고 보고)
  */
 export const PLACEMENT_FAST = 0.85
+/**
+ * 12/12: 85% 에 못 미친 첫 수준도 75% 이상이면 하나 더 넣는다 — 재기는 수준마다 12개라 ±10%p 쯤 흔들려서 실제로는 90% 일 수 있고,
+ * 수준 전체는 통과 못 해도 흔한 절반은 통과할 수 있다 (빠른 거르기가 수준이 통과 못 하면 흔한 절반만 따로 본다, yesno.ts fastMore).
+ * 표본으로 답한 단어는 어차피 하나씩 거른 것으로 남는다. 75% 밑은 흔한 절반도 통과할 가망이 없어 넣지 않는다 (scripts/sim-screen.mjs)
+ */
+export const PLACEMENT_FAST_HALF = 0.75
 export function placementFastLevels(levels: Partial<Record<Level, number>>): Level[] {
   const out: Level[] = []
   for (const [lv] of LEVEL_SIZE) {
-    if ((levels[lv] ?? 0) < PLACEMENT_FAST) break
+    const r = levels[lv] ?? 0
+    if (r < PLACEMENT_FAST) {
+      if (r >= PLACEMENT_FAST_HALF) out.push(lv)
+      break
+    }
     out.push(lv)
   }
   return out
