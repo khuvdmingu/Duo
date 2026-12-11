@@ -153,7 +153,8 @@ function classifySub(R: Tok[], A: Tok[], ri: number, ai: number, ctx: ClassifyCt
   }
   if (r.cls === 'prep' && a.cls === 'prep') return { gp: 'prep', sub: 'swap', hard: true, ...base }
   if (sameLemma(r, a)) {
-    if (r.form === 'pl' || a.form === 'pl') return { gp: 'num', sub: 'pl', hard: true, ...base }
+    // 방향: 정답이 여럿인데 -s 를 뺌 = pl, 정답이 하나인데 -s 를 붙임 = sg (옛 기록의 num.pl 은 둘이 섞여 있음)
+    if (r.form === 'pl' || a.form === 'pl') return { gp: 'num', sub: r.form === 'pl' ? 'pl' : 'sg', hard: true, ...base }
     if (r.form === '3sg' || a.form === '3sg' || isAgrPair(r.k, a.k)) return { gp: 'agr', sub: 'agr', hard: true, ...base }
     if ((r.form === 'ing') !== (a.form === 'ing') && (R[ri - 1]?.cls === 'prep' || A[ai - 1]?.cls === 'prep'))
       return { gp: 'form', sub: 'to', hard: true, ...base }
@@ -281,7 +282,7 @@ function gradeType(item: Item, s: Slot, typedRaw: string, lex: Lexicon): SlotRes
     if (a && sameLemma(r, a)) {
       // 표제어만 쓴 것(decision)은 틀린 낱말이 아니라 꼴 차이
       const gp: GP = r.form === 'pl' || a.form === 'pl' ? 'num' : r.form === '3sg' || a.form === '3sg' ? 'agr' : 'tense'
-      return { id: s.id, ok: false, diff: { gp, sub: gp === 'num' ? 'pl' : gp === 'agr' ? 'agr' : 'form', hard: true, ...base } }
+      return { id: s.id, ok: false, diff: { gp, sub: gp === 'num' ? (r.form === 'pl' ? 'pl' : 'sg') : gp === 'agr' ? 'agr' : 'form', hard: true, ...base } }
     }
     const syn = r.w ? lex.syn.get(r.w) : undefined
     if (a && syn && (syn.includes(a.k) || (a.lem && syn.includes(a.lem)))) return { id: s.id, ok: false, diff: { gp: 'word', sub: 'syn', hard: false, ...base } }
