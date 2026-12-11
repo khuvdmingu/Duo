@@ -369,7 +369,7 @@ export function SettingsScreen({ onExit, onGuide, start }: { onExit: () => void;
         </>)}
         {sec === 'music' && (<>
         <Group title="배경음악">
-          <Field icon={Music} label="틀기 방식" hint="공부할 때 잔잔한 곡을 틀어요(키위 게임용으로 만든 곡). 발음이 나올 땐 소리를 줄이고, 앱을 내리면 멈춰요. 「소리 끄기」를 누르면 같이 꺼져요.">
+          <Field icon={Music} label="틀기 방식" hint="공부할 때 잔잔한 곡을 틀어요(키위 게임용으로 만든 곡). 발음이 나올 땐 소리를 잠깐 줄이고(아래 「음악 크기 고정」을 켜면 안 줄여요), 앱을 내리면 멈춰요. 「소리 끄기」를 누르면 같이 꺼져요.">
             {/* 12/8: 시간대 자동 · 직접 고르기 · 끄기 (예전 「낮 곡」「밤 곡」 설정은 시간대 자동 칸에 불이 들어온다) */}
             <div className="grid grid-cols-3 gap-2">
               {(

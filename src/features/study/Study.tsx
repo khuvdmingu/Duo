@@ -594,7 +594,7 @@ export function Study({ onExit, onDecisions, onMistakes, newCount, quick }: { on
     }
     return (
       <div className="flex min-h-full flex-col">
-        <div className="flex flex-1 flex-col items-center justify-center gap-4 px-8 text-center">
+        <div className="pt-top flex flex-1 flex-col items-center justify-center gap-4 px-8 text-center">
           <KiwiStage count={1} mood={quick ? 'sidenap' : 'sunbathe'} pool="doze" height={104} className="max-w-60" />
           <h2 className="text-xl font-bold">{heldQ.length ? '지금 풀 카드는 다 했어요' : quick ? '복습할 카드가 아직 없어요' : '오늘 카드는 모두 퇴근했어요'}</h2>
           <p className="text-[15px] leading-relaxed text-muted-foreground">
@@ -768,7 +768,7 @@ export function Study({ onExit, onDecisions, onMistakes, newCount, quick }: { on
 function StageView({ stage, onStart }: { stage: Stage; onStart: () => void }) {
   return (
     <div className="flex flex-1 flex-col">
-      <div className="flex flex-1 flex-col items-center justify-center gap-4 px-8 text-center">
+      <div className="pt-top flex flex-1 flex-col items-center justify-center gap-4 px-8 text-center">
         <Emoji name={stage.emoji} className="size-24 animate-[pop_600ms_ease-out]" />
         <h2 className="text-2xl font-bold">{stage.title}</h2>
         <p className="text-[15px] leading-relaxed text-muted-foreground">{lines(stage.sub)}</p>
@@ -1025,7 +1025,7 @@ function Done({ s, onExit, onDecisions, onMistakes }: { s: Summary; onExit: () =
   return (
     <div className="flex min-h-full flex-col">
       <Confetti burst={s.rank.before && s.rank.after.tier.from > s.rank.before.tier.from ? 180 : 110} />
-      <div className="flex flex-1 flex-col items-center justify-center gap-6 px-6 text-center">
+      <div className="pt-top flex flex-1 flex-col items-center justify-center gap-6 px-6 pb-6 text-center">
         <div className="flex size-32 animate-[pop_600ms_ease-out] items-center justify-center rounded-full bg-warning/12">
           <Emoji name="fire" className="size-24" />
         </div>

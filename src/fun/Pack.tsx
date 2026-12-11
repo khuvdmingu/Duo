@@ -59,7 +59,7 @@ export function PackOpen({ words, rarity, onDone }: { words: Word[]; rarity: Rec
   }
   return (
     <div className="flex flex-1 flex-col">
-      <div className="flex flex-1 flex-col items-center justify-center gap-5 px-8 text-center">
+      <div className="pt-top flex flex-1 flex-col items-center justify-center gap-5 px-8 text-center">
         {!torn ? (
           <>
             <h2 className="text-2xl font-bold">오늘의 단어 팩</h2>
