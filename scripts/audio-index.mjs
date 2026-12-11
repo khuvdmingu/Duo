@@ -9,7 +9,7 @@ const ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url)))
 const AUDIO = path.join(ROOT, 'public', 'audio')
 const src = process.argv[2]
 const index = {}
-// w·s = 여자(af_heart), wm·sm = 남자(am_michael, 12/7), k = 한국어 뜻 · 예문 해석(Supertonic 3 F3, 12/9). 있는 폴더만
+// w·s = 여자(af_heart), wm·sm = 남자(am_michael, 12/7), k = 한국어 뜻 · 예문 해석(Supertonic 3, 12/9 F3 → 12/12 F1). 있는 폴더만
 // x·xm = 영어 덧붙임(연어·영영 풀이·쉬운 단어 예문·새 지문, 12/11) — s·sm 묶음을 다시 받지 않게 따로
 for (const kind of ['w', 's', 'wm', 'sm', 'k', 'x', 'xm']) {
   const dir = path.join(AUDIO, kind)
