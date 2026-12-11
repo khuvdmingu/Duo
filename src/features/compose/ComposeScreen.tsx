@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Lightbulb, Volume2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { TopBar } from '@/components/TopBar'
@@ -14,9 +14,10 @@ import { endPunct, joinToks, type GP, type Lexicon } from './tokens'
 import { shuffle, type Lv } from './items'
 import { gradeChips, type Diff, type Graded, type Res } from './grade'
 import { GP_NAME, LV_HOW, LV_NAME, subExplain, subName } from './labels'
-import { buildComposeRound, finishComposeRound, recordAnswer, type BuildResult, type RoundItem } from './round'
+import { buildComposeRound, canWrite, finishComposeRound, patchComposeState, recordAnswer, type BuildResult, type RoundItem } from './round'
 import { roundMinutes, scoreOf, type ComposeState } from './skill'
 import { SlotPlay } from './SlotPlay'
+import { WritePlay } from './WritePlay'
 import * as T from './tuning'
 
 /*
@@ -96,6 +97,7 @@ export function ComposeScreen({ onExit }: { onExit: () => void }) {
         built={built}
         shift={shift}
         onShift={setShift}
+        onWrite={(p) => void patchComposeState(p).then(() => build(shift))}
         onExit={onExit}
         onStart={() => {
           if (!built?.items.length) return
@@ -124,8 +126,10 @@ export function ComposeScreen({ onExit }: { onExit: () => void }) {
       )}
       {item.lv <= 3 ? (
         <ChipPlay key={`${item.key}-${i}`} item={item} lex={built.lex} onDone={answer} />
-      ) : (
+      ) : item.lv === 4 ? (
         <SlotPlay key={`${item.key}-${i}`} item={item} lex={built.lex} onDone={answer} />
+      ) : (
+        <WritePlay key={`${item.key}-${i}`} item={item} lex={built.lex} onDone={answer} />
       )}
     </div>
   )
@@ -133,7 +137,22 @@ export function ComposeScreen({ onExit }: { onExit: () => void }) {
 
 /* ---------------- 시작 창 ---------------- */
 
-function StartView({ built, shift, onShift, onStart, onExit }: { built: BuildResult | null; shift: -1 | 0 | 1; onShift: (s: -1 | 0 | 1) => void; onStart: () => void; onExit: () => void }) {
+function StartView({
+  built,
+  shift,
+  onShift,
+  onWrite,
+  onStart,
+  onExit,
+}: {
+  built: BuildResult | null
+  shift: -1 | 0 | 1
+  onShift: (s: -1 | 0 | 1) => void
+  /** 직접 쓰기 켜고 끄기 · L5 물음 표시 (상태를 고친 뒤 판을 다시 만든다) */
+  onWrite: (p: { l5?: boolean; askL5: 'asked' }) => void
+  onStart: () => void
+  onExit: () => void
+}) {
   const st = built?.state
   const today = dayKey()
   const playedToday = st?.day?.d === today ? st.day.n : 0
@@ -165,14 +184,46 @@ function StartView({ built, shift, onShift, onStart, onExit }: { built: BuildRes
                 {built.items.length}문항 · 약 {roundMinutes(st!, built.lv)}분
               </span>
             </div>
+            {/* L4 에서 오를 조건이 되면 한 번 묻는다 (문서 6.2). L5 는 저절로 안 오른다 */}
+            {st!.askL5 === 'due' && !st!.l5 && (
+              <div className="flex flex-col gap-3 rounded-lg bg-success-soft px-4 py-3">
+                <p className="text-[15px] leading-6">{lines('빈칸 여럿을 잘 풀고 있어요. 문장 전체를 직접 쓰는 것도 해 볼까요? 타자가 필요해서 두 손으로 푸는 게 편해요.')}</p>
+                <div className="flex gap-2">
+                  <Button size="sm" onClick={() => onWrite({ l5: true, askL5: 'asked' })}>
+                    직접 쓰기 켜기
+                  </Button>
+                  <Button size="sm" variant="ghost" onClick={() => onWrite({ askL5: 'asked' })}>
+                    나중에
+                  </Button>
+                </div>
+              </div>
+            )}
+            {canWrite(st!) && st!.askL5 !== 'due' && (
+              <button
+                role="switch"
+                aria-checked={st!.l5}
+                onClick={() => onWrite({ l5: !st!.l5, askL5: 'asked' })}
+                className="flex items-center gap-3 rounded-lg border bg-card px-4 py-3 text-left"
+              >
+                <span className="flex flex-1 flex-col gap-0.5">
+                  <span className="text-[15px] font-semibold">직접 쓰기</span>
+                  <span className="text-[13px] text-muted-foreground">한글 뜻만 보고 문장 전체를 써요. 켜 두면 판마다 L5 로 나와요.</span>
+                </span>
+                <span className={cn('relative inline-block h-6 w-10 shrink-0 rounded-full transition-colors', st!.l5 ? 'bg-primary' : 'bg-muted')}>
+                  <span className={cn('absolute top-0.5 size-5 rounded-full bg-background transition-all', st!.l5 ? 'left-[18px]' : 'left-0.5')} />
+                </span>
+              </button>
+            )}
             <div className="grid grid-cols-3 gap-2" role="radiogroup" aria-label="이번 판 어렵기">
               {([['자동', 0], ['한 단 쉽게', -1], ['한 단 어렵게', 1]] as const).map(([label, v]) => (
                 <button
                   key={v}
                   role="radio"
                   aria-checked={shift === v}
+                  // 직접 쓰기를 켜면 L5 가 맨 위라 「한 단 어렵게」는 없다
+                  disabled={st!.l5 && v === 1}
                   onClick={() => onShift(v)}
-                  className={cn('rounded-lg border px-2 py-2.5 text-[14px]', shift === v ? 'border-primary bg-primary/10 font-semibold' : 'bg-card')}
+                  className={cn('rounded-lg border px-2 py-2.5 text-[14px] disabled:opacity-40', shift === v ? 'border-primary bg-primary/10 font-semibold' : 'bg-card')}
                 >
                   {label}
                 </button>
@@ -360,10 +411,11 @@ function DiffLine({ d }: { d: Diff }) {
   )
 }
 
-export function NextButtons({ graded, selfLabel, onNext }: { graded: Graded; selfLabel: string; onNext: (self: boolean) => void }) {
+export function NextButtons({ graded, selfLabel, onNext, extra }: { graded: Graded; selfLabel: string; onNext: (self: boolean) => void; extra?: ReactNode }) {
   const wrong = graded.res === 'near' || graded.res === 'miss'
   return (
     <div className="flex flex-col gap-2">
+      {extra}
       <Button size="lg" onClick={() => onNext(false)}>
         다음
       </Button>

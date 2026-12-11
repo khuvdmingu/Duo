@@ -162,7 +162,8 @@ export function selectRound(inp: SelectInput): ComposeRound {
   for (const [key, b] of dueBoxes(state.box, inp.today)) {
     const c = allCands.get(key)
     if (!c || usedWords.has(c.w.id)) continue
-    const it = makeItem(c.src, Math.min(b.lv, 4) as Lv, lex, need, rng)
+    // 상자에서 다시 낼 때: 틀린 단 그대로, 다만 직접 쓰기(L5)는 이번 판이 L5 일 때만
+    const it = makeItem(c.src, Math.min(b.lv, lv === 5 ? 5 : 4) as Lv, lex, need, rng)
     if (it) retries.push({ ...take(it, c.w), kind: 'retry' })
   }
 
@@ -262,6 +263,18 @@ export interface BuildResult extends ComposeRound {
   lex?: Lexicon
 }
 
+/**
+ * 이번 판 단 (문서 6.2 · 10장): 직접 쓰기(L5)는 저절로 안 오르고 시작 창에서 켠다.
+ * 켜 두면 판은 L5, 「한 단 쉽게」는 L4. 끄면 지금 단 ± shift (L0~L4).
+ */
+export function roundLv(state: Pick<ComposeState, 'lv' | 'l5'>, shift: -1 | 0 | 1): Lv {
+  if (state.l5) return (shift < 0 ? 4 : 5) as Lv
+  return Math.max(0, Math.min(4, state.lv + shift)) as Lv
+}
+
+/** 직접 쓰기 켜기 단추를 시작 창에 보일까: L4 에 닿았거나, 한 번 물었거나, 이미 켰으면 */
+export const canWrite = (s: Pick<ComposeState, 'lv' | 'l5' | 'askL5'>): boolean => s.l5 || s.lv >= 4 || !!s.askL5
+
 /** 한 판 만들기. shift = 시작 창의 「한 단 쉽게 / 어렵게」 (그 판에만, 단은 안 바꿈) */
 export async function buildComposeRound(shift: -1 | 0 | 1 = 0, now = Date.now()): Promise<BuildResult> {
   const settings = await getSettings()
@@ -275,8 +288,7 @@ export async function buildComposeRound(shift: -1 | 0 | 1 = 0, now = Date.now())
   const spelling = new Map<string, CardRow>()
   for (const c of cards) (c.skill === 'meaning' ? meaning : spelling).set(c.wordId, c)
   const learnedWords = words.filter((w) => isComposeWord(w, meaning.get(w.id), now))
-  // L5(직접 쓰기)는 켰을 때만 (5단계 화면 전에는 켜는 단추가 없다)
-  const lv = Math.max(0, Math.min(state.l5 ? 5 : 4, state.lv + shift)) as Lv
+  const lv = roundLv(state, shift)
   if (learnedWords.length < T.MIN_LEARNED) return { items: [], lv, state, blocked: { learned: learnedWords.length, need: T.MIN_LEARNED } }
 
   const [spSched, mSched, model, lex] = await Promise.all([schedulerFor('spelling'), schedulerFor('meaning'), learnerModel(settings), lexiconOf(words)])

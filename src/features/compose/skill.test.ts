@@ -6,7 +6,8 @@ import { buildLexicon } from './tokens'
 import {
   decayed, dueBoxes, errMean, finishRound, freshState, pushOutcome, sampleNeed, updateBox, updateGp, type ComposeState,
 } from './skill'
-import { candidatesOf, isComposeWord, primaryGp, selectRound, type SelectInput } from './round'
+import { candidatesOf, canWrite, isComposeWord, primaryGp, roundLv, selectRound, type SelectInput } from './round'
+import { buildComposeQuestion } from '@/lib/askClaude'
 import type { Lv } from './items'
 import * as T from './tuning'
 
@@ -242,5 +243,42 @@ describe('한 판 고르기 (7.3 · 7.5)', () => {
 
   it('배운 단어가 30개 밑이면 판을 만들지 않는다', () => {
     expect(selectRound({ ...input(), learned: learned.slice(0, 29).map((w) => ({ w, fit: 0.5 })) }).items).toEqual([])
+  })
+})
+
+describe('직접 쓰기(L5) 입구 · Claude 에게 묻기 (5단계)', () => {
+  it('L5 는 켰을 때만: 켜면 L5, 「한 단 쉽게」는 L4. 끄면 L0~L4 안에서', () => {
+    expect(roundLv({ lv: 4, l5: false }, 1)).toBe(4)
+    expect(roundLv({ lv: 2, l5: false }, 1)).toBe(3)
+    expect(roundLv({ lv: 0, l5: false }, -1)).toBe(0)
+    expect(roundLv({ lv: 2, l5: true }, 0)).toBe(5)
+    expect(roundLv({ lv: 4, l5: true }, 1)).toBe(5)
+    expect(roundLv({ lv: 4, l5: true }, -1)).toBe(4)
+  })
+
+  it('켜는 단추는 L4 에 닿았거나 한 번 물었거나 이미 켰을 때', () => {
+    expect(canWrite({ lv: 3, l5: false })).toBe(false)
+    expect(canWrite({ lv: 4, l5: false })).toBe(true)
+    expect(canWrite({ lv: 3, l5: false, askL5: 'asked' })).toBe(true)
+    expect(canWrite({ lv: 2, l5: true })).toBe(true)
+  })
+
+  it('L5 결과도 L4 단을 올리지 않는다 (L5 는 저절로 안 간다)', () => {
+    let s: ComposeState = { ...freshState(), lv: 4, l5: true }
+    for (let k = 0; k < 15; k++) s = pushOutcome(s, { lv: 5, res: 'ok', ms: 20_000, parts: 8 })
+    expect(s.lv).toBe(4)
+    expect(s.recent[5]).toHaveLength(12)
+  })
+
+  it('질문: 한글 뜻 · 정답 · 내 문장 · 앱이 본 차이 + 물을 것 셋', () => {
+    const q = buildComposeQuestion({ ko: '그는 어제 결정을 내렸다.', answer: 'He made a decision yesterday.', mine: 'He did a decision yesterday', diffs: ['동사 고르기'] })
+    expect(q).toContain('- 한글 뜻: 그는 어제 결정을 내렸다.')
+    expect(q).toContain('- 앱의 정답: He made a decision yesterday.')
+    expect(q).toContain('- 내가 쓴 문장: He did a decision yesterday')
+    expect(q).toContain('- 앱이 본 차이: 동사 고르기')
+    expect(q).toMatch(/1\. .*문법/)
+    expect(q).toMatch(/2\. .*정답과/)
+    expect(q).toMatch(/3\. .*규칙/)
+    expect(buildComposeQuestion({ ko: 'a', answer: 'b', mine: 'c' })).not.toContain('앱이 본 차이')
   })
 })

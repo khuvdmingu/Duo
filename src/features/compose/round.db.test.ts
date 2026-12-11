@@ -82,6 +82,35 @@ describe('문장 만들기 한 판 — 1단계 약속', () => {
     expect(st.box[it.key]).toEqual({ b: 0, due: '2026-12-12', lv: it.lv })
   })
 
+  it('직접 쓰기(L5): 켜면 L5 판, 「내 문장도 맞아요」(self)는 약점 · 단 · 상자에서 빠지고 쓴 문장만 남는다 (결정 ④)', async () => {
+    const base: ComposeState = { v: 1, lv: 4, l5: true, gp: {}, recent: { 5: [1, 1] }, pace: {}, box: {}, seen: [], askL5: 'asked' }
+    await setKV(STATE_KEY, base)
+    await setKV(LOG_KEY, [])
+    const round = await buildComposeRound(0, NOW)
+    expect(round.lv).toBe(5)
+    const writes = round.items.filter((x) => x.lv === 5)
+    expect(writes.length).toBeGreaterThan(0)
+    // L5 문항은 조각 · 칸이 없고 원문(대괄호)을 든다
+    expect(writes.every((x) => !x.chips.length && !x.slots.length && x.raw?.includes('['))).toBe(true)
+    const it = writes[0]
+    await recordAnswer({ item: it, res: 'self', diffs: [{ gp: 'order', sub: 'move', hard: true }], ms: 40_000, typed: 'my own sentence' }, NOW)
+    const st = await getKV<ComposeState>(STATE_KEY, {} as ComposeState)
+    expect(st.gp).toEqual({})
+    expect(st.recent[5]).toEqual([1, 1])
+    expect(st.lv).toBe(4)
+    expect(st.box[it.key]).toBeUndefined()
+    const log = await getKV<ComposeLogRow[]>(LOG_KEY, [])
+    expect(log.at(-1)).toMatchObject({ res: 'self', lv: 5, typed: 'my own sentence' })
+    // 같은 문항을 진짜로 틀리면 그때는 센다
+    await recordAnswer({ item: it, res: 'miss', diffs: [{ gp: 'order', sub: 'move', hard: true }], ms: 40_000, typed: 'wrong' }, NOW)
+    const st2 = await getKV<ComposeState>(STATE_KEY, {} as ComposeState)
+    expect(st2.gp.order?.err).toBe(1)
+    expect(st2.recent[5]).toEqual([1, 1, 0])
+    // L5 는 지금 단(L4)이 아니라 단은 안 움직인다
+    expect(st2.lv).toBe(4)
+    expect(st2.box[it.key]?.lv).toBe(5)
+  })
+
   it('배운 단어가 30개 밑이면 막는다', async () => {
     await db.cards.where('wordId').anyOf(pool.slice(10).map((w) => w.id)).modify({ unlocked: 0 })
     const r = await buildComposeRound(0, NOW)
