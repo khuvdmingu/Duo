@@ -156,6 +156,15 @@ const words = [...seen.values()].map((w) => {
 
 // 빈도 (12/9 C6): 같은 수준 평균보다 얼마나 흔한가 → Word.fz (실력 모델 난이도 b 에서 뺀다). freq 자체는 앱에 안 넣는다
 {
+  // 12/12: 빈도는 글자 모양(표제어)의 빈도다. time#n(A1) · time#v(B2)처럼 한 표제어가 여러 수준에 있으면 그 빈도는 거의 다
+  // 가장 쉬운 줄의 것이라, 더 어려운 줄에는 넣지 않는다 (안 그러면 B2 의 「가장 흔한 단어」가 but · time · make 가 된다)
+  const LV = ['A1', 'A2', 'B1', 'B2', 'C1']
+  const lowest = {}
+  for (const w of words) {
+    const i = LV.indexOf(w.level)
+    if (i >= 0 && (lowest[w.lemma] === undefined || i < lowest[w.lemma])) lowest[w.lemma] = i
+  }
+  for (const w of words) if (typeof w.freq === 'number' && LV.indexOf(w.level) !== lowest[w.lemma]) delete w.freq
   const sum = {}
   for (const w of words) if (typeof w.freq === 'number') (sum[w.level] ??= []).push(w.freq)
   const mean = Object.fromEntries(Object.entries(sum).map(([lv, xs]) => [lv, xs.reduce((a, b) => a + b, 0) / xs.length]))

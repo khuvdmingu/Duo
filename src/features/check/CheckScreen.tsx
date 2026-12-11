@@ -9,7 +9,7 @@ import { Eye } from 'lucide-react'
 import { LeaveSheet, useBackGuard } from '@/components/LeaveSheet'
 import { PosTag } from '@/features/study/WordDetail'
 import { StudyBuddy, type BuddyPos, type BuddyReact, type BuddyShow } from '@/components/StudyBuddy'
-import { MeaningCheck, pickForCheck, type MeaningCheckResult } from './MeaningCheck'
+import { MeaningCheck, type MeaningCheckResult } from './MeaningCheck'
 import type { FilterBatch, Word } from '@/data/types'
 import { computeRank, type Rank } from '@/srs/rank'
 import { RankDelta } from '@/features/rank/RankScreen'
@@ -27,7 +27,8 @@ import {
   revertBatch,
   type FastSource,
   buildFastScreening,
-  fastNeedsMore,
+  fastMore,
+  pickRiskyForCheck,
   screenableByLevel,
   autoScreenBatch,
   recordScreenPace,
@@ -124,7 +125,7 @@ export function CheckScreen({ mode, onExit, onDecisions, onScreening, onPlacemen
   const [batches, setBatches] = useState<FilterBatch[]>([])
   const [fast, setFast] = useState<Level[] | null>(null)
   // 표본을 10개 더 물은 수준 (12/9 C3 · 12/10 결정 ④: 하나 틀리면 10개 더)
-  const moreAsked = useRef(new Set<Level>())
+  const moreAsked = useRef(new Set<string>())
   const [goal, setGoal] = useState<Level[]>([])
   // 빠른 거르기를 아직 못 쓸 때 (재기 결과·시험 점수가 없음): 어디서 시작하면 되는지 알려 준다
   const [fastHint, setFastHint] = useState(false)
@@ -261,15 +262,20 @@ export function CheckScreen({ mode, onExit, onDecisions, onScreening, onPlacemen
         )
       }
       if (i + 1 >= items.length && selfGrade && fast) {
-        // 빠른 거르기: 하나 틀린 수준은 10개를 더 묻고 이어 간다 (30개 중 29개여야 통과, 12/10 결정 ④)
-        const need = fast.filter((lv) => !moreAsked.current.has(lv) && fastNeedsMore(next, lv))
-        if (need.length) {
-          need.forEach((lv) => moreAsked.current.add(lv))
+        // 빠른 거르기: 하나 틀린 수준은 10개를 더 묻고 이어 간다 (30개 중 29개여야 통과, 12/10 결정 ④).
+        // 12/12: 통과 못 한 수준도 흔한 절반이 깨끗하면 그 절반만 더 물어 본다 (yesno.ts fastMore). 같은 물음을 두 번 내지 않게 표시해 둔다
+        const plans = fast
+          .map((lv) => ({ lv, more: fastMore(next, lv), key: '' }))
+          .map((x) => ({ ...x, key: `${x.lv}:${x.more?.band ?? ''}:${next.filter((a) => a.item.word?.level === x.lv).length}` }))
+          .filter((x) => x.more && !moreAsked.current.has(x.key))
+        if (plans.length) {
+          plans.forEach((x) => moreAsked.current.add(x.key))
           const asked = new Set(items.map((x) => x.word?.id).filter((x): x is string => !!x))
-          void buildFastScreening(need, FAST_MORE, asked).then((more) => {
+          void Promise.all(plans.map((x) => buildFastScreening([x.lv], x.more!.n, asked, x.more!.band))).then((lists) => {
+            const more = lists.flat()
             if (!more.length) return void finish(next)
             setItems([...items, ...more])
-            setBuddy({ pool: 'cheer', id: Date.now(), text: `🔎 ${need.join('·')} ${FAST_MORE}개만 더 볼게요` })
+            setBuddy({ pool: 'cheer', id: Date.now(), text: `🔎 ${plans.map((x) => `${x.lv}${x.more!.band ? ' 흔한 단어만' : ''} ${x.more!.n}개`).join(' · ')} 더 볼게요` })
           })
           setI(i + 1)
           return
@@ -279,7 +285,8 @@ export function CheckScreen({ mode, onExit, onDecisions, onScreening, onPlacemen
         // 안다고 한 단어가 3개 넘으면 10개까지 뜻을 확인하고 끝낸다
         const known = next.filter((a) => a.item.real && a.yes && a.item.word).map((a) => a.item.word!)
         // 거르기는 뒤집어서 이미 확인했으니 4지선다 뜻 확인은 건너뛴다
-        const pick = selfGrade ? [] : pickForCheck(known, 10)
+        // 12/12: 망설였거나 어려운 단어(「본 적만 있는 단어」가 몰리는 곳)에서 더 많이 묻는다
+        const pick = selfGrade || known.length < 3 ? [] : pickRiskyForCheck(next, 10)
         if (pick.length >= 3) {
           pendingAnswers.current = next
           setCheckWords(pick)
@@ -376,7 +383,7 @@ export function CheckScreen({ mode, onExit, onDecisions, onScreening, onPlacemen
             <div className="flex flex-col gap-2 rounded-lg border border-primary/50 bg-secondary/40 px-4 py-3 text-[14px]">
               <span className="font-semibold">⚡ 수준별로 빠르게 거르기</span>
               <span className="text-[13px] leading-5 text-muted-foreground">
-                {fastOffer.from}로 보면 {fastOffer.levels.join('·')} 수준은 거의 다 알 거예요. 수준마다 {FAST_SAMPLE}개를 확인해서 다 맞으면 나머지 {fastOffer.left.toLocaleString()}개를 한꺼번에 아는 단어로 빼요. 하나 틀리면 {FAST_MORE}개를 더 물어봐요. 통과 못 하면 다음 어휘량 재기 뒤에 다시 할 수 있어요.
+                {fastOffer.from}로 보면 {fastOffer.levels.join('·')} 수준은 대부분 알 거예요. 수준마다 {FAST_SAMPLE}개를 확인해서 다 맞으면 나머지 {fastOffer.left.toLocaleString()}개를 한꺼번에 아는 단어로 빼요. 하나 틀리면 {FAST_MORE}개를 더 물어봐요. 통과 못 해도 그 수준의 흔한 단어 절반을 다 맞히면 그 절반은 빼요. 통과 못 한 수준은 다음 어휘량 재기 뒤에 다시 할 수 있어요.
                 <br />그중 5개에 하나는 1주~한 달 사이에 뜻 카드로 다시 확인해요.
                 {goal.length > 0 && <><br />목표 수준({goal.join('·')})은 하나씩 걸러요. 1월 목표 숫자를 확인한 단어로만 채우려고요.</>}
               </span>
@@ -612,7 +619,7 @@ function BatchHistory({ batches, onChange }: { batches: FilterBatch[]; onChange:
         batches.map((b) => (
           <div key={b.id} className="flex items-start gap-2 border-t pt-2 text-[13px] leading-5">
             <span className="flex-1">
-              <b>{b.level}</b> · {day(b.at)} · {b.sourceLabel}
+              <b>{b.level}{b.band ? ' 흔한 절반' : ''}</b> · {day(b.at)} · {b.sourceLabel}
               <br />
               확인 {b.asked}개 중 {b.ok}개 →{' '}
               {b.state === 'applied' ? (
@@ -722,7 +729,7 @@ function PlacementDone({ r, rank, onExit, onScreening }: { r: PlacementResult; r
           <p className="text-sm text-muted-foreground">
             안다고 한 단어 {r.meaningCheck.asked}개 중 뜻까지 맞힌 건 <b className="text-foreground">{r.meaningCheck.correct}개</b>예요.
             <br />
-            그만큼 반영해서 계산했어요.
+            {r.meaningCheck.risky ? '오래 망설였거나 드문 단어를 더 많이 물었고, 수준마다 그런 답이 많은 만큼 반영해서 계산했어요.' : '그만큼 반영해서 계산했어요.'}
           </p>
         )}
         {r.reverted && r.reverted.length > 0 && (
@@ -740,7 +747,7 @@ function PlacementDone({ r, rank, onExit, onScreening }: { r: PlacementResult; r
           <div className="flex flex-col gap-2 rounded-lg border border-primary/50 bg-secondary/40 px-4 py-3 text-[14px]">
             <span className="font-semibold">⚡ 이어서 한 번에 거르기</span>
             <span className="text-[13px] leading-5 text-muted-foreground">
-              {fastLv.levels.join('·')} 수준은 거의 다 아시네요. 수준마다 {FAST_SAMPLE}개를 확인해서 다 맞으면(하나 틀리면 {FAST_MORE}개 더) 나머지 {fastLv.left.toLocaleString()}개를 아는 단어로 빼요. 그래야 새 단어가 정말 모르는 단어부터 나와요.
+              {fastLv.levels.join('·')} 수준은 대부분 아시네요. 수준마다 {FAST_SAMPLE}개를 확인해서 다 맞으면(하나 틀리면 {FAST_MORE}개 더) 나머지 {fastLv.left.toLocaleString()}개를 아는 단어로 빼요. 통과 못 해도 흔한 단어 절반을 다 맞히면 그 절반은 빼요. 그래야 새 단어가 정말 모르는 단어부터 나와요.
             </span>
             <Button
               size="lg"
@@ -794,6 +801,10 @@ function ScreeningDone({ r, rank, onExit, onDecisions }: { r: ScreeningResult; r
                 </span>
                 {f.passed ? (
                   <span className="text-success">→ 나머지 {f.bulk.toLocaleString()}개를 아는 단어로 뺐어요. 그중 5개에 하나는 1주~한 달 뒤 뜻 카드로 다시 확인해요.</span>
+                ) : f.band ? (
+                  <span className="text-success">
+                    → 수준 전체는 통과 못 했지만, 흔한 단어 절반은 {f.band.asked}개 중 {f.band.ok}개를 맞혀서 그 절반의 나머지 {f.band.bulk.toLocaleString()}개를 아는 단어로 뺐어요. 그중 5개에 하나는 뜻 카드로 다시 확인해요. 드문 절반은 하나씩 거르기에서 걸러요.
+                  </span>
                 ) : (
                   <span className="text-muted-foreground">
                     → {f.asked - f.ok > FAST_MAX_MISS ? (f.asked > FAST_SAMPLE ? `${f.asked}개 중 ${f.asked - FAST_MAX_MISS}개를 못 넘어서` : `${FAST_MAX_MISS + 1}개 이상 틀려서`) : '더 확인할 단어를 다 못 봐서'} 그대로 두었어요. 하나씩 거르기에서 걸러요.

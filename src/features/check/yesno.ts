@@ -2,11 +2,11 @@ import type { SessionStats } from './scoreFx'
 import pseudowords from '@/data/pseudowords.json'
 import { db, getKV, setKV } from '@/db/db'
 import { LEVELS, type CardRow, type FilterBatch, type Level, type PlacementResult, type Settings, type Word } from '@/data/types'
-import { FAST_SAMPLE, fastVerdict } from '@/srs/scoreLevel'
+import { FAST_MAX_MISS, FAST_MORE, FAST_SAMPLE, fastVerdict } from '@/srs/scoreLevel'
 import { shuffle } from '@/lib/utils'
 import { getSettings, newCardRows } from '@/srs/session'
 import { schedulerPromise } from '@/srs/scheduler'
-import { knowProb, learnerModel, type LearnerModel } from '@/srs/model'
+import { knowProb, learnerModel, wordDifficulty, type LearnerModel } from '@/srs/model'
 import type { MeaningCheckResult } from './MeaningCheck'
 
 /*
@@ -20,6 +20,46 @@ export interface YesNoItem {
   text: string
   real: boolean
   word?: Word
+  /** 빈도 띠 (12/12): 그 수준에서 흔한 절반 hi · 드문 절반 lo */
+  band?: FastBand
+  /** 빠른 거르기에서 수준은 통과 못 했고 흔한 절반만 따로 더 물은 문항 (수준 판정에는 안 넣는다) */
+  salvage?: boolean
+}
+
+/* ---------- 빈도 띠 (12/12) ----------
+ * 한 수준 안에서도 흔한 단어와 드문 단어는 아는 정도가 다르다. 수준마다 난이도(수준 + 길이 − 빈도, srs/model.ts wordDifficulty)의
+ * 가운데값으로 둘로 나눈다: 쉬운(흔한) 절반 hi · 어려운(드문) 절반 lo. 내 기록과 상관없이 단어 자료만으로 정해지니 언제 재도 같다.
+ * - 어휘량 재기 · 빠른 거르기 표본을 두 띠에서 반반 뽑는다 (무작위로만 뽑으면 한쪽으로 쏠릴 수 있다)
+ * - 빠른 거르기: 수준이 통과 못 해도 흔한 절반이 통과하면 그 절반만 한꺼번에 뺀다
+ */
+export type FastBand = 'hi' | 'lo'
+type BandWord = Pick<Word, 'level' | 'lemma' | 'fz'>
+
+/** 수준마다 난이도의 가운데값 (앱에 들어 있는 단어 전체로 — 직접 넣은 단어는 뺀다) */
+export function levelCuts(words: BandWord[]): Partial<Record<Level, number>> {
+  const out: Partial<Record<Level, number>> = {}
+  for (const lv of LEVELS) {
+    const xs = words.filter((w) => w.level === lv).map((w) => wordDifficulty(w)).sort((a, b) => a - b)
+    if (xs.length) out[lv] = xs[Math.floor((xs.length - 1) / 2)]
+  }
+  return out
+}
+
+export function bandOf(w: BandWord, cuts: Partial<Record<Level, number>>): FastBand {
+  const cut = w.level ? cuts[w.level] : undefined
+  return cut !== undefined && wordDifficulty(w) > cut ? 'lo' : 'hi'
+}
+
+async function loadCuts(): Promise<Partial<Record<Level, number>>> {
+  return levelCuts(await db.words.where('source').anyOf('seed', 'oxford').toArray())
+}
+
+/** 두 띠에서 반반 n개 (한쪽이 모자라면 다른 쪽에서 채운다) */
+function stratified(pool: Word[], n: number, cuts: Partial<Record<Level, number>>): Word[] {
+  const hi = shuffle(pool.filter((w) => bandOf(w, cuts) === 'hi'))
+  const lo = shuffle(pool.filter((w) => bandOf(w, cuts) === 'lo'))
+  const nHi = Math.min(hi.length, Math.max(Math.ceil(n / 2), n - lo.length))
+  return [...hi.slice(0, nHi), ...lo.slice(0, n - nHi)]
 }
 
 export interface YesNoAnswer {
@@ -61,9 +101,11 @@ const PER_LEVEL = 12
 export async function buildPlacement(): Promise<YesNoItem[]> {
   const all = await db.words.where('source').anyOf('seed', 'oxford').toArray()
   const items: YesNoItem[] = []
+  // 12/12: 수준마다 흔한 절반 6개 · 드문 절반 6개 (무작위 12개는 한쪽으로 쏠리면 그 수준값이 흔들린다)
+  const cuts = levelCuts(all)
   for (const lv of LEVELS) {
     const pool = all.filter((w) => w.level === lv)
-    items.push(...shuffle(pool).slice(0, PER_LEVEL).map((w) => ({ text: w.lemma, real: true, word: w })))
+    items.push(...stratified(pool, PER_LEVEL, cuts).map((w) => ({ text: w.lemma, real: true, word: w, band: bandOf(w, cuts) })))
   }
   // 가짜 단어 30개 (12/7: 18개 → 30개, LexTALE 처럼 셋 중 하나 꼴). 적으면 오경보율이 한두 개에 크게 흔들린다
   return shuffle([...items, ...pickPseudo(Math.max(30, Math.round(items.length * 0.5)))])
@@ -78,6 +120,75 @@ export const MEANING_CHECK_MIN = 5
  */
 function meaningRate(checks: MeaningCheckResult[]): number {
   return checks.length ? Math.min(1, (checks.filter((c) => c.ok).length + 1) / (checks.length + 1.2)) : 1
+}
+
+/*
+ * 「본 적만 있는 단어」 거르기 (12/12). 「안다」고 한 답을 둘로 나눈다:
+ *   위험한 답 = 오래 망설였거나 어려운(드문 · 높은 수준) 단어 — 「어디서 본 것 같다」가 여기 몰린다
+ *   또렷한 답 = 바로 답한 쉬운 단어
+ * 뜻 확인 10개 중 6개를 위험한 답에서, 4개를 또렷한 답에서 묻고 통과율을 따로 센다. 수준값에는 그 수준의 「안다」가
+ * 위험한 답 몇 개 · 또렷한 답 몇 개였는지에 맞춰 곱한다 → 망설인 답이 많은 어려운 수준이 더 깎이고 쉬운 수준은 덜 깎인다.
+ * (예전엔 무작위 10개의 통과율 하나를 모든 수준에 똑같이 곱했다)
+ */
+const realYes = (answers: YesNoAnswer[]) => answers.filter((a) => a.item.real && a.yes && a.item.word)
+
+/** 「안다」고 한 답 중 위험한 절반의 단어 id: 걸린 시간 순위 + 난이도 순위가 높은 쪽 */
+export function riskyYes(answers: YesNoAnswer[]): Set<string> {
+  const yes = realYes(answers)
+  if (yes.length < 2) return new Set()
+  const rankOf = (key: (a: YesNoAnswer) => number) => {
+    const order = yes.map((a, i) => ({ i, k: key(a) })).sort((x, y) => x.k - y.k || x.i - y.i)
+    const r: number[] = []
+    order.forEach((o, pos) => (r[o.i] = pos))
+    return r
+  }
+  const byMs = rankOf((a) => a.ms)
+  const byHard = rankOf((a) => wordDifficulty(a.item.word!))
+  return new Set(
+    yes
+      .map((a, i) => ({ id: a.item.word!.id, score: byMs[i] + byHard[i], i }))
+      .sort((x, y) => y.score - x.score || y.i - x.i)
+      .slice(0, Math.floor(yes.length / 2))
+      .map((x) => x.id),
+  )
+}
+
+/** 뜻 확인에 낼 단어: 위험한 답에서 6할, 또렷한 답에서 4할 (띠 안에서는 무작위 — 통과율을 띠마다 따로 세려고) */
+export function pickRiskyForCheck(answers: YesNoAnswer[], n = 10): Word[] {
+  const yes = realYes(answers).map((a) => a.item.word!).filter((w) => w.ko)
+  const risky = riskyYes(answers)
+  const r = shuffle(yes.filter((w) => risky.has(w.id)))
+  const c = shuffle(yes.filter((w) => !risky.has(w.id)))
+  const nR = Math.min(r.length, Math.max(Math.round(n * 0.6), n - c.length))
+  return shuffle([...r.slice(0, nR), ...c.slice(0, n - nR)])
+}
+
+/** 띠 통과율: 문제 수가 적으니 전체 통과율 쪽으로 조금 당긴다 (전체 통과율 2문제 몫) */
+const MEANING_PULL = 2
+function meaningByLevel(answers: YesNoAnswer[], checks: MeaningCheckResult[]): { of: (lv: Level) => number; risky: [number, number]; clear: [number, number] } {
+  const all = meaningRate(checks)
+  const risky = riskyYes(answers)
+  const split = (on: boolean) => {
+    const cs = checks.filter((c) => risky.has(c.wordId) === on)
+    const ok = cs.filter((c) => c.ok).length
+    return { n: cs.length, ok, rate: Math.min(1, (ok + MEANING_PULL * all) / (cs.length + MEANING_PULL)) }
+  }
+  const r = split(true)
+  const c = split(false)
+  // 또렷한 답이 위험한 답보다 더 많이 틀린 것으로 나오면(문제가 4~6개뿐이라 생기는 우연) 나누지 않고 전체 통과율 하나로 —
+  // 쉬운 수준이 한두 문제로 크게 깎이지 않게 (12/10 결정 ⑤ 와 같은 까닭)
+  if (c.rate < r.rate) r.rate = c.rate = all
+  const yes = realYes(answers)
+  return {
+    of: (lv) => {
+      const mine = yes.filter((a) => a.item.word!.level === lv)
+      if (!mine.length) return all
+      const nR = mine.filter((a) => risky.has(a.item.word!.id)).length
+      return (nR * r.rate + (mine.length - nR) * c.rate) / mine.length
+    },
+    risky: [r.n, r.ok],
+    clear: [c.n, c.ok],
+  }
 }
 
 /** 수준값을 쉬운 수준부터 내려가게(단조) 다듬는다 — 시작 수준을 정할 때만 (12/10 R5: A1 0.80 · A2 0.95 면 둘을 평균해 0.875) */
@@ -99,11 +210,12 @@ export function monotoneLevels(xs: number[]): number[] {
 export async function scorePlacement(answers: YesNoAnswer[], checks: MeaningCheckResult[] = [], opts: { partial?: boolean } = {}): Promise<PlacementResult> {
   const f = falseAlarmRate(answers)
   const levels: Partial<Record<Level, number>> = {}
+  const meaning = checks.length >= MEANING_CHECK_MIN ? meaningByLevel(answers, checks) : null
   for (const lv of LEVELS) {
     const real = answers.filter((a) => a.item.real && a.item.word?.level === lv)
     if (!real.length) continue
-    // 알아보기(안다) 비율에 뜻 확인 비율을 곱한다 — 「본 적은 있는데 뜻은 모름」을 빼려고
-    levels[lv] = xlexRate(real.filter((a) => a.yes).length / real.length, f) * (checks.length >= MEANING_CHECK_MIN ? meaningRate(checks) : 1)
+    // 알아보기(안다) 비율에 뜻 확인 비율을 곱한다 — 「본 적은 있는데 뜻은 모름」을 빼려고 (12/12: 수준마다 위험한 답 몫에 맞춰)
+    levels[lv] = xlexRate(real.filter((a) => a.yes).length / real.length, f) * (meaning ? meaning.of(lv) : 1)
   }
   const present = LEVELS.filter((l) => levels[l] !== undefined)
   const smooth = monotoneLevels(present.map((l) => levels[l] ?? 0))
@@ -130,7 +242,7 @@ export async function scorePlacement(answers: YesNoAnswer[], checks: MeaningChec
     startLevel,
     estimatedWords,
     ...(estimatedRange !== undefined ? { estimatedRange } : {}),
-    ...(checks.length >= MEANING_CHECK_MIN ? { meaningCheck: { asked: checks.length, correct: checks.filter((c) => c.ok).length } } : {}),
+    ...(meaning ? { meaningCheck: { asked: checks.length, correct: checks.filter((c) => c.ok).length, risky: meaning.risky, clear: meaning.clear } } : {}),
     ...(opts.partial ? { partial: true } : {}),
     // 문항별 답 (12/10 R5): [단어 id(가짜 단어는 글자), 안다, 걸린 ms] — 빈도로 난이도를 맞출 때 가장 깨끗한 자료
     items: answers.map((a) => [a.item.word?.id ?? `~${a.item.text}`, a.yes ? 1 : 0, Math.round(a.ms)] as [string, 0 | 1, number]),
@@ -197,7 +309,7 @@ export const SCREEN_P_MAX = 0.95
  *   새 단어로 남은 채 목표 숫자에서 빠졌다)
  * 모델이 준비 안 됐으면 예전처럼 쉬운 수준(A1)부터.
  */
-export function screeningOrder(pool: Word[], m: Pick<LearnerModel, 'ready' | 'theta' | 'delta'> | null, goal: Level[]): Word[] {
+export function screeningOrder(pool: Word[], m: Pick<LearnerModel, 'ready' | 'theta' | 'delta' | 'freqCoef'> | null, goal: Level[]): Word[] {
   const lv = (w: Word) => (w.level ? LEVELS.indexOf(w.level) : 99)
   if (!m?.ready) return [...pool].sort((a, b) => lv(a) - lv(b) || a.priority - b.priority)
   const p = new Map(pool.map((w) => [w.id, knowProb(m, w)]))
@@ -232,6 +344,8 @@ export interface FastLevelResult {
   bulk: number
   /** 저장한 기록 id (db.batches) */
   batchId?: string
+  /** 12/12: 수준은 통과 못 했지만 흔한 절반만 통과해 뺀 것 (확인한 수 · 맞힌 수 · 뺀 수) */
+  band?: { asked: number; ok: number; bulk: number; batchId: string }
 }
 
 /** 빠른 거르기 근거: 어휘량 재기(그 시각·수준별 정답률) 또는 예전 시험 점수 */
@@ -252,18 +366,55 @@ export async function screenableByLevel(): Promise<Partial<Record<Level, number>
   return out
 }
 
-/** 수준마다 안 거른 단어에서 n개씩 무작위로 (exclude: 이번 판에 이미 낸 단어) */
-export async function buildFastScreening(levels: Level[], n = FAST_SAMPLE, exclude: Set<string> = new Set()): Promise<YesNoItem[]> {
+/**
+ * 수준마다 안 거른 단어에서 n개씩 — 흔한 절반 · 드문 절반에서 반반 (exclude: 이번 판에 이미 낸 단어).
+ * only: 그 띠에서만 (수준은 통과 못 했고 흔한 절반만 따로 더 물을 때)
+ */
+export async function buildFastScreening(levels: Level[], n = FAST_SAMPLE, exclude: Set<string> = new Set(), only?: FastBand): Promise<YesNoItem[]> {
+  const cuts = await loadCuts()
   const pool = (await db.words.where('status').equals('new').toArray()).filter((w) => screenable(w) && !exclude.has(w.id))
   const items: YesNoItem[] = []
-  for (const lv of levels) items.push(...shuffle(pool.filter((w) => w.level === lv)).slice(0, n).map((w) => ({ text: w.lemma, real: true, word: w })))
+  for (const lv of levels) {
+    const mine = pool.filter((w) => w.level === lv)
+    const picked = only ? shuffle(mine.filter((w) => bandOf(w, cuts) === only)).slice(0, n) : stratified(mine, n, cuts)
+    items.push(...picked.map((w) => ({ text: w.lemma, real: true, word: w, band: bandOf(w, cuts), ...(only ? { salvage: true } : {}) })))
+  }
   return shuffle(items)
 }
 
+const ofLevel = (answers: YesNoAnswer[], lv: Level) => answers.filter((a) => a.item.word?.level === lv)
+
 /** 이 수준 표본을 10개 더 물어야 하나 (이번 판 답으로) */
 export function fastNeedsMore(answers: YesNoAnswer[], lv: Level): boolean {
-  const mine = answers.filter((a) => a.item.word?.level === lv)
+  const mine = ofLevel(answers, lv).filter((a) => !a.item.salvage)
   return fastVerdict(mine.length, mine.filter((a) => a.yes).length, mine.length > FAST_SAMPLE) === 'more'
+}
+
+/**
+ * 흔한 절반만의 통과: 20개를 다 맞혀야 한다 (하나 틀리면 10개 더 묻는 길은 없다).
+ * 수준이 통과 못 한 뒤에 한 번 더 보는 것이라, 기준을 수준과 같게 두면 「다시 해 보기」처럼 통과 확률이 쌓인다
+ * (모의 실험 scripts/sim-screen.mjs: 83% 아는 수준이 잘못 빠지는 판이 4.5% → 12.8%. 다 맞혀야 통과로 하면 7%대)
+ */
+export function bandPassed(asked: number, miss: number): boolean {
+  return miss === 0 && asked >= FAST_SAMPLE
+}
+
+/**
+ * 이 수준에 더 물을 것 (12/12). 없으면 null.
+ * - 수준 표본에서 하나 틀림 → 수준 전체에서 10개 더 (예전 그대로)
+ * - 수준이 통과 못 함(둘 넘게 틀림)인데 흔한 절반에서는 하나도 안 틀림 → 흔한 절반만 20개를 채울 만큼 더
+ */
+export function fastMore(answers: YesNoAnswer[], lv: Level): { n: number; band?: FastBand } | null {
+  const mine = ofLevel(answers, lv)
+  const base = mine.filter((a) => !a.item.salvage)
+  const miss = base.filter((a) => !a.yes).length
+  const v = fastVerdict(base.length, base.length - miss, base.length > FAST_SAMPLE)
+  if (v === 'more') return { n: FAST_MORE }
+  if (v === 'pass' || miss <= FAST_MAX_MISS) return null
+  const hi = mine.filter((a) => a.item.band === 'hi')
+  const hiMiss = hi.filter((a) => !a.yes).length
+  if (!hi.length || hiMiss > 0) return null
+  return hi.length < FAST_SAMPLE ? { n: FAST_SAMPLE - hi.length, band: 'hi' } : null
 }
 
 /** 한꺼번에 뺀 단어 중 뜻 확인 카드를 만드는 비율(5개에 하나)과 날짜(7~30일에 흩어서) — 12/9 C3: 예전 7개에 하나 · 7~60일 */
@@ -275,51 +426,60 @@ export const bulkCheckDays = (i: number): number => 7 + (Math.floor(i / BULK_CHE
  * 확인 카드가 한꺼번에 몰리지 않게 5개에 하나꼴만 뜻 확인 카드를 7~30일에 흩어 만들고, 나머지는 카드 없이 「아는 단어」로 둔다.
  * (확인에서 틀리면 그 단어는 다시 배울 단어로 돌아가고, 어휘 위치는 그 수준 확인 통과율로 다시 센다)
  * 10개를 더 물어야 하는데 못 물었으면(중간에 나감) 통과로 치지 않는다.
+ * 12/12: 수준이 통과 못 해도 흔한 절반(빈도 띠 hi) 20개를 다 맞혔으면 그 절반의 나머지만 뺀다. 수준 기록은 「통과 못 함」으로 남고
+ * (같은 근거로 드문 절반을 다시 시도하지 못하게), 뺀 단어는 따로 「흔한 절반」 기록에 묶인다.
  */
 export async function applyFastBulk(answers: YesNoAnswer[], levels: Level[], src?: FastSource): Promise<FastLevelResult[]> {
   const answered = new Set(answers.map((a) => a.item.word?.id).filter(Boolean))
   const now = Date.now()
+  const cuts = await loadCuts()
   const out: FastLevelResult[] = []
   for (const lv of levels) {
-    const mine = answers.filter((a) => a.item.word?.level === lv)
+    const mineAll = ofLevel(answers, lv)
+    // 수준 판정에는 흔한 절반만 따로 더 물은 문항을 넣지 않는다
+    const mine = mineAll.filter((a) => !a.item.salvage)
     const ok = mine.filter((a) => a.yes).length
     // 남은 단어 (표본을 빼고) — 20개를 못 채운 표본은 남은 게 없을 때만 통과 (3차 B2)
     const rest = (await db.words.where('status').equals('new').toArray()).filter((w) => w.level === lv && screenable(w) && !answered.has(w.id))
     const passed = fastVerdict(mine.length, ok, mine.length > FAST_SAMPLE, mine.length + rest.length) === 'pass'
-    const batchId = `fb-${now}-${lv}`
+    // 12/12: 수준은 통과 못 했어도(둘 넘게 틀림) 흔한 절반이 통과했으면 그 절반만 뺀다
+    const hi = mineAll.filter((a) => (a.item.band ?? bandOf(a.item.word!, cuts)) === 'hi')
+    const hiOk = hi.filter((a) => a.yes).length
+    const hiOnly = !passed && mine.length - ok > FAST_MAX_MISS && bandPassed(hi.length, hi.length - hiOk)
+    const levelId = `fb-${now}-${lv}`
+    const bulkId = hiOnly ? `${levelId}-hi` : levelId
     // 12/10 F4: 단어·카드·기록을 한 트랜잭션으로 (예전엔 단어마다 따로 쓰고 기록은 맨 뒤라, 중간에 꺼지면 되돌릴 수 없는 단어가 남았다)
     const wordsOut: Word[] = []
     const cardsOut: CardRow[] = []
-    if (passed) {
+    if (passed || hiOnly) {
       const sched = await schedulerPromise
-      rest.forEach((w, i) => {
+      // 쉬운 단어부터 줄 세워 5개에 하나씩 확인 카드 (12/12): 쉬운 단어 · 어려운 단어가 고르게 확인에 들어간다
+      const target = (hiOnly ? rest.filter((w) => bandOf(w, cuts) === 'hi') : rest).sort((a, b) => wordDifficulty(a) - wordDifficulty(b) || (a.id < b.id ? -1 : 1))
+      target.forEach((w, i) => {
         const { introducedAt: _i, ...base } = w
-        wordsOut.push({ ...base, status: 'known', decision: { kind: 'known', at: now, via: 'check' }, screened: { at: now, ok: true, bulk: batchId } })
+        wordsOut.push({ ...base, status: 'known', decision: { kind: 'known', at: now, via: 'check' }, screened: { at: now, ok: true, bulk: bulkId } })
         // 5개에 하나는 뜻 확인 카드 (7~30일에 흩어서)
         if (i % BULK_CHECK_EVERY === 0) cardsOut.push(...newCardRows(w.id, sched, new Date(now), now + bulkCheckDays(i) * 86_400_000))
       })
     }
     const bulk = wordsOut.length
+    const record = {
+      at: now,
+      level: lv,
+      source: src?.kind ?? ('scores' as const),
+      sourceLabel: src?.label ?? '시험 점수',
+      ...(src?.at ? { sourceAt: src.at } : {}),
+      ...(src?.rates?.[lv] !== undefined ? { sourceRate: src.rates[lv] } : {}),
+    }
     await db.transaction('rw', db.words, db.cards, db.batches, async () => {
       if (wordsOut.length) await db.words.bulkPut(wordsOut)
       if (cardsOut.length) await db.cards.bulkPut(cardsOut)
-      // 기록 남기기 (통과 못 한 수준도 남겨서 언제 해 봤는지 보이게)
-      await db.batches.put({
-        id: batchId,
-        at: now,
-        level: lv,
-        source: src?.kind ?? 'scores',
-        sourceLabel: src?.label ?? '시험 점수',
-        ...(src?.at ? { sourceAt: src.at } : {}),
-        ...(src?.rates?.[lv] !== undefined ? { sourceRate: src.rates[lv] } : {}),
-        asked: mine.length,
-        ok,
-        passed,
-        words: bulk,
-        state: passed ? 'applied' : 'failed',
-      })
+      // 기록 남기기 (통과 못 한 수준도 남겨서 언제 해 봤는지 보이게 — 그리고 같은 근거로 다시 못 하게, fastAllowed)
+      await db.batches.put({ ...record, id: levelId, asked: mine.length, ok, passed, words: passed ? bulk : 0, state: passed ? 'applied' : 'failed' })
+      // 흔한 절반만 뺀 기록은 따로 (되돌릴 때 이 id 로 찾는다)
+      if (hiOnly && bulk) await db.batches.put({ ...record, id: bulkId, band: 'hi', asked: hi.length, ok: hiOk, passed: true, words: bulk, state: 'applied' })
     })
-    out.push({ level: lv, asked: mine.length, ok, passed, bulk, batchId })
+    out.push({ level: lv, asked: mine.length, ok, passed, bulk: passed ? bulk : 0, batchId: levelId, ...(hiOnly ? { band: { asked: hi.length, ok: hiOk, bulk, batchId: bulkId } } : {}) })
   }
   return out
 }

@@ -351,6 +351,8 @@ export interface FilterBatch {
   id: string
   at: number
   level: Level
+  /** 12/12: 그 수준의 흔한 절반만 뺀 기록 (없으면 수준 전체) */
+  band?: 'hi'
   source: 'placement' | 'scores'
   /** 근거가 된 어휘량 재기의 시각 (점수면 없음) · 화면에 보일 근거 이름 */
   sourceAt?: number
@@ -379,7 +381,7 @@ export interface PlacementResult {
   startLevel: Level
   estimatedWords: number | null
   /** 뜻 확인: 안다고 한 단어 중 뜻까지 맞힌 수 (이 비율만큼 수준별 점수를 낮췄다) */
-  meaningCheck?: { asked: number; correct: number }
+  meaningCheck?: { asked: number; correct: number; /** 12/12: 위험한 답(망설였거나 어려운 단어) · 또렷한 답에서 [물은 수, 맞힌 수] */ risky?: [number, number]; clear?: [number, number] }
   /** 중간에 저장하고 나간 재기 (이걸로는 빠른 거르기를 되돌리지 않는다, 12/10) */
   partial?: boolean
   /** 12/10 결정 ⑤: 이번 재기에서 낮게 나온 수준의 한꺼번에 뺀 단어 (확인 전 수) — 결과 화면이 되돌릴지 묻는다 */

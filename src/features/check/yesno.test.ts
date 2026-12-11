@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { FAST_MAX_MISS, fastVerdict, withoutGoal } from '@/srs/scoreLevel'
-import { bulkCheckDays, BULK_CHECK_EVERY, fastNeedsMore, screeningOrder, type YesNoAnswer } from './yesno'
+import { bandOf, bandPassed, bulkCheckDays, BULK_CHECK_EVERY, fastMore, fastNeedsMore, levelCuts, screeningOrder, type FastBand, type YesNoAnswer } from './yesno'
 import { knowProb } from '@/srs/model'
 import { word } from '@/srs/testkit'
 import type { Level } from '@/data/types'
@@ -107,5 +107,53 @@ describe('screeningOrder — C2: 모를 법한 단어 쪽으로', () => {
     const out = screeningOrder(pool, { ready: true, theta: -2.5, delta: {} }, ['B2', 'C1']).map((w) => w.lemma)
     expect(out).not.toContain('ubiquitous')
     expect(out).toContain('cat')
+  })
+})
+
+describe('빈도 띠 (12/12)', () => {
+  it('수준마다 난이도의 가운데값으로 흔한 절반 · 드문 절반을 나눈다', () => {
+    const ws = [1, 0.5, 0.1, -0.1, -0.5, -1].map((fz, i) => word({ lemma: `bandw${i}`, level: 'B1', fz }))
+    const cuts = levelCuts([...ws, word({ lemma: 'other', level: 'A1', fz: 0 })])
+    expect(ws.map((w) => bandOf(w, cuts))).toEqual(['hi', 'hi', 'hi', 'lo', 'lo', 'lo'])
+    // 수준이 없는(직접 넣은) 단어 · 빈도가 없는 단어도 죽지 않는다
+    expect(bandOf(word({ lemma: 'nolevel', level: null }), cuts)).toBe('hi')
+  })
+  it('흔한 절반만의 통과: 20개를 다 맞혀야 한다 (하나 틀리면 더 묻는 길이 없다)', () => {
+    expect(bandPassed(20, 0)).toBe(true)
+    expect(bandPassed(19, 0)).toBe(false)
+    expect(bandPassed(20, 1)).toBe(false)
+    expect(bandPassed(30, 1)).toBe(false)
+  })
+})
+
+describe('fastMore — 12/12: 수준이 통과 못 하면 흔한 절반만 따로', () => {
+  let seq = 0
+  const mk = (lv: Level, band: FastBand, yes: boolean, salvage = false): YesNoAnswer => ({
+    item: { text: `m${seq}`, real: true, word: word({ lemma: `more${seq++}`, level: lv }), band, ...(salvage ? { salvage: true } : {}) },
+    yes,
+    ms: 3000,
+  })
+  const run = (lv: Level, hiMiss: number, loMiss: number, n = 10) => [
+    ...Array.from({ length: n }, (_, i) => mk(lv, 'hi', i >= hiMiss)),
+    ...Array.from({ length: n }, (_, i) => mk(lv, 'lo', i >= loMiss)),
+  ]
+  it('다 맞으면 더 안 묻고, 하나 틀리면 수준 전체에서 10개 더 (예전 그대로)', () => {
+    expect(fastMore(run('B1', 0, 0), 'B1')).toBeNull()
+    expect(fastMore(run('B1', 0, 1), 'B1')).toEqual({ n: 10 })
+  })
+  it('드문 절반에서만 둘 넘게 틀리면 흔한 절반만 20개를 채울 만큼 더', () => {
+    expect(fastMore(run('B1', 0, 3), 'B1')).toEqual({ n: 10, band: 'hi' })
+  })
+  it('흔한 절반에서 하나라도 틀렸으면 안 묻는다', () => {
+    expect(fastMore(run('B1', 1, 2), 'B1')).toBeNull()
+    expect(fastMore(run('B1', 2, 2), 'B1')).toBeNull()
+  })
+  it('더 물은 뒤에는 맞혔든 틀렸든 다시 안 묻는다', () => {
+    const base = run('B1', 0, 3)
+    const extra = (miss: number) => Array.from({ length: 10 }, (_, i) => mk('B1', 'hi', i >= miss, true))
+    expect(fastMore([...base, ...extra(0)], 'B1')).toBeNull()
+    expect(fastMore([...base, ...extra(1)], 'B1')).toBeNull()
+    // 더 물은 문항은 수준 판정에 안 들어간다 (30개가 됐다고 「10개 더 물은 수준」으로 보지 않는다)
+    expect(fastNeedsMore([...run('B1', 0, 1), ...extra(0)], 'B1')).toBe(true)
   })
 })
