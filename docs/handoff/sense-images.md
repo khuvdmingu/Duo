@@ -20,7 +20,7 @@
   그림으로 확실히 갈리는 것만 골랐다: `d-senses.tsv` 78 · `e-senses.tsv` 91 (둘째 뜻, 예: bass 농어 · bow 활 · iron 다리미 · keyboard 건반 · nail 못 · organ 오르간 · palm 야자나무 · pupil 눈동자 · scale 저울 · temple 관자놀이)
   · `f-senses.tsv` 20 (셋째 뜻, 예: date 사귀다 · horn 호른 · shot 주사 · spirit 유령 · volume 책의 권 · resolution 해상도).
 - 예문이 없어도 「+ 이 뜻도 외우기」로 그 뜻 카드를 만들 수 있고, 그때 뒷면에 그림이 나온다(그림이 오히려 더 도움이 되는 경우).
-- 지금 대기열에 1개(performance 성과, 실적)가 남아 있다. 판은 4칸씩이라 마지막에 남을 수 있다 → `run.mjs --senses --dry` 로 보고 다음에 같이 그린다.
+- 대기열은 비어 있다(마지막 판 g-senses.tsv 3개로 채움). 판은 4칸씩이라 마지막에 남을 수 있다 → `run.mjs --senses --dry` 로 보고 다음에 같이 그린다.
 
 ## 앱
 
