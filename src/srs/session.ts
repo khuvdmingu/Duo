@@ -1,3 +1,4 @@
+import { nextPicPeek } from './picture'
 import { adaptOrder, learnerModel, type LearnerModel } from './model'
 import { db, getKV, setKV } from '@/db/db'
 import { CARD_KINDS, DEFAULT_SETTINGS, LEVELS, SKILLS, type CardRow, type Decision, type Level, type LogRow, type Settings, type Skill, type Word } from '@/data/types'
@@ -530,7 +531,7 @@ export async function applyReview(
   hint?: boolean,
   typed?: string,
   /** 답 기록에 더 남길 것 (12/9 D6): 낸 꼴·보여 준 예문·판 번호 */
-  meta: Pick<LogRow, 'fmt' | 'ex' | 'sess'> = {},
+  meta: Pick<LogRow, 'fmt' | 'ex' | 'sess' | 'pic'> = {},
 ): Promise<ReviewOutcome> {
   // 복습일이 오늘 이전이었으면 「재도전」 (복습 주기를 지나침)
   const dayStart = new Date(now)
@@ -573,6 +574,9 @@ export async function applyReview(
       const { grad: _g, ...rest } = next
       next = rest
     }
+    // 그림으로 묻기 (12/11): 한글 뜻을 잇달아 열어 본 횟수 — 2번이면 이 카드는 다시 한글 뜻으로 낸다 (srs/picture.ts)
+    const peek = nextPicPeek(card.picPeek, meta.pic, correct)
+    if (peek !== card.picPeek) next = { ...next, picPeek: peek }
     await db.cards.put(next)
     await db.logs.add({ cardId: card.id, wordId: card.wordId, skill: card.skill, at: now.getTime(), rating: grade, correct, ms, confidence, ...(hint ? { hint } : {}), ...(overdue ? { overdue } : {}), ...(!correct && typed ? { typed } : {}), ...pre, ...meta, ...(raw !== grade ? { capped: true } : {}) })
     // 「알아요」로 뺀 단어: 뜻 카드 첫 복습이 곧 「진짜 아는지」 확인 → 결과를 남기고, 틀리면 다시 배우는 단어로
