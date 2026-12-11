@@ -6,7 +6,7 @@
  * - 설정에서 곡마다 미리 듣고 끌 수 있다 (Settings.bgmSkip)
  * - 내 음악: 폰에서 넣은 곡도 같이 섞는다 (lib/myMusic.ts → bgmSetUserTracks)
  * - 자동: 낮(6~21시)엔 낮 곡, 밤엔 밤 곡을 섞어서 차례로
- * - 앱을 내리면 멈추고, 발음을 읽는 동안엔 소리를 줄인다 (bgmDuck)
+ * - 앱을 내리면 멈추고, 발음을 읽는 동안엔 소리를 줄인다 (bgmDuck) — 「크기 고정」(Settings.bgmSteady)이면 안 줄인다 (12/11)
  * - 처음 화면을 누를 때부터 튼다 (브라우저·웹뷰는 누르기 전엔 소리를 못 냄)
  * - 「소리 끄기」(muted)면 같이 멈춘다
  * - 12/8 틀 곡 정하는 방식 둘: 시간대 자동(auto: 낮·밤 곡 중 끄지 않은 곡) · 직접 고르기(pick: 고른 곡만, 시간 상관없음)
@@ -76,6 +76,7 @@ let mode: BgmMode = 'auto'
 let volume = 0.3
 let muted = false
 let ducked = false
+let steady = false
 let unlocked = false
 let order: string[] = []
 let idx = 0
@@ -99,7 +100,7 @@ function shuffled<T>(xs: T[]): T[] {
 
 function applyVolume() {
   const g = user.find((t) => t.id === current)?.gain ?? 1
-  if (audio) audio.volume = Math.max(0, Math.min(1, (ducked ? volume * 0.25 : volume) * g))
+  if (audio) audio.volume = Math.max(0, Math.min(1, (ducked && !steady ? volume * 0.25 : volume) * g))
 }
 
 function playNext() {
@@ -153,8 +154,9 @@ export function bgmInit() {
 }
 
 /** 설정 적용 (앱 시작·설정 저장·소리 끄기) */
-export function bgmConfigure(o: { mode?: BgmMode; volume?: number; muted?: boolean; skip?: string[]; pick?: string[] }) {
+export function bgmConfigure(o: { mode?: BgmMode; volume?: number; muted?: boolean; skip?: string[]; pick?: string[]; steady?: boolean }) {
   const before = moodNow()
+  if (o.steady !== undefined) steady = o.steady
   if (o.mode) mode = o.mode
   if (o.pick) {
     pick = o.pick

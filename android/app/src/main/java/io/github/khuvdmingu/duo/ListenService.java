@@ -85,6 +85,8 @@ public class ListenService extends Service {
         List<Item> items = new ArrayList<>();
         int index;
         float bgmVol = 0.3f;
+        /** 배경음악 크기 고정: 읽는 동안에도 안 줄인다 (설정 「음악 크기 고정」, 12/11) */
+        boolean bgmSteady = false;
         List<String> bgmTracks = new ArrayList<>();
     }
 
@@ -598,10 +600,10 @@ public class ListenService extends Service {
         }
     }
 
-    /** 읽는 동안 배경음악을 줄인다 */
+    /** 읽는 동안 배경음악을 줄인다 (크기 고정이면 그대로) */
     private void duck(boolean on) {
         if (bgm == null || pl == null) return;
-        float v = pl.bgmVol * bgmGain * (on ? 0.4f : 1f);
+        float v = pl.bgmVol * bgmGain * (on && !pl.bgmSteady ? 0.4f : 1f);
         try {
             bgm.setVolume(v, v);
         } catch (Exception ignored) {

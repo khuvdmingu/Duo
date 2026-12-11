@@ -425,6 +425,16 @@ export function SettingsScreen({ onExit, onGuide, start }: { onExit: () => void;
               aria-label="배경음악 크기"
             />
           </Field>
+          <Toggle
+            icon={Volume2}
+            label="음악 크기 고정"
+            hint="켜면 발음이 나올 때도 음악을 줄이지 않고 늘 같은 크기로 틀어요. 끄면 발음이 나오는 동안만 잠깐 작아졌다가 다시 커져요. 듣기 모드도 같이 바뀌어요."
+            on={!!s.bgmSteady}
+            onChange={(v) => {
+              update({ bgmSteady: v })
+              bgmConfigure({ steady: v })
+            }}
+          />
           <Field icon={ListMusic} label="내 음악 · 곡 고르기" hint="폰에 있는 음악 파일이나 zip 을 넣고, 곡 목록에서 틀 곡을 골라요.">
             <BgmNow />
             <BgmPicker
@@ -640,7 +650,7 @@ function SettingsMenu({ s, onOpen }: { s: Settings; onOpen: (x: Sec) => void }) 
     daily: `새 단어 ${s.dailyNewMode === 'auto' ? '자동' : `${s.dailyNew}개`} · ${REVIEW[s.reviewMode ?? 'normal']}${s.reminderOn ? ` · 알림 ${s.reminderTime}` : ''}`,
     quiz: `${INPUT[s.inputStyle]} · 문제 ${QUIZ_MODES.find((m) => m.key === quizModeOf(s))?.label} · 빈칸 힌트 ${HINT[s.clozeHint ?? 'det']}`,
     voice: `${s.naturalVoice === false ? '폰 음성' : `AI ${VOICE[s.voiceGender ?? 'mix']} 목소리`} · ${s.speechRate.toFixed(1)}배`,
-    music: `배경음악 ${(s.bgm ?? 'auto') === 'off' ? '끔' : s.bgm === 'pick' ? '고른 곡' : '시간대 자동'}${mine ? ` · 내 음악 ${mine}곡` : ''} · 진동 ${s.haptics !== false ? '켬' : '끔'}`,
+    music: `배경음악 ${(s.bgm ?? 'auto') === 'off' ? '끔' : s.bgm === 'pick' ? '고른 곡' : '시간대 자동'}${mine ? ` · 내 음악 ${mine}곡` : ''}${s.bgmSteady ? ' · 크기 고정' : ''} · 진동 ${s.haptics !== false ? '켬' : '끔'}`,
     home: [...party.map((p) => `${CHARACTER_NAME[p.kind]} ${p.n}`), WEATHER[s.weatherMode ?? 'live']].join(' · '),
     lab: (() => {
       const on = LAB_ITEMS.filter((x) => s.lab?.[x.key])

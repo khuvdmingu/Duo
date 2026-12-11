@@ -357,13 +357,13 @@ export async function listenBgmVolume(): Promise<number> {
 
 /**
  * 서비스가 틀 배경음악 곡 (설정의 시간대 자동·직접 고르기, lib/bgm.ts bgmPoolFor). 기본 곡은 번호(앱 안 파일), 내 음악은 「파일 경로|크기 맞춤」
- * 크기는 듣기 모드 크기 (listenBgmVolume). 서비스는 읽는 동안 이 크기의 40% 로 줄인다 (ListenService.duck)
+ * 크기는 듣기 모드 크기 (listenBgmVolume). 서비스는 읽는 동안 이 크기의 40% 로 줄인다 (ListenService.duck) — 「크기 고정」(bgmSteady)이면 안 줄인다
  */
-export async function bgmForPlayer(): Promise<{ volume: number; tracks: string[] }> {
+export async function bgmForPlayer(): Promise<{ volume: number; tracks: string[]; steady: boolean }> {
   await myMusicReady()
   const raw = await getKV<Partial<Settings>>('settings', {})
   const mode = raw.bgm && raw.bgm !== 'off' ? raw.bgm : (raw.bgmPrev ?? 'auto')
-  return { volume: await listenBgmVolume(), tracks: bgmPoolFor({ mode, skip: raw.bgmSkip ?? [], pick: raw.bgmPick ?? [] }).map((id) => {
+  return { volume: await listenBgmVolume(), steady: !!raw.bgmSteady, tracks: bgmPoolFor({ mode, skip: raw.bgmSkip ?? [], pick: raw.bgmPick ?? [] }).map((id) => {
       const path = myMusicPath(id)
       return path ? `${path}|${listMyMusic().find((m) => m.id === id)?.gain ?? 1}` : id
     }),

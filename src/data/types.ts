@@ -245,6 +245,8 @@ export interface Settings {
   /** 배경음악: 시간대 자동(낮·밤) · 직접 고르기(pick, 12/8) · 끄기 (낮 곡·밤 곡은 예전 설정), 크기 0~1 */
   bgm?: 'auto' | 'pick' | 'day' | 'night' | 'off'
   bgmVolume?: number
+  /** 배경음악 크기 고정: 발음이 나와도 음악을 줄이지 않는다 (학습 화면·듣기 모드 둘 다, 12/11) */
+  bgmSteady?: boolean
   /** 배경음악을 끄기 전 방식 (켜고 끄기 단추로 다시 켤 때) · 마지막으로 켜고 끈 때 (위젯과 맞추기) */
   bgmPrev?: 'auto' | 'pick' | 'day' | 'night'
   bgmAt?: number
