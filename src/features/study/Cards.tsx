@@ -322,6 +322,14 @@ function usePictureCue(word: Word, picture: boolean) {
   return { active, peeked, peek: () => setPeeked(true), fail: () => setBroken(true), pic: active ? ((peeked ? 2 : 1) as 1 | 2) : undefined }
 }
 
+/** 자판이 올라와도 입력 칸이 아래 단추 줄(action-bar)에 가리지 않게: 자판이 다 올라온 뒤 칸을 단추 줄 위로 (scroll-mb-36, 12/11) */
+function keepAboveBar(e: React.FocusEvent<HTMLInputElement>) {
+  const el = e.currentTarget
+  const go = () => el.scrollIntoView({ block: 'nearest' })
+  setTimeout(go, 350)
+  window.visualViewport?.addEventListener('resize', go, { once: true })
+}
+
 function PictureCue({ word, cue, children }: { word: Word; cue: ReturnType<typeof usePictureCue>; children: ReactNode }) {
   if (!cue.active) return <>{children}</>
   return (
@@ -331,7 +339,8 @@ function PictureCue({ word, cue, children }: { word: Word; cue: ReturnType<typeo
           src={import.meta.env.BASE_URL + word.image!.src}
           alt=""
           onError={cue.fail}
-          className="h-32 w-auto max-w-[62%] rounded-lg border object-cover"
+          // 12/11 통합 확인: h-32 면 자판이 올라온 폰에서 입력 칸이 아래 단추 줄에 가려 h-24, 화면이 줄면 더 작게
+          className="h-24 max-h-[16dvh] w-auto max-w-[62%] rounded-lg border object-cover"
           draggable={false}
         />
         {!cue.peeked && (
@@ -408,7 +417,8 @@ export function SpellingCard({ word, onDone, exampleIndex = 0, hint = 'det', pic
           spellCheck={false}
           value={typed}
           onChange={(e) => setTyped(e.target.value)}
-          className="font-word text-xl"
+          onFocus={keepAboveBar}
+          className="font-word scroll-mb-36 text-xl"
           placeholder={shown ? `${prefix}…` : '단어 전체'}
         />
       </div>
@@ -571,7 +581,8 @@ export function ListeningCard({ word, rate, onDone }: { word: Word; rate: number
           spellCheck={false}
           value={typed}
           onChange={(e) => setTyped(e.target.value)}
-          className="font-word text-xl"
+          onFocus={keepAboveBar}
+          className="font-word scroll-mb-36 text-xl"
         />
       </div>
       <div className="action-bar flex gap-2">
