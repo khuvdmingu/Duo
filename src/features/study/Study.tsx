@@ -24,6 +24,7 @@ import { isMuted, setMuted, sfx } from '@/lib/sfx'
 import { getKV, setKV } from '@/db/db'
 import { AutoSpeakMenuItem } from '@/components/AutoSpeak'
 import { KiwiStage } from '@/components/KiwiStage'
+import { SceneArt } from '@/components/SceneArt'
 import { StudyBuddy, type BuddyPos, type BuddyReact, type BuddyShow } from '@/components/StudyBuddy'
 import { computeRank, type Rank } from '@/srs/rank'
 import { RankDelta } from '@/features/rank/RankScreen'
@@ -599,7 +600,8 @@ export function Study({ onExit, onDecisions, onMistakes, newCount, quick }: { on
     return (
       <div className="flex min-h-full flex-col">
         <div className="pt-top flex flex-1 flex-col items-center justify-center gap-4 px-8 text-center">
-          <KiwiStage count={1} mood={quick ? 'sidenap' : 'sunbathe'} pool="doze" height={104} className="max-w-60" />
+          {/* 12/12: 클로드·화분이 그림 (복습할 게 아직 없으면 빈 달력, 밤 9시~새벽 5시면 차 마시며 쉬기) */}
+          <SceneArt name={quick && !heldQ.length ? 'nolog' : !heldQ.length && (new Date().getHours() >= 21 || new Date().getHours() < 5) ? 'rest' : 'done'} />
           <h2 className="text-xl font-bold">{heldQ.length ? '지금 풀 카드는 다 했어요' : quick ? '복습할 카드가 아직 없어요' : '오늘 카드는 모두 퇴근했어요'}</h2>
           <p className="text-[15px] leading-relaxed text-muted-foreground">
             {lines(

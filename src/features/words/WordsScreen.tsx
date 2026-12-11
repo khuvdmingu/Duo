@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import { SceneArt } from '@/components/SceneArt'
 import { Search, SlidersHorizontal, X } from 'lucide-react'
 import { lines } from '@/components/Lines'
 import { Button } from '@/components/ui/button'
@@ -334,7 +335,12 @@ export function WordsScreen({ onExit }: { onExit: () => void }) {
             더 보기 ({(list.length - limit).toLocaleString()}개 남음)
           </Button>
         )}
-        {words && list.length === 0 && <p className="py-12 text-center text-sm text-muted-foreground">맞는 단어가 없어요.</p>}
+        {words && list.length === 0 && (
+          <div className="flex flex-col items-center gap-3 py-12 text-center text-sm text-muted-foreground">
+            <SceneArt name="notfound" />
+            <p>맞는 단어가 없어요.</p>
+          </div>
+        )}
       </div>
 
       {sheet && (

@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { SceneArt } from '@/components/SceneArt'
 import { Lightbulb, Music, Pause, Play, Settings2, SkipBack, SkipForward, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Progress } from '@/components/ui/progress'
 import { TopBar } from '@/components/TopBar'
-import { Emoji } from '@/components/Emoji'
 import { lines } from '@/components/Lines'
 import { KiwiStage } from '@/components/KiwiStage'
 import { db } from '@/db/db'
@@ -456,12 +456,12 @@ export function ListenScreen({ onExit, autoStart = false }: { onExit: () => void
           <p className="text-muted-foreground">불러오는 중…</p>
         ) : !w ? (
           <>
-            <Emoji name="headphone" className="size-20" />
+            <SceneArt name={src === 'due' ? 'tidy' : src === 'hard' ? 'perfect' : 'nolog'} className="self-center" />
             <p className="text-[15px] text-muted-foreground">{lines(meta.empty)}</p>
           </>
         ) : ended ? (
           <>
-            <Emoji name="party-popper" className="size-20" />
+            <SceneArt name="done" className="self-center" />
             <p className="text-xl font-bold">
               {prefs?.minutes}분 한 판 끝! {words.length}단어 들었어요
             </p>
