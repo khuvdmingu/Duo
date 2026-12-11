@@ -29,13 +29,24 @@ const sig = (x: number) => 1 / (1 + Math.exp(-x))
 
 /**
  * 단어 난이도(사전값): 수준 + 길이 − 빈도.
- * 빈도(fz, 12/9 C6)는 같은 수준 평균보다 얼마나 흔한가(Zipf 차). Zipf 1 차이에 0.35 — 같은 수준 안 1,400개가 한 난이도로 뭉치지
- * 않게 하는 어림값이다. 뜻 카드 첫 확인이 300개쯤 쌓이면 내 기록으로 계수를 맞춘다. 빈도 자료가 없으면 0 이라 예전과 같다.
+ * 빈도(fz, 12/9 C6)는 같은 수준 평균보다 얼마나 흔한가(Zipf 차). 같은 수준 안 1,400개가 한 난이도로 뭉치지 않게 한다.
+ * 12/12 빈도 자료(wordfreq)가 들어왔다. 계수의 출발값은 Zipf 1 차이에 0.6 (어림값: 수준 사이로 보면 Zipf 0.3 에 난이도 0.9 라
+ * 위쪽 끝이 3 쯤이고, 수준이 이미 빈도를 많이 담고 있어 그 안에서는 훨씬 작다). 내 기록이 쌓이면 fitModel 이 계수를 내 기록에 맞춘다
+ * (LearnerModel.freqCoef). 빈도 띠(yesno.ts bandOf)는 언제 재도 같아야 해서 이 출발값으로만 센다. 빈도 자료가 없으면 0 이라 예전과 같다.
  */
-export const FREQ_COEF = 0.35
-export function wordDifficulty(w: Pick<Word, 'level' | 'lemma'> & { fz?: number }): number {
-  return (w.level ? LEVEL_B[w.level] : 0.5) + 0.06 * (w.lemma.length - 7) - FREQ_COEF * (w.fz ?? 0)
+export const FREQ_COEF = 0.6
+type DiffWord = Pick<Word, 'level' | 'lemma'> & { fz?: number }
+const baseDifficulty = (w: DiffWord): number => (w.level ? LEVEL_B[w.level] : 0.5) + 0.06 * (w.lemma.length - 7)
+export function wordDifficulty(w: DiffWord, coef = FREQ_COEF): number {
+  return baseDifficulty(w) - coef * (w.fz ?? 0)
 }
+/** 빈도 계수를 내 기록에 맞추는 데 필요한 관찰 수(무게 합) · 출발값 쪽으로 당기는 세기 · 범위 */
+export const FREQ_FIT_MIN = 80
+const FREQ_PRIOR_SD = 0.4
+const FREQ_COEF_MAX = 2
+/** 스스로 채점한 「안다」의 확인 통과율 출발값과 그 무게 (확인 5개 몫) */
+const CHECK_PRIOR = 0.9
+const CHECK_PRIOR_N = 5
 
 /** 단어가 속한 묶음: 주제 태그 + 품사 */
 function clustersOf(w: Word): string[] {
@@ -56,7 +67,9 @@ export function clusterLabel(k: string): string {
 }
 
 interface Obs {
+  /** 빈도를 뺀 난이도 (수준 + 길이). 실제 난이도 = b − 빈도 계수 × fz */
   b: number
+  fz: number
   ks: string[]
   y: number
   wt: number
@@ -88,6 +101,10 @@ export interface LearnerModel {
   /** 관찰 수 (가중치 합) */
   n: number
   theta: number
+  /** 12/12: 내 기록에 맞춘 빈도 계수 (기록이 적으면 출발값 FREQ_COEF) */
+  freqCoef?: number
+  /** 12/12: 스스로 「안다」고 한 단어가 나중 확인을 통과한 비율 (확인한 수 · 통과한 수 · 출발값과 섞은 비율) */
+  checkPass?: { n: number; ok: number; rate: number }
   /** 수준별로 「알 확률」 (그 수준 보통 단어) */
   levelP: Partial<Record<Level, number>>
   clusters: ClusterStat[]
@@ -103,10 +120,10 @@ export interface LearnerModel {
 }
 
 /** 이 단어를 내가 알 확률 */
-export function knowProb(m: Pick<LearnerModel, 'theta' | 'delta'>, w: Word): number {
+export function knowProb(m: Pick<LearnerModel, 'theta' | 'delta' | 'freqCoef'>, w: Word): number {
   const ks = clustersOf(w)
   const d = ks.length ? ks.reduce((s, k) => s + (m.delta[k] ?? 0), 0) / ks.length : 0
-  return sig(m.theta + d - wordDifficulty(w))
+  return sig(m.theta + d - wordDifficulty(w, m.freqCoef ?? FREQ_COEF))
 }
 
 const SLOT_KO = { morning: '출근길', lunch: '점심', evening: '퇴근길', other: '그 밖의 시간' } as const
@@ -124,18 +141,25 @@ export async function buildModel(settings: Settings): Promise<LearnerModel> {
 export function fitModel(words: Word[], logs: LogRow[], placements: PlacementResult[], settings: Settings): LearnerModel {
   const byId = new Map(words.map((w) => [w.id, w]))
   const obs: Obs[] = []
+  const ofWord = (w: Word, y: number, wt: number): Obs => ({ b: baseDifficulty(w), fz: w.fz ?? 0, ks: clustersOf(w), y, wt, w })
+
+  // 12/12: 스스로 채점한 「안다」는 후하기 쉽다. 나중 확인 카드를 통과한 비율을 재서, 아직 확인 안 한 「안다」는 1 이 아니라 그 비율로 센다
+  // (한꺼번에 뺀 단어의 확인은 뺀다 — 그건 내가 하나하나 「안다」고 한 게 아니다)
+  const checked = words.filter((w) => w.decision?.kind === 'known' && w.decision.check && !w.screened?.bulk)
+  const checkedOk = checked.filter((w) => w.decision!.check!.ok).length
+  const checkRate = (checkedOk + CHECK_PRIOR * CHECK_PRIOR_N) / (checked.length + CHECK_PRIOR_N)
 
   // 고른 것 (알아요 / 외울게요)
   for (const w of words) {
     // 거르기에서 「틀렸어요·모름」 (아직 안 배움): 모르는 단어로 센다
-    if (!w.decision && w.screened?.ok === false) obs.push({ b: wordDifficulty(w), ks: clustersOf(w), y: 0, wt: 1, w })
+    if (!w.decision && w.screened?.ok === false) obs.push(ofWord(w, 0, 1))
     if (!w.decision) continue
     // 빠른 거르기로 한꺼번에 뺀 단어는 하나하나 본 게 아니다: 확인 카드를 보기 전엔 관찰에서 뺀다 (12/10 P3).
     // 그 정보는 표본 답(하나씩 남음)과 어휘량 재기에 이미 들어 있다. 수백 개가 관찰 하나씩이 되면 θ 가 부푼다
     if (w.screened?.bulk && !w.decision.check) continue
     // 안다고 했는데 확인에서 틀렸으면 모르는 단어로 센다
-    const y = w.decision.kind === 'known' ? (w.decision.check?.ok === false || w.decision.recheck?.ok === false ? 0 : 1) : 0
-    obs.push({ b: wordDifficulty(w), ks: clustersOf(w), y, wt: w.decision.check ? 1.2 : w.decision.via === 'check' ? 1 : 0.7, w })
+    const y = w.decision.kind === 'known' ? (w.decision.check?.ok === false || w.decision.recheck?.ok === false ? 0 : w.decision.check ? 1 : checkRate) : 0
+    obs.push(ofWord(w, y, w.decision.check ? 1.2 : w.decision.via === 'check' ? 1 : 0.7))
   }
   // 뜻 카드 첫 답: 고른 것(decision)이 없는 단어만 (12/9 B1)
   //  - 「외울게요」 단어의 첫 뜻 답은 몇 분 전에 뜻을 본 바퀴 끝 떠올리기라, 넣으면 「원래 알던 것」으로 잘못 센다
@@ -144,7 +168,7 @@ export function fitModel(words: Word[], logs: LogRow[], placements: PlacementRes
   for (const l of [...logs].sort((a, b) => a.at - b.at)) if (l.skill === 'meaning' && !firstMeaning.has(l.wordId)) firstMeaning.set(l.wordId, l)
   for (const [wid, l] of firstMeaning) {
     const w = byId.get(wid)
-    if (w && !w.decision) obs.push({ b: wordDifficulty(w), ks: clustersOf(w), y: l.correct ? 1 : 0, wt: 0.8, w })
+    if (w && !w.decision) obs.push(ofWord(w, l.correct ? 1 : 0, 0.8))
   }
   // 같은 표제어(품사만 다른 줄, account#n·account#v)는 한 단어처럼: 관찰 무게를 그 묶음의 단어 수로 나눈다 (12/9 D3)
   const lexWords = new Map<string, Set<string>>()
@@ -152,34 +176,51 @@ export function fitModel(words: Word[], logs: LogRow[], placements: PlacementRes
   for (const o of obs) if (o.w) o.wt /= lexWords.get(o.w.lemma)!.size
   // 어휘량 재기 (가장 최근 한 번): 수준별 비율
   const last = placements.at(-1)
-  if (last) for (const [lv, r] of Object.entries(last.levels) as [Level, number][]) obs.push({ b: LEVEL_B[lv], ks: [], y: r, wt: 6 })
+  if (last) for (const [lv, r] of Object.entries(last.levels) as [Level, number][]) obs.push({ b: LEVEL_B[lv], fz: 0, ks: [], y: r, wt: 6 })
   // 예전 시험 점수 (DET·TOEIC): 수준별 아는 비율을 출발값으로 (오래된 점수일수록 가볍게) — 12/7
   const est = scoreEstimate(settings.testScores)
-  if (est) for (const [lv, r] of Object.entries(levelRatesOf(est.words)) as [Level, number][]) obs.push({ b: LEVEL_B[lv], ks: [], y: r, wt: 3 * est.weight })
+  if (est) for (const [lv, r] of Object.entries(levelRatesOf(est.words)) as [Level, number][]) obs.push({ b: LEVEL_B[lv], fz: 0, ks: [], y: r, wt: 3 * est.weight })
 
   // 사전값: 직접 정한 내 수준 > 어휘량 재기 시작 수준 > B1
   const lv0 = (settings.myGrade && studyLevelOfGrade(settings.myGrade)) || last?.startLevel || 'B1'
   const theta0 = LEVEL_B[lv0] + 0.3
   let theta = theta0
   let delta: Record<string, number> = {}
+  // 빈도 계수 (12/12): 빈도가 있는 단어 관찰이 충분할 때만 내 기록에 맞춘다 (출발값 쪽으로 당김). 모자라면 출발값 그대로
+  let coef = FREQ_COEF
+  const fitCoef = obs.reduce((s, o) => s + (o.fz ? o.wt : 0), 0) >= FREQ_FIT_MIN
   const dOf = (o: Obs) => (o.ks.length ? o.ks.reduce((s, k) => s + (delta[k] ?? 0), 0) / o.ks.length : 0)
+  const pOf = (o: Obs) => sig(theta + dOf(o) - (o.b - coef * o.fz))
   for (let round = 0; round < 3; round++) {
     // θ: 뉴턴법 몇 번
     for (let it = 0; it < 8; it++) {
       let g = -(theta - theta0) / 1.5 ** 2
       let h = -1 / 1.5 ** 2
       for (const o of obs) {
-        const p = sig(theta + dOf(o) - o.b)
+        const p = pOf(o)
         g += o.wt * (o.y - p)
         h -= o.wt * p * (1 - p)
       }
       theta -= g / h
     }
+    // 빈도 계수: 같은 뉴턴법 (흔한 단어를 예상보다 더 맞히면 계수가 커진다)
+    if (fitCoef)
+      for (let it = 0; it < 6; it++) {
+        let g = -(coef - FREQ_COEF) / FREQ_PRIOR_SD ** 2
+        let h = -1 / FREQ_PRIOR_SD ** 2
+        for (const o of obs) {
+          if (!o.fz) continue
+          const p = pOf(o)
+          g += o.wt * (o.y - p) * o.fz
+          h -= o.wt * p * (1 - p) * o.fz * o.fz
+        }
+        coef = Math.max(0, Math.min(FREQ_COEF_MAX, coef - g / h))
+      }
     // 묶음 보정: 남은 차이를 묶음마다 모아 줄여서 (기록 적으면 0 쪽으로)
     const num: Record<string, number> = {}
     const den: Record<string, number> = {}
     for (const o of obs) {
-      const p = sig(theta + dOf(o) - o.b)
+      const p = pOf(o)
       for (const k of o.ks) {
         num[k] = (num[k] ?? 0) + (o.wt * (o.y - p)) / o.ks.length
         den[k] = (den[k] ?? 0) + (o.wt * p * (1 - p)) / o.ks.length
@@ -252,7 +293,7 @@ export function fitModel(words: Word[], logs: LogRow[], placements: PlacementRes
   const n = obs.reduce((s, o) => s + o.wt, 0)
   const levelP: Partial<Record<Level, number>> = {}
   for (const lv of Object.keys(LEVEL_B) as Level[]) levelP[lv] = sig(theta - LEVEL_B[lv])
-  return { ready: n >= 30, n: Math.round(n), theta, levelP, clusters, delta, slots, fatigueAt, fatigueCurve, skills, confusions, answers: logs.length }
+  return { ready: n >= 30, n: Math.round(n), theta, freqCoef: coef, checkPass: { n: checked.length, ok: checkedOk, rate: checkRate }, levelP, clusters, delta, slots, fatigueAt, fatigueCurve, skills, confusions, answers: logs.length }
 }
 
 /** 몇 분 동안은 다시 셈하지 않는다 (학습을 시작할 때마다 부르므로) */
