@@ -2,7 +2,8 @@ import { cn } from '@/lib/utils'
 
 /**
  * 빈 화면·끝 화면 그림 (12/12): 클로드와 화분이가 나오는 한 장 그림. public/img/ui/<name>.webp (640×480, 단어 그림과 같은 밤 팔레트)
- * 원본은 work/duo-assets/ui-2026-12-12 (prompt.txt · sheet-*.png · cells/)
+ * 원본은 work/duo-assets/ui-2026-12-12 (prompt.txt · sheet-*.png · cells/), measure·compose 는 grade-2026-12-12
+ * 어휘 등급 그림(10장, 화분이가 등급마다 자람)은 public/img/grade/<0~9>.webp — RankScreen GradeSection
  */
 export type SceneName =
   | 'done' // 오늘 몫 끝: 클로드 폴짝, 화분이 활짝, 꽃가루
@@ -17,6 +18,8 @@ export type SceneName =
   | 'levelup' // 등급 오름: 빛나는 계단
   | 'backup' // 백업 저장: 금고를 꼭 안음
   | 'loading' // 불러오는 중: 책 더미를 나름
+  | 'measure' // 어휘량 재기: 책 더미를 자로 잼
+  | 'compose' // 문장 만들기: 낱말 블록을 한 줄로 끼움
 
 export function SceneArt({ name, className }: { name: SceneName; className?: string }) {
   return (

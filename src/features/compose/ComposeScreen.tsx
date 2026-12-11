@@ -162,7 +162,7 @@ function StartView({
       <TopBar title="문장 만들기" onBack={onExit} />
       <div className="flex flex-1 flex-col gap-5 px-4 pt-4 pb-4 break-keep">
         <div className="flex items-center gap-3">
-          <Emoji name="memo" className="size-12" />
+          <SceneArt name="compose" className="h-12 w-16 max-w-none shrink-0 rounded-md" />
           <p className="text-[15px] leading-6 text-muted-foreground">{lines('한글 뜻을 보고 영어 문장을 만들어요. 배운 단어가 든 문장만 나와요.')}</p>
         </div>
         {!built ? (

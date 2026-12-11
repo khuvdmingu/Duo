@@ -79,3 +79,12 @@ node scripts/images/run.mjs --senses --dry                                     #
 - `public/img/reading/<지문 id>.webp` (640×480). 앱은 `src/data/readingArt.ts` 의 id 목록으로 있는지 안다.
 - 넣은 곳: 지문 목록 왼쪽 작은 그림(64×48), 지문을 열면 제목 위에 큰 그림(16:9 로 잘라 보임).
 - 새 지문을 더하면: scenes.tsv 에 `id|장면` 줄 → 코덱스(`scripts/images/codex-sheets.sh`, 4개씩 2×2 판) → `cut_grid.py` 로 잘라 640×480 webp → `readingArt.ts` 에 id.
+
+---
+
+# 어휘 등급 그림 10장 + 문장 만들기·어휘량 재기 (같은 브랜치, 12/12)
+
+- 등급 화면(RankScreen 「어휘 등급」)에서 칸을 고르면 그 등급 카드 맨 위에 그림: 클로드가 그 등급에서 하는 일(입문 = 블록 쌓기 … C2 = 색의 뉘앙스를 지휘),
+  **화분이는 등급마다 자란다**(씨앗 → 새싹 → 줄기 → 첫 가지 → 가지 뻗기 → 잎 차오름 → 풍성한 나무 → 꽃 핀 나무, 앱의 화분이 8단계와 같음).
+  `public/img/grade/<0~9>.webp`. 원본 `work/duo-assets/grade-2026-12-12` (`plant-stages.png` = 앱 코드로 그린 8단계, 코덱스 참고 그림).
+- `compose`(낱말 블록 끼우기): 문장 만들기 첫 화면 메모 이모지 자리. `measure`(책 더미를 자로 잼): 홈 「나는 상위 몇 %일까?」 카드(아직 안 쟀을 때) 메달 자리.
