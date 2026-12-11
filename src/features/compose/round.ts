@@ -32,7 +32,8 @@ export interface ComposeLogRow {
   res: Res | 'self'
   ms: number
   stake: GP[]
-  diffs?: [GP, string][]
+  /** 차이: [지점, 갈래 키] — 무른 차이는 셋째 칸 0 (문서 9장에 더함: 통계가 굳은 차이만 틀림으로 센다) */
+  diffs?: ([GP, string] | [GP, string, 0])[]
   hint?: true
   retry?: true
   typed?: string
@@ -274,8 +275,8 @@ export async function buildComposeRound(shift: -1 | 0 | 1 = 0, now = Date.now())
   const spelling = new Map<string, CardRow>()
   for (const c of cards) (c.skill === 'meaning' ? meaning : spelling).set(c.wordId, c)
   const learnedWords = words.filter((w) => isComposeWord(w, meaning.get(w.id), now))
-  // 3단계: 화면이 조각 꼴(L0~L3)만 있어 L3 까지 (4단계에서 L4 화면을 넣으며 푼다)
-  const lv = Math.max(0, Math.min(3, state.lv + shift)) as Lv
+  // L5(직접 쓰기)는 켰을 때만 (5단계 화면 전에는 켜는 단추가 없다)
+  const lv = Math.max(0, Math.min(state.l5 ? 5 : 4, state.lv + shift)) as Lv
   if (learnedWords.length < T.MIN_LEARNED) return { items: [], lv, state, blocked: { learned: learnedWords.length, need: T.MIN_LEARNED } }
 
   const [spSched, mSched, model, lex] = await Promise.all([schedulerFor('spelling'), schedulerFor('meaning'), learnerModel(settings), lexiconOf(words)])
@@ -339,7 +340,7 @@ export function recordAnswer(a: AnswerInput, now = Date.now()): Promise<ComposeS
     st.items = (st.items ?? 0) + 1
     await setKV(STATE_KEY, st)
     const row: ComposeLogRow = { at: now, d: today, key: item.key, lv: item.lv, res: a.res, ms: Math.round(a.ms), stake: item.stake }
-    if (a.diffs.length) row.diffs = a.diffs.map((d) => [d.gp, d.sub])
+    if (a.diffs.length) row.diffs = a.diffs.map((d): [GP, string] | [GP, string, 0] => (d.hard ? [d.gp, d.sub] : [d.gp, d.sub, 0]))
     if (a.hint) row.hint = true
     if (item.kind !== 'new') row.retry = true
     if (a.typed && a.res !== 'ok') row.typed = a.typed

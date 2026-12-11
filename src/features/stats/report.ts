@@ -8,6 +8,7 @@ import { slotOfTime } from '@/lib/slots'
 import { startOfToday } from '@/lib/utils'
 import { easyCheck, firstEasyStats, recallCalibration } from '@/srs/grading'
 import { lastGoalForecast } from '@/srs/forecast'
+import { composeReport } from '@/features/compose/stats'
 
 /*
  * 「Claude 에게 보낼 학습 데이터」: 지금 수준·공부 주기·학습 패턴을 글 한 덩어리로 모은다.
@@ -183,6 +184,10 @@ export async function buildStudyReport(): Promise<string> {
   }
   const senseCards = cards.filter((c) => c.skill === 'sense').length
   L.push(`- 「모름」으로 만든 다른 뜻 카드 ${senseCards}장`)
+  L.push('')
+
+  // ---- 문장 만들기 (12/11) ----
+  L.push(...(await composeReport(now)))
   L.push('')
 
   // ---- 최근 14일 ----

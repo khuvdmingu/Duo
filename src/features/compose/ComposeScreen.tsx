@@ -16,10 +16,11 @@ import { gradeChips, type Diff, type Graded, type Res } from './grade'
 import { GP_NAME, LV_HOW, LV_NAME, subExplain, subName } from './labels'
 import { buildComposeRound, finishComposeRound, recordAnswer, type BuildResult, type RoundItem } from './round'
 import { roundMinutes, scoreOf, type ComposeState } from './skill'
+import { SlotPlay } from './SlotPlay'
 import * as T from './tuning'
 
 /*
- * 문장 만들기 (12/11, 문서 10장): 시작 창 → 문항(조각 놓기 L0~L3) → 채점 → 끝 화면.
+ * 문장 만들기 (12/11, 문서 10장): 시작 창 → 문항(조각 놓기 L0~L3 · 빈칸 여럿 L4) → 채점 → 끝 화면.
  * 답은 문항마다 KV(composeState · composeLog)에 바로 남는다. 카드·복습 일정은 건드리지 않는다.
  * 화면 글은 해요체, 문장은 왼쪽 정렬.
  */
@@ -121,7 +122,11 @@ export function ComposeScreen({ onExit }: { onExit: () => void }) {
           onStay={() => setAsk(false)}
         />
       )}
-      <ChipPlay key={`${item.key}-${i}`} item={item} lex={built.lex} onDone={answer} />
+      {item.lv <= 3 ? (
+        <ChipPlay key={`${item.key}-${i}`} item={item} lex={built.lex} onDone={answer} />
+      ) : (
+        <SlotPlay key={`${item.key}-${i}`} item={item} lex={built.lex} onDone={answer} />
+      )}
     </div>
   )
 }

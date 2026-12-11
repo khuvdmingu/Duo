@@ -4,6 +4,7 @@ import { PatternTab } from './PatternTab'
 import { BarChart } from '@/components/BarChart'
 import { Button } from '@/components/ui/button'
 import { ReportCard } from './ReportCard'
+import { ComposeStatsCard } from '@/features/compose/ComposeStatsCard'
 import { GoalForecastCard } from './GoalForecastCard'
 import { TopBar } from '@/components/TopBar'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
@@ -167,6 +168,7 @@ export function StatsScreen({ onExit, onRank, onMeasure }: { onExit: () => void;
                   />
                 </CardContent>
               </Card>
+              <ComposeStatsCard />
               <ReportCard />
             </>
           )}
