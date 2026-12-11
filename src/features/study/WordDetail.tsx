@@ -219,7 +219,7 @@ export function WordDetail({ word, exampleIndex = 0, allExamples = false }: { wo
   const tagOf = (e: Example) => ((e.s ?? 0) > 0 ? `${CIRCLED[e.s!] ?? `${e.s! + 1}`} 뜻` : null)
   return (
     <div className="flex flex-col gap-4">
-      {word.image && <MotionImage src={word.image.src} motion={word.motion} />}
+      {(word.image || word.story) && <MotionImage key={word.id} src={word.image?.src} story={word.story} motion={word.motion} />}
       <Meaning word={word} />
       {word.loan && <LoanLine loan={word.loan} />}
       {word.def && <DefinitionLine def={word.def} />}

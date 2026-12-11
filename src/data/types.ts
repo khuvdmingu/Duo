@@ -83,6 +83,8 @@ export interface Word {
    * mnemonic : 소리·모양 연상 그림 (자꾸 틀리는 단어용)
    */
   image?: { src: string; kind: 'scene' | 'mnemonic' }
+  /** 두 컷 이야기 그림 [앞 컷, 뒤 컷] (public/img/story/…) — 있으면 image 대신 넘겨 보여 준다 */
+  story?: string[]
   /** 연상 문장 (예: "abandon - 어! 밴(van)을 버리고 도망") */
   mnemonic?: string
   /** 어원 (확실한 것만): 조각(접두사·어근·접미사)과 한 줄 이야기 — 뜻을 논리로 이해하게 */

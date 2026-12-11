@@ -136,6 +136,8 @@ const words = [...seen.values()].map((w) => {
     hook: x.hook ?? undefined,
     collocations: x.collocations?.length ? x.collocations : undefined,
     def: x.definition || undefined,
+    // 두 컷 이야기 그림 (12/11): 두 장 다 앱에 들어갔을 때만
+    story: x.story?.file?.length === 2 && x.story.file.every((f) => fs.existsSync(path.join(ROOT, 'public', f))) ? x.story.file : undefined,
     alt,
   }
 })
