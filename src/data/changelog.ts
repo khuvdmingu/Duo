@@ -11,6 +11,15 @@ export interface ChangeEntry {
 
 export const CHANGELOG: ChangeEntry[] = [
   {
+    id: '2026-12-11f',
+    date: '12월 11일',
+    title: 'A2 어려운 단어에도 두 컷 그림이 생겼어요',
+    items: [
+      'A2 단어 중 그림으로 떠올리기 어려운 118개를 두 컷으로 그렸어요. although, among, except, neither, used to 같은 접속사·전치사·부사와 context, evidence, consider, realize 같은 추상어 위주예요.',
+      '쉬운 사물 이름(사과·버스 …)은 그림 없이도 잘 아는 말이라 넣지 않았어요.',
+    ],
+  },
+  {
     id: '2026-12-11e',
     date: '12월 11일',
     title: '두 컷 그림이 300단어를 넘었어요',
