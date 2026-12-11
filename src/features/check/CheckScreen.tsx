@@ -47,6 +47,7 @@ import type { Level } from '@/data/types'
 import { db, getKV, setKV } from '@/db/db'
 import { Input } from '@/components/ui/input'
 import { cn } from '@/lib/utils'
+import { AutoSpeakToggle, SpeakOnShow } from '@/components/AutoSpeak'
 
 type Mode = 'placement' | 'screening'
 /** 거르기에서 맞았다고 한 단어는 일주일 뒤부터 뜻 카드로 한 번 더 확인 (뒤집어 보고 스스로 채점했으니). 대기가 많으면 28일까지 흩는다 (3차 A2, graduate.ts checkDaysOf) */
@@ -511,7 +512,18 @@ export function CheckScreen({ mode, onExit, onDecisions, onScreening, onPlacemen
       <div className="flex min-h-full flex-col">
         <StudyBuddy pos={buddyPos} show={buddyShow} react={buddy} />
         {leaveSheet}
-        <TopBar title={copy.title} onBack={leave} right={<span className="pr-3 text-sm text-muted-foreground">{Math.min(i + 1, items!.length)} / {items!.length}</span>} />
+        <TopBar
+          title={copy.title}
+          onBack={leave}
+          right={
+            <div className="flex items-center gap-2 pr-3">
+              <AutoSpeakToggle />
+              <span className="text-sm text-muted-foreground">{Math.min(i + 1, items!.length)} / {items!.length}</span>
+            </div>
+          }
+        />
+        {/* 카드 글자와 발음을 같이 (윗줄 「발음」, 12/11) */}
+        <SpeakOnShow key={i} text={w.lemma} />
         {/* 위 가운데 친구의 칩이 진행 막대를 가리지 않게 */}
         {buddyPos === 'top' && buddyShow === 'always' && <div aria-hidden className="h-8 shrink-0" />}
         <div className="px-4">

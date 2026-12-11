@@ -3,6 +3,7 @@ import { plainExample } from '@/data/load'
 import type { CardRow, Word } from '@/data/types'
 import { dayKey } from '@/srs/streak'
 import { shuffle } from '@/lib/utils'
+import { buildFormMap } from '@/lib/wordForms'
 
 /*
  * 해석 연습 한 판 고르기 (12/7)
@@ -14,9 +15,9 @@ import { shuffle } from '@/lib/utils'
  */
 export const ROUND = 10
 /** 최근 몇 문장을 다시 안 낼지 (대략 세 판) */
-const RECENT_MAX = ROUND * 3
+export const RECENT_MAX = ROUND * 3
 const LOG_MAX = 3000
-const RECENT_KEY = 'translateRecent'
+export const RECENT_KEY = 'translateRecent'
 export const LOG_KEY = 'translateLog'
 
 export type Rating = 'all' | 'most' | 'lost'
@@ -62,70 +63,6 @@ function hash(s: string): string {
 
 export function sentenceKey(wordId: string, en: string): string {
   return `${wordId}|${hash(plainExample(en))}`
-}
-
-// 문장에서 배운 단어로 치지 않을 품사 (관사·대명사·전치사 같은 기능어)
-const FUNCTION_POS = new Set(['det', 'pron', 'prep', 'conj', 'exclam', 'num'])
-
-/** 단어의 흔한 변화형 (복수·3인칭·과거·-ing·비교급 + 불규칙 변화) */
-function formsOf(w: Word): string[] {
-  const l = w.lemma.toLowerCase()
-  if (l.includes(' ')) return []
-  const out = new Set([l])
-  const pos = new Set([w.pos, ...(w.posList ?? [])])
-  const last = l.at(-1) ?? ''
-  const cons = /[^aeiou]y$/.test(l)
-  // 복수·3인칭
-  if (/(s|x|z|ch|sh)$/.test(l)) out.add(l + 'es')
-  else if (cons) out.add(l.slice(0, -1) + 'ies')
-  else out.add(l + 's')
-  if (pos.has('v')) {
-    if (last === 'e') {
-      out.add(l + 'd')
-      out.add(l.slice(0, -1) + 'ing')
-    } else if (cons) {
-      out.add(l.slice(0, -1) + 'ied')
-      out.add(l + 'ing')
-    } else {
-      out.add(l + 'ed')
-      out.add(l + 'ing')
-      // stop → stopped (짧은 단어 끝 자음 겹침)
-      if (/^[^aeiou]*[aeiou][bdgmnprt]$/.test(l)) {
-        out.add(l + last + 'ed')
-        out.add(l + last + 'ing')
-      }
-    }
-  }
-  if (pos.has('adj')) {
-    if (last === 'e') {
-      out.add(l + 'r')
-      out.add(l + 'st')
-    } else if (cons) {
-      out.add(l.slice(0, -1) + 'ier')
-      out.add(l.slice(0, -1) + 'iest')
-    } else {
-      out.add(l + 'er')
-      out.add(l + 'est')
-    }
-  }
-  for (const f of w.irr?.forms ?? []) for (const x of f.split('/')) out.add(x.trim().toLowerCase())
-  for (const f of w.forms ?? []) out.add(f.toLowerCase())
-  return [...out].filter(Boolean)
-}
-
-/**
- * 모양 → 배운 단어. 표제어 그대로인 것을 먼저 넣어 변화형보다 앞서게.
- * A1 단어(how·become 같은 기본 말)와 기능어는 밑줄·점수에서 뺀다: 어느 문장에나 있어서 고르기가 그쪽으로 쏠린다
- */
-function buildFormMap(learned: Word[]): Map<string, Word> {
-  const map = new Map<string, Word>()
-  const ws = learned.filter((w) => w.level !== 'A1' && !FUNCTION_POS.has(w.pos) && w.lemma.length > 2)
-  for (const w of ws) {
-    const l = w.lemma.toLowerCase()
-    if (!map.has(l)) map.set(l, w)
-  }
-  for (const w of ws) for (const f of formsOf(w)) if (!map.has(f)) map.set(f, w)
-  return map
 }
 
 /** 예문을 조각으로: [대괄호] 는 이 문장의 단어, 나머지는 배운 단어인지 하나씩 찾는다 */

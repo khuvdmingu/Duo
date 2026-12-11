@@ -1,0 +1,169 @@
+import type { Word } from '@/data/types'
+
+/*
+ * 단어의 꼴 표 (12/11 문장 만들기 1단계에서 해석 연습 `features/translate/round.ts` 안쪽 함수를 꺼냄).
+ * formsOf · buildFormMap 은 해석 연습 때와 한 글자도 다르지 않다 — 해석 연습이 같은 문장을 고르는지는
+ * wordForms.test.ts 의 지문 시험이 지킨다. 문장 만들기는 여기에 꼴 종류(formKinds)를 더해 쓴다.
+ */
+
+// 문장에서 배운 단어로 치지 않을 품사 (관사·대명사·전치사 같은 기능어)
+export const FUNCTION_POS = new Set(['det', 'pron', 'prep', 'conj', 'exclam', 'num'])
+
+/** 단어의 흔한 변화형 (복수·3인칭·과거·-ing·비교급 + 불규칙 변화) */
+export function formsOf(w: Word): string[] {
+  const l = w.lemma.toLowerCase()
+  if (l.includes(' ')) return []
+  const out = new Set([l])
+  const pos = new Set([w.pos, ...(w.posList ?? [])])
+  const last = l.at(-1) ?? ''
+  const cons = /[^aeiou]y$/.test(l)
+  // 복수·3인칭
+  if (/(s|x|z|ch|sh)$/.test(l)) out.add(l + 'es')
+  else if (cons) out.add(l.slice(0, -1) + 'ies')
+  else out.add(l + 's')
+  if (pos.has('v')) {
+    if (last === 'e') {
+      out.add(l + 'd')
+      out.add(l.slice(0, -1) + 'ing')
+    } else if (cons) {
+      out.add(l.slice(0, -1) + 'ied')
+      out.add(l + 'ing')
+    } else {
+      out.add(l + 'ed')
+      out.add(l + 'ing')
+      // stop → stopped (짧은 단어 끝 자음 겹침)
+      if (/^[^aeiou]*[aeiou][bdgmnprt]$/.test(l)) {
+        out.add(l + last + 'ed')
+        out.add(l + last + 'ing')
+      }
+    }
+  }
+  if (pos.has('adj')) {
+    if (last === 'e') {
+      out.add(l + 'r')
+      out.add(l + 'st')
+    } else if (cons) {
+      out.add(l.slice(0, -1) + 'ier')
+      out.add(l.slice(0, -1) + 'iest')
+    } else {
+      out.add(l + 'er')
+      out.add(l + 'est')
+    }
+  }
+  for (const f of w.irr?.forms ?? []) for (const x of f.split('/')) out.add(x.trim().toLowerCase())
+  for (const f of w.forms ?? []) out.add(f.toLowerCase())
+  return [...out].filter(Boolean)
+}
+
+/**
+ * 모양 → 배운 단어. 표제어 그대로인 것을 먼저 넣어 변화형보다 앞서게.
+ * A1 단어(how·become 같은 기본 말)와 기능어는 밑줄·점수에서 뺀다: 어느 문장에나 있어서 고르기가 그쪽으로 쏠린다
+ */
+export function buildFormMap(learned: Word[]): Map<string, Word> {
+  const map = new Map<string, Word>()
+  const ws = learned.filter((w) => w.level !== 'A1' && !FUNCTION_POS.has(w.pos) && w.lemma.length > 2)
+  for (const w of ws) {
+    const l = w.lemma.toLowerCase()
+    if (!map.has(l)) map.set(l, w)
+  }
+  for (const w of ws) for (const f of formsOf(w)) if (!map.has(f)) map.set(f, w)
+  return map
+}
+
+/* ---------------- 꼴 종류 (문장 만들기, 12/11) ---------------- */
+
+/** 표제어와 다른 꼴: 복수 · 3인칭 단수 · 과거 · -ing · 과거분사 · 비교급/최상급 */
+export type FormKind = 'pl' | '3sg' | 'past' | 'ing' | 'pp' | 'comp'
+
+/** 꼴 표 한 칸: 이 모양이 어느 단어의 어떤 꼴인가 (kind 가 없으면 표제어 그대로) */
+export interface FormEntry {
+  id: string
+  lemma: string
+  /** 그 단어의 품사들 */
+  pos: string[]
+  kind?: FormKind
+  /** 같은 모양이 과거이기도 하고 과거분사이기도 함 (made, decided): 앞말(have/be)로 가른다 */
+  ppToo?: true
+}
+
+/**
+ * 단어 하나의 꼴과 종류. 모양은 formsOf 와 같은 규칙으로 만들되 종류를 붙인다.
+ * -s/-es/-ies: 품사가 명사만이면 pl, 동사만이면 3sg, 둘 다면 pl (문서 3.3) · -ed: past(+pp) · -ing: ing ·
+ * 불규칙: verb [과거, 과거분사] · plural [복수] · compare [비교급, 최상급]. 영·미 다른 철자(forms)는 표제어로 본다
+ */
+export function formKinds(w: Word): [string, FormKind | undefined, boolean?][] {
+  const l = w.lemma.toLowerCase()
+  if (l.includes(' ')) return []
+  const pos = new Set([w.pos, ...(w.posList ?? [])])
+  const out: [string, FormKind | undefined, boolean?][] = [[l, undefined]]
+  // 기능어(I · a · this …)와 한 글자 말은 꼴을 만들지 않는다 (I + s = is 처럼 엉뚱한 꼴이 생긴다)
+  if (l.length < 2 || [...pos].every((p) => FUNCTION_POS.has(p))) return out
+  const add = (f: string, k: FormKind | undefined, pp?: boolean) => {
+    if (f && !out.some(([x, kk]) => x === f && kk === k)) out.push([f, k, pp])
+  }
+  const last = l.at(-1) ?? ''
+  const cons = /[^aeiou]y$/.test(l)
+  const isN = pos.has('n')
+  const isV = pos.has('v')
+  const sKind: FormKind = isV && !isN ? '3sg' : 'pl'
+  const irrV = w.irr?.kind === 'verb'
+  if (/(s|x|z|ch|sh)$/.test(l)) add(l + 'es', sKind)
+  else if (cons) add(l.slice(0, -1) + 'ies', sKind)
+  else add(l + 's', sKind)
+  // go → goes, do → does (formsOf 는 gos 만 만든다. 해석 연습 동작을 바꾸지 않으려고 여기에만 더함)
+  if (isV && /[^aeiou]o$/.test(l)) add(l + 'es', '3sg')
+  if (isV) {
+    const regPast = !irrV
+    if (last === 'e') {
+      if (regPast) add(l + 'd', 'past', true)
+      add(l.slice(0, -1) + 'ing', 'ing')
+    } else if (cons) {
+      if (regPast) add(l.slice(0, -1) + 'ied', 'past', true)
+      add(l + 'ing', 'ing')
+    } else {
+      if (regPast) add(l + 'ed', 'past', true)
+      add(l + 'ing', 'ing')
+      if (/^[^aeiou]*[aeiou][bdgmnprt]$/.test(l)) {
+        if (regPast) add(l + last + 'ed', 'past', true)
+        add(l + last + 'ing', 'ing')
+      }
+    }
+  }
+  if (pos.has('adj')) {
+    if (last === 'e') (add(l + 'r', 'comp'), add(l + 'st', 'comp'))
+    else if (cons) (add(l.slice(0, -1) + 'ier', 'comp'), add(l.slice(0, -1) + 'iest', 'comp'))
+    else (add(l + 'er', 'comp'), add(l + 'est', 'comp'))
+  }
+  const irr = w.irr?.forms ?? []
+  if (w.irr?.kind === 'verb') {
+    const past = (irr[0] ?? '').split('/').map((x) => x.trim().toLowerCase())
+    const pp = (irr[1] ?? '').split('/').map((x) => x.trim().toLowerCase())
+    for (const f of past) add(f, 'past', pp.includes(f) || undefined)
+    for (const f of pp) if (!past.includes(f)) add(f, 'pp')
+  } else if (w.irr?.kind === 'plural') for (const f of irr) for (const x of f.split('/')) add(x.trim().toLowerCase(), 'pl')
+  else if (w.irr?.kind === 'compare') for (const f of irr) for (const x of f.split('/')) add(x.trim().toLowerCase(), 'comp')
+  const irrSet = new Set(irr.flatMap((f) => f.split('/')).map((x) => x.trim().toLowerCase()))
+  for (const f of w.forms ?? []) if (!irrSet.has(f.toLowerCase())) add(f.toLowerCase(), undefined)
+  return out
+}
+
+/**
+ * 모든 단어의 모양 → 꼴 표 칸들 (문장 만들기). 해석 연습의 buildFormMap 과 달리 A1·기능어도 넣고,
+ * 한 모양에 여러 단어가 걸리면 모두 남긴다 (표제어 그대로인 칸을 앞에).
+ */
+export function buildFormIndex(words: Word[]): Map<string, FormEntry[]> {
+  const map = new Map<string, FormEntry[]>()
+  for (const w of words) {
+    const pos = [...new Set([w.pos, ...(w.posList ?? [])])]
+    for (const [f, kind, pp] of formKinds(w)) {
+      const e: FormEntry = { id: w.id, lemma: w.lemma.toLowerCase(), pos }
+      if (kind) e.kind = kind
+      if (pp) e.ppToo = true
+      const xs = map.get(f)
+      if (xs) xs.push(e)
+      else map.set(f, [e])
+    }
+  }
+  for (const xs of map.values()) xs.sort((a, b) => (a.kind ? 1 : 0) - (b.kind ? 1 : 0))
+  return map
+}

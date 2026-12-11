@@ -194,6 +194,10 @@ select {
 @utility pt-safe {
   padding-top: env(safe-area-inset-top);
 }
+/* 윗줄(TopBar) 없는 화면: 맨 위 그림이 상태 표시줄에 붙지 않게 (웹뷰가 safe-area 를 0 으로 줄 때가 있어 최소 48px, 12/11) */
+@utility pt-top {
+  padding-top: max(48px, calc(env(safe-area-inset-top) + 24px));
+}
 
 html,
 body,

@@ -1,0 +1,308 @@
+import type { FormKind } from '@/lib/wordForms'
+import {
+  aOrAn, DIRECT_VERBS, findGPs, formOf, isInfinitiveTo, LIGHT_TRAPS, LIGHT_VERBS, PREP_GROUPS, PREPS, theOnlyAt, TIME_STARTERS,
+  tokenize, zeroArticleAt, type GP, type Lexicon, type Tok,
+} from './tokens'
+import * as T from './tuning'
+
+/*
+ * 문항 만들기 (12/11, 문서 3.2·3.5·3.6): 조각 · 함정 · 빈칸 여럿.
+ * 어느 지점에 함정·칸을 넣을지는 약점 표집 값(need)을 받아 고른다. 난수는 rng 로 넘겨 시험이 고정할 수 있게.
+ */
+
+export type Lv = 0 | 1 | 2 | 3 | 4 | 5
+export type Rng = () => number
+export type Need = Partial<Record<GP, number>>
+
+/** 함정 조각: gp = 지점, vs = 겨루는 정답 토큰 자리, soft = 무른 함정(a↔the), extra = 정답에 없는 말을 끼우는 함정 */
+export interface Trap {
+  gp: GP
+  tok: Tok
+  vs: number
+  soft?: true
+  extra?: true
+}
+
+export interface Chip {
+  id: number
+  tok: Tok
+  trap?: Trap
+}
+
+/** L4 칸: type = 직접 쓰기(목표 단어), pick = 고르기. len 0 = 정답 토큰 사이에 끼운 ∅ 자리 */
+export interface Slot {
+  id: number
+  kind: 'type' | 'pick'
+  /** 정답 토큰 자리 (len 0 이면 이 토큰 앞) */
+  at: number
+  len: number
+  gp: GP
+  /** 정답: 키 (∅ 면 '∅') · 쓰는 칸은 정답 글자 */
+  answer: string
+  options?: string[]
+}
+
+export interface Src {
+  key: string
+  wordId: string
+  /** 예문 원문 ([대괄호] 포함) */
+  en: string
+  ko: string
+  colloc?: true
+}
+
+export interface Item {
+  key: string
+  wordId: string
+  lv: Lv
+  ko: string
+  /** 정답 문장 (대괄호 뗀 원문, 문장부호 포함) */
+  en: string
+  colloc?: true
+  ans: Tok[]
+  /** L1: 놓여 있는 앞쪽 토큰 수 */
+  given: number
+  /** 놓을 조각 (섞인 순서) */
+  chips: Chip[]
+  traps: Trap[]
+  slots: Slot[]
+  /** 문장에 든 지점 · 이번에 물은 지점 (약점 모델은 stake 만 센다) */
+  has: GP[]
+  stake: GP[]
+  /** 받아 주는 다른 어순 (정답 토큰 자리 줄) */
+  alts: number[][]
+  /** L5: 대괄호를 둔 원문 (직접 쓰기 채점이 줄임말을 풀어 다시 자를 때 목표 단어 자리를 안다) */
+  raw?: string
+}
+
+export const ZERO = '∅'
+
+/** 섞기 (rng 를 받는 판 — 시험에서 고정) */
+export function shuffle<T>(arr: T[], rng: Rng = Math.random): T[] {
+  const a = arr.slice()
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(rng() * (i + 1))
+    ;[a[i], a[j]] = [a[j], a[i]]
+  }
+  return a
+}
+const isVerbLike = (lex: Lexicon, t: Tok) => !!t.w && !!lex.pos.get(t.w)?.includes('v')
+const isNounLike = (lex: Lexicon, t: Tok) => !!t.w && !!lex.pos.get(t.w)?.includes('n')
+const artTok = (k: string): Tok => ({ t: k, k, cls: 'art' })
+const prepTok = (k: string): Tok => ({ t: k, k, cls: PREPS.has(k) ? 'prep' : 'conj' })
+
+/** 다른 꼴 토큰 (같은 단어) */
+function formTok(lex: Lexicon, src: Tok, kind: FormKind | undefined): Tok | undefined {
+  if (!src.w) return undefined
+  const f = formOf(lex, src.w, kind)
+  if (!f || f === src.k) return undefined
+  const t: Tok = { t: f, k: f, w: src.w, lem: src.lem }
+  if (kind) t.form = kind
+  return t
+}
+
+const AUX_SWAP: Record<string, [string, GP]> = {
+  is: ['are', 'agr'], are: ['is', 'agr'], was: ['were', 'agr'], were: ['was', 'agr'], has: ['have', 'agr'], have: ['has', 'agr'],
+  does: ['do', 'agr'], do: ['does', 'agr'], did: ['does', 'tense'],
+}
+
+/** 이 문장에 넣을 수 있는 함정 모두 (지점마다 여럿일 수 있다) */
+export function trapCandidates(ans: Tok[], lex: Lexicon, colloc = false): Trap[] {
+  const out: Trap[] = []
+  ans.forEach((t, i) => {
+    const next = ans[i + 1]?.k
+    // 관사: the → a/an (무름, the 만 되는 자리면 굳음) · a/an → the (무름) 과 a↔an (굳음) · 관사 없는 복수 → the
+    if (t.k === 'the') out.push({ gp: 'art', tok: artTok(aOrAn(next)), vs: i, ...(theOnlyAt(ans, i) ? {} : { soft: true as const }) })
+    else if (t.k === 'a' || t.k === 'an') {
+      out.push({ gp: 'art', tok: artTok('the'), vs: i, soft: true })
+      out.push({ gp: 'art', tok: artTok(t.k === 'a' ? 'an' : 'a'), vs: i })
+    } else if (zeroArticleAt(ans, i) && (i === 0 || ans[i - 1].cls)) out.push({ gp: 'art', tok: artTok('the'), vs: i, extra: true })
+    // 전치사: 헷갈림 묶음의 이웃
+    if (t.cls === 'prep' && !isInfinitiveTo(ans, i, lex)) {
+      const ns = new Set(PREP_GROUPS.filter((g) => g.includes(t.k)).flat().filter((x) => x !== t.k && PREPS.has(x)))
+      for (const n of ns) out.push({ gp: 'prep', tok: prepTok(n), vs: i })
+    }
+    // 한국어 화자 함정: discuss about
+    const wrong = t.lem ? DIRECT_VERBS[t.lem] : undefined
+    if (wrong && isVerbLike(lex, t) && ans[i + 1] && ans[i + 1].cls !== 'prep') for (const p of wrong) out.push({ gp: 'prep', tok: prepTok(p), vs: i + 1, extra: true })
+    // 수: 복수 ↔ 단수
+    if (t.form === 'pl') {
+      const s = formTok(lex, t, undefined)
+      if (s) out.push({ gp: 'num', tok: s, vs: i })
+    } else if (!t.form && !t.cls && isNounLike(lex, t) && !isVerbLike(lex, t) && i > 0 && ans[i - 1].cls === 'art') {
+      const p = formTok(lex, t, 'pl')
+      if (p) out.push({ gp: 'num', tok: p, vs: i })
+    }
+    // 시제·수 일치: 동사 꼴 ↔ 원형, be·have·do 짝
+    if ((t.form === 'past' || t.form === 'ing') && isVerbLike(lex, t)) {
+      const b = formTok(lex, t, undefined)
+      // 전치사 뒤 -ing (approach to measuring) 를 원형으로 바꾸면 to / -ing 차이
+      const afterPrep = t.form === 'ing' && ans[i - 1]?.cls === 'prep'
+      if (b) out.push({ gp: afterPrep ? 'form' : 'tense', tok: b, vs: i })
+    }
+    if (t.form === '3sg') {
+      const b = formTok(lex, t, undefined)
+      if (b) out.push({ gp: 'agr', tok: b, vs: i })
+    }
+    const sw = AUX_SWAP[t.k]
+    if (sw) out.push({ gp: sw[1], tok: { t: sw[0], k: sw[0], cls: 'aux', lem: t.lem }, vs: i })
+  })
+  // 동사 고르기: 연어의 첫 가벼운 동사 → 다른 가벼운 동사 (같은 꼴로)
+  const v = ans[0]
+  if (colloc && v && LIGHT_VERBS.has(v.lem ?? v.k)) {
+    for (const lv of LIGHT_TRAPS) if (lv !== (v.lem ?? v.k)) out.push({ gp: 'verb', tok: { t: lv, k: lv, lem: lv }, vs: 0 })
+  }
+  // 문장에 이미 있는 조각과 키가 같으면 버린다 (둘 다 the 면 가를 수 없다)
+  const keys = new Set(ans.map((x) => x.k))
+  return out.filter((x) => !keys.has(x.tok.k))
+}
+
+/** 약점 값(need)이 큰 지점부터, 지점마다 하나씩 n 개. 같은 지점에 굳은 함정과 무른 함정이 있으면 굳은 것을 반쯤 더 자주 */
+export function pickTraps(cands: Trap[], n: number, need: Need, rng: Rng): Trap[] {
+  const by = new Map<GP, Trap[]>()
+  for (const c of cands) by.set(c.gp, [...(by.get(c.gp) ?? []), c])
+  const gps = [...by.keys()].map((g) => ({ g, s: (need[g] ?? 1 / 3) + rng() * 0.05 })).sort((a, b) => b.s - a.s)
+  const out: Trap[] = []
+  const usedKeys = new Set<string>()
+  for (const { g } of gps) {
+    if (out.length >= n) break
+    const xs = by.get(g)!.filter((x) => !usedKeys.has(x.tok.k))
+    if (!xs.length) continue
+    const hard = xs.filter((x) => !x.soft)
+    const pool = hard.length && (hard.length === xs.length || rng() < 0.5) ? hard : xs
+    const t = pool[Math.floor(rng() * pool.length)]
+    out.push(t)
+    usedKeys.add(t.tok.k)
+  }
+  return out
+}
+
+/**
+ * 받아 주는 다른 어순 (문서 4.1, 좁게): 덩어리 하나를 문장 끝 ↔ 문장 앞으로.
+ * - 뒤 → 앞: 전치사나 때 말로 시작하는 끝 덩어리(6낱말까지)를 앞으로
+ * - 앞 → 뒤: 문장이 전치사나 때 말로 시작하면, 쉼표가 있는 곳까지(없으면 대명사·관사·이름 앞까지, 3낱말까지)를 뒤로
+ */
+export function altOrders(ans: Tok[], lex: Lexicon): number[][] {
+  const ix = ans.map((_, i) => i)
+  const out: number[][] = []
+  const starts = (i: number) => (ans[i].cls === 'prep' && !isInfinitiveTo(ans, i, lex)) || TIME_STARTERS.has(ans[i].k)
+  for (let i = Math.max(2, ans.length - 6); i < ans.length; i++) if (starts(i)) out.push([...ix.slice(i), ...ix.slice(0, i)])
+  if (ans.length > 2 && starts(0)) {
+    let j = ans.findIndex((x) => x.comma) + 1
+    if (j <= 0 || j >= ans.length) {
+      j = 0
+      for (let x = 1; x <= 3 && x < ans.length; x++)
+        if (ans[x].cls === 'pron' || ans[x].cls === 'art' || /^[A-Z]/.test(ans[x].t)) {
+          j = x
+          break
+        }
+    }
+    if (j > 0) out.push([...ix.slice(j), ...ix.slice(0, j)])
+  }
+  const keyOfOrder = (a: number[]) => a.map((i) => ans[i].k).join(' ')
+  const self = keyOfOrder(ix)
+  return out.filter((a, i) => keyOfOrder(a) !== self && out.findIndex((b) => keyOfOrder(b) === keyOfOrder(a)) === i)
+}
+
+/** L4 고르기 칸 후보 (목표 단어 자리는 빼고) */
+export function slotCandidates(ans: Tok[], lex: Lexicon, rng: Rng): Omit<Slot, 'id'>[] {
+  const out: Omit<Slot, 'id'>[] = []
+  const commonPreps = ['in', 'on', 'at', 'to', 'for', 'of', 'with', 'by', 'from', 'about']
+  ans.forEach((t, i) => {
+    if (t.target) return
+    if (t.cls === 'art') out.push({ kind: 'pick', at: i, len: 1, gp: 'art', answer: t.k, options: ['a', 'an', 'the', ZERO] })
+    else if (zeroArticleAt(ans, i) && (i === 0 || (ans[i - 1].cls && ans[i - 1].cls !== 'art')) && !ans[i - 1]?.target)
+      out.push({ kind: 'pick', at: i, len: 0, gp: 'art', answer: ZERO, options: ['a', 'an', 'the', ZERO] })
+    if (t.cls === 'prep' && !isInfinitiveTo(ans, i, lex) && commonPreps.includes(t.k)) {
+      const near = shuffle(PREP_GROUPS.filter((g) => g.includes(t.k)).flat().filter((x) => x !== t.k && x !== 'while'), rng)
+      const fill = shuffle(commonPreps.filter((x) => x !== t.k && !near.includes(x)), rng)
+      const opts = [...new Set([...near, ...fill])].slice(0, 2)
+      out.push({ kind: 'pick', at: i, len: 1, gp: 'prep', answer: t.k, options: shuffle([t.k, ...opts], rng) })
+    }
+    const wrong = t.lem ? DIRECT_VERBS[t.lem] : undefined
+    const nx = ans[i + 1]
+    if (wrong && isVerbLike(lex, t) && nx && nx.cls !== 'prep' && !nx.target)
+      out.push({ kind: 'pick', at: i + 1, len: 0, gp: 'prep', answer: ZERO, options: [...wrong.slice(0, 2), ZERO] })
+    if (t.w && isVerbLike(lex, t) && (t.form === 'past' || t.form === '3sg' || t.form === 'ing')) {
+      const base = formOf(lex, t.w, undefined)
+      const other = t.form === '3sg' ? formOf(lex, t.w, 'past') : t.form === 'past' ? formOf(lex, t.w, 'ing') : formOf(lex, t.w, 'past')
+      const opts = [...new Set([t.k, base, other].filter((x): x is string => !!x))]
+      if (opts.length >= 3) out.push({ kind: 'pick', at: i, len: 1, gp: t.form === '3sg' ? 'agr' : 'tense', answer: t.k, options: shuffle(opts, rng) })
+    }
+  })
+  return out
+}
+
+/** 목표 단어 자리 (이어진 target 토큰) */
+export function targetSpan(ans: Tok[]): [number, number] | null {
+  const a = ans.findIndex((x) => x.target)
+  if (a < 0) return null
+  let b = a
+  while (ans[b + 1]?.target) b++
+  return [a, b - a + 1]
+}
+
+/** L4 칸 고르기: 약점 큰 지점부터, 같은 지점 둘까지, 겹치지 않게 */
+export function pickSlots(cands: Omit<Slot, 'id'>[], n: number, need: Need, rng: Rng, taken: Set<number>): Omit<Slot, 'id'>[] {
+  const scored = cands.map((c) => ({ c, s: (need[c.gp] ?? 1 / 3) + rng() * 0.15 })).sort((a, b) => b.s - a.s)
+  const out: Omit<Slot, 'id'>[] = []
+  const per = new Map<GP, number>()
+  const used = new Set(taken)
+  for (const { c } of scored) {
+    if (out.length >= n) break
+    if ((per.get(c.gp) ?? 0) >= T.L4_SAME_GP_MAX) continue
+    // ∅ 자리(len 0)는 그 앞뒤 토큰을, 보통 칸은 그 토큰을 차지한다
+    const cells = c.len ? [c.at] : [c.at - 0.5]
+    if (cells.some((x) => used.has(x)) || (!c.len && (used.has(c.at) || used.has(c.at - 1))) || (c.len && (used.has(c.at - 0.5) || used.has(c.at + 0.5)))) continue
+    out.push(c)
+    for (const x of cells) used.add(x)
+    per.set(c.gp, (per.get(c.gp) ?? 0) + 1)
+  }
+  return out.sort((a, b) => a.at - b.at || a.len - b.len)
+}
+
+/** 문항 하나 만들기. 만들 수 없으면 null (L4 에 칸이 없음, L0 에 함정을 못 넣어 조각이 3개 밑 등) */
+export function makeItem(src: Src, lv: Lv, lex: Lexicon, need: Need, rng: Rng = Math.random): Item | null {
+  const ans = tokenize(src.en, lex, src.wordId)
+  if (ans.length < 2) return null
+  const has = findGPs(ans, lex, !!src.colloc)
+  const item: Item = {
+    key: src.key, wordId: src.wordId, lv, ko: src.ko, en: src.en.replace(/[[\]]/g, ''), ans, given: 0, chips: [], traps: [], slots: [], has, stake: ['order'],
+    alts: altOrders(ans, lex),
+  }
+  if (src.colloc) item.colloc = true
+  let next = 0
+  const chip = (tok: Tok, trap?: Trap): Chip => (trap ? { id: next++, tok, trap } : { id: next++, tok })
+  if (lv <= 3) {
+    if (lv === 1) {
+      const tail = Math.min(ans.length >= T.L1_TAIL_LONG_AT ? 5 : 4, ans.length - 1)
+      item.given = ans.length - tail
+    }
+    const nTraps = lv === 0 ? T.TRAPS_L0 : lv === 3 ? T.TRAPS_L3 : 0
+    item.traps = nTraps ? pickTraps(trapCandidates(ans, lex, !!src.colloc), nTraps, need, rng) : []
+    if (lv === 0 && ans.length + item.traps.length < 3) return null
+    if (lv === 3 && !item.traps.length) return null
+    item.chips = shuffle([...ans.slice(item.given).map((t) => chip(t)), ...item.traps.map((tr) => chip(tr.tok, tr))], rng)
+    for (const tr of item.traps) if (!item.stake.includes(tr.gp)) item.stake.push(tr.gp)
+    return item
+  }
+  // L4·L5: 목표 단어를 쓴다
+  const span = targetSpan(ans)
+  if (!span) return null
+  item.stake = ['word', 'spell']
+  if (lv === 5) {
+    item.stake = [...new Set<GP>([...has, 'word', 'spell'])]
+    item.raw = src.en
+    return item
+  }
+  const [a, len] = span
+  const taken = new Set<number>()
+  for (let x = a; x < a + len; x++) taken.add(x)
+  const n = ans.length >= T.L4_LONG_AT ? T.L4_PICKS_LONG : T.L4_PICKS
+  const picks = pickSlots(slotCandidates(ans, lex, rng), n, need, rng, taken)
+  if (!picks.length) return null
+  const typed: Omit<Slot, 'id'> = { kind: 'type', at: a, len, gp: 'word', answer: ans.slice(a, a + len).map((x) => x.t).join(' ') }
+  item.slots = [...picks, typed].sort((x, y) => x.at - y.at || x.len - y.len).map((s, id) => ({ ...s, id }))
+  for (const s of picks) if (!item.stake.includes(s.gp)) item.stake.push(s.gp)
+  return item
+}

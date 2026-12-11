@@ -338,6 +338,26 @@ const commands = {
    * 빈도 (12/9 C6): `id|zipf` 또는 `lemma|zipf` 한 줄에 하나 (lemma 면 그 표제어의 모든 품사 줄에). --source 로 출처를 남긴다.
    * Zipf = log10(10억 단어당 나온 수), 보통 1~7. 저장소가 공개라 원본 빈도 파일은 넣지 않고 값만 넣는다 (라이선스는 출처를 보고)
    */
+  'import-cue'() {
+    const map = readLexicon()
+    const by = opt('by', '')
+    let n = 0
+    const count = [0, 0, 0]
+    for (const file of positional)
+      for (const line of lines(file)) {
+        const [id, g] = line.split('|').map((s) => s?.trim())
+        const v = Number(g)
+        const r = map.get(id)
+        if (!r?.image || ![0, 1, 2].includes(v)) continue
+        r.image = { ...r.image, cue: v }
+        if (by) r.by = { ...r.by, cueBy: by }
+        count[v]++
+        n++
+      }
+    writeLexicon(map)
+    console.log(`그림 단서 등급 ${n}개 넣음 (2: ${count[2]} · 1: ${count[1]} · 0: ${count[0]})${by ? ` (${by})` : ''}`)
+  },
+
   'import-freq'() {
     const map = readLexicon()
     const source = opt('source', '')
@@ -682,7 +702,7 @@ const commands = {
 if (!commands[cmd]) {
   console.log('명령: ' + Object.keys(commands).join(', ') + '  (자세한 쓰임은 data/lexicon/SCHEMA.md)')
   process.exitCode = 1
-} else if (['import-csv', 'import-content', 'import-scenes', 'import-etymology', 'import-etym-story', 'import-synonyms', 'import-tags', 'import-examples', 'add-examples', 'import-example-senses', 'import-freq', 'import-loans', 'import-study', 'set-images', 'publish-images'].includes(cmd)) {
+} else if (['import-csv', 'import-content', 'import-scenes', 'import-etymology', 'import-etym-story', 'import-synonyms', 'import-tags', 'import-examples', 'add-examples', 'import-example-senses', 'import-freq', 'import-cue', 'import-loans', 'import-study', 'set-images', 'publish-images'].includes(cmd)) {
   // 고치는 명령은 잠금을 잡고 (그림 실행기와 동시에 돌아도 서로 덮어쓰지 않게)
   withLock(() => commands[cmd]())
 } else {

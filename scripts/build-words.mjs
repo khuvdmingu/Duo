@@ -129,6 +129,8 @@ const words = [...seen.values()].map((w) => {
     imageStatus: x.image?.status ?? 'none',
     // 앱에 들어간 그림만 (public/img/words/…)
     img: x.image?.file && fs.existsSync(path.join(ROOT, 'public', x.image.file)) ? x.image.file : undefined,
+    // 그림 단서 등급 (12/11 그림으로 묻기): 그림이 앱에 들어간 단어만
+    cue: typeof x.image?.cue === 'number' && x.image?.file && fs.existsSync(path.join(ROOT, 'public', x.image.file)) ? x.image.cue : undefined,
     freq: typeof x.freq === 'number' ? x.freq : undefined,
     // 한국어 외래어 (12/9): 실력 모델 묶음·뜻 카드 뒷면·뜻 확인 보기에 쓴다
     loan: x.loan ?? undefined,

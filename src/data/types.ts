@@ -82,7 +82,12 @@ export interface Word {
    * scene    : 단어 뜻이 드러나는 장면 (구체어 위주)
    * mnemonic : 소리·모양 연상 그림 (자꾸 틀리는 단어용)
    */
-  image?: { src: string; kind: 'scene' | 'mnemonic' }
+  image?: {
+    src: string
+    kind: 'scene' | 'mnemonic'
+    /** 그림 단서 등급 (12/11): 한글 뜻 없이 그림만 보고 이 단어가 떠오르나. 2 = 거의 정해짐 · 1 = 실마리 · 0 = 비유일 뿐. 2 만 「그림으로 묻기」에 쓴다 (srs/picture.ts) */
+    cue?: number
+  }
   /** 두 컷 이야기 그림 [앞 컷, 뒤 컷] (public/img/story/…) — 있으면 image 대신 넘겨 보여 준다 */
   story?: string[]
   /** 연상 문장 (예: "abandon - 어! 밴(van)을 버리고 도망") */
@@ -150,6 +155,8 @@ export interface CardRow {
   openedBy?: 'miss'
   /** 12/10 결정 ⑩: 졸업시킨 때 (안정도를 33일로 올렸다). 재확인에서 틀리면 그 안정도를 버린다 */
   grad?: number
+  /** 12/11 그림으로 묻기: 그림 문제에서 한글 뜻을 잇달아 열어 본 횟수. 2번이면 이 카드는 다시 한글 뜻으로 낸다 (srs/picture.ts) */
+  picPeek?: number
 }
 
 export interface LogRow {
@@ -184,6 +191,8 @@ export interface LogRow {
   sess?: number
   /** 12/10 P1: 첫 답이라 「바로 앎」을 「알았음」으로 낮춰 넣었다 (rating 은 낮춘 값) */
   capped?: boolean
+  /** 12/11 그림으로 묻기: 1 = 그림만 보고 답함 · 2 = 「한글 뜻 보기」를 누르고 답함 (한글 뜻으로 낸 문제에는 없음) */
+  pic?: 1 | 2
 }
 
 /**
@@ -210,6 +219,8 @@ export interface Settings {
   clozeHint: 'det' | 'length' | 'none'
   /** 뜻 카드 복습을 어떻게 낼지: 카드(뜻 떠올리고 뒤집기) · 단어 채우기(DET 처럼 예문 빈칸에 쓰기) */
   reviewQuiz?: 'card' | 'fill'
+  /** 그림으로 묻기 (12/11, srs/picture.ts): 빈칸 문장 카드에서 그림이 또렷한 단어는 한글 뜻 대신 그림을 먼저 보여 준다. 기본 끔 */
+  pictureQuiz?: boolean
   /** 문제 모양 (12/9, srs/quizMode.ts): 자동 · 카드만 · 빈칸으로. 시작 창과 학습 중 칩에서 고른다. 없으면 reviewQuiz 를 따른다 */
   quizMode?: QuizMode
   /** 아는 단어 거르기 한 판 개수: auto = 내 거르기 속도로 5분쯤, 숫자 = 직접 정한 개수 */
@@ -245,6 +256,8 @@ export interface Settings {
   /** 배경음악: 시간대 자동(낮·밤) · 직접 고르기(pick, 12/8) · 끄기 (낮 곡·밤 곡은 예전 설정), 크기 0~1 */
   bgm?: 'auto' | 'pick' | 'day' | 'night' | 'off'
   bgmVolume?: number
+  /** 배경음악 크기 고정: 발음이 나와도 음악을 줄이지 않는다 (학습 화면·듣기 모드 둘 다, 12/11) */
+  bgmSteady?: boolean
   /** 배경음악을 끄기 전 방식 (켜고 끄기 단추로 다시 켤 때) · 마지막으로 켜고 끈 때 (위젯과 맞추기) */
   bgmPrev?: 'auto' | 'pick' | 'day' | 'night'
   bgmAt?: number
@@ -252,6 +265,8 @@ export interface Settings {
   bgmSkip?: string[]
   /** 직접 고르기에서 고른 곡 번호 (12/8, 시간대 자동의 bgmSkip 과 따로) */
   bgmPick?: string[]
+  /** 카드가 나올 때 발음 같이 듣기 (학습·아는 단어 거르기 윗줄 「발음」 단추, 기본 켬, 12/11) */
+  autoSpeak?: boolean
   /** 학습 화면 「소리 끄기」: 효과음·자동 발음 끔 */
   muted?: boolean
   /** 이어폰 없으면 소리 끄기 (12/9, 안드로이드): 시작할 때 이어폰이 없으면 끄고, 공부 중 빠지면 끄고 다시 끼면 켠다. 없으면 켬 */

@@ -56,6 +56,7 @@ public class ListenPlayerPlugin extends Plugin {
             pl.index = call.getInt("index", 0);
             JSONObject bgm = call.getObject("bgm", new JSObject());
             pl.bgmVol = (float) bgm.optDouble("volume", 0.3);
+            pl.bgmSteady = bgm.optBoolean("steady", false);
             JSONArray tracks = bgm.optJSONArray("tracks");
             if (tracks != null) {
                 java.util.List<String> ts = new java.util.ArrayList<>();

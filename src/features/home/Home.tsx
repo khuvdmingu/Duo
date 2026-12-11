@@ -49,8 +49,11 @@ import { db } from '@/db/db'
 import { AttendanceSheet, UpdatesSheet, checkAttendance, hasUnseenChanges, type Attendance } from './HomeSheets'
 import { nextReading, readingProgress } from '@/features/reading/ReadingScreen'
 import { READINGS, type Reading } from '@/data/readings'
+import { freshState, type ComposeState } from '@/features/compose/skill'
+import { composeMinutes } from '@/features/compose/round'
+import { DAILY_ROUNDS as COMPOSE_DAILY } from '@/features/compose/tuning'
 
-export type Screen = 'home' | 'study' | 'placement' | 'screening' | 'add' | 'settings' | 'stats' | 'words' | 'decisions' | 'rank' | 'listen' | 'reading' | 'guide' | 'confuse' | 'confuse-meaning' | 'translate' | 'dex' | 'lab' | 'mistakes' | 'mistakes-today'
+export type Screen = 'home' | 'study' | 'placement' | 'screening' | 'add' | 'settings' | 'stats' | 'words' | 'decisions' | 'rank' | 'listen' | 'reading' | 'guide' | 'confuse' | 'confuse-meaning' | 'translate' | 'dex' | 'lab' | 'mistakes' | 'mistakes-today' | 'compose'
 
 interface HomeData {
   s: Settings
@@ -84,6 +87,8 @@ interface HomeData {
   mine: number
   /** 최근 7일 틀린 단어 수 (오답노트 줄) */
   wrong7: number
+  /** 문장 만들기 (12/11): 오늘 한 판 수 · 지금 단 · 한 판 어림(분) */
+  compose: { today: number; lv: number; min: number }
   /** 밀린 복습 (복습일이 오늘 이전) */
   overdue: number
   /** 빠른 거르기로 한꺼번에 뺀 수준 중 확인 통과율이 낮은 것 */
@@ -189,7 +194,9 @@ export function Home({ go, onStudy, onQuick }: { go: (s: Screen) => void; onStud
       const dismissed = await getKV<Record<string, number>>('bulkWatchDismiss', {})
       const watch = (await bulkWatch()).filter((x) => x.checked >= (dismissed[x.level] ?? 0) + 8)
       const wrong7 = new Set((await db.logs.where('at').aboveOrEqual(Date.now() - 7 * 86_400_000).toArray()).filter((l) => !l.correct).map((l) => l.wordId)).size
-      setD({ s, goal, goalScreen, due, dueAll, held: dc.held, dueChecks: dc.checks, checkSec: await checkCardSec(), pace, forecast, newToday, newTarget: nt.value, tooMuch: nt.tooMuch, days, best, lastPlacement: placements.at(-1) ?? null, backupDays, picked, unscreened, mine, wrong7, overdue, slotFit, rank, reading, watch, sp, dex, labNudge })
+      const cs = { ...freshState(), ...(await getKV<Partial<ComposeState>>('composeState', {})) } as ComposeState
+      const compose = { today: cs.day?.d === dayKey() ? cs.day.n : 0, lv: cs.lv, min: composeMinutes(cs) }
+      setD({ s, goal, goalScreen, due, dueAll, held: dc.held, dueChecks: dc.checks, checkSec: await checkCardSec(), pace, forecast, newToday, newTarget: nt.value, tooMuch: nt.tooMuch, days, best, lastPlacement: placements.at(-1) ?? null, backupDays, picked, unscreened, mine, wrong7, compose, overdue, slotFit, rank, reading, watch, sp, dex, labNudge })
       // 하루 처음이면 출석 도장, 새 업데이트 소식이 있으면 종에 점
       void checkAttendance(days).then((a) => a && setAtt(a))
       void hasUnseenChanges().then(setUnseen)
@@ -639,6 +646,20 @@ export function Home({ go, onStudy, onQuick }: { go: (s: Screen) => void; onStud
           <QuickButton icon={<Emoji name="light-bulb" className="size-8" />} label="해석 연습" sub="문장 뜻 떠올리기" onClick={() => go('translate')} />
           <QuickButton icon={<Emoji name="brain" className="size-8" />} label="비슷한 뜻" sub="가까운 뜻 구분하기" onClick={() => go('confuse-meaning')} />
         </div>
+        {/* 문장 만들기 (12/11): 메뉴엔 늘 있고, 오늘 복습이 끝났고 오늘 한 판을 안 했으면 권하는 글로 (막지는 않음, 결정 ①) */}
+        <button
+          onClick={() => go('compose')}
+          className={cn('flex items-center gap-3 rounded-lg border bg-card px-4 py-3 text-left active:scale-[0.99]', d.due === 0 && d.compose.today < COMPOSE_DAILY && 'border-primary/50 bg-primary/5')}
+        >
+          <Emoji name="memo" className="size-8" />
+          <span className="flex flex-1 flex-col">
+            <span className="text-[15px] font-semibold">문장 만들기 · 약 {d.compose.min}분</span>
+            <span className="text-[13px] text-muted-foreground">
+              {d.due === 0 && d.compose.today < COMPOSE_DAILY ? '오늘 복습 끝! 배운 단어로 영어 문장을 만들어 봐요' : d.compose.today ? `오늘 ${d.compose.today}판 했어요` : '한글 뜻을 보고 영어 문장 만들기'}
+            </span>
+          </span>
+          <ChevronRight className="size-5 text-muted-foreground" />
+        </button>
         {/* 오답노트 (12/10): 최근 7일 틀린 단어 · 내 철자 실수 유형 · 채점 없이 다시 풀기 */}
         <button onClick={() => go('mistakes')} className="flex items-center gap-3 rounded-lg border bg-card px-4 py-3 text-left active:scale-[0.99]">
           <Emoji name="open-book" className="size-8" />

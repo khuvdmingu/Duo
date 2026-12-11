@@ -22,6 +22,7 @@ import { Confetti } from '@/components/Confetti'
 import { comboLine, newWordsLine } from '@/data/quotes'
 import { isMuted, setMuted, sfx } from '@/lib/sfx'
 import { getKV, setKV } from '@/db/db'
+import { AutoSpeakMenuItem } from '@/components/AutoSpeak'
 import { KiwiStage } from '@/components/KiwiStage'
 import { StudyBuddy, type BuddyPos, type BuddyReact, type BuddyShow } from '@/components/StudyBuddy'
 import { computeRank, type Rank } from '@/srs/rank'
@@ -32,6 +33,7 @@ import { CardPause, IntroCard, ListeningCard, MeaningCard, SpellChoiceCard, Spel
 import { WordDetail, exampleKey, hasQuizSentence, quizExampleAt, quizExampleKey } from './WordDetail'
 import { fitWord } from '@/lib/fitWord'
 import { labOn } from '@/fun/lab'
+import { pictureCue } from '@/srs/picture'
 import { QUIZ_MODES, heldBy, quizModeOf, saveQuizMode } from '@/srs/quizMode'
 import { headsetOn } from '@/native/audioPack'
 import type { QuizMode } from '@/data/types'
@@ -101,6 +103,7 @@ export function Study({ onExit, onDecisions, onMistakes, newCount, quick }: { on
   const [hint, setHint] = useState<Settings['clozeHint']>('det')
   // 문제 모양 (12/9): 자동 · 카드만 · 빈칸으로. 위 칩으로 학습 중에도 바꾼다
   const [quiz, setQuiz] = useState<QuizMode>('auto')
+  const [pictureQuiz, setPictureQuiz] = useState(false)
   const [quizOpen, setQuizOpen] = useState(false)
   const [done, setDone] = useState<Summary | null>(null)
   const [undo, setUndo] = useState<UndoEntry | null>(null)
@@ -291,6 +294,7 @@ export function Study({ onExit, onDecisions, onMistakes, newCount, quick }: { on
       setSpellDiff(s.showSpellDiff !== false)
       setHint(s.clozeHint ?? 'det')
       setQuiz(quizModeOf(s))
+      setPictureQuiz(!!s.pictureQuiz)
       void learnerModel(s).then((m) => (fatigueAt.current = m.fatigueAt))
       setBuddyPos(s.buddyPos ?? 'top')
       setBuddyShow(s.buddyShow ?? 'always')
@@ -487,7 +491,7 @@ export function Study({ onExit, onDecisions, onMistakes, newCount, quick }: { on
     const snap = await takeSnapshot(item.card.wordId)
     remember(snap)
     const prevCombo = combo.current
-    const out = await applyReview(item.card, r.grade, r.correct, r.ms, new Date(), r.confidence, r.hinted, meaningOk ? undefined : r.typed, { fmt: r.fmt, ex: r.ex, sess: sessId.current })
+    const out = await applyReview(item.card, r.grade, r.correct, r.ms, new Date(), r.confidence, r.hinted, meaningOk ? undefined : r.typed, { fmt: r.fmt, ex: r.ex, sess: sessId.current, ...(r.pic ? { pic: r.pic } : {}) })
     if (meaningOk) await missSpelling(item.card.wordId, answer.typed, new Date(), { fmt: 'split', ex: r.ex, sess: sessId.current })
     reward(r.correct)
     const daysNow = await recordAnswer(r.correct)
@@ -594,7 +598,7 @@ export function Study({ onExit, onDecisions, onMistakes, newCount, quick }: { on
     }
     return (
       <div className="flex min-h-full flex-col">
-        <div className="flex flex-1 flex-col items-center justify-center gap-4 px-8 text-center">
+        <div className="pt-top flex flex-1 flex-col items-center justify-center gap-4 px-8 text-center">
           <KiwiStage count={1} mood={quick ? 'sidenap' : 'sunbathe'} pool="doze" height={104} className="max-w-60" />
           <h2 className="text-xl font-bold">{heldQ.length ? '지금 풀 카드는 다 했어요' : quick ? '복습할 카드가 아직 없어요' : '오늘 카드는 모두 퇴근했어요'}</h2>
           <p className="text-[15px] leading-relaxed text-muted-foreground">
@@ -657,6 +661,8 @@ export function Study({ onExit, onDecisions, onMistakes, newCount, quick }: { on
                         <span className="text-[12px] leading-4 text-muted-foreground">{m.desc}</span>
                       </button>
                     ))}
+                    {/* 카드 나올 때 발음 듣기 (12/11): 윗줄은 가운데 친구와 겹쳐서 이 메뉴 안에 */}
+                    <AutoSpeakMenuItem />
                   </div>
                 </>
               )}
@@ -725,7 +731,7 @@ export function Study({ onExit, onDecisions, onMistakes, newCount, quick }: { on
           </div>
         ))}
       {!stage && !feedback && current?.kind === 'review' && !labOn('bet') && <ReviewTally card={current.card} practice={current.practice} />}
-      {!stage && !feedback && current?.kind === 'review' && !labOn('bet') && <CardPause.Provider value={askExit || quizOpen}><ReviewCard item={current} rate={rate} mode={mode} hint={hint} quiz={quiz} strictEasy={strictEasy} onDone={(r) => onAnswer(current, r)} /></CardPause.Provider>}
+      {!stage && !feedback && current?.kind === 'review' && !labOn('bet') && <CardPause.Provider value={askExit || quizOpen}><ReviewCard item={current} rate={rate} mode={mode} hint={hint} quiz={quiz} strictEasy={strictEasy} pictureQuiz={pictureQuiz} onDone={(r) => onAnswer(current, r)} /></CardPause.Provider>}
       {/* 실험실 「확신 걸기」: 카드를 건드리기 전에만 걸 수 있다 (누르거나 쓰기 시작하면 잠금) */}
       {!stage && !feedback && current?.kind === 'review' && labOn('bet') && (
         <>
@@ -734,7 +740,7 @@ export function Study({ onExit, onDecisions, onMistakes, newCount, quick }: { on
             <BetChip on={betId === current.card.id} locked={lockedId === current.card.id} onToggle={() => setBetId(betId === current.card.id ? null : current.card.id)} />
           </div>
           <div className="flex flex-1 flex-col" onPointerDownCapture={() => setLockedId(current.card.id)} onKeyDownCapture={() => setLockedId(current.card.id)}>
-            <CardPause.Provider value={askExit || quizOpen}><ReviewCard item={current} rate={rate} mode={mode} hint={hint} quiz={quiz} strictEasy={strictEasy} onDone={(r) => onAnswer(current, r)} /></CardPause.Provider>
+            <CardPause.Provider value={askExit || quizOpen}><ReviewCard item={current} rate={rate} mode={mode} hint={hint} quiz={quiz} strictEasy={strictEasy} pictureQuiz={pictureQuiz} onDone={(r) => onAnswer(current, r)} /></CardPause.Provider>
           </div>
         </>
       )}
@@ -768,7 +774,7 @@ export function Study({ onExit, onDecisions, onMistakes, newCount, quick }: { on
 function StageView({ stage, onStart }: { stage: Stage; onStart: () => void }) {
   return (
     <div className="flex flex-1 flex-col">
-      <div className="flex flex-1 flex-col items-center justify-center gap-4 px-8 text-center">
+      <div className="pt-top flex flex-1 flex-col items-center justify-center gap-4 px-8 text-center">
         <Emoji name={stage.emoji} className="size-24 animate-[pop_600ms_ease-out]" />
         <h2 className="text-2xl font-bold">{stage.title}</h2>
         <p className="text-[15px] leading-relaxed text-muted-foreground">{lines(stage.sub)}</p>
@@ -869,7 +875,9 @@ function ReviewTally({ card, practice = false }: { card: CardRow; practice?: boo
   )
 }
 
-function ReviewCard({ item, rate, mode, hint, quiz, strictEasy = false, onDone }: { item: Extract<QueueItem, { kind: 'review' }>; rate: number; mode: Settings['inputStyle']; hint: Settings['clozeHint']; quiz: QuizMode; strictEasy?: boolean; onDone: (r: CardResult) => void }) {
+function ReviewCard({ item, rate, mode, hint, quiz, strictEasy = false, pictureQuiz = false, onDone }: { item: Extract<QueueItem, { kind: 'review' }>; rate: number; mode: Settings['inputStyle']; hint: Settings['clozeHint']; quiz: QuizMode; strictEasy?: boolean; pictureQuiz?: boolean; onDone: (r: CardResult) => void }) {
+  // 그림으로 묻기 (12/11): 그림이 또렷한 단어의 빈칸 문장 카드만 (srs/picture.ts)
+  const picture = pictureCue(item.word, item.card, { pictureQuiz })
   // 「바로 앎」을 조일 때 뜻 카드 채점에 넘기는 것 (첫 두 번은 빨라도 Good)
   const strict = strictEasy ? { reps: item.card.fsrs.reps } : undefined
   const key = `${item.card.id}-${item.card.fsrs.reps}`
@@ -884,8 +892,8 @@ function ReviewCard({ item, rate, mode, hint, quiz, strictEasy = false, onDone }
     case 'spelling':
       // 철자 카드 첫 단계는 맞는 철자 고르기, 한 번 맞힐 때까지 (처음 틀리면 기억이 1일 아래로 남는다), 그다음부터 직접 쓰기
       if (item.card.fsrs.reps === 0 || (item.card.fsrs.lapses === 0 && item.card.fsrs.stability < 1))
-        return <SpellChoiceCard key={key} word={item.word} onDone={(r) => onDone({ ...r, fmt: 'choice', ex: quizExampleKey(item.word, ex) })} exampleIndex={ex} hint={hint} />
-      return <SpellingCard key={key} word={item.word} onDone={(r) => onDone({ ...r, fmt: 'type', ex: quizExampleKey(item.word, ex) })} exampleIndex={ex} hint={hint} />
+        return <SpellChoiceCard key={key} word={item.word} onDone={(r) => onDone({ ...r, fmt: 'choice', ex: quizExampleKey(item.word, ex) })} exampleIndex={ex} hint={hint} picture={picture} />
+      return <SpellingCard key={key} word={item.word} onDone={(r) => onDone({ ...r, fmt: 'type', ex: quizExampleKey(item.word, ex) })} exampleIndex={ex} hint={hint} picture={picture} />
     case 'listening':
       return <ListeningCard key={key} word={item.word} rate={rate} onDone={(r) => onDone({ ...r, fmt: 'listen' })} />
     case 'sense':
@@ -1025,7 +1033,7 @@ function Done({ s, onExit, onDecisions, onMistakes }: { s: Summary; onExit: () =
   return (
     <div className="flex min-h-full flex-col">
       <Confetti burst={s.rank.before && s.rank.after.tier.from > s.rank.before.tier.from ? 180 : 110} />
-      <div className="flex flex-1 flex-col items-center justify-center gap-6 px-6 text-center">
+      <div className="pt-top flex flex-1 flex-col items-center justify-center gap-6 px-6 pb-6 text-center">
         <div className="flex size-32 animate-[pop_600ms_ease-out] items-center justify-center rounded-full bg-warning/12">
           <Emoji name="fire" className="size-24" />
         </div>

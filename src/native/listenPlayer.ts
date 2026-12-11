@@ -36,7 +36,7 @@ export interface PlayerState {
 }
 
 interface ListenPlayerPlugin {
-  start(o: { session: string; items: ListenItem[]; index: number; bgm: { volume: number; tracks: string[] } }): Promise<PlayerState>
+  start(o: { session: string; items: ListenItem[]; index: number; bgm: { volume: number; tracks: string[]; steady?: boolean } }): Promise<PlayerState>
   pause(): Promise<void>
   resume(): Promise<void>
   seek(o: { index: number }): Promise<void>

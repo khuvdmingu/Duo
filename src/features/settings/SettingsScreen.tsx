@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useRef, useState } from 'react'
-import { Bell, Download, Headphones, Info, Trophy, CalendarCheck, CalendarDays, ListMusic, ChevronRight, CloudSun, Smile, FastForward, Flag, Gauge, Globe, GraduationCap, Hand, Layers, Lightbulb, Mic, Music, PenLine, Percent, Repeat, RotateCcw, ShieldCheck, Sparkles, SpellCheck, Target, Vibrate, Volume2, VolumeX, type LucideIcon } from 'lucide-react'
+import { Bell, Download, Headphones, Image as ImageIcon, Info, Trophy, CalendarCheck, CalendarDays, ListMusic, ChevronRight, CloudSun, Smile, FastForward, Flag, Gauge, Globe, GraduationCap, Hand, Layers, Lightbulb, Mic, Music, PenLine, Percent, Repeat, RotateCcw, ShieldCheck, Sparkles, SpellCheck, Target, Vibrate, Volume2, VolumeX, type LucideIcon } from 'lucide-react'
 import { lines } from '@/components/Lines'
 import { Emoji } from '@/components/Emoji'
 import { Button } from '@/components/ui/button'
@@ -310,6 +310,7 @@ export function SettingsScreen({ onExit, onGuide, start }: { onExit: () => void;
             ))}
           </div>
         </Field>
+        <Toggle icon={ImageIcon} label="그림으로 묻기" hint="빈칸 문장 카드에서 한글 뜻 대신 그림을 먼저 보여 줘요. 그림만 보고 떠올릴 수 있는 단어에만 나오고, 「한글 뜻 보기」를 누르면 뜻이 나와요. 뜻을 두 번 잇달아 열어 본 단어는 다시 한글 뜻으로 나와요. 카드 수와 복습 날짜는 그대로예요." on={!!s.pictureQuiz} onChange={(v) => update({ pictureQuiz: v })} />
         <Toggle icon={SpellCheck} label="틀린 철자 보기" hint="빈칸 문장·듣고 쓰기에서 틀리면 내가 쓴 단어에서 정답과 다른 글자를 표시해요. 예: understadd – 정답과 1글자 달라요" on={s.showSpellDiff !== false} onChange={(v) => update({ showSpellDiff: v })} />
         </>)}
         {sec === 'voice' && (<>
@@ -369,7 +370,7 @@ export function SettingsScreen({ onExit, onGuide, start }: { onExit: () => void;
         </>)}
         {sec === 'music' && (<>
         <Group title="배경음악">
-          <Field icon={Music} label="틀기 방식" hint="공부할 때 잔잔한 곡을 틀어요(키위 게임용으로 만든 곡). 발음이 나올 땐 소리를 줄이고, 앱을 내리면 멈춰요. 「소리 끄기」를 누르면 같이 꺼져요.">
+          <Field icon={Music} label="틀기 방식" hint="공부할 때 잔잔한 곡을 틀어요(키위 게임용으로 만든 곡). 발음이 나올 땐 소리를 잠깐 줄이고(아래 「음악 크기 고정」을 켜면 안 줄여요), 앱을 내리면 멈춰요. 「소리 끄기」를 누르면 같이 꺼져요.">
             {/* 12/8: 시간대 자동 · 직접 고르기 · 끄기 (예전 「낮 곡」「밤 곡」 설정은 시간대 자동 칸에 불이 들어온다) */}
             <div className="grid grid-cols-3 gap-2">
               {(
@@ -425,6 +426,16 @@ export function SettingsScreen({ onExit, onGuide, start }: { onExit: () => void;
               aria-label="배경음악 크기"
             />
           </Field>
+          <Toggle
+            icon={Volume2}
+            label="음악 크기 고정"
+            hint="켜면 발음이 나올 때도 음악을 줄이지 않고 늘 같은 크기로 틀어요. 끄면 발음이 나오는 동안만 잠깐 작아졌다가 다시 커져요. 듣기 모드도 같이 바뀌어요."
+            on={!!s.bgmSteady}
+            onChange={(v) => {
+              update({ bgmSteady: v })
+              bgmConfigure({ steady: v })
+            }}
+          />
           <Field icon={ListMusic} label="내 음악 · 곡 고르기" hint="폰에 있는 음악 파일이나 zip 을 넣고, 곡 목록에서 틀 곡을 골라요.">
             <BgmNow />
             <BgmPicker
@@ -638,9 +649,9 @@ function SettingsMenu({ s, onOpen }: { s: Settings; onOpen: (x: Sec) => void }) 
   const line: Record<Sec, string> = {
     goal: `시험 ${s.examDate.replaceAll('-', '.')} · 목표 ${s.targetScore}점 · ${s.goalLevels.join('·')}`,
     daily: `새 단어 ${s.dailyNewMode === 'auto' ? '자동' : `${s.dailyNew}개`} · ${REVIEW[s.reviewMode ?? 'normal']}${s.reminderOn ? ` · 알림 ${s.reminderTime}` : ''}`,
-    quiz: `${INPUT[s.inputStyle]} · 문제 ${QUIZ_MODES.find((m) => m.key === quizModeOf(s))?.label} · 빈칸 힌트 ${HINT[s.clozeHint ?? 'det']}`,
+    quiz: `${INPUT[s.inputStyle]} · 문제 ${QUIZ_MODES.find((m) => m.key === quizModeOf(s))?.label} · 빈칸 힌트 ${HINT[s.clozeHint ?? 'det']}${s.pictureQuiz ? ' · 그림으로 묻기' : ''}`,
     voice: `${s.naturalVoice === false ? '폰 음성' : `AI ${VOICE[s.voiceGender ?? 'mix']} 목소리`} · ${s.speechRate.toFixed(1)}배`,
-    music: `배경음악 ${(s.bgm ?? 'auto') === 'off' ? '끔' : s.bgm === 'pick' ? '고른 곡' : '시간대 자동'}${mine ? ` · 내 음악 ${mine}곡` : ''} · 진동 ${s.haptics !== false ? '켬' : '끔'}`,
+    music: `배경음악 ${(s.bgm ?? 'auto') === 'off' ? '끔' : s.bgm === 'pick' ? '고른 곡' : '시간대 자동'}${mine ? ` · 내 음악 ${mine}곡` : ''}${s.bgmSteady ? ' · 크기 고정' : ''} · 진동 ${s.haptics !== false ? '켬' : '끔'}`,
     home: [...party.map((p) => `${CHARACTER_NAME[p.kind]} ${p.n}`), WEATHER[s.weatherMode ?? 'live']].join(' · '),
     lab: (() => {
       const on = LAB_ITEMS.filter((x) => s.lab?.[x.key])

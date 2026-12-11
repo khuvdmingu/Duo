@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useRef, useState } from 'react'
+import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
 import { Eye, HelpCircle, Lightbulb, Volume2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -10,7 +10,7 @@ import { SLIDER_ZONES, acceptTyped, gradeSelf, gradeSlider, gradeTyped, normaliz
 import { Rating } from 'ts-fsrs'
 import type { Grade } from '@/srs/scheduler'
 import { speaker } from '@/speech/tts'
-import { isMuted } from '@/lib/sfx'
+import { autoSpeakOn, isMuted } from '@/lib/sfx'
 import { Meaning, PosTag, Sentence, SpeakButton, WordDetail, exampleAt, quizExampleAt } from './WordDetail'
 import { fitWord } from '@/lib/fitWord'
 import { db } from '@/db/db'
@@ -35,6 +35,8 @@ export interface CardResult {
   /** 답 기록용 (12/9 D6): 낸 꼴 · 보여 준 예문 (Study 의 ReviewCard 가 채운다) */
   fmt?: LogFormat
   ex?: string
+  /** 그림으로 묻기 (12/11): 1 = 그림만 보고 답 · 2 = 한글 뜻을 열어 보고 답 */
+  pic?: 1 | 2
 }
 
 /* ---------- 새 단어 소개 ---------- */
@@ -56,7 +58,7 @@ export function IntroCard({
   const [step, setStep] = useState<'guess' | 'check' | 'study'>('guess')
   useEffect(() => {
     setStep('guess')
-    if (!isMuted()) void speaker.speak(word.lemma, rate)
+    if (autoSpeakOn()) void speaker.speak(word.lemma, rate)
   }, [word.id]) // eslint-disable-line react-hooks/exhaustive-deps
   const tag = <span className="text-sm font-semibold text-primary">새 단어{word.level ? ` · ${word.level}` : ''}</span>
 
@@ -133,7 +135,9 @@ export function MeaningCard({ word, rate, mode, onDone, exampleIndex = 0, sense,
   useEffect(() => {
     start.current = performance.now()
     setRevealedMs(null)
-  }, [word.id])
+    // 카드 글자와 발음을 같이 (윗줄 「발음」, 12/11)
+    if (autoSpeakOn()) void speaker.speak(word.lemma, rate)
+  }, [word.id]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const reveal = () => revealedMs === null && setRevealedMs(performance.now() - start.current)
   const grade = (a: SelfAnswer) => {
@@ -301,7 +305,57 @@ const SPELL_LIMIT = 20_000
  * - 힌트: det = 앞 글자 절반을 보여 주고 나머지만 쓰기 · length = 글자 수만 · none = 길이도 숨김 (설정)
  * - 「힌트」 버튼: 누를 때마다 한 글자씩 더 보여 준다 (말해보카 문맥 힌트). 쓰면 맞혀도 「겨우」로 채점
  */
-export function SpellingCard({ word, onDone, exampleIndex = 0, hint = 'det' }: { word: Word; onDone: (r: CardResult) => void; exampleIndex?: number; hint?: 'det' | 'length' | 'none' }) {
+/*
+ * 그림으로 묻기 (12/11, srs/picture.ts): 빈칸 문장 카드의 한글 뜻 자리에 그림을 먼저 보여 준다.
+ * 「한글 뜻 보기」를 누르면 그림 아래에 뜻이 나온다 (그림이 모호할 때). 그림을 못 불러오면 바로 한글 뜻으로.
+ * pic: 1 = 그림만 보고 답 · 2 = 뜻을 열어 봄 · 없음 = 그림 문제가 아님
+ */
+function usePictureCue(word: Word, picture: boolean) {
+  const on = picture && !!word.image?.src
+  const [peeked, setPeeked] = useState(false)
+  const [broken, setBroken] = useState(false)
+  useEffect(() => {
+    setPeeked(false)
+    setBroken(false)
+  }, [word.id])
+  const active = on && !broken
+  return { active, peeked, peek: () => setPeeked(true), fail: () => setBroken(true), pic: active ? ((peeked ? 2 : 1) as 1 | 2) : undefined }
+}
+
+/** 자판이 올라와도 입력 칸이 아래 단추 줄(action-bar)에 가리지 않게: 자판이 다 올라온 뒤 칸을 단추 줄 위로 (scroll-mb-36, 12/11) */
+function keepAboveBar(e: React.FocusEvent<HTMLInputElement>) {
+  const el = e.currentTarget
+  const go = () => el.scrollIntoView({ block: 'nearest' })
+  setTimeout(go, 350)
+  window.visualViewport?.addEventListener('resize', go, { once: true })
+}
+
+function PictureCue({ word, cue, children }: { word: Word; cue: ReturnType<typeof usePictureCue>; children: ReactNode }) {
+  if (!cue.active) return <>{children}</>
+  return (
+    <div className="flex flex-col gap-3">
+      <div className="flex items-end gap-3">
+        <img
+          src={import.meta.env.BASE_URL + word.image!.src}
+          alt=""
+          onError={cue.fail}
+          // 12/11 통합 확인: h-32 면 자판이 올라온 폰에서 입력 칸이 아래 단추 줄에 가려 h-24, 화면이 줄면 더 작게
+          className="h-24 max-h-[16dvh] w-auto max-w-[62%] rounded-lg border object-cover"
+          draggable={false}
+        />
+        {!cue.peeked && (
+          <Button type="button" variant="outline" size="sm" onClick={cue.peek}>
+            한글 뜻 보기
+          </Button>
+        )}
+      </div>
+      {cue.peeked && children}
+    </div>
+  )
+}
+
+export function SpellingCard({ word, onDone, exampleIndex = 0, hint = 'det', picture = false }: { word: Word; onDone: (r: CardResult) => void; exampleIndex?: number; hint?: 'det' | 'length' | 'none'; picture?: boolean }) {
+  const cue = usePictureCue(word, picture)
   const t = targetOf(quizExampleAt(word, exampleIndex)?.en, word.lemma)
   const base = hint === 'det' ? Math.max(1, Math.min(t.target.length - 1, Math.floor(t.target.length / 2))) : 0
   const [extra, setExtra] = useState(0)
@@ -315,7 +369,7 @@ export function SpellingCard({ word, onDone, exampleIndex = 0, hint = 'det' }: {
   // 힌트를 썼으면 맞혀도 「겨우」까지만
   const finish = (r: CardResult) => {
     const full = r.typed && !normalize(r.typed).startsWith(normalize(prefix)) ? prefix + r.typed : r.typed
-    const withTyped = { ...r, typed: full }
+    const withTyped = { ...r, typed: full, ...(cue.pic ? { pic: cue.pic } : {}) }
     onDone(extra ? { ...withTyped, hinted: true, grade: r.correct && r.grade > Rating.Hard ? Rating.Hard : r.grade } : withTyped)
   }
   const canHint = shown < t.target.length - 1
@@ -338,7 +392,9 @@ export function SpellingCard({ word, onDone, exampleIndex = 0, hint = 'det' }: {
           {extra > 0 && <b className="text-warning"> · 힌트 {extra}글자</b>}
         </span>
         <TimerBar total={SPELL_LIMIT} left={left} />
-        <Meaning word={word} className="text-lg" showMore={false} />
+        <PictureCue word={word} cue={cue}>
+          <Meaning word={word} className="text-lg" showMore={false} />
+        </PictureCue>
         <p className="font-word text-xl leading-loose">
           {t.before}
           <span className="font-bold">{prefix}</span>
@@ -361,7 +417,8 @@ export function SpellingCard({ word, onDone, exampleIndex = 0, hint = 'det' }: {
           spellCheck={false}
           value={typed}
           onChange={(e) => setTyped(e.target.value)}
-          className="font-word text-xl"
+          onFocus={keepAboveBar}
+          className="font-word scroll-mb-36 text-xl"
           placeholder={shown ? `${prefix}…` : '단어 전체'}
         />
       </div>
@@ -396,7 +453,8 @@ export function SpellingCard({ word, onDone, exampleIndex = 0, hint = 'det' }: {
  * 그럴듯한 틀린 철자 3개 사이에서 맞는 철자를 고르게 한다 (알아보기 → 쓰기 순서).
  * 맞혀도 「겨우」로 채점해 곧 쓰기 카드로 다시 나오게 한다. 틀린 보기가 모자라면 쓰기 카드로.
  */
-export function SpellChoiceCard({ word, onDone, exampleIndex = 0, hint }: { word: Word; onDone: (r: CardResult) => void; exampleIndex?: number; hint?: 'det' | 'length' | 'none' }) {
+export function SpellChoiceCard({ word, onDone, exampleIndex = 0, hint, picture = false }: { word: Word; onDone: (r: CardResult) => void; exampleIndex?: number; hint?: 'det' | 'length' | 'none'; picture?: boolean }) {
+  const cue = usePictureCue(word, picture)
   const t = targetOf(quizExampleAt(word, exampleIndex)?.en, word.lemma)
   const [options, setOptions] = useState<string[] | null>(null)
   const [picked, setPicked] = useState<string | null>(null)
@@ -422,7 +480,7 @@ export function SpellChoiceCard({ word, onDone, exampleIndex = 0, hint }: { word
     }
   }, [word.id, exampleIndex]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  if (options && options.length < 3) return <SpellingCard word={word} onDone={onDone} exampleIndex={exampleIndex} hint={hint} />
+  if (options && options.length < 3) return <SpellingCard word={word} onDone={onDone} exampleIndex={exampleIndex} hint={hint} picture={picture} />
 
   const choose = (o: string) => {
     if (picked) return
@@ -430,7 +488,7 @@ export function SpellChoiceCard({ word, onDone, exampleIndex = 0, hint }: { word
     const ok = o === t.target
     navigator.vibrate?.(ok ? 12 : [20, 40, 20])
     const ms = performance.now() - start.current
-    setTimeout(() => onDone({ grade: ok ? Rating.Hard : Rating.Again, correct: ok, ms, answer: t.target, typed: ok ? undefined : o }), 350)
+    setTimeout(() => onDone({ grade: ok ? Rating.Hard : Rating.Again, correct: ok, ms, answer: t.target, typed: ok ? undefined : o, ...(cue.pic ? { pic: cue.pic } : {}) }), 350)
   }
 
   return (
@@ -439,7 +497,9 @@ export function SpellChoiceCard({ word, onDone, exampleIndex = 0, hint }: { word
         <span className="text-sm text-muted-foreground">
           빈칸에 맞는 철자를 고르세요 <b className="text-primary">· 철자 첫 연습</b>
         </span>
-        <Meaning word={word} className="text-lg" showMore={false} senseEdit={false} />
+        <PictureCue word={word} cue={cue}>
+          <Meaning word={word} className="text-lg" showMore={false} senseEdit={false} />
+        </PictureCue>
         <p className="font-word text-xl leading-loose">
           {t.before}
           <span className={cn('inline-block min-w-16 border-b-2 border-primary px-1 font-bold', picked && (picked === t.target ? 'text-success' : 'text-danger'))}>{picked ?? '\u00a0'}</span>
@@ -521,7 +581,8 @@ export function ListeningCard({ word, rate, onDone }: { word: Word; rate: number
           spellCheck={false}
           value={typed}
           onChange={(e) => setTyped(e.target.value)}
-          className="font-word text-xl"
+          onFocus={keepAboveBar}
+          className="font-word scroll-mb-36 text-xl"
         />
       </div>
       <div className="action-bar flex gap-2">

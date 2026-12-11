@@ -1,0 +1,397 @@
+import { db, getKV, setKV } from '@/db/db'
+import type { CardRow, Level, Word } from '@/data/types'
+import { dayKey } from '@/srs/streak'
+import { recallAt, reviveCard, schedulerFor } from '@/srs/scheduler'
+import { getSettings } from '@/srs/session'
+import { knowProb, learnerModel } from '@/srs/model'
+import { RECENT_KEY as TRANSLATE_RECENT_KEY, RECENT_MAX as TRANSLATE_RECENT_MAX, sentenceKey } from '@/features/translate/round'
+import { buildLexicon, tokenize, type GP, type Lexicon } from './tokens'
+import { makeItem, type Item, type Lv, type Need, type Rng, type Src } from './items'
+import type { Diff, Res } from './grade'
+import {
+  dueBoxes, finishRound, freshState, pushOutcome, roundMinutes, sampleNeed, updateBox, updateGp, type ComposeState,
+} from './skill'
+import * as T from './tuning'
+
+/*
+ * 문장 만들기 한 판 고르기와 저장 (12/11, 문서 7장·9장).
+ * - selectRound 는 DB 를 읽지 않는 순수 함수 (시험은 여기에): 후보 → 점수 → 한 판 8문항
+ * - buildComposeRound 가 DB 에서 재료를 모아 넘기고, recordAnswer·finishComposeRound 가 KV 두 칸에 쓴다
+ * - 카드·답 기록(db.logs)·복습 날짜는 읽기만 한다 (1단계 약속, 문서 8.1)
+ */
+
+export const STATE_KEY = 'composeState'
+export const LOG_KEY = 'composeLog'
+
+/** KV 'composeLog' 한 줄 = 문항 하나 (문서 9장) */
+export interface ComposeLogRow {
+  at: number
+  d: string
+  key: string
+  lv: number
+  res: Res | 'self'
+  ms: number
+  stake: GP[]
+  /** 차이: [지점, 갈래 키] — 무른 차이는 셋째 칸 0 (문서 9장에 더함: 통계가 굳은 차이만 틀림으로 센다) */
+  diffs?: ([GP, string] | [GP, string, 0])[]
+  hint?: true
+  retry?: true
+  typed?: string
+}
+
+export type ItemKind = 'new' | 'retry' | 'again'
+export interface RoundItem extends Item {
+  /** new = 처음 · retry = 상자에서 다시 · again = 그 판 끝에 바로 한 번 더 */
+  kind: ItemKind
+}
+
+export interface LearnedInfo {
+  w: Word
+  /** 목표 단어를 지금 꺼내기 좋은가 (0~1, 문서 7.3 dueFit) */
+  fit: number
+}
+
+export interface SelectInput {
+  learned: LearnedInfo[]
+  lex: Lexicon
+  /** 이 단어를 알 확률 (배운 단어는 1) */
+  know: (id: string) => number
+  state: ComposeState
+  need: Need
+  lv: Lv
+  /** 해석 연습에서 최근에 본 문장 (L4·L5 에서 뺀다) */
+  translateRecent: Set<string>
+  goalLevels: Level[]
+  today: string
+  rng: Rng
+}
+
+export interface ComposeRound {
+  items: RoundItem[]
+  lv: Lv
+  /** 이번 판이 겨누는 곳 (시작 창 한 줄) */
+  focus?: GP
+}
+
+interface Cand {
+  src: Src
+  w: Word
+  len: number
+  unknown: number
+  learnedIn: number
+}
+
+/** 단어 하나의 문장 후보 (해석 있고 [대괄호] 있는 예문 · 연어). Word.quiz 는 쓰지 않는다 */
+export function candidatesOf(w: Word, lex: Lexicon, learnedIds: Set<string>, know: (id: string) => number, colloc: boolean): Cand[] {
+  const list = colloc ? (w.collocations ?? []).map((c) => ({ en: c.en, ko: c.ko })) : w.examples.filter((e) => e.ko && /\[[^\]]+\]/.test(e.en))
+  return list.map((e) => {
+    const toks = tokenize(e.en, lex, w.id)
+    let unknown = 0
+    const others = new Set<string>()
+    for (const t of toks) {
+      if (t.target || t.cls || /^\d/.test(t.k) || /^[A-Z]/.test(t.t)) continue
+      const es = lex.forms.get(t.k) ?? (t.w ? [{ id: t.w }] : [])
+      const learnedHit = es.find((x) => learnedIds.has(x.id))
+      if (learnedHit) {
+        if (learnedHit.id !== w.id) others.add(learnedHit.id)
+        continue
+      }
+      if (!es.length || es.every((x) => know(x.id) < T.KNOW_MIN)) unknown++
+    }
+    const src: Src = { key: sentenceKey(w.id, e.en), wordId: w.id, en: e.en, ko: e.ko! }
+    if (colloc) src.colloc = true
+    return { src, w, len: toks.length, unknown, learnedIn: others.size }
+  })
+}
+
+function scoreItem(it: Item, c: Cand, fit: number, need: Need, goalLevels: Level[], rng: Rng): number {
+  const stake = it.stake.length ? it.stake : (['order'] as GP[])
+  const ns = stake.map((g) => need[g] ?? 1 / 3)
+  const needMax = Math.max(...ns)
+  const needMean = ns.reduce((a, b) => a + b, 0) / ns.length
+  return (
+    T.W_NEED_MAX * needMax +
+    T.W_NEED_MEAN * needMean +
+    T.W_DUE_FIT * fit +
+    T.W_LEARNED_IN * Math.min(c.learnedIn, 3) / 3 +
+    T.W_GOAL_WORD * (c.w.level && goalLevels.includes(c.w.level) ? 1 : 0) -
+    T.W_UNKNOWN * c.unknown +
+    rng() * T.W_JITTER
+  )
+}
+
+/** 이 문항이 가장 세게 겨누는 지점 (어순은 다른 지점이 없을 때만) */
+export function primaryGp(it: Item, need: Need): GP {
+  const xs = it.stake.filter((g) => g !== 'order' && g !== 'word' && g !== 'spell')
+  if (!xs.length) return it.stake.includes('word') ? 'word' : 'order'
+  return xs.reduce((a, b) => ((need[b] ?? 0) > (need[a] ?? 0) ? b : a))
+}
+
+/** 같은 지점을 겨눈 문항이 붙지 않게 섞는다 (욕심쟁이: 앞 문항과 다른 지점 중 맨 앞 것) */
+function spread(items: RoundItem[], need: Need): RoundItem[] {
+  const left = [...items]
+  const out: RoundItem[] = []
+  while (left.length) {
+    const prev = out.at(-1)
+    const i = prev ? left.findIndex((x) => primaryGp(x, need) !== primaryGp(prev, need)) : 0
+    out.push(...left.splice(i < 0 ? 0 : i, 1))
+  }
+  return out
+}
+
+/** 한 판 고르기 (순수 함수). 배운 단어가 30개 밑이면 빈 판 */
+export function selectRound(inp: SelectInput): ComposeRound {
+  const { learned, lex, know, state, need, lv, goalLevels, rng } = inp
+  if (learned.length < T.MIN_LEARNED) return { items: [], lv }
+  const learnedIds = new Set(learned.map((x) => x.w.id))
+  const fitOf = new Map(learned.map((x) => [x.w.id, x.fit]))
+  const seen = new Set(state.seen)
+  const usedWords = new Set<string>()
+  const semCount = new Map<number, number>()
+  const take = (it: Item, w: Word) => {
+    usedWords.add(w.id)
+    if (w.sem !== undefined) semCount.set(w.sem, (semCount.get(w.sem) ?? 0) + 1)
+    return it
+  }
+  const semOk = (w: Word) => w.sem === undefined || (semCount.get(w.sem) ?? 0) < T.SAME_SEM_MAX
+
+  // 다시 내기: 상자에서 오늘 낼 것 (같은 단으로, 함정·칸은 새로)
+  const allCands = new Map<string, Cand>()
+  for (const { w } of learned) for (const c of candidatesOf(w, lex, learnedIds, know, false)) allCands.set(c.src.key, c)
+  const retries: RoundItem[] = []
+  for (const [key, b] of dueBoxes(state.box, inp.today)) {
+    const c = allCands.get(key)
+    if (!c || usedWords.has(c.w.id)) continue
+    // 상자에서 다시 낼 때: 틀린 단 그대로, 다만 직접 쓰기(L5)는 이번 판이 L5 일 때만
+    const it = makeItem(c.src, Math.min(b.lv, lv === 5 ? 5 : 4) as Lv, lex, need, rng)
+    if (it) retries.push({ ...take(it, c.w), kind: 'retry' })
+  }
+
+  /** 한 단의 문항 n 개: 단어마다 점수 가장 높은 문장 하나 → 점수 순으로 */
+  const pick = (level: Lv, n: number, colloc: boolean): { items: RoundItem[]; rest: { it: Item; w: Word; s: number }[] } => {
+    if (n <= 0) return { items: [], rest: [] }
+    const band = T.LEN_BAND[level]
+    const cands = colloc
+      ? learned.flatMap(({ w }) => candidatesOf(w, lex, learnedIds, know, true))
+      : [...allCands.values()]
+    const base = cands.filter((c) => !seen.has(c.src.key) && !usedWords.has(c.w.id) && c.unknown <= T.UNKNOWN_MAX[level] && !(level >= 4 && inp.translateRecent.has(c.src.key)))
+    let lo = band?.[0] ?? 0
+    let hi = band?.[1] ?? 99
+    let pool = colloc ? base : base.filter((c) => c.len >= lo && c.len <= hi)
+    for (let k = 0; !colloc && pool.length < T.LEN_WIDEN_BELOW && k < 3; k++) {
+      lo -= T.LEN_WIDEN
+      hi += T.LEN_WIDEN
+      pool = base.filter((c) => c.len >= lo && c.len <= hi)
+    }
+    const best = new Map<string, { it: Item; w: Word; s: number }>()
+    for (const c of pool) {
+      const it = makeItem(c.src, level, lex, need, rng)
+      if (!it) continue
+      const s = scoreItem(it, c, fitOf.get(c.w.id) ?? T.DUE_FIT_NONE, need, goalLevels, rng)
+      const cur = best.get(c.w.id)
+      if (!cur || s > cur.s) best.set(c.w.id, { it, w: c.w, s })
+    }
+    const sorted = [...best.values()].sort((a, b) => b.s - a.s)
+    const items: RoundItem[] = []
+    const rest: { it: Item; w: Word; s: number }[] = []
+    for (const x of sorted) {
+      if (items.length < n && !usedWords.has(x.w.id) && semOk(x.w)) items.push({ ...take(x.it, x.w), kind: 'new' })
+      else if (!usedWords.has(x.w.id)) rest.push(x)
+    }
+    return { items, rest }
+  }
+
+  const coll = pick(0, T.ROUND_COLLOC, true).items
+  const nMain = T.ROUND_SIZE - coll.length
+  const down = state.justUp && lv > 0 ? Math.min(T.ROUND_STEP_DOWN, nMain - retries.length) : 0
+  const lower = pick((lv - 1) as Lv, down, false).items
+  const mainN = nMain - retries.length - lower.length
+  const main = pick(lv, mainN, false)
+  let body = [...retries, ...lower, ...main.items]
+
+  // 가장 약한 지점을 겨눈 문항이 둘 넘게 (모아서 보되 섞어서 낸다)
+  const askable = new Set(body.flatMap((x) => x.stake).concat(main.rest.flatMap((x) => x.it.stake)))
+  const focusPool = [...askable].filter((g) => g !== 'order' && g !== 'word' && g !== 'spell')
+  const focus = (focusPool.length ? focusPool : [...askable]).reduce<GP | undefined>((a, b) => (a === undefined || (need[b] ?? 0) > (need[a] ?? 0) ? b : a), undefined)
+  if (focus) {
+    const has = () => body.filter((x) => x.stake.includes(focus)).length
+    const extra = main.rest.filter((x) => x.it.stake.includes(focus))
+    while (has() < 3 && extra.length) {
+      const swapAt = [...body.keys()].reverse().find((i) => body[i].kind === 'new' && body[i].lv === lv && !body[i].stake.includes(focus))
+      if (swapAt === undefined) break
+      const x = extra.shift()!
+      if (!semOk(x.w)) continue
+      usedWords.delete(body[swapAt].wordId)
+      body[swapAt] = { ...take(x.it, x.w), kind: 'new' }
+    }
+  }
+  body = spread(body, need)
+  return { items: [...coll, ...body], lv, focus }
+}
+
+/* ---------------- DB 쪽 ---------------- */
+
+let lexCache: { n: number; v: string; lex: Lexicon } | null = null
+/** 꼴 표 (단어 수·단어 파일 판이 같으면 다시 안 만든다) */
+async function lexiconOf(words: Word[]): Promise<Lexicon> {
+  const v = await getKV<string>('oxfordVersion', '')
+  if (lexCache && lexCache.n === words.length && lexCache.v === v) return lexCache.lex
+  lexCache = { n: words.length, v, lex: buildLexicon(words) }
+  return lexCache.lex
+}
+
+export async function loadComposeState(): Promise<ComposeState> {
+  return { ...freshState(), ...(await getKV<Partial<ComposeState>>(STATE_KEY, {})) } as ComposeState
+}
+
+/**
+ * 문장 만들기 후보 단어 (문서 7.1): 배우는 중·아는 단어, 뺀 단어·당분간 안 보기 아님,
+ * 뜻 카드가 열려 있고 안정도 4일 이상 — 「알아요」로 뺀 단어는 확인을 통과했으면.
+ */
+export function isComposeWord(w: Word, meaning: CardRow | undefined, now: number): boolean {
+  if (w.status !== 'learning' && w.status !== 'known') return false
+  if (w.snoozeUntil && w.snoozeUntil > now) return false
+  if (meaning?.unlocked === 1 && (meaning.fsrs?.stability ?? 0) >= T.MIN_STABILITY) return true
+  return w.decision?.kind === 'known' && w.decision.check?.ok === true
+}
+
+export interface BuildResult extends ComposeRound {
+  /** 배운 단어가 모자라 판을 안 만듦 */
+  blocked?: { learned: number; need: number }
+  state: ComposeState
+  /** 채점에 쓰는 꼴 표 (화면이 받아 쓴다) */
+  lex?: Lexicon
+}
+
+/**
+ * 이번 판 단 (문서 6.2 · 10장): 직접 쓰기(L5)는 저절로 안 오르고 시작 창에서 켠다.
+ * 켜 두면 판은 L5, 「한 단 쉽게」는 L4. 끄면 지금 단 ± shift (L0~L4).
+ */
+export function roundLv(state: Pick<ComposeState, 'lv' | 'l5'>, shift: -1 | 0 | 1): Lv {
+  if (state.l5) return (shift < 0 ? 4 : 5) as Lv
+  return Math.max(0, Math.min(4, state.lv + shift)) as Lv
+}
+
+/** 한 판 걸릴 어림(분) — 홈 줄과 시작 창이 같은 숫자를 내게 이 함수 하나로 (단은 roundLv 로 정한다) */
+export const composeMinutes = (state: ComposeState, shift: -1 | 0 | 1 = 0): number => roundMinutes(state, roundLv(state, shift))
+
+/** 직접 쓰기 켜기 단추를 시작 창에 보일까: L4 에 닿았거나, 한 번 물었거나, 이미 켰으면 */
+export const canWrite = (s: Pick<ComposeState, 'lv' | 'l5' | 'askL5'>): boolean => s.l5 || s.lv >= 4 || !!s.askL5
+
+/** 한 판 만들기. shift = 시작 창의 「한 단 쉽게 / 어렵게」 (그 판에만, 단은 안 바꿈) */
+export async function buildComposeRound(shift: -1 | 0 | 1 = 0, now = Date.now()): Promise<BuildResult> {
+  const settings = await getSettings()
+  const [words, cards, state, recent] = await Promise.all([
+    db.words.toArray(),
+    db.cards.where('skill').anyOf(['meaning', 'spelling']).toArray(),
+    loadComposeState(),
+    getKV<string[]>(TRANSLATE_RECENT_KEY, []),
+  ])
+  const meaning = new Map<string, CardRow>()
+  const spelling = new Map<string, CardRow>()
+  for (const c of cards) (c.skill === 'meaning' ? meaning : spelling).set(c.wordId, c)
+  const learnedWords = words.filter((w) => isComposeWord(w, meaning.get(w.id), now))
+  const lv = roundLv(state, shift)
+  if (learnedWords.length < T.MIN_LEARNED) return { items: [], lv, state, blocked: { learned: learnedWords.length, need: T.MIN_LEARNED } }
+
+  const [spSched, mSched, model, lex] = await Promise.all([schedulerFor('spelling'), schedulerFor('meaning'), learnerModel(settings), lexiconOf(words)])
+  const fit = (w: Word) => {
+    const sp = spelling.get(w.id)
+    const m = meaning.get(w.id)
+    const c = sp?.unlocked === 1 && sp.fsrs.reps > 0 ? { s: spSched, c: sp } : m?.unlocked === 1 && m.fsrs.reps > 0 ? { s: mSched, c: m } : null
+    if (!c) return T.DUE_FIT_NONE
+    const r = recallAt(c.s, reviveCard(c.c.fsrs), now)
+    return Math.max(0, 1 - Math.abs(r - T.DUE_FIT_R) / T.DUE_FIT_R)
+  }
+  const byId = new Map(words.map((w) => [w.id, w]))
+  const learnedIds = new Set(learnedWords.map((w) => w.id))
+  const know = (id: string) => {
+    if (learnedIds.has(id)) return 1
+    const w = byId.get(id)
+    if (!w) return 0
+    if (w.status === 'known') return 1
+    if (!model.ready) return w.level === 'A1' || w.level === 'A2' ? 1 : 0
+    return knowProb(model, w)
+  }
+  const need = sampleNeed(state.gp, now)
+  const round = selectRound({
+    learned: learnedWords.map((w) => ({ w, fit: fit(w) })),
+    lex, know, state, need, lv,
+    translateRecent: new Set(recent),
+    goalLevels: settings.goalLevels,
+    today: dayKey(new Date(now)),
+    rng: Math.random,
+  })
+  return { ...round, state, lex }
+}
+
+export interface AnswerInput {
+  item: RoundItem
+  res: Res | 'self'
+  diffs: Diff[]
+  ms: number
+  hint?: boolean
+  /** L4 쓰는 칸 · L5 쓴 문장 (틀렸거나 self 일 때만 남긴다) */
+  typed?: string
+}
+
+// 빠르게 연달아 풀어도 기록이 섞이지 않게 차례로 쓴다 (해석 연습과 같은 방식)
+let saving: Promise<unknown> = Promise.resolve()
+
+/** 조각 수 · 칸 수 (느림 기준) */
+export const partsOf = (it: Item): number => (it.lv <= 3 ? it.chips.length : it.lv === 4 ? it.slots.length : it.ans.length)
+
+/** 문항 하나 기록: 약점 수 · 단 · 상자 · 최근 문장 + 기록 한 줄. 돌려준 값 = 고친 상태 */
+export function recordAnswer(a: AnswerInput, now = Date.now()): Promise<ComposeState> {
+  const run = saving.then(async () => {
+    const today = dayKey(new Date(now))
+    let st = await loadComposeState()
+    const { item } = a
+    // 약점 수: 힌트·self·바로 한 번 더(again)는 안 센다. 상자에서 다시 낸 문항은 절반 무게
+    if (!a.hint && a.res !== 'self' && item.kind !== 'again') st = { ...st, gp: updateGp(st.gp, item.stake, a.diffs, now, item.kind === 'retry' ? T.RETRY_WEIGHT : 1) }
+    st = pushOutcome(st, { lv: item.lv, res: a.res, ms: a.ms, parts: partsOf(item), hint: a.hint, retry: item.kind !== 'new' })
+    st.box = updateBox(st.box, item.key, a.res, item.lv, today, item.kind)
+    if (item.kind === 'new') st.seen = [...st.seen.filter((k) => k !== item.key), item.key].slice(-T.SEEN_MAX)
+    st.items = (st.items ?? 0) + 1
+    await setKV(STATE_KEY, st)
+    const row: ComposeLogRow = { at: now, d: today, key: item.key, lv: item.lv, res: a.res, ms: Math.round(a.ms), stake: item.stake }
+    if (a.diffs.length) row.diffs = a.diffs.map((d): [GP, string] | [GP, string, 0] => (d.hard ? [d.gp, d.sub] : [d.gp, d.sub, 0]))
+    if (a.hint) row.hint = true
+    if (item.kind !== 'new') row.retry = true
+    if (a.typed && a.res !== 'ok') row.typed = a.typed
+    const log = await getKV<ComposeLogRow[]>(LOG_KEY, [])
+    log.push(row)
+    await setKV(LOG_KEY, log.slice(-T.LOG_MAX))
+    // 해석 연습 최근 목록에도 (방금 만든 문장을 바로 해석하라고 내지 않게, 문서 8.4)
+    if (!item.colloc) {
+      const tr = (await getKV<string[]>(TRANSLATE_RECENT_KEY, [])).filter((k) => k !== item.key)
+      tr.push(item.key)
+      await setKV(TRANSLATE_RECENT_KEY, tr.slice(-TRANSLATE_RECENT_MAX))
+    }
+    return st
+  })
+  saving = run.catch(() => {})
+  return run
+}
+
+/** 한 판 끝 (scores = 처음 낸 문항들의 점수) */
+export function finishComposeRound(scores: number[], wasJustUp: boolean, now = Date.now()): Promise<ComposeState> {
+  const run = saving.then(async () => {
+    const st = finishRound(await loadComposeState(), scores, dayKey(new Date(now)), wasJustUp)
+    await setKV(STATE_KEY, st)
+    return st
+  })
+  saving = run.catch(() => {})
+  return run
+}
+
+/** 시작 창 설정 고치기 (직접 쓰기 켜기, L5 물음 표시) */
+export function patchComposeState(p: Partial<ComposeState>): Promise<ComposeState> {
+  const run = saving.then(async () => {
+    const st = { ...(await loadComposeState()), ...p }
+    await setKV(STATE_KEY, st)
+    return st
+  })
+  saving = run.catch(() => {})
+  return run
+}

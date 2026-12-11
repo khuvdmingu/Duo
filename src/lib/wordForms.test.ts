@@ -1,0 +1,63 @@
+import { describe, expect, it } from 'vitest'
+import { word } from '@/srs/testkit'
+import { appWordsForTest } from '@/features/compose/testdata'
+import { buildFormIndex, buildFormMap, formKinds, formsOf } from './wordForms'
+
+/*
+ * 꼴 표 꺼내기 (12/11 문장 만들기 1단계). 해석 연습(features/translate/round.ts)이 쓰던 formsOf·buildFormMap 을
+ * 이 파일로 옮겼다. 해석 연습은 이 둘로 문장 속 배운 단어를 찾고 점수를 매기니, 앱 단어 전체에 돌린 결과의
+ * 지문이 옮기기 전과 같으면 같은 문장을 고른다.
+ */
+function fingerprint(ws = appWordsForTest()) {
+  const m = buildFormMap(ws)
+  const s = [...m.entries()].map(([f, w]) => f + '>' + w.id).join('\n')
+  const f = ws.map((w) => w.id + ':' + formsOf(w).join(',')).join('\n')
+  let h = 0x811c9dc5
+  for (const c of s + '#' + f) {
+    h ^= c.charCodeAt(0)
+    h = Math.imul(h, 0x01000193)
+  }
+  return `${m.size} ${(h >>> 0).toString(36)}`
+}
+
+describe('꼴 표 — 해석 연습 동작 그대로', () => {
+  it('앱 단어 전체의 꼴 표 지문이 옮기기 전(round.ts 안쪽 함수)과 같다', () => {
+    // 옮기기 전 코드로 잰 값 (12/11, 단어 5,322개). 단어 파일이 바뀌면 이 값도 바뀐다 → 옛 코드로 다시 재서 고친다
+    expect(fingerprint()).toBe('12455 1uaijpp')
+  })
+
+  it('흔한 변화형', () => {
+    expect(formsOf(word({ lemma: 'stop', pos: 'v' }))).toEqual(expect.arrayContaining(['stops', 'stopped', 'stopping']))
+    expect(formsOf(word({ lemma: 'study', pos: 'v' }))).toEqual(expect.arrayContaining(['studies', 'studied', 'studying']))
+    expect(formsOf(word({ lemma: 'make', pos: 'v', irr: { kind: 'verb', forms: ['made', 'made'] } }))).toEqual(expect.arrayContaining(['makes', 'making', 'made']))
+  })
+
+  it('A1·기능어·두 글자 단어는 해석 연습 꼴 표에서 뺀다', () => {
+    const m = buildFormMap([word({ lemma: 'cat', level: 'A1' }), word({ lemma: 'among', pos: 'prep' }), word({ lemma: 'ox' }), word({ lemma: 'debate' })])
+    expect([...new Set(m.values())].map((w) => w.lemma)).toEqual(['debate'])
+  })
+})
+
+describe('꼴 종류 (문장 만들기)', () => {
+  it('-s: 명사만이면 pl, 동사만이면 3sg, 둘 다면 pl', () => {
+    const k = (lemma: string, posList: string[]) => formKinds(word({ lemma, pos: posList[0], posList })).find(([f]) => f === lemma + 's')?.[1]
+    expect(k('decision', ['n'])).toBe('pl')
+    expect(k('decide', ['v'])).toBe('3sg')
+    expect(k('plan', ['n', 'v'])).toBe('pl')
+  })
+
+  it('불규칙 동사는 과거·과거분사, 규칙 -ed 는 과거이면서 과거분사', () => {
+    const go = formKinds(word({ lemma: 'go', pos: 'v', irr: { kind: 'verb', forms: ['went', 'gone'] } }))
+    expect(go).toContainEqual(['went', 'past', undefined])
+    expect(go).toContainEqual(['gone', 'pp', undefined])
+    expect(go.some(([f]) => f === 'goed')).toBe(false)
+    const make = formKinds(word({ lemma: 'make', pos: 'v', irr: { kind: 'verb', forms: ['made', 'made'] } }))
+    expect(make).toContainEqual(['made', 'past', true])
+    expect(formKinds(word({ lemma: 'decide', pos: 'v' }))).toContainEqual(['decided', 'past', true])
+  })
+
+  it('모든 단어 꼴 표: 표제어 칸이 앞, 여러 단어가 걸리면 모두', () => {
+    const idx = buildFormIndex([word({ lemma: 'saw', pos: 'n' }), word({ lemma: 'see', pos: 'v', irr: { kind: 'verb', forms: ['saw', 'seen'] } })])
+    expect(idx.get('saw')!.map((e) => [e.lemma, e.kind])).toEqual([['saw', undefined], ['see', 'past']])
+  })
+})
