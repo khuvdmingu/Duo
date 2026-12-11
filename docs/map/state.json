@@ -1,6 +1,6 @@
 {
 "date": "2026-12-11",
-"head": "6e770f7b",
+"head": "7ebe5efd",
 "files": {
 ".github/workflows/android.yml": {
 "lines": 91,
@@ -112,7 +112,7 @@
 },
 "data/lexicon/words.jsonl": {
 "lines": 5332,
-"h": "6e770f7b"
+"h": "4bbe6c04"
 },
 "scripts/app-icons.py": {
 "lines": 75,
@@ -303,8 +303,8 @@
 "h": "e868ea89"
 },
 "src/data/changelog.ts": {
-"lines": 636,
-"h": "a74b3a78"
+"lines": 645,
+"h": "4bbe6c04"
 },
 "src/data/kiwi-acts.json": {
 "lines": 913,
@@ -749,7 +749,7 @@
 "LEX_TOTAL": "5,332",
 "DB_VER": "5"
 },
-"changelog_top": "2026-12-11e",
-"notes_mtime": 1796976716.7235909,
-"tmpl_mtime": 1796976716.6855738
+"changelog_top": "2026-12-11f",
+"notes_mtime": 1796976770.0549443,
+"tmpl_mtime": 1796976794.5608704
 }

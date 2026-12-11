@@ -104,6 +104,10 @@
    "기록 다루기"
   ],
   [
+   "^data/lexicon/",
+   "단어 원본 DB"
+  ],
+  [
    "^src/data/(readings|quotes|changelog)",
    "앱에 들어가는 글"
   ],
@@ -126,6 +130,18 @@
   [
    "^scripts/sim-load",
    "모의 실험"
+  ],
+  [
+   "^src/lib/(bgm|sfx|myMusic|audioTags|audioSettings|unzip)\\.ts$",
+   "효과음·음악"
+  ],
+  [
+   "^src/lib/weather",
+   "홈 날씨"
+  ],
+  [
+   "^src/components/(KiwiStage|clawd|plant|looks|StudyBuddy|Confetti|Emoji)\\.",
+   "캐릭터 그리기"
   ]
  ],
  "screens": {

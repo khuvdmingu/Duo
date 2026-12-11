@@ -335,7 +335,8 @@ for p in sorted(files):
             st = "new"
         elif prev_files[p].get("h") != lc["h"] or prev_files[p].get("lines") != n:
             st = "chg"
-    stale = bool(note.get("say") and note.get("at") and note.get("at") != lc["h"])
+    # 데이터 파일(.json·.jsonl·.md)은 내용이 늘 바뀌어도 설명(쓰임새)은 그대로라 코드 파일만 본다
+    stale = bool(note.get("say") and note.get("at") and note.get("at") != lc["h"] and not p.endswith((".json", ".jsonl", ".md")))
     rows.append({
         "p": p, "g": g, "b": bkey, "bn": bname, "name": p.rsplit("/", 1)[-1], "lines": n,
         "last": lc, "week": week.get(p, 0), "head": header_of(p, text), "say": fill(note.get("say", "")),
@@ -379,11 +380,12 @@ if same_code and state.get("notes_mtime") == notes_mtime and state.get("tmpl_mti
 news = load_json(NEWS, [])
 items = []
 if not prev_files:
-    items.append({"k": "처음", "t": "첫 지도. 파일 %d개, 화면 %d개, 시험 %d개" % (len(rows), len(screens), test_count)})
+    items.append({"k": "처음", "t": "첫 지도. 파일 %d개, 화면 %d개, 시험 %d건" % (len(rows), len(screens), test_count)})
 else:
-    ncommit = git("rev-list", "--count", "%s..%s" % (state.get("head", ""), head["h"])) if state.get("head") else ""
+    # 지도 자체 커밋·합치기 커밋은 빼고 앱 쪽 커밋만 센다
+    ncommit = git("rev-list", "--count", "--no-merges", "%s..%s" % (state.get("head", ""), head["h"]), "--", ".", ":!docs/map") if state.get("head") else ""
     if ncommit and ncommit != "0":
-        items.append({"k": "커밋", "t": "지난 판(%s) 뒤로 커밋 %s개" % (state.get("date", "?"), ncommit)})
+        items.append({"k": "커밋", "t": "지난 판(%s) 뒤로 앱 커밋 %s개" % (state.get("date", "?"), ncommit)})
     for r in rows:
         if r["st"] == "new":
             items.append({"k": "새 파일", "t": "%s — %s" % (r["p"], r["say"] or r["head"] or "설명 아직 없음"), "p": r["p"]})
@@ -410,8 +412,15 @@ for k in num_bad:
     items.append({"k": "확인", "t": "숫자 %s 를 코드에서 못 읽음 — build_map.py NUMS 정규식 고치기" % k})
 if items:
     stamp = TODAY.isoformat()
-    news = [e for e in news if e.get("date") != stamp]
-    news.insert(0, {"date": stamp, "head": head["h"], "items": items})
+    same = next((e for e in news if e.get("date") == stamp), None)
+    if same:  # 같은 날 두 번째 판: 그날 소식 위에 더한다
+        old = {(i["k"], i["t"]) for i in same["items"]}
+        same["items"] = [i for i in items if (i["k"], i["t"]) not in old] + same["items"]
+        same["head"] = head["h"]
+        news.remove(same)
+        news.insert(0, same)
+    else:
+        news.insert(0, {"date": stamp, "head": head["h"], "items": items})
     news = news[:60]
 
 # ---------- 모듈 묶기 ----------
