@@ -674,6 +674,35 @@ interface ComposeLogRow {
 | 5.2 -ing ↔ to 원형 | to 빠뜨림·더함 + -ing ↔ to 원형 | 전치사 뒤 -ing ↔ 원형도 `form`. 붙은 자리의 `to` 차이와 꼴 차이, `has gone → went` 처럼 붙은 시제 차이 둘은 하나로 합친다 | 13장 「has gone → went → tense」가 차이 하나로 나오게 |
 | 13장 자료 시험 | 한 번 돌리고 숫자 | 시험 파일로 남김, 평소엔 1/10 표본 | 회귀 시험으로 쓰되 `pnpm test` 를 느리게 하지 않게 |
 
+### 2단계: 약점 모델 · 단 오르내리기 · 상자 · 고르기 · 저장
+
+**만든 파일**
+
+| 파일 | 내용 |
+|---|---|
+| `src/features/compose/skill.ts` | 지점 수 줄이기(반감기 30일)·고치기 `updateGp`, 톰슨 표집 `sampleNeed`(감마 표본으로 Beta), 단 오르내리기 `pushOutcome`·`finishRound`, 상자 `updateBox`·`dueBoxes`, 한 판 어림 `roundMinutes` — 순수 함수 |
+| `src/features/compose/round.ts` | 후보 `candidatesOf`·`isComposeWord`, 점수, 한 판 짜기 `selectRound`(순수) + DB 쪽 `buildComposeRound`·`recordAnswer`·`finishComposeRound`·`patchComposeState` |
+| `src/features/translate/round.ts` | `RECENT_KEY`·`RECENT_MAX` 를 export 만 함 (값·동작 그대로) |
+
+**사용자 결정**: 답이 없어 권하는 쪽으로 만들었다. ③ a↔the 는 무름(틀림으로 안 셈, `the 만 되는 자리` 표에 걸릴 때만 굳음) — `grade.ts` 의 `theOnlyAt`. ⑥ KV 두 칸 `composeState`·`composeLog`. 둘 다 바꾸려면 `tokens.ts` 의 `THE_ONLY` 표, `round.ts` 의 `STATE_KEY`·`LOG_KEY` 를 본다.
+
+**1단계 약속** ✔ (`round.db.test.ts`): 가짜 DB 에서 한 판(8문항)을 풀고 끝내도 `db.cards`·`db.logs` 가 글자 하나 다르지 않다. 새로 생기는 KV 는 `composeState`·`composeLog`·`translateRecent`(해석 연습 최근 목록, 문서 8.4) 셋뿐이다. Dexie 판 5, 백업 판 3 그대로.
+
+**기간 지우기(8.7)**: `reset.ts` 는 해석 연습 기록(`translateLog`)을 건드리지 않는다(구현 때 확인). 그래서 `composeLog` 도 건드리지 않게 그대로 뒀다. 기간을 지워도 문장 만들기 기록과 약점 수는 남는다.
+
+**문서 고침**
+
+| 곳 | 설계 | 만든 것 | 까닭 |
+|---|---|---|---|
+| 9장 `ComposeState` | 9칸 | 선택 칸 더함: `slow`(단마다 「걸린 시간 ÷ 느림 기준」 12개), `first`(첫 판 끝냄), `justUp`(막 오름), `askL5`, `day`(하루 판 수), `items`·`rounds` | 느림 기준이 문항마다(조각·칸 수) 달라 ms 만으로는 6.2 의 시간 조건을 못 가른다 · 7.5 의 「막 올랐으면」 · 결정 ① 의 하루 한 판 · 통계 |
+| 6.2 시간 조건 | 걸린 시간 가운데값이 느림 기준 밑 | 「걸린 시간 ÷ 그 문항의 느림 기준」 가운데값이 1 밑 | 위와 같음 |
+| 6.2 단 | 지금 단 결과로 | 지금 단(`state.lv`)의 문항만 단을 움직인다. L0 덩어리, 한 단 아래로 낸 문항, 시작 창에서 「쉽게/어렵게」로 낸 판은 결과만 남긴다 | 덩어리 2개가 단 기록을 섞지 않게 |
+| 6.2 첫 판 | 8개 중 7개 넘게 | 첫 판 점수 합(ok·soft 1, near 0.5)이 7 을 넘으면 | 「7개 넘게」를 점수로 셈 |
+| 7.1 모르는 말 | 배운 단어가 아니고 알 확률 0.85 밑 | + 단어장에 없는 낱말(이름 아닌 것)도 모르는 말로 셈. 아는 단어(`status: known`)는 알 확률 1 | 단어장 밖 낱말은 알 확률을 낼 수 없다 |
+| 7.5 「배운 단어 30개 밑」 | 배운 단어 | 문장 만들기 후보 단어(7.1 조건: 뜻 카드 안정도 4일 이상 등) 30개 밑 | 후보가 될 수 없는 단어로 판을 열면 문항이 모자란다 |
+| 7.5 약한 지점 | 2개 넘게 | 판의 문항이 물을 수 있는 지점 가운데 `need` 가 가장 큰 곳(어순·낱말·철자는 다른 지점이 없을 때만)을 겨눈 문항이 3개가 될 때까지, 점수 낮은 문항을 그 지점 후보와 바꿈 | 「2개 넘게」를 그대로 코드로 |
+| 6.2 L5 | 시작 창에서 켬 | `buildComposeRound` 는 `state.l5` 가 켜졌을 때만 L5 로 낸다. 5단계(L5 화면)를 안 만들어 1~4단계에서는 켜는 단추가 없다 | 11장: L5 는 5단계 |
+
 ## 부록 A. 닫힌 낱말 표
 
 - **관사**: a, an, the

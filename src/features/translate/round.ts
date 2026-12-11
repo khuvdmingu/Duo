@@ -15,9 +15,9 @@ import { buildFormMap } from '@/lib/wordForms'
  */
 export const ROUND = 10
 /** 최근 몇 문장을 다시 안 낼지 (대략 세 판) */
-const RECENT_MAX = ROUND * 3
+export const RECENT_MAX = ROUND * 3
 const LOG_MAX = 3000
-const RECENT_KEY = 'translateRecent'
+export const RECENT_KEY = 'translateRecent'
 export const LOG_KEY = 'translateLog'
 
 export type Rating = 'all' | 'most' | 'lost'
