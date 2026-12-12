@@ -52,8 +52,8 @@
 .hype-title { font-family: 'NemoBandeut', var(--font-sans, sans-serif); font-weight: 400; font-synthesis: none; letter-spacing: -0.01em; }
 .hype-line-in { animation: hype-line-in 240ms cubic-bezier(.2,.9,.3,1.3) both; }
 @keyframes hype-line-in { from { opacity: 0; translate: 0 12px; scale: 0.9; } to { opacity: 1; translate: 0 0; scale: 1; } }
-.hype-line-out { animation: hype-line-out 320ms ease-in both; }
-@keyframes hype-line-out { to { opacity: 0; translate: 0 -6px; } }
+/* 넘쳐서 위가 잘릴 때 위쪽을 흐리게 */
+.hype-chat-clip { mask-image: linear-gradient(to bottom, transparent 0, #000 22px); -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 22px); }
 .hype-live { animation: hype-live 1.2s ease-in-out infinite; }
 @keyframes hype-live { 50% { opacity: 0.6; } }
 
@@ -105,7 +105,7 @@
 @keyframes hype-fade { 0%, 100% { opacity: 0; } 12%, 85% { opacity: 1; } }
 
 @media (prefers-reduced-motion: reduce) {
-  .hype-line-in, .hype-line-out { animation-duration: 1ms; }
+  .hype-line-in { animation-duration: 1ms; }
   .hype-live, .hype-donate-big::after { animation: none; }
   .hype-stamp, .hype-donate { animation-name: hype-fade; }
 }
