@@ -4,7 +4,10 @@
  *   18×10 칸 — 몸 12×8(가운데), 양옆 팔 2×2, 세로 눈 1×2(몸에 뚫린 구멍), 다리 넷 1×2
  * 몸짓(CLAWD_MOVES)도 코드로: 칸을 옮기고 늘이고, 눈 모양·팔·소품(하트·생각 점·우산…)을 바꾼다.
  * 앱(KiwiStage)과 위젯 그림(scripts/widget-kiwi-frames.py)이 같은 모양을 쓴다.
+ * 12/12: 입체 모습(depth) · 색과 무늬(skin) · 새 옷 · 새 눈 · 새 몸짓은 clawdLooks.ts · clawdMoves.ts 에 (여기선 이어 붙이기만)
  */
+import { CLAWD_OUTFIT_NAME2, CLAWD_SKINS, fancyEye, isFancyEye, outfits2, shadeOf, tintOf, type ClawdOutfit2, type ClawdSkin } from './clawdLooks'
+import { CLAWD_MOVES2, CLAWD_MOVE_NAME2, extras2, movePose2, type ClawdExtra2, type ClawdMove2 } from './clawdMoves'
 
 export const CLAWD_BODY = '#D77757'
 export const CLAWD_EYE = '#1b1310'
@@ -27,13 +30,16 @@ const ORANGE = '#FFB35C'
 /** 눈물: ClaudeDesk 는 파랑 금지라 크림색, Duo 는 하늘색 */
 const TEAR = '#9FD0FF'
 
-export type ClawdEyes = 'open' | 'closed' | 'happy' | 'wide'
+/** 12/12: 윙크 · 하트 눈 · 반짝 눈 · 뱅글(X) 눈 · 졸린 눈 */
+export type ClawdEyes = 'open' | 'closed' | 'happy' | 'wide' | 'wink' | 'heart' | 'star' | 'dizzy' | 'sleepy'
 export type ClawdExtra =
   | 'heart' | 'dots' | 'umbrella' | 'sweat' | 'bang' | 'note' | 'headphones' | 'book' | 'zzz' | 'card' | 'can' | 'balloon' | 'puff' | 'drops' | 'yawn'
   // 12/11: 물음표 · 반짝 별 · 꽃가루 · 눈물 · 전구 · 쿠키
   | 'question' | 'stars' | 'confetti' | 'tears' | 'bulb' | 'cookie'
+  // 12/12 (clawdMoves.ts)
+  | ClawdExtra2
 /** 머리·몸 꾸미기 (12/8 시안): 학사모·안경·목도리·산타 모자·비니·새싹·리본·왕관 */
-export type ClawdOutfit = 'grad' | 'glasses' | 'scarf' | 'santa' | 'beanie' | 'sprout' | 'bow' | 'crown'
+export type ClawdOutfit = 'grad' | 'glasses' | 'scarf' | 'santa' | 'beanie' | 'sprout' | 'bow' | 'crown' | ClawdOutfit2
 export const CLAWD_OUTFIT_NAME: Record<ClawdOutfit, string> = {
   grad: '학사모',
   glasses: '동그란 안경',
@@ -43,6 +49,7 @@ export const CLAWD_OUTFIT_NAME: Record<ClawdOutfit, string> = {
   sprout: '머리 새싹',
   bow: '리본',
   crown: '왕관',
+  ...CLAWD_OUTFIT_NAME2,
 }
 
 export type ClawdPose = {
@@ -86,15 +93,45 @@ export type ClawdPose = {
   u?: number
   /** 걷기·숨 시간 (자벌레 몸마디 물결) */
   phase?: number
+  /* ---------- 12/12 ---------- */
+  /** 입체 모습: 뒤쪽으로 옆면이 보이는 칸 수 (0 = 평면, 2 = 3/4 보기) */
+  depth?: number
+  /** 몸 색과 무늬 (Clawd 만) · skinT = 반짝이는 무늬의 시간(초) */
+  skin?: ClawdSkin
+  skinT?: number
+  /** 재주넘기: 시계 방향으로 90° 몇 번 (칸이 어긋나지 않게 직각으로만 돈다) */
+  rot?: number
+  /** 땅속으로 쏙: 아래로 내려가 가려진 줄 수 (까꿍) */
+  sink?: number
+  /** 모자가 몸보다 한 박자 늦게 따라온다 (줄 · 칸). 떨어질 땐 clawdMovePose 가 저절로 넣는다 */
+  hatDy?: number
+  hatDx?: number
+  /** 착지 먼지 0~1 (세 장면: 발 옆 → 퍼짐 → 흩어짐) */
+  dust?: number
+  /** 숨: 몸은 그대로 두고 윗줄 색만 밝혀 들숨을 보인다 (칸을 못 옮기는 작은 움직임은 색으로) */
+  breath?: boolean
+  /** 소품 둘째 값 (줄 높이 · 켜짐 등, 소품마다 뜻이 다름) */
+  extraA?: number
 }
 
-type Cell = { c: number; r: number; w: number; h: number; color: string }
+/**
+ * z = 그리는 층: -2 뒤에 놓는 물건(망토·가방) · -1 먼 쪽 팔 · 0 몸(입체일 때 옆면이 생김) · 1 얼굴·소품(옆면 없음)
+ * sr = 기울일 때 기준 줄 (무늬로 잘게 나눈 몸이 한 덩어리처럼 기울게)
+ */
+type Cell = { c: number; r: number; w: number; h: number; color: string; z?: number; sr?: number }
 
 /** 칸 목록. face = 1 이면 오른쪽(앞)을 본다 */
 export function clawdCells(pose: ClawdPose, face: 1 | -1 = 1, variant: PixelKind = 'clawd'): Cell[] {
   const out: Cell[] = []
   const flip = (c: number, w: number) => (face === 1 ? c : 17 - c - (w - 1))
-  const put = (c: number, r: number, w: number, h: number, color: string) => out.push({ c: flip(c, w), r, w, h, color })
+  const put: Put = (c, r, w, h, color, z, sr) => {
+    const k: Cell = { c: flip(c, w), r, w, h, color }
+    if (z) k.z = z
+    if (sr !== undefined) k.sr = sr
+    out.push(k)
+  }
+  /** 얼굴·소품은 옆면 없이 (입체일 때) */
+  const flat: Put = (c, r, w, h, color, z) => put(c, r, w, h, color, z ?? 1)
   if (variant === 'mushroom') mushroomBody(pose, put)
   else if (variant === 'hermit') hermitBody(pose, put)
   else if (variant === 'bookworm') bookwormBody(pose, put)
@@ -104,12 +141,48 @@ export function clawdCells(pose: ClawdPose, face: 1 | -1 = 1, variant: PixelKind
   if (pose.blush) {
     // 볼터치: 눈 바깥 아래 (Clawd 는 두 칸, 친구는 한 칸)
     const [lc, rc, row, w] = SPOTS[variant].blush
-    put(lc, row, w, 1, BLUSH)
-    put(rc, row, w, 1, BLUSH)
+    const ex = variant === 'clawd' && pose.depth ? 1 : 0
+    flat(lc + ex, row, w, 1, BLUSH)
+    flat(rc + ex, row, w, 1, BLUSH)
   }
-  if (variant === 'clawd' && pose.outfit) outfits(pose.outfit, put)
-  extras(pose, put, variant, face)
+  if (variant === 'clawd' && pose.outfit) {
+    // 모자(머리 위로 솟은 칸)는 한 박자 늦게 따라올 수 있다. 안경은 얼굴에 붙으니 옆면 없이
+    const dy = Math.round(pose.hatDy ?? 0)
+    const dx = Math.round(pose.hatDx ?? 0)
+    const base = pose.outfit === 'glasses' ? flat : put
+    const worn: Put = dy || dx ? (c, r, w, h, color, z) => (r + h <= 0 ? base(c + dx, r - dy, w, h, color, z) : base(c, r, w, h, color, z)) : base
+    const skin = pose.skin && pose.skin !== 'classic' ? CLAWD_SKINS[pose.skin] : undefined
+    if (!outfits2(pose.outfit, worn, skin?.base ?? CLAWD_BODY, pose.skinT ?? 0)) outfits(pose.outfit, worn)
+  }
+  if (pose.dust !== undefined) dust(pose.dust, flat)
+  if (!extras2(pose, flat, face, SPOTS[variant])) extras(pose, flat, variant, face)
+  // 땅속으로 쏙: 통째로 내리고 땅 아래는 자른다
+  const sink = Math.round(pose.sink ?? 0)
+  if (sink > 0) {
+    const floor = (pose.lie || pose.sit) && variant !== 'cactus' ? 8 : 10
+    return out.flatMap((k) => (k.r + sink >= floor ? [] : [{ ...k, r: k.r + sink, h: Math.min(k.h, floor - k.r - sink) }]))
+  }
   return out
+}
+
+/** 착지 먼지: 발 양옆에서 피어올라 흩어진다 (세 장면) */
+const DUST = 'rgba(255,248,234,0.75)'
+function dust(k: number, put: Put) {
+  if (k < 0 || k >= 1) return
+  if (k < 0.34) {
+    put(1, 9, 2, 1, DUST)
+    put(15, 9, 2, 1, DUST)
+  } else if (k < 0.67) {
+    put(-1, 9, 2, 1, DUST)
+    put(0, 8, 1, 1, DUST)
+    put(17, 9, 2, 1, DUST)
+    put(17, 8, 1, 1, DUST)
+  } else {
+    put(-2, 8, 1, 1, DUST)
+    put(-1, 7, 1, 1, DUST)
+    put(19, 8, 1, 1, DUST)
+    put(18, 7, 1, 1, DUST)
+  }
 }
 
 /**
@@ -135,7 +208,8 @@ function hatCells(o: ClawdOutfit): Cell[] {
   let cells = hatCache.get(o)
   if (!cells) {
     const acc: Cell[] = []
-    outfits(o, (c, r, w, h, color) => acc.push({ c, r, w, h, color }))
+    const grab: Put = (c, r, w, h, color) => acc.push({ c, r, w, h, color })
+    if (!outfits2(o, grab, CLAWD_BODY, 0)) outfits(o, grab)
     // 몸에 겹치는 옷(안경·목도리)은 빼고 머리 위로 솟은 칸만 본다
     cells = acc.filter((k) => k.r < 0)
     hatCache.set(o, cells)
@@ -246,10 +320,13 @@ function outfits(l: ClawdOutfit, put: Put) {
       put(6, -1, 1, 1, '#E2504C')
       put(11, -1, 1, 1, '#7c8cff')
       break
+    default:
+      // 12/12 새 옷은 clawdLooks.ts 의 outfits2 가 그린다
+      break
   }
 }
 
-type Put = (c: number, r: number, w: number, h: number, color: string) => void
+export type Put = (c: number, r: number, w: number, h: number, color: string, z?: number, sr?: number) => void
 
 /**
  * 버섯이 (Clawd 의 친구): 보라 갓에 연보라 점, 크림색 기둥 몸, 눈은 Clawd 와 같은 세로 막대 눈,
@@ -280,9 +357,12 @@ function mushroomBody(pose: ClawdPose, put: Put) {
   // 눈: Clawd 와 같은 세로 막대 눈 (기둥 위쪽)
   const eyes: ClawdEyes = pose.lie || pose.blink ? 'closed' : (pose.eyes ?? 'open')
   const lx = Math.round(pose.look ?? 0)
-  if (eyes === 'closed') {
-    put(6, 6, 2, 1, E)
-    put(10, 6, 2, 1, E)
+  if (isFancyEye(eyes)) {
+    fancyEye(put, eyes, 7, 5, false, E)
+    fancyEye(put, eyes, 10, 5, true, E)
+  } else if (eyes === 'closed') {
+    put(6, 6, 2, 1, E, 1)
+    put(10, 6, 2, 1, E, 1)
   } else if (eyes === 'happy') {
     for (const [c0, r0] of [
       [6, 6],
@@ -292,13 +372,13 @@ function mushroomBody(pose: ClawdPose, put: Put) {
       [10, 5],
       [11, 6],
     ])
-      put(c0, r0, 1, 1, E)
+      put(c0, r0, 1, 1, E, 1)
   } else if (eyes === 'wide') {
-    put(7 + lx, 4, 1, 3, E)
-    put(10 + lx, 4, 1, 3, E)
+    put(7 + lx, 4, 1, 3, E, 1)
+    put(10 + lx, 4, 1, 3, E, 1)
   } else {
-    put(7 + lx, 5 + (pose.lookUp ? -1 : 0), 1, 2, E)
-    put(10 + lx, 5 + (pose.lookUp ? -1 : 0), 1, 2, E)
+    put(7 + lx, 5 + (pose.lookUp ? -1 : 0), 1, 2, E, 1)
+    put(10 + lx, 5 + (pose.lookUp ? -1 : 0), 1, 2, E, 1)
   }
   // 다리 둘
   if (!pose.lie && !pose.sit) {
@@ -315,13 +395,14 @@ function eyesAt(pose: ClawdPose, put: Put, c0: number, r0: number, gap: number, 
   const lx = Math.round(pose.look ?? 0)
   const up = pose.lookUp ? -1 : 0
   for (const c of one ? [c0] : [c0, c0 + gap]) {
-    if (eyes === 'closed') put(c - 1, r0 + 1, 2, 1, E)
+    if (isFancyEye(eyes)) fancyEye(put, eyes, c, r0, c !== c0 || one, E)
+    else if (eyes === 'closed') put(c - 1, r0 + 1, 2, 1, E, 1)
     else if (eyes === 'happy') {
-      put(c - 1, r0 + 1, 1, 1, E)
-      put(c, r0, 1, 1, E)
-      put(c + 1, r0 + 1, 1, 1, E)
-    } else if (eyes === 'wide') put(c + lx, r0 - 1, 1, 3, E)
-    else put(c + lx, r0 + up, 1, 2, E)
+      put(c - 1, r0 + 1, 1, 1, E, 1)
+      put(c, r0, 1, 1, E, 1)
+      put(c + 1, r0 + 1, 1, 1, E, 1)
+    } else if (eyes === 'wide') put(c + lx, r0 - 1, 1, 3, E, 1)
+    else put(c + lx, r0 + up, 1, 2, E, 1)
   }
 }
 
@@ -470,22 +551,46 @@ function wormBody(pose: ClawdPose, put: Put) {
 }
 
 function clawdBody(pose: ClawdPose, put: Put) {
-  const B = CLAWD_BODY
-  // 몸
-  put(3, 0, 12, 8, B)
-  // 팔 (앞팔 = 15·16칸)
+  const skin = pose.skin && pose.skin !== 'classic' ? CLAWD_SKINS[pose.skin] : undefined
+  const B = skin?.base ?? CLAWD_BODY
+  const t = pose.skinT ?? 0
+  const d3 = (pose.depth ?? 0) > 0
+  /** 칸 색: 무늬가 있으면 무늬, 없으면 바탕 (c < 0 = 팔다리) */
+  const col = (c: number, r: number) => skin?.at?.(c, r, t) ?? B
+  // 몸: 무늬가 있으면 줄마다 같은 색끼리 이어 칠한다 (기울일 땐 한 덩어리처럼, sr = 4)
+  if (skin?.at) {
+    for (let r = 0; r < 8; r++) {
+      let c0 = 3
+      for (let c = 4; c <= 15; c++) {
+        if (c < 15 && col(c, r) === col(c0, r)) continue
+        put(c0, r, c - c0, 1, col(c0, r), 0, 4)
+        c0 = c
+      }
+    }
+  } else put(3, 0, 12, 8, B)
+  // 숨: 들숨엔 윗줄이 한 톤 밝아진다 (칸은 그대로)
+  if (pose.breath) put(3, 0, 12, 1, tintOf(col(8, 0)), 1, 4)
+  // 팔 (앞팔 = 15·16칸). 입체일 땐 뒤팔이 몸 뒤로 간다 (z = -1)
   const front = pose.armF ?? (pose.cheer ? 2 : (pose.wave ?? 0))
   const back = pose.armB ?? (pose.cheer ? 2 : 0)
-  put(15, 4 - front, 2, 2, B)
-  put(1, 4 - back, 2, 2, B)
-  // 눈
-  const E = CLAWD_EYE
+  const arm = (c: number, top: number, z?: number) => {
+    if (!skin?.at) return put(c, top, 2, 2, B, z)
+    for (let i = 0; i < 2; i++) put(c, top + i, 2, 1, col(-1, top + i), z, top + 1)
+  }
+  arm(15, 4 - front)
+  arm(1, 4 - back, -1)
+  // 눈 (입체일 땐 보는 쪽으로 한 칸: 앞 눈이 얼굴 끝에 가까워진다)
+  const E = skin?.eye ?? CLAWD_EYE
   const eyes: ClawdEyes = pose.lie || pose.blink ? 'closed' : (pose.eyes ?? 'open')
-  const lx = Math.round(pose.look ?? 0)
+  const ex = d3 ? 1 : 0
+  const lx = Math.round(pose.look ?? 0) + ex
   const up = pose.lookUp ? -1 : 0
-  if (eyes === 'closed') {
-    put(4, 3, 2, 1, E)
-    put(12, 3, 2, 1, E)
+  if (isFancyEye(eyes)) {
+    fancyEye(put, eyes, 5 + ex, 2, false, E)
+    fancyEye(put, eyes, 12 + ex, 2, true, E)
+  } else if (eyes === 'closed') {
+    put(4 + ex, 3, 2, 1, E, 1)
+    put(12 + ex, 3, 2, 1, E, 1)
   } else if (eyes === 'happy') {
     for (const [c0, r0] of [
       [4, 3],
@@ -495,18 +600,19 @@ function clawdBody(pose: ClawdPose, put: Put) {
       [12, 2],
       [13, 3],
     ])
-      put(c0, r0, 1, 1, E)
+      put(c0 + ex, r0, 1, 1, E, 1)
   } else if (eyes === 'wide') {
-    put(5 + lx, 1, 1, 3, E)
-    put(12 + lx, 1, 1, 3, E)
+    put(5 + lx, 1, 1, 3, E, 1)
+    put(12 + lx, 1, 1, 3, E, 1)
   } else {
-    put(5 + lx, 2 + up, 1, 2, E)
-    put(12 + lx, 2 + up, 1, 2, E)
+    put(5 + lx, 2 + up, 1, 2, E, 1)
+    put(12 + lx, 2 + up, 1, 2, E, 1)
   }
-  // 다리
+  // 다리. 입체일 땐 맨 뒤 다리가 옆면 아래에 (그늘 색), 다리엔 옆면을 따로 안 만든다
   if (!pose.lie && !pose.sit) {
     const L = pose.legs ?? [0, 0, 0, 0]
-    ;[4, 6, 11, 13].forEach((c, i) => put(c, 8, 1, L[i] ? 1 : 2, B))
+    const at = d3 ? [1, 5, 10, 13] : [4, 6, 11, 13]
+    at.forEach((c, i) => put(c, 8, 1, L[i] ? 1 : 2, d3 && i === 0 ? shadeOf(col(-1, 8)) : col(-1, 8), d3 ? 1 : 0))
   }
 }
 
@@ -755,16 +861,39 @@ export function drawClawd(c: CanvasRenderingContext2D, x: number, ground: number
   const cx = x + (pose.dx ?? 0) * p
   // 숙이기(bend)는 보는 쪽으로: 왼쪽을 보면 왼쪽으로 숙인다
   const lean = (pose.lean ?? 0) + (pose.bend ?? 0) * f
-  for (const k of clawdCells(pose, f, variant)) {
-    c.fillStyle = k.color
-    const top = ground - (rows - k.r) * p * sy
-    const y0 = Math.round(top)
-    const y1 = Math.round(top + k.h * p * sy)
-    const shear = (lean * (rows - (k.r + k.h / 2))) / rows
-    const x0 = Math.round(cx + (k.c - 9 + shear) * p * sx)
-    const x1 = Math.round(cx + (k.c + k.w - 9 + shear) * p * sx)
+  const rot = ((Math.round(pose.rot ?? 0) % 4) + 4) % 4
+  const cells = clawdCells(pose, f, variant)
+  /** 칸 하나. back = 뒤쪽으로 늘이는 칸 수 (옆면), shift = 통째로 뒤로 옮기는 칸 수 */
+  const rect = (k: Cell, color: string, back = 0, shift = 0) => {
+    const shear = rot ? 0 : (lean * (rows - (k.sr ?? k.r + k.h / 2))) / rows
+    let a0 = k.c - 9 + shear - f * shift
+    let a1 = a0 + k.w
+    if (back) f === 1 ? (a0 -= back) : (a1 += back)
+    // 땅에서 잰 높이 (칸): b0 = 아래, b1 = 위
+    let b1 = rows - k.r
+    let b0 = b1 - k.h
+    for (let i = 0; i < rot; i++) {
+      // 몸 가운데(0, rows / 2)를 축으로 시계 방향 90°: (가로, 높이) → (높이, -가로)
+      const [p0, p1, q0, q1] = [b0 - rows / 2, b1 - rows / 2, -a1, -a0]
+      a0 = p0
+      a1 = p1
+      b0 = q0 + rows / 2
+      b1 = q1 + rows / 2
+    }
+    const x0 = Math.round(cx + a0 * p * sx)
+    const x1 = Math.round(cx + a1 * p * sx)
+    const y0 = Math.round(ground - b1 * p * sy)
+    const y1 = Math.round(ground - b0 * p * sy)
+    c.fillStyle = color
     c.fillRect(x0, y0, Math.max(1, x1 - x0), Math.max(1, y1 - y0))
   }
+  const d = Math.max(0, pose.depth ?? 0)
+  // 뒤에 놓는 것부터: 망토·가방(-2) → 먼 쪽 팔(-1)
+  for (const k of cells) if (k.z === -2) rect(k, k.color, 0, d)
+  for (const k of cells) if (k.z === -1) rect(k, d ? shadeOf(k.color, 0.74) : k.color, 0, d ? 1 : 0)
+  // 입체: 몸·모자의 옆면 (뒤쪽으로 d 칸, 한 톤 어둡게)
+  if (d) for (const k of cells) if (!k.z) rect(k, shadeOf(k.color), d)
+  for (const k of cells) if (!k.z || k.z > 0) rect(k, k.color)
 }
 
 /* ---------- 몸짓 ---------- */
@@ -776,6 +905,8 @@ export type ClawdMove =
   | 'read' | 'sleep' | 'yawn' | 'card' | 'water' | 'sneeze' | 'balloon' | 'shake'
   // 12/11 귀여운 몸짓 (ClaudeDesk 에서 옮김). 꾸벅 인사는 옷 'bow'(리본)와 헷갈리지 않게 greet
   | 'blush' | 'tilt' | 'greet' | 'sparkle' | 'confetti' | 'sniff' | 'idea' | 'snack'
+  // 12/12 (clawdMoves.ts)
+  | ClawdMove2
 
 /** 몸짓 길이(초) */
 export const CLAWD_MOVES: Record<ClawdMove, number> = {
@@ -783,6 +914,7 @@ export const CLAWD_MOVES: Record<ClawdMove, number> = {
   stretch: 1.6, jelly: 1.2, tapdance: 1.6, surprise: 1.2, shiver: 1.6, umbrella: 2.8, lean: 2.0, sweat: 1.6, sit: 3.2, sing: 2.4,
   read: 4.8, sleep: 4.0, yawn: 2.2, card: 2.4, water: 3.0, sneeze: 1.8, balloon: 3.2, shake: 1.4,
   blush: 2.6, tilt: 2.4, greet: 2.0, sparkle: 2.4, confetti: 2.8, sniff: 2.6, idea: 2.2, snack: 3.6,
+  ...CLAWD_MOVES2,
 }
 export const CLAWD_MOVE_NAME: Partial<Record<ClawdMove, string>> = {
   read: '책 읽기',
@@ -801,6 +933,7 @@ export const CLAWD_MOVE_NAME: Partial<Record<ClawdMove, string>> = {
   sniff: '훌쩍',
   idea: '번뜩 아이디어',
   snack: '쿠키 냠냠',
+  ...CLAWD_MOVE_NAME2,
 }
 
 /** 상황별 몸짓 묶음 (키위 KiwiPool 과 같은 이름) */
@@ -828,7 +961,10 @@ export const CLAWD_POOLS: Record<string, ClawdMove[]> = {
 /** 몸짓의 t초 째 모습과 뜬 높이(칸 크기 k 배) */
 export function clawdMovePose(m: ClawdMove, t: number, seed = 0): { pose: ClawdPose; lift: number } {
   const r = movePose(m, t, seed)
-  return { pose: { ...r.pose, move: m, u: Math.min(1, t / CLAWD_MOVES[m]) }, lift: r.lift }
+  const pose: ClawdPose = { ...r.pose, move: m, u: Math.min(1, t / CLAWD_MOVES[m]) }
+  // 따라오기: 떨어지는 동안엔 모자가 한 칸 늦게 내려온다 (머리 위 소품이 있을 땐 닿을 수 있어 뺀다)
+  if (pose.hatDy === undefined && !pose.extra && t > 0.07 && movePose(m, t - 0.07, seed).lift - r.lift > 0.012) pose.hatDy = 1
+  return { pose, lift: r.lift }
 }
 
 function movePose(m: ClawdMove, t: number, seed: number): { pose: ClawdPose; lift: number } {
@@ -982,6 +1118,9 @@ function movePose(m: ClawdMove, t: number, seed: number): { pose: ClawdPose; lif
         lift: 0,
       }
     }
+    default:
+      // 12/12 새 몸짓 (clawdMoves.ts)
+      return movePose2(m, t, seed, T)
   }
 }
 
