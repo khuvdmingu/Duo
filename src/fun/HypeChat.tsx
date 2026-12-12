@@ -155,7 +155,8 @@ export function HypeChat({ outro }: { outro?: HypeEv }) {
                 {ln.reply && <span className="mr-1 text-white/60">ㄴ</span>}
                 {ln.nick}
               </span>
-              <span className="line-clamp-2 break-keep">{ln.text}</span>
+              {/* 🤖 줄은 길어서(최대 50자쯤) 세 줄까지, 나머지는 두 줄 */}
+              <span className={(ln.bot ? 'line-clamp-3' : 'line-clamp-2') + ' break-keep'}>{ln.text}</span>
             </div>
           ))}
         </div>

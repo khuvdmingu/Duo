@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { hype, onHype, type HypeEv, type HypeShow } from './hype'
+import * as L from './hypeLines'
 import { BOT_CORRECT, DONE, RARE_GOLD, TEASE } from './hypeLines'
 
 /* 주접 채팅 규칙 시험 (12/13): 무작위라 여러 번 돌려 본다 */
@@ -75,5 +76,22 @@ describe('주접 채팅', () => {
     const plain = new Set([...RARE_GOLD, ...BOT_CORRECT, ...DONE].filter((t) => !t.includes('{w}') && !t.includes('{n}')))
     for (const s of [...collect({ t: 'rare', rarity: 'gold' }, 80), ...collect({ t: 'done' }, 80)])
       for (const ln of s.lines) expect(plain.has(ln.text)).toBe(true)
+  })
+
+  it('대사 스타일 규칙 (docs/hype-chat-style.md): 길이 · {w} 뒤 조사 없음 · {n} 자리 · 도장 글자 · 겹침 없음', () => {
+    const len = (t: string) => [...t.replaceAll('{w}', 'abandon').replaceAll('{n}', '10')].length
+    const pools = Object.entries(L).filter((e): e is [string, string[]] => Array.isArray(e[1]))
+    for (const [name, xs] of pools) {
+      const [lo, hi] = name.startsWith('BOT') ? [10, 70] : name === 'NICKS' ? [2, 9] : [2, 30]
+      for (const t of xs) {
+        expect(len(t), `${name}: ${t}`).toBeGreaterThanOrEqual(lo)
+        expect(len(t), `${name}: ${t}`).toBeLessThanOrEqual(hi)
+        expect(t, `${name}: {w} 뒤 조사`).not.toMatch(/\{w\}[을를이가은는의도와과에로랑]/)
+        if (name !== 'COMBO') expect(t, `${name}: {n} 은 연속 정답에서만`).not.toContain('{n}')
+      }
+      expect(new Set(xs).size, `${name} 안에 같은 대사`).toBe(xs.length)
+    }
+    // 도장 글씨는 제목용 글꼴(네모반듯체)에 있는 글자만: 한글 완성형·숫자·공백·!?
+    for (const xs of Object.values(L.STAMP)) for (const t of xs) expect(t).toMatch(/^([가-힣0-9 !?]|\{n\})+$/)
   })
 })
