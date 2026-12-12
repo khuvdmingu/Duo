@@ -150,7 +150,7 @@ export function HypeChat({ outro }: { outro?: HypeEv }) {
                 (ln.bot ? ' ring-1 ring-sky-300/50' : '')
               }
             >
-              <span className={ln.bot ? 'shrink-0' : 'hype-title shrink-0'} style={{ color: ln.color }}>
+              <span className="shrink-0 font-bold" style={{ color: ln.color }}>
                 {ln.reply && <span className="mr-1 text-white/60">ㄴ</span>}
                 {ln.nick}
               </span>

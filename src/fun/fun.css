@@ -42,7 +42,7 @@
 
 /* ── 주접 채팅 (12/13, HypeChat.tsx) ── */
 /* 제목용 글꼴: 네모반듯체 (Pear Type Foundry, SIL OFL 1.1 — fonts/NemoBandeut-OFL.txt). 고치지 않은 원본.
-   한글 2,780자 + 숫자·문장부호만 있고 영문·낱자모(ㅋ)는 없어서, 도장 글씨·후원 알림·닉네임에만 쓴다 (본문 채팅은 기본 글꼴) */
+   한글 2,780자 + 숫자·문장부호만 있고 영문·낱자모(ㅋ)는 없어서, 위쪽 도장 글씨·후원 알림에만 쓴다 (아래 채팅은 닉네임·본문 모두 기본 글꼴 Pretendard, 12/13 사용자) */
 @font-face {
   font-family: 'NemoBandeut';
   src: url('./fonts/NemoBandeut-Regular.woff2') format('woff2');
