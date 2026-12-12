@@ -70,6 +70,23 @@ describe('틀린 곳 고치기 — 문항 만들기', () => {
     // join in 은 맞는 말, 소유격 자리는 건드리지 않는다
     expect(errs('Hundreds of students [joined] a peaceful protest.').some((s) => /joined in a/.test(s))).toBe(false)
     expect(errs("The cat hid in a [neighbor's] attic.").some((s) => /neighbou?rs attic/.test(s))).toBe(false)
+    // 주어가 몇 낱말 앞에 있어도 (the staff at the hotel was/were)
+    expect(errs('The [staff] at the hotel were very helpful.').some((s) => /hotel was/.test(s))).toBe(false)
+    // the 대신 a 도 되는 말 (a first draft), the 없이도 쓰는 말 (next day we left, complained most)
+    expect(errs('The committee circulated the first [draft] of the report.').some((s) => /a first draft/.test(s))).toBe(false)
+    expect(errs('The next day we [left] for the coast.').some((s) => /^Next day/.test(s))).toBe(false)
+    expect(errs('He drank the least water but he [complained] the most.').some((s) => /complained most$/.test(s))).toBe(false)
+    // 그래도 the 만 되는 자리는 만든다
+    expect(errs('They [charged] me double for the same bag.').some((s) => /for a same bag/.test(s))).toBe(true)
+    expect(errs('They [charged] me double for the same bag.').some((s) => /for same bag/.test(s))).toBe(true)
+    // If I were / was you 는 둘 다 쓴다
+    expect(errs('If I were you I would [accept] the offer.').some((s) => /If I was you/.test(s))).toBe(false)
+    // -ing 를 떼도 말이 되는 자리 (started work, after work), 꾸미는 말로 굳은 -ing (rising prices)
+    expect(errs('She [started] working at nine.').some((s) => /started work at/.test(s))).toBe(false)
+    expect(errs('Scientists issued a [warning] about rising sea levels.').some((s) => /about rise sea/.test(s))).toBe(false)
+    // to + -ing 는 to 가 전치사로 굳은 앞말 뒤에서만
+    expect(errs('The bank has a careful [approach] to lending money.').some((s) => /to lend money/.test(s))).toBe(false)
+    expect(errs('He [objected] to paying the fee.').some((s) => /objected to pay the fee/.test(s))).toBe(true)
     // 둘째 앞말의 숫자는 바로 앞이 명사면 단서가 아니다 (three things: eggs, flour …)
     expect(errs('This recipe needs three things [eggs] and flour.').some((s) => /things egg /.test(s))).toBe(false)
   })

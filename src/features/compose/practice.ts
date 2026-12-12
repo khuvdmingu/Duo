@@ -21,7 +21,21 @@ const lemOf = (t: Tok | undefined) => (t ? (t.lem ?? t.k) : '')
 const posOf = (lex: Lexicon, t: Tok | undefined) => (t?.w ? (lex.pos.get(t.w) ?? []) : [])
 const isNoun = (lex: Lexicon, t: Tok | undefined) => posOf(lex, t).includes('n')
 /** 그 앞말이 관사 · 한정사 · 꾸미는 말이면 이 자리는 명사 자리다 (the screws, clean drinking water) */
-const afterModifier = (lex: Lexicon, p: Tok | undefined) => !!p && (p.cls === 'art' || DETERMINERS.has(p.k) || posOf(lex, p).includes('adj'))
+const afterModifier = (lex: Lexicon, p: Tok | undefined) => !!p && (p.cls === 'art' || DETERMINERS.has(p.k) || p.k.endsWith("'s") || posOf(lex, p).includes('adj'))
+/** the 대신 a 도 되는 말 (a first draft, a last chance, a world where …, a most interesting book): 이 말 앞의 the 는 a 로 바꾸지 않는다 */
+const A_ALSO_OK = new Set(['first', 'last', 'next', 'world', 'sky', 'environment', 'government', 'most'])
+/** last · next · first 뒤에 오면 the 를 빼도 되는 때 말 (next day we left, last time I saw him) */
+const TIME_NOUNS = new Set(['day', 'week', 'month', 'year', 'time', 'night', 'morning', 'evening', 'afternoon', 'summer', 'winter', 'spring', 'autumn', 'fall', 'weekend', 'season', 'term', 'semester', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday', 'thing'])
+const BE_FORMS = new Set(['am', 'is', 'are', 'was', 'were', 'be', 'been', 'being'])
+/** 명사를 꾸미는 말로 굳은 -ing (rising prices, drinking water): 뒤에 명사가 오면 동사 꼴 문항으로 안 만든다 */
+const ING_MODIFIER = new Set([
+  'rising', 'growing', 'increasing', 'falling', 'changing', 'developing', 'existing', 'remaining', 'following', 'leading', 'working', 'living',
+  'missing', 'moving', 'running', 'boiling', 'flying', 'sleeping', 'shopping', 'drinking', 'swimming', 'parking', 'washing', 'cooking', 'training',
+  'building', 'reading', 'writing', 'learning', 'teaching', 'walking', 'waiting', 'dining', 'meeting', 'opening', 'closing', 'winning', 'losing',
+  'ageing', 'aging', 'surrounding', 'neighbouring', 'neighboring', 'ongoing', 'upcoming', 'emerging', 'competing', 'participating', 'supporting',
+])
+/** to 가 전치사라 뒤에 -ing 가 와야 하는 앞말 (look forward to seeing, be used to working). 그 밖의 to + -ing 는 to 부정사로도 말이 되는 때가 많다 */
+const TO_ING_PREV = new Set(['forward', 'used', 'accustomed', 'addition', 'object', 'objects', 'objected', 'comes', 'come', 'came', 'opposed', 'prior'])
 
 /** 이 말이 앞 두 낱말 안에 있으면 뒤 명사는 꼭 복수 (many student ✗) */
 const PLURAL_CUES = new Set([
@@ -75,6 +89,7 @@ const COLLECTIVE = new Set([
   'data', 'company', 'team', 'staff', 'government', 'family', 'committee', 'jury', 'audience', 'crew', 'police', 'public', 'media', 'majority',
   'minority', 'group', 'class', 'club', 'council', 'firm', 'band', 'party', 'army', 'couple', 'crowd', 'board', 'press', 'faculty', 'management',
   'none', 'number', 'rest', 'half', 'lot', 'series', 'species', 'means', 'news', 'politics', 'economics', 'statistics', 'physics', 'mathematics',
+  'defense', 'defence', 'opposition', 'department', 'office', 'school', 'university', 'bank', 'union', 'cabinet', 'ministry', 'agency', 'orchestra', 'choir',
 ])
 /** 동사이기도 한 명사 가운데 of · from 이 다 되는 말 (proceeds from/of the concert) */
 const OF_FROM_NOUN = new Set(['proceed', 'proceeds', 'result', 'profit', 'benefit', 'view', 'remain', 'remains', 'quote', 'extract', 'escape', 'release', 'visit', 'call', 'help', 'support', 'sound', 'light', 'smoke', 'heat'])
@@ -93,6 +108,8 @@ function prepSwapOk(ans: Tok[], i: number, b: string, lex: Lexicon): boolean {
   const prev = lemOf(ans[i - 1])
   const prevBound = lex.prepPairs.has(`${prev}|${a}`)
   const nextBound = lex.prepPairs.has(`${a}|${lemOf(ans[i + 1])}`)
+  // 틀리게 보여 줄 전치사도 같은 이웃과 연어를 이루면 (arrive at / arrive in, on time / in time) 둘 다 되는 자리다
+  if (lex.prepPairs.has(`${prev}|${b}`) || lex.prepPairs.has(`${b}|${lemOf(ans[i + 1])}`)) return false
   if (both(['in', 'on', 'at'])) return (prevBound || nextBound) && ![ans[i + 1]?.k, ans[i + 2]?.k, ans[i + 3]?.k].some((k) => k && IN_ON_AT_BOTH.has(k))
   if (both(['to', 'for'])) return a === 'to' ? TO_FIXED.has(prev) : FOR_FIXED.has(prev)
   if (both(['of', 'from'])) {
@@ -129,6 +146,7 @@ export interface FixErr {
  */
 export function fixErrors(ans: Tok[], lex: Lexicon): FixErr[] {
   const out: FixErr[] = []
+  const nounishAt = (t: Tok | undefined) => !!t && !t.cls && (!t.w || isNoun(lex, t))
   for (const tr of trapCandidates(ans, lex, false)) {
     if (tr.soft) continue
     const r = ans[tr.vs]
@@ -136,6 +154,7 @@ export function fixErrors(ans: Tok[], lex: Lexicon): FixErr[] {
     if (r.k.includes("'")) continue
     if (tr.gp === 'art') {
       if (tr.extra) continue
+      if (r.k === 'the' && A_ALSO_OK.has(ans[tr.vs + 1]?.k ?? '')) continue
       const an = (k: string) => k === 'a' || k === 'an'
       out.push({ kind: 'sub', at: tr.vs, tok: tr.tok, w: an(r.k) && an(tr.tok.k) ? T.FIX_AAN_WEIGHT : 1 })
     } else if (tr.gp === 'prep') {
@@ -159,24 +178,39 @@ export function fixErrors(ans: Tok[], lex: Lexicon): FixErr[] {
     } else if (tr.gp === 'agr' || tr.gp === 'tense' || tr.gp === 'form') {
       const p = ans[tr.vs - 1]
       let w = 1
+      // 꾸미는 말로 굳은 -ing (about rising sea levels) 는 뺀다
+      if (r.form === 'ing' && ING_MODIFIER.has(r.k) && nounishAt(ans[tr.vs + 1])) continue
+      // approach to lending / to lend 처럼 to 뒤는 부정사로도 읽힌다 → to 가 전치사로 굳은 앞말 뒤에서만
+      if (tr.gp === 'form' && p?.k === 'to' && !TO_ING_PREV.has(ans[tr.vs - 2]?.k ?? '')) continue
+      // 원형이 명사로도 쓰이면 -ing 를 떼도 말이 된다 (started work, after work, for use) → be 뒤의 진행형일 때만
+      if (r.form === 'ing' && tr.tok.cls !== 'aux' && isNoun(lex, tr.tok) && !BE_FORMS.has(p?.k ?? '')) continue
       if (tr.tok.cls === 'aux') {
         if (tr.gp !== 'agr' || p?.cls === 'modal' || p?.k === 'to') continue
+        // If I were you / If I was you 는 둘 다 쓴다
+        if ((r.k === 'was' || r.k === 'were') && ans.slice(0, tr.vs).some((x) => x.k === 'if' || x.k === 'wish' || x.lem === 'wish')) continue
       } else if (tr.gp !== 'form') {
         // 동사 꼴 바꿈은 동사 자리에서만: the screws(명사) · the delayed flight · clean drinking water(꾸미는 말)는 뺀다
         if (afterModifier(lex, p) || (tr.gp === 'agr' && (!p || p.cls === 'prep' || /^\d/.test(p.k)))) continue
         // 과거 → 원형인데 주어가 여럿(we walk …)이면 문장만으로는 말이 된다 → 한글 뜻과 견주어야 하는 문항이라 덜 낸다
         if (tr.gp === 'tense' && r.form === 'past' && (['i', 'you', 'we', 'they'].includes(p?.k ?? '') || p?.form === 'pl')) w = T.FIX_MEANING_ONLY_WEIGHT
       }
-      // the team is/are · the data was/were 는 둘 다 받는다
-      if (tr.gp === 'agr' && COLLECTIVE.has(lemOf(p))) continue
+      // the team is/are · the staff at the hotel was/were 는 둘 다 받는다 (주어가 몇 낱말 앞에 있을 수 있어 다섯 낱말 앞까지 본다)
+      if (tr.gp === 'agr' && ans.slice(Math.max(0, tr.vs - 5), tr.vs).some((x) => COLLECTIVE.has(lemOf(x)))) continue
       out.push({ kind: 'sub', at: tr.vs, tok: tr.tok, w })
     }
   }
   // 관사 빼기
-  const nounish = (t: Tok | undefined) => !!t && !t.cls && (!t.w || isNoun(lex, t))
+  const nounish = nounishAt
   ans.forEach((t, i) => {
     if (!ans[i + 1]) return
-    if (t.k === 'the' && theOnlyAt(ans, i)) return void out.push({ kind: 'del', at: i, w: 1.5 })
+    if (t.k === 'the' && theOnlyAt(ans, i)) {
+      // criticize government · next day we left · last time I saw him 은 the 없이도 쓴다
+      const n1 = ans[i + 1].k
+      if (n1 === 'government' || ((n1 === 'last' || n1 === 'next' || n1 === 'first') && TIME_NOUNS.has(ans[i + 2]?.k ?? ''))) return
+      // complained (the) most 처럼 꾸밀 말이 뒤에 없는 most 는 the 없이도 쓴다
+      if (n1 === 'most' && (!ans[i + 2] || !!ans[i + 2].cls)) return
+      return void out.push({ kind: 'del', at: i, w: 1.5 })
+    }
     if (t.k !== 'a' && t.k !== 'an') return
     // a few · a little 은 빼도 말이 된다
     if (ans[i + 1].k === 'few' || ans[i + 1].k === 'little') return
