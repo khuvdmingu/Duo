@@ -2,6 +2,7 @@ import { bgmConfigure } from '@/lib/bgm'
 import { learnerModel } from '@/srs/model'
 import { palText } from '@/components/clawd'
 import { useEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { lines } from '@/components/Lines'
 import { Check, ChevronDown, MessageCircleQuestion, Repeat2, Star, Undo2, Volume2, VolumeX, X } from 'lucide-react'
 import { askClaude, buildQuestion } from '@/lib/askClaude'
@@ -105,6 +106,8 @@ export function Study({ onExit, onDecisions, onMistakes, newCount, quick }: { on
   const [quiz, setQuiz] = useState<QuizMode>('auto')
   const [pictureQuiz, setPictureQuiz] = useState(false)
   const [quizOpen, setQuizOpen] = useState(false)
+  /** 문제 모양 메뉴 윗변 (칩 바로 아래, 12/13: 메뉴를 body 로 옮겨 화면 오른쪽 여백에 맞춤) */
+  const [quizMenuTop, setQuizMenuTop] = useState(0)
   const [done, setDone] = useState<Summary | null>(null)
   const [undo, setUndo] = useState<UndoEntry | null>(null)
   const [stage, setStage] = useState<Stage | null>(null)
@@ -637,17 +640,23 @@ export function Study({ onExit, onDecisions, onMistakes, newCount, quick }: { on
             <div className="relative">
               <button
                 className={cn('flex h-8 items-center gap-0.5 rounded-full border px-2.5 text-[12px] font-semibold', quiz !== 'auto' ? 'border-primary text-primary' : 'text-muted-foreground')}
-                onClick={() => setQuizOpen((o) => !o)}
+                onClick={(e) => {
+                  setQuizMenuTop(e.currentTarget.getBoundingClientRect().bottom + 8)
+                  setQuizOpen((o) => !o)
+                }}
                 aria-expanded={quizOpen}
                 aria-label={`문제 모양: ${QUIZ_MODES.find((x) => x.key === quiz)?.label}`}
               >
                 {QUIZ_MODES.find((x) => x.key === quiz)?.short}
                 <ChevronDown className="size-3.5" aria-hidden />
               </button>
-              {quizOpen && (
+              {/* 12/13 버그: 칩 오른쪽 끝에 맞춘 메뉴가 화면 왼쪽 밖으로 잘리고, 위 막대(z 20) 안에 갇혀 떠 있는 친구(z 30) 아래로 깔렸다
+                  → body 로 옮겨(포털) 화면 오른쪽 16px 여백에 붙이고, 좁은 화면에선 양쪽 16px 안으로 줄인다 */}
+              {quizOpen &&
+                createPortal(
                 <>
                   <div className="fixed inset-0 z-40" onClick={() => setQuizOpen(false)} aria-hidden />
-                  <div role="menu" aria-label="문제 모양" className="absolute top-full right-0 z-50 mt-2 flex w-64 flex-col gap-1 rounded-lg border bg-card p-2 shadow-lg">
+                  <div role="menu" aria-label="문제 모양" className="fixed right-4 z-50 flex w-72 max-w-[calc(100vw-2rem)] flex-col gap-1 rounded-lg border bg-card p-2 shadow-lg" style={{ top: quizMenuTop }}>
                     <span className="px-2 pt-1 text-[12px] font-semibold text-muted-foreground">문제 모양 · 다음 공부도 이대로</span>
                     {QUIZ_MODES.map((m) => (
                       <button
@@ -664,7 +673,8 @@ export function Study({ onExit, onDecisions, onMistakes, newCount, quick }: { on
                     {/* 카드 나올 때 발음 듣기 (12/11): 윗줄은 가운데 친구와 겹쳐서 이 메뉴 안에 */}
                     <AutoSpeakMenuItem />
                   </div>
-                </>
+                </>,
+                document.body,
               )}
             </div>
             <Button variant="ghost" size="icon" onClick={toggleSound} aria-label={soundOff ? '소리 켜기' : '소리 끄기'} aria-pressed={soundOff}>
@@ -680,8 +690,9 @@ export function Study({ onExit, onDecisions, onMistakes, newCount, quick }: { on
           </div>
         }
       />
-      {/* 위 가운데 친구의 칩이 본문 첫 줄을 가리지 않게 */}
-      {!stage && buddyPos === 'top' && buddyShow === 'always' && <div aria-hidden className="h-8 shrink-0" />}
+      {/* 위 가운데 친구는 위 막대 바로 아래, 진행 막대 위에 선다 (12/13: 막대 안에 있을 땐 문제 모양 칩·소리 단추를 덮었다) */}
+      {/* 글을 쓰는 동안엔 친구가 입력칸 끝으로 옮겨 가니 자리도 줄인다 */}
+      {!stage && buddyPos === 'top' && buddyShow === 'always' && <div aria-hidden className="h-14 shrink-0 [body:has(:is(input,textarea):focus)_&]:h-2" />}
       <div className="px-4">
         {/* 실험실 「진행 막대 미리 칠하기」: 몸풀기 두 칸 + 5장마다 마디 */}
         {labOn('progress') ? <LabProgress done={stats.current.cards + stats.current.intros} total={stats.current.total} /> : <Progress value={progress} />}
