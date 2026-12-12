@@ -31,10 +31,16 @@ import java.io.File;
 import java.io.FileOutputStream;
 import java.io.InputStream;
 import java.io.OutputStream;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.Date;
 import java.util.List;
 import java.util.Locale;
+import org.json.JSONArray;
+import org.json.JSONException;
 import org.json.JSONObject;
 
 /**
@@ -58,6 +64,9 @@ public class ListenService extends Service {
     static final String ACT_RESUME = "resume";
     /** 위젯 「다음 곡」 (12/9): 배경음악만 다음 곡으로 */
     static final String ACT_BGM_NEXT = "bgmNext";
+    /** 위젯 ▶ (12/12): 앱을 열지 않고, 앱이 미리 넘겨 둔 판(listen_ready.json)을 바로 읽는다 */
+    static final String ACT_PLAY_READY = "playReady";
+    static final String READY_FILE = "listen_ready.json";
     /** 멈춘 채로 이만큼 지나면 서비스를 끝낸다 (그 전까진 잠금 화면·이어폰으로 바로 이어 듣기) */
     static final long IDLE_STOP_MS = 10 * 60 * 1000L;
 
@@ -212,22 +221,25 @@ public class ListenService extends Service {
         // 포그라운드 서비스는 시작하고 곧바로 알림을 띄워야 한다
         foreground();
         if (ACT_START.equals(a) && pending != null) {
-            // 읽던 판이 있으면 소리부터 끊는다 (새 판과 겹치지 않게)
-            gen++;
-            h.removeCallbacksAndMessages(null);
-            idle.removeCallbacksAndMessages(null);
-            releaseMp();
-            if (tts != null) tts.stop();
-            bgmFails = 0;
-            pl = pending;
+            Playlist p = pending;
             pending = null;
-            session = pl.session;
-            total = pl.items.size();
-            ended = false;
-            index = Math.max(0, Math.min(total - 1, pl.index));
-            playing = true;
-            begin();
+            startList(p);
             return START_NOT_STICKY;
+        }
+        // 위젯 ▶ (12/12): 읽던 판이 살아 있으면 이어 읽고, 없으면 앱이 미리 만들어 둔 판을 연다
+        if (ACT_PLAY_READY.equals(a)) {
+            if (pl != null) {
+                pausedByFocus = false;
+                resume();
+                return START_NOT_STICKY;
+            }
+            Playlist r = loadReady(this);
+            if (r != null) {
+                startList(r);
+                return START_NOT_STICKY;
+            }
+            // 그새 판이 사라졌으면(다른 날이 됨 등) 빈 알림으로 남지 않게 끝낸다. 다음 위젯 ▶ 는 앱을 연다
+            WidgetData.refreshListen(this);
         }
         // 읽을 판이 없으면(앱이 정리된 뒤 위젯·남은 알림 단추로 깨어남 등) 빈 알림으로 남지 말고 끝낸다
         if (pl == null || ACT_STOP.equals(a)) {
@@ -249,6 +261,24 @@ public class ListenService extends Service {
         }
         else if (!playing) armIdleStop(); // 알 수 없는 깨움: 멈춰 있던 거면 타이머만 다시
         return START_NOT_STICKY;
+    }
+
+    /** 새 판 읽기 시작 (앱의 start · 위젯 ▶ 둘 다) */
+    private void startList(Playlist p) {
+        // 읽던 판이 있으면 소리부터 끊는다 (새 판과 겹치지 않게)
+        gen++;
+        h.removeCallbacksAndMessages(null);
+        idle.removeCallbacksAndMessages(null);
+        releaseMp();
+        if (tts != null) tts.stop();
+        bgmFails = 0;
+        pl = p;
+        session = pl.session;
+        total = pl.items.size();
+        ended = false;
+        index = Math.max(0, Math.min(total - 1, pl.index));
+        playing = true;
+        begin();
     }
 
     /* ---------- 재생 ---------- */
@@ -765,5 +795,96 @@ public class ListenService extends Service {
         List<String> out = new ArrayList<>(in);
         Collections.shuffle(out);
         return out;
+    }
+
+    /* ---------- 앱이 넘긴 판 읽기 · 남겨 두기 (12/12 위젯 ▶ 를 앱 없이) ---------- */
+
+    /** 앱이 넘긴 한 판 {session, index, items[{id, lemma, ko, est, steps[]}], bgm{volume, steady, tracks[]}} */
+    static Playlist parse(JSONObject o) throws JSONException {
+        Playlist pl = new Playlist();
+        pl.session = o.optString("session", "");
+        pl.index = o.optInt("index", 0);
+        JSONObject bgm = o.optJSONObject("bgm");
+        if (bgm != null) {
+            pl.bgmVol = (float) bgm.optDouble("volume", 0.3);
+            pl.bgmSteady = bgm.optBoolean("steady", false);
+            JSONArray tracks = bgm.optJSONArray("tracks");
+            if (tracks != null) {
+                List<String> ts = new ArrayList<>();
+                for (int i = 0; i < tracks.length(); i++) ts.add(tracks.getString(i));
+                pl.bgmTracks = shuffled(ts);
+            }
+        }
+        JSONArray items = o.optJSONArray("items");
+        if (items == null) return pl;
+        for (int i = 0; i < items.length(); i++) {
+            JSONObject io = items.getJSONObject(i);
+            Item it = new Item();
+            it.id = io.optString("id");
+            it.lemma = io.optString("lemma");
+            it.ko = io.optString("ko");
+            it.est = (float) io.optDouble("est", 8);
+            JSONArray steps = io.optJSONArray("steps");
+            if (steps != null)
+                for (int k = 0; k < steps.length(); k++) {
+                    JSONObject so = steps.getJSONObject(k);
+                    Step s = new Step();
+                    s.t = so.optString("t", "say");
+                    s.lang = so.optString("lang", "en");
+                    s.text = so.optString("text", "");
+                    s.rel = (float) so.optDouble("rel", 1);
+                    s.path = so.has("path") ? so.optString("path") : null;
+                    s.url = so.has("url") ? so.optString("url") : null;
+                    s.mark = so.optString("mark", "");
+                    s.ms = so.optLong("ms", 0);
+                    it.steps.add(s);
+                }
+            pl.items.add(it);
+        }
+        return pl;
+    }
+
+    /** 판 이름 앞 10글자가 그 판의 날짜 (listenPlan.ts sessionOf: 「2026-12-12:recent:103:…」) */
+    private static String dayOf(String session) {
+        return session != null && session.length() >= 10 ? session.substring(0, 10) : "";
+    }
+
+    static String today() {
+        return new SimpleDateFormat("yyyy-MM-dd", Locale.US).format(new Date());
+    }
+
+    /** 앱이 넘긴 판을 파일로 남긴다: 읽기 시작한 판(start)과 미리 만든 다음 판(prepare) */
+    static void saveReady(Context c, JSONObject o, int count) {
+        try (OutputStream out = new FileOutputStream(new File(c.getFilesDir(), READY_FILE))) {
+            out.write(o.toString().getBytes(StandardCharsets.UTF_8));
+        } catch (Exception e) {
+            return;
+        }
+        String s = o.optString("session", "");
+        WidgetData.prefs(c).edit().putString("readySession", s).putString("readyDay", dayOf(s)).putInt("readyCount", count).apply();
+    }
+
+    /** 위젯 ▶ 로 앱 없이 바로 읽을 판이 있나: 오늘 판이고 아직 끝까지 안 들었으면 */
+    static boolean readyPlayable(Context c) {
+        android.content.SharedPreferences p = WidgetData.prefs(c);
+        String rs = p.getString("readySession", "");
+        if (rs.isEmpty() || !today().equals(p.getString("readyDay", ""))) return false;
+        if (!new File(c.getFilesDir(), READY_FILE).exists()) return false;
+        if (!rs.equals(p.getString("listenSession", ""))) return true;
+        return !p.getBoolean("listenEnded", false) && p.getInt("listenIdx", 0) < p.getInt("readyCount", 0);
+    }
+
+    /** 남겨 둔 판 (듣다 멈춘 판이면 멈춘 자리부터) */
+    private static Playlist loadReady(Context c) {
+        if (!readyPlayable(c)) return null;
+        try {
+            byte[] b = Files.readAllBytes(new File(c.getFilesDir(), READY_FILE).toPath());
+            Playlist r = parse(new JSONObject(new String(b, StandardCharsets.UTF_8)));
+            android.content.SharedPreferences p = WidgetData.prefs(c);
+            if (r.session.equals(p.getString("listenSession", ""))) r.index = p.getInt("listenIdx", r.index);
+            return r.items.isEmpty() ? null : r;
+        } catch (Exception e) {
+            return null;
+        }
     }
 }

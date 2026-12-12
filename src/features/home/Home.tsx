@@ -37,7 +37,7 @@ import { takeWidgetAnswers, updateWidget } from '@/native/widget'
 import { applyWidgetAnswers } from '@/srs/widgetAnswers'
 import { quizAlt, shortKo } from '@/native/widgetQuiz'
 import { trendOf } from '@/features/check/scoreFx'
-import { SOURCE_LABEL, getListenPrefs, getPhase, phaseLeft, plannedCount, syncFromPlayer, syncFromWidget, type ListenSource } from '@/features/listen/listenPlan'
+import { SOURCE_LABEL, getListenPrefs, getPhase, phaseLeft, plannedCount, prepareForWidget, syncFromPlayer, syncFromWidget, type ListenSource } from '@/features/listen/listenPlan'
 import { headsetOn, packStatus, packSupported } from '@/native/audioPack'
 import { loadPlant, plantLine, type PlantView } from '@/srs/plant'
 import { bgmConfigure } from '@/lib/bgm'
@@ -280,6 +280,8 @@ export function Home({ go, onStudy, onQuick }: { go: (s: Screen) => void; onStud
         overdue,
       })
       void checkForUpdate().then(setUpdate)
+      // 위젯 ▶ 가 앱을 열지 않고 바로 읽도록 다음 듣기 판을 미리 넘겨 둔다 (12/12). 홈이 다 뜬 뒤 천천히
+      window.setTimeout(() => void prepareForWidget(), 4000)
       if (s.reminderOn) {
         // 오늘 공부한 시간대는 알림을 건너뛴다
         const studied = new Set((await db.logs.where('at').aboveOrEqual(startOfToday()).toArray()).map((l) => slotOfTime(l.at)).filter(Boolean) as string[])
