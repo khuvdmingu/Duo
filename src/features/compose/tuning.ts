@@ -107,4 +107,17 @@ export const FIX_WEIGHT = 0.5
 export const FIX_AAN_WEIGHT = 0.3
 /** 연습 꼴에서 최근 낸 문장 수 · 기록이 없을 때 한 문항 어림(초) */
 export const PSEEN_MAX = 120
-export const PRACTICE_GUESS_SEC: Record<string, number> = { dict: 35, fix: 20 }
+export const PRACTICE_GUESS_SEC: Record<string, number> = { dict: 35, fix: 20, fast: 12 }
+
+/*
+ * 빠르게 다시 (fast, 12/12): 만들기에서 맞힌 문장을 시간 안에 다시 놓는다 (다 놓기 꼴, 함정 없음).
+ */
+/** 한 판 문항 수 · 이만큼 맞힌 문장이 쌓여야 열린다 · 맞힌 뒤 이만큼 지나야 낸다(ms) */
+export const FAST_SIZE = 8
+export const FAST_MIN = 8
+export const FAST_GAP_MS = 30 * 60_000
+/** 시간 한도(ms) = (바탕 + 조각마다) × 빠르기 단. 단은 잘 맞히면 한 칸씩 빡빡해진다 (오르내리기는 듣고 쓰기 띠와 같은 규칙) */
+export const FAST_BASE_MS = 2000
+export const FAST_EACH_MS = 1300
+export const FAST_FACTORS = [1.3, 1.1, 0.95, 0.8, 0.7]
+export const FAST_START_BAND = 1

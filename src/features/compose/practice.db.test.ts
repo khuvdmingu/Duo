@@ -4,7 +4,7 @@ import { db, getKV } from '@/db/db'
 import type { CardRow } from '@/data/types'
 import { schedulerPromise } from '@/srs/scheduler'
 import { appWordsForTest } from './testdata'
-import { gradeFix, gradeWrite } from './grade'
+import { gradeFix, gradeToks, gradeWrite } from './grade'
 import { ZERO } from './items'
 import { buildComposeRound, buildPracticeRound, finishPracticeRound, LOG_KEY, recordAnswer, STATE_KEY, type ComposeLogRow } from './round'
 import type { ComposeState } from './skill'
@@ -85,5 +85,49 @@ describe('연습 꼴 한 판 — 약속', () => {
     const make = await buildComposeRound(0, NOW + 600_000)
     expect(make.items.length).toBe(T.ROUND_SIZE)
     for (const x of make.items.filter((y) => !y.colloc)) expect(st.pseen).not.toContain(x.key)
+  })
+
+  it('빠르게 다시: 맞힌 문장이 쌓이기 전엔 막히고, 쌓이면 그 문장으로 한 판 — 만들기 상태는 그대로', async () => {
+    const HOUR = 3_600_000
+    const none = await buildPracticeRound('fast', 0, NOW)
+    expect(none.items).toEqual([])
+    expect(none.fastShort).toEqual({ have: 0, need: T.FAST_MIN })
+
+    // 만들기 두 판을 두 시간 전에 다 맞힌 것으로
+    const made: string[] = []
+    for (let r = 0; r < 2; r++) {
+      const round = await buildComposeRound(0, NOW - 2 * HOUR + r * 600_000)
+      for (const [i, it] of round.items.entries()) {
+        const g = gradeToks(it, it.ans, round.lex!)
+        await recordAnswer({ item: it, res: g.res, diffs: g.diffs, ms: 9000 }, NOW - 2 * HOUR + r * 600_000 + i * 10_000)
+        if (!it.colloc) made.push(it.key)
+      }
+    }
+    const before = await getKV<ComposeState>(STATE_KEY, {} as ComposeState)
+
+    const fast = await buildPracticeRound('fast', 0, NOW)
+    expect(fast.fastShort).toBeUndefined()
+    expect(fast.mode).toBe('fast')
+    expect(fast.band).toBe(T.FAST_START_BAND)
+    expect(fast.items.length).toBe(T.FAST_SIZE)
+    for (const x of fast.items) expect(made).toContain(x.key)
+    for (const [i, it] of fast.items.entries()) await recordAnswer({ item: it, res: 'ok', diffs: [], ms: 7000, over: i === 0 }, NOW + i * 8000)
+    await finishPracticeRound('fast', NOW + 100_000)
+
+    const st = await getKV<ComposeState>(STATE_KEY, {} as ComposeState)
+    expect(st.lv).toBe(before.lv)
+    expect(st.seen).toEqual(before.seen)
+    expect(st.box).toEqual(before.box)
+    expect(st.gp).toEqual(before.gp)
+    expect(st.pseen).toEqual(before.pseen)
+    expect(st.day).toEqual(before.day)
+    expect(st.px!.fast).toMatchObject({ n: T.FAST_SIZE, rounds: 1 })
+    const log = await getKV<ComposeLogRow[]>(LOG_KEY, [])
+    expect(log.filter((r) => r.m === 'fast').length).toBe(T.FAST_SIZE)
+    expect(log.filter((r) => r.m === 'fast' && r.over).length).toBe(1)
+
+    // 다시 만들면 지난번 걸린 시간이 붙는다
+    const again = await buildPracticeRound('fast', 0, NOW + 200_000)
+    expect(again.items.some((x) => x.prevMs === 7000)).toBe(true)
   })
 })

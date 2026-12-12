@@ -11,8 +11,8 @@ import * as T from './tuning'
  */
 
 export type Lv = 0 | 1 | 2 | 3 | 4 | 5
-/** 연습 꼴 (12/12): 듣고 쓰기 · 틀린 곳 고치기. 없으면 보통 문장 만들기 */
-export type Mode = 'dict' | 'fix'
+/** 연습 꼴 (12/12): 듣고 쓰기 · 틀린 곳 고치기 · 빠르게 다시. 없으면 보통 문장 만들기 */
+export type Mode = 'dict' | 'fix' | 'fast'
 export type Rng = () => number
 export type Need = Partial<Record<GP, number>>
 

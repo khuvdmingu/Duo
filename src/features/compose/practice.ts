@@ -3,7 +3,7 @@ import { DETERMINERS, findGPs, PREP_GROUPS, PREPS, theOnlyAt, tokenize, type GP,
 import { makeItem, shuffle, trapCandidates, ZERO, type FixSpec, type Item, type Mode, type Need, type Rng, type Src } from './items'
 import { align, diffsOf, type Diff, type Res } from './grade'
 import { median, scoreOf, updateGp, type ComposeState, type PracticeRec } from './skill'
-import type { Cand, RoundItem } from './round'
+import type { Cand, ComposeLogRow, RoundItem } from './round'
 import * as T from './tuning'
 
 /*
@@ -279,9 +279,62 @@ export function selectDict(inp: PracticeInput, band: number): RoundItem[] {
   return takeBest(scored, T.DICT_SIZE, () => true).map((it) => ({ ...it, kind: 'new' as const, mode: 'dict' as const, band }))
 }
 
+/* ---------------- 빠르게 다시 ---------------- */
+
+/** 빠르기 단 (없으면 처음 단) */
+export const fastBand = (st: ComposeState): number => Math.max(0, Math.min(T.FAST_FACTORS.length - 1, st.px?.fast?.band ?? T.FAST_START_BAND))
+
+/** 시간 한도(ms): (바탕 + 조각마다) × 빠르기 단 */
+export const fastLimit = (chips: number, band: number): number => Math.round((T.FAST_BASE_MS + T.FAST_EACH_MS * chips) * T.FAST_FACTORS[band])
+
+export interface FastInput {
+  /** KV composeLog (시간 순) */
+  log: ComposeLogRow[]
+  cands: Cand[]
+  lex: Lexicon
+  band: number
+  now: number
+  rng: Rng
+}
+
+/**
+ * 빠르게 다시 한 판: 만들기에서 **마지막으로 풀었을 때 맞힌** 문장(힌트 없이, 30분 넘게 지남)을 다 놓기 꼴로.
+ * 새로 배우는 것이 없어야 하는 연습이라 함정 조각도, 처음 보는 문장도 없다.
+ * - 빠르게 놓아 본 지 가장 오래된 문장부터 절반, 나머지는 무작위 (같은 단어는 한 판에 한 번)
+ * - 맞힌 문장이 FAST_MIN 개 밑이면 빈 판 (have = 지금 쌓인 수)
+ */
+export function selectFast(inp: FastInput): { items: RoundItem[]; have: number } {
+  const lastMake = new Map<string, ComposeLogRow>()
+  const lastFast = new Map<string, ComposeLogRow>()
+  for (const r of inp.log) {
+    if (r.m === 'fast') lastFast.set(r.key, r)
+    else if (!r.m) lastMake.set(r.key, r)
+  }
+  const byKey = new Map(inp.cands.map((c) => [c.src.key, c]))
+  const pool = [...lastMake.values()].filter((r) => (r.res === 'ok' || r.res === 'soft') && !r.hint && r.at <= inp.now - T.FAST_GAP_MS && byKey.has(r.key))
+  if (pool.length < T.FAST_MIN) return { items: [], have: pool.length }
+  const touched = (r: ComposeLogRow) => lastFast.get(r.key)?.at ?? 0
+  const sorted = [...pool].sort((a, b) => touched(a) - touched(b) || a.at - b.at)
+  const half = Math.ceil(T.FAST_SIZE / 2)
+  const order = [...sorted.slice(0, half), ...shuffle(sorted.slice(half), inp.rng)]
+  const items: RoundItem[] = []
+  const words = new Set<string>()
+  for (const r of order) {
+    if (items.length >= T.FAST_SIZE) break
+    const c = byKey.get(r.key)!
+    if (words.has(c.w.id)) continue
+    const it = makeItem(c.src, 2, inp.lex, {}, inp.rng)
+    if (!it) continue
+    words.add(c.w.id)
+    const prev = lastFast.get(r.key)
+    items.push({ ...it, kind: 'new', mode: 'fast', band: inp.band, limitMs: fastLimit(it.chips.length, inp.band), ...(prev ? { prevMs: prev.ms } : {}) })
+  }
+  return { items: shuffle(items, inp.rng), have: pool.length }
+}
+
 /* ---------------- 기록 ---------------- */
 
-export const freshPractice = (mode: Mode): PracticeRec => ({ band: mode === 'dict' ? T.DICT_START_BAND : 0, recent: [], pace: [], n: 0, rounds: 0 })
+export const freshPractice = (mode: Mode): PracticeRec => ({ band: mode === 'dict' ? T.DICT_START_BAND : mode === 'fast' ? T.FAST_START_BAND : 0, recent: [], pace: [], n: 0, rounds: 0 })
 
 const avg = (xs: number[]) => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : NaN)
 
@@ -290,6 +343,8 @@ export interface PracticeAnswer {
   diffs: Pick<Diff, 'gp' | 'hard'>[]
   ms: number
   hint?: boolean
+  /** 빠르게 다시: 시간 한도를 넘김 */
+  over?: boolean
 }
 
 /**
@@ -297,6 +352,8 @@ export interface PracticeAnswer {
  * - 힌트 · self 는 결과 목록과 약점 셈에서 뺀다
  * - 고치기: 만들기의 약점 모델(state.gp)에 절반 무게로 넣는다 — 틀린 곳을 알아보는 것도 그 지점의 힘이라
  * - 듣고 쓰기: 따로 둔 놓친 비율(px.dict.gp)에만 넣는다. 그 띠 문장(band 가 같음)을 잘 맞히면 띠가 오른다
+ * - 빠르게 다시: 약점 셈에 안 넣는다 (다 아는 문장이라 정보가 없다). 점수 = 한도 안에 맞힘 1 · 맞혔지만 넘김 0.5 · 틀림 0,
+ *   잘하면 빠르기 단이 한 칸 빡빡해진다. 최근 문장 목록(pseen)에도 안 넣는다 — 같은 문장을 되풀이하는 연습이라
  */
 export function recordPractice(s: ComposeState, item: Pick<RoundItem, 'key' | 'stake' | 'band'>, mode: Mode, a: PracticeAnswer, now: number, today: string): ComposeState {
   const cur = s.px?.[mode] ?? freshPractice(mode)
@@ -304,13 +361,15 @@ export function recordPractice(s: ComposeState, item: Pick<RoundItem, 'key' | 's
   if (!a.hint) rec.pace = [...rec.pace, a.ms].slice(-T.PACE_N)
   let gp = s.gp
   if (!a.hint && a.res !== 'self') {
-    rec.recent = [...rec.recent, scoreOf(a.res)].slice(-T.DICT_UP_N)
+    const good = a.res === 'ok' || a.res === 'soft'
+    rec.recent = [...rec.recent, mode === 'fast' ? (good ? (a.over ? 0.5 : 1) : 0) : scoreOf(a.res)].slice(-T.DICT_UP_N)
     if (mode === 'fix') gp = updateGp(s.gp, item.stake, a.diffs, now, T.FIX_WEIGHT)
     else {
-      rec.gp = updateGp(rec.gp ?? {}, item.stake, a.diffs, now)
+      if (mode === 'dict') rec.gp = updateGp(rec.gp ?? {}, item.stake, a.diffs, now)
+      const top = (mode === 'dict' ? T.DICT_BANDS.length : T.FAST_FACTORS.length) - 1
       if (item.band === undefined || item.band === rec.band) {
         const last = rec.recent.slice(-T.DICT_DOWN_N)
-        if (rec.recent.length >= T.DICT_UP_N && avg(rec.recent) >= T.DICT_UP_AVG && rec.band < T.DICT_BANDS.length - 1) {
+        if (rec.recent.length >= T.DICT_UP_N && avg(rec.recent) >= T.DICT_UP_AVG && rec.band < top) {
           rec.band++
           rec.recent = []
         } else if (last.length >= T.DICT_DOWN_N && avg(last) < T.DICT_DOWN_AVG && rec.band > 0) {
@@ -320,7 +379,8 @@ export function recordPractice(s: ComposeState, item: Pick<RoundItem, 'key' | 's
       }
     }
   }
-  return { ...s, gp, px: { ...(s.px ?? {}), [mode]: rec }, pseen: [...(s.pseen ?? []).filter((k) => k !== item.key), item.key].slice(-T.PSEEN_MAX) }
+  const pseen = mode === 'fast' ? (s.pseen ?? []) : [...(s.pseen ?? []).filter((k) => k !== item.key), item.key].slice(-T.PSEEN_MAX)
+  return { ...s, gp, px: { ...(s.px ?? {}), [mode]: rec }, pseen }
 }
 
 /** 한 판 끝: 판 수만 올린다 */
@@ -333,5 +393,5 @@ export function finishPractice(s: ComposeState, mode: Mode, today: string): Comp
 export function practiceMinutes(st: ComposeState, mode: Mode): number {
   const m = median(st.px?.[mode]?.pace ?? [])
   const each = Number.isFinite(m) ? m / 1000 : T.PRACTICE_GUESS_SEC[mode]
-  return Math.max(1, Math.round((each * (mode === 'dict' ? T.DICT_SIZE : T.FIX_SIZE)) / 60))
+  return Math.max(1, Math.round((each * (mode === 'dict' ? T.DICT_SIZE : mode === 'fast' ? T.FAST_SIZE : T.FIX_SIZE)) / 60))
 }

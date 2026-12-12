@@ -3,8 +3,8 @@ import { appWordsForTest } from './testdata'
 import { buildLexicon, joinToks, tokenize, type GP } from './tokens'
 import { ZERO, type Need, type Src } from './items'
 import { gradeFix, gradeWrite } from './grade'
-import { applyFix, dictBand, finishPractice, fixErrors, freshPractice, makeFixItem, practiceMinutes, recordPractice, selectDict, selectFix, type PracticeInput } from './practice'
-import { candidatesOf } from './round'
+import { applyFix, dictBand, fastBand, fastLimit, finishPractice, fixErrors, freshPractice, makeFixItem, practiceMinutes, recordPractice, selectDict, selectFast, selectFix, type PracticeInput } from './practice'
+import { candidatesOf, type ComposeLogRow } from './round'
 import { freshState } from './skill'
 import { composeSummary } from './stats'
 import { SUB_KEYS } from './labels'
@@ -161,6 +161,79 @@ describe('연습 꼴 한 판', () => {
   })
 })
 
+/* ---------------- 빠르게 다시 ---------------- */
+
+describe('빠르게 다시', () => {
+  const HOUR = 3_600_000
+  const keys = [...new Map(cands.map((c) => [c.w.id, c.src.key])).values()].slice(0, 14)
+  const row = (key: string, over: Partial<ComposeLogRow> = {}): ComposeLogRow => ({ at: NOW - 2 * HOUR, d: '2026-12-12', key, lv: 2, res: 'ok', ms: 9000, stake: ['order'], ...over })
+  const pick = (log: ComposeLogRow[], band = 1) => selectFast({ log, cands, lex, band, now: NOW, rng: seeded(5) })
+
+  it('만들기에서 마지막으로 맞힌 문장만: 틀림 · 힌트 · 방금 푼 것 · 연습 꼴 줄은 뺀다', () => {
+    const log = [
+      ...keys.slice(0, 10).map((k) => row(k)),
+      row(keys[10], { res: 'miss' }),
+      row(keys[11], { hint: true }),
+      row(keys[12], { at: NOW - 60_000 }),
+      row(keys[13], { m: 'fix' }),
+      // 맞혔다가 나중에 틀린 문장은 뺀다 (마지막 줄만 본다)
+      row(keys[0], { at: NOW - HOUR, res: 'near' }),
+    ]
+    const { items, have } = pick(log)
+    expect(have).toBe(9)
+    expect(items.length).toBe(T.FAST_SIZE)
+    const got = items.map((x) => x.key)
+    for (const k of [keys[0], keys[10], keys[11], keys[12], keys[13]]) expect(got).not.toContain(k)
+    // 다 놓기 꼴(함정 없음) · 시간 한도 · 같은 단어는 한 번
+    for (const x of items) {
+      expect(x.mode).toBe('fast')
+      expect(x.lv).toBe(2)
+      expect(x.traps).toEqual([])
+      expect(x.chips.length).toBe(x.ans.length)
+      expect(x.limitMs).toBe(fastLimit(x.chips.length, 1))
+      expect(x.prevMs).toBeUndefined()
+    }
+    expect(new Set(items.map((x) => x.wordId)).size).toBe(items.length)
+  })
+
+  it('맞힌 문장이 8개 밑이면 빈 판, 쌓인 수를 알려 준다', () => {
+    expect(pick(keys.slice(0, 5).map((k) => row(k)))).toEqual({ items: [], have: 5 })
+  })
+
+  it('빠르게 놓아 본 지 오래된 문장부터 내고, 지난번 걸린 시간을 붙인다', () => {
+    const made = keys.slice(0, 12).map((k) => row(k, { at: NOW - 5 * HOUR }))
+    // 앞 8개는 한 시간 전에 빠르게 놓아 봤다 → 안 해 본 4개가 꼭 들어간다
+    const fast = keys.slice(0, 8).map((k) => row(k, { m: 'fast', at: NOW - HOUR, ms: 7000 }))
+    const { items } = pick([...made, ...fast])
+    const got = items.map((x) => x.key)
+    for (const k of keys.slice(8, 12)) expect(got).toContain(k)
+    expect(items.filter((x) => x.prevMs === 7000).length).toBe(4)
+    expect(items.filter((x) => x.prevMs === undefined).length).toBe(4)
+  })
+
+  it('시간 한도: 조각이 많을수록 길고, 단이 오를수록 짧다', () => {
+    expect(fastLimit(8, 1)).toBe(Math.round((T.FAST_BASE_MS + 8 * T.FAST_EACH_MS) * T.FAST_FACTORS[1]))
+    expect(fastLimit(10, 1)).toBeGreaterThan(fastLimit(8, 1))
+    expect(fastLimit(8, 3)).toBeLessThan(fastLimit(8, 1))
+  })
+
+  it('기록: 약점 셈 · 최근 문장에 안 넣고, 한도 안에 맞힌 것만 1점 — 잘하면 단이 한 칸 빡빡해진다', () => {
+    const item: { key: string; stake: GP[]; band: number } = { key: 'f1', stake: ['order'], band: T.FAST_START_BAND }
+    let st = recordPractice(freshState(), item, 'fast', { res: 'ok', diffs: [], ms: 9000, over: true }, NOW, '2026-12-12')
+    expect(st.gp).toEqual({})
+    expect(st.pseen ?? []).toEqual([])
+    expect(st.px!.fast).toMatchObject({ n: 1, recent: [0.5], band: T.FAST_START_BAND })
+    st = recordPractice(st, item, 'fast', { res: 'near', diffs: [{ gp: 'order', hard: true }], ms: 9000 }, NOW, '2026-12-12')
+    expect(st.px!.fast!.recent).toEqual([0.5, 0])
+    expect(st.gp).toEqual({})
+    let up = freshState()
+    for (let i = 0; i < T.DICT_UP_N; i++) up = recordPractice(up, { ...item, key: `u${i}` }, 'fast', { res: 'ok', diffs: [], ms: 6000 }, NOW, '2026-12-12')
+    expect(up.px!.fast!.band).toBe(T.FAST_START_BAND + 1)
+    expect(fastBand(up)).toBe(T.FAST_START_BAND + 1)
+    expect(fastBand(freshState())).toBe(T.FAST_START_BAND)
+  })
+})
+
 /* ---------------- 기록 ---------------- */
 
 describe('연습 꼴 기록', () => {
@@ -231,6 +304,8 @@ describe('통계', () => {
       row({ m: 'fix', lv: 3 }),
       row({ m: 'dict', lv: 5, res: 'near', diffs: [['num', 'pl']], ms: 30_000 }),
       row({ m: 'dict', lv: 5, hint: true }),
+      row({ m: 'fast' }),
+      row({ m: 'fast', over: true }),
     ]
     const sum = composeSummary({ ...freshState(), items: 1 }, log, '2026-12-12')
     expect(sum.gps.find((g) => g.gp === 'art')!.now).toEqual({ n: 1, ok: 1 })
@@ -239,6 +314,8 @@ describe('통계', () => {
     expect(sum.modes).toEqual([
       { m: 'dict', n: 2, counted: 1, ok: 0, top: { gp: 'num', sub: 'pl', n: 1 }, sec: 30 },
       { m: 'fix', n: 2, counted: 2, ok: 1, top: { gp: 'art', sub: 'drop', n: 1 }, sec: 8 },
+      // 빠르게 다시: 한도를 넘긴 것은 맞힌 수에서 뺀다
+      { m: 'fast', n: 2, counted: 2, ok: 1, top: undefined, sec: 8 },
     ])
   })
 })

@@ -84,15 +84,17 @@ export const LV_HOW = [
 
 /* ---------------- 연습 꼴 (12/12, docs/handoff/sentence-plus.md) ---------------- */
 
-export const MODE_NAME: Record<Mode, string> = { dict: '듣고 쓰기', fix: '틀린 곳 고치기' }
+export const MODE_NAME: Record<Mode, string> = { dict: '듣고 쓰기', fix: '틀린 곳 고치기', fast: '빠르게 다시' }
 /** 시작 창 첫 줄 */
 export const MODE_INTRO: Record<Mode, string> = {
   dict: '문장을 듣고 그대로 받아써요. 약하게 들리는 a · the · -s 까지 잡는 연습이에요.',
   fix: '한 군데가 틀린 문장이 나와요. 한글 뜻과 견주어 틀린 곳을 찾아 고쳐요.',
+  fast: '전에 맞힌 문장을 시간 안에 다시 만들어요. 아는 문장을 빨리 꺼내는 연습이에요.',
 }
 export const MODE_HOW: Record<Mode, string> = {
   dict: '몇 번이든 다시 듣고, 천천히도 들을 수 있어요',
   fix: '틀린 낱말을 누르고, 바른 말을 고르거나 써요',
+  fast: '위의 막대가 다 줄기 전에 조각을 모두 놓아요',
 }
 /** 듣고 쓰기에서 약하게 읽는 말을 놓쳤을 때 (채점 화면 한 줄) */
 export const DICT_WEAK_NOTE = '관사 · 전치사 · -s · -ed 는 약하게 읽어서 잘 안 들려요. 소리만으로는 어렵고, 문법으로 채워 넣어야 들려요.'

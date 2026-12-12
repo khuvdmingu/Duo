@@ -62,7 +62,7 @@ export interface ComposeState {
 
 /** 연습 꼴 하나의 기록 */
 export interface PracticeRec {
-  /** 듣고 쓰기: 문장 길이 띠 (tuning.DICT_BANDS 의 번호). 고치기는 0 */
+  /** 듣고 쓰기: 문장 길이 띠 (tuning.DICT_BANDS 의 번호) · 빠르게 다시: 빠르기 단 (tuning.FAST_FACTORS 의 번호). 고치기는 0 */
   band: number
   /** 최근 결과 6개 (1 · 0.5 · 0) */
   recent: number[]

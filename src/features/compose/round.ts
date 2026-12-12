@@ -11,7 +11,7 @@ import type { Diff, Res } from './grade'
 import {
   dueBoxes, finishRound, freshState, pushOutcome, roundMinutes, sampleNeed, updateBox, updateGp, type ComposeState,
 } from './skill'
-import { dictBand, finishPractice, recordPractice, selectDict, selectFix } from './practice'
+import { dictBand, fastBand, finishPractice, recordPractice, selectDict, selectFast, selectFix } from './practice'
 import * as T from './tuning'
 
 /*
@@ -42,15 +42,20 @@ export interface ComposeLogRow {
   m?: Mode
   /** 듣고 쓰기: 들은 횟수 */
   plays?: number
+  /** 빠르게 다시: 맞혔지만 시간 한도를 넘김 */
+  over?: true
 }
 
 export type ItemKind = 'new' | 'retry' | 'again'
 export interface RoundItem extends Item {
   /** new = 처음 · retry = 상자에서 다시 · again = 그 판 끝에 바로 한 번 더 */
   kind: ItemKind
-  /** 연습 꼴 문항 (12/12) · 듣고 쓰기의 문장 길이 띠 */
+  /** 연습 꼴 문항 (12/12) · 듣고 쓰기의 문장 길이 띠(빠르게 다시는 빠르기 단) */
   mode?: Mode
   band?: number
+  /** 빠르게 다시: 시간 한도 · 지난번 이 문장을 빠르게 놓았을 때 걸린 시간 (ms) */
+  limitMs?: number
+  prevMs?: number
 }
 
 export interface LearnedInfo {
@@ -273,6 +278,8 @@ export interface BuildResult extends ComposeRound {
   /** 연습 꼴 판 (12/12) · 듣고 쓰기의 이번 판 길이 띠 */
   mode?: Mode
   band?: number
+  /** 빠르게 다시: 맞힌 문장이 모자라 판을 안 만듦 */
+  fastShort?: { have: number; need: number }
 }
 
 /**
@@ -358,8 +365,8 @@ export async function buildComposeRound(shift: -1 | 0 | 1 = 0, now = Date.now())
  */
 export async function buildPracticeRound(mode: Mode, shift: -1 | 0 | 1 = 0, now = Date.now()): Promise<BuildResult> {
   const p = await loadPool(now)
-  const band = dictBand(p.state, mode === 'dict' ? shift : 0)
-  const lv = (mode === 'dict' ? 5 : 3) as Lv
+  const band = mode === 'fast' ? fastBand(p.state) : dictBand(p.state, mode === 'dict' ? shift : 0)
+  const lv = (mode === 'dict' ? 5 : mode === 'fast' ? 2 : 3) as Lv
   if ('short' in p) return { items: [], lv, mode, band, state: p.state, blocked: { learned: p.short, need: T.MIN_LEARNED } }
   const learnedIds = new Set(p.learned.map((x) => x.w.id))
   const fitOf = new Map(p.learned.map((x) => [x.w.id, x.fit]))
@@ -367,6 +374,10 @@ export async function buildPracticeRound(mode: Mode, shift: -1 | 0 | 1 = 0, now 
     cands: p.learned.flatMap(({ w }) => candidatesOf(w, p.lex, learnedIds, p.know, false)),
     fit: (id: string) => fitOf.get(id) ?? T.DUE_FIT_NONE,
     lex: p.lex, state: p.state, goalLevels: p.settings.goalLevels, rng: Math.random,
+  }
+  if (mode === 'fast') {
+    const fast = selectFast({ log: await getKV<ComposeLogRow[]>(LOG_KEY, []), cands: inp.cands, lex: p.lex, band, now, rng: Math.random })
+    return { items: fast.items, lv, mode, band, state: p.state, lex: p.lex, ...(fast.items.length ? {} : { fastShort: { have: fast.have, need: T.FAST_MIN } }) }
   }
   const items = mode === 'dict' ? selectDict({ ...inp, need: sampleNeed(p.state.px?.dict?.gp ?? {}, now) }, band) : selectFix({ ...inp, need: sampleNeed(p.state.gp, now) })
   return { items, lv, mode, band, state: p.state, lex: p.lex }
@@ -382,6 +393,8 @@ export interface AnswerInput {
   typed?: string
   /** 듣고 쓰기: 들은 횟수 */
   plays?: number
+  /** 빠르게 다시: 시간 한도를 넘김 */
+  over?: boolean
 }
 
 // 빠르게 연달아 풀어도 기록이 섞이지 않게 차례로 쓴다 (해석 연습과 같은 방식)
@@ -398,13 +411,14 @@ export function recordAnswer(a: AnswerInput, now = Date.now()): Promise<ComposeS
     const { item } = a
     // 연습 꼴: 단 · 상자 · 최근 문장(seen)은 그대로 두고 따로 둔 칸에만 쓴다
     if (item.mode) {
-      st = recordPractice(st, item, item.mode, { res: a.res, diffs: a.diffs, ms: a.ms, hint: a.hint }, now, today)
+      st = recordPractice(st, item, item.mode, { res: a.res, diffs: a.diffs, ms: a.ms, hint: a.hint, over: a.over }, now, today)
       await setKV(STATE_KEY, st)
       const row: ComposeLogRow = { at: now, d: today, key: item.key, lv: item.lv, res: a.res, ms: Math.round(a.ms), stake: item.stake, m: item.mode }
       if (a.diffs.length) row.diffs = a.diffs.map((d): [GP, string] | [GP, string, 0] => (d.hard ? [d.gp, d.sub] : [d.gp, d.sub, 0]))
       if (a.hint) row.hint = true
       if (a.typed && a.res !== 'ok') row.typed = a.typed
       if (a.plays) row.plays = a.plays
+      if (a.over) row.over = true
       const log = await getKV<ComposeLogRow[]>(LOG_KEY, [])
       log.push(row)
       await setKV(LOG_KEY, log.slice(-T.LOG_MAX))
