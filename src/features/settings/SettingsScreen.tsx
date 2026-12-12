@@ -37,7 +37,7 @@ import { PLANT_FLOWER_NAME, PLANT_POT_NAME, PLANT_SEASON_NAME, type PlantFlower,
 import { outfitWhy, refreshLooks, seasonOf } from '@/components/looks'
 import { LAB_ITEMS, setLab } from '@/fun/lab'
 import { LabSection } from '@/fun/LabSection'
-import { setImageStyle } from '@/lib/imageStyle'
+import { MEME_READY, setImageStyle } from '@/lib/imageStyle'
 import { QUIZ_MODES, quizModeOf } from '@/srs/quizMode'
 
 /** 설명 보기 (말해보카 「도움말 보기」): 끄면 항목 아래 설명을 숨긴다 */
@@ -539,28 +539,30 @@ export function SettingsScreen({ onExit, onGuide, start }: { onExit: () => void;
         </Group>
         <Group title="학습 화면">
           {/* 그림 스타일 (12/13, lib/imageStyle.ts): 밈 그림은 감정·태도 형용사와 빈 화면·끝 화면 반응 얼굴에만 있고, 없는 곳은 기본 그림 */}
-          <Field icon={ImageIcon} label="그림 스타일" hint="밈은 감정·태도 단어와 빈 화면·끝 화면을 밈 캐릭터의 반응 얼굴로 보여 줘요. 밈 그림이 없는 단어는 기본 그림이 나와요.">
-            <div className="grid grid-cols-3 gap-2">
-              {(
-                [
-                  ['base', '기본'],
-                  ['meme', '밈'],
-                  ['mix', '둘 다 랜덤'],
-                ] as const
-              ).map(([v, label]) => (
-                <button
-                  key={v}
-                  onClick={() => {
-                    update({ imageStyle: v })
-                    setImageStyle(v)
-                  }}
-                  className={cn('h-10 rounded-md border text-[13px] font-semibold', (s.imageStyle ?? 'base') === v ? 'border-primary bg-secondary text-secondary-foreground' : 'text-muted-foreground')}
-                >
-                  {label}
-                </button>
-              ))}
-            </div>
-          </Field>
+          {MEME_READY && (
+            <Field icon={ImageIcon} label="그림 스타일" hint="밈은 감정·태도 단어와 빈 화면·끝 화면을 밈 캐릭터의 반응 얼굴로 보여 줘요. 밈 그림이 없는 단어는 기본 그림이 나와요.">
+              <div className="grid grid-cols-3 gap-2">
+                {(
+                  [
+                    ['base', '기본'],
+                    ['meme', '밈'],
+                    ['mix', '둘 다 랜덤'],
+                  ] as const
+                ).map(([v, label]) => (
+                  <button
+                    key={v}
+                    onClick={() => {
+                      update({ imageStyle: v })
+                      setImageStyle(v)
+                    }}
+                    className={cn('h-10 rounded-md border text-[13px] font-semibold', (s.imageStyle ?? 'base') === v ? 'border-primary bg-secondary text-secondary-foreground' : 'text-muted-foreground')}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+            </Field>
+          )}
           <Field icon={Smile} label="학습 친구" hint="퀴즈를 풀 때 캐릭터가 나와서 응원해요. 맞히면 폴짝, 틀리면 깜짝 놀라요.">
             <div className="grid grid-cols-4 gap-2">
               {(

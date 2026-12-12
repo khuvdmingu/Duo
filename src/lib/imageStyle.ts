@@ -9,6 +9,12 @@ import { getSettings } from '@/srs/session'
  */
 export type ImageStyle = NonNullable<Settings['imageStyle']>
 
+/**
+ * 밈 그림이 앱에 들어왔나. 12/13 통합 때는 한 장도 없어서(캐릭터 시안 고르기 대기) 설정의 「그림 스타일」 칸을 가려 둔다.
+ * 밈 그림(public/img/meme · public/img/ui-meme)이 들어오면 true 로 바꾼다.
+ */
+export const MEME_READY = false
+
 let cur: ImageStyle = 'base'
 let loaded = false
 const subs = new Set<() => void>()
