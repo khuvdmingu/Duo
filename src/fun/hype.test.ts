@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { hype, onHype, type HypeEv, type HypeShow } from './hype'
-import { TEASE } from './hypeLines'
+import { BOT_CORRECT, DONE, RARE_GOLD, TEASE } from './hypeLines'
 
 /* 주접 채팅 규칙 시험 (12/13): 무작위라 여러 번 돌려 본다 */
 function collect(ev: HypeEv, times = 300): HypeShow[] {
@@ -69,5 +69,11 @@ describe('주접 채팅', () => {
         const all = [...s.lines.map((l) => l.text), s.stamp?.text ?? '', s.donate?.msg ?? ''].join(' ')
         expect(all).not.toMatch(/\{w\}|\{n\}/)
       }
+  })
+
+  it('단어가 없는 순간(황금 카드·한 판 끝)엔 {w} 가 든 대사를 고르지 않는다 (빈칸 생김 막기)', () => {
+    const plain = new Set([...RARE_GOLD, ...BOT_CORRECT, ...DONE].filter((t) => !t.includes('{w}') && !t.includes('{n}')))
+    for (const s of [...collect({ t: 'rare', rarity: 'gold' }, 80), ...collect({ t: 'done' }, 80)])
+      for (const ln of s.lines) expect(plain.has(ln.text)).toBe(true)
   })
 })

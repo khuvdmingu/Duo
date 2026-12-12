@@ -68,6 +68,30 @@ function tone(freq: number, at: number, dur: number, type: OscillatorType = 'tri
   o.stop(t + dur + 0.02)
 }
 
+/** 잡음 한 토막 (북·심벌): 높은음만 남겨 사라지게 */
+let noiseBuf: AudioBuffer | null = null
+function noise(at: number, dur: number, vol = 0.05, hp = 2000) {
+  const c = ac()
+  if (!c) return
+  if (!noiseBuf) {
+    noiseBuf = c.createBuffer(1, c.sampleRate, c.sampleRate)
+    const d = noiseBuf.getChannelData(0)
+    for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1
+  }
+  const t = c.currentTime + at
+  const src = c.createBufferSource()
+  src.buffer = noiseBuf
+  const f = c.createBiquadFilter()
+  f.type = 'highpass'
+  f.frequency.value = hp
+  const g = c.createGain()
+  g.gain.setValueAtTime(Math.max(0.0002, vol * sfxVolume), t)
+  g.gain.exponentialRampToValueAtTime(0.0001, t + dur)
+  src.connect(f).connect(g).connect(c.destination)
+  src.start(t)
+  src.stop(t + Math.min(1, dur) + 0.02)
+}
+
 const vibrate = (p: number | number[]) => {
   if (!haptics) return
   try {
@@ -191,12 +215,34 @@ export const sfx = {
       tone(233.08, at, dur, 'square', 0.02)
     })
   },
-  /** 후원 알림: 띠링 */
-  coin() {
-    vibrate(10)
+  /**
+   * 후원 알림 짧은 곡 (12/13, 직접 지은 가락): 띠링 → 올림 아르페지오 → (클수록) 화음·반짝·북 굴림·심벌.
+   * tier 1 = 소액(~1초), 2 = 중간(~1.6초), 3 = 큰 후원(~2.4초)
+   */
+  donate(tier: 1 | 2 | 3 = 1) {
+    vibrate(tier === 3 ? [20, 40, 20, 40, 20, 40, 120] : tier === 2 ? [16, 40, 16, 40, 60] : [12, 30, 30])
     if (muted) return
-    tone(N.B5, 0, 0.08, 'square', 0.04)
-    tone(N.E6, 0.08, 0.32, 'square', 0.04)
+    // 띠링
+    tone(N.B5, 0, 0.07, 'square', 0.045)
+    tone(N.E6, 0.07, 0.34, 'square', 0.045)
+    // 올림 아르페지오 (도미솔도)
+    ;[N.C5, N.E5, N.G5, N.C6].forEach((f, i) => tone(f, 0.22 + i * 0.07, 0.14, 'triangle', 0.12))
+    if (tier === 1) {
+      tone(N.E6, 0.52, 0.4, 'sine', 0.08)
+      return
+    }
+    // 화음 한 방 + 반짝반짝
+    ;[N.C6, N.E6, N.G6].forEach((f) => tone(f, 0.52, 0.55, 'triangle', 0.07))
+    tone(N.C4, 0.52, 0.3, 'square', 0.04)
+    ;[2093, 2637, 3136, 2349, 2794, 3520].forEach((f, i) => tone(f, 0.6 + i * 0.06, 0.12, 'sine', 0.035))
+    if (tier === 2) return
+    // 큰 후원: 베이스 걷기 + 북 굴림 → 심벌 + 마무리 화음
+    ;[[N.C4 / 2, 0], [N.G4 / 2, 0.26], [N.C4 / 2, 0.52]].forEach(([f, at]) => tone(f, at, 0.2, 'square', 0.045))
+    for (let i = 0; i < 12; i++) noise(0.95 + i * 0.05, 0.05, 0.02 + i * 0.004, 1200)
+    noise(1.58, 0.7, 0.07, 5000)
+    ;[N.C5, N.E5, N.G5, N.C6].forEach((f) => tone(f, 1.58, 0.8, 'sawtooth', 0.025))
+    ;[N.C5, N.E5, N.G5, N.C6].forEach((f) => tone(f, 1.58, 0.85, 'triangle', 0.06))
+    tone(N.C4 / 2, 1.58, 0.6, 'square', 0.05)
   },
   /** 승급·목표 달성 */
   levelUp() {

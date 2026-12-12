@@ -58,15 +58,20 @@ export function hype(ev: HypeEv) {
 
 // ── 고르기: 같은 대사가 금방 다시 나오지 않게 (묶음 크기의 60% 동안은 건너뜀) ──
 const recent = new Map<readonly string[], number[]>()
-function pick(pool: readonly string[]): string {
+/** 단어·연속 수가 없는 순간(황금 카드·한 판 끝 등)엔 {w}·{n} 이 든 대사를 건너뛴다 */
+function pick(pool: readonly string[], ev: { w?: string; combo?: number } = {}): string {
+  const usable = (s: string) => (ev.w || !s.includes('{w}')) && (ev.combo !== undefined || !s.includes('{n}'))
   const seen = recent.get(pool) ?? []
-  const free = pool.map((_, i) => i).filter((i) => !seen.includes(i))
-  const i = free.length ? free[Math.floor(Math.random() * free.length)] : Math.floor(Math.random() * pool.length)
+  const ok = pool.map((_, i) => i).filter((i) => usable(pool[i]))
+  const all = ok.length ? ok : pool.map((_, i) => i)
+  const free = all.filter((i) => !seen.includes(i))
+  const from = free.length ? free : all
+  const i = from[Math.floor(Math.random() * from.length)]
   recent.set(pool, [...seen, i].slice(-Math.max(1, Math.floor(pool.length * 0.6))))
   return pool[i]
 }
 const chance = (p: number) => Math.random() < p
-const fill = (s: string, ev: { w?: string; combo?: number }) => s.replaceAll('{w}', ev.w ?? '').replaceAll('{n}', String(ev.combo ?? ''))
+const fill = (s: string, ev: { w?: string; combo?: number }) => s.replaceAll('{w}', ev.w ?? '').replaceAll('{n}', String(ev.combo ?? '')).replace(/\s{2,}/g, ' ').trim()
 
 let lastNick = ''
 function nick(): string {
@@ -75,8 +80,8 @@ function nick(): string {
   lastNick = n
   return n
 }
-const say = (pool: readonly string[], ev: { w?: string; combo?: number } = {}): HypeLine => ({ nick: nick(), text: fill(pick(pool), ev) })
-const bot = (pool: readonly string[], ev: { w?: string } = {}): HypeLine => ({ nick: L.BOT_NICK, text: fill(pick(pool), ev), bot: true })
+const say = (pool: readonly string[], ev: { w?: string; combo?: number } = {}): HypeLine => ({ nick: nick(), text: fill(pick(pool, ev), ev) })
+const bot = (pool: readonly string[], ev: { w?: string } = {}): HypeLine => ({ nick: L.BOT_NICK, text: fill(pick(pool, ev), ev), bot: true })
 const night = () => {
   const h = new Date().getHours()
   return h < 5
@@ -84,7 +89,7 @@ const night = () => {
 
 function donation(pool: readonly string[], ev: { w?: string; combo?: number }, rich = false): HypeShow['donate'] {
   const amounts = rich ? [5000, 10000, 10000, 30000, 50000, 100000] : [1000, 1000, 2000, 3000, 5000, 10000]
-  return { nick: nick(), amount: amounts[Math.floor(Math.random() * amounts.length)], msg: fill(pick(pool), ev) }
+  return { nick: nick(), amount: amounts[Math.floor(Math.random() * amounts.length)], msg: fill(pick(pool, ev), ev) }
 }
 
 function plan(ev: HypeEv): HypeShow | null {
@@ -106,7 +111,7 @@ function plan(ev: HypeEv): HypeShow | null {
       if (big) lines.push(say(L.CORRECT, ev))
       const stamp = !big
         ? undefined
-        : { tone: 'good' as const, text: fill(pick(ev.bet ? L.STAMP.betWin : ev.comeback ? L.STAMP.comeback : milestone ? L.STAMP.combo : L.STAMP.correct), ev) }
+        : { tone: 'good' as const, text: fill(pick(ev.bet ? L.STAMP.betWin : ev.comeback ? L.STAMP.comeback : milestone ? L.STAMP.combo : L.STAMP.correct, ev), ev) }
       return {
         lines: lines.slice(0, big ? 6 : 3),
         hearts: big ? 14 : lines.length > 1 ? 6 : 4,

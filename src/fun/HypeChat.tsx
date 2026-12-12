@@ -119,11 +119,12 @@ export function HypeChat({ outro }: { outro?: HypeEv }) {
       }
       if (s.donate) {
         const d = s.donate
-        later(450, () => {
+        // 뿔피리(0.75초)가 끝날 즈음 후원 알림 + 후원 곡 (금액이 클수록 길고 화려하게)
+        later(s.big ? 700 : 300, () => {
           const id = next()
-          sfx.coin()
+          sfx.donate(d.amount >= 30000 ? 3 : d.amount >= 5000 ? 2 : 1)
           setDonate({ id, ...d, top: topBarBottom() + 8 })
-          later(3000, () => setDonate((x) => (x?.id === id ? null : x)))
+          later(d.amount >= 30000 ? 3400 : 3000, () => setDonate((x) => (x?.id === id ? null : x)))
         })
       }
     })
@@ -188,7 +189,11 @@ export function HypeChat({ outro }: { outro?: HypeEv }) {
         </div>
       )}
       {donate && (
-        <div key={donate.id} className="hype-donate fixed inset-x-4 z-[37] flex flex-col items-center gap-0.5 rounded-2xl border-2 border-warning bg-black/80 px-4 py-3 text-center text-white shadow-xl backdrop-blur" style={{ top: donate.top }}>
+        <div
+          key={donate.id}
+          className={'hype-donate fixed inset-x-4 z-[37] flex flex-col items-center gap-0.5 rounded-2xl border-2 border-warning bg-black/80 px-4 py-3 text-center text-white shadow-xl backdrop-blur' + (donate.amount >= 30000 ? ' hype-donate-big' : '')}
+          style={{ top: donate.top, animationDuration: donate.amount >= 30000 ? '3.4s' : '3s' }}
+        >
           <span className="hype-title text-[17px]">
             💸 <span style={{ color: colorOf(donate.nick) }}>{donate.nick}</span>님이 <span className="text-warning">{donate.amount.toLocaleString()}원</span> 후원!
           </span>

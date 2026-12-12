@@ -98,10 +98,14 @@
   16%, 88% { opacity: 1; scale: 1; }
   100% { opacity: 0; translate: 0 -10px; }
 }
+/* 큰 후원(3만 원 넘게): 금빛으로 숨 쉬는 테두리 */
+.hype-donate-big { box-shadow: 0 0 0 2px rgb(255 210 63 / 0.5), 0 0 28px rgb(255 210 63 / 0.45); }
+.hype-donate-big::after { content: ''; position: absolute; inset: -2px; border-radius: inherit; pointer-events: none; box-shadow: 0 0 22px rgb(255 210 63 / 0.6); animation: hype-glow 0.6s ease-in-out infinite alternate; }
+@keyframes hype-glow { from { opacity: 0.3; } to { opacity: 1; } }
 @keyframes hype-fade { 0%, 100% { opacity: 0; } 12%, 85% { opacity: 1; } }
 
 @media (prefers-reduced-motion: reduce) {
   .hype-line-in, .hype-line-out { animation-duration: 1ms; }
-  .hype-live { animation: none; }
+  .hype-live, .hype-donate-big::after { animation: none; }
   .hype-stamp, .hype-donate { animation-name: hype-fade; }
 }
