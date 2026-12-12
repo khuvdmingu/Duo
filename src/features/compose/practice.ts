@@ -372,6 +372,13 @@ export function selectFix(input: PracticeInput, focus?: GP): RoundItem[] {
 /** 듣고 쓰기에서 놓치기 쉬운 지점 (약하게 읽는 말) */
 export const WEAK_SOUND_GPS: GP[] = ['art', 'prep', 'num', 'agr', 'tense']
 
+/**
+ * 받아쓰기로 내기에 공평한 문장인가: 숫자(2009 · 25th — 어떻게 적을지 갈린다)와 이름(Tom · Geneva — 철자를 알 길이 없다)이 든 문장은 뺀다.
+ * 요일 · 달 · I'm 같은 줄임말 · English · Korean 은 둔다.
+ */
+const CAP_OK = /^((mon|tues|wednes|thurs|fri|satur|sun)days?|january|february|march|april|may|june|july|august|september|october|november|december|english|korean)$/
+export const dictFair = (ans: Tok[]): boolean => !ans.some((t) => /\d/.test(t.k) || (/^[A-Z]/.test(t.t) && t.k !== 'i' && !t.k.startsWith("i'") && !CAP_OK.test(t.k)))
+
 /** 듣고 쓰기 띠: 기록의 띠 ± shift (시작 창의 「짧게 · 길게」) */
 export function dictBand(st: ComposeState, shift: -1 | 0 | 1 = 0): number {
   return Math.max(0, Math.min(T.DICT_BANDS.length - 1, (st.px?.dict?.band ?? T.DICT_START_BAND) + shift))
@@ -395,7 +402,7 @@ export function selectDict(inp: PracticeInput, band: number): RoundItem[] {
   const scored: { it: Item; w: Word; s: number }[] = []
   for (const c of shuffle(pool, inp.rng).slice(0, POOL_MAX)) {
     const it = makeItem(c.src, 5, inp.lex, inp.need, inp.rng)
-    if (!it) continue
+    if (!it || !dictFair(it.ans)) continue
     const weak = it.has.filter((g) => WEAK_SOUND_GPS.includes(g))
     const needMean = weak.length ? weak.reduce((a, g) => a + (inp.need[g] ?? 1 / 3), 0) / weak.length : 0
     it.stake = it.stake.filter((g) => g !== 'order' && g !== 'subj')

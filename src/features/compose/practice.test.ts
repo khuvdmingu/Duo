@@ -3,7 +3,7 @@ import { appWordsForTest } from './testdata'
 import { buildLexicon, joinToks, tokenize, type GP } from './tokens'
 import { ZERO, type Need, type Src } from './items'
 import { gradeFix, gradeWrite } from './grade'
-import { applyFix, dictBand, fastBand, fastLimit, finishPractice, fixErrors, freshPractice, makeFixItem, practiceMinutes, recordPractice, selectDict, selectFast, selectFix, type PracticeInput } from './practice'
+import { applyFix, dictBand, dictFair, fastBand, fastLimit, finishPractice, fixErrors, freshPractice, makeFixItem, practiceMinutes, recordPractice, selectDict, selectFast, selectFix, type PracticeInput } from './practice'
 import { candidatesOf, type ComposeLogRow } from './round'
 import { freshState } from './skill'
 import { composeSummary } from './stats'
@@ -238,6 +238,16 @@ describe('연습 꼴 한 판', () => {
         expect(gradeWrite(x, x.en, lex, x.raw ?? x.en).res).toBe('ok')
       }
     }
+  })
+
+  it('듣고 쓰기: 숫자 · 이름이 든 문장은 안 낸다 (요일 · 달 · 줄임말은 둔다)', () => {
+    const fair = (en: string) => dictFair(tokenize(en, lex))
+    expect(fair('The old [mine] closed in 1990.')).toBe(false)
+    expect(fair('My [salary] arrives on the 25th.')).toBe(false)
+    expect(fair('Tom [lives] in Geneva.')).toBe(false)
+    expect(fair("I'm [free] on Friday in March.")).toBe(true)
+    expect(fair('She [speaks] English at work.')).toBe(true)
+    for (const band of [0, 1, 2, 3]) for (const x of selectDict(input(), band)) expect(dictFair(x.ans)).toBe(true)
   })
 
   it('최근 낸 문장(만들기 · 연습 꼴)은 다시 안 낸다', () => {
