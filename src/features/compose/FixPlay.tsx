@@ -89,6 +89,10 @@ export function FixPlay({ item, lex, onDone }: { item: RoundItem; lex: Lexicon; 
                 <input
                   value={val}
                   onChange={(e) => setVal(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' && !e.nativeEvent.isComposing && val.trim()) check()
+                  }}
+                  enterKeyHint="done"
                   autoCapitalize="off"
                   autoCorrect="off"
                   autoComplete="off"

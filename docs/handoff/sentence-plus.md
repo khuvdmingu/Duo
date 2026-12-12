@@ -83,7 +83,7 @@ main 합치기 · APK · changelog 는 통합 세션만 한다 (11장).
 
 코드를 다시 읽다가 관사 빼기에서 더 큰 구멍을 찾았다: `Is there correlation …` · `had great experience` 처럼 **관사 없이도 맞는 명사**가 문항으로 나올 수 있었다 (처음 읽을 때는 놓쳤다). 위의 두 가지 거름을 넣은 뒤 관사 빼기 60문항을 다시 뽑아 읽었고, 애매한 것은 셋(`Stroke can cause …` · `led to higher yield` · `Strong work ethic helped …`)이어서 그 낱말도 목록에 넣었다. 관사 빼기 문항은 5,308 → 3,343개로 줄었다.
 
-그 뒤 같은 물음("바꿔도 맞는 문장이 되는 때가 있는가")으로 나머지 갈래를 하나씩 다시 따져 표의 오른쪽 칸을 더 채웠다: a 도 되는 말 앞의 the → a, the 없이도 쓰는 자리, If I were/was, started work, after work, approach to lending, arrive at/in, 주어가 몇 낱말 앞에 있는 the staff at the hotel was/were. 조인 뒤 바뀐 갈래(the → a · the 빼기 · -ing · to/-ing · 전치사 · 수 일치) 158문항을 뽑아 읽었고, 걸린 것 넷(`the staff … was` · `complained most` · `about rise sea levels` · `approach to lend`)을 마저 걸렀다.
+그 뒤 같은 물음("바꿔도 맞는 문장이 되는 때가 있는가")으로 나머지 갈래를 하나씩 다시 따져 표의 오른쪽 칸을 더 채웠다: a 도 되는 말 앞의 the → a, the 없이도 쓰는 자리, If I were/was, started work, after work, approach to lending, arrive at/in, 주어가 몇 낱말 앞에 있는 the staff at the hotel was/were. 조인 뒤 바뀐 갈래(the → a · the 빼기 · -ing · to/-ing · 전치사 · 수 일치) 134문항을 뽑아 읽었고, 걸린 것 넷(`the staff … was` · `complained most` · `about rise sea levels` · `approach to lend`)을 마저 걸렀다.
 
 **고르기** (`selectFix`). 문장 5~12낱말, 모르는 말 하나까지. 문장 안에서는 약점 값 × 무게에 비례해 바꿈 하나를 뽑고, 판에서는 약점 큰 지점의 문항부터 8문항 — 같은 지점 셋까지, 붙지 않게. 관사 문항은 약점 값이 낮게 뽑힌 판에도 하나는 넣는다 (한국어에 없어 가장 늦게 붙는 곳, a ↔ an 보다 빼기 · the 자리 먼저).
 
@@ -128,7 +128,7 @@ main 합치기 · APK · changelog 는 통합 세션만 한다 (11장).
 
 ## 7. 시험
 
-- `practice.test.ts` 24개(「뽑아 읽고 걸러 낸 것들」 한 개 안에 규칙 스물네 줄): 둘 다 되는 바꿈을 안 만듦 · 뽑아 읽고 걸러 낸 규칙 · 관사 없이도 쓰이는 명사 · 시제 문항 무게 · 관사 빼기 · 누르는 자리 · 갈래가 채점과 같고 설명 글이 있음 · near/soft/miss · 한 판 수와 지점 고르기 · 최근 문장 빼기 · 빠르게 다시(고르기 · 막힘 · 순서 · 한도 · 기록) · 단/상자/하루 판 수 그대로 · 무게 · 힌트/self · 띠 오르내리기 · 시간 어림 · 통계 나누기
+- `practice.test.ts` 24개(「뽑아 읽고 걸러 낸 것들」 한 개 안에 규칙마다 한 줄): 둘 다 되는 바꿈을 안 만듦 · 뽑아 읽고 걸러 낸 규칙 · 관사 없이도 쓰이는 명사 · 시제 문항 무게 · 관사 빼기 · 누르는 자리 · 갈래가 채점과 같고 설명 글이 있음 · near/soft/miss · 한 판 수와 지점 고르기 · 최근 문장 빼기 · 빠르게 다시(고르기 · 막힘 · 순서 · 한도 · 기록) · 단/상자/하루 판 수 그대로 · 무게 · 힌트/self · 띠 오르내리기 · 시간 어림 · 통계 나누기
 - `practice.db.test.ts` 2개: 세 꼴을 한 판씩 해도 카드 · 답 기록 그대로, 만들기 상태 그대로, 만들기 판이 연습 꼴 문장을 건너뜀, 빠르게 다시는 맞힌 문장이 쌓여야 열림
 - 전체 `pnpm test` 32파일 342개 · `pnpm typecheck` 통과 (2026-12-12)
 
@@ -175,6 +175,8 @@ main 합치기 · APK · changelog 는 통합 세션만 한다 (11장).
 
 2주 기록이 쌓이면 학습 리포트의 고치기 줄에서 「맞아요」로 넘긴 수를 본다. 많으면 `composeLog` 에서 `m: 'fix'` · `res: 'self'` 줄의 `diffs` 갈래를 세어 어느 규칙이 헐거운지 찾는다.
 문항을 다시 뽑아 읽는 법: 임시 시험 파일에서 전체 예문에 `fixErrors → applyFix → diffsOf` 를 돌려 갈래(`gp.sub.kind`)마다 무작위 22개씩 「보여 줄 문장 · 틀린 말 → 바른 말 · 한글 뜻」을 파일로 쓰고 읽는다. 읽고 나면 임시 파일은 지운다. 12/12 에 이렇게 두 번 읽었다 (4장).
+
+**만들기 채점은 그대로 뒀다.** 관사 없이도 쓰이는 명사 자료(`Lexicon.bare`)로 만들기(L4 · L5)의 「관사 빠뜨림」을 무르게 볼까 따져 봤는데 안 했다. 문항을 만들 때는 "보여 준 문장만으로 분명히 틀려야" 하니 넉넉하게 걸러도 되지만, 채점을 무르게 하는 쪽은 진짜 빠뜨림(made decision, bought book)까지 통과시킬 수 있다. 그리고 정답 문장이 a 를 쓴 자리는 한글 뜻이 하나를 가리키는 자리라 빼면 뜻이 달라진다 (a great experience ↔ great experience). 억울한 채점은 「내 문장도 맞아요」로 넘기게 둔다.
 
 ### 9.3 나중 후보 (지금은 안 함)
 

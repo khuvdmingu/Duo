@@ -70,6 +70,13 @@ export function DictPlay({ item, lex, onDone }: { item: RoundItem; lex: Lexicon;
             <textarea
               value={text}
               onChange={(e) => setText(e.target.value)}
+              // 한 문장만 쓰는 칸이라 줄바꿈 대신 확인 (자판의 완료 키로 바로 채점)
+              onKeyDown={(e) => {
+                if (e.key !== 'Enter' || e.shiftKey || e.nativeEvent.isComposing) return
+                e.preventDefault()
+                if (text.trim()) check()
+              }}
+              enterKeyHint="done"
               rows={3}
               lang="en"
               autoCapitalize="sentences"
