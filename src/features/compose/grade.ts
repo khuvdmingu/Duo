@@ -3,7 +3,7 @@ import { spellingVariants } from '@/srs/misspell'
 import { classifySpelling, type SpellKind } from '@/srs/mistakes'
 import type { Item, Slot } from './items'
 import { ZERO } from './items'
-import { DIRECT_VERBS, isInfinitiveTo, LIGHT_VERBS, theOnlyAt, tokenize, type GP, type Lexicon, type Tok } from './tokens'
+import { DIRECT_VERBS, isInfinitiveTo, keyOf, LIGHT_VERBS, theOnlyAt, tokenize, type GP, type Lexicon, type Tok } from './tokens'
 
 /*
  * 채점과 틀린 곳 나누기 (12/11, 문서 4·5장). 순수 함수.
@@ -293,7 +293,7 @@ function gradeType(item: Item, s: Slot, typedRaw: string, lex: Lexicon): SlotRes
   return { id: s.id, ok: false, diff: { gp: 'word', sub: 'word', hard: true, ...base } }
 }
 
-function gradePick(item: Item, s: Slot, got: string): SlotResult {
+export function gradePick(item: Pick<Item, 'ans'>, s: Pick<Slot, 'id' | 'at' | 'len' | 'gp' | 'answer'>, got: string): SlotResult {
   if (got === s.answer) return { id: s.id, ok: true }
   const base = { ri: s.len ? s.at : undefined, want: s.answer, got }
   const an = (x: string) => x === 'a' || x === 'an'
@@ -390,4 +390,29 @@ export function gradeWrite(item: Item, text: string, lex: Lexicon, srcEn: string
     }
   }
   return best!.g
+}
+
+/* ---------------- 틀린 곳 고치기 (12/12, docs/handoff/sentence-plus.md 4장) ---------------- */
+
+/**
+ * 고치기 채점. located = 틀린 자리를 바로 짚었는가, answer = 고른 보기(없음은 ∅)나 쓴 꼴.
+ * - 짚고 고침 = ok · 짚고 무른 차이(a 자리에 the) = soft
+ * - 못 짚었지만 고침 = near (못 알아본 것도 그 지점의 틀림으로 센다)
+ * - 못 고침 = miss
+ */
+export function gradeFix(item: Pick<Item, 'ans' | 'fix'>, located: boolean, answer: string, _lex?: Lexicon): Graded {
+  const f = item.fix!
+  const missed: Diff = { gp: f.gp, sub: f.sub, hard: true, want: f.right, got: f.wrong }
+  // 끼운 말(discuss about)은 정답 문장에 자리가 없어 색칠하지 않는다
+  if (f.right !== ZERO) missed.ri = f.at
+  let d: Diff | undefined
+  if (f.how === 'pick') d = gradePick(item, { id: 0, at: f.at, len: f.right === ZERO ? 0 : 1, gp: f.gp, answer: f.right }, answer).diff
+  else {
+    const typed = keyOf(answer.trim())
+    const want = item.ans[f.at].k
+    if (!sameTok(typed, want)) d = typed && closeSpelling(typed, want) && typed !== keyOf(f.wrong) ? { gp: 'spell', sub: 'spell', hard: true, ri: f.at, want: f.right, got: answer.trim(), spell: classifySpelling(typed, want) } : { ...missed, got: answer.trim() || f.wrong }
+  }
+  if (!d) return located ? { res: 'ok', diffs: [] } : { res: 'near', diffs: [missed] }
+  if (!d.hard) return located ? { res: 'soft', diffs: [d] } : { res: 'near', diffs: [missed] }
+  return { res: 'miss', diffs: [d] }
 }
