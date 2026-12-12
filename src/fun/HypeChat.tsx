@@ -62,6 +62,8 @@ export function HypeChat({ outro }: { outro?: HypeEv }) {
   useEffect(() => {
     const ts = timers.current
     const off = onHype((s) => play(s))
+    // 제목용 글꼴(네모반듯체)을 미리 받아 둔다 — 첫 도장 글씨가 기본 글꼴로 번쩍이지 않게
+    void document.fonts?.load("400 1em 'NemoBandeut'", '폼미쳤다').catch(() => {})
     if (outro) later(500, () => hype(outro))
     return () => {
       off()
@@ -148,7 +150,7 @@ export function HypeChat({ outro }: { outro?: HypeEv }) {
                 (ln.bot ? ' ring-1 ring-sky-300/50' : '')
               }
             >
-              <span className="shrink-0 font-bold" style={{ color: ln.color }}>
+              <span className={ln.bot ? 'shrink-0' : 'hype-title shrink-0'} style={{ color: ln.color }}>
                 {ln.reply && <span className="mr-1 text-white/60">ㄴ</span>}
                 {ln.nick}
               </span>
@@ -182,12 +184,12 @@ export function HypeChat({ outro }: { outro?: HypeEv }) {
       ))}
       {stamp && (
         <div key={stamp.id} className="fixed left-1/2 z-[37] -translate-x-1/2 -translate-y-1/2" style={{ top: stamp.y }}>
-          <span className={`hype-stamp hype-stamp-${stamp.tone} block text-[44px] leading-none font-black whitespace-nowrap`}>{stamp.text}</span>
+          <span className={`hype-title hype-stamp hype-stamp-${stamp.tone} block text-[48px] leading-none whitespace-nowrap`}>{stamp.text}</span>
         </div>
       )}
       {donate && (
         <div key={donate.id} className="hype-donate fixed inset-x-4 z-[37] flex flex-col items-center gap-0.5 rounded-2xl border-2 border-warning bg-black/80 px-4 py-3 text-center text-white shadow-xl backdrop-blur" style={{ top: donate.top }}>
-          <span className="text-[15px] font-black">
+          <span className="hype-title text-[17px]">
             💸 <span style={{ color: colorOf(donate.nick) }}>{donate.nick}</span>님이 <span className="text-warning">{donate.amount.toLocaleString()}원</span> 후원!
           </span>
           <span className="text-[13px] text-white/85">「{donate.msg}」</span>

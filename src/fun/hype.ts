@@ -7,6 +7,7 @@ import * as L from './hypeLines'
  *
  * 질리지 않게: 작은 반응은 거의 매번, 큰 폭발은 연속 정답 마디·확신 적중·복수·황금 카드, 그리고 가끔 아무 때나(예측 못 하게).
  * 틀렸을 때: 놀림은 늘 편들기 답글과 짝. 잇달아 3번 넘게 틀리면 놀림은 멈추고 응원만.
+ * 🤖 시청자는 이름 없이 이모지로만 나온다 (GPT식 아첨 말투).
  */
 export type HypeEv =
   | { t: 'correct'; w: string; level?: Level | null; combo: number; fast?: boolean; hard?: boolean; bet?: boolean; comeback?: boolean }
