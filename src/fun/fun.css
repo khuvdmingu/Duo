@@ -39,3 +39,60 @@
   .lab-shine::after { animation: none; }
   .lab-flip-out, .lab-flip-in, .lab-tear-off, .lab-fan-in { animation-duration: 1ms; }
 }
+
+/* ── 주접 채팅 (12/13, HypeChat.tsx) ── */
+.hype-line-in { animation: hype-line-in 240ms cubic-bezier(.2,.9,.3,1.3) both; }
+@keyframes hype-line-in { from { opacity: 0; translate: 0 12px; scale: 0.9; } to { opacity: 1; translate: 0 0; scale: 1; } }
+.hype-line-out { animation: hype-line-out 320ms ease-in both; }
+@keyframes hype-line-out { to { opacity: 0; translate: 0 -6px; } }
+.hype-live { animation: hype-live 1.2s ease-in-out infinite; }
+@keyframes hype-live { 50% { opacity: 0.6; } }
+
+/* 라이브 방송 하트: 오른쪽에서 흔들리며 떠오른다 */
+.hype-heart { opacity: 0; animation: hype-heart 2s ease-out both; }
+@keyframes hype-heart {
+  0% { opacity: 0; translate: 0 0; scale: 0.4; }
+  12% { opacity: 1; scale: 1.1; }
+  50% { translate: calc(var(--dx) * -1) -110px; scale: 1; }
+  100% { opacity: 0; translate: var(--dx) -240px; scale: 0.8; }
+}
+
+/* 큰 폭발: 이모지 비 · 번쩍 · 도장 글씨 · 후원 알림 */
+.hype-rain { animation: hype-rain 2s cubic-bezier(.4,.1,.7,1) both; }
+@keyframes hype-rain { from { translate: 0 0; rotate: 0deg; } to { translate: var(--dx) 112vh; rotate: 260deg; } }
+.hype-flash { background: radial-gradient(circle at 50% 45%, rgb(255 220 120 / 0.45), transparent 65%); animation: hype-flash 520ms ease-out both; }
+@keyframes hype-flash { 0% { opacity: 0; } 15% { opacity: 1; } 100% { opacity: 0; } }
+.hype-stamp {
+  rotate: -8deg;
+  -webkit-text-stroke: 2px rgb(0 0 0 / 0.85);
+  paint-order: stroke fill;
+  text-shadow: 0 4px 0 rgb(0 0 0 / 0.5), 0 0 24px currentColor;
+  animation: hype-stamp 1.3s cubic-bezier(.2,.9,.3,1.2) both;
+}
+.hype-stamp-good { color: #ffe066; }
+.hype-stamp-bad { color: #ff8fab; }
+.hype-stamp-gold { color: #ffd23f; }
+@keyframes hype-stamp {
+  0% { opacity: 0; scale: 2.6; }
+  14% { opacity: 1; scale: 0.92; }
+  22% { scale: 1.06; }
+  30%, 78% { opacity: 1; scale: 1; translate: 0 0; }
+  84% { translate: -3px 0; }
+  88% { translate: 3px 0; }
+  92% { translate: 0 0; }
+  100% { opacity: 0; scale: 1.15; }
+}
+.hype-donate { animation: hype-donate 3s cubic-bezier(.2,.9,.3,1.2) both; }
+@keyframes hype-donate {
+  0% { opacity: 0; translate: 0 -24px; scale: 0.9; }
+  10% { opacity: 1; translate: 0 0; scale: 1.03; }
+  16%, 88% { opacity: 1; scale: 1; }
+  100% { opacity: 0; translate: 0 -10px; }
+}
+@keyframes hype-fade { 0%, 100% { opacity: 0; } 12%, 85% { opacity: 1; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .hype-line-in, .hype-line-out { animation-duration: 1ms; }
+  .hype-live { animation: none; }
+  .hype-stamp, .hype-donate { animation-name: hype-fade; }
+}

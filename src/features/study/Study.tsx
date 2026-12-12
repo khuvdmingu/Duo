@@ -34,6 +34,8 @@ import { CardPause, IntroCard, ListeningCard, MeaningCard, SpellChoiceCard, Spel
 import { WordDetail, exampleKey, hasQuizSentence, quizExampleAt, quizExampleKey } from './WordDetail'
 import { fitWord } from '@/lib/fitWord'
 import { labOn } from '@/fun/lab'
+import { hype } from '@/fun/hype'
+import { HypeChat } from '@/fun/HypeChat'
 import { pictureCue } from '@/srs/picture'
 import { QUIZ_MODES, heldBy, quizModeOf, saveQuizMode } from '@/srs/quizMode'
 import { headsetOn } from '@/native/audioPack'
@@ -133,6 +135,8 @@ export function Study({ onExit, onDecisions, onMistakes, newCount, quick }: { on
   // 체감 난이도: 연속 오답 수, 마지막으로 도전 카드를 낸 연속 정답 수
   const wrongRun = useRef(0)
   const challenged = useRef(0)
+  // 도파민 모드 「주접 채팅」: 이번 판에 틀린 단어 (다시 맞히면 「복수 성공」)
+  const missed = useRef(new Set<string>())
   const [flash, setFlash] = useState<{ ok: boolean; id: number } | null>(null)
   const [toast, setToast] = useState<{ text: string; id: number } | null>(null)
   const [soundOff, setSoundOff] = useState(isMuted())
@@ -254,6 +258,7 @@ export function Study({ onExit, onDecisions, onMistakes, newCount, quick }: { on
     showingBack && 'pack-back',
     !stage && !feedback && current?.kind === 'review' && labOn('bet') && lockedId !== current.card.id && 'bet',
     !stage && !feedback && !!current && labOn('progress') && stats.current.cards + stats.current.intros >= 1 && 'progress',
+    !stage && !feedback && !!current && labOn('hype') && stats.current.cards + stats.current.intros >= 1 && 'hype',
   ])
   /** 이번 바퀴에서 「외울게요」 한 단어의 뜻 카드 (바퀴가 끝나면 섞어서 낸다) */
   const pendingRecall = useRef<ReviewItem[]>([])
@@ -458,6 +463,7 @@ export function Study({ onExit, onDecisions, onMistakes, newCount, quick }: { on
       await introduceWord(word, { asKnown: true, checkInDays: checkDaysOf(word.id, await pendingChecks(), 3), via: 'intro' })
       stats.current.known++
       reward(true)
+      hype({ t: 'known', w: word.lemma })
     } else {
       const meaning = await introduceWord(word, { via: 'intro' })
       await recordNewWord()
@@ -466,6 +472,7 @@ export function Study({ onExit, onDecisions, onMistakes, newCount, quick }: { on
       const fresh = (await db.words.get(word.id)) ?? word
       pendingRecall.current.push({ kind: 'review', card: meaning, word: fresh, notBefore: 0, recall: true })
       if (stats.current.newWords % 10 === 0) cheer(newWordsLine(stats.current.newWords))
+      hype({ t: 'learn', w: word.lemma })
     }
     setUndo({ snap, item: { kind: 'intro', word }, newWord: !known, combo: prevCombo })
     setCurrent(null)
@@ -518,6 +525,15 @@ export function Study({ onExit, onDecisions, onMistakes, newCount, quick }: { on
         setTimeout(() => cheer('🎯 확신 적중! 두 배!'), 350)
       } else stats.current.betLost++
     } else if (labOn('bet') && r.correct) void clearBetMiss(item.card.wordId)
+    // 도파민 모드 「주접 채팅」: 시청자 반응 (뜻 카드 빠름 = 1.5초 안에 뒤집음, 쓰는 카드는 3초)
+    const selfCard = (item.card.skill === 'meaning' || item.card.skill === 'sense') && !r.asFill
+    if (r.correct) {
+      hype({ t: 'correct', w: item.word.lemma, level: item.word.level, combo: combo.current, fast: r.ms > 0 && r.ms < (selfCard ? 1500 : 3000), hard: r.grade === Rating.Hard, bet, comeback: missed.current.has(item.card.wordId) })
+      missed.current.delete(item.card.wordId)
+    } else {
+      hype({ t: 'wrong', w: item.word.lemma, run: wrongRun.current, bet })
+      missed.current.add(item.card.wordId)
+    }
     // 뜻 카드는 이미 답을 보고 채점했으니, 알릴 게 없으면 바로 다음으로
     // (단어 채우기에서 뜻을 알았는지 골랐으면 답은 이미 봤으니 마찬가지)
     if (answer.split) setFeedback(out.leech || out.unlockedNow || betMiss ? { item, result: r, leech: out.leech, unlocked: out.unlockedNow, paused: out.pausedSkills, betMiss } : null)
@@ -589,7 +605,13 @@ export function Study({ onExit, onDecisions, onMistakes, newCount, quick }: { on
 
   const progress = stats.current.total ? (stats.current.cards + stats.current.intros) / stats.current.total : 0
 
-  if (done) return <Done s={done} onExit={onExit} onDecisions={onDecisions} onMistakes={onMistakes} />
+  if (done)
+    return (
+      <>
+        {labOn('hype') && <HypeChat outro={{ t: 'done' }} />}
+        <Done s={done} onExit={onExit} onDecisions={onDecisions} onMistakes={onMistakes} />
+      </>
+    )
   if (empty) {
     // 미뤄 둔 빈칸·듣기만 남았으면 그렇다고 알리고 바로 풀 수 있게 (12/10 P4: 홈은 「복습 N」인데 들어오면 「모두 퇴근」이던 것)
     const heldQ = (queue ?? []).filter((q): q is ReviewItem => q.kind === 'review' && heldBy(quiz, q.card.skill, soundOff))
@@ -629,8 +651,9 @@ export function Study({ onExit, onDecisions, onMistakes, newCount, quick }: { on
   }
 
   return (
-    <div className="flex min-h-full flex-col">
+    <div data-hype-root className="flex min-h-full flex-col">
       {!stage && <StudyBuddy pos={buddyPos} show={buddyShow} react={buddy} />}
+      {labOn('hype') && <HypeChat />}
       <TopBar
         onBack={() => exitRef.current()}
         title={current?.kind === 'review' ? (current.recall ? '떠올리기' : `${SKILL_LABEL[current.card.skill]} 카드`) : current?.kind === 'intro' ? '새 단어 훑기' : ''}
@@ -733,7 +756,11 @@ export function Study({ onExit, onDecisions, onMistakes, newCount, quick }: { on
             rarity={rarityRef.current[current.word.id]}
             index={roundIds.current.indexOf(current.word.id) + 1}
             count={roundIds.current.length}
-            onFlip={() => setFlipped(current.word.id)}
+            onFlip={() => {
+              setFlipped(current.word.id)
+              const rr = rarityRef.current[current.word.id]
+              if (rr === 'gold' || rr === 'shine') hype({ t: 'rare', rarity: rr })
+            }}
           />
         ) : (
           <div className="lab-flip-in flex flex-1 flex-col">

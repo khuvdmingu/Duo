@@ -175,6 +175,29 @@ export const sfx = {
     tone(N.E5, 0.4, 0.14, 'sine', 0.08)
     tone(N.G5, 0.5, 0.26, 'sine', 0.08)
   },
+  /** 주접 채팅 한 줄 (도파민 모드 「주접 채팅」, 12/13): 아주 작은 톡 */
+  chat() {
+    if (muted) return
+    tone(N.E6 * (0.94 + Math.random() * 0.12), 0, 0.04, 'sine', 0.035)
+  },
+  /** 주접 채팅 큰 폭발: 뿔피리 빠-빠-빠아 (톱니파 두 겹) */
+  airhorn() {
+    vibrate([30, 40, 30, 40, 90])
+    if (muted) return
+    ;[0, 0.15, 0.3].forEach((at, i) => {
+      const dur = i === 2 ? 0.45 : 0.11
+      tone(466.16, at, dur, 'sawtooth', 0.045)
+      tone(470.5, at, dur, 'sawtooth', 0.035)
+      tone(233.08, at, dur, 'square', 0.02)
+    })
+  },
+  /** 후원 알림: 띠링 */
+  coin() {
+    vibrate(10)
+    if (muted) return
+    tone(N.B5, 0, 0.08, 'square', 0.04)
+    tone(N.E6, 0.08, 0.32, 'square', 0.04)
+  },
   /** 승급·목표 달성 */
   levelUp() {
     vibrate([30, 50, 30, 50, 120])
