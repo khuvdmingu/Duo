@@ -436,9 +436,16 @@ export function Home({ go, onStudy, onQuick }: { go: (s: Screen) => void; onStud
             <Ring value={todayRatio} done={doneToday} />
             <div className="flex flex-col gap-1">
               <p className="text-sm text-muted-foreground">오늘</p>
+              {/* 좁은 폰에서 「새 / 단어 50」으로 갈리지 않게 「·」에서만 줄이 바뀐다 */}
               <p className="text-[15px]">
-                복습 <b className="tabular-nums">{d.due}</b>
-                {d.due > 0 && <span className="text-muted-foreground"> (약 {reviewMinutes(d.due, d.pace)}분)</span>} · 새 단어 <b className="tabular-nums">{newLeft}</b>
+                <span className="whitespace-nowrap">
+                  복습 <b className="tabular-nums">{d.due}</b>
+                  {d.due > 0 && <span className="text-muted-foreground"> (약 {reviewMinutes(d.due, d.pace)}분)</span>}
+                </span>
+                {' · '}
+                <span className="whitespace-nowrap">
+                  새 단어 <b className="tabular-nums">{newLeft}</b>
+                </span>
               </p>
               {d.held > 0 && <p className="text-[13px] text-muted-foreground">미뤄 둔 {quizModeOf(d.s) === 'card' ? '빈칸·듣기' : '듣기'} {d.held}장</p>}
               <p className="text-sm text-muted-foreground">{doneToday ? (d.due > 0 ? `오늘 몫은 했어요 · 밀린 복습 ${d.due}장 남음` : '오늘 목표를 채웠어요') : `시험까지 D-${daysUntil(d.s.examDate)}`}</p>
@@ -592,8 +599,13 @@ export function Home({ go, onStudy, onQuick }: { go: (s: Screen) => void; onStud
             </p>
             {d.goal.known > 0 && (
               <p className="text-[13px] text-muted-foreground">
-                원래 알던 단어 <b className="text-foreground tabular-nums">{d.goal.screenedKnown}</b> · 배워서 익힌 단어{' '}
-                <b className="text-success tabular-nums">{d.goal.learnedKnown}</b>
+                <span className="whitespace-nowrap">
+                  원래 알던 단어 <b className="text-foreground tabular-nums">{d.goal.screenedKnown}</b>
+                </span>
+                {' · '}
+                <span className="whitespace-nowrap">
+                  배워서 익힌 단어 <b className="text-success tabular-nums">{d.goal.learnedKnown}</b>
+                </span>
               </p>
             )}
             {/* 12/10 결정 ⑥: 확인 전 「알아요」를 갈라 보인다 */}
@@ -610,7 +622,11 @@ export function Home({ go, onStudy, onQuick }: { go: (s: Screen) => void; onStud
                 aria-label={`목표 단어 중 아직 안 거른 ${d.goalScreen.n}개, 거르는 데 약 ${Math.max(1, d.goalScreen.min)}분. 거르기 시작`}
                 onClick={() => go('screening')}
               >
-                목표 단어 중 아직 안 거른 <b className="tabular-nums">{d.goalScreen.n.toLocaleString()}</b>개 · 거르는 데 약 {Math.max(1, d.goalScreen.min)}분 ›
+                <span className="whitespace-nowrap">
+                  목표 단어 중 아직 안 거른 <b className="tabular-nums">{d.goalScreen.n.toLocaleString()}</b>개
+                </span>
+                {' · '}
+                <span className="whitespace-nowrap">거르는 데 약 {Math.max(1, d.goalScreen.min)}분 ›</span>
               </button>
             )}
           </CardHeader>
@@ -740,7 +756,7 @@ function StreakGoal({ streak, goal, hadStreak, onChange }: { streak: number; goa
   const done = streak >= goal
   const next = STREAK_GOALS.find((g) => g > goal) ?? STREAK_GOALS[0]
   return (
-    <div className="flex flex-col gap-1">
+    <div className="flex flex-col gap-3">
       {/* 12/12: 목표를 채운 날엔 단상 위 클로드·화분이 */}
       {done && <SceneArt name="streak" className="mb-2 self-center" />}
       <div className="flex items-center justify-between text-[13px]">

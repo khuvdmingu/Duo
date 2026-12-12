@@ -10,7 +10,7 @@ import { SLIDER_ZONES, acceptTyped, gradeSelf, gradeSlider, gradeTyped, normaliz
 import { Rating } from 'ts-fsrs'
 import type { Grade } from '@/srs/scheduler'
 import { speaker } from '@/speech/tts'
-import { autoSpeakOn, isMuted } from '@/lib/sfx'
+import { autoSpeakOn, buzz, isMuted } from '@/lib/sfx'
 import { Meaning, PosTag, Sentence, SpeakButton, WordDetail, exampleAt, quizExampleAt } from './WordDetail'
 import { MotionImage } from './MotionImage'
 import { fitWord } from '@/lib/fitWord'
@@ -495,7 +495,7 @@ export function SpellChoiceCard({ word, onDone, exampleIndex = 0, hint, picture 
     if (picked) return
     setPicked(o)
     const ok = o === t.target
-    navigator.vibrate?.(ok ? 12 : [20, 40, 20])
+    buzz(ok ? 12 : [20, 40, 20])
     const ms = performance.now() - start.current
     setTimeout(() => onDone({ grade: ok ? Rating.Hard : Rating.Again, correct: ok, ms, answer: t.target, typed: ok ? undefined : o, ...(cue.pic ? { pic: cue.pic } : {}) }), 350)
   }

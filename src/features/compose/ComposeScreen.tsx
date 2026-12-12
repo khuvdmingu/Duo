@@ -9,13 +9,14 @@ import { lines } from '@/components/Lines'
 import { db } from '@/db/db'
 import type { Word } from '@/data/types'
 import { cn } from '@/lib/utils'
+import { buzz } from '@/lib/sfx'
 import { speaker } from '@/speech/tts'
 import { dayKey } from '@/srs/streak'
 import { endPunct, joinToks, type GP, type Lexicon } from './tokens'
 import { shuffle, type Lv, type Mode } from './items'
 import { gradeChips, type Diff, type Graded, type Res } from './grade'
 import { GP_NAME, LV_HOW, LV_NAME, MODE_HOW, MODE_INTRO, MODE_NAME, subExplain, subName } from './labels'
-import { buildComposeRound, buildPracticeRound, canWrite, composeMinutes, finishComposeRound, finishPracticeRound, patchComposeState, recordAnswer, type BuildResult, type RoundItem } from './round'
+import { buildComposeRound, buildPracticeRound, canWrite, composeMinutes, finishComposeRound, finishPracticeRound, lockedRun, patchComposeState, recordAnswer, type BuildResult, type RoundItem } from './round'
 import { dictBand, fastBand, fixable, practiceMinutes } from './practice'
 import { scoreOf, type ComposeState } from './skill'
 import { SlotPlay } from './SlotPlay'
@@ -83,7 +84,14 @@ export function ComposeScreen({ onExit }: { onExit: () => void }) {
     setPhase('end')
   }
 
-  const answer = async (a: Answered) => {
+  // 기록을 기다리는 사이 「다음」 · 「…도 맞아요」를 또 눌러도 같은 문항을 두 번 남기지 않는다 (12/12 QA N1).
+  // 다음 문항(또는 끝 화면)이 그려진 뒤에 푼다 — 그 전에 풀면 옛 단추가 같은 문항으로 한 번 더 부를 틈이 남는다
+  const busy = useRef(false)
+  useEffect(() => {
+    busy.current = false
+  }, [i, phase])
+
+  const record = async (a: Answered) => {
     const item = queue[i]
     await recordAnswer({ item, ...a })
     const all = [...done, { item, ...a }]
@@ -94,9 +102,11 @@ export function ComposeScreen({ onExit }: { onExit: () => void }) {
       q = [...queue, { ...item, kind: 'again', chips: shuffle(item.chips) }]
       setQueue(q)
     }
-    if (i + 1 >= q.length) void finish(all)
+    // 끝 문항은 판 끝 저장까지 기다린다 (저장이 실패하면 자물쇠가 풀려 다시 누를 수 있다)
+    if (i + 1 >= q.length) await finish(all)
     else setI(i + 1)
   }
+  const answer = (a: Answered) => lockedRun(busy, () => record(a))
 
   // 끝 화면의 「띠 · 단이 바뀌었어요」는 판을 시작할 때의 기록과 견준다 (built.band 는 「짧게 · 길게」가 더해진 이번 판 값이라 쓰면 안 된다)
   const startBand = built?.mode === 'dict' ? dictBand(built.state) : built?.mode === 'fast' ? fastBand(built.state) : undefined
@@ -404,7 +414,7 @@ function ChipPlay({ item, lex, onDone }: { item: RoundItem; lex: Lexicon; onDone
   const check = () => {
     setMs(Date.now() - t0.current)
     setGraded(gradeChips(item, placed, lex))
-    navigator.vibrate?.(10)
+    buzz(10)
   }
 
   return (
@@ -593,7 +603,8 @@ function EndView({ done, startLv, mode, startBand, end, onAgain, onExit, onFocus
   const faster = first.filter((d) => d.item.prevMs && d.ms < d.item.prevMs).length
   const hadPrev = first.filter((d) => d.item.prevMs).length
   const subCount = new Map<string, { gp: GP; sub: string; n: number }>()
-  for (const d of first) for (const x of d.diffs) if (x.hard) {
+  // 「…도 맞아요」로 넘긴 문항(self)은 위에서 맞은 수로 세니 틀린 곳에는 안 넣는다 (약점 수 · 통계와 같음)
+  for (const d of first) if (d.res !== 'self') for (const x of d.diffs) if (x.hard) {
     const k = `${x.gp}.${x.sub}`
     subCount.set(k, { gp: x.gp, sub: x.sub, n: (subCount.get(k)?.n ?? 0) + 1 })
   }

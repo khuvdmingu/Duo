@@ -401,6 +401,21 @@ export interface AnswerInput {
 // 빠르게 연달아 풀어도 기록이 섞이지 않게 차례로 쓴다 (해석 연습과 같은 방식)
 let saving: Promise<unknown> = Promise.resolve()
 
+/**
+ * 화면의 「다음」 단추용 자물쇠 (12/12 QA N1): 기록(recordAnswer)을 기다리는 사이 단추를 또 누르면 같은 문항이 두 번 남았다.
+ * 잠긴 동안 들어온 부름은 버린다. 풀기는 부른 쪽 몫 — 화면은 다음 문항이 그려진 뒤에 푼다. fn 이 실패하면 다시 누를 수 있게 바로 푼다
+ */
+export async function lockedRun(lock: { current: boolean }, fn: () => Promise<void>): Promise<void> {
+  if (lock.current) return
+  lock.current = true
+  try {
+    await fn()
+  } catch (e) {
+    lock.current = false
+    throw e
+  }
+}
+
 /** 조각 수 · 칸 수 (느림 기준) */
 export const partsOf = (it: Item): number => (it.lv <= 3 ? it.chips.length : it.lv === 4 ? it.slots.length : it.ans.length)
 
@@ -476,6 +491,80 @@ export function finishPracticeRound(mode: Mode, now = Date.now()): Promise<Compo
     const st = finishPractice(await loadComposeState(), mode, dayKey(new Date(now)))
     await setKV(STATE_KEY, st)
     return st
+  })
+  saving = run.catch(() => {})
+  return run
+}
+
+/* ---------------- 공부 기록 되돌리기 (srs/reset.ts 가 부른다, 12/12 QA N2) ---------------- */
+
+/** 기록 줄이 그 날짜들(from~to, 둘 다 포함)에 드는가 */
+const inDays = (d: string | undefined, from: string, to: string) => d !== undefined && d >= from && d <= to
+
+/** 그 날짜들의 기록 줄 수 (되돌리기 전에 보여 줄 숫자) */
+export async function countComposeLog(from: string, to: string): Promise<number> {
+  return (await getKV<ComposeLogRow[]>(LOG_KEY, [])).filter((r) => inDays(r.d, from, to)).length
+}
+
+/**
+ * 기록 줄로 약점 수를 처음부터 다시 계산한다 — recordAnswer · recordPractice 와 같은 규칙:
+ * 힌트 · self · 그 판 끝의 한 번 더(again)는 빼고, 상자에서 다시 낸 문항과 고치기는 절반 무게, 듣고 쓰기는 따로(dict).
+ * 만들기 줄의 retry 표시는 「상자에서 다시」와 「한 번 더」를 가르지 않는다 → 같은 날 같은 문장이 앞에 있으면 한 번 더로 본다
+ * (상자 문장은 빨라도 다음 날 다시 나온다)
+ */
+export function replayGp(log: ComposeLogRow[]): { gp: ComposeState['gp']; dict: ComposeState['gp'] } {
+  let gp: ComposeState['gp'] = {}
+  let dict: ComposeState['gp'] = {}
+  const made = new Set<string>()
+  for (const r of log) {
+    const diffs = (r.diffs ?? []).map((d) => ({ gp: d[0], hard: d.length === 2 }))
+    const counted = !r.hint && r.res !== 'self'
+    if (r.m) {
+      if (r.retry || !counted) continue
+      if (r.m === 'fix') gp = updateGp(gp, r.stake, diffs, r.at, T.FIX_WEIGHT)
+      else if (r.m === 'dict') dict = updateGp(dict, r.stake, diffs, r.at)
+      continue
+    }
+    const again = !!r.retry && made.has(`${r.d}|${r.key}`)
+    made.add(`${r.d}|${r.key}`)
+    if (again || !counted) continue
+    gp = updateGp(gp, r.stake, diffs, r.at, r.retry ? T.RETRY_WEIGHT : 1)
+  }
+  return { gp, dict }
+}
+
+/**
+ * 그 날짜들의 문장 만들기를 없던 일로: 기록 줄을 지우고, 약점 수는 남은 줄로 다시 계산하고,
+ * 그 날짜의 하루 판 수와 연습 꼴의 「오늘 했어요」 표시를 지운다. 지운 줄 수를 돌려준다.
+ * 단 · 틀린 문장 상자 · 최근 문장 · 푼 문항 수 · 판 수는 그대로 둔다 (기록 줄만으로는 그 전 값을 알 수 없다)
+ */
+export function dropComposeDays(from: string, to: string): Promise<number> {
+  const run = saving.then(async () => {
+    const log = await getKV<ComposeLogRow[]>(LOG_KEY, [])
+    const left = log.filter((r) => !inDays(r.d, from, to))
+    const st = await loadComposeState()
+    const modes = (['dict', 'fix', 'fast'] as Mode[]).filter((m) => inDays(st.px?.[m]?.d, from, to))
+    const dropped = log.length - left.length
+    // 건드릴 것이 없으면 쓰지 않는다 (문장 만들기를 안 해 본 사람에게 빈 상태를 만들지 않는다)
+    if (!dropped && !modes.length && !inDays(st.day?.d, from, to)) return 0
+    const next: ComposeState = { ...st }
+    if (inDays(st.day?.d, from, to)) delete next.day
+    if (st.px) {
+      next.px = { ...st.px }
+      for (const m of modes) {
+        const { d: _d, ...rec } = st.px[m]!
+        next.px[m] = rec
+      }
+    }
+    if (dropped) {
+      // 기록 줄은 최근 LOG_MAX 개만 남지만, 그보다 오래된 줄은 반감기 30일로 이미 거의 0 이다
+      const { gp, dict } = replayGp(left)
+      next.gp = gp
+      if (next.px?.dict) next.px.dict = { ...next.px.dict, gp: dict }
+      await setKV(LOG_KEY, left)
+    }
+    await setKV(STATE_KEY, next)
+    return dropped
   })
   saving = run.catch(() => {})
   return run

@@ -2,6 +2,7 @@ import { Fragment, useRef, useState } from 'react'
 import { Lightbulb } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
+import { buzz } from '@/lib/sfx'
 import { gradeFix, type Graded } from './grade'
 import { ZERO } from './items'
 import { FIX_HINT, subExplain, subName } from './labels'
@@ -37,7 +38,7 @@ export function FixPlay({ item, lex, onDone }: { item: RoundItem; lex: Lexicon; 
   const check = () => {
     setMs(Date.now() - t0.current)
     setGraded(gradeFix(item, located, val, lex))
-    navigator.vibrate?.(10)
+    buzz(10)
   }
 
   // 틀린 자리를 드러낸 문장 (② 와 채점 화면): 틀린 낱말엔 색, 빠진 자리엔 빈칸 표시
@@ -99,7 +100,7 @@ export function FixPlay({ item, lex, onDone }: { item: RoundItem; lex: Lexicon; 
                   spellCheck={false}
                   aria-label="바른 꼴 쓰기"
                   placeholder="바른 꼴"
-                  className="min-w-0 flex-1 rounded-md border-b-2 border-primary bg-primary/5 px-2 py-1.5 font-word text-[18px] outline-none"
+                  className="min-w-0 flex-1 rounded-t-md rounded-b-none border-b-2 border-primary bg-primary/5 px-2 py-1.5 font-word text-[18px] outline-none"
                 />
               </label>
             )}

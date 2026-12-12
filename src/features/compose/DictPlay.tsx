@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Lightbulb, Volume2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { buzz } from '@/lib/sfx'
 import { speaker } from '@/speech/tts'
 import { gradeWrite, type Graded } from './grade'
 import { DICT_WEAK_NOTE, MODE_NAME } from './labels'
@@ -46,7 +47,7 @@ export function DictPlay({ item, lex, onDone }: { item: RoundItem; lex: Lexicon;
     // 줄임말을 풀어 다시 자른 정답과 견줬으면 자리 번호가 화면의 정답 문장과 어긋난다 → 색칠은 빼고 설명만 (WritePlay 와 같음)
     const shifted = /'/.test(item.raw ?? item.en)
     setGraded(shifted ? { ...g, diffs: g.diffs.map(({ ri: _ri, ...d }) => d) } : g)
-    navigator.vibrate?.(10)
+    buzz(10)
   }
 
   const weak = !!graded?.diffs.some((d) => d.hard && WEAK_SOUND_GPS.includes(d.gp))

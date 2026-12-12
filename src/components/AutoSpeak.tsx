@@ -45,23 +45,27 @@ export function AutoSpeakToggle() {
 export function AutoSpeakMenuItem() {
   const [on, toggle] = useAutoSpeak()
   return (
-    <button
-      type="button"
-      role="menuitemcheckbox"
-      aria-checked={on}
-      onClick={() => void toggle()}
-      className="mt-1 flex items-center justify-between gap-3 rounded-md border-t px-2 pt-3 pb-2 text-left active:bg-muted"
-    >
-      <span className="flex flex-col gap-0.5">
-        <span className="flex items-center gap-1.5 text-sm font-semibold">
-          <AudioLines className="size-4 text-primary" aria-hidden /> 카드 나올 때 발음 듣기
+    <>
+      {/* 나눔선은 단추와 따로 둔다: 둥근 단추에 border-t 를 주면 선이 모서리를 따라 휜다 */}
+      <div role="separator" className="mx-2 my-1 h-px bg-border" />
+      <button
+        type="button"
+        role="menuitemcheckbox"
+        aria-checked={on}
+        onClick={() => void toggle()}
+        className="flex items-center justify-between gap-3 rounded-md px-2 py-2 text-left active:bg-muted"
+      >
+        <span className="flex flex-col gap-0.5">
+          <span className="flex items-center gap-1.5 text-sm font-semibold">
+            <AudioLines className="size-4 text-primary" aria-hidden /> 카드 나올 때 발음 듣기
+          </span>
+          <span className="text-[12px] leading-4 text-muted-foreground">단어 카드가 뜨면 발음도 같이 나와요. 철자·듣기 카드는 빼요.</span>
         </span>
-        <span className="text-[12px] leading-4 text-muted-foreground">단어 카드가 뜨면 발음도 같이 나와요. 철자·듣기 카드는 빼요.</span>
-      </span>
-      <span className={cn('relative h-6 w-10 shrink-0 rounded-full transition-colors', on ? 'bg-primary' : 'bg-muted')} aria-hidden>
-        <span className={cn('absolute top-0.5 size-5 rounded-full bg-background shadow transition-all', on ? 'left-[18px]' : 'left-0.5')} />
-      </span>
-    </button>
+        <span className={cn('relative h-6 w-10 shrink-0 rounded-full transition-colors', on ? 'bg-primary' : 'bg-muted')} aria-hidden>
+          <span className={cn('absolute top-0.5 size-5 rounded-full bg-background shadow transition-all', on ? 'left-[18px]' : 'left-0.5')} />
+        </span>
+      </button>
+    </>
   )
 }
 

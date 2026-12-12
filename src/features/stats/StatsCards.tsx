@@ -70,7 +70,13 @@ export function YearHeatmap({ ins }: { ins: Insights }) {
       </CardHeader>
       <CardContent className="flex flex-col gap-4">
         <p className="text-[13px] text-muted-foreground">
-          공부한 날 <b className="text-foreground tabular-nums">{studied}</b>일 · 푼 카드 <b className="text-foreground tabular-nums">{total.toLocaleString()}</b>장
+          <span className="whitespace-nowrap">
+            공부한 날 <b className="text-foreground tabular-nums">{studied}</b>일
+          </span>
+          {' · '}
+          <span className="whitespace-nowrap">
+            푼 카드 <b className="text-foreground tabular-nums">{total.toLocaleString()}</b>장
+          </span>
         </p>
         {[0, 6].map((m0) => (
           <HalfYear key={m0} year={year} m0={m0} days={ins.days} level={level} />

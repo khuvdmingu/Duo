@@ -264,7 +264,10 @@ export function SettingsScreen({ onExit, onGuide, start }: { onExit: () => void;
                 >
                   {s.reminderOn ? '켜짐' : '꺼짐'}
                 </button>
-                <Input type="time" value={s.reminderTime} disabled={!s.reminderOn} onChange={(e) => update({ reminderTime: e.target.value })} />
+                <label className="flex w-full items-center gap-2">
+                  <span className="shrink-0 text-xs text-muted-foreground">주말</span>
+                  <Input type="time" value={s.reminderTime} disabled={!s.reminderOn} onChange={(e) => update({ reminderTime: e.target.value })} />
+                </label>
               </div>
             </Field>
           </Group>
@@ -404,9 +407,11 @@ export function SettingsScreen({ onExit, onGuide, start }: { onExit: () => void;
             </div>
             {(s.bgm ?? 'auto') !== 'off' && (
               <p className="text-[12px] leading-5 text-muted-foreground">
-                {s.bgm === 'pick'
-                  ? '「곡 고르기」에서 체크한 곡만 시간과 상관없이 섞어서 틀어요.'
-                  : `지금은 ${moodAt() === 'day' ? '낮' : '밤'} 곡을 틀어요. 낮(6~21시)엔 낮 곡, 밤엔 밤 곡으로 저절로 바뀌어요.`}
+                {lines(
+                  s.bgm === 'pick'
+                    ? '「곡 고르기」에서 체크한 곡만 시간과 상관없이 섞어서 틀어요.'
+                    : `지금은 ${moodAt() === 'day' ? '낮' : '밤'} 곡을 틀어요. 낮(6~21시)엔 낮 곡, 밤엔 밤 곡으로 저절로 바뀌어요.`,
+                )}
               </p>
             )}
           </Field>
@@ -472,7 +477,7 @@ export function SettingsScreen({ onExit, onGuide, start }: { onExit: () => void;
               aria-label="효과음 크기"
             />
           </Field>
-          <Toggle icon={Vibrate} label="진동" hint="맞혔을 때, 연달아 맞혔을 때, 목표를 채웠을 때 짧게 떨려요." on={s.haptics !== false} onChange={(v) => update({ haptics: v })} />
+          <Toggle icon={Vibrate} label="진동" hint="카드를 넘기거나 답을 확인할 때, 연달아 맞히거나 목표를 채웠을 때 짧게 떨려요." on={s.haptics !== false} onChange={(v) => update({ haptics: v })} />
           {packSupported() && (
             <Toggle icon={Headphones} label="이어폰 없으면 소리 끄기" hint="공부를 시작할 때 이어폰(블루투스 포함)이 없으면 소리를 끄고 시작해요. 공부 중에 이어폰이 빠지면 끄고, 다시 연결하면 켜요. 소리가 꺼진 동안 듣기 카드는 다음 공부로 미뤄요." on={s.soundByHeadset !== false} onChange={(v) => update({ soundByHeadset: v })} />
           )}
@@ -481,7 +486,7 @@ export function SettingsScreen({ onExit, onGuide, start }: { onExit: () => void;
         </>)}
         {sec === 'home' && (<>
         <Group title="홈 화면">
-          <Field icon={Sparkles} label="홈 친구" hint="홈·학습 화면에서 노는 친구를 직접 골라요. 캐릭터마다 − + 로 마릿수를 정하고, 같은 친구를 여러 마리 넣어도 돼요. 화분이는 공부한 날과 외운 단어만큼 가지부터 자라는 화분이에요: 7일 동안 안 오면 씨앗으로 돌아가지만, 3일 안에 다시 시작하면 예전 크기까지 3배 빨리 자라요. 위젯엔 아직 키위나 Clawd가 나와요.">
+          <Field icon={Sparkles} label="홈 친구" hint="홈·학습 화면에서 노는 친구를 직접 골라요. 캐릭터마다 − + 로 마릿수를 정하고, 같은 친구를 여러 마리 넣어도 돼요. 화분이는 공부한 날과 외운 단어만큼 가지부터 자라는 화분이에요: 7일 동안 안 오면 씨앗으로 돌아가지만, 씨앗이 된 뒤 3일 안에 다시 시작하면 예전 크기까지 3배 빨리 자라요. 위젯엔 아직 키위·Clawd만 나와요(듣기 위젯은 버섯이도).">
             <PartyField s={s} update={update} />
           </Field>
           <Field icon={Sparkles} label="꾸미기" hint="클라드가 쓰는 것과 화분이 모습을 골라요. 「자동」이면 공부한 만큼 보상으로 바뀌어요.">
@@ -674,7 +679,7 @@ function SettingsMenu({ s, onOpen }: { s: Settings; onOpen: (x: Sec) => void }) 
   const party = s.party?.length ? s.party : groupParty(partyList(s))
   const line: Record<Sec, string> = {
     goal: `시험 ${s.examDate.replaceAll('-', '.')} · 목표 ${s.targetScore}점 · ${s.goalLevels.join('·')}`,
-    daily: `새 단어 ${s.dailyNewMode === 'auto' ? '자동' : `${s.dailyNew}개`} · ${REVIEW[s.reviewMode ?? 'normal']}${s.reminderOn ? ` · 알림 ${s.reminderTime}` : ''}`,
+    daily: `새 단어 ${s.dailyNewMode === 'auto' ? '자동' : `${s.dailyNew}개`} · ${REVIEW[s.reviewMode ?? 'normal']}${s.reminderOn ? ' · 알림 켬' : ''}`,
     quiz: `${INPUT[s.inputStyle]} · 문제 ${QUIZ_MODES.find((m) => m.key === quizModeOf(s))?.label} · 빈칸 힌트 ${HINT[s.clozeHint ?? 'det']}${s.pictureQuiz ? ' · 그림으로 묻기' : ''}`,
     voice: `${s.naturalVoice === false ? '폰 음성' : `AI ${VOICE[s.voiceGender ?? 'mix']} 목소리`} · ${s.speechRate.toFixed(1)}배`,
     music: `배경음악 ${(s.bgm ?? 'auto') === 'off' ? '끔' : s.bgm === 'pick' ? '고른 곡' : '시간대 자동'}${mine ? ` · 내 음악 ${mine}곡` : ''}${s.bgmSteady ? ' · 크기 고정' : ''} · 진동 ${s.haptics !== false ? '켬' : '끔'}`,
@@ -758,7 +763,7 @@ function LooksField({ s, update }: { s: Settings; update: (p: Partial<Settings>)
         </div>
         {outfit === 'auto' && (
           <span className="text-[12px] leading-5 text-muted-foreground">
-            연속 학습 {goal}일 달성 → 왕관 · 오늘 목표 채움 → 학사모 · 그 밖엔 계절 (12월 산타 모자, 1~2월 비니, 3~4월 새싹, 11월 목도리). 지금: {why || '…'}
+            {lines(`연속 학습 ${goal}일 달성 → 왕관\n오늘 목표 채움 → 학사모\n그 밖엔 계절: 12월 산타 모자, 1~2월 비니, 3~4월 새싹, 11월 목도리\n지금: ${why || '…'}`)}
           </span>
         )}
       </div>
@@ -832,7 +837,7 @@ function PartyField({ s, update }: { s: Settings; update: (p: Partial<Settings>)
       </div>
       <KiwiStage party={partyList({ party: items })} height={84} className="rounded-md bg-muted/40" />
       <span className="text-[12px] text-muted-foreground">
-        모두 {total}마리 (최대 {PARTY_MAX}) · 맨 처음 넣은 친구가 대표예요: 위젯과 학습 중 친구로 나와요. 화분이는 한 그루만 키워요.
+        {lines(`모두 ${total}마리 (최대 ${PARTY_MAX}) · 맨 처음 넣은 친구가 대표예요: 학습 중 친구로 나와요. 화분이는 한 그루만 키워요.`)}
       </span>
     </>
   )
@@ -870,7 +875,7 @@ function CharThumb({ kind }: { kind: CharKind }) {
 }
 
 const REVIEW_HELP = {
-  normal: '복습할 단어가 많아도 새 단어가 적어도 25%는 나와요. 못 한 복습은 다음 판에 오래된 것부터 나와요.',
+  normal: '새 단어가 있는 판은 복습을 75%까지만 넣어요. 복습이 많이 밀린 날은 하루 공부 시간에 맞춰 새 단어를 줄이고, 못 한 복습은 다음 판에 나와요.',
   custom: '한 판에 복습을 얼마나 넣을지 직접 정해요. 꼼꼼히 외우고 싶으면 복습 비율을 올려 보세요.',
   reviewOnly: '새 단어 없이 복습만 해요. 밀린 복습을 정리할 때 좋아요.',
   reviewFirst: '하루 새 단어 목표에서 오늘 복습할 장수를 뺀 만큼만 새 단어가 나와요. 복습이 쌓이면 새 단어를 알아서 줄여요.',
@@ -1159,7 +1164,7 @@ function BgmPicker({
         </button>
       </div>
       {note && <span className="text-[12px] text-muted-foreground">{note}</span>}
-      {!mine.length && <span className="text-[12px] leading-5 text-muted-foreground">폰에 있는 mp3·m4a·ogg 파일이나 그 파일을 묶은 압축 파일(zip)을 골라 넣어요. 여러 개를 한 번에 골라도 되고, zip 은 풀지 않고 그대로 넣으면 돼요. 소리 크기는 기본 곡에 맞춰 줄여요. 40MB가 넘는 긴 곡은 PC에서 곡마다 잘라서 넣어요.</span>}
+      {!mine.length && <span className="text-[12px] leading-5 text-muted-foreground">{lines('폰에 있는 mp3·m4a·ogg 파일이나 그 파일을 묶은 압축 파일(zip)을 골라 넣어요. 여러 개를 한 번에 골라도 되고, zip은 풀지 않고 그대로 넣으면 돼요. 소리 크기는 기본 곡에 맞춰 줄여요. 40MB가 넘는 긴 곡은 PC에서 곡마다 잘라서 넣어요.')}</span>}
       <button className="flex h-10 items-center justify-between rounded-md border px-3 text-[13px] font-semibold active:bg-muted" onClick={() => setOpen((o) => !o)} aria-expanded={open}>
         <span>{open ? '곡 목록 접기' : '곡 목록 열기'}</span>
         <span className="text-muted-foreground">
@@ -1169,7 +1174,7 @@ function BgmPicker({
       {open && (
         <div className="flex flex-col gap-5">
           <p className="text-[12px] leading-5 text-muted-foreground">
-            {pickMode ? '▶ 로 미리 듣고, 틀 곡에 체크해요. 낮 곡·밤 곡 구분 없이 체크한 곡만 나와요.' : '▶ 로 미리 듣고, 마음에 안 드는 곡은 체크를 풀어요.'} 듣기 모드 배경음악도 같이 바뀌어요.
+            {lines(`${pickMode ? '▶로 미리 듣고, 틀 곡에 체크해요. 낮 곡·밤 곡 구분 없이 체크한 곡만 나와요.' : '▶로 미리 듣고, 마음에 안 드는 곡은 체크를 풀어요.'} 듣기 모드 배경음악도 같이 바뀌어요.`)}
           </p>
           {mine.length > 0 && (
             <div className="flex flex-col gap-2">

@@ -8,6 +8,7 @@ import { KiwiStage } from '@/components/KiwiStage'
 import { lines } from '@/components/Lines'
 import type { Word } from '@/data/types'
 import { cn } from '@/lib/utils'
+import { buzz } from '@/lib/sfx'
 import { speaker } from '@/speech/tts'
 import { buildRound, saveRating, type Rating, type TQ, type TRound } from './round'
 
@@ -60,7 +61,7 @@ export function TranslateScreen({ onExit }: { onExit: () => void }) {
   const q = qs[i]
   const rate = (r: Rating) => {
     void saveRating(q.key, r)
-    navigator.vibrate?.(10)
+    buzz(10)
     speaker.stop()
     setRates((x) => [...x, r])
     setShown(false)
