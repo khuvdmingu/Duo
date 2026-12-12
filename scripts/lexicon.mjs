@@ -416,6 +416,77 @@ const commands = {
    *   id|로열티|ff|저작권 사용료     콩글리시: 한국에서 쓰는 뜻이 이 영어 단어의 뜻이 아님 (뜻 확인 4지선다의 틀린 보기로 씀)
    * 확인한 단어는 by.loanBy 를 남긴다 (다시 돌릴 때 건너뛰려고)
    */
+  /**
+   * 검수 고침 넣기 (12/13): `id|칸|종류|문제|고칠 안` (코덱스 전수 검수 결과, data/inbox/qa/).
+   * 칸 = senses.N(N 이 뜻 수 이상이면 새 뜻을 끝에 더함) · examples.N.en · examples.N.ko · examples.N.s · definition.
+   * 뜻 글을 바꾸면 그 뜻의 둘째 뜻 그림(senseImages)의 ko 도 따라 바꿔 그림을 살린다. --log <파일> 로 바뀐 칸(옛 글 → 새 글)을 남긴다(음성 다시 만들 목록).
+   */
+  'apply-qa'() {
+    const map = readLexicon()
+    const by = opt('by', 'codex/gpt-6.2-sol')
+    const logFile = opt('log', '')
+    const rows = positional.flatMap((f) => lines(f)).map((l) => l.split('|').map((s) => s.trim()))
+    // 뜻부터(새 뜻을 더한 뒤 예문 뜻 번호를 맞추게), 같은 단어 안에서는 번호 순
+    const rank = (f) => (f.startsWith('senses.') ? 0 : f.startsWith('examples.') && !f.endsWith('.s') ? 1 : f === 'definition' ? 1 : 2)
+    rows.sort((a, b) => rank(a[1]) - rank(b[1]) || a[0].localeCompare(b[0]) || a[1].localeCompare(b[1], undefined, { numeric: true }))
+    const log = []
+    const bad = []
+    let n = 0
+    for (const [id, field, , , fix] of rows) {
+      const r = map.get(id)
+      if (!r || !fix || fix === '-') {
+        bad.push(`${id} ${field}`)
+        continue
+      }
+      let m
+      if ((m = field.match(/^senses\.(\d+)$/))) {
+        const i = Number(m[1])
+        if (i >= r.senses.length) {
+          r.senses = [...r.senses, { ko: fix }]
+          log.push([id, `senses.${r.senses.length - 1}`, '', fix])
+        } else {
+          const old = r.senses[i].ko
+          r.senses[i] = { ...r.senses[i], ko: fix }
+          if (r.senseImages?.[i]) r.senseImages[i] = { ...r.senseImages[i], ko: fix }
+          log.push([id, field, old, fix])
+        }
+      } else if ((m = field.match(/^examples\.(\d+)\.(en|ko|s)$/))) {
+        const e = r.examples[Number(m[1])]
+        if (!e) {
+          bad.push(`${id} ${field}`)
+          continue
+        }
+        if (m[2] === 's') {
+          const s = Number(fix)
+          if (!Number.isInteger(s) || s < 0 || s >= r.senses.length) {
+            bad.push(`${id} ${field}`)
+            continue
+          }
+          const { s: _old, ...rest } = e
+          r.examples[Number(m[1])] = s ? { ...rest, s } : rest
+        } else {
+          if (m[2] === 'en' && (fix.match(/\[/g) || []).length !== 1) {
+            bad.push(`${id} ${field}`)
+            continue
+          }
+          log.push([id, field, e[m[2]] ?? '', fix])
+          r.examples[Number(m[1])] = { ...e, [m[2]]: fix }
+        }
+      } else if (field === 'definition') {
+        log.push([id, field, r.definition ?? '', fix])
+        r.definition = fix
+      } else {
+        bad.push(`${id} ${field}`)
+        continue
+      }
+      r.by = { ...r.by, qaBy: by, qaAt: today() }
+      n++
+    }
+    writeLexicon(map)
+    if (logFile) fs.writeFileSync(logFile, log.map((x) => x.join('|')).join('\n') + '\n')
+    console.log(`검수 고침 ${n}곳 넣음${bad.length ? ` · 못 넣음 ${bad.length}: ${bad.slice(0, 8).join(', ')}` : ''}`)
+  },
+
   'import-loans'() {
     const map = readLexicon()
     const by = opt('by', 'sonnet-5.5')
@@ -746,7 +817,7 @@ const commands = {
 if (!commands[cmd]) {
   console.log('명령: ' + Object.keys(commands).join(', ') + '  (자세한 쓰임은 data/lexicon/SCHEMA.md)')
   process.exitCode = 1
-} else if (['import-csv', 'import-content', 'import-scenes', 'import-etymology', 'import-etym-story', 'import-synonyms', 'import-tags', 'import-examples', 'add-examples', 'import-example-senses', 'import-freq', 'import-cue', 'import-sense-scenes', 'import-loans', 'import-study', 'set-images', 'publish-images'].includes(cmd)) {
+} else if (['import-csv', 'import-content', 'import-scenes', 'import-etymology', 'import-etym-story', 'import-synonyms', 'import-tags', 'import-examples', 'add-examples', 'import-example-senses', 'import-freq', 'import-cue', 'import-sense-scenes', 'import-loans', 'import-study', 'set-images', 'publish-images', 'apply-qa'].includes(cmd)) {
   // 고치는 명령은 잠금을 잡고 (그림 실행기와 동시에 돌아도 서로 덮어쓰지 않게)
   withLock(() => commands[cmd]())
 } else {
