@@ -226,6 +226,13 @@ export function selectFix(inp: PracticeInput): RoundItem[] {
     if (it) scored.push({ it, w: c.w, s: T.W_NEED_MAX * (inp.need[it.fix!.gp] ?? 1 / 3) + baseScore(inp, c) })
   }
   const picked = takeBest(scored, T.FIX_SIZE, (it, taken) => taken.filter((x) => x.fix!.gp === it.fix!.gp).length < T.FIX_SAME_GP_MAX)
+  // 관사는 판마다 하나 넘게: 한국어에 없어서 가장 늦게 붙는 곳이라, 약점 표집 값이 낮게 뽑힌 판에도 넣는다 (a ↔ an 보다 빼기 · the 자리 먼저)
+  if (picked.length && !picked.some((x) => x.fix!.gp === 'art')) {
+    const used = new Set(picked.map((x) => x.wordId))
+    const aan = (x: { it: Item }) => (x.it.fix!.sub === 'aan' ? 1 : 0)
+    const art = scored.filter((x) => x.it.fix!.gp === 'art' && !used.has(x.w.id)).sort((a, b) => aan(a) - aan(b) || b.s - a.s)[0]
+    if (art) picked[picked.length - 1] = art.it
+  }
   // 같은 지점이 붙지 않게
   const left = [...picked]
   const out: Item[] = []

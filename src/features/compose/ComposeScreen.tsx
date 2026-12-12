@@ -246,7 +246,7 @@ function StartView({
                 ))}
               </div>
             )}
-            {st!.px?.[mode]?.d === today && <p className="text-[14px] text-muted-foreground">오늘도 했어요. 더 해도 괜찮아요.</p>}
+            {st!.px?.[mode]?.d === today && <p className="text-[14px] text-muted-foreground">오늘 했어요. 더 해도 괜찮아요.</p>}
             {!built.items.length && <p className="text-[14px] text-muted-foreground">{lines('지금 낼 문장이 없어요. 단어를 조금 더 익히면 늘어나요.')}</p>}
           </>
         ) : (

@@ -132,7 +132,10 @@ describe('연습 꼴 한 판', () => {
   it('고치기: 약점이 큰 지점을 더 많이 낸다', () => {
     const count = (need: Need) => selectFix(input({ need })).filter((x) => x.fix!.gp === 'art').length
     expect(count({ art: 0.9, prep: 0.1, num: 0.1, agr: 0.1, tense: 0.1, form: 0.1 })).toBe(T.FIX_SAME_GP_MAX)
-    expect(count({ art: 0.02, prep: 0.9, num: 0.9, agr: 0.9, tense: 0.9, form: 0.9 })).toBeLessThan(T.FIX_SAME_GP_MAX)
+    // 약점 값이 낮게 뽑혀도 관사는 판마다 하나 넘게 (한국어에 없어 가장 늦게 붙는 곳)
+    const low = count({ art: 0.02, prep: 0.9, num: 0.9, agr: 0.9, tense: 0.9, form: 0.9 })
+    expect(low).toBeGreaterThanOrEqual(1)
+    expect(low).toBeLessThan(T.FIX_SAME_GP_MAX)
   })
 
   it('듣고 쓰기: 6문항, 그 띠 길이, 받아쓴 정답은 ok', () => {
