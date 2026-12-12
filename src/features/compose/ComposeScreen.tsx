@@ -15,7 +15,7 @@ import { shuffle, type Lv, type Mode } from './items'
 import { gradeChips, type Diff, type Graded, type Res } from './grade'
 import { GP_NAME, LV_HOW, LV_NAME, MODE_HOW, MODE_INTRO, MODE_NAME, subExplain, subName } from './labels'
 import { buildComposeRound, buildPracticeRound, canWrite, composeMinutes, finishComposeRound, finishPracticeRound, patchComposeState, recordAnswer, type BuildResult, type RoundItem } from './round'
-import { practiceMinutes } from './practice'
+import { dictBand, fastBand, practiceMinutes } from './practice'
 import { scoreOf, type ComposeState } from './skill'
 import { SlotPlay } from './SlotPlay'
 import { WritePlay } from './WritePlay'
@@ -95,7 +95,9 @@ export function ComposeScreen({ onExit }: { onExit: () => void }) {
     else setI(i + 1)
   }
 
-  if (phase === 'end' && endState) return <EndView done={done} startLv={startLv} mode={built?.mode} startBand={built?.band} end={endState} onAgain={() => restart()} onExit={onExit} />
+  // 끝 화면의 「띠 · 단이 바뀌었어요」는 판을 시작할 때의 기록과 견준다 (built.band 는 「짧게 · 길게」가 더해진 이번 판 값이라 쓰면 안 된다)
+  const startBand = built?.mode === 'dict' ? dictBand(built.state) : built?.mode === 'fast' ? fastBand(built.state) : undefined
+  if (phase === 'end' && endState) return <EndView done={done} startLv={startLv} mode={built?.mode} startBand={startBand} end={endState} onAgain={() => restart()} onExit={onExit} />
 
   function restart() {
     setPhase('start')

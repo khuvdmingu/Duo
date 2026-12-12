@@ -74,6 +74,26 @@ describe('틀린 곳 고치기 — 문항 만들기', () => {
     expect(errs('This recipe needs three things [eggs] and flour.').some((s) => /things egg /.test(s))).toBe(false)
   })
 
+  it('관사 빼기: 관사 없이도 쓰이는 명사 앞에서는 안 만든다 (coffee · experience · correlation)', () => {
+    const drops = (en: string) => {
+      const ans = tokenize(en, lex)
+      return fixErrors(ans, lex).filter((e) => e.kind === 'del').map((e) => joinToks(applyFix(ans, e)))
+    }
+    // 예문에서 관사 없이 자주 쓰인 낱말
+    expect(lex.bare.has('coffee')).toBe(true)
+    expect(lex.bare.has('experience')).toBe(true)
+    expect(drops('She had a great [experience] abroad.')).toEqual([])
+    // 끝 모양으로 거르는 낱말 (-tion, -ment …)
+    expect(drops('Is there a [correlation] between sleep and mood?')).toEqual([])
+    expect(drops('The two researchers had a public [disagreement] yesterday.')).toEqual([])
+    // a few 는 빼도 말이 된다
+    expect(drops('A few [students] arrived late.')).toEqual([])
+    // 셀 수 있는 것만으로 쓰는 낱말은 만든다 (dog food · car park 처럼 꾸미는 자리는 「관사 없이 쓰임」으로 세지 않는다)
+    for (const k of ['table', 'dog', 'car', 'house', 'teacher']) expect(lex.bare.has(k)).toBe(false)
+    expect(drops('We crossed a small [stream] on our hike.')).toEqual(['We crossed small stream on our hike'])
+    expect(drops('Protesters held a [banner] outside the library.')).toEqual(['Protesters held banner outside the library'])
+  })
+
   it('문장만으로는 말이 되는 시제 문항(We walk … ↔ 건넜다)은 덜 낸다', () => {
     const w = (en: string, re: RegExp) => {
       const ans = tokenize(en, lex)

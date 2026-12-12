@@ -107,6 +107,11 @@ export interface Lexicon {
    * 이 짝에 든 전치사만 바꿔서 틀린 문장을 만든다 (in/at 처럼 둘 다 되는 자리를 틀렸다고 하지 않게)
    */
   prepPairs: Set<string>
+  /**
+   * 예문에서 관사 · 한정사 없이 쓰인 적이 있는 낱말 (12/12, 틀린 곳 고치기): coffee, experience, correlation 처럼
+   * 셀 수 없는 것으로도 쓰는 명사는 a/an 을 빼도 말이 된다 → 이 낱말 앞의 관사는 빼는 문항으로 안 만든다. 처음 읽을 때 만든다
+   */
+  readonly bare: Set<string>
 }
 
 export function buildLexicon(words: Word[]): Lexicon {
@@ -132,7 +137,37 @@ export function buildLexicon(words: Word[]): Lexicon {
         if (PREPS.has(x) && !closedCls(y)) prepPairs.add(`${x}|${y}`)
       }
     }
-  return { forms: buildFormIndex(words), kinds, syn, pos, lower, prepPairs }
+  const forms = buildFormIndex(words)
+  const lex = { forms, kinds, syn, pos, lower, prepPairs } as Lexicon
+  // bare 는 틀린 곳 고치기에서만 쓰고 전체 예문을 한 번 훑어야 해서, 처음 쓸 때 만든다 (만들기 판 시작을 늦추지 않게)
+  let bare: Set<string> | null = null
+  Object.defineProperty(lex, 'bare', { get: () => (bare ??= bareWords(words, forms)), enumerable: true })
+  return lex
+}
+
+/**
+ * 관사 없이 쓰이는 낱말: 예문에서 그 낱말이 나온 횟수와, 앞 세 낱말 안에 관사 · 한정사 · 숫자 · 소유격이 없이 나온 횟수를 센다.
+ * 뒤에 명사가 붙은 자리(dog food, car park)는 꾸미는 말이라 세지 않는다.
+ * 「없이 쓰임」 = 두 번 넘게 그리고 열에 하나 반 넘게 (by car 같은 굳은 말 한두 번으로는 안 넣는다). 세 번 밑으로 나온 낱말은 한 번만 그래도 넣는다 (모르면 조심하는 쪽).
+ */
+function bareWords(words: Word[], forms: Lexicon['forms']): Set<string> {
+  const nounKey = (k: string | undefined) => !!k && !!forms.get(k)?.some((e) => e.pos.includes('n'))
+  const isDet = (k: string | undefined) => !!k && (ARTICLES.has(k) || DETERMINERS.has(k) || /^\d/.test(k) || k.endsWith("'s") || k.endsWith("s'"))
+  const seen = new Map<string, [number, number]>()
+  for (const w of words)
+    for (const e of w.examples) {
+      const ks = e.en.replace(/[[\]]/g, '').split(/\s+/).map(keyOf)
+      ks.forEach((k, i) => {
+        if (!k || nounKey(ks[i + 1])) return
+        const c = seen.get(k) ?? [0, 0]
+        c[0]++
+        if (!isDet(ks[i - 1]) && !isDet(ks[i - 2]) && !isDet(ks[i - 3])) c[1]++
+        seen.set(k, c)
+      })
+    }
+  const bare = new Set<string>()
+  for (const [k, [n, b]] of seen) if (b >= 1 && (n <= 3 || (b >= 2 && b / n >= 0.15))) bare.add(k)
+  return bare
 }
 
 /** 그 단어의 이 종류 꼴 (없으면 undefined). kind 가 undefined 면 표제어 */

@@ -59,6 +59,17 @@ const OF_PARTITIVE = new Set([
   'one', 'each', 'half', 'rest', 'majority', 'minority', 'variety', 'range', 'series', 'amount', 'edge', 'end', 'top', 'bottom', 'middle', 'side',
   'front', 'back', 'centre', 'center', 'member', 'members', 'percent', 'thousand', 'million',
 ])
+/**
+ * 셀 수 없는 것으로도 쓰는 명사의 끝 모양 (correlation, disagreement, dependence, commentary …)과 낱말:
+ * 예문에 관사 없이 나온 적이 없어도 a/an 을 빼면 말이 될 수 있다 → 관사 빼기 문항으로 안 만든다
+ */
+const MASSY_END = /(tion|sion|ment|ness|ity|ance|ence|ancy|ency|ship|ism|ery|ary|ory|ogy|phy|ure|ing)$/
+const MASSY = new Set([
+  'canvas', 'breach', 'denial', 'approval', 'refusal', 'arrival', 'survival', 'criticism', 'growth', 'strength', 'depth', 'truth', 'death', 'breath',
+  'warmth', 'length', 'width', 'doubt', 'hope', 'fear', 'pain', 'joy', 'pride', 'shame', 'fun', 'luck', 'peace', 'trouble', 'damage', 'harm',
+  'justice', 'advice', 'progress', 'research', 'evidence', 'cloth', 'stone', 'glass', 'paper', 'wood', 'iron', 'steel', 'gold', 'silver', 'ice',
+  'yield', 'stroke', 'cancer', 'ethic',
+])
 /** 단수 · 복수 동사를 다 받는 주어 (the team is/are, the data was/were): 이 말 뒤의 수 일치는 문항으로 안 만든다 */
 const COLLECTIVE = new Set([
   'data', 'company', 'team', 'staff', 'government', 'family', 'committee', 'jury', 'audience', 'crew', 'police', 'public', 'media', 'majority',
@@ -161,9 +172,22 @@ export function fixErrors(ans: Tok[], lex: Lexicon): FixErr[] {
       out.push({ kind: 'sub', at: tr.vs, tok: tr.tok, w })
     }
   }
+  // 관사 빼기
+  const nounish = (t: Tok | undefined) => !!t && !t.cls && (!t.w || isNoun(lex, t))
   ans.forEach((t, i) => {
     if (!ans[i + 1]) return
-    if (t.k === 'a' || t.k === 'an' || (t.k === 'the' && theOnlyAt(ans, i))) out.push({ kind: 'del', at: i, w: 1.5 })
+    if (t.k === 'the' && theOnlyAt(ans, i)) return void out.push({ kind: 'del', at: i, w: 1.5 })
+    if (t.k !== 'a' && t.k !== 'an') return
+    // a few · a little 은 빼도 말이 된다
+    if (ans[i + 1].k === 'few' || ans[i + 1].k === 'little') return
+    // 관사가 붙은 명사 덩어리의 끝 낱말(a car seat 의 seat)을 찾는다. 네 낱말 안에 없으면 판단하지 않는다
+    let j = i + 1
+    while (j < i + 5 && ans[j] && !nounish(ans[j])) j++
+    if (j >= i + 5 || !ans[j]) return
+    while (nounish(ans[j + 1]) && !ans[j + 1].form) j++
+    // 그 낱말이 관사 없이도 쓰이는 말이면 (coffee, experience, correlation) a/an 을 빼도 말이 될 수 있다 → 문항으로 안 만든다
+    if (ans[j].form || lex.bare.has(ans[j].k) || MASSY.has(ans[j].k) || MASSY_END.test(ans[j].k)) return
+    out.push({ kind: 'del', at: i, w: 1.5 })
   })
   return out
 }
@@ -206,9 +230,9 @@ export function makeFixItem(src: Src, lex: Lexicon, need: Need, rng: Rng = Math.
   const r = ans[e.at]
   const fix: FixSpec = { shown, hit: [e.at], gp: d.gp, sub: d.sub, at: e.at, wrong: e.tok?.t ?? ZERO, right: e.kind === 'ins' ? ZERO : r.t, how: 'type' }
   if (e.kind === 'del') {
-    // 빠진 관사: 그 뒤 낱말을 누르면 맞다. 꾸미는 말이 끼어 있으면 (a new car) 그 뒤 명사도 받아 준다
+    // 빠진 관사: 그 뒤 낱말을 누르면 맞다. 꾸미는 말이 끼어 있으면 (a very large animal) 명사까지 받아 준다
     fix.gap = e.at
-    if (shown[e.at + 1] && !isNoun(lex, shown[e.at])) fix.hit.push(e.at + 1)
+    for (let j = e.at; j < e.at + 3 && shown[j + 1] && !isNoun(lex, shown[j]); j++) fix.hit.push(j + 1)
   } else {
     fix.bad = e.at
     if (d.gp === 'art' && shown[e.at + 1]) fix.hit.push(e.at + 1)
