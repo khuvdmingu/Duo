@@ -98,3 +98,19 @@ node scripts/images/run.mjs --senses --dry                                     #
   **화분이는 등급마다 자란다**(씨앗 → 새싹 → 줄기 → 첫 가지 → 가지 뻗기 → 잎 차오름 → 풍성한 나무 → 꽃 핀 나무, 앱의 화분이 8단계와 같음).
   `public/img/grade/<0~9>.webp`. 원본 `work/duo-assets/grade-2026-12-12` (`plant-stages.png` = 앱 코드로 그린 8단계, 코덱스 참고 그림).
 - `compose`(낱말 블록 끼우기): 문장 만들기 첫 화면 메모 이모지 자리. `measure`(책 더미를 자로 잼): 홈 「나는 상위 몇 %일까?」 카드(아직 안 쟀을 때) 메달 자리.
+
+---
+
+# 쉬운 단어 함정 뜻 + 약했던 장면 다시 (12/12 오후, 그림은 대기)
+
+- **함정 뜻 243장면**: A1·A2 단어 560개의 다른 뜻 가운데, 대표 뜻과 실제로 다른 뜻만 골랐다(bill 법안, country 시골, present 참석한, state 국가, tablet 알약, run 운영하다, collect 데리러 가다 …).
+  품사만 바뀐 뜻(answer → 대답하다), 그리기 어려운 문법 뜻(can → ~해도 된다), 글자가 들어가야 하는 뜻(letter → 글자, capital → 대문자)은 뺐다.
+  `data/inbox/sense/h-easy-senses.tsv` → `import-sense-scenes` 로 넣음(status none). 그림은 `run.mjs --senses --levels A1,A2`.
+  앱에서는 단어 상세의 뜻 목록 작은 그림, 「이 뜻도 외우기」로 담은 다른 뜻 카드에 나온다(쉬운 단어는 학습 순서에서 뒤라 저절로는 잘 안 보임 — 따로 모아 보여 주는 기능은 아직 없음).
+- **약했던 장면 122개 다시**: 대표 그림이 없던 B1 126·B2 6·C1 4단어(대부분 부사·접속사, 장면이 weak 이라 빠졌던 것) 중 122개 장면을 새로 써 weak 를 풀었다.
+  `data/inbox/scenes-weak-redo-2026-12-12.tsv` → `import-scenes --by opus-5.5`. 그림은 `run.mjs --levels B1,B2,C1`.
+  안 쓴 14개: 이미 skip 이던 10개(absolute, albeit, apparently, dynamic, purely, sheer, subject#adj, ultimately, whoever, whom) + killing, sex, sexual, clause.
+- **코덱스 한도**: 12/12 13:45 에 바로 걸림. 이번엔 창이 **24시간**(`limit_window_minutes: 1440`), 풀림 12/13 01:56. 빈 폴더 `duo-assets/sense-030~033` 은 그때 실패한 흔적(지우지 않음, 다음 번호는 034).
+  새벽 실행기: `work/duo-assets/night-2026-12-13.sh`(풀릴 때까지 기다렸다가 1 → 2 순서, 기록 `run-night-2026-12-13.log`). 한도는 키위 세션과 같이 쓴다.
+- 그림이 나오면: 확인판(`sense-NNN/_확인판.jpg`, `batch-NNN/_확인판.jpg`)을 보고 이상한 칸은 status redo → 다시 돌리기. 그다음 커밋.
+- node: run.mjs 끝에 부르는 build-words 는 node v24 가 있어야 한다(기본 v14 는 `??=` 에서 깨짐). PATH 앞에 `C:/Users/TOOT/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/bin`.
