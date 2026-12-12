@@ -10,7 +10,7 @@ import { SLIDER_ZONES, acceptTyped, gradeSelf, gradeSlider, gradeTyped, normaliz
 import { Rating } from 'ts-fsrs'
 import type { Grade } from '@/srs/scheduler'
 import { speaker } from '@/speech/tts'
-import { autoSpeakOn, isMuted } from '@/lib/sfx'
+import { autoSpeakOn, buzz, isMuted } from '@/lib/sfx'
 import { Meaning, PosTag, Sentence, SpeakButton, WordDetail, exampleAt, quizExampleAt } from './WordDetail'
 import { MotionImage } from './MotionImage'
 import { fitWord } from '@/lib/fitWord'
@@ -18,6 +18,7 @@ import { db } from '@/db/db'
 import { shuffle } from '@/lib/utils'
 import { misspellings, pickMisspellings } from '@/srs/misspell'
 import { cn } from '@/lib/utils'
+import { hype } from '@/fun/hype'
 
 export interface CardResult {
   grade: Grade
@@ -140,7 +141,12 @@ export function MeaningCard({ word, rate, mode, onDone, exampleIndex = 0, sense,
     if (autoSpeakOn()) void speaker.speak(word.lemma, rate)
   }, [word.id]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  const reveal = () => revealedMs === null && setRevealedMs(performance.now() - start.current)
+  const reveal = () => {
+    if (revealedMs !== null) return
+    setRevealedMs(performance.now() - start.current)
+    // 도파민 모드 「주접 채팅」: 뒤집을 때 가끔 「두근두근」 (꺼져 있으면 아무 일 없음)
+    hype({ t: 'reveal', w: word.lemma })
+  }
   const grade = (a: SelfAnswer) => {
     const ms = revealedMs ?? 0
     onDone({ grade: gradeSelf(a, ms, strict), correct: a !== 'again', ms })
@@ -489,7 +495,7 @@ export function SpellChoiceCard({ word, onDone, exampleIndex = 0, hint, picture 
     if (picked) return
     setPicked(o)
     const ok = o === t.target
-    navigator.vibrate?.(ok ? 12 : [20, 40, 20])
+    buzz(ok ? 12 : [20, 40, 20])
     const ms = performance.now() - start.current
     setTimeout(() => onDone({ grade: ok ? Rating.Hard : Rating.Again, correct: ok, ms, answer: t.target, typed: ok ? undefined : o, ...(cue.pic ? { pic: cue.pic } : {}) }), 350)
   }

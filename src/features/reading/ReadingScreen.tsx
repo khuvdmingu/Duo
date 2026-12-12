@@ -520,7 +520,7 @@ function Quiz({ r, onBack, onFinish, onList }: { r: Reading; onBack: () => void;
                       }}
                       style={{ width: `${p.miss.length * 0.72 + 0.6}em` }}
                       className={cn(
-                        'mx-0.5 rounded-sm border-b-2 bg-muted/60 px-1 text-center font-word outline-none focus:border-primary',
+                        'mx-0.5 rounded-t-sm rounded-b-none border-b-2 bg-muted/60 px-1 text-center font-word outline-none focus:border-primary',
                         ok && 'border-success bg-success-soft text-success',
                         bad && 'border-danger bg-danger-soft text-danger',
                       )}

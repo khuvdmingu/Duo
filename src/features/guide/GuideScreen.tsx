@@ -53,7 +53,7 @@ export function GuideScreen({ onExit }: { onExit: () => void }) {
           <Rows
             rows={[
               ['open-book', '① 훑기', '뜻을 가린 채 보고 「알 것 같아요 / 모르겠어요」를 골라요'],
-              ['memo', '② 떠올리기', '한 바퀴(20개)가 끝나면 섞어서 뜻을 떠올려요'],
+              ['memo', '② 떠올리기', '한 바퀴(기본 20개)가 끝나면 섞어서 뜻을 떠올려요'],
               ['headphone', '③ 쓰기·듣기', '뜻 카드를 처음 맞히면 다음 날부터 빈칸 문장·듣고 쓰기 카드가 열려요. 뜻이 먼저라 같은 날 겹치면 뜻 카드부터 내요. 철자는 처음엔 맞는 철자 고르기, 그다음 직접 쓰기예요'],
             ]}
           />
@@ -85,7 +85,7 @@ export function GuideScreen({ onExit }: { onExit: () => void }) {
         </Section>
 
         <Section emoji="1st-place-medal" title="내 어휘 위치">
-          <p>{lines('아는 단어 수로 등급을 정하고(Milton & Alexiou, 2009), DET 응시자 중 몇 %쯤인지 보여 줘요. 7일마다 「어휘량 재기」로 다시 재면 결과에 따라 오르거나 내려가요.')}</p>
+          <p>{lines('아는 단어 수로 등급을 정하고(Milton & Alexiou, 2009), DET 응시자 중 몇 %쯤인지 보여 줘요. 새 단어를 100개쯤 배우거나 30일이 지나면 「어휘량 재기」를 권해요. 다시 재면 결과에 따라 오르거나 내려가요.')}</p>
         </Section>
 
         <Section emoji="bell" title="하루 몫과 시간대">

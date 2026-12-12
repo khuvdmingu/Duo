@@ -532,8 +532,8 @@ export function CheckScreen({ mode, onExit, onDecisions, onScreening, onPlacemen
         />
         {/* 카드 글자와 발음을 같이 (윗줄 「발음」, 12/11) */}
         <SpeakOnShow key={i} text={w.lemma} />
-        {/* 위 가운데 친구의 칩이 진행 막대를 가리지 않게 */}
-        {buddyPos === 'top' && buddyShow === 'always' && <div aria-hidden className="h-8 shrink-0" />}
+        {/* 위 가운데 친구는 위 막대 바로 아래, 진행 막대 위에 선다 (StudyBuddy, 12/13) */}
+        {buddyPos === 'top' && buddyShow === 'always' && <div aria-hidden className="h-14 shrink-0 [body:has(:is(input,textarea):focus)_&]:h-2" />}
         <div className="px-4">
           <Progress value={i / items!.length} />
         </div>

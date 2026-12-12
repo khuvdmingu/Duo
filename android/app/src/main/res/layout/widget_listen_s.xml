@@ -1,22 +1,21 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  듣기 위젯 2x1 (12/9): 지금 읽는 단어 · 남은 시간 / 총 시간 · ⏯.
-  막대 대신 시간 (사용자 12/9 「바는 없애고 남은 시간/총시간」). 글자 칸만 누르면 앱 (빈 곳을 눌러도 안 열림)
+  듣기 위젯 2x1 (12/12 다시: ▶ 를 56dp 로 크게). 지금 읽는 단어 · 남은 시간 / 총 시간 · ▶.
+  단추 밖 빈 곳(바탕 w_root)을 누르면 앱이 열린다. ▶ 는 앱을 열지 않는다 (DuoWidgetListen)
 -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/w_root"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@drawable/widget_bg"
-    android:orientation="horizontal"
     android:gravity="center_vertical"
+    android:orientation="horizontal"
     android:paddingStart="16dp"
     android:paddingTop="8dp"
-    android:paddingEnd="10dp"
+    android:paddingEnd="12dp"
     android:paddingBottom="8dp">
 
     <LinearLayout
-        android:id="@+id/w_tap"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
         android:layout_weight="1"
@@ -31,7 +30,7 @@
             android:maxLines="1"
             android:text="15분 듣기"
             android:textColor="#ECEEF2"
-            android:textSize="15sp" />
+            android:textSize="16sp" />
 
         <TextView
             android:id="@+id/w_time"
@@ -46,17 +45,17 @@
 
     <LinearLayout
         android:id="@+id/w_listen_play"
-        android:layout_width="48dp"
-        android:layout_height="48dp"
-        android:background="@drawable/widget_btn"
-        android:contentDescription="듣기 시작·멈춤"
-        android:gravity="center"
-        android:layout_marginStart="8dp">
+        android:layout_width="56dp"
+        android:layout_height="56dp"
+        android:layout_marginStart="8dp"
+        android:background="@drawable/widget_pill"
+        android:contentDescription="듣기 시작 · 멈춤"
+        android:gravity="center">
 
         <ImageView
             android:id="@+id/w_listen_play_icon"
-            android:layout_width="20dp"
-            android:layout_height="20dp"
+            android:layout_width="24dp"
+            android:layout_height="24dp"
             android:contentDescription="@null"
             android:src="@drawable/ic_w_play"
             android:tint="#181C2C" />

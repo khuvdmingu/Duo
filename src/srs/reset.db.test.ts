@@ -1,0 +1,124 @@
+import 'fake-indexeddb/auto'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import type { FilterBatch, Level } from '@/data/types'
+import type { Diff } from '@/features/compose/grade'
+import type { ComposeLogRow, RoundItem } from '@/features/compose/round'
+import type { GP } from '@/features/compose/tokens'
+
+/*
+ * 공부 기록 되돌리기 (12/12 QA N2): 그 기간의 빠른 거르기 기록과 문장 만들기 기록도 같이 되돌린다.
+ * 되돌리기 직전 자동 백업이 웹 저장소를 쓰도록 Capacitor 는 「웹」으로 흉내 낸다 (backup.test.ts 와 같음).
+ */
+vi.mock('@capacitor/core', () => ({ Capacitor: { isNativePlatform: () => false }, registerPlugin: () => ({}) }))
+vi.mock('@capacitor/filesystem', () => ({ Directory: {}, Encoding: {}, Filesystem: {} }))
+vi.mock('@capacitor/share', () => ({ Share: {} }))
+
+const { db, getKV } = await import('@/db/db')
+const { applyReset, planReset } = await import('./reset')
+const { fastAllowed } = await import('@/features/check/yesno')
+const { finishComposeRound, loadComposeState, LOG_KEY, recordAnswer } = await import('@/features/compose/round')
+const { word } = await import('./testkit')
+
+// 12/8 · 12/9 는 남기고 12/10 하루를 되돌린다
+const D0 = new Date('2026-12-08T10:00:00').getTime()
+const D1 = new Date('2026-12-09T10:00:00').getTime()
+const D2 = new Date('2026-12-10T10:00:00').getTime()
+const DAY2 = '2026-12-10'
+
+beforeEach(async () => {
+  await Promise.all([db.words.clear(), db.cards.clear(), db.logs.clear(), db.kv.clear(), db.batches.clear()])
+})
+
+describe('공부 기록 되돌리기 — 빠른 거르기 기록', () => {
+  const batch = (p: Partial<FilterBatch> & { id: string; at: number; level: Level }): FilterBatch => ({ source: 'placement', sourceLabel: '어휘량 재기', asked: 20, ok: 20, passed: true, words: 0, state: 'applied', ...p })
+  const bulk = (id: string, at: number, batchId: string, level: Level) =>
+    word({ id, level, status: 'known', decision: { kind: 'known', at, via: 'check' }, screened: { at, ok: true, bulk: batchId } })
+
+  it('그 기간의 기록을 지운다: 뺀 단어는 새 단어로 돌아가고, 통과 못 한 수준은 다시 권할 수 있다', async () => {
+    await db.words.bulkPut([bulk('in1#n', D2, 'fb-in', 'B1'), bulk('in2#n', D2, 'fb-in', 'B1'), bulk('old1#n', D1, 'fb-old', 'A2')])
+    await db.batches.bulkPut([
+      batch({ id: 'fb-old', at: D1, level: 'A2', words: 1 }),
+      batch({ id: 'fb-in', at: D2, level: 'B1', words: 2 }),
+      batch({ id: 'fb-fail', at: D2 + 1000, level: 'B2', ok: 15, passed: false, state: 'failed' }),
+    ])
+    // 통과 못 한 기록이 남아 있으면 같은 근거(그 전에 잰 어휘량)로는 다시 권하지 않는다
+    const src = { kind: 'placement' as const, label: '어휘량 재기', at: D1 }
+    expect(await fastAllowed('B2', src)).toBe(false)
+
+    expect(await planReset(DAY2, DAY2)).toMatchObject({ batches: 2, knownAgain: 2, compose: 0 })
+    await applyReset(DAY2, DAY2)
+
+    expect((await db.batches.toArray()).map((b) => b.id)).toEqual(['fb-old'])
+    const back = await db.words.bulkGet(['in1#n', 'in2#n'])
+    expect(back.map((w) => w?.status)).toEqual(['new', 'new'])
+    expect(back.every((w) => w && !w.screened && !w.decision)).toBe(true)
+    // 그 전에 거른 단어와 기록은 그대로
+    expect((await db.words.get('old1#n'))?.screened?.bulk).toBe('fb-old')
+    expect(await fastAllowed('B2', src)).toBe(true)
+  })
+})
+
+describe('공부 기록 되돌리기 — 문장 만들기', () => {
+  const item = (key: string, stake: GP[], p: Partial<RoundItem> = {}): RoundItem =>
+    ({ key, wordId: `${key}#n`, lv: 2, ko: '', en: '', ans: [], given: 0, chips: [], traps: [], slots: [], has: stake, stake, alts: [], kind: 'new', ...p }) as RoundItem
+  const miss = (gp: GP): Diff[] => [{ gp, sub: 'x', hard: true }]
+
+  it('그 기간의 기록 줄을 지우고, 약점 수 · 하루 판 수를 남은 기록에 맞춘다', async () => {
+    const a = item('a', ['art', 'order'])
+    const dict = (key: string) => item(key, ['prep'], { mode: 'dict', lv: 5 })
+    const fix = (key: string) => item(key, ['agr'], { mode: 'fix', lv: 3 })
+    // 12/8: 새 문장을 틀림 → 그 판 끝에 한 번 더(약점 수에 안 듦) · 듣고 쓰기 하나
+    await recordAnswer({ item: a, res: 'miss', diffs: miss('art'), ms: 8000 }, D0)
+    await recordAnswer({ item: { ...a, kind: 'again' }, res: 'ok', diffs: [], ms: 5000 }, D0 + 60_000)
+    await recordAnswer({ item: dict('x'), res: 'near', diffs: miss('prep'), ms: 20_000 }, D0 + 120_000)
+    // 12/9: 상자에서 다시(절반 무게) · 힌트 · 「…도 맞아요」(둘 다 약점 수에 안 듦) · 고치기(절반 무게)와 그 한 번 더
+    await recordAnswer({ item: { ...a, kind: 'retry' }, res: 'ok', diffs: [], ms: 5000 }, D1)
+    await recordAnswer({ item: item('b', ['tense']), res: 'miss', diffs: miss('tense'), ms: 9000, hint: true }, D1 + 60_000)
+    await recordAnswer({ item: item('c', ['num']), res: 'self', diffs: miss('num'), ms: 9000 }, D1 + 120_000)
+    await recordAnswer({ item: fix('f'), res: 'miss', diffs: miss('agr'), ms: 12_000 }, D1 + 180_000)
+    await recordAnswer({ item: { ...fix('f'), kind: 'again' }, res: 'ok', diffs: [], ms: 6000 }, D1 + 240_000)
+    await finishComposeRound([1], false, D1 + 300_000)
+    const kept = await loadComposeState()
+    expect(kept.gp.art).toMatchObject({ err: expect.any(Number), ok: 0.5 })
+    expect(kept.gp.agr?.err).toBe(0.5)
+    expect(kept.gp.tense).toBeUndefined()
+    expect(kept.gp.num).toBeUndefined()
+
+    // 12/10 (되돌릴 날): 만들기 · 듣고 쓰기 · 고치기를 하나씩 하고 한 판을 끝냄
+    await recordAnswer({ item: item('d', ['art', 'prep']), res: 'miss', diffs: miss('art'), ms: 8000 }, D2)
+    await recordAnswer({ item: dict('y'), res: 'ok', diffs: [], ms: 15_000 }, D2 + 60_000)
+    await recordAnswer({ item: fix('g'), res: 'miss', diffs: miss('agr'), ms: 12_000 }, D2 + 120_000)
+    await finishComposeRound([0], false, D2 + 180_000)
+    const during = await loadComposeState()
+    expect(during.day).toEqual({ d: DAY2, n: 1 })
+    expect(during.gp).not.toEqual(kept.gp)
+
+    expect((await planReset(DAY2, DAY2)).compose).toBe(3)
+    await applyReset(DAY2, DAY2)
+
+    const log = await getKV<ComposeLogRow[]>(LOG_KEY, [])
+    expect(log).toHaveLength(8)
+    expect(log.every((r) => r.d < DAY2)).toBe(true)
+    const st = await loadComposeState()
+    // 약점 수는 12/9 까지의 기록으로 다시 계산한 값 = 12/9 끝의 값 그대로
+    expect(st.gp).toEqual(kept.gp)
+    expect(st.px?.dict?.gp).toEqual(kept.px?.dict?.gp)
+    // 그날의 하루 판 수 · 「오늘 했어요」 표시는 지운다 (둘 다 오늘 날짜일 때만 쓰는 값이라 그 전 값으로 되살리지 않는다)
+    expect(st.day).toBeUndefined()
+    expect(st.px?.dict?.d).toBeUndefined()
+    expect(st.px?.fix?.d).toBeUndefined()
+    // 단 · 상자 · 푼 문항 수는 건드리지 않는다
+    expect(st.lv).toBe(during.lv)
+    expect(st.box).toEqual(during.box)
+    expect(st.items).toBe(during.items)
+  })
+
+  it('문장 만들기를 안 한 기간이면 아무것도 쓰지 않는다', async () => {
+    await recordAnswer({ item: item('a', ['art']), res: 'ok', diffs: [], ms: 5000 }, D1)
+    const before = JSON.stringify(await db.kv.toArray())
+    expect((await planReset(DAY2, DAY2)).compose).toBe(0)
+    await applyReset(DAY2, DAY2)
+    const keys = (rows: { key: string }[]) => rows.filter((x) => x.key === 'composeState' || x.key === 'composeLog')
+    expect(JSON.stringify(keys(await db.kv.toArray()))).toBe(JSON.stringify(keys(JSON.parse(before))))
+  })
+})

@@ -291,8 +291,17 @@ export function WordsScreen({ onExit }: { onExit: () => void }) {
         )}
         {words && (
           <p className="text-[13px] text-muted-foreground">
-            원래 앎 <b className="text-foreground tabular-nums">{counts.original ?? 0}</b> · 익힘 <b className="text-success tabular-nums">{counts.learned ?? 0}</b> · 배우는 중{' '}
-            <b className="text-warning tabular-nums">{counts.learning ?? 0}</b>
+            <span className="whitespace-nowrap">
+              원래 앎 <b className="text-foreground tabular-nums">{counts.original ?? 0}</b>
+            </span>
+            {' · '}
+            <span className="whitespace-nowrap">
+              익힘 <b className="text-success tabular-nums">{counts.learned ?? 0}</b>
+            </span>
+            {' · '}
+            <span className="whitespace-nowrap">
+              배우는 중 <b className="text-warning tabular-nums">{counts.learning ?? 0}</b>
+            </span>
           </p>
         )}
       </div>

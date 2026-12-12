@@ -11,7 +11,7 @@ import { listMyMusic, myMusicPath, myMusicReady } from '@/lib/myMusic'
 import { targetOf } from '@/data/load'
 import { koKey, naturalPick } from '@/speech/natural'
 import { localPath, packStatus, remoteUrl } from '@/native/audioPack'
-import { playerState, type ListenItem, type ListenStep, type PlayerState } from '@/native/listenPlayer'
+import { nativeListen, playerPrepare, playerState, type ListenItem, type ListenStep, type PlayerState } from '@/native/listenPlayer'
 
 /*
  * 듣기 모드 한 판 (12/7)
@@ -368,6 +368,39 @@ export async function bgmForPlayer(): Promise<{ volume: number; tracks: string[]
       return path ? `${path}|${listMyMusic().find((m) => m.id === id)?.gain ?? 1}` : id
     }),
   }
+}
+
+let preparing: Promise<void> | null = null
+
+/**
+ * 위젯 ▶ 를 앱 없이 (12/12 사용자 「재생 누르면 앱 안 들어가고 재생되게」): 다음에 들을 판을 미리 만들어
+ * 재생 서비스에 파일로 넘겨 둔다 (읽지는 않는다, ListenPlayerPlugin.prepare).
+ * 오늘 듣던 판이 남았으면 그 판, 없으면 새 판(buildPhase, 듣기 화면이 여는 판과 같다 — 화면을 열면 이 판이 그대로 나온다).
+ * 같은 판·같은 자리·같은 설정이면 다시 넘기지 않는다. 서비스가 읽는 중이면 건드리지 않는다.
+ */
+export function prepareForWidget(): Promise<void> {
+  if (!nativeListen()) return Promise.resolve()
+  preparing ??= (async () => {
+    try {
+      if ((await playerState())?.alive) return
+      const p = await getListenPrefs()
+      let ph = await getPhase()
+      if (!ph || ph.day !== dayKey() || ph.idx >= ph.ids.length) ph = (await buildPhase('recent', p)).phase
+      if (!ph.ids.length) return
+      const bgm = await bgmForPlayer()
+      const key = JSON.stringify([sessionOf(ph), ph.idx, p, bgm])
+      if ((await getKV<string>('listenReadyKey', '')) === key) return
+      const words = (await db.words.bulkGet(ph.ids)).filter((w): w is Word => !!w)
+      if (!words.length) return
+      await playerPrepare({ session: sessionOf(ph), index: ph.idx, items: await buildItems(words, p), bgm })
+      await setKV('listenReadyKey', key)
+    } catch {
+      // 못 넘기면 위젯 ▶ 는 예전처럼 앱을 열어 시작한다
+    } finally {
+      preparing = null
+    }
+  })()
+  return preparing
 }
 
 /** 서비스가 읽던 자리를 이 판에 반영 (앱을 다시 열 때·홈에서). 끝났으면 다 들은 것으로 */

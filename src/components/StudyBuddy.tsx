@@ -69,6 +69,19 @@ export function StudyBuddy({ pos, show, react }: { pos: BuddyPos; show: BuddySho
     }
   }, [])
 
+  // 위 가운데 (12/13): 위 막대 안에 있으면 문제 모양 칩·소리 단추를 덮어서, 막대 바로 아래 진행 막대 위에 세운다 (칩은 옆에)
+  const [barBottom, setBarBottom] = useState<number | null>(null)
+  useEffect(() => {
+    if (pos !== 'top') return
+    const measure = () => {
+      const hd = document.querySelector('header.top-bar')
+      if (hd) setBarBottom(hd.getBoundingClientRect().bottom)
+    }
+    measure()
+    window.addEventListener('resize', measure)
+    return () => window.removeEventListener('resize', measure)
+  }, [pos])
+
   if (pos === 'off') return null
   if (field) {
     const h = 44
@@ -82,9 +95,10 @@ export function StudyBuddy({ pos, show, react }: { pos: BuddyPos; show: BuddySho
       </div>
     )
   }
+  const top = pos === 'top'
   const place =
-    pos === 'top'
-      ? 'top-[calc(env(safe-area-inset-top)+2px)] left-1/2 -translate-x-1/2'
+    top
+      ? 'left-1/2 -translate-x-1/2 flex-row items-center gap-1'
       : pos === 'right'
         ? 'top-[calc(env(safe-area-inset-top)+60px)] right-2'
         : 'bottom-36 left-2'
@@ -92,20 +106,24 @@ export function StudyBuddy({ pos, show, react }: { pos: BuddyPos; show: BuddySho
     <div
       aria-hidden
       className={cn(
-        'pointer-events-none fixed z-30 flex flex-col items-center transition-[opacity,translate] duration-300',
+        'pointer-events-none fixed z-30 flex transition-[opacity,translate] duration-300',
+        top ? '' : 'flex-col items-center',
         place,
         visible ? 'opacity-100' : 'translate-y-2 opacity-0',
       )}
+      // 위 막대 아랫여백(8px)에 살짝 걸쳐 선다
+      style={top ? { top: (barBottom ?? 64) - 8 } : undefined}
     >
       {/* 「둘 다」면 키위와 Clawd 가 나란히 */}
-      <div className={both ? 'w-40' : 'w-24'}>
+      <div className={cn(both ? 'w-40' : 'w-24', top && 'shrink-0')}>
         <KiwiStage count={both ? 2 : 1} height={60} scale={1.25} react={react} buddy />
       </div>
       {/* 칩: 평소엔 돌아가며 짧은 응원, 반응할 땐 한마디 (이모지 + 짧은 말) */}
       <span
         key={say ?? idle}
         className={cn(
-          'card-in -mt-1 max-w-44 truncate rounded-full border px-3 py-0.5 text-[12px] font-semibold shadow-lg backdrop-blur',
+          'card-in truncate rounded-full border px-3 py-0.5 text-[12px] font-semibold shadow-lg backdrop-blur',
+          top ? (both ? '-ml-5 max-w-[min(11rem,calc(100vw-13rem))]' : '-ml-3 max-w-[min(11rem,calc(100vw-10rem))]') : '-mt-1 max-w-44',
           say ? 'border-primary/40 bg-secondary/95 text-secondary-foreground' : 'bg-card/90 text-muted-foreground',
         )}
       >

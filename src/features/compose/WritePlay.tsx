@@ -2,6 +2,7 @@ import { useMemo, useRef, useState } from 'react'
 import { Lightbulb, MessageCircleQuestion } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { buildComposeQuestion, askClaude } from '@/lib/askClaude'
+import { buzz } from '@/lib/sfx'
 import { gradeWrite, type Graded } from './grade'
 import { targetSpan } from './items'
 import { subName } from './labels'
@@ -37,7 +38,7 @@ export function WritePlay({ item, lex, onDone }: { item: RoundItem; lex: Lexicon
     // 줄임말을 풀어 다시 자른 정답과 견줬으면 자리 번호가 화면의 정답 문장과 어긋난다 → 색칠은 빼고 설명만
     const shifted = /'/.test(item.raw ?? item.en)
     setGraded(shifted ? { ...g, diffs: g.diffs.map(({ ri: _ri, ...d }) => d) } : g)
-    navigator.vibrate?.(10)
+    buzz(10)
   }
 
   const ask = async () => {

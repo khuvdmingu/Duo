@@ -2,6 +2,7 @@ import { Fragment, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Lightbulb } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
+import { buzz } from '@/lib/sfx'
 import type { Lexicon } from './tokens'
 import { ZERO, type Slot } from './items'
 import { gradeSlots, type Graded, type SlotResult } from './grade'
@@ -34,7 +35,7 @@ export function SlotPlay({ item, lex, onDone }: { item: RoundItem; lex: Lexicon;
     setMs(Date.now() - t0.current)
     setGraded(gradeSlots(item, vals, lex))
     setActive(null)
-    navigator.vibrate?.(10)
+    buzz(10)
   }
 
   // 문장 줄: 토큰 사이사이에 칸을 끼운다 (∅ 자리 = 토큰 앞에 끼운 칸)
@@ -72,7 +73,7 @@ export function SlotPlay({ item, lex, onDone }: { item: RoundItem; lex: Lexicon;
           aria-label={`목표 단어 쓰기, ${s.answer.length}글자`}
           placeholder={hint ? s.answer[0] + '·'.repeat(s.answer.length - 1) : '·'.repeat(s.answer.length)}
           style={{ width: `${Math.max(4, s.answer.length + 1.5)}ch` }}
-          className={cn('rounded-md border-b-2 border-primary bg-primary/5 px-1 py-1 font-word text-[18px] outline-none', tone)}
+          className={cn('rounded-t-md rounded-b-none border-b-2 border-primary bg-primary/5 px-1 py-1 font-word text-[18px] outline-none', tone)}
         />
       )
     const v = vals[s.id]
