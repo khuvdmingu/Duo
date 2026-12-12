@@ -338,6 +338,7 @@ describe('통계', () => {
       row({}),
       row({ m: 'fix', lv: 3, res: 'miss', diffs: [['art', 'drop']] }),
       row({ m: 'fix', lv: 3 }),
+      row({ m: 'fix', lv: 3, res: 'self', diffs: [['prep', 'swap']] }),
       row({ m: 'dict', lv: 5, res: 'near', diffs: [['num', 'pl']], ms: 30_000 }),
       row({ m: 'dict', lv: 5, hint: true }),
       row({ m: 'fast' }),
@@ -348,10 +349,10 @@ describe('통계', () => {
     expect(sum.top).toEqual([])
     expect(sum.pace).toEqual([{ lv: 2, sec: 8, n: 1 }])
     expect(sum.modes).toEqual([
-      { m: 'dict', n: 2, counted: 1, ok: 0, top: { gp: 'num', sub: 'pl', n: 1 }, sec: 30 },
-      { m: 'fix', n: 2, counted: 2, ok: 1, top: { gp: 'art', sub: 'drop', n: 1 }, sec: 8 },
+      { m: 'dict', n: 2, counted: 1, ok: 0, top: { gp: 'num', sub: 'pl', n: 1 }, sec: 30, self: 0 },
+      { m: 'fix', n: 3, counted: 2, ok: 1, top: { gp: 'art', sub: 'drop', n: 1 }, sec: 8, self: 1 },
       // 빠르게 다시: 한도를 넘긴 것은 맞힌 수에서 뺀다
-      { m: 'fast', n: 2, counted: 2, ok: 1, top: undefined, sec: 8 },
+      { m: 'fast', n: 2, counted: 2, ok: 1, top: undefined, sec: 8, self: 0 },
     ])
   })
 })

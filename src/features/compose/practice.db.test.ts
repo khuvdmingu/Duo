@@ -11,7 +11,7 @@ import type { ComposeState } from './skill'
 import * as T from './tuning'
 
 /*
- * 연습 꼴 (12/12, docs/handoff/sentence-plus.md 6장 약속): 듣고 쓰기 · 고치기를 한 판씩 해도
+ * 연습 꼴 (12/12, docs/handoff/sentence-plus.md 2장 약속): 듣고 쓰기 · 고치기 · 빠르게 다시를 한 판씩 해도
  * 카드 · 답 기록(db.logs) · 복습 날짜가 그대로고, 만들기의 단 · 상자 · 하루 판 수 · 최근 문장도 그대로다.
  */
 const DAY = 86_400_000
