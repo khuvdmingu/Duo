@@ -487,6 +487,30 @@ const commands = {
     console.log(`검수 고침 ${n}곳 넣음${bad.length ? ` · 못 넣음 ${bad.length}: ${bad.slice(0, 8).join(', ')}` : ''}`)
   },
 
+  /**
+   * 밈 그림 장면 (12/13): `id|짧은 영어 뜻|장면(MEME 이 주인공)` → 단어 칸 meme. 그림은 run.mjs --meme (캐릭터를 고른 뒤)
+   */
+  'import-meme-scenes'() {
+    const map = readLexicon()
+    const by = opt('by', 'codex/gpt-6.2-sol')
+    let n = 0
+    const bad = []
+    for (const file of positional)
+      for (const line of lines(file)) {
+        const [id, meaning, text] = line.split('|').map((s) => s?.trim())
+        const r = map.get(id)
+        if (!r || !meaning || !text) {
+          bad.push(line.slice(0, 60))
+          continue
+        }
+        if (r.meme?.text === text) continue
+        r.meme = { meaning, text, by, at: today(), status: 'none' }
+        n++
+      }
+    writeLexicon(map)
+    console.log(`밈 장면 ${n}개 넣음${bad.length ? ` · 못 넣음 ${bad.length}: ${bad.join(' / ')}` : ''}`)
+  },
+
   'import-loans'() {
     const map = readLexicon()
     const by = opt('by', 'sonnet-5.5')
@@ -663,6 +687,21 @@ const commands = {
       pairs.push([src, dst])
       targets.push([r.image, file])
     }
+    // 밈 그림 (12/13): meme → img/meme/<slug>.webp
+    for (const r of map.values()) {
+      const im = r.meme
+      if (!im || im.status !== 'done' || !im.src) continue
+      const src = path.join(WORK, im.src)
+      if (!fs.existsSync(src)) {
+        console.warn(`원본 그림이 없음: ${r.id} 밈 (${im.src})`)
+        continue
+      }
+      const file = `img/meme/${slug(r.id)}.webp`
+      const dst = path.join(ROOT, 'public', file)
+      if (im.file === file && fs.existsSync(dst) && fs.statSync(dst).mtimeMs >= fs.statSync(src).mtimeMs) continue
+      pairs.push([src, dst])
+      targets.push([im, file])
+    }
     // 둘째 뜻 그림 (12/12): senseImages[s] → img/words/<slug>-s<s>.webp
     for (const r of map.values())
       for (const [s, im] of Object.entries(r.senseImages ?? {})) {
@@ -817,7 +856,7 @@ const commands = {
 if (!commands[cmd]) {
   console.log('명령: ' + Object.keys(commands).join(', ') + '  (자세한 쓰임은 data/lexicon/SCHEMA.md)')
   process.exitCode = 1
-} else if (['import-csv', 'import-content', 'import-scenes', 'import-etymology', 'import-etym-story', 'import-synonyms', 'import-tags', 'import-examples', 'add-examples', 'import-example-senses', 'import-freq', 'import-cue', 'import-sense-scenes', 'import-loans', 'import-study', 'set-images', 'publish-images', 'apply-qa'].includes(cmd)) {
+} else if (['import-csv', 'import-content', 'import-scenes', 'import-etymology', 'import-etym-story', 'import-synonyms', 'import-tags', 'import-examples', 'add-examples', 'import-example-senses', 'import-freq', 'import-cue', 'import-sense-scenes', 'import-loans', 'import-study', 'set-images', 'publish-images', 'apply-qa', 'import-meme-scenes'].includes(cmd)) {
   // 고치는 명령은 잠금을 잡고 (그림 실행기와 동시에 돌아도 서로 덮어쓰지 않게)
   withLock(() => commands[cmd]())
 } else {

@@ -139,6 +139,8 @@ const words = [...seen.values()].map((w) => {
     img: x.image?.file && fs.existsSync(path.join(ROOT, 'public', x.image.file)) ? x.image.file : undefined,
     // 둘째 뜻 그림 (12/12): { 뜻 번호(예문 s 와 같음): 그림 } — 그 뜻의 한글이 장면을 쓸 때와 같고 파일이 있을 때만
     senseImg: senseImgOf(x),
+    // 밈 그림 (12/13): 그림이 앱에 들어간 것만
+    memeImg: x.meme?.file && fs.existsSync(path.join(ROOT, 'public', x.meme.file)) ? x.meme.file : undefined,
     // 그림 단서 등급 (12/11 그림으로 묻기): 그림이 앱에 들어간 단어만
     cue: typeof x.image?.cue === 'number' && x.image?.file && fs.existsSync(path.join(ROOT, 'public', x.image.file)) ? x.image.cue : undefined,
     freq: typeof x.freq === 'number' ? x.freq : undefined,

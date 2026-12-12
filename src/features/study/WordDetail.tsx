@@ -8,6 +8,7 @@ import { KNOWN_STABILITY_DAYS, type CardRow, type Example, type Word } from '@/d
 import { toggleSenseCard } from '@/srs/session'
 import { speaker } from '@/speech/tts'
 import { MotionImage } from './MotionImage'
+import { useMeme } from '@/lib/imageStyle'
 
 export const POS_KO: Record<string, string> = {
   n: '명사',
@@ -238,9 +239,15 @@ export function WordDetail({ word, exampleIndex = 0, allExamples = false }: { wo
   const others = allExamples ? word.examples.filter((e) => e !== main) : []
   // 대표 뜻이 아닌 뜻의 예문은 몇 번째 뜻인지 붙인다 (②③, 12/9 D2)
   const tagOf = (e: Example) => ((e.s ?? 0) > 0 ? `${CIRCLED[e.s!] ?? `${e.s! + 1}`} 뜻` : null)
+  // 그림 스타일 (12/13): 밈 그림이 있는 단어(감정 형용사)는 밈·둘 다 랜덤일 때 밈 그림을 이야기 그림 대신
+  const meme = useMeme(word.id, !!word.memeImg)
   return (
     <div className="flex flex-col gap-4">
-      {(word.image || word.story) && <MotionImage key={word.id} src={word.image?.src} story={word.story} motion={word.motion} />}
+      {meme ? (
+        <MotionImage key={`${word.id}-meme`} src={word.memeImg} />
+      ) : (
+        (word.image || word.story) && <MotionImage key={word.id} src={word.image?.src} story={word.story} motion={word.motion} />
+      )}
       <Meaning word={word} />
       {word.loan && <LoanLine loan={word.loan} />}
       {word.def && <DefinitionLine def={word.def} />}
