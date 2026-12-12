@@ -1,4 +1,5 @@
 import { palText } from '@/components/clawd'
+import { SceneArt } from '@/components/SceneArt'
 import { useEffect, useState } from 'react'
 import { ChevronRight, TrendingDown, TrendingUp, Volume2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -70,7 +71,7 @@ export function RankCard({ rank, onOpen, onMeasure }: { rank: Rank; onOpen: () =
   if (!rank.measured)
     return (
       <button onClick={onMeasure} className="flex items-center gap-3 rounded-lg border bg-card px-4 py-4 text-left active:scale-[0.99]">
-        <Emoji name="2nd-place-medal" className="size-12 opacity-60 grayscale" />
+        <SceneArt name="measure" className="h-12 w-16 max-w-none shrink-0 rounded-md" />
         <span className="flex flex-1 flex-col gap-1">
           <span className="text-[15px] font-semibold">나는 상위 몇 %일까?</span>
           <span className="text-[13px] leading-5 text-muted-foreground">「어휘량 재기」를 한 번 하면 등급과 DET 응시자 중 상위 몇 %쯤인지 보여 줘요</span>
@@ -315,6 +316,13 @@ function GradeSection({ words, manual, onSet, goal, difficulty }: { words: numbe
         ))}
       </div>
       <div key={sel} className="card-in flex flex-col gap-2 rounded-lg bg-secondary/50 p-4">
+        {/* 12/12 등급 그림: 클로드가 그 등급에서 하는 일, 화분이는 등급마다 자란다 */}
+        <img
+          src={`${import.meta.env.BASE_URL}img/grade/${sel}.webp`}
+          alt=""
+          className="mb-1 aspect-[16/9] w-full rounded-md object-cover"
+          onError={(e) => (e.currentTarget.style.display = 'none')}
+        />
         <div className="flex items-center gap-2">
           <span className="rounded-full bg-primary px-3 py-0.5 text-sm font-bold text-primary-foreground">{g.label}</span>
           <span className="text-[15px] font-semibold">{g.title}</span>

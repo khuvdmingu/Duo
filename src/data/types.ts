@@ -90,6 +90,10 @@ export interface Word {
   }
   /** 두 컷 이야기 그림 [앞 컷, 뒤 컷] (public/img/story/…) — 있으면 image 대신 넘겨 보여 준다 */
   story?: string[]
+  /** 둘째 뜻 그림 (12/12): { 뜻 번호: 그림 } — 뜻 번호는 예문 s 와 같다(1 = moreSenses[0]). 「다른 뜻」 카드와 뜻 목록에 쓴다 */
+  senseImg?: Record<string, string>
+  /** 밈 그림 (12/13, 그림 스타일 「밈」·「둘 다 랜덤」에서 씀): public/img/meme/<id>.webp — 감정·태도 형용사만 */
+  memeImg?: string
   /** 연상 문장 (예: "abandon - 어! 밴(van)을 버리고 도망") */
   mnemonic?: string
   /** 어원 (확실한 것만): 조각(접두사·어근·접미사)과 한 줄 이야기 — 뜻을 논리로 이해하게 */
@@ -221,6 +225,8 @@ export interface Settings {
   reviewQuiz?: 'card' | 'fill'
   /** 그림으로 묻기 (12/11, srs/picture.ts): 빈칸 문장 카드에서 그림이 또렷한 단어는 한글 뜻 대신 그림을 먼저 보여 준다. 기본 끔 */
   pictureQuiz?: boolean
+  /** 그림 스타일 (12/13, lib/imageStyle.ts): base = 기본 그림 · meme = 밈 캐릭터 그림 · mix = 둘 다 랜덤. 밈 그림이 없는 곳은 기본 그림 */
+  imageStyle?: 'base' | 'meme' | 'mix'
   /** 문제 모양 (12/9, srs/quizMode.ts): 자동 · 카드만 · 빈칸으로. 시작 창과 학습 중 칩에서 고른다. 없으면 reviewQuiz 를 따른다 */
   quizMode?: QuizMode
   /** 아는 단어 거르기 한 판 개수: auto = 내 거르기 속도로 5분쯤, 숫자 = 직접 정한 개수 */

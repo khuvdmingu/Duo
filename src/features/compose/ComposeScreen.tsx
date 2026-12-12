@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { Emoji } from '@/components/Emoji'
+import { SceneArt } from '@/components/SceneArt'
 import { Lightbulb, Volume2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { TopBar } from '@/components/TopBar'
 import { LeaveSheet, useBackGuard } from '@/components/LeaveSheet'
-import { Emoji } from '@/components/Emoji'
 import { lines } from '@/components/Lines'
 import { db } from '@/db/db'
 import type { Word } from '@/data/types'
@@ -221,7 +222,9 @@ function StartView({
       <TopBar title="문장 만들기" onBack={onExit} />
       <div className="flex flex-1 flex-col gap-5 px-4 pt-4 pb-4 break-keep">
         <div className="flex items-center gap-3">
-          <Emoji name={mode === 'dict' ? 'headphone' : mode === 'fix' ? 'eyes' : mode === 'fast' ? 'high-voltage' : 'memo'} className="size-12" />
+          {mode === 'make'
+            ? <SceneArt name="compose" className="h-12 w-16 max-w-none shrink-0 rounded-md" />
+            : <Emoji name={mode === 'dict' ? 'headphone' : mode === 'fix' ? 'eyes' : 'high-voltage'} className="size-12" />}
           <p className="text-[15px] leading-6 text-muted-foreground">{lines(mode === 'make' ? '한글 뜻을 보고 영어 문장을 만들어요. 배운 단어가 든 문장만 나와요.' : MODE_INTRO[mode])}</p>
         </div>
         <div className="grid grid-cols-4 gap-1.5" role="tablist" aria-label="연습 고르기">
@@ -608,11 +611,12 @@ function EndView({ done, startLv, mode, startBand, end, onAgain, onExit, onFocus
       <TopBar title={titleOf(mode)} onBack={onExit} />
       <div className="flex flex-1 flex-col gap-5 px-4 pt-6 pb-4 break-keep">
         <div className="flex items-center gap-3">
-          <Emoji name={right >= first.length * 0.8 ? 'trophy' : 'memo'} className="size-16" />
+          <SceneArt name={right >= first.length * 0.8 ? 'perfect' : 'done'} className="h-16 w-20 max-w-none shrink-0 rounded-md" />
           <p className="text-2xl font-bold">
             {first.length}문항 중 {right}문항{mode === 'fast' ? '을 시간 안에 맞혔어요' : ' 맞았어요'}
           </p>
         </div>
+        {up && <SceneArt name="levelup" className="self-center" />}
         {up && <p className="rounded-lg bg-success-soft px-4 py-3 text-[15px]">한 단 올랐어요. 다음 판은 L{end.lv} {LV_NAME[end.lv as Lv]}예요.</p>}
         {down && <p className="rounded-lg bg-muted px-4 py-3 text-[15px]">다음 판은 한 단 쉽게 가요. 익숙해지면 다시 올라가요.</p>}
         {longer && <p className="rounded-lg bg-success-soft px-4 py-3 text-[15px]">잘 들었어요. 다음 판은 조금 더 긴 문장이 나와요.</p>}

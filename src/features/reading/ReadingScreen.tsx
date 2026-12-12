@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { readingArt } from '@/data/readingArt'
 import { Check, ChevronDown, ChevronRight, Lightbulb, Pause, Volume2, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Progress } from '@/components/ui/progress'
@@ -119,9 +120,12 @@ export function ReadingScreen({ onExit, startId }: { onExit: () => void; startId
           {shown.length === 0 && <li className="py-8 text-center text-sm text-muted-foreground">고른 조건에 맞는 지문이 없어요.</li>}
           {shown.map((x) => {
             const d = done[x.id]
+            const art = readingArt(x.id)
             return (
               <li key={x.id}>
                 <button onClick={() => setOpen(x.id)} className="flex w-full items-center gap-3 rounded-lg border bg-card px-4 py-3 text-left active:scale-[0.99]">
+                  {/* 12/12 지문 머리 그림 (작게) */}
+                  {art && <img src={art} alt="" loading="lazy" className="h-12 w-16 shrink-0 self-start rounded-md object-cover" onError={(e) => (e.currentTarget.style.display = 'none')} />}
                   <span className="flex flex-1 flex-col gap-1">
                     <span className="flex items-center gap-2 text-[12px] text-muted-foreground">
                       <span className="rounded-full border px-2 py-0.5 font-semibold">{x.level}</span>
@@ -224,6 +228,9 @@ function Reader({ r, onBack, onQuiz }: { r: Reading; onBack: () => void; onQuiz:
       <TopBar title={r.ko} onBack={onBack} />
       <div className="flex flex-col gap-4 px-4 pb-8 break-keep">
         <header className="flex flex-col gap-1">
+          {readingArt(r.id) && (
+            <img src={readingArt(r.id)} alt="" className="mb-2 aspect-[16/9] w-full rounded-lg object-cover" onError={(e) => (e.currentTarget.style.display = 'none')} />
+          )}
           <span className="text-[12px] font-semibold text-muted-foreground">
             {r.level} · {r.topic}
           </span>
