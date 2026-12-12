@@ -286,13 +286,15 @@ const commands = {
     let skipped = 0
     for (const file of positional) {
       for (const line of lines(file)) {
-        const [id, en, ko] = line.split('|').map((s) => s?.trim())
+        // 넷째 칸(선택, 12/12): 몇 번째 뜻의 예문인지 — 함정 뜻 예문처럼 대표 뜻이 아닌 예문을 더할 때
+        const [id, en, ko, si] = line.split('|').map((s) => s?.trim())
         const r = map.get(id)
-        if (!r || !en || !/\[[^\]]+\]/.test(en) || r.examples.some((e) => e.en === en) || r.examples.length >= 4) {
+        const s = si === undefined || si === '' ? undefined : Number(si)
+        if (!r || !en || !/\[[^\]]+\]/.test(en) || r.examples.some((e) => e.en === en) || r.examples.length >= 4 || (s !== undefined && !(Number.isInteger(s) && s >= 0 && s < r.senses.length))) {
           skipped++
           continue
         }
-        r.examples = [...r.examples, { en, ...(ko ? { ko } : {}) }]
+        r.examples = [...r.examples, { en, ...(ko ? { ko } : {}), ...(s ? { s } : {}) }]
         r.by = { ...r.by, examplesBy: r.by?.examplesBy ?? by, moreExamplesBy: by, at: today() }
         n++
       }
