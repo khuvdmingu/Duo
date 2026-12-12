@@ -103,8 +103,12 @@ export const DICT_RATE_SLOW = 0.68
 /** 고치기: 문장 길이 · 한 판에 같은 지점 최대 수 · 약점 모델에 넣는 무게 · a/an 문항을 고를 무게 */
 export const FIX_LEN: [number, number] = [5, 12]
 export const FIX_SAME_GP_MAX = 3
+/** 한 지점만 모아 고치기(만들기 판 끝에서 넘어옴): 그 지점 문항 수 */
+export const FIX_FOCUS_N = 5
 export const FIX_WEIGHT = 0.5
 export const FIX_AAN_WEIGHT = 0.3
+/** 판을 고를 때 a ↔ an 문항에서 깎는 점수 (한 판에 하나만 나온다) */
+export const FIX_AAN_PENALTY = 0.4
 /** 문장만 보면 말이 되고 한글 뜻과 견주어야 틀림이 보이는 문항(We walk … ↔ 건넜다)을 고를 무게 */
 export const FIX_MEANING_ONLY_WEIGHT = 0.35
 /** 연습 꼴에서 최근 낸 문장 수 · 기록이 없을 때 한 문항 어림(초) */

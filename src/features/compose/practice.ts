@@ -46,6 +46,8 @@ const PLURAL_CUES = new Set([
 const SINGULAR_CUES = new Set(['a', 'an', 'each', 'every', 'one', 'another'])
 /** 고치기에 쓰는 지점 */
 const FIX_GPS = new Set<GP>(['art', 'prep', 'num', 'agr', 'tense', 'form'])
+/** 고치기 문항으로 낼 수 있는 지점인가 (만들기 판 끝의 「이 지점만 모아 고치기」 단추) */
+export const fixable = (gp: GP): boolean => FIX_GPS.has(gp)
 const COMMON_PREPS = ['in', 'on', 'at', 'to', 'for', 'of', 'with', 'by', 'from', 'about']
 /** in · on · at 가운데 둘이 다 되는 말 (on/in time, at/on the weekend, in/at the end …): 이 말 앞의 전치사는 안 바꾼다 */
 const IN_ON_AT_BOTH = new Set(['time', 'weekend', 'weekends', 'end', 'beginning', 'start', 'street', 'road', 'school', 'hospital', 'team', 'corner', 'back', 'front', 'list', 'field', 'area', 'place', 'site', 'market', 'board'])
@@ -328,16 +330,27 @@ function takeBest(scored: { it: Item; w: Word; s: number }[], n: number, ok: (it
 const baseScore = (inp: PracticeInput, c: Cand) =>
   T.W_DUE_FIT * inp.fit(c.w.id) + T.W_GOAL_WORD * (c.w.level && inp.goalLevels.includes(c.w.level) ? 1 : 0) - T.W_UNKNOWN * c.unknown + inp.rng() * T.W_JITTER
 
-/** 고치기 한 판: 약점 큰 지점부터, 같은 지점은 셋까지, 붙지 않게 섞어서 */
-export function selectFix(inp: PracticeInput): RoundItem[] {
+/**
+ * 고치기 한 판: 약점 큰 지점부터, 같은 지점은 셋까지, 붙지 않게 섞어서.
+ * focus = 한 지점만 모아 고치기 (만들기 판에서 가장 많이 틀린 지점): 그 지점을 다섯까지, 나머지는 다른 지점으로 채운다
+ */
+export function selectFix(input: PracticeInput, focus?: GP): RoundItem[] {
+  const inp = focus && FIX_GPS.has(focus) ? { ...input, need: { ...input.need, [focus]: 1 } } : input
+  const cap = (gp: GP) => (gp === focus ? T.FIX_FOCUS_N : T.FIX_SAME_GP_MAX)
   const seen = seenOf(inp.state)
   const pool = shuffle(inp.cands.filter((c) => !seen.has(c.src.key) && c.unknown <= 1 && c.len >= T.FIX_LEN[0] && c.len <= T.FIX_LEN[1]), inp.rng).slice(0, POOL_MAX)
   const scored: { it: Item; w: Word; s: number }[] = []
   for (const c of pool) {
     const it = makeFixItem(c.src, inp.lex, inp.need, inp.rng)
-    if (it) scored.push({ it, w: c.w, s: T.W_NEED_MAX * (inp.need[it.fix!.gp] ?? 1 / 3) + baseScore(inp, c) })
+    // a ↔ an 은 쉬운 문항이라 점수를 깎아 뒤로 보낸다 (관사는 빼기 · the 자리가 먼저)
+    if (it) scored.push({ it, w: c.w, s: T.W_NEED_MAX * (inp.need[it.fix!.gp] ?? 1 / 3) + baseScore(inp, c) - (it.fix!.sub === 'aan' ? T.FIX_AAN_PENALTY : 0) })
   }
-  const picked = takeBest(scored, T.FIX_SIZE, (it, taken) => taken.filter((x) => x.fix!.gp === it.fix!.gp).length < T.FIX_SAME_GP_MAX)
+  // 같은 지점은 cap 까지, a ↔ an 은 한 판에 하나만
+  const picked = takeBest(
+    scored,
+    T.FIX_SIZE,
+    (it, taken) => taken.filter((x) => x.fix!.gp === it.fix!.gp).length < cap(it.fix!.gp) && !(it.fix!.sub === 'aan' && taken.some((x) => x.fix!.sub === 'aan')),
+  )
   // 관사는 판마다 하나 넘게: 한국어에 없어서 가장 늦게 붙는 곳이라, 약점 표집 값이 낮게 뽑힌 판에도 넣는다 (a ↔ an 보다 빼기 · the 자리 먼저)
   if (picked.length && !picked.some((x) => x.fix!.gp === 'art')) {
     const used = new Set(picked.map((x) => x.wordId))

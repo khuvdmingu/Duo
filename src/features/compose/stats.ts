@@ -38,7 +38,8 @@ export interface ComposeSummary {
 function modeSummary(log: ComposeLogRow[], from30: string): ComposeSummary['modes'] {
   const out: ComposeSummary['modes'] = []
   for (const m of ['dict', 'fix', 'fast'] as Mode[]) {
-    const rows = log.filter((r) => r.m === m && r.d >= from30)
+    // 그 판 끝에 한 번 더 낸 줄(retry)은 빼고 센다
+    const rows = log.filter((r) => r.m === m && r.d >= from30 && !r.retry)
     if (!rows.length) continue
     const counted = rows.filter((r) => !r.hint && r.res !== 'self')
     const subs = new Map<string, { gp: GP; sub: string; n: number }>()

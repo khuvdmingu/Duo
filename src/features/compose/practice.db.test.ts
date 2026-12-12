@@ -81,6 +81,12 @@ describe('연습 꼴 한 판 — 약속', () => {
     expect(log.filter((r) => r.m === 'dict').every((r) => r.plays === 2 && r.lv === 5)).toBe(true)
     expect(log.filter((r) => r.m === 'fix').length).toBe(T.FIX_SIZE)
 
+    // 그 판 끝에 한 번 더 낸 문항(again)은 기록 줄만 남고 셈은 그대로
+    const before = JSON.stringify(await getKV<ComposeState>(STATE_KEY, {} as ComposeState))
+    await recordAnswer({ item: { ...fix.items[0], kind: 'again' }, res: 'ok', diffs: [], ms: 5000 }, NOW + 550_000)
+    expect(JSON.stringify(await getKV<ComposeState>(STATE_KEY, {} as ComposeState))).toBe(before)
+    expect((await getKV<ComposeLogRow[]>(LOG_KEY, [])).filter((r) => r.retry && r.m === 'fix').length).toBe(1)
+
     // 만들기 판은 연습 꼴에서 낸 문장을 건너뛴다
     const make = await buildComposeRound(0, NOW + 600_000)
     expect(make.items.length).toBe(T.ROUND_SIZE)

@@ -15,7 +15,7 @@ import { shuffle, type Lv, type Mode } from './items'
 import { gradeChips, type Diff, type Graded, type Res } from './grade'
 import { GP_NAME, LV_HOW, LV_NAME, MODE_HOW, MODE_INTRO, MODE_NAME, subExplain, subName } from './labels'
 import { buildComposeRound, buildPracticeRound, canWrite, composeMinutes, finishComposeRound, finishPracticeRound, patchComposeState, recordAnswer, type BuildResult, type RoundItem } from './round'
-import { dictBand, fastBand, practiceMinutes } from './practice'
+import { dictBand, fastBand, fixable, practiceMinutes } from './practice'
 import { scoreOf, type ComposeState } from './skill'
 import { SlotPlay } from './SlotPlay'
 import { WritePlay } from './WritePlay'
@@ -53,6 +53,8 @@ interface Done extends Answered {
 
 export function ComposeScreen({ onExit }: { onExit: () => void }) {
   const [mode, setMode] = useState<Pick3>('make')
+  // 고치기를 한 지점에 모아 내기 (만들기 판 끝의 단추로만 켜지고, 연습을 바꾸면 꺼진다)
+  const [focus, setFocus] = useState<GP | undefined>(undefined)
   const [shift, setShift] = useState<-1 | 0 | 1>(0)
   const [built, setBuilt] = useState<BuildResult | null>(null)
   const [phase, setPhase] = useState<'start' | 'play' | 'end'>('start')
@@ -62,11 +64,11 @@ export function ComposeScreen({ onExit }: { onExit: () => void }) {
   const [endState, setEndState] = useState<ComposeState | null>(null)
   const [ask, setAsk] = useState(false)
 
-  const build = (m: Pick3, s: -1 | 0 | 1) => {
+  const build = (m: Pick3, s: -1 | 0 | 1, f?: GP) => {
     setBuilt(null)
-    void (m === 'make' ? buildComposeRound(s) : buildPracticeRound(m, s)).then(setBuilt)
+    void (m === 'make' ? buildComposeRound(s) : buildPracticeRound(m, s, Date.now(), m === 'fix' ? f : undefined)).then(setBuilt)
   }
-  useEffect(() => build(mode, shift), [mode, shift])
+  useEffect(() => build(mode, shift, focus), [mode, shift, focus])
   useEffect(() => () => speaker.stop(), [])
 
   const startLv = built?.state.lv ?? 2
@@ -86,8 +88,8 @@ export function ComposeScreen({ onExit }: { onExit: () => void }) {
     const all = [...done, { item, ...a }]
     setDone(all)
     let q = queue
-    // 틀린 새 문장은 그 판 끝에 한 번 더 (채점은 하되 약점 셈에는 안 넣음, 문서 7.4)
-    if ((a.res === 'near' || a.res === 'miss') && item.kind !== 'again' && !item.mode) {
+    // 틀린 새 문장은 그 판 끝에 한 번 더 (채점은 하되 약점 셈에는 안 넣음, 문서 7.4). 고치기 · 듣고 쓰기도 같다 — 빠르게 다시만 뺀다
+    if ((a.res === 'near' || a.res === 'miss') && item.kind !== 'again' && item.mode !== 'fast') {
       q = [...queue, { ...item, kind: 'again', chips: shuffle(item.chips) }]
       setQueue(q)
     }
@@ -97,15 +99,36 @@ export function ComposeScreen({ onExit }: { onExit: () => void }) {
 
   // 끝 화면의 「띠 · 단이 바뀌었어요」는 판을 시작할 때의 기록과 견준다 (built.band 는 「짧게 · 길게」가 더해진 이번 판 값이라 쓰면 안 된다)
   const startBand = built?.mode === 'dict' ? dictBand(built.state) : built?.mode === 'fast' ? fastBand(built.state) : undefined
-  if (phase === 'end' && endState) return <EndView done={done} startLv={startLv} mode={built?.mode} startBand={startBand} end={endState} onAgain={() => restart()} onExit={onExit} />
+  if (phase === 'end' && endState)
+    return (
+      <EndView
+        done={done}
+        startLv={startLv}
+        mode={built?.mode}
+        startBand={startBand}
+        end={endState}
+        onAgain={() => restart()}
+        onExit={onExit}
+        onFocusFix={(gp) => {
+          // 만들기에서 가장 많이 틀린 지점만 모아 고치기로 넘어간다 (연습이 바뀌어 판이 새로 만들어진다)
+          reset()
+          setShift(0)
+          setFocus(gp)
+          setMode('fix')
+        }}
+      />
+    )
 
-  function restart() {
+  function reset() {
     setPhase('start')
     setI(0)
     setDone([])
     setQueue([])
     setEndState(null)
-    build(mode, shift)
+  }
+  function restart() {
+    reset()
+    build(mode, shift, focus)
   }
 
   if (phase === 'start' || !built?.lex)
@@ -115,11 +138,12 @@ export function ComposeScreen({ onExit }: { onExit: () => void }) {
         mode={mode}
         onMode={(m) => {
           setShift(0)
+          setFocus(undefined)
           setMode(m)
         }}
         shift={shift}
         onShift={setShift}
-        onWrite={(p) => void patchComposeState(p).then(() => build(mode, shift))}
+        onWrite={(p) => void patchComposeState(p).then(() => build(mode, shift, focus))}
         onExit={onExit}
         onStart={() => {
           if (!built?.items.length) return
@@ -229,7 +253,11 @@ function StartView({
                 {shift !== 0 && mode === 'dict' && <span className="text-[13px] font-normal text-muted-foreground"> (이번 판만)</span>}
               </span>
               <span className="text-[14px] text-muted-foreground">{MODE_HOW[mode]}</span>
-              {fixFocus && <span className="text-[14px]">이번 판은 {GP_NAME[fixFocus]} 문제가 많아요.</span>}
+              {mode === 'fix' && built.focus ? (
+                <span className="text-[14px]">{GP_NAME[built.focus]} 문제만 모아서 낼게요.</span>
+              ) : (
+                fixFocus && <span className="text-[14px]">이번 판은 {GP_NAME[fixFocus]} 문제가 많아요.</span>
+              )}
               {!built.fastShort && (
                 <span className="text-[14px] text-muted-foreground">
                   {built.items.length}문항 · 약 {practiceMinutes(st!, mode)}분
@@ -554,7 +582,7 @@ const answerText = (item: RoundItem) => joinToks(item.ans, !item.colloc) + (item
 
 /* ---------------- 끝 화면 ---------------- */
 
-function EndView({ done, startLv, mode, startBand, end, onAgain, onExit }: { done: Done[]; startLv: number; mode?: Mode; startBand?: number; end: ComposeState; onAgain: () => void; onExit: () => void }) {
+function EndView({ done, startLv, mode, startBand, end, onAgain, onExit, onFocusFix }: { done: Done[]; startLv: number; mode?: Mode; startBand?: number; end: ComposeState; onAgain: () => void; onExit: () => void; onFocusFix: (gp: GP) => void }) {
   const first = done.filter((d) => d.item.kind !== 'again')
   // 빠르게 다시는 시간 한도 안에 맞힌 것만 센다
   const right = first.filter((d) => (d.res === 'ok' || d.res === 'soft' || d.res === 'self') && !(mode === 'fast' && d.over)).length
@@ -607,6 +635,12 @@ function EndView({ done, startLv, mode, startBand, end, onAgain, onExit }: { don
         )}
       </div>
       <div className="action-bar flex flex-col gap-2">
+        {/* 만들기 판에서 가장 많이 틀린 지점이 고치기로 낼 수 있는 지점이면, 그 지점만 모아 고치기로 이어 간다 */}
+        {!mode && top && fixable(top.gp) && (
+          <Button size="lg" variant="outline" onClick={() => onFocusFix(top.gp)}>
+            {GP_NAME[top.gp]}만 모아 고치기
+          </Button>
+        )}
         <Button size="lg" onClick={onAgain}>
           한 판 더
         </Button>

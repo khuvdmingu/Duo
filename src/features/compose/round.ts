@@ -363,7 +363,7 @@ export async function buildComposeRound(shift: -1 | 0 | 1 = 0, now = Date.now())
  * 연습 꼴 한 판 (12/12): 듣고 쓰기 · 틀린 곳 고치기. shift = 듣고 쓰기의 「짧게 / 길게」 (그 판에만).
  * 문항 고르기는 practice.ts 의 순수 함수 — 여기서는 재료만 모아 넘긴다.
  */
-export async function buildPracticeRound(mode: Mode, shift: -1 | 0 | 1 = 0, now = Date.now()): Promise<BuildResult> {
+export async function buildPracticeRound(mode: Mode, shift: -1 | 0 | 1 = 0, now = Date.now(), focus?: GP): Promise<BuildResult> {
   const p = await loadPool(now)
   const band = mode === 'fast' ? fastBand(p.state) : dictBand(p.state, mode === 'dict' ? shift : 0)
   const lv = (mode === 'dict' ? 5 : mode === 'fast' ? 2 : 3) as Lv
@@ -379,8 +379,9 @@ export async function buildPracticeRound(mode: Mode, shift: -1 | 0 | 1 = 0, now 
     const fast = selectFast({ log: await getKV<ComposeLogRow[]>(LOG_KEY, []), cands: inp.cands, lex: p.lex, band, now, rng: Math.random })
     return { items: fast.items, lv, mode, band, state: p.state, lex: p.lex, ...(fast.items.length ? {} : { fastShort: { have: fast.have, need: T.FAST_MIN } }) }
   }
-  const items = mode === 'dict' ? selectDict({ ...inp, need: sampleNeed(p.state.px?.dict?.gp ?? {}, now) }, band) : selectFix({ ...inp, need: sampleNeed(p.state.gp, now) })
-  return { items, lv, mode, band, state: p.state, lex: p.lex }
+  const items = mode === 'dict' ? selectDict({ ...inp, need: sampleNeed(p.state.px?.dict?.gp ?? {}, now) }, band) : selectFix({ ...inp, need: sampleNeed(p.state.gp, now) }, focus)
+  // focus = 고치기를 한 지점에 모아 냈음 (시작 창 한 줄)
+  return { items, lv, mode, band, state: p.state, lex: p.lex, ...(mode === 'fix' && focus ? { focus } : {}) }
 }
 
 export interface AnswerInput {
@@ -411,11 +412,15 @@ export function recordAnswer(a: AnswerInput, now = Date.now()): Promise<ComposeS
     const { item } = a
     // 연습 꼴: 단 · 상자 · 최근 문장(seen)은 그대로 두고 따로 둔 칸에만 쓴다
     if (item.mode) {
-      st = recordPractice(st, item, item.mode, { res: a.res, diffs: a.diffs, ms: a.ms, hint: a.hint, over: a.over }, now, today)
-      await setKV(STATE_KEY, st)
+      // 그 판 끝에 한 번 더 낸 문항(again)은 기록 줄만 남기고 셈에는 안 넣는다 (만들기와 같음)
+      if (item.kind !== 'again') {
+        st = recordPractice(st, item, item.mode, { res: a.res, diffs: a.diffs, ms: a.ms, hint: a.hint, over: a.over }, now, today)
+        await setKV(STATE_KEY, st)
+      }
       const row: ComposeLogRow = { at: now, d: today, key: item.key, lv: item.lv, res: a.res, ms: Math.round(a.ms), stake: item.stake, m: item.mode }
       if (a.diffs.length) row.diffs = a.diffs.map((d): [GP, string] | [GP, string, 0] => (d.hard ? [d.gp, d.sub] : [d.gp, d.sub, 0]))
       if (a.hint) row.hint = true
+      if (item.kind === 'again') row.retry = true
       if (a.typed && a.res !== 'ok') row.typed = a.typed
       if (a.plays) row.plays = a.plays
       if (a.over) row.over = true

@@ -211,6 +211,20 @@ describe('연습 꼴 한 판', () => {
     expect(low).toBeLessThan(T.FIX_SAME_GP_MAX)
   })
 
+  it('한 지점만 모아 고치기: 그 지점을 다섯까지, 나머지는 다른 지점', () => {
+    for (const gp of ['art', 'agr'] as GP[]) {
+      const items = selectFix(input(), gp)
+      expect(items.length).toBe(T.FIX_SIZE)
+      const n = items.filter((x) => x.fix!.gp === gp).length
+      expect(n).toBeGreaterThanOrEqual(4)
+      expect(n).toBeLessThanOrEqual(T.FIX_FOCUS_N)
+      // a ↔ an 은 한 판에 하나만
+      expect(items.filter((x) => x.fix!.sub === 'aan').length).toBeLessThanOrEqual(1)
+    }
+    // 고치기로 낼 수 없는 지점(어순 등)은 보통 판과 같다
+    expect(selectFix(input(), 'order').length).toBe(T.FIX_SIZE)
+  })
+
   it('듣고 쓰기: 6문항, 그 띠 길이, 받아쓴 정답은 ok', () => {
     for (const band of [0, 1, 2]) {
       const items = selectDict(input(), band)
