@@ -17,6 +17,7 @@ import { db } from '@/db/db'
 import { shuffle } from '@/lib/utils'
 import { misspellings, pickMisspellings } from '@/srs/misspell'
 import { cn } from '@/lib/utils'
+import { hype } from '@/fun/hype'
 
 export interface CardResult {
   grade: Grade
@@ -139,7 +140,12 @@ export function MeaningCard({ word, rate, mode, onDone, exampleIndex = 0, sense,
     if (autoSpeakOn()) void speaker.speak(word.lemma, rate)
   }, [word.id]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  const reveal = () => revealedMs === null && setRevealedMs(performance.now() - start.current)
+  const reveal = () => {
+    if (revealedMs !== null) return
+    setRevealedMs(performance.now() - start.current)
+    // 도파민 모드 「주접 채팅」: 뒤집을 때 가끔 「두근두근」 (꺼져 있으면 아무 일 없음)
+    hype({ t: 'reveal', w: word.lemma })
+  }
   const grade = (a: SelfAnswer) => {
     const ms = revealedMs ?? 0
     onDone({ grade: gradeSelf(a, ms, strict), correct: a !== 'again', ms })
