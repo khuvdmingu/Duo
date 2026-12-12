@@ -37,6 +37,7 @@ import { fitWord } from '@/lib/fitWord'
 import { labOn } from '@/fun/lab'
 import { hype } from '@/fun/hype'
 import { HypeChat } from '@/fun/HypeChat'
+import { MemePop } from '@/fun/MemePop'
 import { pictureCue } from '@/srs/picture'
 import { QUIZ_MODES, heldBy, quizModeOf, saveQuizMode } from '@/srs/quizMode'
 import { headsetOn } from '@/native/audioPack'
@@ -260,6 +261,7 @@ export function Study({ onExit, onDecisions, onMistakes, newCount, quick }: { on
     !stage && !feedback && current?.kind === 'review' && labOn('bet') && lockedId !== current.card.id && 'bet',
     !stage && !feedback && !!current && labOn('progress') && stats.current.cards + stats.current.intros >= 1 && 'progress',
     !stage && !feedback && !!current && labOn('hype') && stats.current.cards + stats.current.intros >= 1 && 'hype',
+    !stage && !feedback && !!current && labOn('meme') && stats.current.cards + stats.current.intros >= 2 && 'meme',
   ])
   /** 이번 바퀴에서 「외울게요」 한 단어의 뜻 카드 (바퀴가 끝나면 섞어서 낸다) */
   const pendingRecall = useRef<ReviewItem[]>([])
@@ -610,6 +612,7 @@ export function Study({ onExit, onDecisions, onMistakes, newCount, quick }: { on
     return (
       <>
         {labOn('hype') && <HypeChat outro={{ t: 'done' }} />}
+        {labOn('meme') && <MemePop outro={{ t: 'done' }} />}
         <Done s={done} onExit={onExit} onDecisions={onDecisions} onMistakes={onMistakes} />
       </>
     )
@@ -656,6 +659,7 @@ export function Study({ onExit, onDecisions, onMistakes, newCount, quick }: { on
     <div data-hype-root className="flex min-h-full flex-col">
       {!stage && <StudyBuddy pos={buddyPos} show={buddyShow} react={buddy} />}
       {labOn('hype') && <HypeChat />}
+      {labOn('meme') && <MemePop />}
       <TopBar
         onBack={() => exitRef.current()}
         title={current?.kind === 'review' ? (current.recall ? '떠올리기' : `${SKILL_LABEL[current.card.skill]} 카드`) : current?.kind === 'intro' ? '새 단어 훑기' : ''}

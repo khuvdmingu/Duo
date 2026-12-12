@@ -48,8 +48,17 @@ export function onHype(f: (s: HypeShow) => void) {
   return () => void subs.delete(f)
 }
 
-/** 학습 화면 곳곳에서 부른다. 채팅이 안 떠 있으면(도파민 모드 꺼짐) 아무것도 안 한다 */
+const evSubs = new Set<(ev: HypeEv) => void>()
+
+/** 일 자체를 듣는다 (밈 짤 모드 MemePop, 12/13) — 채팅이 꺼져 있어도 온다 */
+export function onHypeEvent(f: (ev: HypeEv) => void) {
+  evSubs.add(f)
+  return () => void evSubs.delete(f)
+}
+
+/** 학습 화면 곳곳에서 부른다. 채팅·밈 짤이 안 떠 있으면(도파민 모드 꺼짐) 아무것도 안 한다 */
 export function hype(ev: HypeEv) {
+  evSubs.forEach((f) => f(ev))
   if (!subs.size) return
   const show = plan(ev)
   if (!show) return
