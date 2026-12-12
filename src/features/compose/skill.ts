@@ -1,6 +1,6 @@
 import type { Res } from './grade'
 import type { Diff } from './grade'
-import type { Lv, Need, Rng } from './items'
+import type { Lv, Mode, Need, Rng } from './items'
 import { GPS, type GP } from './tokens'
 import * as T from './tuning'
 
@@ -54,6 +54,26 @@ export interface ComposeState {
   /** 푼 문항 수 · 푼 판 수 (통계) */
   items?: number
   rounds?: number
+  /** 연습 꼴(듣고 쓰기 · 고치기) 기록 (12/12) — 단 · 상자 · 하루 판 수와 따로 */
+  px?: Partial<Record<Mode, PracticeRec>>
+  /** 연습 꼴에서 최근 낸 문장 키 120개 (만들기 판도 이 문장은 건너뛴다) */
+  pseen?: string[]
+}
+
+/** 연습 꼴 하나의 기록 */
+export interface PracticeRec {
+  /** 듣고 쓰기: 문장 길이 띠 (tuning.DICT_BANDS 의 번호). 고치기는 0 */
+  band: number
+  /** 최근 결과 6개 (1 · 0.5 · 0) */
+  recent: number[]
+  /** 최근 걸린 시간 40개 (ms) */
+  pace: number[]
+  /** 푼 문항 수 · 판 수 · 마지막으로 한 날 */
+  n: number
+  rounds: number
+  d?: string
+  /** 듣고 쓰기: 지점별 놓친 비율 (만들기의 약점 모델과 따로 — 듣기와 쓰기는 다른 힘이라) */
+  gp?: Partial<Record<GP, GpRec>>
 }
 
 export const freshState = (): ComposeState => ({ v: 1, lv: T.START_LV as Lv, l5: false, gp: {}, recent: {}, pace: {}, box: {}, seen: [] })

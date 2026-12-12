@@ -1,0 +1,241 @@
+import { describe, expect, it } from 'vitest'
+import { appWordsForTest } from './testdata'
+import { buildLexicon, joinToks, tokenize, type GP } from './tokens'
+import { ZERO, type Need, type Src } from './items'
+import { gradeFix, gradeWrite } from './grade'
+import { applyFix, dictBand, finishPractice, fixErrors, freshPractice, makeFixItem, practiceMinutes, recordPractice, selectDict, selectFix, type PracticeInput } from './practice'
+import { candidatesOf } from './round'
+import { freshState } from './skill'
+import { composeSummary } from './stats'
+import { SUB_KEYS } from './labels'
+import * as T from './tuning'
+
+/*
+ * 연습 꼴 둘 (12/12, docs/handoff/sentence-plus.md): 듣고 쓰기 · 틀린 곳 고치기.
+ */
+const words = appWordsForTest()
+const lex = buildLexicon(words)
+const NOW = new Date('2026-12-12T09:00:00').getTime()
+const seeded = (seed = 7) => {
+  let x = seed
+  return () => {
+    x = (x * 1103515245 + 12345) & 0x7fffffff
+    return x / 0x7fffffff
+  }
+}
+const src = (en: string, wordId = 'x'): Src => ({ key: en, wordId, en, ko: '뜻' })
+const shownOf = (en: string, need: Need = {}, rng = seeded()) => {
+  const it = makeFixItem(src(en), lex, need, rng)
+  return it ? { it, text: joinToks(it.fix!.shown) } : null
+}
+/** 그 지점만 고르게 */
+const only = (gp: string): Need => ({ art: 0, prep: 0, num: 0, agr: 0, tense: 0, form: 0, [gp]: 1 })
+
+describe('틀린 곳 고치기 — 문항 만들기', () => {
+  it('둘 다 말이 되는 바꿈은 문항으로 안 만든다', () => {
+    const errs = (en: string) => {
+      const ans = tokenize(en, lex)
+      return fixErrors(ans, lex).map((e) => joinToks(applyFix(ans, e)))
+    }
+    // the 를 끼우거나 the ↔ a 를 바꾸는 무른 차이는 없다
+    expect(errs('[Students] like the new teacher.').some((s) => /^The students/.test(s))).toBe(false)
+    expect(errs('She opened the [window].').some((s) => /a window/.test(s))).toBe(false)
+    // 앞에 many · 숫자가 없으면 복수 → 단수는 안 만든다 (한국어 뜻으로는 못 가른다)
+    expect(errs('I like the [books] on that shelf.').some((s) => /the book on/.test(s))).toBe(false)
+    expect(errs('She bought three [books] yesterday.').some((s) => /three book /.test(s))).toBe(true)
+    // on time / in time 은 둘 다 된다
+    expect(errs('The train arrived on [time] today.').some((s) => /(in|at) time/.test(s))).toBe(false)
+  })
+
+  it('관사 빼기: a/an 은 늘, the 는 the 만 되는 자리에서만', () => {
+    const a = shownOf('She bought a new [car] last week.', only('art'))!
+    expect(['She bought new car last week', 'She bought an new car last week']).toContain(a.text)
+    const ans = tokenize('He lives in the same [building] as me.', lex)
+    const dels = fixErrors(ans, lex).filter((e) => e.kind === 'del').map((e) => joinToks(applyFix(ans, e)))
+    expect(dels).toEqual(['He lives in same building as me'])
+    const none = tokenize('He closed the [door] quietly.', lex)
+    expect(fixErrors(none, lex).filter((e) => e.kind === 'del')).toEqual([])
+  })
+
+  it('빠진 관사는 그 뒤 낱말(꾸미는 말이 끼면 명사까지)을 누르면 맞다', () => {
+    let hit: number[] | undefined
+    for (let s = 1; s < 40 && !hit; s++) {
+      const x = makeFixItem(src('She bought a new [car] last week.'), lex, only('art'), seeded(s))
+      if (x?.fix!.gap !== undefined) hit = x.fix!.hit
+    }
+    // shown = She bought new car last week → new(2), car(3)
+    expect(hit).toEqual([2, 3])
+  })
+
+  it('문항의 갈래는 채점기가 본 갈래와 같고, 설명 글이 있다', () => {
+    const all = words.flatMap((w) => w.examples.filter((e) => e.ko && /\[[^\]]+\]/.test(e.en)).map((e) => ({ w, en: e.en, ko: e.ko! }))).filter((_, i) => i % 40 === 0)
+    const rng = seeded(3)
+    const seen = new Set<string>()
+    let made = 0
+    for (const s of all) {
+      const it = makeFixItem({ key: s.en, wordId: s.w.id, en: s.en, ko: s.ko }, lex, {}, rng)
+      if (!it) continue
+      made++
+      const f = it.fix!
+      seen.add(`${f.gp}.${f.sub}`)
+      expect(SUB_KEYS).toContain(`${f.gp}.${f.sub}`)
+      expect(f.hit.every((k) => k >= 0 && k < f.shown.length)).toBe(true)
+      expect(f.shown.length).toBe(it.ans.length + (f.right === ZERO ? 1 : f.wrong === ZERO ? -1 : 0))
+      // 바른 답 → ok, 보여 준 틀린 말 그대로 → miss
+      expect(gradeFix(it, true, f.how === 'pick' ? (f.right === ZERO ? ZERO : it.ans[f.at].k) : f.right, lex).res).toBe('ok')
+      expect(gradeFix(it, false, f.how === 'pick' ? (f.right === ZERO ? ZERO : it.ans[f.at].k) : f.right, lex).res).toBe('near')
+      if (f.how === 'type') expect(gradeFix(it, true, f.wrong, lex).res).toBe('miss')
+      else {
+        expect(f.options).toContain(f.right === ZERO ? ZERO : it.ans[f.at].k)
+        expect(f.options).not.toContain(f.wrong)
+      }
+    }
+    expect(made / all.length).toBeGreaterThan(0.5)
+    // 관사 · 전치사 · 수 · 시제가 다 나온다
+    for (const k of ['art.drop', 'prep.swap', 'agr.agr', 'tense.form']) expect(seen).toContain(k)
+  })
+
+  it('채점: 못 짚고 고치면 near, 관사 자리에 the 를 고르면 soft, 틀리게 고치면 miss', () => {
+    let it0 = null
+    for (let s = 1; s < 60 && !it0; s++) {
+      const x = makeFixItem(src('She bought a new [car] last week.'), lex, only('art'), seeded(s))
+      if (x?.fix!.gap !== undefined) it0 = x
+    }
+    const it1 = it0!
+    expect(it1.fix!.options).toEqual(['a', 'an', 'the'])
+    expect(gradeFix(it1, true, 'a', lex)).toEqual({ res: 'ok', diffs: [] })
+    expect(gradeFix(it1, true, 'the', lex).res).toBe('soft')
+    expect(gradeFix(it1, false, 'a', lex).res).toBe('near')
+    expect(gradeFix(it1, false, 'a', lex).diffs[0]).toMatchObject({ gp: 'art', sub: 'drop', hard: true })
+    expect(gradeFix(it1, true, 'an', lex)).toMatchObject({ res: 'miss', diffs: [{ gp: 'art', sub: 'aan' }] })
+  })
+})
+
+/* ---------------- 한 판 고르기 ---------------- */
+
+const pool = words.filter((w) => (w.level === 'B1' || w.level === 'B2') && w.examples.some((e) => e.ko)).slice(0, 80)
+const learnedIds = new Set(pool.map((w) => w.id))
+const cands = pool.flatMap((w) => candidatesOf(w, lex, learnedIds, () => 1, false))
+const input = (over: Partial<PracticeInput> = {}): PracticeInput => ({ cands, fit: () => 0.5, lex, state: freshState(), need: {}, goalLevels: ['B2'], rng: seeded(11), ...over })
+
+describe('연습 꼴 한 판', () => {
+  it('고치기: 8문항, 단어마다 하나, 같은 지점은 셋까지, 붙지 않게', () => {
+    const items = selectFix(input())
+    expect(items.length).toBe(T.FIX_SIZE)
+    expect(new Set(items.map((x) => x.wordId)).size).toBe(items.length)
+    const per = new Map<string, number>()
+    for (const x of items) per.set(x.fix!.gp, (per.get(x.fix!.gp) ?? 0) + 1)
+    expect(Math.max(...per.values())).toBeLessThanOrEqual(T.FIX_SAME_GP_MAX)
+    expect(items.every((x) => x.mode === 'fix' && x.kind === 'new' && x.stake.length === 1)).toBe(true)
+  })
+
+  it('고치기: 약점이 큰 지점을 더 많이 낸다', () => {
+    const count = (need: Need) => selectFix(input({ need })).filter((x) => x.fix!.gp === 'art').length
+    expect(count({ art: 0.9, prep: 0.1, num: 0.1, agr: 0.1, tense: 0.1, form: 0.1 })).toBe(T.FIX_SAME_GP_MAX)
+    expect(count({ art: 0.02, prep: 0.9, num: 0.9, agr: 0.9, tense: 0.9, form: 0.9 })).toBeLessThan(T.FIX_SAME_GP_MAX)
+  })
+
+  it('듣고 쓰기: 6문항, 그 띠 길이, 받아쓴 정답은 ok', () => {
+    for (const band of [0, 1, 2]) {
+      const items = selectDict(input(), band)
+      expect(items.length).toBe(T.DICT_SIZE)
+      const [lo, hi] = T.DICT_BANDS[band]
+      for (const x of items) {
+        expect(x.ans.length).toBeGreaterThanOrEqual(lo - 2)
+        expect(x.ans.length).toBeLessThanOrEqual(hi + 2)
+        expect(x.mode).toBe('dict')
+        expect(x.band).toBe(band)
+        expect(gradeWrite(x, x.en, lex, x.raw ?? x.en).res).toBe('ok')
+      }
+    }
+  })
+
+  it('최근 낸 문장(만들기 · 연습 꼴)은 다시 안 낸다', () => {
+    const first = selectFix(input())
+    const st = { ...freshState(), seen: [first[0].key], pseen: first.slice(1).map((x) => x.key) }
+    const again = selectFix(input({ state: st }))
+    for (const x of again) expect(first.map((y) => y.key)).not.toContain(x.key)
+  })
+})
+
+/* ---------------- 기록 ---------------- */
+
+describe('연습 꼴 기록', () => {
+  const item: { key: string; stake: GP[]; band: number } = { key: 'k1', stake: ['art', 'word'], band: T.DICT_START_BAND }
+  const ok = { res: 'ok' as const, diffs: [], ms: 20_000 }
+
+  it('단 · 상자 · 하루 판 수 · 최근 문장(seen)은 그대로', () => {
+    const s0 = freshState()
+    const s1 = finishPractice(recordPractice(s0, { ...item, stake: ['art'] }, 'fix', { res: 'miss', diffs: [{ gp: 'art', hard: true }], ms: 9000 }, NOW, '2026-12-12'), 'fix', '2026-12-12')
+    expect(s1.lv).toBe(s0.lv)
+    expect(s1.box).toEqual({})
+    expect(s1.seen).toEqual([])
+    expect(s1.day).toBeUndefined()
+    expect(s1.rounds).toBeUndefined()
+    expect(s1.recent).toEqual({})
+    expect(s1.pseen).toEqual(['k1'])
+    expect(s1.px!.fix).toMatchObject({ n: 1, rounds: 1, d: '2026-12-12', recent: [0], pace: [9000] })
+  })
+
+  it('고치기는 만들기 약점 모델에 절반 무게로, 듣고 쓰기는 따로 둔 칸에만', () => {
+    const f = recordPractice(freshState(), { ...item, stake: ['art'] }, 'fix', { res: 'miss', diffs: [{ gp: 'art', hard: true }], ms: 9000 }, NOW, '2026-12-12')
+    expect(f.gp.art).toMatchObject({ err: T.FIX_WEIGHT, ok: 0 })
+    const d = recordPractice(freshState(), { ...item, stake: ['art', 'word'] }, 'dict', { res: 'near', diffs: [{ gp: 'art', hard: true }], ms: 9000 }, NOW, '2026-12-12')
+    expect(d.gp).toEqual({})
+    expect(d.px!.dict!.gp!.art).toMatchObject({ err: 1, ok: 0 })
+    expect(d.px!.dict!.gp!.word).toMatchObject({ err: 0, ok: 1 })
+  })
+
+  it('힌트 · self 는 결과와 약점 셈에서 뺀다 (걸린 시간은 self 만 넣는다)', () => {
+    const h = recordPractice(freshState(), { ...item, stake: ['art'] }, 'fix', { res: 'miss', diffs: [{ gp: 'art', hard: true }], ms: 9000, hint: true }, NOW, '2026-12-12')
+    expect(h.gp).toEqual({})
+    expect(h.px!.fix).toMatchObject({ n: 1, recent: [], pace: [] })
+    const s = recordPractice(freshState(), { ...item, stake: ['art'] }, 'fix', { res: 'self', diffs: [{ gp: 'art', hard: true }], ms: 9000 }, NOW, '2026-12-12')
+    expect(s.gp).toEqual({})
+    expect(s.px!.fix).toMatchObject({ recent: [], pace: [9000] })
+  })
+
+  it('듣고 쓰기 띠: 6개를 잘 맞히면 한 띠 길게, 4개를 못 맞히면 한 띠 짧게', () => {
+    let st = freshState()
+    for (let i = 0; i < T.DICT_UP_N; i++) st = recordPractice(st, { ...item, key: `u${i}` }, 'dict', ok, NOW, '2026-12-12')
+    expect(st.px!.dict!.band).toBe(T.DICT_START_BAND + 1)
+    expect(st.px!.dict!.recent).toEqual([])
+    expect(dictBand(st)).toBe(T.DICT_START_BAND + 1)
+    expect(dictBand(st, -1)).toBe(T.DICT_START_BAND)
+    for (let i = 0; i < T.DICT_DOWN_N; i++) st = recordPractice(st, { ...item, key: `d${i}`, band: T.DICT_START_BAND + 1 }, 'dict', { res: 'miss', diffs: [], ms: 30_000 }, NOW, '2026-12-12')
+    expect(st.px!.dict!.band).toBe(T.DICT_START_BAND)
+  })
+
+  it('「짧게 · 길게」로 푼 판(띠가 다름)은 띠를 안 움직인다', () => {
+    let st = freshState()
+    for (let i = 0; i < T.DICT_UP_N + 2; i++) st = recordPractice(st, { ...item, key: `s${i}`, band: T.DICT_START_BAND - 1 }, 'dict', ok, NOW, '2026-12-12')
+    expect(st.px!.dict!.band).toBe(T.DICT_START_BAND)
+  })
+
+  it('걸릴 시간 어림: 기록이 없으면 어림 값, 있으면 내 가운데값', () => {
+    expect(practiceMinutes(freshState(), 'dict')).toBe(Math.round((T.PRACTICE_GUESS_SEC.dict * T.DICT_SIZE) / 60))
+    const st = { ...freshState(), px: { fix: { ...freshPractice('fix'), pace: [10_000, 12_000, 14_000] } } }
+    expect(practiceMinutes(st, 'fix')).toBe(Math.round((12 * T.FIX_SIZE) / 60))
+  })
+})
+
+describe('통계', () => {
+  it('연습 꼴 줄은 만들기 통계에서 빼고 따로 센다', () => {
+    const row = (over: object) => ({ at: NOW, d: '2026-12-12', key: 'k', lv: 2, res: 'ok' as const, ms: 8000, stake: ['art' as const], ...over })
+    const log = [
+      row({}),
+      row({ m: 'fix', lv: 3, res: 'miss', diffs: [['art', 'drop']] }),
+      row({ m: 'fix', lv: 3 }),
+      row({ m: 'dict', lv: 5, res: 'near', diffs: [['num', 'pl']], ms: 30_000 }),
+      row({ m: 'dict', lv: 5, hint: true }),
+    ]
+    const sum = composeSummary({ ...freshState(), items: 1 }, log, '2026-12-12')
+    expect(sum.gps.find((g) => g.gp === 'art')!.now).toEqual({ n: 1, ok: 1 })
+    expect(sum.top).toEqual([])
+    expect(sum.pace).toEqual([{ lv: 2, sec: 8, n: 1 }])
+    expect(sum.modes).toEqual([
+      { m: 'dict', n: 2, counted: 1, ok: 0, top: { gp: 'num', sub: 'pl', n: 1 }, sec: 30 },
+      { m: 'fix', n: 2, counted: 2, ok: 1, top: { gp: 'art', sub: 'drop', n: 1 }, sec: 8 },
+    ])
+  })
+})

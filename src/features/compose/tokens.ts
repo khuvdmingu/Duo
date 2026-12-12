@@ -102,6 +102,11 @@ export interface Lexicon {
   pos: Map<string, string[]>
   /** 예문 가운데에서 소문자로 쓰인 낱말 (첫 낱말이 이름인지 가르는 데 쓴다) */
   lower: Set<string>
+  /**
+   * 연어에 나온 「낱말|전치사」 · 「전치사|낱말」 짝 (12/12, 틀린 곳 고치기):
+   * 이 짝에 든 전치사만 바꿔서 틀린 문장을 만든다 (in/at 처럼 둘 다 되는 자리를 틀렸다고 하지 않게)
+   */
+  prepPairs: Set<string>
 }
 
 export function buildLexicon(words: Word[]): Lexicon {
@@ -117,7 +122,17 @@ export function buildLexicon(words: Word[]): Lexicon {
   for (const w of words)
     for (const e of [...w.examples, ...(w.collocations ?? [])])
       for (const p of e.en.replace(/[[\]]/g, '').split(/\s+/).slice(1)) if (/^[a-z]/.test(p)) lower.add(keyOf(p))
-  return { forms: buildFormIndex(words), kinds, syn, pos, lower }
+  const prepPairs = new Set<string>()
+  for (const w of words)
+    for (const c of w.collocations ?? []) {
+      const ks = c.en.replace(/[[\]]/g, '').split(/\s+/).map(keyOf).filter(Boolean)
+      for (let i = 0; i + 1 < ks.length; i++) {
+        const [x, y] = [ks[i], ks[i + 1]]
+        if (PREPS.has(y) && !closedCls(x)) prepPairs.add(`${x}|${y}`)
+        if (PREPS.has(x) && !closedCls(y)) prepPairs.add(`${x}|${y}`)
+      }
+    }
+  return { forms: buildFormIndex(words), kinds, syn, pos, lower, prepPairs }
 }
 
 /** 그 단어의 이 종류 꼴 (없으면 undefined). kind 가 undefined 면 표제어 */

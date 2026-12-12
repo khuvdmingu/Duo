@@ -11,6 +11,8 @@ import * as T from './tuning'
  */
 
 export type Lv = 0 | 1 | 2 | 3 | 4 | 5
+/** 연습 꼴 (12/12): 듣고 쓰기 · 틀린 곳 고치기. 없으면 보통 문장 만들기 */
+export type Mode = 'dict' | 'fix'
 export type Rng = () => number
 export type Need = Partial<Record<GP, number>>
 
@@ -73,6 +75,31 @@ export interface Item {
   alts: number[][]
   /** L5: 대괄호를 둔 원문 (직접 쓰기 채점이 줄임말을 풀어 다시 자를 때 목표 단어 자리를 안다) */
   raw?: string
+  /** 틀린 곳 고치기 문항 (12/12, practice.ts) */
+  fix?: FixSpec
+}
+
+/** 틀린 곳 고치기: 정답 문장에서 한 군데만 틀리게 바꾼 문장과 고치는 법 */
+export interface FixSpec {
+  /** 보여 주는 틀린 문장 */
+  shown: Tok[]
+  /** 눌러야 맞는 자리 (shown 기준, 둘일 수 있다: 빠진 관사 뒤의 꾸미는 말과 명사) */
+  hit: number[]
+  /** 틀린 낱말 자리 (shown 기준) — 낱말이 빠진 문항이면 없음 */
+  bad?: number
+  /** 낱말이 빠진 자리 (shown 의 이 토큰 앞) */
+  gap?: number
+  /** 틀린 갈래 (labels.ts 의 키) */
+  gp: GP
+  sub: string
+  /** 정답 문장에서 그 자리 (끼운 말이면 그 말이 들어간 자리) */
+  at: number
+  /** 틀리게 보여 준 말 · 바른 말 (없음은 ∅) */
+  wrong: string
+  right: string
+  /** 고치는 법: 보기에서 고르기 · 바른 꼴 쓰기 */
+  how: 'pick' | 'type'
+  options?: string[]
 }
 
 export const ZERO = '∅'

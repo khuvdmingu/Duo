@@ -11,20 +11,29 @@ import { cn } from '@/lib/utils'
 import { speaker } from '@/speech/tts'
 import { dayKey } from '@/srs/streak'
 import { endPunct, joinToks, type GP, type Lexicon } from './tokens'
-import { shuffle, type Lv } from './items'
+import { shuffle, type Lv, type Mode } from './items'
 import { gradeChips, type Diff, type Graded, type Res } from './grade'
-import { GP_NAME, LV_HOW, LV_NAME, subExplain, subName } from './labels'
-import { buildComposeRound, canWrite, composeMinutes, finishComposeRound, patchComposeState, recordAnswer, type BuildResult, type RoundItem } from './round'
+import { GP_NAME, LV_HOW, LV_NAME, MODE_HOW, MODE_INTRO, MODE_NAME, subExplain, subName } from './labels'
+import { buildComposeRound, buildPracticeRound, canWrite, composeMinutes, finishComposeRound, finishPracticeRound, patchComposeState, recordAnswer, type BuildResult, type RoundItem } from './round'
+import { practiceMinutes } from './practice'
 import { scoreOf, type ComposeState } from './skill'
 import { SlotPlay } from './SlotPlay'
 import { WritePlay } from './WritePlay'
+import { DictPlay } from './DictPlay'
+import { FixPlay } from './FixPlay'
 import * as T from './tuning'
 
 /*
  * 문장 만들기 (12/11, 문서 10장): 시작 창 → 문항(조각 놓기 L0~L3 · 빈칸 여럿 L4) → 채점 → 끝 화면.
  * 답은 문항마다 KV(composeState · composeLog)에 바로 남는다. 카드·복습 일정은 건드리지 않는다.
  * 화면 글은 해요체, 문장은 왼쪽 정렬.
+ * 12/12: 시작 창에서 연습 꼴을 고른다 — 만들기 · 듣고 쓰기 · 고치기 (docs/handoff/sentence-plus.md).
+ * 듣고 쓰기 · 고치기는 단(L0~L5) · 틀린 문장 상자 · 하루 판 수와 따로 돈다.
  */
+
+/** 시작 창에서 고르는 연습: make = 보통 문장 만들기 */
+type Pick3 = 'make' | Mode
+const titleOf = (m: Mode | undefined) => (m ? MODE_NAME[m] : '문장 만들기')
 
 export interface Answered {
   res: Res | 'self'
@@ -32,6 +41,8 @@ export interface Answered {
   ms: number
   hint?: boolean
   typed?: string
+  /** 듣고 쓰기: 들은 횟수 */
+  plays?: number
 }
 
 interface Done extends Answered {
@@ -39,6 +50,7 @@ interface Done extends Answered {
 }
 
 export function ComposeScreen({ onExit }: { onExit: () => void }) {
+  const [mode, setMode] = useState<Pick3>('make')
   const [shift, setShift] = useState<-1 | 0 | 1>(0)
   const [built, setBuilt] = useState<BuildResult | null>(null)
   const [phase, setPhase] = useState<'start' | 'play' | 'end'>('start')
@@ -48,11 +60,11 @@ export function ComposeScreen({ onExit }: { onExit: () => void }) {
   const [endState, setEndState] = useState<ComposeState | null>(null)
   const [ask, setAsk] = useState(false)
 
-  const build = (s: -1 | 0 | 1) => {
+  const build = (m: Pick3, s: -1 | 0 | 1) => {
     setBuilt(null)
-    void buildComposeRound(s).then(setBuilt)
+    void (m === 'make' ? buildComposeRound(s) : buildPracticeRound(m, s)).then(setBuilt)
   }
-  useEffect(() => build(shift), [shift])
+  useEffect(() => build(mode, shift), [mode, shift])
   useEffect(() => () => speaker.stop(), [])
 
   const startLv = built?.state.lv ?? 2
@@ -61,7 +73,8 @@ export function ComposeScreen({ onExit }: { onExit: () => void }) {
 
   const finish = async (all: Done[]) => {
     const scores = all.filter((d) => d.item.kind !== 'again' && !d.hint && d.res !== 'self').map((d) => scoreOf(d.res))
-    setEndState(await finishComposeRound(scores, !!built?.state.justUp))
+    // 연습 꼴은 판 수만 올린다 (하루 판 수 · 단 오르내리기와 상관없다)
+    setEndState(built?.mode ? await finishPracticeRound(built.mode) : await finishComposeRound(scores, !!built?.state.justUp))
     setPhase('end')
   }
 
@@ -72,7 +85,7 @@ export function ComposeScreen({ onExit }: { onExit: () => void }) {
     setDone(all)
     let q = queue
     // 틀린 새 문장은 그 판 끝에 한 번 더 (채점은 하되 약점 셈에는 안 넣음, 문서 7.4)
-    if ((a.res === 'near' || a.res === 'miss') && item.kind !== 'again') {
+    if ((a.res === 'near' || a.res === 'miss') && item.kind !== 'again' && !item.mode) {
       q = [...queue, { ...item, kind: 'again', chips: shuffle(item.chips) }]
       setQueue(q)
     }
@@ -80,7 +93,7 @@ export function ComposeScreen({ onExit }: { onExit: () => void }) {
     else setI(i + 1)
   }
 
-  if (phase === 'end' && endState) return <EndView done={done} startLv={startLv} end={endState} onAgain={() => restart()} onExit={onExit} />
+  if (phase === 'end' && endState) return <EndView done={done} startLv={startLv} mode={built?.mode} startBand={built?.band} end={endState} onAgain={() => restart()} onExit={onExit} />
 
   function restart() {
     setPhase('start')
@@ -88,16 +101,21 @@ export function ComposeScreen({ onExit }: { onExit: () => void }) {
     setDone([])
     setQueue([])
     setEndState(null)
-    build(shift)
+    build(mode, shift)
   }
 
   if (phase === 'start' || !built?.lex)
     return (
       <StartView
         built={built}
+        mode={mode}
+        onMode={(m) => {
+          setShift(0)
+          setMode(m)
+        }}
         shift={shift}
         onShift={setShift}
-        onWrite={(p) => void patchComposeState(p).then(() => build(shift))}
+        onWrite={(p) => void patchComposeState(p).then(() => build(mode, shift))}
         onExit={onExit}
         onStart={() => {
           if (!built?.items.length) return
@@ -110,7 +128,7 @@ export function ComposeScreen({ onExit }: { onExit: () => void }) {
   const item = queue[i]
   return (
     <div className="flex min-h-full flex-col">
-      <TopBar title="문장 만들기" onBack={leave} right={<span className="pr-3 text-sm text-muted-foreground tabular-nums">{Math.min(i + 1, queue.length)} / {queue.length}</span>} />
+      <TopBar title={titleOf(item.mode)} onBack={leave} right={<span className="pr-3 text-sm text-muted-foreground tabular-nums">{Math.min(i + 1, queue.length)} / {queue.length}</span>} />
       {ask && (
         <LeaveSheet
           practice
@@ -124,7 +142,11 @@ export function ComposeScreen({ onExit }: { onExit: () => void }) {
           onStay={() => setAsk(false)}
         />
       )}
-      {item.lv <= 3 ? (
+      {item.mode === 'dict' ? (
+        <DictPlay key={`${item.key}-${i}`} item={item} lex={built.lex} onDone={answer} />
+      ) : item.mode === 'fix' ? (
+        <FixPlay key={`${item.key}-${i}`} item={item} lex={built.lex} onDone={answer} />
+      ) : item.lv <= 3 ? (
         <ChipPlay key={`${item.key}-${i}`} item={item} lex={built.lex} onDone={answer} />
       ) : item.lv === 4 ? (
         <SlotPlay key={`${item.key}-${i}`} item={item} lex={built.lex} onDone={answer} />
@@ -139,6 +161,8 @@ export function ComposeScreen({ onExit }: { onExit: () => void }) {
 
 function StartView({
   built,
+  mode,
+  onMode,
   shift,
   onShift,
   onWrite,
@@ -146,6 +170,8 @@ function StartView({
   onExit,
 }: {
   built: BuildResult | null
+  mode: Pick3
+  onMode: (m: Pick3) => void
   shift: -1 | 0 | 1
   onShift: (s: -1 | 0 | 1) => void
   /** 직접 쓰기 켜고 끄기 · L5 물음 표시 (상태를 고친 뒤 판을 다시 만든다) */
@@ -156,20 +182,73 @@ function StartView({
   const st = built?.state
   const today = dayKey()
   const playedToday = st?.day?.d === today ? st.day.n : 0
+  // 판을 다시 만드는 사이(built 가 아직 앞 판)에는 고른 연습과 판이 어긋날 수 있다 → 맞을 때만 그린다
+  const ready = !!built && (built.mode ?? 'make') === mode
+  const band = T.DICT_BANDS[built?.band ?? T.DICT_START_BAND]
+  const baseBand = st?.px?.dict?.band ?? T.DICT_START_BAND
+  // 고치기: 이번 판에 셋 넘게 든 지점
+  const fixFocus = mode === 'fix' && built ? (Object.entries(built.items.reduce<Record<string, number>>((m, x) => ({ ...m, [x.fix?.gp ?? '']: (m[x.fix?.gp ?? ''] ?? 0) + 1 }), {})).find(([, n]) => n >= 3)?.[0] as GP | undefined) : undefined
   return (
     <div className="flex min-h-full flex-col">
       <TopBar title="문장 만들기" onBack={onExit} />
       <div className="flex flex-1 flex-col gap-5 px-4 pt-4 pb-4 break-keep">
         <div className="flex items-center gap-3">
-          <Emoji name="memo" className="size-12" />
-          <p className="text-[15px] leading-6 text-muted-foreground">{lines('한글 뜻을 보고 영어 문장을 만들어요. 배운 단어가 든 문장만 나와요.')}</p>
+          <Emoji name={mode === 'dict' ? 'headphone' : mode === 'fix' ? 'eyes' : 'memo'} className="size-12" />
+          <p className="text-[15px] leading-6 text-muted-foreground">{lines(mode === 'make' ? '한글 뜻을 보고 영어 문장을 만들어요. 배운 단어가 든 문장만 나와요.' : MODE_INTRO[mode])}</p>
         </div>
-        {!built ? (
+        <div className="grid grid-cols-3 gap-2" role="tablist" aria-label="연습 고르기">
+          {([['make', '만들기'], ['dict', '듣고 쓰기'], ['fix', '고치기']] as const).map(([m, label]) => (
+            <button
+              key={m}
+              role="tab"
+              aria-selected={mode === m}
+              onClick={() => onMode(m)}
+              className={cn('rounded-lg border px-2 py-2.5 text-[14px]', mode === m ? 'border-primary bg-primary/10 font-semibold' : 'bg-card')}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+        {!built || !ready ? (
           <p className="text-muted-foreground">문장을 고르는 중…</p>
         ) : built.blocked ? (
           <p className="rounded-lg bg-muted/60 px-4 py-3 text-[15px] leading-6">
             {lines(`단어를 조금 더 익히면 열려요. 뜻 카드가 나흘 넘게 기억된 단어가 ${built.blocked.need}개부터 문장을 낼 수 있어요. 지금은 ${built.blocked.learned}개예요.`)}
           </p>
+        ) : mode !== 'make' ? (
+          <>
+            <div className="flex flex-col gap-1 rounded-lg border bg-card px-4 py-3">
+              <span className="text-[13px] text-muted-foreground">이번 판</span>
+              <span className="text-[17px] font-semibold">
+                {MODE_NAME[mode]}
+                {mode === 'dict' && ` · ${band[0]}~${band[1]}낱말 문장`}
+                {shift !== 0 && mode === 'dict' && <span className="text-[13px] font-normal text-muted-foreground"> (이번 판만)</span>}
+              </span>
+              <span className="text-[14px] text-muted-foreground">{MODE_HOW[mode]}</span>
+              {fixFocus && <span className="text-[14px]">이번 판은 {GP_NAME[fixFocus]} 문제가 많아요.</span>}
+              <span className="text-[14px] text-muted-foreground">
+                {built.items.length}문항 · 약 {practiceMinutes(st!, mode)}분
+              </span>
+            </div>
+            {mode === 'dict' && (
+              <div className="grid grid-cols-3 gap-2" role="radiogroup" aria-label="이번 판 문장 길이">
+                {([['자동', 0], ['짧게', -1], ['길게', 1]] as const).map(([label, v]) => (
+                  <button
+                    key={v}
+                    role="radio"
+                    aria-checked={shift === v}
+                    disabled={(v === -1 && baseBand <= 0) || (v === 1 && baseBand >= T.DICT_BANDS.length - 1)}
+                    onClick={() => onShift(v)}
+                    className={cn('rounded-lg border px-2 py-2.5 text-[14px] disabled:opacity-40', shift === v ? 'border-primary bg-primary/10 font-semibold' : 'bg-card')}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+            )}
+            {st!.px?.[mode]?.d === today && <p className="text-[14px] text-muted-foreground">오늘도 했어요. 더 해도 괜찮아요.</p>}
+            {!built.items.length && <p className="text-[14px] text-muted-foreground">{lines('지금 낼 문장이 없어요. 단어를 조금 더 익히면 늘어나요.')}</p>}
+          </>
         ) : (
           <>
             <div className="flex flex-col gap-1 rounded-lg border bg-card px-4 py-3">
@@ -235,7 +314,7 @@ function StartView({
         )}
       </div>
       <div className="action-bar flex flex-col gap-2">
-        <Button size="lg" disabled={!built || !!built.blocked || !built.items.length} onClick={onStart}>
+        <Button size="lg" disabled={!built || !ready || !!built.blocked || !built.items.length} onClick={onStart}>
           시작하기
         </Button>
       </div>
@@ -330,7 +409,7 @@ export function ItemHead({ item }: { item: RoundItem }) {
   return (
     <div className="flex flex-col gap-1.5">
       <span className="text-[13px] text-muted-foreground">
-        {item.colloc ? '덩어리' : `L${item.lv} ${LV_NAME[item.lv]}`}
+        {item.mode ? MODE_NAME[item.mode] : item.colloc ? '덩어리' : `L${item.lv} ${LV_NAME[item.lv]}`}
         {item.kind === 'retry' && ' · 전에 틀린 문장'}
         {item.kind === 'again' && ' · 한 번 더'}
       </span>
@@ -432,7 +511,7 @@ const answerText = (item: RoundItem) => joinToks(item.ans, !item.colloc) + (item
 
 /* ---------------- 끝 화면 ---------------- */
 
-function EndView({ done, startLv, end, onAgain, onExit }: { done: Done[]; startLv: number; end: ComposeState; onAgain: () => void; onExit: () => void }) {
+function EndView({ done, startLv, mode, startBand, end, onAgain, onExit }: { done: Done[]; startLv: number; mode?: Mode; startBand?: number; end: ComposeState; onAgain: () => void; onExit: () => void }) {
   const first = done.filter((d) => d.item.kind !== 'again')
   const right = first.filter((d) => d.res === 'ok' || d.res === 'soft' || d.res === 'self').length
   const subCount = new Map<string, { gp: GP; sub: string; n: number }>()
@@ -441,11 +520,15 @@ function EndView({ done, startLv, end, onAgain, onExit }: { done: Done[]; startL
     subCount.set(k, { gp: x.gp, sub: x.sub, n: (subCount.get(k)?.n ?? 0) + 1 })
   }
   const top = [...subCount.values()].sort((a, b) => b.n - a.n)[0]
-  const up = end.lv > startLv
-  const down = end.lv < startLv
+  const up = !mode && end.lv > startLv
+  const down = !mode && end.lv < startLv
+  // 듣고 쓰기: 문장 길이 띠가 바뀌었는가 (「짧게 · 길게」로 푼 판은 띠를 안 움직인다)
+  const endBand = end.px?.dict?.band
+  const longer = mode === 'dict' && startBand !== undefined && endBand !== undefined && endBand > startBand
+  const shorter = mode === 'dict' && startBand !== undefined && endBand !== undefined && endBand < startBand
   return (
     <div className="flex min-h-full flex-col">
-      <TopBar title="문장 만들기" onBack={onExit} />
+      <TopBar title={titleOf(mode)} onBack={onExit} />
       <div className="flex flex-1 flex-col gap-5 px-4 pt-6 pb-4 break-keep">
         <div className="flex items-center gap-3">
           <Emoji name={right >= first.length * 0.8 ? 'trophy' : 'memo'} className="size-16" />
@@ -455,6 +538,8 @@ function EndView({ done, startLv, end, onAgain, onExit }: { done: Done[]; startL
         </div>
         {up && <p className="rounded-lg bg-success-soft px-4 py-3 text-[15px]">한 단 올랐어요. 다음 판은 L{end.lv} {LV_NAME[end.lv as Lv]}예요.</p>}
         {down && <p className="rounded-lg bg-muted px-4 py-3 text-[15px]">다음 판은 한 단 쉽게 가요. 익숙해지면 다시 올라가요.</p>}
+        {longer && <p className="rounded-lg bg-success-soft px-4 py-3 text-[15px]">잘 들었어요. 다음 판은 조금 더 긴 문장이 나와요.</p>}
+        {shorter && <p className="rounded-lg bg-muted px-4 py-3 text-[15px]">다음 판은 조금 짧은 문장으로 가요. 익숙해지면 다시 길어져요.</p>}
         {top && (
           <div className="flex flex-col gap-1 rounded-lg border px-4 py-3">
             <span className="text-[13px] text-muted-foreground">이번 판에서 가장 자주 틀린 곳</span>

@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { PenLine } from 'lucide-react'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { cn } from '@/lib/utils'
-import { GP_DISTANCE, GP_NAME, LV_NAME, subName } from './labels'
+import { GP_DISTANCE, GP_NAME, LV_NAME, MODE_NAME, subName } from './labels'
 import { loadComposeSummary, type ComposeSummary } from './stats'
 
 /*
@@ -61,6 +61,20 @@ export function ComposeStatsCard() {
             </div>
           )}
           {sum.soft > 0 && <p className="text-[13px] text-muted-foreground">a/the 를 다르게 고른 것처럼 틀리지 않은 작은 차이 {sum.soft}번</p>}
+        </CardContent>
+      )}
+      {/* 연습 꼴 (12/12): 듣고 쓰기 · 고치기 — 최근 30일 */}
+      {sum.modes.length > 0 && (
+        <CardContent className="flex flex-col gap-1">
+          <span className="text-[13px] text-muted-foreground">다른 연습 · 최근 30일</span>
+          {sum.modes.map((x) => (
+            <span key={x.m} className="text-[14px]">
+              <span className="font-semibold">{MODE_NAME[x.m]}</span> <span className="tabular-nums">{x.counted ? `${Math.round((x.ok / x.counted) * 100)}%` : '–'}</span>{' '}
+              <span className="text-[12px] text-muted-foreground tabular-nums">
+                {x.n}문항{x.top && ` · 자주 틀린 곳 ${subName(x.top.gp, x.top.sub)}`}
+              </span>
+            </span>
+          ))}
         </CardContent>
       )}
     </Card>

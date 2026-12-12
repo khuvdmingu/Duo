@@ -1,6 +1,7 @@
 import { getKV } from '@/db/db'
 import { dayKey } from '@/srs/streak'
-import { GP_NAME, LV_NAME, subName } from './labels'
+import type { Mode } from './items'
+import { GP_NAME, LV_NAME, MODE_NAME, subName } from './labels'
 import { LOG_KEY, loadComposeState, type ComposeLogRow } from './round'
 import { addDaysKey as addDays, errMean, median, type ComposeState } from './skill'
 import { GPS, type GP } from './tokens'
@@ -30,6 +31,30 @@ export interface ComposeSummary {
   hint: number
   /** 단마다 걸린 시간 가운데값(초)과 문항 수 */
   pace: { lv: number; sec: number; n: number }[]
+  /** 연습 꼴 (12/12): 최근 30일 문항 수 · 맞힌 수(힌트·self 뺌) · 가장 자주 틀린 갈래 · 걸린 시간 가운데값(초) */
+  modes: { m: Mode; n: number; ok: number; counted: number; top?: { gp: GP; sub: string; n: number }; sec: number }[]
+}
+
+function modeSummary(log: ComposeLogRow[], from30: string): ComposeSummary['modes'] {
+  const out: ComposeSummary['modes'] = []
+  for (const m of ['dict', 'fix'] as Mode[]) {
+    const rows = log.filter((r) => r.m === m && r.d >= from30)
+    if (!rows.length) continue
+    const counted = rows.filter((r) => !r.hint && r.res !== 'self')
+    const subs = new Map<string, { gp: GP; sub: string; n: number }>()
+    for (const r of counted)
+      for (const d of r.diffs ?? []) {
+        if (d.length !== 2) continue
+        const k = `${d[0]}.${d[1]}`
+        subs.set(k, { gp: d[0], sub: d[1], n: (subs.get(k)?.n ?? 0) + 1 })
+      }
+    out.push({
+      m, n: rows.length, counted: counted.length, ok: counted.filter((r) => r.res === 'ok' || r.res === 'soft').length,
+      top: [...subs.values()].sort((a, b) => b.n - a.n)[0],
+      sec: Math.round(median(rows.filter((r) => !r.hint).map((r) => r.ms)) / 100) / 10,
+    })
+  }
+  return out
 }
 
 export function composeSummary(st: ComposeState, log: ComposeLogRow[], today: string): ComposeSummary {
@@ -40,7 +65,9 @@ export function composeSummary(st: ComposeState, log: ComposeLogRow[], today: st
   let soft = 0
   let self = 0
   let hint = 0
-  for (const r of log) {
+  // 연습 꼴(듣고 쓰기 · 고치기) 줄은 만들기 통계에 넣지 않는다 — 따로 modes 에
+  const make = log.filter((r) => !r.m)
+  for (const r of make) {
     if (r.d < from60) continue
     const recent = r.d >= from30
     if (recent && r.res === 'self') self++
@@ -63,10 +90,10 @@ export function composeSummary(st: ComposeState, log: ComposeLogRow[], today: st
       }
   }
   const byLv = new Map<number, number[]>()
-  for (const r of log) if (r.d >= from30 && !r.hint) byLv.set(r.lv, [...(byLv.get(r.lv) ?? []), r.ms])
+  for (const r of make) if (r.d >= from30 && !r.hint) byLv.set(r.lv, [...(byLv.get(r.lv) ?? []), r.ms])
   return {
     lv: st.lv,
-    items: st.items ?? log.length,
+    items: st.items ?? make.length,
     rounds: st.rounds ?? 0,
     gps: GPS.filter((g) => lines.has(g)).map((g) => lines.get(g)!),
     top: [...subs.values()].sort((a, b) => b.n - a.n).slice(0, 3),
@@ -74,6 +101,7 @@ export function composeSummary(st: ComposeState, log: ComposeLogRow[], today: st
     self,
     hint,
     pace: [...byLv.entries()].sort((a, b) => a[0] - b[0]).map(([lv, ms]) => ({ lv, sec: Math.round(median(ms) / 100) / 10, n: ms.length })),
+    modes: modeSummary(log, from30),
   }
 }
 
@@ -83,8 +111,11 @@ const pct = (ok: number, n: number) => (n ? `${Math.round((ok / n) * 100)}%` : '
 export function reportLines(sum: ComposeSummary, st: ComposeState, now: number): string[] {
   const L: string[] = []
   L.push('## 문장 만들기 (한→영, 최근 30일)')
+  const modeLines = sum.modes.map(
+    (x) => `- ${MODE_NAME[x.m]}: ${x.n}문항 · 맞힌 비율 ${pct(x.ok, x.counted)} · 한 문항 ${x.sec}초${x.top ? ` · 자주 틀린 곳 ${subName(x.top.gp, x.top.sub)} ${x.top.n}번` : ''}${x.m === 'dict' ? ` · 문장 길이 띠 ${st.px?.dict?.band ?? '-'}` : ''}`,
+  )
   if (!sum.items) {
-    L.push('- 아직 안 했음')
+    L.push('- 아직 안 했음', ...modeLines)
     return L
   }
   L.push(`- 지금 단 L${sum.lv} ${LV_NAME[sum.lv] ?? ''} · 푼 문항 ${sum.items}개 · ${sum.rounds}판 · 힌트 ${sum.hint} · 「맞아요」로 넘김 ${sum.self} · 무른 차이(a/the 등) ${sum.soft}`)
@@ -93,6 +124,7 @@ export function reportLines(sum: ComposeSummary, st: ComposeState, now: number):
   if (gpModel.length) L.push(`- 약점 모델 (틀릴 확률 평균, 반감기 30일): ${gpModel.join(' · ')}`)
   if (sum.top.length) L.push(`- 자주 틀린 갈래: ${sum.top.map((t) => `${subName(t.gp, t.sub)} ${t.n}번`).join(' · ')}`)
   if (sum.pace.length) L.push(`- 단마다 한 문항 걸린 시간(가운데값): ${sum.pace.map((p) => `L${p.lv} ${p.sec}초(${p.n})`).join(' · ')}`)
+  L.push(...modeLines)
   return L
 }
 
