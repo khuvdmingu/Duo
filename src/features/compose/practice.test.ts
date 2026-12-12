@@ -47,6 +47,42 @@ describe('틀린 곳 고치기 — 문항 만들기', () => {
     expect(errs('The train arrived on [time] today.').some((s) => /(in|at) time/.test(s))).toBe(false)
   })
 
+  it('뽑아 읽고 걸러 낸 것들 (12/12): 맞는 문장을 틀렸다고 하지 않는다', () => {
+    const errs = (en: string) => {
+      const ans = tokenize(en, lex)
+      return fixErrors(ans, lex).map((e) => joinToks(applyFix(ans, e)))
+    }
+    // 명사를 동사로 잘못 봐서 -s 를 떼지 않는다 (tighten the screws)
+    expect(errs('You should tighten the [screws] before putting the table together.').some((s) => /the screw /.test(s))).toBe(false)
+    // 꾸미는 말로 쓰인 꼴은 시제 문항으로 안 만든다 (the delayed flight, clean drinking water)
+    expect(errs('The airline made an [announcement] about the delayed flight.').some((s) => /the delay flight/.test(s))).toBe(false)
+    // 단수 · 복수 동사를 다 받는 주어 (the data was/were, the company was/were)
+    expect(errs('Much of the [data] was irrelevant.').some((s) => /data were/.test(s))).toBe(false)
+    expect(errs('The [company] was fined for a violation of the law.').some((s) => /company were/.test(s))).toBe(false)
+    // 그래도 분명한 수 일치는 만든다
+    expect(errs('My [brother] wears my shirts every day.').some((s) => /brother wear /.test(s))).toBe(true)
+    // to · for 가 다 되는 말 (beneficial to/for), of · from 이 다 되는 말 (proceeds from/of)
+    expect(errs('A short walk is [beneficial] for digestion.').some((s) => /beneficial to/.test(s))).toBe(false)
+    expect(errs('All [proceeds] from the concert go to the hospital.').some((s) => /proceeds of/.test(s))).toBe(false)
+    // 굳게 붙는 짝은 만든다 (wait for → wait to, a lot of → a lot from)
+    expect(errs('We [waited] for the bus in the rain.').some((s) => /waited to the bus/.test(s))).toBe(true)
+    expect(errs('She has a lot of [confidence] on stage.').some((s) => /a lot from/.test(s))).toBe(true)
+    // join in 은 맞는 말, 소유격 자리는 건드리지 않는다
+    expect(errs('Hundreds of students [joined] a peaceful protest.').some((s) => /joined in a/.test(s))).toBe(false)
+    expect(errs("The cat hid in a [neighbor's] attic.").some((s) => /neighbou?rs attic/.test(s))).toBe(false)
+    // 둘째 앞말의 숫자는 바로 앞이 명사면 단서가 아니다 (three things: eggs, flour …)
+    expect(errs('This recipe needs three things [eggs] and flour.').some((s) => /things egg /.test(s))).toBe(false)
+  })
+
+  it('문장만으로는 말이 되는 시제 문항(We walk … ↔ 건넜다)은 덜 낸다', () => {
+    const w = (en: string, re: RegExp) => {
+      const ans = tokenize(en, lex)
+      return fixErrors(ans, lex).find((e) => re.test(joinToks(applyFix(ans, e))))?.w
+    }
+    expect(w('We [walked] across the old bridge at sunset.', /We walk /)).toBe(T.FIX_MEANING_ONLY_WEIGHT)
+    expect(w('She [walked] across the old bridge at sunset.', /She walk /)).toBe(1)
+  })
+
   it('관사 빼기: a/an 은 늘, the 는 the 만 되는 자리에서만', () => {
     const a = shownOf('She bought a new [car] last week.', only('art'))!
     expect(['She bought new car last week', 'She bought an new car last week']).toContain(a.text)

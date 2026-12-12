@@ -17,6 +17,12 @@ import * as T from './tuning'
 
 /* ---------------- 틀린 곳 고치기: 문항 만들기 ---------------- */
 
+const lemOf = (t: Tok | undefined) => (t ? (t.lem ?? t.k) : '')
+const posOf = (lex: Lexicon, t: Tok | undefined) => (t?.w ? (lex.pos.get(t.w) ?? []) : [])
+const isNoun = (lex: Lexicon, t: Tok | undefined) => posOf(lex, t).includes('n')
+/** 그 앞말이 관사 · 한정사 · 꾸미는 말이면 이 자리는 명사 자리다 (the screws, clean drinking water) */
+const afterModifier = (lex: Lexicon, p: Tok | undefined) => !!p && (p.cls === 'art' || DETERMINERS.has(p.k) || posOf(lex, p).includes('adj'))
+
 /** 이 말이 앞 두 낱말 안에 있으면 뒤 명사는 꼭 복수 (many student ✗) */
 const PLURAL_CUES = new Set([
   'many', 'several', 'few', 'these', 'those', 'both', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten',
@@ -24,9 +30,6 @@ const PLURAL_CUES = new Set([
 ])
 /** 이 말 바로 뒤 명사는 꼭 단수 (a books ✗) */
 const SINGULAR_CUES = new Set(['a', 'an', 'each', 'every', 'one', 'another'])
-const lemOf = (t: Tok | undefined) => (t ? (t.lem ?? t.k) : '')
-const posOf = (lex: Lexicon, t: Tok | undefined) => (t?.w ? (lex.pos.get(t.w) ?? []) : [])
-const isNoun = (lex: Lexicon, t: Tok | undefined) => posOf(lex, t).includes('n')
 /** 고치기에 쓰는 지점 */
 const FIX_GPS = new Set<GP>(['art', 'prep', 'num', 'agr', 'tense', 'form'])
 const COMMON_PREPS = ['in', 'on', 'at', 'to', 'for', 'of', 'with', 'by', 'from', 'about']
@@ -34,8 +37,36 @@ const COMMON_PREPS = ['in', 'on', 'at', 'to', 'for', 'of', 'with', 'by', 'from',
 const IN_ON_AT_BOTH = new Set(['time', 'weekend', 'weekends', 'end', 'beginning', 'start', 'street', 'road', 'school', 'hospital', 'team', 'corner', 'back', 'front', 'list', 'field', 'area', 'place', 'site', 'market', 'board'])
 /** of · from 이 다 되는 앞말 (made of/from, die of/from …) */
 const OF_FROM_BOTH = new Set(['make', 'die', 'tired', 'free', 'hear', 'learn', 'know'])
-/** to · for 가 다 되는 앞말 (come to/for the meeting, important to/for me …) */
-const TO_FOR_BOTH = new Set(['come', 'go', 'leave', 'head', 'travel', 'move', 'return', 'send', 'bring', 'give', 'write', 'important', 'useful', 'good', 'bad', 'easy', 'hard', 'difficult', 'necessary', 'open', 'ready', 'time'])
+/**
+ * to · for 가 굳게 붙는 앞말만 (12/12 뽑아 읽고 고침): beneficial to/for · apply to/for · come to/for 처럼 둘 다 되는 말이 많아서,
+ * 막는 목록 대신 「이 말 뒤에는 이것만」인 목록으로 받는다
+ */
+const TO_FIXED = new Set([
+  'listen', 'belong', 'refer', 'respond', 'reply', 'lead', 'contribute', 'adapt', 'relate', 'object', 'react', 'stick', 'adjust', 'commit',
+  'admit', 'happen', 'talk', 'speak', 'devote', 'dedicate', 'expose', 'similar', 'equal', 'related', 'due', 'accustomed', 'loyal', 'married',
+  'allergic', 'addicted', 'opposed', 'committed', 'dedicated', 'devoted', 'superior', 'inferior', 'identical', 'prior', 'subject', 'entitled',
+  'close', 'closer', 'according', 'thanks', 'addition', 'response', 'reaction', 'contrast', 'attention', 'damage', 'threat', 'exposure', 'up', 'next',
+])
+const FOR_FIXED = new Set([
+  'wait', 'pay', 'search', 'care', 'account', 'prepare', 'vote', 'stand', 'ask', 'hope', 'long', 'apologize', 'apologise', 'blame', 'thank',
+  'compensate', 'substitute', 'qualify', 'responsible', 'famous', 'known', 'eligible', 'sorry', 'late', 'qualified', 'demand', 'request', 'respect',
+  'excuse', 'cure', 'appetite', 'passion', 'talent',
+])
+/** of 가 「~의 일부 · 얼마」를 나타내는 앞말: from 으로 바꾸면 분명히 틀린다 (remains of/from, a letter of/from 처럼 나온 곳을 뜻할 수 있는 말은 뺌) */
+const OF_PARTITIVE = new Set([
+  'lot', 'lots', 'kind', 'kinds', 'type', 'types', 'sort', 'sorts', 'part', 'parts', 'piece', 'pieces', 'number', 'couple', 'pair', 'group', 'set',
+  'bag', 'box', 'cup', 'glass', 'bottle', 'slice', 'bit', 'millions', 'thousands', 'hundreds', 'dozens', 'plenty', 'most', 'some', 'many', 'all',
+  'one', 'each', 'half', 'rest', 'majority', 'minority', 'variety', 'range', 'series', 'amount', 'edge', 'end', 'top', 'bottom', 'middle', 'side',
+  'front', 'back', 'centre', 'center', 'member', 'members', 'percent', 'thousand', 'million',
+])
+/** 단수 · 복수 동사를 다 받는 주어 (the team is/are, the data was/were): 이 말 뒤의 수 일치는 문항으로 안 만든다 */
+const COLLECTIVE = new Set([
+  'data', 'company', 'team', 'staff', 'government', 'family', 'committee', 'jury', 'audience', 'crew', 'police', 'public', 'media', 'majority',
+  'minority', 'group', 'class', 'club', 'council', 'firm', 'band', 'party', 'army', 'couple', 'crowd', 'board', 'press', 'faculty', 'management',
+  'none', 'number', 'rest', 'half', 'lot', 'series', 'species', 'means', 'news', 'politics', 'economics', 'statistics', 'physics', 'mathematics',
+])
+/** 동사이기도 한 명사 가운데 of · from 이 다 되는 말 (proceeds from/of the concert) */
+const OF_FROM_NOUN = new Set(['proceed', 'proceeds', 'result', 'profit', 'benefit', 'view', 'remain', 'remains', 'quote', 'extract', 'escape', 'release', 'visit', 'call', 'help', 'support', 'sound', 'light', 'smoke', 'heat'])
 /** for + 수 + 이 말 = 얼마 동안 (for two hours): during 으로 바꾸면 분명히 틀린다 */
 const TIME_UNITS = new Set(['second', 'seconds', 'minute', 'minutes', 'hour', 'hours', 'day', 'days', 'week', 'weeks', 'month', 'months', 'year', 'years', 'while', 'decades', 'centuries'])
 
@@ -52,8 +83,17 @@ function prepSwapOk(ans: Tok[], i: number, b: string, lex: Lexicon): boolean {
   const prevBound = lex.prepPairs.has(`${prev}|${a}`)
   const nextBound = lex.prepPairs.has(`${a}|${lemOf(ans[i + 1])}`)
   if (both(['in', 'on', 'at'])) return (prevBound || nextBound) && ![ans[i + 1]?.k, ans[i + 2]?.k, ans[i + 3]?.k].some((k) => k && IN_ON_AT_BOTH.has(k))
-  if (both(['to', 'for'])) return prevBound && !TO_FOR_BOTH.has(prev)
-  if (both(['of', 'from'])) return prevBound && !OF_FROM_BOTH.has(prev)
+  if (both(['to', 'for'])) return a === 'to' ? TO_FIXED.has(prev) : FOR_FIXED.has(prev)
+  if (both(['of', 'from'])) {
+    // from → of: 동사 · 꾸미는 말 뒤(suffer from, different from)에서만. 명사 뒤는 둘 다 되는 말이 많다 (proceeds from/of, results from/of)
+    if (a === 'from') {
+      const pos = posOf(lex, ans[i - 1])
+      return prevBound && !OF_FROM_BOTH.has(prev) && (pos.includes('v') || pos.includes('adj')) && !OF_FROM_NOUN.has(prev)
+    }
+    // of → from: 「~의 일부 · 얼마」나 꾸미는 말 뒤(proud of, aware of)에서만
+    const pos = posOf(lex, ans[i - 1])
+    return OF_PARTITIVE.has(ans[i - 1]?.k ?? '') || (prevBound && pos.includes('adj') && !pos.includes('n') && !OF_FROM_BOTH.has(prev))
+  }
   if (both(['by', 'with'])) return prevBound || nextBound
   if (a === 'for' && b === 'during') return ans[i + 1]?.k !== 'the' && [ans[i + 1]?.k, ans[i + 2]?.k, ans[i + 3]?.k].some((k) => !!k && TIME_UNITS.has(k))
   return false
@@ -81,6 +121,8 @@ export function fixErrors(ans: Tok[], lex: Lexicon): FixErr[] {
   for (const tr of trapCandidates(ans, lex, false)) {
     if (tr.soft) continue
     const r = ans[tr.vs]
+    // neighbor's 같은 소유격 자리는 꼴 바꿈이 엉뚱하게 나온다
+    if (r.k.includes("'")) continue
     if (tr.gp === 'art') {
       if (tr.extra) continue
       const an = (k: string) => k === 'a' || k === 'an'
@@ -91,6 +133,8 @@ export function fixErrors(ans: Tok[], lex: Lexicon): FixErr[] {
         const pp = ans[tr.vs - 2]
         const adj = posOf(lex, pp)
         if (pp && (pp.cls === 'art' || DETERMINERS.has(pp.k) || (adj.includes('adj') && !adj.includes('n') && !adj.includes('v')))) continue
+        // join in 은 「끼다」로 맞는 말이다
+        if (lemOf(ans[tr.vs - 1]) === 'join' && tr.tok.k === 'in') continue
         out.push({ kind: 'ins', at: tr.vs, tok: tr.tok, w: 1.5 })
       } else if (prepSwapOk(ans, tr.vs, tr.tok.k, lex)) out.push({ kind: 'sub', at: tr.vs, tok: tr.tok, w: 1 })
     } else if (tr.gp === 'num') {
@@ -98,13 +142,23 @@ export function fixErrors(ans: Tok[], lex: Lexicon): FixErr[] {
       const p2 = ans[tr.vs - 2]?.k ?? ''
       // a banana peel 의 banana 처럼 뒤 명사를 꾸미는 자리는 뺀다 (a bananas peel 은 문항으로 어색하다)
       const head = !isNoun(lex, ans[tr.vs + 1])
-      if (r.form === 'pl' ? PLURAL_CUES.has(p1) || PLURAL_CUES.has(p2) : SINGULAR_CUES.has(p1) && head) out.push({ kind: 'sub', at: tr.vs, tok: tr.tok, w: 1 })
+      // 둘째 앞말의 단서(three things egg ✗)는 바로 앞말이 명사가 아닐 때만 (many young students)
+      const cue = PLURAL_CUES.has(p1) || (PLURAL_CUES.has(p2) && !isNoun(lex, ans[tr.vs - 1]))
+      if (r.form === 'pl' ? cue : SINGULAR_CUES.has(p1) && head) out.push({ kind: 'sub', at: tr.vs, tok: tr.tok, w: 1 })
     } else if (tr.gp === 'agr' || tr.gp === 'tense' || tr.gp === 'form') {
+      const p = ans[tr.vs - 1]
+      let w = 1
       if (tr.tok.cls === 'aux') {
-        const p = ans[tr.vs - 1]
         if (tr.gp !== 'agr' || p?.cls === 'modal' || p?.k === 'to') continue
+      } else if (tr.gp !== 'form') {
+        // 동사 꼴 바꿈은 동사 자리에서만: the screws(명사) · the delayed flight · clean drinking water(꾸미는 말)는 뺀다
+        if (afterModifier(lex, p) || (tr.gp === 'agr' && (!p || p.cls === 'prep' || /^\d/.test(p.k)))) continue
+        // 과거 → 원형인데 주어가 여럿(we walk …)이면 문장만으로는 말이 된다 → 한글 뜻과 견주어야 하는 문항이라 덜 낸다
+        if (tr.gp === 'tense' && r.form === 'past' && (['i', 'you', 'we', 'they'].includes(p?.k ?? '') || p?.form === 'pl')) w = T.FIX_MEANING_ONLY_WEIGHT
       }
-      out.push({ kind: 'sub', at: tr.vs, tok: tr.tok, w: 1 })
+      // the team is/are · the data was/were 는 둘 다 받는다
+      if (tr.gp === 'agr' && COLLECTIVE.has(lemOf(p))) continue
+      out.push({ kind: 'sub', at: tr.vs, tok: tr.tok, w })
     }
   }
   ans.forEach((t, i) => {

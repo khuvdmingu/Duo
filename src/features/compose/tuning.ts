@@ -105,6 +105,8 @@ export const FIX_LEN: [number, number] = [5, 12]
 export const FIX_SAME_GP_MAX = 3
 export const FIX_WEIGHT = 0.5
 export const FIX_AAN_WEIGHT = 0.3
+/** 문장만 보면 말이 되고 한글 뜻과 견주어야 틀림이 보이는 문항(We walk … ↔ 건넜다)을 고를 무게 */
+export const FIX_MEANING_ONLY_WEIGHT = 0.35
 /** 연습 꼴에서 최근 낸 문장 수 · 기록이 없을 때 한 문항 어림(초) */
 export const PSEEN_MAX = 120
 export const PRACTICE_GUESS_SEC: Record<string, number> = { dict: 35, fix: 20, fast: 12 }
