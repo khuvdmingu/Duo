@@ -45,6 +45,8 @@ for (const e of raw.episodes) {
     audio: `${e.id}.ogg`,
     bytes: fs.statSync(ogg).size,
     words: e.words ?? [],
+    // 소스에 넣은 단어 (스크립트에 한글 표기로만 나온 짝 단어도 포함 — 「이 회차 단어」 칩)
+    ...(e.plannedWords?.length && e.plannedWords.join() !== (e.words ?? []).join() ? { plannedWords: e.plannedWords } : {}),
     priority: e.priority ?? 99,
     createdAt: e.createdAt ?? new Date().toISOString().slice(0, 10),
   }
@@ -57,7 +59,8 @@ for (const e of raw.episodes) {
   if (script && fs.existsSync(path.join(SRC, 'scripts', script))) {
     // 앱이 쓰는 것만 (start · end · text), 소수 둘째 자리까지
     const j = JSON.parse(fs.readFileSync(path.join(SRC, 'scripts', script), 'utf8'))
-    const segments = (j.segments ?? []).map((s) => ({ start: Math.round(s.start * 100) / 100, end: Math.round(s.end * 100) / 100, text: String(s.text).trim() }))
+    // 한국어 진행 회차에서 영어로 다시 받아쓴 줄은 lang: 'en' 을 남긴다 (ko_text 는 한글 표기라 뺌)
+    const segments = (j.segments ?? []).map((s) => ({ start: Math.round(s.start * 100) / 100, end: Math.round(s.end * 100) / 100, text: String(s.text).trim(), ...(s.lang === 'en' ? { lang: 'en' } : {}) }))
     fs.writeFileSync(path.join(OUT, 'scripts', script), JSON.stringify({ segments }))
     out.script = script
   }

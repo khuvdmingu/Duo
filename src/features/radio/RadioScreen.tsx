@@ -5,7 +5,7 @@ import { TopBar } from '@/components/TopBar'
 import { useBackGuard } from '@/components/LeaveSheet'
 import { db } from '@/db/db'
 import { cn } from '@/lib/utils'
-import { categoryOf, fmtClock, fmtMB, fmtMin, loadCatalog, loadScript, segmentAt, sortEpisodes, wordPattern, type Episode, type RadioCatalog, type Segment } from './episodes'
+import { categoryOf, fmtClock, fmtMB, fmtMin, loadCatalog, loadScript, segmentAt, shownWords, sortEpisodes, wordPattern, type Episode, type RadioCatalog, type Segment } from './episodes'
 import { RADIO_SPEEDS, nativeRadio, openEpisode, radioPause, radioPlay, radioSeek, radioSkip, radioSpeed, radioStop, radioToggle, speedText, syncRadioFromNative, tellWidget, type RadioState } from './radioPlayer'
 import { getRadioPrefs, heardRatio, onRadioPositions, radioPositions, resetPos, resumeOf, savePos, setRadioPrefs, takeRadioStart, type RadioPosMap, type RadioPrefs } from './radioStore'
 import { canDownload, downloadEpisode, downloadedMap, onRadioFiles, removeEpisodeFile, type RadioFile } from './radioFiles'
@@ -468,8 +468,9 @@ function Cover({
   onScript: () => void
 }) {
   const [meanings, setMeanings] = useState<Record<string, string>>({})
+  const words = shownWords(ep)
   useEffect(() => {
-    const lemmas = ep.words.map((w) => w.toLowerCase())
+    const lemmas = shownWords(ep).map((w) => w.toLowerCase())
     if (!lemmas.length) return
     void db.words
       .where('lemma')
@@ -522,11 +523,11 @@ function Cover({
         </div>
       ) : null}
 
-      {ep.words.length > 0 && (
+      {words.length > 0 && (
         <section className="flex flex-col gap-2">
-          <h3 className="text-[13px] font-semibold text-muted-foreground">이번 회차 단어 {ep.words.length}개</h3>
+          <h3 className="text-[13px] font-semibold text-muted-foreground">이번 회차 단어 {words.length}개</h3>
           <ul className="grid grid-cols-2 gap-x-4 gap-y-2">
-            {ep.words.map((w) => (
+            {words.map((w) => (
               <li key={w} className="flex min-w-0 flex-col">
                 <span className="font-word truncate text-[16px] font-semibold">{w}</span>
                 <span className="truncate text-[12px] leading-4 text-muted-foreground">{meanings[w.toLowerCase()] ?? ''}</span>
@@ -566,7 +567,8 @@ function ScriptView({
 }) {
   const idx = segs ? segmentAt(segs, t) : -1
   const refs = useRef<(HTMLLIElement | null)[]>([])
-  const pat = useMemo(() => wordPattern(ep.words), [ep])
+  const pat = useMemo(() => wordPattern([...new Set([...ep.words, ...(ep.plannedWords ?? [])])]), [ep])
+  const words = shownWords(ep)
 
   // 손가락으로 굴리면 따라가기를 멈춘다 (「지금 읽는 줄로」로 다시)
   useEffect(() => {
@@ -597,6 +599,17 @@ function ScriptView({
           <p className="text-[12px] leading-4 text-muted-foreground">줄을 누르면 그 자리부터 들어요 · 단어는 색으로</p>
         </div>
       </div>
+      {/* 이 회차 단어: 발음 회차는 스크립트에 짝 단어가 한글 표기(라이트·로드)로 남기도 해서 따로 보여 준다 */}
+      {words.length > 0 && (
+        <div className="-mx-4 flex gap-1.5 overflow-x-auto px-4 [scrollbar-width:none]" role="list" aria-label="이 회차 단어">
+          <span className="shrink-0 self-center pr-1 text-[12px] font-semibold text-muted-foreground">이 회차 단어</span>
+          {words.map((w) => (
+            <span key={w} role="listitem" className="font-word inline-flex h-7 shrink-0 items-center rounded-full bg-primary/10 px-2.5 text-[13px] font-semibold text-primary">
+              {w}
+            </span>
+          ))}
+        </div>
+      )}
       {segs === undefined ? (
         <p className="text-muted-foreground">불러오는 중…</p>
       ) : segs === null ? (
@@ -614,6 +627,7 @@ function ScriptView({
                 className={cn(
                   'w-full rounded-[16px] px-3 py-2 text-left break-keep transition-colors duration-300',
                   i === idx ? 'bg-primary/10 text-[17px] leading-7 font-semibold text-foreground' : 'text-[15px] leading-6 text-muted-foreground active:bg-muted',
+                  s.lang === 'en' && 'font-word',
                 )}
               >
                 <Highlight text={s.text} pat={pat} />
