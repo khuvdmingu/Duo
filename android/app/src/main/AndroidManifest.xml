@@ -81,6 +81,24 @@
             android:name=".ListenService"
             android:exported="false"
             android:foregroundServiceType="mediaPlayback" />
+        <!-- 라디오 재생 서비스: AI 팟캐스트 회차를 화면을 꺼도 틀기, 잠금 화면 15초 뒤로 · 30초 앞으로 (12/13) -->
+        <service
+            android:name=".RadioService"
+            android:exported="false"
+            android:foregroundServiceType="mediaPlayback" />
+
+        <!-- 라디오 위젯: 이어 들을 회차 · ▶ 로 바로 이어 듣기 (12/13) -->
+        <receiver
+            android:name=".DuoWidgetRadio"
+            android:exported="false"
+            android:label="@string/widget_radio_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_radio_info" />
+        </receiver>
 
         <receiver
             android:name=".DuoWidgetSmall"
