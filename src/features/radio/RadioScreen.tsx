@@ -1,11 +1,11 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { Check, Download, Gauge, Image as ImageIcon, LoaderCircle, Pause, Play, RotateCcw, RotateCw, ScrollText } from 'lucide-react'
+import { Check, Download, Gauge, LoaderCircle, Pause, Play, RotateCcw, RotateCw } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { TopBar } from '@/components/TopBar'
 import { useBackGuard } from '@/components/LeaveSheet'
 import { db } from '@/db/db'
 import { cn } from '@/lib/utils'
-import { categoryOf, fmtClock, fmtMB, fmtMin, loadCatalog, loadScript, segmentAt, shownWords, sortEpisodes, wordPattern, type Episode, type RadioCatalog, type Segment } from './episodes'
+import { categoryOf, chapterAt, fmtClock, fmtMB, fmtMin, loadCatalog, loadScript, segmentAt, shownWords, sortEpisodes, wordPattern, type Category, type Chapter, type Episode, type IndexEntry, type RadioCatalog, type ScriptDoc, type Segment } from './episodes'
 import { RADIO_SPEEDS, nativeRadio, openEpisode, radioPause, radioPlay, radioSeek, radioSkip, radioSpeed, radioStop, radioToggle, speedText, syncRadioFromNative, tellWidget, type RadioState } from './radioPlayer'
 import { getRadioPrefs, heardRatio, onRadioPositions, radioPositions, resetPos, resumeOf, savePos, setRadioPrefs, takeRadioStart, type RadioPosMap, type RadioPrefs } from './radioStore'
 import { canDownload, downloadEpisode, downloadedMap, onRadioFiles, removeEpisodeFile, type RadioFile } from './radioFiles'
@@ -333,26 +333,80 @@ function PlayerView({
   const here = rs.id === ep.id
   const dur = (here && rs.dur) || saved?.dur || ep.durationSec
   const at = here ? rs.pos : (saved?.pos ?? 0)
-  const [segs, setSegs] = useState<Segment[] | null | undefined>(undefined)
+  const [doc, setDoc] = useState<ScriptDoc | null | undefined>(undefined)
   const [speedOpen, setSpeedOpen] = useState(false)
   const [drag, setDrag] = useState<number | null>(null)
   const [follow, setFollow] = useState(true)
-  const view = prefs.view
 
   useEffect(() => {
-    void loadScript(ep).then(setSegs)
+    void loadScript(ep).then(setDoc)
   }, [ep])
 
+  const segs = doc === undefined ? undefined : doc && doc.segments.length ? doc.segments : null
+  const chapters = doc?.chapters ?? []
+  const index = doc?.index ?? []
+  const keyPoints = doc?.keyPoints ?? []
+  const pat = useMemo(() => wordPattern([...new Set([...ep.words, ...(ep.plannedWords ?? []), ...index.map((x) => x.term)])]), [ep, index])
+  // 탭은 자료가 있는 것만 (회차 노트가 아직 없으면 표지만)
+  const tabs: { v: RadioPrefs['view']; label: string }[] = [
+    { v: 'cover', label: '표지' },
+    ...(chapters.length ? [{ v: 'chapters' as const, label: '목차' }] : []),
+    ...(segs ? [{ v: 'script' as const, label: '스크립트' }] : []),
+    ...(index.length ? [{ v: 'index' as const, label: '단어' }] : []),
+  ]
+  const view: RadioPrefs['view'] = doc === undefined || tabs.some((t) => t.v === prefs.view) ? prefs.view : 'cover'
   const shown = drag ?? at
+  const chIdx = chapterAt(chapters, shown)
+
+  // 보기를 바꾸면 맨 위부터 (스크립트는 그다음 지금 줄로 굴린다)
+  useLayoutEffect(() => {
+    window.scrollTo(0, 0)
+  }, [view])
+
+  /** 그 시각으로 옮기고 튼다 (트는 중이어도 바로 — 스크립트 줄 · 목차 · 단어 시각) */
+  function jump(t: number) {
+    setFollow(true)
+    if (here && !rs.error) {
+      radioSeek(t)
+      radioPlay()
+    } else void openEpisode(ep, { at: t, autoplay: true })
+  }
+
+  // 시크바에 장 구분 금 (트랙 배경 위에 배경색 틈)
+  const ticks = dur
+    ? chapters
+        .filter((ch) => ch.start > 1)
+        .map((ch) => {
+          const p = (ch.start / dur) * 100
+          return `linear-gradient(to right, transparent calc(${p}% - 1px), var(--background) calc(${p}% - 1px), var(--background) calc(${p}% + 1px), transparent calc(${p}% + 1px))`
+        })
+        .join(', ')
+    : ''
 
   return (
     <div className="flex min-h-dvh flex-col">
       <TopBar title={`${cat.icon} ${cat.label}`} onBack={onBack} />
       <div className="flex flex-1 flex-col gap-4 px-4 pb-4">
         {view === 'script' ? (
-          <ScriptView ep={ep} cat={cat} segs={segs} t={at} follow={follow} onFollow={setFollow} />
+          <ScriptView ep={ep} cat={cat} segs={segs} t={at} pat={pat} follow={follow} onFollow={setFollow} onJump={jump} />
+        ) : view === 'chapters' ? (
+          <ChaptersView ep={ep} cat={cat} chapters={chapters} t={at} dur={dur} onJump={jump} />
+        ) : view === 'index' ? (
+          <IndexView ep={ep} cat={cat} index={index} t={at} onJump={jump} />
         ) : (
-          <Cover ep={ep} cat={cat} file={file} dl={dl} onDownload={onDownload} onRemove={onRemove} hasScript={!!segs} onScript={() => onView('script')} />
+          <Cover
+            ep={ep}
+            cat={cat}
+            file={file}
+            dl={dl}
+            keyPoints={keyPoints}
+            pat={pat}
+            indexCount={index.length}
+            noScript={doc !== undefined && !segs}
+            onDownload={onDownload}
+            onRemove={onRemove}
+            onIndex={() => onView('index')}
+          />
         )}
       </div>
 
@@ -380,7 +434,23 @@ function PlayerView({
             ))}
           </div>
         )}
-        {/* 시크바 */}
+        {/* 보기 탭: 표지 · 목차 · 스크립트 · 단어 (엄지 자리) */}
+        {tabs.length > 1 && (
+          <div className="flex rounded-full bg-muted p-1 shadow-[0_8px_24px_-8px_rgb(0_0_0/0.7)]" role="tablist" aria-label="보기">
+            {tabs.map((t) => (
+              <button
+                key={t.v}
+                role="tab"
+                aria-selected={view === t.v}
+                onClick={() => onView(t.v)}
+                className={cn('h-8 min-w-0 flex-1 rounded-full text-[13px] font-semibold whitespace-nowrap transition-colors', view === t.v ? 'bg-secondary text-secondary-foreground ring-1 ring-primary/50' : 'text-muted-foreground')}
+              >
+                {t.label}
+              </button>
+            ))}
+          </div>
+        )}
+        {/* 시크바 (장 구분 금) + 시각 줄 가운데 지금 듣는 장 */}
         <div className="flex flex-col gap-1">
           <input
             type="range"
@@ -398,25 +468,27 @@ function PlayerView({
               setDrag(null)
             }}
             className="radio-seek w-full"
-            style={{ '--p': `${dur ? (shown / dur) * 100 : 0}%` } as React.CSSProperties}
+            style={{ '--p': `${dur ? (shown / dur) * 100 : 0}%`, ...(ticks ? { '--ticks': ticks } : {}) } as React.CSSProperties}
             aria-label="재생 위치"
             aria-valuetext={`${fmtClock(shown)} / ${fmtClock(dur)}`}
           />
-          <div className="flex justify-between text-[12px] text-muted-foreground tabular-nums">
-            <span>{fmtClock(shown)}</span>
-            <span>-{fmtClock(Math.max(0, dur - shown))}</span>
+          <div className="flex items-center gap-2 text-[12px] leading-5 text-muted-foreground tabular-nums">
+            <span className="shrink-0">{fmtClock(shown)}</span>
+            {chIdx >= 0 ? (
+              <button className="flex min-w-0 flex-1 items-center justify-center gap-1.5" onClick={() => onView('chapters')} aria-label={`지금 듣는 장: ${chapters[chIdx].title}, 목차 보기`}>
+                <span className="shrink-0 font-semibold text-primary">
+                  {chIdx + 1}/{chapters.length}
+                </span>
+                <span className="truncate">{chapters[chIdx].title}</span>
+              </button>
+            ) : (
+              <span className="flex-1" />
+            )}
+            <span className="shrink-0">-{fmtClock(Math.max(0, dur - shown))}</span>
           </div>
         </div>
         {/* 오른손: 큰 재생 단추가 오른쪽 끝 */}
         <div className="flex items-center gap-2">
-          <button
-            onClick={() => onView(view === 'script' ? 'cover' : 'script')}
-            className="flex h-12 shrink-0 flex-col items-center justify-center rounded-full px-2 text-[11px] leading-4 font-semibold text-muted-foreground active:bg-muted"
-            aria-label={view === 'script' ? '표지 보기' : '스크립트 보기'}
-          >
-            {view === 'script' ? <ImageIcon className="size-5" /> : <ScrollText className="size-5" />}
-            {view === 'script' ? '표지' : '스크립트'}
-          </button>
           <button
             onClick={() => setSpeedOpen((v) => !v)}
             aria-expanded={speedOpen}
@@ -453,35 +525,29 @@ function Cover({
   cat,
   file,
   dl,
-  hasScript,
+  keyPoints,
+  pat,
+  indexCount,
+  noScript,
   onDownload,
   onRemove,
-  onScript,
+  onIndex,
 }: {
   ep: Episode
-  cat: { key: string; label: string; icon: string }
+  cat: Category
   file?: RadioFile
   dl?: number | 'err'
-  hasScript: boolean
+  keyPoints: string[]
+  pat: RegExp | null
+  indexCount: number
+  noScript: boolean
   onDownload: () => void
   onRemove: () => void
-  onScript: () => void
+  onIndex: () => void
 }) {
-  const [meanings, setMeanings] = useState<Record<string, string>>({})
   const words = shownWords(ep)
-  useEffect(() => {
-    const lemmas = shownWords(ep).map((w) => w.toLowerCase())
-    if (!lemmas.length) return
-    void db.words
-      .where('lemma')
-      .anyOf(lemmas)
-      .toArray()
-      .then((ws) => {
-        const m: Record<string, string> = {}
-        for (const w of ws) if (w.ko && !m[w.lemma]) m[w.lemma] = w.ko
-        setMeanings(m)
-      })
-  }, [ep])
+  const hasIndex = indexCount > 0
+  const meanings = useMeanings(hasIndex ? [] : words)
 
   return (
     <>
@@ -494,6 +560,25 @@ function Cover({
         <h2 className="text-[22px] leading-8 font-bold break-keep">{ep.title}</h2>
         {ep.summary && <p className="text-[15px] leading-6 text-foreground/80 break-keep">{ep.summary}</p>}
       </div>
+
+      {/* 핵심 요약 (회차 노트) */}
+      {keyPoints.length > 0 && (
+        <section className="flex flex-col gap-2">
+          <h3 className="text-[13px] font-semibold text-muted-foreground">핵심 요약</h3>
+          <ol className="flex flex-col gap-2.5">
+            {keyPoints.map((p, i) => (
+              <li key={i} className="flex gap-2.5 text-[15px] leading-6 break-keep">
+                <span aria-hidden className="mt-0.5 grid size-5 shrink-0 place-items-center rounded-full bg-primary/15 text-[11px] font-bold text-primary tabular-nums">
+                  {i + 1}
+                </span>
+                <span className="min-w-0 flex-1">
+                  <Highlight text={p} pat={pat} />
+                </span>
+              </li>
+            ))}
+          </ol>
+        </section>
+      )}
 
       {/* 받아 두기 (안드로이드 앱) */}
       {canDownload() ? (
@@ -523,27 +608,138 @@ function Cover({
         </div>
       ) : null}
 
-      {words.length > 0 && (
-        <section className="flex flex-col gap-2">
-          <h3 className="text-[13px] font-semibold text-muted-foreground">이번 회차 단어 {words.length}개</h3>
-          <ul className="grid grid-cols-2 gap-x-4 gap-y-2">
-            {words.map((w) => (
-              <li key={w} className="flex min-w-0 flex-col">
-                <span className="font-word truncate text-[16px] font-semibold">{w}</span>
-                <span className="truncate text-[12px] leading-4 text-muted-foreground">{meanings[w.toLowerCase()] ?? ''}</span>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
-
-      {hasScript ? (
-        <button className="self-start text-[14px] font-semibold text-primary" onClick={onScript}>
-          스크립트로 따라 읽기 ›
+      {/* 단어: 인덱스가 있으면 「단어」 탭으로(뜻 + 나오는 시각), 없으면 여기서 뜻만 */}
+      {hasIndex ? (
+        <button className="self-start text-[14px] font-semibold text-primary" onClick={onIndex}>
+          이 회차 {ep.category === 'pron' && !words.length ? '구절' : '단어'} {indexCount}개 · 나오는 자리로 가기 ›
         </button>
       ) : (
-        <p className="text-[13px] text-muted-foreground">스크립트는 아직 준비 중이에요.</p>
+        words.length > 0 && (
+          <section className="flex flex-col gap-2">
+            <h3 className="text-[13px] font-semibold text-muted-foreground">이번 회차 단어 {words.length}개</h3>
+            <ul className="grid grid-cols-2 gap-x-4 gap-y-2">
+              {words.map((w) => (
+                <li key={w} className="flex min-w-0 flex-col">
+                  <span className="font-word truncate text-[16px] font-semibold">{w}</span>
+                  <span className="truncate text-[12px] leading-4 text-muted-foreground">{meanings[w.toLowerCase()] ?? ''}</span>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )
       )}
+
+      {noScript && <p className="text-[13px] text-muted-foreground">스크립트는 아직 준비 중이에요.</p>}
+    </>
+  )
+}
+
+/** 단어 뜻 (단어 DB 에서, 없으면 빈 칸) */
+function useMeanings(words: string[]): Record<string, string> {
+  const [meanings, setMeanings] = useState<Record<string, string>>({})
+  const key = words.join('|')
+  useEffect(() => {
+    const lemmas = key ? key.split('|').map((w) => w.toLowerCase()) : []
+    if (!lemmas.length) return
+    void db.words
+      .where('lemma')
+      .anyOf(lemmas)
+      .toArray()
+      .then((ws) => {
+        const m: Record<string, string> = {}
+        for (const w of ws) if (w.ko && !m[w.lemma]) m[w.lemma] = w.ko
+        setMeanings(m)
+      })
+  }, [key])
+  return meanings
+}
+
+/** 목차 · 스크립트 · 단어 보기 위쪽 작은 머리 */
+function EpHeader({ ep, cat, sub }: { ep: Episode; cat: Category; sub: string }) {
+  return (
+    <div className="flex items-center gap-3">
+      <Thumb ep={ep} cat={cat} className="size-12 rounded-[14px] text-xl" />
+      <div className="flex min-w-0 flex-col gap-0.5">
+        <p className="truncate text-[15px] leading-6 font-semibold">{ep.title}</p>
+        <p className="text-[12px] leading-4 text-muted-foreground">{sub}</p>
+      </div>
+    </div>
+  )
+}
+
+/* ---------------- 목차 ---------------- */
+
+function ChaptersView({ ep, cat, chapters, t, dur, onJump }: { ep: Episode; cat: Category; chapters: Chapter[]; t: number; dur: number; onJump: (t: number) => void }) {
+  const cur = chapterAt(chapters, t)
+  return (
+    <>
+      <EpHeader ep={ep} cat={cat} sub="장을 누르면 그 시각부터 들어요 · 듣는 중에도 바로" />
+      <ol className="flex flex-col gap-1 pb-8">
+        {chapters.map((ch, i) => {
+          const end = chapters[i + 1]?.start ?? dur
+          const now = i === cur
+          return (
+            <li key={i}>
+              <button
+                onClick={() => onJump(ch.start)}
+                aria-current={now ? 'step' : undefined}
+                aria-label={`${i + 1}장 ${ch.title}, ${fmtClock(ch.start)}부터 듣기`}
+                className={cn('flex w-full items-start gap-3 rounded-[16px] px-3 py-3 text-left transition-colors active:bg-primary/20', now && 'bg-primary/10')}
+              >
+                <span aria-hidden className={cn('grid size-7 shrink-0 place-items-center rounded-full text-[13px] font-bold tabular-nums', now ? 'bg-primary text-primary-foreground' : 'bg-muted text-muted-foreground')}>
+                  {i + 1}
+                </span>
+                <span className="flex min-w-0 flex-1 flex-col gap-1">
+                  <span className={cn('text-[16px] leading-6 break-keep', now ? 'font-bold text-foreground' : 'font-semibold text-foreground/85')}>{ch.title}</span>
+                  <span className="flex items-center gap-2 text-[12px] leading-4 text-muted-foreground tabular-nums">
+                    <span className={now ? 'font-semibold text-primary' : ''}>▶ {fmtClock(ch.start)}</span>
+                    <span>· {fmtMin(Math.max(0, end - ch.start))}</span>
+                    {now && <span className="font-semibold text-primary">· 지금 듣는 장</span>}
+                  </span>
+                  {now && <ProgressLine value={(t - ch.start) / Math.max(1, end - ch.start)} className="mt-1" />}
+                </span>
+              </button>
+            </li>
+          )
+        })}
+      </ol>
+    </>
+  )
+}
+
+/* ---------------- 단어 (인덱스) ---------------- */
+
+function IndexView({ ep, cat, index, t, onJump }: { ep: Episode; cat: Category; index: IndexEntry[]; t: number; onJump: (t: number) => void }) {
+  const meanings = useMeanings(index.filter((x) => !x.ko).map((x) => x.term))
+  return (
+    <>
+      <EpHeader ep={ep} cat={cat} sub="시각을 누르면 그 단어가 나오는 자리부터 들어요" />
+      <ul className="flex flex-col gap-4 pb-8">
+        {index.map((x) => (
+          <li key={x.term} className="flex flex-col gap-2">
+            <div className="flex min-w-0 items-baseline gap-2">
+              <span className="font-word shrink-0 text-[17px] leading-6 font-semibold">{x.term}</span>
+              <span className="truncate text-[13px] text-muted-foreground">{x.ko ?? meanings[x.term.toLowerCase()] ?? ''}</span>
+            </div>
+            <div className="flex flex-wrap gap-1.5">
+              {x.times.map((tt) => {
+                // 지금 이 대목을 듣는 중이면 칠한다
+                const now = t >= tt - 0.5 && t < tt + 8
+                return (
+                  <button
+                    key={tt}
+                    onClick={() => onJump(tt)}
+                    aria-label={`${x.term}, ${fmtClock(tt)}부터 듣기`}
+                    className={cn('inline-flex h-9 items-center gap-1 rounded-full px-3 text-[13px] font-semibold tabular-nums transition-colors active:bg-primary/30', now ? 'bg-primary text-primary-foreground' : 'bg-primary/10 text-primary')}
+                  >
+                    <Play className="size-3 fill-current" /> {fmtClock(tt)}
+                  </button>
+                )
+              })}
+            </div>
+          </li>
+        ))}
+      </ul>
     </>
   )
 }
@@ -555,19 +751,22 @@ function ScriptView({
   cat,
   segs,
   t,
+  pat,
   follow,
   onFollow,
+  onJump,
 }: {
   ep: Episode
-  cat: { key: string; label: string; icon: string }
+  cat: Category
   segs: Segment[] | null | undefined
   t: number
+  pat: RegExp | null
   follow: boolean
   onFollow: (on: boolean) => void
+  onJump: (t: number) => void
 }) {
   const idx = segs ? segmentAt(segs, t) : -1
   const refs = useRef<(HTMLLIElement | null)[]>([])
-  const pat = useMemo(() => wordPattern([...new Set([...ep.words, ...(ep.plannedWords ?? [])])]), [ep])
   const words = shownWords(ep)
 
   // 손가락으로 굴리면 따라가기를 멈춘다 (「지금 읽는 줄로」로 다시)
@@ -592,13 +791,7 @@ function ScriptView({
 
   return (
     <>
-      <div className="flex items-center gap-3">
-        <Thumb ep={ep} cat={cat} className="size-12 rounded-[14px] text-xl" />
-        <div className="flex min-w-0 flex-col gap-0.5">
-          <p className="truncate text-[15px] leading-6 font-semibold">{ep.title}</p>
-          <p className="text-[12px] leading-4 text-muted-foreground">줄을 누르면 그 시각부터 들어요 · 단어는 색으로</p>
-        </div>
-      </div>
+      <EpHeader ep={ep} cat={cat} sub="줄을 누르면 그 시각부터 들어요 · 단어는 색으로" />
       {/* 이 회차 단어: 발음 회차는 스크립트에 짝 단어가 한글 표기(라이트·로드)로 남기도 해서 따로 보여 준다 */}
       {words.length > 0 && (
         <div className="-mx-4 flex gap-1.5 overflow-x-auto px-4 [scrollbar-width:none]" role="list" aria-label="이 회차 단어">
@@ -620,11 +813,7 @@ function ScriptView({
             <li key={i} ref={(el) => void (refs.current[i] = el)}>
               {/* 누를 수 있다는 표시 (12/13 사용자): 줄마다 왼쪽에 시작 시각, 누르는 동안 주색 바탕 */}
               <button
-                onClick={() => {
-                  radioSeek(s.start)
-                  radioPlay()
-                  onFollow(true)
-                }}
+                onClick={() => onJump(s.start)}
                 aria-label={`${fmtClock(s.start)}부터 듣기: ${s.text}`}
                 className={cn(
                   'flex w-full gap-2 rounded-[16px] py-2 pr-3 pl-2 text-left break-keep transition-colors duration-300 active:bg-primary/20',
