@@ -286,13 +286,15 @@ const commands = {
     let skipped = 0
     for (const file of positional) {
       for (const line of lines(file)) {
-        const [id, en, ko] = line.split('|').map((s) => s?.trim())
+        // 넷째 칸(선택, 12/12): 몇 번째 뜻의 예문인지 — 함정 뜻 예문처럼 대표 뜻이 아닌 예문을 더할 때
+        const [id, en, ko, si] = line.split('|').map((s) => s?.trim())
         const r = map.get(id)
-        if (!r || !en || !/\[[^\]]+\]/.test(en) || r.examples.some((e) => e.en === en) || r.examples.length >= 4) {
+        const s = si === undefined || si === '' ? undefined : Number(si)
+        if (!r || !en || !/\[[^\]]+\]/.test(en) || r.examples.some((e) => e.en === en) || r.examples.length >= 4 || (s !== undefined && !(Number.isInteger(s) && s >= 0 && s < r.senses.length))) {
           skipped++
           continue
         }
-        r.examples = [...r.examples, { en, ...(ko ? { ko } : {}) }]
+        r.examples = [...r.examples, { en, ...(ko ? { ko } : {}), ...(s ? { s } : {}) }]
         r.by = { ...r.by, examplesBy: r.by?.examplesBy ?? by, moreExamplesBy: by, at: today() }
         n++
       }
@@ -358,6 +360,33 @@ const commands = {
     console.log(`그림 단서 등급 ${n}개 넣음 (2: ${count[2]} · 1: ${count[1]} · 0: ${count[0]})${by ? ` (${by})` : ''}`)
   },
 
+  /**
+   * 둘째 뜻 그림 장면 (12/12): `id|뜻 번호|짧은 영어 뜻|장면` 한 줄에 하나 → senseImages[뜻 번호]
+   * 뜻 번호는 예문의 s 와 같다(1 = 둘째 뜻). 그때의 한글 뜻(ko)을 같이 적어 두고, 뜻이 바뀌면 빌드가 그림을 안 넣는다.
+   */
+  'import-sense-scenes'() {
+    const map = readLexicon()
+    const by = opt('by', 'opus-5.5')
+    let n = 0
+    const bad = []
+    for (const file of positional)
+      for (const line of lines(file)) {
+        const [id, si, meaning, text] = line.split('|').map((s) => s?.trim())
+        const s = Number(si)
+        const r = map.get(id)
+        if (!r || !Number.isInteger(s) || s < 1 || !r.senses[s] || !meaning || !text) {
+          bad.push(line.slice(0, 60))
+          continue
+        }
+        const old = r.senseImages?.[s]
+        const keep = old && old.text === text && old.ko === r.senses[s].ko
+        r.senseImages = { ...(r.senseImages ?? {}), [s]: keep ? old : { ko: r.senses[s].ko, meaning, text, by, at: today(), status: 'none' } }
+        n++
+      }
+    writeLexicon(map)
+    console.log(`둘째 뜻 장면 ${n}개 넣음${bad.length ? ` · 못 넣음 ${bad.length}: ${bad.join(' / ')}` : ''}`)
+  },
+
   'import-freq'() {
     const map = readLexicon()
     const source = opt('source', '')
@@ -387,6 +416,101 @@ const commands = {
    *   id|로열티|ff|저작권 사용료     콩글리시: 한국에서 쓰는 뜻이 이 영어 단어의 뜻이 아님 (뜻 확인 4지선다의 틀린 보기로 씀)
    * 확인한 단어는 by.loanBy 를 남긴다 (다시 돌릴 때 건너뛰려고)
    */
+  /**
+   * 검수 고침 넣기 (12/13): `id|칸|종류|문제|고칠 안` (코덱스 전수 검수 결과, data/inbox/qa/).
+   * 칸 = senses.N(N 이 뜻 수 이상이면 새 뜻을 끝에 더함) · examples.N.en · examples.N.ko · examples.N.s · definition.
+   * 뜻 글을 바꾸면 그 뜻의 둘째 뜻 그림(senseImages)의 ko 도 따라 바꿔 그림을 살린다. --log <파일> 로 바뀐 칸(옛 글 → 새 글)을 남긴다(음성 다시 만들 목록).
+   */
+  'apply-qa'() {
+    const map = readLexicon()
+    const by = opt('by', 'codex/gpt-6.2-sol')
+    const logFile = opt('log', '')
+    const rows = positional.flatMap((f) => lines(f)).map((l) => l.split('|').map((s) => s.trim()))
+    // 뜻부터(새 뜻을 더한 뒤 예문 뜻 번호를 맞추게), 같은 단어 안에서는 번호 순
+    const rank = (f) => (f.startsWith('senses.') ? 0 : f.startsWith('examples.') && !f.endsWith('.s') ? 1 : f === 'definition' ? 1 : 2)
+    rows.sort((a, b) => rank(a[1]) - rank(b[1]) || a[0].localeCompare(b[0]) || a[1].localeCompare(b[1], undefined, { numeric: true }))
+    const log = []
+    const bad = []
+    let n = 0
+    for (const [id, field, , , fix] of rows) {
+      const r = map.get(id)
+      if (!r || !fix || fix === '-') {
+        bad.push(`${id} ${field}`)
+        continue
+      }
+      let m
+      if ((m = field.match(/^senses\.(\d+)$/))) {
+        const i = Number(m[1])
+        if (i >= r.senses.length) {
+          r.senses = [...r.senses, { ko: fix }]
+          log.push([id, `senses.${r.senses.length - 1}`, '', fix])
+        } else {
+          const old = r.senses[i].ko
+          r.senses[i] = { ...r.senses[i], ko: fix }
+          if (r.senseImages?.[i]) r.senseImages[i] = { ...r.senseImages[i], ko: fix }
+          log.push([id, field, old, fix])
+        }
+      } else if ((m = field.match(/^examples\.(\d+)\.(en|ko|s)$/))) {
+        const e = r.examples[Number(m[1])]
+        if (!e) {
+          bad.push(`${id} ${field}`)
+          continue
+        }
+        if (m[2] === 's') {
+          const s = Number(fix)
+          if (!Number.isInteger(s) || s < 0 || s >= r.senses.length) {
+            bad.push(`${id} ${field}`)
+            continue
+          }
+          const { s: _old, ...rest } = e
+          r.examples[Number(m[1])] = s ? { ...rest, s } : rest
+        } else {
+          if (m[2] === 'en' && (fix.match(/\[/g) || []).length !== 1) {
+            bad.push(`${id} ${field}`)
+            continue
+          }
+          log.push([id, field, e[m[2]] ?? '', fix])
+          r.examples[Number(m[1])] = { ...e, [m[2]]: fix }
+        }
+      } else if (field === 'definition') {
+        log.push([id, field, r.definition ?? '', fix])
+        r.definition = fix
+      } else {
+        bad.push(`${id} ${field}`)
+        continue
+      }
+      r.by = { ...r.by, qaBy: by, qaAt: today() }
+      n++
+    }
+    writeLexicon(map)
+    if (logFile) fs.writeFileSync(logFile, log.map((x) => x.join('|')).join('\n') + '\n')
+    console.log(`검수 고침 ${n}곳 넣음${bad.length ? ` · 못 넣음 ${bad.length}: ${bad.slice(0, 8).join(', ')}` : ''}`)
+  },
+
+  /**
+   * 밈 그림 장면 (12/13): `id|짧은 영어 뜻|장면(MEME 이 주인공)` → 단어 칸 meme. 그림은 run.mjs --meme (캐릭터를 고른 뒤)
+   */
+  'import-meme-scenes'() {
+    const map = readLexicon()
+    const by = opt('by', 'codex/gpt-6.2-sol')
+    let n = 0
+    const bad = []
+    for (const file of positional)
+      for (const line of lines(file)) {
+        const [id, meaning, text] = line.split('|').map((s) => s?.trim())
+        const r = map.get(id)
+        if (!r || !meaning || !text) {
+          bad.push(line.slice(0, 60))
+          continue
+        }
+        if (r.meme?.text === text) continue
+        r.meme = { meaning, text, by, at: today(), status: 'none' }
+        n++
+      }
+    writeLexicon(map)
+    console.log(`밈 장면 ${n}개 넣음${bad.length ? ` · 못 넣음 ${bad.length}: ${bad.join(' / ')}` : ''}`)
+  },
+
   'import-loans'() {
     const map = readLexicon()
     const by = opt('by', 'sonnet-5.5')
@@ -561,14 +685,44 @@ const commands = {
       // 이미 넣었고 원본이 더 새롭지 않으면 건너뜀
       if (r.image.file === file && fs.existsSync(dst) && fs.statSync(dst).mtimeMs >= fs.statSync(src).mtimeMs) continue
       pairs.push([src, dst])
-      targets.push([r, file])
+      targets.push([r.image, file])
     }
+    // 밈 그림 (12/13): meme → img/meme/<slug>.webp
+    for (const r of map.values()) {
+      const im = r.meme
+      if (!im || im.status !== 'done' || !im.src) continue
+      const src = path.join(WORK, im.src)
+      if (!fs.existsSync(src)) {
+        console.warn(`원본 그림이 없음: ${r.id} 밈 (${im.src})`)
+        continue
+      }
+      const file = `img/meme/${slug(r.id)}.webp`
+      const dst = path.join(ROOT, 'public', file)
+      if (im.file === file && fs.existsSync(dst) && fs.statSync(dst).mtimeMs >= fs.statSync(src).mtimeMs) continue
+      pairs.push([src, dst])
+      targets.push([im, file])
+    }
+    // 둘째 뜻 그림 (12/12): senseImages[s] → img/words/<slug>-s<s>.webp
+    for (const r of map.values())
+      for (const [s, im] of Object.entries(r.senseImages ?? {})) {
+        if (im.status !== 'done' || !im.src) continue
+        const src = path.join(WORK, im.src)
+        if (!fs.existsSync(src)) {
+          console.warn(`원본 그림이 없음: ${r.id} 뜻 ${s} (${im.src})`)
+          continue
+        }
+        const file = `img/words/${slug(r.id)}-s${s}.webp`
+        const dst = path.join(ROOT, 'public', file)
+        if (im.file === file && fs.existsSync(dst) && fs.statSync(dst).mtimeMs >= fs.statSync(src).mtimeMs) continue
+        pairs.push([src, dst])
+        targets.push([im, file])
+      }
     if (pairs.length) {
       const list = path.join(os.tmpdir(), `duo-publish-${Date.now()}.json`)
       fs.writeFileSync(list, JSON.stringify(pairs))
       const out = execFileSync('python', [path.join(ROOT, 'scripts', 'publish_images.py'), list]).toString()
       fs.rmSync(list)
-      for (const [r, file] of targets) r.image.file = file
+      for (const [im, file] of targets) im.file = file
       writeLexicon(map)
       console.log(`그림 넣음: ${out.trim()}`)
     } else console.log('새로 넣을 그림 없음')
@@ -702,7 +856,7 @@ const commands = {
 if (!commands[cmd]) {
   console.log('명령: ' + Object.keys(commands).join(', ') + '  (자세한 쓰임은 data/lexicon/SCHEMA.md)')
   process.exitCode = 1
-} else if (['import-csv', 'import-content', 'import-scenes', 'import-etymology', 'import-etym-story', 'import-synonyms', 'import-tags', 'import-examples', 'add-examples', 'import-example-senses', 'import-freq', 'import-cue', 'import-loans', 'import-study', 'set-images', 'publish-images'].includes(cmd)) {
+} else if (['import-csv', 'import-content', 'import-scenes', 'import-etymology', 'import-etym-story', 'import-synonyms', 'import-tags', 'import-examples', 'add-examples', 'import-example-senses', 'import-freq', 'import-cue', 'import-sense-scenes', 'import-loans', 'import-study', 'set-images', 'publish-images', 'apply-qa', 'import-meme-scenes'].includes(cmd)) {
   // 고치는 명령은 잠금을 잡고 (그림 실행기와 동시에 돌아도 서로 덮어쓰지 않게)
   withLock(() => commands[cmd]())
 } else {

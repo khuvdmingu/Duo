@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { SceneArt } from '@/components/SceneArt'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { Progress } from '@/components/ui/progress'
@@ -531,8 +532,8 @@ export function CheckScreen({ mode, onExit, onDecisions, onScreening, onPlacemen
         />
         {/* 카드 글자와 발음을 같이 (윗줄 「발음」, 12/11) */}
         <SpeakOnShow key={i} text={w.lemma} />
-        {/* 위 가운데 친구의 칩이 진행 막대를 가리지 않게 */}
-        {buddyPos === 'top' && buddyShow === 'always' && <div aria-hidden className="h-8 shrink-0" />}
+        {/* 위 가운데 친구는 위 막대 바로 아래, 진행 막대 위에 선다 (StudyBuddy, 12/13) */}
+        {buddyPos === 'top' && buddyShow === 'always' && <div aria-hidden className="h-14 shrink-0 [body:has(:is(input,textarea):focus)_&]:h-2" />}
         <div className="px-4">
           <Progress value={i / items!.length} />
         </div>
@@ -781,7 +782,7 @@ function ScreeningDone({ r, rank, onExit, onDecisions }: { r: ScreeningResult; r
     <div className="flex min-h-full flex-col">
       <TopBar title="거르기 결과" onBack={onExit} />
       <div className="flex flex-1 flex-col gap-3 px-4 pt-4 pb-4 text-[15px] leading-relaxed">
-        {rank?.after.measured ? <ScoreReveal before={rank.before} after={rank.after} kind="screening" /> : <Emoji name="party-popper" className="size-20 self-center" />}
+        {rank?.after.measured ? <ScoreReveal before={rank.before} after={rank.after} kind="screening" /> : <SceneArt name="done" className="self-center" />}
         <p>
           맞힌 단어 <b>{r.known}</b>개는 아는 단어로 뺐어요.
           <br />

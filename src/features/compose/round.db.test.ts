@@ -6,7 +6,7 @@ import { schedulerPromise } from '@/srs/scheduler'
 import { appWordsForTest } from './testdata'
 import { buildLexicon } from './tokens'
 import { gradeToks } from './grade'
-import { buildComposeRound, finishComposeRound, LOG_KEY, recordAnswer, STATE_KEY, type ComposeLogRow } from './round'
+import { buildComposeRound, finishComposeRound, lockedRun, LOG_KEY, recordAnswer, STATE_KEY, type ComposeLogRow } from './round'
 import type { ComposeState } from './skill'
 
 /*
@@ -109,6 +109,30 @@ describe('문장 만들기 한 판 — 1단계 약속', () => {
     // L5 는 지금 단(L4)이 아니라 단은 안 움직인다
     expect(st2.lv).toBe(4)
     expect(st2.box[it.key]?.lv).toBe(5)
+  })
+
+  it('「다음」을 빠르게 두 번 눌러도 같은 문항은 한 번만 남는다 (12/12 QA N1)', async () => {
+    await setKV(STATE_KEY, { v: 1, lv: 2, l5: false, gp: {}, recent: {}, pace: {}, box: {}, seen: [] })
+    await setKV(LOG_KEY, [])
+    const round = await buildComposeRound(0, NOW)
+    const it = round.items[2]
+    // 화면의 answer 와 같은 꼴: 자물쇠 안에서 기록한다. 둘째 누름은 첫 기록이 끝나기 전에 들어온다
+    const busy = { current: false }
+    const press = () =>
+      lockedRun(busy, async () => {
+        await recordAnswer({ item: it, res: 'ok', diffs: [], ms: 5000 }, NOW)
+      })
+    await Promise.all([press(), press()])
+    expect(await getKV<ComposeLogRow[]>(LOG_KEY, [])).toHaveLength(1)
+    expect((await getKV<ComposeState>(STATE_KEY, {} as ComposeState)).items).toBe(1)
+    // 다음 문항이 그려지면 화면이 자물쇠를 푼다 → 그 뒤 누름은 다시 받는다
+    busy.current = false
+    await press()
+    expect(await getKV<ComposeLogRow[]>(LOG_KEY, [])).toHaveLength(2)
+    // 기록이 실패하면 바로 풀린다 (다시 누를 수 있게)
+    busy.current = false
+    await expect(lockedRun(busy, () => Promise.reject(new Error('저장 실패')))).rejects.toThrow('저장 실패')
+    expect(busy.current).toBe(false)
   })
 
   it('배운 단어가 30개 밑이면 막는다', async () => {

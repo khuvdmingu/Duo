@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Check, Hourglass, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
+import { buzz } from '@/lib/sfx'
 
 /*
  * 넘기기 카드. 설정의 「넘기기 방식」에 따라 스와이프 또는 버튼으로 동작한다.
@@ -66,7 +67,7 @@ export function SwipeCard({ children, onSwipe, mode, labels, tones = {}, enabled
   const fly = (dir: SwipeDir) => {
     if (flying || !enabled) return
     if (dir === 'up' && !labels.up) return
-    navigator.vibrate?.(12)
+    buzz(12)
     if (!swipe) return onSwipe(dir)
     setFlying(dir)
     setTimeout(() => onSwipe(dir), 180)

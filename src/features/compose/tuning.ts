@@ -81,3 +81,49 @@ export const SAME_SEM_MAX = 2
 
 /** 하루 권하는 판 수 (결정 ①: 복습 뒤 하루 한 판, 넘어도 막지는 않음) */
 export const DAILY_ROUNDS = 1
+
+/*
+ * 연습 꼴 둘 (12/12, docs/handoff/sentence-plus.md): 듣고 쓰기(dict) · 틀린 곳 고치기(fix).
+ * 단(L0~L5) · 틀린 문장 상자 · 하루 판 수와는 따로 돈다. 모두 「정함」 값.
+ */
+/** 한 판 문항 수 */
+export const DICT_SIZE = 6
+export const FIX_SIZE = 8
+/** 듣고 쓰기 문장 길이 띠(낱말 수) · 처음 띠 */
+export const DICT_BANDS: [number, number][] = [[4, 6], [6, 8], [8, 11], [10, 14]]
+export const DICT_START_BAND = 1
+/** 띠 오르내리기: 최근 6개 평균 0.85 이상이면 한 띠 길게, 최근 4개 평균 0.5 밑이면 한 띠 짧게 */
+export const DICT_UP_N = 6
+export const DICT_UP_AVG = 0.85
+export const DICT_DOWN_N = 4
+export const DICT_DOWN_AVG = 0.5
+/** 듣고 쓰기 읽는 빠르기: 보통 · 천천히 (speaker.speak 의 눈금, 0.9 가 보통) */
+export const DICT_RATE = 0.9
+export const DICT_RATE_SLOW = 0.68
+/** 고치기: 문장 길이 · 한 판에 같은 지점 최대 수 · 약점 모델에 넣는 무게 · a/an 문항을 고를 무게 */
+export const FIX_LEN: [number, number] = [5, 12]
+export const FIX_SAME_GP_MAX = 3
+/** 한 지점만 모아 고치기(만들기 판 끝에서 넘어옴): 그 지점 문항 수 */
+export const FIX_FOCUS_N = 5
+export const FIX_WEIGHT = 0.5
+export const FIX_AAN_WEIGHT = 0.3
+/** 판을 고를 때 a ↔ an 문항에서 깎는 점수 (한 판에 하나만 나온다) */
+export const FIX_AAN_PENALTY = 0.4
+/** 문장만 보면 말이 되고 한글 뜻과 견주어야 틀림이 보이는 문항(We walk … ↔ 건넜다)을 고를 무게 */
+export const FIX_MEANING_ONLY_WEIGHT = 0.35
+/** 연습 꼴에서 최근 낸 문장 수 · 기록이 없을 때 한 문항 어림(초) */
+export const PSEEN_MAX = 120
+export const PRACTICE_GUESS_SEC: Record<string, number> = { dict: 35, fix: 20, fast: 12 }
+
+/*
+ * 빠르게 다시 (fast, 12/12): 만들기에서 맞힌 문장을 시간 안에 다시 놓는다 (다 놓기 꼴, 함정 없음).
+ */
+/** 한 판 문항 수 · 이만큼 맞힌 문장이 쌓여야 열린다 · 맞힌 뒤 이만큼 지나야 낸다(ms) */
+export const FAST_SIZE = 8
+export const FAST_MIN = 8
+export const FAST_GAP_MS = 30 * 60_000
+/** 시간 한도(ms) = (바탕 + 조각마다) × 빠르기 단. 단은 잘 맞히면 한 칸씩 빡빡해진다 (오르내리기는 듣고 쓰기 띠와 같은 규칙) */
+export const FAST_BASE_MS = 2000
+export const FAST_EACH_MS = 1300
+export const FAST_FACTORS = [1.3, 1.1, 0.95, 0.8, 0.7]
+export const FAST_START_BAND = 1

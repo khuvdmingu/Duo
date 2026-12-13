@@ -8,6 +8,7 @@ import { KNOWN_STABILITY_DAYS, type CardRow, type Example, type Word } from '@/d
 import { toggleSenseCard } from '@/srs/session'
 import { speaker } from '@/speech/tts'
 import { MotionImage } from './MotionImage'
+import { useMeme } from '@/lib/imageStyle'
 
 export const POS_KO: Record<string, string> = {
   n: '명사',
@@ -51,6 +52,8 @@ const NUM = ['①', '②', '③', '④', '⑤', '⑥']
 export function Meaning({ word, className = 'text-2xl', showMore = true, senseEdit = true }: { word: Word; className?: string; showMore?: boolean; senseEdit?: boolean }) {
   const more = showMore ? (word.moreSenses ?? []) : []
   const [cards, setCards] = useState<Map<number, CardRow>>(new Map())
+  const [open, setOpen] = useState<number | null>(null)
+  useEffect(() => setOpen(null), [word.id])
   useEffect(() => {
     if (!senseEdit || !more.length) return
     let stale = false
@@ -88,32 +91,51 @@ export function Meaning({ word, className = 'text-2xl', showMore = true, senseEd
       {more.map((s, i) => {
         const c = cards.get(i)
         const learned = c && c.fsrs.stability >= KNOWN_STABILITY_DAYS
+        // 둘째 뜻 그림 (12/12): 작은 그림, 누르면 크게 (뜻 번호 = i + 1)
+        const img = word.senseImg?.[i + 1]
         return (
-          <div key={s.ko} className="flex items-center gap-2 text-[15px] text-muted-foreground">
-            <p className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
-              {s.pos && s.pos !== word.pos && <PosTag pos={s.pos} className="opacity-80" />}
-              <span>
-                <span className="mr-1">{NUM[i + 1]}</span>
-                {s.ko}
-              </span>
-            </p>
-            {senseEdit && (
-              <button
-                onClick={(e) => {
-                  e.stopPropagation()
-                  void toggle(i)
-                }}
-                onPointerDown={(e) => e.stopPropagation()}
-                aria-pressed={!!c}
-                className={
-                  c
-                    ? `h-8 shrink-0 rounded-full px-3 text-xs font-semibold ${learned ? 'bg-success-soft text-success' : 'bg-secondary text-secondary-foreground'}`
-                    : 'h-8 shrink-0 rounded-full border px-3 text-xs text-muted-foreground'
-                }
-              >
-                {c ? (learned ? '익힘 ✓' : '외우는 중') : '+ 이 뜻도 외우기'}
-              </button>
-            )}
+          <div key={s.ko} className="flex flex-col gap-2">
+            <div className="flex items-center gap-2 text-[15px] text-muted-foreground">
+              {img && (
+                <button
+                  onClick={(e) => {
+                    e.stopPropagation()
+                    setOpen((o) => (o === i ? null : i))
+                  }}
+                  onPointerDown={(e) => e.stopPropagation()}
+                  aria-label={`${s.ko} 그림 ${open === i ? '접기' : '크게 보기'}`}
+                  aria-expanded={open === i}
+                  className={`h-9 w-12 shrink-0 overflow-hidden rounded-md border bg-card ${open === i ? 'ring-2 ring-primary' : ''}`}
+                >
+                  <img src={import.meta.env.BASE_URL + img} alt="" loading="lazy" className="h-full w-full object-cover" />
+                </button>
+              )}
+              <p className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
+                {s.pos && s.pos !== word.pos && <PosTag pos={s.pos} className="opacity-80" />}
+                <span>
+                  <span className="mr-1">{NUM[i + 1]}</span>
+                  {s.ko}
+                </span>
+              </p>
+              {senseEdit && (
+                <button
+                  onClick={(e) => {
+                    e.stopPropagation()
+                    void toggle(i)
+                  }}
+                  onPointerDown={(e) => e.stopPropagation()}
+                  aria-pressed={!!c}
+                  className={
+                    c
+                      ? `h-8 shrink-0 rounded-full px-3 text-xs font-semibold ${learned ? 'bg-success-soft text-success' : 'bg-secondary text-secondary-foreground'}`
+                      : 'h-8 shrink-0 rounded-full border px-3 text-xs text-muted-foreground'
+                  }
+                >
+                  {c ? (learned ? '익힘 ✓' : '외우는 중') : '+ 이 뜻도 외우기'}
+                </button>
+              )}
+            </div>
+            {img && open === i && <MotionImage key={`${word.id}-s${i + 1}`} src={img} />}
           </div>
         )
       })}
@@ -217,9 +239,15 @@ export function WordDetail({ word, exampleIndex = 0, allExamples = false }: { wo
   const others = allExamples ? word.examples.filter((e) => e !== main) : []
   // 대표 뜻이 아닌 뜻의 예문은 몇 번째 뜻인지 붙인다 (②③, 12/9 D2)
   const tagOf = (e: Example) => ((e.s ?? 0) > 0 ? `${CIRCLED[e.s!] ?? `${e.s! + 1}`} 뜻` : null)
+  // 그림 스타일 (12/13): 밈 그림이 있는 단어(감정 형용사)는 밈·둘 다 랜덤일 때 밈 그림을 이야기 그림 대신
+  const meme = useMeme(word.id, !!word.memeImg)
   return (
     <div className="flex flex-col gap-4">
-      {(word.image || word.story) && <MotionImage key={word.id} src={word.image?.src} story={word.story} motion={word.motion} />}
+      {meme ? (
+        <MotionImage key={`${word.id}-meme`} src={word.memeImg} />
+      ) : (
+        (word.image || word.story) && <MotionImage key={word.id} src={word.image?.src} story={word.story} motion={word.motion} />
+      )}
       <Meaning word={word} />
       {word.loan && <LoanLine loan={word.loan} />}
       {word.def && <DefinitionLine def={word.def} />}

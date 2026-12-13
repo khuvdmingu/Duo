@@ -11,6 +11,7 @@ import { db } from '@/db/db'
 import { targetOf } from '@/data/load'
 import type { Example, Word } from '@/data/types'
 import { cn, shuffle } from '@/lib/utils'
+import { buzz } from '@/lib/sfx'
 import { missSpelling } from '@/srs/session'
 import { speaker } from '@/speech/tts'
 import { quizExampleAt, senseExamples } from './WordDetail'
@@ -175,7 +176,7 @@ export function ConfuseScreen({ onExit, kind = 'spell' }: { onExit: () => void; 
   const choose = (o: Q['options'][number]) => {
     if (picked) return
     setPicked(o.lemma)
-    navigator.vibrate?.(o.ok ? 12 : [20, 40, 20])
+    buzz(o.ok ? 12 : [20, 40, 20])
     if (o.ok) setScore((s) => s + 1)
     // 철자 구분에서 틀리면 빈칸 카드에 남긴다. 비슷한 뜻은 채점 없는 연습이지만 오답노트 「헷갈린 뜻」에는 남긴다 (12/10)
     else if (!meaning) void missSpelling(q.word.id, o.lemma, new Date(), { fmt: 'confuse' })

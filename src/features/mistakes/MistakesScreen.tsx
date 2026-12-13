@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import { SceneArt } from '@/components/SceneArt'
 import { Volume2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -79,7 +80,7 @@ export function MistakesScreen({ onExit, days: days0 = 7 }: { onExit: () => void
           <p className="py-8 text-center text-muted-foreground">모으는 중…</p>
         ) : rows.length === 0 ? (
           <div className="flex flex-col items-center gap-3 py-10 text-center">
-            <Emoji name="party-popper" className="size-16" />
+            <SceneArt name="perfect" />
             <p className="text-[15px] font-semibold">{days === 1 ? '오늘은 틀린 단어가 없어요' : `최근 ${days}일 동안 틀린 단어가 없어요`}</p>
             <p className="text-sm text-muted-foreground">공부하다 틀린 단어가 여기 모여요.</p>
           </div>

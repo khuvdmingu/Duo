@@ -48,8 +48,17 @@ export function DexScreen({ onExit, onPolish }: { onExit: () => void; onPolish: 
         {/* 모은 카드 · 바랜 카드 닦기 */}
         <div className="flex flex-col gap-3 rounded-lg border bg-card px-4 py-3" data-coach="dex-summary">
           <p className="text-[15px]">
-            모은 카드 <b className="tabular-nums">{dex.cards.length}</b>장 · ✨ 반짝 <b className="tabular-nums">{dex.bright}</b> · 바램{' '}
-            <b className={cn('tabular-nums', dex.faded && 'text-warning')}>{dex.faded}</b>
+            <span className="whitespace-nowrap">
+              모은 카드 <b className="tabular-nums">{dex.cards.length}</b>장
+            </span>
+            {' · '}
+            <span className="whitespace-nowrap">
+              ✨ 반짝 <b className="tabular-nums">{dex.bright}</b>
+            </span>
+            {' · '}
+            <span className="whitespace-nowrap">
+              바램 <b className={cn('tabular-nums', dex.faded && 'text-warning')}>{dex.faded}</b>
+            </span>
           </p>
           {dex.faded > 0 ? (
             <>
@@ -80,7 +89,7 @@ export function DexScreen({ onExit, onPolish }: { onExit: () => void; onPolish: 
               ))}
             </div>
             {t && (
-              <div className="flex flex-col gap-1">
+              <div className="flex flex-col gap-3">
                 <div className="flex items-center justify-between text-[13px]">
                   <span className="text-muted-foreground">
                     {t.topic} 목표 단어 {t.goalTotal}개 중 {t.cards.length}장

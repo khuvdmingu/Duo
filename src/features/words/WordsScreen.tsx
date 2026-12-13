@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import { SceneArt } from '@/components/SceneArt'
 import { Search, SlidersHorizontal, X } from 'lucide-react'
 import { lines } from '@/components/Lines'
 import { Button } from '@/components/ui/button'
@@ -290,8 +291,17 @@ export function WordsScreen({ onExit }: { onExit: () => void }) {
         )}
         {words && (
           <p className="text-[13px] text-muted-foreground">
-            원래 앎 <b className="text-foreground tabular-nums">{counts.original ?? 0}</b> · 익힘 <b className="text-success tabular-nums">{counts.learned ?? 0}</b> · 배우는 중{' '}
-            <b className="text-warning tabular-nums">{counts.learning ?? 0}</b>
+            <span className="whitespace-nowrap">
+              원래 앎 <b className="text-foreground tabular-nums">{counts.original ?? 0}</b>
+            </span>
+            {' · '}
+            <span className="whitespace-nowrap">
+              익힘 <b className="text-success tabular-nums">{counts.learned ?? 0}</b>
+            </span>
+            {' · '}
+            <span className="whitespace-nowrap">
+              배우는 중 <b className="text-warning tabular-nums">{counts.learning ?? 0}</b>
+            </span>
           </p>
         )}
       </div>
@@ -334,7 +344,12 @@ export function WordsScreen({ onExit }: { onExit: () => void }) {
             더 보기 ({(list.length - limit).toLocaleString()}개 남음)
           </Button>
         )}
-        {words && list.length === 0 && <p className="py-12 text-center text-sm text-muted-foreground">맞는 단어가 없어요.</p>}
+        {words && list.length === 0 && (
+          <div className="flex flex-col items-center gap-3 py-12 text-center text-sm text-muted-foreground">
+            <SceneArt name="notfound" />
+            <p>맞는 단어가 없어요.</p>
+          </div>
+        )}
       </div>
 
       {sheet && (

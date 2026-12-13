@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import { SceneArt } from '@/components/SceneArt'
 import { BarChart3, CalendarDays, ChevronLeft, ChevronRight, Clock, HelpCircle, Layers, Sprout, Target, TrendingUp } from 'lucide-react'
 import { lines } from '@/components/Lines'
 import { BarChart } from '@/components/BarChart'
@@ -69,7 +70,13 @@ export function YearHeatmap({ ins }: { ins: Insights }) {
       </CardHeader>
       <CardContent className="flex flex-col gap-4">
         <p className="text-[13px] text-muted-foreground">
-          공부한 날 <b className="text-foreground tabular-nums">{studied}</b>일 · 푼 카드 <b className="text-foreground tabular-nums">{total.toLocaleString()}</b>장
+          <span className="whitespace-nowrap">
+            공부한 날 <b className="text-foreground tabular-nums">{studied}</b>일
+          </span>
+          {' · '}
+          <span className="whitespace-nowrap">
+            푼 카드 <b className="text-foreground tabular-nums">{total.toLocaleString()}</b>장
+          </span>
         </p>
         {[0, 6].map((m0) => (
           <HalfYear key={m0} year={year} m0={m0} days={ins.days} level={level} />
@@ -178,12 +185,17 @@ export function PeriodCard({ ins }: { ins: Insights }) {
         </p>
       </CardHeader>
       <CardContent>
-        <BarChart
-          key={span + metric}
-          tickEvery={span === 'month' ? 5 : span === 'year' ? 2 : 1}
-          defaultIndex={bars.length - 1}
-          bars={bars.map((b) => ({ label: b.label, value: metric === 'minutes' ? b.minutes : b.cards, detail: `${Math.round(b.minutes)}분 · 카드 ${b.cards}장` }))}
-        />
+        {/* 12/12: 기록이 없는 기간이면 빈 막대 대신 빈 달력 그림 */}
+        {!sumCards ? (
+          <SceneArt name="nolog" className="mx-auto max-w-48" />
+        ) : (
+          <BarChart
+            key={span + metric}
+            tickEvery={span === 'month' ? 5 : span === 'year' ? 2 : 1}
+            defaultIndex={bars.length - 1}
+            bars={bars.map((b) => ({ label: b.label, value: metric === 'minutes' ? b.minutes : b.cards, detail: `${Math.round(b.minutes)}분 · 카드 ${b.cards}장` }))}
+          />
+        )}
       </CardContent>
     </Card>
   )
