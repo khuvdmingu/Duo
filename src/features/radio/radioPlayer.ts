@@ -170,8 +170,15 @@ function listenNative() {
   nativeSub ??= Native.addListener('state', (s) => applyNative(s))
 }
 
+/** 막 옮긴 자리: 서비스가 옮기기 전에 보낸 옛 자리 신호가 뒤늦게 와도 화면이 되돌아가지 않게 (2초) */
+let seekGuard: { pos: number; until: number } | null = null
+
 function applyNative(s: NativeState) {
   if (!cur || s.id !== cur.id) return
+  if (seekGuard) {
+    if (Date.now() < seekGuard.until && Math.abs(s.pos - seekGuard.pos) > 3) s = { ...s, pos: st.pos }
+    else seekGuard = null
+  }
   const wasPlaying = st.playing
   emit({ pos: s.pos, dur: s.dur || st.dur, playing: s.playing, loading: !!s.buffering, ended: s.ended, error: s.error ? '음성을 불러오지 못했어요. 인터넷 연결을 확인하거나, 와이파이에서 받아 두세요.' : null })
   if (s.ended) {
@@ -298,6 +305,8 @@ export function radioSeek(t: number) {
   emit({ pos, ended: false })
   keep(pos, dur, true)
   if (nativeRadio()) {
+    // 트는 중이어도 서비스로 바로 보낸다 (서비스가 쉬다 끝났으면 다음 ▶ 가 이 자리부터 다시 넘김)
+    seekGuard = { pos, until: Date.now() + 2000 }
     void Native.seek({ pos }).catch(() => {})
     return
   }

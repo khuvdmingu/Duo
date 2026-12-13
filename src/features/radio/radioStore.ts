@@ -134,8 +134,8 @@ export interface RadioPrefs {
   cat: string
   lang: 'all' | 'ko' | 'en'
   speed: number
-  /** 플레이어 가운데: 표지 · 스크립트 */
-  view: 'cover' | 'script'
+  /** 플레이어 가운데: 표지(핵심 요약) · 목차 · 스크립트 · 단어(인덱스) */
+  view: 'cover' | 'chapters' | 'script' | 'index'
 }
 
 const PREFS_KEY = 'radioPrefs'

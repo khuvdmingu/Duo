@@ -93,6 +93,8 @@ public class RadioService extends Service {
     private boolean prepared = false;
     private boolean playWhenReady = false;
     private double startAt = 0;
+    /** 옮기는 중인 자리 (seekTo 가 끝나기 전엔 getCurrentPosition 이 옛 자리를 줘서, 화면이 잠깐 되돌아가지 않게 이걸 내보낸다) */
+    private double seekingTo = -1;
     private float speed = 1f;
     private Bitmap art;
     private MediaSession ms;
@@ -336,7 +338,10 @@ public class RadioService extends Service {
             prepared = true;
             buffering = false;
             curDur = Math.max(0, x.getDuration() / 1000.0);
-            if (startAt > 0.5) x.seekTo((long) (startAt * 1000), MediaPlayer.SEEK_CLOSEST);
+            if (startAt > 0.5) {
+                seekingTo = startAt;
+                x.seekTo((long) (startAt * 1000), MediaPlayer.SEEK_CLOSEST);
+            }
             if (playWhenReady) {
                 playWhenReady = false;
                 play();
@@ -350,6 +355,12 @@ public class RadioService extends Service {
         });
         p.setOnCompletionListener(x -> {
             if (x == mp) complete();
+        });
+        p.setOnSeekCompleteListener(x -> {
+            if (x != mp) return;
+            seekingTo = -1;
+            readPos();
+            RadioPlayerPlugin.emitState();
         });
         p.setOnErrorListener((x, what, extra) -> {
             if (x != mp) return true;
@@ -415,7 +426,10 @@ public class RadioService extends Service {
             return;
         }
         try {
-            if (ended) mp.seekTo(0L, MediaPlayer.SEEK_CLOSEST);
+            if (ended) {
+                seekingTo = 0;
+                mp.seekTo(0L, MediaPlayer.SEEK_CLOSEST);
+            }
             mp.start();
             applySpeed();
         } catch (Exception ex) {
@@ -458,11 +472,13 @@ public class RadioService extends Service {
         double d = curDur;
         double t = Math.max(0, d > 1 ? Math.min(d - 0.5, sec) : sec);
         ended = false;
+        // 트는 중이어도 바로 옮긴다 (스크립트 줄 · 목차 · 단어 시각 · 시크바 · 잠금 화면 막대)
         if (mp != null && prepared) {
             try {
+                seekingTo = t;
                 mp.seekTo((long) (t * 1000), MediaPlayer.SEEK_CLOSEST);
             } catch (Exception ignored) {
-                // 준비 전
+                seekingTo = -1;
             }
         } else startAt = t;
         curPos = t;
@@ -548,6 +564,7 @@ public class RadioService extends Service {
 
     private void releaseMp() {
         prepared = false;
+        seekingTo = -1;
         if (mp != null) {
             try {
                 mp.release();
@@ -564,6 +581,10 @@ public class RadioService extends Service {
     }
 
     private void readPos() {
+        if (seekingTo >= 0) {
+            curPos = seekingTo;
+            return;
+        }
         if (mp != null && prepared) {
             try {
                 curPos = mp.getCurrentPosition() / 1000.0;
