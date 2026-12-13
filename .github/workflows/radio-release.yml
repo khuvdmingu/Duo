@@ -1,0 +1,30 @@
+# 라디오 회차 음성을 Releases 의 radio 태그에 올린다 (12/13, 통합 세션).
+# 앱은 https://github.com/khuvdmingu/Duo/releases/download/radio/<id>.ogg 에서 받거나 바로 튼다 (src/features/radio/episodes.ts).
+# 이 브랜치(radio-audio)에 ogg 를 더하거나 바꿔 push 하면 다시 올린다 (같은 이름은 덮어씀).
+# 「최신 릴리스」로 만들지 않는다 — 폰이 받는 releases/latest/download/duo.apk 가 이 릴리스를 가리키면 안 된다.
+name: Radio audio
+
+on:
+  push:
+    branches: [radio-audio]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: radio 릴리스에 올리기
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          ls -la audio
+          if gh release view radio --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release upload radio audio/*.ogg --clobber --repo "$GITHUB_REPOSITORY"
+          else
+            gh release create radio audio/*.ogg --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+              --title "라디오 음성" --notes "AI 팟캐스트 회차 음성 (앱이 받아 감). 최신 릴리스가 아니에요." --latest=false
+          fi
+          gh release view radio --repo "$GITHUB_REPOSITORY"
