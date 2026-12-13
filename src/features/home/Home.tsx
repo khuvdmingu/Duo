@@ -88,6 +88,8 @@ interface HomeData {
   mine: number
   /** 최근 7일 틀린 단어 수 (오답노트 줄) */
   wrong7: number
+  /** 최근 30일 3번 이상 틀린 단어 수 (오답노트 줄, 12/13) */
+  hot30: number
   /** 문장 만들기 (12/11): 오늘 한 판 수 · 지금 단 · 한 판 어림(분) */
   compose: { today: number; lv: number; min: number }
   /** 밀린 복습 (복습일이 오늘 이전) */
@@ -194,10 +196,14 @@ export function Home({ go, onStudy, onQuick }: { go: (s: Screen) => void; onStud
       // 「괜찮아요」로 넘긴 수준은 확인이 8개 더 쌓일 때까지 다시 묻지 않는다
       const dismissed = await getKV<Record<string, number>>('bulkWatchDismiss', {})
       const watch = (await bulkWatch()).filter((x) => x.checked >= (dismissed[x.level] ?? 0) + 8)
-      const wrong7 = new Set((await db.logs.where('at').aboveOrEqual(Date.now() - 7 * 86_400_000).toArray()).filter((l) => !l.correct).map((l) => l.wordId)).size
+      const miss30 = (await db.logs.where('at').aboveOrEqual(Date.now() - 30 * 86_400_000).toArray()).filter((l) => !l.correct)
+      const wrong7 = new Set(miss30.filter((l) => l.at >= Date.now() - 7 * 86_400_000).map((l) => l.wordId)).size
+      const missBy = new Map<string, number>()
+      for (const l of miss30) missBy.set(l.wordId, (missBy.get(l.wordId) ?? 0) + 1)
+      const hot30 = [...missBy.values()].filter((n) => n >= 3).length
       const cs = { ...freshState(), ...(await getKV<Partial<ComposeState>>('composeState', {})) } as ComposeState
       const compose = { today: cs.day?.d === dayKey() ? cs.day.n : 0, lv: cs.lv, min: composeMinutes(cs) }
-      setD({ s, goal, goalScreen, due, dueAll, held: dc.held, dueChecks: dc.checks, checkSec: await checkCardSec(), pace, forecast, newToday, newTarget: nt.value, tooMuch: nt.tooMuch, days, best, lastPlacement: placements.at(-1) ?? null, backupDays, picked, unscreened, mine, wrong7, compose, overdue, slotFit, rank, reading, watch, sp, dex, labNudge })
+      setD({ s, goal, goalScreen, due, dueAll, held: dc.held, dueChecks: dc.checks, checkSec: await checkCardSec(), pace, forecast, newToday, newTarget: nt.value, tooMuch: nt.tooMuch, days, best, lastPlacement: placements.at(-1) ?? null, backupDays, picked, unscreened, mine, wrong7, hot30, compose, overdue, slotFit, rank, reading, watch, sp, dex, labNudge })
       // 하루 처음이면 출석 도장, 새 업데이트 소식이 있으면 종에 점
       void checkAttendance(days).then((a) => a && setAtt(a))
       void hasUnseenChanges().then(setUnseen)
@@ -661,7 +667,7 @@ export function Home({ go, onStudy, onQuick }: { go: (s: Screen) => void; onStud
           <QuickButton icon={<Emoji name="check-mark-button" className="size-8" />} label="아는 단어 거르기" sub={d.unscreened ? `남은 ${d.unscreened.toLocaleString()}개` : '다 걸렀어요'} onClick={() => go('screening')} />
           <QuickButton icon={<Emoji name="chart-increasing" className="size-8" />} label="어휘량 재기" sub={d.s.myGrade ? `내 수준 ${d.s.myGrade}` : d.lastPlacement ? `${d.lastPlacement.startLevel}부터` : undefined} onClick={() => go('placement')} />
           <QuickButton icon={<Emoji name="memo" className="size-8" />} label="단어 추가" sub={d.mine ? `내 단어 ${d.mine}개` : '모르는 단어 담기'} onClick={() => go('add')} />
-          <QuickButton icon={<Emoji name="eyes" className="size-8" />} label="헷갈리는 철자" sub="비슷한 철자 구분하기" onClick={() => go('confuse')} />
+          <QuickButton icon={<Emoji name="eyes" className="size-8" />} label="헷갈리는 철자" sub="비슷한 철자 구분" onClick={() => go('confuse')} />
           <QuickButton icon={<Emoji name="light-bulb" className="size-8" />} label="해석 연습" sub="문장 뜻 떠올리기" onClick={() => go('translate')} />
           <QuickButton icon={<Emoji name="brain" className="size-8" />} label="비슷한 뜻" sub="가까운 뜻 구분하기" onClick={() => go('confuse-meaning')} />
         </div>
@@ -684,7 +690,7 @@ export function Home({ go, onStudy, onQuick }: { go: (s: Screen) => void; onStud
           <Emoji name="open-book" className="size-8" />
           <span className="flex flex-1 flex-col">
             <span className="text-[15px] font-semibold">오답노트</span>
-            <span className="text-[13px] text-muted-foreground">{d.wrong7 ? `최근 7일 틀린 단어 ${d.wrong7}개 · 내 철자 실수 유형` : '틀린 단어가 여기 모여요'}</span>
+            <span className="text-[13px] text-muted-foreground">{d.wrong7 ? `최근 7일 틀린 단어 ${d.wrong7}개${d.hot30 ? ` · 3번 이상 ${d.hot30}개` : ' · 내 철자 실수 유형'}` : d.hot30 ? `한 달 동안 3번 이상 틀린 단어 ${d.hot30}개` : '틀린 단어가 여기 모여요'}</span>
           </span>
           <ChevronRight className="size-5 text-muted-foreground" />
         </button>
@@ -780,7 +786,8 @@ function QuickButton({ icon, label, sub, onClick }: { icon: React.ReactNode; lab
     >
       {icon}
       <span>{label}</span>
-      {sub && <span className="text-xs text-muted-foreground">{sub}</span>}
+      {/* 아래 글은 한 줄로 (12/13 사용자: 「비슷한 철자 구분하기」가 두 줄로 갈림) — 좁은 폰에서도 넘치면 말줄임 */}
+      {sub && <span className="max-w-full truncate text-xs text-muted-foreground">{sub}</span>}
     </button>
   )
 }
