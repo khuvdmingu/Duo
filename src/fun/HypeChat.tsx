@@ -307,7 +307,7 @@ function freeBand(): Band {
     range.selectNodeContents(n)
     for (const r of range.getClientRects()) add(r)
   }
-  root.querySelectorAll('img, svg, canvas, video, input, textarea, select, [role="img"]').forEach((el) => !hidden(el) && add(el.getBoundingClientRect()))
+  root.querySelectorAll('img, svg, canvas, video, input, textarea, select, [role="img"], [role="progressbar"]').forEach((el) => !hidden(el) && add(el.getBoundingClientRect()))
   // 빈 띠 찾기
   spans.sort((x, y) => x[0] - y[0])
   const gaps: Band[] = []

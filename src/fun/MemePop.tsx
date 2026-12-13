@@ -68,7 +68,16 @@ export function MemePop({ outro }: { outro?: HypeEv }) {
 
   return (
     // 바깥(살짝 어둡게)을 누르면 닫힘 — 다음 카드를 누르려던 손가락이 짤에 막혀도 한 번이면 풀림
-    <div className="fixed inset-0 z-[38] bg-black/25" onPointerDown={close} role="presentation">
+    // 글 쓰는 중(자판이 올라옴)에 짤을 눌러 닫아도 입력칸 포커스가 빠지지 않게 기본 동작을 막는다
+    <div
+      className="fixed inset-0 z-[38] bg-black/25"
+      onPointerDown={(e) => {
+        e.preventDefault()
+        close()
+      }}
+      onMouseDown={(e) => e.preventDefault()}
+      role="presentation"
+    >
       <div key={shown.id} className="meme-pop absolute left-1/2 top-[18%] w-[min(300px,calc(100vw-48px))] -translate-x-1/2">
         {mine ? (
           <div className="overflow-hidden rounded-3xl border-4 border-white bg-black shadow-2xl">
