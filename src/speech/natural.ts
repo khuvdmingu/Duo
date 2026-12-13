@@ -15,6 +15,11 @@ const BASE = import.meta.env.BASE_URL
 type Kind = 'w' | 's' | 'wm' | 'sm' | 'k' | 'x' | 'xm'
 let index: Record<Kind, Set<string>> | null = null
 /**
+ * 남자 목소리(wm · sm · xm)는 12/13 부터 Pages 에 낱개 파일이 없다 — 사이트 한도 1GB 라 폰 받기용 묶음(zip)에만 둔다 (pages.yml).
+ * 그래서 앱에서 그 묶음을 아직 안 받았으면 같은 글의 여자 목소리로 읽는다. 웹판은 Pages 의 index.json 에 남자 목록이 없어 늘 여자 목소리
+ */
+const MALE = new Set<Kind>(['wm', 'sm', 'xm'])
+/**
  * 발음 목소리 (12/7): female = 여자(af_heart), male = 남자(am_michael), mix = 번갈아(기본). 없는 쪽은 다른 목소리로.
  * 번갈아는 같은 단어도 들을 때마다, 날마다 목소리가 바뀐다 — 여러 화자로 들어야 처음 듣는 목소리도 잘 알아듣는다
  * (여러 화자 발음 훈련 HVPT). DET 듣기도 문제마다 목소리가 다르다
@@ -54,7 +59,11 @@ export async function naturalPick(text: string): Promise<{ kind: Kind; key: stri
     male = (parseInt(k.slice(-1), 16) + day + n) % 2 === 1
   }
   const order: Kind[] = male ? ['wm', 'sm', 'xm', 'w', 's', 'x'] : ['w', 's', 'x', 'wm', 'sm', 'xm']
-  for (const kind of order) if (index![kind].has(k)) return { kind, key: k }
+  const kinds = Capacitor.isNativePlatform() ? ((await packStatus())?.kinds ?? {}) : null
+  for (const kind of order) {
+    if (kinds && MALE.has(kind) && !kinds[kind]) continue
+    if (index![kind].has(k)) return { kind, key: k }
+  }
   return null
 }
 
