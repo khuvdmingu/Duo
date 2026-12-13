@@ -11,6 +11,15 @@ export interface ChangeEntry {
 
 export const CHANGELOG: ChangeEntry[] = [
   {
+    id: '2026-12-13k',
+    date: '12월 13일',
+    title: '라디오 손질',
+    items: [
+      '회차 제목에서 시험 이름을 뺐어요: 「C1 단어 어원 연상법」 · 「영어가 빨리 들리는 연음 패턴 6가지」.',
+      '스크립트 줄마다 왼쪽에 시작 시각이 나와요. 줄을 누르면 그 시각부터 들어요.',
+    ],
+  },
+  {
     id: '2026-12-13j',
     date: '12월 13일',
     title: '📻 라디오: 이동하며 듣는 AI 팟캐스트',
