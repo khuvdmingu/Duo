@@ -8,7 +8,7 @@ import { ResumeCard, useRadio } from './RadioParts'
 /*
  * 홈의 라디오 자리 (12/13).
  * - top: 이어 들을 회차가 있으면 맨 위에 「이어서 듣기」 (누르면 그 자리부터 바로 틀기)
- * - entry: 이어 들을 게 없을 때 지문 카드 옆에 「라디오」 입구 (다음에 들을 회차 제목으로 끌어들임)
+ * - entry: 지문 카드 옆에 「라디오」 입구 (다음에 들을 회차 제목으로 끌어들임). 이어 들을 회차가 있어도 보인다
  */
 export function RadioHomeCard({ variant, onOpen }: { variant: 'top' | 'entry'; onOpen: () => void }) {
   const [c, setC] = useState<RadioCatalog | null>(null)
@@ -55,8 +55,9 @@ export function RadioHomeCard({ variant, onOpen }: { variant: 'top' | 'entry'; o
     )
   }
 
-  if (top) return null
-  const next = sortEpisodes(c.episodes).find((e) => heardRatio(pos[e.id], e.durationSec) < 1) ?? sortEpisodes(c.episodes)[0]
+  // 입구는 늘 보인다 (이어 들을 회차가 위에 있어도 다른 회차를 고르러 갈 수 있게). 끌어들이는 제목은 이어 들을 회차 말고 다음 것
+  const order = sortEpisodes(c.episodes)
+  const next = order.find((e) => e.id !== top?.ep.id && heardRatio(pos[e.id], e.durationSec) < 1) ?? order.find((e) => e.id !== top?.ep.id) ?? order[0]
   const fresh = c.episodes.filter((e) => !pos[e.id]).length
   return (
     <button onClick={onOpen} className="flex items-center gap-3 rounded-lg border bg-card px-4 py-4 text-left active:scale-[0.99]">
