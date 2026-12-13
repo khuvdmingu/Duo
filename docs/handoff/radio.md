@@ -96,6 +96,8 @@ Gemini Notebook(NotebookLM) 오디오 오버뷰로 만든 팟캐스트 회차를
 ## 새 회차 넣는 법
 
 1. 부모 세션처럼 `work/duo-assets/podcast-test/app-data/` 에 m4a · 썸네일 webp · Whisper 스크립트 json · episodes.json 을 채운다
+   - `words` = 스크립트에 실제 나온 단어(색 강조), `plannedWords` = 소스에 넣은 단어(표지 단어 목록 · 스크립트 위 「이 회차 단어」 칩). 발음 회차는 짝 단어 일부가 스크립트에 한글 표기(라이트·로드)로만 남아서 칩으로 따로 보여 줘요
+   - 스크립트 줄의 `lang: 'en'`(한국어 회차에서 영어로 다시 받아쓴 줄)은 남기고 영어 글꼴로, `ko_text` 는 뺌
 2. 워크트리에서 `node scripts/radio-import.mjs` → `public/radio/` 가 바뀌고 `radio-pack/<id>.ogg` 가 생김 (이미 있으면 건너뜀)
 3. `public/radio` 커밋, ogg 는 `gh release upload radio <파일> --clobber`
 4. 앱 업데이트(APK)가 나가야 목록에 보여요 (회차 정보가 앱 안에 있어서)

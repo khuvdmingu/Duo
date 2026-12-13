@@ -23,8 +23,10 @@ export interface Episode {
   bytes?: number
   thumb?: string
   script?: string
-  /** 목표 단어 (스크립트에서 강조, 플레이어에 뜻과 함께) */
+  /** 스크립트에 실제 나온 목표 단어 (스크립트에서 강조) */
   words: string[]
+  /** 소스에 넣은 단어 — 발음 회차는 짝 단어 일부가 스크립트에 한글 표기로만 남아서, 화면의 「이 회차 단어」는 이걸로 */
+  plannedWords?: string[]
   /** 작을수록 먼저 (중요한 것부터) */
   priority: number
   createdAt: string
@@ -40,6 +42,8 @@ export interface Segment {
   start: number
   end: number
   text: string
+  /** 한국어 진행 회차에서 영어로 다시 받아쓴 줄 */
+  lang?: 'en'
 }
 
 interface EpisodeFile {
@@ -125,7 +129,7 @@ export function loadScript(e: Episode): Promise<Segment[] | null> {
       .then((r) => (r.ok ? r.json() : null))
       .then((j: { segments?: Segment[] } | null) => {
         const segs = (j?.segments ?? []).filter((s) => typeof s.start === 'number' && s.text?.trim())
-        return segs.length ? segs.map((s) => ({ start: s.start, end: s.end ?? s.start, text: s.text.trim() })) : null
+        return segs.length ? segs.map((s) => ({ start: s.start, end: s.end ?? s.start, text: s.text.trim(), ...(s.lang === 'en' ? { lang: 'en' as const } : {}) })) : null
       })
       .catch(() => {
         scripts.delete(e.id)
@@ -170,5 +174,8 @@ export function fmtClock(sec: number): string {
 export const fmtMin = (sec: number): string => `${Math.max(1, Math.round(sec / 60))}분`
 
 export const fmtMB = (bytes: number): string => `${(bytes / 1024 / 1024).toFixed(bytes > 100 * 1024 * 1024 ? 0 : 1)}MB`
+
+/** 화면에 보여 줄 「이 회차 단어」 (소스 단어 → 없으면 스크립트 단어) */
+export const shownWords = (e: Episode): string[] => (e.plannedWords?.length ? e.plannedWords : e.words)
 
 export const LANG_LABEL: Record<RadioLang, string> = { ko: '한국어 진행', en: '영어 진행' }
