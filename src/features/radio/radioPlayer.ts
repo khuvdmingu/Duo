@@ -42,6 +42,8 @@ interface NativeState {
   error?: string
   /** 서비스가 마지막으로 자리를 적은 때 (ms) */
   at?: number
+  /** state() 만: 앱이 꺼진 사이 서비스가 튼 회차마다의 자리 (위젯 ⏭ 로 넘긴 회차 포함) */
+  recent?: { id: string; pos: number; dur: number; ended: boolean; at: number }[]
 }
 
 interface RadioPlugin {
@@ -173,8 +175,30 @@ function listenNative() {
 /** 막 옮긴 자리: 서비스가 옮기기 전에 보낸 옛 자리 신호가 뒤늦게 와도 화면이 되돌아가지 않게 (2초) */
 let seekGuard: { pos: number; until: number } | null = null
 
+/** 서비스가 다른 회차를 틀고 있으면(위젯 ⏭ · 앱을 다시 열 때) 그 회차를 붙잡는다 */
+let adopting = ''
+async function adoptNative(s: NativeState): Promise<void> {
+  if (!s.alive || !s.id || adopting === s.id || cur?.id === s.id) return
+  adopting = s.id
+  try {
+    const c = await loadCatalog()
+    const ep = c.episodes.find((e) => e.id === s.id)
+    if (!ep) return
+    // 앞 회차는 서비스가 이미 자리를 적어 두었다 (posMap → 다음에 열 때 recent 로)
+    cur = ep
+    emit({ id: ep.id, pos: s.pos, dur: s.dur || ep.durationSec, playing: s.playing, ended: s.ended, loading: !!s.buffering, error: null })
+    holdOthers(s.playing)
+    void tellWidget()
+  } finally {
+    adopting = ''
+  }
+}
+
 function applyNative(s: NativeState) {
-  if (!cur || s.id !== cur.id) return
+  if (!cur || s.id !== cur.id) {
+    void adoptNative(s)
+    return
+  }
   if (seekGuard) {
     if (Date.now() < seekGuard.until && Math.abs(s.pos - seekGuard.pos) > 3) s = { ...s, pos: st.pos }
     else seekGuard = null
@@ -196,17 +220,11 @@ export async function syncRadioFromNative(): Promise<void> {
   listenNative()
   try {
     const s = await Native.state()
+    // 회차마다 서비스가 들은 자리 (앱보다 최근 것만 받아들인다)
+    for (const r of s.recent ?? []) if (r.id && (r.pos > 0 || r.ended)) await mergeNativePos(r.id, r.ended ? r.dur : r.pos, r.dur, r.at || Date.now())
     if (!s.id) return
     if (s.pos > 0) await mergeNativePos(s.id, s.pos, s.dur, s.at ?? Date.now())
-    if (s.alive && (!cur || cur.id !== s.id)) {
-      const c = await loadCatalog()
-      const ep = c.episodes.find((e) => e.id === s.id)
-      if (ep) {
-        cur = ep
-        emit({ id: ep.id, pos: s.pos, dur: s.dur || ep.durationSec, playing: s.playing, ended: s.ended, loading: false, error: null })
-        if (s.playing) holdOthers(true)
-      }
-    }
+    await adoptNative(s)
   } catch {
     // 옛 앱이면 조용히
   }
