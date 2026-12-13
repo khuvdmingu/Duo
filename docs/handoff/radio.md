@@ -24,6 +24,7 @@ Gemini Notebook(NotebookLM) 오디오 오버뷰로 만든 팟캐스트 회차를
      - gh 가 있으면: `gh release create radio ../duo-assets/podcast-test/radio-pack/*.ogg --title "라디오 음성" --notes "AI 팟캐스트 회차 음성 (앱이 받아 감)" --latest=false`
      - 웹에서: Releases → Draft a new release → 태그 `radio` 새로 → 파일 5개 끌어 놓기 → 「Set as the latest release」 끄고 → Publish
    - 다음 회차부터: `gh release upload radio <새 ogg> --clobber` (태그는 그대로)
+  - **12/13 통합 때 실제로 한 길 (이 PC 에 gh 없음)**: `radio-audio` 브랜치(main 과 이력 따로)의 `audio/` 에 ogg 를 더해 push → `.github/workflows/radio-release.yml` 이 `radio` 태그에 올림(없으면 `--latest=false` 로 만들고, 있으면 `--clobber`). 첫 5편 올라감, 최신 릴리스는 APK 그대로
 2. 합친 뒤 `tsc -b` 한 번, 그리고 아래 「폰에서 볼 것」.
 3. changelog 에 넣을 줄 예: 「📻 라디오: 출퇴근길에 듣는 AI 팟캐스트 (단어와 어원 · 접두사·접미사 · 발음) — 회차 고르기, 스크립트 보며 듣기, 빠르기, 화면 꺼도 재생, 이어 듣기, 라디오 위젯」
 
@@ -99,7 +100,8 @@ Gemini Notebook(NotebookLM) 오디오 오버뷰로 만든 팟캐스트 회차를
    - `words` = 스크립트에 실제 나온 단어(색 강조), `plannedWords` = 소스에 넣은 단어(표지 단어 목록 · 스크립트 위 「이 회차 단어」 칩). 발음 회차는 짝 단어 일부가 스크립트에 한글 표기(라이트·로드)로만 남아서 칩으로 따로 보여 줘요
    - 스크립트 줄의 `lang: 'en'`(한국어 회차에서 영어로 다시 받아쓴 줄)은 남기고 영어 글꼴로, `ko_text` 는 뺌
 2. 워크트리에서 `node scripts/radio-import.mjs` → `public/radio/` 가 바뀌고 `radio-pack/<id>.ogg` 가 생김 (이미 있으면 건너뜀)
-3. `public/radio` 커밋, ogg 는 `gh release upload radio <파일> --clobber`
+3. `public/radio` 커밋, ogg 는 `radio-audio` 브랜치 `audio/` 에 더해 push (gh 가 있으면 `gh release upload radio <파일> --clobber` 도 됨)
+   - **제목·요약에 시험 이름(DET · 듀오링고)을 넣지 않는다** (12/13 사용자). NotebookLM 이 붙인 원래 제목은 원본 episodes.json 의 `notebookTitle` 에만 남기고 앱엔 안 넣음
 4. 앱 업데이트(APK)가 나가야 목록에 보여요 (회차 정보가 앱 안에 있어서)
 
 ## 미리보기 하는 법 (모듈 워크트리에서)
