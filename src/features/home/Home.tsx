@@ -561,7 +561,7 @@ export function Home({ go, onStudy, onQuick }: { go: (s: Screen) => void; onStud
           </button>
         )}
 
-        {/* 라디오 입구 (이어 들을 회차가 없을 때만) */}
+        {/* 라디오 입구 (회차 목록으로) */}
         <RadioHomeCard variant="entry" onOpen={() => go('radio')} />
 
         {/* 재미있는 지문: 한 줄 미끼로 끌어들인다 */}

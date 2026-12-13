@@ -50,7 +50,7 @@
    "category": "pron",
    "lang": "ko",
    "title": "R과 L 발음을 가르는 혀의 위치",
-   "summary": "혀가 닿으면 L, 안 닿으면 R. right/light 같은 짝 단어 10쌍으로 한국식 ㄹ 버릇 고치기",
+   "summary": "혀가 닿으면 L, 안 닿으면 R. right/light 같은 짝 단어로 한국식 ㄹ 버릇 고치기",
    "durationSec": 1459,
    "audio": "ep003-ko.ogg",
    "bytes": 8628171,
@@ -58,7 +58,6 @@
     "right",
     "light",
     "road",
-    "load",
     "rice",
     "lice",
     "pray",
@@ -73,10 +72,6 @@
     "fly",
     "wrong",
     "long",
-    "crowd",
-    "cloud",
-    "rural",
-    "reliability",
     "literally"
    ],
    "priority": 2,
@@ -89,7 +84,7 @@
    "category": "affix",
    "lang": "ko",
    "title": "접두사 con의 변형 원리와 핵심 의미",
-   "summary": "con-은 '함께'일까 '완전히'일까. com-·col-·cor-로 바뀌는 규칙과 단어 14개 쪼개 보기",
+   "summary": "con-은 '함께'일까 '완전히'일까. com-·col-·cor-로 바뀌는 규칙과 단어 쪼개 보기",
    "durationSec": 1615,
    "audio": "ep002-ko.ogg",
    "bytes": 9690498,
@@ -111,7 +106,8 @@
    ],
    "priority": 3,
    "createdAt": "2026-12-13",
-   "thumb": "ep002-ko.webp"
+   "thumb": "ep002-ko.webp",
+   "script": "ep002-ko.json"
   },
   {
    "id": "ep004-ko",
@@ -125,7 +121,8 @@
    "words": [],
    "priority": 4,
    "createdAt": "2026-12-13",
-   "thumb": "ep004-ko.webp"
+   "thumb": "ep004-ko.webp",
+   "script": "ep004-ko.json"
   },
   {
    "id": "ep001-en",
@@ -150,7 +147,8 @@
    ],
    "priority": 5,
    "createdAt": "2026-12-13",
-   "thumb": "ep001-en.webp"
+   "thumb": "ep001-en.webp",
+   "script": "ep001-en.json"
   }
  ]
 }

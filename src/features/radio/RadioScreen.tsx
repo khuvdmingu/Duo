@@ -27,8 +27,6 @@ export function RadioScreen({ onExit }: { onExit: () => void }) {
   const [dl, setDl] = useState<Record<string, number | 'err'>>({})
   const [playerId, setPlayerId] = useState<string | null>(null)
   const [asking, setAsking] = useState(false)
-  // 홈·위젯에서 바로 플레이어로 왔으면 뒤로 가기는 홈으로
-  const direct = useRef(false)
   const rs = useRadio()
 
   useEffect(() => {
@@ -45,7 +43,7 @@ export function RadioScreen({ onExit }: { onExit: () => void }) {
       const start = takeRadioStart()
       const ep = start && cat.episodes.find((e) => e.id === start.id)
       if (ep) {
-        direct.current = true
+        // 홈·위젯에서 바로 플레이어로 와도 뒤로 가면 라디오 목록 (다른 회차를 고를 수 있게)
         setPlayerId(ep.id)
         void openEpisode(ep, { autoplay: start.auto })
       }
@@ -68,7 +66,6 @@ export function RadioScreen({ onExit }: { onExit: () => void }) {
 
   function leavePlayer() {
     setAsking(false)
-    if (direct.current) return onExit()
     setPlayerId(null)
   }
 
@@ -158,7 +155,6 @@ export function RadioScreen({ onExit }: { onExit: () => void }) {
       onExit={onExit}
       onPrefs={(p) => void changePrefs(p)}
       onOpen={(e) => {
-        direct.current = false
         setPlayerId(e.id)
         void openEpisode(e, { autoplay: true })
       }}
