@@ -1,30 +1,62 @@
-# 캐릭터 변형 · 몸짓 · 입체 모습 (12/12, 작업 중)
+# 캐릭터 변형 · 몸짓 · 입체 모습 (12/12~13)
 
-브랜치 `feat/char-variety` (main b6b183c1 에서), 워크트리 `work/Duo-char`. main 합치기 · APK · changelog 는 통합 세션 몫.
-**아직 중간 저장이다 — `tsc` · vitest 를 안 돌렸고 앱 화면에도 안 붙였다.**
+브랜치 `feat/char-variety` (main b6b183c1 에서 냄, 12/13 에 main 을 한 번 합쳐 둠), 워크트리 `work/Duo-char`.
+main 합치기 · APK · changelog 는 통합 세션 몫.
 
-## 된 것 (그림 코드만)
+## 무엇
 
-- `src/components/clawd.ts`: 층(z) · 입체 옆면(`pose.depth`) · 직각 재주넘기(`rot`) · 땅속으로 쏙(`sink`) · 모자 따라오기(`hatDy`) · 착지 먼지(`dust`) · 숨(`breath`) · 무늬(`skin`)
-- `src/components/clawdLooks.ts`(새): 색과 무늬 19가지, 새 눈 5가지(윙크 · 하트 · 반짝 · 뱅글 · 졸림), 새 옷 21가지
-- `src/components/clawdMoves.ts`(새): 새 몸짓 46가지 + 소품 39가지 (ClaudeDesk 에서 못 옮긴 4가지 포함)
-- 시안 뽑기: `node scripts/char-sheet.mjs <폴더> [판]` → `python scripts/char-sheet.py <폴더>` (node 24, PNG + 움직이는 WebP)
-  결과는 `work/duo-assets/char-2026-12-12/` (c3d · outfits · skins · eyes · movesA · movesB)
+| | 전 | 후 |
+|---|---|---|
+| Clawd 몸짓 | 36 | 82 (+46) |
+| Clawd 옷 · 소품 | 8 | 29 (+21) |
+| Clawd 색과 무늬 | 1 | 19 |
+| 눈 표정 | 4 | 9 (윙크 · 하트 · 반짝 · 뱅글 · 졸림) |
+| 화분이 나무 | 1 | 11 (벚나무 · 전나무 · 야자수 · 버드나무 · 분재 · 귤 · 사과 · 대나무 · 해바라기 · 몬스테라) |
+| 화분 | 색 4 | 모양 8 × 색 8 × 유약 무늬 5 |
+| 꽃 색 | 4 | 7 |
+| 화분이 장식 | 0 | 10 (꼬마전구 · 별 · 리본 · 이름표 · 목도리 · 안경 · 새 · 달팽이 · 버섯 · 산타 모자) |
+| 화분이 몸짓 | 8 | 33 (+25) |
+| 입체 모습 | – | Clawd 와 친구들은 뒤쪽 옆면, 화분이는 오른쪽 옆면 (설정에서 켬, 기본 끔) |
 
-## 눈으로 본 것
+## 파일
 
-- 입체(c3d) · 옷(outfits) · 색(skins) 판은 봤다. 새 몸짓 판(movesA · movesB)과 눈 판(eyes)은 뽑기만 하고 아직 검수 전.
+- `src/components/motionKit.ts`(새): 박자 · 작은 효과 · 자리표. **새 캐릭터를 만들 땐 `docs/char-motion-kit.md` 부터.**
+- `src/components/clawdLooks.ts`(새): 색과 무늬 · 새 눈 · 새 옷 · 그늘 색.
+- `src/components/clawdMoves.ts`(새): 새 몸짓 46 + 소품 39, 주제 표 `CLAWD_MOVE_THEMES`.
+- `src/components/plantMore.ts`(새): 나무 종류 · 화분 모양 · 유약 · 장식 · 표정 · 입체 · 새 몸짓 25.
+- `src/components/clawd.ts` · `plant.ts`: 이어 붙이기 (층 z · 옆면 · 직각 돌기 `rot` · 쏙 숨기 `sink` · 모자 따라오기 `hatDy` · 먼지 `dust` · 숨 `breath` · 옮김 `dx` · 빙글 `sx`).
+- `src/components/looks.ts` · `src/data/types.ts` · `SettingsScreen.tsx`(꾸미기) · `KiwiStage.tsx`: 앱 연결.
+- `src/components/charVariety.test.ts`(새, 19개) · `dev/chars.ts`(H~M 칸) · `scripts/char-sheet.mjs` · `.py`.
 
-## 남은 것
+## 앱에서 달라지는 것
 
-1. movesA · movesB · eyes 검수하고 어색한 칸 고치기 (입체 옆면 색 0.86 → 0.83 쯤으로 조금 더 진하게 볼 것)
-2. 화분이: 나무 종류 · 화분 모양 · 장식 · 새 표정 · 새 몸짓 · 입체 — 설계만 했고 코드는 없음 (`plantMore.ts` 예정, char-sheet.mjs 는 `PM.plantSheets` 를 기다림)
-3. 앱 연결: `types.ts` 설정 칸(clawdSkin · 입체 켜기 · 새 옷) · `looks.ts` · `SettingsScreen` 칩 · `KiwiStage`(depth · skin 넘기기, `CLAWD_POOLS` 에 새 몸짓) · `dev/chars.ts`
-4. `tsc -b` · vitest (`clawd.test.ts` 는 옷 전부를 돌므로 새 모자가 물음표 · 전구와 안 닿는지 확인)
-5. 안드로이드 위젯(`scripts/widget-clawd.py`)은 따로 그리므로 안 따라온다
+- 설정 → 꾸미기 → 홈·캐릭터: 클라드 옷 29 · **색과 무늬** · **모습(평면/입체)** · 화분이 **나무** · **화분 모양** · 색 · **유약 무늬** · **장식** · 꽃 색 · 계절.
+  새 설정 칸: `clawdSkin` · `charDepth` · `plantKind` · `plantShape` · `plantGlaze` · `plantDeco`. 백업 판은 안 올렸다 (없으면 기본값).
+- 기본값으로 달라지는 것 (설정을 안 건드려도):
+  - 화분이 장식 「달마다」가 기본: 12월 꼬마전구와 별 · 1~2월 목도리 · 3~5월 작은 새 · 6~8월 달팽이 · 9~11월 곁 버섯 (전구 · 별 · 새는 잎이 차오른 4단계부터).
+  - 클라드 자동 옷에 5월 꽃 화관 · 6~8월 밀짚모자 · 10월 마법사 모자가 더해졌다 (왕관 · 학사모 · 나머지 달은 그대로).
+  - 상황 묶음(`CLAWD_POOLS`)에 새 몸짓이 섞인다. 평소엔 12% 로 계절 몸짓 (`CLAWD_SEASON_MOVES`: 겨울 = 눈사람 만들기 · 커피).
+  - 화분이: 누르면 하트 · 빙글 · 부끄 · 깜짝 중 하나, 맞히면 만세 · 쑥쑥, 인사 땐 가지 흔들기, 날씨엔 비 · 눈 · 바람, 나무가 되면 새 · 꿀벌 · 무당벌레 · 다람쥐가 온다.
+  - 떨어질 때 모자가 한 칸 늦게 따라오고, 쉴 때 윗줄 색으로 숨을 쉰다.
 
-## 픽셀 모션 조사 (12/12)
+## 확인한 것
 
-설치할 만한 스킬은 그림 생성 · Aseprite 용이라 코드 그림엔 안 맞았다. 원리만 가져와 `clawdMoves.ts` 머리말의 네 가지로 넣었다
-(고르지 않은 박자와 멈춤 · 움츠림과 착지 눌림 · 지나쳤다 돌아오기 · 12fps 로 끊기). 읽은 곳: sprite-ai.art 애니메이션 원칙 글,
-LottieFiles motion-design-skill(MIT), 서브픽셀 애니메이션 글(Bradley Oberg). 스킬은 아무것도 설치하지 않았다.
+- `tsc -b` 통과, vitest 36파일 378개 통과 (`charVariety.test.ts` 19개 포함, 예전 `clawd.test.ts` 13개 그대로).
+- 시안 판을 눈으로 검수: 새 몸짓 46 × 여섯 장면, 화분이 몸짓 25 × 여섯 장면, 나무 11종 × 다섯 단계, 화분 · 장식 · 입체. 버섯이로 같은 몸짓도 봄.
+- 앱 화면(그림 · 음성 빼고 빌드, 폰 크기): 꾸미기에서 입체 · 무지개 · 마법사 모자 · 머그컵을 고르면 미리보기 무대에 바로 나오고, 새로 열어도 남아 있다.
+- 시안: `work/duo-assets/char-2026-12-13/` (PNG = 멈춘 장면, WebP = 움직임). 12/12 폴더는 처음 뽑은 초안.
+
+## 통합 세션이 볼 것
+
+1. **폰에서 미확인**: 꾸미기 칩이 많아졌다 (옷 31칸 · 색 19칸). 두 줄로 접히는 칩(요리사 모자 · 합격 머리띠 · 머리 위 낙엽)이 눌리는지, 스크롤 길이가 괜찮은지.
+2. **작은 무대 잘림**: 학습 중 친구(높이 60)는 머리 위 8줄까지만 보인다. 칠판 · 연 · 별 보기 · 깃발 · 저글링은 위나 오른쪽이 잘릴 수 있다. 거슬리면 그 무대의 묶음에서 빼면 된다 (`cheer` · `sorry` · `combo` 에는 키 큰 소품을 거의 안 넣었다. 예외: `flag` · `trophy`).
+3. **나무 종류는 3단계부터** 달라진다. 씨앗 · 새싹 · 줄기는 같다. 설정 글에도 그렇게 적었다.
+4. **안드로이드 위젯은 안 따라온다** (`scripts/widget-clawd.py` 가 따로 그림). 색 · 입체 · 새 몸짓을 위젯에 넣으려면 그쪽에 옮겨야 한다.
+5. 입체 모습에서 다리 자리가 바뀐다 (1 · 5 · 10 · 13칸, 맨 뒤 다리는 그늘 색). 걷는 박자는 같다.
+6. main 과 겹치는 곳: `types.ts` · `SettingsScreen.tsx` (12/13 에 한 번 합쳐서 지금은 충돌 없음).
+7. 미리보기 설정 `.claude/vite.char.config.ts` 는 git 에 안 들어간다. `work/.claude/launch.json` 에 `duo-char-build`(8912)를 더했다.
+
+## 안 한 것
+
+- 클라드의 「체형」 변형(아기 · 길쭉이), 화분이 장식 여러 개 고르기(지금은 하나 또는 달마다), 화분이 3D 회전.
+- 새 몸짓의 효과음, 코치(`src/fun/Coach.tsx`)에서 새 몸짓 쓰기.

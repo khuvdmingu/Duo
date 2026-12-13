@@ -26,8 +26,8 @@ def main():
         if only and meta["id"] not in only:
             continue
         w, h, n = meta["w"], meta["h"], meta["frames"]
-        raw = (folder / f"{meta['id']}.rgba").read_bytes()
         size = w * h * 4
+        src = open(folder / f"{meta['id']}.rgba", "rb")
         # 글자 판 (투명) 을 한 번 만들어 모든 장면에 얹는다
         text = Image.new("RGBA", (w, h), (0, 0, 0, 0))
         d = ImageDraw.Draw(text)
@@ -38,11 +38,15 @@ def main():
                 d.text((x, y), lb["code"], font=f, fill=(140, 158, 255, 255))
                 x += d.textlength(lb["code"], font=f) + 6
             d.text((x, y), lb["text"], font=font(lb["size"], lb.get("bold", False)), fill=(236, 232, 222, 255))
+        # 장면을 한 장씩 읽고 색 수를 줄여 둔다 (픽셀 그림이라 256색이면 충분 — 큰 판도 메모리가 넘치지 않게)
         frames = []
         for i in range(n + 1):
-            im = Image.frombuffer("RGBA", (w, h), raw[i * size : (i + 1) * size], "raw", "RGBA", 0, 1)
-            frames.append(Image.alpha_composite(im, text).convert("RGB"))
-        frames[0].save(folder / f"{meta['id']}.png")
+            im = Image.frombuffer("RGBA", (w, h), src.read(size), "raw", "RGBA", 0, 1)
+            im = Image.alpha_composite(im, text).convert("RGB")
+            if i == 0:
+                im.save(folder / f"{meta['id']}.png")
+            frames.append(im.quantize(colors=256))
+        src.close()
         if n == 0:
             print(meta["id"], "→ png", f"{w}x{h}")
             continue
