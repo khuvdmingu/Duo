@@ -33,6 +33,8 @@ export interface Speaker {
 export type Accent = 'us' | 'gb' | 'any'
 let accent: Accent = 'us'
 let volume = 1
+/** 발음 음량 (귀 훈련이 미리 만든 음성을 같은 음량으로 틀 때, 12/13) */
+export const speechVolume = () => volume
 /** 고른 억양이면 점수를 크게 올린다 */
 const accentBonus = (lang: string) => {
   const l = lang.toLowerCase().replace('_', '-')

@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { Check, Download, Gauge, Image as ImageIcon, LoaderCircle, Pause, Play, RotateCcw, RotateCw, ScrollText } from 'lucide-react'
+import { Check, Download, Ear, Gauge, Image as ImageIcon, LoaderCircle, Pause, Play, RotateCcw, RotateCw, ScrollText } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { TopBar } from '@/components/TopBar'
 import { useBackGuard } from '@/components/LeaveSheet'
@@ -10,6 +10,7 @@ import { RADIO_SPEEDS, nativeRadio, openEpisode, radioPause, radioPlay, radioSee
 import { getRadioPrefs, heardRatio, onRadioPositions, radioPositions, resetPos, resumeOf, savePos, setRadioPrefs, takeRadioStart, type RadioPosMap, type RadioPrefs } from './radioStore'
 import { canDownload, downloadEpisode, downloadedMap, onRadioFiles, removeEpisodeFile, type RadioFile } from './radioFiles'
 import { LangTag, ProgressLine, ResumeCard, Thumb, useRadio } from './RadioParts'
+import { radioTarget, type SoundStart } from '@/features/sound/data'
 import './radio.css'
 
 /*
@@ -19,7 +20,7 @@ import './radio.css'
  * 나갈 때: 「여기까지 듣고 나중에 이어 들을까요?」 — 이어 듣기로 저장 / 처음부터 다시 / 계속 듣기.
  * 들은 자리는 radioStore.ts (KV), 재생은 radioPlayer.ts (안드로이드는 재생 서비스).
  */
-export function RadioScreen({ onExit }: { onExit: () => void }) {
+export function RadioScreen({ onExit, onSoundTrain }: { onExit: () => void; onSoundTrain?: (st: SoundStart) => void }) {
   const [c, setC] = useState<RadioCatalog | null>(null)
   const [pos, setPos] = useState<RadioPosMap>({})
   const [prefs, setPrefs] = useState<RadioPrefs | null>(null)
@@ -124,6 +125,14 @@ export function RadioScreen({ onExit }: { onExit: () => void }) {
           onView={(v) => void changePrefs({ view: v })}
           onDownload={() => void download(ep)}
           onRemove={() => void removeEpisodeFile(ep)}
+          onSoundTrain={
+            // 발음 회차 → 귀 훈련 (12/13): 라디오는 멈추고 그 회차 짝·연음으로
+            onSoundTrain &&
+            (() => {
+              radioPause()
+              onSoundTrain(radioTarget(ep))
+            })
+          }
         />
         {asking && (
           <LeaveRadioSheet
@@ -316,6 +325,7 @@ function PlayerView({
   onView,
   onDownload,
   onRemove,
+  onSoundTrain,
 }: {
   c: RadioCatalog
   ep: Episode
@@ -328,6 +338,7 @@ function PlayerView({
   onView: (v: RadioPrefs['view']) => void
   onDownload: () => void
   onRemove: () => void
+  onSoundTrain?: () => void
 }) {
   const cat = categoryOf(c, ep.category)
   const here = rs.id === ep.id
@@ -358,6 +369,12 @@ function PlayerView({
 
       <div className="action-bar flex flex-col gap-3">
         {here && rs.error && <p className="text-[14px] leading-5 text-danger">{rs.error}</p>}
+        {/* 발음 회차: 들은 소리를 귀 훈련으로 바로 연습 (오른쪽 엄지 자리) */}
+        {ep.category === 'pron' && onSoundTrain && (
+          <button onClick={onSoundTrain} className="flex items-center gap-1.5 self-end rounded-full bg-primary/10 py-2 pr-4 pl-3 text-[14px] font-semibold text-primary active:bg-primary/20">
+            <Ear className="size-4" /> 이 소리 연습하기
+          </button>
+        )}
         {view === 'script' && !follow && segs && (
           <button className="self-start rounded-full border bg-background/80 px-3 py-1.5 text-[13px] font-semibold text-primary" onClick={() => setFollow(true)}>
             ↓ 지금 읽는 줄로
