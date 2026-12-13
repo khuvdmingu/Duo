@@ -66,9 +66,10 @@ export default function App() {
           setScreen('listen')
         } else if (s === 'reading' || s === 'listen') setScreen(s)
         else if (s === 'radio') setScreen('radio')
-        else if (s.startsWith('radio:')) {
-          // 라디오 위젯: 이어 들을 회차를 그 자리부터 바로 (radio:<회차 id>)
-          setRadioStart(s.slice(6), true)
+        else if (s.startsWith('radio:') || s.startsWith('radio-open:')) {
+          // 라디오 위젯·알림: 그 회차 플레이어로 (radio: 는 바로 틀기, radio-open: 은 그 자리만 보여 주기)
+          const open = s.startsWith('radio-open:')
+          setRadioStart(s.slice(open ? 11 : 6), !open)
           setRadioKey((k) => k + 1)
           setScreen('radio')
         }

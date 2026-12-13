@@ -3,7 +3,7 @@ import { bgmConfigure } from '@/lib/bgm'
 import { applyAudioSettings } from '@/lib/audioSettings'
 import { getSettings } from '@/srs/session'
 import { nativeListen, playerPause } from '@/native/listenPlayer'
-import { audioRemote, categoryOf, loadCatalog, thumbAsset, thumbUrl, type Episode } from './episodes'
+import { audioRemote, categoryOf, loadCatalog, sortEpisodes, thumbAsset, thumbUrl, type Episode } from './episodes'
 import { getRadioPrefs, markDone, mergeNativePos, radioPositions, resumeOf, savePos, setRadioPrefs } from './radioStore'
 import { localFile } from './radioFiles'
 
@@ -207,6 +207,15 @@ export async function syncRadioFromNative(): Promise<void> {
 
 /* ---------- 여는 · 트는 · 멈추는 ---------- */
 
+/** 재생 서비스에 회차를 넘긴다 (받아 둔 파일 경로가 있으면 그걸로) */
+async function nativeLoad(ep: Episode, pos: number, play: boolean): Promise<void> {
+  const c = await loadCatalog()
+  const file = await localFile(ep)
+  const cat = categoryOf(c, ep.category)
+  emit({ local: !!file })
+  await Native.load({ id: ep.id, src: file ? file.path : audioRemote(ep, c.audioBase), pos, speed: st.speed, title: ep.title, sub: `${cat.icon} ${cat.label} · 발목 잡히지마! 라디오`, art: thumbAsset(ep), play })
+}
+
 /** 회차 열기. at 이 없으면 저장된 자리부터 (다 들은 회차는 처음부터) */
 export async function openEpisode(ep: Episode, o: { at?: number; autoplay?: boolean } = {}): Promise<void> {
   const prefs = await getRadioPrefs()
@@ -233,7 +242,7 @@ export async function openEpisode(ep: Episode, o: { at?: number; autoplay?: bool
       audio.removeAttribute('src')
     }
     try {
-      await Native.load({ id: ep.id, src, pos: at, speed: prefs.speed, title: ep.title, sub: `${categoryOf(c, ep.category).icon} ${categoryOf(c, ep.category).label} · 발목 잡히지마! 라디오`, art: thumbAsset(ep), play: !!o.autoplay })
+      await nativeLoad(ep, at, !!o.autoplay)
       if (o.autoplay) holdOthers(true)
     } catch {
       emit({ loading: false, error: '재생을 시작하지 못했어요' })
@@ -253,9 +262,14 @@ export function radioPlay() {
   if (!cur) return
   if (st.ended) radioSeek(0)
   if (nativeRadio()) {
+    const ep = cur
+    const at = st.ended ? 0 : st.pos
     emit({ playing: true, ended: false })
     holdOthers(true)
-    void Native.play().catch(() => emit({ playing: false }))
+    // 서비스가 오래 멈춰 있다 끝났으면 이 회차를 그 자리부터 다시 넘긴다
+    void Native.state()
+      .then((s) => (s.alive && s.id === ep.id ? Native.play() : nativeLoad(ep, at, true)))
+      .catch(() => emit({ playing: false }))
     return
   }
   const a = el()
@@ -331,13 +345,29 @@ export async function tellWidget(): Promise<void> {
     const c = await loadCatalog()
     const m = await radioPositions()
     const r = resumeOf(m, c.episodes)
-    const cat = r ? categoryOf(c, r.ep.category) : null
+    if (!r) {
+      const next = sortEpisodes(c.episodes).find((e) => !m[e.id]?.done)
+      await Native.widget({ json: JSON.stringify({ id: '', count: c.episodes.length, next: next?.title ?? '' }) })
+      return
+    }
+    const cat = categoryOf(c, r.ep.category)
+    const file = await localFile(r.ep)
+    // src · sub · speed: 위젯 ▶ 가 앱 없이 재생 서비스로 바로 튼다
     await Native.widget({
-      json: JSON.stringify(
-        r
-          ? { id: r.ep.id, title: r.ep.title, cat: `${cat!.icon} ${cat!.label}`, lang: r.ep.lang, thumb: thumbAsset(r.ep), pos: Math.round(r.p.pos), dur: Math.round(r.p.dur || r.ep.durationSec), at: r.p.at }
-          : { id: '', count: c.episodes.length, next: c.episodes[0]?.title ?? '' },
-      ),
+      json: JSON.stringify({
+        id: r.ep.id,
+        title: r.ep.title,
+        cat: `${cat.icon} ${cat.label}`,
+        sub: `${cat.icon} ${cat.label} · 발목 잡히지마! 라디오`,
+        lang: r.ep.lang,
+        thumb: thumbAsset(r.ep),
+        src: file ? file.path : audioRemote(r.ep, c.audioBase),
+        pos: Math.round(r.p.pos),
+        dur: Math.round(r.p.dur || r.ep.durationSec),
+        speed: (await getRadioPrefs()).speed,
+        at: r.p.at,
+        count: c.episodes.length,
+      }),
     })
   } catch {
     // 옛 앱이면 조용히

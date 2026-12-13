@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Check, Download, Gauge, Image as ImageIcon, LoaderCircle, Pause, Play, RotateCcw, RotateCw, ScrollText } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { TopBar } from '@/components/TopBar'
@@ -61,8 +61,8 @@ export function RadioScreen({ onExit }: { onExit: () => void }) {
 
   const ep = (playerId && c?.episodes.find((e) => e.id === playerId)) || null
 
-  // 목록 ↔ 플레이어를 오갈 때 맨 위부터
-  useEffect(() => {
+  // 목록 ↔ 플레이어를 오갈 때 맨 위부터 (레이아웃 효과: 스크립트가 지금 줄로 굴리는 것보다 먼저)
+  useLayoutEffect(() => {
     window.scrollTo(0, 0)
   }, [playerId])
 
@@ -377,7 +377,7 @@ function PlayerView({
                   void radioSpeed(s)
                   setSpeedOpen(false)
                 }}
-                className={cn('h-10 min-w-0 flex-1 rounded-full border px-0 text-[13px] font-semibold whitespace-nowrap tabular-nums', rs.speed === s ? 'border-primary bg-secondary text-secondary-foreground' : 'bg-background/60 text-muted-foreground')}
+                className={cn('h-10 min-w-0 flex-1 rounded-full border px-0 text-[13px] font-semibold whitespace-nowrap tabular-nums', rs.speed === s ? 'border-primary bg-secondary text-secondary-foreground' : 'bg-background text-muted-foreground')}
               >
                 {speedText(s)}
               </button>
@@ -583,9 +583,13 @@ function ScriptView({
     }
   }, [onFollow])
 
+  // 처음 열 때는 바로, 그다음부터는 부드럽게 지금 줄로
+  const first = useRef(true)
   useEffect(() => {
-    if (!follow || idx < 0) return
-    refs.current[idx]?.scrollIntoView({ block: 'center', behavior: 'smooth' })
+    const el = follow && idx >= 0 ? refs.current[idx] : null
+    if (!el) return
+    el.scrollIntoView({ block: 'center', behavior: first.current ? 'auto' : 'smooth' })
+    first.current = false
   }, [idx, follow])
 
   return (
