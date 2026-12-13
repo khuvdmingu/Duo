@@ -1,6 +1,6 @@
 import { db } from '@/db/db'
 import type { LogRow, Word } from '@/data/types'
-import { meaningMixSince } from './meaningMix'
+import { meaningMixSince, type MeaningMix } from './meaningMix'
 
 /*
  * 오답노트 (12/10 사용자 요청). 기록(logs)에서 최근 틀린 답을 단어 · 기술(뜻 · 철자 · 듣기)마다 모으고,
@@ -23,42 +23,135 @@ export interface MistakeRow {
   confusedWith: string[]
   /** 뜻을 고를 때 대신 고른 다른 뜻 (4지선다 확인 · 비슷한 뜻 연습, 12/10) */
   mixed: { ko: string; lemma?: string }[]
+  /** 틀린 날 (YYYY-MM-DD, 12/13: 「며칠에 걸쳐 틀렸나」 — 같은 판에서 몇 번 틀린 것보다 굳은 실수에 가깝다) */
+  dayKeys: string[]
+  /** 마지막으로 틀린 뒤 다른 날에 힌트 없이 맞힌 때 (12/13 「고쳤어요」, 없으면 아직 헷갈림) */
+  fixedAt?: number
 }
 
 const skillOf = (s: LogRow['skill']): MissSkill | null => (s === 'meaning' || s === 'sense' ? 'meaning' : s === 'spelling' ? 'spelling' : s === 'listening' ? 'listening' : null)
 
+/** 이 기기 시간대의 날짜 (YYYY-MM-DD) */
+export const dayOf = (at: number) => {
+  const d = new Date(at)
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+}
+
+/** days 가 0 이하면 전체 기간 (12/13) */
 export async function recentMistakes(days: number, now = Date.now()): Promise<MistakeRow[]> {
-  const since = now - days * 86_400_000
-  const logs = (await db.logs.where('at').aboveOrEqual(since).toArray()).filter((l) => !l.correct)
-  const by = new Map<string, { wordId: string; skill: MissSkill; n: number; last: number; typed: string[]; confused: string[]; mixed: { ko: string; lemma?: string }[] }>()
-  for (const l of logs.sort((a, b) => b.at - a.at)) {
+  const since = days > 0 ? now - days * 86_400_000 : 0
+  const all = await db.logs.where('at').aboveOrEqual(since).toArray()
+  return buildMistakes(all, await meaningMixSince(since), async (ids) => (await db.words.bulkGet(ids)).filter((w): w is Word => !!w))
+}
+
+type Acc = { wordId: string; skill: MissSkill; n: number; last: number; typed: string[]; confused: string[]; mixed: { ko: string; lemma?: string }[]; days: Set<string> }
+
+/** 기록 → 단어 · 기술마다 오답 (DB 없이 시험하려고 나눔) */
+export async function buildMistakes(all: LogRow[], mixes: MeaningMix[], getWords: (ids: string[]) => Promise<Word[]>): Promise<MistakeRow[]> {
+  const by = new Map<string, Acc>()
+  const acc = (wordId: string, skill: MissSkill, at: number): Acc => {
+    const k = `${wordId}|${skill}`
+    const x = by.get(k) ?? { wordId, skill, n: 0, last: at, typed: [], confused: [], mixed: [], days: new Set<string>() }
+    by.set(k, x)
+    return x
+  }
+  for (const l of all.filter((l) => !l.correct).sort((a, b) => b.at - a.at)) {
     const skill = skillOf(l.skill)
     if (!skill) continue
-    const k = `${l.wordId}|${skill}`
-    const x = by.get(k) ?? { wordId: l.wordId, skill, n: 0, last: l.at, typed: [], confused: [], mixed: [] }
+    const x = acc(l.wordId, skill, l.at)
     x.n++
+    x.days.add(dayOf(l.at))
     const t = (l.typed ?? '').trim()
     if (t) {
       const list = l.fmt === 'confuse' ? x.confused : x.typed
       if (!list.includes(t) && list.length < 3) list.push(t)
     }
-    by.set(k, x)
   }
   // 헷갈린 뜻: 뜻 칸에 더한다 (4지선다 확인은 기록(logs)에 안 남아서 여기가 유일한 흔적이다)
-  for (const m of (await meaningMixSince(since)).sort((a, b) => b.at - a.at)) {
-    const k = `${m.wordId}|meaning`
-    const x = by.get(k) ?? { wordId: m.wordId, skill: 'meaning' as const, n: 0, last: m.at, typed: [], confused: [], mixed: [] }
+  for (const m of [...mixes].sort((a, b) => b.at - a.at)) {
+    const x = acc(m.wordId, 'meaning', m.at)
     x.n++
     x.last = Math.max(x.last, m.at)
+    x.days.add(dayOf(m.at))
     if (!x.mixed.some((y) => y.ko === m.ko) && x.mixed.length < 3) x.mixed.push({ ko: m.ko, lemma: m.lemma })
-    by.set(k, x)
   }
-  const ids = [...new Set([...by.values()].map((x) => x.wordId))]
-  const words = new Map((await db.words.bulkGet(ids)).filter((w): w is Word => !!w).map((w) => [w.id, w]))
-  return [...by.values()]
-    .filter((x) => words.has(x.wordId))
-    .map((x) => ({ word: words.get(x.wordId)!, skill: x.skill, n: x.n, last: x.last, typed: x.typed, confusedWith: x.confused, mixed: x.mixed }))
+  // 고쳤어요 (12/13): 마지막으로 틀린 날 다음 날부터 같은 기술에서 힌트 없이 맞힌 첫 답. 같은 판에서 바로 다시 맞힌 건 아직 고친 게 아니다
+  const fixed = new Map<string, number>()
+  for (const l of all) {
+    if (!l.correct || l.hint) continue
+    const skill = skillOf(l.skill)
+    const k = `${l.wordId}|${skill}`
+    const x = skill && by.get(k)
+    if (!x || l.at <= x.last || dayOf(l.at) === dayOf(x.last)) continue
+    fixed.set(k, Math.min(fixed.get(k) ?? Infinity, l.at))
+  }
+  const words = new Map((await getWords([...new Set([...by.values()].map((x) => x.wordId))])).map((w) => [w.id, w]))
+  return [...by.entries()]
+    .filter(([, x]) => words.has(x.wordId))
+    .map(([k, x]) => ({ word: words.get(x.wordId)!, skill: x.skill, n: x.n, last: x.last, typed: x.typed, confusedWith: x.confused, mixed: x.mixed, dayKeys: [...x.days], fixedAt: fixed.get(k) }))
     .sort((a, b) => b.n - a.n || b.last - a.last)
+}
+
+/* ---------------- 단어로 묶기 · 필터 (12/13 사용자: 많이 틀린 걸 모아 보기) ---------------- */
+
+export interface WordMiss {
+  word: Word
+  /** 기술마다 (많이 틀린 순) */
+  rows: MistakeRow[]
+  /** 모든 기술 합친 틀린 횟수 */
+  n: number
+  /** 틀린 날 수 */
+  days: number
+  last: number
+  /** 틀린 기술을 다 고쳤나 */
+  fixed: boolean
+}
+
+export function groupByWord(rows: MistakeRow[]): WordMiss[] {
+  const by = new Map<string, MistakeRow[]>()
+  for (const r of rows) by.set(r.word.id, [...(by.get(r.word.id) ?? []), r])
+  return [...by.values()].map((rs) => {
+    rs.sort((a, b) => b.n - a.n || b.last - a.last)
+    return {
+      word: rs[0].word,
+      rows: rs,
+      n: rs.reduce((s, r) => s + r.n, 0),
+      days: new Set(rs.flatMap((r) => r.dayKeys)).size,
+      last: Math.max(...rs.map((r) => r.last)),
+      fixed: rs.every((r) => r.fixedAt !== undefined),
+    }
+  })
+}
+
+export type MissSort = 'most' | 'recent' | 'days'
+
+export interface MissFilter {
+  skill: MissSkill | 'all'
+  /** 몇 번 이상 틀린 단어만 (1 = 모두) */
+  min: number
+  /** 고친 단어 빼기 */
+  hideFixed: boolean
+  /** 이 철자 실수 유형이 있는 단어만 */
+  kind: SpellKind | null
+  sort: MissSort
+}
+
+/** 철자 · 듣기에서 쓴 답이 어떤 실수였나 (한 단어에 여럿일 수 있음) */
+export function kindsOf(r: MistakeRow): Set<SpellKind> {
+  if (r.skill === 'meaning') return new Set()
+  return new Set([...r.typed.map((t) => classifySpelling(t, r.word.lemma)), ...r.confusedWith.map((t) => classifySpelling(t, r.word.lemma, true))])
+}
+
+export function viewMistakes(rows: MistakeRow[], f: MissFilter): WordMiss[] {
+  const rs = rows.filter((r) => (f.skill === 'all' || r.skill === f.skill) && (!f.kind || kindsOf(r).has(f.kind)))
+  const order: Record<MissSort, (a: WordMiss, b: WordMiss) => number> = {
+    most: (a, b) => b.n - a.n || b.days - a.days || b.last - a.last,
+    recent: (a, b) => b.last - a.last,
+    days: (a, b) => b.days - a.days || b.n - a.n || b.last - a.last,
+  }
+  return groupByWord(rs)
+    .filter((g) => g.n >= f.min && !(f.hideFixed && g.fixed))
+    .sort(order[f.sort])
 }
 
 /* ---------------- 철자 실수 나누기 ---------------- */
