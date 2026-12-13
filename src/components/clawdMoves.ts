@@ -1,13 +1,11 @@
 /*
  * Clawd 새 몸짓 46가지와 소품 (12/12). clawd.ts 가 이어 붙여 쓴다.
- * 픽셀 모션 원칙을 넣었다 (조사: docs/handoff/char-variety.md):
- *   - 박자를 고르게 두지 않는다: 예비 동작은 짧게, 부딪힌 순간·꼭대기에선 잠깐 멈춘다 (seg · hop)
- *   - 뛰기 전엔 움츠리고(낮고 넓게), 뜰 땐 길쭉하게, 착지하면 눌리며 먼지가 인다 (hop · dust)
- *   - 장난스러운 움직임은 10~20% 지나쳤다 돌아온다 (back)
- *   - 소품은 12fps 쯤으로 뚝뚝 끊어 움직인다 (q)
+ * 박자 · 눌림 · 작은 효과는 motionKit.ts 의 것을 쓴다 (원칙도 거기). 친구(버섯이 …)도 같은 몸짓을 하도록
+ * 소품은 자리표(Anchors)로 옮긴다: 손에 든 것 H · 머리 위 U · 앞에 놓인 것 G. 새 몸짓을 더하는 법은 docs/char-motion-kit.md
  * 칸 자리는 clawd.ts 와 같다: 몸 3~14칸 × 0~7줄, 앞팔 15·16칸, 서 있으면 땅은 9줄 아래 · 앉으면 7줄 아래.
  */
-import type { ClawdPose, Put } from './clawd'
+import type { ClawdPose } from './clawd'
+import { FONT, back, disc, ease, heart, hop, pat, pop, q, ring, seg, twinkle, type Anchors, type Put } from './motionKit'
 
 export type ClawdMove2 =
   // ClaudeDesk 12/11 에서 마저 옮김
@@ -29,6 +27,18 @@ export type ClawdExtra2 =
   | 'pencil' | 'bubbles' | 'hic' | 'flower' | 'twinkle' | 'clapfx' | 'digit' | 'rope' | 'juggle' | 'trophy' | 'flag' | 'magnify'
   | 'coffee' | 'aura' | 'barbell' | 'camera' | 'cloud' | 'flames' | 'orbit' | 'jet' | 'stampfx' | 'board' | 'ball' | 'yoyo' | 'hoop'
   | 'plane' | 'gum' | 'snowman' | 'kite' | 'rod' | 'scope' | 'tophat' | 'tube' | 'leaves' | 'petals' | 'hearts' | 'books' | 'alarm' | 'spark'
+
+/** 주제별 묶음: 상황 묶음(CLAWD_POOLS)을 짜거나 새 캐릭터에 몸짓을 골라 줄 때 쓴다 */
+export const CLAWD_MOVE_THEMES: Record<'ported' | 'study' | 'joy' | 'play' | 'fit' | 'down' | 'season', ClawdMove2[]> = {
+  ported: ['dozeoff', 'bubbles', 'hiccup', 'flower'],
+  study: ['write', 'magnify', 'teach', 'fish', 'books', 'stamp', 'coffee'],
+  joy: ['wink', 'clap', 'trophy', 'flag', 'fire', 'rocket', 'smitten', 'highfive', 'salute'],
+  play: ['peek', 'tumble', 'rope', 'juggle', 'header', 'yoyo', 'hula', 'plane', 'gum', 'magic', 'moonwalk', 'selfie'],
+  fit: ['squat', 'lift', 'sidebend', 'zen', 'telescope', 'alarm', 'sneak'],
+  down: ['gloom', 'dizzy'],
+  season: ['snowman', 'kite', 'tube', 'leaves', 'petals'],
+}
+export const CLAWD_THEME_NAME: Record<keyof typeof CLAWD_MOVE_THEMES, string> = { ported: '덱에서 옮김', study: '공부', joy: '기쁨·응원', play: '놀이', fit: '운동·쉼', down: '시무룩', season: '계절' }
 
 /** 몸짓 길이(초) */
 export const CLAWD_MOVES2: Record<ClawdMove2, number> = {
@@ -89,39 +99,6 @@ export const CLAWD_MOVE_NAME2: Record<ClawdMove2, string> = {
   petals: '꽃잎 맞기',
 }
 
-/* ---------- 박자 도우미 ---------- */
-
-const clamp01 = (x: number) => Math.max(0, Math.min(1, x))
-/** 천천히 시작해 천천히 멈춤 */
-export const ease = (x: number) => x * x * (3 - 2 * x)
-/** a~b 구간의 진행 0~1 */
-export const seg = (u: number, a: number, b: number) => clamp01((u - a) / (b - a))
-/** 지나쳤다 돌아오기 (끝에서 10~20% 넘어갔다 제자리로) */
-export const back = (x: number, s = 1.9) => 1 + (s + 1) * Math.pow(x - 1, 3) + s * Math.pow(x - 1, 2)
-/** 뚝뚝 끊기는 박자 (기본 12fps) */
-const q = (t: number, fps = 12) => Math.floor(t * fps) / fps
-/**
- * 폴짝 한 번 (k = 0~1): 움츠림 → 길쭉하게 뜸 → 꼭대기에서 잠깐 → 착지 눌림 + 먼지 → 살짝 튀어 제자리.
- * lift 는 무대 단위 (0.075 = 한 칸)
- */
-export function hop(k: number, h = 0.2): { lift: number; sy: number; sx: number; dust?: number } {
-  if (k < 0.16) {
-    const a = ease(k / 0.16)
-    return { lift: 0, sy: 1 - 0.12 * a, sx: 1 + 0.07 * a }
-  }
-  if (k < 0.74) {
-    const a = (k - 0.16) / 0.58
-    // 꼭대기 근처를 평평하게 눌러 잠깐 머무는 느낌
-    return { lift: Math.pow(Math.sin(a * Math.PI), 0.7) * h, sy: a < 0.25 ? 1.1 : a > 0.8 ? 1.05 : 1, sx: a < 0.25 ? 0.95 : 1 }
-  }
-  if (k < 0.86) {
-    const a = (k - 0.74) / 0.12
-    return { lift: 0, sy: 0.86 + 0.05 * a, sx: 1.08 - 0.03 * a, dust: a }
-  }
-  const a = (k - 0.86) / 0.14
-  return { lift: 0, sy: 0.91 + 0.09 * back(a), sx: 1.05 - 0.05 * a }
-}
-
 /* ---------- 색 ---------- */
 
 const WHITE = '#fff8ea'
@@ -149,62 +126,6 @@ const BUBBLE = '#BFE6FF'
 const ROPE = '#F2E6CF'
 const BOOKS = ['#4C5FB8', '#E2554F', '#F2C14E', '#5DBB63']
 
-/* ---------- 작은 그림 도우미 ---------- */
-
-/** 속 빈 동그라미 3×3 · 톡 터진 자국 (네 귀퉁이 점) */
-function ring(put: Put, c: number, r: number, color: string) {
-  put(c + 1, r, 1, 1, color)
-  put(c, r + 1, 1, 1, color)
-  put(c + 2, r + 1, 1, 1, color)
-  put(c + 1, r + 2, 1, 1, color)
-}
-function pop(put: Put, c: number, r: number, color: string) {
-  put(c, r, 1, 1, color)
-  put(c + 2, r, 1, 1, color)
-  put(c, r + 2, 1, 1, color)
-  put(c + 2, r + 2, 1, 1, color)
-}
-/** 꽉 찬 동그라미 (가운데 cx, cy · 반지름 r 칸) */
-function disc(put: Put, cx: number, cy: number, r: number, color: string) {
-  for (let y = Math.ceil(cy - r); y <= Math.floor(cy + r); y++) {
-    const half = Math.sqrt(Math.max(0, r * r + r * 0.4 - (y - cy) * (y - cy)))
-    const x0 = Math.ceil(cx - half)
-    const x1 = Math.floor(cx + half)
-    if (x1 >= x0) put(x0, y, x1 - x0 + 1, 1, color)
-  }
-}
-/** 하트 3×3 */
-function heart(put: Put, c: number, r: number, color: string) {
-  put(c, r, 1, 1, color)
-  put(c + 2, r, 1, 1, color)
-  put(c, r + 1, 3, 1, color)
-  put(c + 1, r + 2, 1, 1, color)
-}
-/** 반짝 별: k < 0.5 = 십자, 그 뒤 = 멀어진 네 점 */
-function twinkle(put: Put, c: number, r: number, k: number, color = YELLOW) {
-  if (k < 0 || k >= 1) return
-  const d = k < 0.5 ? 1 : 2
-  if (k < 0.5) put(c, r, 1, 1, WHITE)
-  put(c - d, r, 1, 1, color)
-  put(c + d, r, 1, 1, color)
-  put(c, r - d, 1, 1, color)
-  put(c, r + d, 1, 1, color)
-}
-/** 글자 무늬 (# = 칠함). 왼쪽을 보면 칸이 통째로 뒤집히니 미리 뒤집어 둔다 (거울 글자 막기) */
-function pat(put: Put, rows: string[], c: number, r: number, color: string, face: 1 | -1) {
-  rows.forEach((row, y) => {
-    const line = face === 1 ? row : [...row].reverse().join('')
-    for (let x = 0; x < line.length; x++) if (line[x] === '#') put(c + x, r + y, 1, 1, color)
-  })
-}
-export const FONT: Record<string, string[]> = {
-  A: ['.#.', '#.#', '###', '#.#', '#.#'],
-  B: ['##.', '#.#', '##.', '#.#', '##.'],
-  C: ['.##', '#..', '#..', '#..', '.##'],
-  '1': ['.#.', '##.', '.#.', '.#.', '###'],
-  '2': ['##.', '..#', '.#.', '#..', '###'],
-  '3': ['##.', '..#', '.#.', '..#', '##.'],
-}
 const STAMP7 = ['..###..', '.#...#.', '#..#..#', '#.###.#', '#..#..#', '.#...#.', '..###..']
 const STAMP5 = ['.###.', '#...#', '#...#', '#...#', '.###.']
 
@@ -212,14 +133,15 @@ const STAMP5 = ['.###.', '#...#', '#...#', '#...#', '.###.']
  * 12/12 소품. 그렸으면 true (아니면 clawd.ts 의 옛 소품이 그린다).
  * spot = 친구마다 다른 자리: hand = 앞손 옮김 [칸, 줄] · head = 머리 꼭대기가 Clawd 보다 아래인 줄 수
  */
-export function extras2(pose: ClawdPose, put: Put, face: 1 | -1, spot: { hand: [number, number]; head: number }): boolean {
+export function extras2(pose: ClawdPose, put: Put, face: 1 | -1, spot: Anchors): boolean {
   const t = pose.extraT ?? 0
   const A = pose.extraA ?? 0
   const [hx, hy] = spot.hand
   const hd = spot.head
-  /** 손에 든 것 · 머리 위에 뜬 것 */
+  /** 손에 든 것 · 머리 위에 뜬 것 · 몸 앞 바닥에 놓인 것 (칸만 당긴다) */
   const H: Put = (c, r, w, h, color, z) => put(c + hx, r + hy, w, h, color, z)
   const U: Put = (c, r, w, h, color, z) => put(c, r + hd, w, h, color, z)
+  const G: Put = (c, r, w, h, color, z) => put(c + hx, r, w, h, color, z)
   /** 앞팔 윗줄 */
   const ay = 4 - (pose.armF ?? (pose.cheer ? 2 : (pose.wave ?? 0)))
   switch (pose.extra as ClawdExtra2) {
@@ -333,11 +255,11 @@ export function extras2(pose: ClawdPose, put: Put, face: 1 | -1, spot: { hand: [
     }
     case 'magnify':
       // 돋보기: 테 + 비치는 유리 + 손잡이. A > 0 이면 찾았다!
-      H(18, ay - 2, 3, 1, GRAY)
-      H(18, ay + 2, 3, 1, GRAY)
-      H(17, ay - 1, 1, 3, GRAY)
-      H(21, ay - 1, 1, 3, GRAY)
-      H(18, ay - 1, 3, 3, 'rgba(170,225,255,0.42)')
+      H(18, ay - 2, 3, 1, HANDLE)
+      H(18, ay + 2, 3, 1, HANDLE)
+      H(17, ay - 1, 1, 3, HANDLE)
+      H(21, ay - 1, 1, 3, HANDLE)
+      H(18, ay - 1, 3, 3, 'rgba(170,225,255,0.6)')
       H(18, ay - 1, 1, 1, WHITE)
       H(17, ay + 2, 1, 1, WOOD)
       if (A > 0) {
@@ -381,8 +303,8 @@ export function extras2(pose: ClawdPose, put: Put, face: 1 | -1, spot: { hand: [
     }
     case 'camera':
       // 내민 휴대폰. A > 0 = 찰칵 (번쩍)
-      H(17, ay - 2, 3, 5, GRAY)
-      H(18, ay - 1, 1, 1, '#8C9EFF')
+      H(17, ay - 2, 3, 5, '#C9D2DE')
+      H(18, ay - 1, 1, 1, GRAY)
       if (A > 0) {
         H(14, ay, 9, 1, WHITE)
         H(18, ay - 4, 1, 9, WHITE)
@@ -441,12 +363,12 @@ export function extras2(pose: ClawdPose, put: Put, face: 1 | -1, spot: { hand: [
     }
     case 'board': {
       // 칠판 (이젤 다리) + 글자 A → B → C (A = 몇 번째) + 가리키는 막대
-      put(16, -8, 9, 7, WOOD)
-      put(17, -7, 7, 5, '#2F5D50')
-      put(17, -1, 1, 11, WOOD)
-      put(23, -1, 1, 11, WOOD)
+      G(16, -8, 9, 7, WOOD)
+      G(17, -7, 7, 5, '#2F5D50')
+      G(17, -1, 1, 11, WOOD)
+      G(23, -1, 1, 11, WOOD)
       const ch = ['', 'A', 'B', 'C'][Math.max(0, Math.min(3, Math.round(A)))]
-      if (ch) pat(put, FONT[ch], 19, -7, WHITE, face)
+      if (ch) pat(G, FONT[ch], 19, -7, WHITE, face)
       for (let i = 0; i < 3; i++) H(17 + i, ay - i, 1, 1, HANDLE)
       return true
     }
@@ -509,22 +431,22 @@ export function extras2(pose: ClawdPose, put: Put, face: 1 | -1, spot: { hand: [
     }
     case 'snowman':
       // 눈사람이 차례로 생긴다: 작은 눈덩이 → 몸 → 머리 → 얼굴·팔 → 반짝
-      if (t < 0.25) put(18, 8, 2, 2, WHITE)
+      if (t < 0.25) G(18, 8, 2, 2, WHITE)
       else {
-        put(18, 6, 3, 1, WHITE)
-        put(17, 7, 5, 3, WHITE)
-        if (t >= 0.5) put(18, 3, 3, 3, WHITE)
+        G(18, 6, 3, 1, WHITE)
+        G(17, 7, 5, 3, WHITE)
+        if (t >= 0.5) G(18, 3, 3, 3, WHITE)
         if (t >= 0.75) {
-          put(18, 4, 1, 1, DARK)
-          put(20, 4, 1, 1, DARK)
-          put(19, 5, 1, 1, '#FFB35C')
-          put(19, 7, 1, 1, GRAY)
-          put(16, 6, 1, 1, WOOD)
-          put(15, 5, 1, 1, WOOD)
-          put(22, 6, 1, 1, WOOD)
-          put(23, 5, 1, 1, WOOD)
+          G(18, 4, 1, 1, DARK)
+          G(20, 4, 1, 1, DARK)
+          G(19, 5, 1, 1, '#FFB35C')
+          G(19, 7, 1, 1, GRAY)
+          G(16, 6, 1, 1, WOOD)
+          G(15, 5, 1, 1, WOOD)
+          G(22, 6, 1, 1, WOOD)
+          G(23, 5, 1, 1, WOOD)
         }
-        if (t >= 0.88) twinkle(put, 22, 1, ((t - 0.88) / 0.12) % 1)
+        if (t >= 0.88) twinkle(G, 22, 1, ((t - 0.88) / 0.12) % 1)
       }
       return true
     case 'kite': {
@@ -565,40 +487,40 @@ export function extras2(pose: ClawdPose, put: Put, face: 1 | -1, spot: { hand: [
     }
     case 'scope': {
       // 망원경(삼각대) + 깜빡이는 별. A = 별똥별 진행 (0~1 사이일 때만)
-      put(16, 2, 1, 8, HANDLE)
-      for (let i = 0; i < 5; i++) put(14 + i, 1 - i, 2, 1, i === 4 ? '#5b6170' : GRAY)
-      put(19, -4, 2, 1, '#8C9EFF')
+      G(16, 2, 1, 8, HANDLE)
+      for (let i = 0; i < 5; i++) G(14 + i, 1 - i, 2, 1, i === 4 ? '#C9D2DE' : '#8892A6')
+      G(19, -4, 2, 1, '#8C9EFF')
       ;[[23, -8], [26, -5], [20, -10]].forEach(([c, r], i) => {
         const k = (Math.floor(t * 3) + i) % 3
-        if (k < 2) put(c, r, 1, 1, k ? YELLOW : WHITE)
+        if (k < 2) G(c, r, 1, 1, k ? YELLOW : WHITE)
       })
       if (A > 0 && A < 1) {
         const x = Math.round(15 + A * 12)
         const y = Math.round(-13 + A * 4)
-        put(x, y, 1, 1, WHITE)
-        put(x - 1, y, 1, 1, YELLOW)
-        put(x - 2, y - 1, 1, 1, 'rgba(255,214,107,0.5)')
+        G(x, y, 1, 1, WHITE)
+        G(x - 1, y, 1, 1, YELLOW)
+        G(x - 2, y - 1, 1, 1, 'rgba(255,214,107,0.5)')
       }
       return true
     }
     case 'tophat': {
       // 뒤집어 놓은 마술 모자 + 요술봉. A = 펑 진행: 토끼 귀가 솟고 별이 튄다
-      put(16, 6, 7, 1, GRAY)
-      put(17, 7, 5, 3, '#2b2f38')
-      put(17, 8, 5, 1, RED)
+      G(16, 6, 7, 1, '#6F5FCB')
+      G(17, 7, 5, 3, '#5B4BB5')
+      G(17, 8, 5, 1, GOLD)
       H(17, ay - 1, 1, 1, GRAY)
       H(18, ay - 2, 1, 1, GRAY)
       H(19, ay - 3, 1, 1, WHITE)
       if (A > 0) {
         const h = Math.round(Math.min(1, A * 1.4) * 4)
         if (h > 0) {
-          put(18, 6 - h, 1, h, WHITE)
-          put(20, 6 - h, 1, h, WHITE)
+          G(18, 6 - h, 1, h, WHITE)
+          G(20, 6 - h, 1, h, WHITE)
         }
         if (A < 0.95)
           for (let i = 0; i < 5; i++) {
             const a = -Math.PI / 2 + (i - 2) * 0.55
-            put(Math.round(19 + Math.cos(a) * A * 7), Math.round(4 + Math.sin(a) * A * 7), 1, 1, i % 2 ? YELLOW : WHITE)
+            G(Math.round(19 + Math.cos(a) * A * 7), Math.round(4 + Math.sin(a) * A * 7), 1, 1, i % 2 ? YELLOW : WHITE)
           }
       }
       return true
@@ -643,8 +565,8 @@ export function extras2(pose: ClawdPose, put: Put, face: 1 | -1, spot: { hand: [
       const n = Math.min(4, Math.floor(t * 4.99))
       for (let i = 0; i < (fell ? 3 : n); i++) {
         const dx = !fell && i >= 2 ? Math.round(A) : 0
-        put(17 + dx, 8 - 2 * i, 5, 2, BOOKS[i])
-        put(21 + dx, 8 - 2 * i, 1, 2, WHITE)
+        G(17 + dx, 8 - 2 * i, 5, 2, BOOKS[i])
+        G(21 + dx, 8 - 2 * i, 1, 2, WHITE)
       }
       if (fell) {
         U(7, -2, 5, 2, BOOKS[3])
@@ -655,18 +577,18 @@ export function extras2(pose: ClawdPose, put: Put, face: 1 | -1, spot: { hand: [
     case 'alarm': {
       // 자명종: A > 0 = 울림 (덜덜 + 소리 선)
       const j = A > 0 ? (Math.floor(t * 30) % 2 ? 1 : 0) : 0
-      put(17 + j, 5, 4, 4, RED)
-      put(18 + j, 6, 2, 2, WHITE)
-      put(19 + j, 6, 1, 1, DARK)
-      put(17 + j, 4, 1, 1, YELLOW)
-      put(20 + j, 4, 1, 1, YELLOW)
-      put(17, 9, 1, 1, GRAY)
-      put(20, 9, 1, 1, GRAY)
+      G(17 + j, 5, 4, 4, RED)
+      G(18 + j, 6, 2, 2, WHITE)
+      G(19 + j, 6, 1, 1, DARK)
+      G(17 + j, 4, 1, 1, YELLOW)
+      G(20 + j, 4, 1, 1, YELLOW)
+      G(17, 9, 1, 1, GRAY)
+      G(20, 9, 1, 1, GRAY)
       if (A > 0 && Math.floor(t * 10) % 2) {
-        put(15, 3, 1, 1, WHITE)
-        put(16, 2, 1, 1, WHITE)
-        put(22, 3, 1, 1, WHITE)
-        put(21, 2, 1, 1, WHITE)
+        G(15, 3, 1, 1, WHITE)
+        G(16, 2, 1, 1, WHITE)
+        G(22, 3, 1, 1, WHITE)
+        G(21, 2, 1, 1, WHITE)
       }
       return true
     }
@@ -788,7 +710,7 @@ export function movePose2(m: ClawdMove2, t: number, seed: number, T: number): { 
       // 짝 (잠깐 멈춤) — 벌림. 마주친 순간만 선이 튄다
       const k = (t * 3.5) % 1
       const hit = k < 0.36
-      return { pose: { armF: hit ? 2 : 1, armB: hit ? 2 : 1, eyes: 'happy', sy: hit ? 0.97 : 1, extra: 'clapfx', extraA: k < 0.18 ? 1 : 0 }, lift: hit ? 0 : 0.02 }
+      return { pose: { armF: hit ? 2 : 0, armB: hit ? 2 : 0, eyes: 'happy', sy: hit ? 0.97 : 1, extra: 'clapfx', extraA: k < 0.18 ? 1 : 0 }, lift: hit ? 0 : 0.02 }
     }
     case 'trophy': {
       // 움츠렸다 번쩍 (지나쳤다 돌아옴), 그리고 두 번 폴짝

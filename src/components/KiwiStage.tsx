@@ -1,7 +1,8 @@
 import { useEffect, useRef } from 'react'
-import { CLAWD_MOVES, CLAWD_POOLS, PARTY_MAX, cacheCharacter, cacheParty, cachedParty, clawdMovePose, drawClawd, interleave, partyList, type CharKind, type ClawdMove, type ClawdPose, type PixelKind } from './clawd'
+import { CLAWD_MOVES, CLAWD_POOLS, CLAWD_SEASON_MOVES, PARTY_MAX, cacheCharacter, cacheParty, cachedParty, clawdMovePose, drawClawd, interleave, partyList, type CharKind, type ClawdMove, type ClawdPose, type PixelKind } from './clawd'
 import { PLANT_ACT_SEC, PLANT_H, drawPlant, drawPlantAct, plantActPose, plantBloomCells, plantCells, plantMotion, plantTop, type PlantAct, type PlantCell, type PlantMood } from './plant'
-import { clawdOutfitNow, plantLookNow, refreshLooks } from './looks'
+import { charDepthNow, clawdOutfitNow, clawdSkinNow, plantLookNow, refreshLooks, seasonOf } from './looks'
+import type { PlantFace } from './plantMore'
 import { loadPlant, plantNow } from '@/srs/plant'
 import { getSettings } from '@/srs/session'
 import acts from '@/data/kiwi-acts.json'
@@ -202,7 +203,8 @@ function clawdPose(a: Agent, st: number, now: number, kk: number): { pose: Clawd
     const r = clawdMovePose(a.act as unknown as ClawdMove, a.t, a.seed)
     return { pose: r.pose, lift: r.lift * kk }
   }
-  return { pose: { blink, sy: 1 + Math.sin(t * 2.2 + a.seed) * 0.012, phase: t * 2 + a.seed }, lift: 0 }
+  // 숨: 몸은 거의 그대로, 들숨에 윗줄이 한 톤 밝아진다 (12/12)
+  return { pose: { blink, sy: 1 + Math.sin(t * 2.2 + a.seed) * 0.012, breath: Math.sin(t * 2.2 + a.seed) > 0.5, phase: t * 2 + a.seed }, lift: 0 }
 }
 
 function rnd(s: number) {
@@ -269,13 +271,15 @@ export function KiwiStage({
     const kindAt = (i: number): CharKind => list[i % list.length] ?? 'kiwi'
     // 화분이: 공부 기록으로 자란 모습 (srs/plant.ts). 그리는 칸은 모양이 바뀔 때만 다시 계산
     const plantCache = new Map<string, PlantCell[]>()
-    const plantCellsFor = (mood: PlantMood, blink: boolean) => {
+    const plantCellsFor = (mood: PlantMood, blink: boolean, face?: PlantFace) => {
       const v = plantNow()
       const look = plantLookNow()
-      const key = `${v?.stage ?? 0}|${v?.health ?? 'ok'}|${mood}|${blink}|${look.pot}|${look.flower}|${look.season}`
+      // 꼬마전구는 0.5초마다 깜빡 (12/12)
+      const tick = look.deco?.includes('lights') ? Math.floor(performance.now() / 500) % 2 : 0
+      const key = `${v?.stage ?? 0}|${v?.health ?? 'ok'}|${mood}|${blink}|${look.pot}|${look.flower}|${look.season}|${look.kind}|${look.shape}|${look.glaze}|${look.deco?.join()}|${look.depth}|${face}|${tick}`
       let cells = plantCache.get(key)
       if (!cells) {
-        cells = plantCells(v?.stage ?? 0, v?.health ?? 'ok', mood, blink, look)
+        cells = plantCells(v?.stage ?? 0, v?.health ?? 'ok', mood, blink, { ...look, face, tick })
         plantCache.set(key, cells)
       }
       return cells
@@ -288,12 +292,26 @@ export function KiwiStage({
       const v = plantNow()
       const named = poolRef.current
       const r = rnd(a.seed++)
-      if (named === 'listen' && r < 0.75) return 'groove'
-      if ((moodRef.current === 'doze' || named === 'doze') && r < 0.7) return 'doze'
-      if (weatherRef.current === 'rain' && r < 0.4) return 'shake'
+      const big = (v?.stage ?? 0) >= 4
+      if (named === 'listen' && r < 0.75) return r < 0.4 ? 'groove' : 'dance'
+      if ((moodRef.current === 'doze' || named === 'doze') && r < 0.7) return r < 0.3 ? 'doze' : r < 0.5 ? 'yawn' : big ? 'firefly' : 'doze'
+      // 날씨 (12/12): 비 맞기 · 눈 맞기 · 바람에 휘청
+      const w = weatherRef.current
+      if (w === 'rain' && r < 0.5) return r < 0.25 ? 'shake' : 'rain'
+      if (w === 'snow' && r < 0.5) return 'snow'
+      if (w === 'wind' && r < 0.5) return 'wind'
+      if (named === 'study' && r < 0.3) return big ? 'letters' : 'grow'
       const h = new Date().getHours()
-      const opts: PlantAct[] = h < 11 ? ['stretch', 'stretch', 'sun', 'butterfly', 'shake'] : h < 18 ? ['sun', 'butterfly', 'butterfly', 'shake', 'stretch'] : ['butterfly', 'shake', 'stretch', 'doze']
-      if ((v?.stage ?? 0) >= 7) opts.push('bloom', 'bloom')
+      const opts: PlantAct[] =
+        h < 11
+          ? ['stretch', 'stretch', 'sun', 'butterfly', 'shake', 'yawn', 'grow', 'wave']
+          : h < 18
+            ? ['sun', 'butterfly', 'butterfly', 'shake', 'stretch', 'wave', 'hop', 'twinkle', 'sneeze']
+            : ['butterfly', 'shake', 'stretch', 'doze', 'yawn', 'twinkle']
+      // 나무가 되면 손님이 온다: 새 · 꿀벌 · 무당벌레 · 다람쥐
+      if (big) opts.push('bird', 'bee', 'ladybug', h >= 18 ? 'firefly' : 'bird')
+      if ((v?.stage ?? 0) >= 6) opts.push('squirrel', seasonOf() === 'autumn' ? 'leaffall' : 'squirrel')
+      if ((v?.stage ?? 0) >= 7) opts.push('bloom', 'bloom', plantLookNow().kind === 'cherry' ? 'petalfall' : 'fruit')
       return pick(opts, a)
     }
     const startPlantAct = (a: Agent, act: PlantAct, byFriend = false) => {
@@ -393,13 +411,33 @@ export function KiwiStage({
         a.t = 0
       } else if (named && r < 0.8) playFrom(a, named)
       else if (dozy) playFrom(a, 'doze')
+      else if (isC(a) && rnd(a.seed++) < 0.12) playClawd(a, pick(CLAWD_SEASON_MOVES[seasonOf()], a))
       else if (isC(a)) playFrom(a, m === 'gladhop' ? 'gladhop' : 'any')
       else play(a, rnd(a.seed++) < 0.3 ? m : pick(m === 'gladhop' ? POOLS.gladhop : POOLS.any, a))
     }
     const pick = <T,>(pool: T[], a: Agent) => pool[Math.floor(rnd(a.seed++) * pool.length)]
     /** 상황 묶음에서 하나: 키위는 게임 동작, Clawd 는 코드 몸짓 */
     const playFrom = (a: Agent, pool: KiwiPool) =>
-      isPlant(a) ? plantAct(a, pool === 'sorry' || pool === 'oops' ? 'worried' : 'grin') : isC(a) ? playClawd(a, pick(CLAWD_POOLS[pool] ?? CLAWD_POOLS.any, a)) : play(a, pick(POOLS[pool], a))
+      isPlant(a) ? plantReact(a, pool) : isC(a) ? playClawd(a, pick(CLAWD_POOLS[pool] ?? CLAWD_POOLS.any, a)) : play(a, pick(POOLS[pool], a))
+    /** 화분이 반응 (12/12): 건강하면 상황에 맞는 몸짓, 아니면 예전처럼 잠깐 기분만 */
+    const PLANT_REACT: Partial<Record<KiwiPool | 'tap', PlantAct[]>> = {
+      hello: ['wave', 'wave', 'hop'],
+      tap: ['hearts', 'spin', 'shy', 'surprise', 'wave', 'hop', 'twinkle'],
+      cheer: ['cheer', 'grow', 'twinkle', 'hop'],
+      combo: ['cheer', 'dance', 'letters', 'twinkle'],
+      gladhop: ['hop', 'dance', 'cheer'],
+      study: ['letters', 'grow'],
+      listen: ['dance', 'groove'],
+    }
+    const plantReact = (a: Agent, pool: KiwiPool | 'tap') => {
+      const v = plantNow()
+      const opts = PLANT_REACT[pool]
+      const ok = !reduce && (v?.health ?? 'ok') === 'ok' && (v?.mood ?? 'sleep') !== 'sleep' && a.state !== 'walk'
+      if (!ok || !opts) return plantAct(a, pool === 'sorry' || pool === 'oops' ? 'worried' : 'grin')
+      // 글자가 열리는 몸짓은 나무가 된 뒤에만
+      const list = (v?.stage ?? 0) >= 4 ? opts : opts.filter((x) => x !== 'letters')
+      startPlantAct(a, pick(list.length ? list : opts, a))
+    }
     /** 화분이 반응: 잠깐 그 기분의 움직임 (기쁨 = 폴짝, 걱정 = 축 처짐) */
     const plantAct = (a: Agent, mood: PlantMood) => {
       a.state = 'act'
@@ -530,7 +568,7 @@ export function KiwiStage({
             const ap = a.state === 'act' && a.plantAct && !reduce ? plantActPose(a.plantAct, a.t) : null
             const mood: PlantMood = ap ? ap.mood : a.state === 'act' && a.plantMood ? a.plantMood : (v?.mood ?? 'sleep')
             const blink = ap ? ap.blink : mood !== 'grin' && t % 3.4 < 0.13
-            let cells = plantCellsFor(mood, blink)
+            let cells = plantCellsFor(mood, blink, ap?.face)
             if (ap?.bloomN !== undefined) cells = plantBloomCells(cells, ap.bloomN, plantLookNow())
             // 칸 크기: 친구들과 같게, 나무가 커서 무대를 넘으면 그만큼 줄인다 (씨앗·새싹 화분이 너무 작지 않게)
             const cell = Math.max(1, Math.floor(Math.min(kk * 0.075, (G * 0.97) / (PLANT_H - plantTop(cells) + 1))))
@@ -540,7 +578,7 @@ export function KiwiStage({
               : a.state === 'walk'
                 ? { sway: -a.face * hop * 0.9, lift: hop * 2.4, sy: hop < 0.12 ? 0.92 : 1 }
                 : ap
-                  ? { sway: ap.sway, lift: ap.lift, sy: ap.sy }
+                  ? { sway: ap.sway, lift: ap.lift, sy: ap.sy, dx: ap.dx, sx: ap.sx }
                   : plantMotion(mood, a.state === 'act' ? a.t : t)
             c.save()
             c.fillStyle = 'rgba(0,0,0,0.28)'
@@ -600,6 +638,12 @@ export function KiwiStage({
             if (poolRef.current === 'listen') pose.extra = 'headphones'
             const outfit = clawdOutfitNow()
             if (outfit && !(pose.extra === 'headphones' && outfit !== 'scarf' && outfit !== 'glasses')) pose.outfit = outfit
+            // 12/12: 색과 무늬(Clawd 만) · 입체 모습(친구들도)
+            if (a.kind === 'clawd') {
+              pose.skin = clawdSkinNow()
+              pose.skinT = now / 1000
+            }
+            if (charDepthNow()) pose.depth = 2
             // 선인장은 바퀴로 굴러가니 걸을 때 몸이 뜨지 않는다
             drawClawd(c, a.x, G - hopY - (a.kind === 'cactus' && a.state === 'walk' ? 0 : lift), Math.max(1, Math.round(kk * 0.075)), pose, a.face < 0 ? -1 : 1, a.kind as PixelKind)
             continue
@@ -794,7 +838,7 @@ export function KiwiStage({
       if (!near || reduce) return
       const kk = k()
       // 화분이를 누르면 기뻐서 폴짝 (걸어가지는 않는다)
-      if (isPlant(near) && Math.abs(near.x - x) < kk * 0.7) return plantAct(near, 'grin')
+      if (isPlant(near) && Math.abs(near.x - x) < kk * 0.7) return plantReact(near, 'tap')
       const a = isPlant(near) ? agents.filter((g) => !isPlant(g)).reduce<Agent | null>((b, g) => (!b || Math.abs(g.x - x) < Math.abs(b.x - x) ? g : b), null) : near
       if (!a) return
       if (Math.abs(a.x - x) < kk * 0.45 && a.state !== 'sleep') {

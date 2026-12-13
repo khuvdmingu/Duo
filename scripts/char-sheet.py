@@ -43,6 +43,9 @@ def main():
             im = Image.frombuffer("RGBA", (w, h), raw[i * size : (i + 1) * size], "raw", "RGBA", 0, 1)
             frames.append(Image.alpha_composite(im, text).convert("RGB"))
         frames[0].save(folder / f"{meta['id']}.png")
+        if n == 0:
+            print(meta["id"], "→ png", f"{w}x{h}")
+            continue
         frames[1].save(
             folder / f"{meta['id']}.webp",
             save_all=True,

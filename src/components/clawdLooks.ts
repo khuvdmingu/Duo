@@ -2,7 +2,8 @@
  * Clawd 모습 더하기 (12/12): 색과 무늬(skin) · 새 눈 · 새 옷 · 입체 옆면 색.
  * clawd.ts 가 이어 붙여 쓴다 (여기선 clawd.ts 의 타입만 빌린다 — 서로 물고 물리지 않게 값은 안 가져온다).
  */
-import type { ClawdEyes, Put } from './clawd'
+import type { ClawdEyes } from './clawd'
+import type { Put } from './motionKit'
 
 /* ---------- 색 도우미 ---------- */
 
@@ -21,7 +22,7 @@ const out = (r: number, g: number, b: number, a: number) => (a < 1 ? `rgba(${Mat
 
 const shadeMemo = new Map<string, string>()
 /** 그늘 색 (입체 옆면): k 배로 어둡게, 붉은 쪽으로 살짝 (그늘이 탁해지지 않게) */
-export function shadeOf(color: string, k = 0.86): string {
+export function shadeOf(color: string, k = 0.83): string {
   const key = `${color}|${k}`
   let v = shadeMemo.get(key)
   if (!v) {

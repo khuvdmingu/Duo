@@ -75,7 +75,7 @@ const FPS = 12
 const LOOP = 6
 
 /** 판 하나: 칸(tile)마다 draw(c, t, w, h) — (0,0) 이 칸 왼쪽 위 */
-function sheet(id, title, cols, tw, th, tiles) {
+function sheet(id, title, cols, tw, th, tiles, still = false) {
   const gap = 8
   const label = 30
   const head = 44
@@ -102,7 +102,7 @@ function sheet(id, title, cols, tw, th, tiles) {
     return c.buf
   }
   const frames = []
-  for (let f = 0; f < FPS * LOOP; f++) {
+  for (let f = 0; f < (still ? 0 : FPS * LOOP); f++) {
     const tt = f / FPS
     frames.push(render((tl) => (tl.T ? Math.min(tt % (tl.T + 0.6), tl.T) : tt)))
   }
@@ -177,7 +177,106 @@ const SHEETS = {
     const all = Object.keys(M.CLAWD_MOVES2)
     return sheet('movesB', `Clawd 새 몸짓 ${all.length}가지 — 2/2`, 5, 176, 176, all.slice(25).map((m, i) => moveTile(m, i + 25)))
   },
-  ...(PM.plantSheets ? PM.plantSheets({ sheet, P, PM, C, clawd, cIdle }) : {}),
+}
+
+/* ---------- 화분이 ---------- */
+const CELL = 5
+/** 칸 가운데 아래에 화분이 하나 */
+const plant = (c, w, h, cells, m = {}, cell = CELL) => P.drawPlant(c, cells, w / 2, h - 20, cell, m)
+const pIdle = (c, t, w, h, stage, look, mood = 'smile') => {
+  const cells = P.plantCells(stage, 'ok', mood, t % 3.2 < 0.12, { ...look, tick: Math.floor(t * 2) % 2 })
+  plant(c, w, h, cells, { ...P.plantMotion(mood, t), t })
+}
+const kindSheet = (id, kinds) => () => {
+  const tiles = []
+  for (const k of kinds)
+    for (const st of [3, 4, 5, 6, 7])
+      tiles.push({ code: st === 3 ? PM.PLANT_KIND_NAME[k] : '', name: P.PLANT_STAGE_NAME[st], draw: (c, t, w, h) => pIdle(c, t, w, h, st, { kind: k }, st >= 6 ? 'grin' : 'smile') })
+  return sheet(id, `화분이 나무 종류 — ${kinds.map((k) => PM.PLANT_KIND_NAME[k]).join(' · ')}`, 5, 132, 176, tiles)
+}
+const ALL_KINDS = Object.keys(PM.PLANT_KIND_NAME ?? {})
+Object.assign(SHEETS, {
+  pkindsA: kindSheet('pkindsA', ALL_KINDS.slice(0, 4)),
+  pkindsB: kindSheet('pkindsB', ALL_KINDS.slice(4, 8)),
+  pkindsC: kindSheet('pkindsC', ALL_KINDS.slice(8)),
+  ppots: () => {
+    const tiles = []
+    for (const sh of Object.keys(PM.POT_SHAPE_NAME)) tiles.push({ code: '모양', name: PM.POT_SHAPE_NAME[sh], draw: (c, t, w, h) => pIdle(c, t, w, h, 5, { shape: sh }) })
+    for (const p of Object.keys(P.PLANT_POT_NAME)) tiles.push({ code: '색', name: P.PLANT_POT_NAME[p], draw: (c, t, w, h) => pIdle(c, t, w, h, 5, { pot: p }) })
+    for (const gz of Object.keys(PM.POT_GLAZE_NAME)) tiles.push({ code: '무늬', name: PM.POT_GLAZE_NAME[gz], draw: (c, t, w, h) => pIdle(c, t, w, h, 5, { glaze: gz, pot: gz === 'drip' ? 'navy' : gz === 'check' ? 'sky' : 'terra' }) })
+    for (const [sh, p, gz] of [['round', 'navy', 'drip'], ['mug', 'lemon', 'band'], ['cup', 'rose', 'dotrim'], ['basket', 'terra', 'plain'], ['can', 'mint', 'plain'], ['box', 'lavender', 'plain']])
+      tiles.push({ code: '섞기', name: `${PM.POT_SHAPE_NAME[sh]} · ${P.PLANT_POT_NAME[p]}`, draw: (c, t, w, h) => pIdle(c, t, w, h, 5, { shape: sh, pot: p, glaze: gz }) })
+    for (const f of Object.keys(P.PLANT_FLOWER_NAME).slice(4)) tiles.push({ code: '꽃', name: P.PLANT_FLOWER_NAME[f], draw: (c, t, w, h) => pIdle(c, t, w, h, 7, { flower: f }) })
+    return sheet('ppots', '화분 모양 8 · 색 8 · 유약 무늬 5 · 새 꽃 색 3', 6, 132, 176, tiles)
+  },
+  pdeco: () => {
+    const tiles = []
+    for (const d of Object.keys(PM.PLANT_DECO_NAME)) tiles.push({ code: '장식', name: PM.PLANT_DECO_NAME[d], draw: (c, t, w, h) => pIdle(c, t, w, h, 6, { deco: [d] }) })
+    tiles.push({ code: '섞기', name: '전나무 + 전구 + 별 (12월)', draw: (c, t, w, h) => pIdle(c, t, w, h, 6, { kind: 'pine', deco: ['lights', 'star'], season: 'winter' }) })
+    tiles.push({ code: '섞기', name: '분재 + 이름표 + 안경', draw: (c, t, w, h) => pIdle(c, t, w, h, 6, { kind: 'bonsai', deco: ['tag', 'glasses'], shape: 'stone' }) })
+    for (const f of ['wink', 'heart', 'wide', 'dizzy', 'star', 'left', 'right', 'shy']) tiles.push({ code: '표정', name: f, draw: (c, t, w, h) => pIdle(c, t, w, h, 5, { face: f }) })
+    return sheet('pdeco', '화분이 장식 10 · 새 표정 8', 6, 132, 176, tiles)
+  },
+  p3d: () => {
+    const tiles = [
+      { code: '평면', name: '지금 모습', draw: (c, t, w, h) => pIdle(c, t, w, h, 6, {}) },
+      { code: '입체', name: '옆면이 보이는 모습', draw: (c, t, w, h) => pIdle(c, t, w, h, 6, { depth: true }) },
+    ]
+    for (const st of [1, 3, 5, 7]) tiles.push({ code: '입체', name: P.PLANT_STAGE_NAME[st], draw: (c, t, w, h) => pIdle(c, t, w, h, st, { depth: true }) })
+    for (const k of ['pine', 'palm', 'willow', 'bonsai', 'bamboo', 'sunflower', 'monstera', 'cherry']) tiles.push({ code: '입체', name: PM.PLANT_KIND_NAME[k], draw: (c, t, w, h) => pIdle(c, t, w, h, 6, { kind: k, depth: true }) })
+    for (const sh of ['round', 'mug', 'cup', 'box']) tiles.push({ code: '입체', name: PM.POT_SHAPE_NAME[sh], draw: (c, t, w, h) => pIdle(c, t, w, h, 5, { shape: sh, depth: true }) })
+    tiles.push({
+      code: '둘이',
+      name: '입체 Clawd + 입체 화분이',
+      draw: (c, t, w, h) => {
+        clawd(c, w, h, cIdle(t), { x: w * 0.3, p: 3, pose: { depth: 2 } })
+        P.drawPlant(c, P.plantCells(6, 'ok', 'smile', false, { depth: true }), w * 0.7, h - 20, 3, P.plantMotion('smile', t))
+      },
+    })
+    return sheet('p3d', '화분이 입체 모습 (화분은 오른쪽 옆면, 나무는 그늘 면)', 6, 132, 176, tiles)
+  },
+})
+// 화분이 새 몸짓: 움직이는 판 + 검수용 장면 띠
+{
+  const acts = Object.keys(PM.PLANT_ACT_NAME2 ?? {})
+  const stageOf = (a) => (a === 'fruit' || a === 'letters' || a === 'petalfall' ? 7 : 6)
+  const lookOf = (a) => (a === 'fruit' ? { kind: 'citrus' } : a === 'petalfall' ? { kind: 'cherry' } : a === 'leaffall' ? { season: 'autumn' } : {})
+  const actDraw = (a, at) => (c, t, w, h) => {
+    const u = at ?? t
+    const p = P.plantActPose(a, u)
+    const cells = P.plantCells(stageOf(a), 'ok', p.mood, p.blink, { ...lookOf(a), face: p.face })
+    plant(c, w, h, cells, { sway: p.sway, lift: p.lift, sy: p.sy, dx: p.dx, sx: p.sx, t: u }, 4)
+    P.drawPlantAct(c, a, u, w / 2, h - 20, 4, P.plantTop(cells))
+  }
+  SHEETS.pacts = () => sheet('pacts', `화분이 새 몸짓 ${acts.length}가지`, 5, 176, 180, acts.map((a, i) => ({ code: `P${i + 1}`, name: PM.PLANT_ACT_NAME2[a], T: PM.PLANT_ACT_SEC2[a], draw: actDraw(a) })))
+  for (let s0 = 0; s0 < acts.length; s0 += 7) {
+    const id = `pstrip${s0 / 7 + 1}`
+    SHEETS[id] = () => {
+      const tiles = []
+      for (const a of acts.slice(s0, s0 + 7))
+        for (let i = 0; i < 6; i++) {
+          const at = (PM.PLANT_ACT_SEC2[a] * (i + 0.5)) / 6
+          tiles.push({ code: i ? '' : a, name: `${i ? '' : PM.PLANT_ACT_NAME2[a] + ' '}${at.toFixed(1)}초`, draw: actDraw(a, at) })
+        }
+      return sheet(id, `화분이 새 몸짓 장면 띠 ${s0 / 7 + 1}`, 6, 146, 176, tiles, true)
+    }
+  }
+}
+// 장면 띠 (검수용): 새 몸짓마다 여섯 장면을 한 줄로 — strip1, strip2 … (한 판에 여덟 몸짓)
+{
+  const all = Object.keys(M.CLAWD_MOVES2)
+  for (let s0 = 0; s0 < all.length; s0 += 8) {
+    const id = `strip${s0 / 8 + 1}`
+    SHEETS[id] = () => {
+      const tiles = []
+      for (const m of all.slice(s0, s0 + 8))
+        for (let i = 0; i < 6; i++) {
+          const at = (C.CLAWD_MOVES[m] * (i + 0.5)) / 6
+          tiles.push({ code: i ? '' : m, name: `${i ? '' : C.CLAWD_MOVE_NAME[m] + ' '}${at.toFixed(1)}초`, key: at, T: 1, draw: (c, _t, w, h) => clawd(c, w, h, C.clawdMovePose(m, at, 0), { p: 4, kind: process.env.KIND || 'clawd', pose: process.env.DEPTH ? { depth: 2 } : {} }) })
+        }
+      return sheet(id, `새 몸짓 장면 띠 ${s0 / 8 + 1}`, 6, 146, 150, tiles, true)
+    }
+  }
 }
 
 const outDir = process.argv[2] ?? 'char-out'
