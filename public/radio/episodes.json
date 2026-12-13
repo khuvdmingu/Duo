@@ -1,0 +1,154 @@
+{
+ "version": 1,
+ "updatedAt": "2026-12-13",
+ "categories": [
+  {
+   "key": "words",
+   "label": "단어와 어원",
+   "icon": "📖"
+  },
+  {
+   "key": "affix",
+   "label": "접두사·접미사",
+   "icon": "🧩"
+  },
+  {
+   "key": "pron",
+   "label": "발음",
+   "icon": "🗣️"
+  }
+ ],
+ "episodes": [
+  {
+   "id": "ep001-ko",
+   "category": "words",
+   "lang": "ko",
+   "title": "듀오링고 135점 목표 C1 어원 연상법",
+   "summary": "convict·diplomat 같은 C1 단어 10개를 어원 이야기로 엮어 뜻과 예문까지, 끝에 뜻 듣고 단어 맞히기",
+   "durationSec": 1564,
+   "audio": "ep001-ko.ogg",
+   "bytes": 9401858,
+   "words": [
+    "convict",
+    "diplomat",
+    "consolidate",
+    "congregation",
+    "embody",
+    "activation",
+    "allowance",
+    "disrupt",
+    "outing",
+    "predominantly"
+   ],
+   "priority": 1,
+   "createdAt": "2026-12-13",
+   "thumb": "ep001-ko.webp",
+   "script": "ep001-ko.json"
+  },
+  {
+   "id": "ep003-ko",
+   "category": "pron",
+   "lang": "ko",
+   "title": "R과 L 발음을 가르는 혀의 위치",
+   "summary": "혀가 닿으면 L, 안 닿으면 R. right/light 같은 짝 단어로 한국식 ㄹ 버릇 고치기",
+   "durationSec": 1459,
+   "audio": "ep003-ko.ogg",
+   "bytes": 8628171,
+   "words": [
+    "right",
+    "light",
+    "road",
+    "rice",
+    "lice",
+    "pray",
+    "play",
+    "grass",
+    "glass",
+    "correct",
+    "collect",
+    "arrive",
+    "alive",
+    "fry",
+    "fly",
+    "wrong",
+    "long",
+    "literally"
+   ],
+   "priority": 2,
+   "createdAt": "2026-12-13",
+   "thumb": "ep003-ko.webp",
+   "script": "ep003-ko.json"
+  },
+  {
+   "id": "ep002-ko",
+   "category": "affix",
+   "lang": "ko",
+   "title": "접두사 con의 변형 원리와 핵심 의미",
+   "summary": "con-은 '함께'일까 '완전히'일까. com-·col-·cor-로 바뀌는 규칙과 단어 쪼개 보기",
+   "durationSec": 1615,
+   "audio": "ep002-ko.ogg",
+   "bytes": 9690498,
+   "words": [
+    "council",
+    "content",
+    "concept",
+    "concerned",
+    "conflict",
+    "combat",
+    "commissioner",
+    "commerce",
+    "comprehensive",
+    "corruption",
+    "contribute",
+    "compensation",
+    "constitutional",
+    "completion"
+   ],
+   "priority": 3,
+   "createdAt": "2026-12-13",
+   "thumb": "ep002-ko.webp",
+   "script": "ep002-ko.json"
+  },
+  {
+   "id": "ep004-ko",
+   "category": "pron",
+   "lang": "ko",
+   "title": "DET 리스닝 핵심 연음 패턴 6가지",
+   "summary": "pick it up이 '피키럽'이 되는 이유. 받아쓰기를 흔드는 연음 패턴 6가지와 따라 읽기",
+   "durationSec": 1359,
+   "audio": "ep004-ko.ogg",
+   "bytes": 8067743,
+   "words": [],
+   "priority": 4,
+   "createdAt": "2026-12-13",
+   "thumb": "ep004-ko.webp",
+   "script": "ep004-ko.json"
+  },
+  {
+   "id": "ep001-en",
+   "category": "words",
+   "lang": "en",
+   "title": "Hidden Physical Origins of C1 Vocabulary",
+   "summary": "같은 C1 단어 10개를 영어로만. 단어 속에 숨은 몸짓과 물건 이야기 (어려움)",
+   "durationSec": 1242,
+   "audio": "ep001-en.ogg",
+   "bytes": 7381484,
+   "words": [
+    "convict",
+    "diplomat",
+    "consolidate",
+    "congregation",
+    "embody",
+    "activation",
+    "allowance",
+    "disrupt",
+    "outing",
+    "predominantly"
+   ],
+   "priority": 5,
+   "createdAt": "2026-12-13",
+   "thumb": "ep001-en.webp",
+   "script": "ep001-en.json"
+  }
+ ]
+}

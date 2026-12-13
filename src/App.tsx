@@ -20,6 +20,8 @@ import { MistakesScreen } from '@/features/mistakes/MistakesScreen'
 import { TranslateScreen } from '@/features/translate/TranslateScreen'
 import { ComposeScreen } from '@/features/compose/ComposeScreen'
 import { DexScreen } from '@/fun/DexScreen'
+import { RadioScreen } from '@/features/radio/RadioScreen'
+import { setRadioStart } from '@/features/radio/radioStore'
 import { getSettings } from '@/srs/session'
 import { applyAudioSettings } from '@/lib/audioSettings'
 import { bgmInit, setBgmResumeGate } from '@/lib/bgm'
@@ -44,6 +46,8 @@ export default function App() {
   const [quick, setQuick] = useState<number | undefined>()
   // 듣기 위젯으로 열면 듣기를 바로 시작
   const [listenAuto, setListenAuto] = useState(false)
+  // 라디오 위젯으로 다시 열면 라디오 화면을 새로 그려 그 회차로 (이미 라디오 화면이어도)
+  const [radioKey, setRadioKey] = useState(0)
 
   // 위젯 단추로 열었으면 그 화면으로 (학습 시작 · 1분 · 지문 · 듣기)
   useEffect(() => {
@@ -61,6 +65,14 @@ export default function App() {
           setListenAuto(true)
           setScreen('listen')
         } else if (s === 'reading' || s === 'listen') setScreen(s)
+        else if (s === 'radio') setScreen('radio')
+        else if (s.startsWith('radio:') || s.startsWith('radio-open:')) {
+          // 라디오 위젯·알림: 그 회차 플레이어로 (radio: 는 바로 틀기, radio-open: 은 그 자리만 보여 주기)
+          const open = s.startsWith('radio-open:')
+          setRadioStart(s.slice(open ? 11 : 6), !open)
+          setRadioKey((k) => k + 1)
+          setScreen('radio')
+        }
       })
     go()
     const onVis = () => !document.hidden && go()
@@ -138,6 +150,8 @@ export default function App() {
           autoStart={listenAuto}
         />
       )
+    case 'radio':
+      return <RadioScreen key={radioKey} onExit={home} />
     case 'dex':
       // 실험실 「단어 카드 도감」: 바랜 카드 닦기 = 복습 n장
       return (
