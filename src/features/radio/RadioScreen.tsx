@@ -59,6 +59,11 @@ export function RadioScreen({ onExit }: { onExit: () => void }) {
 
   const ep = (playerId && c?.episodes.find((e) => e.id === playerId)) || null
 
+  // 위젯 ⏭ 로 재생 서비스가 다른 회차를 틀기 시작하면 플레이어도 그 회차로
+  useEffect(() => {
+    if (rs.id && rs.playing) setPlayerId((id) => (id && id !== rs.id ? rs.id : id))
+  }, [rs.id, rs.playing])
+
   // 목록 ↔ 플레이어를 오갈 때 맨 위부터 (레이아웃 효과: 스크립트가 지금 줄로 굴리는 것보다 먼저)
   useLayoutEffect(() => {
     window.scrollTo(0, 0)
