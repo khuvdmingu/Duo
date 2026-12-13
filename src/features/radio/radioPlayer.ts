@@ -1,0 +1,396 @@
+import { Capacitor, registerPlugin, type PluginListenerHandle } from '@capacitor/core'
+import { bgmConfigure } from '@/lib/bgm'
+import { applyAudioSettings } from '@/lib/audioSettings'
+import { getSettings } from '@/srs/session'
+import { nativeListen, playerPause } from '@/native/listenPlayer'
+import { audioRemote, categoryOf, loadCatalog, thumbAsset, thumbUrl, type Episode } from './episodes'
+import { getRadioPrefs, markDone, mergeNativePos, radioPositions, resumeOf, savePos, setRadioPrefs } from './radioStore'
+import { localFile } from './radioFiles'
+
+/*
+ * 라디오 재생 엔진 (화면과 따로 산다 — 라디오 화면을 나갔다 와도 같은 소리를 이어서 보여 준다).
+ * - 안드로이드 새 앱: 재생 서비스(RadioPlayer 플러그인, feat/android-radio 의 RadioService.java)가 튼다.
+ *   화면을 꺼도·앱을 나가도 계속, 잠금 화면·알림·이어폰 단추로 멈춤 · 15초 뒤로 · 30초 앞으로.
+ * - 웹·옛 앱: <audio> 로 튼다. 브라우저(PWA)는 Media Session 으로 잠금 화면 조작과 제목·썸네일을 보여 준다.
+ * 트는 동안 앱 배경음악은 끄고(겹치지 않게), 멈추면 설정대로 되돌린다. 단어 듣기 모드가 읽고 있으면 멈춘다.
+ */
+export const RADIO_SPEEDS = [0.75, 0.9, 1, 1.15, 1.25, 1.5]
+export const speedText = (s: number) => `${s === 1 ? '1.0' : String(s)}×`
+
+export interface RadioState {
+  id: string | null
+  pos: number
+  dur: number
+  playing: boolean
+  /** 불러오는 중 · 끊겨서 기다리는 중 */
+  loading: boolean
+  ended: boolean
+  speed: number
+  error: string | null
+  /** 받아 둔 파일로 트는 중 */
+  local: boolean
+}
+
+interface NativeState {
+  id: string
+  pos: number
+  dur: number
+  playing: boolean
+  ended: boolean
+  alive: boolean
+  buffering?: boolean
+  error?: string
+  /** 서비스가 마지막으로 자리를 적은 때 (ms) */
+  at?: number
+}
+
+interface RadioPlugin {
+  load(o: { id: string; src: string; pos: number; speed: number; title: string; sub: string; art: string; play: boolean }): Promise<void>
+  play(): Promise<void>
+  pause(): Promise<void>
+  seek(o: { pos: number }): Promise<void>
+  speed(o: { speed: number }): Promise<void>
+  stop(): Promise<void>
+  state(): Promise<NativeState>
+  /** 라디오 위젯에 보여 줄 「이어 들을 회차」 */
+  widget(o: { json: string }): Promise<void>
+  addListener(e: 'state', f: (s: NativeState) => void): Promise<PluginListenerHandle>
+}
+const Native = registerPlugin<RadioPlugin>('RadioPlayer')
+
+/** 재생 서비스가 있는 앱인가 (feat/android-radio 이후 APK) */
+export const nativeRadio = () => Capacitor.isNativePlatform() && Capacitor.isPluginAvailable('RadioPlayer')
+
+let st: RadioState = { id: null, pos: 0, dur: 0, playing: false, loading: false, ended: false, speed: 1, error: null, local: false }
+let cur: Episode | null = null
+const subs = new Set<(s: RadioState) => void>()
+
+function emit(p: Partial<RadioState>) {
+  st = { ...st, ...p }
+  subs.forEach((f) => f(st))
+}
+
+export const radioState = () => st
+export const currentEpisode = () => cur
+
+export function onRadio(f: (s: RadioState) => void): () => void {
+  subs.add(f)
+  return () => subs.delete(f)
+}
+
+/* ---------- 배경음악 · 단어 듣기와 겹치지 않게 ---------- */
+
+let bgmHeld = false
+function holdOthers(on: boolean) {
+  if (on) {
+    if (nativeListen()) void playerPause()
+    if (!bgmHeld) {
+      bgmHeld = true
+      bgmConfigure({ muted: true })
+    }
+  } else if (bgmHeld) {
+    bgmHeld = false
+    void getSettings().then(applyAudioSettings)
+  }
+}
+// 앱을 다시 열 때 배경음악이 저절로 다시 켜지지 않게 (라디오를 트는 중이면)
+if (typeof document !== 'undefined')
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden && st.playing) setTimeout(() => bgmConfigure({ muted: true }), 0)
+  })
+
+/* ---------- 자리 저장 ---------- */
+
+let lastSave = 0
+function keep(pos: number, dur: number, force = false) {
+  if (!cur) return
+  const now = Date.now()
+  if (!force && now - lastSave < 1000) return
+  lastSave = now
+  void savePos(cur.id, pos, dur, force)
+  if (force) void tellWidget()
+}
+
+/* ---------- 웹: <audio> ---------- */
+
+let audio: HTMLAudioElement | null = null
+let pendingSeek: number | null = null
+const fin = (n: number) => (Number.isFinite(n) && n > 0 ? n : 0)
+
+function el(): HTMLAudioElement {
+  if (audio) return audio
+  const a = new Audio()
+  a.preload = 'metadata'
+  a.addEventListener('loadedmetadata', () => {
+    emit({ dur: fin(a.duration) || cur?.durationSec || 0 })
+    if (pendingSeek != null) {
+      a.currentTime = pendingSeek
+      pendingSeek = null
+    }
+  })
+  a.addEventListener('timeupdate', () => {
+    if (pendingSeek != null) return
+    emit({ pos: a.currentTime })
+    keep(a.currentTime, st.dur)
+    mediaPosition()
+  })
+  a.addEventListener('play', () => {
+    emit({ playing: true, ended: false, error: null })
+    holdOthers(true)
+    mediaState()
+  })
+  a.addEventListener('playing', () => emit({ loading: false }))
+  a.addEventListener('waiting', () => emit({ loading: true }))
+  a.addEventListener('canplay', () => emit({ loading: false }))
+  a.addEventListener('pause', () => {
+    emit({ playing: false })
+    if (!a.ended) keep(a.currentTime, st.dur, true)
+    holdOthers(false)
+    mediaState()
+  })
+  a.addEventListener('ended', () => {
+    emit({ playing: false, ended: true, pos: st.dur })
+    if (cur) void markDone(cur.id, st.dur).then(tellWidget)
+    holdOthers(false)
+    mediaState()
+  })
+  a.addEventListener('error', () => {
+    if (!a.src || a.src === location.href) return
+    emit({ playing: false, loading: false, error: '음성을 불러오지 못했어요. 인터넷 연결을 확인하거나, 와이파이에서 받아 두세요.' })
+    holdOthers(false)
+  })
+  audio = a
+  return a
+}
+
+/* ---------- 안드로이드 재생 서비스 ---------- */
+
+let nativeSub: Promise<PluginListenerHandle> | null = null
+function listenNative() {
+  nativeSub ??= Native.addListener('state', (s) => applyNative(s))
+}
+
+function applyNative(s: NativeState) {
+  if (!cur || s.id !== cur.id) return
+  const wasPlaying = st.playing
+  emit({ pos: s.pos, dur: s.dur || st.dur, playing: s.playing, loading: !!s.buffering, ended: s.ended, error: s.error ? '음성을 불러오지 못했어요. 인터넷 연결을 확인하거나, 와이파이에서 받아 두세요.' : null })
+  if (s.ended) {
+    void markDone(cur.id, s.dur || st.dur).then(tellWidget)
+    holdOthers(false)
+    return
+  }
+  keep(s.pos, s.dur || st.dur, wasPlaying && !s.playing)
+  if (s.playing !== wasPlaying) holdOthers(s.playing)
+}
+
+/** 앱을 열 때: 화면을 꺼 둔 채 들은 자리를 받아 오고, 서비스가 트는 중이면 그 회차를 붙잡는다 */
+export async function syncRadioFromNative(): Promise<void> {
+  if (!nativeRadio()) return
+  listenNative()
+  try {
+    const s = await Native.state()
+    if (!s.id) return
+    if (s.pos > 0) await mergeNativePos(s.id, s.pos, s.dur, s.at ?? Date.now())
+    if (s.alive && (!cur || cur.id !== s.id)) {
+      const c = await loadCatalog()
+      const ep = c.episodes.find((e) => e.id === s.id)
+      if (ep) {
+        cur = ep
+        emit({ id: ep.id, pos: s.pos, dur: s.dur || ep.durationSec, playing: s.playing, ended: s.ended, loading: false, error: null })
+        if (s.playing) holdOthers(true)
+      }
+    }
+  } catch {
+    // 옛 앱이면 조용히
+  }
+}
+
+/* ---------- 여는 · 트는 · 멈추는 ---------- */
+
+/** 회차 열기. at 이 없으면 저장된 자리부터 (다 들은 회차는 처음부터) */
+export async function openEpisode(ep: Episode, o: { at?: number; autoplay?: boolean } = {}): Promise<void> {
+  const prefs = await getRadioPrefs()
+  const m = await radioPositions()
+  const saved = m[ep.id]
+  const at = o.at ?? (saved && !saved.done ? saved.pos : 0)
+  if (cur?.id === ep.id && !st.error) {
+    if (o.at !== undefined) radioSeek(o.at)
+    if (o.autoplay) radioPlay()
+    return
+  }
+  // 다른 회차를 틀던 중이면 그 자리를 적고 바꾼다
+  if (cur && st.pos > 0) keep(st.pos, st.dur, true)
+  cur = ep
+  const c = await loadCatalog()
+  const file = await localFile(ep)
+  const src = file ? (nativeRadio() ? file.path : file.url) : audioRemote(ep, c.audioBase)
+  emit({ id: ep.id, pos: at, dur: saved?.dur || ep.durationSec, playing: false, loading: true, ended: false, speed: prefs.speed, error: null, local: !!file })
+  mediaMeta(ep, categoryOf(c, ep.category).label)
+  if (nativeRadio()) {
+    listenNative()
+    if (audio) {
+      audio.pause()
+      audio.removeAttribute('src')
+    }
+    try {
+      await Native.load({ id: ep.id, src, pos: at, speed: prefs.speed, title: ep.title, sub: `${categoryOf(c, ep.category).icon} ${categoryOf(c, ep.category).label} · 발목 잡히지마! 라디오`, art: thumbAsset(ep), play: !!o.autoplay })
+      if (o.autoplay) holdOthers(true)
+    } catch {
+      emit({ loading: false, error: '재생을 시작하지 못했어요' })
+    }
+    return
+  }
+  const a = el()
+  pendingSeek = at > 0 ? at : null
+  a.src = src
+  a.defaultPlaybackRate = prefs.speed
+  a.playbackRate = prefs.speed
+  if (o.autoplay) radioPlay()
+  else a.load()
+}
+
+export function radioPlay() {
+  if (!cur) return
+  if (st.ended) radioSeek(0)
+  if (nativeRadio()) {
+    emit({ playing: true, ended: false })
+    holdOthers(true)
+    void Native.play().catch(() => emit({ playing: false }))
+    return
+  }
+  const a = el()
+  a.playbackRate = st.speed
+  void a.play().catch(() => emit({ playing: false, loading: false }))
+}
+
+export function radioPause() {
+  if (!cur) return
+  if (nativeRadio()) {
+    emit({ playing: false })
+    keep(st.pos, st.dur, true)
+    holdOthers(false)
+    void Native.pause().catch(() => {})
+    return
+  }
+  audio?.pause()
+}
+
+export const radioToggle = () => (st.playing ? radioPause() : radioPlay())
+
+export function radioSeek(t: number) {
+  if (!cur) return
+  const dur = st.dur || cur.durationSec
+  const pos = Math.max(0, Math.min(dur > 0 ? dur - 0.5 : t, t))
+  emit({ pos, ended: false })
+  keep(pos, dur, true)
+  if (nativeRadio()) {
+    void Native.seek({ pos }).catch(() => {})
+    return
+  }
+  const a = el()
+  if (a.readyState >= 1) a.currentTime = pos
+  else pendingSeek = pos
+  mediaPosition()
+}
+
+export const radioSkip = (d: number) => radioSeek(st.pos + d)
+
+export async function radioSpeed(s: number) {
+  emit({ speed: s })
+  await setRadioPrefs({ speed: s })
+  if (nativeRadio()) {
+    void Native.speed({ speed: s }).catch(() => {})
+    return
+  }
+  if (audio) {
+    audio.defaultPlaybackRate = s
+    audio.playbackRate = s
+  }
+  mediaPosition()
+}
+
+/** 멈추고 회차를 내려놓는다 (「처음부터 다시」로 나갈 때) */
+export function radioStop() {
+  if (nativeRadio()) void Native.stop().catch(() => {})
+  else if (audio) {
+    audio.pause()
+    audio.removeAttribute('src')
+    audio.load()
+  }
+  holdOthers(false)
+  cur = null
+  emit({ id: null, playing: false, loading: false, ended: false, pos: 0, error: null })
+  if ('mediaSession' in navigator) navigator.mediaSession.metadata = null
+}
+
+/* ---------- 위젯 (안드로이드): 이어 들을 회차 ---------- */
+
+export async function tellWidget(): Promise<void> {
+  if (!nativeRadio()) return
+  try {
+    const c = await loadCatalog()
+    const m = await radioPositions()
+    const r = resumeOf(m, c.episodes)
+    const cat = r ? categoryOf(c, r.ep.category) : null
+    await Native.widget({
+      json: JSON.stringify(
+        r
+          ? { id: r.ep.id, title: r.ep.title, cat: `${cat!.icon} ${cat!.label}`, lang: r.ep.lang, thumb: thumbAsset(r.ep), pos: Math.round(r.p.pos), dur: Math.round(r.p.dur || r.ep.durationSec), at: r.p.at }
+          : { id: '', count: c.episodes.length, next: c.episodes[0]?.title ?? '' },
+      ),
+    })
+  } catch {
+    // 옛 앱이면 조용히
+  }
+}
+
+/* ---------- Media Session (브라우저 · PWA 의 잠금 화면) ---------- */
+
+let handlersSet = false
+function mediaMeta(ep: Episode, cat: string) {
+  if (nativeRadio() || !('mediaSession' in navigator)) return
+  const t = thumbUrl(ep)
+  try {
+    navigator.mediaSession.metadata = new MediaMetadata({
+      title: ep.title,
+      artist: '발목 잡히지마! 라디오',
+      album: cat,
+      artwork: t ? [{ src: new URL(t, location.href).href, sizes: '512x512', type: 'image/webp' }] : [],
+    })
+  } catch {
+    // 지원하지 않으면 그냥 둔다
+  }
+  if (handlersSet) return
+  handlersSet = true
+  const set = (a: MediaSessionAction, f: MediaSessionActionHandler | null) => {
+    try {
+      navigator.mediaSession.setActionHandler(a, f)
+    } catch {
+      // 모르는 동작
+    }
+  }
+  set('play', () => radioPlay())
+  set('pause', () => radioPause())
+  set('stop', () => radioPause())
+  set('seekbackward', (d) => radioSkip(-(d.seekOffset ?? 15)))
+  set('seekforward', (d) => radioSkip(d.seekOffset ?? 30))
+  set('seekto', (d) => d.seekTime != null && radioSeek(d.seekTime))
+}
+
+function mediaState() {
+  if (nativeRadio() || !('mediaSession' in navigator)) return
+  navigator.mediaSession.playbackState = st.playing ? 'playing' : 'paused'
+}
+
+let lastPosSet = 0
+function mediaPosition() {
+  if (nativeRadio() || !('mediaSession' in navigator) || !st.dur) return
+  const now = Date.now()
+  if (now - lastPosSet < 1000) return
+  lastPosSet = now
+  try {
+    navigator.mediaSession.setPositionState({ duration: st.dur, position: Math.min(st.dur, st.pos), playbackRate: st.speed })
+  } catch {
+    // 지원하지 않으면 그냥 둔다
+  }
+}

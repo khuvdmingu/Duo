@@ -53,8 +53,9 @@ import { READINGS, type Reading } from '@/data/readings'
 import { freshState, type ComposeState } from '@/features/compose/skill'
 import { composeMinutes } from '@/features/compose/round'
 import { DAILY_ROUNDS as COMPOSE_DAILY } from '@/features/compose/tuning'
+import { RadioHomeCard } from '@/features/radio/RadioHomeCard'
 
-export type Screen = 'home' | 'study' | 'placement' | 'screening' | 'add' | 'settings' | 'stats' | 'words' | 'decisions' | 'rank' | 'listen' | 'reading' | 'guide' | 'confuse' | 'confuse-meaning' | 'translate' | 'dex' | 'lab' | 'mistakes' | 'mistakes-today' | 'compose'
+export type Screen = 'home' | 'study' | 'placement' | 'screening' | 'add' | 'settings' | 'stats' | 'words' | 'decisions' | 'rank' | 'listen' | 'reading' | 'guide' | 'confuse' | 'confuse-meaning' | 'translate' | 'dex' | 'lab' | 'mistakes' | 'mistakes-today' | 'compose' | 'radio'
 
 interface HomeData {
   s: Settings
@@ -412,6 +413,8 @@ export function Home({ go, onStudy, onQuick }: { go: (s: Screen) => void; onStud
             )}
           </div>
         </div>
+        {/* 라디오(12/13): 이어 들을 회차가 있으면 맨 위에. 누르면 그 자리부터 바로 */}
+        <RadioHomeCard variant="top" onOpen={() => go('radio')} />
         {update && (
           <a
             href={update.url}
@@ -557,6 +560,9 @@ export function Home({ go, onStudy, onQuick }: { go: (s: Screen) => void; onStud
             <ChevronRight className="size-5 text-muted-foreground" />
           </button>
         )}
+
+        {/* 라디오 입구 (이어 들을 회차가 없을 때만) */}
+        <RadioHomeCard variant="entry" onOpen={() => go('radio')} />
 
         {/* 재미있는 지문: 한 줄 미끼로 끌어들인다 */}
         <button onClick={() => go('reading')} className="flex items-center gap-3 rounded-lg border bg-card px-4 py-4 text-left active:scale-[0.99]">
