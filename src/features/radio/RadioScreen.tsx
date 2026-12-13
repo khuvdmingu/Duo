@@ -596,7 +596,7 @@ function ScriptView({
         <Thumb ep={ep} cat={cat} className="size-12 rounded-[14px] text-xl" />
         <div className="flex min-w-0 flex-col gap-0.5">
           <p className="truncate text-[15px] leading-6 font-semibold">{ep.title}</p>
-          <p className="text-[12px] leading-4 text-muted-foreground">줄을 누르면 그 자리부터 들어요 · 단어는 색으로</p>
+          <p className="text-[12px] leading-4 text-muted-foreground">줄을 누르면 그 시각부터 들어요 · 단어는 색으로</p>
         </div>
       </div>
       {/* 이 회차 단어: 발음 회차는 스크립트에 짝 단어가 한글 표기(라이트·로드)로 남기도 해서 따로 보여 준다 */}
@@ -618,19 +618,25 @@ function ScriptView({
         <ol className="flex flex-col gap-1 pb-8">
           {segs.map((s, i) => (
             <li key={i} ref={(el) => void (refs.current[i] = el)}>
+              {/* 누를 수 있다는 표시 (12/13 사용자): 줄마다 왼쪽에 시작 시각, 누르는 동안 주색 바탕 */}
               <button
                 onClick={() => {
                   radioSeek(s.start)
                   radioPlay()
                   onFollow(true)
                 }}
+                aria-label={`${fmtClock(s.start)}부터 듣기: ${s.text}`}
                 className={cn(
-                  'w-full rounded-[16px] px-3 py-2 text-left break-keep transition-colors duration-300',
-                  i === idx ? 'bg-primary/10 text-[17px] leading-7 font-semibold text-foreground' : 'text-[15px] leading-6 text-muted-foreground active:bg-muted',
-                  s.lang === 'en' && 'font-word',
+                  'flex w-full gap-2 rounded-[16px] py-2 pr-3 pl-2 text-left break-keep transition-colors duration-300 active:bg-primary/20',
+                  i === idx ? 'bg-primary/10 text-[17px] leading-7 font-semibold text-foreground' : 'text-[15px] leading-6 text-muted-foreground',
                 )}
               >
-                <Highlight text={s.text} pat={pat} />
+                <span aria-hidden className={cn('w-9 shrink-0 pt-px text-right font-sans text-[11px] font-semibold tabular-nums', i === idx ? 'leading-7 text-primary' : 'leading-6 text-muted-foreground/60')}>
+                  {fmtClock(s.start)}
+                </span>
+                <span className={cn('min-w-0 flex-1', s.lang === 'en' && 'font-word')}>
+                  <Highlight text={s.text} pat={pat} />
+                </span>
               </button>
             </li>
           ))}
