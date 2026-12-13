@@ -64,6 +64,8 @@ export const BASE_CATEGORIES: Category[] = [
   { key: 'words', label: '단어와 어원', icon: '📖' },
   { key: 'affix', label: '접두사·접미사', icon: '🧩' },
   { key: 'pron', label: '발음', icon: '🗣️' },
+  // 12/13 밤: DET 문제 유형별 요령 (빈칸 완성 · 읽고 고르기 …)
+  { key: 'test', label: '문제 유형', icon: '🎯' },
 ]
 
 /** 음성은 GitHub Releases 의 radio 태그에 올린다 (저장소·APK 를 무겁게 하지 않게). 미리보기 빌드는 VITE_RADIO_AUDIO_BASE 로 바꾼다 */

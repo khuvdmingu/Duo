@@ -65,6 +65,14 @@ Gemini Notebook(NotebookLM) 오디오 오버뷰로 만든 팟캐스트 회차를
 - 회차마다 들은 자리: 서비스 prefs `posMap`(최근 30회차) → `RadioPlayer.state()` 의 `recent` → 앱이 열리면 KV 에 합침(앱 쪽이 더 최근이면 그대로). 앱이 열려 있을 때 위젯 ⏭ 로 회차가 바뀌면 플레이어도 그 회차로
 - 폰에서 볼 것: 4x1 · 2x1 · 4x2 로 늘리고 줄이며 단추가 숨는 순서, 앱을 끈 채 ⏭(다음 회차가 바로 나오는지) · ⏪ ⏩(서비스 없이 자리만) · ⏹(알림이 사라지고 자리가 남는지), 잠금 화면에서 멈춘 뒤 위젯 ⏯ 그림이 맞는지
 
+## 회차 2차 14편 (12/13 밤, feat/radio-episodes-2)
+
+- 「Duo 라디오 회차 만들기」 세션이 만든 14편: w001~w005(단어) · a-re · a-tion · a-ment · a-ity(접사) · p-fv · p-th · p-stress(발음) · t-fib · t-rac(문제 유형). 모두 19편, 차례는 episodes.json 의 priority(새 편성표)
+- 새 카테고리 `test`(🎯 문제 유형) — 앱 기본 목록에도 넣음
+- 새 14편은 썸네일이 아직 없어(코덱스 그림 한도) 카테고리 색 그라데이션 + 아이콘으로 보임. 썸네일이 오면 `node scripts/radio-import.mjs` 다시 → `public/radio/thumbs` 커밋
+- episodes.json 의 notebookId · account 는 앱에 안 넣음 (원본 app-data 에만)
+- 음성 14편(opus 48kbps, 약 110MB)은 `work/duo-assets/podcast-test/radio-pack/` 에 있음 — **Releases 에 올린 뒤에 합쳐야** 새 회차가 폰에서 재생됨
+
 ## 화면 규칙대로 한 것
 
 - 다크, 상자 없이: 회차 카드는 테두리 없는 줄, 「이어서 듣기」는 색이 배경으로 번지는 띠. 홈의 라디오 입구만 옆 지문 카드와 같은 모양
