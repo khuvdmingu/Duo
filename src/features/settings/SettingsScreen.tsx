@@ -124,7 +124,7 @@ export function SettingsScreen({ onExit, onGuide, start }: { onExit: () => void;
       <HelpOn.Provider value={s.showHelp !== false}>
       <div className="flex flex-1 flex-col gap-6 px-4 pb-8">
         {!sec && <SettingsMenu s={s} onOpen={setSec} />}
-        {/* 도파민 모드 (실험실): 재미 장치 여섯, 클라드 코치 */}
+        {/* 도파민 모드 (실험실): 재미 장치 일곱, 클라드 코치 */}
         {sec === 'lab' && <LabSection s={s} update={update} />}
         {sec === 'goal' && (<>
         <Group title="시험">

@@ -119,11 +119,12 @@
     inset: 0 0 -12px;
     z-index: -1;
     pointer-events: none;
-    background: linear-gradient(to bottom, var(--background) 0%, color-mix(in oklab, var(--background) 80%, transparent) 60%, transparent 100%);
+    /* 12/13: 제목 줄 높이(약 70%)까지는 불투명하게 — 자판이 올라와 화면이 밀릴 때 아래 글(복습 횟수·마디 안내)이 제목 뒤로 비쳐 겹치던 것. 아래 가장자리만 흐려진다 */
+    background: linear-gradient(to bottom, var(--background) 0%, var(--background) 70%, transparent 100%);
     backdrop-filter: blur(16px);
     -webkit-backdrop-filter: blur(16px);
-    mask-image: linear-gradient(to bottom, #000 65%, transparent 100%);
-    -webkit-mask-image: linear-gradient(to bottom, #000 65%, transparent 100%);
+    mask-image: linear-gradient(to bottom, #000 75%, transparent 100%);
+    -webkit-mask-image: linear-gradient(to bottom, #000 75%, transparent 100%);
   }
 }
 
