@@ -44,12 +44,14 @@ export function AddWord({ onExit }: { onExit: () => void }) {
     // 고른 품사 줄 먼저 (12/10 K2: 표제어만으로 찾아 account 를 동사로 넣어도 account#n 에 걸리던 것)
     const existing = (await db.words.get(`${l}#${pos}`)) ?? (await db.words.where('lemma').equals(l).first())
     if (existing) {
+      // 카드 없는 「아는 단어」(빠른 거르기로 뺀 것)는 배우는 중으로만 바꾸면 복습에도 새 단어에도 안 나온다 (12/14 A4) → 새 단어 맨 앞으로
+      const noCards = existing.status === 'known' && (await db.cards.where('wordId').equals(existing.id).count()) === 0
       await db.words.update(existing.id, {
         priority: -now,
         // 뜻을 적었으면 직접 고친 단어로 (12/10 K2: 다음 자료 갱신 때 앱 뜻으로 덮이던 것)
         ...(ko.trim() ? { ...senses, userEdited: true } : {}),
         examples: [...example, ...existing.examples],
-        status: existing.status === 'known' ? 'learning' : existing.status,
+        ...(noCards ? { status: 'new' as const, introducedAt: undefined, decision: undefined } : { status: existing.status === 'known' ? ('learning' as const) : existing.status }),
       })
       setMsg(`「${l}」은 이미 있는 단어예요. 맨 앞으로 옮기고 문장을 더했어요.`)
     } else {

@@ -86,7 +86,8 @@ export async function computeGoal(s: Settings): Promise<GoalProgress> {
     if (k) known++
     if (w.status === 'known') screenedKnown++
     if (w.status === 'known' && !w.decision?.check) pending++
-    else if (k) learnedKnown++
+    // 확인을 마친 「원래 앎」은 위 screenedKnown 에만 (12/14 A6: 여기에도 들어가 두 숫자의 합이 「아는 단어」보다 컸다)
+    else if (k && w.status !== 'known') learnedKnown++
     else if (w.status === 'learning') learning++
     else if (w.status === 'new') untouched++
     if (w.level) {
