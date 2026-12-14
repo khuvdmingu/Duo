@@ -82,7 +82,8 @@ export default function App() {
 
   useEffect(() => {
     // 폰 기록 옮기기(있으면 자동 백업을 먼저 하고)는 화면을 그리기 전에 (src/db/migrate.ts)
-    void ensureSeed().then(ensureOxford).then(() => runDataMigrations().catch((e) => console.warn('기록 옮기기 실패', e))).then(() => {
+    // 단어 자료 넣기가 실패해도(저장 공간 부족 등) 「준비 중…」에 멈추지 않고, 폰에 있는 자료로 연다 (12/14)
+    void ensureSeed().then(ensureOxford).catch((e) => console.warn('단어 자료 넣기 실패', e)).then(() => runDataMigrations().catch((e) => console.warn('기록 옮기기 실패', e))).then(() => {
       setReady(true)
       // 발음 음성·소리 끄기 설정을 처음에 적용
       void getSettings().then(applyAudioSettings)
