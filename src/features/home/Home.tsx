@@ -117,8 +117,17 @@ function examText(date?: string): string {
   return left >= 0 ? `시험까지 D-${left}` : '시험 날짜가 지났어요'
 }
 
+/**
+ * 마지막으로 그린 홈 자료 (12/14): 다른 화면에서 돌아올 때 「불러오는 중…」 대신 방금 전 숫자로 바로 그리고,
+ * 새로 계산한 값이 오면 바꾼다. 앱을 처음 켰을 때만 「불러오는 중…」이 보인다
+ */
+let lastHome: HomeData | null = null
+
 export function Home({ go, onStudy, onQuick }: { go: (s: Screen) => void; onStudy: (newCount: number) => void; onQuick: () => void }) {
-  const [d, setD] = useState<HomeData | null>(null)
+  const [d, setD] = useState<HomeData | null>(lastHome)
+  useEffect(() => {
+    if (d) lastHome = d
+  }, [d])
   const [update, setUpdate] = useState<UpdateInfo | null>(null)
   const [backupMsg, setBackupMsg] = useState('')
   const [starting, setStarting] = useState(false)
