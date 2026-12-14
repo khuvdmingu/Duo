@@ -5,7 +5,7 @@ import { getSettings } from '@/srs/session'
 import { nativeListen, playerPause, playerState } from '@/native/listenPlayer'
 import { audioRemote, categoryOf, loadCatalog, sortEpisodes, thumbAsset, thumbUrl, type Episode } from './episodes'
 import { getRadioPrefs, markDone, mergeNativePos, nearEnd, radioPositions, resumeOf, savePos, setRadioPrefs } from './radioStore'
-import { localFile } from './radioFiles'
+import { canDownload, downloadEpisode, localFile } from './radioFiles'
 
 /*
  * 라디오 재생 엔진 (화면과 따로 산다 — 라디오 화면을 나갔다 와도 같은 소리를 이어서 보여 준다).
@@ -29,6 +29,8 @@ export interface RadioState {
   error: string | null
   /** 받아 둔 파일로 트는 중 */
   local: boolean
+  /** 틀기 전에 음성을 받는 중이면 받은 정도 0~1 (안드로이드, 12/14) */
+  fetch?: number | null
 }
 
 interface NativeState {
@@ -199,7 +201,8 @@ async function adoptNative(s: NativeState): Promise<void> {
 
 function applyNative(s: NativeState) {
   if (!cur || s.id !== cur.id) {
-    void adoptNative(s)
+    // 새 회차를 받는 동안 서비스는 앞 회차를 쥐고 있다 — 그 신호로 화면을 앞 회차로 되돌리지 않는다
+    if (!fetchingId) void adoptNative(s)
     return
   }
   if (seekGuard) {
@@ -235,13 +238,49 @@ export async function syncRadioFromNative(): Promise<void> {
 
 /* ---------- 여는 · 트는 · 멈추는 ---------- */
 
-/** 재생 서비스에 회차를 넘긴다 (받아 둔 파일 경로가 있으면 그걸로) */
+/** 가장 마지막 nativeLoad 만 서비스에 넘긴다 (받는 사이 다른 회차를 열었을 때) */
+let loadSeq = 0
+/** 받고 있는 회차. 그동안 서비스는 앞 회차를 쥐고 있다 → 그 신호로 화면이 앞 회차로 돌아가지 않게 (applyNative) */
+let fetchingId = ''
+/** 다 받으면 틀까 (받는 사이 ▶ 를 누르면 켜지고, 멈추거나 화면을 나가면 꺼진다) */
+let wantPlay = false
+/** 받는 사이 옮긴 자리 (다 받으면 거기부터 튼다 — 그동안 서비스에 보내면 앞 회차가 옮겨진다) */
+let wantPos: number | null = null
+
+/**
+ * 재생 서비스에 회차를 넘긴다.
+ * 12/14 폰: 인터넷으로 바로 틀면(ogg/opus 스트림) 안드로이드 재생기가 자리 이동을 못 한다 — 15초 · 30초 · 목차 · 시크바를 눌러도
+ * 안 넘어가고, 이어 듣기도 0:00 부터 나왔다. 받아 둔 파일은 된다 → 아직 안 받은 회차는 먼저 받아서(5~11MB) 그 파일로 튼다.
+ * 받기에 실패하면 예전처럼 인터넷으로 튼다 (그땐 이동이 안 된다)
+ */
 async function nativeLoad(ep: Episode, pos: number, play: boolean): Promise<void> {
+  const my = ++loadSeq
+  wantPlay = play
+  wantPos = null
+  fetchingId = ''
   const c = await loadCatalog()
-  const file = await localFile(ep)
+  let file = await localFile(ep)
+  if (!file && canDownload()) {
+    fetchingId = ep.id
+    emit({ loading: true, fetch: 0 })
+    // 앞 회차가 트는 중이면 받는 동안 멈춘다 (서비스가 죽어 있으면 깨우지 않는다)
+    void Native.state()
+      .then((s) => (s.alive && s.playing ? Native.pause() : undefined))
+      .catch(() => {})
+    try {
+      await downloadEpisode(ep, c.audioBase, (r) => my === loadSeq && emit({ fetch: r }))
+      file = await localFile(ep)
+    } catch {
+      // 못 받으면 인터넷으로 튼다
+    }
+    // 그사이 다른 회차를 열었으면 그쪽이 맡는다
+    if (my !== loadSeq) return
+    fetchingId = ''
+    emit({ fetch: null })
+  }
   const cat = categoryOf(c, ep.category)
   emit({ local: !!file })
-  await Native.load({ id: ep.id, src: file ? file.path : audioRemote(ep, c.audioBase), pos, speed: st.speed, title: ep.title, sub: `${cat.icon} ${cat.label} · 발목 잡히지마! 라디오`, art: thumbAsset(ep), play })
+  await Native.load({ id: ep.id, src: file ? file.path : audioRemote(ep, c.audioBase), pos: wantPos ?? pos, speed: st.speed, title: ep.title, sub: `${cat.icon} ${cat.label} · 발목 잡히지마! 라디오`, art: thumbAsset(ep), play: wantPlay })
 }
 
 /** 회차 열기. at 이 없으면 저장된 자리부터 (다 들은 회차는 처음부터) */
@@ -273,7 +312,7 @@ export async function openEpisode(ep: Episode, o: { at?: number; autoplay?: bool
     }
     try {
       await nativeLoad(ep, at, !!o.autoplay)
-      if (o.autoplay) holdOthers(true)
+      if (o.autoplay && wantPlay) holdOthers(true)
     } catch {
       emit({ loading: false, error: '재생을 시작하지 못했어요' })
     }
@@ -314,6 +353,8 @@ export function radioPlay() {
 
 export function radioPause() {
   if (!cur) return
+  // 음성을 받는 중이면 다 받아도 틀지 않는다
+  wantPlay = false
   if (nativeRadio()) {
     emit({ playing: false })
     keep(st.pos, st.dur, true)
@@ -333,6 +374,11 @@ export function radioSeek(t: number) {
   emit({ pos, ended: false })
   keep(pos, dur, true)
   if (nativeRadio()) {
+    // 음성을 받는 중이면 자리만 적어 둔다 (다 받으면 거기부터)
+    if (fetchingId === cur.id) {
+      wantPos = pos
+      return
+    }
     // 트는 중이어도 서비스로 바로 보낸다 (서비스가 쉬다 끝났으면 다음 ▶ 가 이 자리부터 다시 넘김)
     seekGuard = { pos, until: Date.now() + 2000 }
     void Native.seek({ pos }).catch(() => {})

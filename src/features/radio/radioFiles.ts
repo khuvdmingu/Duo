@@ -93,6 +93,8 @@ async function fetchEpisode(ep: Episode, base: string, onProgress: (r: number) =
   const file = audioName(ep)
   let h: PluginListenerHandle | null = null
   try {
+    // 폴더를 먼저 만든다 (12/14 폰: 받기가 늘 실패했다 — downloadFile 은 recursive 를 안 보고 없는 폴더에 바로 써서 ENOENT)
+    await Filesystem.mkdir({ path: DIR, directory: Directory.Data, recursive: true }).catch(() => {})
     h = await Filesystem.addListener('progress', (p) => {
       if (p.url !== url) return
       const total = p.contentLength > 0 ? p.contentLength : (ep.bytes ?? 0)

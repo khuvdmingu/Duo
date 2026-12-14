@@ -81,7 +81,8 @@ export function RadioScreen({ onExit }: { onExit: () => void }) {
     // 묻는 기준을 이어 듣기 기준과 같게 (12/14 R7: 15초와 20초가 달라 저장해도 이어서 듣기 카드가 안 생기는 틈이 있었다)
     if (here && !rs.ended && (rs.playing || (rs.pos >= 20 && !nearEnd(rs.pos, dur)))) setAsking(true)
     else {
-      if (here && rs.playing) radioPause()
+      // 음성을 받는 중에 나가면, 다 받아도 저절로 틀지 않게
+      if (here && (rs.playing || rs.fetch != null)) radioPause()
       leavePlayer()
     }
   }
@@ -418,6 +419,8 @@ function PlayerView({
 
       <div className="action-bar flex flex-col gap-3">
         {here && rs.error && <p className="text-[14px] leading-5 text-danger">{rs.error}</p>}
+        {/* 폰은 음성을 먼저 받아서 튼다 (받은 파일이어야 자리 이동 · 이어 듣기가 된다, radioPlayer.ts nativeLoad) */}
+        {here && rs.fetch != null && !rs.error && <p className="text-[14px] leading-5 text-muted-foreground">음성을 받는 중이에요 {Math.round(rs.fetch * 100)}%</p>}
         {view === 'script' && !follow && segs && (
           <button className="self-start rounded-full border bg-background/80 px-3 py-1.5 text-[13px] font-semibold text-primary" onClick={() => setFollow(true)}>
             ↓ 지금 읽는 줄로
