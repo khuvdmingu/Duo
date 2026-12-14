@@ -38,6 +38,7 @@ import { labOn } from '@/fun/lab'
 import { hype } from '@/fun/hype'
 import { HypeChat } from '@/fun/HypeChat'
 import { MemePop } from '@/fun/MemePop'
+import { speaker } from '@/speech/tts'
 import { pictureCue } from '@/srs/picture'
 import { QUIZ_MODES, heldBy, quizModeOf, saveQuizMode } from '@/srs/quizMode'
 import { headsetOn } from '@/native/audioPack'
@@ -249,6 +250,10 @@ export function Study({ onExit, onDecisions, onMistakes, newCount, quick }: { on
     }
   }
   const busy = useRef(false)
+  /** 한 판 끝내기는 한 번만 (12/14 S8: 「점수 계산 중…」에 윗줄 단추를 누르면 두 번 불려 팡파르 · 오늘 완료가 두 번 났다) */
+  const finishing = useRef(false)
+  // 나갈 때 읽던 발음을 멈춘다 (12/14 S5: 홈에서도 예문을 끝까지 읽었다)
+  useEffect(() => () => speaker.stop(), [])
   /** 판 번호 = 이 화면을 연 시각 (답 기록 LogRow.sess, 12/9) */
   const sessId = useRef(Date.now())
   const rankBefore = useRef<Rank | null>(null)
@@ -444,6 +449,9 @@ export function Study({ onExit, onDecisions, onMistakes, newCount, quick }: { on
   }
 
   async function finish() {
+    if (finishing.current) return
+    finishing.current = true
+    setUndo(null)
     const s = await markTodayDone()
     void autoBackup('session')
     const after = await computeRank()
@@ -550,6 +558,13 @@ export function Study({ onExit, onDecisions, onMistakes, newCount, quick }: { on
 
   /** 방금 한 답을 취소하고 그 카드를 다시 보여 준다 */
   async function undoLast() {
+    if (finishing.current) return
+    // 「뜻은 알았나요?」를 묻는 중이면 아직 기록 전이다 → 앞 카드의 답이 아니라 이 카드를 다시 세운다 (12/14 S2: 앞 카드가 되돌려지고 이 카드는 판에서 사라졌다)
+    if (feedback?.askSplit && !busy.current) {
+      setCurrent(feedback.item)
+      setFeedback(null)
+      return
+    }
     if (!undo || busy.current) return
     busy.current = true
     const u = undo
@@ -612,7 +627,8 @@ export function Study({ onExit, onDecisions, onMistakes, newCount, quick }: { on
     return (
       <>
         {labOn('hype') && <HypeChat outro={{ t: 'done' }} />}
-        {labOn('meme') && <MemePop outro={{ t: 'done' }} />}
+        {/* 주접 채팅이 켜져 있으면 끝 인사는 채팅이 보낸다 — 둘 다 보내면 밈이 두 번 떴다 (12/14 S7) */}
+        {labOn('meme') && <MemePop outro={labOn('hype') ? undefined : { t: 'done' }} />}
         <Done s={done} onExit={onExit} onDecisions={onDecisions} onMistakes={onMistakes} />
       </>
     )
@@ -964,10 +980,16 @@ function FeedbackView({ f, onNext, onSplit, showDiff = true }: { f: Feedback; on
   const split = f.askSplit && onSplit
 
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => e.key === 'Enter' && (split ? split(typoLike) : onNext())
+    // 연상 문장을 쓰고 자판의 완료(Enter)를 누르면 저장하고 넘어간다 (12/14 S3: 저장 없이 넘어갔다). 한글 조합 중 Enter 는 무시
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Enter' || e.isComposing) return
+      if (split) split(typoLike)
+      else if (f.leech) void saveMnemonic()
+      else onNext()
+    }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [onNext])
+  })
 
   const [asked, setAsked] = useState('')
   async function ask() {

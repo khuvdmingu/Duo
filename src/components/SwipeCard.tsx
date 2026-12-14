@@ -72,6 +72,15 @@ export function SwipeCard({ children, onSwipe, mode, labels, tones = {}, enabled
     setFlying(dir)
     setTimeout(() => onSwipe(dir), 180)
   }
+  // 단추가 새로 뜬 직후(0.3초)의 단추 누름은 무시한다 (12/14 S1): 앞 단추를 두 번 빠르게 누르면 둘째 누름이 같은 자리에 새로 뜬 단추로 들어가
+  // 뜻도 안 보고 「맞았어요」가 됐다. 밀기 · 키보드는 그대로 받는다
+  const armedAt = useRef(0)
+  const hasFooter = !!footer
+  useEffect(() => {
+    armedAt.current = performance.now()
+  }, [enabled, hasFooter])
+  const armed = () => performance.now() - armedAt.current >= 300
+  const tap = (dir: SwipeDir) => armed() && fly(dir)
   const flyRef = useRef(fly)
   flyRef.current = fly
 
@@ -219,14 +228,14 @@ export function SwipeCard({ children, onSwipe, mode, labels, tones = {}, enabled
         {footer ? (
           footer
         ) : !enabled && pending ? (
-          <Button size="lg" className="w-full" onClick={pending.onClick}>
+          <Button size="lg" className="w-full" onClick={() => armed() && pending.onClick()}>
             {pending.label}
           </Button>
         ) : mode === 'swipe' ? (
           <div className="flex items-center justify-between text-sm text-muted-foreground">
-            <HintButton onClick={() => fly('left')}>← {labels.left}</HintButton>
-            {labels.up && <HintButton onClick={() => fly('up')}>↑ {labels.up}</HintButton>}
-            <HintButton onClick={() => fly('right')}>{labels.right} →</HintButton>
+            <HintButton onClick={() => tap('left')}>← {labels.left}</HintButton>
+            {labels.up && <HintButton onClick={() => tap('up')}>↑ {labels.up}</HintButton>}
+            <HintButton onClick={() => tap('right')}>{labels.right} →</HintButton>
           </div>
         ) : (
           // 버튼형: 오른손 한 손으로 쓰기 좋게 오른쪽 아래에 세로로 쌓는다.
@@ -234,17 +243,17 @@ export function SwipeCard({ children, onSwipe, mode, labels, tones = {}, enabled
           // 세 버튼 모두 같은 높이(56px)·같은 폭, 앞에 아이콘
           // 12/7: 내용을 덜 가리게 단추 높이 48·간격 8·폭 176 으로 줄임
           <div className="flex flex-col items-end gap-2">
-            <Button variant={tones.left ?? 'danger'} size="lg" className="h-12 w-44 justify-start text-base" onClick={() => fly('left')}>
+            <Button variant={tones.left ?? 'danger'} size="lg" className="h-12 w-44 justify-start text-base" onClick={() => tap('left')}>
               {icons.left ?? <X />}
               {labels.left}
             </Button>
             {labels.up && (
-              <Button variant={tones.up ?? 'secondary'} size="lg" className="h-12 w-44 justify-start text-base" onClick={() => fly('up')}>
+              <Button variant={tones.up ?? 'secondary'} size="lg" className="h-12 w-44 justify-start text-base" onClick={() => tap('up')}>
                 {icons.up ?? <Hourglass />}
                 {labels.up}
               </Button>
             )}
-            <Button variant={tones.right ?? 'success'} size="lg" className="h-12 w-44 justify-start text-base" onClick={() => fly('right')}>
+            <Button variant={tones.right ?? 'success'} size="lg" className="h-12 w-44 justify-start text-base" onClick={() => tap('right')}>
               {icons.right ?? <Check />}
               {labels.right}
             </Button>
