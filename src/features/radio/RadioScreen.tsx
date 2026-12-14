@@ -8,7 +8,7 @@ import { cn } from '@/lib/utils'
 import { categoryOf, chapterAt, fmtClock, fmtMB, fmtMin, loadCatalog, loadScript, segmentAt, shownWords, sortEpisodes, wordPattern, type Category, type Chapter, type Episode, type IndexEntry, type RadioCatalog, type ScriptDoc, type Segment } from './episodes'
 import { RADIO_SPEEDS, nativeRadio, openEpisode, radioPause, radioPlay, radioSeek, radioSkip, radioSpeed, radioStop, radioToggle, speedText, syncRadioFromNative, tellWidget, type RadioState } from './radioPlayer'
 import { getRadioPrefs, heardRatio, nearEnd, onRadioPositions, radioPositions, resetPos, resumeOf, savePos, setRadioPrefs, takeRadioStart, type RadioPosMap, type RadioPrefs } from './radioStore'
-import { canDownload, downloadEpisode, downloadedMap, onRadioFiles, removeEpisodeFile, type RadioFile } from './radioFiles'
+import { KEEP_FILES, canDownload, downloadEpisode, downloadedMap, onRadioFiles, removeAllFiles, removeEpisodeFile, type RadioFile } from './radioFiles'
 import { LangTag, ProgressLine, ResumeCard, Thumb, useRadio } from './RadioParts'
 import './radio.css'
 
@@ -250,6 +250,7 @@ function ListView({
             })}
           </ul>
         )}
+        {canDownload() && <StoredFiles files={files} keep={rs.id} />}
       </div>
 
       <div className="action-bar flex flex-col gap-3">
@@ -283,6 +284,33 @@ function ListView({
           )}
         </div>
       </div>
+    </div>
+  )
+}
+
+/** 받아 둔 음성 (안드로이드): 몇 편 · 얼마나, 모두 지우기 (두 번 눌러야). 최근 KEEP_FILES 편만 저절로 남긴다 */
+function StoredFiles({ files, keep }: { files: Record<string, RadioFile>; keep: string | null }) {
+  const [sure, setSure] = useState(false)
+  const list = Object.values(files)
+  if (!list.length) return null
+  const bytes = list.reduce((n, f) => n + f.bytes, 0)
+  return (
+    <div className="flex items-center gap-3 py-2 text-[13px] leading-5 text-muted-foreground">
+      <span className="min-w-0 flex-1 break-keep">
+        폰에 받아 둔 음성 {list.length}편 · {fmtMB(bytes)}
+        <br />
+        최근 {KEEP_FILES}편만 남기고, 다 들은 것 · 오래 안 들은 것부터 지워요.
+      </span>
+      <button
+        className={cn('h-9 shrink-0 rounded-full border px-3 text-[13px] font-semibold whitespace-nowrap active:bg-muted', sure ? 'border-danger/60 text-danger' : 'text-muted-foreground')}
+        onClick={() => {
+          if (!sure) return setSure(true)
+          setSure(false)
+          void removeAllFiles(keep ?? undefined)
+        }}
+      >
+        {sure ? '한 번 더 누르면 지워요' : '모두 지우기'}
+      </button>
     </div>
   )
 }

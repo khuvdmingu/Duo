@@ -2,10 +2,13 @@ import { Capacitor, type PluginListenerHandle } from '@capacitor/core'
 import { Directory, Filesystem } from '@capacitor/filesystem'
 import { getKV, setKV } from '@/db/db'
 import { audioName, audioRemote, type Episode } from './episodes'
+import { radioPositions } from './radioStore'
 
 /*
  * 회차 음성 받아 두기 (안드로이드 앱만): 앱 데이터 폴더 radio/<파일> 에 둔다 (지하철에서도 끊기지 않게).
  * 받은 목록은 KV 'radioFiles'. 받다 끊긴 파일은 목록에 없으니 쓰지 않는다.
+ * 12/15: 재생 서비스(위젯 ▶ · ⏭)가 받은 파일도 크기가 맞으면 알아보고 목록에 넣는다 (localFile).
+ *   받은 음성은 최근 KEEP_FILES 편만 남긴다 — 다 들은 것 · 오래 안 튼 것부터 지운다 (pruneFiles). 목록 화면에 「모두 지우기」.
  * 웹(PWA·미리보기)은 받지 않고 인터넷으로 바로 튼다.
  */
 const DIR = 'radio'
@@ -15,7 +18,12 @@ export interface RadioFile {
   file: string
   bytes: number
   at: number
+  /** 마지막으로 이 파일로 튼 때 (오래 안 튼 것부터 지우려고) */
+  used?: number
 }
+
+/** 기기에 남겨 둘 회차 수 (한 편 5~11MB → 대략 80MB 까지) */
+export const KEEP_FILES = 8
 
 export const canDownload = () => Capacitor.getPlatform() === 'android'
 
@@ -43,7 +51,7 @@ export async function localFile(ep: Episode): Promise<{ path: string; url: strin
   if (!canDownload()) return null
   const hit = resolved.get(ep.id)
   if (hit) return hit
-  const f = (await files())[ep.id]
+  const f = (await files())[ep.id] ?? (await adopt(ep))
   if (!f) return null
   try {
     const at = { path: `${DIR}/${f.file}`, directory: Directory.Data }
@@ -58,6 +66,69 @@ export async function localFile(ep: Episode): Promise<{ path: string; url: strin
     await save()
     return null
   }
+}
+
+/** 재생 서비스가 받아 둔 파일 (목록엔 없지만 크기가 맞으면 다 받은 것) */
+async function adopt(ep: Episode): Promise<RadioFile | null> {
+  const file = audioName(ep)
+  try {
+    const st = await Filesystem.stat({ path: `${DIR}/${file}`, directory: Directory.Data })
+    if (st.size < 64 * 1024 || (ep.bytes && st.size !== ep.bytes)) return null
+    const r: RadioFile = { file, bytes: st.size, at: Date.now() }
+    ;(await files())[ep.id] = r
+    await save()
+    return r
+  } catch {
+    return null
+  }
+}
+
+/** 이 파일로 틀었음 (오래 안 튼 것부터 지우려고) */
+export async function touchFile(id: string): Promise<void> {
+  const f = (await files())[id]
+  if (!f) return
+  f.used = Date.now()
+  await setKV(KEY, mem)
+}
+
+/** 최근 KEEP_FILES 편만 남긴다: 다 들은 것 → 오래 안 튼 것부터. keep(지금 회차)은 안 지운다 */
+export async function pruneFiles(keep: string): Promise<number> {
+  const all = await files()
+  const ids = Object.keys(all).filter((id) => id !== keep)
+  if (ids.length + (all[keep] ? 1 : 0) <= KEEP_FILES) return 0
+  const pos = await radioPositions()
+  const when = (id: string) => all[id].used ?? all[id].at
+  ids.sort((a, b) => Number(!pos[a]?.done) - Number(!pos[b]?.done) || when(a) - when(b))
+  let n = ids.length + (all[keep] ? 1 : 0) - KEEP_FILES
+  let gone = 0
+  for (const id of ids) {
+    if (n-- <= 0) break
+    await Filesystem.deleteFile({ path: `${DIR}/${all[id].file}`, directory: Directory.Data }).catch(() => {})
+    delete all[id]
+    resolved.delete(id)
+    gone++
+  }
+  if (gone) await save()
+  return gone
+}
+
+/** 받아 둔 음성 모두 지우기 (지금 트는 회차는 남긴다). 받다 남은 조각(.part)도 */
+export async function removeAllFiles(keep?: string): Promise<void> {
+  const all = await files()
+  for (const id of Object.keys(all)) {
+    if (id === keep) continue
+    await Filesystem.deleteFile({ path: `${DIR}/${all[id].file}`, directory: Directory.Data }).catch(() => {})
+    delete all[id]
+    resolved.delete(id)
+  }
+  try {
+    const { files: left } = await Filesystem.readdir({ path: DIR, directory: Directory.Data })
+    const keepFile = keep ? all[keep]?.file : undefined
+    for (const f of left) if (f.name !== keepFile) await Filesystem.deleteFile({ path: `${DIR}/${f.name}`, directory: Directory.Data }).catch(() => {})
+  } catch {
+    // 폴더가 없으면 그만
+  }
+  await save()
 }
 
 export async function isDownloaded(id: string): Promise<boolean> {
@@ -107,10 +178,12 @@ async function fetchEpisode(ep: Episode, base: string, onProgress: (r: number) =
       await Filesystem.deleteFile({ path: `${DIR}/${file}`, directory: Directory.Data }).catch(() => {})
       throw new Error('받은 파일이 너무 작아요')
     }
-    ;(await files())[ep.id] = { file, bytes: st.size, at: Date.now() }
+    ;(await files())[ep.id] = { file, bytes: st.size, at: Date.now(), used: Date.now() }
     resolved.delete(ep.id)
     await save()
     onProgress(1)
+    // 많이 쌓였으면 오래된 것부터 정리
+    void pruneFiles(ep.id)
   } finally {
     await h?.remove()
   }

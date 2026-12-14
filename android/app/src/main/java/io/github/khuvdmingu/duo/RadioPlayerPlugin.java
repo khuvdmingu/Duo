@@ -45,6 +45,7 @@ public class RadioPlayerPlugin extends Plugin {
             s.put("ended", RadioService.ended);
             s.put("buffering", RadioService.buffering);
             s.put("error", RadioService.error);
+            s.put("fetch", (double) RadioService.fetchRatio);
             s.put("at", System.currentTimeMillis());
         } else {
             // 서비스가 끝났으면 마지막으로 적어 둔 자리
@@ -86,6 +87,8 @@ public class RadioPlayerPlugin extends Plugin {
         Float speed = call.getFloat("speed");
         e.speed = speed == null ? 1f : speed;
         e.play = Boolean.TRUE.equals(call.getBoolean("play", false));
+        // 크기는 정수로 와서 getLong 이 못 읽는다 (Long 만 받음) → JSONObject 로
+        e.bytes = call.getData().optLong("bytes", 0);
         try {
             RadioService.pending = e;
             getContext().startForegroundService(new Intent(getContext(), RadioService.class).setAction(RadioService.ACT_LOAD));

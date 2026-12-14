@@ -32,7 +32,10 @@ import android.os.SystemClock;
 import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.FileInputStream;
+import java.io.FileOutputStream;
 import java.io.InputStream;
+import java.net.HttpURLConnection;
+import java.net.URL;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -52,6 +55,9 @@ import org.json.JSONObject;
  *   다음 회차는 APK 안 public/radio/episodes.json 에서 고르고, 받아 둔 파일(files/radio/)이 있으면 그걸로 튼다.
  *   서비스가 없을 때 15초·30초는 서비스를 띄우지 않고 저장된 자리만 옮긴다 (DuoWidgetRadio → nudgeSaved).
  * - 회차마다 들은 자리를 posMap 에 남긴다 → 앱이 열리면 RadioPlayer.state 의 recent 로 받아 간다 (위젯으로 회차를 넘긴 경우도).
+ * - 인터넷 주소로 온 회차는 먼저 files/radio/ 에 받아서 그 파일로 튼다 (12/15): MediaPlayer 는 HTTP 로 받는 ogg/opus 에서
+ *   자리 이동을 못 해서(위젯 ▶ · ⏭ 로 안 받은 회차를 틀면 15초·30초·목차가 안 먹었다). 받기에 실패하면 예전처럼 인터넷으로.
+ *   받는 동안 알림에 %, 앱에는 state.fetch(0~1). 앱(radioFiles.ts)도 같은 파일을 알아본다.
  * - 듣기 모드(ListenService)가 읽고 있으면 멈추게 한다. 오래(10분) 멈춰 있으면 스스로 끝낸다.
  * 메서드는 모두 메인 스레드에서 (onStartCommand · MediaPlayer 콜백 · Handler). 플러그인은 static 상태만 읽는다.
  */
@@ -91,6 +97,8 @@ public class RadioService extends Service {
         double pos = 0;
         float speed = 1f;
         boolean play = false;
+        /** 음성 파일 크기 (받아 둔 파일이 다 받은 것인지 볼 때). 모르면 0 */
+        long bytes = 0;
     }
 
     static volatile Ep pending;
@@ -103,6 +111,10 @@ public class RadioService extends Service {
     static volatile boolean ended = false;
     static volatile boolean buffering = false;
     static volatile String error = "";
+    /** 음성을 받는 중이면 0~1, 아니면 -1 */
+    static volatile float fetchRatio = -1f;
+    /** 회차를 바꾸거나 끝낼 때마다 올려서, 받던 것이 끝나도 옛 회차를 틀지 않게 */
+    private static volatile int loadGen = 0;
 
     private Ep ep;
     private MediaPlayer mp;
@@ -310,12 +322,21 @@ public class RadioService extends Service {
         e.art = w.optString("thumb", "");
         e.pos = w.optDouble("pos", 0);
         e.speed = (float) w.optDouble("speed", prefs(this).getFloat("speed", 1f));
+        e.bytes = w.optLong("bytes", 0);
         return e;
     }
 
     /* ---------- 불러오기 · 틀기 · 멈추기 ---------- */
 
     private void load(Ep e) {
+        if (ep != null && fetchRatio >= 0 && e.id.equals(ep.id)) {
+            // 같은 회차를 받는 중: 자리 · 틀지만 맞춘다 (다 받으면 그 자리부터)
+            startAt = Math.max(0, e.pos);
+            curPos = startAt;
+            if (e.play) play();
+            else RadioPlayerPlugin.emitState();
+            return;
+        }
         if (ep != null && mp != null && e.id.equals(ep.id) && e.src.equals(ep.src)) {
             // 같은 회차: 자리 · 빠르기만 맞춘다
             ep.title = e.title;
@@ -358,6 +379,112 @@ public class RadioService extends Service {
         notifyNow();
         RadioPlayerPlugin.emitState();
 
+        // 인터넷 주소면: 다 받은 파일이 있으면 그걸로, 없으면 먼저 받아서 (스트림은 자리 이동이 안 된다)
+        File local = localFor(this, e);
+        if (local != null) e.src = local.getAbsolutePath();
+        if (!e.src.startsWith("/")) {
+            final int g = ++loadGen;
+            final Ep want = e;
+            fetchRatio = 0f;
+            notifyNow();
+            RadioPlayerPlugin.emitState();
+            new Thread(() -> {
+                File f = fetch(want, g);
+                h.post(() -> {
+                    if (g != loadGen || ep != want) return;
+                    fetchRatio = -1f;
+                    if (f != null) want.src = f.getAbsolutePath();
+                    prepare(want);
+                });
+            }, "duo-radio-fetch").start();
+            return;
+        }
+        loadGen++;
+        prepare(e);
+    }
+
+    /** 다 받아 둔 파일 (files/radio/<이름>, 크기를 알면 같아야) */
+    static File localFor(Context c, Ep e) {
+        if (e.src.startsWith("/")) return null;
+        File f = new File(new File(c.getFilesDir(), "radio"), fileName(e.src));
+        if (f.isFile() && f.length() >= 64 * 1024 && (e.bytes <= 0 || f.length() == e.bytes)) return f;
+        return null;
+    }
+
+    static String fileName(String src) {
+        String n = src.substring(src.lastIndexOf('/') + 1);
+        int q = n.indexOf('?');
+        return q >= 0 ? n.substring(0, q) : n;
+    }
+
+    /** 받기 (다른 스레드): .part 로 받고 크기가 맞으면 이름을 바꾼다. 넘김 주소(Releases → 저장소)는 직접 따라간다. 실패면 null */
+    private File fetch(Ep e, int g) {
+        File dir = new File(getFilesDir(), "radio");
+        //noinspection ResultOfMethodCallIgnored
+        dir.mkdirs();
+        String name = fileName(e.src);
+        File out = new File(dir, name);
+        File part = new File(dir, name + ".part");
+        HttpURLConnection c = null;
+        try {
+            URL u = new URL(e.src);
+            for (int hop = 0; ; hop++) {
+                c = (HttpURLConnection) u.openConnection();
+                c.setInstanceFollowRedirects(false);
+                c.setConnectTimeout(15000);
+                c.setReadTimeout(30000);
+                int code = c.getResponseCode();
+                if (code >= 300 && code < 400 && hop < 6) {
+                    String loc = c.getHeaderField("Location");
+                    c.disconnect();
+                    c = null;
+                    if (loc == null) return null;
+                    u = new URL(u, loc);
+                    continue;
+                }
+                if (code != 200) return null;
+                break;
+            }
+            long total = c.getContentLengthLong();
+            if (total <= 0) total = e.bytes;
+            long done = 0;
+            long lastUi = 0;
+            try (InputStream in = c.getInputStream(); FileOutputStream os = new FileOutputStream(part)) {
+                byte[] buf = new byte[64 * 1024];
+                int n;
+                while ((n = in.read(buf)) > 0) {
+                    if (g != loadGen) return null;
+                    os.write(buf, 0, n);
+                    done += n;
+                    long now = SystemClock.uptimeMillis();
+                    if (total > 0 && now - lastUi > 700) {
+                        lastUi = now;
+                        final float r = Math.min(1f, (float) done / total);
+                        h.post(() -> {
+                            if (g != loadGen) return;
+                            fetchRatio = r;
+                            notifyNow();
+                            RadioPlayerPlugin.emitState();
+                        });
+                    }
+                }
+            }
+            long len = part.length();
+            if (len < 64 * 1024 || (total > 0 && len != total)) return null;
+            //noinspection ResultOfMethodCallIgnored
+            out.delete();
+            return part.renameTo(out) ? out : null;
+        } catch (Exception ex) {
+            return null;
+        } finally {
+            if (c != null) c.disconnect();
+            //noinspection ResultOfMethodCallIgnored
+            part.delete();
+        }
+    }
+
+    /** MediaPlayer 를 만들어 준비한다 (파일이면 자리 이동이 된다) */
+    private void prepare(Ep e) {
         MediaPlayer p = new MediaPlayer();
         mp = p;
         p.setAudioAttributes(new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build());
@@ -437,6 +564,15 @@ public class RadioService extends Service {
         if (!requestFocus()) return;
         idle.removeCallbacksAndMessages(null);
         pauseListenMode();
+        if (fetchRatio >= 0) {
+            // 받는 중: 다 받으면 튼다
+            playWhenReady = true;
+            playing = true;
+            buffering = true;
+            foreground();
+            RadioPlayerPlugin.emitState();
+            return;
+        }
         if (mp == null) {
             // 오류 뒤 다시 누름: 그 자리부터 다시 불러온다
             Ep e = ep;
@@ -594,6 +730,9 @@ public class RadioService extends Service {
     private void releaseMp() {
         prepared = false;
         seekingTo = -1;
+        // 받던 것도 끊는다 (다른 회차 · 끝냄)
+        loadGen++;
+        fetchRatio = -1f;
         if (mp != null) {
             try {
                 mp.release();
@@ -799,6 +938,7 @@ public class RadioService extends Service {
         // 앱이 받아 둔 파일 (Filesystem Directory.Data = files/radio/) — 다 받은 것만
         File f = new File(new File(c.getFilesDir(), "radio"), name);
         long bytes = o.optLong("bytes", 0);
+        e.bytes = bytes;
         if (f.isFile() && f.length() > 64 * 1024 && (bytes <= 0 || f.length() == bytes)) e.src = f.getAbsolutePath();
         else e.src = audio.startsWith("http") ? audio : cat.optString("audioBase", DEFAULT_AUDIO_BASE) + audio;
         e.title = o.optString("title");
@@ -899,7 +1039,7 @@ public class RadioService extends Service {
         Notification.Builder b = new Notification.Builder(this, CH)
             .setSmallIcon(R.drawable.ic_stat_clawd)
             .setContentTitle(ep == null ? "라디오" : ep.title)
-            .setContentText(ep == null ? "" : ep.sub)
+            .setContentText(ep == null ? "" : fetchRatio >= 0 ? "음성을 받는 중 " + Math.round(fetchRatio * 100) + "%" : ep.sub)
             .setContentIntent(WidgetData.openScreen(this, ep == null ? "radio" : "radio-open:" + ep.id))
             .setDeleteIntent(act(ACT_DISMISS, 405))
             .setOngoing(playing)
