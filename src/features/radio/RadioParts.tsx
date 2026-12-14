@@ -17,6 +17,7 @@ const FALLBACK: Record<string, string> = {
   words: 'from-indigo-500/50 via-sky-500/25 to-transparent',
   affix: 'from-emerald-500/50 via-teal-500/25 to-transparent',
   pron: 'from-rose-500/50 via-orange-500/25 to-transparent',
+  test: 'from-amber-500/50 via-yellow-500/20 to-transparent',
 }
 
 /** 썸네일 (없으면 카테고리 색 + 아이콘) */
@@ -26,7 +27,8 @@ export function Thumb({ ep, cat, className }: { ep: Episode; cat: Category; clas
   if (url && !bad)
     return <img src={url} alt="" aria-hidden draggable={false} onError={() => setBad(true)} className={cn('shrink-0 rounded-[20px] bg-muted object-cover select-none', className)} />
   return (
-    <span aria-hidden className={cn('grid shrink-0 place-items-center rounded-[20px] bg-gradient-to-br bg-muted text-3xl', FALLBACK[ep.category] ?? 'from-primary/50 to-transparent', className)}>
+    // 바탕색은 임의 속성으로 (bg-muted 를 쓰면 tailwind-merge 가 그라데이션을 지운다)
+    <span aria-hidden className={cn('grid shrink-0 place-items-center rounded-[20px] bg-linear-to-br text-3xl [background-color:var(--muted)]', FALLBACK[ep.category] ?? 'from-primary/50 to-transparent', className)}>
       {cat.icon}
     </span>
   )
