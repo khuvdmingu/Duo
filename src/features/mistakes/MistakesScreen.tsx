@@ -63,6 +63,8 @@ export function MistakesScreen({ onExit, days: fixedDays }: { onExit: () => void
   const [skill, setSkill] = useState<MissSkill | 'all'>('all')
   const [kind, setKind] = useState<SpellKind | null>(null)
   const [open, setOpen] = useState<string | null>(null)
+  /** 한 번에 그리는 줄 수 (12/14 U11): 「전체」 기간이면 틀린 단어를 전부 그려 여는 데 오래 걸렸다 → 40개씩 */
+  const [limit, setLimit] = useState(40)
   const [practice, setPractice] = useState<MistakeRow[] | null>(null)
   const [asked, setAsked] = useState('')
   // 헷갈린 짝 · 고른 다른 뜻의 단어 뜻 (팁에서 두 뜻을 나란히 보여 줄 때)
@@ -226,7 +228,7 @@ export function MistakesScreen({ onExit, days: fixedDays }: { onExit: () => void
                   )}
                 </div>
               )}
-              {groups.map((g) => {
+              {groups.slice(0, limit).map((g) => {
                 const key = g.word.id
                 const typedRow = g.rows.find((r) => r.typed.length > 0)
                 const confused = [...new Set(g.rows.flatMap((r) => r.confusedWith))]
@@ -291,6 +293,11 @@ export function MistakesScreen({ onExit, days: fixedDays }: { onExit: () => void
                   </div>
                 )
               })}
+              {groups.length > limit && (
+                <Button variant="outline" onClick={() => setLimit((x) => x + 40)}>
+                  더 보기 ({groups.length - limit}개 남음)
+                </Button>
+              )}
               {/* 지금 목록에서 위 10개로 Claude 에게 외우는 법 묻기 (앱 안 AI 대신 공유 · 복사, askClaude) */}
               {groups.length > 0 && (
                 <div className="flex flex-col items-start gap-1 pt-2">

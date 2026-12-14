@@ -465,6 +465,8 @@ export function Study({ onExit, onDecisions, onMistakes, newCount, quick }: { on
   async function onIntro(word: Word, known: boolean) {
     if (busy.current) return
     busy.current = true
+    // DB 쓰기가 한 번 실패해도 잠금이 풀려 답 · 되돌리기 · 나가기가 죽지 않게 (12/14 S10)
+    try {
     const snap = await takeSnapshot(word.id)
     remember(snap)
     stats.current.intros++
@@ -487,7 +489,9 @@ export function Study({ onExit, onDecisions, onMistakes, newCount, quick }: { on
     }
     setUndo({ snap, item: { kind: 'intro', word }, newWord: !known, combo: prevCombo })
     setCurrent(null)
-    busy.current = false
+    } finally {
+      busy.current = false
+    }
   }
 
   async function onAnswer(item: Extract<QueueItem, { kind: 'review' }>, answer: CardResult) {
@@ -506,6 +510,8 @@ export function Study({ onExit, onDecisions, onMistakes, newCount, quick }: { on
       return
     }
     busy.current = true
+    // DB 쓰기가 한 번 실패해도 잠금이 풀려 답 · 되돌리기 · 나가기가 죽지 않게 (12/14 S10)
+    try {
     // 뜻은 알았음 → 뜻 카드는 「겨우」로 맞음, 틀린 건 철자 카드로
     const meaningOk = answer.split === 'meaning'
     const r: CardResult = meaningOk ? { ...answer, grade: Rating.Hard, correct: true } : answer
@@ -553,7 +559,9 @@ export function Study({ onExit, onDecisions, onMistakes, newCount, quick }: { on
     }
     setUndo({ snap, item, correct: r.correct, requeuedCardId: out.againAt ? item.card.id : undefined, combo: prevCombo, bet })
     setCurrent(null)
-    busy.current = false
+    } finally {
+      busy.current = false
+    }
   }
 
   /** 방금 한 답을 취소하고 그 카드를 다시 보여 준다 */
@@ -567,6 +575,8 @@ export function Study({ onExit, onDecisions, onMistakes, newCount, quick }: { on
     }
     if (!undo || busy.current) return
     busy.current = true
+    // DB 쓰기가 한 번 실패해도 잠금이 풀려 답 · 되돌리기 · 나가기가 죽지 않게 (12/14 S10)
+    try {
     const u = undo
     await restoreSnapshot(u.snap)
     combo.current = u.combo ?? 0
@@ -618,7 +628,9 @@ export function Study({ onExit, onDecisions, onMistakes, newCount, quick }: { on
     setFeedback(null)
     setCurrent(u.item)
     setUndo(null)
-    busy.current = false
+    } finally {
+      busy.current = false
+    }
   }
 
   const progress = stats.current.total ? (stats.current.cards + stats.current.intros) / stats.current.total : 0

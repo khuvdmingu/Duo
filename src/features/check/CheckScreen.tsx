@@ -230,6 +230,8 @@ export function CheckScreen({ mode, onExit, onDecisions, onScreening, onPlacemen
       if (finishing.current) return
       finishing.current = true
       setApplying(true)
+      // 저장이 실패해도 「저장하는 중…」에 멈춰 뒤로 가기까지 막히지 않게 (12/14 S10)
+      try {
       await saving.current
       const result =
         mode === 'placement'
@@ -240,7 +242,12 @@ export function CheckScreen({ mode, onExit, onDecisions, onScreening, onPlacemen
       setRank({ before: rankBefore.current, after: await computeRank() })
       if (mode === 'placement') setPlacement(result as PlacementResult)
       else setScreening(result as ScreeningResult)
-      setApplying(false)
+      } catch (e) {
+        finishing.current = false
+        throw e
+      } finally {
+        setApplying(false)
+      }
     },
     [mode, fast, items],
   )
