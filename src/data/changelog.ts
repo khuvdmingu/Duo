@@ -11,6 +11,16 @@ export interface ChangeEntry {
 
 export const CHANGELOG: ChangeEntry[] = [
   {
+    id: '2026-12-14d',
+    date: '12월 14일',
+    title: '라디오 14편 더',
+    items: [
+      '라디오 회차가 19편이 됐어요. 새 14편: B2 단어 10개씩 다섯 편, 접미사 -tion · -ment · -ity와 접두사 re-, 발음 세 편(f·v와 p·b, th 두 소리, 강약 리듬), 문제 유형 두 편.',
+      '새 카테고리 🎯 문제 유형이 생겼어요. 단어 빈칸 채우기를 푸는 법을 들어요.',
+      '썸네일이 없는 회차는 카테고리 색 그림으로 나와요.',
+    ],
+  },
+  {
     id: '2026-12-14c',
     date: '12월 14일',
     title: '라디오 손질',
