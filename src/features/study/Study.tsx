@@ -39,6 +39,7 @@ import { hype } from '@/fun/hype'
 import { HypeChat } from '@/fun/HypeChat'
 import { MemePop } from '@/fun/MemePop'
 import { speaker } from '@/speech/tts'
+import { useBackGuard } from '@/lib/backKey'
 import { pictureCue } from '@/srs/picture'
 import { QUIZ_MODES, heldBy, quizModeOf, saveQuizMode } from '@/srs/quizMode'
 import { headsetOn } from '@/native/audioPack'
@@ -424,15 +425,7 @@ export function Study({ onExit, onDecisions, onMistakes, newCount, quick }: { on
 
   // 휴대폰 뒤로 가기도 「나갈까요?」를 묻는다
   const exitRef = useRef<() => void>(() => {})
-  useEffect(() => {
-    if (!window.history.state?.duoStudy) window.history.pushState({ duoStudy: true }, '')
-    const onPop = () => {
-      window.history.pushState({ duoStudy: true }, '')
-      exitRef.current()
-    }
-    window.addEventListener('popstate', onPop)
-    return () => window.removeEventListener('popstate', onPop)
-  }, [])
+  useBackGuard(() => exitRef.current())
   const touched = () => stats.current.cards + stats.current.intros > 0
   exitRef.current = () => (done || !touched() ? onExit() : setAskExit(true))
 
