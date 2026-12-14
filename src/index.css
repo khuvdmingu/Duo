@@ -238,9 +238,6 @@ body {
 /* 빛이 한 번 스침 */
 .mi-sheen { position: absolute; inset: 0; pointer-events: none; background: linear-gradient(105deg, transparent 35%, rgb(255 255 255 / 0.16) 48%, rgb(240 178 90 / 0.14) 52%, transparent 65%); translate: -110% 0; animation: mi-sheen 1.4s ease-in-out 0.9s both; mix-blend-mode: screen; }
 @keyframes mi-sheen { to { translate: 110% 0; } }
-/* 빛 알갱이 */
-.mi-mote { position: absolute; bottom: -6px; width: 5px; height: 5px; border-radius: 9999px; opacity: 0; filter: blur(0.5px); animation: mi-mote 8s linear infinite; }
-@keyframes mi-mote { 0% { translate: 0 0; opacity: 0; } 15% { opacity: 0.55; } 70% { opacity: 0.35; } 100% { translate: 12px -150px; opacity: 0; } }
 /* 화면 밖이면 멈춤 */
 .mi-paused, .mi-paused * { animation-play-state: paused !important; }
 
@@ -286,7 +283,7 @@ body {
 
 @media (prefers-reduced-motion: reduce) {
   [class*='motion-'], [class*='overlay-'], .mi-in, .st-hold, .st-push, .ripple-ring, .glow-dot { animation: none !important; }
-  .mi-sheen, .mi-mote { display: none; }
+  .mi-sheen { display: none; }
   .st-frame { transition: none; }
 }
 
