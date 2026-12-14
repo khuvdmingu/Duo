@@ -252,6 +252,8 @@ export function Study({ onExit, onDecisions, onMistakes, newCount, quick }: { on
   const busy = useRef(false)
   /** 한 판 끝내기는 한 번만 (12/14 S8: 「점수 계산 중…」에 윗줄 단추를 누르면 두 번 불려 팡파르 · 오늘 완료가 두 번 났다) */
   const finishing = useRef(false)
+  /** 기다리는 「알아요」 확인 카드 수 — 한 번만 읽고 센다 (12/14 A9: 「알아요」마다 앞으로 올 카드를 전부 훑었다. 거르기 화면과 같은 방식) */
+  const pendingRef = useRef<number | null>(null)
   // 나갈 때 읽던 발음을 멈춘다 (12/14 S5: 홈에서도 예문을 끝까지 읽었다)
   useEffect(() => () => speaker.stop(), [])
   /** 판 번호 = 이 화면을 연 시각 (답 기록 LogRow.sess, 12/9) */
@@ -473,7 +475,8 @@ export function Study({ onExit, onDecisions, onMistakes, newCount, quick }: { on
     const prevCombo = combo.current
     if (known) {
       // 확인은 3일 뒤, 기다리는 확인 카드가 많으면 더 넓게 (3차 A2)
-      await introduceWord(word, { asKnown: true, checkInDays: checkDaysOf(word.id, await pendingChecks(), 3), via: 'intro' })
+      pendingRef.current ??= await pendingChecks()
+      await introduceWord(word, { asKnown: true, checkInDays: checkDaysOf(word.id, pendingRef.current++, 3), via: 'intro' })
       stats.current.known++
       reward(true)
       hype({ t: 'known', w: word.lemma })
