@@ -54,6 +54,7 @@ import { freshState, type ComposeState } from '@/features/compose/skill'
 import { composeMinutes } from '@/features/compose/round'
 import { DAILY_ROUNDS as COMPOSE_DAILY } from '@/features/compose/tuning'
 import { RadioHomeCard } from '@/features/radio/RadioHomeCard'
+import { radioState } from '@/features/radio/radioPlayer'
 
 export type Screen = 'home' | 'study' | 'placement' | 'screening' | 'add' | 'settings' | 'stats' | 'words' | 'decisions' | 'rank' | 'listen' | 'reading' | 'guide' | 'confuse' | 'confuse-meaning' | 'translate' | 'dex' | 'lab' | 'mistakes' | 'mistakes-today' | 'compose' | 'radio'
 
@@ -243,7 +244,8 @@ export function Home({ go, onStudy, onQuick }: { go: (s: Screen) => void; onStud
       // 듣기 위젯 (12/7): 듣던 판의 남은 단어·시간, 없으면 한 판 길이와 단어 수. 위젯에서 바꾼 빠르기·배경음악도 먼저 맞춘다
       // 화면을 끈 채 들은 자리도 반영하고, 서비스가 멈춰 있으면 꺼 두었던 앱 배경음악을 되돌린다
       const pst = await syncFromPlayer()
-      if (pst && !pst.playing) bgmConfigure({ muted: !!s.muted })
+      // 라디오가 트는 중이면 배경음악을 되돌리지 않는다 (12/14 R3)
+      if (pst && !pst.playing && !radioState().playing) bgmConfigure({ muted: !!s.muted })
       await syncFromWidget()
       const lp = await getListenPrefs()
       const lph = await getPhase()

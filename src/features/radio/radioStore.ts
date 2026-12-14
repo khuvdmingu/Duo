@@ -53,7 +53,7 @@ function flushSoon(force: boolean) {
 }
 
 /** 끝에서 20초 안이면 다 들은 것으로 */
-const nearEnd = (pos: number, dur: number) => dur > 0 && pos >= dur - 20
+export const nearEnd = (pos: number, dur: number) => dur > 0 && pos >= dur - 20
 
 export async function savePos(id: string, pos: number, dur: number, force = false): Promise<void> {
   const m = await radioPositions()

@@ -2,9 +2,9 @@ import { Capacitor, registerPlugin, type PluginListenerHandle } from '@capacitor
 import { bgmConfigure } from '@/lib/bgm'
 import { applyAudioSettings } from '@/lib/audioSettings'
 import { getSettings } from '@/srs/session'
-import { nativeListen, playerPause } from '@/native/listenPlayer'
+import { nativeListen, playerPause, playerState } from '@/native/listenPlayer'
 import { audioRemote, categoryOf, loadCatalog, sortEpisodes, thumbAsset, thumbUrl, type Episode } from './episodes'
-import { getRadioPrefs, markDone, mergeNativePos, radioPositions, resumeOf, savePos, setRadioPrefs } from './radioStore'
+import { getRadioPrefs, markDone, mergeNativePos, nearEnd, radioPositions, resumeOf, savePos, setRadioPrefs } from './radioStore'
 import { localFile } from './radioFiles'
 
 /*
@@ -86,13 +86,16 @@ let bgmHeld = false
 function holdOthers(on: boolean) {
   if (on) {
     if (nativeListen()) void playerPause()
-    if (!bgmHeld) {
-      bgmHeld = true
-      bgmConfigure({ muted: true })
-    }
+    // 이미 잡아 둔 뒤에도 매번 끈다 (12/14 R3: 홈으로 돌아오거나 설정을 저장하면 배경음악이 다시 켜져 라디오와 겹쳤다)
+    bgmHeld = true
+    bgmConfigure({ muted: true })
   } else if (bgmHeld) {
     bgmHeld = false
-    void getSettings().then(applyAudioSettings)
+    // 듣기 모드가 읽는 중이면 되돌리지 않는다 (12/14 R4: 듣기 모드가 라디오를 멈추게 하면 앱 배경음악이 켜져 듣기 서비스 소리와 겹쳤다)
+    void (async () => {
+      if (nativeListen() && (await playerState().catch(() => null))?.playing) return
+      applyAudioSettings(await getSettings())
+    })()
   }
 }
 // 앱을 다시 열 때 배경음악이 저절로 다시 켜지지 않게 (라디오를 트는 중이면)
@@ -246,7 +249,9 @@ export async function openEpisode(ep: Episode, o: { at?: number; autoplay?: bool
   const prefs = await getRadioPrefs()
   const m = await radioPositions()
   const saved = m[ep.id]
-  const at = o.at ?? (saved && !saved.done ? saved.pos : 0)
+  // 다 들은 적 있는 회차도 다시 듣다 멈춘 자리가 있으면 거기부터 (12/14 R1: done 표시는 한 번 켜지면 안 꺼져서, 「이어서 듣기 5:00」을 눌러도
+  // 0:00 부터 틀고 저장 자리까지 0 으로 덮었다). 끝까지 들으면 markDone 이 자리를 0 으로 돌려 처음부터 튼다
+  const at = o.at ?? (saved && !nearEnd(saved.pos, saved.dur || ep.durationSec) ? saved.pos : 0)
   if (cur?.id === ep.id && !st.error) {
     if (o.at !== undefined) radioSeek(o.at)
     if (o.autoplay) radioPlay()
@@ -285,6 +290,11 @@ export async function openEpisode(ep: Episode, o: { at?: number; autoplay?: bool
 
 export function radioPlay() {
   if (!cur) return
+  // 불러오기에 실패한 뒤의 재생 단추는 그 자리부터 다시 불러온다 (12/14 R2: 인터넷을 켜고 눌러도 반응이 없었다)
+  if (st.error) {
+    void openEpisode(cur, { at: st.pos, autoplay: true })
+    return
+  }
   if (st.ended) radioSeek(0)
   if (nativeRadio()) {
     const ep = cur

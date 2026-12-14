@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button'
 import { speaker, type VoiceInfo } from '@/speech/tts'
 import { Input } from '@/components/ui/input'
 import { TopBar } from '@/components/TopBar'
+import { radioState } from '@/features/radio/radioPlayer'
 import { setKV } from '@/db/db'
 import { LEVELS, type Level, type Settings } from '@/data/types'
 import { cn } from '@/lib/utils'
@@ -64,6 +65,8 @@ async function persist(next: Settings) {
   await setKV('settings', next)
   setLab(next)
   applyAudioSettings(next)
+  // 라디오가 트는 중이면 배경음악은 계속 꺼 둔다 (12/14 R3: 설정을 저장하면 다시 켜져 겹쳤다)
+  if (radioState().playing) bgmConfigure({ muted: true })
   void refreshLooks()
   if (remindersSupported()) {
     if (next.reminderOn) await scheduleSlotReminders({ weekendTime: next.reminderTime, due: 0, studiedSlots: new Set() }).catch(() => false)
