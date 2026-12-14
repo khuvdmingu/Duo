@@ -70,7 +70,7 @@ export function GoalForecastCard() {
             </p>
           </>
         ) : (
-          <p className="text-muted-foreground">{lines('지금 속도로 1월 목표에 닿는지 계산해 봐요. 몇 초 걸려요.')}</p>
+          <p className="text-muted-foreground">{lines('지금 속도로 목표 날짜에 닿는지 계산해 봐요. 몇 초 걸려요.')}</p>
         )}
         <Button variant={f ? 'outline' : 'default'} disabled={busy} onClick={() => void run()}>
           {busy ? '계산하는 중…' : f ? '다시 계산하기' : '예상 보기'}

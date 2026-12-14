@@ -262,7 +262,8 @@ function ListView({
           ))}
         </div>
         <div className="flex items-center gap-2">
-          <div className="flex min-w-0 gap-1" role="group" aria-label="진행 언어">
+          {/* 좁은 폰(360px)에서 칩이 「이어 듣기」 단추 밑으로 들어가지 않게 칩 줄만 가로로 민다 (12/14 U3) */}
+          <div className="flex min-w-0 flex-1 gap-1 overflow-x-auto [scrollbar-width:none]" role="group" aria-label="진행 언어">
             <Chip small on={prefs.lang === 'all'} onClick={() => onPrefs({ lang: 'all' })}>
               모두
             </Chip>
@@ -273,7 +274,6 @@ function ListView({
               영어 진행
             </Chip>
           </div>
-          <div className="flex-1" />
           {next && (
             <Button className="shrink-0 px-4" onClick={() => onOpen(next)} aria-label={`${resume ? '이어 듣기' : '듣기'}: ${next.title}`}>
               <Play className="fill-current" /> {resume ? '이어 듣기' : '듣기'}
@@ -504,11 +504,11 @@ function PlayerView({
             <span className="tabular-nums">{speedText(rs.speed)}</span>
           </button>
           <div className="flex-1" />
-          <button className="relative grid size-14 place-items-center rounded-full active:bg-muted" aria-label="15초 뒤로" onClick={() => radioSkip(-15)} disabled={!here}>
+          <button className="relative grid size-14 place-items-center rounded-full active:bg-muted disabled:opacity-40" aria-label="15초 뒤로" onClick={() => radioSkip(-15)} disabled={!here}>
             <RotateCcw className="size-8" strokeWidth={1.6} />
             <span className="absolute text-[10px] font-bold tabular-nums">15</span>
           </button>
-          <button className="relative grid size-14 place-items-center rounded-full active:bg-muted" aria-label="30초 앞으로" onClick={() => radioSkip(30)} disabled={!here}>
+          <button className="relative grid size-14 place-items-center rounded-full active:bg-muted disabled:opacity-40" aria-label="30초 앞으로" onClick={() => radioSkip(30)} disabled={!here}>
             <RotateCw className="size-8" strokeWidth={1.6} />
             <span className="absolute text-[10px] font-bold tabular-nums">30</span>
           </button>

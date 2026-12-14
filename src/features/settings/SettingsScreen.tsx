@@ -87,7 +87,14 @@ export function SettingsScreen({ onExit, onGuide, start }: { onExit: () => void;
     }
   }, [])
 
-  if (!s) return null
+  // 불러오는 동안 윗줄도 없는 빈 화면이었다 (12/14 U12)
+  if (!s)
+    return (
+      <div className="flex min-h-full flex-col">
+        <TopBar title="설정" onBack={onExit} />
+        <p className="px-4 pt-6 text-sm text-muted-foreground">불러오는 중…</p>
+      </div>
+    )
 
   const update = (patch: Partial<Settings>) => {
     const next = { ...s, ...patch }

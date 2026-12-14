@@ -318,11 +318,14 @@ export function WordsScreen({ onExit }: { onExit: () => void }) {
                 <li key={w.id} className="border-b last:border-b-0">
                   <button onClick={() => setOpen(w)} className="flex w-full items-center gap-3 px-4 py-3 text-left active:bg-muted">
                     <div className="flex min-w-0 flex-1 flex-col gap-1">
-                      <div className="flex items-center gap-2">
-                        <span className="font-word text-[17px] font-semibold">{w.lemma}</span>
-                        <PosTag pos={w.pos} />
-                        {w.level && <span className="text-xs text-muted-foreground">{w.level}</span>}
-                        {miss > 0 && <span className="text-xs font-semibold text-danger tabular-nums">✗{miss}</span>}
+                      <div className="flex min-w-0 items-center gap-2">
+                        {/* 긴 단어는 말줄임 — 넘쳐서 상태 칩에 잘리지 않게 (12/14 U8) */}
+                        <span className="min-w-0 truncate font-word text-[17px] font-semibold">{w.lemma}</span>
+                        <span className="shrink-0">
+                          <PosTag pos={w.pos} />
+                        </span>
+                        {w.level && <span className="shrink-0 text-xs text-muted-foreground">{w.level}</span>}
+                        {miss > 0 && <span className="shrink-0 text-xs font-semibold text-danger tabular-nums">✗{miss}</span>}
                       </div>
                       <p className="truncate text-sm text-muted-foreground">{w.ko || '뜻 없음'}</p>
                       {((w.tags?.length ?? 0) > 0 || m) && (

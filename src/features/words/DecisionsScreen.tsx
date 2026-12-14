@@ -226,10 +226,12 @@ export function DecisionsScreen({ onExit, initial = 'known' }: { onExit: () => v
                   <li key={r.word.id} className="border-b last:border-b-0">
                     <div className={cn('flex items-center gap-3 px-4 py-3', c && 'bg-secondary/40')}>
                       <button className="flex min-w-0 flex-1 flex-col items-start gap-1 text-left" onClick={() => setOpen(isOpen ? null : r.word.id)}>
-                        <span className="flex items-center gap-2">
-                          <span className="font-word text-lg font-semibold">{r.word.lemma}</span>
-                          <PosTag pos={r.word.pos} />
-                          <ChevronDown className={cn('size-4 text-muted-foreground transition-transform', isOpen && 'rotate-180')} />
+                        <span className="flex w-full min-w-0 items-center gap-2">
+                          <span className="min-w-0 truncate font-word text-lg font-semibold">{r.word.lemma}</span>
+                          <span className="shrink-0">
+                            <PosTag pos={r.word.pos} />
+                          </span>
+                          <ChevronDown className={cn('size-4 shrink-0 text-muted-foreground transition-transform', isOpen && 'rotate-180')} />
                         </span>
                         <span className="w-full truncate text-sm text-muted-foreground">
                           {r.word.ko || '뜻 없음'}

@@ -110,6 +110,13 @@ interface HomeData {
   labNudge: boolean
 }
 
+/** 「오늘」 칸의 시험 줄 (12/14 U2): 날짜를 지우면 「D-NaN」, 지나면 「D--3」이 나왔다 */
+function examText(date?: string): string {
+  const left = date ? daysUntil(date) : NaN
+  if (!Number.isFinite(left)) return '시험 날짜를 정해 주세요'
+  return left >= 0 ? `시험까지 D-${left}` : '시험 날짜가 지났어요'
+}
+
 export function Home({ go, onStudy, onQuick }: { go: (s: Screen) => void; onStudy: (newCount: number) => void; onQuick: () => void }) {
   const [d, setD] = useState<HomeData | null>(null)
   const [update, setUpdate] = useState<UpdateInfo | null>(null)
@@ -447,21 +454,22 @@ export function Home({ go, onStudy, onQuick }: { go: (s: Screen) => void; onStud
         <Card>
           <CardContent className="flex items-center gap-4 pt-4">
             <Ring value={todayRatio} done={doneToday} />
-            <div className="flex flex-col gap-1">
+            {/* min-w-0 flex-1: 복습이 100장을 넘어도 오른쪽 단추가 카드 밖으로 밀리지 않게 (12/14 U4) */}
+            <div className="flex min-w-0 flex-1 flex-col gap-1">
               <p className="text-sm text-muted-foreground">오늘</p>
               {/* 좁은 폰에서 「새 / 단어 50」으로 갈리지 않게 「·」에서만 줄이 바뀐다 */}
               <p className="text-[15px]">
                 <span className="whitespace-nowrap">
                   복습 <b className="tabular-nums">{d.due}</b>
-                  {d.due > 0 && <span className="text-muted-foreground"> (약 {reviewMinutes(d.due, d.pace)}분)</span>}
                 </span>
+                {d.due > 0 && <span className="whitespace-nowrap text-muted-foreground"> (약 {reviewMinutes(d.due, d.pace)}분)</span>}
                 {' · '}
                 <span className="whitespace-nowrap">
                   새 단어 <b className="tabular-nums">{newLeft}</b>
                 </span>
               </p>
               {d.held > 0 && <p className="text-[13px] text-muted-foreground">미뤄 둔 {quizModeOf(d.s) === 'card' ? '빈칸·듣기' : '듣기'} {d.held}장</p>}
-              <p className="text-sm text-muted-foreground">{doneToday ? (d.due > 0 ? `오늘 몫은 했어요 · 밀린 복습 ${d.due}장 남음` : '오늘 목표를 채웠어요') : `시험까지 D-${daysUntil(d.s.examDate)}`}</p>
+              <p className="text-sm text-muted-foreground">{doneToday ? (d.due > 0 ? <><span className="whitespace-nowrap">오늘 몫은 했어요</span> · <span className="whitespace-nowrap">밀린 복습 {d.due}장 남음</span></> : '오늘 목표를 채웠어요') : examText(d.s.examDate)}</p>
             </div>
             {/* 복습 퀴즈만 바로 (새 단어 없이). 오른손 엄지 쪽 */}
             <button
@@ -665,7 +673,8 @@ export function Home({ go, onStudy, onQuick }: { go: (s: Screen) => void; onStud
                   : `목표까지 하루에 새 단어 ${d.newTarget}개씩`}
             </p>
             {/* 목표 예상 (12/9): 통계 → 어휘력에서 계산한 값이 일주일 안이면 한 줄 */}
-            {d.forecast && Date.now() - d.forecast.at < 7 * 86_400_000 && (
+            {/* 목표 날짜 · 비율을 바꾼 뒤에는 옛 예상을 안 보여 준다 (12/14 U9b) */}
+            {d.forecast && Date.now() - d.forecast.at < 7 * 86_400_000 && d.forecast.goalDate === d.s.goalDate && d.forecast.goalRatio === d.s.goalRatio && (
               <button onClick={() => go('stats')} className="text-left text-sm text-muted-foreground">
                 이대로면 {Number(d.forecast.goalDate.slice(5, 7))}월 {Number(d.forecast.goalDate.slice(8, 10))}일에 약 <b className={cn('tabular-nums', d.forecast.limited.pct >= d.forecast.goalRatio ? 'text-success' : 'text-warning')}>{Math.round(d.forecast.limited.pct * 100)}%</b> (자세히 ›)
               </button>
@@ -700,7 +709,7 @@ export function Home({ go, onStudy, onQuick }: { go: (s: Screen) => void; onStud
           <Emoji name="open-book" className="size-8" />
           <span className="flex flex-1 flex-col">
             <span className="text-[15px] font-semibold">오답노트</span>
-            <span className="text-[13px] text-muted-foreground">{d.wrong7 ? `최근 7일 틀린 단어 ${d.wrong7}개${d.hot30 ? ` · 3번 이상 ${d.hot30}개` : ' · 내 철자 실수 유형'}` : d.hot30 ? `한 달 동안 3번 이상 틀린 단어 ${d.hot30}개` : '틀린 단어가 여기 모여요'}</span>
+            <span className="text-[13px] text-muted-foreground">{d.wrong7 ? <><span className="whitespace-nowrap">최근 7일 틀린 단어 {d.wrong7}개</span> · <span className="whitespace-nowrap">{d.hot30 ? `3번 이상 ${d.hot30}개` : '내 철자 실수 유형'}</span></> : d.hot30 ? `한 달 동안 3번 이상 틀린 단어 ${d.hot30}개` : '틀린 단어가 여기 모여요'}</span>
           </span>
           <ChevronRight className="size-5 text-muted-foreground" />
         </button>
@@ -734,7 +743,8 @@ export function Home({ go, onStudy, onQuick }: { go: (s: Screen) => void; onStud
           </Button>
         </div>
       </div>
-      {streakCoach && !starting && <Coach steps={COACH.streak} onDone={closeStreakCoach} />}
+      {/* 출석 도장 시트가 떠 있는 동안은 코치를 미룬다 (12/14 U7: 둘이 같이 떴다) */}
+      {streakCoach && !starting && !att && <Coach steps={COACH.streak} onDone={closeStreakCoach} />}
       {att && !starting && <AttendanceSheet att={att} streak={streak} onClose={() => setAtt(null)} />}
       {news && (
         <UpdatesSheet

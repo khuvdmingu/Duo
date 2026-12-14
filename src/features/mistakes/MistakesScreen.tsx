@@ -563,7 +563,7 @@ function Practice({ rows, onExit, tipsOf }: { rows: MistakeRow[]; onExit: () => 
         {r.skill === 'meaning' && shown ? (
           <div className="grid grid-cols-2 gap-2">
             <Button size="lg" variant="outline" onClick={next}>
-              몰랐어
+              몰랐어요
             </Button>
             <Button
               size="lg"
@@ -572,7 +572,7 @@ function Practice({ rows, onExit, tipsOf }: { rows: MistakeRow[]; onExit: () => 
                 next()
               }}
             >
-              알았어
+              알았어요
             </Button>
           </div>
         ) : (
