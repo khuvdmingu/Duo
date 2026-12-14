@@ -1,4 +1,4 @@
-import { db } from '@/db/db'
+import { allWords, db } from '@/db/db'
 import { KNOWN_STABILITY_DAYS, LEVELS, type CardRow, type Level, type Settings, type Word } from '@/data/types'
 import { daysUntil } from '@/lib/utils'
 
@@ -69,7 +69,8 @@ export interface GoalProgress {
 }
 
 export async function computeGoal(s: Settings): Promise<GoalProgress> {
-  const words = (await db.words.toArray()).filter((w) => inGoal(w, s))
+  const all = await allWords()
+  const words = all.filter((w) => inGoal(w, s))
   const meaning = new Map(
     (await db.cards.where('skill').equals('meaning').toArray()).map((c) => [c.wordId, c] as const),
   )
@@ -98,7 +99,7 @@ export async function computeGoal(s: Settings): Promise<GoalProgress> {
   const target = Math.ceil(words.length * s.goalRatio)
   const daysLeft = daysUntil(s.goalDate)
   // 확인 전 「알아요」는 확인 통과율만큼만 (전체 확인 결과, 사전 9:1 — rank.ts 와 같은 셈)
-  const checked = (await db.words.where('status').anyOf('known', 'learning').toArray()).filter((w) => w.decision?.kind === 'known' && w.decision.check)
+  const checked = all.filter((w) => (w.status === 'known' || w.status === 'learning') && w.decision?.kind === 'known' && w.decision.check)
   const pendingPass = (checked.filter((w) => w.decision!.check!.ok && w.decision!.recheck?.ok !== false).length + 9) / (checked.length + 10)
   // 새 단어가 "안다"(안정도 7일)에 이르기까지 대략 5일. 배우는 중인 단어의 70%는 그 전에 넘어간다고 본다.
   const sure = known - pending + Math.round(pending * pendingPass)

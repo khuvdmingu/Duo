@@ -46,7 +46,7 @@ import { POS_KO } from '@/features/study/WordDetail'
 import { plainExample } from '@/data/load'
 import { checkForUpdate, type UpdateInfo } from '@/native/update'
 import { exportBackup } from '@/backup/backup'
-import { db } from '@/db/db'
+import { allWords, db } from '@/db/db'
 import { AttendanceSheet, UpdatesSheet, checkAttendance, hasUnseenChanges, type Attendance } from './HomeSheets'
 import { nextReading, readingProgress } from '@/features/reading/ReadingScreen'
 import { READINGS, type Reading } from '@/data/readings'
@@ -176,14 +176,16 @@ export function Home({ go, onStudy, onQuick }: { go: (s: Screen) => void; onStud
       let unscreened = 0
       let mine = 0
       let toLearn = 0
-      await db.words.each((w) => {
+      // 단어 전체는 한 번만 읽어 아래 계산들이 같이 쓴다 (12/14, db.ts allWords)
+      const all = await allWords()
+      for (const w of all) {
         const k = w.decision?.kind ?? (w.status === 'known' ? 'known' : w.status === 'learning' && w.introducedAt ? 'learn' : null)
         if (k) picked[k]++
         // 5천 개 1차 분류: 아직 거르지 않은 단어 (목표 수준과 상관없이)
         if (screenable(w)) unscreened++
         if (w.screened?.ok === false && w.status === 'new') toLearn++
         if (w.source === 'user') mine++
-      })
+      }
       const rank = await computeRank()
       const ug = await unscreenedGoal(s)
       const goalScreen = { n: ug.length, min: Math.round((ug.length * Math.min(30, Math.max(2, (await getKV<number>('screenPace', 0)) / 1000 || 5))) / 60) }
@@ -219,8 +221,9 @@ export function Home({ go, onStudy, onQuick }: { go: (s: Screen) => void; onStud
 
       // 홈 화면 위젯(안드로이드 앱)에 오늘 숫자와 「오늘의 단어」를 넘긴다
       const left = Math.max(0, nt.value - newToday)
-      const learning = (await db.words.where('status').equals('learning').toArray()).sort((a, b) => (b.introducedAt ?? 0) - (a.introducedAt ?? 0))
-      const pool = learning.length ? learning : (await db.words.where('status').equals('new').sortBy('priority')).filter((w) => w.ko)
+      const all2 = await allWords()
+      const learning = all2.filter((w) => w.status === 'learning').sort((a, b) => (b.introducedAt ?? 0) - (a.introducedAt ?? 0))
+      const pool = learning.length ? learning : all2.filter((w) => w.status === 'new' && w.ko).sort((a, b) => (a.priority < b.priority ? -1 : a.priority > b.priority ? 1 : 0))
       // 듣기 위젯 (12/7): 듣던 판의 남은 단어·시간, 없으면 한 판 길이와 단어 수. 위젯에서 바꾼 빠르기·배경음악도 먼저 맞춘다
       // 화면을 끈 채 들은 자리도 반영하고, 서비스가 멈춰 있으면 꺼 두었던 앱 배경음악을 되돌린다
       const pst = await syncFromPlayer()
@@ -233,7 +236,8 @@ export function Home({ go, onStudy, onQuick }: { go: (s: Screen) => void; onStud
       const lraw = await getKV<Partial<Settings>>('settings', {})
       // 위젯 「뜻 고르기」 오답: 같은 품사 단어에서 (12/9)
       const top10 = pool.slice(0, 10)
-      const cands = (await db.words.where('pos').anyOf([...new Set(top10.map((w) => w.pos))]).toArray()).filter((w) => w.ko)
+      const topPos = new Set(top10.map((w) => w.pos))
+      const cands = all2.filter((w) => topPos.has(w.pos) && w.ko)
       const trend = trendOf(await getKV<{ day: string; words: number }[]>('rankHistory', []), rank.toNext)
       const exam = s.examDate ? daysUntil(s.examDate) : -1
       const dday = exam >= 0 ? exam : s.goalDate ? daysUntil(s.goalDate) : null

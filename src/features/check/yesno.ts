@@ -1,6 +1,6 @@
 import type { SessionStats } from './scoreFx'
 import pseudowords from '@/data/pseudowords.json'
-import { db, getKV, setKV } from '@/db/db'
+import { allWords, db, getKV, setKV } from '@/db/db'
 import { LEVELS, type CardRow, type FilterBatch, type Level, type PlacementResult, type Settings, type Word } from '@/data/types'
 import { FAST_MAX_MISS, FAST_MORE, FAST_SAMPLE, fastVerdict } from '@/srs/scoreLevel'
 import { shuffle } from '@/lib/utils'
@@ -326,7 +326,7 @@ export function screeningOrder(pool: Word[], m: Pick<LearnerModel, 'ready' | 'th
  * 하나씩 거르기에 나오는 단어(알 확률 0.3 이상)만 — 그 밑은 거르지 않고 바로 배운다
  */
 export async function unscreenedGoal(s: Settings): Promise<{ word: Word; p: number }[]> {
-  const pool = (await db.words.where('status').equals('new').toArray()).filter((w) => screenable(w) && !!w.level && s.goalLevels.includes(w.level))
+  const pool = (await allWords()).filter((w) => w.status === 'new' && screenable(w) && !!w.level && s.goalLevels.includes(w.level))
   const m = s.adaptive !== false ? await learnerModel(s) : null
   const last = (await getKV<PlacementResult[]>('placements', [])).at(-1)
   const pOf = (w: Word) => (m?.ready ? knowProb(m, w) : (last?.levels[w.level as Level] ?? 0))
@@ -549,7 +549,7 @@ export async function lowBatches(p: PlacementResult): Promise<{ level: Level; wo
   const lowLv = LEVELS.filter((lv) => p.levels[lv] !== undefined && p.levels[lv]! < REVERT_BELOW)
   if (!lowLv.length) return out
   const ids = new Set(applied.filter((b) => lowLv.includes(b.level)).map((b) => b.id))
-  const ws = await db.words.where('status').equals('known').toArray()
+  const ws = (await allWords()).filter((w) => w.status === 'known')
   for (const lv of lowLv) {
     const n = ws.filter((w) => w.level === lv && !w.decision?.check && (w.screened?.bulk === true || (typeof w.screened?.bulk === 'string' && ids.has(w.screened.bulk)))).length
     if (n) out.push({ level: lv, words: n, rate: p.levels[lv]! })
