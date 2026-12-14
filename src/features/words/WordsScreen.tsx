@@ -5,7 +5,7 @@ import { lines } from '@/components/Lines'
 import { Button } from '@/components/ui/button'
 import { Input, Textarea } from '@/components/ui/input'
 import { TopBar } from '@/components/TopBar'
-import { db } from '@/db/db'
+import { allWords, db } from '@/db/db'
 import { originalOf, parseSenses, plainExample } from '@/data/load'
 import { askClaude, buildQuestion } from '@/lib/askClaude'
 import { LEVELS, KNOWN_STABILITY_DAYS, type CardRow, type Level, type Word } from '@/data/types'
@@ -156,17 +156,20 @@ export function WordsScreen({ onExit }: { onExit: () => void }) {
   const [sheet, setSheet] = useState(false)
 
   const load = async () => {
-    setWords(await db.words.toArray())
-    setMeaning(new Map((await db.cards.where('skill').equals('meaning').toArray()).map((c) => [c.wordId, c])))
+    // 셋을 다 읽은 뒤 한 번에 그린다 (12/14 U12: 차례로 그려 상태 칩과 「익힘 0 · 배우는 중 0」이 잠깐 틀리게 나왔다).
+    // 답 기록은 커서로 한 줄씩 돌지 않고 한 번에 읽는다
+    const [ws, cards, logs] = await Promise.all([allWords(), db.cards.where('skill').equals('meaning').toArray(), db.logs.toArray()])
     // 단어마다 어디서 몇 번 틀렸나 (다른 뜻 카드는 뜻으로 센다)
     const m = new Map<string, MissCount>()
-    await db.logs.each((l) => {
-      if (l.correct) return
+    for (const l of logs) {
+      if (l.correct) continue
       const k: MissSkill = l.skill === 'spelling' ? 'spelling' : l.skill === 'listening' ? 'listening' : 'meaning'
       const x = m.get(l.wordId) ?? { meaning: 0, spelling: 0, listening: 0 }
       x[k]++
       m.set(l.wordId, x)
-    })
+    }
+    setWords(ws)
+    setMeaning(new Map(cards.map((c) => [c.wordId, c])))
     setMissMap(m)
   }
   useEffect(() => {
@@ -318,11 +321,14 @@ export function WordsScreen({ onExit }: { onExit: () => void }) {
                 <li key={w.id} className="border-b last:border-b-0">
                   <button onClick={() => setOpen(w)} className="flex w-full items-center gap-3 px-4 py-3 text-left active:bg-muted">
                     <div className="flex min-w-0 flex-1 flex-col gap-1">
-                      <div className="flex items-center gap-2">
-                        <span className="font-word text-[17px] font-semibold">{w.lemma}</span>
-                        <PosTag pos={w.pos} />
-                        {w.level && <span className="text-xs text-muted-foreground">{w.level}</span>}
-                        {miss > 0 && <span className="text-xs font-semibold text-danger tabular-nums">✗{miss}</span>}
+                      <div className="flex min-w-0 items-center gap-2">
+                        {/* 긴 단어는 말줄임 — 넘쳐서 상태 칩에 잘리지 않게 (12/14 U8) */}
+                        <span className="min-w-0 truncate font-word text-[17px] font-semibold">{w.lemma}</span>
+                        <span className="shrink-0">
+                          <PosTag pos={w.pos} />
+                        </span>
+                        {w.level && <span className="shrink-0 text-xs text-muted-foreground">{w.level}</span>}
+                        {miss > 0 && <span className="shrink-0 text-xs font-semibold text-danger tabular-nums">✗{miss}</span>}
                       </div>
                       <p className="truncate text-sm text-muted-foreground">{w.ko || '뜻 없음'}</p>
                       {((w.tags?.length ?? 0) > 0 || m) && (

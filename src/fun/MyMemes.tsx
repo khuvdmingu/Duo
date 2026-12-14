@@ -49,8 +49,9 @@ export function MyMemes() {
     void setMemeTags(m.id, tags)
   }
 
+  // 상자 안 상자를 풀었다 (12/14 U10): 도파민 모드 카드 > 내 짤 상자 > 짤 상자 세 겹이라 좁은 폰에서 이름 칸이 60px 만 남았다 → 선으로만 나눈다
   return (
-    <div className="flex flex-col gap-2 rounded-xl bg-muted/40 p-3">
+    <div className="flex flex-col gap-2 border-t pt-3">
       <div className="flex items-center justify-between gap-2">
         <span className="text-[14px] font-semibold">내 짤 {mine.length ? `${mine.length}개` : ''}</span>
         <button
@@ -80,7 +81,7 @@ export function MyMemes() {
         }}
       />
       {mine.map((m) => (
-        <div key={m.id} className="flex gap-3 rounded-lg border bg-card p-2">
+        <div key={m.id} className="flex gap-3 border-t py-2">
           <div className="flex size-16 shrink-0 items-center justify-center overflow-hidden rounded-md bg-black">
             {m.kind === 'image' && <img src={memeUrl(m.id)} alt="" className="size-full object-cover" />}
             {m.kind === 'video' && <video src={memeUrl(m.id)} muted playsInline preload="metadata" className="size-full object-cover" />}

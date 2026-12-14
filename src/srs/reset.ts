@@ -3,6 +3,7 @@ import { autoBackup } from '@/backup/backup'
 import type { CardRow, LogRow, PlacementResult } from '@/data/types'
 import { countComposeLog, dropComposeDays } from '@/features/compose/round'
 import { reviveCard, schedulerFor, type Grade } from './scheduler'
+import { UNLOCK_STABILITY } from './session'
 import { addDays, type DayMap } from './streak'
 
 /*
@@ -15,8 +16,8 @@ import { addDays, type DayMap } from './streak'
  * - 문장 만들기: 그 기간의 기록 줄을 지우고 약점 수·하루 판 수를 남은 기록에 맞춘다 (compose/round.ts dropComposeDays)
  * 지우기 전에 자동 백업을 하나 만든다 (설정 「학습 기록 백업」에서 되살릴 수 있음).
  */
+// 다시 잠그는 기준은 여는 기준과 같게 (12/14 A3: 여기만 옛 값 1일이었다 — 지금 규칙은 session.ts 의 4일)
 const UNLOCK_REPS = 1
-const UNLOCK_STABILITY = 1
 
 export interface ResetPlan {
   from: string
@@ -107,7 +108,8 @@ const addDaysKey = (k: string, n: number) => {
 
 export async function applyReset(from: string, to: string): Promise<ResetPlan> {
   // 지우기 전에 지금 상태를 백업 (설정 「학습 기록 백업」 → 자동 백업에서 되살림)
-  await autoBackup('before-reset')
+  // 지금 상태를 못 남겼으면 지우지 않고 멈춘다 (12/14 A1: 복원은 12/10 K4 에 막았는데 여기는 실패해도 그대로 지웠다)
+  if (!(await autoBackup('before-reset'))) throw new Error('지금 기록을 먼저 백업하지 못해서 되돌리기를 멈췄어요. 저장 공간을 확인하고 다시 해 주세요.')
   const plan = await planReset(from, to)
   const c = await collect(from, to)
 

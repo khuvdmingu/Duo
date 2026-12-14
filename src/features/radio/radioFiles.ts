@@ -68,8 +68,26 @@ export async function downloadedMap(): Promise<Record<string, RadioFile>> {
   return { ...(await files()) }
 }
 
-/** 받기. onProgress(0~1) */
-export async function downloadEpisode(ep: Episode, base: string, onProgress: (r: number) => void): Promise<void> {
+/**
+ * 받는 중인 회차 (12/14 R5): 받는 중에 라디오 화면을 나갔다 오면 「받기」가 다시 보였고, 또 누르면 같은 파일을 둘이 동시에 썼다
+ * (하나가 끊기면 가운데가 빈 파일이 「받아 뒀어요」로 남을 수 있었다) → 같은 회차는 받던 것에 붙는다
+ */
+const inflight = new Map<string, { p: Promise<void>; subs: Set<(r: number) => void> }>()
+
+/** 받기. onProgress(0~1). 이미 받는 중이면 그 받기에 진행 알림만 더한다 */
+export function downloadEpisode(ep: Episode, base: string, onProgress: (r: number) => void): Promise<void> {
+  const going = inflight.get(ep.id)
+  if (going) {
+    going.subs.add(onProgress)
+    return going.p
+  }
+  const subs = new Set([onProgress])
+  const p = fetchEpisode(ep, base, (r) => subs.forEach((f) => f(r))).finally(() => inflight.delete(ep.id))
+  inflight.set(ep.id, { p, subs })
+  return p
+}
+
+async function fetchEpisode(ep: Episode, base: string, onProgress: (r: number) => void): Promise<void> {
   if (!canDownload()) throw new Error('앱에서만 받을 수 있어요')
   const url = audioRemote(ep, base)
   const file = audioName(ep)

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { speaker } from '@/speech/tts'
 import { SceneArt } from '@/components/SceneArt'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
@@ -97,6 +98,8 @@ export function CheckScreen({ mode, onExit, onDecisions, onScreening, onPlacemen
   const [rank, setRank] = useState<{ before: Rank | null; after: Rank } | null>(null)
   const rankBefore = useRef<Rank | null>(null)
   const shownAt = useRef(0)
+  // 나갈 때 읽던 발음을 멈춘다 (12/14 S5: 홈에서도 끝까지 읽었다)
+  useEffect(() => () => speaker.stop(), [])
   // 뜻 확인 단계 (안다/모른다가 끝난 뒤)
   const [checkWords, setCheckWords] = useState<Word[] | null>(null)
   const pendingAnswers = useRef<YesNoAnswer[]>([])
@@ -227,6 +230,8 @@ export function CheckScreen({ mode, onExit, onDecisions, onScreening, onPlacemen
       if (finishing.current) return
       finishing.current = true
       setApplying(true)
+      // 저장이 실패해도 「저장하는 중…」에 멈춰 뒤로 가기까지 막히지 않게 (12/14 S10)
+      try {
       await saving.current
       const result =
         mode === 'placement'
@@ -237,7 +242,12 @@ export function CheckScreen({ mode, onExit, onDecisions, onScreening, onPlacemen
       setRank({ before: rankBefore.current, after: await computeRank() })
       if (mode === 'placement') setPlacement(result as PlacementResult)
       else setScreening(result as ScreeningResult)
-      setApplying(false)
+      } catch (e) {
+        finishing.current = false
+        throw e
+      } finally {
+        setApplying(false)
+      }
     },
     [mode, fast, items],
   )
@@ -549,7 +559,8 @@ export function CheckScreen({ mode, onExit, onDecisions, onScreening, onPlacemen
           footer={
             flipped ? undefined : (
               <div className="flex gap-2">
-                <Button size="lg" variant="outline" className="flex-1" onClick={() => answer(false)}>
+                {/* 새 단어가 뜬 직후(0.3초)의 누름은 무시 (12/14 S1): 「모름」을 두 번 빠르게 누르면 다음 단어가 보지도 않고 모름이 됐다 */}
+                <Button size="lg" variant="outline" className="flex-1" onClick={() => performance.now() - shownAt.current >= 300 && answer(false)}>
                   모름
                 </Button>
                 <Button size="lg" className="flex-[2]" onClick={() => setFlipped(true)}>

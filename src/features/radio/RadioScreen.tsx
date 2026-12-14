@@ -7,7 +7,7 @@ import { db } from '@/db/db'
 import { cn } from '@/lib/utils'
 import { categoryOf, chapterAt, fmtClock, fmtMB, fmtMin, loadCatalog, loadScript, segmentAt, shownWords, sortEpisodes, wordPattern, type Category, type Chapter, type Episode, type IndexEntry, type RadioCatalog, type ScriptDoc, type Segment } from './episodes'
 import { RADIO_SPEEDS, nativeRadio, openEpisode, radioPause, radioPlay, radioSeek, radioSkip, radioSpeed, radioStop, radioToggle, speedText, syncRadioFromNative, tellWidget, type RadioState } from './radioPlayer'
-import { getRadioPrefs, heardRatio, onRadioPositions, radioPositions, resetPos, resumeOf, savePos, setRadioPrefs, takeRadioStart, type RadioPosMap, type RadioPrefs } from './radioStore'
+import { getRadioPrefs, heardRatio, nearEnd, onRadioPositions, radioPositions, resetPos, resumeOf, savePos, setRadioPrefs, takeRadioStart, type RadioPosMap, type RadioPrefs } from './radioStore'
 import { canDownload, downloadEpisode, downloadedMap, onRadioFiles, removeEpisodeFile, type RadioFile } from './radioFiles'
 import { LangTag, ProgressLine, ResumeCard, Thumb, useRadio } from './RadioParts'
 import './radio.css'
@@ -78,7 +78,8 @@ export function RadioScreen({ onExit }: { onExit: () => void }) {
     if (!ep) return onExit()
     const here = rs.id === ep.id
     const dur = rs.dur || ep.durationSec
-    if (here && !rs.ended && (rs.playing || (rs.pos >= 15 && rs.pos < dur - 15))) setAsking(true)
+    // 묻는 기준을 이어 듣기 기준과 같게 (12/14 R7: 15초와 20초가 달라 저장해도 이어서 듣기 카드가 안 생기는 틈이 있었다)
+    if (here && !rs.ended && (rs.playing || (rs.pos >= 20 && !nearEnd(rs.pos, dur)))) setAsking(true)
     else {
       if (here && rs.playing) radioPause()
       leavePlayer()
@@ -262,7 +263,8 @@ function ListView({
           ))}
         </div>
         <div className="flex items-center gap-2">
-          <div className="flex min-w-0 gap-1" role="group" aria-label="진행 언어">
+          {/* 좁은 폰(360px)에서 칩이 「이어 듣기」 단추 밑으로 들어가지 않게 칩 줄만 가로로 민다 (12/14 U3) */}
+          <div className="flex min-w-0 flex-1 gap-1 overflow-x-auto [scrollbar-width:none]" role="group" aria-label="진행 언어">
             <Chip small on={prefs.lang === 'all'} onClick={() => onPrefs({ lang: 'all' })}>
               모두
             </Chip>
@@ -273,7 +275,6 @@ function ListView({
               영어 진행
             </Chip>
           </div>
-          <div className="flex-1" />
           {next && (
             <Button className="shrink-0 px-4" onClick={() => onOpen(next)} aria-label={`${resume ? '이어 듣기' : '듣기'}: ${next.title}`}>
               <Play className="fill-current" /> {resume ? '이어 듣기' : '듣기'}
@@ -464,6 +465,8 @@ function PlayerView({
             step={1}
             value={Math.round(shown)}
             onChange={(e) => setDrag(Number(e.target.value))}
+            // 끌다가 화면이 굴러가면 pointerup 이 안 온다 → 끌던 값을 버린다 (12/14 R8: 시각 · 막대가 그 값에 멈췄다)
+            onPointerCancel={() => setDrag(null)}
             onPointerUp={() => {
               if (drag != null) radioSeek(drag)
               setDrag(null)
@@ -504,11 +507,11 @@ function PlayerView({
             <span className="tabular-nums">{speedText(rs.speed)}</span>
           </button>
           <div className="flex-1" />
-          <button className="relative grid size-14 place-items-center rounded-full active:bg-muted" aria-label="15초 뒤로" onClick={() => radioSkip(-15)} disabled={!here}>
+          <button className="relative grid size-14 place-items-center rounded-full active:bg-muted disabled:opacity-40" aria-label="15초 뒤로" onClick={() => radioSkip(-15)} disabled={!here}>
             <RotateCcw className="size-8" strokeWidth={1.6} />
             <span className="absolute text-[10px] font-bold tabular-nums">15</span>
           </button>
-          <button className="relative grid size-14 place-items-center rounded-full active:bg-muted" aria-label="30초 앞으로" onClick={() => radioSkip(30)} disabled={!here}>
+          <button className="relative grid size-14 place-items-center rounded-full active:bg-muted disabled:opacity-40" aria-label="30초 앞으로" onClick={() => radioSkip(30)} disabled={!here}>
             <RotateCw className="size-8" strokeWidth={1.6} />
             <span className="absolute text-[10px] font-bold tabular-nums">30</span>
           </button>
@@ -590,8 +593,10 @@ function Cover({
         <div className="flex items-center gap-3 text-[14px]">
           {file ? (
             <>
-              <span className="flex flex-1 items-center gap-1.5 text-success">
-                <Check className="size-4" /> 받아 뒀어요 · 인터넷 없이 들어요 ({fmtMB(file.bytes)})
+              <span className="flex min-w-0 flex-1 flex-wrap items-center gap-x-1.5 text-success">
+                <Check className="size-4 shrink-0" />
+                <span className="whitespace-nowrap">받아 뒀어요</span>
+                <span className="whitespace-nowrap">· 인터넷 없이 들어요 ({fmtMB(file.bytes)})</span>
               </span>
               <button className="h-9 rounded-full px-3 text-[13px] font-semibold text-muted-foreground active:bg-muted" onClick={onRemove}>
                 지우기

@@ -48,6 +48,9 @@ export default function App() {
   const [listenAuto, setListenAuto] = useState(false)
   // 라디오 위젯으로 다시 열면 라디오 화면을 새로 그려 그 회차로 (이미 라디오 화면이어도)
   const [radioKey, setRadioKey] = useState(0)
+  // 「뒤로」가 들어온 자리로 가게 (12/14 U1): 통계 → 등급 → 뒤로 = 통계, 설정 기록·정보 → 가이드 → 뒤로 = 그 갈래
+  const [rankFrom, setRankFrom] = useState<'stats' | null>(null)
+  const [settingsStart, setSettingsStart] = useState<'data' | undefined>()
 
   // 위젯 단추로 열었으면 그 화면으로 (학습 시작 · 1분 · 지문 · 듣기)
   useEffect(() => {
@@ -82,7 +85,8 @@ export default function App() {
 
   useEffect(() => {
     // 폰 기록 옮기기(있으면 자동 백업을 먼저 하고)는 화면을 그리기 전에 (src/db/migrate.ts)
-    void ensureSeed().then(ensureOxford).then(() => runDataMigrations().catch((e) => console.warn('기록 옮기기 실패', e))).then(() => {
+    // 단어 자료 넣기가 실패해도(저장 공간 부족 등) 「준비 중…」에 멈추지 않고, 폰에 있는 자료로 연다 (12/14)
+    void ensureSeed().then(ensureOxford).catch((e) => console.warn('단어 자료 넣기 실패', e)).then(() => runDataMigrations().catch((e) => console.warn('기록 옮기기 실패', e))).then(() => {
       setReady(true)
       // 발음 음성·소리 끄기 설정을 처음에 적용
       void getSettings().then(applyAudioSettings)
@@ -92,6 +96,8 @@ export default function App() {
   }, [])
 
   const home = () => {
+    setRankFrom(null)
+    setSettingsStart(undefined)
     setHomeKey((k) => k + 1)
     setScreen('home')
   }
@@ -114,14 +120,30 @@ export default function App() {
     case 'add':
       return <AddWord onExit={home} />
     case 'settings':
-      return <SettingsScreen onExit={home} onGuide={() => setScreen('guide')} />
+      return <SettingsScreen onExit={home} onGuide={() => setScreen('guide')} start={settingsStart} />
     case 'lab':
       // 홈 「도파민 모드」 안내에서: 설정의 도파민 모드 갈래로 바로
       return <SettingsScreen onExit={home} onGuide={() => setScreen('guide')} start="lab" />
     case 'guide':
-      return <GuideScreen onExit={() => setScreen('settings')} />
+      return (
+        <GuideScreen
+          onExit={() => {
+            setSettingsStart('data')
+            setScreen('settings')
+          }}
+        />
+      )
     case 'stats':
-      return <StatsScreen onExit={home} onRank={() => setScreen('rank')} onMeasure={() => setScreen('placement')} />
+      return (
+        <StatsScreen
+          onExit={home}
+          onRank={() => {
+            setRankFrom('stats')
+            setScreen('rank')
+          }}
+          onMeasure={() => setScreen('placement')}
+        />
+      )
     case 'words':
       return <WordsScreen onExit={home} />
     case 'decisions':
@@ -164,7 +186,7 @@ export default function App() {
         />
       )
     case 'rank':
-      return <RankScreen onExit={home} onMeasure={() => setScreen('placement')} />
+      return <RankScreen onExit={rankFrom === 'stats' ? () => setScreen('stats') : home} onMeasure={() => setScreen('placement')} />
     default:
       return (
         <Home

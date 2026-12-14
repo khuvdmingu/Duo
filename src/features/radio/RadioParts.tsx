@@ -64,7 +64,11 @@ export function ResumeCard({ ep, cat, p, playing, onPlay, label = '이어서 듣
       <Thumb ep={ep} cat={cat} className="size-16" />
       <span className="flex min-w-0 flex-1 flex-col gap-1">
         <span className="text-[12px] leading-4 font-semibold text-primary">
-          {playing ? '▶ 지금 듣는 중' : label} · {cat.icon} {cat.label}
+          {/* 「·」에서만 줄이 바뀌게 (12/14: 좁은 폰에서 「접두사 / ·접미사」로 갈렸다) */}
+          <span className="whitespace-nowrap">{playing ? '▶ 지금 듣는 중' : label}</span> ·{' '}
+          <span className="whitespace-nowrap">
+            {cat.icon} {cat.label}
+          </span>
         </span>
         <span className="truncate text-[15px] leading-6 font-semibold">{ep.title}</span>
         <ProgressLine value={dur ? p.pos / dur : 0} />

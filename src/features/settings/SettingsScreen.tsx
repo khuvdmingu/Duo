@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button'
 import { speaker, type VoiceInfo } from '@/speech/tts'
 import { Input } from '@/components/ui/input'
 import { TopBar } from '@/components/TopBar'
+import { radioState } from '@/features/radio/radioPlayer'
 import { setKV } from '@/db/db'
 import { LEVELS, type Level, type Settings } from '@/data/types'
 import { cn } from '@/lib/utils'
@@ -64,6 +65,8 @@ async function persist(next: Settings) {
   await setKV('settings', next)
   setLab(next)
   applyAudioSettings(next)
+  // 라디오가 트는 중이면 배경음악은 계속 꺼 둔다 (12/14 R3: 설정을 저장하면 다시 켜져 겹쳤다)
+  if (radioState().playing) bgmConfigure({ muted: true })
   void refreshLooks()
   if (remindersSupported()) {
     if (next.reminderOn) await scheduleSlotReminders({ weekendTime: next.reminderTime, due: 0, studiedSlots: new Set() }).catch(() => false)
@@ -71,7 +74,7 @@ async function persist(next: Settings) {
   }
 }
 
-export function SettingsScreen({ onExit, onGuide, start }: { onExit: () => void; onGuide?: () => void; start?: 'lab' }) {
+export function SettingsScreen({ onExit, onGuide, start }: { onExit: () => void; onGuide?: () => void; start?: 'lab' | 'data' }) {
   const [s, setS] = useState<Settings | null>(null)
   // start: 홈 도파민 모드 안내에서 바로 들어올 때 (12/8)
   const [sec, setSec] = useState<Sec | null>(start ?? null)
@@ -87,7 +90,14 @@ export function SettingsScreen({ onExit, onGuide, start }: { onExit: () => void;
     }
   }, [])
 
-  if (!s) return null
+  // 불러오는 동안 윗줄도 없는 빈 화면이었다 (12/14 U12)
+  if (!s)
+    return (
+      <div className="flex min-h-full flex-col">
+        <TopBar title="설정" onBack={onExit} />
+        <p className="px-4 pt-6 text-sm text-muted-foreground">불러오는 중…</p>
+      </div>
+    )
 
   const update = (patch: Partial<Settings>) => {
     const next = { ...s, ...patch }
