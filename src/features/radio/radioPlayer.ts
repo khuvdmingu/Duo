@@ -5,7 +5,7 @@ import { getSettings } from '@/srs/session'
 import { nativeListen, playerPause, playerState } from '@/native/listenPlayer'
 import { audioRemote, categoryOf, loadCatalog, sortEpisodes, thumbAsset, thumbUrl, type Episode } from './episodes'
 import { getRadioPrefs, markDone, mergeNativePos, nearEnd, radioPositions, resumeOf, savePos, setRadioPrefs } from './radioStore'
-import { canDownload, downloadEpisode, localFile } from './radioFiles'
+import { canDownload, downloadEpisode, localFile, touchFile } from './radioFiles'
 
 /*
  * 라디오 재생 엔진 (화면과 따로 산다 — 라디오 화면을 나갔다 와도 같은 소리를 이어서 보여 준다).
@@ -46,10 +46,12 @@ interface NativeState {
   at?: number
   /** state() 만: 앱이 꺼진 사이 서비스가 튼 회차마다의 자리 (위젯 ⏭ 로 넘긴 회차 포함) */
   recent?: { id: string; pos: number; dur: number; ended: boolean; at: number }[]
+  /** 서비스가 음성을 받는 중이면 0~1, 아니면 -1 (위젯으로 안 받은 회차를 틀 때, 12/15) */
+  fetch?: number
 }
 
 interface RadioPlugin {
-  load(o: { id: string; src: string; pos: number; speed: number; title: string; sub: string; art: string; play: boolean }): Promise<void>
+  load(o: { id: string; src: string; pos: number; speed: number; title: string; sub: string; art: string; play: boolean; bytes: number }): Promise<void>
   play(): Promise<void>
   pause(): Promise<void>
   seek(o: { pos: number }): Promise<void>
@@ -210,7 +212,16 @@ function applyNative(s: NativeState) {
     else seekGuard = null
   }
   const wasPlaying = st.playing
-  emit({ pos: s.pos, dur: s.dur || st.dur, playing: s.playing, loading: !!s.buffering, ended: s.ended, error: s.error ? '음성을 불러오지 못했어요. 인터넷 연결을 확인하거나, 와이파이에서 받아 두세요.' : null })
+  emit({
+    pos: s.pos,
+    dur: s.dur || st.dur,
+    playing: s.playing,
+    loading: !!s.buffering,
+    ended: s.ended,
+    error: s.error ? '음성을 불러오지 못했어요. 인터넷 연결을 확인하거나, 와이파이에서 받아 두세요.' : null,
+    // 서비스가 받는 중이면 그 % (앱이 받는 중이면 앱 쪽 % 를 그대로)
+    ...(fetchingId ? {} : { fetch: s.fetch != null && s.fetch >= 0 ? s.fetch : null }),
+  })
   if (s.ended) {
     void markDone(cur.id, s.dur || st.dur).then(tellWidget)
     holdOthers(false)
@@ -280,7 +291,9 @@ async function nativeLoad(ep: Episode, pos: number, play: boolean): Promise<void
   }
   const cat = categoryOf(c, ep.category)
   emit({ local: !!file })
-  await Native.load({ id: ep.id, src: file ? file.path : audioRemote(ep, c.audioBase), pos: wantPos ?? pos, speed: st.speed, title: ep.title, sub: `${cat.icon} ${cat.label} · 발목 잡히지마! 라디오`, art: thumbAsset(ep), play: wantPlay })
+  if (file) void touchFile(ep.id)
+  // 받기에 실패해 인터넷 주소를 넘겨도 서비스가 먼저 받아서 튼다 (bytes 로 다 받았는지 본다)
+  await Native.load({ id: ep.id, src: file ? file.path : audioRemote(ep, c.audioBase), pos: wantPos ?? pos, speed: st.speed, title: ep.title, sub: `${cat.icon} ${cat.label} · 발목 잡히지마! 라디오`, art: thumbAsset(ep), play: wantPlay, bytes: ep.bytes ?? 0 })
 }
 
 /** 회차 열기. at 이 없으면 저장된 자리부터 (다 들은 회차는 처음부터) */
@@ -302,6 +315,7 @@ export async function openEpisode(ep: Episode, o: { at?: number; autoplay?: bool
   const c = await loadCatalog()
   const file = await localFile(ep)
   const src = file ? (nativeRadio() ? file.path : file.url) : audioRemote(ep, c.audioBase)
+  if (file && !nativeRadio()) void touchFile(ep.id)
   emit({ id: ep.id, pos: at, dur: saved?.dur || ep.durationSec, playing: false, loading: true, ended: false, speed: prefs.speed, error: null, local: !!file })
   mediaMeta(ep, categoryOf(c, ep.category).label)
   if (nativeRadio()) {
@@ -445,6 +459,7 @@ export async function tellWidget(): Promise<void> {
         lang: r.ep.lang,
         thumb: thumbAsset(r.ep),
         src: file ? file.path : audioRemote(r.ep, c.audioBase),
+        bytes: r.ep.bytes ?? 0,
         pos: Math.round(r.p.pos),
         dur: Math.round(r.p.dur || r.ep.durationSec),
         speed: (await getRadioPrefs()).speed,

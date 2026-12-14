@@ -145,7 +145,9 @@ public class DuoWidgetRadio extends AppWidgetProvider {
             v.setTextViewText(R.id.w_radio_sub, (playing ? "▶ 듣는 중" : here ? "멈춤" : "이어서 듣기") + (cat.isEmpty() ? "" : " · " + cat));
             v.setTextViewText(R.id.w_radio_title, w.optString("title", "라디오"));
             String left = dur > 0 ? " · " + Math.max(1, Math.round((dur - pos) / 60)) + "분 남음" : "";
-            v.setTextViewText(R.id.w_radio_time, clock(pos) + (dur > 0 ? " / " + clock(dur) : "") + left);
+            // 음성을 받는 중이면 (안 받은 회차를 위젯으로 틀 때) 그 % 를
+            if (here && RadioService.fetchRatio >= 0) v.setTextViewText(R.id.w_radio_time, "음성을 받는 중 " + Math.round(RadioService.fetchRatio * 100) + "%");
+            else v.setTextViewText(R.id.w_radio_time, clock(pos) + (dur > 0 ? " / " + clock(dur) : "") + left);
             v.setViewVisibility(R.id.w_radio_progress, View.VISIBLE);
             v.setProgressBar(R.id.w_radio_progress, 1000, dur > 0 ? (int) Math.min(1000, pos / dur * 1000) : 0, false);
             Bitmap b = artOn ? art(c, w.optString("thumb", "")) : null;
