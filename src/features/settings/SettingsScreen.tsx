@@ -71,7 +71,7 @@ async function persist(next: Settings) {
   }
 }
 
-export function SettingsScreen({ onExit, onGuide, start }: { onExit: () => void; onGuide?: () => void; start?: 'lab' }) {
+export function SettingsScreen({ onExit, onGuide, start }: { onExit: () => void; onGuide?: () => void; start?: 'lab' | 'data' }) {
   const [s, setS] = useState<Settings | null>(null)
   // start: 홈 도파민 모드 안내에서 바로 들어올 때 (12/8)
   const [sec, setSec] = useState<Sec | null>(start ?? null)
