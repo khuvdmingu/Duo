@@ -601,8 +601,8 @@ export interface BulkWatch {
 /** 수준별 한꺼번에 뺀 단어의 확인 결과. 확인이 충분하고 통과율이 낮은 수준만 */
 export async function bulkWatch(): Promise<BulkWatch[]> {
   const by = new Map<Level, BulkWatch>()
-  await db.words.each((w) => {
-    if (!w.screened?.bulk || !w.level) return
+  for (const w of await allWords()) {
+    if (!w.screened?.bulk || !w.level) continue
     const x = by.get(w.level) ?? { level: w.level, checked: 0, ok: 0, left: 0 }
     const c = w.decision?.check
     if (c) {
@@ -610,7 +610,7 @@ export async function bulkWatch(): Promise<BulkWatch[]> {
       if (c.ok) x.ok++
     } else if (w.status === 'known') x.left++
     by.set(w.level, x)
-  })
+  }
   return [...by.values()].filter((x) => x.checked >= WATCH_MIN_CHECKS && x.ok / x.checked < WATCH_PASS && x.left > 0)
 }
 
@@ -631,7 +631,7 @@ export async function reopenBulkLevel(level: Level, reason: 'checks' | 'manual' 
 
 /** 1차 분류가: 거른 수 / 거를 수 있는 전체, 먼저 외울 단어(아직 안 배움) 수 */
 export async function screeningProgress(): Promise<{ done: number; left: number; toLearn: number }> {
-  const all = await db.words.toArray()
+  const all = await allWords()
   const left = all.filter(screenable).length
   const done = all.filter((w) => w.screened).length
   const toLearn = all.filter((w) => w.screened && !w.screened.ok && w.status === 'new').length

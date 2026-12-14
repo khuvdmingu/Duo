@@ -1,4 +1,4 @@
-import { db, getKV } from '@/db/db'
+import { allWords, db, getKV } from '@/db/db'
 import { CARD_KINDS, LEVELS, type PlacementResult } from '@/data/types'
 import { getSettings } from '@/srs/session'
 import { computeGoal, knowState, type KnowKey } from '@/srs/progress'
@@ -32,7 +32,7 @@ export async function buildStudyReport(): Promise<string> {
     getDays(),
     getKV<number>('bestStreak', 0),
     getKV<PlacementResult[]>('placements', []),
-    db.words.toArray(),
+    allWords(),
     db.cards.toArray(),
     db.logs.toArray(),
   ])
