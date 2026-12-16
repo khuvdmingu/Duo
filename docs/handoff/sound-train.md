@@ -49,6 +49,26 @@ r/l · f/p · v/b · th/s · th/d · 이/이이(ɪ/iː) · 애/에(æ/ɛ) · z/d
 - `src/features/sound/` — `soundData.json`(짝·연음 자료), `data.ts`(자료·음성 주소), `ladder.ts`(+`ladder.test.ts`), `store.ts`(KV), `play.ts`, `SoundScreen.tsx`·`PairDrill.tsx`·`ChunkDrill.tsx`·`SoundHomeCard.tsx`
 - 건드린 공용 파일: `App.tsx`(화면 `sound`), `features/home/Home.tsx`(입구 한 줄·Screen 타입), `features/radio/RadioScreen.tsx`(「이 소리 연습하기」), `speech/tts.ts`(음량 읽기 한 줄)
 
+## 한 것 (12/13~12/16, feat/sound-train)
+
+- 소리 짝 14가지(157쌍, 단어 289개) · 연음 6갈래 36덩어리 자료, 단계 사다리·진단 계산(+시험 8개), 화면 넷(첫 화면·짝 고르기·진단 결과·연음 덩어리)과 끝 화면 둘
+- 음성 1,950개 8.7MB: 목소리 여섯(af_heart·am_michael·af_bella·am_fenrir·bf_emma·bm_george) × 짝 단어, 미국 목소리 둘 × 연음(문장 자연·덩어리 자연·또박또박). 연음 36개 모두 발음 기호를 고쳐 넣었다(`soundData.json` 의 `ph`: 텔림·디쥬·워너·라러브 등). 새로 받은 모델·목소리 없음
+- 홈 입구(라디오 입구 아래), 라디오 발음 회차 「이 소리 연습하기」(재생 단추 위 오른쪽, 누르면 라디오는 멈추고, 귀 훈련에서 나오면 그 회차 플레이어로 돌아감)
+- 12/15 까지의 main 을 받아 합침(App·라디오 겹침 풀기). 시험 397개 통과, `tsc -b` 깨끗, 배포용 빌드 확인
+- 화면 사진: 세션 메모 폴더 `sound-screens/`
+
+## 통합 때 할 일
+
+- `feat/sound-train` 을 main 에 합치기. 겹칠 수 있는 곳: `App.tsx`(화면 `sound`·`soundStart`), `Home.tsx`(Screen 타입·입구 한 줄), `RadioScreen.tsx`(`onSoundTrain`·단추), `tts.ts`(`speechVolume` 한 줄)
+- `public/sound/` 8.7MB 는 APK 에도 그대로 들어간다(`duo-no-audio` 는 `audio/` 아래만 뺌). Pages 용량에도 8.7MB 더해짐
+- 폰에서 확인할 것: 소리가 바로 나오는지(첫 문제 0.3초 뒤 자동 재생), 짝 단추 두 개가 엄지에 닿는지, 연음 조각 줄바꿈, 라디오 → 귀 훈련 → 뒤로 = 그 회차로 돌아오기
+- changelog·APK 는 통합 세션 몫
+
+## 남은 것
+
+- 연음 음성은 귀로 다 들어 보지 못했다(발음 기호로만 확인). 어색한 덩어리가 있으면 `ph` 를 고치고 그 파일만 지운 뒤 `gen-sound.mjs` 다시
+- 「들리는 단어량」은 철자로 대강 센다(모음 짝은 안 셈)
+
 ## 다음 단계 (이번엔 안 함)
 
 - **3단계 따라 말하기**: 짝 단어·연음 문장을 듣고 녹음 → 내 소리와 번갈아 듣기(점수 없이). 마이크 권한·저장 공간이 필요해 따로.
