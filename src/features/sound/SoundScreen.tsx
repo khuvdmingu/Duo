@@ -3,7 +3,6 @@ import { Check, ChevronRight } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { TopBar } from '@/components/TopBar'
 import { Emoji } from '@/components/Emoji'
-import { useBackGuard } from '@/components/LeaveSheet'
 import { cn } from '@/lib/utils'
 import { CHUNKS, CONTRASTS, PATTERNS, VOICES, contrastName, contrastOf, type Chunk, type SoundStart } from './data'
 import { LEVEL_NAME, accuracy, applyDiagnosis, buildDiagnosis, buildTrials, cstate, planSession, tally, weakness, type Change, type SoundState, type Trial } from './ladder'
@@ -135,7 +134,6 @@ function Hub({
   onContrast: (key: string) => void
   onChunks: (pattern?: string) => void
 }) {
-  useBackGuard(onExit)
   const counts = useMemo(() => myWordCounts(lemmas), [lemmas])
   const diag = !!s.diagAt
   const order = diag ? [...CONTRASTS].sort((a, b) => weakness(cstate(s, b.key)) - weakness(cstate(s, a.key))) : CONTRASTS
@@ -244,7 +242,6 @@ function Bar({ v }: { v: number }) {
 }
 
 function DiagResult({ res, onPractice, onHub }: { res: Record<string, { ok: number; n: number }>; onPractice: () => void; onHub: () => void }) {
-  useBackGuard(onHub)
   const rows = Object.entries(res)
     .map(([k, r]) => ({ c: contrastOf(k)!, ...r }))
     .filter((r) => r.c)
@@ -283,7 +280,6 @@ function DiagResult({ res, onPractice, onHub }: { res: Record<string, { ok: numb
 }
 
 function PairsDone({ trials, answers, changes, s, onAgain, onHub }: { trials: Trial[]; answers: boolean[]; changes: { key: string; change: Change }[]; s: SoundState; onAgain: () => void; onHub: () => void }) {
-  useBackGuard(onHub)
   const ok = answers.filter(Boolean).length
   const keys = [...new Set(trials.slice(0, answers.length).map((t) => t.contrast))]
   return (
@@ -327,7 +323,6 @@ function PairsDone({ trials, answers, changes, s, onAgain, onHub }: { trials: Tr
 }
 
 function ChunksDone({ items, answers, onAgain, onHub }: { items: Chunk[]; answers: boolean[]; onAgain: () => void; onHub: () => void }) {
-  useBackGuard(onHub)
   return (
     <div className="flex min-h-full flex-col">
       <TopBar title="연음 덩어리" onBack={onHub} />

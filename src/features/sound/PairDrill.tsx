@@ -36,6 +36,19 @@ export function PairDrill({
   const [news, setNews] = useState<string | null>(null)
   const [ask, setAsk] = useState(false)
   const stRef = useRef(state)
+  // 새 단추가 뜬 뒤 0.3초 안의 누름은 무시 (두 번 빠르게 누르면 둘째가 다음 문제·「다음」에 들어가던 것, 12/14 S1)
+  const shownAt = useRef(0)
+  const fresh = () => Date.now() - shownAt.current < 300
+  // 틀린 뒤 두 소리 이어 틀기: 다음 문제로 넘어가면 멈춘다
+  const seq = useRef(0)
+  // 화면을 나가면 소리·이어 틀기 모두 멈춤
+  useEffect(
+    () => () => {
+      seq.current++
+      stopSound()
+    },
+    [],
+  )
   stRef.current = state
   const t = trials[i]
   const c = t ? contrastOf(t.contrast) : undefined
@@ -44,12 +57,12 @@ export function PairDrill({
 
   // 문제가 바뀌면 바로 들려준다
   useEffect(() => {
+    shownAt.current = Date.now()
     if (!t) return
     const id = setTimeout(() => play(), 280)
     return () => clearTimeout(id)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [i])
-  useEffect(() => () => stopSound(), [])
 
   const finish = (ans: boolean[], ch = changes) => {
     stopSound()
@@ -62,7 +75,8 @@ export function PairDrill({
   const ok = picked !== null && picked === t.target
 
   const choose = (k: 0 | 1) => {
-    if (picked !== null) return
+    if (picked !== null || fresh()) return
+    shownAt.current = Date.now()
     setPicked(k)
     const right = k === t.target
     const ans = [...answers, right]
@@ -80,20 +94,25 @@ export function PairDrill({
     }
     if (right) {
       sfx.correct()
-      setTimeout(() => next(ans, ch), 700)
+      setTimeout(() => next(ans, ch, true), 700)
     } else {
       sfx.wrong()
       // 틀리면 두 소리를 같은 목소리로 번갈아: 고른 쪽 → 들린 쪽
+      const my = ++seq.current
       void (async () => {
         await wait(450)
+        if (seq.current !== my) return
         await playSound(t.voice, 'p', t.pair[k], t.rate)
         await wait(350)
+        if (seq.current !== my) return
         await playSound(t.voice, 'p', t.pair[t.target], t.rate)
       })()
     }
   }
 
-  const next = (ans = answers, ch = changes) => {
+  const next = (ans = answers, ch = changes, auto = false) => {
+    if (!auto && fresh()) return
+    seq.current++
     stopSound()
     setPicked(null)
     setNews(null)

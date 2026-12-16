@@ -1,4 +1,4 @@
-import { db, getKV, setKV } from '@/db/db'
+import { allWords, getKV, setKV } from '@/db/db'
 import { bgmDuck } from '@/lib/bgm'
 import { playNatural, stopNatural } from '@/speech/natural'
 import { speaker, speechVolume } from '@/speech/tts'
@@ -39,7 +39,7 @@ export const wait = (ms: number) => new Promise((r) => setTimeout(r, ms))
 
 /** 내 단어(배우는 중·알아요) 철자 목록 */
 export async function myLemmas(): Promise<string[]> {
-  const ws = await db.words.where('status').anyOf('learning', 'known').toArray()
+  const ws = (await allWords()).filter((w) => w.status === 'learning' || w.status === 'known')
   return [...new Set(ws.map((w) => w.lemma.toLowerCase()))]
 }
 

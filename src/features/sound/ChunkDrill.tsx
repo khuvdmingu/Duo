@@ -1,8 +1,7 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Snail, Volume2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { TopBar } from '@/components/TopBar'
-import { useBackGuard } from '@/components/LeaveSheet'
 import { cn } from '@/lib/utils'
 import { sfx } from '@/lib/sfx'
 import { CHUNK_VOICES, patternOf, type Chunk } from './data'
@@ -55,8 +54,18 @@ export function ChunkDrill({
     return () => clearTimeout(id)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [i])
-  useEffect(() => () => stopSound(), [])
-  useBackGuard(() => (answers.length && i < items.length ? onDone(answers) : onExit()))
+  // 새 단추가 뜬 뒤 0.3초 안의 누름은 무시 (마지막 조각을 두 번 누르면 「다음」으로 넘어가던 것, 12/14 S1)
+  const shownAt = useRef(0)
+  // 맞힌 뒤 이어 틀기: 다음으로 넘어가면 멈춘다
+  const seq = useRef(0)
+  // 화면을 나가면 소리·이어 틀기 모두 멈춤
+  useEffect(
+    () => () => {
+      seq.current++
+      stopSound()
+    },
+    [],
+  )
 
   if (!c) return null
   const at = c.sentence.toLowerCase().indexOf(c.chunk.toLowerCase())
@@ -65,27 +74,34 @@ export function ChunkDrill({
   const shown = c.sentence.slice(at, at + c.chunk.length)
 
   const tap = (k: number) => {
-    if (done !== null || fill.includes(k)) return
+    if (done !== null || fill.includes(k) || Date.now() - shownAt.current < 300) return
     const f = [...fill, k]
     setFill(f)
     if (f.length < target.length) return
     const right = f.every((t, j) => tiles[t] === target[j])
     setDone(right)
+    shownAt.current = Date.now()
     setAnswers((a) => [...a, right])
     const prev = state.chunks[c.id] ?? { n: 0, ok: 0, last: 0 }
     onState({ ...state, chunks: { ...state.chunks, [c.id]: { n: prev.n + 1, ok: prev.ok + (right ? 1 : 0), last: Date.now() } } })
     if (right) sfx.correct()
     else sfx.wrong()
     // 이어진 소리 → 또박또박 차례로 견주어 듣기
+    const my = ++seq.current
     void (async () => {
       await wait(500)
+      if (seq.current !== my) return
       await playSound(voice, 'c', c.chunk)
       await wait(400)
+      if (seq.current !== my) return
       await playSound(voice, 's', c.chunk)
     })()
   }
 
   const next = () => {
+    if (Date.now() - shownAt.current < 300) return
+    shownAt.current = Date.now()
+    seq.current++
     stopSound()
     setFill([])
     setDone(null)
