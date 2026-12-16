@@ -53,10 +53,11 @@ import { READINGS, type Reading } from '@/data/readings'
 import { freshState, type ComposeState } from '@/features/compose/skill'
 import { composeMinutes } from '@/features/compose/round'
 import { DAILY_ROUNDS as COMPOSE_DAILY } from '@/features/compose/tuning'
+import { SoundHomeCard } from '@/features/sound/SoundHomeCard'
 import { RadioHomeCard } from '@/features/radio/RadioHomeCard'
 import { radioState } from '@/features/radio/radioPlayer'
 
-export type Screen = 'home' | 'study' | 'placement' | 'screening' | 'add' | 'settings' | 'stats' | 'words' | 'decisions' | 'rank' | 'listen' | 'reading' | 'guide' | 'confuse' | 'confuse-meaning' | 'translate' | 'dex' | 'lab' | 'mistakes' | 'mistakes-today' | 'compose' | 'radio'
+export type Screen = 'home' | 'study' | 'placement' | 'screening' | 'add' | 'settings' | 'stats' | 'words' | 'decisions' | 'rank' | 'listen' | 'reading' | 'guide' | 'confuse' | 'confuse-meaning' | 'translate' | 'dex' | 'lab' | 'mistakes' | 'mistakes-today' | 'compose' | 'radio' | 'sound'
 
 interface HomeData {
   s: Settings
@@ -586,6 +587,8 @@ export function Home({ go, onStudy, onQuick }: { go: (s: Screen) => void; onStud
 
         {/* 라디오 입구 (회차 목록으로) */}
         <RadioHomeCard variant="entry" onOpen={() => go('radio')} />
+        {/* 귀 훈련 (12/13): 소리 짝·연음. 라디오로 이해하고 여기서 구별을 익힌다 */}
+        <SoundHomeCard onOpen={() => go('sound')} />
 
         {/* 재미있는 지문: 한 줄 미끼로 끌어들인다 */}
         <button onClick={() => go('reading')} className="flex items-center gap-3 rounded-lg border bg-card px-4 py-4 text-left active:scale-[0.99]">

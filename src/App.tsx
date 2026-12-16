@@ -22,6 +22,8 @@ import { ComposeScreen } from '@/features/compose/ComposeScreen'
 import { DexScreen } from '@/fun/DexScreen'
 import { RadioScreen } from '@/features/radio/RadioScreen'
 import { setRadioStart } from '@/features/radio/radioStore'
+import { SoundScreen } from '@/features/sound/SoundScreen'
+import type { SoundStart } from '@/features/sound/data'
 import { getSettings } from '@/srs/session'
 import { applyAudioSettings } from '@/lib/audioSettings'
 import { bgmInit, setBgmResumeGate } from '@/lib/bgm'
@@ -48,6 +50,8 @@ export default function App() {
   const [listenAuto, setListenAuto] = useState(false)
   // 라디오 위젯으로 다시 열면 라디오 화면을 새로 그려 그 회차로 (이미 라디오 화면이어도)
   const [radioKey, setRadioKey] = useState(0)
+  // 귀 훈련: 라디오 발음 회차 「이 소리 연습하기」면 그 짝·연음으로 바로 (12/13)
+  const [soundStart, setSoundStart] = useState<SoundStart | undefined>()
   // 「뒤로」가 들어온 자리로 가게 (12/14 U1): 통계 → 등급 → 뒤로 = 통계, 설정 기록·정보 → 가이드 → 뒤로 = 그 갈래
   const [rankFrom, setRankFrom] = useState<'stats' | null>(null)
   const [settingsStart, setSettingsStart] = useState<'data' | undefined>()
@@ -173,7 +177,32 @@ export default function App() {
         />
       )
     case 'radio':
-      return <RadioScreen key={radioKey} onExit={home} />
+      return (
+        <RadioScreen
+          key={radioKey}
+          onExit={home}
+          onSoundTrain={(st) => {
+            setSoundStart(st)
+            setScreen('sound')
+          }}
+        />
+      )
+    case 'sound':
+      return (
+        <SoundScreen
+          start={soundStart}
+          onExit={() => {
+            // 라디오에서 왔으면 라디오로 돌아간다 (그 회차 플레이어는 radioStore 가 기억)
+            const back = soundStart?.from
+            setSoundStart(undefined)
+            if (back) {
+              setRadioStart(back, false)
+              setRadioKey((k) => k + 1)
+              setScreen('radio')
+            } else home()
+          }}
+        />
+      )
     case 'dex':
       // 실험실 「단어 카드 도감」: 바랜 카드 닦기 = 복습 n장
       return (

@@ -1,0 +1,1465 @@
+{
+  "version": 1,
+  "voices": [
+    {
+      "id": "af_heart",
+      "label": "미국 여자",
+      "base": true
+    },
+    {
+      "id": "am_michael",
+      "label": "미국 남자",
+      "base": true
+    },
+    {
+      "id": "af_bella",
+      "label": "미국 여자 2"
+    },
+    {
+      "id": "am_fenrir",
+      "label": "미국 남자 2"
+    },
+    {
+      "id": "bf_emma",
+      "label": "영국 여자"
+    },
+    {
+      "id": "bm_george",
+      "label": "영국 남자"
+    }
+  ],
+  "chunkVoices": [
+    "af_heart",
+    "am_michael"
+  ],
+  "contrasts": [
+    {
+      "key": "rl",
+      "a": "r",
+      "b": "l",
+      "tip": "혀끝이 어디에도 안 닿으면 r, 윗잇몸에 닿으면 l",
+      "pairs": [
+        [
+          "right",
+          "light"
+        ],
+        [
+          "road",
+          "load"
+        ],
+        [
+          "rice",
+          "lice"
+        ],
+        [
+          "pray",
+          "play"
+        ],
+        [
+          "grass",
+          "glass"
+        ],
+        [
+          "correct",
+          "collect"
+        ],
+        [
+          "arrive",
+          "alive"
+        ],
+        [
+          "fry",
+          "fly"
+        ],
+        [
+          "wrong",
+          "long"
+        ],
+        [
+          "crowd",
+          "cloud"
+        ],
+        [
+          "rock",
+          "lock"
+        ],
+        [
+          "rate",
+          "late"
+        ],
+        [
+          "red",
+          "led"
+        ],
+        [
+          "grow",
+          "glow"
+        ]
+      ]
+    },
+    {
+      "key": "fp",
+      "a": "f",
+      "b": "p",
+      "tip": "f 는 윗니를 아랫입술에 대고 바람, p 는 두 입술을 붙였다 터뜨려요",
+      "pairs": [
+        [
+          "fan",
+          "pan"
+        ],
+        [
+          "fine",
+          "pine"
+        ],
+        [
+          "fast",
+          "past"
+        ],
+        [
+          "fool",
+          "pool"
+        ],
+        [
+          "coffee",
+          "copy"
+        ],
+        [
+          "fork",
+          "pork"
+        ],
+        [
+          "fair",
+          "pair"
+        ],
+        [
+          "feel",
+          "peel"
+        ],
+        [
+          "fill",
+          "pill"
+        ],
+        [
+          "face",
+          "pace"
+        ],
+        [
+          "leaf",
+          "leap"
+        ],
+        [
+          "wife",
+          "wipe"
+        ],
+        [
+          "cuff",
+          "cup"
+        ]
+      ]
+    },
+    {
+      "key": "vb",
+      "a": "v",
+      "b": "b",
+      "tip": "v 는 윗니가 아랫입술에 닿아 떨리고, b 는 두 입술이 붙어요",
+      "pairs": [
+        [
+          "vote",
+          "boat"
+        ],
+        [
+          "very",
+          "berry"
+        ],
+        [
+          "vest",
+          "best"
+        ],
+        [
+          "van",
+          "ban"
+        ],
+        [
+          "curve",
+          "curb"
+        ],
+        [
+          "vet",
+          "bet"
+        ],
+        [
+          "vat",
+          "bat"
+        ],
+        [
+          "marvel",
+          "marble"
+        ],
+        [
+          "vowel",
+          "bowel"
+        ],
+        [
+          "vent",
+          "bent"
+        ]
+      ]
+    },
+    {
+      "key": "ths",
+      "a": "th",
+      "b": "s",
+      "tip": "th 는 혀끝을 이 사이에 살짝 내밀어요. s 는 혀가 이 뒤에 숨어요",
+      "pairs": [
+        [
+          "think",
+          "sink"
+        ],
+        [
+          "thick",
+          "sick"
+        ],
+        [
+          "thing",
+          "sing"
+        ],
+        [
+          "path",
+          "pass"
+        ],
+        [
+          "mouth",
+          "mouse"
+        ],
+        [
+          "thank",
+          "sank"
+        ],
+        [
+          "thumb",
+          "sum"
+        ],
+        [
+          "faith",
+          "face"
+        ],
+        [
+          "theme",
+          "seem"
+        ],
+        [
+          "thin",
+          "sin"
+        ],
+        [
+          "math",
+          "mass"
+        ],
+        [
+          "truth",
+          "truce"
+        ]
+      ]
+    },
+    {
+      "key": "thd",
+      "a": "th",
+      "b": "d",
+      "tip": "울리는 th 는 혀를 이 사이에 두고 길게, d 는 윗잇몸을 짧게 쳐요",
+      "pairs": [
+        [
+          "they",
+          "day"
+        ],
+        [
+          "then",
+          "den"
+        ],
+        [
+          "though",
+          "dough"
+        ],
+        [
+          "there",
+          "dare"
+        ],
+        [
+          "those",
+          "doze"
+        ],
+        [
+          "breathe",
+          "breed"
+        ],
+        [
+          "worthy",
+          "wordy"
+        ],
+        [
+          "other",
+          "udder"
+        ],
+        [
+          "lather",
+          "ladder"
+        ],
+        [
+          "thy",
+          "die"
+        ]
+      ]
+    },
+    {
+      "key": "iI",
+      "a": "이 (짧게)",
+      "b": "이이 (길게)",
+      "tip": "짧은 i 는 힘을 빼서 「이」와 「에」 사이, 긴 ee 는 입꼬리를 당겨 길게",
+      "pairs": [
+        [
+          "ship",
+          "sheep"
+        ],
+        [
+          "sit",
+          "seat"
+        ],
+        [
+          "fill",
+          "feel"
+        ],
+        [
+          "hit",
+          "heat"
+        ],
+        [
+          "bit",
+          "beat"
+        ],
+        [
+          "chip",
+          "cheap"
+        ],
+        [
+          "slip",
+          "sleep"
+        ],
+        [
+          "fit",
+          "feet"
+        ],
+        [
+          "still",
+          "steal"
+        ],
+        [
+          "rich",
+          "reach"
+        ],
+        [
+          "it",
+          "eat"
+        ],
+        [
+          "mill",
+          "meal"
+        ],
+        [
+          "list",
+          "least"
+        ],
+        [
+          "lip",
+          "leap"
+        ]
+      ]
+    },
+    {
+      "key": "ae",
+      "a": "애 (æ)",
+      "b": "에 (e)",
+      "tip": "æ 는 턱을 크게 내려 「애」, e 는 덜 벌려 「에」",
+      "pairs": [
+        [
+          "bad",
+          "bed"
+        ],
+        [
+          "man",
+          "men"
+        ],
+        [
+          "sad",
+          "said"
+        ],
+        [
+          "had",
+          "head"
+        ],
+        [
+          "bag",
+          "beg"
+        ],
+        [
+          "pan",
+          "pen"
+        ],
+        [
+          "gas",
+          "guess"
+        ],
+        [
+          "sat",
+          "set"
+        ],
+        [
+          "band",
+          "bend"
+        ],
+        [
+          "dad",
+          "dead"
+        ],
+        [
+          "flash",
+          "flesh"
+        ],
+        [
+          "tan",
+          "ten"
+        ]
+      ]
+    },
+    {
+      "key": "zj",
+      "a": "z",
+      "b": "j (dʒ)",
+      "tip": "z 는 벌이 붕 우는 소리로 길게, j 는 「쥐」처럼 혀가 붙었다 떨어져요",
+      "pairs": [
+        [
+          "raise",
+          "rage"
+        ],
+        [
+          "gaze",
+          "gauge"
+        ],
+        [
+          "pays",
+          "page"
+        ],
+        [
+          "ways",
+          "wage"
+        ],
+        [
+          "stays",
+          "stage"
+        ],
+        [
+          "sees",
+          "siege"
+        ],
+        [
+          "buzz",
+          "budge"
+        ],
+        [
+          "zest",
+          "jest"
+        ]
+      ]
+    },
+    {
+      "key": "ssh",
+      "a": "s",
+      "b": "sh",
+      "tip": "s 는 혀끝 바람, sh 는 입술을 내밀고 「쉬」",
+      "pairs": [
+        [
+          "see",
+          "she"
+        ],
+        [
+          "sip",
+          "ship"
+        ],
+        [
+          "seat",
+          "sheet"
+        ],
+        [
+          "sell",
+          "shell"
+        ],
+        [
+          "sort",
+          "short"
+        ],
+        [
+          "sign",
+          "shine"
+        ],
+        [
+          "so",
+          "show"
+        ],
+        [
+          "sock",
+          "shock"
+        ],
+        [
+          "save",
+          "shave"
+        ],
+        [
+          "mass",
+          "mash"
+        ],
+        [
+          "class",
+          "clash"
+        ],
+        [
+          "lease",
+          "leash"
+        ],
+        [
+          "suit",
+          "shoot"
+        ]
+      ]
+    },
+    {
+      "key": "oO",
+      "a": "오 (ɔ)",
+      "b": "오우 (oʊ)",
+      "tip": "ɔ 는 입을 둥글게 벌린 채 그대로, oʊ 는 「오」에서 「우」로 입이 오므라져요",
+      "pairs": [
+        [
+          "law",
+          "low"
+        ],
+        [
+          "caught",
+          "coat"
+        ],
+        [
+          "bought",
+          "boat"
+        ],
+        [
+          "walk",
+          "woke"
+        ],
+        [
+          "called",
+          "cold"
+        ],
+        [
+          "hall",
+          "hole"
+        ],
+        [
+          "saw",
+          "so"
+        ],
+        [
+          "ball",
+          "bowl"
+        ],
+        [
+          "cost",
+          "coast"
+        ]
+      ]
+    },
+    {
+      "key": "uA",
+      "a": "어 (ʌ)",
+      "b": "아 (ɑ)",
+      "tip": "ʌ 는 힘 뺀 짧은 「어」, ɑ 는 턱을 내린 「아」",
+      "pairs": [
+        [
+          "cut",
+          "cot"
+        ],
+        [
+          "luck",
+          "lock"
+        ],
+        [
+          "duck",
+          "dock"
+        ],
+        [
+          "hut",
+          "hot"
+        ],
+        [
+          "nut",
+          "not"
+        ],
+        [
+          "cup",
+          "cop"
+        ],
+        [
+          "bus",
+          "boss"
+        ],
+        [
+          "done",
+          "don"
+        ],
+        [
+          "shut",
+          "shot"
+        ],
+        [
+          "rub",
+          "rob"
+        ]
+      ]
+    },
+    {
+      "key": "uU",
+      "a": "우 (짧게)",
+      "b": "우우 (길게)",
+      "tip": "짧은 oo 는 힘 빼고 짧게(look), 긴 oo 는 입술을 모아 길게(Luke)",
+      "pairs": [
+        [
+          "pull",
+          "pool"
+        ],
+        [
+          "full",
+          "fool"
+        ],
+        [
+          "look",
+          "Luke"
+        ],
+        [
+          "could",
+          "cooed"
+        ],
+        [
+          "should",
+          "shoed"
+        ],
+        [
+          "hood",
+          "who'd"
+        ],
+        [
+          "stood",
+          "stewed"
+        ],
+        [
+          "soot",
+          "suit"
+        ]
+      ]
+    },
+    {
+      "key": "fin",
+      "a": "끝 t·k·p·s",
+      "b": "끝 d·g·b·z",
+      "tip": "끝이 울리는 소리(d·g·b·z)면 앞 모음이 조금 길어져요",
+      "pairs": [
+        [
+          "bat",
+          "bad"
+        ],
+        [
+          "back",
+          "bag"
+        ],
+        [
+          "cap",
+          "cab"
+        ],
+        [
+          "rope",
+          "robe"
+        ],
+        [
+          "seat",
+          "seed"
+        ],
+        [
+          "write",
+          "ride"
+        ],
+        [
+          "safe",
+          "save"
+        ],
+        [
+          "price",
+          "prize"
+        ],
+        [
+          "ice",
+          "eyes"
+        ],
+        [
+          "lock",
+          "log"
+        ],
+        [
+          "pick",
+          "pig"
+        ],
+        [
+          "coat",
+          "code"
+        ]
+      ]
+    },
+    {
+      "key": "ed",
+      "a": "지금 (-)",
+      "b": "지난 (-ed)",
+      "tip": "-ed 는 t·d 소리로 아주 짧게 붙어요. 받아쓰기에서 자주 빠뜨려요",
+      "pairs": [
+        [
+          "play",
+          "played"
+        ],
+        [
+          "call",
+          "called"
+        ],
+        [
+          "walk",
+          "walked"
+        ],
+        [
+          "ask",
+          "asked"
+        ],
+        [
+          "cook",
+          "cooked"
+        ],
+        [
+          "watch",
+          "watched"
+        ],
+        [
+          "miss",
+          "missed"
+        ],
+        [
+          "help",
+          "helped"
+        ],
+        [
+          "use",
+          "used"
+        ],
+        [
+          "change",
+          "changed"
+        ],
+        [
+          "love",
+          "loved"
+        ],
+        [
+          "open",
+          "opened"
+        ]
+      ]
+    }
+  ],
+  "patterns": [
+    {
+      "key": "link",
+      "label": "자음 + 모음 이어 붙기",
+      "tip": "앞 단어 끝 자음이 뒤 단어 모음에 붙어 한 단어처럼 들려요"
+    },
+    {
+      "key": "same",
+      "label": "같은 자음은 한 번만",
+      "tip": "끝 자음과 다음 첫 자음이 같거나 비슷하면 한 번만 소리 내요"
+    },
+    {
+      "key": "flap",
+      "label": "미국식 T (ㄹ처럼)",
+      "tip": "모음 사이 t 는 혀가 한 번 튕겨 「ㄹ」처럼 들려요"
+    },
+    {
+      "key": "h",
+      "label": "사라지는 h",
+      "tip": "him·her·he 의 h 는 문장 속에서 거의 안 들려요"
+    },
+    {
+      "key": "y",
+      "label": "d·t + you 섞이기",
+      "tip": "did you → 디쥬, got you → 가츄처럼 섞여요"
+    },
+    {
+      "key": "fn",
+      "label": "기능어 줄이기",
+      "tip": "want to·going to·and 같은 말은 짧게 뭉개져요. 받아쓸 땐 원래 단어로"
+    }
+  ],
+  "chunks": [
+    {
+      "id": "pick-it-up",
+      "p": "link",
+      "chunk": "pick it up",
+      "sentence": "Can you pick it up for me?",
+      "sounds": "피키럽",
+      "decoys": [
+        "picked",
+        "a"
+      ],
+      "ph": [
+        [
+          "pˈɪk ɪɾ ˈʌp",
+          "pˈɪkɪɾˈʌp"
+        ]
+      ]
+    },
+    {
+      "id": "turn-it-off",
+      "p": "link",
+      "chunk": "turn it off",
+      "sentence": "Please turn it off before you leave.",
+      "sounds": "터니로프",
+      "decoys": [
+        "turned",
+        "of"
+      ],
+      "ph": [
+        [
+          "tˈɜːn ɪɾ ˈɔf",
+          "tˈɜːnɪɾˈɔf"
+        ]
+      ]
+    },
+    {
+      "id": "check-it-out",
+      "p": "link",
+      "chunk": "check it out",
+      "sentence": "You should check it out later.",
+      "sounds": "체키라웃",
+      "decoys": [
+        "checked",
+        "at"
+      ],
+      "ph": [
+        [
+          "tʃˈɛk ɪɾ ˈaʊt",
+          "tʃˈɛkɪɾˈaʊt"
+        ]
+      ]
+    },
+    {
+      "id": "come-on-in",
+      "p": "link",
+      "chunk": "come on in",
+      "sentence": "The door is open, so come on in.",
+      "sounds": "커머닌",
+      "decoys": [
+        "comma",
+        "an"
+      ],
+      "ph": [
+        [
+          "kˈʌm ˌɔn ˈɪn",
+          "kˈʌmɔnˈɪn"
+        ]
+      ]
+    },
+    {
+      "id": "an-hour",
+      "p": "link",
+      "chunk": "an hour",
+      "sentence": "I will be back in an hour.",
+      "sounds": "어나워",
+      "decoys": [
+        "a",
+        "our"
+      ],
+      "ph": [
+        [
+          "ɐn ˈaʊɚ",
+          "ɐnˈaʊɚ"
+        ]
+      ]
+    },
+    {
+      "id": "think-about-it",
+      "p": "link",
+      "chunk": "think about it",
+      "sentence": "Let me think about it.",
+      "sounds": "띵커바우릿",
+      "decoys": [
+        "thinking",
+        "a"
+      ],
+      "ph": [
+        [
+          "θˈɪŋk ɐbˈaʊt ɪt",
+          "θˈɪŋkɐbˈaʊɾɪt"
+        ]
+      ]
+    },
+    {
+      "id": "bad-dog",
+      "p": "same",
+      "chunk": "bad dog",
+      "sentence": "He is not a bad dog.",
+      "sounds": "배독",
+      "decoys": [
+        "bed",
+        "dogs"
+      ],
+      "ph": [
+        [
+          "bˈæd dˈɑːɡ",
+          "bˈæddˈɑːɡ"
+        ]
+      ]
+    },
+    {
+      "id": "next-time",
+      "p": "same",
+      "chunk": "next time",
+      "sentence": "Maybe next time, okay?",
+      "sounds": "넥스타임",
+      "decoys": [
+        "text",
+        "times"
+      ],
+      "ph": [
+        [
+          "nˈɛkst tˈaɪm",
+          "nˈɛkstˈaɪm"
+        ]
+      ]
+    },
+    {
+      "id": "last-time",
+      "p": "same",
+      "chunk": "last time",
+      "sentence": "That was the last time I saw her.",
+      "sounds": "래스타임",
+      "decoys": [
+        "lost",
+        "times"
+      ],
+      "ph": [
+        [
+          "lˈæst tˈaɪm",
+          "lˈæstˈaɪm"
+        ]
+      ]
+    },
+    {
+      "id": "big-game",
+      "p": "same",
+      "chunk": "big game",
+      "sentence": "Are you watching the big game tonight?",
+      "sounds": "비게임",
+      "decoys": [
+        "bag",
+        "games"
+      ],
+      "ph": [
+        [
+          "bˈɪɡ ɡˈeɪm",
+          "bˈɪɡˈeɪm"
+        ]
+      ]
+    },
+    {
+      "id": "some-more",
+      "p": "same",
+      "chunk": "some more",
+      "sentence": "Do you want some more coffee?",
+      "sounds": "써모어",
+      "decoys": [
+        "summer",
+        "any"
+      ],
+      "ph": [
+        [
+          "sˌʌm mˈoːɹ",
+          "sˌʌmˈoːɹ"
+        ]
+      ]
+    },
+    {
+      "id": "black-coffee",
+      "p": "same",
+      "chunk": "black coffee",
+      "sentence": "I will have a black coffee, please.",
+      "sounds": "블래커피",
+      "decoys": [
+        "back",
+        "copy"
+      ],
+      "ph": [
+        [
+          "blˈæk kˈɔfi",
+          "blˈækˈɔfi"
+        ]
+      ]
+    },
+    {
+      "id": "a-lot-of",
+      "p": "flap",
+      "chunk": "a lot of",
+      "sentence": "I have a lot of work today.",
+      "sounds": "얼라러브",
+      "decoys": [
+        "lots",
+        "off"
+      ],
+      "ph": [
+        [
+          "lˈɑːt ʌv",
+          "lˈɑːɾəv"
+        ]
+      ]
+    },
+    {
+      "id": "get-out-of",
+      "p": "flap",
+      "chunk": "get out of",
+      "sentence": "Get out of the car, please.",
+      "sounds": "게라우러브",
+      "decoys": [
+        "got",
+        "off"
+      ],
+      "ph": [
+        [
+          "ɡɛt ˌaʊ",
+          "ɡɛɾˌaʊ"
+        ],
+        [
+          "ɡˈɛt ˌaʊ",
+          "ɡˈɛɾˌaʊ"
+        ]
+      ]
+    },
+    {
+      "id": "what-about",
+      "p": "flap",
+      "chunk": "what about",
+      "sentence": "What about tomorrow?",
+      "sounds": "와러바웃",
+      "decoys": [
+        "water",
+        "a"
+      ],
+      "ph": [
+        [
+          "wˌʌt ɐb",
+          "wˌʌɾɐb"
+        ]
+      ]
+    },
+    {
+      "id": "got-it",
+      "p": "flap",
+      "chunk": "got it",
+      "sentence": "Okay, I got it.",
+      "sounds": "가릿",
+      "decoys": [
+        "god",
+        "get"
+      ],
+      "ph": [
+        [
+          "ɡˈɑːt ɪt",
+          "ɡˈɑːɾɪt"
+        ]
+      ]
+    },
+    {
+      "id": "put-it-on",
+      "p": "flap",
+      "chunk": "put it on",
+      "sentence": "It is cold, so put it on.",
+      "sounds": "푸리론",
+      "decoys": [
+        "pull",
+        "in"
+      ],
+      "ph": [
+        [
+          "pˌʊt ɪɾ ˈɔn",
+          "pˌʊɾɪɾˈɔn"
+        ]
+      ]
+    },
+    {
+      "id": "let-it-go",
+      "p": "flap",
+      "chunk": "let it go",
+      "sentence": "Just let it go.",
+      "sounds": "레리고",
+      "decoys": [
+        "lead",
+        "goes"
+      ],
+      "ph": [
+        [
+          "lˈɛt ɪt ɡˈoʊ",
+          "lˈɛɾɪt ɡˈoʊ"
+        ]
+      ]
+    },
+    {
+      "id": "tell-him",
+      "p": "h",
+      "chunk": "tell him",
+      "sentence": "Tell him I will check it out later.",
+      "sounds": "텔림",
+      "decoys": [
+        "them",
+        "her"
+      ],
+      "ph": [
+        [
+          "tˈɛl hˌɪm",
+          "tˈɛlɪm"
+        ]
+      ]
+    },
+    {
+      "id": "did-he",
+      "p": "h",
+      "chunk": "did he",
+      "sentence": "Did he call you back?",
+      "sounds": "디디",
+      "decoys": [
+        "she",
+        "the"
+      ],
+      "ph": [
+        [
+          "dˈɪd hiː",
+          "dˈɪdiː"
+        ]
+      ]
+    },
+    {
+      "id": "ask-her",
+      "p": "h",
+      "chunk": "ask her",
+      "sentence": "Why don't you ask her?",
+      "sounds": "애스커",
+      "decoys": [
+        "asked",
+        "for"
+      ],
+      "ph": [
+        [
+          "ˈæsk hɜː",
+          "ˈæskɚ"
+        ]
+      ]
+    },
+    {
+      "id": "give-him",
+      "p": "h",
+      "chunk": "give him",
+      "sentence": "Give him a minute.",
+      "sounds": "기빔",
+      "decoys": [
+        "given",
+        "them"
+      ],
+      "ph": [
+        [
+          "ɡˈɪv hˌɪm",
+          "ɡˈɪvɪm"
+        ]
+      ]
+    },
+    {
+      "id": "has-he",
+      "p": "h",
+      "chunk": "has he",
+      "sentence": "Has he finished yet?",
+      "sounds": "해지",
+      "decoys": [
+        "is",
+        "she"
+      ],
+      "ph": [
+        [
+          "hɐz hiː",
+          "hˈæziː"
+        ],
+        [
+          "hɐz hˈiː",
+          "hˈæziː"
+        ]
+      ]
+    },
+    {
+      "id": "whats-his",
+      "p": "h",
+      "chunk": "what's his",
+      "sentence": "What's his name again?",
+      "sounds": "왓시즈",
+      "decoys": [
+        "is",
+        "her"
+      ],
+      "ph": [
+        [
+          "wˌʌts hɪz",
+          "wˌʌtsɪz"
+        ],
+        [
+          "wˌʌts hˈɪz",
+          "wˌʌtsɪz"
+        ]
+      ]
+    },
+    {
+      "id": "did-you",
+      "p": "y",
+      "chunk": "did you",
+      "sentence": "Did you get a lot of rest?",
+      "sounds": "디쥬",
+      "decoys": [
+        "do",
+        "your"
+      ],
+      "ph": [
+        [
+          "dˈɪd juː",
+          "dˈɪdʒə"
+        ],
+        [
+          "lˈɑːt ʌv",
+          "lˈɑːɾəv"
+        ]
+      ]
+    },
+    {
+      "id": "would-you",
+      "p": "y",
+      "chunk": "would you",
+      "sentence": "Would you like an apple?",
+      "sounds": "우쥬",
+      "decoys": [
+        "could",
+        "your"
+      ],
+      "ph": [
+        [
+          "d juː",
+          "dʒə"
+        ]
+      ]
+    },
+    {
+      "id": "got-you",
+      "p": "y",
+      "chunk": "got you",
+      "sentence": "I got you a coffee.",
+      "sounds": "가츄",
+      "decoys": [
+        "get",
+        "your"
+      ],
+      "ph": [
+        [
+          "t juː",
+          "tʃə"
+        ]
+      ]
+    },
+    {
+      "id": "miss-you",
+      "p": "y",
+      "chunk": "miss you",
+      "sentence": "I am going to miss you.",
+      "sounds": "미슈",
+      "decoys": [
+        "missed",
+        "shoe"
+      ],
+      "ph": [
+        [
+          "s juː",
+          "ʃuː"
+        ]
+      ]
+    },
+    {
+      "id": "dont-you",
+      "p": "y",
+      "chunk": "don't you",
+      "sentence": "Why don't you sit down?",
+      "sounds": "돈츄",
+      "decoys": [
+        "do",
+        "not"
+      ],
+      "ph": [
+        [
+          "t juː",
+          "tʃə"
+        ]
+      ]
+    },
+    {
+      "id": "need-you",
+      "p": "y",
+      "chunk": "need you",
+      "sentence": "I need you to call me.",
+      "sounds": "니쥬",
+      "decoys": [
+        "needed",
+        "your"
+      ],
+      "ph": [
+        [
+          "d juː",
+          "dʒə"
+        ]
+      ]
+    },
+    {
+      "id": "want-to",
+      "p": "fn",
+      "chunk": "want to",
+      "sentence": "I want to turn off the light.",
+      "sounds": "워너",
+      "decoys": [
+        "wanted",
+        "too"
+      ],
+      "ph": [
+        [
+          "wˈɔnt tə",
+          "wˈɑnə"
+        ],
+        [
+          "wˈɔnt tuː",
+          "wˈɑnə"
+        ]
+      ]
+    },
+    {
+      "id": "going-to",
+      "p": "fn",
+      "chunk": "going to",
+      "sentence": "It is going to rain soon.",
+      "sounds": "거너",
+      "decoys": [
+        "go",
+        "gone"
+      ],
+      "ph": [
+        [
+          "ɡˌoʊɪŋ tə",
+          "ɡˈʌnə"
+        ],
+        [
+          "ɡˈoʊɪŋ tuː",
+          "ɡˈʌnə"
+        ]
+      ]
+    },
+    {
+      "id": "have-to",
+      "p": "fn",
+      "chunk": "have to",
+      "sentence": "I have to go now.",
+      "sounds": "해프터",
+      "decoys": [
+        "had",
+        "two"
+      ],
+      "ph": [
+        [
+          "hæv tə",
+          "hˈæftə"
+        ],
+        [
+          "hˈæv tuː",
+          "hˈæftə"
+        ]
+      ]
+    },
+    {
+      "id": "kind-of",
+      "p": "fn",
+      "chunk": "kind of",
+      "sentence": "It is kind of cold today.",
+      "sounds": "카이너",
+      "decoys": [
+        "kinds",
+        "a"
+      ],
+      "ph": [
+        [
+          "kˈaɪnd ʌv",
+          "kˈaɪnə"
+        ]
+      ]
+    },
+    {
+      "id": "and-then",
+      "p": "fn",
+      "chunk": "and then",
+      "sentence": "We ate dinner and then we left.",
+      "sounds": "언덴",
+      "decoys": [
+        "an",
+        "than"
+      ],
+      "ph": [
+        [
+          "ænd ðˈɛn",
+          "ən ðˈɛn"
+        ]
+      ]
+    },
+    {
+      "id": "a-cup-of",
+      "p": "fn",
+      "chunk": "a cup of",
+      "sentence": "Can I get a cup of tea?",
+      "sounds": "어커퍼",
+      "decoys": [
+        "cop",
+        "off"
+      ],
+      "ph": [
+        [
+          "kˈʌp ʌv",
+          "kˈʌpə"
+        ],
+        [
+          "ɡɛt ɐ",
+          "ɡɛɾɐ"
+        ]
+      ]
+    }
+  ],
+  "radio": {
+    "ep003-ko": {
+      "contrasts": [
+        "rl"
+      ]
+    },
+    "ep004-ko": {
+      "chunks": true
+    }
+  }
+}
