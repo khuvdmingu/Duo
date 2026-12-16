@@ -56,6 +56,30 @@ export type MigrationName = (typeof MIGRATIONS)[number]
 
 export const db = new DuoDB()
 
+/**
+ * 단어 전체 한 벌 (읽기 전용, 12/14). 홈은 열릴 때마다 단어 5천여 개를 예닐곱 번 통째로 읽었다(목표 · 등급 · 거를 단어 수 · 위젯 …).
+ * 한 번 읽은 것을 잠깐(3초) 같이 쓰고, 단어가 하나라도 바뀌면(넣기 · 고치기 · 지우기) 바로 버린다.
+ * 돌려받은 배열과 단어는 고치지 않는다 — 거른(filter) 다음에 정렬 · 가공한다. 저장할 단어는 db.words 에서 다시 읽는다.
+ * Dexie 거래(transaction) 안에서는 부르지 않는다 (words 가 그 거래에 없으면 실패한다)
+ */
+let wordsSnap: { at: number; p: Promise<Word[]> } | null = null
+export function allWords(): Promise<Word[]> {
+  if (!wordsSnap || Date.now() - wordsSnap.at > 3000) {
+    const snap = { at: Date.now(), p: db.words.toArray() as Promise<Word[]> }
+    snap.p.catch(() => {
+      if (wordsSnap === snap) wordsSnap = null
+    })
+    wordsSnap = snap
+  }
+  return wordsSnap.p
+}
+function dropWordsSnap(): void {
+  wordsSnap = null
+}
+db.words.hook('creating', dropWordsSnap)
+db.words.hook('updating', dropWordsSnap)
+db.words.hook('deleting', dropWordsSnap)
+
 export async function getKV<T>(key: string, fallback: T): Promise<T> {
   const row = await db.kv.get(key)
   return row ? (row.value as T) : fallback

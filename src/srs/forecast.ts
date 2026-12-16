@@ -1,4 +1,4 @@
-import { db, getKV, setKV } from '@/db/db'
+import { allWords, db, getKV, setKV } from '@/db/db'
 import { type CardRow, type LogRow, type Settings } from '@/data/types'
 import { Rating, recallAt, reviveCard, schedulerFor, type Grade, type SchedCard, type Scheduler } from './scheduler'
 import { dailyNewTarget, inGoal } from './progress'
@@ -271,7 +271,7 @@ export interface GoalForecast {
 /** 폰의 지금 상태로 예상을 계산하고 KV goalForecast 에 남긴다 (통계 화면에서 부름, 몇 초 걸림) */
 export async function computeGoalForecast(s: Settings, now = Date.now()): Promise<GoalForecast> {
   const [words, cards, pace, nt, goal, meaning, skill, logs] = await Promise.all([
-    db.words.toArray(),
+    allWords(),
     db.cards.toArray(),
     studyPace(now),
     dailyNewTarget(s),

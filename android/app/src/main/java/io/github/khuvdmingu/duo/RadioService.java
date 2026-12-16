@@ -29,8 +29,19 @@ import android.os.IBinder;
 import android.os.Looper;
 import android.os.PowerManager;
 import android.os.SystemClock;
+import java.io.ByteArrayOutputStream;
+import java.io.File;
 import java.io.FileInputStream;
+import java.io.FileOutputStream;
 import java.io.InputStream;
+import java.net.HttpURLConnection;
+import java.net.URL;
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Iterator;
+import java.util.List;
+import org.json.JSONArray;
 import org.json.JSONObject;
 
 /**
@@ -40,6 +51,13 @@ import org.json.JSONObject;
  * - 들은 자리는 5초마다 prefs(duo_radio 의 last)에 적는다. 앱이 다시 열리면 RadioPlayer.state 로 받아 가고,
  *   라디오 위젯(DuoWidgetRadio)도 같은 회차면 이 자리를 보여 준다.
  * - 위젯 ▶ (ACT_TOGGLE): 서비스가 없으면 앱이 넘겨 둔 「이어 들을 회차」(prefs 의 widget)를 앱을 열지 않고 바로 튼다.
+ * - 위젯 단추 (12/13 2차): ⏯ · 15초 뒤로 · 30초 앞으로 · ⏹ 정지(자리 남기고 끝) · ⏭ 다음 회차(같은 카테고리 다음 차례, 없으면 다음 회차).
+ *   다음 회차는 APK 안 public/radio/episodes.json 에서 고르고, 받아 둔 파일(files/radio/)이 있으면 그걸로 튼다.
+ *   서비스가 없을 때 15초·30초는 서비스를 띄우지 않고 저장된 자리만 옮긴다 (DuoWidgetRadio → nudgeSaved).
+ * - 회차마다 들은 자리를 posMap 에 남긴다 → 앱이 열리면 RadioPlayer.state 의 recent 로 받아 간다 (위젯으로 회차를 넘긴 경우도).
+ * - 인터넷 주소로 온 회차는 먼저 files/radio/ 에 받아서 그 파일로 튼다 (12/15): MediaPlayer 는 HTTP 로 받는 ogg/opus 에서
+ *   자리 이동을 못 해서(위젯 ▶ · ⏭ 로 안 받은 회차를 틀면 15초·30초·목차가 안 먹었다). 받기에 실패하면 예전처럼 인터넷으로.
+ *   받는 동안 알림에 %, 앱에는 state.fetch(0~1). 앱(radioFiles.ts)도 같은 파일을 알아본다.
  * - 듣기 모드(ListenService)가 읽고 있으면 멈추게 한다. 오래(10분) 멈춰 있으면 스스로 끝낸다.
  * 메서드는 모두 메인 스레드에서 (onStartCommand · MediaPlayer 콜백 · Handler). 플러그인은 static 상태만 읽는다.
  */
@@ -59,6 +77,10 @@ public class RadioService extends Service {
     static final String ACT_STOP = "radio.stop";
     /** 멈춘 알림을 밀어서 치움: 자리는 남기고 끝낸다 */
     static final String ACT_DISMISS = "radio.dismiss";
+    /** 다음 회차 (위젯 ⏭) */
+    static final String ACT_NEXT = "radio.next";
+    static final String DEFAULT_AUDIO_BASE = "https://github.com/khuvdmingu/Duo/releases/download/radio/";
+    static final String SUB_TAIL = " · 발목 잡히지마! 라디오";
     static final String CA_BACK = "back15";
     static final String CA_FWD = "fwd30";
     static final int BACK_SEC = 15;
@@ -75,6 +97,8 @@ public class RadioService extends Service {
         double pos = 0;
         float speed = 1f;
         boolean play = false;
+        /** 음성 파일 크기 (받아 둔 파일이 다 받은 것인지 볼 때). 모르면 0 */
+        long bytes = 0;
     }
 
     static volatile Ep pending;
@@ -87,12 +111,18 @@ public class RadioService extends Service {
     static volatile boolean ended = false;
     static volatile boolean buffering = false;
     static volatile String error = "";
+    /** 음성을 받는 중이면 0~1, 아니면 -1 */
+    static volatile float fetchRatio = -1f;
+    /** 회차를 바꾸거나 끝낼 때마다 올려서, 받던 것이 끝나도 옛 회차를 틀지 않게 */
+    private static volatile int loadGen = 0;
 
     private Ep ep;
     private MediaPlayer mp;
     private boolean prepared = false;
     private boolean playWhenReady = false;
     private double startAt = 0;
+    /** 옮기는 중인 자리 (seekTo 가 끝나기 전엔 getCurrentPosition 이 옛 자리를 줘서, 화면이 잠깐 되돌아가지 않게 이걸 내보낸다) */
+    private double seekingTo = -1;
     private float speed = 1f;
     private Bitmap art;
     private MediaSession ms;
@@ -246,8 +276,21 @@ public class RadioService extends Service {
             } else play();
             return START_NOT_STICKY;
         }
+        if (ACT_NEXT.equals(a)) {
+            // 위젯 ⏭: 같은 카테고리 다음 차례 (없으면 다음 회차), 바로 튼다
+            Ep n = nextEp(this, ep != null ? ep.id : widgetData(this).optString("id", ""));
+            if (n == null) {
+                if (ep == null) stopAll(true);
+                return START_NOT_STICKY;
+            }
+            n.play = true;
+            load(n);
+            return START_NOT_STICKY;
+        }
         if (ep == null) {
-            // 붙잡은 회차가 없으면 할 일이 없다
+            // 붙잡은 회차가 없으면 할 일이 없다 (15초 · 30초는 저장된 자리만 옮긴다)
+            if (ACT_BACK.equals(a)) nudgeSaved(this, -BACK_SEC);
+            else if (ACT_FWD.equals(a)) nudgeSaved(this, FWD_SEC);
             stopAll(!ACT_STOP.equals(a));
             return START_NOT_STICKY;
         }
@@ -279,12 +322,21 @@ public class RadioService extends Service {
         e.art = w.optString("thumb", "");
         e.pos = w.optDouble("pos", 0);
         e.speed = (float) w.optDouble("speed", prefs(this).getFloat("speed", 1f));
+        e.bytes = w.optLong("bytes", 0);
         return e;
     }
 
     /* ---------- 불러오기 · 틀기 · 멈추기 ---------- */
 
     private void load(Ep e) {
+        if (ep != null && fetchRatio >= 0 && e.id.equals(ep.id)) {
+            // 같은 회차를 받는 중: 자리 · 틀지만 맞춘다 (다 받으면 그 자리부터)
+            startAt = Math.max(0, e.pos);
+            curPos = startAt;
+            if (e.play) play();
+            else RadioPlayerPlugin.emitState();
+            return;
+        }
         if (ep != null && mp != null && e.id.equals(ep.id) && e.src.equals(ep.src)) {
             // 같은 회차: 자리 · 빠르기만 맞춘다
             ep.title = e.title;
@@ -327,6 +379,112 @@ public class RadioService extends Service {
         notifyNow();
         RadioPlayerPlugin.emitState();
 
+        // 인터넷 주소면: 다 받은 파일이 있으면 그걸로, 없으면 먼저 받아서 (스트림은 자리 이동이 안 된다)
+        File local = localFor(this, e);
+        if (local != null) e.src = local.getAbsolutePath();
+        if (!e.src.startsWith("/")) {
+            final int g = ++loadGen;
+            final Ep want = e;
+            fetchRatio = 0f;
+            notifyNow();
+            RadioPlayerPlugin.emitState();
+            new Thread(() -> {
+                File f = fetch(want, g);
+                h.post(() -> {
+                    if (g != loadGen || ep != want) return;
+                    fetchRatio = -1f;
+                    if (f != null) want.src = f.getAbsolutePath();
+                    prepare(want);
+                });
+            }, "duo-radio-fetch").start();
+            return;
+        }
+        loadGen++;
+        prepare(e);
+    }
+
+    /** 다 받아 둔 파일 (files/radio/<이름>, 크기를 알면 같아야) */
+    static File localFor(Context c, Ep e) {
+        if (e.src.startsWith("/")) return null;
+        File f = new File(new File(c.getFilesDir(), "radio"), fileName(e.src));
+        if (f.isFile() && f.length() >= 64 * 1024 && (e.bytes <= 0 || f.length() == e.bytes)) return f;
+        return null;
+    }
+
+    static String fileName(String src) {
+        String n = src.substring(src.lastIndexOf('/') + 1);
+        int q = n.indexOf('?');
+        return q >= 0 ? n.substring(0, q) : n;
+    }
+
+    /** 받기 (다른 스레드): .part 로 받고 크기가 맞으면 이름을 바꾼다. 넘김 주소(Releases → 저장소)는 직접 따라간다. 실패면 null */
+    private File fetch(Ep e, int g) {
+        File dir = new File(getFilesDir(), "radio");
+        //noinspection ResultOfMethodCallIgnored
+        dir.mkdirs();
+        String name = fileName(e.src);
+        File out = new File(dir, name);
+        File part = new File(dir, name + ".part");
+        HttpURLConnection c = null;
+        try {
+            URL u = new URL(e.src);
+            for (int hop = 0; ; hop++) {
+                c = (HttpURLConnection) u.openConnection();
+                c.setInstanceFollowRedirects(false);
+                c.setConnectTimeout(15000);
+                c.setReadTimeout(30000);
+                int code = c.getResponseCode();
+                if (code >= 300 && code < 400 && hop < 6) {
+                    String loc = c.getHeaderField("Location");
+                    c.disconnect();
+                    c = null;
+                    if (loc == null) return null;
+                    u = new URL(u, loc);
+                    continue;
+                }
+                if (code != 200) return null;
+                break;
+            }
+            long total = c.getContentLengthLong();
+            if (total <= 0) total = e.bytes;
+            long done = 0;
+            long lastUi = 0;
+            try (InputStream in = c.getInputStream(); FileOutputStream os = new FileOutputStream(part)) {
+                byte[] buf = new byte[64 * 1024];
+                int n;
+                while ((n = in.read(buf)) > 0) {
+                    if (g != loadGen) return null;
+                    os.write(buf, 0, n);
+                    done += n;
+                    long now = SystemClock.uptimeMillis();
+                    if (total > 0 && now - lastUi > 700) {
+                        lastUi = now;
+                        final float r = Math.min(1f, (float) done / total);
+                        h.post(() -> {
+                            if (g != loadGen) return;
+                            fetchRatio = r;
+                            notifyNow();
+                            RadioPlayerPlugin.emitState();
+                        });
+                    }
+                }
+            }
+            long len = part.length();
+            if (len < 64 * 1024 || (total > 0 && len != total)) return null;
+            //noinspection ResultOfMethodCallIgnored
+            out.delete();
+            return part.renameTo(out) ? out : null;
+        } catch (Exception ex) {
+            return null;
+        } finally {
+            if (c != null) c.disconnect();
+            //noinspection ResultOfMethodCallIgnored
+            part.delete();
+        }
+    }
+
+    /** MediaPlayer 를 만들어 준비한다 (파일이면 자리 이동이 된다) */
+    private void prepare(Ep e) {
         MediaPlayer p = new MediaPlayer();
         mp = p;
         p.setAudioAttributes(new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build());
@@ -336,7 +494,10 @@ public class RadioService extends Service {
             prepared = true;
             buffering = false;
             curDur = Math.max(0, x.getDuration() / 1000.0);
-            if (startAt > 0.5) x.seekTo((long) (startAt * 1000), MediaPlayer.SEEK_CLOSEST);
+            if (startAt > 0.5) {
+                seekingTo = startAt;
+                x.seekTo((long) (startAt * 1000), MediaPlayer.SEEK_CLOSEST);
+            }
             if (playWhenReady) {
                 playWhenReady = false;
                 play();
@@ -350,6 +511,12 @@ public class RadioService extends Service {
         });
         p.setOnCompletionListener(x -> {
             if (x == mp) complete();
+        });
+        p.setOnSeekCompleteListener(x -> {
+            if (x != mp) return;
+            seekingTo = -1;
+            readPos();
+            RadioPlayerPlugin.emitState();
         });
         p.setOnErrorListener((x, what, extra) -> {
             if (x != mp) return true;
@@ -397,6 +564,15 @@ public class RadioService extends Service {
         if (!requestFocus()) return;
         idle.removeCallbacksAndMessages(null);
         pauseListenMode();
+        if (fetchRatio >= 0) {
+            // 받는 중: 다 받으면 튼다
+            playWhenReady = true;
+            playing = true;
+            buffering = true;
+            foreground();
+            RadioPlayerPlugin.emitState();
+            return;
+        }
         if (mp == null) {
             // 오류 뒤 다시 누름: 그 자리부터 다시 불러온다
             Ep e = ep;
@@ -415,7 +591,10 @@ public class RadioService extends Service {
             return;
         }
         try {
-            if (ended) mp.seekTo(0L, MediaPlayer.SEEK_CLOSEST);
+            if (ended) {
+                seekingTo = 0;
+                mp.seekTo(0L, MediaPlayer.SEEK_CLOSEST);
+            }
             mp.start();
             applySpeed();
         } catch (Exception ex) {
@@ -458,11 +637,13 @@ public class RadioService extends Service {
         double d = curDur;
         double t = Math.max(0, d > 1 ? Math.min(d - 0.5, sec) : sec);
         ended = false;
+        // 트는 중이어도 바로 옮긴다 (스크립트 줄 · 목차 · 단어 시각 · 시크바 · 잠금 화면 막대)
         if (mp != null && prepared) {
             try {
+                seekingTo = t;
                 mp.seekTo((long) (t * 1000), MediaPlayer.SEEK_CLOSEST);
             } catch (Exception ignored) {
-                // 준비 전
+                seekingTo = -1;
             }
         } else startAt = t;
         curPos = t;
@@ -548,6 +729,10 @@ public class RadioService extends Service {
 
     private void releaseMp() {
         prepared = false;
+        seekingTo = -1;
+        // 받던 것도 끊는다 (다른 회차 · 끝냄)
+        loadGen++;
+        fetchRatio = -1f;
         if (mp != null) {
             try {
                 mp.release();
@@ -564,6 +749,10 @@ public class RadioService extends Service {
     }
 
     private void readPos() {
+        if (seekingTo >= 0) {
+            curPos = seekingTo;
+            return;
+        }
         if (mp != null && prepared) {
             try {
                 curPos = mp.getCurrentPosition() / 1000.0;
@@ -626,9 +815,149 @@ public class RadioService extends Service {
             o.put("ended", ended);
             o.put("at", System.currentTimeMillis());
             prefs(this).edit().putString("last", o.toString()).apply();
+            putPos(this, ep.id, ended ? curDur : curPos, curDur, ended);
         } catch (Exception ignored) {
             // 다음에
         }
+    }
+
+    /* ---------- 회차마다 들은 자리 (posMap) ---------- */
+
+    static JSONObject posMap(Context c) {
+        try {
+            return new JSONObject(prefs(c).getString("posMap", "{}"));
+        } catch (Exception e) {
+            return new JSONObject();
+        }
+    }
+
+    static synchronized void putPos(Context c, String id, double pos, double dur, boolean ended) {
+        try {
+            JSONObject m = posMap(c);
+            JSONObject o = new JSONObject();
+            o.put("pos", pos);
+            o.put("dur", dur);
+            o.put("ended", ended);
+            o.put("at", System.currentTimeMillis());
+            m.put(id, o);
+            // 오래된 것부터 30개만 남긴다
+            if (m.length() > 30) {
+                String oldest = null;
+                long t = Long.MAX_VALUE;
+                for (Iterator<String> it = m.keys(); it.hasNext(); ) {
+                    String k = it.next();
+                    long at = m.optJSONObject(k) == null ? 0 : m.optJSONObject(k).optLong("at", 0);
+                    if (at < t) {
+                        t = at;
+                        oldest = k;
+                    }
+                }
+                if (oldest != null) m.remove(oldest);
+            }
+            prefs(c).edit().putString("posMap", m.toString()).apply();
+        } catch (Exception ignored) {
+            // 다음에
+        }
+    }
+
+    /** 서비스가 없을 때 위젯 15초 · 30초: 저장된 자리만 옮긴다 (다음 ▶ 가 그 자리부터) */
+    static synchronized void nudgeSaved(Context c, double d) {
+        try {
+            JSONObject w = widgetData(c);
+            String id = w.optString("id", "");
+            if (id.isEmpty()) return;
+            double dur = w.optDouble("dur", 0);
+            double p = Math.max(0, w.optDouble("pos", 0) + d);
+            if (dur > 1) p = Math.min(dur - 1, p);
+            w.put("pos", Math.round(p));
+            w.put("at", System.currentTimeMillis());
+            prefs(c).edit().putString("widget", w.toString()).apply();
+            putPos(c, id, p, dur, false);
+            JSONObject l = lastData(c);
+            if (id.equals(l.optString("id"))) {
+                l.put("pos", p);
+                l.put("ended", false);
+                l.put("at", System.currentTimeMillis());
+                prefs(c).edit().putString("last", l.toString()).apply();
+            }
+        } catch (Exception ignored) {
+            // 그대로
+        }
+        DuoWidgetRadio.refresh(c);
+    }
+
+    /* ---------- 다음 회차 (APK 안 회차 목록에서) ---------- */
+
+    static String readAsset(Context c, String path) throws Exception {
+        try (InputStream in = c.getAssets().open(path)) {
+            ByteArrayOutputStream out = new ByteArrayOutputStream();
+            byte[] buf = new byte[8192];
+            int n;
+            while ((n = in.read(buf)) > 0) out.write(buf, 0, n);
+            return new String(out.toByteArray(), StandardCharsets.UTF_8);
+        }
+    }
+
+    /** 같은 카테고리의 다음 차례(중요도 순 — 앱 목록과 같은 순서), 없으면 그다음 회차. 회차가 하나뿐이면 null */
+    static Ep nextEp(Context c, String curId) {
+        try {
+            JSONObject cat = new JSONObject(readAsset(c, "public/radio/episodes.json"));
+            JSONArray arr = cat.optJSONArray("episodes");
+            if (arr == null || arr.length() == 0) return null;
+            List<JSONObject> eps = new ArrayList<>();
+            for (int i = 0; i < arr.length(); i++) eps.add(arr.getJSONObject(i));
+            Collections.sort(eps, (x, y) -> {
+                int p = Integer.compare(x.optInt("priority", 99), y.optInt("priority", 99));
+                if (p != 0) return p;
+                int d = y.optString("createdAt").compareTo(x.optString("createdAt"));
+                return d != 0 ? d : x.optString("id").compareTo(y.optString("id"));
+            });
+            int at = -1;
+            for (int i = 0; i < eps.size(); i++) if (eps.get(i).optString("id").equals(curId)) at = i;
+            JSONObject pick = null;
+            if (at < 0) pick = eps.get(0);
+            else {
+                String k = eps.get(at).optString("category");
+                for (int i = at + 1; i < eps.size() && pick == null; i++) if (k.equals(eps.get(i).optString("category"))) pick = eps.get(i);
+                if (pick == null) pick = eps.get((at + 1) % eps.size());
+                if (pick.optString("id").equals(curId)) return null;
+            }
+            return epFrom(c, cat, pick);
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    static Ep epFrom(Context c, JSONObject cat, JSONObject o) {
+        Ep e = new Ep();
+        e.id = o.optString("id");
+        String audio = o.optString("audio");
+        String name = audio.substring(audio.lastIndexOf('/') + 1);
+        int q = name.indexOf('?');
+        if (q >= 0) name = name.substring(0, q);
+        // 앱이 받아 둔 파일 (Filesystem Directory.Data = files/radio/) — 다 받은 것만
+        File f = new File(new File(c.getFilesDir(), "radio"), name);
+        long bytes = o.optLong("bytes", 0);
+        e.bytes = bytes;
+        if (f.isFile() && f.length() > 64 * 1024 && (bytes <= 0 || f.length() == bytes)) e.src = f.getAbsolutePath();
+        else e.src = audio.startsWith("http") ? audio : cat.optString("audioBase", DEFAULT_AUDIO_BASE) + audio;
+        e.title = o.optString("title");
+        String label = "📻 라디오";
+        JSONArray cats = cat.optJSONArray("categories");
+        if (cats != null) {
+            for (int i = 0; i < cats.length(); i++) {
+                JSONObject k = cats.optJSONObject(i);
+                if (k != null && o.optString("category").equals(k.optString("key", k.optString("id")))) label = k.optString("icon", k.optString("emoji", "📻")) + " " + k.optString("label");
+            }
+        }
+        e.sub = label + SUB_TAIL;
+        String thumb = o.optString("thumb", "");
+        e.art = thumb.isEmpty() ? "" : "public/radio/thumbs/" + thumb.substring(thumb.lastIndexOf('/') + 1);
+        // 이 서비스가 듣던 자리가 있으면 거기부터 (다 들었으면 처음부터)
+        JSONObject pm = posMap(c).optJSONObject(e.id);
+        if (pm != null && !pm.optBoolean("ended") && pm.optDouble("pos", 0) < pm.optDouble("dur", 1e9) - 20) e.pos = pm.optDouble("pos", 0);
+        e.speed = prefs(c).getFloat("speed", 1f);
+        return e;
     }
 
     private void remember() {
@@ -653,7 +982,7 @@ public class RadioService extends Service {
             w.put("src", ep.src);
             w.put("title", ep.title);
             w.put("sub", ep.sub);
-            if (!same) w.put("cat", ep.sub);
+            if (!same) w.put("cat", ep.sub.replace(SUB_TAIL, ""));
             w.put("thumb", ep.art);
             w.put("pos", Math.round(curPos));
             if (curDur > 0) w.put("dur", Math.round(curDur));
@@ -697,6 +1026,8 @@ public class RadioService extends Service {
             .addCustomAction(new PlaybackState.CustomAction.Builder(CA_FWD, "30초 앞으로", R.drawable.ic_radio_ff).build())
             .setState(state, (long) (curPos * 1000), playing ? speed : 0f, SystemClock.elapsedRealtime())
             .build());
+        // 위젯 ⏯ 그림 · 자리도 잠금 화면 · 알림과 같은 상태로
+        DuoWidgetRadio.refresh(this);
     }
 
     private PendingIntent act(String a, int code) {
@@ -708,7 +1039,7 @@ public class RadioService extends Service {
         Notification.Builder b = new Notification.Builder(this, CH)
             .setSmallIcon(R.drawable.ic_stat_clawd)
             .setContentTitle(ep == null ? "라디오" : ep.title)
-            .setContentText(ep == null ? "" : ep.sub)
+            .setContentText(ep == null ? "" : fetchRatio >= 0 ? "음성을 받는 중 " + Math.round(fetchRatio * 100) + "%" : ep.sub)
             .setContentIntent(WidgetData.openScreen(this, ep == null ? "radio" : "radio-open:" + ep.id))
             .setDeleteIntent(act(ACT_DISMISS, 405))
             .setOngoing(playing)

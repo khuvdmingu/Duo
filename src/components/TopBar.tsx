@@ -1,8 +1,11 @@
 import { ChevronLeft } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { Button } from '@/components/ui/button'
+import { useBackGuard } from '@/lib/backKey'
 
 export function TopBar({ title, onBack, right }: { title?: string; onBack?: () => void; right?: ReactNode }) {
+  // 휴대폰 뒤로 키도 이 화면의 「뒤로」와 같게 (12/14 U1, src/lib/backKey.ts)
+  useBackGuard(onBack)
   return (
     <header className="top-bar pt-safe flex min-h-14 items-center gap-2 px-2">
       {onBack ? (

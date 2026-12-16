@@ -5,7 +5,7 @@ import motionDefs from '../../../data/lexicon/motions.json'
 /*
  * 단어 그림 + 움직임 (12/11 고침: 덜 지루하게)
  * - 한 장 그림: 들어올 때 살짝 다가오며 나타나고(mi-in) → 단어마다 방향이 다른 느린 카메라 이동(mi-drift-a~d)
- *   → 빛이 한 번 스치고(mi-sheen) → 작은 빛 알갱이가 천천히 떠오른다(mi-mote). 누르면 처음부터 다시.
+ *   → 빛이 한 번 스치고(mi-sheen) → 끝 (빛 알갱이는 12/14 에 뺐다 — 폰에서 그림 위 먼지 · 죽은 픽셀처럼 보였다). 누르면 처음부터 다시.
  * - 두 컷 이야기(story): 앞 컷 → 뒤 컷으로 넘기며 보여 준다. 세 번 돌고 뒤 컷에서 멈춘다. 누르면 다시.
  * - motions.json 의 틀(whole·overlay)은 그 위에 얹는다 (두 컷이면 뒤 컷이 나올 때).
  * - 화면 밖이면 멈추고, 기기의 「움직임 줄이기」면 움직이지 않는다 (두 컷은 나란히 보여 준다).
@@ -61,29 +61,6 @@ function Frame({ children, onTap, paused, label }: { children: React.ReactNode; 
   )
 }
 
-/** 빛 알갱이 다섯 개 (아주 옅게, 천천히 떠오름) */
-function Motes({ seed }: { seed: number }) {
-  return (
-    <div className="pointer-events-none absolute inset-0" aria-hidden>
-      {[0, 1, 2, 3, 4].map((i) => {
-        const r = hash(`${seed}-${i}`)
-        return (
-          <span
-            key={i}
-            className="mi-mote"
-            style={{
-              left: `${8 + (r % 84)}%`,
-              animationDelay: `${(r >> 7) % 50 / 10}s`,
-              animationDuration: `${7 + ((r >> 3) % 50) / 10}s`,
-              background: i % 2 ? 'var(--warning)' : 'var(--primary)',
-            }}
-          />
-        )
-      })}
-    </div>
-  )
-}
-
 function SingleImage({ src, motion }: { src: string; motion?: string }) {
   const kind = motion ? KIND[motion] : undefined
   const [ref, inView] = useInView<HTMLDivElement>()
@@ -97,7 +74,6 @@ function SingleImage({ src, motion }: { src: string; motion?: string }) {
           <img src={url(src)} alt="" loading="lazy" draggable={false} className={cn('h-full w-full object-cover mi-in', `mi-drift-${drift}`)} />
           <span className="mi-sheen" aria-hidden />
         </div>
-        <Motes seed={seed} />
         {kind === 'overlay' && <Overlay motion={motion!} />}
       </Frame>
     </div>
@@ -122,7 +98,6 @@ function StoryImage({ frames, motion }: { frames: string[]; motion?: string }) {
     )
     return () => clearTimeout(t)
   }, [step, loop, inView, done])
-  const seed = hash(frames[0])
   return (
     <div ref={ref}>
       <Frame onTap={() => set((s) => ({ step: 0, loop: 0, run: s.run + 1 }))} paused={!inView} label="두 컷 그림 처음부터 다시 보기">
@@ -135,7 +110,6 @@ function StoryImage({ frames, motion }: { frames: string[]; motion?: string }) {
           </div>
         ))}
         {step === 1 && <span key={`sh-${run}-${loop}`} className="mi-sheen" aria-hidden />}
-        <Motes seed={seed} />
         {kind === 'overlay' && step === 1 && <Overlay motion={motion!} />}
         <div className="pointer-events-none absolute bottom-2 left-1/2 flex -translate-x-1/2 gap-1.5" aria-hidden>
           {[0, 1].map((i) => (

@@ -2,17 +2,20 @@ package io.github.khuvdmingu.duo;
 
 import android.content.Context;
 import android.content.Intent;
+import com.getcapacitor.JSArray;
 import com.getcapacitor.JSObject;
 import com.getcapacitor.Plugin;
 import com.getcapacitor.PluginCall;
 import com.getcapacitor.PluginMethod;
 import com.getcapacitor.annotation.CapacitorPlugin;
+import java.util.Iterator;
 import org.json.JSONObject;
 
 /**
  * 라디오 재생 서비스(RadioService)를 웹에서 부리는 다리 (12/13). 웹 쪽은 src/features/radio/radioPlayer.ts.
  * load 로 회차를 넘기면 서비스가 화면이 꺼져도 튼다. 상태가 바뀔 때와 트는 동안 1초마다
  * 'state' 이벤트 {id, pos, dur, playing, ended, alive, buffering, error, at} (pos·dur 는 초).
+ * state() 는 recent[{id, pos, dur, ended, at}] 도 준다: 앱이 꺼진 사이 서비스가 튼 회차마다의 자리 (위젯 ⏭ 로 넘긴 회차 포함).
  * widget 으로 「이어 들을 회차」를 넘기면 라디오 위젯(DuoWidgetRadio)이 보여 주고 ▶ 로 바로 튼다.
  */
 @CapacitorPlugin(name = "RadioPlayer")
@@ -42,6 +45,7 @@ public class RadioPlayerPlugin extends Plugin {
             s.put("ended", RadioService.ended);
             s.put("buffering", RadioService.buffering);
             s.put("error", RadioService.error);
+            s.put("fetch", (double) RadioService.fetchRatio);
             s.put("at", System.currentTimeMillis());
         } else {
             // 서비스가 끝났으면 마지막으로 적어 둔 자리
@@ -83,6 +87,8 @@ public class RadioPlayerPlugin extends Plugin {
         Float speed = call.getFloat("speed");
         e.speed = speed == null ? 1f : speed;
         e.play = Boolean.TRUE.equals(call.getBoolean("play", false));
+        // 크기는 정수로 와서 getLong 이 못 읽는다 (Long 만 받음) → JSONObject 로
+        e.bytes = call.getData().optLong("bytes", 0);
         try {
             RadioService.pending = e;
             getContext().startForegroundService(new Intent(getContext(), RadioService.class).setAction(RadioService.ACT_LOAD));
@@ -145,7 +151,23 @@ public class RadioPlayerPlugin extends Plugin {
 
     @PluginMethod
     public void state(PluginCall call) {
-        call.resolve(snapshot(getContext()));
+        JSObject s = snapshot(getContext());
+        JSArray recent = new JSArray();
+        JSONObject m = RadioService.posMap(getContext());
+        for (Iterator<String> it = m.keys(); it.hasNext(); ) {
+            String k = it.next();
+            JSONObject o = m.optJSONObject(k);
+            if (o == null) continue;
+            JSObject r = new JSObject();
+            r.put("id", k);
+            r.put("pos", o.optDouble("pos", 0));
+            r.put("dur", o.optDouble("dur", 0));
+            r.put("ended", o.optBoolean("ended", false));
+            r.put("at", o.optLong("at", 0));
+            recent.put(r);
+        }
+        s.put("recent", recent);
+        call.resolve(s);
     }
 
     /** 라디오 위젯에 보여 줄 「이어 들을 회차」 (id 가 비면 라디오 입구) */

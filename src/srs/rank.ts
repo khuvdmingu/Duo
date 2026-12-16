@@ -1,4 +1,4 @@
-import { db, getKV, setKV } from '@/db/db'
+import { allWords, db, getKV, setKV } from '@/db/db'
 import { DEFAULT_SETTINGS, type Level, type PlacementResult, type Settings, type Word } from '@/data/types'
 import { knowProb, learnerModel } from './model'
 import { levelRatesOf, scoreEstimate } from './scoreLevel'
@@ -168,7 +168,7 @@ export interface Rank {
 export async function computeRank(): Promise<Rank> {
   const placements = await getKV<PlacementResult[]>('placements', [])
   const last = placements.at(-1)
-  const words = (await db.words.where('source').equals('oxford').toArray()).filter((w) => w.level)
+  const words = (await allWords()).filter((w) => w.source === 'oxford' && w.level)
   const meaning = new Map((await db.cards.where('skill').equals('meaning').toArray()).map((c) => [c.wordId, c] as const))
   const raw = await getKV<Partial<Settings>>('settings', {})
   const model = await learnerModel({ ...DEFAULT_SETTINGS, ...raw } as Settings)

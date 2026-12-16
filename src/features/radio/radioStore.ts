@@ -53,7 +53,7 @@ function flushSoon(force: boolean) {
 }
 
 /** 끝에서 20초 안이면 다 들은 것으로 */
-const nearEnd = (pos: number, dur: number) => dur > 0 && pos >= dur - 20
+export const nearEnd = (pos: number, dur: number) => dur > 0 && pos >= dur - 20
 
 export async function savePos(id: string, pos: number, dur: number, force = false): Promise<void> {
   const m = await radioPositions()
@@ -134,8 +134,8 @@ export interface RadioPrefs {
   cat: string
   lang: 'all' | 'ko' | 'en'
   speed: number
-  /** 플레이어 가운데: 표지 · 스크립트 */
-  view: 'cover' | 'script'
+  /** 플레이어 가운데: 표지(핵심 요약) · 목차 · 스크립트 · 단어(인덱스) */
+  view: 'cover' | 'chapters' | 'script' | 'index'
 }
 
 const PREFS_KEY = 'radioPrefs'

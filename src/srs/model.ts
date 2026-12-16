@@ -1,4 +1,4 @@
-import { db, getKV } from '@/db/db'
+import { allWords, db, getKV } from '@/db/db'
 import type { Level, LogRow, PlacementResult, Settings, Word } from '@/data/types'
 import { slotOfTime } from '@/lib/slots'
 import { studyLevelOfGrade } from './grades'
@@ -130,7 +130,7 @@ const SLOT_KO = { morning: '출근길', lunch: '점심', evening: '퇴근길', o
 
 export async function buildModel(settings: Settings): Promise<LearnerModel> {
   const [words, logs, placements] = await Promise.all([
-    db.words.toArray(),
+    allWords(),
     db.logs.toArray(),
     getKV<PlacementResult[]>('placements', []),
   ])

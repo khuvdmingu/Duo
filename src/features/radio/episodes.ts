@@ -64,6 +64,8 @@ export const BASE_CATEGORIES: Category[] = [
   { key: 'words', label: '단어와 어원', icon: '📖' },
   { key: 'affix', label: '접두사·접미사', icon: '🧩' },
   { key: 'pron', label: '발음', icon: '🗣️' },
+  // 12/13 밤: DET 문제 유형별 요령 (빈칸 완성 · 읽고 고르기 …)
+  { key: 'test', label: '문제 유형', icon: '🎯' },
 ]
 
 /** 음성은 GitHub Releases 의 radio 태그에 올린다 (저장소·APK 를 무겁게 하지 않게). 미리보기 빌드는 VITE_RADIO_AUDIO_BASE 로 바꾼다 */
@@ -119,17 +121,45 @@ export const audioName = (e: Episode): string => e.audio.split('/').pop()!.split
 
 export const audioRemote = (e: Episode, base: string): string => (/^https?:\/\//.test(e.audio) ? e.audio : base + e.audio)
 
-const scripts = new Map<string, Promise<Segment[] | null>>()
+/** 장 (목차): 줄 시작 시각에 맞춘 시작(초)과 제목 */
+export interface Chapter {
+  start: number
+  title: string
+}
 
-export function loadScript(e: Episode): Promise<Segment[] | null> {
+/** 인덱스: 목표 단어(연음 회차는 pick it up 같은 예시 구절)가 나오는 시각, 첫 등장 순 */
+export interface IndexEntry {
+  term: string
+  ko?: string
+  times: number[]
+}
+
+/** 회차 노트 (scripts/<id>.json): 받아쓰기 줄 + 목차 + 핵심 요약 + 인덱스 */
+export interface ScriptDoc {
+  segments: Segment[]
+  chapters: Chapter[]
+  keyPoints: string[]
+  index: IndexEntry[]
+}
+
+const scripts = new Map<string, Promise<ScriptDoc | null>>()
+
+export function loadScript(e: Episode): Promise<ScriptDoc | null> {
   if (!e.script) return Promise.resolve(null)
   let p = scripts.get(e.id)
   if (!p) {
     p = fetch(`${LOCAL}scripts/${e.script}`)
       .then((r) => (r.ok ? r.json() : null))
-      .then((j: { segments?: Segment[] } | null) => {
-        const segs = (j?.segments ?? []).filter((s) => typeof s.start === 'number' && s.text?.trim())
-        return segs.length ? segs.map((s) => ({ start: s.start, end: s.end ?? s.start, text: s.text.trim(), ...(s.lang === 'en' ? { lang: 'en' as const } : {}) })) : null
+      .then((j: Partial<ScriptDoc> | null): ScriptDoc | null => {
+        if (!j) return null
+        const segments = (j.segments ?? [])
+          .filter((s) => typeof s.start === 'number' && s.text?.trim())
+          .map((s) => ({ start: s.start, end: s.end ?? s.start, text: s.text.trim(), ...(s.lang === 'en' ? { lang: 'en' as const } : {}) }))
+        const chapters = (j.chapters ?? []).filter((c) => typeof c.start === 'number' && c.title?.trim()).sort((a, b) => a.start - b.start)
+        const keyPoints = (j.keyPoints ?? []).filter((k) => typeof k === 'string' && k.trim())
+        const index = (j.index ?? []).filter((x) => x.term && x.times?.length).map((x) => ({ ...x, times: [...x.times].sort((a, b) => a - b) }))
+        if (!segments.length && !chapters.length && !keyPoints.length && !index.length) return null
+        return { segments, chapters, keyPoints, index }
       })
       .catch(() => {
         scripts.delete(e.id)
@@ -138,6 +168,13 @@ export function loadScript(e: Episode): Promise<Segment[] | null> {
     scripts.set(e.id, p)
   }
   return p
+}
+
+/** 지금 장 (start 가 t 이하인 마지막 장) */
+export function chapterAt(chs: Chapter[], t: number): number {
+  let ans = -1
+  for (let i = 0; i < chs.length; i++) if (chs[i].start <= t + 0.5) ans = i
+  return ans
 }
 
 /** 지금 읽는 줄 (start 가 t 이하인 마지막 줄) */

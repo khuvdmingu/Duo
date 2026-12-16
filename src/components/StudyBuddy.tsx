@@ -82,6 +82,17 @@ export function StudyBuddy({ pos, show, react }: { pos: BuddyPos; show: BuddySho
     return () => window.removeEventListener('resize', measure)
   }, [pos])
 
+  // 화면을 내리면 위 가운데 친구는 숨는다 (12/14 폰 사진): 자리로 비워 둔 칸은 글과 같이 올라가는데 친구는 떠 있어서,
+  // 긴 뜻 카드를 내리면 친구가 단어 · 그림을 덮었다. 맨 위로 돌아오면 다시 나온다
+  const [scrolled, setScrolled] = useState(false)
+  useEffect(() => {
+    if (pos !== 'top') return
+    const onScroll = () => setScrolled(window.scrollY > 16)
+    onScroll()
+    window.addEventListener('scroll', onScroll, { passive: true })
+    return () => window.removeEventListener('scroll', onScroll)
+  }, [pos])
+
   if (pos === 'off') return null
   if (field) {
     const h = 44
@@ -109,7 +120,7 @@ export function StudyBuddy({ pos, show, react }: { pos: BuddyPos; show: BuddySho
         'pointer-events-none fixed z-30 flex transition-[opacity,translate] duration-300',
         top ? '' : 'flex-col items-center',
         place,
-        visible ? 'opacity-100' : 'translate-y-2 opacity-0',
+        visible && !(top && scrolled) ? 'opacity-100' : 'translate-y-2 opacity-0',
       )}
       // 위 막대 아랫여백(8px)에 살짝 걸쳐 선다
       style={top ? { top: (barBottom ?? 64) - 8 } : undefined}

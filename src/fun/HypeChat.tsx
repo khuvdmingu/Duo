@@ -5,7 +5,9 @@ import { hype, onHype, type HypeEv, type HypeLine, type HypeShow } from './hype'
 /*
  * 주접 채팅 화면 (도파민 모드, 12/13). 학습 화면 위에 떠서 누르기를 막지 않는다 (pointer-events: none).
  * 채팅은 글자·그림·입력칸을 가리지 않는 가장 큰 빈 띠(아래쪽 단추 줄 바로 위를 먼저)에 쌓인다.
- * 시간이 지나도 사라지지 않고, 다음 반응이 올라오면 위로 밀려 빠진다 (12/13 사용자: 「빨리 사라져서 못 읽겠어, 다음 거 넘어가기 전까지는 안 사라지게」).
+ * 반응 하나는 마지막 줄이 뜬 뒤 읽을 만큼(줄 수에 따라 5~9초) 남았다가 흐려지며 사라진다. 그 전에 다음 반응이 오면 위로 밀린다.
+ *   12/13 오후 「빨리 사라져서 못 읽겠어」 → 시간으로 안 지우게 했다가, 12/13 밤 폰 「계속 가만히 떠 있어 가려서」(새 단어 훑기에서
+ *   지난 카드 대사가 새 카드 위에 남음) → 예전 3.6초보다 넉넉한 시간으로 다시 지운다 (lifeOf).
  * 지난 반응 줄은 흐리게. 남아 있는 동안 화면이 바뀌면(뜻 보기·피드백·스크롤) 빈 띠를 다시 재서 새 글자를 가리지 않게.
  * 빈 띠가 없으면(자판이 올라왔을 때 등) 아래 단추 줄 윗여백에 한 줄만.
  * 하트는 오른쪽 가장자리에서 떠오르고, 큰 폭발 때만 도장 글씨·이모지 비·후원 알림·번쩍.
@@ -17,6 +19,10 @@ const HEARTS = { love: ['❤️', '🧡', '💛', '💜', '💙', '👍', '😍'
 /** 한꺼번에 들고 있는 채팅 줄 수 (보이는 건 빈 띠에 들어가는 만큼, 나머지는 위로 잘림) */
 const KEEP_LINES = 10
 const LINE_GAP = { small: 280, big: 170 }
+/** 반응 하나가 마지막 줄이 뜬 뒤 남는 시간 (줄이 많을수록 길게, 5~9초) */
+const lifeOf = (lines: number) => Math.min(9000, 4000 + 1000 * lines)
+/** 흐려지며 사라지는 시간 (줄의 transition-opacity duration-300 보다 조금 길게) */
+const FADE_MS = 400
 
 interface Band {
   top: number
@@ -48,6 +54,8 @@ let batchSeq = 0
 /** 학습 화면에 하나만 둔다. outro 를 주면 뜨자마자 그 일로 한 번 반응 (한 판 끝 화면) */
 export function HypeChat({ outro }: { outro?: HypeEv }) {
   const [lines, setLines] = useState<Line[]>([])
+  /** 사라지는 중인 반응 묶음 (opacity 0 으로 흐려진 뒤 줄을 뺀다) */
+  const [fading, setFading] = useState<ReadonlySet<number>>(() => new Set())
   const [band, setBand] = useState<Band | null>(null)
   const [hearts, setHearts] = useState<Particle[]>([])
   const [rain, setRain] = useState<Particle[]>([])
@@ -94,6 +102,19 @@ export function HypeChat({ outro }: { outro?: HypeEv }) {
           sfx.chat()
         }),
       )
+      // 마지막 줄이 뜨고 읽을 만큼 지나면 이 반응을 흐리게 지운다 (그 사이 새 반응이 오면 위로 밀려 먼저 빠질 수 있다)
+      if (s.lines.length)
+        later((s.lines.length - 1) * gap + lifeOf(s.lines.length), () => {
+          setFading((f) => new Set(f).add(batch))
+          later(FADE_MS, () => {
+            setLines((xs) => xs.filter((x) => x.batch !== batch))
+            setFading((f) => {
+              const nf = new Set(f)
+              nf.delete(batch)
+              return nf
+            })
+          })
+        })
       if (s.viewers) setViewers((v) => v + s.viewers!)
       if (s.hearts && !reduce) {
         const ps = Array.from({ length: s.hearts }, (_, i) => {
@@ -191,14 +212,15 @@ export function HypeChat({ outro }: { outro?: HypeEv }) {
             </span>
           )}
           {shown.map((ln) => {
-            const dim = ln.batch < lastBatch ? ' opacity-55' : ''
+            const dim = fading.has(ln.batch) ? ' opacity-0' : ln.batch < lastBatch ? ' opacity-55' : ''
             // 🤖: 이름 없이 동그란 이모지 자리 + 글 (줄이 길어 세 줄까지). 여백은 다른 줄과 같은 12px, 이모지와 글 사이 8px
+            // 12/13 밤 폰: 두 줄 말풍선에 둥근 모서리(16px)가 어색하고, 바깥 테두리(ring)가 채팅 칸 왼쪽 끝에서 잘려 보임 → 모서리 8px · 테두리는 안쪽(ring-inset)
             if (ln.bot)
               return (
                 <div
                   key={ln.id}
                   className={
-                    'hype-line-in flex max-w-full shrink-0 items-start gap-2 self-start rounded-2xl bg-sky-950/75 text-white shadow-md ring-1 ring-sky-300/35 backdrop-blur-sm transition-opacity duration-300' +
+                    'hype-line-in flex max-w-full shrink-0 items-start gap-2 self-start rounded-lg bg-sky-950/75 text-white shadow-md ring-1 ring-inset ring-sky-300/35 backdrop-blur-sm transition-opacity duration-300' +
                     (compact ? ' px-3 py-0.5 text-[13px] leading-5' : ' px-3 py-1.5 text-[14px] leading-5') +
                     dim
                   }

@@ -17,6 +17,8 @@ export function MemePop({ outro }: { outro?: HypeEv }) {
   const [shown, setShown] = useState<Shown | null>(null)
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null)
   const audio = useRef<HTMLAudioElement | null>(null)
+  /** 뜨기 전 기다리는 타이머들 — 화면을 나가면 지운다 (12/14 S7: 그림 없이 소리만 났다) */
+  const waits = useRef(new Set<ReturnType<typeof setTimeout>>())
 
   const close = () => {
     if (timer.current) clearTimeout(timer.current)
@@ -32,7 +34,8 @@ export function MemePop({ outro }: { outro?: HypeEv }) {
       if (!tag || !shouldShow(tag)) return
       const pick = pickMeme(tag, ev)
       // 다음 카드가 그려지고 주접 채팅이 먼저 한 줄 뜬 뒤에
-      setTimeout(() => {
+      const w = setTimeout(() => {
+        waits.current.delete(w)
         close()
         setShown({ id: Date.now(), pick })
         let ms = 1900
@@ -52,11 +55,15 @@ export function MemePop({ outro }: { outro?: HypeEv }) {
         }
         timer.current = setTimeout(close, ms)
       }, 260)
+      waits.current.add(w)
     }
     const off = onHypeEvent(play)
-    if (outro) setTimeout(() => play(outro), 700)
+    const ws = waits.current
+    if (outro) ws.add(setTimeout(() => play(outro), 700))
     return () => {
       off()
+      ws.forEach(clearTimeout)
+      ws.clear()
       close()
     }
   }, []) // eslint-disable-line react-hooks/exhaustive-deps

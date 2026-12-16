@@ -2,10 +2,10 @@ import { Capacitor, registerPlugin, type PluginListenerHandle } from '@capacitor
 import { bgmConfigure } from '@/lib/bgm'
 import { applyAudioSettings } from '@/lib/audioSettings'
 import { getSettings } from '@/srs/session'
-import { nativeListen, playerPause } from '@/native/listenPlayer'
+import { nativeListen, playerPause, playerState } from '@/native/listenPlayer'
 import { audioRemote, categoryOf, loadCatalog, sortEpisodes, thumbAsset, thumbUrl, type Episode } from './episodes'
-import { getRadioPrefs, markDone, mergeNativePos, radioPositions, resumeOf, savePos, setRadioPrefs } from './radioStore'
-import { localFile } from './radioFiles'
+import { getRadioPrefs, markDone, mergeNativePos, nearEnd, radioPositions, resumeOf, savePos, setRadioPrefs } from './radioStore'
+import { canDownload, downloadEpisode, localFile, touchFile } from './radioFiles'
 
 /*
  * 라디오 재생 엔진 (화면과 따로 산다 — 라디오 화면을 나갔다 와도 같은 소리를 이어서 보여 준다).
@@ -29,6 +29,8 @@ export interface RadioState {
   error: string | null
   /** 받아 둔 파일로 트는 중 */
   local: boolean
+  /** 틀기 전에 음성을 받는 중이면 받은 정도 0~1 (안드로이드, 12/14) */
+  fetch?: number | null
 }
 
 interface NativeState {
@@ -42,10 +44,14 @@ interface NativeState {
   error?: string
   /** 서비스가 마지막으로 자리를 적은 때 (ms) */
   at?: number
+  /** state() 만: 앱이 꺼진 사이 서비스가 튼 회차마다의 자리 (위젯 ⏭ 로 넘긴 회차 포함) */
+  recent?: { id: string; pos: number; dur: number; ended: boolean; at: number }[]
+  /** 서비스가 음성을 받는 중이면 0~1, 아니면 -1 (위젯으로 안 받은 회차를 틀 때, 12/15) */
+  fetch?: number
 }
 
 interface RadioPlugin {
-  load(o: { id: string; src: string; pos: number; speed: number; title: string; sub: string; art: string; play: boolean }): Promise<void>
+  load(o: { id: string; src: string; pos: number; speed: number; title: string; sub: string; art: string; play: boolean; bytes: number }): Promise<void>
   play(): Promise<void>
   pause(): Promise<void>
   seek(o: { pos: number }): Promise<void>
@@ -84,13 +90,16 @@ let bgmHeld = false
 function holdOthers(on: boolean) {
   if (on) {
     if (nativeListen()) void playerPause()
-    if (!bgmHeld) {
-      bgmHeld = true
-      bgmConfigure({ muted: true })
-    }
+    // 이미 잡아 둔 뒤에도 매번 끈다 (12/14 R3: 홈으로 돌아오거나 설정을 저장하면 배경음악이 다시 켜져 라디오와 겹쳤다)
+    bgmHeld = true
+    bgmConfigure({ muted: true })
   } else if (bgmHeld) {
     bgmHeld = false
-    void getSettings().then(applyAudioSettings)
+    // 듣기 모드가 읽는 중이면 되돌리지 않는다 (12/14 R4: 듣기 모드가 라디오를 멈추게 하면 앱 배경음악이 켜져 듣기 서비스 소리와 겹쳤다)
+    void (async () => {
+      if (nativeListen() && (await playerState().catch(() => null))?.playing) return
+      applyAudioSettings(await getSettings())
+    })()
   }
 }
 // 앱을 다시 열 때 배경음악이 저절로 다시 켜지지 않게 (라디오를 트는 중이면)
@@ -170,10 +179,49 @@ function listenNative() {
   nativeSub ??= Native.addListener('state', (s) => applyNative(s))
 }
 
+/** 막 옮긴 자리: 서비스가 옮기기 전에 보낸 옛 자리 신호가 뒤늦게 와도 화면이 되돌아가지 않게 (2초) */
+let seekGuard: { pos: number; until: number } | null = null
+
+/** 서비스가 다른 회차를 틀고 있으면(위젯 ⏭ · 앱을 다시 열 때) 그 회차를 붙잡는다 */
+let adopting = ''
+async function adoptNative(s: NativeState): Promise<void> {
+  if (!s.alive || !s.id || adopting === s.id || cur?.id === s.id) return
+  adopting = s.id
+  try {
+    const c = await loadCatalog()
+    const ep = c.episodes.find((e) => e.id === s.id)
+    if (!ep) return
+    // 앞 회차는 서비스가 이미 자리를 적어 두었다 (posMap → 다음에 열 때 recent 로)
+    cur = ep
+    emit({ id: ep.id, pos: s.pos, dur: s.dur || ep.durationSec, playing: s.playing, ended: s.ended, loading: !!s.buffering, error: null })
+    holdOthers(s.playing)
+    void tellWidget()
+  } finally {
+    adopting = ''
+  }
+}
+
 function applyNative(s: NativeState) {
-  if (!cur || s.id !== cur.id) return
+  if (!cur || s.id !== cur.id) {
+    // 새 회차를 받는 동안 서비스는 앞 회차를 쥐고 있다 — 그 신호로 화면을 앞 회차로 되돌리지 않는다
+    if (!fetchingId) void adoptNative(s)
+    return
+  }
+  if (seekGuard) {
+    if (Date.now() < seekGuard.until && Math.abs(s.pos - seekGuard.pos) > 3) s = { ...s, pos: st.pos }
+    else seekGuard = null
+  }
   const wasPlaying = st.playing
-  emit({ pos: s.pos, dur: s.dur || st.dur, playing: s.playing, loading: !!s.buffering, ended: s.ended, error: s.error ? '음성을 불러오지 못했어요. 인터넷 연결을 확인하거나, 와이파이에서 받아 두세요.' : null })
+  emit({
+    pos: s.pos,
+    dur: s.dur || st.dur,
+    playing: s.playing,
+    loading: !!s.buffering,
+    ended: s.ended,
+    error: s.error ? '음성을 불러오지 못했어요. 인터넷 연결을 확인하거나, 와이파이에서 받아 두세요.' : null,
+    // 서비스가 받는 중이면 그 % (앱이 받는 중이면 앱 쪽 % 를 그대로)
+    ...(fetchingId ? {} : { fetch: s.fetch != null && s.fetch >= 0 ? s.fetch : null }),
+  })
   if (s.ended) {
     void markDone(cur.id, s.dur || st.dur).then(tellWidget)
     holdOthers(false)
@@ -189,17 +237,11 @@ export async function syncRadioFromNative(): Promise<void> {
   listenNative()
   try {
     const s = await Native.state()
+    // 회차마다 서비스가 들은 자리 (앱보다 최근 것만 받아들인다)
+    for (const r of s.recent ?? []) if (r.id && (r.pos > 0 || r.ended)) await mergeNativePos(r.id, r.ended ? r.dur : r.pos, r.dur, r.at || Date.now())
     if (!s.id) return
     if (s.pos > 0) await mergeNativePos(s.id, s.pos, s.dur, s.at ?? Date.now())
-    if (s.alive && (!cur || cur.id !== s.id)) {
-      const c = await loadCatalog()
-      const ep = c.episodes.find((e) => e.id === s.id)
-      if (ep) {
-        cur = ep
-        emit({ id: ep.id, pos: s.pos, dur: s.dur || ep.durationSec, playing: s.playing, ended: s.ended, loading: false, error: null })
-        if (s.playing) holdOthers(true)
-      }
-    }
+    await adoptNative(s)
   } catch {
     // 옛 앱이면 조용히
   }
@@ -207,13 +249,51 @@ export async function syncRadioFromNative(): Promise<void> {
 
 /* ---------- 여는 · 트는 · 멈추는 ---------- */
 
-/** 재생 서비스에 회차를 넘긴다 (받아 둔 파일 경로가 있으면 그걸로) */
+/** 가장 마지막 nativeLoad 만 서비스에 넘긴다 (받는 사이 다른 회차를 열었을 때) */
+let loadSeq = 0
+/** 받고 있는 회차. 그동안 서비스는 앞 회차를 쥐고 있다 → 그 신호로 화면이 앞 회차로 돌아가지 않게 (applyNative) */
+let fetchingId = ''
+/** 다 받으면 틀까 (받는 사이 ▶ 를 누르면 켜지고, 멈추거나 화면을 나가면 꺼진다) */
+let wantPlay = false
+/** 받는 사이 옮긴 자리 (다 받으면 거기부터 튼다 — 그동안 서비스에 보내면 앞 회차가 옮겨진다) */
+let wantPos: number | null = null
+
+/**
+ * 재생 서비스에 회차를 넘긴다.
+ * 12/14 폰: 인터넷으로 바로 틀면(ogg/opus 스트림) 안드로이드 재생기가 자리 이동을 못 한다 — 15초 · 30초 · 목차 · 시크바를 눌러도
+ * 안 넘어가고, 이어 듣기도 0:00 부터 나왔다. 받아 둔 파일은 된다 → 아직 안 받은 회차는 먼저 받아서(5~11MB) 그 파일로 튼다.
+ * 받기에 실패하면 예전처럼 인터넷으로 튼다 (그땐 이동이 안 된다)
+ */
 async function nativeLoad(ep: Episode, pos: number, play: boolean): Promise<void> {
+  const my = ++loadSeq
+  wantPlay = play
+  wantPos = null
+  fetchingId = ''
   const c = await loadCatalog()
-  const file = await localFile(ep)
+  let file = await localFile(ep)
+  if (!file && canDownload()) {
+    fetchingId = ep.id
+    emit({ loading: true, fetch: 0 })
+    // 앞 회차가 트는 중이면 받는 동안 멈춘다 (서비스가 죽어 있으면 깨우지 않는다)
+    void Native.state()
+      .then((s) => (s.alive && s.playing ? Native.pause() : undefined))
+      .catch(() => {})
+    try {
+      await downloadEpisode(ep, c.audioBase, (r) => my === loadSeq && emit({ fetch: r }))
+      file = await localFile(ep)
+    } catch {
+      // 못 받으면 인터넷으로 튼다
+    }
+    // 그사이 다른 회차를 열었으면 그쪽이 맡는다
+    if (my !== loadSeq) return
+    fetchingId = ''
+    emit({ fetch: null })
+  }
   const cat = categoryOf(c, ep.category)
   emit({ local: !!file })
-  await Native.load({ id: ep.id, src: file ? file.path : audioRemote(ep, c.audioBase), pos, speed: st.speed, title: ep.title, sub: `${cat.icon} ${cat.label} · 발목 잡히지마! 라디오`, art: thumbAsset(ep), play })
+  if (file) void touchFile(ep.id)
+  // 받기에 실패해 인터넷 주소를 넘겨도 서비스가 먼저 받아서 튼다 (bytes 로 다 받았는지 본다)
+  await Native.load({ id: ep.id, src: file ? file.path : audioRemote(ep, c.audioBase), pos: wantPos ?? pos, speed: st.speed, title: ep.title, sub: `${cat.icon} ${cat.label} · 발목 잡히지마! 라디오`, art: thumbAsset(ep), play: wantPlay, bytes: ep.bytes ?? 0 })
 }
 
 /** 회차 열기. at 이 없으면 저장된 자리부터 (다 들은 회차는 처음부터) */
@@ -221,7 +301,9 @@ export async function openEpisode(ep: Episode, o: { at?: number; autoplay?: bool
   const prefs = await getRadioPrefs()
   const m = await radioPositions()
   const saved = m[ep.id]
-  const at = o.at ?? (saved && !saved.done ? saved.pos : 0)
+  // 다 들은 적 있는 회차도 다시 듣다 멈춘 자리가 있으면 거기부터 (12/14 R1: done 표시는 한 번 켜지면 안 꺼져서, 「이어서 듣기 5:00」을 눌러도
+  // 0:00 부터 틀고 저장 자리까지 0 으로 덮었다). 끝까지 들으면 markDone 이 자리를 0 으로 돌려 처음부터 튼다
+  const at = o.at ?? (saved && !nearEnd(saved.pos, saved.dur || ep.durationSec) ? saved.pos : 0)
   if (cur?.id === ep.id && !st.error) {
     if (o.at !== undefined) radioSeek(o.at)
     if (o.autoplay) radioPlay()
@@ -233,6 +315,7 @@ export async function openEpisode(ep: Episode, o: { at?: number; autoplay?: bool
   const c = await loadCatalog()
   const file = await localFile(ep)
   const src = file ? (nativeRadio() ? file.path : file.url) : audioRemote(ep, c.audioBase)
+  if (file && !nativeRadio()) void touchFile(ep.id)
   emit({ id: ep.id, pos: at, dur: saved?.dur || ep.durationSec, playing: false, loading: true, ended: false, speed: prefs.speed, error: null, local: !!file })
   mediaMeta(ep, categoryOf(c, ep.category).label)
   if (nativeRadio()) {
@@ -243,7 +326,7 @@ export async function openEpisode(ep: Episode, o: { at?: number; autoplay?: bool
     }
     try {
       await nativeLoad(ep, at, !!o.autoplay)
-      if (o.autoplay) holdOthers(true)
+      if (o.autoplay && wantPlay) holdOthers(true)
     } catch {
       emit({ loading: false, error: '재생을 시작하지 못했어요' })
     }
@@ -260,6 +343,11 @@ export async function openEpisode(ep: Episode, o: { at?: number; autoplay?: bool
 
 export function radioPlay() {
   if (!cur) return
+  // 불러오기에 실패한 뒤의 재생 단추는 그 자리부터 다시 불러온다 (12/14 R2: 인터넷을 켜고 눌러도 반응이 없었다)
+  if (st.error) {
+    void openEpisode(cur, { at: st.pos, autoplay: true })
+    return
+  }
   if (st.ended) radioSeek(0)
   if (nativeRadio()) {
     const ep = cur
@@ -279,6 +367,8 @@ export function radioPlay() {
 
 export function radioPause() {
   if (!cur) return
+  // 음성을 받는 중이면 다 받아도 틀지 않는다
+  wantPlay = false
   if (nativeRadio()) {
     emit({ playing: false })
     keep(st.pos, st.dur, true)
@@ -298,6 +388,13 @@ export function radioSeek(t: number) {
   emit({ pos, ended: false })
   keep(pos, dur, true)
   if (nativeRadio()) {
+    // 음성을 받는 중이면 자리만 적어 둔다 (다 받으면 거기부터)
+    if (fetchingId === cur.id) {
+      wantPos = pos
+      return
+    }
+    // 트는 중이어도 서비스로 바로 보낸다 (서비스가 쉬다 끝났으면 다음 ▶ 가 이 자리부터 다시 넘김)
+    seekGuard = { pos, until: Date.now() + 2000 }
     void Native.seek({ pos }).catch(() => {})
     return
   }
@@ -362,6 +459,7 @@ export async function tellWidget(): Promise<void> {
         lang: r.ep.lang,
         thumb: thumbAsset(r.ep),
         src: file ? file.path : audioRemote(r.ep, c.audioBase),
+        bytes: r.ep.bytes ?? 0,
         pos: Math.round(r.p.pos),
         dur: Math.round(r.p.dur || r.ep.durationSec),
         speed: (await getRadioPrefs()).speed,

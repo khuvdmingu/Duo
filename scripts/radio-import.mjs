@@ -61,7 +61,12 @@ for (const e of raw.episodes) {
     const j = JSON.parse(fs.readFileSync(path.join(SRC, 'scripts', script), 'utf8'))
     // 한국어 진행 회차에서 영어로 다시 받아쓴 줄은 lang: 'en' 을 남긴다 (ko_text 는 한글 표기라 뺌)
     const segments = (j.segments ?? []).map((s) => ({ start: Math.round(s.start * 100) / 100, end: Math.round(s.end * 100) / 100, text: String(s.text).trim(), ...(s.lang === 'en' ? { lang: 'en' } : {}) }))
-    fs.writeFileSync(path.join(OUT, 'scripts', script), JSON.stringify({ segments }))
+    // 회차 노트 (12/13): 목차(장 시작·제목) · 핵심 요약 5줄 · 인덱스(단어와 나오는 시각) — 있으면 같이
+    const r2 = (x) => Math.round(x * 100) / 100
+    const chapters = (j.chapters ?? []).map((c) => ({ start: r2(c.start), title: String(c.title).trim() }))
+    const keyPoints = (j.keyPoints ?? []).map((k) => String(k).trim()).filter(Boolean)
+    const index = (j.index ?? []).map((x) => ({ term: x.term, ...(x.ko ? { ko: x.ko } : {}), times: (x.times ?? []).map(r2) }))
+    fs.writeFileSync(path.join(OUT, 'scripts', script), JSON.stringify({ segments, ...(chapters.length ? { chapters } : {}), ...(keyPoints.length ? { keyPoints } : {}), ...(index.length ? { index } : {}) }))
     out.script = script
   }
   episodes.push(out)

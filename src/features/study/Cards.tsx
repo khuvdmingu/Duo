@@ -204,6 +204,8 @@ export function MeaningCard({ word, rate, mode, onDone, exampleIndex = 0, sense,
 
 function SliderGrade({ onSubmit }: { onSubmit: (v: number) => void }) {
   const [v, setV] = useState(60)
+  // 「뜻 보기」를 두 번 빠르게 누르면 둘째 누름이 같은 자리에 뜬 「확인」으로 들어갔다 (12/14 S1) → 뜬 직후 0.3초는 무시
+  const shownAt = useRef(performance.now())
   const zone = SLIDER_ZONES[sliderZone(v)]
   const track = `linear-gradient(to right, ${SLIDER_ZONES.map((z, i) => {
     const end = SLIDER_ZONES[i + 1]?.min ?? 100
@@ -237,7 +239,7 @@ function SliderGrade({ onSubmit }: { onSubmit: (v: number) => void }) {
           )
         })}
       </div>
-      <Button size="lg" className="w-full" onClick={() => onSubmit(v)}>
+      <Button size="lg" className="w-full" onClick={() => performance.now() - shownAt.current >= 300 && onSubmit(v)}>
         확인
       </Button>
     </div>

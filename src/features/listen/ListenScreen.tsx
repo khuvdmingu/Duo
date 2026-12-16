@@ -16,6 +16,7 @@ import { fitWord } from '@/lib/fitWord'
 import { dayKey } from '@/srs/streak'
 import { patchWidget } from '@/native/widget'
 import { bgmConfigure } from '@/lib/bgm'
+import { radioPause } from '@/features/radio/radioPlayer'
 import { applyAudioSettings } from '@/lib/audioSettings'
 import { getSettings } from '@/srs/session'
 import { nativeListen, onPlayerState, playerPause, playerSeek, playerStart, playerStop, type PlayerState } from '@/native/listenPlayer'
@@ -271,6 +272,8 @@ export function ListenScreen({ onExit, autoStart = false }: { onExit: () => void
   }
 
   async function play(from: number) {
+    // 라디오가 트는 중이면 멈춘다 (12/14 R4: 라디오는 듣기 모드를 멈추는데 반대쪽 약속이 없었다)
+    radioPause()
     if (!words?.length) return
     if (native) {
       // 안드로이드: 한 판을 통째로 재생 서비스에 넘긴다 (화면을 꺼도 계속)

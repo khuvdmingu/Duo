@@ -1,11 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 라디오 위젯 (12/13): 이어 들을 AI 팟캐스트 회차 · ▶ 로 바로 이어 듣기 (DuoWidgetRadio). 기본 4x1, 늘리면 제목 두 줄 -->
+<!-- 라디오 위젯 (12/13): 이어 들을 AI 팟캐스트 회차 · ▶ 로 바로 이어 듣기 (DuoWidgetRadio). 기본 4x1(한 줄), 2x1 까지 줄일 수 있고 4x2 로 늘리면 두 줄(단추 아래) -->
 <appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
     android:description="@string/widget_radio_desc"
     android:initialLayout="@layout/widget_radio"
     android:minWidth="250dp"
     android:minHeight="40dp"
-    android:minResizeWidth="180dp"
+    android:minResizeWidth="110dp"
     android:minResizeHeight="40dp"
     android:previewLayout="@layout/widget_radio"
     android:resizeMode="horizontal|vertical"

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useState } from 'react'
 import { Button } from '@/components/ui/button'
 
 /**
@@ -80,17 +80,5 @@ export function LeaveSheet({
   )
 }
 
-/** 휴대폰 뒤로 가기도 화면의 「뒤로」와 같이 처리한다 (나갈지 묻기) */
-export function useBackGuard(onBack: () => void) {
-  const ref = useRef(onBack)
-  ref.current = onBack
-  useEffect(() => {
-    window.history.pushState({ duoGuard: true }, '')
-    const onPop = () => {
-      window.history.pushState({ duoGuard: true }, '')
-      ref.current()
-    }
-    window.addEventListener('popstate', onPop)
-    return () => window.removeEventListener('popstate', onPop)
-  }, [])
-}
+/** 휴대폰 뒤로 가기도 화면의 「뒤로」와 같이 처리한다 (나갈지 묻기). 12/14 부터 한 곳에서 받는다 (src/lib/backKey.ts) */
+export { useBackGuard } from '@/lib/backKey'
