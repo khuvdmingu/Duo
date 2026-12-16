@@ -57,6 +57,21 @@ r/l · f/p · v/b · th/s · th/d · 이/이이(ɪ/iː) · 애/에(æ/ɛ) · z/d
 - 12/15 까지의 main 을 받아 합침(App·라디오 겹침 풀기). 시험 397개 통과, `tsc -b` 깨끗, 배포용 빌드 확인
 - 화면 사진: 세션 메모 폴더 `sound-screens/`
 
+## 12/14 공용 규칙 맞춤 (12/16)
+
+- 단어 전체는 `allWords()` (store.ts `myLemmas`), 뒤로 키는 윗줄(TopBar onBack)이 맡고 나갈지 묻는 짝 고르기만 `useBackGuard(leave)`
+- 새 단추가 뜬 뒤 0.3초 안 누름 무시: 짝 고르기(다음 문제 단추·틀린 뒤 「다음」), 연음(마지막 조각 뒤 「다음」)
+- 발음은 나갈 때·다음으로 넘길 때 `speaker.stop()`(stopSound) + 이어 틀기 차례 번호로 끊음 (다음 문제로 소리가 새지 않게). 진동은 `sfx.correct/wrong` 이 `buzz` 로
+
+## 확인한 것 · 못 본 것
+
+- 확인: `tsc -b` 깨끗, vitest 39파일 397개 통과, 배포용 빌드, 헤드리스 Edge(412×915, 다크)로 화면 사진 — `sound-screens/` (첫 화면·짝 고르기·틀린 뒤·진단 결과·연습·연음·라디오 단추)
+- 못 봄: 폰(S25 Ultra)에서 소리·엄지 자리, 연음 음성을 귀로 끝까지, 안드로이드 앱에서 `public/sound` 재생(APK 안 파일이라 될 것으로 봄)
+
+## changelog 줄 예
+
+`12/16 귀 훈련: 홈 「귀 훈련」 — r/l·th/s 등 소리 짝 14가지를 여섯 목소리로 듣고 고르기(첫 진단 3분 → 약한 소리부터 1~3단계), 연음 덩어리 36개(pick it up·did you…) 빈칸 채우기, 라디오 발음 회차에 「이 소리 연습하기」`
+
 ## 통합 때 할 일
 
 - `feat/sound-train` 을 main 에 합치기. 겹칠 수 있는 곳: `App.tsx`(화면 `sound`·`soundStart`), `Home.tsx`(Screen 타입·입구 한 줄), `RadioScreen.tsx`(`onSoundTrain`·단추), `tts.ts`(`speechVolume` 한 줄)
