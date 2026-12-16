@@ -460,7 +460,7 @@ function PlayerView({
         {here && rs.error && <p className="text-[14px] leading-5 text-danger">{rs.error}</p>}
         {/* 발음 회차: 들은 소리를 귀 훈련으로 바로 연습 (오른쪽 엄지 자리) */}
         {ep.category === 'pron' && onSoundTrain && (
-          <button onClick={onSoundTrain} className="flex items-center gap-1.5 self-end rounded-full bg-primary/10 py-2 pr-4 pl-3 text-[14px] font-semibold text-primary active:bg-primary/20">
+          <button onClick={onSoundTrain} className="flex items-center gap-1.5 self-end rounded-full bg-card py-2 pr-4 pl-3 text-[14px] font-semibold text-primary shadow-lg ring-1 ring-primary/40 active:bg-muted">
             <Ear className="size-4" /> 이 소리 연습하기
           </button>
         )}
