@@ -13,9 +13,9 @@ export const CHANGELOG: ChangeEntry[] = [
   {
     id: '2026-12-18b',
     date: '12월 18일',
-    title: '그림: 단어 그림 18장 더',
+    title: '그림: 단어 그림 19장 더',
     items: [
-      'B1 단어 11개에 대표 그림이 생겼어요(afford, aware, claim, confident 등).',
+      'B1 단어 12개에 대표 그림이 생겼어요(afford, aware, claim, confident 등).',
       '둘째 뜻 그림 7장을 더했어요(raise 기르다와 모으다, adapt 각색하다, acquire 인수하다 등).',
       'state와 native 그림은 실제 나라 지도 대신 가상의 지도와 고향 마을 나무로 다시 그렸어요.',
     ],
