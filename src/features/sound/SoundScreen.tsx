@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { Check, ChevronRight } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { TopBar } from '@/components/TopBar'
-import { Emoji } from '@/components/Emoji'
+import { SceneArt } from '@/components/SceneArt'
 import { cn } from '@/lib/utils'
 import { CHUNKS, CONTRASTS, PATTERNS, VOICES, contrastName, contrastOf, type Chunk, type SoundStart } from './data'
 import { LEVEL_NAME, accuracy, applyDiagnosis, buildDiagnosis, buildTrials, cstate, planSession, tally, weakness, type Change, type SoundState, type Trial } from './ladder'
@@ -147,7 +147,7 @@ function Hub({
       <TopBar title="귀 훈련" onBack={onExit} />
       <div className="flex flex-1 flex-col gap-6 px-4 pt-2 pb-4 break-keep">
         <div className="flex items-center gap-3">
-          <Emoji name="headphone" className="size-12" />
+          <SceneArt name="ear" className="h-12 w-16 max-w-none shrink-0 rounded-md" />
           <div className="flex flex-col gap-1">
             <p className="text-[17px] leading-6 font-semibold">{diag ? (weak ? `약한 소리: ${contrastName(weak)}` : '소리 짝 연습') : '헷갈리는 소리 짝부터 찾아요'}</p>
             <p className="text-[13px] leading-5 text-muted-foreground">
@@ -287,7 +287,7 @@ function PairsDone({ trials, answers, changes, s, onAgain, onHub }: { trials: Tr
       <TopBar title="귀 훈련" onBack={onHub} />
       <div className="flex flex-1 flex-col gap-6 px-4 pt-6 pb-4 break-keep">
         <div className="flex flex-col items-center gap-3 text-center">
-          <Emoji name={ok >= answers.length * 0.85 ? 'trophy' : 'headphone'} className="size-20" />
+          <SceneArt name={ok >= answers.length * 0.85 ? 'earresult' : 'ear'} className="max-w-48" />
           <p className="text-2xl font-bold">
             {answers.length}문제 중 {ok}개 맞았어요
           </p>
