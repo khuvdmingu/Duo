@@ -37,6 +37,9 @@ import { fitWord } from '@/lib/fitWord'
 import { labOn } from '@/fun/lab'
 import { hype } from '@/fun/hype'
 import { HypeChat } from '@/fun/HypeChat'
+import { MemePop } from '@/fun/MemePop'
+import { speaker } from '@/speech/tts'
+import { useBackGuard } from '@/lib/backKey'
 import { pictureCue } from '@/srs/picture'
 import { QUIZ_MODES, heldBy, quizModeOf, saveQuizMode } from '@/srs/quizMode'
 import { headsetOn } from '@/native/audioPack'
@@ -248,6 +251,12 @@ export function Study({ onExit, onDecisions, onMistakes, newCount, quick }: { on
     }
   }
   const busy = useRef(false)
+  /** 한 판 끝내기는 한 번만 (12/14 S8: 「점수 계산 중…」에 윗줄 단추를 누르면 두 번 불려 팡파르 · 오늘 완료가 두 번 났다) */
+  const finishing = useRef(false)
+  /** 기다리는 「알아요」 확인 카드 수 — 한 번만 읽고 센다 (12/14 A9: 「알아요」마다 앞으로 올 카드를 전부 훑었다. 거르기 화면과 같은 방식) */
+  const pendingRef = useRef<number | null>(null)
+  // 나갈 때 읽던 발음을 멈춘다 (12/14 S5: 홈에서도 예문을 끝까지 읽었다)
+  useEffect(() => () => speaker.stop(), [])
   /** 판 번호 = 이 화면을 연 시각 (답 기록 LogRow.sess, 12/9) */
   const sessId = useRef(Date.now())
   const rankBefore = useRef<Rank | null>(null)
@@ -260,6 +269,7 @@ export function Study({ onExit, onDecisions, onMistakes, newCount, quick }: { on
     !stage && !feedback && current?.kind === 'review' && labOn('bet') && lockedId !== current.card.id && 'bet',
     !stage && !feedback && !!current && labOn('progress') && stats.current.cards + stats.current.intros >= 1 && 'progress',
     !stage && !feedback && !!current && labOn('hype') && stats.current.cards + stats.current.intros >= 1 && 'hype',
+    !stage && !feedback && !!current && labOn('meme') && stats.current.cards + stats.current.intros >= 2 && 'meme',
   ])
   /** 이번 바퀴에서 「외울게요」 한 단어의 뜻 카드 (바퀴가 끝나면 섞어서 낸다) */
   const pendingRecall = useRef<ReviewItem[]>([])
@@ -415,15 +425,7 @@ export function Study({ onExit, onDecisions, onMistakes, newCount, quick }: { on
 
   // 휴대폰 뒤로 가기도 「나갈까요?」를 묻는다
   const exitRef = useRef<() => void>(() => {})
-  useEffect(() => {
-    if (!window.history.state?.duoStudy) window.history.pushState({ duoStudy: true }, '')
-    const onPop = () => {
-      window.history.pushState({ duoStudy: true }, '')
-      exitRef.current()
-    }
-    window.addEventListener('popstate', onPop)
-    return () => window.removeEventListener('popstate', onPop)
-  }, [])
+  useBackGuard(() => exitRef.current())
   const touched = () => stats.current.cards + stats.current.intros > 0
   exitRef.current = () => (done || !touched() ? onExit() : setAskExit(true))
 
@@ -442,6 +444,9 @@ export function Study({ onExit, onDecisions, onMistakes, newCount, quick }: { on
   }
 
   async function finish() {
+    if (finishing.current) return
+    finishing.current = true
+    setUndo(null)
     const s = await markTodayDone()
     void autoBackup('session')
     const after = await computeRank()
@@ -455,13 +460,16 @@ export function Study({ onExit, onDecisions, onMistakes, newCount, quick }: { on
   async function onIntro(word: Word, known: boolean) {
     if (busy.current) return
     busy.current = true
+    // DB 쓰기가 한 번 실패해도 잠금이 풀려 답 · 되돌리기 · 나가기가 죽지 않게 (12/14 S10)
+    try {
     const snap = await takeSnapshot(word.id)
     remember(snap)
     stats.current.intros++
     const prevCombo = combo.current
     if (known) {
       // 확인은 3일 뒤, 기다리는 확인 카드가 많으면 더 넓게 (3차 A2)
-      await introduceWord(word, { asKnown: true, checkInDays: checkDaysOf(word.id, await pendingChecks(), 3), via: 'intro' })
+      pendingRef.current ??= await pendingChecks()
+      await introduceWord(word, { asKnown: true, checkInDays: checkDaysOf(word.id, pendingRef.current++, 3), via: 'intro' })
       stats.current.known++
       reward(true)
       hype({ t: 'known', w: word.lemma })
@@ -477,7 +485,9 @@ export function Study({ onExit, onDecisions, onMistakes, newCount, quick }: { on
     }
     setUndo({ snap, item: { kind: 'intro', word }, newWord: !known, combo: prevCombo })
     setCurrent(null)
-    busy.current = false
+    } finally {
+      busy.current = false
+    }
   }
 
   async function onAnswer(item: Extract<QueueItem, { kind: 'review' }>, answer: CardResult) {
@@ -496,6 +506,8 @@ export function Study({ onExit, onDecisions, onMistakes, newCount, quick }: { on
       return
     }
     busy.current = true
+    // DB 쓰기가 한 번 실패해도 잠금이 풀려 답 · 되돌리기 · 나가기가 죽지 않게 (12/14 S10)
+    try {
     // 뜻은 알았음 → 뜻 카드는 「겨우」로 맞음, 틀린 건 철자 카드로
     const meaningOk = answer.split === 'meaning'
     const r: CardResult = meaningOk ? { ...answer, grade: Rating.Hard, correct: true } : answer
@@ -543,13 +555,24 @@ export function Study({ onExit, onDecisions, onMistakes, newCount, quick }: { on
     }
     setUndo({ snap, item, correct: r.correct, requeuedCardId: out.againAt ? item.card.id : undefined, combo: prevCombo, bet })
     setCurrent(null)
-    busy.current = false
+    } finally {
+      busy.current = false
+    }
   }
 
   /** 방금 한 답을 취소하고 그 카드를 다시 보여 준다 */
   async function undoLast() {
+    if (finishing.current) return
+    // 「뜻은 알았나요?」를 묻는 중이면 아직 기록 전이다 → 앞 카드의 답이 아니라 이 카드를 다시 세운다 (12/14 S2: 앞 카드가 되돌려지고 이 카드는 판에서 사라졌다)
+    if (feedback?.askSplit && !busy.current) {
+      setCurrent(feedback.item)
+      setFeedback(null)
+      return
+    }
     if (!undo || busy.current) return
     busy.current = true
+    // DB 쓰기가 한 번 실패해도 잠금이 풀려 답 · 되돌리기 · 나가기가 죽지 않게 (12/14 S10)
+    try {
     const u = undo
     await restoreSnapshot(u.snap)
     combo.current = u.combo ?? 0
@@ -601,7 +624,9 @@ export function Study({ onExit, onDecisions, onMistakes, newCount, quick }: { on
     setFeedback(null)
     setCurrent(u.item)
     setUndo(null)
-    busy.current = false
+    } finally {
+      busy.current = false
+    }
   }
 
   const progress = stats.current.total ? (stats.current.cards + stats.current.intros) / stats.current.total : 0
@@ -610,6 +635,8 @@ export function Study({ onExit, onDecisions, onMistakes, newCount, quick }: { on
     return (
       <>
         {labOn('hype') && <HypeChat outro={{ t: 'done' }} />}
+        {/* 주접 채팅이 켜져 있으면 끝 인사는 채팅이 보낸다 — 둘 다 보내면 밈이 두 번 떴다 (12/14 S7) */}
+        {labOn('meme') && <MemePop outro={labOn('hype') ? undefined : { t: 'done' }} />}
         <Done s={done} onExit={onExit} onDecisions={onDecisions} onMistakes={onMistakes} />
       </>
     )
@@ -656,6 +683,7 @@ export function Study({ onExit, onDecisions, onMistakes, newCount, quick }: { on
     <div data-hype-root className="flex min-h-full flex-col">
       {!stage && <StudyBuddy pos={buddyPos} show={buddyShow} react={buddy} />}
       {labOn('hype') && <HypeChat />}
+      {labOn('meme') && <MemePop />}
       <TopBar
         onBack={() => exitRef.current()}
         title={current?.kind === 'review' ? (current.recall ? '떠올리기' : `${SKILL_LABEL[current.card.skill]} 카드`) : current?.kind === 'intro' ? '새 단어 훑기' : ''}
@@ -960,10 +988,16 @@ function FeedbackView({ f, onNext, onSplit, showDiff = true }: { f: Feedback; on
   const split = f.askSplit && onSplit
 
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => e.key === 'Enter' && (split ? split(typoLike) : onNext())
+    // 연상 문장을 쓰고 자판의 완료(Enter)를 누르면 저장하고 넘어간다 (12/14 S3: 저장 없이 넘어갔다). 한글 조합 중 Enter 는 무시
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Enter' || e.isComposing) return
+      if (split) split(typoLike)
+      else if (f.leech) void saveMnemonic()
+      else onNext()
+    }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [onNext])
+  })
 
   const [asked, setAsked] = useState('')
   async function ask() {

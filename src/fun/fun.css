@@ -52,8 +52,8 @@
 .hype-title { font-family: 'NemoBandeut', var(--font-sans, sans-serif); font-weight: 400; font-synthesis: none; letter-spacing: -0.01em; }
 .hype-line-in { animation: hype-line-in 240ms cubic-bezier(.2,.9,.3,1.3) both; }
 @keyframes hype-line-in { from { opacity: 0; translate: 0 12px; scale: 0.9; } to { opacity: 1; translate: 0 0; scale: 1; } }
-.hype-line-out { animation: hype-line-out 320ms ease-in both; }
-@keyframes hype-line-out { to { opacity: 0; translate: 0 -6px; } }
+/* 넘쳐서 위가 잘릴 때 위쪽을 흐리게 */
+.hype-chat-clip { mask-image: linear-gradient(to bottom, transparent 0, #000 22px); -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 22px); }
 .hype-live { animation: hype-live 1.2s ease-in-out infinite; }
 @keyframes hype-live { 50% { opacity: 0.6; } }
 
@@ -105,7 +105,60 @@
 @keyframes hype-fade { 0%, 100% { opacity: 0; } 12%, 85% { opacity: 1; } }
 
 @media (prefers-reduced-motion: reduce) {
-  .hype-line-in, .hype-line-out { animation-duration: 1ms; }
+  .hype-line-in { animation-duration: 1ms; }
   .hype-live, .hype-donate-big::after { animation: none; }
   .hype-stamp, .hype-donate { animation-name: hype-fade; }
+}
+
+/* ── 밈 짤 (12/13, MemePop.tsx) ── */
+.meme-pop { animation: meme-pop 380ms cubic-bezier(.2,.9,.3,1.35) both; }
+@keyframes meme-pop { from { opacity: 0; scale: 0.5; rotate: -6deg; } to { opacity: 1; scale: 1; rotate: -2deg; } }
+.meme-card { background: #222; }
+.meme-caption {
+  color: #fff;
+  -webkit-text-stroke: 3px #000;
+  paint-order: stroke fill;
+  text-shadow: 0 4px 0 rgb(0 0 0 / 0.55);
+  animation: meme-cap 420ms 120ms cubic-bezier(.2,.9,.3,1.4) both;
+}
+@keyframes meme-cap { from { opacity: 0; scale: 1.8; } to { opacity: 1; scale: 1; } }
+
+/* 충격: 붉은 가장자리 + 클라드에게 휙 줌인, 덜덜 */
+.meme-fx-zoom { background: radial-gradient(circle at 50% 60%, #3a1010 0%, #120404 70%); }
+.meme-actor-zoom { animation: meme-zoom 1.6s cubic-bezier(.2,.9,.2,1) both; transform-origin: 50% 40%; }
+@keyframes meme-zoom { 0% { scale: 1; } 18% { scale: 1.75; } 22%, 30% { translate: -2px 0; } 26%, 34% { translate: 2px 0; } 38%, 100% { scale: 1.75; translate: 0 0; } }
+/* 인정: 보랏빛 + 선글라스가 떨어져 씌워짐 */
+.meme-fx-shades { background: linear-gradient(160deg, #3b1d6e, #120a26); }
+.meme-shades {
+  position: absolute; left: 22%; right: 22%; top: 30%; height: 14%;
+  background: linear-gradient(90deg, #000 0 44%, transparent 44% 56%, #000 56% 100%);
+  box-shadow: inset 6px 4px 0 rgb(255 255 255 / 0.45);
+  border-top: 6px solid #000;
+  animation: meme-shades 700ms 150ms cubic-bezier(.3,1.4,.5,1) both;
+}
+@keyframes meme-shades { from { translate: 0 -170px; } to { translate: 0 0; } }
+/* 박수: 노란 바탕 + 꽃가루 */
+.meme-fx-confetti { background: linear-gradient(160deg, #ffcf3f, #ff8a3d); }
+.meme-confetti { position: absolute; top: -10%; width: 8px; height: 12px; border-radius: 2px; animation: meme-fall 1.4s linear infinite; }
+@keyframes meme-fall { to { translate: 0 260px; rotate: 540deg; } }
+/* 슬픔: 회색 비 + 흑백 클라드 */
+.meme-fx-rain { background: linear-gradient(180deg, #2d3440, #151a22); }
+.meme-actor-rain { filter: grayscale(0.9) brightness(0.85); }
+.meme-raindrop { position: absolute; top: -12%; width: 2px; height: 16px; background: rgb(170 200 230 / 0.7); animation: meme-fall 0.8s linear infinite; }
+/* 우주: 별 + 클라드가 솟아오름 */
+.meme-fx-rocket { background: radial-gradient(circle at 50% 120%, #2b3b8f 0%, #0a0d24 70%); }
+.meme-star { position: absolute; width: 3px; height: 3px; border-radius: 50%; background: #fff; animation: meme-twinkle 0.6s ease-in-out infinite alternate; }
+@keyframes meme-twinkle { from { opacity: 0.2; } to { opacity: 1; } }
+.meme-actor-rocket { animation: meme-rocket 1.8s cubic-bezier(.5,0,.8,.6) both; }
+.meme-actor-rocket::after { content: ''; position: absolute; left: 42%; right: 42%; bottom: -18px; height: 22px; border-radius: 0 0 50% 50%; background: linear-gradient(#ffd23f, #ff5a1f); filter: blur(1px); animation: meme-flame 0.12s linear infinite alternate; }
+@keyframes meme-rocket { 0%, 25% { translate: 0 0; } 100% { translate: 0 -150px; } }
+@keyframes meme-flame { from { scale: 1 0.8; } to { scale: 1 1.2; } }
+/* 디스코: 돌아가는 무지개 조명 */
+.meme-fx-disco { background: #120a1e; }
+.meme-fx-disco::before { content: ''; position: absolute; inset: -50%; background: conic-gradient(from 0deg, rgb(255 80 160 / 0.5), rgb(80 200 255 / 0.5), rgb(255 220 80 / 0.5), rgb(120 255 160 / 0.5), rgb(255 80 160 / 0.5)); animation: meme-spin 1.6s linear infinite; }
+@keyframes meme-spin { to { rotate: 360deg; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .meme-pop, .meme-caption, .meme-actor-zoom, .meme-actor-rocket, .meme-shades { animation-duration: 1ms; }
+  .meme-confetti, .meme-raindrop, .meme-star, .meme-fx-disco::before, .meme-actor-rocket::after { animation: none; }
 }

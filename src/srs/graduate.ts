@@ -121,7 +121,8 @@ export async function migrateGraduates(now = new Date()): Promise<{ graduated: n
       for (const c of byWord.get(w.id) ?? []) {
         if (c.skill === 'meaning') {
           const check = w.decision?.check
-          if (!check?.ok || c.fsrs.reps === 0 || c.fsrs.lapses > 0) continue
+          // 재확인까지 본 단어는 건너뛴다 (12/14 A8): 복원할 때마다 재확인 통과로 뗀 졸업 표시가 다시 붙었다
+          if (!check?.ok || w.decision?.recheck || c.fsrs.reps === 0 || c.fsrs.lapses > 0) continue
           const last = c.fsrs.lastReviewAt ? new Date(c.fsrs.lastReviewAt) : new Date(check.at)
           const g = graduateCard(c, last)
           if (g !== c) {

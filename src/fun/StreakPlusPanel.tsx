@@ -34,7 +34,7 @@ export function StreakPlusPanel({ sp, onChange }: { sp: StreakPlusState; onChang
 
       {/* 되살리기 */}
       {sp.repair && (
-        <div className="flex flex-col gap-1.5 rounded-md border border-warning/40 bg-warning/5 px-3 py-2">
+        <div className="flex flex-col gap-1.5 rounded-md bg-warning/10 px-3 py-2">
           <p className="flex items-center gap-1.5 text-[13px] font-semibold">
             <Wrench className="size-4 text-warning" aria-hidden />
             어제 하루 빠졌어요
@@ -96,10 +96,12 @@ export function StreakPlusPanel({ sp, onChange }: { sp: StreakPlusState; onChang
       </div>
 
       {/* 쉬는 날 카드 */}
-      <p className="flex items-center gap-1.5 text-[13px] text-muted-foreground">
+      <p className="flex flex-wrap items-center gap-x-1.5 text-[13px] text-muted-foreground">
         <Snowflake className="size-4 text-sky-500" aria-hidden />
-        쉬는 날 카드 <b className="text-foreground tabular-nums">{sp.freezes}</b>/{FREEZE_MAX}장
-        <span className="text-[12px]">· 하루 빠지면 저절로 막아 줘요</span>
+        <span className="whitespace-nowrap">
+          쉬는 날 카드 <b className="text-foreground tabular-nums">{sp.freezes}</b>/{FREEZE_MAX}장
+        </span>
+        <span className="text-[12px] whitespace-nowrap">· 하루 빠지면 저절로 막아 줘요</span>
       </p>
     </div>
   )

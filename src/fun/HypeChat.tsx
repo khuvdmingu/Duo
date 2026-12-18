@@ -1,10 +1,14 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { sfx } from '@/lib/sfx'
 import { hype, onHype, type HypeEv, type HypeLine, type HypeShow } from './hype'
 
 /*
  * 주접 채팅 화면 (도파민 모드, 12/13). 학습 화면 위에 떠서 누르기를 막지 않는다 (pointer-events: none).
- * 채팅은 글자·그림·입력칸을 가리지 않는 가장 큰 빈 띠(아래쪽 단추 줄 바로 위를 먼저)에 쌓였다 사라진다.
+ * 채팅은 글자·그림·입력칸을 가리지 않는 가장 큰 빈 띠(아래쪽 단추 줄 바로 위를 먼저)에 쌓인다.
+ * 반응 하나는 마지막 줄이 뜬 뒤 읽을 만큼(줄 수에 따라 5~9초) 남았다가 흐려지며 사라진다. 그 전에 다음 반응이 오면 위로 밀린다.
+ *   12/13 오후 「빨리 사라져서 못 읽겠어」 → 시간으로 안 지우게 했다가, 12/13 밤 폰 「계속 가만히 떠 있어 가려서」(새 단어 훑기에서
+ *   지난 카드 대사가 새 카드 위에 남음) → 예전 3.6초보다 넉넉한 시간으로 다시 지운다 (lifeOf).
+ * 지난 반응 줄은 흐리게. 남아 있는 동안 화면이 바뀌면(뜻 보기·피드백·스크롤) 빈 띠를 다시 재서 새 글자를 가리지 않게.
  * 빈 띠가 없으면(자판이 올라왔을 때 등) 아래 단추 줄 윗여백에 한 줄만.
  * 하트는 오른쪽 가장자리에서 떠오르고, 큰 폭발 때만 도장 글씨·이모지 비·후원 알림·번쩍.
  */
@@ -12,8 +16,13 @@ import { hype, onHype, type HypeEv, type HypeLine, type HypeShow } from './hype'
 const NICK_COLORS = ['#ff8a8a', '#ffcf6b', '#8fe3a1', '#7cc8ff', '#c9a2ff', '#ff9de2', '#6ee7e0', '#ffb37c']
 const colorOf = (s: string) => NICK_COLORS[[...s].reduce((a, c) => a + c.charCodeAt(0), 0) % NICK_COLORS.length]
 const HEARTS = { love: ['❤️', '🧡', '💛', '💜', '💙', '👍', '😍'], pat: ['🫶', '🙏', '💪', '🍀'] }
-const LINE_MS = 3600
+/** 한꺼번에 들고 있는 채팅 줄 수 (보이는 건 빈 띠에 들어가는 만큼, 나머지는 위로 잘림) */
+const KEEP_LINES = 10
 const LINE_GAP = { small: 280, big: 170 }
+/** 반응 하나가 마지막 줄이 뜬 뒤 남는 시간 (줄이 많을수록 길게, 5~9초) */
+const lifeOf = (lines: number) => Math.min(9000, 4000 + 1000 * lines)
+/** 흐려지며 사라지는 시간 (줄의 transition-opacity duration-300 보다 조금 길게) */
+const FADE_MS = 400
 
 interface Band {
   top: number
@@ -24,7 +33,8 @@ interface Band {
 interface Line extends HypeLine {
   id: number
   color: string
-  leaving?: boolean
+  /** 몇 번째 반응에서 나온 줄인지 (지난 반응은 흐리게) */
+  batch: number
 }
 interface Particle {
   id: number
@@ -39,10 +49,13 @@ interface Particle {
 
 let uid = 0
 const next = () => ++uid
+let batchSeq = 0
 
 /** 학습 화면에 하나만 둔다. outro 를 주면 뜨자마자 그 일로 한 번 반응 (한 판 끝 화면) */
 export function HypeChat({ outro }: { outro?: HypeEv }) {
   const [lines, setLines] = useState<Line[]>([])
+  /** 사라지는 중인 반응 묶음 (opacity 0 으로 흐려진 뒤 줄을 뺀다) */
+  const [fading, setFading] = useState<ReadonlySet<number>>(() => new Set())
   const [band, setBand] = useState<Band | null>(null)
   const [hearts, setHearts] = useState<Particle[]>([])
   const [rain, setRain] = useState<Particle[]>([])
@@ -50,6 +63,8 @@ export function HypeChat({ outro }: { outro?: HypeEv }) {
   const [donate, setDonate] = useState<{ id: number; nick: string; amount: number; msg: string; top: number } | null>(null)
   const [flashId, setFlashId] = useState(0)
   const [viewers, setViewers] = useState(() => 800 + Math.floor(Math.random() * 600))
+  const chatRef = useRef<HTMLDivElement>(null)
+  const [clipped, setClipped] = useState(false)
   const timers = useRef(new Set<ReturnType<typeof setTimeout>>())
   const later = (ms: number, f: () => void) => {
     const t = setTimeout(() => {
@@ -79,15 +94,27 @@ export function HypeChat({ outro }: { outro?: HypeEv }) {
       const b = freeBand()
       setBand(b)
       const gap = s.big ? LINE_GAP.big : LINE_GAP.small
+      const batch = s.lines.length ? ++batchSeq : batchSeq
       s.lines.forEach((ln, i) =>
         later(i * gap, () => {
           const id = next()
-          setLines((xs) => [...xs.slice(-7), { ...ln, id, color: ln.bot ? '#9ad0ff' : colorOf(ln.nick) }])
+          setLines((xs) => [...xs.slice(-(KEEP_LINES - 1)), { ...ln, id, batch, color: ln.bot ? '#9ad0ff' : colorOf(ln.nick) }])
           sfx.chat()
-          later(LINE_MS - 320, () => setLines((xs) => xs.map((x) => (x.id === id ? { ...x, leaving: true } : x))))
-          later(LINE_MS, () => setLines((xs) => xs.filter((x) => x.id !== id)))
         }),
       )
+      // 마지막 줄이 뜨고 읽을 만큼 지나면 이 반응을 흐리게 지운다 (그 사이 새 반응이 오면 위로 밀려 먼저 빠질 수 있다)
+      if (s.lines.length)
+        later((s.lines.length - 1) * gap + lifeOf(s.lines.length), () => {
+          setFading((f) => new Set(f).add(batch))
+          later(FADE_MS, () => {
+            setLines((xs) => xs.filter((x) => x.batch !== batch))
+            setFading((f) => {
+              const nf = new Set(f)
+              nf.delete(batch)
+              return nf
+            })
+          })
+        })
       if (s.viewers) setViewers((v) => v + s.viewers!)
       if (s.hearts && !reduce) {
         const ps = Array.from({ length: s.hearts }, (_, i) => {
@@ -130,35 +157,96 @@ export function HypeChat({ outro }: { outro?: HypeEv }) {
     })
   }
 
+  // 채팅이 남아 있는 동안 화면이 바뀌면(뜻 보기·피드백·다음 카드·스크롤) 빈 띠를 다시 잰다
+  const hasLines = lines.length > 0
+  useEffect(() => {
+    if (!hasLines) return
+    let raf = 0
+    const remeasure = () => {
+      cancelAnimationFrame(raf)
+      raf = requestAnimationFrame(() =>
+        setBand((old) => {
+          const b = freeBand()
+          return old && Math.abs(old.top - b.top) < 2 && Math.abs(old.bottom - b.bottom) < 2 ? old : b
+        }),
+      )
+    }
+    const root = document.querySelector('[data-hype-root]') ?? document.body
+    const mo = new MutationObserver((ms) => {
+      // 채팅 자신이 바뀐 건 빼고
+      if (ms.some((m) => !(m.target instanceof Element ? m.target : m.target.parentElement)?.closest('[data-hype]'))) remeasure()
+    })
+    mo.observe(root, { childList: true, subtree: true, characterData: true })
+    window.addEventListener('resize', remeasure)
+    window.addEventListener('scroll', remeasure, true)
+    return () => {
+      mo.disconnect()
+      cancelAnimationFrame(raf)
+      window.removeEventListener('resize', remeasure)
+      window.removeEventListener('scroll', remeasure, true)
+    }
+  }, [hasLines])
+  // 넘쳐서 위가 잘릴 땐 위쪽을 흐리게 (잘린 줄이 뚝 끊겨 보이지 않게)
+  useLayoutEffect(() => {
+    const el = chatRef.current
+    setClipped(!!el && el.scrollHeight > el.clientHeight + 1)
+  }, [lines, band])
+
   const h = band ? band.bottom - band.top : 0
+  // 자리가 좁을 때(자판이 올라옴 등)는 가장 최근 한 줄만, 얇게 한 줄로 (12/13 폰: 두 줄 🤖 말풍선 위가 입력칸에 잘리던 것)
+  const compact = h < 40
+  const shown = compact ? lines.slice(-1) : lines
+  const lastBatch = lines.length ? lines[lines.length - 1].batch : 0
   return (
     <div data-hype aria-hidden className="pointer-events-none">
       {/* 채팅: 아래부터 쌓이고, 넘치면 위가 흐려지며 잘린다 */}
       {band && lines.length > 0 && (
-        <div className="hype-chat fixed left-4 z-[35] flex flex-col justify-end gap-1 overflow-hidden" style={{ top: band.top, height: h, right: 64 }}>
+        <div
+          ref={chatRef}
+          className={'hype-chat fixed left-4 z-[35] flex flex-col justify-end gap-1 overflow-hidden' + (clipped && !compact ? ' hype-chat-clip' : '')}
+          style={{ top: band.top, height: h, right: 64 }}
+        >
           {h >= 96 && (
             <span className="hype-live mb-0.5 self-start rounded-md bg-danger px-1.5 py-px text-[11px] font-black tracking-wide text-white">
               LIVE · 👀 {viewers >= 10000 ? `${(viewers / 10000).toFixed(1)}만` : viewers.toLocaleString()}
             </span>
           )}
-          {lines.map((ln) => (
-            <div
-              key={ln.id}
-              className={
-                'flex max-w-full shrink-0 items-baseline gap-1.5 self-start rounded-2xl bg-black/60 px-3 py-1 text-[14px] leading-5 text-white shadow-md backdrop-blur-sm ' +
-                (ln.leaving ? 'hype-line-out' : 'hype-line-in') +
-                (ln.reply ? ' ml-5' : '') +
-                (ln.bot ? ' ring-1 ring-sky-300/50' : '')
-              }
-            >
-              <span className="shrink-0 font-bold" style={{ color: ln.color }}>
-                {ln.reply && <span className="mr-1 text-white/60">ㄴ</span>}
-                {ln.nick}
-              </span>
-              {/* 🤖 줄은 길어서(최대 50자쯤) 세 줄까지, 나머지는 두 줄 */}
-              <span className={(ln.bot ? 'line-clamp-3' : 'line-clamp-2') + ' break-keep'}>{ln.text}</span>
-            </div>
-          ))}
+          {shown.map((ln) => {
+            const dim = fading.has(ln.batch) ? ' opacity-0' : ln.batch < lastBatch ? ' opacity-55' : ''
+            // 🤖: 이름 없이 동그란 이모지 자리 + 글 (줄이 길어 세 줄까지). 여백은 다른 줄과 같은 12px, 이모지와 글 사이 8px
+            // 12/13 밤 폰: 두 줄 말풍선에 둥근 모서리(16px)가 어색하고, 바깥 테두리(ring)가 채팅 칸 왼쪽 끝에서 잘려 보임 → 모서리 8px · 테두리는 안쪽(ring-inset)
+            if (ln.bot)
+              return (
+                <div
+                  key={ln.id}
+                  className={
+                    'hype-line-in flex max-w-full shrink-0 items-start gap-2 self-start rounded-lg bg-sky-950/75 text-white shadow-md ring-1 ring-inset ring-sky-300/35 backdrop-blur-sm transition-opacity duration-300' +
+                    (compact ? ' px-3 py-0.5 text-[13px] leading-5' : ' px-3 py-1.5 text-[14px] leading-5') +
+                    dim
+                  }
+                >
+                  <span className="flex size-5 shrink-0 items-center justify-center rounded-full bg-sky-300/20 text-[12px] leading-none">{ln.nick}</span>
+                  <span className={(compact ? 'truncate' : 'line-clamp-3') + ' min-w-0 break-keep'}>{ln.text}</span>
+                </div>
+              )
+            return (
+              <div
+                key={ln.id}
+                className={
+                  'hype-line-in flex max-w-full shrink-0 items-baseline gap-1.5 self-start rounded-2xl bg-black/60 text-white shadow-md backdrop-blur-sm transition-opacity duration-300' +
+                  (compact ? ' px-3 py-0.5 text-[13px] leading-5' : ' px-3 py-1 text-[14px] leading-5') +
+                  (ln.reply && !compact ? ' ml-5' : '') +
+                  dim
+                }
+              >
+                <span className="shrink-0 font-bold" style={{ color: ln.color }}>
+                  {ln.reply && <span className="mr-1 text-white/60">ㄴ</span>}
+                  {ln.nick}
+                </span>
+                <span className={(compact ? 'truncate' : 'line-clamp-2') + ' min-w-0 break-keep'}>{ln.text}</span>
+              </div>
+            )
+          })}
         </div>
       )}
 
@@ -241,7 +329,7 @@ function freeBand(): Band {
     range.selectNodeContents(n)
     for (const r of range.getClientRects()) add(r)
   }
-  root.querySelectorAll('img, svg, canvas, video, input, textarea, select, [role="img"]').forEach((el) => !hidden(el) && add(el.getBoundingClientRect()))
+  root.querySelectorAll('img, svg, canvas, video, input, textarea, select, [role="img"], [role="progressbar"]').forEach((el) => !hidden(el) && add(el.getBoundingClientRect()))
   // 빈 띠 찾기
   spans.sort((x, y) => x[0] - y[0])
   const gaps: Band[] = []
@@ -254,7 +342,8 @@ function freeBand(): Band {
   const room = (g: Band) => g.bottom - g.top
   const last = gaps.length && gaps[gaps.length - 1].bottom >= floor - 1 ? gaps[gaps.length - 1] : null
   const best = last && room(last) >= 100 ? last : gaps.reduce<Band | null>((m, g) => (!m || room(g) > room(m) ? g : m), null)
-  if (!best || room(best) < 40) return { top: barTop - 6, bottom: floor }
+  // 빈 띠가 없으면 아래 단추 줄 윗여백(32px) 안에 얇은 한 줄 — 입력칸에 닿지 않게 단추 줄 윗변 바로 아래부터
+  if (!best || room(best) < 40) return { top: barTop + 3, bottom: barTop + 27 }
   // 한 번에 다섯 줄쯤만 (빈 띠의 아래쪽에 붙여서, 아래 글자와는 10px 띄움)
   const bottom = best.bottom - 10
   return { top: Math.max(best.top + 8, bottom - 180), bottom, gapTop: best.top }

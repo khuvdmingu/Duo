@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button'
 import { speaker, type VoiceInfo } from '@/speech/tts'
 import { Input } from '@/components/ui/input'
 import { TopBar } from '@/components/TopBar'
+import { radioState } from '@/features/radio/radioPlayer'
 import { setKV } from '@/db/db'
 import { LEVELS, type Level, type Settings } from '@/data/types'
 import { cn } from '@/lib/utils'
@@ -33,7 +34,9 @@ import { BUILD, checkForUpdate, type UpdateInfo } from '@/native/update'
 import { CHANGELOG } from '@/data/changelog'
 import { KiwiStage } from '@/components/KiwiStage'
 import { CLAWD_OUTFIT_NAME, type ClawdOutfit } from '@/components/clawd'
+import { CLAWD_SKIN_NAME, type ClawdSkin } from '@/components/clawdLooks'
 import { PLANT_FLOWER_NAME, PLANT_POT_NAME, PLANT_SEASON_NAME, type PlantFlower, type PlantPot } from '@/components/plant'
+import { PLANT_DECO_NAME, PLANT_KIND_NAME, POT_GLAZE_NAME, POT_SHAPE_NAME, type PlantDeco, type PlantKind, type PotGlaze, type PotShape } from '@/components/plantMore'
 import { outfitWhy, refreshLooks, seasonOf } from '@/components/looks'
 import { LAB_ITEMS, setLab } from '@/fun/lab'
 import { LabSection } from '@/fun/LabSection'
@@ -62,6 +65,8 @@ async function persist(next: Settings) {
   await setKV('settings', next)
   setLab(next)
   applyAudioSettings(next)
+  // 라디오가 트는 중이면 배경음악은 계속 꺼 둔다 (12/14 R3: 설정을 저장하면 다시 켜져 겹쳤다)
+  if (radioState().playing) bgmConfigure({ muted: true })
   void refreshLooks()
   if (remindersSupported()) {
     if (next.reminderOn) await scheduleSlotReminders({ weekendTime: next.reminderTime, due: 0, studiedSlots: new Set() }).catch(() => false)
@@ -69,7 +74,7 @@ async function persist(next: Settings) {
   }
 }
 
-export function SettingsScreen({ onExit, onGuide, start }: { onExit: () => void; onGuide?: () => void; start?: 'lab' }) {
+export function SettingsScreen({ onExit, onGuide, start }: { onExit: () => void; onGuide?: () => void; start?: 'lab' | 'data' }) {
   const [s, setS] = useState<Settings | null>(null)
   // start: 홈 도파민 모드 안내에서 바로 들어올 때 (12/8)
   const [sec, setSec] = useState<Sec | null>(start ?? null)
@@ -85,7 +90,14 @@ export function SettingsScreen({ onExit, onGuide, start }: { onExit: () => void;
     }
   }, [])
 
-  if (!s) return null
+  // 불러오는 동안 윗줄도 없는 빈 화면이었다 (12/14 U12)
+  if (!s)
+    return (
+      <div className="flex min-h-full flex-col">
+        <TopBar title="설정" onBack={onExit} />
+        <p className="px-4 pt-6 text-sm text-muted-foreground">불러오는 중…</p>
+      </div>
+    )
 
   const update = (patch: Partial<Settings>) => {
     const next = { ...s, ...patch }
@@ -122,7 +134,7 @@ export function SettingsScreen({ onExit, onGuide, start }: { onExit: () => void;
       <HelpOn.Provider value={s.showHelp !== false}>
       <div className="flex flex-1 flex-col gap-6 px-4 pb-8">
         {!sec && <SettingsMenu s={s} onOpen={setSec} />}
-        {/* 도파민 모드 (실험실): 재미 장치 여섯, 클라드 코치 */}
+        {/* 도파민 모드 (실험실): 재미 장치 일곱, 클라드 코치 */}
         {sec === 'lab' && <LabSection s={s} update={update} />}
         {sec === 'goal' && (<>
         <Group title="시험">
@@ -746,7 +758,7 @@ function LooksField({ s, update }: { s: Settings; update: (p: Partial<Settings>)
     // 설정은 0.4초 뒤에 저장되니 그 뒤에 다시 읽는다
     const id = window.setTimeout(() => void refreshLooks().then((l) => setWhy(l.outfit ? `${CLAWD_OUTFIT_NAME[l.outfit]}${l.why ? ` (${l.why})` : ''}` : '없음')), 600)
     return () => window.clearTimeout(id)
-  }, [s.clawdOutfit, s.streakGoal])
+  }, [s.clawdOutfit, s.streakGoal, s.clawdSkin, s.charDepth, s.plantPot, s.plantFlower, s.plantSeason, s.plantKind, s.plantShape, s.plantGlaze, s.plantDeco])
   const chip = (on: boolean) => cn('h-9 rounded-md border px-1 text-[12px] font-semibold', on ? 'border-primary bg-secondary text-secondary-foreground' : 'text-muted-foreground')
   const label = 'text-[12px] font-semibold text-muted-foreground'
   return (
@@ -763,16 +775,65 @@ function LooksField({ s, update }: { s: Settings; update: (p: Partial<Settings>)
         </div>
         {outfit === 'auto' && (
           <span className="text-[12px] leading-5 text-muted-foreground">
-            {lines(`연속 학습 ${goal}일 달성 → 왕관\n오늘 목표 채움 → 학사모\n그 밖엔 계절: 12월 산타 모자, 1~2월 비니, 3~4월 새싹, 11월 목도리\n지금: ${why || '…'}`)}
+            {lines(`연속 학습 ${goal}일 달성 → 왕관\n오늘 목표 채움 → 학사모\n그 밖엔 계절: 12월 산타 모자, 1~2월 비니, 3~4월 새싹, 5월 꽃 화관, 6~8월 밀짚모자, 10월 마법사 모자, 11월 목도리\n지금: ${why || '…'}`)}
           </span>
         )}
+        <span className={label}>클라드 색과 무늬</span>
+        <div className="grid grid-cols-5 gap-1.5">
+          {(Object.keys(CLAWD_SKIN_NAME) as ClawdSkin[]).map((k) => (
+            <button key={k} className={chip((s.clawdSkin ?? 'classic') === k)} aria-pressed={(s.clawdSkin ?? 'classic') === k} onClick={() => update({ clawdSkin: k })}>
+              {CLAWD_SKIN_NAME[k].replace('기본 ', '')}
+            </button>
+          ))}
+        </div>
+        <span className={label}>모습 (클라드와 친구들, 화분이)</span>
+        <div className="grid grid-cols-2 gap-1.5">
+          <button className={chip(!s.charDepth)} aria-pressed={!s.charDepth} onClick={() => update({ charDepth: false })}>
+            평면
+          </button>
+          <button className={chip(!!s.charDepth)} aria-pressed={!!s.charDepth} onClick={() => update({ charDepth: true })}>
+            입체 (옆면이 보여요)
+          </button>
+        </div>
       </div>
       <div className="flex flex-col gap-1.5">
-        <span className={label}>화분이 화분</span>
+        <span className={label}>화분이 나무 (첫 가지가 날 때부터 달라져요)</span>
+        <div className="grid grid-cols-4 gap-1.5">
+          {(Object.keys(PLANT_KIND_NAME) as PlantKind[]).map((k) => (
+            <button key={k} className={chip((s.plantKind ?? 'round') === k)} aria-pressed={(s.plantKind ?? 'round') === k} onClick={() => update({ plantKind: k })}>
+              {PLANT_KIND_NAME[k]}
+            </button>
+          ))}
+        </div>
+        <span className={label}>화분 모양</span>
+        <div className="grid grid-cols-4 gap-1.5">
+          {(Object.keys(POT_SHAPE_NAME) as PotShape[]).map((k) => (
+            <button key={k} className={chip((s.plantShape ?? 'classic') === k)} aria-pressed={(s.plantShape ?? 'classic') === k} onClick={() => update({ plantShape: k })}>
+              {POT_SHAPE_NAME[k].replace(' 화분', '')}
+            </button>
+          ))}
+        </div>
+        <span className={label}>화분 색</span>
         <div className="grid grid-cols-4 gap-1.5">
           {(Object.keys(PLANT_POT_NAME) as PlantPot[]).map((p) => (
             <button key={p} className={chip((s.plantPot ?? 'terra') === p)} onClick={() => update({ plantPot: p })}>
               {PLANT_POT_NAME[p].replace(' 줄무늬', '')}
+            </button>
+          ))}
+        </div>
+        <span className={label}>유약 무늬</span>
+        <div className="grid grid-cols-5 gap-1.5">
+          {(Object.keys(POT_GLAZE_NAME) as PotGlaze[]).map((k) => (
+            <button key={k} className={chip((s.plantGlaze ?? 'plain') === k)} aria-pressed={(s.plantGlaze ?? 'plain') === k} onClick={() => update({ plantGlaze: k })}>
+              {POT_GLAZE_NAME[k].replace('흘러내린 유약', '흘러내림')}
+            </button>
+          ))}
+        </div>
+        <span className={label}>장식</span>
+        <div className="grid grid-cols-4 gap-1.5">
+          {(['auto', 'none', ...(Object.keys(PLANT_DECO_NAME) as PlantDeco[])] as const).map((k) => (
+            <button key={k} className={chip((s.plantDeco ?? 'auto') === k)} aria-pressed={(s.plantDeco ?? 'auto') === k} onClick={() => update({ plantDeco: k })}>
+              {k === 'auto' ? '달마다' : k === 'none' ? '안 함' : PLANT_DECO_NAME[k].replace('화분 ', '')}
             </button>
           ))}
         </div>

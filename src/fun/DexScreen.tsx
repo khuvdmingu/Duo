@@ -181,7 +181,7 @@ function DexSheet({ c, onClose }: { c: DexCard; onClose: () => void }) {
             <b className="text-foreground tabular-nums">{Math.round(c.recall * 100)}%</b>
           </span>
           <Progress value={c.recall} className="h-2" barClassName={c.faded ? 'bg-warning' : undefined} />
-          <span className="text-[13px] text-muted-foreground">{c.faded ? '복습할 때가 됐어요 (빛이 바램)' : c.dueIn <= 1 ? '내일 복습해요' : `${c.dueIn}일 뒤 복습해요`}</span>
+          <span className="text-[13px] text-muted-foreground">{c.faded ? '복습할 때가 됐어요 (빛이 바램)' : c.dueIn <= 1 ? '하루 안에 복습해요' : `${c.dueIn}일 뒤 복습해요`}</span>
         </div>
         {c.betMiss && <p className="rounded-md bg-warning/10 px-3 py-2 text-[13px]">😳 확신하고 틀렸던 카드예요. 다음에 맞히면 표시가 사라져요.</p>}
         <Button size="lg" variant="ghost" className="mt-2" onClick={onClose}>

@@ -29,6 +29,8 @@ export interface Pace {
 
 export const PACE_DEFAULT = { reviewSec: 10, newWordSec: 25, availMin: 45 } as const
 const GAP = 20 * 60_000
+/** 판 번호가 같아도 이만큼 끊기면 다른 판으로 본다 (켜 둔 채 내려놓은 시간) */
+const IDLE = 60 * 60_000
 const DAY = 86_400_000
 
 const median = (xs: number[]) => {
@@ -52,7 +54,8 @@ export function sessionsOf(logs: LogRow[]): LogRow[][] {
   for (const l of sorted) {
     const cur = out.at(-1)
     const last = cur?.at(-1)
-    const same = cur && last && (l.sess !== undefined && last.sess !== undefined ? l.sess === last.sess : l.at - last.at < GAP)
+    // 판 번호가 같아도 한 시간 넘게 끊겼으면 다른 판 (12/14 A5: 학습 화면을 켜 둔 채 몇 시간 뒤 이어 풀면 그 시간이 다 공부 시간으로 들어갔다)
+    const same = cur && last && (l.sess !== undefined && last.sess !== undefined ? l.sess === last.sess && l.at - last.at < IDLE : l.at - last.at < GAP)
     if (same) cur.push(l)
     else out.push([l])
   }

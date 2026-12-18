@@ -46,15 +46,18 @@ import { POS_KO } from '@/features/study/WordDetail'
 import { plainExample } from '@/data/load'
 import { checkForUpdate, type UpdateInfo } from '@/native/update'
 import { exportBackup } from '@/backup/backup'
-import { db } from '@/db/db'
+import { allWords, db } from '@/db/db'
 import { AttendanceSheet, UpdatesSheet, checkAttendance, hasUnseenChanges, type Attendance } from './HomeSheets'
 import { nextReading, readingProgress } from '@/features/reading/ReadingScreen'
 import { READINGS, type Reading } from '@/data/readings'
 import { freshState, type ComposeState } from '@/features/compose/skill'
 import { composeMinutes } from '@/features/compose/round'
 import { DAILY_ROUNDS as COMPOSE_DAILY } from '@/features/compose/tuning'
+import { SoundHomeCard } from '@/features/sound/SoundHomeCard'
+import { RadioHomeCard } from '@/features/radio/RadioHomeCard'
+import { radioState } from '@/features/radio/radioPlayer'
 
-export type Screen = 'home' | 'study' | 'placement' | 'screening' | 'add' | 'settings' | 'stats' | 'words' | 'decisions' | 'rank' | 'listen' | 'reading' | 'guide' | 'confuse' | 'confuse-meaning' | 'translate' | 'dex' | 'lab' | 'mistakes' | 'mistakes-today' | 'compose'
+export type Screen = 'home' | 'study' | 'placement' | 'screening' | 'add' | 'settings' | 'stats' | 'words' | 'decisions' | 'rank' | 'listen' | 'reading' | 'guide' | 'confuse' | 'confuse-meaning' | 'translate' | 'dex' | 'lab' | 'mistakes' | 'mistakes-today' | 'compose' | 'radio' | 'sound'
 
 interface HomeData {
   s: Settings
@@ -88,6 +91,8 @@ interface HomeData {
   mine: number
   /** 최근 7일 틀린 단어 수 (오답노트 줄) */
   wrong7: number
+  /** 최근 30일 3번 이상 틀린 단어 수 (오답노트 줄, 12/13) */
+  hot30: number
   /** 문장 만들기 (12/11): 오늘 한 판 수 · 지금 단 · 한 판 어림(분) */
   compose: { today: number; lv: number; min: number }
   /** 밀린 복습 (복습일이 오늘 이전) */
@@ -107,8 +112,24 @@ interface HomeData {
   labNudge: boolean
 }
 
+/** 「오늘」 칸의 시험 줄 (12/14 U2): 날짜를 지우면 「D-NaN」, 지나면 「D--3」이 나왔다 */
+function examText(date?: string): string {
+  const left = date ? daysUntil(date) : NaN
+  if (!Number.isFinite(left)) return '시험 날짜를 정해 주세요'
+  return left >= 0 ? `시험까지 D-${left}` : '시험 날짜가 지났어요'
+}
+
+/**
+ * 마지막으로 그린 홈 자료 (12/14): 다른 화면에서 돌아올 때 「불러오는 중…」 대신 방금 전 숫자로 바로 그리고,
+ * 새로 계산한 값이 오면 바꾼다. 앱을 처음 켰을 때만 「불러오는 중…」이 보인다
+ */
+let lastHome: HomeData | null = null
+
 export function Home({ go, onStudy, onQuick }: { go: (s: Screen) => void; onStudy: (newCount: number) => void; onQuick: () => void }) {
-  const [d, setD] = useState<HomeData | null>(null)
+  const [d, setD] = useState<HomeData | null>(lastHome)
+  useEffect(() => {
+    if (d) lastHome = d
+  }, [d])
   const [update, setUpdate] = useState<UpdateInfo | null>(null)
   const [backupMsg, setBackupMsg] = useState('')
   const [starting, setStarting] = useState(false)
@@ -173,14 +194,16 @@ export function Home({ go, onStudy, onQuick }: { go: (s: Screen) => void; onStud
       let unscreened = 0
       let mine = 0
       let toLearn = 0
-      await db.words.each((w) => {
+      // 단어 전체는 한 번만 읽어 아래 계산들이 같이 쓴다 (12/14, db.ts allWords)
+      const all = await allWords()
+      for (const w of all) {
         const k = w.decision?.kind ?? (w.status === 'known' ? 'known' : w.status === 'learning' && w.introducedAt ? 'learn' : null)
         if (k) picked[k]++
         // 5천 개 1차 분류: 아직 거르지 않은 단어 (목표 수준과 상관없이)
         if (screenable(w)) unscreened++
         if (w.screened?.ok === false && w.status === 'new') toLearn++
         if (w.source === 'user') mine++
-      })
+      }
       const rank = await computeRank()
       const ug = await unscreenedGoal(s)
       const goalScreen = { n: ug.length, min: Math.round((ug.length * Math.min(30, Math.max(2, (await getKV<number>('screenPace', 0)) / 1000 || 5))) / 60) }
@@ -194,10 +217,14 @@ export function Home({ go, onStudy, onQuick }: { go: (s: Screen) => void; onStud
       // 「괜찮아요」로 넘긴 수준은 확인이 8개 더 쌓일 때까지 다시 묻지 않는다
       const dismissed = await getKV<Record<string, number>>('bulkWatchDismiss', {})
       const watch = (await bulkWatch()).filter((x) => x.checked >= (dismissed[x.level] ?? 0) + 8)
-      const wrong7 = new Set((await db.logs.where('at').aboveOrEqual(Date.now() - 7 * 86_400_000).toArray()).filter((l) => !l.correct).map((l) => l.wordId)).size
+      const miss30 = (await db.logs.where('at').aboveOrEqual(Date.now() - 30 * 86_400_000).toArray()).filter((l) => !l.correct)
+      const wrong7 = new Set(miss30.filter((l) => l.at >= Date.now() - 7 * 86_400_000).map((l) => l.wordId)).size
+      const missBy = new Map<string, number>()
+      for (const l of miss30) missBy.set(l.wordId, (missBy.get(l.wordId) ?? 0) + 1)
+      const hot30 = [...missBy.values()].filter((n) => n >= 3).length
       const cs = { ...freshState(), ...(await getKV<Partial<ComposeState>>('composeState', {})) } as ComposeState
       const compose = { today: cs.day?.d === dayKey() ? cs.day.n : 0, lv: cs.lv, min: composeMinutes(cs) }
-      setD({ s, goal, goalScreen, due, dueAll, held: dc.held, dueChecks: dc.checks, checkSec: await checkCardSec(), pace, forecast, newToday, newTarget: nt.value, tooMuch: nt.tooMuch, days, best, lastPlacement: placements.at(-1) ?? null, backupDays, picked, unscreened, mine, wrong7, compose, overdue, slotFit, rank, reading, watch, sp, dex, labNudge })
+      setD({ s, goal, goalScreen, due, dueAll, held: dc.held, dueChecks: dc.checks, checkSec: await checkCardSec(), pace, forecast, newToday, newTarget: nt.value, tooMuch: nt.tooMuch, days, best, lastPlacement: placements.at(-1) ?? null, backupDays, picked, unscreened, mine, wrong7, hot30, compose, overdue, slotFit, rank, reading, watch, sp, dex, labNudge })
       // 하루 처음이면 출석 도장, 새 업데이트 소식이 있으면 종에 점
       void checkAttendance(days).then((a) => a && setAtt(a))
       void hasUnseenChanges().then(setUnseen)
@@ -212,12 +239,14 @@ export function Home({ go, onStudy, onQuick }: { go: (s: Screen) => void; onStud
 
       // 홈 화면 위젯(안드로이드 앱)에 오늘 숫자와 「오늘의 단어」를 넘긴다
       const left = Math.max(0, nt.value - newToday)
-      const learning = (await db.words.where('status').equals('learning').toArray()).sort((a, b) => (b.introducedAt ?? 0) - (a.introducedAt ?? 0))
-      const pool = learning.length ? learning : (await db.words.where('status').equals('new').sortBy('priority')).filter((w) => w.ko)
+      const all2 = await allWords()
+      const learning = all2.filter((w) => w.status === 'learning').sort((a, b) => (b.introducedAt ?? 0) - (a.introducedAt ?? 0))
+      const pool = learning.length ? learning : all2.filter((w) => w.status === 'new' && w.ko).sort((a, b) => (a.priority < b.priority ? -1 : a.priority > b.priority ? 1 : 0))
       // 듣기 위젯 (12/7): 듣던 판의 남은 단어·시간, 없으면 한 판 길이와 단어 수. 위젯에서 바꾼 빠르기·배경음악도 먼저 맞춘다
       // 화면을 끈 채 들은 자리도 반영하고, 서비스가 멈춰 있으면 꺼 두었던 앱 배경음악을 되돌린다
       const pst = await syncFromPlayer()
-      if (pst && !pst.playing) bgmConfigure({ muted: !!s.muted })
+      // 라디오가 트는 중이면 배경음악을 되돌리지 않는다 (12/14 R3)
+      if (pst && !pst.playing && !radioState().playing) bgmConfigure({ muted: !!s.muted })
       await syncFromWidget()
       const lp = await getListenPrefs()
       const lph = await getPhase()
@@ -226,7 +255,8 @@ export function Home({ go, onStudy, onQuick }: { go: (s: Screen) => void; onStud
       const lraw = await getKV<Partial<Settings>>('settings', {})
       // 위젯 「뜻 고르기」 오답: 같은 품사 단어에서 (12/9)
       const top10 = pool.slice(0, 10)
-      const cands = (await db.words.where('pos').anyOf([...new Set(top10.map((w) => w.pos))]).toArray()).filter((w) => w.ko)
+      const topPos = new Set(top10.map((w) => w.pos))
+      const cands = all2.filter((w) => topPos.has(w.pos) && w.ko)
       const trend = trendOf(await getKV<{ day: string; words: number }[]>('rankHistory', []), rank.toNext)
       const exam = s.examDate ? daysUntil(s.examDate) : -1
       const dday = exam >= 0 ? exam : s.goalDate ? daysUntil(s.goalDate) : null
@@ -406,6 +436,8 @@ export function Home({ go, onStudy, onQuick }: { go: (s: Screen) => void; onStud
             )}
           </div>
         </div>
+        {/* 라디오(12/13): 이어 들을 회차가 있으면 맨 위에. 누르면 그 자리부터 바로 */}
+        <RadioHomeCard variant="top" onOpen={() => go('radio')} />
         {update && (
           <a
             href={update.url}
@@ -434,21 +466,22 @@ export function Home({ go, onStudy, onQuick }: { go: (s: Screen) => void; onStud
         <Card>
           <CardContent className="flex items-center gap-4 pt-4">
             <Ring value={todayRatio} done={doneToday} />
-            <div className="flex flex-col gap-1">
+            {/* min-w-0 flex-1: 복습이 100장을 넘어도 오른쪽 단추가 카드 밖으로 밀리지 않게 (12/14 U4) */}
+            <div className="flex min-w-0 flex-1 flex-col gap-1">
               <p className="text-sm text-muted-foreground">오늘</p>
               {/* 좁은 폰에서 「새 / 단어 50」으로 갈리지 않게 「·」에서만 줄이 바뀐다 */}
               <p className="text-[15px]">
                 <span className="whitespace-nowrap">
                   복습 <b className="tabular-nums">{d.due}</b>
-                  {d.due > 0 && <span className="text-muted-foreground"> (약 {reviewMinutes(d.due, d.pace)}분)</span>}
                 </span>
+                {d.due > 0 && <span className="whitespace-nowrap text-muted-foreground"> (약 {reviewMinutes(d.due, d.pace)}분)</span>}
                 {' · '}
                 <span className="whitespace-nowrap">
                   새 단어 <b className="tabular-nums">{newLeft}</b>
                 </span>
               </p>
               {d.held > 0 && <p className="text-[13px] text-muted-foreground">미뤄 둔 {quizModeOf(d.s) === 'card' ? '빈칸·듣기' : '듣기'} {d.held}장</p>}
-              <p className="text-sm text-muted-foreground">{doneToday ? (d.due > 0 ? `오늘 몫은 했어요 · 밀린 복습 ${d.due}장 남음` : '오늘 목표를 채웠어요') : `시험까지 D-${daysUntil(d.s.examDate)}`}</p>
+              <p className="text-sm text-muted-foreground">{doneToday ? (d.due > 0 ? <><span className="whitespace-nowrap">오늘 몫은 했어요</span> · <span className="whitespace-nowrap">밀린 복습 {d.due}장 남음</span></> : '오늘 목표를 채웠어요') : examText(d.s.examDate)}</p>
             </div>
             {/* 복습 퀴즈만 바로 (새 단어 없이). 오른손 엄지 쪽 */}
             <button
@@ -552,6 +585,11 @@ export function Home({ go, onStudy, onQuick }: { go: (s: Screen) => void; onStud
           </button>
         )}
 
+        {/* 라디오 입구 (회차 목록으로) */}
+        <RadioHomeCard variant="entry" onOpen={() => go('radio')} />
+        {/* 귀 훈련 (12/13): 소리 짝·연음. 라디오로 이해하고 여기서 구별을 익힌다 */}
+        <SoundHomeCard onOpen={() => go('sound')} />
+
         {/* 재미있는 지문: 한 줄 미끼로 끌어들인다 */}
         <button onClick={() => go('reading')} className="flex items-center gap-3 rounded-lg border bg-card px-4 py-4 text-left active:scale-[0.99]">
           <Emoji name="open-book" className="size-12" />
@@ -649,7 +687,8 @@ export function Home({ go, onStudy, onQuick }: { go: (s: Screen) => void; onStud
                   : `목표까지 하루에 새 단어 ${d.newTarget}개씩`}
             </p>
             {/* 목표 예상 (12/9): 통계 → 어휘력에서 계산한 값이 일주일 안이면 한 줄 */}
-            {d.forecast && Date.now() - d.forecast.at < 7 * 86_400_000 && (
+            {/* 목표 날짜 · 비율을 바꾼 뒤에는 옛 예상을 안 보여 준다 (12/14 U9b) */}
+            {d.forecast && Date.now() - d.forecast.at < 7 * 86_400_000 && d.forecast.goalDate === d.s.goalDate && d.forecast.goalRatio === d.s.goalRatio && (
               <button onClick={() => go('stats')} className="text-left text-sm text-muted-foreground">
                 이대로면 {Number(d.forecast.goalDate.slice(5, 7))}월 {Number(d.forecast.goalDate.slice(8, 10))}일에 약 <b className={cn('tabular-nums', d.forecast.limited.pct >= d.forecast.goalRatio ? 'text-success' : 'text-warning')}>{Math.round(d.forecast.limited.pct * 100)}%</b> (자세히 ›)
               </button>
@@ -661,7 +700,7 @@ export function Home({ go, onStudy, onQuick }: { go: (s: Screen) => void; onStud
           <QuickButton icon={<Emoji name="check-mark-button" className="size-8" />} label="아는 단어 거르기" sub={d.unscreened ? `남은 ${d.unscreened.toLocaleString()}개` : '다 걸렀어요'} onClick={() => go('screening')} />
           <QuickButton icon={<Emoji name="chart-increasing" className="size-8" />} label="어휘량 재기" sub={d.s.myGrade ? `내 수준 ${d.s.myGrade}` : d.lastPlacement ? `${d.lastPlacement.startLevel}부터` : undefined} onClick={() => go('placement')} />
           <QuickButton icon={<Emoji name="memo" className="size-8" />} label="단어 추가" sub={d.mine ? `내 단어 ${d.mine}개` : '모르는 단어 담기'} onClick={() => go('add')} />
-          <QuickButton icon={<Emoji name="eyes" className="size-8" />} label="헷갈리는 철자" sub="비슷한 철자 구분하기" onClick={() => go('confuse')} />
+          <QuickButton icon={<Emoji name="eyes" className="size-8" />} label="헷갈리는 철자" sub="비슷한 철자 구분" onClick={() => go('confuse')} />
           <QuickButton icon={<Emoji name="light-bulb" className="size-8" />} label="해석 연습" sub="문장 뜻 떠올리기" onClick={() => go('translate')} />
           <QuickButton icon={<Emoji name="brain" className="size-8" />} label="비슷한 뜻" sub="가까운 뜻 구분하기" onClick={() => go('confuse-meaning')} />
         </div>
@@ -684,7 +723,7 @@ export function Home({ go, onStudy, onQuick }: { go: (s: Screen) => void; onStud
           <Emoji name="open-book" className="size-8" />
           <span className="flex flex-1 flex-col">
             <span className="text-[15px] font-semibold">오답노트</span>
-            <span className="text-[13px] text-muted-foreground">{d.wrong7 ? `최근 7일 틀린 단어 ${d.wrong7}개 · 내 철자 실수 유형` : '틀린 단어가 여기 모여요'}</span>
+            <span className="text-[13px] text-muted-foreground">{d.wrong7 ? <><span className="whitespace-nowrap">최근 7일 틀린 단어 {d.wrong7}개</span> · <span className="whitespace-nowrap">{d.hot30 ? `3번 이상 ${d.hot30}개` : '내 철자 실수 유형'}</span></> : d.hot30 ? `한 달 동안 3번 이상 틀린 단어 ${d.hot30}개` : '틀린 단어가 여기 모여요'}</span>
           </span>
           <ChevronRight className="size-5 text-muted-foreground" />
         </button>
@@ -718,7 +757,8 @@ export function Home({ go, onStudy, onQuick }: { go: (s: Screen) => void; onStud
           </Button>
         </div>
       </div>
-      {streakCoach && !starting && <Coach steps={COACH.streak} onDone={closeStreakCoach} />}
+      {/* 출석 도장 시트가 떠 있는 동안은 코치를 미룬다 (12/14 U7: 둘이 같이 떴다) */}
+      {streakCoach && !starting && !att && <Coach steps={COACH.streak} onDone={closeStreakCoach} />}
       {att && !starting && <AttendanceSheet att={att} streak={streak} onClose={() => setAtt(null)} />}
       {news && (
         <UpdatesSheet
@@ -780,7 +820,8 @@ function QuickButton({ icon, label, sub, onClick }: { icon: React.ReactNode; lab
     >
       {icon}
       <span>{label}</span>
-      {sub && <span className="text-xs text-muted-foreground">{sub}</span>}
+      {/* 아래 글은 한 줄로 (12/13 사용자: 「비슷한 철자 구분하기」가 두 줄로 갈림) — 좁은 폰에서도 넘치면 말줄임 */}
+      {sub && <span className="max-w-full truncate text-xs text-muted-foreground">{sub}</span>}
     </button>
   )
 }

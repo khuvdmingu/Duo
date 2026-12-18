@@ -20,6 +20,10 @@ import { MistakesScreen } from '@/features/mistakes/MistakesScreen'
 import { TranslateScreen } from '@/features/translate/TranslateScreen'
 import { ComposeScreen } from '@/features/compose/ComposeScreen'
 import { DexScreen } from '@/fun/DexScreen'
+import { RadioScreen } from '@/features/radio/RadioScreen'
+import { setRadioStart } from '@/features/radio/radioStore'
+import { SoundScreen } from '@/features/sound/SoundScreen'
+import type { SoundStart } from '@/features/sound/data'
 import { getSettings } from '@/srs/session'
 import { applyAudioSettings } from '@/lib/audioSettings'
 import { bgmInit, setBgmResumeGate } from '@/lib/bgm'
@@ -44,6 +48,13 @@ export default function App() {
   const [quick, setQuick] = useState<number | undefined>()
   // 듣기 위젯으로 열면 듣기를 바로 시작
   const [listenAuto, setListenAuto] = useState(false)
+  // 라디오 위젯으로 다시 열면 라디오 화면을 새로 그려 그 회차로 (이미 라디오 화면이어도)
+  const [radioKey, setRadioKey] = useState(0)
+  // 귀 훈련: 라디오 발음 회차 「이 소리 연습하기」면 그 짝·연음으로 바로 (12/13)
+  const [soundStart, setSoundStart] = useState<SoundStart | undefined>()
+  // 「뒤로」가 들어온 자리로 가게 (12/14 U1): 통계 → 등급 → 뒤로 = 통계, 설정 기록·정보 → 가이드 → 뒤로 = 그 갈래
+  const [rankFrom, setRankFrom] = useState<'stats' | null>(null)
+  const [settingsStart, setSettingsStart] = useState<'data' | undefined>()
 
   // 위젯 단추로 열었으면 그 화면으로 (학습 시작 · 1분 · 지문 · 듣기)
   useEffect(() => {
@@ -61,6 +72,14 @@ export default function App() {
           setListenAuto(true)
           setScreen('listen')
         } else if (s === 'reading' || s === 'listen') setScreen(s)
+        else if (s === 'radio') setScreen('radio')
+        else if (s.startsWith('radio:') || s.startsWith('radio-open:')) {
+          // 라디오 위젯·알림: 그 회차 플레이어로 (radio: 는 바로 틀기, radio-open: 은 그 자리만 보여 주기)
+          const open = s.startsWith('radio-open:')
+          setRadioStart(s.slice(open ? 11 : 6), !open)
+          setRadioKey((k) => k + 1)
+          setScreen('radio')
+        }
       })
     go()
     const onVis = () => !document.hidden && go()
@@ -70,7 +89,8 @@ export default function App() {
 
   useEffect(() => {
     // 폰 기록 옮기기(있으면 자동 백업을 먼저 하고)는 화면을 그리기 전에 (src/db/migrate.ts)
-    void ensureSeed().then(ensureOxford).then(() => runDataMigrations().catch((e) => console.warn('기록 옮기기 실패', e))).then(() => {
+    // 단어 자료 넣기가 실패해도(저장 공간 부족 등) 「준비 중…」에 멈추지 않고, 폰에 있는 자료로 연다 (12/14)
+    void ensureSeed().then(ensureOxford).catch((e) => console.warn('단어 자료 넣기 실패', e)).then(() => runDataMigrations().catch((e) => console.warn('기록 옮기기 실패', e))).then(() => {
       setReady(true)
       // 발음 음성·소리 끄기 설정을 처음에 적용
       void getSettings().then(applyAudioSettings)
@@ -80,6 +100,8 @@ export default function App() {
   }, [])
 
   const home = () => {
+    setRankFrom(null)
+    setSettingsStart(undefined)
     setHomeKey((k) => k + 1)
     setScreen('home')
   }
@@ -102,14 +124,30 @@ export default function App() {
     case 'add':
       return <AddWord onExit={home} />
     case 'settings':
-      return <SettingsScreen onExit={home} onGuide={() => setScreen('guide')} />
+      return <SettingsScreen onExit={home} onGuide={() => setScreen('guide')} start={settingsStart} />
     case 'lab':
       // 홈 「도파민 모드」 안내에서: 설정의 도파민 모드 갈래로 바로
       return <SettingsScreen onExit={home} onGuide={() => setScreen('guide')} start="lab" />
     case 'guide':
-      return <GuideScreen onExit={() => setScreen('settings')} />
+      return (
+        <GuideScreen
+          onExit={() => {
+            setSettingsStart('data')
+            setScreen('settings')
+          }}
+        />
+      )
     case 'stats':
-      return <StatsScreen onExit={home} onRank={() => setScreen('rank')} onMeasure={() => setScreen('placement')} />
+      return (
+        <StatsScreen
+          onExit={home}
+          onRank={() => {
+            setRankFrom('stats')
+            setScreen('rank')
+          }}
+          onMeasure={() => setScreen('placement')}
+        />
+      )
     case 'words':
       return <WordsScreen onExit={home} />
     case 'decisions':
@@ -138,6 +176,33 @@ export default function App() {
           autoStart={listenAuto}
         />
       )
+    case 'radio':
+      return (
+        <RadioScreen
+          key={radioKey}
+          onExit={home}
+          onSoundTrain={(st) => {
+            setSoundStart(st)
+            setScreen('sound')
+          }}
+        />
+      )
+    case 'sound':
+      return (
+        <SoundScreen
+          start={soundStart}
+          onExit={() => {
+            // 라디오에서 왔으면 라디오로 돌아간다 (그 회차 플레이어는 radioStore 가 기억)
+            const back = soundStart?.from
+            setSoundStart(undefined)
+            if (back) {
+              setRadioStart(back, false)
+              setRadioKey((k) => k + 1)
+              setScreen('radio')
+            } else home()
+          }}
+        />
+      )
     case 'dex':
       // 실험실 「단어 카드 도감」: 바랜 카드 닦기 = 복습 n장
       return (
@@ -150,7 +215,7 @@ export default function App() {
         />
       )
     case 'rank':
-      return <RankScreen onExit={home} onMeasure={() => setScreen('placement')} />
+      return <RankScreen onExit={rankFrom === 'stats' ? () => setScreen('stats') : home} onMeasure={() => setScreen('placement')} />
     default:
       return (
         <Home

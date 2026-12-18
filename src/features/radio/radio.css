@@ -1,0 +1,36 @@
+/* 라디오 시크바: 들은 만큼 칠한 굵은 막대 + 큰 손잡이 (엄지로 잡기 쉽게) */
+.radio-seek {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 28px;
+  background: transparent;
+  touch-action: none;
+}
+.radio-seek::-webkit-slider-runnable-track {
+  height: 6px;
+  border-radius: 9999px;
+  /* --ticks: 장 구분 금 (RadioScreen 이 장마다 배경색 2px 틈을 겹쳐 넣음) */
+  background: var(--ticks, linear-gradient(transparent, transparent)), linear-gradient(to right, var(--primary) 0 var(--p, 0%), var(--muted) var(--p, 0%) 100%);
+}
+.radio-seek::-moz-range-track {
+  height: 6px;
+  border-radius: 9999px;
+  background: var(--ticks, linear-gradient(transparent, transparent)), linear-gradient(to right, var(--primary) 0 var(--p, 0%), var(--muted) var(--p, 0%) 100%);
+}
+.radio-seek::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 20px;
+  height: 20px;
+  margin-top: -7px;
+  border-radius: 9999px;
+  background: var(--foreground);
+  box-shadow: 0 2px 8px rgb(0 0 0 / 0.5);
+}
+.radio-seek::-moz-range-thumb {
+  width: 20px;
+  height: 20px;
+  border: 0;
+  border-radius: 9999px;
+  background: var(--foreground);
+}

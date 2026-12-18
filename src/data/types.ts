@@ -1,4 +1,8 @@
 import type { SchedCard } from '@/srs/scheduler'
+import type { ClawdOutfit } from '@/components/clawd'
+import type { ClawdSkin } from '@/components/clawdLooks'
+import type { PlantFlower, PlantPot } from '@/components/plant'
+import type { PlantDeco, PlantKind, PotGlaze, PotShape } from '@/components/plantMore'
 
 /** Oxford 5000 의 CEFR 수준. null = 목록 밖 단어(직접 추가 등) */
 export type Level = 'A1' | 'A2' | 'B1' | 'B2' | 'C1'
@@ -237,11 +241,20 @@ export interface Settings {
   /** 홈 친구 (12/8): 캐릭터마다 마릿수. 고른 순서대로 무대에 선다 (최대 6, 화분이는 하나) */
   party?: { kind: 'kiwi' | 'clawd' | 'mushroom' | 'hermit' | 'bookworm' | 'worm' | 'cactus' | 'plant'; n: number }[]
   /** 클라드 꾸미기 (12/8): 자동(공부 보상·계절) · 안 함 · 하나 골라 고정 */
-  clawdOutfit?: 'auto' | 'none' | 'grad' | 'glasses' | 'scarf' | 'santa' | 'beanie' | 'sprout' | 'bow' | 'crown'
+  clawdOutfit?: 'auto' | 'none' | ClawdOutfit
+  /** 클라드 색과 무늬 (12/12, 없으면 기본 주황) */
+  clawdSkin?: ClawdSkin
+  /** 입체 모습 (12/12): 클라드와 친구들은 뒤쪽 옆면, 화분이는 오른쪽 옆면이 보인다. 기본 끔 */
+  charDepth?: boolean
   /** 화분이 화분 색 · 꽃 색 · 계절 (자동 = 달마다 봄 꽃잎·여름 열매·가을 단풍·겨울 눈) */
-  plantPot?: 'terra' | 'sky' | 'cream' | 'mint'
-  plantFlower?: 'pink' | 'yellow' | 'sky' | 'white'
+  plantPot?: PlantPot
+  plantFlower?: PlantFlower
   plantSeason?: 'auto' | 'none'
+  /** 화분이 나무 종류 · 화분 모양 · 유약 무늬 · 장식 (12/12). 장식 자동 = 달마다 (12월 전구와 별 …) */
+  plantKind?: PlantKind
+  plantShape?: PotShape
+  plantGlaze?: PotGlaze
+  plantDeco?: 'auto' | 'none' | PlantDeco
   /** 홈 친구 수: auto = 공부할수록 1→2→3, 숫자면 늘 그만큼 */
   friends?: 'auto' | 1 | 2 | 3
   /** 홈 무대 날씨: live = 고른 도시의 지금 날씨(Open-Meteo) · random = 「계절에 맞게」(예전 이름 그대로 둠) · pick = 직접 고르기(12/9) · off */
@@ -320,7 +333,7 @@ export interface Settings {
   /** 한 바퀴 새 단어 수: 이만큼 먼저 훑어 분류하고, 끝나면 「외울게요」 단어를 섞어서 떠올린다 */
   roundSize: 10 | 20 | 40
   /** 실험실 (12/8, src/fun/lab.ts): 재미 UX 실험 기능 켜기·끄기. 없으면 모두 끔 */
-  lab?: Partial<Record<'streak' | 'progress' | 'pack' | 'bet' | 'dex' | 'hype', boolean>>
+  lab?: Partial<Record<'streak' | 'progress' | 'pack' | 'bet' | 'dex' | 'hype' | 'meme', boolean>>
   /** 매일 복습 알림 (안드로이드 앱에서만) */
   reminderOn: boolean
   reminderTime: string // HH:MM

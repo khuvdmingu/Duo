@@ -1,4 +1,4 @@
-import { db, getKV } from '@/db/db'
+import { allWords, db, getKV } from '@/db/db'
 import type { Word } from '@/data/types'
 import { recallNow } from '@/srs/rank'
 import { getSettings } from '@/srs/session'
@@ -77,11 +77,11 @@ export async function loadDex(now = Date.now()): Promise<Dex> {
   const cards: DexCard[] = raw.map(({ at: _at, ...c }, i) => ({ ...c, no: i + 1 }))
   // 주제별 목표 수 (목표 수준 단어 중 그 주제)
   const goal = new Map<string, number>()
-  await db.words.each((w) => {
-    if (!w.level || !s.goalLevels.includes(w.level)) return
+  for (const w of await allWords()) {
+    if (!w.level || !s.goalLevels.includes(w.level)) continue
     const t = topicOf(w)
     goal.set(t, (goal.get(t) ?? 0) + 1)
-  })
+  }
   const byTopic = new Map<string, DexCard[]>()
   for (const c of cards) byTopic.set(c.topic, [...(byTopic.get(c.topic) ?? []), c])
   const topics = [...byTopic.entries()].map(([topic, cs]) => ({ topic, cards: cs, goalTotal: goal.get(topic) ?? cs.length })).sort((a, b) => b.cards.length - a.cards.length)

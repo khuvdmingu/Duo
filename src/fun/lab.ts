@@ -6,10 +6,10 @@ import type { Settings } from '@/data/types'
  * 근거·설계는 work/리서치/Duo-재미UX/리서치-2026-12-08.md 「다시 짠 제안」.
  * 화면이 아닌 곳(연속 학습 계산 등)에서도 읽게 지금 값을 여기 담아 둔다 (getSettings 가 채움).
  */
-export type LabKey = 'streak' | 'progress' | 'pack' | 'bet' | 'dex' | 'hype'
+export type LabKey = 'streak' | 'progress' | 'pack' | 'bet' | 'dex' | 'hype' | 'meme'
 
 /**
- * 도파민 모드 여섯 장치 (12/13 주접 채팅 더함). 하나하나가 「재미」와 「공부 효과」를 같이 갖도록 골랐다 (설정에서 둘 다 보여 준다)
+ * 도파민 모드 일곱 장치 (12/13 주접 채팅·밈 짤 더함). 하나하나가 「재미」와 「공부 효과」를 같이 갖도록 골랐다 (설정에서 둘 다 보여 준다)
  */
 export const LAB_ITEMS: { key: LabKey; emoji: string; title: string; fun: string; study: string }[] = [
   {
@@ -53,6 +53,13 @@ export const LAB_ITEMS: { key: LabKey; emoji: string; title: string; fun: string
     title: '주접 채팅',
     fun: '공부가 방송이 돼요. 맞히면 시청자들이 채팅으로 난리 나고, 틀리면 「오히려 좋아」. 연속 정답·확신 적중엔 후원 알림과 폭죽까지!',
     study: '예고 없는 칭찬 말은 하고 싶은 마음을 살리고, 틀린 직후 정답을 보면 더 오래 남아요.',
+  },
+  {
+    key: 'meme',
+    emoji: '🎬',
+    title: '밈 짤',
+    fun: '맞히거나 틀리거나 큰 순간에 밈 짤이 효과음과 함께 툭! 기본 짤 말고 폰에 저장한 짤·영상·소리도 넣을 수 있어요.',
+    study: '웃기거나 놀란 순간에 본 단어는 더 오래 남아요 (정서 각성과 기억).',
   },
 ]
 

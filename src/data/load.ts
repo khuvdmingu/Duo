@@ -237,8 +237,15 @@ export function hydrateWords(words: SlimWord[], app: Map<string, OxWord>): Word[
  */
 const LOADER_REV = 'r7'
 
+/** 빌드할 때 심는 단어 파일의 판 (vite.config.ts). 시험·옛 빌드에는 없다 */
+declare const __OX_VERSION__: string | undefined
+
 export function ensureOxford(): Promise<void> {
   oxLoading ??= (async () => {
+    // 5MB 단어 파일을 읽기 전에 판부터 견준다 (12/14): 예전엔 앱을 켤 때마다 파일을 읽고 푼 뒤에야 견줘서 「준비 중…」이 길었다.
+    // 개발 서버는 켤 때의 판을 쥐고 있으니, 단어 파일을 다시 만들면 서버를 다시 켠다
+    const built = typeof __OX_VERSION__ === 'string' ? __OX_VERSION__ : ''
+    if (built && (await getKV<string>('oxfordVersion', '')) === `${built}·${LOADER_REV}`) return
     const mod = (await import('./oxford.generated.json')) as unknown as { default: { version: string; words: OxWord[] } }
     const data = mod.default
     if (!data.words?.length) return

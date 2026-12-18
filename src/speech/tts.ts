@@ -33,6 +33,8 @@ export interface Speaker {
 export type Accent = 'us' | 'gb' | 'any'
 let accent: Accent = 'us'
 let volume = 1
+/** 발음 음량 (귀 훈련이 미리 만든 음성을 같은 음량으로 틀 때, 12/13) */
+export const speechVolume = () => volume
 /** 고른 억양이면 점수를 크게 올린다 */
 const accentBonus = (lang: string) => {
   const l = lang.toLowerCase().replace('_', '-')
@@ -208,12 +210,21 @@ export function setNatural(on: boolean) {
   natural = on
 }
 
+/**
+ * 지금 읽는 발음의 번호 (12/14 S4): 발음 A 도중에 B 를 틀면 A 가 끝나며 배경음악을 다시 키워, B 를 읽는 중에 음악이 커졌다
+ * → 가장 마지막에 시작한 발음만 배경음악을 되돌린다
+ */
+let speakGen = 0
+
 /** 미리 만든 음성이 있으면 그걸, 없으면 폰 음성으로 */
 export const speaker: Speaker = {
   available: () => true,
   async speak(text: string, rate = 0.9) {
+    const me = ++speakGen
     bgmDuck(true)
     try {
+      // 앞에서 틀던 미리 만든 음성을 멈춘다 (목록에 없는 글을 폰 음성으로 읽을 때 겹쳤다)
+      stopNatural()
       if (natural && accent !== 'gb') {
         base.stop()
         // 받아 둔 파일 → 인터넷(Pages) 순으로, 다 안 되면 폰 음성
@@ -221,11 +232,12 @@ export const speaker: Speaker = {
       }
       return await base.speak(text, rate)
     } finally {
-      bgmDuck(false)
+      if (me === speakGen) bgmDuck(false)
     }
   },
   // 12/9: 한국어 뜻도 미리 만든 AI 음성(Supertonic F3) 먼저, 없으면 폰 음성. rate 1 = 보통 (playNatural 은 0.9 가 보통)
   async speakKo(text: string, rate = 1) {
+    const me = ++speakGen
     bgmDuck(true)
     try {
       stopNatural()
@@ -235,12 +247,14 @@ export const speaker: Speaker = {
       }
       return await base.speakKo(text, rate)
     } finally {
-      bgmDuck(false)
+      if (me === speakGen) bgmDuck(false)
     }
   },
   stop() {
+    speakGen++
     stopNatural()
     base.stop()
+    bgmDuck(false)
   },
   voices: () => base.voices(),
   setVoice: (name) => base.setVoice(name),
