@@ -3,6 +3,7 @@ import { Check, Download, Ear, Gauge, LoaderCircle, Pause, Play, RotateCcw, Rota
 import { Button } from '@/components/ui/button'
 import { TopBar } from '@/components/TopBar'
 import { useBackGuard } from '@/components/LeaveSheet'
+import { SceneArt } from '@/components/SceneArt'
 import { db } from '@/db/db'
 import { cn } from '@/lib/utils'
 import { categoryOf, chapterAt, fmtClock, fmtMB, fmtMin, loadCatalog, loadScript, segmentAt, shownWords, sortEpisodes, wordPattern, type Category, type Chapter, type Episode, type IndexEntry, type RadioCatalog, type ScriptDoc, type Segment } from './episodes'
@@ -213,15 +214,21 @@ function ListView({
     <div className="flex min-h-dvh flex-col">
       <TopBar title="라디오" onBack={onExit} />
       <div className="flex flex-1 flex-col gap-4 px-4 pb-4">
-        <p className="text-[13px] leading-5 text-muted-foreground">
-          이동하면서 듣는 AI 팟캐스트 · {c.episodes.length}편
-          <br />
-          카드를 누르면 바로 틀어요.{nativeRadio() ? ' 화면을 꺼도 계속 들려요.' : ''}
-        </p>
+        <div className="flex items-center gap-3">
+          <SceneArt name="radio" className="h-12 w-16 max-w-none shrink-0 rounded-md" />
+          <p className="text-[13px] leading-5 text-muted-foreground">
+            이동하면서 듣는 AI 팟캐스트 · {c.episodes.length}편
+            <br />
+            카드를 누르면 바로 틀어요.{nativeRadio() ? ' 화면을 꺼도 계속 들려요.' : ''}
+          </p>
+        </div>
         {resume && <ResumeCard ep={resume.ep} cat={categoryOf(c, resume.ep.category)} p={resume.p} playing={rs.id === resume.ep.id && rs.playing} onPlay={() => onOpen(resume.ep)} />}
 
         {list.length === 0 ? (
-          <p className="py-8 text-[15px] text-muted-foreground">{c.episodes.length ? '고른 조건에 맞는 회차가 아직 없어요.' : '아직 회차가 없어요. 다음 업데이트를 기다려 주세요.'}</p>
+          <div className="flex flex-col items-center gap-3 py-8 text-center">
+            <SceneArt name={c.episodes.length ? 'notfound' : 'radioempty'} className="max-w-48" />
+            <p className="text-[15px] text-muted-foreground">{c.episodes.length ? '고른 조건에 맞는 회차가 아직 없어요.' : '아직 회차가 없어요. 다음 업데이트를 기다려 주세요.'}</p>
+          </div>
         ) : (
           <ul className="flex flex-col">
             {list.map((e) => {
