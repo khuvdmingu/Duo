@@ -23,6 +23,11 @@ export type SceneName =
   | 'loading' // 불러오는 중: 책 더미를 나름
   | 'measure' // 어휘량 재기: 책 더미를 자로 잼
   | 'compose' // 문장 만들기: 낱말 블록을 한 줄로 끼움
+  // 12/18 (duo-assets/ui-2026-12-18): 귀 훈련·라디오
+  | 'ear' // 귀 훈련: 헤드폰 쓰고 비슷한 두 소리에 귀 기울임
+  | 'earresult' // 귀 훈련 잘함: 소리 막대 계단 위의 클로드
+  | 'radio' // 라디오: 마이크 앞 클로드, 헤드폰 쓴 화분이
+  | 'radioempty' // 회차 없음: 잡음만 나오는 옛 라디오 다이얼을 돌림
 
 export function SceneArt({ name, className }: { name: SceneName; className?: string }) {
   const meme = useMeme(name, true)
