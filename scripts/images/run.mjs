@@ -149,7 +149,8 @@ function cutAndMark(dir, rows) {
       if (!w) continue
       // 둘째 뜻이면 장면(ko·meaning·text)은 그대로 두고 그림 칸만
       if (r.wid) w.senseImages[r.s] = { ...w.senseImages[r.s], status: image.status, src: image.src, at: image.at, drawnBy: image.by ?? undefined }
-      else if (r.meme) w.meme = { ...w.meme, status: image.status, src: image.src, at: image.at, drawnBy: image.by ?? undefined }
+      // 밈 대기열 줄만 meme: true. 보통 대기열 줄은 단어 원본이라 r.meme 에 밈 장면 객체가 있을 수 있다 (12/18 unable 사고)
+      else if (r.meme === true) w.meme = { ...w.meme, status: image.status, src: image.src, at: image.at, drawnBy: image.by ?? undefined }
       else w.image = image
     }
   })
