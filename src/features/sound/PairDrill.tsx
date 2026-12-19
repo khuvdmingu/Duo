@@ -152,7 +152,7 @@ export function PairDrill({
             <p className={cn('text-[17px] leading-7 font-semibold', ok ? 'text-success' : 'text-danger')}>
               {ok ? '맞았어요' : (
                 <>
-                  들린 건 <span className="font-word">{t.pair[t.target]}</span> 예요
+                  들린 건 <span lang="en" className="font-word">{t.pair[t.target]}</span> 예요
                 </>
               )}
             </p>
@@ -165,7 +165,7 @@ export function PairDrill({
                   {([0, 1] as const).map((k) => (
                     <button key={k} onClick={() => play(k)} className="flex items-center gap-1.5 rounded-full bg-muted/60 py-2 pr-4 pl-3 active:bg-muted">
                       <Volume2 className="size-4 text-muted-foreground" />
-                      <span className="font-word text-[16px] font-semibold">{t.pair[k]}</span>
+                      <span lang="en" className="font-word text-[16px] font-semibold">{t.pair[k]}</span>
                     </button>
                   ))}
                 </div>
@@ -182,7 +182,7 @@ export function PairDrill({
           </Button>
         ) : (
           ([0, 1] as const).map((k) => (
-            <Button
+            <Button lang="en"
               key={k}
               size="lg"
               variant="outline"

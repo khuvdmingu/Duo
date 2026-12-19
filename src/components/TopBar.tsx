@@ -1,11 +1,13 @@
 import { ChevronLeft } from 'lucide-react'
-import type { ReactNode } from 'react'
+import { useEffect, useRef, type ReactNode } from 'react'
 import { Button } from '@/components/ui/button'
 import { useBackGuard } from '@/lib/backKey'
 
 export function TopBar({ title, onBack, right }: { title?: string; onBack?: () => void; right?: ReactNode }) {
   // 휴대폰 뒤로 키도 이 화면의 「뒤로」와 같게 (12/14 U1, src/lib/backKey.ts)
   useBackGuard(onBack)
+  const h1 = useRef<HTMLHeadingElement>(null)
+  useScreenTitle(title, h1)
   return (
     <header className="top-bar pt-safe flex min-h-14 items-center gap-2 px-2">
       {onBack ? (
@@ -15,10 +17,25 @@ export function TopBar({ title, onBack, right }: { title?: string; onBack?: () =
       ) : (
         <div className="w-2" />
       )}
-      <h1 className="flex-1 truncate text-base font-semibold">{title}</h1>
+      <h1 ref={h1} tabIndex={-1} className="flex-1 truncate text-base font-semibold outline-none">{title}</h1>
       {right}
     </header>
   )
+}
+
+/**
+ * 화면이 바뀌면 (12/19 접근성 A3) 그 화면 제목으로 초점을 옮기고 창 제목도 바꾼다.
+ * 라우터 없이 screen 상태로 바꾸는 앱이라, 그냥 두면 화면 읽기 초점이 사라진 단추에 남아 새 화면을 알리지 않는다.
+ * 제목이 처음 생길 때 한 번만 (학습 화면처럼 제목이 카드마다 바뀌어도 초점은 다시 안 옮긴다)
+ */
+export function useScreenTitle(title: string | undefined, ref: React.RefObject<HTMLElement | null>) {
+  const done = useRef(false)
+  useEffect(() => {
+    if (title) document.title = `${title} - 발목 잡히지마!`
+    if (done.current || !title) return
+    done.current = true
+    ref.current?.focus({ preventScroll: true })
+  }, [title, ref])
 }
 
 /** 남은 시간 막대. 마지막 40%는 경고색 */

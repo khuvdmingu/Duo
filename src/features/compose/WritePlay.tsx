@@ -58,7 +58,7 @@ export function WritePlay({ item, lex, onDone }: { item: RoundItem; lex: Lexicon
         <ItemHead item={item} />
         {must && (
           <p className="text-[14px] text-muted-foreground">
-            꼭 쓸 말 <span className="ml-1 rounded-md bg-primary/10 px-2 py-0.5 font-word text-[16px] text-foreground">{must}</span>
+            꼭 쓸 말 <span lang="en" className="ml-1 rounded-md bg-primary/10 px-2 py-0.5 font-word text-[16px] text-foreground">{must}</span>
           </p>
         )}
         {!graded ? (
@@ -82,7 +82,7 @@ export function WritePlay({ item, lex, onDone }: { item: RoundItem; lex: Lexicon
           <>
             <div className="flex flex-col gap-1 rounded-lg bg-muted/50 px-3 py-2.5">
               <span className="text-[12px] text-muted-foreground">내가 쓴 문장</span>
-              <p className="font-word text-[17px] leading-7">{text.trim()}</p>
+              <p lang="en" className="font-word text-[17px] leading-7">{text.trim()}</p>
             </div>
             <ResultPanel item={item} graded={graded} />
             {asked === 'copied' && <p className="text-[13px] text-muted-foreground">질문을 복사했어요. Claude 앱에 붙여 넣어 보내세요.</p>}

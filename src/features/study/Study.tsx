@@ -1,4 +1,5 @@
 import { bgmConfigure } from '@/lib/bgm'
+import { Sheet } from '@/components/ui/sheet'
 import { learnerModel } from '@/srs/model'
 import { palText } from '@/components/clawd'
 import { useEffect, useRef, useState } from 'react'
@@ -860,13 +861,7 @@ function StageView({ stage, onStart }: { stage: Stage; onStart: () => void }) {
 function ExitSheet({ cards, intros, onSave, onDiscard, onStay }: { cards: number; intros: number; onSave: () => void; onDiscard: () => void; onStay: () => void }) {
   const [confirm, setConfirm] = useState(false)
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/55 backdrop-blur-[2px]" onClick={onStay}>
-      <div
-        role="dialog"
-        aria-label="학습을 멈출까요?"
-        className="sheet-in flex w-full max-w-[440px] flex-col gap-2 rounded-t-[38px] border-t bg-card px-4 pt-5 pb-sheet"
-        onClick={(e) => e.stopPropagation()}
-      >
+    <Sheet label="학습을 멈출까요?" onClose={onStay} className="sheet-in flex w-full max-w-[440px] flex-col gap-2 rounded-t-[38px] border-t bg-card px-4 pt-5 pb-sheet">
         <h2 className="text-lg font-bold">벌써 가요? 여기서 멈출까요?</h2>
         <p className="mb-2 text-sm text-muted-foreground">
           이번에 카드 {cards}장, 새 단어 {intros}개를 봤어요.
@@ -895,8 +890,7 @@ function ExitSheet({ cards, intros, onSave, onDiscard, onStay }: { cards: number
             </Button>
           </>
         )}
-      </div>
-    </div>
+    </Sheet>
   )
 }
 
@@ -1041,12 +1035,12 @@ function FeedbackView({ f, onNext, onSplit, showDiff = true }: { f: Feedback; on
             </span>
           </div>
         )}
-        <h2 className={cn('font-word font-bold', f.betMiss ? 'text-5xl text-warning' : 'text-4xl')} style={fitWord(result.answer ?? item.word.lemma, f.betMiss ? 48 : 36, f.betMiss ? 60 : 48)}>{result.answer ?? item.word.lemma}</h2>
+        <h2 lang="en" className={cn('font-word font-bold', f.betMiss ? 'text-5xl text-warning' : 'text-4xl')} style={fitWord(result.answer ?? item.word.lemma, f.betMiss ? 48 : 36, f.betMiss ? 60 : 48)}>{result.answer ?? item.word.lemma}</h2>
         {f.betMiss && <p className="-mt-3 text-xl font-semibold">{item.card.skill === 'sense' && item.card.sense !== undefined ? item.word.moreSenses?.[item.card.sense]?.ko : item.word.ko}</p>}
         {/* 틀린 철자 보기 (말해보카 오답 팁): 내가 쓴 단어에서 정답과 다른 글자를 주황으로 */}
         {!result.correct && result.typed && showDiff && (
           <p className="-mt-3 flex flex-wrap items-baseline gap-x-2 rounded-md bg-muted px-3 py-2 text-[15px]">
-            <span className="font-word text-lg">
+            <span lang="en" className="font-word text-lg">
               {markTyped(result.typed, result.answer ?? item.word.lemma).map((c, i) => (
                 <span key={i} className={c.ok ? '' : 'font-bold text-warning underline decoration-2 underline-offset-4'}>
                   {c.ch}

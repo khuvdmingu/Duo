@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { Sheet } from '@/components/ui/sheet'
 import { SceneArt } from '@/components/SceneArt'
 import { Lightbulb, Music, Pause, Play, Settings2, SkipBack, SkipForward, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -489,10 +490,10 @@ export function ListenScreen({ onExit, autoStart = false }: { onExit: () => void
           <>
             {!revealed ? (
               <>
-                <p className="font-word text-5xl font-bold text-muted-foreground">?</p>
+                <p lang="en" className="font-word text-5xl font-bold text-muted-foreground">?</p>
                 <p className="text-[13px] text-muted-foreground">빈칸에 들어갈 단어를 속으로 말해 보세요</p>
                 {hintOn ? (
-                  <p className="font-word text-2xl font-bold tracking-[0.2em]">
+                  <p lang="en" className="font-word text-2xl font-bold tracking-[0.2em]">
                     {targetOf(ex?.en, w.lemma).target[0]}
                     <span className="text-muted-foreground">{'_'.repeat(Math.max(0, targetOf(ex?.en, w.lemma).target.length - 1))}</span>
                     <span className="ml-2 text-sm font-normal tracking-normal text-warning">{targetOf(ex?.en, w.lemma).target.length}글자</span>
@@ -503,7 +504,7 @@ export function ListenScreen({ onExit, autoStart = false }: { onExit: () => void
                   </button>
                 )}
                 {ex && (
-                  <p className="font-word text-lg leading-7">
+                  <p lang="en" className="font-word text-lg leading-7">
                     {targetOf(ex.en, w.lemma).before}
                     <span className="mx-1 inline-block w-20 border-b-2 border-primary align-baseline" />
                     {targetOf(ex.en, w.lemma).after}
@@ -512,10 +513,10 @@ export function ListenScreen({ onExit, autoStart = false }: { onExit: () => void
               </>
             ) : (
               <>
-                <p className={cn('font-word text-5xl font-bold break-words transition-colors', step === 'word' && 'text-primary')} style={fitWord(w.lemma, 48, 96)}>{w.lemma}</p>
+                <p lang="en" className={cn('font-word text-5xl font-bold break-words transition-colors', step === 'word' && 'text-primary')} style={fitWord(w.lemma, 48, 96)}>{w.lemma}</p>
                 <PosTag pos={w.pos} />
                 <p className={cn('text-xl font-semibold transition-colors', step === 'ko' ? 'text-primary' : 'text-foreground/85')}>{w.ko}</p>
-                {ex && <p className={cn('font-word text-[15px] leading-6 transition-colors', step === 'ex' ? 'text-foreground' : 'text-muted-foreground')}>{plain(ex.en)}</p>}
+                {ex && <p lang="en" className={cn('font-word text-[15px] leading-6 transition-colors', step === 'ex' ? 'text-foreground' : 'text-muted-foreground')}>{plain(ex.en)}</p>}
                 {/* 예문 해석 */}
                 {ex?.ko && <p className="text-[14px] leading-6 text-muted-foreground">{ex.ko}</p>}
               </>
@@ -614,8 +615,7 @@ function SettingsSheet({
   onClose: () => void
 }) {
   return (
-    <div className="fixed inset-0 z-50 flex flex-col justify-end bg-black/50" onClick={onClose}>
-      <div className="flex max-h-[85dvh] flex-col rounded-t-2xl border-t bg-background" onClick={(e) => e.stopPropagation()} role="dialog" aria-label="듣기 세부 설정">
+<Sheet label="듣기 세부 설정" onClose={onClose} className="sheet-in flex max-h-[85dvh] w-full max-w-[440px] flex-col rounded-t-[38px] border-t bg-background">
         <div className="flex items-center justify-between px-4 pt-4 pb-2">
           <p className="text-lg font-bold">듣기 세부 설정</p>
           <button className="rounded-md p-2 active:bg-muted" aria-label="닫기" onClick={onClose}>
@@ -693,8 +693,7 @@ function SettingsSheet({
             이 설정으로 새 판 만들기
           </Button>
         </div>
-      </div>
-    </div>
+    </Sheet>
   )
 }
 
@@ -777,7 +776,7 @@ function Toggle({ on, onClick, children }: { on: boolean; onClick: () => void; c
     <button
       aria-pressed={on}
       onClick={onClick}
-      className={cn('inline-flex h-9 items-center rounded-full border px-3 text-[13px] font-semibold', on ? 'border-primary/60 bg-secondary text-secondary-foreground' : 'text-muted-foreground')}
+      className={cn('inline-flex h-11 items-center rounded-full border px-3 text-[13px] font-semibold', on ? 'border-primary/60 bg-secondary text-secondary-foreground' : 'text-muted-foreground')}
     >
       {on ? '✓ ' : ''}
       {children}

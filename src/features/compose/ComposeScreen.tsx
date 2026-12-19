@@ -432,12 +432,12 @@ function ChipPlay({ item, lex, onDone }: { item: RoundItem; lex: Lexicon; onDone
         {/* 답 줄: 놓은 조각 (누르면 돌아간다) */}
         <div className="flex min-h-14 flex-wrap content-start gap-1.5 rounded-lg border border-dashed px-2 py-2" aria-label="답 줄">
           {item.ans.slice(0, item.given).map((t, k) => (
-            <span key={`g${k}`} className="rounded-md px-1.5 py-1.5 font-word text-[17px] text-muted-foreground">
+            <span lang="en" key={`g${k}`} className="rounded-md px-1.5 py-1.5 font-word text-[17px] text-muted-foreground">
               {t.t}
             </span>
           ))}
           {placed.map((id) => (
-            <button
+            <button lang="en"
               key={id}
               disabled={!!graded}
               onClick={() => setPlaced(placed.filter((x) => x !== id))}
@@ -462,7 +462,7 @@ function ChipPlay({ item, lex, onDone }: { item: RoundItem; lex: Lexicon; onDone
             {/* 조각 모음: 오른손 엄지가 닿는 아래쪽 */}
             <div className="flex flex-wrap gap-2">
               {pool.map((c) => (
-                <button key={c.id} onClick={() => setPlaced([...placed, c.id])} className="rounded-lg border bg-card px-3 py-2.5 font-word text-[18px] shadow-sm active:scale-[0.96]">
+                <button lang="en" key={c.id} onClick={() => setPlaced([...placed, c.id])} className="rounded-lg border bg-card px-3 py-2.5 font-word text-[18px] shadow-sm active:scale-[0.96]">
                   {c.tok.t}
                 </button>
               ))}
@@ -523,7 +523,7 @@ export function ResultPanel({ item, graded }: { item: RoundItem; graded: Graded 
         {graded.alt && <span className="ml-1 text-[14px] font-normal text-muted-foreground">(이 순서도 받아 줘요)</span>}
       </p>
       <div className="flex items-start gap-2 rounded-lg bg-card px-3 py-3 ring-1 ring-border">
-        <p className="flex-1 font-word text-[18px] leading-8">
+        <p lang="en" className="flex-1 font-word text-[18px] leading-8">
           {item.ans.map((t, k) => (
             <span key={k} className={cn(hardAt.has(k) && 'rounded bg-danger-soft px-0.5 text-danger', softAt.has(k) && 'rounded bg-muted px-0.5')}>
               {k === 0 && !item.colloc ? t.t[0].toUpperCase() + t.t.slice(1) : t.t}
@@ -547,7 +547,7 @@ export function ResultPanel({ item, graded }: { item: RoundItem; graded: Graded 
           <span className="text-[12px] text-muted-foreground">{word?.lemma} 와 자주 붙는 말</span>
           {colls.map((c) => (
             <span key={c.en} className="text-[15px]">
-              <span className="font-word">{c.en.replace(/[[\]]/g, '')}</span> <span className="text-muted-foreground">{c.ko}</span>
+              <span lang="en" className="font-word">{c.en.replace(/[[\]]/g, '')}</span> <span className="text-muted-foreground">{c.ko}</span>
             </span>
           ))}
         </div>
@@ -562,7 +562,7 @@ function DiffLine({ d }: { d: Diff }) {
       <span className={cn('text-[14px] font-semibold', d.hard ? 'text-danger' : 'text-muted-foreground')}>
         {subName(d.gp, d.sub)}
         {(d.want || d.got) && (
-          <span className="ml-1.5 font-word font-normal text-foreground/80">
+          <span lang="en" className="ml-1.5 font-word font-normal text-foreground/80">
             {d.got ? <s className="opacity-70">{d.got === '∅' ? '(없음)' : d.got}</s> : null}
             {d.got && d.want ? ' → ' : ''}
             {d.want ? (d.want === '∅' ? '(없음)' : d.want) : d.got ? ' → (없음)' : ''}

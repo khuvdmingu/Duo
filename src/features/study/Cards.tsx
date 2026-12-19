@@ -118,7 +118,7 @@ export function IntroCard({
 function WordHead({ word, rate }: { word: Word; rate: number }) {
   return (
     <div className="flex flex-wrap items-center gap-2" onPointerDown={(e) => e.stopPropagation()}>
-      <h2 className="font-word text-4xl font-bold" style={fitWord(word.lemma, 36, 88)}>{word.lemma}</h2>
+      <h2 lang="en" className="font-word text-4xl font-bold" style={fitWord(word.lemma, 36, 88)}>{word.lemma}</h2>
       <SpeakButton text={word.lemma} rate={rate} />
     </div>
   )
@@ -406,7 +406,7 @@ export function SpellingCard({ word, onDone, exampleIndex = 0, hint = 'det', pic
         <PictureCue word={word} cue={cue}>
           <Meaning word={word} className="text-lg" showMore={false} />
         </PictureCue>
-        <p className="font-word text-xl leading-loose">
+        <p lang="en" className="font-word text-xl leading-loose">
           {t.before}
           <span className="font-bold">{prefix}</span>
           {hint === 'length' ? (
@@ -420,7 +420,7 @@ export function SpellingCard({ word, onDone, exampleIndex = 0, hint = 'det', pic
           )}
           {t.after}
         </p>
-        <Input
+        <Input lang="en"
           autoFocus
           autoComplete="off"
           autoCapitalize="none"
@@ -511,7 +511,7 @@ export function SpellChoiceCard({ word, onDone, exampleIndex = 0, hint, picture 
         <PictureCue word={word} cue={cue}>
           <Meaning word={word} className="text-lg" showMore={false} senseEdit={false} />
         </PictureCue>
-        <p className="font-word text-xl leading-loose">
+        <p lang="en" className="font-word text-xl leading-loose">
           {t.before}
           <span className={cn('inline-block min-w-16 border-b-2 border-primary px-1 font-bold', picked && (picked === t.target ? 'text-success' : 'text-danger'))}>{picked ?? '\u00a0'}</span>
           {t.after}
@@ -520,7 +520,7 @@ export function SpellChoiceCard({ word, onDone, exampleIndex = 0, hint, picture 
       {/* 오른손 엄지가 닿는 아래쪽에 보기 넷 */}
       <div className="action-bar flex flex-col gap-2">
         {(options ?? []).map((o) => (
-          <Button
+          <Button lang="en"
             key={o}
             size="lg"
             variant="outline"
@@ -578,13 +578,13 @@ export function ListeningCard({ word, rate, onDone }: { word: Word; rate: number
           <span className="text-sm text-muted-foreground">{3 - plays}번 더 들을 수 있어요</span>
         </div>
         {shown > 0 && (
-          <p className="font-word text-2xl font-bold tracking-[0.2em]" aria-label={`힌트: ${word.lemma.slice(0, shown)}로 시작하는 ${word.lemma.length}글자`}>
+          <p lang="en" className="font-word text-2xl font-bold tracking-[0.2em]" aria-label={`힌트: ${word.lemma.slice(0, shown)}로 시작하는 ${word.lemma.length}글자`}>
             {word.lemma.slice(0, shown)}
             <span className="text-muted-foreground">{'_'.repeat(word.lemma.length - shown)}</span>
             <span className="ml-2 text-sm font-normal tracking-normal text-warning">힌트, {word.lemma.length}글자</span>
           </p>
         )}
-        <Input
+        <Input lang="en"
           autoFocus
           autoComplete="off"
           autoCapitalize="none"

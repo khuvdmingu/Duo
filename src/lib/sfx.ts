@@ -1,3 +1,4 @@
+import { announce } from './announce'
 /*
  * 효과음 + 진동 (작은 성취감) — 소리 파일 없이 브라우저 오디오 합성(Web Audio)으로 만든다.
  * 학습 화면 위 「소리 끄기」를 켜면 효과음과 자동 발음이 모두 멈춘다 (발음 단추를 직접 누르면 들린다).
@@ -138,6 +139,8 @@ const N = { C5: 523.25, E5: 659.25, G5: 783.99, A5: 880, B5: 987.77, C6: 1046.5,
 export const sfx = {
   /** 맞음: 짧게 두 음 올라감 */
   correct() {
+    // 화면 읽기에도 (12/19 접근성 A1): 소리를 꺼도 읽힌다
+    announce('정답')
     vibrate(12)
     if (muted) return
     tone(N.A5, 0, 0.12)
@@ -145,12 +148,16 @@ export const sfx = {
   },
   /** 겨우 떠올림: 한 음 */
   hard() {
+    // 화면 읽기에도 (12/19 접근성 A1): 소리를 꺼도 읽힌다
+    announce('겨우 맞음')
     vibrate(10)
     if (muted) return
     tone(N.E5, 0, 0.16)
   },
   /** 틀림: 낮고 부드럽게 내려감 (혼내는 소리 말고) */
   wrong() {
+    // 화면 읽기에도 (12/19 접근성 A1): 소리를 꺼도 읽힌다
+    announce('오답')
     vibrate([24, 40, 24])
     if (muted) return
     tone(N.E4, 0, 0.16, 'sine', 0.14)
@@ -158,6 +165,8 @@ export const sfx = {
   },
   /** 연속 정답: 이어질수록 한 음씩 높게 */
   combo(n: number) {
+    // 화면 읽기에도 (12/19 접근성 A1): 소리를 꺼도 읽힌다
+    announce(`정답, ${n}연속`)
     vibrate([10, 30, 14])
     if (muted) return
     const scale = [N.C5, N.E5, N.G5, N.C6, N.E6, N.G6]
@@ -194,6 +203,8 @@ export const sfx = {
   },
   /** 한 판 끝: 짧은 팡파르 */
   done() {
+    // 화면 읽기에도 (12/19 접근성 A1): 소리를 꺼도 읽힌다
+    announce('한 판 끝')
     vibrate([20, 40, 20, 40, 60])
     if (muted) return
     ;[N.C5, N.E5, N.G5, N.C6].forEach((f, i) => tone(f, i * 0.09, 0.22))
@@ -317,6 +328,8 @@ export const sfx = {
   },
   /** 승급·목표 달성 */
   levelUp() {
+    // 화면 읽기에도 (12/19 접근성 A1): 소리를 꺼도 읽힌다
+    announce('목표 달성')
     vibrate([30, 50, 30, 50, 120])
     if (muted) return
     ;[N.G4, N.C5, N.E5, N.G5, N.C6, N.E6].forEach((f, i) => tone(f, i * 0.08, 0.26))

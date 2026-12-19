@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Sheet } from '@/components/ui/sheet'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { lines } from '@/components/Lines'
@@ -56,13 +57,7 @@ export function StartSheet({
   const heavy = pace ? dueMin > pace.availMin * 0.75 : reviews > Math.max(40, n * 10)
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/55 backdrop-blur-[2px]" onClick={onClose}>
-      <div
-        role="dialog"
-        aria-label="이번 학습 분량"
-        className="sheet-in flex w-full max-w-[440px] flex-col gap-4 rounded-t-[38px] border-t bg-card px-4 pt-6 pb-sheet"
-        onClick={(e) => e.stopPropagation()}
-      >
+    <Sheet label="이번 학습 분량" onClose={onClose} className="sheet-in flex w-full max-w-[440px] flex-col gap-4 rounded-t-[38px] border-t bg-card px-4 pt-6 pb-sheet">
         <div className="flex items-center gap-3">
           <Emoji name="bullseye" className="size-10" />
           <div className="flex flex-col">
@@ -146,7 +141,6 @@ export function StartSheet({
         <Button size="lg" className="rounded-full" onClick={() => onStart(n, quiz)} disabled={n === 0 && due === 0 && held === 0}>
           시작
         </Button>
-      </div>
-    </div>
+    </Sheet>
   )
 }

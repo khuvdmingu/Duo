@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { pressable } from '@/lib/press'
 import { lines } from '@/components/Lines'
 import { Languages, Volume2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -153,7 +154,7 @@ export function Sentence({ example, lemma, small = false }: { example: Example; 
   const canOpen = !!example.ko
   return (
     <div className="flex flex-col gap-2">
-      <p
+      <p lang="en"
         className={`font-word leading-relaxed ${small ? 'text-[15px] text-foreground/90' : 'text-lg'} ${canOpen ? 'cursor-pointer' : ''}`}
         onClick={() => canOpen && setOpen((o) => !o)}
       >
@@ -173,7 +174,7 @@ export function Sentence({ example, lemma, small = false }: { example: Example; 
       </p>
       {canOpen &&
         (open ? (
-          <p className="rounded-md bg-muted px-3 py-2 text-[15px] text-foreground/90" onClick={() => setOpen(false)}>
+          <p className="rounded-md bg-muted px-3 py-2 text-[15px] text-foreground/90" {...pressable(() => setOpen(false))}>
             {example.ko}
           </p>
         ) : (
@@ -309,7 +310,7 @@ function SynRow({ label, terms, glosses, tone }: { label: string; terms: string[
           key={t}
           className={`inline-flex items-baseline gap-1.5 rounded-full px-2.5 py-0.5 ${tone === 'success' ? 'bg-success-soft text-success' : 'bg-danger-soft text-danger'}`}
         >
-          <span className="font-word text-[14px]">{t}</span>
+          <span lang="en" className="font-word text-[14px]">{t}</span>
           {glosses?.[i] && <span className="text-[12px] text-foreground/70">{glosses[i]}</span>}
         </span>
       ))}
@@ -327,14 +328,14 @@ export function Irregular({ word }: { word: Word }) {
       <span className="text-xs font-semibold text-warning">불규칙 변화, 외워 두세요</span>
       <div className="flex flex-wrap items-center gap-1.5">
         <span className="flex flex-col rounded-md bg-card px-2.5 py-1 leading-tight">
-          <span className="font-word text-[15px] font-bold">{word.lemma}</span>
+          <span lang="en" className="font-word text-[15px] font-bold">{word.lemma}</span>
           <span className="text-[11px] text-muted-foreground">{irr.kind === 'plural' ? '단수' : irr.kind === 'compare' ? '원급' : '원형'}</span>
         </span>
         {irr.forms.map((f, i) => (
           <span key={i} className="flex items-center gap-1.5">
             <span className="text-muted-foreground">→</span>
             <span className="flex flex-col rounded-md bg-card px-2.5 py-1 leading-tight">
-              <span className="font-word text-[15px] font-bold">{f.replace('/', ' / ')}</span>
+              <span lang="en" className="font-word text-[15px] font-bold">{f.replace('/', ' / ')}</span>
               <span className="text-[11px] text-muted-foreground">{labels[i]}</span>
             </span>
           </span>
@@ -367,7 +368,7 @@ export function DefinitionLine({ def }: { def: string }) {
   return (
     <div className="flex flex-col gap-1">
       <span className="text-xs font-semibold text-muted-foreground">영어로 풀면</span>
-      <p className="font-word text-[15px] leading-6 text-foreground/90">
+      <p lang="en" className="font-word text-[15px] leading-6 text-foreground/90">
         {def}
         <button className="ml-1 inline-flex translate-y-0.5 text-muted-foreground hover:text-foreground" aria-label="풀이 듣기" onClick={() => void speaker.speak(def, 0.9)}>
           <Volume2 className="size-4" />
@@ -389,7 +390,7 @@ export function Collocations({ word }: { word: Word }) {
         const t = targetOf(c.en, word.lemma)
         return (
           <button key={c.en} className="flex flex-wrap items-baseline gap-x-2 text-left" onClick={() => void speaker.speak(plainExample(c.en), 0.9)}>
-            <span className="font-word text-[15px]">
+            <span lang="en" className="font-word text-[15px]">
               {t.before}
               <b className="text-primary">{t.target}</b>
               {t.after}
@@ -417,7 +418,7 @@ export function Etymology({ word }: { word: Word }) {
             <span key={i} className="flex items-center gap-1.5">
               {i > 0 && <span className="text-muted-foreground">+</span>}
               <span className="flex flex-col rounded-md bg-card px-2 py-1 leading-tight">
-                <span className="font-word text-[15px] font-bold">{p.text}</span>
+                <span lang="en" className="font-word text-[15px] font-bold">{p.text}</span>
                 {p.ko && <span className="text-[11px] text-muted-foreground">{p.ko}</span>}
               </span>
             </span>
@@ -433,7 +434,7 @@ export function Etymology({ word }: { word: Word }) {
       )}
       {word.family && word.family.length > 0 && (
         <p className="text-[12px] text-muted-foreground">
-          같은 어원: <span className="font-word">{word.family.join(', ')}</span>
+          같은 어원: <span lang="en" className="font-word">{word.family.join(', ')}</span>
         </p>
       )}
     </div>

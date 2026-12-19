@@ -96,7 +96,7 @@ export function TranslateScreen({ onExit }: { onExit: () => void }) {
           <span className="text-sm text-muted-foreground">{shown ? '얼마나 이해했나요?' : '뜻을 먼저 떠올려 보세요'}</span>
           {q.kind !== 'learned' && <span className="text-[12px] text-muted-foreground/80">{q.kind === 'known' ? '알아요로 고른 단어' : '새 단어 문장'}</span>}
         </div>
-        <p className="font-word text-[22px] leading-[1.7]">
+        <p lang="en" className="font-word text-[22px] leading-[1.7]">
           {q.parts.map((p, k) =>
             p.word ? (
               <span
@@ -219,7 +219,7 @@ function Summary({ qs, rates, more, onAgain, onExit }: { qs: TQ[]; rates: Rating
 function WordLine({ w, more }: { w: Word; more?: string }) {
   return (
     <>
-      <span className="font-word text-[16px] font-semibold">{w.lemma}</span>
+      <span lang="en" className="font-word text-[16px] font-semibold">{w.lemma}</span>
       <span className="min-w-0 text-[14px] text-foreground/80">
         {w.ko}
         {more && <span className="text-muted-foreground">, {more}</span>}

@@ -3,6 +3,7 @@ import { MessageCircle, RotateCcw } from 'lucide-react'
 import type { Settings } from '@/data/types'
 import { lines } from '@/components/Lines'
 import { cn } from '@/lib/utils'
+import { SwitchMark } from '@/components/ui/switch'
 import { ClawdActor, Coach, resetCoach, useCoach, type CoachStep } from './Coach'
 import { COACH } from './coachScripts'
 import { LAB_ITEMS, type LabKey } from './lab'
@@ -36,7 +37,8 @@ export function LabSection({ s, update }: { s: Settings; update: (p: Partial<Set
       {/* 한꺼번에 켜기 */}
       <button
         data-coach="lab-master"
-        aria-pressed={all}
+        role="switch"
+        aria-checked={all}
         onClick={() => setAll(!all)}
         className={cn('flex items-center justify-between gap-4 rounded-2xl border-2 px-4 py-4 text-left transition-colors', all ? 'border-warning bg-warning/10' : 'border-border')}
       >
@@ -44,7 +46,7 @@ export function LabSection({ s, update }: { s: Settings; update: (p: Partial<Set
           <span className="text-[16px] font-bold">⚡ 도파민 모드 한꺼번에 켜기</span>
           <span className="text-[13px] text-muted-foreground">{onCount ? `${onCount}/${LAB_ITEMS.length}개 켜짐` : '모두 꺼짐, 꺼도 기록은 그대로예요'}</span>
         </span>
-        <SwitchView on={all} />
+        <SwitchMark on={all} />
       </button>
 
       {/* 하나씩 */}
@@ -53,11 +55,11 @@ export function LabSection({ s, update }: { s: Settings; update: (p: Partial<Set
           const on = !!s.lab?.[x.key]
           return (
             <div key={x.key} className={cn('flex flex-col gap-2 rounded-2xl border px-4 py-3', on && 'border-primary/50')}>
-              <button className="flex items-center justify-between gap-4 text-left" aria-pressed={on} onClick={() => update({ lab: { ...s.lab, [x.key]: !on } })}>
+              <button className="flex items-center justify-between gap-4 text-left" role="switch" aria-checked={on} onClick={() => update({ lab: { ...s.lab, [x.key]: !on } })}>
                 <span className="text-[15px] font-semibold">
                   {x.emoji} {x.title}
                 </span>
-                <SwitchView on={on} />
+                <SwitchMark on={on} />
               </button>
               <p className="text-[13px] leading-5 break-keep">
                 <span className="mr-1 font-semibold text-primary">🎮 재미</span>
@@ -91,13 +93,5 @@ export function LabSection({ s, update }: { s: Settings; update: (p: Partial<Set
       {intro && <Coach steps={COACH['lab-intro']} onDone={closeIntro} />}
       {demo && <Coach steps={demo} onDone={() => setDemo(null)} />}
     </div>
-  )
-}
-
-function SwitchView({ on }: { on: boolean }) {
-  return (
-    <span className={cn('relative inline-block h-6 w-10 shrink-0 rounded-full transition-colors', on ? 'bg-primary' : 'bg-muted')}>
-      <span className={cn('absolute top-0.5 size-5 rounded-full bg-background transition-all', on ? 'left-[18px]' : 'left-0.5')} />
-    </span>
   )
 }

@@ -1,4 +1,5 @@
 import { palText } from '@/components/clawd'
+import { pressable } from '@/lib/press'
 import { SceneArt } from '@/components/SceneArt'
 import { useEffect, useState } from 'react'
 import { ChevronRight, TrendingDown, TrendingUp, Volume2 } from 'lucide-react'
@@ -97,7 +98,7 @@ export function RankCard({ rank, onOpen, onMeasure }: { rank: Rank; onOpen: () =
         )}
       </span>
       {rank.checkDue && (
-        <span onClick={(e) => { e.stopPropagation(); onMeasure() }} className="rounded-lg bg-warning/15 px-3 py-2 text-[13px] font-semibold text-warning">
+        <span {...pressable(onMeasure)} onClick={(e) => { e.stopPropagation(); onMeasure() }} className="rounded-lg bg-warning/15 px-3 py-2 text-[13px] font-semibold text-warning">
           {lines(`정기 점검할 때예요 (지난 점검 뒤 새 단어 +${rank.newSinceCheck ?? 0}개, ${rank.sinceCheck}일 전). 결과에 따라 순위가 오르거나 내려가요 ›`)}
         </span>
       )}
@@ -364,7 +365,7 @@ function GradeSection({ words, manual, onSet, goal, difficulty }: { words: numbe
         </div>
         <div className="mt-1 flex flex-col gap-1 rounded-md bg-card p-3">
           <div className="flex items-start gap-2">
-            <p className="flex-1 font-word text-[15px] leading-6">{g.example.en}</p>
+            <p lang="en" className="flex-1 font-word text-[15px] leading-6">{g.example.en}</p>
             <button aria-label="예문 듣기" className="-mt-1 -mr-1 rounded-full p-2 text-muted-foreground active:bg-muted" onClick={() => void speaker.speak(g.example.en)}>
               <Volume2 className="size-4" />
             </button>

@@ -43,7 +43,7 @@ export function FixPlay({ item, lex, onDone }: { item: RoundItem; lex: Lexicon; 
 
   // 틀린 자리를 드러낸 문장 (② 와 채점 화면): 틀린 낱말엔 색, 빠진 자리엔 빈칸 표시
   const marked = (small = false) => (
-    <p className={cn('text-left font-word', small ? 'text-[15px] leading-6 text-muted-foreground' : 'text-[19px] leading-9')}>
+    <p lang="en" className={cn('text-left font-word', small ? 'text-[15px] leading-6 text-muted-foreground' : 'text-[19px] leading-9')}>
       {f.shown.map((t, k) => (
         <Fragment key={k}>
           {f.gap === k && <span className="mr-1 rounded border border-dashed border-danger px-1.5 text-danger">＿</span>}
@@ -64,7 +64,7 @@ export function FixPlay({ item, lex, onDone }: { item: RoundItem; lex: Lexicon; 
             {/* 낱말마다 누를 수 있게: 고른 낱말만 테두리 */}
             <div className="flex flex-wrap gap-x-1 gap-y-2" role="group" aria-label="틀린 낱말 고르기">
               {f.shown.map((t, k) => (
-                <button
+                <button lang="en"
                   key={k}
                   aria-pressed={sel === k}
                   onClick={() => setSel(k)}
@@ -85,9 +85,9 @@ export function FixPlay({ item, lex, onDone }: { item: RoundItem; lex: Lexicon; 
             <p className="text-[14px] text-muted-foreground">{located ? '맞아요, 여기예요. 어떻게 고칠까요?' : '틀린 곳은 여기였어요. 어떻게 고칠까요?'}</p>
             {f.how === 'type' && (
               <label className="flex items-center gap-2 text-[15px]">
-                <s className="font-word text-muted-foreground">{f.wrong}</s>
+                <s lang="en" className="font-word text-muted-foreground">{f.wrong}</s>
                 <span aria-hidden>→</span>
-                <input
+                <input lang="en"
                   value={val}
                   onChange={(e) => setVal(e.target.value)}
                   onKeyDown={(e) => {
@@ -137,7 +137,7 @@ export function FixPlay({ item, lex, onDone }: { item: RoundItem; lex: Lexicon; 
             {f.how === 'pick' && (
               <div className="grid grid-cols-3 gap-2" role="group" aria-label="보기">
                 {f.options!.map((o) => (
-                  <button
+                  <button lang="en"
                     key={o}
                     aria-pressed={val === o}
                     onClick={() => setVal(o)}

@@ -118,7 +118,7 @@ export function ChunkDrill({
           <p className="text-[15px] text-muted-foreground">들린 말을 원래 단어로 채워요</p>
         </div>
         {/* 문장: 덩어리 자리는 빈칸, 누른 조각이 차례로 들어간다 (빈칸 누르면 빼기) */}
-        <p className="font-word text-[22px] leading-[1.9]">
+        <p lang="en" className="font-word text-[22px] leading-[1.9]">
           {before}
           {done !== null ? (
             <span className={cn('rounded-md px-1 font-semibold', done ? 'bg-success/15 text-success' : 'bg-danger/15 text-danger')}>{shown}</span>
@@ -147,11 +147,11 @@ export function ChunkDrill({
           <div className="card-in flex flex-col gap-3">
             {!done && (
               <p className="text-[15px] text-danger">
-                고른 말: <span className="font-word">{fill.map((t) => tiles[t]).join(' ')}</span>
+                고른 말: <span lang="en" className="font-word">{fill.map((t) => tiles[t]).join(' ')}</span>
               </p>
             )}
             <p className="text-[17px] leading-7">
-              <span className="font-word font-semibold">{c.chunk}</span>
+              <span lang="en" className="font-word font-semibold">{c.chunk}</span>
               <span className="text-muted-foreground"> → 「{c.sounds}」처럼 들려요</span>
             </p>
             <p className="text-[15px] leading-6 text-foreground/85">{pat?.tip}</p>
@@ -175,7 +175,7 @@ export function ChunkDrill({
           // 낱말 조각: 오른쪽 아래부터 채워 엄지가 닿게
           <div className="flex flex-wrap justify-end gap-2">
             {tiles.map((w, k) => (
-              <Button key={k} variant="outline" size="lg" disabled={fill.includes(k)} onClick={() => tap(k)} className="h-12 px-4 font-word text-[18px]">
+              <Button lang="en" key={k} variant="outline" size="lg" disabled={fill.includes(k)} onClick={() => tap(k)} className="h-12 px-4 font-word text-[18px]">
                 {w}
               </Button>
             ))}

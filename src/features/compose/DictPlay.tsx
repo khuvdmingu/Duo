@@ -95,7 +95,7 @@ export function DictPlay({ item, lex, onDone }: { item: RoundItem; lex: Lexicon;
           <>
             <div className="flex flex-col gap-1 rounded-lg bg-muted/50 px-3 py-2.5">
               <span className="text-[12px] text-muted-foreground">내가 쓴 문장</span>
-              <p className="font-word text-[17px] leading-7">{text.trim()}</p>
+              <p lang="en" className="font-word text-[17px] leading-7">{text.trim()}</p>
             </div>
             <ResultPanel item={item} graded={graded} />
             <p className="text-left text-[14px] leading-6 text-muted-foreground">{item.ko}</p>

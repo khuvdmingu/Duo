@@ -3,6 +3,9 @@ import { CLAWD_MOVES, clawdMovePose, drawClawd, type ClawdMove } from '@/compone
 import { Button } from '@/components/ui/button'
 import { getKV, setKV } from '@/db/db'
 import { sfx } from '@/lib/sfx'
+import { useBackGuard } from '@/lib/backKey'
+
+const reducedMotion = () => typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
 import { cn } from '@/lib/utils'
 
 /*
@@ -104,6 +107,10 @@ export function ClawdActor({ move, px = 6, className }: { move: ClawdMove; px?: 
     const T = CLAWD_MOVES[move]
     const t0 = performance.now()
     let raf = 0
+    if (reducedMotion()) {
+      drawClawd(c, cv.width / 2, cv.height - 2 * d, Math.max(1, Math.round(px * d)), { eyes: 'happy' }, 1)
+      return
+    }
     const frame = (now: number) => {
       const t = ((now - t0) / 1000) % (T + 0.7)
       const p = Math.max(1, Math.round(px * d))
@@ -152,14 +159,24 @@ export function Coach({ steps, onDone, title = '클라드' }: { steps: CoachStep
   const step = steps[i]
   const full = n >= step.say.length
 
-  // 한 글자씩 (누르면 바로 다)
+  // 한 글자씩 (누르면 바로 다). 「애니메이션 줄이기」면 한 번에 (12/19 접근성)
   useEffect(() => {
+    if (reducedMotion()) return setN(step.say.length)
     setN(0)
     const t = setInterval(() => setN((x) => (x >= step.say.length ? x : x + 1)), 26)
     return () => clearInterval(t)
   }, [i, step.say])
   useEffect(() => {
     sfx.stage()
+  }, [])
+  // 휴대폰 뒤로 키·Esc = 닫기 (12/19 접근성 A5)
+  const doneRef = useRef(onDone)
+  doneRef.current = onDone
+  useBackGuard(() => doneRef.current())
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && doneRef.current()
+    document.addEventListener('keydown', onKey)
+    return () => document.removeEventListener('keydown', onKey)
   }, [])
 
   // 비출 칸 찾기: 화면 가운데로 굴린 뒤 자리를 잰다
@@ -194,7 +211,7 @@ export function Coach({ steps, onDone, title = '클라드' }: { steps: CoachStep
   const pad = 6
 
   return (
-    <div className="fixed inset-0 z-[60]" role="dialog" aria-label={`${title}의 설명`}>
+    <div className="fixed inset-0 z-[60]" role="dialog" aria-modal="true" aria-label={`${title}의 설명`}>
       {rect ? (
         <div
           aria-hidden
@@ -220,7 +237,11 @@ export function Coach({ steps, onDone, title = '클라드' }: { steps: CoachStep
                 ))}
               </span>
             </div>
-            <p className="min-h-14 text-[17px] leading-7 font-semibold break-keep">
+            {/* 화면 읽기엔 한 글자씩이 아니라 한 번에 (aria-live) */}
+            <p className="sr-only" aria-live="polite">
+              {step.say} {step.why ? `공부 효과, ${step.why}` : ''}
+            </p>
+            <p aria-hidden className="min-h-14 text-[17px] leading-7 font-semibold break-keep">
               {step.say.slice(0, n)}
               {!full && <span className="animate-pulse">▍</span>}
             </p>

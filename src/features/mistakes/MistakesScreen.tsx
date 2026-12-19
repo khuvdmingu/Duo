@@ -181,7 +181,7 @@ export function MistakesScreen({ onExit, days: fixedDays }: { onExit: () => void
                     </span>
                     <span className="flex flex-wrap gap-x-3 gap-y-1">
                       {p.examples.map((e, i) => (
-                        <span key={i} className="font-word text-[14px]">
+                        <span lang="en" key={i} className="font-word text-[14px]">
                           <Diff typed={e.typed} answer={e.answer} /> <span className="text-muted-foreground">→</span> <Fix typed={e.typed} answer={e.answer} />
                         </span>
                       ))}
@@ -239,12 +239,12 @@ export function MistakesScreen({ onExit, days: fixedDays }: { onExit: () => void
                     <button onClick={() => setOpen(open === key ? null : key)} className="flex w-full items-center gap-3 px-4 py-3 text-left">
                       <span className="flex min-w-0 flex-1 flex-col gap-0.5">
                         <span className="flex items-center gap-2">
-                          <span className={cn('truncate font-word text-[17px] font-bold', g.fixed && 'text-muted-foreground')}>{g.word.lemma}</span>
+                          <span lang="en" className={cn('truncate font-word text-[17px] font-bold', g.fixed && 'text-muted-foreground')}>{g.word.lemma}</span>
                           <PosTag pos={g.word.pos} />
                         </span>
                         <span className="truncate text-[13px] text-muted-foreground">{g.word.ko}</span>
                         {typedRow && (
-                          <span className="font-word text-[14px]">
+                          <span lang="en" className="font-word text-[14px]">
                             내 답 <Diff typed={typedRow.typed[0]} answer={g.word.lemma} />
                             {typedRow.typed.length > 1 && <span className="text-muted-foreground"> 외 {typedRow.typed.length - 1}</span>}
                           </span>
@@ -509,7 +509,7 @@ function Practice({ rows, onExit, tipsOf }: { rows: MistakeRow[]; onExit: () => 
         {r.skill === 'meaning' ? (
           <>
             <div className="flex items-center gap-2">
-              <span className="font-word text-4xl font-bold">{r.word.lemma}</span>
+              <span lang="en" className="font-word text-4xl font-bold">{r.word.lemma}</span>
               <PosTag pos={r.word.pos} />
             </div>
             {shown ? <p className="text-xl font-semibold">{r.word.ko}</p> : <p className="text-muted-foreground">뜻을 떠올린 뒤 눌러 봐요</p>}
@@ -524,13 +524,13 @@ function Practice({ rows, onExit, tipsOf }: { rows: MistakeRow[]; onExit: () => 
               </Button>
             )}
             {cz && r.skill === 'spelling' && (
-              <p className="font-word text-[17px] leading-7">
+              <p lang="en" className="font-word text-[17px] leading-7">
                 {cz.before}
                 <span className="rounded bg-secondary px-1 font-bold">{answer[0]}{'_'.repeat(Math.max(1, answer.length - 1))}</span>
                 {cz.after}
               </p>
             )}
-            <Input
+            <Input lang="en"
               autoFocus
               value={typed}
               onChange={(e) => setTyped(e.target.value)}
@@ -549,13 +549,13 @@ function Practice({ rows, onExit, tipsOf }: { rows: MistakeRow[]; onExit: () => 
                 ) : (
                   <>
                     {typed.trim() ? (
-                      <span className="font-word">
+                      <span lang="en" className="font-word">
                         <Diff typed={typed.trim()} answer={answer} /> → <Fix typed={typed.trim()} answer={answer} />
                         <span className="text-muted-foreground">, {editDistance(typed.trim(), answer)}글자 달라요</span>
                       </span>
                     ) : (
                       <span>
-                        정답은 <b className="font-word">{answer}</b>
+                        정답은 <b lang="en" className="font-word">{answer}</b>
                       </span>
                     )}
                   </>

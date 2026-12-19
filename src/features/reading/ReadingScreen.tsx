@@ -1,4 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { pressable } from '@/lib/press'
+import { Sheet } from '@/components/ui/sheet'
 import { readingArt } from '@/data/readingArt'
 import { Check, ChevronDown, ChevronRight, Lightbulb, Pause, Volume2, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -234,7 +236,7 @@ function Reader({ r, onBack, onQuiz }: { r: Reading; onBack: () => void; onQuiz:
           <span className="text-[12px] font-semibold text-muted-foreground">
             {r.level}, {r.topic}
           </span>
-          <h2 className="font-word text-2xl leading-8 font-bold">{r.title}</h2>
+          <h2 lang="en" className="font-word text-2xl leading-8 font-bold">{r.title}</h2>
           <p className="text-[13px] text-muted-foreground">{lines('문장을 누르면 끊어 읽기와 해석이 나와요. 밑줄 단어를 누르면 뜻이 나와요.')}</p>
         </header>
         {paras.map((p, k) => (
@@ -243,7 +245,7 @@ function Reader({ r, onBack, onQuiz }: { r: Reading; onBack: () => void; onQuiz:
               const isOpen = openIdx.has(i)
               return (
                 <div key={i} className={cn('rounded-lg transition-colors', isOpen ? 'bg-card ring-1 ring-border' : reading === i && 'bg-secondary/60')}>
-                  <p onClick={() => toggle(i)} className="cursor-pointer px-3 py-2 font-word text-[17px] leading-7">
+                  <p lang="en" {...pressable(() => toggle(i))} className="cursor-pointer px-3 py-2 font-word text-[17px] leading-7">
                     <Marked en={s.en} onWord={setPeek} />
                     <ChevronDown className={cn('ml-1 inline size-4 text-muted-foreground transition-transform', isOpen && 'rotate-180')} />
                   </p>
@@ -253,7 +255,7 @@ function Reader({ r, onBack, onQuiz }: { r: Reading; onBack: () => void; onQuiz:
                         <span className="text-[12px] font-semibold text-muted-foreground">끊어 읽기</span>
                         {s.chunks.map(([en, ko], j) => (
                           <div key={j} className="flex flex-col rounded-md bg-muted/60 px-3 py-1.5">
-                            <span className="font-word text-[14px] leading-5">{en}</span>
+                            <span lang="en" className="font-word text-[14px] leading-5">{en}</span>
                             <span className="text-[13px] leading-5 text-primary">→ {ko}</span>
                           </div>
                         ))}
@@ -323,15 +325,9 @@ function WordPeek({ lemma, gloss, onClose }: { lemma: string; gloss?: string; on
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/55 backdrop-blur-[2px]" onClick={onClose}>
-      <div
-        role="dialog"
-        aria-label={`${lemma} 뜻`}
-        className="sheet-in flex w-full max-w-[440px] flex-col gap-3 rounded-t-[38px] border-t bg-card px-5 pt-6 pb-sheet"
-        onClick={(e) => e.stopPropagation()}
-      >
+    <Sheet label={`${lemma} 뜻`} onClose={onClose} className="sheet-in flex w-full max-w-[440px] flex-col gap-3 rounded-t-[38px] border-t bg-card px-5 pt-6 pb-sheet">
         <div className="flex items-center gap-2">
-          <span className="font-word text-3xl font-bold" style={fitWord(lemma, 30, 160)}>{lemma}</span>
+          <span lang="en" className="font-word text-3xl font-bold" style={fitWord(lemma, 30, 160)}>{lemma}</span>
           {gPos && <PosTag pos={gPos} />}
           {w?.level && <span className="rounded-full border px-2 py-0.5 text-[12px] font-semibold text-muted-foreground">{w.level}</span>}
           <button aria-label="발음 듣기" className="ml-auto rounded-full p-2 text-muted-foreground active:bg-muted" onClick={() => void speaker.speak(lemma)}>
@@ -360,8 +356,7 @@ function WordPeek({ lemma, gloss, onClose }: { lemma: string; gloss?: string; on
             </Button>
           )}
         </div>
-      </div>
-    </div>
+    </Sheet>
   )
 }
 
@@ -491,7 +486,7 @@ function Quiz({ r, onBack, onFinish, onList }: { r: Reading; onBack: () => void;
         {step === 0 && (
           <>
             <p className="text-[13px] text-muted-foreground">DET 「Complete the Words」처럼 지문 속 문장의 빠진 글자를 채워 보세요.</p>
-            <p className="font-word text-[17px] leading-10">
+            <p lang="en" className="font-word text-[17px] leading-10">
               {pieces.map((p, i) => {
                 if (typeof p === 'string') return <span key={i}>{p}</span>
                 const bi = blanks.indexOf(p)
@@ -500,7 +495,7 @@ function Quiz({ r, onBack, onFinish, onList }: { r: Reading; onBack: () => void;
                 return (
                   <span key={i} className="whitespace-nowrap">
                     {p.keep}
-                    <input
+                    <input lang="en"
                       ref={(el) => {
                         inputs.current[bi] = el
                       }}
@@ -564,12 +559,12 @@ function Quiz({ r, onBack, onFinish, onList }: { r: Reading; onBack: () => void;
 function ChoiceView({ c, picked, onPick }: { c: Choice; picked: number | null; onPick: (k: number) => void }) {
   return (
     <>
-      <p className="font-word text-lg font-semibold">{c.q}</p>
+      <p lang="en" className="font-word text-lg font-semibold">{c.q}</p>
       <div className="flex flex-col gap-2">
         {c.options.map((o, k) => {
           const st = picked === null ? '' : k === c.answer ? 'right' : k === picked ? 'wrong' : 'dim'
           return (
-            <button
+            <button lang="en"
               key={o}
               onClick={() => onPick(k)}
               className={cn(

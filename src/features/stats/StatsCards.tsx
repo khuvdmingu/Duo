@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import { Sheet } from '@/components/ui/sheet'
 import { SceneArt } from '@/components/SceneArt'
 import { BarChart3, CalendarDays, ChevronLeft, ChevronRight, Clock, HelpCircle, Layers, Sprout, Target, TrendingUp } from 'lucide-react'
 import { lines } from '@/components/Lines'
@@ -18,20 +19,13 @@ const pct = (a: number, b: number) => (b ? `${Math.round((a / b) * 100)}%` : '�
 /** 가볍게 띄우는 설명 창 (? 를 눌렀을 때) */
 export function HelpSheet({ title, children, onClose }: { title: string; children: React.ReactNode; onClose: () => void }) {
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/55 backdrop-blur-[2px]" onClick={onClose}>
-      <div
-        role="dialog"
-        aria-label={title}
-        className="sheet-in flex max-h-[80vh] w-full max-w-[440px] flex-col gap-4 overflow-y-auto rounded-t-[38px] border-t bg-card px-5 pt-6 pb-sheet text-[14px] leading-6 break-keep"
-        onClick={(e) => e.stopPropagation()}
-      >
+    <Sheet label={title} onClose={onClose} className="sheet-in flex max-h-[80vh] w-full max-w-[440px] flex-col gap-4 overflow-y-auto rounded-t-[38px] border-t bg-card px-5 pt-6 pb-sheet text-[14px] leading-6 break-keep">
         <h2 className="text-lg font-bold">{title}</h2>
         {children}
         <Button size="lg" className="w-full" onClick={onClose}>
           확인
         </Button>
-      </div>
-    </div>
+    </Sheet>
   )
 }
 

@@ -62,7 +62,7 @@ export function SlotPlay({ item, lex, onDone }: { item: RoundItem; lex: Lexicon;
     const tone = r ? (r.ok ? 'border-success text-success' : r.diff && !r.diff.hard ? 'border-muted-foreground' : 'border-danger text-danger') : ''
     if (s.kind === 'type')
       return (
-        <input
+        <input lang="en"
           value={vals[s.id] ?? ''}
           onChange={(e) => setVals({ ...vals, [s.id]: e.target.value })}
           disabled={!!graded}
@@ -78,7 +78,7 @@ export function SlotPlay({ item, lex, onDone }: { item: RoundItem; lex: Lexicon;
       )
     const v = vals[s.id]
     return (
-      <button
+      <button lang="en"
         disabled={!!graded}
         onClick={() => setActive(s.id)}
         aria-label="고르기 칸"
@@ -99,7 +99,7 @@ export function SlotPlay({ item, lex, onDone }: { item: RoundItem; lex: Lexicon;
     <>
       <div className="card-in flex flex-1 flex-col gap-4 px-4 pt-2 break-keep">
         <ItemHead item={item} />
-        <div className="flex flex-wrap items-center gap-x-1.5 gap-y-2 font-word text-[18px] leading-8">{parts}</div>
+        <div lang="en" className="flex flex-wrap items-center gap-x-1.5 gap-y-2 font-word text-[18px] leading-8">{parts}</div>
         {!graded && <p className="text-[13px] text-muted-foreground">목표 단어는 직접 쓰고({typedSlot.answer.length}글자), 네모 칸은 눌러서 골라요. ∅ 는 아무것도 안 쓰는 자리예요.</p>}
         {graded && <ResultPanel item={item} graded={graded} />}
       </div>
@@ -109,7 +109,7 @@ export function SlotPlay({ item, lex, onDone }: { item: RoundItem; lex: Lexicon;
             {act && (
               <div className="grid grid-cols-4 gap-2" role="group" aria-label="보기">
                 {act.options!.map((o) => (
-                  <button
+                  <button lang="en"
                     key={o}
                     onClick={() => choose(act, o)}
                     className={cn('rounded-lg border bg-card px-2 py-2.5 font-word text-[17px] active:scale-[0.96]', vals[act.id] === o && 'border-primary bg-primary/10')}

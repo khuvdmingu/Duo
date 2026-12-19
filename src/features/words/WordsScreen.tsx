@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import { Sheet } from '@/components/ui/sheet'
 import { SceneArt } from '@/components/SceneArt'
 import { Search, SlidersHorizontal, X } from 'lucide-react'
 import { lines } from '@/components/Lines'
@@ -323,7 +324,7 @@ export function WordsScreen({ onExit }: { onExit: () => void }) {
                     <div className="flex min-w-0 flex-1 flex-col gap-1">
                       <div className="flex min-w-0 items-center gap-2">
                         {/* 긴 단어는 말줄임 — 넘쳐서 상태 칩에 잘리지 않게 (12/14 U8) */}
-                        <span className="min-w-0 truncate font-word text-[17px] font-semibold">{w.lemma}</span>
+                        <span lang="en" className="min-w-0 truncate font-word text-[17px] font-semibold">{w.lemma}</span>
                         <span className="shrink-0">
                           <PosTag pos={w.pos} />
                         </span>
@@ -359,13 +360,7 @@ export function WordsScreen({ onExit }: { onExit: () => void }) {
       </div>
 
       {sheet && (
-        <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/55 backdrop-blur-[2px]" onClick={() => setSheet(false)}>
-          <div
-            role="dialog"
-            aria-label="필터"
-            className="sheet-in flex max-h-[85vh] w-full max-w-[440px] flex-col rounded-t-[38px] border-t bg-card pt-6 pb-sheet"
-            onClick={(e) => e.stopPropagation()}
-          >
+        <Sheet label="필터" onClose={() => setSheet(false)} className="sheet-in flex max-h-[85vh] w-full max-w-[440px] flex-col rounded-t-[38px] border-t bg-card pt-6 pb-sheet">
             {/* 고르는 칸만 스크롤, 아래 단추는 늘 보이게 (12/7: 단추가 마지막 칩을 가리던 문제) */}
             <div className="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto px-4 pb-4">
             <div className="flex flex-col gap-1">
@@ -445,8 +440,7 @@ export function WordsScreen({ onExit }: { onExit: () => void }) {
                 {list.length.toLocaleString()}개 보기
               </Button>
             </div>
-          </div>
-        </div>
+        </Sheet>
       )}
     </div>
   )
@@ -569,7 +563,7 @@ function WordSheet({ word, card, onClose }: { word: Word; card?: CardRow; onClos
       <TopBar title="단어" onBack={onClose} />
       <div className="flex flex-1 flex-col gap-5 px-4 pb-4">
         <div className="flex flex-wrap items-center gap-2">
-          <h2 className="font-word text-4xl font-bold" style={fitWord(w.lemma, 36, 48)}>{w.lemma}</h2>
+          <h2 lang="en" className="font-word text-4xl font-bold" style={fitWord(w.lemma, 36, 48)}>{w.lemma}</h2>
           <SpeakButton text={w.lemma} />
           {w.level && <span className="text-sm text-muted-foreground">{w.level}</span>}
         </div>
@@ -593,7 +587,7 @@ function WordSheet({ word, card, onClose }: { word: Word; card?: CardRow; onClos
             <label className="text-sm font-semibold">뜻 (자주 쓰는 뜻부터 ;로 구분, 다른 품사는 앞에 n: v: adj:)</label>
             <Textarea value={senses} onChange={(e) => setSenses(e.target.value)} className="min-h-20" />
             <label className="text-sm font-semibold">예문 (단어는 [대괄호]로 감싸기)</label>
-            <Textarea value={ex} onChange={(e) => setEx(e.target.value)} className="font-word" />
+            <Textarea lang="en" value={ex} onChange={(e) => setEx(e.target.value)} className="font-word" />
             <label className="text-sm font-semibold">예문 해석</label>
             <Textarea value={exKo} onChange={(e) => setExKo(e.target.value)} />
             {ex && !/\[.+\]/.test(ex) && <p className="text-xs text-warning">{lines('빈칸 문장 카드에 쓰려면 단어를 [대괄호]로 감싸 주세요.')}<br />예: {plainExample(ex).split(' ')[0]} …</p>}

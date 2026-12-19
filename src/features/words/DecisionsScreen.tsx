@@ -227,7 +227,7 @@ export function DecisionsScreen({ onExit, initial = 'known' }: { onExit: () => v
                     <div className={cn('flex items-center gap-3 px-4 py-3', c && 'bg-secondary/40')}>
                       <button className="flex min-w-0 flex-1 flex-col items-start gap-1 text-left" onClick={() => setOpen(isOpen ? null : r.word.id)}>
                         <span className="flex w-full min-w-0 items-center gap-2">
-                          <span className="min-w-0 truncate font-word text-lg font-semibold">{r.word.lemma}</span>
+                          <span lang="en" className="min-w-0 truncate font-word text-lg font-semibold">{r.word.lemma}</span>
                           <span className="shrink-0">
                             <PosTag pos={r.word.pos} />
                           </span>

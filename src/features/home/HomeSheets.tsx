@@ -1,4 +1,5 @@
 import { palText } from '@/components/clawd'
+import { Sheet } from '@/components/ui/sheet'
 import { Button } from '@/components/ui/button'
 import { Emoji } from '@/components/Emoji'
 import { Confetti } from '@/components/Confetti'
@@ -55,14 +56,13 @@ function lineOf(count: number, milestone: boolean): string {
 
 export function AttendanceSheet({ att, streak, onClose }: { att: Attendance; streak: number; onClose: () => void }) {
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 px-6 backdrop-blur-[2px]" onClick={onClose}>
-      {att.milestone && <Confetti burst={90} />}
-      <div
-        role="dialog"
-        aria-label={`${att.count}번째 출석`}
-        className="card-in flex w-full max-w-[360px] flex-col items-center gap-3 rounded-[32px] bg-card px-6 pt-6 pb-6 text-center"
-        onClick={(e) => e.stopPropagation()}
-      >
+    <Sheet
+      center
+      label={`${att.count}번째 출석`}
+      onClose={onClose}
+      backdrop={att.milestone ? <Confetti burst={90} /> : undefined}
+      className="card-in flex w-full max-w-[360px] flex-col items-center gap-3 rounded-[32px] bg-card px-6 pt-6 pb-6 text-center"
+    >
         <Emoji name={att.milestone ? 'wrapped-gift' : 'calendar'} className="size-16 animate-[pop_600ms_ease-out]" />
         <p className="text-[15px] font-semibold text-muted-foreground">출석 도장 쾅</p>
         <p className="text-3xl font-bold">
@@ -78,8 +78,7 @@ export function AttendanceSheet({ att, streak, onClose }: { att: Attendance; str
         <Button size="lg" className="mt-1 w-full" onClick={onClose}>
           오늘도 해 볼까요
         </Button>
-      </div>
-    </div>
+    </Sheet>
   )
 }
 
@@ -90,13 +89,7 @@ export async function hasUnseenChanges(): Promise<boolean> {
 export function UpdatesSheet({ onClose }: { onClose: () => void }) {
   void setKV('seenChangelog', CHANGELOG[0].id)
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/55 backdrop-blur-[2px]" onClick={onClose}>
-      <div
-        role="dialog"
-        aria-label="업데이트 소식"
-        className="sheet-in flex max-h-[80vh] w-full max-w-[440px] flex-col gap-4 rounded-t-[38px] border-t bg-card px-4 pt-6 pb-sheet"
-        onClick={(e) => e.stopPropagation()}
-      >
+    <Sheet label="업데이트 소식" onClose={onClose} className="sheet-in flex max-h-[80vh] w-full max-w-[440px] flex-col gap-4 rounded-t-[38px] border-t bg-card px-4 pt-6 pb-sheet">
         <div className="flex items-center gap-3 px-1">
           <Emoji name="bell" className="size-10" />
           <h2 className="text-lg font-bold">업데이트 소식</h2>
@@ -123,7 +116,6 @@ export function UpdatesSheet({ onClose }: { onClose: () => void }) {
         <Button size="lg" variant="outline" className="w-full" onClick={onClose}>
           닫기
         </Button>
-      </div>
-    </div>
+    </Sheet>
   )
 }

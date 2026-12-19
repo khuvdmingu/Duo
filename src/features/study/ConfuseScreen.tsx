@@ -206,7 +206,7 @@ export function ConfuseScreen({ onExit, kind = 'spell' }: { onExit: () => void; 
         {i === 0 && !picked && <KiwiStage count={1} mood="joy" height={80} say={meaning ? '🔍 뜻이 비슷해도 쓰임이 달라요' : '🔍 비슷해 보여도 뜻이 달라요'} className="-mb-2 w-full" />}
         <span className="text-sm text-muted-foreground">{meaning ? '해석에 맞는 단어를 고르세요' : '빈칸에 맞는 단어를 고르세요'}</span>
         {meaning && !picked && q.ex.ko && <p className="-mb-2 text-[15px] text-muted-foreground">{q.ex.ko}</p>}
-        <p className="font-word text-xl leading-loose">
+        <p lang="en" className="font-word text-xl leading-loose">
           {q.before}
           <span className={cn('inline-block min-w-16 border-b-2 border-primary px-1 font-bold', picked && (q.options.find((o) => o.lemma === picked)?.ok ? 'text-success' : 'text-danger'))}>
             {picked ? q.answer : ' '}
@@ -220,7 +220,7 @@ export function ConfuseScreen({ onExit, kind = 'spell' }: { onExit: () => void; 
             {q.options.map((o) => (
               <div key={o.lemma} className="flex items-baseline gap-2 text-[14px]">
                 {o.ok ? <Check className="size-4 shrink-0 self-center text-success" /> : <X className="size-4 shrink-0 self-center text-muted-foreground" />}
-                <span className="font-word text-[16px] font-semibold">{o.lemma}</span>
+                <span lang="en" className="font-word text-[16px] font-semibold">{o.lemma}</span>
                 <span className="min-w-0 text-muted-foreground">{o.ko}</span>
               </div>
             ))}
@@ -230,7 +230,7 @@ export function ConfuseScreen({ onExit, kind = 'spell' }: { onExit: () => void; 
       <div className="action-bar flex flex-col gap-2">
         {!picked ? (
           q.options.map((o) => (
-            <Button key={o.lemma} size="lg" variant="outline" className="h-12 justify-start font-word text-lg" onClick={() => choose(o)}>
+            <Button lang="en" key={o.lemma} size="lg" variant="outline" className="h-12 justify-start font-word text-lg" onClick={() => choose(o)}>
               {o.lemma}
             </Button>
           ))

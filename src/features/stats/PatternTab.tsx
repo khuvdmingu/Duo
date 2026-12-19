@@ -143,8 +143,8 @@ export function PatternTab() {
             {spellWeak.map((s) => (
               <div key={s.lemma} className="flex items-center justify-between gap-2 rounded-md bg-muted/60 px-3 py-2 text-[13px]">
                 <span className="flex min-w-0 items-baseline gap-2">
-                  <span className="font-word text-[15px] font-semibold">{s.lemma}</span>
-                  {s.typed && <span className="truncate font-word text-danger line-through">{s.typed}</span>}
+                  <span lang="en" className="font-word text-[15px] font-semibold">{s.lemma}</span>
+                  {s.typed && <span lang="en" className="truncate font-word text-danger line-through">{s.typed}</span>}
                 </span>
                 <span className="shrink-0 tabular-nums text-muted-foreground">철자 {s.misses}번 틀림</span>
               </div>
@@ -168,7 +168,7 @@ export function PatternTab() {
         <Box emoji="light-bulb" title="헷갈린 철자">
           <div className="flex flex-col gap-1.5">
             {m.confusions.map((c) => (
-              <div key={c.at} className="flex items-center gap-2 font-word text-[14px]">
+              <div lang="en" key={c.at} className="flex items-center gap-2 font-word text-[14px]">
                 <span className="text-danger line-through">{c.typed}</span>
                 <span className="text-muted-foreground">→</span>
                 <span className="font-semibold">{c.lemma}</span>

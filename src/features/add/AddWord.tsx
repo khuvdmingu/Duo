@@ -96,7 +96,7 @@ export function AddWord({ onExit }: { onExit: () => void }) {
           void save()
         }}
       >
-        <Input autoFocus autoCapitalize="none" autoCorrect="off" spellCheck={false} placeholder="영어 단어" value={lemma} onChange={(e) => setLemma(e.target.value)} className="font-word text-lg" />
+        <Input lang="en" autoFocus autoCapitalize="none" autoCorrect="off" spellCheck={false} placeholder="영어 단어" value={lemma} onChange={(e) => setLemma(e.target.value)} className="font-word text-lg" />
         <div className="flex flex-wrap gap-2">
           {(['n', 'v', 'adj', 'adv', 'phr'] as const).map((p) => (
             <button
@@ -110,7 +110,7 @@ export function AddWord({ onExit }: { onExit: () => void }) {
           ))}
         </div>
         <Input placeholder="한글 뜻 (자주 쓰는 뜻부터, ;로 구분)" value={ko} onChange={(e) => setKo(e.target.value)} />
-        <Textarea placeholder="만난 문장 (Arno 지문에서 복사해 붙여 넣기)" value={sentence} onChange={(e) => setSentence(e.target.value)} className="font-word" />
+        <Textarea lang="en" placeholder="만난 문장 (Arno 지문에서 복사해 붙여 넣기)" value={sentence} onChange={(e) => setSentence(e.target.value)} className="font-word" />
         <Button size="lg" type="submit" disabled={!lemma.trim()}>
           넣기
         </Button>
@@ -121,7 +121,7 @@ export function AddWord({ onExit }: { onExit: () => void }) {
         {recent.length === 0 && <p className="text-sm text-muted-foreground">아직 없어요.</p>}
         {recent.map((w) => (
           <div key={w.id} className="flex items-baseline justify-between gap-3 rounded-md border bg-card px-3 py-2">
-            <span className="font-word font-semibold">{w.lemma}</span>
+            <span lang="en" className="font-word font-semibold">{w.lemma}</span>
             <span className="truncate text-sm text-muted-foreground">{w.ko || '뜻 없음'}</span>
           </div>
         ))}

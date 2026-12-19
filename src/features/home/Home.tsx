@@ -400,7 +400,7 @@ export function Home({ go, onStudy, onQuick }: { go: (s: Screen) => void; onStud
             <p className="text-xl leading-7 font-bold">{c.text}</p>
             {/* 명언은 영어로, 누르면 해석 */}
             <div className="mt-2 block" role="button" aria-expanded={showKo}>
-              <blockquote className="font-word text-[14px] leading-5 text-foreground/85">“{quote.en}”</blockquote>
+              <blockquote lang="en" className="font-word text-[14px] leading-5 text-foreground/85">“{quote.en}”</blockquote>
               {showKo ? (
                 <figcaption className="mt-1 text-[12px] leading-4 text-muted-foreground">{quote.ko}</figcaption>
               ) : (
@@ -982,6 +982,8 @@ function StreakGrid({ days, plus = false }: { days: DayMap; plus?: boolean }) {
             <span
               key={dayKey(d)}
               title={dayKey(d)}
+              role="img"
+              aria-label={`${d.getMonth() + 1}월 ${d.getDate()}일, ${future ? '아직' : rec?.done ? '다 끝낸 날' : kept ? '이어진 날' : rec?.cards ? `${rec.cards}장 한 날` : isToday ? '오늘, 아직 안 함' : '쉰 날'}`}
               className={cn(
                 'relative flex h-10 items-center justify-center rounded-md',
                 future ? 'bg-transparent' : icon === 'freeze' ? 'bg-sky-500/15' : kept ? 'bg-warning/25' : rec?.cards ? 'bg-warning/10' : 'bg-muted',

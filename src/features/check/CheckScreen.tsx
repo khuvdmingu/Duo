@@ -571,7 +571,7 @@ export function CheckScreen({ mode, onExit, onDecisions, onScreening, onPlacemen
           }
         >
           <div className="flex flex-1 flex-col items-start justify-center gap-4 p-6">
-            <p className="font-word text-5xl font-bold tracking-wide" style={fitWord(w.lemma, 48, 96)}>{w.lemma}</p>
+            <p lang="en" className="font-word text-5xl font-bold tracking-wide" style={fitWord(w.lemma, 48, 96)}>{w.lemma}</p>
             {flipped ? (
               <div className="card-in flex flex-col items-start gap-2">
                 <PosTag pos={w.pos} />
@@ -601,7 +601,7 @@ export function CheckScreen({ mode, onExit, onDecisions, onScreening, onPlacemen
         onSwipe={(dir) => answer(dir === 'right')}
       >
         <div className="flex flex-1 flex-col items-center justify-center gap-8 p-6">
-          <p className="font-word text-5xl font-bold tracking-wide" style={fitWord(item.text, 48, 96)}>{item.text}</p>
+          <p lang="en" className="font-word text-5xl font-bold tracking-wide" style={fitWord(item.text, 48, 96)}>{item.text}</p>
           <div className="w-48">
             <TimerBar total={TIME_LIMIT_MS} left={left} />
           </div>

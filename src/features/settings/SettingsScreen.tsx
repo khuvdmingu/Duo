@@ -10,6 +10,7 @@ import { radioState } from '@/features/radio/radioPlayer'
 import { setKV } from '@/db/db'
 import { LEVELS, type Level, type Settings } from '@/data/types'
 import { cn } from '@/lib/utils'
+import { SwitchMark } from '@/components/ui/switch'
 import { getSettings } from '@/srs/session'
 import { BackupPanel } from './BackupPanel'
 import { ResetPanel } from './ResetPanel'
@@ -126,7 +127,7 @@ export function SettingsScreen({ onExit, onGuide, start }: { onExit: () => void;
         title={meta ? meta.title : '설정'}
         onBack={sec ? () => setSec(null) : leave}
         right={
-          <button className="flex items-center gap-2 pr-3 text-[13px] text-muted-foreground" aria-pressed={s.showHelp !== false} onClick={() => update({ showHelp: s.showHelp === false })}>
+          <button className="flex min-h-12 items-center gap-2 pr-3 text-[13px] text-muted-foreground" role="switch" aria-checked={s.showHelp !== false} onClick={() => update({ showHelp: s.showHelp === false })}>
             설명 보기 <Switch on={s.showHelp !== false} />
           </button>
         }
@@ -493,7 +494,7 @@ export function SettingsScreen({ onExit, onGuide, start }: { onExit: () => void;
           {packSupported() && (
             <Toggle icon={Headphones} label="이어폰 없으면 소리 끄기" hint="공부를 시작할 때 이어폰(블루투스 포함)이 없으면 소리를 끄고 시작해요. 공부 중에 이어폰이 빠지면 끄고, 다시 연결하면 켜요. 소리가 꺼진 동안 듣기 카드는 다음 공부로 미뤄요." on={s.soundByHeadset !== false} onChange={(v) => update({ soundByHeadset: v })} />
           )}
-          <Toggle icon={VolumeX} label="소리 끄고 시작하기" hint="효과음과 자동 발음을 끈 채로 시작해요. 학습 화면 위 스피커 단추로 언제든 켜고 끌 수 있어요." on={!!s.muted} onChange={(v) => update({ muted: v })} />
+          <Toggle icon={VolumeX} label="소리 끄고 시작하기" hint="효과음과 자동 발음을 끈 채로 시작해요. 학습 화면 위 스피커 단추로 언제든 켜고 끌 수 있어요. 화면 읽기(TalkBack)를 쓰면 켜 두세요. 발음 소리와 읽는 소리가 겹치지 않아요." on={!!s.muted} onChange={(v) => update({ muted: v })} />
         </Group>
         </>)}
         {sec === 'home' && (<>
@@ -954,13 +955,8 @@ function Choices<T extends string>({ value, onChange, options }: { value: T; onC
   )
 }
 
-function Switch({ on }: { on: boolean }) {
-  return (
-    <span className={cn('relative inline-block h-6 w-10 shrink-0 rounded-full transition-colors', on ? 'bg-primary' : 'bg-muted')}>
-      <span className={cn('absolute top-0.5 size-5 rounded-full bg-background transition-all', on ? 'left-[18px]' : 'left-0.5')} />
-    </span>
-  )
-}
+/** 켜짐/꺼짐 모양은 공용 SwitchMark (12/19 접근성 S3) */
+const Switch = SwitchMark
 
 /** 발음 음성 묶음 받기 (안드로이드): 받은 상태·크기, 받기·다시 받기, 진행 막대 (native/audioPack.ts) */
 function AudioPackField() {
@@ -1287,7 +1283,7 @@ function ScoreInputs({ scores, goal, onChange }: { scores: TestScores; goal: Lev
 function Toggle({ icon: Icon, label, hint, on, onChange }: { icon?: LucideIcon; label: string; hint?: string; on: boolean; onChange: (v: boolean) => void }) {
   const help = useContext(HelpOn)
   return (
-    <button className="flex items-start justify-between gap-4 text-left" aria-pressed={on} onClick={() => onChange(!on)}>
+    <button className="flex min-h-12 items-start justify-between gap-4 text-left" role="switch" aria-checked={on} onClick={() => onChange(!on)}>
       <span className="flex flex-col gap-1">
         <span className="flex items-center gap-2 text-sm font-semibold">
           {Icon && <Icon className="size-4 text-primary" aria-hidden />}

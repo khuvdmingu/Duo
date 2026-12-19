@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { Sheet } from '@/components/ui/sheet'
 import { Check, Download, Ear, Gauge, LoaderCircle, Pause, Play, RotateCcw, RotateCw } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { TopBar } from '@/components/TopBar'
@@ -685,7 +686,7 @@ function Cover({
             <ul className="grid grid-cols-2 gap-x-4 gap-y-2">
               {words.map((w) => (
                 <li key={w} className="flex min-w-0 flex-col">
-                  <span className="font-word truncate text-[16px] font-semibold">{w}</span>
+                  <span lang="en" className="font-word truncate text-[16px] font-semibold">{w}</span>
                   <span className="truncate text-[12px] leading-4 text-muted-foreground">{meanings[w.toLowerCase()] ?? ''}</span>
                 </li>
               ))}
@@ -783,7 +784,7 @@ function IndexView({ ep, cat, index, t, onJump }: { ep: Episode; cat: Category; 
         {index.map((x) => (
           <li key={x.term} className="flex flex-col gap-2">
             <div className="flex min-w-0 items-baseline gap-2">
-              <span className="font-word shrink-0 text-[17px] leading-6 font-semibold">{x.term}</span>
+              <span lang="en" className="font-word shrink-0 text-[17px] leading-6 font-semibold">{x.term}</span>
               <span className="truncate text-[13px] text-muted-foreground">{x.ko ?? meanings[x.term.toLowerCase()] ?? ''}</span>
             </div>
             <div className="flex flex-wrap gap-1.5">
@@ -862,7 +863,7 @@ function ScriptView({
         <div className="-mx-4 flex gap-1.5 overflow-x-auto px-4 [scrollbar-width:none]" role="list" aria-label="이 회차 단어">
           <span className="shrink-0 self-center pr-1 text-[12px] font-semibold text-muted-foreground">이 회차 단어</span>
           {words.map((w) => (
-            <span key={w} role="listitem" className="font-word inline-flex h-7 shrink-0 items-center rounded-full bg-primary/10 px-2.5 text-[13px] font-semibold text-primary">
+            <span lang="en" key={w} role="listitem" className="font-word inline-flex h-7 shrink-0 items-center rounded-full bg-primary/10 px-2.5 text-[13px] font-semibold text-primary">
               {w}
             </span>
           ))}
@@ -888,7 +889,7 @@ function ScriptView({
                 <span aria-hidden className={cn('w-9 shrink-0 pt-px text-right font-sans text-[11px] font-semibold tabular-nums', i === idx ? 'leading-7 text-primary' : 'leading-6 text-muted-foreground/60')}>
                   {fmtClock(s.start)}
                 </span>
-                <span className={cn('min-w-0 flex-1', s.lang === 'en' && 'font-word')}>
+                <span lang="en" className={cn('min-w-0 flex-1', s.lang === 'en' && 'font-word')}>
                   <Highlight text={s.text} pat={pat} />
                 </span>
               </button>
@@ -908,7 +909,7 @@ function Highlight({ text, pat }: { text: string; pat: RegExp | null }) {
   for (let m = pat.exec(text); m; m = pat.exec(text)) {
     if (m.index > last) parts.push(text.slice(last, m.index))
     parts.push(
-      <span key={m.index} className="font-word font-semibold text-primary">
+      <span lang="en" key={m.index} className="font-word font-semibold text-primary">
         {m[0]}
       </span>,
     )
@@ -922,8 +923,7 @@ function Highlight({ text, pat }: { text: string; pat: RegExp | null }) {
 
 function LeaveRadioSheet({ pos, dur, onSave, onRestart, onStay }: { pos: number; dur: number; onSave: () => void; onRestart: () => void; onStay: () => void }) {
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/55 backdrop-blur-[2px]" onClick={onStay}>
-      <div role="dialog" aria-label="나중에 이어 들을까요?" className="sheet-in flex w-full max-w-[440px] flex-col gap-2 rounded-t-[38px] border-t bg-card px-4 pt-5 pb-sheet" onClick={(e) => e.stopPropagation()}>
+    <Sheet label="나중에 이어 들을까요?" onClose={onStay} className="sheet-in flex w-full max-w-[440px] flex-col gap-2 rounded-t-[38px] border-t bg-card px-4 pt-5 pb-sheet">
         <h2 className="text-lg font-bold">여기까지 듣고 나중에 이어 들을까요?</h2>
         <p className="mb-2 text-sm leading-5 text-muted-foreground">
           {fmtClock(pos)}까지 들었어요, {Math.max(1, Math.round((dur - pos) / 60))}분 남았어요.
@@ -939,7 +939,6 @@ function LeaveRadioSheet({ pos, dur, onSave, onRestart, onStay }: { pos: number;
         <Button size="lg" variant="ghost" onClick={onStay}>
           계속 듣기
         </Button>
-      </div>
-    </div>
+    </Sheet>
   )
 }

@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import { Sheet } from '@/components/ui/sheet'
 import { Sparkles } from 'lucide-react'
 import './fun.css'
 import { TopBar } from '@/components/TopBar'
@@ -151,7 +152,7 @@ function DexTile({ c, onOpen }: { c: DexCard; onOpen: () => void }) {
         <span>{c.word.level ?? ''}</span>
       </span>
       {/* 세 칸 카드 폭에 맞춰 긴 단어만 작게 (fitWord 와 같은 글자 폭 0.56em) */}
-      <span className="font-word leading-tight font-bold" style={{ fontSize: `min(17px, calc((100vw - 120px) / 3 / ${(Math.max(...c.word.lemma.split(' ').map((x) => x.length)) * 0.56).toFixed(2)}))`, overflowWrap: 'anywhere' }}>
+      <span lang="en" className="font-word leading-tight font-bold" style={{ fontSize: `min(17px, calc((100vw - 120px) / 3 / ${(Math.max(...c.word.lemma.split(' ').map((x) => x.length)) * 0.56).toFixed(2)}))`, overflowWrap: 'anywhere' }}>
         {c.word.lemma}
       </span>
       <span className="line-clamp-2 text-[11px] leading-tight opacity-80">{c.word.ko}</span>
@@ -166,12 +167,11 @@ function DexTile({ c, onOpen }: { c: DexCard; onOpen: () => void }) {
 
 function DexSheet({ c, onClose }: { c: DexCard; onClose: () => void }) {
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/55 backdrop-blur-[2px]" onClick={onClose}>
-      <div role="dialog" aria-label={c.word.lemma} className="sheet-in flex w-full max-w-[440px] flex-col gap-2 rounded-t-[38px] border-t bg-card px-5 pt-5 pb-sheet" onClick={(e) => e.stopPropagation()}>
+    <Sheet label={c.word.lemma} onClose={onClose} className="sheet-in flex w-full max-w-[440px] flex-col gap-2 rounded-t-[38px] border-t bg-card px-5 pt-5 pb-sheet">
         <span className="text-[12px] text-muted-foreground tabular-nums">
           No.{c.no}, {RARITY[c.rarity].name}, {c.topic}
         </span>
-        <h2 className="font-word text-3xl font-bold">{c.word.lemma}</h2>
+        <h2 lang="en" className="font-word text-3xl font-bold">{c.word.lemma}</h2>
         <p className="text-[15px]">
           <span className="text-muted-foreground">{POS_KO[c.word.pos] ?? c.word.pos}</span> {c.word.ko}
         </p>
@@ -187,7 +187,6 @@ function DexSheet({ c, onClose }: { c: DexCard; onClose: () => void }) {
         <Button size="lg" variant="ghost" className="mt-2" onClick={onClose}>
           닫기
         </Button>
-      </div>
-    </div>
+    </Sheet>
   )
 }
