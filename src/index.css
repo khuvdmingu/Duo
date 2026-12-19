@@ -296,8 +296,12 @@ body {
 .glow-dot { animation: glow 2s ease-in-out infinite; filter: blur(6px); }
 @keyframes glow { 0%, 100% { opacity: 0.25; } 50% { opacity: 0.75; } }
 
+/* 아래 메뉴 고른 탭 그림 통 튀기 (12/19, components/NavBar.tsx, Material 3 Expressive 스프링 느낌) */
+.nav-pop { animation: nav-pop 0.42s cubic-bezier(0.34, 1.56, 0.64, 1); }
+@keyframes nav-pop { 0% { scale: 0.8; } 60% { scale: 1.14; } 100% { scale: 1; } }
+
 @media (prefers-reduced-motion: reduce) {
-  [class*='motion-'], [class*='overlay-'], .mi-in, .st-hold, .st-push, .ripple-ring, .glow-dot { animation: none !important; }
+  [class*='motion-'], [class*='overlay-'], .mi-in, .st-hold, .st-push, .ripple-ring, .glow-dot, .nav-pop { animation: none !important; }
   .mi-sheen { display: none; }
   .st-frame { transition: none; }
 }

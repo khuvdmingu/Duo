@@ -69,7 +69,7 @@ async function persist(next: Settings) {
   await setKV('settings', next)
   setLab(next)
   applyTextScale(next.textScale)
-  setNavLabels(next.navLabels !== false)
+  setNavLabels(next.navLabels === true)
   applyAudioSettings(next)
   // 라디오가 트는 중이면 배경음악은 계속 꺼 둔다 (12/14 R3: 설정을 저장하면 다시 켜져 겹쳤다)
   if (radioState().playing) bgmConfigure({ muted: true })
@@ -541,7 +541,7 @@ export function SettingsScreen({ onExit, onGuide, start }: { onExit: () => void;
           icon={Tag}
           label="아래 메뉴 이름표"
           hint="떠 있는 아래 메뉴의 그림 밑에 「오늘, 연습, 학습, 듣기, 기록」 글자를 보여 줘요. 끄면 그림만 보이고 메뉴가 조금 낮아져요. 화면 읽기는 꺼도 이름을 읽어요."
-          on={s.navLabels !== false}
+          on={s.navLabels === true}
           onChange={(v) => {
             setNavLabels(v)
             update({ navLabels: v })
@@ -762,7 +762,7 @@ function SettingsMenu({ s, onOpen }: { s: Settings; onOpen: (x: Sec) => void }) 
     quiz: `${INPUT[s.inputStyle]}, 문제 ${QUIZ_MODES.find((m) => m.key === quizModeOf(s))?.label}, 빈칸 힌트 ${HINT[s.clozeHint ?? 'det']}${s.pictureQuiz ? ', 그림으로 묻기' : ''}`,
     voice: `${s.naturalVoice === false ? '폰 음성' : `AI ${VOICE[s.voiceGender ?? 'mix']} 목소리`}, ${s.speechRate.toFixed(1)}배`,
     music: `배경음악 ${(s.bgm ?? 'auto') === 'off' ? '끔' : s.bgm === 'pick' ? '고른 곡' : '시간대 자동'}${mine ? `, 내 음악 ${mine}곡` : ''}${s.bgmSteady ? ', 크기 고정' : ''}, 진동 ${s.haptics !== false ? '켬' : '끔'}`,
-    view: `글자 ${s.textScale ?? 100}%${s.navLabels === false ? ', 메뉴 이름 끔' : ''}, 빈칸 쓰기 ${{ normal: '20초', long: '40초', off: '제한 없음' }[s.spellTime ?? 'normal']}`,
+    view: `글자 ${s.textScale ?? 100}%${s.navLabels === true ? ', 메뉴 이름 켬' : ''}, 빈칸 쓰기 ${{ normal: '20초', long: '40초', off: '제한 없음' }[s.spellTime ?? 'normal']}`,
     home: [...party.map((p) => `${CHARACTER_NAME[p.kind]} ${p.n}`), WEATHER[s.weatherMode ?? 'live']].join(', '),
     lab: (() => {
       const on = LAB_ITEMS.filter((x) => s.lab?.[x.key])

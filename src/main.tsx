@@ -4,6 +4,7 @@ import { Capacitor, SystemBars, SystemBarsStyle } from '@capacitor/core'
 import { registerSW } from 'virtual:pwa-register'
 import App from './App'
 import { ErrorBoundary } from '@/components/ErrorBoundary'
+import { installRipple } from '@/lib/ripple'
 import './index.css'
 
 if (Capacitor.isNativePlatform()) {
@@ -12,6 +13,9 @@ if (Capacitor.isNativePlatform()) {
 } else {
   registerSW({ immediate: true })
 }
+
+// 누름 리플 (Material 상태 층): 모든 단추에 한 번에
+installRipple()
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

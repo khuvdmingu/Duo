@@ -45,7 +45,7 @@ export async function getSettings(): Promise<Settings> {
   const s = { ...DEFAULT_SETTINGS, ...(await getKV<Partial<Settings>>('settings', {})) }
   setLab(s)
   setSpellTime(s.spellTime)
-  setNavLabels(s.navLabels !== false)
+  setNavLabels(s.navLabels === true)
   return s
 }
 
