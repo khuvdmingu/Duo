@@ -11,6 +11,12 @@ export interface ChangeEntry {
 
 export const CHANGELOG: ChangeEntry[] = [
   {
+    id: '2026-12-19i',
+    date: '12월 19일',
+    title: '단추 글이 잘리지 않아요',
+    items: ['글자를 크게 하거나 자리가 좁아도 단추 글이 잘리지 않아요. 글이 길면 두 줄로 접히고 단추가 같이 커져요.'],
+  },
+  {
     id: '2026-12-19h',
     date: '12월 19일',
     title: '오답노트 멈춤 고침, 글자 작게',
