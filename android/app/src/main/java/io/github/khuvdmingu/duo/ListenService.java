@@ -33,10 +33,8 @@ import java.io.InputStream;
 import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
-import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.Collections;
-import java.util.Date;
 import java.util.List;
 import java.util.Locale;
 import org.json.JSONArray;
@@ -849,10 +847,6 @@ public class ListenService extends Service {
         return session != null && session.length() >= 10 ? session.substring(0, 10) : "";
     }
 
-    static String today() {
-        return new SimpleDateFormat("yyyy-MM-dd", Locale.US).format(new Date());
-    }
-
     /** 앱이 넘긴 판을 파일로 남긴다: 읽기 시작한 판(start)과 미리 만든 다음 판(prepare) */
     static void saveReady(Context c, JSONObject o, int count) {
         try (OutputStream out = new FileOutputStream(new File(c.getFilesDir(), READY_FILE))) {
@@ -864,11 +858,14 @@ public class ListenService extends Service {
         WidgetData.prefs(c).edit().putString("readySession", s).putString("readyDay", dayOf(s)).putInt("readyCount", count).apply();
     }
 
-    /** 위젯 ▶ 로 앱 없이 바로 읽을 판이 있나: 오늘 판이고 아직 끝까지 안 들었으면 */
+    /** 위젯 ▶ 로 앱 없이 바로 읽을 판이 있나: 남겨 둔 판이 있고 아직 끝까지 안 들었으면 */
     static boolean readyPlayable(Context c) {
         android.content.SharedPreferences p = WidgetData.prefs(c);
         String rs = p.getString("readySession", "");
-        if (rs.isEmpty() || !today().equals(p.getString("readyDay", ""))) return false;
+        // 12/19 WB1: 날짜는 따지지 않는다. 예전엔 오늘 판만 읽어서, 자정이 지나면 위젯이 다시 그려지기 전(최대 30분)
+        // 첫 ▶ 가 서비스만 깨웠다가 조용히 꺼졌다. 어제 다 못 들은 판도 이어 듣고, 다 들은 판만 막는다
+        // (앱을 열면 홈이 오늘 판을 새로 만들어 넘긴다 — listenPlan.ts prepareForWidget)
+        if (rs.isEmpty()) return false;
         if (!new File(c.getFilesDir(), READY_FILE).exists()) return false;
         if (!rs.equals(p.getString("listenSession", ""))) return true;
         return !p.getBoolean("listenEnded", false) && p.getInt("listenIdx", 0) < p.getInt("readyCount", 0);

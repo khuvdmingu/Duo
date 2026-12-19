@@ -5,10 +5,10 @@
   단추 밖 빈 곳(바탕 w_root)을 누르면 앱이 열린다. ▶ 는 앱을 열지 않는다 (DuoWidgetListen)
 -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    android:id="@+id/w_root"
+    android:id="@android:id/background"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@drawable/widget_bg"
+    android:background="@drawable/widget_bg_sys"
     android:gravity="center_vertical"
     android:orientation="horizontal"
     android:paddingStart="12dp"
@@ -57,7 +57,7 @@
             android:layout_height="wrap_content"
             android:ellipsize="end"
             android:maxLines="1"
-            android:text="단어 · 뜻 · 예문을 읽어 줘요"
+            android:text="단어, 뜻, 예문을 읽어 줘요"
             android:textColor="#C5CAE9"
             android:textSize="12sp" />
 
@@ -95,7 +95,7 @@
         android:layout_height="56dp"
         android:layout_marginStart="8dp"
         android:background="@drawable/widget_pill"
-        android:contentDescription="듣기 시작 · 멈춤"
+        android:contentDescription="듣기 시작, 멈춤"
         android:gravity="center"
         android:minWidth="56dp"
         android:orientation="horizontal"

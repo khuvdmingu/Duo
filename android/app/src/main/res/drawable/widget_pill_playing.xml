@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 듣는 중 ▶ 단추 (12/19 WG3): 멈춤·시작 전 동그란 알약(widget_pill)과 달리 모서리 둥근 네모 — Android 13 미디어 단추처럼 모양으로 상태를 말한다 -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <solid android:color="#8C9EFF" />
+    <corners android:radius="16dp" />
+</shape>
