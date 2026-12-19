@@ -72,6 +72,9 @@ describe('newWordBudget — C1: 시간으로 재기', () => {
   it('이미 다 했으면 0', () => {
     expect(newWordBudget(50, 0, 60, { ...pace, doneToday: 60 })).toBe(0)
   })
+  it('하루 목표가 NaN 이면 0 (Duet L1: 목표 날짜를 비웠을 때)', () => {
+    expect(newWordBudget(NaN, 60, 0, pace)).toBe(0)
+  })
   it('복습 시간을 빼고 남은 시간만큼: 45분 − 200장×10초 = 700초 → 새 단어 28개', () => {
     expect(newWordBudget(50, 200, 0, pace)).toBe(28)
   })

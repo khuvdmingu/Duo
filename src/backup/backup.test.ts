@@ -247,6 +247,21 @@ describe('backupsToPrune — 폰 자동 백업 정리 (12/10 K5)', () => {
   })
 })
 
+describe('backupWhen — 자동 백업 목록 최신순 (Duet B2)', () => {
+  it('이름에서 날짜-시각만 뽑고, 분 단위 옛 이름과 초 단위 새 이름이 섞여도 시간순', async () => {
+    const { backupWhen } = await import('./backup')
+    expect(backupWhen('duo-auto-2026-12-19.json')).toBe('2026-12-19')
+    expect(backupWhen('duo-before-restore-2026-12-19-153012.json')).toBe('2026-12-19-153012')
+    const names = ['duo-before-reset-2026-12-01-0900.json', 'duo-auto-2026-12-19.json', 'duo-before-restore-2026-12-19-093000.json', 'duo-before-restore-2026-12-19-0915.json']
+    expect([...names].sort((a, b) => backupWhen(b).localeCompare(backupWhen(a)))).toEqual([
+      'duo-before-restore-2026-12-19-093000.json',
+      'duo-before-restore-2026-12-19-0915.json',
+      'duo-auto-2026-12-19.json',
+      'duo-before-reset-2026-12-01-0900.json',
+    ])
+  })
+})
+
 describe('applyReview: 확인을 맞히면 졸업, 철자·듣기는 「원래 앎」인 동안 안 연다', () => {
   beforeAll(async () => {
     await Promise.all([db.words.clear(), db.cards.clear(), db.logs.clear()])

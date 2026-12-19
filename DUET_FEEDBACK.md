@@ -12,9 +12,14 @@ Claude Duet 이 `main` 265b75c00 (2026-12-19 22:58 KST) 을 읽고 정리한 버
 
 ## 검증 상태 (중요)
 
-- **빌드·타입 검사·테스트는 돌리지 않았다.** 이 저장소의 `package.json` 의존성 설치는 사용자 허락이 필요해서 아직 안 했다.
-  바꾼 .ts/.tsx 파일은 TypeScript 구문 검사(transpile)만 통과했다.
-- 이어받는 세션이 먼저 할 일: `pnpm install && pnpm typecheck && pnpm test` (build-words 가 Oxford PDF 를 내려받는다).
+2026-12-19 사용자 허락을 받아 클라우드에서 `pnpm install --frozen-lockfile` 후 확인했다.
+
+- **타입 검사**: `tsc -b --force` 통과 (TypeScript 7.0.2).
+- **테스트**: 402개 중 356 통과, 46 실패. **실패 46개는 `main` 265b75c00 에서도 똑같이 실패**하고(이름까지 같음), 이 브랜치가 새로 깨뜨린 것은 없다.
+  - 원인: 이 클라우드에서는 `www.oxfordlearnersdictionaries.com` 접속이 막혀 `build-words` 가 Oxford PDF 를 못 받는다. 그래서 `data/raw/oxford/oxford.json` 을 `[]` 로 두고 단어 0개짜리 `oxford.generated.json` 으로 돌렸다.
+  - 실패 파일: compose/practice 14 · data/load 7 · compose/grade 6 · compose/corpus 5 · compose/round.db 5 · compose/skill 3 · compose/practice.db 2 · listen/prepareWidget.db 2 · backup 1(백업 왕복) · lib/wordForms 1. 모두 앱 단어 파일 내용이 필요한 테스트.
+- 이 브랜치가 더한 테스트: `newWordBudget` NaN → 0 (L1), `backupWhen` 시간순 (B2). 둘 다 통과.
+- **이어받는 세션이 할 일**: Oxford PDF 를 받을 수 있는 곳(사용자 PC 등)에서 `pnpm test` 를 다시 돌려 46개가 통과하는지 확인.
 - 폰(안드로이드) 실기 확인은 못 했다. `U1`(키보드), `B2`(목록 순서), `B3`(권한)는 폰에서 봐야 한다.
 
 ## 요약
