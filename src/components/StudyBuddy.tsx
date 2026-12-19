@@ -125,7 +125,7 @@ export function StudyBuddy({ pos, show, react }: { pos: BuddyPos; show: BuddySho
       // 위 막대 아랫여백(8px)에 살짝 걸쳐 선다
       style={top ? { top: (barBottom ?? 64) - 8 } : undefined}
     >
-      {/* 「둘 다」면 키위와 Clawd 가 나란히 */}
+      {/* 「둘 다」면 키위와 클라드가 나란히 */}
       <div className={cn(both ? 'w-40' : 'w-24', top && 'shrink-0')}>
         <KiwiStage count={both ? 2 : 1} height={60} scale={1.25} react={react} buddy />
       </div>

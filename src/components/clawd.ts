@@ -1124,7 +1124,8 @@ export type Character = 'kiwi' | 'clawd' | 'mushroom' | 'hermit' | 'bookworm' | 
 export const CHARACTERS: Character[] = ['kiwi', 'clawd', 'mushroom', 'hermit', 'bookworm', 'worm', 'cactus', 'plant', 'both']
 export const CHARACTER_NAME: Record<Exclude<Character, 'both'>, string> = {
   kiwi: '키위',
-  clawd: 'Clawd',
+  // 화면 글은 「클라드」 (12/19 사용자 결정, QA S7). 영어 이름은 캐릭터 고르는 목록에만 (CHARACTER_EN)
+  clawd: '클라드',
   mushroom: '버섯이',
   hermit: '소라게',
   bookworm: '책벌레',
@@ -1144,6 +1145,9 @@ function storedCharacter(): Character | undefined {
     return undefined
   }
 }
+/** 캐릭터 고르는 목록에만 같이 적는 영어 이름 */
+export const CHARACTER_EN: Partial<Record<Exclude<Character, 'both'>, string>> = { clawd: 'Clawd' }
+
 export function cachedCharacter(): Character {
   return storedCharacter() ?? DEFAULT_CHARACTER
 }

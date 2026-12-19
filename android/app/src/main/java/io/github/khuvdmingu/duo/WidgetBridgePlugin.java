@@ -19,7 +19,7 @@ public class WidgetBridgePlugin extends Plugin {
     public void update(PluginCall call) {
         String json = call.getString("json");
         if (json == null) {
-            call.reject("json 이 없습니다");
+            call.reject("json이 없습니다");
             return;
         }
         WidgetData.save(getContext(), json);
@@ -61,7 +61,7 @@ public class WidgetBridgePlugin extends Plugin {
     public void patch(PluginCall call) {
         String json = call.getString("json");
         if (json == null) {
-            call.reject("json 이 없습니다");
+            call.reject("json이 없습니다");
             return;
         }
         WidgetData.patch(getContext(), json);

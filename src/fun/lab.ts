@@ -30,7 +30,7 @@ export const LAB_ITEMS: { key: LabKey; emoji: string; title: string; fun: string
     key: 'pack',
     emoji: '📦',
     title: '하루 팩 열기',
-    fun: '새 단어를 카드 팩처럼 찢어 열고, 단어마다 수준(A1~C1)을 찍어요. 맞히면 반짝이 카드, C1 을 맞히면 황금 카드!',
+    fun: '새 단어를 카드 팩처럼 찢어 열고, 단어마다 수준(A1~C1)을 찍어요. 맞히면 반짝이 카드, C1을 맞히면 황금 카드!',
     study: '단어 난도를 먼저 가늠해 보면 내 수준 감각이 생겨요 (메타인지).',
   },
   {

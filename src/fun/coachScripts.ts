@@ -68,7 +68,7 @@ export const COACH: Record<CoachId, CoachStep[]> = {
       target: 'pack-card',
     },
     {
-      say: '딱 맞히면 반짝이 카드, C1 을 맞히면 황금 카드로 올라가요 ✨ 도감에서도 반짝여요!',
+      say: '딱 맞히면 반짝이 카드, C1을 맞히면 황금 카드로 올라가요 ✨ 도감에서도 반짝여요!',
       why: '반짝이는 꾸미기일 뿐, 어떤 카드든 공부는 똑같아요. 모르면 넘겨도 돼요.',
       move: 'balloon',
     },

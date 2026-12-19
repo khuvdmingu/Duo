@@ -41,7 +41,7 @@ export function listZip(buf: ArrayBuffer): ZipEntry[] {
       break
     }
   }
-  if (eocd < 0) throw new Error('zip 이 아니에요')
+  if (eocd < 0) throw new Error('zip이 아니에요')
   const count = u16(d, eocd + 10)
   let p = u32(d, eocd + 16)
   const out: ZipEntry[] = []
@@ -64,7 +64,7 @@ export function listZip(buf: ArrayBuffer): ZipEntry[] {
       name: base,
       size,
       read: async () => {
-        if (u32(d, local) !== 0x04034b50) throw new Error('zip 이 깨졌어요')
+        if (u32(d, local) !== 0x04034b50) throw new Error('zip이 깨졌어요')
         const start = local + 30 + u16(d, local + 26) + u16(d, local + 28)
         const raw = all.subarray(start, start + comp)
         if (method === 0) return raw.slice()

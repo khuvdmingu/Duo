@@ -175,7 +175,7 @@ public class RadioPlayerPlugin extends Plugin {
     public void widget(PluginCall call) {
         String json = call.getString("json");
         if (json == null) {
-            call.reject("json 이 없습니다");
+            call.reject("json이 없습니다");
             return;
         }
         RadioService.prefs(getContext()).edit().putString("widget", json).apply();

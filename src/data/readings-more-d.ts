@@ -66,7 +66,7 @@ export const MORE_READINGS_D: Reading[] = [
           ['through their feet,', '발을 통해'],
           ['which are extremely sensitive.', '그리고 그 발은 매우 민감하다'],
         ],
-        tip: 'believe that + 절: 「~라고 믿는다, 본다」. , which 는 바로 앞 명사(feet)를 받는다.',
+        tip: 'believe that + 절: 「~라고 믿는다, 본다」. , which는 바로 앞 명사(feet)를 받는다.',
       },
       {
         en: 'A thick [pad] of fat under each foot seems to help, and the vibrations may then travel up the leg bones toward the ear.',
@@ -90,7 +90,7 @@ export const MORE_READINGS_D: Reading[] = [
           ['and many elephants became alert', '그러자 많은 코끼리가 경계 태세가 되었다'],
           ['and moved closer together.', '그리고 서로 더 가까이 모였다'],
         ],
-        tip: 'become + 형용사: 「~한 상태가 되다」 (become alert, become aware). 앞의 played 와 뒤의 became, moved 가 시간순이다.',
+        tip: 'become + 형용사: 「~한 상태가 되다」 (become alert, become aware). 앞의 played와 뒤의 became, moved가 시간순이다.',
       },
       {
         en: 'People have also [observed|observe] elephants lifting one foot or leaning forward, as if they were listening to the ground.',
@@ -122,7 +122,7 @@ export const MORE_READINGS_D: Reading[] = [
           ['could help family groups stay together', '가족 무리가 함께 머물도록 도울 수 있다'],
           ['across vast areas of open land.', '탁 트인 드넓은 땅 전체에 걸쳐'],
         ],
-        tip: 'help + 목적어 + 동사원형: 「~가 …하도록 돕다」 (to 를 빼도 된다).',
+        tip: 'help + 목적어 + 동사원형: 「~가 …하도록 돕다」 (to를 빼도 된다).',
       },
     ],
     quiz: {
@@ -183,7 +183,7 @@ export const MORE_READINGS_D: Reading[] = [
           ['and one sol lasts', '그리고 1솔은 이어진다'],
           ['about 24 hours and 40 minutes.', '약 24시간 40분 동안'],
         ],
-        tip: 'call A B: 「A 를 B 라고 부르다」. last 는 여기서 동사로 「지속되다」.',
+        tip: 'call A B: 「A를 B라고 부르다」. last는 여기서 동사로 「지속되다」.',
       },
       {
         en: 'That extra 40 minutes sounds small, but it adds up quickly if you try to live by it.',
@@ -218,7 +218,7 @@ export const MORE_READINGS_D: Reading[] = [
           ['so their schedule gradually drifted', '그래서 일정은 조금씩 밀려났다'],
           ['around the clock.', '시계 한 바퀴를 돌며'],
         ],
-        tip: 'so 앞은 원인, 뒤는 결과다. 40 minutes later 처럼 「시간 + later」는 얼마나 늦는지를 말한다.',
+        tip: 'so 앞은 원인, 뒤는 결과다. 40 minutes later처럼 「시간 + later」는 얼마나 늦는지를 말한다.',
       },
       {
         en: 'Some of them even wore special watches set to Mars time.',
@@ -228,7 +228,7 @@ export const MORE_READINGS_D: Reading[] = [
           ['special watches', '특별한 손목시계를'],
           ['set to Mars time.', '화성 시간에 맞춰진'],
         ],
-        tip: '명사 + set to ~ (과거분사): 「~에 맞춰진」. even 은 「심지어」라는 놀라움을 더한다.',
+        tip: '명사 + set to ~ (과거분사): 「~에 맞춰진」. even은 「심지어」라는 놀라움을 더한다.',
       },
       {
         br: true,
@@ -313,7 +313,7 @@ export const MORE_READINGS_D: Reading[] = [
           ['in the rainforests of Central and South America,', '중앙아메리카와 남아메리카의 열대우림에'],
           ['and most kinds are only a few centimeters long.', '그리고 대부분의 종류는 몸길이가 겨우 몇 센티미터다'],
         ],
-        tip: 'a few + 복수명사: 「몇 개의」. few 앞에 a 가 없으면 「거의 없는」이라는 반대 뜻이 된다.',
+        tip: 'a few + 복수명사: 「몇 개의」. few 앞에 a가 없으면 「거의 없는」이라는 반대 뜻이 된다.',
       },
       {
         en: 'Its back is green, but the skin on its belly is [transparent].',
@@ -380,7 +380,7 @@ export const MORE_READINGS_D: Reading[] = [
           ['the blood cells flow back out', '적혈구는 도로 흘러나온다'],
           ['into the blood vessels.', '혈관 속으로'],
         ],
-        tip: 'back 은 「도로, 원래대로」. flow back out 처럼 부사를 겹쳐 방향을 또렷하게 말한다.',
+        tip: 'back은 「도로, 원래대로」. flow back out처럼 부사를 겹쳐 방향을 또렷하게 말한다.',
       },
       {
         en: 'As far as scientists know, no other animal hides its blood in this way.',
@@ -400,7 +400,7 @@ export const MORE_READINGS_D: Reading[] = [
           ['a frog smaller than your thumb', '엄지손가락보다 작은 개구리도'],
           ['can still surprise scientists.', '여전히 과학자를 놀라게 할 수 있다는 것을'],
         ],
-        tip: 'a reminder that ~ : 「~임을 상기시키는 것」. that 절이 reminder 의 내용을 설명한다.',
+        tip: 'a reminder that ~ : 「~임을 상기시키는 것」. that 절이 reminder의 내용을 설명한다.',
       },
     ],
     quiz: {
@@ -455,7 +455,7 @@ export const MORE_READINGS_D: Reading[] = [
           ['for at least 150 years,', '적어도 150년 동안'],
           ['and possibly much longer.', '그리고 어쩌면 훨씬 더 오래'],
         ],
-        tip: '현재완료(have observed) + for ~ : 「~ 동안 계속 …해 왔다」. 앞의 storm 을 that 절이 꾸민다.',
+        tip: '현재완료(have observed) + for ~ : 「~ 동안 계속 …해 왔다」. 앞의 storm을 that 절이 꾸민다.',
       },
       {
         en: 'It is a vast whirlpool of wind that [circulates|circulate] counterclockwise, with winds at its edges that [exceed] 400 kilometers per hour.',
@@ -466,7 +466,7 @@ export const MORE_READINGS_D: Reading[] = [
           ['with winds at its edges', '가장자리에는 바람이 있어'],
           ['that exceed 400 kilometers per hour.', '시속 400킬로미터를 넘는'],
         ],
-        tip: '관계대명사 that 이 두 번 나온다. 각각 바로 앞 명사(whirlpool, winds)를 꾸미니 앞에서부터 끊어 읽으면 된다.',
+        tip: '관계대명사 that이 두 번 나온다. 각각 바로 앞 명사(whirlpool, winds)를 꾸미니 앞에서부터 끊어 읽으면 된다.',
       },
       {
         en: 'In the late 1800s the storm was wide enough to hold about three Earths, but measurements since then show that it has been [shrinking|shrink].',
@@ -477,7 +477,7 @@ export const MORE_READINGS_D: Reading[] = [
           ['but measurements since then show', '하지만 그 뒤의 측정은 보여 준다'],
           ['that it has been shrinking.', '그것이 줄어들어 왔음을'],
         ],
-        tip: '형용사 + enough to ~ : 「~할 만큼 충분히 …한」. has been shrinking 은 과거부터 지금까지 이어지는 변화.',
+        tip: '형용사 + enough to ~ : 「~할 만큼 충분히 …한」. has been shrinking은 과거부터 지금까지 이어지는 변화.',
       },
       {
         en: 'By 2017 its width had [declined|decline] to only about 1.3 times that of Earth.',
@@ -487,7 +487,7 @@ export const MORE_READINGS_D: Reading[] = [
           ['its width had declined', '폭은 줄어들어 있었다'],
           ['to only about 1.3 times that of Earth.', '지구 폭의 겨우 1.3배쯤으로'],
         ],
-        tip: 'that of Earth 의 that 은 앞에 나온 width 를 대신한다 (the width of Earth 의 반복을 피함). By + 때 + 과거완료: 「그때까지 ~해 있었다」.',
+        tip: 'that of Earth의 that은 앞에 나온 width를 대신한다 (the width of Earth의 반복을 피함). By + 때 + 과거완료: 「그때까지 ~해 있었다」.',
       },
       {
         br: true,
@@ -512,7 +512,7 @@ export const MORE_READINGS_D: Reading[] = [
           ['and the spot has also been getting rounder', '그리고 이 점은 또한 점점 더 둥글어지고 있다'],
           ['over the years.', '해가 갈수록'],
         ],
-        tip: 'get + 비교급: 「점점 더 ~해지다」 (getting smaller, getting rounder). none 은 「어느 것도 ~ 않다」.',
+        tip: 'get + 비교급: 「점점 더 ~해지다」 (getting smaller, getting rounder). none은 「어느 것도 ~ 않다」.',
       },
       {
         br: true,
@@ -534,7 +534,7 @@ export const MORE_READINGS_D: Reading[] = [
           ['or simply settle at a smaller size', '아니면 그저 더 작은 크기에 자리 잡을지'],
           ['is still an open question.', '여전히 답이 정해지지 않은 문제다'],
         ],
-        tip: 'Whether A or B 가 문장 전체의 주어다. 주어가 길어도 동사 is 까지 읽고 나서 뜻을 합친다. an open question: 「아직 결론 안 난 문제」.',
+        tip: 'Whether A or B가 문장 전체의 주어다. 주어가 길어도 동사 is까지 읽고 나서 뜻을 합친다. an open question: 「아직 결론 안 난 문제」.',
       },
       {
         en: 'Either way, astronomers will keep watching, because a storm this old is a rare chance to learn how the weather of a giant planet [sustains|sustain] itself.',
@@ -546,7 +546,7 @@ export const MORE_READINGS_D: Reading[] = [
           ['is a rare chance to learn', '배울 드문 기회이기 때문이다'],
           ['how the weather of a giant planet sustains itself.', '거대 행성의 날씨가 어떻게 스스로를 유지하는지'],
         ],
-        tip: 'this + 형용사(this old): 「이만큼 ~한」. a chance to + 동사: 「~할 기회」. how 절은 learn 의 목적어.',
+        tip: 'this + 형용사(this old): 「이만큼 ~한」. a chance to + 동사: 「~할 기회」. how 절은 learn의 목적어.',
       },
     ],
     quiz: {
@@ -612,7 +612,7 @@ export const MORE_READINGS_D: Reading[] = [
           ['so even that mountain', '그래서 그 산조차'],
           ['would lie completely underwater.', '완전히 물속에 놓일 것이다'],
         ],
-        tip: 'by + 숫자: 「~만큼 (차이가 난다)」. would 는 「만약 그렇게 둔다면」이라는 가정의 뜻이다.',
+        tip: 'by + 숫자: 「~만큼 (차이가 난다)」. would는 「만약 그렇게 둔다면」이라는 가정의 뜻이다.',
       },
       {
         br: true,
@@ -636,7 +636,7 @@ export const MORE_READINGS_D: Reading[] = [
           ['which is enough to crush any vessel', '그리고 이는 어떤 탈것이든 찌그러뜨리기에 충분하다'],
           ['that is not built to withstand it.', '그것을 견디도록 만들어지지 않은'],
         ],
-        tip: 'what we feel ~ 은 「우리가 느끼는 것」이라는 명사절. , which 는 앞 내용 전체를 받고, 뒤의 that 은 vessel 을 꾸민다.',
+        tip: 'what we feel ~ 은 「우리가 느끼는 것」이라는 명사절. , which는 앞 내용 전체를 받고, 뒤의 that은 vessel을 꾸민다.',
       },
       {
         en: 'It is also pitch dark and cold, with water only a few degrees above freezing.',
@@ -661,7 +661,7 @@ export const MORE_READINGS_D: Reading[] = [
           ['so the trench is a habitat for more life', '그래서 해구는 더 많은 생명의 서식지다'],
           ['than most people expect.', '대부분의 사람이 예상하는 것보다'],
         ],
-        tip: '긴 문장은 쉼표와 so 에서 끊는다. more A than B 의 B 자리(most people expect)는 동사 뒤 목적어가 빠진 채로 끝난다.',
+        tip: '긴 문장은 쉼표와 so에서 끊는다. more A than B의 B 자리(most people expect)는 동사 뒤 목적어가 빠진 채로 끝난다.',
       },
       {
         en: 'Sadly, scientists have also found [traces|trace] of plastic in some of these animals, which [reveals|reveal] how far human waste can travel.',
@@ -673,7 +673,7 @@ export const MORE_READINGS_D: Reading[] = [
           ['which reveals', '그리고 이것은 보여 준다'],
           ['how far human waste can travel.', '사람이 버린 쓰레기가 얼마나 멀리 갈 수 있는지를'],
         ],
-        tip: ', which 는 앞 문장 전체(플라스틱을 찾은 사실)를 받는다. how far ~ 는 「얼마나 멀리 ~하는지」.',
+        tip: ', which는 앞 문장 전체(플라스틱을 찾은 사실)를 받는다. how far ~ 는 「얼마나 멀리 ~하는지」.',
       },
       {
         en: 'Scientists [estimate] that most of the ocean floor has still not been mapped in fine detail, so more surprises are likely.',

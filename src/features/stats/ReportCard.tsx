@@ -32,7 +32,7 @@ export function ReportCard() {
       document.execCommand('copy')
       ta.remove()
     }
-    setMsg('복사했어요! Claude 에게 붙여 넣고 「이걸로 공부 방식 조정해 줘」라고 보내 주세요.')
+    setMsg('복사했어요! Claude에게 붙여 넣고 「이걸로 공부 방식 조정해 줘」라고 보내 주세요.')
   }
 
   async function share() {
@@ -47,7 +47,7 @@ export function ReportCard() {
       <div className="flex items-center gap-3">
         <Emoji name="memo" className="size-10" />
         <div className="flex flex-col">
-          <h3 className="text-body font-semibold">Claude 에게 학습 데이터 보내기</h3>
+          <h3 className="text-body font-semibold">Claude에게 학습 데이터 보내기</h3>
           <p className="text-meta leading-5 text-muted-foreground">{lines('지금 수준, 공부 주기, 학습 패턴을 한 번에 복사해요. 붙여 넣으면 공부 방식을 맞춰 줘요.')}</p>
         </div>
       </div>

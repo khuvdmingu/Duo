@@ -253,7 +253,7 @@ function DiagResult({ res, onPractice, onHub }: { res: Record<string, { ok: numb
       <div className="flex flex-1 flex-col gap-6 px-4 pt-2 pb-4 break-keep">
         <div className="flex flex-col gap-1">
           <p className="text-2xl font-bold">{weak.length ? `헷갈린 짝 ${weak.length}가지` : '모든 짝을 다 맞혔어요'}</p>
-          <p className="text-body text-muted-foreground">{weak.length ? `${contrastName(weak[0].c)} 부터 연습해요. 다 맞힌 짝은 여러 목소리 단계에서 시작해요.` : '여러 목소리 단계에서 빠르기를 올려 가요.'}</p>
+          <p className="text-body text-muted-foreground">{weak.length ? `${contrastName(weak[0].c)}부터 연습해요. 다 맞힌 짝은 여러 목소리 단계에서 시작해요.` : '여러 목소리 단계에서 빠르기를 올려 가요.'}</p>
         </div>
         <ul className="flex flex-col gap-3">
           {rows.map((r) => (

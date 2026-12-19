@@ -49,7 +49,7 @@ export function buildComposeQuestion(o: { ko: string; answer: string; mine: stri
 export async function askClaude(text: string): Promise<'shared' | 'copied'> {
   try {
     if (Capacitor.isNativePlatform()) {
-      await Share.share({ title: 'Claude 에게 묻기', text })
+      await Share.share({ title: 'Claude에게 묻기', text })
       return 'shared'
     }
     if (navigator.share) {

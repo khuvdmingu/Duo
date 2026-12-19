@@ -29,7 +29,7 @@ export const MORE_READINGS_C: Reading[] = [
           ['is one of the most widespread myths', '가장 널리 퍼진 오해 중 하나다'],
           ['in the world.', '세상에서'],
         ],
-        tip: 'the claim that ~: 「~라는 주장」. that 절이 claim 의 내용을 설명한다 (동격).',
+        tip: 'the claim that ~: 「~라는 주장」. that 절이 claim의 내용을 설명한다 (동격).',
       },
       {
         en: 'The wall [extends|extend] for thousands of kilometers, so it seems natural to imagine that it must be huge when seen from above.',
@@ -40,7 +40,7 @@ export const MORE_READINGS_C: Reading[] = [
           ['that it must be huge', '그것이 틀림없이 거대할 거라고'],
           ['when seen from above.', '위에서 보면'],
         ],
-        tip: 'it seems natural to ~: 「~하는 것이 자연스러워 보인다」 (it 은 뒤의 to 부정사). when seen = when it is seen 을 줄인 꼴.',
+        tip: 'it seems natural to ~: 「~하는 것이 자연스러워 보인다」 (it은 뒤의 to 부정사). when seen = when it is seen을 줄인 꼴.',
       },
       {
         br: true,
@@ -62,7 +62,7 @@ export const MORE_READINGS_C: Reading[] = [
           ['the naked eye can barely make out', '맨눈은 겨우 알아볼 수 있다'],
           ['a structure that narrow.', '그렇게 좁은 구조물을'],
         ],
-        tip: 'the naked eye: 「맨눈」. barely 는 「거의 ~ 못 하다」로 부정의 뜻이 들어 있다. make out: 알아보다.',
+        tip: 'the naked eye: 「맨눈」. barely는 「거의 ~ 못 하다」로 부정의 뜻이 들어 있다. make out: 알아보다.',
       },
       {
         en: 'The wall is also built from local stone and earth, so it is hard to [distinguish] from the hills around it, even from a much lower height.',
@@ -96,7 +96,7 @@ export const MORE_READINGS_C: Reading[] = [
           ['and in daylight,', '그리고 낮에는'],
           ['large airports and wide roads stand out more.', '큰 공항과 넓은 도로가 더 눈에 띈다'],
         ],
-        tip: 'What ~ are X: 「~하는 것은 X다」. what 절이 주어이고 동사는 X 에 맞춘다. stand out: 눈에 띄다.',
+        tip: 'What ~ are X: 「~하는 것은 X다」. what 절이 주어이고 동사는 X에 맞춘다. stand out: 눈에 띄다.',
       },
       {
         en: 'Photographs taken through powerful zoom lenses can show parts of the wall, but that is very different from seeing it with your own eyes.',
@@ -119,7 +119,7 @@ export const MORE_READINGS_C: Reading[] = [
           ['long before anyone had been to space,', '누군가 우주에 가 보기 훨씬 전부터'],
           ['so nobody could check it.', '그래서 아무도 확인할 수 없었다'],
         ],
-        tip: 'long before + 과거완료: 「~하기 훨씬 전에」. 더 앞선 일은 had been 으로 쓴다.',
+        tip: 'long before + 과거완료: 「~하기 훨씬 전에」. 더 앞선 일은 had been으로 쓴다.',
       },
     ],
     quiz: {
@@ -196,7 +196,7 @@ export const MORE_READINGS_C: Reading[] = [
           ['such as pushing a small lever', '이를테면 작은 레버를 미는 것'],
           ['to get a food reward.', '먹이 보상을 받으려고'],
         ],
-        tip: 'be capable of ~ing: 「~할 능력이 있다」. such as 는 예를 들 때 쓴다.',
+        tip: 'be capable of ~ing: 「~할 능력이 있다」. such as는 예를 들 때 쓴다.',
       },
       {
         en: 'In some studies, fish trained to respond to a certain sound still reacted to it after several weeks.',
@@ -218,7 +218,7 @@ export const MORE_READINGS_C: Reading[] = [
           ['and in one Japanese experiment', '그리고 일본의 한 실험에서는'],
           ['they even seemed to tell two composers\' music apart.', '두 작곡가의 음악을 구별하는 듯 보이기까지 했다'],
         ],
-        tip: 'tell A apart: 「A를 구별하다」 (목적어가 tell 과 apart 사이에 들어간다). seemed to ~ 로 단정을 피한다.',
+        tip: 'tell A apart: 「A를 구별하다」 (목적어가 tell과 apart 사이에 들어간다). seemed to ~ 로 단정을 피한다.',
       },
       {
         br: true,
@@ -230,7 +230,7 @@ export const MORE_READINGS_C: Reading[] = [
           ['where food is', '먹이가 어디 있는지'],
           ['and which places are safe.', '그리고 어느 곳이 안전한지'],
         ],
-        tip: 'where / which ~ 절이 remember 의 목적어가 된다 (간접의문문: 의문사 + 주어 + 동사).',
+        tip: 'where / which ~ 절이 remember의 목적어가 된다 (간접의문문: 의문사 + 주어 + 동사).',
       },
       {
         en: 'Scientists think that memories in fish last for months, although the exact length may [vary] between [species] and between tasks.',
@@ -241,7 +241,7 @@ export const MORE_READINGS_C: Reading[] = [
           ['although the exact length may vary', '정확한 길이는 다를 수 있지만'],
           ['between species and between tasks.', '종마다, 과제마다'],
         ],
-        tip: 'although ~: 「~이긴 하지만」 (양보). between A and between B 로 두 기준을 나란히 든다.',
+        tip: 'although ~: 「~이긴 하지만」 (양보). between A and between B로 두 기준을 나란히 든다.',
       },
       {
         en: 'Goldfish can also [adapt] to new situations, for example by learning a new path through a maze after the old one is blocked.',
@@ -252,7 +252,7 @@ export const MORE_READINGS_C: Reading[] = [
           ['through a maze', '미로를 통과하는'],
           ['after the old one is blocked.', '옛 길이 막힌 뒤에'],
         ],
-        tip: 'by + ~ing: 「~함으로써」. the old one 의 one 은 앞에 나온 path 를 가리킨다.',
+        tip: 'by + ~ing: 「~함으로써」. the old one의 one은 앞에 나온 path를 가리킨다.',
       },
       {
         en: 'So the three-second story says more about our [assumptions|assumption] than about the fish.',
@@ -262,7 +262,7 @@ export const MORE_READINGS_C: Reading[] = [
           ['about our assumptions', '우리의 추정에 대해'],
           ['than about the fish.', '물고기에 대해서보다'],
         ],
-        tip: 'say more about A than about B: 「B보다 A를 더 많이 말해 준다」. 비교할 두 대상 앞에 about 을 되풀이한다.',
+        tip: 'say more about A than about B: 「B보다 A를 더 많이 말해 준다」. 비교할 두 대상 앞에 about을 되풀이한다.',
       },
     ],
     quiz: {
@@ -336,7 +336,7 @@ export const MORE_READINGS_C: Reading[] = [
           ['ostriches do dig shallow holes in the ground,', '타조는 정말로 땅에 얕은 구멍을 판다'],
           ['but those holes are nests for their eggs.', '하지만 그 구멍은 알을 위한 둥지다'],
         ],
-        tip: 'do dig 의 do 는 동사를 강조한다 (「정말로 ~하긴 한다」). 뒤의 but 으로 반전이 이어진다.',
+        tip: 'do dig의 do는 동사를 강조한다 (「정말로 ~하긴 한다」). 뒤의 but으로 반전이 이어진다.',
       },
       {
         en: 'Several times a day, a parent lowers its head into the hole to turn the eggs, and from far away this can look as if the head has disappeared.',
@@ -348,7 +348,7 @@ export const MORE_READINGS_C: Reading[] = [
           ['and from far away this can look', '그리고 멀리서 보면 이것은 ~처럼 보일 수 있다'],
           ['as if the head has disappeared.', '머리가 사라진 것처럼'],
         ],
-        tip: 'look as if ~: 「마치 ~인 것처럼 보이다」. to turn 은 목적을 나타내는 to 부정사.',
+        tip: 'look as if ~: 「마치 ~인 것처럼 보이다」. to turn은 목적을 나타내는 to 부정사.',
       },
       {
         br: true,
@@ -361,7 +361,7 @@ export const MORE_READINGS_C: Reading[] = [
           ['which makes it hard to spot', '그리고 이것은 눈에 띄기 어렵게 만든다'],
           ['in dry grassland.', '마른 풀밭에서'],
         ],
-        tip: 'with + 명사 + 과거분사: 「~한 채로」. , which 는 앞 내용 전체를 받는다.',
+        tip: 'with + 명사 + 과거분사: 「~한 채로」. , which는 앞 내용 전체를 받는다.',
       },
       {
         en: 'More often, however, it [relies|rely] on its speed and runs away at up to about 70 kilometers an hour.',
@@ -372,7 +372,7 @@ export const MORE_READINGS_C: Reading[] = [
           ['and runs away', '그리고 달아난다'],
           ['at up to about 70 kilometers an hour.', '시속 최대 약 70킬로미터로'],
         ],
-        tip: 'rely on ~: 「~에 의지하다」. up to ~: 「최대 ~까지」. 숫자 앞의 about 은 대략을 뜻한다.',
+        tip: 'rely on ~: 「~에 의지하다」. up to ~: 「최대 ~까지」. 숫자 앞의 about은 대략을 뜻한다.',
       },
       {
         en: 'If it is cornered, its powerful legs can [strike] with enough force to injure even a lion.',
@@ -383,7 +383,7 @@ export const MORE_READINGS_C: Reading[] = [
           ['with enough force', '충분한 힘으로'],
           ['to injure even a lion.', '사자조차 다치게 할'],
         ],
-        tip: 'enough + 명사 + to ~: 「~할 만큼 충분한」. even 은 놀라운 예를 강조한다.',
+        tip: 'enough + 명사 + to ~: 「~할 만큼 충분한」. even은 놀라운 예를 강조한다.',
       },
       {
         en: 'Its long neck and high eyes also let it see a [threat] from far away, so it often runs before the danger is close.',
@@ -405,7 +405,7 @@ export const MORE_READINGS_C: Reading[] = [
           ['the bird has several ways of dealing with danger,', '타조는 위험에 대처하는 여러 방법이 있다'],
           ['and hiding its head is not one of them.', '그리고 머리를 숨기는 것은 그중 하나가 아니다'],
         ],
-        tip: 'in short: 「요컨대」. ways of ~ing: ~하는 방법. 주어 자리의 ~ing 는 단수 취급한다.',
+        tip: 'in short: 「요컨대」. ways of ~ing: ~하는 방법. 주어 자리의 ~ing는 단수 취급한다.',
       },
     ],
     quiz: {
@@ -458,7 +458,7 @@ export const MORE_READINGS_C: Reading[] = [
           ['lightning can and often does strike', '벼락은 칠 수 있고 자주 실제로 친다'],
           ['the same place more than once.', '같은 곳을 한 번 넘게'],
         ],
-        tip: 'Contrary to ~: 「~와는 반대로」. can and often does 의 does 는 앞의 strike 를 대신하는 대동사.',
+        tip: 'Contrary to ~: 「~와는 반대로」. can and often does의 does는 앞의 strike를 대신하는 대동사.',
       },
       {
         en: 'The Empire State Building, for example, is hit roughly twenty times in a typical year, and scientists who [observe] it have recorded several strikes during a single storm.',
@@ -470,7 +470,7 @@ export const MORE_READINGS_C: Reading[] = [
           ['have recorded several strikes', '여러 번의 낙뢰를 기록해 왔다'],
           ['during a single storm.', '폭풍 한 번 동안'],
         ],
-        tip: 'who observe it 은 scientists 를 뒤에서 꾸미는 관계절. during + 명사: ~ 동안.',
+        tip: 'who observe it은 scientists를 뒤에서 꾸미는 관계절. during + 명사: ~ 동안.',
       },
       {
         br: true,
@@ -494,7 +494,7 @@ export const MORE_READINGS_C: Reading[] = [
           ['that travel along the same channel', '같은 통로를 따라 이동하는'],
           ['within a fraction of a second.', '1초의 극히 일부 안에'],
         ],
-        tip: 'a fraction of a second: 「1초도 안 되는 짧은 시간」. that 절이 strokes 를 뒤에서 꾸민다.',
+        tip: 'a fraction of a second: 「1초도 안 되는 짧은 시간」. that 절이 strokes를 뒤에서 꾸민다.',
       },
       {
         en: 'Benjamin Franklin turned this insight into the lightning rod, which makes a building less [vulnerable] by giving the current a safe route to the ground.',
@@ -529,7 +529,7 @@ export const MORE_READINGS_C: Reading[] = [
           ['and sustained burns', '그리고 화상을 입었다'],
           ['but survived each time.', '하지만 매번 살아남았다'],
         ],
-        tip: 'A, B, was ~ 에서 B 는 A 를 설명하는 동격 삽입. sustain burns: 「화상을 입다」 (부상 표현).',
+        tip: 'A, B, was ~ 에서 B는 A를 설명하는 동격 삽입. sustain burns: 「화상을 입다」 (부상 표현).',
       },
       {
         en: 'His case was partly a matter of [sheer] bad luck, though a job that kept him outdoors in open forests surely raised the odds.',
@@ -540,7 +540,7 @@ export const MORE_READINGS_C: Reading[] = [
           ['in open forests', '탁 트인 숲에서'],
           ['surely raised the odds.', '분명 확률을 높였다'],
         ],
-        tip: 'a matter of ~: 「~의 문제」. though 는 덧붙이는 반론. keep + 목적어 + 장소: ~를 …에 있게 하다.',
+        tip: 'a matter of ~: 「~의 문제」. though는 덧붙이는 반론. keep + 목적어 + 장소: ~를 …에 있게 하다.',
       },
       {
         br: true,
@@ -607,7 +607,7 @@ export const MORE_READINGS_C: Reading[] = [
           ['the best-known genius of the twentieth century,', '20세기에 가장 이름난 천재인'],
           ['failed mathematics at school.', '학교에서 수학에 낙제했다고'],
         ],
-        tip: 'It is said that ~: 「~라고들 한다」. 가주어 it 이 that 절 전체를 대신한다.',
+        tip: 'It is said that ~: 「~라고들 한다」. 가주어 it이 that 절 전체를 대신한다.',
       },
       {
         en: 'Einstein himself rejected the claim: in 1935, shown a newspaper clipping that repeated it, he replied that he had mastered calculus before the age of fifteen.',
@@ -619,7 +619,7 @@ export const MORE_READINGS_C: Reading[] = [
           ['he replied that he had mastered calculus', '그는 미적분을 익혔다고 답했다'],
           ['before the age of fifteen.', '열다섯 살이 되기 전에'],
         ],
-        tip: 'shown ~ 는 After he was shown ~ 를 줄인 분사구문. 답하는 시점보다 앞선 일은 had mastered 로 쓴다.',
+        tip: 'shown ~ 는 After he was shown ~ 를 줄인 분사구문. 답하는 시점보다 앞선 일은 had mastered로 쓴다.',
       },
       {
         br: true,
@@ -666,7 +666,7 @@ export const MORE_READINGS_C: Reading[] = [
           ['and he failed the sections', '그리고 그는 부분에서 떨어졌다'],
           ['on French, literature, and other general subjects.', '프랑스어, 문학, 그 밖의 일반 과목의'],
         ],
-        tip: '콜론(:) 뒤는 앞 문장의 이유나 풀이. 주어 자리의 the obstacle 은 「걸림돌이 된 것」.',
+        tip: '콜론(:) 뒤는 앞 문장의 이유나 풀이. 주어 자리의 the obstacle은 「걸림돌이 된 것」.',
       },
       {
         en: 'After a year of extra study in Aarau, he passed and was admitted at seventeen.',
@@ -701,7 +701,7 @@ export const MORE_READINGS_C: Reading[] = [
           ['that failing one exam', '시험 하나에 떨어지는 것이'],
           ['means being weak in every subject.', '모든 과목에 약하다는 뜻이라는'],
         ],
-        tip: 'the assumption that ~: 「~라는 가정」 (동격 that). rest on ~: ~에 기초하다. 주어 자리의 ~ing 는 단수 취급.',
+        tip: 'the assumption that ~: 「~라는 가정」 (동격 that). rest on ~: ~에 기초하다. 주어 자리의 ~ing는 단수 취급.',
       },
     ],
     quiz: {

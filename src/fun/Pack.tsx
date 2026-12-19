@@ -216,7 +216,7 @@ export function PackLevelGuess({ word, index, count, onDone }: { word: Word; ind
           </span>
           {guess && (
             <span className="text-md font-bold" role="status">
-              {result === 'gold' ? '👑 C1 을 맞혔어요! 황금 카드' : result === 'shine' ? `✨ 맞혔어요! 반짝이 카드` : gap === 1 ? `아깝다! ${actual} 예요` : `${actual} 예요`}
+              {result === 'gold' ? '👑 C1을 맞혔어요! 황금 카드' : result === 'shine' ? `✨ 맞혔어요! 반짝이 카드` : gap === 1 ? `아깝다! ${actual}예요` : `${actual}예요`}
             </span>
           )}
         </div>

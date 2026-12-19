@@ -70,8 +70,8 @@ const Bridge = registerPlugin<WidgetBridge>('WidgetBridge')
 export const APP_ICONS = [
   { id: 'kiwi1', label: '키위 머리띠' },
   { id: 'kiwi4', label: '키위 번쩍' },
-  { id: 'clawd1', label: 'Clawd 머리띠' },
-  { id: 'clawd4', label: 'Clawd 번쩍' },
+  { id: 'clawd1', label: '클라드 머리띠' },
+  { id: 'clawd4', label: '클라드 번쩍' },
 ] as const
 export type AppIcon = (typeof APP_ICONS)[number]['id']
 export const appIconSupported = () => Capacitor.getPlatform() === 'android'

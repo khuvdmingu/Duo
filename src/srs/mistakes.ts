@@ -160,14 +160,14 @@ export function viewMistakes(rows: MistakeRow[], f: MissFilter): WordMiss[] {
 export type SpellKind = 'double' | 'suffix' | 'silent' | 'vowel' | 'swap' | 'missing' | 'extra' | 'confuse' | 'other'
 
 export const SPELL_KIND: Record<SpellKind, { label: string; tip: string }> = {
-  double: { label: '겹글자 빠뜨림, 더함', tip: 'committee, necessary 처럼 겹치는 글자를 하나로, 또는 하나를 둘로 써요' },
-  suffix: { label: '끝부분 헷갈림', tip: '-ance/-ence, -able/-ible, -er/-or 처럼 소리가 같은 끝을 바꿔 써요' },
-  silent: { label: '소리 안 나는 글자', tip: 'knee의 k, debt의 b, wrist의 w 처럼 안 읽는 글자를 빠뜨려요' },
-  vowel: { label: '모음 바꿔 씀', tip: 'separate, definite 처럼 약하게 읽는 모음을 다른 모음으로 써요' },
-  swap: { label: '글자 순서', tip: 'receive의 ei, friend의 ie 처럼 붙은 두 글자 순서를 바꿔요' },
+  double: { label: '겹글자 빠뜨림, 더함', tip: 'committee, necessary처럼 겹치는 글자를 하나로, 또는 하나를 둘로 써요' },
+  suffix: { label: '끝부분 헷갈림', tip: '-ance/-ence, -able/-ible, -er/-or처럼 소리가 같은 끝을 바꿔 써요' },
+  silent: { label: '소리 안 나는 글자', tip: 'knee의 k, debt의 b, wrist의 w처럼 안 읽는 글자를 빠뜨려요' },
+  vowel: { label: '모음 바꿔 씀', tip: 'separate, definite처럼 약하게 읽는 모음을 다른 모음으로 써요' },
+  swap: { label: '글자 순서', tip: 'receive의 ei, friend의 ie처럼 붙은 두 글자 순서를 바꿔요' },
   missing: { label: '글자 하나 빠뜨림', tip: '천천히 소리 내며 음절마다 끊어 써 보면 줄어요' },
   extra: { label: '글자 하나 더 씀', tip: '비슷한 다른 단어 철자가 섞이지 않았는지 봐요' },
-  confuse: { label: '비슷한 다른 단어로 고름', tip: 'adapt, adopt 처럼 철자가 가까운 짝을 뜻으로 구분해요' },
+  confuse: { label: '비슷한 다른 단어로 고름', tip: 'adapt, adopt처럼 철자가 가까운 짝을 뜻으로 구분해요' },
   other: { label: '여러 군데 다름', tip: '소리 나는 대로 쓰지 말고 음절로 나눠 외워요' },
 }
 
