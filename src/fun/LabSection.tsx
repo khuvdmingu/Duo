@@ -21,7 +21,7 @@ export function LabSection({ s, update }: { s: Settings; update: (p: Partial<Set
   const onCount = LAB_ITEMS.filter((x) => s.lab?.[x.key]).length
   const all = onCount === LAB_ITEMS.length
   const setAll = (v: boolean) => update({ lab: Object.fromEntries(LAB_ITEMS.map((x) => [x.key, v])) as Settings['lab'] })
-  const demoOf = (k: LabKey) => (k === 'pack' ? [...COACH.pack, ...COACH['pack-back']] : COACH[k]).map((st) => ({ ...st, target: undefined }))
+  const demoOf = (k: LabKey) => (k === 'pack' ? [...COACH.pack, ...COACH['pack-level']] : COACH[k]).map((st) => ({ ...st, target: undefined }))
 
   return (
     <div className="flex flex-col gap-4">

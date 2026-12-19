@@ -5,7 +5,7 @@ import type { LabKey } from './lab'
  * 클라드 코치 대본 (도파민 모드). 말투: 짧고 장난스럽게, 반말 섞지 않고 「~요」.
  * 「공부 효과」 줄은 근거가 있는 것만 (리서치-2026-12-08.md).
  */
-export type CoachId = 'lab-intro' | LabKey | 'pack-back'
+export type CoachId = 'lab-intro' | LabKey | 'pack-level'
 
 export const COACH: Record<CoachId, CoachStep[]> = {
   'lab-intro': [
@@ -59,16 +59,17 @@ export const COACH: Record<CoachId, CoachStep[]> = {
       target: 'pack-strip',
     },
   ],
-  'pack-back': [
+  // 12/19 「뒷면 보고 짐작」 → 「수준 맞히기」로 바꾸며 새 이름 (옛 설명을 본 사람에게도 한 번 다시)
+  'pack-level': [
     {
-      say: '카드 뒷면엔 수준, 품사, 주제만 있어요. 무슨 단어일지 먼저 짐작해 봐요 🤔',
-      why: '궁금할 때 본 건 더 잘 기억해요 (호기심과 기억, Gruber 2014).',
+      say: '이 단어, 수준이 어디쯤일까요? A1부터 C1까지 하나 찍어 봐요 🤔',
+      why: '단어 난도를 먼저 가늠해 보면 내 실력이 어디쯤인지 감이 생겨요 (메타인지). 목표 B2, C1 감각도 함께요.',
       move: 'think',
       target: 'pack-card',
     },
     {
-      say: '가끔 반짝이, 황금 카드가 나와요. 뭐가 나올지는 저도 몰라요 ✨ 도감에서도 반짝여요!',
-      why: '반짝이는 꾸미기일 뿐, 어떤 카드든 공부는 똑같아요.',
+      say: '딱 맞히면 반짝이 카드, C1 을 맞히면 황금 카드로 올라가요 ✨ 도감에서도 반짝여요!',
+      why: '반짝이는 꾸미기일 뿐, 어떤 카드든 공부는 똑같아요. 모르면 넘겨도 돼요.',
       move: 'balloon',
     },
   ],

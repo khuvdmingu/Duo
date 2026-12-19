@@ -49,7 +49,7 @@ import { LabProgress } from '@/fun/LabProgress'
 import { BetChip, betAccuracy, clearBetMiss, recordBet } from '@/fun/Bet'
 import { Coach, useCoachPick } from '@/fun/Coach'
 import { COACH, type CoachId } from '@/fun/coachScripts'
-import { PackCardBack, PackOpen, RarityLine, rollRarity, saveRarity, type Rarity } from '@/fun/Pack'
+import { PackLevelGuess, PackOpen, RarityLine, saveRarity, startRarity, type Rarity } from '@/fun/Pack'
 
 const SKILL_LABEL = { meaning: '뜻', spelling: '빈칸 문장', listening: '듣기', sense: '다른 뜻' } as const
 type ReviewItem = Extract<QueueItem, { kind: 'review' }>
@@ -262,10 +262,10 @@ export function Study({ onExit, onDecisions, onMistakes, newCount, quick }: { on
   const rankBefore = useRef<Rank | null>(null)
   const stats = useRef({ cards: 0, correct: 0, newWords: 0, intros: 0, total: 0, known: 0, betWon: 0, betLost: 0 })
   // 도파민 모드 클라드 코치: 기능을 처음 만나는 그 자리에서 하나씩 (팩 → 카드 뒷면 → 확신 → 진행 막대)
-  const showingBack = !stage && !feedback && current?.kind === 'intro' && !!rarityRef.current[current.word.id] && flipped !== current.word.id
+  const showingBack = !stage && !feedback && current?.kind === 'intro' && !!rarityRef.current[current.word.id] && !!current.word.level && flipped !== current.word.id
   const [coachId, closeCoach] = useCoachPick([
     !!stage && !!pack && 'pack',
-    showingBack && 'pack-back',
+    showingBack && 'pack-level',
     !stage && !feedback && current?.kind === 'review' && labOn('bet') && lockedId !== current.card.id && 'bet',
     !stage && !feedback && !!current && labOn('progress') && stats.current.cards + stats.current.intros >= 1 && 'progress',
     !stage && !feedback && !!current && labOn('hype') && stats.current.cards + stats.current.intros >= 1 && 'hype',
@@ -392,10 +392,9 @@ export function Study({ onExit, onDecisions, onMistakes, newCount, quick }: { on
       const count = (n < 0 ? rest.length : n) + 1
       if (labOn('pack')) {
         const words = [item.word, ...rest.slice(0, count - 1).flatMap((x) => (x.kind === 'intro' ? [x.word] : []))]
-        const rarity = rollRarity(words)
+        const rarity = startRarity(words)
         Object.assign(rarityRef.current, rarity)
         roundIds.current = words.map((w) => w.id)
-        void saveRarity(rarity)
         setPack({ words, rarity })
       }
       sfx.stage()
@@ -779,17 +778,20 @@ export function Study({ onExit, onDecisions, onMistakes, newCount, quick }: { on
       )}
       {/* 실험실 「하루 팩 열기」: 팩에서 나온 카드는 뒷면부터, 눌러서 뒤집으면 새 단어 카드 */}
       {!stage && !feedback && current?.kind === 'intro' && !!rarityRef.current[current.word.id] &&
-        (flipped !== current.word.id ? (
-          <PackCardBack
-            key={`back-${current.word.id}`}
+        (flipped !== current.word.id && current.word.level ? (
+          // 수준 맞히기 (12/19): 맞히면 그 카드가 반짝이·황금으로 (수준 없는 단어는 바로 새 단어 카드)
+          <PackLevelGuess
+            key={`guess-${current.word.id}`}
             word={current.word}
-            rarity={rarityRef.current[current.word.id]}
             index={roundIds.current.indexOf(current.word.id) + 1}
             count={roundIds.current.length}
-            onFlip={() => {
+            onDone={(rr) => {
+              rarityRef.current[current.word.id] = rr
               setFlipped(current.word.id)
-              const rr = rarityRef.current[current.word.id]
-              if (rr === 'gold' || rr === 'shine') hype({ t: 'rare', rarity: rr })
+              if (rr !== 'plain') {
+                void saveRarity({ [current.word.id]: rr })
+                hype({ t: 'rare', rarity: rr })
+              }
             }}
           />
         ) : (
