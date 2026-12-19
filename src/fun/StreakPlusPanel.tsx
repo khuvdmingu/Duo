@@ -88,7 +88,7 @@ export function StreakPlusPanel({ sp, onChange }: { sp: StreakPlusState; onChang
               onChange({ ...sp, view: wagerView(sp.days, w) })
             }}
           >
-            이번 주 걸기 · 지키면 쉬는 날 카드 1장
+            이번 주 걸기, 지키면 쉬는 날 카드 1장
           </Button>
         ) : (
           <p className="text-[13px] text-muted-foreground">{lines('이번 주는 이미 하루 빠졌어요. 다음 주 월요일에 걸 수 있어요.')}</p>

@@ -64,7 +64,6 @@ export function HypeChat({ outro }: { outro?: HypeEv }) {
   const [flashId, setFlashId] = useState(0)
   const [viewers, setViewers] = useState(() => 800 + Math.floor(Math.random() * 600))
   const chatRef = useRef<HTMLDivElement>(null)
-  const [clipped, setClipped] = useState(false)
   const timers = useRef(new Set<ReturnType<typeof setTimeout>>())
   const later = (ms: number, f: () => void) => {
     const t = setTimeout(() => {
@@ -186,14 +185,17 @@ export function HypeChat({ outro }: { outro?: HypeEv }) {
       window.removeEventListener('scroll', remeasure, true)
     }
   }, [hasLines])
-  // 넘쳐서 위가 잘릴 땐 위쪽을 흐리게 (잘린 줄이 뚝 끊겨 보이지 않게)
+  // 넘치면 다 안 들어가는 줄은 통째로 숨긴다 (12/19 사용자 「주접 댓글 너무 잘려 있다」: 예전엔 위 줄이 반쯤 걸린 채 흐려졌다)
   useLayoutEffect(() => {
     const el = chatRef.current
-    setClipped(!!el && el.scrollHeight > el.clientHeight + 1)
+    if (!el) return
+    const top = el.getBoundingClientRect().top - 0.5
+    for (const c of Array.from(el.children) as HTMLElement[]) c.style.visibility = c.getBoundingClientRect().top < top ? 'hidden' : ''
   }, [lines, band])
 
   const h = band ? band.bottom - band.top : 0
-  // 자리가 좁을 때(자판이 올라옴 등)는 가장 최근 한 줄만, 얇게 한 줄로 (12/13 폰: 두 줄 🤖 말풍선 위가 입력칸에 잘리던 것)
+  // 자리가 좁을 때(자판이 올라옴 등)는 가장 최근 한 줄만, 얇게 (12/13 폰: 두 줄 🤖 말풍선 위가 입력칸에 잘리던 것).
+  // 12/19: 「…」로 자르지 않는다 — 다 안 들어가면 위 useLayoutEffect 가 그 줄을 숨긴다
   const compact = h < 40
   const shown = compact ? lines.slice(-1) : lines
   const lastBatch = lines.length ? lines[lines.length - 1].batch : 0
@@ -203,12 +205,12 @@ export function HypeChat({ outro }: { outro?: HypeEv }) {
       {band && lines.length > 0 && (
         <div
           ref={chatRef}
-          className={'hype-chat fixed left-4 z-[35] flex flex-col justify-end gap-1 overflow-hidden' + (clipped && !compact ? ' hype-chat-clip' : '')}
+          className="hype-chat fixed left-4 z-[35] flex flex-col justify-end gap-1 overflow-hidden"
           style={{ top: band.top, height: h, right: 64 }}
         >
           {h >= 96 && (
             <span className="hype-live mb-0.5 self-start rounded-md bg-danger px-1.5 py-px text-[11px] font-black tracking-wide text-white">
-              LIVE · 👀 {viewers >= 10000 ? `${(viewers / 10000).toFixed(1)}만` : viewers.toLocaleString()}
+              LIVE 👀 {viewers >= 10000 ? `${(viewers / 10000).toFixed(1)}만` : viewers.toLocaleString()}
             </span>
           )}
           {shown.map((ln) => {
@@ -226,7 +228,7 @@ export function HypeChat({ outro }: { outro?: HypeEv }) {
                   }
                 >
                   <span className="flex size-5 shrink-0 items-center justify-center rounded-full bg-sky-300/20 text-[12px] leading-none">{ln.nick}</span>
-                  <span className={(compact ? 'truncate' : 'line-clamp-3') + ' min-w-0 break-keep'}>{ln.text}</span>
+                  <span className="min-w-0 break-keep text-balance">{ln.text}</span>
                 </div>
               )
             return (
@@ -243,7 +245,7 @@ export function HypeChat({ outro }: { outro?: HypeEv }) {
                   {ln.reply && <span className="mr-1 text-white/60">ㄴ</span>}
                   {ln.nick}
                 </span>
-                <span className={(compact ? 'truncate' : 'line-clamp-2') + ' min-w-0 break-keep'}>{ln.text}</span>
+                <span className="min-w-0 break-keep text-balance">{ln.text}</span>
               </div>
             )
           })}

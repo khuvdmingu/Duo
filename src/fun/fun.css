@@ -35,9 +35,14 @@
 /* 도감: 빛이 바랜 카드 */
 .lab-faded { filter: grayscale(0.85) sepia(0.25) brightness(0.92); opacity: 0.7; }
 
+/* 진행 막대 마디: 막 넘은 칸이 한 번 밝아졌다 사라진다 (12/19, LabProgress.tsx) */
+.lab-seg-flash { opacity: 0; animation: lab-seg-flash 700ms cubic-bezier(0.23, 1, 0.32, 1) both; }
+@keyframes lab-seg-flash { 0% { opacity: 0; } 25% { opacity: 0.3; } 100% { opacity: 0; } }
+
 @media (prefers-reduced-motion: reduce) {
   .lab-shine::after { animation: none; }
   .lab-flip-out, .lab-flip-in, .lab-tear-off, .lab-fan-in { animation-duration: 1ms; }
+  .lab-seg-flash { animation: none; }
 }
 
 /* ── 주접 채팅 (12/13, HypeChat.tsx) ── */

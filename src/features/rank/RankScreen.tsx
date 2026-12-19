@@ -98,7 +98,7 @@ export function RankCard({ rank, onOpen, onMeasure }: { rank: Rank; onOpen: () =
       </span>
       {rank.checkDue && (
         <span onClick={(e) => { e.stopPropagation(); onMeasure() }} className="rounded-lg bg-warning/15 px-3 py-2 text-[13px] font-semibold text-warning">
-          {lines(`정기 점검할 때예요 (지난 점검 뒤 새 단어 +${rank.newSinceCheck ?? 0}개 · ${rank.sinceCheck}일 전). 결과에 따라 순위가 오르거나 내려가요 ›`)}
+          {lines(`정기 점검할 때예요 (지난 점검 뒤 새 단어 +${rank.newSinceCheck ?? 0}개, ${rank.sinceCheck}일 전). 결과에 따라 순위가 오르거나 내려가요 ›`)}
         </span>
       )}
       {rank.next && (
@@ -215,29 +215,38 @@ export function RankScreen({ onExit, onMeasure }: { onExit: () => void; onMeasur
           )}
         </section>
 
-        <Button variant="outline" onClick={onMeasure}>
-          정기 점검하기 {rank.sinceCheck !== null ? `(${rank.sinceCheck}일 전 · 그 뒤 새 단어 +${rank.newSinceCheck ?? 0}개 · 새 단어 ${CHECK_NEW_WORDS}개마다 권장)` : ''}
+        {/* 12/19: 한 줄 단추에 괄호 설명까지 넣어 글이 단추 밖으로 넘쳐 잘리던 것 → 제목과 설명 두 줄 */}
+        <Button variant="outline" onClick={onMeasure} className="h-auto flex-col gap-0.5 py-3 whitespace-normal">
+          <span>정기 점검하기</span>
+          {rank.sinceCheck !== null && (
+            <span className="text-[12px] leading-4 font-normal text-balance text-muted-foreground">
+              {rank.sinceCheck}일 전에 쟀고, 그 뒤 새 단어 {rank.newSinceCheck ?? 0}개. 새 단어 {CHECK_NEW_WORDS}개쯤 늘면 권해요
+            </span>
+          )}
         </Button>
 
         <section className="flex flex-col gap-2 rounded-xl border p-4 text-[13px] leading-5 text-muted-foreground">
           <p className="font-semibold text-foreground">계산 방법</p>
+          {/* 12/19: 한 문장에 여러 갈래를 쉼표로 잇던 것을 짧은 문장으로 나눠 줄마다 한 문장 */}
           <p>
-            추정 어휘량 = 단어마다 「지금 알 확률」을 더한 값이에요.
-            <br />
-            배운 단어는 기억 곡선(FSRS-7)으로 지금 떠올릴 확률, 「알아요」로 뺀 단어는 확인을 통과한 비율, 거르기에서 「모름」 한 단어는 낮게, 아직 모르는 단어는 내 실력 모델이나 어휘량 재기 결과로 계산해요.
-            <br />
-            거르기로 단어를 훑을수록 범위가 좁아져요. 복습을 거르면 내려가요.
-            <br />
-            어휘량 재기는 X_Lex처럼 「아는 비율 − 가짜 단어에 안다고 한 비율」로 채점해요.
-            <br />
-            Oxford 5000을 5,000단어 기준으로 맞춰요.
-            <br />
-            등급은 수준별 어휘량 연구(Milton &amp; Alexiou, 2009)를 따라요.
-            <br />
-            상위 %는 DET 공식 기술 문서에 나온 2023년 응시자 약 10만 명의 점수 분포를 따라요.
+            {lines(
+              [
+                '추정 어휘량은 단어마다 「지금 알 확률」을 더한 값이에요.',
+                '배운 단어는 기억 곡선(FSRS-7)으로 지금 떠올릴 확률을 써요.',
+                '「알아요」로 뺀 단어는 확인을 통과한 비율을 써요.',
+                '거르기에서 「모름」 한 단어는 낮게 쳐요.',
+                '아직 모르는 단어는 내 실력 모델이나 어휘량 재기 결과로 계산해요.',
+                '거르기로 단어를 훑을수록 범위가 좁아져요.',
+                '복습을 빼먹으면 내려가요.',
+                '어휘량 재기는 X_Lex처럼 「아는 비율 − 가짜 단어에 안다고 한 비율」로 채점해요.',
+                'Oxford 5000을 5,000단어 기준으로 맞춰요.',
+                '등급은 수준별 어휘량 연구(Milton & Alexiou, 2009)를 따라요.',
+                '상위 %는 DET 공식 기술 문서에 나온 2023년 응시자 약 10만 명의 점수 분포를 따라요.',
+              ].join('\n'),
+            )}
           </p>
           <p>
-            {lines('어휘만 보고 「비슷한 DET 점수」를 짐작한 값이라 실제 점수와 다를 수 있어요. DET는 읽기·듣기·쓰기·말하기를 모두 봐요. 응시자도 주로 유학 준비생이라, 일반 인구 중 순위는 아니에요.')}
+            {lines('어휘만 보고 「비슷한 DET 점수」를 짐작한 값이라 실제 점수와 다를 수 있어요. DET는 읽기, 듣기, 쓰기, 말하기를 모두 봐요. 응시자도 주로 유학 준비생이라, 일반 인구 중 순위는 아니에요.')}
           </p>
         </section>
       </div>

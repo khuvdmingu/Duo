@@ -121,6 +121,29 @@ export function ClawdActor({ move, px = 6, className }: { move: ClawdMove; px?: 
   return <canvas ref={ref} aria-hidden className={className} />
 }
 
+/**
+ * 「공부 효과」 한 줄 (12/19): 끝 괄호 속 근거(해가 든 것)는 아래 작은 줄로 떼어 낸다 — 「…McGaugh 2004 · 유머 / 효과」처럼
+ * 근거 가운데서 줄이 갈리던 것. 근거가 여럿이면(「 · 」로 이음) 하나씩 끊기지 않게 묶는다. 가운뎃점은 화면에 안 쓴다.
+ */
+function WhyLine({ why }: { why: string }) {
+  const m = why.match(/^(.*\S)\s*\(([^()]*\d{4}[^()]*)\)\s*\.?$/)
+  if (!m) return <>📚 <b className="text-foreground">공부 효과</b> {why}</>
+  const body = /[.!?]$/.test(m[1]) ? m[1] : `${m[1]}.`
+  const refs = m[2].split(/\s+·\s+/).map((r) => r.replace(/·/g, ', '))
+  return (
+    <>
+      📚 <b className="text-foreground">공부 효과</b> {body}
+      <span className="mt-1 flex flex-wrap gap-x-3 text-[12px] leading-4 text-muted-foreground/75">
+        {refs.map((r) => (
+          <span key={r} className="whitespace-nowrap">
+            {r}
+          </span>
+        ))}
+      </span>
+    </>
+  )
+}
+
 /** 클라드 코치: 말풍선 몇 마디 + 비춤 */
 export function Coach({ steps, onDone, title = '클라드' }: { steps: CoachStep[]; onDone: () => void; title?: string }) {
   const [i, setI] = useState(0)
@@ -203,7 +226,7 @@ export function Coach({ steps, onDone, title = '클라드' }: { steps: CoachStep
             </p>
             {step.why && (
               <p className={cn('rounded-xl bg-muted/70 px-3 py-2 text-[13px] leading-5 text-muted-foreground transition-opacity break-keep', full ? 'opacity-100' : 'opacity-0')}>
-                📚 <b className="text-foreground">공부 효과</b> · {step.why}
+                <WhyLine why={step.why} />
               </p>
             )}
             <div className="flex items-center justify-between gap-2" onClick={(e) => e.stopPropagation()}>

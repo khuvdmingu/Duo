@@ -175,7 +175,7 @@ export function PackCardBack({ word, rarity, index, count, onFlip }: { word: Wor
           )}
         >
           <span className="text-sm font-semibold opacity-75">
-            {index}/{count} · {R.name}
+            {R.name} {index}/{count}
           </span>
           <span className="flex flex-col items-start gap-4" data-coach="pack-card">
             <span className="text-8xl leading-none font-black opacity-80">?</span>
