@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  듣기 위젯 얇은 모양 (12/19 WB3): 높이가 72dp 아래일 때(1칸이 낮은 런처 · 가로 화면).
+  제목 · 남은 시간 한 줄씩 + ▶ 44dp. 다른 모양의 ▶ 56dp 에 위아래 여백을 더하면 72dp 라 잘리던 것.
+  단추 밖 빈 곳(바탕)을 누르면 앱이 열린다. ▶ 는 앱을 열지 않는다 (DuoWidgetListen)
+-->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@android:id/background"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/widget_bg_sys"
+    android:gravity="center_vertical"
+    android:orientation="horizontal"
+    android:paddingStart="16dp"
+    android:paddingTop="2dp"
+    android:paddingEnd="8dp"
+    android:paddingBottom="2dp">
+
+    <LinearLayout
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="1"
+        android:orientation="vertical">
+
+        <TextView
+            android:id="@+id/w_listen_title"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:ellipsize="end"
+            android:fontFamily="@font/atkinson_bold"
+            android:maxLines="1"
+            android:text="15분 듣기"
+            android:textColor="#ECEEF2"
+            android:textSize="15sp" />
+
+        <TextView
+            android:id="@+id/w_time"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:text="총 15분"
+            android:textColor="#9AA1AD"
+            android:textSize="11sp" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:id="@+id/w_listen_play"
+        android:layout_width="44dp"
+        android:layout_height="44dp"
+        android:layout_marginStart="8dp"
+        android:background="@drawable/widget_pill"
+        android:contentDescription="듣기 시작, 멈춤"
+        android:gravity="center">
+
+        <ImageView
+            android:id="@+id/w_listen_play_icon"
+            android:layout_width="22dp"
+            android:layout_height="22dp"
+            android:contentDescription="@null"
+            android:src="@drawable/ic_w_play"
+            android:tint="#181C2C" />
+    </LinearLayout>
+</LinearLayout>

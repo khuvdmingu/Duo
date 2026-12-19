@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 듣기 위젯 바탕 모서리 (12/19 WG2). Android 12 미만은 24dp, 12 이상은 values-v31 에서 시스템(제조사) 값 -->
+    <dimen name="widget_bg_radius">24dp</dimen>
+</resources>

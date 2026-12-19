@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Android 12+: 위젯 모서리는 시스템이 정한 값 (갤럭시는 One UI 값). 위젯 품질 가이드 Tier 1 「직접 정한 반지름 쓰지 않기」 -->
+    <dimen name="widget_bg_radius">@android:dimen/system_app_widget_background_radius</dimen>
+</resources>
