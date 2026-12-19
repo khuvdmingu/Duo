@@ -85,7 +85,7 @@ export function MemePop({ outro }: { outro?: HypeEv }) {
       onMouseDown={(e) => e.preventDefault()}
       role="presentation"
     >
-      <div key={shown.id} className="meme-pop absolute left-1/2 top-[18%] w-[min(300px,calc(100vw-48px))] -translate-x-1/2">
+      <div key={shown.id} className={(mine ? 'meme-pop-card' : 'meme-pop') + ' absolute left-1/2 top-[16%] w-[min(300px,calc(100vw-48px))] -translate-x-1/2'}>
         {mine ? (
           <div className="overflow-hidden rounded-3xl border-4 border-white bg-black shadow-2xl">
             {mine.kind === 'image' ? (
@@ -109,19 +109,24 @@ export function MemePop({ outro }: { outro?: HypeEv }) {
   )
 }
 
-/** 기본 짤: 연출 바탕 + 클라드 + 자막 */
+/**
+ * 기본 짤 (12/19 사용자: 「굳이 사각형 카드로 나올 필요가 있나」): 카드 틀 없이 클라드가 화면에 바로 튀어나온다.
+ * 뒤에는 가장자리 없이 퍼지는 빛(연출마다 색), 꽃가루·비·별은 틀 밖까지 흩어지고, 자막은 클라드 위에 뜬다.
+ * 내 짤(그림·영상)은 그대로 흰 테두리 카드.
+ */
 function DefaultMemeCard({ meme, caption }: { meme: DefaultMeme; caption: string }) {
   return (
-    <div className={`meme-card meme-fx-${meme.fx} relative flex aspect-[4/3] items-end justify-center overflow-hidden rounded-3xl border-4 border-white shadow-2xl`}>
+    <div className={`meme-stage meme-fx-${meme.fx} relative flex h-64 items-end justify-center`}>
+      <span className="meme-glow" aria-hidden />
       {/* 연출 조각 */}
-      {meme.fx === 'confetti' && Array.from({ length: 14 }, (_, i) => <span key={i} className="meme-confetti" style={{ left: `${(i * 7.3) % 100}%`, animationDelay: `${(i % 5) * 90}ms`, background: ['#ffd23f', '#ff6b9a', '#7cc8ff', '#8fe3a1'][i % 4] }} />)}
-      {meme.fx === 'rain' && Array.from({ length: 16 }, (_, i) => <span key={i} className="meme-raindrop" style={{ left: `${(i * 6.7) % 100}%`, animationDelay: `${(i % 6) * 110}ms` }} />)}
-      {meme.fx === 'rocket' && Array.from({ length: 18 }, (_, i) => <span key={i} className="meme-star" style={{ left: `${(i * 5.9) % 100}%`, top: `${(i * 13.7) % 100}%`, animationDelay: `${(i % 6) * 80}ms` }} />)}
-      <div className={`meme-actor relative mb-3 meme-actor-${meme.fx}`}>
-        <ClawdActor move={meme.move} px={8} />
+      {meme.fx === 'confetti' && Array.from({ length: 18 }, (_, i) => <span key={i} className="meme-confetti" style={{ left: `${(i * 7.3) % 110 - 5}%`, animationDelay: `${(i % 6) * 90}ms`, background: ['#ffd23f', '#ff6b9a', '#7cc8ff', '#8fe3a1'][i % 4] }} />)}
+      {meme.fx === 'rain' && Array.from({ length: 18 }, (_, i) => <span key={i} className="meme-raindrop" style={{ left: `${(i * 6.7) % 110 - 5}%`, animationDelay: `${(i % 6) * 110}ms` }} />)}
+      {meme.fx === 'rocket' && Array.from({ length: 20 }, (_, i) => <span key={i} className="meme-star" style={{ left: `${(i * 5.9) % 110 - 5}%`, top: `${(i * 13.7) % 100}%`, animationDelay: `${(i % 6) * 80}ms` }} />)}
+      <div className={`meme-actor relative mb-2 meme-actor-${meme.fx}`}>
+        <ClawdActor move={meme.move} px={9} />
         {meme.fx === 'shades' && <span className="meme-shades" aria-hidden />}
       </div>
-      {caption && <span className="hype-title meme-caption absolute inset-x-3 top-3 text-center text-[1.875rem] leading-tight break-keep">{caption}</span>}
+      {caption && <span className="hype-title meme-caption absolute inset-x-0 top-2 text-center text-[2rem] leading-tight break-keep">{caption}</span>}
     </div>
   )
 }
