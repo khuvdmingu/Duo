@@ -404,7 +404,7 @@ export function Home({ go, onStudy, onQuick }: { go: (s: Screen) => void; onStud
               {showKo ? (
                 <figcaption className="mt-1 text-[12px] leading-4 text-muted-foreground">{quote.ko}</figcaption>
               ) : (
-                <span className="mt-1 block text-[12px] leading-4 text-muted-foreground/60">눌러서 해석 보기</span>
+                <span className="mt-1 block text-[12px] leading-4 text-muted-foreground">눌러서 해석 보기</span>
               )}
             </div>
           </figure>
@@ -995,7 +995,7 @@ function StreakGrid({ days, plus = false }: { days: DayMap; plus?: boolean }) {
               ) : icon ? (
                 <Emoji name={icon} className={cn('size-6', icon === 'bullseye' && 'opacity-40')} />
               ) : (
-                !future && <span className="text-[10px] text-muted-foreground/50 tabular-nums">{d.getDate()}</span>
+                !future && <span className="text-[10px] text-muted-foreground tabular-nums">{d.getDate()}</span>
               )}
               {plus && rec?.done && <span className="absolute -top-1 -right-1 flex size-4 items-center justify-center rounded-full bg-success text-[10px] font-bold text-background">✓</span>}
               {plus && rec?.repaired && !rec.done && <span className="absolute -top-1 -right-1 text-[11px]">🔧</span>}

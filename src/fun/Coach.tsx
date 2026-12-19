@@ -140,7 +140,7 @@ function WhyLine({ why }: { why: string }) {
   return (
     <>
       📚 <b className="text-foreground">공부 효과</b> {body}
-      <span className="mt-1 flex flex-wrap gap-x-3 text-[12px] leading-4 text-muted-foreground/75">
+      <span className="mt-1 flex flex-wrap gap-x-3 text-[12px] leading-4 text-muted-foreground">
         {refs.map((r) => (
           <span key={r} className="whitespace-nowrap">
             {r}

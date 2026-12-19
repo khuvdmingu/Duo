@@ -63,7 +63,7 @@ export function StreakPlusPanel({ sp, onChange }: { sp: StreakPlusState; onChang
               key={i}
               className={cn(
                 'flex h-7 items-center justify-center rounded-md text-[11px] font-semibold',
-                k === null ? 'bg-muted/40 text-muted-foreground/60' : k ? 'bg-warning/25 text-foreground' : 'bg-muted text-muted-foreground',
+                k === null ? 'bg-muted/40 text-muted-foreground' : k ? 'bg-warning/25 text-foreground' : 'bg-muted text-muted-foreground',
               )}
             >
               {k ? '🔥' : WEEK[i]}

@@ -141,7 +141,7 @@ export function Meaning({ word, className = 'text-2xl', showMore = true, senseEd
         )
       })}
       {senseEdit && more.length > 0 && cards.size === 0 && (
-        <p className="text-xs text-muted-foreground/70">{lines('모르는 뜻이 있으면 「+ 이 뜻도 외우기」를 눌러요. 그 뜻만 따로 카드로 나와요. 다시 누르면 그만둬요.')}</p>
+        <p className="text-xs text-muted-foreground">{lines('모르는 뜻이 있으면 「+ 이 뜻도 외우기」를 눌러요. 그 뜻만 따로 카드로 나와요. 다시 누르면 그만둬요.')}</p>
       )}
     </div>
   )

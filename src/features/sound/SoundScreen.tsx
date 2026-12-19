@@ -174,7 +174,7 @@ function Hub({
                     </span>
                     {played && <span className="text-[13px] text-muted-foreground tabular-nums">{Math.round(accuracy(st) * 100)}%</span>}
                     <Dots level={st.level} mastered={st.mastered} />
-                    <ChevronRight className="size-4 text-muted-foreground/60" />
+                    <ChevronRight className="size-4 text-muted-foreground" />
                   </button>
                 </li>
               )
@@ -198,7 +198,7 @@ function Hub({
                     <span className="text-[13px] text-muted-foreground tabular-nums">
                       {got}/{items.length}
                     </span>
-                    <ChevronRight className="size-4 text-muted-foreground/60" />
+                    <ChevronRight className="size-4 text-muted-foreground" />
                   </button>
                 </li>
               )

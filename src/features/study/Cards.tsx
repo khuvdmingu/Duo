@@ -1,4 +1,5 @@
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
+import { spellLimit } from '@/srs/spellTime'
 import { Eye, HelpCircle, Lightbulb, Volume2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -308,7 +309,7 @@ function useTyped(word: Word, answer: string, accept: (typed: string) => boolean
 
 /* ---------- 철자 카드: 문장 속 단어 뒷부분 채우기 (Fill in the Blanks 형식, 20초) ---------- */
 
-const SPELL_LIMIT = 20_000
+// 시간은 설정 「빈칸 쓰기 시간」(srs/spellTime.ts, 기본 20초, 늘리거나 끌 수 있음)
 
 /**
  * 빈칸 문장 카드 (말해보카의 빈칸 퀴즈 + DET 「Fill in the Blanks」)
@@ -376,7 +377,8 @@ export function SpellingCard({ word, onDone, exampleIndex = 0, hint = 'det', pic
   const rest = t.target.slice(shown)
   // 정답 판정은 grading.ts acceptTyped (12/10 Q3: 영·미 다른 철자·띄어쓰기·하이픈)
   const accept = (v: string) => acceptTyped(v, t.target, word.forms, prefix)
-  const { typed, setTyped, submit, left, paused } = useTyped(word, t.target, accept, 'spelling', SPELL_LIMIT)
+  const [limit] = useState(spellLimit)
+  const { typed, setTyped, submit, left, paused } = useTyped(word, t.target, accept, 'spelling', limit || undefined)
   // 힌트를 썼으면 맞혀도 「겨우」까지만
   const finish = (r: CardResult) => {
     const full = r.typed && !normalize(r.typed).startsWith(normalize(prefix)) ? prefix + r.typed : r.typed
@@ -386,7 +388,7 @@ export function SpellingCard({ word, onDone, exampleIndex = 0, hint = 'det', pic
   const canHint = shown < t.target.length - 1
 
   useEffect(() => {
-    if (left <= 0 && !paused) submit(finish)
+    if (limit && left <= 0 && !paused) submit(finish)
   }, [left, paused]) // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
@@ -402,7 +404,7 @@ export function SpellingCard({ word, onDone, exampleIndex = 0, hint = 'det', pic
           {shown ? '빈칸의 나머지 글자를 채우세요' : '빈칸에 들어갈 단어를 쓰세요'}
           {extra > 0 && <b className="text-warning">, 힌트 {extra}글자</b>}
         </span>
-        <TimerBar total={SPELL_LIMIT} left={left} />
+        {limit > 0 && <TimerBar total={limit} left={left} />}
         <PictureCue word={word} cue={cue}>
           <Meaning word={word} className="text-lg" showMore={false} />
         </PictureCue>

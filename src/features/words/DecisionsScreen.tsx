@@ -235,7 +235,7 @@ export function DecisionsScreen({ onExit, initial = 'known' }: { onExit: () => v
                         </span>
                         <span className="w-full truncate text-sm text-muted-foreground">
                           {r.word.ko || '뜻 없음'}
-                          {r.d.via && <span className="text-muted-foreground/70">, {VIA_KO[r.d.via]}</span>}
+                          {r.d.via && <span className="text-muted-foreground">, {VIA_KO[r.d.via]}</span>}
                         </span>
                         {/* 확인 결과는 잘리지 않게 따로 한 줄 (12/7 노란 글자가 잘려 안 보이던 문제) */}
                         {(r.d.check || (r.d.kind === 'known' && r.word.status === 'learning' && !c)) && (

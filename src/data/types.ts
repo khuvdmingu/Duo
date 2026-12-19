@@ -332,6 +332,8 @@ export interface Settings {
   voiceName?: string
   /** 한 바퀴 새 단어 수: 이만큼 먼저 훑어 분류하고, 끝나면 「외울게요」 단어를 섞어서 떠올린다 */
   roundSize: 10 | 20 | 40
+  /** 빈칸 쓰기 시간 (12/19 접근성): normal = 20초(DET) · long = 40초 · off = 제한 없음. 없으면 normal */
+  spellTime?: 'normal' | 'long' | 'off'
   /** 실험실 (12/8, src/fun/lab.ts): 재미 UX 실험 기능 켜기·끄기. 없으면 모두 끔 */
   lab?: Partial<Record<'streak' | 'progress' | 'pack' | 'bet' | 'dex' | 'hype' | 'meme', boolean>>
   /** 매일 복습 알림 (안드로이드 앱에서만) */

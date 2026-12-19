@@ -26,6 +26,7 @@ import { takeWidgetAnswers } from '@/native/widget'
  */
 
 import { setLab } from '@/fun/lab'
+import { setSpellTime } from './spellTime'
 
 export const LEECH_LAPSES = 4 // 이만큼 잊으면 "자꾸 틀리는 단어"
 // 빈칸 문장(철자)·듣기 카드는 뜻이 자리 잡은 뒤 연다: 뜻 카드 안정도 4일 (12/9 C1 사용자 결정, 예전엔 1일 = 한 번 맞힌 다음 날).
@@ -42,6 +43,7 @@ export type QueueItem =
 export async function getSettings(): Promise<Settings> {
   const s = { ...DEFAULT_SETTINGS, ...(await getKV<Partial<Settings>>('settings', {})) }
   setLab(s)
+  setSpellTime(s.spellTime)
   return s
 }
 

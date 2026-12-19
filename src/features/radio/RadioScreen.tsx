@@ -886,7 +886,7 @@ function ScriptView({
                   i === idx ? 'bg-primary/10 text-[17px] leading-7 font-semibold text-foreground' : 'text-[15px] leading-6 text-muted-foreground',
                 )}
               >
-                <span aria-hidden className={cn('w-9 shrink-0 pt-px text-right font-sans text-[11px] font-semibold tabular-nums', i === idx ? 'leading-7 text-primary' : 'leading-6 text-muted-foreground/60')}>
+                <span aria-hidden className={cn('w-9 shrink-0 pt-px text-right font-sans text-[11px] font-semibold tabular-nums', i === idx ? 'leading-7 text-primary' : 'leading-6 text-muted-foreground')}>
                   {fmtClock(s.start)}
                 </span>
                 <span lang="en" className={cn('min-w-0 flex-1', s.lang === 'en' && 'font-word')}>

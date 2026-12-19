@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useRef, useState } from 'react'
-import { Bell, Download, Headphones, Image as ImageIcon, Info, Trophy, CalendarCheck, CalendarDays, ListMusic, ChevronRight, CloudSun, Smile, FastForward, Flag, Gauge, Globe, GraduationCap, Hand, Layers, Lightbulb, Mic, Music, PenLine, Percent, Repeat, RotateCcw, ShieldCheck, Sparkles, SpellCheck, Target, Vibrate, Volume2, VolumeX, type LucideIcon } from 'lucide-react'
+import { Bell, Download, Headphones, Image as ImageIcon, Info, Trophy, CalendarCheck, CalendarDays, ListMusic, ChevronRight, CloudSun, Smile, FastForward, Flag, Gauge, Globe, GraduationCap, Hand, Layers, Lightbulb, Mic, Music, PenLine, Percent, Repeat, RotateCcw, ShieldCheck, Sparkles, SpellCheck, Target, Vibrate, Volume2, VolumeX, type LucideIcon, Timer } from 'lucide-react'
 import { lines } from '@/components/Lines'
 import { Emoji } from '@/components/Emoji'
 import { Button } from '@/components/ui/button'
@@ -153,7 +153,7 @@ export function SettingsScreen({ onExit, onGuide, start }: { onExit: () => void;
                 <button
                   key={l}
                   onClick={() => toggleLevel(l)}
-                  className={cn('h-10 flex-1 rounded-md border text-sm font-semibold', s.goalLevels.includes(l) ? 'border-primary bg-secondary text-secondary-foreground' : 'text-muted-foreground')}
+                  className={cn('h-11 flex-1 rounded-md border text-sm font-semibold', s.goalLevels.includes(l) ? 'border-primary bg-secondary text-secondary-foreground' : 'text-muted-foreground')}
                 >
                   {l}
                 </button>
@@ -174,7 +174,7 @@ export function SettingsScreen({ onExit, onGuide, start }: { onExit: () => void;
                 <button
                   key={label || 'auto'}
                   onClick={() => update({ myGrade: label || undefined })}
-                  className={cn('h-10 rounded-md border text-sm font-semibold', (s.myGrade ?? '') === label ? 'border-primary bg-secondary text-secondary-foreground' : 'text-muted-foreground')}
+                  className={cn('h-11 rounded-md border text-sm font-semibold', (s.myGrade ?? '') === label ? 'border-primary bg-secondary text-secondary-foreground' : 'text-muted-foreground')}
                 >
                   {label || '자동'}
                 </button>
@@ -199,7 +199,7 @@ export function SettingsScreen({ onExit, onGuide, start }: { onExit: () => void;
                 <button
                   key={m}
                   onClick={() => update({ dailyNewMode: m })}
-                  className={cn('h-10 flex-1 rounded-md border text-sm font-semibold', s.dailyNewMode === m ? 'border-primary bg-secondary text-secondary-foreground' : 'text-muted-foreground')}
+                  className={cn('h-11 flex-1 rounded-md border text-sm font-semibold', s.dailyNewMode === m ? 'border-primary bg-secondary text-secondary-foreground' : 'text-muted-foreground')}
                 >
                   {m === 'auto' ? '자동' : '직접'}
                 </button>
@@ -215,7 +215,7 @@ export function SettingsScreen({ onExit, onGuide, start }: { onExit: () => void;
                 <button
                   key={n}
                   onClick={() => update({ roundSize: n })}
-                  className={cn('h-10 flex-1 rounded-md border text-sm font-semibold', s.roundSize === n ? 'border-primary bg-secondary text-secondary-foreground' : 'text-muted-foreground')}
+                  className={cn('h-11 flex-1 rounded-md border text-sm font-semibold', s.roundSize === n ? 'border-primary bg-secondary text-secondary-foreground' : 'text-muted-foreground')}
                 >
                   {n}개
                 </button>
@@ -293,7 +293,7 @@ export function SettingsScreen({ onExit, onGuide, start }: { onExit: () => void;
               <button
                 key={m}
                 onClick={() => update({ inputStyle: m })}
-                className={cn('h-10 rounded-md border text-sm font-semibold', s.inputStyle === m ? 'border-primary bg-secondary text-secondary-foreground' : 'text-muted-foreground')}
+                className={cn('h-11 rounded-md border text-sm font-semibold', s.inputStyle === m ? 'border-primary bg-secondary text-secondary-foreground' : 'text-muted-foreground')}
               >
                 {{ swipe: '스와이프', buttons: '버튼', both: '버튼 + 스와이프', slider: '슬라이더' }[m]}
               </button>
@@ -320,9 +320,23 @@ export function SettingsScreen({ onExit, onGuide, start }: { onExit: () => void;
               <button
                 key={m}
                 onClick={() => update({ clozeHint: m })}
-                className={cn('h-10 flex-1 rounded-md border text-sm font-semibold', (s.clozeHint ?? 'det') === m ? 'border-primary bg-secondary text-secondary-foreground' : 'text-muted-foreground')}
+                className={cn('h-11 flex-1 rounded-md border text-sm font-semibold', (s.clozeHint ?? 'det') === m ? 'border-primary bg-secondary text-secondary-foreground' : 'text-muted-foreground')}
               >
                 {{ det: 'DET 형식', length: '글자 수', none: '숨김' }[m]}
+              </button>
+            ))}
+          </div>
+        </Field>
+        <Field icon={Timer} label="빈칸 쓰기 시간" hint="DET 처럼 20초 안에 써요. 천천히 하고 싶거나 손이 느리면 40초로 늘리거나 시간 제한을 꺼요. 꺼도 채점은 같아요.">
+          <div className="flex gap-2">
+            {(['normal', 'long', 'off'] as const).map((m) => (
+              <button
+                key={m}
+                onClick={() => update({ spellTime: m })}
+                aria-pressed={(s.spellTime ?? 'normal') === m}
+                className={cn('h-11 flex-1 rounded-md border text-sm font-semibold', (s.spellTime ?? 'normal') === m ? 'border-primary bg-secondary text-secondary-foreground' : 'text-muted-foreground')}
+              >
+                {{ normal: '20초 (DET)', long: '40초', off: '제한 없음' }[m]}
               </button>
             ))}
           </div>
@@ -346,7 +360,7 @@ export function SettingsScreen({ onExit, onGuide, start }: { onExit: () => void;
                   <button
                     key={v}
                     onClick={() => update({ voiceGender: v })}
-                    className={cn('h-10 rounded-md border text-sm font-semibold', (s.voiceGender ?? 'mix') === v ? 'border-primary bg-secondary text-secondary-foreground' : 'text-muted-foreground')}
+                    className={cn('h-11 rounded-md border text-sm font-semibold', (s.voiceGender ?? 'mix') === v ? 'border-primary bg-secondary text-secondary-foreground' : 'text-muted-foreground')}
                   >
                     {label}
                   </button>
@@ -410,7 +424,7 @@ export function SettingsScreen({ onExit, onGuide, start }: { onExit: () => void;
                     void patchWidget({ bgmOn: v !== 'off', bgmAt: at })
                   }}
                   className={cn(
-                    'h-10 rounded-md border text-sm font-semibold',
+                    'h-11 rounded-md border text-sm font-semibold',
                     (s.bgm === 'pick' ? 'pick' : s.bgm === 'off' ? 'off' : 'auto') === v ? 'border-primary bg-secondary text-secondary-foreground' : 'text-muted-foreground',
                   )}
                 >
@@ -518,7 +532,7 @@ export function SettingsScreen({ onExit, onGuide, start }: { onExit: () => void;
                 <button
                   key={v}
                   onClick={() => update({ weatherMode: v })}
-                  className={cn('h-10 rounded-md border px-1 text-[13px] font-semibold', (s.weatherMode ?? 'live') === v ? 'border-primary bg-secondary text-secondary-foreground' : 'text-muted-foreground')}
+                  className={cn('h-11 rounded-md border px-1 text-[13px] font-semibold', (s.weatherMode ?? 'live') === v ? 'border-primary bg-secondary text-secondary-foreground' : 'text-muted-foreground')}
                 >
                   {label}
                 </button>
@@ -536,7 +550,7 @@ export function SettingsScreen({ onExit, onGuide, start }: { onExit: () => void;
                   <button
                     key={v}
                     onClick={() => update({ weatherPick: v })}
-                    className={cn('h-10 flex-1 rounded-md border text-sm font-semibold', (s.weatherPick ?? 'snow') === v ? 'border-primary bg-secondary text-secondary-foreground' : 'text-muted-foreground')}
+                    className={cn('h-11 flex-1 rounded-md border text-sm font-semibold', (s.weatherPick ?? 'snow') === v ? 'border-primary bg-secondary text-secondary-foreground' : 'text-muted-foreground')}
                   >
                     {label}
                   </button>
@@ -573,7 +587,7 @@ export function SettingsScreen({ onExit, onGuide, start }: { onExit: () => void;
                       update({ imageStyle: v })
                       setImageStyle(v)
                     }}
-                    className={cn('h-10 rounded-md border text-[13px] font-semibold', (s.imageStyle ?? 'base') === v ? 'border-primary bg-secondary text-secondary-foreground' : 'text-muted-foreground')}
+                    className={cn('h-11 rounded-md border text-[13px] font-semibold', (s.imageStyle ?? 'base') === v ? 'border-primary bg-secondary text-secondary-foreground' : 'text-muted-foreground')}
                   >
                     {label}
                   </button>
@@ -594,7 +608,7 @@ export function SettingsScreen({ onExit, onGuide, start }: { onExit: () => void;
                 <button
                   key={v}
                   onClick={() => update({ buddyPos: v })}
-                  className={cn('h-10 rounded-md border text-[13px] font-semibold', (s.buddyPos ?? 'top') === v ? 'border-primary bg-secondary text-secondary-foreground' : 'text-muted-foreground')}
+                  className={cn('h-11 rounded-md border text-[13px] font-semibold', (s.buddyPos ?? 'top') === v ? 'border-primary bg-secondary text-secondary-foreground' : 'text-muted-foreground')}
                 >
                   {label}
                 </button>
@@ -611,7 +625,7 @@ export function SettingsScreen({ onExit, onGuide, start }: { onExit: () => void;
                   <button
                     key={v}
                     onClick={() => update({ buddyShow: v })}
-                    className={cn('h-10 flex-1 rounded-md border text-sm font-semibold', (s.buddyShow ?? 'always') === v ? 'border-primary bg-secondary text-secondary-foreground' : 'text-muted-foreground')}
+                    className={cn('h-11 flex-1 rounded-md border text-sm font-semibold', (s.buddyShow ?? 'always') === v ? 'border-primary bg-secondary text-secondary-foreground' : 'text-muted-foreground')}
                   >
                     {label}
                   </button>
@@ -885,11 +899,11 @@ function PartyField({ s, update }: { s: Settings; update: (p: Partial<Settings>)
                 {items[0]?.kind === kind && <span className="ml-auto rounded-full bg-primary/15 px-1.5 py-0.5 text-[11px] font-semibold text-primary">대표</span>}
               </span>
               <span className="flex items-center justify-between">
-              <button className="size-9 rounded-md border text-base font-bold disabled:opacity-30" aria-label={`${CHARACTER_NAME[kind]} 빼기`} disabled={n === 0 || total <= 1} onClick={() => set(kind, n - 1)}>
+              <button className="size-11 rounded-md border text-base font-bold disabled:opacity-30" aria-label={`${CHARACTER_NAME[kind]} 빼기`} disabled={n === 0 || total <= 1} onClick={() => set(kind, n - 1)}>
                 −
               </button>
               <span className="text-center text-[15px] font-semibold tabular-nums">{n}마리</span>
-              <button className="size-9 rounded-md border text-base font-bold disabled:opacity-30" aria-label={`${CHARACTER_NAME[kind]} 더하기`} disabled={n >= max || total >= PARTY_MAX} onClick={() => set(kind, n + 1)}>
+              <button className="size-11 rounded-md border text-base font-bold disabled:opacity-30" aria-label={`${CHARACTER_NAME[kind]} 더하기`} disabled={n >= max || total >= PARTY_MAX} onClick={() => set(kind, n + 1)}>
                 +
               </button>
               </span>
@@ -947,7 +961,7 @@ function Choices<T extends string>({ value, onChange, options }: { value: T; onC
   return (
     <div className="flex gap-2">
       {options.map(([v, label]) => (
-        <button key={v} onClick={() => onChange(v)} className={cn('h-10 flex-1 rounded-md border text-sm font-semibold', value === v ? 'border-primary bg-secondary text-secondary-foreground' : 'text-muted-foreground')}>
+        <button key={v} onClick={() => onChange(v)} className={cn('h-11 flex-1 rounded-md border text-sm font-semibold', value === v ? 'border-primary bg-secondary text-secondary-foreground' : 'text-muted-foreground')}>
           {label}
         </button>
       ))}
@@ -1209,11 +1223,11 @@ function BgmPicker({
       {/* 12/9: 내 음악 넣기는 목록을 안 열어도 바로 보이게 (목록 안에 있어 못 찾았다) */}
       <input ref={fileRef} type="file" accept="audio/*,.zip,application/zip" multiple className="hidden" onChange={(e) => void add(e.target.files)} />
       <div className="grid grid-cols-2 gap-2">
-        <button className="h-10 rounded-md border text-[13px] font-semibold active:bg-muted disabled:opacity-50" disabled={!!busy} onClick={() => fileRef.current?.click()}>
+        <button className="h-11 rounded-md border text-[13px] font-semibold active:bg-muted disabled:opacity-50" disabled={!!busy} onClick={() => fileRef.current?.click()}>
           {busy ?? '+ 음악 파일 넣기'}
         </button>
         <button
-          className={cn('h-10 rounded-md border text-[13px] font-semibold active:bg-muted disabled:opacity-40', onlyMine && 'border-primary text-primary')}
+          className={cn('h-11 rounded-md border text-[13px] font-semibold active:bg-muted disabled:opacity-40', onlyMine && 'border-primary text-primary')}
           disabled={!mine.length}
           onClick={() => onChange(onlyMine ? skip.filter((x) => !builtinIds.includes(x)) : [...new Set([...skip.filter((x) => !mine.some((m) => m.id === x)), ...builtinIds])])}
         >
@@ -1222,7 +1236,7 @@ function BgmPicker({
       </div>
       {note && <span className="text-[12px] text-muted-foreground">{note}</span>}
       {!mine.length && <span className="text-[12px] leading-5 text-muted-foreground">{lines('폰에 있는 mp3, m4a, ogg 파일이나 그 파일을 묶은 압축 파일(zip)을 골라 넣어요. 여러 개를 한 번에 골라도 되고, zip은 풀지 않고 그대로 넣으면 돼요. 소리 크기는 기본 곡에 맞춰 줄여요. 40MB가 넘는 긴 곡은 PC에서 곡마다 잘라서 넣어요.')}</span>}
-      <button className="flex h-10 items-center justify-between rounded-md border px-3 text-[13px] font-semibold active:bg-muted" onClick={() => setOpen((o) => !o)} aria-expanded={open}>
+      <button className="flex h-11 items-center justify-between rounded-md border px-3 text-[13px] font-semibold active:bg-muted" onClick={() => setOpen((o) => !o)} aria-expanded={open}>
         <span>{open ? '곡 목록 접기' : '곡 목록 열기'}</span>
         <span className="text-muted-foreground">
           {onCount} / {total}곡 켬 {open ? '▴' : '▾'}

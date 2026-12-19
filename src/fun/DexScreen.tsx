@@ -116,7 +116,7 @@ export function DexScreen({ onExit, onPolish }: { onExit: () => void; onPolish: 
                     ))}
                     {lastPage &&
                       Array.from({ length: left }, (_, i) => (
-                        <div key={`e${i}`} className="flex aspect-[3/4] items-center justify-center rounded-xl border-2 border-dashed text-2xl text-muted-foreground/40">
+                        <div key={`e${i}`} className="flex aspect-[3/4] items-center justify-center rounded-xl border-2 border-dashed text-2xl text-muted-foreground">
                           ?
                         </div>
                       ))}
