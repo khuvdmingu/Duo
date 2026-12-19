@@ -1,5 +1,6 @@
 import { BarChart3, BookOpenCheck, Dumbbell, Headphones, House } from 'lucide-react'
 import { cn } from '@/lib/utils'
+import { useNavLabels } from '@/lib/navPrefs'
 
 /*
  * 떠 있는 아래 메뉴 (12/19, 접근성 검토 S1 「홈이 모든 것의 입구」).
@@ -20,6 +21,8 @@ const ITEMS: { key: Tab; label: string; Icon: typeof House }[] = [
 export const NAV_SPACE = 'pb-32'
 
 export function NavBar({ tab, onTab, onStart, startLabel }: { tab: Tab; onTab: (t: Tab) => void; onStart: () => void; startLabel: string }) {
+  // 이름표(설정 「글자, 보기」, 기본 켬). 끄면 글자는 화면 읽기에만 남고 메뉴가 낮아진다
+  const labels = useNavLabels()
   const item = ({ key, label, Icon }: (typeof ITEMS)[number]) => {
     const on = tab === key
     return (
@@ -27,13 +30,13 @@ export function NavBar({ tab, onTab, onStart, startLabel }: { tab: Tab; onTab: (
         key={key}
         onClick={() => onTab(key)}
         aria-current={on ? 'page' : undefined}
-        className={cn('flex min-h-[56px] min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-full text-cap leading-tight font-semibold whitespace-nowrap transition-colors active:scale-[0.97]', on ? 'text-primary' : 'text-muted-foreground')}
+        className={cn('flex min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-full text-cap leading-tight font-semibold whitespace-nowrap transition-colors active:scale-[0.97]', labels ? 'min-h-[56px]' : 'min-h-[48px]', on ? 'text-primary' : 'text-muted-foreground')}
       >
         {/* 메뉴 칸 크기는 px 로: 설정 「글자 크기」를 키워도 다섯 칸이 폭 안에 들어가게 (글자만 커진다) */}
         <span className={cn('flex h-[32px] w-full max-w-[48px] items-center justify-center rounded-full transition-colors', on && 'bg-primary/15')}>
           <Icon className="size-[20px]" aria-hidden />
         </span>
-        {label}
+        <span className={labels ? undefined : 'sr-only'}>{label}</span>
       </button>
     )
   }
@@ -48,10 +51,10 @@ export function NavBar({ tab, onTab, onStart, startLabel }: { tab: Tab; onTab: (
         <button
           onClick={onStart}
           aria-label={startLabel}
-          className="flex size-[64px] shrink-0 -translate-y-3 flex-col items-center justify-center gap-0 rounded-full bg-primary text-primary-foreground shadow-[0_10px_24px_-6px_rgb(0_0_0/0.75)] ring-4 ring-background active:scale-[0.96]"
+          className={cn('flex shrink-0 -translate-y-3 flex-col', labels ? 'size-[64px]' : 'size-[56px]', 'items-center justify-center gap-0 rounded-full bg-primary text-primary-foreground shadow-[0_10px_24px_-6px_rgb(0_0_0/0.75)] ring-4 ring-background active:scale-[0.96]')}
         >
           <BookOpenCheck className="size-[24px]" aria-hidden />
-          <span className="text-cap leading-4 font-bold">학습</span>
+          {labels && <span className="text-cap leading-4 font-bold">학습</span>}
         </button>
         {item(ITEMS[2])}
         {item(ITEMS[3])}
