@@ -12,6 +12,7 @@ import { targetOf } from '@/data/load'
 import type { Example, Word } from '@/data/types'
 import { cn, shuffle } from '@/lib/utils'
 import { buzz } from '@/lib/sfx'
+import { announce } from '@/lib/announce'
 import { missSpelling } from '@/srs/session'
 import { speaker } from '@/speech/tts'
 import { quizExampleAt, senseExamples } from './WordDetail'
@@ -177,6 +178,8 @@ export function ConfuseScreen({ onExit, kind = 'spell' }: { onExit: () => void; 
     if (picked) return
     setPicked(o.lemma)
     buzz(o.ok ? 12 : [20, 40, 20])
+    // 맞았는지가 색으로만 보였다 (Duet U8). 소리는 단어 읽기와 겹치니 화면 읽기에만 알린다
+    announce(o.ok ? '정답' : `오답, 정답은 ${q.word.lemma}`)
     if (o.ok) setScore((s) => s + 1)
     // 철자 구분에서 틀리면 빈칸 카드에 남긴다. 비슷한 뜻은 채점 없는 연습이지만 오답노트 「헷갈린 뜻」에는 남긴다 (12/10)
     else if (!meaning) void missSpelling(q.word.id, o.lemma, new Date(), { fmt: 'confuse' })
