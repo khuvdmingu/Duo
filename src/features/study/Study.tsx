@@ -740,7 +740,7 @@ export function Study({ onExit, onDecisions, onMistakes, newCount, quick }: { on
                 <Undo2 className="size-4" /> {buddyPos !== 'top' && '되돌리기'}
               </Button>
             )}
-            <span className="text-sm tabular-nums text-muted-foreground">{queue ? queue.filter((x) => x.kind !== 'recall' && !(x.kind === 'review' && heldBy(quiz, x.card.skill, soundOff))).length + pendingRecall.current.length + (current ? 1 : 0) : ''} 남음</span>
+            <span className="text-sm whitespace-nowrap tabular-nums text-muted-foreground">{queue ? queue.filter((x) => x.kind !== 'recall' && !(x.kind === 'review' && heldBy(quiz, x.card.skill, soundOff))).length + pendingRecall.current.length + (current ? 1 : 0) : ''} 남음</span>
           </div>
         }
       />

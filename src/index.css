@@ -323,8 +323,9 @@ body {
   overflow-wrap: break-word;
   text-wrap: pretty;
 }
-h1,
-h2,
-h3 {
+/* 한 줄로 줄이는 제목(truncate)은 빼고: 이 규칙이 truncate 의 nowrap 을 덮어, 글자를 키우면 윗줄 제목이 세 줄로 접혔다 (12/19) */
+h1:not(.truncate),
+h2:not(.truncate),
+h3:not(.truncate) {
   text-wrap: balance;
 }
