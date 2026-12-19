@@ -39,13 +39,13 @@ export const COACH: Record<CoachId, CoachStep[]> = {
   ],
   progress: [
     {
-      say: '막대 앞에 빗금 두 칸 보여요? 몸풀기는 제가 미리 칠해 뒀어요 😎',
+      say: '막대 앞에 옅게 칠한 두 칸 보여요? 몸풀기는 제가 미리 칠해 뒀어요 😎',
       why: '이미 조금 채워진 일은 끝까지 하고 싶어져요 (앞당긴 진행 효과).',
       move: 'wave',
       target: 'progress-bar',
     },
     {
-      say: '점을 지날 때마다 「띵」! 5장씩 끊어서 가요.',
+      say: '막대의 마디를 지날 때마다 「띵」! 5장씩 끊어서 가요.',
       why: '끝이 가까울수록 힘이 나요. 그래서 작은 끝을 자주 만들었어요 (목표 기울기 효과).',
       move: 'nod',
       target: 'progress-bar',
