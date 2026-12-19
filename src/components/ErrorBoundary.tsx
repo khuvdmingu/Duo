@@ -20,12 +20,12 @@ export class ErrorBoundary extends Component<{ children: ReactNode }, { error: E
     if (!error) return this.props.children
     return (
       <div className="flex min-h-dvh flex-col justify-center gap-4 p-8 break-keep">
-        <p className="text-[20px] font-bold">화면을 그리다 문제가 생겼어요</p>
-        <p className="text-[15px] leading-6 text-muted-foreground">공부 기록은 그대로 있어요. 다시 열면 대부분 괜찮아져요.</p>
-        <button onClick={() => window.location.reload()} className="h-14 rounded-2xl bg-primary px-6 text-[17px] font-bold text-primary-foreground active:opacity-80">
+        <p className="text-title font-bold">화면을 그리다 문제가 생겼어요</p>
+        <p className="text-body leading-6 text-muted-foreground">공부 기록은 그대로 있어요. 다시 열면 대부분 괜찮아져요.</p>
+        <button onClick={() => window.location.reload()} className="h-14 rounded-2xl bg-primary px-6 text-lead font-bold text-primary-foreground active:opacity-80">
           다시 열기
         </button>
-        <p className="text-[12px] leading-5 break-all text-muted-foreground/70 select-text">
+        <p className="text-cap leading-5 break-all text-muted-foreground select-text">
           {error.name}: {error.message}
         </p>
       </div>

@@ -65,12 +65,12 @@ export function PackOpen({ words, rarity, onDone }: { words: Word[]; rarity: Rec
         {!torn ? (
           <>
             <h2 className="text-2xl font-bold">오늘의 단어 팩</h2>
-            <p className="-mt-3 text-[15px] text-muted-foreground">새 단어 {words.length}장이 들어 있어요</p>
+            <p className="-mt-3 text-body text-muted-foreground">새 단어 {words.length}장이 들어 있어요</p>
           </>
         ) : (
           <>
             <h2 className="text-2xl font-bold">{special.length ? `✨ 반짝이 ${special.length}장!` : `새 단어 ${words.length}장`}</h2>
-            <p className="-mt-3 text-[15px] leading-6 text-muted-foreground">
+            <p className="-mt-3 text-body leading-6 text-muted-foreground">
               한 장씩 열어요.
               <br />
               단어를 보고 수준(A1~C1)을 맞히면 반짝이 카드가 돼요.
@@ -105,7 +105,7 @@ export function PackOpen({ words, rarity, onDone }: { words: Word[]; rarity: Rec
                 role="button"
                 aria-label="팩 윗부분을 찢어서 열기"
                 data-coach="pack-strip"
-                className={cn('relative flex h-14 touch-none items-center justify-center border-b-2 border-dashed border-white/50 text-[12px] font-semibold', cut === 1 && 'lab-tear-off')}
+                className={cn('relative flex h-14 touch-none items-center justify-center border-b-2 border-dashed border-white/50 text-cap font-semibold', cut === 1 && 'lab-tear-off')}
                 onPointerDown={(e) => {
                   ;(e.target as HTMLElement).setPointerCapture?.(e.pointerId)
                   start.current = { x: e.clientX, w: e.currentTarget.getBoundingClientRect().width }
@@ -129,7 +129,7 @@ export function PackOpen({ words, rarity, onDone }: { words: Word[]; rarity: Rec
               <div className="flex flex-1 flex-col items-center justify-center gap-2">
                 <Sparkles className="size-10" aria-hidden />
                 <span className="text-lg font-bold">발목 잡히지마!</span>
-                <span className="text-[13px] opacity-80">단어 카드 {words.length}장</span>
+                <span className="text-meta opacity-80">단어 카드 {words.length}장</span>
               </div>
             </div>
           )}
@@ -187,11 +187,11 @@ export function PackLevelGuess({ word, index, count, onDone }: { word: Word; ind
           <span className="text-sm font-semibold opacity-75">
             팩 카드 {index}/{count}
           </span>
-          <span className="font-word font-bold" style={fitWord(word.lemma, 48, 88)}>
+          <span lang="en" className="font-word font-bold" style={fitWord(word.lemma, 48, 88)}>
             {word.lemma}
           </span>
           <span className="flex flex-col items-start gap-3" data-coach="pack-card">
-            <span className="text-[15px] font-semibold">이 단어 수준은?</span>
+            <span className="text-body font-semibold">이 단어 수준은?</span>
             <span className="grid w-full grid-cols-5 gap-2">
               {LEVELS.map((lv) => {
                 const mine = guess === lv
@@ -203,7 +203,7 @@ export function PackLevelGuess({ word, index, count, onDone }: { word: Word; ind
                     disabled={!!guess}
                     aria-pressed={mine}
                     className={cn(
-                      'h-12 min-w-14 rounded-xl border-2 text-[16px] font-bold transition-colors',
+                      'h-12 min-w-14 rounded-xl border-2 text-md font-bold transition-colors',
                       right ? 'border-success bg-success text-background' : mine ? 'border-danger bg-danger/15 text-danger' : 'border-border',
                       guess && !right && !mine && 'opacity-40',
                     )}
@@ -215,7 +215,7 @@ export function PackLevelGuess({ word, index, count, onDone }: { word: Word; ind
             </span>
           </span>
           {guess && (
-            <span className="text-[16px] font-bold" role="status">
+            <span className="text-md font-bold" role="status">
               {result === 'gold' ? '👑 C1 을 맞혔어요! 황금 카드' : result === 'shine' ? `✨ 맞혔어요! 반짝이 카드` : gap === 1 ? `아깝다! ${actual} 예요` : `${actual} 예요`}
             </span>
           )}
@@ -235,7 +235,7 @@ export function RarityLine({ rarity }: { rarity: Rarity }) {
   if (rarity === 'plain') return null
   return (
     <div className="px-5 pt-1">
-      <span className={cn('lab-shine relative inline-flex items-center gap-1 rounded-full px-3 py-0.5 text-[12px] font-bold', RARITY[rarity].chip)}>✨ {RARITY[rarity].name}</span>
+      <span className={cn('lab-shine relative inline-flex items-center gap-1 rounded-full px-3 py-0.5 text-cap font-bold', RARITY[rarity].chip)}>✨ {RARITY[rarity].name}</span>
     </div>
   )
 }

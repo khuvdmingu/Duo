@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { Sheet } from '@/components/ui/sheet'
 import { Check, Download, Ear, Gauge, LoaderCircle, Pause, Play, RotateCcw, RotateCw } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { TopBar } from '@/components/TopBar'
@@ -216,7 +217,7 @@ function ListView({
       <div className="flex flex-1 flex-col gap-4 px-4 pb-4">
         <div className="flex items-center gap-3">
           <SceneArt name="radio" className="h-12 w-16 max-w-none shrink-0 rounded-md" />
-          <p className="text-[13px] leading-5 text-muted-foreground">
+          <p className="text-meta leading-5 text-muted-foreground">
             이동하면서 듣는 AI 팟캐스트, {c.episodes.length}편
             <br />
             카드를 누르면 바로 틀어요.{nativeRadio() ? ' 화면을 꺼도 계속 들려요.' : ''}
@@ -227,7 +228,7 @@ function ListView({
         {list.length === 0 ? (
           <div className="flex flex-col items-center gap-3 py-8 text-center">
             <SceneArt name={c.episodes.length ? 'notfound' : 'radioempty'} className="max-w-48" />
-            <p className="text-[15px] text-muted-foreground">{c.episodes.length ? '고른 조건에 맞는 회차가 아직 없어요.' : '아직 회차가 없어요. 다음 업데이트를 기다려 주세요.'}</p>
+            <p className="text-body text-muted-foreground">{c.episodes.length ? '고른 조건에 맞는 회차가 아직 없어요.' : '아직 회차가 없어요. 다음 업데이트를 기다려 주세요.'}</p>
           </div>
         ) : (
           <ul className="flex flex-col">
@@ -247,13 +248,13 @@ function ListView({
                       )}
                     </span>
                     <span className="flex min-w-0 flex-1 flex-col gap-1">
-                      <span className="text-[12px] leading-4 text-muted-foreground">
+                      <span className="text-cap leading-4 text-muted-foreground">
                         {now && rs.playing ? <b className="text-primary">▶ 지금 듣는 중, </b> : null}
                         {cat.icon} {cat.label}
                       </span>
-                      <span className="line-clamp-2 text-[16px] leading-6 font-semibold break-keep">{e.title}</span>
-                      {e.summary && <span className="line-clamp-2 text-[13px] leading-5 text-muted-foreground break-keep">{e.summary}</span>}
-                      <span className="mt-1 flex flex-wrap items-center gap-2 text-[12px] text-muted-foreground">
+                      <span className="line-clamp-2 text-md leading-6 font-semibold break-keep">{e.title}</span>
+                      {e.summary && <span className="line-clamp-2 text-meta leading-5 text-muted-foreground break-keep">{e.summary}</span>}
+                      <span className="mt-1 flex flex-wrap items-center gap-2 text-cap text-muted-foreground">
                         <span className="tabular-nums">{fmtMin(e.durationSec)}</span>
                         <LangTag lang={e.lang} />
                         <HeardTag r={r} />
@@ -311,14 +312,14 @@ function StoredFiles({ files, keep }: { files: Record<string, RadioFile>; keep: 
   if (!list.length) return null
   const bytes = list.reduce((n, f) => n + f.bytes, 0)
   return (
-    <div className="flex items-center gap-3 py-2 text-[13px] leading-5 text-muted-foreground">
+    <div className="flex items-center gap-3 py-2 text-meta leading-5 text-muted-foreground">
       <span className="min-w-0 flex-1 break-keep">
         폰에 받아 둔 음성 {list.length}편, {fmtMB(bytes)}
         <br />
         최근 {KEEP_FILES}편만 남기고, 다 들은 것, 오래 안 들은 것부터 지워요.
       </span>
       <button
-        className={cn('h-9 shrink-0 rounded-full border px-3 text-[13px] font-semibold whitespace-nowrap active:bg-muted', sure ? 'border-danger/60 text-danger' : 'text-muted-foreground')}
+        className={cn('h-9 shrink-0 rounded-full border px-3 text-meta font-semibold whitespace-nowrap active:bg-muted', sure ? 'border-danger/60 text-danger' : 'text-muted-foreground')}
         onClick={() => {
           if (!sure) return setSure(true)
           setSure(false)
@@ -344,7 +345,7 @@ function Chip({ on, onClick, children, small = false, warn = false }: { on: bool
       onClick={onClick}
       className={cn(
         'inline-flex shrink-0 items-center rounded-full border font-semibold whitespace-nowrap',
-        small ? 'h-9 px-2.5 text-[13px]' : 'h-10 px-3.5 text-[14px]',
+        small ? 'h-9 px-2.5 text-meta' : 'h-10 px-3.5 text-note',
         on ? (warn ? 'border-warning/70 bg-warning/15 text-warning' : 'border-primary/60 bg-secondary text-secondary-foreground') : warn ? 'border-border bg-background/60 text-warning/80' : 'border-border bg-background/60 text-muted-foreground',
       )}
     >
@@ -464,17 +465,17 @@ function PlayerView({
       </div>
 
       <div className="action-bar flex flex-col gap-3">
-        {here && rs.error && <p className="text-[14px] leading-5 text-danger">{rs.error}</p>}
+        {here && rs.error && <p className="text-note leading-5 text-danger">{rs.error}</p>}
         {/* 발음 회차: 들은 소리를 귀 훈련으로 바로 연습 (오른쪽 엄지 자리) */}
         {ep.category === 'pron' && onSoundTrain && (
-          <button onClick={onSoundTrain} className="flex items-center gap-1.5 self-end rounded-full bg-card py-2 pr-4 pl-3 text-[14px] font-semibold text-primary shadow-lg ring-1 ring-primary/40 active:bg-muted">
+          <button onClick={onSoundTrain} className="flex items-center gap-1.5 self-end rounded-full bg-card py-2 pr-4 pl-3 text-note font-semibold text-primary shadow-lg ring-1 ring-primary/40 active:bg-muted">
             <Ear className="size-4" /> 이 소리 연습하기
           </button>
         )}
         {/* 폰은 음성을 먼저 받아서 튼다 (받은 파일이어야 자리 이동 · 이어 듣기가 된다, radioPlayer.ts nativeLoad) */}
-        {here && rs.fetch != null && !rs.error && <p className="text-[14px] leading-5 text-muted-foreground">음성을 받는 중이에요 {Math.round(rs.fetch * 100)}%</p>}
+        {here && rs.fetch != null && !rs.error && <p className="text-note leading-5 text-muted-foreground">음성을 받는 중이에요 {Math.round(rs.fetch * 100)}%</p>}
         {view === 'script' && !follow && segs && (
-          <button className="self-start rounded-full border bg-background/80 px-3 py-1.5 text-[13px] font-semibold text-primary" onClick={() => setFollow(true)}>
+          <button className="self-start rounded-full border bg-background/80 px-3 py-1.5 text-meta font-semibold text-primary" onClick={() => setFollow(true)}>
             ↓ 지금 읽는 줄로
           </button>
         )}
@@ -488,7 +489,7 @@ function PlayerView({
                   void radioSpeed(s)
                   setSpeedOpen(false)
                 }}
-                className={cn('h-10 min-w-0 flex-1 rounded-full border px-0 text-[13px] font-semibold whitespace-nowrap tabular-nums', rs.speed === s ? 'border-primary bg-secondary text-secondary-foreground' : 'bg-background text-muted-foreground')}
+                className={cn('h-10 min-w-0 flex-1 rounded-full border px-0 text-meta font-semibold whitespace-nowrap tabular-nums', rs.speed === s ? 'border-primary bg-secondary text-secondary-foreground' : 'bg-background text-muted-foreground')}
               >
                 {speedText(s)}
               </button>
@@ -504,7 +505,7 @@ function PlayerView({
                 role="tab"
                 aria-selected={view === t.v}
                 onClick={() => onView(t.v)}
-                className={cn('h-8 min-w-0 flex-1 rounded-full text-[13px] font-semibold whitespace-nowrap transition-colors', view === t.v ? 'bg-secondary text-secondary-foreground ring-1 ring-primary/50' : 'text-muted-foreground')}
+                className={cn('h-8 min-w-0 flex-1 rounded-full text-meta font-semibold whitespace-nowrap transition-colors', view === t.v ? 'bg-secondary text-secondary-foreground ring-1 ring-primary/50' : 'text-muted-foreground')}
               >
                 {t.label}
               </button>
@@ -535,7 +536,7 @@ function PlayerView({
             aria-label="재생 위치"
             aria-valuetext={`${fmtClock(shown)} / ${fmtClock(dur)}`}
           />
-          <div className="flex items-center gap-2 text-[12px] leading-5 text-muted-foreground tabular-nums">
+          <div className="flex items-center gap-2 text-cap leading-5 text-muted-foreground tabular-nums">
             <span className="shrink-0">{fmtClock(shown)}</span>
             {chIdx >= 0 ? (
               <button className="flex min-w-0 flex-1 items-center justify-center gap-1.5" onClick={() => onView('chapters')} aria-label={`지금 듣는 장: ${chapters[chIdx].title}, 목차 보기`}>
@@ -555,7 +556,7 @@ function PlayerView({
           <button
             onClick={() => setSpeedOpen((v) => !v)}
             aria-expanded={speedOpen}
-            className={cn('flex h-12 shrink-0 flex-col items-center justify-center rounded-full px-2 text-[11px] leading-4 font-semibold active:bg-muted', rs.speed !== 1 ? 'text-primary' : 'text-muted-foreground')}
+            className={cn('flex h-12 shrink-0 flex-col items-center justify-center rounded-full px-2 text-cap leading-4 font-semibold active:bg-muted', rs.speed !== 1 ? 'text-primary' : 'text-muted-foreground')}
             aria-label={`빠르기 ${speedText(rs.speed)}`}
           >
             <Gauge className="size-5" />
@@ -564,11 +565,11 @@ function PlayerView({
           <div className="flex-1" />
           <button className="relative grid size-14 place-items-center rounded-full active:bg-muted disabled:opacity-40" aria-label="15초 뒤로" onClick={() => radioSkip(-15)} disabled={!here}>
             <RotateCcw className="size-8" strokeWidth={1.6} />
-            <span className="absolute text-[10px] font-bold tabular-nums">15</span>
+            <span className="absolute text-cap font-bold tabular-nums">15</span>
           </button>
           <button className="relative grid size-14 place-items-center rounded-full active:bg-muted disabled:opacity-40" aria-label="30초 앞으로" onClick={() => radioSkip(30)} disabled={!here}>
             <RotateCw className="size-8" strokeWidth={1.6} />
-            <span className="absolute text-[10px] font-bold tabular-nums">30</span>
+            <span className="absolute text-cap font-bold tabular-nums">30</span>
           </button>
           <button
             className="grid size-16 shrink-0 place-items-center rounded-full bg-primary text-primary-foreground shadow-[0_8px_24px_-8px_rgb(0_0_0/0.7)] active:scale-95"
@@ -616,22 +617,22 @@ function Cover({
     <>
       <Thumb ep={ep} cat={cat} className="size-[min(72vw,280px)] rounded-[32px] text-7xl" />
       <div className="flex flex-col gap-2">
-        <div className="flex flex-wrap items-center gap-2 text-[13px] text-muted-foreground">
+        <div className="flex flex-wrap items-center gap-2 text-meta text-muted-foreground">
           <LangTag lang={ep.lang} />
           <span className="tabular-nums">{fmtMin(ep.durationSec)}</span>
         </div>
-        <h2 className="text-[22px] leading-8 font-bold break-keep">{ep.title}</h2>
-        {ep.summary && <p className="text-[15px] leading-6 text-foreground/80 break-keep">{ep.summary}</p>}
+        <h2 className="text-title2 leading-8 font-bold break-keep">{ep.title}</h2>
+        {ep.summary && <p className="text-body leading-6 text-foreground/80 break-keep">{ep.summary}</p>}
       </div>
 
       {/* 핵심 요약 (회차 노트) */}
       {keyPoints.length > 0 && (
         <section className="flex flex-col gap-2">
-          <h3 className="text-[13px] font-semibold text-muted-foreground">핵심 요약</h3>
+          <h3 className="text-meta font-semibold text-muted-foreground">핵심 요약</h3>
           <ol className="flex flex-col gap-2.5">
             {keyPoints.map((p, i) => (
-              <li key={i} className="flex gap-2.5 text-[15px] leading-6 break-keep">
-                <span aria-hidden className="mt-0.5 grid size-5 shrink-0 place-items-center rounded-full bg-primary/15 text-[11px] font-bold text-primary tabular-nums">
+              <li key={i} className="flex gap-2.5 text-body leading-6 break-keep">
+                <span aria-hidden className="mt-0.5 grid size-5 shrink-0 place-items-center rounded-full bg-primary/15 text-cap font-bold text-primary tabular-nums">
                   {i + 1}
                 </span>
                 <span className="min-w-0 flex-1">
@@ -645,7 +646,7 @@ function Cover({
 
       {/* 받아 두기 (안드로이드 앱) */}
       {canDownload() ? (
-        <div className="flex items-center gap-3 text-[14px]">
+        <div className="flex items-center gap-3 text-note">
           {file ? (
             <>
               <span className="flex min-w-0 flex-1 flex-wrap items-center gap-x-1.5 text-success">
@@ -653,7 +654,7 @@ function Cover({
                 <span className="whitespace-nowrap">받아 뒀어요,</span>
                 <span className="whitespace-nowrap">인터넷 없이 들어요 ({fmtMB(file.bytes)})</span>
               </span>
-              <button className="h-9 rounded-full px-3 text-[13px] font-semibold text-muted-foreground active:bg-muted" onClick={onRemove}>
+              <button className="h-9 rounded-full px-3 text-meta font-semibold text-muted-foreground active:bg-muted" onClick={onRemove}>
                 지우기
               </button>
             </>
@@ -664,8 +665,8 @@ function Cover({
             </span>
           ) : (
             <>
-              <span className="flex-1 text-[13px] leading-5 text-muted-foreground">{dl === 'err' ? '받지 못했어요. 인터넷을 확인하고 다시 눌러 주세요.' : '지금은 인터넷으로 들어요. 받아 두면 지하철에서도 끊기지 않아요.'}</span>
-              <button className="flex h-10 shrink-0 items-center gap-1.5 rounded-full border px-3 text-[13px] font-semibold active:bg-muted" onClick={onDownload}>
+              <span className="flex-1 text-meta leading-5 text-muted-foreground">{dl === 'err' ? '받지 못했어요. 인터넷을 확인하고 다시 눌러 주세요.' : '지금은 인터넷으로 들어요. 받아 두면 지하철에서도 끊기지 않아요.'}</span>
+              <button className="flex h-10 shrink-0 items-center gap-1.5 rounded-full border px-3 text-meta font-semibold active:bg-muted" onClick={onDownload}>
                 <Download className="size-4" /> 받기{ep.bytes ? ` ${fmtMB(ep.bytes)}` : ''}
               </button>
             </>
@@ -675,18 +676,18 @@ function Cover({
 
       {/* 단어: 인덱스가 있으면 「단어」 탭으로(뜻 + 나오는 시각), 없으면 여기서 뜻만 */}
       {hasIndex ? (
-        <button className="self-start text-[14px] font-semibold text-primary" onClick={onIndex}>
+        <button className="self-start text-note font-semibold text-primary" onClick={onIndex}>
           이 회차 {ep.category === 'pron' && !words.length ? '구절' : '단어'} {indexCount}개, 나오는 자리로 가기 ›
         </button>
       ) : (
         words.length > 0 && (
           <section className="flex flex-col gap-2">
-            <h3 className="text-[13px] font-semibold text-muted-foreground">이번 회차 단어 {words.length}개</h3>
+            <h3 className="text-meta font-semibold text-muted-foreground">이번 회차 단어 {words.length}개</h3>
             <ul className="grid grid-cols-2 gap-x-4 gap-y-2">
               {words.map((w) => (
                 <li key={w} className="flex min-w-0 flex-col">
-                  <span className="font-word truncate text-[16px] font-semibold">{w}</span>
-                  <span className="truncate text-[12px] leading-4 text-muted-foreground">{meanings[w.toLowerCase()] ?? ''}</span>
+                  <span lang="en" className="font-word truncate text-md font-semibold">{w}</span>
+                  <span className="truncate text-cap leading-4 text-muted-foreground">{meanings[w.toLowerCase()] ?? ''}</span>
                 </li>
               ))}
             </ul>
@@ -694,7 +695,7 @@ function Cover({
         )
       )}
 
-      {noScript && <p className="text-[13px] text-muted-foreground">스크립트는 아직 준비 중이에요.</p>}
+      {noScript && <p className="text-meta text-muted-foreground">스크립트는 아직 준비 중이에요.</p>}
     </>
   )
 }
@@ -725,8 +726,8 @@ function EpHeader({ ep, cat, sub }: { ep: Episode; cat: Category; sub: string })
     <div className="flex items-center gap-3">
       <Thumb ep={ep} cat={cat} className="size-12 rounded-[14px] text-xl" />
       <div className="flex min-w-0 flex-col gap-0.5">
-        <p className="truncate text-[15px] leading-6 font-semibold">{ep.title}</p>
-        <p className="text-[12px] leading-4 text-muted-foreground">{sub}</p>
+        <p className="truncate text-body leading-6 font-semibold">{ep.title}</p>
+        <p className="text-cap leading-4 text-muted-foreground">{sub}</p>
       </div>
     </div>
   )
@@ -751,12 +752,12 @@ function ChaptersView({ ep, cat, chapters, t, dur, onJump }: { ep: Episode; cat:
                 aria-label={`${i + 1}장 ${ch.title}, ${fmtClock(ch.start)}부터 듣기`}
                 className={cn('flex w-full items-start gap-3 rounded-[16px] px-3 py-3 text-left transition-colors active:bg-primary/20', now && 'bg-primary/10')}
               >
-                <span aria-hidden className={cn('grid size-7 shrink-0 place-items-center rounded-full text-[13px] font-bold tabular-nums', now ? 'bg-primary text-primary-foreground' : 'bg-muted text-muted-foreground')}>
+                <span aria-hidden className={cn('grid size-7 shrink-0 place-items-center rounded-full text-meta font-bold tabular-nums', now ? 'bg-primary text-primary-foreground' : 'bg-muted text-muted-foreground')}>
                   {i + 1}
                 </span>
                 <span className="flex min-w-0 flex-1 flex-col gap-1">
-                  <span className={cn('text-[16px] leading-6 break-keep', now ? 'font-bold text-foreground' : 'font-semibold text-foreground/85')}>{ch.title}</span>
-                  <span className="flex items-center gap-2 text-[12px] leading-4 text-muted-foreground tabular-nums">
+                  <span className={cn('text-md leading-6 break-keep', now ? 'font-bold text-foreground' : 'font-semibold text-foreground/85')}>{ch.title}</span>
+                  <span className="flex items-center gap-2 text-cap leading-4 text-muted-foreground tabular-nums">
                     <span className={now ? 'font-semibold text-primary' : ''}>▶ {fmtClock(ch.start)},</span>
                     <span>{fmtMin(Math.max(0, end - ch.start))}{now ? ',' : ''}</span>
                     {now && <span className="font-semibold text-primary">지금 듣는 장</span>}
@@ -783,8 +784,8 @@ function IndexView({ ep, cat, index, t, onJump }: { ep: Episode; cat: Category; 
         {index.map((x) => (
           <li key={x.term} className="flex flex-col gap-2">
             <div className="flex min-w-0 items-baseline gap-2">
-              <span className="font-word shrink-0 text-[17px] leading-6 font-semibold">{x.term}</span>
-              <span className="truncate text-[13px] text-muted-foreground">{x.ko ?? meanings[x.term.toLowerCase()] ?? ''}</span>
+              <span lang="en" className="font-word shrink-0 text-lead leading-6 font-semibold">{x.term}</span>
+              <span className="truncate text-meta text-muted-foreground">{x.ko ?? meanings[x.term.toLowerCase()] ?? ''}</span>
             </div>
             <div className="flex flex-wrap gap-1.5">
               {x.times.map((tt) => {
@@ -795,7 +796,7 @@ function IndexView({ ep, cat, index, t, onJump }: { ep: Episode; cat: Category; 
                     key={tt}
                     onClick={() => onJump(tt)}
                     aria-label={`${x.term}, ${fmtClock(tt)}부터 듣기`}
-                    className={cn('inline-flex h-9 items-center gap-1 rounded-full px-3 text-[13px] font-semibold tabular-nums transition-colors active:bg-primary/30', now ? 'bg-primary text-primary-foreground' : 'bg-primary/10 text-primary')}
+                    className={cn('inline-flex h-9 items-center gap-1 rounded-full px-3 text-meta font-semibold tabular-nums transition-colors active:bg-primary/30', now ? 'bg-primary text-primary-foreground' : 'bg-primary/10 text-primary')}
                   >
                     <Play className="size-3 fill-current" /> {fmtClock(tt)}
                   </button>
@@ -860,9 +861,9 @@ function ScriptView({
       {/* 이 회차 단어: 발음 회차는 스크립트에 짝 단어가 한글 표기(라이트·로드)로 남기도 해서 따로 보여 준다 */}
       {words.length > 0 && (
         <div className="-mx-4 flex gap-1.5 overflow-x-auto px-4 [scrollbar-width:none]" role="list" aria-label="이 회차 단어">
-          <span className="shrink-0 self-center pr-1 text-[12px] font-semibold text-muted-foreground">이 회차 단어</span>
+          <span className="shrink-0 self-center pr-1 text-cap font-semibold text-muted-foreground">이 회차 단어</span>
           {words.map((w) => (
-            <span key={w} role="listitem" className="font-word inline-flex h-7 shrink-0 items-center rounded-full bg-primary/10 px-2.5 text-[13px] font-semibold text-primary">
+            <span lang="en" key={w} role="listitem" className="font-word inline-flex h-7 shrink-0 items-center rounded-full bg-primary/10 px-2.5 text-meta font-semibold text-primary">
               {w}
             </span>
           ))}
@@ -871,7 +872,7 @@ function ScriptView({
       {segs === undefined ? (
         <p className="text-muted-foreground">불러오는 중…</p>
       ) : segs === null ? (
-        <p className="text-[15px] text-muted-foreground">이 회차는 스크립트가 아직 없어요.</p>
+        <p className="text-body text-muted-foreground">이 회차는 스크립트가 아직 없어요.</p>
       ) : (
         <ol className="flex flex-col gap-1 pb-8">
           {segs.map((s, i) => (
@@ -882,13 +883,13 @@ function ScriptView({
                 aria-label={`${fmtClock(s.start)}부터 듣기: ${s.text}`}
                 className={cn(
                   'flex w-full gap-2 rounded-[16px] py-2 pr-3 pl-2 text-left break-keep transition-colors duration-300 active:bg-primary/20',
-                  i === idx ? 'bg-primary/10 text-[17px] leading-7 font-semibold text-foreground' : 'text-[15px] leading-6 text-muted-foreground',
+                  i === idx ? 'bg-primary/10 text-lead leading-7 font-semibold text-foreground' : 'text-body leading-6 text-muted-foreground',
                 )}
               >
-                <span aria-hidden className={cn('w-9 shrink-0 pt-px text-right font-sans text-[11px] font-semibold tabular-nums', i === idx ? 'leading-7 text-primary' : 'leading-6 text-muted-foreground/60')}>
+                <span aria-hidden className={cn('w-9 shrink-0 pt-px text-right font-sans text-cap font-semibold tabular-nums', i === idx ? 'leading-7 text-primary' : 'leading-6 text-muted-foreground')}>
                   {fmtClock(s.start)}
                 </span>
-                <span className={cn('min-w-0 flex-1', s.lang === 'en' && 'font-word')}>
+                <span lang="en" className={cn('min-w-0 flex-1', s.lang === 'en' && 'font-word')}>
                   <Highlight text={s.text} pat={pat} />
                 </span>
               </button>
@@ -908,7 +909,7 @@ function Highlight({ text, pat }: { text: string; pat: RegExp | null }) {
   for (let m = pat.exec(text); m; m = pat.exec(text)) {
     if (m.index > last) parts.push(text.slice(last, m.index))
     parts.push(
-      <span key={m.index} className="font-word font-semibold text-primary">
+      <span lang="en" key={m.index} className="font-word font-semibold text-primary">
         {m[0]}
       </span>,
     )
@@ -922,8 +923,7 @@ function Highlight({ text, pat }: { text: string; pat: RegExp | null }) {
 
 function LeaveRadioSheet({ pos, dur, onSave, onRestart, onStay }: { pos: number; dur: number; onSave: () => void; onRestart: () => void; onStay: () => void }) {
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/55 backdrop-blur-[2px]" onClick={onStay}>
-      <div role="dialog" aria-label="나중에 이어 들을까요?" className="sheet-in flex w-full max-w-[440px] flex-col gap-2 rounded-t-[38px] border-t bg-card px-4 pt-5 pb-sheet" onClick={(e) => e.stopPropagation()}>
+    <Sheet label="나중에 이어 들을까요?" onClose={onStay} className="sheet-in flex w-full max-w-[440px] flex-col gap-2 rounded-t-[38px] border-t bg-card px-4 pt-5 pb-sheet">
         <h2 className="text-lg font-bold">여기까지 듣고 나중에 이어 들을까요?</h2>
         <p className="mb-2 text-sm leading-5 text-muted-foreground">
           {fmtClock(pos)}까지 들었어요, {Math.max(1, Math.round((dur - pos) / 60))}분 남았어요.
@@ -939,7 +939,6 @@ function LeaveRadioSheet({ pos, dur, onSave, onRestart, onStay }: { pos: number;
         <Button size="lg" variant="ghost" onClick={onStay}>
           계속 듣기
         </Button>
-      </div>
-    </div>
+    </Sheet>
   )
 }

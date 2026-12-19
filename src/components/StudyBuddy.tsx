@@ -133,7 +133,7 @@ export function StudyBuddy({ pos, show, react }: { pos: BuddyPos; show: BuddySho
       <span
         key={say ?? idle}
         className={cn(
-          'card-in truncate rounded-full border px-3 py-0.5 text-[12px] font-semibold shadow-lg backdrop-blur',
+          'card-in truncate rounded-full border px-3 py-0.5 text-cap font-semibold shadow-lg backdrop-blur',
           top ? (both ? '-ml-5 max-w-[min(11rem,calc(100vw-13rem))]' : '-ml-3 max-w-[min(11rem,calc(100vw-10rem))]') : '-mt-1 max-w-44',
           say ? 'border-primary/40 bg-secondary/95 text-secondary-foreground' : 'bg-card/90 text-muted-foreground',
         )}

@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useRef, useState } from 'react'
-import { Bell, Download, Headphones, Image as ImageIcon, Info, Trophy, CalendarCheck, CalendarDays, ListMusic, ChevronRight, CloudSun, Smile, FastForward, Flag, Gauge, Globe, GraduationCap, Hand, Layers, Lightbulb, Mic, Music, PenLine, Percent, Repeat, RotateCcw, ShieldCheck, Sparkles, SpellCheck, Target, Vibrate, Volume2, VolumeX, type LucideIcon } from 'lucide-react'
+import { Bell, Download, Headphones, Image as ImageIcon, Info, Trophy, CalendarCheck, CalendarDays, ListMusic, ChevronRight, CloudSun, Smile, FastForward, Flag, Gauge, Globe, GraduationCap, Hand, Layers, Lightbulb, Mic, Music, PenLine, Percent, Repeat, RotateCcw, ShieldCheck, Sparkles, SpellCheck, Target, Vibrate, Volume2, VolumeX, type LucideIcon, Timer, Type, Tag } from 'lucide-react'
 import { lines } from '@/components/Lines'
 import { Emoji } from '@/components/Emoji'
 import { Button } from '@/components/ui/button'
@@ -10,6 +10,9 @@ import { radioState } from '@/features/radio/radioPlayer'
 import { setKV } from '@/db/db'
 import { LEVELS, type Level, type Settings } from '@/data/types'
 import { cn } from '@/lib/utils'
+import { SwitchMark } from '@/components/ui/switch'
+import { TEXT_SCALES, applyTextScale } from '@/lib/textScale'
+import { setNavLabels } from '@/lib/navPrefs'
 import { getSettings } from '@/srs/session'
 import { BackupPanel } from './BackupPanel'
 import { ResetPanel } from './ResetPanel'
@@ -47,7 +50,7 @@ import { QUIZ_MODES, quizModeOf } from '@/srs/quizMode'
 const HelpOn = createContext(true)
 
 /** 설정 메뉴 (12/9): 기능이 늘어 여덟 갈래 · 네 묶음으로 다시 나눔 (12/8 판은 여섯 갈래) */
-type Sec = 'goal' | 'daily' | 'quiz' | 'voice' | 'music' | 'home' | 'lab' | 'data'
+type Sec = 'goal' | 'daily' | 'quiz' | 'voice' | 'music' | 'view' | 'home' | 'lab' | 'data'
 const MENU_GROUPS = ['공부', '소리', '꾸미기', '기록'] as const
 const SECTIONS: { key: Sec; title: string; icon: LucideIcon; group: (typeof MENU_GROUPS)[number] }[] = [
   { key: 'goal', title: '목표, 실력', icon: Target, group: '공부' },
@@ -55,6 +58,7 @@ const SECTIONS: { key: Sec; title: string; icon: LucideIcon; group: (typeof MENU
   { key: 'quiz', title: '퀴즈, 카드', icon: PenLine, group: '공부' },
   { key: 'voice', title: '발음', icon: Mic, group: '소리' },
   { key: 'music', title: '음악, 효과음', icon: Music, group: '소리' },
+  { key: 'view', title: '글자, 보기', icon: Type, group: '꾸미기' },
   { key: 'home', title: '홈, 캐릭터', icon: Smile, group: '꾸미기' },
   { key: 'lab', title: '도파민 모드', icon: Sparkles, group: '꾸미기' },
   { key: 'data', title: '기록, 정보', icon: ShieldCheck, group: '기록' },
@@ -64,6 +68,8 @@ const SECTIONS: { key: Sec; title: string; icon: LucideIcon; group: (typeof MENU
 async function persist(next: Settings) {
   await setKV('settings', next)
   setLab(next)
+  applyTextScale(next.textScale)
+  setNavLabels(next.navLabels !== false)
   applyAudioSettings(next)
   // 라디오가 트는 중이면 배경음악은 계속 꺼 둔다 (12/14 R3: 설정을 저장하면 다시 켜져 겹쳤다)
   if (radioState().playing) bgmConfigure({ muted: true })
@@ -126,7 +132,7 @@ export function SettingsScreen({ onExit, onGuide, start }: { onExit: () => void;
         title={meta ? meta.title : '설정'}
         onBack={sec ? () => setSec(null) : leave}
         right={
-          <button className="flex items-center gap-2 pr-3 text-[13px] text-muted-foreground" aria-pressed={s.showHelp !== false} onClick={() => update({ showHelp: s.showHelp === false })}>
+          <button className="flex min-h-12 items-center gap-2 pr-3 text-meta text-muted-foreground" role="switch" aria-checked={s.showHelp !== false} onClick={() => update({ showHelp: s.showHelp === false })}>
             설명 보기 <Switch on={s.showHelp !== false} />
           </button>
         }
@@ -152,7 +158,7 @@ export function SettingsScreen({ onExit, onGuide, start }: { onExit: () => void;
                 <button
                   key={l}
                   onClick={() => toggleLevel(l)}
-                  className={cn('h-10 flex-1 rounded-md border text-sm font-semibold', s.goalLevels.includes(l) ? 'border-primary bg-secondary text-secondary-foreground' : 'text-muted-foreground')}
+                  className={cn('h-11 flex-1 rounded-md border text-sm font-semibold', s.goalLevels.includes(l) ? 'border-primary bg-secondary text-secondary-foreground' : 'text-muted-foreground')}
                 >
                   {l}
                 </button>
@@ -173,7 +179,7 @@ export function SettingsScreen({ onExit, onGuide, start }: { onExit: () => void;
                 <button
                   key={label || 'auto'}
                   onClick={() => update({ myGrade: label || undefined })}
-                  className={cn('h-10 rounded-md border text-sm font-semibold', (s.myGrade ?? '') === label ? 'border-primary bg-secondary text-secondary-foreground' : 'text-muted-foreground')}
+                  className={cn('h-11 rounded-md border text-sm font-semibold', (s.myGrade ?? '') === label ? 'border-primary bg-secondary text-secondary-foreground' : 'text-muted-foreground')}
                 >
                   {label || '자동'}
                 </button>
@@ -198,7 +204,7 @@ export function SettingsScreen({ onExit, onGuide, start }: { onExit: () => void;
                 <button
                   key={m}
                   onClick={() => update({ dailyNewMode: m })}
-                  className={cn('h-10 flex-1 rounded-md border text-sm font-semibold', s.dailyNewMode === m ? 'border-primary bg-secondary text-secondary-foreground' : 'text-muted-foreground')}
+                  className={cn('h-11 flex-1 rounded-md border text-sm font-semibold', s.dailyNewMode === m ? 'border-primary bg-secondary text-secondary-foreground' : 'text-muted-foreground')}
                 >
                   {m === 'auto' ? '자동' : '직접'}
                 </button>
@@ -214,7 +220,7 @@ export function SettingsScreen({ onExit, onGuide, start }: { onExit: () => void;
                 <button
                   key={n}
                   onClick={() => update({ roundSize: n })}
-                  className={cn('h-10 flex-1 rounded-md border text-sm font-semibold', s.roundSize === n ? 'border-primary bg-secondary text-secondary-foreground' : 'text-muted-foreground')}
+                  className={cn('h-11 flex-1 rounded-md border text-sm font-semibold', s.roundSize === n ? 'border-primary bg-secondary text-secondary-foreground' : 'text-muted-foreground')}
                 >
                   {n}개
                 </button>
@@ -292,7 +298,7 @@ export function SettingsScreen({ onExit, onGuide, start }: { onExit: () => void;
               <button
                 key={m}
                 onClick={() => update({ inputStyle: m })}
-                className={cn('h-10 rounded-md border text-sm font-semibold', s.inputStyle === m ? 'border-primary bg-secondary text-secondary-foreground' : 'text-muted-foreground')}
+                className={cn('h-11 rounded-md border text-sm font-semibold', s.inputStyle === m ? 'border-primary bg-secondary text-secondary-foreground' : 'text-muted-foreground')}
               >
                 {{ swipe: '스와이프', buttons: '버튼', both: '버튼 + 스와이프', slider: '슬라이더' }[m]}
               </button>
@@ -319,9 +325,23 @@ export function SettingsScreen({ onExit, onGuide, start }: { onExit: () => void;
               <button
                 key={m}
                 onClick={() => update({ clozeHint: m })}
-                className={cn('h-10 flex-1 rounded-md border text-sm font-semibold', (s.clozeHint ?? 'det') === m ? 'border-primary bg-secondary text-secondary-foreground' : 'text-muted-foreground')}
+                className={cn('h-11 flex-1 rounded-md border text-sm font-semibold', (s.clozeHint ?? 'det') === m ? 'border-primary bg-secondary text-secondary-foreground' : 'text-muted-foreground')}
               >
                 {{ det: 'DET 형식', length: '글자 수', none: '숨김' }[m]}
+              </button>
+            ))}
+          </div>
+        </Field>
+        <Field icon={Timer} label="빈칸 쓰기 시간" hint="DET 처럼 20초 안에 써요. 천천히 하고 싶거나 손이 느리면 40초로 늘리거나 시간 제한을 꺼요. 꺼도 채점은 같아요.">
+          <div className="flex gap-2">
+            {(['normal', 'long', 'off'] as const).map((m) => (
+              <button
+                key={m}
+                onClick={() => update({ spellTime: m })}
+                aria-pressed={(s.spellTime ?? 'normal') === m}
+                className={cn('h-11 flex-1 rounded-md border text-sm font-semibold', (s.spellTime ?? 'normal') === m ? 'border-primary bg-secondary text-secondary-foreground' : 'text-muted-foreground')}
+              >
+                {{ normal: '20초 (DET)', long: '40초', off: '제한 없음' }[m]}
               </button>
             ))}
           </div>
@@ -345,7 +365,7 @@ export function SettingsScreen({ onExit, onGuide, start }: { onExit: () => void;
                   <button
                     key={v}
                     onClick={() => update({ voiceGender: v })}
-                    className={cn('h-10 rounded-md border text-sm font-semibold', (s.voiceGender ?? 'mix') === v ? 'border-primary bg-secondary text-secondary-foreground' : 'text-muted-foreground')}
+                    className={cn('h-11 rounded-md border text-sm font-semibold', (s.voiceGender ?? 'mix') === v ? 'border-primary bg-secondary text-secondary-foreground' : 'text-muted-foreground')}
                   >
                     {label}
                   </button>
@@ -409,7 +429,7 @@ export function SettingsScreen({ onExit, onGuide, start }: { onExit: () => void;
                     void patchWidget({ bgmOn: v !== 'off', bgmAt: at })
                   }}
                   className={cn(
-                    'h-10 rounded-md border text-sm font-semibold',
+                    'h-11 rounded-md border text-sm font-semibold',
                     (s.bgm === 'pick' ? 'pick' : s.bgm === 'off' ? 'off' : 'auto') === v ? 'border-primary bg-secondary text-secondary-foreground' : 'text-muted-foreground',
                   )}
                 >
@@ -418,7 +438,7 @@ export function SettingsScreen({ onExit, onGuide, start }: { onExit: () => void;
               ))}
             </div>
             {(s.bgm ?? 'auto') !== 'off' && (
-              <p className="text-[12px] leading-5 text-muted-foreground">
+              <p className="text-cap leading-5 text-muted-foreground">
                 {lines(
                   s.bgm === 'pick'
                     ? '「곡 고르기」에서 체크한 곡만 시간과 상관없이 섞어서 틀어요.'
@@ -493,8 +513,55 @@ export function SettingsScreen({ onExit, onGuide, start }: { onExit: () => void;
           {packSupported() && (
             <Toggle icon={Headphones} label="이어폰 없으면 소리 끄기" hint="공부를 시작할 때 이어폰(블루투스 포함)이 없으면 소리를 끄고 시작해요. 공부 중에 이어폰이 빠지면 끄고, 다시 연결하면 켜요. 소리가 꺼진 동안 듣기 카드는 다음 공부로 미뤄요." on={s.soundByHeadset !== false} onChange={(v) => update({ soundByHeadset: v })} />
           )}
-          <Toggle icon={VolumeX} label="소리 끄고 시작하기" hint="효과음과 자동 발음을 끈 채로 시작해요. 학습 화면 위 스피커 단추로 언제든 켜고 끌 수 있어요." on={!!s.muted} onChange={(v) => update({ muted: v })} />
+          <Toggle icon={VolumeX} label="소리 끄고 시작하기" hint="효과음과 자동 발음을 끈 채로 시작해요. 학습 화면 위 스피커 단추로 언제든 켜고 끌 수 있어요. 화면 읽기(TalkBack)를 쓰면 켜 두세요. 발음 소리와 읽는 소리가 겹치지 않아요." on={!!s.muted} onChange={(v) => update({ muted: v })} />
         </Group>
+        </>)}
+        {sec === 'view' && (<>
+        <Field icon={Type} label="글자 크기" hint="이 앱의 글자만 키워요. 단추와 여백도 같이 커져요. 폰 설정의 글자 크기와는 따로예요.">
+          <div className="grid grid-cols-4 gap-2">
+            {TEXT_SCALES.map((v) => (
+              <button
+                key={v}
+                aria-pressed={(s.textScale ?? 100) === v}
+                onClick={() => {
+                  applyTextScale(v)
+                  update({ textScale: v })
+                }}
+                className={cn('h-12 rounded-md border font-semibold', (s.textScale ?? 100) === v ? 'border-primary bg-secondary text-secondary-foreground' : 'text-muted-foreground')}
+              >
+                {{ 100: '보통', 115: '크게', 130: '더 크게', 150: '아주 크게' }[v]}
+              </button>
+            ))}
+          </div>
+          <p className="rounded-md bg-muted px-4 py-3 text-body leading-7">
+            미리 보기: 오늘 새 단어 <b>20</b>개, 복습 <b>35</b>장 <span lang="en" className="font-word">abandon</span>
+          </p>
+        </Field>
+        <Toggle
+          icon={Tag}
+          label="아래 메뉴 이름표"
+          hint="떠 있는 아래 메뉴의 그림 밑에 「오늘, 연습, 학습, 듣기, 기록」 글자를 보여 줘요. 끄면 그림만 보이고 메뉴가 조금 낮아져요. 화면 읽기는 꺼도 이름을 읽어요."
+          on={s.navLabels !== false}
+          onChange={(v) => {
+            setNavLabels(v)
+            update({ navLabels: v })
+          }}
+        />
+        <Field icon={Timer} label="빈칸 쓰기 시간" hint="퀴즈, 카드에서도 바꿀 수 있어요. 천천히 하고 싶거나 손이 느리면 늘리거나 꺼요.">
+          <div className="flex gap-2">
+            {(['normal', 'long', 'off'] as const).map((m) => (
+              <button
+                key={m}
+                onClick={() => update({ spellTime: m })}
+                aria-pressed={(s.spellTime ?? 'normal') === m}
+                className={cn('h-11 flex-1 rounded-md border text-sm font-semibold', (s.spellTime ?? 'normal') === m ? 'border-primary bg-secondary text-secondary-foreground' : 'text-muted-foreground')}
+              >
+                {{ normal: '20초 (DET)', long: '40초', off: '제한 없음' }[m]}
+              </button>
+            ))}
+          </div>
+        </Field>
+        <p className="text-meta leading-5 text-muted-foreground">움직임은 폰 접근성 설정의 「애니메이션 제거」를 따라요. 켜면 색종이, 캐릭터 움직임, 글자가 한 자씩 나오는 효과가 줄어요.</p>
         </>)}
         {sec === 'home' && (<>
         <Group title="홈 화면">
@@ -517,7 +584,7 @@ export function SettingsScreen({ onExit, onGuide, start }: { onExit: () => void;
                 <button
                   key={v}
                   onClick={() => update({ weatherMode: v })}
-                  className={cn('h-10 rounded-md border px-1 text-[13px] font-semibold', (s.weatherMode ?? 'live') === v ? 'border-primary bg-secondary text-secondary-foreground' : 'text-muted-foreground')}
+                  className={cn('h-11 rounded-md border px-1 text-meta font-semibold', (s.weatherMode ?? 'live') === v ? 'border-primary bg-secondary text-secondary-foreground' : 'text-muted-foreground')}
                 >
                   {label}
                 </button>
@@ -535,7 +602,7 @@ export function SettingsScreen({ onExit, onGuide, start }: { onExit: () => void;
                   <button
                     key={v}
                     onClick={() => update({ weatherPick: v })}
-                    className={cn('h-10 flex-1 rounded-md border text-sm font-semibold', (s.weatherPick ?? 'snow') === v ? 'border-primary bg-secondary text-secondary-foreground' : 'text-muted-foreground')}
+                    className={cn('h-11 flex-1 rounded-md border text-sm font-semibold', (s.weatherPick ?? 'snow') === v ? 'border-primary bg-secondary text-secondary-foreground' : 'text-muted-foreground')}
                   >
                     {label}
                   </button>
@@ -572,7 +639,7 @@ export function SettingsScreen({ onExit, onGuide, start }: { onExit: () => void;
                       update({ imageStyle: v })
                       setImageStyle(v)
                     }}
-                    className={cn('h-10 rounded-md border text-[13px] font-semibold', (s.imageStyle ?? 'base') === v ? 'border-primary bg-secondary text-secondary-foreground' : 'text-muted-foreground')}
+                    className={cn('h-11 rounded-md border text-meta font-semibold', (s.imageStyle ?? 'base') === v ? 'border-primary bg-secondary text-secondary-foreground' : 'text-muted-foreground')}
                   >
                     {label}
                   </button>
@@ -593,7 +660,7 @@ export function SettingsScreen({ onExit, onGuide, start }: { onExit: () => void;
                 <button
                   key={v}
                   onClick={() => update({ buddyPos: v })}
-                  className={cn('h-10 rounded-md border text-[13px] font-semibold', (s.buddyPos ?? 'top') === v ? 'border-primary bg-secondary text-secondary-foreground' : 'text-muted-foreground')}
+                  className={cn('h-11 rounded-md border text-meta font-semibold', (s.buddyPos ?? 'top') === v ? 'border-primary bg-secondary text-secondary-foreground' : 'text-muted-foreground')}
                 >
                   {label}
                 </button>
@@ -610,7 +677,7 @@ export function SettingsScreen({ onExit, onGuide, start }: { onExit: () => void;
                   <button
                     key={v}
                     onClick={() => update({ buddyShow: v })}
-                    className={cn('h-10 flex-1 rounded-md border text-sm font-semibold', (s.buddyShow ?? 'always') === v ? 'border-primary bg-secondary text-secondary-foreground' : 'text-muted-foreground')}
+                    className={cn('h-11 flex-1 rounded-md border text-sm font-semibold', (s.buddyShow ?? 'always') === v ? 'border-primary bg-secondary text-secondary-foreground' : 'text-muted-foreground')}
                   >
                     {label}
                   </button>
@@ -636,7 +703,7 @@ export function SettingsScreen({ onExit, onGuide, start }: { onExit: () => void;
                       aria-pressed={on}
                     >
                       <img src={`${import.meta.env.BASE_URL}icons/${ic.id}.webp`} alt="" className="size-14 rounded-[14px]" />
-                      <span className={cn('text-[11px] leading-tight', on ? 'font-semibold text-secondary-foreground' : 'text-muted-foreground')}>{ic.label}</span>
+                      <span className={cn('text-cap leading-tight', on ? 'font-semibold text-secondary-foreground' : 'text-muted-foreground')}>{ic.label}</span>
                     </button>
                   )
                 })}
@@ -659,8 +726,8 @@ export function SettingsScreen({ onExit, onGuide, start }: { onExit: () => void;
             <button onClick={onGuide} className="flex items-center gap-3 rounded-lg border bg-card px-4 py-3 text-left active:scale-[0.99]">
               <Emoji name="brain" className="size-9" />
               <span className="flex flex-1 flex-col">
-                <span className="text-[15px] font-semibold">학습 알고리즘 알아보기</span>
-                <span className="text-[13px] text-muted-foreground">언제 어떤 카드가 나오는지 쉽게 풀었어요</span>
+                <span className="text-body font-semibold">학습 알고리즘 알아보기</span>
+                <span className="text-meta text-muted-foreground">언제 어떤 카드가 나오는지 쉽게 풀었어요</span>
               </span>
               <ChevronRight className="size-5 text-muted-foreground" />
             </button>
@@ -695,6 +762,7 @@ function SettingsMenu({ s, onOpen }: { s: Settings; onOpen: (x: Sec) => void }) 
     quiz: `${INPUT[s.inputStyle]}, 문제 ${QUIZ_MODES.find((m) => m.key === quizModeOf(s))?.label}, 빈칸 힌트 ${HINT[s.clozeHint ?? 'det']}${s.pictureQuiz ? ', 그림으로 묻기' : ''}`,
     voice: `${s.naturalVoice === false ? '폰 음성' : `AI ${VOICE[s.voiceGender ?? 'mix']} 목소리`}, ${s.speechRate.toFixed(1)}배`,
     music: `배경음악 ${(s.bgm ?? 'auto') === 'off' ? '끔' : s.bgm === 'pick' ? '고른 곡' : '시간대 자동'}${mine ? `, 내 음악 ${mine}곡` : ''}${s.bgmSteady ? ', 크기 고정' : ''}, 진동 ${s.haptics !== false ? '켬' : '끔'}`,
+    view: `글자 ${s.textScale ?? 100}%${s.navLabels === false ? ', 메뉴 이름 끔' : ''}, 빈칸 쓰기 ${{ normal: '20초', long: '40초', off: '제한 없음' }[s.spellTime ?? 'normal']}`,
     home: [...party.map((p) => `${CHARACTER_NAME[p.kind]} ${p.n}`), WEATHER[s.weatherMode ?? 'live']].join(', '),
     lab: (() => {
       const on = LAB_ITEMS.filter((x) => s.lab?.[x.key])
@@ -706,14 +774,14 @@ function SettingsMenu({ s, onOpen }: { s: Settings; onOpen: (x: Sec) => void }) 
     <div className="flex flex-col gap-4">
       {MENU_GROUPS.map((g) => (
         <section key={g} className="flex flex-col gap-2">
-          <h3 className="px-1 text-[12px] font-semibold text-muted-foreground">{g}</h3>
+          <h3 className="px-1 text-cap font-semibold text-muted-foreground">{g}</h3>
           <div className="overflow-hidden rounded-lg border bg-card">
             {SECTIONS.filter((x) => x.group === g).map(({ key, title, icon: Icon }, i) => (
               <button key={key} onClick={() => onOpen(key)} className={cn('flex w-full items-center gap-3 px-4 py-3 text-left active:bg-muted', i > 0 && 'border-t')}>
                 <Icon className="size-6 shrink-0 text-primary" aria-hidden />
                 <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-                  <span className="text-[15px] font-semibold">{title}</span>
-                  <span className="truncate text-[13px] text-muted-foreground">{line[key]}</span>
+                  <span className="text-body font-semibold">{title}</span>
+                  <span className="truncate text-meta text-muted-foreground">{line[key]}</span>
                 </span>
                 <ChevronRight className="size-5 shrink-0 text-muted-foreground" />
               </button>
@@ -721,7 +789,7 @@ function SettingsMenu({ s, onOpen }: { s: Settings; onOpen: (x: Sec) => void }) 
           </div>
         </section>
       ))}
-      <p className="px-1 text-[12px] text-muted-foreground">바꾸면 바로 저장돼요.</p>
+      <p className="px-1 text-cap text-muted-foreground">바꾸면 바로 저장돼요.</p>
     </div>
   )
 }
@@ -730,7 +798,7 @@ function SettingsMenu({ s, onOpen }: { s: Settings; onOpen: (x: Sec) => void }) 
 function Group({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <section className="flex flex-col gap-6 border-t pt-6 first:border-t-0 first:pt-0">
-      <h3 className="-mb-3 text-[12px] font-semibold text-muted-foreground">{title}</h3>
+      <h3 className="-mb-3 text-cap font-semibold text-muted-foreground">{title}</h3>
       {children}
     </section>
   )
@@ -759,8 +827,8 @@ function LooksField({ s, update }: { s: Settings; update: (p: Partial<Settings>)
     const id = window.setTimeout(() => void refreshLooks().then((l) => setWhy(l.outfit ? `${CLAWD_OUTFIT_NAME[l.outfit]}${l.why ? ` (${l.why})` : ''}` : '없음')), 600)
     return () => window.clearTimeout(id)
   }, [s.clawdOutfit, s.streakGoal, s.clawdSkin, s.charDepth, s.plantPot, s.plantFlower, s.plantSeason, s.plantKind, s.plantShape, s.plantGlaze, s.plantDeco])
-  const chip = (on: boolean) => cn('h-9 rounded-md border px-1 text-[12px] font-semibold', on ? 'border-primary bg-secondary text-secondary-foreground' : 'text-muted-foreground')
-  const label = 'text-[12px] font-semibold text-muted-foreground'
+  const chip = (on: boolean) => cn('h-9 rounded-md border px-1 text-cap font-semibold', on ? 'border-primary bg-secondary text-secondary-foreground' : 'text-muted-foreground')
+  const label = 'text-cap font-semibold text-muted-foreground'
   return (
     <div className="flex flex-col gap-3">
       <KiwiStage party={['plant', 'clawd']} height={96} className="rounded-md bg-muted/40" />
@@ -774,7 +842,7 @@ function LooksField({ s, update }: { s: Settings; update: (p: Partial<Settings>)
           ))}
         </div>
         {outfit === 'auto' && (
-          <span className="text-[12px] leading-5 text-muted-foreground">
+          <span className="text-cap leading-5 text-muted-foreground">
             {lines(`연속 학습 ${goal}일 달성 → 왕관\n오늘 목표 채움 → 학사모\n그 밖엔 계절: 12월 산타 모자, 1~2월 비니, 3~4월 새싹, 5월 꽃 화관, 6~8월 밀짚모자, 10월 마법사 모자, 11월 목도리\n지금: ${why || '…'}`)}
           </span>
         )}
@@ -880,15 +948,15 @@ function PartyField({ s, update }: { s: Settings; update: (p: Partial<Settings>)
             <div key={kind} className={cn('flex flex-col gap-1.5 rounded-lg border p-2', n ? 'border-primary/60 bg-secondary/40' : '')}>
               <span className="flex items-center gap-2">
                 <CharThumb kind={kind} />
-                <span className="text-[14px] font-semibold">{CHARACTER_NAME[kind]}</span>
-                {items[0]?.kind === kind && <span className="ml-auto rounded-full bg-primary/15 px-1.5 py-0.5 text-[11px] font-semibold text-primary">대표</span>}
+                <span className="text-note font-semibold">{CHARACTER_NAME[kind]}</span>
+                {items[0]?.kind === kind && <span className="ml-auto rounded-full bg-primary/15 px-1.5 py-0.5 text-cap font-semibold text-primary">대표</span>}
               </span>
               <span className="flex items-center justify-between">
-              <button className="size-9 rounded-md border text-base font-bold disabled:opacity-30" aria-label={`${CHARACTER_NAME[kind]} 빼기`} disabled={n === 0 || total <= 1} onClick={() => set(kind, n - 1)}>
+              <button className="size-11 rounded-md border text-base font-bold disabled:opacity-30" aria-label={`${CHARACTER_NAME[kind]} 빼기`} disabled={n === 0 || total <= 1} onClick={() => set(kind, n - 1)}>
                 −
               </button>
-              <span className="text-center text-[15px] font-semibold tabular-nums">{n}마리</span>
-              <button className="size-9 rounded-md border text-base font-bold disabled:opacity-30" aria-label={`${CHARACTER_NAME[kind]} 더하기`} disabled={n >= max || total >= PARTY_MAX} onClick={() => set(kind, n + 1)}>
+              <span className="text-center text-body font-semibold tabular-nums">{n}마리</span>
+              <button className="size-11 rounded-md border text-base font-bold disabled:opacity-30" aria-label={`${CHARACTER_NAME[kind]} 더하기`} disabled={n >= max || total >= PARTY_MAX} onClick={() => set(kind, n + 1)}>
                 +
               </button>
               </span>
@@ -897,7 +965,7 @@ function PartyField({ s, update }: { s: Settings; update: (p: Partial<Settings>)
         })}
       </div>
       <KiwiStage party={partyList({ party: items })} height={84} className="rounded-md bg-muted/40" />
-      <span className="text-[12px] text-muted-foreground">
+      <span className="text-cap text-muted-foreground">
         {lines(`모두 ${total}마리 (최대 ${PARTY_MAX}), 맨 처음 넣은 친구가 대표예요: 학습 중 친구로 나와요. 화분이는 한 그루만 키워요.`)}
       </span>
     </>
@@ -946,7 +1014,7 @@ function Choices<T extends string>({ value, onChange, options }: { value: T; onC
   return (
     <div className="flex gap-2">
       {options.map(([v, label]) => (
-        <button key={v} onClick={() => onChange(v)} className={cn('h-10 flex-1 rounded-md border text-sm font-semibold', value === v ? 'border-primary bg-secondary text-secondary-foreground' : 'text-muted-foreground')}>
+        <button key={v} onClick={() => onChange(v)} className={cn('h-11 flex-1 rounded-md border text-sm font-semibold', value === v ? 'border-primary bg-secondary text-secondary-foreground' : 'text-muted-foreground')}>
           {label}
         </button>
       ))}
@@ -954,13 +1022,8 @@ function Choices<T extends string>({ value, onChange, options }: { value: T; onC
   )
 }
 
-function Switch({ on }: { on: boolean }) {
-  return (
-    <span className={cn('relative inline-block h-6 w-10 shrink-0 rounded-full transition-colors', on ? 'bg-primary' : 'bg-muted')}>
-      <span className={cn('absolute top-0.5 size-5 rounded-full bg-background transition-all', on ? 'left-[18px]' : 'left-0.5')} />
-    </span>
-  )
-}
+/** 켜짐/꺼짐 모양은 공용 SwitchMark (12/19 접근성 S3) */
+const Switch = SwitchMark
 
 /** 발음 음성 묶음 받기 (안드로이드): 받은 상태·크기, 받기·다시 받기, 진행 막대 (native/audioPack.ts) */
 function AudioPackField() {
@@ -993,7 +1056,7 @@ function AudioPackField() {
     }
   }
   return (
-    <div className="flex flex-col gap-2 text-[13px]">
+    <div className="flex flex-col gap-2 text-meta">
       <span className="text-muted-foreground">
         {have.length === 0
           ? '아직 안 받았어요, 지금은 인터넷으로 들려줘요'
@@ -1044,7 +1107,7 @@ function AudioPackField() {
         </div>
       )}
       {err && <span className="text-danger">{err}</span>}
-      <span className="text-[12px] text-muted-foreground">와이파이에서 받기를 권해요. 받는 동안 앱을 닫지 마세요.</span>
+      <span className="text-cap text-muted-foreground">와이파이에서 받기를 권해요. 받는 동안 앱을 닫지 마세요.</span>
     </div>
   )
 }
@@ -1054,9 +1117,9 @@ function VersionField() {
   const [chk, setChk] = useState<'idle' | 'busy' | 'latest' | UpdateInfo>('idle')
   const latest = CHANGELOG[0]
   return (
-    <div className="flex flex-col gap-2 text-[13px]">
+    <div className="flex flex-col gap-2 text-meta">
       <span>
-        <b className="text-[15px]">{BUILD ? `v0.1.${BUILD}` : '웹판 (GitHub Pages)'}</b>
+        <b className="text-body">{BUILD ? `v0.1.${BUILD}` : '웹판 (GitHub Pages)'}</b>
         {latest && <span className="text-muted-foreground">, 마지막 소식 {latest.date} 「{latest.title}」</span>}
       </span>
       {Capacitor.isNativePlatform() && BUILD > 0 && (
@@ -1090,7 +1153,7 @@ function BgmNow() {
   useEffect(() => onBgmChange(() => setTick((n) => n + 1)), [])
   const now = bgmNow()
   return (
-    <div className="flex items-center justify-between gap-2 text-[13px] text-muted-foreground">
+    <div className="flex items-center justify-between gap-2 text-meta text-muted-foreground">
       <span className="truncate">{now ? `🎵 ${now}` : '화면을 한 번 누르면 시작해요'}</span>
       <button className="shrink-0 rounded-full border px-3 py-1 font-semibold active:bg-muted" onClick={() => bgmNext()}>
         다음 곡
@@ -1152,15 +1215,15 @@ function BgmPicker({
     return (
       <div key={id} className={cn('flex items-center gap-3 rounded-md border px-3 py-2', !on && 'opacity-50')}>
         <button
-          className={cn('flex size-8 shrink-0 items-center justify-center rounded-full border text-[12px] active:bg-muted', cur === id && 'border-primary text-primary')}
+          className={cn('flex size-8 shrink-0 items-center justify-center rounded-full border text-cap active:bg-muted', cur === id && 'border-primary text-primary')}
           aria-label={`${title} 미리 듣기`}
           onClick={() => bgmPlay(id)}
         >
           {cur === id ? '♪' : '▶'}
         </button>
         <span className="flex min-w-0 flex-1 flex-col leading-tight">
-          <span className="truncate text-[13px] font-semibold">{title}</span>
-          <span className="truncate text-[12px] text-muted-foreground">{sub}</span>
+          <span className="truncate text-meta font-semibold">{title}</span>
+          <span className="truncate text-cap text-muted-foreground">{sub}</span>
         </span>
         {extra}
         <input
@@ -1177,7 +1240,7 @@ function BgmPicker({
   }
   const group = (mood: 'day' | 'night') => (
     <div className="flex flex-col gap-2">
-      <span className="text-[12px] font-semibold text-muted-foreground">{mood === 'day' ? '낮 곡 (6~21시)' : '밤 곡'}</span>
+      <span className="text-cap font-semibold text-muted-foreground">{mood === 'day' ? '낮 곡 (6~21시)' : '밤 곡'}</span>
       {BGM_TRACKS.filter((t) => t.mood === mood).map((t) => {
         const [place, inst] = t.title.split(', ')
         return row(t.id, place, inst)
@@ -1213,20 +1276,20 @@ function BgmPicker({
       {/* 12/9: 내 음악 넣기는 목록을 안 열어도 바로 보이게 (목록 안에 있어 못 찾았다) */}
       <input ref={fileRef} type="file" accept="audio/*,.zip,application/zip" multiple className="hidden" onChange={(e) => void add(e.target.files)} />
       <div className="grid grid-cols-2 gap-2">
-        <button className="h-10 rounded-md border text-[13px] font-semibold active:bg-muted disabled:opacity-50" disabled={!!busy} onClick={() => fileRef.current?.click()}>
+        <button className="h-11 rounded-md border text-meta font-semibold active:bg-muted disabled:opacity-50" disabled={!!busy} onClick={() => fileRef.current?.click()}>
           {busy ?? '+ 음악 파일 넣기'}
         </button>
         <button
-          className={cn('h-10 rounded-md border text-[13px] font-semibold active:bg-muted disabled:opacity-40', onlyMine && 'border-primary text-primary')}
+          className={cn('h-11 rounded-md border text-meta font-semibold active:bg-muted disabled:opacity-40', onlyMine && 'border-primary text-primary')}
           disabled={!mine.length}
           onClick={() => onChange(onlyMine ? skip.filter((x) => !builtinIds.includes(x)) : [...new Set([...skip.filter((x) => !mine.some((m) => m.id === x)), ...builtinIds])])}
         >
           {onlyMine ? '기본 곡 다시 켜기' : '내 음악만 틀기'}
         </button>
       </div>
-      {note && <span className="text-[12px] text-muted-foreground">{note}</span>}
-      {!mine.length && <span className="text-[12px] leading-5 text-muted-foreground">{lines('폰에 있는 mp3, m4a, ogg 파일이나 그 파일을 묶은 압축 파일(zip)을 골라 넣어요. 여러 개를 한 번에 골라도 되고, zip은 풀지 않고 그대로 넣으면 돼요. 소리 크기는 기본 곡에 맞춰 줄여요. 40MB가 넘는 긴 곡은 PC에서 곡마다 잘라서 넣어요.')}</span>}
-      <button className="flex h-10 items-center justify-between rounded-md border px-3 text-[13px] font-semibold active:bg-muted" onClick={() => setOpen((o) => !o)} aria-expanded={open}>
+      {note && <span className="text-cap text-muted-foreground">{note}</span>}
+      {!mine.length && <span className="text-cap leading-5 text-muted-foreground">{lines('폰에 있는 mp3, m4a, ogg 파일이나 그 파일을 묶은 압축 파일(zip)을 골라 넣어요. 여러 개를 한 번에 골라도 되고, zip은 풀지 않고 그대로 넣으면 돼요. 소리 크기는 기본 곡에 맞춰 줄여요. 40MB가 넘는 긴 곡은 PC에서 곡마다 잘라서 넣어요.')}</span>}
+      <button className="flex h-11 items-center justify-between rounded-md border px-3 text-meta font-semibold active:bg-muted" onClick={() => setOpen((o) => !o)} aria-expanded={open}>
         <span>{open ? '곡 목록 접기' : '곡 목록 열기'}</span>
         <span className="text-muted-foreground">
           {onCount} / {total}곡 켬 {open ? '▴' : '▾'}
@@ -1234,12 +1297,12 @@ function BgmPicker({
       </button>
       {open && (
         <div className="flex flex-col gap-5">
-          <p className="text-[12px] leading-5 text-muted-foreground">
+          <p className="text-cap leading-5 text-muted-foreground">
             {lines(`${pickMode ? '▶로 미리 듣고, 틀 곡에 체크해요. 낮 곡, 밤 곡 구분 없이 체크한 곡만 나와요.' : '▶로 미리 듣고, 마음에 안 드는 곡은 체크를 풀어요.'} 듣기 모드 배경음악도 같이 바뀌어요.`)}
           </p>
           {mine.length > 0 && (
             <div className="flex flex-col gap-2">
-              <span className="text-[12px] font-semibold text-muted-foreground">내 음악 (이 폰에만 저장)</span>
+              <span className="text-cap font-semibold text-muted-foreground">내 음악 (이 폰에만 저장)</span>
               <MyMusicList mine={mine} skip={skip} onChange={onChange} row={row} anyMood={pickMode} />
             </div>
           )}
@@ -1287,7 +1350,7 @@ function ScoreInputs({ scores, goal, onChange }: { scores: TestScores; goal: Lev
 function Toggle({ icon: Icon, label, hint, on, onChange }: { icon?: LucideIcon; label: string; hint?: string; on: boolean; onChange: (v: boolean) => void }) {
   const help = useContext(HelpOn)
   return (
-    <button className="flex items-start justify-between gap-4 text-left" aria-pressed={on} onClick={() => onChange(!on)}>
+    <button className="flex min-h-12 items-start justify-between gap-4 text-left" role="switch" aria-checked={on} onClick={() => onChange(!on)}>
       <span className="flex flex-col gap-1">
         <span className="flex items-center gap-2 text-sm font-semibold">
           {Icon && <Icon className="size-4 text-primary" aria-hidden />}
@@ -1331,7 +1394,7 @@ function VoicePicker({ value, rate, onChange }: { value?: string; rate: number; 
           onChange(v)
           speaker.setVoice(v)
         }}
-        className="h-12 min-w-0 flex-1 rounded-md border bg-card px-4 text-[15px]"
+        className="h-12 min-w-0 flex-1 rounded-md border bg-card px-4 text-body"
         aria-label="발음 음성"
       >
         <option value="">자동{best ? ` (${best.name})` : ''}</option>

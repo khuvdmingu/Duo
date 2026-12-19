@@ -1,4 +1,7 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useLayoutEffect, useState } from 'react'
+import { NavBar, type Tab } from '@/components/NavBar'
+import { HearHub, PracticeHub, RecordsHub } from '@/features/hub/Tabs'
+import { scrollTop } from '@/lib/scrollMemory'
 import { SceneArt } from '@/components/SceneArt'
 import { ensureOxford, ensureSeed } from '@/data/load'
 import { autoBackupIfDue, requestPersistentStorage } from '@/backup/backup'
@@ -26,6 +29,7 @@ import { SoundScreen } from '@/features/sound/SoundScreen'
 import type { SoundStart } from '@/features/sound/data'
 import { getSettings } from '@/srs/session'
 import { applyAudioSettings } from '@/lib/audioSettings'
+import { applyTextScale } from '@/lib/textScale'
 import { bgmInit, setBgmResumeGate } from '@/lib/bgm'
 import { loadMyMusic } from '@/lib/myMusic'
 import { syncFromWidget } from '@/features/listen/listenPlan'
@@ -40,6 +44,10 @@ import { takeWidgetScreen } from '@/native/widget'
 export default function App() {
   const [ready, setReady] = useState(false)
   const [screen, setScreen] = useState<Screen>('home')
+  // 떠 있는 아래 메뉴 (12/19): 지금 탭. 다른 화면에서 「뒤로」 하면 이 탭 첫 화면으로 돌아온다
+  const [tab, setTab] = useState<Tab>('home')
+  // 가운데 「학습」 단추: 오늘 탭의 시작 창을 연다 (다른 탭에서 눌러도)
+  const [startReq, setStartReq] = useState(0)
   // 홈으로 돌아올 때마다 새로 계산하도록 key 를 바꾼다
   const [homeKey, setHomeKey] = useState(0)
   // 시작 창에서 고른 새 단어 수
@@ -70,9 +78,15 @@ export default function App() {
           setScreen('study')
         } else if (s === 'listen-auto') {
           setListenAuto(true)
+          setTab('hear')
           setScreen('listen')
-        } else if (s === 'reading' || s === 'listen') setScreen(s)
-        else if (s === 'radio') setScreen('radio')
+        } else if (s === 'reading' || s === 'listen') {
+          setTab(s === 'listen' ? 'hear' : 'practice')
+          setScreen(s)
+        } else if (s === 'radio') {
+          setTab('hear')
+          setScreen('radio')
+        }
         else if (s.startsWith('radio:') || s.startsWith('radio-open:')) {
           // 라디오 위젯·알림: 그 회차 플레이어로 (radio: 는 바로 틀기, radio-open: 은 그 자리만 보여 주기)
           const open = s.startsWith('radio-open:')
@@ -93,18 +107,34 @@ export default function App() {
     void ensureSeed().then(ensureOxford).catch((e) => console.warn('단어 자료 넣기 실패', e)).then(() => runDataMigrations().catch((e) => console.warn('기록 옮기기 실패', e))).then(() => {
       setReady(true)
       // 발음 음성·소리 끄기 설정을 처음에 적용
-      void getSettings().then(applyAudioSettings)
+      void getSettings().then((s) => {
+        applyAudioSettings(s)
+        applyTextScale(s.textScale)
+      })
       void requestPersistentStorage()
       void autoBackupIfDue()
     })
   }, [])
 
+  // 「뒤로」: 들어온 탭의 첫 화면으로 (오늘 탭이면 홈을 새로 계산)
   const home = () => {
     setRankFrom(null)
     setSettingsStart(undefined)
-    setHomeKey((k) => k + 1)
-    setScreen('home')
+    if (tab === 'home') setHomeKey((k) => k + 1)
+    setScreen(tab)
   }
+  const goTab = (t: Tab) => {
+    setRankFrom(null)
+    setSettingsStart(undefined)
+    if (t === 'home' && screen !== 'home') setHomeKey((k) => k + 1)
+    setTab(t)
+    setScreen(t)
+  }
+  const isTab = screen === 'home' || screen === 'practice' || screen === 'hear' || screen === 'records'
+  // 탭 첫 화면이 아닌 화면은 늘 맨 위부터 (12/19 S4). 탭 첫 화면은 useScrollMemory 가 제자리로
+  useLayoutEffect(() => {
+    if (!isTab) scrollTop()
+  }, [screen]) // eslint-disable-line react-hooks/exhaustive-deps
 
   if (!ready)
     return (
@@ -114,7 +144,22 @@ export default function App() {
       </div>
     )
 
-  switch (screen) {
+  const content = (() => { switch (screen) {
+    case 'practice':
+      return (
+        <PracticeHub
+          go={setScreen}
+          onQuick={() => {
+            setQuick(10)
+            setScreen('study')
+          }}
+          onHome={() => goTab('home')}
+        />
+      )
+    case 'hear':
+      return <HearHub go={setScreen} onHome={() => goTab('home')} />
+    case 'records':
+      return <RecordsHub go={setScreen} onHome={() => goTab('home')} />
     case 'study':
       return <Study onExit={home} onDecisions={() => setScreen('decisions')} onMistakes={() => setScreen('mistakes-today')} newCount={newCount} quick={quick} />
     case 'placement':
@@ -226,11 +271,26 @@ export default function App() {
             setQuick(undefined)
             setScreen('study')
           }}
-          onQuick={() => {
-            setQuick(10)
-            setScreen('study')
-          }}
+          startReq={startReq}
+          onStartHandled={() => setStartReq(0)}
         />
       )
-  }
+  } })()
+
+  return (
+    <>
+      {content}
+      {isTab && (
+        <NavBar
+          tab={tab}
+          onTab={goTab}
+          startLabel="오늘 학습 시작"
+          onStart={() => {
+            if (screen !== 'home') goTab('home')
+            setStartReq((k) => k + 1)
+          }}
+        />
+      )}
+    </>
+  )
 }

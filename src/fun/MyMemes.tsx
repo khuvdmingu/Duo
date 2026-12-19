@@ -53,9 +53,9 @@ export function MyMemes() {
   return (
     <div className="flex flex-col gap-2 border-t pt-3">
       <div className="flex items-center justify-between gap-2">
-        <span className="text-[14px] font-semibold">내 짤 {mine.length ? `${mine.length}개` : ''}</span>
+        <span className="text-note font-semibold">내 짤 {mine.length ? `${mine.length}개` : ''}</span>
         <button
-          className="flex h-9 items-center gap-1.5 rounded-full bg-primary px-3 text-[13px] font-semibold text-primary-foreground disabled:opacity-50"
+          className="flex h-9 items-center gap-1.5 rounded-full bg-primary px-3 text-meta font-semibold text-primary-foreground disabled:opacity-50"
           disabled={busy}
           onClick={() => pick.current?.click()}
         >
@@ -63,10 +63,10 @@ export function MyMemes() {
           {busy ? '넣는 중…' : '짤 넣기'}
         </button>
       </div>
-      <p className="text-[12px] leading-5 break-keep text-muted-foreground">
+      <p className="text-cap leading-5 break-keep text-muted-foreground">
         폰에 저장한 짤, GIF, 짧은 영상, 소리를 넣어요. 이 폰에만 저장되고 다른 데로는 안 나가요. 처음엔 맞힘, 틀림, 큰 순간에 나오고, 칩을 눌러 바꿔요.
       </p>
-      {note && <p className="text-[12px] text-primary">{note}</p>}
+      {note && <p className="text-cap text-primary">{note}</p>}
       <input ref={pick} type="file" multiple accept="image/*,video/*,audio/*" className="hidden" onChange={(e) => void add(e.target.files).finally(() => (e.target.value = ''))} />
       <input
         ref={soundPick}
@@ -89,8 +89,8 @@ export function MyMemes() {
           </div>
           <div className="flex min-w-0 flex-1 flex-col gap-1.5">
             <div className="flex items-center gap-2">
-              <span className="min-w-0 flex-1 truncate text-[13px] font-semibold">{m.name}</span>
-              <span className="shrink-0 text-[11px] text-muted-foreground">
+              <span className="min-w-0 flex-1 truncate text-meta font-semibold">{m.name}</span>
+              <span className="shrink-0 text-cap text-muted-foreground">
                 {m.kind === 'image' ? '그림' : m.kind === 'video' ? '영상' : '소리'}, {mb(m.size)}
               </span>
               <button
@@ -107,7 +107,7 @@ export function MyMemes() {
                   key={t.key}
                   aria-pressed={m.tags.includes(t.key)}
                   onClick={() => toggleTag(m, t.key)}
-                  className={cn('h-7 rounded-full border px-2.5 text-[12px]', m.tags.includes(t.key) ? 'border-primary bg-primary/15 font-semibold text-primary' : 'text-muted-foreground')}
+                  className={cn('h-7 rounded-full border px-2.5 text-cap', m.tags.includes(t.key) ? 'border-primary bg-primary/15 font-semibold text-primary' : 'text-muted-foreground')}
                 >
                   {t.label}
                 </button>
@@ -115,12 +115,12 @@ export function MyMemes() {
             </div>
             {m.kind === 'image' &&
               (m.sound ? (
-                <button className="flex items-center gap-1 self-start text-[12px] text-muted-foreground" onClick={() => void removeMemeSound(m.id)}>
+                <button className="flex items-center gap-1 self-start text-cap text-muted-foreground" onClick={() => void removeMemeSound(m.id)}>
                   <Volume2 className="size-3.5" aria-hidden /> 소리 붙음, 빼기 <X className="size-3" aria-hidden />
                 </button>
               ) : (
                 <button
-                  className="flex items-center gap-1 self-start text-[12px] font-semibold text-primary"
+                  className="flex items-center gap-1 self-start text-cap font-semibold text-primary"
                   onClick={() => {
                     soundFor.current = m.id
                     soundPick.current?.click()

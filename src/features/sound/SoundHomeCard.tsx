@@ -20,8 +20,8 @@ export function SoundHomeCard({ onOpen }: { onOpen: () => void }) {
     <button onClick={onOpen} className="flex items-center gap-3 rounded-lg border bg-card px-4 py-3 text-left active:scale-[0.99]">
       <Emoji name="headphone" className="size-8" />
       <span className="flex flex-1 flex-col">
-        <span className="text-[15px] font-semibold">귀 훈련</span>
-        <span className="text-[13px] text-muted-foreground">{sub}</span>
+        <span className="text-body font-semibold">귀 훈련</span>
+        <span className="text-meta text-muted-foreground">{sub}</span>
       </span>
       <ChevronRight className="size-5 text-muted-foreground" />
     </button>

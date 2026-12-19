@@ -149,15 +149,15 @@ function Hub({
         <div className="flex items-center gap-3">
           <SceneArt name="ear" className="h-12 w-16 max-w-none shrink-0 rounded-md" />
           <div className="flex flex-col gap-1">
-            <p className="text-[17px] leading-6 font-semibold">{diag ? (weak ? `약한 소리: ${contrastName(weak)}` : '소리 짝 연습') : '헷갈리는 소리 짝부터 찾아요'}</p>
-            <p className="text-[13px] leading-5 text-muted-foreground">
+            <p className="text-lead leading-6 font-semibold">{diag ? (weak ? `약한 소리: ${contrastName(weak)}` : '소리 짝 연습') : '헷갈리는 소리 짝부터 찾아요'}</p>
+            <p className="text-meta leading-5 text-muted-foreground">
               {diag ? `익힌 짝 ${mastered.length}/${CONTRASTS.length}${heard ? `, 더 잘 들리는 내 단어 ${heard.toLocaleString()}개` : ''}` : '여러 목소리로 듣고 골라요. 라디오로 이해하고, 여기서 구별을 익혀요.'}
             </p>
           </div>
         </div>
 
         <section className="flex flex-col gap-1">
-          <h2 className="px-1 text-[13px] font-semibold text-muted-foreground">소리 짝 {diag && ', 약한 순'}</h2>
+          <h2 className="px-1 text-meta font-semibold text-muted-foreground">소리 짝 {diag && ', 약한 순'}</h2>
           <ul className="flex flex-col">
             {order.map((c) => {
               const st = cstate(s, c.key)
@@ -166,15 +166,15 @@ function Hub({
                 <li key={c.key}>
                   <button onClick={() => onContrast(c.key)} className="flex w-full items-center gap-3 rounded-[16px] px-1 py-3 text-left active:bg-muted/50">
                     <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-                      <span className="font-word text-[17px] leading-6 font-semibold">{contrastName(c)}</span>
-                      <span className="truncate text-[13px] leading-5 text-muted-foreground">
-                        <span className="font-word">{c.pairs[0].join(', ')}</span>
+                      <span lang="en" className="font-word text-lead leading-6 font-semibold">{contrastName(c)}</span>
+                      <span className="truncate text-meta leading-5 text-muted-foreground">
+                        <span lang="en" className="font-word">{c.pairs[0].join(', ')}</span>
                         {counts[c.key] ? `, 내 단어 ${counts[c.key].toLocaleString()}개` : ''}
                       </span>
                     </span>
-                    {played && <span className="text-[13px] text-muted-foreground tabular-nums">{Math.round(accuracy(st) * 100)}%</span>}
+                    {played && <span className="text-meta text-muted-foreground tabular-nums">{Math.round(accuracy(st) * 100)}%</span>}
                     <Dots level={st.level} mastered={st.mastered} />
-                    <ChevronRight className="size-4 text-muted-foreground/60" />
+                    <ChevronRight className="size-4 text-muted-foreground" />
                   </button>
                 </li>
               )
@@ -183,7 +183,7 @@ function Hub({
         </section>
 
         <section className="flex flex-col gap-1">
-          <h2 className="px-1 text-[13px] font-semibold text-muted-foreground">연음 덩어리</h2>
+          <h2 className="px-1 text-meta font-semibold text-muted-foreground">연음 덩어리</h2>
           <ul className="flex flex-col">
             {PATTERNS.map((p) => {
               const items = CHUNKS.filter((c) => c.p === p.key)
@@ -192,13 +192,13 @@ function Hub({
                 <li key={p.key}>
                   <button onClick={() => onChunks(p.key)} className="flex w-full items-center gap-3 rounded-[16px] px-1 py-3 text-left active:bg-muted/50">
                     <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-                      <span className="text-[15px] leading-6 font-semibold">{p.label}</span>
-                      <span className="truncate font-word text-[13px] leading-5 text-muted-foreground">{items.slice(0, 2).map((c) => c.chunk).join(', ')}</span>
+                      <span className="text-body leading-6 font-semibold">{p.label}</span>
+                      <span lang="en" className="truncate font-word text-meta leading-5 text-muted-foreground">{items.slice(0, 2).map((c) => c.chunk).join(', ')}</span>
                     </span>
-                    <span className="text-[13px] text-muted-foreground tabular-nums">
+                    <span className="text-meta text-muted-foreground tabular-nums">
                       {got}/{items.length}
                     </span>
-                    <ChevronRight className="size-4 text-muted-foreground/60" />
+                    <ChevronRight className="size-4 text-muted-foreground" />
                   </button>
                 </li>
               )
@@ -253,14 +253,14 @@ function DiagResult({ res, onPractice, onHub }: { res: Record<string, { ok: numb
       <div className="flex flex-1 flex-col gap-6 px-4 pt-2 pb-4 break-keep">
         <div className="flex flex-col gap-1">
           <p className="text-2xl font-bold">{weak.length ? `헷갈린 짝 ${weak.length}가지` : '모든 짝을 다 맞혔어요'}</p>
-          <p className="text-[15px] text-muted-foreground">{weak.length ? `${contrastName(weak[0].c)} 부터 연습해요. 다 맞힌 짝은 여러 목소리 단계에서 시작해요.` : '여러 목소리 단계에서 빠르기를 올려 가요.'}</p>
+          <p className="text-body text-muted-foreground">{weak.length ? `${contrastName(weak[0].c)} 부터 연습해요. 다 맞힌 짝은 여러 목소리 단계에서 시작해요.` : '여러 목소리 단계에서 빠르기를 올려 가요.'}</p>
         </div>
         <ul className="flex flex-col gap-3">
           {rows.map((r) => (
             <li key={r.c.key} className="flex items-center gap-3">
-              <span className="w-28 shrink-0 font-word text-[15px] font-semibold">{contrastName(r.c)}</span>
+              <span lang="en" className="w-28 shrink-0 font-word text-body font-semibold">{contrastName(r.c)}</span>
               <Bar v={r.ok / r.n} />
-              <span className="ml-auto text-[13px] text-muted-foreground tabular-nums">
+              <span className="ml-auto text-meta text-muted-foreground tabular-nums">
                 {r.ok}/{r.n}
               </span>
             </li>
@@ -300,9 +300,9 @@ function PairsDone({ trials, answers, changes, s, onAgain, onHub }: { trials: Tr
             const ch = changes.filter((x) => x.key === k).at(-1)?.change
             return (
               <li key={k} className="flex items-center gap-3">
-                <span className="w-28 shrink-0 font-word text-[15px] font-semibold">{contrastName(c)}</span>
+                <span lang="en" className="w-28 shrink-0 font-word text-body font-semibold">{contrastName(c)}</span>
                 <Bar v={mine.filter(Boolean).length / Math.max(1, mine.length)} />
-                <span className={cn('ml-auto text-[13px] tabular-nums', ch === 'up' || ch === 'mastered' ? 'font-semibold text-primary' : 'text-muted-foreground')}>
+                <span className={cn('ml-auto text-meta tabular-nums', ch === 'up' || ch === 'mastered' ? 'font-semibold text-primary' : 'text-muted-foreground')}>
                   {st.mastered ? '익힘' : `${st.level}단계 ${LEVEL_NAME[st.level]}`}
                 </span>
               </li>
@@ -334,8 +334,8 @@ function ChunksDone({ items, answers, onAgain, onHub }: { items: Chunk[]; answer
           {items.slice(0, answers.length).map((c, i) => (
             <li key={c.id} className="flex items-baseline gap-2">
               <span className={cn('size-2 shrink-0 self-center rounded-full', answers[i] ? 'bg-success' : 'bg-danger')} />
-              <span className="font-word text-[16px] font-semibold">{c.chunk}</span>
-              <span className="text-[14px] text-muted-foreground">「{c.sounds}」</span>
+              <span lang="en" className="font-word text-md font-semibold">{c.chunk}</span>
+              <span className="text-note text-muted-foreground">「{c.sounds}」</span>
             </li>
           ))}
         </ul>

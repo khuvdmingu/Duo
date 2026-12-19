@@ -235,7 +235,7 @@ function StartView({
           {mode === 'make'
             ? <SceneArt name="compose" className="h-12 w-16 max-w-none shrink-0 rounded-md" />
             : <Emoji name={mode === 'dict' ? 'headphone' : mode === 'fix' ? 'eyes' : 'high-voltage'} className="size-12" />}
-          <p className="text-[15px] leading-6 text-muted-foreground">{lines(mode === 'make' ? '한글 뜻을 보고 영어 문장을 만들어요. 배운 단어가 든 문장만 나와요.' : MODE_INTRO[mode])}</p>
+          <p className="text-body leading-6 text-muted-foreground">{lines(mode === 'make' ? '한글 뜻을 보고 영어 문장을 만들어요. 배운 단어가 든 문장만 나와요.' : MODE_INTRO[mode])}</p>
         </div>
         <div className="grid grid-cols-4 gap-1.5" role="tablist" aria-label="연습 고르기">
           {([['make', '만들기'], ['dict', '듣고 쓰기'], ['fix', '고치기'], ['fast', '빠르게']] as const).map(([m, label]) => (
@@ -244,7 +244,7 @@ function StartView({
               role="tab"
               aria-selected={mode === m}
               onClick={() => onMode(m)}
-              className={cn('rounded-lg border px-1 py-2.5 text-[13px] whitespace-nowrap', mode === m ? 'border-primary bg-primary/10 font-semibold' : 'bg-card')}
+              className={cn('rounded-lg border px-1 py-2.5 text-meta whitespace-nowrap', mode === m ? 'border-primary bg-primary/10 font-semibold' : 'bg-card')}
             >
               {label}
             </button>
@@ -253,26 +253,26 @@ function StartView({
         {!built || !ready ? (
           <p className="text-muted-foreground">문장을 고르는 중…</p>
         ) : built.blocked ? (
-          <p className="rounded-lg bg-muted/60 px-4 py-3 text-[15px] leading-6">
+          <p className="rounded-lg bg-muted/60 px-4 py-3 text-body leading-6">
             {lines(`단어를 조금 더 익히면 열려요. 뜻 카드가 나흘 넘게 기억된 단어가 ${built.blocked.need}개부터 문장을 낼 수 있어요. 지금은 ${built.blocked.learned}개예요.`)}
           </p>
         ) : mode !== 'make' ? (
           <>
             <div className="flex flex-col gap-1 rounded-lg border bg-card px-4 py-3">
-              <span className="text-[13px] text-muted-foreground">이번 판</span>
-              <span className="text-[17px] font-semibold">
+              <span className="text-meta text-muted-foreground">이번 판</span>
+              <span className="text-lead font-semibold">
                 {MODE_NAME[mode]}
                 {mode === 'dict' && `, ${band[0]}~${band[1]}낱말 문장`}
-                {shift !== 0 && mode === 'dict' && <span className="text-[13px] font-normal text-muted-foreground"> (이번 판만)</span>}
+                {shift !== 0 && mode === 'dict' && <span className="text-meta font-normal text-muted-foreground"> (이번 판만)</span>}
               </span>
-              <span className="text-[14px] text-muted-foreground">{MODE_HOW[mode]}</span>
+              <span className="text-note text-muted-foreground">{MODE_HOW[mode]}</span>
               {mode === 'fix' && built.focus ? (
-                <span className="text-[14px]">{GP_NAME[built.focus]} 문제만 모아서 낼게요.</span>
+                <span className="text-note">{GP_NAME[built.focus]} 문제만 모아서 낼게요.</span>
               ) : (
-                fixFocus && <span className="text-[14px]">이번 판은 {GP_NAME[fixFocus]} 문제가 많아요.</span>
+                fixFocus && <span className="text-note">이번 판은 {GP_NAME[fixFocus]} 문제가 많아요.</span>
               )}
               {!built.fastShort && (
-                <span className="text-[14px] text-muted-foreground">
+                <span className="text-note text-muted-foreground">
                   {built.items.length}문항, 약 {practiceMinutes(st!, mode)}분
                 </span>
               )}
@@ -286,40 +286,40 @@ function StartView({
                     aria-checked={shift === v}
                     disabled={(v === -1 && baseBand <= 0) || (v === 1 && baseBand >= T.DICT_BANDS.length - 1)}
                     onClick={() => onShift(v)}
-                    className={cn('rounded-lg border px-2 py-2.5 text-[14px] disabled:opacity-40', shift === v ? 'border-primary bg-primary/10 font-semibold' : 'bg-card')}
+                    className={cn('rounded-lg border px-2 py-2.5 text-note disabled:opacity-40', shift === v ? 'border-primary bg-primary/10 font-semibold' : 'bg-card')}
                   >
                     {label}
                   </button>
                 ))}
               </div>
             )}
-            {st!.px?.[mode]?.d === today && <p className="text-[14px] text-muted-foreground">오늘 했어요. 더 해도 괜찮아요.</p>}
+            {st!.px?.[mode]?.d === today && <p className="text-note text-muted-foreground">오늘 했어요. 더 해도 괜찮아요.</p>}
             {built.fastShort ? (
-              <p className="rounded-lg bg-muted/60 px-4 py-3 text-[15px] leading-6">
+              <p className="rounded-lg bg-muted/60 px-4 py-3 text-body leading-6">
                 {lines(`문장 만들기에서 맞힌 문장이 ${built.fastShort.need}개 쌓이면 열려요. 지금은 ${built.fastShort.have}개예요. 맞힌 지 30분이 지난 문장부터 나와요.`)}
               </p>
             ) : (
-              !built.items.length && <p className="text-[14px] text-muted-foreground">{lines('지금 낼 문장이 없어요. 단어를 조금 더 익히면 늘어나요.')}</p>
+              !built.items.length && <p className="text-note text-muted-foreground">{lines('지금 낼 문장이 없어요. 단어를 조금 더 익히면 늘어나요.')}</p>
             )}
           </>
         ) : (
           <>
             <div className="flex flex-col gap-1 rounded-lg border bg-card px-4 py-3">
-              <span className="text-[13px] text-muted-foreground">이번 판</span>
-              <span className="text-[17px] font-semibold">
+              <span className="text-meta text-muted-foreground">이번 판</span>
+              <span className="text-lead font-semibold">
                 L{built.lv} {LV_NAME[built.lv]}
-                {shift !== 0 && <span className="text-[13px] font-normal text-muted-foreground"> (이번 판만)</span>}
+                {shift !== 0 && <span className="text-meta font-normal text-muted-foreground"> (이번 판만)</span>}
               </span>
-              <span className="text-[14px] text-muted-foreground">{LV_HOW[built.lv]}</span>
-              {built.focus && !['order', 'word', 'spell'].includes(built.focus) && <span className="text-[14px]">이번 판은 {GP_NAME[built.focus]} 문제를 많이 낼게요.</span>}
-              <span className="text-[14px] text-muted-foreground">
+              <span className="text-note text-muted-foreground">{LV_HOW[built.lv]}</span>
+              {built.focus && !['order', 'word', 'spell'].includes(built.focus) && <span className="text-note">이번 판은 {GP_NAME[built.focus]} 문제를 많이 낼게요.</span>}
+              <span className="text-note text-muted-foreground">
                 {built.items.length}문항, 약 {composeMinutes(st!, shift)}분
               </span>
             </div>
             {/* L4 에서 오를 조건이 되면 한 번 묻는다 (문서 6.2). L5 는 저절로 안 오른다 */}
             {st!.askL5 === 'due' && !st!.l5 && (
               <div className="flex flex-col gap-3 rounded-lg bg-success-soft px-4 py-3">
-                <p className="text-[15px] leading-6">{lines('빈칸 여럿을 잘 풀고 있어요. 문장 전체를 직접 쓰는 것도 해 볼까요? 타자가 필요해서 두 손으로 푸는 게 편해요.')}</p>
+                <p className="text-body leading-6">{lines('빈칸 여럿을 잘 풀고 있어요. 문장 전체를 직접 쓰는 것도 해 볼까요? 타자가 필요해서 두 손으로 푸는 게 편해요.')}</p>
                 <div className="flex gap-2">
                   <Button size="sm" onClick={() => onWrite({ l5: true, askL5: 'asked' })}>
                     직접 쓰기 켜기
@@ -338,8 +338,8 @@ function StartView({
                 className="flex items-center gap-3 rounded-lg border bg-card px-4 py-3 text-left"
               >
                 <span className="flex flex-1 flex-col gap-0.5">
-                  <span className="text-[15px] font-semibold">직접 쓰기</span>
-                  <span className="text-[13px] text-muted-foreground">한글 뜻만 보고 문장 전체를 써요. 켜 두면 판마다 L5 로 나와요.</span>
+                  <span className="text-body font-semibold">직접 쓰기</span>
+                  <span className="text-meta text-muted-foreground">한글 뜻만 보고 문장 전체를 써요. 켜 두면 판마다 L5 로 나와요.</span>
                 </span>
                 <span className={cn('relative inline-block h-6 w-10 shrink-0 rounded-full transition-colors', st!.l5 ? 'bg-primary' : 'bg-muted')}>
                   <span className={cn('absolute top-0.5 size-5 rounded-full bg-background transition-all', st!.l5 ? 'left-[18px]' : 'left-0.5')} />
@@ -355,14 +355,14 @@ function StartView({
                   // 직접 쓰기를 켜면 L5 가 맨 위라 「한 단 어렵게」는 없다
                   disabled={st!.l5 && v === 1}
                   onClick={() => onShift(v)}
-                  className={cn('rounded-lg border px-2 py-2.5 text-[14px] disabled:opacity-40', shift === v ? 'border-primary bg-primary/10 font-semibold' : 'bg-card')}
+                  className={cn('rounded-lg border px-2 py-2.5 text-note disabled:opacity-40', shift === v ? 'border-primary bg-primary/10 font-semibold' : 'bg-card')}
                 >
                   {label}
                 </button>
               ))}
             </div>
-            {playedToday >= T.DAILY_ROUNDS && <p className="text-[14px] text-muted-foreground">오늘 {playedToday}판 했어요. 더 해도 괜찮아요.</p>}
-            {!built.items.length && <p className="text-[14px] text-muted-foreground">{lines('이 단에서 낼 문장이 아직 없어요. 다른 단을 골라 봐요.')}</p>}
+            {playedToday >= T.DAILY_ROUNDS && <p className="text-note text-muted-foreground">오늘 {playedToday}판 했어요. 더 해도 괜찮아요.</p>}
+            {!built.items.length && <p className="text-note text-muted-foreground">{lines('이 단에서 낼 문장이 아직 없어요. 다른 단을 골라 봐요.')}</p>}
           </>
         )}
       </div>
@@ -425,31 +425,31 @@ function ChipPlay({ item, lex, onDone }: { item: RoundItem; lex: Lexicon; onDone
             <div className="h-1.5 w-full overflow-hidden rounded-full bg-muted">
               <div className={cn('h-full rounded-full', late ? 'bg-warning' : 'bg-primary')} style={{ width: late ? '100%' : run ? '0%' : '100%', transition: late ? 'none' : `width ${limit}ms linear` }} />
             </div>
-            {late && <span className="text-[12px] text-muted-foreground">시간이 지났어요. 그래도 끝까지 놓아 봐요.</span>}
+            {late && <span className="text-cap text-muted-foreground">시간이 지났어요. 그래도 끝까지 놓아 봐요.</span>}
           </div>
         )}
         <ItemHead item={item} />
         {/* 답 줄: 놓은 조각 (누르면 돌아간다) */}
         <div className="flex min-h-14 flex-wrap content-start gap-1.5 rounded-lg border border-dashed px-2 py-2" aria-label="답 줄">
           {item.ans.slice(0, item.given).map((t, k) => (
-            <span key={`g${k}`} className="rounded-md px-1.5 py-1.5 font-word text-[17px] text-muted-foreground">
+            <span lang="en" key={`g${k}`} className="rounded-md px-1.5 py-1.5 font-word text-lead text-muted-foreground">
               {t.t}
             </span>
           ))}
           {placed.map((id) => (
-            <button
+            <button lang="en"
               key={id}
               disabled={!!graded}
               onClick={() => setPlaced(placed.filter((x) => x !== id))}
-              className="rounded-md border bg-card px-2.5 py-1.5 font-word text-[17px] active:scale-[0.97]"
+              className="rounded-md border bg-card px-2.5 py-1.5 font-word text-lead active:scale-[0.97]"
             >
               {byId.get(id)!.tok.t}
             </button>
           ))}
-          {!placed.length && !item.given && <span className="px-1.5 py-1.5 text-[14px] text-muted-foreground">아래 조각을 순서대로 눌러요</span>}
+          {!placed.length && !item.given && <span className="px-1.5 py-1.5 text-note text-muted-foreground">아래 조각을 순서대로 눌러요</span>}
         </div>
         {graded && limit && (
-          <p className="text-[14px] text-muted-foreground tabular-nums">
+          <p className="text-note text-muted-foreground tabular-nums">
             {(ms / 1000).toFixed(1)}초 걸렸어요, 한도 {Math.round(limit / 1000)}초{over ? '를 넘겼어요' : ' 안이에요'}
             {item.prevMs ? `, 지난번 ${(item.prevMs / 1000).toFixed(1)}초` : ''}
           </p>
@@ -462,7 +462,7 @@ function ChipPlay({ item, lex, onDone }: { item: RoundItem; lex: Lexicon; onDone
             {/* 조각 모음: 오른손 엄지가 닿는 아래쪽 */}
             <div className="flex flex-wrap gap-2">
               {pool.map((c) => (
-                <button key={c.id} onClick={() => setPlaced([...placed, c.id])} className="rounded-lg border bg-card px-3 py-2.5 font-word text-[18px] shadow-sm active:scale-[0.96]">
+                <button lang="en" key={c.id} onClick={() => setPlaced([...placed, c.id])} className="rounded-lg border bg-card px-3 py-2.5 font-word text-big shadow-sm active:scale-[0.96]">
                   {c.tok.t}
                 </button>
               ))}
@@ -492,12 +492,12 @@ function ChipPlay({ item, lex, onDone }: { item: RoundItem; lex: Lexicon; onDone
 export function ItemHead({ item }: { item: RoundItem }) {
   return (
     <div className="flex flex-col gap-1.5">
-      <span className="text-[13px] text-muted-foreground">
+      <span className="text-meta text-muted-foreground">
         {item.mode ? MODE_NAME[item.mode] : item.colloc ? '덩어리' : `L${item.lv} ${LV_NAME[item.lv]}`}
         {item.kind === 'retry' && ', 전에 틀린 문장'}
         {item.kind === 'again' && ', 한 번 더'}
       </span>
-      <p className="text-[20px] leading-8 font-medium">{item.ko}</p>
+      <p className="text-title leading-8 font-medium">{item.ko}</p>
     </div>
   )
 }
@@ -518,12 +518,12 @@ export function ResultPanel({ item, graded }: { item: RoundItem; graded: Graded 
   const colls = (word?.collocations ?? []).filter((c) => !item.colloc || c.en.replace(/[[\]]/g, '') !== item.en).slice(0, 2)
   return (
     <div className="card-in flex flex-col gap-3">
-      <p className={cn('text-[17px] font-bold', good ? 'text-success' : graded.res === 'near' ? 'text-warning' : 'text-danger')}>
+      <p className={cn('text-lead font-bold', good ? 'text-success' : graded.res === 'near' ? 'text-warning' : 'text-danger')}>
         {RES_TEXT[graded.res]}
-        {graded.alt && <span className="ml-1 text-[14px] font-normal text-muted-foreground">(이 순서도 받아 줘요)</span>}
+        {graded.alt && <span className="ml-1 text-note font-normal text-muted-foreground">(이 순서도 받아 줘요)</span>}
       </p>
       <div className="flex items-start gap-2 rounded-lg bg-card px-3 py-3 ring-1 ring-border">
-        <p className="flex-1 font-word text-[18px] leading-8">
+        <p lang="en" className="flex-1 font-word text-big leading-8">
           {item.ans.map((t, k) => (
             <span key={k} className={cn(hardAt.has(k) && 'rounded bg-danger-soft px-0.5 text-danger', softAt.has(k) && 'rounded bg-muted px-0.5')}>
               {k === 0 && !item.colloc ? t.t[0].toUpperCase() + t.t.slice(1) : t.t}
@@ -544,10 +544,10 @@ export function ResultPanel({ item, graded }: { item: RoundItem; graded: Graded 
       )}
       {colls.length > 0 && (
         <div className="flex flex-col gap-1 rounded-lg bg-muted/50 px-3 py-2.5">
-          <span className="text-[12px] text-muted-foreground">{word?.lemma} 와 자주 붙는 말</span>
+          <span className="text-cap text-muted-foreground">{word?.lemma} 와 자주 붙는 말</span>
           {colls.map((c) => (
-            <span key={c.en} className="text-[15px]">
-              <span className="font-word">{c.en.replace(/[[\]]/g, '')}</span> <span className="text-muted-foreground">{c.ko}</span>
+            <span key={c.en} className="text-body">
+              <span lang="en" className="font-word">{c.en.replace(/[[\]]/g, '')}</span> <span className="text-muted-foreground">{c.ko}</span>
             </span>
           ))}
         </div>
@@ -559,17 +559,17 @@ export function ResultPanel({ item, graded }: { item: RoundItem; graded: Graded 
 function DiffLine({ d }: { d: Diff }) {
   return (
     <div className="flex flex-col gap-0.5 rounded-lg border px-3 py-2">
-      <span className={cn('text-[14px] font-semibold', d.hard ? 'text-danger' : 'text-muted-foreground')}>
+      <span className={cn('text-note font-semibold', d.hard ? 'text-danger' : 'text-muted-foreground')}>
         {subName(d.gp, d.sub)}
         {(d.want || d.got) && (
-          <span className="ml-1.5 font-word font-normal text-foreground/80">
+          <span lang="en" className="ml-1.5 font-word font-normal text-foreground/80">
             {d.got ? <s className="opacity-70">{d.got === '∅' ? '(없음)' : d.got}</s> : null}
             {d.got && d.want ? ' → ' : ''}
             {d.want ? (d.want === '∅' ? '(없음)' : d.want) : d.got ? ' → (없음)' : ''}
           </span>
         )}
       </span>
-      <span className="text-[13px] leading-5 text-muted-foreground">{subExplain(d.gp, d.sub)}</span>
+      <span className="text-meta leading-5 text-muted-foreground">{subExplain(d.gp, d.sub)}</span>
     </div>
   )
 }
@@ -628,24 +628,24 @@ function EndView({ done, startLv, mode, startBand, end, onAgain, onExit, onFocus
           </p>
         </div>
         {up && <SceneArt name="levelup" className="self-center" />}
-        {up && <p className="rounded-lg bg-success-soft px-4 py-3 text-[15px]">한 단 올랐어요. 다음 판은 L{end.lv} {LV_NAME[end.lv as Lv]}예요.</p>}
-        {down && <p className="rounded-lg bg-muted px-4 py-3 text-[15px]">다음 판은 한 단 쉽게 가요. 익숙해지면 다시 올라가요.</p>}
-        {longer && <p className="rounded-lg bg-success-soft px-4 py-3 text-[15px]">잘 들었어요. 다음 판은 조금 더 긴 문장이 나와요.</p>}
-        {shorter && <p className="rounded-lg bg-muted px-4 py-3 text-[15px]">다음 판은 조금 짧은 문장으로 가요. 익숙해지면 다시 길어져요.</p>}
+        {up && <p className="rounded-lg bg-success-soft px-4 py-3 text-body">한 단 올랐어요. 다음 판은 L{end.lv} {LV_NAME[end.lv as Lv]}예요.</p>}
+        {down && <p className="rounded-lg bg-muted px-4 py-3 text-body">다음 판은 한 단 쉽게 가요. 익숙해지면 다시 올라가요.</p>}
+        {longer && <p className="rounded-lg bg-success-soft px-4 py-3 text-body">잘 들었어요. 다음 판은 조금 더 긴 문장이 나와요.</p>}
+        {shorter && <p className="rounded-lg bg-muted px-4 py-3 text-body">다음 판은 조금 짧은 문장으로 가요. 익숙해지면 다시 길어져요.</p>}
         {mode === 'fast' && first.length > 0 && (
-          <p className="text-[15px] text-muted-foreground tabular-nums">
+          <p className="text-body text-muted-foreground tabular-nums">
             한 문장에 평균 {avgSec.toFixed(1)}초{hadPrev > 0 && `, 지난번보다 빨라진 문장 ${faster}개`}
           </p>
         )}
-        {tighter && <p className="rounded-lg bg-success-soft px-4 py-3 text-[15px]">빨라졌어요. 다음 판은 시간 한도가 조금 짧아져요.</p>}
-        {looser && <p className="rounded-lg bg-muted px-4 py-3 text-[15px]">다음 판은 시간 한도를 조금 넉넉하게 줄게요.</p>}
+        {tighter && <p className="rounded-lg bg-success-soft px-4 py-3 text-body">빨라졌어요. 다음 판은 시간 한도가 조금 짧아져요.</p>}
+        {looser && <p className="rounded-lg bg-muted px-4 py-3 text-body">다음 판은 시간 한도를 조금 넉넉하게 줄게요.</p>}
         {top && (
           <div className="flex flex-col gap-1 rounded-lg border px-4 py-3">
-            <span className="text-[13px] text-muted-foreground">이번 판에서 가장 자주 틀린 곳</span>
-            <span className="text-[16px] font-semibold">
+            <span className="text-meta text-muted-foreground">이번 판에서 가장 자주 틀린 곳</span>
+            <span className="text-md font-semibold">
               {subName(top.gp, top.sub)}, {top.n}번
             </span>
-            <span className="text-[14px] leading-6 text-muted-foreground">{subExplain(top.gp, top.sub)}</span>
+            <span className="text-note leading-6 text-muted-foreground">{subExplain(top.gp, top.sub)}</span>
           </div>
         )}
       </div>

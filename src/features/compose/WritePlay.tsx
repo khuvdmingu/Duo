@@ -57,8 +57,8 @@ export function WritePlay({ item, lex, onDone }: { item: RoundItem; lex: Lexicon
       <div className="card-in flex flex-1 flex-col gap-4 px-4 pt-2 break-keep">
         <ItemHead item={item} />
         {must && (
-          <p className="text-[14px] text-muted-foreground">
-            꼭 쓸 말 <span className="ml-1 rounded-md bg-primary/10 px-2 py-0.5 font-word text-[16px] text-foreground">{must}</span>
+          <p className="text-note text-muted-foreground">
+            꼭 쓸 말 <span lang="en" className="ml-1 rounded-md bg-primary/10 px-2 py-0.5 font-word text-md text-foreground">{must}</span>
           </p>
         )}
         {!graded ? (
@@ -74,18 +74,18 @@ export function WritePlay({ item, lex, onDone }: { item: RoundItem; lex: Lexicon
               spellCheck={false}
               aria-label="영어 문장 쓰기"
               placeholder={hint ? `${first[0].toUpperCase()}${first.slice(1)} …` : '영어 문장을 써요'}
-              className="w-full resize-none rounded-lg border bg-card px-3 py-2.5 text-left font-word text-[18px] leading-7 outline-none focus:border-primary"
+              className="w-full resize-none rounded-lg border bg-card px-3 py-2.5 text-left font-word text-big leading-7 outline-none focus:border-primary"
             />
-            <p className="text-[13px] text-muted-foreground">대소문자와 문장부호는 안 봐요. don't 처럼 줄여 써도 돼요.</p>
+            <p className="text-meta text-muted-foreground">대소문자와 문장부호는 안 봐요. don't 처럼 줄여 써도 돼요.</p>
           </>
         ) : (
           <>
             <div className="flex flex-col gap-1 rounded-lg bg-muted/50 px-3 py-2.5">
-              <span className="text-[12px] text-muted-foreground">내가 쓴 문장</span>
-              <p className="font-word text-[17px] leading-7">{text.trim()}</p>
+              <span className="text-cap text-muted-foreground">내가 쓴 문장</span>
+              <p lang="en" className="font-word text-lead leading-7">{text.trim()}</p>
             </div>
             <ResultPanel item={item} graded={graded} />
-            {asked === 'copied' && <p className="text-[13px] text-muted-foreground">질문을 복사했어요. Claude 앱에 붙여 넣어 보내세요.</p>}
+            {asked === 'copied' && <p className="text-meta text-muted-foreground">질문을 복사했어요. Claude 앱에 붙여 넣어 보내세요.</p>}
           </>
         )}
       </div>

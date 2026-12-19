@@ -1,4 +1,5 @@
 import { bgmConfigure } from '@/lib/bgm'
+import { Sheet } from '@/components/ui/sheet'
 import { learnerModel } from '@/srs/model'
 import { palText } from '@/components/clawd'
 import { useEffect, useRef, useState } from 'react'
@@ -654,7 +655,7 @@ export function Study({ onExit, onDecisions, onMistakes, newCount, quick }: { on
           {/* 12/12: 클로드·화분이 그림 (복습할 게 아직 없으면 빈 달력, 밤 9시~새벽 5시면 차 마시며 쉬기) */}
           <SceneArt name={quick && !heldQ.length ? 'nolog' : !heldQ.length && (new Date().getHours() >= 21 || new Date().getHours() < 5) ? 'rest' : 'done'} />
           <h2 className="text-xl font-bold">{heldQ.length ? '지금 풀 카드는 다 했어요' : quick ? '복습할 카드가 아직 없어요' : '오늘 카드는 모두 퇴근했어요'}</h2>
-          <p className="text-[15px] leading-relaxed text-muted-foreground">
+          <p className="text-body leading-relaxed text-muted-foreground">
             {lines(
               heldQ.length
                 ? `${byCard ? '빈칸, 듣기' : '듣기'} ${heldQ.length}장은 ${byCard ? '「카드만」이라' : '소리를 꺼서'} 다음 공부로 미뤄 뒀어요.`
@@ -691,7 +692,7 @@ export function Study({ onExit, onDecisions, onMistakes, newCount, quick }: { on
             {/* 문제 모양 칩 (12/9): 누르면 자동 · 카드만 · 빈칸으로 */}
             <div className="relative">
               <button
-                className={cn('flex h-8 items-center gap-0.5 rounded-full border px-2.5 text-[12px] font-semibold', quiz !== 'auto' ? 'border-primary text-primary' : 'text-muted-foreground')}
+                className={cn('flex h-8 items-center gap-0.5 rounded-full border px-2.5 text-cap font-semibold', quiz !== 'auto' ? 'border-primary text-primary' : 'text-muted-foreground')}
                 onClick={(e) => {
                   setQuizMenuTop(e.currentTarget.getBoundingClientRect().bottom + 8)
                   setQuizOpen((o) => !o)
@@ -709,7 +710,7 @@ export function Study({ onExit, onDecisions, onMistakes, newCount, quick }: { on
                 <>
                   <div className="fixed inset-0 z-40" onClick={() => setQuizOpen(false)} aria-hidden />
                   <div role="menu" aria-label="문제 모양" className="fixed right-4 z-50 flex w-72 max-w-[calc(100vw-2rem)] flex-col gap-1 rounded-lg border bg-card p-2 shadow-lg" style={{ top: quizMenuTop }}>
-                    <span className="px-2 pt-1 text-[12px] font-semibold text-muted-foreground">문제 모양, 다음 공부도 이대로</span>
+                    <span className="px-2 pt-1 text-cap font-semibold text-muted-foreground">문제 모양, 다음 공부도 이대로</span>
                     {QUIZ_MODES.map((m) => (
                       <button
                         key={m.key}
@@ -719,7 +720,7 @@ export function Study({ onExit, onDecisions, onMistakes, newCount, quick }: { on
                         className={cn('flex flex-col items-start gap-0.5 rounded-md px-2 py-2 text-left', quiz === m.key ? 'bg-secondary text-secondary-foreground' : 'active:bg-muted')}
                       >
                         <span className="text-sm font-semibold">{m.label}</span>
-                        <span className="text-[12px] leading-4 text-muted-foreground">{m.desc}</span>
+                        <span className="text-cap leading-4 text-muted-foreground">{m.desc}</span>
                       </button>
                     ))}
                     {/* 카드 나올 때 발음 듣기 (12/11): 윗줄은 가운데 친구와 겹쳐서 이 메뉴 안에 */}
@@ -738,7 +739,7 @@ export function Study({ onExit, onDecisions, onMistakes, newCount, quick }: { on
                 <Undo2 className="size-4" /> {buddyPos !== 'top' && '되돌리기'}
               </Button>
             )}
-            <span className="text-sm tabular-nums text-muted-foreground">{queue ? queue.filter((x) => x.kind !== 'recall' && !(x.kind === 'review' && heldBy(quiz, x.card.skill, soundOff))).length + pendingRecall.current.length + (current ? 1 : 0) : ''} 남음</span>
+            <span className="text-sm whitespace-nowrap tabular-nums text-muted-foreground">{queue ? queue.filter((x) => x.kind !== 'recall' && !(x.kind === 'review' && heldBy(quiz, x.card.skill, soundOff))).length + pendingRecall.current.length + (current ? 1 : 0) : ''} 남음</span>
           </div>
         }
       />
@@ -847,7 +848,7 @@ function StageView({ stage, onStart }: { stage: Stage; onStart: () => void }) {
       <div className="pt-top flex flex-1 flex-col items-center justify-center gap-4 px-8 text-center">
         <Emoji name={stage.emoji} className="size-24 animate-[pop_600ms_ease-out]" />
         <h2 className="text-2xl font-bold">{stage.title}</h2>
-        <p className="text-[15px] leading-relaxed text-muted-foreground">{lines(stage.sub)}</p>
+        <p className="text-body leading-relaxed text-muted-foreground">{lines(stage.sub)}</p>
       </div>
       <div className="action-bar">
         <Button size="lg" className="w-full" onClick={onStart} autoFocus>
@@ -862,13 +863,7 @@ function StageView({ stage, onStart }: { stage: Stage; onStart: () => void }) {
 function ExitSheet({ cards, intros, onSave, onDiscard, onStay }: { cards: number; intros: number; onSave: () => void; onDiscard: () => void; onStay: () => void }) {
   const [confirm, setConfirm] = useState(false)
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/55 backdrop-blur-[2px]" onClick={onStay}>
-      <div
-        role="dialog"
-        aria-label="학습을 멈출까요?"
-        className="sheet-in flex w-full max-w-[440px] flex-col gap-2 rounded-t-[38px] border-t bg-card px-4 pt-5 pb-sheet"
-        onClick={(e) => e.stopPropagation()}
-      >
+    <Sheet label="학습을 멈출까요?" onClose={onStay} className="sheet-in flex w-full max-w-[440px] flex-col gap-2 rounded-t-[38px] border-t bg-card px-4 pt-5 pb-sheet">
         <h2 className="text-lg font-bold">벌써 가요? 여기서 멈출까요?</h2>
         <p className="mb-2 text-sm text-muted-foreground">
           이번에 카드 {cards}장, 새 단어 {intros}개를 봤어요.
@@ -897,8 +892,7 @@ function ExitSheet({ cards, intros, onSave, onDiscard, onStay }: { cards: number
             </Button>
           </>
         )}
-      </div>
-    </div>
+    </Sheet>
   )
 }
 
@@ -917,13 +911,13 @@ function ReviewTally({ card, practice = false }: { card: CardRow; practice?: boo
   // 판 끝 「한 번 더」(12/10 S1)는 채점하는 카드처럼 보이지 않게 (통합 세션 화면 확인 ⑦)
   if (practice)
     return (
-      <div className="flex items-center gap-1 px-5 pt-1 pb-2 text-[13px] text-muted-foreground">
+      <div className="flex items-center gap-1 px-5 pt-1 pb-2 text-meta text-muted-foreground">
         <Repeat2 className="size-4" aria-hidden />
         한 번 더, 채점 없음
       </div>
     )
   return (
-    <div className="flex items-center gap-3 px-5 pt-1 pb-2 text-[13px] text-muted-foreground">
+    <div className="flex items-center gap-3 px-5 pt-1 pb-2 text-meta text-muted-foreground">
       <span className="flex items-center gap-1">
         <Repeat2 className="size-4" aria-hidden />
         {nth === 1 ? '첫 복습' : `${nth}번째 복습`}
@@ -1020,7 +1014,7 @@ function FeedbackView({ f, onNext, onSplit, showDiff = true }: { f: Feedback; on
         {f.betMiss && (
           <div className="flex flex-col gap-1 rounded-lg border-2 border-warning bg-warning/10 px-4 py-3">
             <span className="text-lg font-bold">😳 확신했는데 틀렸어요</span>
-            <span className="text-[13px] leading-5 text-muted-foreground">{lines('확신하고 틀린 답은 오히려 더 잘 고쳐져요. 정답을 한 번 더 크게 소리 내 읽어 봐요.')}</span>
+            <span className="text-meta leading-5 text-muted-foreground">{lines('확신하고 틀린 답은 오히려 더 잘 고쳐져요. 정답을 한 번 더 크게 소리 내 읽어 봐요.')}</span>
           </div>
         )}
         {!isSelf && (
@@ -1043,12 +1037,12 @@ function FeedbackView({ f, onNext, onSplit, showDiff = true }: { f: Feedback; on
             </span>
           </div>
         )}
-        <h2 className={cn('font-word font-bold', f.betMiss ? 'text-5xl text-warning' : 'text-4xl')} style={fitWord(result.answer ?? item.word.lemma, f.betMiss ? 48 : 36, f.betMiss ? 60 : 48)}>{result.answer ?? item.word.lemma}</h2>
+        <h2 lang="en" className={cn('font-word font-bold', f.betMiss ? 'text-5xl text-warning' : 'text-4xl')} style={fitWord(result.answer ?? item.word.lemma, f.betMiss ? 48 : 36, f.betMiss ? 60 : 48)}>{result.answer ?? item.word.lemma}</h2>
         {f.betMiss && <p className="-mt-3 text-xl font-semibold">{item.card.skill === 'sense' && item.card.sense !== undefined ? item.word.moreSenses?.[item.card.sense]?.ko : item.word.ko}</p>}
         {/* 틀린 철자 보기 (말해보카 오답 팁): 내가 쓴 단어에서 정답과 다른 글자를 주황으로 */}
         {!result.correct && result.typed && showDiff && (
-          <p className="-mt-3 flex flex-wrap items-baseline gap-x-2 rounded-md bg-muted px-3 py-2 text-[15px]">
-            <span className="font-word text-lg">
+          <p className="-mt-3 flex flex-wrap items-baseline gap-x-2 rounded-md bg-muted px-3 py-2 text-body">
+            <span lang="en" className="font-word text-lg">
               {markTyped(result.typed, result.answer ?? item.word.lemma).map((c, i) => (
                 <span key={i} className={c.ok ? '' : 'font-bold text-warning underline decoration-2 underline-offset-4'}>
                   {c.ch}
@@ -1058,9 +1052,9 @@ function FeedbackView({ f, onNext, onSplit, showDiff = true }: { f: Feedback; on
             <span className="text-muted-foreground">– 정답과 {editDistance(result.typed, result.answer ?? item.word.lemma)}글자 달라요</span>
           </p>
         )}
-        {!result.correct && !result.typed && !isSelf && <p className="-mt-3 text-[13px] text-muted-foreground">아무것도 쓰지 않았어요</p>}
+        {!result.correct && !result.typed && !isSelf && <p className="-mt-3 text-meta text-muted-foreground">아무것도 쓰지 않았어요</p>}
         {split && (
-          <p className="-mt-2 text-[13px] leading-5 text-muted-foreground">
+          <p className="-mt-2 text-meta leading-5 text-muted-foreground">
             {typoLike ? lines('철자만 살짝 틀린 것 같아요. 뜻을 알았다면 뜻은 맞은 걸로 칠게요.') : lines('뜻을 알았다면 뜻은 맞은 걸로 치고, 철자만 따로 연습해요.')}
           </p>
         )}
@@ -1071,14 +1065,14 @@ function FeedbackView({ f, onNext, onSplit, showDiff = true }: { f: Feedback; on
           </p>
         )}
         {/* 왜 틀렸는지 그 자리에서: 이 단어·문장을 담은 질문을 Claude 로 (앱 안 AI·티켓 없음) */}
-        <button className="flex items-center gap-1.5 self-start text-[13px] font-semibold text-muted-foreground" onClick={() => void ask()}>
+        <button className="flex items-center gap-1.5 self-start text-meta font-semibold text-muted-foreground" onClick={() => void ask()}>
           <MessageCircleQuestion className="size-4" /> Claude에게 묻기
         </button>
-        {asked && <p className="-mt-3 text-[13px] text-success">{lines(asked)}</p>}
+        {asked && <p className="-mt-3 text-meta text-success">{lines(asked)}</p>}
         {f.leech && (
           <div className="flex flex-col gap-2 rounded-md border border-warning/40 p-3">
             <p className="text-sm font-semibold text-warning">{lines('자꾸 도망가는 단어예요. 나만의 연상 문장으로 붙잡아 두면 다음에 같이 보여 줘요.')}</p>
-            {f.paused && <p className="text-[13px] text-muted-foreground">{lines('뜻이 다시 자리 잡을 때까지(4일쯤) 이 단어의 빈칸, 듣기 카드는 쉬어요.')}</p>}
+            {f.paused && <p className="text-meta text-muted-foreground">{lines('뜻이 다시 자리 잡을 때까지(4일쯤) 이 단어의 빈칸, 듣기 카드는 쉬어요.')}</p>}
             <Input value={mnemonic} onChange={(e) => setMnemonic(e.target.value)} placeholder="예: abandon - 어! 밴(van)을 버리고 도망" />
           </div>
         )}
@@ -1130,11 +1124,11 @@ function Done({ s, onExit, onDecisions, onMistakes }: { s: Summary; onExit: () =
         </div>
         {s.bets && (
           <div className="flex w-full flex-col gap-1 rounded-lg border border-warning/40 bg-warning/5 px-4 py-3 text-left">
-            <span className="text-[15px] font-bold">
+            <span className="text-body font-bold">
               🎯 확신 적중 {s.bets.won}/{s.bets.won + s.bets.lost}, 보너스 +{s.bets.won}
             </span>
             {s.bets.acc && (
-              <span className="text-[13px] text-muted-foreground">
+              <span className="text-meta text-muted-foreground">
                 최근 {s.bets.acc.n}번 확신했을 때 정답률 {Math.round((s.bets.acc.ok / s.bets.acc.n) * 100)}%
                 {s.bets.acc.ok / s.bets.acc.n >= 0.9 ? ', 확신이 잘 맞아요' : s.bets.acc.ok / s.bets.acc.n < 0.7 ? ', 확신을 조금 아껴 봐요' : ''}
               </span>

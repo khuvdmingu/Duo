@@ -114,11 +114,11 @@ export function ChunkDrill({
       <TopBar title="연음 덩어리" onBack={() => (answers.length ? onDone(answers) : onExit())} right={<span className="pr-3 text-sm text-muted-foreground tabular-nums">{i + 1} / {items.length}</span>} />
       <div key={i} className="card-in flex flex-1 flex-col gap-4 px-4 pt-2 break-keep">
         <div className="flex flex-col gap-1">
-          <span className="text-[13px] text-muted-foreground">{pat?.label}</span>
-          <p className="text-[15px] text-muted-foreground">들린 말을 원래 단어로 채워요</p>
+          <span className="text-meta text-muted-foreground">{pat?.label}</span>
+          <p className="text-body text-muted-foreground">들린 말을 원래 단어로 채워요</p>
         </div>
         {/* 문장: 덩어리 자리는 빈칸, 누른 조각이 차례로 들어간다 (빈칸 누르면 빼기) */}
-        <p className="font-word text-[22px] leading-[1.9]">
+        <p lang="en" className="font-word text-title2 leading-[1.9]">
           {before}
           {done !== null ? (
             <span className={cn('rounded-md px-1 font-semibold', done ? 'bg-success/15 text-success' : 'bg-danger/15 text-danger')}>{shown}</span>
@@ -136,30 +136,30 @@ export function ChunkDrill({
           {after}
         </p>
         <div className="flex gap-2">
-          <button onClick={() => sentence()} className="flex items-center gap-1.5 rounded-full py-2 pr-4 pl-3 text-[15px] font-semibold text-primary active:bg-primary/10">
+          <button onClick={() => sentence()} className="flex items-center gap-1.5 rounded-full py-2 pr-4 pl-3 text-body font-semibold text-primary active:bg-primary/10">
             <Volume2 className="size-5" /> 다시 듣기
           </button>
-          <button onClick={() => sentence(0.75)} className="flex items-center gap-1.5 rounded-full py-2 pr-4 pl-3 text-[15px] font-semibold text-muted-foreground active:bg-muted">
+          <button onClick={() => sentence(0.75)} className="flex items-center gap-1.5 rounded-full py-2 pr-4 pl-3 text-body font-semibold text-muted-foreground active:bg-muted">
             <Snail className="size-5" /> 천천히
           </button>
         </div>
         {done !== null && (
           <div className="card-in flex flex-col gap-3">
             {!done && (
-              <p className="text-[15px] text-danger">
-                고른 말: <span className="font-word">{fill.map((t) => tiles[t]).join(' ')}</span>
+              <p className="text-body text-danger">
+                고른 말: <span lang="en" className="font-word">{fill.map((t) => tiles[t]).join(' ')}</span>
               </p>
             )}
-            <p className="text-[17px] leading-7">
-              <span className="font-word font-semibold">{c.chunk}</span>
+            <p className="text-lead leading-7">
+              <span lang="en" className="font-word font-semibold">{c.chunk}</span>
               <span className="text-muted-foreground"> → 「{c.sounds}」처럼 들려요</span>
             </p>
-            <p className="text-[15px] leading-6 text-foreground/85">{pat?.tip}</p>
+            <p className="text-body leading-6 text-foreground/85">{pat?.tip}</p>
             <div className="flex flex-wrap gap-2">
-              <button onClick={() => void playSound(voice, 'c', c.chunk)} className="flex items-center gap-1.5 rounded-full bg-muted/60 py-2 pr-4 pl-3 text-[15px] font-semibold active:bg-muted">
+              <button onClick={() => void playSound(voice, 'c', c.chunk)} className="flex items-center gap-1.5 rounded-full bg-muted/60 py-2 pr-4 pl-3 text-body font-semibold active:bg-muted">
                 <Volume2 className="size-4 text-muted-foreground" /> 자연 속도
               </button>
-              <button onClick={() => void playSound(voice, 's', c.chunk)} className="flex items-center gap-1.5 rounded-full bg-muted/60 py-2 pr-4 pl-3 text-[15px] font-semibold active:bg-muted">
+              <button onClick={() => void playSound(voice, 's', c.chunk)} className="flex items-center gap-1.5 rounded-full bg-muted/60 py-2 pr-4 pl-3 text-body font-semibold active:bg-muted">
                 <Volume2 className="size-4 text-muted-foreground" /> 또박또박
               </button>
             </div>
@@ -175,7 +175,7 @@ export function ChunkDrill({
           // 낱말 조각: 오른쪽 아래부터 채워 엄지가 닿게
           <div className="flex flex-wrap justify-end gap-2">
             {tiles.map((w, k) => (
-              <Button key={k} variant="outline" size="lg" disabled={fill.includes(k)} onClick={() => tap(k)} className="h-12 px-4 font-word text-[18px]">
+              <Button lang="en" key={k} variant="outline" size="lg" disabled={fill.includes(k)} onClick={() => tap(k)} className="h-12 px-4 font-word text-big">
                 {w}
               </Button>
             ))}

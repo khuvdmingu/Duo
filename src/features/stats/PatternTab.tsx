@@ -85,7 +85,7 @@ export function PatternTab() {
         ) : (
           <div className="flex flex-col gap-1.5">
             {slots.map((s) => (
-              <div key={s.key} className="flex items-center justify-between rounded-md bg-muted/60 px-3 py-2 text-[13px]">
+              <div key={s.key} className="flex items-center justify-between rounded-md bg-muted/60 px-3 py-2 text-meta">
                 <span className="font-semibold">
                   {s.label}
                   {best?.key === s.key && <span className="text-primary">, 제일 잘 돼요</span>}
@@ -109,7 +109,7 @@ export function PatternTab() {
               {m.fatigueCurve.slice(0, 8).map((b) => (
                 <div key={b.from} className="flex flex-1 flex-col items-center gap-1">
                   <div className={cn('w-full rounded-t-sm', m.fatigueAt !== null && b.from > m.fatigueAt ? 'bg-warning' : 'bg-primary')} style={{ height: `${Math.max(6, b.acc * 100)}%` }} />
-                  <span className="text-[10px] text-muted-foreground">{b.from}~</span>
+                  <span className="text-cap text-muted-foreground">{b.from}~</span>
                 </div>
               ))}
             </div>
@@ -124,7 +124,7 @@ export function PatternTab() {
         ) : (
           <div className="flex flex-col gap-1.5">
             {m.skills.map((s) => (
-              <div key={s.skill} className="flex items-center justify-between text-[13px]">
+              <div key={s.skill} className="flex items-center justify-between text-meta">
                 <span>{SKILL_KO[s.skill] ?? s.skill}</span>
                 <span className="tabular-nums text-muted-foreground">
                   {pct(s.acc)}, {s.n}장
@@ -141,10 +141,10 @@ export function PatternTab() {
         ) : (
           <div className="flex flex-col gap-1.5">
             {spellWeak.map((s) => (
-              <div key={s.lemma} className="flex items-center justify-between gap-2 rounded-md bg-muted/60 px-3 py-2 text-[13px]">
+              <div key={s.lemma} className="flex items-center justify-between gap-2 rounded-md bg-muted/60 px-3 py-2 text-meta">
                 <span className="flex min-w-0 items-baseline gap-2">
-                  <span className="font-word text-[15px] font-semibold">{s.lemma}</span>
-                  {s.typed && <span className="truncate font-word text-danger line-through">{s.typed}</span>}
+                  <span lang="en" className="font-word text-body font-semibold">{s.lemma}</span>
+                  {s.typed && <span lang="en" className="truncate font-word text-danger line-through">{s.typed}</span>}
                 </span>
                 <span className="shrink-0 tabular-nums text-muted-foreground">철자 {s.misses}번 틀림</span>
               </div>
@@ -168,7 +168,7 @@ export function PatternTab() {
         <Box emoji="light-bulb" title="헷갈린 철자">
           <div className="flex flex-col gap-1.5">
             {m.confusions.map((c) => (
-              <div key={c.at} className="flex items-center gap-2 font-word text-[14px]">
+              <div lang="en" key={c.at} className="flex items-center gap-2 font-word text-note">
                 <span className="text-danger line-through">{c.typed}</span>
                 <span className="text-muted-foreground">→</span>
                 <span className="font-semibold">{c.lemma}</span>
@@ -177,7 +177,7 @@ export function PatternTab() {
           </div>
         </Box>
       )}
-      <p className="px-1 text-[12px] text-muted-foreground">기록은 이 폰 안에서만 계산하고 밖으로 보내지 않아요.</p>
+      <p className="px-1 text-cap text-muted-foreground">기록은 이 폰 안에서만 계산하고 밖으로 보내지 않아요.</p>
     </div>
   )
 }
@@ -215,10 +215,10 @@ async function spellingWeakWords(): Promise<SpellWeak[]> {
 
 function Box({ emoji, title, children }: { emoji: string; title: string; children: ReactNode }) {
   return (
-    <section className="flex flex-col gap-3 rounded-lg border bg-card px-4 py-4 text-[14px] leading-6">
+    <section className="flex flex-col gap-3 rounded-lg border bg-card px-4 py-4 text-note leading-6">
       <div className="flex items-center gap-3">
         <Emoji name={emoji} className="size-8" />
-        <h2 className="text-[15px] font-bold">{title}</h2>
+        <h2 className="text-body font-bold">{title}</h2>
       </div>
       {children}
     </section>
@@ -226,12 +226,12 @@ function Box({ emoji, title, children }: { emoji: string; title: string; childre
 }
 
 function Note({ children }: { children: ReactNode }) {
-  return <p className="text-[12px] leading-5 text-muted-foreground">{children}</p>
+  return <p className="text-cap leading-5 text-muted-foreground">{children}</p>
 }
 
 function Wait({ n, need, what }: { n: number; need: number; what: string }) {
   return (
-    <p className="rounded-md bg-muted/60 px-3 py-2 text-[13px] text-muted-foreground">
+    <p className="rounded-md bg-muted/60 px-3 py-2 text-meta text-muted-foreground">
       기록이 더 쌓이면 보여요, {what} {n}/{need}
     </p>
   )
@@ -240,16 +240,16 @@ function Wait({ n, need, what }: { n: number; need: number; what: string }) {
 function Col({ title, rows, tone }: { title: string; rows: [string, string][]; tone: 'danger' | 'success' }) {
   return (
     <div className="flex flex-col gap-1.5 rounded-md bg-muted/60 px-3 py-2">
-      <span className={cn('text-[12px] font-semibold', tone === 'danger' ? 'text-danger' : 'text-success')}>{title}</span>
+      <span className={cn('text-cap font-semibold', tone === 'danger' ? 'text-danger' : 'text-success')}>{title}</span>
       {rows.length ? (
         rows.map(([a, b]) => (
-          <span key={a} className="flex flex-col text-[13px] leading-5">
+          <span key={a} className="flex flex-col text-meta leading-5">
             <span className="font-semibold">{a}</span>
-            <span className="text-[12px] text-muted-foreground">{b}</span>
+            <span className="text-cap text-muted-foreground">{b}</span>
           </span>
         ))
       ) : (
-        <span className="text-[12px] text-muted-foreground">아직 없어요</span>
+        <span className="text-cap text-muted-foreground">아직 없어요</span>
       )}
     </div>
   )

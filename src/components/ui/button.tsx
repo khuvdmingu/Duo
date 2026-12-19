@@ -16,9 +16,10 @@ const buttonVariants = cva(
       },
       size: {
         default: 'h-12 px-5 text-base',
-        sm: 'h-9 px-3 text-sm',
+        // 누르는 크기 (12/19 접근성 T1): 작은 단추 44px, 아이콘 단추 48px (안드로이드 권장 48dp)
+        sm: 'h-11 px-3 text-sm',
         lg: 'h-14 px-6 text-lg',
-        icon: 'size-10',
+        icon: 'size-12',
       },
     },
     defaultVariants: { variant: 'default', size: 'default' },

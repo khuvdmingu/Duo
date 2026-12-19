@@ -16,6 +16,8 @@
   --muted: #22262e;
   --muted-foreground: #9aa1ad;
   --border: #2b3038;
+  /* 입력 칸·스위치처럼 「여기를 누르세요」 경계는 카드 위 3:1 이상 (12/19 접근성 V4, 카드 테두리는 꾸밈이라 --border 그대로) */
+  --input: #646b78;
   --primary: #8c9eff;
   --primary-foreground: #0f1115;
   --secondary: #252a3d;
@@ -38,6 +40,7 @@
   --muted: #eef0f4;
   --muted-foreground: #5d6472;
   --border: #e1e4ea;
+  --input: #8a91a0;
   --primary: #3949ab;
   --primary-foreground: #ffffff;
   --secondary: #e8eaf6;
@@ -58,6 +61,7 @@
   --color-muted: var(--muted);
   --color-muted-foreground: var(--muted-foreground);
   --color-border: var(--border);
+  --color-input: var(--input);
   --color-primary: var(--primary);
   --color-primary-foreground: var(--primary-foreground);
   --color-secondary: var(--secondary);
@@ -68,6 +72,17 @@
   --color-danger-soft: var(--danger-soft);
   --color-warning: var(--warning);
   --color-ring: var(--ring);
+  /* 글자 크기 단계 (12/19 접근성 V3): px 대신 rem 이라 설정 「글자 크기」(html 글자 크기)를 따라 같이 커진다.
+     줄 간격은 따로 정하지 않는다(쓰던 곳의 leading 그대로). 가장 작은 글은 12px(cap) */
+  --text-cap: 0.75rem;
+  --text-meta: 0.8125rem;
+  --text-note: 0.875rem;
+  --text-body: 0.9375rem;
+  --text-md: 1rem;
+  --text-lead: 1.0625rem;
+  --text-big: 1.125rem;
+  --text-title: 1.25rem;
+  --text-title2: 1.375rem;
   --radius-lg: var(--radius);
   --radius-md: calc(var(--radius) - 4px);
   --font-sans: 'Pretendard Variable', Pretendard, system-ui, sans-serif;
@@ -308,8 +323,9 @@ body {
   overflow-wrap: break-word;
   text-wrap: pretty;
 }
-h1,
-h2,
-h3 {
+/* 한 줄로 줄이는 제목(truncate)은 빼고: 이 규칙이 truncate 의 nowrap 을 덮어, 글자를 키우면 윗줄 제목이 세 줄로 접혔다 (12/19) */
+h1:not(.truncate),
+h2:not(.truncate),
+h3:not(.truncate) {
   text-wrap: balance;
 }

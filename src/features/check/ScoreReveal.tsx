@@ -104,24 +104,24 @@ export function ScoreReveal({ before, after, kind, compact = false, delay }: { b
         className="-mb-1 w-full max-w-64"
       />}
       {done && mood === 'tierUp' && (
-        <span className="flex items-center gap-1.5 rounded-full bg-warning/15 px-3 py-1 text-[14px] font-bold text-warning motion-safe:animate-[banner-pop_0.55s_ease-out]">
+        <span className="flex items-center gap-1.5 rounded-full bg-warning/15 px-3 py-1 text-note font-bold text-warning motion-safe:animate-[banner-pop_0.55s_ease-out]">
           <Emoji name={after.tier.emoji} className="size-5" /> {after.tier.name} 승급!
         </span>
       )}
-      <span className="text-[13px] text-muted-foreground">추정 어휘, Oxford 5000 기준</span>
+      <span className="text-meta text-muted-foreground">추정 어휘, Oxford 5000 기준</span>
       <div
         key={done ? 'end' : 'run'}
         className={cn('flex items-baseline gap-1.5', done && up && 'motion-safe:animate-[score-pop_0.5s_ease-out]', done && down && 'motion-safe:animate-[score-sink_0.7s_ease-out]')}
       >
         <span className="text-5xl font-bold tabular-nums">{v.toLocaleString()}</span>
-        <span className="text-[15px] font-semibold text-muted-foreground">단어</span>
+        <span className="text-body font-semibold text-muted-foreground">단어</span>
       </div>
       <div className="flex h-7 items-center">
         {done &&
           (prev ? (
             <span
               className={cn(
-                'flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[14px] font-bold tabular-nums motion-safe:animate-[delta-in_0.45s_ease-out]',
+                'flex items-center gap-1 rounded-full px-2.5 py-0.5 text-note font-bold tabular-nums motion-safe:animate-[delta-in_0.45s_ease-out]',
                 up ? 'bg-success/15 text-success' : down ? 'bg-danger-soft text-danger' : 'bg-muted text-muted-foreground',
               )}
             >
@@ -129,14 +129,14 @@ export function ScoreReveal({ before, after, kind, compact = false, delay }: { b
               {d > 0 ? `+${d}` : d < 0 ? `−${-d}` : '0'}
             </span>
           ) : (
-            <span className="rounded-full bg-primary/15 px-2.5 py-0.5 text-[13px] font-semibold text-primary motion-safe:animate-[delta-in_0.45s_ease-out]">첫 기록</span>
+            <span className="rounded-full bg-primary/15 px-2.5 py-0.5 text-meta font-semibold text-primary motion-safe:animate-[delta-in_0.45s_ease-out]">첫 기록</span>
           ))}
       </div>
-      <p className={cn('min-h-12 px-2 text-[15px] leading-6 font-semibold', !done && 'invisible')}>{cheer.line}</p>
+      <p className={cn('min-h-12 px-2 text-body leading-6 font-semibold', !done && 'invisible')}>{cheer.line}</p>
 
       {/* 등급 막대: 지금 등급에서 다음 등급까지 */}
       <div className="mt-1 flex w-full flex-col gap-1.5">
-        <div className="flex items-center justify-between text-[13px]">
+        <div className="flex items-center justify-between text-meta">
           <span className="flex items-center gap-1 font-semibold">
             <Emoji name={after.tier.emoji} className="size-5" />
             {after.tier.name} <span className="font-normal text-muted-foreground">{after.cefr}</span>
@@ -151,21 +151,21 @@ export function ScoreReveal({ before, after, kind, compact = false, delay }: { b
       {after.det !== null && (
         <div className={cn('mt-2 grid w-full grid-cols-2 gap-2 text-left transition-opacity duration-500', done ? 'opacity-100' : 'opacity-0')}>
           <div className="flex flex-col rounded-lg bg-secondary/50 px-3 py-2">
-            <span className="text-[12px] text-muted-foreground">비슷한 DET 점수</span>
-            <span className="text-[17px] font-bold tabular-nums">
-              {prev?.det != null && prev.det !== after.det && <span className="text-[13px] font-semibold text-muted-foreground">{prev.det} → </span>}
+            <span className="text-cap text-muted-foreground">비슷한 DET 점수</span>
+            <span className="text-lead font-bold tabular-nums">
+              {prev?.det != null && prev.det !== after.det && <span className="text-meta font-semibold text-muted-foreground">{prev.det} → </span>}
               {after.det}점
             </span>
           </div>
           <div className="flex flex-col rounded-lg bg-secondary/50 px-3 py-2">
-            <span className="text-[12px] text-muted-foreground">응시자 중 상위</span>
-            <span className="text-[17px] font-bold tabular-nums">
-              {prev?.topExact != null && prev.topExact !== after.topExact && <span className="text-[13px] font-semibold text-muted-foreground">{prev.topExact.toFixed(1)} → </span>}
+            <span className="text-cap text-muted-foreground">응시자 중 상위</span>
+            <span className="text-lead font-bold tabular-nums">
+              {prev?.topExact != null && prev.topExact !== after.topExact && <span className="text-meta font-semibold text-muted-foreground">{prev.topExact.toFixed(1)} → </span>}
               {after.topExact?.toFixed(1)}%
             </span>
           </div>
           {after.place !== null && (
-            <p className="col-span-2 text-center text-[13px] text-muted-foreground">
+            <p className="col-span-2 text-center text-meta text-muted-foreground">
               DET 응시자 1,000명 중 <b className="text-foreground tabular-nums">{after.place}등</b>
               {dPlace ? <span className={dPlace > 0 ? 'text-success' : 'text-danger'}> ({Math.abs(dPlace)}명{dPlace > 0 ? ' 제침' : '에게 잠깐 밀림'})</span> : null}
             </p>
@@ -201,22 +201,22 @@ export function ScoreStats({ before, after, kind, session }: { before: Rank | nu
           : `이번 변화(${d > 0 ? '+' : ''}${d})는 범위(±${hwA}) 안이에요. 다음 재기에서 한 번 더 보면 확실해요`
 
   return (
-    <div className="flex flex-col gap-4 rounded-xl border bg-card px-4 py-4 text-[14px]">
+    <div className="flex flex-col gap-4 rounded-xl border bg-card px-4 py-4 text-note">
       <span className="font-semibold">📊 숫자로 보기</span>
 
       {session && (
         <div className="flex flex-col gap-2">
-          <span className="text-[13px] text-muted-foreground">이번 판, 수준별로 안 단어</span>
+          <span className="text-meta text-muted-foreground">이번 판, 수준별로 안 단어</span>
           {session.byLevel.map((x) => (
             <div key={x.level} className="flex items-center gap-3">
-              <span className="w-8 text-[13px] font-semibold">{x.level}</span>
+              <span className="w-8 text-meta font-semibold">{x.level}</span>
               <Progress value={x.n ? x.ok / x.n : 0} className="h-2.5" />
-              <span className="w-20 text-right text-[13px] tabular-nums">
+              <span className="w-20 text-right text-meta tabular-nums">
                 {x.ok}/{x.n} <span className="text-muted-foreground">{pct(x.n ? x.ok / x.n : 0)}</span>
               </span>
             </div>
           ))}
-          <span className="text-[12px] text-muted-foreground">한 단어에 평균 {(session.avgMs / 1000).toFixed(1)}초 걸렸어요</span>
+          <span className="text-cap text-muted-foreground">한 단어에 평균 {(session.avgMs / 1000).toFixed(1)}초 걸렸어요</span>
         </div>
       )}
 
@@ -239,11 +239,11 @@ export function ScoreStats({ before, after, kind, session }: { before: Rank | nu
       )}
 
       <div className="flex flex-col gap-2">
-        <span className="text-[13px] text-muted-foreground">최근 30일 추정 어휘</span>
+        <span className="text-meta text-muted-foreground">최근 30일 추정 어휘</span>
         {trend && trend.points.length >= 2 ? (
           <>
             <Sparkline points={trend.points} />
-            <span className="text-[13px] leading-5">
+            <span className="text-meta leading-5">
               {trend.perDay !== 0 ? (
                 <>
                   하루 평균 <b className={trend.perDay > 0 ? 'text-success' : 'text-danger'}>{trend.perDay > 0 ? '+' : ''}{trend.perDay}단어</b>
@@ -255,7 +255,7 @@ export function ScoreStats({ before, after, kind, session }: { before: Rank | nu
             </span>
           </>
         ) : (
-          <span className="text-[13px] text-muted-foreground">오늘이 첫 기록이에요. 며칠 쌓이면 여기 선이 그려져요</span>
+          <span className="text-meta text-muted-foreground">오늘이 첫 기록이에요. 며칠 쌓이면 여기 선이 그려져요</span>
         )}
       </div>
     </div>
@@ -266,10 +266,10 @@ function Row({ label, value, note }: { label: string; value: string; note?: stri
   return (
     <div className="flex flex-col gap-1">
       <div className="flex items-baseline justify-between gap-3">
-        <span className="text-[13px] text-muted-foreground">{label}</span>
+        <span className="text-meta text-muted-foreground">{label}</span>
         <span className="font-semibold tabular-nums">{value}</span>
       </div>
-      {note && <span className="text-[12px] leading-5 text-muted-foreground">{note}</span>}
+      {note && <span className="text-cap leading-5 text-muted-foreground">{note}</span>}
     </div>
   )
 }
@@ -326,13 +326,13 @@ function Sparkline({ points }: { points: { t: number; words: number }[] }) {
           style={{ left: `${X(p.t)}%`, top: `${Y(p.words)}%` }}
         />
         <span
-          className="absolute rounded-md border bg-card px-1.5 py-0.5 text-[11px] whitespace-nowrap tabular-nums shadow-sm"
+          className="absolute rounded-md border bg-card px-1.5 py-0.5 text-cap whitespace-nowrap tabular-nums shadow-sm"
           style={{ left: `${Math.min(82, Math.max(18, X(p.t)))}%`, top: `${Y(p.words)}%`, transform: 'translate(-50%, calc(-100% - 8px))' }}
         >
           {day(p.t)}, {p.words.toLocaleString()}단어
         </span>
       </div>
-      <div className="flex justify-between text-[11px] text-muted-foreground tabular-nums">
+      <div className="flex justify-between text-cap text-muted-foreground tabular-nums">
         <span>{day(first.t)}</span>
         <span>{day(last.t)}</span>
       </div>

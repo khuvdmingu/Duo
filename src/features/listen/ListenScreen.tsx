@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { Sheet } from '@/components/ui/sheet'
 import { SceneArt } from '@/components/SceneArt'
 import { Lightbulb, Music, Pause, Play, Settings2, SkipBack, SkipForward, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -435,7 +436,7 @@ export function ListenScreen({ onExit, autoStart = false }: { onExit: () => void
               role="tab"
               aria-selected={src === s.key}
               onClick={() => setSrc(s.key)}
-              className={cn('shrink-0 rounded-full border px-4 py-2 text-[13px] font-semibold', src === s.key ? 'border-primary bg-primary text-primary-foreground' : 'bg-card text-muted-foreground')}
+              className={cn('shrink-0 rounded-full border px-4 py-2 text-meta font-semibold', src === s.key ? 'border-primary bg-primary text-primary-foreground' : 'bg-card text-muted-foreground')}
             >
               {SOURCE_LABEL[s.key]}
             </button>
@@ -444,9 +445,9 @@ export function ListenScreen({ onExit, autoStart = false }: { onExit: () => void
         {words && words.length > 0 && prefs && (
           <>
             <Progress value={(i + (ended ? 1 : 0)) / words.length} />
-            <p className="text-[13px] text-muted-foreground">
+            <p className="text-meta text-muted-foreground">
               {prefs.minutes}분 한 판, {words.length}단어{!ended && <>, 남은 {words.length - i}단어, 약 {leftMin}분</>}
-              {filled > 0 && <span className="block text-[12px]">고른 단어가 모자라 곧 복습할 단어 {filled}개를 더했어요</span>}
+              {filled > 0 && <span className="block text-cap">고른 단어가 모자라 곧 복습할 단어 {filled}개를 더했어요</span>}
             </p>
           </>
         )}
@@ -460,7 +461,7 @@ export function ListenScreen({ onExit, autoStart = false }: { onExit: () => void
         ) : !w ? (
           <>
             <SceneArt name={src === 'due' ? 'tidy' : src === 'hard' ? 'perfect' : 'nolog'} className="self-center" />
-            <p className="text-[15px] text-muted-foreground">{lines(meta.empty)}</p>
+            <p className="text-body text-muted-foreground">{lines(meta.empty)}</p>
           </>
         ) : ended ? (
           <>
@@ -468,7 +469,7 @@ export function ListenScreen({ onExit, autoStart = false }: { onExit: () => void
             <p className="text-xl font-bold">
               {prefs?.minutes}분 한 판 끝! {words.length}단어 들었어요
             </p>
-            <p className="text-[15px] text-muted-foreground">귀로 한 번 더 들은 단어는 다음 복습 때 더 빨리 떠올라요.</p>
+            <p className="text-body text-muted-foreground">귀로 한 번 더 들은 단어는 다음 복습 때 더 빨리 떠올라요.</p>
             <div className="flex gap-2">
               <Button
                 onClick={() =>
@@ -489,21 +490,21 @@ export function ListenScreen({ onExit, autoStart = false }: { onExit: () => void
           <>
             {!revealed ? (
               <>
-                <p className="font-word text-5xl font-bold text-muted-foreground">?</p>
-                <p className="text-[13px] text-muted-foreground">빈칸에 들어갈 단어를 속으로 말해 보세요</p>
+                <p lang="en" className="font-word text-5xl font-bold text-muted-foreground">?</p>
+                <p className="text-meta text-muted-foreground">빈칸에 들어갈 단어를 속으로 말해 보세요</p>
                 {hintOn ? (
-                  <p className="font-word text-2xl font-bold tracking-[0.2em]">
+                  <p lang="en" className="font-word text-2xl font-bold tracking-[0.2em]">
                     {targetOf(ex?.en, w.lemma).target[0]}
                     <span className="text-muted-foreground">{'_'.repeat(Math.max(0, targetOf(ex?.en, w.lemma).target.length - 1))}</span>
                     <span className="ml-2 text-sm font-normal tracking-normal text-warning">{targetOf(ex?.en, w.lemma).target.length}글자</span>
                   </p>
                 ) : (
-                  <button className="flex items-center gap-1 rounded-full border px-3 py-1.5 text-[13px] font-semibold text-muted-foreground active:bg-muted" onClick={() => setHintOn(true)}>
+                  <button className="flex items-center gap-1 rounded-full border px-3 py-1.5 text-meta font-semibold text-muted-foreground active:bg-muted" onClick={() => setHintOn(true)}>
                     <Lightbulb className="size-4" /> 힌트
                   </button>
                 )}
                 {ex && (
-                  <p className="font-word text-lg leading-7">
+                  <p lang="en" className="font-word text-lg leading-7">
                     {targetOf(ex.en, w.lemma).before}
                     <span className="mx-1 inline-block w-20 border-b-2 border-primary align-baseline" />
                     {targetOf(ex.en, w.lemma).after}
@@ -512,12 +513,12 @@ export function ListenScreen({ onExit, autoStart = false }: { onExit: () => void
               </>
             ) : (
               <>
-                <p className={cn('font-word text-5xl font-bold break-words transition-colors', step === 'word' && 'text-primary')} style={fitWord(w.lemma, 48, 96)}>{w.lemma}</p>
+                <p lang="en" className={cn('font-word text-5xl font-bold break-words transition-colors', step === 'word' && 'text-primary')} style={fitWord(w.lemma, 48, 96)}>{w.lemma}</p>
                 <PosTag pos={w.pos} />
                 <p className={cn('text-xl font-semibold transition-colors', step === 'ko' ? 'text-primary' : 'text-foreground/85')}>{w.ko}</p>
-                {ex && <p className={cn('font-word text-[15px] leading-6 transition-colors', step === 'ex' ? 'text-foreground' : 'text-muted-foreground')}>{plain(ex.en)}</p>}
+                {ex && <p lang="en" className={cn('font-word text-body leading-6 transition-colors', step === 'ex' ? 'text-foreground' : 'text-muted-foreground')}>{plain(ex.en)}</p>}
                 {/* 예문 해석 */}
-                {ex?.ko && <p className="text-[14px] leading-6 text-muted-foreground">{ex.ko}</p>}
+                {ex?.ko && <p className="text-note leading-6 text-muted-foreground">{ex.ko}</p>}
               </>
             )}
           </>
@@ -540,11 +541,11 @@ export function ListenScreen({ onExit, autoStart = false }: { onExit: () => void
               aria-pressed={bgm}
               aria-label={bgm ? '배경음악 끄기' : '배경음악 켜기'}
               onClick={() => void toggleBgm()}
-              className={cn('flex h-9 items-center gap-1 rounded-full border px-3 text-[13px] font-semibold', bgm ? 'border-primary/60 bg-secondary text-secondary-foreground' : 'text-muted-foreground line-through')}
+              className={cn('flex h-9 items-center gap-1 rounded-full border px-3 text-meta font-semibold', bgm ? 'border-primary/60 bg-secondary text-secondary-foreground' : 'text-muted-foreground line-through')}
             >
               <Music className="size-3.5" /> 배경음악
             </button>
-            <button aria-label="듣기 세부 설정" onClick={() => setSheet(true)} className="flex h-9 items-center gap-1 rounded-full border px-3 text-[13px] font-semibold text-muted-foreground active:bg-muted">
+            <button aria-label="듣기 세부 설정" onClick={() => setSheet(true)} className="flex h-9 items-center gap-1 rounded-full border px-3 text-meta font-semibold text-muted-foreground active:bg-muted">
               <Settings2 className="size-3.5" /> 세부 설정
             </button>
           </div>
@@ -561,7 +562,7 @@ export function ListenScreen({ onExit, autoStart = false }: { onExit: () => void
             <button className="h-full px-2.5 text-lg font-bold active:bg-muted" aria-label="느리게" onClick={() => void changeSpeed(-1)}>
               −
             </button>
-            <span className="min-w-10 text-center text-[13px] font-bold tabular-nums text-primary" aria-label="빠르기">
+            <span className="min-w-10 text-center text-meta font-bold tabular-nums text-primary" aria-label="빠르기">
               {speedLabel(prefs?.speed ?? 1)}
             </span>
             <button className="h-full px-2.5 text-lg font-bold active:bg-muted" aria-label="빠르게" onClick={() => void changeSpeed(1)}>
@@ -572,7 +573,7 @@ export function ListenScreen({ onExit, autoStart = false }: { onExit: () => void
             {playing ? <Pause /> : <Play />} {playing ? '멈춤' : ended ? '다시' : i > 0 ? '이어 듣기' : '듣기 시작'}
           </Button>
         </div>
-        <p className="text-[12px] text-muted-foreground">채점 없이 듣기만 해요, 화면을 켜 둔 채로 들어 주세요</p>
+        <p className="text-cap text-muted-foreground">채점 없이 듣기만 해요, 화면을 켜 둔 채로 들어 주세요</p>
       </div>
 
       {sheet && prefs && (
@@ -614,8 +615,7 @@ function SettingsSheet({
   onClose: () => void
 }) {
   return (
-    <div className="fixed inset-0 z-50 flex flex-col justify-end bg-black/50" onClick={onClose}>
-      <div className="flex max-h-[85dvh] flex-col rounded-t-2xl border-t bg-background" onClick={(e) => e.stopPropagation()} role="dialog" aria-label="듣기 세부 설정">
+<Sheet label="듣기 세부 설정" onClose={onClose} className="sheet-in flex max-h-[85dvh] w-full max-w-[440px] flex-col rounded-t-[38px] border-t bg-background">
         <div className="flex items-center justify-between px-4 pt-4 pb-2">
           <p className="text-lg font-bold">듣기 세부 설정</p>
           <button className="rounded-md p-2 active:bg-muted" aria-label="닫기" onClick={onClose}>
@@ -657,7 +657,7 @@ function SettingsSheet({
               <Toggle on={p.quiz} onClick={() => onChange({ quiz: !p.quiz })}>
                 켜기
               </Toggle>
-              <span className="text-[13px] text-muted-foreground">생각 시간</span>
+              <span className="text-meta text-muted-foreground">생각 시간</span>
               <Seg options={[2, 3, 5].map((n) => ({ v: n, label: `${n}초` }))} value={p.think} onChange={(n) => onChange({ think: n })} />
             </div>
           </Row>
@@ -693,8 +693,7 @@ function SettingsSheet({
             이 설정으로 새 판 만들기
           </Button>
         </div>
-      </div>
-    </div>
+    </Sheet>
   )
 }
 
@@ -702,8 +701,8 @@ function Row({ label, help, children }: { label: string; help?: string; children
   return (
     <div className="flex flex-col gap-2">
       <div>
-        <p className="text-[15px] font-semibold">{label}</p>
-        {help && <p className="text-[12px] text-muted-foreground">{help}</p>}
+        <p className="text-body font-semibold">{label}</p>
+        {help && <p className="text-cap text-muted-foreground">{help}</p>}
       </div>
       {children}
     </div>
@@ -718,7 +717,7 @@ function Seg<T extends string | number | boolean>({ options, value, onChange }: 
           key={String(o.v)}
           aria-pressed={o.v === value}
           onClick={() => onChange(o.v)}
-          className={cn('h-9 min-w-12 rounded-md border px-2.5 text-[13px] font-semibold tabular-nums', o.v === value ? 'border-primary bg-secondary text-secondary-foreground' : 'text-muted-foreground')}
+          className={cn('h-9 min-w-12 rounded-md border px-2.5 text-meta font-semibold tabular-nums', o.v === value ? 'border-primary bg-secondary text-secondary-foreground' : 'text-muted-foreground')}
         >
           {o.label}
         </button>
@@ -754,7 +753,7 @@ function BgmVolume({ value, base, onCommit }: { value?: number; base: number; on
           className="min-w-0 flex-1 accent-[var(--primary)]"
           aria-label="듣기 모드 배경음악 크기"
         />
-        <span className="w-10 shrink-0 text-right text-[13px] font-semibold tabular-nums">{Math.round(v * 100)}%</span>
+        <span className="w-10 shrink-0 text-right text-meta font-semibold tabular-nums">{Math.round(v * 100)}%</span>
       </div>
       <div>
         <Toggle
@@ -777,7 +776,7 @@ function Toggle({ on, onClick, children }: { on: boolean; onClick: () => void; c
     <button
       aria-pressed={on}
       onClick={onClick}
-      className={cn('inline-flex h-9 items-center rounded-full border px-3 text-[13px] font-semibold', on ? 'border-primary/60 bg-secondary text-secondary-foreground' : 'text-muted-foreground')}
+      className={cn('inline-flex h-11 items-center rounded-full border px-3 text-meta font-semibold', on ? 'border-primary/60 bg-secondary text-secondary-foreground' : 'text-muted-foreground')}
     >
       {on ? '✓ ' : ''}
       {children}

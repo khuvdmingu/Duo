@@ -1,4 +1,5 @@
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
+import { spellLimit } from '@/srs/spellTime'
 import { Eye, HelpCircle, Lightbulb, Volume2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -118,7 +119,7 @@ export function IntroCard({
 function WordHead({ word, rate }: { word: Word; rate: number }) {
   return (
     <div className="flex flex-wrap items-center gap-2" onPointerDown={(e) => e.stopPropagation()}>
-      <h2 className="font-word text-4xl font-bold" style={fitWord(word.lemma, 36, 88)}>{word.lemma}</h2>
+      <h2 lang="en" className="font-word text-4xl font-bold" style={fitWord(word.lemma, 36, 88)}>{word.lemma}</h2>
       <SpeakButton text={word.lemma} rate={rate} />
     </div>
   )
@@ -229,7 +230,7 @@ function SliderGrade({ onSubmit }: { onSubmit: (v: number) => void }) {
         className="h-3 w-full cursor-pointer appearance-none rounded-full accent-[var(--foreground)]"
         style={{ background: track }}
       />
-      <div className="relative h-4 text-[11px] text-muted-foreground">
+      <div className="relative h-4 text-cap text-muted-foreground">
         {SLIDER_ZONES.map((z, i) => {
           const end = SLIDER_ZONES[i + 1]?.min ?? 100
           return (
@@ -308,7 +309,7 @@ function useTyped(word: Word, answer: string, accept: (typed: string) => boolean
 
 /* ---------- 철자 카드: 문장 속 단어 뒷부분 채우기 (Fill in the Blanks 형식, 20초) ---------- */
 
-const SPELL_LIMIT = 20_000
+// 시간은 설정 「빈칸 쓰기 시간」(srs/spellTime.ts, 기본 20초, 늘리거나 끌 수 있음)
 
 /**
  * 빈칸 문장 카드 (말해보카의 빈칸 퀴즈 + DET 「Fill in the Blanks」)
@@ -376,7 +377,8 @@ export function SpellingCard({ word, onDone, exampleIndex = 0, hint = 'det', pic
   const rest = t.target.slice(shown)
   // 정답 판정은 grading.ts acceptTyped (12/10 Q3: 영·미 다른 철자·띄어쓰기·하이픈)
   const accept = (v: string) => acceptTyped(v, t.target, word.forms, prefix)
-  const { typed, setTyped, submit, left, paused } = useTyped(word, t.target, accept, 'spelling', SPELL_LIMIT)
+  const [limit] = useState(spellLimit)
+  const { typed, setTyped, submit, left, paused } = useTyped(word, t.target, accept, 'spelling', limit || undefined)
   // 힌트를 썼으면 맞혀도 「겨우」까지만
   const finish = (r: CardResult) => {
     const full = r.typed && !normalize(r.typed).startsWith(normalize(prefix)) ? prefix + r.typed : r.typed
@@ -386,7 +388,7 @@ export function SpellingCard({ word, onDone, exampleIndex = 0, hint = 'det', pic
   const canHint = shown < t.target.length - 1
 
   useEffect(() => {
-    if (left <= 0 && !paused) submit(finish)
+    if (limit && left <= 0 && !paused) submit(finish)
   }, [left, paused]) // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
@@ -402,11 +404,11 @@ export function SpellingCard({ word, onDone, exampleIndex = 0, hint = 'det', pic
           {shown ? '빈칸의 나머지 글자를 채우세요' : '빈칸에 들어갈 단어를 쓰세요'}
           {extra > 0 && <b className="text-warning">, 힌트 {extra}글자</b>}
         </span>
-        <TimerBar total={SPELL_LIMIT} left={left} />
+        {limit > 0 && <TimerBar total={limit} left={left} />}
         <PictureCue word={word} cue={cue}>
           <Meaning word={word} className="text-lg" showMore={false} />
         </PictureCue>
-        <p className="font-word text-xl leading-loose">
+        <p lang="en" className="font-word text-xl leading-loose">
           {t.before}
           <span className="font-bold">{prefix}</span>
           {hint === 'length' ? (
@@ -420,7 +422,7 @@ export function SpellingCard({ word, onDone, exampleIndex = 0, hint = 'det', pic
           )}
           {t.after}
         </p>
-        <Input
+        <Input lang="en"
           autoFocus
           autoComplete="off"
           autoCapitalize="none"
@@ -511,7 +513,7 @@ export function SpellChoiceCard({ word, onDone, exampleIndex = 0, hint, picture 
         <PictureCue word={word} cue={cue}>
           <Meaning word={word} className="text-lg" showMore={false} senseEdit={false} />
         </PictureCue>
-        <p className="font-word text-xl leading-loose">
+        <p lang="en" className="font-word text-xl leading-loose">
           {t.before}
           <span className={cn('inline-block min-w-16 border-b-2 border-primary px-1 font-bold', picked && (picked === t.target ? 'text-success' : 'text-danger'))}>{picked ?? '\u00a0'}</span>
           {t.after}
@@ -520,7 +522,7 @@ export function SpellChoiceCard({ word, onDone, exampleIndex = 0, hint, picture 
       {/* 오른손 엄지가 닿는 아래쪽에 보기 넷 */}
       <div className="action-bar flex flex-col gap-2">
         {(options ?? []).map((o) => (
-          <Button
+          <Button lang="en"
             key={o}
             size="lg"
             variant="outline"
@@ -578,13 +580,13 @@ export function ListeningCard({ word, rate, onDone }: { word: Word; rate: number
           <span className="text-sm text-muted-foreground">{3 - plays}번 더 들을 수 있어요</span>
         </div>
         {shown > 0 && (
-          <p className="font-word text-2xl font-bold tracking-[0.2em]" aria-label={`힌트: ${word.lemma.slice(0, shown)}로 시작하는 ${word.lemma.length}글자`}>
+          <p lang="en" className="font-word text-2xl font-bold tracking-[0.2em]" aria-label={`힌트: ${word.lemma.slice(0, shown)}로 시작하는 ${word.lemma.length}글자`}>
             {word.lemma.slice(0, shown)}
             <span className="text-muted-foreground">{'_'.repeat(word.lemma.length - shown)}</span>
             <span className="ml-2 text-sm font-normal tracking-normal text-warning">힌트, {word.lemma.length}글자</span>
           </p>
         )}
-        <Input
+        <Input lang="en"
           autoFocus
           autoComplete="off"
           autoCapitalize="none"
