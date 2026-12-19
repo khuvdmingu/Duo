@@ -62,7 +62,7 @@ export interface RadioCatalog {
 
 export const BASE_CATEGORIES: Category[] = [
   { key: 'words', label: '단어와 어원', icon: '📖' },
-  { key: 'affix', label: '접두사·접미사', icon: '🧩' },
+  { key: 'affix', label: '접두사와 접미사', icon: '🧩' },
   { key: 'pron', label: '발음', icon: '🗣️' },
   // 12/13 밤: DET 문제 유형별 요령 (빈칸 완성 · 읽고 고르기 …)
   { key: 'test', label: '문제 유형', icon: '🎯' },
