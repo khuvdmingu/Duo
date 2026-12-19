@@ -151,7 +151,8 @@ export function newWordBudget(
   const reviews = Math.max(0, pace.doneToday - already) + cut - nChecks
   const room = pace.availMin * 60 - reviews * pace.reviewSec - nChecks * checks.sec
   const allowedToday = Math.floor(room / pace.newWordSec)
-  return Math.max(0, Math.min(left, allowedToday - already))
+  const out = Math.min(left, allowedToday - already)
+  return Number.isFinite(out) ? Math.max(0, out) : 0
 }
 
 /**
@@ -206,7 +207,8 @@ export async function studyStartLevel(s: Settings): Promise<Level> {
 }
 
 export async function pickNewWords(n: number, difficulty: Settings['newDifficulty'] = 'normal', goal: Level[] = [], start: Level = 'B2', model?: LearnerModel | null, round: number = DEFAULT_SETTINGS.roundSize): Promise<Word[]> {
-  if (n <= 0) return []
+  // NaN 도 0 으로 (NaN <= 0 은 false 라 예전엔 새 단어를 전부 골랐다, Duet L1)
+  if (!(n > 0)) return []
   // 단어 한 벌을 같이 쓴다 (12/14, db.ts allWords): 홈이 방금 읽은 것을 다시 쓰므로 새 단어 수천 개를 또 읽지 않는다. 차례는 예전과 같다(priority, 같으면 id 순)
   let pool = (await allWords()).filter((w) => w.status === 'new').sort((a, b) => (a.priority < b.priority ? -1 : a.priority > b.priority ? 1 : 0))
   // 내 수준부터: 시작 수준(새 단어 난이도로 한 칸 아래·위) → 그 위 수준 차례 → 아래 수준은 뒤로.

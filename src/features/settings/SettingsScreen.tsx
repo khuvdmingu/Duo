@@ -145,10 +145,10 @@ export function SettingsScreen({ onExit, onGuide, start }: { onExit: () => void;
         {sec === 'goal' && (<>
         <Group title="시험">
           <Field icon={CalendarDays} label="시험 날짜">
-            <Input type="date" value={s.examDate} onChange={(e) => update({ examDate: e.target.value })} />
+            <Input type="date" value={s.examDate} onChange={(e) => { if (e.target.value) update({ examDate: e.target.value }) }} />
           </Field>
           <Field icon={Target} label="목표 점수">
-            <Input type="number" inputMode="numeric" value={s.targetScore} onChange={(e) => update({ targetScore: Number(e.target.value) })} />
+            <Input type="number" inputMode="numeric" value={s.targetScore} onChange={(e) => { if (e.target.value !== '') update({ targetScore: Number(e.target.value) }) }} />
           </Field>
         </Group>
         <Group title="목표 단어">
@@ -166,7 +166,7 @@ export function SettingsScreen({ onExit, onGuide, start }: { onExit: () => void;
             </div>
           </Field>
           <Field icon={Flag} label="단기 목표 날짜" hint="이날까지 목표 단어를 아래 비율만큼 아는 게 목표예요.">
-            <Input type="date" value={s.goalDate} onChange={(e) => update({ goalDate: e.target.value })} />
+            <Input type="date" value={s.goalDate} onChange={(e) => { if (e.target.value) update({ goalDate: e.target.value }) }} />
           </Field>
           <Field icon={Percent} label={`목표 비율 ${Math.round(s.goalRatio * 100)}%`}>
             <input type="range" min={50} max={100} step={5} value={s.goalRatio * 100} onChange={(e) => update({ goalRatio: Number(e.target.value) / 100 })} className="w-full accent-[var(--primary)]" />
@@ -211,7 +211,7 @@ export function SettingsScreen({ onExit, onGuide, start }: { onExit: () => void;
               ))}
             </div>
             {s.dailyNewMode === 'fixed' && (
-              <Input type="number" inputMode="numeric" min={0} max={60} value={s.dailyNew} onChange={(e) => update({ dailyNew: Number(e.target.value) })} />
+              <Input type="number" inputMode="numeric" min={0} max={60} value={s.dailyNew} onChange={(e) => { if (e.target.value !== '') update({ dailyNew: Math.max(0, Math.min(60, Math.round(Number(e.target.value)) || 0)) }) }} />
             )}
           </Field>
           <Field icon={Repeat} label="한 바퀴 새 단어" hint="이만큼 먼저 훑으며 나눠요. 다 훑으면 외울 단어만 섞어서 떠올려요. 많을수록 떠올리기는 어렵지만 오래 남아요.">

@@ -1,5 +1,5 @@
 import { allWords, db } from '@/db/db'
-import { KNOWN_STABILITY_DAYS, LEVELS, type CardRow, type Level, type Settings, type Word } from '@/data/types'
+import { DEFAULT_SETTINGS, KNOWN_STABILITY_DAYS, LEVELS, type CardRow, type Level, type Settings, type Word } from '@/data/types'
 import { daysUntil } from '@/lib/utils'
 
 /*
@@ -98,7 +98,9 @@ export async function computeGoal(s: Settings): Promise<GoalProgress> {
     }
   }
   const target = Math.ceil(words.length * s.goalRatio)
-  const daysLeft = daysUntil(s.goalDate)
+  // 날짜 칸을 비우면 goalDate 가 '' 가 되어 NaN → 하루 새 단어가 NaN 이 되고 새 단어가 끝없이 나왔다 (Duet L1). 기본 날짜로 셈한다
+  let daysLeft = daysUntil(s.goalDate)
+  if (!Number.isFinite(daysLeft)) daysLeft = daysUntil(DEFAULT_SETTINGS.goalDate)
   // 확인 전 「알아요」는 확인 통과율만큼만 (전체 확인 결과, 사전 9:1 — rank.ts 와 같은 셈)
   const checked = all.filter((w) => (w.status === 'known' || w.status === 'learning') && w.decision?.kind === 'known' && w.decision.check)
   const pendingPass = (checked.filter((w) => w.decision!.check!.ok && w.decision!.recheck?.ok !== false).length + 9) / (checked.length + 10)
