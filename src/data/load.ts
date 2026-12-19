@@ -50,8 +50,10 @@ export function ensureSeed(): Promise<void> {
     for (const w of words) {
       const old = existing.get(w.id)
       if (old && old.source === 'seed') {
-        const userExamples = old.examples.filter((e) => !w.examples.some((x) => x.en === e.en) && e.en !== old.examples.at(-1)?.en)
-        await db.words.update(w.id, { ko: w.ko, moreSenses: w.moreSenses, level: w.level, examples: [...userExamples, ...w.examples] })
+        // 내가 넣은 문장(user 표시)은 늘 남긴다. 그 밖엔 예전 규칙대로 (Duet B4)
+        const userExamples = old.examples.filter((e) => !w.examples.some((x) => x.en === e.en) && (e.user || e.en !== old.examples.at(-1)?.en))
+        // 단어장에서 직접 고친 뜻은 덮어쓰지 않는다 — ensureOxford 와 같은 규칙 (Duet B4)
+        await db.words.update(w.id, { ...(old.userEdited ? {} : { ko: w.ko, moreSenses: w.moreSenses }), level: w.level, examples: [...userExamples, ...w.examples] })
       }
     }
     await setKV('seedVersion', SEED_VERSION)
