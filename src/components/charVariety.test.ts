@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { CLAWD_MOVES, CLAWD_MOVE_NAME, CLAWD_OUTFIT_NAME, CLAWD_POOLS, CLAWD_SEASON_MOVES, clawdCells, clawdMovePose, drawClawd, type ClawdMove, type ClawdOutfit, type PixelKind } from './clawd'
+import { CLAWD_MOVES, CLAWD_MOVE_NAME, CLAWD_OUTFIT_NAME, CLAWD_POOLS, CLAWD_SEASON_MOVES, DEFAULT_CHARACTER, clawdCells, clawdMovePose, drawClawd, partyList, type ClawdMove, type ClawdOutfit, type PixelKind } from './clawd'
 import { CLAWD_SKINS, CLAWD_SKIN_NAME, shadeOf, tintOf, type ClawdSkin } from './clawdLooks'
 import { CLAWD_MOVES2, CLAWD_MOVE_NAME2, CLAWD_MOVE_THEMES, type ClawdMove2 } from './clawdMoves'
 import { back, ease, hop, seg } from './motionKit'
@@ -234,5 +234,16 @@ describe('화분이 변형', () => {
         if (bad.length || rects.length < 40) expect.fail(`${a} ${t.toFixed(1)}초: 칸 ${rects.length}개, 잘못된 칸 ${bad.length}개`)
       }
     }
+  })
+})
+
+describe('홈 캐릭터 기본 (12/19)', () => {
+  it('아무것도 고르지 않으면 Clawd 셋', () => {
+    expect(DEFAULT_CHARACTER).toBe('clawd')
+    expect(partyList({})).toEqual(['clawd', 'clawd', 'clawd'])
+  })
+  it('예전에 고른 캐릭터와 친구 목록은 그대로', () => {
+    expect(partyList({ character: 'kiwi' })).toEqual(['kiwi', 'kiwi', 'kiwi'])
+    expect(partyList({ party: [{ kind: 'kiwi', n: 2 }] })).toEqual(['kiwi', 'kiwi'])
   })
 })
