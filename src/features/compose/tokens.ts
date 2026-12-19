@@ -214,7 +214,7 @@ function lookup(lex: Lexicon, k: string): FormEntry[] | undefined {
 
 /**
  * 예문 → 토큰. [대괄호] 안 낱말은 target. sourceId 를 주면 목표 토큰은 그 단어로 본다.
- * 띄어쓰기로 자르고 문장부호만 있는 조각은 버린다. don't · company's · well-known · 5 는 한 조각.
+ * 띄어쓰기로 자르고 문장부호만 있는 조각은 버린다. don't, company's, well-known, 5 는 한 조각.
  */
 export function tokenize(en: string, lex: Lexicon, sourceId?: string): Tok[] {
   const raw: { s: string; target: boolean }[] = []
@@ -244,7 +244,7 @@ export function tokenize(en: string, lex: Lexicon, sourceId?: string): Tok[] {
     const cls = closedCls(tok.k)
     if (cls) tok.cls = cls
     if (tok.k in AUX_LEM) tok.lem = AUX_LEM[tok.k]
-    // 닫힌 낱말은 단어장에 찾지 않는다 (that·like 가 내용어로, is 가 다른 단어 꼴로 잡히지 않게). be·have·do 는 위에서 표제어를 단다
+    // 닫힌 낱말은 단어장에 찾지 않는다 (that, like 가 내용어로, is 가 다른 단어 꼴로 잡히지 않게). be, have, do 는 위에서 표제어를 단다
     if (cls && !tok.target) return
     const es = lookup(lex, tok.k)
     if (!es?.length) return
@@ -257,7 +257,7 @@ export function tokenize(en: string, lex: Lexicon, sourceId?: string): Tok[] {
   })
   // 첫 낱말 대문자: I 가 아니고, 소문자로 내린 꼴이 닫힌 낱말이나 꼴 표에 있으면 내린다 (없으면 이름으로 보고 둔다)
   const first = toks[0]
-  //   (12/11 더함: 다른 예문 가운데에서 소문자로 쓰인 낱말 · 닫힌 낱말로 시작하는 줄임말 It's · Don't 도 내린다)
+  //   (12/11 더함: 다른 예문 가운데에서 소문자로 쓰인 낱말, 닫힌 낱말로 시작하는 줄임말 It's, Don't 도 내린다)
   const root = first?.k.replace(/'(s|re|ve|d|ll|m)$|n't$/, '')
   if (first && first.t !== 'I' && !/^I'/.test(first.t) && /^[A-Z]/.test(first.t) && (first.cls || lex.forms.has(first.k) || lex.lower.has(first.k) || (first.k.endsWith('s') && (lex.lower.has(first.k.slice(0, -1)) || lex.forms.has(first.k.slice(0, -1)))) || TIME_STARTERS.has(first.k) || (root !== first.k && (closedCls(root!) || ['let', 'don', 'what', 'here', 'who', 'where', 'how'].includes(root!)))))
     first.t = first.t[0].toLowerCase() + first.t.slice(1)
@@ -288,7 +288,7 @@ export function isInfinitiveTo(toks: Tok[], i: number, lex: Lexicon): boolean {
   return !!pos?.includes('v')
 }
 
-/** 관사·한정사 없는 복수 명사 자리 (∅ 자리): 앞 두 토큰 안에 한정사가 없음 */
+/** 관사, 한정사 없는 복수 명사 자리 (∅ 자리): 앞 두 토큰 안에 한정사가 없음 */
 export function zeroArticleAt(toks: Tok[], i: number): boolean {
   const t = toks[i]
   if (t.form !== 'pl') return false

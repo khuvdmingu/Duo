@@ -66,7 +66,7 @@ export function RadioHomeCard({ variant, onOpen }: { variant: 'top' | 'entry'; o
       </span>
       <span className="flex min-w-0 flex-1 flex-col gap-1">
         <span className="text-[13px] text-muted-foreground">
-          라디오 · AI 팟캐스트 {c.episodes.length}편{fresh ? ` · 새 회차 ${fresh}` : ''}
+          라디오, AI 팟캐스트 {c.episodes.length}편{fresh ? `, 새 회차 ${fresh}` : ''}
         </span>
         <span className="text-[15px] leading-6 font-semibold break-keep">
           {categoryOf(c, next.category).icon} {next.title}

@@ -71,7 +71,7 @@ export function PackOpen({ words, rarity, onDone }: { words: Word[]; rarity: Rec
             <p className="-mt-3 text-[15px] leading-6 text-muted-foreground">
               한 장씩 뒤집어 봐요.
               <br />
-              뒷면의 수준·주제를 보고 무슨 단어일지 짐작해 봐요.
+              뒷면의 수준, 주제를 보고 무슨 단어일지 짐작해 봐요.
             </p>
           </>
         )}

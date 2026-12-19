@@ -99,7 +99,7 @@ export const MORE_READINGS_B: Reading[] = [
           ['as a triumph of theory', '이론의 승리로'],
           ['over observation.', '관찰을 이긴'],
         ],
-        tip: 'Hence 는 so·therefore 보다 격식 있는 말이다. be seen as ~: 「~로 여겨지다」.',
+        tip: 'Hence 는 so, therefore 보다 격식 있는 말이다. be seen as ~: 「~로 여겨지다」.',
       },
       {
         en: 'Historians now usually [attribute] the success to both men, although the two countries argued for years about who deserved the credit.',

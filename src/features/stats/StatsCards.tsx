@@ -73,7 +73,7 @@ export function YearHeatmap({ ins }: { ins: Insights }) {
           <span className="whitespace-nowrap">
             공부한 날 <b className="text-foreground tabular-nums">{studied}</b>일
           </span>
-          {' · '}
+          {', '}
           <span className="whitespace-nowrap">
             푼 카드 <b className="text-foreground tabular-nums">{total.toLocaleString()}</b>장
           </span>
@@ -131,7 +131,7 @@ function HalfYear({ year, m0, days, level }: { year: number; m0: number; days: I
           return (
             <span
               key={i}
-              title={inRange ? `${d.getMonth() + 1}/${d.getDate()} · ${n}장` : undefined}
+              title={inRange ? `${d.getMonth() + 1}/${d.getDate()}, ${n}장` : undefined}
               className={cn('aspect-square rounded-[3px]', inRange ? level(n) : 'bg-transparent', k === today && 'ring-1 ring-foreground')}
               style={{ gridColumn: col + 1, gridRow: row + 2 }}
             />
@@ -180,7 +180,7 @@ export function PeriodCard({ ins }: { ins: Insights }) {
         </div>
         <p className="text-[13px] text-muted-foreground">
           {sumCards
-            ? `합계 ${sumMin}분 · ${sumCards.toLocaleString()}장 · 공부한 ${unit} 평균 ${active ? Math.round(sumMin / active) : 0}분`
+            ? `합계 ${sumMin}분, ${sumCards.toLocaleString()}장, 공부한 ${unit} 평균 ${active ? Math.round(sumMin / active) : 0}분`
             : '이 기간엔 학습 기록이 없어요.'}
         </p>
       </CardHeader>
@@ -193,7 +193,7 @@ export function PeriodCard({ ins }: { ins: Insights }) {
             key={span + metric}
             tickEvery={span === 'month' ? 5 : span === 'year' ? 2 : 1}
             defaultIndex={bars.length - 1}
-            bars={bars.map((b) => ({ label: b.label, value: metric === 'minutes' ? b.minutes : b.cards, detail: `${Math.round(b.minutes)}분 · 카드 ${b.cards}장` }))}
+            bars={bars.map((b) => ({ label: b.label, value: metric === 'minutes' ? b.minutes : b.cards, detail: `${Math.round(b.minutes)}분, 카드 ${b.cards}장` }))}
           />
         )}
       </CardContent>
@@ -244,7 +244,7 @@ export function SplitCard({ ins }: { ins: Insights }) {
         <div className="flex items-end gap-2">
           <span className="text-3xl font-bold text-primary tabular-nums">{pct(a.ok, a.n)}</span>
           <span className="pb-1 text-[13px] text-muted-foreground">
-            복습 정답률 (최근 30일 {a.n}장{a.hint + a.overdue ? ` · 힌트 ${a.hint} · 재도전 ${a.overdue}장 뺌` : ''})
+            복습 정답률 (최근 30일 {a.n}장{a.hint + a.overdue ? `, 힌트 ${a.hint}, 재도전 ${a.overdue}장 뺌` : ''})
           </span>
         </div>
         <table className="w-full text-sm tabular-nums">
@@ -273,15 +273,15 @@ export function SplitCard({ ins }: { ins: Insights }) {
         <HelpSheet title="학습 단어와 복습 정답률" onClose={() => setHelp(false)}>
           <section className="flex flex-col gap-2">
             <h3 className="font-semibold">처음 본 단어는</h3>
-            <p>· 「모르겠어요」나 「외울게요」로 뜻을 보고 익힌 단어는 <b className="text-primary">새로 배운 단어</b>예요.</p>
-            <p>· 「알 것 같아요」로 뜻을 맞혔거나 「알아요」로 고른 단어는 <b className="text-primary">이미 아는 단어</b>예요.</p>
+            <p>「모르겠어요」나 「외울게요」로 뜻을 보고 익힌 단어는 <b className="text-primary">새로 배운 단어</b>예요.</p>
+            <p>「알 것 같아요」로 뜻을 맞혔거나 「알아요」로 고른 단어는 <b className="text-primary">이미 아는 단어</b>예요.</p>
             <h3 className="mt-2 font-semibold">한 번이라도 다시 만난 단어는</h3>
-            <p>· <b className="text-primary">복습한 단어</b>로 세요.</p>
+            <p><b className="text-primary">복습한 단어</b>로 세요.</p>
           </section>
           <section className="flex flex-col gap-2">
             <h3 className="font-semibold">복습 정답률</h3>
-            <p>· 복습 카드에서 힌트 없이 맞힌 비율이에요.</p>
-            <p>· 힌트를 보고 답한 카드와, 복습일을 지나쳐서 다시 도전한 <b className="text-primary">재도전</b> 카드는 빼고 계산해요.</p>
+            <p>복습 카드에서 힌트 없이 맞힌 비율이에요.</p>
+            <p>힌트를 보고 답한 카드와, 복습일을 지나쳐서 다시 도전한 <b className="text-primary">재도전</b> 카드는 빼고 계산해요.</p>
           </section>
         </HelpSheet>
       )}
@@ -317,7 +317,7 @@ export function MyVocabCard({ rank, onRank, onMeasure }: { rank: Rank; onRank: (
           <Stat label="DET 응시자 중" value={rank.top !== null ? `상위 ${rank.top}%` : '–'} />
         </span>
       </span>
-      <span className="text-[12px] text-muted-foreground">{lines('추정값이에요. 공인 시험 결과가 아니에요 · 눌러서 자세히')}</span>
+      <span className="text-[12px] text-muted-foreground">{lines('추정값이에요. 공인 시험 결과가 아니에요, 눌러서 자세히')}</span>
     </button>
   )
 }
@@ -348,7 +348,7 @@ export function MeasureHistory({ ins }: { ins: Insights }) {
         </p>
       </CardHeader>
       <CardContent>
-        <BarChart tickEvery={5} defaultIndex={h.length - 1} bars={h.map((x) => ({ label: x.day.slice(5).replace('-', '/'), value: x.words, detail: `${x.words.toLocaleString()}단어${x.top !== null ? ` · 상위 ${x.top}%` : ''}` }))} />
+        <BarChart tickEvery={5} defaultIndex={h.length - 1} bars={h.map((x) => ({ label: x.day.slice(5).replace('-', '/'), value: x.words, detail: `${x.words.toLocaleString()}단어${x.top !== null ? `, 상위 ${x.top}%` : ''}` }))} />
       </CardContent>
     </Card>
   )
@@ -431,7 +431,7 @@ export function StageCard({ ins }: { ins: Insights }) {
         {/* 날짜별 쌓은 막대 (하루 한 번 기록) */}
         <div className="flex h-24 items-end gap-[2px]">
           {hist.map((h) => (
-            <div key={h.day} className="flex flex-1 flex-col-reverse overflow-hidden rounded-t-[3px]" title={`${h.day.slice(5)} · ${h.s1 + h.s2 + h.s3 + h.retry}개`} style={{ height: `${((h.s1 + h.s2 + h.s3 + h.retry) / max) * 100}%` }}>
+            <div key={h.day} className="flex flex-1 flex-col-reverse overflow-hidden rounded-t-[3px]" title={`${h.day.slice(5)}, ${h.s1 + h.s2 + h.s3 + h.retry}개`} style={{ height: `${((h.s1 + h.s2 + h.s3 + h.retry) / max) * 100}%` }}>
               {(
                 [
                   [h.s3, 'bg-primary'],
@@ -462,9 +462,9 @@ export function StageCard({ ins }: { ins: Insights }) {
         <HelpSheet title="숙련도 단계" onClose={() => setHelp(false)}>
           <p>{lines('학습 단어는 뜻 카드의 다음 복습 예정일까지 남은 간격으로 세 단계로 나눠요. 기억이 단단할수록 복습 간격이 길어져요.')}</p>
           <ul className="flex flex-col gap-1">
-            <li>· 1단계 아직 서툰 단어: 1~30일 뒤 복습</li>
-            <li>· 2단계 숙달된 단어: 31~120일 뒤 복습</li>
-            <li>· 3단계 매우 숙달된 단어: 121일 뒤~</li>
+            <li>1단계 아직 서툰 단어: 1~30일 뒤 복습</li>
+            <li>2단계 숙달된 단어: 31~120일 뒤 복습</li>
+            <li>3단계 매우 숙달된 단어: 121일 뒤~</li>
           </ul>
           <p>
             <b className="text-warning">재도전 단어</b>는 복습 예정일을 지나쳐서 다시 도전해야 하는 단어예요.

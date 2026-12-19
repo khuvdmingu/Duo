@@ -23,13 +23,13 @@ export function ComposeStatsCard() {
           문장 만들기
         </CardTitle>
         <p className="text-sm text-muted-foreground">
-          {sum.items ? `지금 L${sum.lv} ${LV_NAME[sum.lv] ?? ''} · 푼 문항 ${sum.items.toLocaleString()}개` : '한 판을 풀면 어디서 자주 틀리는지 보여 줘요.'}
+          {sum.items ? `지금 L${sum.lv} ${LV_NAME[sum.lv] ?? ''}, 푼 문항 ${sum.items.toLocaleString()}개` : '한 판을 풀면 어디서 자주 틀리는지 보여 줘요.'}
         </p>
       </CardHeader>
       {sum.gps.length > 0 && (
         <CardContent className="flex flex-col gap-3">
           <div className="flex flex-col gap-2">
-            <span className="text-[13px] text-muted-foreground">맞힌 비율 · 최근 30일 (그 전 30일)</span>
+            <span className="text-[13px] text-muted-foreground">맞힌 비율, 최근 30일 (그 전 30일)</span>
             {sum.gps
               .filter((g) => g.now.n > 0)
               .map((g) => {
@@ -55,7 +55,7 @@ export function ComposeStatsCard() {
               <span className="text-[13px] text-muted-foreground">자주 틀린 곳</span>
               {sum.top.map((t) => (
                 <span key={`${t.gp}.${t.sub}`} className="text-[14px]">
-                  {subName(t.gp, t.sub)} · {t.n}번
+                  {subName(t.gp, t.sub)}, {t.n}번
                 </span>
               ))}
             </div>
@@ -66,12 +66,12 @@ export function ComposeStatsCard() {
       {/* 연습 꼴 (12/12): 듣고 쓰기 · 고치기 — 최근 30일 */}
       {sum.modes.length > 0 && (
         <CardContent className="flex flex-col gap-1">
-          <span className="text-[13px] text-muted-foreground">다른 연습 · 최근 30일</span>
+          <span className="text-[13px] text-muted-foreground">다른 연습, 최근 30일</span>
           {sum.modes.map((x) => (
             <span key={x.m} className="text-[14px]">
               <span className="font-semibold">{MODE_NAME[x.m]}</span> <span className="tabular-nums">{x.counted ? `${Math.round((x.ok / x.counted) * 100)}%` : '–'}</span>{' '}
               <span className="text-[12px] text-muted-foreground tabular-nums">
-                {x.n}문항{x.top && ` · 자주 틀린 곳 ${subName(x.top.gp, x.top.sub)}`}
+                {x.n}문항{x.top && `, 자주 틀린 곳 ${subName(x.top.gp, x.top.sub)}`}
               </span>
             </span>
           ))}

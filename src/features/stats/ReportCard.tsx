@@ -48,7 +48,7 @@ export function ReportCard() {
         <Emoji name="memo" className="size-10" />
         <div className="flex flex-col">
           <h3 className="text-[15px] font-semibold">Claude 에게 학습 데이터 보내기</h3>
-          <p className="text-[13px] leading-5 text-muted-foreground">{lines('지금 수준·공부 주기·학습 패턴을 한 번에 복사해요. 붙여 넣으면 공부 방식을 맞춰 줘요.')}</p>
+          <p className="text-[13px] leading-5 text-muted-foreground">{lines('지금 수준, 공부 주기, 학습 패턴을 한 번에 복사해요. 붙여 넣으면 공부 방식을 맞춰 줘요.')}</p>
         </div>
       </div>
       <div className="grid grid-cols-2 gap-2">

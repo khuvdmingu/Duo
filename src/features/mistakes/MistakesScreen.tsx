@@ -249,10 +249,10 @@ export function MistakesScreen({ onExit, days: fixedDays }: { onExit: () => void
                             {typedRow.typed.length > 1 && <span className="text-muted-foreground"> 외 {typedRow.typed.length - 1}</span>}
                           </span>
                         )}
-                        {confused.length > 0 && <span className="text-[13px] text-muted-foreground">헷갈린 짝: {confused.join(' · ')}</span>}
+                        {confused.length > 0 && <span className="text-[13px] text-muted-foreground">헷갈린 짝: {confused.join(', ')}</span>}
                         {mixed.length > 0 && (
                           <span className="text-[13px]">
-                            헷갈린 뜻: {mixed.map((m) => `「${m.ko.split(/[;,]/)[0]}」${m.lemma ? `(${m.lemma})` : ''}`).join(' · ')}
+                            헷갈린 뜻: {mixed.map((m) => `「${m.ko.split(/[;,]/)[0]}」${m.lemma ? `(${m.lemma})` : ''}`).join(', ')}
                           </span>
                         )}
                         {/* 접힌 줄엔 팁 한 줄 (헷갈린 뜻은 바로 위 줄에 있으니 그 대비는 빼고) */}
@@ -265,7 +265,7 @@ export function MistakesScreen({ onExit, days: fixedDays }: { onExit: () => void
                         ) : (
                           g.days > 1 && <span className="text-[11px] text-warning tabular-nums">{g.days}일 틀림</span>
                         )}
-                        <span className="text-[11px] text-muted-foreground tabular-nums">{g.rows.length > 1 ? g.rows.map((r) => `${skillLabel(r.skill)} ${r.n}`).join(' · ') : skillLabel(g.rows[0].skill)}</span>
+                        <span className="text-[11px] text-muted-foreground tabular-nums">{g.rows.length > 1 ? g.rows.map((r) => `${skillLabel(r.skill)} ${r.n}`).join(', ') : skillLabel(g.rows[0].skill)}</span>
                       </span>
                     </button>
                     {open === key && (
@@ -273,7 +273,7 @@ export function MistakesScreen({ onExit, days: fixedDays }: { onExit: () => void
                         <span className={cn('text-[13px]', g.fixed ? 'text-success' : 'text-muted-foreground')}>
                           {g.fixed
                             ? `✓ ${md(Math.max(...g.rows.map((r) => r.fixedAt ?? 0)))}에 다시 맞혔어요`
-                            : `${g.days > 1 ? `${g.days}일에 걸쳐 ${g.n}번 틀렸어요` : `${g.n}번 틀렸어요`} · 마지막 ${md(g.last)}`}
+                            : `${g.days > 1 ? `${g.days}일에 걸쳐 ${g.n}번 틀렸어요` : `${g.n}번 틀렸어요`}, 마지막 ${md(g.last)}`}
                         </span>
                         {/* 펼치면 아래 단어 상세에 비슷한 말 · 반대말이 있으니 팁에서는 뺀다 */}
                         {tipsOfG(g).some((t) => t.kind !== 'syn') && (
@@ -347,10 +347,10 @@ function mistakesQuestion(gs: WordMiss[]): string {
     const mixed = g.rows.flatMap((r) => r.mixed.map((m) => m.ko.split(/[;,]/)[0]))
     return [
       `${i + 1}. ${w.lemma} (${POS_KO[w.pos] ?? w.pos}${w.level ? `, ${w.level}` : ''}) — 뜻: ${w.ko}`,
-      `   · ${g.n}번 틀림 (${g.rows.map((r) => `${skillLabel(r.skill)} ${r.n}`).join(', ')})${g.days > 1 ? ` · ${g.days}일에 걸쳐` : ''}`,
-      ...(typed.length ? [`   · 내가 쓴 철자: ${typed.join(', ')}`] : []),
-      ...(confused.length ? [`   · 대신 고른 비슷한 단어: ${confused.join(', ')}`] : []),
-      ...(mixed.length ? [`   · 헷갈린 뜻: ${mixed.join(', ')}`] : []),
+      `   - ${g.n}번 틀림 (${g.rows.map((r) => `${skillLabel(r.skill)} ${r.n}`).join(', ')})${g.days > 1 ? `, ${g.days}일에 걸쳐` : ''}`,
+      ...(typed.length ? [`   - 내가 쓴 철자: ${typed.join(', ')}`] : []),
+      ...(confused.length ? [`   - 대신 고른 비슷한 단어: ${confused.join(', ')}`] : []),
+      ...(mixed.length ? [`   - 헷갈린 뜻: ${mixed.join(', ')}`] : []),
     ].join('\n')
   }
   return [
@@ -360,7 +360,7 @@ function mistakesQuestion(gs: WordMiss[]): string {
     '',
     '단어마다:',
     '1. 내가 왜 틀리는 것 같은지 (철자라면 어느 부분을 왜 헷갈리는지)',
-    '2. 외우는 요령 한 줄 (어원 · 소리 · 쪼개기 중 확실한 것만)',
+    '2. 외우는 요령 한 줄 (어원, 소리, 쪼개기 중 확실한 것만)',
     '3. 헷갈린 단어나 뜻이 있으면 차이를 O/X 예문 하나로',
     '마지막에 이 목록에 공통으로 보이는 내 실수 버릇이 있으면 한두 줄로 정리해 주세요.',
   ].join('\n')
@@ -504,7 +504,7 @@ function Practice({ rows, onExit, tipsOf }: { rows: MistakeRow[]; onExit: () => 
       )}
       <div key={i} className="card-in flex flex-1 flex-col gap-4 px-4 pt-4">
         <span className="text-[13px] text-muted-foreground">
-          {r.skill === 'spelling' ? '✍️ 철자' : r.skill === 'listening' ? '🎧 듣고 쓰기' : '🤔 뜻 떠올리기'} · 전에 {r.n}번 틀림
+          {r.skill === 'spelling' ? '✍️ 철자' : r.skill === 'listening' ? '🎧 듣고 쓰기' : '🤔 뜻 떠올리기'}, 전에 {r.n}번 틀림
         </span>
         {r.skill === 'meaning' ? (
           <>
@@ -551,7 +551,7 @@ function Practice({ rows, onExit, tipsOf }: { rows: MistakeRow[]; onExit: () => 
                     {typed.trim() ? (
                       <span className="font-word">
                         <Diff typed={typed.trim()} answer={answer} /> → <Fix typed={typed.trim()} answer={answer} />
-                        <span className="text-muted-foreground"> · {editDistance(typed.trim(), answer)}글자 달라요</span>
+                        <span className="text-muted-foreground">, {editDistance(typed.trim(), answer)}글자 달라요</span>
                       </span>
                     ) : (
                       <span>

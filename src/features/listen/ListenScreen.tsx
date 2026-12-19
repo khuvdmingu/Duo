@@ -445,7 +445,7 @@ export function ListenScreen({ onExit, autoStart = false }: { onExit: () => void
           <>
             <Progress value={(i + (ended ? 1 : 0)) / words.length} />
             <p className="text-[13px] text-muted-foreground">
-              {prefs.minutes}분 한 판 · {words.length}단어{!ended && <> · 남은 {words.length - i}단어, 약 {leftMin}분</>}
+              {prefs.minutes}분 한 판, {words.length}단어{!ended && <>, 남은 {words.length - i}단어, 약 {leftMin}분</>}
               {filled > 0 && <span className="block text-[12px]">고른 단어가 모자라 곧 복습할 단어 {filled}개를 더했어요</span>}
             </p>
           </>
@@ -572,7 +572,7 @@ export function ListenScreen({ onExit, autoStart = false }: { onExit: () => void
             {playing ? <Pause /> : <Play />} {playing ? '멈춤' : ended ? '다시' : i > 0 ? '이어 듣기' : '듣기 시작'}
           </Button>
         </div>
-        <p className="text-[12px] text-muted-foreground">채점 없이 듣기만 해요 · 화면을 켜 둔 채로 들어 주세요</p>
+        <p className="text-[12px] text-muted-foreground">채점 없이 듣기만 해요, 화면을 켜 둔 채로 들어 주세요</p>
       </div>
 
       {sheet && prefs && (

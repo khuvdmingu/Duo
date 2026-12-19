@@ -10,10 +10,10 @@ export function SoundHomeCard({ onOpen }: { onOpen: () => void }) {
   const [sub, setSub] = useState('소리 짝을 여러 목소리로 듣고 골라요')
   useEffect(() => {
     void loadSound().then((s) => {
-      if (!s.diagAt) return setSub('r/l·th/s 같은 소리 짝 · 첫 진단 3분')
+      if (!s.diagAt) return setSub('r/l, th/s 같은 소리 짝, 첫 진단 3분')
       const weak = [...CONTRASTS].sort((a, b) => weakness(cstate(s, b.key)) - weakness(cstate(s, a.key)))[0]
       const done = CONTRASTS.filter((c) => cstate(s, c.key).mastered).length
-      setSub(`약한 소리 ${contrastName(weak)} · 익힌 짝 ${done}/${CONTRASTS.length}`)
+      setSub(`약한 소리 ${contrastName(weak)}, 익힌 짝 ${done}/${CONTRASTS.length}`)
     })
   }, [])
   return (

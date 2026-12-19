@@ -58,7 +58,7 @@ public class AudioPackPlugin extends Plugin {
         String kind = call.getString("kind");
         String version = call.getString("version", "");
         if (url == null || kind == null || !isKind(kind)) {
-            call.reject("url · kind 가 필요합니다");
+            call.reject("url, kind 가 필요합니다");
             return;
         }
         // 같은 묶음을 두 번 동시에 받으면 임시 파일·폴더가 겹친다

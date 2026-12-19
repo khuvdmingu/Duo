@@ -80,7 +80,7 @@ public class RadioService extends Service {
     /** 다음 회차 (위젯 ⏭) */
     static final String ACT_NEXT = "radio.next";
     static final String DEFAULT_AUDIO_BASE = "https://github.com/khuvdmingu/Duo/releases/download/radio/";
-    static final String SUB_TAIL = " · 발목 잡히지마! 라디오";
+    static final String SUB_TAIL = ", 발목 잡히지마! 라디오";
     static final String CA_BACK = "back15";
     static final String CA_FWD = "fwd30";
     static final int BACK_SEC = 15;
@@ -242,7 +242,7 @@ public class RadioService extends Service {
         NotificationManager nm = getSystemService(NotificationManager.class);
         if (nm.getNotificationChannel(CH) == null) {
             NotificationChannel ch = new NotificationChannel(CH, "라디오", NotificationManager.IMPORTANCE_LOW);
-            ch.setDescription("라디오를 트는 동안 잠금 화면에서 멈추고 15초 뒤로 · 30초 앞으로 옮길 수 있어요");
+            ch.setDescription("라디오를 트는 동안 잠금 화면에서 멈추고 15초 뒤로, 30초 앞으로 옮길 수 있어요");
             ch.setShowBadge(false);
             nm.createNotificationChannel(ch);
         }

@@ -76,7 +76,7 @@ const KNOW_HELP: Record<KnowKey, string> = {
   new: '아직 학습에 안 나온 단어예요.',
   suspended: '학습과 목표 계산에서 뺀 단어예요.',
 }
-const KNOW_SHORT: Record<KnowKey, string> = { ...KNOW_LABEL, 'original-pending': '원래 앎 · 확인 전', relearning: '다시 배움' }
+const KNOW_SHORT: Record<KnowKey, string> = { ...KNOW_LABEL, 'original-pending': '원래 앎, 확인 전', relearning: '다시 배움' }
 
 const PAGE = 80
 const SKILL_ORDER = ['meaning', 'sense', 'spelling', 'listening']
@@ -297,11 +297,11 @@ export function WordsScreen({ onExit }: { onExit: () => void }) {
             <span className="whitespace-nowrap">
               원래 앎 <b className="text-foreground tabular-nums">{counts.original ?? 0}</b>
             </span>
-            {' · '}
+            {', '}
             <span className="whitespace-nowrap">
               익힘 <b className="text-success tabular-nums">{counts.learned ?? 0}</b>
             </span>
-            {' · '}
+            {', '}
             <span className="whitespace-nowrap">
               배우는 중 <b className="text-warning tabular-nums">{counts.learning ?? 0}</b>
             </span>
@@ -334,7 +334,7 @@ export function WordsScreen({ onExit }: { onExit: () => void }) {
                       {((w.tags?.length ?? 0) > 0 || m) && (
                         <p className="truncate text-xs text-muted-foreground/80">
                           {(w.tags ?? []).slice(0, 3).map((t) => `#${TAG_KO[t] ?? t}`).join(' ')}
-                          {m && ` · 다음 복습 ${fmtDate(m.due)}`}
+                          {m && `, 다음 복습 ${fmtDate(m.due)}`}
                         </p>
                       )}
                     </div>
@@ -525,7 +525,7 @@ function WordSheet({ word, card, onClose }: { word: Word; card?: CardRow; onClos
       setMsg('직접 넣은 단어라 원본이 없어요.')
       return
     }
-    if (!window.confirm(`「${w.lemma}」의 뜻·예문을 원래대로 되돌릴까요?
+    if (!window.confirm(`「${w.lemma}」의 뜻, 예문을 원래대로 되돌릴까요?
 고친 내용은 사라져요.`)) return
     const next = { ...w, ...o, userEdited: false }
     await db.words.put(next)
@@ -533,7 +533,7 @@ function WordSheet({ word, card, onClose }: { word: Word; card?: CardRow; onClos
     setSenses([o.ko, ...(o.moreSenses ?? []).map((s) => (s.pos ? `${s.pos}:` : '') + s.ko)].filter(Boolean).join('; '))
     setEx(o.examples[0]?.en ?? '')
     setExKo(o.examples[0]?.ko ?? '')
-    setMsg('원래 뜻·예문으로 되돌렸어요.')
+    setMsg('원래 뜻, 예문으로 되돌렸어요.')
   }
 
   /** 당분간 안 보기 (말해보카 「당분간 복습하지 않기」): 열린 카드의 다음 복습만 뒤로 미룬다. 기억 기록은 그대로 */
@@ -622,7 +622,7 @@ function WordSheet({ word, card, onClose }: { word: Word; card?: CardRow; onClos
                   <th className="py-1 text-right font-normal">다음 복습</th>
                   <th className="py-1 text-right font-normal">안정도</th>
                   <th className="py-1 text-right font-normal">난이도</th>
-                  <th className="py-1 text-right font-normal">복습·잊음</th>
+                  <th className="py-1 text-right font-normal">복습, 잊음</th>
                 </tr>
               </thead>
               <tbody>
@@ -634,7 +634,7 @@ function WordSheet({ word, card, onClose }: { word: Word; card?: CardRow; onClos
                     <td className="py-2 text-right">{c.fsrs.stability ? `${c.fsrs.stability.toFixed(1)}일` : '–'}</td>
                     <td className="py-2 text-right">{c.fsrs.difficulty ? c.fsrs.difficulty.toFixed(1) : '–'}</td>
                     <td className="py-2 text-right">
-                      {c.fsrs.reps}·{c.fsrs.lapses}
+                      {c.fsrs.reps}, {c.fsrs.lapses}
                     </td>
                   </tr>
                 ))}
@@ -651,7 +651,7 @@ function WordSheet({ word, card, onClose }: { word: Word; card?: CardRow; onClos
           {cards.some((c) => c.unlocked === 1) && w.status !== 'suspended' && (
             <div className="mt-3 flex flex-wrap items-center gap-2">
               <span className="text-xs text-muted-foreground">
-                {(w.snoozeUntil ?? 0) > Date.now() ? `${fmtDate(w.snoozeUntil)}까지 안 봐요 · 더 미루기` : '당분간 안 보기'}
+                {(w.snoozeUntil ?? 0) > Date.now() ? `${fmtDate(w.snoozeUntil)}까지 안 봐요, 더 미루기` : '당분간 안 보기'}
               </span>
               {([
                 [7, '1주'],
@@ -685,7 +685,7 @@ function WordSheet({ word, card, onClose }: { word: Word; card?: CardRow; onClos
           <>
             <div className="grid grid-cols-2 gap-2">
               <Button variant="outline" onClick={() => setEditing(true)}>
-                뜻·예문 고치기
+                뜻, 예문 고치기
               </Button>
               <Button
                 variant="outline"

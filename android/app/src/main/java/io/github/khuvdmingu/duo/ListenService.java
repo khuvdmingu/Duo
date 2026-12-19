@@ -707,7 +707,7 @@ public class ListenService extends Service {
         ms.setMetadata(new MediaMetadata.Builder()
             .putString(MediaMetadata.METADATA_KEY_TITLE, it.lemma)
             .putString(MediaMetadata.METADATA_KEY_ARTIST, it.ko)
-            .putString(MediaMetadata.METADATA_KEY_ALBUM, "듣기 모드 · " + (index + 1) + " / " + total)
+            .putString(MediaMetadata.METADATA_KEY_ALBUM, "듣기 모드, " + (index + 1) + " / " + total)
             .build());
         ms.setPlaybackState(new PlaybackState.Builder()
             .setActions(PlaybackState.ACTION_PLAY | PlaybackState.ACTION_PAUSE | PlaybackState.ACTION_PLAY_PAUSE | PlaybackState.ACTION_SKIP_TO_NEXT | PlaybackState.ACTION_SKIP_TO_PREVIOUS | PlaybackState.ACTION_STOP)

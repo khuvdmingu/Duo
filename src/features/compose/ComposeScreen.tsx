@@ -262,7 +262,7 @@ function StartView({
               <span className="text-[13px] text-muted-foreground">이번 판</span>
               <span className="text-[17px] font-semibold">
                 {MODE_NAME[mode]}
-                {mode === 'dict' && ` · ${band[0]}~${band[1]}낱말 문장`}
+                {mode === 'dict' && `, ${band[0]}~${band[1]}낱말 문장`}
                 {shift !== 0 && mode === 'dict' && <span className="text-[13px] font-normal text-muted-foreground"> (이번 판만)</span>}
               </span>
               <span className="text-[14px] text-muted-foreground">{MODE_HOW[mode]}</span>
@@ -273,7 +273,7 @@ function StartView({
               )}
               {!built.fastShort && (
                 <span className="text-[14px] text-muted-foreground">
-                  {built.items.length}문항 · 약 {practiceMinutes(st!, mode)}분
+                  {built.items.length}문항, 약 {practiceMinutes(st!, mode)}분
                 </span>
               )}
             </div>
@@ -313,7 +313,7 @@ function StartView({
               <span className="text-[14px] text-muted-foreground">{LV_HOW[built.lv]}</span>
               {built.focus && !['order', 'word', 'spell'].includes(built.focus) && <span className="text-[14px]">이번 판은 {GP_NAME[built.focus]} 문제를 많이 낼게요.</span>}
               <span className="text-[14px] text-muted-foreground">
-                {built.items.length}문항 · 약 {composeMinutes(st!, shift)}분
+                {built.items.length}문항, 약 {composeMinutes(st!, shift)}분
               </span>
             </div>
             {/* L4 에서 오를 조건이 되면 한 번 묻는다 (문서 6.2). L5 는 저절로 안 오른다 */}
@@ -450,8 +450,8 @@ function ChipPlay({ item, lex, onDone }: { item: RoundItem; lex: Lexicon; onDone
         </div>
         {graded && limit && (
           <p className="text-[14px] text-muted-foreground tabular-nums">
-            {(ms / 1000).toFixed(1)}초 걸렸어요 · 한도 {Math.round(limit / 1000)}초{over ? '를 넘겼어요' : ' 안이에요'}
-            {item.prevMs ? ` · 지난번 ${(item.prevMs / 1000).toFixed(1)}초` : ''}
+            {(ms / 1000).toFixed(1)}초 걸렸어요, 한도 {Math.round(limit / 1000)}초{over ? '를 넘겼어요' : ' 안이에요'}
+            {item.prevMs ? `, 지난번 ${(item.prevMs / 1000).toFixed(1)}초` : ''}
           </p>
         )}
         {graded && <ResultPanel item={item} graded={graded} />}
@@ -494,8 +494,8 @@ export function ItemHead({ item }: { item: RoundItem }) {
     <div className="flex flex-col gap-1.5">
       <span className="text-[13px] text-muted-foreground">
         {item.mode ? MODE_NAME[item.mode] : item.colloc ? '덩어리' : `L${item.lv} ${LV_NAME[item.lv]}`}
-        {item.kind === 'retry' && ' · 전에 틀린 문장'}
-        {item.kind === 'again' && ' · 한 번 더'}
+        {item.kind === 'retry' && ', 전에 틀린 문장'}
+        {item.kind === 'again' && ', 한 번 더'}
       </span>
       <p className="text-[20px] leading-8 font-medium">{item.ko}</p>
     </div>
@@ -634,7 +634,7 @@ function EndView({ done, startLv, mode, startBand, end, onAgain, onExit, onFocus
         {shorter && <p className="rounded-lg bg-muted px-4 py-3 text-[15px]">다음 판은 조금 짧은 문장으로 가요. 익숙해지면 다시 길어져요.</p>}
         {mode === 'fast' && first.length > 0 && (
           <p className="text-[15px] text-muted-foreground tabular-nums">
-            한 문장에 평균 {avgSec.toFixed(1)}초{hadPrev > 0 && ` · 지난번보다 빨라진 문장 ${faster}개`}
+            한 문장에 평균 {avgSec.toFixed(1)}초{hadPrev > 0 && `, 지난번보다 빨라진 문장 ${faster}개`}
           </p>
         )}
         {tighter && <p className="rounded-lg bg-success-soft px-4 py-3 text-[15px]">빨라졌어요. 다음 판은 시간 한도가 조금 짧아져요.</p>}
@@ -643,7 +643,7 @@ function EndView({ done, startLv, mode, startBand, end, onAgain, onExit, onFocus
           <div className="flex flex-col gap-1 rounded-lg border px-4 py-3">
             <span className="text-[13px] text-muted-foreground">이번 판에서 가장 자주 틀린 곳</span>
             <span className="text-[16px] font-semibold">
-              {subName(top.gp, top.sub)} · {top.n}번
+              {subName(top.gp, top.sub)}, {top.n}번
             </span>
             <span className="text-[14px] leading-6 text-muted-foreground">{subExplain(top.gp, top.sub)}</span>
           </div>

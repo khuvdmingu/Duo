@@ -62,7 +62,7 @@ export function IntroCard({
     setStep('guess')
     if (autoSpeakOn()) void speaker.speak(word.lemma, rate)
   }, [word.id]) // eslint-disable-line react-hooks/exhaustive-deps
-  const tag = <span className="text-sm font-semibold text-primary">새 단어{word.level ? ` · ${word.level}` : ''}</span>
+  const tag = <span className="text-sm font-semibold text-primary">새 단어{word.level ? `, ${word.level}` : ''}</span>
 
   if (step === 'guess')
     return (
@@ -105,7 +105,7 @@ export function IntroCard({
     )
 
   return (
-    <SwipeCard key="study" mode={mode} enabled={false} pending={{ label: '외울게요 · 다음', onClick: onLearn }} labels={{ left: '', right: '' }} onSwipe={() => {}}>
+    <SwipeCard key="study" mode={mode} enabled={false} pending={{ label: '외울게요, 다음', onClick: onLearn }} labels={{ left: '', right: '' }} onSwipe={() => {}}>
       <div className="flex flex-col gap-5 p-5">
         {tag}
         <WordHead word={word} rate={rate} />
@@ -400,7 +400,7 @@ export function SpellingCard({ word, onDone, exampleIndex = 0, hint = 'det', pic
       <div className="flex flex-1 flex-col gap-5 px-4 pt-4">
         <span className="text-sm text-muted-foreground">
           {shown ? '빈칸의 나머지 글자를 채우세요' : '빈칸에 들어갈 단어를 쓰세요'}
-          {extra > 0 && <b className="text-warning"> · 힌트 {extra}글자</b>}
+          {extra > 0 && <b className="text-warning">, 힌트 {extra}글자</b>}
         </span>
         <TimerBar total={SPELL_LIMIT} left={left} />
         <PictureCue word={word} cue={cue}>
@@ -506,7 +506,7 @@ export function SpellChoiceCard({ word, onDone, exampleIndex = 0, hint, picture 
     <div className="flex flex-1 flex-col">
       <div className="flex flex-1 flex-col gap-5 px-4 pt-4">
         <span className="text-sm text-muted-foreground">
-          빈칸에 맞는 철자를 고르세요 <b className="text-primary">· 철자 첫 연습</b>
+          빈칸에 맞는 철자를 고르세요 <b className="text-primary">(철자 첫 연습)</b>
         </span>
         <PictureCue word={word} cue={cue}>
           <Meaning word={word} className="text-lg" showMore={false} senseEdit={false} />
@@ -581,7 +581,7 @@ export function ListeningCard({ word, rate, onDone }: { word: Word; rate: number
           <p className="font-word text-2xl font-bold tracking-[0.2em]" aria-label={`힌트: ${word.lemma.slice(0, shown)}로 시작하는 ${word.lemma.length}글자`}>
             {word.lemma.slice(0, shown)}
             <span className="text-muted-foreground">{'_'.repeat(word.lemma.length - shown)}</span>
-            <span className="ml-2 text-sm font-normal tracking-normal text-warning">힌트 · {word.lemma.length}글자</span>
+            <span className="ml-2 text-sm font-normal tracking-normal text-warning">힌트, {word.lemma.length}글자</span>
           </p>
         )}
         <Input

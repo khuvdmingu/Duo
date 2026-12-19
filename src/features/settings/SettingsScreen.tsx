@@ -50,14 +50,14 @@ const HelpOn = createContext(true)
 type Sec = 'goal' | 'daily' | 'quiz' | 'voice' | 'music' | 'home' | 'lab' | 'data'
 const MENU_GROUPS = ['공부', '소리', '꾸미기', '기록'] as const
 const SECTIONS: { key: Sec; title: string; icon: LucideIcon; group: (typeof MENU_GROUPS)[number] }[] = [
-  { key: 'goal', title: '목표·실력', icon: Target, group: '공부' },
+  { key: 'goal', title: '목표, 실력', icon: Target, group: '공부' },
   { key: 'daily', title: '하루 공부', icon: CalendarCheck, group: '공부' },
-  { key: 'quiz', title: '퀴즈·카드', icon: PenLine, group: '공부' },
+  { key: 'quiz', title: '퀴즈, 카드', icon: PenLine, group: '공부' },
   { key: 'voice', title: '발음', icon: Mic, group: '소리' },
-  { key: 'music', title: '음악·효과음', icon: Music, group: '소리' },
-  { key: 'home', title: '홈·캐릭터', icon: Smile, group: '꾸미기' },
+  { key: 'music', title: '음악, 효과음', icon: Music, group: '소리' },
+  { key: 'home', title: '홈, 캐릭터', icon: Smile, group: '꾸미기' },
   { key: 'lab', title: '도파민 모드', icon: Sparkles, group: '꾸미기' },
-  { key: 'data', title: '기록·정보', icon: ShieldCheck, group: '기록' },
+  { key: 'data', title: '기록, 정보', icon: ShieldCheck, group: '기록' },
 ]
 
 /** 바꾸면 바로 저장 (소리·알림도 바로 적용) */
@@ -248,9 +248,9 @@ export function SettingsScreen({ onExit, onGuide, start }: { onExit: () => void;
             <div className="flex flex-col gap-2">
               {(
                 [
-                  ['easy', '쉬운 단어를 더 많이', `${s.goalLevels.join('·')} 중 쉬운 수준부터 나와요.`],
+                  ['easy', '쉬운 단어를 더 많이', `${s.goalLevels.join(', ')} 중 쉬운 수준부터 나와요.`],
                   ['normal', '적당한 난이도 (권장)', '목표 수준의 단어가 고르게 섞여 나와요.'],
-                  ['hard', '어려운 단어를 더 많이', `${s.goalLevels.join('·')} 중 어려운 수준부터 나와요.`],
+                  ['hard', '어려운 단어를 더 많이', `${s.goalLevels.join(', ')} 중 어려운 수준부터 나와요.`],
                 ] as const
               ).map(([v, label, desc]) => (
                 <button
@@ -268,7 +268,7 @@ export function SettingsScreen({ onExit, onGuide, start }: { onExit: () => void;
         </Group>
         {remindersSupported() && (
           <Group title="알림">
-            <Field icon={Bell} label="학습 알림" hint="평일은 출근길 8:50 · 점심 11:30 · 퇴근길 18:00에, 주말은 아래 시각에 한 번 알려요. 그 시간대에 이미 했으면 건너뛰어요.">
+            <Field icon={Bell} label="학습 알림" hint="평일은 출근길 8:50, 점심 11:30, 퇴근길 18:00에, 주말은 아래 시각에 한 번 알려요. 그 시간대에 이미 했으면 건너뛰어요.">
               <div className="flex gap-2">
                 <button
                   onClick={() => update({ reminderOn: !s.reminderOn })}
@@ -327,13 +327,13 @@ export function SettingsScreen({ onExit, onGuide, start }: { onExit: () => void;
           </div>
         </Field>
         <Toggle icon={ImageIcon} label="그림으로 묻기" hint="빈칸 문장 카드에서 한글 뜻 대신 그림을 먼저 보여 줘요. 그림만 보고 떠올릴 수 있는 단어에만 나오고, 「한글 뜻 보기」를 누르면 뜻이 나와요. 뜻을 두 번 잇달아 열어 본 단어는 다시 한글 뜻으로 나와요. 카드 수와 복습 날짜는 그대로예요." on={!!s.pictureQuiz} onChange={(v) => update({ pictureQuiz: v })} />
-        <Toggle icon={SpellCheck} label="틀린 철자 보기" hint="빈칸 문장·듣고 쓰기에서 틀리면 내가 쓴 단어에서 정답과 다른 글자를 표시해요. 예: understadd – 정답과 1글자 달라요" on={s.showSpellDiff !== false} onChange={(v) => update({ showSpellDiff: v })} />
+        <Toggle icon={SpellCheck} label="틀린 철자 보기" hint="빈칸 문장, 듣고 쓰기에서 틀리면 내가 쓴 단어에서 정답과 다른 글자를 표시해요. 예: understadd – 정답과 1글자 달라요" on={s.showSpellDiff !== false} onChange={(v) => update({ showSpellDiff: v })} />
         </>)}
         {sec === 'voice' && (<>
         <Group title="AI 발음">
-          <Toggle icon={Sparkles} label="자연스러운 발음" hint="오픈소스 음성 모델(Kokoro)로 미리 만든, 사람 목소리 같은 미국식 발음이에요. 음성이 없는 단어·문장이나 영국식을 고르면 아래 폰 음성으로 읽어요." on={s.naturalVoice !== false} onChange={(v) => update({ naturalVoice: v })} />
+          <Toggle icon={Sparkles} label="자연스러운 발음" hint="오픈소스 음성 모델(Kokoro)로 미리 만든, 사람 목소리 같은 미국식 발음이에요. 음성이 없는 단어, 문장이나 영국식을 고르면 아래 폰 음성으로 읽어요." on={s.naturalVoice !== false} onChange={(v) => update({ naturalVoice: v })} />
           {s.naturalVoice !== false && (
-            <Field icon={Mic} label="발음 목소리" hint="자연스러운 발음을 어떤 목소리로 들을지 골라요. 번갈아(기본)는 같은 단어도 들을 때마다 여자·남자 목소리가 바뀌어요. 여러 목소리로 들어야 시험에서 처음 듣는 목소리도 잘 알아들어요. 아직 그 목소리가 없는 글은 다른 목소리로 읽어요.">
+            <Field icon={Mic} label="발음 목소리" hint="자연스러운 발음을 어떤 목소리로 들을지 골라요. 번갈아(기본)는 같은 단어도 들을 때마다 여자, 남자 목소리가 바뀌어요. 여러 목소리로 들어야 시험에서 처음 듣는 목소리도 잘 알아들어요. 아직 그 목소리가 없는 글은 다른 목소리로 읽어요.">
               <div className="grid grid-cols-3 gap-2">
                 {(
                   [
@@ -454,7 +454,7 @@ export function SettingsScreen({ onExit, onGuide, start }: { onExit: () => void;
               bgmConfigure({ steady: v })
             }}
           />
-          <Field icon={ListMusic} label="내 음악 · 곡 고르기" hint="폰에 있는 음악 파일이나 zip 을 넣고, 곡 목록에서 틀 곡을 골라요.">
+          <Field icon={ListMusic} label="내 음악, 곡 고르기" hint="폰에 있는 음악 파일이나 zip 을 넣고, 곡 목록에서 틀 곡을 골라요.">
             <BgmNow />
             <BgmPicker
               mode={s.bgm === 'pick' ? 'pick' : 'auto'}
@@ -472,7 +472,7 @@ export function SettingsScreen({ onExit, onGuide, start }: { onExit: () => void;
           </Field>
           </>)}
         </Group>
-        <Group title="효과음·진동">
+        <Group title="효과음, 진동">
           <Field icon={Music} label={`효과음 크기 ${Math.round((s.sfxVolume ?? 1) * 100)}%`}>
             <input
               type="range"
@@ -498,13 +498,13 @@ export function SettingsScreen({ onExit, onGuide, start }: { onExit: () => void;
         </>)}
         {sec === 'home' && (<>
         <Group title="홈 화면">
-          <Field icon={Sparkles} label="홈 친구" hint="홈·학습 화면에서 노는 친구를 직접 골라요. 캐릭터마다 − + 로 마릿수를 정하고, 같은 친구를 여러 마리 넣어도 돼요. 화분이는 공부한 날과 외운 단어만큼 가지부터 자라는 화분이에요: 7일 동안 안 오면 씨앗으로 돌아가지만, 씨앗이 된 뒤 3일 안에 다시 시작하면 예전 크기까지 3배 빨리 자라요. 위젯엔 아직 키위·Clawd만 나와요(듣기 위젯은 버섯이도).">
+          <Field icon={Sparkles} label="홈 친구" hint="홈, 학습 화면에서 노는 친구를 직접 골라요. 캐릭터마다 − + 로 마릿수를 정하고, 같은 친구를 여러 마리 넣어도 돼요. 화분이는 공부한 날과 외운 단어만큼 가지부터 자라는 화분이에요: 7일 동안 안 오면 씨앗으로 돌아가지만, 씨앗이 된 뒤 3일 안에 다시 시작하면 예전 크기까지 3배 빨리 자라요. 위젯엔 아직 키위, Clawd만 나와요(듣기 위젯은 버섯이도).">
             <PartyField s={s} update={update} />
           </Field>
           <Field icon={Sparkles} label="꾸미기" hint="클라드가 쓰는 것과 화분이 모습을 골라요. 「자동」이면 공부한 만큼 보상으로 바뀌어요.">
             <LooksField s={s} update={update} />
           </Field>
-          <Field icon={CloudSun} label="무대 날씨" hint="홈 캐릭터 무대에 비·눈·바람을 보여 줘요. 「실시간」은 고른 도시의 지금 날씨예요(내 위치는 보내지 않아요). 「계절에 맞게」는 늘 계절 날씨예요: 겨울엔 눈, 여름엔 비, 봄·가을엔 바람(2시간마다 조금씩 바뀌어요). 「직접 고르기」는 고른 날씨 그대로예요.">
+          <Field icon={CloudSun} label="무대 날씨" hint="홈 캐릭터 무대에 비, 눈, 바람을 보여 줘요. 「실시간」은 고른 도시의 지금 날씨예요(내 위치는 보내지 않아요). 「계절에 맞게」는 늘 계절 날씨예요: 겨울엔 눈, 여름엔 비, 봄, 가을엔 바람(2시간마다 조금씩 바뀌어요). 「직접 고르기」는 고른 날씨 그대로예요.">
             <div className="grid grid-cols-4 gap-2">
               {(
                 [
@@ -552,12 +552,12 @@ export function SettingsScreen({ onExit, onGuide, start }: { onExit: () => void;
               </select>
             )}
           </Field>
-          <Toggle icon={Trophy} label="홈에 내 어휘 위치 보이기" hint="끄면 홈에서 점수·상위 %를 숨겨요. 공부나 거르기를 끝낸 화면에서는 점수가 얼마나 올랐는지 그대로 보여요." on={!s.hideRank} onChange={(v) => update({ hideRank: !v })} />
+          <Toggle icon={Trophy} label="홈에 내 어휘 위치 보이기" hint="끄면 홈에서 점수, 상위 %를 숨겨요. 공부나 거르기를 끝낸 화면에서는 점수가 얼마나 올랐는지 그대로 보여요." on={!s.hideRank} onChange={(v) => update({ hideRank: !v })} />
         </Group>
         <Group title="학습 화면">
           {/* 그림 스타일 (12/13, lib/imageStyle.ts): 밈 그림은 감정·태도 형용사와 빈 화면·끝 화면 반응 얼굴에만 있고, 없는 곳은 기본 그림 */}
           {MEME_READY && (
-            <Field icon={ImageIcon} label="그림 스타일" hint="밈은 감정·태도 단어와 빈 화면·끝 화면을 밈 캐릭터의 반응 얼굴로 보여 줘요. 밈 그림이 없는 단어는 기본 그림이 나와요.">
+            <Field icon={ImageIcon} label="그림 스타일" hint="밈은 감정, 태도 단어와 빈 화면, 끝 화면을 밈 캐릭터의 반응 얼굴로 보여 줘요. 밈 그림이 없는 단어는 기본 그림이 나와요.">
               <div className="grid grid-cols-3 gap-2">
                 {(
                   [
@@ -690,17 +690,17 @@ function SettingsMenu({ s, onOpen }: { s: Settings; onOpen: (x: Sec) => void }) 
   const mine = listMyMusic().length
   const party = s.party?.length ? s.party : groupParty(partyList(s))
   const line: Record<Sec, string> = {
-    goal: `시험 ${s.examDate.replaceAll('-', '.')} · 목표 ${s.targetScore}점 · ${s.goalLevels.join('·')}`,
-    daily: `새 단어 ${s.dailyNewMode === 'auto' ? '자동' : `${s.dailyNew}개`} · ${REVIEW[s.reviewMode ?? 'normal']}${s.reminderOn ? ' · 알림 켬' : ''}`,
-    quiz: `${INPUT[s.inputStyle]} · 문제 ${QUIZ_MODES.find((m) => m.key === quizModeOf(s))?.label} · 빈칸 힌트 ${HINT[s.clozeHint ?? 'det']}${s.pictureQuiz ? ' · 그림으로 묻기' : ''}`,
-    voice: `${s.naturalVoice === false ? '폰 음성' : `AI ${VOICE[s.voiceGender ?? 'mix']} 목소리`} · ${s.speechRate.toFixed(1)}배`,
-    music: `배경음악 ${(s.bgm ?? 'auto') === 'off' ? '끔' : s.bgm === 'pick' ? '고른 곡' : '시간대 자동'}${mine ? ` · 내 음악 ${mine}곡` : ''}${s.bgmSteady ? ' · 크기 고정' : ''} · 진동 ${s.haptics !== false ? '켬' : '끔'}`,
-    home: [...party.map((p) => `${CHARACTER_NAME[p.kind]} ${p.n}`), WEATHER[s.weatherMode ?? 'live']].join(' · '),
+    goal: `시험 ${s.examDate.replaceAll('-', '.')}, 목표 ${s.targetScore}점, ${s.goalLevels.join(', ')}`,
+    daily: `새 단어 ${s.dailyNewMode === 'auto' ? '자동' : `${s.dailyNew}개`}, ${REVIEW[s.reviewMode ?? 'normal']}${s.reminderOn ? ', 알림 켬' : ''}`,
+    quiz: `${INPUT[s.inputStyle]}, 문제 ${QUIZ_MODES.find((m) => m.key === quizModeOf(s))?.label}, 빈칸 힌트 ${HINT[s.clozeHint ?? 'det']}${s.pictureQuiz ? ', 그림으로 묻기' : ''}`,
+    voice: `${s.naturalVoice === false ? '폰 음성' : `AI ${VOICE[s.voiceGender ?? 'mix']} 목소리`}, ${s.speechRate.toFixed(1)}배`,
+    music: `배경음악 ${(s.bgm ?? 'auto') === 'off' ? '끔' : s.bgm === 'pick' ? '고른 곡' : '시간대 자동'}${mine ? `, 내 음악 ${mine}곡` : ''}${s.bgmSteady ? ', 크기 고정' : ''}, 진동 ${s.haptics !== false ? '켬' : '끔'}`,
+    home: [...party.map((p) => `${CHARACTER_NAME[p.kind]} ${p.n}`), WEATHER[s.weatherMode ?? 'live']].join(', '),
     lab: (() => {
       const on = LAB_ITEMS.filter((x) => s.lab?.[x.key])
-      return on.length === LAB_ITEMS.length ? '모두 켬 · 공부를 게임처럼' : on.length ? `${on.length}개 켬: ${on.map((x) => x.title).join(' · ')}` : '공부를 게임처럼 · 클라드가 알려 줘요 (꺼짐)'
+      return on.length === LAB_ITEMS.length ? '모두 켬, 공부를 게임처럼' : on.length ? `${on.length}개 켬: ${on.map((x) => x.title).join(', ')}` : '공부를 게임처럼, 클라드가 알려 줘요 (꺼짐)'
     })(),
-    data: `${BUILD ? `v0.1.${BUILD}` : '웹판'} · 백업 · 공부 기록 되돌리기`,
+    data: `${BUILD ? `v0.1.${BUILD}` : '웹판'}, 백업, 공부 기록 되돌리기`,
   }
   return (
     <div className="flex flex-col gap-4">
@@ -898,7 +898,7 @@ function PartyField({ s, update }: { s: Settings; update: (p: Partial<Settings>)
       </div>
       <KiwiStage party={partyList({ party: items })} height={84} className="rounded-md bg-muted/40" />
       <span className="text-[12px] text-muted-foreground">
-        {lines(`모두 ${total}마리 (최대 ${PARTY_MAX}) · 맨 처음 넣은 친구가 대표예요: 학습 중 친구로 나와요. 화분이는 한 그루만 키워요.`)}
+        {lines(`모두 ${total}마리 (최대 ${PARTY_MAX}), 맨 처음 넣은 친구가 대표예요: 학습 중 친구로 나와요. 화분이는 한 그루만 키워요.`)}
       </span>
     </>
   )
@@ -996,14 +996,14 @@ function AudioPackField() {
     <div className="flex flex-col gap-2 text-[13px]">
       <span className="text-muted-foreground">
         {have.length === 0
-          ? '아직 안 받았어요 · 지금은 인터넷으로 들려줘요'
-          : `받아 둠: ${have.map((k) => PACK_LABEL[k]).join(' · ')} (${mb(st?.bytes ?? 0)})${stale ? ' · 새 음성이 있어요' : ''}`}
+          ? '아직 안 받았어요, 지금은 인터넷으로 들려줘요'
+          : `받아 둠: ${have.map((k) => PACK_LABEL[k]).join(', ')} (${mb(st?.bytes ?? 0)})${stale ? ', 새 음성이 있어요' : ''}`}
       </span>
       {prog ? (
         <div className="flex flex-col gap-1">
           <Progress value={prog.r} />
           <span className="text-muted-foreground tabular-nums">
-            {prog.label ? `${prog.label} 받는 중` : '준비 중'} · {Math.round(prog.r * 100)}% (화면을 켜 두세요)
+            {prog.label ? `${prog.label} 받는 중` : '준비 중'}, {Math.round(prog.r * 100)}% (화면을 켜 두세요)
           </span>
         </div>
       ) : m === undefined ? (
@@ -1057,7 +1057,7 @@ function VersionField() {
     <div className="flex flex-col gap-2 text-[13px]">
       <span>
         <b className="text-[15px]">{BUILD ? `v0.1.${BUILD}` : '웹판 (GitHub Pages)'}</b>
-        {latest && <span className="text-muted-foreground"> · 마지막 소식 {latest.date} 「{latest.title}」</span>}
+        {latest && <span className="text-muted-foreground">, 마지막 소식 {latest.date} 「{latest.title}」</span>}
       </span>
       {Capacitor.isNativePlatform() && BUILD > 0 && (
         <div className="flex flex-wrap items-center gap-2">
@@ -1179,7 +1179,7 @@ function BgmPicker({
     <div className="flex flex-col gap-2">
       <span className="text-[12px] font-semibold text-muted-foreground">{mood === 'day' ? '낮 곡 (6~21시)' : '밤 곡'}</span>
       {BGM_TRACKS.filter((t) => t.mood === mood).map((t) => {
-        const [place, inst] = t.title.split(' · ')
+        const [place, inst] = t.title.split(', ')
         return row(t.id, place, inst)
       })}
     </div>
@@ -1195,11 +1195,11 @@ function BgmPicker({
       const added = listMyMusic().filter((m) => !before.has(m.id)).map((m) => m.id)
       if (added.length) onPick([...pick, ...added])
     }
-    const dup = r.dup ? ` · 이미 있는 ${r.dup}곡은 건너뜀` : ''
+    const dup = r.dup ? `, 이미 있는 ${r.dup}곡은 건너뜀` : ''
     // 모두 이미 있던 곡이면 「0곡 넣었어요」 대신 건너뛴 것만 (12/9 통합)
     setNote(
       r.failed.length
-        ? `${r.added}곡 넣음${dup} · 못 넣은 파일: ${r.failed.join(', ')}`
+        ? `${r.added}곡 넣음${dup}, 못 넣은 파일: ${r.failed.join(', ')}`
         : r.added === 0 && r.dup
           ? `이미 넣은 곡이라 ${r.dup}곡 모두 건너뛰었어요`
           : `✓ ${r.added}곡 넣었어요${dup}`,
@@ -1225,7 +1225,7 @@ function BgmPicker({
         </button>
       </div>
       {note && <span className="text-[12px] text-muted-foreground">{note}</span>}
-      {!mine.length && <span className="text-[12px] leading-5 text-muted-foreground">{lines('폰에 있는 mp3·m4a·ogg 파일이나 그 파일을 묶은 압축 파일(zip)을 골라 넣어요. 여러 개를 한 번에 골라도 되고, zip은 풀지 않고 그대로 넣으면 돼요. 소리 크기는 기본 곡에 맞춰 줄여요. 40MB가 넘는 긴 곡은 PC에서 곡마다 잘라서 넣어요.')}</span>}
+      {!mine.length && <span className="text-[12px] leading-5 text-muted-foreground">{lines('폰에 있는 mp3, m4a, ogg 파일이나 그 파일을 묶은 압축 파일(zip)을 골라 넣어요. 여러 개를 한 번에 골라도 되고, zip은 풀지 않고 그대로 넣으면 돼요. 소리 크기는 기본 곡에 맞춰 줄여요. 40MB가 넘는 긴 곡은 PC에서 곡마다 잘라서 넣어요.')}</span>}
       <button className="flex h-10 items-center justify-between rounded-md border px-3 text-[13px] font-semibold active:bg-muted" onClick={() => setOpen((o) => !o)} aria-expanded={open}>
         <span>{open ? '곡 목록 접기' : '곡 목록 열기'}</span>
         <span className="text-muted-foreground">
@@ -1235,7 +1235,7 @@ function BgmPicker({
       {open && (
         <div className="flex flex-col gap-5">
           <p className="text-[12px] leading-5 text-muted-foreground">
-            {lines(`${pickMode ? '▶로 미리 듣고, 틀 곡에 체크해요. 낮 곡·밤 곡 구분 없이 체크한 곡만 나와요.' : '▶로 미리 듣고, 마음에 안 드는 곡은 체크를 풀어요.'} 듣기 모드 배경음악도 같이 바뀌어요.`)}
+            {lines(`${pickMode ? '▶로 미리 듣고, 틀 곡에 체크해요. 낮 곡, 밤 곡 구분 없이 체크한 곡만 나와요.' : '▶로 미리 듣고, 마음에 안 드는 곡은 체크를 풀어요.'} 듣기 모드 배경음악도 같이 바뀌어요.`)}
           </p>
           {mine.length > 0 && (
             <div className="flex flex-col gap-2">
@@ -1276,8 +1276,8 @@ function ScoreInputs({ scores, goal, onChange }: { scores: TestScores; goal: Lev
       </div>
       {est && (
         <span className="text-xs leading-5 text-muted-foreground">
-          {est.from.join(' · ')} → 어휘 약 {est.words.toLocaleString()}단어로 봐요 (믿는 정도 {Math.round(est.weight * 100)}%).
-          {fast.length > 0 && ` 빠른 거르기 대상: ${fast.join('·')}`}
+          {est.from.join(', ')} → 어휘 약 {est.words.toLocaleString()}단어로 봐요 (믿는 정도 {Math.round(est.weight * 100)}%).
+          {fast.length > 0 && ` 빠른 거르기 대상: ${fast.join(', ')}`}
         </span>
       )}
     </div>
@@ -1337,7 +1337,7 @@ function VoicePicker({ value, rate, onChange }: { value?: string; rate: number; 
         <option value="">자동{best ? ` (${best.name})` : ''}</option>
         {voices.map((v) => (
           <option key={v.name} value={v.name}>
-            {stars(v.score)} {v.name} · {v.lang}
+            {stars(v.score)} {v.name}, {v.lang}
           </option>
         ))}
       </select>

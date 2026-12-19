@@ -151,13 +151,13 @@ function Hub({
           <div className="flex flex-col gap-1">
             <p className="text-[17px] leading-6 font-semibold">{diag ? (weak ? `약한 소리: ${contrastName(weak)}` : '소리 짝 연습') : '헷갈리는 소리 짝부터 찾아요'}</p>
             <p className="text-[13px] leading-5 text-muted-foreground">
-              {diag ? `익힌 짝 ${mastered.length}/${CONTRASTS.length}${heard ? ` · 더 잘 들리는 내 단어 ${heard.toLocaleString()}개` : ''}` : '여러 목소리로 듣고 골라요. 라디오로 이해하고, 여기서 구별을 익혀요.'}
+              {diag ? `익힌 짝 ${mastered.length}/${CONTRASTS.length}${heard ? `, 더 잘 들리는 내 단어 ${heard.toLocaleString()}개` : ''}` : '여러 목소리로 듣고 골라요. 라디오로 이해하고, 여기서 구별을 익혀요.'}
             </p>
           </div>
         </div>
 
         <section className="flex flex-col gap-1">
-          <h2 className="px-1 text-[13px] font-semibold text-muted-foreground">소리 짝 {diag && '· 약한 순'}</h2>
+          <h2 className="px-1 text-[13px] font-semibold text-muted-foreground">소리 짝 {diag && ', 약한 순'}</h2>
           <ul className="flex flex-col">
             {order.map((c) => {
               const st = cstate(s, c.key)
@@ -168,8 +168,8 @@ function Hub({
                     <span className="flex min-w-0 flex-1 flex-col gap-0.5">
                       <span className="font-word text-[17px] leading-6 font-semibold">{contrastName(c)}</span>
                       <span className="truncate text-[13px] leading-5 text-muted-foreground">
-                        <span className="font-word">{c.pairs[0].join(' · ')}</span>
-                        {counts[c.key] ? ` · 내 단어 ${counts[c.key].toLocaleString()}개` : ''}
+                        <span className="font-word">{c.pairs[0].join(', ')}</span>
+                        {counts[c.key] ? `, 내 단어 ${counts[c.key].toLocaleString()}개` : ''}
                       </span>
                     </span>
                     {played && <span className="text-[13px] text-muted-foreground tabular-nums">{Math.round(accuracy(st) * 100)}%</span>}
@@ -193,7 +193,7 @@ function Hub({
                   <button onClick={() => onChunks(p.key)} className="flex w-full items-center gap-3 rounded-[16px] px-1 py-3 text-left active:bg-muted/50">
                     <span className="flex min-w-0 flex-1 flex-col gap-0.5">
                       <span className="text-[15px] leading-6 font-semibold">{p.label}</span>
-                      <span className="truncate font-word text-[13px] leading-5 text-muted-foreground">{items.slice(0, 2).map((c) => c.chunk).join(' · ')}</span>
+                      <span className="truncate font-word text-[13px] leading-5 text-muted-foreground">{items.slice(0, 2).map((c) => c.chunk).join(', ')}</span>
                     </span>
                     <span className="text-[13px] text-muted-foreground tabular-nums">
                       {got}/{items.length}
@@ -209,11 +209,11 @@ function Hub({
       <div className="action-bar flex flex-col gap-2">
         {diag ? (
           <Button size="lg" onClick={onPractice}>
-            오늘 연습 · 약한 소리부터
+            오늘 연습, 약한 소리부터
           </Button>
         ) : (
           <Button size="lg" onClick={onDiag}>
-            첫 진단 시작 · 약 3분
+            첫 진단 시작, 약 3분
           </Button>
         )}
         <div className="flex gap-2">

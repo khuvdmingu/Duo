@@ -142,9 +142,9 @@ public class DuoWidgetRadio extends AppWidgetProvider {
             double pos = here ? RadioService.curPos : w.optDouble("pos", 0);
             double dur = here && RadioService.curDur > 0 ? RadioService.curDur : w.optDouble("dur", 0);
             String cat = w.optString("cat", w.optString("sub", "")).replace(RadioService.SUB_TAIL, "");
-            v.setTextViewText(R.id.w_radio_sub, (playing ? "▶ 듣는 중" : here ? "멈춤" : "이어서 듣기") + (cat.isEmpty() ? "" : " · " + cat));
+            v.setTextViewText(R.id.w_radio_sub, (playing ? "▶ 듣는 중" : here ? "멈춤" : "이어서 듣기") + (cat.isEmpty() ? "" : ", " + cat));
             v.setTextViewText(R.id.w_radio_title, w.optString("title", "라디오"));
-            String left = dur > 0 ? " · " + Math.max(1, Math.round((dur - pos) / 60)) + "분 남음" : "";
+            String left = dur > 0 ? ", " + Math.max(1, Math.round((dur - pos) / 60)) + "분 남음" : "";
             // 음성을 받는 중이면 (안 받은 회차를 위젯으로 틀 때) 그 % 를
             if (here && RadioService.fetchRatio >= 0) v.setTextViewText(R.id.w_radio_time, "음성을 받는 중 " + Math.round(RadioService.fetchRatio * 100) + "%");
             else v.setTextViewText(R.id.w_radio_time, clock(pos) + (dur > 0 ? " / " + clock(dur) : "") + left);
@@ -165,7 +165,7 @@ public class DuoWidgetRadio extends AppWidgetProvider {
         } else {
             int count = w.optInt("count", 0);
             String nextTitle = w.optString("next", "");
-            v.setTextViewText(R.id.w_radio_sub, count > 0 ? "라디오 · AI 팟캐스트 " + count + "편" : "라디오");
+            v.setTextViewText(R.id.w_radio_sub, count > 0 ? "라디오, AI 팟캐스트 " + count + "편" : "라디오");
             v.setTextViewText(R.id.w_radio_title, nextTitle.isEmpty() ? "출퇴근길에 듣는 영어 라디오" : nextTitle);
             v.setTextViewText(R.id.w_radio_time, nextTitle.isEmpty() ? "앱을 열면 회차가 보여요" : "다음에 들을 회차");
             v.setViewVisibility(R.id.w_radio_progress, View.GONE);

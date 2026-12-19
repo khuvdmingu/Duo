@@ -265,7 +265,7 @@ export function Home({ go, onStudy, onQuick }: { go: (s: Screen) => void; onStud
         due,
         newLeft: left,
         cheer: palText(cheer({ allDone: due === 0 && left === 0, cardsToday: days[dayKey()]?.cards ?? 0, streak: streakOf(days), slot: slotAt()?.key ?? null }).text),
-        rank: rank.measured ? `${rank.tier.name} ${rank.cefr}${rank.top !== null ? ` · 상위 ${rank.top}%` : ''}` : '',
+        rank: rank.measured ? `${rank.tier.name} ${rank.cefr}${rank.top !== null ? `, 상위 ${rank.top}%` : ''}` : '',
         rankKey: rank.measured ? rank.tier.key : '',
         rankName: rank.tier.name,
         rankCefr: rank.cefr,
@@ -307,7 +307,7 @@ export function Home({ go, onStudy, onQuick }: { go: (s: Screen) => void; onStud
         bgmOn: (lraw.bgm ?? 'auto') !== 'off',
         bgmAt: lraw.bgmAt ?? 0,
         readingTitle: reading.next?.hook,
-        readingSub: `재미있는 지문 · ${reading.read}/${READINGS.length} 읽음`,
+        readingSub: `재미있는 지문, ${reading.read}/${READINGS.length} 읽음`,
         overdue,
       })
       void checkForUpdate().then(setUpdate)
@@ -475,13 +475,13 @@ export function Home({ go, onStudy, onQuick }: { go: (s: Screen) => void; onStud
                   복습 <b className="tabular-nums">{d.due}</b>
                 </span>
                 {d.due > 0 && <span className="whitespace-nowrap text-muted-foreground"> (약 {reviewMinutes(d.due, d.pace)}분)</span>}
-                {' · '}
+                {', '}
                 <span className="whitespace-nowrap">
                   새 단어 <b className="tabular-nums">{newLeft}</b>
                 </span>
               </p>
-              {d.held > 0 && <p className="text-[13px] text-muted-foreground">미뤄 둔 {quizModeOf(d.s) === 'card' ? '빈칸·듣기' : '듣기'} {d.held}장</p>}
-              <p className="text-sm text-muted-foreground">{doneToday ? (d.due > 0 ? <><span className="whitespace-nowrap">오늘 몫은 했어요</span> · <span className="whitespace-nowrap">밀린 복습 {d.due}장 남음</span></> : '오늘 목표를 채웠어요') : examText(d.s.examDate)}</p>
+              {d.held > 0 && <p className="text-[13px] text-muted-foreground">미뤄 둔 {quizModeOf(d.s) === 'card' ? '빈칸, 듣기' : '듣기'} {d.held}장</p>}
+              <p className="text-sm text-muted-foreground">{doneToday ? (d.due > 0 ? <><span className="whitespace-nowrap">오늘 몫은 했어요</span>, <span className="whitespace-nowrap">밀린 복습 {d.due}장 남음</span></> : '오늘 목표를 채웠어요') : examText(d.s.examDate)}</p>
             </div>
             {/* 복습 퀴즈만 바로 (새 단어 없이). 오른손 엄지 쪽 */}
             <button
@@ -578,7 +578,7 @@ export function Home({ go, onStudy, onQuick }: { go: (s: Screen) => void; onStud
           <button onClick={() => go('dex')} className="flex items-center gap-3 rounded-lg border bg-card px-4 py-4 text-left active:scale-[0.99]">
             <Emoji name="gem-stone" className="size-12" />
             <span className="flex flex-1 flex-col gap-1">
-              <span className="text-[13px] text-muted-foreground">단어 카드 도감 · 모은 카드 {d.dex.total}장</span>
+              <span className="text-[13px] text-muted-foreground">단어 카드 도감, 모은 카드 {d.dex.total}장</span>
               <span className="text-[15px] leading-6 font-semibold break-keep">{d.dex.faded ? `빛이 바랜 카드 ${d.dex.faded}장, 닦아 줄까요?` : d.dex.total ? '모든 카드가 반짝여요 ✨' : '단어를 배우면 카드가 모여요'}</span>
             </span>
             <ChevronRight className="size-5 text-muted-foreground" />
@@ -595,7 +595,7 @@ export function Home({ go, onStudy, onQuick }: { go: (s: Screen) => void; onStud
           <Emoji name="open-book" className="size-12" />
           <span className="flex flex-1 flex-col gap-1">
             <span className="text-[13px] text-muted-foreground">
-              재미있는 지문 · {d.reading.read}/{READINGS.length} 읽음
+              재미있는 지문, {d.reading.read}/{READINGS.length} 읽음
             </span>
             <span className="text-[15px] leading-6 font-semibold break-keep">{d.reading.next.hook}</span>
           </span>
@@ -632,7 +632,7 @@ export function Home({ go, onStudy, onQuick }: { go: (s: Screen) => void; onStud
               {goalMonth.getMonth() + 1}월 {goalMonth.getDate()}일까지 목표 단어 {Math.round(d.s.goalRatio * 100)}%
             </CardTitle>
             <p className="text-sm text-muted-foreground">
-              아는 단어 <b className="text-foreground tabular-nums">{d.goal.known}</b> / 목표 {d.goal.target}개 (전체 {d.goal.total}개) · D-
+              아는 단어 <b className="text-foreground tabular-nums">{d.goal.known}</b> / 목표 {d.goal.target}개 (전체 {d.goal.total}개), D-
               {Math.max(0, d.goal.daysLeft)}
             </p>
             {d.goal.known > 0 && (
@@ -640,7 +640,7 @@ export function Home({ go, onStudy, onQuick }: { go: (s: Screen) => void; onStud
                 <span className="whitespace-nowrap">
                   원래 알던 단어 <b className="text-foreground tabular-nums">{d.goal.screenedKnown}</b>
                 </span>
-                {' · '}
+                {', '}
                 <span className="whitespace-nowrap">
                   배워서 익힌 단어 <b className="text-success tabular-nums">{d.goal.learnedKnown}</b>
                 </span>
@@ -663,7 +663,7 @@ export function Home({ go, onStudy, onQuick }: { go: (s: Screen) => void; onStud
                 <span className="whitespace-nowrap">
                   목표 단어 중 아직 안 거른 <b className="tabular-nums">{d.goalScreen.n.toLocaleString()}</b>개
                 </span>
-                {' · '}
+                {', '}
                 <span className="whitespace-nowrap">거르는 데 약 {Math.max(1, d.goalScreen.min)}분 ›</span>
               </button>
             )}
@@ -711,7 +711,7 @@ export function Home({ go, onStudy, onQuick }: { go: (s: Screen) => void; onStud
         >
           <Emoji name="memo" className="size-8" />
           <span className="flex flex-1 flex-col">
-            <span className="text-[15px] font-semibold">문장 만들기 · 약 {d.compose.min}분</span>
+            <span className="text-[15px] font-semibold">문장 만들기, 약 {d.compose.min}분</span>
             <span className="text-[13px] text-muted-foreground">
               {d.due === 0 && d.compose.today < COMPOSE_DAILY ? '오늘 복습 끝! 배운 단어로 영어 문장을 만들어 봐요' : d.compose.today ? `오늘 ${d.compose.today}판 했어요` : '한글 뜻을 보고 영어 문장 만들기'}
             </span>
@@ -723,7 +723,7 @@ export function Home({ go, onStudy, onQuick }: { go: (s: Screen) => void; onStud
           <Emoji name="open-book" className="size-8" />
           <span className="flex flex-1 flex-col">
             <span className="text-[15px] font-semibold">오답노트</span>
-            <span className="text-[13px] text-muted-foreground">{d.wrong7 ? <><span className="whitespace-nowrap">최근 7일 틀린 단어 {d.wrong7}개</span> · <span className="whitespace-nowrap">{d.hot30 ? `3번 이상 ${d.hot30}개` : '내 철자 실수 유형'}</span></> : d.hot30 ? `한 달 동안 3번 이상 틀린 단어 ${d.hot30}개` : '틀린 단어가 여기 모여요'}</span>
+            <span className="text-[13px] text-muted-foreground">{d.wrong7 ? <><span className="whitespace-nowrap">최근 7일 틀린 단어 {d.wrong7}개</span>, <span className="whitespace-nowrap">{d.hot30 ? `3번 이상 ${d.hot30}개` : '내 철자 실수 유형'}</span></> : d.hot30 ? `한 달 동안 3번 이상 틀린 단어 ${d.hot30}개` : '틀린 단어가 여기 모여요'}</span>
           </span>
           <ChevronRight className="size-5 text-muted-foreground" />
         </button>
@@ -731,9 +731,9 @@ export function Home({ go, onStudy, onQuick }: { go: (s: Screen) => void; onStud
           <button onClick={() => go('decisions')} className="flex items-center gap-3 rounded-lg border bg-card px-4 py-3 text-left active:scale-[0.99]">
             <Emoji name="card-index-dividers" className="size-8" />
             <span className="flex flex-1 flex-col">
-              <span className="text-[15px] font-semibold">고른 단어 보기 · 고치기</span>
+              <span className="text-[15px] font-semibold">고른 단어 보기, 고치기</span>
               <span className="text-[13px] text-muted-foreground">
-                알아요 {d.picked.known} · 외울게요 {d.picked.learn}
+                알아요 {d.picked.known}, 외울게요 {d.picked.learn}
               </span>
             </span>
             <ChevronRight className="size-5 text-muted-foreground" />
@@ -744,7 +744,7 @@ export function Home({ go, onStudy, onQuick }: { go: (s: Screen) => void; onStud
       <div className="action-bar">
         <div className="flex gap-2">
           {/* 짧게 자주 (말해보카): 듣기 · 1분 퀴즈는 아이콘 위 글자로 좁게, 큰 버튼은 오른손 엄지 쪽에 넓게 */}
-          <Button size="lg" variant="outline" className="w-16 shrink-0 flex-col gap-0 px-0 text-[12px] leading-4" onClick={() => go('listen')} aria-label="듣기 모드: 단어·뜻·예문을 읽어 줘요">
+          <Button size="lg" variant="outline" className="w-16 shrink-0 flex-col gap-0 px-0 text-[12px] leading-4" onClick={() => go('listen')} aria-label="듣기 모드: 단어, 뜻, 예문을 읽어 줘요">
             <Emoji name="headphone" className="size-6" />
             듣기
           </Button>

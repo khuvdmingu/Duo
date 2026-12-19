@@ -89,7 +89,7 @@ export function PairDrill({
         ch = [...changes, { key: t.contrast, change: r.change }]
         setChanges(ch)
         const lv = cstate(r.state, t.contrast).level
-        setNews(r.change === 'mastered' ? `${contrastName(c)} 익혔어요!` : r.change === 'up' ? `${contrastName(c)} ${lv}단계로 · ${LEVEL_NAME[lv]}` : `${contrastName(c)} ${lv}단계에서 다시 해요`)
+        setNews(r.change === 'mastered' ? `${contrastName(c)} 익혔어요!` : r.change === 'up' ? `${contrastName(c)} ${lv}단계로, ${LEVEL_NAME[lv]}` : `${contrastName(c)} ${lv}단계에서 다시 해요`)
       }
     }
     if (right) {
@@ -140,7 +140,7 @@ export function PairDrill({
       <div key={i} className="card-in flex flex-1 flex-col gap-4 px-4 pt-2 break-keep">
         <div className="flex flex-col gap-1">
           <span className="text-[13px] text-muted-foreground">
-            {contrastName(c)} · {mode === 'diag' ? '여러 목소리' : `${st.level}단계 ${LEVEL_NAME[st.level]}`}
+            {contrastName(c)}, {mode === 'diag' ? '여러 목소리' : `${st.level}단계 ${LEVEL_NAME[st.level]}`}
           </span>
           <p className="text-[22px] leading-8 font-bold">어느 쪽이 들렸나요?</p>
         </div>

@@ -196,7 +196,7 @@ export function DecisionsScreen({ onExit, initial = 'known' }: { onExit: () => v
             <span className="flex flex-1 flex-col">
               <span className="text-[14px] font-semibold">진짜 아는지 확인하기</span>
               <span className="text-[12px] text-muted-foreground">
-                {checked.length ? `확인한 ${checked.length}개 중 ${checkedOk}개 맞힘 · ${Math.round((checkedOk / checked.length) * 100)}%` : '뜻 고르기 10문제. 틀리면 다시 외울 단어로 옮겨요'}
+                {checked.length ? `확인한 ${checked.length}개 중 ${checkedOk}개 맞힘, ${Math.round((checkedOk / checked.length) * 100)}%` : '뜻 고르기 10문제. 틀리면 다시 외울 단어로 옮겨요'}
               </span>
             </span>
             <Button size="sm" onClick={startCheck}>
@@ -216,7 +216,7 @@ export function DecisionsScreen({ onExit, initial = 'known' }: { onExit: () => v
         {groups.out.map((g) => (
           <section key={g.label}>
             <h3 className="sticky top-14 z-[1] bg-background/90 py-2 text-xs font-semibold text-muted-foreground backdrop-blur">
-              {g.label} · {g.rows.length}개
+              {g.label}, {g.rows.length}개
             </h3>
             <ul className="overflow-hidden rounded-xl border bg-card">
               {g.rows.map((r) => {
@@ -235,7 +235,7 @@ export function DecisionsScreen({ onExit, initial = 'known' }: { onExit: () => v
                         </span>
                         <span className="w-full truncate text-sm text-muted-foreground">
                           {r.word.ko || '뜻 없음'}
-                          {r.d.via && <span className="text-muted-foreground/70"> · {VIA_KO[r.d.via]}</span>}
+                          {r.d.via && <span className="text-muted-foreground/70">, {VIA_KO[r.d.via]}</span>}
                         </span>
                         {/* 확인 결과는 잘리지 않게 따로 한 줄 (12/7 노란 글자가 잘려 안 보이던 문제) */}
                         {(r.d.check || (r.d.kind === 'known' && r.word.status === 'learning' && !c)) && (

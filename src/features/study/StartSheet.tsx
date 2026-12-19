@@ -68,7 +68,7 @@ export function StartSheet({
           <div className="flex flex-col">
             <h2 className="text-lg font-bold">이번에 몇 개 할까요?</h2>
             <p className="text-[13px] text-muted-foreground">
-              복습 <b className="text-foreground tabular-nums">{reviews}</b>장은 먼저 해요{reviews < due ? ` (남은 ${due - reviews}장은 다음 판에)` : ''} · 오늘 목표 새 단어 {suggested}개
+              복습 <b className="text-foreground tabular-nums">{reviews}</b>장은 먼저 해요{reviews < due ? ` (남은 ${due - reviews}장은 다음 판에)` : ''}, 오늘 목표 새 단어 {suggested}개
             </p>
             {fit && fit.n < suggested && <p className="text-[12px] text-primary">✨ {fit.why}</p>}
           </div>
@@ -139,8 +139,8 @@ export function StartSheet({
                   : `밀린 복습이 ${due}장 쌓였어요. 오늘은 새 단어를 조금만 하는 게 좋아요.`,
               )
             : n
-              ? `${roundSize}개씩 ${rounds}바퀴 · 약 ${minutes}분`
-              : `복습만 해요 · 약 ${minutes}분`}
+              ? `${roundSize}개씩 ${rounds}바퀴, 약 ${minutes}분`
+              : `복습만 해요, 약 ${minutes}분`}
         </p>
 
         <Button size="lg" className="rounded-full" onClick={() => onStart(n, quiz)} disabled={n === 0 && due === 0 && held === 0}>

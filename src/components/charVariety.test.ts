@@ -46,9 +46,9 @@ describe('픽셀 모션 도구', () => {
   })
 })
 
-describe('Clawd 새 몸짓 46가지', () => {
+describe('Clawd 새 몸짓 48가지', () => {
   it('이름 · 길이 · 주제가 다 있다', () => {
-    expect(NEW).toHaveLength(46)
+    expect(NEW).toHaveLength(48)
     for (const m of NEW) {
       expect(CLAWD_MOVE_NAME2[m], m).toBeTruthy()
       expect(CLAWD_MOVES[m], m).toBeGreaterThan(0)

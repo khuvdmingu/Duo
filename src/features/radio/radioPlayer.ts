@@ -293,7 +293,7 @@ async function nativeLoad(ep: Episode, pos: number, play: boolean): Promise<void
   emit({ local: !!file })
   if (file) void touchFile(ep.id)
   // 받기에 실패해 인터넷 주소를 넘겨도 서비스가 먼저 받아서 튼다 (bytes 로 다 받았는지 본다)
-  await Native.load({ id: ep.id, src: file ? file.path : audioRemote(ep, c.audioBase), pos: wantPos ?? pos, speed: st.speed, title: ep.title, sub: `${cat.icon} ${cat.label} · 발목 잡히지마! 라디오`, art: thumbAsset(ep), play: wantPlay, bytes: ep.bytes ?? 0 })
+  await Native.load({ id: ep.id, src: file ? file.path : audioRemote(ep, c.audioBase), pos: wantPos ?? pos, speed: st.speed, title: ep.title, sub: `${cat.icon} ${cat.label}, 발목 잡히지마! 라디오`, art: thumbAsset(ep), play: wantPlay, bytes: ep.bytes ?? 0 })
 }
 
 /** 회차 열기. at 이 없으면 저장된 자리부터 (다 들은 회차는 처음부터) */
@@ -455,7 +455,7 @@ export async function tellWidget(): Promise<void> {
         id: r.ep.id,
         title: r.ep.title,
         cat: `${cat.icon} ${cat.label}`,
-        sub: `${cat.icon} ${cat.label} · 발목 잡히지마! 라디오`,
+        sub: `${cat.icon} ${cat.label}, 발목 잡히지마! 라디오`,
         lang: r.ep.lang,
         thumb: thumbAsset(r.ep),
         src: file ? file.path : audioRemote(r.ep, c.audioBase),

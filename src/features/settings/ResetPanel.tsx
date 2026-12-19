@@ -58,7 +58,7 @@ export function ResetPanel() {
             {plan.newAgain > 0 && <li>이 기간에 처음 배운 단어 {plan.newAgain}개는 다시 새 단어가 돼요.</li>}
             {plan.knownAgain > 0 && <li>「아는 단어」로 뺀 {plan.knownAgain}개도 다시 새 단어가 돼요.</li>}
             {plan.replay > 0 && <li>전에 배우던 카드 {plan.replay}장은 남은 기록으로 복습 날짜를 다시 계산해요.</li>}
-            {plan.days > 0 && <li>출석·연속 학습 {plan.days}일 기록을 지워요.</li>}
+            {plan.days > 0 && <li>출석, 연속 학습 {plan.days}일 기록을 지워요.</li>}
             {plan.batches > 0 && <li>빠른 거르기 기록 {plan.batches}개를 지워요.</li>}
             {plan.compose > 0 && <li>문장 만들기 기록 {plan.compose}개를 지우고 약점을 다시 계산해요.</li>}
           </ul>

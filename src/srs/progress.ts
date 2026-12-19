@@ -30,7 +30,7 @@ export function isKnown(w: Word, meaning?: CardRow): boolean {
  */
 export type KnowKey = 'original-pending' | 'original' | 'learned' | 'learning' | 'relearning' | 'new' | 'suspended'
 export const KNOW_LABEL: Record<KnowKey, string> = {
-  'original-pending': '원래 앎 · 확인 전',
+  'original-pending': '원래 앎, 확인 전',
   original: '원래 앎',
   learned: '익힘',
   learning: '배우는 중',

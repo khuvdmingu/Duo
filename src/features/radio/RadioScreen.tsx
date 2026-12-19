@@ -217,7 +217,7 @@ function ListView({
         <div className="flex items-center gap-3">
           <SceneArt name="radio" className="h-12 w-16 max-w-none shrink-0 rounded-md" />
           <p className="text-[13px] leading-5 text-muted-foreground">
-            이동하면서 듣는 AI 팟캐스트 · {c.episodes.length}편
+            이동하면서 듣는 AI 팟캐스트, {c.episodes.length}편
             <br />
             카드를 누르면 바로 틀어요.{nativeRadio() ? ' 화면을 꺼도 계속 들려요.' : ''}
           </p>
@@ -248,7 +248,7 @@ function ListView({
                     </span>
                     <span className="flex min-w-0 flex-1 flex-col gap-1">
                       <span className="text-[12px] leading-4 text-muted-foreground">
-                        {now && rs.playing ? <b className="text-primary">▶ 지금 듣는 중 · </b> : null}
+                        {now && rs.playing ? <b className="text-primary">▶ 지금 듣는 중, </b> : null}
                         {cat.icon} {cat.label}
                       </span>
                       <span className="line-clamp-2 text-[16px] leading-6 font-semibold break-keep">{e.title}</span>
@@ -313,9 +313,9 @@ function StoredFiles({ files, keep }: { files: Record<string, RadioFile>; keep: 
   return (
     <div className="flex items-center gap-3 py-2 text-[13px] leading-5 text-muted-foreground">
       <span className="min-w-0 flex-1 break-keep">
-        폰에 받아 둔 음성 {list.length}편 · {fmtMB(bytes)}
+        폰에 받아 둔 음성 {list.length}편, {fmtMB(bytes)}
         <br />
-        최근 {KEEP_FILES}편만 남기고, 다 들은 것 · 오래 안 들은 것부터 지워요.
+        최근 {KEEP_FILES}편만 남기고, 다 들은 것, 오래 안 들은 것부터 지워요.
       </span>
       <button
         className={cn('h-9 shrink-0 rounded-full border px-3 text-[13px] font-semibold whitespace-nowrap active:bg-muted', sure ? 'border-danger/60 text-danger' : 'text-muted-foreground')}
@@ -650,8 +650,8 @@ function Cover({
             <>
               <span className="flex min-w-0 flex-1 flex-wrap items-center gap-x-1.5 text-success">
                 <Check className="size-4 shrink-0" />
-                <span className="whitespace-nowrap">받아 뒀어요</span>
-                <span className="whitespace-nowrap">· 인터넷 없이 들어요 ({fmtMB(file.bytes)})</span>
+                <span className="whitespace-nowrap">받아 뒀어요,</span>
+                <span className="whitespace-nowrap">인터넷 없이 들어요 ({fmtMB(file.bytes)})</span>
               </span>
               <button className="h-9 rounded-full px-3 text-[13px] font-semibold text-muted-foreground active:bg-muted" onClick={onRemove}>
                 지우기
@@ -676,7 +676,7 @@ function Cover({
       {/* 단어: 인덱스가 있으면 「단어」 탭으로(뜻 + 나오는 시각), 없으면 여기서 뜻만 */}
       {hasIndex ? (
         <button className="self-start text-[14px] font-semibold text-primary" onClick={onIndex}>
-          이 회차 {ep.category === 'pron' && !words.length ? '구절' : '단어'} {indexCount}개 · 나오는 자리로 가기 ›
+          이 회차 {ep.category === 'pron' && !words.length ? '구절' : '단어'} {indexCount}개, 나오는 자리로 가기 ›
         </button>
       ) : (
         words.length > 0 && (
@@ -738,7 +738,7 @@ function ChaptersView({ ep, cat, chapters, t, dur, onJump }: { ep: Episode; cat:
   const cur = chapterAt(chapters, t)
   return (
     <>
-      <EpHeader ep={ep} cat={cat} sub="장을 누르면 그 시각부터 들어요 · 듣는 중에도 바로" />
+      <EpHeader ep={ep} cat={cat} sub="장을 누르면 그 시각부터 들어요, 듣는 중에도 바로" />
       <ol className="flex flex-col gap-1 pb-8">
         {chapters.map((ch, i) => {
           const end = chapters[i + 1]?.start ?? dur
@@ -757,9 +757,9 @@ function ChaptersView({ ep, cat, chapters, t, dur, onJump }: { ep: Episode; cat:
                 <span className="flex min-w-0 flex-1 flex-col gap-1">
                   <span className={cn('text-[16px] leading-6 break-keep', now ? 'font-bold text-foreground' : 'font-semibold text-foreground/85')}>{ch.title}</span>
                   <span className="flex items-center gap-2 text-[12px] leading-4 text-muted-foreground tabular-nums">
-                    <span className={now ? 'font-semibold text-primary' : ''}>▶ {fmtClock(ch.start)}</span>
-                    <span>· {fmtMin(Math.max(0, end - ch.start))}</span>
-                    {now && <span className="font-semibold text-primary">· 지금 듣는 장</span>}
+                    <span className={now ? 'font-semibold text-primary' : ''}>▶ {fmtClock(ch.start)},</span>
+                    <span>{fmtMin(Math.max(0, end - ch.start))}{now ? ',' : ''}</span>
+                    {now && <span className="font-semibold text-primary">지금 듣는 장</span>}
                   </span>
                   {now && <ProgressLine value={(t - ch.start) / Math.max(1, end - ch.start)} className="mt-1" />}
                 </span>
@@ -856,7 +856,7 @@ function ScriptView({
 
   return (
     <>
-      <EpHeader ep={ep} cat={cat} sub="줄을 누르면 그 시각부터 들어요 · 단어는 색으로" />
+      <EpHeader ep={ep} cat={cat} sub="줄을 누르면 그 시각부터 들어요, 단어는 색으로" />
       {/* 이 회차 단어: 발음 회차는 스크립트에 짝 단어가 한글 표기(라이트·로드)로 남기도 해서 따로 보여 준다 */}
       {words.length > 0 && (
         <div className="-mx-4 flex gap-1.5 overflow-x-auto px-4 [scrollbar-width:none]" role="list" aria-label="이 회차 단어">
@@ -926,7 +926,7 @@ function LeaveRadioSheet({ pos, dur, onSave, onRestart, onStay }: { pos: number;
       <div role="dialog" aria-label="나중에 이어 들을까요?" className="sheet-in flex w-full max-w-[440px] flex-col gap-2 rounded-t-[38px] border-t bg-card px-4 pt-5 pb-sheet" onClick={(e) => e.stopPropagation()}>
         <h2 className="text-lg font-bold">여기까지 듣고 나중에 이어 들을까요?</h2>
         <p className="mb-2 text-sm leading-5 text-muted-foreground">
-          {fmtClock(pos)}까지 들었어요 · {Math.max(1, Math.round((dur - pos) / 60))}분 남았어요.
+          {fmtClock(pos)}까지 들었어요, {Math.max(1, Math.round((dur - pos) / 60))}분 남았어요.
           <br />
           「처음부터 다시」는 들은 자리를 지우고 다음에 처음부터 틀어요.
         </p>

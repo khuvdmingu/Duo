@@ -55,8 +55,8 @@ export function DictPlay({ item, lex, onDone }: { item: RoundItem; lex: Lexicon;
     <>
       <div className="card-in flex flex-1 flex-col gap-4 px-4 pt-2 break-keep">
         <span className="text-[13px] text-muted-foreground">
-          {MODE_NAME.dict} · 낱말 {item.ans.length}개
-          {item.kind === 'again' && ' · 한 번 더'}
+          {MODE_NAME.dict}, 낱말 {item.ans.length}개
+          {item.kind === 'again' && ', 한 번 더'}
         </span>
         {!graded ? (
           <>

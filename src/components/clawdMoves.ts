@@ -22,23 +22,26 @@ export type ClawdMove2 =
   | 'gloom' | 'dizzy'
   // 계절
   | 'snowman' | 'kite' | 'tube' | 'leaves' | 'petals'
+  // 12/19 음악: 덱(ClaudeDesk) 디제잉 Clawd 를 옮김 + 미러볼 디스코
+  | 'dj' | 'disco'
 
 export type ClawdExtra2 =
   | 'pencil' | 'bubbles' | 'hic' | 'flower' | 'twinkle' | 'clapfx' | 'digit' | 'rope' | 'juggle' | 'trophy' | 'flag' | 'magnify'
   | 'coffee' | 'aura' | 'barbell' | 'camera' | 'cloud' | 'flames' | 'orbit' | 'jet' | 'stampfx' | 'board' | 'ball' | 'yoyo' | 'hoop'
   | 'plane' | 'gum' | 'snowman' | 'kite' | 'rod' | 'scope' | 'tophat' | 'tube' | 'leaves' | 'petals' | 'hearts' | 'books' | 'alarm' | 'spark'
+  | 'djdeck' | 'discoball'
 
 /** 주제별 묶음: 상황 묶음(CLAWD_POOLS)을 짜거나 새 캐릭터에 몸짓을 골라 줄 때 쓴다 */
 export const CLAWD_MOVE_THEMES: Record<'ported' | 'study' | 'joy' | 'play' | 'fit' | 'down' | 'season', ClawdMove2[]> = {
-  ported: ['dozeoff', 'bubbles', 'hiccup', 'flower'],
+  ported: ['dozeoff', 'bubbles', 'hiccup', 'flower', 'dj'],
   study: ['write', 'magnify', 'teach', 'fish', 'books', 'stamp', 'coffee'],
   joy: ['wink', 'clap', 'trophy', 'flag', 'fire', 'rocket', 'smitten', 'highfive', 'salute'],
-  play: ['peek', 'tumble', 'rope', 'juggle', 'header', 'yoyo', 'hula', 'plane', 'gum', 'magic', 'moonwalk', 'selfie'],
+  play: ['peek', 'tumble', 'rope', 'juggle', 'header', 'yoyo', 'hula', 'plane', 'gum', 'magic', 'moonwalk', 'selfie', 'disco'],
   fit: ['squat', 'lift', 'sidebend', 'zen', 'telescope', 'alarm', 'sneak'],
   down: ['gloom', 'dizzy'],
   season: ['snowman', 'kite', 'tube', 'leaves', 'petals'],
 }
-export const CLAWD_THEME_NAME: Record<keyof typeof CLAWD_MOVE_THEMES, string> = { ported: '덱에서 옮김', study: '공부', joy: '기쁨·응원', play: '놀이', fit: '운동·쉼', down: '시무룩', season: '계절' }
+export const CLAWD_THEME_NAME: Record<keyof typeof CLAWD_MOVE_THEMES, string> = { ported: '덱에서 옮김', study: '공부', joy: '기쁨, 응원', play: '놀이', fit: '운동, 쉼', down: '시무룩', season: '계절' }
 
 /** 몸짓 길이(초) */
 export const CLAWD_MOVES2: Record<ClawdMove2, number> = {
@@ -49,6 +52,7 @@ export const CLAWD_MOVES2: Record<ClawdMove2, number> = {
   squat: 3.2, lift: 3.2, sidebend: 3.0, zen: 4.0, telescope: 3.8, alarm: 2.8, sneak: 3.0,
   gloom: 2.8, dizzy: 2.6,
   snowman: 4.0, kite: 3.6, tube: 3.2, leaves: 3.2, petals: 3.2,
+  dj: 4.0, disco: 3.2,
 }
 export const CLAWD_MOVE_NAME2: Record<ClawdMove2, string> = {
   dozeoff: '꾸벅꾸벅 졸기',
@@ -97,6 +101,8 @@ export const CLAWD_MOVE_NAME2: Record<ClawdMove2, string> = {
   tube: '튜브 둥둥',
   leaves: '낙엽 잡기',
   petals: '꽃잎 맞기',
+  dj: '디제잉',
+  disco: '디스코 춤',
 }
 
 /* ---------- 색 ---------- */
@@ -125,6 +131,18 @@ const LAV = '#C9B8FF'
 const BUBBLE = '#BFE6FF'
 const ROPE = '#F2E6CF'
 const BOOKS = ['#4C5FB8', '#E2554F', '#F2C14E', '#5DBB63']
+// 디제잉 (덱 DjClawd.kt 색): 헤드폰 · 턴테이블 · 이퀄라이저
+const PHONE = '#3a3f4b'
+const PHONE_CUP = '#2b2f38'
+const PHONE_LIGHT = '#8C9EFF'
+const DECK = '#4A5372'
+const DECK_TOP = '#6B76A0'
+const PLATTER = '#1b1f2b'
+const EQ = ['#8C9EFF', '#7FE0C2', '#FFD66B']
+// 미러볼 · 빛 조각
+const BALL = '#E6ECF8'
+const BALL_D = '#9AA6C4'
+const SPOT = ['#FF8FB1', '#8CC4F2', '#FFD66B', '#C9B8FF', '#7FC96B']
 
 const STAMP7 = ['..###..', '.#...#.', '#..#..#', '#.###.#', '#..#..#', '.#...#.', '..###..']
 const STAMP5 = ['.###.', '#...#', '#...#', '#...#', '.###.']
@@ -592,6 +610,50 @@ export function extras2(pose: ClawdPose, put: Put, face: 1 | -1, spot: Anchors):
       }
       return true
     }
+    case 'djdeck': {
+      // 12/19 덱(ClaudeDesk) 디제잉 Clawd: 헤드폰 + 몸 앞 턴테이블(돌아가는 판 반짝 · 톤암) + 앞판 이퀄라이저. A = 1 이면 음표가 떠오름
+      U(4, -1, 10, 1, PHONE)
+      U(3, 0, 1, 1, PHONE)
+      U(14, 0, 1, 1, PHONE)
+      U(2, 1, 2, 3, PHONE_CUP)
+      U(14, 1, 2, 3, PHONE_CUP)
+      U(2, 2, 1, 1, PHONE_LIGHT)
+      U(15, 2, 1, 1, PHONE_LIGHT)
+      G(16, 6, 8, 4, DECK)
+      G(16, 6, 8, 1, DECK_TOP)
+      G(17, 5, 6, 1, PLATTER)
+      G(19, 5, 2, 1, LAV)
+      G(17 + (Math.floor(t * 9) % 6), 5, 1, 1, WHITE)
+      G(23, 3, 1, 2, HANDLE)
+      for (let i = 0; i < 3; i++) {
+        const h = 1 + Math.round(Math.abs(Math.sin(t * (2.1 + i * 0.37) * 2 + i * 1.3)) * 2)
+        G(17 + i * 2, 10 - h, 1, h, EQ[i])
+      }
+      if (A > 0) {
+        const k = (t % 1.6) / 1.6
+        const r0 = -7 - Math.round(k * 3)
+        const c0 = 15 + (Math.floor(t * 6) % 2)
+        U(c0 + 1, r0, 1, 4, WHITE)
+        U(c0 + 2, r0, 1, 1, WHITE)
+        U(c0, r0 + 3, 2, 1, WHITE)
+      }
+      return true
+    }
+    case 'discoball': {
+      // 머리 위 줄에 매달린 미러볼(조각이 돌며 반짝) + 둘레 빛 조각. 박자(A)마다 빛 자리가 바뀐다
+      U(8, -10, 1, 3, HANDLE)
+      const spin = Math.floor(t * 6)
+      for (const [c, r, w] of [[7, -7, 3], [6, -6, 5], [7, -5, 3]] as const)
+        for (let i = 0; i < w; i++) U(c + i, r, 1, 1, (c + i + r + spin) % 2 ? BALL : BALL_D)
+      U(7 + (spin % 3), -7, 1, 1, WHITE)
+      const spots: [number, number][] = [[-3, -3], [0, -6], [17, -5], [20, -1], [-2, 3], [19, 4], [-1, 9], [18, 9]]
+      const b = Math.round(A)
+      spots.forEach(([c, r], i) => {
+        if ((i + b) % 3 === 0) return
+        U(c, r, r === 9 ? 2 : 1, 1, SPOT[(i + b) % SPOT.length])
+      })
+      return true
+    }
     case 'spark':
       // 짝! 부딪힌 자리 (두 장면)
       twinkle(H, 18, ay - 1, t, WHITE)
@@ -949,5 +1011,32 @@ export function movePose2(m: ClawdMove2, t: number, seed: number, T: number): { 
         pose: { armF: 1, armB: 1, eyes: u > 0.5 ? 'happy' : 'closed', lean: Math.sin(t * 1.6) * 0.3, extra: 'petals', extraT: t, extraA: u > 0.6 ? 1 : 0, sy: 1 + Math.sin(t * 2) * 0.015 },
         lift: 0,
       }
+
+    /* ---------- 음악 (12/19) ---------- */
+    case 'dj': {
+      // 덱(ClaudeDesk) DjClawd.kt 를 옮김: 분당 120 박자. 고개 까딱 + 앞손 스크래치, 다섯째 박부터 뒷손 번쩍(음표), 일곱째 박부터 만세
+      const beat = t * 2
+      const bar = Math.floor(beat) % 8
+      const half = Math.floor(beat * 2) % 2 === 0
+      const bounce = (1 - Math.cos(beat * 2 * Math.PI)) / 2
+      const sy = 1 - 0.05 * bounce
+      const lean = Math.sin(beat * Math.PI) * 0.25
+      if (bar >= 6) return { pose: { cheer: true, eyes: 'happy', sy, extra: 'djdeck', extraT: t, extraA: 1 }, lift: 0 }
+      if (bar >= 4) return { pose: { armF: half ? 0 : 1, armB: 2, eyes: 'happy', sy, lean, extra: 'djdeck', extraT: t, extraA: 1 }, lift: 0 }
+      return { pose: { armF: half ? 0 : 1, armB: 0, look: 1, eyes: bar === 1 ? 'happy' : 'open', blink, sy, lean, extra: 'djdeck', extraT: t, extraA: 0 }, lift: 0 }
+    }
+    case 'disco': {
+      // 미러볼 아래 디스코: 앞손으로 하늘 찌르기(armF 5 = 머리 위로 쭉)와 내리기를 박자마다, 엉덩이는 좌우로. 처음엔 살짝 웅크렸다가, 끝은 찌른 채 윙크로 멈춤
+      const beat = t * 2.5
+      const b = Math.floor(beat)
+      if (u < 0.08) return { pose: { sy: 0.92, lean: -0.3, eyes: 'closed', extra: 'discoball', extraT: t, extraA: 0 }, lift: 0 }
+      if (u > 0.84) return { pose: { armF: 5, armB: -1, lean: 0.35, eyes: 'wink', sy: 1.04, extra: 'discoball', extraT: t, extraA: b }, lift: 0 }
+      const up = b % 2 === 0
+      const sway = Math.sin(beat * Math.PI)
+      return {
+        pose: { armF: up ? 5 : -1, armB: up ? -1 : 2, lean: up ? 0.35 : -0.25, dx: sway * 0.5, legs: up ? [1, 0, 1, 0] : [0, 1, 0, 1], eyes: 'happy', extra: 'discoball', extraT: t, extraA: b },
+        lift: Math.abs(sway) * 0.03,
+      }
+    }
   }
 }

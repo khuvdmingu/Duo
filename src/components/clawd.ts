@@ -926,14 +926,14 @@ export const CLAWD_POOLS: Record<string, ClawdMove[]> = {
   // 12/11: 부끄부끄·갸우뚱·꾸벅 인사·반짝반짝·빵빠레·훌쩍·번뜩 아이디어·쿠키 냠냠
   // 12/12: 새 몸짓 46가지를 주제에 맞게 (clawdMoves.ts 의 CLAWD_MOVE_THEMES 참고)
   doze: ['sit', 'nod', 'look', 'stretch', 'yawn', 'yawn', 'read', 'snack', 'dozeoff', 'coffee', 'zen', 'telescope'],
-  gladhop: ['jump', 'cheer', 'dance', 'spin', 'love', 'jelly', 'wave', 'balloon', 'card', 'sparkle', 'rope', 'juggle', 'hula', 'clap', 'tumble', 'wink'],
+  gladhop: ['jump', 'cheer', 'dance', 'spin', 'love', 'jelly', 'wave', 'balloon', 'card', 'sparkle', 'rope', 'juggle', 'hula', 'clap', 'tumble', 'wink', 'disco'],
   any: [
     'look', 'think', 'type', 'stretch', 'jelly', 'tapdance', 'wave', 'nod', 'sit', 'spin', 'dance', 'sing', 'read', 'card', 'balloon', 'yawn', 'sneeze',
     'yoyo', 'plane', 'gum', 'magnify', 'coffee', 'bubbles', 'hiccup', 'fish', 'moonwalk', 'write', 'selfie', 'magic', 'header', 'juggle', 'squat', 'lift', 'sidebend', 'sneak', 'peek', 'books',
   ],
   oops: ['surprise', 'sweat', 'shiver', 'look', 'nod', 'sneeze', 'dizzy', 'hiccup'],
   study: ['type', 'think', 'look', 'nod', 'read', 'read', 'card', 'tilt', 'idea', 'write', 'magnify', 'teach', 'fish', 'books'],
-  listen: ['sing', 'dance', 'nod', 'tapdance', 'jelly', 'hula', 'moonwalk', 'clap'],
+  listen: ['sing', 'dance', 'nod', 'tapdance', 'jelly', 'hula', 'moonwalk', 'clap', 'dj', 'dj', 'disco'],
   rain: ['umbrella', 'umbrella', 'shiver', 'sweat', 'shake', 'gloom'],
   snow: ['shiver', 'jump', 'look', 'tapdance', 'sneeze', 'shake', 'snowman', 'snowman'],
   wind: ['lean', 'lean', 'shiver', 'look', 'sneeze', 'kite', 'plane'],
@@ -943,7 +943,7 @@ export const CLAWD_POOLS: Record<string, ClawdMove[]> = {
   cheer: ['jump', 'cheer', 'love', 'spin', 'jelly', 'card', 'sparkle', 'clap', 'wink', 'stamp', 'highfive', 'salute'],
   // 훌쩍은 한 번만 (틀릴 때마다 울면 기운 빠지니 5번에 1번꼴). 먹구름 · 어질어질도 한 번씩
   sorry: ['surprise', 'sweat', 'nod', 'tilt', 'sniff', 'gloom', 'dizzy', 'hiccup'],
-  combo: ['dance', 'spin', 'cheer', 'balloon', 'confetti', 'fire', 'fire', 'trophy', 'rocket', 'flag', 'tumble'],
+  combo: ['dance', 'spin', 'cheer', 'balloon', 'confetti', 'fire', 'fire', 'trophy', 'rocket', 'flag', 'tumble', 'disco'],
 }
 /** 계절 몸짓 (12/12): 평소 묶음 사이에 가끔 섞는다 (KiwiStage) */
 export const CLAWD_SEASON_MOVES: Record<'spring' | 'summer' | 'autumn' | 'winter', ClawdMove[]> = {

@@ -108,7 +108,7 @@ export function ScoreReveal({ before, after, kind, compact = false, delay }: { b
           <Emoji name={after.tier.emoji} className="size-5" /> {after.tier.name} 승급!
         </span>
       )}
-      <span className="text-[13px] text-muted-foreground">추정 어휘 · Oxford 5000 기준</span>
+      <span className="text-[13px] text-muted-foreground">추정 어휘, Oxford 5000 기준</span>
       <div
         key={done ? 'end' : 'run'}
         className={cn('flex items-baseline gap-1.5', done && up && 'motion-safe:animate-[score-pop_0.5s_ease-out]', done && down && 'motion-safe:animate-[score-sink_0.7s_ease-out]')}
@@ -206,7 +206,7 @@ export function ScoreStats({ before, after, kind, session }: { before: Rank | nu
 
       {session && (
         <div className="flex flex-col gap-2">
-          <span className="text-[13px] text-muted-foreground">이번 판 · 수준별로 안 단어</span>
+          <span className="text-[13px] text-muted-foreground">이번 판, 수준별로 안 단어</span>
           {session.byLevel.map((x) => (
             <div key={x.level} className="flex items-center gap-3">
               <span className="w-8 text-[13px] font-semibold">{x.level}</span>
@@ -247,7 +247,7 @@ export function ScoreStats({ before, after, kind, session }: { before: Rank | nu
               {trend.perDay !== 0 ? (
                 <>
                   하루 평균 <b className={trend.perDay > 0 ? 'text-success' : 'text-danger'}>{trend.perDay > 0 ? '+' : ''}{trend.perDay}단어</b>
-                  {trend.daysToNext !== null && after.next && <> · 이 속도면 {after.next.name}까지 약 <b>{trend.daysToNext}일</b></>}
+                  {trend.daysToNext !== null && after.next && <>, 이 속도면 {after.next.name}까지 약 <b>{trend.daysToNext}일</b></>}
                 </>
               ) : (
                 <span className="text-muted-foreground">기록이 며칠 더 쌓이면 하루 몇 단어씩 느는지 보여요</span>
@@ -329,7 +329,7 @@ function Sparkline({ points }: { points: { t: number; words: number }[] }) {
           className="absolute rounded-md border bg-card px-1.5 py-0.5 text-[11px] whitespace-nowrap tabular-nums shadow-sm"
           style={{ left: `${Math.min(82, Math.max(18, X(p.t)))}%`, top: `${Y(p.words)}%`, transform: 'translate(-50%, calc(-100% - 8px))' }}
         >
-          {day(p.t)} · {p.words.toLocaleString()}단어
+          {day(p.t)}, {p.words.toLocaleString()}단어
         </span>
       </div>
       <div className="flex justify-between text-[11px] text-muted-foreground tabular-nums">

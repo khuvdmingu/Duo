@@ -59,7 +59,7 @@ export function AutoSpeakMenuItem() {
           <span className="flex items-center gap-1.5 text-sm font-semibold">
             <AudioLines className="size-4 text-primary" aria-hidden /> 카드 나올 때 발음 듣기
           </span>
-          <span className="text-[12px] leading-4 text-muted-foreground">단어 카드가 뜨면 발음도 같이 나와요. 철자·듣기 카드는 빼요.</span>
+          <span className="text-[12px] leading-4 text-muted-foreground">단어 카드가 뜨면 발음도 같이 나와요. 철자, 듣기 카드는 빼요.</span>
         </span>
         <span className={cn('relative h-6 w-10 shrink-0 rounded-full transition-colors', on ? 'bg-primary' : 'bg-muted')} aria-hidden>
           <span className={cn('absolute top-0.5 size-5 rounded-full bg-background shadow transition-all', on ? 'left-[18px]' : 'left-0.5')} />

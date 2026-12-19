@@ -171,10 +171,10 @@ export async function loadPlant(): Promise<PlantView> {
 export function plantLine(p: PlantView): string {
   if (p.stage === 0 && p.replantLeft !== null && p.replantLeft > 0) return `씨앗이 됐어요. ${p.replantLeft}일 안에 다시 심으면 예전 나무까지 3배 빠르게 자라요`
   if (p.stage === 0) return '오늘 공부하면 씨앗에서 싹이 터요'
-  if (p.comeback) return `되찾는 중 · ${PLANT_STAGE_NAME[p.comeback.stage]}까지 3배 빠르게 자라요`
+  if (p.comeback) return `되찾는 중, ${PLANT_STAGE_NAME[p.comeback.stage]}까지 3배 빠르게 자라요`
   if (p.recoveredToday) return '예전 나무를 되찾았어요!'
   if (p.health === 'wilting') return `${p.missed}일째 물을 못 받아 잎이 떨어지고 있어요`
   if (p.health === 'thirsty') return `${p.missed}일째 목말라해요. 한 판이면 다시 살아나요`
-  if (p.next === null) return `${p.name} · 다 자랐어요`
-  return `${p.name} · ${PLANT_STAGE_NAME[p.stage + 1]}까지 공부 ${p.daysToNext}일쯤`
+  if (p.next === null) return `${p.name}, 다 자랐어요`
+  return `${p.name}, ${PLANT_STAGE_NAME[p.stage + 1]}까지 공부 ${p.daysToNext}일쯤`
 }

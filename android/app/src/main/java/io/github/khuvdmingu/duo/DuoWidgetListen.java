@@ -120,12 +120,12 @@ public class DuoWidgetListen extends AppWidgetProvider {
             time = "남은 " + Math.max(1, min) + "분 / " + Math.max(1, totalMin > 0 ? totalMin : planMin) + "분";
         } else if (resumable) {
             title = "이어 듣기";
-            sub = left + "개 남음 · " + src;
+            sub = left + "개 남음, " + src;
             time = "남은 " + Math.max(1, min) + "분 / " + Math.max(1, totalMin > 0 ? totalMin : planMin) + "분";
         } else {
             int planned = d.optInt("listenPlanned", d.optInt("listenCount", 0));
             title = planMin + "분 듣기";
-            sub = planned > 0 ? planned + "단어 · " + src : "단어 · 뜻 · 예문을 읽어 줘요";
+            sub = planned > 0 ? planned + "단어, " + src : "단어, 뜻, 예문을 읽어 줘요";
             time = "총 " + planMin + "분";
         }
         v.setTextViewText(R.id.w_listen_title, title);

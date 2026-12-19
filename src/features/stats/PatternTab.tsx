@@ -40,7 +40,7 @@ export function PatternTab() {
   return (
     <div className="flex flex-col gap-3">
       <Box emoji="brain" title="내 실력으로 본 「알 확률」">
-        {!m.ready && <Wait n={m.n} need={30} what="고른 단어·첫 복습" />}
+        {!m.ready && <Wait n={m.n} need={30} what="고른 단어, 첫 복습" />}
         <div className="flex flex-col gap-2">
           {(['A2', 'B1', 'B2', 'C1'] as Level[]).map((lv) => (
             <div key={lv} className="flex items-center gap-3">
@@ -67,16 +67,16 @@ export function PatternTab() {
         </p>
       </Box>
 
-      <Box emoji="card-index-dividers" title="약한 묶음 · 강한 묶음">
+      <Box emoji="card-index-dividers" title="약한 묶음, 강한 묶음">
         {!weak.length && !strong.length ? (
-          <Wait n={m.clusters.length} need={1} what="주제·품사별 기록 (묶음마다 5개)" />
+          <Wait n={m.clusters.length} need={1} what="주제, 품사별 기록 (묶음마다 5개)" />
         ) : (
           <div className="grid grid-cols-2 gap-2">
-            <Col title="😣 더 자주 낼게요" rows={weak.map((c) => [c.label, `${pct(c.acc)} · ${c.n}개`])} tone="danger" />
-            <Col title="😎 이미 강해요" rows={strong.map((c) => [c.label, `${pct(c.acc)} · ${c.n}개`])} tone="success" />
+            <Col title="😣 더 자주 낼게요" rows={weak.map((c) => [c.label, `${pct(c.acc)}, ${c.n}개`])} tone="danger" />
+            <Col title="😎 이미 강해요" rows={strong.map((c) => [c.label, `${pct(c.acc)}, ${c.n}개`])} tone="success" />
           </div>
         )}
-        <Note>주제 태그·품사마다 예상보다 더 아는지, 덜 아는지 봐요.</Note>
+        <Note>주제 태그, 품사마다 예상보다 더 아는지, 덜 아는지 봐요.</Note>
       </Box>
 
       <Box emoji="calendar" title="시간대별">
@@ -88,10 +88,10 @@ export function PatternTab() {
               <div key={s.key} className="flex items-center justify-between rounded-md bg-muted/60 px-3 py-2 text-[13px]">
                 <span className="font-semibold">
                   {s.label}
-                  {best?.key === s.key && <span className="ml-1 text-primary">· 제일 잘 돼요</span>}
+                  {best?.key === s.key && <span className="text-primary">, 제일 잘 돼요</span>}
                 </span>
                 <span className="text-muted-foreground tabular-nums">
-                  {s.sessions}판 · 한 판 {s.medianCards}장 · 정답 {pct(s.acc)}
+                  {s.sessions}판, 한 판 {s.medianCards}장, 정답 {pct(s.acc)}
                 </span>
               </div>
             ))}
@@ -127,7 +127,7 @@ export function PatternTab() {
               <div key={s.skill} className="flex items-center justify-between text-[13px]">
                 <span>{SKILL_KO[s.skill] ?? s.skill}</span>
                 <span className="tabular-nums text-muted-foreground">
-                  {pct(s.acc)} · {s.n}장
+                  {pct(s.acc)}, {s.n}장
                 </span>
               </div>
             ))}
@@ -232,7 +232,7 @@ function Note({ children }: { children: ReactNode }) {
 function Wait({ n, need, what }: { n: number; need: number; what: string }) {
   return (
     <p className="rounded-md bg-muted/60 px-3 py-2 text-[13px] text-muted-foreground">
-      기록이 더 쌓이면 보여요 · {what} {n}/{need}
+      기록이 더 쌓이면 보여요, {what} {n}/{need}
     </p>
   )
 }

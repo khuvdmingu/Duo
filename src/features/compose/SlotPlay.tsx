@@ -71,7 +71,7 @@ export function SlotPlay({ item, lex, onDone }: { item: RoundItem; lex: Lexicon;
           autoComplete="off"
           spellCheck={false}
           aria-label={`목표 단어 쓰기, ${s.answer.length}글자`}
-          placeholder={hint ? s.answer[0] + '·'.repeat(s.answer.length - 1) : '·'.repeat(s.answer.length)}
+          placeholder={hint ? s.answer[0] + '_'.repeat(s.answer.length - 1) : '_'.repeat(s.answer.length)}
           style={{ width: `${Math.max(4, s.answer.length + 1.5)}ch` }}
           className={cn('rounded-t-md rounded-b-none border-b-2 border-primary bg-primary/5 px-1 py-1 font-word text-[18px] outline-none', tone)}
         />

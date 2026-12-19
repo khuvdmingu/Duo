@@ -634,10 +634,11 @@ export function KiwiStage({
 
           if (isC(a)) {
             const { pose, lift } = clawdPose(a, st, now, kk)
-            // 듣기 모드에선 헤드폰을 쓴다
-            if (poolRef.current === 'listen') pose.extra = 'headphones'
+            // 듣기 모드에선 헤드폰을 쓴다 (12/19: 디제잉은 헤드폰이 이미 있고, 디스코는 미러볼을 그대로 둔다)
+            if (poolRef.current === 'listen' && pose.extra !== 'djdeck' && pose.extra !== 'discoball') pose.extra = 'headphones'
             const outfit = clawdOutfitNow()
-            if (outfit && !(pose.extra === 'headphones' && outfit !== 'scarf' && outfit !== 'glasses')) pose.outfit = outfit
+            const phones = pose.extra === 'headphones' || pose.extra === 'djdeck'
+            if (outfit && !(phones && outfit !== 'scarf' && outfit !== 'glasses')) pose.outfit = outfit
             // 12/12: 색과 무늬(Clawd 만) · 입체 모습(친구들도)
             if (a.kind === 'clawd') {
               pose.skin = clawdSkinNow()

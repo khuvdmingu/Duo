@@ -13,7 +13,7 @@ import { myMusicGroups, removeMyMusic, setMyMusicMood, type MyMusic } from '@/li
 type Row = (id: string, title: string, sub: string, extra?: ReactNode) => ReactNode
 
 const MOOD_NEXT = { both: 'day', day: 'night', night: 'both' } as const
-const MOOD_LABEL = { both: '낮·밤', day: '낮', night: '밤' } as const
+const MOOD_LABEL = { both: '낮, 밤', day: '낮', night: '밤' } as const
 const mb = (n: number) => `${(n / 1024 / 1024).toFixed(1)}MB`
 const pill = 'h-8 shrink-0 rounded-full border px-2 text-[12px] active:bg-muted'
 const VIEW_KEY = 'duo.myMusicView'
@@ -92,7 +92,7 @@ export function MyMusicList({ mine, skip, onChange, row, anyMood = false }: { mi
                   {a.kind === 'place' ? '📍' : '💿'} {a.name}
                 </span>
                 <span className="truncate text-[12px] text-muted-foreground">
-                  {onN === ids.length ? `${ids.length}곡` : `${onN} / ${ids.length}곡 켬`} · {mb(size)} {isOpen ? '▴' : '▾'}
+                  {onN === ids.length ? `${ids.length}곡` : `${onN} / ${ids.length}곡 켬`}, {mb(size)} {isOpen ? '▴' : '▾'}
                 </span>
               </button>
               <button className={`${pill} font-semibold`} aria-label={`${a.name} 낮밤 바꾸기`} onClick={() => void setMyMusicMood(ids, MOOD_NEXT[mood ?? 'night'])}>
@@ -115,7 +115,7 @@ export function MyMusicList({ mine, skip, onChange, row, anyMood = false }: { mi
                   row(
                     m.id,
                     m.name,
-                    `${m.track ? `${m.track}번 · ` : ''}${mb(m.size)}`,
+                    `${m.track ? `${m.track}번, ` : ''}${mb(m.size)}`,
                     // 묶음이 정한 낮밤이 안 맞는 곡은 한 곡씩 바꾼다
                     <button className={`${pill} font-semibold`} aria-label={`${m.name} 낮밤 바꾸기`} onClick={() => void setMyMusicMood(m.id, MOOD_NEXT[m.mood])}>
                       {MOOD_LABEL[m.mood]}
@@ -131,7 +131,7 @@ export function MyMusicList({ mine, skip, onChange, row, anyMood = false }: { mi
         row(
           m.id,
           m.name,
-          `${mb(m.size)}${m.gain < 0.98 ? ` · 소리 ${Math.round(m.gain * 100)}%로 맞춤` : ''}`,
+          `${mb(m.size)}${m.gain < 0.98 ? `, 소리 ${Math.round(m.gain * 100)}%로 맞춤` : ''}`,
           <>
             <button className={`${pill} font-semibold`} aria-label={`${m.name} 낮밤 바꾸기`} onClick={() => void setMyMusicMood(m.id, MOOD_NEXT[m.mood])}>
               {MOOD_LABEL[m.mood]}

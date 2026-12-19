@@ -38,7 +38,7 @@ export function LangTag({ lang, className }: { lang: RadioLang; className?: stri
   return (
     <span className={cn('inline-flex h-6 items-center rounded-full px-2 text-[12px] font-semibold whitespace-nowrap', lang === 'en' ? 'bg-warning/15 text-warning' : 'bg-muted text-muted-foreground', className)}>
       {LANG_LABEL[lang]}
-      {lang === 'en' && ' · 어려움'}
+      {lang === 'en' && ', 어려움'}
     </span>
   )
 }
@@ -65,7 +65,7 @@ export function ResumeCard({ ep, cat, p, playing, onPlay, label = '이어서 듣
       <span className="flex min-w-0 flex-1 flex-col gap-1">
         <span className="text-[12px] leading-4 font-semibold text-primary">
           {/* 「·」에서만 줄이 바뀌게 (12/14: 좁은 폰에서 「접두사 / ·접미사」로 갈렸다) */}
-          <span className="whitespace-nowrap">{playing ? '▶ 지금 듣는 중' : label}</span> ·{' '}
+          <span className="whitespace-nowrap">{playing ? '▶ 지금 듣는 중' : label}</span>, {' '}
           <span className="whitespace-nowrap">
             {cat.icon} {cat.label}
           </span>
@@ -73,7 +73,7 @@ export function ResumeCard({ ep, cat, p, playing, onPlay, label = '이어서 듣
         <span className="truncate text-[15px] leading-6 font-semibold">{ep.title}</span>
         <ProgressLine value={dur ? p.pos / dur : 0} />
         <span className="text-[12px] leading-4 text-muted-foreground tabular-nums">
-          {fmtClock(p.pos)} / {fmtClock(dur)} · {Math.max(1, Math.round(left / 60))}분 남음
+          {fmtClock(p.pos)} / {fmtClock(dur)}, {Math.max(1, Math.round(left / 60))}분 남음
         </span>
       </span>
       <span className="grid size-12 shrink-0 place-items-center rounded-full bg-primary text-primary-foreground shadow-[0_8px_24px_-8px_rgb(0_0_0/0.7)]">

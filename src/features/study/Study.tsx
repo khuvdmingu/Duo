@@ -172,7 +172,7 @@ export function Study({ onExit, onDecisions, onMistakes, newCount, quick }: { on
       setCurrent(null)
     }
     const n = (queue ?? []).filter((q) => q.kind === 'review' && q.card.skill === 'listening').length + (back ? 1 : 0)
-    if (n) cheer(`${why} · 듣기 ${n}장은 다음에`)
+    if (n) cheer(`${why}, 듣기 ${n}장은 다음에`)
     else if (always) cheer(why)
   }
   const toggleSound = async () => {
@@ -420,7 +420,7 @@ export function Study({ onExit, onDecisions, onMistakes, newCount, quick }: { on
       setCurrent(null)
     }
     const n = (queue ?? []).filter((q) => q.kind === 'review' && heldBy('card', q.card.skill)).length + (back ? 1 : 0)
-    if (n) cheer(`빈칸·듣기 ${n}장은 다음 공부로 미뤄요`)
+    if (n) cheer(`빈칸, 듣기 ${n}장은 다음 공부로 미뤄요`)
   }
 
   // 휴대폰 뒤로 가기도 「나갈까요?」를 묻는다
@@ -658,7 +658,7 @@ export function Study({ onExit, onDecisions, onMistakes, newCount, quick }: { on
           <p className="text-[15px] leading-relaxed text-muted-foreground">
             {lines(
               heldQ.length
-                ? `${byCard ? '빈칸·듣기' : '듣기'} ${heldQ.length}장은 ${byCard ? '「카드만」이라' : '소리를 꺼서'} 다음 공부로 미뤄 뒀어요.`
+                ? `${byCard ? '빈칸, 듣기' : '듣기'} ${heldQ.length}장은 ${byCard ? '「카드만」이라' : '소리를 꺼서'} 다음 공부로 미뤄 뒀어요.`
                 : quick
                   ? palText('「오늘 학습 시작」에서 새 단어를 배우면 여기에 쌓여요. 키위는 그동안 낮잠 자는 중이에요.')
                   : '오늘 몫은 다 했어요. 내일 또 만나요!',
@@ -668,7 +668,7 @@ export function Study({ onExit, onDecisions, onMistakes, newCount, quick }: { on
         <div className="action-bar flex flex-col gap-2">
           {heldQ.length > 0 && (
             <Button size="lg" variant="outline" className="w-full" onClick={resume}>
-              {byCard ? '빈칸·듣기도 풀기' : '소리 켜고 듣기도 풀기'}
+              {byCard ? '빈칸, 듣기도 풀기' : '소리 켜고 듣기도 풀기'}
             </Button>
           )}
           <Button size="lg" className="w-full" onClick={onExit}>
@@ -710,7 +710,7 @@ export function Study({ onExit, onDecisions, onMistakes, newCount, quick }: { on
                 <>
                   <div className="fixed inset-0 z-40" onClick={() => setQuizOpen(false)} aria-hidden />
                   <div role="menu" aria-label="문제 모양" className="fixed right-4 z-50 flex w-72 max-w-[calc(100vw-2rem)] flex-col gap-1 rounded-lg border bg-card p-2 shadow-lg" style={{ top: quizMenuTop }}>
-                    <span className="px-2 pt-1 text-[12px] font-semibold text-muted-foreground">문제 모양 · 다음 공부도 이대로</span>
+                    <span className="px-2 pt-1 text-[12px] font-semibold text-muted-foreground">문제 모양, 다음 공부도 이대로</span>
                     {QUIZ_MODES.map((m) => (
                       <button
                         key={m.key}
@@ -917,7 +917,7 @@ function ReviewTally({ card, practice = false }: { card: CardRow; practice?: boo
     return (
       <div className="flex items-center gap-1 px-5 pt-1 pb-2 text-[13px] text-muted-foreground">
         <Repeat2 className="size-4" aria-hidden />
-        한 번 더 · 채점 없음
+        한 번 더, 채점 없음
       </div>
     )
   return (
@@ -1065,7 +1065,7 @@ function FeedbackView({ f, onNext, onSplit, showDiff = true }: { f: Feedback; on
         <WordDetail word={item.word} exampleIndex={item.card.fsrs.reps} allExamples />
         {f.unlocked && (
           <p className="rounded-md bg-secondary px-3 py-2 text-sm text-secondary-foreground">
-            {lines('새 카드 해금! 뜻을 익혀서 이 단어의 빈칸 문장·듣기 카드가 열렸어요.')}
+            {lines('새 카드 해금! 뜻을 익혀서 이 단어의 빈칸 문장, 듣기 카드가 열렸어요.')}
           </p>
         )}
         {/* 왜 틀렸는지 그 자리에서: 이 단어·문장을 담은 질문을 Claude 로 (앱 안 AI·티켓 없음) */}
@@ -1076,7 +1076,7 @@ function FeedbackView({ f, onNext, onSplit, showDiff = true }: { f: Feedback; on
         {f.leech && (
           <div className="flex flex-col gap-2 rounded-md border border-warning/40 p-3">
             <p className="text-sm font-semibold text-warning">{lines('자꾸 도망가는 단어예요. 나만의 연상 문장으로 붙잡아 두면 다음에 같이 보여 줘요.')}</p>
-            {f.paused && <p className="text-[13px] text-muted-foreground">{lines('뜻이 다시 자리 잡을 때까지(4일쯤) 이 단어의 빈칸·듣기 카드는 쉬어요.')}</p>}
+            {f.paused && <p className="text-[13px] text-muted-foreground">{lines('뜻이 다시 자리 잡을 때까지(4일쯤) 이 단어의 빈칸, 듣기 카드는 쉬어요.')}</p>}
             <Input value={mnemonic} onChange={(e) => setMnemonic(e.target.value)} placeholder="예: abandon - 어! 밴(van)을 버리고 도망" />
           </div>
         )}
@@ -1129,12 +1129,12 @@ function Done({ s, onExit, onDecisions, onMistakes }: { s: Summary; onExit: () =
         {s.bets && (
           <div className="flex w-full flex-col gap-1 rounded-lg border border-warning/40 bg-warning/5 px-4 py-3 text-left">
             <span className="text-[15px] font-bold">
-              🎯 확신 적중 {s.bets.won}/{s.bets.won + s.bets.lost} · 보너스 +{s.bets.won}
+              🎯 확신 적중 {s.bets.won}/{s.bets.won + s.bets.lost}, 보너스 +{s.bets.won}
             </span>
             {s.bets.acc && (
               <span className="text-[13px] text-muted-foreground">
                 최근 {s.bets.acc.n}번 확신했을 때 정답률 {Math.round((s.bets.acc.ok / s.bets.acc.n) * 100)}%
-                {s.bets.acc.ok / s.bets.acc.n >= 0.9 ? ' · 확신이 잘 맞아요' : s.bets.acc.ok / s.bets.acc.n < 0.7 ? ' · 확신을 조금 아껴 봐요' : ''}
+                {s.bets.acc.ok / s.bets.acc.n >= 0.9 ? ', 확신이 잘 맞아요' : s.bets.acc.ok / s.bets.acc.n < 0.7 ? ', 확신을 조금 아껴 봐요' : ''}
               </span>
             )}
           </div>
@@ -1150,7 +1150,7 @@ function Done({ s, onExit, onDecisions, onMistakes }: { s: Summary; onExit: () =
         )}
         {onDecisions && s.intros > 0 && (
           <Button size="lg" variant="outline" className="w-full" onClick={onDecisions}>
-            오늘 고른 단어 보기 · 고치기
+            오늘 고른 단어 보기, 고치기
           </Button>
         )}
         <Button size="lg" className="w-full" onClick={onExit}>

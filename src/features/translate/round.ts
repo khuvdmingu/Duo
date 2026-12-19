@@ -101,9 +101,9 @@ function wordsIn(parts: Part[]): Word[] {
 
 export interface TRound {
   qs: TQ[]
-  /** 배운 단어가 모자라 채운 문장 수: 「알아요」로 고른 단어 · 새 단어 */
+  /** 배운 단어가 모자라 채운 문장 수: 「알아요」로 고른 단어, 새 단어 */
   filled: { known: number; new: number }
-  /** 밑줄 단어의 다른 뜻 (단어 id → 「보고서 · …」). report 를 동사로 배웠는데 문장에선 명사일 때처럼 */
+  /** 밑줄 단어의 다른 뜻 (단어 id → 「보고서, …」). report 를 동사로 배웠는데 문장에선 명사일 때처럼 */
   more: Record<string, string>
 }
 
@@ -196,7 +196,7 @@ export async function buildRound(): Promise<TRound> {
   for (const w of shown.values()) {
     const extra = [...sibs.filter((x) => x.lemma === w.lemma && x.id !== w.id).map((x) => x.ko), ...(w.moreSenses ?? []).map((s) => s.ko)]
     const uniq = [...new Set(extra.filter((k) => k && k !== w.ko))].slice(0, 3)
-    if (uniq.length) more[w.id] = uniq.join(' · ')
+    if (uniq.length) more[w.id] = uniq.join(', ')
   }
 
   return { qs: shuffle(picked), filled, more }

@@ -129,7 +129,7 @@ export function ChunkDrill({
                 onClick={() => fill[j] !== undefined && setFill(fill.slice(0, j))}
                 className={cn('mx-0.5 inline-block min-w-12 border-b-2 px-1 text-center leading-8', fill[j] !== undefined ? 'border-primary text-primary' : 'border-muted-foreground/50 text-transparent')}
               >
-                {fill[j] !== undefined ? tiles[fill[j]] : '·'}
+                {fill[j] !== undefined ? tiles[fill[j]] : ', '}
               </button>
             ))
           )}

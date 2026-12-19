@@ -81,7 +81,7 @@ const COPY: Record<Mode, { title: string; say: string; lead: string; steps: Intr
       { emoji: 'eyes', title: '단어를 보고 뜻을 떠올려요', desc: '머릿속으로 먼저 떠올려 봐요.\n시간 제한은 없어요.' },
       { emoji: 'card-index-dividers', title: '뒤집어서 맞춰 봐요', desc: '「뜻 보기」나 카드를 눌러 뒤집어요.\n아예 모르겠으면 바로 「모름」.' },
       { emoji: 'check-mark-button', title: '맞았어요 → 아는 단어', desc: '학습에서 빼고, 1~4주 뒤\n뜻 카드로 한 번 더 확인해요.' },
-      { emoji: 'bullseye', title: '틀렸어요·모름 → 먼저 외울 단어', desc: '다음 거르기엔 안 나오고,\n새 단어를 배울 때 이 단어부터 나와요.' },
+      { emoji: 'bullseye', title: '틀렸어요, 모름 → 먼저 외울 단어', desc: '다음 거르기엔 안 나오고,\n새 단어를 배울 때 이 단어부터 나와요.' },
       { emoji: 'memo', title: '누를 때마다 저장돼요', desc: '중간에 나가도 고른 건 남아요.\n결과는 「내 어휘 위치」에도 반영돼요.' },
     ],
   },
@@ -166,7 +166,7 @@ export function CheckScreen({ mode, onExit, onDecisions, onScreening, onPlacemen
             source: { kind: 'placement', label: `어휘량 재기 결과(${new Date(lastPlacement.at).getMonth() + 1}월 ${new Date(lastPlacement.at).getDate()}일)`, at: lastPlacement.at, rates: lastPlacement.levels },
           }
         : est
-          ? { levels: withoutGoal(fastScreenLevels(est.words), s.goalLevels), source: { kind: 'scores', label: `${est.from.join(' · ')} 점수` } }
+          ? { levels: withoutGoal(fastScreenLevels(est.words), s.goalLevels), source: { kind: 'scores', label: `${est.from.join(', ')} 점수` } }
           : null
       if (!stale) setGoal(s.goalLevels)
       if (mode === 'screening') void listBatches().then((x) => !stale && setBatches(x))
@@ -285,7 +285,7 @@ export function CheckScreen({ mode, onExit, onDecisions, onScreening, onPlacemen
             const more = lists.flat()
             if (!more.length) return void finish(next)
             setItems([...items, ...more])
-            setBuddy({ pool: 'cheer', id: Date.now(), text: `🔎 ${plans.map((x) => `${x.lv}${x.more!.band ? ' 흔한 단어만' : ''} ${x.more!.n}개`).join(' · ')} 더 볼게요` })
+            setBuddy({ pool: 'cheer', id: Date.now(), text: `🔎 ${plans.map((x) => `${x.lv}${x.more!.band ? ' 흔한 단어만' : ''} ${x.more!.n}개`).join(', ')} 더 볼게요` })
           })
           setI(i + 1)
           return
@@ -393,9 +393,9 @@ export function CheckScreen({ mode, onExit, onDecisions, onScreening, onPlacemen
             <div className="flex flex-col gap-2 rounded-lg border border-primary/50 bg-secondary/40 px-4 py-3 text-[14px]">
               <span className="font-semibold">⚡ 수준별로 빠르게 거르기</span>
               <span className="text-[13px] leading-5 text-muted-foreground">
-                {fastOffer.from}로 보면 {fastOffer.levels.join('·')} 수준은 대부분 알 거예요. 수준마다 {FAST_SAMPLE}개를 확인해서 다 맞으면 나머지 {fastOffer.left.toLocaleString()}개를 한꺼번에 아는 단어로 빼요. 하나 틀리면 {FAST_MORE}개를 더 물어봐요. 통과 못 해도 그 수준의 흔한 단어 절반을 다 맞히면 그 절반은 빼요. 통과 못 한 수준은 다음 어휘량 재기 뒤에 다시 할 수 있어요.
+                {fastOffer.from}로 보면 {fastOffer.levels.join(', ')} 수준은 대부분 알 거예요. 수준마다 {FAST_SAMPLE}개를 확인해서 다 맞으면 나머지 {fastOffer.left.toLocaleString()}개를 한꺼번에 아는 단어로 빼요. 하나 틀리면 {FAST_MORE}개를 더 물어봐요. 통과 못 해도 그 수준의 흔한 단어 절반을 다 맞히면 그 절반은 빼요. 통과 못 한 수준은 다음 어휘량 재기 뒤에 다시 할 수 있어요.
                 <br />그중 5개에 하나는 1주~한 달 사이에 뜻 카드로 다시 확인해요.
-                {goal.length > 0 && <><br />목표 수준({goal.join('·')})은 하나씩 걸러요. 1월 목표 숫자를 확인한 단어로만 채우려고요.</>}
+                {goal.length > 0 && <><br />목표 수준({goal.join(', ')})은 하나씩 걸러요. 1월 목표 숫자를 확인한 단어로만 채우려고요.</>}
               </span>
               <Button
                 size="lg"
@@ -416,7 +416,7 @@ export function CheckScreen({ mode, onExit, onDecisions, onScreening, onPlacemen
               <span className="font-semibold">⚡ 수준별로 빠르게 거르기</span>
               <span className="text-[13px] leading-5 text-muted-foreground">
                 「어휘량 재기」를 한 번 하면(약 3분), 거의 다 아는 쉬운 수준을 {FAST_SAMPLE}개씩만 확인하고 한꺼번에 거를 수 있어요.
-                <br />예전 시험 점수(설정 → 목표·실력)를 넣어도 돼요.
+                <br />예전 시험 점수(설정 → 목표, 실력)를 넣어도 돼요.
               </span>
               {onPlacement && (
                 <Button size="lg" variant="outline" onClick={onPlacement}>
@@ -435,7 +435,7 @@ export function CheckScreen({ mode, onExit, onDecisions, onScreening, onPlacemen
               </div>
               <Progress value={prog.done / Math.max(1, prog.done + prog.left)} />
               <span className="text-[12px] leading-5 text-muted-foreground">
-                남은 {prog.left.toLocaleString()}개 · 먼저 외울 단어 {prog.toLearn.toLocaleString()}개
+                남은 {prog.left.toLocaleString()}개, 먼저 외울 단어 {prog.toLearn.toLocaleString()}개
                 <br />
                 기록이 적을 땐 쉬운 수준(A1)부터, 기록이 쌓이면 알 것 같은 목표 단어부터 나와요.
               </span>
@@ -596,7 +596,7 @@ export function CheckScreen({ mode, onExit, onDecisions, onScreening, onPlacemen
       <SwipeCard
         key={i}
         mode={inputStyle}
-        labels={{ left: '모름 · 가짜', right: '안다' }}
+        labels={{ left: '모름, 가짜', right: '안다' }}
         tones={{ left: 'outline', right: 'default' }}
         onSwipe={(dir) => answer(dir === 'right')}
       >
@@ -622,7 +622,7 @@ function BatchHistory({ batches, onChange }: { batches: FilterBatch[]; onChange:
     <div className="flex flex-col gap-2 rounded-lg border bg-card px-4 py-3 text-[14px]">
       <button className="flex items-center justify-between text-left font-semibold" onClick={() => setOpen((v) => !v)} aria-expanded={open}>
         <span>
-          📋 빠른 거르기 기록 <span className="font-normal text-muted-foreground">· 적용 중 {applied.length}건 · 뺀 단어 {applied.reduce((n, b) => n + b.words, 0).toLocaleString()}개</span>
+          📋 빠른 거르기 기록 <span className="font-normal text-muted-foreground">(적용 중 {applied.length}건, 뺀 단어 {applied.reduce((n, b) => n + b.words, 0).toLocaleString()}개)</span>
         </span>
         <span className="text-muted-foreground">{open ? '접기' : '보기'}</span>
       </button>
@@ -630,7 +630,7 @@ function BatchHistory({ batches, onChange }: { batches: FilterBatch[]; onChange:
         batches.map((b) => (
           <div key={b.id} className="flex items-start gap-2 border-t pt-2 text-[13px] leading-5">
             <span className="flex-1">
-              <b>{b.level}{b.band ? ' 흔한 절반' : ''}</b> · {day(b.at)} · {b.sourceLabel}
+              <b>{b.level}{b.band ? ' 흔한 절반' : ''}</b>, {day(b.at)}, {b.sourceLabel}
               <br />
               확인 {b.asked}개 중 {b.ok}개 →{' '}
               {b.state === 'applied' ? (
@@ -639,7 +639,7 @@ function BatchHistory({ batches, onChange }: { batches: FilterBatch[]; onChange:
                 <span className="text-muted-foreground">통과 못 해 그대로 둠</span>
               ) : (
                 <span className="text-warning">
-                  되돌림 {b.revertedAt ? day(b.revertedAt) : ''} · {b.revertReason ? WHY[b.revertReason] : ''} ({(b.revertedWords ?? 0).toLocaleString()}개)
+                  되돌림 {b.revertedAt ? day(b.revertedAt) : ''}, {b.revertReason ? WHY[b.revertReason] : ''} ({(b.revertedWords ?? 0).toLocaleString()}개)
                 </span>
               )}
             </span>
@@ -758,7 +758,7 @@ function PlacementDone({ r, rank, onExit, onScreening }: { r: PlacementResult; r
           <div className="flex flex-col gap-2 rounded-lg border border-primary/50 bg-secondary/40 px-4 py-3 text-[14px]">
             <span className="font-semibold">⚡ 이어서 한 번에 거르기</span>
             <span className="text-[13px] leading-5 text-muted-foreground">
-              {fastLv.levels.join('·')} 수준은 대부분 아시네요. 수준마다 {FAST_SAMPLE}개를 확인해서 다 맞으면(하나 틀리면 {FAST_MORE}개 더) 나머지 {fastLv.left.toLocaleString()}개를 아는 단어로 빼요. 통과 못 해도 흔한 단어 절반을 다 맞히면 그 절반은 빼요. 그래야 새 단어가 정말 모르는 단어부터 나와요.
+              {fastLv.levels.join(', ')} 수준은 대부분 아시네요. 수준마다 {FAST_SAMPLE}개를 확인해서 다 맞으면(하나 틀리면 {FAST_MORE}개 더) 나머지 {fastLv.left.toLocaleString()}개를 아는 단어로 빼요. 통과 못 해도 흔한 단어 절반을 다 맞히면 그 절반은 빼요. 그래야 새 단어가 정말 모르는 단어부터 나와요.
             </span>
             <Button
               size="lg"
@@ -836,7 +836,7 @@ function ScreeningDone({ r, rank, onExit, onDecisions }: { r: ScreeningResult; r
             </div>
             <Progress value={r.progress.done / Math.max(1, r.progress.done + r.progress.left)} />
             <span className="text-[13px] text-muted-foreground">
-              남은 {r.progress.left.toLocaleString()}개 · 먼저 외울 단어 {r.progress.toLearn.toLocaleString()}개
+              남은 {r.progress.left.toLocaleString()}개, 먼저 외울 단어 {r.progress.toLearn.toLocaleString()}개
             </span>
           </div>
         )}
@@ -848,7 +848,7 @@ function ScreeningDone({ r, rank, onExit, onDecisions }: { r: ScreeningResult; r
       <div className="action-bar flex flex-col gap-2">
         {onDecisions && r.known > 0 && (
           <Button size="lg" variant="outline" className="w-full" onClick={onDecisions}>
-            안다고 한 단어 보기 · 고치기
+            안다고 한 단어 보기, 고치기
           </Button>
         )}
         <Button size="lg" className="w-full" onClick={onExit}>

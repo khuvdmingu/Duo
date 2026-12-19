@@ -99,9 +99,9 @@ export function StreakPlusPanel({ sp, onChange }: { sp: StreakPlusState; onChang
       <p className="flex flex-wrap items-center gap-x-1.5 text-[13px] text-muted-foreground">
         <Snowflake className="size-4 text-sky-500" aria-hidden />
         <span className="whitespace-nowrap">
-          쉬는 날 카드 <b className="text-foreground tabular-nums">{sp.freezes}</b>/{FREEZE_MAX}장
+          쉬는 날 카드 <b className="text-foreground tabular-nums">{sp.freezes}</b>/{FREEZE_MAX}장,
         </span>
-        <span className="text-[12px] whitespace-nowrap">· 하루 빠지면 저절로 막아 줘요</span>
+        <span className="text-[12px] whitespace-nowrap">하루 빠지면 저절로 막아 줘요</span>
       </p>
     </div>
   )

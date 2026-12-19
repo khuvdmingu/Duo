@@ -51,11 +51,11 @@ export function DexScreen({ onExit, onPolish }: { onExit: () => void; onPolish: 
             <span className="whitespace-nowrap">
               모은 카드 <b className="tabular-nums">{dex.cards.length}</b>장
             </span>
-            {' · '}
+            {', '}
             <span className="whitespace-nowrap">
               ✨ 반짝 <b className="tabular-nums">{dex.bright}</b>
             </span>
-            {' · '}
+            {', '}
             <span className="whitespace-nowrap">
               바램 <b className={cn('tabular-nums', dex.faded && 'text-warning')}>{dex.faded}</b>
             </span>
@@ -169,7 +169,7 @@ function DexSheet({ c, onClose }: { c: DexCard; onClose: () => void }) {
     <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/55 backdrop-blur-[2px]" onClick={onClose}>
       <div role="dialog" aria-label={c.word.lemma} className="sheet-in flex w-full max-w-[440px] flex-col gap-2 rounded-t-[38px] border-t bg-card px-5 pt-5 pb-sheet" onClick={(e) => e.stopPropagation()}>
         <span className="text-[12px] text-muted-foreground tabular-nums">
-          No.{c.no} · {RARITY[c.rarity].name} · {c.topic}
+          No.{c.no}, {RARITY[c.rarity].name}, {c.topic}
         </span>
         <h2 className="font-word text-3xl font-bold">{c.word.lemma}</h2>
         <p className="text-[15px]">

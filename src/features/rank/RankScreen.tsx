@@ -42,7 +42,7 @@ export function RankDelta({ before: prev, after }: { before: Rank | null; after:
         <Emoji name={after.tier.emoji} className="size-12" />
         <div className="flex flex-1 flex-col">
           <span className="text-[13px] text-muted-foreground">
-            {after.tier.name} {after.cefr} · 추정 {after.words.toLocaleString()}단어
+            {after.tier.name} {after.cefr}, 추정 {after.words.toLocaleString()}단어
             {dWords ? <b className={rising ? 'text-success' : 'text-danger'}> ({dWords > 0 ? '+' : ''}{dWords})</b> : null}
           </span>
           {after.topExact !== null ? (
@@ -164,7 +164,7 @@ export function RankScreen({ onExit, onMeasure }: { onExit: () => void; onMeasur
             <p className="flex items-center gap-2 rounded-full bg-success/15 px-3 py-1 text-sm font-semibold text-success">
               <TrendingUp className="size-4" />
               {rank.before.day.slice(5).replace('-', '/')}보다 {dWords >= 0 ? '+' : ''}
-              {dWords}단어{dTop > 0 ? ` · 상위 ${dTop}%p 올라감` : ''}
+              {dWords}단어{dTop > 0 ? `, 상위 ${dTop}%p 올라감` : ''}
             </p>
           )}
         </section>
@@ -262,8 +262,8 @@ function PercentBar({ me, goal, mean }: { me: number; goal: number; mean: number
       <h3 className="text-sm font-semibold">DET 응시자 중 내 위치</h3>
       <div className="relative mt-8 mb-8 h-3 rounded-full bg-gradient-to-r from-muted via-secondary to-primary/70">
         <Marker left={pos(mean)} label={`평균 ${Math.round(DET_MEAN)}점`} tone="muted" below />
-        <Marker left={pos(goal)} label={`목표 135 · 상위 ${goal}%`} tone="warning" />
-        <Marker left={pos(me)} label={`나 · 상위 ${me}%`} tone="primary" below />
+        <Marker left={pos(goal)} label={`목표 135, 상위 ${goal}%`} tone="warning" />
+        <Marker left={pos(me)} label={`나, 상위 ${me}%`} tone="primary" below />
       </div>
       <p className="flex justify-between text-xs text-muted-foreground">
         <span>하위</span>
@@ -339,21 +339,21 @@ function GradeSection({ words, manual, onSet, goal, difficulty }: { words: numbe
         <p className="text-[13px] font-semibold text-muted-foreground">
           {state === 'mine'
             ? next
-              ? `지금 내 등급 · ${next.label}까지 ${(next.from - words).toLocaleString()}단어`
-              : '지금 내 등급 · 가장 높은 등급'
+              ? `지금 내 등급, ${next.label}까지 ${(next.from - words).toLocaleString()}단어`
+              : '지금 내 등급, 가장 높은 등급'
             : state === 'past'
               ? '지나온 등급'
-              : `앞으로 갈 등급 · ${(g.from - words).toLocaleString()}단어 남음`}
+              : `앞으로 갈 등급, ${(g.from - words).toLocaleString()}단어 남음`}
         </p>
         <p className="text-[15px] leading-6">{g.can}</p>
         {g.det && <p className="text-[13px] text-muted-foreground">{g.det}</p>}
         {/* 내 수준 직접 정하기: 이 등급으로 → 내 어휘 위치와 새 단어 시작 수준이 바뀐다 */}
         <div className="flex flex-wrap items-center gap-2">
           {manual === g.label ? (
-            <span className="rounded-full border border-primary/50 px-3 py-1 text-[12px] font-semibold text-primary">직접 정한 내 수준 · 새 단어 {startText(g.label)}</span>
+            <span className="rounded-full border border-primary/50 px-3 py-1 text-[12px] font-semibold text-primary">직접 정한 내 수준, 새 단어 {startText(g.label)}</span>
           ) : (
             <button className="rounded-full border px-3 py-1 text-[12px] font-semibold active:bg-muted" onClick={() => onSet(g.label)}>
-              이 등급을 내 수준으로 · 새 단어 {startText(g.label)}
+              이 등급을 내 수준으로, 새 단어 {startText(g.label)}
             </button>
           )}
           {manual && (

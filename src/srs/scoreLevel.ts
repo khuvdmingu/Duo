@@ -62,7 +62,7 @@ export function scoreEstimate(t: TestScores | undefined, now = new Date()): Scor
   const dets = [t.det, t.detBest].filter((x): x is number => typeof x === 'number' && x >= 10 && x <= 160)
   if (dets.length) {
     const d = dets.reduce((a, b) => a + b, 0) / dets.length
-    parts.push({ v: lerp(DET_TO_VOCAB, d), w: 1 / (1 + yearsAgo(t.detAt, now)), label: `DET ${dets.join('·')}` })
+    parts.push({ v: lerp(DET_TO_VOCAB, d), w: 1 / (1 + yearsAgo(t.detAt, now)), label: `DET ${dets.join(', ')}` })
   }
   if (typeof t.toeic === 'number' && t.toeic >= 10 && t.toeic <= 990) parts.push({ v: lerp(TOEIC_TO_VOCAB, t.toeic), w: 0.8 / (1 + yearsAgo(t.toeicAt, now)), label: `TOEIC ${t.toeic}` })
   if (!parts.length) return null

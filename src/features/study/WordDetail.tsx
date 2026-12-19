@@ -324,7 +324,7 @@ export function Irregular({ word }: { word: Word }) {
   const labels = IRR_LABEL[irr.kind]
   return (
     <div className="flex flex-col gap-2 rounded-lg border border-warning/30 bg-warning/5 px-4 py-3">
-      <span className="text-xs font-semibold text-warning">불규칙 변화 · 외워 두세요</span>
+      <span className="text-xs font-semibold text-warning">불규칙 변화, 외워 두세요</span>
       <div className="flex flex-wrap items-center gap-1.5">
         <span className="flex flex-col rounded-md bg-card px-2.5 py-1 leading-tight">
           <span className="font-word text-[15px] font-bold">{word.lemma}</span>
@@ -355,7 +355,7 @@ export function HookLine({ hook }: { hook: NonNullable<Word['hook']> }) {
     <div className="flex flex-col gap-1">
       <span className="text-xs font-semibold text-primary">
         🧠 {HOOK_KIND[hook.type] ?? '외우는 고리'}
-        {hook.type === 'sound' && <span className="font-normal text-muted-foreground"> · 소리 놀이예요, 어원은 아니에요</span>}
+        {hook.type === 'sound' && <span className="font-normal text-muted-foreground"> (소리 놀이예요, 어원은 아니에요)</span>}
       </span>
       <p className="text-[14px] leading-6">{hook.ko}</p>
     </div>
@@ -410,7 +410,7 @@ export function Etymology({ word }: { word: Word }) {
   const e = word.etym!
   return (
     <div className="flex flex-col gap-2 rounded-lg border border-primary/25 bg-primary/5 px-4 py-3">
-      <span className="text-xs font-semibold text-primary">어원 · {ETYM_KIND[e.type] ?? '어원'}</span>
+      <span className="text-xs font-semibold text-primary">어원, {ETYM_KIND[e.type] ?? '어원'}</span>
       {e.parts && e.parts.length > 0 && (
         <div className="flex flex-wrap items-center gap-1.5">
           {e.parts.map((p, i) => (
@@ -433,7 +433,7 @@ export function Etymology({ word }: { word: Word }) {
       )}
       {word.family && word.family.length > 0 && (
         <p className="text-[12px] text-muted-foreground">
-          같은 어원: <span className="font-word">{word.family.join(' · ')}</span>
+          같은 어원: <span className="font-word">{word.family.join(', ')}</span>
         </p>
       )}
     </div>

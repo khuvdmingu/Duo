@@ -261,11 +261,11 @@ final class WidgetData {
     /** 남은 것 (막대 아래·오늘 칸) */
     static String leftText(JSONObject d) {
         if (!ready(d)) return "앱을 열면 오늘 할 일이 보여요";
-        if (d.optBoolean("doneToday", false)) return "오늘 몫 끝 · 더 하면 덤";
+        if (d.optBoolean("doneToday", false)) return "오늘 몫 끝, 더 하면 덤";
         int over = d.optInt("overdue", 0);
         int fresh = d.optInt("newLeft", 0);
-        if (over > 0) return "밀린 복습 " + over + " · 새 단어 " + fresh;
-        return "복습 " + d.optInt("due", 0) + " · 새 단어 " + fresh;
+        if (over > 0) return "밀린 복습 " + over + ", 새 단어 " + fresh;
+        return "복습 " + d.optInt("due", 0) + ", 새 단어 " + fresh;
     }
 
     /** 작은 위젯용 짧은 글 */
@@ -294,8 +294,8 @@ final class WidgetData {
         int n = leftCount(d);
         if (over > 0) return "밀린 복습 " + over + "개";
         if (n == 0) return "지문 한 편 읽기";
-        if (d.optInt("progress", 0) > 0) return "이어서 하기 · " + n + "개";
-        return "학습 시작 · " + n + "개";
+        if (d.optInt("progress", 0) > 0) return "이어서 하기, " + n + "개";
+        return "학습 시작, " + n + "개";
     }
 
     /** 큰 단추가 여는 화면 (study · reading) */
@@ -394,7 +394,7 @@ final class WidgetData {
 
     static String foot(Context c) {
         int[] t = tallyNums(c);
-        return t[2] > 0 ? "몰랐던 " + t[2] + "개는 다음 학습 때 먼저 나와요" : "알았어 · 몰랐어는 앱을 열 때 학습 기록에 들어가요";
+        return t[2] > 0 ? "몰랐던 " + t[2] + "개는 다음 학습 때 먼저 나와요" : "알았어와 몰랐어는 앱을 열 때 학습 기록에 들어가요";
     }
 
     /**

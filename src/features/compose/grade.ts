@@ -345,7 +345,7 @@ const CONTRACT: [RegExp, string[]][] = [
   [/\b(it|he|she|that|there|what|who|where|here)'s\b/g, ['$1 is', '$1 has']], [/\b(\w+)'d\b/g, ['$1 would', '$1 had']],
 ]
 
-/** 줄임말 풀기: it's·he's 는 is·has, 'd 는 would·had 두 가지로 (최대 4가지) */
+/** 줄임말 풀기: it's, he's 는 is, has, 'd 는 would, had 두 가지로 (최대 4가지) */
 export function expandContractions(s: string): string[] {
   let outs = [s.replace(/[’‘]/g, "'")]
   for (const [re, tos] of CONTRACT) {

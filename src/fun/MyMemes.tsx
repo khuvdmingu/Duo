@@ -41,7 +41,7 @@ export function MyMemes() {
     setBusy(true)
     const r = await addMyMemes([...fs])
     setBusy(false)
-    setNote(r.failed.length ? `${r.added}개 넣음 · 못 넣음 ${r.failed.length}개 (그림 10MB·영상 25MB·소리 5MB까지)` : `${r.added}개 넣었어요`)
+    setNote(r.failed.length ? `${r.added}개 넣음, 못 넣음 ${r.failed.length}개 (그림 10MB, 영상 25MB, 소리 5MB까지)` : `${r.added}개 넣었어요`)
   }
 
   const toggleTag = (m: MyMeme, key: MyMeme['tags'][number]) => {
@@ -64,7 +64,7 @@ export function MyMemes() {
         </button>
       </div>
       <p className="text-[12px] leading-5 break-keep text-muted-foreground">
-        폰에 저장한 짤·GIF·짧은 영상·소리를 넣어요. 이 폰에만 저장되고 다른 데로는 안 나가요. 처음엔 맞힘·틀림·큰 순간에 나오고, 칩을 눌러 바꿔요.
+        폰에 저장한 짤, GIF, 짧은 영상, 소리를 넣어요. 이 폰에만 저장되고 다른 데로는 안 나가요. 처음엔 맞힘, 틀림, 큰 순간에 나오고, 칩을 눌러 바꿔요.
       </p>
       {note && <p className="text-[12px] text-primary">{note}</p>}
       <input ref={pick} type="file" multiple accept="image/*,video/*,audio/*" className="hidden" onChange={(e) => void add(e.target.files).finally(() => (e.target.value = ''))} />
@@ -91,7 +91,7 @@ export function MyMemes() {
             <div className="flex items-center gap-2">
               <span className="min-w-0 flex-1 truncate text-[13px] font-semibold">{m.name}</span>
               <span className="shrink-0 text-[11px] text-muted-foreground">
-                {m.kind === 'image' ? '그림' : m.kind === 'video' ? '영상' : '소리'} · {mb(m.size)}
+                {m.kind === 'image' ? '그림' : m.kind === 'video' ? '영상' : '소리'}, {mb(m.size)}
               </span>
               <button
                 aria-label={`${m.name} 지우기`}
@@ -116,7 +116,7 @@ export function MyMemes() {
             {m.kind === 'image' &&
               (m.sound ? (
                 <button className="flex items-center gap-1 self-start text-[12px] text-muted-foreground" onClick={() => void removeMemeSound(m.id)}>
-                  <Volume2 className="size-3.5" aria-hidden /> 소리 붙음 · 빼기 <X className="size-3" aria-hidden />
+                  <Volume2 className="size-3.5" aria-hidden /> 소리 붙음, 빼기 <X className="size-3" aria-hidden />
                 </button>
               ) : (
                 <button

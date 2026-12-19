@@ -138,7 +138,7 @@ public class DuoWidgetQuiz extends AppWidgetProvider {
         v.setTextViewText(R.id.w_qb_t, side == 0 ? alt : right);
         if (picked == -1) {
             int[] t = WidgetData.tallyNums(c);
-            v.setTextViewText(R.id.w_qhint, t[1] > 0 ? "알맞은 뜻은? · 오늘 " + t[1] + "개 중 " + t[0] + "개" : "알맞은 뜻을 골라요");
+            v.setTextViewText(R.id.w_qhint, t[1] > 0 ? "알맞은 뜻은? 오늘 " + t[1] + "개 중 " + t[0] + "개" : "알맞은 뜻을 골라요");
             v.setTextColor(R.id.w_qhint, WidgetData.MUTED);
             v.setInt(R.id.w_qa, "setBackgroundResource", R.drawable.widget_opt);
             v.setInt(R.id.w_qb, "setBackgroundResource", R.drawable.widget_opt);
@@ -149,7 +149,7 @@ public class DuoWidgetQuiz extends AppWidgetProvider {
             boolean correct = picked == side;
             v.setInt(R.id.w_qa, "setBackgroundResource", side == 0 ? R.drawable.widget_opt_ok : picked == 0 ? R.drawable.widget_opt_no : R.drawable.widget_opt);
             v.setInt(R.id.w_qb, "setBackgroundResource", side == 1 ? R.drawable.widget_opt_ok : picked == 1 ? R.drawable.widget_opt_no : R.drawable.widget_opt);
-            v.setTextViewText(R.id.w_qhint, correct ? comboLine(combo) : "✕ 정답은 「" + right + "」 · 누르면 다음");
+            v.setTextViewText(R.id.w_qhint, correct ? comboLine(combo) : "✕ 정답은 「" + right + "」, 누르면 다음");
             v.setTextColor(R.id.w_qhint, correct ? OK : 0xFFF09595);
             v.setTextViewText(R.id.w_qmark, correct ? "✓" : "✕");
             v.setTextColor(R.id.w_qmark, correct ? OK : NO);

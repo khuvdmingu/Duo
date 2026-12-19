@@ -42,7 +42,7 @@ export function LabSection({ s, update }: { s: Settings; update: (p: Partial<Set
       >
         <span className="flex flex-col gap-0.5">
           <span className="text-[16px] font-bold">⚡ 도파민 모드 한꺼번에 켜기</span>
-          <span className="text-[13px] text-muted-foreground">{onCount ? `${onCount}/${LAB_ITEMS.length}개 켜짐` : '모두 꺼짐 · 꺼도 기록은 그대로예요'}</span>
+          <span className="text-[13px] text-muted-foreground">{onCount ? `${onCount}/${LAB_ITEMS.length}개 켜짐` : '모두 꺼짐, 꺼도 기록은 그대로예요'}</span>
         </span>
         <SwitchView on={all} />
       </button>

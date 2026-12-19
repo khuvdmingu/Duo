@@ -232,7 +232,7 @@ function Reader({ r, onBack, onQuiz }: { r: Reading; onBack: () => void; onQuiz:
             <img src={readingArt(r.id)} alt="" className="mb-2 aspect-[16/9] w-full rounded-lg object-cover" onError={(e) => (e.currentTarget.style.display = 'none')} />
           )}
           <span className="text-[12px] font-semibold text-muted-foreground">
-            {r.level} · {r.topic}
+            {r.level}, {r.topic}
           </span>
           <h2 className="font-word text-2xl leading-8 font-bold">{r.title}</h2>
           <p className="text-[13px] text-muted-foreground">{lines('문장을 누르면 끊어 읽기와 해석이 나와요. 밑줄 단어를 누르면 뜻이 나와요.')}</p>
@@ -285,7 +285,7 @@ function Reader({ r, onBack, onQuiz }: { r: Reading; onBack: () => void; onQuiz:
             {reading !== null ? <Pause /> : <Emoji name="headphone" className="size-6" />} {reading !== null ? '멈춤' : '듣기'}
           </Button>
           <Button size="lg" className="flex-1" onClick={onQuiz}>
-            다 읽었어요 · 문제 풀기
+            다 읽었어요, 문제 풀기
           </Button>
         </div>
       </div>
@@ -318,7 +318,7 @@ function WordPeek({ lemma, gloss, onClose }: { lemma: string; gloss?: string; on
     if (!w.ko && gKo) await db.words.update(w.id, { ko: gKo })
     await introduceWord({ ...w, ko: w.ko || gKo }, { via: 'reading' })
     sfx.correct()
-    setState('담았어요 · 다음 학습에서 복습해요')
+    setState('담았어요, 다음 학습에서 복습해요')
     setW({ ...w, status: 'learning' })
   }
 
@@ -345,7 +345,7 @@ function WordPeek({ lemma, gloss, onClose }: { lemma: string; gloss?: string; on
         {w && w.ko && w.ko !== gKo && (
           <p className="text-[13px] text-muted-foreground break-keep">
             단어장 대표 뜻: {w.ko}
-            {w.moreSenses?.length ? ` · ${w.moreSenses.map((m) => m.ko).join(' · ')}` : ''}
+            {w.moreSenses?.length ? `, ${w.moreSenses.map((m) => m.ko).join(', ')}` : ''}
           </p>
         )}
         {w === null && <p className="text-[13px] text-muted-foreground">{lines('목표 단어장(Oxford 5000) 밖의 단어예요. 뜻만 알고 넘어가도 돼요.')}</p>}
@@ -466,7 +466,7 @@ function Quiz({ r, onBack, onFinish, onList }: { r: Reading; onBack: () => void;
           </p>
           <p className="text-[15px] text-muted-foreground">
             빈칸 {cScore}/{blanks.length}
-            {hints > 0 ? `(힌트 ${hints}번)` : ''} · 요지 {picks[0] === r.quiz.idea.answer ? '맞힘' : '아쉬움'} · 제목 {picks[1] === r.quiz.title.answer ? '맞힘' : '아쉬움'}
+            {hints > 0 ? `(힌트 ${hints}번)` : ''}, 요지 {picks[0] === r.quiz.idea.answer ? '맞힘' : '아쉬움'}, 제목 {picks[1] === r.quiz.title.answer ? '맞힘' : '아쉬움'}
           </p>
           <p className="text-[15px]">{lines(allRight ? '완벽해요! 이야기도 단어도 다 내 것이에요.' : cScore < blanks.length / 2 ? '빈칸은 앞뒤 단어와 문법이 힌트예요. 한 번 더 읽어 볼까요?' : '좋아요, 거의 다 왔어요.')}</p>
         </div>
