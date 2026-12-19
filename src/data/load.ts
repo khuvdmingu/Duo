@@ -184,7 +184,14 @@ function contentOf(o: OxWord): Partial<Pick<Word, ContentKey>> {
 let appWords: Promise<Map<string, OxWord>> | null = null
 /** 앱용 단어 파일 (id → 단어) */
 export function appWordMap(): Promise<Map<string, OxWord>> {
-  appWords ??= import('./oxford.generated.json').then((m) => new Map(((m as unknown as { default: { words: OxWord[] } }).default.words ?? []).map((w) => [w.id, w])))
+  if (!appWords) {
+    const p = import('./oxford.generated.json').then((m) => new Map(((m as unknown as { default: { words: OxWord[] } }).default.words ?? []).map((w) => [w.id, w])))
+    // 한 번 실패를 영영 쥐고 있지 않게 (Duet B7): 예전엔 배포 뒤 옛 조각을 못 읽으면 그 세션 내내 백업·내보내기·복원이 다 실패했다
+    p.catch(() => {
+      if (appWords === p) appWords = null
+    })
+    appWords = p
+  }
   return appWords
 }
 

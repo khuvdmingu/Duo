@@ -117,7 +117,7 @@ export function BackupPanel({ onRestored }: { onRestored: () => void }) {
               className="rounded-md px-2 py-2 text-left text-sm hover:bg-muted"
               onClick={() => run(async () => confirmRestore(await readAutoBackup(a.name), `자동 백업: ${a.name}`))}
             >
-              {a.name.replace('.json', '').replace('duo-auto-', '').replace('duo-before-restore-', '복원 직전 ').replace('duo-before-reset-', '되돌리기 직전 ')}
+              {a.name.replace('.json', '').replace('duo-auto-', '').replace('duo-before-restore-', '복원 직전 ').replace('duo-before-reset-', '되돌리기 직전 ').replace('duo-before-migrate-', '업데이트 직전 ').replace(/-(\d{2})(\d{2})(\d{2})?$/, ' $1:$2')}
             </button>
           ))}
         </div>
