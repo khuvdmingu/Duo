@@ -1109,6 +1109,8 @@ function AudioPackField() {
               variant="outline"
               onClick={() =>
                 void (async () => {
+                  // 한 번 눌러 수백 MB 를 지우지 않게 (Duet U6): 다시 받으려면 와이파이가 필요하다
+                  if (!window.confirm(`받아 둔 발음 음성(${mb(st?.bytes ?? 0)})을 지울까요? 다시 받으려면 와이파이로 받아야 해요.`)) return
                   await removePacks()
                   setSt(await packStatus(true))
                 })()
