@@ -351,7 +351,8 @@ export async function buildQueue(now = Date.now(), opts: { newCount?: number; li
       // 「원래 앎」 확인 카드(복습 0번)는 당겨 오지 않는다 (12/10 S3: 방금 「알아요」 한 단어가 몇 분 뒤 확인되어 33일 뒤로 졸업하던 것)
       const soon = soonAll.filter((c) => {
         const w = ws.get(c.wordId)
-        return !!w && w.status !== 'suspended' && !(w.status === 'known' && c.fsrs.reps === 0)
+        // 졸업한 카드(grad, 33일 뒤 재확인)도 당겨 오지 않는다 (Duet L9: 1분 퀴즈가 재확인을 일찍 써 버렸다)
+        return !!w && w.status !== 'suspended' && !(w.status === 'known' && c.fsrs.reps === 0) && !c.grad
       })
       const more = burySiblings(meaningFirst(soon), seenToday).slice(0, opts.limit - quick.length)
       for (const c of more) quick.push({ kind: 'review', card: { ...c, fsrs: reviveCard(c.fsrs) }, word: ws.get(c.wordId)!, notBefore: 0 })
