@@ -26,6 +26,7 @@ import { SoundScreen } from '@/features/sound/SoundScreen'
 import type { SoundStart } from '@/features/sound/data'
 import { getSettings } from '@/srs/session'
 import { applyAudioSettings } from '@/lib/audioSettings'
+import { applyTextScale } from '@/lib/textScale'
 import { bgmInit, setBgmResumeGate } from '@/lib/bgm'
 import { loadMyMusic } from '@/lib/myMusic'
 import { syncFromWidget } from '@/features/listen/listenPlan'
@@ -93,7 +94,10 @@ export default function App() {
     void ensureSeed().then(ensureOxford).catch((e) => console.warn('단어 자료 넣기 실패', e)).then(() => runDataMigrations().catch((e) => console.warn('기록 옮기기 실패', e))).then(() => {
       setReady(true)
       // 발음 음성·소리 끄기 설정을 처음에 적용
-      void getSettings().then(applyAudioSettings)
+      void getSettings().then((s) => {
+        applyAudioSettings(s)
+        applyTextScale(s.textScale)
+      })
       void requestPersistentStorage()
       void autoBackupIfDue()
     })

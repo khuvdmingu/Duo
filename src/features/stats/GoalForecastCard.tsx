@@ -39,7 +39,7 @@ export function GoalForecastCard() {
       <CardHeader>
         <CardTitle className="text-base">{f ? `${md(f.goalDate)} 목표 예상` : '목표 예상'}</CardTitle>
       </CardHeader>
-      <CardContent className="flex flex-col gap-3 text-[14px] leading-6">
+      <CardContent className="flex flex-col gap-3 text-note leading-6">
         {f ? (
           <>
             <p>

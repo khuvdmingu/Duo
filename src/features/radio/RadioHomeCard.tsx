@@ -61,14 +61,14 @@ export function RadioHomeCard({ variant, onOpen }: { variant: 'top' | 'entry'; o
   const fresh = c.episodes.filter((e) => !pos[e.id]).length
   return (
     <button onClick={onOpen} className="flex items-center gap-3 rounded-lg border bg-card px-4 py-4 text-left active:scale-[0.99]">
-      <span aria-hidden className="grid size-12 shrink-0 place-items-center text-[40px] leading-none">
+      <span aria-hidden className="grid size-12 shrink-0 place-items-center text-[2.5rem] leading-none">
         📻
       </span>
       <span className="flex min-w-0 flex-1 flex-col gap-1">
-        <span className="text-[13px] text-muted-foreground">
+        <span className="text-meta text-muted-foreground">
           라디오, AI 팟캐스트 {c.episodes.length}편{fresh ? `, 새 회차 ${fresh}` : ''}
         </span>
-        <span className="text-[15px] leading-6 font-semibold break-keep">
+        <span className="text-body leading-6 font-semibold break-keep">
           {categoryOf(c, next.category).icon} {next.title}
         </span>
       </span>

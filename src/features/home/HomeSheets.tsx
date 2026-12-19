@@ -64,14 +64,14 @@ export function AttendanceSheet({ att, streak, onClose }: { att: Attendance; str
       className="card-in flex w-full max-w-[360px] flex-col items-center gap-3 rounded-[32px] bg-card px-6 pt-6 pb-6 text-center"
     >
         <Emoji name={att.milestone ? 'wrapped-gift' : 'calendar'} className="size-16 animate-[pop_600ms_ease-out]" />
-        <p className="text-[15px] font-semibold text-muted-foreground">출석 도장 쾅</p>
+        <p className="text-body font-semibold text-muted-foreground">출석 도장 쾅</p>
         <p className="text-3xl font-bold">
           <span className="text-primary tabular-nums">{att.count}</span>번째 출석
         </p>
-        <p className="text-[15px] leading-6">{lineFor(att.count, att.milestone)}</p>
+        <p className="text-body leading-6">{lineFor(att.count, att.milestone)}</p>
         <KiwiStage count={att.milestone ? 3 : 1} mood={att.milestone ? 'joy' : 'bow'} pool={att.milestone ? 'gladhop' : 'hello'} height={72} className="w-full" />
         {streak > 1 && (
-          <p className="flex items-center gap-1 text-[13px] text-muted-foreground">
+          <p className="flex items-center gap-1 text-meta text-muted-foreground">
             <Emoji name="fire" className="size-4" /> 연속 학습 {streak}일째 이어 가는 중
           </p>
         )}
@@ -97,12 +97,12 @@ export function UpdatesSheet({ onClose }: { onClose: () => void }) {
         <div className="flex flex-col gap-4 overflow-y-auto px-1">
           {CHANGELOG.map((c, i) => (
             <section key={c.id} className="flex flex-col gap-2">
-              <p className="flex items-center gap-2 text-[13px] text-muted-foreground">
+              <p className="flex items-center gap-2 text-meta text-muted-foreground">
                 {c.date}
-                {i === 0 && <span className="rounded-full bg-primary px-2 py-0.5 text-[11px] font-bold text-primary-foreground">새 소식</span>}
+                {i === 0 && <span className="rounded-full bg-primary px-2 py-0.5 text-cap font-bold text-primary-foreground">새 소식</span>}
               </p>
-              <h3 className="text-[15px] font-semibold">{c.title}</h3>
-              <ul className="flex flex-col gap-1.5 text-[14px] leading-6 text-foreground/85">
+              <h3 className="text-body font-semibold">{c.title}</h3>
+              <ul className="flex flex-col gap-1.5 text-note leading-6 text-foreground/85">
                 {c.items.map((t) => (
                   <li key={t} className="flex gap-2">
                     <span className="text-primary">•</span>

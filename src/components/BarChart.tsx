@@ -40,7 +40,7 @@ export function BarChart({
         )}
       </div>
       <div className="relative" style={{ height }}>
-        <span className="absolute -top-0.5 left-0 text-[11px] tabular-nums text-muted-foreground">
+        <span className="absolute -top-0.5 left-0 text-cap tabular-nums text-muted-foreground">
           {max}
           {unit}
         </span>
@@ -69,7 +69,7 @@ export function BarChart({
       </div>
       <div className="flex gap-0.5">
         {bars.map((b, i) => (
-          <span key={b.label + i} className="flex-1 text-center text-[10px] text-muted-foreground">
+          <span key={b.label + i} className="flex-1 text-center text-cap text-muted-foreground">
             {i % tickEvery === 0 ? b.label : ''}
           </span>
         ))}

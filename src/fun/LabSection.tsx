@@ -29,7 +29,7 @@ export function LabSection({ s, update }: { s: Settings; update: (p: Partial<Set
       {/* 클라드 인사 */}
       <div className="flex items-end gap-3 rounded-2xl border bg-card px-4 pt-3 pb-4">
         <ClawdActor move={all ? 'dance' : 'card'} px={5} className="shrink-0" />
-        <p className="pb-1 text-[14px] leading-6 break-keep">
+        <p className="pb-1 text-note leading-6 break-keep">
           {lines('공부를 게임처럼 만드는 장치 일곱 개예요. 전부 공부랑 엮여 있어서, 놀다 보면 외워져요.')}
         </p>
       </div>
@@ -43,8 +43,8 @@ export function LabSection({ s, update }: { s: Settings; update: (p: Partial<Set
         className={cn('flex items-center justify-between gap-4 rounded-2xl border-2 px-4 py-4 text-left transition-colors', all ? 'border-warning bg-warning/10' : 'border-border')}
       >
         <span className="flex flex-col gap-0.5">
-          <span className="text-[16px] font-bold">⚡ 도파민 모드 한꺼번에 켜기</span>
-          <span className="text-[13px] text-muted-foreground">{onCount ? `${onCount}/${LAB_ITEMS.length}개 켜짐` : '모두 꺼짐, 꺼도 기록은 그대로예요'}</span>
+          <span className="text-md font-bold">⚡ 도파민 모드 한꺼번에 켜기</span>
+          <span className="text-meta text-muted-foreground">{onCount ? `${onCount}/${LAB_ITEMS.length}개 켜짐` : '모두 꺼짐, 꺼도 기록은 그대로예요'}</span>
         </span>
         <SwitchMark on={all} />
       </button>
@@ -56,20 +56,20 @@ export function LabSection({ s, update }: { s: Settings; update: (p: Partial<Set
           return (
             <div key={x.key} className={cn('flex flex-col gap-2 rounded-2xl border px-4 py-3', on && 'border-primary/50')}>
               <button className="flex items-center justify-between gap-4 text-left" role="switch" aria-checked={on} onClick={() => update({ lab: { ...s.lab, [x.key]: !on } })}>
-                <span className="text-[15px] font-semibold">
+                <span className="text-body font-semibold">
                   {x.emoji} {x.title}
                 </span>
                 <SwitchMark on={on} />
               </button>
-              <p className="text-[13px] leading-5 break-keep">
+              <p className="text-meta leading-5 break-keep">
                 <span className="mr-1 font-semibold text-primary">🎮 재미</span>
                 {x.fun}
               </p>
-              <p className="text-[13px] leading-5 break-keep text-muted-foreground">
+              <p className="text-meta leading-5 break-keep text-muted-foreground">
                 <span className="mr-1 font-semibold text-foreground">📚 공부</span>
                 {x.study}
               </p>
-              <button className="flex items-center gap-1.5 self-start text-[13px] font-semibold text-primary" onClick={() => setDemo(demoOf(x.key))}>
+              <button className="flex items-center gap-1.5 self-start text-meta font-semibold text-primary" onClick={() => setDemo(demoOf(x.key))}>
                 <MessageCircle className="size-4" aria-hidden /> 클라드 설명 보기
               </button>
               {/* 밈 짤을 켜면 내 짤 넣기 */}
@@ -80,7 +80,7 @@ export function LabSection({ s, update }: { s: Settings; update: (p: Partial<Set
       </div>
 
       <button
-        className="flex items-center gap-1.5 self-start text-[13px] text-muted-foreground"
+        className="flex items-center gap-1.5 self-start text-meta text-muted-foreground"
         onClick={async () => {
           await resetCoach()
           setReset(true)

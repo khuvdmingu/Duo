@@ -140,7 +140,7 @@ function WhyLine({ why }: { why: string }) {
   return (
     <>
       📚 <b className="text-foreground">공부 효과</b> {body}
-      <span className="mt-1 flex flex-wrap gap-x-3 text-[12px] leading-4 text-muted-foreground">
+      <span className="mt-1 flex flex-wrap gap-x-3 text-cap leading-4 text-muted-foreground">
         {refs.map((r) => (
           <span key={r} className="whitespace-nowrap">
             {r}
@@ -229,7 +229,7 @@ export function Coach({ steps, onDone, title = '클라드' }: { steps: CoachStep
           <div className="sheet-in relative flex flex-col gap-3 rounded-3xl border bg-card px-5 pt-4 pb-4 text-left shadow-[0_12px_40px_rgba(0,0,0,0.45)]" onClick={next}>
             {/* 말풍선 꼬리 → 클라드 */}
             <span aria-hidden className="absolute -top-2 left-16 size-4 rotate-45 border-t border-l bg-card" />
-            <div className="flex items-center justify-between text-[12px] font-semibold text-primary">
+            <div className="flex items-center justify-between text-cap font-semibold text-primary">
               <span>{title}</span>
               <span className="flex gap-1">
                 {steps.map((_, k) => (
@@ -241,17 +241,17 @@ export function Coach({ steps, onDone, title = '클라드' }: { steps: CoachStep
             <p className="sr-only" aria-live="polite">
               {step.say} {step.why ? `공부 효과, ${step.why}` : ''}
             </p>
-            <p aria-hidden className="min-h-14 text-[17px] leading-7 font-semibold break-keep">
+            <p aria-hidden className="min-h-14 text-lead leading-7 font-semibold break-keep">
               {step.say.slice(0, n)}
               {!full && <span className="animate-pulse">▍</span>}
             </p>
             {step.why && (
-              <p className={cn('rounded-xl bg-muted/70 px-3 py-2 text-[13px] leading-5 text-muted-foreground transition-opacity break-keep', full ? 'opacity-100' : 'opacity-0')}>
+              <p className={cn('rounded-xl bg-muted/70 px-3 py-2 text-meta leading-5 text-muted-foreground transition-opacity break-keep', full ? 'opacity-100' : 'opacity-0')}>
                 <WhyLine why={step.why} />
               </p>
             )}
             <div className="flex items-center justify-between gap-2" onClick={(e) => e.stopPropagation()}>
-              <button className="px-1 py-2 text-[13px] text-muted-foreground" onClick={onDone}>
+              <button className="px-1 py-2 text-meta text-muted-foreground" onClick={onDone}>
                 {i < steps.length - 1 ? '건너뛰기' : ''}
               </button>
               <Button size="sm" className="min-w-24" onClick={next}>

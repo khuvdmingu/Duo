@@ -43,7 +43,7 @@ export function FixPlay({ item, lex, onDone }: { item: RoundItem; lex: Lexicon; 
 
   // 틀린 자리를 드러낸 문장 (② 와 채점 화면): 틀린 낱말엔 색, 빠진 자리엔 빈칸 표시
   const marked = (small = false) => (
-    <p lang="en" className={cn('text-left font-word', small ? 'text-[15px] leading-6 text-muted-foreground' : 'text-[19px] leading-9')}>
+    <p lang="en" className={cn('text-left font-word', small ? 'text-body leading-6 text-muted-foreground' : 'text-title leading-9')}>
       {f.shown.map((t, k) => (
         <Fragment key={k}>
           {f.gap === k && <span className="mr-1 rounded border border-dashed border-danger px-1.5 text-danger">＿</span>}
@@ -68,23 +68,23 @@ export function FixPlay({ item, lex, onDone }: { item: RoundItem; lex: Lexicon; 
                   key={k}
                   aria-pressed={sel === k}
                   onClick={() => setSel(k)}
-                  className={cn('rounded-md border px-1.5 py-1.5 font-word text-[19px] active:scale-[0.97]', sel === k ? 'border-primary bg-primary/10' : 'border-transparent bg-muted/50')}
+                  className={cn('rounded-md border px-1.5 py-1.5 font-word text-title active:scale-[0.97]', sel === k ? 'border-primary bg-primary/10' : 'border-transparent bg-muted/50')}
                 >
                   {cap(k, t.t)}
                   {k === last ? end : ''}
                 </button>
               ))}
             </div>
-            <p className="text-[13px] leading-5 text-muted-foreground">
+            <p className="text-meta leading-5 text-muted-foreground">
               {hint ? (FIX_HINT[f.gp] ?? '') : '틀린 낱말을 눌러요. 낱말이 빠진 것 같으면 그 뒤 낱말을 눌러요.'}
             </p>
           </>
         ) : !graded ? (
           <>
             {marked()}
-            <p className="text-[14px] text-muted-foreground">{located ? '맞아요, 여기예요. 어떻게 고칠까요?' : '틀린 곳은 여기였어요. 어떻게 고칠까요?'}</p>
+            <p className="text-note text-muted-foreground">{located ? '맞아요, 여기예요. 어떻게 고칠까요?' : '틀린 곳은 여기였어요. 어떻게 고칠까요?'}</p>
             {f.how === 'type' && (
-              <label className="flex items-center gap-2 text-[15px]">
+              <label className="flex items-center gap-2 text-body">
                 <s lang="en" className="font-word text-muted-foreground">{f.wrong}</s>
                 <span aria-hidden>→</span>
                 <input lang="en"
@@ -100,7 +100,7 @@ export function FixPlay({ item, lex, onDone }: { item: RoundItem; lex: Lexicon; 
                   spellCheck={false}
                   aria-label="바른 꼴 쓰기"
                   placeholder="바른 꼴"
-                  className="min-w-0 flex-1 rounded-t-md rounded-b-none border-b-2 border-primary bg-primary/5 px-2 py-1.5 font-word text-[18px] outline-none"
+                  className="min-w-0 flex-1 rounded-t-md rounded-b-none border-b-2 border-primary bg-primary/5 px-2 py-1.5 font-word text-big outline-none"
                 />
               </label>
             )}
@@ -108,15 +108,15 @@ export function FixPlay({ item, lex, onDone }: { item: RoundItem; lex: Lexicon; 
         ) : (
           <>
             <div className="flex flex-col gap-1 rounded-lg bg-muted/50 px-3 py-2.5">
-              <span className="text-[12px] text-muted-foreground">보여 준 문장</span>
+              <span className="text-cap text-muted-foreground">보여 준 문장</span>
               {marked(true)}
             </div>
             <ResultPanel item={item} graded={graded} />
             {/* 맞혔을 때도 어떤 문제였는지 한 줄 (ResultPanel 은 틀린 갈래만 보여 준다) */}
             {!graded.diffs.length && (
               <div className="flex flex-col gap-0.5 rounded-lg border px-3 py-2">
-                <span className="text-[14px] font-semibold text-muted-foreground">{subName(f.gp, f.sub)}</span>
-                <span className="text-[13px] leading-5 text-muted-foreground">{subExplain(f.gp, f.sub)}</span>
+                <span className="text-note font-semibold text-muted-foreground">{subName(f.gp, f.sub)}</span>
+                <span className="text-meta leading-5 text-muted-foreground">{subExplain(f.gp, f.sub)}</span>
               </div>
             )}
           </>
@@ -141,7 +141,7 @@ export function FixPlay({ item, lex, onDone }: { item: RoundItem; lex: Lexicon; 
                     key={o}
                     aria-pressed={val === o}
                     onClick={() => setVal(o)}
-                    className={cn('rounded-lg border bg-card px-2 py-2.5 font-word text-[17px] active:scale-[0.96]', val === o && 'border-primary bg-primary/10')}
+                    className={cn('rounded-lg border bg-card px-2 py-2.5 font-word text-lead active:scale-[0.96]', val === o && 'border-primary bg-primary/10')}
                   >
                     {optLabel(o)}
                   </button>

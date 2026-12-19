@@ -88,15 +88,15 @@ export function TranslateScreen({ onExit }: { onExit: () => void }) {
       <div key={q.key} className="card-in flex flex-1 flex-col gap-5 px-4 pt-2 break-keep">
         {i === 0 && !shown && <KiwiStage count={1} mood="joy" height={80} say="📖 배운 단어를 문장에서 찾아봐요" className="-mb-2 w-full" />}
         {i === 0 && filled.known + filled.new > 0 && (
-          <p className="text-[13px] text-muted-foreground">
+          <p className="text-meta text-muted-foreground">
             배운 단어가 아직 적어서 {[filled.known && '알아요로 고른 단어', filled.new && '새 단어'].filter(Boolean).join(', ')} 문장도 섞었어요.
           </p>
         )}
         <div className="flex flex-col gap-1">
           <span className="text-sm text-muted-foreground">{shown ? '얼마나 이해했나요?' : '뜻을 먼저 떠올려 보세요'}</span>
-          {q.kind !== 'learned' && <span className="text-[12px] text-muted-foreground/80">{q.kind === 'known' ? '알아요로 고른 단어' : '새 단어 문장'}</span>}
+          {q.kind !== 'learned' && <span className="text-cap text-muted-foreground/80">{q.kind === 'known' ? '알아요로 고른 단어' : '새 단어 문장'}</span>}
         </div>
-        <p lang="en" className="font-word text-[22px] leading-[1.7]">
+        <p lang="en" className="font-word text-title2 leading-[1.7]">
           {q.parts.map((p, k) =>
             p.word ? (
               <span
@@ -119,17 +119,17 @@ export function TranslateScreen({ onExit }: { onExit: () => void }) {
           // 누른 단어 뜻: 문장 바로 아래 한 줄
           <button className="-mt-2 flex items-baseline gap-2 rounded-lg bg-muted/60 px-3 py-2 text-left" onClick={() => setPeek(null)}>
             <WordLine w={peek} more={more[peek.id]} />
-            {peek.status === 'new' && <span className="ml-auto shrink-0 self-center text-[12px] text-muted-foreground">새 단어</span>}
+            {peek.status === 'new' && <span className="ml-auto shrink-0 self-center text-cap text-muted-foreground">새 단어</span>}
           </button>
         ) : (
-          !shown && <p className="-mt-2 text-[13px] text-muted-foreground">밑줄 단어를 누르면 뜻이 나와요</p>
+          !shown && <p className="-mt-2 text-meta text-muted-foreground">밑줄 단어를 누르면 뜻이 나와요</p>
         )}
         <Button variant="outline" size="sm" className="w-fit gap-1.5" onClick={() => void speaker.speak(q.en, 0.9)}>
           <Volume2 className="size-4" /> 발음
         </Button>
         {shown && (
           <div className="card-in flex flex-col gap-3">
-            <p className="rounded-lg bg-card px-3 py-3 text-[16px] leading-7 ring-1 ring-border">{q.ko}</p>
+            <p className="rounded-lg bg-card px-3 py-3 text-md leading-7 ring-1 ring-border">{q.ko}</p>
             {q.words.length > 0 && (
               // 문장 속 배운 단어 뜻: 어디서 막혔는지 보이게
               <div className="flex flex-col gap-1.5 rounded-lg bg-muted/50 px-3 py-3">
@@ -186,7 +186,7 @@ function Summary({ qs, rates, more, onAgain, onExit }: { qs: TQ[]; rates: Rating
           {RATINGS.map((x) => (
             <div key={x.r} className="flex flex-col items-center gap-0.5 rounded-lg border bg-card px-2 py-3">
               <span className={cn('text-2xl font-bold tabular-nums', x.r === 'all' && 'text-success', x.r === 'lost' && count('lost') > 0 && 'text-danger')}>{count(x.r)}</span>
-              <span className="text-[13px] text-muted-foreground">{x.label}</span>
+              <span className="text-meta text-muted-foreground">{x.label}</span>
             </div>
           ))}
         </div>
@@ -219,8 +219,8 @@ function Summary({ qs, rates, more, onAgain, onExit }: { qs: TQ[]; rates: Rating
 function WordLine({ w, more }: { w: Word; more?: string }) {
   return (
     <>
-      <span lang="en" className="font-word text-[16px] font-semibold">{w.lemma}</span>
-      <span className="min-w-0 text-[14px] text-foreground/80">
+      <span lang="en" className="font-word text-md font-semibold">{w.lemma}</span>
+      <span className="min-w-0 text-note text-foreground/80">
         {w.ko}
         {more && <span className="text-muted-foreground">, {more}</span>}
       </span>

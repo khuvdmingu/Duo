@@ -63,12 +63,12 @@ export function PackOpen({ words, rarity, onDone }: { words: Word[]; rarity: Rec
         {!torn ? (
           <>
             <h2 className="text-2xl font-bold">오늘의 단어 팩</h2>
-            <p className="-mt-3 text-[15px] text-muted-foreground">새 단어 {words.length}장이 들어 있어요</p>
+            <p className="-mt-3 text-body text-muted-foreground">새 단어 {words.length}장이 들어 있어요</p>
           </>
         ) : (
           <>
             <h2 className="text-2xl font-bold">{special.length ? `✨ 반짝이 ${special.length}장!` : `새 단어 ${words.length}장`}</h2>
-            <p className="-mt-3 text-[15px] leading-6 text-muted-foreground">
+            <p className="-mt-3 text-body leading-6 text-muted-foreground">
               한 장씩 뒤집어 봐요.
               <br />
               뒷면의 수준, 주제를 보고 무슨 단어일지 짐작해 봐요.
@@ -103,7 +103,7 @@ export function PackOpen({ words, rarity, onDone }: { words: Word[]; rarity: Rec
                 role="button"
                 aria-label="팩 윗부분을 찢어서 열기"
                 data-coach="pack-strip"
-                className={cn('relative flex h-14 touch-none items-center justify-center border-b-2 border-dashed border-white/50 text-[12px] font-semibold', cut === 1 && 'lab-tear-off')}
+                className={cn('relative flex h-14 touch-none items-center justify-center border-b-2 border-dashed border-white/50 text-cap font-semibold', cut === 1 && 'lab-tear-off')}
                 onPointerDown={(e) => {
                   ;(e.target as HTMLElement).setPointerCapture?.(e.pointerId)
                   start.current = { x: e.clientX, w: e.currentTarget.getBoundingClientRect().width }
@@ -127,7 +127,7 @@ export function PackOpen({ words, rarity, onDone }: { words: Word[]; rarity: Rec
               <div className="flex flex-1 flex-col items-center justify-center gap-2">
                 <Sparkles className="size-10" aria-hidden />
                 <span className="text-lg font-bold">발목 잡히지마!</span>
-                <span className="text-[13px] opacity-80">단어 카드 {words.length}장</span>
+                <span className="text-meta opacity-80">단어 카드 {words.length}장</span>
               </div>
             </div>
           )}
@@ -153,7 +153,7 @@ export function PackCardBack({ word, rarity, index, count, onFlip }: { word: Wor
   const [flipping, setFlipping] = useState(false)
   const R = RARITY[rarity]
   // 보통 카드(어두운 바탕)는 칩을 밝게, 반짝이(밝은 바탕)는 어둡게
-  const chip = cn('rounded-full px-3 py-1 text-[13px] font-semibold', rarity === 'plain' ? 'bg-foreground/10' : 'bg-black/10')
+  const chip = cn('rounded-full px-3 py-1 text-meta font-semibold', rarity === 'plain' ? 'bg-foreground/10' : 'bg-black/10')
   const flip = () => {
     if (flipping) return
     setFlipping(true)
@@ -206,7 +206,7 @@ export function RarityLine({ rarity }: { rarity: Rarity }) {
   if (rarity === 'plain') return null
   return (
     <div className="px-5 pt-1">
-      <span className={cn('lab-shine relative inline-flex items-center gap-1 rounded-full px-3 py-0.5 text-[12px] font-bold', RARITY[rarity].chip)}>✨ {RARITY[rarity].name}</span>
+      <span className={cn('lab-shine relative inline-flex items-center gap-1 rounded-full px-3 py-0.5 text-cap font-bold', RARITY[rarity].chip)}>✨ {RARITY[rarity].name}</span>
     </div>
   )
 }

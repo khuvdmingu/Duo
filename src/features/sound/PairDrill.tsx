@@ -139,33 +139,33 @@ export function PairDrill({
       )}
       <div key={i} className="card-in flex flex-1 flex-col gap-4 px-4 pt-2 break-keep">
         <div className="flex flex-col gap-1">
-          <span className="text-[13px] text-muted-foreground">
+          <span className="text-meta text-muted-foreground">
             {contrastName(c)}, {mode === 'diag' ? '여러 목소리' : `${st.level}단계 ${LEVEL_NAME[st.level]}`}
           </span>
-          <p className="text-[22px] leading-8 font-bold">어느 쪽이 들렸나요?</p>
+          <p className="text-title2 leading-8 font-bold">어느 쪽이 들렸나요?</p>
         </div>
-        <button onClick={() => play()} className="flex w-fit items-center gap-2 rounded-full py-2 pr-4 pl-3 text-[15px] font-semibold text-primary active:bg-primary/10" aria-label="다시 듣기">
+        <button onClick={() => play()} className="flex w-fit items-center gap-2 rounded-full py-2 pr-4 pl-3 text-body font-semibold text-primary active:bg-primary/10" aria-label="다시 듣기">
           <Volume2 className="size-5" /> 다시 듣기
         </button>
         {picked !== null && (
           <div className="card-in flex flex-col gap-2">
-            <p className={cn('text-[17px] leading-7 font-semibold', ok ? 'text-success' : 'text-danger')}>
+            <p className={cn('text-lead leading-7 font-semibold', ok ? 'text-success' : 'text-danger')}>
               {ok ? '맞았어요' : (
                 <>
                   들린 건 <span lang="en" className="font-word">{t.pair[t.target]}</span> 예요
                 </>
               )}
             </p>
-            <p className="text-[13px] text-muted-foreground">{voiceLabel(t.voice)} 목소리</p>
+            <p className="text-meta text-muted-foreground">{voiceLabel(t.voice)} 목소리</p>
             {!ok && (
               <>
-                <p className="text-[15px] leading-6 text-foreground/85">{c.tip}</p>
+                <p className="text-body leading-6 text-foreground/85">{c.tip}</p>
                 {/* 두 소리 견주어 듣기: 같은 목소리로 */}
                 <div className="flex gap-2">
                   {([0, 1] as const).map((k) => (
                     <button key={k} onClick={() => play(k)} className="flex items-center gap-1.5 rounded-full bg-muted/60 py-2 pr-4 pl-3 active:bg-muted">
                       <Volume2 className="size-4 text-muted-foreground" />
-                      <span lang="en" className="font-word text-[16px] font-semibold">{t.pair[k]}</span>
+                      <span lang="en" className="font-word text-md font-semibold">{t.pair[k]}</span>
                     </button>
                   ))}
                 </div>
@@ -173,7 +173,7 @@ export function PairDrill({
             )}
           </div>
         )}
-        {news && <p className="card-in text-[15px] font-semibold text-primary">{news}</p>}
+        {news && <p className="card-in text-body font-semibold text-primary">{news}</p>}
       </div>
       <div className="action-bar flex flex-col gap-2">
         {picked !== null && !ok ? (
@@ -187,7 +187,7 @@ export function PairDrill({
               size="lg"
               variant="outline"
               onClick={() => choose(k)}
-              className={cn('h-16 font-word text-[22px]', picked === k && (ok ? 'border-success text-success' : 'border-danger text-danger'), picked !== null && picked !== k && k === t.target && 'border-success text-success')}
+              className={cn('h-16 font-word text-title2', picked === k && (ok ? 'border-success text-success' : 'border-danger text-danger'), picked !== null && picked !== k && k === t.target && 'border-success text-success')}
             >
               {t.pair[k]}
             </Button>

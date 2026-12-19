@@ -183,7 +183,7 @@ export function DecisionsScreen({ onExit, initial = 'known' }: { onExit: () => v
           <TabButton on={tab === 'known'} onClick={() => { setTab('known'); setLimit(PAGE) }} emoji="smiling-face-with-sunglasses" label="알아요" n={counts.known} />
           <TabButton on={tab === 'learn'} onClick={() => { setTab('learn'); setLimit(PAGE) }} emoji="brain" label="외울게요" n={counts.learn} />
         </div>
-        <p className="text-[13px] leading-5 text-muted-foreground">
+        <p className="text-meta leading-5 text-muted-foreground">
           {lines(
             tab === 'known'
               ? '사실 잘 모르는 단어면 「외울게요로」를 누르세요. 다음 학습에서 바로 떠올리기로 나와요.'
@@ -194,8 +194,8 @@ export function DecisionsScreen({ onExit, initial = 'known' }: { onExit: () => v
           <div className="flex items-center gap-3 rounded-lg border bg-card px-4 py-3">
             <Emoji name="eyes" className="size-8" />
             <span className="flex flex-1 flex-col">
-              <span className="text-[14px] font-semibold">진짜 아는지 확인하기</span>
-              <span className="text-[12px] text-muted-foreground">
+              <span className="text-note font-semibold">진짜 아는지 확인하기</span>
+              <span className="text-cap text-muted-foreground">
                 {checked.length ? `확인한 ${checked.length}개 중 ${checkedOk}개 맞힘, ${Math.round((checkedOk / checked.length) * 100)}%` : '뜻 고르기 10문제. 틀리면 다시 외울 단어로 옮겨요'}
               </span>
             </span>
@@ -204,7 +204,7 @@ export function DecisionsScreen({ onExit, initial = 'known' }: { onExit: () => v
             </Button>
           </div>
         )}
-        {checkMsg && <p className="text-[13px] leading-5 text-success">{checkMsg}</p>}
+        {checkMsg && <p className="text-meta leading-5 text-success">{checkMsg}</p>}
         <div className="relative">
           <Search className="pointer-events-none absolute top-1/2 left-3 size-5 -translate-y-1/2 text-muted-foreground" />
           <Input value={q} onChange={(e) => { setQ(e.target.value); setLimit(PAGE) }} placeholder="단어나 뜻으로 찾기" autoCapitalize="none" autoCorrect="off" spellCheck={false} className="pl-10" />
@@ -239,7 +239,7 @@ export function DecisionsScreen({ onExit, initial = 'known' }: { onExit: () => v
                         </span>
                         {/* 확인 결과는 잘리지 않게 따로 한 줄 (12/7 노란 글자가 잘려 안 보이던 문제) */}
                         {(r.d.check || (r.d.kind === 'known' && r.word.status === 'learning' && !c)) && (
-                          <span className="flex flex-wrap gap-1.5 text-[12px] font-semibold">
+                          <span className="flex flex-wrap gap-1.5 text-cap font-semibold">
                             {r.d.check && (r.d.check.ok ? <span className="rounded-full bg-success-soft px-2 py-0.5 text-success">확인 ✓</span> : <span className="rounded-full bg-danger-soft px-2 py-0.5 text-danger">확인에서 틀림</span>)}
                             {r.d.kind === 'known' && r.word.status === 'learning' && !c && <span className="rounded-full bg-warning/15 px-2 py-0.5 text-warning">다시 배우는 중</span>}
                           </span>
@@ -289,7 +289,7 @@ function TabButton({ on, onClick, emoji, label, n }: { on: boolean; onClick: () 
   return (
     <button
       onClick={onClick}
-      className={cn('flex h-12 items-center justify-center gap-2 rounded-lg text-[15px] font-semibold transition-colors', on ? 'bg-card text-foreground shadow-sm' : 'text-muted-foreground')}
+      className={cn('flex h-12 items-center justify-center gap-2 rounded-lg text-body font-semibold transition-colors', on ? 'bg-card text-foreground shadow-sm' : 'text-muted-foreground')}
     >
       <Emoji name={emoji} className={cn('size-6 transition-opacity', !on && 'opacity-50 grayscale')} />
       {label}

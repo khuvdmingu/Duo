@@ -19,7 +19,7 @@ const pct = (a: number, b: number) => (b ? `${Math.round((a / b) * 100)}%` : '�
 /** 가볍게 띄우는 설명 창 (? 를 눌렀을 때) */
 export function HelpSheet({ title, children, onClose }: { title: string; children: React.ReactNode; onClose: () => void }) {
   return (
-    <Sheet label={title} onClose={onClose} className="sheet-in flex max-h-[80vh] w-full max-w-[440px] flex-col gap-4 overflow-y-auto rounded-t-[38px] border-t bg-card px-5 pt-6 pb-sheet text-[14px] leading-6 break-keep">
+    <Sheet label={title} onClose={onClose} className="sheet-in flex max-h-[80vh] w-full max-w-[440px] flex-col gap-4 overflow-y-auto rounded-t-[38px] border-t bg-card px-5 pt-6 pb-sheet text-note leading-6 break-keep">
         <h2 className="text-lg font-bold">{title}</h2>
         {children}
         <Button size="lg" className="w-full" onClick={onClose}>
@@ -63,7 +63,7 @@ export function YearHeatmap({ ins }: { ins: Insights }) {
         </span>
       </CardHeader>
       <CardContent className="flex flex-col gap-4">
-        <p className="text-[13px] text-muted-foreground">
+        <p className="text-meta text-muted-foreground">
           <span className="whitespace-nowrap">
             공부한 날 <b className="text-foreground tabular-nums">{studied}</b>일
           </span>
@@ -75,7 +75,7 @@ export function YearHeatmap({ ins }: { ins: Insights }) {
         {[0, 6].map((m0) => (
           <HalfYear key={m0} year={year} m0={m0} days={ins.days} level={level} />
         ))}
-        <div className="flex items-center justify-end gap-1 text-[11px] text-muted-foreground">
+        <div className="flex items-center justify-end gap-1 text-cap text-muted-foreground">
           적게
           {['bg-muted', 'bg-primary/30', 'bg-primary/55', 'bg-primary/80', 'bg-primary'].map((c) => (
             <span key={c} className={cn('size-2.5 rounded-[3px]', c)} />
@@ -101,7 +101,7 @@ function HalfYear({ year, m0, days, level }: { year: number; m0: number; days: I
   })
   return (
     <div className="flex gap-1.5">
-      <div className="grid grid-rows-[12px_repeat(7,minmax(0,1fr))] gap-[2px] text-[9px] leading-none text-muted-foreground">
+      <div className="grid grid-rows-[12px_repeat(7,minmax(0,1fr))] gap-[2px] text-cap leading-none text-muted-foreground">
         <span />
         {['월', '', '수', '', '금', '', '일'].map((d, i) => (
           <span key={i} className="flex items-center">
@@ -111,7 +111,7 @@ function HalfYear({ year, m0, days, level }: { year: number; m0: number; days: I
       </div>
       <div className="grid flex-1 gap-[2px]" style={{ gridTemplateColumns: `repeat(${weeks}, minmax(0, 1fr))`, gridTemplateRows: '12px repeat(7, auto)' }}>
         {months.map((m) => (
-          <span key={m.label} className="text-[9px] leading-none whitespace-nowrap text-muted-foreground" style={{ gridColumn: m.col + 1, gridRow: 1 }}>
+          <span key={m.label} className="text-cap leading-none whitespace-nowrap text-muted-foreground" style={{ gridColumn: m.col + 1, gridRow: 1 }}>
             {m.label}
           </span>
         ))}
@@ -172,7 +172,7 @@ export function PeriodCard({ ins }: { ins: Insights }) {
             ]}
           />
         </div>
-        <p className="text-[13px] text-muted-foreground">
+        <p className="text-meta text-muted-foreground">
           {sumCards
             ? `합계 ${sumMin}분, ${sumCards.toLocaleString()}장, 공부한 ${unit} 평균 ${active ? Math.round(sumMin / active) : 0}분`
             : '이 기간엔 학습 기록이 없어요.'}
@@ -204,7 +204,7 @@ function Segmented<T extends string>({ value, onChange, options, small }: { valu
           role="tab"
           aria-selected={value === v}
           onClick={() => onChange(v)}
-          className={cn('rounded-lg font-semibold transition-colors', small ? 'px-3 py-1 text-[12px]' : 'py-1.5 text-[13px]', value === v ? 'bg-card text-foreground shadow-sm' : 'text-muted-foreground')}
+          className={cn('rounded-lg font-semibold transition-colors', small ? 'px-3 py-1 text-cap' : 'py-1.5 text-meta', value === v ? 'bg-card text-foreground shadow-sm' : 'text-muted-foreground')}
         >
           {label}
         </button>
@@ -237,7 +237,7 @@ export function SplitCard({ ins }: { ins: Insights }) {
       <CardContent className="flex flex-col gap-4">
         <div className="flex items-end gap-2">
           <span className="text-3xl font-bold text-primary tabular-nums">{pct(a.ok, a.n)}</span>
-          <span className="pb-1 text-[13px] text-muted-foreground">
+          <span className="pb-1 text-meta text-muted-foreground">
             복습 정답률 (최근 30일 {a.n}장{a.hint + a.overdue ? `, 힌트 ${a.hint}, 재도전 ${a.overdue}장 뺌` : ''})
           </span>
         </div>
@@ -292,7 +292,7 @@ export function MyVocabCard({ rank, onRank, onMeasure }: { rank: Rank; onRank: (
       <Card>
         <CardContent className="flex flex-col items-start gap-3 pt-4">
           <Emoji name="trophy" className="size-14 opacity-60 grayscale" />
-          <p className="text-[15px] leading-6">「어휘량 재기」를 한 번 하면 내가 아는 어휘 수, 어휘 등급, DET 응시자 중 위치를 보여 줘요.</p>
+          <p className="text-body leading-6">「어휘량 재기」를 한 번 하면 내가 아는 어휘 수, 어휘 등급, DET 응시자 중 위치를 보여 줘요.</p>
           <Button onClick={onMeasure}>어휘량 재기</Button>
         </CardContent>
       </Card>
@@ -300,8 +300,8 @@ export function MyVocabCard({ rank, onRank, onMeasure }: { rank: Rank; onRank: (
   return (
     <button onClick={onRank} className="flex flex-col gap-4 rounded-lg border border-warning/40 bg-gradient-to-b from-warning/15 to-card p-4 text-left active:scale-[0.99]">
       <span className="flex items-center justify-between">
-        <span className="text-[15px] font-semibold">나의 어휘력</span>
-        <span className="text-[12px] text-muted-foreground">{rank.sinceCheck !== null ? `${rank.sinceCheck}일 전 점검` : ''}</span>
+        <span className="text-body font-semibold">나의 어휘력</span>
+        <span className="text-cap text-muted-foreground">{rank.sinceCheck !== null ? `${rank.sinceCheck}일 전 점검` : ''}</span>
       </span>
       <span className="flex items-center gap-4">
         <Emoji name="trophy" className="size-16" />
@@ -311,7 +311,7 @@ export function MyVocabCard({ rank, onRank, onMeasure }: { rank: Rank; onRank: (
           <Stat label="DET 응시자 중" value={rank.top !== null ? `상위 ${rank.top}%` : '–'} />
         </span>
       </span>
-      <span className="text-[12px] text-muted-foreground">{lines('추정값이에요. 공인 시험 결과가 아니에요, 눌러서 자세히')}</span>
+      <span className="text-cap text-muted-foreground">{lines('추정값이에요. 공인 시험 결과가 아니에요, 눌러서 자세히')}</span>
     </button>
   )
 }
@@ -320,7 +320,7 @@ function Stat({ label, value }: { label: string; value: string }) {
   return (
     <span className="flex flex-col gap-0.5">
       <span className="text-lg font-bold tabular-nums">{value}</span>
-      <span className="text-[11px] text-muted-foreground">{label}</span>
+      <span className="text-cap text-muted-foreground">{label}</span>
     </span>
   )
 }
@@ -336,7 +336,7 @@ export function MeasureHistory({ ins }: { ins: Insights }) {
           <TrendingUp className="size-4 text-primary" aria-hidden />
           어휘량 추이 (최근 {h.length}일)
         </CardTitle>
-        <p className="text-[13px] text-muted-foreground">
+        <p className="text-meta text-muted-foreground">
           {h[0].words.toLocaleString()} → <b className="text-foreground">{h.at(-1)!.words.toLocaleString()}</b>단어 ({h.at(-1)!.words - h[0].words >= 0 ? '+' : ''}
           {h.at(-1)!.words - h[0].words})
         </p>
@@ -363,7 +363,7 @@ export function LevelCard({ ins }: { ins: Insights }) {
           <Layers className="size-4 text-primary" aria-hidden />
           수준별 학습 현황 (Oxford 5000)
         </CardTitle>
-        <div className="flex flex-col gap-1 text-[12px] text-muted-foreground">
+        <div className="flex flex-col gap-1 text-cap text-muted-foreground">
           {parts.map(([, label, c]) => (
             <span key={label} className="flex items-center gap-2">
               <span className={cn('size-2 rounded-full', c)} />
@@ -381,12 +381,12 @@ export function LevelCard({ ins }: { ins: Insights }) {
                 r[k] > 0 ? <span key={k} className={c} style={{ width: `${(r[k] / r.total) * 100}%` }} /> : null,
               )}
             </div>
-            <span className="w-20 text-right text-[12px] text-muted-foreground tabular-nums">
+            <span className="w-20 text-right text-cap text-muted-foreground tabular-nums">
               {r.learned + r.knewBefore}/{r.total}
             </span>
           </div>
         ))}
-        <p className="text-[12px] text-muted-foreground">「알 것 같은 단어」는 마지막 어휘량 재기의 수준별 정답률로 짐작한 수예요.</p>
+        <p className="text-cap text-muted-foreground">「알 것 같은 단어」는 마지막 어휘량 재기의 수준별 정답률로 짐작한 수예요.</p>
       </CardContent>
     </Card>
   )
@@ -442,15 +442,15 @@ export function StageCard({ ins }: { ins: Insights }) {
             <li key={label} className="flex items-center gap-2">
               <span className={cn('size-2 rounded-full', c)} />
               <span className="flex-1">{label}</span>
-              <span className="text-[12px] text-muted-foreground">{cycle}</span>
+              <span className="text-cap text-muted-foreground">{cycle}</span>
               <b className="w-12 text-right tabular-nums">{n.toLocaleString()}</b>
             </li>
           ))}
         </ul>
-        <p className="flex items-center justify-between border-t pt-3 text-[15px] font-semibold">
+        <p className="flex items-center justify-between border-t pt-3 text-body font-semibold">
           총 학습 단어 <span className="tabular-nums">{total.toLocaleString()}개</span>
         </p>
-        {s.notYet > 0 && <p className="-mt-2 text-[12px] text-muted-foreground">이 밖에 첫 복습을 기다리는 단어 {s.notYet}개 (「알아요」 확인 등)</p>}
+        {s.notYet > 0 && <p className="-mt-2 text-cap text-muted-foreground">이 밖에 첫 복습을 기다리는 단어 {s.notYet}개 (「알아요」 확인 등)</p>}
       </CardContent>
       {help && (
         <HelpSheet title="숙련도 단계" onClose={() => setHelp(false)}>

@@ -121,7 +121,7 @@ function DefaultMemeCard({ meme, caption }: { meme: DefaultMeme; caption: string
         <ClawdActor move={meme.move} px={8} />
         {meme.fx === 'shades' && <span className="meme-shades" aria-hidden />}
       </div>
-      {caption && <span className="hype-title meme-caption absolute inset-x-3 top-3 text-center text-[30px] leading-tight break-keep">{caption}</span>}
+      {caption && <span className="hype-title meme-caption absolute inset-x-3 top-3 text-center text-[1.875rem] leading-tight break-keep">{caption}</span>}
     </div>
   )
 }

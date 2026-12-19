@@ -96,7 +96,7 @@ export function Meaning({ word, className = 'text-2xl', showMore = true, senseEd
         const img = word.senseImg?.[i + 1]
         return (
           <div key={s.ko} className="flex flex-col gap-2">
-            <div className="flex items-center gap-2 text-[15px] text-muted-foreground">
+            <div className="flex items-center gap-2 text-body text-muted-foreground">
               {img && (
                 <button
                   onClick={(e) => {
@@ -155,7 +155,7 @@ export function Sentence({ example, lemma, small = false }: { example: Example; 
   return (
     <div className="flex flex-col gap-2">
       <p lang="en"
-        className={`font-word leading-relaxed ${small ? 'text-[15px] text-foreground/90' : 'text-lg'} ${canOpen ? 'cursor-pointer' : ''}`}
+        className={`font-word leading-relaxed ${small ? 'text-body text-foreground/90' : 'text-lg'} ${canOpen ? 'cursor-pointer' : ''}`}
         onClick={() => canOpen && setOpen((o) => !o)}
       >
         {t.before}
@@ -174,7 +174,7 @@ export function Sentence({ example, lemma, small = false }: { example: Example; 
       </p>
       {canOpen &&
         (open ? (
-          <p className="rounded-md bg-muted px-3 py-2 text-[15px] text-foreground/90" {...pressable(() => setOpen(false))}>
+          <p className="rounded-md bg-muted px-3 py-2 text-body text-foreground/90" {...pressable(() => setOpen(false))}>
             {example.ko}
           </p>
         ) : (
@@ -262,7 +262,7 @@ export function WordDetail({ word, exampleIndex = 0, allExamples = false }: { wo
           <span className="text-xs font-semibold text-muted-foreground">다른 예문</span>
           {others.map((e) => (
             <div key={e.en} className="flex flex-col gap-1">
-              {tagOf(e) && <span className="self-start rounded-full bg-muted px-2 py-0.5 text-[11px] text-muted-foreground">{tagOf(e)}</span>}
+              {tagOf(e) && <span className="self-start rounded-full bg-muted px-2 py-0.5 text-cap text-muted-foreground">{tagOf(e)}</span>}
               <Sentence example={e} lemma={word.lemma} small />
             </div>
           ))}
@@ -281,19 +281,19 @@ export function WordDetail({ word, exampleIndex = 0, allExamples = false }: { wo
  * 뜻을 본 뒤(뒷면·상세)에만 보인다 — 앞면에 보이면 답을 알려 주는 셈이라
  */
 export function LoanLine({ loan }: { loan: NonNullable<Word['loan']> }) {
-  if (loan.same) return <p className="-mt-2 text-[13px] text-muted-foreground">🔗 외래어 「{loan.ko}」와 같은 말이에요</p>
+  if (loan.same) return <p className="-mt-2 text-meta text-muted-foreground">🔗 외래어 「{loan.ko}」와 같은 말이에요</p>
   // 콩글리시: 한국에서 쓰는 뜻이 영어엔 없다 / 그 밖: 한국에선 다른 뜻(영어에도 있음)으로 주로 쓴다
   return loan.ff ? (
-    <p className="-mt-2 text-[13px] leading-5 text-warning">⚠ 콩글리시예요. 한국에서 쓰는 「{loan.ko}」({loan.note})는 이 단어의 영어 뜻이 아니에요</p>
+    <p className="-mt-2 text-meta leading-5 text-warning">⚠ 콩글리시예요. 한국에서 쓰는 「{loan.ko}」({loan.note})는 이 단어의 영어 뜻이 아니에요</p>
   ) : (
-    <p className="-mt-2 text-[13px] leading-5 text-muted-foreground">🔗 외래어 「{loan.ko}」는 한국에선 다른 뜻({loan.note})으로 주로 써요. 여기선 대표 뜻을 외워요</p>
+    <p className="-mt-2 text-meta leading-5 text-muted-foreground">🔗 외래어 「{loan.ko}」는 한국에선 다른 뜻({loan.note})으로 주로 써요. 여기선 대표 뜻을 외워요</p>
   )
 }
 
 /** 유의어·반의어 (대표 뜻 기준) */
 export function SynAnt({ word }: { word: Word }) {
   return (
-    <div className="flex flex-col gap-2 text-[14px]">
+    <div className="flex flex-col gap-2 text-note">
       {!!word.syn?.length && <SynRow label="≈ 비슷한 말" terms={word.syn} glosses={word.synKo} tone="success" />}
       {!!word.ant?.length && <SynRow label="↔ 반대말" terms={word.ant} glosses={word.antKo} tone="danger" />}
     </div>
@@ -310,8 +310,8 @@ function SynRow({ label, terms, glosses, tone }: { label: string; terms: string[
           key={t}
           className={`inline-flex items-baseline gap-1.5 rounded-full px-2.5 py-0.5 ${tone === 'success' ? 'bg-success-soft text-success' : 'bg-danger-soft text-danger'}`}
         >
-          <span lang="en" className="font-word text-[14px]">{t}</span>
-          {glosses?.[i] && <span className="text-[12px] text-foreground/70">{glosses[i]}</span>}
+          <span lang="en" className="font-word text-note">{t}</span>
+          {glosses?.[i] && <span className="text-cap text-foreground/70">{glosses[i]}</span>}
         </span>
       ))}
     </div>
@@ -328,15 +328,15 @@ export function Irregular({ word }: { word: Word }) {
       <span className="text-xs font-semibold text-warning">불규칙 변화, 외워 두세요</span>
       <div className="flex flex-wrap items-center gap-1.5">
         <span className="flex flex-col rounded-md bg-card px-2.5 py-1 leading-tight">
-          <span lang="en" className="font-word text-[15px] font-bold">{word.lemma}</span>
-          <span className="text-[11px] text-muted-foreground">{irr.kind === 'plural' ? '단수' : irr.kind === 'compare' ? '원급' : '원형'}</span>
+          <span lang="en" className="font-word text-body font-bold">{word.lemma}</span>
+          <span className="text-cap text-muted-foreground">{irr.kind === 'plural' ? '단수' : irr.kind === 'compare' ? '원급' : '원형'}</span>
         </span>
         {irr.forms.map((f, i) => (
           <span key={i} className="flex items-center gap-1.5">
             <span className="text-muted-foreground">→</span>
             <span className="flex flex-col rounded-md bg-card px-2.5 py-1 leading-tight">
-              <span lang="en" className="font-word text-[15px] font-bold">{f.replace('/', ' / ')}</span>
-              <span className="text-[11px] text-muted-foreground">{labels[i]}</span>
+              <span lang="en" className="font-word text-body font-bold">{f.replace('/', ' / ')}</span>
+              <span className="text-cap text-muted-foreground">{labels[i]}</span>
             </span>
           </span>
         ))}
@@ -358,7 +358,7 @@ export function HookLine({ hook }: { hook: NonNullable<Word['hook']> }) {
         🧠 {HOOK_KIND[hook.type] ?? '외우는 고리'}
         {hook.type === 'sound' && <span className="font-normal text-muted-foreground"> (소리 놀이예요, 어원은 아니에요)</span>}
       </span>
-      <p className="text-[14px] leading-6">{hook.ko}</p>
+      <p className="text-note leading-6">{hook.ko}</p>
     </div>
   )
 }
@@ -368,7 +368,7 @@ export function DefinitionLine({ def }: { def: string }) {
   return (
     <div className="flex flex-col gap-1">
       <span className="text-xs font-semibold text-muted-foreground">영어로 풀면</span>
-      <p lang="en" className="font-word text-[15px] leading-6 text-foreground/90">
+      <p lang="en" className="font-word text-body leading-6 text-foreground/90">
         {def}
         <button className="ml-1 inline-flex translate-y-0.5 text-muted-foreground hover:text-foreground" aria-label="풀이 듣기" onClick={() => void speaker.speak(def, 0.9)}>
           <Volume2 className="size-4" />
@@ -390,12 +390,12 @@ export function Collocations({ word }: { word: Word }) {
         const t = targetOf(c.en, word.lemma)
         return (
           <button key={c.en} className="flex flex-wrap items-baseline gap-x-2 text-left" onClick={() => void speaker.speak(plainExample(c.en), 0.9)}>
-            <span lang="en" className="font-word text-[15px]">
+            <span lang="en" className="font-word text-body">
               {t.before}
               <b className="text-primary">{t.target}</b>
               {t.after}
             </span>
-            <span className="text-[13px] text-muted-foreground">{c.ko}</span>
+            <span className="text-meta text-muted-foreground">{c.ko}</span>
             <Volume2 className="size-3.5 shrink-0 translate-y-0.5 text-muted-foreground" />
           </button>
         )
@@ -418,22 +418,22 @@ export function Etymology({ word }: { word: Word }) {
             <span key={i} className="flex items-center gap-1.5">
               {i > 0 && <span className="text-muted-foreground">+</span>}
               <span className="flex flex-col rounded-md bg-card px-2 py-1 leading-tight">
-                <span lang="en" className="font-word text-[15px] font-bold">{p.text}</span>
-                {p.ko && <span className="text-[11px] text-muted-foreground">{p.ko}</span>}
+                <span lang="en" className="font-word text-body font-bold">{p.text}</span>
+                {p.ko && <span className="text-cap text-muted-foreground">{p.ko}</span>}
               </span>
             </span>
           ))}
         </div>
       )}
-      <p className="text-[14px] leading-6">{e.ko}</p>
+      <p className="text-note leading-6">{e.ko}</p>
       {e.story && (
         <div className="flex flex-col gap-1 rounded-md bg-card px-3 py-2">
-          <span className="text-[11px] font-semibold text-muted-foreground">어원 이야기</span>
-          <p className="text-[13px] leading-6 text-foreground/90">{lines(e.story)}</p>
+          <span className="text-cap font-semibold text-muted-foreground">어원 이야기</span>
+          <p className="text-meta leading-6 text-foreground/90">{lines(e.story)}</p>
         </div>
       )}
       {word.family && word.family.length > 0 && (
-        <p className="text-[12px] text-muted-foreground">
+        <p className="text-cap text-muted-foreground">
           같은 어원: <span lang="en" className="font-word">{word.family.join(', ')}</span>
         </p>
       )}

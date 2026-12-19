@@ -72,7 +72,7 @@ export function LabProgress({ done, total }: { done: number; total: number }) {
           <span key={m} aria-hidden className="absolute inset-y-0 w-0.5 -translate-x-1/2 bg-background" style={{ left: `${at(m)}%` }} />
         ))}
       </div>
-      <p className="flex justify-between text-[12px] text-muted-foreground tabular-nums">
+      <p className="flex justify-between text-cap text-muted-foreground tabular-nums">
         <span>{done === 0 ? '몸풀기 2칸은 이미 채웠어요' : pop !== null && done - pop < 2 ? `🎵 ${pop}장 마디!` : ' '}</span>
         <span>{next ? `다음 마디까지 ${next - done}장` : done < total ? `끝까지 ${total - done}장` : ''}</span>
       </p>

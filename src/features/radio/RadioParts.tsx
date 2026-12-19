@@ -36,7 +36,7 @@ export function Thumb({ ep, cat, className }: { ep: Episode; cat: Category; clas
 
 export function LangTag({ lang, className }: { lang: RadioLang; className?: string }) {
   return (
-    <span className={cn('inline-flex h-6 items-center rounded-full px-2 text-[12px] font-semibold whitespace-nowrap', lang === 'en' ? 'bg-warning/15 text-warning' : 'bg-muted text-muted-foreground', className)}>
+    <span className={cn('inline-flex h-6 items-center rounded-full px-2 text-cap font-semibold whitespace-nowrap', lang === 'en' ? 'bg-warning/15 text-warning' : 'bg-muted text-muted-foreground', className)}>
       {LANG_LABEL[lang]}
       {lang === 'en' && ', 어려움'}
     </span>
@@ -63,16 +63,16 @@ export function ResumeCard({ ep, cat, p, playing, onPlay, label = '이어서 듣
     >
       <Thumb ep={ep} cat={cat} className="size-16" />
       <span className="flex min-w-0 flex-1 flex-col gap-1">
-        <span className="text-[12px] leading-4 font-semibold text-primary">
+        <span className="text-cap leading-4 font-semibold text-primary">
           {/* 「·」에서만 줄이 바뀌게 (12/14: 좁은 폰에서 「접두사 / ·접미사」로 갈렸다) */}
           <span className="whitespace-nowrap">{playing ? '▶ 지금 듣는 중' : label}</span>, {' '}
           <span className="whitespace-nowrap">
             {cat.icon} {cat.label}
           </span>
         </span>
-        <span className="truncate text-[15px] leading-6 font-semibold">{ep.title}</span>
+        <span className="truncate text-body leading-6 font-semibold">{ep.title}</span>
         <ProgressLine value={dur ? p.pos / dur : 0} />
-        <span className="text-[12px] leading-4 text-muted-foreground tabular-nums">
+        <span className="text-cap leading-4 text-muted-foreground tabular-nums">
           {fmtClock(p.pos)} / {fmtClock(dur)}, {Math.max(1, Math.round(left / 60))}분 남음
         </span>
       </span>

@@ -209,7 +209,7 @@ export function HypeChat({ outro }: { outro?: HypeEv }) {
           style={{ top: band.top, height: h, right: 64 }}
         >
           {h >= 96 && (
-            <span className="hype-live mb-0.5 self-start rounded-md bg-danger px-1.5 py-px text-[11px] font-black tracking-wide text-white">
+            <span className="hype-live mb-0.5 self-start rounded-md bg-danger px-1.5 py-px text-cap font-black tracking-wide text-white">
               LIVE 👀 {viewers >= 10000 ? `${(viewers / 10000).toFixed(1)}만` : viewers.toLocaleString()}
             </span>
           )}
@@ -223,11 +223,11 @@ export function HypeChat({ outro }: { outro?: HypeEv }) {
                   key={ln.id}
                   className={
                     'hype-line-in flex max-w-full shrink-0 items-start gap-2 self-start rounded-lg bg-sky-950/75 text-white shadow-md ring-1 ring-inset ring-sky-300/35 backdrop-blur-sm transition-opacity duration-300' +
-                    (compact ? ' px-3 py-0.5 text-[13px] leading-5' : ' px-3 py-1.5 text-[14px] leading-5') +
+                    (compact ? ' px-3 py-0.5 text-meta leading-5' : ' px-3 py-1.5 text-note leading-5') +
                     dim
                   }
                 >
-                  <span className="flex size-5 shrink-0 items-center justify-center rounded-full bg-sky-300/20 text-[12px] leading-none">{ln.nick}</span>
+                  <span className="flex size-5 shrink-0 items-center justify-center rounded-full bg-sky-300/20 text-cap leading-none">{ln.nick}</span>
                   <span className="min-w-0 break-keep text-balance">{ln.text}</span>
                 </div>
               )
@@ -236,7 +236,7 @@ export function HypeChat({ outro }: { outro?: HypeEv }) {
                 key={ln.id}
                 className={
                   'hype-line-in flex max-w-full shrink-0 items-baseline gap-1.5 self-start rounded-2xl bg-black/60 text-white shadow-md backdrop-blur-sm transition-opacity duration-300' +
-                  (compact ? ' px-3 py-0.5 text-[13px] leading-5' : ' px-3 py-1 text-[14px] leading-5') +
+                  (compact ? ' px-3 py-0.5 text-meta leading-5' : ' px-3 py-1 text-note leading-5') +
                   (ln.reply && !compact ? ' ml-5' : '') +
                   dim
                 }
@@ -276,7 +276,7 @@ export function HypeChat({ outro }: { outro?: HypeEv }) {
       ))}
       {stamp && (
         <div key={stamp.id} className="fixed left-1/2 z-[37] -translate-x-1/2 -translate-y-1/2" style={{ top: stamp.y }}>
-          <span className={`hype-title hype-stamp hype-stamp-${stamp.tone} block text-[48px] leading-none whitespace-nowrap`}>{stamp.text}</span>
+          <span className={`hype-title hype-stamp hype-stamp-${stamp.tone} block text-[3rem] leading-none whitespace-nowrap`}>{stamp.text}</span>
         </div>
       )}
       {donate && (
@@ -285,10 +285,10 @@ export function HypeChat({ outro }: { outro?: HypeEv }) {
           className={'hype-donate fixed inset-x-4 z-[37] flex flex-col items-center gap-0.5 rounded-2xl border-2 border-warning bg-black/80 px-4 py-3 text-center text-white shadow-xl backdrop-blur' + (donate.amount >= 30000 ? ' hype-donate-big' : '')}
           style={{ top: donate.top, animationDuration: donate.amount >= 30000 ? '3.4s' : '3s' }}
         >
-          <span className="hype-title text-[17px]">
+          <span className="hype-title text-lead">
             💸 <span style={{ color: colorOf(donate.nick) }}>{donate.nick}</span>님이 <span className="text-warning">{donate.amount.toLocaleString()}원</span> 후원!
           </span>
-          <span className="text-[13px] text-white/85">「{donate.msg}」</span>
+          <span className="text-meta text-white/85">「{donate.msg}」</span>
         </div>
       )}
     </div>

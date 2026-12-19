@@ -54,7 +54,7 @@ export function DictPlay({ item, lex, onDone }: { item: RoundItem; lex: Lexicon;
   return (
     <>
       <div className="card-in flex flex-1 flex-col gap-4 px-4 pt-2 break-keep">
-        <span className="text-[13px] text-muted-foreground">
+        <span className="text-meta text-muted-foreground">
           {MODE_NAME.dict}, 낱말 {item.ans.length}개
           {item.kind === 'again' && ', 한 번 더'}
         </span>
@@ -68,7 +68,7 @@ export function DictPlay({ item, lex, onDone }: { item: RoundItem; lex: Lexicon;
                 천천히
               </Button>
             </div>
-            {hint && <p className="rounded-lg bg-muted/50 px-3 py-2.5 text-left text-[15px] leading-6">{item.ko}</p>}
+            {hint && <p className="rounded-lg bg-muted/50 px-3 py-2.5 text-left text-body leading-6">{item.ko}</p>}
             <textarea
               value={text}
               onChange={(e) => setText(e.target.value)}
@@ -87,19 +87,19 @@ export function DictPlay({ item, lex, onDone }: { item: RoundItem; lex: Lexicon;
               spellCheck={false}
               aria-label="들은 문장 쓰기"
               placeholder="들은 문장을 그대로 써요"
-              className="w-full resize-none rounded-lg border bg-card px-3 py-2.5 text-left font-word text-[18px] leading-7 outline-none focus:border-primary"
+              className="w-full resize-none rounded-lg border bg-card px-3 py-2.5 text-left font-word text-big leading-7 outline-none focus:border-primary"
             />
-            <p className="text-[13px] text-muted-foreground">{plays}번 들었어요. 대소문자와 문장부호는 안 봐요.</p>
+            <p className="text-meta text-muted-foreground">{plays}번 들었어요. 대소문자와 문장부호는 안 봐요.</p>
           </>
         ) : (
           <>
             <div className="flex flex-col gap-1 rounded-lg bg-muted/50 px-3 py-2.5">
-              <span className="text-[12px] text-muted-foreground">내가 쓴 문장</span>
-              <p lang="en" className="font-word text-[17px] leading-7">{text.trim()}</p>
+              <span className="text-cap text-muted-foreground">내가 쓴 문장</span>
+              <p lang="en" className="font-word text-lead leading-7">{text.trim()}</p>
             </div>
             <ResultPanel item={item} graded={graded} />
-            <p className="text-left text-[14px] leading-6 text-muted-foreground">{item.ko}</p>
-            {weak && <p className="rounded-lg bg-muted/50 px-3 py-2.5 text-left text-[13px] leading-5 text-muted-foreground">{DICT_WEAK_NOTE}</p>}
+            <p className="text-left text-note leading-6 text-muted-foreground">{item.ko}</p>
+            {weak && <p className="rounded-lg bg-muted/50 px-3 py-2.5 text-left text-meta leading-5 text-muted-foreground">{DICT_WEAK_NOTE}</p>}
           </>
         )}
       </div>

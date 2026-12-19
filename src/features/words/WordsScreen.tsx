@@ -271,7 +271,7 @@ export function WordsScreen({ onExit }: { onExit: () => void }) {
           <Button variant="outline" className="relative shrink-0 pr-4 pl-3" onClick={() => setSheet(true)} aria-label="필터">
             <SlidersHorizontal />
             필터
-            {active.length > 0 && <span className="absolute -top-1 -right-1 flex size-5 items-center justify-center rounded-full bg-primary text-[11px] font-bold text-primary-foreground">{active.length}</span>}
+            {active.length > 0 && <span className="absolute -top-1 -right-1 flex size-5 items-center justify-center rounded-full bg-primary text-cap font-bold text-primary-foreground">{active.length}</span>}
           </Button>
         </div>
         {(active.length > 0 || sort !== 'recent') && (
@@ -294,7 +294,7 @@ export function WordsScreen({ onExit }: { onExit: () => void }) {
           </div>
         )}
         {words && (
-          <p className="text-[13px] text-muted-foreground">
+          <p className="text-meta text-muted-foreground">
             <span className="whitespace-nowrap">
               원래 앎 <b className="text-foreground tabular-nums">{counts.original ?? 0}</b>
             </span>
@@ -324,7 +324,7 @@ export function WordsScreen({ onExit }: { onExit: () => void }) {
                     <div className="flex min-w-0 flex-1 flex-col gap-1">
                       <div className="flex min-w-0 items-center gap-2">
                         {/* 긴 단어는 말줄임 — 넘쳐서 상태 칩에 잘리지 않게 (12/14 U8) */}
-                        <span lang="en" className="min-w-0 truncate font-word text-[17px] font-semibold">{w.lemma}</span>
+                        <span lang="en" className="min-w-0 truncate font-word text-lead font-semibold">{w.lemma}</span>
                         <span className="shrink-0">
                           <PosTag pos={w.pos} />
                         </span>
@@ -365,7 +365,7 @@ export function WordsScreen({ onExit }: { onExit: () => void }) {
             <div className="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto px-4 pb-4">
             <div className="flex flex-col gap-1">
               <h2 className="text-lg font-bold">필터</h2>
-              <p className="text-[13px] text-muted-foreground">{lines('한 묶음 안에서는 여러 개를 같이 고를 수 있어요. 묶음끼리는 모두 맞는 단어만 보여요.')}</p>
+              <p className="text-meta text-muted-foreground">{lines('한 묶음 안에서는 여러 개를 같이 고를 수 있어요. 묶음끼리는 모두 맞는 단어만 보여요.')}</p>
             </div>
             <FilterGroup title="정렬">
               {SORTS.map((s) => (

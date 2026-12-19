@@ -205,7 +205,7 @@ export function ConfuseScreen({ onExit, kind = 'spell' }: { onExit: () => void; 
       <div className="flex flex-1 flex-col gap-5 px-4 pt-2">
         {i === 0 && !picked && <KiwiStage count={1} mood="joy" height={80} say={meaning ? '🔍 뜻이 비슷해도 쓰임이 달라요' : '🔍 비슷해 보여도 뜻이 달라요'} className="-mb-2 w-full" />}
         <span className="text-sm text-muted-foreground">{meaning ? '해석에 맞는 단어를 고르세요' : '빈칸에 맞는 단어를 고르세요'}</span>
-        {meaning && !picked && q.ex.ko && <p className="-mb-2 text-[15px] text-muted-foreground">{q.ex.ko}</p>}
+        {meaning && !picked && q.ex.ko && <p className="-mb-2 text-body text-muted-foreground">{q.ex.ko}</p>}
         <p lang="en" className="font-word text-xl leading-loose">
           {q.before}
           <span className={cn('inline-block min-w-16 border-b-2 border-primary px-1 font-bold', picked && (q.options.find((o) => o.lemma === picked)?.ok ? 'text-success' : 'text-danger'))}>
@@ -213,14 +213,14 @@ export function ConfuseScreen({ onExit, kind = 'spell' }: { onExit: () => void; 
           </span>
           {q.after}
         </p>
-        {picked && q.ex.ko && <p className="-mt-2 text-[14px] text-muted-foreground">{q.ex.ko}</p>}
+        {picked && q.ex.ko && <p className="-mt-2 text-note text-muted-foreground">{q.ex.ko}</p>}
         {picked && (
           // 짝 단어 뜻을 나란히: 어디가 다른지 보이게
           <div className="flex flex-col gap-1.5 rounded-lg bg-muted/50 px-3 py-3">
             {q.options.map((o) => (
-              <div key={o.lemma} className="flex items-baseline gap-2 text-[14px]">
+              <div key={o.lemma} className="flex items-baseline gap-2 text-note">
                 {o.ok ? <Check className="size-4 shrink-0 self-center text-success" /> : <X className="size-4 shrink-0 self-center text-muted-foreground" />}
-                <span lang="en" className="font-word text-[16px] font-semibold">{o.lemma}</span>
+                <span lang="en" className="font-word text-md font-semibold">{o.lemma}</span>
                 <span className="min-w-0 text-muted-foreground">{o.ko}</span>
               </div>
             ))}

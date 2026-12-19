@@ -21,7 +21,7 @@ const GOAL_SCORE = 135
 /** 결과 화면(학습·거르기·점검이 끝났을 때): 순위가 어떻게 바뀌었나 */
 export function RankDelta({ before: prev, after }: { before: Rank | null; after: Rank }) {
   if (!after.measured)
-    return <p className="text-[13px] text-muted-foreground">「어휘량 재기」를 한 번 하면 끝날 때마다 순위 변화가 보여요</p>
+    return <p className="text-meta text-muted-foreground">「어휘량 재기」를 한 번 하면 끝날 때마다 순위 변화가 보여요</p>
   // 처음 잰 거면 비교할 「전」이 없다 (안 잰 상태의 0단어와 비교해 +수천·승급으로 보이지 않게)
   const before = prev?.measured ? prev : null
   const up = before && after.tier.from > before.tier.from
@@ -42,7 +42,7 @@ export function RankDelta({ before: prev, after }: { before: Rank | null; after:
       <div className="flex items-center gap-3">
         <Emoji name={after.tier.emoji} className="size-12" />
         <div className="flex flex-1 flex-col">
-          <span className="text-[13px] text-muted-foreground">
+          <span className="text-meta text-muted-foreground">
             {after.tier.name} {after.cefr}, 추정 {after.words.toLocaleString()}단어
             {dWords ? <b className={rising ? 'text-success' : 'text-danger'}> ({dWords > 0 ? '+' : ''}{dWords})</b> : null}
           </span>
@@ -52,7 +52,7 @@ export function RankDelta({ before: prev, after }: { before: Rank | null; after:
               <span className="text-primary">상위 {after.topExact.toFixed(1)}%</span>
             </span>
           ) : (
-            <span className="text-[15px] font-semibold">{after.next ? `${after.next.name}까지 ${after.toNext.toLocaleString()}단어` : ''}</span>
+            <span className="text-body font-semibold">{after.next ? `${after.next.name}까지 ${after.toNext.toLocaleString()}단어` : ''}</span>
           )}
         </div>
       </div>
@@ -74,8 +74,8 @@ export function RankCard({ rank, onOpen, onMeasure }: { rank: Rank; onOpen: () =
       <button onClick={onMeasure} className="flex items-center gap-3 rounded-lg border bg-card px-4 py-4 text-left active:scale-[0.99]">
         <SceneArt name="measure" className="h-12 w-16 max-w-none shrink-0 rounded-md" />
         <span className="flex flex-1 flex-col gap-1">
-          <span className="text-[15px] font-semibold">나는 상위 몇 %일까?</span>
-          <span className="text-[13px] leading-5 text-muted-foreground">「어휘량 재기」를 한 번 하면 등급과 DET 응시자 중 상위 몇 %쯤인지 보여 줘요</span>
+          <span className="text-body font-semibold">나는 상위 몇 %일까?</span>
+          <span className="text-meta leading-5 text-muted-foreground">「어휘량 재기」를 한 번 하면 등급과 DET 응시자 중 상위 몇 %쯤인지 보여 줘요</span>
         </span>
         <ChevronRight className="size-5 text-muted-foreground" />
       </button>
@@ -85,34 +85,34 @@ export function RankCard({ rank, onOpen, onMeasure }: { rank: Rank; onOpen: () =
       <span className="flex items-center gap-3">
         <Emoji name={rank.tier.emoji} className="size-12" />
         <span className="flex flex-1 flex-col">
-          <span className="text-[13px] text-muted-foreground">내 어휘 위치</span>
+          <span className="text-meta text-muted-foreground">내 어휘 위치</span>
           <span className="text-lg font-bold">
-            {rank.tier.name} <span className="text-[15px] font-semibold text-muted-foreground">{rank.cefr}</span>
+            {rank.tier.name} <span className="text-body font-semibold text-muted-foreground">{rank.cefr}</span>
           </span>
         </span>
         {rank.top !== null && (
           <span className="flex flex-col items-end">
-            <span className="text-[13px] text-muted-foreground">DET 응시자 중</span>
+            <span className="text-meta text-muted-foreground">DET 응시자 중</span>
             <span className="text-xl font-bold text-primary tabular-nums">상위 {rank.top}%</span>
           </span>
         )}
       </span>
       {rank.checkDue && (
-        <span {...pressable(onMeasure)} onClick={(e) => { e.stopPropagation(); onMeasure() }} className="rounded-lg bg-warning/15 px-3 py-2 text-[13px] font-semibold text-warning">
+        <span {...pressable(onMeasure)} onClick={(e) => { e.stopPropagation(); onMeasure() }} className="rounded-lg bg-warning/15 px-3 py-2 text-meta font-semibold text-warning">
           {lines(`정기 점검할 때예요 (지난 점검 뒤 새 단어 +${rank.newSinceCheck ?? 0}개, ${rank.sinceCheck}일 전). 결과에 따라 순위가 오르거나 내려가요 ›`)}
         </span>
       )}
       {rank.next && (
         <span className="flex flex-col gap-1">
           <Progress value={rank.inTier} className="h-2" />
-          <span className="flex justify-between text-[13px] text-muted-foreground">
+          <span className="flex justify-between text-meta text-muted-foreground">
             <span>추정 {rank.words.toLocaleString()}단어</span>
             <span>
               {rank.next.name}까지 <b className="text-foreground tabular-nums">{rank.toNext.toLocaleString()}</b>단어
             </span>
           </span>
           {/* 점 하나 대신 범위와 확률 (12/7) */}
-          <span className="flex justify-between text-[12px] text-muted-foreground/80">
+          <span className="flex justify-between text-cap text-muted-foreground/80">
             <span className="tabular-nums">
               범위 {rank.low.toLocaleString()}–{rank.high.toLocaleString()}
             </span>
@@ -155,11 +155,11 @@ export function RankScreen({ onExit, onMeasure }: { onExit: () => void; onMeasur
             {rank.tier.name} <span className="text-xl text-muted-foreground">{rank.cefr}</span>
           </p>
           {rank.top !== null ? (
-            <p className="text-[15px] text-muted-foreground">
+            <p className="text-body text-muted-foreground">
               어휘만 보면 DET 응시자 중 <b className="text-xl text-primary tabular-nums">상위 {rank.top}%</b>쯤
             </p>
           ) : (
-            <p className="text-[15px] text-muted-foreground">{lines('DET 응시자 대부분(B1 이상)보다 아래 구간이에요. 브론즈부터 순위가 나와요.')}</p>
+            <p className="text-body text-muted-foreground">{lines('DET 응시자 대부분(B1 이상)보다 아래 구간이에요. 브론즈부터 순위가 나와요.')}</p>
           )}
           {rank.before && (dWords !== 0 || dTop !== 0) && (
             <p className="flex items-center gap-2 rounded-full bg-success/15 px-3 py-1 text-sm font-semibold text-success">
@@ -194,15 +194,15 @@ export function RankScreen({ onExit, onMeasure }: { onExit: () => void; onMeasur
                 <li key={t.key} className={cn('flex items-center gap-3 border-b px-4 py-3 last:border-b-0', mine && 'bg-secondary/60')}>
                   <Emoji name={t.emoji} className={cn('size-8', !mine && rank.words < t.from && 'opacity-40 grayscale')} />
                   <span className="flex flex-1 flex-col">
-                    <span className={cn('text-[15px] font-semibold', mine && 'text-primary')}>
-                      {t.name} <span className="text-[13px] font-normal text-muted-foreground">{t.cefr}</span>
+                    <span className={cn('text-body font-semibold', mine && 'text-primary')}>
+                      {t.name} <span className="text-meta font-normal text-muted-foreground">{t.cefr}</span>
                     </span>
-                    <span className="text-[13px] text-muted-foreground tabular-nums">
+                    <span className="text-meta text-muted-foreground tabular-nums">
                       {t.from.toLocaleString()}
                       {upper ? `–${(upper - 1).toLocaleString()}` : '+'}단어
                     </span>
                   </span>
-                  {mine && <span className="text-[13px] font-semibold text-primary">지금 여기</span>}
+                  {mine && <span className="text-meta font-semibold text-primary">지금 여기</span>}
                 </li>
               )
             })}
@@ -220,13 +220,13 @@ export function RankScreen({ onExit, onMeasure }: { onExit: () => void; onMeasur
         <Button variant="outline" onClick={onMeasure} className="h-auto flex-col gap-0.5 py-3 whitespace-normal">
           <span>정기 점검하기</span>
           {rank.sinceCheck !== null && (
-            <span className="text-[12px] leading-4 font-normal text-balance text-muted-foreground">
+            <span className="text-cap leading-4 font-normal text-balance text-muted-foreground">
               {rank.sinceCheck}일 전에 쟀고, 그 뒤 새 단어 {rank.newSinceCheck ?? 0}개. 새 단어 {CHECK_NEW_WORDS}개쯤 늘면 권해요
             </span>
           )}
         </Button>
 
-        <section className="flex flex-col gap-2 rounded-xl border p-4 text-[13px] leading-5 text-muted-foreground">
+        <section className="flex flex-col gap-2 rounded-xl border p-4 text-meta leading-5 text-muted-foreground">
           <p className="font-semibold text-foreground">계산 방법</p>
           {/* 12/19: 한 문장에 여러 갈래를 쉼표로 잇던 것을 짧은 문장으로 나눠 줄마다 한 문장 */}
           <p>
@@ -297,7 +297,7 @@ function GradeSection({ words, manual, onSet, goal, difficulty }: { words: numbe
     <section className="flex flex-col gap-3 rounded-xl border bg-card p-4 break-keep">
       <div className="flex items-baseline justify-between">
         <h3 className="text-sm font-semibold">어휘 등급</h3>
-        <span className="text-[13px] text-muted-foreground">
+        <span className="text-meta text-muted-foreground">
           10단계 중 <b className="text-foreground tabular-nums">{mine + 1}</b>단계
         </span>
       </div>
@@ -321,7 +321,7 @@ function GradeSection({ words, manual, onSet, goal, difficulty }: { words: numbe
                 i === sel && 'outline-2 outline-offset-2 outline-primary',
               )}
             />
-            <span className={cn('text-[11px] leading-4 tabular-nums', i === sel ? 'font-bold text-foreground' : 'text-muted-foreground')}>{x.label}</span>
+            <span className={cn('text-cap leading-4 tabular-nums', i === sel ? 'font-bold text-foreground' : 'text-muted-foreground')}>{x.label}</span>
           </button>
         ))}
       </div>
@@ -335,9 +335,9 @@ function GradeSection({ words, manual, onSet, goal, difficulty }: { words: numbe
         />
         <div className="flex items-center gap-2">
           <span className="rounded-full bg-primary px-3 py-0.5 text-sm font-bold text-primary-foreground">{g.label}</span>
-          <span className="text-[15px] font-semibold">{g.title}</span>
+          <span className="text-body font-semibold">{g.title}</span>
         </div>
-        <p className="text-[13px] font-semibold text-muted-foreground">
+        <p className="text-meta font-semibold text-muted-foreground">
           {state === 'mine'
             ? next
               ? `지금 내 등급, ${next.label}까지 ${(next.from - words).toLocaleString()}단어`
@@ -346,34 +346,34 @@ function GradeSection({ words, manual, onSet, goal, difficulty }: { words: numbe
               ? '지나온 등급'
               : `앞으로 갈 등급, ${(g.from - words).toLocaleString()}단어 남음`}
         </p>
-        <p className="text-[15px] leading-6">{g.can}</p>
-        {g.det && <p className="text-[13px] text-muted-foreground">{g.det}</p>}
+        <p className="text-body leading-6">{g.can}</p>
+        {g.det && <p className="text-meta text-muted-foreground">{g.det}</p>}
         {/* 내 수준 직접 정하기: 이 등급으로 → 내 어휘 위치와 새 단어 시작 수준이 바뀐다 */}
         <div className="flex flex-wrap items-center gap-2">
           {manual === g.label ? (
-            <span className="rounded-full border border-primary/50 px-3 py-1 text-[12px] font-semibold text-primary">직접 정한 내 수준, 새 단어 {startText(g.label)}</span>
+            <span className="rounded-full border border-primary/50 px-3 py-1 text-cap font-semibold text-primary">직접 정한 내 수준, 새 단어 {startText(g.label)}</span>
           ) : (
-            <button className="rounded-full border px-3 py-1 text-[12px] font-semibold active:bg-muted" onClick={() => onSet(g.label)}>
+            <button className="rounded-full border px-3 py-1 text-cap font-semibold active:bg-muted" onClick={() => onSet(g.label)}>
               이 등급을 내 수준으로, 새 단어 {startText(g.label)}
             </button>
           )}
           {manual && (
-            <button className="text-[12px] font-semibold text-muted-foreground underline-offset-4 hover:underline" onClick={() => onSet(null)}>
+            <button className="text-cap font-semibold text-muted-foreground underline-offset-4 hover:underline" onClick={() => onSet(null)}>
               자동(어휘량 재기)으로 되돌리기
             </button>
           )}
         </div>
         <div className="mt-1 flex flex-col gap-1 rounded-md bg-card p-3">
           <div className="flex items-start gap-2">
-            <p lang="en" className="flex-1 font-word text-[15px] leading-6">{g.example.en}</p>
+            <p lang="en" className="flex-1 font-word text-body leading-6">{g.example.en}</p>
             <button aria-label="예문 듣기" className="-mt-1 -mr-1 rounded-full p-2 text-muted-foreground active:bg-muted" onClick={() => void speaker.speak(g.example.en)}>
               <Volume2 className="size-4" />
             </button>
           </div>
           {showKo ? (
-            <p className="text-[13px] leading-5 text-muted-foreground">{g.example.ko}</p>
+            <p className="text-meta leading-5 text-muted-foreground">{g.example.ko}</p>
           ) : (
-            <button className="self-start text-[13px] font-semibold text-primary" onClick={() => setShowKo(true)}>
+            <button className="self-start text-meta font-semibold text-primary" onClick={() => setShowKo(true)}>
               뜻 보기
             </button>
           )}

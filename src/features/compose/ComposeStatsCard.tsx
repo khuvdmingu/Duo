@@ -29,7 +29,7 @@ export function ComposeStatsCard() {
       {sum.gps.length > 0 && (
         <CardContent className="flex flex-col gap-3">
           <div className="flex flex-col gap-2">
-            <span className="text-[13px] text-muted-foreground">맞힌 비율, 최근 30일 (그 전 30일)</span>
+            <span className="text-meta text-muted-foreground">맞힌 비율, 최근 30일 (그 전 30일)</span>
             {sum.gps
               .filter((g) => g.now.n > 0)
               .map((g) => {
@@ -37,40 +37,40 @@ export function ComposeStatsCard() {
                 const p = g.prev.n ? g.prev.ok / g.prev.n : null
                 return (
                   <div key={g.gp} className="flex flex-col gap-0.5">
-                    <div className="flex items-baseline gap-2 text-[14px]">
+                    <div className="flex items-baseline gap-2 text-note">
                       <span className="w-24 shrink-0 font-semibold">{GP_NAME[g.gp]}</span>
                       <span className="tabular-nums">{Math.round(r * 100)}%</span>
-                      <span className="text-[12px] text-muted-foreground tabular-nums">
+                      <span className="text-cap text-muted-foreground tabular-nums">
                         {g.now.n}문항{p !== null && ` (${Math.round(p * 100)}%)`}
                       </span>
-                      {p !== null && Math.abs(r - p) >= 0.05 && <span className={cn('text-[12px]', r > p ? 'text-success' : 'text-warning')}>{r > p ? '올랐어요' : '내려갔어요'}</span>}
+                      {p !== null && Math.abs(r - p) >= 0.05 && <span className={cn('text-cap', r > p ? 'text-success' : 'text-warning')}>{r > p ? '올랐어요' : '내려갔어요'}</span>}
                     </div>
-                    {GP_DISTANCE[g.gp] && <span className="pl-26 text-[12px] text-muted-foreground">{GP_DISTANCE[g.gp]}</span>}
+                    {GP_DISTANCE[g.gp] && <span className="pl-26 text-cap text-muted-foreground">{GP_DISTANCE[g.gp]}</span>}
                   </div>
                 )
               })}
           </div>
           {sum.top.length > 0 && (
             <div className="flex flex-col gap-1">
-              <span className="text-[13px] text-muted-foreground">자주 틀린 곳</span>
+              <span className="text-meta text-muted-foreground">자주 틀린 곳</span>
               {sum.top.map((t) => (
-                <span key={`${t.gp}.${t.sub}`} className="text-[14px]">
+                <span key={`${t.gp}.${t.sub}`} className="text-note">
                   {subName(t.gp, t.sub)}, {t.n}번
                 </span>
               ))}
             </div>
           )}
-          {sum.soft > 0 && <p className="text-[13px] text-muted-foreground">a/the 를 다르게 고른 것처럼 틀리지 않은 작은 차이 {sum.soft}번</p>}
+          {sum.soft > 0 && <p className="text-meta text-muted-foreground">a/the 를 다르게 고른 것처럼 틀리지 않은 작은 차이 {sum.soft}번</p>}
         </CardContent>
       )}
       {/* 연습 꼴 (12/12): 듣고 쓰기 · 고치기 — 최근 30일 */}
       {sum.modes.length > 0 && (
         <CardContent className="flex flex-col gap-1">
-          <span className="text-[13px] text-muted-foreground">다른 연습, 최근 30일</span>
+          <span className="text-meta text-muted-foreground">다른 연습, 최근 30일</span>
           {sum.modes.map((x) => (
-            <span key={x.m} className="text-[14px]">
+            <span key={x.m} className="text-note">
               <span className="font-semibold">{MODE_NAME[x.m]}</span> <span className="tabular-nums">{x.counted ? `${Math.round((x.ok / x.counted) * 100)}%` : '–'}</span>{' '}
-              <span className="text-[12px] text-muted-foreground tabular-nums">
+              <span className="text-cap text-muted-foreground tabular-nums">
                 {x.n}문항{x.top && `, 자주 틀린 곳 ${subName(x.top.gp, x.top.sub)}`}
               </span>
             </span>

@@ -10,5 +10,5 @@ import type { CSSProperties } from 'react'
 export function fitWord(text: string, maxPx: number, pad = 96): CSSProperties {
   const n = Math.max(1, ...text.split(/\s+/).map((t) => t.length))
   // 그래도 넘치면(넓은 글자만 잔뜩) 잘리지 말고 줄을 바꾼다
-  return { fontSize: `min(${maxPx}px, calc((100vw - ${pad}px) / ${(n * 0.56).toFixed(2)}))`, maxWidth: '100%', overflowWrap: 'anywhere' }
+  return { fontSize: `min(${maxPx / 16}rem, calc((100vw - ${pad}px) / ${(n * 0.56).toFixed(2)}))`, maxWidth: '100%', overflowWrap: 'anywhere' }
 }

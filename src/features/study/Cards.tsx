@@ -230,7 +230,7 @@ function SliderGrade({ onSubmit }: { onSubmit: (v: number) => void }) {
         className="h-3 w-full cursor-pointer appearance-none rounded-full accent-[var(--foreground)]"
         style={{ background: track }}
       />
-      <div className="relative h-4 text-[11px] text-muted-foreground">
+      <div className="relative h-4 text-cap text-muted-foreground">
         {SLIDER_ZONES.map((z, i) => {
           const end = SLIDER_ZONES[i + 1]?.min ?? 100
           return (

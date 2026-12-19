@@ -23,7 +23,7 @@ export function GuideScreen({ onExit }: { onExit: () => void }) {
         <div className="relative">
           <KiwiStage count={2} pool="study" height={84} />
         </div>
-        <p className="text-[15px] leading-7">
+        <p className="text-body leading-7">
           {lines(palText('이 앱은 「잊기 직전에 다시 보기」로 단어를 오래 남겨요. 키위가 그 원리를 하나씩 알려 줄게요.'))}
         </p>
 
@@ -108,15 +108,15 @@ function Section({ emoji, title, children }: { emoji: string; title: string; chi
     <section className="flex flex-col gap-3 rounded-lg border bg-card px-4 py-4">
       <div className="flex items-center gap-3">
         <Emoji name={emoji} className="size-9" />
-        <h2 className="text-[16px] font-bold">{title}</h2>
+        <h2 className="text-md font-bold">{title}</h2>
       </div>
-      <div className="flex flex-col gap-3 text-[14px] leading-6 text-foreground/90">{children}</div>
+      <div className="flex flex-col gap-3 text-note leading-6 text-foreground/90">{children}</div>
     </section>
   )
 }
 
 function Note({ children }: { children: ReactNode }) {
-  return <p className="text-[12px] leading-5 text-muted-foreground">{children}</p>
+  return <p className="text-cap leading-5 text-muted-foreground">{children}</p>
 }
 
 function Rows({ rows }: { rows: [string, string, string][] }) {
@@ -126,8 +126,8 @@ function Rows({ rows }: { rows: [string, string, string][] }) {
         <div key={k} className="flex items-start gap-3 rounded-md bg-muted/60 px-3 py-2">
           <Emoji name={e} className="mt-0.5 size-6" />
           <div className="flex flex-col">
-            <span className="text-[14px] font-semibold">{k}</span>
-            <span className="text-[13px] leading-5 text-muted-foreground">{v}</span>
+            <span className="text-note font-semibold">{k}</span>
+            <span className="text-meta leading-5 text-muted-foreground">{v}</span>
           </div>
         </div>
       ))}
@@ -142,7 +142,7 @@ function Ladder({ steps }: { steps: string[] }) {
       {steps.map((s, i) => (
         <span key={s} className="flex items-center gap-1.5">
           {i > 0 && <span className="text-muted-foreground">→</span>}
-          <span className={i === 0 ? 'rounded-full bg-primary px-2.5 py-0.5 text-[12px] font-semibold text-primary-foreground' : 'rounded-full bg-secondary px-2.5 py-0.5 text-[12px] font-semibold text-secondary-foreground'}>{s}</span>
+          <span className={i === 0 ? 'rounded-full bg-primary px-2.5 py-0.5 text-cap font-semibold text-primary-foreground' : 'rounded-full bg-secondary px-2.5 py-0.5 text-cap font-semibold text-secondary-foreground'}>{s}</span>
         </span>
       ))}
     </div>

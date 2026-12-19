@@ -47,8 +47,8 @@ export function ReportCard() {
       <div className="flex items-center gap-3">
         <Emoji name="memo" className="size-10" />
         <div className="flex flex-col">
-          <h3 className="text-[15px] font-semibold">Claude 에게 학습 데이터 보내기</h3>
-          <p className="text-[13px] leading-5 text-muted-foreground">{lines('지금 수준, 공부 주기, 학습 패턴을 한 번에 복사해요. 붙여 넣으면 공부 방식을 맞춰 줘요.')}</p>
+          <h3 className="text-body font-semibold">Claude 에게 학습 데이터 보내기</h3>
+          <p className="text-meta leading-5 text-muted-foreground">{lines('지금 수준, 공부 주기, 학습 패턴을 한 번에 복사해요. 붙여 넣으면 공부 방식을 맞춰 줘요.')}</p>
         </div>
       </div>
       <div className="grid grid-cols-2 gap-2">
@@ -59,9 +59,9 @@ export function ReportCard() {
           <Share2 /> 공유
         </Button>
       </div>
-      {msg && <p className="text-[13px] text-success">{lines(msg)}</p>}
+      {msg && <p className="text-meta text-success">{lines(msg)}</p>}
       <button
-        className="self-start text-[13px] text-muted-foreground underline-offset-4 hover:underline"
+        className="self-start text-meta text-muted-foreground underline-offset-4 hover:underline"
         onClick={async () => {
           await get()
           setOpen((o) => !o)
@@ -69,7 +69,7 @@ export function ReportCard() {
       >
         {open ? '접기' : '무엇이 담기는지 보기'}
       </button>
-      {open && text && <pre className="max-h-80 overflow-auto rounded-md bg-muted p-3 text-[12px] leading-5 whitespace-pre-wrap">{text}</pre>}
+      {open && text && <pre className="max-h-80 overflow-auto rounded-md bg-muted p-3 text-cap leading-5 whitespace-pre-wrap">{text}</pre>}
     </section>
   )
 }

@@ -130,7 +130,7 @@ export function MistakesScreen({ onExit, days: fixedDays }: { onExit: () => void
         ) : rows.length === 0 ? (
           <div className="flex flex-col items-center gap-3 py-10 text-center">
             <SceneArt name="perfect" />
-            <p className="text-[15px] font-semibold">{view.days === 1 ? '오늘은 틀린 단어가 없어요' : view.days === 0 ? '아직 틀린 단어가 없어요' : `최근 ${view.days}일 동안 틀린 단어가 없어요`}</p>
+            <p className="text-body font-semibold">{view.days === 1 ? '오늘은 틀린 단어가 없어요' : view.days === 0 ? '아직 틀린 단어가 없어요' : `최근 ${view.days}일 동안 틀린 단어가 없어요`}</p>
             <p className="text-sm text-muted-foreground">공부하다 틀린 단어가 여기 모여요.</p>
           </div>
         ) : (
@@ -144,7 +144,7 @@ export function MistakesScreen({ onExit, days: fixedDays }: { onExit: () => void
                 >
                   <Emoji name={s.emoji} className="size-7" />
                   <span className="text-xl font-bold tabular-nums">{count(s.key)}</span>
-                  <span className="text-[12px] text-muted-foreground">{s.label}</span>
+                  <span className="text-cap text-muted-foreground">{s.label}</span>
                 </button>
               ))}
             </div>
@@ -164,7 +164,7 @@ export function MistakesScreen({ onExit, days: fixedDays }: { onExit: () => void
             {patterns.length > 0 && skill !== 'meaning' && (
               <div className="flex flex-col gap-2 rounded-xl border bg-card px-4 py-4">
                 <span className="font-semibold">✍️ 내 철자 실수 유형</span>
-                <span className="-mt-1 text-[12px] text-muted-foreground">누르면 그 실수가 있는 단어만 모아 봐요</span>
+                <span className="-mt-1 text-cap text-muted-foreground">누르면 그 실수가 있는 단어만 모아 봐요</span>
                 {patterns.slice(0, 4).map((p, k) => (
                   <button
                     key={p.kind}
@@ -173,20 +173,20 @@ export function MistakesScreen({ onExit, days: fixedDays }: { onExit: () => void
                     className={cn('-mx-2 flex flex-col gap-1.5 rounded-lg px-2 py-2 text-left active:bg-muted', kind === p.kind && 'bg-secondary ring-1 ring-primary')}
                   >
                     <span className="flex w-full items-baseline justify-between gap-2">
-                      <span className="text-[14px] font-semibold">
+                      <span className="text-note font-semibold">
                         {k === 0 && patterns.length > 1 && p.n > 1 ? '👉 ' : ''}
                         {SPELL_KIND[p.kind].label}
                       </span>
-                      <span className="text-[13px] tabular-nums text-muted-foreground">{p.n}번</span>
+                      <span className="text-meta tabular-nums text-muted-foreground">{p.n}번</span>
                     </span>
                     <span className="flex flex-wrap gap-x-3 gap-y-1">
                       {p.examples.map((e, i) => (
-                        <span lang="en" key={i} className="font-word text-[14px]">
+                        <span lang="en" key={i} className="font-word text-note">
                           <Diff typed={e.typed} answer={e.answer} /> <span className="text-muted-foreground">→</span> <Fix typed={e.typed} answer={e.answer} />
                         </span>
                       ))}
                     </span>
-                    <span className="text-[12px] leading-5 text-muted-foreground">{SPELL_KIND[p.kind].tip}</span>
+                    <span className="text-cap leading-5 text-muted-foreground">{SPELL_KIND[p.kind].tip}</span>
                   </button>
                 ))}
               </div>
@@ -194,12 +194,12 @@ export function MistakesScreen({ onExit, days: fixedDays }: { onExit: () => void
 
             <div className="flex flex-col gap-2">
               <div className="flex items-center justify-between gap-2">
-                <span className="text-[13px] text-muted-foreground">
+                <span className="text-meta text-muted-foreground">
                   {skill === 'all' ? '' : `${skillLabel(skill)}에서 `}틀린 단어 {groups.length}개
                 </span>
                 <button
                   onClick={() => change({ sort: SORTS[(SORTS.findIndex((s) => s.key === view.sort) + 1) % SORTS.length].key })}
-                  className="flex h-8 items-center gap-1 rounded-full px-2 text-[13px] font-semibold text-muted-foreground active:bg-muted"
+                  className="flex h-8 items-center gap-1 rounded-full px-2 text-meta font-semibold text-muted-foreground active:bg-muted"
                   aria-label="정렬 바꾸기"
                 >
                   <ArrowDownUp className="size-3.5" />
@@ -207,13 +207,13 @@ export function MistakesScreen({ onExit, days: fixedDays }: { onExit: () => void
                 </button>
               </div>
               {kind && (
-                <button onClick={() => setKind(null)} className="flex h-8 items-center gap-1 self-start rounded-full border border-primary bg-secondary px-3 text-[13px] font-semibold">
+                <button onClick={() => setKind(null)} className="flex h-8 items-center gap-1 self-start rounded-full border border-primary bg-secondary px-3 text-meta font-semibold">
                   ✍️ {SPELL_KIND[kind].label} <X className="size-3.5" />
                 </button>
               )}
               {groups.length === 0 && (
                 <div className="flex flex-col items-center gap-3 py-8 text-center">
-                  <p className="text-[15px] font-semibold">이 조건에 맞는 단어가 없어요</p>
+                  <p className="text-body font-semibold">이 조건에 맞는 단어가 없어요</p>
                   {filtered && (
                     <Button
                       variant="outline"
@@ -239,38 +239,38 @@ export function MistakesScreen({ onExit, days: fixedDays }: { onExit: () => void
                     <button onClick={() => setOpen(open === key ? null : key)} className="flex w-full items-center gap-3 px-4 py-3 text-left">
                       <span className="flex min-w-0 flex-1 flex-col gap-0.5">
                         <span className="flex items-center gap-2">
-                          <span lang="en" className={cn('truncate font-word text-[17px] font-bold', g.fixed && 'text-muted-foreground')}>{g.word.lemma}</span>
+                          <span lang="en" className={cn('truncate font-word text-lead font-bold', g.fixed && 'text-muted-foreground')}>{g.word.lemma}</span>
                           <PosTag pos={g.word.pos} />
                         </span>
-                        <span className="truncate text-[13px] text-muted-foreground">{g.word.ko}</span>
+                        <span className="truncate text-meta text-muted-foreground">{g.word.ko}</span>
                         {typedRow && (
-                          <span lang="en" className="font-word text-[14px]">
+                          <span lang="en" className="font-word text-note">
                             내 답 <Diff typed={typedRow.typed[0]} answer={g.word.lemma} />
                             {typedRow.typed.length > 1 && <span className="text-muted-foreground"> 외 {typedRow.typed.length - 1}</span>}
                           </span>
                         )}
-                        {confused.length > 0 && <span className="text-[13px] text-muted-foreground">헷갈린 짝: {confused.join(', ')}</span>}
+                        {confused.length > 0 && <span className="text-meta text-muted-foreground">헷갈린 짝: {confused.join(', ')}</span>}
                         {mixed.length > 0 && (
-                          <span className="text-[13px]">
+                          <span className="text-meta">
                             헷갈린 뜻: {mixed.map((m) => `「${m.ko.split(/[;,]/)[0]}」${m.lemma ? `(${m.lemma})` : ''}`).join(', ')}
                           </span>
                         )}
                         {/* 접힌 줄엔 팁 한 줄 (헷갈린 뜻은 바로 위 줄에 있으니 그 대비는 빼고) */}
-                        {open !== key && tip && <span className="line-clamp-2 text-[12px] leading-5 text-primary">💡 {tip.text}</span>}
+                        {open !== key && tip && <span className="line-clamp-2 text-cap leading-5 text-primary">💡 {tip.text}</span>}
                       </span>
                       <span className="flex shrink-0 flex-col items-end gap-0.5">
-                        <span className={cn('rounded-full px-2 py-0.5 text-[12px] font-semibold tabular-nums', g.fixed ? 'bg-muted text-muted-foreground' : 'bg-danger-soft text-danger')}>{g.n}번</span>
+                        <span className={cn('rounded-full px-2 py-0.5 text-cap font-semibold tabular-nums', g.fixed ? 'bg-muted text-muted-foreground' : 'bg-danger-soft text-danger')}>{g.n}번</span>
                         {g.fixed ? (
-                          <span className="text-[11px] font-semibold text-success">✓ 고쳤어요</span>
+                          <span className="text-cap font-semibold text-success">✓ 고쳤어요</span>
                         ) : (
-                          g.days > 1 && <span className="text-[11px] text-warning tabular-nums">{g.days}일 틀림</span>
+                          g.days > 1 && <span className="text-cap text-warning tabular-nums">{g.days}일 틀림</span>
                         )}
-                        <span className="text-[11px] text-muted-foreground tabular-nums">{g.rows.length > 1 ? g.rows.map((r) => `${skillLabel(r.skill)} ${r.n}`).join(', ') : skillLabel(g.rows[0].skill)}</span>
+                        <span className="text-cap text-muted-foreground tabular-nums">{g.rows.length > 1 ? g.rows.map((r) => `${skillLabel(r.skill)} ${r.n}`).join(', ') : skillLabel(g.rows[0].skill)}</span>
                       </span>
                     </button>
                     {open === key && (
                       <div className="flex flex-col gap-3 border-t px-4 py-3">
-                        <span className={cn('text-[13px]', g.fixed ? 'text-success' : 'text-muted-foreground')}>
+                        <span className={cn('text-meta', g.fixed ? 'text-success' : 'text-muted-foreground')}>
                           {g.fixed
                             ? `✓ ${md(Math.max(...g.rows.map((r) => r.fixedAt ?? 0)))}에 다시 맞혔어요`
                             : `${g.days > 1 ? `${g.days}일에 걸쳐 ${g.n}번 틀렸어요` : `${g.n}번 틀렸어요`}, 마지막 ${md(g.last)}`}
@@ -278,9 +278,9 @@ export function MistakesScreen({ onExit, days: fixedDays }: { onExit: () => void
                         {/* 펼치면 아래 단어 상세에 비슷한 말 · 반대말이 있으니 팁에서는 뺀다 */}
                         {tipsOfG(g).some((t) => t.kind !== 'syn') && (
                           <div className="flex flex-col gap-1.5 rounded-lg bg-secondary/50 px-3 py-2.5">
-                            <span className="text-[13px] font-semibold">💡 외우는 팁</span>
+                            <span className="text-meta font-semibold">💡 외우는 팁</span>
                             {tipsOfG(g).filter((t) => t.kind !== 'syn').map((t, k) => (
-                              <span key={k} className="text-[13px] leading-5">
+                              <span key={k} className="text-meta leading-5">
                                 {t.text}
                               </span>
                             ))}
@@ -307,7 +307,7 @@ export function MistakesScreen({ onExit, days: fixedDays }: { onExit: () => void
                   >
                     <MessageCircleQuestion className="size-4" /> Claude 에게 외우는 법 묻기 ({Math.min(10, groups.length)}개)
                   </Button>
-                  {asked && <span className="text-[12px] text-muted-foreground">{asked}</span>}
+                  {asked && <span className="text-cap text-muted-foreground">{asked}</span>}
                 </div>
               )}
             </div>
@@ -319,7 +319,7 @@ export function MistakesScreen({ onExit, days: fixedDays }: { onExit: () => void
           <Button size="lg" className="w-full" onClick={() => setPractice(pickPractice(groups))}>
             {filtered ? '이 단어만' : '틀린 것만'} 다시 풀기 ({Math.min(10, groups.length)}개)
           </Button>
-          <span className="text-center text-[12px] text-muted-foreground">채점 없는 연습이에요. 복습 날짜는 그대로예요.</span>
+          <span className="text-center text-cap text-muted-foreground">채점 없는 연습이에요. 복습 날짜는 그대로예요.</span>
         </div>
       )}
     </div>
@@ -331,7 +331,7 @@ function Chip({ on, onClick, children }: { on: boolean; onClick: () => void; chi
     <button
       onClick={onClick}
       aria-pressed={on}
-      className={cn('h-9 shrink-0 rounded-full border px-3 text-[13px] whitespace-nowrap', on ? 'border-primary bg-secondary font-semibold text-secondary-foreground' : 'bg-card text-muted-foreground')}
+      className={cn('h-9 shrink-0 rounded-full border px-3 text-meta whitespace-nowrap', on ? 'border-primary bg-secondary font-semibold text-secondary-foreground' : 'bg-card text-muted-foreground')}
     >
       {children}
     </button>
@@ -398,7 +398,7 @@ function MemoBox({ word, onSaved }: { word: Word; onSaved: () => void }) {
   const [saved, setSaved] = useState(false)
   return (
     <div className="flex flex-col gap-2">
-      <span className="text-[13px] font-semibold">외우는 방법 메모</span>
+      <span className="text-meta font-semibold">외우는 방법 메모</span>
       <textarea
         value={text}
         onChange={(e) => {
@@ -407,7 +407,7 @@ function MemoBox({ word, onSaved }: { word: Word; onSaved: () => void }) {
         }}
         rows={2}
         placeholder="예: sep-a-rate — 가운데는 a 「쥐(rat)가 있다」"
-        className="w-full resize-none rounded-md border bg-background px-3 py-2 text-[14px] leading-5"
+        className="w-full resize-none rounded-md border bg-background px-3 py-2 text-note leading-5"
       />
       <Button
         size="sm"
@@ -503,7 +503,7 @@ function Practice({ rows, onExit, tipsOf }: { rows: MistakeRow[]; onExit: () => 
         />
       )}
       <div key={i} className="card-in flex flex-1 flex-col gap-4 px-4 pt-4">
-        <span className="text-[13px] text-muted-foreground">
+        <span className="text-meta text-muted-foreground">
           {r.skill === 'spelling' ? '✍️ 철자' : r.skill === 'listening' ? '🎧 듣고 쓰기' : '🤔 뜻 떠올리기'}, 전에 {r.n}번 틀림
         </span>
         {r.skill === 'meaning' ? (
@@ -513,18 +513,18 @@ function Practice({ rows, onExit, tipsOf }: { rows: MistakeRow[]; onExit: () => 
               <PosTag pos={r.word.pos} />
             </div>
             {shown ? <p className="text-xl font-semibold">{r.word.ko}</p> : <p className="text-muted-foreground">뜻을 떠올린 뒤 눌러 봐요</p>}
-            {shown && tipsOf(r)[0] && <p className="rounded-md bg-secondary/50 px-3 py-2 text-[13px] leading-5">💡 {tipsOf(r)[0].text}</p>}
+            {shown && tipsOf(r)[0] && <p className="rounded-md bg-secondary/50 px-3 py-2 text-meta leading-5">💡 {tipsOf(r)[0].text}</p>}
           </>
         ) : (
           <>
-            <p className="text-[17px] font-semibold">{r.word.ko}</p>
+            <p className="text-lead font-semibold">{r.word.ko}</p>
             {r.skill === 'listening' && (
               <Button variant="outline" size="lg" className="self-start" onClick={() => void speaker.speak(answer)}>
                 <Volume2 /> 듣기
               </Button>
             )}
             {cz && r.skill === 'spelling' && (
-              <p lang="en" className="font-word text-[17px] leading-7">
+              <p lang="en" className="font-word text-lead leading-7">
                 {cz.before}
                 <span className="rounded bg-secondary px-1 font-bold">{answer[0]}{'_'.repeat(Math.max(1, answer.length - 1))}</span>
                 {cz.after}
@@ -543,7 +543,7 @@ function Practice({ rows, onExit, tipsOf }: { rows: MistakeRow[]; onExit: () => 
               className="h-12 font-word text-lg"
             />
             {shown && (
-              <p className={cn('rounded-md px-3 py-2 text-[15px]', ok ? 'bg-success/10 text-success' : 'bg-muted')}>
+              <p className={cn('rounded-md px-3 py-2 text-body', ok ? 'bg-success/10 text-success' : 'bg-muted')}>
                 {ok ? (
                   '✓ 맞아요!'
                 ) : (
@@ -562,7 +562,7 @@ function Practice({ rows, onExit, tipsOf }: { rows: MistakeRow[]; onExit: () => 
                 )}
               </p>
             )}
-            {shown && tipsOf(r)[0] && <p className="rounded-md bg-secondary/50 px-3 py-2 text-[13px] leading-5">💡 {tipsOf(r)[0].text}</p>}
+            {shown && tipsOf(r)[0] && <p className="rounded-md bg-secondary/50 px-3 py-2 text-meta leading-5">💡 {tipsOf(r)[0].text}</p>}
           </>
         )}
       </div>
