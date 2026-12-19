@@ -1,5 +1,474 @@
 [
  {
+  "date": "2026-12-19",
+  "head": "e1c110631",
+  "items": [
+   {
+    "k": "커밋",
+    "t": "지난 판(2026-12-11) 뒤로 앱 커밋 138개"
+   },
+   {
+    "k": "새 파일",
+    "t": "android/app/src/main/java/io/github/khuvdmingu/duo/DuoWidgetRadio.java — 라디오 위젯 (12/13): 이어 들을 AI 팟캐스트 회차의 썸네일 · 제목 · 들은 정도 + 조작 단추. 12/13 2차 (사용자): 단추 ⏯ 재생/일시정지 · ⏪ 15초 뒤로 · ⏩ 30초 앞으로 · ⏹ 정지(자리 저장하고 멈춤) · ⏭ 다음 회차. - 단추는 오른손 엄지 쪽(오른쪽)에 모으고 ⏯ 가 맨 오른쪽. 폭이 좁으면 정지 → 다음 → 15·30 순으로 숨기고 ⏯ 는 늘 남긴다. …",
+    "p": "android/app/src/main/java/io/github/khuvdmingu/duo/DuoWidgetRadio.java"
+   },
+   {
+    "k": "새 파일",
+    "t": "android/app/src/main/java/io/github/khuvdmingu/duo/RadioPlayerPlugin.java — 라디오 재생 서비스(RadioService)를 웹에서 부리는 다리 (12/13). 웹 쪽은 src/features/radio/radioPlayer.ts. load 로 회차를 넘기면 서비스가 화면이 꺼져도 튼다. 상태가 바뀔 때와 트는 동안 1초마다 …",
+    "p": "android/app/src/main/java/io/github/khuvdmingu/duo/RadioPlayerPlugin.java"
+   },
+   {
+    "k": "새 파일",
+    "t": "android/app/src/main/java/io/github/khuvdmingu/duo/RadioService.java — 라디오 재생 서비스 (12/13): AI 팟캐스트 회차 한 편(긴 음성 파일 하나)을 화면을 꺼도, 앱을 내려도 튼다. - 앱(src/features/radio/radioPlayer.ts)이 RadioPlayerPlugin.load 로 회차(받아 둔 파일 경로 또는 인터넷 주소)·자리·빠르기를 넘긴다. …",
+    "p": "android/app/src/main/java/io/github/khuvdmingu/duo/RadioService.java"
+   },
+   {
+    "k": "새 파일",
+    "t": "scripts/char-sheet.mjs — 캐릭터 시안 판 (12/12): 앱 그림 코드(src/components/clawd*.ts · plant*.ts)를 그대로 돌려 장면을 뽑는다. node scripts/char-sheet.mjs <나올 폴더> [판 이름…] (node 22.6 이상 — .ts 를 바로 읽는다) → <판>.rgba (장면을 이어 붙인 RGBA) + <판>.json (크기·글자 자리). …",
+    "p": "scripts/char-sheet.mjs"
+   },
+   {
+    "k": "새 파일",
+    "t": "scripts/char-sheet.py — 캐릭터 시안 판 (12/12): scripts/char-sheet.mjs 가 뽑은 <판>.rgba + <판>.json 을 PNG(멈춘 장면) · WebP(움직임)로. python scripts/char-sheet.py <폴더> [판 이름…] 첫 장은 멈춘 장면(몸짓마다 잘 보이는 순간), 나머지는 12fps 움직임. 글자는 여기서 얹는다 (맑은 고딕).",
+    "p": "scripts/char-sheet.py"
+   },
+   {
+    "k": "새 파일",
+    "t": "scripts/freq-wordfreq.py — 단어 원본의 표제어마다 영어 빈도(Zipf 0~8)를 뽑아 `lemma|zipf` 줄로 낸다 (12/12). <wordfreq 가 깔린 파이썬> scripts/freq-wordfreq.py data/lexicon/words.jsonl out.txt node scripts/lexicon.mjs import-freq out.txt --source wordfreq-3.1.1 node scripts …",
+    "p": "scripts/freq-wordfreq.py"
+   },
+   {
+    "k": "새 파일",
+    "t": "scripts/images/codex-sheets-ref.sh — 코덱스 한 번 실행에 2x2 판 여러 장 (고정 비용 약 15,000토큰을 나눠 내기 위해 6장씩) codex-sheets.sh <장 수> <결과 접두사> <프롬프트.txt> → 접두사-1.png, 접두사-2.png … (그린 순서) …",
+    "p": "scripts/images/codex-sheets-ref.sh"
+   },
+   {
+    "k": "새 파일",
+    "t": "scripts/radio-import.mjs — 라디오 회차 가져오기 (12/13): PC 에서 만든 회차 정보·썸네일·스크립트를 앱(public/radio/)에 넣고, 음성은 opus 48kbps 로 줄여 올릴 폴더(radio-pack/)에 모은다. 음성은 저장소·APK 에 넣지 않는다. …",
+    "p": "scripts/radio-import.mjs"
+   },
+   {
+    "k": "새 파일",
+    "t": "scripts/sim-screen.mjs — 빠른 거르기 · 어휘량 재기 모의 실험 (12/12, docs/handoff/screening-freq.md). node scripts/sim-screen.mjs [--theta 0.3] [--coef 0.6] [--runs 20000] 가정: 단어마다 …",
+    "p": "scripts/sim-screen.mjs"
+   },
+   {
+    "k": "새 파일",
+    "t": "src/components/ErrorBoundary.tsx — 화면을 그리다 오류가 나면 앱 전체가 검은 화면으로 꺼지던 것을 받아 준다 (12/14). 공부 기록은 폰에 그대로 있으니, 다시 여는 단추와 오류 글(신고용)만 보여 준다.",
+    "p": "src/components/ErrorBoundary.tsx"
+   },
+   {
+    "k": "새 파일",
+    "t": "src/components/NavBar.tsx — 떠 있는 아래 메뉴 (12/19, 접근성 검토 S1 「홈이 모든 것의 입구」). 12/19 밤 사용자: 「가운데 올라간 단추는 옛날 앱 같다, 떠 있되 요즘 스타일로, 아이콘은 3D 이모지, iOS HIG 나 Material 가이드대로(리플 같은 것)」 - 탭 넷(오늘 · 연습 · 듣기 · 기록)은 떠 있는 알약 막대 하나에, 학습 시작은 그 옆 같은 높이의 둥근 단추로. …",
+    "p": "src/components/NavBar.tsx"
+   },
+   {
+    "k": "새 파일",
+    "t": "src/components/SceneArt.tsx — 빈 화면·끝 화면 그림 (12/12): 클로드와 화분이가 나오는 한 장 그림. public/img/ui/<name>.webp (640×480, 단어 그림과 같은 밤 팔레트) …",
+    "p": "src/components/SceneArt.tsx"
+   },
+   {
+    "k": "새 파일",
+    "t": "src/components/clawdLooks.ts — Clawd 모습 더하기 (12/12): 색과 무늬(skin) · 새 눈 · 새 옷 · 입체 옆면 색. clawd.ts 가 이어 붙여 쓴다 (여기선 clawd.ts 의 타입만 빌린다 — 서로 물고 물리지 않게 값은 안 가져온다).",
+    "p": "src/components/clawdLooks.ts"
+   },
+   {
+    "k": "새 파일",
+    "t": "src/components/clawdMoves.ts — Clawd 새 몸짓 46가지와 소품 (12/12). clawd.ts 가 이어 붙여 쓴다. 박자 · 눌림 · 작은 효과는 motionKit.ts 의 것을 쓴다 (원칙도 거기). 친구(버섯이 …)도 같은 몸짓을 하도록 소품은 자리표(Anchors)로 옮긴다: 손에 든 것 H · 머리 위 U · 앞에 놓인 것 G. …",
+    "p": "src/components/clawdMoves.ts"
+   },
+   {
+    "k": "새 파일",
+    "t": "src/components/motionKit.ts — 픽셀 모션 도구 모음 (12/12): 캐릭터가 달라도 같이 쓰는 박자 · 눌림 · 작은 효과 그림. Clawd(clawdMoves.ts) · 화분이(plantMore.ts)가 여기서 꺼내 쓴다. 새 캐릭터를 만들 때도 여기서 시작한다 (방법은 docs/char-motion-kit.md). 생각의 틀 — 몸짓 하나는 세 겹이다: 1) …",
+    "p": "src/components/motionKit.ts"
+   },
+   {
+    "k": "새 파일",
+    "t": "src/components/plantMore.ts — 화분이 더하기 (12/12): 나무 종류 · 화분 모양 · 장식 · 새 표정 · 새 몸짓 · 입체 옆면. plant.ts 가 이어 붙여 쓴다 (여기선 plant.ts 의 타입만 빌린다). 칸은 plant.ts 와 같은 24×30: 흙 23줄 · 화분 테 24줄 · 화분 몸 25~28줄 (얼굴 눈은 8·15칸 25~26줄) · 줄기 밑동 11~12칸",
+    "p": "src/components/plantMore.ts"
+   },
+   {
+    "k": "새 파일",
+    "t": "src/data/readingArt.ts — 지문 머리 그림 (12/12): public/img/reading/<지문 id>.webp (640×480, 단어 그림과 같은 밤 팔레트) 원본·장면은 work/duo-assets/reading-2026-12-12 (scenes.tsv). 새 지문에 그림을 그리면 여기 id 를 더한다.",
+    "p": "src/data/readingArt.ts"
+   },
+   {
+    "k": "새 파일",
+    "t": "src/features/compose/DictPlay.tsx — 듣고 쓰기 (12/12, docs/handoff/sentence-plus.md 3장): 예문을 듣고 문장 전체를 받아쓴다. - 글은 안 보여 준다. 들어오면 한 번 읽어 주고, 「다시 듣기」 · 「천천히」는 몇 번이든 (들은 횟수는 기록에 남긴다) - 채점은 직접 쓰기(L5)의 gradeWrite 그대로: 대소문자 · 문장부호는 안 보고, 줄임말은 풀어서 견준다 …",
+    "p": "src/features/compose/DictPlay.tsx"
+   },
+   {
+    "k": "새 파일",
+    "t": "src/features/compose/FixPlay.tsx — 틀린 곳 고치기 (12/12, docs/handoff/sentence-plus.md 4장): 한 군데만 틀린 문장을 보여 주고 찾아서 고치게 한다. 두 걸음 — ① 틀린 낱말 누르기 (낱말이 빠진 문장이면 그 뒤 낱말) → 「여기를 고칠게요」 ② 바른 말 고르기 · 바른 꼴 쓰기 → 「확인」 - ① 에서 못 짚어도 자리를 알려 주고 ② 로 간다 (못 짚고 고치면 「거의 맞았어요」) …",
+    "p": "src/features/compose/FixPlay.tsx"
+   },
+   {
+    "k": "새 파일",
+    "t": "src/features/compose/practice.ts — 연습 꼴 둘 (12/12, docs/handoff/sentence-plus.md). 순수 함수 — DB 는 round.ts 가 읽고 쓴다. - 듣고 쓰기(dict): 예문을 듣고 문장 전체를 받아쓴다. 채점은 직접 쓰기(L5)의 gradeWrite 그대로. 약하게 읽는 말(관사 · 전치사 · -s · -ed)이 든 문장을 먼저 고르고, 잘 맞히면 문장이 길어진다. …",
+    "p": "src/features/compose/practice.ts"
+   },
+   {
+    "k": "새 파일",
+    "t": "src/features/hub/Hub.tsx — 탭 첫 화면 틀 (12/19): 큰 제목(h1) + 설정 단추, 묶음 제목(h2), 한 줄 입구(48px 넘게). 「연습」·「듣기」·「기록」이 같이 쓴다. 아래는 떠 있는 메뉴 자리만큼 비운다.",
+    "p": "src/features/hub/Hub.tsx"
+   },
+   {
+    "k": "새 파일",
+    "t": "src/features/hub/Tabs.tsx — 「연습」·「듣기」·「기록」 탭 (12/19). 예전엔 홈 아래로 길게 이어지던 입구들을 갈래별로 모았다. 탭 첫 화면에서 뒤로 키 = 오늘 탭으로.",
+    "p": "src/features/hub/Tabs.tsx"
+   },
+   {
+    "k": "새 파일",
+    "t": "src/features/hub/hubData.ts — 「연습」·「기록」 탭이 보여 줄 한 줄 숫자들 (12/19). 예전엔 홈이 다 계산해 홈 아래 카드로 보였다. 계산 방법은 홈(Home.tsx)과 같다.",
+    "p": "src/features/hub/hubData.ts"
+   },
+   {
+    "k": "새 파일",
+    "t": "src/features/radio/RadioHomeCard.tsx — 홈의 라디오 자리 (12/13). - top: 이어 들을 회차가 있으면 맨 위에 「이어서 듣기」 (누르면 그 자리부터 바로 틀기) - entry: 지문 카드 옆에 「라디오」 입구 (다음에 들을 회차 제목으로 끌어들임). 이어 들을 회차가 있어도 보인다",
+    "p": "src/features/radio/RadioHomeCard.tsx"
+   },
+   {
+    "k": "새 파일",
+    "t": "src/features/radio/RadioParts.tsx — 라디오 화면 · 홈이 같이 쓰는 작은 부품",
+    "p": "src/features/radio/RadioParts.tsx"
+   },
+   {
+    "k": "새 파일",
+    "t": "src/features/radio/RadioScreen.tsx — 라디오 (12/13): AI 팟캐스트 회차를 고르고 듣는다. 출퇴근길 오른손 한 손 — 고르기·재생 단추는 모두 아래쪽. 목록: 맨 위 「이어서 듣기」, 회차 카드(썸네일·제목·한 줄 요약·길이·진행 언어·들은 정도), 아래에서 카테고리·진행 언어 고르기. 플레이어: 표지(목표 단어와 뜻) …",
+    "p": "src/features/radio/RadioScreen.tsx"
+   },
+   {
+    "k": "새 파일",
+    "t": "src/features/radio/episodes.ts — 라디오 (12/13): Gemini Notebook(NotebookLM) 오디오 오버뷰로 만든 팟캐스트 회차를 듣는다. - 회차 정보·썸네일·스크립트는 앱에 넣는다 (public/radio/ — episodes.json · thumbs/ · scripts/) - 음성(한 편 약 9MB, opus 48kbps)은 앱에 넣지 않고 회차마다 받아 기기에 둔다 (radioFiles.ts). …",
+    "p": "src/features/radio/episodes.ts"
+   },
+   {
+    "k": "새 파일",
+    "t": "src/features/radio/radioFiles.ts — 회차 음성 받아 두기 (안드로이드 앱만): 앱 데이터 폴더 radio/<파일> 에 둔다 (지하철에서도 끊기지 않게). 받은 목록은 KV 'radioFiles'. 받다 끊긴 파일은 목록에 없으니 쓰지 않는다. 12/15: 재생 서비스(위젯 ▶ · ⏭)가 받은 파일도 크기가 맞으면 알아보고 목록에 넣는다 (localFile). 받은 음성은 최근 KEEP_FILES 편만 남긴다 — 다 …",
+    "p": "src/features/radio/radioFiles.ts"
+   },
+   {
+    "k": "새 파일",
+    "t": "src/features/radio/radioPlayer.ts — 라디오 재생 엔진 (화면과 따로 산다 — 라디오 화면을 나갔다 와도 같은 소리를 이어서 보여 준다). - 안드로이드 새 앱: 재생 서비스(RadioPlayer 플러그인, feat/android-radio 의 RadioService.java)가 튼다. 화면을 꺼도·앱을 나가도 계속, 잠금 화면·알림·이어폰 단추로 멈춤 · 15초 뒤로 · 30초 앞으로. …",
+    "p": "src/features/radio/radioPlayer.ts"
+   },
+   {
+    "k": "새 파일",
+    "t": "src/features/radio/radioStore.ts — 라디오 들은 자리 (기기 DB 의 KV 'radioPos' — 학습 기록 백업에 같이 들어간다). - pos: 이어 들을 자리(초). 「처음부터 다시」를 고르면 0 - heard: 가장 멀리 들은 자리(초) — 카드의 「들은 정도」 - done: 끝까지 들었음 (다시 들으면 처음부터) 재생 중엔 5초마다, 멈추거나 옮기거나 나갈 때는 바로 적는다.",
+    "p": "src/features/radio/radioStore.ts"
+   },
+   {
+    "k": "새 파일",
+    "t": "src/features/sound/ChunkDrill.tsx — 연음 덩어리 (12/13): 문장을 자연 속도로 듣고, 빈칸을 낱말 조각으로 채운다 (받아쓰기형 — 철자는 원래 단어로, 자판 없이 한 손). 맞힌 뒤 「자연 속도」(이어진 소리) · 「또박또박」(단어 끊어 읽기)을 견주어 듣고, 들리는 모양(피키럽)을 본다. 「천천히」는 같은 연음 소리를 0.75배로 (연음은 그대로 남는다).",
+    "p": "src/features/sound/ChunkDrill.tsx"
+   },
+   {
+    "k": "새 파일",
+    "t": "src/features/sound/PairDrill.tsx — 소리 짝 고르기 (12/13): 소리가 바로 나오고, 아래 두 단어 중 들린 쪽을 고른다 (오른손 엄지 자리). 맞으면 짧은 소리 뒤 다음, 틀리면 두 단어를 같은 목소리로 번갈아 다시 들려주고 「다음」. mode practice: 답마다 사다리에 남긴다 / diag: 끝에 한꺼번에 (SoundScreen 이 applyDiagnosis)",
+    "p": "src/features/sound/PairDrill.tsx"
+   },
+   {
+    "k": "새 파일",
+    "t": "src/features/sound/SoundHomeCard.tsx — 설명 아직 없음",
+    "p": "src/features/sound/SoundHomeCard.tsx"
+   },
+   {
+    "k": "새 파일",
+    "t": "src/features/sound/SoundScreen.tsx — 귀 훈련 (12/13): 소리 짝(여러 목소리로 듣고 고르기) + 연음 덩어리. 라디오로 이해하고, 여기서 구별을 익힌다. 첫 화면: 짝마다 단계·정답률·「이 소리가 든 내 단어」(들리는 단어량), 연음 갈래 여섯. 단추는 아래쪽. 설계: docs/handoff/sound-train.md",
+    "p": "src/features/sound/SoundScreen.tsx"
+   },
+   {
+    "k": "새 파일",
+    "t": "src/features/sound/data.ts — 귀 훈련 자료 (12/13): 소리 짝(최소 대립쌍)·연음 덩어리·목소리. 내용은 soundData.json, 음성은 public/sound/<목소리>/<key>.ogg 음성은 PC 에서 work/duo-assets/tts/gen-sound.mjs 로 만든다 (파일 이름 셈 soundKey 를 그쪽과 똑같이).",
+    "p": "src/features/sound/data.ts"
+   },
+   {
+    "k": "새 파일",
+    "t": "src/features/sound/ladder.ts — 귀 훈련 단계 사다리 (12/13): 짝마다 1~3단계, 약한 짝부터. 화면·저장과 떨어진 순수 함수 (ladder.test.ts) - 1단계: 미국 목소리 둘 · 보통 빠르기 → 2단계: 여섯 목소리 → 3단계: 여섯 목소리 · 1.15배 - 올라가기: 이 단계에서 10번 이상, 최근 10번 중 9번 맞음 (3단계면 「익힘」) - 내려가기: 최근 8번 중 4번 미만 - 첫 진단: 짝마다 …",
+    "p": "src/features/sound/ladder.ts"
+   },
+   {
+    "k": "새 파일",
+    "t": "src/features/sound/soundData.json — 설명 아직 없음",
+    "p": "src/features/sound/soundData.json"
+   },
+   {
+    "k": "새 파일",
+    "t": "src/features/sound/store.ts — 귀 훈련 저장·재생 (12/13). 진도는 KV 'soundTrain' 하나 (Dexie 판을 올리지 않는다 — 백업에도 KV 로 같이 들어간다)",
+    "p": "src/features/sound/store.ts"
+   },
+   {
+    "k": "새 파일",
+    "t": "src/fun/HypeChat.tsx — 주접 채팅 화면 (도파민 모드, 12/13). 학습 화면 위에 떠서 누르기를 막지 않는다 (pointer-events: none). 채팅은 글자·그림·입력칸을 가리지 않는 가장 큰 빈 띠(아래쪽 단추 줄 바로 위를 먼저)에 쌓인다. 반응 하나는 마지막 줄이 뜬 뒤 읽을 만큼(줄 수에 따라 5~9초) 남았다가 흐려지며 사라진다. 그 전에 다음 반응이 오면 위로 밀린다. …",
+    "p": "src/fun/HypeChat.tsx"
+   },
+   {
+    "k": "새 파일",
+    "t": "src/fun/MemePop.tsx — 밈 짤 팝업 (도파민 모드, 12/13). 학습 화면에 하나만 둔다. - 화면 가운데 위쪽에 짤 카드가 툭 튀어나왔다 사라진다. 누르면 바로 닫힘 (다음 카드를 막지 않게 짧게) - 기본 짤: 클라드 몸짓 + 연출 + 네모반듯체 자막 + 합성 효과음, 1.9초 - 내 짤: 그림(+붙인 소리) 2.2초 · 영상은 4초까지(끝나면 바로) …",
+    "p": "src/fun/MemePop.tsx"
+   },
+   {
+    "k": "새 파일",
+    "t": "src/fun/MyMemes.tsx — 설정 → 도파민 모드 → 밈 짤 → 「내 짤」 (12/13). 폰에 저장해 둔 그림·GIF·짧은 영상(25MB)·소리(5MB)를 넣고, 언제 나올지(맞힘·틀림·큰 순간·한 판 끝) 고른다. 그림에는 소리를 따로 붙일 수 있다. 파일은 이 폰에만 저장 (내 음악과 같음).",
+    "p": "src/fun/MyMemes.tsx"
+   },
+   {
+    "k": "새 파일",
+    "t": "src/fun/hype.ts — 도파민 모드 「주접 채팅」(12/13): 학습 중 일어난 일을 받아, 가짜 시청자 채팅·하트·도장 글씨·이모지 비·후원 알림을 짠다. 화면은 HypeChat.tsx 가 그린다 (켜져 있을 때만 구독하니, 꺼져 있으면 hype() 는 아무 일도 안 한다). 질리지 않게: 작은 반응은 거의 매번, 큰 폭발은 연속 정답 마디·확신 적중·복수·황금 카드, 그리고 가끔 아무 때나(예측 못 하게). …",
+    "p": "src/fun/hype.ts"
+   },
+   {
+    "k": "새 파일",
+    "t": "src/fun/hypeLines.ts — 주접 채팅 대사 (도파민 모드, 12/13). 「공부 방송」 채팅창: 내가 방송하고, 가짜 시청자가 주접을 떤다. {w} = 지금 단어(영어), {n} = 연속 정답 수. {w} 뒤에는 조사를 붙이지 않는다 (받침을 모르니까). 틀렸을 때 놀림(tease)은 꼭 편들기(defend) 답글과 짝으로 나간다. 여러 번 잇달아 틀리면 놀림은 쉬고 응원(support)만. …",
+    "p": "src/fun/hypeLines.ts"
+   },
+   {
+    "k": "새 파일",
+    "t": "src/fun/meme.ts — 도파민 모드 「밈 짤」(12/13): 맞힘·틀림·큰 순간·한 판 끝에 밈 짤이 효과음과 함께 툭 나온다. 주접 채팅과 같은 순간을 듣는다(onHypeEvent). 짤은 두 가지: - 기본 짤: 직접 만든 것 — 클라드 몸짓 + 밈 편집 연출(충격 줌인·선글라스·박수·비·로켓·디스코) + 합성 효과음(sfx.meme). …",
+    "p": "src/fun/meme.ts"
+   },
+   {
+    "k": "새 파일",
+    "t": "src/lib/announce.ts — 화면 읽기(TalkBack) 알림 (12/19 접근성 A1). 정답·오답·한 판 끝처럼 소리·진동·반짝임으로만 알리던 것을 화면 읽기에도 읽힌다. 화면엔 안 보이는 알림 칸 하나를 body 에 두고 글을 바꿔 넣는다 (같은 글이 이어져도 다시 읽게 한 번 비운다).",
+    "p": "src/lib/announce.ts"
+   },
+   {
+    "k": "새 파일",
+    "t": "src/lib/backKey.ts — 휴대폰 뒤로 키 (12/14 U1). 화면의 「뒤로」와 같은 일을 하게 한 곳에서 받는다. 예전: 화면마다 history 에 한 칸씩 쌓고 popstate 를 따로 들었다. 지킴이가 없는 화면(설정 · 단어장 · 통계 · 지문 · 도감 …)에서는 뒤로 키가 아무 일도 안 하거나 앱이 내려갔고, 쌓인 칸은 빠지지 않아 홈에서 뒤로 키가 여러 번 헛돌았다. …",
+    "p": "src/lib/backKey.ts"
+   },
+   {
+    "k": "새 파일",
+    "t": "src/lib/imageStyle.ts — 그림 스타일 (12/13): 기본(클로드·화분이와 밤 팔레트 그림) · 밈(새 밈 캐릭터의 반응 얼굴 그림) · 둘 다 랜덤. 설정은 비동기로 읽혀서, 여러 화면이 같이 보는 작은 저장소에 담아 둔다. 설정 화면에서 바꾸면 setImageStyle 로 바로 알린다. 밈 그림이 없는 단어·화면은 늘 기본 그림을 쓴다 (밈 그림은 감정 형용사와 앱 반응 얼굴만 있음).",
+    "p": "src/lib/imageStyle.ts"
+   },
+   {
+    "k": "새 파일",
+    "t": "src/lib/navPrefs.ts — 아래 메뉴 이름표 (12/19 사용자: 「네비바 하단에 네임태그 껐다 켜는 기능」, 그날 밤 「기본은 이름 없는 걸로」 → 기본 끔). 켜면 그림 아래 「오늘·연습·학습·듣기·기록」 글자, 끄면 그림만(메뉴가 조금 낮아짐). 꺼도 화면 읽기는 이름을 그대로 읽는다. getSettings·설정 저장이 지금 값을 담는다.",
+    "p": "src/lib/navPrefs.ts"
+   },
+   {
+    "k": "새 파일",
+    "t": "src/lib/press.ts — 단추가 아닌 칸을 누르게 할 때 (12/19 접근성 A4): 화면 읽기·자판에서도 단추처럼. 새로 만들 땐 <button> 을 쓰고, 문단처럼 글 모양을 지켜야 하는 곳에만 쓴다.",
+    "p": "src/lib/press.ts"
+   },
+   {
+    "k": "새 파일",
+    "t": "src/lib/ripple.ts — 누름 리플 (12/19 사용자: 「iOS HIG 나 Material 가이드대로, 리플 효과 같은 것」). Material 3 상태 층처럼: 누른 자리에서 원이 퍼지고(0.3~0.55초), 손을 떼면 옅어진다. 색은 단추 글자색, 짙기 0.14. 단추마다 고치지 않고 문서에 한 번 건다 (main.tsx 의 installRipple). …",
+    "p": "src/lib/ripple.ts"
+   },
+   {
+    "k": "새 파일",
+    "t": "src/lib/scrollMemory.ts — 화면 스크롤 자리 (12/19 접근성 S4). 화면을 오갈 때 스크롤을 다루는 곳이 없어, 새 화면이 중간부터 보이거나 홈이 엉뚱한 자리에 떴다. - 탭 첫 화면(오늘·연습·듣기·기록)은 떠날 때 자리를 적어 두고, 다시 오면 내용이 그려진 뒤 그 자리로 - 다른 화면은 늘 맨 위부터 (App 이 화면을 바꿀 때 scrollTop())",
+    "p": "src/lib/scrollMemory.ts"
+   },
+   {
+    "k": "새 파일",
+    "t": "src/lib/textScale.ts — 앱 글자 크기 (12/19 접근성). 글자 크기를 모두 rem 단계(index.css --text-*)로 바꿔 두었으니, html 글자 크기만 바꾸면 앱 전체 글이 같이 커진다(여백·단추도 rem 이라 같이 커짐). 폰 설정의 글자 크기와는 따로다: 폰은 그대로 두고 이 앱만 크게 볼 때.",
+    "p": "src/lib/textScale.ts"
+   },
+   {
+    "k": "새 파일",
+    "t": "src/srs/spellTime.ts — 빈칸 쓰기 시간 (12/19 접근성 T2). DET 「Fill in the Blanks」처럼 기본 20초. 손이 느리거나 천천히 하고 싶으면 설정에서 40초로 늘리거나 끈다. getSettings 가 지금 값을 담는다.",
+    "p": "src/srs/spellTime.ts"
+   },
+   {
+    "k": "바뀜",
+    "t": "src/components/clawd.ts (+398줄) — 홈 캐릭터 기본을 Clawd 로 (아무것도 안 고르면 Clawd 셋, 위젯 기본도 clawd)",
+    "p": "src/components/clawd.ts"
+   },
+   {
+    "k": "바뀜",
+    "t": "src/data/changelog.ts (+394줄) — changelog 2026-12-19h (QA fix/mistakes-ripple-1220 앞으로 감기: 오답노트 멈춤, 메뉴 물결 한 번, 선택 칸 넘침, 글자",
+    "p": "src/data/changelog.ts"
+   },
+   {
+    "k": "바뀜",
+    "t": "src/features/compose/ComposeScreen.tsx (+190줄) — 접근성 3묶음 (글자): 글자 크기 단계 토큰(rem), 가장 작은 글 12px, 설정 「글자, 보기」에 앱 글자 크기",
+    "p": "src/features/compose/ComposeScreen.tsx"
+   },
+   {
+    "k": "바뀜",
+    "t": "src/features/compose/round.ts (+185줄) — QA 12/12 고침: 진동 끄기 9곳 · 문장 만들기 두 번 기록 · 되돌리기에 빠른 거르기·문장 만들기 기록 · 줄 갈림·여백·휜 밑줄 · 설정 글",
+    "p": "src/features/compose/round.ts"
+   },
+   {
+    "k": "바뀜",
+    "t": "src/features/mistakes/MistakesScreen.tsx (+162줄) — 접근성 3묶음 (글자): 글자 크기 단계 토큰(rem), 가장 작은 글 12px, 설정 「글자, 보기」에 앱 글자 크기",
+    "p": "src/features/mistakes/MistakesScreen.tsx"
+   },
+   {
+    "k": "바뀜",
+    "t": "src/features/check/yesno.ts (+160줄) — 속도: 통계 · 도감 · 빠른 거르기 감시 · 실력 모델도 단어 한 벌을 같이 씀 (allWords)",
+    "p": "src/features/check/yesno.ts"
+   },
+   {
+    "k": "바뀜",
+    "t": "src/features/settings/SettingsScreen.tsx (+155줄) — 오답노트 멈춤 고침, 메뉴 리플 두 번, 넘치는 선택 칸, 글자 「작게」, 학습 알고리즘 안내 (12/20 QA)",
+    "p": "src/features/settings/SettingsScreen.tsx"
+   },
+   {
+    "k": "바뀜",
+    "t": "scripts/lexicon.mjs (+154줄) — 그림 스타일 옵션(기본 · 밈 · 둘 다 랜덤) + 밈 그림 자리 + 검수 고침 마지막 묶음 124곳",
+    "p": "scripts/lexicon.mjs"
+   },
+   {
+    "k": "바뀜",
+    "t": "src/lib/sfx.ts (+153줄) — 접근성 1묶음 (화면 읽기): 정답/오답 알림, 영어 단어 lang=\"en\", 화면 바뀔 때 초점, 공용 시트, 공용 스위치",
+    "p": "src/lib/sfx.ts"
+   },
+   {
+    "k": "바뀜",
+    "t": "src/App.tsx (+132줄) — 떠 있는 아래 메뉴(오늘 / 연습 / 학습 / 듣기 / 기록)와 연습·듣기·기록 탭, 화면 스크롤 자리 기억",
+    "p": "src/App.tsx"
+   },
+   {
+    "k": "바뀜",
+    "t": "그 밖에 185개 파일"
+   },
+   {
+    "k": "앱 소식",
+    "t": "12월 19일 · 오답노트 멈춤 고침, 글자 작게"
+   },
+   {
+    "k": "앱 소식",
+    "t": "12월 19일 · 아래 메뉴 새 모습, 누르면 물결"
+   },
+   {
+    "k": "앱 소식",
+    "t": "12월 19일 · 아래 메뉴, 글자 크기, 홈 캐릭터는 클라드"
+   },
+   {
+    "k": "앱 소식",
+    "t": "12월 19일 · 하루 팩 수준 맞히기, 틀 없는 밈 짤"
+   },
+   {
+    "k": "앱 소식",
+    "t": "12월 19일 · 듣기 위젯 다듬기"
+   },
+   {
+    "k": "앱 소식",
+    "t": "12월 19일 · 클라드 디제잉, 디스코 춤"
+   },
+   {
+    "k": "앱 소식",
+    "t": "12월 19일 · 진행 막대, 주접 댓글, 줄바꿈 다듬기"
+   },
+   {
+    "k": "앱 소식",
+    "t": "12월 19일 · 라디오: 새 회차 24편, 모두 43편"
+   },
+   {
+    "k": "앱 소식",
+    "t": "12월 18일 · 그림: 단어 그림 19장 더"
+   },
+   {
+    "k": "앱 소식",
+    "t": "12월 18일 · 그림: 라디오 표지, 귀 훈련, 뜻 그림 359장"
+   },
+   {
+    "k": "앱 소식",
+    "t": "12월 16일 · 귀 훈련: 헷갈리는 소리 짝 고르기"
+   },
+   {
+    "k": "앱 소식",
+    "t": "12월 15일 · 라디오: 위젯 재생, 받은 음성 정리"
+   },
+   {
+    "k": "앱 소식",
+    "t": "12월 14일 · 라디오: 폰에서 이동, 받기 고침"
+   },
+   {
+    "k": "앱 소식",
+    "t": "12월 14일 · 그림 위 점, 친구 가림 고침"
+   },
+   {
+    "k": "앱 소식",
+    "t": "12월 14일 · 라디오 14편 더"
+   },
+   {
+    "k": "앱 소식",
+    "t": "12월 14일 · 라디오 손질"
+   },
+   {
+    "k": "앱 소식",
+    "t": "12월 14일 · 뒤로 키와 속도 손질"
+   },
+   {
+    "k": "앱 소식",
+    "t": "12월 14일 · 더 빠르고 탄탄하게"
+   },
+   {
+    "k": "앱 소식",
+    "t": "12월 13일 · 라디오 위젯 단추"
+   },
+   {
+    "k": "앱 소식",
+    "t": "12월 13일 · 주접 채팅 손질"
+   },
+   {
+    "k": "앱 소식",
+    "t": "12월 13일 · 라디오: 목차, 핵심 요약, 단어 인덱스"
+   },
+   {
+    "k": "앱 소식",
+    "t": "12월 13일 · 라디오 손질"
+   },
+   {
+    "k": "앱 소식",
+    "t": "12월 13일 · 📻 라디오: 이동하며 듣는 AI 팟캐스트"
+   },
+   {
+    "k": "앱 소식",
+    "t": "12월 13일 · 덧붙임 문장도 남자 목소리로"
+   },
+   {
+    "k": "앱 소식",
+    "t": "12월 13일 · 오답노트: 많이 틀린 단어 모아 보기"
+   },
+   {
+    "k": "앱 소식",
+    "t": "12월 13일 · 도파민 모드에 🎬 밈 짤"
+   },
+   {
+    "k": "앱 소식",
+    "t": "12월 13일 · Clawd와 화분이가 훨씬 다채로워졌어요"
+   },
+   {
+    "k": "앱 소식",
+    "t": "12월 13일 · 도파민 모드에 📺 주접 채팅"
+   },
+   {
+    "k": "앱 소식",
+    "t": "12월 13일 · 문장 연습이 셋 늘었어요"
+   },
+   {
+    "k": "앱 소식",
+    "t": "12월 13일 · 다른 뜻에도 그림이 생겼어요"
+   },
+   {
+    "k": "앱 소식",
+    "t": "12월 13일 · 듣기 위젯 단추가 커졌어요"
+   },
+   {
+    "k": "앱 소식",
+    "t": "12월 13일 · 자잘한 것들을 고쳤어요"
+   },
+   {
+    "k": "앱 소식",
+    "t": "12월 12일 · 거르기가 더 똑똑해졌어요"
+   },
+   {
+    "k": "앱 소식",
+    "t": "12월 12일 · 한국어 뜻 목소리를 더 밝게"
+   },
+   {
+    "k": "앱 소식",
+    "t": "12월 12일 · Clawd 새 몸짓 8가지"
+   }
+  ]
+ },
+ {
   "date": "2026-12-11",
   "head": "b9b33e67",
   "items": [

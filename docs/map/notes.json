@@ -165,96 +165,101 @@
   "listen": "듣기 모드 — 손 안 쓰는 출퇴근길용. 단어 → 뜻 → 예문을 읽어 주고 화면을 꺼도 계속",
   "dex": "단어 카드 도감 (도파민 모드) — 바랜 카드 닦기",
   "rank": "내 어휘 위치 — 등급·DET 응시자 상위 %·1,000명 중 등수",
-  "compose": "문장 만들기 — 한글 뜻을 보고 배운 단어로 영어 문장을 조각 놓기·빈칸·직접 쓰기로 만든다. 복습 일정은 안 건드림"
+  "compose": "문장 만들기 — 한글 뜻을 보고 배운 단어로 영어 문장을 조각 놓기·빈칸·직접 쓰기로 만든다. 복습 일정은 안 건드림",
+  "practice": "연습 탭 — 1분 퀴즈·오답노트, 헷갈리는 철자·비슷한 뜻, 문장 만들기·해석·지문, 거르기·어휘량 재기·단어 추가를 모은 곳",
+  "hear": "듣기 탭 — 듣기 모드, 라디오, 귀 훈련 입구",
+  "records": "기록 탭 — 학습 통계·내 어휘 위치, 단어장·고른 단어·단어 카드 도감",
+  "radio": "라디오 — AI 팟캐스트 회차를 골라 듣는다. 화면을 꺼도 들리고, 들은 자리를 기억한다",
+  "sound": "귀 훈련 — r/l 같은 소리 짝을 여러 목소리로 듣고 고르기, 첫 진단, 단계 사다리, 연음 덩어리"
  },
  "files": {
   "src/App.tsx": {
-   "say": "화면 전환 본부. 처음 켤 때 단어 넣기 → 기록 옮기기 → 자동 백업 순서로 준비하고, 지금 화면 하나를 골라 그린다. 위젯 단추로 열면 그 화면으로 바로",
-   "at": "f1a18805"
+   "say": "화면 전환 본부. 처음 켤 때 단어 넣기 → 기록 옮기기 → 자동 백업 순서로 준비하고, 떠 있는 아래 메뉴(오늘·연습·듣기·기록 탭과 학습 단추)로 화면 하나를 골라 그린다. 위젯 단추로 열면 그 화면으로 바로",
+   "at": "2c2bf8914"
   },
   "src/main.tsx": {
    "say": "앱 시작점. 웹에서만 오프라인 캐시(서비스 워커)를 켠다",
-   "at": "3497bc75"
+   "at": "18ae2ec4a"
   },
   "src/features/home/Home.tsx": {
    "say": "홈 화면. 오늘 복습 수·권장 새 단어·시간대 응원·연속 학습·목표 진도·내 위치를 모아 보여 주고 다른 화면으로 보낸다. 복습이 끝나면 「문장 만들기」 한 판을 권한다",
-   "at": "13dc41e1"
+   "at": "e5fe6afc4"
   },
   "src/features/study/Study.tsx": {
    "say": "학습 한 판을 돌리는 곳. session.ts 가 만든 줄을 차례로 내고, 답을 채점·저장한다. {WRONG_RUN}번 연달아 틀리면 쉬운 카드, {COMBO}번 연달아 맞히면 어려운 카드를 끼운다",
-   "at": "42b608fd"
+   "at": "eb2c71343"
   },
   "src/features/study/Cards.tsx": {
    "say": "카드 모양들: 뜻 뒤집기, 빈칸 쓰기, 듣고 쓰기, 맞는 철자 고르기, 힌트. 빈칸 카드는 한글 뜻 대신 그림을 먼저 보여 줄 수 있다",
-   "at": "948b0a7e"
+   "at": "8301dd74d"
   },
   "src/features/study/WordDetail.tsx": {
    "say": "단어 자세히: 품사 태그, 대표 뜻 크게·나머지 ②③ 작게, 예문(누르면 해석), 그림, 외우는 고리·어원",
-   "at": "3d75b732"
+   "at": "8301dd74d"
   },
   "src/features/check/CheckScreen.tsx": {
    "say": "거르기(screening)와 어휘량 재기(placement)를 한 화면이 모드로 나눠 맡는다. 결과는 실력 모델과 고른 단어에 남는다. 윗줄 단추로 카드 발음을 같이 듣는다",
-   "at": "42b608fd"
+   "at": "8301dd74d"
   },
   "src/features/rank/RankScreen.tsx": {
    "say": "결과 화면. 학습·거르기·점검이 끝나면 내 위치가 얼마나 움직였는지(앞지름·밀림·승급)",
-   "at": "40555d6c"
+   "at": "8301dd74d"
   },
   "src/features/settings/SettingsScreen.tsx": {
-   "say": "설정 화면 전부: 목표·하루 새 단어·문제 모양(그림으로 묻기 포함)·소리(음악 크기 고정)·알림·백업·되돌리기·도파민 모드",
-   "at": "d67e49f7"
+   "say": "설정 화면 전부: 목표·하루 새 단어·문제 모양(그림으로 묻기 포함)·글자 크기와 메뉴 이름표·소리(음악 크기 고정)·알림·백업·되돌리기·도파민 모드",
+   "at": "9c6e0f40f"
   },
   "src/features/settings/BackupPanel.tsx": {
    "say": "설정 속 백업 칸. 복원 전에 무엇으로 바뀌는지 보여 주고 확인받는다",
-   "at": "0f6f31bf"
+   "at": "47645ad5b"
   },
   "src/features/settings/ResetPanel.tsx": {
    "say": "설정 속 되돌리기 칸. 날짜를 고르면 그 사이 공부 기록을 없앤다 (srs/reset.ts)",
-   "at": "1ec7503f"
+   "at": "8301dd74d"
   },
   "src/features/stats/ReportCard.tsx": {
    "say": "통계 속 「Claude 에게 학습 데이터 보내기」 칸 (글은 report.ts 가 만든다)",
-   "at": "85a4237c"
+   "at": "8301dd74d"
   },
   "src/features/stats/stats.ts": {
    "say": "통계 계산: 최근 8주 요일별 평균, 한 달 최고 같은 숫자",
-   "at": "245bd293"
+   "at": "245bd2935"
   },
   "src/fun/DexScreen.tsx": {
    "say": "도파민 모드 「단어 카드 도감」 화면. 바랜 카드 닦기",
-   "at": "0cb1fab9"
+   "at": "8301dd74d"
   },
   "src/fun/StreakPlusPanel.tsx": {
    "say": "도파민 모드 「연속 기록 다시 짜기」를 켰을 때 홈 연속 학습 카드 안",
-   "at": "14199881"
+   "at": "8301dd74d"
   },
   "src/components/Confetti.tsx": {
    "say": "끝 화면 꽃가루. 「움직임 줄이기」면 안 뿌린다",
-   "at": "b02d77f1"
+   "at": "b02d77f1e"
   },
   "src/components/StudyBuddy.tsx": {
    "say": "학습 중 떠 있는 친구(키위·클라드). 맞히면 폴짝, 틀리면 깜짝",
-   "at": "ff61d08e"
+   "at": "8301dd74d"
   },
   "src/components/TopBar.tsx": {
-   "say": "화면 위 막대: 제목·뒤로 가기·남은 시간",
-   "at": "956fe449"
+   "say": "화면 위 막대: 제목·뒤로 가기·남은 시간. 휴대폰 뒤로 키도 여기 「뒤로」와 같게 움직인다",
+   "at": "311895d1b"
   },
   "src/lib/audioSettings.ts": {
    "say": "소리·발음·진동·카드 발음 같이 듣기 설정을 한 번에 적용 (앱 시작·설정 저장 때)",
-   "at": "42b608fd"
+   "at": "42b608fdb"
   },
   "src/lib/utils.ts": {
    "say": "클래스 이름 합치기(cn) 같은 작은 도구",
-   "at": "df72505b"
+   "at": "df72505b2"
   },
   "src/data/load.ts": {
    "say": "단어 원본을 폰 DB에 넣는다. 처음 열 때와 단어 파일 판이 바뀔 때. 진도와 직접 고친 뜻은 그대로 두고 내용만 새로",
-   "at": "d67e49f7"
+   "at": "ddfd3ef52"
   },
   "src/data/types.ts": {
    "say": "단어·카드·답 기록·설정의 모양과 기본 설정값(시험·목표 날짜, 하루 새 단어 {DAILY_NEW}개 …). 그림 단서 등급·그림으로 묻기 기록도 여기에",
-   "at": "42b608fd"
+   "at": "9c6e0f40f"
   },
   "src/data/kiwi-acts.json": {
    "say": "홈 키위 동작 목록(키위 게임에서 옮긴 그림 이름·크기)",
@@ -262,19 +267,19 @@
   },
   "src/data/readings-more-b.ts": {
    "say": "재미있는 지문 추가 묶음 B",
-   "at": "947ab6a9"
+   "at": "4126fb0c1"
   },
   "src/data/readings-more-c.ts": {
    "say": "재미있는 지문 추가 묶음 C (흔한 오해 바로잡기)",
-   "at": "b12b2c6e"
+   "at": "4126fb0c1"
   },
   "src/db/db.ts": {
    "say": "폰 안 DB(Dexie, 이름 duo-vocab). 표 다섯 개(words·cards·logs·kv·batches)와 판 올리기 기록",
-   "at": "b606b277"
+   "at": "3cd98fdba"
   },
   "android/app/src/main/java/io/github/khuvdmingu/duo/MainActivity.java": {
-   "say": "안드로이드 앱 본체. 플러그인을 등록하고 위젯에서 넘어온 화면 이름을 받는다",
-   "at": "b6bc8565"
+   "say": "안드로이드 앱 본체. 위젯·음성 묶음·듣기·라디오 플러그인을 등록하고 위젯에서 넘어온 화면 이름을 받는다",
+   "at": "2718d1ceb"
   },
   "data/lexicon/SCHEMA.md": {
    "say": "단어 원본 한 줄의 칸 설명서",
@@ -306,55 +311,63 @@
   },
   "scripts/music-cluster.mjs": {
    "say": "내 음악: 곡을 분위기 묶음으로 나누기",
-   "at": "ab20e257"
+   "at": "ab20e257f"
   },
   "scripts/music-place.mjs": {
    "say": "내 음악: 묶음을 앱 쓰임새(학습·듣기 등)에 놓기",
-   "at": "ab20e257"
+   "at": "ab20e257f"
   },
   "scripts/music-split.mjs": {
    "say": "내 음악: 긴 모음 파일을 곡마다 자르기",
-   "at": "f4b974e7"
+   "at": "f4b974e77"
   },
   "scripts/widget-preview.html": {
    "say": "위젯 그림을 PC에서 미리 보는 판",
-   "at": "0ecf926e"
+   "at": "0ecf926e5"
   },
   "src/srs/session.ts": {
    "say": "하루 학습 줄 만들기. 오늘 복습 고르기(형제 미루기·하루 {MAX_REV}장·밀린 날 순서), 새 단어 고르기(떼어 놓기 규칙), 시간으로 재는 새 단어 수. 그림 문제에서 뜻을 잇달아 열어 본 횟수도 센다",
-   "at": "d67e49f7"
+   "at": "18ae2ec4a"
   },
   "src/srs/scheduler.ts": {
    "say": "FSRS 스케줄러. 카드 종류마다 목표 기억률(뜻 {RET_M}·빈칸·듣기 {RET_S})로 다음 복습 날을 정한다. 가장 길면 {MAX_IV}일",
-   "at": "ae78a967"
+   "at": "ae78a967e"
   },
   "src/srs/grading.ts": {
    "say": "채점. 뜻 카드는 스스로, 빈칸·듣기는 정답 + 걸린 시간. 첫 답은 빨라도 「알았음」까지",
-   "at": "dff2fd8b"
+   "at": "4126fb0c1"
   },
   "src/srs/graduate.ts": {
    "say": "「알아요」로 뺀 단어의 확인 일정과 졸업({GRAD}일 뒤 다시 확인), 시험 전 {PULL}일 안으로 당기기",
-   "at": "ae78a967"
+   "at": "0c8f23ac3"
   },
   "src/srs/model.ts": {
    "say": "실력 모델(라쉬). 단어마다 내가 알 확률, 주제·품사 묶음 보정, 시간대·지치는 지점 같은 학습 패턴",
-   "at": "1dc5fd57"
+   "at": "65e9900ac"
   },
   "src/srs/rank.ts": {
    "say": "추정 어휘량(단어마다 지금 알 확률의 합) → 등급·DET 응시자 상위 %",
-   "at": "1dc5fd57"
+   "at": "3cd98fdba"
   },
   "src/srs/progress.ts": {
    "say": "목표 진도(목표 단어 중 아는 비율)와 단어 상태 이름(원래 앎·익힘·배우는 중)",
-   "at": "1dc5fd57"
+   "at": "4126fb0c1"
   },
   "src/srs/forecast.ts": {
    "say": "목표 예상. 지금 카드 상태·내 속도·하루 공부 시간으로 목표 날짜까지 하루씩 굴려 본다",
-   "at": "ae78a967"
+   "at": "65e9900ac"
   },
   "src/srs/pace.ts": {
-   "say": "공부 속도. 답 하나 초, 새 단어 하나 초, 하루 공부 시간 — 기록이 모자라면 {REVIEW_SEC}초·{NEW_SEC}초·{AVAIL}분",
-   "at": "d10a5ddb"
+   "say": "공부 속도. 답 하나 초, 새 단어 하나 초, 하루 공부 시간 — 기록이 모자라면 {REVIEW_SEC}초·{NEW_SEC}초·{AVAIL}분. 한 시간 넘게 켜 둔 채 쉰 시간은 공부 시간에 넣지 않는다",
+   "at": "0b88a84d1"
+  },
+  "src/features/sound/SoundHomeCard.tsx": {
+   "say": "「듣기」 탭의 귀 훈련 입구 한 줄. 진단 전엔 「첫 진단 3분」, 뒤엔 지금 가장 약한 소리 짝과 익힌 짝 수",
+   "at": "8301dd74d"
+  },
+  "src/features/sound/soundData.json": {
+   "say": "귀 훈련 자료: 목소리 목록과 소리 짝·연음 덩어리 문제와 음성 파일 이름",
+   "at": "22b2e6626"
   }
  },
  "algo": {
