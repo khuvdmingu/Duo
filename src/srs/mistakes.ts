@@ -68,7 +68,8 @@ export async function buildMistakes(all: LogRow[], mixes: MeaningMix[], getWords
     }
   }
   // 헷갈린 뜻: 뜻 칸에 더한다 (4지선다 확인은 기록(logs)에 안 남아서 여기가 유일한 흔적이다)
-  for (const m of [...mixes].sort((a, b) => b.at - a.at)) {
+  // 12/20: 뜻 글이 없는 기록은 건너뛴다 — 「사실 잘 모르겠어요」가 빈 뜻으로 남겨 둔 옛 기록이 폰에 있다 (오답노트가 split 에서 멈추던 것)
+  for (const m of mixes.filter((m) => typeof m.ko === 'string' && m.ko.trim()).sort((a, b) => b.at - a.at)) {
     const x = acc(m.wordId, 'meaning', m.at)
     x.n++
     x.last = Math.max(x.last, m.at)

@@ -47,6 +47,9 @@ export function NavBar({ tab, onTab, onStart, startLabel }: { tab: Tab; onTab: (
                   onTab(key)
                 }}
                 aria-current={on ? 'page' : undefined}
+                // 12/20 사용자 「리플이 두 번 물결친다」: 다른 탭을 누르면 알약이 가운데서 옆으로 퍼지는데 리플도 같이 퍼져 물결이 두 번 지나갔다.
+                // 고르지 않은 탭은 알약 하나로만 반응(Material 3 내비게이션 막대처럼), 이미 고른 탭을 다시 누를 때만 리플 (lib/ripple.ts)
+                data-no-ripple={on ? undefined : ''}
                 // 메뉴 칸 크기는 px 로: 설정 「글자 크기」를 키워도 네 칸이 폭 안에 들어가게 (글자만 커진다)
                 className={cn('relative flex min-w-0 flex-1 flex-col items-center justify-center gap-[2px] overflow-hidden rounded-full whitespace-nowrap', h)}
               >

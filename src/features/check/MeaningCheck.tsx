@@ -162,8 +162,9 @@ export function MeaningCheck({ words, title, onDone, onExit, canSavePartial = fa
     if (ok) sfx.correct()
     else {
       sfx.wrong()
-      // 오답노트 「헷갈린 뜻」 (12/10)
-      void recordMeaningMix({ wordId: q.word.id, ko: q.options[k], lemma: q.lemmas?.[k], at: Date.now(), src: 'check' })
+      // 오답노트 「헷갈린 뜻」 (12/10). 「사실 잘 모르겠어요」(k = -1)는 고른 뜻이 없으니 남기지 않는다
+      // (12/20: 예전엔 options[-1] = undefined 를 뜻으로 남겨 오답노트가 「…reading 'split'」으로 멈췄다)
+      if (k >= 0 && q.options[k]) void recordMeaningMix({ wordId: q.word.id, ko: q.options[k], lemma: q.lemmas?.[k], at: Date.now(), src: 'check' })
     }
     const next = [...results, { wordId: q.word.id, level: q.word.level, ok }]
     setResults(next)

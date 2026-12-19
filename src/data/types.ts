@@ -335,7 +335,7 @@ export interface Settings {
   /** 아래 메뉴 이름표 (12/19): 그림 아래 「오늘·연습·학습·듣기·기록」 글자. 없으면 끔 (12/19 밤 사용자: 「기본은 이름 없는 걸로」) */
   navLabels?: boolean
   /** 앱 글자 크기 % (12/19 접근성, lib/textScale.ts). 없으면 100 */
-  textScale?: 100 | 115 | 130 | 150
+  textScale?: 90 | 100 | 115 | 130 | 150
   /** 빈칸 쓰기 시간 (12/19 접근성): normal = 20초(DET) · long = 40초 · off = 제한 없음. 없으면 normal */
   spellTime?: 'normal' | 'long' | 'off'
   /** 실험실 (12/8, src/fun/lab.ts): 재미 UX 실험 기능 켜기·끄기. 없으면 모두 끔 */

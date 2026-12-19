@@ -76,6 +76,22 @@ describe('오답노트: 단어로 묶기 · 고쳤어요 · 필터 (12/13)', () 
     expect(rows.find((r) => r.word.lemma === 'adapt')!.fixedAt).toBe(t0 + D)
   })
 
+  it('뜻 글이 없는 「헷갈린 뜻」 기록(사실 잘 모르겠어요로 남은 옛 기록)은 건너뛴다 (12/20 오답노트 split 멈춤)', async () => {
+    const rows = await buildMistakes(
+      [],
+      [
+        { wordId: 'adapt#n', ko: undefined as unknown as string, at: t0, src: 'check' },
+        { wordId: 'adapt#n', ko: '  ', at: t0 + 1, src: 'check' },
+        { wordId: 'abandon#n', ko: '버리다', lemma: 'abandon', at: t0 + 2, src: 'check' },
+      ],
+      getWords,
+    )
+    expect(rows.find((r) => r.word.lemma === 'adapt')).toBeUndefined()
+    const a = rows.find((r) => r.word.lemma === 'abandon')!
+    expect(a.mixed).toEqual([{ ko: '버리다', lemma: 'abandon' }])
+    expect(() => rows.flatMap((r) => r.mixed.map((m) => m.ko.split(/[;,]/)[0]))).not.toThrow()
+  })
+
   it('단어마다 한 줄로 묶고 2번 이상 · 고친 단어 빼기 · 철자 유형 · 기술로 거른다', async () => {
     const rows = await buildMistakes(
       [

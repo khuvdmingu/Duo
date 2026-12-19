@@ -179,7 +179,7 @@ export function SettingsScreen({ onExit, onGuide, start }: { onExit: () => void;
                 <button
                   key={label || 'auto'}
                   onClick={() => update({ myGrade: label || undefined })}
-                  className={cn('h-11 rounded-md border text-sm font-semibold', (s.myGrade ?? '') === label ? 'border-primary bg-secondary text-secondary-foreground' : 'text-muted-foreground')}
+                  className={cn('min-h-11 rounded-md border px-1 py-1 text-sm leading-tight font-semibold text-balance', (s.myGrade ?? '') === label ? 'border-primary bg-secondary text-secondary-foreground' : 'text-muted-foreground')}
                 >
                   {label || '자동'}
                 </button>
@@ -298,7 +298,7 @@ export function SettingsScreen({ onExit, onGuide, start }: { onExit: () => void;
               <button
                 key={m}
                 onClick={() => update({ inputStyle: m })}
-                className={cn('h-11 rounded-md border text-sm font-semibold', s.inputStyle === m ? 'border-primary bg-secondary text-secondary-foreground' : 'text-muted-foreground')}
+                className={cn('min-h-11 rounded-md border px-1 py-1 text-sm leading-tight font-semibold text-balance', s.inputStyle === m ? 'border-primary bg-secondary text-secondary-foreground' : 'text-muted-foreground')}
               >
                 {{ swipe: '스와이프', buttons: '버튼', both: '버튼 + 스와이프', slider: '슬라이더' }[m]}
               </button>
@@ -365,7 +365,7 @@ export function SettingsScreen({ onExit, onGuide, start }: { onExit: () => void;
                   <button
                     key={v}
                     onClick={() => update({ voiceGender: v })}
-                    className={cn('h-11 rounded-md border text-sm font-semibold', (s.voiceGender ?? 'mix') === v ? 'border-primary bg-secondary text-secondary-foreground' : 'text-muted-foreground')}
+                    className={cn('min-h-11 rounded-md border px-1 py-1 text-sm leading-tight font-semibold text-balance', (s.voiceGender ?? 'mix') === v ? 'border-primary bg-secondary text-secondary-foreground' : 'text-muted-foreground')}
                   >
                     {label}
                   </button>
@@ -429,7 +429,7 @@ export function SettingsScreen({ onExit, onGuide, start }: { onExit: () => void;
                     void patchWidget({ bgmOn: v !== 'off', bgmAt: at })
                   }}
                   className={cn(
-                    'h-11 rounded-md border text-sm font-semibold',
+                    'min-h-11 rounded-md border px-1 py-1 text-sm leading-tight font-semibold text-balance',
                     (s.bgm === 'pick' ? 'pick' : s.bgm === 'off' ? 'off' : 'auto') === v ? 'border-primary bg-secondary text-secondary-foreground' : 'text-muted-foreground',
                   )}
                 >
@@ -517,8 +517,8 @@ export function SettingsScreen({ onExit, onGuide, start }: { onExit: () => void;
         </Group>
         </>)}
         {sec === 'view' && (<>
-        <Field icon={Type} label="글자 크기" hint="이 앱의 글자만 키워요. 단추와 여백도 같이 커져요. 폰 설정의 글자 크기와는 따로예요.">
-          <div className="grid grid-cols-4 gap-2">
+        <Field icon={Type} label="글자 크기" hint="이 앱의 글자만 줄이거나 키워요. 단추와 여백도 같이 바뀌어요. 폰 설정의 글자 크기와는 따로예요.">
+          <div className="grid grid-cols-5 gap-2">
             {TEXT_SCALES.map((v) => (
               <button
                 key={v}
@@ -527,9 +527,9 @@ export function SettingsScreen({ onExit, onGuide, start }: { onExit: () => void;
                   applyTextScale(v)
                   update({ textScale: v })
                 }}
-                className={cn('h-12 rounded-md border font-semibold', (s.textScale ?? 100) === v ? 'border-primary bg-secondary text-secondary-foreground' : 'text-muted-foreground')}
+                className={cn('min-h-12 rounded-md border px-1 py-1 leading-tight font-semibold text-balance', (s.textScale ?? 100) === v ? 'border-primary bg-secondary text-secondary-foreground' : 'text-muted-foreground')}
               >
-                {{ 100: '보통', 115: '크게', 130: '더 크게', 150: '아주 크게' }[v]}
+                {{ 90: '작게', 100: '보통', 115: '크게', 130: '더 크게', 150: '아주 크게' }[v]}
               </button>
             ))}
           </div>
@@ -584,7 +584,7 @@ export function SettingsScreen({ onExit, onGuide, start }: { onExit: () => void;
                 <button
                   key={v}
                   onClick={() => update({ weatherMode: v })}
-                  className={cn('h-11 rounded-md border px-1 text-meta font-semibold', (s.weatherMode ?? 'live') === v ? 'border-primary bg-secondary text-secondary-foreground' : 'text-muted-foreground')}
+                  className={cn('min-h-11 rounded-md border px-1 py-1 text-meta leading-tight font-semibold text-balance', (s.weatherMode ?? 'live') === v ? 'border-primary bg-secondary text-secondary-foreground' : 'text-muted-foreground')}
                 >
                   {label}
                 </button>
@@ -639,7 +639,7 @@ export function SettingsScreen({ onExit, onGuide, start }: { onExit: () => void;
                       update({ imageStyle: v })
                       setImageStyle(v)
                     }}
-                    className={cn('h-11 rounded-md border text-meta font-semibold', (s.imageStyle ?? 'base') === v ? 'border-primary bg-secondary text-secondary-foreground' : 'text-muted-foreground')}
+                    className={cn('min-h-11 rounded-md border px-1 py-1 text-meta leading-tight font-semibold text-balance', (s.imageStyle ?? 'base') === v ? 'border-primary bg-secondary text-secondary-foreground' : 'text-muted-foreground')}
                   >
                     {label}
                   </button>
@@ -660,7 +660,7 @@ export function SettingsScreen({ onExit, onGuide, start }: { onExit: () => void;
                 <button
                   key={v}
                   onClick={() => update({ buddyPos: v })}
-                  className={cn('h-11 rounded-md border text-meta font-semibold', (s.buddyPos ?? 'top') === v ? 'border-primary bg-secondary text-secondary-foreground' : 'text-muted-foreground')}
+                  className={cn('min-h-11 rounded-md border px-1 py-1 text-meta leading-tight font-semibold text-balance', (s.buddyPos ?? 'top') === v ? 'border-primary bg-secondary text-secondary-foreground' : 'text-muted-foreground')}
                 >
                   {label}
                 </button>
@@ -827,14 +827,14 @@ function LooksField({ s, update }: { s: Settings; update: (p: Partial<Settings>)
     const id = window.setTimeout(() => void refreshLooks().then((l) => setWhy(l.outfit ? `${CLAWD_OUTFIT_NAME[l.outfit]}${l.why ? ` (${l.why})` : ''}` : '없음')), 600)
     return () => window.clearTimeout(id)
   }, [s.clawdOutfit, s.streakGoal, s.clawdSkin, s.charDepth, s.plantPot, s.plantFlower, s.plantSeason, s.plantKind, s.plantShape, s.plantGlaze, s.plantDeco])
-  const chip = (on: boolean) => cn('h-9 rounded-md border px-1 text-cap font-semibold', on ? 'border-primary bg-secondary text-secondary-foreground' : 'text-muted-foreground')
+  const chip = (on: boolean) => cn('min-h-11 rounded-md border px-1.5 py-1 text-cap leading-tight font-semibold text-balance', on ? 'border-primary bg-secondary text-secondary-foreground' : 'text-muted-foreground')
   const label = 'text-cap font-semibold text-muted-foreground'
   return (
     <div className="flex flex-col gap-3">
       <KiwiStage party={['plant', 'clawd']} height={96} className="rounded-md bg-muted/40" />
       <div className="flex flex-col gap-1.5">
         <span className={label}>클라드</span>
-        <div className="grid grid-cols-5 gap-1.5">
+        <div className="grid grid-cols-[repeat(auto-fill,minmax(4rem,1fr))] gap-1.5">
           {(['auto', 'none', ...(Object.keys(CLAWD_OUTFIT_NAME) as ClawdOutfit[])] as const).map((o) => (
             <button key={o} className={chip(outfit === o)} aria-pressed={outfit === o} onClick={() => update({ clawdOutfit: o })}>
               {o === 'auto' ? '자동' : o === 'none' ? '안 함' : CLAWD_OUTFIT_NAME[o].replace('동그란 ', '').replace('방울 ', '')}
@@ -847,7 +847,7 @@ function LooksField({ s, update }: { s: Settings; update: (p: Partial<Settings>)
           </span>
         )}
         <span className={label}>클라드 색과 무늬</span>
-        <div className="grid grid-cols-5 gap-1.5">
+        <div className="grid grid-cols-[repeat(auto-fill,minmax(4rem,1fr))] gap-1.5">
           {(Object.keys(CLAWD_SKIN_NAME) as ClawdSkin[]).map((k) => (
             <button key={k} className={chip((s.clawdSkin ?? 'classic') === k)} aria-pressed={(s.clawdSkin ?? 'classic') === k} onClick={() => update({ clawdSkin: k })}>
               {CLAWD_SKIN_NAME[k].replace('기본 ', '')}
@@ -866,7 +866,7 @@ function LooksField({ s, update }: { s: Settings; update: (p: Partial<Settings>)
       </div>
       <div className="flex flex-col gap-1.5">
         <span className={label}>화분이 나무 (첫 가지가 날 때부터 달라져요)</span>
-        <div className="grid grid-cols-4 gap-1.5">
+        <div className="grid grid-cols-[repeat(auto-fill,minmax(4rem,1fr))] gap-1.5">
           {(Object.keys(PLANT_KIND_NAME) as PlantKind[]).map((k) => (
             <button key={k} className={chip((s.plantKind ?? 'round') === k)} aria-pressed={(s.plantKind ?? 'round') === k} onClick={() => update({ plantKind: k })}>
               {PLANT_KIND_NAME[k]}
@@ -874,7 +874,7 @@ function LooksField({ s, update }: { s: Settings; update: (p: Partial<Settings>)
           ))}
         </div>
         <span className={label}>화분 모양</span>
-        <div className="grid grid-cols-4 gap-1.5">
+        <div className="grid grid-cols-[repeat(auto-fill,minmax(4rem,1fr))] gap-1.5">
           {(Object.keys(POT_SHAPE_NAME) as PotShape[]).map((k) => (
             <button key={k} className={chip((s.plantShape ?? 'classic') === k)} aria-pressed={(s.plantShape ?? 'classic') === k} onClick={() => update({ plantShape: k })}>
               {POT_SHAPE_NAME[k].replace(' 화분', '')}
@@ -882,7 +882,7 @@ function LooksField({ s, update }: { s: Settings; update: (p: Partial<Settings>)
           ))}
         </div>
         <span className={label}>화분 색</span>
-        <div className="grid grid-cols-4 gap-1.5">
+        <div className="grid grid-cols-[repeat(auto-fill,minmax(4rem,1fr))] gap-1.5">
           {(Object.keys(PLANT_POT_NAME) as PlantPot[]).map((p) => (
             <button key={p} className={chip((s.plantPot ?? 'terra') === p)} onClick={() => update({ plantPot: p })}>
               {PLANT_POT_NAME[p].replace(' 줄무늬', '')}
@@ -890,7 +890,7 @@ function LooksField({ s, update }: { s: Settings; update: (p: Partial<Settings>)
           ))}
         </div>
         <span className={label}>유약 무늬</span>
-        <div className="grid grid-cols-5 gap-1.5">
+        <div className="grid grid-cols-[repeat(auto-fill,minmax(4rem,1fr))] gap-1.5">
           {(Object.keys(POT_GLAZE_NAME) as PotGlaze[]).map((k) => (
             <button key={k} className={chip((s.plantGlaze ?? 'plain') === k)} aria-pressed={(s.plantGlaze ?? 'plain') === k} onClick={() => update({ plantGlaze: k })}>
               {POT_GLAZE_NAME[k].replace('흘러내린 유약', '흘러내림')}
@@ -898,7 +898,7 @@ function LooksField({ s, update }: { s: Settings; update: (p: Partial<Settings>)
           ))}
         </div>
         <span className={label}>장식</span>
-        <div className="grid grid-cols-4 gap-1.5">
+        <div className="grid grid-cols-[repeat(auto-fill,minmax(4rem,1fr))] gap-1.5">
           {(['auto', 'none', ...(Object.keys(PLANT_DECO_NAME) as PlantDeco[])] as const).map((k) => (
             <button key={k} className={chip((s.plantDeco ?? 'auto') === k)} aria-pressed={(s.plantDeco ?? 'auto') === k} onClick={() => update({ plantDeco: k })}>
               {k === 'auto' ? '달마다' : k === 'none' ? '안 함' : PLANT_DECO_NAME[k].replace('화분 ', '')}
@@ -906,7 +906,7 @@ function LooksField({ s, update }: { s: Settings; update: (p: Partial<Settings>)
           ))}
         </div>
         <span className={label}>꽃 색 (꽃 핀 나무가 되면)</span>
-        <div className="grid grid-cols-4 gap-1.5">
+        <div className="grid grid-cols-[repeat(auto-fill,minmax(4rem,1fr))] gap-1.5">
           {(Object.keys(PLANT_FLOWER_NAME) as PlantFlower[]).map((p) => (
             <button key={p} className={chip((s.plantFlower ?? 'pink') === p)} onClick={() => update({ plantFlower: p })}>
               {PLANT_FLOWER_NAME[p]}
