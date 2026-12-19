@@ -534,7 +534,8 @@ export function ListenScreen({ onExit, autoStart = false }: { onExit: () => void
             <Toggle on={prefs.readKo} onClick={() => void change({ readKo: !prefs.readKo })}>
               뜻 읽기
             </Toggle>
-            <Toggle on={prefs.readEx && !prefs.quiz} onClick={() => void change({ readEx: !prefs.readEx })}>
+            {/* 빈칸 퀴즈를 켜면 예문이 퀴즈에 들어가 이 단추는 눌러도 보이는 변화가 없었다 (Duet U5) → 그동안 잠금 */}
+            <Toggle on={prefs.readEx && !prefs.quiz} disabled={prefs.quiz} onClick={() => void change({ readEx: !prefs.readEx })}>
               예문 읽기
             </Toggle>
             <button
@@ -771,12 +772,13 @@ function BgmVolume({ value, base, onCommit }: { value?: number; base: number; on
   )
 }
 
-function Toggle({ on, onClick, children }: { on: boolean; onClick: () => void; children: React.ReactNode }) {
+function Toggle({ on, onClick, children, disabled }: { on: boolean; onClick: () => void; children: React.ReactNode; disabled?: boolean }) {
   return (
     <button
       aria-pressed={on}
       onClick={onClick}
-      className={cn('inline-flex h-11 items-center rounded-full border px-3 text-meta font-semibold', on ? 'border-primary/60 bg-secondary text-secondary-foreground' : 'text-muted-foreground')}
+      disabled={disabled}
+      className={cn('inline-flex h-11 items-center rounded-full border px-3 text-meta font-semibold disabled:opacity-50', on ? 'border-primary/60 bg-secondary text-secondary-foreground' : 'text-muted-foreground')}
     >
       {on ? '✓ ' : ''}
       {children}
