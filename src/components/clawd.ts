@@ -1132,17 +1132,24 @@ export const CHARACTER_NAME: Record<Exclude<Character, 'both'>, string> = {
   cactus: '선인장',
   plant: '화분이',
 }
-export function cachedCharacter(): Character {
+/** 아무것도 고르지 않았을 때의 홈 캐릭터 (12/19 사용자: 「홈 캐릭터 기본도 클로드로」, 예전엔 키위) */
+export const DEFAULT_CHARACTER: CharKind = 'clawd'
+
+/** 마지막으로 저장해 둔 대표 캐릭터 (없으면 undefined) */
+function storedCharacter(): Character | undefined {
   try {
     const v = localStorage.getItem('duo-character') as Character | null
-    return v && CHARACTERS.includes(v) ? v : 'kiwi'
+    return v && CHARACTERS.includes(v) ? v : undefined
   } catch {
-    return 'kiwi'
+    return undefined
   }
+}
+export function cachedCharacter(): Character {
+  return storedCharacter() ?? DEFAULT_CHARACTER
 }
 export function cacheCharacter(c: Character | undefined) {
   try {
-    localStorage.setItem('duo-character', c ?? 'kiwi')
+    localStorage.setItem('duo-character', c ?? DEFAULT_CHARACTER)
   } catch {
     /* 저장이 막혀도 괜찮다 */
   }
@@ -1157,7 +1164,9 @@ export const PARTY_MAX = 6
 
 /** 예전 설정(캐릭터 하나 + 친구 수)에서 친구 목록 만들기 */
 function legacyParty(character?: Character, friends?: 'auto' | number): CharKind[] {
-  const c = character ?? 'kiwi'
+  // 아무것도 고르지 않았으면 기본 캐릭터(Clawd) 셋
+  if (!character) return Array<CharKind>(typeof friends === 'number' ? friends : 3).fill(DEFAULT_CHARACTER)
+  const c = character
   const base: CharKind[] =
     c === 'both' ? ['kiwi', 'clawd', 'hermit'] : c === 'clawd' ? ['clawd', 'mushroom', 'clawd'] : c === 'mushroom' ? ['mushroom', 'clawd', 'mushroom'] : c === 'plant' ? ['plant', 'cactus', 'worm'] : [c, c, c]
   return base.slice(0, typeof friends === 'number' ? friends : 3)
@@ -1169,7 +1178,7 @@ export function partyList(s: { party?: PartyItem[]; character?: Character; frien
   const out: CharKind[] = []
   // 화분이는 내 공부로 자라는 나무 하나뿐
   for (const p of s.party) for (let i = 0; i < (p.kind === 'plant' ? Math.min(1, p.n) : p.n) && out.length < PARTY_MAX; i++) out.push(p.kind)
-  return out.length ? out : ['kiwi']
+  return out.length ? out : [DEFAULT_CHARACTER]
 }
 
 /** 같은 친구가 이어 서지 않게 섞어 세운다 (고른 순서는 지키며 번갈아) */
@@ -1193,7 +1202,7 @@ export function cachedParty(): CharKind[] {
   } catch {
     /* 없으면 예전 캐릭터로 */
   }
-  return legacyParty(cachedCharacter())
+  return legacyParty(storedCharacter())
 }
 
 export function cacheParty(list: CharKind[]) {

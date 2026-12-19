@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react'
-import { CLAWD_MOVES, CLAWD_POOLS, CLAWD_SEASON_MOVES, PARTY_MAX, cacheCharacter, cacheParty, cachedParty, clawdMovePose, drawClawd, interleave, partyList, type CharKind, type ClawdMove, type ClawdPose, type PixelKind } from './clawd'
+import { CLAWD_MOVES, CLAWD_POOLS, CLAWD_SEASON_MOVES, DEFAULT_CHARACTER, PARTY_MAX, cacheCharacter, cacheParty, cachedParty, clawdMovePose, drawClawd, interleave, partyList, type CharKind, type ClawdMove, type ClawdPose, type PixelKind } from './clawd'
 import { PLANT_ACT_SEC, PLANT_H, drawPlant, drawPlantAct, plantActPose, plantBloomCells, plantCells, plantMotion, plantTop, type PlantAct, type PlantCell, type PlantMood } from './plant'
 import { charDepthNow, clawdOutfitNow, clawdSkinNow, plantLookNow, refreshLooks, seasonOf } from './looks'
 import type { PlantFace } from './plantMore'
@@ -324,7 +324,7 @@ export function KiwiStage({
     }
     if (!party)
       void getSettings().then((s) => {
-        cacheCharacter(s.character ?? 'kiwi')
+        cacheCharacter(s.character ?? DEFAULT_CHARACTER)
         const next = interleave(partyList(s))
         cacheParty(partyList(s))
         if (next.join() === list.join()) return

@@ -155,7 +155,7 @@ final class WidgetData {
 
     /** 위젯에 Clawd 가 나오나 (bindCharacter 와 같은 규칙) */
     static boolean isClawd(JSONObject d) {
-        String ch = d.optString("character", "kiwi");
+        String ch = d.optString("character", "clawd");
         if ("kiwi".equals(ch)) return false;
         if (!"both".equals(ch)) return true;
         return (System.currentTimeMillis() / 86400000L) % 2 == 1;
@@ -178,7 +178,7 @@ final class WidgetData {
 
     /** 키위 · Clawd 중 고른 캐릭터만 보이게 (두 장면 묶음이 같은 자리에 있다) */
     static void bindCharacter(RemoteViews v, JSONObject d) {
-        String ch = d.optString("character", "kiwi");
+        String ch = d.optString("character", "clawd");
         // 「둘 다」면 날마다 번갈아 (위젯 칸이 좁아 한 마리씩)
         // 픽셀 친구(Clawd·버섯이)는 위젯에서 Clawd 로, 「다 같이」면 날마다 번갈아
         // 12/8: 소라게·책벌레·선인장·화분이도 위젯 장면이 생기기 전까지는 Clawd 장면으로

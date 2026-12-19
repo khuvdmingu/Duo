@@ -116,7 +116,7 @@ public class DuoWidgetListen extends AppWidgetProvider {
 
         // 친구: Clawd·버섯이는 헤드폰 장면, 키위는 걷기 장면. 「둘 다」면 날마다 번갈아 (2x1 · 얇은 모양은 친구 없음)
         if (var != S && var != T) {
-            String ch = d.optString("character", "kiwi");
+            String ch = d.optString("character", "clawd");
             String who = "both".equals(ch) ? ((System.currentTimeMillis() / 86400000L) % 2 == 1 ? "clawd" : "kiwi") : ch;
             // 소라게·책벌레·선인장·화분이는 듣기 장면이 생기기 전까지 Clawd 로
             if (!"kiwi".equals(who) && !"clawd".equals(who) && !"mushroom".equals(who)) who = "clawd";

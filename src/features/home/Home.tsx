@@ -1,6 +1,6 @@
 import { learnerModel } from '@/srs/model'
 import { SceneArt } from '@/components/SceneArt'
-import { palText, partyList } from '@/components/clawd'
+import { DEFAULT_CHARACTER, palText, partyList } from '@/components/clawd'
 import { useEffect, useState } from 'react'
 import { BarChart3, Bell, BookOpenCheck, ChevronRight, Download, Library, Settings as SettingsIcon, ShieldAlert } from 'lucide-react'
 import { Emoji } from '@/components/Emoji'
@@ -295,7 +295,7 @@ export function Home({ go, onStudy, onQuick }: { go: (s: Screen) => void; onStud
         })(),
         doneToday: !!days[dayKey()]?.done,
         best: Math.max(best, streakOf(days)),
-        character: s.character ?? 'kiwi',
+        character: s.character ?? DEFAULT_CHARACTER,
         listenCount: Math.min(learning.length, 30),
         listenLeft: lleft?.left ?? 0,
         listenMin: lleft?.min ?? 0,
