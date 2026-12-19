@@ -86,7 +86,7 @@ export const GRADES: Grade[] = [
     from: 3750,
     title: '숨은 뜻까지 읽는 단계',
     can: '길고 어려운 글의 속뜻과 말투까지 읽고, 상황에 꼭 맞는 단어를 골라 정확하게 써요.',
-    det: 'DET 125–150점대 어휘 · 목표 135가 여기',
+    det: 'DET 125–150점대 어휘, 목표 135가 여기',
     example: { en: 'Her remarks, though seemingly supportive, revealed a lingering doubt about whether the project could succeed.', ko: '그녀의 말은 겉으로는 응원하는 듯했지만, 프로젝트가 성공할지에 대한 의심이 아직 남아 있음을 드러냈어요.' },
   },
   {

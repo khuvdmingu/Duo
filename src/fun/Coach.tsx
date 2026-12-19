@@ -3,6 +3,9 @@ import { CLAWD_MOVES, clawdMovePose, drawClawd, type ClawdMove } from '@/compone
 import { Button } from '@/components/ui/button'
 import { getKV, setKV } from '@/db/db'
 import { sfx } from '@/lib/sfx'
+import { useBackGuard } from '@/lib/backKey'
+
+const reducedMotion = () => typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
 import { cn } from '@/lib/utils'
 
 /*
@@ -104,6 +107,10 @@ export function ClawdActor({ move, px = 6, className }: { move: ClawdMove; px?: 
     const T = CLAWD_MOVES[move]
     const t0 = performance.now()
     let raf = 0
+    if (reducedMotion()) {
+      drawClawd(c, cv.width / 2, cv.height - 2 * d, Math.max(1, Math.round(px * d)), { eyes: 'happy' }, 1)
+      return
+    }
     const frame = (now: number) => {
       const t = ((now - t0) / 1000) % (T + 0.7)
       const p = Math.max(1, Math.round(px * d))
@@ -121,6 +128,29 @@ export function ClawdActor({ move, px = 6, className }: { move: ClawdMove; px?: 
   return <canvas ref={ref} aria-hidden className={className} />
 }
 
+/**
+ * 「공부 효과」 한 줄 (12/19): 끝 괄호 속 근거(해가 든 것)는 아래 작은 줄로 떼어 낸다 — 「…McGaugh 2004 · 유머 / 효과」처럼
+ * 근거 가운데서 줄이 갈리던 것. 근거가 여럿이면(「 · 」로 이음) 하나씩 끊기지 않게 묶는다. 가운뎃점은 화면에 안 쓴다.
+ */
+function WhyLine({ why }: { why: string }) {
+  const m = why.match(/^(.*\S)\s*\(([^()]*\d{4}[^()]*)\)\s*\.?$/)
+  if (!m) return <>📚 <b className="text-foreground">공부 효과</b> {why}</>
+  const body = /[.!?]$/.test(m[1]) ? m[1] : `${m[1]}.`
+  const refs = m[2].split(/\s+·\s+/).map((r) => r.replace(/·/g, ', '))
+  return (
+    <>
+      📚 <b className="text-foreground">공부 효과</b> {body}
+      <span className="mt-1 flex flex-wrap gap-x-3 text-cap leading-4 text-muted-foreground">
+        {refs.map((r) => (
+          <span key={r} className="whitespace-nowrap">
+            {r}
+          </span>
+        ))}
+      </span>
+    </>
+  )
+}
+
 /** 클라드 코치: 말풍선 몇 마디 + 비춤 */
 export function Coach({ steps, onDone, title = '클라드' }: { steps: CoachStep[]; onDone: () => void; title?: string }) {
   const [i, setI] = useState(0)
@@ -129,14 +159,24 @@ export function Coach({ steps, onDone, title = '클라드' }: { steps: CoachStep
   const step = steps[i]
   const full = n >= step.say.length
 
-  // 한 글자씩 (누르면 바로 다)
+  // 한 글자씩 (누르면 바로 다). 「애니메이션 줄이기」면 한 번에 (12/19 접근성)
   useEffect(() => {
+    if (reducedMotion()) return setN(step.say.length)
     setN(0)
     const t = setInterval(() => setN((x) => (x >= step.say.length ? x : x + 1)), 26)
     return () => clearInterval(t)
   }, [i, step.say])
   useEffect(() => {
     sfx.stage()
+  }, [])
+  // 휴대폰 뒤로 키·Esc = 닫기 (12/19 접근성 A5)
+  const doneRef = useRef(onDone)
+  doneRef.current = onDone
+  useBackGuard(() => doneRef.current())
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && doneRef.current()
+    document.addEventListener('keydown', onKey)
+    return () => document.removeEventListener('keydown', onKey)
   }, [])
 
   // 비출 칸 찾기: 화면 가운데로 굴린 뒤 자리를 잰다
@@ -171,7 +211,7 @@ export function Coach({ steps, onDone, title = '클라드' }: { steps: CoachStep
   const pad = 6
 
   return (
-    <div className="fixed inset-0 z-[60]" role="dialog" aria-label={`${title}의 설명`}>
+    <div className="fixed inset-0 z-[60]" role="dialog" aria-modal="true" aria-label={`${title}의 설명`}>
       {rect ? (
         <div
           aria-hidden
@@ -189,7 +229,7 @@ export function Coach({ steps, onDone, title = '클라드' }: { steps: CoachStep
           <div className="sheet-in relative flex flex-col gap-3 rounded-3xl border bg-card px-5 pt-4 pb-4 text-left shadow-[0_12px_40px_rgba(0,0,0,0.45)]" onClick={next}>
             {/* 말풍선 꼬리 → 클라드 */}
             <span aria-hidden className="absolute -top-2 left-16 size-4 rotate-45 border-t border-l bg-card" />
-            <div className="flex items-center justify-between text-[12px] font-semibold text-primary">
+            <div className="flex items-center justify-between text-cap font-semibold text-primary">
               <span>{title}</span>
               <span className="flex gap-1">
                 {steps.map((_, k) => (
@@ -197,17 +237,21 @@ export function Coach({ steps, onDone, title = '클라드' }: { steps: CoachStep
                 ))}
               </span>
             </div>
-            <p className="min-h-14 text-[17px] leading-7 font-semibold break-keep">
+            {/* 화면 읽기엔 한 글자씩이 아니라 한 번에 (aria-live) */}
+            <p className="sr-only" aria-live="polite">
+              {step.say} {step.why ? `공부 효과, ${step.why}` : ''}
+            </p>
+            <p aria-hidden className="min-h-14 text-lead leading-7 font-semibold break-keep">
               {step.say.slice(0, n)}
               {!full && <span className="animate-pulse">▍</span>}
             </p>
             {step.why && (
-              <p className={cn('rounded-xl bg-muted/70 px-3 py-2 text-[13px] leading-5 text-muted-foreground transition-opacity break-keep', full ? 'opacity-100' : 'opacity-0')}>
-                📚 <b className="text-foreground">공부 효과</b> · {step.why}
+              <p className={cn('rounded-xl bg-muted/70 px-3 py-2 text-meta leading-5 text-muted-foreground transition-opacity break-keep', full ? 'opacity-100' : 'opacity-0')}>
+                <WhyLine why={step.why} />
               </p>
             )}
             <div className="flex items-center justify-between gap-2" onClick={(e) => e.stopPropagation()}>
-              <button className="px-1 py-2 text-[13px] text-muted-foreground" onClick={onDone}>
+              <button className="px-1 py-2 text-meta text-muted-foreground" onClick={onDone}>
                 {i < steps.length - 1 ? '건너뛰기' : ''}
               </button>
               <Button size="sm" className="min-w-24" onClick={next}>

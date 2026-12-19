@@ -16,6 +16,8 @@
   --muted: #22262e;
   --muted-foreground: #9aa1ad;
   --border: #2b3038;
+  /* 입력 칸·스위치처럼 「여기를 누르세요」 경계는 카드 위 3:1 이상 (12/19 접근성 V4, 카드 테두리는 꾸밈이라 --border 그대로) */
+  --input: #646b78;
   --primary: #8c9eff;
   --primary-foreground: #0f1115;
   --secondary: #252a3d;
@@ -38,6 +40,7 @@
   --muted: #eef0f4;
   --muted-foreground: #5d6472;
   --border: #e1e4ea;
+  --input: #8a91a0;
   --primary: #3949ab;
   --primary-foreground: #ffffff;
   --secondary: #e8eaf6;
@@ -58,6 +61,7 @@
   --color-muted: var(--muted);
   --color-muted-foreground: var(--muted-foreground);
   --color-border: var(--border);
+  --color-input: var(--input);
   --color-primary: var(--primary);
   --color-primary-foreground: var(--primary-foreground);
   --color-secondary: var(--secondary);
@@ -68,6 +72,17 @@
   --color-danger-soft: var(--danger-soft);
   --color-warning: var(--warning);
   --color-ring: var(--ring);
+  /* 글자 크기 단계 (12/19 접근성 V3): px 대신 rem 이라 설정 「글자 크기」(html 글자 크기)를 따라 같이 커진다.
+     줄 간격은 따로 정하지 않는다(쓰던 곳의 leading 그대로). 가장 작은 글은 12px(cap) */
+  --text-cap: 0.75rem;
+  --text-meta: 0.8125rem;
+  --text-note: 0.875rem;
+  --text-body: 0.9375rem;
+  --text-md: 1rem;
+  --text-lead: 1.0625rem;
+  --text-big: 1.125rem;
+  --text-title: 1.25rem;
+  --text-title2: 1.375rem;
   --radius-lg: var(--radius);
   --radius-md: calc(var(--radius) - 4px);
   --font-sans: 'Pretendard Variable', Pretendard, system-ui, sans-serif;
@@ -119,11 +134,12 @@
     inset: 0 0 -12px;
     z-index: -1;
     pointer-events: none;
-    background: linear-gradient(to bottom, var(--background) 0%, color-mix(in oklab, var(--background) 80%, transparent) 60%, transparent 100%);
+    /* 12/13: 제목 줄 높이(약 70%)까지는 불투명하게 — 자판이 올라와 화면이 밀릴 때 아래 글(복습 횟수·마디 안내)이 제목 뒤로 비쳐 겹치던 것. 아래 가장자리만 흐려진다 */
+    background: linear-gradient(to bottom, var(--background) 0%, var(--background) 70%, transparent 100%);
     backdrop-filter: blur(16px);
     -webkit-backdrop-filter: blur(16px);
-    mask-image: linear-gradient(to bottom, #000 65%, transparent 100%);
-    -webkit-mask-image: linear-gradient(to bottom, #000 65%, transparent 100%);
+    mask-image: linear-gradient(to bottom, #000 75%, transparent 100%);
+    -webkit-mask-image: linear-gradient(to bottom, #000 75%, transparent 100%);
   }
 }
 
@@ -237,9 +253,6 @@ body {
 /* 빛이 한 번 스침 */
 .mi-sheen { position: absolute; inset: 0; pointer-events: none; background: linear-gradient(105deg, transparent 35%, rgb(255 255 255 / 0.16) 48%, rgb(240 178 90 / 0.14) 52%, transparent 65%); translate: -110% 0; animation: mi-sheen 1.4s ease-in-out 0.9s both; mix-blend-mode: screen; }
 @keyframes mi-sheen { to { translate: 110% 0; } }
-/* 빛 알갱이 */
-.mi-mote { position: absolute; bottom: -6px; width: 5px; height: 5px; border-radius: 9999px; opacity: 0; filter: blur(0.5px); animation: mi-mote 8s linear infinite; }
-@keyframes mi-mote { 0% { translate: 0 0; opacity: 0; } 15% { opacity: 0.55; } 70% { opacity: 0.35; } 100% { translate: 12px -150px; opacity: 0; } }
 /* 화면 밖이면 멈춤 */
 .mi-paused, .mi-paused * { animation-play-state: paused !important; }
 
@@ -283,9 +296,13 @@ body {
 .glow-dot { animation: glow 2s ease-in-out infinite; filter: blur(6px); }
 @keyframes glow { 0%, 100% { opacity: 0.25; } 50% { opacity: 0.75; } }
 
+/* 아래 메뉴 고른 탭 그림 통 튀기 (12/19, components/NavBar.tsx, Material 3 Expressive 스프링 느낌) */
+.nav-pop { animation: nav-pop 0.42s cubic-bezier(0.34, 1.56, 0.64, 1); }
+@keyframes nav-pop { 0% { scale: 0.8; } 60% { scale: 1.14; } 100% { scale: 1; } }
+
 @media (prefers-reduced-motion: reduce) {
-  [class*='motion-'], [class*='overlay-'], .mi-in, .st-hold, .st-push, .ripple-ring, .glow-dot { animation: none !important; }
-  .mi-sheen, .mi-mote { display: none; }
+  [class*='motion-'], [class*='overlay-'], .mi-in, .st-hold, .st-push, .ripple-ring, .glow-dot, .nav-pop { animation: none !important; }
+  .mi-sheen { display: none; }
   .st-frame { transition: none; }
 }
 
@@ -310,8 +327,9 @@ body {
   overflow-wrap: break-word;
   text-wrap: pretty;
 }
-h1,
-h2,
-h3 {
+/* 한 줄로 줄이는 제목(truncate)은 빼고: 이 규칙이 truncate 의 nowrap 을 덮어, 글자를 키우면 윗줄 제목이 세 줄로 접혔다 (12/19) */
+h1:not(.truncate),
+h2:not(.truncate),
+h3:not(.truncate) {
   text-wrap: balance;
 }

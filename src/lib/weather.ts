@@ -74,7 +74,7 @@ export async function stageWeather(s: Pick<Settings, 'weatherMode' | 'weatherCit
   const mode = s.weatherMode ?? 'live'
   // 시험용: 주소 뒤 ?weather=rain|snow|wind|clear
   const forced = new URLSearchParams(location.search).get('weather')
-  if (forced === 'rain' || forced === 'snow' || forced === 'wind' || forced === 'clear') return { weather: forced, label: `시험 날씨 · ${KO[forced]}` }
+  if (forced === 'rain' || forced === 'snow' || forced === 'wind' || forced === 'clear') return { weather: forced, label: `시험 날씨, ${KO[forced]}` }
   if (mode === 'off') return { weather: 'clear', label: '' }
   if (mode === 'pick') return { weather: s.weatherPick ?? 'snow', label: '' }
   if (mode === 'live') {

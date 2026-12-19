@@ -28,14 +28,14 @@ public class DuoWidgetStreakArt extends AppWidgetProvider {
         boolean hungry = DuoWidgetFriend.hungry(d);
         boolean studied = WidgetData.studiedToday(d);
         // 키위 · Clawd 중 하나 (bindCharacter 와 같은 규칙: 키위가 아니면 픽셀 친구, 「둘 다」면 날마다 번갈아)
-        String ch = d.optString("character", "kiwi");
+        String ch = d.optString("character", "clawd");
         boolean clawd = !"kiwi".equals(ch) && (!"both".equals(ch) || (System.currentTimeMillis() / 86400000L) % 2 == 1);
         // 움직이는 판 넷 중 하나 (scripts/widget-anim.py): 깨어 있음 = 숨쉬기 · 깜빡 · 끄덕(키위) / 손 흔들기(Clawd), 잘 때 = 눈 감고 느린 숨 + z z
         int layout = clawd ? (hungry ? R.layout.widget_art_streak_clawd_z : R.layout.widget_art_streak_clawd) : (hungry ? R.layout.widget_art_streak_kiwi_z : R.layout.widget_art_streak_kiwi);
         RemoteViews v = new RemoteViews(c.getPackageName(), layout);
         int bg = hungry ? R.drawable.wa_streak_night : studied ? R.drawable.wa_streak_warm : n <= 0 ? R.drawable.wa_streak_zero : R.drawable.wa_streak_calm;
         v.setImageViewResource(R.id.wa_bg, bg);
-        v.setTextViewText(R.id.wa_label, !WidgetData.ready(d) ? "앱을 열어 주세요" : WidgetData.streakAtRisk(d) ? "오늘 몫 채우면 " + (n + 1) + "일째" : hungry ? "연속 학습 · " + WidgetData.hungryLine(false) : studied && d.optBoolean("doneToday", false) ? "연속 학습 ✓" : "연속 학습");
+        v.setTextViewText(R.id.wa_label, !WidgetData.ready(d) ? "앱을 열어 주세요" : WidgetData.streakAtRisk(d) ? "오늘 몫 채우면 " + (n + 1) + "일째" : hungry ? "연속 학습, " + WidgetData.hungryLine(false) : studied && d.optBoolean("doneToday", false) ? "연속 학습 ✓" : "연속 학습");
         v.setTextViewText(R.id.wa_num, String.valueOf(Math.max(0, n)));
         v.setOnClickPendingIntent(R.id.w_root, WidgetData.openScreen(c, WidgetData.ctaScreen(d)));
         m.updateAppWidget(id, v);

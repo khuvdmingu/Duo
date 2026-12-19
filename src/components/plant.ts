@@ -5,7 +5,30 @@
  * - 화분에 얼굴: 눈은 세로 막대 그대로, 기분은 입으로 (사용자 12/8 「눈은 웃지 말고 입으로 웃게」)
  * - 목마름(2~3일)·시듦(4~6일)은 잎 색과 빠짐으로. 자라는 규칙은 srs/plant.ts
  * 앱(KiwiStage)과 시안 그림(scripts/plant-preview.mjs)이 같은 칸을 쓴다.
+ * 12/12: 나무 종류 · 화분 모양 · 유약 무늬 · 장식 · 새 표정 · 새 몸짓 · 입체 옆면은 plantMore.ts 에 (여기선 이어 붙이기만)
  */
+import {
+  PLANT_ACT_NAME2,
+  PLANT_ACT_SEC2,
+  crown,
+  deco,
+  drawPlantAct2,
+  extrude,
+  faceEyes,
+  kindPal,
+  plantActPose2,
+  potGlaze,
+  potShape,
+  roundBloom,
+  usesRoundCrown,
+  type PlantAct2,
+  type PlantDeco,
+  type PlantFace,
+  type PlantKind,
+  type PlantPose,
+  type PotGlaze,
+  type PotShape,
+} from './plantMore'
 export const PLANT_W = 24
 export const PLANT_H = 30
 export type PlantStage = 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7
@@ -25,24 +48,56 @@ const SHINE = '#FFF8EA'
 const SWEAT = '#8FD8FF'
 
 /** 꾸미기 (12/8 시안): 화분 색 · 꽃 색 · 계절 */
-export type PlantLook = { pot?: PlantPot; flower?: PlantFlower; season?: PlantSeason }
-export type PlantPot = 'terra' | 'sky' | 'cream' | 'mint'
-export type PlantFlower = 'pink' | 'yellow' | 'sky' | 'white'
+export type PlantLook = {
+  pot?: PlantPot
+  flower?: PlantFlower
+  season?: PlantSeason
+  /** 12/12: 나무 종류 · 화분 모양 · 유약 무늬 · 장식(여럿) · 표정 덮어쓰기 · 입체 옆면 */
+  kind?: PlantKind
+  shape?: PotShape
+  glaze?: PotGlaze
+  deco?: PlantDeco[]
+  face?: PlantFace
+  depth?: boolean
+  /** 깜빡임 박자 0·1 (꼬마전구) · 핀 꽃 수 0~9 (꽃이 퐁퐁) */
+  tick?: number
+  bloomN?: number
+}
+export type PlantPot = 'terra' | 'sky' | 'cream' | 'mint' | 'lavender' | 'lemon' | 'navy' | 'rose'
+export type PlantFlower = 'pink' | 'yellow' | 'sky' | 'white' | 'purple' | 'red' | 'orange'
 export type PlantSeason = 'none' | 'spring' | 'summer' | 'autumn' | 'winter'
-export const PLANT_POT_NAME: Record<PlantPot, string> = { terra: '테라코타', sky: '하늘 도자기', cream: '흰 도자기 줄무늬', mint: '민트' }
-export const PLANT_FLOWER_NAME: Record<PlantFlower, string> = { pink: '분홍 꽃', yellow: '노란 꽃', sky: '하늘 꽃', white: '흰 꽃' }
+export const PLANT_POT_NAME: Record<PlantPot, string> = {
+  terra: '테라코타',
+  sky: '하늘 도자기',
+  cream: '흰 도자기 줄무늬',
+  mint: '민트',
+  lavender: '라벤더',
+  lemon: '레몬',
+  navy: '남색 유약',
+  rose: '장밋빛',
+}
+export const PLANT_FLOWER_NAME: Record<PlantFlower, string> = { pink: '분홍 꽃', yellow: '노란 꽃', sky: '하늘 꽃', white: '흰 꽃', purple: '보라 꽃', red: '빨간 꽃', orange: '주황 꽃' }
 export const PLANT_SEASON_NAME: Record<PlantSeason, string> = { none: '그대로', spring: '봄 꽃잎', summer: '여름 열매', autumn: '가을 단풍', winter: '겨울 눈' }
 const POTS: Record<PlantPot, string[]> = {
   terra: POT,
   sky: ['#B5DDF5', '#8CC4E8', '#6AA5CF'],
   cream: ['#FFF8EA', '#F1E7D2', '#D9CBB0'],
   mint: ['#B8EBD3', '#8ED8B8', '#68BC9A'],
+  lavender: ['#DDD0FF', '#B9A6F2', '#9482D6'],
+  lemon: ['#FFF4B8', '#F6DC6B', '#D9B94A'],
+  navy: ['#6F84D6', '#4C5FB8', '#36458F'],
+  rose: ['#FFC9D6', '#F59CB4', '#D97792'],
 }
+/** 유약 무늬에 쓰는 색 (화분 색마다 잘 보이는 것) */
+const GLAZE: Record<PlantPot, string> = { terra: '#FFF3E0', sky: '#FFFFFF', cream: '#7F93D6', mint: '#FFFFFF', lavender: '#FFF8EA', lemon: '#E8913A', navy: '#F6C445', rose: '#FFF8EA' }
 const FLOWERS: Record<PlantFlower, string[]> = {
   pink: BLOS,
   yellow: ['#FFF4C2', '#F6C445'],
   sky: ['#E3F2FF', '#8CC4F2'],
   white: ['#FFFFFF', '#E9E3F0'],
+  purple: ['#E9DDFB', '#B49AE8'],
+  red: ['#FFB3B3', '#E8413C'],
+  orange: ['#FFE0B3', '#FF9E3D'],
 }
 const AUTUMN = ['#F6C25B', '#E8913A', '#C9642E', '#9A4526']
 const SNOW = ['#FFFFFF', '#E3EEF8']
@@ -55,13 +110,17 @@ const put = (g: Grid, x: number, y: number, c: string) => {
   if (x >= 0 && x < PLANT_W && y >= 0 && y < PLANT_H) g.set(y * PLANT_W + x, c)
 }
 
-function pot(g: Grid, kind: PlantPot = 'terra') {
+function pot(g: Grid, kind: PlantPot = 'terra', shape: PotShape = 'classic', glaze: PotGlaze = 'plain') {
   const P = POTS[kind]
-  for (let x = 7; x < 17; x++) put(g, x, 23, (x * 7) % 5 ? SOIL[0] : SOIL[1])
-  for (let x = 6; x < 18; x++) put(g, x, 24, x <= 7 ? P[0] : x >= 17 ? P[2] : P[1])
-  for (let y = 25; y < 29; y++) for (let x = 7; x < 17; x++) put(g, x, y, x === 8 && y < 28 ? P[0] : x === 16 ? P[2] : P[1])
-  // 흰 도자기는 파란 줄 하나
-  if (kind === 'cream') for (let x = 7; x < 17; x++) put(g, x, 28, '#7F93D6')
+  if (shape !== 'classic') potShape(g, shape, P)
+  else {
+    for (let x = 7; x < 17; x++) put(g, x, 23, (x * 7) % 5 ? SOIL[0] : SOIL[1])
+    for (let x = 6; x < 18; x++) put(g, x, 24, x <= 7 ? P[0] : x >= 17 ? P[2] : P[1])
+    for (let y = 25; y < 29; y++) for (let x = 7; x < 17; x++) put(g, x, y, x === 8 && y < 28 ? P[0] : x === 16 ? P[2] : P[1])
+    // 흰 도자기는 파란 줄 하나
+    if (kind === 'cream' && glaze === 'plain') for (let x = 7; x < 17; x++) put(g, x, 28, '#7F93D6')
+  }
+  potGlaze(g, glaze, GLAZE[kind])
 }
 
 /** 줄기·가지: (x0,y0) 에서 (x1,y1) 까지 한 칸 굵기 선 */
@@ -137,11 +196,13 @@ const BIG: [number, number, number][] = [
  */
 export function plantCells(stage: PlantStage, health: PlantHealth, mood: PlantMood, blink = false, look: PlantLook = {}): PlantCell[] {
   const g: Grid = new Map()
+  const kind = look.kind ?? 'round'
   const season = health === 'ok' ? (look.season ?? 'none') : 'none'
-  const pal = health === 'wilting' ? DRY : health === 'thirsty' ? THIRSTY : season === 'autumn' ? AUTUMN : LEAF
+  const pal = health === 'wilting' ? DRY : health === 'thirsty' ? THIRSTY : kindPal(kind, stage, season === 'autumn' ? AUTUMN : LEAF, season === 'autumn')
   const BL = FLOWERS[look.flower ?? 'pink']
   const holes = health === 'wilting' ? 0.38 : 0
-  pot(g, look.pot)
+  const bloomN = look.bloomN ?? 9
+  pot(g, look.pot, look.shape, look.glaze)
   if (stage === 0) {
     put(g, 11, 22, '#F3D9A4')
     put(g, 12, 22, '#E0B877')
@@ -155,6 +216,9 @@ export function plantCells(stage: PlantStage, health: PlantHealth, mood: PlantMo
     for (let y = 14; y <= 22; y++) put(g, 12, y, y > 19 ? BARK[1] : pal[2])
     for (const [x, y, t] of [[13, 20, 1], [14, 19, 0], [11, 18, 1], [10, 17, 0], [13, 16, 1], [14, 15, 0], [11, 14, 1], [12, 13, 0], [13, 13, 1]] as const)
       put(g, x, y, pal[t])
+  } else if (!usesRoundCrown(kind)) {
+    // 12/12 다른 나무 (전나무·야자수·버드나무·분재·대나무·해바라기·몬스테라)
+    crown(g, kind, stage, { pal, holes, BL, ok: health === 'ok', n: bloomN })
   } else if (stage === 3) {
     // 첫 가지: 줄기에서 가지 둘이 뻗고 끝에 잎 몇 장
     trunk(g, 11, 23)
@@ -174,12 +238,8 @@ export function plantCells(stage: PlantStage, health: PlantHealth, mood: PlantMo
     line(g, 11, 13, 8, 10)
     line(g, 12, 12, 15, 9)
     BIG.forEach(([x, y, r], i) => blob(g, x, y, r, pal, i < 3, holes))
-    if (stage === 7 && health === 'ok')
-      for (const [x, y] of [[7, 6], [16, 5], [12, 3], [9, 10], [15, 9], [18, 8], [5, 9], [11, 7], [13, 0]] as const) {
-        put(g, x, y, BL[1])
-        put(g, x + 1, y, BL[1])
-        put(g, x, y - 1, BL[0])
-      }
+    // 꽃 (귤나무·사과나무는 열매, 벚나무는 흰 꽃). bloomN = 지금까지 핀 수
+    if (stage === 7 && health === 'ok') for (const [x, y] of BLOOM_SPOTS.slice(0, bloomN)) roundBloom(g, kind, x, y, BL)
   }
   // 계절 (잎이 있는 단계부터): 봄 꽃잎 · 여름 열매 · 겨울 눈 (가을은 잎 색으로)
   if (stage >= 4 && season !== 'none' && season !== 'autumn') {
@@ -210,19 +270,33 @@ export function plantCells(stage: PlantStage, health: PlantHealth, mood: PlantMo
   }
   if (health === 'wilting' && stage >= 2)
     for (const [x, y, t] of [[4, 18, 1], [19, 20, 2], [5, 22, 0], [18, 14, 1]] as const) put(g, x, y, DRY[t])
-  face(g, mood, blink)
-  const out: PlantCell[] = []
+  // 12/12: 입체 옆면 → 장식 → 얼굴
+  if (look.depth) extrude(g)
+  if (look.deco?.length) {
+    const leaf = new Set(pal)
+    // 전구·별·산타 모자·새는 잎이 차오른 뒤에만 (새싹에 별이 뜨지 않게)
+    for (const d of look.deco) if (stage >= 4 || !(d === 'lights' || d === 'star' || d === 'santa' || d === 'bird')) deco(g, d, leaf, look.tick ?? 0)
+  }
+  face(g, mood, blink, look.face)
+  const out: PlantCells = []
   g.forEach((c, k) => out.push({ x: k % PLANT_W, y: Math.floor(k / PLANT_W), c }))
+  out.src = { stage, health, mood, blink, look }
   return out
 }
+/** 꽃 자리 아홉 (둥근 나무 꼴) */
+const BLOOM_SPOTS: [number, number][] = [[7, 6], [16, 5], [12, 3], [9, 10], [15, 9], [18, 8], [5, 9], [11, 7], [13, 0]]
+/** 그린 칸 + 무엇으로 그렸는지 (꽃이 퐁퐁 필 때 같은 모습을 꽃 수만 바꿔 다시 그린다) */
+type PlantCells = PlantCell[] & { src?: { stage: PlantStage; health: PlantHealth; mood: PlantMood; blink: boolean; look: PlantLook } }
 
 /**
  * 화분 얼굴: 입 없이 눈만 (Clawd 처럼). 기분은 눈 모양과 무대의 움직임(plantMotion)으로 나타낸다 (사용자 12/8)
  *   잠 = 감은 눈 + z · 평소 = 세로 막대(가끔 깜빡) · 기쁨 = Clawd 처럼 웃는 눈 ^ ^ · 지침(목마름) = 가늘게 뜬 눈
  *   시무룩(시듦) = 아래로 처진 눈 + 식은땀 · 의욕(되찾기) = 반짝 눈
  */
-function face(g: Grid, mood: PlantMood, blink: boolean) {
+function face(g: Grid, mood: PlantMood, blink: boolean, over?: PlantFace) {
   const F = (x: number, y: number, c = FACE) => put(g, x, y, c)
+  // 12/12 몸짓이 정한 표정 (잠·시무룩일 땐 그 얼굴 그대로)
+  if (over && mood !== 'sleep' && mood !== 'sad' && !blink && faceEyes(g, over)) return
   if (mood === 'grin') {
     // Clawd 의 웃는 눈 (가운데가 한 칸 올라간 ^)
     for (const [x, y] of [[7, 26], [8, 25], [9, 26], [14, 26], [15, 25], [16, 26]] as const) F(x, y)
@@ -294,16 +368,32 @@ export function plantMotion(mood: PlantMood, t: number): { sway: number; lift: n
  * 무대에 그리기. (cx, ground) = 화분 바닥 가운데, cell = 한 칸 크기(px).
  * sway = 기울기(칸): 위로 갈수록 그만큼 옆으로 (화분은 그대로) · lift = 뜬 높이(칸) · sy = 세로로 눌림
  */
-export function drawPlant(c: CanvasRenderingContext2D, cells: PlantCell[], cx: number, ground: number, cell: number, m: { sway?: number; lift?: number; sy?: number; sparkle?: boolean; t?: number } = {}) {
+export function drawPlant(
+  c: CanvasRenderingContext2D,
+  cells: PlantCell[],
+  cx: number,
+  ground: number,
+  cell: number,
+  m: { sway?: number; lift?: number; sy?: number; sparkle?: boolean; t?: number; dx?: number; sx?: number } = {},
+) {
   const sway = m.sway ?? 0
   const sy = m.sy ?? 1
   const base = ground - Math.round((m.lift ?? 0) * cell)
-  const x0 = Math.round(cx - (PLANT_W / 2) * cell)
+  // 12/12: 옆으로 옮김(dx, 칸) · 빙글(sx: 가로 배율, 0 을 지나면 뒤집힌다)
+  const mid = Math.round(cx + (m.dx ?? 0) * cell)
+  const x0 = Math.round(mid - (PLANT_W / 2) * cell)
   const h = Math.max(1, Math.round(cell * sy))
+  const sx = m.sx ?? 1
   for (const p of cells) {
     const lean = p.y < 23 ? Math.round((sway * (23 - p.y)) / 23) : 0
     c.fillStyle = p.c
-    c.fillRect(x0 + (p.x + lean) * cell, base - (PLANT_H - 1 - p.y) * h - h, cell, h)
+    if (sx === 1) c.fillRect(x0 + (p.x + lean) * cell, base - (PLANT_H - 1 - p.y) * h - h, cell, h)
+    else {
+      const a = (p.x + lean - PLANT_W / 2) * cell * sx
+      const b = (p.x + lean + 1 - PLANT_W / 2) * cell * sx
+      const xa = Math.round(mid + Math.min(a, b))
+      c.fillRect(xa, base - (PLANT_H - 1 - p.y) * h - h, Math.max(1, Math.round(mid + Math.max(a, b)) - xa), h)
+    }
   }
   if (m.sparkle) {
     // 되찾기 반짝이: 화분 둘레에서 깜빡
@@ -324,7 +414,7 @@ export function drawPlant(c: CanvasRenderingContext2D, cells: PlantCell[], cx: n
 
 /* ---------- 화분이 몸짓 시안 (12/8) ---------- */
 
-export type PlantAct = 'stretch' | 'water' | 'butterfly' | 'groove' | 'shake' | 'sun' | 'doze' | 'bloom'
+export type PlantAct = 'stretch' | 'water' | 'butterfly' | 'groove' | 'shake' | 'sun' | 'doze' | 'bloom' | PlantAct2
 export const PLANT_ACT_NAME: Record<PlantAct, string> = {
   stretch: '기지개',
   water: '물 받기',
@@ -334,11 +424,12 @@ export const PLANT_ACT_NAME: Record<PlantAct, string> = {
   sun: '햇볕 쬐기',
   doze: '꾸벅꾸벅 졸기',
   bloom: '꽃이 퐁퐁 피기',
+  ...PLANT_ACT_NAME2,
 }
-export const PLANT_ACT_SEC: Record<PlantAct, number> = { stretch: 2, water: 3, butterfly: 5, groove: 3.2, shake: 2.2, sun: 4, doze: 4, bloom: 3 }
+export const PLANT_ACT_SEC: Record<PlantAct, number> = { stretch: 2, water: 3, butterfly: 5, groove: 3.2, shake: 2.2, sun: 4, doze: 4, bloom: 3, ...PLANT_ACT_SEC2 }
 
 /** 몸짓의 t초 째: 흔들림·뜸·눌림과 얼굴(mood·눈 감기), 덧그림 */
-export function plantActPose(a: PlantAct, t: number): { sway: number; lift: number; sy: number; mood: PlantMood; blink: boolean; bloomN?: number } {
+export function plantActPose(a: PlantAct, t: number): PlantPose {
   const T = PLANT_ACT_SEC[a]
   const u = Math.min(1, t / T)
   switch (a) {
@@ -364,6 +455,9 @@ export function plantActPose(a: PlantAct, t: number): { sway: number; lift: numb
     }
     case 'bloom':
       return { sway: Math.sin(t * 1.3) * 0.4, lift: 0, sy: 1, mood: u > 0.85 ? 'grin' : 'smile', blink: false, bloomN: Math.floor(u * 10) }
+    default:
+      // 12/12 새 몸짓 (plantMore.ts)
+      return plantActPose2(a, t)
   }
 }
 
@@ -438,11 +532,19 @@ export function drawPlantAct(c: CanvasRenderingContext2D, a: PlantAct, t: number
         dot(x, y + 2, SHINE, 2, 1)
       }
       break
+    case 'stretch':
+    case 'bloom':
+      break
+    default:
+      // 12/12 새 몸짓의 덧그림 (plantMore.ts)
+      drawPlantAct2(dot, a, t, top)
   }
 }
 
-/** 꽃이 퐁퐁: 꽃 핀 나무의 꽃을 n 개까지만 (0~9) */
+/** 꽃이 퐁퐁: 꽃 핀 나무의 꽃(열매)을 n 개까지만 (0~9). 같은 모습을 꽃 수만 바꿔 다시 그린다 */
 export function plantBloomCells(cells: PlantCell[], n: number, look: PlantLook = {}): PlantCell[] {
+  const src = (cells as PlantCells).src
+  if (src) return plantCells(src.stage, src.health, src.mood, src.blink, { ...src.look, bloomN: n })
   const BL = FLOWERS[look.flower ?? 'pink']
   const flower = new Set(BL)
   const spots = [[7, 6], [16, 5], [12, 3], [9, 10], [15, 9], [18, 8], [5, 9], [11, 7], [13, 0]]

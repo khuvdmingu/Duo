@@ -1,10 +1,12 @@
 import { useEffect, useMemo, useState } from 'react'
+import { Sheet } from '@/components/ui/sheet'
+import { SceneArt } from '@/components/SceneArt'
 import { Search, SlidersHorizontal, X } from 'lucide-react'
 import { lines } from '@/components/Lines'
 import { Button } from '@/components/ui/button'
 import { Input, Textarea } from '@/components/ui/input'
 import { TopBar } from '@/components/TopBar'
-import { db } from '@/db/db'
+import { allWords, db } from '@/db/db'
 import { originalOf, parseSenses, plainExample } from '@/data/load'
 import { askClaude, buildQuestion } from '@/lib/askClaude'
 import { LEVELS, KNOWN_STABILITY_DAYS, type CardRow, type Level, type Word } from '@/data/types'
@@ -75,7 +77,7 @@ const KNOW_HELP: Record<KnowKey, string> = {
   new: '아직 학습에 안 나온 단어예요.',
   suspended: '학습과 목표 계산에서 뺀 단어예요.',
 }
-const KNOW_SHORT: Record<KnowKey, string> = { ...KNOW_LABEL, 'original-pending': '원래 앎 · 확인 전', relearning: '다시 배움' }
+const KNOW_SHORT: Record<KnowKey, string> = { ...KNOW_LABEL, 'original-pending': '원래 앎, 확인 전', relearning: '다시 배움' }
 
 const PAGE = 80
 const SKILL_ORDER = ['meaning', 'sense', 'spelling', 'listening']
@@ -155,17 +157,20 @@ export function WordsScreen({ onExit }: { onExit: () => void }) {
   const [sheet, setSheet] = useState(false)
 
   const load = async () => {
-    setWords(await db.words.toArray())
-    setMeaning(new Map((await db.cards.where('skill').equals('meaning').toArray()).map((c) => [c.wordId, c])))
+    // 셋을 다 읽은 뒤 한 번에 그린다 (12/14 U12: 차례로 그려 상태 칩과 「익힘 0 · 배우는 중 0」이 잠깐 틀리게 나왔다).
+    // 답 기록은 커서로 한 줄씩 돌지 않고 한 번에 읽는다
+    const [ws, cards, logs] = await Promise.all([allWords(), db.cards.where('skill').equals('meaning').toArray(), db.logs.toArray()])
     // 단어마다 어디서 몇 번 틀렸나 (다른 뜻 카드는 뜻으로 센다)
     const m = new Map<string, MissCount>()
-    await db.logs.each((l) => {
-      if (l.correct) return
+    for (const l of logs) {
+      if (l.correct) continue
       const k: MissSkill = l.skill === 'spelling' ? 'spelling' : l.skill === 'listening' ? 'listening' : 'meaning'
       const x = m.get(l.wordId) ?? { meaning: 0, spelling: 0, listening: 0 }
       x[k]++
       m.set(l.wordId, x)
-    })
+    }
+    setWords(ws)
+    setMeaning(new Map(cards.map((c) => [c.wordId, c])))
     setMissMap(m)
   }
   useEffect(() => {
@@ -266,7 +271,7 @@ export function WordsScreen({ onExit }: { onExit: () => void }) {
           <Button variant="outline" className="relative shrink-0 pr-4 pl-3" onClick={() => setSheet(true)} aria-label="필터">
             <SlidersHorizontal />
             필터
-            {active.length > 0 && <span className="absolute -top-1 -right-1 flex size-5 items-center justify-center rounded-full bg-primary text-[11px] font-bold text-primary-foreground">{active.length}</span>}
+            {active.length > 0 && <span className="absolute -top-1 -right-1 flex size-5 items-center justify-center rounded-full bg-primary text-cap font-bold text-primary-foreground">{active.length}</span>}
           </Button>
         </div>
         {(active.length > 0 || sort !== 'recent') && (
@@ -289,9 +294,18 @@ export function WordsScreen({ onExit }: { onExit: () => void }) {
           </div>
         )}
         {words && (
-          <p className="text-[13px] text-muted-foreground">
-            원래 앎 <b className="text-foreground tabular-nums">{counts.original ?? 0}</b> · 익힘 <b className="text-success tabular-nums">{counts.learned ?? 0}</b> · 배우는 중{' '}
-            <b className="text-warning tabular-nums">{counts.learning ?? 0}</b>
+          <p className="text-meta text-muted-foreground">
+            <span className="whitespace-nowrap">
+              원래 앎 <b className="text-foreground tabular-nums">{counts.original ?? 0}</b>
+            </span>
+            {', '}
+            <span className="whitespace-nowrap">
+              익힘 <b className="text-success tabular-nums">{counts.learned ?? 0}</b>
+            </span>
+            {', '}
+            <span className="whitespace-nowrap">
+              배우는 중 <b className="text-warning tabular-nums">{counts.learning ?? 0}</b>
+            </span>
           </p>
         )}
       </div>
@@ -308,17 +322,20 @@ export function WordsScreen({ onExit }: { onExit: () => void }) {
                 <li key={w.id} className="border-b last:border-b-0">
                   <button onClick={() => setOpen(w)} className="flex w-full items-center gap-3 px-4 py-3 text-left active:bg-muted">
                     <div className="flex min-w-0 flex-1 flex-col gap-1">
-                      <div className="flex items-center gap-2">
-                        <span className="font-word text-[17px] font-semibold">{w.lemma}</span>
-                        <PosTag pos={w.pos} />
-                        {w.level && <span className="text-xs text-muted-foreground">{w.level}</span>}
-                        {miss > 0 && <span className="text-xs font-semibold text-danger tabular-nums">✗{miss}</span>}
+                      <div className="flex min-w-0 items-center gap-2">
+                        {/* 긴 단어는 말줄임 — 넘쳐서 상태 칩에 잘리지 않게 (12/14 U8) */}
+                        <span lang="en" className="min-w-0 truncate font-word text-lead font-semibold">{w.lemma}</span>
+                        <span className="shrink-0">
+                          <PosTag pos={w.pos} />
+                        </span>
+                        {w.level && <span className="shrink-0 text-xs text-muted-foreground">{w.level}</span>}
+                        {miss > 0 && <span className="shrink-0 text-xs font-semibold text-danger tabular-nums">✗{miss}</span>}
                       </div>
                       <p className="truncate text-sm text-muted-foreground">{w.ko || '뜻 없음'}</p>
                       {((w.tags?.length ?? 0) > 0 || m) && (
                         <p className="truncate text-xs text-muted-foreground/80">
                           {(w.tags ?? []).slice(0, 3).map((t) => `#${TAG_KO[t] ?? t}`).join(' ')}
-                          {m && ` · 다음 복습 ${fmtDate(m.due)}`}
+                          {m && `, 다음 복습 ${fmtDate(m.due)}`}
                         </p>
                       )}
                     </div>
@@ -334,22 +351,21 @@ export function WordsScreen({ onExit }: { onExit: () => void }) {
             더 보기 ({(list.length - limit).toLocaleString()}개 남음)
           </Button>
         )}
-        {words && list.length === 0 && <p className="py-12 text-center text-sm text-muted-foreground">맞는 단어가 없어요.</p>}
+        {words && list.length === 0 && (
+          <div className="flex flex-col items-center gap-3 py-12 text-center text-sm text-muted-foreground">
+            <SceneArt name="notfound" />
+            <p>맞는 단어가 없어요.</p>
+          </div>
+        )}
       </div>
 
       {sheet && (
-        <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/55 backdrop-blur-[2px]" onClick={() => setSheet(false)}>
-          <div
-            role="dialog"
-            aria-label="필터"
-            className="sheet-in flex max-h-[85vh] w-full max-w-[440px] flex-col rounded-t-[38px] border-t bg-card pt-6 pb-sheet"
-            onClick={(e) => e.stopPropagation()}
-          >
+        <Sheet label="필터" onClose={() => setSheet(false)} className="sheet-in flex max-h-[85vh] w-full max-w-[440px] flex-col rounded-t-[38px] border-t bg-card pt-6 pb-sheet">
             {/* 고르는 칸만 스크롤, 아래 단추는 늘 보이게 (12/7: 단추가 마지막 칩을 가리던 문제) */}
             <div className="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto px-4 pb-4">
             <div className="flex flex-col gap-1">
               <h2 className="text-lg font-bold">필터</h2>
-              <p className="text-[13px] text-muted-foreground">{lines('한 묶음 안에서는 여러 개를 같이 고를 수 있어요. 묶음끼리는 모두 맞는 단어만 보여요.')}</p>
+              <p className="text-meta text-muted-foreground">{lines('한 묶음 안에서는 여러 개를 같이 고를 수 있어요. 묶음끼리는 모두 맞는 단어만 보여요.')}</p>
             </div>
             <FilterGroup title="정렬">
               {SORTS.map((s) => (
@@ -424,8 +440,7 @@ export function WordsScreen({ onExit }: { onExit: () => void }) {
                 {list.length.toLocaleString()}개 보기
               </Button>
             </div>
-          </div>
-        </div>
+        </Sheet>
       )}
     </div>
   )
@@ -504,7 +519,7 @@ function WordSheet({ word, card, onClose }: { word: Word; card?: CardRow; onClos
       setMsg('직접 넣은 단어라 원본이 없어요.')
       return
     }
-    if (!window.confirm(`「${w.lemma}」의 뜻·예문을 원래대로 되돌릴까요?
+    if (!window.confirm(`「${w.lemma}」의 뜻, 예문을 원래대로 되돌릴까요?
 고친 내용은 사라져요.`)) return
     const next = { ...w, ...o, userEdited: false }
     await db.words.put(next)
@@ -512,7 +527,7 @@ function WordSheet({ word, card, onClose }: { word: Word; card?: CardRow; onClos
     setSenses([o.ko, ...(o.moreSenses ?? []).map((s) => (s.pos ? `${s.pos}:` : '') + s.ko)].filter(Boolean).join('; '))
     setEx(o.examples[0]?.en ?? '')
     setExKo(o.examples[0]?.ko ?? '')
-    setMsg('원래 뜻·예문으로 되돌렸어요.')
+    setMsg('원래 뜻, 예문으로 되돌렸어요.')
   }
 
   /** 당분간 안 보기 (말해보카 「당분간 복습하지 않기」): 열린 카드의 다음 복습만 뒤로 미룬다. 기억 기록은 그대로 */
@@ -548,7 +563,7 @@ function WordSheet({ word, card, onClose }: { word: Word; card?: CardRow; onClos
       <TopBar title="단어" onBack={onClose} />
       <div className="flex flex-1 flex-col gap-5 px-4 pb-4">
         <div className="flex flex-wrap items-center gap-2">
-          <h2 className="font-word text-4xl font-bold" style={fitWord(w.lemma, 36, 48)}>{w.lemma}</h2>
+          <h2 lang="en" className="font-word text-4xl font-bold" style={fitWord(w.lemma, 36, 48)}>{w.lemma}</h2>
           <SpeakButton text={w.lemma} />
           {w.level && <span className="text-sm text-muted-foreground">{w.level}</span>}
         </div>
@@ -572,7 +587,7 @@ function WordSheet({ word, card, onClose }: { word: Word; card?: CardRow; onClos
             <label className="text-sm font-semibold">뜻 (자주 쓰는 뜻부터 ;로 구분, 다른 품사는 앞에 n: v: adj:)</label>
             <Textarea value={senses} onChange={(e) => setSenses(e.target.value)} className="min-h-20" />
             <label className="text-sm font-semibold">예문 (단어는 [대괄호]로 감싸기)</label>
-            <Textarea value={ex} onChange={(e) => setEx(e.target.value)} className="font-word" />
+            <Textarea lang="en" value={ex} onChange={(e) => setEx(e.target.value)} className="font-word" />
             <label className="text-sm font-semibold">예문 해석</label>
             <Textarea value={exKo} onChange={(e) => setExKo(e.target.value)} />
             {ex && !/\[.+\]/.test(ex) && <p className="text-xs text-warning">{lines('빈칸 문장 카드에 쓰려면 단어를 [대괄호]로 감싸 주세요.')}<br />예: {plainExample(ex).split(' ')[0]} …</p>}
@@ -601,7 +616,7 @@ function WordSheet({ word, card, onClose }: { word: Word; card?: CardRow; onClos
                   <th className="py-1 text-right font-normal">다음 복습</th>
                   <th className="py-1 text-right font-normal">안정도</th>
                   <th className="py-1 text-right font-normal">난이도</th>
-                  <th className="py-1 text-right font-normal">복습·잊음</th>
+                  <th className="py-1 text-right font-normal">복습, 잊음</th>
                 </tr>
               </thead>
               <tbody>
@@ -613,7 +628,7 @@ function WordSheet({ word, card, onClose }: { word: Word; card?: CardRow; onClos
                     <td className="py-2 text-right">{c.fsrs.stability ? `${c.fsrs.stability.toFixed(1)}일` : '–'}</td>
                     <td className="py-2 text-right">{c.fsrs.difficulty ? c.fsrs.difficulty.toFixed(1) : '–'}</td>
                     <td className="py-2 text-right">
-                      {c.fsrs.reps}·{c.fsrs.lapses}
+                      {c.fsrs.reps}, {c.fsrs.lapses}
                     </td>
                   </tr>
                 ))}
@@ -630,7 +645,7 @@ function WordSheet({ word, card, onClose }: { word: Word; card?: CardRow; onClos
           {cards.some((c) => c.unlocked === 1) && w.status !== 'suspended' && (
             <div className="mt-3 flex flex-wrap items-center gap-2">
               <span className="text-xs text-muted-foreground">
-                {(w.snoozeUntil ?? 0) > Date.now() ? `${fmtDate(w.snoozeUntil)}까지 안 봐요 · 더 미루기` : '당분간 안 보기'}
+                {(w.snoozeUntil ?? 0) > Date.now() ? `${fmtDate(w.snoozeUntil)}까지 안 봐요, 더 미루기` : '당분간 안 보기'}
               </span>
               {([
                 [7, '1주'],
@@ -664,7 +679,7 @@ function WordSheet({ word, card, onClose }: { word: Word; card?: CardRow; onClos
           <>
             <div className="grid grid-cols-2 gap-2">
               <Button variant="outline" onClick={() => setEditing(true)}>
-                뜻·예문 고치기
+                뜻, 예문 고치기
               </Button>
               <Button
                 variant="outline"

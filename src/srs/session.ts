@@ -1,6 +1,6 @@
 import { nextPicPeek } from './picture'
 import { adaptOrder, learnerModel, type LearnerModel } from './model'
-import { db, getKV, setKV } from '@/db/db'
+import { allWords, db, getKV, setKV } from '@/db/db'
 import { CARD_KINDS, DEFAULT_SETTINGS, LEVELS, SKILLS, type CardRow, type Decision, type Level, type LogRow, type Settings, type Skill, type Word } from '@/data/types'
 import { startOfToday } from '@/lib/utils'
 import { slotsLeftToday } from '@/lib/slots'
@@ -26,6 +26,8 @@ import { takeWidgetAnswers } from '@/native/widget'
  */
 
 import { setLab } from '@/fun/lab'
+import { setSpellTime } from './spellTime'
+import { setNavLabels } from '@/lib/navPrefs'
 
 export const LEECH_LAPSES = 4 // 이만큼 잊으면 "자꾸 틀리는 단어"
 // 빈칸 문장(철자)·듣기 카드는 뜻이 자리 잡은 뒤 연다: 뜻 카드 안정도 4일 (12/9 C1 사용자 결정, 예전엔 1일 = 한 번 맞힌 다음 날).
@@ -42,6 +44,8 @@ export type QueueItem =
 export async function getSettings(): Promise<Settings> {
   const s = { ...DEFAULT_SETTINGS, ...(await getKV<Partial<Settings>>('settings', {})) }
   setLab(s)
+  setSpellTime(s.spellTime)
+  setNavLabels(s.navLabels === true)
   return s
 }
 
@@ -203,7 +207,8 @@ export async function studyStartLevel(s: Settings): Promise<Level> {
 
 export async function pickNewWords(n: number, difficulty: Settings['newDifficulty'] = 'normal', goal: Level[] = [], start: Level = 'B2', model?: LearnerModel | null, round: number = DEFAULT_SETTINGS.roundSize): Promise<Word[]> {
   if (n <= 0) return []
-  let pool = await db.words.where('status').equals('new').sortBy('priority')
+  // 단어 한 벌을 같이 쓴다 (12/14, db.ts allWords): 홈이 방금 읽은 것을 다시 쓰므로 새 단어 수천 개를 또 읽지 않는다. 차례는 예전과 같다(priority, 같으면 id 순)
+  let pool = (await allWords()).filter((w) => w.status === 'new').sort((a, b) => (a.priority < b.priority ? -1 : a.priority > b.priority ? 1 : 0))
   // 내 수준부터: 시작 수준(새 단어 난이도로 한 칸 아래·위) → 그 위 수준 차례 → 아래 수준은 뒤로.
   // 목표 수준 단어가 먼저, 같은 수준 안에서는 원래 순서. 직접 넣은 단어는 늘 맨 앞
   const levels = newWordLevels(start, goal, difficulty)

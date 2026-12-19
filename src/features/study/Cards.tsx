@@ -1,4 +1,5 @@
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
+import { spellLimit } from '@/srs/spellTime'
 import { Eye, HelpCircle, Lightbulb, Volume2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -10,13 +11,15 @@ import { SLIDER_ZONES, acceptTyped, gradeSelf, gradeSlider, gradeTyped, normaliz
 import { Rating } from 'ts-fsrs'
 import type { Grade } from '@/srs/scheduler'
 import { speaker } from '@/speech/tts'
-import { autoSpeakOn, isMuted } from '@/lib/sfx'
+import { autoSpeakOn, buzz, isMuted } from '@/lib/sfx'
 import { Meaning, PosTag, Sentence, SpeakButton, WordDetail, exampleAt, quizExampleAt } from './WordDetail'
+import { MotionImage } from './MotionImage'
 import { fitWord } from '@/lib/fitWord'
 import { db } from '@/db/db'
 import { shuffle } from '@/lib/utils'
 import { misspellings, pickMisspellings } from '@/srs/misspell'
 import { cn } from '@/lib/utils'
+import { hype } from '@/fun/hype'
 
 export interface CardResult {
   grade: Grade
@@ -60,7 +63,7 @@ export function IntroCard({
     setStep('guess')
     if (autoSpeakOn()) void speaker.speak(word.lemma, rate)
   }, [word.id]) // eslint-disable-line react-hooks/exhaustive-deps
-  const tag = <span className="text-sm font-semibold text-primary">새 단어{word.level ? ` · ${word.level}` : ''}</span>
+  const tag = <span className="text-sm font-semibold text-primary">새 단어{word.level ? `, ${word.level}` : ''}</span>
 
   if (step === 'guess')
     return (
@@ -103,7 +106,7 @@ export function IntroCard({
     )
 
   return (
-    <SwipeCard key="study" mode={mode} enabled={false} pending={{ label: '외울게요 · 다음', onClick: onLearn }} labels={{ left: '', right: '' }} onSwipe={() => {}}>
+    <SwipeCard key="study" mode={mode} enabled={false} pending={{ label: '외울게요, 다음', onClick: onLearn }} labels={{ left: '', right: '' }} onSwipe={() => {}}>
       <div className="flex flex-col gap-5 p-5">
         {tag}
         <WordHead word={word} rate={rate} />
@@ -116,7 +119,7 @@ export function IntroCard({
 function WordHead({ word, rate }: { word: Word; rate: number }) {
   return (
     <div className="flex flex-wrap items-center gap-2" onPointerDown={(e) => e.stopPropagation()}>
-      <h2 className="font-word text-4xl font-bold" style={fitWord(word.lemma, 36, 88)}>{word.lemma}</h2>
+      <h2 lang="en" className="font-word text-4xl font-bold" style={fitWord(word.lemma, 36, 88)}>{word.lemma}</h2>
       <SpeakButton text={word.lemma} rate={rate} />
     </div>
   )
@@ -139,7 +142,12 @@ export function MeaningCard({ word, rate, mode, onDone, exampleIndex = 0, sense,
     if (autoSpeakOn()) void speaker.speak(word.lemma, rate)
   }, [word.id]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  const reveal = () => revealedMs === null && setRevealedMs(performance.now() - start.current)
+  const reveal = () => {
+    if (revealedMs !== null) return
+    setRevealedMs(performance.now() - start.current)
+    // 도파민 모드 「주접 채팅」: 뒤집을 때 가끔 「두근두근」 (꺼져 있으면 아무 일 없음)
+    hype({ t: 'reveal', w: word.lemma })
+  }
   const grade = (a: SelfAnswer) => {
     const ms = revealedMs ?? 0
     onDone({ grade: gradeSelf(a, ms, strict), correct: a !== 'again', ms })
@@ -169,6 +177,8 @@ export function MeaningCard({ word, rate, mode, onDone, exampleIndex = 0, sense,
         {revealedMs !== null ? (
           other ? (
             <div className="flex flex-col gap-4">
+              {/* 그 뜻의 그림 (12/12 둘째 뜻 그림). 없으면 대표 뜻 그림은 헷갈리니 안 보여 준다 */}
+              {sense !== undefined && word.senseImg?.[sense + 1] && <MotionImage key={`${word.id}-s${sense + 1}`} src={word.senseImg[sense + 1]} />}
               <p className="flex flex-wrap items-center gap-2 text-2xl font-semibold">
                 <PosTag pos={other.pos ?? word.pos} />
                 {other.ko}
@@ -195,6 +205,8 @@ export function MeaningCard({ word, rate, mode, onDone, exampleIndex = 0, sense,
 
 function SliderGrade({ onSubmit }: { onSubmit: (v: number) => void }) {
   const [v, setV] = useState(60)
+  // 「뜻 보기」를 두 번 빠르게 누르면 둘째 누름이 같은 자리에 뜬 「확인」으로 들어갔다 (12/14 S1) → 뜬 직후 0.3초는 무시
+  const shownAt = useRef(performance.now())
   const zone = SLIDER_ZONES[sliderZone(v)]
   const track = `linear-gradient(to right, ${SLIDER_ZONES.map((z, i) => {
     const end = SLIDER_ZONES[i + 1]?.min ?? 100
@@ -218,7 +230,7 @@ function SliderGrade({ onSubmit }: { onSubmit: (v: number) => void }) {
         className="h-3 w-full cursor-pointer appearance-none rounded-full accent-[var(--foreground)]"
         style={{ background: track }}
       />
-      <div className="relative h-4 text-[11px] text-muted-foreground">
+      <div className="relative h-4 text-cap text-muted-foreground">
         {SLIDER_ZONES.map((z, i) => {
           const end = SLIDER_ZONES[i + 1]?.min ?? 100
           return (
@@ -228,7 +240,7 @@ function SliderGrade({ onSubmit }: { onSubmit: (v: number) => void }) {
           )
         })}
       </div>
-      <Button size="lg" className="w-full" onClick={() => onSubmit(v)}>
+      <Button size="lg" className="w-full" onClick={() => performance.now() - shownAt.current >= 300 && onSubmit(v)}>
         확인
       </Button>
     </div>
@@ -297,7 +309,7 @@ function useTyped(word: Word, answer: string, accept: (typed: string) => boolean
 
 /* ---------- 철자 카드: 문장 속 단어 뒷부분 채우기 (Fill in the Blanks 형식, 20초) ---------- */
 
-const SPELL_LIMIT = 20_000
+// 시간은 설정 「빈칸 쓰기 시간」(srs/spellTime.ts, 기본 20초, 늘리거나 끌 수 있음)
 
 /**
  * 빈칸 문장 카드 (말해보카의 빈칸 퀴즈 + DET 「Fill in the Blanks」)
@@ -365,7 +377,8 @@ export function SpellingCard({ word, onDone, exampleIndex = 0, hint = 'det', pic
   const rest = t.target.slice(shown)
   // 정답 판정은 grading.ts acceptTyped (12/10 Q3: 영·미 다른 철자·띄어쓰기·하이픈)
   const accept = (v: string) => acceptTyped(v, t.target, word.forms, prefix)
-  const { typed, setTyped, submit, left, paused } = useTyped(word, t.target, accept, 'spelling', SPELL_LIMIT)
+  const [limit] = useState(spellLimit)
+  const { typed, setTyped, submit, left, paused } = useTyped(word, t.target, accept, 'spelling', limit || undefined)
   // 힌트를 썼으면 맞혀도 「겨우」까지만
   const finish = (r: CardResult) => {
     const full = r.typed && !normalize(r.typed).startsWith(normalize(prefix)) ? prefix + r.typed : r.typed
@@ -375,7 +388,7 @@ export function SpellingCard({ word, onDone, exampleIndex = 0, hint = 'det', pic
   const canHint = shown < t.target.length - 1
 
   useEffect(() => {
-    if (left <= 0 && !paused) submit(finish)
+    if (limit && left <= 0 && !paused) submit(finish)
   }, [left, paused]) // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
@@ -389,13 +402,13 @@ export function SpellingCard({ word, onDone, exampleIndex = 0, hint = 'det', pic
       <div className="flex flex-1 flex-col gap-5 px-4 pt-4">
         <span className="text-sm text-muted-foreground">
           {shown ? '빈칸의 나머지 글자를 채우세요' : '빈칸에 들어갈 단어를 쓰세요'}
-          {extra > 0 && <b className="text-warning"> · 힌트 {extra}글자</b>}
+          {extra > 0 && <b className="text-warning">, 힌트 {extra}글자</b>}
         </span>
-        <TimerBar total={SPELL_LIMIT} left={left} />
+        {limit > 0 && <TimerBar total={limit} left={left} />}
         <PictureCue word={word} cue={cue}>
           <Meaning word={word} className="text-lg" showMore={false} />
         </PictureCue>
-        <p className="font-word text-xl leading-loose">
+        <p lang="en" className="font-word text-xl leading-loose">
           {t.before}
           <span className="font-bold">{prefix}</span>
           {hint === 'length' ? (
@@ -409,7 +422,7 @@ export function SpellingCard({ word, onDone, exampleIndex = 0, hint = 'det', pic
           )}
           {t.after}
         </p>
-        <Input
+        <Input lang="en"
           autoFocus
           autoComplete="off"
           autoCapitalize="none"
@@ -486,7 +499,7 @@ export function SpellChoiceCard({ word, onDone, exampleIndex = 0, hint, picture 
     if (picked) return
     setPicked(o)
     const ok = o === t.target
-    navigator.vibrate?.(ok ? 12 : [20, 40, 20])
+    buzz(ok ? 12 : [20, 40, 20])
     const ms = performance.now() - start.current
     setTimeout(() => onDone({ grade: ok ? Rating.Hard : Rating.Again, correct: ok, ms, answer: t.target, typed: ok ? undefined : o, ...(cue.pic ? { pic: cue.pic } : {}) }), 350)
   }
@@ -495,12 +508,12 @@ export function SpellChoiceCard({ word, onDone, exampleIndex = 0, hint, picture 
     <div className="flex flex-1 flex-col">
       <div className="flex flex-1 flex-col gap-5 px-4 pt-4">
         <span className="text-sm text-muted-foreground">
-          빈칸에 맞는 철자를 고르세요 <b className="text-primary">· 철자 첫 연습</b>
+          빈칸에 맞는 철자를 고르세요 <b className="text-primary">(철자 첫 연습)</b>
         </span>
         <PictureCue word={word} cue={cue}>
           <Meaning word={word} className="text-lg" showMore={false} senseEdit={false} />
         </PictureCue>
-        <p className="font-word text-xl leading-loose">
+        <p lang="en" className="font-word text-xl leading-loose">
           {t.before}
           <span className={cn('inline-block min-w-16 border-b-2 border-primary px-1 font-bold', picked && (picked === t.target ? 'text-success' : 'text-danger'))}>{picked ?? '\u00a0'}</span>
           {t.after}
@@ -509,7 +522,7 @@ export function SpellChoiceCard({ word, onDone, exampleIndex = 0, hint, picture 
       {/* 오른손 엄지가 닿는 아래쪽에 보기 넷 */}
       <div className="action-bar flex flex-col gap-2">
         {(options ?? []).map((o) => (
-          <Button
+          <Button lang="en"
             key={o}
             size="lg"
             variant="outline"
@@ -567,13 +580,13 @@ export function ListeningCard({ word, rate, onDone }: { word: Word; rate: number
           <span className="text-sm text-muted-foreground">{3 - plays}번 더 들을 수 있어요</span>
         </div>
         {shown > 0 && (
-          <p className="font-word text-2xl font-bold tracking-[0.2em]" aria-label={`힌트: ${word.lemma.slice(0, shown)}로 시작하는 ${word.lemma.length}글자`}>
+          <p lang="en" className="font-word text-2xl font-bold tracking-[0.2em]" aria-label={`힌트: ${word.lemma.slice(0, shown)}로 시작하는 ${word.lemma.length}글자`}>
             {word.lemma.slice(0, shown)}
             <span className="text-muted-foreground">{'_'.repeat(word.lemma.length - shown)}</span>
-            <span className="ml-2 text-sm font-normal tracking-normal text-warning">힌트 · {word.lemma.length}글자</span>
+            <span className="ml-2 text-sm font-normal tracking-normal text-warning">힌트, {word.lemma.length}글자</span>
           </p>
         )}
-        <Input
+        <Input lang="en"
           autoFocus
           autoComplete="off"
           autoCapitalize="none"

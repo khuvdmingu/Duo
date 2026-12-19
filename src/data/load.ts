@@ -93,6 +93,9 @@ interface OxWord {
   note?: string
   rank: number
   senses?: { ko: string; pos?: string }[]
+  /** 둘째 뜻 그림 (12/12) */
+  senseImg?: Record<string, string>
+  memeImg?: string
   examples?: Example[]
   quiz?: Example[]
   conf?: string[]
@@ -148,7 +151,7 @@ function sensesOf(o: OxWord): { ko: string; moreSenses?: Word['moreSenses'] } | 
 
 /** 앱용 단어 파일에서 오는 칸 (뜻·예문 말고 나머지 내용) */
 function extraOf(o: OxWord) {
-  return { sem: o.sem, nn: o.nn, conf: o.conf, quiz: o.quiz, oxList: o.list, posList: o.pos, tags: o.tags ?? [], motion: o.motion, image: o.img ? { src: o.img, kind: 'scene' as const, ...(typeof o.cue === 'number' ? { cue: o.cue } : {}) } : undefined, etym: o.etym, family: o.family, irr: o.irr, syn: o.syn, ant: o.ant, synKo: o.synKo, antKo: o.antKo, forms: formsOf(o), fz: o.fz, loan: o.loan, hook: o.hook, collocations: o.collocations, def: o.def, story: o.story }
+  return { sem: o.sem, nn: o.nn, conf: o.conf, quiz: o.quiz, oxList: o.list, posList: o.pos, tags: o.tags ?? [], motion: o.motion, image: o.img ? { src: o.img, kind: 'scene' as const, ...(typeof o.cue === 'number' ? { cue: o.cue } : {}) } : undefined, etym: o.etym, family: o.family, irr: o.irr, syn: o.syn, ant: o.ant, synKo: o.synKo, antKo: o.antKo, forms: formsOf(o), fz: o.fz, loan: o.loan, hook: o.hook, collocations: o.collocations, def: o.def, story: o.story, senseImg: o.senseImg, memeImg: o.memeImg }
 }
 
 /** 정답으로 받아 줄 다른 꼴: 불규칙 변화형 + 영·미 다른 철자 (12/10 Q3, data/lexicon/spelling-variants.json) */
@@ -169,7 +172,7 @@ function clean<T extends object>(x: T): T {
  * 단어의 「내용」 칸: 앱용 단어 파일(oxford.generated.json)에서 다시 채울 수 있는 것.
  * 나머지(status·decision·screened·priority·introducedAt·snoozeUntil·mnemonic·userEdited·addedAt·source)는 내 진도.
  */
-const CONTENT_KEYS = ['lemma', 'pos', 'level', 'ko', 'moreSenses', 'examples', 'sem', 'nn', 'conf', 'quiz', 'oxList', 'posList', 'tags', 'motion', 'image', 'etym', 'family', 'irr', 'syn', 'ant', 'synKo', 'antKo', 'forms', 'fz', 'loan', 'hook', 'collocations', 'def', 'story'] as const
+const CONTENT_KEYS = ['lemma', 'pos', 'level', 'ko', 'moreSenses', 'examples', 'sem', 'nn', 'conf', 'quiz', 'oxList', 'posList', 'tags', 'motion', 'image', 'etym', 'family', 'irr', 'syn', 'ant', 'synKo', 'antKo', 'forms', 'fz', 'loan', 'hook', 'collocations', 'def', 'story', 'senseImg', 'memeImg'] as const
 type ContentKey = (typeof CONTENT_KEYS)[number]
 
 /** 앱용 단어 파일의 한 단어가 DB 에 새로 들어갈 때의 내용 칸 (ensureOxford 와 같은 모양) */
@@ -234,8 +237,15 @@ export function hydrateWords(words: SlimWord[], app: Map<string, OxWord>): Word[
  */
 const LOADER_REV = 'r7'
 
+/** 빌드할 때 심는 단어 파일의 판 (vite.config.ts). 시험·옛 빌드에는 없다 */
+declare const __OX_VERSION__: string | undefined
+
 export function ensureOxford(): Promise<void> {
   oxLoading ??= (async () => {
+    // 5MB 단어 파일을 읽기 전에 판부터 견준다 (12/14): 예전엔 앱을 켤 때마다 파일을 읽고 푼 뒤에야 견줘서 「준비 중…」이 길었다.
+    // 개발 서버는 켤 때의 판을 쥐고 있으니, 단어 파일을 다시 만들면 서버를 다시 켠다
+    const built = typeof __OX_VERSION__ === 'string' ? __OX_VERSION__ : ''
+    if (built && (await getKV<string>('oxfordVersion', '')) === `${built}·${LOADER_REV}`) return
     const mod = (await import('./oxford.generated.json')) as unknown as { default: { version: string; words: OxWord[] } }
     const data = mod.default
     if (!data.words?.length) return

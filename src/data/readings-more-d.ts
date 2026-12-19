@@ -14,7 +14,7 @@ export const MORE_READINGS_D: Reading[] = [
     topic: '동물',
     gloss: {
       detect: 'v:감지하다, 알아채다',
-      transmit: 'v:(진동·신호를) 전하다',
+      transmit: 'v:(진동, 신호를) 전하다',
       sensitive: 'adj:민감한',
       pad: 'n:두툼한 완충 덩어리',
       alert: 'adj:바짝 경계하는',
@@ -66,7 +66,7 @@ export const MORE_READINGS_D: Reading[] = [
           ['through their feet,', '발을 통해'],
           ['which are extremely sensitive.', '그리고 그 발은 매우 민감하다'],
         ],
-        tip: 'believe that + 절: 「~라고 믿는다·본다」. , which 는 바로 앞 명사(feet)를 받는다.',
+        tip: 'believe that + 절: 「~라고 믿는다, 본다」. , which 는 바로 앞 명사(feet)를 받는다.',
       },
       {
         en: 'A thick [pad] of fat under each foot seems to help, and the vibrations may then travel up the leg bones toward the ear.',
@@ -90,7 +90,7 @@ export const MORE_READINGS_D: Reading[] = [
           ['and many elephants became alert', '그러자 많은 코끼리가 경계 태세가 되었다'],
           ['and moved closer together.', '그리고 서로 더 가까이 모였다'],
         ],
-        tip: 'become + 형용사: 「~한 상태가 되다」 (become alert, become aware). 앞의 played 와 뒤의 became·moved 가 시간순이다.',
+        tip: 'become + 형용사: 「~한 상태가 되다」 (become alert, become aware). 앞의 played 와 뒤의 became, moved 가 시간순이다.',
       },
       {
         en: 'People have also [observed|observe] elephants lifting one foot or leaning forward, as if they were listening to the ground.',
@@ -369,7 +369,7 @@ export const MORE_READINGS_D: Reading[] = [
           ['to predators,', '포식자에게'],
           ['because light passes through it more easily.', '빛이 더 쉽게 통과하기 때문이다'],
         ],
-        tip: 'with + 명사 + 장소: 「~가 …에 있으므로」처럼 이유·상황을 깔아 준다. less + 형용사: 「덜 ~한」.',
+        tip: 'with + 명사 + 장소: 「~가 …에 있으므로」처럼 이유, 상황을 깔아 준다. less + 형용사: 「덜 ~한」.',
       },
       {
         br: true,
@@ -442,8 +442,8 @@ export const MORE_READINGS_D: Reading[] = [
       decline: 'v:줄어들다, 감소하다',
       persist: 'v:끈질기게 계속되다',
       extend: 'v:뻗다, 이르다',
-      settle: 'v:(어떤 크기·상태에) 자리 잡다',
-      sustain: 'v:(힘·상태를) 계속 유지하다',
+      settle: 'v:(어떤 크기, 상태에) 자리 잡다',
+      sustain: 'v:(힘, 상태를) 계속 유지하다',
     },
     sentences: [
       {
@@ -585,7 +585,7 @@ export const MORE_READINGS_D: Reading[] = [
       exceed: 'v:넘어서다, 웃돌다',
       descend: 'v:내려가다',
       crush: 'v:짓눌러 찌그러뜨리다',
-      vessel: 'n:(배·잠수정 같은) 탈것',
+      vessel: 'n:(배, 잠수정 같은) 탈것',
       habitat: 'n:서식지',
       trace: 'n:(아주 적은) 흔적, 미량',
       reveal: 'v:보여 주다, 드러내다',

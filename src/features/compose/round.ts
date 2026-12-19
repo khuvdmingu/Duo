@@ -6,11 +6,12 @@ import { getSettings } from '@/srs/session'
 import { knowProb, learnerModel } from '@/srs/model'
 import { RECENT_KEY as TRANSLATE_RECENT_KEY, RECENT_MAX as TRANSLATE_RECENT_MAX, sentenceKey } from '@/features/translate/round'
 import { buildLexicon, tokenize, type GP, type Lexicon } from './tokens'
-import { makeItem, type Item, type Lv, type Need, type Rng, type Src } from './items'
+import { makeItem, type Item, type Lv, type Mode, type Need, type Rng, type Src } from './items'
 import type { Diff, Res } from './grade'
 import {
   dueBoxes, finishRound, freshState, pushOutcome, roundMinutes, sampleNeed, updateBox, updateGp, type ComposeState,
 } from './skill'
+import { dictBand, fastBand, finishPractice, recordPractice, selectDict, selectFast, selectFix } from './practice'
 import * as T from './tuning'
 
 /*
@@ -37,12 +38,24 @@ export interface ComposeLogRow {
   hint?: true
   retry?: true
   typed?: string
+  /** 연습 꼴 (12/12): 듣고 쓰기 · 고치기. 없으면 만들기 — 만들기 통계는 이 칸이 있는 줄을 뺀다 */
+  m?: Mode
+  /** 듣고 쓰기: 들은 횟수 */
+  plays?: number
+  /** 빠르게 다시: 맞혔지만 시간 한도를 넘김 */
+  over?: true
 }
 
 export type ItemKind = 'new' | 'retry' | 'again'
 export interface RoundItem extends Item {
   /** new = 처음 · retry = 상자에서 다시 · again = 그 판 끝에 바로 한 번 더 */
   kind: ItemKind
+  /** 연습 꼴 문항 (12/12) · 듣고 쓰기의 문장 길이 띠(빠르게 다시는 빠르기 단) */
+  mode?: Mode
+  band?: number
+  /** 빠르게 다시: 시간 한도 · 지난번 이 문장을 빠르게 놓았을 때 걸린 시간 (ms) */
+  limitMs?: number
+  prevMs?: number
 }
 
 export interface LearnedInfo {
@@ -73,7 +86,7 @@ export interface ComposeRound {
   focus?: GP
 }
 
-interface Cand {
+export interface Cand {
   src: Src
   w: Word
   len: number
@@ -145,7 +158,8 @@ export function selectRound(inp: SelectInput): ComposeRound {
   if (learned.length < T.MIN_LEARNED) return { items: [], lv }
   const learnedIds = new Set(learned.map((x) => x.w.id))
   const fitOf = new Map(learned.map((x) => [x.w.id, x.fit]))
-  const seen = new Set(state.seen)
+  // 연습 꼴(듣고 쓰기 · 고치기)에서 최근 낸 문장도 건너뛴다
+  const seen = new Set([...state.seen, ...(state.pseen ?? [])])
   const usedWords = new Set<string>()
   const semCount = new Map<number, number>()
   const take = (it: Item, w: Word) => {
@@ -261,6 +275,11 @@ export interface BuildResult extends ComposeRound {
   state: ComposeState
   /** 채점에 쓰는 꼴 표 (화면이 받아 쓴다) */
   lex?: Lexicon
+  /** 연습 꼴 판 (12/12) · 듣고 쓰기의 이번 판 길이 띠 */
+  mode?: Mode
+  band?: number
+  /** 빠르게 다시: 맞힌 문장이 모자라 판을 안 만듦 */
+  fastShort?: { have: number; need: number }
 }
 
 /**
@@ -278,8 +297,17 @@ export const composeMinutes = (state: ComposeState, shift: -1 | 0 | 1 = 0): numb
 /** 직접 쓰기 켜기 단추를 시작 창에 보일까: L4 에 닿았거나, 한 번 물었거나, 이미 켰으면 */
 export const canWrite = (s: Pick<ComposeState, 'lv' | 'l5' | 'askL5'>): boolean => s.l5 || s.lv >= 4 || !!s.askL5
 
-/** 한 판 만들기. shift = 시작 창의 「한 단 쉽게 / 어렵게」 (그 판에만, 단은 안 바꿈) */
-export async function buildComposeRound(shift: -1 | 0 | 1 = 0, now = Date.now()): Promise<BuildResult> {
+interface Pool {
+  settings: Awaited<ReturnType<typeof getSettings>>
+  state: ComposeState
+  learned: LearnedInfo[]
+  lex: Lexicon
+  know: (id: string) => number
+  translateRecent: Set<string>
+}
+
+/** DB 에서 재료 모으기: 배운 단어 · 꼴 표 · 꺼내기 좋은 정도 · 알 확률. 배운 단어가 모자라면 수만 돌려준다 */
+async function loadPool(now: number): Promise<Pool | { state: ComposeState; short: number }> {
   const settings = await getSettings()
   const [words, cards, state, recent] = await Promise.all([
     db.words.toArray(),
@@ -291,8 +319,7 @@ export async function buildComposeRound(shift: -1 | 0 | 1 = 0, now = Date.now())
   const spelling = new Map<string, CardRow>()
   for (const c of cards) (c.skill === 'meaning' ? meaning : spelling).set(c.wordId, c)
   const learnedWords = words.filter((w) => isComposeWord(w, meaning.get(w.id), now))
-  const lv = roundLv(state, shift)
-  if (learnedWords.length < T.MIN_LEARNED) return { items: [], lv, state, blocked: { learned: learnedWords.length, need: T.MIN_LEARNED } }
+  if (learnedWords.length < T.MIN_LEARNED) return { state, short: learnedWords.length }
 
   const [spSched, mSched, model, lex] = await Promise.all([schedulerFor('spelling'), schedulerFor('meaning'), learnerModel(settings), lexiconOf(words)])
   const fit = (w: Word) => {
@@ -313,16 +340,48 @@ export async function buildComposeRound(shift: -1 | 0 | 1 = 0, now = Date.now())
     if (!model.ready) return w.level === 'A1' || w.level === 'A2' ? 1 : 0
     return knowProb(model, w)
   }
-  const need = sampleNeed(state.gp, now)
+  return { settings, state, learned: learnedWords.map((w) => ({ w, fit: fit(w) })), lex, know, translateRecent: new Set(recent) }
+}
+
+/** 한 판 만들기. shift = 시작 창의 「한 단 쉽게 / 어렵게」 (그 판에만, 단은 안 바꿈) */
+export async function buildComposeRound(shift: -1 | 0 | 1 = 0, now = Date.now()): Promise<BuildResult> {
+  const p = await loadPool(now)
+  const lv = roundLv(p.state, shift)
+  if ('short' in p) return { items: [], lv, state: p.state, blocked: { learned: p.short, need: T.MIN_LEARNED } }
   const round = selectRound({
-    learned: learnedWords.map((w) => ({ w, fit: fit(w) })),
-    lex, know, state, need, lv,
-    translateRecent: new Set(recent),
-    goalLevels: settings.goalLevels,
+    learned: p.learned,
+    lex: p.lex, know: p.know, state: p.state, need: sampleNeed(p.state.gp, now), lv,
+    translateRecent: p.translateRecent,
+    goalLevels: p.settings.goalLevels,
     today: dayKey(new Date(now)),
     rng: Math.random,
   })
-  return { ...round, state, lex }
+  return { ...round, state: p.state, lex: p.lex }
+}
+
+/**
+ * 연습 꼴 한 판 (12/12): 듣고 쓰기 · 틀린 곳 고치기. shift = 듣고 쓰기의 「짧게 / 길게」 (그 판에만).
+ * 문항 고르기는 practice.ts 의 순수 함수 — 여기서는 재료만 모아 넘긴다.
+ */
+export async function buildPracticeRound(mode: Mode, shift: -1 | 0 | 1 = 0, now = Date.now(), focus?: GP): Promise<BuildResult> {
+  const p = await loadPool(now)
+  const band = mode === 'fast' ? fastBand(p.state) : dictBand(p.state, mode === 'dict' ? shift : 0)
+  const lv = (mode === 'dict' ? 5 : mode === 'fast' ? 2 : 3) as Lv
+  if ('short' in p) return { items: [], lv, mode, band, state: p.state, blocked: { learned: p.short, need: T.MIN_LEARNED } }
+  const learnedIds = new Set(p.learned.map((x) => x.w.id))
+  const fitOf = new Map(p.learned.map((x) => [x.w.id, x.fit]))
+  const inp = {
+    cands: p.learned.flatMap(({ w }) => candidatesOf(w, p.lex, learnedIds, p.know, false)),
+    fit: (id: string) => fitOf.get(id) ?? T.DUE_FIT_NONE,
+    lex: p.lex, state: p.state, goalLevels: p.settings.goalLevels, rng: Math.random,
+  }
+  if (mode === 'fast') {
+    const fast = selectFast({ log: await getKV<ComposeLogRow[]>(LOG_KEY, []), cands: inp.cands, lex: p.lex, band, now, rng: Math.random })
+    return { items: fast.items, lv, mode, band, state: p.state, lex: p.lex, ...(fast.items.length ? {} : { fastShort: { have: fast.have, need: T.FAST_MIN } }) }
+  }
+  const items = mode === 'dict' ? selectDict({ ...inp, need: sampleNeed(p.state.px?.dict?.gp ?? {}, now) }, band) : selectFix({ ...inp, need: sampleNeed(p.state.gp, now) }, focus)
+  // focus = 고치기를 한 지점에 모아 냈음 (시작 창 한 줄)
+  return { items, lv, mode, band, state: p.state, lex: p.lex, ...(mode === 'fix' && focus ? { focus } : {}) }
 }
 
 export interface AnswerInput {
@@ -333,10 +392,29 @@ export interface AnswerInput {
   hint?: boolean
   /** L4 쓰는 칸 · L5 쓴 문장 (틀렸거나 self 일 때만 남긴다) */
   typed?: string
+  /** 듣고 쓰기: 들은 횟수 */
+  plays?: number
+  /** 빠르게 다시: 시간 한도를 넘김 */
+  over?: boolean
 }
 
 // 빠르게 연달아 풀어도 기록이 섞이지 않게 차례로 쓴다 (해석 연습과 같은 방식)
 let saving: Promise<unknown> = Promise.resolve()
+
+/**
+ * 화면의 「다음」 단추용 자물쇠 (12/12 QA N1): 기록(recordAnswer)을 기다리는 사이 단추를 또 누르면 같은 문항이 두 번 남았다.
+ * 잠긴 동안 들어온 부름은 버린다. 풀기는 부른 쪽 몫 — 화면은 다음 문항이 그려진 뒤에 푼다. fn 이 실패하면 다시 누를 수 있게 바로 푼다
+ */
+export async function lockedRun(lock: { current: boolean }, fn: () => Promise<void>): Promise<void> {
+  if (lock.current) return
+  lock.current = true
+  try {
+    await fn()
+  } catch (e) {
+    lock.current = false
+    throw e
+  }
+}
 
 /** 조각 수 · 칸 수 (느림 기준) */
 export const partsOf = (it: Item): number => (it.lv <= 3 ? it.chips.length : it.lv === 4 ? it.slots.length : it.ans.length)
@@ -347,6 +425,28 @@ export function recordAnswer(a: AnswerInput, now = Date.now()): Promise<ComposeS
     const today = dayKey(new Date(now))
     let st = await loadComposeState()
     const { item } = a
+    // 연습 꼴: 단 · 상자 · 최근 문장(seen)은 그대로 두고 따로 둔 칸에만 쓴다
+    if (item.mode) {
+      // 그 판 끝에 한 번 더 낸 문항(again)은 기록 줄만 남기고 셈에는 안 넣는다 (만들기와 같음)
+      if (item.kind !== 'again') {
+        st = recordPractice(st, item, item.mode, { res: a.res, diffs: a.diffs, ms: a.ms, hint: a.hint, over: a.over }, now, today)
+        await setKV(STATE_KEY, st)
+      }
+      const row: ComposeLogRow = { at: now, d: today, key: item.key, lv: item.lv, res: a.res, ms: Math.round(a.ms), stake: item.stake, m: item.mode }
+      if (a.diffs.length) row.diffs = a.diffs.map((d): [GP, string] | [GP, string, 0] => (d.hard ? [d.gp, d.sub] : [d.gp, d.sub, 0]))
+      if (a.hint) row.hint = true
+      if (item.kind === 'again') row.retry = true
+      if (a.typed && a.res !== 'ok') row.typed = a.typed
+      if (a.plays) row.plays = a.plays
+      if (a.over) row.over = true
+      const log = await getKV<ComposeLogRow[]>(LOG_KEY, [])
+      log.push(row)
+      await setKV(LOG_KEY, log.slice(-T.LOG_MAX))
+      const tr = (await getKV<string[]>(TRANSLATE_RECENT_KEY, [])).filter((k) => k !== item.key)
+      tr.push(item.key)
+      await setKV(TRANSLATE_RECENT_KEY, tr.slice(-TRANSLATE_RECENT_MAX))
+      return st
+    }
     // 약점 수: 힌트·self·바로 한 번 더(again)는 안 센다. 상자에서 다시 낸 문항은 절반 무게
     if (!a.hint && a.res !== 'self' && item.kind !== 'again') st = { ...st, gp: updateGp(st.gp, item.stake, a.diffs, now, item.kind === 'retry' ? T.RETRY_WEIGHT : 1) }
     st = pushOutcome(st, { lv: item.lv, res: a.res, ms: a.ms, parts: partsOf(item), hint: a.hint, retry: item.kind !== 'new' })
@@ -380,6 +480,91 @@ export function finishComposeRound(scores: number[], wasJustUp: boolean, now = D
     const st = finishRound(await loadComposeState(), scores, dayKey(new Date(now)), wasJustUp)
     await setKV(STATE_KEY, st)
     return st
+  })
+  saving = run.catch(() => {})
+  return run
+}
+
+/** 연습 꼴 한 판 끝: 판 수만 올린다 (하루 판 수 · 첫 판 뛰어오르기와 상관없다) */
+export function finishPracticeRound(mode: Mode, now = Date.now()): Promise<ComposeState> {
+  const run = saving.then(async () => {
+    const st = finishPractice(await loadComposeState(), mode, dayKey(new Date(now)))
+    await setKV(STATE_KEY, st)
+    return st
+  })
+  saving = run.catch(() => {})
+  return run
+}
+
+/* ---------------- 공부 기록 되돌리기 (srs/reset.ts 가 부른다, 12/12 QA N2) ---------------- */
+
+/** 기록 줄이 그 날짜들(from~to, 둘 다 포함)에 드는가 */
+const inDays = (d: string | undefined, from: string, to: string) => d !== undefined && d >= from && d <= to
+
+/** 그 날짜들의 기록 줄 수 (되돌리기 전에 보여 줄 숫자) */
+export async function countComposeLog(from: string, to: string): Promise<number> {
+  return (await getKV<ComposeLogRow[]>(LOG_KEY, [])).filter((r) => inDays(r.d, from, to)).length
+}
+
+/**
+ * 기록 줄로 약점 수를 처음부터 다시 계산한다 — recordAnswer · recordPractice 와 같은 규칙:
+ * 힌트 · self · 그 판 끝의 한 번 더(again)는 빼고, 상자에서 다시 낸 문항과 고치기는 절반 무게, 듣고 쓰기는 따로(dict).
+ * 만들기 줄의 retry 표시는 「상자에서 다시」와 「한 번 더」를 가르지 않는다 → 같은 날 같은 문장이 앞에 있으면 한 번 더로 본다
+ * (상자 문장은 빨라도 다음 날 다시 나온다)
+ */
+export function replayGp(log: ComposeLogRow[]): { gp: ComposeState['gp']; dict: ComposeState['gp'] } {
+  let gp: ComposeState['gp'] = {}
+  let dict: ComposeState['gp'] = {}
+  const made = new Set<string>()
+  for (const r of log) {
+    const diffs = (r.diffs ?? []).map((d) => ({ gp: d[0], hard: d.length === 2 }))
+    const counted = !r.hint && r.res !== 'self'
+    if (r.m) {
+      if (r.retry || !counted) continue
+      if (r.m === 'fix') gp = updateGp(gp, r.stake, diffs, r.at, T.FIX_WEIGHT)
+      else if (r.m === 'dict') dict = updateGp(dict, r.stake, diffs, r.at)
+      continue
+    }
+    const again = !!r.retry && made.has(`${r.d}|${r.key}`)
+    made.add(`${r.d}|${r.key}`)
+    if (again || !counted) continue
+    gp = updateGp(gp, r.stake, diffs, r.at, r.retry ? T.RETRY_WEIGHT : 1)
+  }
+  return { gp, dict }
+}
+
+/**
+ * 그 날짜들의 문장 만들기를 없던 일로: 기록 줄을 지우고, 약점 수는 남은 줄로 다시 계산하고,
+ * 그 날짜의 하루 판 수와 연습 꼴의 「오늘 했어요」 표시를 지운다. 지운 줄 수를 돌려준다.
+ * 단 · 틀린 문장 상자 · 최근 문장 · 푼 문항 수 · 판 수는 그대로 둔다 (기록 줄만으로는 그 전 값을 알 수 없다)
+ */
+export function dropComposeDays(from: string, to: string): Promise<number> {
+  const run = saving.then(async () => {
+    const log = await getKV<ComposeLogRow[]>(LOG_KEY, [])
+    const left = log.filter((r) => !inDays(r.d, from, to))
+    const st = await loadComposeState()
+    const modes = (['dict', 'fix', 'fast'] as Mode[]).filter((m) => inDays(st.px?.[m]?.d, from, to))
+    const dropped = log.length - left.length
+    // 건드릴 것이 없으면 쓰지 않는다 (문장 만들기를 안 해 본 사람에게 빈 상태를 만들지 않는다)
+    if (!dropped && !modes.length && !inDays(st.day?.d, from, to)) return 0
+    const next: ComposeState = { ...st }
+    if (inDays(st.day?.d, from, to)) delete next.day
+    if (st.px) {
+      next.px = { ...st.px }
+      for (const m of modes) {
+        const { d: _d, ...rec } = st.px[m]!
+        next.px[m] = rec
+      }
+    }
+    if (dropped) {
+      // 기록 줄은 최근 LOG_MAX 개만 남지만, 그보다 오래된 줄은 반감기 30일로 이미 거의 0 이다
+      const { gp, dict } = replayGp(left)
+      next.gp = gp
+      if (next.px?.dict) next.px.dict = { ...next.px.dict, gp: dict }
+      await setKV(LOG_KEY, left)
+    }
+    await setKV(STATE_KEY, next)
+    return dropped
   })
   saving = run.catch(() => {})
   return run

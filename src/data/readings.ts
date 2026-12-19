@@ -435,7 +435,7 @@ const BASE_READINGS: Reading[] = [
           ['The first Moon landing took place in 1969,', '첫 달 착륙은 1969년에 일어났다'],
           ['about 2,000 years after her death.', '그녀가 죽고 약 2,000년 뒤'],
         ],
-        tip: 'take place = happen. 계획된 행사·사건에 자주 쓴다.',
+        tip: 'take place = happen. 계획된 행사, 사건에 자주 쓴다.',
       },
       {
         br: true,
@@ -647,7 +647,7 @@ const BASE_READINGS: Reading[] = [
           ['by contrast,', '그와 달리'],
           ['evolved around 385 million years ago.', '약 3억 8천5백만 년 전에 진화했다'],
         ],
-        tip: 'by contrast / in contrast: 대조 신호. 앞 문장과 숫자·성질을 견주게 된다.',
+        tip: 'by contrast / in contrast: 대조 신호. 앞 문장과 숫자, 성질을 견주게 된다.',
       },
       {
         en: 'That [gap] of tens of millions of years is far longer than the [entire] time humans have existed.',
@@ -765,7 +765,7 @@ const BASE_READINGS: Reading[] = [
         en: 'The secret lies in its chemistry.',
         ko: '비밀은 꿀의 화학적 성질에 있다.',
         chunks: [['The secret lies in its chemistry.', '비밀은 그 화학 성질에 있다']],
-        tip: 'lie in ~: 「~에 있다」 (원인·핵심이 어디에 있는지). 다음 문장들이 그 설명.',
+        tip: 'lie in ~: 「~에 있다」 (원인, 핵심이 어디에 있는지). 다음 문장들이 그 설명.',
       },
       {
         en: 'Honey [contains|contain] very little water, so [bacteria] that try to grow in it quickly dry out and die.',
@@ -1082,7 +1082,7 @@ const BASE_READINGS: Reading[] = [
           ['it could stop breathing', '숨 쉬기를 멈출 수 있다'],
           ['and drown.', '그리고 물에 빠져 죽을 수 있다'],
         ],
-        tip: 'if + 과거형, could ~: 지금·앞으로의 일을 가정하는 꼴. 과거 이야기가 아니다.',
+        tip: 'if + 과거형, could ~: 지금, 앞으로의 일을 가정하는 꼴. 과거 이야기가 아니다.',
       },
       {
         en: 'Their solution is [remarkable]: they rest only one half of the brain at a time.',
@@ -1125,7 +1125,7 @@ const BASE_READINGS: Reading[] = [
           ['so that each side gets', '그래서 각 쪽이 얻는다'],
           ['the rest it needs.', '필요한 휴식을'],
         ],
-        tip: 'so that + 주어 + 동사: 「그래서 ~하도록」 (목적·결과).',
+        tip: 'so that + 주어 + 동사: 「그래서 ~하도록」 (목적, 결과).',
       },
       {
         en: 'Some birds use a similar trick, keeping one eye open when they sleep at the edge of a group.',
@@ -1170,7 +1170,7 @@ const BASE_READINGS: Reading[] = [
       scatter: 'v:흩뿌리다, 흩어지게 하다',
       particle: 'n:(아주 작은) 알갱이, 입자',
       surround: 'v:둘러싸다',
-      capture: 'v:(사진·영상에) 담다, 포착하다',
+      capture: 'v:(사진, 영상에) 담다, 포착하다',
     },
     sentences: [
       {
@@ -1281,7 +1281,7 @@ const BASE_READINGS: Reading[] = [
       pressure: 'n:압력',
       mission: 'n:임무',
       temporary: 'adj:일시적인, 잠깐의',
-      suffer: 'v:(병·고통을) 겪다',
+      suffer: 'v:(병, 고통을) 겪다',
     },
     sentences: [
       {
@@ -1607,7 +1607,7 @@ const BASE_READINGS: Reading[] = [
       survive: 'v:(오늘날까지) 남아 있다',
       blame: 'n:책임, 탓',
       romantic: 'adj:낭만적인',
-      production: 'n:(연극·오페라) 공연, 작품',
+      production: 'n:(연극, 오페라) 공연, 작품',
       costume: 'n:(무대) 의상',
     },
     sentences: [
@@ -2081,7 +2081,7 @@ const BASE_READINGS: Reading[] = [
           ['given off by the device', '그 장치가 내뿜는'],
           ['were heating the food.', '음식을 데우고 있었다는 것을'],
         ],
-        tip: 'give off: 「(빛·열·냄새를) 내뿜다」. given off by ~: 「~가 내뿜는」.',
+        tip: 'give off: 「(빛, 열, 냄새를) 내뿜다」. given off by ~: 「~가 내뿜는」.',
       },
       {
         br: true,

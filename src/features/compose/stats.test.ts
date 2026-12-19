@@ -37,7 +37,7 @@ describe('문장 만들기 통계', () => {
     const L = reportLines(sum, freshState(), Date.now()).join('\n')
     expect(L).toContain('## 문장 만들기')
     expect(L).toContain('관사 67%(3)')
-    expect(L).toContain('관사 · 빠뜨림 1번')
+    expect(L).toContain('관사 / 빠뜨림 1번')
     expect(reportLines(composeSummary(freshState(), [], '2026-12-11'), freshState(), 0)).toContain('- 아직 안 했음')
   })
 })

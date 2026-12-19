@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { adaptOrder, fitModel, knowProb, wordDifficulty } from './model'
+import { adaptOrder, fitModel, FREQ_COEF, FREQ_FIT_MIN, knowProb, wordDifficulty } from './model'
 import { log, settings, word } from './testkit'
 import type { Word } from '@/data/types'
 
@@ -100,7 +100,7 @@ describe('wordDifficulty — C6: 빈도', () => {
     const common = wordDifficulty(word({ lemma: 'measure', level: 'B2', fz: 1 }))
     const rare = wordDifficulty(word({ lemma: 'measure', level: 'B2', fz: -1 }))
     expect(common).toBeLessThan(rare)
-    expect(rare - common).toBeCloseTo(0.7, 9)
+    expect(rare - common).toBeCloseTo(2 * FREQ_COEF, 9)
   })
 })
 
@@ -163,5 +163,41 @@ describe('fitModel — P3: 빠른 거르기로 한꺼번에 뺀 단어 (12/10)',
     const up = fitModel(checked(true), [], [placement], settings()).theta
     const down = fitModel(checked(false), [], [placement], settings()).theta
     expect(up).toBeGreaterThan(down + 0.3)
+  })
+})
+
+describe('fitModel — 12/12: 빈도 계수 · 스스로 채점한 「안다」', () => {
+  const screened = (i: number, fz: number, ok: boolean): Word =>
+    word({ lemma: `freq${i}`, level: 'B2', fz, status: ok ? 'known' : 'new', ...(ok ? { decision: { kind: 'known', at: T0, via: 'check' } } : {}), screened: { at: T0, ok } })
+
+  it('기록이 적으면 빈도 계수는 출발값 그대로', () => {
+    const ws = Array.from({ length: 20 }, (_, i) => screened(i, i % 2 ? 0.5 : -0.5, i % 2 === 1))
+    expect(fitModel(ws, [], [], settings()).freqCoef).toBe(FREQ_COEF)
+  })
+  it('흔한 단어는 알고 드문 단어는 모르면 계수가 커지고, 빈도와 상관없이 맞히면 작아진다', () => {
+    const n = FREQ_FIT_MIN * 2
+    const strong = Array.from({ length: n }, (_, i) => screened(i, i % 2 ? 0.5 : -0.5, i % 2 === 1))
+    const flat = Array.from({ length: n }, (_, i) => screened(i, i % 2 ? 0.5 : -0.5, i % 4 < 2))
+    const a = fitModel(strong, [], [], settings())
+    const b = fitModel(flat, [], [], settings())
+    expect(a.freqCoef!).toBeGreaterThan(FREQ_COEF + 0.3)
+    expect(b.freqCoef!).toBeLessThan(FREQ_COEF)
+    // 맞춘 계수가 알 확률에 쓰인다
+    const common = word({ lemma: 'commonx', level: 'B2', fz: 0.5 })
+    const rare = word({ lemma: 'rarexxx', level: 'B2', fz: -0.5 })
+    expect(knowProb(a, common) - knowProb(a, rare)).toBeGreaterThan(knowProb(b, common) - knowProb(b, rare))
+  })
+  it('확인에서 자주 틀리면, 아직 확인 안 한 「안다」를 덜 믿는다 (θ 가 낮아진다)', () => {
+    const unverified = Array.from({ length: 40 }, (_, i) => word({ lemma: `unv${i}`, level: 'B2', status: 'known', decision: { kind: 'known', at: T0, via: 'check' } }))
+    const verified = (ok: boolean) =>
+      Array.from({ length: 20 }, (_, i) =>
+        word({ lemma: `ver${i}`, level: 'B1', status: ok || i % 2 ? 'known' : 'learning', decision: { kind: 'known', at: T0, via: 'check', check: { at: T0 + DAY, ok: ok || i % 2 === 1 } } }),
+      )
+    const good = fitModel([...unverified, ...verified(true)], [], [], settings())
+    const bad = fitModel([...unverified, ...verified(false)], [], [], settings())
+    expect(good.checkPass).toMatchObject({ n: 20, ok: 20 })
+    expect(bad.checkPass).toMatchObject({ n: 20, ok: 10 })
+    expect(bad.checkPass!.rate).toBeLessThan(0.65)
+    expect(bad.theta).toBeLessThan(good.theta)
   })
 })

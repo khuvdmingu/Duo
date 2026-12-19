@@ -1,5 +1,5 @@
 import { recordMeaningMix } from '@/srs/meaningMix'
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Check, HelpCircle, X } from 'lucide-react'
 import { lines } from '@/components/Lines'
 import { Button } from '@/components/ui/button'
@@ -134,6 +134,23 @@ export function MeaningCheck({ words, title, onDone, onExit, canSavePartial = fa
   const [askExit, setAskExit] = useState(false)
   const leave = () => (canSavePartial && results.length > 0 ? setAskExit(true) : onExit())
   useBackGuard(leave)
+  // 답한 뒤 다음 문제로 넘어가는 타이머. 나가기 창이 떠 있는 동안은 넘어가기를 미뤘다가 「계속하기」 뒤에 한다 (12/14 S9)
+  const nextTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const heldNext = useRef<(() => void) | null>(null)
+  const askRef = useRef(false)
+  askRef.current = askExit
+  useEffect(
+    () => () => {
+      if (nextTimer.current) clearTimeout(nextTimer.current)
+    },
+    [],
+  )
+  useEffect(() => {
+    if (askExit || !heldNext.current) return
+    const go = heldNext.current
+    heldNext.current = null
+    go()
+  }, [askExit])
 
   const q = qs?.[i]
   const progress = useMemo(() => (qs ? i / qs.length : 0), [i, qs])
@@ -145,15 +162,22 @@ export function MeaningCheck({ words, title, onDone, onExit, canSavePartial = fa
     if (ok) sfx.correct()
     else {
       sfx.wrong()
-      // 오답노트 「헷갈린 뜻」 (12/10)
-      void recordMeaningMix({ wordId: q.word.id, ko: q.options[k], lemma: q.lemmas?.[k], at: Date.now(), src: 'check' })
+      // 오답노트 「헷갈린 뜻」 (12/10). 「사실 잘 모르겠어요」(k = -1)는 고른 뜻이 없으니 남기지 않는다
+      // (12/20: 예전엔 options[-1] = undefined 를 뜻으로 남겨 오답노트가 「…reading 'split'」으로 멈췄다)
+      if (k >= 0 && q.options[k]) void recordMeaningMix({ wordId: q.word.id, ko: q.options[k], lemma: q.lemmas?.[k], at: Date.now(), src: 'check' })
     }
     const next = [...results, { wordId: q.word.id, level: q.word.level, ok }]
     setResults(next)
-    setTimeout(() => {
+    // 넘어가기 전에 나가기 창이 뜨거나 화면을 나가면 타이머를 지운다 (12/14 S9: 마지막 문제 직후 뒤로 → 창이 저절로 닫히고 저장됐다)
+    const go = () => {
       setPicked(null)
       if (i + 1 >= qs!.length) onDone(next)
       else setI(i + 1)
+    }
+    nextTimer.current = setTimeout(() => {
+      nextTimer.current = null
+      if (askRef.current) heldNext.current = go
+      else go()
     }, ok ? 550 : 1100)
   }
 
@@ -180,7 +204,7 @@ export function MeaningCheck({ words, title, onDone, onExit, canSavePartial = fa
         <>
           <div className="flex flex-1 flex-col items-start justify-center gap-3 px-4">
             <p className="text-sm text-muted-foreground">{lines('안다고 한 단어예요. 뜻을 골라 보세요.')}</p>
-            <p className="font-word text-5xl font-bold" style={fitWord(q.word.lemma, 48, 48)}>{q.word.lemma}</p>
+            <p lang="en" className="font-word text-5xl font-bold" style={fitWord(q.word.lemma, 48, 48)}>{q.word.lemma}</p>
             <PosTag pos={q.word.pos} />
           </div>
           <div className="action-bar flex flex-col gap-2">

@@ -7,7 +7,7 @@ export const ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url)))
 export const LEX_DIR = path.join(ROOT, 'data', 'lexicon')
 export const LEX_FILE = path.join(LEX_DIR, 'words.jsonl')
 export const POS = ['n', 'v', 'adj', 'adv', 'prep', 'conj', 'pron', 'det', 'exclam', 'num', 'phr']
-export const SCENE_BY = ['sonnet-5.5', 'opus-5.5', 'fable-5.2', 'user']
+export const SCENE_BY = ['sonnet-5.5', 'opus-5.5', 'fable-5.2', 'codex/gpt-6.2-sol', 'user']
 export const IMAGE_STATUS = ['none', 'queued', 'done', 'redo', 'skip']
 // 한 줄 안 키 순서 (git diff 가 흔들리지 않게 고정)
 const KEYS = ['id', 'lemma', 'pos', 'senses', 'examples', 'tags', 'motion', 'scene', 'image', 'notes', 'by']
@@ -162,6 +162,20 @@ export function validate(map) {
       if (!SCENE_BY.includes(r.scene.by)) p(`장면 작성자 ${r.scene.by} 를 모름`)
     }
     if (r.image && !IMAGE_STATUS.includes(r.image.status)) p(`그림 상태 ${r.image.status} 를 모름`)
+    // 12/12: 둘째 뜻 그림 { 뜻 번호: { ko, meaning, text, by, status, src?, file? } } — 뜻 번호는 1 이상, 그 뜻이 있어야 함
+    for (const [s, im] of Object.entries(r.senseImages ?? {})) {
+      if (!(Number(s) >= 1 && r.senses[s])) p(`둘째 뜻 그림의 뜻 번호 ${s} 에 해당하는 뜻이 없음`)
+      if (!im.text?.trim() || !im.meaning?.trim()) p(`둘째 뜻 그림 ${s} 의 장면이 비었음`)
+      if (!IMAGE_STATUS.includes(im.status)) p(`둘째 뜻 그림 ${s} 상태 ${im.status} 를 모름`)
+      if (!SCENE_BY.includes(im.by)) p(`둘째 뜻 그림 ${s} 장면 작성자 ${im.by} 를 모름`)
+      if (r.senses[s] && im.ko !== r.senses[s].ko) p(`둘째 뜻 그림 ${s} 를 쓴 뒤 뜻이 바뀜(${im.ko} → ${r.senses[s].ko}) — 앱에 안 들어감`)
+    }
+    // 12/13: 밈 그림 { meaning, text, by, status, src?, file? } — 그림 스타일 「밈」
+    if (r.meme) {
+      if (!r.meme.text?.trim() || !r.meme.meaning?.trim()) p('밈 그림 장면이 비었음')
+      if (!IMAGE_STATUS.includes(r.meme.status)) p(`밈 그림 상태 ${r.meme.status} 를 모름`)
+      if (!SCENE_BY.includes(r.meme.by)) p(`밈 그림 장면 작성자 ${r.meme.by} 를 모름`)
+    }
     // 12/9 (스키마 v2): 확장 필드 형식
     for (const k of ['synonyms', 'antonyms', 'family'])
       if (r[k] !== undefined && (!Array.isArray(r[k]) || r[k].some((x) => typeof x !== 'string' || !x.trim() || x.includes('#'))))

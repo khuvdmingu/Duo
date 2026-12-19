@@ -1,4 +1,8 @@
 import type { SchedCard } from '@/srs/scheduler'
+import type { ClawdOutfit } from '@/components/clawd'
+import type { ClawdSkin } from '@/components/clawdLooks'
+import type { PlantFlower, PlantPot } from '@/components/plant'
+import type { PlantDeco, PlantKind, PotGlaze, PotShape } from '@/components/plantMore'
 
 /** Oxford 5000 의 CEFR 수준. null = 목록 밖 단어(직접 추가 등) */
 export type Level = 'A1' | 'A2' | 'B1' | 'B2' | 'C1'
@@ -90,6 +94,10 @@ export interface Word {
   }
   /** 두 컷 이야기 그림 [앞 컷, 뒤 컷] (public/img/story/…) — 있으면 image 대신 넘겨 보여 준다 */
   story?: string[]
+  /** 둘째 뜻 그림 (12/12): { 뜻 번호: 그림 } — 뜻 번호는 예문 s 와 같다(1 = moreSenses[0]). 「다른 뜻」 카드와 뜻 목록에 쓴다 */
+  senseImg?: Record<string, string>
+  /** 밈 그림 (12/13, 그림 스타일 「밈」·「둘 다 랜덤」에서 씀): public/img/meme/<id>.webp — 감정·태도 형용사만 */
+  memeImg?: string
   /** 연상 문장 (예: "abandon - 어! 밴(van)을 버리고 도망") */
   mnemonic?: string
   /** 어원 (확실한 것만): 조각(접두사·어근·접미사)과 한 줄 이야기 — 뜻을 논리로 이해하게 */
@@ -221,6 +229,8 @@ export interface Settings {
   reviewQuiz?: 'card' | 'fill'
   /** 그림으로 묻기 (12/11, srs/picture.ts): 빈칸 문장 카드에서 그림이 또렷한 단어는 한글 뜻 대신 그림을 먼저 보여 준다. 기본 끔 */
   pictureQuiz?: boolean
+  /** 그림 스타일 (12/13, lib/imageStyle.ts): base = 기본 그림 · meme = 밈 캐릭터 그림 · mix = 둘 다 랜덤. 밈 그림이 없는 곳은 기본 그림 */
+  imageStyle?: 'base' | 'meme' | 'mix'
   /** 문제 모양 (12/9, srs/quizMode.ts): 자동 · 카드만 · 빈칸으로. 시작 창과 학습 중 칩에서 고른다. 없으면 reviewQuiz 를 따른다 */
   quizMode?: QuizMode
   /** 아는 단어 거르기 한 판 개수: auto = 내 거르기 속도로 5분쯤, 숫자 = 직접 정한 개수 */
@@ -231,11 +241,20 @@ export interface Settings {
   /** 홈 친구 (12/8): 캐릭터마다 마릿수. 고른 순서대로 무대에 선다 (최대 6, 화분이는 하나) */
   party?: { kind: 'kiwi' | 'clawd' | 'mushroom' | 'hermit' | 'bookworm' | 'worm' | 'cactus' | 'plant'; n: number }[]
   /** 클라드 꾸미기 (12/8): 자동(공부 보상·계절) · 안 함 · 하나 골라 고정 */
-  clawdOutfit?: 'auto' | 'none' | 'grad' | 'glasses' | 'scarf' | 'santa' | 'beanie' | 'sprout' | 'bow' | 'crown'
+  clawdOutfit?: 'auto' | 'none' | ClawdOutfit
+  /** 클라드 색과 무늬 (12/12, 없으면 기본 주황) */
+  clawdSkin?: ClawdSkin
+  /** 입체 모습 (12/12): 클라드와 친구들은 뒤쪽 옆면, 화분이는 오른쪽 옆면이 보인다. 기본 끔 */
+  charDepth?: boolean
   /** 화분이 화분 색 · 꽃 색 · 계절 (자동 = 달마다 봄 꽃잎·여름 열매·가을 단풍·겨울 눈) */
-  plantPot?: 'terra' | 'sky' | 'cream' | 'mint'
-  plantFlower?: 'pink' | 'yellow' | 'sky' | 'white'
+  plantPot?: PlantPot
+  plantFlower?: PlantFlower
   plantSeason?: 'auto' | 'none'
+  /** 화분이 나무 종류 · 화분 모양 · 유약 무늬 · 장식 (12/12). 장식 자동 = 달마다 (12월 전구와 별 …) */
+  plantKind?: PlantKind
+  plantShape?: PotShape
+  plantGlaze?: PotGlaze
+  plantDeco?: 'auto' | 'none' | PlantDeco
   /** 홈 친구 수: auto = 공부할수록 1→2→3, 숫자면 늘 그만큼 */
   friends?: 'auto' | 1 | 2 | 3
   /** 홈 무대 날씨: live = 고른 도시의 지금 날씨(Open-Meteo) · random = 「계절에 맞게」(예전 이름 그대로 둠) · pick = 직접 고르기(12/9) · off */
@@ -313,8 +332,14 @@ export interface Settings {
   voiceName?: string
   /** 한 바퀴 새 단어 수: 이만큼 먼저 훑어 분류하고, 끝나면 「외울게요」 단어를 섞어서 떠올린다 */
   roundSize: 10 | 20 | 40
+  /** 아래 메뉴 이름표 (12/19): 그림 아래 「오늘·연습·학습·듣기·기록」 글자. 없으면 끔 (12/19 밤 사용자: 「기본은 이름 없는 걸로」) */
+  navLabels?: boolean
+  /** 앱 글자 크기 % (12/19 접근성, lib/textScale.ts). 없으면 100 */
+  textScale?: 90 | 100 | 115 | 130 | 150
+  /** 빈칸 쓰기 시간 (12/19 접근성): normal = 20초(DET) · long = 40초 · off = 제한 없음. 없으면 normal */
+  spellTime?: 'normal' | 'long' | 'off'
   /** 실험실 (12/8, src/fun/lab.ts): 재미 UX 실험 기능 켜기·끄기. 없으면 모두 끔 */
-  lab?: Partial<Record<'streak' | 'progress' | 'pack' | 'bet' | 'dex', boolean>>
+  lab?: Partial<Record<'streak' | 'progress' | 'pack' | 'bet' | 'dex' | 'hype' | 'meme', boolean>>
   /** 매일 복습 알림 (안드로이드 앱에서만) */
   reminderOn: boolean
   reminderTime: string // HH:MM
@@ -349,6 +374,8 @@ export interface FilterBatch {
   id: string
   at: number
   level: Level
+  /** 12/12: 그 수준의 흔한 절반만 뺀 기록 (없으면 수준 전체) */
+  band?: 'hi'
   source: 'placement' | 'scores'
   /** 근거가 된 어휘량 재기의 시각 (점수면 없음) · 화면에 보일 근거 이름 */
   sourceAt?: number
@@ -377,7 +404,7 @@ export interface PlacementResult {
   startLevel: Level
   estimatedWords: number | null
   /** 뜻 확인: 안다고 한 단어 중 뜻까지 맞힌 수 (이 비율만큼 수준별 점수를 낮췄다) */
-  meaningCheck?: { asked: number; correct: number }
+  meaningCheck?: { asked: number; correct: number; /** 12/12: 위험한 답(망설였거나 어려운 단어) · 또렷한 답에서 [물은 수, 맞힌 수] */ risky?: [number, number]; clear?: [number, number] }
   /** 중간에 저장하고 나간 재기 (이걸로는 빠른 거르기를 되돌리지 않는다, 12/10) */
   partial?: boolean
   /** 12/10 결정 ⑤: 이번 재기에서 낮게 나온 수준의 한꺼번에 뺀 단어 (확인 전 수) — 결과 화면이 되돌릴지 묻는다 */

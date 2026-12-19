@@ -1,7 +1,9 @@
 import { bgmConfigure } from '@/lib/bgm'
+import { Sheet } from '@/components/ui/sheet'
 import { learnerModel } from '@/srs/model'
 import { palText } from '@/components/clawd'
 import { useEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { lines } from '@/components/Lines'
 import { Check, ChevronDown, MessageCircleQuestion, Repeat2, Star, Undo2, Volume2, VolumeX, X } from 'lucide-react'
 import { askClaude, buildQuestion } from '@/lib/askClaude'
@@ -24,6 +26,7 @@ import { isMuted, setMuted, sfx } from '@/lib/sfx'
 import { getKV, setKV } from '@/db/db'
 import { AutoSpeakMenuItem } from '@/components/AutoSpeak'
 import { KiwiStage } from '@/components/KiwiStage'
+import { SceneArt } from '@/components/SceneArt'
 import { StudyBuddy, type BuddyPos, type BuddyReact, type BuddyShow } from '@/components/StudyBuddy'
 import { computeRank, type Rank } from '@/srs/rank'
 import { RankDelta } from '@/features/rank/RankScreen'
@@ -33,6 +36,11 @@ import { CardPause, IntroCard, ListeningCard, MeaningCard, SpellChoiceCard, Spel
 import { WordDetail, exampleKey, hasQuizSentence, quizExampleAt, quizExampleKey } from './WordDetail'
 import { fitWord } from '@/lib/fitWord'
 import { labOn } from '@/fun/lab'
+import { hype } from '@/fun/hype'
+import { HypeChat } from '@/fun/HypeChat'
+import { MemePop } from '@/fun/MemePop'
+import { speaker } from '@/speech/tts'
+import { useBackGuard } from '@/lib/backKey'
 import { pictureCue } from '@/srs/picture'
 import { QUIZ_MODES, heldBy, quizModeOf, saveQuizMode } from '@/srs/quizMode'
 import { headsetOn } from '@/native/audioPack'
@@ -42,7 +50,7 @@ import { LabProgress } from '@/fun/LabProgress'
 import { BetChip, betAccuracy, clearBetMiss, recordBet } from '@/fun/Bet'
 import { Coach, useCoachPick } from '@/fun/Coach'
 import { COACH, type CoachId } from '@/fun/coachScripts'
-import { PackCardBack, PackOpen, RarityLine, rollRarity, saveRarity, type Rarity } from '@/fun/Pack'
+import { PackLevelGuess, PackOpen, RarityLine, saveRarity, startRarity, type Rarity } from '@/fun/Pack'
 
 const SKILL_LABEL = { meaning: '뜻', spelling: '빈칸 문장', listening: '듣기', sense: '다른 뜻' } as const
 type ReviewItem = Extract<QueueItem, { kind: 'review' }>
@@ -105,6 +113,8 @@ export function Study({ onExit, onDecisions, onMistakes, newCount, quick }: { on
   const [quiz, setQuiz] = useState<QuizMode>('auto')
   const [pictureQuiz, setPictureQuiz] = useState(false)
   const [quizOpen, setQuizOpen] = useState(false)
+  /** 문제 모양 메뉴 윗변 (칩 바로 아래, 12/13: 메뉴를 body 로 옮겨 화면 오른쪽 여백에 맞춤) */
+  const [quizMenuTop, setQuizMenuTop] = useState(0)
   const [done, setDone] = useState<Summary | null>(null)
   const [undo, setUndo] = useState<UndoEntry | null>(null)
   const [stage, setStage] = useState<Stage | null>(null)
@@ -130,6 +140,8 @@ export function Study({ onExit, onDecisions, onMistakes, newCount, quick }: { on
   // 체감 난이도: 연속 오답 수, 마지막으로 도전 카드를 낸 연속 정답 수
   const wrongRun = useRef(0)
   const challenged = useRef(0)
+  // 도파민 모드 「주접 채팅」: 이번 판에 틀린 단어 (다시 맞히면 「복수 성공」)
+  const missed = useRef(new Set<string>())
   const [flash, setFlash] = useState<{ ok: boolean; id: number } | null>(null)
   const [toast, setToast] = useState<{ text: string; id: number } | null>(null)
   const [soundOff, setSoundOff] = useState(isMuted())
@@ -161,7 +173,7 @@ export function Study({ onExit, onDecisions, onMistakes, newCount, quick }: { on
       setCurrent(null)
     }
     const n = (queue ?? []).filter((q) => q.kind === 'review' && q.card.skill === 'listening').length + (back ? 1 : 0)
-    if (n) cheer(`${why} · 듣기 ${n}장은 다음에`)
+    if (n) cheer(`${why}, 듣기 ${n}장은 다음에`)
     else if (always) cheer(why)
   }
   const toggleSound = async () => {
@@ -240,17 +252,25 @@ export function Study({ onExit, onDecisions, onMistakes, newCount, quick }: { on
     }
   }
   const busy = useRef(false)
+  /** 한 판 끝내기는 한 번만 (12/14 S8: 「점수 계산 중…」에 윗줄 단추를 누르면 두 번 불려 팡파르 · 오늘 완료가 두 번 났다) */
+  const finishing = useRef(false)
+  /** 기다리는 「알아요」 확인 카드 수 — 한 번만 읽고 센다 (12/14 A9: 「알아요」마다 앞으로 올 카드를 전부 훑었다. 거르기 화면과 같은 방식) */
+  const pendingRef = useRef<number | null>(null)
+  // 나갈 때 읽던 발음을 멈춘다 (12/14 S5: 홈에서도 예문을 끝까지 읽었다)
+  useEffect(() => () => speaker.stop(), [])
   /** 판 번호 = 이 화면을 연 시각 (답 기록 LogRow.sess, 12/9) */
   const sessId = useRef(Date.now())
   const rankBefore = useRef<Rank | null>(null)
   const stats = useRef({ cards: 0, correct: 0, newWords: 0, intros: 0, total: 0, known: 0, betWon: 0, betLost: 0 })
   // 도파민 모드 클라드 코치: 기능을 처음 만나는 그 자리에서 하나씩 (팩 → 카드 뒷면 → 확신 → 진행 막대)
-  const showingBack = !stage && !feedback && current?.kind === 'intro' && !!rarityRef.current[current.word.id] && flipped !== current.word.id
+  const showingBack = !stage && !feedback && current?.kind === 'intro' && !!rarityRef.current[current.word.id] && !!current.word.level && flipped !== current.word.id
   const [coachId, closeCoach] = useCoachPick([
     !!stage && !!pack && 'pack',
-    showingBack && 'pack-back',
+    showingBack && 'pack-level',
     !stage && !feedback && current?.kind === 'review' && labOn('bet') && lockedId !== current.card.id && 'bet',
     !stage && !feedback && !!current && labOn('progress') && stats.current.cards + stats.current.intros >= 1 && 'progress',
+    !stage && !feedback && !!current && labOn('hype') && stats.current.cards + stats.current.intros >= 1 && 'hype',
+    !stage && !feedback && !!current && labOn('meme') && stats.current.cards + stats.current.intros >= 2 && 'meme',
   ])
   /** 이번 바퀴에서 「외울게요」 한 단어의 뜻 카드 (바퀴가 끝나면 섞어서 낸다) */
   const pendingRecall = useRef<ReviewItem[]>([])
@@ -373,10 +393,9 @@ export function Study({ onExit, onDecisions, onMistakes, newCount, quick }: { on
       const count = (n < 0 ? rest.length : n) + 1
       if (labOn('pack')) {
         const words = [item.word, ...rest.slice(0, count - 1).flatMap((x) => (x.kind === 'intro' ? [x.word] : []))]
-        const rarity = rollRarity(words)
+        const rarity = startRarity(words)
         Object.assign(rarityRef.current, rarity)
         roundIds.current = words.map((w) => w.id)
-        void saveRarity(rarity)
         setPack({ words, rarity })
       }
       sfx.stage()
@@ -401,20 +420,12 @@ export function Study({ onExit, onDecisions, onMistakes, newCount, quick }: { on
       setCurrent(null)
     }
     const n = (queue ?? []).filter((q) => q.kind === 'review' && heldBy('card', q.card.skill)).length + (back ? 1 : 0)
-    if (n) cheer(`빈칸·듣기 ${n}장은 다음 공부로 미뤄요`)
+    if (n) cheer(`빈칸, 듣기 ${n}장은 다음 공부로 미뤄요`)
   }
 
   // 휴대폰 뒤로 가기도 「나갈까요?」를 묻는다
   const exitRef = useRef<() => void>(() => {})
-  useEffect(() => {
-    if (!window.history.state?.duoStudy) window.history.pushState({ duoStudy: true }, '')
-    const onPop = () => {
-      window.history.pushState({ duoStudy: true }, '')
-      exitRef.current()
-    }
-    window.addEventListener('popstate', onPop)
-    return () => window.removeEventListener('popstate', onPop)
-  }, [])
+  useBackGuard(() => exitRef.current())
   const touched = () => stats.current.cards + stats.current.intros > 0
   exitRef.current = () => (done || !touched() ? onExit() : setAskExit(true))
 
@@ -433,6 +444,9 @@ export function Study({ onExit, onDecisions, onMistakes, newCount, quick }: { on
   }
 
   async function finish() {
+    if (finishing.current) return
+    finishing.current = true
+    setUndo(null)
     const s = await markTodayDone()
     void autoBackup('session')
     const after = await computeRank()
@@ -446,15 +460,19 @@ export function Study({ onExit, onDecisions, onMistakes, newCount, quick }: { on
   async function onIntro(word: Word, known: boolean) {
     if (busy.current) return
     busy.current = true
+    // DB 쓰기가 한 번 실패해도 잠금이 풀려 답 · 되돌리기 · 나가기가 죽지 않게 (12/14 S10)
+    try {
     const snap = await takeSnapshot(word.id)
     remember(snap)
     stats.current.intros++
     const prevCombo = combo.current
     if (known) {
       // 확인은 3일 뒤, 기다리는 확인 카드가 많으면 더 넓게 (3차 A2)
-      await introduceWord(word, { asKnown: true, checkInDays: checkDaysOf(word.id, await pendingChecks(), 3), via: 'intro' })
+      pendingRef.current ??= await pendingChecks()
+      await introduceWord(word, { asKnown: true, checkInDays: checkDaysOf(word.id, pendingRef.current++, 3), via: 'intro' })
       stats.current.known++
       reward(true)
+      hype({ t: 'known', w: word.lemma })
     } else {
       const meaning = await introduceWord(word, { via: 'intro' })
       await recordNewWord()
@@ -463,10 +481,13 @@ export function Study({ onExit, onDecisions, onMistakes, newCount, quick }: { on
       const fresh = (await db.words.get(word.id)) ?? word
       pendingRecall.current.push({ kind: 'review', card: meaning, word: fresh, notBefore: 0, recall: true })
       if (stats.current.newWords % 10 === 0) cheer(newWordsLine(stats.current.newWords))
+      hype({ t: 'learn', w: word.lemma })
     }
     setUndo({ snap, item: { kind: 'intro', word }, newWord: !known, combo: prevCombo })
     setCurrent(null)
-    busy.current = false
+    } finally {
+      busy.current = false
+    }
   }
 
   async function onAnswer(item: Extract<QueueItem, { kind: 'review' }>, answer: CardResult) {
@@ -485,6 +506,8 @@ export function Study({ onExit, onDecisions, onMistakes, newCount, quick }: { on
       return
     }
     busy.current = true
+    // DB 쓰기가 한 번 실패해도 잠금이 풀려 답 · 되돌리기 · 나가기가 죽지 않게 (12/14 S10)
+    try {
     // 뜻은 알았음 → 뜻 카드는 「겨우」로 맞음, 틀린 건 철자 카드로
     const meaningOk = answer.split === 'meaning'
     const r: CardResult = meaningOk ? { ...answer, grade: Rating.Hard, correct: true } : answer
@@ -515,6 +538,15 @@ export function Study({ onExit, onDecisions, onMistakes, newCount, quick }: { on
         setTimeout(() => cheer('🎯 확신 적중! 두 배!'), 350)
       } else stats.current.betLost++
     } else if (labOn('bet') && r.correct) void clearBetMiss(item.card.wordId)
+    // 도파민 모드 「주접 채팅」: 시청자 반응 (뜻 카드 빠름 = 1.5초 안에 뒤집음, 쓰는 카드는 3초)
+    const selfCard = (item.card.skill === 'meaning' || item.card.skill === 'sense') && !r.asFill
+    if (r.correct) {
+      hype({ t: 'correct', w: item.word.lemma, level: item.word.level, combo: combo.current, fast: r.ms > 0 && r.ms < (selfCard ? 1500 : 3000), hard: r.grade === Rating.Hard, bet, comeback: missed.current.has(item.card.wordId) })
+      missed.current.delete(item.card.wordId)
+    } else {
+      hype({ t: 'wrong', w: item.word.lemma, run: wrongRun.current, bet })
+      missed.current.add(item.card.wordId)
+    }
     // 뜻 카드는 이미 답을 보고 채점했으니, 알릴 게 없으면 바로 다음으로
     // (단어 채우기에서 뜻을 알았는지 골랐으면 답은 이미 봤으니 마찬가지)
     if (answer.split) setFeedback(out.leech || out.unlockedNow || betMiss ? { item, result: r, leech: out.leech, unlocked: out.unlockedNow, paused: out.pausedSkills, betMiss } : null)
@@ -523,13 +555,24 @@ export function Study({ onExit, onDecisions, onMistakes, newCount, quick }: { on
     }
     setUndo({ snap, item, correct: r.correct, requeuedCardId: out.againAt ? item.card.id : undefined, combo: prevCombo, bet })
     setCurrent(null)
-    busy.current = false
+    } finally {
+      busy.current = false
+    }
   }
 
   /** 방금 한 답을 취소하고 그 카드를 다시 보여 준다 */
   async function undoLast() {
+    if (finishing.current) return
+    // 「뜻은 알았나요?」를 묻는 중이면 아직 기록 전이다 → 앞 카드의 답이 아니라 이 카드를 다시 세운다 (12/14 S2: 앞 카드가 되돌려지고 이 카드는 판에서 사라졌다)
+    if (feedback?.askSplit && !busy.current) {
+      setCurrent(feedback.item)
+      setFeedback(null)
+      return
+    }
     if (!undo || busy.current) return
     busy.current = true
+    // DB 쓰기가 한 번 실패해도 잠금이 풀려 답 · 되돌리기 · 나가기가 죽지 않게 (12/14 S10)
+    try {
     const u = undo
     await restoreSnapshot(u.snap)
     combo.current = u.combo ?? 0
@@ -581,12 +624,22 @@ export function Study({ onExit, onDecisions, onMistakes, newCount, quick }: { on
     setFeedback(null)
     setCurrent(u.item)
     setUndo(null)
-    busy.current = false
+    } finally {
+      busy.current = false
+    }
   }
 
   const progress = stats.current.total ? (stats.current.cards + stats.current.intros) / stats.current.total : 0
 
-  if (done) return <Done s={done} onExit={onExit} onDecisions={onDecisions} onMistakes={onMistakes} />
+  if (done)
+    return (
+      <>
+        {labOn('hype') && <HypeChat outro={{ t: 'done' }} />}
+        {/* 주접 채팅이 켜져 있으면 끝 인사는 채팅이 보낸다 — 둘 다 보내면 밈이 두 번 떴다 (12/14 S7) */}
+        {labOn('meme') && <MemePop outro={labOn('hype') ? undefined : { t: 'done' }} />}
+        <Done s={done} onExit={onExit} onDecisions={onDecisions} onMistakes={onMistakes} />
+      </>
+    )
   if (empty) {
     // 미뤄 둔 빈칸·듣기만 남았으면 그렇다고 알리고 바로 풀 수 있게 (12/10 P4: 홈은 「복습 N」인데 들어오면 「모두 퇴근」이던 것)
     const heldQ = (queue ?? []).filter((q): q is ReviewItem => q.kind === 'review' && heldBy(quiz, q.card.skill, soundOff))
@@ -599,12 +652,13 @@ export function Study({ onExit, onDecisions, onMistakes, newCount, quick }: { on
     return (
       <div className="flex min-h-full flex-col">
         <div className="pt-top flex flex-1 flex-col items-center justify-center gap-4 px-8 text-center">
-          <KiwiStage count={1} mood={quick ? 'sidenap' : 'sunbathe'} pool="doze" height={104} className="max-w-60" />
+          {/* 12/12: 클로드·화분이 그림 (복습할 게 아직 없으면 빈 달력, 밤 9시~새벽 5시면 차 마시며 쉬기) */}
+          <SceneArt name={quick && !heldQ.length ? 'nolog' : !heldQ.length && (new Date().getHours() >= 21 || new Date().getHours() < 5) ? 'rest' : 'done'} />
           <h2 className="text-xl font-bold">{heldQ.length ? '지금 풀 카드는 다 했어요' : quick ? '복습할 카드가 아직 없어요' : '오늘 카드는 모두 퇴근했어요'}</h2>
-          <p className="text-[15px] leading-relaxed text-muted-foreground">
+          <p className="text-body leading-relaxed text-muted-foreground">
             {lines(
               heldQ.length
-                ? `${byCard ? '빈칸·듣기' : '듣기'} ${heldQ.length}장은 ${byCard ? '「카드만」이라' : '소리를 꺼서'} 다음 공부로 미뤄 뒀어요.`
+                ? `${byCard ? '빈칸, 듣기' : '듣기'} ${heldQ.length}장은 ${byCard ? '「카드만」이라' : '소리를 꺼서'} 다음 공부로 미뤄 뒀어요.`
                 : quick
                   ? palText('「오늘 학습 시작」에서 새 단어를 배우면 여기에 쌓여요. 키위는 그동안 낮잠 자는 중이에요.')
                   : '오늘 몫은 다 했어요. 내일 또 만나요!',
@@ -614,7 +668,7 @@ export function Study({ onExit, onDecisions, onMistakes, newCount, quick }: { on
         <div className="action-bar flex flex-col gap-2">
           {heldQ.length > 0 && (
             <Button size="lg" variant="outline" className="w-full" onClick={resume}>
-              {byCard ? '빈칸·듣기도 풀기' : '소리 켜고 듣기도 풀기'}
+              {byCard ? '빈칸, 듣기도 풀기' : '소리 켜고 듣기도 풀기'}
             </Button>
           )}
           <Button size="lg" className="w-full" onClick={onExit}>
@@ -626,8 +680,10 @@ export function Study({ onExit, onDecisions, onMistakes, newCount, quick }: { on
   }
 
   return (
-    <div className="flex min-h-full flex-col">
+    <div data-hype-root className="flex min-h-full flex-col">
       {!stage && <StudyBuddy pos={buddyPos} show={buddyShow} react={buddy} />}
+      {labOn('hype') && <HypeChat />}
+      {labOn('meme') && <MemePop />}
       <TopBar
         onBack={() => exitRef.current()}
         title={current?.kind === 'review' ? (current.recall ? '떠올리기' : `${SKILL_LABEL[current.card.skill]} 카드`) : current?.kind === 'intro' ? '새 단어 훑기' : ''}
@@ -636,19 +692,25 @@ export function Study({ onExit, onDecisions, onMistakes, newCount, quick }: { on
             {/* 문제 모양 칩 (12/9): 누르면 자동 · 카드만 · 빈칸으로 */}
             <div className="relative">
               <button
-                className={cn('flex h-8 items-center gap-0.5 rounded-full border px-2.5 text-[12px] font-semibold', quiz !== 'auto' ? 'border-primary text-primary' : 'text-muted-foreground')}
-                onClick={() => setQuizOpen((o) => !o)}
+                className={cn('flex h-8 items-center gap-0.5 rounded-full border px-2.5 text-cap font-semibold', quiz !== 'auto' ? 'border-primary text-primary' : 'text-muted-foreground')}
+                onClick={(e) => {
+                  setQuizMenuTop(e.currentTarget.getBoundingClientRect().bottom + 8)
+                  setQuizOpen((o) => !o)
+                }}
                 aria-expanded={quizOpen}
                 aria-label={`문제 모양: ${QUIZ_MODES.find((x) => x.key === quiz)?.label}`}
               >
                 {QUIZ_MODES.find((x) => x.key === quiz)?.short}
                 <ChevronDown className="size-3.5" aria-hidden />
               </button>
-              {quizOpen && (
+              {/* 12/13 버그: 칩 오른쪽 끝에 맞춘 메뉴가 화면 왼쪽 밖으로 잘리고, 위 막대(z 20) 안에 갇혀 떠 있는 친구(z 30) 아래로 깔렸다
+                  → body 로 옮겨(포털) 화면 오른쪽 16px 여백에 붙이고, 좁은 화면에선 양쪽 16px 안으로 줄인다 */}
+              {quizOpen &&
+                createPortal(
                 <>
                   <div className="fixed inset-0 z-40" onClick={() => setQuizOpen(false)} aria-hidden />
-                  <div role="menu" aria-label="문제 모양" className="absolute top-full right-0 z-50 mt-2 flex w-64 flex-col gap-1 rounded-lg border bg-card p-2 shadow-lg">
-                    <span className="px-2 pt-1 text-[12px] font-semibold text-muted-foreground">문제 모양 · 다음 공부도 이대로</span>
+                  <div role="menu" aria-label="문제 모양" className="fixed right-4 z-50 flex w-72 max-w-[calc(100vw-2rem)] flex-col gap-1 rounded-lg border bg-card p-2 shadow-lg" style={{ top: quizMenuTop }}>
+                    <span className="px-2 pt-1 text-cap font-semibold text-muted-foreground">문제 모양, 다음 공부도 이대로</span>
                     {QUIZ_MODES.map((m) => (
                       <button
                         key={m.key}
@@ -658,13 +720,14 @@ export function Study({ onExit, onDecisions, onMistakes, newCount, quick }: { on
                         className={cn('flex flex-col items-start gap-0.5 rounded-md px-2 py-2 text-left', quiz === m.key ? 'bg-secondary text-secondary-foreground' : 'active:bg-muted')}
                       >
                         <span className="text-sm font-semibold">{m.label}</span>
-                        <span className="text-[12px] leading-4 text-muted-foreground">{m.desc}</span>
+                        <span className="text-cap leading-4 text-muted-foreground">{m.desc}</span>
                       </button>
                     ))}
                     {/* 카드 나올 때 발음 듣기 (12/11): 윗줄은 가운데 친구와 겹쳐서 이 메뉴 안에 */}
                     <AutoSpeakMenuItem />
                   </div>
-                </>
+                </>,
+                document.body,
               )}
             </div>
             <Button variant="ghost" size="icon" onClick={toggleSound} aria-label={soundOff ? '소리 켜기' : '소리 끄기'} aria-pressed={soundOff}>
@@ -676,12 +739,13 @@ export function Study({ onExit, onDecisions, onMistakes, newCount, quick }: { on
                 <Undo2 className="size-4" /> {buddyPos !== 'top' && '되돌리기'}
               </Button>
             )}
-            <span className="text-sm tabular-nums text-muted-foreground">{queue ? queue.filter((x) => x.kind !== 'recall' && !(x.kind === 'review' && heldBy(quiz, x.card.skill, soundOff))).length + pendingRecall.current.length + (current ? 1 : 0) : ''} 남음</span>
+            <span className="text-sm whitespace-nowrap tabular-nums text-muted-foreground">{queue ? queue.filter((x) => x.kind !== 'recall' && !(x.kind === 'review' && heldBy(quiz, x.card.skill, soundOff))).length + pendingRecall.current.length + (current ? 1 : 0) : ''} 남음</span>
           </div>
         }
       />
-      {/* 위 가운데 친구의 칩이 본문 첫 줄을 가리지 않게 */}
-      {!stage && buddyPos === 'top' && buddyShow === 'always' && <div aria-hidden className="h-8 shrink-0" />}
+      {/* 위 가운데 친구는 위 막대 바로 아래, 진행 막대 위에 선다 (12/13: 막대 안에 있을 땐 문제 모양 칩·소리 단추를 덮었다) */}
+      {/* 글을 쓰는 동안엔 친구가 입력칸 끝으로 옮겨 가니 자리도 줄인다 */}
+      {!stage && buddyPos === 'top' && buddyShow === 'always' && <div aria-hidden className="h-14 shrink-0 [body:has(:is(input,textarea):focus)_&]:h-2" />}
       <div className="px-4">
         {/* 실험실 「진행 막대 미리 칠하기」: 몸풀기 두 칸 + 5장마다 마디 */}
         {labOn('progress') ? <LabProgress done={stats.current.cards + stats.current.intros} total={stats.current.total} /> : <Progress value={progress} />}
@@ -715,14 +779,21 @@ export function Study({ onExit, onDecisions, onMistakes, newCount, quick }: { on
       )}
       {/* 실험실 「하루 팩 열기」: 팩에서 나온 카드는 뒷면부터, 눌러서 뒤집으면 새 단어 카드 */}
       {!stage && !feedback && current?.kind === 'intro' && !!rarityRef.current[current.word.id] &&
-        (flipped !== current.word.id ? (
-          <PackCardBack
-            key={`back-${current.word.id}`}
+        (flipped !== current.word.id && current.word.level ? (
+          // 수준 맞히기 (12/19): 맞히면 그 카드가 반짝이·황금으로 (수준 없는 단어는 바로 새 단어 카드)
+          <PackLevelGuess
+            key={`guess-${current.word.id}`}
             word={current.word}
-            rarity={rarityRef.current[current.word.id]}
             index={roundIds.current.indexOf(current.word.id) + 1}
             count={roundIds.current.length}
-            onFlip={() => setFlipped(current.word.id)}
+            onDone={(rr) => {
+              rarityRef.current[current.word.id] = rr
+              setFlipped(current.word.id)
+              if (rr !== 'plain') {
+                void saveRarity({ [current.word.id]: rr })
+                hype({ t: 'rare', rarity: rr })
+              }
+            }}
           />
         ) : (
           <div className="lab-flip-in flex flex-1 flex-col">
@@ -777,7 +848,7 @@ function StageView({ stage, onStart }: { stage: Stage; onStart: () => void }) {
       <div className="pt-top flex flex-1 flex-col items-center justify-center gap-4 px-8 text-center">
         <Emoji name={stage.emoji} className="size-24 animate-[pop_600ms_ease-out]" />
         <h2 className="text-2xl font-bold">{stage.title}</h2>
-        <p className="text-[15px] leading-relaxed text-muted-foreground">{lines(stage.sub)}</p>
+        <p className="text-body leading-relaxed text-muted-foreground">{lines(stage.sub)}</p>
       </div>
       <div className="action-bar">
         <Button size="lg" className="w-full" onClick={onStart} autoFocus>
@@ -792,13 +863,7 @@ function StageView({ stage, onStart }: { stage: Stage; onStart: () => void }) {
 function ExitSheet({ cards, intros, onSave, onDiscard, onStay }: { cards: number; intros: number; onSave: () => void; onDiscard: () => void; onStay: () => void }) {
   const [confirm, setConfirm] = useState(false)
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/55 backdrop-blur-[2px]" onClick={onStay}>
-      <div
-        role="dialog"
-        aria-label="학습을 멈출까요?"
-        className="sheet-in flex w-full max-w-[440px] flex-col gap-2 rounded-t-[38px] border-t bg-card px-4 pt-5 pb-sheet"
-        onClick={(e) => e.stopPropagation()}
-      >
+    <Sheet label="학습을 멈출까요?" onClose={onStay} className="sheet-in flex w-full max-w-[440px] flex-col gap-2 rounded-t-[38px] border-t bg-card px-4 pt-5 pb-sheet">
         <h2 className="text-lg font-bold">벌써 가요? 여기서 멈출까요?</h2>
         <p className="mb-2 text-sm text-muted-foreground">
           이번에 카드 {cards}장, 새 단어 {intros}개를 봤어요.
@@ -827,8 +892,7 @@ function ExitSheet({ cards, intros, onSave, onDiscard, onStay }: { cards: number
             </Button>
           </>
         )}
-      </div>
-    </div>
+    </Sheet>
   )
 }
 
@@ -847,13 +911,13 @@ function ReviewTally({ card, practice = false }: { card: CardRow; practice?: boo
   // 판 끝 「한 번 더」(12/10 S1)는 채점하는 카드처럼 보이지 않게 (통합 세션 화면 확인 ⑦)
   if (practice)
     return (
-      <div className="flex items-center gap-1 px-5 pt-1 pb-2 text-[13px] text-muted-foreground">
+      <div className="flex items-center gap-1 px-5 pt-1 pb-2 text-meta text-muted-foreground">
         <Repeat2 className="size-4" aria-hidden />
-        한 번 더 · 채점 없음
+        한 번 더, 채점 없음
       </div>
     )
   return (
-    <div className="flex items-center gap-3 px-5 pt-1 pb-2 text-[13px] text-muted-foreground">
+    <div className="flex items-center gap-3 px-5 pt-1 pb-2 text-meta text-muted-foreground">
       <span className="flex items-center gap-1">
         <Repeat2 className="size-4" aria-hidden />
         {nth === 1 ? '첫 복습' : `${nth}번째 복습`}
@@ -920,10 +984,16 @@ function FeedbackView({ f, onNext, onSplit, showDiff = true }: { f: Feedback; on
   const split = f.askSplit && onSplit
 
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => e.key === 'Enter' && (split ? split(typoLike) : onNext())
+    // 연상 문장을 쓰고 자판의 완료(Enter)를 누르면 저장하고 넘어간다 (12/14 S3: 저장 없이 넘어갔다). 한글 조합 중 Enter 는 무시
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Enter' || e.isComposing) return
+      if (split) split(typoLike)
+      else if (f.leech) void saveMnemonic()
+      else onNext()
+    }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [onNext])
+  })
 
   const [asked, setAsked] = useState('')
   async function ask() {
@@ -944,7 +1014,7 @@ function FeedbackView({ f, onNext, onSplit, showDiff = true }: { f: Feedback; on
         {f.betMiss && (
           <div className="flex flex-col gap-1 rounded-lg border-2 border-warning bg-warning/10 px-4 py-3">
             <span className="text-lg font-bold">😳 확신했는데 틀렸어요</span>
-            <span className="text-[13px] leading-5 text-muted-foreground">{lines('확신하고 틀린 답은 오히려 더 잘 고쳐져요. 정답을 한 번 더 크게 소리 내 읽어 봐요.')}</span>
+            <span className="text-meta leading-5 text-muted-foreground">{lines('확신하고 틀린 답은 오히려 더 잘 고쳐져요. 정답을 한 번 더 크게 소리 내 읽어 봐요.')}</span>
           </div>
         )}
         {!isSelf && (
@@ -967,12 +1037,12 @@ function FeedbackView({ f, onNext, onSplit, showDiff = true }: { f: Feedback; on
             </span>
           </div>
         )}
-        <h2 className={cn('font-word font-bold', f.betMiss ? 'text-5xl text-warning' : 'text-4xl')} style={fitWord(result.answer ?? item.word.lemma, f.betMiss ? 48 : 36, f.betMiss ? 60 : 48)}>{result.answer ?? item.word.lemma}</h2>
+        <h2 lang="en" className={cn('font-word font-bold', f.betMiss ? 'text-5xl text-warning' : 'text-4xl')} style={fitWord(result.answer ?? item.word.lemma, f.betMiss ? 48 : 36, f.betMiss ? 60 : 48)}>{result.answer ?? item.word.lemma}</h2>
         {f.betMiss && <p className="-mt-3 text-xl font-semibold">{item.card.skill === 'sense' && item.card.sense !== undefined ? item.word.moreSenses?.[item.card.sense]?.ko : item.word.ko}</p>}
         {/* 틀린 철자 보기 (말해보카 오답 팁): 내가 쓴 단어에서 정답과 다른 글자를 주황으로 */}
         {!result.correct && result.typed && showDiff && (
-          <p className="-mt-3 flex flex-wrap items-baseline gap-x-2 rounded-md bg-muted px-3 py-2 text-[15px]">
-            <span className="font-word text-lg">
+          <p className="-mt-3 flex flex-wrap items-baseline gap-x-2 rounded-md bg-muted px-3 py-2 text-body">
+            <span lang="en" className="font-word text-lg">
               {markTyped(result.typed, result.answer ?? item.word.lemma).map((c, i) => (
                 <span key={i} className={c.ok ? '' : 'font-bold text-warning underline decoration-2 underline-offset-4'}>
                   {c.ch}
@@ -982,27 +1052,27 @@ function FeedbackView({ f, onNext, onSplit, showDiff = true }: { f: Feedback; on
             <span className="text-muted-foreground">– 정답과 {editDistance(result.typed, result.answer ?? item.word.lemma)}글자 달라요</span>
           </p>
         )}
-        {!result.correct && !result.typed && !isSelf && <p className="-mt-3 text-[13px] text-muted-foreground">아무것도 쓰지 않았어요</p>}
+        {!result.correct && !result.typed && !isSelf && <p className="-mt-3 text-meta text-muted-foreground">아무것도 쓰지 않았어요</p>}
         {split && (
-          <p className="-mt-2 text-[13px] leading-5 text-muted-foreground">
+          <p className="-mt-2 text-meta leading-5 text-muted-foreground">
             {typoLike ? lines('철자만 살짝 틀린 것 같아요. 뜻을 알았다면 뜻은 맞은 걸로 칠게요.') : lines('뜻을 알았다면 뜻은 맞은 걸로 치고, 철자만 따로 연습해요.')}
           </p>
         )}
         <WordDetail word={item.word} exampleIndex={item.card.fsrs.reps} allExamples />
         {f.unlocked && (
           <p className="rounded-md bg-secondary px-3 py-2 text-sm text-secondary-foreground">
-            {lines('새 카드 해금! 뜻을 익혀서 이 단어의 빈칸 문장·듣기 카드가 열렸어요.')}
+            {lines('새 카드 해금! 뜻을 익혀서 이 단어의 빈칸 문장, 듣기 카드가 열렸어요.')}
           </p>
         )}
         {/* 왜 틀렸는지 그 자리에서: 이 단어·문장을 담은 질문을 Claude 로 (앱 안 AI·티켓 없음) */}
-        <button className="flex items-center gap-1.5 self-start text-[13px] font-semibold text-muted-foreground" onClick={() => void ask()}>
+        <button className="flex items-center gap-1.5 self-start text-meta font-semibold text-muted-foreground" onClick={() => void ask()}>
           <MessageCircleQuestion className="size-4" /> Claude에게 묻기
         </button>
-        {asked && <p className="-mt-3 text-[13px] text-success">{lines(asked)}</p>}
+        {asked && <p className="-mt-3 text-meta text-success">{lines(asked)}</p>}
         {f.leech && (
           <div className="flex flex-col gap-2 rounded-md border border-warning/40 p-3">
             <p className="text-sm font-semibold text-warning">{lines('자꾸 도망가는 단어예요. 나만의 연상 문장으로 붙잡아 두면 다음에 같이 보여 줘요.')}</p>
-            {f.paused && <p className="text-[13px] text-muted-foreground">{lines('뜻이 다시 자리 잡을 때까지(4일쯤) 이 단어의 빈칸·듣기 카드는 쉬어요.')}</p>}
+            {f.paused && <p className="text-meta text-muted-foreground">{lines('뜻이 다시 자리 잡을 때까지(4일쯤) 이 단어의 빈칸, 듣기 카드는 쉬어요.')}</p>}
             <Input value={mnemonic} onChange={(e) => setMnemonic(e.target.value)} placeholder="예: abandon - 어! 밴(van)을 버리고 도망" />
           </div>
         )}
@@ -1012,7 +1082,7 @@ function FeedbackView({ f, onNext, onSplit, showDiff = true }: { f: Feedback; on
           // 뜻이 먼저: 뜻을 알았으면 뜻 카드는 맞은 걸로 치고, 철자는 철자 카드에서 따로 연습한다
           <div className="flex flex-col gap-2">
             <Button size="lg" variant={typoLike ? 'default' : 'outline'} onClick={() => split(true)}>
-              뜻은 알았어요 · 철자만 틀림
+              뜻은 알았어요, 철자만 틀림
             </Button>
             <Button size="lg" variant={typoLike ? 'outline' : 'default'} onClick={() => split(false)}>
               뜻도 몰랐어요
@@ -1054,13 +1124,13 @@ function Done({ s, onExit, onDecisions, onMistakes }: { s: Summary; onExit: () =
         </div>
         {s.bets && (
           <div className="flex w-full flex-col gap-1 rounded-lg border border-warning/40 bg-warning/5 px-4 py-3 text-left">
-            <span className="text-[15px] font-bold">
-              🎯 확신 적중 {s.bets.won}/{s.bets.won + s.bets.lost} · 보너스 +{s.bets.won}
+            <span className="text-body font-bold">
+              🎯 확신 적중 {s.bets.won}/{s.bets.won + s.bets.lost}, 보너스 +{s.bets.won}
             </span>
             {s.bets.acc && (
-              <span className="text-[13px] text-muted-foreground">
+              <span className="text-meta text-muted-foreground">
                 최근 {s.bets.acc.n}번 확신했을 때 정답률 {Math.round((s.bets.acc.ok / s.bets.acc.n) * 100)}%
-                {s.bets.acc.ok / s.bets.acc.n >= 0.9 ? ' · 확신이 잘 맞아요' : s.bets.acc.ok / s.bets.acc.n < 0.7 ? ' · 확신을 조금 아껴 봐요' : ''}
+                {s.bets.acc.ok / s.bets.acc.n >= 0.9 ? ', 확신이 잘 맞아요' : s.bets.acc.ok / s.bets.acc.n < 0.7 ? ', 확신을 조금 아껴 봐요' : ''}
               </span>
             )}
           </div>
@@ -1076,7 +1146,7 @@ function Done({ s, onExit, onDecisions, onMistakes }: { s: Summary; onExit: () =
         )}
         {onDecisions && s.intros > 0 && (
           <Button size="lg" variant="outline" className="w-full" onClick={onDecisions}>
-            오늘 고른 단어 보기 · 고치기
+            오늘 고른 단어 보기, 고치기
           </Button>
         )}
         <Button size="lg" className="w-full" onClick={onExit}>

@@ -4,7 +4,7 @@ import { db, getKV } from '@/db/db'
 import { word } from '@/srs/testkit'
 import type { Level, PlacementResult, Word } from '@/data/types'
 import type { MeaningCheckResult } from './MeaningCheck'
-import { fastAllowed, MEANING_CHECK_MIN, monotoneLevels, revertLow, scorePlacement, type YesNoAnswer } from './yesno'
+import { fastAllowed, MEANING_CHECK_MIN, monotoneLevels, pickRiskyForCheck, revertLow, riskyYes, scorePlacement, type YesNoAnswer } from './yesno'
 
 /* 어휘량 재기 점수 (12/10 F7): 뜻 확인 한두 개로 모든 수준이 깎이지 않게 · 중간에 저장한 재기로는 빠른 거르기를 되돌리지 않게 */
 
@@ -32,7 +32,7 @@ describe('scorePlacement — 뜻 확인 보정', () => {
   it(`${MEANING_CHECK_MIN}개 넘게 확인했으면 예전처럼 보정한다`, async () => {
     const checks = [check(false, 'A1', 0), ...LV.map((lv) => check(true, lv, 1))]
     const r = await scorePlacement(answers({}), checks)
-    expect(r.meaningCheck).toEqual({ asked: 6, correct: 5 })
+    expect(r.meaningCheck).toMatchObject({ asked: 6, correct: 5 })
     expect(r.levels.B2!).toBeLessThan(1)
   })
 })
@@ -93,5 +93,37 @@ describe('fastAllowed — 통과 못 한 수준은 다음 재기 전까지 막�
     expect(await fastAllowed('A2', { kind: 'scores', label: '' })).toBe(false)
     expect(await fastAllowed('A2', { kind: 'placement', label: '', at: 60 })).toBe(true)
     expect(await fastAllowed('B1', { kind: 'placement', label: '', at: 40 })).toBe(true)
+  })
+})
+
+describe('scorePlacement — 12/12: 「본 적만 있는 단어」를 위험한 답에서 더 묻는다', () => {
+  /** 쉬운 수준(A1·A2)은 바로, 어려운 수준(B2·C1)은 오래 걸려 「안다」 */
+  const timed = (): YesNoAnswer[] => answers({}).map((a) => (a.item.word ? { ...a, ms: ['B2', 'C1'].includes(a.item.word.level!) ? 3800 : 800 } : a))
+
+  it('위험한 답 = 오래 걸렸거나 어려운 단어 쪽 절반', () => {
+    const risky = riskyYes(timed())
+    expect(risky.size).toBe(30)
+    expect([...risky].filter((id) => id.startsWith('C1') || id.startsWith('B2'))).toHaveLength(24)
+    expect([...risky].some((id) => id.startsWith('A1'))).toBe(false)
+  })
+  it('뜻 확인 10개 중 6개를 위험한 답에서 고른다', () => {
+    const a = timed()
+    const risky = riskyYes(a)
+    const pick = pickRiskyForCheck(a, 10)
+    expect(pick).toHaveLength(10)
+    expect(pick.filter((w) => risky.has(w.id))).toHaveLength(6)
+  })
+  it('위험한 답에서만 틀리면 어려운 수준이 더 깎이고 쉬운 수준은 덜 깎인다', async () => {
+    const checks = [
+      ...[0, 1, 2].map((i) => check(false, 'C1', i)),
+      ...[0, 1, 2].map((i) => check(true, 'B2', i)),
+      ...[0, 1].map((i) => check(true, 'A1', i)),
+      ...[0, 1].map((i) => check(true, 'A2', i)),
+    ]
+    const r = await scorePlacement(timed(), checks)
+    expect(r.meaningCheck).toMatchObject({ asked: 10, correct: 7, risky: [6, 3], clear: [4, 4] })
+    expect(r.levels.C1!).toBeLessThan(0.7)
+    expect(r.levels.A1!).toBeGreaterThan(0.9)
+    expect(r.levels.C1!).toBeLessThan(r.levels.A1! - 0.2)
   })
 })

@@ -325,7 +325,7 @@ export const MORE_READINGS_C: Reading[] = [
           ['that ostriches think their whole body is hidden', '타조가 온몸이 가려졌다고 생각한다고'],
           ['once their head is in a bush.', '머리가 덤불에 들어가기만 하면'],
         ],
-        tip: 'once ~: 「일단 ~하면」 (접속사). 시간·조건을 함께 담는다.',
+        tip: 'once ~: 「일단 ~하면」 (접속사). 시간, 조건을 함께 담는다.',
       },
       {
         br: true,
@@ -443,7 +443,7 @@ export const MORE_READINGS_C: Reading[] = [
       contrary: 'adj:~와는 반대로 (contrary to)',
       strike: 'v:(벼락이) 치다, 때리다',
       observe: 'v:관찰하다',
-      conduct: 'v:(열·전기를) 전도하다, 전하다',
+      conduct: 'v:(열, 전기를) 전도하다, 전하다',
       vulnerable: 'adj:피해를 입기 쉬운',
       probability: 'n:확률',
       sustain: 'v:(부상 등을) 입다',

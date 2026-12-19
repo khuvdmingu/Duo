@@ -1,30 +1,41 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { Emoji } from '@/components/Emoji'
+import { SceneArt } from '@/components/SceneArt'
 import { Lightbulb, Volume2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { TopBar } from '@/components/TopBar'
 import { LeaveSheet, useBackGuard } from '@/components/LeaveSheet'
-import { Emoji } from '@/components/Emoji'
 import { lines } from '@/components/Lines'
 import { db } from '@/db/db'
 import type { Word } from '@/data/types'
 import { cn } from '@/lib/utils'
+import { buzz } from '@/lib/sfx'
 import { speaker } from '@/speech/tts'
 import { dayKey } from '@/srs/streak'
 import { endPunct, joinToks, type GP, type Lexicon } from './tokens'
-import { shuffle, type Lv } from './items'
+import { shuffle, type Lv, type Mode } from './items'
 import { gradeChips, type Diff, type Graded, type Res } from './grade'
-import { GP_NAME, LV_HOW, LV_NAME, subExplain, subName } from './labels'
-import { buildComposeRound, canWrite, composeMinutes, finishComposeRound, patchComposeState, recordAnswer, type BuildResult, type RoundItem } from './round'
+import { GP_NAME, LV_HOW, LV_NAME, MODE_HOW, MODE_INTRO, MODE_NAME, subExplain, subName } from './labels'
+import { buildComposeRound, buildPracticeRound, canWrite, composeMinutes, finishComposeRound, finishPracticeRound, lockedRun, patchComposeState, recordAnswer, type BuildResult, type RoundItem } from './round'
+import { dictBand, fastBand, fixable, practiceMinutes } from './practice'
 import { scoreOf, type ComposeState } from './skill'
 import { SlotPlay } from './SlotPlay'
 import { WritePlay } from './WritePlay'
+import { DictPlay } from './DictPlay'
+import { FixPlay } from './FixPlay'
 import * as T from './tuning'
 
 /*
  * 문장 만들기 (12/11, 문서 10장): 시작 창 → 문항(조각 놓기 L0~L3 · 빈칸 여럿 L4) → 채점 → 끝 화면.
  * 답은 문항마다 KV(composeState · composeLog)에 바로 남는다. 카드·복습 일정은 건드리지 않는다.
  * 화면 글은 해요체, 문장은 왼쪽 정렬.
+ * 12/12: 시작 창에서 연습 꼴을 고른다 — 만들기 · 듣고 쓰기 · 고치기 · 빠르게 (docs/handoff/sentence-plus.md).
+ * 듣고 쓰기 · 고치기 · 빠르게 다시는 단(L0~L5) · 틀린 문장 상자 · 하루 판 수와 따로 돈다.
  */
+
+/** 시작 창에서 고르는 연습: make = 보통 문장 만들기 */
+type Pick3 = 'make' | Mode
+const titleOf = (m: Mode | undefined) => (m ? MODE_NAME[m] : '문장 만들기')
 
 export interface Answered {
   res: Res | 'self'
@@ -32,6 +43,10 @@ export interface Answered {
   ms: number
   hint?: boolean
   typed?: string
+  /** 듣고 쓰기: 들은 횟수 */
+  plays?: number
+  /** 빠르게 다시: 맞혔지만 시간 한도를 넘김 */
+  over?: boolean
 }
 
 interface Done extends Answered {
@@ -39,6 +54,9 @@ interface Done extends Answered {
 }
 
 export function ComposeScreen({ onExit }: { onExit: () => void }) {
+  const [mode, setMode] = useState<Pick3>('make')
+  // 고치기를 한 지점에 모아 내기 (만들기 판 끝의 단추로만 켜지고, 연습을 바꾸면 꺼진다)
+  const [focus, setFocus] = useState<GP | undefined>(undefined)
   const [shift, setShift] = useState<-1 | 0 | 1>(0)
   const [built, setBuilt] = useState<BuildResult | null>(null)
   const [phase, setPhase] = useState<'start' | 'play' | 'end'>('start')
@@ -48,11 +66,11 @@ export function ComposeScreen({ onExit }: { onExit: () => void }) {
   const [endState, setEndState] = useState<ComposeState | null>(null)
   const [ask, setAsk] = useState(false)
 
-  const build = (s: -1 | 0 | 1) => {
+  const build = (m: Pick3, s: -1 | 0 | 1, f?: GP) => {
     setBuilt(null)
-    void buildComposeRound(s).then(setBuilt)
+    void (m === 'make' ? buildComposeRound(s) : buildPracticeRound(m, s, Date.now(), m === 'fix' ? f : undefined)).then(setBuilt)
   }
-  useEffect(() => build(shift), [shift])
+  useEffect(() => build(mode, shift, focus), [mode, shift, focus])
   useEffect(() => () => speaker.stop(), [])
 
   const startLv = built?.state.lv ?? 2
@@ -61,43 +79,82 @@ export function ComposeScreen({ onExit }: { onExit: () => void }) {
 
   const finish = async (all: Done[]) => {
     const scores = all.filter((d) => d.item.kind !== 'again' && !d.hint && d.res !== 'self').map((d) => scoreOf(d.res))
-    setEndState(await finishComposeRound(scores, !!built?.state.justUp))
+    // 연습 꼴은 판 수만 올린다 (하루 판 수 · 단 오르내리기와 상관없다)
+    setEndState(built?.mode ? await finishPracticeRound(built.mode) : await finishComposeRound(scores, !!built?.state.justUp))
     setPhase('end')
   }
 
-  const answer = async (a: Answered) => {
+  // 기록을 기다리는 사이 「다음」 · 「…도 맞아요」를 또 눌러도 같은 문항을 두 번 남기지 않는다 (12/12 QA N1).
+  // 다음 문항(또는 끝 화면)이 그려진 뒤에 푼다 — 그 전에 풀면 옛 단추가 같은 문항으로 한 번 더 부를 틈이 남는다
+  const busy = useRef(false)
+  useEffect(() => {
+    busy.current = false
+  }, [i, phase])
+
+  const record = async (a: Answered) => {
     const item = queue[i]
     await recordAnswer({ item, ...a })
     const all = [...done, { item, ...a }]
     setDone(all)
     let q = queue
-    // 틀린 새 문장은 그 판 끝에 한 번 더 (채점은 하되 약점 셈에는 안 넣음, 문서 7.4)
-    if ((a.res === 'near' || a.res === 'miss') && item.kind !== 'again') {
+    // 틀린 새 문장은 그 판 끝에 한 번 더 (채점은 하되 약점 셈에는 안 넣음, 문서 7.4). 고치기 · 듣고 쓰기도 같다 — 빠르게 다시만 뺀다
+    if ((a.res === 'near' || a.res === 'miss') && item.kind !== 'again' && item.mode !== 'fast') {
       q = [...queue, { ...item, kind: 'again', chips: shuffle(item.chips) }]
       setQueue(q)
     }
-    if (i + 1 >= q.length) void finish(all)
+    // 끝 문항은 판 끝 저장까지 기다린다 (저장이 실패하면 자물쇠가 풀려 다시 누를 수 있다)
+    if (i + 1 >= q.length) await finish(all)
     else setI(i + 1)
   }
+  const answer = (a: Answered) => lockedRun(busy, () => record(a))
 
-  if (phase === 'end' && endState) return <EndView done={done} startLv={startLv} end={endState} onAgain={() => restart()} onExit={onExit} />
+  // 끝 화면의 「띠 · 단이 바뀌었어요」는 판을 시작할 때의 기록과 견준다 (built.band 는 「짧게 · 길게」가 더해진 이번 판 값이라 쓰면 안 된다)
+  const startBand = built?.mode === 'dict' ? dictBand(built.state) : built?.mode === 'fast' ? fastBand(built.state) : undefined
+  if (phase === 'end' && endState)
+    return (
+      <EndView
+        done={done}
+        startLv={startLv}
+        mode={built?.mode}
+        startBand={startBand}
+        end={endState}
+        onAgain={() => restart()}
+        onExit={onExit}
+        onFocusFix={(gp) => {
+          // 만들기에서 가장 많이 틀린 지점만 모아 고치기로 넘어간다 (연습이 바뀌어 판이 새로 만들어진다)
+          reset()
+          setShift(0)
+          setFocus(gp)
+          setMode('fix')
+        }}
+      />
+    )
 
-  function restart() {
+  function reset() {
     setPhase('start')
     setI(0)
     setDone([])
     setQueue([])
     setEndState(null)
-    build(shift)
+  }
+  function restart() {
+    reset()
+    build(mode, shift, focus)
   }
 
   if (phase === 'start' || !built?.lex)
     return (
       <StartView
         built={built}
+        mode={mode}
+        onMode={(m) => {
+          setShift(0)
+          setFocus(undefined)
+          setMode(m)
+        }}
         shift={shift}
         onShift={setShift}
-        onWrite={(p) => void patchComposeState(p).then(() => build(shift))}
+        onWrite={(p) => void patchComposeState(p).then(() => build(mode, shift, focus))}
         onExit={onExit}
         onStart={() => {
           if (!built?.items.length) return
@@ -110,7 +167,7 @@ export function ComposeScreen({ onExit }: { onExit: () => void }) {
   const item = queue[i]
   return (
     <div className="flex min-h-full flex-col">
-      <TopBar title="문장 만들기" onBack={leave} right={<span className="pr-3 text-sm text-muted-foreground tabular-nums">{Math.min(i + 1, queue.length)} / {queue.length}</span>} />
+      <TopBar title={titleOf(item.mode)} onBack={leave} right={<span className="pr-3 text-sm text-muted-foreground tabular-nums">{Math.min(i + 1, queue.length)} / {queue.length}</span>} />
       {ask && (
         <LeaveSheet
           practice
@@ -124,7 +181,11 @@ export function ComposeScreen({ onExit }: { onExit: () => void }) {
           onStay={() => setAsk(false)}
         />
       )}
-      {item.lv <= 3 ? (
+      {item.mode === 'dict' ? (
+        <DictPlay key={`${item.key}-${i}`} item={item} lex={built.lex} onDone={answer} />
+      ) : item.mode === 'fix' ? (
+        <FixPlay key={`${item.key}-${i}`} item={item} lex={built.lex} onDone={answer} />
+      ) : item.lv <= 3 ? (
         <ChipPlay key={`${item.key}-${i}`} item={item} lex={built.lex} onDone={answer} />
       ) : item.lv === 4 ? (
         <SlotPlay key={`${item.key}-${i}`} item={item} lex={built.lex} onDone={answer} />
@@ -139,6 +200,8 @@ export function ComposeScreen({ onExit }: { onExit: () => void }) {
 
 function StartView({
   built,
+  mode,
+  onMode,
   shift,
   onShift,
   onWrite,
@@ -146,6 +209,8 @@ function StartView({
   onExit,
 }: {
   built: BuildResult | null
+  mode: Pick3
+  onMode: (m: Pick3) => void
   shift: -1 | 0 | 1
   onShift: (s: -1 | 0 | 1) => void
   /** 직접 쓰기 켜고 끄기 · L5 물음 표시 (상태를 고친 뒤 판을 다시 만든다) */
@@ -156,38 +221,105 @@ function StartView({
   const st = built?.state
   const today = dayKey()
   const playedToday = st?.day?.d === today ? st.day.n : 0
+  // 판을 다시 만드는 사이(built 가 아직 앞 판)에는 고른 연습과 판이 어긋날 수 있다 → 맞을 때만 그린다
+  const ready = !!built && (built.mode ?? 'make') === mode
+  const band = T.DICT_BANDS[built?.band ?? T.DICT_START_BAND]
+  const baseBand = st?.px?.dict?.band ?? T.DICT_START_BAND
+  // 고치기: 이번 판에 셋 넘게 든 지점
+  const fixFocus = mode === 'fix' && built ? (Object.entries(built.items.reduce<Record<string, number>>((m, x) => ({ ...m, [x.fix?.gp ?? '']: (m[x.fix?.gp ?? ''] ?? 0) + 1 }), {})).find(([, n]) => n >= 3)?.[0] as GP | undefined) : undefined
   return (
     <div className="flex min-h-full flex-col">
       <TopBar title="문장 만들기" onBack={onExit} />
       <div className="flex flex-1 flex-col gap-5 px-4 pt-4 pb-4 break-keep">
         <div className="flex items-center gap-3">
-          <Emoji name="memo" className="size-12" />
-          <p className="text-[15px] leading-6 text-muted-foreground">{lines('한글 뜻을 보고 영어 문장을 만들어요. 배운 단어가 든 문장만 나와요.')}</p>
+          {mode === 'make'
+            ? <SceneArt name="compose" className="h-12 w-16 max-w-none shrink-0 rounded-md" />
+            : <Emoji name={mode === 'dict' ? 'headphone' : mode === 'fix' ? 'eyes' : 'high-voltage'} className="size-12" />}
+          <p className="text-body leading-6 text-muted-foreground">{lines(mode === 'make' ? '한글 뜻을 보고 영어 문장을 만들어요. 배운 단어가 든 문장만 나와요.' : MODE_INTRO[mode])}</p>
         </div>
-        {!built ? (
+        <div className="grid grid-cols-4 gap-1.5" role="tablist" aria-label="연습 고르기">
+          {([['make', '만들기'], ['dict', '듣고 쓰기'], ['fix', '고치기'], ['fast', '빠르게']] as const).map(([m, label]) => (
+            <button
+              key={m}
+              role="tab"
+              aria-selected={mode === m}
+              onClick={() => onMode(m)}
+              className={cn('rounded-lg border px-1 py-2.5 text-meta whitespace-nowrap', mode === m ? 'border-primary bg-primary/10 font-semibold' : 'bg-card')}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+        {!built || !ready ? (
           <p className="text-muted-foreground">문장을 고르는 중…</p>
         ) : built.blocked ? (
-          <p className="rounded-lg bg-muted/60 px-4 py-3 text-[15px] leading-6">
+          <p className="rounded-lg bg-muted/60 px-4 py-3 text-body leading-6">
             {lines(`단어를 조금 더 익히면 열려요. 뜻 카드가 나흘 넘게 기억된 단어가 ${built.blocked.need}개부터 문장을 낼 수 있어요. 지금은 ${built.blocked.learned}개예요.`)}
           </p>
+        ) : mode !== 'make' ? (
+          <>
+            <div className="flex flex-col gap-1 rounded-lg border bg-card px-4 py-3">
+              <span className="text-meta text-muted-foreground">이번 판</span>
+              <span className="text-lead font-semibold">
+                {MODE_NAME[mode]}
+                {mode === 'dict' && `, ${band[0]}~${band[1]}낱말 문장`}
+                {shift !== 0 && mode === 'dict' && <span className="text-meta font-normal text-muted-foreground"> (이번 판만)</span>}
+              </span>
+              <span className="text-note text-muted-foreground">{MODE_HOW[mode]}</span>
+              {mode === 'fix' && built.focus ? (
+                <span className="text-note">{GP_NAME[built.focus]} 문제만 모아서 낼게요.</span>
+              ) : (
+                fixFocus && <span className="text-note">이번 판은 {GP_NAME[fixFocus]} 문제가 많아요.</span>
+              )}
+              {!built.fastShort && (
+                <span className="text-note text-muted-foreground">
+                  {built.items.length}문항, 약 {practiceMinutes(st!, mode)}분
+                </span>
+              )}
+            </div>
+            {mode === 'dict' && (
+              <div className="grid grid-cols-3 gap-2" role="radiogroup" aria-label="이번 판 문장 길이">
+                {([['자동', 0], ['짧게', -1], ['길게', 1]] as const).map(([label, v]) => (
+                  <button
+                    key={v}
+                    role="radio"
+                    aria-checked={shift === v}
+                    disabled={(v === -1 && baseBand <= 0) || (v === 1 && baseBand >= T.DICT_BANDS.length - 1)}
+                    onClick={() => onShift(v)}
+                    className={cn('rounded-lg border px-2 py-2.5 text-note disabled:opacity-40', shift === v ? 'border-primary bg-primary/10 font-semibold' : 'bg-card')}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+            )}
+            {st!.px?.[mode]?.d === today && <p className="text-note text-muted-foreground">오늘 했어요. 더 해도 괜찮아요.</p>}
+            {built.fastShort ? (
+              <p className="rounded-lg bg-muted/60 px-4 py-3 text-body leading-6">
+                {lines(`문장 만들기에서 맞힌 문장이 ${built.fastShort.need}개 쌓이면 열려요. 지금은 ${built.fastShort.have}개예요. 맞힌 지 30분이 지난 문장부터 나와요.`)}
+              </p>
+            ) : (
+              !built.items.length && <p className="text-note text-muted-foreground">{lines('지금 낼 문장이 없어요. 단어를 조금 더 익히면 늘어나요.')}</p>
+            )}
+          </>
         ) : (
           <>
             <div className="flex flex-col gap-1 rounded-lg border bg-card px-4 py-3">
-              <span className="text-[13px] text-muted-foreground">이번 판</span>
-              <span className="text-[17px] font-semibold">
+              <span className="text-meta text-muted-foreground">이번 판</span>
+              <span className="text-lead font-semibold">
                 L{built.lv} {LV_NAME[built.lv]}
-                {shift !== 0 && <span className="text-[13px] font-normal text-muted-foreground"> (이번 판만)</span>}
+                {shift !== 0 && <span className="text-meta font-normal text-muted-foreground"> (이번 판만)</span>}
               </span>
-              <span className="text-[14px] text-muted-foreground">{LV_HOW[built.lv]}</span>
-              {built.focus && !['order', 'word', 'spell'].includes(built.focus) && <span className="text-[14px]">이번 판은 {GP_NAME[built.focus]} 문제를 많이 낼게요.</span>}
-              <span className="text-[14px] text-muted-foreground">
-                {built.items.length}문항 · 약 {composeMinutes(st!, shift)}분
+              <span className="text-note text-muted-foreground">{LV_HOW[built.lv]}</span>
+              {built.focus && !['order', 'word', 'spell'].includes(built.focus) && <span className="text-note">이번 판은 {GP_NAME[built.focus]} 문제를 많이 낼게요.</span>}
+              <span className="text-note text-muted-foreground">
+                {built.items.length}문항, 약 {composeMinutes(st!, shift)}분
               </span>
             </div>
             {/* L4 에서 오를 조건이 되면 한 번 묻는다 (문서 6.2). L5 는 저절로 안 오른다 */}
             {st!.askL5 === 'due' && !st!.l5 && (
               <div className="flex flex-col gap-3 rounded-lg bg-success-soft px-4 py-3">
-                <p className="text-[15px] leading-6">{lines('빈칸 여럿을 잘 풀고 있어요. 문장 전체를 직접 쓰는 것도 해 볼까요? 타자가 필요해서 두 손으로 푸는 게 편해요.')}</p>
+                <p className="text-body leading-6">{lines('빈칸 여럿을 잘 풀고 있어요. 문장 전체를 직접 쓰는 것도 해 볼까요? 타자가 필요해서 두 손으로 푸는 게 편해요.')}</p>
                 <div className="flex gap-2">
                   <Button size="sm" onClick={() => onWrite({ l5: true, askL5: 'asked' })}>
                     직접 쓰기 켜기
@@ -206,8 +338,8 @@ function StartView({
                 className="flex items-center gap-3 rounded-lg border bg-card px-4 py-3 text-left"
               >
                 <span className="flex flex-1 flex-col gap-0.5">
-                  <span className="text-[15px] font-semibold">직접 쓰기</span>
-                  <span className="text-[13px] text-muted-foreground">한글 뜻만 보고 문장 전체를 써요. 켜 두면 판마다 L5 로 나와요.</span>
+                  <span className="text-body font-semibold">직접 쓰기</span>
+                  <span className="text-meta text-muted-foreground">한글 뜻만 보고 문장 전체를 써요. 켜 두면 판마다 L5 로 나와요.</span>
                 </span>
                 <span className={cn('relative inline-block h-6 w-10 shrink-0 rounded-full transition-colors', st!.l5 ? 'bg-primary' : 'bg-muted')}>
                   <span className={cn('absolute top-0.5 size-5 rounded-full bg-background transition-all', st!.l5 ? 'left-[18px]' : 'left-0.5')} />
@@ -223,19 +355,19 @@ function StartView({
                   // 직접 쓰기를 켜면 L5 가 맨 위라 「한 단 어렵게」는 없다
                   disabled={st!.l5 && v === 1}
                   onClick={() => onShift(v)}
-                  className={cn('rounded-lg border px-2 py-2.5 text-[14px] disabled:opacity-40', shift === v ? 'border-primary bg-primary/10 font-semibold' : 'bg-card')}
+                  className={cn('rounded-lg border px-2 py-2.5 text-note disabled:opacity-40', shift === v ? 'border-primary bg-primary/10 font-semibold' : 'bg-card')}
                 >
                   {label}
                 </button>
               ))}
             </div>
-            {playedToday >= T.DAILY_ROUNDS && <p className="text-[14px] text-muted-foreground">오늘 {playedToday}판 했어요. 더 해도 괜찮아요.</p>}
-            {!built.items.length && <p className="text-[14px] text-muted-foreground">{lines('이 단에서 낼 문장이 아직 없어요. 다른 단을 골라 봐요.')}</p>}
+            {playedToday >= T.DAILY_ROUNDS && <p className="text-note text-muted-foreground">오늘 {playedToday}판 했어요. 더 해도 괜찮아요.</p>}
+            {!built.items.length && <p className="text-note text-muted-foreground">{lines('이 단에서 낼 문장이 아직 없어요. 다른 단을 골라 봐요.')}</p>}
           </>
         )}
       </div>
       <div className="action-bar flex flex-col gap-2">
-        <Button size="lg" disabled={!built || !!built.blocked || !built.items.length} onClick={onStart}>
+        <Button size="lg" disabled={!built || !ready || !!built.blocked || !built.items.length} onClick={onStart}>
           시작하기
         </Button>
       </div>
@@ -252,6 +384,20 @@ function ChipPlay({ item, lex, onDone }: { item: RoundItem; lex: Lexicon; onDone
   const [ms, setMs] = useState(0)
   const t0 = useRef(Date.now())
   const need = item.ans.length - item.given
+  // 빠르게 다시: 시간 한도 막대 (다 줄어도 끊지 않고 색만 바꾼다)
+  const limit = item.limitMs
+  const [run, setRun] = useState(false)
+  const [late, setLate] = useState(false)
+  useEffect(() => {
+    if (!limit) return
+    const raf = requestAnimationFrame(() => setRun(true))
+    const id = window.setTimeout(() => setLate(true), limit)
+    return () => {
+      cancelAnimationFrame(raf)
+      window.clearTimeout(id)
+    }
+  }, [limit])
+  const over = !!limit && ms > limit
   const byId = useMemo(() => new Map(item.chips.map((c) => [c.id, c])), [item])
   const pool = item.chips.filter((c) => !placed.includes(c.id))
 
@@ -268,32 +414,46 @@ function ChipPlay({ item, lex, onDone }: { item: RoundItem; lex: Lexicon; onDone
   const check = () => {
     setMs(Date.now() - t0.current)
     setGraded(gradeChips(item, placed, lex))
-    navigator.vibrate?.(10)
+    buzz(10)
   }
 
   return (
     <>
       <div className="card-in flex flex-1 flex-col gap-4 px-4 pt-2 break-keep">
+        {limit && !graded && (
+          <div className="flex flex-col gap-1" role="timer" aria-label={`시간 한도 ${Math.round(limit / 1000)}초`}>
+            <div className="h-1.5 w-full overflow-hidden rounded-full bg-muted">
+              <div className={cn('h-full rounded-full', late ? 'bg-warning' : 'bg-primary')} style={{ width: late ? '100%' : run ? '0%' : '100%', transition: late ? 'none' : `width ${limit}ms linear` }} />
+            </div>
+            {late && <span className="text-cap text-muted-foreground">시간이 지났어요. 그래도 끝까지 놓아 봐요.</span>}
+          </div>
+        )}
         <ItemHead item={item} />
         {/* 답 줄: 놓은 조각 (누르면 돌아간다) */}
         <div className="flex min-h-14 flex-wrap content-start gap-1.5 rounded-lg border border-dashed px-2 py-2" aria-label="답 줄">
           {item.ans.slice(0, item.given).map((t, k) => (
-            <span key={`g${k}`} className="rounded-md px-1.5 py-1.5 font-word text-[17px] text-muted-foreground">
+            <span lang="en" key={`g${k}`} className="rounded-md px-1.5 py-1.5 font-word text-lead text-muted-foreground">
               {t.t}
             </span>
           ))}
           {placed.map((id) => (
-            <button
+            <button lang="en"
               key={id}
               disabled={!!graded}
               onClick={() => setPlaced(placed.filter((x) => x !== id))}
-              className="rounded-md border bg-card px-2.5 py-1.5 font-word text-[17px] active:scale-[0.97]"
+              className="rounded-md border bg-card px-2.5 py-1.5 font-word text-lead active:scale-[0.97]"
             >
               {byId.get(id)!.tok.t}
             </button>
           ))}
-          {!placed.length && !item.given && <span className="px-1.5 py-1.5 text-[14px] text-muted-foreground">아래 조각을 순서대로 눌러요</span>}
+          {!placed.length && !item.given && <span className="px-1.5 py-1.5 text-note text-muted-foreground">아래 조각을 순서대로 눌러요</span>}
         </div>
+        {graded && limit && (
+          <p className="text-note text-muted-foreground tabular-nums">
+            {(ms / 1000).toFixed(1)}초 걸렸어요, 한도 {Math.round(limit / 1000)}초{over ? '를 넘겼어요' : ' 안이에요'}
+            {item.prevMs ? `, 지난번 ${(item.prevMs / 1000).toFixed(1)}초` : ''}
+          </p>
+        )}
         {graded && <ResultPanel item={item} graded={graded} />}
       </div>
       <div className="action-bar flex flex-col gap-3">
@@ -302,22 +462,25 @@ function ChipPlay({ item, lex, onDone }: { item: RoundItem; lex: Lexicon; onDone
             {/* 조각 모음: 오른손 엄지가 닿는 아래쪽 */}
             <div className="flex flex-wrap gap-2">
               {pool.map((c) => (
-                <button key={c.id} onClick={() => setPlaced([...placed, c.id])} className="rounded-lg border bg-card px-3 py-2.5 font-word text-[18px] shadow-sm active:scale-[0.96]">
+                <button lang="en" key={c.id} onClick={() => setPlaced([...placed, c.id])} className="rounded-lg border bg-card px-3 py-2.5 font-word text-big shadow-sm active:scale-[0.96]">
                   {c.tok.t}
                 </button>
               ))}
             </div>
             <div className="flex gap-2">
-              <Button variant="outline" size="lg" className="gap-1.5 px-3" onClick={giveHint} disabled={placed.length >= need && !pool.length}>
-                <Lightbulb className="size-4" /> 다음 조각
-              </Button>
+              {/* 빠르게 다시에는 힌트가 없다 (아는 문장을 빨리 꺼내는 연습) */}
+              {!limit && (
+                <Button variant="outline" size="lg" className="gap-1.5 px-3" onClick={giveHint} disabled={placed.length >= need && !pool.length}>
+                  <Lightbulb className="size-4" /> 다음 조각
+                </Button>
+              )}
               <Button size="lg" className="flex-1" disabled={placed.length !== need} onClick={check}>
                 확인
               </Button>
             </div>
           </>
         ) : (
-          <NextButtons graded={graded} selfLabel="이 순서도 맞아요" onNext={(self) => onDone({ res: self ? 'self' : graded.res, diffs: graded.diffs, ms, hint })} />
+          <NextButtons graded={graded} selfLabel="이 순서도 맞아요" onNext={(self) => onDone({ res: self ? 'self' : graded.res, diffs: graded.diffs, ms, hint, ...(over ? { over: true } : {}) })} />
         )}
       </div>
     </>
@@ -329,12 +492,12 @@ function ChipPlay({ item, lex, onDone }: { item: RoundItem; lex: Lexicon; onDone
 export function ItemHead({ item }: { item: RoundItem }) {
   return (
     <div className="flex flex-col gap-1.5">
-      <span className="text-[13px] text-muted-foreground">
-        {item.colloc ? '덩어리' : `L${item.lv} ${LV_NAME[item.lv]}`}
-        {item.kind === 'retry' && ' · 전에 틀린 문장'}
-        {item.kind === 'again' && ' · 한 번 더'}
+      <span className="text-meta text-muted-foreground">
+        {item.mode ? MODE_NAME[item.mode] : item.colloc ? '덩어리' : `L${item.lv} ${LV_NAME[item.lv]}`}
+        {item.kind === 'retry' && ', 전에 틀린 문장'}
+        {item.kind === 'again' && ', 한 번 더'}
       </span>
-      <p className="text-[20px] leading-8 font-medium">{item.ko}</p>
+      <p className="text-title leading-8 font-medium">{item.ko}</p>
     </div>
   )
 }
@@ -355,12 +518,12 @@ export function ResultPanel({ item, graded }: { item: RoundItem; graded: Graded 
   const colls = (word?.collocations ?? []).filter((c) => !item.colloc || c.en.replace(/[[\]]/g, '') !== item.en).slice(0, 2)
   return (
     <div className="card-in flex flex-col gap-3">
-      <p className={cn('text-[17px] font-bold', good ? 'text-success' : graded.res === 'near' ? 'text-warning' : 'text-danger')}>
+      <p className={cn('text-lead font-bold', good ? 'text-success' : graded.res === 'near' ? 'text-warning' : 'text-danger')}>
         {RES_TEXT[graded.res]}
-        {graded.alt && <span className="ml-1 text-[14px] font-normal text-muted-foreground">(이 순서도 받아 줘요)</span>}
+        {graded.alt && <span className="ml-1 text-note font-normal text-muted-foreground">(이 순서도 받아 줘요)</span>}
       </p>
       <div className="flex items-start gap-2 rounded-lg bg-card px-3 py-3 ring-1 ring-border">
-        <p className="flex-1 font-word text-[18px] leading-8">
+        <p lang="en" className="flex-1 font-word text-big leading-8">
           {item.ans.map((t, k) => (
             <span key={k} className={cn(hardAt.has(k) && 'rounded bg-danger-soft px-0.5 text-danger', softAt.has(k) && 'rounded bg-muted px-0.5')}>
               {k === 0 && !item.colloc ? t.t[0].toUpperCase() + t.t.slice(1) : t.t}
@@ -381,10 +544,10 @@ export function ResultPanel({ item, graded }: { item: RoundItem; graded: Graded 
       )}
       {colls.length > 0 && (
         <div className="flex flex-col gap-1 rounded-lg bg-muted/50 px-3 py-2.5">
-          <span className="text-[12px] text-muted-foreground">{word?.lemma} 와 자주 붙는 말</span>
+          <span className="text-cap text-muted-foreground">{word?.lemma} 와 자주 붙는 말</span>
           {colls.map((c) => (
-            <span key={c.en} className="text-[15px]">
-              <span className="font-word">{c.en.replace(/[[\]]/g, '')}</span> <span className="text-muted-foreground">{c.ko}</span>
+            <span key={c.en} className="text-body">
+              <span lang="en" className="font-word">{c.en.replace(/[[\]]/g, '')}</span> <span className="text-muted-foreground">{c.ko}</span>
             </span>
           ))}
         </div>
@@ -396,17 +559,17 @@ export function ResultPanel({ item, graded }: { item: RoundItem; graded: Graded 
 function DiffLine({ d }: { d: Diff }) {
   return (
     <div className="flex flex-col gap-0.5 rounded-lg border px-3 py-2">
-      <span className={cn('text-[14px] font-semibold', d.hard ? 'text-danger' : 'text-muted-foreground')}>
+      <span className={cn('text-note font-semibold', d.hard ? 'text-danger' : 'text-muted-foreground')}>
         {subName(d.gp, d.sub)}
         {(d.want || d.got) && (
-          <span className="ml-1.5 font-word font-normal text-foreground/80">
+          <span lang="en" className="ml-1.5 font-word font-normal text-foreground/80">
             {d.got ? <s className="opacity-70">{d.got === '∅' ? '(없음)' : d.got}</s> : null}
             {d.got && d.want ? ' → ' : ''}
             {d.want ? (d.want === '∅' ? '(없음)' : d.want) : d.got ? ' → (없음)' : ''}
           </span>
         )}
       </span>
-      <span className="text-[13px] leading-5 text-muted-foreground">{subExplain(d.gp, d.sub)}</span>
+      <span className="text-meta leading-5 text-muted-foreground">{subExplain(d.gp, d.sub)}</span>
     </div>
   )
 }
@@ -432,40 +595,67 @@ const answerText = (item: RoundItem) => joinToks(item.ans, !item.colloc) + (item
 
 /* ---------------- 끝 화면 ---------------- */
 
-function EndView({ done, startLv, end, onAgain, onExit }: { done: Done[]; startLv: number; end: ComposeState; onAgain: () => void; onExit: () => void }) {
+function EndView({ done, startLv, mode, startBand, end, onAgain, onExit, onFocusFix }: { done: Done[]; startLv: number; mode?: Mode; startBand?: number; end: ComposeState; onAgain: () => void; onExit: () => void; onFocusFix: (gp: GP) => void }) {
   const first = done.filter((d) => d.item.kind !== 'again')
-  const right = first.filter((d) => d.res === 'ok' || d.res === 'soft' || d.res === 'self').length
+  // 빠르게 다시는 시간 한도 안에 맞힌 것만 센다
+  const right = first.filter((d) => (d.res === 'ok' || d.res === 'soft' || d.res === 'self') && !(mode === 'fast' && d.over)).length
+  const avgSec = first.length ? first.reduce((a, d) => a + d.ms, 0) / first.length / 1000 : 0
+  const faster = first.filter((d) => d.item.prevMs && d.ms < d.item.prevMs).length
+  const hadPrev = first.filter((d) => d.item.prevMs).length
   const subCount = new Map<string, { gp: GP; sub: string; n: number }>()
-  for (const d of first) for (const x of d.diffs) if (x.hard) {
+  // 「…도 맞아요」로 넘긴 문항(self)은 위에서 맞은 수로 세니 틀린 곳에는 안 넣는다 (약점 수 · 통계와 같음)
+  for (const d of first) if (d.res !== 'self') for (const x of d.diffs) if (x.hard) {
     const k = `${x.gp}.${x.sub}`
     subCount.set(k, { gp: x.gp, sub: x.sub, n: (subCount.get(k)?.n ?? 0) + 1 })
   }
   const top = [...subCount.values()].sort((a, b) => b.n - a.n)[0]
-  const up = end.lv > startLv
-  const down = end.lv < startLv
+  const up = !mode && end.lv > startLv
+  const down = !mode && end.lv < startLv
+  // 듣고 쓰기: 문장 길이 띠가 바뀌었는가 (「짧게 · 길게」로 푼 판은 띠를 안 움직인다)
+  const endBand = mode === 'fast' ? end.px?.fast?.band : end.px?.dict?.band
+  const longer = mode === 'dict' && startBand !== undefined && endBand !== undefined && endBand > startBand
+  const shorter = mode === 'dict' && startBand !== undefined && endBand !== undefined && endBand < startBand
+  const tighter = mode === 'fast' && startBand !== undefined && endBand !== undefined && endBand > startBand
+  const looser = mode === 'fast' && startBand !== undefined && endBand !== undefined && endBand < startBand
   return (
     <div className="flex min-h-full flex-col">
-      <TopBar title="문장 만들기" onBack={onExit} />
+      <TopBar title={titleOf(mode)} onBack={onExit} />
       <div className="flex flex-1 flex-col gap-5 px-4 pt-6 pb-4 break-keep">
         <div className="flex items-center gap-3">
-          <Emoji name={right >= first.length * 0.8 ? 'trophy' : 'memo'} className="size-16" />
+          <SceneArt name={right >= first.length * 0.8 ? 'perfect' : 'done'} className="h-16 w-20 max-w-none shrink-0 rounded-md" />
           <p className="text-2xl font-bold">
-            {first.length}문항 중 {right}문항 맞았어요
+            {first.length}문항 중 {right}문항{mode === 'fast' ? '을 시간 안에 맞혔어요' : ' 맞았어요'}
           </p>
         </div>
-        {up && <p className="rounded-lg bg-success-soft px-4 py-3 text-[15px]">한 단 올랐어요. 다음 판은 L{end.lv} {LV_NAME[end.lv as Lv]}예요.</p>}
-        {down && <p className="rounded-lg bg-muted px-4 py-3 text-[15px]">다음 판은 한 단 쉽게 가요. 익숙해지면 다시 올라가요.</p>}
+        {up && <SceneArt name="levelup" className="self-center" />}
+        {up && <p className="rounded-lg bg-success-soft px-4 py-3 text-body">한 단 올랐어요. 다음 판은 L{end.lv} {LV_NAME[end.lv as Lv]}예요.</p>}
+        {down && <p className="rounded-lg bg-muted px-4 py-3 text-body">다음 판은 한 단 쉽게 가요. 익숙해지면 다시 올라가요.</p>}
+        {longer && <p className="rounded-lg bg-success-soft px-4 py-3 text-body">잘 들었어요. 다음 판은 조금 더 긴 문장이 나와요.</p>}
+        {shorter && <p className="rounded-lg bg-muted px-4 py-3 text-body">다음 판은 조금 짧은 문장으로 가요. 익숙해지면 다시 길어져요.</p>}
+        {mode === 'fast' && first.length > 0 && (
+          <p className="text-body text-muted-foreground tabular-nums">
+            한 문장에 평균 {avgSec.toFixed(1)}초{hadPrev > 0 && `, 지난번보다 빨라진 문장 ${faster}개`}
+          </p>
+        )}
+        {tighter && <p className="rounded-lg bg-success-soft px-4 py-3 text-body">빨라졌어요. 다음 판은 시간 한도가 조금 짧아져요.</p>}
+        {looser && <p className="rounded-lg bg-muted px-4 py-3 text-body">다음 판은 시간 한도를 조금 넉넉하게 줄게요.</p>}
         {top && (
           <div className="flex flex-col gap-1 rounded-lg border px-4 py-3">
-            <span className="text-[13px] text-muted-foreground">이번 판에서 가장 자주 틀린 곳</span>
-            <span className="text-[16px] font-semibold">
-              {subName(top.gp, top.sub)} · {top.n}번
+            <span className="text-meta text-muted-foreground">이번 판에서 가장 자주 틀린 곳</span>
+            <span className="text-md font-semibold">
+              {subName(top.gp, top.sub)}, {top.n}번
             </span>
-            <span className="text-[14px] leading-6 text-muted-foreground">{subExplain(top.gp, top.sub)}</span>
+            <span className="text-note leading-6 text-muted-foreground">{subExplain(top.gp, top.sub)}</span>
           </div>
         )}
       </div>
       <div className="action-bar flex flex-col gap-2">
+        {/* 만들기 판에서 가장 많이 틀린 지점이 고치기로 낼 수 있는 지점이면, 그 지점만 모아 고치기로 이어 간다 */}
+        {!mode && top && fixable(top.gp) && (
+          <Button size="lg" variant="outline" onClick={() => onFocusFix(top.gp)}>
+            {GP_NAME[top.gp]}만 모아 고치기
+          </Button>
+        )}
         <Button size="lg" onClick={onAgain}>
           한 판 더
         </Button>

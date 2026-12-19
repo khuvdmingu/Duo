@@ -1,3 +1,4 @@
+import { announce } from './announce'
 /*
  * 효과음 + 진동 (작은 성취감) — 소리 파일 없이 브라우저 오디오 합성(Web Audio)으로 만든다.
  * 학습 화면 위 「소리 끄기」를 켜면 효과음과 자동 발음이 모두 멈춘다 (발음 단추를 직접 누르면 들린다).
@@ -68,6 +69,59 @@ function tone(freq: number, at: number, dur: number, type: OscillatorType = 'tri
   o.stop(t + dur + 0.02)
 }
 
+/** 주파수가 미끄러지는 음 (밈 효과음: 슬픈 트롬본·로켓·베이스 드롭) */
+function sweep(f0: number, f1: number, at: number, dur: number, type: OscillatorType = 'sawtooth', vol = 0.08, wobble = 0) {
+  const c = ac()
+  if (!c) return
+  const t = c.currentTime + at
+  const o = c.createOscillator()
+  const g = c.createGain()
+  o.type = type
+  o.frequency.setValueAtTime(f0, t)
+  o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t + dur)
+  if (wobble) {
+    // 떨림 (트롬본 비브라토)
+    const lfo = c.createOscillator()
+    const lg = c.createGain()
+    lfo.frequency.value = 6
+    lg.gain.value = wobble
+    lfo.connect(lg).connect(o.frequency)
+    lfo.start(t)
+    lfo.stop(t + dur + 0.02)
+  }
+  g.gain.setValueAtTime(0.0001, t)
+  g.gain.exponentialRampToValueAtTime(Math.max(0.0002, vol * sfxVolume), t + 0.02)
+  g.gain.setValueAtTime(Math.max(0.0002, vol * sfxVolume), t + dur * 0.75)
+  g.gain.exponentialRampToValueAtTime(0.0001, t + dur)
+  o.connect(g).connect(c.destination)
+  o.start(t)
+  o.stop(t + dur + 0.02)
+}
+
+/** 잡음 한 토막 (북·심벌): 높은음만 남겨 사라지게 */
+let noiseBuf: AudioBuffer | null = null
+function noise(at: number, dur: number, vol = 0.05, hp = 2000) {
+  const c = ac()
+  if (!c) return
+  if (!noiseBuf) {
+    noiseBuf = c.createBuffer(1, c.sampleRate, c.sampleRate)
+    const d = noiseBuf.getChannelData(0)
+    for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1
+  }
+  const t = c.currentTime + at
+  const src = c.createBufferSource()
+  src.buffer = noiseBuf
+  const f = c.createBiquadFilter()
+  f.type = 'highpass'
+  f.frequency.value = hp
+  const g = c.createGain()
+  g.gain.setValueAtTime(Math.max(0.0002, vol * sfxVolume), t)
+  g.gain.exponentialRampToValueAtTime(0.0001, t + dur)
+  src.connect(f).connect(g).connect(c.destination)
+  src.start(t)
+  src.stop(t + Math.min(1, dur) + 0.02)
+}
+
 const vibrate = (p: number | number[]) => {
   if (!haptics) return
   try {
@@ -76,6 +130,8 @@ const vibrate = (p: number | number[]) => {
     /* 진동이 없는 기기 */
   }
 }
+/** 소리 없이 짧게 떨기 (카드 넘김 · 확인 단추). 화면에서 navigator.vibrate 를 바로 부르면 설정 「진동」을 꺼도 떨린다 → 이 함수로 */
+export const buzz = vibrate
 
 // 음 이름 → 주파수
 const N = { C5: 523.25, E5: 659.25, G5: 783.99, A5: 880, B5: 987.77, C6: 1046.5, D6: 1174.66, E6: 1318.51, G6: 1567.98, G4: 392, E4: 329.63, C4: 261.63 }
@@ -83,6 +139,8 @@ const N = { C5: 523.25, E5: 659.25, G5: 783.99, A5: 880, B5: 987.77, C6: 1046.5,
 export const sfx = {
   /** 맞음: 짧게 두 음 올라감 */
   correct() {
+    // 화면 읽기에도 (12/19 접근성 A1): 소리를 꺼도 읽힌다
+    announce('정답')
     vibrate(12)
     if (muted) return
     tone(N.A5, 0, 0.12)
@@ -90,12 +148,16 @@ export const sfx = {
   },
   /** 겨우 떠올림: 한 음 */
   hard() {
+    // 화면 읽기에도 (12/19 접근성 A1): 소리를 꺼도 읽힌다
+    announce('겨우 맞음')
     vibrate(10)
     if (muted) return
     tone(N.E5, 0, 0.16)
   },
   /** 틀림: 낮고 부드럽게 내려감 (혼내는 소리 말고) */
   wrong() {
+    // 화면 읽기에도 (12/19 접근성 A1): 소리를 꺼도 읽힌다
+    announce('오답')
     vibrate([24, 40, 24])
     if (muted) return
     tone(N.E4, 0, 0.16, 'sine', 0.14)
@@ -103,6 +165,8 @@ export const sfx = {
   },
   /** 연속 정답: 이어질수록 한 음씩 높게 */
   combo(n: number) {
+    // 화면 읽기에도 (12/19 접근성 A1): 소리를 꺼도 읽힌다
+    announce(`정답, ${n}연속`)
     vibrate([10, 30, 14])
     if (muted) return
     const scale = [N.C5, N.E5, N.G5, N.C6, N.E6, N.G6]
@@ -139,6 +203,8 @@ export const sfx = {
   },
   /** 한 판 끝: 짧은 팡파르 */
   done() {
+    // 화면 읽기에도 (12/19 접근성 A1): 소리를 꺼도 읽힌다
+    announce('한 판 끝')
     vibrate([20, 40, 20, 40, 60])
     if (muted) return
     ;[N.C5, N.E5, N.G5, N.C6].forEach((f, i) => tone(f, i * 0.09, 0.22))
@@ -175,8 +241,95 @@ export const sfx = {
     tone(N.E5, 0.4, 0.14, 'sine', 0.08)
     tone(N.G5, 0.5, 0.26, 'sine', 0.08)
   },
+  /** 주접 채팅 한 줄 (도파민 모드 「주접 채팅」, 12/13): 아주 작은 톡 */
+  chat() {
+    if (muted) return
+    tone(N.E6 * (0.94 + Math.random() * 0.12), 0, 0.04, 'sine', 0.035)
+  },
+  /** 주접 채팅 큰 폭발: 뿔피리 빠-빠-빠아 (톱니파 두 겹) */
+  airhorn() {
+    vibrate([30, 40, 30, 40, 90])
+    if (muted) return
+    ;[0, 0.15, 0.3].forEach((at, i) => {
+      const dur = i === 2 ? 0.45 : 0.11
+      tone(466.16, at, dur, 'sawtooth', 0.045)
+      tone(470.5, at, dur, 'sawtooth', 0.035)
+      tone(233.08, at, dur, 'square', 0.02)
+    })
+  },
+  /**
+   * 후원 알림 짧은 곡 (12/13, 직접 지은 가락): 띠링 → 올림 아르페지오 → (클수록) 화음·반짝·북 굴림·심벌.
+   * tier 1 = 소액(~1초), 2 = 중간(~1.6초), 3 = 큰 후원(~2.4초)
+   */
+  donate(tier: 1 | 2 | 3 = 1) {
+    vibrate(tier === 3 ? [20, 40, 20, 40, 20, 40, 120] : tier === 2 ? [16, 40, 16, 40, 60] : [12, 30, 30])
+    if (muted) return
+    // 띠링
+    tone(N.B5, 0, 0.07, 'square', 0.045)
+    tone(N.E6, 0.07, 0.34, 'square', 0.045)
+    // 올림 아르페지오 (도미솔도)
+    ;[N.C5, N.E5, N.G5, N.C6].forEach((f, i) => tone(f, 0.22 + i * 0.07, 0.14, 'triangle', 0.12))
+    if (tier === 1) {
+      tone(N.E6, 0.52, 0.4, 'sine', 0.08)
+      return
+    }
+    // 화음 한 방 + 반짝반짝
+    ;[N.C6, N.E6, N.G6].forEach((f) => tone(f, 0.52, 0.55, 'triangle', 0.07))
+    tone(N.C4, 0.52, 0.3, 'square', 0.04)
+    ;[2093, 2637, 3136, 2349, 2794, 3520].forEach((f, i) => tone(f, 0.6 + i * 0.06, 0.12, 'sine', 0.035))
+    if (tier === 2) return
+    // 큰 후원: 베이스 걷기 + 북 굴림 → 심벌 + 마무리 화음
+    ;[[N.C4 / 2, 0], [N.G4 / 2, 0.26], [N.C4 / 2, 0.52]].forEach(([f, at]) => tone(f, at, 0.2, 'square', 0.045))
+    for (let i = 0; i < 12; i++) noise(0.95 + i * 0.05, 0.05, 0.02 + i * 0.004, 1200)
+    noise(1.58, 0.7, 0.07, 5000)
+    ;[N.C5, N.E5, N.G5, N.C6].forEach((f) => tone(f, 1.58, 0.8, 'sawtooth', 0.025))
+    ;[N.C5, N.E5, N.G5, N.C6].forEach((f) => tone(f, 1.58, 0.85, 'triangle', 0.06))
+    tone(N.C4 / 2, 1.58, 0.6, 'square', 0.05)
+  },
+  /**
+   * 밈 짤 모드 효과음 (12/13, 직접 지은 소리 — 유명 효과음을 베끼지 않는다)
+   * dun 두둥 · drop 베이스 드롭 · clap 박수갈채 · trombone 슬픈 트롬본 · whistle 로켓 휘파람 · disco 디스코 한 마디
+   */
+  meme(kind: 'dun' | 'drop' | 'clap' | 'trombone' | 'whistle' | 'disco') {
+    vibrate(kind === 'dun' ? [40, 60, 80] : kind === 'trombone' ? [20, 80, 20, 80, 60] : [16, 40, 16])
+    if (muted) return
+    if (kind === 'dun') {
+      // 낮은 두 번 찍기 + 쿵
+      ;[0, 0.32].forEach((at, i) => {
+        tone(i ? 87.31 : 98, at, i ? 0.9 : 0.26, 'sawtooth', 0.07)
+        tone(i ? 174.61 : 196, at, i ? 0.9 : 0.26, 'square', 0.03)
+        noise(at, 0.25, 0.06, 150)
+      })
+    } else if (kind === 'drop') {
+      sweep(220, 45, 0, 0.7, 'sine', 0.22)
+      for (let i = 0; i < 6; i++) noise(0.7 + i * 0.12, 0.05, 0.035, 6000)
+      tone(55, 0.7, 0.5, 'square', 0.05)
+    } else if (kind === 'clap') {
+      // 박수: 잡음 조각을 흩뿌린다
+      for (let i = 0; i < 26; i++) noise(i * 0.045 + Math.random() * 0.03, 0.04 + Math.random() * 0.03, 0.03 + Math.random() * 0.03, 900 + Math.random() * 800)
+      ;[N.C5, N.E5, N.G5].forEach((f, i) => tone(f, 0.1 + i * 0.08, 0.2, 'triangle', 0.06))
+    } else if (kind === 'trombone') {
+      // 네 음이 내려가며 마지막은 길게 떨림 (직접 지은 가락)
+      ;[[311.13, 0], [293.66, 0.42], [277.18, 0.84]].forEach(([f, at]) => sweep(f, f * 0.97, at, 0.38, 'sawtooth', 0.06))
+      sweep(261.63, 246.94, 1.26, 1.1, 'sawtooth', 0.06, 7)
+    } else if (kind === 'whistle') {
+      sweep(400, 2400, 0, 0.9, 'sine', 0.08)
+      ;[2637, 3136, 3520].forEach((f, i) => tone(f, 0.9 + i * 0.07, 0.15, 'sine', 0.04))
+      noise(0, 0.9, 0.02, 3000)
+    } else {
+      // 디스코 한 마디: 쿵·칫·베이스
+      for (let b = 0; b < 4; b++) {
+        sweep(150, 50, b * 0.3, 0.14, 'sine', 0.2)
+        noise(b * 0.3 + 0.15, 0.05, 0.03, 7000)
+        tone([N.C4 / 2, N.C4 / 2, N.G4 / 2, N.C4 / 2][b], b * 0.3 + 0.15, 0.12, 'square', 0.04)
+      }
+      tone(N.E6, 1.2, 0.3, 'triangle', 0.06)
+    }
+  },
   /** 승급·목표 달성 */
   levelUp() {
+    // 화면 읽기에도 (12/19 접근성 A1): 소리를 꺼도 읽힌다
+    announce('목표 달성')
     vibrate([30, 50, 30, 50, 120])
     if (muted) return
     ;[N.G4, N.C5, N.E5, N.G5, N.C6, N.E6].forEach((f, i) => tone(f, i * 0.08, 0.26))

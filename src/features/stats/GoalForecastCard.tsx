@@ -39,7 +39,7 @@ export function GoalForecastCard() {
       <CardHeader>
         <CardTitle className="text-base">{f ? `${md(f.goalDate)} 목표 예상` : '목표 예상'}</CardTitle>
       </CardHeader>
-      <CardContent className="flex flex-col gap-3 text-[14px] leading-6">
+      <CardContent className="flex flex-col gap-3 text-note leading-6">
         {f ? (
           <>
             <p>
@@ -48,11 +48,11 @@ export function GoalForecastCard() {
             {f.screenFirst && !!f.unscreened && (
               <p>
                 목표 단어 중 아직 안 거른 {f.unscreened.toLocaleString()}개(아마 아는 {(f.likelyKnown ?? 0).toLocaleString()}개)를 먼저 거르면{' '}
-                <b className="tabular-nums text-success">{pct(f.screenFirst.pct)}</b> · 거르는 데 약 {f.screenMin}분
+                <b className="tabular-nums text-success">{pct(f.screenFirst.pct)}</b>, 거르는 데 약 {f.screenMin}분
               </p>
             )}
             <p className="text-muted-foreground">
-              하루 새 단어 {f.dailyNew}개를 다 하면 <b className="text-foreground tabular-nums">{pct(f.full.pct)}</b> · 하루 평균 {Math.round(f.full.avgMinutes)}분(많은 날 {Math.round(f.full.peakMinutes)}분)이 들어요.
+              하루 새 단어 {f.dailyNew}개를 다 하면 <b className="text-foreground tabular-nums">{pct(f.full.pct)}</b>, 하루 평균 {Math.round(f.full.avgMinutes)}분(많은 날 {Math.round(f.full.peakMinutes)}분)이 들어요.
             </p>
             <p className={f.limited.pct >= f.goalRatio ? 'text-success' : 'text-warning'}>
               {lines(
@@ -65,12 +65,12 @@ export function GoalForecastCard() {
             </p>
             <p className="text-xs text-muted-foreground">
               {lines(
-                `어림값이에요. 내 기록의 속도·채점과 FSRS 기억 모형으로 ${f.limited.days}일을 굴려 봤어요. 새 단어는 목표 단어에서 나온다고 봐서 조금 후할 수 있어요.${stale ? ` ${new Date(f.at).getMonth() + 1}월 ${new Date(f.at).getDate()}일에 계산한 거예요.` : ''}`,
+                `어림값이에요. 내 기록의 속도, 채점과 FSRS 기억 모형으로 ${f.limited.days}일을 굴려 봤어요. 새 단어는 목표 단어에서 나온다고 봐서 조금 후할 수 있어요.${stale ? ` ${new Date(f.at).getMonth() + 1}월 ${new Date(f.at).getDate()}일에 계산한 거예요.` : ''}`,
               )}
             </p>
           </>
         ) : (
-          <p className="text-muted-foreground">{lines('지금 속도로 1월 목표에 닿는지 계산해 봐요. 몇 초 걸려요.')}</p>
+          <p className="text-muted-foreground">{lines('지금 속도로 목표 날짜에 닿는지 계산해 봐요. 몇 초 걸려요.')}</p>
         )}
         <Button variant={f ? 'outline' : 'default'} disabled={busy} onClick={() => void run()}>
           {busy ? '계산하는 중…' : f ? '다시 계산하기' : '예상 보기'}

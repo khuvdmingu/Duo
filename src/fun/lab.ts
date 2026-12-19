@@ -6,10 +6,10 @@ import type { Settings } from '@/data/types'
  * 근거·설계는 work/리서치/Duo-재미UX/리서치-2026-12-08.md 「다시 짠 제안」.
  * 화면이 아닌 곳(연속 학습 계산 등)에서도 읽게 지금 값을 여기 담아 둔다 (getSettings 가 채움).
  */
-export type LabKey = 'streak' | 'progress' | 'pack' | 'bet' | 'dex'
+export type LabKey = 'streak' | 'progress' | 'pack' | 'bet' | 'dex' | 'hype' | 'meme'
 
 /**
- * 도파민 모드 다섯 장치. 하나하나가 「재미」와 「공부 효과」를 같이 갖도록 골랐다 (설정에서 둘 다 보여 준다)
+ * 도파민 모드 일곱 장치 (12/13 주접 채팅·밈 짤 더함). 하나하나가 「재미」와 「공부 효과」를 같이 갖도록 골랐다 (설정에서 둘 다 보여 준다)
  */
 export const LAB_ITEMS: { key: LabKey; emoji: string; title: string; fun: string; study: string }[] = [
   {
@@ -24,14 +24,14 @@ export const LAB_ITEMS: { key: LabKey; emoji: string; title: string; fun: string
     emoji: '🎵',
     title: '진행 막대 미리 칠하기',
     fun: '막대가 몸풀기 두 칸을 칠한 채 시작하고, 5장마다 「띵」 마디 소리가 나요.',
-    study: '조금 채워진 일은 끝까지 하고 싶어져요 (앞당긴 진행·목표 기울기).',
+    study: '조금 채워진 일은 끝까지 하고 싶어져요 (앞당긴 진행, 목표 기울기).',
   },
   {
     key: 'pack',
     emoji: '📦',
     title: '하루 팩 열기',
-    fun: '새 단어를 카드 팩처럼 찢어 열고, 뒷면의 수준·주제를 보고 짐작한 다음 뒤집어요. 가끔 반짝이 카드!',
-    study: '궁금할 때 본 단어가 더 잘 기억나요 (호기심과 기억).',
+    fun: '새 단어를 카드 팩처럼 찢어 열고, 단어마다 수준(A1~C1)을 찍어요. 맞히면 반짝이 카드, C1 을 맞히면 황금 카드!',
+    study: '단어 난도를 먼저 가늠해 보면 내 수준 감각이 생겨요 (메타인지).',
   },
   {
     key: 'bet',
@@ -46,6 +46,20 @@ export const LAB_ITEMS: { key: LabKey; emoji: string; title: string; fun: string
     title: '단어 카드 도감',
     fun: '배운 단어가 주제별 카드로 모여요. 오래 안 본 카드는 빛이 바래니 닦아 줘요.',
     study: '바래는 때가 까먹기 직전, 그때 복습하면 제일 오래 가요.',
+  },
+  {
+    key: 'hype',
+    emoji: '📺',
+    title: '주접 채팅',
+    fun: '공부가 방송이 돼요. 맞히면 시청자들이 채팅으로 난리 나고, 틀리면 「오히려 좋아」. 연속 정답, 확신 적중엔 후원 알림과 폭죽까지!',
+    study: '예고 없는 칭찬 말은 하고 싶은 마음을 살리고, 틀린 직후 정답을 보면 더 오래 남아요.',
+  },
+  {
+    key: 'meme',
+    emoji: '🎬',
+    title: '밈 짤',
+    fun: '맞히거나 틀리거나 큰 순간에 밈 짤이 효과음과 함께 툭! 기본 짤 말고 폰에 저장한 짤, 영상, 소리도 넣을 수 있어요.',
+    study: '웃기거나 놀란 순간에 본 단어는 더 오래 남아요 (정서 각성과 기억).',
   },
 ]
 

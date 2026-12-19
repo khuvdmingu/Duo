@@ -66,7 +66,7 @@ export function StatsScreen({ onExit, onRank, onMeasure }: { onExit: () => void;
             role="tab"
             aria-selected={tab === t}
             onClick={() => pick(t)}
-            className={cn('flex h-10 items-center justify-center gap-1 rounded-lg text-[13px] font-semibold transition-colors', tab === t ? 'bg-card text-foreground shadow-sm' : 'text-muted-foreground')}
+            className={cn('flex min-h-10 items-center justify-center gap-1 rounded-lg py-1 leading-tight text-balance text-meta font-semibold transition-colors', tab === t ? 'bg-card text-foreground shadow-sm' : 'text-muted-foreground')}
           >
             <Icon className={cn('size-4', tab === t && 'text-primary')} aria-hidden />
             {label}
@@ -92,7 +92,7 @@ export function StatsScreen({ onExit, onRank, onMeasure }: { onExit: () => void;
                   </p>
                 </CardHeader>
                 <CardContent>
-                  <BarChart defaultIndex={new Date().getDay()} bars={s.weekdays.map((w) => ({ label: w.label, value: w.avg, detail: `평균 ${w.avg}장 · 공부한 날 ${w.studied}/${w.total}` }))} />
+                  <BarChart defaultIndex={new Date().getDay()} bars={s.weekdays.map((w) => ({ label: w.label, value: w.avg, detail: `평균 ${w.avg}장, 공부한 날 ${w.studied}/${w.total}` }))} />
                 </CardContent>
               </Card>
               <Card>
@@ -164,7 +164,7 @@ export function StatsScreen({ onExit, onRank, onMeasure }: { onExit: () => void;
                   <BarChart
                     tickEvery={6}
                     defaultIndex={s.bestHour?.hour ?? new Date().getHours()}
-                    bars={s.hours.map((h) => ({ label: `${h.hour}시`, value: h.cards, detail: `카드 ${h.cards}장 · 정답률 ${pct(h.correct, h.cards)}` }))}
+                    bars={s.hours.map((h) => ({ label: `${h.hour}시`, value: h.cards, detail: `카드 ${h.cards}장, 정답률 ${pct(h.correct, h.cards)}` }))}
                   />
                 </CardContent>
               </Card>

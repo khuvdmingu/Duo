@@ -17,7 +17,7 @@ export function StreakPlusPanel({ sp, onChange }: { sp: StreakPlusState; onChang
   return (
     <div className="flex flex-col gap-3" data-coach="streak-panel">
       {sp.events.map((e) => (
-        <p key={e} className="rounded-md bg-primary/10 px-3 py-2 text-[13px] leading-5 font-semibold text-primary">
+        <p key={e} className="rounded-md bg-primary/10 px-3 py-2 text-meta leading-5 font-semibold text-primary">
           {lines(e)}
         </p>
       ))}
@@ -25,7 +25,7 @@ export function StreakPlusPanel({ sp, onChange }: { sp: StreakPlusState; onChang
       {/* 오늘: 10장이면 이어진다 */}
       {!keptToday && (
         <div className="flex flex-col gap-1">
-          <p className="text-[13px] text-muted-foreground">
+          <p className="text-meta text-muted-foreground">
             오늘 카드 <b className="text-foreground tabular-nums">{KEEP_CARDS}장</b>이면 연속이 이어져요 ({Math.min(cards, KEEP_CARDS)}/{KEEP_CARDS})
           </p>
           <Progress value={Math.min(1, cards / KEEP_CARDS)} className="h-1.5" />
@@ -34,17 +34,17 @@ export function StreakPlusPanel({ sp, onChange }: { sp: StreakPlusState; onChang
 
       {/* 되살리기 */}
       {sp.repair && (
-        <div className="flex flex-col gap-1.5 rounded-md border border-warning/40 bg-warning/5 px-3 py-2">
-          <p className="flex items-center gap-1.5 text-[13px] font-semibold">
+        <div className="flex flex-col gap-1.5 rounded-md bg-warning/10 px-3 py-2">
+          <p className="flex items-center gap-1.5 text-meta font-semibold">
             <Wrench className="size-4 text-warning" aria-hidden />
             어제 하루 빠졌어요
           </p>
-          <p className="text-[13px] leading-5 text-muted-foreground">
+          <p className="text-meta leading-5 text-muted-foreground">
             {lines(`오늘 카드 ${sp.repair.need}장을 풀면 어제가 되살아나서 ${sp.repair.run}일 기록이 그대로 이어져요.`)}
           </p>
           <div className="flex items-center gap-2">
             <Progress value={Math.min(1, sp.repair.have / sp.repair.need)} className="h-1.5" />
-            <span className="w-12 shrink-0 text-right text-[12px] tabular-nums text-muted-foreground">
+            <span className="w-12 shrink-0 text-right text-cap tabular-nums text-muted-foreground">
               {Math.min(sp.repair.have, sp.repair.need)}/{sp.repair.need}
             </span>
           </div>
@@ -54,16 +54,16 @@ export function StreakPlusPanel({ sp, onChange }: { sp: StreakPlusState; onChang
       {/* 이번 주 7일 지키기 */}
       <div className="flex flex-col gap-2">
         <div className="flex items-center justify-between gap-2">
-          <span className="text-[13px] font-semibold">이번 주 7일 지키기</span>
-          {sp.wagerWins > 0 && <span className="text-[12px] text-muted-foreground">지킨 주 {sp.wagerWins}번</span>}
+          <span className="text-meta font-semibold">이번 주 7일 지키기</span>
+          {sp.wagerWins > 0 && <span className="text-cap text-muted-foreground">지킨 주 {sp.wagerWins}번</span>}
         </div>
         <div className="grid grid-cols-7 gap-1">
           {week.map((k, i) => (
             <span
               key={i}
               className={cn(
-                'flex h-7 items-center justify-center rounded-md text-[11px] font-semibold',
-                k === null ? 'bg-muted/40 text-muted-foreground/60' : k ? 'bg-warning/25 text-foreground' : 'bg-muted text-muted-foreground',
+                'flex h-7 items-center justify-center rounded-md text-cap font-semibold',
+                k === null ? 'bg-muted/40 text-muted-foreground' : k ? 'bg-warning/25 text-foreground' : 'bg-muted text-muted-foreground',
               )}
             >
               {k ? '🔥' : WEEK[i]}
@@ -71,7 +71,7 @@ export function StreakPlusPanel({ sp, onChange }: { sp: StreakPlusState; onChang
           ))}
         </div>
         {wager ? (
-          <p className={cn('text-[13px] leading-5', wager.result === 'lost' ? 'text-muted-foreground' : 'text-primary')}>
+          <p className={cn('text-meta leading-5', wager.result === 'lost' ? 'text-muted-foreground' : 'text-primary')}>
             {wager.result === 'lost'
               ? lines('이번 주 걸기는 놓쳤어요. 다음 주 월요일에 다시 걸어요.')
               : wager.result === 'won'
@@ -88,18 +88,20 @@ export function StreakPlusPanel({ sp, onChange }: { sp: StreakPlusState; onChang
               onChange({ ...sp, view: wagerView(sp.days, w) })
             }}
           >
-            이번 주 걸기 · 지키면 쉬는 날 카드 1장
+            이번 주 걸기, 지키면 쉬는 날 카드 1장
           </Button>
         ) : (
-          <p className="text-[13px] text-muted-foreground">{lines('이번 주는 이미 하루 빠졌어요. 다음 주 월요일에 걸 수 있어요.')}</p>
+          <p className="text-meta text-muted-foreground">{lines('이번 주는 이미 하루 빠졌어요. 다음 주 월요일에 걸 수 있어요.')}</p>
         )}
       </div>
 
       {/* 쉬는 날 카드 */}
-      <p className="flex items-center gap-1.5 text-[13px] text-muted-foreground">
+      <p className="flex flex-wrap items-center gap-x-1.5 text-meta text-muted-foreground">
         <Snowflake className="size-4 text-sky-500" aria-hidden />
-        쉬는 날 카드 <b className="text-foreground tabular-nums">{sp.freezes}</b>/{FREEZE_MAX}장
-        <span className="text-[12px]">· 하루 빠지면 저절로 막아 줘요</span>
+        <span className="whitespace-nowrap">
+          쉬는 날 카드 <b className="text-foreground tabular-nums">{sp.freezes}</b>/{FREEZE_MAX}장,
+        </span>
+        <span className="text-cap whitespace-nowrap">하루 빠지면 저절로 막아 줘요</span>
       </p>
     </div>
   )

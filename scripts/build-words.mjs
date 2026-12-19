@@ -80,6 +80,14 @@ if (process.env.CI && rows.length < 5000) {
 const lexicon = readLexicon()
 // 불규칙 변화 (data/lexicon/irregular.json): 품사가 맞는 단어에만
 const IRR = JSON.parse(fs.readFileSync(path.join(ROOT, 'data', 'lexicon', 'irregular.json'), 'utf8'))
+/** 둘째 뜻 그림 (12/12): senseImages[s] 중 뜻이 그대로이고 그림이 앱에 들어간 것만 → { s: 'img/words/…-s1.webp' } */
+function senseImgOf(x) {
+  const out = {}
+  for (const [s, im] of Object.entries(x.senseImages ?? {}))
+    if (im.file && im.ko === x.senses?.[s]?.ko && fs.existsSync(path.join(ROOT, 'public', im.file))) out[s] = im.file
+  return Object.keys(out).length ? out : undefined
+}
+
 function irregularOf(lemma, pos) {
   const has = (p) => (pos ?? []).includes(p)
   if (has('v') && IRR.verbs[lemma]) return { kind: 'verb', forms: IRR.verbs[lemma] }
@@ -129,6 +137,10 @@ const words = [...seen.values()].map((w) => {
     imageStatus: x.image?.status ?? 'none',
     // 앱에 들어간 그림만 (public/img/words/…)
     img: x.image?.file && fs.existsSync(path.join(ROOT, 'public', x.image.file)) ? x.image.file : undefined,
+    // 둘째 뜻 그림 (12/12): { 뜻 번호(예문 s 와 같음): 그림 } — 그 뜻의 한글이 장면을 쓸 때와 같고 파일이 있을 때만
+    senseImg: senseImgOf(x),
+    // 밈 그림 (12/13): 그림이 앱에 들어간 것만
+    memeImg: x.meme?.file && fs.existsSync(path.join(ROOT, 'public', x.meme.file)) ? x.meme.file : undefined,
     // 그림 단서 등급 (12/11 그림으로 묻기): 그림이 앱에 들어간 단어만
     cue: typeof x.image?.cue === 'number' && x.image?.file && fs.existsSync(path.join(ROOT, 'public', x.image.file)) ? x.image.cue : undefined,
     freq: typeof x.freq === 'number' ? x.freq : undefined,
@@ -146,6 +158,15 @@ const words = [...seen.values()].map((w) => {
 
 // 빈도 (12/9 C6): 같은 수준 평균보다 얼마나 흔한가 → Word.fz (실력 모델 난이도 b 에서 뺀다). freq 자체는 앱에 안 넣는다
 {
+  // 12/12: 빈도는 글자 모양(표제어)의 빈도다. time#n(A1) · time#v(B2)처럼 한 표제어가 여러 수준에 있으면 그 빈도는 거의 다
+  // 가장 쉬운 줄의 것이라, 더 어려운 줄에는 넣지 않는다 (안 그러면 B2 의 「가장 흔한 단어」가 but · time · make 가 된다)
+  const LV = ['A1', 'A2', 'B1', 'B2', 'C1']
+  const lowest = {}
+  for (const w of words) {
+    const i = LV.indexOf(w.level)
+    if (i >= 0 && (lowest[w.lemma] === undefined || i < lowest[w.lemma])) lowest[w.lemma] = i
+  }
+  for (const w of words) if (typeof w.freq === 'number' && LV.indexOf(w.level) !== lowest[w.lemma]) delete w.freq
   const sum = {}
   for (const w of words) if (typeof w.freq === 'number') (sum[w.level] ??= []).push(w.freq)
   const mean = Object.fromEntries(Object.entries(sum).map(([lv, xs]) => [lv, xs.reduce((a, b) => a + b, 0) / xs.length]))

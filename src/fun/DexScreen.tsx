@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import { Sheet } from '@/components/ui/sheet'
 import { Sparkles } from 'lucide-react'
 import './fun.css'
 import { TopBar } from '@/components/TopBar'
@@ -47,24 +48,33 @@ export function DexScreen({ onExit, onPolish }: { onExit: () => void; onPolish: 
       <div className="flex flex-1 flex-col gap-4 px-4 pb-4">
         {/* 모은 카드 · 바랜 카드 닦기 */}
         <div className="flex flex-col gap-3 rounded-lg border bg-card px-4 py-3" data-coach="dex-summary">
-          <p className="text-[15px]">
-            모은 카드 <b className="tabular-nums">{dex.cards.length}</b>장 · ✨ 반짝 <b className="tabular-nums">{dex.bright}</b> · 바램{' '}
-            <b className={cn('tabular-nums', dex.faded && 'text-warning')}>{dex.faded}</b>
+          <p className="text-body">
+            <span className="whitespace-nowrap">
+              모은 카드 <b className="tabular-nums">{dex.cards.length}</b>장
+            </span>
+            {', '}
+            <span className="whitespace-nowrap">
+              ✨ 반짝 <b className="tabular-nums">{dex.bright}</b>
+            </span>
+            {', '}
+            <span className="whitespace-nowrap">
+              바램 <b className={cn('tabular-nums', dex.faded && 'text-warning')}>{dex.faded}</b>
+            </span>
           </p>
           {dex.faded > 0 ? (
             <>
-              <p className="-mt-2 text-[13px] leading-5 text-muted-foreground">{lines('오래 안 본 카드는 빛이 바래요. 닦으면(복습하면) 다시 반짝여요.')}</p>
+              <p className="-mt-2 text-meta leading-5 text-muted-foreground">{lines('오래 안 본 카드는 빛이 바래요. 닦으면(복습하면) 다시 반짝여요.')}</p>
               <Button onClick={() => onPolish(Math.min(dex.faded, POLISH_MAX))}>
                 <Sparkles /> 바랜 카드 {Math.min(dex.faded, POLISH_MAX)}장 닦기
               </Button>
             </>
           ) : (
-            dex.cards.length > 0 && <p className="-mt-2 text-[13px] text-success">바랜 카드가 없어요. 모두 반짝반짝!</p>
+            dex.cards.length > 0 && <p className="-mt-2 text-meta text-success">바랜 카드가 없어요. 모두 반짝반짝!</p>
           )}
         </div>
 
         {dex.cards.length === 0 ? (
-          <p className="py-10 text-center text-[15px] leading-6 text-muted-foreground">{lines('아직 모은 카드가 없어요. 새 단어를 배우고 한 번 복습하면 도감에 카드가 생겨요.')}</p>
+          <p className="py-10 text-center text-body leading-6 text-muted-foreground">{lines('아직 모은 카드가 없어요. 새 단어를 배우고 한 번 복습하면 도감에 카드가 생겨요.')}</p>
         ) : (
           <>
             {/* 주제 */}
@@ -73,19 +83,19 @@ export function DexScreen({ onExit, onPolish }: { onExit: () => void; onPolish: 
                 <button
                   key={x.topic}
                   onClick={() => setTopic(x.topic)}
-                  className={cn('shrink-0 rounded-full border px-3 py-1.5 text-[13px] font-semibold whitespace-nowrap', x.topic === topic ? 'border-primary bg-primary text-primary-foreground' : 'text-muted-foreground')}
+                  className={cn('shrink-0 rounded-full border px-3 py-1.5 text-meta font-semibold whitespace-nowrap', x.topic === topic ? 'border-primary bg-primary text-primary-foreground' : 'text-muted-foreground')}
                 >
                   {x.topic} {x.cards.length}
                 </button>
               ))}
             </div>
             {t && (
-              <div className="flex flex-col gap-1">
-                <div className="flex items-center justify-between text-[13px]">
+              <div className="flex flex-col gap-3">
+                <div className="flex items-center justify-between text-meta">
                   <span className="text-muted-foreground">
                     {t.topic} 목표 단어 {t.goalTotal}개 중 {t.cards.length}장
                   </span>
-                  <button className={cn('rounded-full border px-2.5 py-0.5 text-[12px] font-semibold', onlyFaded && 'border-warning text-warning')} onClick={() => setOnlyFaded((v) => !v)} aria-pressed={onlyFaded}>
+                  <button className={cn('rounded-full border px-2.5 py-0.5 text-cap font-semibold', onlyFaded && 'border-warning text-warning')} onClick={() => setOnlyFaded((v) => !v)} aria-pressed={onlyFaded}>
                     바랜 카드만
                   </button>
                 </div>
@@ -96,7 +106,7 @@ export function DexScreen({ onExit, onPolish }: { onExit: () => void; onPolish: 
               const lastPage = !onlyFaded && pi === pages.length - 1 && left > 0
               return (
                 <section key={pi} className="flex flex-col gap-2">
-                  <h3 className="flex items-center justify-between text-[13px] font-semibold" data-coach={pi === 0 ? 'dex-page' : undefined}>
+                  <h3 className="flex items-center justify-between text-meta font-semibold" data-coach={pi === 0 ? 'dex-page' : undefined}>
                     <span>{onlyFaded ? '바랜 카드' : `${pi + 1}쪽`}</span>
                     {!onlyFaded && <span className={lastPage ? 'text-primary' : 'text-success'}>{lastPage ? `이 쪽 채우기까지 ${left}장` : '✓ 다 채움'}</span>}
                   </h3>
@@ -106,7 +116,7 @@ export function DexScreen({ onExit, onPolish }: { onExit: () => void; onPolish: 
                     ))}
                     {lastPage &&
                       Array.from({ length: left }, (_, i) => (
-                        <div key={`e${i}`} className="flex aspect-[3/4] items-center justify-center rounded-xl border-2 border-dashed text-2xl text-muted-foreground/40">
+                        <div key={`e${i}`} className="flex aspect-[3/4] items-center justify-center rounded-xl border-2 border-dashed text-2xl text-muted-foreground">
                           ?
                         </div>
                       ))}
@@ -114,7 +124,7 @@ export function DexScreen({ onExit, onPolish }: { onExit: () => void; onPolish: 
                 </section>
               )
             })}
-            {onlyFaded && pages.length === 0 && <p className="py-6 text-center text-[13px] text-muted-foreground">이 주제엔 바랜 카드가 없어요</p>}
+            {onlyFaded && pages.length === 0 && <p className="py-6 text-center text-meta text-muted-foreground">이 주제엔 바랜 카드가 없어요</p>}
           </>
         )}
       </div>
@@ -137,17 +147,17 @@ function DexTile({ c, onOpen }: { c: DexCard; onOpen: () => void }) {
       )}
       aria-label={`${c.word.lemma}${c.faded ? ', 바랜 카드' : ''}`}
     >
-      <span className="flex items-center justify-between text-[10px] tabular-nums opacity-70">
+      <span className="flex items-center justify-between text-cap tabular-nums opacity-70">
         <span>No.{c.no}</span>
         <span>{c.word.level ?? ''}</span>
       </span>
       {/* 세 칸 카드 폭에 맞춰 긴 단어만 작게 (fitWord 와 같은 글자 폭 0.56em) */}
-      <span className="font-word leading-tight font-bold" style={{ fontSize: `min(17px, calc((100vw - 120px) / 3 / ${(Math.max(...c.word.lemma.split(' ').map((x) => x.length)) * 0.56).toFixed(2)}))`, overflowWrap: 'anywhere' }}>
+      <span lang="en" className="font-word leading-tight font-bold" style={{ fontSize: `min(1.0625rem, calc((100vw - 120px) / 3 / ${(Math.max(...c.word.lemma.split(' ').map((x) => x.length)) * 0.56).toFixed(2)}))`, overflowWrap: 'anywhere' }}>
         {c.word.lemma}
       </span>
-      <span className="line-clamp-2 text-[11px] leading-tight opacity-80">{c.word.ko}</span>
+      <span className="line-clamp-2 text-cap leading-tight opacity-80">{c.word.ko}</span>
       {c.betMiss && (
-        <span className="absolute top-1 right-1 text-[12px]" aria-label="확신하고 틀린 카드">
+        <span className="absolute top-1 right-1 text-cap" aria-label="확신하고 틀린 카드">
           😳
         </span>
       )}
@@ -157,28 +167,26 @@ function DexTile({ c, onOpen }: { c: DexCard; onOpen: () => void }) {
 
 function DexSheet({ c, onClose }: { c: DexCard; onClose: () => void }) {
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/55 backdrop-blur-[2px]" onClick={onClose}>
-      <div role="dialog" aria-label={c.word.lemma} className="sheet-in flex w-full max-w-[440px] flex-col gap-2 rounded-t-[38px] border-t bg-card px-5 pt-5 pb-sheet" onClick={(e) => e.stopPropagation()}>
-        <span className="text-[12px] text-muted-foreground tabular-nums">
-          No.{c.no} · {RARITY[c.rarity].name} · {c.topic}
+    <Sheet label={c.word.lemma} onClose={onClose} className="sheet-in flex w-full max-w-[440px] flex-col gap-2 rounded-t-[38px] border-t bg-card px-5 pt-5 pb-sheet">
+        <span className="text-cap text-muted-foreground tabular-nums">
+          No.{c.no}, {RARITY[c.rarity].name}, {c.topic}
         </span>
-        <h2 className="font-word text-3xl font-bold">{c.word.lemma}</h2>
-        <p className="text-[15px]">
+        <h2 lang="en" className="font-word text-3xl font-bold">{c.word.lemma}</h2>
+        <p className="text-body">
           <span className="text-muted-foreground">{POS_KO[c.word.pos] ?? c.word.pos}</span> {c.word.ko}
         </p>
         <div className="mt-2 flex flex-col gap-1">
-          <span className="flex justify-between text-[13px] text-muted-foreground">
+          <span className="flex justify-between text-meta text-muted-foreground">
             <span>지금 떠올릴 확률</span>
             <b className="text-foreground tabular-nums">{Math.round(c.recall * 100)}%</b>
           </span>
           <Progress value={c.recall} className="h-2" barClassName={c.faded ? 'bg-warning' : undefined} />
-          <span className="text-[13px] text-muted-foreground">{c.faded ? '복습할 때가 됐어요 (빛이 바램)' : c.dueIn <= 1 ? '내일 복습해요' : `${c.dueIn}일 뒤 복습해요`}</span>
+          <span className="text-meta text-muted-foreground">{c.faded ? '복습할 때가 됐어요 (빛이 바램)' : c.dueIn <= 1 ? '하루 안에 복습해요' : `${c.dueIn}일 뒤 복습해요`}</span>
         </div>
-        {c.betMiss && <p className="rounded-md bg-warning/10 px-3 py-2 text-[13px]">😳 확신하고 틀렸던 카드예요. 다음에 맞히면 표시가 사라져요.</p>}
+        {c.betMiss && <p className="rounded-md bg-warning/10 px-3 py-2 text-meta">😳 확신하고 틀렸던 카드예요. 다음에 맞히면 표시가 사라져요.</p>}
         <Button size="lg" variant="ghost" className="mt-2" onClick={onClose}>
           닫기
         </Button>
-      </div>
-    </div>
+    </Sheet>
   )
 }

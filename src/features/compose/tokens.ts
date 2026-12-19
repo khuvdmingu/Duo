@@ -102,6 +102,16 @@ export interface Lexicon {
   pos: Map<string, string[]>
   /** 예문 가운데에서 소문자로 쓰인 낱말 (첫 낱말이 이름인지 가르는 데 쓴다) */
   lower: Set<string>
+  /**
+   * 연어에 나온 「낱말|전치사」 · 「전치사|낱말」 짝 (12/12, 틀린 곳 고치기):
+   * 이 짝에 든 전치사만 바꿔서 틀린 문장을 만든다 (in/at 처럼 둘 다 되는 자리를 틀렸다고 하지 않게)
+   */
+  prepPairs: Set<string>
+  /**
+   * 예문에서 관사 · 한정사 없이 쓰인 적이 있는 낱말 (12/12, 틀린 곳 고치기): coffee, experience, correlation 처럼
+   * 셀 수 없는 것으로도 쓰는 명사는 a/an 을 빼도 말이 된다 → 이 낱말 앞의 관사는 빼는 문항으로 안 만든다. 처음 읽을 때 만든다
+   */
+  readonly bare: Set<string>
 }
 
 export function buildLexicon(words: Word[]): Lexicon {
@@ -117,7 +127,47 @@ export function buildLexicon(words: Word[]): Lexicon {
   for (const w of words)
     for (const e of [...w.examples, ...(w.collocations ?? [])])
       for (const p of e.en.replace(/[[\]]/g, '').split(/\s+/).slice(1)) if (/^[a-z]/.test(p)) lower.add(keyOf(p))
-  return { forms: buildFormIndex(words), kinds, syn, pos, lower }
+  const prepPairs = new Set<string>()
+  for (const w of words)
+    for (const c of w.collocations ?? []) {
+      const ks = c.en.replace(/[[\]]/g, '').split(/\s+/).map(keyOf).filter(Boolean)
+      for (let i = 0; i + 1 < ks.length; i++) {
+        const [x, y] = [ks[i], ks[i + 1]]
+        if (PREPS.has(y) && !closedCls(x)) prepPairs.add(`${x}|${y}`)
+        if (PREPS.has(x) && !closedCls(y)) prepPairs.add(`${x}|${y}`)
+      }
+    }
+  const forms = buildFormIndex(words)
+  const lex = { forms, kinds, syn, pos, lower, prepPairs } as Lexicon
+  // bare 는 틀린 곳 고치기에서만 쓰고 전체 예문을 한 번 훑어야 해서, 처음 쓸 때 만든다 (만들기 판 시작을 늦추지 않게)
+  let bare: Set<string> | null = null
+  Object.defineProperty(lex, 'bare', { get: () => (bare ??= bareWords(words, forms)), enumerable: true })
+  return lex
+}
+
+/**
+ * 관사 없이 쓰이는 낱말: 예문에서 그 낱말이 나온 횟수와, 앞 세 낱말 안에 관사 · 한정사 · 숫자 · 소유격이 없이 나온 횟수를 센다.
+ * 뒤에 명사가 붙은 자리(dog food, car park)는 꾸미는 말이라 세지 않는다.
+ * 「없이 쓰임」 = 두 번 넘게 그리고 열에 하나 반 넘게 (by car 같은 굳은 말 한두 번으로는 안 넣는다). 세 번 밑으로 나온 낱말은 한 번만 그래도 넣는다 (모르면 조심하는 쪽).
+ */
+function bareWords(words: Word[], forms: Lexicon['forms']): Set<string> {
+  const nounKey = (k: string | undefined) => !!k && !!forms.get(k)?.some((e) => e.pos.includes('n'))
+  const isDet = (k: string | undefined) => !!k && (ARTICLES.has(k) || DETERMINERS.has(k) || /^\d/.test(k) || k.endsWith("'s") || k.endsWith("s'"))
+  const seen = new Map<string, [number, number]>()
+  for (const w of words)
+    for (const e of w.examples) {
+      const ks = e.en.replace(/[[\]]/g, '').split(/\s+/).map(keyOf)
+      ks.forEach((k, i) => {
+        if (!k || nounKey(ks[i + 1])) return
+        const c = seen.get(k) ?? [0, 0]
+        c[0]++
+        if (!isDet(ks[i - 1]) && !isDet(ks[i - 2]) && !isDet(ks[i - 3])) c[1]++
+        seen.set(k, c)
+      })
+    }
+  const bare = new Set<string>()
+  for (const [k, [n, b]] of seen) if (b >= 1 && (n <= 3 || (b >= 2 && b / n >= 0.15))) bare.add(k)
+  return bare
 }
 
 /** 그 단어의 이 종류 꼴 (없으면 undefined). kind 가 undefined 면 표제어 */
@@ -164,7 +214,7 @@ function lookup(lex: Lexicon, k: string): FormEntry[] | undefined {
 
 /**
  * 예문 → 토큰. [대괄호] 안 낱말은 target. sourceId 를 주면 목표 토큰은 그 단어로 본다.
- * 띄어쓰기로 자르고 문장부호만 있는 조각은 버린다. don't · company's · well-known · 5 는 한 조각.
+ * 띄어쓰기로 자르고 문장부호만 있는 조각은 버린다. don't, company's, well-known, 5 는 한 조각.
  */
 export function tokenize(en: string, lex: Lexicon, sourceId?: string): Tok[] {
   const raw: { s: string; target: boolean }[] = []
@@ -194,7 +244,7 @@ export function tokenize(en: string, lex: Lexicon, sourceId?: string): Tok[] {
     const cls = closedCls(tok.k)
     if (cls) tok.cls = cls
     if (tok.k in AUX_LEM) tok.lem = AUX_LEM[tok.k]
-    // 닫힌 낱말은 단어장에 찾지 않는다 (that·like 가 내용어로, is 가 다른 단어 꼴로 잡히지 않게). be·have·do 는 위에서 표제어를 단다
+    // 닫힌 낱말은 단어장에 찾지 않는다 (that, like 가 내용어로, is 가 다른 단어 꼴로 잡히지 않게). be, have, do 는 위에서 표제어를 단다
     if (cls && !tok.target) return
     const es = lookup(lex, tok.k)
     if (!es?.length) return
@@ -207,7 +257,7 @@ export function tokenize(en: string, lex: Lexicon, sourceId?: string): Tok[] {
   })
   // 첫 낱말 대문자: I 가 아니고, 소문자로 내린 꼴이 닫힌 낱말이나 꼴 표에 있으면 내린다 (없으면 이름으로 보고 둔다)
   const first = toks[0]
-  //   (12/11 더함: 다른 예문 가운데에서 소문자로 쓰인 낱말 · 닫힌 낱말로 시작하는 줄임말 It's · Don't 도 내린다)
+  //   (12/11 더함: 다른 예문 가운데에서 소문자로 쓰인 낱말, 닫힌 낱말로 시작하는 줄임말 It's, Don't 도 내린다)
   const root = first?.k.replace(/'(s|re|ve|d|ll|m)$|n't$/, '')
   if (first && first.t !== 'I' && !/^I'/.test(first.t) && /^[A-Z]/.test(first.t) && (first.cls || lex.forms.has(first.k) || lex.lower.has(first.k) || (first.k.endsWith('s') && (lex.lower.has(first.k.slice(0, -1)) || lex.forms.has(first.k.slice(0, -1)))) || TIME_STARTERS.has(first.k) || (root !== first.k && (closedCls(root!) || ['let', 'don', 'what', 'here', 'who', 'where', 'how'].includes(root!)))))
     first.t = first.t[0].toLowerCase() + first.t.slice(1)
@@ -238,7 +288,7 @@ export function isInfinitiveTo(toks: Tok[], i: number, lex: Lexicon): boolean {
   return !!pos?.includes('v')
 }
 
-/** 관사·한정사 없는 복수 명사 자리 (∅ 자리): 앞 두 토큰 안에 한정사가 없음 */
+/** 관사, 한정사 없는 복수 명사 자리 (∅ 자리): 앞 두 토큰 안에 한정사가 없음 */
 export function zeroArticleAt(toks: Tok[], i: number): boolean {
   const t = toks[i]
   if (t.form !== 'pl') return false

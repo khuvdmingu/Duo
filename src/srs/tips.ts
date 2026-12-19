@@ -41,7 +41,7 @@ function spellTip(word: Word, typed: string, koOf?: TipInput['koOf']): string | 
   switch (kind) {
     case 'double': {
       const runs = [...new Set(a.match(/(.)\1+/g) ?? [])]
-      return runs.length ? `겹치는 글자 ${runs.join(' · ')} — ${a.replace(/(.)\1+/g, (m) => m.toUpperCase())}` : null
+      return runs.length ? `겹치는 글자 ${runs.join(', ')} — ${a.replace(/(.)\1+/g, (m) => m.toUpperCase())}` : null
     }
     case 'silent':
       return `소리 안 나는 글자를 꼭 써요 — ${marked}`
@@ -78,7 +78,7 @@ export function tipsFor(word: Word, inp: TipInput): Tip[] {
   }
   const mix: Tip[] = (inp.mixed ?? []).slice(0, 1).map((m) => ({
     kind: 'mix',
-    text: `「${first(word.ko)}」 = ${word.lemma} · 내가 고른 「${first(m.ko)}」 = ${m.lemma ?? '다른 단어'}`,
+    text: `「${first(word.ko)}」 = ${word.lemma}, 내가 고른 「${first(m.ko)}」 = ${m.lemma ?? '다른 단어'}`,
   }))
   const etym: Tip[] = word.etym
     ? [
@@ -90,7 +90,7 @@ export function tipsFor(word: Word, inp: TipInput): Tip[] {
         },
       ]
     : []
-  const family: Tip[] = word.family?.length ? [{ kind: 'family', text: `같은 뿌리: ${word.family.slice(0, 4).join(' · ')}` }] : []
+  const family: Tip[] = word.family?.length ? [{ kind: 'family', text: `같은 뿌리: ${word.family.slice(0, 4).join(', ')}` }] : []
   const loan: Tip[] = word.loan
     ? [
         {
@@ -102,8 +102,8 @@ export function tipsFor(word: Word, inp: TipInput): Tip[] {
       ]
     : []
   const synParts: string[] = []
-  if (word.syn?.length) synParts.push(`비슷한 말 ${word.syn.slice(0, 2).map((s, i) => (word.synKo?.[i] ? `${s}(${word.synKo[i]})` : s)).join(' · ')}`)
-  if (word.ant?.length) synParts.push(`반대말 ${word.ant.slice(0, 2).join(' · ')}`)
+  if (word.syn?.length) synParts.push(`비슷한 말 ${word.syn.slice(0, 2).map((s, i) => (word.synKo?.[i] ? `${s}(${word.synKo[i]})` : s)).join(', ')}`)
+  if (word.ant?.length) synParts.push(`반대말 ${word.ant.slice(0, 2).join(', ')}`)
   const syn: Tip[] = synParts.length ? [{ kind: 'syn', text: synParts.join(' / ') }] : []
   const order = inp.skill === 'meaning' ? [mix, etym, syn, loan, family] : [spell, etym, family, loan, syn]
   return order.flat().slice(0, 3)

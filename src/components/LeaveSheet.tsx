@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from 'react'
+import { useState } from 'react'
+import { Sheet } from '@/components/ui/sheet'
 import { Button } from '@/components/ui/button'
 
 /**
@@ -31,13 +32,7 @@ export function LeaveSheet({
 }) {
   const [confirm, setConfirm] = useState(false)
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/55 backdrop-blur-[2px]" onClick={onStay}>
-      <div
-        role="dialog"
-        aria-label="여기서 멈출까요?"
-        className="sheet-in flex w-full max-w-[440px] flex-col gap-2 rounded-t-[38px] border-t bg-card px-4 pt-5 pb-sheet"
-        onClick={(e) => e.stopPropagation()}
-      >
+    <Sheet label="여기서 멈출까요?" onClose={onStay} className="sheet-in flex w-full max-w-[440px] flex-col gap-2 rounded-t-[38px] border-t bg-card px-4 pt-5 pb-sheet">
         <h2 className="text-lg font-bold">벌써 가요? 여기서 멈출까요?</h2>
         <p className="mb-2 text-sm text-muted-foreground">
           {summary}
@@ -75,22 +70,9 @@ export function LeaveSheet({
             </Button>
           </>
         )}
-      </div>
-    </div>
+    </Sheet>
   )
 }
 
-/** 휴대폰 뒤로 가기도 화면의 「뒤로」와 같이 처리한다 (나갈지 묻기) */
-export function useBackGuard(onBack: () => void) {
-  const ref = useRef(onBack)
-  ref.current = onBack
-  useEffect(() => {
-    window.history.pushState({ duoGuard: true }, '')
-    const onPop = () => {
-      window.history.pushState({ duoGuard: true }, '')
-      ref.current()
-    }
-    window.addEventListener('popstate', onPop)
-    return () => window.removeEventListener('popstate', onPop)
-  }, [])
-}
+/** 휴대폰 뒤로 가기도 화면의 「뒤로」와 같이 처리한다 (나갈지 묻기). 12/14 부터 한 곳에서 받는다 (src/lib/backKey.ts) */
+export { useBackGuard } from '@/lib/backKey'

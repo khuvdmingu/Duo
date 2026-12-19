@@ -432,7 +432,7 @@ export const MORE_READINGS_A: Reading[] = [
     level: 'C1',
     topic: '동물',
     gloss: {
-      convey: 'v:(뜻·정보를) 전하다',
+      convey: 'v:(뜻, 정보를) 전하다',
       angle: 'n:각도',
       precisely: 'adv:정확하게',
       recruit: 'v:(동료로) 불러 모으다',
@@ -504,7 +504,7 @@ export const MORE_READINGS_A: Reading[] = [
           ['touching her with their antennae', '더듬이로 그 벌을 건드리며'],
           ['to pick up the pattern.', '그 무늬를 알아채려고'],
         ],
-        tip: 'pick up: (정보·기술을) 익히다, 알아채다. 문장이 길면 -ing 앞에서 끊는다.',
+        tip: 'pick up: (정보, 기술을) 익히다, 알아채다. 문장이 길면 -ing 앞에서 끊는다.',
       },
       {
         en: 'The bees she has [recruited|recruit] then fly [precisely] toward the spot, often even when it lies a [substantial] distance away.',

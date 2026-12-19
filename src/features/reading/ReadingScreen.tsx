@@ -1,4 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { pressable } from '@/lib/press'
+import { Sheet } from '@/components/ui/sheet'
+import { readingArt } from '@/data/readingArt'
 import { Check, ChevronDown, ChevronRight, Lightbulb, Pause, Volume2, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Progress } from '@/components/ui/progress'
@@ -80,7 +83,7 @@ export function ReadingScreen({ onExit, startId }: { onExit: () => void; startId
     <div className="flex min-h-full flex-col">
       <TopBar title="재미있는 지문" onBack={onExit} />
       <div className="flex flex-col gap-3 px-4 pb-8">
-        <p className="text-[13px] leading-5 text-muted-foreground">
+        <p className="text-meta leading-5 text-muted-foreground">
           {lines('신기하지만 사실인 이야기예요. 문장을 누르면 끊어 읽기와 해석이 나와요. 다 읽으면 DET 형식 문제를 세 개 풀어요.')}
         </p>
         {/* 수준·주제로 거르기 (여러 개 같이 고를 수 있어요) */}
@@ -107,23 +110,26 @@ export function ReadingScreen({ onExit, startId }: { onExit: () => void; startId
               <button
                 key={t}
                 onClick={() => setTopicSel(toggleIn(topicSel, t))}
-                className={cn('h-8 rounded-full border px-3 text-[13px]', topicSel.has(t) ? 'border-primary bg-secondary font-semibold text-secondary-foreground' : 'text-muted-foreground')}
+                className={cn('h-8 rounded-full border px-3 text-meta', topicSel.has(t) ? 'border-primary bg-secondary font-semibold text-secondary-foreground' : 'text-muted-foreground')}
               >
                 {t}
               </button>
             ))}
           </div>
-          {(lvSel.size > 0 || topicSel.size > 0 || unreadOnly) && <p className="text-[12px] text-muted-foreground">{shown.length}개 보여요</p>}
+          {(lvSel.size > 0 || topicSel.size > 0 || unreadOnly) && <p className="text-cap text-muted-foreground">{shown.length}개 보여요</p>}
         </div>
         <ul className="flex flex-col gap-2">
           {shown.length === 0 && <li className="py-8 text-center text-sm text-muted-foreground">고른 조건에 맞는 지문이 없어요.</li>}
           {shown.map((x) => {
             const d = done[x.id]
+            const art = readingArt(x.id)
             return (
               <li key={x.id}>
                 <button onClick={() => setOpen(x.id)} className="flex w-full items-center gap-3 rounded-lg border bg-card px-4 py-3 text-left active:scale-[0.99]">
+                  {/* 12/12 지문 머리 그림 (작게) */}
+                  {art && <img src={art} alt="" loading="lazy" className="h-12 w-16 shrink-0 self-start rounded-md object-cover" onError={(e) => (e.currentTarget.style.display = 'none')} />}
                   <span className="flex flex-1 flex-col gap-1">
-                    <span className="flex items-center gap-2 text-[12px] text-muted-foreground">
+                    <span className="flex items-center gap-2 text-cap text-muted-foreground">
                       <span className="rounded-full border px-2 py-0.5 font-semibold">{x.level}</span>
                       {x.topic}
                       {d && (
@@ -132,8 +138,8 @@ export function ReadingScreen({ onExit, startId }: { onExit: () => void; startId
                         </span>
                       )}
                     </span>
-                    <span className="text-[15px] font-semibold break-keep">{x.ko}</span>
-                    <span className="text-[13px] leading-5 text-muted-foreground break-keep">{x.hook}</span>
+                    <span className="text-body font-semibold break-keep">{x.ko}</span>
+                    <span className="text-meta leading-5 text-muted-foreground break-keep">{x.hook}</span>
                   </span>
                   <ChevronRight className="size-5 shrink-0 text-muted-foreground" />
                 </button>
@@ -224,11 +230,14 @@ function Reader({ r, onBack, onQuiz }: { r: Reading; onBack: () => void; onQuiz:
       <TopBar title={r.ko} onBack={onBack} />
       <div className="flex flex-col gap-4 px-4 pb-8 break-keep">
         <header className="flex flex-col gap-1">
-          <span className="text-[12px] font-semibold text-muted-foreground">
-            {r.level} · {r.topic}
+          {readingArt(r.id) && (
+            <img src={readingArt(r.id)} alt="" className="mb-2 aspect-[16/9] w-full rounded-lg object-cover" onError={(e) => (e.currentTarget.style.display = 'none')} />
+          )}
+          <span className="text-cap font-semibold text-muted-foreground">
+            {r.level}, {r.topic}
           </span>
-          <h2 className="font-word text-2xl leading-8 font-bold">{r.title}</h2>
-          <p className="text-[13px] text-muted-foreground">{lines('문장을 누르면 끊어 읽기와 해석이 나와요. 밑줄 단어를 누르면 뜻이 나와요.')}</p>
+          <h2 lang="en" className="font-word text-2xl leading-8 font-bold">{r.title}</h2>
+          <p className="text-meta text-muted-foreground">{lines('문장을 누르면 끊어 읽기와 해석이 나와요. 밑줄 단어를 누르면 뜻이 나와요.')}</p>
         </header>
         {paras.map((p, k) => (
           <section key={k} className="flex flex-col gap-1">
@@ -236,32 +245,32 @@ function Reader({ r, onBack, onQuiz }: { r: Reading; onBack: () => void; onQuiz:
               const isOpen = openIdx.has(i)
               return (
                 <div key={i} className={cn('rounded-lg transition-colors', isOpen ? 'bg-card ring-1 ring-border' : reading === i && 'bg-secondary/60')}>
-                  <p onClick={() => toggle(i)} className="cursor-pointer px-3 py-2 font-word text-[17px] leading-7">
+                  <p lang="en" {...pressable(() => toggle(i))} className="cursor-pointer px-3 py-2 font-word text-lead leading-7">
                     <Marked en={s.en} onWord={setPeek} />
                     <ChevronDown className={cn('ml-1 inline size-4 text-muted-foreground transition-transform', isOpen && 'rotate-180')} />
                   </p>
                   {isOpen && (
                     <div className="card-in flex flex-col gap-3 px-3 pb-3">
                       <div className="flex flex-col gap-1.5">
-                        <span className="text-[12px] font-semibold text-muted-foreground">끊어 읽기</span>
+                        <span className="text-cap font-semibold text-muted-foreground">끊어 읽기</span>
                         {s.chunks.map(([en, ko], j) => (
                           <div key={j} className="flex flex-col rounded-md bg-muted/60 px-3 py-1.5">
-                            <span className="font-word text-[14px] leading-5">{en}</span>
-                            <span className="text-[13px] leading-5 text-primary">→ {ko}</span>
+                            <span lang="en" className="font-word text-note leading-5">{en}</span>
+                            <span className="text-meta leading-5 text-primary">→ {ko}</span>
                           </div>
                         ))}
                       </div>
                       <div className="flex flex-col gap-1">
-                        <span className="text-[12px] font-semibold text-muted-foreground">자연스럽게</span>
-                        <p className="text-[15px] leading-6">{s.ko}</p>
+                        <span className="text-cap font-semibold text-muted-foreground">자연스럽게</span>
+                        <p className="text-body leading-6">{s.ko}</p>
                       </div>
                       {s.tip && (
-                        <p className="flex gap-2 rounded-md bg-warning/10 px-3 py-2 text-[13px] leading-5">
+                        <p className="flex gap-2 rounded-md bg-warning/10 px-3 py-2 text-meta leading-5">
                           <Emoji name="light-bulb" className="mt-0.5 size-4" />
                           <span>{s.tip}</span>
                         </p>
                       )}
-                      <button className="flex items-center gap-1 self-start text-[13px] font-semibold text-muted-foreground" onClick={() => void speaker.speak(plainText(s.en), 0.85)}>
+                      <button className="flex items-center gap-1 self-start text-meta font-semibold text-muted-foreground" onClick={() => void speaker.speak(plainText(s.en), 0.85)}>
                         <Volume2 className="size-4" /> 이 문장 듣기
                       </button>
                     </div>
@@ -278,7 +287,7 @@ function Reader({ r, onBack, onQuiz }: { r: Reading; onBack: () => void; onQuiz:
             {reading !== null ? <Pause /> : <Emoji name="headphone" className="size-6" />} {reading !== null ? '멈춤' : '듣기'}
           </Button>
           <Button size="lg" className="flex-1" onClick={onQuiz}>
-            다 읽었어요 · 문제 풀기
+            다 읽었어요, 문제 풀기
           </Button>
         </div>
       </div>
@@ -311,38 +320,32 @@ function WordPeek({ lemma, gloss, onClose }: { lemma: string; gloss?: string; on
     if (!w.ko && gKo) await db.words.update(w.id, { ko: gKo })
     await introduceWord({ ...w, ko: w.ko || gKo }, { via: 'reading' })
     sfx.correct()
-    setState('담았어요 · 다음 학습에서 복습해요')
+    setState('담았어요, 다음 학습에서 복습해요')
     setW({ ...w, status: 'learning' })
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/55 backdrop-blur-[2px]" onClick={onClose}>
-      <div
-        role="dialog"
-        aria-label={`${lemma} 뜻`}
-        className="sheet-in flex w-full max-w-[440px] flex-col gap-3 rounded-t-[38px] border-t bg-card px-5 pt-6 pb-sheet"
-        onClick={(e) => e.stopPropagation()}
-      >
+    <Sheet label={`${lemma} 뜻`} onClose={onClose} className="sheet-in flex w-full max-w-[440px] flex-col gap-3 rounded-t-[38px] border-t bg-card px-5 pt-6 pb-sheet">
         <div className="flex items-center gap-2">
-          <span className="font-word text-3xl font-bold" style={fitWord(lemma, 30, 160)}>{lemma}</span>
+          <span lang="en" className="font-word text-3xl font-bold" style={fitWord(lemma, 30, 160)}>{lemma}</span>
           {gPos && <PosTag pos={gPos} />}
-          {w?.level && <span className="rounded-full border px-2 py-0.5 text-[12px] font-semibold text-muted-foreground">{w.level}</span>}
+          {w?.level && <span className="rounded-full border px-2 py-0.5 text-cap font-semibold text-muted-foreground">{w.level}</span>}
           <button aria-label="발음 듣기" className="ml-auto rounded-full p-2 text-muted-foreground active:bg-muted" onClick={() => void speaker.speak(lemma)}>
             <Volume2 className="size-5" />
           </button>
         </div>
         <div className="flex flex-col gap-1">
-          <span className="text-[12px] font-semibold text-muted-foreground">이 글에서</span>
+          <span className="text-cap font-semibold text-muted-foreground">이 글에서</span>
           <p className="text-lg font-semibold break-keep">{gKo || w?.ko || '—'}</p>
         </div>
         {w && w.ko && w.ko !== gKo && (
-          <p className="text-[13px] text-muted-foreground break-keep">
+          <p className="text-meta text-muted-foreground break-keep">
             단어장 대표 뜻: {w.ko}
-            {w.moreSenses?.length ? ` · ${w.moreSenses.map((m) => m.ko).join(' · ')}` : ''}
+            {w.moreSenses?.length ? `, ${w.moreSenses.map((m) => m.ko).join(', ')}` : ''}
           </p>
         )}
-        {w === null && <p className="text-[13px] text-muted-foreground">{lines('목표 단어장(Oxford 5000) 밖의 단어예요. 뜻만 알고 넘어가도 돼요.')}</p>}
-        {state && <p className="text-[13px] text-muted-foreground">지금 상태: {state}</p>}
+        {w === null && <p className="text-meta text-muted-foreground">{lines('목표 단어장(Oxford 5000) 밖의 단어예요. 뜻만 알고 넘어가도 돼요.')}</p>}
+        {state && <p className="text-meta text-muted-foreground">지금 상태: {state}</p>}
         <div className="mt-1 flex gap-2">
           <Button size="lg" variant="outline" className="flex-1" onClick={onClose}>
             닫기
@@ -353,8 +356,7 @@ function WordPeek({ lemma, gloss, onClose }: { lemma: string; gloss?: string; on
             </Button>
           )}
         </div>
-      </div>
-    </div>
+    </Sheet>
   )
 }
 
@@ -457,11 +459,11 @@ function Quiz({ r, onBack, onFinish, onList }: { r: Reading; onBack: () => void;
           <p className="text-3xl font-bold tabular-nums">
             {score} / {total}
           </p>
-          <p className="text-[15px] text-muted-foreground">
+          <p className="text-body text-muted-foreground">
             빈칸 {cScore}/{blanks.length}
-            {hints > 0 ? `(힌트 ${hints}번)` : ''} · 요지 {picks[0] === r.quiz.idea.answer ? '맞힘' : '아쉬움'} · 제목 {picks[1] === r.quiz.title.answer ? '맞힘' : '아쉬움'}
+            {hints > 0 ? `(힌트 ${hints}번)` : ''}, 요지 {picks[0] === r.quiz.idea.answer ? '맞힘' : '아쉬움'}, 제목 {picks[1] === r.quiz.title.answer ? '맞힘' : '아쉬움'}
           </p>
-          <p className="text-[15px]">{lines(allRight ? '완벽해요! 이야기도 단어도 다 내 것이에요.' : cScore < blanks.length / 2 ? '빈칸은 앞뒤 단어와 문법이 힌트예요. 한 번 더 읽어 볼까요?' : '좋아요, 거의 다 왔어요.')}</p>
+          <p className="text-body">{lines(allRight ? '완벽해요! 이야기도 단어도 다 내 것이에요.' : cScore < blanks.length / 2 ? '빈칸은 앞뒤 단어와 문법이 힌트예요. 한 번 더 읽어 볼까요?' : '좋아요, 거의 다 왔어요.')}</p>
         </div>
         <div className="action-bar flex flex-col gap-2">
           <Button size="lg" variant="outline" className="w-full" onClick={onBack}>
@@ -483,8 +485,8 @@ function Quiz({ r, onBack, onFinish, onList }: { r: Reading; onBack: () => void;
       <div className="flex flex-1 flex-col gap-4 px-4 pt-4 pb-8">
         {step === 0 && (
           <>
-            <p className="text-[13px] text-muted-foreground">DET 「Complete the Words」처럼 지문 속 문장의 빠진 글자를 채워 보세요.</p>
-            <p className="font-word text-[17px] leading-10">
+            <p className="text-meta text-muted-foreground">DET 「Complete the Words」처럼 지문 속 문장의 빠진 글자를 채워 보세요.</p>
+            <p lang="en" className="font-word text-lead leading-10">
               {pieces.map((p, i) => {
                 if (typeof p === 'string') return <span key={i}>{p}</span>
                 const bi = blanks.indexOf(p)
@@ -493,7 +495,7 @@ function Quiz({ r, onBack, onFinish, onList }: { r: Reading; onBack: () => void;
                 return (
                   <span key={i} className="whitespace-nowrap">
                     {p.keep}
-                    <input
+                    <input lang="en"
                       ref={(el) => {
                         inputs.current[bi] = el
                       }}
@@ -513,20 +515,20 @@ function Quiz({ r, onBack, onFinish, onList }: { r: Reading; onBack: () => void;
                       }}
                       style={{ width: `${p.miss.length * 0.72 + 0.6}em` }}
                       className={cn(
-                        'mx-0.5 rounded-sm border-b-2 bg-muted/60 px-1 text-center font-word outline-none focus:border-primary',
+                        'mx-0.5 rounded-t-sm rounded-b-none border-b-2 bg-muted/60 px-1 text-center font-word outline-none focus:border-primary',
                         ok && 'border-success bg-success-soft text-success',
                         bad && 'border-danger bg-danger-soft text-danger',
                       )}
                     />
-                    {bad && <span className="text-[13px] text-success">({p.miss})</span>}
+                    {bad && <span className="text-meta text-success">({p.miss})</span>}
                   </span>
                 )
               })}
             </p>
             {checked && (
-              <p className="text-[15px] font-semibold">
+              <p className="text-body font-semibold">
                 {cScore}/{blanks.length} 맞았어요 {cScore === blanks.length ? '— 전부!' : ''}
-                {hints > 0 && <span className="text-[13px] font-normal text-muted-foreground"> (힌트 {hints}번)</span>}
+                {hints > 0 && <span className="text-meta font-normal text-muted-foreground"> (힌트 {hints}번)</span>}
               </p>
             )}
           </>
@@ -557,16 +559,16 @@ function Quiz({ r, onBack, onFinish, onList }: { r: Reading; onBack: () => void;
 function ChoiceView({ c, picked, onPick }: { c: Choice; picked: number | null; onPick: (k: number) => void }) {
   return (
     <>
-      <p className="font-word text-lg font-semibold">{c.q}</p>
+      <p lang="en" className="font-word text-lg font-semibold">{c.q}</p>
       <div className="flex flex-col gap-2">
         {c.options.map((o, k) => {
           const st = picked === null ? '' : k === c.answer ? 'right' : k === picked ? 'wrong' : 'dim'
           return (
-            <button
+            <button lang="en"
               key={o}
               onClick={() => onPick(k)}
               className={cn(
-                'flex items-center gap-3 rounded-lg border bg-card px-4 py-3 text-left font-word text-[15px] leading-6',
+                'flex items-center gap-3 rounded-lg border bg-card px-4 py-3 text-left font-word text-body leading-6',
                 st === 'right' && 'border-success bg-success-soft text-success',
                 st === 'wrong' && 'border-danger bg-danger-soft text-danger',
                 st === 'dim' && 'opacity-50',

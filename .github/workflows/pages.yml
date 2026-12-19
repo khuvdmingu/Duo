@@ -41,6 +41,14 @@ jobs:
           done
           cd ../..
           node scripts/audio-pack-manifest.mjs dist
+      # 남자 목소리(wm · sm · xm)는 폰 받기용 묶음에만 둔다 (12/13): Pages 사이트 한도가 1GB 인데
+      # 낱개 파일과 zip 이 같은 음성을 두 번 싣는다. 웹판 index.json 에서 남자 목록을 빼 웹은 여자 목소리로 읽는다.
+      # 앱은 APK 안의 index.json 을 쓰고, 묶음을 안 받았으면 여자 목소리로 돌아간다 (src/speech/natural.ts MALE)
+      - name: 웹판에서 남자 목소리 낱개 파일 빼기
+        run: |
+          rm -rf dist/audio/wm dist/audio/sm dist/audio/xm
+          node -e "const fs=require('fs');const f='dist/audio/index.json';const j=JSON.parse(fs.readFileSync(f,'utf8'));for(const k of ['wm','sm','xm'])delete j[k];fs.writeFileSync(f,JSON.stringify(j))"
+          du -sm dist
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist

@@ -1,7 +1,9 @@
 import { db, getKV, setKV } from '@/db/db'
 import { autoBackup } from '@/backup/backup'
 import type { CardRow, LogRow, PlacementResult } from '@/data/types'
+import { countComposeLog, dropComposeDays } from '@/features/compose/round'
 import { reviveCard, schedulerFor, type Grade } from './scheduler'
+import { UNLOCK_STABILITY } from './session'
 import { addDays, type DayMap } from './streak'
 
 /*
@@ -9,10 +11,13 @@ import { addDays, type DayMap } from './streak'
  * - 그 기간에 처음 배우거나 「아는 단어」로 뺀 단어 → 다시 「새 단어」로 (카드·답 기록 모두 지움)
  * - 전에 배우던 단어 → 그 기간 답 기록만 지우고, 남은 기록으로 복습 간격(FSRS)을 처음부터 다시 셈
  * - 출석·연속 학습·어휘량 재기·등급 기록·지문 기록에서도 그 기간을 지운다
+ * - 그 기간의 빠른 거르기 기록(db.batches)도 지운다 — 뺀 단어는 위에서 새 단어로 돌아갔고, 「통과 못 함」·「되돌림」 기록이 남으면
+ *   그 수준의 빠른 거르기를 계속 막는다 (fastAllowed). 그 전에 만든 기록을 이 기간에 되돌린 것은 그대로 둔다 (단어를 다시 빼 줄 수는 없다)
+ * - 문장 만들기: 그 기간의 기록 줄을 지우고 약점 수·하루 판 수를 남은 기록에 맞춘다 (compose/round.ts dropComposeDays)
  * 지우기 전에 자동 백업을 하나 만든다 (설정 「학습 기록 백업」에서 되살릴 수 있음).
  */
+// 다시 잠그는 기준은 여는 기준과 같게 (12/14 A3: 여기만 옛 값 1일이었다 — 지금 규칙은 session.ts 의 4일)
 const UNLOCK_REPS = 1
-const UNLOCK_STABILITY = 1
 
 export interface ResetPlan {
   from: string
@@ -27,6 +32,10 @@ export interface ResetPlan {
   replay: number
   /** 지울 하루 기록 (출석·연속 학습 칸) */
   days: number
+  /** 지울 빠른 거르기 기록 (그 기간에 한 것: 적용 중·통과 못 함·되돌림 모두) */
+  batches: number
+  /** 지울 문장 만들기 기록 줄 */
+  compose: number
 }
 
 const startOf = (day: string) => new Date(`${day}T00:00:00`).getTime()
@@ -47,7 +56,8 @@ async function collect(from: string, to: string) {
   const revertIds = new Set(revert.map((r) => r.id))
   const replayCards = [...new Set(logsIn.filter((l) => !revertIds.has(l.wordId)).map((l) => l.cardId))]
   const days = Object.keys(await getKV<DayMap>('days', {})).filter((k) => k >= from && k <= to)
-  return { start, end, inRange, logsIn, revert, revertIds, replayCards, days }
+  const batches = await db.batches.where('at').between(start, end, true, false).primaryKeys()
+  return { start, end, inRange, logsIn, revert, revertIds, replayCards, days, batches }
 }
 
 /** 되돌리면 무엇이 바뀌는지 (아직 바꾸지 않음) */
@@ -61,6 +71,8 @@ export async function planReset(from: string, to: string): Promise<ResetPlan> {
     knownAgain: c.revert.filter((r) => r.known).length,
     replay: c.replayCards.length,
     days: c.days.length,
+    batches: c.batches.length,
+    compose: await countComposeLog(from, to),
   }
 }
 
@@ -96,11 +108,12 @@ const addDaysKey = (k: string, n: number) => {
 
 export async function applyReset(from: string, to: string): Promise<ResetPlan> {
   // 지우기 전에 지금 상태를 백업 (설정 「학습 기록 백업」 → 자동 백업에서 되살림)
-  await autoBackup('before-reset')
+  // 지금 상태를 못 남겼으면 지우지 않고 멈춘다 (12/14 A1: 복원은 12/10 K4 에 막았는데 여기는 실패해도 그대로 지웠다)
+  if (!(await autoBackup('before-reset'))) throw new Error('지금 기록을 먼저 백업하지 못해서 되돌리기를 멈췄어요. 저장 공간을 확인하고 다시 해 주세요.')
   const plan = await planReset(from, to)
   const c = await collect(from, to)
 
-  await db.transaction('rw', db.words, db.cards, db.logs, async () => {
+  await db.transaction('rw', db.words, db.cards, db.logs, db.batches, async () => {
     // 1) 그 기간에 처음 배우거나 뺀 단어: 카드·기록을 지우고 새 단어로
     for (const id of c.revertIds) {
       await db.cards.where('wordId').equals(id).delete()
@@ -127,9 +140,11 @@ export async function applyReset(from: string, to: string): Promise<ResetPlan> {
         if (!has && x.unlocked) await db.cards.update(x.id, { unlocked: 0 })
       }
     }
+    // 4) 그 기간의 빠른 거르기 기록 (뺀 단어는 1에서 새 단어로 돌아갔다)
+    await db.batches.bulkDelete(c.batches)
   })
 
-  // 4) 하루 기록·출석·최고 연속
+  // 5) 하루 기록·출석·최고 연속
   const days = await getKV<DayMap>('days', {})
   for (const k of c.days) delete days[k]
   await setKV('days', days)
@@ -139,12 +154,14 @@ export async function applyReset(from: string, to: string): Promise<ResetPlan> {
     const left = Object.keys(days).filter((k) => k < from).sort()
     await setKV('attendance', { count: Math.max(0, att.count - c.days.length), last: att.last >= from && att.last <= to ? (left.at(-1) ?? '') : att.last })
   }
-  // 5) 어휘량 재기·등급·숙련도·지문 기록
+  // 6) 어휘량 재기·등급·숙련도·지문 기록
   await setKV('placements', (await getKV<PlacementResult[]>('placements', [])).filter((p) => !c.inRange(p.at)))
   const byDay = <T extends { day: string }>(xs: T[]) => xs.filter((x) => x.day < from || x.day > to)
   await setKV('rankHistory', byDay(await getKV<{ day: string }[]>('rankHistory', [])))
   await setKV('stageHistory', byDay(await getKV<{ day: string }[]>('stageHistory', [])))
   const readings = await getKV<Record<string, { at: number }>>('readings', {})
   await setKV('readings', Object.fromEntries(Object.entries(readings).filter(([, v]) => !c.inRange(v.at))))
+  // 7) 문장 만들기 기록·약점 수·하루 판 수
+  await dropComposeDays(from, to)
   return plan
 }

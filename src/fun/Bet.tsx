@@ -49,7 +49,7 @@ export function BetChip({ on, locked, onToggle }: { on: boolean; locked: boolean
       data-coach="bet-chip"
       aria-pressed={on}
       className={cn(
-        'flex shrink-0 items-center gap-1 rounded-full border px-3 py-1 text-[12px] font-bold transition-colors',
+        'flex shrink-0 items-center gap-1 rounded-full border px-3 py-1 text-cap font-bold transition-colors',
         on ? 'border-warning bg-warning text-background' : 'text-muted-foreground',
         locked && !on && 'opacity-35',
       )}

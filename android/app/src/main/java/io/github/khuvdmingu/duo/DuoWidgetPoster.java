@@ -46,8 +46,8 @@ public class DuoWidgetPoster extends AppWidgetProvider {
             String level = w.optString("level", "");
             String pos = w.optString("pos", "");
             StringBuilder tag = new StringBuilder("오늘의 단어");
-            if (!level.isEmpty()) tag.append(" · ").append(level);
-            if (!pos.isEmpty()) tag.append(" · ").append(pos);
+            if (!level.isEmpty()) tag.append(", ").append(level);
+            if (!pos.isEmpty()) tag.append(", ").append(pos);
             int[] t = WidgetData.tallyNums(c);
             if (t[1] > 0) tag.append("   알았어 ").append(t[0]).append("/").append(t[1]);
             v.setTextViewText(R.id.wa_tag, tag.toString());

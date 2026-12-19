@@ -7,8 +7,10 @@ import { lines } from '@/components/Lines'
 
 /*
  * 정보 → 「학습 알고리즘 알아보기」: 앱이 언제·어떤 카드를 내는지 쉬운 말로.
- * 숫자는 실제 설정과 같게 (srs/scheduler.ts 목표 기억률 90%·최대 365일, session.ts 잠금 풀기·자꾸 틀리는 단어 4번,
- * Study.tsx 3연속 오답·6연속 정답, insights.ts 숙련도 30·120일). 바꾸면 여기도 고친다.
+ * 숫자는 실제 설정과 같게 (srs/scheduler.ts 목표 기억률 뜻 90%·빈칸 듣기 80%·최대 365일, grading.ts 「바로 앎」 2.5초·4초,
+ * graduate.ts 거르기 확인 7~10일·졸업 33일·시험 전 3주, session.ts 자꾸 틀리는 단어 4번·밀린 날 새 단어 줄이기,
+ * Study.tsx 3연속 오답·6연속 정답, insights.ts 숙련도 30·120일, yesno.ts 빠른 거르기 20개·흔한 절반). 바꾸면 여기도 고친다.
+ * 12/20: 사용자 「학습 알고리즘 내용 업데이트, FSRS 가 뭔지도」 — 그동안 바뀐 것과 FSRS 설명을 넣었다.
  */
 export function GuideScreen({ onExit }: { onExit: () => void }) {
   // 설정 화면의 스크롤 위치를 이어받지 않게 맨 위부터
@@ -23,7 +25,7 @@ export function GuideScreen({ onExit }: { onExit: () => void }) {
         <div className="relative">
           <KiwiStage count={2} pool="study" height={84} />
         </div>
-        <p className="text-[15px] leading-7">
+        <p className="text-body leading-7">
           {lines(palText('이 앱은 「잊기 직전에 다시 보기」로 단어를 오래 남겨요. 키위가 그 원리를 하나씩 알려 줄게요.'))}
         </p>
 
@@ -34,7 +36,15 @@ export function GuideScreen({ onExit }: { onExit: () => void }) {
         </Section>
 
         <Section emoji="calendar" title="다음 복습 날은 FSRS가 정해요">
-          <p>{lines('단어마다 「며칠 버틸 수 있는지(기억 안정도)」와 「얼마나 어려운지」를 적어 둬요. 그리고 기억날 확률이 90%로 떨어질 즈음 다시 내요.')}</p>
+          <p>{lines('FSRS(Free Spaced Repetition Scheduler)는 많은 사람의 실제 복습 기록으로 맞춘 공개 간격 반복 알고리즘이에요. Anki 같은 단어장 앱에서도 써요. 이 앱은 FSRS-7 모델을 써요.')}</p>
+          <Rows
+            rows={[
+              ['brain', '떠올릴 확률', '지금 이 단어를 떠올릴 수 있을 확률이에요. 시간이 지날수록 내려가요'],
+              ['chart-increasing', '기억 안정도', '떠올릴 확률이 90%로 떨어지기까지 걸리는 날 수예요. 맞힐수록 커져요'],
+              ['high-voltage', '난이도', '이 단어가 나한테 얼마나 어려운지예요. 자주 틀리면 올라가고 간격이 덜 늘어요'],
+            ]}
+          />
+          <p>{lines('답할 때마다 이 셋을 고쳐 적고, 떠올릴 확률이 목표까지 떨어질 즈음 다시 내요. 목표는 뜻 카드 90%, 빈칸 문장과 듣기 카드 80%예요.\n빈칸과 듣기는 조금 덜 자주 나오는 대신, 목표 날짜가 있으면 시험 전 3주 안에 한 번은 꼭 나와요.')}</p>
           <Ladder steps={['오늘', '1일', '3일', '1주', '3주', '2달']} />
           <Note>예를 들면 이렇게 늘어나요. 실제 간격은 내 답에 따라 달라지고, 가장 길면 1년이에요.</Note>
         </Section>
@@ -42,7 +52,7 @@ export function GuideScreen({ onExit }: { onExit: () => void }) {
         <Section emoji="bullseye" title="채점은 세 가지예요">
           <Rows
             rows={[
-              ['check-mark-button', '알았음', '간격이 크게 늘어요'],
+              ['check-mark-button', '알았음', '간격이 크게 늘어요. 뜻을 2.5초 안에 넘기면(빈칸은 4초 안에 맞히면) 「바로 앎」으로 더 크게 늘어요. 처음 두 번은 빨라도 「알았음」까지만이에요'],
               ['light-bulb', '겨우', '간격이 조금만 늘어요. 힌트를 쓰면 맞혀도 여기까지예요'],
               ['eyes', '몰랐음', '같은 판에서 1분 뒤, 10분 뒤에 다시 나와요'],
             ]}
@@ -53,8 +63,8 @@ export function GuideScreen({ onExit }: { onExit: () => void }) {
           <Rows
             rows={[
               ['open-book', '① 훑기', '뜻을 가린 채 보고 「알 것 같아요 / 모르겠어요」를 골라요'],
-              ['memo', '② 떠올리기', '한 바퀴(20개)가 끝나면 섞어서 뜻을 떠올려요'],
-              ['headphone', '③ 쓰기·듣기', '뜻 카드를 처음 맞히면 다음 날부터 빈칸 문장·듣고 쓰기 카드가 열려요. 뜻이 먼저라 같은 날 겹치면 뜻 카드부터 내요. 철자는 처음엔 맞는 철자 고르기, 그다음 직접 쓰기예요'],
+              ['memo', '② 떠올리기', '한 바퀴(기본 20개)가 끝나면 섞어서 뜻을 떠올려요'],
+              ['headphone', '③ 쓰기, 듣기', '뜻 카드를 처음 맞히면 다음 날부터 빈칸 문장, 듣고 쓰기 카드가 열려요. 뜻이 먼저라 같은 날 겹치면 뜻 카드부터 내요. 철자는 처음엔 맞는 철자 고르기, 그다음 직접 쓰기예요'],
             ]}
           />
         </Section>
@@ -79,24 +89,38 @@ export function GuideScreen({ onExit }: { onExit: () => void }) {
           <Note>복습 날을 넘기면 「재도전」으로 따로 모아 보여 줘요.</Note>
         </Section>
 
-        <Section emoji="check-mark-button" title="아는 단어 거르기 · 어휘량 재기">
-          <p>{lines('거르기는 뜻을 떠올린 뒤 뒤집어서 직접 채점해요. 맞힌 단어만 빼고, 일주일 뒤 한 번 더 확인해요.')}</p>
-          <p>{lines('어휘량 재기엔 가짜 단어가 섞여 있어요. 가짜를 「안다」고 한 만큼 점수를 깎아서 부풀지 않게 해요(Meara 방식).')}</p>
+        <Section emoji="check-mark-button" title="아는 단어 거르기, 어휘량 재기">
+          <p>{lines('거르기는 뜻을 떠올린 뒤 뒤집어서 직접 채점해요. 맞힌 단어만 빼고, 7~10일 뒤 뜻 카드로 한 번 확인해요(확인할 카드가 많으면 길어야 4주 안에 나눠서). 확인을 맞히면 33일쯤 뒤 한 번 더 보고 졸업해요.')}</p>
+          <p>{lines('어휘량 재기엔 가짜 단어가 섞여 있어요. 가짜를 「안다」고 한 만큼 점수를 깎아서 부풀지 않게 해요(Meara 방식). 「안다」고 한 단어 중 오래 망설였거나 드문 단어의 뜻을 더 많이 물어서, 「본 적만 있는 단어」를 걸러요.')}</p>
+          <p>{lines('거의 다 아는 수준은 빠른 거르기로 20개만 확인하고, 다 맞히면 나머지를 한꺼번에 빼요. 하나 틀리면 10개를 더 물어요. 수준 전체가 안 되면 그 수준의 흔한 단어 절반만 따로 봐요.')}</p>
+          <Note>한꺼번에 뺀 단어도 5개에 하나는 나중에 뜻 카드로 확인해요. 확인에서 많이 틀리면 그 수준을 다시 하나씩 거르자고 알려 줘요.</Note>
         </Section>
 
         <Section emoji="1st-place-medal" title="내 어휘 위치">
-          <p>{lines('아는 단어 수로 등급을 정하고(Milton & Alexiou, 2009), DET 응시자 중 몇 %쯤인지 보여 줘요. 7일마다 「어휘량 재기」로 다시 재면 결과에 따라 오르거나 내려가요.')}</p>
+          <p>{lines('아는 단어 수로 등급을 정하고(Milton & Alexiou, 2009), DET 응시자 중 몇 %쯤인지 보여 줘요. 새 단어를 100개쯤 배우거나 30일이 지나면 「어휘량 재기」를 권해요. 다시 재면 결과에 따라 오르거나 내려가요.')}</p>
         </Section>
 
         <Section emoji="bell" title="하루 몫과 시간대">
-          <p>{lines('목표일까지 남은 단어를 남은 날로 나눠 하루 몫을 정해요. 그걸 출근길·점심·퇴근길로 고르게 나눠요.')}</p>
+          <p>{lines('목표일까지 남은 단어를 남은 날로 나눠 하루 몫을 정해요. 그걸 출근길, 점심, 퇴근길로 고르게 나눠요.')}</p>
+          <p>{lines('복습이 밀린 날은 하루 공부 시간에 맞춰 새 단어를 줄여요. 하루에 다 못 볼 만큼 밀리면, 아직 떠올릴 확률이 높은 카드부터 내요. 같은 시간에 더 많은 단어를 건지려고요.')}</p>
         </Section>
 
         <Section emoji="wrapped-gift" title="나한테 맞춰 가는 학습">
           <p>{lines('내 답 기록으로 단어마다 「내가 알 확률」을 계산해요(라쉬 모형). 알 확률 45~90%인 조금 어려운 단어부터 내고, 이미 알 것 같은 단어는 뒤로 미뤄요.')}</p>
-          <p>{lines('주제·품사별로 약한 묶음은 더 먼저 내요. 시간대마다 보통 푸는 만큼 시작 개수를 맞추고, 한 판에서 지치는 지점을 넘기면 쉬자고 알려 줘요.')}</p>
-          <p>{lines('「알아요」로 뺀 단어도 진짜 아는지 확인해요. 틀리면 다시 외울 단어로 옮기고 기록에 남겨요.')}</p>
-          <Note>통계 「내 패턴」에서 볼 수 있어요. 답 기록이 1,000개쯤 쌓이면 복습 간격(FSRS)도 내 기억 속도에 맞출 거예요. 기록은 이 폰 안에서만 써요.</Note>
+          <p>{lines('같은 수준 안에서도 흔한 단어와 드문 단어는 달라서, 단어마다 얼마나 자주 쓰이는지(빈도)도 같이 봐요.')}</p>
+          <p>{lines('주제, 품사별로 약한 묶음은 더 먼저 내요. 시간대마다 보통 푸는 만큼 시작 개수를 맞추고, 한 판에서 지치는 지점을 넘기면 쉬자고 알려 줘요.')}</p>
+          <p>{lines('「알아요」로 뺀 단어도 진짜 아는지 확인해요. 틀리면 다시 외울 단어로 옮기고 기록에 남겨요. 아직 확인 전인 「알아요」는 지금까지의 확인 통과율만큼만 아는 것으로 쳐요.')}</p>
+          <Note>통계 「내 패턴」에서 볼 수 있어요. 복습 간격(FSRS)은 아직 모두에게 같은 기본값을 써요. 답 기록이 넉넉히 쌓이면 내 기억 속도에 맞추는 것도 넣을 거예요. 기록은 이 폰 안에서만 써요.</Note>
+        </Section>
+
+        <Section emoji="bullseye" title="다른 연습도 약한 곳부터">
+          <Rows
+            rows={[
+              ['memo', '문장 만들기', '틀린 곳을 관사, 전치사, 시제, 어순 같은 문법 지점으로 나눠 세고, 자주 틀리는 지점이 든 문장을 더 내요. 잘하면 조각 놓기에서 직접 쓰기까지 단이 올라가요'],
+              ['headphone', '귀 훈련', '헷갈리는 소리 짝을 먼저 진단하고, 약한 짝부터 쉬운 단계에서 어려운 단계로 올라가요'],
+              ['card-index-dividers', '오답노트', '틀린 철자, 헷갈린 뜻, 비슷한 단어를 단어별로 묶어요. 다음 날부터 힌트 없이 맞히면 「고쳤어요」가 돼요'],
+            ]}
+          />
         </Section>
       </div>
     </div>
@@ -108,15 +132,15 @@ function Section({ emoji, title, children }: { emoji: string; title: string; chi
     <section className="flex flex-col gap-3 rounded-lg border bg-card px-4 py-4">
       <div className="flex items-center gap-3">
         <Emoji name={emoji} className="size-9" />
-        <h2 className="text-[16px] font-bold">{title}</h2>
+        <h2 className="text-md font-bold">{title}</h2>
       </div>
-      <div className="flex flex-col gap-3 text-[14px] leading-6 text-foreground/90">{children}</div>
+      <div className="flex flex-col gap-3 text-note leading-6 text-foreground/90">{children}</div>
     </section>
   )
 }
 
 function Note({ children }: { children: ReactNode }) {
-  return <p className="text-[12px] leading-5 text-muted-foreground">{children}</p>
+  return <p className="text-cap leading-5 text-muted-foreground">{children}</p>
 }
 
 function Rows({ rows }: { rows: [string, string, string][] }) {
@@ -126,8 +150,8 @@ function Rows({ rows }: { rows: [string, string, string][] }) {
         <div key={k} className="flex items-start gap-3 rounded-md bg-muted/60 px-3 py-2">
           <Emoji name={e} className="mt-0.5 size-6" />
           <div className="flex flex-col">
-            <span className="text-[14px] font-semibold">{k}</span>
-            <span className="text-[13px] leading-5 text-muted-foreground">{v}</span>
+            <span className="text-note font-semibold">{k}</span>
+            <span className="text-meta leading-5 text-muted-foreground">{v}</span>
           </div>
         </div>
       ))}
@@ -142,7 +166,7 @@ function Ladder({ steps }: { steps: string[] }) {
       {steps.map((s, i) => (
         <span key={s} className="flex items-center gap-1.5">
           {i > 0 && <span className="text-muted-foreground">→</span>}
-          <span className={i === 0 ? 'rounded-full bg-primary px-2.5 py-0.5 text-[12px] font-semibold text-primary-foreground' : 'rounded-full bg-secondary px-2.5 py-0.5 text-[12px] font-semibold text-secondary-foreground'}>{s}</span>
+          <span className={i === 0 ? 'rounded-full bg-primary px-2.5 py-0.5 text-cap font-semibold text-primary-foreground' : 'rounded-full bg-secondary px-2.5 py-0.5 text-cap font-semibold text-secondary-foreground'}>{s}</span>
         </span>
       ))}
     </div>

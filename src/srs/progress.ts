@@ -1,4 +1,4 @@
-import { db } from '@/db/db'
+import { allWords, db } from '@/db/db'
 import { KNOWN_STABILITY_DAYS, LEVELS, type CardRow, type Level, type Settings, type Word } from '@/data/types'
 import { daysUntil } from '@/lib/utils'
 
@@ -30,7 +30,7 @@ export function isKnown(w: Word, meaning?: CardRow): boolean {
  */
 export type KnowKey = 'original-pending' | 'original' | 'learned' | 'learning' | 'relearning' | 'new' | 'suspended'
 export const KNOW_LABEL: Record<KnowKey, string> = {
-  'original-pending': '원래 앎 · 확인 전',
+  'original-pending': '원래 앎, 확인 전',
   original: '원래 앎',
   learned: '익힘',
   learning: '배우는 중',
@@ -69,7 +69,8 @@ export interface GoalProgress {
 }
 
 export async function computeGoal(s: Settings): Promise<GoalProgress> {
-  const words = (await db.words.toArray()).filter((w) => inGoal(w, s))
+  const all = await allWords()
+  const words = all.filter((w) => inGoal(w, s))
   const meaning = new Map(
     (await db.cards.where('skill').equals('meaning').toArray()).map((c) => [c.wordId, c] as const),
   )
@@ -85,7 +86,8 @@ export async function computeGoal(s: Settings): Promise<GoalProgress> {
     if (k) known++
     if (w.status === 'known') screenedKnown++
     if (w.status === 'known' && !w.decision?.check) pending++
-    else if (k) learnedKnown++
+    // 확인을 마친 「원래 앎」은 위 screenedKnown 에만 (12/14 A6: 여기에도 들어가 두 숫자의 합이 「아는 단어」보다 컸다)
+    else if (k && w.status !== 'known') learnedKnown++
     else if (w.status === 'learning') learning++
     else if (w.status === 'new') untouched++
     if (w.level) {
@@ -98,7 +100,7 @@ export async function computeGoal(s: Settings): Promise<GoalProgress> {
   const target = Math.ceil(words.length * s.goalRatio)
   const daysLeft = daysUntil(s.goalDate)
   // 확인 전 「알아요」는 확인 통과율만큼만 (전체 확인 결과, 사전 9:1 — rank.ts 와 같은 셈)
-  const checked = (await db.words.where('status').anyOf('known', 'learning').toArray()).filter((w) => w.decision?.kind === 'known' && w.decision.check)
+  const checked = all.filter((w) => (w.status === 'known' || w.status === 'learning') && w.decision?.kind === 'known' && w.decision.check)
   const pendingPass = (checked.filter((w) => w.decision!.check!.ok && w.decision!.recheck?.ok !== false).length + 9) / (checked.length + 10)
   // 새 단어가 "안다"(안정도 7일)에 이르기까지 대략 5일. 배우는 중인 단어의 70%는 그 전에 넘어간다고 본다.
   const sure = known - pending + Math.round(pending * pendingPass)
