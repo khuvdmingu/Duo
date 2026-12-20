@@ -188,10 +188,13 @@ export async function autoBackup(reason: AutoReason = 'session'): Promise<boolea
       await wdb().snaps.bulkDelete(extra.map((s) => s.id))
     }
     await setKV('lastAutoBackupAt', Date.now())
+    // Z2: 성공하면 지난 실패 표시를 지운다 (설정 「백업」 칸이 읽는다)
+    await db.kv.delete('lastAutoBackupError').catch(() => {})
     return true
   } catch (e) {
     console.warn('자동 백업 실패', e)
-    await setKV('lastAutoBackupError', String(e))
+    // DB 자체가 닫혔거나 꽉 찼으면 이 기록도 실패할 수 있다. 그래도 false 를 돌려주도록 삼킨다
+    await setKV('lastAutoBackupError', { at: Date.now(), text: String(e) }).catch(() => {})
     return false
   }
 }
