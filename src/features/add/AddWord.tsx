@@ -58,6 +58,7 @@ export function AddWord({ onExit }: { onExit: () => void }) {
 
   async function saveNow() {
     setMsgBad(false)
+    setMsg('')
     const l = lemma.trim().toLowerCase()
     if (!l) return
     const now = Date.now()

@@ -933,9 +933,10 @@ export function KiwiStage({
       for (const act of [...POOLS.cheer, ...POOLS.sorry, ...POOLS.combo])
         void load(`${BASE}kiwi/${act}.webp`).then((im) => sheets.set(act, im)).catch(() => {})
     // 지금 기분의 동작만 먼저 받아 둔다 (나머지는 할 때 받음)
-    void load(`${BASE}kiwi/${moodRef.current}.webp`)
+    const mood0 = moodRef.current
+    void load(`${BASE}kiwi/${mood0}.webp`)
       .then((im) => {
-        sheets.set(moodRef.current, im)
+        sheets.set(mood0, im)
         kick()
       })
       .catch(() => {})

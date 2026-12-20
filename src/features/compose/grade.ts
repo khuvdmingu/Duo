@@ -370,8 +370,11 @@ export function gradeWrite(item: Item, text: string, lex: Lexicon, srcEnRaw: str
   const mine = expandContractions(normText(text))
   if (!mine[0]) return { res: 'miss', diffs: [{ gp: 'word', sub: 'drop', hard: true }] }
   // 정답 쪽: 대괄호를 둔 채 줄임말을 풀어 토큰으로
-  const answers: { R: Tok[]; alts: number[][] }[] = expandContractions(srcEn.toLowerCase()).map((en, i) => {
-    const R = i === 0 && !/'/.test(srcEn) ? item.ans : tokenize(en, lex, item.wordId)
+  // 줄임말이 실제로 풀렸을 때만 새로 토큰으로 (12/20 K4 뒤: 소유격 child’s 처럼 ' 만 있고 풀 것이 없으면 item.ans·다른 어순 정답을 그대로 쓴다)
+  const ex = expandContractions(srcEn.toLowerCase())
+  const plain = ex.length === 1 && ex[0] === srcEn.toLowerCase()
+  const answers: { R: Tok[]; alts: number[][] }[] = ex.map((en, i) => {
+    const R = i === 0 && (plain || !/'/.test(srcEn)) ? item.ans : tokenize(en, lex, item.wordId)
     return { R, alts: i === 0 && R === item.ans ? item.alts : [] }
   })
   const compact = (xs: Tok[] | string) => (typeof xs === 'string' ? xs : xs.map((x) => x.k).join(' ')).replace(/[\s\-‐–]/g, '')
