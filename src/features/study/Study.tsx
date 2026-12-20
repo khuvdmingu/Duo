@@ -614,6 +614,9 @@ export function Study({ onExit, onDecisions, onMistakes, newCount, quick }: { on
           dropped = true
         }
       }
+      // 바퀴의 마지막 소개를 되돌렸는데 떠올리기 표시가 이미 지나갔으면 다시 끼운다 (Duet L4: 다시 「외울게요」 해도
+      // pendingRecall 에만 들어가고 떠올리기가 안 와서, 그 단어를 이번 판에 떠올리지 않고 「N 남음」이 끝까지 남았다)
+      if (u.item.kind === 'intro' && !next.some((x) => x.kind === 'recall')) next.unshift({ kind: 'recall' })
       // 지금 보던 카드가 바로 그 다시 낼 사본이면 버린다 (12/10 Q2: 남은 카드가 한 장일 때 되돌린 「몰랐음」이 사본으로 되살아나던 것)
       const curIsCopy = !dropped && !!u.requeuedCardId && current?.kind === 'review' && current.card.id === u.requeuedCardId
       if (curIsCopy) st.total--
