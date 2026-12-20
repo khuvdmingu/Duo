@@ -95,8 +95,10 @@ export async function loadStats(span = 14): Promise<Stats> {
     const d = addDays(today, i)
     return { label: i === 0 ? '오늘' : `${d.getMonth() + 1}/${d.getDate()}`, start: startOfToday(d), cards: 0 }
   })
+  // 7일째 칸의 끝 (Duet T2: 끝이 없어 40일·200일 뒤 카드까지 마지막 막대에 들어갔다)
+  const end = startOfToday(addDays(today, 7))
   for (const c of cards) {
-    const slot = c.due < forecast[1].start ? 0 : forecast.findIndex((f, i) => c.due >= f.start && (i === 6 || c.due < forecast[i + 1].start))
+    const slot = c.due < forecast[1].start ? 0 : c.due >= end ? -1 : forecast.findIndex((f, i) => c.due >= f.start && (i === 6 || c.due < forecast[i + 1].start))
     if (slot >= 0) forecast[slot].cards++
   }
 
