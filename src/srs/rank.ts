@@ -248,7 +248,8 @@ export async function computeRank(): Promise<Rank> {
   const detExact = exact >= 2750 ? lerp(VOCAB_TO_DET, exact) : null
   const det = detExact === null ? null : Math.round(detExact)
   const topExact = detExact === null ? null : Math.round(topPercentOfScore(detExact) * 10) / 10
-  const top = topExact === null ? null : Math.round(topExact)
+  // 0.5 밑이면 「상위 0%」로 보였다 (Duet T12) → 가장 작게 1
+  const top = topExact === null ? null : Math.max(1, Math.round(topExact))
   const clamp = (x: number) => Math.max(0, Math.min(5000, Math.round(x / 10) * 10))
   const sinceCheck = last ? Math.floor((Date.now() - last.at) / 86_400_000) : null
   const newSinceCheck = last ? await db.words.where('introducedAt').aboveOrEqual(last.at).count() : null
