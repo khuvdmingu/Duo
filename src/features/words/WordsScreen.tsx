@@ -459,7 +459,8 @@ function Chip({ on, onClick, children }: { on: boolean; onClick: () => void; chi
   return (
     <button
       onClick={onClick}
-      className={cn('h-9 shrink-0 rounded-full border px-4 text-sm', on ? 'border-primary bg-secondary font-semibold text-secondary-foreground' : 'text-muted-foreground')}
+      aria-pressed={on}
+      className={cn('min-h-11 shrink-0 rounded-full border px-4 text-sm', on ? 'border-primary bg-secondary font-semibold text-secondary-foreground' : 'text-muted-foreground')}
     >
       {children}
     </button>

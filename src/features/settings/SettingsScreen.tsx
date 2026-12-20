@@ -158,6 +158,7 @@ export function SettingsScreen({ onExit, onGuide, start }: { onExit: () => void;
                 <button
                   key={l}
                   onClick={() => toggleLevel(l)}
+                  aria-pressed={s.goalLevels.includes(l)}
                   className={cn('h-11 flex-1 rounded-md border text-sm font-semibold', s.goalLevels.includes(l) ? 'border-primary bg-secondary text-secondary-foreground' : 'text-muted-foreground')}
                 >
                   {l}
@@ -204,6 +205,7 @@ export function SettingsScreen({ onExit, onGuide, start }: { onExit: () => void;
                 <button
                   key={m}
                   onClick={() => update({ dailyNewMode: m })}
+                  aria-pressed={s.dailyNewMode === m}
                   className={cn('h-11 flex-1 rounded-md border text-sm font-semibold', s.dailyNewMode === m ? 'border-primary bg-secondary text-secondary-foreground' : 'text-muted-foreground')}
                 >
                   {m === 'auto' ? '자동' : '직접'}

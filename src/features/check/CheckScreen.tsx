@@ -458,7 +458,8 @@ export function CheckScreen({ mode, onExit, onDecisions, onScreening, onPlacemen
                           void chooseBatch(b)
                         }
                       }}
-                      className={cn('h-10 rounded-full border px-4 text-sm font-semibold', on || (custom && customText !== '') ? 'border-primary bg-secondary text-secondary-foreground' : 'text-muted-foreground')}
+                      aria-pressed={on || (custom && customText !== '')}
+                      className={cn('min-h-11 rounded-full border px-4 text-sm font-semibold', on || (custom && customText !== '') ? 'border-primary bg-secondary text-secondary-foreground' : 'text-muted-foreground')}
                     >
                       {b === 'auto' ? '자동' : custom ? '직접' : `${b}개`}
                     </button>

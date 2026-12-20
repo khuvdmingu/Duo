@@ -119,7 +119,8 @@ export function MistakesScreen({ onExit, days: fixedDays }: { onExit: () => void
             <button
               key={r.days}
               onClick={() => change({ days: r.days })}
-              className={cn('h-9 rounded-full border px-4 text-sm font-semibold', view?.days === r.days ? 'border-primary bg-primary text-primary-foreground' : 'bg-card text-muted-foreground')}
+              aria-pressed={view?.days === r.days}
+              className={cn('min-h-11 rounded-full border px-4 text-sm font-semibold', view?.days === r.days ? 'border-primary bg-primary text-primary-foreground' : 'bg-card text-muted-foreground')}
             >
               {r.label}
             </button>
@@ -141,6 +142,7 @@ export function MistakesScreen({ onExit, days: fixedDays }: { onExit: () => void
                 <button
                   key={s.key}
                   onClick={() => setSkill(skill === s.key ? 'all' : s.key)}
+                  aria-pressed={skill === s.key}
                   className={cn('flex flex-col items-center gap-0.5 rounded-xl border bg-card py-3', skill === s.key && 'border-primary bg-secondary')}
                 >
                   <Emoji name={s.emoji} className="size-7" />

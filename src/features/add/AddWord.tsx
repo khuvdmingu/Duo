@@ -103,7 +103,8 @@ export function AddWord({ onExit }: { onExit: () => void }) {
               type="button"
               key={p}
               onClick={() => setPos(p)}
-              className={cn('h-9 rounded-md border px-3 text-sm font-semibold', pos === p ? 'border-primary bg-secondary text-secondary-foreground' : 'text-muted-foreground')}
+              aria-pressed={pos === p}
+              className={cn('min-h-11 rounded-md border px-3 text-sm font-semibold', pos === p ? 'border-primary bg-secondary text-secondary-foreground' : 'text-muted-foreground')}
             >
               {POS_KO[p]}
             </button>
