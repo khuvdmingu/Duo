@@ -1104,7 +1104,7 @@ function AudioPackField() {
       setSt(await packStatus(true))
     } catch (e) {
       // 영어 오류만 나오면 다시 받아도 되는지 알 수 없어 한 마디를 붙인다 (12/20 W74)
-      setErr(`받지 못했어요. 와이파이를 확인하고 다시 받아 주세요. (${String((e as Error)?.message ?? e)})`)
+      setErr(`받지 못했어요. 인터넷과 저장 공간을 확인하고 다시 받아 주세요. (${String((e as Error)?.message ?? e)})`)
     } finally {
       setProg(null)
     }

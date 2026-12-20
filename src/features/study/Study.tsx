@@ -1118,7 +1118,7 @@ function Done({ s, onExit, onDecisions, onMistakes }: { s: Summary; onExit: () =
         <KiwiStage count={2} mood="joy" pool="gladhop" height={84} className="-my-2 w-full max-w-72" />
         <div>
           <p className="text-5xl font-bold tabular-nums">{s.streak}일</p>
-          <p className="mt-1 text-muted-foreground">{s.firstToday ? (s.streak <= 1 ? '오늘부터 다시 1일!' : '연속 학습 이어 가기 성공!') : lines('오늘 한 판 더 했어요. 오늘 기록에 더했어요!')}</p>
+          <p className="mt-1 text-muted-foreground">{s.firstToday ? (s.streak <= 1 ? (s.best <= 1 ? '오늘부터 1일!' : '오늘부터 다시 1일!') : '연속 학습 이어 가기 성공!') : lines('한 판 더 했어요. 오늘 기록에 더했어요!')}</p>
           {s.streak > 0 && s.streak === s.best && (
             <p className="mt-2 inline-flex items-center gap-2 text-sm font-semibold text-warning">
               <Emoji name="trophy" className="size-6" /> 최고 기록 경신!
