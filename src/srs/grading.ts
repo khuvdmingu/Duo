@@ -157,9 +157,12 @@ export function gradeSlider(v: number): Grade {
   return [Rating.Again, Rating.Hard, Rating.Good, Rating.Easy][sliderZone(v)] as Grade
 }
 
-/** 철자 비교: 대소문자·앞뒤 공백 무시, 영국식/미국식은 단어 데이터의 forms 로 허용 */
+/** 앞뒤 문장부호·따옴표 (12/20 K3: 자판이 넣은 마침표 「abandon.」을 틀림으로, 문장 만들기 L4 에선 시제 틀림으로 채점하던 것). 낱말 안·끝의 ' 는 남긴다 */
+const EDGE = /^[\s.,!?;:"“”()[\]]+|[\s.,!?;:"“”()[\]]+$/g
+
+/** 철자 비교: 대소문자·앞뒤 공백·앞뒤 문장부호 무시, 영국식/미국식은 단어 데이터의 forms 로 허용 */
 export function normalize(s: string): string {
-  return s.trim().toLowerCase().replace(/[’']/g, "'")
+  return s.trim().toLowerCase().replace(/[’']/g, "'").replace(EDGE, '')
 }
 
 /** 견줄 때만: 띄어쓰기, 하이픈을 지운다 (12/10 Q3: ice cream, T-shirt, Wi-Fi, per cent 를 icecream, tshirt, wifi, percent 로 써도 맞게) */
