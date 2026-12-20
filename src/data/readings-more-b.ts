@@ -53,7 +53,7 @@ export const MORE_READINGS_B: Reading[] = [
           ['both men calculated', '두 사람 모두 계산해 냈다'],
           ['roughly where that planet should be.', '그 행성이 대략 어디에 있어야 하는지를'],
         ],
-        tip: 'nothing but ~: 「오직 ~뿐」 (only 와 같은 뜻). 의문사 + 주어 + 동사 순서(where ~ should be)는 간접의문문이다.',
+        tip: 'nothing but ~: 「오직 ~뿐」 (only와 같은 뜻). 의문사 + 주어 + 동사 순서(where ~ should be)는 간접의문문이다.',
       },
       {
         en: 'In September 1846, the astronomer Johann Galle at the Berlin Observatory pointed his telescope at the spot that one of them had named.',
@@ -65,7 +65,7 @@ export const MORE_READINGS_B: Reading[] = [
           ['pointed his telescope', '망원경을 겨눴다'],
           ['at the spot that one of them had named.', '그들 중 한 사람이 지목했던 그 자리에'],
         ],
-        tip: 'had named 처럼 과거완료는 「그 일 이전에 이미 한 일」을 나타낸다 (겨누기 전에 이미 지목해 둔 상태).',
+        tip: 'had named처럼 과거완료는 「그 일 이전에 이미 한 일」을 나타낸다 (겨누기 전에 이미 지목해 둔 상태).',
       },
       {
         en: 'Within an hour, he had found a new planet, less than one degree away from the predicted position.',
@@ -99,7 +99,7 @@ export const MORE_READINGS_B: Reading[] = [
           ['as a triumph of theory', '이론의 승리로'],
           ['over observation.', '관찰을 이긴'],
         ],
-        tip: 'Hence 는 so, therefore 보다 격식 있는 말이다. be seen as ~: 「~로 여겨지다」.',
+        tip: 'Hence는 so, therefore보다 격식 있는 말이다. be seen as ~: 「~로 여겨지다」.',
       },
       {
         en: 'Historians now usually [attribute] the success to both men, although the two countries argued for years about who deserved the credit.',
@@ -357,7 +357,7 @@ export const MORE_READINGS_B: Reading[] = [
           ['that killed them,', '그것들(세균)을 죽이는'],
           ['and he called it penicillin.', '그리고 그것을 페니실린이라 불렀다'],
         ],
-        tip: 'call A B: 「A를 B라고 부르다」. a substance that ~ 의 that 은 관계대명사다.',
+        tip: 'call A B: 「A를 B라고 부르다」. a substance that ~ 의 that은 관계대명사다.',
       },
       {
         en: 'Luck helped, but so did his habit of studying odd results instead of ignoring them.',
@@ -368,7 +368,7 @@ export const MORE_READINGS_B: Reading[] = [
           ['of studying odd results', '이상한 결과를 살펴보는'],
           ['instead of ignoring them.', '무시하는 대신'],
         ],
-        tip: 'so did ~: 「~도 그랬다」. 앞 문장의 동사(helped)를 did 로 받고 주어를 뒤로 보낸다.',
+        tip: 'so did ~: 「~도 그랬다」. 앞 문장의 동사(helped)를 did로 받고 주어를 뒤로 보낸다.',
       },
       {
         br: true,
@@ -394,7 +394,7 @@ export const MORE_READINGS_B: Reading[] = [
           ['it was being made in huge amounts', '그것이 대량으로 만들어지고 있었다'],
           ['to treat soldiers\' wounds.', '병사들의 상처를 치료하려고'],
         ],
-        tip: 'turn A into B: 「A를 B로 바꾸다」. was being made 는 「(그때) 만들어지고 있던 중」인 진행형 수동태다.',
+        tip: 'turn A into B: 「A를 B로 바꾸다」. was being made는 「(그때) 만들어지고 있던 중」인 진행형 수동태다.',
       },
       {
         en: 'Penicillin could [cure] [infections|infection] that had once been deadly, and the three men shared the 1945 Nobel Prize.',
@@ -491,7 +491,7 @@ export const MORE_READINGS_B: Reading[] = [
           ['and every hook could cling', '그리고 갈고리마다 달라붙을 수 있었다'],
           ['to the loops in fabric or fur.', '천이나 털에 있는 고리에'],
         ],
-        tip: 'resemble 은 타동사라서 전치사가 필요 없다 (resemble A, not resemble to A).',
+        tip: 'resemble은 타동사라서 전치사가 필요 없다 (resemble A, not resemble to A).',
       },
       {
         br: true,
@@ -513,7 +513,7 @@ export const MORE_READINGS_B: Reading[] = [
           ['but he persisted', '하지만 그는 끈질기게 계속했다'],
           ['for years.', '몇 해 동안'],
         ],
-        tip: 'few + 복수명사: 「거의 없는」(부정에 가까움). a few 는 「조금 있는」이라 반대다.',
+        tip: 'few + 복수명사: 「거의 없는」(부정에 가까움). a few는 「조금 있는」이라 반대다.',
       },
       {
         br: true,
@@ -525,7 +525,7 @@ export const MORE_READINGS_B: Reading[] = [
           ['could be woven into one strip of tiny hooks', '작은 갈고리 띠 하나로 짜일 수 있고'],
           ['and another of soft loops.', '또 하나는 부드러운 고리 띠로'],
         ],
-        tip: 'another 뒤에 strip 이 생략돼 있다 (another strip of soft loops). 반복을 피하는 DET 단골 꼴이다.',
+        tip: 'another 뒤에 strip이 생략돼 있다 (another strip of soft loops). 반복을 피하는 DET 단골 꼴이다.',
       },
       {
         en: 'He received a [patent] in 1955 and named his invention Velcro, from the French words for velvet and hook.',
@@ -611,7 +611,7 @@ export const MORE_READINGS_B: Reading[] = [
           ['as 5 feet 2 inches,', '5피트 2인치로'],
           ['which sounds tiny.', '그리고 그것은 아주 작게 들린다'],
         ],
-        tip: 'be recorded as ~: 「~로 기록되다」. , which 는 앞 내용 전체에 대한 평가를 덧붙인다.',
+        tip: 'be recorded as ~: 「~로 기록되다」. , which는 앞 내용 전체에 대한 평가를 덧붙인다.',
       },
       {
         en: 'The [confusion] comes from units: the French inch was longer than the English one, so once the [measurement] is [converted|convert], it comes to roughly 5 feet 7 inches.',
@@ -623,7 +623,7 @@ export const MORE_READINGS_B: Reading[] = [
           ['so once the measurement is converted,', '그래서 그 수치를 환산하고 나면'],
           ['it comes to roughly 5 feet 7 inches.', '대략 5피트 7인치가 된다'],
         ],
-        tip: 'once + 주어 + 동사: 「일단 ~하고 나면」. 여기서 the English one 의 one 은 inch 를 대신한다.',
+        tip: 'once + 주어 + 동사: 「일단 ~하고 나면」. 여기서 the English one의 one은 inch를 대신한다.',
       },
       {
         en: 'That made him about average, or slightly taller than average, for a Frenchman of his time.',
@@ -677,7 +677,7 @@ export const MORE_READINGS_B: Reading[] = [
           ['so he often looked smaller', '그래서 그는 자주 더 작아 보였다'],
           ['beside them.', '그들 곁에서'],
         ],
-        tip: 'be chosen for ~: 「~를 이유로 뽑히다」. partly 는 「부분적으로」, 여러 이유 중 하나라는 뜻.',
+        tip: 'be chosen for ~: 「~를 이유로 뽑히다」. partly는 「부분적으로」, 여러 이유 중 하나라는 뜻.',
       },
       {
         br: true,
@@ -688,7 +688,7 @@ export const MORE_READINGS_B: Reading[] = [
           ['has lasted over two centuries,', '2백 년 넘게 이어져 왔다'],
           ['even though the numbers do not support it.', '수치가 그것을 뒷받침하지 않는데도'],
         ],
-        tip: 'even though ~: 「~인데도」(though 보다 강한 양보). 과거분사 built by ~ 는 reputation 을 뒤에서 꾸민다.',
+        tip: 'even though ~: 「~인데도」(though보다 강한 양보). 과거분사 built by ~ 는 reputation을 뒤에서 꾸민다.',
       },
     ],
     quiz: {

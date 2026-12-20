@@ -67,7 +67,7 @@ const BASE_READINGS: Reading[] = [
           ['An octopus has three hearts,', '문어는 심장이 셋이다'],
           ['and each one has its own job.', '그리고 저마다 자기 일이 있다'],
         ],
-        tip: 'each one: 「하나하나 모두」. 뒤에 단수 동사 has 가 온다.',
+        tip: 'each one: 「하나하나 모두」. 뒤에 단수 동사 has가 온다.',
       },
       {
         en: 'Two of them [pump] blood through the gills, where the animal picks up [oxygen] from the water.',
@@ -100,7 +100,7 @@ const BASE_READINGS: Reading[] = [
           ['which may explain', '그리고 이것이 설명해 줄지 모른다'],
           ['why these animals prefer crawling to swimming.', '왜 이 동물이 헤엄보다 기기를 좋아하는지'],
         ],
-        tip: ', which 는 앞 문장 전체를 받는다 (「그리고 그 사실이」). prefer A to B: B보다 A를 좋아하다.',
+        tip: ', which는 앞 문장 전체를 받는다 (「그리고 그 사실이」). prefer A to B: B보다 A를 좋아하다.',
       },
       {
         br: true,
@@ -133,7 +133,7 @@ const BASE_READINGS: Reading[] = [
           ['which helps octopuses survive', '그리고 이것이 문어가 살아남도록 돕는다'],
           ['in the deep sea.', '깊은 바다에서'],
         ],
-        tip: 'little + 셀 수 없는 명사 = 「거의 없는」 (a little 은 「조금 있는」).',
+        tip: 'little + 셀 수 없는 명사 = 「거의 없는」 (a little은 「조금 있는」).',
       },
     ],
     quiz: {
@@ -183,7 +183,7 @@ const BASE_READINGS: Reading[] = [
           ['are the only animals', '유일한 동물이다'],
           ['known to produce cube-shaped droppings.', '정육면체 똥을 누는 것으로 알려진'],
         ],
-        tip: '쉼표 사이의 명사는 앞 명사를 다시 설명하는 동격. 건너뛰고 Wombats ... are 를 먼저 잡자.',
+        tip: '쉼표 사이의 명사는 앞 명사를 다시 설명하는 동격. 건너뛰고 Wombats ... are를 먼저 잡자.',
       },
       {
         en: 'For years, scientists [assumed|assume] the shape must come from the way the waste leaves the body, but the truth turned out to be more surprising.',
@@ -217,7 +217,7 @@ const BASE_READINGS: Reading[] = [
           ['these differences press it', '이 차이가 그것을 눌러'],
           ['into flat sides and sharp corners.', '납작한 면과 뾰족한 모서리로 만든다'],
         ],
-        tip: 'Some ~ while others ~: 「어떤 것은 ~, 다른 것은 ~」 대조. 여기서 while 은 「동안」이 아니라 「반면」.',
+        tip: 'Some ~ while others ~: 「어떤 것은 ~, 다른 것은 ~」 대조. 여기서 while은 「동안」이 아니라 「반면」.',
       },
       {
         br: true,
@@ -235,7 +235,7 @@ const BASE_READINGS: Reading[] = [
           ['and many biologists believe', '그리고 많은 생물학자는 믿는다'],
           ['the flat sides stop them from rolling away.', '납작한 면이 그것이 굴러가지 않게 막는다고'],
         ],
-        tip: 'stop A from ~ing: A가 ~하지 못하게 막다 (prevent A from ~ing 와 같다).',
+        tip: 'stop A from ~ing: A가 ~하지 못하게 막다 (prevent A from ~ing와 같다).',
       },
       {
         en: 'The research even won an Ig Nobel Prize, an [award] for studies that first make people laugh and then make them think.',
@@ -295,7 +295,7 @@ const BASE_READINGS: Reading[] = [
           ['a day is much shorter than a year,', '하루가 1년보다 훨씬 짧다'],
           ['but on Venus things work very differently.', '하지만 금성에서는 아주 다르게 돌아간다'],
         ],
-        tip: 'much + 비교급: 「훨씬 ~한」 (very 는 비교급 앞에 쓰지 않는다).',
+        tip: 'much + 비교급: 「훨씬 ~한」 (very는 비교급 앞에 쓰지 않는다).',
       },
       {
         en: 'Venus [spins|spin] so slowly that one full turn on its [axis] takes about 243 Earth days.',
@@ -407,7 +407,7 @@ const BASE_READINGS: Reading[] = [
           ['one distant era,', '하나의 먼 시대'],
           ['but it lasted an astonishingly long time.', '하지만 놀랄 만큼 오래 이어졌다'],
         ],
-        tip: 'feel like + 명사: 「~처럼 느껴지다」. 부사 astonishingly 가 형용사 long 을 꾸민다.',
+        tip: 'feel like + 명사: 「~처럼 느껴지다」. 부사 astonishingly가 형용사 long을 꾸민다.',
       },
       {
         en: 'The Great Pyramid of Giza was built around 2560 BC.',
@@ -447,7 +447,7 @@ const BASE_READINGS: Reading[] = [
           ['to astronauts walking on the Moon', '달 위를 걷는 우주인에게'],
           ['than to the builders of the Great Pyramid.', '대피라미드를 지은 사람들보다'],
         ],
-        tip: 'closer to A than to B: 비교 대상 A, B 앞에 같은 전치사 to 가 짝을 이룬다.',
+        tip: 'closer to A than to B: 비교 대상 A, B 앞에 같은 전치사 to가 짝을 이룬다.',
       },
       {
         en: 'For her, the pyramids were already [ancient] [monuments|monument], older to her than the Roman Colosseum is to us.',
@@ -467,7 +467,7 @@ const BASE_READINGS: Reading[] = [
           ['how hard it is', '얼마나 어려운지'],
           ['to picture the true length of human history.', '인류 역사의 진짜 길이를 떠올리는 것이'],
         ],
-        tip: 'picture 는 동사로 「머릿속에 그리다」 (imagine). 명사로만 알면 헷갈린다.',
+        tip: 'picture는 동사로 「머릿속에 그리다」 (imagine). 명사로만 알면 헷갈린다.',
       },
     ],
     quiz: {
@@ -546,7 +546,7 @@ const BASE_READINGS: Reading[] = [
           ['that scolded the mask', '그 가면을 꾸짖은'],
           ['had never been caught themselves.', '자신은 한 번도 잡힌 적이 없었다'],
         ],
-        tip: '주어가 길 때: many of the crows [that ~] had ... 처럼 that 절을 괄호로 묶고 동사 had 를 찾는다.',
+        tip: '주어가 길 때: many of the crows [that ~] had ... 처럼 that 절을 괄호로 묶고 동사 had를 찾는다.',
       },
       {
         br: true,
@@ -578,7 +578,7 @@ const BASE_READINGS: Reading[] = [
           ['that crows can recognize individual human faces', '까마귀가 사람 얼굴을 하나하나 알아볼 수 있다는 것을'],
           ['and pass that knowledge on.', '그리고 그 지식을 전한다는 것을'],
         ],
-        tip: 'pass A on: A를 (다음으로) 전하다. 목적어가 짧으면 pass it on 처럼 사이에 들어간다.',
+        tip: 'pass A on: A를 (다음으로) 전하다. 목적어가 짧으면 pass it on처럼 사이에 들어간다.',
       },
     ],
     quiz: {
@@ -627,7 +627,7 @@ const BASE_READINGS: Reading[] = [
           ['Sharks swam in the oceans', '상어는 바다를 헤엄쳤다'],
           ['long before the first trees appeared on land.', '땅에 첫 나무가 나타나기 훨씬 전에'],
         ],
-        tip: 'long before ~: 「~보다 훨씬 전에」. long 이 시간의 길이를 강조한다.',
+        tip: 'long before ~: 「~보다 훨씬 전에」. long이 시간의 길이를 강조한다.',
       },
       {
         en: 'The earliest shark-like fish date back [roughly] 450 million years, based mainly on [fossil] scales.',
@@ -669,7 +669,7 @@ const BASE_READINGS: Reading[] = [
           ['including the one', '그중에는 ~도 있다'],
           ['that wiped out the dinosaurs.', '공룡을 쓸어 없앤 그것'],
         ],
-        tip: 'the one = the mass extinction. 앞 명사를 되풀이하지 않으려고 one 을 쓴다.',
+        tip: 'the one = the mass extinction. 앞 명사를 되풀이하지 않으려고 one을 쓴다.',
       },
       {
         en: 'Their success is often explained by a simple, [flexible] body plan and a [varied] diet.',
@@ -738,7 +738,7 @@ const BASE_READINGS: Reading[] = [
           ['within days or weeks,', '며칠이나 몇 주 안에'],
           ['but honey can last for an extremely long time.', '하지만 꿀은 아주 오래 갈 수 있다'],
         ],
-        tip: 'go bad: 「상하다」. 이때 go 는 「~하게 되다」 (go wrong, go missing).',
+        tip: 'go bad: 「상하다」. 이때 go는 「~하게 되다」 (go wrong, go missing).',
       },
       {
         en: '[Archaeologists|archaeologist] exploring ancient Egyptian [tombs|tomb] have found pots of honey that are thousands of years old.',
@@ -862,7 +862,7 @@ const BASE_READINGS: Reading[] = [
           ['bananas, grapes, tomatoes and even avocados', '바나나, 포도, 토마토, 심지어 아보카도도'],
           ['count as berries.', '베리로 친다'],
         ],
-        tip: 'count as ~: 「~로 치다, ~에 들다」. 여기서 count 는 「세다」가 아니다.',
+        tip: 'count as ~: 「~로 치다, ~에 들다」. 여기서 count는 「세다」가 아니다.',
       },
       {
         br: true,
@@ -977,7 +977,7 @@ const BASE_READINGS: Reading[] = [
           ['and curl up into a state', '웅크려 어떤 상태가 된다'],
           ['that resembles death.', '죽음을 닮은'],
         ],
-        tip: 'A, B and C: 동사 셋(pull, lose, curl)이 같은 주어 they 를 나눠 쓴다.',
+        tip: 'A, B and C: 동사 셋(pull, lose, curl)이 같은 주어 they를 나눠 쓴다.',
       },
       {
         en: 'Once water returns, they can [recover] and carry on with their lives, sometimes after many years.',
@@ -988,7 +988,7 @@ const BASE_READINGS: Reading[] = [
           ['and carry on with their lives,', '그리고 삶을 이어 간다'],
           ['sometimes after many years.', '때로는 여러 해가 지난 뒤에도'],
         ],
-        tip: 'Once + 주어 + 동사: 「일단 ~하면」. 여기서 once 는 「한 번」이 아니다.',
+        tip: 'Once + 주어 + 동사: 「일단 ~하면」. 여기서 once는 「한 번」이 아니다.',
       },
       {
         br: true,
@@ -1092,7 +1092,7 @@ const BASE_READINGS: Reading[] = [
           ['they rest only one half of the brain', '뇌의 절반만 쉬게 한다'],
           ['at a time.', '한 번에'],
         ],
-        tip: 'at a time: 「한 번에」. one at a time 은 「하나씩」.',
+        tip: 'at a time: 「한 번에」. one at a time은 「하나씩」.',
       },
       {
         en: 'While one side sleeps, the other stays [alert] enough to control breathing and watch out for [predators|predator].',
@@ -1103,7 +1103,7 @@ const BASE_READINGS: Reading[] = [
           ['to control breathing', '숨을 조절할 만큼'],
           ['and watch out for predators.', '그리고 포식자를 경계할 만큼'],
         ],
-        tip: '형용사 + enough to ~: 「~할 만큼 ...한」. enough 는 형용사 뒤에 온다.',
+        tip: '형용사 + enough to ~: 「~할 만큼 ...한」. enough는 형용사 뒤에 온다.',
       },
       {
         br: true,
@@ -1114,7 +1114,7 @@ const BASE_READINGS: Reading[] = [
           ['because the eye linked to the waking half', '깨어 있는 절반과 이어진 눈이'],
           ['often stays open.', '자주 뜬 채로 있기 때문이다'],
         ],
-        tip: 'the eye linked to ~: 과거분사 linked 가 뒤에서 꾸민다 (「~에 연결된 눈」).',
+        tip: 'the eye linked to ~: 과거분사 linked가 뒤에서 꾸민다 (「~에 연결된 눈」).',
       },
       {
         en: 'After a while, the two halves [switch] roles, so that each side gets the rest it needs.',
@@ -1194,7 +1194,7 @@ const BASE_READINGS: Reading[] = [
           ['while the sky around the setting Sun', '반면 지는 해 주변의 하늘은'],
           ['glows blue.', '파랗게 빛난다'],
         ],
-        tip: 'the setting Sun: 현재분사 setting 이 「지고 있는」으로 명사를 꾸민다.',
+        tip: 'the setting Sun: 현재분사 setting이 「지고 있는」으로 명사를 꾸민다.',
       },
       {
         en: 'The difference comes from what is floating in the air.',
@@ -1203,7 +1203,7 @@ const BASE_READINGS: Reading[] = [
           ['The difference comes from', '그 차이는 ~에서 나온다'],
           ['what is floating in the air.', '공기 중에 떠 있는 것'],
         ],
-        tip: 'what + 동사: 「~하는 것」. what 덩어리 전체가 from 의 목적어.',
+        tip: 'what + 동사: 「~하는 것」. what 덩어리 전체가 from의 목적어.',
       },
       {
         en: 'Earth’s sky is coloured mainly by gas molecules in the [atmosphere], which [scatter] blue light in every direction.',
@@ -1214,7 +1214,7 @@ const BASE_READINGS: Reading[] = [
           ['which scatter blue light', '그리고 그것들은 파란빛을 흩뜨린다'],
           ['in every direction.', '모든 방향으로'],
         ],
-        tip: ', which 가 바로 앞 명사(molecules)를 받는다. 복수라 동사도 scatter.',
+        tip: ', which가 바로 앞 명사(molecules)를 받는다. 복수라 동사도 scatter.',
       },
       {
         br: true,
@@ -1226,7 +1226,7 @@ const BASE_READINGS: Reading[] = [
           ['and these particles send blue light forward,', '그리고 이 입자들은 파란빛을 앞으로 보낸다'],
           ['keeping it close to the direction of the Sun.', '그 빛을 해의 방향 가까이에 둔 채로'],
         ],
-        tip: '분사구문 keeping ~: 앞 동작의 결과를 덧붙인다 (「그래서 ~하게 된다」). fine dust: 여기서 fine 은 「고운」.',
+        tip: '분사구문 keeping ~: 앞 동작의 결과를 덧붙인다 (「그래서 ~하게 된다」). fine dust: 여기서 fine은 「고운」.',
       },
       {
         en: 'As a result, when the Sun sits near the horizon, a cold blue glow [surrounds|surround] it.',
@@ -1303,7 +1303,7 @@ const BASE_READINGS: Reading[] = [
           ['between the bones of your spine,', '등뼈 마디 사이의'],
           ['and you lose around a centimetre of height.', '그래서 키가 1cm쯤 줄어든다'],
         ],
-        tip: 'around + 숫자: 「약, ~쯤」 (about 과 같다).',
+        tip: 'around + 숫자: 「약, ~쯤」 (about과 같다).',
       },
       {
         en: 'Lying down at night takes the [pressure] off, so you wake up at your full height again.',
@@ -1314,7 +1314,7 @@ const BASE_READINGS: Reading[] = [
           ['so you wake up', '그래서 깨어난다'],
           ['at your full height again.', '다시 온전한 키로'],
         ],
-        tip: '~ing 로 시작하는 주어: Lying down at night 이 한 덩어리 주어 (「밤에 눕는 것」).',
+        tip: '~ing로 시작하는 주어: Lying down at night 이 한 덩어리 주어 (「밤에 눕는 것」).',
       },
       {
         br: true,
@@ -1356,7 +1356,7 @@ const BASE_READINGS: Reading[] = [
           ['and many astronauts suffer from back pain', '그리고 많은 우주인이 허리 통증을 겪는다'],
           ['both in orbit and after they come home.', '궤도에서도, 돌아온 뒤에도'],
         ],
-        tip: 'however 가 문장 중간에 쉼표로 끼면 「하지만」. both A and B: A와 B 둘 다.',
+        tip: 'however가 문장 중간에 쉼표로 끼면 「하지만」. both A and B: A와 B 둘 다.',
       },
     ],
     quiz: {
@@ -1411,7 +1411,7 @@ const BASE_READINGS: Reading[] = [
           ['many small bones slowly join together', '작은 뼈 여럿이 천천히 하나로 붙는다'],
           ['to form larger ones.', '더 큰 뼈를 이루며'],
         ],
-        tip: '세미콜론(;) + instead: 「~가 아니라, 대신 ~」. ones 는 앞의 bones 를 받는다.',
+        tip: '세미콜론(;) + instead: 「~가 아니라, 대신 ~」. ones는 앞의 bones를 받는다.',
       },
       {
         en: 'A good example is the skull, which at birth is made of several plates with soft [gaps|gap] between them.',
@@ -1561,7 +1561,7 @@ const BASE_READINGS: Reading[] = [
           ['how far away a storm is', '폭풍이 얼마나 멀리 있는지'],
           ['by counting the seconds between the two.', '둘 사이의 초를 세어서'],
         ],
-        tip: 'how far away + 주어 + 동사: 문장 속 의문문은 「주어 + 동사」 순서 (how far away is a storm 이 아니다).',
+        tip: 'how far away + 주어 + 동사: 문장 속 의문문은 「주어 + 동사」 순서 (how far away is a storm이 아니다).',
       },
       {
         en: 'Sound covers about one kilometre every three seconds, so a gap of nine seconds means the lightning [struck|strike] around three kilometres away.',
@@ -1628,7 +1628,7 @@ const BASE_READINGS: Reading[] = [
           ['have found no evidence', '어떤 증거도 찾지 못했다'],
           ['that real Vikings ever wore them into battle.', '진짜 바이킹이 그걸 쓰고 전투에 나갔다는'],
         ],
-        tip: 'evidence that + 문장: 「~라는 증거」. that 절이 evidence 의 내용을 풀어 준다.',
+        tip: 'evidence that + 문장: 「~라는 증거」. that 절이 evidence의 내용을 풀어 준다.',
       },
       {
         en: 'Very few Viking-age helmets have [survived|survive], and the best-known one, found in Norway in 1943, is a simple rounded cap with no horns at all.',
@@ -1640,7 +1640,7 @@ const BASE_READINGS: Reading[] = [
           ['is a simple rounded cap', '단순하고 둥근 모자다'],
           ['with no horns at all.', '뿔이 전혀 없는'],
         ],
-        tip: 'the best-known one: one 은 앞의 helmet 을 받는다. 쉼표 사이 found ~ 는 「~에서 발견된」.',
+        tip: 'the best-known one: one은 앞의 helmet을 받는다. 쉼표 사이 found ~ 는 「~에서 발견된」.',
       },
       {
         en: 'Horns would also have been a problem in a fight, since an enemy’s weapon could easily catch on them.',
@@ -1651,7 +1651,7 @@ const BASE_READINGS: Reading[] = [
           ['since an enemy’s weapon', '왜냐하면 적의 무기가'],
           ['could easily catch on them.', '그것에 쉽게 걸릴 수 있었으니까'],
         ],
-        tip: 'would have p.p.: 「(그랬다면) ~했을 것이다」. 여기서 since 는 「~ 때문에」.',
+        tip: 'would have p.p.: 「(그랬다면) ~했을 것이다」. 여기서 since는 「~ 때문에」.',
       },
       {
         br: true,
@@ -1668,7 +1668,7 @@ const BASE_READINGS: Reading[] = [
           ['Northern Europe’s past', '북유럽의 과거를'],
           ['in a romantic, dramatic way.', '낭만적이고 극적인 방식으로'],
         ],
-        tip: '시대 뒤의 , when ~: 「그때 ~」. picture 는 여기서 동사 「머릿속에 그리다」.',
+        tip: '시대 뒤의 , when ~: 「그때 ~」. picture는 여기서 동사 「머릿속에 그리다」.',
       },
       {
         en: 'For an 1876 [production] of Richard Wagner’s operas, a [costume] designer gave some characters horned helmets, and the look proved so popular that it never went away.',
@@ -1746,7 +1746,7 @@ const BASE_READINGS: Reading[] = [
           ['and the army sent a small team', '그리고 군은 작은 부대를 보냈다'],
           ['armed with two machine guns.', '기관총 두 정으로 무장한'],
         ],
-        tip: 'many of whom: 「그들 중 많은 이가」. 사람을 받는 whom 이 of 뒤에 온다.',
+        tip: 'many of whom: 「그들 중 많은 이가」. 사람을 받는 whom이 of 뒤에 온다.',
       },
       {
         br: true,
@@ -1774,7 +1774,7 @@ const BASE_READINGS: Reading[] = [
           ['nearly 10,000 bullets were fired,', '총알 1만 발 가까이를 쐈다'],
           ['yet fewer than 1,000 birds were killed.', '그런데도 죽은 새는 1,000마리가 안 됐다'],
         ],
-        tip: 'yet 이 두 문장을 이으면 「그런데도」 (but 보다 놀라움이 크다). in charge: 「책임을 맡은」.',
+        tip: 'yet이 두 문장을 이으면 「그런데도」 (but보다 놀라움이 크다). in charge: 「책임을 맡은」.',
       },
       {
         en: 'The army eventually [withdrew|withdraw], and newspapers had great fun with the story, joking that the emus had won the war.',
@@ -1784,7 +1784,7 @@ const BASE_READINGS: Reading[] = [
           ['and newspapers had great fun with the story,', '그리고 신문들은 그 이야기로 한껏 즐겼다'],
           ['joking that the emus had won the war.', '에뮤가 전쟁에서 이겼다고 농담하며'],
         ],
-        tip: 'eventually: 「결국, 마침내」. 「사실은」이라는 뜻이 아니다 (actually 와 헷갈리지 말 것).',
+        tip: 'eventually: 「결국, 마침내」. 「사실은」이라는 뜻이 아니다 (actually와 헷갈리지 말 것).',
       },
     ],
     quiz: {
@@ -1846,13 +1846,13 @@ const BASE_READINGS: Reading[] = [
       },
       {
         en: 'For example, "O.W." stood for "oll wright", meaning "all right", and "O.K." stood for "oll korrect", meaning "all correct".',
-        ko: '예를 들어 「O.W.」는 all right 를 일부러 틀리게 쓴 oll wright 의 줄임이었고, 「O.K.」는 all correct 를 비튼 oll korrect 의 줄임이었다.',
+        ko: '예를 들어 「O.W.」는 all right를 일부러 틀리게 쓴 oll wright의 줄임이었고, 「O.K.」는 all correct를 비튼 oll korrect의 줄임이었다.',
         chunks: [
           ['For example,', '예를 들어'],
-          ['"O.W." stood for "oll wright",', 'O.W.는 oll wright 를 나타냈다'],
-          ['meaning "all right",', 'all right 라는 뜻으로'],
-          ['and "O.K." stood for "oll korrect",', '그리고 O.K.는 oll korrect 를 나타냈다'],
-          ['meaning "all correct".', 'all correct 라는 뜻으로'],
+          ['"O.W." stood for "oll wright",', 'O.W.는 oll wright를 나타냈다'],
+          ['meaning "all right",', 'all right라는 뜻으로'],
+          ['and "O.K." stood for "oll korrect",', '그리고 O.K.는 oll korrect를 나타냈다'],
+          ['meaning "all correct".', 'all correct라는 뜻으로'],
         ],
         tip: 'stand for ~: 「(줄임말이) ~을 나타내다」. 과거형은 stood.',
       },
@@ -1920,7 +1920,7 @@ const BASE_READINGS: Reading[] = [
   {
     id: 'nice-silly',
     title: 'When Nice Meant Foolish',
-    ko: 'nice 가 「바보 같은」이던 시절',
+    ko: 'nice가 「바보 같은」이던 시절',
     hook: '옛날 영국에서 누굴 nice 하다고 하면 칭찬이 아니라 흉이었어요.',
     level: 'C1',
     topic: '역사',
@@ -1938,7 +1938,7 @@ const BASE_READINGS: Reading[] = [
         en: 'If you had called someone "nice" in the 14th century, they might well have been [offended|offend].',
         ko: '14세기에 누군가를 nice 하다고 했다면, 그 사람은 기분이 상했을 가능성이 크다.',
         chunks: [
-          ['If you had called someone "nice"', '누군가를 nice 라고 불렀다면'],
+          ['If you had called someone "nice"', '누군가를 nice라고 불렀다면'],
           ['in the 14th century,', '14세기에'],
           ['they might well have been offended.', '그 사람은 기분이 상했을 수도 있다'],
         ],
@@ -1963,7 +1963,7 @@ const BASE_READINGS: Reading[] = [
           ['its meaning shifted again and again,', '그 뜻은 거듭 바뀌었다'],
           ['to "shy", then "fussy", then "precise".', '「수줍은」으로, 다음엔 「까다로운」, 그다음엔 「정확한」으로'],
         ],
-        tip: 'again and again: 「거듭, 자꾸」. then 을 이어 쓰면 차례대로 일어난 변화.',
+        tip: 'again and again: 「거듭, 자꾸」. then을 이어 쓰면 차례대로 일어난 변화.',
       },
       {
         en: 'Only in the 18th century did it start to mean "pleasant", the sense we use today.',
@@ -1978,9 +1978,9 @@ const BASE_READINGS: Reading[] = [
       {
         br: true,
         en: 'The word "silly" travelled in the opposite direction.',
-        ko: 'silly 라는 말은 정반대 길을 걸었다.',
+        ko: 'silly라는 말은 정반대 길을 걸었다.',
         chunks: [
-          ['The word "silly"', 'silly 라는 단어는'],
+          ['The word "silly"', 'silly라는 단어는'],
           ['travelled in the opposite direction.', '반대 방향으로 갔다'],
         ],
       },
@@ -2103,7 +2103,7 @@ const BASE_READINGS: Reading[] = [
           ['so it was used mainly', '그래서 주로 쓰였다'],
           ['in restaurants and on ships.', '식당과 배에서'],
         ],
-        tip: 'stand + 높이 + tall: 「높이가 ~이다」. 여기서 stand 는 「서다」보다 「(크기가) ~이다」.',
+        tip: 'stand + 높이 + tall: 「높이가 ~이다」. 여기서 stand는 「서다」보다 「(크기가) ~이다」.',
       },
       {
         en: 'It took about twenty more years for smaller, cheaper models to reach [ordinary] kitchens.',
@@ -2181,7 +2181,7 @@ const BASE_READINGS: Reading[] = [
           ['few people wanted bubbly plastic on their walls,', '벽에 뽁뽁이 비닐을 원하는 사람은 거의 없었다'],
           ['and the product was a commercial failure.', '그리고 그 제품은 상업적으로 실패했다'],
         ],
-        tip: 'few + 복수 명사: 「거의 없는」. a few 와 뜻이 반대다.',
+        tip: 'few + 복수 명사: 「거의 없는」. a few와 뜻이 반대다.',
       },
       {
         en: 'They then tried to [market] it as insulation for greenhouses, but that idea did not take off either.',
@@ -2223,7 +2223,7 @@ const BASE_READINGS: Reading[] = [
           ['popping the bubbles is almost as satisfying', '방울 터뜨리기가 거의 그만큼 만족스럽다'],
           ['as opening the package itself.', '상자를 여는 것 자체만큼'],
         ],
-        tip: 'as + 형용사 + as: 「~만큼 ...한」. 주어 popping the bubbles 는 「방울 터뜨리기」.',
+        tip: 'as + 형용사 + as: 「~만큼 ...한」. 주어 popping the bubbles는 「방울 터뜨리기」.',
       },
     ],
     quiz: {

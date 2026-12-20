@@ -35,24 +35,24 @@ export const GP_DISTANCE: Partial<Record<GP, string>> = {
 
 /** 갈래 키 → [화면 이름, 한 줄 설명] */
 const SUB: Record<string, [string, string]> = {
-  'art.drop': ['관사 / 빠뜨림', '셀 수 있는 것 하나를 말할 땐 a/an 이나 the 가 꼭 붙어요. 한국어에 없는 말이라 가장 오래 걸리는 곳이에요.'],
+  'art.drop': ['관사 / 빠뜨림', '셀 수 있는 것 하나를 말할 땐 a/an이나 the가 꼭 붙어요. 한국어에 없는 말이라 가장 오래 걸리는 곳이에요.'],
   'art.add': ['관사 / 필요 없는 자리', '셀 수 없는 것, 여럿을 두루 말할 땐 관사 없이 써요.'],
-  'art.aan': ['관사 / a/an', '다음 말이 모음 소리로 시작하면 an 이에요. 글자가 아니라 소리로 정해요(an hour, a university).'],
-  'art.the': ['관사 / 이 문장에선 the', '틀린 건 아니에요. 서로 아는 그것을 가리킬 땐 the, 처음 꺼내는 하나는 a 예요.'],
-  'art.a': ['관사 / 이 문장에선 a', '틀린 건 아니에요. 처음 꺼내는 하나는 a, 서로 아는 그것을 가리킬 땐 the 예요.'],
-  'art.theonly': ['관사 / the 만 되는 자리', 'same, only, first, 최상급 앞이나, 하나뿐인 것(the sun, the world) 앞에는 the 만 써요.'],
+  'art.aan': ['관사 / a/an', '다음 말이 모음 소리로 시작하면 an이에요. 글자가 아니라 소리로 정해요(an hour, a university).'],
+  'art.the': ['관사 / 이 문장에선 the', '틀린 건 아니에요. 서로 아는 그것을 가리킬 땐 the, 처음 꺼내는 하나는 a예요.'],
+  'art.a': ['관사 / 이 문장에선 a', '틀린 건 아니에요. 처음 꺼내는 하나는 a, 서로 아는 그것을 가리킬 땐 the예요.'],
+  'art.theonly': ['관사 / the만 되는 자리', 'same, only, first, 최상급 앞이나, 하나뿐인 것(the sun, the world) 앞에는 the만 써요.'],
   'prep.swap': ['전치사', '조사와 하나씩 맞지 않아요. 앞 낱말과 덩어리로 외우는 게 빨라요.'],
   'prep.drop': ['전치사 / 빠뜨림', '이 말은 뒤에 전치사가 꼭 붙어요(listen to, wait for). 덩어리로 외워요.'],
   'prep.direct': ['전치사 / 이 동사는 바로 목적어', '한국어로는 「~에 대해」가 붙지만 이 동사는 뒤에 바로 목적어가 와요.'],
   'prep.add': ['전치사 / 필요 없는 자리', '이 자리엔 전치사 없이 바로 이어져요.'],
-  'num.pl': ['복수', '여럿이면 -s 를 꼭 붙여요. 한국어 「들」은 빼도 되지만 영어는 안 돼요.'],
+  'num.pl': ['복수', '여럿이면 -s를 꼭 붙여요. 한국어 「들」은 빼도 되지만 영어는 안 돼요.'],
   'num.sg': ['복수 / 하나인 자리', '이 자리는 하나예요. a, one, each, every 뒤나 하나를 가리킬 땐 -s 없이 써요.'],
-  'agr.agr': ['수 일치', '주어가 하나(he, she, it, 단수 명사)면 동사에 -s 가 붙어요.'],
+  'agr.agr': ['수 일치', '주어가 하나(he, she, it, 단수 명사)면 동사에 -s가 붙어요.'],
   'tense.form': ['시제 / 동사 꼴', '언제 일인지를 동사 꼴로 나타내요. 해석의 「~했다 / ~해 왔다 / ~하고 있다」를 다시 봐요.'],
   'order.move': ['어순', '영어는 주어 다음에 바로 동사가 와요. 꾸미는 말은 그 뒤로 가요.'],
-  'subj.drop': ['주어', '영어 문장은 주어가 꼭 있어요. 가리킬 것이 없으면 it 이나 there 를 세워요.'],
+  'subj.drop': ['주어', '영어 문장은 주어가 꼭 있어요. 가리킬 것이 없으면 it이나 there를 세워요.'],
   'form.to': ['to / -ing', '전치사 뒤엔 -ing, 「~하려고, ~하기를」은 to + 원형이에요.'],
-  'verb.light': ['동사 고르기', '「하다」가 영어에선 make, do, take, have 로 갈려요. 명사와 짝으로 외워요.'],
+  'verb.light': ['동사 고르기', '「하다」가 영어에선 make, do, take, have로 갈려요. 명사와 짝으로 외워요.'],
   'spell.spell': ['철자', '뜻은 맞았어요. 철자만 한 번 더 봐요.'],
   'word.syn': ['다른 말', '뜻은 통해요. 이 문장에서는 이 단어를 썼어요.'],
   'word.word': ['낱말', '이 자리엔 다른 낱말이 와요. 한글 뜻을 다시 봐요.'],
@@ -87,7 +87,7 @@ export const LV_HOW = [
 export const MODE_NAME: Record<Mode, string> = { dict: '듣고 쓰기', fix: '틀린 곳 고치기', fast: '빠르게 다시' }
 /** 시작 창 첫 줄 */
 export const MODE_INTRO: Record<Mode, string> = {
-  dict: '문장을 듣고 그대로 받아써요. 약하게 들리는 a, the, -s 까지 잡는 연습이에요.',
+  dict: '문장을 듣고 그대로 받아써요. 약하게 들리는 a, the, -s까지 잡는 연습이에요.',
   fix: '한 군데가 틀린 문장이 나와요. 한글 뜻과 견주어 틀린 곳을 찾아 고쳐요.',
   fast: '전에 맞힌 문장을 시간 안에 다시 만들어요. 아는 문장을 빨리 꺼내는 연습이에요.',
 }
@@ -97,7 +97,7 @@ export const MODE_HOW: Record<Mode, string> = {
   fast: '위의 막대가 다 줄기 전에 조각을 모두 놓아요',
 }
 /** 듣고 쓰기에서 약하게 읽는 말을 놓쳤을 때 (채점 화면 한 줄) */
-export const DICT_WEAK_NOTE = '관사, 전치사, -s, -ed 는 약하게 읽어서 잘 안 들려요. 소리만으로는 어렵고, 문법으로 채워 넣어야 들려요.'
+export const DICT_WEAK_NOTE = '관사, 전치사, -s, -ed는 약하게 읽어서 잘 안 들려요. 소리만으로는 어렵고, 문법으로 채워 넣어야 들려요.'
 /** 고치기 힌트: 어느 쪽 문제인지 */
 export const FIX_HINT: Partial<Record<GP, string>> = {
   art: '관사(a, an, the) 쪽이에요',
@@ -105,5 +105,5 @@ export const FIX_HINT: Partial<Record<GP, string>> = {
   num: '하나인지 여럿인지를 봐요',
   agr: '주어와 동사의 수가 맞는지 봐요',
   tense: '동사 꼴을 봐요',
-  form: 'to 와 -ing 를 봐요',
+  form: 'to와 -ing를 봐요',
 }

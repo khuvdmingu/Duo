@@ -41,7 +41,7 @@
             android:maxLines="1"
             android:text="총 15분"
             android:textColor="#9AA1AD"
-            android:textSize="11sp" />
+            android:textSize="11dp" />
     </LinearLayout>
 
     <LinearLayout

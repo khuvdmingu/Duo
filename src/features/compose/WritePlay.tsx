@@ -76,7 +76,7 @@ export function WritePlay({ item, lex, onDone }: { item: RoundItem; lex: Lexicon
               placeholder={hint ? `${first[0].toUpperCase()}${first.slice(1)} …` : '영어 문장을 써요'}
               className="w-full resize-none rounded-lg border bg-card px-3 py-2.5 text-left font-word text-big leading-7 outline-none focus:border-primary"
             />
-            <p className="text-meta text-muted-foreground">대소문자와 문장부호는 안 봐요. don't 처럼 줄여 써도 돼요.</p>
+            <p className="text-meta text-muted-foreground">대소문자와 문장부호는 안 봐요. don't처럼 줄여 써도 돼요.</p>
           </>
         ) : (
           <>
@@ -106,7 +106,7 @@ export function WritePlay({ item, lex, onDone }: { item: RoundItem; lex: Lexicon
             extra={
               wrong && (
                 <Button size="lg" variant="outline" className="gap-1.5" onClick={() => void ask()}>
-                  <MessageCircleQuestion className="size-4" /> Claude 에게 묻기
+                  <MessageCircleQuestion className="size-4" /> Claude에게 묻기
                 </Button>
               )
             }

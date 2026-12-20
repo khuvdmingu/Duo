@@ -305,7 +305,7 @@ export function MistakesScreen({ onExit, days: fixedDays }: { onExit: () => void
                     variant="outline"
                     onClick={() => void askClaude(mistakesQuestion(groups.slice(0, 10))).then((how) => setAsked(how === 'copied' ? '질문을 복사했어요. Claude 앱에 붙여 넣어 보내세요.' : ''))}
                   >
-                    <MessageCircleQuestion className="size-4" /> Claude 에게 외우는 법 묻기 ({Math.min(10, groups.length)}개)
+                    <MessageCircleQuestion className="size-4" /> Claude에게 외우는 법 묻기 ({Math.min(10, groups.length)}개)
                   </Button>
                   {asked && <span className="text-cap text-muted-foreground">{asked}</span>}
                 </div>

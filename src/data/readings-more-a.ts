@@ -184,7 +184,7 @@ export const MORE_READINGS_A: Reading[] = [
           ['that weighs only about 100 grams,', '무게가 겨우 100그램쯤 나가는'],
           ['yet it makes one of the most remarkable journeys on Earth.', '그런데도 지구에서 가장 놀라운 여행 가운데 하나를 한다'],
         ],
-        tip: 'yet 은 but 보다 놀라움이 큰 대조 (「그런데도」). one of the most + 형용사 + 복수명사: 가장 ~한 것 중 하나.',
+        tip: 'yet은 but보다 놀라움이 큰 대조 (「그런데도」). one of the most + 형용사 + 복수명사: 가장 ~한 것 중 하나.',
       },
       {
         en: 'Every year it breeds in the far north, then flies all the way to the waters around Antarctica, and then returns.',
@@ -195,7 +195,7 @@ export const MORE_READINGS_A: Reading[] = [
           ['to the waters around Antarctica,', '남극 둘레의 바다까지'],
           ['and then returns.', '그리고 돌아온다'],
         ],
-        tip: 'all the way to ~: 「~까지 줄곧, 내처」. then 으로 일어난 순서를 따라 읽는다.',
+        tip: 'all the way to ~: 「~까지 줄곧, 내처」. then으로 일어난 순서를 따라 읽는다.',
       },
       {
         en: 'Tiny tracking devices have shown that the birds do not fly in a straight line; instead, they follow the winds in a long S-shaped path.',
@@ -313,7 +313,7 @@ export const MORE_READINGS_A: Reading[] = [
           ['that retains its feathery gills', '깃털 같은 아가미를 간직하고'],
           ['and spends its whole life in water.', '평생을 물속에서 보내는'],
         ],
-        tip: 'that 뒤에 동사가 둘(retains, spends)이 and 로 이어진다. 둘 다 같은 주어(a salamander)를 받는다.',
+        tip: 'that 뒤에 동사가 둘(retains, spends)이 and로 이어진다. 둘 다 같은 주어(a salamander)를 받는다.',
       },
       {
         en: 'But its real fame comes from an ability to rebuild its own body.',
@@ -333,7 +333,7 @@ export const MORE_READINGS_A: Reading[] = [
           ['with bones, muscles, and nerves,', '뼈, 근육, 신경까지 갖춘'],
           ['within a few months.', '몇 달 안에'],
         ],
-        tip: 'a new one 의 one 은 앞의 명사(limb)를 대신 받는다. within + 기간: 「~ 안에」.',
+        tip: 'a new one의 one은 앞의 명사(limb)를 대신 받는다. within + 기간: 「~ 안에」.',
       },
       {
         en: 'The same animal can even [restore] damaged parts of its heart, spinal cord, and brain.',
@@ -343,7 +343,7 @@ export const MORE_READINGS_A: Reading[] = [
           ['damaged parts of its heart,', '심장의 다친 부분을'],
           ['spinal cord, and brain.', '척수와 뇌의'],
         ],
-        tip: 'even 은 놀라운 항목을 앞에서 강조한다 (심지어 ~도).',
+        tip: 'even은 놀라운 항목을 앞에서 강조한다 (심지어 ~도).',
       },
       {
         br: true,
@@ -386,7 +386,7 @@ export const MORE_READINGS_A: Reading[] = [
           ['hoping to find clues', '단서를 찾기를 바라면서'],
           ['that might one day help human medicine.', '언젠가 사람의 의학에 도움이 될지도 모를'],
         ],
-        tip: '「, hoping to ~」: 앞 행동에 담긴 바람을 덧붙인다. might 는 가능성이 낮을 때 쓴다.',
+        tip: '「, hoping to ~」: 앞 행동에 담긴 바람을 덧붙인다. might는 가능성이 낮을 때 쓴다.',
       },
       {
         en: 'Sadly, the animal is now critically endangered in the wild, because its only natural [habitat], the lakes and canals near Mexico City, has shrunk and become polluted.',
@@ -472,7 +472,7 @@ export const MORE_READINGS_A: Reading[] = [
           ['she shakes her body from side to side', '몸을 좌우로 흔든다'],
           ['while walking forward.', '앞으로 걸으면서'],
         ],
-        tip: 'while + -ing: 「~하는 동안」 (주어가 같을 때 주어와 be 를 생략한다).',
+        tip: 'while + -ing: 「~하는 동안」 (주어가 같을 때 주어와 be를 생략한다).',
       },
       {
         en: 'The [angle] of that line, measured from straight up on the comb, matches the angle between the sun and the food outside.',
@@ -515,7 +515,7 @@ export const MORE_READINGS_A: Reading[] = [
           ['often even when it lies', '그곳이 있을 때도 흔히'],
           ['a substantial distance away.', '꽤 먼 거리에'],
         ],
-        tip: 'The bees (that) she has recruited: 관계대명사 that 이 생략되었다. a ~ distance away: ~한 거리에.',
+        tip: 'The bees (that) she has recruited: 관계대명사 that이 생략되었다. a ~ distance away: ~한 거리에.',
       },
       {
         en: 'Because the sun moves across the sky, dancers even adjust the angle as the hours pass, which keeps the directions [accurate].',
@@ -526,7 +526,7 @@ export const MORE_READINGS_A: Reading[] = [
           ['as the hours pass,', '시간이 흐름에 따라'],
           ['which keeps the directions accurate.', '그리고 이것이 방향을 정확하게 유지시킨다'],
         ],
-        tip: ', which 는 앞 절 전체를 받는다 (「그리고 그 일이 ~」). keep + 목적어 + 형용사: ~를 …한 상태로 유지하다.',
+        tip: ', which는 앞 절 전체를 받는다 (「그리고 그 일이 ~」). keep + 목적어 + 형용사: ~를 …한 상태로 유지하다.',
       },
       {
         en: 'This lets a colony [coordinate] its search for food without any leader giving orders.',
@@ -599,7 +599,7 @@ export const MORE_READINGS_A: Reading[] = [
           ['whose thin threads extend through the soil', '그 곰팡이의 가는 실이 흙 속으로 뻗는다'],
           ['in every direction.', '사방으로'],
         ],
-        tip: '장소 부사구가 앞에 오면 주어와 동사가 뒤집힌다 (Beneath ~ lies a world). whose 는 「그것의」.',
+        tip: '장소 부사구가 앞에 오면 주어와 동사가 뒤집힌다 (Beneath ~ lies a world). whose는 「그것의」.',
       },
       {
         en: 'In fact, most land plants form some kind of partnership with fungi, and trees are no exception.',
@@ -642,7 +642,7 @@ export const MORE_READINGS_A: Reading[] = [
           ['that carbon marked with a tracer', '추적용 표시를 해 둔 탄소가'],
           ['could move between neighboring trees.', '이웃한 나무 사이를 이동할 수 있음을'],
         ],
-        tip: 'reveal that ~: 「~임을 밝히다」. 과거분사구(marked with ~)가 명사 carbon 을 뒤에서 꾸민다.',
+        tip: 'reveal that ~: 「~임을 밝히다」. 과거분사구(marked with ~)가 명사 carbon을 뒤에서 꾸민다.',
       },
       {
         en: 'Later studies suggest that young trees growing in [shade] may receive extra sugar through the network, which could help [sustain] them until they reach the light.',
@@ -654,7 +654,7 @@ export const MORE_READINGS_A: Reading[] = [
           ['which could help sustain them', '그리고 그것이 그들을 지탱하도록 도울지 모른다'],
           ['until they reach the light.', '그들이 빛에 닿을 때까지'],
         ],
-        tip: 'suggest that ~ may ... : 단정하지 않는 말투(~일 수도 있다). could 가 겹쳐 가능성이 더 낮아진다.',
+        tip: 'suggest that ~ may ... : 단정하지 않는 말투(~일 수도 있다). could가 겹쳐 가능성이 더 낮아진다.',
       },
       {
         en: 'The popular nickname "Wood Wide Web", however, goes further than the evidence.',
@@ -664,7 +664,7 @@ export const MORE_READINGS_A: Reading[] = [
           ['however,', '그러나'],
           ['goes further than the evidence.', '증거보다 더 멀리 나간다'],
         ],
-        tip: 'however 는 문장 가운데 쉼표 사이에 끼기도 한다. go further than ~: ~보다 더 나아가다.',
+        tip: 'however는 문장 가운데 쉼표 사이에 끼기도 한다. go further than ~: ~보다 더 나아가다.',
       },
       {
         en: 'Scientists still disagree about how much trees truly help one another, and some argue that the idea has been overstated.',

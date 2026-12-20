@@ -63,20 +63,19 @@ export function NavBar({ tab, onTab, onStart, startLabel }: { tab: Tab; onTab: (
             )
           })}
         </nav>
-        {/* 학습 시작: 탭이 아니라 동작이라 막대 옆 둥근 단추 (같은 높이, 올라가지 않음). 유리 테 안에 색 단추 (리플이 색 위에 보이게 단추가 색을 진다) */}
-        <div className={cn('shrink-0 rounded-full p-[4px]', GLASS)}>
-          <button
-            onClick={() => {
-              buzz(10)
-              onStart()
-            }}
-            aria-label={startLabel}
-            className={cn('flex flex-col items-center justify-center gap-[2px] rounded-full bg-primary text-primary-foreground', labels ? 'size-[60px]' : 'size-[48px]')}
-          >
-            <Emoji name="open-book" className={cn('relative', icon)} />
-            {labels && <span className="relative text-cap leading-tight font-bold">학습</span>}
-          </button>
-        </div>
+        {/* 학습 시작: 탭이 아니라 동작이라 막대 옆 둥근 단추 (같은 높이, 올라가지 않음).
+            12/19 밤 사용자 「맨 오른쪽 아이콘도 색 안 넣어도 될 것 같다」: 색 채움 없이 탭 막대와 같은 유리, 그림만 제 색 */}
+        <button
+          onClick={() => {
+            buzz(10)
+            onStart()
+          }}
+          aria-label={startLabel}
+          className={cn('flex shrink-0 flex-col items-center justify-center gap-[2px] rounded-full text-foreground', GLASS, labels ? 'size-[68px]' : 'size-[56px]')}
+        >
+          <Emoji name="open-book" className={cn('relative', icon)} />
+          {labels && <span className="relative text-cap leading-tight font-bold">학습</span>}
+        </button>
       </div>
     </div>
   )

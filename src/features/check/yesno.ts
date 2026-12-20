@@ -356,8 +356,12 @@ export interface FastSource {
   rates?: Partial<Record<Level, number>>
 }
 
-/** 어휘량을 다시 재서 정답률이 이 아래로 내려가면, 그 수준을 한꺼번에 뺀 기록을 되돌린다 (권할 때 85% 와 사이를 둠) */
-export const REVERT_BELOW = 0.75
+/**
+ * 어휘량을 다시 재서 정답률이 이 아래로 내려가면, 그 수준을 한꺼번에 뺀 기록을 되돌릴지 묻는다.
+ * 12/19 사용자 결정(QA N3): 75% → 65%. 넣는 문턱(PLACEMENT_FAST_HALF 75%)과 같으면 재기(수준마다 12개, ±10%p 흔들림)마다
+ * 실력이 그대로여도 넣었다 뺐다 했다. 10%p 틈을 둔다 (12/12 전 85%/75% 때와 같은 틈)
+ */
+export const REVERT_BELOW = 0.65
 
 /** 수준마다 아직 안 거른 단어 수 */
 export async function screenableByLevel(): Promise<Partial<Record<Level, number>>> {

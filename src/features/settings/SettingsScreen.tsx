@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useRef, useState } from 'react'
-import { Bell, Download, Headphones, Image as ImageIcon, Info, Trophy, CalendarCheck, CalendarDays, ListMusic, ChevronRight, CloudSun, Smile, FastForward, Flag, Gauge, Globe, GraduationCap, Hand, Layers, Lightbulb, Mic, Music, PenLine, Percent, Repeat, RotateCcw, ShieldCheck, Sparkles, SpellCheck, Target, Vibrate, Volume2, VolumeX, type LucideIcon, Timer, Type, Tag } from 'lucide-react'
+import { AudioLines, Bell, Download, Headphones, Image as ImageIcon, Info, Trophy, CalendarCheck, CalendarDays, ListMusic, ChevronRight, CloudSun, Smile, FastForward, Flag, Gauge, Globe, GraduationCap, Hand, Layers, Lightbulb, Mic, Music, PenLine, Percent, Repeat, RotateCcw, ShieldCheck, Sparkles, SpellCheck, Target, Vibrate, Volume2, VolumeX, type LucideIcon, Timer, Type, Tag } from 'lucide-react'
 import { lines } from '@/components/Lines'
 import { Emoji } from '@/components/Emoji'
 import { Button } from '@/components/ui/button'
@@ -20,9 +20,9 @@ import { cancelDailyReminder, remindersSupported, scheduleSlotReminders } from '
 import { applyAudioSettings } from '@/lib/audioSettings'
 import { fastScreenLevels, scoreEstimate, withoutGoal, type TestScores } from '@/srs/scoreLevel'
 import { GRADES, newWordLevelsText, studyLevelOfGrade } from '@/srs/grades'
-import { sfx } from '@/lib/sfx'
+import { setAutoSpeak, sfx } from '@/lib/sfx'
 import { reviewCap } from '@/srs/session'
-import { CHARACTER_NAME, PARTY_MAX, cacheCharacter, cacheParty, drawClawd, partyList, type CharKind, type PartyItem } from '@/components/clawd'
+import { CHARACTER_EN, CHARACTER_NAME, PARTY_MAX, cacheCharacter, cacheParty, drawClawd, partyList, type CharKind, type PartyItem } from '@/components/clawd'
 import { drawPlant, plantCells } from '@/components/plant'
 import { plantNow } from '@/srs/plant'
 import { CITIES } from '@/lib/weather'
@@ -332,7 +332,7 @@ export function SettingsScreen({ onExit, onGuide, start }: { onExit: () => void;
             ))}
           </div>
         </Field>
-        <Field icon={Timer} label="빈칸 쓰기 시간" hint="DET 처럼 20초 안에 써요. 천천히 하고 싶거나 손이 느리면 40초로 늘리거나 시간 제한을 꺼요. 꺼도 채점은 같아요.">
+        <Field icon={Timer} label="빈칸 쓰기 시간" hint="DET처럼 20초 안에 써요. 천천히 하고 싶거나 손이 느리면 40초로 늘리거나 시간 제한을 꺼요. 꺼도 채점은 같아요.">
           <div className="flex gap-2">
             {(['normal', 'long', 'off'] as const).map((m) => (
               <button
@@ -350,6 +350,19 @@ export function SettingsScreen({ onExit, onGuide, start }: { onExit: () => void;
         <Toggle icon={SpellCheck} label="틀린 철자 보기" hint="빈칸 문장, 듣고 쓰기에서 틀리면 내가 쓴 단어에서 정답과 다른 글자를 표시해요. 예: understadd – 정답과 1글자 달라요" on={s.showSpellDiff !== false} onChange={(v) => update({ showSpellDiff: v })} />
         </>)}
         {sec === 'voice' && (<>
+        {/* 12/19 사용자 결정(QA S6): 학습 「자동 ▾」 메뉴, 거르기 윗줄에만 있던 켜고 끄기를 설정에도 */}
+        <Group title="카드">
+          <Toggle
+            icon={AudioLines}
+            label="카드 나올 때 발음 듣기"
+            hint="복습, 거르기 카드가 나오면 단어 발음을 바로 들려줘요. 철자, 듣기 카드와 어휘량 재기에서는 답이 드러나서 안 나와요. 학습 화면 「자동」 메뉴에서도 바꿀 수 있어요."
+            on={s.autoSpeak !== false}
+            onChange={(v) => {
+              setAutoSpeak(v)
+              update({ autoSpeak: v })
+            }}
+          />
+        </Group>
         <Group title="AI 발음">
           <Toggle icon={Sparkles} label="자연스러운 발음" hint="오픈소스 음성 모델(Kokoro)로 미리 만든, 사람 목소리 같은 미국식 발음이에요. 음성이 없는 단어, 문장이나 영국식을 고르면 아래 폰 음성으로 읽어요." on={s.naturalVoice !== false} onChange={(v) => update({ naturalVoice: v })} />
           {s.naturalVoice !== false && (
@@ -474,7 +487,7 @@ export function SettingsScreen({ onExit, onGuide, start }: { onExit: () => void;
               bgmConfigure({ steady: v })
             }}
           />
-          <Field icon={ListMusic} label="내 음악, 곡 고르기" hint="폰에 있는 음악 파일이나 zip 을 넣고, 곡 목록에서 틀 곡을 골라요.">
+          <Field icon={ListMusic} label="내 음악, 곡 고르기" hint="폰에 있는 음악 파일이나 zip을 넣고, 곡 목록에서 틀 곡을 골라요.">
             <BgmNow />
             <BgmPicker
               mode={s.bgm === 'pick' ? 'pick' : 'auto'}
@@ -565,7 +578,7 @@ export function SettingsScreen({ onExit, onGuide, start }: { onExit: () => void;
         </>)}
         {sec === 'home' && (<>
         <Group title="홈 화면">
-          <Field icon={Sparkles} label="홈 친구" hint="홈, 학습 화면에서 노는 친구를 직접 골라요. 캐릭터마다 − + 로 마릿수를 정하고, 같은 친구를 여러 마리 넣어도 돼요. 화분이는 공부한 날과 외운 단어만큼 가지부터 자라는 화분이에요: 7일 동안 안 오면 씨앗으로 돌아가지만, 씨앗이 된 뒤 3일 안에 다시 시작하면 예전 크기까지 3배 빨리 자라요. 위젯엔 아직 키위, Clawd만 나와요(듣기 위젯은 버섯이도).">
+          <Field icon={Sparkles} label="홈 친구" hint="홈, 학습 화면에서 노는 친구를 직접 골라요. 캐릭터마다 − + 로 마릿수를 정하고, 같은 친구를 여러 마리 넣어도 돼요. 화분이는 공부한 날과 외운 단어만큼 가지부터 자라는 화분이에요: 7일 동안 안 오면 씨앗으로 돌아가지만, 씨앗이 된 뒤 3일 안에 다시 시작하면 예전 크기까지 3배 빨리 자라요. 위젯엔 아직 키위, 클라드만 나와요(듣기 위젯은 버섯이도).">
             <PartyField s={s} update={update} />
           </Field>
           <Field icon={Sparkles} label="꾸미기" hint="클라드가 쓰는 것과 화분이 모습을 골라요. 「자동」이면 공부한 만큼 보상으로 바뀌어요.">
@@ -760,7 +773,7 @@ function SettingsMenu({ s, onOpen }: { s: Settings; onOpen: (x: Sec) => void }) 
     goal: `시험 ${s.examDate.replaceAll('-', '.')}, 목표 ${s.targetScore}점, ${s.goalLevels.join(', ')}`,
     daily: `새 단어 ${s.dailyNewMode === 'auto' ? '자동' : `${s.dailyNew}개`}, ${REVIEW[s.reviewMode ?? 'normal']}${s.reminderOn ? ', 알림 켬' : ''}`,
     quiz: `${INPUT[s.inputStyle]}, 문제 ${QUIZ_MODES.find((m) => m.key === quizModeOf(s))?.label}, 빈칸 힌트 ${HINT[s.clozeHint ?? 'det']}${s.pictureQuiz ? ', 그림으로 묻기' : ''}`,
-    voice: `${s.naturalVoice === false ? '폰 음성' : `AI ${VOICE[s.voiceGender ?? 'mix']} 목소리`}, ${s.speechRate.toFixed(1)}배`,
+    voice: `${s.naturalVoice === false ? '폰 음성' : `AI ${VOICE[s.voiceGender ?? 'mix']} 목소리`}, ${s.speechRate.toFixed(1)}배${s.autoSpeak === false ? ', 카드 발음 끔' : ''}`,
     music: `배경음악 ${(s.bgm ?? 'auto') === 'off' ? '끔' : s.bgm === 'pick' ? '고른 곡' : '시간대 자동'}${mine ? `, 내 음악 ${mine}곡` : ''}${s.bgmSteady ? ', 크기 고정' : ''}, 진동 ${s.haptics !== false ? '켬' : '끔'}`,
     view: `글자 ${s.textScale ?? 100}%${s.navLabels === true ? ', 메뉴 이름 켬' : ''}, 빈칸 쓰기 ${{ normal: '20초', long: '40초', off: '제한 없음' }[s.spellTime ?? 'normal']}`,
     home: [...party.map((p) => `${CHARACTER_NAME[p.kind]} ${p.n}`), WEATHER[s.weatherMode ?? 'live']].join(', '),
@@ -948,7 +961,7 @@ function PartyField({ s, update }: { s: Settings; update: (p: Partial<Settings>)
             <div key={kind} className={cn('flex flex-col gap-1.5 rounded-lg border p-2', n ? 'border-primary/60 bg-secondary/40' : '')}>
               <span className="flex items-center gap-2">
                 <CharThumb kind={kind} />
-                <span className="text-note font-semibold">{CHARACTER_NAME[kind]}</span>
+                <span className="text-note font-semibold">{CHARACTER_NAME[kind]}{CHARACTER_EN[kind] && <span className="ml-1 font-medium text-muted-foreground" lang="en">{CHARACTER_EN[kind]}</span>}</span>
                 {items[0]?.kind === kind && <span className="ml-auto rounded-full bg-primary/15 px-1.5 py-0.5 text-cap font-semibold text-primary">대표</span>}
               </span>
               <span className="flex items-center justify-between">
