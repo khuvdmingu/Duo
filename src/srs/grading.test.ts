@@ -160,3 +160,18 @@ describe('acceptTyped — 쓰기 답 판정 (12/10 Q3)', () => {
     expect(acceptTyped('abandom', 'abandon')).toBe(false)
   })
 })
+
+describe('gradeSlider — 엄격 모드도 (Duet L8)', () => {
+  it('엄격 모드가 아니면 85 이상은 바로 앎', async () => {
+    const { gradeSlider } = await import('./grading')
+    expect(gradeSlider(90)).toBe(4)
+    expect(gradeSlider(90, 5000)).toBe(4)
+  })
+  it('엄격 모드: 복습 2번 넘고 1.5초 안일 때만 바로 앎, 아니면 알았음', async () => {
+    const { gradeSlider } = await import('./grading')
+    expect(gradeSlider(90, 1000, { reps: 3 })).toBe(4)
+    expect(gradeSlider(90, 2000, { reps: 3 })).toBe(3)
+    expect(gradeSlider(90, 1000, { reps: 1 })).toBe(3)
+    expect(gradeSlider(10, 1000, { reps: 3 })).toBe(1)
+  })
+})

@@ -153,8 +153,11 @@ export function sliderZone(v: number): number {
   return v >= 85 ? 3 : v >= 55 ? 2 : v >= 25 ? 1 : 0
 }
 
-export function gradeSlider(v: number): Grade {
-  return [Rating.Again, Rating.Hard, Rating.Good, Rating.Easy][sliderZone(v)] as Grade
+export function gradeSlider(v: number, revealMs = 0, strict?: { reps: number }): Grade {
+  const g = [Rating.Again, Rating.Hard, Rating.Good, Rating.Easy][sliderZone(v)] as Grade
+  // 엄격 모드(C5)는 슬라이더에도 (Duet L8): 슬라이더 답도 easyCheck 에 들어가 엄격 모드를 켜는데, 정작 슬라이더엔 걸리지 않았다
+  if (g === Rating.Easy && strict && !(strict.reps >= 2 && revealMs <= 1_500)) return Rating.Good
+  return g
 }
 
 /** 철자 비교: 대소문자·앞뒤 공백 무시, 영국식/미국식은 단어 데이터의 forms 로 허용 */

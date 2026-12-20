@@ -156,7 +156,7 @@ export function MeaningCard({ word, rate, mode, onDone, exampleIndex = 0, sense,
   const slider =
     mode === 'slider' && revealedMs !== null ? (
       <SliderGrade
-        onSubmit={(v) => onDone({ grade: gradeSlider(v), correct: sliderZone(v) > 0, ms: revealedMs, confidence: v })}
+        onSubmit={(v) => onDone({ grade: gradeSlider(v, revealedMs, strict), correct: sliderZone(v) > 0, ms: revealedMs, confidence: v })}
       />
     ) : undefined
 
