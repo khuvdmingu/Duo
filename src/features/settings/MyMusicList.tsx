@@ -15,7 +15,7 @@ type Row = (id: string, title: string, sub: string, extra?: ReactNode) => ReactN
 const MOOD_NEXT = { both: 'day', day: 'night', night: 'both' } as const
 const MOOD_LABEL = { both: '낮, 밤', day: '낮', night: '밤' } as const
 const mb = (n: number) => `${(n / 1024 / 1024).toFixed(1)}MB`
-const pill = 'h-8 shrink-0 rounded-full border px-2 text-cap active:bg-muted'
+const pill = 'tap-44 h-8 shrink-0 rounded-full border px-2 text-cap active:bg-muted'
 const VIEW_KEY = 'duo.myMusicView'
 
 export function MyMusicList({ mine, skip, onChange, row, anyMood = false }: { mine: MyMusic[]; skip: string[]; onChange: (skip: string[]) => void; row: Row; anyMood?: boolean }) {
@@ -70,7 +70,7 @@ export function MyMusicList({ mine, skip, onChange, row, anyMood = false }: { mi
               key={v}
               aria-pressed={view === v}
               onClick={() => pickView(v)}
-              className={`h-8 rounded-full border px-3 text-cap font-semibold ${view === v ? 'border-primary/60 bg-secondary text-secondary-foreground' : 'text-muted-foreground'}`}
+              className={`tap-44 h-8 rounded-full border px-3 text-cap font-semibold ${view === v ? 'border-primary/60 bg-secondary text-secondary-foreground' : 'text-muted-foreground'}`}
             >
               {label}
             </button>

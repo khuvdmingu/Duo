@@ -202,7 +202,7 @@ export function MistakesScreen({ onExit, days: fixedDays }: { onExit: () => void
                 </span>
                 <button
                   onClick={() => change({ sort: SORTS[(SORTS.findIndex((s) => s.key === view.sort) + 1) % SORTS.length].key })}
-                  className="flex h-8 items-center gap-1 rounded-full px-2 text-meta font-semibold text-muted-foreground active:bg-muted"
+                  className="tap-44 flex h-8 items-center gap-1 rounded-full px-2 text-meta font-semibold text-muted-foreground active:bg-muted"
                   aria-label="정렬 바꾸기"
                 >
                   <ArrowDownUp className="size-3.5" />
@@ -210,7 +210,7 @@ export function MistakesScreen({ onExit, days: fixedDays }: { onExit: () => void
                 </button>
               </div>
               {kind && (
-                <button onClick={() => setKind(null)} className="flex h-8 items-center gap-1 self-start rounded-full border border-primary bg-secondary px-3 text-meta font-semibold">
+                <button onClick={() => setKind(null)} className="tap-44 flex h-8 items-center gap-1 self-start rounded-full border border-primary bg-secondary px-3 text-meta font-semibold">
                   ✍️ {SPELL_KIND[kind].label} <X className="size-3.5" />
                 </button>
               )}

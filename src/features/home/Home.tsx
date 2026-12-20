@@ -738,7 +738,7 @@ function StreakGoal({ streak, goal, hadStreak, onChange }: { streak: number; goa
         <span className={done ? 'font-semibold text-success' : 'text-muted-foreground'}>
           {done ? lines(`목표 ${goal}일 달성! 다음 목표를 골라 볼까요?`) : streak === 0 && hadStreak ? lines('끊겨도 괜찮아요. 오늘 3분이면 다시 1일이에요.') : `목표까지 ${goal - streak}일`}
         </span>
-        <button className="rounded-full border px-3 py-1 text-cap font-semibold active:bg-muted" aria-label={`연속 학습 목표 ${goal}일, 누르면 ${next}일로`} onClick={() => onChange(next)}>
+        <button className="tap-44 rounded-full border px-3 py-1 text-cap font-semibold active:bg-muted" aria-label={`연속 학습 목표 ${goal}일, 누르면 ${next}일로`} onClick={() => onChange(next)}>
           목표 {goal}일
         </button>
       </div>

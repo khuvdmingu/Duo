@@ -207,6 +207,21 @@ select {
 }
 @keyframes sheet-in { from { transform: translateY(100%); } to { transform: translateY(0); } }
 
+/* 누르는 자리만 44px 로 넓힌다 — 모양·줄 높이는 그대로 (Duet U3: 윗줄 칩, 글 안의 작은 듣기 단추처럼 키우면 줄이 흔들리는 곳).
+   ::after 를 쓰니 그 요소에 다른 ::after 가 없을 때만 */
+@utility tap-44 {
+  position: relative;
+  &::after {
+    content: '';
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: max(100%, 44px);
+    height: max(100%, 44px);
+    transform: translate(-50%, -50%);
+  }
+}
+
 @utility pt-safe {
   padding-top: env(safe-area-inset-top);
 }

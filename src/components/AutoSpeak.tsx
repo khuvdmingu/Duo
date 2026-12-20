@@ -33,7 +33,7 @@ export function AutoSpeakToggle() {
       onClick={() => void toggle()}
       aria-pressed={on}
       aria-label={on ? '카드 나올 때 발음 듣기: 켬 (누르면 끔)' : '카드 나올 때 발음 듣기: 끔 (누르면 켬)'}
-      className={cn('flex h-8 items-center gap-1 rounded-full border px-2.5 text-cap font-semibold', on ? 'border-primary text-primary' : 'text-muted-foreground')}
+      className={cn('tap-44 flex h-8 items-center gap-1 rounded-full border px-2.5 text-cap font-semibold', on ? 'border-primary text-primary' : 'text-muted-foreground')}
     >
       <AudioLines className="size-3.5" aria-hidden />
       <span className={cn(!on && 'line-through')}>발음</span>

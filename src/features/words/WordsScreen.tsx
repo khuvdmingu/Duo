@@ -277,17 +277,17 @@ export function WordsScreen({ onExit }: { onExit: () => void }) {
         {(active.length > 0 || sort !== 'recent') && (
           <div className="flex flex-wrap gap-2">
             {active.map((a) => (
-              <button key={a.key} onClick={() => { a.clear(); setLimit(PAGE) }} className="flex h-8 items-center gap-1 rounded-full bg-secondary px-3 text-sm text-secondary-foreground">
+              <button key={a.key} onClick={() => { a.clear(); setLimit(PAGE) }} className="tap-44 flex h-8 items-center gap-1 rounded-full bg-secondary px-3 text-sm text-secondary-foreground">
                 {a.label} <X className="size-4" />
               </button>
             ))}
             {sort !== 'recent' && (
-              <button onClick={() => setSort('recent')} className="flex h-8 items-center gap-1 rounded-full border px-3 text-sm text-muted-foreground">
+              <button onClick={() => setSort('recent')} className="tap-44 flex h-8 items-center gap-1 rounded-full border px-3 text-sm text-muted-foreground">
                 {SORTS.find((s) => s.key === sort)!.label} <X className="size-4" />
               </button>
             )}
             {active.length > 0 && (
-              <button onClick={clearAll} className="h-8 px-2 text-sm text-muted-foreground">
+              <button onClick={clearAll} className="tap-44 h-8 px-2 text-sm text-muted-foreground">
                 모두 지우기
               </button>
             )}

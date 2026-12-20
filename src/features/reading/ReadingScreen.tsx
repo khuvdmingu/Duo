@@ -277,7 +277,7 @@ function Reader({ r, onBack, onQuiz }: { r: Reading; onBack: () => void; onQuiz:
                           <span>{s.tip}</span>
                         </p>
                       )}
-                      <button className="flex items-center gap-1 self-start text-meta font-semibold text-muted-foreground" onClick={() => { haltReadAll(); void speaker.speak(plainText(s.en), 0.85) }}>
+                      <button className="tap-44 flex items-center gap-1 self-start text-meta font-semibold text-muted-foreground" onClick={() => { haltReadAll(); void speaker.speak(plainText(s.en), 0.85) }}>
                         <Volume2 className="size-4" /> 이 문장 듣기
                       </button>
                     </div>

@@ -248,7 +248,7 @@ export function DecisionsScreen({ onExit, initial = 'known' }: { onExit: () => v
                       {c ? (
                         <div className="flex shrink-0 flex-col items-end gap-1">
                           <span className="text-xs font-semibold text-success">{c.to === 'learn' ? '외울게요로 바꿈' : '알아요로 바꿈'}</span>
-                          <Button variant="ghost" size="sm" className="h-8 px-2" onClick={() => revert(r.word.id)}>
+                          <Button variant="ghost" size="sm" className="tap-44 h-8 px-2" onClick={() => revert(r.word.id)}>
                             <Undo2 className="size-4" /> 되돌리기
                           </Button>
                         </div>

@@ -1232,7 +1232,7 @@ function BgmPicker({
     return (
       <div key={id} className={cn('flex items-center gap-3 rounded-md border px-3 py-2', !on && 'opacity-50')}>
         <button
-          className={cn('flex size-8 shrink-0 items-center justify-center rounded-full border text-cap active:bg-muted', cur === id && 'border-primary text-primary')}
+          className={cn('tap-44 flex size-8 shrink-0 items-center justify-center rounded-full border text-cap active:bg-muted', cur === id && 'border-primary text-primary')}
           aria-label={`${title} 미리 듣기`}
           onClick={() => bgmPlay(id)}
         >

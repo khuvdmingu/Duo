@@ -715,7 +715,7 @@ export function Study({ onExit, onDecisions, onMistakes, newCount, quick }: { on
             {/* 문제 모양 칩 (12/9): 누르면 자동 · 카드만 · 빈칸으로 */}
             <div className="relative">
               <button
-                className={cn('flex h-8 items-center gap-0.5 rounded-full border px-2.5 text-cap font-semibold', quiz !== 'auto' ? 'border-primary text-primary' : 'text-muted-foreground')}
+                className={cn('tap-44 flex h-8 items-center gap-0.5 rounded-full border px-2.5 text-cap font-semibold', quiz !== 'auto' ? 'border-primary text-primary' : 'text-muted-foreground')}
                 onClick={(e) => {
                   setQuizMenuTop(e.currentTarget.getBoundingClientRect().bottom + 8)
                   setQuizOpen((o) => !o)
@@ -1088,7 +1088,7 @@ function FeedbackView({ f, onNext, onSplit, showDiff = true }: { f: Feedback; on
           </p>
         )}
         {/* 왜 틀렸는지 그 자리에서: 이 단어·문장을 담은 질문을 Claude 로 (앱 안 AI·티켓 없음) */}
-        <button className="flex items-center gap-1.5 self-start text-meta font-semibold text-muted-foreground" onClick={() => void ask()}>
+        <button className="tap-44 flex items-center gap-1.5 self-start text-meta font-semibold text-muted-foreground" onClick={() => void ask()}>
           <MessageCircleQuestion className="size-4" /> Claude에게 묻기
         </button>
         {asked && <p className="-mt-3 text-meta text-success">{lines(asked)}</p>}

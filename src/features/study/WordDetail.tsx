@@ -162,7 +162,7 @@ export function Sentence({ example, lemma, small = false }: { example: Example; 
         <b className="text-primary">{t.target}</b>
         {t.after}
         <button
-          className="ml-1 inline-flex translate-y-0.5 text-muted-foreground hover:text-foreground"
+          className="tap-44 ml-1 inline-flex translate-y-0.5 text-muted-foreground hover:text-foreground"
           aria-label="예문 듣기"
           onClick={(e) => {
             e.stopPropagation()
@@ -370,7 +370,7 @@ export function DefinitionLine({ def }: { def: string }) {
       <span className="text-xs font-semibold text-muted-foreground">영어로 풀면</span>
       <p lang="en" className="font-word text-body leading-6 text-foreground/90">
         {def}
-        <button className="ml-1 inline-flex translate-y-0.5 text-muted-foreground hover:text-foreground" aria-label="풀이 듣기" onClick={() => void speaker.speak(def, 0.9)}>
+        <button className="tap-44 ml-1 inline-flex translate-y-0.5 text-muted-foreground hover:text-foreground" aria-label="풀이 듣기" onClick={() => void speaker.speak(def, 0.9)}>
           <Volume2 className="size-4" />
         </button>
       </p>

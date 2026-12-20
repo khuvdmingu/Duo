@@ -293,7 +293,7 @@ function Stamp({ show, className, children }: { show: number; className: string;
 
 function HintButton({ children, onClick }: { children: ReactNode; onClick: () => void }) {
   return (
-    <button className="rounded-md px-3 py-2 active:bg-muted" onClick={onClick}>
+    <button className="min-h-11 rounded-md px-3 py-2 active:bg-muted" onClick={onClick}>
       {children}
     </button>
   )
