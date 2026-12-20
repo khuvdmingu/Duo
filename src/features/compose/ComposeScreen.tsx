@@ -591,7 +591,9 @@ export function NextButtons({ graded, selfLabel, onNext, extra }: { graded: Grad
   )
 }
 
-const answerText = (item: RoundItem) => joinToks(item.ans, !item.colloc) + (item.colloc ? '' : endPunct(item.en))
+// 정답 문장 읽기: 원문 그대로 (Duet C3). 토큰을 다시 붙인 글은 쉼표가 빠지고 ’ 가 ' 로 바뀌어 미리 만든 음성 파일을 못 찾고
+// 폰 음성으로 읽었다 (DictPlay 의 play 와 같은 까닭). 연어(콜로케이션) 문항만 토큰으로
+const answerText = (item: RoundItem) => (item.colloc ? joinToks(item.ans, false) : item.en)
 
 /* ---------------- 끝 화면 ---------------- */
 
