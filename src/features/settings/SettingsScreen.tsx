@@ -42,6 +42,7 @@ import { PLANT_FLOWER_NAME, PLANT_POT_NAME, PLANT_SEASON_NAME, type PlantFlower,
 import { PLANT_DECO_NAME, PLANT_KIND_NAME, POT_GLAZE_NAME, POT_SHAPE_NAME, type PlantDeco, type PlantKind, type PotGlaze, type PotShape } from '@/components/plantMore'
 import { outfitWhy, refreshLooks, seasonOf } from '@/components/looks'
 import { LAB_ITEMS, setLab } from '@/fun/lab'
+import { forgetCoachCache } from '@/fun/Coach'
 import { LabSection } from '@/fun/LabSection'
 import { MEME_READY, setImageStyle } from '@/lib/imageStyle'
 import { QUIZ_MODES, quizModeOf } from '@/srs/quizMode'
@@ -64,8 +65,14 @@ const SECTIONS: { key: Sec; title: string; icon: LucideIcon; group: (typeof MENU
   { key: 'data', title: '기록, 정보', icon: ShieldCheck, group: '기록' },
 ]
 
-/** 바꾸면 바로 저장 (소리·알림도 바로 적용) */
-async function persist(next: Settings) {
+/**
+ * 바꾸면 바로 저장 (소리·알림도 바로 적용).
+ * 바뀐 칸(patch)만 지금 저장된 설정 위에 얹는다 (Duet X6: 화면을 연 뒤 위젯이 바꾼 배경음악, 음악 파일을 넣는 사이 바꾼 설정을
+ * 화면이 쥐고 있던 옛 설정 전체로 덮었다)
+ */
+async function persist(patch: Partial<Settings>): Promise<Settings> {
+  const prev = await getSettings()
+  const next = { ...prev, ...patch }
   await setKV('settings', next)
   setLab(next)
   applyTextScale(next.textScale)
@@ -74,10 +81,12 @@ async function persist(next: Settings) {
   // 라디오가 트는 중이면 배경음악은 계속 꺼 둔다 (12/14 R3: 설정을 저장하면 다시 켜져 겹쳤다)
   if (radioState().playing) bgmConfigure({ muted: true })
   void refreshLooks()
-  if (remindersSupported()) {
+  // 알림은 알림 설정을 바꿨을 때만 다시 잡는다 (Duet X2: 글자 크기 하나만 바꿔도 오늘 공부한 시간대 알림이 빈 문구로 다시 걸렸다. 진도를 넣어 잡는 건 홈)
+  if (remindersSupported() && (prev.reminderOn !== next.reminderOn || prev.reminderTime !== next.reminderTime)) {
     if (next.reminderOn) await scheduleSlotReminders({ weekendTime: next.reminderTime, due: 0, studiedSlots: new Set() }).catch(() => false)
-    else await cancelDailyReminder()
+    else await cancelDailyReminder().catch(() => {})
   }
+  return next
 }
 
 export function SettingsScreen({ onExit, onGuide, start }: { onExit: () => void; onGuide?: () => void; start?: 'lab' | 'data' }) {
@@ -85,7 +94,7 @@ export function SettingsScreen({ onExit, onGuide, start }: { onExit: () => void;
   // start: 홈 도파민 모드 안내에서 바로 들어올 때 (12/8)
   const [sec, setSec] = useState<Sec | null>(start ?? null)
   const saveT = useRef<number | undefined>(undefined)
-  const pending = useRef<Settings | null>(null)
+  const pending = useRef<Partial<Settings> | null>(null)
 
   useEffect(() => {
     void getSettings().then(setS)
@@ -106,20 +115,21 @@ export function SettingsScreen({ onExit, onGuide, start }: { onExit: () => void;
     )
 
   const update = (patch: Partial<Settings>) => {
-    const next = { ...s, ...patch }
-    setS(next)
-    pending.current = next
+    setS((cur) => (cur ? { ...cur, ...patch } : cur))
+    const all = { ...(pending.current ?? {}), ...patch }
+    pending.current = all
     window.clearTimeout(saveT.current)
     saveT.current = window.setTimeout(() => {
       pending.current = null
-      void persist(next)
+      void persist(all)
     }, 400)
   }
   const leave = () => {
     window.clearTimeout(saveT.current)
     const p = pending.current
     pending.current = null
-    if (p) void persist(p).then(onExit)
+    // 저장이 실패해도 「뒤로」가 먹히게 (Duet X10)
+    if (p) void persist(p).catch(() => {}).finally(onExit)
     else onExit()
   }
   const meta = SECTIONS.find((x) => x.key === sec)
@@ -286,7 +296,8 @@ export function SettingsScreen({ onExit, onGuide, start }: { onExit: () => void;
                 </button>
                 <label className="flex w-full items-center gap-2">
                   <span className="shrink-0 text-xs text-muted-foreground">주말</span>
-                  <Input type="time" value={s.reminderTime} disabled={!s.reminderOn} onChange={(e) => update({ reminderTime: e.target.value })} />
+                  {/* 비운 시각은 저장하지 않는다 (Duet X1: '' 이 저장되면 주말 알림 시각이 Invalid Date → 플러그인이 그 자리에서 한꺼번에 띄웠다) */}
+                  <Input type="time" value={s.reminderTime} disabled={!s.reminderOn} onChange={(e) => { if (/^\d{1,2}:\d{2}/.test(e.target.value)) update({ reminderTime: e.target.value }) }} />
                 </label>
               </div>
             </Field>
@@ -730,7 +741,20 @@ export function SettingsScreen({ onExit, onGuide, start }: { onExit: () => void;
         {sec === 'data' && (<>
         <Group title="기록">
           <Field icon={ShieldCheck} label="학습 기록 백업" hint="기록은 이 기기에만 남아요.">
-            <BackupPanel onRestored={() => void getSettings().then(setS)} />
+            {/* 되돌린 설정을 바로 적용한다 (Duet X7: 글자 크기·소리·알림이 앱을 다시 켤 때까지 옛 값이었다) */}
+            <BackupPanel
+              onRestored={() =>
+                void (async () => {
+                  forgetCoachCache()
+                  const r = await persist({})
+                  setS(r)
+                  if (remindersSupported()) {
+                    if (r.reminderOn) await scheduleSlotReminders({ weekendTime: r.reminderTime, due: 0, studiedSlots: new Set() }).catch(() => false)
+                    else await cancelDailyReminder().catch(() => {})
+                  }
+                })()
+              }
+            />
           </Field>
           <Field icon={RotateCcw} label="공부 기록 되돌리기" hint="고른 기간에 한 공부를 없던 일로 해요. 그때 처음 배운 단어는 다시 새 단어가 되고, 전부터 배우던 단어는 남은 기록으로 복습 날짜를 다시 계산해요.">
             <ResetPanel />

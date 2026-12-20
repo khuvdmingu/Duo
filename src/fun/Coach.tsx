@@ -37,6 +37,11 @@ export async function markCoach(id: string) {
   await setKV('coachSeen', m)
 }
 
+/** 백업을 되돌린 뒤: 되돌린 「본 코치」 목록을 다시 읽게 (Duet X7) */
+export function forgetCoachCache() {
+  seenCache = null
+}
+
 export async function resetCoach() {
   seenCache = {}
   await setKV('coachSeen', {})

@@ -1,3 +1,4 @@
+import { DEFAULT_SETTINGS } from '@/data/types'
 import { Capacitor } from '@capacitor/core'
 import { LocalNotifications } from '@capacitor/local-notifications'
 import { notifyCopy, type NotifyCtx } from './notifyCopy'
@@ -88,7 +89,7 @@ export async function scheduleSlotReminders(o: { weekendTime: string; due: numbe
     const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() + day)
     const times = isWeekday(d)
       ? STUDY_SLOTS.map((s) => ({ key: s.key, label: s.label, at: s.start }))
-      : [{ key: 'weekend', label: '주말', at: o.weekendTime }]
+      : [{ key: 'weekend', label: '주말', at: /^\d{1,2}:\d{2}$/.test(o.weekendTime) ? o.weekendTime : DEFAULT_SETTINGS.reminderTime }] // Duet X1: 빈 시각이면 Invalid Date
     times.forEach((t, k) => {
       const [h, m] = t.at.split(':').map(Number)
       const at = new Date(d.getFullYear(), d.getMonth(), d.getDate(), h, m)
