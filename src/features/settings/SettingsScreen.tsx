@@ -33,7 +33,7 @@ import { APP_ICONS, appIconSupported, patchWidget, setAppIcon } from '@/native/w
 import { PACK_KINDS, PACK_LABEL, downloadPacks, packManifest, packStatus, packSupported, removePacks, type PackKind, type PackManifest } from '@/native/audioPack'
 import { Progress } from '@/components/ui/progress'
 import { Capacitor } from '@capacitor/core'
-import { BUILD, checkForUpdate, type UpdateInfo } from '@/native/update'
+import { BUILD, checkForUpdate, lastCheckFailed, type UpdateInfo } from '@/native/update'
 import { CHANGELOG } from '@/data/changelog'
 import { KiwiStage } from '@/components/KiwiStage'
 import { CLAWD_OUTFIT_NAME, type ClawdOutfit } from '@/components/clawd'
@@ -1155,7 +1155,7 @@ function AudioPackField() {
 
 /** 버전 정보: 지금 버전·마지막 업데이트 소식, 「업데이트 확인」으로 새 버전이 있으면 받기 링크 (12/8) */
 function VersionField() {
-  const [chk, setChk] = useState<'idle' | 'busy' | 'latest' | UpdateInfo>('idle')
+  const [chk, setChk] = useState<'idle' | 'busy' | 'latest' | 'failed' | UpdateInfo>('idle')
   const latest = CHANGELOG[0]
   return (
     <div className="flex flex-col gap-2 text-meta">
@@ -1171,12 +1171,13 @@ function VersionField() {
             disabled={chk === 'busy'}
             onClick={() => {
               setChk('busy')
-              void checkForUpdate(true).then((u) => setChk(u ?? 'latest'))
+              void checkForUpdate(true).then((u) => setChk(u ?? (lastCheckFailed ? 'failed' : 'latest')))
             }}
           >
             {chk === 'busy' ? '확인하는 중…' : '업데이트 확인'}
           </Button>
           {chk === 'latest' && <span className="text-muted-foreground">최신 버전이에요</span>}
+          {chk === 'failed' && <span className="text-warning">확인하지 못했어요. 인터넷 연결을 보고 다시 눌러 주세요.</span>}
           {typeof chk === 'object' && (
             <a href={chk.url} target="_blank" rel="noopener" className="font-semibold text-primary underline">
               새 버전 {chk.tag} 받기
