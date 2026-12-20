@@ -431,6 +431,18 @@ export function Study({ onExit, onDecisions, onMistakes, newCount, quick }: { on
   const discarding = useRef(false)
   const exitRef = useRef<() => void>(() => {})
   useBackGuard(() => exitRef.current())
+  // 문제 모양 메뉴 (Duet U4): 열려 있으면 뒤로 키·Esc 는 메뉴만 닫고, 열 때 고른 항목으로 초점 (예전엔 뒤로 키가 메뉴를 둔 채 「나갈까요?」를 열었다)
+  useBackGuard(quizOpen ? () => setQuizOpen(false) : undefined)
+  useEffect(() => {
+    if (!quizOpen) return
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setQuizOpen(false)
+    window.addEventListener('keydown', onKey)
+    const f = requestAnimationFrame(() => document.querySelector<HTMLElement>('[role="menu"][aria-label="문제 모양"] [role="menuitemradio"][aria-checked="true"]')?.focus())
+    return () => {
+      window.removeEventListener('keydown', onKey)
+      cancelAnimationFrame(f)
+    }
+  }, [quizOpen])
   const touched = () => stats.current.cards + stats.current.intros > 0
   exitRef.current = () => (done || !touched() ? onExit() : setAskExit(true))
 
