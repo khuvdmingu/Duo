@@ -491,7 +491,8 @@ function WordSheet({ word, card, onClose }: { word: Word; card?: CardRow; onClos
     if (kind === 'known') {
       if (w.status === 'new') await introduceWord(w, { asKnown: true, checkInDays: 7, via: 'words' })
       else await db.words.update(w.id, { status: 'known', decision: { kind: 'known', at: Date.now(), via: 'words' } })
-      setMsg('아는 단어로 표시했어요. 7일 뒤 뜻 카드로 한 번 확인해요.')
+      // 배우던 단어는 확인 카드를 새로 만들지 않고 지금 카드 그대로 복습한다 → 「7일 뒤 확인」은 새 단어일 때만 (Duet T10)
+      setMsg(w.status === 'new' ? '아는 단어로 표시했어요. 7일 뒤 뜻 카드로 한 번 확인해요.' : '아는 단어로 표시했어요. 복습은 지금 일정대로 이어져요.')
     }
     if (kind === 'relearn') {
       if (!window.confirm(`「${w.lemma}」의 복습 기록을 지우고 처음부터 다시 배울까요?`)) return
