@@ -313,5 +313,10 @@ export function ensureOxford(): Promise<void> {
       await setKV('oxfordVersion', version)
     })
   })()
+  // 실패한 넣기를 쥐고 있지 않는다 (Duet B7): 다음에 부르면 다시 해 본다
+  const p = oxLoading
+  p.catch(() => {
+    if (oxLoading === p) oxLoading = null
+  })
   return oxLoading
 }
