@@ -158,7 +158,16 @@ final class WidgetData {
         String ch = d.optString("character", "clawd");
         if ("kiwi".equals(ch)) return false;
         if (!"both".equals(ch)) return true;
-        return (System.currentTimeMillis() / 86400000L) % 2 == 1;
+        return altDay();
+    }
+
+    /**
+     * 「둘 다」 번갈아 보이기: 오늘이 Clawd 날인가 (A12).
+     * 예전에는 UTC 날짜(System.currentTimeMillis() / 하루)라 한국 시각 오전 9시에 친구가 바뀌었다.
+     * 기기 시간대의 날짜로 센다 (minSdk 26 이라 java.time 을 쓸 수 있다)
+     */
+    static boolean altDay() {
+        return Math.floorMod(java.time.LocalDate.now().toEpochDay(), 2L) == 1L;
     }
 
     /** mood = 0 이면 기본 장면(w_clawd), 아니면 그 기분 장면 하나. bindCharacter 뒤 · hideCharacter 앞에 부른다 */
@@ -183,7 +192,7 @@ final class WidgetData {
         // 픽셀 친구(Clawd·버섯이)는 위젯에서 Clawd 로, 「다 같이」면 날마다 번갈아
         // 12/8: 소라게·책벌레·선인장·화분이도 위젯 장면이 생기기 전까지는 Clawd 장면으로
         boolean pixel = !"kiwi".equals(ch) && !"both".equals(ch);
-        boolean clawd = pixel || ("both".equals(ch) && (System.currentTimeMillis() / 86400000L) % 2 == 1);
+        boolean clawd = pixel || ("both".equals(ch) && altDay());
         v.setViewVisibility(R.id.w_kiwi, clawd ? android.view.View.GONE : android.view.View.VISIBLE);
         v.setViewVisibility(R.id.w_clawd, clawd ? android.view.View.VISIBLE : android.view.View.GONE);
     }
