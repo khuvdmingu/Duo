@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Sparkles } from 'lucide-react'
 import './fun.css'
 import tagDefs from '../../data/lexicon/tags.json'
@@ -159,17 +159,22 @@ export function PackLevelGuess({ word, index, count, onDone }: { word: Word; ind
   const [flipping, setFlipping] = useState(false)
   const actual = word.level
   const result = guess ? earnRarity(guess, actual) : null
+  // 자동 넘김과 「다음」이 겹쳐도 한 번만 (12/20 D20: 옛 렌더의 finish 가 flipping 을 false 로 봐 onDone 이 두 번 → 희귀 카드 주접이 두 번)
+  const doneRef = useRef(false)
+  const timers = useRef<ReturnType<typeof setTimeout>[]>([])
+  useEffect(() => () => timers.current.forEach(clearTimeout), [])
   const finish = (r: Rarity) => {
-    if (flipping) return
+    if (doneRef.current) return
+    doneRef.current = true
     setFlipping(true)
-    setTimeout(() => onDone(r), 260)
+    timers.current.push(setTimeout(() => onDone(r), 260))
   }
   const pick = (lv: Level) => {
     if (guess) return
     setGuess(lv)
     const r = earnRarity(lv, actual)
     sfx.flip(r !== 'plain')
-    setTimeout(() => finish(r), r === 'plain' ? 1100 : 1500)
+    timers.current.push(setTimeout(() => finish(r), r === 'plain' ? 1100 : 1500))
   }
   const gap = guess && actual ? Math.abs(LEVELS.indexOf(guess) - LEVELS.indexOf(actual)) : 0
   const R = result ? RARITY[result] : null

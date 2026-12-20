@@ -597,9 +597,9 @@ export function Home({ go, onStudy, startReq = 0, onStartHandled }: { go: (s: Sc
               goal={d.s.streakGoal ?? 30}
               hadStreak={d.best > 0}
               onChange={(g) => {
-                const s = { ...d.s, streakGoal: g }
-                setD({ ...d, s })
-                void setKV('settings', s)
+                setD((v) => (v ? { ...v, s: { ...v.s, streakGoal: g } } : v))
+                // 저장된 설정을 다시 읽어 이 칸만 바꾼다 (12/20 D22: 낡은 전체 설정을 덮어써 다른 화면에서 바꾼 값이 되돌아가던 것)
+                void getKV<Partial<Settings>>('settings', {}).then((cur) => setKV('settings', { ...cur, streakGoal: g }))
               }}
             />
             {d.sp && <StreakPlusPanel sp={d.sp} onChange={(sp) => setD({ ...d, sp })} />}
