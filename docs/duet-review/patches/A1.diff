@@ -1,0 +1,53 @@
+diff -ruN a/android/app/src/main/java/io/github/khuvdmingu/duo/WidgetData.java b/android/app/src/main/java/io/github/khuvdmingu/duo/WidgetData.java
+--- a/android/app/src/main/java/io/github/khuvdmingu/duo/WidgetData.java	2026-12-20 13:46:56.049932664 +0000
++++ b/android/app/src/main/java/io/github/khuvdmingu/duo/WidgetData.java	2026-12-20 13:47:25.329283454 +0000
+@@ -134,11 +134,24 @@
+         v.setInt(id, "setMaxLines", n);
+     }
+ 
++    /* A1: 장면(ViewFlipper)은 GONE 이어도 런처 창이 보이는 동안 계속 넘어간다 (AOSP ViewFlipper 는 창 보임만 본다).
++     * 숨긴 장면은 넘김 간격을 길게 늘려 거의 서게 하고, 보이는 장면은 layout 과 같은 110ms 로 되돌린다.
++     * 늘린 간격을 너무 길게 두면, 같은 위젯이 다시 그려져(reapply) 숨긴 장면이 보이게 될 때 이미 걸어 둔 다음 넘김까지 멈춰 보인다.
++     * 그래서 하루가 아니라 3초로 둔다 (그런 경우에도 3초 안에 다시 돈다). 대상 id 는 모두 widget_kiwi*·widget_clawd* 의 ViewFlipper 다 */
++    static final int FLIP_MS = 110;
++    static final int FLIP_PARKED_MS = 3000;
++
++    /** 장면 하나를 보이거나 숨기고, 넘김 간격도 같이 맞춘다. 레이아웃에 없는 id 는 RemoteViews 가 그냥 넘어간다 */
++    static void scene(RemoteViews v, int id, boolean on) {
++        show(v, id, on);
++        v.setInt(id, "setFlipInterval", on ? FLIP_MS : FLIP_PARKED_MS);
++    }
++
+     /** 좁을 때 캐릭터를 통째로 숨긴다 (bindCharacter 뒤에 부른다) */
+     static void hideCharacter(RemoteViews v) {
+-        show(v, R.id.w_kiwi, false);
+-        show(v, R.id.w_clawd, false);
+-        for (int id : MOODS) show(v, id, false);
++        scene(v, R.id.w_kiwi, false);
++        scene(v, R.id.w_clawd, false);
++        for (int id : MOODS) scene(v, id, false);
+     }
+ 
+     /** 캐릭터 상자 (키위·Clawd 두 장면 묶음 모두) */
+@@ -173,8 +186,8 @@
+     /** mood = 0 이면 기본 장면(w_clawd), 아니면 그 기분 장면 하나. bindCharacter 뒤 · hideCharacter 앞에 부른다 */
+     static void bindMood(RemoteViews v, JSONObject d, int mood) {
+         boolean cl = isClawd(d);
+-        for (int id : MOODS) show(v, id, cl && id == mood);
+-        if (cl) show(v, R.id.w_clawd, mood == 0);
++        for (int id : MOODS) scene(v, id, cl && id == mood);
++        if (cl) scene(v, R.id.w_clawd, mood == 0);
+     }
+ 
+     /** 오늘 위젯들의 기분: 오늘 몫을 채웠으면 만세, 밤 10시 넘도록 안 했으면 초조, 아니면 기본 */
+@@ -193,8 +206,8 @@
+         // 12/8: 소라게·책벌레·선인장·화분이도 위젯 장면이 생기기 전까지는 Clawd 장면으로
+         boolean pixel = !"kiwi".equals(ch) && !"both".equals(ch);
+         boolean clawd = pixel || ("both".equals(ch) && altDay());
+-        v.setViewVisibility(R.id.w_kiwi, clawd ? android.view.View.GONE : android.view.View.VISIBLE);
+-        v.setViewVisibility(R.id.w_clawd, clawd ? android.view.View.VISIBLE : android.view.View.GONE);
++        scene(v, R.id.w_kiwi, !clawd);
++        scene(v, R.id.w_clawd, clawd);
+     }
+ 
+     static JSONObject load(Context c) {
