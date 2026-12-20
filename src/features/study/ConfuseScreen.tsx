@@ -218,6 +218,12 @@ export function ConfuseScreen({ onExit, kind = 'spell' }: { onExit: () => void; 
           </span>
           {q.after}
         </p>
+        {picked && (
+          // 내 답이 맞았는지 글로도 (Duet U8: 빈칸 색으로만 보였다. 아래 ✓ 목록은 정답 표시라 내 답이 아니다)
+          <p className={cn('-mt-2 text-note font-semibold', q.options.find((o) => o.lemma === picked)?.ok ? 'text-success' : 'text-danger')}>
+            {q.options.find((o) => o.lemma === picked)?.ok ? '✓ 맞았어요' : <>✗ 고른 답: <span lang="en" className="font-word">{picked}</span></>}
+          </p>
+        )}
         {picked && q.ex.ko && <p className="-mt-2 text-note text-muted-foreground">{q.ex.ko}</p>}
         {picked && (
           // 짝 단어 뜻을 나란히: 어디가 다른지 보이게
