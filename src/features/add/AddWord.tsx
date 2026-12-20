@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { lines } from '@/components/Lines'
 import { Input, Textarea } from '@/components/ui/input'
@@ -35,25 +35,54 @@ export function AddWord({ onExit }: { onExit: () => void }) {
   const leave = () => (dirty ? setAsk(true) : onExit())
   useBackGuard(leave)
 
-  async function save() {
+  // 저장 중 다시 누르기 막기 (12/20 D21: 엔터를 빠르게 두 번 누르면 save 가 겹쳐 같은 id 로 add 가 실패하거나 예문이 두 번 붙던 것)
+  // 겹친 호출은 진행 중인 저장을 같이 기다린다 → 나가기 창의 「저장」도 첫 저장이 끝난 뒤에 나간다
+  // 저장에 실패하면 false (나가기 창에서는 나가지 않고 쓴 글을 남긴다)
+  const saving = useRef<Promise<boolean> | null>(null)
+  function save(): Promise<boolean> {
+    if (!saving.current) {
+      saving.current = saveNow()
+        .then(() => true)
+        .catch(() => {
+          setMsg('저장하지 못했어요. 다시 눌러 주세요.')
+          return false
+        })
+        .finally(() => {
+          saving.current = null
+        })
+    }
+    return saving.current
+  }
+
+  async function saveNow() {
     const l = lemma.trim().toLowerCase()
     if (!l) return
     const now = Date.now()
     const example = sentence.trim() ? [{ en: markTarget(sentence.trim(), l), user: true }] : []
     const senses = parseSenses(ko, pos)
     // 고른 품사 줄 먼저 (12/10 K2: 표제어만으로 찾아 account 를 동사로 넣어도 account#n 에 걸리던 것)
-    const existing = (await db.words.get(`${l}#${pos}`)) ?? (await db.words.where('lemma').equals(l).first())
+    const exact = await db.words.get(`${l}#${pos}`)
+    const found = exact ?? (await db.words.where('lemma').equals(l).first())
+    // 다른 품사 줄만 있는데 뜻을 적었으면 그 줄을 덮지 않고 새 줄로 넣는다 (12/20 D21: account 를 동사로 넣으면 account#n 대표 뜻이 바뀌던 것)
+    // 뜻 없이 넣으면 지금처럼 있는 줄을 맨 앞으로만 옮긴다
+    const existing = found && (found.pos === pos || !ko.trim()) ? found : undefined
     if (existing) {
       // 카드 없는 「아는 단어」(빠른 거르기로 뺀 것)는 배우는 중으로만 바꾸면 복습에도 새 단어에도 안 나온다 (12/14 A4) → 새 단어 맨 앞으로
-      const noCards = existing.status === 'known' && (await db.cards.where('wordId').equals(existing.id).count()) === 0
+      // 뺀 단어(suspended)도 같은 길로 살린다 (12/20 D21: 상태를 그대로 둬서 「맨 앞으로」 안내와 달리 학습에 안 나오던 것)
+      const revive = existing.status === 'known' || existing.status === 'suspended'
+      const noCards = revive && (await db.cards.where('wordId').equals(existing.id).count()) === 0
+      const typed = ko.trim() ? parseSenses(ko, existing.pos) : null
       await db.words.update(existing.id, {
         priority: -now,
         // 뜻을 적었으면 직접 고친 단어로 (12/10 K2: 다음 자료 갱신 때 앱 뜻으로 덮이던 것)
-        ...(ko.trim() ? { ...senses, userEdited: true } : {}),
+        ...(typed ? { ko: typed.ko, moreSenses: mergeSenses(existing, typed), userEdited: true } : {}),
         examples: [...example, ...existing.examples],
-        ...(noCards ? { status: 'new' as const, introducedAt: undefined, decision: undefined } : { status: existing.status === 'known' ? ('learning' as const) : existing.status }),
+        ...(noCards ? { status: 'new' as const, introducedAt: undefined, decision: undefined } : { status: revive ? ('learning' as const) : existing.status }),
+        // 당분간 안 보기도 풀어야 「맨 앞으로」가 맞다 (12/20 D21)
+        snoozeUntil: undefined,
       })
-      setMsg(`「${l}」 단어는 이미 있어요. 맨 앞으로 옮기고 문장을 더했어요.`)
+      const did = [existing.status === 'suspended' ? '다시 학습에 넣고 맨 앞으로 옮겼어요' : '맨 앞으로 옮겼어요', example.length ? '문장을 더했어요' : ''].filter(Boolean).join('. ')
+      setMsg(`「${l}」 단어는 이미 있어요. ${did}.`)
     } else {
       await db.words.add({
         id: `${l}#${pos}`,
@@ -67,7 +96,7 @@ export function AddWord({ onExit }: { onExit: () => void }) {
         priority: -now,
         addedAt: now,
       })
-      setMsg(`「${l}」 단어를 넣었어요. 다음 학습에서 먼저 나와요.`)
+      setMsg(found ? `「${l}」 단어를 ${POS_KO[pos] ?? pos} 뜻으로 따로 넣었어요. 다음 학습에서 먼저 나와요.` : `「${l}」 단어를 넣었어요. 다음 학습에서 먼저 나와요.`)
     }
     setLemma('')
     setKo('')
@@ -84,7 +113,7 @@ export function AddWord({ onExit }: { onExit: () => void }) {
           canSave={!!lemma.trim()}
           note={lemma.trim() ? '저장하면 다음 학습에서 먼저 나와요.' : '영어 단어를 써야 저장할 수 있어요.'}
           confirmNote="저장하지 않으면 쓴 글이 사라져요."
-          onSave={() => void save().then(onExit)}
+          onSave={() => void save().then((ok) => (ok ? onExit() : setAsk(false)))}
           onDiscard={onExit}
           onStay={() => setAsk(false)}
         />
@@ -128,4 +157,22 @@ export function AddWord({ onExit }: { onExit: () => void }) {
       </div>
     </div>
   )
+}
+
+/**
+ * 이미 있는 단어에 뜻을 적었을 때 뜻 목록 합치기 (12/20 D21: parseSenses 가 뜻 하나면 moreSenses 를 비워 다른 뜻이 다 지워지던 것)
+ * - 원래 moreSenses 는 순서 그대로 앞에 둔다: 「다른 뜻」 카드와 예문의 뜻 번호(sense·s)가 이 순서를 가리킨다
+ * - 원래 대표 뜻이 새 대표 뜻과 다르면 뒤에 남기고, 적은 나머지 뜻을 그 뒤에 붙인다
+ * - 붙이는 것만 ko 로 거른다 (이미 있는 뜻·새 대표 뜻과 같으면 넣지 않음)
+ */
+function mergeSenses(old: Word, typed: { ko: string; moreSenses?: Word['moreSenses'] }): Word['moreSenses'] {
+  const kept = old.moreSenses ?? []
+  const seen = new Set([typed.ko, ...kept.map((s) => s.ko)])
+  const add = [...(old.ko ? [{ ko: old.ko }] : []), ...(typed.moreSenses ?? [])].filter((s) => {
+    if (!s.ko || seen.has(s.ko)) return false
+    seen.add(s.ko)
+    return true
+  })
+  const merged = [...kept, ...add]
+  return merged.length ? merged : undefined
 }
