@@ -544,7 +544,7 @@ export function ResultPanel({ item, graded }: { item: RoundItem; graded: Graded 
       )}
       {colls.length > 0 && (
         <div className="flex flex-col gap-1 rounded-lg bg-muted/50 px-3 py-2.5">
-          <span className="text-cap text-muted-foreground">{word?.lemma}와 자주 붙는 말</span>
+          <span className="text-cap text-muted-foreground">자주 붙는 말: {word?.lemma}</span>
           {colls.map((c) => (
             <span key={c.en} className="text-body">
               <span lang="en" className="font-word">{c.en.replace(/[[\]]/g, '')}</span> <span className="text-muted-foreground">{c.ko}</span>

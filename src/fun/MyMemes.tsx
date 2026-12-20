@@ -96,7 +96,7 @@ export function MyMemes() {
               <button
                 aria-label={`${m.name} 지우기`}
                 className="flex size-7 shrink-0 items-center justify-center rounded-full text-muted-foreground active:bg-muted"
-                onClick={() => window.confirm(`「${m.name}」을 지울까요? 이 폰에서 지워져요.`) && void removeMyMeme(m.id)}
+                onClick={() => window.confirm(`「${m.name}」 짤을 지울까요? 이 폰에서 지워져요.`) && void removeMyMeme(m.id)}
               >
                 <Trash2 className="size-4" aria-hidden />
               </button>
