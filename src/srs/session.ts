@@ -2,7 +2,7 @@ import { nextPicPeek } from './picture'
 import { adaptOrder, learnerModel, type LearnerModel } from './model'
 import { allWords, db, getKV, setKV } from '@/db/db'
 import { CARD_KINDS, DEFAULT_SETTINGS, LEVELS, SKILLS, type CardRow, type Decision, type Level, type LogRow, type Settings, type Skill, type Word } from '@/data/types'
-import { startOfToday } from '@/lib/utils'
+import { startOfToday, startOfDayOffset } from '@/lib/utils'
 import { slotsLeftToday } from '@/lib/slots'
 import { Rating, recallAt, reviveCard, schedulerFor, schedulerPromise, type Grade, type Scheduler } from './scheduler'
 import { dailyNewTarget } from './progress'
@@ -237,7 +237,7 @@ export async function pickNewWords(n: number, difficulty: Settings['newDifficult
   if (model) rest = adaptOrder(model, rest)
   pool = [...mine, ...first, ...rest]
   // 오늘·어제 새로 배운 단어 (같은 표제어·가까운 단어를 떼어 놓으려고)
-  const recent = await db.words.where('introducedAt').aboveOrEqual(startOfToday() - 86_400_000).toArray()
+  const recent = await db.words.where('introducedAt').aboveOrEqual(startOfDayOffset(-1)).toArray()
   const today = startOfToday()
   return pickFrom(pool, n, {
     todayLex: new Set(recent.filter((w) => (w.introducedAt ?? 0) >= today).map((w) => w.lemma)),
@@ -616,7 +616,7 @@ export async function applyReview(
       if (ready.length) {
         // 잠금을 푼 카드는 내일부터 낸다 (오늘 뜻 카드를 봤으니 형제 카드는 미룸).
         // 복습한 적 있는 카드는 원래 복습일이 더 뒤면 그대로 (12/10 P5: 쉬게 하려던 카드가 오히려 내일로 당겨지던 것)
-        const tomorrow = startOfToday(now) + 86_400_000
+        const tomorrow = startOfDayOffset(1, now)
         await db.cards.bulkPut(
           ready.map(({ pausedAt: _p, ...c }) => ({ ...c, unlocked: 1 as const, due: c.fsrs.reps > 0 ? Math.max(tomorrow, reviveCard(c.fsrs).dueAt.getTime()) : tomorrow })),
         )
@@ -656,7 +656,7 @@ export async function missSpelling(wordId: string, typed?: string, now = new Dat
   const c = await db.cards.get(`${wordId}|spelling`)
   if (!c) return
   if (c.unlocked === 1) await applyReview({ ...c, fsrs: reviveCard(c.fsrs) }, Rating.Again, false, 0, now, undefined, undefined, typed, meta)
-  else await db.cards.put({ ...c, unlocked: 1, due: startOfToday(now) + 86_400_000, openedBy: 'miss', pausedAt: undefined })
+  else await db.cards.put({ ...c, unlocked: 1, due: startOfDayOffset(1, now), openedBy: 'miss', pausedAt: undefined })
 }
 
 /* ---------------- 되돌리기 (Anki 의 Undo) ---------------- */
