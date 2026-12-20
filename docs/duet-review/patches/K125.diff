@@ -1,7 +1,7 @@
 diff -ruN a/src/features/compose/grade.test.ts b/src/features/compose/grade.test.ts
---- a/src/features/compose/grade.test.ts	2026-12-20 13:17:31.859000237 +0000
-+++ b/src/features/compose/grade.test.ts	2026-12-20 13:22:08.042559208 +0000
-@@ -162,6 +162,19 @@
+--- a/src/features/compose/grade.test.ts	2026-12-20 13:32:26.000000000 +0000
++++ b/src/features/compose/grade.test.ts	2026-12-20 13:32:43.718949979 +0000
+@@ -170,6 +170,19 @@
      expect(gps(g).sort()).toEqual(['art.drop', 'prep.swap'])
    })
  
@@ -22,8 +22,8 @@ diff -ruN a/src/features/compose/grade.test.ts b/src/features/compose/grade.test
      const R = tokenize('I ate an apple', lex)
      const A = tokenize('I an apple ate', lex)
 diff -ruN a/src/features/compose/grade.ts b/src/features/compose/grade.ts
---- a/src/features/compose/grade.ts	2026-12-20 13:17:31.850092448 +0000
-+++ b/src/features/compose/grade.ts	2026-12-20 13:18:37.124941924 +0000
+--- a/src/features/compose/grade.ts	2026-12-20 13:32:26.000000000 +0000
++++ b/src/features/compose/grade.ts	2026-12-20 13:32:43.718974845 +0000
 @@ -1,5 +1,4 @@
  import { acceptTyped } from '@/srs/grading'
 -import { spellingVariants } from '@/srs/misspell'
@@ -112,7 +112,7 @@ diff -ruN a/src/features/compose/grade.ts b/src/features/compose/grade.ts
    const r = item.ans[s.at]
    const base = { ri: s.at, want, got: typed }
    if (!typed) return { id: s.id, ok: false, diff: { gp: 'word', sub: 'drop', hard: true, ...base } }
-@@ -381,10 +383,10 @@
+@@ -384,10 +386,10 @@
      for (const { R, alts } of answers) {
        const orders = [R, ...alts.map((ix) => ix.map((i) => R[i]))]
        for (const [oi, O] of orders.entries()) {
@@ -125,7 +125,7 @@ diff -ruN a/src/features/compose/grade.ts b/src/features/compose/grade.ts
        if (!best || cost < best.cost) {
          const diffs = diffsOf(R, A, ops, { lex, colloc: !!item.colloc })
          best = { g: { res: diffs.length ? resultOf(diffs, targetOkOf(R, diffs)) : 'ok', diffs }, cost }
-@@ -402,7 +404,7 @@
+@@ -405,7 +407,7 @@
   * - 못 짚었지만 고침 = near (못 알아본 것도 그 지점의 틀림으로 센다)
   * - 못 고침 = miss
   */
@@ -134,7 +134,7 @@ diff -ruN a/src/features/compose/grade.ts b/src/features/compose/grade.ts
    const f = item.fix!
    const missed: Diff = { gp: f.gp, sub: f.sub, hard: true, want: f.right, got: f.wrong }
    // 끼운 말(discuss about)은 정답 문장에 자리가 없어 색칠하지 않는다
-@@ -412,7 +414,7 @@
+@@ -415,7 +417,7 @@
    else {
      const typed = keyOf(answer.trim())
      const want = item.ans[f.at].k
@@ -144,8 +144,8 @@ diff -ruN a/src/features/compose/grade.ts b/src/features/compose/grade.ts
    if (!d) return located ? { res: 'ok', diffs: [] } : { res: 'near', diffs: [missed] }
    if (!d.hard) return located ? { res: 'soft', diffs: [d] } : { res: 'near', diffs: [missed] }
 diff -ruN a/src/features/compose/practice.ts b/src/features/compose/practice.ts
---- a/src/features/compose/practice.ts	2026-12-20 13:17:31.876941174 +0000
-+++ b/src/features/compose/practice.ts	2026-12-20 13:18:37.125544953 +0000
+--- a/src/features/compose/practice.ts	2026-12-20 13:32:26.000000000 +0000
++++ b/src/features/compose/practice.ts	2026-12-20 13:32:43.718988592 +0000
 @@ -247,7 +247,7 @@
    const cands: { e: FixErr; shown: Tok[]; d: Diff }[] = []
    for (const e of fixErrors(ans, lex)) {
@@ -156,8 +156,8 @@ diff -ruN a/src/features/compose/practice.ts b/src/features/compose/practice.ts
      cands.push({ e, shown, d: diffs[0] })
    }
 diff -ruN a/src/features/compose/tokens.ts b/src/features/compose/tokens.ts
---- a/src/features/compose/tokens.ts	2026-12-20 13:17:31.867310548 +0000
-+++ b/src/features/compose/tokens.ts	2026-12-20 13:18:10.622927557 +0000
+--- a/src/features/compose/tokens.ts	2026-12-20 13:32:26.000000000 +0000
++++ b/src/features/compose/tokens.ts	2026-12-20 13:32:43.719003087 +0000
 @@ -1,5 +1,5 @@
  import type { Word } from '@/data/types'
 -import { buildFormIndex, formKinds, type FormEntry, type FormKind } from '@/lib/wordForms'
@@ -187,8 +187,8 @@ diff -ruN a/src/features/compose/tokens.ts b/src/features/compose/tokens.ts
    let bare: Set<string> | null = null
    Object.defineProperty(lex, 'bare', { get: () => (bare ??= bareWords(words, forms)), enumerable: true })
 diff -ruN a/src/features/study/Cards.tsx b/src/features/study/Cards.tsx
---- a/src/features/study/Cards.tsx	2026-12-20 13:17:31.887665871 +0000
-+++ b/src/features/study/Cards.tsx	2026-12-20 13:18:01.030182349 +0000
+--- a/src/features/study/Cards.tsx	2026-12-20 13:32:26.000000000 +0000
++++ b/src/features/study/Cards.tsx	2026-12-20 13:32:43.719003087 +0000
 @@ -15,6 +15,7 @@
  import { Meaning, PosTag, Sentence, SpeakButton, WordDetail, exampleAt, quizExampleAt } from './WordDetail'
  import { MotionImage } from './MotionImage'
@@ -218,8 +218,8 @@ diff -ruN a/src/features/study/Cards.tsx b/src/features/study/Cards.tsx
    const [shown, setShown] = useState(0)
    useEffect(() => setShown(0), [word.id])
 diff -ruN a/src/lib/wordForms.test.ts b/src/lib/wordForms.test.ts
---- a/src/lib/wordForms.test.ts	2026-12-20 13:17:31.839744208 +0000
-+++ b/src/lib/wordForms.test.ts	2026-12-20 13:22:08.043425582 +0000
+--- a/src/lib/wordForms.test.ts	2026-12-20 13:32:26.000000000 +0000
++++ b/src/lib/wordForms.test.ts	2026-12-20 13:32:43.719003087 +0000
 @@ -1,7 +1,7 @@
  import { describe, expect, it } from 'vitest'
  import { word } from '@/srs/testkit'
@@ -266,8 +266,8 @@ diff -ruN a/src/lib/wordForms.test.ts b/src/lib/wordForms.test.ts
 +  })
 +})
 diff -ruN a/src/lib/wordForms.ts b/src/lib/wordForms.ts
---- a/src/lib/wordForms.ts	2026-12-20 13:17:31.830356559 +0000
-+++ b/src/lib/wordForms.ts	2026-12-20 13:23:57.310178832 +0000
+--- a/src/lib/wordForms.ts	2026-12-20 13:32:26.000000000 +0000
++++ b/src/lib/wordForms.ts	2026-12-20 13:32:43.719054850 +0000
 @@ -167,3 +167,56 @@
    for (const xs of map.values()) xs.sort((a, b) => (a.kind ? 1 : 0) - (b.kind ? 1 : 0))
    return map
@@ -326,8 +326,8 @@ diff -ruN a/src/lib/wordForms.ts b/src/lib/wordForms.ts
 +  return map
 +}
 diff -ruN a/src/srs/grading.test.ts b/src/srs/grading.test.ts
---- a/src/srs/grading.test.ts	2026-12-20 13:17:31.906988467 +0000
-+++ b/src/srs/grading.test.ts	2026-12-20 13:22:08.043912184 +0000
+--- a/src/srs/grading.test.ts	2026-12-20 13:32:26.000000000 +0000
++++ b/src/srs/grading.test.ts	2026-12-20 13:32:43.719054850 +0000
 @@ -1,6 +1,8 @@
  import { describe, expect, it } from 'vitest'
  import { acceptTyped, capFirstGrade, easyCheck, firstEasyStats, gradeSelf, gradeTyped, recallCalibration } from './grading'
@@ -365,8 +365,8 @@ diff -ruN a/src/srs/grading.test.ts b/src/srs/grading.test.ts
 +  })
 +})
 diff -ruN a/src/srs/grading.ts b/src/srs/grading.ts
---- a/src/srs/grading.ts	2026-12-20 13:17:31.897417359 +0000
-+++ b/src/srs/grading.ts	2026-12-20 13:18:01.030445076 +0000
+--- a/src/srs/grading.ts	2026-12-20 13:32:26.000000000 +0000
++++ b/src/srs/grading.ts	2026-12-20 13:32:43.735200357 +0000
 @@ -170,7 +170,8 @@
  
  /**
@@ -376,4 +376,4 @@ diff -ruN a/src/srs/grading.ts b/src/srs/grading.ts
 + * forms 는 부르는 쪽이 이 자리에서 받아 줄 것만 넘긴다 — wordForms.acceptAlts (12/20 K2: Word.forms 를 통째로 넘기면 다른 불규칙 꼴까지 맞음)
   */
  export function acceptTyped(typed: string, target: string, forms: string[] = [], prefix = ''): boolean {
-   const n = compact(typed)
+   // 빈 답만 막는다. 끝이 문장부호인 표제어(etc.)에서 힌트를 끝까지 열고 「.」만 쳐도 맞게 (12/20 K3 뒤: compact('.') 가 '' 라 틀리던 것)
