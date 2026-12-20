@@ -157,7 +157,7 @@ function Hub({
         </div>
 
         <section className="flex flex-col gap-1">
-          <h2 className="px-1 text-meta font-semibold text-muted-foreground">소리 짝 {diag && ', 약한 순'}</h2>
+          <h2 className="px-1 text-meta font-semibold text-muted-foreground">소리 짝{diag ? ' (약한 순)' : ''}</h2>
           <ul className="flex flex-col">
             {order.map((c) => {
               const st = cstate(s, c.key)

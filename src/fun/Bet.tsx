@@ -55,7 +55,7 @@ export function BetChip({ on, locked, onToggle }: { on: boolean; locked: boolean
       )}
     >
       <Target className="size-3.5" aria-hidden />
-      {on ? '확신 ×2 걸었어요' : locked ? '확신 걸기 (답 보기 전만)' : '확신 걸기'}
+      {on ? '확신 ×2 걸었어요' : locked ? '확신 걸기 (뜻 보기 전에만)' : '확신 걸기'}
     </button>
   )
 }

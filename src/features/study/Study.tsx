@@ -173,7 +173,7 @@ export function Study({ onExit, onDecisions, onMistakes, newCount, quick }: { on
       setCurrent(null)
     }
     const n = (queue ?? []).filter((q) => q.kind === 'review' && q.card.skill === 'listening').length + (back ? 1 : 0)
-    if (n) cheer(`${why}, 듣기 ${n}장은 다음에`)
+    if (n) cheer(`${why}. 듣기 ${n}장은 다음으로 미뤄요`)
     else if (always) cheer(why)
   }
   const toggleSound = async () => {

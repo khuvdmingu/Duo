@@ -634,7 +634,7 @@ function EndView({ done, startLv, mode, startBand, end, onAgain, onExit, onFocus
           </p>
         </div>
         {up && <SceneArt name="levelup" className="self-center" />}
-        {up && <p className="rounded-lg bg-success-soft px-4 py-3 text-body">한 단 올랐어요. 다음 판은 L{end.lv} {LV_NAME[end.lv as Lv]}예요.</p>}
+        {up && <p className="rounded-lg bg-success-soft px-4 py-3 text-body">한 단 올랐어요. 다음 판은 L{end.lv} 「{LV_NAME[end.lv as Lv]}」 단계예요.</p>}
         {down && <p className="rounded-lg bg-muted px-4 py-3 text-body">다음 판은 한 단 쉽게 가요. 익숙해지면 다시 올라가요.</p>}
         {longer && <p className="rounded-lg bg-success-soft px-4 py-3 text-body">잘 들었어요. 다음 판은 조금 더 긴 문장이 나와요.</p>}
         {shorter && <p className="rounded-lg bg-muted px-4 py-3 text-body">다음 판은 조금 짧은 문장으로 가요. 익숙해지면 다시 길어져요.</p>}

@@ -160,7 +160,7 @@ export function PairDrill({
             <p className={cn('text-lead leading-7 font-semibold', ok ? 'text-success' : 'text-danger')}>
               {ok ? '맞았어요' : (
                 <>
-                  들린 건 <span lang="en" className="font-word">{t.pair[t.target]}</span> 예요
+                  들린 단어: <span lang="en" className="font-word">{t.pair[t.target]}</span>
                 </>
               )}
             </p>

@@ -32,7 +32,7 @@ export function ResetPanel() {
       setMsg('되돌렸어요. 화면을 새로 불러올게요.')
       setTimeout(() => window.location.reload(), 900)
     } catch (e) {
-      setMsg(`되돌리지 못했어요: ${String(e)}`)
+      setMsg(`되돌리지 못했어요. 기록은 그대로예요. (${e instanceof Error ? e.message : String(e)})`)
       setBusy(false)
     }
   }

@@ -506,7 +506,7 @@ function Quiz({ r, onBack, onFinish, onList }: { r: Reading; onBack: () => void;
                       autoCorrect="off"
                       autoComplete="off"
                       spellCheck={false}
-                      aria-label={`${p.keep}로 시작하는 단어의 나머지 ${p.miss.length}글자`}
+                      aria-label={`앞 글자 ${p.keep}, 나머지 ${p.miss.length}글자`}
                       onFocus={() => setFocused(bi)}
                       onChange={(e) => {
                         const v = e.target.value.replace(/[^A-Za-z]/g, '')
