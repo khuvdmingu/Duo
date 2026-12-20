@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { NavBar, type Tab } from '@/components/NavBar'
 import { HearHub, PracticeHub, RecordsHub } from '@/features/hub/Tabs'
 import { scrollTop } from '@/lib/scrollMemory'
@@ -41,9 +41,14 @@ void loadMyMusic()
 setBgmResumeGate(syncFromWidget)
 import { takeWidgetScreen } from '@/native/widget'
 
+/** 답을 화면에만 들고 있어 나가면 사라지는 화면 (Duet X3) */
+const UNSAVED_SCREENS = new Set<Screen>(['placement', 'screening', 'compose', 'translate', 'add', 'confuse', 'confuse-meaning', 'sound'])
+
 export default function App() {
   const [ready, setReady] = useState(false)
   const [screen, setScreen] = useState<Screen>('home')
+  const screenRef = useRef(screen)
+  screenRef.current = screen
   // 떠 있는 아래 메뉴 (12/19): 지금 탭. 다른 화면에서 「뒤로」 하면 이 탭 첫 화면으로 돌아온다
   const [tab, setTab] = useState<Tab>('home')
   // 가운데 「학습」 단추: 오늘 탭의 시작 창을 연다 (다른 탭에서 눌러도)
@@ -69,11 +74,22 @@ export default function App() {
     if (!ready) return
     const go = () =>
       void takeWidgetScreen().then((s) => {
+        if (!s) return
+        const target = s.startsWith('radio') ? 'radio' : s === 'quick' ? 'study' : s === 'listen-auto' ? 'listen' : s
+        // 답을 화면에만 들고 있는 판(어휘량 재기·거르기·작문·해석·단어 넣기·헷갈리는 단어·소리 연습) 중이면 묻고 간다 (Duet X3: 위젯으로 들어오면 묻지 않고 바꿔 답이 사라졌다)
+        const cur = screenRef.current
+        if (cur !== target && UNSAVED_SCREENS.has(cur) && !window.confirm('지금 하던 것은 저장되지 않아요. 위젯에서 고른 화면으로 갈까요?')) return
+        if (cur === 'study' && target === 'study') return // 이미 학습 중이면 줄을 그대로 (끝 화면 문구가 1분 퀴즈로 바뀌던 것)
+        // 앞에서 위젯으로 연 듣기·소리 연습 표시가 남아 나중에 저절로 틀지 않게 (Duet X4)
+        setListenAuto(false)
+        setSoundStart(undefined)
         if (s === 'study') {
+          setTab('home') // Duet X8: 끝나면 「오늘」로
           setNewCount(undefined)
           setQuick(undefined)
           setScreen('study')
         } else if (s === 'quick') {
+          setTab('home') // Duet X8
           setQuick(10)
           setScreen('study')
         } else if (s === 'listen-auto') {
@@ -90,6 +106,7 @@ export default function App() {
         else if (s.startsWith('radio:') || s.startsWith('radio-open:')) {
           // 라디오 위젯·알림: 그 회차 플레이어로 (radio: 는 바로 틀기, radio-open: 은 그 자리만 보여 주기)
           const open = s.startsWith('radio-open:')
+          setTab('hear') // Duet X8: 뒤로 가면 듣기 탭
           setRadioStart(s.slice(open ? 11 : 6), !open)
           setRadioKey((k) => k + 1)
           setScreen('radio')
