@@ -74,11 +74,28 @@ export function plainExample(example: string): string {
   return example.replace(/\[(.+?)\]/g, '$1')
 }
 
-/** 직접 넣은 문장에서 단어를 찾아 [대괄호]로 표시한다 (활용형도: abandon → abandoned) */
+/**
+ * 직접 넣은 문장에서 단어를 찾아 [대괄호]로 표시한다 (활용형도: abandon → abandoned, study → studied, stop → stopping)
+ * 12/20 Q1: 예전엔 어간으로 시작하는 첫 낱말을 잡아 be → [But], die → [did], age → [again] 이 됐다.
+ * 규칙 활용형을 긴 것부터 정확히 맞추고, 못 찾을 때만 느슨하게(어간 4글자 이상일 때만) 찾는다
+ */
 export function markTarget(sentence: string, lemma: string): string {
-  const stem = lemma.toLowerCase().replace(/e$/, '')
-  const re = new RegExp(`\\b(${stem.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}[a-z]*)\\b`, 'i')
-  return re.test(sentence) ? sentence.replace(re, '[$1]') : sentence
+  const esc = (x: string) => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+  const l = lemma.toLowerCase()
+  const last = l.at(-1) ?? ''
+  const forms = new Set([l, `${l}s`, `${l}es`, `${l}ed`, `${l}ing`, `${l}er`, `${l}est`])
+  if (l.endsWith('e')) for (const x of ['d', 's', 'r', 'st']) forms.add(l + x)
+  if (l.endsWith('e') && !l.endsWith('ee')) forms.add(`${l.slice(0, -1)}ing`)
+  if (l.endsWith('ie')) forms.add(`${l.slice(0, -2)}ying`)
+  if (/[^aeiou]y$/.test(l)) for (const x of ['ies', 'ied', 'ier', 'iest']) forms.add(l.slice(0, -1) + x)
+  if (/[^aeiou][aeiou][bdgklmnprt]$/.test(l)) for (const x of ['ed', 'ing', 'er', 'est']) forms.add(l + last + x)
+  const exact = new RegExp(`\\b(${[...forms].sort((a, b) => b.length - a.length).map(esc).join('|')})\\b`, 'i')
+  if (exact.test(sentence)) return sentence.replace(exact, '[$1]')
+  // 불규칙형(began, went …)은 예전처럼 느슨하게. 어간이 짧으면 다른 낱말을 잡으니 하지 않는다
+  const stem = l.replace(/e$/, '')
+  if (stem.length < 4) return sentence
+  const loose = new RegExp(`\\b(${esc(stem)}[a-z]*)\\b`, 'i')
+  return loose.test(sentence) ? sentence.replace(loose, '[$1]') : sentence
 }
 
 /* ---------------- Oxford 5000 ---------------- */
