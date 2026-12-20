@@ -411,7 +411,7 @@ export function WordsScreen({ onExit }: { onExit: () => void }) {
               {STATE_FILTERS.map((f) => (
                 <Chip key={f.key} on={filter === f.key} onClick={() => { setFilter(f.key); setLimit(PAGE) }}>
                   {f.label}
-                  {f.key !== 'all' && <span className="ml-1 tabular-nums opacity-70">{counts[f.key] ?? 0}</span>}
+                  {f.key !== 'all' && <span className="ml-1 font-normal tabular-nums">{counts[f.key] ?? 0}</span>}
                 </Chip>
               ))}
             </FilterGroup>

@@ -95,7 +95,7 @@ export function ReadingScreen({ onExit, startId }: { onExit: () => void; startId
                 onClick={() => setLvSel(toggleIn(lvSel, lv))}
                 className={cn('h-9 rounded-full border px-4 text-sm', lvSel.has(lv) ? 'border-primary bg-secondary font-semibold text-secondary-foreground' : 'text-muted-foreground')}
               >
-                {lv} <span className="tabular-nums opacity-70">{READINGS.filter((x) => x.level === lv).length}</span>
+                {lv} <span className="font-normal tabular-nums">{READINGS.filter((x) => x.level === lv).length}</span>
               </button>
             ))}
             <button

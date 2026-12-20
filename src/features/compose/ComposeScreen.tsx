@@ -9,6 +9,7 @@ import { lines } from '@/components/Lines'
 import { db } from '@/db/db'
 import type { Word } from '@/data/types'
 import { cn } from '@/lib/utils'
+import { SwitchMark } from '@/components/ui/switch'
 import { buzz } from '@/lib/sfx'
 import { speaker } from '@/speech/tts'
 import { dayKey } from '@/srs/streak'
@@ -346,9 +347,7 @@ function StartView({
                   <span className="text-body font-semibold">직접 쓰기</span>
                   <span className="text-meta text-muted-foreground">한글 뜻만 보고 문장 전체를 써요. 켜 두면 판마다 직접 쓰기 문제가 나와요.</span>
                 </span>
-                <span className={cn('relative inline-block h-6 w-10 shrink-0 rounded-full transition-colors', st!.l5 ? 'bg-primary' : 'bg-muted')}>
-                  <span className={cn('absolute top-0.5 size-5 rounded-full bg-background transition-all', st!.l5 ? 'left-[18px]' : 'left-0.5')} />
-                </span>
+                <SwitchMark on={!!st!.l5} />
               </button>
             )}
             <div className="grid grid-cols-3 gap-2" role="radiogroup" aria-label="이번 판 어렵기">

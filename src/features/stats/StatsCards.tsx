@@ -197,14 +197,14 @@ export function PeriodCard({ ins }: { ins: Insights }) {
 
 function Segmented<T extends string>({ value, onChange, options, small }: { value: T; onChange: (v: T) => void; options: [T, string][]; small?: boolean }) {
   return (
-    <div role="tablist" className={cn('grid rounded-xl bg-muted p-1', small ? 'gap-0.5' : 'gap-1')} style={{ gridTemplateColumns: `repeat(${options.length}, minmax(0, 1fr))` }}>
+    <div role="tablist" className={cn('grid rounded-lg bg-muted p-1', small ? 'gap-0.5' : 'gap-1')} style={{ gridTemplateColumns: `repeat(${options.length}, minmax(0, 1fr))` }}>
       {options.map(([v, label]) => (
         <button
           key={v}
           role="tab"
           aria-selected={value === v}
           onClick={() => onChange(v)}
-          className={cn('rounded-lg font-semibold transition-colors', small ? 'px-3 py-1 text-cap' : 'py-1.5 text-meta', value === v ? 'bg-card text-foreground shadow-sm' : 'text-muted-foreground')}
+          className={cn('rounded-md font-semibold transition-colors', small ? 'px-3 py-1 text-cap' : 'py-1.5 text-meta', value === v ? 'bg-card text-foreground shadow-sm' : 'text-muted-foreground')}
         >
           {label}
         </button>

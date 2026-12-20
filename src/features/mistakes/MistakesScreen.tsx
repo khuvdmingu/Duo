@@ -159,11 +159,11 @@ export function MistakesScreen({ onExit, days: fixedDays }: { onExit: () => void
             <div className="-mx-4 flex gap-2 overflow-x-auto px-4" style={{ scrollbarWidth: 'none' }}>
               {MINS.map((m) => (
                 <Chip key={m.min} on={view.min === m.min} onClick={() => change({ min: m.min })}>
-                  {m.label} <span className="tabular-nums opacity-70">{countMin(m.min)}</span>
+                  {m.label} <span className="font-normal tabular-nums">{countMin(m.min)}</span>
                 </Chip>
               ))}
               <Chip on={view.hideFixed} onClick={() => change({ hideFixed: !view.hideFixed })}>
-                {view.hideFixed ? '✓ ' : ''}고친 단어 빼기{fixedHere > 0 && <span className="tabular-nums opacity-70"> {fixedHere}</span>}
+                {view.hideFixed ? '✓ ' : ''}고친 단어 빼기{fixedHere > 0 && <span className="font-normal tabular-nums"> {fixedHere}</span>}
               </Chip>
             </div>
 
