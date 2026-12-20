@@ -289,7 +289,7 @@ function PairsDone({ trials, answers, changes, s, onAgain, onHub }: { trials: Tr
         <div className="flex flex-col items-center gap-3 text-center">
           <SceneArt name={ok >= answers.length * 0.85 ? 'earresult' : 'ear'} className="max-w-48" />
           <p className="text-2xl font-bold">
-            {answers.length}문제 중 {ok}개 맞았어요
+            {answers.length}문제 중 {ok}개 맞혔어요
           </p>
         </div>
         <ul className="flex flex-col gap-3">

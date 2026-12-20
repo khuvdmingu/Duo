@@ -10,7 +10,7 @@ export const GP_NAME: Record<GP, string> = {
   art: '관사',
   num: '복수',
   prep: '전치사',
-  tense: '시제, 동사 꼴',
+  tense: '시제와 동사 꼴',
   agr: '수 일치',
   order: '어순',
   subj: '주어',

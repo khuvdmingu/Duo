@@ -93,7 +93,7 @@ export function DexScreen({ onExit, onPolish }: { onExit: () => void; onPolish: 
               <div className="flex flex-col gap-3">
                 <div className="flex items-center justify-between text-meta">
                   <span className="text-muted-foreground">
-                    {t.topic} 목표 단어 {t.goalTotal}개 중 {t.cards.length}장
+                    {t.topic} 목표 단어 {t.goalTotal}개 중 {t.cards.length}개 모음
                   </span>
                   <button className={cn('rounded-full border px-2.5 py-0.5 text-cap font-semibold', onlyFaded && 'border-warning text-warning')} onClick={() => setOnlyFaded((v) => !v)} aria-pressed={onlyFaded}>
                     바랜 카드만

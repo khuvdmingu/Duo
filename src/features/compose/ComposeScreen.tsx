@@ -451,7 +451,7 @@ function ChipPlay({ item, lex, onDone }: { item: RoundItem; lex: Lexicon; onDone
               {byId.get(id)!.tok.t}
             </button>
           ))}
-          {!placed.length && !item.given && <span className="px-1.5 py-1.5 text-note text-muted-foreground">아래 조각을 순서대로 눌러요</span>}
+          {!placed.length && !item.given && <span className="px-1.5 py-1.5 text-note text-muted-foreground">아래 조각을 순서대로 누르세요</span>}
         </div>
         {graded && limit && (
           <p className="text-note text-muted-foreground tabular-nums">

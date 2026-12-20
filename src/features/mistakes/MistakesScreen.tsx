@@ -546,7 +546,7 @@ function Practice({ rows, onExit, tipsOf }: { rows: MistakeRow[]; onExit: () => 
               autoCapitalize="off"
               autoCorrect="off"
               spellCheck={false}
-              placeholder={r.skill === 'listening' ? '들은 단어를 써요' : '빈칸에 들어갈 단어'}
+              placeholder={r.skill === 'listening' ? '들은 단어를 쓰세요' : '빈칸에 들어갈 단어'}
               className="h-12 font-word text-lg"
             />
             {shown && (
