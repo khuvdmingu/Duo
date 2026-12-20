@@ -485,6 +485,10 @@ export function Study({ onExit, onDecisions, onMistakes, newCount, quick }: { on
     }
     setUndo({ snap, item: { kind: 'intro', word }, newWord: !known, combo: prevCombo })
     setCurrent(null)
+    } catch (e) {
+      // Z1: 저장 공간 부족 · DB 닫힘 등으로 쓰기가 실패하면 화면에 알린다 (카드는 그대로 남는다)
+      console.warn('새 단어 저장 실패', e)
+      cheer('답을 저장하지 못했어요. 저장 공간을 확인해 주세요.')
     } finally {
       busy.current = false
     }
@@ -555,6 +559,10 @@ export function Study({ onExit, onDecisions, onMistakes, newCount, quick }: { on
     }
     setUndo({ snap, item, correct: r.correct, requeuedCardId: out.againAt ? item.card.id : undefined, combo: prevCombo, bet })
     setCurrent(null)
+    } catch (e) {
+      // Z1: 저장 공간 부족 · DB 닫힘 등으로 쓰기가 실패하면 화면에 알린다 (카드는 그대로 남는다)
+      console.warn('답 저장 실패', e)
+      cheer('답을 저장하지 못했어요. 저장 공간을 확인해 주세요.')
     } finally {
       busy.current = false
     }
