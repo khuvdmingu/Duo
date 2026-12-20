@@ -1,6 +1,6 @@
 import { bgmConfigure } from '@/lib/bgm'
 import { Sheet } from '@/components/ui/sheet'
-import { learnerModel } from '@/srs/model'
+import { invalidateModel, learnerModel } from '@/srs/model'
 import { palText } from '@/components/clawd'
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
@@ -469,6 +469,7 @@ export function Study({ onExit, onDecisions, onMistakes, newCount, quick }: { on
     setUndo(null)
     const s = await markTodayDone()
     void autoBackup('session')
+    invalidateModel() // Duet T1
     const after = await computeRank()
     // 승급 소리는 끝 화면 점수 연출(ScoreReveal)이 점수를 다 센 뒤에 낸다 (12/9). 여기선 한 판 끝 팡파르만
     sfx.done()

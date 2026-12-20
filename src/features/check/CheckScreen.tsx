@@ -13,6 +13,7 @@ import { StudyBuddy, type BuddyPos, type BuddyReact, type BuddyShow } from '@/co
 import { MeaningCheck, type MeaningCheckResult } from './MeaningCheck'
 import type { FilterBatch, Word } from '@/data/types'
 import { computeRank, type Rank } from '@/srs/rank'
+import { invalidateModel } from '@/srs/model'
 import { RankDelta } from '@/features/rank/RankScreen'
 import { ScoreReveal, ScoreStats } from './ScoreReveal'
 import { sessionOf } from './scoreFx'
@@ -239,6 +240,7 @@ export function CheckScreen({ mode, onExit, onDecisions, onScreening, onPlacemen
           : // 이미 하나씩 저장했으니 개수만 센다
             { known: all.filter((a) => a.yes).length, unknown: all.filter((a) => !a.yes).length, falseAlarm: 0, checkInDays: SCREEN_CHECK_DAYS, ...(fast ? { fast: await applyFastBulk(all, fast, fastSrc.current) } : {}), progress: await screeningProgress(), session: sessionOf(all) }
       if (mode === 'screening') await recordScreenPace(all.map((a) => a.ms))
+      invalidateModel() // Duet T1: 방금 결과로 다시 셈
       setRank({ before: rankBefore.current, after: await computeRank() })
       if (mode === 'placement') setPlacement(result as PlacementResult)
       else setScreening(result as ScreeningResult)
