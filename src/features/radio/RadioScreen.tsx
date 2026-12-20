@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Sheet } from '@/components/ui/sheet'
 import { Check, Download, Ear, Gauge, LoaderCircle, Pause, Play, RotateCcw, RotateCw } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -398,7 +398,8 @@ function PlayerView({
 
   const segs = doc === undefined ? undefined : doc && doc.segments.length ? doc.segments : null
   const chapters = doc?.chapters ?? []
-  const index = doc?.index ?? []
+  // 자료에 단어가 없을 때도 같은 빈 배열 (12/20 D5: 매번 새 [] 라 아래 pat 이 렌더마다 정규식을 새로 만들던 것)
+  const index = doc?.index ?? EMPTY_INDEX
   const keyPoints = doc?.keyPoints ?? []
   const pat = useMemo(() => wordPattern([...new Set([...ep.words, ...(ep.plannedWords ?? []), ...index.map((x) => x.term)])]), [ep, index])
   // 탭은 자료가 있는 것만 (회차 노트가 아직 없으면 표지만)
@@ -418,13 +419,17 @@ function PlayerView({
   }, [view])
 
   /** 그 시각으로 옮기고 튼다 (트는 중이어도 바로 — 스크립트 줄 · 목차 · 단어 시각) */
-  function jump(t: number) {
-    setFollow(true)
-    if (here && !rs.error) {
-      radioSeek(t)
-      radioPlay()
-    } else void openEpisode(ep, { at: t, autoplay: true })
-  }
+  // 재생 중 pos 가 바뀌어도 같은 함수 (12/20 D5: 줄마다 onJump 가 바뀌어 스크립트 줄을 모두 다시 그리던 것)
+  const jump = useCallback(
+    (t: number) => {
+      setFollow(true)
+      if (here && !rs.error) {
+        radioSeek(t)
+        radioPlay()
+      } else void openEpisode(ep, { at: t, autoplay: true })
+    },
+    [here, rs.error, ep],
+  )
 
   // 시크바에 장 구분 금 (트랙 배경 위에 배경색 틈)
   const ticks = dur
@@ -812,6 +817,8 @@ function IndexView({ ep, cat, index, t, onJump }: { ep: Episode; cat: Category; 
 
 /* ---------------- 스크립트 ---------------- */
 
+const EMPTY_INDEX: IndexEntry[] = []
+
 function ScriptView({
   ep,
   cat,
@@ -833,6 +840,9 @@ function ScriptView({
 }) {
   const idx = segs ? segmentAt(segs, t) : -1
   const refs = useRef<(HTMLLIElement | null)[]>([])
+  const setRef = useCallback((i: number, el: HTMLLIElement | null) => {
+    refs.current[i] = el
+  }, [])
   const words = shownWords(ep)
 
   // 손가락으로 굴리면 따라가기를 멈춘다 (「지금 읽는 줄로」로 다시)
@@ -876,30 +886,54 @@ function ScriptView({
       ) : (
         <ol className="flex flex-col gap-1 pb-8">
           {segs.map((s, i) => (
-            <li key={i} ref={(el) => void (refs.current[i] = el)}>
-              {/* 누를 수 있다는 표시 (12/13 사용자): 줄마다 왼쪽에 시작 시각, 누르는 동안 주색 바탕 */}
-              <button
-                onClick={() => onJump(s.start)}
-                aria-label={`${fmtClock(s.start)}부터 듣기: ${s.text}`}
-                className={cn(
-                  'flex w-full gap-2 rounded-[16px] py-2 pr-3 pl-2 text-left break-keep transition-colors duration-300 active:bg-primary/20',
-                  i === idx ? 'bg-primary/10 text-lead leading-7 font-semibold text-foreground' : 'text-body leading-6 text-muted-foreground',
-                )}
-              >
-                <span aria-hidden className={cn('w-9 shrink-0 pt-px text-right font-sans text-cap font-semibold tabular-nums', i === idx ? 'leading-7 text-primary' : 'leading-6 text-muted-foreground')}>
-                  {fmtClock(s.start)}
-                </span>
-                <span lang="en" className={cn('min-w-0 flex-1', s.lang === 'en' && 'font-word')}>
-                  <Highlight text={s.text} pat={pat} />
-                </span>
-              </button>
-            </li>
+            <ScriptLine key={i} s={s} i={i} active={i === idx} pat={pat} onJump={onJump} setRef={setRef} />
           ))}
         </ol>
       )}
     </>
   )
 }
+
+/**
+ * 스크립트 한 줄 (12/20 D5): 재생 중 1초에 몇 번씩 ScriptView 가 다시 그려져도, 지금 줄이 바뀐 두 줄만 다시 그린다
+ * (예전엔 200~460줄이 모두, 줄마다 Highlight 정규식까지 다시 돌았다). props 는 모두 값이거나 고정 함수여야 memo 가 듣는다
+ */
+const ScriptLine = memo(function ScriptLine({
+  s,
+  i,
+  active,
+  pat,
+  onJump,
+  setRef,
+}: {
+  s: Segment
+  i: number
+  active: boolean
+  pat: RegExp | null
+  onJump: (t: number) => void
+  setRef: (i: number, el: HTMLLIElement | null) => void
+}) {
+  return (
+    <li ref={(el) => setRef(i, el)}>
+      {/* 누를 수 있다는 표시 (12/13 사용자): 줄마다 왼쪽에 시작 시각, 누르는 동안 주색 바탕 */}
+      <button
+        onClick={() => onJump(s.start)}
+        aria-label={`${fmtClock(s.start)}부터 듣기: ${s.text}`}
+        className={cn(
+          'flex w-full gap-2 rounded-[16px] py-2 pr-3 pl-2 text-left break-keep transition-colors duration-300 active:bg-primary/20',
+          active ? 'bg-primary/10 text-lead leading-7 font-semibold text-foreground' : 'text-body leading-6 text-muted-foreground',
+        )}
+      >
+        <span aria-hidden className={cn('w-9 shrink-0 pt-px text-right font-sans text-cap font-semibold tabular-nums', active ? 'leading-7 text-primary' : 'leading-6 text-muted-foreground')}>
+          {fmtClock(s.start)}
+        </span>
+        <span lang="en" className={cn('min-w-0 flex-1', s.lang === 'en' && 'font-word')}>
+          <Highlight text={s.text} pat={pat} />
+        </span>
+      </button>
+    </li>
+  )
+})
 
 function Highlight({ text, pat }: { text: string; pat: RegExp | null }) {
   if (!pat) return <>{text}</>
