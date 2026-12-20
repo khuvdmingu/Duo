@@ -502,12 +502,17 @@ function WordSheet({ word, card, onClose }: { word: Word; card?: CardRow; onClos
       setMsg('다음 학습에서 새 단어로 먼저 나와요.')
     }
     if (kind === 'suspend') {
-      await db.words.update(w.id, { status: 'suspended' })
+      // 뺄 때 상태를 남긴다 (Duet T3: 다시 넣으면 「알아요」 단어가 배우는 중(확인에서 틀림)이나 새 단어가 되었다)
+      await db.words.update(w.id, { status: 'suspended', ...(w.status !== 'suspended' ? { suspendedFrom: w.status } : {}) })
       setMsg('학습과 목표 계산에서 뺐어요.')
     }
     if (kind === 'unsuspend') {
       const hasCards = (await db.cards.where('wordId').equals(w.id).count()) > 0
-      await db.words.update(w.id, { status: hasCards ? 'learning' : 'new' })
+      // 뺄 때의 상태로 (Duet T3). 예전에 뺀 단어(기록 없음)나 카드가 없어 그 상태로 못 돌아가면 예전 규칙
+      const from = w.suspendedFrom
+      // 「원래 앎」은 카드 없이도 그대로(빠른 거르기로 뺀 단어), 배우는 중인데 카드가 없으면 새 단어로
+      const back = from && (from !== 'learning' || hasCards) ? from : hasCards ? 'learning' : 'new'
+      await db.words.update(w.id, { status: back, suspendedFrom: undefined })
       setMsg('다시 학습에 넣었어요.')
     }
     setW((await db.words.get(w.id)) ?? w)
