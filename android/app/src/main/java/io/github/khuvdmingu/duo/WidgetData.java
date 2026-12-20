@@ -406,8 +406,10 @@ final class WidgetData {
      * 알았어 · 몰랐어 고르기: 앱이 가져갈 목록(answers)에 쌓고(최대 200), 오늘 수를 세고, 다음 단어로.
      * 앱은 열릴 때 WidgetBridge.takeAnswers 로 가져가서 몰랐던 단어를 오늘 복습 앞으로 당긴다 (src/srs/widgetAnswers.ts)
      */
-    static synchronized void recordAnswer(Context c, boolean known) {
+    static synchronized boolean recordAnswer(Context c, boolean known) {
         SharedPreferences p = prefs(c);
+        // 뜻을 본 단어만 (Duet N4): 빠르게 두 번 누르면 두 번째 누름이 보지도 않은 다음 단어를 기록하고 또 넘겼다
+        if (!p.getBoolean("revealed", false)) return false;
         JSONObject w = currentWord(c, load(c));
         SharedPreferences.Editor e = p.edit();
         if (w != null && !w.optString("id").isEmpty()) {
@@ -432,6 +434,7 @@ final class WidgetData {
         e.putString("tallyDay", day).putInt("tallyKnown", k + (known ? 1 : 0)).putInt("tallyTotal", t + 1);
         e.putInt("idx", p.getInt("idx", 0) + 1).putBoolean("revealed", false);
         e.apply();
+        return true;
     }
 
     /** 앱이 보낸 데이터가 오늘 것인가 (앱이 day 를 보낸 뒤부터, 12/9). 날이 바뀌면 진행·다 했나는 어제 값이라 믿지 않는다 */
