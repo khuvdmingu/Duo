@@ -76,7 +76,7 @@ export function TranslateScreen({ onExit }: { onExit: () => void }) {
         <LeaveSheet
           practice
           summary={`${qs.length}문장 중 ${i}문장을 해석했어요.`}
-          note="고른 건 이미 남아 있어요. 결과를 보면 「잘 모르겠어요」 단어를 모아 보여 줘요."
+          note="고른 건 이미 남아 있어요. 결과 화면에서 「잘 모르겠어요」를 고른 문장의 단어를 모아 보여 줘요."
           onSave={() => {
             setAsk(false)
             setRound({ ...round, qs: qs.slice(0, i) })

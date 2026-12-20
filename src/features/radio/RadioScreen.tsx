@@ -316,7 +316,7 @@ function StoredFiles({ files, keep }: { files: Record<string, RadioFile>; keep: 
       <span className="min-w-0 flex-1 break-keep">
         폰에 받아 둔 음성 {list.length}편, {fmtMB(bytes)}
         <br />
-        최근 {KEEP_FILES}편만 남기고, 다 들은 것, 오래 안 들은 것부터 지워요.
+        최근 {KEEP_FILES}편만 남겨요. 넘으면 다 들은 것과 오래 안 들은 것부터 저절로 지워요.
       </span>
       <button
         className={cn('h-9 shrink-0 rounded-full border px-3 text-meta font-semibold whitespace-nowrap active:bg-muted', sure ? 'border-danger/60 text-danger' : 'text-muted-foreground')}
@@ -744,7 +744,7 @@ function ChaptersView({ ep, cat, chapters, t, dur, onJump }: { ep: Episode; cat:
   const cur = chapterAt(chapters, t)
   return (
     <>
-      <EpHeader ep={ep} cat={cat} sub="장을 누르면 그 시각부터 들어요, 듣는 중에도 바로" />
+      <EpHeader ep={ep} cat={cat} sub="장을 누르면 그 시각부터 들어요. 듣는 중에도 바로 옮겨 가요." />
       <ol className="flex flex-col gap-1 pb-8">
         {chapters.map((ch, i) => {
           const end = chapters[i + 1]?.start ?? dur
@@ -867,7 +867,7 @@ function ScriptView({
 
   return (
     <>
-      <EpHeader ep={ep} cat={cat} sub="줄을 누르면 그 시각부터 들어요, 단어는 색으로" />
+      <EpHeader ep={ep} cat={cat} sub="줄을 누르면 그 시각부터 들어요. 이 회차 단어는 색으로 표시해요." />
       {/* 이 회차 단어: 발음 회차는 스크립트에 짝 단어가 한글 표기(라이트·로드)로 남기도 해서 따로 보여 준다 */}
       {words.length > 0 && (
         <div className="-mx-4 flex gap-1.5 overflow-x-auto px-4 [scrollbar-width:none]" role="list" aria-label="이 회차 단어">

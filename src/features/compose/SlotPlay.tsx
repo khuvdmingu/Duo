@@ -100,7 +100,7 @@ export function SlotPlay({ item, lex, onDone }: { item: RoundItem; lex: Lexicon;
       <div className="card-in flex flex-1 flex-col gap-4 px-4 pt-2 break-keep">
         <ItemHead item={item} />
         <div lang="en" className="flex flex-wrap items-center gap-x-1.5 gap-y-2 font-word text-big leading-8">{parts}</div>
-        {!graded && <p className="text-meta text-muted-foreground">목표 단어는 직접 쓰고({typedSlot.answer.length}글자), 네모 칸은 눌러서 골라요. ∅ 는 아무것도 안 쓰는 자리예요.</p>}
+        {!graded && <p className="text-meta text-muted-foreground">목표 단어는 직접 쓰고({typedSlot.answer.length}글자), 네모 칸은 눌러서 골라요. ∅ 칸은 아무것도 쓰지 않는 자리예요.</p>}
         {graded && <ResultPanel item={item} graded={graded} />}
       </div>
       <div className="action-bar flex flex-col gap-3">

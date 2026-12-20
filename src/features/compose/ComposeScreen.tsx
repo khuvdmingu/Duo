@@ -260,7 +260,7 @@ function StartView({
           <p className="text-muted-foreground">문장을 고르는 중…</p>
         ) : built.blocked ? (
           <p className="rounded-lg bg-muted/60 px-4 py-3 text-body leading-6">
-            {lines(`단어를 조금 더 익히면 열려요. 뜻 카드가 나흘 넘게 기억된 단어가 ${built.blocked.need}개부터 문장을 낼 수 있어요. 지금은 ${built.blocked.learned}개예요.`)}
+            {lines(`단어를 조금 더 익히면 열려요. 뜻을 나흘 넘게 기억하는 단어가 ${built.blocked.need}개는 있어야 문장을 낼 수 있어요. 지금은 ${built.blocked.learned}개예요.`)}
           </p>
         ) : mode !== 'make' ? (
           <>
