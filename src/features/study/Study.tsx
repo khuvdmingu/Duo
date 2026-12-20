@@ -428,6 +428,7 @@ export function Study({ onExit, onDecisions, onMistakes, newCount, quick }: { on
   }
 
   // 휴대폰 뒤로 가기도 「나갈까요?」를 묻는다
+  const discarding = useRef(false)
   const exitRef = useRef<() => void>(() => {})
   useBackGuard(() => exitRef.current())
   const touched = () => stats.current.cards + stats.current.intros > 0
@@ -440,7 +441,10 @@ export function Study({ onExit, onDecisions, onMistakes, newCount, quick }: { on
 
   /** 저장하지 않고 나가기: 이번 판에서 건드린 단어를 모두 처음 상태로 */
   async function exitDiscarding() {
-    if (busy.current) return
+    if (discarding.current) return
+    discarding.current = true
+    // 방금 한 답을 쓰는 중이면 끝나길 기다렸다가 되돌린다 (Duet L6: 예전엔 누름이 조용히 무시되었다)
+    for (let t = 0; busy.current && t < 100; t++) await new Promise((r) => setTimeout(r, 50))
     busy.current = true
     for (const snap of [...sessionSnaps.current.values()].reverse()) await restoreSnapshot(snap)
     await unrecordSession(stats.current)
