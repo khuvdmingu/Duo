@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Check, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { TopBar } from '@/components/TopBar'
@@ -119,6 +119,7 @@ export function ConfuseScreen({ onExit, kind = 'spell' }: { onExit: () => void; 
   const [qs, setQs] = useState<Q[] | null>(null)
   const [i, setI] = useState(0)
   const [picked, setPicked] = useState<string | null>(null)
+  const pickedAt = useRef(0)
   const [score, setScore] = useState(0)
   const meaning = kind === 'meaning'
   const title = meaning ? '비슷한 뜻' : '헷갈리는 철자'
@@ -176,6 +177,7 @@ export function ConfuseScreen({ onExit, kind = 'spell' }: { onExit: () => void; 
   const q = qs[i]
   const choose = (o: Q['options'][number]) => {
     if (picked) return
+    pickedAt.current = performance.now()
     setPicked(o.lemma)
     buzz(o.ok ? 12 : [20, 40, 20])
     // 맞았는지가 색으로만 보였다 (Duet U8). 소리는 단어 읽기와 겹치니 화면 읽기에만 알린다
@@ -241,6 +243,8 @@ export function ConfuseScreen({ onExit, kind = 'spell' }: { onExit: () => void; 
           <Button
             size="lg"
             onClick={() => {
+              // 보기 자리에 바로 「다음」이 떠서 빠른 두 번째 누름이 답을 보기도 전에 넘겼다 (Duet U9, SwipeCard 의 300ms 와 같음)
+              if (performance.now() - pickedAt.current < 300) return
               setPicked(null)
               setI(i + 1)
             }}

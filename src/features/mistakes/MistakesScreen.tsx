@@ -1,5 +1,6 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { SceneArt } from '@/components/SceneArt'
+import { announce } from '@/lib/announce'
 import { ArrowDownUp, MessageCircleQuestion, Volume2, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -445,6 +446,7 @@ function Practice({ rows, onExit, tipsOf }: { rows: MistakeRow[]; onExit: () => 
   const [i, setI] = useState(0)
   const [typed, setTyped] = useState('')
   const [shown, setShown] = useState(false)
+  const shownAt = useRef(0)
   const [score, setScore] = useState(0)
   const [ask, setAsk] = useState(false)
   const leave = () => (i > 0 && i < rows.length ? setAsk(true) : onExit())
@@ -480,9 +482,13 @@ function Practice({ rows, onExit, tipsOf }: { rows: MistakeRow[]; onExit: () => 
     setShown(false)
   }
   const check = () => {
-    if (shown) return next()
+    // 확인 → 다음이 같은 단추라 빠른 두 번째 누름(Enter 포함)이 답을 보기도 전에 넘겼다 (Duet U9)
+    if (shown) return performance.now() - shownAt.current < 300 ? undefined : next()
+    shownAt.current = performance.now()
     setShown(true)
     if (typing && ok) setScore((s) => s + 1)
+    // 맞았는지 화면 읽기로도 (Duet U13)
+    if (typing) announce(ok ? '정답' : `오답, 정답은 ${answer}`)
     void speaker.speak(answer)
   }
 
