@@ -14,7 +14,20 @@ export interface QuizCandidate {
 
 /** 첫 뜻만, 너무 길면 자른다 ("꺼리는, 마지못한" → "꺼리는") */
 export function shortKo(ko: string, max = 14): string {
-  const first = (ko ?? '').split(/[;,·/]|\n/)[0].trim()
+  // 괄호 밖 구분자에서만 자른다 (12/20 K11: 「(돈·시간의) 여유가 있다」가 「(돈」이 되던 것)
+  const s = (ko ?? '').trim()
+  let depth = 0
+  let end = s.length
+  for (let i = 0; i < s.length; i++) {
+    const ch = s[i]
+    if (ch === '(') depth++
+    else if (ch === ')') depth = Math.max(0, depth - 1)
+    else if (depth === 0 && /[;,·/\n]/.test(ch)) {
+      end = i
+      break
+    }
+  }
+  const first = s.slice(0, end).trim()
   return first.length > max ? `${first.slice(0, max - 1)}…` : first
 }
 
