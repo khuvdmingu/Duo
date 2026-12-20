@@ -89,7 +89,7 @@ export function TranslateScreen({ onExit }: { onExit: () => void }) {
         {i === 0 && !shown && <KiwiStage count={1} mood="joy" height={80} say="📖 배운 단어를 문장에서 찾아봐요" className="-mb-2 w-full" />}
         {i === 0 && filled.known + filled.new > 0 && (
           <p className="text-meta text-muted-foreground">
-            배운 단어가 아직 적어서 {[filled.known && '알아요로 고른 단어', filled.new && '새 단어'].filter(Boolean).join(', ')} 문장도 섞었어요.
+            배운 단어가 아직 적어서 {[filled.known && '「알아요」로 고른 단어', filled.new && '새 단어'].filter(Boolean).join('와 ')}가 든 문장도 섞었어요.
           </p>
         )}
         <div className="flex flex-col gap-1">

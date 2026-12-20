@@ -93,7 +93,7 @@ export function PairDrill({
         ch = [...changes, { key: t.contrast, change: r.change }]
         setChanges(ch)
         const lv = cstate(r.state, t.contrast).level
-        setNews(r.change === 'mastered' ? `${contrastName(c)} 익혔어요!` : r.change === 'up' ? `${contrastName(c)} ${lv}단계로, ${LEVEL_NAME[lv]}` : `${contrastName(c)} ${lv}단계에서 다시 해요`)
+        setNews(r.change === 'mastered' ? `${contrastName(c)} 짝을 익혔어요!` : r.change === 'up' ? `${contrastName(c)} 짝이 ${lv}단계(${LEVEL_NAME[lv]})로 올라갔어요` : `${contrastName(c)} 짝은 ${lv}단계에서 다시 해요`)
       }
     }
     if (right) {

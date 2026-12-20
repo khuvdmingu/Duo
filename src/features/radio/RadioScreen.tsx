@@ -670,7 +670,7 @@ function Cover({
             </span>
           ) : (
             <>
-              <span className="flex-1 text-meta leading-5 text-muted-foreground">{dl === 'err' ? '받지 못했어요. 인터넷을 확인하고 다시 눌러 주세요.' : '지금은 인터넷으로 들어요. 받아 두면 지하철에서도 끊기지 않아요.'}</span>
+              <span className="flex-1 text-meta leading-5 text-muted-foreground">{dl === 'err' ? '받지 못했어요. 인터넷을 확인하고 「받기」를 다시 눌러 주세요.' : '지금은 인터넷으로 들어요. 받아 두면 지하철에서도 끊기지 않아요.'}</span>
               <button className="flex h-10 shrink-0 items-center gap-1.5 rounded-full border px-3 text-meta font-semibold active:bg-muted" onClick={onDownload}>
                 <Download className="size-4" /> 받기{ep.bytes ? ` ${fmtMB(ep.bytes)}` : ''}
               </button>
