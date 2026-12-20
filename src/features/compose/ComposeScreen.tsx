@@ -409,7 +409,8 @@ function ChipPlay({ item, lex, onDone }: { item: RoundItem; lex: Lexicon; onDone
   const giveHint = () => {
     // 맞게 놓인 앞쪽까지만 남기고 다음 정답 조각 하나를 놓는다
     let ok = 0
-    while (ok < placed.length && byId.get(placed[ok])!.tok.k === item.ans[item.given + ok].k) ok++
+    // 정답보다 많이 놓았으면 정답 길이에서 멈춘다 (12/20 D11: item.ans[…] 가 undefined 라 TypeError)
+    while (ok < placed.length && ok < need && byId.get(placed[ok])!.tok.k === item.ans[item.given + ok].k) ok++
     const keep = placed.slice(0, ok)
     const want = item.ans[item.given + ok]
     const next = want && item.chips.find((c) => !keep.includes(c.id) && !c.trap && c.tok.k === want.k)
