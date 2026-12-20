@@ -52,10 +52,12 @@ export async function scheduleDailyReminder(time: string, due: number, doneToday
 
 /*
  * 시간대 알림: 평일 출근길·점심·퇴근길 시작 시각(src/lib/slots.ts) + 주말은 설정 시각 한 번.
- * 반복 알림 대신 앞으로 7일치를 날짜별로 잡고, 앱을 열 때마다 다시 잡는다.
+ * 반복 알림 대신 앞으로 21일치를 날짜별로 잡고, 앱을 열 때마다 다시 잡는다.
  * 오늘 이미 공부한 시간대와 지나간 시각은 건너뛴다.
  */
 const SLOT_BASE = 1100
+/** 앞으로 며칠치 (id 는 SLOT_BASE + day*4 + k 로 SLOT_BASE+100 안에 들어야 한다: 21일 → 최대 1183) */
+const SLOT_DAYS = 21
 const SLOT_TITLE: Record<string, string> = {
   morning: '출근길 한 판 어때요? 🚇',
   lunch: '점심 먹고 단어 디저트 🍰',
@@ -81,7 +83,8 @@ export async function scheduleSlotReminders(o: { weekendTime: string; due: numbe
   const icons = await notifyIcons()
   const now = new Date()
   const list: Parameters<typeof LocalNotifications.schedule>[0]['notifications'] = []
-  for (let day = 0; day < 7; day++) {
+  // 7일 → 21일 (Duet N3): 일주일 앱을 안 열면 알림이 아예 끊겼다 — 꾸준함이 무너질 때 가장 필요한데. 8일째부터는 진도 문구 없이
+  for (let day = 0; day < SLOT_DAYS; day++) {
     const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() + day)
     const times = isWeekday(d)
       ? STUDY_SLOTS.map((s) => ({ key: s.key, label: s.label, at: s.start }))
@@ -93,7 +96,7 @@ export async function scheduleSlotReminders(o: { weekendTime: string; due: numbe
       if (day === 0 && o.studiedSlots.has(t.key)) return
       // 진도·패턴에 따라 날짜·시간대마다 다른 문구 (12/7)
       const slot = (t.key in SLOT_TITLE ? t.key : 'weekend') as 'morning' | 'lunch' | 'evening' | 'weekend'
-      const copy = notifyCopy({ ...EMPTY_CTX, ...o.ctx, due: o.due }, slot, day, d.getDate() * 3 + k)
+      const copy = notifyCopy(day < 7 ? { ...EMPTY_CTX, ...o.ctx, due: o.due } : EMPTY_CTX, slot, day, d.getDate() * 3 + k)
       list.push({
         id: SLOT_BASE + day * 4 + k,
         title: copy.title,
