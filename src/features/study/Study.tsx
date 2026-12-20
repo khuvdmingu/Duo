@@ -106,6 +106,9 @@ export function Study({ onExit, onDecisions, onMistakes, newCount, quick }: { on
   const [strictEasy, setStrictEasy] = useState(false)
   const [current, setCurrent] = useState<QueueItem | null>(null)
   const [feedback, setFeedback] = useState<Feedback | null>(null)
+  // 이어폰 확인처럼 늦게 풀리는 콜백이 지금 피드백을 보게 (Duet L10)
+  const feedbackRef = useRef(feedback)
+  feedbackRef.current = feedback
   const [rate, setRate] = useState(0.9)
   const [mode, setMode] = useState<Settings['inputStyle']>('swipe')
   const [hint, setHint] = useState<Settings['clozeHint']>('det')
@@ -167,7 +170,8 @@ export function Study({ onExit, onDecisions, onMistakes, newCount, quick }: { on
   /** 소리를 끌 때 (12/9): 풀던 듣기 카드는 목록에 돌려놓고, 미루는 듣기 장수를 알린다 */
   const silenceNote = (why: string, always: boolean) => {
     const cur = current
-    const back = !feedback && cur?.kind === 'review' && cur.card.skill === 'listening'
+    // 옛 렌더의 feedback 이 아니라 지금 것 (Duet L10: 이어폰 확인이 답한 뒤에 풀리면 채점한 듣기 카드를 목록에 다시 넣었다)
+    const back = !feedbackRef.current && cur?.kind === 'review' && cur.card.skill === 'listening'
     if (back) {
       setQueue((q) => [cur, ...(q ?? [])])
       setCurrent(null)
