@@ -99,7 +99,13 @@ export function SettingsScreen({ onExit, onGuide, start }: { onExit: () => void;
   // A15: 폰에서 이 앱 알림 권한이 없으면 「학습 알림」 아래에 한 줄로 알린다
   const [permOff, setPermOff] = useState(false)
   useEffect(() => {
-    if (remindersSupported()) void notifyPermissionState().then((p) => setPermOff(p !== 'granted'))
+    if (!remindersSupported()) return
+    const check = () => void notifyPermissionState().then((p) => setPermOff(p !== 'granted'))
+    check()
+    // 폰 설정에서 허용하고 돌아오면 안내를 지운다
+    const onVis = () => !document.hidden && check()
+    document.addEventListener('visibilitychange', onVis)
+    return () => document.removeEventListener('visibilitychange', onVis)
   }, [])
 
   useEffect(() => {

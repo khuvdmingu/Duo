@@ -142,7 +142,11 @@ export function PairDrill({
             finish(answers)
           }}
           onDiscard={onExit}
-          onStay={() => setAsk(false)}
+          onStay={() => {
+            setAsk(false)
+            // 맞힌 직후 나가기 창을 열었으면 자동 넘김이 취소됐으니 여기서 넘긴다 (맞힌 문제엔 「다음」 단추가 없다)
+            if (ok) next(answers, changes, true)
+          }}
         />
       )}
       <div key={i} className="card-in flex flex-1 flex-col gap-4 px-4 pt-2 break-keep">

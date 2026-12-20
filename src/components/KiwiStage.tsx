@@ -918,7 +918,9 @@ export function KiwiStage({
     kickRef.current = kick
 
     void load(`${BASE}kiwi/sleep.webp`).then((img) => {
-      if (alive) sleepSpr = measureSleep(img)
+      if (!alive) return
+      sleepSpr = measureSleep(img)
+      kick() // 움직임 줄이기면 한 장만 그리므로 받은 뒤 다시 (12/20 D25)
     }).catch(() => {})
     void load(`${BASE}kiwi/body.webp`).then((img) => {
       if (!alive) return
@@ -931,7 +933,14 @@ export function KiwiStage({
       for (const act of [...POOLS.cheer, ...POOLS.sorry, ...POOLS.combo])
         void load(`${BASE}kiwi/${act}.webp`).then((im) => sheets.set(act, im)).catch(() => {})
     // 지금 기분의 동작만 먼저 받아 둔다 (나머지는 할 때 받음)
-    void load(`${BASE}kiwi/${moodRef.current}.webp`).then((im) => sheets.set(moodRef.current, im)).catch(() => {})
+    void load(`${BASE}kiwi/${moodRef.current}.webp`)
+      .then((im) => {
+        sheets.set(moodRef.current, im)
+        kick()
+      })
+      .catch(() => {})
+    // 대사 글꼴이 늦게 오면 한 장 다시 (움직임 줄이기)
+    void document.fonts?.ready.then(() => kick())
     kick()
 
     return () => {

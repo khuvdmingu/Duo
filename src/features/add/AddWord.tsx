@@ -20,6 +20,7 @@ export function AddWord({ onExit }: { onExit: () => void }) {
   const [pos, setPos] = useState('v')
   const [sentence, setSentence] = useState('')
   const [msg, setMsg] = useState('')
+  const [msgBad, setMsgBad] = useState(false)
   const [recent, setRecent] = useState<Word[]>([])
 
   const loadRecent = async () =>
@@ -44,6 +45,7 @@ export function AddWord({ onExit }: { onExit: () => void }) {
       saving.current = saveNow()
         .then(() => true)
         .catch(() => {
+          setMsgBad(true)
           setMsg('저장하지 못했어요. 다시 눌러 주세요.')
           return false
         })
@@ -55,6 +57,7 @@ export function AddWord({ onExit }: { onExit: () => void }) {
   }
 
   async function saveNow() {
+    setMsgBad(false)
     const l = lemma.trim().toLowerCase()
     if (!l) return
     const now = Date.now()
@@ -143,7 +146,7 @@ export function AddWord({ onExit }: { onExit: () => void }) {
         <Button size="lg" type="submit" disabled={!lemma.trim()}>
           넣기
         </Button>
-        {msg && <p className="text-sm text-success">{lines(msg)}</p>}
+        {msg && <p className={cn('text-sm', msgBad ? 'text-danger' : 'text-success')}>{lines(msg)}</p>}
       </form>
       <div className="mt-6 flex flex-col gap-2 px-4 pb-8">
         <p className="text-sm font-semibold text-muted-foreground">최근 넣은 단어</p>

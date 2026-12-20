@@ -1,3 +1,4 @@
+import { Capacitor } from '@capacitor/core'
 import { useEffect, useRef, useState } from 'react'
 import { SceneArt } from '@/components/SceneArt'
 import { DatabaseBackup, FileUp, History, Share2 } from 'lucide-react'
@@ -95,7 +96,7 @@ export function BackupPanel({ onRestored }: { onRestored: () => void }) {
         </Button>
         <Button variant="outline" disabled={busy} onClick={() => run(async () => {
           // Z2: autoBackup 은 실패해도 던지지 않고 false 를 돌려준다
-          if (!(await autoBackup('session'))) throw new Error('저장하지 못했어요. 폰 저장 공간과 「문서」 폴더 권한을 확인해 주세요.')
+          if (!(await autoBackup('session'))) throw new Error(Capacitor.isNativePlatform() ? '저장하지 못했어요. 폰 저장 공간과 「문서」 폴더 권한을 확인해 주세요.' : '저장하지 못했어요. 브라우저 저장 공간을 확인해 주세요.')
           setMsg({ ok: true, text: '지금 상태를 자동 백업에 저장했어요.' })
         })}>
           <DatabaseBackup /> 지금 저장
