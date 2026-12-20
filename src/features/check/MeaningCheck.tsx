@@ -145,6 +145,16 @@ export function MeaningCheck({ words, title, onDone, onExit, canSavePartial = fa
     },
     [],
   )
+  // 결과는 한 번만 넘긴다 (12/20 D19: 마지막 답 직후 뒤로 → 「저장」 하면 미뤄 둔 넘김이 onDone 을 한 번 더 불러 결과가 두 번 적용되던 것)
+  const doneRef = useRef(false)
+  const finishOnce = (r: MeaningCheckResult[]) => {
+    if (doneRef.current) return
+    doneRef.current = true
+    if (nextTimer.current) clearTimeout(nextTimer.current)
+    nextTimer.current = null
+    heldNext.current = null
+    onDone(r)
+  }
   useEffect(() => {
     if (askExit || !heldNext.current) return
     const go = heldNext.current
@@ -156,7 +166,7 @@ export function MeaningCheck({ words, title, onDone, onExit, canSavePartial = fa
   const progress = useMemo(() => (qs ? i / qs.length : 0), [i, qs])
 
   function choose(k: number) {
-    if (!q || picked !== null) return
+    if (!q || picked !== null || doneRef.current) return
     setPicked(k)
     const ok = k === q.answer
     if (ok) sfx.correct()
@@ -171,7 +181,7 @@ export function MeaningCheck({ words, title, onDone, onExit, canSavePartial = fa
     // 넘어가기 전에 나가기 창이 뜨거나 화면을 나가면 타이머를 지운다 (12/14 S9: 마지막 문제 직후 뒤로 → 창이 저절로 닫히고 저장됐다)
     const go = () => {
       setPicked(null)
-      if (i + 1 >= qs!.length) onDone(next)
+      if (i + 1 >= qs!.length) finishOnce(next)
       else setI(i + 1)
     }
     nextTimer.current = setTimeout(() => {
@@ -188,7 +198,7 @@ export function MeaningCheck({ words, title, onDone, onExit, canSavePartial = fa
           summary={`${results.length}개 답했어요 (맞힘 ${results.filter((r) => r.ok).length}개).`}
           onSave={() => {
             setAskExit(false)
-            onDone(results)
+            finishOnce(results)
           }}
           onDiscard={onExit}
           onStay={() => setAskExit(false)}
