@@ -83,6 +83,8 @@ let idx = 0
 let current: string | null = null
 let skip: string[] = []
 let pick: string[] = []
+/** D8: 연달아 못 연 곡 수. 틀 곡을 한 바퀴 다 못 열면 멈춘다 (오프라인 웹 등에서 무한히 넘기지 않게) */
+let errs = 0
 const listeners = new Set<() => void>()
 
 /** 지금 틀 곡 무리를 가르는 열쇠: 직접 고르기는 하나, 나머지는 낮·밤 (바뀌면 차례를 새로 섞는다) */
@@ -120,6 +122,16 @@ function playId(id: string) {
     audio = new Audio()
     audio.preload = 'auto'
     audio.onended = () => playNext()
+    // D8: 곡을 못 열면 ended 가 안 와서 멈춰 버렸다. 다음 곡으로 넘기되, 틀 곡을 다 한 번씩 못 열었으면 그만
+    audio.onerror = () => {
+      if (!audio?.getAttribute('src')) return // 일부러 비운 경우
+      const limit = Math.max(1, bgmPoolFor({ mode, skip, pick }).length)
+      if (++errs >= limit) return
+      playNext()
+    }
+    audio.onplaying = () => {
+      errs = 0
+    }
   }
   audio.src = user.find((t) => t.id === id)?.url ?? `${BASE}bgm/${id}.ogg`
   applyVolume()
@@ -129,6 +141,7 @@ function playId(id: string) {
 
 function resume() {
   if (off() || !unlocked || document.hidden) return
+  errs = 0 // 앞으로 올 때·설정을 바꿀 때마다 다시 한 바퀴까지는 시도한다
   if (audio?.src && audio.paused && !audio.ended) void audio.play().catch(() => {})
   else if (!audio?.src || audio.ended) playNext()
 }
@@ -196,6 +209,7 @@ export function bgmDuck(on: boolean) {
 }
 
 export function bgmNext() {
+  errs = 0
   playNext()
 }
 
@@ -203,6 +217,7 @@ export function bgmNext() {
 export function bgmPlay(id: string) {
   if (off()) return
   unlocked = true
+  errs = 0
   playId(id)
 }
 
@@ -219,7 +234,12 @@ export function bgmSetUserTracks(tracks: UserTrack[]) {
   user = tracks
   order = []
   if (current?.startsWith('my-') && !tracks.some((t) => t.id === current)) {
-    if (audio) audio.pause()
+    if (audio) {
+      audio.pause()
+      // D8: 지운 곡 주소가 남아 있으면 나중에 resume() 이 그 주소로 틀다 조용히 실패한다
+      audio.removeAttribute('src')
+    }
+    current = null
     playNext()
   } else applyVolume()
   listeners.forEach((f) => f())
