@@ -49,9 +49,21 @@ export async function getSettings(): Promise<Settings> {
   return s
 }
 
-/** 오늘 이미 소개한 새 단어 수 */
+/**
+ * 오늘 이미 소개한 새 단어 수.
+ * 「알아요」 확인(·재확인)에서 틀려 다시 배우게 된 단어는 빼다 (Duet L3): 그때도 introducedAt 을 지금으로 적어서,
+ * 하루 새 단어 20개에 확인 실패 8개면 새 단어가 12개만 나왔다. 그 복습 시간은 newWordBudget 이 복습 쪽으로 따로 센다
+ */
 export async function introducedToday(): Promise<number> {
-  return db.words.where('introducedAt').aboveOrEqual(startOfToday()).count()
+  const ws = await db.words.where('introducedAt').aboveOrEqual(startOfToday()).toArray()
+  return ws.filter((w) => !failedCheckAt(w)).length
+}
+
+/** 확인·재확인에서 틀린 그 순간에 introducedAt 이 적힌 단어 (applyReview · DecisionsScreen 이 같은 now 를 쓴다) */
+export function failedCheckAt(w: Pick<Word, 'introducedAt' | 'decision'>): boolean {
+  const d = w.decision
+  if (!d || d.kind !== 'known' || w.introducedAt == null) return false
+  return (d.check?.ok === false && d.check.at === w.introducedAt) || (d.recheck?.ok === false && d.recheck.at === w.introducedAt)
 }
 
 /** 이번 공부에 미룰 카드인가: 문제 모양(카드만)·소리 끔 (quizMode.ts heldBy) */
