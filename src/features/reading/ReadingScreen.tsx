@@ -165,6 +165,14 @@ function Marked({ en, onWord }: { en: string; onWord: (lemma: string) => void })
           <span
             key={i}
             role="button"
+            // 키보드·스위치로도 닿게 (Duet A1)
+            tabIndex={0}
+            onKeyDown={(e) => {
+              if (e.key !== 'Enter' && e.key !== ' ') return
+              e.preventDefault()
+              e.stopPropagation()
+              onWord(lemma)
+            }}
             onClick={(e) => {
               e.stopPropagation()
               onWord(lemma)
