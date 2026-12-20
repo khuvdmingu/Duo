@@ -153,12 +153,20 @@ final class WidgetData {
      * 레이아웃에 없는 장면 id 는 RemoteViews 가 그냥 넘어간다. 키위를 고른 사람에겐 기분 장면을 모두 숨긴다 */
     static final int[] MOODS = {R.id.w_cl_think, R.id.w_cl_cheer, R.id.w_cl_oops, R.id.w_cl_worry};
 
+    /**
+     * 「둘 다」 캐릭터가 바뀌는 날: 이 폰 시간대의 날짜로 (Duet N8). 예전엔 UTC 날짜라 한국에서는 아침 9시에 바뀌었다
+     */
+    static boolean oddLocalDay() {
+        long now = System.currentTimeMillis();
+        return ((now + java.util.TimeZone.getDefault().getOffset(now)) / 86400000L) % 2 == 1;
+    }
+
     /** 위젯에 Clawd 가 나오나 (bindCharacter 와 같은 규칙) */
     static boolean isClawd(JSONObject d) {
         String ch = d.optString("character", "clawd");
         if ("kiwi".equals(ch)) return false;
         if (!"both".equals(ch)) return true;
-        return (System.currentTimeMillis() / 86400000L) % 2 == 1;
+        return oddLocalDay();
     }
 
     /** mood = 0 이면 기본 장면(w_clawd), 아니면 그 기분 장면 하나. bindCharacter 뒤 · hideCharacter 앞에 부른다 */
@@ -183,7 +191,7 @@ final class WidgetData {
         // 픽셀 친구(Clawd·버섯이)는 위젯에서 Clawd 로, 「다 같이」면 날마다 번갈아
         // 12/8: 소라게·책벌레·선인장·화분이도 위젯 장면이 생기기 전까지는 Clawd 장면으로
         boolean pixel = !"kiwi".equals(ch) && !"both".equals(ch);
-        boolean clawd = pixel || ("both".equals(ch) && (System.currentTimeMillis() / 86400000L) % 2 == 1);
+        boolean clawd = pixel || ("both".equals(ch) && oddLocalDay());
         v.setViewVisibility(R.id.w_kiwi, clawd ? android.view.View.GONE : android.view.View.VISIBLE);
         v.setViewVisibility(R.id.w_clawd, clawd ? android.view.View.VISIBLE : android.view.View.GONE);
     }
