@@ -22,7 +22,7 @@ export function WritePlay({ item, lex, onDone }: { item: RoundItem; lex: Lexicon
   const [hint, setHint] = useState(false)
   const [graded, setGraded] = useState<Graded | null>(null)
   const [ms, setMs] = useState(0)
-  const [asked, setAsked] = useState<'shared' | 'copied' | null>(null)
+  const [asked, setAsked] = useState<'shared' | 'copied' | 'cancelled' | null>(null)
   const t0 = useRef(Date.now())
 
   // 꼭 쓸 말: 목표 단어의 표제어 (꼴은 내가 맞춘다)
