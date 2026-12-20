@@ -203,7 +203,7 @@ export function MistakesScreen({ onExit, days: fixedDays }: { onExit: () => void
                 <button
                   onClick={() => change({ sort: SORTS[(SORTS.findIndex((s) => s.key === view.sort) + 1) % SORTS.length].key })}
                   className="tap-44 flex h-8 items-center gap-1 rounded-full px-2 text-meta font-semibold text-muted-foreground active:bg-muted"
-                  aria-label="정렬 바꾸기"
+                  aria-label={`정렬: ${SORTS.find((s) => s.key === view.sort)!.label}, 누르면 바꾸기`} // Duet U15: 지금 정렬을 가렸다
                 >
                   <ArrowDownUp className="size-3.5" />
                   {SORTS.find((s) => s.key === view.sort)!.label}

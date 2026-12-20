@@ -540,7 +540,7 @@ export function ListenScreen({ onExit, autoStart = false }: { onExit: () => void
             </Toggle>
             <button
               aria-pressed={bgm}
-              aria-label={bgm ? '배경음악 끄기' : '배경음악 켜기'}
+              aria-label="배경음악" // Duet U15: 이름이 상태로 바뀌고 aria-pressed 도 있어 두 번 읽혔다
               onClick={() => void toggleBgm()}
               className={cn('flex h-9 items-center gap-1 rounded-full border px-3 text-meta font-semibold', bgm ? 'border-primary/60 bg-secondary text-secondary-foreground' : 'text-muted-foreground line-through')}
             >

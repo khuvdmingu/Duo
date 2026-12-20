@@ -157,15 +157,19 @@ export function DecisionsScreen({ onExit, initial = 'known' }: { onExit: () => v
     const c = changes.get(id)
     if (!c || busy) return
     setBusy(true)
-    await restoreSnapshot(c.snap)
-    if (c.adj > 0) await unrecordNewWord()
-    if (c.adj < 0) await recordNewWord()
-    setChanges((m) => {
-      const n = new Map(m)
-      n.delete(id)
-      return n
-    })
-    setBusy(false)
+    // 실패해도 단추가 잠긴 채 남지 않게 (Duet U15)
+    try {
+      await restoreSnapshot(c.snap)
+      if (c.adj > 0) await unrecordNewWord()
+      if (c.adj < 0) await recordNewWord()
+      setChanges((m) => {
+        const n = new Map(m)
+        n.delete(id)
+        return n
+      })
+    } finally {
+      setBusy(false)
+    }
   }
 
   const flipped = [...changes.values()].length
