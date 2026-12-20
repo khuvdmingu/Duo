@@ -65,6 +65,7 @@ export function PairDrill({
   }, [i])
 
   const finish = (ans: boolean[], ch = changes) => {
+    seq.current++ // 기다리던 자동 넘김이 onDone 을 한 번 더 부르지 않게 (Duet P1)
     stopSound()
     onDone(ans, ch)
   }
@@ -94,7 +95,11 @@ export function PairDrill({
     }
     if (right) {
       sfx.correct()
-      setTimeout(() => next(ans, ch, true), 700)
+      // 그사이 나가거나 넘겼으면 넘기지 않는다 (Duet P1: 0.7초 안에 나가면 허브에서 결과 화면으로 끌려갔고, 마지막 문항은 onDone 이 두 번)
+      const my = ++seq.current
+      setTimeout(() => {
+        if (seq.current === my) next(ans, ch, true)
+      }, 700)
     } else {
       sfx.wrong()
       // 틀리면 두 소리를 같은 목소리로 번갈아: 고른 쪽 → 들린 쪽
