@@ -66,9 +66,21 @@ export function ComposeScreen({ onExit }: { onExit: () => void }) {
   const [endState, setEndState] = useState<ComposeState | null>(null)
   const [ask, setAsk] = useState(false)
 
+  // 마지막으로 부른 판만 받는다 (Duet C4: 짧게 → 길게를 빨리 누르면 늦게 끝난 짧게 판이 길게 칸에 그려졌다).
+  // 판 만들기가 실패하면 「고르는 중…」에 멈추지 않고 알린다
+  const buildSeq = useRef(0)
+  const [buildFailed, setBuildFailed] = useState(false)
   const build = (m: Pick3, s: -1 | 0 | 1, f?: GP) => {
+    const me = ++buildSeq.current
     setBuilt(null)
-    void (m === 'make' ? buildComposeRound(s) : buildPracticeRound(m, s, Date.now(), m === 'fix' ? f : undefined)).then(setBuilt)
+    setBuildFailed(false)
+    void (m === 'make' ? buildComposeRound(s) : buildPracticeRound(m, s, Date.now(), m === 'fix' ? f : undefined)).then(
+      (b) => me === buildSeq.current && setBuilt(b),
+      (e) => {
+        console.warn('문장 판 만들기 실패', e)
+        if (me === buildSeq.current) setBuildFailed(true)
+      },
+    )
   }
   useEffect(() => build(mode, shift, focus), [mode, shift, focus])
   useEffect(() => () => speaker.stop(), [])
@@ -146,6 +158,7 @@ export function ComposeScreen({ onExit }: { onExit: () => void }) {
     return (
       <StartView
         built={built}
+        failed={buildFailed}
         mode={mode}
         onMode={(m) => {
           setShift(0)
@@ -200,6 +213,7 @@ export function ComposeScreen({ onExit }: { onExit: () => void }) {
 
 function StartView({
   built,
+  failed,
   mode,
   onMode,
   shift,
@@ -209,6 +223,7 @@ function StartView({
   onExit,
 }: {
   built: BuildResult | null
+  failed?: boolean
   mode: Pick3
   onMode: (m: Pick3) => void
   shift: -1 | 0 | 1
@@ -250,7 +265,9 @@ function StartView({
             </button>
           ))}
         </div>
-        {!built || !ready ? (
+        {failed ? (
+          <p className="text-danger">문장을 고르지 못했어요. 나갔다가 다시 들어와 주세요.</p>
+        ) : !built || !ready ? (
           <p className="text-muted-foreground">문장을 고르는 중…</p>
         ) : built.blocked ? (
           <p className="rounded-lg bg-muted/60 px-4 py-3 text-body leading-6">
