@@ -550,7 +550,11 @@ final class WidgetData {
         Intent i = new Intent(c, MainActivity.class);
         i.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP);
         if (screen != null) i.putExtra(EXTRA_SCREEN, screen);
-        int code = screen == null ? 0 : 10 + Math.abs(screen.hashCode() % 1000);
+        // A11: PendingIntent 는 extras 를 비교하지 않아, requestCode 가 겹치면 먼저 만든 단추도 나중 화면을 열었다
+        // (예: radio-open:p-fv 와 radio-open:t-sap 가 둘 다 447). Android 10+ 는 Intent 의 identifier 로 화면마다 따로 둔다
+        int code = 0;
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) i.setIdentifier("screen:" + (screen == null ? "" : screen));
+        else code = screen == null ? 0 : 10 + Math.floorMod(screen.hashCode(), 100000);
         return PendingIntent.getActivity(c, code, i, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
     }
 }
