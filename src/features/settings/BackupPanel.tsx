@@ -62,7 +62,7 @@ export function BackupPanel({ onRestored }: { onRestored: () => void }) {
     if (!ok) return
     const { dropped } = await restore(b)
     // 옛 백업이면 지금 규칙으로 다시 옮긴다 (예: 확인을 맞힌 원래 아는 단어는 33일 뒤로, 12/9)
-    await runDataMigrations()
+    await runDataMigrations({ afterRestore: true })
     setMsg({ ok: true, text: dropped ? `백업으로 복원했어요. 지금 앱에 없는 단어 ${dropped}개는 빼고 되돌렸어요 (공부 기록은 남겨 뒀어요).` : '백업으로 복원했어요.' })
     onRestored()
   }
