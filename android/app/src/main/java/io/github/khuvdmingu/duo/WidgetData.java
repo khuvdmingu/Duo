@@ -243,6 +243,8 @@ final class WidgetData {
 
     /** 오늘 진행 0~100 (오늘 목표를 채웠으면 100) */
     static int progress(JSONObject d) {
+        // 자정이 지나면 어제 진행이라 0 (Duet N2: 예전엔 다음 날 아침까지 100%·「오늘 몫 끝」)
+        if (!fresh(d)) return 0;
         if (d.optBoolean("doneToday", false)) return 100;
         return Math.max(0, Math.min(100, d.optInt("progress", 0)));
     }
@@ -260,7 +262,7 @@ final class WidgetData {
 
     /** 남은 것 (막대 아래·오늘 칸) */
     static String leftText(JSONObject d) {
-        if (!ready(d)) return "앱을 열면 오늘 할 일이 보여요";
+        if (!ready(d) || !fresh(d)) return "앱을 열면 오늘 할 일이 보여요"; // 날이 바뀌면 남은 수도 어제 값 (Duet N2)
         if (d.optBoolean("doneToday", false)) return "오늘 몫 끝, 더 하면 덤";
         int over = d.optInt("overdue", 0);
         int fresh = d.optInt("newLeft", 0);
@@ -270,7 +272,7 @@ final class WidgetData {
 
     /** 작은 위젯용 짧은 글 */
     static String shortLeft(JSONObject d) {
-        if (!ready(d)) return "앱을 열어 주세요";
+        if (!ready(d) || !fresh(d)) return "앱을 열어 주세요"; // Duet N2
         if (d.optBoolean("doneToday", false) || leftCount(d) == 0) return "오늘 몫 끝!";
         return leftCount(d) + "개 남음";
     }
@@ -278,7 +280,8 @@ final class WidgetData {
     /** 응원 한 줄: 앱이 정한 문구(고른 친구 이름으로) 하나를 모든 위젯이 같이 쓴다 */
     static String cheerLine(JSONObject d) {
         String cheer = d.optString("cheer", "").trim();
-        if (!cheer.isEmpty()) return cheer;
+        // 앱이 정한 응원은 그날 것만 (어제 「오늘 몫 끝」 응원이 다음 날 아침에 남지 않게, Duet N2)
+        if (!cheer.isEmpty() && fresh(d)) return cheer;
         if (!ready(d)) return "앱을 열면 오늘 진도가 보여요";
         int p = progress(d);
         if (p >= 100) return "오늘 몫 끝! 멋져요";
@@ -289,6 +292,7 @@ final class WidgetData {
     /** 큰 단추 하나: 학습 시작 → 이어서 하기 → 밀린 복습 → 다 했으면 지문 한 편 */
     static String ctaLabel(JSONObject d) {
         if (!ready(d)) return "앱 열기";
+        if (!fresh(d)) return "학습 시작"; // 날이 바뀌면 어제 남은 수는 모른다 (Duet N2)
         if (d.optBoolean("doneToday", false)) return "지문 한 편 읽기";
         int over = d.optInt("overdue", 0);
         int n = leftCount(d);
@@ -301,6 +305,7 @@ final class WidgetData {
     /** 큰 단추가 여는 화면 (study · reading) */
     static String ctaScreen(JSONObject d) {
         if (!ready(d)) return null;
+        if (!fresh(d)) return "study"; // Duet N2: 어제 다 했어도 오늘은 학습부터
         if (d.optBoolean("doneToday", false) || leftCount(d) == 0) return "reading";
         return "study";
     }
