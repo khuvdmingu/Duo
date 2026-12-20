@@ -40,6 +40,9 @@ export async function scheduleDailyReminder(time: string, due: number, doneToday
         title: copy.title,
         body: copy.body,
         schedule: { on: { hour, minute }, allowWhileIdle: true },
+        // 정확한 알람을 원하면(플러그인 기본값) 안드로이드 12+ 에서 권한이 없을 때마다 「알람 및 리마인더」 설정 화면을 연다.
+        // 홈을 열 때마다 다시 잡으니 한 번 거절하면 매번 그 화면이 떴다 (Duet N1). 공부 알림은 몇 분 늦어도 괜찮다
+        isExactNotification: false,
         ...icons,
       },
     ],
@@ -96,6 +99,7 @@ export async function scheduleSlotReminders(o: { weekendTime: string; due: numbe
         title: copy.title,
         body: copy.body,
         schedule: { at, allowWhileIdle: true },
+        isExactNotification: false, // Duet N1 (위 scheduleDailyReminder 와 같은 까닭)
         ...icons,
       })
     })
