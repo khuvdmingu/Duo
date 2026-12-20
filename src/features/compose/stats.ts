@@ -53,6 +53,7 @@ function modeSummary(log: ComposeLogRow[], from30: string): ComposeSummary['mode
       // 빠르게 다시는 시간 한도 안에 맞힌 것만 맞힌 수로
       m, n: rows.length, counted: counted.length, ok: counted.filter((r) => (r.res === 'ok' || r.res === 'soft') && !r.over).length,
       top: [...subs.values()].sort((a, b) => b.n - a.n)[0],
+      // 힌트 없이 푼 문항이 없으면 NaN — 보고서에는 「–」 (Duet C7: 「한 문항 NaN초」)
       sec: Math.round(median(rows.filter((r) => !r.hint).map((r) => r.ms)) / 100) / 10,
       // 「보여 준 문장도 맞아요」로 넘긴 수 — 고치기에서 이 수가 큰 갈래가 문항 규칙이 헐거운 곳이다
       self: rows.filter((r) => r.res === 'self').length,
@@ -116,7 +117,7 @@ export function reportLines(sum: ComposeSummary, st: ComposeState, now: number):
   const L: string[] = []
   L.push('## 문장 만들기 (한→영, 최근 30일)')
   const modeLines = sum.modes.map(
-    (x) => `- ${MODE_NAME[x.m]}: ${x.n}문항, 맞힌 비율 ${pct(x.ok, x.counted)}, 한 문항 ${x.sec}초${x.top ? `, 자주 틀린 곳 ${subName(x.top.gp, x.top.sub)} ${x.top.n}번` : ''}${x.self ? `, 「맞아요」로 넘김 ${x.self}` : ''}${x.m === 'dict' ? `, 문장 길이 띠 ${st.px?.dict?.band ?? '-'}` : x.m === 'fast' ? `, 빠르기 단 ${st.px?.fast?.band ?? '-'}` : ''}`,
+    (x) => `- ${MODE_NAME[x.m]}: ${x.n}문항, 맞힌 비율 ${pct(x.ok, x.counted)}, 한 문항 ${Number.isFinite(x.sec) ? `${x.sec}초` : '–'}${x.top ? `, 자주 틀린 곳 ${subName(x.top.gp, x.top.sub)} ${x.top.n}번` : ''}${x.self ? `, 「맞아요」로 넘김 ${x.self}` : ''}${x.m === 'dict' ? `, 문장 길이 띠 ${st.px?.dict?.band ?? '-'}` : x.m === 'fast' ? `, 빠르기 단 ${st.px?.fast?.band ?? '-'}` : ''}`,
   )
   if (!sum.items) {
     L.push('- 아직 안 했음', ...modeLines)
