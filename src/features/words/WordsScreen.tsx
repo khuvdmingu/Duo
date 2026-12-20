@@ -585,12 +585,12 @@ function WordSheet({ word, card, onClose }: { word: Word; card?: CardRow; onClos
           <WordDetail word={w} allExamples />
         ) : (
           <div className="flex flex-col gap-2">
-            <label className="text-sm font-semibold">뜻 (자주 쓰는 뜻부터 ;로 구분, 다른 품사는 앞에 n: v: adj:)</label>
-            <Textarea value={senses} onChange={(e) => setSenses(e.target.value)} className="min-h-20" />
-            <label className="text-sm font-semibold">예문 (단어는 [대괄호]로 감싸기)</label>
-            <Textarea lang="en" value={ex} onChange={(e) => setEx(e.target.value)} className="font-word" />
-            <label className="text-sm font-semibold">예문 해석</label>
-            <Textarea value={exKo} onChange={(e) => setExKo(e.target.value)} />
+            <label htmlFor="edit-senses" className="text-sm font-semibold">뜻 (자주 쓰는 뜻부터 ;로 구분, 다른 품사는 앞에 n: v: adj:)</label>
+            <Textarea id="edit-senses" value={senses} onChange={(e) => setSenses(e.target.value)} className="min-h-20" />
+            <label htmlFor="edit-ex" className="text-sm font-semibold">예문 (단어는 [대괄호]로 감싸기)</label>
+            <Textarea id="edit-ex" lang="en" value={ex} onChange={(e) => setEx(e.target.value)} className="font-word" />
+            <label htmlFor="edit-exko" className="text-sm font-semibold">예문 해석</label>
+            <Textarea id="edit-exko" value={exKo} onChange={(e) => setExKo(e.target.value)} />
             {ex && !/\[.+\]/.test(ex) && <p className="text-xs text-warning">{lines('빈칸 문장 카드에 쓰려면 단어를 [대괄호]로 감싸 주세요.')}<br />예: {plainExample(ex).split(' ')[0]} …</p>}
           </div>
         )}

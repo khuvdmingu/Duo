@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useRef, useState } from 'react'
+import { createContext, useContext, useEffect, useId, useRef, useState } from 'react'
 import { AudioLines, Bell, Download, Headphones, Image as ImageIcon, Info, Trophy, CalendarCheck, CalendarDays, ListMusic, ChevronRight, CloudSun, Smile, FastForward, Flag, Gauge, Globe, GraduationCap, Hand, Layers, Lightbulb, Mic, Music, PenLine, Percent, Repeat, RotateCcw, ShieldCheck, Sparkles, SpellCheck, Target, Vibrate, Volume2, VolumeX, type LucideIcon, Timer, Type, Tag } from 'lucide-react'
 import { lines } from '@/components/Lines'
 import { Emoji } from '@/components/Emoji'
@@ -170,7 +170,7 @@ export function SettingsScreen({ onExit, onGuide, start }: { onExit: () => void;
             <Input type="date" value={s.goalDate} onChange={(e) => { if (e.target.value) update({ goalDate: e.target.value }) }} />
           </Field>
           <Field icon={Percent} label={`목표 비율 ${Math.round(s.goalRatio * 100)}%`}>
-            <input type="range" min={50} max={100} step={5} value={s.goalRatio * 100} onChange={(e) => update({ goalRatio: Number(e.target.value) / 100 })} className="w-full accent-[var(--primary)]" />
+            <input type="range" aria-label="목표 비율" min={50} max={100} step={5} value={s.goalRatio * 100} onChange={(e) => update({ goalRatio: Number(e.target.value) / 100 })} className="w-full accent-[var(--primary)]" />
           </Field>
         </Group>
         <Group title="내 실력">
@@ -412,7 +412,7 @@ export function SettingsScreen({ onExit, onGuide, start }: { onExit: () => void;
         </Group>
         <Group title="듣기">
           <Field icon={FastForward} label={`발음 속도 ${s.speechRate.toFixed(1)}배`}>
-            <input type="range" min={0.6} max={1.2} step={0.1} value={s.speechRate} onChange={(e) => update({ speechRate: Number(e.target.value) })} className="w-full accent-[var(--primary)]" />
+            <input type="range" aria-label="말 빠르기" min={0.6} max={1.2} step={0.1} value={s.speechRate} onChange={(e) => update({ speechRate: Number(e.target.value) })} className="w-full accent-[var(--primary)]" />
           </Field>
           <Field icon={Volume2} label={`발음 크기 ${Math.round((s.voiceVolume ?? 1) * 100)}%`}>
             <input type="range" min={20} max={100} step={10} value={Math.round((s.voiceVolume ?? 1) * 100)} onChange={(e) => update({ voiceVolume: Number(e.target.value) / 100 })} className="w-full accent-[var(--primary)]" aria-label="발음 크기" />
@@ -1382,13 +1382,15 @@ function Toggle({ icon: Icon, label, hint, on, onChange }: { icon?: LucideIcon; 
 
 function Field({ icon: Icon, label, hint, children }: { icon?: LucideIcon; label: string; hint?: string; children: React.ReactNode }) {
   const help = useContext(HelpOn)
+  // 이름표를 칸과 잇는다 (Duet U10): 이름표가 그냥 글이라 화면 읽기가 날짜·숫자 칸·슬라이더를 이름 없이 읽었다
+  const id = useId()
   return (
-    <div className="flex flex-col gap-3">
-      <span className="flex items-center gap-2 text-sm font-semibold">
+    <div className="flex flex-col gap-3" role="group" aria-labelledby={`${id}-l`} aria-describedby={hint && help ? `${id}-h` : undefined}>
+      <span id={`${id}-l`} className="flex items-center gap-2 text-sm font-semibold">
         {Icon && <Icon className="size-4 text-primary" aria-hidden />}
         {label}
       </span>
-      {hint && help && <span className="-mt-2 text-xs leading-5 text-muted-foreground">{lines(hint)}</span>}
+      {hint && help && <span id={`${id}-h`} className="-mt-2 text-xs leading-5 text-muted-foreground">{lines(hint)}</span>}
       {children}
     </div>
   )

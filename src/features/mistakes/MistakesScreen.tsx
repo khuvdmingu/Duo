@@ -403,6 +403,7 @@ function MemoBox({ word, onSaved }: { word: Word; onSaved: () => void }) {
     <div className="flex flex-col gap-2">
       <span className="text-meta font-semibold">외우는 방법 메모</span>
       <textarea
+        aria-label="외우는 방법 메모"
         value={text}
         onChange={(e) => {
           setText(e.target.value)
