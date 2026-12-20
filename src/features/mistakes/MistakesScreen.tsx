@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { SceneArt } from '@/components/SceneArt'
 import { ArrowDownUp, MessageCircleQuestion, Volume2, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -78,12 +78,18 @@ export function MistakesScreen({ onExit, days: fixedDays }: { onExit: () => void
     setView((v) => ({ ...(v ?? VIEW0), ...p }))
     void getKV<Partial<View>>(VIEW_KEY, {}).then((s) => setKV(VIEW_KEY, { ...s, ...p }))
   }
+  // 기간 칩을 빨리 바꾸면 늦게 끝난 앞 기간 결과가 덮지 않게 (12/20 D23)
+  const loadSeq = useRef(0)
   const load = () => {
     if (!view) return
+    const my = ++loadSeq.current
     void recentMistakes(view.days).then(async (rs) => {
+      if (my !== loadSeq.current) return
       setRows(rs)
       const lemmas = [...new Set(rs.flatMap((r) => [...r.confusedWith, ...r.mixed.map((m) => m.lemma ?? '')]).filter(Boolean))]
-      if (lemmas.length) setKoMap(new Map((await db.words.where('lemma').anyOf(lemmas).toArray()).map((w) => [w.lemma, w.ko] as const)))
+      if (!lemmas.length) return
+      const ko = new Map((await db.words.where('lemma').anyOf(lemmas).toArray()).map((w) => [w.lemma, w.ko] as const))
+      if (my === loadSeq.current) setKoMap(ko)
     })
   }
   useEffect(load, [view?.days]) // eslint-disable-line react-hooks/exhaustive-deps

@@ -66,9 +66,14 @@ export function ComposeScreen({ onExit }: { onExit: () => void }) {
   const [endState, setEndState] = useState<ComposeState | null>(null)
   const [ask, setAsk] = useState(false)
 
+  // 늦게 끝난 앞 요청이 새 판을 덮지 않게 (12/20 D4: 탭을 빨리 바꾸면 「문장을 고르는 중…」에 멈추거나 다른 길이 판이 시작되던 것)
+  const buildSeq = useRef(0)
   const build = (m: Pick3, s: -1 | 0 | 1, f?: GP) => {
+    const my = ++buildSeq.current
     setBuilt(null)
-    void (m === 'make' ? buildComposeRound(s) : buildPracticeRound(m, s, Date.now(), m === 'fix' ? f : undefined)).then(setBuilt)
+    void (m === 'make' ? buildComposeRound(s) : buildPracticeRound(m, s, Date.now(), m === 'fix' ? f : undefined)).then((b) => {
+      if (my === buildSeq.current) setBuilt(b)
+    })
   }
   useEffect(() => build(mode, shift, focus), [mode, shift, focus])
   useEffect(() => () => speaker.stop(), [])

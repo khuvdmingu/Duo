@@ -135,9 +135,14 @@ export function CheckScreen({ mode, onExit, onDecisions, onScreening, onPlacemen
   // 중간에 나가기 창 (아래 leave). 창이 떠 있는 동안 어휘량 재기 5초 시계를 멈추려고 여기서 선언한다 (12/10)
   const [askExit, setAskExit] = useState(false)
   const countOf = (b: 'auto' | number, p = pace) => (b === 'auto' ? autoScreenBatch(p) : b)
+  // 글자마다 다시 뽑을 때 늦게 끝난 앞 요청이 이기지 않게 (12/20 D24: 150 을 치면 「시작 (15개)」가 남던 것)
+  const batchSeq = useRef(0)
   const chooseBatch = async (b: 'auto' | number) => {
+    const my = ++batchSeq.current
     setBatch(b)
-    setItems(await buildScreening(countOf(b)))
+    const next = await buildScreening(countOf(b))
+    if (my !== batchSeq.current) return
+    setItems(next)
     await setKV('settings', { ...(await getKV<Record<string, unknown>>('settings', {})), screenBatch: b })
   }
 
