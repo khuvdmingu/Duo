@@ -284,7 +284,7 @@ export function SettingsScreen({ onExit, onGuide, start }: { onExit: () => void;
                 </button>
                 <label className="flex w-full items-center gap-2">
                   <span className="shrink-0 text-xs text-muted-foreground">주말</span>
-                  <Input type="time" value={s.reminderTime} disabled={!s.reminderOn} onChange={(e) => update({ reminderTime: e.target.value })} />
+                  <Input type="time" value={s.reminderTime} disabled={!s.reminderOn} onChange={(e) => e.target.value && update({ reminderTime: e.target.value })} />
                 </label>
               </div>
             </Field>

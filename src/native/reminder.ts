@@ -21,6 +21,12 @@ const ID = 1001
 
 export const remindersSupported = () => Capacitor.isNativePlatform()
 
+/** 「HH:MM」 → [시, 분]. 비었거나 이상한 값(시각 칸을 지운 '')이면 21:00 (12/20 D2: Invalid Date 로 알림을 잡던 것) */
+function parseHM(s: string | undefined): [number, number] {
+  const m = /^(\d{1,2}):(\d{2})/.exec(s ?? '')
+  return m ? [Math.min(23, Number(m[1])), Math.min(59, Number(m[2]))] : [21, 0]
+}
+
 export async function scheduleDailyReminder(time: string, due: number, doneToday: boolean, ctx?: Partial<NotifyCtx>): Promise<boolean> {
   if (!remindersSupported()) return false
   const perm = await LocalNotifications.checkPermissions()
@@ -29,7 +35,7 @@ export async function scheduleDailyReminder(time: string, due: number, doneToday
     if (req.display !== 'granted') return false
   }
   await LocalNotifications.cancel({ notifications: [{ id: ID }] })
-  const [hour, minute] = time.split(':').map(Number)
+  const [hour, minute] = parseHM(time)
   // 매일 반복 알림이라 진도 문구(연속·등급·거르기)로 고른다
   const copy = notifyCopy({ ...EMPTY_CTX, ...ctx, due, doneToday }, 'daily', 1, new Date().getDate())
   const icons = await notifyIcons()
@@ -84,9 +90,9 @@ export async function scheduleSlotReminders(o: { weekendTime: string; due: numbe
       ? STUDY_SLOTS.map((s) => ({ key: s.key, label: s.label, at: s.start }))
       : [{ key: 'weekend', label: '주말', at: o.weekendTime }]
     times.forEach((t, k) => {
-      const [h, m] = t.at.split(':').map(Number)
+      const [h, m] = parseHM(t.at)
       const at = new Date(d.getFullYear(), d.getMonth(), d.getDate(), h, m)
-      if (at <= now) return
+      if (!Number.isFinite(at.getTime()) || at <= now) return
       if (day === 0 && o.studiedSlots.has(t.key)) return
       // 진도·패턴에 따라 날짜·시간대마다 다른 문구 (12/7)
       const slot = (t.key in SLOT_TITLE ? t.key : 'weekend') as 'morning' | 'lunch' | 'evening' | 'weekend'
