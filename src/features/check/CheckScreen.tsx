@@ -156,7 +156,8 @@ export function CheckScreen({ mode, onExit, onDecisions, onScreening, onPlacemen
       if (mode === 'screening') void screeningProgress().then((x) => !stale && setProg(x))
       // 빠른 거르기 대상: 어휘량 재기 결과가 있으면 그걸로(지금 실력을 직접 잰 것), 없으면 예전 시험 점수로
       const est = mode === 'screening' ? scoreEstimate(s.testScores) : null
-      const lastPlacement = mode === 'screening' ? (await getKV<PlacementResult[]>('placements', [])).at(-1) : undefined
+      // 끝까지 한 재기만 근거로 (Duet T7: 중간에 저장한 재기는 수준마다 진짜 단어가 몇 개뿐이라, 다시 해 보기를 거듭하면 막아 둔 수준이 열렸다)
+      const lastPlacement = mode === 'screening' ? (await getKV<PlacementResult[]>('placements', [])).filter((p) => !p.partial).at(-1) : undefined
       // 「이어서 거르기」 표시는 거르기 화면이 열리면 바로 지운다 (쓰이지 않고 남아 나중에 엉뚱하게 시작되지 않게)
       const autoFast = mode === 'screening' && (await getKV<boolean>('autoFast', false))
       if (autoFast) await setKV('autoFast', false)
@@ -708,6 +709,8 @@ function PlacementDone({ r, rank, onExit, onScreening }: { r: PlacementResult; r
   // 말해보카처럼: 재기가 끝나면 거의 다 아는 수준을 바로 이어서 한 번에 거른다 (수준마다 표본 확인)
   const [fastLv, setFastLv] = useState<{ levels: Level[]; left: number } | null>(null)
   useEffect(() => {
+    // 중간에 저장한 재기로는 바로 이어 거르지 않는다 (Duet T7)
+    if (r.partial) return
     void (async () => {
       const counts = await screenableByLevel()
       const src: FastSource = { kind: 'placement', label: '어휘량 재기 결과', at: r.at, rates: r.levels }
