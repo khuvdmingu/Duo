@@ -22,7 +22,7 @@ import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Progress } from '@/components/ui/progress'
 import { getKV, setKV } from '@/db/db'
-import type { PlacementResult, Settings } from '@/data/types'
+import { DEFAULT_SETTINGS, type PlacementResult, type Settings } from '@/data/types'
 import { cn, daysUntil, startOfToday } from '@/lib/utils'
 import { computeGoal, dailyNewTarget, type GoalProgress } from '@/srs/progress'
 import { bulkWatch, reopenBulkLevel, screenable, unscreenedGoal, type BulkWatch } from '@/features/check/yesno'
@@ -356,7 +356,8 @@ export function Home({ go, onStudy, startReq = 0, onStartHandled }: { go: (s: Sc
   const head = labOn('progress', d.s) ? HEAD_START : 0
   const todayRatio = doneToday ? 1 : planned ? ((today?.cards ?? 0) + head) / (planned + head) : 0
   const goalRatio = d.goal.target ? d.goal.known / d.goal.target : 0
-  const goalMonth = new Date(d.s.goalDate + 'T00:00:00')
+  // 예전에 비워 저장한 목표 날짜('')면 기본 날짜로 (12/20 D30: 「NaN월 NaN일까지」)
+  const goalMonth = new Date((Number.isFinite(daysUntil(d.s.goalDate)) ? d.s.goalDate : DEFAULT_SETTINGS.goalDate) + 'T00:00:00')
   const quote = quoteNow()
   const c = cheer({ allDone: d.due === 0 && newLeft === 0, cardsToday: today?.cards ?? 0, streak, slot: slotAt()?.key ?? null, seed: openSeed })
   // 오늘 남은 새 단어를 남은 시간대(출근길·점심·퇴근길)에 고르게 나눈다
