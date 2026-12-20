@@ -16,7 +16,7 @@ import { setNavLabels } from '@/lib/navPrefs'
 import { getSettings } from '@/srs/session'
 import { BackupPanel } from './BackupPanel'
 import { ResetPanel } from './ResetPanel'
-import { cancelDailyReminder, remindersSupported, rescheduleSlotReminders } from '@/native/reminder'
+import { askNotifyPermission, cancelDailyReminder, notifyPermissionState, remindersSupported, rescheduleSlotReminders } from '@/native/reminder'
 import { applyAudioSettings } from '@/lib/audioSettings'
 import { fastScreenLevels, scoreEstimate, withoutGoal, type TestScores } from '@/srs/scoreLevel'
 import { GRADES, newWordLevelsText, studyLevelOfGrade } from '@/srs/grades'
@@ -96,6 +96,11 @@ export function SettingsScreen({ onExit, onGuide, start }: { onExit: () => void;
   const [sec, setSec] = useState<Sec | null>(start ?? null)
   const saveT = useRef<number | undefined>(undefined)
   const pending = useRef<Settings | null>(null)
+  // A15: 폰에서 이 앱 알림 권한이 없으면 「학습 알림」 아래에 한 줄로 알린다
+  const [permOff, setPermOff] = useState(false)
+  useEffect(() => {
+    if (remindersSupported()) void notifyPermissionState().then((p) => setPermOff(p !== 'granted'))
+  }, [])
 
   useEffect(() => {
     void getSettings().then((v) => {
@@ -291,7 +296,19 @@ export function SettingsScreen({ onExit, onGuide, start }: { onExit: () => void;
             <Field icon={Bell} label="학습 알림" hint="평일은 출근길 8:50, 점심 11:30, 퇴근길 18:00에, 주말은 아래 시각에 한 번 알려요. 그 시간대에 이미 했으면 건너뛰어요.">
               <div className="flex gap-2">
                 <button
-                  onClick={() => update({ reminderOn: !s.reminderOn })}
+                  onClick={() => {
+                    const on = !s.reminderOn
+                    update({ reminderOn: on })
+                    // A15: 켤 때만 권한을 묻는다 (누른 그 자리에서. 홈에서는 한 번 거절한 뒤로 묻지 않는다)
+                    if (on)
+                      void askNotifyPermission()
+                        .then((ok) => {
+                          setPermOff(!ok)
+                          // 방금 허용했으면 알림을 잡는다 (설정 저장 쪽은 권한을 묻지 않아 허용 전이면 건너뛴다)
+                          if (ok) void rescheduleSlotReminders(s.reminderTime).catch(() => false)
+                        })
+                        .catch(() => {})
+                  }}
                   className={cn('h-12 w-24 rounded-md border text-sm font-semibold', s.reminderOn ? 'border-primary bg-secondary text-secondary-foreground' : 'text-muted-foreground')}
                 >
                   {s.reminderOn ? '켜짐' : '꺼짐'}
@@ -301,6 +318,9 @@ export function SettingsScreen({ onExit, onGuide, start }: { onExit: () => void;
                   <Input type="time" value={s.reminderTime} disabled={!s.reminderOn} onChange={(e) => e.target.value && update({ reminderTime: e.target.value })} />
                 </label>
               </div>
+              {s.reminderOn && permOff && (
+                <p className="text-xs leading-5 text-danger">알림 권한이 없어서 알림이 오지 않아요. 「켜짐」을 껐다가 다시 켜거나, 폰 설정 → 애플리케이션 → 발목 잡히지마! → 알림에서 허용해 주세요.</p>
+              )}
             </Field>
           </Group>
         )}
