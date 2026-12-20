@@ -222,7 +222,11 @@ export function backupsToPrune(names: string[], keepAuto = KEEP_NATIVE, keepBefo
   const autos = names.filter((n) => n.startsWith('duo-auto-')).sort((a, b) => b.localeCompare(a))
   const when = (n: string) => n.replace(/^duo-before-[a-z]+-/, '')
   const befores = names.filter((n) => n.startsWith('duo-before-')).sort((a, b) => when(b).localeCompare(when(a)))
-  return [...autos.slice(keepAuto), ...befores.slice(keepBefore)]
+  // 가장 최근에 복원한 날의 첫 「복원 직전」은 남긴다 (Duet B1): 그날 여러 번 되돌리면 진짜 원래 상태가 5개 한도에서 밀려 지워졌다
+  const restores = befores.filter((n) => n.startsWith('duo-before-restore-'))
+  const day = restores[0] ? when(restores[0]).slice(0, 10) : ''
+  const firstOfDay = restores.filter((n) => when(n).startsWith(day)).at(-1)
+  return [...autos.slice(keepAuto), ...befores.slice(keepBefore).filter((n) => n !== firstOfDay)]
 }
 
 /** 하루에 한 번: 앱을 열었을 때 오늘 자동 백업이 없으면 만든다 */

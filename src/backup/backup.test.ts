@@ -247,6 +247,16 @@ describe('backupsToPrune — 폰 자동 백업 정리 (12/10 K5)', () => {
   })
 })
 
+describe('backupsToPrune — 그날 첫 「복원 직전」은 남긴다 (Duet B1)', () => {
+  it('하루에 여러 번 되돌려도 그날 맨 처음 상태는 지우지 않는다', async () => {
+    const { backupsToPrune } = await import('./backup')
+    const befores = ['090000', '091000', '092000', '093000', '094000', '095000', '100000'].map((t) => `duo-before-restore-2026-12-20-${t}.json`)
+    const gone = backupsToPrune(befores)
+    expect(gone).not.toContain('duo-before-restore-2026-12-20-090000.json')
+    expect(gone).toEqual(['duo-before-restore-2026-12-20-091000.json'])
+  })
+})
+
 describe('backupWhen — 자동 백업 목록 최신순 (Duet B2)', () => {
   it('이름에서 날짜-시각만 뽑고, 분 단위 옛 이름과 초 단위 새 이름이 섞여도 시간순', async () => {
     const { backupWhen } = await import('./backup')
