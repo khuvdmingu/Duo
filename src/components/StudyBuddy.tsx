@@ -93,6 +93,16 @@ export function StudyBuddy({ pos, show, react }: { pos: BuddyPos; show: BuddySho
     return () => window.removeEventListener('scroll', onScroll)
   }, [pos])
 
+  // 투명도로만 숨긴 동안엔 무대 그리기를 멈춘다 (12/20 D25: 「반응할 때만」·스크롤로 숨긴 친구가 안 보이는데도 계속 그리던 것)
+  // 사라지는 0.3초 동안은 움직이게 두었다가 멈춘다. 반응이 오면 visible 이 먼저 켜지므로 바로 다시 돈다
+  const hidden = !visible || (pos === 'top' && scrolled)
+  const [paused, setPaused] = useState(hidden)
+  useEffect(() => {
+    if (!hidden) return setPaused(false)
+    const t = setTimeout(() => setPaused(true), 350)
+    return () => clearTimeout(t)
+  }, [hidden])
+
   if (pos === 'off') return null
   if (field) {
     const h = 44
@@ -127,7 +137,7 @@ export function StudyBuddy({ pos, show, react }: { pos: BuddyPos; show: BuddySho
     >
       {/* 「둘 다」면 키위와 클라드가 나란히 */}
       <div className={cn(both ? 'w-40' : 'w-24', top && 'shrink-0')}>
-        <KiwiStage count={both ? 2 : 1} height={60} scale={1.25} react={react} buddy />
+        <KiwiStage count={both ? 2 : 1} height={60} scale={1.25} react={react} buddy paused={paused} />
       </div>
       {/* 칩: 평소엔 돌아가며 짧은 응원, 반응할 땐 한마디 (이모지 + 짧은 말) */}
       <span
