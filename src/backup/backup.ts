@@ -176,7 +176,7 @@ export async function autoBackup(reason: AutoReason = 'session'): Promise<boolea
     const data = JSON.stringify(b)
     const name = reason.startsWith('before-') ? `duo-${reason}-${stampTime()}.json` : `duo-auto-${stamp()}.json`
     if (native()) {
-      await Filesystem.writeFile({ path: `${AUTO_DIR}/${name}`, data, directory: Directory.Documents, encoding: Encoding.UTF8, recursive: true })
+      await writeWhole(`${AUTO_DIR}/${name}`, data)
       for (const old of backupsToPrune((await listAutoBackups()).map((x) => x.name))) {
         await Filesystem.deleteFile({ path: `${AUTO_DIR}/${old}`, directory: Directory.Documents }).catch(() => {})
       }
@@ -193,6 +193,24 @@ export async function autoBackup(reason: AutoReason = 'session'): Promise<boolea
     console.warn('자동 백업 실패', e)
     await setKV('lastAutoBackupError', String(e))
     return false
+  }
+}
+
+/**
+ * 폰: 다 쓴 뒤에 바꿔 넣는다 (Duet B5). 오늘 자동 백업은 학습을 끝낼 때마다 같은 이름에 덮어쓰는데, 쓰는 도중 앱이 꺼지면
+ * 그날 하나뿐인 백업이 잘렸다. 임시 파일(.tmp, 목록에는 .json 만 나온다)에 다 쓴 뒤 이름을 바꾸고,
+ * 이름 바꾸기가 안 되는 기기면 예전처럼 바로 쓴다 (백업이 아예 안 되는 것보다 낫다)
+ */
+async function writeWhole(path: string, data: string): Promise<void> {
+  const tmp = `${path}.tmp`
+  const dir = Directory.Documents
+  await Filesystem.writeFile({ path: tmp, data, directory: dir, encoding: Encoding.UTF8, recursive: true })
+  try {
+    await Filesystem.deleteFile({ path, directory: dir }).catch(() => {})
+    await Filesystem.rename({ from: tmp, to: path, directory: dir })
+  } catch {
+    await Filesystem.writeFile({ path, data, directory: dir, encoding: Encoding.UTF8, recursive: true })
+    await Filesystem.deleteFile({ path: tmp, directory: dir }).catch(() => {})
   }
 }
 
