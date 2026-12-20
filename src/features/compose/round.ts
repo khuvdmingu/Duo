@@ -421,7 +421,8 @@ export const partsOf = (it: Item): number => (it.lv <= 3 ? it.chips.length : it.
 
 /** 문항 하나 기록: 약점 수 · 단 · 상자 · 최근 문장 + 기록 한 줄. 돌려준 값 = 고친 상태 */
 export function recordAnswer(a: AnswerInput, now = Date.now()): Promise<ComposeState> {
-  const run = saving.then(async () => {
+  // 상태·기록·해석 최근 목록을 한 트랜잭션으로 (Duet C9: 사이에 앱이 꺼지면 약점 수만 바뀌고 기록 줄이 없어 나중 다시 셈과 어긋났다)
+  const run = saving.then(() => db.transaction('rw', db.kv, async () => {
     const today = dayKey(new Date(now))
     let st = await loadComposeState()
     const { item } = a
@@ -469,7 +470,7 @@ export function recordAnswer(a: AnswerInput, now = Date.now()): Promise<ComposeS
       await setKV(TRANSLATE_RECENT_KEY, tr.slice(-TRANSLATE_RECENT_MAX))
     }
     return st
-  })
+  }))
   saving = run.catch(() => {})
   return run
 }
