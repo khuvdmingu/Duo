@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { SceneArt } from '@/components/SceneArt'
 import { ChevronDown, Search, Undo2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -69,7 +69,21 @@ export function DecisionsScreen({ onExit, initial = 'known' }: { onExit: () => v
   const [checkMsg, setCheckMsg] = useState('')
   const [reload, setReload] = useState(0)
 
+  // 확인 결과 넣기 재진입 막기 (12/20 D19: 나가기 창 「저장」과 미뤄 둔 넘김이 겹치면 applyReview·기록이 두 번 들어가던 것)
+  // MeaningCheck 쪽 finishOnce 에 더해, 결과를 넣는 동안(await 여러 번) MeaningCheck 가 아직 붙어 있어 생기는 겹침을 여기서도 막는다
+  const finishing = useRef(false)
+
   async function finishCheck(rs: MeaningCheckResult[]) {
+    if (finishing.current) return
+    finishing.current = true
+    try {
+      await applyCheck(rs)
+    } finally {
+      finishing.current = false
+    }
+  }
+
+  async function applyCheck(rs: MeaningCheckResult[]) {
     const now = new Date()
     let wrong = 0
     for (const r of rs) {
