@@ -1082,7 +1082,7 @@ function FeedbackView({ f, onNext, onSplit, showDiff = true }: { f: Feedback; on
           // 뜻이 먼저: 뜻을 알았으면 뜻 카드는 맞은 걸로 치고, 철자는 철자 카드에서 따로 연습한다
           <div className="flex flex-col gap-2">
             <Button size="lg" variant={typoLike ? 'default' : 'outline'} onClick={() => split(true)}>
-              뜻은 알았어요, 철자만 틀림
+              뜻은 알았고 철자만 틀렸어요
             </Button>
             <Button size="lg" variant={typoLike ? 'outline' : 'default'} onClick={() => split(false)}>
               뜻도 몰랐어요

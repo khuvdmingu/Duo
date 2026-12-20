@@ -281,12 +281,12 @@ export function WordDetail({ word, exampleIndex = 0, allExamples = false }: { wo
  * 뜻을 본 뒤(뒷면·상세)에만 보인다 — 앞면에 보이면 답을 알려 주는 셈이라
  */
 export function LoanLine({ loan }: { loan: NonNullable<Word['loan']> }) {
-  if (loan.same) return <p className="-mt-2 text-meta text-muted-foreground">🔗 외래어 「{loan.ko}」와 같은 말이에요</p>
+  if (loan.same) return <p className="-mt-2 text-meta text-muted-foreground">🔗 외래어 「{loan.ko}」: 같은 뜻으로 써요</p>
   // 콩글리시: 한국에서 쓰는 뜻이 영어엔 없다 / 그 밖: 한국에선 다른 뜻(영어에도 있음)으로 주로 쓴다
   return loan.ff ? (
     <p className="-mt-2 text-meta leading-5 text-warning">⚠ 콩글리시예요. 한국에서 쓰는 「{loan.ko}」({loan.note})는 이 단어의 영어 뜻이 아니에요</p>
   ) : (
-    <p className="-mt-2 text-meta leading-5 text-muted-foreground">🔗 외래어 「{loan.ko}」는 한국에선 다른 뜻({loan.note})으로 주로 써요. 여기선 대표 뜻을 외워요</p>
+    <p className="-mt-2 text-meta leading-5 text-muted-foreground">🔗 외래어 「{loan.ko}」: 한국에선 주로 다른 뜻({loan.note})으로 써요. 여기선 대표 뜻을 외워요</p>
   )
 }
 

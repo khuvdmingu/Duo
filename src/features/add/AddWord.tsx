@@ -53,7 +53,7 @@ export function AddWord({ onExit }: { onExit: () => void }) {
         examples: [...example, ...existing.examples],
         ...(noCards ? { status: 'new' as const, introducedAt: undefined, decision: undefined } : { status: existing.status === 'known' ? ('learning' as const) : existing.status }),
       })
-      setMsg(`「${l}」은 이미 있는 단어예요. 맨 앞으로 옮기고 문장을 더했어요.`)
+      setMsg(`「${l}」 단어는 이미 있어요. 맨 앞으로 옮기고 문장을 더했어요.`)
     } else {
       await db.words.add({
         id: `${l}#${pos}`,
@@ -67,7 +67,7 @@ export function AddWord({ onExit }: { onExit: () => void }) {
         priority: -now,
         addedAt: now,
       })
-      setMsg(`「${l}」을 넣었어요. 다음 학습에서 먼저 나와요.`)
+      setMsg(`「${l}」 단어를 넣었어요. 다음 학습에서 먼저 나와요.`)
     }
     setLemma('')
     setKo('')
@@ -80,7 +80,7 @@ export function AddWord({ onExit }: { onExit: () => void }) {
       <TopBar title="단어 추가" onBack={leave} />
       {ask && (
         <LeaveSheet
-          summary={lemma.trim() ? `「${lemma.trim()}」을 쓰던 중이에요.` : '쓰던 뜻이나 문장이 있어요.'}
+          summary={lemma.trim() ? `「${lemma.trim()}」 단어를 쓰던 중이에요.` : '쓰던 뜻이나 문장이 있어요.'}
           canSave={!!lemma.trim()}
           note={lemma.trim() ? '저장하면 다음 학습에서 먼저 나와요.' : '영어 단어를 써야 저장할 수 있어요.'}
           confirmNote="저장하지 않으면 쓴 글이 사라져요."

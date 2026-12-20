@@ -311,7 +311,7 @@ export function MyVocabCard({ rank, onRank, onMeasure }: { rank: Rank; onRank: (
           <Stat label="DET 응시자 중" value={rank.top !== null ? `상위 ${rank.top}%` : '–'} />
         </span>
       </span>
-      <span className="text-cap text-muted-foreground">{lines('추정값이에요. 공인 시험 결과가 아니에요, 눌러서 자세히')}</span>
+      <span className="text-cap text-muted-foreground">{lines('추정값이에요. 공인 시험 결과가 아니에요. 눌러서 자세히 보기 ›')}</span>
     </button>
   )
 }

@@ -69,7 +69,7 @@ const COPY: Record<Mode, { title: string; say: string; lead: string; steps: Intr
     lead: '내가 영어 단어를 몇 개쯤 아는지 재요.\n결과는 「내 어휘 위치」 점수에 바로 반영돼요.',
     steps: [
       { emoji: 'high-voltage', title: '5초 안에 골라요', desc: '단어가 하나씩 5초 동안 나와요.\n뜻을 아는 진짜 영어 단어면 「안다」를 눌러요.' },
-      { emoji: 'eyes', title: '가짜 단어가 섞여 있어요', desc: '없는 단어를 안다고 하면\n그만큼 점수를 깎아서 계산해요.\n헷갈리면 「모른다」가 나아요.' },
+      { emoji: 'eyes', title: '가짜 단어가 섞여 있어요', desc: '없는 단어를 안다고 하면\n그만큼 점수를 깎아서 계산해요.\n헷갈리면 「모름, 가짜」가 나아요.' },
       { emoji: 'chart-increasing', title: '새 단어 100개쯤마다', desc: '새 단어를 100개쯤 배울 때마다(늦어도 한 달에 한 번)\n다시 재면 어휘가 얼마나 늘었는지 보여요.\n일주일 안에 또 재는 건 권하지 않아요.' },
     ],
   },
@@ -80,7 +80,7 @@ const COPY: Record<Mode, { title: string; say: string; lead: string; steps: Intr
     steps: [
       { emoji: 'eyes', title: '단어를 보고 뜻을 떠올려요', desc: '머릿속으로 먼저 떠올려 봐요.\n시간 제한은 없어요.' },
       { emoji: 'card-index-dividers', title: '뒤집어서 맞춰 봐요', desc: '「뜻 보기」나 카드를 눌러 뒤집어요.\n아예 모르겠으면 바로 「모름」.' },
-      { emoji: 'check-mark-button', title: '맞았어요 → 아는 단어', desc: '학습에서 빼고, 1~4주 뒤\n뜻 카드로 한 번 더 확인해요.' },
+      { emoji: 'check-mark-button', title: '맞았어요 → 아는 단어', desc: '학습에서 빼고, 7~10일 뒤(많으면 4주 안에)\n뜻 카드로 한 번 더 확인해요.' },
       { emoji: 'bullseye', title: '틀렸어요, 모름 → 먼저 외울 단어', desc: '다음 거르기엔 안 나오고,\n새 단어를 배울 때 이 단어부터 나와요.' },
       { emoji: 'memo', title: '누를 때마다 저장돼요', desc: '중간에 나가도 고른 건 남아요.\n결과는 「내 어휘 위치」에도 반영돼요.' },
     ],
@@ -395,7 +395,7 @@ export function CheckScreen({ mode, onExit, onDecisions, onScreening, onPlacemen
               <span className="text-meta leading-5 text-muted-foreground">
                 {fastOffer.from}로 보면 {fastOffer.levels.join(', ')} 수준은 대부분 알 거예요. 수준마다 {FAST_SAMPLE}개를 확인해서 다 맞으면 나머지 {fastOffer.left.toLocaleString()}개를 한꺼번에 아는 단어로 빼요. 하나 틀리면 {FAST_MORE}개를 더 물어봐요. 통과 못 해도 그 수준의 흔한 단어 절반을 다 맞히면 그 절반은 빼요. 통과 못 한 수준은 다음 어휘량 재기 뒤에 다시 할 수 있어요.
                 <br />그중 5개에 하나는 1주~한 달 사이에 뜻 카드로 다시 확인해요.
-                {goal.length > 0 && <><br />목표 수준({goal.join(', ')})은 하나씩 걸러요. 1월 목표 숫자를 확인한 단어로만 채우려고요.</>}
+                {goal.length > 0 && <><br />목표 수준({goal.join(', ')})은 하나씩 걸러요. 단기 목표 숫자를 확인한 단어로만 채우려고요.</>}
               </span>
               <Button
                 size="lg"
@@ -674,7 +674,7 @@ function LowBatches({ r }: { r: PlacementResult }) {
       {low.map((x) => (
         <div key={x.level} className="flex flex-col gap-1.5">
           <span className="text-meta leading-5">
-            <b>{x.level}</b> 이 이번엔 {Math.round(x.rate * 100)}%로 나왔어요. 전에 한꺼번에 뺀 단어 중 아직 확인 안 한 <b>{x.words.toLocaleString()}개</b>를 다시 거를 단어로 돌릴까요?
+            <b>{x.level}</b> 수준이 이번엔 {Math.round(x.rate * 100)}%로 나왔어요. 전에 한꺼번에 뺀 단어 중 아직 확인 안 한 <b>{x.words.toLocaleString()}개</b>를 다시 거를 단어로 돌릴까요?
           </span>
           <span className="text-cap text-muted-foreground">재기 한 번은 수준마다 12개라 다 아는 수준도 열에 하나꼴로 낮게 나와요. 잘 모르겠으면 그대로 두고 다음 재기를 봐도 돼요.</span>
           <Button
@@ -758,7 +758,7 @@ function PlacementDone({ r, rank, onExit, onScreening }: { r: PlacementResult; r
           <div className="flex flex-col gap-2 rounded-lg border border-primary/50 bg-secondary/40 px-4 py-3 text-note">
             <span className="font-semibold">⚡ 이어서 한 번에 거르기</span>
             <span className="text-meta leading-5 text-muted-foreground">
-              {fastLv.levels.join(', ')} 수준은 대부분 아시네요. 수준마다 {FAST_SAMPLE}개를 확인해서 다 맞으면(하나 틀리면 {FAST_MORE}개 더) 나머지 {fastLv.left.toLocaleString()}개를 아는 단어로 빼요. 통과 못 해도 흔한 단어 절반을 다 맞히면 그 절반은 빼요. 그래야 새 단어가 정말 모르는 단어부터 나와요.
+              {fastLv.levels.join(', ')} 수준은 대부분 알 거예요. 수준마다 {FAST_SAMPLE}개를 확인해서 다 맞으면(하나 틀리면 {FAST_MORE}개 더) 나머지 {fastLv.left.toLocaleString()}개를 아는 단어로 빼요. 통과 못 해도 흔한 단어 절반을 다 맞히면 그 절반은 빼요. 그래야 새 단어가 정말 모르는 단어부터 나와요.
             </span>
             <Button
               size="lg"

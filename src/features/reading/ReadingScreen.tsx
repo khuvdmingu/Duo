@@ -527,7 +527,7 @@ function Quiz({ r, onBack, onFinish, onList }: { r: Reading; onBack: () => void;
             </p>
             {checked && (
               <p className="text-body font-semibold">
-                {cScore}/{blanks.length} 맞았어요 {cScore === blanks.length ? '— 전부!' : ''}
+                {cScore}/{blanks.length} 맞혔어요{cScore === blanks.length ? '. 전부 맞혔어요!' : ''}
                 {hints > 0 && <span className="text-meta font-normal text-muted-foreground"> (힌트 {hints}번)</span>}
               </p>
             )}

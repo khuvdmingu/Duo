@@ -292,7 +292,7 @@ export function SettingsScreen({ onExit, onGuide, start }: { onExit: () => void;
         )}
         </>)}
         {sec === 'quiz' && (<>
-        <Field icon={Hand} label="넘기기 방식" hint="스와이프는 오른쪽이 「안다」, 왼쪽이 「모른다」, 위가 「겨우」예요. 버튼은 오른쪽 아래에 세로로 놓여요. 「버튼 + 스와이프」는 버튼을 눌러도, 카드를 밀어도 돼요. 슬라이더는 0~100으로 채점해요.">
+        <Field icon={Hand} label="넘기기 방식" hint="스와이프는 오른쪽이 「알았음」, 왼쪽이 「몰랐음」, 위가 「겨우 떠올림」이에요. 새 단어는 오른쪽이 「알 것 같아요」, 왼쪽이 「모르겠어요」예요. 버튼은 오른쪽 아래에 세로로 놓여요. 「버튼 + 스와이프」는 버튼을 눌러도, 카드를 밀어도 돼요. 슬라이더는 0~100으로 채점해요.">
           <div className="grid grid-cols-2 gap-2">
             {(['swipe', 'buttons', 'both', 'slider'] as const).map((m) => (
               <button
@@ -730,7 +730,7 @@ export function SettingsScreen({ onExit, onGuide, start }: { onExit: () => void;
           <Field icon={ShieldCheck} label="학습 기록 백업" hint="기록은 이 기기에만 남아요.">
             <BackupPanel onRestored={() => void getSettings().then(setS)} />
           </Field>
-          <Field icon={RotateCcw} label="공부 기록 되돌리기" hint="고른 기간에 한 공부를 없던 일로 해요. 그때 처음 배운 단어는 다시 새 단어가 되고, 전부터 배우던 단어는 남은 기록으로 복습 날짜를 다시 계산해요.">
+          <Field icon={RotateCcw} label="학습 기록 되돌리기" hint="고른 기간에 한 공부를 없던 일로 해요. 그때 처음 배운 단어는 다시 새 단어가 되고, 전부터 배우던 단어는 남은 기록으로 복습 날짜를 다시 계산해요.">
             <ResetPanel />
           </Field>
         </Group>
@@ -781,7 +781,7 @@ function SettingsMenu({ s, onOpen }: { s: Settings; onOpen: (x: Sec) => void }) 
       const on = LAB_ITEMS.filter((x) => s.lab?.[x.key])
       return on.length === LAB_ITEMS.length ? '모두 켬, 공부를 게임처럼' : on.length ? `${on.length}개 켬: ${on.map((x) => x.title).join(', ')}` : '공부를 게임처럼, 클라드가 알려 줘요 (꺼짐)'
     })(),
-    data: `${BUILD ? `v0.1.${BUILD}` : '웹판'}, 백업, 공부 기록 되돌리기`,
+    data: `${BUILD ? `v0.1.${BUILD}` : '웹판'}, 백업, 학습 기록 되돌리기`,
   }
   return (
     <div className="flex flex-col gap-4">
@@ -1340,7 +1340,7 @@ function ScoreInputs({ scores, goal, onChange }: { scores: TestScores; goal: Lev
     <div className="flex flex-col gap-2">
       <div className={row}>
         <span className="text-sm font-semibold">DET</span>
-        <Input type="number" inputMode="numeric" placeholder="그냥 봤을 때" value={scores.det ?? ''} onChange={(e) => onChange({ ...scores, det: num(e.target.value) })} />
+        <Input type="number" inputMode="numeric" placeholder="평소 점수" value={scores.det ?? ''} onChange={(e) => onChange({ ...scores, det: num(e.target.value) })} />
         <Input type="number" inputMode="numeric" placeholder="최고점" value={scores.detBest ?? ''} onChange={(e) => onChange({ ...scores, detBest: num(e.target.value) })} />
       </div>
       <div className={row}>

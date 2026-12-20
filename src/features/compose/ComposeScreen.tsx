@@ -339,7 +339,7 @@ function StartView({
               >
                 <span className="flex flex-1 flex-col gap-0.5">
                   <span className="text-body font-semibold">직접 쓰기</span>
-                  <span className="text-meta text-muted-foreground">한글 뜻만 보고 문장 전체를 써요. 켜 두면 판마다 L5로 나와요.</span>
+                  <span className="text-meta text-muted-foreground">한글 뜻만 보고 문장 전체를 써요. 켜 두면 판마다 직접 쓰기 문제가 나와요.</span>
                 </span>
                 <span className={cn('relative inline-block h-6 w-10 shrink-0 rounded-full transition-colors', st!.l5 ? 'bg-primary' : 'bg-muted')}>
                   <span className={cn('absolute top-0.5 size-5 rounded-full bg-background transition-all', st!.l5 ? 'left-[18px]' : 'left-0.5')} />
