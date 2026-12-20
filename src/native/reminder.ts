@@ -1,7 +1,8 @@
 import { Capacitor } from '@capacitor/core'
 import { LocalNotifications } from '@capacitor/local-notifications'
 import { notifyCopy, type NotifyCtx } from './notifyCopy'
-import { getKV } from '@/db/db'
+import { db, getKV, setKV } from '@/db/db'
+import { startOfToday } from '@/lib/utils'
 
 /**
  * 알림 아이콘 (12/9 사용자: 키위 대신 클로드): 앱 아이콘과 상관없이 늘 Clawd.
@@ -108,6 +109,35 @@ export async function scheduleSlotReminders(o: { weekendTime: string; due: numbe
   }
   if (list.length) await LocalNotifications.schedule({ notifications: list })
   return true
+}
+
+/*
+ * 홈이 마지막으로 알림을 잡을 때 쓴 문구 재료 (12/20 D2 문제 2).
+ * 설정 화면에서 알림을 켜거나 시각을 바꾸면 이것으로 다시 잡는다 — 예전엔 due 0 · 빈 ctx · 빈 「오늘 공부한 시간대」로 잡아,
+ * 설정 화면에서 앱을 떠나면 오늘 이미 공부한 시간대 알림이 되살아나고 문구도 진도 없는 것이 되었다
+ */
+const LAST_KEY = 'reminderLast'
+type ReminderLast = { day: number; due: number; ctx?: Partial<NotifyCtx> }
+
+/** 홈: 알림을 잡을 때 같이 남긴다 */
+export async function rememberReminderInputs(due: number, ctx?: Partial<NotifyCtx>): Promise<void> {
+  await setKV<ReminderLast>(LAST_KEY, { day: startOfToday(), due, ctx })
+}
+
+/** 오늘 답을 낸 시간대 (홈과 같은 셈: 오늘 기록의 시각 → 시간대) */
+async function studiedSlotsToday(): Promise<Set<string>> {
+  const { slotOfTime } = await import('@/lib/slots')
+  const logs = await db.logs.where('at').aboveOrEqual(startOfToday()).toArray()
+  return new Set(logs.map((l) => slotOfTime(l.at)).filter(Boolean) as string[])
+}
+
+/** 설정: 홈이 남긴 재료와 오늘 공부한 시간대로 다시 잡는다 (재료가 없으면 예전처럼 due 0) */
+export async function rescheduleSlotReminders(weekendTime: string): Promise<boolean> {
+  if (!remindersSupported()) return false
+  const last = await getKV<ReminderLast | null>(LAST_KEY, null)
+  // 어제 남긴 재료면 「오늘 했음」은 맞지 않으니 끈다 (남은 복습 수·연속 기록은 하루 늦어도 문구가 크게 틀리지 않는다)
+  const ctx = last && last.day !== startOfToday() ? { ...last.ctx, doneToday: false } : last?.ctx
+  return scheduleSlotReminders({ weekendTime, due: last?.due ?? 0, studiedSlots: await studiedSlotsToday(), ctx })
 }
 
 export async function cancelDailyReminder(): Promise<void> {

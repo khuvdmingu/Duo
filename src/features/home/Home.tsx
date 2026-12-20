@@ -37,7 +37,7 @@ import { HEAD_START } from '@/fun/LabProgress'
 import { dexSummary } from '@/fun/dex'
 import { ClawdActor, Coach, useCoach } from '@/fun/Coach'
 import { COACH } from '@/fun/coachScripts'
-import { scheduleSlotReminders } from '@/native/reminder'
+import { rememberReminderInputs, scheduleSlotReminders } from '@/native/reminder'
 import { takeWidgetAnswers, updateWidget } from '@/native/widget'
 import { applyWidgetAnswers } from '@/srs/widgetAnswers'
 import { quizAlt, shortKo } from '@/native/widgetQuiz'
@@ -340,6 +340,8 @@ export function Home({ go, onStudy, startReq = 0, onStartHandled }: { go: (s: Sc
           nextTier: rank.next?.name ?? null,
           examDays: s.examDate ? daysUntil(s.examDate) : null,
         }
+        // 설정 화면에서 시각을 바꿀 때 같은 재료로 다시 잡도록 남겨 둔다 (12/20 D2)
+        void rememberReminderInputs(due, ctx).catch(() => {})
         void scheduleSlotReminders({ weekendTime: s.reminderTime, due, studiedSlots: studied, ctx }).catch(() => {})
       }
     })()

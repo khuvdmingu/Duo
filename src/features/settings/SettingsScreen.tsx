@@ -16,7 +16,7 @@ import { setNavLabels } from '@/lib/navPrefs'
 import { getSettings } from '@/srs/session'
 import { BackupPanel } from './BackupPanel'
 import { ResetPanel } from './ResetPanel'
-import { cancelDailyReminder, remindersSupported, scheduleSlotReminders } from '@/native/reminder'
+import { cancelDailyReminder, remindersSupported, rescheduleSlotReminders } from '@/native/reminder'
 import { applyAudioSettings } from '@/lib/audioSettings'
 import { fastScreenLevels, scoreEstimate, withoutGoal, type TestScores } from '@/srs/scoreLevel'
 import { GRADES, newWordLevelsText, studyLevelOfGrade } from '@/srs/grades'
@@ -64,6 +64,13 @@ const SECTIONS: { key: Sec; title: string; icon: LucideIcon; group: (typeof MENU
   { key: 'data', title: '기록, 정보', icon: ShieldCheck, group: '기록' },
 ]
 
+/**
+ * 마지막으로 알림에 반영한 설정 (켜짐·시각). 글자 크기처럼 알림과 상관없는 설정을 바꿀 때는 알림을 다시 잡지 않는다
+ * (12/20 D2 문제 2: 무엇을 바꾸든 알림을 다 지우고 다시 잡았고, 권한이 없으면 그때마다 권한을 다시 물었다). null 이면 아직 모름 → 다시 잡는다
+ */
+let reminderKey: string | null = null
+const reminderKeyOf = (s: Settings) => `${s.reminderOn ? 1 : 0}|${s.reminderTime}`
+
 /** 바꾸면 바로 저장 (소리·알림도 바로 적용) */
 async function persist(next: Settings) {
   await setKV('settings', next)
@@ -74,8 +81,11 @@ async function persist(next: Settings) {
   // 라디오가 트는 중이면 배경음악은 계속 꺼 둔다 (12/14 R3: 설정을 저장하면 다시 켜져 겹쳤다)
   if (radioState().playing) bgmConfigure({ muted: true })
   void refreshLooks()
-  if (remindersSupported()) {
-    if (next.reminderOn) await scheduleSlotReminders({ weekendTime: next.reminderTime, due: 0, studiedSlots: new Set() }).catch(() => false)
+  const key = reminderKeyOf(next)
+  if (remindersSupported() && key !== reminderKey) {
+    reminderKey = key
+    // 홈이 남긴 남은 복습 수·진도와 오늘 공부한 시간대로 (12/20 D2: 빈 값으로 잡아 오늘 공부한 시간대 알림이 되살아나던 것)
+    if (next.reminderOn) await rescheduleSlotReminders(next.reminderTime).catch(() => false)
     else await cancelDailyReminder()
   }
 }
@@ -88,7 +98,11 @@ export function SettingsScreen({ onExit, onGuide, start }: { onExit: () => void;
   const pending = useRef<Settings | null>(null)
 
   useEffect(() => {
-    void getSettings().then(setS)
+    void getSettings().then((v) => {
+      // 들어올 때의 알림 설정을 기준으로 (이것과 같으면 저장해도 알림을 다시 잡지 않는다)
+      reminderKey = reminderKeyOf(v)
+      setS(v)
+    })
     // 나갈 때 아직 안 쓴 게 있으면 마저 저장
     return () => {
       window.clearTimeout(saveT.current)
