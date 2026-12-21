@@ -7,8 +7,9 @@
  *   node scripts/today-make.mjs infoko          영어 문서에 날짜가 없는 한국 소식은 한국어 문서로 대조 → infoko.json
  *   node scripts/today-make.mjs write [MM ...]  코덱스가 원문만 보고 쓰기 → write/*.json
  *   node scripts/today-make.mjs check [MM ...]  다른 판에서 원문과 다시 대조 → check/*.json
+ *   node scripts/today-make.mjs redo 12-31.media …  몇 항목만 다시 쓰고 검사 (force.json 으로 다른 순위를 고른 뒤)
  *   node scripts/today-make.mjs build           public/today/MM.json
- * 사실은 후보와 문서 첫머리에 있는 것만 쓴다. 고친 것은 fixes.json({ "12-21.media": { t: … } })에 적으면 build 가 덮어쓴다.
+ * 사실은 후보와 문서 첫머리에 있는 것만 쓴다. 몇 순위를 쓸지는 force.json({ "12-31.media": { rank: 0, ok: true } }, ok = 날짜를 사람이 확인함), 글을 고친 것은 fixes.json({ "12-21.media": { t: … } })에 적으면 build 가 덮어쓴다.
  */
 import { spawn } from 'node:child_process'
 import { existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs'
@@ -193,6 +194,14 @@ function chosen() {
         const from = x && c[k].find((y) => y.id === x.id)
         if (from) (out[`${k}.${kind}`] ??= []).push({ ...from, page: x.page, pics: (x.pics ?? []).filter((q) => q?.[0] && q?.[1]), rank: i })
       }
+  // 손으로 채운 것: extra.json { add: { "02-06.media": [{ id, page, pics }] }, pics: { "04-21.media": [[문서, 이름]] } }
+  const extra = read(at('extra.json'), {})
+  for (const [key, xs] of Object.entries(extra.add ?? {}))
+    for (const x of xs) {
+      const from = c[key.split('.')[0]].find((y) => y.id === x.id)
+      if (from) (out[key] ??= []).push({ ...from, page: x.page, pics: x.pics, rank: 3 })
+    }
+  for (const [key, ps] of Object.entries(extra.pics ?? {})) for (const x of out[key] ?? []) x.pics = [...x.pics, ...ps]
   return out
 }
 
@@ -354,9 +363,9 @@ function finalPick() {
       let xs = (ch[key] ?? []).map((x) => {
         const doc = db.pages[x.page]
         const kd = x.src === 'k' ? ko[`${k}|${x.y}|${x.links[0]}`] : null
-        const cand = [...x.pics.filter(([t]) => !AVOID.test(t)).map(([t, cap]) => [db.pics[t] ?? null, cap]), [doc?.img, null]].filter(([f]) => f && photo(db.files[f], f) && !usedImg.has(f))
+        const cand = [...x.pics.filter(([t]) => !AVOID.test(t)).map(([t, cap]) => [db.pics[t] ?? null, cap]), [doc?.img, null]].filter(([f]) => f && photo(db.files[f], f) && (force[key]?.dup || !usedImg.has(f)))
         return { ...x, doc, sure: doc?.d?.[`${k}|${x.y}`]?.[0] === 2 ? 2 : (kd?.[0] || doc?.d?.[`${k}|${x.y}`]?.[0]) ?? 0, ev: doc?.d?.[`${k}|${x.y}`]?.[1] || kd?.[1] || '', koDoc: kd?.[0] === 2 ? kd[2] : null, koX: kd?.[3] ?? '', file: cand[0]?.[0], cap: cand[0]?.[1] }
-      }).filter((x) => x.doc && !x.doc.missing && !AVOID.test(x.doc.title) && !used.has(x.doc.title) && (x.sure === 2 || /^[se]/.test(x.id)))
+      }).filter((x) => x.doc && !x.doc.missing && !AVOID.test(x.doc.title) && (!used.has(x.doc.title) || force[key]) && (x.sure === 2 || /^[se]/.test(x.id) || force[key]?.ok))
       if (force[key]) xs = xs.filter((x) => x.rank === force[key].rank)
       const x = xs.sort((a, b) => (a.rank + (a.sure === 2 ? 0 : a.sure ? 0.7 : 1.5) + (a.file ? 0 : 1.2)) - (b.rank + (b.sure === 2 ? 0 : b.sure ? 0.7 : 1.5) + (b.file ? 0 : 1.2)))[0]
       if (!x) continue
@@ -365,6 +374,15 @@ function finalPick() {
       out[key] = { ...x, img: db.files[x.file] }
     }
   return out
+}
+
+/** 쓰기 전에 훑어보기: 날마다 무엇이 뽑혔나, 날짜가 어디까지 맞나 */
+function plan() {
+  const f = finalPick()
+  const none = DAYS.flatMap((k) => KINDS.map((q) => `${k}.${q}`)).filter((k) => !f[k])
+  for (const [k, x] of Object.entries(f)) console.log(k, x.sure, x.id, x.y, x.text.slice(0, 60), '|', x.doc.title, '|', x.cap ?? '', x.file ? '' : '(사진 없음)')
+  const v = Object.values(f)
+  console.log(`모두 ${v.length}, 날짜 확인 ${v.filter((x) => x.sure === 2).length}, 사진 ${v.filter((x) => x.file).length}, 빈 자리 ${none.length}: ${none.join(' ')}`)
 }
 
 const RULES = `쓰는 규칙:
@@ -378,21 +396,17 @@ const RULES = `쓰는 규칙:
 - 한글 글에 가운뎃점(·)을 쓰지 말고 쉼표나 「와」로 이으세요. 시험 이름은 쓰지 마세요.
 `
 const srcText = (key, x) => `## ${key}\n연도: ${x.y}\n후보 글: ${x.text}\n${x.ev ? `그 날짜가 나온 본문: ${x.ev}\n` : ''}문서 「${x.doc.title}」 첫머리: ${x.doc.x.slice(0, 900)}${x.koX ? `\n한국어 문서 「${x.koDoc}」 첫머리: ${x.koX}` : ''}`
+const writeAsk = (keys, f) => `한국 사람이 쓰는 영어 공부 앱 첫 화면의 「몇 년 전 오늘」 글을 써 주세요.\n${RULES}
+셸 명령은 돌리지 말고 아래 꼴의 JSON 하나만 답하세요(다른 글 없이):
+{"MM-DD.media":{"t":"","ko":"","en":"","enKo":"","w":[{"w":"","ko":""}],"e":"","yt":""}, ...}\n\n원문:\n${keys.map((k) => srcText(k, f[k])).join('\n\n')}`
 async function write(months) {
   const f = finalPick()
   await batches('write', 4, months, (part) => {
     const keys = part.flatMap((k) => KINDS.map((q) => `${k}.${q}`)).filter((k) => f[k])
-    return keys.length && `한국 사람이 쓰는 영어 공부 앱 첫 화면의 「몇 년 전 오늘」 글을 써 주세요.\n${RULES}
-셸 명령은 돌리지 말고 아래 꼴의 JSON 하나만 답하세요(다른 글 없이):
-{"MM-DD.media":{"t":"","ko":"","en":"","enKo":"","w":[{"w":"","ko":""}],"e":"","yt":""}, ...}\n\n원문:\n${keys.map((k) => srcText(k, f[k])).join('\n\n')}`
+    return keys.length && writeAsk(keys, f)
   })
 }
-async function check(months) {
-  const f = finalPick()
-  const w = merged('write')
-  await batches('check', 6, months, (part) => {
-    const keys = part.flatMap((k) => KINDS.map((q) => `${k}.${q}`)).filter((k) => f[k] && w[k])
-    return keys.length && `다른 사람이 쓴 「몇 년 전 오늘」 글을 원문과 대조하는 꼼꼼한 검사자예요. 항목마다 아래를 보고, 문제가 있는 칸만 고쳐 주세요.
+const checkAsk = (keys, f, w) => `다른 사람이 쓴 「몇 년 전 오늘」 글을 원문과 대조하는 꼼꼼한 검사자예요. 항목마다 아래를 보고, 문제가 있는 칸만 고쳐 주세요.
 1. 원문에 없는 사실(숫자, 이름, 최초, 원인, 결과)이 들어갔나요? 원문과 어긋나나요? → 빼거나 바로잡기
 2. 후보 글이 말하는 그날의 사건이 맞나요? 문서 첫머리의 다른 날 일을 그날 일로 쓰지 않았나요?
 3. 영어 문장 문법, w 의 단어가 en 에 정말 나오는지(변화형 포함), 뜻이 문장 속 뜻과 맞는지
@@ -401,10 +415,69 @@ async function check(months) {
 고칠 게 없으면 그 항목은 빼세요. 셸 명령은 돌리지 말고 JSON 하나만 답하세요(다른 글 없이):
 {"MM-DD.media":{"why":"무엇이 문제였는지 짧게","fix":{"ko":"고친 글"},"drop":false}}  (문제가 하나도 없으면 {})
 ${RULES}\n${keys.map((k) => `${srcText(k, f[k])}\n쓴 글: ${JSON.stringify(w[k])}`).join('\n\n')}`
+async function check(months) {
+  const f = finalPick()
+  const w = merged('write')
+  await batches('check', 6, months, (part) => {
+    const keys = part.flatMap((k) => KINDS.map((q) => `${k}.${q}`)).filter((k) => f[k] && w[k])
+    return keys.length && checkAsk(keys, f, w)
   })
+}
+/** 몇 항목만 다시: redo 12-31.media 10-09.media … → write/99-NN.json, check/99-NN.json (나중 파일이 앞의 것을 덮는다) */
+async function redo(keys) {
+  const f = finalPick()
+  const n = p2(99 - readdirSync(at('write')).filter((x) => /^99-\d\d\.json$/.test(x)).length)
+  const name = `99-${p2(100 - +n)}.json`
+  const w = await codex(writeAsk(keys, f), at('write', name))
+  if (!w) return
+  const c = (await codex(checkAsk(keys, f, w), at('check', name))) ?? {}
+  save(at('check', name), Object.fromEntries(keys.map((k) => [k, c[k] ?? {}])))
+}
+
+/** 기계로 잡는 검사: 원문에 없는 숫자와 이름, 문장에 없는 단어, 첫 화면에 안 어울리는 말 */
+function lint() {
+  const f = finalPick()
+  const w = merged('write')
+  const ck = merged('check')
+  const fixes = read(at('fixes.json'), {})
+  const months = Object.fromEntries(MON.map((m, i) => [m.toLowerCase(), i + 1]))
+  let n = 0
+  for (const [key, x] of Object.entries(f)) {
+    if (!w[key] || fixes[key] === null) continue
+    const v = { ...w[key], ...ck[key]?.fix, ...fixes[key] }
+    const src = `${x.y} ${key.replace(/\D/g, ' ')} ${x.text} ${x.ev} ${x.doc.x} ${x.koX}`
+    const low = src.toLowerCase()
+    const why = []
+    const srcNum = new Set([...src.matchAll(/\d[\d,.]*/g)].map((q) => q[0].replace(/[,.]+$/g, '').replace(/,/g, '')))
+    const lost = [...`${v.t} ${v.ko} ${v.en}`.matchAll(/\d[\d,.]*/g)].map((q) => q[0].replace(/[,.]+$/g, '').replace(/,/g, '')).filter((q) => q.length > 1 && !srcNum.has(q) && !low.includes(q))
+    if (lost.length) why.push('숫자 ' + lost.join(','))
+    const names = [...v.en.matchAll(/(?<=[a-z,] )[A-Z][a-zA-Z'’.-]{2,}/g)].map((q) => q[0].replace(/['’]s$|[.,]$/g, '')).filter((q) => !low.includes(q.toLowerCase().slice(0, 5)) && !months[q.toLowerCase()] && !/^(South|North|Korea|Korean|American|British|English|French|Soviet|Russian|Japanese|Chinese|German|Italian|Moon|Earth|Internet|Netflix|United|States|Seoul)/.test(q))
+    if (names.length) why.push('이름 ' + names.join(','))
+    if (!v.w?.length || v.w.some((q) => !v.en.toLowerCase().includes(q.w.toLowerCase().split(' ')[0].slice(0, Math.max(3, q.w.split(' ')[0].length - 3))))) why.push('단어 ' + JSON.stringify(v.w))
+    const all = `${v.t} ${v.ko} ${v.enKo}`
+    const heavy = all.match(/학대|자살|살인|살해|성폭|마약|사망|숨진|숨졌|폭력|학살|총격|시신|범죄|불륜|김수현|유아인|승리(?=[가는와의])|이선균|박유천|정준영|당신|DET|듀오링고/g)
+    if (heavy) why.push('말 ' + [...new Set(heavy)].join(','))
+    if (v.t.length > 30 || v.ko.length > 210 || v.en.split(' ').length > 22) why.push(`길이 ${v.t.length}/${v.ko.length}/${v.en.split(' ').length}`)
+    if (why.length) console.log(++n, key, x.y, v.t, '::', why.join(' / '))
+  }
 }
 
 // ── 묶기 ─────────────────────────────────────────────
+/** 지은이 칸에 섞인 주소, 파일 이름, 안내문을 걷어 낸다(이름은 남긴다). 그래도 이상하면 fixes.json 의 by 로 */
+function author(s) {
+  if (/NASA|National Aeronautics|Johnson Space Center/i.test(s)) return /Johns Hopkins/.test(s) ? 'NASA, Johns Hopkins APL, SwRI' : 'NASA'
+  const v = s
+    .replace(/^No machine-readable author provided\.\s*(.+?) assumed.*$/i, '$1')
+    .replace(/^\S+\.(jpe?g|png|tiff?):\s*/i, '')
+    .replace(/https?:\/\/\S+/g, '')
+    .replace(/\s*\((?:per|see|please)\b.*$/i, '')
+    .replace(/^(?:The original uploader was|First file version uploader was|Original:|Photographer:|Photo by|User:)\s*(?:User:)?/i, '')
+    .replace(/\s+(?:at [A-Z]\w+ Wiki\w+\.?|from [A-Z].*|derivative work:.*|\(attribution required\))$/, '')
+    .replace(/\s+at\s*$/i, '')
+    .trim()
+  if (!v || /unknown|anonymous/i.test(v)) return '지은이 모름'
+  return v.length > 60 ? v.slice(0, 60).replace(/[\s,;/]+\S*$/, '') : v
+}
 function build() {
   const f = finalPick()
   const w = merged('write')
@@ -416,12 +489,15 @@ function build() {
     const [day, kind] = key.split('.')
     if (!w[key] || fixes[key] === null || (ck[key]?.drop && !fixes[key])) { drop.push(key); continue }
     const v = { ...w[key], ...ck[key]?.fix, ...fixes[key] }
-    const nodot = (s) => String(s ?? '').replace(/\s*·\s*/g, ', ').trim()
+    const nodot = (s) => String(s ?? '').replace(/(\d)[·ㆍ・](\d)/g, '$1.$2').replace(/\s*[·ㆍ・]\s*/g, ', ').trim()
+    // 제목에 나온 작품 이름은 이야기에서처럼 「」로 묶는다(이름이 문장처럼 길면 조사와 헷갈린다). 손으로 고친 제목은 그대로
+    if (kind === 'media' && !fixes[key]?.t && !v.t.includes('「'))
+      for (const [, name] of v.ko.matchAll(/「([^」]{2,})」/g)) v.t = v.t.replace(name, `「${name}」`)
     const img = fixes[key]?.img === null ? undefined : x.img?.u ? x.img : undefined
     ;(months[day.slice(0, 2)] ??= {})[day] ??= {}
     months[day.slice(0, 2)][day][kind] = {
       y: x.y, t: nodot(v.t).replace(/\.$/, ''), ko: nodot(v.ko), en: v.en.trim(), enKo: nodot(v.enKo), w: v.w.map((q) => ({ w: q.w, ko: nodot(q.ko) })), e: v.e,
-      ...(img ? { img: { u: img.u.split('?')[0], w: img.w, h: img.h, by: img.by.replace(/(Unknown author)+/i, '지은이 모름').slice(0, 80), lic: img.lic, page: img.page, ...(x.cap && !fixes[key]?.nocap ? { cap: nodot(x.cap) } : {}) } } : {}),
+      ...(img ? { img: { u: img.u.split('?')[0], w: img.w, h: img.h, by: fixes[key]?.by ?? author(img.by), lic: img.lic, page: img.page, ...((fixes[key]?.cap ?? x.cap) && !fixes[key]?.nocap ? { cap: nodot(fixes[key]?.cap ?? x.cap) } : {}) } } : {}),
       src: x.koDoc ? `https://ko.wikipedia.org/wiki/${encodeURIComponent(x.koDoc.replace(/ /g, '_'))}` : `https://en.wikipedia.org/wiki/${encodeURIComponent(x.doc.title.replace(/ /g, '_'))}`, yt: v.yt,
     }
   }
@@ -435,4 +511,4 @@ function build() {
 }
 
 const [, , cmd, ...args] = process.argv
-await { cand, kr: pickKr, pick: () => pick(args), info, infoko: infoKo, write: () => write(args), check: () => check(args), build }[cmd]()
+await { cand, kr: pickKr, pick: () => pick(args), info, infoko: infoKo, plan, lint, write: () => write(args), check: () => check(args), redo: () => redo(args), build }[cmd]()

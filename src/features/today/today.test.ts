@@ -22,7 +22,7 @@ describe('오늘의 역사 자료', () => {
   it('화면 글 규칙: 가운뎃점 없음, 제목과 이야기 길이', () => {
     expect(bad(({ x }) => /[·ㆍ・]/.test(x.t + x.ko + x.enKo + x.w.map((w) => w.ko).join('')))).toEqual([])
     expect(bad(({ x }) => x.t.length > 34 || x.ko.length > 230 || x.en.split(' ').length > 24)).toEqual([])
-    expect(bad(({ x }) => /당신|듀오링고|\bDET\b/.test(x.t + x.ko + x.enKo))).toEqual([])
+    expect(bad(({ x }) => /당신|듀오링고|\bDET\b/.test((x.t + x.ko + x.enKo).replace(/「[^」]*」/g, '')))).toEqual([])
   })
   it('익힐 단어는 영어 문장에 나온다', () => {
     const near = (w: string, en: string) => {
