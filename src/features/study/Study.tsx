@@ -15,7 +15,7 @@ import { Progress } from '@/components/ui/progress'
 import { TopBar } from '@/components/TopBar'
 import { db } from '@/db/db'
 import type { CardRow, Settings, Word } from '@/data/types'
-import { applyReview, buildQueue, easyStrictNow, getSettings, introduceWord, missSpelling, pendingChecks, restoreSnapshot, takeSnapshot, type QueueItem, type UndoSnapshot } from '@/srs/session'
+import { applyReview, buildQueue, easyStrictNow, getSettings, introduceWord, missSpelling, pendingChecks, restoreSnapshot, takeSnapshot, onlyEarly, type QueueItem, type UndoSnapshot } from '@/srs/session'
 import { checkDaysOf } from '@/srs/graduate'
 import { Rating } from 'ts-fsrs'
 import { markTodayDone, recordAnswer, recordNewWord, unrecordAnswer, unrecordNewWord, unrecordSession } from '@/srs/streak'
@@ -364,12 +364,15 @@ export function Study({ onExit, onDecisions, onMistakes, newCount, quick }: { on
     const held = (q: QueueItem) => q.kind === 'review' && heldBy(quiz, q.card.skill, soundOff)
     const now0 = Date.now()
     const live = queue.filter((q) => !held(q))
-    // 남은 게 조금 뒤에 다시 낼 카드 한 장뿐이면 기다리지 않고 판 끝 「한 번 더」로 돌린다 (12/10 S1: 예전엔 기다리지 않고 바로 냈다).
-    // 그 카드의 채점은 다음 공부에서 (복습일이 몇 분 뒤라 다음 판 맨 앞에 나온다)
-    if (live.length === 1 && live[0].kind === 'review' && !live[0].practice && live[0].notBefore > now0) {
-      const w = live[0]
-      practiceLater.current.push({ ...w, notBefore: 0, practice: true })
-      setQueue(queue.filter((q) => q !== w))
+    // 남은 게 모두 조금 뒤(1분·10분)에 다시 낼 카드면 기다리지 않고 판 끝 「한 번 더」로 돌린다. 채점은 다음 공부에서
+    // (복습일이 몇 분 뒤라 다음 판 맨 앞에 나온다). 12/10 S1 은 한 장 남았을 때만이라, 판 끝에 두 장 넘게 틀리면
+    // 몇 초 전에 정답을 본 카드를 바로 다시 채점했다 (12/22 사용자 결정, Duet L5. 맞힌 카드는 첫 답부터 며칠 뒤로 가서 여기 안 온다)
+    const early = onlyEarly(live, now0)
+    if (early.length) {
+      practiceLater.current.push(...early.map((q) => ({ ...q, notBefore: 0, practice: true })))
+      stats.current.total -= early.length // 채점하지 않으니 진행 막대에서 뺀다
+      const gone = new Set<QueueItem>(early)
+      setQueue(queue.filter((q) => !gone.has(q)))
       return
     }
     // 판 끝: 이번 판에 틀렸는데 같은 판에 다시 안 나온 카드를 채점 없이 한 번 더 (12/10 S1, 사용자 결정 ③)
@@ -377,7 +380,7 @@ export function Study({ onExit, onDecisions, onMistakes, newCount, quick }: { on
       const again = practiceLater.current
       practiceLater.current = []
       sfx.stage()
-      setStage({ emoji: 'light-bulb', title: `틀린 ${again.length}개, 한 번 더 떠올려 봐요`, sub: '채점 없이 한 번 더 봐요. 기록과 복습 날짜는 그대로예요.' })
+      setStage({ emoji: 'light-bulb', title: `틀린 ${again.length}개, 한 번 더 떠올려 봐요`, sub: '채점 없이 한 번 더 봐요. 기록과 복습 날짜는 그대로예요. 채점은 다음 공부에서 해요.' })
       lastKind.current = 'review'
       setQueue([...again, ...queue])
       return
@@ -681,7 +684,10 @@ export function Study({ onExit, onDecisions, onMistakes, newCount, quick }: { on
       }
     }
     setQueue((q) => {
-      let next = [...(q ?? [])]
+      // 판 끝 「한 번 더」 사본은 세지 않는 카드라, 되돌린 카드의 사본은 수를 건드리지 않고 뺀다 (12/22)
+      const undoneId = u.item.kind === 'review' ? u.item.card.id : null
+      const isPractice = (x: QueueItem | null) => x?.kind === 'review' && !!x.practice && x.card.id === undoneId
+      let next = (q ?? []).filter((x) => !isPractice(x))
       // 이 답 때문에 끼워 넣은 카드(새 단어 재시험·1분 뒤 재시험)를 뺀다
       if (u.item.kind === 'intro') next = next.filter((x) => !(x.kind === 'review' && x.card.wordId === u.snap.wordId))
       let dropped = false
@@ -697,10 +703,10 @@ export function Study({ onExit, onDecisions, onMistakes, newCount, quick }: { on
       // pendingRecall 에만 들어가고 떠올리기가 안 와서, 그 단어를 이번 판에 떠올리지 않고 「N 남음」이 끝까지 남았다)
       if (u.item.kind === 'intro' && !next.some((x) => x.kind === 'recall')) next.unshift({ kind: 'recall' })
       // 지금 보던 카드가 바로 그 다시 낼 사본이면 버린다 (12/10 Q2: 남은 카드가 한 장일 때 되돌린 「몰랐음」이 사본으로 되살아나던 것)
-      const curIsCopy = !dropped && !!u.requeuedCardId && current?.kind === 'review' && current.card.id === u.requeuedCardId
+      const curIsCopy = !dropped && !!u.requeuedCardId && current?.kind === 'review' && !current.practice && current.card.id === u.requeuedCardId
       if (curIsCopy) st.total--
       // 지금 보던 카드는 다시 앞으로
-      if (current && !curIsCopy) next.unshift(current)
+      if (current && !curIsCopy && !isPractice(current)) next.unshift(current)
       return next
     })
     setFeedback(null)
@@ -886,13 +892,13 @@ export function Study({ onExit, onDecisions, onMistakes, newCount, quick }: { on
             <IntroCard key={current.word.id} word={current.word} rate={rate} mode={mode} onLearn={() => onIntro(current.word, false)} onKnown={() => onIntro(current.word, true)} />
           </div>
         ))}
-      {!stage && !feedback && current?.kind === 'review' && !labOn('bet') && <ReviewTally card={current.card} practice={current.practice} />}
+      {!stage && !feedback && current?.kind === 'review' && !labOn('bet') && <ReviewTally card={current.card} word={current.word} practice={current.practice} />}
       {!stage && !feedback && current?.kind === 'review' && !labOn('bet') && <CardPause.Provider value={askExit || quizOpen}><ReviewCard item={current} rate={rate} mode={mode} hint={hint} quiz={quiz} strictEasy={strictEasy} pictureQuiz={pictureQuiz} onDone={(r) => onAnswer(current, r)} /></CardPause.Provider>}
       {/* 실험실 「확신 걸기」: 카드를 건드리기 전에만 걸 수 있다 (누르거나 쓰기 시작하면 잠금) */}
       {!stage && !feedback && current?.kind === 'review' && labOn('bet') && (
         <>
           <div className="flex items-center justify-between gap-2 pr-4">
-            <ReviewTally card={current.card} practice={current.practice} />
+            <ReviewTally card={current.card} word={current.word} practice={current.practice} />
             <BetChip on={betId === current.card.id} locked={lockedId === current.card.id} onToggle={() => setBetId(betId === current.card.id ? null : current.card.id)} />
           </div>
           <div className="flex flex-1 flex-col" onPointerDownCapture={() => setLockedId(current.card.id)} onKeyDownCapture={() => setLockedId(current.card.id)}>
@@ -982,7 +988,7 @@ function ExitSheet({ cards, intros, onSave, onDiscard, onStay }: { cards: number
 }
 
 /** 카드 위 한 줄: 몇 번째 복습인지(선 아이콘), 이 단어를 몇 번 틀렸는지 (별 5개까지, 넘으면 숫자) */
-function ReviewTally({ card, practice = false }: { card: CardRow; practice?: boolean }) {
+function ReviewTally({ card, word, practice = false }: { card: CardRow; word: Word; practice?: boolean }) {
   const [wrong, setWrong] = useState<number | null>(null)
   useEffect(() => {
     void db.logs
@@ -1005,7 +1011,8 @@ function ReviewTally({ card, practice = false }: { card: CardRow; practice?: boo
     <div className="flex items-center gap-3 px-5 pt-1 pb-2 text-meta text-muted-foreground">
       <span className="flex items-center gap-1">
         <Repeat2 className="size-4" aria-hidden />
-        {nth === 1 ? '첫 복습' : `${nth}번째 복습`}
+        {/* 왜 아는 단어를 묻는지 보이게 (12/22) */}
+        {card.skill === 'meaning' && word.status === 'known' && (nth === 1 || card.grad) ? '안다고 한 단어 확인' : nth === 1 ? '첫 복습' : `${nth}번째 복습`}
       </span>
       {!!wrong && (
         <span className={cn('flex items-center gap-0.5', wrong >= 3 ? 'font-bold text-danger' : 'text-warning')} aria-label={`이 단어 틀린 횟수 ${wrong}번`}>

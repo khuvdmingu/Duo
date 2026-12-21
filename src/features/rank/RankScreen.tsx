@@ -163,8 +163,8 @@ export function RankScreen({ onExit, onMeasure }: { onExit: () => void; onMeasur
             <p className="text-body text-muted-foreground">{lines('DET 응시자 대부분(B1 이상)보다 아래 구간이에요. 브론즈부터 순위가 나와요.')}</p>
           )}
           {rank.before && (dWords !== 0 || dTop !== 0) && (
-            <p className="flex items-center gap-2 rounded-full bg-success/15 px-3 py-1 text-sm font-semibold text-success">
-              <TrendingUp className="size-4" />
+            <p className={cn('flex items-center gap-2 rounded-full px-3 py-1 text-sm font-semibold', dWords >= 0 ? 'bg-success/15 text-success' : 'bg-muted text-muted-foreground')}>
+              {dWords >= 0 ? <TrendingUp className="size-4" aria-hidden /> : <TrendingDown className="size-4" aria-hidden />}
               {rank.before.day.slice(5).replace('-', '/')}보다 {dWords >= 0 ? '+' : ''}
               {dWords}단어{dTop > 0 ? `, 상위 ${dTop}%p 올라감` : ''}
             </p>
@@ -235,6 +235,7 @@ export function RankScreen({ onExit, onMeasure }: { onExit: () => void; onMeasur
               [
                 '추정 어휘량은 단어마다 「지금 알 확률」을 더한 값이에요.',
                 '배운 단어는 기억 곡선(FSRS-7)으로 지금 떠올릴 확률을 써요.',
+                '막 배운 단어는 조금만 치고, 기억이 일주일 갈 만큼 단단해지면 한 개로 쳐요.',
                 '「알아요」로 뺀 단어는 확인을 통과한 비율을 써요.',
                 '거르기에서 「모름」 한 단어는 낮게 쳐요.',
                 '아직 모르는 단어는 내 실력 모델이나 어휘량 재기 결과로 계산해요.',

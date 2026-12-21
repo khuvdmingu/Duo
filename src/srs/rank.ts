@@ -1,5 +1,5 @@
 import { allWords, db, getKV, setKV } from '@/db/db'
-import { DEFAULT_SETTINGS, type Level, type PlacementResult, type Settings, type Word } from '@/data/types'
+import { DEFAULT_SETTINGS, KNOWN_STABILITY_DAYS, type Level, type PlacementResult, type Settings, type Word } from '@/data/types'
 import { knowProb, learnerModel } from './model'
 import { levelRatesOf, scoreEstimate } from './scoreLevel'
 import { recallAt, schedulerPromise, type SchedCard } from './scheduler'
@@ -19,6 +19,7 @@ import { gradeMidWords, gradeOf } from './grades'
  * 계산 (12/7 고도화 — IRT 기대 점수 τ(θ)=ΣP_i(θ) 와 같은 생각)
  * 1. 추정 어휘량 = 단어마다 「지금 알 확률」 p_i 의 합, 5,000 기준으로 맞춤
  *    - 뜻 카드를 복습한 적 있음 → FSRS-7 기억 곡선의 지금 떠올릴 확률 (스케줄러와 같은 식)
+ *      × min(1, 안정도 ÷ 7일) — 배우는 단어만 (12/22 사용자 결정, Duet T5: 오늘 막 배운 단어가 곧바로 한 개로 세어졌다)
  *    - 「알아요」로 뺐고 아직 확인 전 → 그 수준에서 확인을 통과한 비율 (맞힘+9)/(물음+10), 확인 전엔 90%
  *    - 「외울게요」로 골랐는데 아직 복습 전 · 거르기에서 「모름」 → 낮게 (0.08)
  *    - 근거가 없는 단어 → 실력 모델(θ, 기록 30개 넘으면)의 알 확률, 아니면 어휘량 재기의 수준별 비율
@@ -93,6 +94,17 @@ export const CHECK_EVERY_DAYS = CHECK_MIN_DAYS
 
 /** 「외울게요」로 고르고 아직 복습 전인 단어, 거르기에서 「모름」 한 단어의 알 확률 */
 const UNKNOWN_P = 0.08
+/** 하루 기록(rankHistory)이 어느 셈법인지. 2 = 배우는 단어를 안정도만큼만 센 값 (12/22) */
+const RANK_FORMULA = 2
+interface RankDay {
+  day: string
+  words: number
+  top: number | null
+  f?: number
+  /** 셈법을 맞추기 전의 값 (예전 기록 그대로) */
+  was?: [words: number, top: number | null]
+}
+
 /** 어휘량 재기 한 수준의 진짜 단어 수 (yesno.ts PER_LEVEL) — 비율의 표준오차에 쓴다 */
 const PLACEMENT_ITEMS = 12
 
@@ -126,6 +138,27 @@ function lerp(points: [number, number][], x: number): number {
 /** DET 점수 → 상위 % (작을수록 잘함) */
 export function topPercentOfScore(score: number): number {
   return Math.max(0.1, 100 - lerp(DET_CUM, score))
+}
+
+/** 추정 어휘량 → 비슷한 DET 점수와 상위 % (소수 한 자리). B1 아래면 null */
+function placeOf(words: number): { det: number | null; topExact: number | null; top: number | null } {
+  if (words < 2750) return { det: null, topExact: null, top: null }
+  const det = lerp(VOCAB_TO_DET, words)
+  const topExact = Math.round(topPercentOfScore(det) * 10) / 10
+  // 0.5 밑이면 「상위 0%」로 보였다 (Duet T12) → 가장 작게 1
+  return { det: Math.round(det), topExact, top: Math.max(1, Math.round(topExact)) }
+}
+
+/**
+ * 예전 셈법으로 남긴 하루 기록을 새 셈법에 맞춰 옮긴다 (12/22): 바뀐 날의 두 값 차이만큼 통째로 옮겨서
+ * 「지난주보다 −N단어」·추세·그래프가 셈법 때문에 뚝 떨어져 보이지 않게. 원래 값은 was 에 남긴다. 몇 번 불러도 결과가 같다
+ */
+export function alignHistory(hist: RankDay[], shift: number): RankDay[] {
+  return hist.map((h) => {
+    if (h.f === RANK_FORMULA) return h
+    const words = Math.max(0, Math.round(h.words + shift))
+    return { ...h, words, top: placeOf(words).top, f: RANK_FORMULA, was: [h.words, h.top] }
+  })
 }
 
 export interface Rank {
@@ -200,13 +233,22 @@ export async function computeRank(): Promise<Rank> {
   let est = 0
   let varSum = 0
   let learnedOnly = 0
+  // 예전 셈법과의 차이 (하루 기록을 맞출 때만 쓴다)
+  let cut = 0
+  let learnedCut = 0
   const noEv = new Map<Level, { n: number; p: number }>()
   for (const w of words) {
     const c = meaning.get(w.id)
     let p: number | null = null
     if (c && c.fsrs.reps > 0) {
-      p = recall(c.fsrs)
-      if (learnt(w)) learnedOnly += p
+      const r = recall(c.fsrs)
+      // 배우는 단어는 기억이 일주일 갈 만큼 단단해질 때까지 그만큼만. 「원래 앎」(확인을 맞힘)은 배운 게 아니라 그대로
+      p = w.status === 'known' ? r : Math.min(1, c.fsrs.stability / KNOWN_STABILITY_DAYS) * r
+      cut += r - p
+      if (learnt(w)) {
+        learnedOnly += p
+        learnedCut += r - p
+      }
     } else if (w.status === 'known') {
       // 확인 전 「알아요」: 「안다」는 답은 아는 쪽 증거라 안 건드렸을 때보다 내려가면 안 된다 (12/10 M4).
       // 통과율은 「알아요」 단어 전체 평균이라 쉬운 단어(A1 0.97)를 0.9 로 깎았다
@@ -233,23 +275,21 @@ export async function computeRank(): Promise<Rank> {
   }
   const scale = 5000 / Math.max(5000, words.length)
   let exact = est * scale
+  let oldExact = (est + cut) * scale
   let sd = Math.sqrt(varSum) * scale
   // 직접 정한 수준: 어휘량 재기 대신 그 등급 가운데를 바탕으로 (배워서 더 많이 알게 되면 그만큼 오른다)
   const myGrade = raw.myGrade
   const mid = myGrade ? gradeMidWords(myGrade) : null
   if (mid !== null) {
     exact = Math.max(mid, mid + learnedOnly * scale * 0.5)
+    oldExact = Math.max(mid, mid + (learnedOnly + learnedCut) * scale * 0.5)
     sd = Math.max(sd, 150)
   }
   const scaled = Math.round(exact)
   const tierIdx = TIERS.findLastIndex((t) => scaled >= t.from)
   const tier = TIERS[tierIdx]
   const next = TIERS[tierIdx + 1] ?? null
-  const detExact = exact >= 2750 ? lerp(VOCAB_TO_DET, exact) : null
-  const det = detExact === null ? null : Math.round(detExact)
-  const topExact = detExact === null ? null : Math.round(topPercentOfScore(detExact) * 10) / 10
-  // 0.5 밑이면 「상위 0%」로 보였다 (Duet T12) → 가장 작게 1
-  const top = topExact === null ? null : Math.max(1, Math.round(topExact))
+  const { det, topExact, top } = placeOf(exact)
   const clamp = (x: number) => Math.max(0, Math.min(5000, Math.round(x / 10) * 10))
   const sinceCheck = last ? Math.floor((Date.now() - last.at) / 86_400_000) : null
   const newSinceCheck = last ? await db.words.where('introducedAt').aboveOrEqual(last.at).count() : null
@@ -275,9 +315,9 @@ export async function computeRank(): Promise<Rank> {
   }
 
   // 하루 한 번 기록해 두고, 7일쯤 전 기록과 비교한다
-  const hist = await getKV<{ day: string; words: number; top: number | null }[]>('rankHistory', [])
+  const hist = alignHistory(await getKV<RankDay[]>('rankHistory', []), exact - oldExact)
   const today = dayKey()
-  const kept = [...hist.filter((h) => h.day !== today), { day: today, words: scaled, top }].slice(-120)
+  const kept = [...hist.filter((h) => h.day !== today), { day: today, words: scaled, top, f: RANK_FORMULA }].slice(-120)
   await setKV('rankHistory', kept)
   const weekAgo = dayKey(new Date(Date.now() - 7 * 86_400_000))
   rank.before = [...kept].reverse().find((h) => h.day <= weekAgo) ?? (kept.length > 1 ? kept[0] : undefined)

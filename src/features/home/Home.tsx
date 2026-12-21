@@ -24,9 +24,9 @@ import { Progress } from '@/components/ui/progress'
 import { getKV, setKV } from '@/db/db'
 import { DEFAULT_SETTINGS, type PlacementResult, type Settings } from '@/data/types'
 import { cn, daysUntil, startOfToday } from '@/lib/utils'
-import { computeGoal, dailyNewTarget, type GoalProgress } from '@/srs/progress'
+import { computeGoal, dailyNewTarget, LAST_STRETCH_DAYS, type GoalProgress } from '@/srs/progress'
 import { bulkWatch, reopenBulkLevel, screenable, unscreenedGoal, type BulkWatch } from '@/features/check/yesno'
-import { checkCardSec, dueCounts, getSettings, introducedToday, MAX_REVIEWS, newWordBudget, reviewCap } from '@/srs/session'
+import { checkCardSec, dueCounts, getSettings, introducedToday, MAX_REVIEWS, newWordBudget, restEasyChecks, reviewCap } from '@/srs/session'
 import { reviewMinutes, studyPace, type Pace } from '@/srs/pace'
 import { lastGoalForecast, type GoalForecast } from '@/srs/forecast'
 import { addDays, dayKey, getDays, keptDay, streakOf, type DayMap } from '@/srs/streak'
@@ -188,6 +188,8 @@ export function Home({ go, onStudy, startReq = 0, onStartHandled }: { go: (s: Sc
       const labNudge = !Object.values(s.lab ?? {}).some(Boolean) && !(await getKV<boolean>('labNudgeDismissed', false))
       // 위젯 단어 카드에서 「몰랐어」 고른 단어는 오늘 복습 앞으로 (아래 복습 수에 들어가게 먼저)
       await applyWidgetAnswers(await takeWidgetAnswers())
+      // 너무 쉬운 「아는 단어」 확인 카드는 복습 수를 세기 전에 미룬다 (12/22)
+      await restEasyChecks()
       const [goal, dc, newToday, nt, days, best, placements, pace, forecast] = await Promise.all([
         computeGoal(s),
         headsetOn().then((hs) => dueCounts(Date.now(), hs)),
@@ -676,6 +678,8 @@ export function Home({ go, onStudy, startReq = 0, onStartHandled }: { go: (s: Sc
             <p className={cn('text-sm', d.tooMuch ? 'text-warning' : 'text-muted-foreground')}>
               {d.goal.neededPerDay === 0
                 ? lines('목표보다 앞서가는 중이에요! 하루 10개씩 여유 있게 가요.')
+                : d.s.dailyNewMode === 'auto' && d.goal.daysLeft <= LAST_STRETCH_DAYS
+                  ? lines(d.goal.daysLeft < 0 ? `목표 날짜가 지났어요. 새 단어는 하루 ${d.newTarget}개씩 이어 가요.` : `목표 날짜가 코앞이에요. 새 단어는 하루 ${d.newTarget}개만 하고 복습에 힘써요.`)
                 : d.tooMuch
                   ? lines(`하루 ${d.goal.neededPerDay}개가 필요해요. 상한 60개를 넘으니 「아는 단어 거르기」로 아는 단어부터 빼 볼까요?`)
                   : `목표까지 하루에 새 단어 ${d.newTarget}개씩`}

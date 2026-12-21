@@ -330,3 +330,68 @@ describe('3차 A2 — 확인 카드 흩기 · 예산 · 밀린 날', () => {
     expect(known.every((w) => top.has(w.id))).toBe(true)
   })
 })
+
+describe('너무 쉬운 「아는 단어」 확인은 미룬다 (12/22)', () => {
+  const DAY = 86_400_000
+  /** 실력 모델이 준비되게: A1~B1 은 거의 다 알고 B2 는 반쯤 아는 재기 */
+  const placed = async () => {
+    const { setKV } = await import('@/db/db')
+    const { invalidateModel } = await import('./model')
+    await setKV('placements', [{ at: 1, levels: { A1: 0.99, A2: 0.97, B1: 0.9, B2: 0.6, C1: 0.4 }, falseAlarm: 0, startLevel: 'B2', estimatedWords: null }])
+    invalidateModel()
+  }
+  const known = async (id: string, level: 'A1' | 'B1' | 'B2', at: number) => {
+    const w = word({ id, lemma: id.split('#')[0], level })
+    await db.words.put(w)
+    await introduceWord(w, { now: new Date(at), asKnown: true, checkInDays: 7, via: 'check' })
+  }
+
+  it('목표 밖이고 알 확률이 90% 를 넘는 단어만 미루고, 단어와 기억 상태는 그대로', async () => {
+    const { dueCounts, pendingChecks, restEasyChecks } = await import('./session')
+    const now = Date.now()
+    await known('boy#n', 'A1', now - 8 * DAY)
+    await known('environment#n', 'B1', now - 8 * DAY)
+    await known('therapy#n', 'B2', now - 8 * DAY)
+    await placed()
+    const before = (await db.cards.get('boy#n|meaning'))!
+    expect((await dueCounts(now)).due).toBe(3)
+    expect(await restEasyChecks(now)).toBe(1)
+    expect((await dueCounts(now)).due).toBe(2)
+    const boy = (await db.cards.get('boy#n|meaning'))!
+    expect(boy.due).toBeGreaterThan(now + 179 * DAY)
+    expect(boy.fsrs).toEqual(before.fsrs)
+    expect((await db.words.get('boy#n'))!.decision?.check).toBeUndefined()
+    expect(await pendingChecks(now)).toBe(0) // 멀리 미룬 카드는 확인 날짜를 흩는 폭에 안 들어간다
+    expect(await restEasyChecks(now)).toBe(0)
+  })
+
+  it('배우는 중인 단어, 「내 실력에 맞춰」를 끈 사람, 기록이 모자란 때는 그대로', async () => {
+    const { restEasyChecks } = await import('./session')
+    const { setKV } = await import('@/db/db')
+    const { invalidateModel } = await import('./model')
+    const now = Date.now()
+    await known('boy#n', 'A1', now - 8 * DAY)
+    invalidateModel()
+    expect(await restEasyChecks(now)).toBe(0) // 모델 준비 전
+    await placed()
+    await setKV('settings', { adaptive: false })
+    expect(await restEasyChecks(now)).toBe(0)
+    await setKV('settings', {})
+    await db.words.update('boy#n', { status: 'learning' })
+    expect(await restEasyChecks(now)).toBe(0)
+  })
+})
+
+describe('onlyEarly — 조금 뒤 다시 볼 카드만 남았나 (12/22 Duet L5)', () => {
+  it('모두 조금 뒤 카드일 때만 돌려주고, 지금 낼 카드나 새 단어가 있으면 빈 목록', async () => {
+    const { onlyEarly } = await import('./session')
+    const now = Date.now()
+    const item = (id: string, notBefore: number, practice?: boolean) => ({ kind: 'review' as const, card: { id } as never, word: word({ lemma: id }), notBefore, ...(practice ? { practice } : {}) })
+    const later = [item('a', now + 60_000), item('b', now + 600_000)]
+    expect(onlyEarly(later, now)).toHaveLength(2)
+    expect(onlyEarly([...later, item('c', 0)], now)).toEqual([])
+    expect(onlyEarly([...later, { kind: 'intro', word: word() }], now)).toEqual([])
+    expect(onlyEarly([...later, item('d', 0, true)], now)).toHaveLength(2) // 채점 없는 카드는 안 센다
+    expect(onlyEarly([], now)).toEqual([])
+  })
+})

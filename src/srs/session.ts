@@ -1,5 +1,5 @@
 import { nextPicPeek } from './picture'
-import { adaptOrder, learnerModel, type LearnerModel } from './model'
+import { adaptOrder, knowProb, learnerModel, LIKELY_KNOWN, type LearnerModel } from './model'
 import { allWords, db, getKV, setKV } from '@/db/db'
 import { CARD_KINDS, DEFAULT_SETTINGS, LEVELS, SKILLS, type CardRow, type Decision, type Level, type LogRow, type Settings, type Skill, type Word } from '@/data/types'
 import { startOfToday, startOfDayOffset } from '@/lib/utils'
@@ -7,7 +7,7 @@ import { slotsLeftToday } from '@/lib/slots'
 import { Rating, recallAt, reviveCard, schedulerFor, schedulerPromise, type Grade, type Scheduler } from './scheduler'
 import { dailyNewTarget } from './progress'
 import { newWordLevels, studyLevelOfGrade } from './grades'
-import { goalEndOf, goalLevels, graduateCard, graduateDaysOf, keepsSkillsLocked, pulledDue } from './graduate'
+import { goalEndOf, goalLevels, graduateCard, graduateDaysOf, keepsSkillsLocked, pulledDue, spreadOf } from './graduate'
 import { studyPace, type Pace } from './pace'
 import { applyWidgetAnswers } from './widgetAnswers'
 import { capFirstGrade, easyCheck } from './grading'
@@ -40,6 +40,16 @@ export type QueueItem =
   | { kind: 'review'; card: CardRow; word: Word; notBefore: number; recall?: boolean; practice?: boolean }
   /** 한 바퀴 끝: 여기서 방금 「외울게요」 한 단어를 섞어서 떠올린다 */
   | { kind: 'recall' }
+
+/**
+ * 채점할 카드가 모두 조금 뒤(1분·10분)에 다시 낼 것뿐이면 그 카드들, 하나라도 지금 낼 게 있으면 빈 목록 (12/22 Duet L5).
+ * 학습 화면이 이 카드들을 채점 없는 「한 번 더」로 돌린다
+ */
+export function onlyEarly(live: QueueItem[], now: number): Extract<QueueItem, { kind: 'review' }>[] {
+  const graded = live.filter((q) => !(q.kind === 'review' && q.practice))
+  const early = graded.filter((q): q is Extract<QueueItem, { kind: 'review' }> => q.kind === 'review' && q.notBefore > now)
+  return early.length === graded.length ? early : []
+}
 
 export async function getSettings(): Promise<Settings> {
   const s = { ...DEFAULT_SETTINGS, ...(await getKV<Partial<Settings>>('settings', {})) }
@@ -107,9 +117,35 @@ export async function selectDue(now: number, held: HeldFn = () => false): Promis
   return { cards: picked.filter((c) => !held(c)), held: picked.filter(held), words }
 }
 
-/** 기다리는 「알아요」 확인 카드 수: 복습 0번이고 복습일이 앞으로인 뜻 카드 (3차 A2 — 확인 날짜를 흩는 폭에 쓴다) */
+/** 너무 쉬운 확인 카드를 미루는 날 수 (목표·시험 준비가 끝난 뒤로). 단어마다 0~29일을 더해 흩는다 */
+export const REST_DAYS = 180
+
+/**
+ * 너무 쉬운 「아는 단어」 확인은 묻지 않는다 (12/22, 사용자: 「boy 같은 너무 쉬운 단어도 물어보네」).
+ * 빠른 거르기로 뺀 단어는 다섯에 하나꼴로 뜻 카드가 다시 나온다(A1 만 약 180장). 표본 20개를 다 맞힌 수준에서
+ * 내 기록으로 본 알 확률까지 90% 를 넘는 단어라면 확인해서 얻는 게 거의 없다.
+ * 오늘 낼 카드 중 목표 밖 수준 + 알 확률 90% 이상 + 「아는 단어」의 확인(복습 0번)·재확인(졸업) 카드의 복습일만 뒤로 민다.
+ * 기억 상태와 단어 상태는 안 건드리고, 확인한 것으로 치지도 않는다. 실력 모델이 준비되기 전이나 「내 실력에 맞춰」를 끄면 예전 그대로.
+ */
+export async function restEasyChecks(now = Date.now()): Promise<number> {
+  const due = await db.cards.where('due').belowOrEqual(now).and((c) => c.skill === 'meaning' && c.unlocked === 1 && (c.fsrs.reps === 0 || !!c.grad)).toArray()
+  if (!due.length) return 0
+  const s = await getSettings()
+  if (s.adaptive === false || !s.goalLevels.length) return 0
+  const m = await learnerModel(s)
+  if (!m.ready) return 0
+  const words = new Map((await db.words.bulkGet(due.map((c) => c.wordId))).filter(Boolean).map((w) => [w!.id, w!]))
+  const rest = due.filter((c) => {
+    const w = words.get(c.wordId)
+    return !!w && w.status === 'known' && w.source !== 'user' && !!w.level && !s.goalLevels.includes(w.level) && knowProb(m, w) >= LIKELY_KNOWN
+  })
+  if (rest.length) await db.cards.bulkPut(rest.map((c) => ({ ...c, due: now + (REST_DAYS + spreadOf(c.wordId, 30)) * 86_400_000 })))
+  return rest.length
+}
+
+/** 기다리는 「알아요」 확인 카드 수: 복습 0번이고 복습일이 앞으로인 뜻 카드 (3차 A2 — 확인 날짜를 흩는 폭에 쓴다). 쉬워서 멀리 미룬 카드는 뺀다 */
 export async function pendingChecks(now = Date.now()): Promise<number> {
-  return db.cards.where('due').above(now).and((c) => c.skill === 'meaning' && c.unlocked === 1 && c.fsrs.reps === 0).count()
+  return db.cards.where('due').between(now, now + 60 * 86_400_000, false, true).and((c) => c.skill === 'meaning' && c.unlocked === 1 && c.fsrs.reps === 0).count()
 }
 
 /** 「원래 앎」 확인 카드인가: 「알아요」로 뺀 단어의 복습 0번 뜻 카드 (3차 A2) */
@@ -234,7 +270,7 @@ export async function pickNewWords(n: number, difficulty: Settings['newDifficult
   const first = pool.filter(flagged).sort((a, b) => lv(a) - lv(b) || a.screened!.at - b.screened!.at)
   let rest = pool.filter((w) => w.source !== 'user' && !flagged(w)).sort((a, b) => order(a) - order(b))
   // 내 기록이 충분하면: 알 확률 45~90% 단어 먼저, 약한 묶음 먼저, 이미 알 듯한 단어는 뒤로 (srs/model.ts)
-  if (model) rest = adaptOrder(model, rest)
+  if (model) rest = adaptOrder(model, rest, goal)
   pool = [...mine, ...first, ...rest]
   // 오늘·어제 새로 배운 단어 (같은 표제어·가까운 단어를 떼어 놓으려고)
   const recent = await db.words.where('introducedAt').aboveOrEqual(startOfDayOffset(-1)).toArray()
@@ -336,6 +372,7 @@ export function meaningFirst(cards: CardRow[]): CardRow[] {
 export async function buildQueue(now = Date.now(), opts: { newCount?: number; limit?: number; silent?: boolean } = {}): Promise<QueueItem[]> {
   // 위젯에서 「몰랐어」 고른 단어를 먼저 앞으로 (12/10 Q5: 위젯 단추로 바로 학습에 들어오면 홈을 안 거쳐 빠지던 것)
   await applyWidgetAnswers(await takeWidgetAnswers())
+  await restEasyChecks(now)
   const settings = await getSettings()
   const seenToday = new Set((await db.logs.where('at').aboveOrEqual(startOfToday()).toArray()).map((l) => l.wordId))
   // 뺀 단어·미룰 카드를 형제 미루기 앞에서 거른다 (12/10 P4). silent: 학습 화면이 시작할 때 본 소리 상태(이어폰 없음 포함)

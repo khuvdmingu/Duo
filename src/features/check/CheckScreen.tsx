@@ -402,7 +402,7 @@ export function CheckScreen({ mode, onExit, onDecisions, onScreening, onPlacemen
               <span className="font-semibold">⚡ 수준별로 빠르게 거르기</span>
               <span className="text-meta leading-5 text-muted-foreground">
                 {fastOffer.from}로 보면 {fastOffer.levels.join(', ')} 수준은 대부분 알 거예요. 수준마다 {FAST_SAMPLE}개를 확인해서 다 맞으면 나머지 {fastOffer.left.toLocaleString()}개를 한꺼번에 아는 단어로 빼요. 하나 틀리면 {FAST_MORE}개를 더 물어봐요. 통과 못 해도 그 수준의 흔한 단어 절반을 다 맞히면 그 절반은 빼요. 통과 못 한 수준은 다음 어휘량 재기 뒤에 다시 할 수 있어요.
-                <br />그중 5개에 하나는 1주~한 달 사이에 뜻 카드로 다시 확인해요.
+                <br />그중 5개에 하나는 1주~한 달 사이에 뜻 카드로 다시 확인해요. 아주 쉬운 단어는 묻지 않아요.
                 {goal.length > 0 && <><br />목표 수준({goal.join(', ')})은 하나씩 걸러요. 단기 목표 숫자를 확인한 단어로만 채우려고요.</>}
               </span>
               <Button

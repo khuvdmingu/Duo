@@ -232,7 +232,7 @@ export function SettingsScreen({ onExit, onGuide, start }: { onExit: () => void;
         </>)}
         {sec === 'daily' && (<>
         <Group title="하루 양">
-          <Field icon={Sparkles} label="하루 새 단어" hint={s.dailyNewMode === 'auto' ? '목표 날짜에 맞춰 5~60개 사이에서 알아서 정해요.' : undefined}>
+          <Field icon={Sparkles} label="하루 새 단어" hint={s.dailyNewMode === 'auto' ? '목표 날짜에 맞춰 5~60개 사이에서 알아서 정해요. 목표 5일 전부터는 하루 10개만 내요.' : undefined}>
             <div className="flex gap-2">
               {(['auto', 'fixed'] as const).map((m) => (
                 <button

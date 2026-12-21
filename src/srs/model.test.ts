@@ -124,6 +124,16 @@ describe('adaptOrder', () => {
     expect(band(mid)).toBeGreaterThanOrEqual(0.45)
     expect(adaptOrder(m, [easy, hard, mid, mine]).map((w) => w.lemma)).toEqual(['zeitgeist', 'measure', 'incomprehensibility', 'cat'])
   })
+
+  it('목표 밖 쉬운 단어는 알 확률이 딱 좋아도 목표 단어가 다 나온 뒤에 (12/22)', () => {
+    const m = { ...fitModel(base(), [], [], settings()), ready: true, theta: 0.5, delta: {}, clusters: [] }
+    const moon = word({ lemma: 'unusually', level: 'A2' })
+    const hard = word({ lemma: 'incomprehensibility', level: 'C1' })
+    const mid = word({ lemma: 'measure', level: 'B2' })
+    expect(knowProb(m, moon)).toBeLessThan(0.9)
+    expect(adaptOrder(m, [moon, hard, mid]).map((w) => w.lemma)).toEqual(['unusually', 'measure', 'incomprehensibility']) // 목표를 안 주면 예전 그대로
+    expect(adaptOrder(m, [moon, hard, mid], ['B2', 'C1']).map((w) => w.lemma)).toEqual(['measure', 'incomprehensibility', 'unusually'])
+  })
 })
 
 describe('fitModel — M3: 학습 패턴의 판 나누기는 판 번호(sess)로 (12/10)', () => {
