@@ -1,6 +1,7 @@
 import { existsSync, readFileSync } from 'node:fs'
 import path from 'node:path'
 import { describe, expect, it } from 'vitest'
+import { COLS, ROWS, STAMP_ROWS, TV_ROWS, yearPixels } from './framePixels'
 import { agoText, bigImage, fullDate, kindFor, type TodayDay, type TodayItem, type TodayKind } from './todayData'
 
 const DIR = path.resolve(import.meta.dirname, '../../../public/today')
@@ -58,5 +59,20 @@ describe('무엇을 보여 줄지', () => {
     const img = { u: 'https://x/500px-a.jpg', w: 2400, h: 1, by: '', lic: '', page: '' }
     expect(bigImage(img)).toBe('https://x/960px-a.jpg')
     expect(bigImage({ ...img, w: 700 })).toBe(img.u)
+  })
+})
+
+describe('픽셀 틀', () => {
+  it('텔레비전과 우표 모두 37 x 29칸이고, 사진 구멍이 스타일의 자리와 같다', () => {
+    const css = readFileSync(path.resolve(import.meta.dirname, 'today.css'), 'utf8')
+    for (const [name, rows] of [['tv', TV_ROWS], ['stamp', STAMP_ROWS]] as const) {
+      expect([rows.length, ...new Set(rows.map((r) => r.length))]).toEqual([ROWS, COLS])
+      const ys = rows.flatMap((r, y) => (r.includes(' ') ? [y] : []))
+      const xs = rows.flatMap((r) => (r.includes(' ') ? [r.indexOf(' '), r.lastIndexOf(' ')] : []))
+      const box = [Math.min(...xs), Math.min(...ys), Math.max(...xs) - Math.min(...xs) + 1, Math.max(...ys) - Math.min(...ys) + 1].map((n) => n * 3)
+      const m = css.match(new RegExp(`today-${name} \\.today-hole \\{\\s*left: (\\d+)px;\\s*top: (\\d+)px;\\s*width: (\\d+)px;\\s*height: (\\d+)px`))
+      expect(m?.slice(1).map(Number)).toEqual(box)
+    }
+    expect(yearPixels(1969).w).toBe(15)
   })
 })

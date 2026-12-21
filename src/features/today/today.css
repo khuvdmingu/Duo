@@ -1,107 +1,39 @@
-/* 오늘의 역사 틀 (12/21): 텔레비전과 우표. 크기는 홈 머리말 왼쪽 칸 112 x 88 에 맞춤 */
-.today-tv {
+/* 「몇 년 전 오늘」 틀 (12/21 픽셀로): 한 칸 3px, 37 x 29칸 = 111 x 87. 모양은 framePixels.ts */
+.today-frame {
   position: relative;
-  display: flex;
-  gap: 4px;
-  width: 112px;
-  height: 80px;
-  margin-top: 12px;
-  padding: 6px;
-  border-radius: 14px;
-  background: linear-gradient(#a8643c, #8a4d2b);
-  box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.18), 0 2px 6px rgb(0 0 0 / 0.16);
+  display: block;
+  width: 111px;
+  height: 87px;
 }
-/* 안테나와 다리 */
-.today-tv::before,
-.today-tv::after {
-  content: '';
-  position: absolute;
-  top: -12px;
-  left: 50%;
-  width: 2px;
-  height: 14px;
-  border-radius: 2px;
-  background: #8b8b90;
-  transform-origin: bottom;
-}
-.today-tv::before {
-  transform: rotate(-32deg);
-}
-.today-tv::after {
-  transform: rotate(32deg);
-}
-.today-tv-screen {
-  position: relative;
-  flex: 1;
-  overflow: hidden;
-  border-radius: 12px / 14px;
-  background: #e9e4d4;
-  box-shadow: 0 0 0 2px #3b2a20;
-}
-/* 볼록한 화면에 비친 빛 */
-.today-tv-screen::after {
-  content: '';
+.today-ink {
   position: absolute;
   inset: 0;
-  background: linear-gradient(125deg, rgb(255 255 255 / 0.28), transparent 38%);
-  pointer-events: none;
-}
-.today-tv-side {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 5px;
-  width: 12px;
-  padding-top: 5px;
-}
-.today-tv-side i {
-  width: 9px;
-  height: 9px;
-  border-radius: 50%;
-  background: #f0d9a6;
-  box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.25);
-}
-.today-tv-side b {
-  width: 9px;
-  height: 22px;
-  margin-top: 2px;
-  border-radius: 2px;
-  background: repeating-linear-gradient(#3b2a20 0 2px, transparent 2px 4px);
-  opacity: 0.6;
-}
-
-/* 우표: 가장자리에 동그란 이빨 자국 */
-.today-stamp {
-  position: relative;
-  display: block;
-  width: 112px;
-  height: 88px;
-  padding: 8px;
-  background: #fbf8ef;
-  /* 가운데는 다 보이고, 가장자리 4px 만 동그랗게 뚫린다 */
-  mask:
-    linear-gradient(#000 0 0) center / calc(100% - 8px) calc(100% - 8px) no-repeat,
-    radial-gradient(circle at center, transparent 2.6px, #000 3px) -4px -4px / 8px 8px;
-}
-.today-stamp-in {
-  position: relative;
-  display: block;
   width: 100%;
   height: 100%;
-  overflow: hidden;
-  background: #e3ddcb;
 }
-.today-stamp-year {
+/* 사진 자리: 틀의 빈칸과 같은 곳. 틀이 위에 얹혀 귀퉁이를 가린다 */
+.today-hole {
   position: absolute;
-  right: 11px;
-  bottom: 10px;
-  padding: 1px 4px;
-  border-radius: 2px;
-  background: rgb(0 0 0 / 0.55);
-  color: #fff;
-  font-size: 10px;
-  line-height: 13px;
-  font-weight: 700;
+  overflow: hidden;
+  background: #e9e4d4;
+}
+.today-tv .today-hole {
+  left: 9px;
+  top: 9px;
+  width: 81px;
+  height: 60px;
+}
+.today-stamp .today-hole {
+  left: 12px;
+  top: 12px;
+  width: 87px;
+  height: 63px;
+}
+.today-year {
+  position: absolute;
+  right: 12px;
+  bottom: 12px;
+  background: rgb(0 0 0 / 0.6);
 }
 
 .today-pic {
