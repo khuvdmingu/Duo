@@ -72,9 +72,7 @@ const KINDS = [
   ['tv', ['Q5398426', 'Q15416', 'Q1259759', 'Q63952888', 'Q581714'], 22, ['P580', 'P577']],
   ['film', ['Q11424', 'Q202866', 'Q29168811'], 55, ['P577']],
   ['game', ['Q7889', 'Q7058673'], 28, ['P577']],
-  ['album', ['Q482994', 'Q134556', 'Q7366', 'Q105543609'], 45, ['P577']],
-  ['site', ['Q35127', 'Q7397', 'Q3220391', 'Q63241860', 'Q620615', 'Q166142'], 45, ['P571', 'P577', 'P580']],
-  ['channel', ['Q2001305', 'Q1616075', 'Q1126006', 'Q10689397', 'Q14350', 'Q41298', 'Q11032'], 20, ['P571', 'P580']],
+  // 음반, 사이트, 방송국 목록은 요청이 무거워 뺐다 (큰 사건은 날짜 문서에 이미 있다)
 ]
 async function wd() {
   const f = path.join(OUT, 'wikidata.json')
@@ -135,6 +133,5 @@ async function kr() {
 
 const which = process.argv[2]
 if (which === 'kr') await kr()
-else
-await Promise.all([which !== 'wd' && wiki(), which !== 'wiki' && wd()])
+else await Promise.all([which !== 'wd' && wiki(), which !== 'wiki' && wd()])
 console.log('끝')

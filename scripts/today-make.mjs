@@ -2,7 +2,9 @@
  * 「오늘의 역사」 만들기 (12/21). today-collect.mjs 가 받은 자료로 단계마다 돌린다 (중간 결과는 저장소 밖 work/duo-assets/today-history/).
  *   node scripts/today-make.mjs cand            날마다 후보 목록 → cand.json
  *   node scripts/today-make.mjs pick [MM ...]   코덱스가 후보 번호로 고르기 → pick/*.json
+ *   node scripts/today-make.mjs kr              한국 작품 가운데 누구나 아는 것 고르기 → kr/*.json
  *   node scripts/today-make.mjs info            고른 문서의 첫머리와 자유 이용 사진 → info.json
+ *   node scripts/today-make.mjs infoko          영어 문서에 날짜가 없는 한국 소식은 한국어 문서로 대조 → infoko.json
  *   node scripts/today-make.mjs write [MM ...]  코덱스가 원문만 보고 쓰기 → write/*.json
  *   node scripts/today-make.mjs check [MM ...]  다른 판에서 원문과 다시 대조 → check/*.json
  *   node scripts/today-make.mjs build           public/today/MM.json
@@ -36,6 +38,9 @@ function clean(s) {
 }
 const YEAR = /^[|*:\s]*(?:\[\[)?(\d{1,4})(?:년)?(?:\|[^\]]*)?(?:\]\])?(?:년)?\s*(?:–|—|-|:|&ndash;)\s*(.+)$/
 
+/** 첫 화면에 못 쓸 일(전쟁, 참사, 범죄, 정변)은 고르기 전에 뺀다 */
+const GRIM = /\b(kill|massacre|murder|assassinat|execut(?!ive)|bomb|terror|hijack|crash|explo(?:de|sion)|shoot|shot (?:dead|down)|dies\b|died|dead|death|casualt|genocid|riot|coup|earthquake|hurricane|typhoon|tornado|flood|famine|plague|hostage|suicide|besieg|siege|battle|troops|invad|invasion|army|armies|military|forces|war\b(?! museum)|rebel|insurgen|overthr|captur(?!e[sd]? the first)|sink|sank|sunk|derail|collid|collapse|convict|sentenced|prison|arrest|slave|rape|deport|exile|impeach|abdicat|excommunicat|behead|torture|attack)/i
+const GRIM_KO = /사망|숨지|숨졌|학살|살해|살인|암살|처형|사형|폭발|폭탄|테러|추락|침몰|지진|태풍|홍수|화재|참사|전사|전투|침공|침략|점령|함락|쿠데타|반란|체포|구속|징역|기소|탄핵|납치|자살|자결|유배|붕괴|충돌|전염병|공습|포격|선전포고|망명|시위|파업/
 function cand() {
   const sel = read(at('pages/en-sel.json'), {})
   const day = read(at('pages/en-day.json'), {})
@@ -49,7 +54,7 @@ function cand() {
     const seen = new Set()
     const add = (src, y, raw) => {
       const c = clean(raw)
-      if (c.t.length < 8) return
+      if (c.t.length < 8 || y > 2025 || y < (src === 's' ? 1 : 1200) || (src === 'k' ? GRIM_KO : GRIM).test(c.t)) return
       const key = `${y}|${(c.links[0] ?? c.t.slice(0, 24)).toLowerCase()}`
       if (seen.has(key)) return
       seen.add(key)
@@ -71,10 +76,14 @@ function cand() {
       if (h) { sec = h[1]; y = null; continue }
       if (!/사건|문화|방송/.test(sec)) continue
       const m = line.match(YEAR)
-      if (m) { y = +m[1]; add('k', y, m[2]) }
+      // 「* [[1995년]]」만 있고 아래 줄에 항목이 달리는 꼴
+      const only = line.match(/^\*\s*(?:\[\[)?(\d{1,4})년(?:\|[^\]]*)?(?:\]\])?\s*[-–—:]?\s*$/)
+      if (only) y = +only[1]
+      else if (m) { y = +m[1]; add('k', y, m[2]) }
+      else if (/^\*[^*]/.test(line)) y = null
       else if (y && /^\*\*/.test(line)) add('k', y, line.replace(/^\*+/, ''))
     }
-    for (const x of wd.filter((x) => x.date.slice(5) === k && !/^-/.test(x.date)).sort((a, b) => b.n + (b.kr ? 40 : 0) - a.n - (a.kr ? 40 : 0)).slice(0, 18))
+    for (const x of wd.filter((x) => x.date.slice(5) === k && !/^-/.test(x.date) && x.date < '2026').sort((a, b) => b.n + (b.kr ? 40 : 0) - a.n - (a.kr ? 40 : 0)).slice(0, 18))
       out.push({ id: `w${out.length + 1}`, y: +x.date.slice(0, 4), text: `${x.kr ? 'Korean: ' : ''}${x.en}${x.ko ? ` (${x.ko})` : ''} [${{ tv: 'TV show, first aired', film: 'film, first released', game: 'video game, first released', album: 'music, first released', site: 'website or app, launched', channel: 'broadcaster, founded' }[x.kind]}]`, links: [x.en], src: 'w', qid: x.id })
     all[k] = out
   }
@@ -89,7 +98,7 @@ function codexExe() {
   return readdirSync(base).map((d) => path.join(base, d, 'codex.exe')).filter(existsSync).sort((a, b) => statSync(b).mtimeMs - statSync(a).mtimeMs)[0]
 }
 const EXE = process.argv[2] === 'cand' ? '' : codexExe()
-function codex(prompt, out) {
+function codex(prompt, out, again = 2) {
   return new Promise((ok) => {
     mkdirSync(path.dirname(out), { recursive: true })
     const p = spawn(EXE, ['exec', '-m', 'gpt-6.2-sol', '-c', 'model_reasoning_effort="low"', '--skip-git-repo-check', '--sandbox', 'read-only', '--output-last-message', out + '.txt', '-'], { stdio: ['pipe', 'ignore', 'pipe'], cwd: OUT })
@@ -101,7 +110,10 @@ function codex(prompt, out) {
         const j = JSON.parse(t.slice(t.indexOf('{'), t.lastIndexOf('}') + 1))
         save(out, j)
         ok(j)
-      } catch (e) { console.log('실패', path.basename(out), e.message, err.slice(-200)); ok(null) }
+      } catch (e) {
+        console.log('실패', path.basename(out), e.message, again ? '→ 다시' : err.slice(-160))
+        ok(again ? codex(prompt, out, again - 1) : null)
+      }
     })
     p.stdin.end(prompt)
   })
@@ -145,7 +157,19 @@ const PICK = `한국 사람이 쓰는 영어 공부 앱의 첫 화면에 「몇 
 `
 async function pick(months) {
   const c = read(at('cand.json'), {})
-  await batches('pick', 5, months, (part) => PICK + part.map((k) => `## ${k}\n` + c[k].map((x) => `${x.id} | ${x.y} | ${x.text.slice(0, 200)} | ${x.links.slice(0, 5).join('; ')}`).join('\n')).join('\n\n'))
+  await batches('pick', 5, months, (part) => PICK + part.map((k) => `## ${k}\n` + c[k].map((x) => `${x.id} | ${x.y} | ${x.text.slice(0, 150)} | ${x.links.slice(0, 3).join('; ')}`).join('\n')).join('\n\n'))
+}
+
+/** 한국 작품 가운데 누구나 아는 것 → kr/pick.json. 그날 방송 1순위 앞에 선다 */
+async function pickKr() {
+  const kr = read(at('wikidata-kr.json'), []).filter((x) => x.date < '2026').sort((a, b) => a.date.slice(5).localeCompare(b.date.slice(5)))
+  const half = Math.ceil(kr.length / 4)
+  await Promise.all([0, 1, 2, 3].map((i) => existsSync(at(`kr/${i}.json`)) ? null : codex(`한국 사람이 쓰는 영어 공부 앱 첫 화면의 「몇 년 전 오늘」에 넣을 한국 작품을 골라 주세요. 아래는 한국 드라마, 예능, 영화, 노래, 게임과 처음 나온 날이에요(번호 | 날짜 | 제목).
+- 한국의 20~40대 대부분이 제목만 들어도 아는 작품만 고르세요(예: 대장금, 무한도전, 기생충, 강남스타일, 오징어 게임). 애매하면 빼세요. 많아도 전체의 4분의 1을 넘기지 마세요.
+- 같은 날짜에는 하나만. 범죄나 큰 논란으로 알려진 사람이 주연이나 진행자, 감독이면 빼세요.
+- page 는 그 작품의 영어 위키백과 문서 제목. pics 는 사진으로 보여 줄 영어 위키백과 문서 2~3개와 대상의 한국어 이름(포스터는 못 쓰니 주연 배우, 감독, 가수 문서).
+셸 명령은 돌리지 말고 JSON 하나만 답하세요(다른 글 없이): {"MM-DD":{"id":"Q123","page":"...","pics":[["Lee Young-ae","배우 이영애"]]}}\n\n${kr.slice(i * half, (i + 1) * half).map((x) => `${x.id} | ${x.date} | ${x.en}${x.ko ? ` (${x.ko})` : ''} [${x.kind}]`).join('\n')}`, at(`kr/${i}.json`))))
+  console.log('한국 작품 고른 것', [0, 1, 2, 3].reduce((n, i) => n + Object.keys(read(at(`kr/${i}.json`), {})).length, 0), '/', kr.length)
 }
 
 /** 고른 것 → 갈래마다 쓸 후보. 다른 날과 겹치거나 사진이 없으면 2순위를 본다 */
@@ -153,6 +177,15 @@ function chosen() {
   const c = read(at('cand.json'), {})
   const p = merged('pick')
   const out = {}
+  const kr = new Map(read(at('wikidata-kr.json'), []).map((x) => [x.id, x]))
+  // 덜 알려졌거나 무거운 작품은 다른 1순위에 자리를 내준다
+  const weak = /공조|검사외전|넝쿨째|사내맞선|낭만닥터 김사부 2|너의 목소리|함부로|괜찮아, 사랑|밀수|덕혜옹주|연인|굿 닥터|내 딸|천원짜리|안시성|럭키|밀양|클래식|닥터 차정숙|동이|82년생|펜트하우스|D\.P\.|엑시트|밀정|8월의 크리스마스|파묘|슬기로운|쌈|선덕여왕|장화|구미호|재벌집|국제시장|변호인|범죄도시[234]|모가디슈|택시운전사|최종병기|예뻤다|푸른 바다|태조 왕건/
+  const what = { tv: 'Korean TV show, first aired', film: 'Korean film, first released', game: 'Korean video game, first released', album: 'Korean music, first released' }
+  for (const i of [0, 1, 2, 3])
+    for (const [k, x] of Object.entries(read(at(`kr/${i}.json`), {}))) {
+      const w = kr.get(x?.id)
+      if (w && w.date.slice(5) === k && !/도가니/.test(w.ko)) out[`${k}.media`] = [{ id: `r${x.id}`, y: +w.date.slice(0, 4), text: `${w.en}${w.ko ? ` (${w.ko})` : ''} [${what[w.kind]}]`, links: [w.en], src: 'r', page: x.page, pics: (x.pics ?? []).filter((q) => q?.[0] && q?.[1]), rank: weak.test(w.ko ?? '') ? 0.5 : -0.5 }]
+    }
   for (const k of DAYS)
     for (const kind of KINDS)
       for (const [i, slot] of [kind, `${kind}2`].entries()) {
@@ -181,12 +214,17 @@ const strip = (h) => (h ?? '').replace(/<[^>]+>/g, '').replace(/&amp;/g, '&').re
 const MON = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
 /** 문서 본문에 그 날짜가 있나: 2 = 연도까지, 1 = 달과 날만, 0 = 없음 */
 function dated(text, key, y) {
+  const line = (t, i) => clean(t.slice(Math.max(0, t.lastIndexOf('\n', i) + 1, i - 260), i + 260).split('\n')[0]).t.slice(0, 420)
   const [m, d] = key.split('-').map(Number)
   const mon = `(?:${MON[m - 1]}|${MON[m - 1].slice(0, 3)}\\.?)`
   const t = text.replace(/&nbsp;|\u00a0/g, ' ').replace(/[[\]]/g, '')
   const full = new RegExp(`${mon} 0?${d}(?:st|nd|rd|th)?,? ${y}|\\b0?${d}(?:st|nd|rd|th)? ${mon},? ${y}|\\b${y}\\s*\\|\\s*0?${m}\\s*\\|\\s*0?${d}\\b|${y}-${p2(m)}-${p2(d)}`, 'i')
-  if (full.test(t)) return 2
-  return new RegExp(`${mon} 0?${d}\\b|\\b0?${d} ${mon}`, 'i').test(t) ? 1 : 0
+  const f = t.search(full)
+  // 본문 문장을 표(인포박스)보다 먼저 근거로 쓴다
+  const body = t.search(new RegExp(`(?<=[a-z,] )(?:${mon} 0?${d},? ${y}|0?${d} ${mon},? ${y})`, 'i'))
+  if (f >= 0) return [2, line(t, body >= 0 ? body : f)]
+  const w = t.search(new RegExp(`${mon} 0?${d}\\b|\\b0?${d} ${mon}`, 'i'))
+  return w >= 0 ? [1, line(t, w)] : [0, '']
 }
 const resolver = (q) => {
   const hop = new Map([...(q.normalized ?? []), ...(q.redirects ?? [])].map((x) => [x.from, x.to]))
@@ -251,14 +289,59 @@ async function info() {
   console.log('자유 이용 사진', ok, '/', Object.keys(db.files).length)
 }
 
+/** 영어 문서에서 날짜를 못 찾은 한국어 후보는, 그 항목이 가리키는 한국어 문서 본문에서 찾는다 → infoko.json */
+async function infoKo() {
+  const db = read(at('info.json'), { pages: {} })
+  const ko = read(at('infoko.json'), {})
+  const need = []
+  for (const [key, xs] of Object.entries(chosen()))
+    for (const x of xs) {
+      const k = key.split('.')[0]
+      const id = `${k}|${x.y}|${x.links[0]}`
+      if (x.src === 'k' && x.links.length && db.pages[x.page]?.d?.[`${k}|${x.y}`]?.[0] !== 2 && !ko[id]) need.push({ id, k, y: x.y, links: x.links.slice(0, 3) })
+    }
+  const titles = [...new Set(need.flatMap((n) => n.links))]
+  console.log('한국어 대조', need.length, '건, 문서', titles.length)
+  const text = new Map()
+  for (let i = 0; i < titles.length; i += 20) {
+    const part = titles.slice(i, i + 20)
+    let cont = {}
+    do {
+      const j = await api('ko.wikipedia.org', { action: 'query', prop: 'revisions', rvprop: 'content', rvslots: 'main', redirects: '1', titles: part.join('|'), ...cont })
+      const real = resolver(j.query)
+      const by = new Map(j.query.pages.map((p) => [p.title, p.revisions?.[0]?.slots?.main?.content]))
+      for (const t of part) if (by.get(real(t))) text.set(t, [real(t), by.get(real(t))])
+      cont = j.continue ?? null
+      await rest(6500)
+    } while (cont)
+  }
+  for (const n of need) {
+    const [m, d] = n.k.split('-').map(Number)
+    const re = new RegExp(`${n.y}년 ?${m}월 ?${d}일|\\b${n.y}\\s*\\|\\s*0?${m}\\s*\\|\\s*0?${d}\\b|${n.y}[-.] ?${p2(m)}[-.] ?${p2(d)}`)
+    ko[n.id] = [0, '', '']
+    for (const l of n.links) {
+      const [title, raw] = text.get(l) ?? []
+      const t = (raw ?? '').replace(/&nbsp;/g, ' ').replace(/\[\[(?:[^\]|]*\|)?([^\]]*)\]\]/g, '$1')
+      const i = t.search(re)
+      if (i >= 0) { ko[n.id] = [2, clean(t.slice(Math.max(0, t.lastIndexOf('\n', i) + 1, i - 160), i + 260).split('\n')[0]).t.slice(0, 320), title, clean(t.split('\n').find((q) => /^'''/.test(q.trim())) ?? '').t.slice(0, 600)]; break }
+    }
+  }
+  save(at('infoko.json'), ko)
+  const v = Object.values(ko)
+  console.log('날짜 맞음', v.filter((x) => x[0] === 2).length, '/', v.length)
+}
+
+/** 첫 화면에 얼굴을 띄우기 어려운 사람. 작품은 쓰되 사진은 다른 것으로 */
+const AVOID = /Kim Soo-hyun|Yoo Ah-in|Seungri|Jung Joon-young|Park Yoo-?chun|Lee Sun-kyun|T\.O\.P|Kang Ji-hwan|Kim Sae-ron|Kim Ki-duk|Oh Dal-su|Polanski|Woody Allen|Weinstein|Kevin Spacey|Cosby|R\. Kelly|Sean Combs|Kanye|Ye \(|Savile|Ezra Miller|Jonathan Majors|Armie Hammer|Masterson|Marilyn Manson|Bryan Singer|Kricfalusi|Neil Gaiman|Dan Schneider|Chris Brown|Hitler|Stalin|Mussolini|^Big ?Bang/i
 /** 로고, 지도, 국기 같은 그림은 사진으로 안 쓴다 */
 const photo = (f, name) => !!f?.u && !/\.svg$|logo|flag|\bmap\b|locator|coat of arms|icon/i.test(name)
 /**
  * 갈래마다 하나로. 문서가 있어야 하고 같은 문서를 다른 날에 또 쓰지 않는다.
- * 한국어 위키와 위키데이터 후보는 영어 문서 본문에 그 날짜가 있어야만 쓴다. 날짜가 맞고 사진이 있는 쪽을 먼저.
+ * 한국어 위키와 위키데이터 후보는 문서 본문(영어, 없으면 한국어)에 그 날짜가 연도까지 있어야만 쓴다. 날짜가 맞고 사진이 있는 쪽을 먼저.
  */
 function finalPick() {
   const db = read(at('info.json'), { pages: {}, files: {}, pics: {} })
+  const ko = read(at('infoko.json'), {})
   const force = read(at('force.json'), {})
   const used = new Set()
   const usedImg = new Set()
@@ -270,11 +353,12 @@ function finalPick() {
       if (force[key] === null) continue
       let xs = (ch[key] ?? []).map((x) => {
         const doc = db.pages[x.page]
-        const cand = [...x.pics.map(([t, cap]) => [db.pics[t] ?? null, cap]), [doc?.img, null]].filter(([f]) => f && photo(db.files[f], f) && !usedImg.has(f))
-        return { ...x, doc, sure: doc?.d?.[`${k}|${x.y}`] ?? 0, file: cand[0]?.[0], cap: cand[0]?.[1] }
-      }).filter((x) => x.doc && !x.doc.missing && !used.has(x.doc.title) && (x.sure || /^[se]/.test(x.id)))
+        const kd = x.src === 'k' ? ko[`${k}|${x.y}|${x.links[0]}`] : null
+        const cand = [...x.pics.filter(([t]) => !AVOID.test(t)).map(([t, cap]) => [db.pics[t] ?? null, cap]), [doc?.img, null]].filter(([f]) => f && photo(db.files[f], f) && !usedImg.has(f))
+        return { ...x, doc, sure: doc?.d?.[`${k}|${x.y}`]?.[0] === 2 ? 2 : (kd?.[0] || doc?.d?.[`${k}|${x.y}`]?.[0]) ?? 0, ev: doc?.d?.[`${k}|${x.y}`]?.[1] || kd?.[1] || '', koDoc: kd?.[0] === 2 ? kd[2] : null, koX: kd?.[3] ?? '', file: cand[0]?.[0], cap: cand[0]?.[1] }
+      }).filter((x) => x.doc && !x.doc.missing && !AVOID.test(x.doc.title) && !used.has(x.doc.title) && (x.sure === 2 || /^[se]/.test(x.id)))
       if (force[key]) xs = xs.filter((x) => x.rank === force[key].rank)
-      const x = xs.sort((a, b) => (a.rank + (a.sure ? 0 : 1.5) + (a.file ? 0 : 1.2)) - (b.rank + (b.sure ? 0 : 1.5) + (b.file ? 0 : 1.2)))[0]
+      const x = xs.sort((a, b) => (a.rank + (a.sure === 2 ? 0 : a.sure ? 0.7 : 1.5) + (a.file ? 0 : 1.2)) - (b.rank + (b.sure === 2 ? 0 : b.sure ? 0.7 : 1.5) + (b.file ? 0 : 1.2)))[0]
       if (!x) continue
       used.add(x.doc.title)
       if (x.file) usedImg.add(x.file)
@@ -284,7 +368,7 @@ function finalPick() {
 }
 
 const RULES = `쓰는 규칙:
-- 사실은 「원문」(후보 글과 문서 첫머리)에 있는 것만 쓰세요. 숫자, 이름, 「최초」 같은 말을 새로 보태지 마세요. 원문에 없으면 빼세요.
+- 사실은 「원문」(후보 글, 그 날짜가 나온 본문, 문서 첫머리)에 있는 것만 쓰세요. 숫자, 이름, 「최초」 같은 말을 새로 보태지 마세요. 영화는 그날이 영화제 첫 상영인지 극장 개봉인지 원문대로 쓰세요. 원문에 없으면 빼세요.
 - t: 한글 제목 12~24자. 무슨 일이 있었는지 바로 알게, 쉬운 말로. 예: 「백설공주가 처음 극장에 걸린 날」, 「세계 첫 크로스워드가 신문에 실린 날」. 「~한 날」로 끝맺되 모두 똑같지 않게 섞어도 돼요. 연도는 넣지 마세요(따로 보여 줘요).
 - ko: 한글 이야기 2~3문장, 90~160자, 해요체. 첫 문장에 무슨 일인지, 다음에 재미있는 점이나 뜻. 번역투와 과장(「전설적인」, 「역사를 바꾼」)은 피하고 친구에게 들려주듯 담백하게. 작품 이름은 한국에서 쓰는 이름으로 「」에 넣으세요.
 - en: 영어 한 문장, 10~17낱말, 과거형, CEFR B1~B2. 그 사건을 담고, 연도를 넣지 마세요. 자연스러운 문장.
@@ -293,7 +377,7 @@ const RULES = `쓰는 규칙:
 - e: 어울리는 이모지 하나. yt: 유튜브에서 실제 영상이나 기록을 찾을 검색어(영어나 한국어, 3~7낱말).
 - 한글 글에 가운뎃점(·)을 쓰지 말고 쉼표나 「와」로 이으세요. 시험 이름은 쓰지 마세요.
 `
-const srcText = (key, x) => `## ${key}\n연도: ${x.y}\n후보 글: ${x.text}\n문서 「${x.doc.title}」 첫머리: ${x.doc.x.slice(0, 900)}`
+const srcText = (key, x) => `## ${key}\n연도: ${x.y}\n후보 글: ${x.text}\n${x.ev ? `그 날짜가 나온 본문: ${x.ev}\n` : ''}문서 「${x.doc.title}」 첫머리: ${x.doc.x.slice(0, 900)}${x.koX ? `\n한국어 문서 「${x.koDoc}」 첫머리: ${x.koX}` : ''}`
 async function write(months) {
   const f = finalPick()
   await batches('write', 4, months, (part) => {
@@ -337,8 +421,8 @@ function build() {
     ;(months[day.slice(0, 2)] ??= {})[day] ??= {}
     months[day.slice(0, 2)][day][kind] = {
       y: x.y, t: nodot(v.t).replace(/\.$/, ''), ko: nodot(v.ko), en: v.en.trim(), enKo: nodot(v.enKo), w: v.w.map((q) => ({ w: q.w, ko: nodot(q.ko) })), e: v.e,
-      ...(img ? { img: { u: img.u.split('?')[0], w: img.w, h: img.h, by: img.by.slice(0, 80), lic: img.lic, page: img.page, ...(x.cap && !fixes[key]?.nocap ? { cap: nodot(x.cap) } : {}) } } : {}),
-      src: `https://en.wikipedia.org/wiki/${encodeURIComponent(x.doc.title.replace(/ /g, '_'))}`, yt: v.yt,
+      ...(img ? { img: { u: img.u.split('?')[0], w: img.w, h: img.h, by: img.by.replace(/(Unknown author)+/i, '지은이 모름').slice(0, 80), lic: img.lic, page: img.page, ...(x.cap && !fixes[key]?.nocap ? { cap: nodot(x.cap) } : {}) } } : {}),
+      src: x.koDoc ? `https://ko.wikipedia.org/wiki/${encodeURIComponent(x.koDoc.replace(/ /g, '_'))}` : `https://en.wikipedia.org/wiki/${encodeURIComponent(x.doc.title.replace(/ /g, '_'))}`, yt: v.yt,
     }
   }
   const dir = path.join(ROOT, 'public', 'today')
@@ -351,4 +435,4 @@ function build() {
 }
 
 const [, , cmd, ...args] = process.argv
-await { cand, pick: () => pick(args), info, write: () => write(args), check: () => check(args), build }[cmd]()
+await { cand, kr: pickKr, pick: () => pick(args), info, infoko: infoKo, write: () => write(args), check: () => check(args), build }[cmd]()

@@ -413,18 +413,18 @@ export function Home({ go, onStudy, startReq = 0, onStartHandled }: { go: (s: Sc
             rate={d.s.speechRate}
             fallback={
               /* 카드 어디를 눌러도 명언 해석이 펼쳐진다 */
-                <figure className="relative cursor-pointer px-2 pt-2 text-center" {...pressable(() => setShowKo((v) => !v))} aria-expanded={showKo}>
-                  <p className="text-xl leading-7 font-bold">{c.text}</p>
-                  {/* 명언은 영어로, 누르면 해석 */}
-                  <div className="mt-2 block">
-                    <blockquote lang="en" className="font-word text-note leading-5 text-foreground/85">“{quote.en}”</blockquote>
-                    {showKo ? (
-                      <figcaption className="mt-1 text-cap leading-4 text-muted-foreground">{quote.ko}</figcaption>
-                    ) : (
-                      <span className="mt-1 block text-cap leading-4 text-muted-foreground">눌러서 해석 보기</span>
-                    )}
-                  </div>
-                </figure>
+              <figure className="relative cursor-pointer px-2 pt-2 text-center" {...pressable(() => setShowKo((v) => !v))} aria-expanded={showKo}>
+                <p className="text-xl leading-7 font-bold">{c.text}</p>
+                {/* 명언은 영어로, 누르면 해석 */}
+                <div className="mt-2 block">
+                  <blockquote lang="en" className="font-word text-note leading-5 text-foreground/85">“{quote.en}”</blockquote>
+                  {showKo ? (
+                    <figcaption className="mt-1 text-cap leading-4 text-muted-foreground">{quote.ko}</figcaption>
+                  ) : (
+                    <span className="mt-1 block text-cap leading-4 text-muted-foreground">눌러서 해석 보기</span>
+                  )}
+                </div>
+              </figure>
             }
           />
           {/* 키위 무대: 오늘 몫을 다 했으면 셋이 축하, 아니면 대개 하나 (사흘에 한 번은 셋이 나들이). 누르면 폴짝 */}
