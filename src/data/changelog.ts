@@ -11,6 +11,12 @@ export interface ChangeEntry {
 
 export const CHANGELOG: ChangeEntry[] = [
   {
+    id: '2026-12-21b',
+    date: '12월 21일',
+    title: '픽셀 텔레비전과 픽셀 우표',
+    items: ['홈 맨 위 「몇 년 전 오늘」의 사진 틀을 픽셀 그림으로 바꿨어요. 아래 캐릭터와 한 그림처럼 어울려요.'],
+  },
+  {
     id: '2026-12-21a',
     date: '12월 21일',
     title: '오늘은 무슨 날이었을까',
