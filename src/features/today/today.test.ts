@@ -1,7 +1,7 @@
 import { existsSync, readFileSync } from 'node:fs'
 import path from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { COLS, ROWS, STAMP_ROWS, TV_ROWS, yearPixels } from './framePixels'
+import { STAMP_HOLE, STAMP_ROWS, TV_HOLE, TV_ROWS, WOOD, YEAR_AT, cellPx, yearPixels } from './framePixels'
 import { agoText, bigImage, fullDate, kindFor, type TodayDay, type TodayItem, type TodayKind } from './todayData'
 
 const DIR = path.resolve(import.meta.dirname, '../../../public/today')
@@ -63,16 +63,38 @@ describe('무엇을 보여 줄지', () => {
 })
 
 describe('픽셀 틀', () => {
-  it('텔레비전과 우표 모두 37 x 29칸이고, 사진 구멍이 스타일의 자리와 같다', () => {
-    const css = readFileSync(path.resolve(import.meta.dirname, 'today.css'), 'utf8')
-    for (const [name, rows] of [['tv', TV_ROWS], ['stamp', STAMP_ROWS]] as const) {
-      expect([rows.length, ...new Set(rows.map((r) => r.length))]).toEqual([ROWS, COLS])
+  const maps = [['tv', TV_ROWS, TV_HOLE], ['stamp', STAMP_ROWS, STAMP_HOLE]] as const
+  it('줄마다 칸 수가 같고, 사진 구멍의 자리가 그림과 같다', () => {
+    for (const [name, rows, hole] of maps) {
+      expect(new Set(rows.map((r) => r.length)).size, name).toBe(1)
       const ys = rows.flatMap((r, y) => (r.includes(' ') ? [y] : []))
       const xs = rows.flatMap((r) => (r.includes(' ') ? [r.indexOf(' '), r.lastIndexOf(' ')] : []))
-      const box = [Math.min(...xs), Math.min(...ys), Math.max(...xs) - Math.min(...xs) + 1, Math.max(...ys) - Math.min(...ys) + 1].map((n) => n * 3)
-      const m = css.match(new RegExp(`today-${name} \\.today-hole \\{\\s*left: (\\d+)px;\\s*top: (\\d+)px;\\s*width: (\\d+)px;\\s*height: (\\d+)px`))
-      expect(m?.slice(1).map(Number)).toEqual(box)
+      const [x, y] = [Math.min(...xs), Math.min(...ys)]
+      expect({ x, y, w: Math.max(...xs) - x + 1, h: Math.max(...ys) - y + 1 }, name).toEqual(hole)
     }
-    expect(yearPixels(1969).w).toBe(15)
+  })
+  it('홀로 떨어진 칸이 없다 (같은 색이 두 칸 이상 붙어 있다)', () => {
+    for (const [name, rows] of maps) {
+      const lone = rows.flatMap((r, y) => [...r].flatMap((c, x) => (/\d/.test(c) && ![r[x - 1], r[x + 1], rows[y - 1]?.[x], rows[y + 1]?.[x]].includes(c) ? [`${x},${y}`] : [])))
+      expect(lone, name).toEqual([])
+    }
+  })
+  it('한 칸은 폰 화면 점으로 딱 떨어지고, 연도는 종이 안에 들어간다', () => {
+    for (const dpr of [1, 2, 2.625, 2.8125, 3, 3.5, 4]) {
+      const dots = cellPx(dpr) * dpr
+      expect(dots).toBeCloseTo(Math.round(dots), 6)
+      expect(Math.abs(cellPx(dpr) - 3.5), `${dpr}`).toBeLessThanOrEqual(0.5)
+    }
+    // 네 자리 연도도 왼쪽 물결(13칸까지)에 닿지 않는다
+    expect(YEAR_AT.right - yearPixels(1969).w).toBeGreaterThan(14)
+  })
+  it('나무 색은 밝기가 고른 계단이다', () => {
+    const L = (h: string) => {
+      const [r, g, b] = [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255).map((v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4))
+      return 0.2104542553 * Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b) + 0.793617785 * Math.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b) - 0.0040720468 * Math.cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b)
+    }
+    const steps = WOOD.slice(1).map((c, i) => L(c) - L(WOOD[i]))
+    expect(Math.min(...steps)).toBeGreaterThan(0.06)
+    expect(Math.max(...steps)).toBeLessThan(0.15)
   })
 })

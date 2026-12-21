@@ -11,6 +11,12 @@ export interface ChangeEntry {
 
 export const CHANGELOG: ChangeEntry[] = [
   {
+    id: '2026-12-22c',
+    date: '12월 22일',
+    title: '텔레비전과 우표를 다시 그렸어요',
+    items: ['홈 맨 위 「몇 년 전 오늘」의 텔레비전과 우표를 다시 그렸어요. 캐릭터와 칸 크기가 같아지고, 우표의 연도가 사진을 가리지 않아요.'],
+  },
+  {
     id: '2026-12-22b',
     date: '12월 22일',
     title: '너무 쉬운 단어는 그만 물어요',

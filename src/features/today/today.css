@@ -1,9 +1,7 @@
-/* 「몇 년 전 오늘」 틀 (12/21 픽셀로): 한 칸 3px, 37 x 29칸 = 111 x 87. 모양은 framePixels.ts */
+/* 「몇 년 전 오늘」 픽셀 틀. 모양과 크기는 framePixels.ts */
 .today-frame {
   position: relative;
   display: block;
-  width: 111px;
-  height: 87px;
 }
 .today-ink {
   position: absolute;
@@ -11,29 +9,11 @@
   width: 100%;
   height: 100%;
 }
-/* 사진 자리: 틀의 빈칸과 같은 곳. 틀이 위에 얹혀 귀퉁이를 가린다 */
+/* 사진 자리: 틀이 위에 얹혀 귀퉁이를 가린다 */
 .today-hole {
   position: absolute;
   overflow: hidden;
-  background: #e9e4d4;
-}
-.today-tv .today-hole {
-  left: 9px;
-  top: 9px;
-  width: 81px;
-  height: 60px;
-}
-.today-stamp .today-hole {
-  left: 12px;
-  top: 12px;
-  width: 87px;
-  height: 63px;
-}
-.today-year {
-  position: absolute;
-  right: 12px;
-  bottom: 12px;
-  background: rgb(0 0 0 / 0.6);
+  background: #dccfb6;
 }
 
 .today-pic {
@@ -47,7 +27,8 @@
 }
 .today-pic-on {
   opacity: 1;
-  transition: opacity 0.35s;
+  /* 부드럽게 말고 네 번에 나눠 켜진다 */
+  transition: opacity 0.36s steps(4);
 }
 @media (prefers-reduced-motion: reduce) {
   .today-pic-on {
