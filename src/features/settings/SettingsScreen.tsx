@@ -584,6 +584,27 @@ export function SettingsScreen({ onExit, onGuide, start }: { onExit: () => void;
           <Field icon={Sparkles} label="꾸미기" hint="클라드가 쓰는 것과 화분이 모습을 골라요. 「자동」이면 공부한 만큼 보상으로 바뀌어요.">
             <LooksField s={s} update={update} />
           </Field>
+          <Field icon={CalendarDays} label="홈 맨 위" hint="홈 맨 위에 무엇을 보일지 골라요. 「방송과 미디어」와 「역사적 사건」은 몇 년 전 오늘 있었던 일을 사진, 영어 한 문장과 함께 보여 줘요. 누르면 이야기가 나와요. 「번갈아」는 홈에 올 때마다 둘 가운데 하나예요. 사진은 인터넷으로 받아요. 인터넷이 없으면 이모지가 대신 나와요.">
+            <div className="grid grid-cols-2 gap-2">
+              {(
+                [
+                  ['quote', '응원과 명언'],
+                  ['media', '📺 방송과 미디어'],
+                  ['history', '🏛️ 역사적 사건'],
+                  ['mix', '번갈아'],
+                ] as const
+              ).map(([v, label]) => (
+                <button
+                  key={v}
+                  onClick={() => update({ homeTop: v })}
+                  aria-pressed={(s.homeTop ?? 'quote') === v}
+                  className={cn('min-h-11 rounded-md border px-2 py-1 text-meta leading-tight font-semibold text-balance', (s.homeTop ?? 'quote') === v ? 'border-primary bg-secondary text-secondary-foreground' : 'text-muted-foreground')}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+          </Field>
           <Field icon={CloudSun} label="무대 날씨" hint="홈 캐릭터 무대에 비, 눈, 바람을 보여 줘요. 「실시간」은 고른 도시의 지금 날씨예요(내 위치는 보내지 않아요). 「계절에 맞게」는 늘 계절 날씨예요: 겨울엔 눈, 여름엔 비, 봄, 가을엔 바람(2시간마다 조금씩 바뀌어요). 「직접 고르기」는 고른 날씨 그대로예요.">
             <div className="grid grid-cols-4 gap-2">
               {(
