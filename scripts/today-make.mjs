@@ -352,6 +352,8 @@ function finalPick() {
   const db = read(at('info.json'), { pages: {}, files: {}, pics: {} })
   const ko = read(at('infoko.json'), {})
   const force = read(at('force.json'), {})
+  // 글을 쓴 뒤에는 후보와 사진을 못 박는다. 안 그러면 한 날을 바꿀 때 다른 날의 후보가 밀려 글과 연도가 어긋난다
+  const pin = read(at('pin.json'), {})
   const used = new Set()
   const usedImg = new Set()
   const out = {}
@@ -360,13 +362,16 @@ function finalPick() {
     for (const kind of KINDS) {
       const key = `${k}.${kind}`
       if (force[key] === null) continue
+      const pinned = force[key] ? null : pin[key]
       let xs = (ch[key] ?? []).map((x) => {
         const doc = db.pages[x.page]
         const kd = x.src === 'k' ? ko[`${k}|${x.y}|${x.links[0]}`] : null
-        const cand = [...x.pics.filter(([t]) => !AVOID.test(t)).map(([t, cap]) => [db.pics[t] ?? null, cap]), [doc?.img, null]].filter(([f]) => f && photo(db.files[f], f) && (force[key]?.dup || !usedImg.has(f)))
+        const cand = [...x.pics.filter(([t]) => !AVOID.test(t)).map(([t, cap]) => [db.pics[t] ?? null, cap]), [doc?.img, null]].filter(([f]) => f && photo(db.files[f], f) && (force[key]?.dup || pinned || !usedImg.has(f)))
+        if (pinned?.file) cand.sort((a, b) => (b[0] === pinned.file) - (a[0] === pinned.file))
         return { ...x, doc, sure: doc?.d?.[`${k}|${x.y}`]?.[0] === 2 ? 2 : (kd?.[0] || doc?.d?.[`${k}|${x.y}`]?.[0]) ?? 0, ev: doc?.d?.[`${k}|${x.y}`]?.[1] || kd?.[1] || '', koDoc: kd?.[0] === 2 ? kd[2] : null, koX: kd?.[3] ?? '', file: cand[0]?.[0], cap: cand[0]?.[1] }
-      }).filter((x) => x.doc && !x.doc.missing && !AVOID.test(x.doc.title) && (!used.has(x.doc.title) || force[key]) && (x.sure === 2 || /^[se]/.test(x.id) || force[key]?.ok))
+      }).filter((x) => x.doc && !x.doc.missing && !AVOID.test(x.doc.title) && (!used.has(x.doc.title) || force[key] || pinned) && (x.sure === 2 || /^[se]/.test(x.id) || force[key]?.ok))
       if (force[key]) xs = xs.filter((x) => x.rank === force[key].rank)
+      else if (pinned) xs = xs.filter((x) => x.id === pinned.id && x.doc.title === pinned.doc)
       const x = xs.sort((a, b) => (a.rank + (a.sure === 2 ? 0 : a.sure ? 0.7 : 1.5) + (a.file ? 0 : 1.2)) - (b.rank + (b.sure === 2 ? 0 : b.sure ? 0.7 : 1.5) + (b.file ? 0 : 1.2)))[0]
       if (!x) continue
       used.add(x.doc.title)
@@ -374,6 +379,15 @@ function finalPick() {
       out[key] = { ...x, img: db.files[x.file] }
     }
   return out
+}
+
+/** 지금 뽑힌 후보와 사진을 pin.json 에 못 박기. 이미 있는 것은 두고 새것만 더한다 */
+function pinAll() {
+  const pin = read(at('pin.json'), {})
+  let n = 0
+  for (const [key, x] of Object.entries(finalPick())) if (!pin[key]) { pin[key] = { id: x.id, doc: x.doc.title, y: x.y, file: x.file ?? null }; n++ }
+  writeFileSync(at('pin.json'), JSON.stringify(pin, null, 1))
+  console.log(`새로 ${n}, 모두 ${Object.keys(pin).length}`)
 }
 
 /** 쓰기 전에 훑어보기: 날마다 무엇이 뽑혔나, 날짜가 어디까지 맞나 */
@@ -484,7 +498,8 @@ function build() {
   const ck = merged('check')
   const fixes = read(at('fixes.json'), {})
   const months = {}
-  const drop = []
+  // 못 박은 후보가 사라졌으면 조용히 다른 사건으로 바꾸지 않고 여기서 알린다
+  const drop = Object.keys(read(at('pin.json'), {})).filter((key) => !f[key])
   for (const [key, x] of Object.entries(f)) {
     const [day, kind] = key.split('.')
     if (!w[key] || fixes[key] === null || (ck[key]?.drop && !fixes[key])) { drop.push(key); continue }
@@ -511,4 +526,4 @@ function build() {
 }
 
 const [, , cmd, ...args] = process.argv
-await { cand, kr: pickKr, pick: () => pick(args), info, infoko: infoKo, plan, lint, write: () => write(args), check: () => check(args), redo: () => redo(args), build }[cmd]()
+await { cand, kr: pickKr, pick: () => pick(args), info, infoko: infoKo, plan, pin: pinAll, lint, write: () => write(args), check: () => check(args), redo: () => redo(args), build }[cmd]()
