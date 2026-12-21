@@ -59,7 +59,8 @@ function stamp(d = new Date()) {
 
 function stampTime(d = new Date()) {
   const p = (n: number) => String(n).padStart(2, '0')
-  return `${stamp(d)}-${p(d.getHours())}${p(d.getMinutes())}`
+  // 초까지 (Duet B1): 분 단위면 1분 안에 두 번 복원할 때 첫 「복원 직전」 백업을 두 번째가 덮어써 원래 상태를 잃었다
+  return `${stamp(d)}-${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}`
 }
 
 export async function snapshot(): Promise<BackupFile> {
@@ -143,11 +144,12 @@ export async function restore(b: BackupFile): Promise<{ dropped: number }> {
     await db.logs.bulkAdd(b.logs)
     await db.kv.bulkAdd(b.kv)
     if (b.batches?.length) await db.batches.bulkAdd(b.batches)
+    // 옛 백업(지금 규칙 전)을 되돌려도 지금 규칙으로 다시 옮기게 옮기기 단계를 모두 걸어 둔다.
+    // 부른 쪽이 runDataMigrations 를 돌린다 (src/db/migrate.ts, 단계는 몇 번 돌려도 같다)
+    // 같은 트랜잭션 안에서 (Duet B6): 밖에서 하면 그 사이 앱이 꺼질 때 옛 백업이 옮겨지지 않은 채 남는다
+    await db.kv.put({ key: 'lastRestoreAt', value: Date.now() })
+    await db.kv.put({ key: 'pendingMigrations', value: [...MIGRATIONS] })
   })
-  await setKV('lastRestoreAt', Date.now())
-  // 옛 백업(지금 규칙 전)을 되돌려도 지금 규칙으로 다시 옮기게 옮기기 단계를 모두 걸어 둔다.
-  // 부른 쪽이 runDataMigrations 를 돌린다 (src/db/migrate.ts, 단계는 몇 번 돌려도 같다)
-  await setKV('pendingMigrations', [...MIGRATIONS])
   return { dropped: gone.size }
 }
 
@@ -174,7 +176,7 @@ export async function autoBackup(reason: AutoReason = 'session'): Promise<boolea
     const data = JSON.stringify(b)
     const name = reason.startsWith('before-') ? `duo-${reason}-${stampTime()}.json` : `duo-auto-${stamp()}.json`
     if (native()) {
-      await Filesystem.writeFile({ path: `${AUTO_DIR}/${name}`, data, directory: Directory.Documents, encoding: Encoding.UTF8, recursive: true })
+      await writeWhole(`${AUTO_DIR}/${name}`, data)
       for (const old of backupsToPrune((await listAutoBackups()).map((x) => x.name))) {
         await Filesystem.deleteFile({ path: `${AUTO_DIR}/${old}`, directory: Directory.Documents }).catch(() => {})
       }
@@ -195,6 +197,24 @@ export async function autoBackup(reason: AutoReason = 'session'): Promise<boolea
 }
 
 /**
+ * 폰: 다 쓴 뒤에 바꿔 넣는다 (Duet B5). 오늘 자동 백업은 학습을 끝낼 때마다 같은 이름에 덮어쓰는데, 쓰는 도중 앱이 꺼지면
+ * 그날 하나뿐인 백업이 잘렸다. 임시 파일(.tmp, 목록에는 .json 만 나온다)에 다 쓴 뒤 이름을 바꾸고,
+ * 이름 바꾸기가 안 되는 기기면 예전처럼 바로 쓴다 (백업이 아예 안 되는 것보다 낫다)
+ */
+async function writeWhole(path: string, data: string): Promise<void> {
+  const tmp = `${path}.tmp`
+  const dir = Directory.Documents
+  await Filesystem.writeFile({ path: tmp, data, directory: dir, encoding: Encoding.UTF8, recursive: true })
+  try {
+    await Filesystem.deleteFile({ path, directory: dir }).catch(() => {})
+    await Filesystem.rename({ from: tmp, to: path, directory: dir })
+  } catch {
+    await Filesystem.writeFile({ path, data, directory: dir, encoding: Encoding.UTF8, recursive: true })
+    await Filesystem.deleteFile({ path: tmp, directory: dir }).catch(() => {})
+  }
+}
+
+/**
  * 폰에서 지울 자동 백업 이름: 날마다 백업(duo-auto-)은 최근 14개, 직전 백업(duo-before-*)은 종류와 상관없이 최근 5개만 남긴다.
  * 직전 백업은 이름이 duo-before-<종류>-<날짜-시각> 이라 이름 순서가 시간 순서가 아니어서 날짜-시각으로 줄 세운다.
  */
@@ -202,7 +222,11 @@ export function backupsToPrune(names: string[], keepAuto = KEEP_NATIVE, keepBefo
   const autos = names.filter((n) => n.startsWith('duo-auto-')).sort((a, b) => b.localeCompare(a))
   const when = (n: string) => n.replace(/^duo-before-[a-z]+-/, '')
   const befores = names.filter((n) => n.startsWith('duo-before-')).sort((a, b) => when(b).localeCompare(when(a)))
-  return [...autos.slice(keepAuto), ...befores.slice(keepBefore)]
+  // 가장 최근에 복원한 날의 첫 「복원 직전」은 남긴다 (Duet B1): 그날 여러 번 되돌리면 진짜 원래 상태가 5개 한도에서 밀려 지워졌다
+  const restores = befores.filter((n) => n.startsWith('duo-before-restore-'))
+  const day = restores[0] ? when(restores[0]).slice(0, 10) : ''
+  const firstOfDay = restores.filter((n) => when(n).startsWith(day)).at(-1)
+  return [...autos.slice(keepAuto), ...befores.slice(keepBefore).filter((n) => n !== firstOfDay)]
 }
 
 /** 하루에 한 번: 앱을 열었을 때 오늘 자동 백업이 없으면 만든다 */
@@ -216,6 +240,11 @@ export interface AutoBackupEntry {
   at: number
 }
 
+/** 백업 이름에서 날짜-시각 부분: duo-auto-2026-12-19 → 2026-12-19, duo-before-restore-2026-12-19-153012 → 2026-12-19-153012 */
+export function backupWhen(name: string): string {
+  return name.replace(/\.json$/, '').replace(/^duo-(auto|before-[a-z]+)-/, '')
+}
+
 /** 최신순 */
 export async function listAutoBackups(): Promise<AutoBackupEntry[]> {
   if (native()) {
@@ -224,7 +253,8 @@ export async function listAutoBackups(): Promise<AutoBackupEntry[]> {
       return r.files
         .filter((f) => f.name.endsWith('.json'))
         .map((f) => ({ name: f.name, at: Number(f.mtime) || 0 }))
-        .sort((a, b) => b.name.localeCompare(a.name) || b.at - a.at)
+        // 최신순 (Duet B2): 이름순이면 duo-before-* 가 날짜와 상관없이 모두 duo-auto-* 위에 왔다. 날짜 → 고친 시각 → 시각 순
+        .sort((a, b) => backupWhen(b.name).slice(0, 10).localeCompare(backupWhen(a.name).slice(0, 10)) || b.at - a.at || backupWhen(b.name).localeCompare(backupWhen(a.name)))
     } catch {
       return []
     }
@@ -235,7 +265,14 @@ export async function listAutoBackups(): Promise<AutoBackupEntry[]> {
 export async function readAutoBackup(name: string): Promise<BackupFile> {
   if (native()) {
     const r = await Filesystem.readFile({ path: `${AUTO_DIR}/${name}`, directory: Directory.Documents, encoding: Encoding.UTF8 })
-    return validate(JSON.parse(String(r.data)))
+    let parsed: unknown
+    try {
+      parsed = JSON.parse(String(r.data))
+    } catch {
+      // 쓰는 도중 앱이 꺼져 잘린 파일 (Duet B5): 영어 SyntaxError 대신 알아들을 말로
+      throw new Error('이 백업 파일이 깨져 있어요. 다른 날짜의 백업을 골라 주세요.')
+    }
+    return validate(parsed)
   }
   const s = await wdb().snaps.get(name)
   if (!s) throw new Error('백업을 찾을 수 없어요.')

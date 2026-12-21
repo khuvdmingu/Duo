@@ -102,6 +102,13 @@ export function TranslateScreen({ onExit }: { onExit: () => void }) {
               <span
                 key={k}
                 role="button"
+                tabIndex={0} // Duet A1: 키보드·스위치로도
+                aria-expanded={peek?.id === p.word.id}
+                onKeyDown={(e) => {
+                  if (e.key !== 'Enter' && e.key !== ' ') return
+                  e.preventDefault()
+                  setPeek((w) => (w?.id === p.word!.id ? null : p.word!))
+                }}
                 onClick={() => setPeek((w) => (w?.id === p.word!.id ? null : p.word!))}
                 className={cn(
                   'cursor-pointer underline decoration-dotted decoration-1 underline-offset-[6px]',

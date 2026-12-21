@@ -65,6 +65,11 @@ export function SlotPlay({ item, lex, onDone }: { item: RoundItem; lex: Lexicon;
         <input lang="en"
           value={vals[s.id] ?? ''}
           onChange={(e) => setVals({ ...vals, [s.id]: e.target.value })}
+          // 받아쓰기·고치기처럼 Enter 로 확인 (Duet C6)
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' && filled && !graded) check()
+          }}
+          enterKeyHint="done"
           disabled={!!graded}
           autoCapitalize="off"
           autoCorrect="off"
@@ -81,7 +86,8 @@ export function SlotPlay({ item, lex, onDone }: { item: RoundItem; lex: Lexicon;
       <button lang="en"
         disabled={!!graded}
         onClick={() => setActive(s.id)}
-        aria-label="고르기 칸"
+        // 고른 값과 맞음·틀림을 읽어 준다 (Duet C5: 「고르기 칸」만 읽혀 무엇을 골랐는지·맞았는지 몰랐다)
+        aria-label={`고르기 칸, ${v === ZERO ? '낱말 없음' : v ?? '비어 있음'}${r ? (r.ok ? ', 맞음' : ', 틀림') : ''}`}
         className={cn(
           'min-w-12 rounded-md border-2 border-dashed px-2 py-1 font-word text-lead',
           active === s.id && !graded ? 'border-primary bg-primary/10' : 'border-border',

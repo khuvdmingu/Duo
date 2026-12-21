@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Check, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { TopBar } from '@/components/TopBar'
@@ -12,6 +12,7 @@ import { targetOf } from '@/data/load'
 import type { Example, Word } from '@/data/types'
 import { cn, shuffle } from '@/lib/utils'
 import { buzz } from '@/lib/sfx'
+import { announce } from '@/lib/announce'
 import { missSpelling } from '@/srs/session'
 import { speaker } from '@/speech/tts'
 import { quizExampleAt, senseExamples } from './WordDetail'
@@ -118,6 +119,7 @@ export function ConfuseScreen({ onExit, kind = 'spell' }: { onExit: () => void; 
   const [qs, setQs] = useState<Q[] | null>(null)
   const [i, setI] = useState(0)
   const [picked, setPicked] = useState<string | null>(null)
+  const pickedAt = useRef(0)
   const [score, setScore] = useState(0)
   const meaning = kind === 'meaning'
   const title = meaning ? '비슷한 뜻' : '헷갈리는 철자'
@@ -175,8 +177,11 @@ export function ConfuseScreen({ onExit, kind = 'spell' }: { onExit: () => void; 
   const q = qs[i]
   const choose = (o: Q['options'][number]) => {
     if (picked) return
+    pickedAt.current = performance.now()
     setPicked(o.lemma)
     buzz(o.ok ? 12 : [20, 40, 20])
+    // 맞았는지가 색으로만 보였다 (Duet U8). 소리는 단어 읽기와 겹치니 화면 읽기에만 알린다
+    announce(o.ok ? '정답' : `오답, 정답은 ${q.word.lemma}`)
     if (o.ok) setScore((s) => s + 1)
     // 철자 구분에서 틀리면 빈칸 카드에 남긴다. 비슷한 뜻은 채점 없는 연습이지만 오답노트 「헷갈린 뜻」에는 남긴다 (12/10)
     else if (!meaning) void missSpelling(q.word.id, o.lemma, new Date(), { fmt: 'confuse' })
@@ -213,6 +218,12 @@ export function ConfuseScreen({ onExit, kind = 'spell' }: { onExit: () => void; 
           </span>
           {q.after}
         </p>
+        {picked && (
+          // 내 답이 맞았는지 글로도 (Duet U8: 빈칸 색으로만 보였다. 아래 ✓ 목록은 정답 표시라 내 답이 아니다)
+          <p className={cn('-mt-2 text-note font-semibold', q.options.find((o) => o.lemma === picked)?.ok ? 'text-success' : 'text-danger')}>
+            {q.options.find((o) => o.lemma === picked)?.ok ? '✓ 맞았어요' : <>✗ 고른 답: <span lang="en" className="font-word">{picked}</span></>}
+          </p>
+        )}
         {picked && q.ex.ko && <p className="-mt-2 text-note text-muted-foreground">{q.ex.ko}</p>}
         {picked && (
           // 짝 단어 뜻을 나란히: 어디가 다른지 보이게
@@ -238,6 +249,8 @@ export function ConfuseScreen({ onExit, kind = 'spell' }: { onExit: () => void; 
           <Button
             size="lg"
             onClick={() => {
+              // 보기 자리에 바로 「다음」이 떠서 빠른 두 번째 누름이 답을 보기도 전에 넘겼다 (Duet U9, SwipeCard 의 300ms 와 같음)
+              if (performance.now() - pickedAt.current < 300) return
               setPicked(null)
               setI(i + 1)
             }}

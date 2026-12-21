@@ -424,7 +424,8 @@ public class RadioService extends Service {
         dir.mkdirs();
         String name = fileName(e.src);
         File out = new File(dir, name);
-        File part = new File(dir, name + ".part");
+        // 받기마다 다른 임시 파일 (Duet N9): 같은 회차를 빨리 다시 고르면 옛 받기의 finally 가 새 받기의 .part 를 지웠다
+        File part = new File(dir, name + "." + g + ".part");
         HttpURLConnection c = null;
         try {
             URL u = new URL(e.src);

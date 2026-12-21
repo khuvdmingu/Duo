@@ -34,6 +34,10 @@ export function useScreenTitle(title: string | undefined, ref: React.RefObject<H
     if (title) document.title = `${title} - 발목 잡히지마!`
     if (done.current || !title) return
     done.current = true
+    // 화면이 이미 답 칸에 autoFocus 를 줬으면 빼앗지 않는다 (Duet U1): 예전엔 제목으로 초점을 옮겨 키보드가 닫혔다
+    // (단어 넣기, 오답 다시 풀기 첫 문제, 학습 첫 철자·듣기 카드). 입력 칸은 제 이름표를 읽어 주므로 화면 읽기에도 충분하다
+    const active = document.activeElement
+    if (active instanceof HTMLElement && active.matches('input, textarea, select, [contenteditable="true"]')) return
     ref.current?.focus({ preventScroll: true })
   }, [title, ref])
 }

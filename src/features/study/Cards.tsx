@@ -156,7 +156,7 @@ export function MeaningCard({ word, rate, mode, onDone, exampleIndex = 0, sense,
   const slider =
     mode === 'slider' && revealedMs !== null ? (
       <SliderGrade
-        onSubmit={(v) => onDone({ grade: gradeSlider(v), correct: sliderZone(v) > 0, ms: revealedMs, confidence: v })}
+        onSubmit={(v) => onDone({ grade: gradeSlider(v, revealedMs, strict), correct: sliderZone(v) > 0, ms: revealedMs, confidence: v })}
       />
     ) : undefined
 
@@ -574,7 +574,7 @@ export function ListeningCard({ word, rate, onDone }: { word: Word; rate: number
       <div className="flex flex-1 flex-col gap-5 px-4 pt-4">
         <span className="text-sm text-muted-foreground">들리는 단어를 쓰세요</span>
         <div className="flex items-center gap-4">
-          <Button type="button" variant="secondary" className="size-20 rounded-full [&_svg]:size-9" onClick={play} disabled={plays >= 3}>
+          <Button type="button" variant="secondary" aria-label="단어 듣기" className="size-20 rounded-full [&_svg]:size-9" onClick={play} disabled={plays >= 3}>
             <Volume2 />
           </Button>
           <span className="text-sm text-muted-foreground">{3 - plays}번 더 들을 수 있어요</span>
@@ -592,6 +592,7 @@ export function ListeningCard({ word, rate, onDone }: { word: Word; rate: number
           autoCapitalize="none"
           autoCorrect="off"
           spellCheck={false}
+          aria-label="들은 단어"
           value={typed}
           onChange={(e) => setTyped(e.target.value)}
           onFocus={keepAboveBar}

@@ -165,6 +165,14 @@ function Marked({ en, onWord }: { en: string; onWord: (lemma: string) => void })
           <span
             key={i}
             role="button"
+            // 키보드·스위치로도 닿게 (Duet A1)
+            tabIndex={0}
+            onKeyDown={(e) => {
+              if (e.key !== 'Enter' && e.key !== ' ') return
+              e.preventDefault()
+              e.stopPropagation()
+              onWord(lemma)
+            }}
             onClick={(e) => {
               e.stopPropagation()
               onWord(lemma)
@@ -189,6 +197,13 @@ function Reader({ r, onBack, onQuiz }: { r: Reading; onBack: () => void; onQuiz:
     run.current++
     speaker.stop()
   }, [])
+
+  // 「듣기」(전체 읽기) 중에 한 문장·낱말을 따로 들으면 전체 읽기를 멈춘다 (Duet R1: 따로 누른 소리가 끊기고 다음 문장으로 건너뛰었다)
+  const haltReadAll = () => {
+    if (reading === null) return
+    run.current++
+    setReading(null)
+  }
 
   // 문단으로 묶기
   const paras = useMemo(() => {
@@ -246,7 +261,7 @@ function Reader({ r, onBack, onQuiz }: { r: Reading; onBack: () => void; onQuiz:
               return (
                 <div key={i} className={cn('rounded-lg transition-colors', isOpen ? 'bg-card ring-1 ring-border' : reading === i && 'bg-secondary/60')}>
                   <p lang="en" {...pressable(() => toggle(i))} className="cursor-pointer px-3 py-2 font-word text-lead leading-7">
-                    <Marked en={s.en} onWord={setPeek} />
+                    <Marked en={s.en} onWord={(l) => { haltReadAll(); setPeek(l) }} />
                     <ChevronDown className={cn('ml-1 inline size-4 text-muted-foreground transition-transform', isOpen && 'rotate-180')} />
                   </p>
                   {isOpen && (
@@ -270,7 +285,7 @@ function Reader({ r, onBack, onQuiz }: { r: Reading; onBack: () => void; onQuiz:
                           <span>{s.tip}</span>
                         </p>
                       )}
-                      <button className="flex items-center gap-1 self-start text-meta font-semibold text-muted-foreground" onClick={() => void speaker.speak(plainText(s.en), 0.85)}>
+                      <button className="tap-44 flex items-center gap-1 self-start text-meta font-semibold text-muted-foreground" onClick={() => { haltReadAll(); void speaker.speak(plainText(s.en), 0.85) }}>
                         <Volume2 className="size-4" /> 이 문장 듣기
                       </button>
                     </div>

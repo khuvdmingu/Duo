@@ -298,6 +298,10 @@ export function fitModel(words: Word[], logs: LogRow[], placements: PlacementRes
 
 /** 몇 분 동안은 다시 셈하지 않는다 (학습을 시작할 때마다 부르므로) */
 let cache: { at: number; m: LearnerModel } | null = null
+/** 재기·거르기·학습을 막 끝내 근거가 바뀌었을 때 (Duet T1: 끝 화면의 순위 변화가 5분 묵은 모델로 셈해져 새 결과가 안 보였다) */
+export function invalidateModel(): void {
+  cache = null
+}
 export async function learnerModel(settings: Settings, fresh = false): Promise<LearnerModel> {
   if (!fresh && cache && Date.now() - cache.at < 5 * 60_000) return cache.m
   const m = await buildModel(settings)

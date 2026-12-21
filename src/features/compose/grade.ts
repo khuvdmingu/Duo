@@ -271,9 +271,13 @@ export interface SlotResult {
 }
 
 function gradeType(item: Item, s: Slot, typedRaw: string, lex: Lexicon): SlotResult {
-  const typed = typedRaw.trim()
   const want = s.answer
-  if (acceptTyped(typed, want, [...spellingVariants(want.toLowerCase())])) return { id: s.id, ok: true }
+  const variants = [...spellingVariants(want.toLowerCase())]
+  // 폰 키보드가 붙이는 마침표·쉼표 같은 앞뒤 문장부호는 뗀다 (Duet C1: 「decision.」 이 시제 틀림으로 채점되었다).
+  // 답 자체에 문장부호가 있을 수 있어 그대로 한 번, 뗀 것으로 한 번 견준다
+  const raw = typedRaw.trim()
+  const typed = raw.replace(/^[^\p{L}\p{N}'’]+|[^\p{L}\p{N}'’]+$/gu, '')
+  if (acceptTyped(raw, want, variants) || acceptTyped(typed, want, variants)) return { id: s.id, ok: true }
   const r = item.ans[s.at]
   const base = { ri: s.at, want, got: typed }
   if (!typed) return { id: s.id, ok: false, diff: { gp: 'word', sub: 'drop', hard: true, ...base } }
@@ -369,7 +373,8 @@ export function gradeWrite(item: Item, text: string, lex: Lexicon, srcEn: string
   if (!mine[0]) return { res: 'miss', diffs: [{ gp: 'word', sub: 'drop', hard: true }] }
   // 정답 쪽: 대괄호를 둔 채 줄임말을 풀어 토큰으로
   const answers: { R: Tok[]; alts: number[][] }[] = expandContractions(srcEn.toLowerCase()).map((en, i) => {
-    const R = i === 0 && !/'/.test(srcEn) ? item.ans : tokenize(en, lex, item.wordId)
+    // 둥근 따옴표(’)도 줄임말이다 (Duet C2: I’ll 이 든 문장을 그대로 써도 miss 였다)
+    const R = i === 0 && !/['’]/.test(srcEn) ? item.ans : tokenize(en, lex, item.wordId)
     return { R, alts: i === 0 && R === item.ans ? item.alts : [] }
   })
   const compact = (xs: Tok[] | string) => (typeof xs === 'string' ? xs : xs.map((x) => x.k).join(' ')).replace(/[\s\-‐–]/g, '')

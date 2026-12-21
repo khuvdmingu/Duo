@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { backlogOrder, burySiblings, confusable, newWordBudget, pickFrom, reviewCap, spreadTopics } from './session'
+import { backlogOrder, burySiblings, confusable, failedCheckAt, newWordBudget, pickFrom, reviewCap, spreadTopics } from './session'
 import { settings, word } from './testkit'
 import type { CardRow } from '@/data/types'
 
@@ -72,6 +72,9 @@ describe('newWordBudget — C1: 시간으로 재기', () => {
   it('이미 다 했으면 0', () => {
     expect(newWordBudget(50, 0, 60, { ...pace, doneToday: 60 })).toBe(0)
   })
+  it('하루 목표가 NaN 이면 0 (Duet L1: 목표 날짜를 비웠을 때)', () => {
+    expect(newWordBudget(NaN, 60, 0, pace)).toBe(0)
+  })
   it('복습 시간을 빼고 남은 시간만큼: 45분 − 200장×10초 = 700초 → 새 단어 28개', () => {
     expect(newWordBudget(50, 200, 0, pace)).toBe(28)
   })
@@ -135,5 +138,18 @@ describe('reviewCapFor — 밀린 날 비율 상한 (12/10 R2)', () => {
     expect(reviewCapFor(3, s, 250, 3)).toBe(84)
     expect(reviewCapFor(30, s, 60, 3)).toBe(90) // 비율 쪽이 더 크면 그대로
     expect(reviewCapFor(0, s, 250, 3)).toBeNull() // 새 단어가 없으면 제한 없음
+  })
+})
+
+describe('failedCheckAt — 확인 실패는 오늘 새 단어로 세지 않는다 (Duet L3)', () => {
+  const at = 1_700_000_000_000
+  it('확인·재확인에서 틀린 순간에 introducedAt 이 적힌 단어', () => {
+    expect(failedCheckAt({ introducedAt: at, decision: { kind: 'known', at: 1, check: { at, ok: false } } as never })).toBe(true)
+    expect(failedCheckAt({ introducedAt: at, decision: { kind: 'known', at: 1, check: { at: 5, ok: true }, recheck: { at, ok: false } } as never })).toBe(true)
+  })
+  it('「외울게요」로 소개한 단어, 확인을 맞힌 단어는 그대로 센다', () => {
+    expect(failedCheckAt({ introducedAt: at, decision: { kind: 'learn', at } as never })).toBe(false)
+    expect(failedCheckAt({ introducedAt: at, decision: { kind: 'known', at: 1, check: { at, ok: true } } as never })).toBe(false)
+    expect(failedCheckAt({ introducedAt: at })).toBe(false)
   })
 })

@@ -30,6 +30,13 @@ describe('같음 · 받아 주는 꼴', () => {
     expect(gradeWrite(it1, 'the manager made a decision to move the meeting.', lex, 'The manager made a [decision] to move the meeting.').res).toBe('ok')
   })
 
+  it('둥근 따옴표 줄임말(I’ll)이 든 문장을 그대로·풀어·곧은 따옴표로 써도 ok (Duet C2)', () => {
+    const en = 'If the meeting is cancelled, I’ll be [free] all afternoon.'
+    const c = item(en, 'free#adj', 5)
+    for (const w of ['If the meeting is cancelled, I’ll be free all afternoon.', "if the meeting is cancelled i'll be free all afternoon", 'If the meeting is cancelled, I will be free all afternoon.'])
+      expect(gradeWrite(c, w, lex, en).res).toBe('ok')
+  })
+
   it('줄임말 풀기: it\'s 는 is·has 두 가지', () => {
     expect(expandContractions("it's done")).toEqual(['it is done', 'it has done'])
     expect(normText('Hello,  World!')).toBe('hello world')
@@ -187,6 +194,11 @@ describe('빈칸 여럿 (L4)', () => {
     // 정답이 하나(decision)인데 -s 를 붙임 → num.sg
     expect(gps(g)).toEqual(['num.sg'])
     expect(g.res).toBe('near')
+  })
+
+  it('쓰는 칸 끝에 마침표·쉼표를 붙여도 맞다 (Duet C1)', () => {
+    const typedSlot = t.slots.find((s) => s.kind === 'type')!
+    for (const tail of ['.', ',', '!', ' .']) expect(gradeSlots(t, { ...right, [typedSlot.id]: typedSlot.answer + tail }, lex).res).toBe('ok')
   })
 
   it('고르기 칸 a↔the 는 무름, ∅ 는 빠뜨림', () => {

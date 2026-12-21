@@ -1,6 +1,6 @@
 import { bgmConfigure } from '@/lib/bgm'
 import { Sheet } from '@/components/ui/sheet'
-import { learnerModel } from '@/srs/model'
+import { invalidateModel, learnerModel } from '@/srs/model'
 import { palText } from '@/components/clawd'
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
@@ -106,6 +106,9 @@ export function Study({ onExit, onDecisions, onMistakes, newCount, quick }: { on
   const [strictEasy, setStrictEasy] = useState(false)
   const [current, setCurrent] = useState<QueueItem | null>(null)
   const [feedback, setFeedback] = useState<Feedback | null>(null)
+  // 이어폰 확인처럼 늦게 풀리는 콜백이 지금 피드백을 보게 (Duet L10)
+  const feedbackRef = useRef(feedback)
+  feedbackRef.current = feedback
   const [rate, setRate] = useState(0.9)
   const [mode, setMode] = useState<Settings['inputStyle']>('swipe')
   const [hint, setHint] = useState<Settings['clozeHint']>('det')
@@ -167,7 +170,8 @@ export function Study({ onExit, onDecisions, onMistakes, newCount, quick }: { on
   /** 소리를 끌 때 (12/9): 풀던 듣기 카드는 목록에 돌려놓고, 미루는 듣기 장수를 알린다 */
   const silenceNote = (why: string, always: boolean) => {
     const cur = current
-    const back = !feedback && cur?.kind === 'review' && cur.card.skill === 'listening'
+    // 옛 렌더의 feedback 이 아니라 지금 것 (Duet L10: 이어폰 확인이 답한 뒤에 풀리면 채점한 듣기 카드를 목록에 다시 넣었다)
+    const back = !feedbackRef.current && cur?.kind === 'review' && cur.card.skill === 'listening'
     if (back) {
       setQueue((q) => [cur, ...(q ?? [])])
       setCurrent(null)
@@ -424,8 +428,21 @@ export function Study({ onExit, onDecisions, onMistakes, newCount, quick }: { on
   }
 
   // 휴대폰 뒤로 가기도 「나갈까요?」를 묻는다
+  const discarding = useRef(false)
   const exitRef = useRef<() => void>(() => {})
   useBackGuard(() => exitRef.current())
+  // 문제 모양 메뉴 (Duet U4): 열려 있으면 뒤로 키·Esc 는 메뉴만 닫고, 열 때 고른 항목으로 초점 (예전엔 뒤로 키가 메뉴를 둔 채 「나갈까요?」를 열었다)
+  useBackGuard(quizOpen ? () => setQuizOpen(false) : undefined)
+  useEffect(() => {
+    if (!quizOpen) return
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setQuizOpen(false)
+    window.addEventListener('keydown', onKey)
+    const f = requestAnimationFrame(() => document.querySelector<HTMLElement>('[role="menu"][aria-label="문제 모양"] [role="menuitemradio"][aria-checked="true"]')?.focus())
+    return () => {
+      window.removeEventListener('keydown', onKey)
+      cancelAnimationFrame(f)
+    }
+  }, [quizOpen])
   const touched = () => stats.current.cards + stats.current.intros > 0
   exitRef.current = () => (done || !touched() ? onExit() : setAskExit(true))
 
@@ -436,7 +453,10 @@ export function Study({ onExit, onDecisions, onMistakes, newCount, quick }: { on
 
   /** 저장하지 않고 나가기: 이번 판에서 건드린 단어를 모두 처음 상태로 */
   async function exitDiscarding() {
-    if (busy.current) return
+    if (discarding.current) return
+    discarding.current = true
+    // 방금 한 답을 쓰는 중이면 끝나길 기다렸다가 되돌린다 (Duet L6: 예전엔 누름이 조용히 무시되었다)
+    for (let t = 0; busy.current && t < 100; t++) await new Promise((r) => setTimeout(r, 50))
     busy.current = true
     for (const snap of [...sessionSnaps.current.values()].reverse()) await restoreSnapshot(snap)
     await unrecordSession(stats.current)
@@ -449,6 +469,7 @@ export function Study({ onExit, onDecisions, onMistakes, newCount, quick }: { on
     setUndo(null)
     const s = await markTodayDone()
     void autoBackup('session')
+    invalidateModel() // Duet T1
     const after = await computeRank()
     // 승급 소리는 끝 화면 점수 연출(ScoreReveal)이 점수를 다 센 뒤에 낸다 (12/9). 여기선 한 판 끝 팡파르만
     sfx.done()
@@ -614,6 +635,9 @@ export function Study({ onExit, onDecisions, onMistakes, newCount, quick }: { on
           dropped = true
         }
       }
+      // 바퀴의 마지막 소개를 되돌렸는데 떠올리기 표시가 이미 지나갔으면 다시 끼운다 (Duet L4: 다시 「외울게요」 해도
+      // pendingRecall 에만 들어가고 떠올리기가 안 와서, 그 단어를 이번 판에 떠올리지 않고 「N 남음」이 끝까지 남았다)
+      if (u.item.kind === 'intro' && !next.some((x) => x.kind === 'recall')) next.unshift({ kind: 'recall' })
       // 지금 보던 카드가 바로 그 다시 낼 사본이면 버린다 (12/10 Q2: 남은 카드가 한 장일 때 되돌린 「몰랐음」이 사본으로 되살아나던 것)
       const curIsCopy = !dropped && !!u.requeuedCardId && current?.kind === 'review' && current.card.id === u.requeuedCardId
       if (curIsCopy) st.total--
@@ -692,7 +716,7 @@ export function Study({ onExit, onDecisions, onMistakes, newCount, quick }: { on
             {/* 문제 모양 칩 (12/9): 누르면 자동 · 카드만 · 빈칸으로 */}
             <div className="relative">
               <button
-                className={cn('flex h-8 items-center gap-0.5 rounded-full border px-2.5 text-cap font-semibold', quiz !== 'auto' ? 'border-primary text-primary' : 'text-muted-foreground')}
+                className={cn('tap-44 flex h-8 items-center gap-0.5 rounded-full border px-2.5 text-cap font-semibold', quiz !== 'auto' ? 'border-primary text-primary' : 'text-muted-foreground')}
                 onClick={(e) => {
                   setQuizMenuTop(e.currentTarget.getBoundingClientRect().bottom + 8)
                   setQuizOpen((o) => !o)
@@ -1065,7 +1089,7 @@ function FeedbackView({ f, onNext, onSplit, showDiff = true }: { f: Feedback; on
           </p>
         )}
         {/* 왜 틀렸는지 그 자리에서: 이 단어·문장을 담은 질문을 Claude 로 (앱 안 AI·티켓 없음) */}
-        <button className="flex items-center gap-1.5 self-start text-meta font-semibold text-muted-foreground" onClick={() => void ask()}>
+        <button className="tap-44 flex items-center gap-1.5 self-start text-meta font-semibold text-muted-foreground" onClick={() => void ask()}>
           <MessageCircleQuestion className="size-4" /> Claude에게 묻기
         </button>
         {asked && <p className="-mt-3 text-meta text-success">{lines(asked)}</p>}

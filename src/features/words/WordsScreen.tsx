@@ -277,17 +277,17 @@ export function WordsScreen({ onExit }: { onExit: () => void }) {
         {(active.length > 0 || sort !== 'recent') && (
           <div className="flex flex-wrap gap-2">
             {active.map((a) => (
-              <button key={a.key} onClick={() => { a.clear(); setLimit(PAGE) }} className="flex h-8 items-center gap-1 rounded-full bg-secondary px-3 text-sm text-secondary-foreground">
+              <button key={a.key} onClick={() => { a.clear(); setLimit(PAGE) }} className="tap-44 flex h-8 items-center gap-1 rounded-full bg-secondary px-3 text-sm text-secondary-foreground">
                 {a.label} <X className="size-4" />
               </button>
             ))}
             {sort !== 'recent' && (
-              <button onClick={() => setSort('recent')} className="flex h-8 items-center gap-1 rounded-full border px-3 text-sm text-muted-foreground">
+              <button onClick={() => setSort('recent')} className="tap-44 flex h-8 items-center gap-1 rounded-full border px-3 text-sm text-muted-foreground">
                 {SORTS.find((s) => s.key === sort)!.label} <X className="size-4" />
               </button>
             )}
             {active.length > 0 && (
-              <button onClick={clearAll} className="h-8 px-2 text-sm text-muted-foreground">
+              <button onClick={clearAll} className="tap-44 h-8 px-2 text-sm text-muted-foreground">
                 모두 지우기
               </button>
             )}
@@ -459,7 +459,8 @@ function Chip({ on, onClick, children }: { on: boolean; onClick: () => void; chi
   return (
     <button
       onClick={onClick}
-      className={cn('h-9 shrink-0 rounded-full border px-4 text-sm', on ? 'border-primary bg-secondary font-semibold text-secondary-foreground' : 'text-muted-foreground')}
+      aria-pressed={on}
+      className={cn('min-h-11 shrink-0 rounded-full border px-4 text-sm', on ? 'border-primary bg-secondary font-semibold text-secondary-foreground' : 'text-muted-foreground')}
     >
       {children}
     </button>
@@ -490,7 +491,8 @@ function WordSheet({ word, card, onClose }: { word: Word; card?: CardRow; onClos
     if (kind === 'known') {
       if (w.status === 'new') await introduceWord(w, { asKnown: true, checkInDays: 7, via: 'words' })
       else await db.words.update(w.id, { status: 'known', decision: { kind: 'known', at: Date.now(), via: 'words' } })
-      setMsg('아는 단어로 표시했어요. 7일 뒤 뜻 카드로 한 번 확인해요.')
+      // 배우던 단어는 확인 카드를 새로 만들지 않고 지금 카드 그대로 복습한다 → 「7일 뒤 확인」은 새 단어일 때만 (Duet T10)
+      setMsg(w.status === 'new' ? '아는 단어로 표시했어요. 7일 뒤 뜻 카드로 한 번 확인해요.' : '아는 단어로 표시했어요. 복습은 지금 일정대로 이어져요.')
     }
     if (kind === 'relearn') {
       if (!window.confirm(`「${w.lemma}」의 복습 기록을 지우고 처음부터 다시 배울까요?`)) return
@@ -501,12 +503,17 @@ function WordSheet({ word, card, onClose }: { word: Word; card?: CardRow; onClos
       setMsg('다음 학습에서 새 단어로 먼저 나와요.')
     }
     if (kind === 'suspend') {
-      await db.words.update(w.id, { status: 'suspended' })
+      // 뺄 때 상태를 남긴다 (Duet T3: 다시 넣으면 「알아요」 단어가 배우는 중(확인에서 틀림)이나 새 단어가 되었다)
+      await db.words.update(w.id, { status: 'suspended', ...(w.status !== 'suspended' ? { suspendedFrom: w.status } : {}) })
       setMsg('학습과 목표 계산에서 뺐어요.')
     }
     if (kind === 'unsuspend') {
       const hasCards = (await db.cards.where('wordId').equals(w.id).count()) > 0
-      await db.words.update(w.id, { status: hasCards ? 'learning' : 'new' })
+      // 뺄 때의 상태로 (Duet T3). 예전에 뺀 단어(기록 없음)나 카드가 없어 그 상태로 못 돌아가면 예전 규칙
+      const from = w.suspendedFrom
+      // 「원래 앎」은 카드 없이도 그대로(빠른 거르기로 뺀 단어), 배우는 중인데 카드가 없으면 새 단어로
+      const back = from && (from !== 'learning' || hasCards) ? from : hasCards ? 'learning' : 'new'
+      await db.words.update(w.id, { status: back, suspendedFrom: undefined })
       setMsg('다시 학습에 넣었어요.')
     }
     setW((await db.words.get(w.id)) ?? w)
@@ -584,12 +591,12 @@ function WordSheet({ word, card, onClose }: { word: Word; card?: CardRow; onClos
           <WordDetail word={w} allExamples />
         ) : (
           <div className="flex flex-col gap-2">
-            <label className="text-sm font-semibold">뜻 (자주 쓰는 뜻부터 ;로 구분, 다른 품사는 앞에 n: v: adj:)</label>
-            <Textarea value={senses} onChange={(e) => setSenses(e.target.value)} className="min-h-20" />
-            <label className="text-sm font-semibold">예문 (단어는 [대괄호]로 감싸기)</label>
-            <Textarea lang="en" value={ex} onChange={(e) => setEx(e.target.value)} className="font-word" />
-            <label className="text-sm font-semibold">예문 해석</label>
-            <Textarea value={exKo} onChange={(e) => setExKo(e.target.value)} />
+            <label htmlFor="edit-senses" className="text-sm font-semibold">뜻 (자주 쓰는 뜻부터 ;로 구분, 다른 품사는 앞에 n: v: adj:)</label>
+            <Textarea id="edit-senses" value={senses} onChange={(e) => setSenses(e.target.value)} className="min-h-20" />
+            <label htmlFor="edit-ex" className="text-sm font-semibold">예문 (단어는 [대괄호]로 감싸기)</label>
+            <Textarea id="edit-ex" lang="en" value={ex} onChange={(e) => setEx(e.target.value)} className="font-word" />
+            <label htmlFor="edit-exko" className="text-sm font-semibold">예문 해석</label>
+            <Textarea id="edit-exko" value={exKo} onChange={(e) => setExKo(e.target.value)} />
             {ex && !/\[.+\]/.test(ex) && <p className="text-xs text-warning">{lines('빈칸 문장 카드에 쓰려면 단어를 [대괄호]로 감싸 주세요.')}<br />예: {plainExample(ex).split(' ')[0]} …</p>}
           </div>
         )}

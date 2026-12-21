@@ -228,8 +228,14 @@ export const speaker: Speaker = {
       if (natural && accent !== 'gb') {
         base.stop()
         // 받아 둔 파일 → 인터넷(Pages) 순으로, 다 안 되면 폰 음성
-        for (const url of await naturalUrls(text)) if (await playNatural(url, rate, volume)) return
+        const urls = await naturalUrls(text)
+        // 기다리는 사이 멈췄거나(화면을 나감) 다른 발음이 시작됐으면 이 글은 읽지 않는다 (Duet S1: 나간 뒤에 소리가 나거나 옛 글이 새 글을 끊었다)
+        for (const url of urls) {
+          if (me !== speakGen) return
+          if (await playNatural(url, rate, volume)) return
+        }
       }
+      if (me !== speakGen) return
       return await base.speak(text, rate)
     } finally {
       if (me === speakGen) bgmDuck(false)
@@ -243,8 +249,13 @@ export const speaker: Speaker = {
       stopNatural()
       if (natural) {
         base.stop()
-        for (const url of await naturalKoUrls(text)) if (await playNatural(url, rate * 0.9, volume)) return
+        const urls = await naturalKoUrls(text)
+        for (const url of urls) {
+          if (me !== speakGen) return // Duet S1
+          if (await playNatural(url, rate * 0.9, volume)) return
+        }
       }
+      if (me !== speakGen) return
       return await base.speakKo(text, rate)
     } finally {
       if (me === speakGen) bgmDuck(false)

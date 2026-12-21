@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Sparkles } from 'lucide-react'
 import './fun.css'
 import tagDefs from '../../data/lexicon/tags.json'
@@ -159,17 +159,22 @@ export function PackLevelGuess({ word, index, count, onDone }: { word: Word; ind
   const [flipping, setFlipping] = useState(false)
   const actual = word.level
   const result = guess ? earnRarity(guess, actual) : null
+  // 한 번만 넘긴다 (Duet N7): 고른 뒤 자동 넘김 타이머는 옛 flipping(false) 을 쥐고 있어, 「다음」을 먼저 누르면 onDone 이 두 번 불렸다
+  const done = useRef(false)
+  const timers = useRef<number[]>([])
+  useEffect(() => () => timers.current.forEach((t) => window.clearTimeout(t)), [])
   const finish = (r: Rarity) => {
-    if (flipping) return
+    if (done.current) return
+    done.current = true
     setFlipping(true)
-    setTimeout(() => onDone(r), 260)
+    timers.current.push(window.setTimeout(() => onDone(r), 260))
   }
   const pick = (lv: Level) => {
     if (guess) return
     setGuess(lv)
     const r = earnRarity(lv, actual)
     sfx.flip(r !== 'plain')
-    setTimeout(() => finish(r), r === 'plain' ? 1100 : 1500)
+    timers.current.push(window.setTimeout(() => finish(r), r === 'plain' ? 1100 : 1500))
   }
   const gap = guess && actual ? Math.abs(LEVELS.indexOf(guess) - LEVELS.indexOf(actual)) : 0
   const R = result ? RARITY[result] : null

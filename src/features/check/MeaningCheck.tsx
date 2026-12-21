@@ -227,7 +227,7 @@ export function MeaningCheck({ words, title, onDone, onExit, canSavePartial = fa
                   onClick={() => choose(k)}
                 >
                   {state === 'right' ? <Check /> : state === 'wrong' ? <X /> : <span className="w-5 text-center text-sm text-muted-foreground">{k + 1}</span>}
-                  <span className="truncate">{o}</span>
+                  <span className="text-left break-keep">{o}</span>
                 </Button>
               )
             })}

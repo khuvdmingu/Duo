@@ -153,12 +153,20 @@ final class WidgetData {
      * 레이아웃에 없는 장면 id 는 RemoteViews 가 그냥 넘어간다. 키위를 고른 사람에겐 기분 장면을 모두 숨긴다 */
     static final int[] MOODS = {R.id.w_cl_think, R.id.w_cl_cheer, R.id.w_cl_oops, R.id.w_cl_worry};
 
+    /**
+     * 「둘 다」 캐릭터가 바뀌는 날: 이 폰 시간대의 날짜로 (Duet N8). 예전엔 UTC 날짜라 한국에서는 아침 9시에 바뀌었다
+     */
+    static boolean oddLocalDay() {
+        long now = System.currentTimeMillis();
+        return ((now + java.util.TimeZone.getDefault().getOffset(now)) / 86400000L) % 2 == 1;
+    }
+
     /** 위젯에 Clawd 가 나오나 (bindCharacter 와 같은 규칙) */
     static boolean isClawd(JSONObject d) {
         String ch = d.optString("character", "clawd");
         if ("kiwi".equals(ch)) return false;
         if (!"both".equals(ch)) return true;
-        return (System.currentTimeMillis() / 86400000L) % 2 == 1;
+        return oddLocalDay();
     }
 
     /** mood = 0 이면 기본 장면(w_clawd), 아니면 그 기분 장면 하나. bindCharacter 뒤 · hideCharacter 앞에 부른다 */
@@ -183,7 +191,7 @@ final class WidgetData {
         // 픽셀 친구(Clawd·버섯이)는 위젯에서 Clawd 로, 「다 같이」면 날마다 번갈아
         // 12/8: 소라게·책벌레·선인장·화분이도 위젯 장면이 생기기 전까지는 Clawd 장면으로
         boolean pixel = !"kiwi".equals(ch) && !"both".equals(ch);
-        boolean clawd = pixel || ("both".equals(ch) && (System.currentTimeMillis() / 86400000L) % 2 == 1);
+        boolean clawd = pixel || ("both".equals(ch) && oddLocalDay());
         v.setViewVisibility(R.id.w_kiwi, clawd ? android.view.View.GONE : android.view.View.VISIBLE);
         v.setViewVisibility(R.id.w_clawd, clawd ? android.view.View.VISIBLE : android.view.View.GONE);
     }
@@ -243,6 +251,8 @@ final class WidgetData {
 
     /** 오늘 진행 0~100 (오늘 목표를 채웠으면 100) */
     static int progress(JSONObject d) {
+        // 자정이 지나면 어제 진행이라 0 (Duet N2: 예전엔 다음 날 아침까지 100%·「오늘 몫 끝」)
+        if (!fresh(d)) return 0;
         if (d.optBoolean("doneToday", false)) return 100;
         return Math.max(0, Math.min(100, d.optInt("progress", 0)));
     }
@@ -260,7 +270,7 @@ final class WidgetData {
 
     /** 남은 것 (막대 아래·오늘 칸) */
     static String leftText(JSONObject d) {
-        if (!ready(d)) return "앱을 열면 오늘 할 일이 보여요";
+        if (!ready(d) || !fresh(d)) return "앱을 열면 오늘 할 일이 보여요"; // 날이 바뀌면 남은 수도 어제 값 (Duet N2)
         if (d.optBoolean("doneToday", false)) return "오늘 몫 끝, 더 하면 덤";
         int over = d.optInt("overdue", 0);
         int fresh = d.optInt("newLeft", 0);
@@ -270,7 +280,7 @@ final class WidgetData {
 
     /** 작은 위젯용 짧은 글 */
     static String shortLeft(JSONObject d) {
-        if (!ready(d)) return "앱을 열어 주세요";
+        if (!ready(d) || !fresh(d)) return "앱을 열어 주세요"; // Duet N2
         if (d.optBoolean("doneToday", false) || leftCount(d) == 0) return "오늘 몫 끝!";
         return leftCount(d) + "개 남음";
     }
@@ -278,7 +288,8 @@ final class WidgetData {
     /** 응원 한 줄: 앱이 정한 문구(고른 친구 이름으로) 하나를 모든 위젯이 같이 쓴다 */
     static String cheerLine(JSONObject d) {
         String cheer = d.optString("cheer", "").trim();
-        if (!cheer.isEmpty()) return cheer;
+        // 앱이 정한 응원은 그날 것만 (어제 「오늘 몫 끝」 응원이 다음 날 아침에 남지 않게, Duet N2)
+        if (!cheer.isEmpty() && fresh(d)) return cheer;
         if (!ready(d)) return "앱을 열면 오늘 진도가 보여요";
         int p = progress(d);
         if (p >= 100) return "오늘 몫 끝! 멋져요";
@@ -289,6 +300,7 @@ final class WidgetData {
     /** 큰 단추 하나: 학습 시작 → 이어서 하기 → 밀린 복습 → 다 했으면 지문 한 편 */
     static String ctaLabel(JSONObject d) {
         if (!ready(d)) return "앱 열기";
+        if (!fresh(d)) return "학습 시작"; // 날이 바뀌면 어제 남은 수는 모른다 (Duet N2)
         if (d.optBoolean("doneToday", false)) return "지문 한 편 읽기";
         int over = d.optInt("overdue", 0);
         int n = leftCount(d);
@@ -301,6 +313,7 @@ final class WidgetData {
     /** 큰 단추가 여는 화면 (study · reading) */
     static String ctaScreen(JSONObject d) {
         if (!ready(d)) return null;
+        if (!fresh(d)) return "study"; // Duet N2: 어제 다 했어도 오늘은 학습부터
         if (d.optBoolean("doneToday", false) || leftCount(d) == 0) return "reading";
         return "study";
     }
@@ -401,8 +414,10 @@ final class WidgetData {
      * 알았어 · 몰랐어 고르기: 앱이 가져갈 목록(answers)에 쌓고(최대 200), 오늘 수를 세고, 다음 단어로.
      * 앱은 열릴 때 WidgetBridge.takeAnswers 로 가져가서 몰랐던 단어를 오늘 복습 앞으로 당긴다 (src/srs/widgetAnswers.ts)
      */
-    static synchronized void recordAnswer(Context c, boolean known) {
+    static synchronized boolean recordAnswer(Context c, boolean known) {
         SharedPreferences p = prefs(c);
+        // 뜻을 본 단어만 (Duet N4): 빠르게 두 번 누르면 두 번째 누름이 보지도 않은 다음 단어를 기록하고 또 넘겼다
+        if (!p.getBoolean("revealed", false)) return false;
         JSONObject w = currentWord(c, load(c));
         SharedPreferences.Editor e = p.edit();
         if (w != null && !w.optString("id").isEmpty()) {
@@ -427,6 +442,7 @@ final class WidgetData {
         e.putString("tallyDay", day).putInt("tallyKnown", k + (known ? 1 : 0)).putInt("tallyTotal", t + 1);
         e.putInt("idx", p.getInt("idx", 0) + 1).putBoolean("revealed", false);
         e.apply();
+        return true;
     }
 
     /** 앱이 보낸 데이터가 오늘 것인가 (앱이 day 를 보낸 뒤부터, 12/9). 날이 바뀌면 진행·다 했나는 어제 값이라 믿지 않는다 */

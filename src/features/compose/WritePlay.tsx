@@ -36,7 +36,7 @@ export function WritePlay({ item, lex, onDone }: { item: RoundItem; lex: Lexicon
     setMs(Date.now() - t0.current)
     const g = gradeWrite(item, text, lex, item.raw ?? item.en)
     // 줄임말을 풀어 다시 자른 정답과 견줬으면 자리 번호가 화면의 정답 문장과 어긋난다 → 색칠은 빼고 설명만
-    const shifted = /'/.test(item.raw ?? item.en)
+    const shifted = /['’]/.test(item.raw ?? item.en) // Duet C2: 둥근 따옴표도
     setGraded(shifted ? { ...g, diffs: g.diffs.map(({ ri: _ri, ...d }) => d) } : g)
     buzz(10)
   }

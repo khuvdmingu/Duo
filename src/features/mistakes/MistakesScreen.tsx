@@ -1,5 +1,6 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { SceneArt } from '@/components/SceneArt'
+import { announce } from '@/lib/announce'
 import { ArrowDownUp, MessageCircleQuestion, Volume2, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -118,7 +119,8 @@ export function MistakesScreen({ onExit, days: fixedDays }: { onExit: () => void
             <button
               key={r.days}
               onClick={() => change({ days: r.days })}
-              className={cn('h-9 rounded-full border px-4 text-sm font-semibold', view?.days === r.days ? 'border-primary bg-primary text-primary-foreground' : 'bg-card text-muted-foreground')}
+              aria-pressed={view?.days === r.days}
+              className={cn('min-h-11 rounded-full border px-4 text-sm font-semibold', view?.days === r.days ? 'border-primary bg-primary text-primary-foreground' : 'bg-card text-muted-foreground')}
             >
               {r.label}
             </button>
@@ -140,6 +142,7 @@ export function MistakesScreen({ onExit, days: fixedDays }: { onExit: () => void
                 <button
                   key={s.key}
                   onClick={() => setSkill(skill === s.key ? 'all' : s.key)}
+                  aria-pressed={skill === s.key}
                   className={cn('flex flex-col items-center gap-0.5 rounded-xl border bg-card py-3', skill === s.key && 'border-primary bg-secondary')}
                 >
                   <Emoji name={s.emoji} className="size-7" />
@@ -199,15 +202,15 @@ export function MistakesScreen({ onExit, days: fixedDays }: { onExit: () => void
                 </span>
                 <button
                   onClick={() => change({ sort: SORTS[(SORTS.findIndex((s) => s.key === view.sort) + 1) % SORTS.length].key })}
-                  className="flex h-8 items-center gap-1 rounded-full px-2 text-meta font-semibold text-muted-foreground active:bg-muted"
-                  aria-label="정렬 바꾸기"
+                  className="tap-44 flex h-8 items-center gap-1 rounded-full px-2 text-meta font-semibold text-muted-foreground active:bg-muted"
+                  aria-label={`정렬: ${SORTS.find((s) => s.key === view.sort)!.label}, 누르면 바꾸기`} // Duet U15: 지금 정렬을 가렸다
                 >
                   <ArrowDownUp className="size-3.5" />
                   {SORTS.find((s) => s.key === view.sort)!.label}
                 </button>
               </div>
               {kind && (
-                <button onClick={() => setKind(null)} className="flex h-8 items-center gap-1 self-start rounded-full border border-primary bg-secondary px-3 text-meta font-semibold">
+                <button onClick={() => setKind(null)} className="tap-44 flex h-8 items-center gap-1 self-start rounded-full border border-primary bg-secondary px-3 text-meta font-semibold">
                   ✍️ {SPELL_KIND[kind].label} <X className="size-3.5" />
                 </button>
               )}
@@ -400,6 +403,7 @@ function MemoBox({ word, onSaved }: { word: Word; onSaved: () => void }) {
     <div className="flex flex-col gap-2">
       <span className="text-meta font-semibold">외우는 방법 메모</span>
       <textarea
+        aria-label="외우는 방법 메모"
         value={text}
         onChange={(e) => {
           setText(e.target.value)
@@ -445,6 +449,7 @@ function Practice({ rows, onExit, tipsOf }: { rows: MistakeRow[]; onExit: () => 
   const [i, setI] = useState(0)
   const [typed, setTyped] = useState('')
   const [shown, setShown] = useState(false)
+  const shownAt = useRef(0)
   const [score, setScore] = useState(0)
   const [ask, setAsk] = useState(false)
   const leave = () => (i > 0 && i < rows.length ? setAsk(true) : onExit())
@@ -480,9 +485,13 @@ function Practice({ rows, onExit, tipsOf }: { rows: MistakeRow[]; onExit: () => 
     setShown(false)
   }
   const check = () => {
-    if (shown) return next()
+    // 확인 → 다음이 같은 단추라 빠른 두 번째 누름(Enter 포함)이 답을 보기도 전에 넘겼다 (Duet U9)
+    if (shown) return performance.now() - shownAt.current < 300 ? undefined : next()
+    shownAt.current = performance.now()
     setShown(true)
     if (typing && ok) setScore((s) => s + 1)
+    // 맞았는지 화면 읽기로도 (Duet U13)
+    if (typing) announce(ok ? '정답' : `오답, 정답은 ${answer}`)
     void speaker.speak(answer)
   }
 
@@ -536,6 +545,7 @@ function Practice({ rows, onExit, tipsOf }: { rows: MistakeRow[]; onExit: () => 
               onChange={(e) => setTyped(e.target.value)}
               onKeyDown={(e) => e.key === 'Enter' && check()}
               disabled={shown}
+              autoComplete="off"
               autoCapitalize="off"
               autoCorrect="off"
               spellCheck={false}

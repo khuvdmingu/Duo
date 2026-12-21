@@ -203,7 +203,7 @@ export function SwipeCard({ children, onSwipe, mode, labels, tones = {}, enabled
           )}
           style={
             swipe
-              ? { transform, transition: start.current ? 'none' : 'transform 220ms cubic-bezier(.2,.8,.2,1)' }
+              ? { transform, transition: start.current || reducedMotion() ? 'none' : 'transform 220ms cubic-bezier(.2,.8,.2,1)' }
               : undefined
           }
           {...handlers}
@@ -291,9 +291,12 @@ function Stamp({ show, className, children }: { show: number; className: string;
   )
 }
 
+/** 움직임 줄이기 (Duet U14): 날아가는 카드(18° 돌며 220ms)도 바로 */
+const reducedMotion = () => typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+
 function HintButton({ children, onClick }: { children: ReactNode; onClick: () => void }) {
   return (
-    <button className="rounded-md px-3 py-2 active:bg-muted" onClick={onClick}>
+    <button className="min-h-11 rounded-md px-3 py-2 active:bg-muted" onClick={onClick}>
       {children}
     </button>
   )

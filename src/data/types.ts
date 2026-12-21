@@ -116,6 +116,8 @@ export interface Word {
   source: Source
   /** 단어장에서 뜻·예문을 직접 고쳤으면 true. 단어 데이터를 다시 넣어도 덮어쓰지 않는다 */
   userEdited?: boolean
+  /** 단어장에서 「학습에서 빼기」 하기 전 상태 (Duet T3). 다시 넣을 때 되살린다 */
+  suspendedFrom?: Exclude<WordStatus, 'suspended'>
   status: WordStatus
   /** 처음 만났을 때 내가 고른 것(알아요 / 외울게요). 「고른 단어」 화면에서 보고 바꾼다 */
   decision?: Decision

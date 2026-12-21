@@ -2,7 +2,7 @@ import { nextPicPeek } from './picture'
 import { adaptOrder, learnerModel, type LearnerModel } from './model'
 import { allWords, db, getKV, setKV } from '@/db/db'
 import { CARD_KINDS, DEFAULT_SETTINGS, LEVELS, SKILLS, type CardRow, type Decision, type Level, type LogRow, type Settings, type Skill, type Word } from '@/data/types'
-import { startOfToday } from '@/lib/utils'
+import { startOfToday, startOfDayOffset } from '@/lib/utils'
 import { slotsLeftToday } from '@/lib/slots'
 import { Rating, recallAt, reviveCard, schedulerFor, schedulerPromise, type Grade, type Scheduler } from './scheduler'
 import { dailyNewTarget } from './progress'
@@ -49,9 +49,21 @@ export async function getSettings(): Promise<Settings> {
   return s
 }
 
-/** 오늘 이미 소개한 새 단어 수 */
+/**
+ * 오늘 이미 소개한 새 단어 수.
+ * 「알아요」 확인(·재확인)에서 틀려 다시 배우게 된 단어는 빼다 (Duet L3): 그때도 introducedAt 을 지금으로 적어서,
+ * 하루 새 단어 20개에 확인 실패 8개면 새 단어가 12개만 나왔다. 그 복습 시간은 newWordBudget 이 복습 쪽으로 따로 센다
+ */
 export async function introducedToday(): Promise<number> {
-  return db.words.where('introducedAt').aboveOrEqual(startOfToday()).count()
+  const ws = await db.words.where('introducedAt').aboveOrEqual(startOfToday()).toArray()
+  return ws.filter((w) => !failedCheckAt(w)).length
+}
+
+/** 확인·재확인에서 틀린 그 순간에 introducedAt 이 적힌 단어 (applyReview · DecisionsScreen 이 같은 now 를 쓴다) */
+export function failedCheckAt(w: Pick<Word, 'introducedAt' | 'decision'>): boolean {
+  const d = w.decision
+  if (!d || d.kind !== 'known' || w.introducedAt == null) return false
+  return (d.check?.ok === false && d.check.at === w.introducedAt) || (d.recheck?.ok === false && d.recheck.at === w.introducedAt)
 }
 
 /** 이번 공부에 미룰 카드인가: 문제 모양(카드만)·소리 끔 (quizMode.ts heldBy) */
@@ -151,7 +163,8 @@ export function newWordBudget(
   const reviews = Math.max(0, pace.doneToday - already) + cut - nChecks
   const room = pace.availMin * 60 - reviews * pace.reviewSec - nChecks * checks.sec
   const allowedToday = Math.floor(room / pace.newWordSec)
-  return Math.max(0, Math.min(left, allowedToday - already))
+  const out = Math.min(left, allowedToday - already)
+  return Number.isFinite(out) ? Math.max(0, out) : 0
 }
 
 /**
@@ -206,7 +219,8 @@ export async function studyStartLevel(s: Settings): Promise<Level> {
 }
 
 export async function pickNewWords(n: number, difficulty: Settings['newDifficulty'] = 'normal', goal: Level[] = [], start: Level = 'B2', model?: LearnerModel | null, round: number = DEFAULT_SETTINGS.roundSize): Promise<Word[]> {
-  if (n <= 0) return []
+  // NaN 도 0 으로 (NaN <= 0 은 false 라 예전엔 새 단어를 전부 골랐다, Duet L1)
+  if (!(n > 0)) return []
   // 단어 한 벌을 같이 쓴다 (12/14, db.ts allWords): 홈이 방금 읽은 것을 다시 쓰므로 새 단어 수천 개를 또 읽지 않는다. 차례는 예전과 같다(priority, 같으면 id 순)
   let pool = (await allWords()).filter((w) => w.status === 'new').sort((a, b) => (a.priority < b.priority ? -1 : a.priority > b.priority ? 1 : 0))
   // 내 수준부터: 시작 수준(새 단어 난이도로 한 칸 아래·위) → 그 위 수준 차례 → 아래 수준은 뒤로.
@@ -223,7 +237,7 @@ export async function pickNewWords(n: number, difficulty: Settings['newDifficult
   if (model) rest = adaptOrder(model, rest)
   pool = [...mine, ...first, ...rest]
   // 오늘·어제 새로 배운 단어 (같은 표제어·가까운 단어를 떼어 놓으려고)
-  const recent = await db.words.where('introducedAt').aboveOrEqual(startOfToday() - 86_400_000).toArray()
+  const recent = await db.words.where('introducedAt').aboveOrEqual(startOfDayOffset(-1)).toArray()
   const today = startOfToday()
   return pickFrom(pool, n, {
     todayLex: new Set(recent.filter((w) => (w.introducedAt ?? 0) >= today).map((w) => w.lemma)),
@@ -349,7 +363,8 @@ export async function buildQueue(now = Date.now(), opts: { newCount?: number; li
       // 「원래 앎」 확인 카드(복습 0번)는 당겨 오지 않는다 (12/10 S3: 방금 「알아요」 한 단어가 몇 분 뒤 확인되어 33일 뒤로 졸업하던 것)
       const soon = soonAll.filter((c) => {
         const w = ws.get(c.wordId)
-        return !!w && w.status !== 'suspended' && !(w.status === 'known' && c.fsrs.reps === 0)
+        // 졸업한 카드(grad, 33일 뒤 재확인)도 당겨 오지 않는다 (Duet L9: 1분 퀴즈가 재확인을 일찍 써 버렸다)
+        return !!w && w.status !== 'suspended' && !(w.status === 'known' && c.fsrs.reps === 0) && !c.grad
       })
       const more = burySiblings(meaningFirst(soon), seenToday).slice(0, opts.limit - quick.length)
       for (const c of more) quick.push({ kind: 'review', card: { ...c, fsrs: reviveCard(c.fsrs) }, word: ws.get(c.wordId)!, notBefore: 0 })
@@ -601,7 +616,7 @@ export async function applyReview(
       if (ready.length) {
         // 잠금을 푼 카드는 내일부터 낸다 (오늘 뜻 카드를 봤으니 형제 카드는 미룸).
         // 복습한 적 있는 카드는 원래 복습일이 더 뒤면 그대로 (12/10 P5: 쉬게 하려던 카드가 오히려 내일로 당겨지던 것)
-        const tomorrow = startOfToday(now) + 86_400_000
+        const tomorrow = startOfDayOffset(1, now)
         await db.cards.bulkPut(
           ready.map(({ pausedAt: _p, ...c }) => ({ ...c, unlocked: 1 as const, due: c.fsrs.reps > 0 ? Math.max(tomorrow, reviveCard(c.fsrs).dueAt.getTime()) : tomorrow })),
         )
@@ -641,7 +656,7 @@ export async function missSpelling(wordId: string, typed?: string, now = new Dat
   const c = await db.cards.get(`${wordId}|spelling`)
   if (!c) return
   if (c.unlocked === 1) await applyReview({ ...c, fsrs: reviveCard(c.fsrs) }, Rating.Again, false, 0, now, undefined, undefined, typed, meta)
-  else await db.cards.put({ ...c, unlocked: 1, due: startOfToday(now) + 86_400_000, openedBy: 'miss', pausedAt: undefined })
+  else await db.cards.put({ ...c, unlocked: 1, due: startOfDayOffset(1, now), openedBy: 'miss', pausedAt: undefined })
 }
 
 /* ---------------- 되돌리기 (Anki 의 Undo) ---------------- */

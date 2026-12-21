@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useRef, useState } from 'react'
+import { createContext, useContext, useEffect, useId, useRef, useState } from 'react'
 import { AudioLines, Bell, Download, Headphones, Image as ImageIcon, Info, Trophy, CalendarCheck, CalendarDays, ListMusic, ChevronRight, CloudSun, Smile, FastForward, Flag, Gauge, Globe, GraduationCap, Hand, Layers, Lightbulb, Mic, Music, PenLine, Percent, Repeat, RotateCcw, ShieldCheck, Sparkles, SpellCheck, Target, Vibrate, Volume2, VolumeX, type LucideIcon, Timer, Type, Tag } from 'lucide-react'
 import { lines } from '@/components/Lines'
 import { Emoji } from '@/components/Emoji'
@@ -33,7 +33,7 @@ import { APP_ICONS, appIconSupported, patchWidget, setAppIcon } from '@/native/w
 import { PACK_KINDS, PACK_LABEL, downloadPacks, packManifest, packStatus, packSupported, removePacks, type PackKind, type PackManifest } from '@/native/audioPack'
 import { Progress } from '@/components/ui/progress'
 import { Capacitor } from '@capacitor/core'
-import { BUILD, checkForUpdate, type UpdateInfo } from '@/native/update'
+import { BUILD, checkForUpdate, lastCheckFailed, type UpdateInfo } from '@/native/update'
 import { CHANGELOG } from '@/data/changelog'
 import { KiwiStage } from '@/components/KiwiStage'
 import { CLAWD_OUTFIT_NAME, type ClawdOutfit } from '@/components/clawd'
@@ -42,6 +42,7 @@ import { PLANT_FLOWER_NAME, PLANT_POT_NAME, PLANT_SEASON_NAME, type PlantFlower,
 import { PLANT_DECO_NAME, PLANT_KIND_NAME, POT_GLAZE_NAME, POT_SHAPE_NAME, type PlantDeco, type PlantKind, type PotGlaze, type PotShape } from '@/components/plantMore'
 import { outfitWhy, refreshLooks, seasonOf } from '@/components/looks'
 import { LAB_ITEMS, setLab } from '@/fun/lab'
+import { forgetCoachCache } from '@/fun/Coach'
 import { LabSection } from '@/fun/LabSection'
 import { MEME_READY, setImageStyle } from '@/lib/imageStyle'
 import { QUIZ_MODES, quizModeOf } from '@/srs/quizMode'
@@ -64,8 +65,14 @@ const SECTIONS: { key: Sec; title: string; icon: LucideIcon; group: (typeof MENU
   { key: 'data', title: '기록, 정보', icon: ShieldCheck, group: '기록' },
 ]
 
-/** 바꾸면 바로 저장 (소리·알림도 바로 적용) */
-async function persist(next: Settings) {
+/**
+ * 바꾸면 바로 저장 (소리·알림도 바로 적용).
+ * 바뀐 칸(patch)만 지금 저장된 설정 위에 얹는다 (Duet X6: 화면을 연 뒤 위젯이 바꾼 배경음악, 음악 파일을 넣는 사이 바꾼 설정을
+ * 화면이 쥐고 있던 옛 설정 전체로 덮었다)
+ */
+async function persist(patch: Partial<Settings>): Promise<Settings> {
+  const prev = await getSettings()
+  const next = { ...prev, ...patch }
   await setKV('settings', next)
   setLab(next)
   applyTextScale(next.textScale)
@@ -74,10 +81,12 @@ async function persist(next: Settings) {
   // 라디오가 트는 중이면 배경음악은 계속 꺼 둔다 (12/14 R3: 설정을 저장하면 다시 켜져 겹쳤다)
   if (radioState().playing) bgmConfigure({ muted: true })
   void refreshLooks()
-  if (remindersSupported()) {
+  // 알림은 알림 설정을 바꿨을 때만 다시 잡는다 (Duet X2: 글자 크기 하나만 바꿔도 오늘 공부한 시간대 알림이 빈 문구로 다시 걸렸다. 진도를 넣어 잡는 건 홈)
+  if (remindersSupported() && (prev.reminderOn !== next.reminderOn || prev.reminderTime !== next.reminderTime)) {
     if (next.reminderOn) await scheduleSlotReminders({ weekendTime: next.reminderTime, due: 0, studiedSlots: new Set() }).catch(() => false)
-    else await cancelDailyReminder()
+    else await cancelDailyReminder().catch(() => {})
   }
+  return next
 }
 
 export function SettingsScreen({ onExit, onGuide, start }: { onExit: () => void; onGuide?: () => void; start?: 'lab' | 'data' }) {
@@ -85,7 +94,7 @@ export function SettingsScreen({ onExit, onGuide, start }: { onExit: () => void;
   // start: 홈 도파민 모드 안내에서 바로 들어올 때 (12/8)
   const [sec, setSec] = useState<Sec | null>(start ?? null)
   const saveT = useRef<number | undefined>(undefined)
-  const pending = useRef<Settings | null>(null)
+  const pending = useRef<Partial<Settings> | null>(null)
 
   useEffect(() => {
     void getSettings().then(setS)
@@ -106,20 +115,21 @@ export function SettingsScreen({ onExit, onGuide, start }: { onExit: () => void;
     )
 
   const update = (patch: Partial<Settings>) => {
-    const next = { ...s, ...patch }
-    setS(next)
-    pending.current = next
+    setS((cur) => (cur ? { ...cur, ...patch } : cur))
+    const all = { ...(pending.current ?? {}), ...patch }
+    pending.current = all
     window.clearTimeout(saveT.current)
     saveT.current = window.setTimeout(() => {
       pending.current = null
-      void persist(next)
+      void persist(all)
     }, 400)
   }
   const leave = () => {
     window.clearTimeout(saveT.current)
     const p = pending.current
     pending.current = null
-    if (p) void persist(p).then(onExit)
+    // 저장이 실패해도 「뒤로」가 먹히게 (Duet X10)
+    if (p) void persist(p).catch(() => {}).finally(onExit)
     else onExit()
   }
   const meta = SECTIONS.find((x) => x.key === sec)
@@ -145,10 +155,10 @@ export function SettingsScreen({ onExit, onGuide, start }: { onExit: () => void;
         {sec === 'goal' && (<>
         <Group title="시험">
           <Field icon={CalendarDays} label="시험 날짜">
-            <Input type="date" value={s.examDate} onChange={(e) => update({ examDate: e.target.value })} />
+            <Input type="date" value={s.examDate} onChange={(e) => { if (e.target.value) update({ examDate: e.target.value }) }} />
           </Field>
           <Field icon={Target} label="목표 점수">
-            <Input type="number" inputMode="numeric" value={s.targetScore} onChange={(e) => update({ targetScore: Number(e.target.value) })} />
+            <Input type="number" inputMode="numeric" value={s.targetScore} onChange={(e) => { if (e.target.value !== '') update({ targetScore: Number(e.target.value) }) }} />
           </Field>
         </Group>
         <Group title="목표 단어">
@@ -158,6 +168,7 @@ export function SettingsScreen({ onExit, onGuide, start }: { onExit: () => void;
                 <button
                   key={l}
                   onClick={() => toggleLevel(l)}
+                  aria-pressed={s.goalLevels.includes(l)}
                   className={cn('h-11 flex-1 rounded-md border text-sm font-semibold', s.goalLevels.includes(l) ? 'border-primary bg-secondary text-secondary-foreground' : 'text-muted-foreground')}
                 >
                   {l}
@@ -166,10 +177,10 @@ export function SettingsScreen({ onExit, onGuide, start }: { onExit: () => void;
             </div>
           </Field>
           <Field icon={Flag} label="단기 목표 날짜" hint="이날까지 목표 단어를 아래 비율만큼 아는 게 목표예요.">
-            <Input type="date" value={s.goalDate} onChange={(e) => update({ goalDate: e.target.value })} />
+            <Input type="date" value={s.goalDate} onChange={(e) => { if (e.target.value) update({ goalDate: e.target.value }) }} />
           </Field>
           <Field icon={Percent} label={`목표 비율 ${Math.round(s.goalRatio * 100)}%`}>
-            <input type="range" min={50} max={100} step={5} value={s.goalRatio * 100} onChange={(e) => update({ goalRatio: Number(e.target.value) / 100 })} className="w-full accent-[var(--primary)]" />
+            <input type="range" aria-label="목표 비율" min={50} max={100} step={5} value={s.goalRatio * 100} onChange={(e) => update({ goalRatio: Number(e.target.value) / 100 })} className="w-full accent-[var(--primary)]" />
           </Field>
         </Group>
         <Group title="내 실력">
@@ -204,6 +215,7 @@ export function SettingsScreen({ onExit, onGuide, start }: { onExit: () => void;
                 <button
                   key={m}
                   onClick={() => update({ dailyNewMode: m })}
+                  aria-pressed={s.dailyNewMode === m}
                   className={cn('h-11 flex-1 rounded-md border text-sm font-semibold', s.dailyNewMode === m ? 'border-primary bg-secondary text-secondary-foreground' : 'text-muted-foreground')}
                 >
                   {m === 'auto' ? '자동' : '직접'}
@@ -211,7 +223,7 @@ export function SettingsScreen({ onExit, onGuide, start }: { onExit: () => void;
               ))}
             </div>
             {s.dailyNewMode === 'fixed' && (
-              <Input type="number" inputMode="numeric" min={0} max={60} value={s.dailyNew} onChange={(e) => update({ dailyNew: Number(e.target.value) })} />
+              <Input type="number" inputMode="numeric" min={0} max={60} value={s.dailyNew} onChange={(e) => { if (e.target.value !== '') update({ dailyNew: Math.max(0, Math.min(60, Math.round(Number(e.target.value)) || 0)) }) }} />
             )}
           </Field>
           <Field icon={Repeat} label="한 바퀴 새 단어" hint="이만큼 먼저 훑으며 나눠요. 다 훑으면 외울 단어만 섞어서 떠올려요. 많을수록 떠올리기는 어렵지만 오래 남아요.">
@@ -284,7 +296,8 @@ export function SettingsScreen({ onExit, onGuide, start }: { onExit: () => void;
                 </button>
                 <label className="flex w-full items-center gap-2">
                   <span className="shrink-0 text-xs text-muted-foreground">주말</span>
-                  <Input type="time" value={s.reminderTime} disabled={!s.reminderOn} onChange={(e) => update({ reminderTime: e.target.value })} />
+                  {/* 비운 시각은 저장하지 않는다 (Duet X1: '' 이 저장되면 주말 알림 시각이 Invalid Date → 플러그인이 그 자리에서 한꺼번에 띄웠다) */}
+                  <Input type="time" value={s.reminderTime} disabled={!s.reminderOn} onChange={(e) => { if (/^\d{1,2}:\d{2}/.test(e.target.value)) update({ reminderTime: e.target.value }) }} />
                 </label>
               </div>
             </Field>
@@ -410,7 +423,7 @@ export function SettingsScreen({ onExit, onGuide, start }: { onExit: () => void;
         </Group>
         <Group title="듣기">
           <Field icon={FastForward} label={`발음 속도 ${s.speechRate.toFixed(1)}배`}>
-            <input type="range" min={0.6} max={1.2} step={0.1} value={s.speechRate} onChange={(e) => update({ speechRate: Number(e.target.value) })} className="w-full accent-[var(--primary)]" />
+            <input type="range" aria-label="말 빠르기" min={0.6} max={1.2} step={0.1} value={s.speechRate} onChange={(e) => update({ speechRate: Number(e.target.value) })} className="w-full accent-[var(--primary)]" />
           </Field>
           <Field icon={Volume2} label={`발음 크기 ${Math.round((s.voiceVolume ?? 1) * 100)}%`}>
             <input type="range" min={20} max={100} step={10} value={Math.round((s.voiceVolume ?? 1) * 100)} onChange={(e) => update({ voiceVolume: Number(e.target.value) / 100 })} className="w-full accent-[var(--primary)]" aria-label="발음 크기" />
@@ -749,7 +762,20 @@ export function SettingsScreen({ onExit, onGuide, start }: { onExit: () => void;
         {sec === 'data' && (<>
         <Group title="기록">
           <Field icon={ShieldCheck} label="학습 기록 백업" hint="기록은 이 기기에만 남아요.">
-            <BackupPanel onRestored={() => void getSettings().then(setS)} />
+            {/* 되돌린 설정을 바로 적용한다 (Duet X7: 글자 크기·소리·알림이 앱을 다시 켤 때까지 옛 값이었다) */}
+            <BackupPanel
+              onRestored={() =>
+                void (async () => {
+                  forgetCoachCache()
+                  const r = await persist({})
+                  setS(r)
+                  if (remindersSupported()) {
+                    if (r.reminderOn) await scheduleSlotReminders({ weekendTime: r.reminderTime, due: 0, studiedSlots: new Set() }).catch(() => false)
+                    else await cancelDailyReminder().catch(() => {})
+                  }
+                })()
+              }
+            />
           </Field>
           <Field icon={RotateCcw} label="공부 기록 되돌리기" hint="고른 기간에 한 공부를 없던 일로 해요. 그때 처음 배운 단어는 다시 새 단어가 되고, 전부터 배우던 단어는 남은 기록으로 복습 날짜를 다시 계산해요.">
             <ResetPanel />
@@ -1130,6 +1156,8 @@ function AudioPackField() {
               variant="outline"
               onClick={() =>
                 void (async () => {
+                  // 한 번 눌러 수백 MB 를 지우지 않게 (Duet U6): 다시 받으려면 와이파이가 필요하다
+                  if (!window.confirm(`받아 둔 발음 음성(${mb(st?.bytes ?? 0)})을 지울까요? 다시 받으려면 와이파이로 받아야 해요.`)) return
                   await removePacks()
                   setSt(await packStatus(true))
                 })()
@@ -1148,7 +1176,7 @@ function AudioPackField() {
 
 /** 버전 정보: 지금 버전·마지막 업데이트 소식, 「업데이트 확인」으로 새 버전이 있으면 받기 링크 (12/8) */
 function VersionField() {
-  const [chk, setChk] = useState<'idle' | 'busy' | 'latest' | UpdateInfo>('idle')
+  const [chk, setChk] = useState<'idle' | 'busy' | 'latest' | 'failed' | UpdateInfo>('idle')
   const latest = CHANGELOG[0]
   return (
     <div className="flex flex-col gap-2 text-meta">
@@ -1164,12 +1192,13 @@ function VersionField() {
             disabled={chk === 'busy'}
             onClick={() => {
               setChk('busy')
-              void checkForUpdate(true).then((u) => setChk(u ?? 'latest'))
+              void checkForUpdate(true).then((u) => setChk(u ?? (lastCheckFailed ? 'failed' : 'latest')))
             }}
           >
             {chk === 'busy' ? '확인하는 중…' : '업데이트 확인'}
           </Button>
           {chk === 'latest' && <span className="text-muted-foreground">최신 버전이에요</span>}
+          {chk === 'failed' && <span className="text-warning">확인하지 못했어요. 인터넷 연결을 보고 다시 눌러 주세요.</span>}
           {typeof chk === 'object' && (
             <a href={chk.url} target="_blank" rel="noopener" className="font-semibold text-primary underline">
               새 버전 {chk.tag} 받기
@@ -1249,7 +1278,7 @@ function BgmPicker({
     return (
       <div key={id} className={cn('flex items-center gap-3 rounded-md border px-3 py-2', !on && 'opacity-50')}>
         <button
-          className={cn('flex size-8 shrink-0 items-center justify-center rounded-full border text-cap active:bg-muted', cur === id && 'border-primary text-primary')}
+          className={cn('tap-44 flex size-8 shrink-0 items-center justify-center rounded-full border text-cap active:bg-muted', cur === id && 'border-primary text-primary')}
           aria-label={`${title} 미리 듣기`}
           onClick={() => bgmPlay(id)}
         >
@@ -1399,13 +1428,15 @@ function Toggle({ icon: Icon, label, hint, on, onChange }: { icon?: LucideIcon; 
 
 function Field({ icon: Icon, label, hint, children }: { icon?: LucideIcon; label: string; hint?: string; children: React.ReactNode }) {
   const help = useContext(HelpOn)
+  // 이름표를 칸과 잇는다 (Duet U10): 이름표가 그냥 글이라 화면 읽기가 날짜·숫자 칸·슬라이더를 이름 없이 읽었다
+  const id = useId()
   return (
-    <div className="flex flex-col gap-3">
-      <span className="flex items-center gap-2 text-sm font-semibold">
+    <div className="flex flex-col gap-3" role="group" aria-labelledby={`${id}-l`} aria-describedby={hint && help ? `${id}-h` : undefined}>
+      <span id={`${id}-l`} className="flex items-center gap-2 text-sm font-semibold">
         {Icon && <Icon className="size-4 text-primary" aria-hidden />}
         {label}
       </span>
-      {hint && help && <span className="-mt-2 text-xs leading-5 text-muted-foreground">{lines(hint)}</span>}
+      {hint && help && <span id={`${id}-h`} className="-mt-2 text-xs leading-5 text-muted-foreground">{lines(hint)}</span>}
       {children}
     </div>
   )

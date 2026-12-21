@@ -55,7 +55,8 @@ export async function loadDex(now = Date.now()): Promise<Dex> {
   dayStart.setHours(0, 0, 0, 0)
   const raw = meaning.flatMap((c) => {
     const w = words.get(c.wordId)
-    if (!w) return []
+    // 학습에서 뺀 단어는 닦기(1분 퀴즈)로 안 나오니 도감에서도 뺀다 (Duet X9: 「바랜 카드 N장」이 영영 줄지 않았다)
+    if (!w || w.status === 'suspended') return []
     const r = recall(c.fsrs)
     const last = c.fsrs.lastReviewAt ? new Date(c.fsrs.lastReviewAt).getTime() : 0
     return [
@@ -90,6 +91,9 @@ export async function loadDex(now = Date.now()): Promise<Dex> {
 
 /** 홈 단추에 쓸 짧은 수 (도감 전체를 읽지 않고) */
 export async function dexSummary(now = Date.now()): Promise<{ total: number; faded: number }> {
-  const meaning = (await db.cards.where('skill').equals('meaning').toArray()).filter((c) => c.fsrs.reps >= 1)
+  const all = (await db.cards.where('skill').equals('meaning').toArray()).filter((c) => c.fsrs.reps >= 1)
+  // 뺀 단어는 세지 않는다 (Duet X9, loadDex 와 같게)
+  const ws = await db.words.bulkGet(all.map((c) => c.wordId))
+  const meaning = all.filter((_, i) => ws[i] && ws[i]!.status !== 'suspended')
   return { total: meaning.length, faded: meaning.filter((c) => c.due <= now).length }
 }
