@@ -647,6 +647,7 @@ export function Study({ onExit, onDecisions, onMistakes, newCount, quick }: { on
     }
     if (!undo || busy.current) return
     busy.current = true
+    clearHype() // 되돌린 답의 칭찬이 남지 않게
     // 마지막 답이었으면 기다리던 끝내기를 멈춘다 (UX14). 되돌리기가 실패하면 다시 건다
     const hadFinish = cancelFinish()
     // DB 쓰기가 한 번 실패해도 잠금이 풀려 답 · 되돌리기 · 나가기가 죽지 않게 (12/14 S10)
@@ -1136,7 +1137,7 @@ function FeedbackView({ f, onNext, onSplit, showDiff = true }: { f: Feedback; on
               ))}
             </span>
             <span className="text-muted-foreground">{lines(spellAdvice(result.typed, result.answer ?? item.word.lemma))}</span>
-            {f.again && <span className="w-full text-meta font-semibold text-warning">아까도 똑같이 썼어요. 위의 정답을 보고 한 번 따라 써 봐요.</span>}
+            {f.again && <span className="w-full text-meta font-semibold text-warning">아까도 똑같이 썼어요. 위 정답과 한 글자씩 견줘 봐요.</span>}
           </p>
         )}
         {!result.correct && !result.typed && !isSelf && <p className="-mt-3 text-meta text-muted-foreground">아무것도 쓰지 않았어요</p>}

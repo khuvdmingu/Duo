@@ -433,12 +433,13 @@ export function KiwiStage({
       const r = seated ? 0.45 + rnd(a.seed++) * 0.55 : rnd(a.seed++)
       if (r < 0.45) {
         // 절반쯤은 걸어 다닌다. 너무 가까운 곳이면 반대쪽으로 (움직임이 눈에 띄게)
-        const span = Math.max(1, dim.W - margin * 2)
-        let to = margin + rnd(a.seed++) * span
-        if (Math.abs(to - a.x) < span * 0.2) to = a.x < dim.W / 2 ? margin + span * (0.6 + rnd(a.seed++) * 0.4) : margin + span * rnd(a.seed++) * 0.4
+        const lo = laneLeft(margin)
+        const span = Math.max(1, dim.W - margin - lo)
+        let to = lo + rnd(a.seed++) * span
+        if (Math.abs(to - a.x) < span * 0.2) to = a.x < lo + span / 2 ? lo + span * (0.6 + rnd(a.seed++) * 0.4) : lo + span * rnd(a.seed++) * 0.4
         a.state = 'walk'
         a.t = 0
-        a.to = to
+        a.to = apart(a, to, lo, dim.W - margin)
         a.face = a.to > a.x ? 1 : -1
       } else if (r < 0.58) {
         a.state = 'peck'
@@ -497,6 +498,20 @@ export function KiwiStage({
       a.act = act
     }
 
+    /** 학습 중 무대는 좁아서 화분이와 겹친다 (12/21) → 화분이는 왼쪽 끝에 두고 친구는 그 오른쪽에서만 걷는다. 화분이가 없으면 여백까지 */
+    const laneLeft = (margin: number) => {
+      const p = buddy ? agents.find(isPlant) : undefined
+      return p ? Math.min(p.x + k() * 1.25, dim.W - margin) : margin
+    }
+    /** 멈춰 설 자리가 다른 친구와 겹치면 옆으로 비킨다 (12/22: 클라드가 화분이 앞을 가리고 섰다). 자리가 없으면 고른 그대로 */
+    const apart = (a: Agent, to: number, lo: number, hi: number) => {
+      const gap = k() * 1.05
+      const spots = agents.filter((q) => q !== a).map((q) => (q.state === 'walk' ? q.to : q.x))
+      const free = (x: number) => x >= lo && x <= hi && spots.every((q) => Math.abs(q - x) >= gap - 0.5)
+      if (free(to)) return to
+      const tries = spots.flatMap((q) => [q - gap, q + gap]).filter(free)
+      return tries.length ? tries.reduce((m, x) => (Math.abs(x - to) < Math.abs(m - to) ? x : m)) : to
+    }
     const place = () => {
       const kk = k()
       const n = Math.max(1, Math.min(PARTY_MAX, count ?? list.length))
@@ -519,7 +534,12 @@ export function KiwiStage({
       }
       // 화분이는 왼쪽에 서 있고, 친구들은 오른쪽을 돌아다닌다
       const p = agents.find(isPlant)
-      if (p) p.x = n > 1 ? Math.max(kk * 0.9, dim.W * 0.22) : dim.W / 2
+      if (p) p.x = n > 1 ? (buddy ? kk * 0.8 : Math.max(kk * 0.9, dim.W * 0.22)) : dim.W / 2
+      if (p && buddy && n > 1) {
+        const lo = laneLeft(kk * 0.8)
+        const others = agents.filter((a) => a !== p)
+        for (const [i, a] of others.entries()) a.x = lo + ((dim.W - kk * 0.8 - lo) * (i + 0.5)) / others.length
+      }
     }
 
     const drawLegs = (c: CanvasRenderingContext2D, kk: number, st: number, bob: number) => {
@@ -578,7 +598,7 @@ export function KiwiStage({
             // 작을 땐(첫 가지까지) 화분째 깡총깡총 뛰어 옮겨 다니고, 가지를 뻗기 시작하면 제자리에 서 있다 (12/8)
             a.t += dt
             const v = plantNow()
-            const small = !seated && (v?.stage ?? 0) <= 3
+            const small = !seated && !(buddy && agents.length > 1) && (v?.stage ?? 0) <= 3
             if (a.state === 'act' && a.t > a.until) {
               a.state = 'idle'
               a.plantMood = undefined
@@ -591,7 +611,7 @@ export function KiwiStage({
             if (!reduce && healthy && a.state === 'idle' && a.t > a.until && (!small || rnd(a.seed++) < 0.5)) startPlantAct(a, plantIdleAct(a))
             else if (!reduce && small && a.state === 'idle' && a.t > a.until && (v?.mood ?? 'sleep') !== 'sleep') {
               const margin = kk * 0.8
-              a.to = margin + rnd(a.seed++) * Math.max(1, dim.W - margin * 2)
+              a.to = apart(a, margin + rnd(a.seed++) * Math.max(1, dim.W - margin * 2), margin, dim.W - margin)
               a.face = a.to > a.x ? 1 : -1
               a.state = 'walk'
               a.t = 0
@@ -758,11 +778,13 @@ export function KiwiStage({
           c.textAlign = 'center'
           c.textBaseline = 'bottom'
           const w = c.measureText(line).width
-          const head = isPlant(a) ? (a.head ?? 0.8) + 0.05 : a.state === 'sleep' ? 0.62 : isC(a) ? 0.85 : 1.0
+          const headOf = (q: Agent) => (isPlant(q) ? (q.head ?? 0.8) + 0.05 : q.state === 'sleep' ? 0.62 : 1.0) // Clawd 는 모자 높이까지 (12/22)
           // 움직임 줄이기면 한 장만 그리므로 떠오르기 없이 바로 보인다 (12/20 D25: 첫 장이 투명하게 남던 것)
           const p = reduce ? 1 : Math.min(1, (now - sayT) / 300)
           const x = Math.max(w / 2 + 4 * dim.d, Math.min(dim.W - w / 2 - 4 * dim.d, a.x))
-          const y = G - head * kk - 6 * dim.d + (1 - p) * 6 * dim.d
+          // 글자 폭 안에 선 친구 중 가장 높은 머리 위로 (12/22: 작은 화분이의 말이 옆 Clawd 머리에 겹쳤다)
+          const head = Math.max(headOf(a), ...agents.filter((q) => Math.abs(q.x - x) < w / 2 + kk * 0.45).map(headOf))
+          const y = Math.max(fs + 3 * dim.d, G - head * kk - 6 * dim.d) + (1 - p) * 6 * dim.d
           c.globalAlpha = p
           c.lineJoin = 'round'
           c.lineWidth = 3 * dim.d
