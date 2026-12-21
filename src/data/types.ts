@@ -1,3 +1,4 @@
+import type { HomeTop } from '@/features/today/todayData'
 import type { SchedCard } from '@/srs/scheduler'
 import type { ClawdOutfit } from '@/components/clawd'
 import type { ClawdSkin } from '@/components/clawdLooks'
@@ -257,6 +258,8 @@ export interface Settings {
   plantDeco?: 'auto' | 'none' | PlantDeco
   /** 홈 친구 수: auto = 공부할수록 1→2→3, 숫자면 늘 그만큼 */
   friends?: 'auto' | 1 | 2 | 3
+  /** 홈 맨 위 (12/21, features/today): quote = 응원과 명언(기본) · media = 방송과 미디어의 오늘 · history = 역사적 사건 · mix = 번갈아 */
+  homeTop?: HomeTop
   /** 홈 무대 날씨: live = 고른 도시의 지금 날씨(Open-Meteo) · random = 「계절에 맞게」(예전 이름 그대로 둠) · pick = 직접 고르기(12/9) · off */
   weatherMode?: 'live' | 'random' | 'pick' | 'off'
   /** 직접 고른 무대 날씨 (weatherMode pick) */
