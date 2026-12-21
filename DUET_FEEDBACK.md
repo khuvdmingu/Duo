@@ -1,8 +1,8 @@
-# Duet 피드백: 남은 할 일 (2026-12-20)
+# Duet 피드백: 남은 할 일 (2026-12-21 갱신)
 
 이 파일은 `duet-feedback` 브랜치를 이어받아 고칠 세션을 위한 작업 지시서다.
 Claude Duet 이 `main` 265b75c00 (2026-12-19 22:58 KST) 을 검토해 81건을 찾았고, 그중 68건은 이미 이 브랜치에 커밋했다.
-아래에는 **아직 고쳐야 할 것만** 남겼다.
+아래에는 **아직 고쳐야 할 것만** 남겼다. 같은 날 다른 Duet 세션이 `duet-review-1220` 브랜치에 따로 검토·수정한 것이 있으니, 0번(합치기)부터 한다.
 
 - 이미 고친 것은 `git log --oneline origin/main..duet-feedback` 으로 본다. 커밋 제목은 모두 `Duet <ID>:` 로 시작하고, 고친 까닭은 커밋 본문과 코드 주석(`Duet <ID>`)에 적혀 있다.
 - 줄 번호는 `main` 265b75c00 기준이라 이 브랜치에서는 조금씩 밀려 있다. 함수 이름으로 찾는다.
@@ -14,6 +14,29 @@ Claude Duet 이 `main` 265b75c00 (2026-12-19 22:58 KST) 을 검토해 81건을 �
 2. 끝나면 이 파일에서 그 항목을 지우고, 맨 아래 「끝낸 것」에 `ID 커밋해시` 한 줄을 남긴다.
 3. 고칠 때마다 `pnpm exec tsc -b` 와 관련 테스트를 돌린다. 고친 동작에는 테스트를 하나 넣는다(가능하면 고치기 전 코드에서 실패하는지도 확인한다).
 4. L2·L5·T5 세 항목은 사용자가 2026-12-20 에 추천안대로 하기로 정했다. 나머지는 아래 지시대로 고치되, 동작이 크게 바뀌면 커밋 본문에 적는다.
+
+## 0. 먼저: `duet-review-1220` 을 이 브랜치에 합치기
+
+12/20 에 다른 Duet 세션이 같은 출발점(`duet-feedback` c5aa1633f, 12/19 끝)에서 갈라져 `duet-review-1220` 브랜치에 커밋 59개를 올렸다(검토 노트 `docs/duet-review/2026-12-20.md`, 새 항목 213개 중 약 85개 수정, 패치 5개). 두 세션이 같은 버그를 따로 고친 곳이 있어서, 합치면 14개 파일이 충돌한다. 다른 일보다 이것을 먼저 한다.
+
+- 할 일: `git fetch origin duet-review-1220 && git merge origin/duet-review-1220` 을 하고, 아래 표대로 충돌을 푼다. 「이쪽」은 `duet-feedback`(HEAD), 「저쪽」은 `duet-review-1220` 이다.
+- Duet 이 2026-12-21 에 클라우드에서 아래 방법대로 시험 삼아 합쳐 보았다. 결과: `tsc -b --force` 통과, vitest 428개 중 425개 통과(실패 3개는 아래 「검증 방법」의 알려진 3개), 바뀐 Java 3개 구문 검사 통과. 합친 결과는 올리지 않았다.
+
+| 파일 | 같은 버그 | 푸는 법 |
+|---|---|---|
+| `DUET_FEEDBACK.md` | — | 이쪽(이 지시서)을 남긴다. 저쪽 목록은 `docs/duet-review/2026-12-20.md` 에 그대로 있다. |
+| `WidgetData.java`(2곳), `DuoWidgetListen.java`, `DuoWidgetStreakArt.java` | N7 = A12 (「둘 다」가 UTC 날짜로 바뀜) | 둘 중 하나만 남긴다. 이쪽 `oddLocalDay()` 를 남기면 저쪽 `altDay()` 함수 본문은 지운다. 두 함수는 홀짝이 같다. |
+| `src/features/add/AddWord.tsx`(2곳) | T4·T11 = D21 | **저쪽**(뜻 합치기, 다른 품사는 새 줄, 당분간 안 보기 풀기)을 기준으로 삼고, 이쪽에서 세 가지를 옮겨 넣는다: ① 뺀 단어면 `suspendedFrom: undefined`. ② 되살리는데 카드가 있으면 뜻 카드 due 를 오늘로 당기기(`startOfToday`·`reviveCard`). ③ 새 줄을 뜻 없이 넣으면 「뜻을 적어야 학습에 나와요」 안내. |
+| `src/features/compose/ComposeScreen.tsx` | C4 = D4 | 이쪽(판 만들기 실패 시 `buildFailed`)을 남긴다. 저쪽은 그 부분집합이다. |
+| `src/features/compose/grade.ts` | C2 = K4 | 저쪽 `plain` 판정을 쓰되, 정규식을 `/['’]/` 로 한다: `i === 0 && (plain \|\| !/['’]/.test(srcEn))`. |
+| `grade.test.ts`, `src/srs/grading.test.ts` | C2·L8 / K3·K4 | 두 쪽 테스트를 모두 남긴다. 충돌 덩어리가 `it`/`describe` 중간에서 잘리므로 닫는 `})` 를 맞춘다. |
+| `src/features/settings/SettingsScreen.tsx`(4곳) | X1·X2·X6 = D2·A15 | `persist` 는 이쪽처럼 `persist(patch: Partial<Settings>)` 로 하고 `const next = { ...(await getSettings()), ...patch }` 로 시작한다. 알림은 저쪽 `reminderKey`·`rescheduleSlotReminders` 를 쓴다. `pending` 은 `Partial<Settings>`, 저쪽 `permOff` 효과는 남기고, 시각 칸은 이쪽(`/^\d{1,2}:\d{2}/` 검사)을 남긴다. 충돌이 아닌 곳: 백업 복원(`onRestored`)의 `scheduleSlotReminders` 호출은 지우고 `reminderKey = null` 뒤에 `setS(await persist({}))` 로 바꾼다(그래야 복원한 알림 설정으로 다시 잡힌다). |
+| `src/features/sound/PairDrill.tsx` | P1 = D12 | 주석만 다르다. 아무 쪽이나. |
+| `src/features/stats/stats.ts` | T2 = D18 | 같은 동작이다. 아무 쪽이나. |
+| `src/fun/Pack.tsx`(2곳) | N7(Pack) = D20 | 같은 동작이다. 아무 쪽이나. |
+| `src/speech/tts.ts`(2곳) | S1 = Q2 | 저쪽(`live()`)을 남긴다. `live` 는 충돌 밖에서 저쪽이 정의했다. |
+
+- 확인: `pnpm typecheck`, `pnpm test`. 합친 커밋 제목은 `Duet: duet-review-1220 합치기`.
 
 ## 할 일
 
@@ -94,6 +117,17 @@ Claude Duet 이 `main` 265b75c00 (2026-12-19 22:58 KST) 을 검토해 81건을 �
 - `src/features/reading/ReadingScreen.tsx`: 문장 `<p role="button">` 안에 낱말 `role="button"` 이 겹쳐 있어 화면 읽기가 하나로 합쳐 읽는다. 낱말을 문장 버튼 밖으로 빼거나, 문장 누르기를 별도 단추로 바꾼다.
 - `src/features/listen/ListenScreen.tsx`: 빈칸 퀴즈 중에 잠긴 「예문 읽기」 옆에 이유를 한 줄 보여 준다(「빈칸 퀴즈에 예문이 들어 있어요」). 같은 파일 main 432행의 `role="tablist"` 는 tabpanel 과 화살표 키 처리가 없으니 `aria-pressed` 단추로 바꾼다.
 
+### `duet-review-1220` 에서 넘어온 남은 일 (합친 뒤)
+
+저쪽 노트 `docs/duet-review/2026-12-20.md` 의 「요약」과 「다음 세션이 할 순서」를 따른다. Duet 이 2026-12-21 에 확인한 사실만 덧붙인다.
+
+- 저쪽 노트는 「설치를 안 해 타입 검사·테스트를 못 돌렸다」고 적었다. Duet 이 클라우드에서 돌려 보니 `duet-review-1220` 그대로 `tsc -b --force` 통과, vitest 418개 중 415개 통과였다(실패 3개는 알려진 3개). 저쪽 노트의 「실패 46개」는 Oxford 목록이 비어 있던 12/19 기준이라 낡았다.
+- **패치 `K125.diff`·`D27.diff`·`UX14.diff`**: 셋을 차례로 `git apply -p1` 하면 충돌 없이 들어가고, `tsc` 통과, vitest 425개 중 422개 통과(알려진 3개만 실패)였다. 합친 뒤 이 순서로 넣고, 하나씩 커밋한다(`Duet K1·K2·K5: …`, `Duet D27: …`, `Duet UX14: …`). UX14 는 판 끝을 1.2초 미루므로 폰에서 마지막 답 되돌리기를 확인한다.
+- **패치 `A2.diff`·`A1.diff`**: `git apply --check` 만 통과했다. Gradle 빌드가 필요하다. A2 먼저, A1 은 저쪽 README 대로 `setFlipInterval` 이 RemoteViews 로 불리는지 폰에서 확인한 뒤에 넣는다.
+- 그다음 저쪽 노트의 P1 순서: D3 → UX17 → A3 → D1, 이어서 P2·윤문(W)·사용성(UX)·디자인 시스템(DS).
+- 저쪽 항목 중 이쪽이 이미 고친 것은 다시 고치지 않는다: D2(X1·X2), D4(C4), D12(P1), D18(T2), D20(Pack N7), D21(T4), K3·K4(C2), A12(N7), Q2(S1). 저쪽 노트가 「제안」으로 남긴 것도 이쪽 커밋을 먼저 찾아본다(`git log --grep`).
+- **사용자 결정이 필요한 것(저쪽 노트 요약 5번)**: UX13(저장하고 나가도 연속 기록을 이어 줄지), K7(띄어쓰기를 무시하고 견주기 유지), W40(앱 이름 띄어쓰기), W6·W7·W12·W13·W38·W39(용어 통일), D21(뺀 단어를 다시 넣으면 되살릴지, 지금은 되살림), D3(연어 문항 틀린 상자를 다시 낼지), Z10(Oxford 수준 분류가 공개 배포물에 들어감). 사용자에게 한 번에 묻고, 답이 오기 전에는 이 항목들을 건드리지 않는다.
+
 ### 고치지 않는 것
 
 - **T9** (`src/srs/scoreLevel.ts` `fastVerdict`): 거를 단어가 21~29개 남은 수준은 하나만 틀려도 통과하지 못한다. 테스트(`src/features/check/yesno.test.ts` 21행)와 결과 안내 문구가 이 동작을 정해 두었으므로 그대로 둔다.
@@ -106,9 +140,9 @@ Claude Duet 이 `main` 265b75c00 (2026-12-19 22:58 KST) 을 검토해 81건을 �
    - `src/features/compose/practice.test.ts` 「빠진 관사는 그 뒤 낱말(꾸미는 말이 끼면 명사까지)을 누르면 맞다」
    - `src/features/compose/practice.test.ts` 「채점: 못 짚고 고치면 near, 관사 자리에 the 를 고르면 soft, 틀리게 고치면 miss」
 
-   진짜 Oxford 목록으로 빌드하면 모두 통과해야 한다. 통과하지 않으면 `git worktree add ../duo-main origin/main` 으로 main 을 같은 조건에서 돌려 보고 이 브랜치의 변경과 견준다.
+   합친 뒤에는 428개 중 425개가 통과해야 하고(실패는 같은 3개), 패치 K125·D27·UX14 까지 넣으면 테스트 수가 더 는다. 진짜 Oxford 목록으로 빌드하면 모두 통과해야 한다. 통과하지 않으면 `git worktree add ../duo-main origin/main` 으로 main 을 같은 조건에서 돌려 보고 이 브랜치의 변경과 견준다.
 3. 타입 검사: `pnpm typecheck` (`tsc -b`).
-4. 안드로이드 빌드: Duet 은 SDK 가 없어서 Java 는 `javac` 구문 검사만 했다. 이 브랜치에서 바뀐 Java 파일은 `WidgetData.java`, `DuoWidgetWord.java`, `DuoWidgetListen.java`, `DuoWidgetStreakArt.java`, `RadioService.java` 다. `npx cap sync android` 뒤에 Android Studio 나 `./gradlew assembleDebug` 로 빌드한다. CI(`android.yml`)는 `main`·`feat/android-*` 푸시에서만 돈다.
+4. 안드로이드 빌드: Duet 은 SDK 가 없어서 Java 는 `javac` 구문 검사만 했다. 이 브랜치에서 바뀐 Java 파일은 `WidgetData.java`, `DuoWidgetWord.java`, `DuoWidgetListen.java`, `DuoWidgetStreakArt.java`, `RadioService.java` 이고, 합치면 저쪽의 A11(라디오 위젯 PendingIntent)·A12 도 들어온다. `npx cap sync android` 뒤에 Android Studio 나 `./gradlew assembleDebug` 로 빌드한다. CI(`android.yml`)는 `main`·`feat/android-*` 푸시에서만 돈다.
 5. 폰(S25 Ultra)에서 볼 것:
    - 단어 넣기, 오답 다시 풀기, 학습의 첫 철자·듣기 카드에서 키보드가 바로 뜨는지 (U1)
    - 설정 → 학습 기록 백업의 자동 백업 목록이 최신순이고, 직전 백업에 시각이 보이는지 (B1·B2)
