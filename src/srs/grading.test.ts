@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { acceptTyped, capFirstGrade, easyCheck, firstEasyStats, gradeSelf, gradeTyped, recallCalibration } from './grading'
 import { Rating } from './scheduler'
+import { word } from './testkit'
+import { acceptAlts } from '@/lib/wordForms'
 
 describe('gradeSelf (뜻 카드 스스로 채점)', () => {
   it('몰랐음·겨우는 그대로', () => {
@@ -183,5 +185,28 @@ describe('acceptTyped — 앞뒤 문장부호 (12/20 K3)', () => {
     expect(acceptTyped('"abandon",', 'abandon')).toBe(true)
     expect(acceptTyped("don't", "don't")).toBe(true)
     expect(acceptTyped('dont', "don't")).toBe(false)
+  })
+})
+
+describe('acceptTyped — 이 자리의 꼴만 받는다 (12/20 K2·K5)', () => {
+  const begin = word({ lemma: 'begin', pos: 'v', irr: { kind: 'verb', forms: ['began', 'begun'] }, forms: ['began', 'begun'] })
+  const go = word({ lemma: 'go', pos: 'v', irr: { kind: 'verb', forms: ['went', 'gone'] }, forms: ['went', 'gone'] })
+  const good = word({ lemma: 'good', pos: 'adj', irr: { kind: 'compare', forms: ['better', 'best'] }, forms: ['better', 'best'] })
+  const flavour = word({ lemma: 'flavour', pos: 'n', forms: ['flavor'] })
+  const colour = word({ lemma: 'colour', pos: 'n', forms: ['color'] })
+  it('빈칸: began 자리에 begun, good 자리에 better 는 틀림', () => {
+    expect(acceptTyped('gun', 'began', acceptAlts(begin, 'began'), 'be')).toBe(false)
+    expect(acceptTyped('gan', 'begin', acceptAlts(begin, 'begin'), 'be')).toBe(false)
+    expect(acceptTyped('better', 'good', acceptAlts(good, 'good'))).toBe(false)
+    expect(acceptTyped('gan', 'began', acceptAlts(begin, 'began'), 'be')).toBe(true)
+  })
+  it('듣기: go 를 듣고 went 는 틀림', () => {
+    expect(acceptTyped('went', 'go', acceptAlts(go, 'go'))).toBe(false)
+  })
+  it('변화형 빈칸도 영·미 철자를 받는다', () => {
+    expect(acceptTyped('ors', 'flavours', acceptAlts(flavour, 'flavours'), 'flav')).toBe(true)
+    expect(acceptTyped('flavors', 'flavours', acceptAlts(flavour, 'flavours'), 'flav')).toBe(true)
+    expect(acceptTyped('r', 'colour', acceptAlts(colour, 'colour'), 'colo')).toBe(true)
+    expect(acceptTyped('flavor', 'flavours', acceptAlts(flavour, 'flavours'), 'flav')).toBe(false)
   })
 })

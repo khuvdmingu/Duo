@@ -15,6 +15,7 @@ import { autoSpeakOn, buzz, isMuted } from '@/lib/sfx'
 import { Meaning, PosTag, Sentence, SpeakButton, WordDetail, exampleAt, quizExampleAt } from './WordDetail'
 import { MotionImage } from './MotionImage'
 import { fitWord } from '@/lib/fitWord'
+import { acceptAlts } from '@/lib/wordForms'
 import { db } from '@/db/db'
 import { shuffle } from '@/lib/utils'
 import { misspellings, pickMisspellings } from '@/srs/misspell'
@@ -376,7 +377,8 @@ export function SpellingCard({ word, onDone, exampleIndex = 0, hint = 'det', pic
   const prefix = t.target.slice(0, shown)
   const rest = t.target.slice(shown)
   // 정답 판정은 grading.ts acceptTyped (12/10 Q3: 영·미 다른 철자·띄어쓰기·하이픈)
-  const accept = (v: string) => acceptTyped(v, t.target, word.forms, prefix)
+  // 받아 줄 다른 철자는 이 자리의 꼴만 (12/20 K2·K5: forms 를 통째로 넘겨 began 자리에 begun 을 받고, flavours 자리의 flavors 는 못 받았다)
+  const accept = (v: string) => acceptTyped(v, t.target, acceptAlts(word, t.target), prefix)
   const [limit] = useState(spellLimit)
   const { typed, setTyped, submit, left, paused } = useTyped(word, t.target, accept, 'spelling', limit || undefined)
   // 힌트를 썼으면 맞혀도 「겨우」까지만
@@ -545,7 +547,8 @@ export function SpellChoiceCard({ word, onDone, exampleIndex = 0, hint, picture 
 
 export function ListeningCard({ word, rate, onDone }: { word: Word; rate: number; onDone: (r: CardResult) => void }) {
   const [plays, setPlays] = useState(0)
-  const accept = (v: string) => acceptTyped(v, word.lemma, word.forms)
+  // 들려주는 것은 표제어 소리 — 다른 꼴(begin 을 듣고 began)은 받지 않는다 (12/20 K2)
+  const accept = (v: string) => acceptTyped(v, word.lemma, acceptAlts(word, word.lemma))
   const { typed, setTyped, submit } = useTyped(word, word.lemma, accept, 'listening')
   const [shown, setShown] = useState(0)
   useEffect(() => setShown(0), [word.id])

@@ -7,7 +7,7 @@ import { createPortal } from 'react-dom'
 import { lines } from '@/components/Lines'
 import { Check, ChevronDown, MessageCircleQuestion, Repeat2, Star, Undo2, Volume2, VolumeX, X } from 'lucide-react'
 import { askClaude, buildQuestion } from '@/lib/askClaude'
-import { editDistance, markTyped } from '@/lib/spellDiff'
+import { editDistance, markTyped, spellAdvice } from '@/lib/spellDiff'
 import { Button } from '@/components/ui/button'
 import { cn, shuffle } from '@/lib/utils'
 import { Input } from '@/components/ui/input'
@@ -36,7 +36,7 @@ import { CardPause, IntroCard, ListeningCard, MeaningCard, SpellChoiceCard, Spel
 import { WordDetail, exampleKey, hasQuizSentence, quizExampleAt, quizExampleKey } from './WordDetail'
 import { fitWord } from '@/lib/fitWord'
 import { labOn } from '@/fun/lab'
-import { hype } from '@/fun/hype'
+import { clearHype, hype } from '@/fun/hype'
 import { HypeChat } from '@/fun/HypeChat'
 import { MemePop } from '@/fun/MemePop'
 import { speaker } from '@/speech/tts'
@@ -73,6 +73,8 @@ interface Feedback {
   askSplit?: boolean
   /** 실험실 「확신 걸기」: 확신을 걸고 틀림 → 정답을 크게 다시 보여 준다 */
   betMiss?: boolean
+  /** 이번 공부에서 같은 단어를 똑같이 틀리게 썼다 (12/21: 고친 줄 알고 같은 철자를 다시 넣은 것을 알려 준다) */
+  again?: boolean
 }
 
 /** 방금 한 답 하나를 되돌리기 위한 기록 */
@@ -258,10 +260,32 @@ export function Study({ onExit, onDecisions, onMistakes, newCount, quick }: { on
   const busy = useRef(false)
   /** 한 판 끝내기는 한 번만 (12/14 S8: 「점수 계산 중…」에 윗줄 단추를 누르면 두 번 불려 팡파르 · 오늘 완료가 두 번 났다) */
   const finishing = useRef(false)
+  /**
+   * 마지막 답 뒤 끝 화면으로 넘어가기까지 잠깐 기다리는 타이머 (12/20 UX14). 그동안 위 「되돌리기」가 살아 있어
+   * 판의 마지막 답도 다른 답처럼 되돌릴 수 있다. finish() 가 남기는 것(오늘 완료·최고 연속·백업)은 기다린 뒤에만 생긴다
+   */
+  const finishT = useRef<number | null>(null)
+  const FINISH_DELAY = 1200
+  const cancelFinish = () => {
+    if (finishT.current === null) return false
+    window.clearTimeout(finishT.current)
+    finishT.current = null
+    return true
+  }
+  const armFinish = () => {
+    cancelFinish()
+    if (discarding.current) return
+    finishT.current = window.setTimeout(() => {
+      finishT.current = null
+      void finish()
+    }, FINISH_DELAY)
+  }
   /** 기다리는 「알아요」 확인 카드 수 — 한 번만 읽고 센다 (12/14 A9: 「알아요」마다 앞으로 올 카드를 전부 훑었다. 거르기 화면과 같은 방식) */
   const pendingRef = useRef<number | null>(null)
   // 나갈 때 읽던 발음을 멈춘다 (12/14 S5: 홈에서도 예문을 끝까지 읽었다)
   useEffect(() => () => speaker.stop(), [])
+  // 기다리는 동안 화면을 떠나면 끝내기도 하지 않는다 (나가기 단추 쪽에서 따로 챙긴다)
+  useEffect(() => () => void cancelFinish(), []) // eslint-disable-line react-hooks/exhaustive-deps
   /** 판 번호 = 이 화면을 연 시각 (답 기록 LogRow.sess, 12/9) */
   const sessId = useRef(Date.now())
   const rankBefore = useRef<Rank | null>(null)
@@ -334,6 +358,8 @@ export function Study({ onExit, onDecisions, onMistakes, newCount, quick }: { on
   // 다음 카드 고르기: 지금 나올 수 있는 카드 먼저, 없으면 가장 빠른 카드
   useEffect(() => {
     if (!queue || current || feedback || done || stage || empty) return
+    // 끝내기를 기다리는 중에 소리를 켜거나 문제 모양을 바꿔 카드가 다시 생기면 끝내지 않는다 (아래에서 필요하면 다시 건다)
+    cancelFinish()
     // 카드만: 빈칸 문장·듣기 카드는 목록에 둔 채 건너뛴다 (다시 「자동」으로 바꾸면 이어서 나온다)
     const held = (q: QueueItem) => q.kind === 'review' && heldBy(quiz, q.card.skill, soundOff)
     const now0 = Date.now()
@@ -359,6 +385,8 @@ export function Study({ onExit, onDecisions, onMistakes, newCount, quick }: { on
     if (!queue.some((q) => !held(q))) {
       // 아무것도 안 풀었으면 끝 화면(연속 학습 기록) 대신 「지금 풀 카드가 없어요」
       if (stats.current.cards + stats.current.intros === 0) setEmpty(true)
+      // 방금 한 답을 되돌릴 수 있으면 끝 화면은 잠깐 뒤에 (12/20 UX14: 마지막 답만 되돌릴 수 없었다)
+      else if (undo) armFinish()
       else void finish()
       return
     }
@@ -447,6 +475,11 @@ export function Study({ onExit, onDecisions, onMistakes, newCount, quick }: { on
   exitRef.current = () => (done || !touched() ? onExit() : setAskExit(true))
 
   async function exitSaving() {
+    // 끝 화면을 기다리던 중에 나가면 오늘 완료 표시는 여기서 (finish 가 하던 일, UX14)
+    if (cancelFinish() && !finishing.current) {
+      finishing.current = true
+      await markTodayDone().catch(() => undefined)
+    }
     void autoBackup('session')
     onExit()
   }
@@ -455,6 +488,7 @@ export function Study({ onExit, onDecisions, onMistakes, newCount, quick }: { on
   async function exitDiscarding() {
     if (discarding.current) return
     discarding.current = true
+    cancelFinish()
     // 방금 한 답을 쓰는 중이면 끝나길 기다렸다가 되돌린다 (Duet L6: 예전엔 누름이 조용히 무시되었다)
     for (let t = 0; busy.current && t < 100; t++) await new Promise((r) => setTimeout(r, 50))
     busy.current = true
@@ -515,18 +549,31 @@ export function Study({ onExit, onDecisions, onMistakes, newCount, quick }: { on
     }
   }
 
+  /** 이번 공부에서 틀리게 쓴 철자 (단어 id → 쓴 것) */
+  const wrongTyped = useRef(new Map<string, string>())
+  /** 아까와 똑같이 틀렸나. 부르면 이번에 쓴 것을 남긴다 */
+  const sameMiss = (item: Extract<QueueItem, { kind: 'review' }>, r: CardResult) => {
+    const t = r.typed?.trim().toLowerCase()
+    if (r.correct || !t) return false
+    const same = wrongTyped.current.get(item.word.id) === t
+    wrongTyped.current.set(item.word.id, t)
+    return same
+  }
+
   async function onAnswer(item: Extract<QueueItem, { kind: 'review' }>, answer: CardResult) {
     if (busy.current) return
     // 판 끝 「한 번 더」(12/10 S1): 채점·기록 없이 정답만 보여 주고 넘어간다
     if (item.practice) {
-      setFeedback(item.card.skill !== 'meaning' && item.card.skill !== 'sense' && !answer.correct ? { item, result: answer, leech: false, unlocked: false } : null)
+      // 앞 카드의 칭찬 채팅이 이 답에 붙은 것처럼 보이지 않게 (12/21)
+      clearHype()
+      setFeedback(item.card.skill !== 'meaning' && item.card.skill !== 'sense' && !answer.correct ? { item, result: answer, leech: false, unlocked: false, again: sameMiss(item, answer) } : null)
       setUndo(null)
       setCurrent(null)
       return
     }
     // 뜻을 아는 것과 철자를 아는 것은 다르다 (12/7): 단어 채우기에서 틀리면 채점 전에 뜻은 알았는지 묻는다
     if (answer.asFill && !answer.correct && !answer.split) {
-      setFeedback({ item, result: answer, leech: false, unlocked: false, askSplit: true })
+      setFeedback({ item, result: answer, leech: false, unlocked: false, askSplit: true, again: sameMiss(item, answer) })
       setCurrent(null)
       return
     }
@@ -576,7 +623,7 @@ export function Study({ onExit, onDecisions, onMistakes, newCount, quick }: { on
     // (단어 채우기에서 뜻을 알았는지 골랐으면 답은 이미 봤으니 마찬가지)
     if (answer.split) setFeedback(out.leech || out.unlockedNow || betMiss ? { item, result: r, leech: out.leech, unlocked: out.unlockedNow, paused: out.pausedSkills, betMiss } : null)
     else if ((item.card.skill !== 'meaning' && item.card.skill !== 'sense') || r.asFill || out.leech || out.unlockedNow || betMiss) {
-      setFeedback({ item, result: r, leech: out.leech, unlocked: out.unlockedNow, paused: out.pausedSkills, betMiss })
+      setFeedback({ item, result: r, leech: out.leech, unlocked: out.unlockedNow, paused: out.pausedSkills, betMiss, again: sameMiss(item, r) })
     }
     setUndo({ snap, item, correct: r.correct, requeuedCardId: out.againAt ? item.card.id : undefined, combo: prevCombo, bet })
     setCurrent(null)
@@ -600,6 +647,8 @@ export function Study({ onExit, onDecisions, onMistakes, newCount, quick }: { on
     }
     if (!undo || busy.current) return
     busy.current = true
+    // 마지막 답이었으면 기다리던 끝내기를 멈춘다 (UX14). 되돌리기가 실패하면 다시 건다
+    const hadFinish = cancelFinish()
     // DB 쓰기가 한 번 실패해도 잠금이 풀려 답 · 되돌리기 · 나가기가 죽지 않게 (12/14 S10)
     try {
     const u = undo
@@ -656,6 +705,9 @@ export function Study({ onExit, onDecisions, onMistakes, newCount, quick }: { on
     setFeedback(null)
     setCurrent(u.item)
     setUndo(null)
+    } catch (e) {
+      if (hadFinish) armFinish()
+      throw e
     } finally {
       busy.current = false
     }
@@ -1065,7 +1117,9 @@ function FeedbackView({ f, onNext, onSplit, showDiff = true }: { f: Feedback; on
                   ? '정답!'
                   : f.askSplit
                     ? lines('아깝다! 뜻은 알았나요?')
-                    : lines('아깝다! 조금 뒤에 다시 나와요.')}
+                    : item.practice
+                      ? lines('아깝다! 연습이라 채점에는 안 들어가요.')
+                      : lines('아깝다! 조금 뒤에 다시 나와요.')}
             </span>
           </div>
         )}
@@ -1081,7 +1135,8 @@ function FeedbackView({ f, onNext, onSplit, showDiff = true }: { f: Feedback; on
                 </span>
               ))}
             </span>
-            <span className="text-muted-foreground">– 정답과 {editDistance(result.typed, result.answer ?? item.word.lemma)}글자 달라요</span>
+            <span className="text-muted-foreground">{lines(spellAdvice(result.typed, result.answer ?? item.word.lemma))}</span>
+            {f.again && <span className="w-full text-meta font-semibold text-warning">아까도 똑같이 썼어요. 위의 정답을 보고 한 번 따라 써 봐요.</span>}
           </p>
         )}
         {!result.correct && !result.typed && !isSelf && <p className="-mt-3 text-meta text-muted-foreground">아무것도 쓰지 않았어요</p>}

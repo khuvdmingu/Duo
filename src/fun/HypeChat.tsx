@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { sfx } from '@/lib/sfx'
-import { hype, onHype, type HypeEv, type HypeLine, type HypeShow } from './hype'
+import { hype, onHype, onHypeClear, type HypeEv, type HypeLine, type HypeShow } from './hype'
 
 /*
  * 주접 채팅 화면 (도파민 모드, 12/13). 학습 화면 위에 떠서 누르기를 막지 않는다 (pointer-events: none).
@@ -8,6 +8,7 @@ import { hype, onHype, type HypeEv, type HypeLine, type HypeShow } from './hype'
  * 반응 하나는 마지막 줄이 뜬 뒤 읽을 만큼(줄 수에 따라 5~9초) 남았다가 흐려지며 사라진다. 그 전에 다음 반응이 오면 위로 밀린다.
  *   12/13 오후 「빨리 사라져서 못 읽겠어」 → 시간으로 안 지우게 했다가, 12/13 밤 폰 「계속 가만히 떠 있어 가려서」(새 단어 훑기에서
  *   지난 카드 대사가 새 카드 위에 남음) → 예전 3.6초보다 넉넉한 시간으로 다시 지운다 (lifeOf).
+ *   12/21 폰: 앞 카드의 「잘한다」가 아직 안 푼 듣기 카드 위에 남아 채점처럼 보임 → 새 카드에 글자를 쓰기 시작하면 바로 지운다 (clearHype).
  * 지난 반응 줄은 흐리게. 남아 있는 동안 화면이 바뀌면(뜻 보기·피드백·스크롤) 빈 띠를 다시 재서 새 글자를 가리지 않게.
  * 빈 띠가 없으면(자판이 올라왔을 때 등) 아래 단추 줄 윗여백에 한 줄만.
  * 하트는 오른쪽 가장자리에서 떠오르고, 큰 폭발 때만 도장 글씨·이모지 비·후원 알림·번쩍.
@@ -56,6 +57,8 @@ export function HypeChat({ outro }: { outro?: HypeEv }) {
   const [lines, setLines] = useState<Line[]>([])
   /** 사라지는 중인 반응 묶음 (opacity 0 으로 흐려진 뒤 줄을 뺀다) */
   const [fading, setFading] = useState<ReadonlySet<number>>(() => new Set())
+  /** 이 번호까지의 반응은 한꺼번에 흐리게 지우는 중 (clear) */
+  const [cleared, setCleared] = useState(0)
   const [band, setBand] = useState<Band | null>(null)
   const [hearts, setHearts] = useState<Particle[]>([])
   const [rain, setRain] = useState<Particle[]>([])
@@ -73,14 +76,30 @@ export function HypeChat({ outro }: { outro?: HypeEv }) {
     timers.current.add(t)
   }
 
+  /** 이 번호까지의 반응은 지웠다 (아직 안 뜬 줄도 띄우지 않는다) */
+  const cutoff = useRef(0)
+  const clear = () => {
+    if (cutoff.current === batchSeq) return
+    cutoff.current = batchSeq
+    const cut = batchSeq
+    setCleared(cut)
+    later(FADE_MS, () => setLines((xs) => xs.filter((x) => x.batch > cut)))
+  }
+
   useEffect(() => {
     const ts = timers.current
     const off = onHype((s) => play(s))
+    const offClear = onHypeClear(clear)
+    // 답을 쓰기 시작하면 앞 카드의 반응은 치운다
+    const onInput = () => clear()
+    document.addEventListener('input', onInput)
     // 제목용 글꼴(네모반듯체)을 미리 받아 둔다 — 첫 도장 글씨가 기본 글꼴로 번쩍이지 않게
     void document.fonts?.load("400 1em 'NemoBandeut'", '폼미쳤다').catch(() => {})
     if (outro) later(500, () => hype(outro))
     return () => {
       off()
+      offClear()
+      document.removeEventListener('input', onInput)
       ts.forEach(clearTimeout)
       ts.clear()
     }
@@ -96,6 +115,7 @@ export function HypeChat({ outro }: { outro?: HypeEv }) {
       const batch = s.lines.length ? ++batchSeq : batchSeq
       s.lines.forEach((ln, i) =>
         later(i * gap, () => {
+          if (batch <= cutoff.current) return
           const id = next()
           setLines((xs) => [...xs.slice(-(KEEP_LINES - 1)), { ...ln, id, batch, color: ln.bot ? '#9ad0ff' : colorOf(ln.nick) }])
           sfx.chat()
@@ -214,7 +234,7 @@ export function HypeChat({ outro }: { outro?: HypeEv }) {
             </span>
           )}
           {shown.map((ln) => {
-            const dim = fading.has(ln.batch) ? ' opacity-0' : ln.batch < lastBatch ? ' opacity-55' : ''
+            const dim = fading.has(ln.batch) || ln.batch <= cleared ? ' opacity-0' : ln.batch < lastBatch ? ' opacity-55' : ''
             // 🤖: 이름 없이 동그란 이모지 자리 + 글 (줄이 길어 세 줄까지). 여백은 다른 줄과 같은 12px, 이모지와 글 사이 8px
             // 12/13 밤 폰: 두 줄 말풍선에 둥근 모서리(16px)가 어색하고, 바깥 테두리(ring)가 채팅 칸 왼쪽 끝에서 잘려 보임 → 모서리 8px · 테두리는 안쪽(ring-inset)
             if (ln.bot)
@@ -235,8 +255,9 @@ export function HypeChat({ outro }: { outro?: HypeEv }) {
               <div
                 key={ln.id}
                 className={
-                  'hype-line-in flex max-w-full shrink-0 items-baseline gap-1.5 self-start rounded-2xl bg-black/60 text-white shadow-md backdrop-blur-sm transition-opacity duration-300' +
-                  (compact ? ' px-3 py-0.5 text-meta leading-5' : ' px-3 py-1 text-note leading-5') +
+                  'hype-line-in flex max-w-full shrink-0 items-baseline gap-1.5 self-start rounded-2xl text-white shadow-md backdrop-blur-sm transition-opacity duration-300' +
+                  // 얇은 한 줄은 흐려지는 글 위에 얹히니 바탕을 더 진하게 (12/21 폰)
+                  (compact ? ' bg-black/85 px-3 py-0.5 text-meta leading-5' : ' bg-black/60 px-3 py-1 text-note leading-5') +
                   (ln.reply && !compact ? ' ml-5' : '') +
                   dim
                 }
@@ -331,6 +352,11 @@ function freeBand(): Band {
     range.selectNodeContents(n)
     for (const r of range.getClientRects()) add(r)
   }
+  // 단추는 그림보다 큰 테두리까지 (12/21: 듣기 카드의 둥근 재생 단추 윗부분을 덮었다). 카드 전체가 단추인 것은 빈칸이 다 사라지니 뺀다
+  root.querySelectorAll('button, [role="button"]').forEach((el) => {
+    const r = el.getBoundingClientRect()
+    if (r.height <= 120 && !hidden(el)) add(r)
+  })
   root.querySelectorAll('img, svg, canvas, video, input, textarea, select, [role="img"], [role="progressbar"]').forEach((el) => !hidden(el) && add(el.getBoundingClientRect()))
   // 빈 띠 찾기
   spans.sort((x, y) => x[0] - y[0])

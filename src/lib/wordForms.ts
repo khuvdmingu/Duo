@@ -167,3 +167,56 @@ export function buildFormIndex(words: Word[]): Map<string, FormEntry[]> {
   for (const xs of map.values()) xs.sort((a, b) => (a.kind ? 1 : 0) - (b.kind ? 1 : 0))
   return map
 }
+
+/* ---------------- 정답으로 받아 줄 다른 철자 (12/20 K1·K2·K5) ---------------- */
+
+/**
+ * 이 꼴 자리에서 정답으로 받아 줄 다른 철자 (소문자, target 은 뺌). 받는 것은 둘뿐:
+ *  - 같은 칸의 불규칙형 「a/b」 (burned/burnt). 다른 칸의 꼴(began 자리에 begun, good 자리에 better)은 넣지 않는다.
+ *    표제어 자리(fish 자리에 fishes, spit 자리에 spat)와 be 의 was/were(주어 따라 갈림)는 빼고
+ *  - 사람이 확인한 영·미 철자(forms 중 불규칙형이 아닌 것 = spelling-variants.json)의 같은 꼴 (flavours ↔ flavors)
+ * misspell.ts 의 spellingVariants(넉넉한 규칙)는 틀린 보기 거르기에만 쓴다 — 여기서는 쓰지 않는다
+ */
+export function acceptAlts(w: Word, target: string): string[] {
+  const t = target.toLowerCase()
+  const lemma = w.lemma.toLowerCase()
+  const groups = (w.irr?.forms ?? []).map((g) => g.split('/').map((x) => x.trim().toLowerCase()))
+  const irrAll = new Set(groups.flat())
+  const out = new Set<string>(t === lemma || lemma === 'be' ? [] : groups.filter((g) => g.includes(t)).flat())
+  // 표제어와 확인한 다른 철자마다 꼴 표를 만들고, target 과 같은 종류 · 같은 순번의 꼴을 짝으로 (띄어 쓴 표제어는 그대로 한 칸)
+  const spells = [...new Set([lemma, ...(w.forms ?? []).map((f) => f.toLowerCase())])].filter((f) => f === lemma || !irrAll.has(f))
+  const tables = spells.map((l) => {
+    const xs = formKinds({ ...w, lemma: l, forms: [] })
+    return xs.length ? xs : ([[l, undefined]] as ReturnType<typeof formKinds>)
+  })
+  const rankOf = (xs: ReturnType<typeof formKinds>, i: number) => xs.slice(0, i).filter(([, k]) => k === xs[i][1]).length
+  const hit = tables.map((xs) => xs.findIndex(([f]) => f === t)).map((i, ti) => (i < 0 ? null : { kind: tables[ti][i][1], rank: rankOf(tables[ti], i) })).find(Boolean)
+  if (hit && spells.length > 1)
+    for (const xs of tables) {
+      const same = xs.filter(([, k]) => k === hit.kind)
+      const v = same[hit.rank] ?? same[0]
+      if (v) out.add(v[0])
+    }
+  out.delete(t)
+  return [...out]
+}
+
+/** 모든 단어의 「같은 자리에서 받아 줄 다른 철자」 짝 표 (문장 만들기 채점, 모양 → 다른 철자들) */
+export function variantPairs(words: Word[]): Map<string, Set<string>> {
+  const map = new Map<string, Set<string>>()
+  for (const w of words) {
+    // 확인한 다른 철자도 a/b 불규칙형도 없는 단어는 짝이 없다 (대부분이라 건너뛴다)
+    if (!w.forms?.length && !w.irr?.forms.some((g) => g.includes('/'))) continue
+    const shapes = new Set([w.lemma, ...(w.forms ?? [])].map((f) => f.toLowerCase()).flatMap((l) => formKinds({ ...w, lemma: l, forms: [] }).map(([f]) => f).concat(l)))
+    const lemma = w.lemma.toLowerCase()
+    const irr = new Set((w.irr?.forms ?? []).flatMap((g) => g.split('/')).map((x) => x.trim().toLowerCase()))
+    for (const f of shapes)
+      for (const a of acceptAlts(w, f)) {
+        // 문장 만들기는 짝을 양쪽으로 본다: 표제어와 같은 불규칙형(fishes → fish, spat → spit)은 거꾸로 fish 자리에 fishes 를 받게 되니 뺀다
+        if (a === lemma && irr.has(a)) continue
+        ;(map.get(f) ?? map.set(f, new Set()).get(f)!).add(a)
+        ;(map.get(a) ?? map.set(a, new Set()).get(a)!).add(f)
+      }
+  }
+  return map
+}

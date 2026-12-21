@@ -398,7 +398,7 @@ export function SettingsScreen({ onExit, onGuide, start }: { onExit: () => void;
           </div>
         </Field>
         <Toggle icon={ImageIcon} label="그림으로 묻기" hint="빈칸 문장 카드에서 한글 뜻 대신 그림을 먼저 보여 줘요. 그림만 보고 떠올릴 수 있는 단어에만 나오고, 「한글 뜻 보기」를 누르면 뜻이 나와요. 뜻을 두 번 잇달아 열어 본 단어는 다시 한글 뜻으로 나와요. 카드 수와 복습 날짜는 그대로예요." on={!!s.pictureQuiz} onChange={(v) => update({ pictureQuiz: v })} />
-        <Toggle icon={SpellCheck} label="틀린 철자 보기" hint="빈칸 문장, 듣고 쓰기에서 틀리면 내가 쓴 단어에서 정답과 다른 글자를 표시해요. 예: understadd – 정답과 1글자 달라요" on={s.showSpellDiff !== false} onChange={(v) => update({ showSpellDiff: v })} />
+        <Toggle icon={SpellCheck} label="틀린 철자 보기" hint="빈칸 문장, 듣고 쓰기에서 틀리면 내가 쓴 단어에서 정답과 다른 글자를 표시하고 무엇을 고칠지 알려 줘요. 예: theraphy, p 뒤의 h를 빼요" on={s.showSpellDiff !== false} onChange={(v) => update({ showSpellDiff: v })} />
         </>)}
         {sec === 'voice' && (<>
         {/* 12/19 사용자 결정(QA S6): 학습 「자동 ▾」 메뉴, 거르기 윗줄에만 있던 켜고 끄기를 설정에도 */}

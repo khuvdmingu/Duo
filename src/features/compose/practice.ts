@@ -247,7 +247,7 @@ export function makeFixItem(src: Src, lex: Lexicon, need: Need, rng: Rng = Math.
   const cands: { e: FixErr; shown: Tok[]; d: Diff }[] = []
   for (const e of fixErrors(ans, lex)) {
     const shown = applyFix(ans, e)
-    const diffs = diffsOf(ans, shown, align(ans, shown).ops, { lex })
+    const diffs = diffsOf(ans, shown, align(ans, shown, lex.alt).ops, { lex })
     if (diffs.length !== 1 || !diffs[0].hard || !FIX_GPS.has(diffs[0].gp)) continue
     cands.push({ e, shown, d: diffs[0] })
   }

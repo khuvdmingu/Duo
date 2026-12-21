@@ -1,5 +1,5 @@
 import type { Word } from '@/data/types'
-import { buildFormIndex, formKinds, type FormEntry, type FormKind } from '@/lib/wordForms'
+import { buildFormIndex, formKinds, variantPairs, type FormEntry, type FormKind } from '@/lib/wordForms'
 
 /*
  * 문장 만들기 1단계 (12/11, docs/handoff/sentence-make.md 3.3·3.4·부록 A·B)
@@ -112,6 +112,11 @@ export interface Lexicon {
    * 셀 수 없는 것으로도 쓰는 명사는 a/an 을 빼도 말이 된다 → 이 낱말 앞의 관사는 빼는 문항으로 안 만든다. 처음 읽을 때 만든다
    */
   readonly bare: Set<string>
+  /**
+   * 같은 자리에서 정답으로 받아 줄 다른 철자 (12/20 K1): 확인한 영·미 철자의 같은 꼴(colours ↔ colors) · 같은 칸의 a/b 불규칙형(burned ↔ burnt).
+   * misspell.ts 의 spellingVariants 는 틀린 보기 거르기용 넉넉한 규칙이라 for ↔ four, sense ↔ sence 까지 잡는다 — 채점에는 이 표만 쓴다
+   */
+  alt: Map<string, Set<string>>
 }
 
 export function buildLexicon(words: Word[]): Lexicon {
@@ -138,7 +143,7 @@ export function buildLexicon(words: Word[]): Lexicon {
       }
     }
   const forms = buildFormIndex(words)
-  const lex = { forms, kinds, syn, pos, lower, prepPairs } as Lexicon
+  const lex = { forms, kinds, syn, pos, lower, prepPairs, alt: variantPairs(words) } as Lexicon
   // bare 는 틀린 곳 고치기에서만 쓰고 전체 예문을 한 번 훑어야 해서, 처음 쓸 때 만든다 (만들기 판 시작을 늦추지 않게)
   let bare: Set<string> | null = null
   Object.defineProperty(lex, 'bare', { get: () => (bare ??= bareWords(words, forms)), enumerable: true })

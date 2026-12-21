@@ -1,5 +1,4 @@
 import { acceptTyped } from '@/srs/grading'
-import { spellingVariants } from '@/srs/misspell'
 import { classifySpelling, type SpellKind } from '@/srs/mistakes'
 import type { Item, Slot } from './items'
 import { ZERO } from './items'
@@ -39,11 +38,14 @@ const NUM_WORDS = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven'
 /** 견줄 때만: 하이픈을 지운다 (well-known ↔ wellknown) */
 const compactKey = (s: string) => s.replace(/[-‐–]/g, '')
 
-/** 낱말 같음 (문서 4.3): 키 · 영·미 철자 · 하이픈 · 1~20 숫자와 글자 */
-export function sameTok(a: string, b: string): boolean {
+/**
+ * 낱말 같음 (문서 4.3): 키 · 영·미 철자 · 하이픈 · 1~20 숫자와 글자.
+ * 영·미 철자는 Lexicon.alt (확인한 짝 표)로만 본다 (12/20 K1: spellingVariants 로 보던 때는 four·sence·faling 을 맞았다고 했다)
+ */
+export function sameTok(a: string, b: string, alt?: Lexicon['alt']): boolean {
   if (a === b) return true
   if (compactKey(a) === compactKey(b)) return true
-  if (spellingVariants(a).has(b)) return true
+  if (alt?.get(a)?.has(b)) return true
   const na = /^\d+$/.test(a) ? NUM_WORDS[+a] : a
   const nb = /^\d+$/.test(b) ? NUM_WORDS[+b] : b
   return !!na && na === nb
@@ -76,29 +78,29 @@ export type Op =
   | { op: 'ins'; ai: number }
   | { op: 'move'; ri: number; ai: number }
 
-function subCost(r: Tok, a: Tok): number {
-  if (sameTok(r.k, a.k)) return 0
+function subCost(r: Tok, a: Tok, alt?: Lexicon['alt']): number {
+  if (sameTok(r.k, a.k, alt)) return 0
   if (sameLemma(r, a)) return 0.5
   if (r.cls && r.cls === a.cls && (r.cls === 'art' || r.cls === 'prep')) return 0.5
   if (closeSpelling(r.k, a.k)) return 0.5
   return 1
 }
 
-/** 토큰 단위 편집 거리로 맞추고, 빠뜨림과 더함의 키가 같으면 옮김 하나로 합친다 */
-export function align(R: Tok[], A: Tok[]): { ops: Op[]; cost: number } {
+/** 토큰 단위 편집 거리로 맞추고, 빠뜨림과 더함의 키가 같으면 옮김 하나로 합친다. alt = 받아 줄 다른 철자 (Lexicon.alt) */
+export function align(R: Tok[], A: Tok[], alt?: Lexicon['alt']): { ops: Op[]; cost: number } {
   const n = R.length
   const m = A.length
   const d: number[][] = Array.from({ length: n + 1 }, () => Array(m + 1).fill(0))
   for (let i = 1; i <= n; i++) d[i][0] = i
   for (let j = 1; j <= m; j++) d[0][j] = j
   for (let i = 1; i <= n; i++)
-    for (let j = 1; j <= m; j++) d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + subCost(R[i - 1], A[j - 1]))
+    for (let j = 1; j <= m; j++) d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + subCost(R[i - 1], A[j - 1], alt))
   const ops: Op[] = []
   let i = n
   let j = m
   while (i > 0 || j > 0) {
-    if (i > 0 && j > 0 && d[i][j] === d[i - 1][j - 1] + subCost(R[i - 1], A[j - 1])) {
-      ops.push(sameTok(R[i - 1].k, A[j - 1].k) ? { op: 'same', ri: i - 1, ai: j - 1 } : { op: 'sub', ri: i - 1, ai: j - 1 })
+    if (i > 0 && j > 0 && d[i][j] === d[i - 1][j - 1] + subCost(R[i - 1], A[j - 1], alt)) {
+      ops.push(sameTok(R[i - 1].k, A[j - 1].k, alt) ? { op: 'same', ri: i - 1, ai: j - 1 } : { op: 'sub', ri: i - 1, ai: j - 1 })
       i--
       j--
     } else if (i > 0 && d[i][j] === d[i - 1][j] + 1) {
@@ -115,7 +117,7 @@ export function align(R: Tok[], A: Tok[]): { ops: Op[]; cost: number } {
   const usedIns = new Set<number>()
   for (const o of ops) {
     if (o.op !== 'del') continue
-    const k = ops.find((x) => x.op === 'ins' && !usedIns.has(x.ai) && sameTok(A[x.ai].k, R[o.ri].k)) as { op: 'ins'; ai: number } | undefined
+    const k = ops.find((x) => x.op === 'ins' && !usedIns.has(x.ai) && sameTok(A[x.ai].k, R[o.ri].k, alt)) as { op: 'ins'; ai: number } | undefined
     if (k) {
       usedIns.add(k.ai)
       ;(o as Op & { mv?: number }).mv = k.ai
@@ -256,7 +258,7 @@ export function gradeToks(item: Pick<Item, 'ans' | 'alts' | 'colloc'>, A: Tok[],
   if (keys === R.map((x) => x.k).join(' ')) return { res: 'ok', diffs: [] }
   for (const alt of item.alts) if (alt.map((i) => R[i].k).join(' ') === keys) return { res: 'ok', diffs: [], alt: true }
   const ctx = { lex, colloc: !!item.colloc }
-  const { ops } = align(R, A)
+  const { ops } = align(R, A, lex.alt)
   const diffs = diffsOf(R, A, ops, ctx)
   if (!diffs.length) return { res: 'ok', diffs }
   return { res: resultOf(diffs, targetOkOf(R, diffs)), diffs }
@@ -272,7 +274,7 @@ export interface SlotResult {
 
 function gradeType(item: Item, s: Slot, typedRaw: string, lex: Lexicon): SlotResult {
   const want = s.answer
-  const variants = [...spellingVariants(want.toLowerCase())]
+  const variants = [...(lex.alt.get(want.toLowerCase()) ?? [])]
   // 폰 키보드가 붙이는 마침표·쉼표 같은 앞뒤 문장부호는 뗀다 (Duet C1: 「decision.」 이 시제 틀림으로 채점되었다).
   // 답 자체에 문장부호가 있을 수 있어 그대로 한 번, 뗀 것으로 한 번 견준다
   const raw = typedRaw.trim()
@@ -389,10 +391,10 @@ export function gradeWrite(item: Item, text: string, lex: Lexicon, srcEnRaw: str
     for (const { R, alts } of answers) {
       const orders = [R, ...alts.map((ix) => ix.map((i) => R[i]))]
       for (const [oi, O] of orders.entries()) {
-        if (O.length === A.length && O.every((t, i) => sameTok(t.k, A[i].k))) return oi ? { res: 'ok', diffs: [], alt: true } : { res: 'ok', diffs: [] }
+        if (O.length === A.length && O.every((t, i) => sameTok(t.k, A[i].k, lex.alt))) return oi ? { res: 'ok', diffs: [], alt: true } : { res: 'ok', diffs: [] }
         if (compact(O) === compact(m)) return { res: 'ok', diffs: [] }
       }
-      const { ops, cost } = align(R, A)
+      const { ops, cost } = align(R, A, lex.alt)
       if (!best || cost < best.cost) {
         const diffs = diffsOf(R, A, ops, { lex, colloc: !!item.colloc })
         best = { g: { res: diffs.length ? resultOf(diffs, targetOkOf(R, diffs)) : 'ok', diffs }, cost }
@@ -410,7 +412,7 @@ export function gradeWrite(item: Item, text: string, lex: Lexicon, srcEnRaw: str
  * - 못 짚었지만 고침 = near (못 알아본 것도 그 지점의 틀림으로 센다)
  * - 못 고침 = miss
  */
-export function gradeFix(item: Pick<Item, 'ans' | 'fix'>, located: boolean, answer: string, _lex?: Lexicon): Graded {
+export function gradeFix(item: Pick<Item, 'ans' | 'fix'>, located: boolean, answer: string, lex?: Lexicon): Graded {
   const f = item.fix!
   const missed: Diff = { gp: f.gp, sub: f.sub, hard: true, want: f.right, got: f.wrong }
   // 끼운 말(discuss about)은 정답 문장에 자리가 없어 색칠하지 않는다
@@ -420,7 +422,7 @@ export function gradeFix(item: Pick<Item, 'ans' | 'fix'>, located: boolean, answ
   else {
     const typed = keyOf(answer.trim())
     const want = item.ans[f.at].k
-    if (!sameTok(typed, want)) d = typed && closeSpelling(typed, want) && typed !== keyOf(f.wrong) ? { gp: 'spell', sub: 'spell', hard: true, ri: f.at, want: f.right, got: answer.trim(), spell: classifySpelling(typed, want) } : { ...missed, got: answer.trim() || f.wrong }
+    if (!sameTok(typed, want, lex?.alt)) d = typed && closeSpelling(typed, want) && typed !== keyOf(f.wrong) ? { gp: 'spell', sub: 'spell', hard: true, ri: f.at, want: f.right, got: answer.trim(), spell: classifySpelling(typed, want) } : { ...missed, got: answer.trim() || f.wrong }
   }
   if (!d) return located ? { res: 'ok', diffs: [] } : { res: 'near', diffs: [missed] }
   if (!d.hard) return located ? { res: 'soft', diffs: [d] } : { res: 'near', diffs: [missed] }

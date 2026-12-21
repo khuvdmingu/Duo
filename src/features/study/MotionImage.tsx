@@ -54,7 +54,7 @@ function Frame({ children, onTap, paused, label }: { children: React.ReactNode; 
       type="button"
       onClick={onTap}
       aria-label={label}
-      className={cn('relative block aspect-[4/3] w-full overflow-hidden rounded-lg border bg-card', paused && 'mi-paused')}
+      className={cn('mi-frame relative block aspect-[4/3] w-full overflow-hidden rounded-lg border bg-card', paused && 'mi-paused')}
     >
       {children}
     </button>

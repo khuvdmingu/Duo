@@ -269,6 +269,8 @@ body {
 /* 빛이 한 번 스침 */
 .mi-sheen { position: absolute; inset: 0; pointer-events: none; background: linear-gradient(105deg, transparent 35%, rgb(255 255 255 / 0.16) 48%, rgb(240 178 90 / 0.14) 52%, transparent 65%); translate: -110% 0; animation: mi-sheen 1.4s ease-in-out 0.9s both; mix-blend-mode: screen; }
 @keyframes mi-sheen { to { translate: 110% 0; } }
+/* 폰(안드로이드 웹뷰)에서 움직이는 층이 둥근 모서리 밖으로 네모나게 비어져 나왔다 (12/21): 모양으로 한 번 더 자르고, 섞는 층은 이 칸 안에만 */
+.mi-frame { isolation: isolate; clip-path: inset(0 round var(--radius-lg)); }
 /* 화면 밖이면 멈춤 */
 .mi-paused, .mi-paused * { animation-play-state: paused !important; }
 

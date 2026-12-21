@@ -177,6 +177,19 @@ describe('목표 단어 · 여러 차이', () => {
     expect(gps(g).sort()).toEqual(['art.drop', 'prep.swap'])
   })
 
+  it('K1: 확인한 짝 표에 없는 철자는 같은 낱말로 보지 않는다 (12/20)', () => {
+    for (const [r, a] of [['for', 'four'], ['sense', 'sence'], ['falling', 'faling'], ['does', 'des'], ['your', 'yor'], ['was', 'were']])
+      expect(sameTok(r, a, lex.alt)).toBe(false)
+    expect(sameTok('colour', 'color', lex.alt)).toBe(true)
+    expect(sameTok('colours', 'colors', lex.alt)).toBe(true)
+    expect(sameTok('realized', 'realised', lex.alt)).toBe(true)
+    expect(sameTok('burnt', 'burned', lex.alt)).toBe(true)
+    const en = 'I bought a gift [for] my sister.'
+    expect(gradeWrite(item(en, 'gift#n', 5), 'I bought a gift four my sister', lex, en).res).not.toBe('ok')
+    const en2 = 'It makes [sense] to wait.'
+    expect(gradeWrite(item(en2, 'sense#n', 5), 'It makes sence to wait', lex, en2).res).not.toBe('ok')
+  })
+
   it('옮김: 빠뜨림과 더함의 키가 같으면 하나', () => {
     const R = tokenize('I ate an apple', lex)
     const A = tokenize('I an apple ate', lex)

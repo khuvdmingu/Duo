@@ -229,6 +229,7 @@ export function KiwiStage({
   scale = 1,
   say,
   paused = false,
+  seated = false,
 }: {
   count?: number
   mood?: KiwiAct
@@ -250,6 +251,8 @@ export function KiwiStage({
   say?: string | (string | null)[]
   /** 그리기를 잠깐 멈춤 (12/20 D25): 투명도로만 숨기는 학습 중 친구처럼, 붙어 있지만 안 보일 때. 무대를 다시 만들지 않는다 */
   paused?: boolean
+  /** 좁은 자리(입력칸 오른쪽 끝)에 나란히 앉는다: 돌아다니지 않고 저마다 제 칸에 (12/21 폰: 화분이와 Clawd 가 겹쳐 보였다) */
+  seated?: boolean
 }) {
   const ref = useRef<HTMLCanvasElement>(null)
   const moodRef = useRef(mood)
@@ -406,7 +409,7 @@ export function KiwiStage({
       if (w !== 'clear' && rnd(a.seed++) < 0.15) return playFrom(a, w)
       // Clawd 는 가끔 화분이 옆까지 걸어가서 물을 준다 (12/8, 물뿌리개 물줄기가 화분에 닿는 자리로)
       const pot = agents.find(isPlant)
-      if (a.kind === 'clawd' && pot && pot.state === 'idle' && plantNow()?.health !== 'wilting' && !dozy && named !== 'listen' && rnd(a.seed++) < 0.14) {
+      if (!seated && a.kind === 'clawd' && pot && pot.state === 'idle' && plantNow()?.health !== 'wilting' && !dozy && named !== 'listen' && rnd(a.seed++) < 0.14) {
         const reach = Math.max(1, Math.round(k() * 0.075)) * 12.5
         let side = a.x < pot.x ? -1 : 1
         if (pot.x + side * reach < margin || pot.x + side * reach > dim.W - margin) side = -side
@@ -427,7 +430,7 @@ export function KiwiStage({
         a.until = 5 + rnd(a.seed++) * 5
         return
       }
-      const r = rnd(a.seed++)
+      const r = seated ? 0.45 + rnd(a.seed++) * 0.55 : rnd(a.seed++)
       if (r < 0.45) {
         // 절반쯤은 걸어 다닌다. 너무 가까운 곳이면 반대쪽으로 (움직임이 눈에 띄게)
         const span = Math.max(1, dim.W - margin * 2)
@@ -510,6 +513,10 @@ export function KiwiStage({
         seed: Math.floor(Math.random() * 1000) + i * 17,
         kind: kindAt(i),
       }))
+      if (seated) {
+        for (const [i, a] of agents.entries()) a.x = (dim.W * (i + 0.5)) / n
+        return
+      }
       // 화분이는 왼쪽에 서 있고, 친구들은 오른쪽을 돌아다닌다
       const p = agents.find(isPlant)
       if (p) p.x = n > 1 ? Math.max(kk * 0.9, dim.W * 0.22) : dim.W / 2
@@ -571,7 +578,7 @@ export function KiwiStage({
             // 작을 땐(첫 가지까지) 화분째 깡총깡총 뛰어 옮겨 다니고, 가지를 뻗기 시작하면 제자리에 서 있다 (12/8)
             a.t += dt
             const v = plantNow()
-            const small = (v?.stage ?? 0) <= 3
+            const small = !seated && (v?.stage ?? 0) <= 3
             if (a.state === 'act' && a.t > a.until) {
               a.state = 'idle'
               a.plantMood = undefined
@@ -953,7 +960,7 @@ export function KiwiStage({
       ro.disconnect()
       io?.disconnect()
     }
-  }, [count, height, party?.join(), buddy, scale])
+  }, [count, height, party?.join(), buddy, scale, seated])
 
   // paused 가 풀리거나, 반응·대사·묶음(듣기면 헤드폰)이 바뀌면 다시 돌린다 (돌고 있으면 그대로). 움직임 줄이기면 바뀐 모습을 한 장 그린다 (12/20 D25)
   const sayKey = Array.isArray(say) ? say.join('|') : (say ?? '')

@@ -173,7 +173,8 @@ const compact = (s: string) => normalize(s).replace(/[\s\-‐–]/g, '')
 
 /**
  * 쓰기 답 판정 (12/10 Q3, 순수 함수라 시험이 붙는다). 빈칸 카드는 앞 글자(prefix)를 보여 주고 나머지를 쓰게 한다.
- * 맞음: 나머지만, 단어 전체, 앞 글자 + 쓴 것이 다른 꼴(forms: 불규칙 변화형, 영, 미 다른 철자)이거나, 쓴 것 자체가 다른 꼴
+ * 맞음: 나머지만, 단어 전체, 앞 글자 + 쓴 것이 다른 철자(forms)이거나, 쓴 것 자체가 다른 철자.
+ * forms 는 부르는 쪽이 이 자리에서 받아 줄 것만 넘긴다 — wordForms.acceptAlts (12/20 K2: Word.forms 를 통째로 넘기면 다른 불규칙 꼴까지 맞음)
  */
 export function acceptTyped(typed: string, target: string, forms: string[] = [], prefix = ''): boolean {
   // 빈 답만 막는다. 끝이 문장부호인 표제어(etc.)에서 힌트를 끝까지 열고 「.」만 쳐도 맞게 (12/20 K3 뒤: compact('.') 가 '' 라 틀리던 것)

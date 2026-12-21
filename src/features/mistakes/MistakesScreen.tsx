@@ -12,7 +12,7 @@ import { db, getKV, setKV } from '@/db/db'
 import type { Word } from '@/data/types'
 import { exampleAt, POS_KO, PosTag, WordDetail } from '@/features/study/WordDetail'
 import { askClaude } from '@/lib/askClaude'
-import { editDistance, markTyped } from '@/lib/spellDiff'
+import { markTyped, spellAdvice } from '@/lib/spellDiff'
 import { cn } from '@/lib/utils'
 import { speaker } from '@/speech/tts'
 import { SPELL_KIND, recentMistakes, spellPatterns, viewMistakes, type MissFilter, type MissSkill, type MissSort, type MistakeRow, type SpellKind, type WordMiss } from '@/srs/mistakes'
@@ -567,7 +567,7 @@ function Practice({ rows, onExit, tipsOf }: { rows: MistakeRow[]; onExit: () => 
                     {typed.trim() ? (
                       <span lang="en" className="font-word">
                         <Diff typed={typed.trim()} answer={answer} /> → <Fix typed={typed.trim()} answer={answer} />
-                        <span className="text-muted-foreground">, {editDistance(typed.trim(), answer)}글자 달라요</span>
+                        <span lang="ko" className="block font-sans text-meta text-muted-foreground">{lines(spellAdvice(typed.trim(), answer))}</span>
                       </span>
                     ) : (
                       <span>

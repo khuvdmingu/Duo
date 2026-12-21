@@ -110,9 +110,9 @@ export function StudyBuddy({ pos, show, react }: { pos: BuddyPos; show: BuddySho
       <div
         aria-hidden
         className="pointer-events-none fixed z-30"
-        style={{ top: field.top + (field.height - h) / 2, right: Math.max(4, window.innerWidth - field.right + 6), width: both ? 96 : 64, height: h }}
+        style={{ top: field.top + (field.height - h) / 2, right: Math.max(4, window.innerWidth - field.right + 6), width: both ? 112 : 64, height: h }}
       >
-        <KiwiStage count={both ? 2 : 1} height={h} scale={1.25} react={react} buddy />
+        <KiwiStage count={both ? 2 : 1} height={h} scale={1.25} react={react} buddy seated />
       </div>
     )
   }

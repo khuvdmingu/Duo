@@ -130,6 +130,8 @@ public class RadioService extends Service {
     private AudioFocusRequest focus;
     private boolean pausedByFocus = false;
     private int ticks = 0;
+    /** A2: 마지막으로 MediaSession 에 보낸 메타데이터 (회차·제목·부제·길이·그림). 같으면 다시 보내지 않는다 */
+    private String metaKey = null;
     private final Handler h = new Handler(Looper.getMainLooper());
     private final Handler idle = new Handler(Looper.getMainLooper());
 
@@ -140,8 +142,8 @@ public class RadioService extends Service {
             readPos();
             RadioPlayerPlugin.emitState();
             if (++ticks % 5 == 0) {
-                remember();
-                updateSession();
+                remember(); // 위젯 시계(m:ss)·막대는 여기서 한 번 그린다
+                updateSession(false); // A2: 같은 tick 에 위젯을 두 번 그리지 않는다
             }
             h.postDelayed(this, 1000);
         }
@@ -1012,13 +1014,26 @@ public class RadioService extends Service {
     /* ---------- 알림 · 잠금 화면 ---------- */
 
     private void updateSession() {
-        MediaMetadata.Builder m = new MediaMetadata.Builder()
-            .putString(MediaMetadata.METADATA_KEY_TITLE, ep == null ? "라디오" : ep.title)
-            .putString(MediaMetadata.METADATA_KEY_ARTIST, ep == null ? "" : ep.sub)
-            .putString(MediaMetadata.METADATA_KEY_ALBUM, "발목 잡히지마! 라디오");
-        if (curDur > 0) m.putLong(MediaMetadata.METADATA_KEY_DURATION, (long) (curDur * 1000));
-        if (art != null) m.putBitmap(MediaMetadata.METADATA_KEY_ALBUM_ART, art);
-        ms.setMetadata(m.build());
+        updateSession(true);
+    }
+
+    /** widget: 위젯도 다시 그릴지 (5초 tick 은 remember() 가 이미 그려서 false) */
+    private void updateSession(boolean widget) {
+        String title = ep == null ? "라디오" : ep.title;
+        String sub = ep == null ? "" : ep.sub;
+        long durMs = curDur > 0 ? (long) (curDur * 1000) : 0;
+        // A2: 메타데이터(512px 그림 포함)는 바뀔 때만 보낸다. 자리는 아래 PlaybackState 로 시스템이 스스로 움직인다
+        String key = (ep == null ? "" : ep.id) + "\n" + title + "\n" + sub + "\n" + durMs + "\n" + (art == null ? 0 : System.identityHashCode(art));
+        if (!key.equals(metaKey)) {
+            metaKey = key;
+            MediaMetadata.Builder m = new MediaMetadata.Builder()
+                .putString(MediaMetadata.METADATA_KEY_TITLE, title)
+                .putString(MediaMetadata.METADATA_KEY_ARTIST, sub)
+                .putString(MediaMetadata.METADATA_KEY_ALBUM, "발목 잡히지마! 라디오");
+            if (durMs > 0) m.putLong(MediaMetadata.METADATA_KEY_DURATION, durMs);
+            if (art != null) m.putBitmap(MediaMetadata.METADATA_KEY_ALBUM_ART, art);
+            ms.setMetadata(m.build());
+        }
         int state = buffering && playing ? PlaybackState.STATE_BUFFERING : playing ? PlaybackState.STATE_PLAYING : error.isEmpty() ? PlaybackState.STATE_PAUSED : PlaybackState.STATE_ERROR;
         ms.setPlaybackState(new PlaybackState.Builder()
             .setActions(PlaybackState.ACTION_PLAY | PlaybackState.ACTION_PAUSE | PlaybackState.ACTION_PLAY_PAUSE | PlaybackState.ACTION_SEEK_TO | PlaybackState.ACTION_FAST_FORWARD | PlaybackState.ACTION_REWIND | PlaybackState.ACTION_STOP)
@@ -1027,8 +1042,8 @@ public class RadioService extends Service {
             .addCustomAction(new PlaybackState.CustomAction.Builder(CA_FWD, "30초 앞으로", R.drawable.ic_radio_ff).build())
             .setState(state, (long) (curPos * 1000), playing ? speed : 0f, SystemClock.elapsedRealtime())
             .build());
-        // 위젯 ⏯ 그림 · 자리도 잠금 화면 · 알림과 같은 상태로
-        DuoWidgetRadio.refresh(this);
+        // 위젯 ⏯ 그림 · 자리도 잠금 화면 · 알림과 같은 상태로 (멈춤·재생·건너뛰기·버퍼링·오류 경로는 그대로 그린다)
+        if (widget) DuoWidgetRadio.refresh(this);
     }
 
     private PendingIntent act(String a, int code) {
