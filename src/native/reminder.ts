@@ -2,7 +2,8 @@ import { DEFAULT_SETTINGS } from '@/data/types'
 import { Capacitor } from '@capacitor/core'
 import { LocalNotifications } from '@capacitor/local-notifications'
 import { notifyCopy, type NotifyCtx } from './notifyCopy'
-import { getKV } from '@/db/db'
+import { db, getKV, setKV } from '@/db/db'
+import { startOfToday } from '@/lib/utils'
 
 /**
  * 알림 아이콘 (12/9 사용자: 키위 대신 클로드): 앱 아이콘과 상관없이 늘 Clawd.
@@ -22,6 +23,12 @@ const ID = 1001
 
 export const remindersSupported = () => Capacitor.isNativePlatform()
 
+/** 「HH:MM」 → [시, 분]. 비었거나 이상한 값(시각 칸을 지운 '')이면 21:00 (12/20 D2: Invalid Date 로 알림을 잡던 것) */
+function parseHM(s: string | undefined): [number, number] {
+  const m = /^(\d{1,2}):(\d{2})/.exec(s ?? '')
+  return m ? [Math.min(23, Number(m[1])), Math.min(59, Number(m[2]))] : [21, 0]
+}
+
 export async function scheduleDailyReminder(time: string, due: number, doneToday: boolean, ctx?: Partial<NotifyCtx>): Promise<boolean> {
   if (!remindersSupported()) return false
   const perm = await LocalNotifications.checkPermissions()
@@ -30,7 +37,7 @@ export async function scheduleDailyReminder(time: string, due: number, doneToday
     if (req.display !== 'granted') return false
   }
   await LocalNotifications.cancel({ notifications: [{ id: ID }] })
-  const [hour, minute] = time.split(':').map(Number)
+  const [hour, minute] = parseHM(time)
   // 매일 반복 알림이라 진도 문구(연속·등급·거르기)로 고른다
   const copy = notifyCopy({ ...EMPTY_CTX, ...ctx, due, doneToday }, 'daily', 1, new Date().getDate())
   const icons = await notifyIcons()
@@ -68,13 +75,50 @@ const SLOT_TITLE: Record<string, string> = {
 
 const EMPTY_CTX: NotifyCtx = { due: 0, overdue: 0, streak: 0, doneToday: false, unscreened: 0, toLearn: 0, toNext: null, nextTier: null, examDays: null }
 
+/*
+ * 알림 권한 (A15). 예전엔 권한이 없으면 홈에 올 때마다 시스템 권한 창을 다시 띄웠다.
+ * 한 번 거절하면 KV 'notifyDenied' 에 적어 두고, 그 뒤로는 설정 「학습 알림」을 켤 때만 다시 묻는다.
+ */
+const DENIED_KEY = 'notifyDenied'
+
+/** 알림 권한이 지금 있나 (묻지 않는다). 앱이 아니면 'unsupported' */
+export async function notifyPermissionState(): Promise<'granted' | 'denied' | 'prompt' | 'unsupported'> {
+  if (!remindersSupported()) return 'unsupported'
+  try {
+    const p = (await LocalNotifications.checkPermissions()).display
+    return p === 'granted' ? 'granted' : p === 'denied' ? 'denied' : 'prompt'
+  } catch {
+    return 'prompt'
+  }
+}
+
+/** 알림 권한을 묻고 결과를 적어 둔다 (설정에서 사용자가 알림을 켤 때). 이미 있으면 묻지 않는다 */
+export async function askNotifyPermission(): Promise<boolean> {
+  if (!remindersSupported()) return false
+  const perm = await LocalNotifications.checkPermissions()
+  if (perm.display === 'granted') {
+    await setKV(DENIED_KEY, false).catch(() => {})
+    return true
+  }
+  const req = await LocalNotifications.requestPermissions()
+  const ok = req.display === 'granted'
+  await setKV(DENIED_KEY, !ok).catch(() => {})
+  return ok
+}
+
 /** ctx: 진도·패턴 (홈에서 알 수 있는 것만 넘겨도 된다). 문구는 notifyCopy.ts */
-export async function scheduleSlotReminders(o: { weekendTime: string; due: number; studiedSlots: Set<string>; ctx?: Partial<NotifyCtx> }): Promise<boolean> {
+export async function scheduleSlotReminders(o: { weekendTime: string; due: number; studiedSlots: Set<string>; ctx?: Partial<NotifyCtx>; ask?: boolean }): Promise<boolean> {
   if (!remindersSupported()) return false
   const perm = await LocalNotifications.checkPermissions()
   if (perm.display !== 'granted') {
+    // A15: 한 번 거절했으면 홈에서는 다시 묻지 않는다. 다시 묻는 것은 설정에서 알림을 켤 때(askNotifyPermission).
+    // ask: false (설정 저장)면 아예 묻지 않는다 — 켜기 단추가 이미 묻고 있어 창이 두 번 뜨지 않게
+    if (o.ask === false || (await getKV<boolean>(DENIED_KEY, false))) return false
     const req = await LocalNotifications.requestPermissions()
-    if (req.display !== 'granted') return false
+    if (req.display !== 'granted') {
+      await setKV(DENIED_KEY, true).catch(() => {})
+      return false
+    }
   }
   const pending = await LocalNotifications.getPending()
   const old = pending.notifications.filter((n) => n.id === ID || (n.id >= SLOT_BASE && n.id < SLOT_BASE + 100))
@@ -91,9 +135,9 @@ export async function scheduleSlotReminders(o: { weekendTime: string; due: numbe
       ? STUDY_SLOTS.map((s) => ({ key: s.key, label: s.label, at: s.start }))
       : [{ key: 'weekend', label: '주말', at: /^\d{1,2}:\d{2}$/.test(o.weekendTime) ? o.weekendTime : DEFAULT_SETTINGS.reminderTime }] // Duet X1: 빈 시각이면 Invalid Date
     times.forEach((t, k) => {
-      const [h, m] = t.at.split(':').map(Number)
+      const [h, m] = parseHM(t.at)
       const at = new Date(d.getFullYear(), d.getMonth(), d.getDate(), h, m)
-      if (at <= now) return
+      if (!Number.isFinite(at.getTime()) || at <= now) return
       if (day === 0 && o.studiedSlots.has(t.key)) return
       // 진도·패턴에 따라 날짜·시간대마다 다른 문구 (12/7)
       const slot = (t.key in SLOT_TITLE ? t.key : 'weekend') as 'morning' | 'lunch' | 'evening' | 'weekend'
@@ -110,6 +154,35 @@ export async function scheduleSlotReminders(o: { weekendTime: string; due: numbe
   }
   if (list.length) await LocalNotifications.schedule({ notifications: list })
   return true
+}
+
+/*
+ * 홈이 마지막으로 알림을 잡을 때 쓴 문구 재료 (12/20 D2 문제 2).
+ * 설정 화면에서 알림을 켜거나 시각을 바꾸면 이것으로 다시 잡는다 — 예전엔 due 0 · 빈 ctx · 빈 「오늘 공부한 시간대」로 잡아,
+ * 설정 화면에서 앱을 떠나면 오늘 이미 공부한 시간대 알림이 되살아나고 문구도 진도 없는 것이 되었다
+ */
+const LAST_KEY = 'reminderLast'
+type ReminderLast = { day: number; due: number; ctx?: Partial<NotifyCtx> }
+
+/** 홈: 알림을 잡을 때 같이 남긴다 */
+export async function rememberReminderInputs(due: number, ctx?: Partial<NotifyCtx>): Promise<void> {
+  await setKV<ReminderLast>(LAST_KEY, { day: startOfToday(), due, ctx })
+}
+
+/** 오늘 답을 낸 시간대 (홈과 같은 셈: 오늘 기록의 시각 → 시간대) */
+async function studiedSlotsToday(): Promise<Set<string>> {
+  const { slotOfTime } = await import('@/lib/slots')
+  const logs = await db.logs.where('at').aboveOrEqual(startOfToday()).toArray()
+  return new Set(logs.map((l) => slotOfTime(l.at)).filter(Boolean) as string[])
+}
+
+/** 설정: 홈이 남긴 재료와 오늘 공부한 시간대로 다시 잡는다 (재료가 없으면 예전처럼 due 0) */
+export async function rescheduleSlotReminders(weekendTime: string): Promise<boolean> {
+  if (!remindersSupported()) return false
+  const last = await getKV<ReminderLast | null>(LAST_KEY, null)
+  // 어제 남긴 재료면 「오늘 했음」은 맞지 않으니 끈다 (남은 복습 수·연속 기록은 하루 늦어도 문구가 크게 틀리지 않는다)
+  const ctx = last && last.day !== startOfToday() ? { ...last.ctx, doneToday: false } : last?.ctx
+  return scheduleSlotReminders({ weekendTime, due: last?.due ?? 0, studiedSlots: await studiedSlotsToday(), ctx, ask: false })
 }
 
 export async function cancelDailyReminder(): Promise<void> {

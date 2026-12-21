@@ -160,9 +160,12 @@ export function gradeSlider(v: number, revealMs = 0, strict?: { reps: number }):
   return g
 }
 
-/** 철자 비교: 대소문자·앞뒤 공백 무시, 영국식/미국식은 단어 데이터의 forms 로 허용 */
+/** 앞뒤 문장부호·따옴표 (12/20 K3: 자판이 넣은 마침표 「abandon.」을 틀림으로, 문장 만들기 L4 에선 시제 틀림으로 채점하던 것). 낱말 안·끝의 ' 는 남긴다 */
+const EDGE = /^[\s.,!?;:"“”()[\]]+|[\s.,!?;:"“”()[\]]+$/g
+
+/** 철자 비교: 대소문자·앞뒤 공백·앞뒤 문장부호 무시, 영국식/미국식은 단어 데이터의 forms 로 허용 */
 export function normalize(s: string): string {
-  return s.trim().toLowerCase().replace(/[’']/g, "'")
+  return s.trim().toLowerCase().replace(/[’']/g, "'").replace(EDGE, '')
 }
 
 /** 견줄 때만: 띄어쓰기, 하이픈을 지운다 (12/10 Q3: ice cream, T-shirt, Wi-Fi, per cent 를 icecream, tshirt, wifi, percent 로 써도 맞게) */
@@ -173,9 +176,10 @@ const compact = (s: string) => normalize(s).replace(/[\s\-‐–]/g, '')
  * 맞음: 나머지만, 단어 전체, 앞 글자 + 쓴 것이 다른 꼴(forms: 불규칙 변화형, 영, 미 다른 철자)이거나, 쓴 것 자체가 다른 꼴
  */
 export function acceptTyped(typed: string, target: string, forms: string[] = [], prefix = ''): boolean {
+  // 빈 답만 막는다. 끝이 문장부호인 표제어(etc.)에서 힌트를 끝까지 열고 「.」만 쳐도 맞게 (12/20 K3 뒤: compact('.') 가 '' 라 틀리던 것)
+  if (!typed.trim()) return false
   const n = compact(typed)
-  if (!n) return false
   const rest = target.slice(prefix.length)
   const alts = forms.map(compact)
-  return n === compact(rest) || n === compact(target) || alts.includes(compact(prefix + typed)) || alts.includes(n)
+  return n === compact(rest) || n === compact(target) || compact(prefix + typed) === compact(target) || alts.includes(compact(prefix + typed)) || (!!n && alts.includes(n))
 }

@@ -574,7 +574,7 @@ export function ListenScreen({ onExit, autoStart = false }: { onExit: () => void
             {playing ? <Pause /> : <Play />} {playing ? '멈춤' : ended ? '다시' : i > 0 ? '이어 듣기' : '듣기 시작'}
           </Button>
         </div>
-        <p className="text-cap text-muted-foreground">채점 없이 듣기만 해요, 화면을 켜 둔 채로 들어 주세요</p>
+        <p className="text-cap text-muted-foreground">{native ? '채점 없이 듣기만 해요. 화면을 꺼도 계속 들려요.' : '채점 없이 듣기만 해요. 화면을 켜 둔 채로 들어 주세요.'}</p>
       </div>
 
       {sheet && prefs && (

@@ -177,7 +177,7 @@ export function Study({ onExit, onDecisions, onMistakes, newCount, quick }: { on
       setCurrent(null)
     }
     const n = (queue ?? []).filter((q) => q.kind === 'review' && q.card.skill === 'listening').length + (back ? 1 : 0)
-    if (n) cheer(`${why}, 듣기 ${n}장은 다음에`)
+    if (n) cheer(`${why}. 듣기 ${n}장은 다음으로 미뤄요`)
     else if (always) cheer(why)
   }
   const toggleSound = async () => {
@@ -506,6 +506,10 @@ export function Study({ onExit, onDecisions, onMistakes, newCount, quick }: { on
     }
     setUndo({ snap, item: { kind: 'intro', word }, newWord: !known, combo: prevCombo })
     setCurrent(null)
+    } catch (e) {
+      // Z1: 저장 공간 부족 · DB 닫힘 등으로 쓰기가 실패하면 화면에 알린다 (카드는 그대로 남는다)
+      console.warn('새 단어 저장 실패', e)
+      cheer('답을 저장하지 못했어요. 저장 공간을 확인해 주세요.')
     } finally {
       busy.current = false
     }
@@ -576,6 +580,10 @@ export function Study({ onExit, onDecisions, onMistakes, newCount, quick }: { on
     }
     setUndo({ snap, item, correct: r.correct, requeuedCardId: out.againAt ? item.card.id : undefined, combo: prevCombo, bet })
     setCurrent(null)
+    } catch (e) {
+      // Z1: 저장 공간 부족 · DB 닫힘 등으로 쓰기가 실패하면 화면에 알린다 (카드는 그대로 남는다)
+      console.warn('답 저장 실패', e)
+      cheer('답을 저장하지 못했어요. 저장 공간을 확인해 주세요.')
     } finally {
       busy.current = false
     }
@@ -1106,7 +1114,7 @@ function FeedbackView({ f, onNext, onSplit, showDiff = true }: { f: Feedback; on
           // 뜻이 먼저: 뜻을 알았으면 뜻 카드는 맞은 걸로 치고, 철자는 철자 카드에서 따로 연습한다
           <div className="flex flex-col gap-2">
             <Button size="lg" variant={typoLike ? 'default' : 'outline'} onClick={() => split(true)}>
-              뜻은 알았어요, 철자만 틀림
+              뜻은 알았고 철자만 틀렸어요
             </Button>
             <Button size="lg" variant={typoLike ? 'outline' : 'default'} onClick={() => split(false)}>
               뜻도 몰랐어요
@@ -1134,7 +1142,7 @@ function Done({ s, onExit, onDecisions, onMistakes }: { s: Summary; onExit: () =
         <KiwiStage count={2} mood="joy" pool="gladhop" height={84} className="-my-2 w-full max-w-72" />
         <div>
           <p className="text-5xl font-bold tabular-nums">{s.streak}일</p>
-          <p className="mt-1 text-muted-foreground">{s.firstToday ? '연속 학습 이어 가기 성공!' : lines('오늘 목표는 이미 채웠어요. 보너스 판 완료!')}</p>
+          <p className="mt-1 text-muted-foreground">{s.firstToday ? (s.streak <= 1 ? (s.best <= 1 ? '오늘부터 1일!' : '오늘부터 다시 1일!') : '연속 학습 이어 가기 성공!') : lines('한 판 더 했어요. 오늘 기록에 더했어요!')}</p>
           {s.streak > 0 && s.streak === s.best && (
             <p className="mt-2 inline-flex items-center gap-2 text-sm font-semibold text-warning">
               <Emoji name="trophy" className="size-6" /> 최고 기록 경신!

@@ -15,6 +15,7 @@ import { getKV, setKV } from '@/db/db'
 import type { Level, Settings } from '@/data/types'
 import { getSettings } from '@/srs/session'
 import { speaker } from '@/speech/tts'
+import { ro } from '@/features/check/scoreFx'
 
 const GOAL_SCORE = 135
 
@@ -38,7 +39,7 @@ export function RankDelta({ before: prev, after }: { before: Rank | null; after:
           <span className="font-bold text-warning">{after.tier.name} 승급! {palText('키위가 메달 걸어 줬어요')}</span>
         </div>
       )}
-      {down && <p className="rounded-lg bg-danger-soft px-3 py-2 text-sm font-semibold text-danger">{lines(`${after.tier.name}(으)로 한 칸 내려왔어요. 복습 몇 판이면 금방 돌아가요.`)}</p>}
+      {down && <p className="rounded-lg bg-danger-soft px-3 py-2 text-sm font-semibold text-danger">{lines(`${ro(after.tier.name)} 한 칸 내려왔어요. 복습 몇 판이면 금방 돌아가요.`)}</p>}
       <div className="flex items-center gap-3">
         <Emoji name={after.tier.emoji} className="size-12" />
         <div className="flex flex-1 flex-col">

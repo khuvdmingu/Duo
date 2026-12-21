@@ -157,7 +157,7 @@ export function ConfuseScreen({ onExit, kind = 'spell' }: { onExit: () => void; 
         <div className="flex flex-1 flex-col items-center justify-center gap-4 px-6 text-center">
           <Emoji name={score >= qs.length * 0.8 ? 'trophy' : 'light-bulb'} className="size-20" />
           <p className="text-2xl font-bold">
-            {qs.length}개 중 {score}개 맞았어요
+            {qs.length}개 중 {score}개 맞혔어요
           </p>
           <p className="text-sm text-muted-foreground">
             {lines(meaning ? '뜻이 가까운 단어는 나란히 견줘 볼수록 또렷해져요. 채점에는 안 들어가요.' : '틀린 단어는 빈칸 카드로 철자를 한 번 더 연습해요.')}

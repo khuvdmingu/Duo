@@ -95,7 +95,7 @@ export function ReadingScreen({ onExit, startId }: { onExit: () => void; startId
                 onClick={() => setLvSel(toggleIn(lvSel, lv))}
                 className={cn('h-9 rounded-full border px-4 text-sm', lvSel.has(lv) ? 'border-primary bg-secondary font-semibold text-secondary-foreground' : 'text-muted-foreground')}
               >
-                {lv} <span className="tabular-nums opacity-70">{READINGS.filter((x) => x.level === lv).length}</span>
+                {lv} <span className="font-normal tabular-nums">{READINGS.filter((x) => x.level === lv).length}</span>
               </button>
             ))}
             <button
@@ -521,7 +521,7 @@ function Quiz({ r, onBack, onFinish, onList }: { r: Reading; onBack: () => void;
                       autoCorrect="off"
                       autoComplete="off"
                       spellCheck={false}
-                      aria-label={`${p.keep}로 시작하는 단어의 나머지 ${p.miss.length}글자`}
+                      aria-label={`앞 글자 ${p.keep}, 나머지 ${p.miss.length}글자`}
                       onFocus={() => setFocused(bi)}
                       onChange={(e) => {
                         const v = e.target.value.replace(/[^A-Za-z]/g, '')
@@ -542,7 +542,7 @@ function Quiz({ r, onBack, onFinish, onList }: { r: Reading; onBack: () => void;
             </p>
             {checked && (
               <p className="text-body font-semibold">
-                {cScore}/{blanks.length} 맞았어요 {cScore === blanks.length ? '— 전부!' : ''}
+                {cScore}/{blanks.length} 맞혔어요{cScore === blanks.length ? '. 전부 맞혔어요!' : ''}
                 {hints > 0 && <span className="text-meta font-normal text-muted-foreground"> (힌트 {hints}번)</span>}
               </p>
             )}

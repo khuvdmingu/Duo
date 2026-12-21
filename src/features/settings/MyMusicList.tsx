@@ -50,7 +50,7 @@ export function MyMusicList({ mine, skip, onChange, row, anyMood = false }: { mi
     )
 
   const remove = (ms: MyMusic[], label: string) => {
-    if (!window.confirm(`${label}을 지울까요? 이 폰에서 지워져요.`)) return
+    if (!window.confirm(`이 폰에서 지울까요?\n${label}`)) return
     const ids = ms.map((m) => m.id)
     onChange(skip.filter((x) => !ids.includes(x)))
     void removeMyMusic(ids)

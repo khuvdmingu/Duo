@@ -37,6 +37,14 @@ describe('같음 · 받아 주는 꼴', () => {
       expect(gradeWrite(c, w, lex, en).res).toBe('ok')
   })
 
+  it('굽은 따옴표 줄임말 예문도 원문 그대로·풀어 써도 ok (12/20 K4)', () => {
+    const en = 'We don’t like the [colour] of the car.'
+    const c = item(en, 'colour#n', 5)
+    expect(gradeWrite(c, 'We don’t like the colour of the car', lex, en).res).toBe('ok')
+    expect(gradeWrite(c, "we don't like the colour of the car", lex, en).res).toBe('ok')
+    expect(gradeWrite(c, 'we do not like the color of the car', lex, en).res).toBe('ok')
+  })
+
   it('줄임말 풀기: it\'s 는 is·has 두 가지', () => {
     expect(expandContractions("it's done")).toEqual(['it is done', 'it has done'])
     expect(normText('Hello,  World!')).toBe('hello world')

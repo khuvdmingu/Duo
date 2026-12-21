@@ -63,7 +63,7 @@ export function ComposeStatsCard() {
               ))}
             </div>
           )}
-          {sum.soft > 0 && <p className="text-meta text-muted-foreground">a/the를 다르게 고른 것처럼 틀리지 않은 작은 차이 {sum.soft}번</p>}
+          {sum.soft > 0 && <p className="text-meta text-muted-foreground">틀리지는 않은 작은 차이 {sum.soft}번 (a와 the를 바꿔 쓴 것 같은)</p>}
         </CardContent>
       )}
       {/* 연습 꼴 (12/12): 듣고 쓰기 · 고치기 — 최근 30일 */}

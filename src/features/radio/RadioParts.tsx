@@ -52,7 +52,7 @@ export function ProgressLine({ value, className }: { value: number; className?: 
 }
 
 /** 「이어서 듣기」 카드 (라디오 맨 위 · 홈). 상자 없이 색이 배경으로 번지게 */
-export function ResumeCard({ ep, cat, p, playing, onPlay, label = '이어서 듣기' }: { ep: Episode; cat: Category; p: RadioPos; playing?: boolean; onPlay: () => void; label?: string }) {
+export function ResumeCard({ ep, cat, p, playing, onPlay, label = '이어 듣기' }: { ep: Episode; cat: Category; p: RadioPos; playing?: boolean; onPlay: () => void; label?: string }) {
   const dur = p.dur || ep.durationSec
   const left = Math.max(0, dur - p.pos)
   return (

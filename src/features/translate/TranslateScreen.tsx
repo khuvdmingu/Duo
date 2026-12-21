@@ -76,7 +76,7 @@ export function TranslateScreen({ onExit }: { onExit: () => void }) {
         <LeaveSheet
           practice
           summary={`${qs.length}문장 중 ${i}문장을 해석했어요.`}
-          note="고른 건 이미 남아 있어요. 결과를 보면 「잘 모르겠어요」 단어를 모아 보여 줘요."
+          note="고른 건 이미 남아 있어요. 결과 화면에서 「잘 모르겠어요」를 고른 문장의 단어를 모아 보여 줘요."
           onSave={() => {
             setAsk(false)
             setRound({ ...round, qs: qs.slice(0, i) })
@@ -89,7 +89,7 @@ export function TranslateScreen({ onExit }: { onExit: () => void }) {
         {i === 0 && !shown && <KiwiStage count={1} mood="joy" height={80} say="📖 배운 단어를 문장에서 찾아봐요" className="-mb-2 w-full" />}
         {i === 0 && filled.known + filled.new > 0 && (
           <p className="text-meta text-muted-foreground">
-            배운 단어가 아직 적어서 {[filled.known && '알아요로 고른 단어', filled.new && '새 단어'].filter(Boolean).join(', ')} 문장도 섞었어요.
+            배운 단어가 아직 적어서 {[filled.known && '「알아요」로 고른 단어', filled.new && '새 단어'].filter(Boolean).join('와 ')}가 든 문장도 섞었어요.
           </p>
         )}
         <div className="flex flex-col gap-1">

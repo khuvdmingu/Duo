@@ -69,7 +69,11 @@ export function PairDrill({
     stopSound()
     onDone(ans, ch)
   }
-  const leave = () => (answers.length > 0 && i < trials.length ? setAsk(true) : onExit())
+  const leave = () => {
+    seq.current++
+    if (answers.length > 0 && i < trials.length) setAsk(true)
+    else onExit()
+  }
   useBackGuard(leave)
 
   if (!t || !c) return null
@@ -90,12 +94,12 @@ export function PairDrill({
         ch = [...changes, { key: t.contrast, change: r.change }]
         setChanges(ch)
         const lv = cstate(r.state, t.contrast).level
-        setNews(r.change === 'mastered' ? `${contrastName(c)} 익혔어요!` : r.change === 'up' ? `${contrastName(c)} ${lv}단계로, ${LEVEL_NAME[lv]}` : `${contrastName(c)} ${lv}단계에서 다시 해요`)
+        setNews(r.change === 'mastered' ? `${contrastName(c)} 짝을 익혔어요!` : r.change === 'up' ? `${contrastName(c)} 짝이 ${lv}단계(${LEVEL_NAME[lv]})로 올라갔어요` : `${contrastName(c)} 짝은 ${lv}단계에서 다시 해요`)
       }
     }
     if (right) {
       sfx.correct()
-      // 그사이 나가거나 넘겼으면 넘기지 않는다 (Duet P1: 0.7초 안에 나가면 허브에서 결과 화면으로 끌려갔고, 마지막 문항은 onDone 이 두 번)
+      // 나가거나 나가기 창을 열면(seq 가 바뀜) 넘기지 않는다 (12/20 D12: 나간 뒤에도 결과로 끌려가고 버린 진단이 저장되던 것)
       const my = ++seq.current
       setTimeout(() => {
         if (seq.current === my) next(ans, ch, true)
@@ -139,7 +143,11 @@ export function PairDrill({
             finish(answers)
           }}
           onDiscard={onExit}
-          onStay={() => setAsk(false)}
+          onStay={() => {
+            setAsk(false)
+            // 맞힌 직후 나가기 창을 열었으면 자동 넘김이 취소됐으니 여기서 넘긴다 (맞힌 문제엔 「다음」 단추가 없다)
+            if (ok) next(answers, changes, true)
+          }}
         />
       )}
       <div key={i} className="card-in flex flex-1 flex-col gap-4 px-4 pt-2 break-keep">
@@ -157,7 +165,7 @@ export function PairDrill({
             <p className={cn('text-lead leading-7 font-semibold', ok ? 'text-success' : 'text-danger')}>
               {ok ? '맞았어요' : (
                 <>
-                  들린 건 <span lang="en" className="font-word">{t.pair[t.target]}</span> 예요
+                  들린 단어: <span lang="en" className="font-word">{t.pair[t.target]}</span>
                 </>
               )}
             </p>

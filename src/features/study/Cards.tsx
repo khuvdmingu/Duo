@@ -580,7 +580,7 @@ export function ListeningCard({ word, rate, onDone }: { word: Word; rate: number
           <span className="text-sm text-muted-foreground">{3 - plays}번 더 들을 수 있어요</span>
         </div>
         {shown > 0 && (
-          <p lang="en" className="font-word text-2xl font-bold tracking-[0.2em]" aria-label={`힌트: ${word.lemma.slice(0, shown)}로 시작하는 ${word.lemma.length}글자`}>
+          <p lang="en" className="font-word text-2xl font-bold tracking-[0.2em]" aria-label={`힌트: 앞 글자 ${word.lemma.slice(0, shown)}, 모두 ${word.lemma.length}글자`}>
             {word.lemma.slice(0, shown)}
             <span className="text-muted-foreground">{'_'.repeat(word.lemma.length - shown)}</span>
             <span className="ml-2 text-sm font-normal tracking-normal text-warning">힌트, {word.lemma.length}글자</span>

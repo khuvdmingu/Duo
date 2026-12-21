@@ -46,8 +46,8 @@ const TITLES: Record<Slot, string[]> = {
 function bodies(c: NotifyCtx, today: boolean): string[] {
   const out: string[] = []
   if (today && c.doneToday) return ['오늘 몫은 끝! 내일도 이어 가요 🔥', '벌써 다 했네요. 가볍게 듣기만 해도 좋아요 🎧']
-  if (today && c.overdue > 0) out.push(`밀린 복습 ${c.overdue}장, 이자 붙기 전에 갚아요 🐢`, `복습일 지난 단어 ${c.overdue}개가 잊히는 중이에요`)
-  if (today && c.due > 0) out.push(`복습할 단어 ${c.due}개가 줄 서 있어요.`, `${c.due}장만 넘기면 오늘 복습 끝이에요 ✨`)
+  if (today && c.overdue > 0) out.push(`밀린 복습 ${c.overdue}장, 이자 붙기 전에 갚아요 🐢`, `복습일 지난 카드 ${c.overdue}장이 잊히는 중이에요`)
+  if (today && c.due > 0) out.push(`복습 카드 ${c.due}장이 줄 서 있어요`, `${c.due}장만 넘기면 오늘 복습 끝이에요 ✨`)
   if (c.streak >= 2) out.push(`${c.streak}일 연속! 오늘 끊기면 아까워요 🔥`, `연속 ${c.streak}일째, 오늘도 동그라미 치러 가요`)
   if (c.toNext !== null && c.nextTier && c.toNext <= 150) out.push(`${c.nextTier}까지 ${c.toNext}단어! 거의 다 왔어요 🏅`)
   else if (c.toNext !== null && c.nextTier) out.push(`${c.nextTier}까지 ${c.toNext.toLocaleString()}단어, 오늘 조금 줄여 봐요`)

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Sheet } from '@/components/ui/sheet'
 import { SceneArt } from '@/components/SceneArt'
 import { Search, SlidersHorizontal, X } from 'lucide-react'
@@ -177,6 +177,28 @@ export function WordsScreen({ onExit }: { onExit: () => void }) {
     void load()
   }, [])
 
+  /**
+   * D26: 단어 하나를 닫을 때 답 기록 전체(db.logs)를 다시 읽지 않고 그 단어와 뜻 카드만 다시 읽는다.
+   * 단어 시트는 답 기록을 고치지 않으므로 missMap 은 그대로 둔다. 실패하면 예전처럼 전부 다시 읽는다
+   */
+  const reloadOne = async (id: string) => {
+    try {
+      const [w, cs] = await Promise.all([db.words.get(id), db.cards.where('wordId').equals(id).toArray()])
+      const c = cs.filter((x) => x.skill === 'meaning').at(-1)
+      setWords((ws) => (ws ? (w ? ws.map((x) => (x.id === id ? w : x)) : ws.filter((x) => x.id !== id)) : ws))
+      setMeaning((m) => {
+        const n = new Map(m)
+        if (c) n.set(id, c)
+        else n.delete(id)
+        return n
+      })
+    } catch {
+      await load()
+    }
+  }
+  // D26: 단어를 열기 전 목록 스크롤 자리 (닫으면 그 자리로)
+  const listY = useRef<number | null>(null)
+
   const missOf = (id: string) => {
     const x = missMap.get(id)
     if (!x) return 0
@@ -223,7 +245,13 @@ export function WordsScreen({ onExit }: { onExit: () => void }) {
       })
   }, [words, states, q, filter, levels, poses, tags, misses, missSkills, imps, diffs, sort, missMap]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  if (open) return <WordSheet word={open} card={meaning.get(open.id)} onClose={async () => { setOpen(null); await load() }} />
+  useLayoutEffect(() => {
+    if (open || listY.current == null) return
+    window.scrollTo(0, listY.current)
+    listY.current = null
+  }, [open])
+
+  if (open) return <WordSheet word={open} card={meaning.get(open.id)} onClose={async () => { setOpen(null); await reloadOne(open.id) }} />
 
   const clearAll = () => {
     setFilter('all')
@@ -320,7 +348,12 @@ export function WordsScreen({ onExit }: { onExit: () => void }) {
               const miss = missOf(w.id)
               return (
                 <li key={w.id} className="border-b last:border-b-0">
-                  <button onClick={() => setOpen(w)} className="flex w-full items-center gap-3 px-4 py-3 text-left active:bg-muted">
+                  <button
+                    onClick={() => {
+                      listY.current = window.scrollY
+                      setOpen(w)
+                    }}
+                    className="flex w-full items-center gap-3 px-4 py-3 text-left active:bg-muted">
                     <div className="flex min-w-0 flex-1 flex-col gap-1">
                       <div className="flex min-w-0 items-center gap-2">
                         {/* 긴 단어는 말줄임 — 넘쳐서 상태 칩에 잘리지 않게 (12/14 U8) */}
@@ -378,7 +411,7 @@ export function WordsScreen({ onExit }: { onExit: () => void }) {
               {STATE_FILTERS.map((f) => (
                 <Chip key={f.key} on={filter === f.key} onClick={() => { setFilter(f.key); setLimit(PAGE) }}>
                   {f.label}
-                  {f.key !== 'all' && <span className="ml-1 tabular-nums opacity-70">{counts[f.key] ?? 0}</span>}
+                  {f.key !== 'all' && <span className="ml-1 font-normal tabular-nums">{counts[f.key] ?? 0}</span>}
                 </Chip>
               ))}
             </FilterGroup>

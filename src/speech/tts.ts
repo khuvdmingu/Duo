@@ -221,6 +221,8 @@ export const speaker: Speaker = {
   available: () => true,
   async speak(text: string, rate = 0.9) {
     const me = ++speakGen
+    // Q2: await 사이에 stop() 이나 다른 발음이 오면 나는 더 소리를 내지 않는다
+    const live = () => me === speakGen
     bgmDuck(true)
     try {
       // 앞에서 틀던 미리 만든 음성을 멈춘다 (목록에 없는 글을 폰 음성으로 읽을 때 겹쳤다)
@@ -229,21 +231,21 @@ export const speaker: Speaker = {
         base.stop()
         // 받아 둔 파일 → 인터넷(Pages) 순으로, 다 안 되면 폰 음성
         const urls = await naturalUrls(text)
-        // 기다리는 사이 멈췄거나(화면을 나감) 다른 발음이 시작됐으면 이 글은 읽지 않는다 (Duet S1: 나간 뒤에 소리가 나거나 옛 글이 새 글을 끊었다)
         for (const url of urls) {
-          if (me !== speakGen) return
+          if (!live()) return
           if (await playNatural(url, rate, volume)) return
         }
       }
-      if (me !== speakGen) return
+      if (!live()) return
       return await base.speak(text, rate)
     } finally {
-      if (me === speakGen) bgmDuck(false)
+      if (live()) bgmDuck(false)
     }
   },
   // 12/9: 한국어 뜻도 미리 만든 AI 음성(Supertonic F3) 먼저, 없으면 폰 음성. rate 1 = 보통 (playNatural 은 0.9 가 보통)
   async speakKo(text: string, rate = 1) {
     const me = ++speakGen
+    const live = () => me === speakGen // Q2: speak 와 같은 세대 확인
     bgmDuck(true)
     try {
       stopNatural()
@@ -251,14 +253,14 @@ export const speaker: Speaker = {
         base.stop()
         const urls = await naturalKoUrls(text)
         for (const url of urls) {
-          if (me !== speakGen) return // Duet S1
+          if (!live()) return
           if (await playNatural(url, rate * 0.9, volume)) return
         }
       }
-      if (me !== speakGen) return
+      if (!live()) return
       return await base.speakKo(text, rate)
     } finally {
-      if (me === speakGen) bgmDuck(false)
+      if (live()) bgmDuck(false)
     }
   },
   stop() {

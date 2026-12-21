@@ -16,7 +16,7 @@ import { setNavLabels } from '@/lib/navPrefs'
 import { getSettings } from '@/srs/session'
 import { BackupPanel } from './BackupPanel'
 import { ResetPanel } from './ResetPanel'
-import { cancelDailyReminder, remindersSupported, scheduleSlotReminders } from '@/native/reminder'
+import { askNotifyPermission, cancelDailyReminder, notifyPermissionState, remindersSupported, rescheduleSlotReminders } from '@/native/reminder'
 import { applyAudioSettings } from '@/lib/audioSettings'
 import { fastScreenLevels, scoreEstimate, withoutGoal, type TestScores } from '@/srs/scoreLevel'
 import { GRADES, newWordLevelsText, studyLevelOfGrade } from '@/srs/grades'
@@ -66,13 +66,19 @@ const SECTIONS: { key: Sec; title: string; icon: LucideIcon; group: (typeof MENU
 ]
 
 /**
+ * 마지막으로 알림에 반영한 설정 (켜짐·시각). 글자 크기처럼 알림과 상관없는 설정을 바꿀 때는 알림을 다시 잡지 않는다
+ * (Duet D2·X2: 무엇을 바꾸든 알림을 다 지우고 다시 잡았고, 권한이 없으면 그때마다 권한을 다시 물었다). null 이면 아직 모름 → 다시 잡는다
+ */
+let reminderKey: string | null = null
+const reminderKeyOf = (s: Settings) => `${s.reminderOn ? 1 : 0}|${s.reminderTime}`
+
+/**
  * 바꾸면 바로 저장 (소리·알림도 바로 적용).
  * 바뀐 칸(patch)만 지금 저장된 설정 위에 얹는다 (Duet X6: 화면을 연 뒤 위젯이 바꾼 배경음악, 음악 파일을 넣는 사이 바꾼 설정을
  * 화면이 쥐고 있던 옛 설정 전체로 덮었다)
  */
 async function persist(patch: Partial<Settings>): Promise<Settings> {
-  const prev = await getSettings()
-  const next = { ...prev, ...patch }
+  const next = { ...(await getSettings()), ...patch }
   await setKV('settings', next)
   setLab(next)
   applyTextScale(next.textScale)
@@ -81,9 +87,11 @@ async function persist(patch: Partial<Settings>): Promise<Settings> {
   // 라디오가 트는 중이면 배경음악은 계속 꺼 둔다 (12/14 R3: 설정을 저장하면 다시 켜져 겹쳤다)
   if (radioState().playing) bgmConfigure({ muted: true })
   void refreshLooks()
-  // 알림은 알림 설정을 바꿨을 때만 다시 잡는다 (Duet X2: 글자 크기 하나만 바꿔도 오늘 공부한 시간대 알림이 빈 문구로 다시 걸렸다. 진도를 넣어 잡는 건 홈)
-  if (remindersSupported() && (prev.reminderOn !== next.reminderOn || prev.reminderTime !== next.reminderTime)) {
-    if (next.reminderOn) await scheduleSlotReminders({ weekendTime: next.reminderTime, due: 0, studiedSlots: new Set() }).catch(() => false)
+  const key = reminderKeyOf(next)
+  if (remindersSupported() && key !== reminderKey) {
+    reminderKey = key
+    // 홈이 남긴 남은 복습 수·진도와 오늘 공부한 시간대로 (12/20 D2: 빈 값으로 잡아 오늘 공부한 시간대 알림이 되살아나던 것)
+    if (next.reminderOn) await rescheduleSlotReminders(next.reminderTime).catch(() => false)
     else await cancelDailyReminder().catch(() => {})
   }
   return next
@@ -95,9 +103,24 @@ export function SettingsScreen({ onExit, onGuide, start }: { onExit: () => void;
   const [sec, setSec] = useState<Sec | null>(start ?? null)
   const saveT = useRef<number | undefined>(undefined)
   const pending = useRef<Partial<Settings> | null>(null)
+  // A15: 폰에서 이 앱 알림 권한이 없으면 「학습 알림」 아래에 한 줄로 알린다
+  const [permOff, setPermOff] = useState(false)
+  useEffect(() => {
+    if (!remindersSupported()) return
+    const check = () => void notifyPermissionState().then((p) => setPermOff(p !== 'granted'))
+    check()
+    // 폰 설정에서 허용하고 돌아오면 안내를 지운다
+    const onVis = () => !document.hidden && check()
+    document.addEventListener('visibilitychange', onVis)
+    return () => document.removeEventListener('visibilitychange', onVis)
+  }, [])
 
   useEffect(() => {
-    void getSettings().then(setS)
+    void getSettings().then((v) => {
+      // 들어올 때의 알림 설정을 기준으로 (이것과 같으면 저장해도 알림을 다시 잡지 않는다)
+      reminderKey = reminderKeyOf(v)
+      setS(v)
+    })
     // 나갈 때 아직 안 쓴 게 있으면 마저 저장
     return () => {
       window.clearTimeout(saveT.current)
@@ -289,7 +312,19 @@ export function SettingsScreen({ onExit, onGuide, start }: { onExit: () => void;
             <Field icon={Bell} label="학습 알림" hint="평일은 출근길 8:50, 점심 11:30, 퇴근길 18:00에, 주말은 아래 시각에 한 번 알려요. 그 시간대에 이미 했으면 건너뛰어요.">
               <div className="flex gap-2">
                 <button
-                  onClick={() => update({ reminderOn: !s.reminderOn })}
+                  onClick={() => {
+                    const on = !s.reminderOn
+                    update({ reminderOn: on })
+                    // A15: 켤 때만 권한을 묻는다 (누른 그 자리에서. 홈에서는 한 번 거절한 뒤로 묻지 않는다)
+                    if (on)
+                      void askNotifyPermission()
+                        .then((ok) => {
+                          setPermOff(!ok)
+                          // 방금 허용했으면 알림을 잡는다 (설정 저장 쪽은 권한을 묻지 않아 허용 전이면 건너뛴다)
+                          if (ok) void rescheduleSlotReminders(s.reminderTime).catch(() => false)
+                        })
+                        .catch(() => {})
+                  }}
                   className={cn('h-12 w-24 rounded-md border text-sm font-semibold', s.reminderOn ? 'border-primary bg-secondary text-secondary-foreground' : 'text-muted-foreground')}
                 >
                   {s.reminderOn ? '켜짐' : '꺼짐'}
@@ -300,12 +335,15 @@ export function SettingsScreen({ onExit, onGuide, start }: { onExit: () => void;
                   <Input type="time" value={s.reminderTime} disabled={!s.reminderOn} onChange={(e) => { if (/^\d{1,2}:\d{2}/.test(e.target.value)) update({ reminderTime: e.target.value }) }} />
                 </label>
               </div>
+              {s.reminderOn && permOff && (
+                <p className="text-xs leading-5 text-danger">알림 권한이 없어서 알림이 오지 않아요. 「켜짐」을 껐다가 다시 켜거나, 폰 설정 → 애플리케이션 → 발목 잡히지마! → 알림에서 허용해 주세요.</p>
+              )}
             </Field>
           </Group>
         )}
         </>)}
         {sec === 'quiz' && (<>
-        <Field icon={Hand} label="넘기기 방식" hint="스와이프는 오른쪽이 「안다」, 왼쪽이 「모른다」, 위가 「겨우」예요. 버튼은 오른쪽 아래에 세로로 놓여요. 「버튼 + 스와이프」는 버튼을 눌러도, 카드를 밀어도 돼요. 슬라이더는 0~100으로 채점해요.">
+        <Field icon={Hand} label="넘기기 방식" hint="스와이프는 오른쪽이 「알았음」, 왼쪽이 「몰랐음」, 위가 「겨우 떠올림」이에요. 새 단어는 오른쪽이 「알 것 같아요」, 왼쪽이 「모르겠어요」예요. 버튼은 오른쪽 아래에 세로로 놓여요. 「버튼 + 스와이프」는 버튼을 눌러도, 카드를 밀어도 돼요. 슬라이더는 0~100으로 채점해요.">
           <div className="grid grid-cols-2 gap-2">
             {(['swipe', 'buttons', 'both', 'slider'] as const).map((m) => (
               <button
@@ -767,17 +805,13 @@ export function SettingsScreen({ onExit, onGuide, start }: { onExit: () => void;
               onRestored={() =>
                 void (async () => {
                   forgetCoachCache()
-                  const r = await persist({})
-                  setS(r)
-                  if (remindersSupported()) {
-                    if (r.reminderOn) await scheduleSlotReminders({ weekendTime: r.reminderTime, due: 0, studiedSlots: new Set() }).catch(() => false)
-                    else await cancelDailyReminder().catch(() => {})
-                  }
+                  reminderKey = null // 되돌린 기록으로 알림도 다시 잡는다
+                  setS(await persist({}))
                 })()
               }
             />
           </Field>
-          <Field icon={RotateCcw} label="공부 기록 되돌리기" hint="고른 기간에 한 공부를 없던 일로 해요. 그때 처음 배운 단어는 다시 새 단어가 되고, 전부터 배우던 단어는 남은 기록으로 복습 날짜를 다시 계산해요.">
+          <Field icon={RotateCcw} label="학습 기록 되돌리기" hint="고른 기간에 한 공부를 없던 일로 해요. 그때 처음 배운 단어는 다시 새 단어가 되고, 전부터 배우던 단어는 남은 기록으로 복습 날짜를 다시 계산해요.">
             <ResetPanel />
           </Field>
         </Group>
@@ -828,7 +862,7 @@ function SettingsMenu({ s, onOpen }: { s: Settings; onOpen: (x: Sec) => void }) 
       const on = LAB_ITEMS.filter((x) => s.lab?.[x.key])
       return on.length === LAB_ITEMS.length ? '모두 켬, 공부를 게임처럼' : on.length ? `${on.length}개 켬: ${on.map((x) => x.title).join(', ')}` : '공부를 게임처럼, 클라드가 알려 줘요 (꺼짐)'
     })(),
-    data: `${BUILD ? `v0.1.${BUILD}` : '웹판'}, 백업, 공부 기록 되돌리기`,
+    data: `${BUILD ? `v0.1.${BUILD}` : '웹판'}, 백업, 학습 기록 되돌리기`,
   }
   return (
     <div className="flex flex-col gap-4">
@@ -1110,7 +1144,8 @@ function AudioPackField() {
       await downloadPacks(m, (r, label) => setProg({ r, label }), only)
       setSt(await packStatus(true))
     } catch (e) {
-      setErr(String((e as Error)?.message ?? e))
+      // 영어 오류만 나오면 다시 받아도 되는지 알 수 없어 한 마디를 붙인다 (12/20 W74)
+      setErr(`받지 못했어요. 인터넷과 저장 공간을 확인하고 다시 받아 주세요. (${String((e as Error)?.message ?? e)})`)
     } finally {
       setProg(null)
     }
@@ -1388,7 +1423,7 @@ function ScoreInputs({ scores, goal, onChange }: { scores: TestScores; goal: Lev
     <div className="flex flex-col gap-2">
       <div className={row}>
         <span className="text-sm font-semibold">DET</span>
-        <Input type="number" inputMode="numeric" placeholder="그냥 봤을 때" value={scores.det ?? ''} onChange={(e) => onChange({ ...scores, det: num(e.target.value) })} />
+        <Input type="number" inputMode="numeric" placeholder="평소 점수" value={scores.det ?? ''} onChange={(e) => onChange({ ...scores, det: num(e.target.value) })} />
         <Input type="number" inputMode="numeric" placeholder="최고점" value={scores.detBest ?? ''} onChange={(e) => onChange({ ...scores, detBest: num(e.target.value) })} />
       </div>
       <div className={row}>

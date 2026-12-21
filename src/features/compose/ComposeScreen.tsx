@@ -9,6 +9,7 @@ import { lines } from '@/components/Lines'
 import { db } from '@/db/db'
 import type { Word } from '@/data/types'
 import { cn } from '@/lib/utils'
+import { SwitchMark } from '@/components/ui/switch'
 import { buzz } from '@/lib/sfx'
 import { speaker } from '@/speech/tts'
 import { dayKey } from '@/srs/streak'
@@ -271,7 +272,7 @@ function StartView({
           <p className="text-muted-foreground">문장을 고르는 중…</p>
         ) : built.blocked ? (
           <p className="rounded-lg bg-muted/60 px-4 py-3 text-body leading-6">
-            {lines(`단어를 조금 더 익히면 열려요. 뜻 카드가 나흘 넘게 기억된 단어가 ${built.blocked.need}개부터 문장을 낼 수 있어요. 지금은 ${built.blocked.learned}개예요.`)}
+            {lines(`단어를 조금 더 익히면 열려요. 뜻을 나흘 넘게 기억하는 단어가 ${built.blocked.need}개는 있어야 문장을 낼 수 있어요. 지금은 ${built.blocked.learned}개예요.`)}
           </p>
         ) : mode !== 'make' ? (
           <>
@@ -356,11 +357,9 @@ function StartView({
               >
                 <span className="flex flex-1 flex-col gap-0.5">
                   <span className="text-body font-semibold">직접 쓰기</span>
-                  <span className="text-meta text-muted-foreground">한글 뜻만 보고 문장 전체를 써요. 켜 두면 판마다 L5로 나와요.</span>
+                  <span className="text-meta text-muted-foreground">한글 뜻만 보고 문장 전체를 써요. 켜 두면 판마다 직접 쓰기 문제가 나와요.</span>
                 </span>
-                <span className={cn('relative inline-block h-6 w-10 shrink-0 rounded-full transition-colors', st!.l5 ? 'bg-primary' : 'bg-muted')}>
-                  <span className={cn('absolute top-0.5 size-5 rounded-full bg-background transition-all', st!.l5 ? 'left-[18px]' : 'left-0.5')} />
-                </span>
+                <SwitchMark on={!!st!.l5} />
               </button>
             )}
             <div className="grid grid-cols-3 gap-2" role="radiogroup" aria-label="이번 판 어렵기">
@@ -421,7 +420,8 @@ function ChipPlay({ item, lex, onDone }: { item: RoundItem; lex: Lexicon; onDone
   const giveHint = () => {
     // 맞게 놓인 앞쪽까지만 남기고 다음 정답 조각 하나를 놓는다
     let ok = 0
-    while (ok < placed.length && byId.get(placed[ok])!.tok.k === item.ans[item.given + ok].k) ok++
+    // 정답보다 많이 놓았으면 정답 길이에서 멈춘다 (12/20 D11: item.ans[…] 가 undefined 라 TypeError)
+    while (ok < placed.length && ok < need && byId.get(placed[ok])!.tok.k === item.ans[item.given + ok].k) ok++
     const keep = placed.slice(0, ok)
     const want = item.ans[item.given + ok]
     const next = want && item.chips.find((c) => !keep.includes(c.id) && !c.trap && c.tok.k === want.k)
@@ -463,7 +463,7 @@ function ChipPlay({ item, lex, onDone }: { item: RoundItem; lex: Lexicon; onDone
               {byId.get(id)!.tok.t}
             </button>
           ))}
-          {!placed.length && !item.given && <span className="px-1.5 py-1.5 text-note text-muted-foreground">아래 조각을 순서대로 눌러요</span>}
+          {!placed.length && !item.given && <span className="px-1.5 py-1.5 text-note text-muted-foreground">아래 조각을 순서대로 누르세요</span>}
         </div>
         {graded && limit && (
           <p className="text-note text-muted-foreground tabular-nums">
@@ -561,7 +561,7 @@ export function ResultPanel({ item, graded }: { item: RoundItem; graded: Graded 
       )}
       {colls.length > 0 && (
         <div className="flex flex-col gap-1 rounded-lg bg-muted/50 px-3 py-2.5">
-          <span className="text-cap text-muted-foreground">{word?.lemma}와 자주 붙는 말</span>
+          <span className="text-cap text-muted-foreground">자주 붙는 말: {word?.lemma}</span>
           {colls.map((c) => (
             <span key={c.en} className="text-body">
               <span lang="en" className="font-word">{c.en.replace(/[[\]]/g, '')}</span> <span className="text-muted-foreground">{c.ko}</span>
@@ -647,7 +647,7 @@ function EndView({ done, startLv, mode, startBand, end, onAgain, onExit, onFocus
           </p>
         </div>
         {up && <SceneArt name="levelup" className="self-center" />}
-        {up && <p className="rounded-lg bg-success-soft px-4 py-3 text-body">한 단 올랐어요. 다음 판은 L{end.lv} {LV_NAME[end.lv as Lv]}예요.</p>}
+        {up && <p className="rounded-lg bg-success-soft px-4 py-3 text-body">한 단 올랐어요. 다음 판은 L{end.lv} 「{LV_NAME[end.lv as Lv]}」 단계예요.</p>}
         {down && <p className="rounded-lg bg-muted px-4 py-3 text-body">다음 판은 한 단 쉽게 가요. 익숙해지면 다시 올라가요.</p>}
         {longer && <p className="rounded-lg bg-success-soft px-4 py-3 text-body">잘 들었어요. 다음 판은 조금 더 긴 문장이 나와요.</p>}
         {shorter && <p className="rounded-lg bg-muted px-4 py-3 text-body">다음 판은 조금 짧은 문장으로 가요. 익숙해지면 다시 길어져요.</p>}

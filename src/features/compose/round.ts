@@ -173,7 +173,10 @@ export function selectRound(inp: SelectInput): ComposeRound {
   const allCands = new Map<string, Cand>()
   for (const { w } of learned) for (const c of candidatesOf(w, lex, learnedIds, know, false)) allCands.set(c.src.key, c)
   const retries: RoundItem[] = []
-  for (const [key, b] of dueBoxes(state.box, inp.today)) {
+  // 밀린 상자를 다 보고 낼 수 있는 것부터 둘까지 (12/20 D3: 앞의 두 상자가 낼 수 없는 문장이면 다시 내기가 영영 0개였다).
+  // 낼 수 없는 상자를 지우거나 미루는 것은 연어 상자 처리와 함께 사용자 결정 뒤에 (검토 노트 D3 재검증)
+  for (const [key, b] of dueBoxes(state.box, inp.today, Infinity)) {
+    if (retries.length >= T.ROUND_RETRY_MAX) break
     const c = allCands.get(key)
     if (!c || usedWords.has(c.w.id)) continue
     // 상자에서 다시 낼 때: 틀린 단 그대로, 다만 직접 쓰기(L5)는 이번 판이 L5 일 때만

@@ -175,3 +175,13 @@ describe('gradeSlider — 엄격 모드도 (Duet L8)', () => {
     expect(gradeSlider(10, 1000, { reps: 3 })).toBe(1)
   })
 })
+
+describe('acceptTyped — 앞뒤 문장부호 (12/20 K3)', () => {
+  it('끝 마침표·쉼표·따옴표는 무시하고, 낱말 안의 아포스트로피는 남긴다', () => {
+    expect(acceptTyped('abandon.', 'abandon')).toBe(true)
+    expect(acceptTyped('don.', 'abandon', [], 'aban')).toBe(true)
+    expect(acceptTyped('"abandon",', 'abandon')).toBe(true)
+    expect(acceptTyped("don't", "don't")).toBe(true)
+    expect(acceptTyped('dont', "don't")).toBe(false)
+  })
+})

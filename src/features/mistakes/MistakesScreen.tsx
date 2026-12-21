@@ -79,12 +79,18 @@ export function MistakesScreen({ onExit, days: fixedDays }: { onExit: () => void
     setView((v) => ({ ...(v ?? VIEW0), ...p }))
     void getKV<Partial<View>>(VIEW_KEY, {}).then((s) => setKV(VIEW_KEY, { ...s, ...p }))
   }
+  // 기간 칩을 빨리 바꾸면 늦게 끝난 앞 기간 결과가 덮지 않게 (12/20 D23)
+  const loadSeq = useRef(0)
   const load = () => {
     if (!view) return
+    const my = ++loadSeq.current
     void recentMistakes(view.days).then(async (rs) => {
+      if (my !== loadSeq.current) return
       setRows(rs)
       const lemmas = [...new Set(rs.flatMap((r) => [...r.confusedWith, ...r.mixed.map((m) => m.lemma ?? '')]).filter(Boolean))]
-      if (lemmas.length) setKoMap(new Map((await db.words.where('lemma').anyOf(lemmas).toArray()).map((w) => [w.lemma, w.ko] as const)))
+      if (!lemmas.length) return
+      const ko = new Map((await db.words.where('lemma').anyOf(lemmas).toArray()).map((w) => [w.lemma, w.ko] as const))
+      if (my === loadSeq.current) setKoMap(ko)
     })
   }
   useEffect(load, [view?.days]) // eslint-disable-line react-hooks/exhaustive-deps
@@ -156,11 +162,11 @@ export function MistakesScreen({ onExit, days: fixedDays }: { onExit: () => void
             <div className="-mx-4 flex gap-2 overflow-x-auto px-4" style={{ scrollbarWidth: 'none' }}>
               {MINS.map((m) => (
                 <Chip key={m.min} on={view.min === m.min} onClick={() => change({ min: m.min })}>
-                  {m.label} <span className="tabular-nums opacity-70">{countMin(m.min)}</span>
+                  {m.label} <span className="font-normal tabular-nums">{countMin(m.min)}</span>
                 </Chip>
               ))}
               <Chip on={view.hideFixed} onClick={() => change({ hideFixed: !view.hideFixed })}>
-                {view.hideFixed ? '✓ ' : ''}고친 단어 빼기{fixedHere > 0 && <span className="tabular-nums opacity-70"> {fixedHere}</span>}
+                {view.hideFixed ? '✓ ' : ''}고친 단어 빼기{fixedHere > 0 && <span className="font-normal tabular-nums"> {fixedHere}</span>}
               </Chip>
             </div>
 
@@ -549,7 +555,7 @@ function Practice({ rows, onExit, tipsOf }: { rows: MistakeRow[]; onExit: () => 
               autoCapitalize="off"
               autoCorrect="off"
               spellCheck={false}
-              placeholder={r.skill === 'listening' ? '들은 단어를 써요' : '빈칸에 들어갈 단어'}
+              placeholder={r.skill === 'listening' ? '들은 단어를 쓰세요' : '빈칸에 들어갈 단어'}
               className="h-12 font-word text-lg"
             />
             {shown && (

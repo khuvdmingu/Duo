@@ -22,7 +22,7 @@ import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Progress } from '@/components/ui/progress'
 import { getKV, setKV } from '@/db/db'
-import type { PlacementResult, Settings } from '@/data/types'
+import { DEFAULT_SETTINGS, type PlacementResult, type Settings } from '@/data/types'
 import { cn, daysUntil, startOfToday } from '@/lib/utils'
 import { computeGoal, dailyNewTarget, type GoalProgress } from '@/srs/progress'
 import { bulkWatch, reopenBulkLevel, screenable, unscreenedGoal, type BulkWatch } from '@/features/check/yesno'
@@ -37,7 +37,7 @@ import { HEAD_START } from '@/fun/LabProgress'
 import { dexSummary } from '@/fun/dex'
 import { ClawdActor, Coach, useCoach } from '@/fun/Coach'
 import { COACH } from '@/fun/coachScripts'
-import { scheduleSlotReminders } from '@/native/reminder'
+import { rememberReminderInputs, scheduleSlotReminders } from '@/native/reminder'
 import { takeWidgetAnswers, updateWidget } from '@/native/widget'
 import { applyWidgetAnswers } from '@/srs/widgetAnswers'
 import { quizAlt, shortKo } from '@/native/widgetQuiz'
@@ -341,6 +341,8 @@ export function Home({ go, onStudy, startReq = 0, onStartHandled }: { go: (s: Sc
           nextTier: rank.next?.name ?? null,
           examDays: s.examDate ? daysUntil(s.examDate) : null,
         }
+        // 설정 화면에서 시각을 바꿀 때 같은 재료로 다시 잡도록 남겨 둔다 (12/20 D2)
+        void rememberReminderInputs(due, ctx).catch(() => {})
         void scheduleSlotReminders({ weekendTime: s.reminderTime, due, studiedSlots: studied, ctx }).catch(() => {})
       }
     })()
@@ -357,7 +359,8 @@ export function Home({ go, onStudy, startReq = 0, onStartHandled }: { go: (s: Sc
   const head = labOn('progress', d.s) ? HEAD_START : 0
   const todayRatio = doneToday ? 1 : planned ? ((today?.cards ?? 0) + head) / (planned + head) : 0
   const goalRatio = d.goal.target ? d.goal.known / d.goal.target : 0
-  const goalMonth = new Date(d.s.goalDate + 'T00:00:00')
+  // 예전에 비워 저장한 목표 날짜('')면 기본 날짜로 (12/20 D30: 「NaN월 NaN일까지」)
+  const goalMonth = new Date((Number.isFinite(daysUntil(d.s.goalDate)) ? d.s.goalDate : DEFAULT_SETTINGS.goalDate) + 'T00:00:00')
   const quote = quoteNow()
   const c = cheer({ allDone: d.due === 0 && newLeft === 0, cardsToday: today?.cards ?? 0, streak, slot: slotAt()?.key ?? null, seed: openSeed })
   // 오늘 남은 새 단어를 남은 시간대(출근길·점심·퇴근길)에 고르게 나눈다
@@ -605,9 +608,9 @@ export function Home({ go, onStudy, startReq = 0, onStartHandled }: { go: (s: Sc
               goal={d.s.streakGoal ?? 30}
               hadStreak={d.best > 0}
               onChange={(g) => {
-                const s = { ...d.s, streakGoal: g }
-                setD({ ...d, s })
-                void setKV('settings', s)
+                setD((v) => (v ? { ...v, s: { ...v.s, streakGoal: g } } : v))
+                // 저장된 설정을 다시 읽어 이 칸만 바꾼다 (12/20 D22: 낡은 전체 설정을 덮어써 다른 화면에서 바꾼 값이 되돌아가던 것)
+                void getKV<Partial<Settings>>('settings', {}).then((cur) => setKV('settings', { ...cur, streakGoal: g }))
               }}
             />
             {d.sp && <StreakPlusPanel sp={d.sp} onChange={(sp) => setD({ ...d, sp })} />}

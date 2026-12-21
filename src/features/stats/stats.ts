@@ -95,10 +95,11 @@ export async function loadStats(span = 14): Promise<Stats> {
     const d = addDays(today, i)
     return { label: i === 0 ? '오늘' : `${d.getMonth() + 1}/${d.getDate()}`, start: startOfToday(d), cards: 0 }
   })
-  // 7일째 칸의 끝 (Duet T2: 끝이 없어 40일·200일 뒤 카드까지 마지막 막대에 들어갔다)
+  // 7일 칸 밖(8일째부터)은 세지 않는다 (12/20 D18: 마지막 칸에 몇 달 뒤 카드까지 몰려 나머지 막대가 납작해지던 것)
   const end = startOfToday(addDays(today, 7))
   for (const c of cards) {
-    const slot = c.due < forecast[1].start ? 0 : c.due >= end ? -1 : forecast.findIndex((f, i) => c.due >= f.start && (i === 6 || c.due < forecast[i + 1].start))
+    if (c.due >= end) continue
+    const slot = c.due < forecast[1].start ? 0 : forecast.findIndex((f, i) => c.due >= f.start && (i === 6 || c.due < forecast[i + 1].start))
     if (slot >= 0) forecast[slot].cards++
   }
 

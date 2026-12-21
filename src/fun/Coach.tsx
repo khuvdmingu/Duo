@@ -116,7 +116,23 @@ export function ClawdActor({ move, px = 6, className }: { move: ClawdMove; px?: 
       drawClawd(c, cv.width / 2, cv.height - 2 * d, Math.max(1, Math.round(px * d)), { eyes: 'happy' }, 1)
       return
     }
+    // 보일 때만 30fps 로 돈다 (12/20 D25: 스크롤 밖·앱이 뒤로 가도 화면 주사율로 계속 그리던 것)
+    let onScreen = true
+    let last = 0
+    const want = () => onScreen && !document.hidden
+    const kick = () => {
+      if (!raf && want()) raf = requestAnimationFrame(frame)
+    }
+    const stop = () => {
+      cancelAnimationFrame(raf)
+      raf = 0
+    }
     const frame = (now: number) => {
+      raf = 0
+      if (!want()) return
+      raf = requestAnimationFrame(frame)
+      if (now - last < 1000 / 30 - 1) return
+      last = now
       const t = ((now - t0) / 1000) % (T + 0.7)
       const p = Math.max(1, Math.round(px * d))
       const kk = p / 0.075
@@ -125,10 +141,25 @@ export function ClawdActor({ move, px = 6, className }: { move: ClawdMove; px?: 
         const r = clawdMovePose(move, t)
         drawClawd(c, cv.width / 2, cv.height - 2 * d - r.lift * kk * 0.5, p, r.pose, 1)
       } else drawClawd(c, cv.width / 2, cv.height - 2 * d, p, { eyes: 'happy', sy: 1 + Math.sin(now / 300) * 0.015 }, 1)
-      raf = requestAnimationFrame(frame)
     }
-    raf = requestAnimationFrame(frame)
-    return () => cancelAnimationFrame(raf)
+    const onVis = () => (document.hidden ? stop() : kick())
+    document.addEventListener('visibilitychange', onVis)
+    const io =
+      typeof IntersectionObserver === 'undefined'
+        ? null
+        : new IntersectionObserver(([e]) => {
+            onScreen = !!e && e.isIntersecting
+            if (onScreen) kick()
+            else stop()
+          })
+    io?.observe(cv)
+    kick()
+    return () => {
+      stop()
+      onScreen = false
+      document.removeEventListener('visibilitychange', onVis)
+      io?.disconnect()
+    }
   }, [move, px])
   return <canvas ref={ref} aria-hidden className={className} />
 }
