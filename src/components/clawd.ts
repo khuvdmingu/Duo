@@ -4,10 +4,13 @@
  *   18×10 칸 — 몸 12×8(가운데), 양옆 팔 2×2, 세로 눈 1×2(몸에 뚫린 구멍), 다리 넷 1×2
  * 몸짓(CLAWD_MOVES)도 코드로: 칸을 옮기고 늘이고, 눈 모양·팔·소품(하트·생각 점·우산…)을 바꾼다.
  * 앱(KiwiStage)과 위젯 그림(scripts/widget-kiwi-frames.py)이 같은 모양을 쓴다.
+ * 12/22: 꽃게와 새 친구 여섯은 clawdFriends.ts, 계절 몸짓은 clawdSeason.ts 에
  * 12/12: 입체 모습(depth) · 색과 무늬(skin) · 새 옷 · 새 눈 · 새 몸짓은 clawdLooks.ts · clawdMoves.ts 에 (여기선 이어 붙이기만)
  */
 import { CLAWD_OUTFIT_NAME2, CLAWD_SKINS, fancyEye, isFancyEye, outfits2, shadeOf, tintOf, type ClawdOutfit2, type ClawdSkin } from './clawdLooks'
+import { FRIEND_BODY, FRIEND_NAME, FRIEND_SPOTS, NO_LEGS, crabBody, eyesAt, type FriendKind } from './clawdFriends'
 import { CLAWD_MOVES2, CLAWD_MOVE_NAME2, extras2, movePose2, type ClawdExtra2, type ClawdMove2 } from './clawdMoves'
+import { CLAWD_MOVES3, CLAWD_MOVE_NAME3, extras3, isSeasonMove, movePose3, type ClawdExtra3, type ClawdMove3 } from './clawdSeason'
 import { dustPuff, type Anchors, type Put } from './motionKit'
 export type { Put }
 
@@ -38,8 +41,9 @@ export type ClawdExtra =
   | 'heart' | 'dots' | 'umbrella' | 'sweat' | 'bang' | 'note' | 'headphones' | 'book' | 'zzz' | 'card' | 'can' | 'balloon' | 'puff' | 'drops' | 'yawn'
   // 12/11: 물음표 · 반짝 별 · 꽃가루 · 눈물 · 전구 · 쿠키
   | 'question' | 'stars' | 'confetti' | 'tears' | 'bulb' | 'cookie'
-  // 12/12 (clawdMoves.ts)
+  // 12/12 (clawdMoves.ts) · 12/22 계절 (clawdSeason.ts)
   | ClawdExtra2
+  | ClawdExtra3
 /** 머리·몸 꾸미기 (12/8 시안): 학사모·안경·목도리·산타 모자·비니·새싹·리본·왕관 */
 export type ClawdOutfit = 'grad' | 'glasses' | 'scarf' | 'santa' | 'beanie' | 'sprout' | 'bow' | 'crown' | ClawdOutfit2
 export const CLAWD_OUTFIT_NAME: Record<ClawdOutfit, string> = {
@@ -114,6 +118,10 @@ export type ClawdPose = {
   breath?: boolean
   /** 소품 둘째 값 (줄 높이 · 켜짐 등, 소품마다 뜻이 다름) */
   extraA?: number
+  /** 눈싸움 상대까지의 칸 수 (무대가 짝을 지어 줄 때만) */
+  gap?: number
+  /** 몸이 뜬 높이(칸): 바닥에 놓인 계절 소품이 몸을 따라 뜨지 않게 (12/22) */
+  up?: number
 }
 
 /**
@@ -135,11 +143,12 @@ export function clawdCells(pose: ClawdPose, face: 1 | -1 = 1, variant: PixelKind
   /** 얼굴·소품은 옆면 없이 (입체일 때) */
   const flat: Put = (c, r, w, h, color, z) => put(c, r, w, h, color, z ?? 1)
   if (variant === 'mushroom') mushroomBody(pose, put)
-  else if (variant === 'hermit') hermitBody(pose, put)
+  else if (variant === 'hermit') crabBody(pose, put)
   else if (variant === 'bookworm') bookwormBody(pose, put)
   else if (variant === 'cactus') cactusBody(pose, put)
   else if (variant === 'worm') wormBody(pose, put)
-  else clawdBody(pose, put)
+  else if (variant === 'clawd') clawdBody(pose, put)
+  else FRIEND_BODY[variant](pose, put)
   if (pose.blush) {
     // 볼터치: 눈 바깥 아래 (Clawd 는 두 칸, 친구는 한 칸)
     const [lc, rc, row, w] = SPOTS[variant].blush
@@ -157,14 +166,14 @@ export function clawdCells(pose: ClawdPose, face: 1 | -1 = 1, variant: PixelKind
     if (!outfits2(pose.outfit, worn, skin?.base ?? CLAWD_BODY, pose.skinT ?? 0)) outfits(pose.outfit, worn)
   }
   if (pose.dust !== undefined) dustPuff(flat, pose.dust)
-  if (!extras2(pose, flat, face, SPOTS[variant])) extras(pose, flat, variant, face)
+  if (!extras2(pose, flat, face, SPOTS[variant]) && !extras3(pose, flat, SPOTS[variant])) extras(pose, flat, variant, face)
   // 땅속으로 쏙: 통째로 내리고 땅 아래는 자른다
   // 몸짓은 Clawd 기준(5줄 내려가면 눈만 보임)으로 적혀 있다 → 친구는 제 눈높이에 맞춰 덜·더 내려간다
   const raw = pose.sink ?? 0
   const peekAt = 7 - SPOTS[variant].eye
   const sink = Math.round(raw <= 5 ? (raw * peekAt) / 5 : peekAt + ((raw - 5) / 5) * (10 - peekAt))
   if (sink > 0) {
-    const floor = (pose.lie || pose.sit) && variant !== 'cactus' ? 8 : 10
+    const floor = (pose.lie || pose.sit) && !NO_LEGS.has(variant) ? 8 : 10
     return out.flatMap((k) => (k.r + sink >= floor ? [] : [{ ...k, r: k.r + sink, h: Math.min(k.h, floor - k.r - sink) }]))
   }
   return out
@@ -178,10 +187,11 @@ export function clawdCells(pose: ClawdPose, face: 1 | -1 = 1, variant: PixelKind
 const SPOTS: Record<PixelKind, Anchors> = {
   clawd: { blush: [3, 13, 4, 2], tear: [4, 13, 4], hand: [0, 0], head: 0, eye: 2 },
   mushroom: { blush: [6, 11, 7, 1], tear: [6, 11, 7], hand: [-3, 4], head: 0, eye: 5 },
-  hermit: { blush: [10, 15, 3, 1], tear: [10, 14, 3], hand: [1, 0], head: 0, eye: 1 },
   bookworm: { blush: [6, 11, 3, 1], tear: [6, 10, 3], hand: [-3, 0], head: 0, eye: 1 },
   cactus: { blush: [6, 11, 3, 1], tear: [6, 10, 3], hand: [0, 0], head: 0, eye: 1 },
   worm: { blush: [12, 15, 8, 1], tear: [12, 15, 8], hand: [0, 4], head: 5, eye: 6 },
+  // 12/22 꽃게 · 눈사람 · 펭귄 · 순록 · 병아리 · 문어 · 호박이
+  ...FRIEND_SPOTS,
 }
 
 /**
@@ -372,50 +382,11 @@ function mushroomBody(pose: ClawdPose, put: Put) {
   }
 }
 
-/** 눈 셋 모양 (세로 막대 · 감음 · 웃음 · 놀람) — 새 친구들이 같이 쓴다. (c0, r0) = 왼눈 위칸, gap = 두 눈 사이 */
-function eyesAt(pose: ClawdPose, put: Put, c0: number, r0: number, gap: number, one = false) {
-  const E = CLAWD_EYE
-  const eyes: ClawdEyes = pose.lie || pose.blink ? 'closed' : (pose.eyes ?? 'open')
-  const lx = Math.round(pose.look ?? 0)
-  const up = pose.lookUp ? -1 : 0
-  for (const c of one ? [c0] : [c0, c0 + gap]) {
-    if (isFancyEye(eyes)) fancyEye(put, eyes, c, r0, c !== c0 || one, E)
-    else if (eyes === 'closed') put(c - 1, r0 + 1, 2, 1, E, 1)
-    else if (eyes === 'happy') {
-      put(c - 1, r0 + 1, 1, 1, E, 1)
-      put(c, r0, 1, 1, E, 1)
-      put(c + 1, r0 + 1, 1, 1, E, 1)
-    } else if (eyes === 'wide') put(c + lx, r0 - 1, 1, 3, E, 1)
-    else put(c + lx, r0 + up, 1, 2, E, 1)
-  }
-}
-
-/**
- * 소라게 (12/8): 등에 단어 카드 한 장(줄 하나 = 단어)을 집처럼 지고 다닌다. 눈은 몸 위에 서 있고 앞에 집게 하나
- */
-const HERMIT = '#E0664B'
-const CARD = '#FFF3E0'
-const CARD_LINE = '#7F93D6'
-function hermitBody(pose: ClawdPose, put: Put) {
-  put(3, 1, 6, 1, CARD)
-  put(2, 2, 8, 4, CARD)
-  put(3, 6, 6, 1, CARD)
-  put(4, 3, 4, 1, CARD_LINE)
-  put(10, 3, 6, 5, HERMIT)
-  // 집게: 앞팔 높이를 따른다
-  const front = pose.armF ?? (pose.cheer ? 2 : (pose.wave ?? 0))
-  put(16, 4 - Math.max(-1, front), 2, 2, HERMIT)
-  if (pose.cheer || (pose.armB ?? 0) > 0) put(9, 2, 1, 2, HERMIT)
-  eyesAt(pose, put, 11, 1, 3)
-  if (!pose.lie && !pose.sit) {
-    const L = pose.legs ?? [0, 0, 0, 0]
-    ;[10, 12, 13, 15].forEach((c, i) => put(c, 8, 1, L[i] ? 1 : 2, HERMIT))
-  }
-}
-
 /**
  * 책벌레 (12/8): 펼친 단어장(왼쪽 쪽 영어 줄·오른쪽 쪽 뜻 줄)에서 고개를 내민 애벌레. 책이 다리로 걷는다
  */
+const CARD = '#FFF3E0'
+const CARD_LINE = '#7F93D6'
 const WORM = '#7CCB6B'
 const PAGE = '#F4EBD8'
 const COVER = '#4C5FB8'
@@ -512,7 +483,8 @@ function wormBody(pose: ClawdPose, put: Put) {
   }
   put(hx, hy, 4, 5, WORM_A)
   if (read) put(hx - 1, hy + 3, 1, 3, WORM_A)
-  eyesAt({ ...pose, look: read ? 1 : pose.look }, put, hx + 1, hy + 1, 2)
+  // 눈이 얼굴 앞 끝에 있어 앞을 볼 땐 그대로 둔다 (한 칸 더 가면 얼굴 밖으로 나가 어두운 바탕에 묻힌다, 12/22)
+  eyesAt({ ...pose, look: Math.min(0, read ? 0 : (pose.look ?? 0)) }, put, hx + 1, hy + 1, 2)
   if (eat) {
     // 단어 카드: 왼쪽부터 한 입씩 줄어든다 + 부스러기
     const bites = Math.min(6, Math.floor(u * 7))
@@ -832,11 +804,11 @@ function extras(pose: ClawdPose, put: Put, variant: PixelKind, face: 1 | -1 = 1)
 }
 
 /** (x, ground) 가 발 가운데. p = 한 칸 크기(px) */
-export type PixelKind = 'clawd' | 'mushroom' | 'hermit' | 'bookworm' | 'cactus' | 'worm'
+export type PixelKind = 'clawd' | 'mushroom' | 'hermit' | 'bookworm' | 'cactus' | 'worm' | FriendKind
 
 export function drawClawd(c: CanvasRenderingContext2D, x: number, ground: number, p: number, pose: ClawdPose, face: 1 | -1 = 1, variant: PixelKind = 'clawd') {
-  // 앉거나 누우면 다리를 숨기고 땅에 붙는다 (선인장은 바퀴 달린 화분이라 그대로)
-  const rows = (pose.lie || pose.sit) && variant !== 'cactus' ? 8 : 10
+  // 앉거나 누우면 다리를 숨기고 땅에 붙는다 (선인장은 바퀴 달린 화분, 눈사람은 눈덩이라 그대로)
+  const rows = (pose.lie || pose.sit) && !NO_LEGS.has(variant) ? 8 : 10
   const sy = pose.sy ?? 1
   const sxRaw = pose.sx ?? 1
   // 빙글: 가로 크기가 0 을 지나면 뒤돌아선다
@@ -889,8 +861,9 @@ export type ClawdMove =
   | 'read' | 'sleep' | 'yawn' | 'card' | 'water' | 'sneeze' | 'balloon' | 'shake'
   // 12/11 귀여운 몸짓 (ClaudeDesk 에서 옮김). 꾸벅 인사는 옷 'bow'(리본)와 헷갈리지 않게 greet
   | 'blush' | 'tilt' | 'greet' | 'sparkle' | 'confetti' | 'sniff' | 'idea' | 'snack'
-  // 12/12 (clawdMoves.ts)
+  // 12/12 (clawdMoves.ts) · 12/22 계절 (clawdSeason.ts)
   | ClawdMove2
+  | ClawdMove3
 
 /** 몸짓 길이(초) */
 export const CLAWD_MOVES: Record<ClawdMove, number> = {
@@ -899,6 +872,7 @@ export const CLAWD_MOVES: Record<ClawdMove, number> = {
   read: 4.8, sleep: 4.0, yawn: 2.2, card: 2.4, water: 3.0, sneeze: 1.8, balloon: 3.2, shake: 1.4,
   blush: 2.6, tilt: 2.4, greet: 2.0, sparkle: 2.4, confetti: 2.8, sniff: 2.6, idea: 2.2, snack: 3.6,
   ...CLAWD_MOVES2,
+  ...CLAWD_MOVES3,
 }
 export const CLAWD_MOVE_NAME: Partial<Record<ClawdMove, string>> = {
   read: '책 읽기',
@@ -918,6 +892,7 @@ export const CLAWD_MOVE_NAME: Partial<Record<ClawdMove, string>> = {
   idea: '번뜩 아이디어',
   snack: '쿠키 냠냠',
   ...CLAWD_MOVE_NAME2,
+  ...CLAWD_MOVE_NAME3,
 }
 
 /** 상황별 몸짓 묶음 (키위 KiwiPool 과 같은 이름) */
@@ -935,7 +910,7 @@ export const CLAWD_POOLS: Record<string, ClawdMove[]> = {
   study: ['type', 'think', 'look', 'nod', 'read', 'read', 'card', 'tilt', 'idea', 'write', 'magnify', 'teach', 'fish', 'books'],
   listen: ['sing', 'dance', 'nod', 'tapdance', 'jelly', 'hula', 'moonwalk', 'clap', 'dj', 'dj', 'disco'],
   rain: ['umbrella', 'umbrella', 'shiver', 'sweat', 'shake', 'gloom'],
-  snow: ['shiver', 'jump', 'look', 'tapdance', 'sneeze', 'shake', 'snowman', 'snowman'],
+  snow: ['shiver', 'jump', 'look', 'sneeze', 'shake', 'snowman', 'snowman', 'snowfight', 'snowfight', 'snowfight', 'firstsnow', 'firstsnow', 'sled', 'skate'],
   wind: ['lean', 'lean', 'shiver', 'look', 'sneeze', 'kite', 'plane'],
   hello: ['wave', 'love', 'cheer', 'jump', 'card', 'greet', 'blush', 'flower', 'wink', 'salute', 'alarm'],
   tap: ['love', 'jump', 'spin', 'jelly', 'surprise', 'cheer', 'dance', 'sneeze', 'balloon', 'blush', 'wink', 'smitten', 'highfive', 'tumble', 'gum', 'peek', 'selfie'],
@@ -945,18 +920,30 @@ export const CLAWD_POOLS: Record<string, ClawdMove[]> = {
   sorry: ['surprise', 'sweat', 'nod', 'tilt', 'sniff', 'gloom', 'dizzy', 'hiccup'],
   combo: ['dance', 'spin', 'cheer', 'balloon', 'confetti', 'fire', 'fire', 'trophy', 'rocket', 'flag', 'tumble', 'disco'],
 }
-/** 계절 몸짓 (12/12): 평소 묶음 사이에 가끔 섞는다 (KiwiStage) */
+/** 계절 몸짓 (12/12, 12/22 늘림): 평소 묶음 사이에 가끔 섞는다 (KiwiStage) */
 export const CLAWD_SEASON_MOVES: Record<'spring' | 'summer' | 'autumn' | 'winter', ClawdMove[]> = {
-  spring: ['petals', 'kite', 'flower', 'bubbles'],
-  summer: ['tube', 'bubbles', 'kite'],
-  autumn: ['leaves', 'kite', 'telescope'],
-  winter: ['snowman', 'coffee', 'shiver'],
+  spring: ['petals', 'kite', 'flower', 'bubbles', 'butterfly', 'butterfly'],
+  summer: ['tube', 'bubbles', 'kite', 'watermelon', 'watermelon', 'fan', 'fan'],
+  autumn: ['leaves', 'leaves', 'kite', 'telescope'],
+  winter: ['snowman', 'coffee', 'shiver', 'snowfight', 'snowfight', 'snowfight', 'sled', 'skate', 'firstsnow', 'bungeo', 'bungeo'],
+}
+/** 그 달에만 더하는 몸짓 (12/22): 1월 해돋이, 9~10월 보름달과 호박등, 12월 선물과 종 */
+export const CLAWD_MONTH_MOVES: Partial<Record<number, ClawdMove[]>> = {
+  1: ['sunrise', 'sunrise'],
+  9: ['moon', 'moon'],
+  10: ['lantern', 'lantern', 'moon'],
+  12: ['gift', 'gift', 'gift', 'carol', 'carol', 'carol'],
+}
+/** 이번 달에 어울리는 계절 몸짓 */
+export function seasonMoves(season: keyof typeof CLAWD_SEASON_MOVES, month: number): ClawdMove[] {
+  return [...CLAWD_SEASON_MOVES[season], ...(CLAWD_MONTH_MOVES[month] ?? [])]
 }
 
 /** 몸짓의 t초 째 모습과 뜬 높이(칸 크기 k 배) */
 export function clawdMovePose(m: ClawdMove, t: number, seed = 0): { pose: ClawdPose; lift: number } {
   const r = movePose(m, t, seed)
   const pose: ClawdPose = { ...r.pose, move: m, u: Math.min(1, t / CLAWD_MOVES[m]) }
+  if (r.lift > 0) pose.up = r.lift / 0.075
   // 따라오기: 떨어지는 동안엔 모자가 한 칸 늦게 내려온다 (머리 위 소품이 있을 땐 닿을 수 있어 뺀다)
   if (pose.hatDy === undefined && !pose.extra && t > 0.07 && movePose(m, t - 0.07, seed).lift - r.lift > 0.012) pose.hatDy = 1
   return { pose, lift: r.lift }
@@ -1114,23 +1101,25 @@ function movePose(m: ClawdMove, t: number, seed: number): { pose: ClawdPose; lif
       }
     }
     default:
-      // 12/12 새 몸짓 (clawdMoves.ts)
-      return movePose2(m, t, seed, T)
+      // 12/22 계절 몸짓 (clawdSeason.ts) · 12/12 새 몸짓 (clawdMoves.ts)
+      return isSeasonMove(m) ? movePose3(m, t, seed, T) : movePose2(m, t, seed, T)
   }
 }
 
 /** 고른 캐릭터를 바로 꺼내 쓰려고 기기에 적어 둔다 (설정은 비동기라 첫 화면이 깜빡이지 않게) */
-export type Character = 'kiwi' | 'clawd' | 'mushroom' | 'hermit' | 'bookworm' | 'worm' | 'cactus' | 'plant' | 'both'
-export const CHARACTERS: Character[] = ['kiwi', 'clawd', 'mushroom', 'hermit', 'bookworm', 'worm', 'cactus', 'plant', 'both']
+export type Character = 'kiwi' | PixelKind | 'plant' | 'both'
+export const CHARACTERS: Character[] = ['kiwi', 'clawd', 'mushroom', 'hermit', 'bookworm', 'worm', 'cactus', 'snowman', 'penguin', 'reindeer', 'chick', 'octopus', 'pumpkin', 'plant', 'both']
 export const CHARACTER_NAME: Record<Exclude<Character, 'both'>, string> = {
   kiwi: '키위',
   // 화면 글은 「클라드」 (12/19 사용자 결정, QA S7). 영어 이름은 캐릭터 고르는 목록에만 (CHARACTER_EN)
   clawd: '클라드',
   mushroom: '버섯이',
-  hermit: '소라게',
+  // 12/22: 소라게는 눈이 안 보여 꽃게로 바꿨다. 저장된 설정이 그대로 쓰이게 이름표(hermit)는 둔다
+  hermit: '꽃게',
   bookworm: '책벌레',
   worm: '자벌레',
   cactus: '선인장',
+  ...FRIEND_NAME,
   plant: '화분이',
 }
 /** 아무것도 고르지 않았을 때의 홈 캐릭터 (12/19 사용자: 「홈 캐릭터 기본도 클로드로」, 예전엔 키위) */

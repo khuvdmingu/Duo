@@ -6,7 +6,7 @@ import { CLAWD_MOVES, CLAWD_MOVE_NAME, CLAWD_OUTFIT_NAME, CLAWD_POOLS, clawdCell
  * 왼쪽을 봐도 물음표가 거울 글자가 되지 않는지.
  */
 const NEW_1211: ClawdMove[] = ['blush', 'tilt', 'greet', 'sparkle', 'confetti', 'sniff', 'idea', 'snack']
-const KINDS: PixelKind[] = ['clawd', 'mushroom', 'hermit', 'bookworm', 'cactus', 'worm']
+const KINDS: PixelKind[] = ['clawd', 'mushroom', 'hermit', 'bookworm', 'cactus', 'worm', 'snowman', 'penguin', 'reindeer', 'chick', 'octopus', 'pumpkin']
 type Cell = ReturnType<typeof clawdCells>[number]
 const key = (k: Cell) => `${k.c},${k.r},${k.w},${k.h},${k.color}`
 

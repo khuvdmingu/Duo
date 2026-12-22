@@ -184,10 +184,16 @@ const KEY_T: Partial<Record<ClawdMove, number>> = { blush: 0.4, tilt: 1.2, greet
 const KINDS: { kind: PixelKind; name: string }[] = [
   { kind: 'clawd', name: 'Clawd' },
   { kind: 'mushroom', name: '버섯이' },
-  { kind: 'hermit', name: '소라게' },
+  { kind: 'hermit', name: '꽃게' },
   { kind: 'bookworm', name: '책벌레' },
   { kind: 'cactus', name: '선인장' },
   { kind: 'worm', name: '자벌레' },
+  { kind: 'snowman', name: '눈사람' },
+  { kind: 'penguin', name: '펭귄' },
+  { kind: 'reindeer', name: '순록' },
+  { kind: 'chick', name: '병아리' },
+  { kind: 'octopus', name: '문어' },
+  { kind: 'pumpkin', name: '호박이' },
 ]
 const SLOT = 112
 const moveT = (m: ClawdMove, t: number) => (STILL ? (KEY_T[m] ?? 0) : Math.min(t % (CLAWD_MOVES[m] + 0.6), CLAWD_MOVES[m]))

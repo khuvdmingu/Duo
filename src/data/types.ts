@@ -1,6 +1,6 @@
 import type { HomeTop } from '@/features/today/todayData'
 import type { SchedCard } from '@/srs/scheduler'
-import type { ClawdOutfit } from '@/components/clawd'
+import type { Character, CharKind, ClawdOutfit } from '@/components/clawd'
 import type { ClawdSkin } from '@/components/clawdLooks'
 import type { PlantFlower, PlantPot } from '@/components/plant'
 import type { PlantDeco, PlantKind, PotGlaze, PotShape } from '@/components/plantMore'
@@ -245,9 +245,9 @@ export interface Settings {
   screenBatch?: 'auto' | number
   /** 화면·위젯에서 노는 캐릭터: 키위 · Clawd(Claude Code 의 주황 캐릭터) */
   /** 대표 캐릭터 (위젯·글 속 이름). 홈 친구 목록 party 의 첫 친구와 같게 둔다 */
-  character?: 'kiwi' | 'clawd' | 'mushroom' | 'hermit' | 'bookworm' | 'worm' | 'cactus' | 'plant' | 'both'
+  character?: Character
   /** 홈 친구 (12/8): 캐릭터마다 마릿수. 고른 순서대로 무대에 선다 (최대 6, 화분이는 하나) */
-  party?: { kind: 'kiwi' | 'clawd' | 'mushroom' | 'hermit' | 'bookworm' | 'worm' | 'cactus' | 'plant'; n: number }[]
+  party?: { kind: CharKind; n: number }[]
   /** 클라드 꾸미기 (12/8): 자동(공부 보상·계절) · 안 함 · 하나 골라 고정 */
   clawdOutfit?: 'auto' | 'none' | ClawdOutfit
   /** 클라드 색과 무늬 (12/12, 없으면 기본 주황) */
