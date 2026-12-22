@@ -10,6 +10,7 @@
 import { CLAWD_OUTFIT_NAME2, CLAWD_SKINS, fancyEye, isFancyEye, outfits2, shadeOf, tintOf, type ClawdOutfit2, type ClawdSkin } from './clawdLooks'
 import { FRIEND_BODY, FRIEND_NAME, FRIEND_SPOTS, NO_LEGS, crabBody, eyesAt, type FriendKind } from './clawdFriends'
 import { CLAWD_MOVES2, CLAWD_MOVE_NAME2, extras2, movePose2, type ClawdExtra2, type ClawdMove2 } from './clawdMoves'
+import { RICH, RICH_SEC, drawRich } from './clawdRich'
 import { CLAWD_MOVES3, CLAWD_MOVE_NAME3, extras3, isSeasonMove, movePose3, type ClawdExtra3, type ClawdMove3 } from './clawdSeason'
 import { dustPuff, type Anchors, type Put } from './motionKit'
 export type { Put }
@@ -120,6 +121,8 @@ export type ClawdPose = {
   extraA?: number
   /** 눈싸움 상대까지의 칸 수 (무대가 짝을 지어 줄 때만) */
   gap?: number
+  /** 풍부한 몸짓 (12/23, clawdRich.ts): 있으면 drawClawd 가 장면을 통째로 그쪽에 맡긴다 */
+  rich?: { m: ClawdMove; t: number; seed: number }
   /** 몸이 뜬 높이(칸): 바닥에 놓인 계절 소품이 몸을 따라 뜨지 않게 (12/22) */
   up?: number
 }
@@ -807,6 +810,7 @@ function extras(pose: ClawdPose, put: Put, variant: PixelKind, face: 1 | -1 = 1)
 export type PixelKind = 'clawd' | 'mushroom' | 'hermit' | 'bookworm' | 'cactus' | 'worm' | FriendKind
 
 export function drawClawd(c: CanvasRenderingContext2D, x: number, ground: number, p: number, pose: ClawdPose, face: 1 | -1 = 1, variant: PixelKind = 'clawd') {
+  if (pose.rich && drawRich(c, x, ground, p, pose, face, variant)) return
   // 앉거나 누우면 다리를 숨기고 땅에 붙는다 (선인장은 바퀴 달린 화분, 눈사람은 눈덩이라 그대로)
   const rows = (pose.lie || pose.sit) && !NO_LEGS.has(variant) ? 8 : 10
   const sy = pose.sy ?? 1
@@ -910,7 +914,7 @@ export const CLAWD_POOLS: Record<string, ClawdMove[]> = {
   study: ['type', 'think', 'look', 'nod', 'read', 'read', 'card', 'tilt', 'idea', 'write', 'magnify', 'teach', 'fish', 'books'],
   listen: ['sing', 'dance', 'nod', 'tapdance', 'jelly', 'hula', 'moonwalk', 'clap', 'dj', 'dj', 'disco'],
   rain: ['umbrella', 'umbrella', 'shiver', 'sweat', 'shake', 'gloom'],
-  snow: ['shiver', 'jump', 'look', 'sneeze', 'shake', 'snowman', 'snowman', 'snowfight', 'snowfight', 'snowfight', 'firstsnow', 'firstsnow', 'sled', 'skate'],
+  snow: ['shiver', 'jump', 'look', 'sneeze', 'shake', 'snowman', 'snowman', 'snowfight', 'snowfight', 'firstsnow', 'firstsnow', 'sled', 'sled', 'skate', 'skate'],
   wind: ['lean', 'lean', 'shiver', 'look', 'sneeze', 'kite', 'plane'],
   hello: ['wave', 'love', 'cheer', 'jump', 'card', 'greet', 'blush', 'flower', 'wink', 'salute', 'alarm'],
   tap: ['love', 'jump', 'spin', 'jelly', 'surprise', 'cheer', 'dance', 'sneeze', 'balloon', 'blush', 'wink', 'smitten', 'highfive', 'tumble', 'gum', 'peek', 'selfie'],
@@ -925,28 +929,34 @@ export const CLAWD_SEASON_MOVES: Record<'spring' | 'summer' | 'autumn' | 'winter
   spring: ['petals', 'kite', 'flower', 'bubbles', 'butterfly', 'butterfly'],
   summer: ['tube', 'bubbles', 'kite', 'watermelon', 'watermelon', 'fan', 'fan'],
   autumn: ['leaves', 'leaves', 'kite', 'telescope'],
-  winter: ['snowman', 'coffee', 'shiver', 'snowfight', 'snowfight', 'snowfight', 'sled', 'skate', 'firstsnow', 'bungeo', 'bungeo'],
+  winter: ['snowman', 'snowman', 'coffee', 'shiver', 'snowfight', 'snowfight', 'snowfight', 'sled', 'sled', 'skate', 'skate', 'firstsnow', 'bungeo', 'bungeo'],
 }
 /** 그 달에만 더하는 몸짓 (12/22): 1월 해돋이, 9~10월 보름달과 호박등, 12월 선물과 종 */
 export const CLAWD_MONTH_MOVES: Partial<Record<number, ClawdMove[]>> = {
-  1: ['sunrise', 'sunrise'],
+  1: ['sunrise', 'sunrise', 'letter'],
   9: ['moon', 'moon'],
   10: ['lantern', 'lantern', 'moon'],
-  12: ['gift', 'gift', 'gift', 'carol', 'carol', 'carol'],
+  12: ['gift', 'gift', 'gift', 'carol', 'carol', 'carol', 'letter', 'letter', 'letter'],
 }
 /** 이번 달에 어울리는 계절 몸짓 */
 export function seasonMoves(season: keyof typeof CLAWD_SEASON_MOVES, month: number): ClawdMove[] {
   return [...CLAWD_SEASON_MOVES[season], ...(CLAWD_MONTH_MOVES[month] ?? [])]
 }
 
-/** 몸짓의 t초 째 모습과 뜬 높이(칸 크기 k 배) */
-export function clawdMovePose(m: ClawdMove, t: number, seed = 0): { pose: ClawdPose; lift: number } {
+/** 몸짓 길이(초). fine = 촘촘하게 그릴 때 (설정 「움직임 그림」, clawdRich.ts) */
+export const moveSec = (m: ClawdMove, fine = false): number => (fine && RICH_SEC[m]) || CLAWD_MOVES[m]
+/** 촘촘한 장면을 그릴 수 있는 친구인가 (자벌레는 몸이 길어 못 그린다) */
+export const canFine = (kind: string | undefined) => kind !== 'worm'
+
+/** 몸짓의 t초 째 모습과 뜬 높이(칸 크기 k 배). fine = 촘촘한 장면이 있으면 그것으로 */
+export function clawdMovePose(m: ClawdMove, t: number, seed = 0, fine = false): { pose: ClawdPose; lift: number } {
   const r = movePose(m, t, seed)
-  const pose: ClawdPose = { ...r.pose, move: m, u: Math.min(1, t / CLAWD_MOVES[m]) }
+  const pose: ClawdPose = { ...r.pose, move: m, u: Math.min(1, t / moveSec(m, fine)) }
+  if (fine && RICH[m]) pose.rich = { m, t, seed }
   if (r.lift > 0) pose.up = r.lift / 0.075
   // 따라오기: 떨어지는 동안엔 모자가 한 칸 늦게 내려온다 (머리 위 소품이 있을 땐 닿을 수 있어 뺀다)
   if (pose.hatDy === undefined && !pose.extra && t > 0.07 && movePose(m, t - 0.07, seed).lift - r.lift > 0.012) pose.hatDy = 1
-  return { pose, lift: r.lift }
+  return { pose, lift: pose.rich ? 0 : r.lift }
 }
 
 function movePose(m: ClawdMove, t: number, seed: number): { pose: ClawdPose; lift: number } {

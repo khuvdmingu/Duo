@@ -1,7 +1,8 @@
 import { useEffect, useRef } from 'react'
-import { CLAWD_MOVES, CLAWD_POOLS, DEFAULT_CHARACTER, PARTY_MAX, cacheCharacter, cacheParty, cachedParty, clawdMovePose, drawClawd, interleave, partyList, seasonMoves, type CharKind, type ClawdMove, type ClawdPose, type PixelKind } from './clawd'
+import { CLAWD_MOVES, CLAWD_POOLS, DEFAULT_CHARACTER, PARTY_MAX, cacheCharacter, cacheParty, cachedParty, canFine, clawdMovePose, drawClawd, interleave, moveSec, partyList, seasonMoves, type CharKind, type ClawdMove, type ClawdPose, type PixelKind } from './clawd'
 import { PLANT_ACT_SEC, PLANT_H, drawPlant, drawPlantAct, plantActPose, plantBloomCells, plantCells, plantMotion, plantTop, type PlantAct, type PlantCell, type PlantMood } from './plant'
-import { charDepthNow, clawdOutfitNow, clawdSkinNow, plantLookNow, refreshLooks, seasonOf, yearTreeNow } from './looks'
+import { charDepthNow, clawdOutfitNow, clawdSkinNow, fineMovesNow, plantLookNow, refreshLooks, seasonOf, yearTreeNow } from './looks'
+import { RICH_ROOM, RICH_SEC } from './clawdRich'
 import { ACT_TALK, TALK_ODDS, TALK_SEC, TALK_SURE, type TalkKey } from './actTalk'
 import { BAUBLES, TREE_H, TREE_W, TRIM_LAND, TRIM_THROW, drawFlyingBauble, drawTree, newTree } from './stageTree'
 import type { PlantFace } from './plantMore'
@@ -118,6 +119,8 @@ interface Agent {
   treeAfter?: boolean
   /** 눈싸움 상대까지의 칸 수 (12/22). 짝이 없으면 없음 */
   gap?: number
+  /** 이번 몸짓을 촘촘하게 그리나 (설정 「움직임 그림」, 몸짓을 시작할 때 정한다) */
+  fine?: boolean
 }
 
 const imgCache = new Map<string, Promise<HTMLImageElement>>()
@@ -210,7 +213,7 @@ function clawdPose(a: Agent, st: number, now: number, kk: number): { pose: Clawd
   // 누른 곳에 도착: 손 흔들기
   if (a.state === 'peck') return { pose: { wave: Math.floor(a.t * 8) % 2 ? 2 : 1, eyes: 'happy' }, lift: 0 }
   if (a.state === 'act' && a.act in CLAWD_MOVES) {
-    const r = clawdMovePose(a.act as unknown as ClawdMove, a.t, a.seed)
+    const r = clawdMovePose(a.act as unknown as ClawdMove, a.t, a.seed, a.fine)
     if (a.gap !== undefined) r.pose.gap = a.gap
     return { pose: r.pose, lift: r.lift * kk }
   }
@@ -416,9 +419,12 @@ export function KiwiStage({
       const cues = chatty ? ACT_TALK[key] : undefined
       if (!cues || (!both && chats.length) || Math.random() > (TALK_SURE[key] ?? TALK_ODDS)) return
       const pal = key === 'water' ? agents.find(isPlant) : agents.filter((b) => b !== a && b.state !== 'sleep').sort((p, q) => Math.abs(p.x - a.x) - Math.abs(q.x - a.x))[0]
+      // 대사 때는 촘촘한 장면에 맞춰 적혀 있다. 단순한 그림이면 짧아진 만큼 당긴다
+      const rich = RICH_SEC[key]
+      const pace = rich && !a.fine && key in CLAWD_MOVES ? CLAWD_MOVES[key as ClawdMove] / rich : 1
       for (const [sec, who, list] of cues) {
         const b = who === 'me' ? a : pal
-        if (b) chats.push({ a: b, line: list[Math.floor(Math.random() * list.length)], at: clockMs + sec * 1000, src: a, act: a.act })
+        if (b) chats.push({ a: b, line: list[Math.floor(Math.random() * list.length)], at: clockMs + sec * pace * 1000, src: a, act: a.act })
       }
     }
     /** 지금 떠 있을 한마디 (겹치면 나중 것) */
@@ -524,12 +530,22 @@ export function KiwiStage({
       a.until = 1.6
       a.plantMood = mood
     }
-    const playClawd = (a: Agent, m: ClawdMove, words?: TalkKey) => {
+    // 시험용: 주소 뒤에 ?act=letter 처럼 적으면 쉬다가 하는 몸짓이 모두 그것이 된다
+    const forcedAct = new URLSearchParams(location.search).get('act') as ClawdMove | null
+    const playClawd = (a: Agent, move: ClawdMove, words?: TalkKey) => {
+      let m = forcedAct && forcedAct in CLAWD_MOVES && move !== 'snowback' && move !== 'trim' && words !== 'poke' ? forcedAct : move
+      a.fine = fineMovesNow() && canFine(a.kind)
+      // 편지 장면은 촘촘하게만 있다
+      if (m === 'letter' && !a.fine) m = 'gift'
       a.state = 'act'
       a.t = 0
       a.act = m as unknown as KiwiAct
-      a.until = CLAWD_MOVES[m]
+      a.until = moveSec(m, a.fine)
       a.gap = undefined
+      // 앞에 펼칠 것이 많은 몸짓은 넓은 쪽을 보고 한다
+      const need = (a.fine ? (RICH_ROOM[m] ?? 0) : 0) * Math.max(1, Math.round(k() * 0.075))
+      const ahead = (d: number) => (d > 0 ? (treeKind() ? treeX() - treeCell() * 10 : dim.W) - a.x : a.x)
+      if (need > ahead(a.face) && ahead(-a.face) > ahead(a.face)) a.face = a.face > 0 ? -1 : 1
       if (m === 'snowfight') snowPair(a)
       if (m !== 'snowback') talk(a, words ?? m, m === 'snowfight' || words === 'poke')
     }
