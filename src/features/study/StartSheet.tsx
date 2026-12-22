@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Sheet } from '@/components/ui/sheet'
+import { Sheet, SheetClose } from '@/components/ui/sheet'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { lines } from '@/components/Lines'
@@ -72,7 +72,7 @@ export function StartSheet({
     <Sheet label="이번 학습 분량" onClose={onClose} className="sheet-in flex w-full max-w-[440px] flex-col gap-4 rounded-t-[38px] border-t bg-card px-4 pt-6 pb-sheet">
         <div className="flex items-center gap-3">
           <Emoji name="bullseye" className="size-10" />
-          <div className="flex flex-col">
+          <div className="flex min-w-0 flex-1 flex-col">
             <h2 className="text-lg font-bold">이번에 몇 개 할까요?</h2>
             <p className="text-meta text-muted-foreground">
               {reviews > 0 && (
@@ -84,6 +84,7 @@ export function StartSheet({
             </p>
             {fit && fit.n < suggested && <p className="text-cap text-primary">✨ {fit.why}</p>}
           </div>
+          <SheetClose onClose={onClose} className="-mr-2 self-start" />
         </div>
 
         <div className="flex items-end gap-3">

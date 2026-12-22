@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Sheet } from '@/components/ui/sheet'
+import { Sheet, SheetClose } from '@/components/ui/sheet'
 import { SceneArt } from '@/components/SceneArt'
-import { Lightbulb, Music, Pause, Play, Settings2, SkipBack, SkipForward, X } from 'lucide-react'
+import { Lightbulb, Music, Pause, Play, Settings2, SkipBack, SkipForward } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Progress } from '@/components/ui/progress'
 import { TopBar } from '@/components/TopBar'
@@ -617,11 +617,9 @@ function SettingsSheet({
 }) {
   return (
 <Sheet label="듣기 세부 설정" onClose={onClose} className="sheet-in flex max-h-[85dvh] w-full max-w-[440px] flex-col rounded-t-[38px] border-t bg-background">
-        <div className="flex items-center justify-between px-4 pt-4 pb-2">
+        <div className="flex items-center justify-between pt-4 pr-2 pb-1 pl-4">
           <p className="text-lg font-bold">듣기 세부 설정</p>
-          <button className="rounded-md p-2 active:bg-muted" aria-label="닫기" onClick={onClose}>
-            <X className="size-5" />
-          </button>
+          <SheetClose onClose={onClose} />
         </div>
         <div className="flex flex-col gap-5 overflow-y-auto px-4 pb-4">
           <Row label="한 판 길이" help="정한 시간만큼 단어를 골라요. 다음 판부터 바뀌어요.">
