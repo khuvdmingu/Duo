@@ -1,6 +1,7 @@
 import type { Word } from '@/data/types'
 import { markTyped } from '@/lib/spellDiff'
 import { classifySpelling } from './mistakes'
+import { plainDots } from '@/lib/utils'
 
 /*
  * 오답노트 「외우는 팁」 (12/10 사용자 요청): 틀린 단어마다 단어 데이터와 내 실수로 짧은 팁을 만든다.
@@ -106,5 +107,9 @@ export function tipsFor(word: Word, inp: TipInput): Tip[] {
   if (word.ant?.length) synParts.push(`반대말 ${word.ant.slice(0, 2).join(', ')}`)
   const syn: Tip[] = synParts.length ? [{ kind: 'syn', text: synParts.join(' / ') }] : []
   const order = inp.skill === 'meaning' ? [mix, etym, syn, loan, family] : [spell, etym, family, loan, syn]
-  return order.flat().slice(0, 3)
+  // 어원 자료의 가운뎃점은 화면에 안 쓴다 (12/22)
+  return order
+    .flat()
+    .slice(0, 3)
+    .map((t) => ({ ...t, text: plainDots(t.text) }))
 }

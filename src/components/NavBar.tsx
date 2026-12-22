@@ -36,7 +36,7 @@ export function NavBar({ tab, onTab, onStart, startLabel }: { tab: Tab; onTab: (
   return (
     <div className="pointer-events-none fixed inset-x-0 bottom-0 z-30 flex justify-center px-4 pb-[max(12px,calc(env(safe-area-inset-bottom)+8px))]">
       <div className="pointer-events-auto flex w-full max-w-[408px] items-center gap-[8px]">
-        <nav aria-label="주요 메뉴" className={cn('flex min-w-0 flex-1 items-center rounded-full p-[4px]', GLASS)}>
+        <nav aria-label="주요 메뉴" data-coach="nav-tabs" className={cn('flex min-w-0 flex-1 items-center rounded-full p-[4px]', GLASS)}>
           {ITEMS.map(({ key, label, emoji }) => {
             const on = tab === key
             return (
@@ -71,6 +71,7 @@ export function NavBar({ tab, onTab, onStart, startLabel }: { tab: Tab; onTab: (
             onStart()
           }}
           aria-label={startLabel}
+          data-coach="nav-start"
           className={cn('flex shrink-0 flex-col items-center justify-center gap-[2px] rounded-full text-foreground', GLASS, labels ? 'size-[68px]' : 'size-[56px]')}
         >
           <Emoji name="open-book" className={cn('relative', icon)} />

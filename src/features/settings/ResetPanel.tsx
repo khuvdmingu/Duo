@@ -24,7 +24,7 @@ export function ResetPanel() {
 
   async function run() {
     if (!plan) return
-    const ok = window.confirm(`${a}${a === b ? '' : ` ~ ${b}`} 공부 기록을 되돌릴까요?\n\n바로 전 상태를 자동 백업에 먼저 저장해요.\n되돌린 뒤 마음이 바뀌면 「학습 기록 백업」의 자동 백업에서 되살릴 수 있어요.`)
+    const ok = window.confirm(`${a}${a === b ? '' : ` ~ ${b}`} 학습 기록을 되돌릴까요?\n\n바로 전 상태를 자동 백업에 먼저 저장해요.\n되돌린 뒤 마음이 바뀌면 「학습 기록 백업」의 자동 백업에서 되살릴 수 있어요.`)
     if (!ok) return
     setBusy(true)
     try {
@@ -32,7 +32,7 @@ export function ResetPanel() {
       setMsg('되돌렸어요. 화면을 새로 불러올게요.')
       setTimeout(() => window.location.reload(), 900)
     } catch (e) {
-      setMsg(`되돌리지 못했어요: ${String(e)}`)
+      setMsg(`되돌리지 못했어요. 기록은 그대로예요. (${e instanceof Error ? e.message : String(e)})`)
       setBusy(false)
     }
   }
@@ -50,7 +50,7 @@ export function ResetPanel() {
           되돌릴 내용 보기
         </Button>
       ) : nothing ? (
-        <p className="text-sm text-muted-foreground">이 기간엔 공부 기록이 없어요.</p>
+        <p className="text-sm text-muted-foreground">이 기간엔 학습 기록이 없어요.</p>
       ) : (
         <div className="flex flex-col gap-3 rounded-md border border-danger/40 bg-danger-soft/40 px-4 py-3">
           <ul className="flex flex-col gap-1 text-note leading-6">

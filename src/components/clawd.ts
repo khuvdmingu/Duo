@@ -1217,10 +1217,17 @@ export function cacheParty(list: CharKind[]) {
   }
 }
 
+/** palText 조사: 받침 있는 이름 / 없는 이름 */
+const JOSA_JONG: Record<string, string> = { 이랑: '이랑', 랑: '이랑', 가: '이', 는: '은', 를: '을', 와: '과', 도: '도' }
+const JOSA_OPEN: Record<string, string> = { 이랑: '랑', 랑: '랑', 가: '가', 는: '는', 를: '를', 와: '와', 도: '도' }
+
 /** 글 속 「키위」를 고른 캐릭터 이름으로 (Clawd 를 고르면 「Clawd 동네」·「Clawd가 춤춰요」) */
 export function palText(s: string): string {
   const ch = cachedCharacter()
   if (ch === 'kiwi' || ch === 'both') return s
   const name = CHARACTER_NAME[ch]
-  return s.replaceAll('키위랑', `${name}랑`).replaceAll('키위', name)
+  // 받침 있는 이름(선인장)이면 조사도 바꾼다 (12/20 K10: 「선인장가 기다려요」·「선인장는」이 나오던 것)
+  const c = name.charCodeAt(name.length - 1) - 0xac00
+  const jong = c >= 0 && c <= 11171 && c % 28 !== 0
+  return s.replace(/키위(이랑|랑|가|는|를|와|도)?/g, (_m, p?: string) => name + (p ? (jong ? JOSA_JONG[p] : JOSA_OPEN[p]) : ''))
 }

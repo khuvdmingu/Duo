@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { NavBar, type Tab } from '@/components/NavBar'
 import { HearHub, PracticeHub, RecordsHub } from '@/features/hub/Tabs'
 import { scrollTop } from '@/lib/scrollMemory'
@@ -9,7 +9,10 @@ import { runDataMigrations } from '@/db/migrate'
 import { AddWord } from '@/features/add/AddWord'
 import { CheckScreen } from '@/features/check/CheckScreen'
 import { Home, type Screen } from '@/features/home/Home'
-import { SettingsScreen } from '@/features/settings/SettingsScreen'
+import { SettingsScreen, type Sec } from '@/features/settings/SettingsScreen'
+import { TourScreen } from '@/features/tour/TourScreen'
+import { WidgetsScreen } from '@/features/tour/WidgetsScreen'
+import { tabOf, type FeatureGo } from '@/features/tour/tourScripts'
 import { GuideScreen } from '@/features/guide/GuideScreen'
 import { StatsScreen } from '@/features/stats/StatsScreen'
 import { WordsScreen } from '@/features/words/WordsScreen'
@@ -23,11 +26,14 @@ import { MistakesScreen } from '@/features/mistakes/MistakesScreen'
 import { TranslateScreen } from '@/features/translate/TranslateScreen'
 import { ComposeScreen } from '@/features/compose/ComposeScreen'
 import { DexScreen } from '@/fun/DexScreen'
+import { labOn } from '@/fun/lab'
 import { RadioScreen } from '@/features/radio/RadioScreen'
 import { setRadioStart } from '@/features/radio/radioStore'
 import { SoundScreen } from '@/features/sound/SoundScreen'
 import type { SoundStart } from '@/features/sound/data'
 import { getSettings } from '@/srs/session'
+import { dayKey } from '@/srs/streak'
+import { shouldRecount } from '@/lib/freshDay'
 import { applyAudioSettings } from '@/lib/audioSettings'
 import { applyTextScale } from '@/lib/textScale'
 import { bgmInit, setBgmResumeGate } from '@/lib/bgm'
@@ -41,9 +47,16 @@ void loadMyMusic()
 setBgmResumeGate(syncFromWidget)
 import { takeWidgetScreen } from '@/native/widget'
 
+/** 답을 화면에만 들고 있어 나가면 사라지는 화면 (Duet X3) */
+const UNSAVED_SCREENS = new Set<Screen>(['placement', 'screening', 'compose', 'translate', 'add', 'confuse', 'confuse-meaning', 'sound'])
+
+const TAB_SCREENS = new Set<Screen>(['home', 'practice', 'hear', 'records'])
+
 export default function App() {
   const [ready, setReady] = useState(false)
   const [screen, setScreen] = useState<Screen>('home')
+  const screenRef = useRef(screen)
+  screenRef.current = screen
   // 떠 있는 아래 메뉴 (12/19): 지금 탭. 다른 화면에서 「뒤로」 하면 이 탭 첫 화면으로 돌아온다
   const [tab, setTab] = useState<Tab>('home')
   // 가운데 「학습」 단추: 오늘 탭의 시작 창을 연다 (다른 탭에서 눌러도)
@@ -62,18 +75,31 @@ export default function App() {
   const [soundStart, setSoundStart] = useState<SoundStart | undefined>()
   // 「뒤로」가 들어온 자리로 가게 (12/14 U1): 통계 → 등급 → 뒤로 = 통계, 설정 기록·정보 → 가이드 → 뒤로 = 그 갈래
   const [rankFrom, setRankFrom] = useState<'stats' | null>(null)
-  const [settingsStart, setSettingsStart] = useState<'data' | undefined>()
+  const [settingsStart, setSettingsStart] = useState<Sec | undefined>()
+  // 「앱 둘러보기」, 「위젯 놓기」, 학습 알고리즘 글을 설정에서 열었으면 설정의 그 갈래로, 소식이나 목록에서 열었으면 탭으로 돌아간다
+  const [fromSettings, setFromSettings] = useState(false)
 
   // 위젯 단추로 열었으면 그 화면으로 (학습 시작 · 1분 · 지문 · 듣기)
   useEffect(() => {
     if (!ready) return
     const go = () =>
       void takeWidgetScreen().then((s) => {
+        if (!s) return
+        const target = s.startsWith('radio') ? 'radio' : s === 'quick' ? 'study' : s === 'listen-auto' ? 'listen' : s
+        // 답을 화면에만 들고 있는 판(어휘량 재기·거르기·작문·해석·단어 넣기·헷갈리는 단어·소리 연습) 중이면 묻고 간다 (Duet X3: 위젯으로 들어오면 묻지 않고 바꿔 답이 사라졌다)
+        const cur = screenRef.current
+        if (cur !== target && UNSAVED_SCREENS.has(cur) && !window.confirm('지금 하던 것은 저장되지 않아요. 위젯에서 고른 화면으로 갈까요?')) return
+        if (cur === 'study' && target === 'study') return // 이미 학습 중이면 줄을 그대로 (끝 화면 문구가 1분 퀴즈로 바뀌던 것)
+        // 앞에서 위젯으로 연 듣기·소리 연습 표시가 남아 나중에 저절로 틀지 않게 (Duet X4)
+        setListenAuto(false)
+        setSoundStart(undefined)
         if (s === 'study') {
+          setTab('home') // Duet X8: 끝나면 「오늘」로
           setNewCount(undefined)
           setQuick(undefined)
           setScreen('study')
         } else if (s === 'quick') {
+          setTab('home') // Duet X8
           setQuick(10)
           setScreen('study')
         } else if (s === 'listen-auto') {
@@ -90,6 +116,7 @@ export default function App() {
         else if (s.startsWith('radio:') || s.startsWith('radio-open:')) {
           // 라디오 위젯·알림: 그 회차 플레이어로 (radio: 는 바로 틀기, radio-open: 은 그 자리만 보여 주기)
           const open = s.startsWith('radio-open:')
+          setTab('hear') // Duet X8: 뒤로 가면 듣기 탭
           setRadioStart(s.slice(open ? 11 : 6), !open)
           setRadioKey((k) => k + 1)
           setScreen('radio')
@@ -116,19 +143,82 @@ export default function App() {
     })
   }, [])
 
+  // 밤새 켜 둔 앱을 아침에 다시 열면 탭 화면을 새로 센다 (lib/freshDay.ts). 공부하던 중이면 그대로 두고, 나올 때 어차피 다시 센다
+  useEffect(() => {
+    let day = dayKey()
+    let hiddenAt: number | null = null
+    /** away = 내려 둔 때 (방금 돌아왔을 때만, 켜 둔 채면 null) */
+    const check = (away: number | null) => {
+      if (document.hidden) return
+      const today = dayKey()
+      if (!shouldRecount({ day, today, hiddenAt: away, now: Date.now() })) return
+      const turned = day !== today
+      day = today
+      if (!TAB_SCREENS.has(screenRef.current)) return
+      // 같은 날이면 열어 둔 창(시작 창, 소식)을 닫지 않는다. 날이 바뀌었으면 창 속 숫자도 어제 것이라 같이 새로
+      if (turned || !document.querySelector('[role="dialog"]')) setHomeKey((k) => k + 1)
+    }
+    const onVis = () => {
+      if (document.hidden) {
+        hiddenAt = Date.now()
+        return
+      }
+      const away = hiddenAt
+      hiddenAt = null
+      check(away)
+    }
+    document.addEventListener('visibilitychange', onVis)
+    const t = setInterval(() => check(null), 60_000) // 켜 둔 채 자정을 넘길 때
+    return () => {
+      document.removeEventListener('visibilitychange', onVis)
+      clearInterval(t)
+    }
+  }, [])
+
   // 「뒤로」: 들어온 탭의 첫 화면으로 (오늘 탭이면 홈을 새로 계산)
   const home = () => {
     setRankFrom(null)
+    setFromSettings(false)
     setSettingsStart(undefined)
     if (tab === 'home') setHomeKey((k) => k + 1)
     setScreen(tab)
   }
   const goTab = (t: Tab) => {
     setRankFrom(null)
+    setFromSettings(false)
     setSettingsStart(undefined)
     if (t === 'home' && screen !== 'home') setHomeKey((k) => k + 1)
     setTab(t)
     setScreen(t)
+  }
+  /** 기능 하나로 바로 가기 (앱 둘러보기, 업데이트 소식, 홈 안내 카드). 뒤로 가면 그 기능이 있는 탭으로 */
+  const openFeature = (to: FeatureGo, t: Tab = tabOf(to)) => {
+    setFromSettings(false)
+    setTab(t)
+    if (to === 'study') {
+      goTab('home')
+      setStartReq((k) => k + 1)
+    } else if (to === 'quick') {
+      setQuick(10)
+      setScreen('study')
+    } else if (to === 'dex') {
+      // 도감은 도파민 모드에서 켜야 기록 탭에 나온다. 꺼 두었으면 켜는 곳으로
+      void getSettings().then((s) => setScreen(labOn('dex', s) ? 'dex' : 'lab'))
+    } else if (to.startsWith('settings-')) {
+      setSettingsStart(to.slice(9) as Sec)
+      setScreen('settings')
+    } else setScreen(to as Screen)
+  }
+  /** 설정 안의 단추로 연 화면 */
+  const openFromSettings = (to: 'tour' | 'widgets' | 'guide') => () => {
+    setFromSettings(true)
+    setScreen(to)
+  }
+  const backToSettings = (sec: Sec) => () => {
+    if (!fromSettings) return home()
+    setFromSettings(false)
+    setSettingsStart(sec)
+    setScreen('settings')
   }
   const isTab = screen === 'home' || screen === 'practice' || screen === 'hear' || screen === 'records'
   // 탭 첫 화면이 아닌 화면은 늘 맨 위부터 (12/19 S4). 탭 첫 화면은 useScrollMemory 가 제자리로
@@ -148,6 +238,7 @@ export default function App() {
     case 'practice':
       return (
         <PracticeHub
+          key={homeKey}
           go={setScreen}
           onQuick={() => {
             setQuick(10)
@@ -157,9 +248,9 @@ export default function App() {
         />
       )
     case 'hear':
-      return <HearHub go={setScreen} onHome={() => goTab('home')} />
+      return <HearHub key={homeKey} go={setScreen} onHome={() => goTab('home')} />
     case 'records':
-      return <RecordsHub go={setScreen} onHome={() => goTab('home')} />
+      return <RecordsHub key={homeKey} go={setScreen} onHome={() => goTab('home')} />
     case 'study':
       return <Study onExit={home} onDecisions={() => setScreen('decisions')} onMistakes={() => setScreen('mistakes-today')} newCount={newCount} quick={quick} />
     case 'placement':
@@ -169,19 +260,22 @@ export default function App() {
     case 'add':
       return <AddWord onExit={home} />
     case 'settings':
-      return <SettingsScreen onExit={home} onGuide={() => setScreen('guide')} start={settingsStart} />
-    case 'lab':
-      // 홈 「도파민 모드」 안내에서: 설정의 도파민 모드 갈래로 바로
-      return <SettingsScreen onExit={home} onGuide={() => setScreen('guide')} start="lab" />
-    case 'guide':
+      return <SettingsScreen key={settingsStart ?? 'menu'} onExit={home} onGuide={openFromSettings('guide')} onTour={openFromSettings('tour')} onWidgets={openFromSettings('widgets')} start={settingsStart} />
+    case 'tour':
       return (
-        <GuideScreen
-          onExit={() => {
-            setSettingsStart('data')
-            setScreen('settings')
-          }}
+        <TourScreen
+          onExit={backToSettings('data')}
+          onReplay={() => goTab('home')}
+          onGo={openFeature}
         />
       )
+    case 'widgets':
+      return <WidgetsScreen onExit={backToSettings('home')} />
+    case 'lab':
+      // 홈 「도파민 모드」 안내에서: 설정의 도파민 모드 갈래로 바로
+      return <SettingsScreen onExit={home} onGuide={openFromSettings('guide')} onTour={openFromSettings('tour')} onWidgets={openFromSettings('widgets')} start="lab" />
+    case 'guide':
+      return <GuideScreen onExit={backToSettings('data')} />
     case 'stats':
       return (
         <StatsScreen
@@ -266,6 +360,7 @@ export default function App() {
         <Home
           key={homeKey}
           go={setScreen}
+          onFeature={openFeature}
           onStudy={(n) => {
             setNewCount(n)
             setQuick(undefined)

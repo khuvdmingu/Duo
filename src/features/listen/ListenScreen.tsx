@@ -9,7 +9,7 @@ import { lines } from '@/components/Lines'
 import { KiwiStage } from '@/components/KiwiStage'
 import { db } from '@/db/db'
 import type { Word } from '@/data/types'
-import { cn } from '@/lib/utils'
+import { cn, plainDots } from '@/lib/utils'
 import { speaker } from '@/speech/tts'
 import { PosTag, exampleAt } from '@/features/study/WordDetail'
 import { targetOf } from '@/data/load'
@@ -515,7 +515,7 @@ export function ListenScreen({ onExit, autoStart = false }: { onExit: () => void
               <>
                 <p lang="en" className={cn('font-word text-5xl font-bold break-words transition-colors', step === 'word' && 'text-primary')} style={fitWord(w.lemma, 48, 96)}>{w.lemma}</p>
                 <PosTag pos={w.pos} />
-                <p className={cn('text-xl font-semibold transition-colors', step === 'ko' ? 'text-primary' : 'text-foreground/85')}>{w.ko}</p>
+                <p className={cn('text-xl font-semibold transition-colors', step === 'ko' ? 'text-primary' : 'text-foreground/85')}>{plainDots(w.ko)}</p>
                 {ex && <p lang="en" className={cn('font-word text-body leading-6 transition-colors', step === 'ex' ? 'text-foreground' : 'text-muted-foreground')}>{plain(ex.en)}</p>}
                 {/* 예문 해석 */}
                 {ex?.ko && <p className="text-note leading-6 text-muted-foreground">{ex.ko}</p>}
@@ -534,18 +534,19 @@ export function ListenScreen({ onExit, autoStart = false }: { onExit: () => void
             <Toggle on={prefs.readKo} onClick={() => void change({ readKo: !prefs.readKo })}>
               뜻 읽기
             </Toggle>
-            <Toggle on={prefs.readEx && !prefs.quiz} onClick={() => void change({ readEx: !prefs.readEx })}>
+            {/* 빈칸 퀴즈를 켜면 예문이 퀴즈에 들어가 이 단추는 눌러도 보이는 변화가 없었다 (Duet U5) → 그동안 잠금 */}
+            <Toggle on={prefs.readEx && !prefs.quiz} disabled={prefs.quiz} onClick={() => void change({ readEx: !prefs.readEx })}>
               예문 읽기
             </Toggle>
             <button
               aria-pressed={bgm}
-              aria-label={bgm ? '배경음악 끄기' : '배경음악 켜기'}
+              aria-label="배경음악" // Duet U15: 이름이 상태로 바뀌고 aria-pressed 도 있어 두 번 읽혔다
               onClick={() => void toggleBgm()}
-              className={cn('flex h-9 items-center gap-1 rounded-full border px-3 text-meta font-semibold', bgm ? 'border-primary/60 bg-secondary text-secondary-foreground' : 'text-muted-foreground line-through')}
+              className={cn('flex min-h-11 items-center gap-1 rounded-full border px-3 text-meta font-semibold', bgm ? 'border-primary/60 bg-secondary text-secondary-foreground' : 'text-muted-foreground line-through')}
             >
               <Music className="size-3.5" /> 배경음악
             </button>
-            <button aria-label="듣기 세부 설정" onClick={() => setSheet(true)} className="flex h-9 items-center gap-1 rounded-full border px-3 text-meta font-semibold text-muted-foreground active:bg-muted">
+            <button aria-label="듣기 세부 설정" onClick={() => setSheet(true)} className="flex min-h-11 items-center gap-1 rounded-full border px-3 text-meta font-semibold text-muted-foreground active:bg-muted">
               <Settings2 className="size-3.5" /> 세부 설정
             </button>
           </div>
@@ -573,7 +574,7 @@ export function ListenScreen({ onExit, autoStart = false }: { onExit: () => void
             {playing ? <Pause /> : <Play />} {playing ? '멈춤' : ended ? '다시' : i > 0 ? '이어 듣기' : '듣기 시작'}
           </Button>
         </div>
-        <p className="text-cap text-muted-foreground">채점 없이 듣기만 해요, 화면을 켜 둔 채로 들어 주세요</p>
+        <p className="text-cap text-muted-foreground">{native ? '채점 없이 듣기만 해요. 화면을 꺼도 계속 들려요.' : '채점 없이 듣기만 해요. 화면을 켜 둔 채로 들어 주세요.'}</p>
       </div>
 
       {sheet && prefs && (
@@ -771,12 +772,13 @@ function BgmVolume({ value, base, onCommit }: { value?: number; base: number; on
   )
 }
 
-function Toggle({ on, onClick, children }: { on: boolean; onClick: () => void; children: React.ReactNode }) {
+function Toggle({ on, onClick, children, disabled }: { on: boolean; onClick: () => void; children: React.ReactNode; disabled?: boolean }) {
   return (
     <button
       aria-pressed={on}
       onClick={onClick}
-      className={cn('inline-flex h-11 items-center rounded-full border px-3 text-meta font-semibold', on ? 'border-primary/60 bg-secondary text-secondary-foreground' : 'text-muted-foreground')}
+      disabled={disabled}
+      className={cn('inline-flex h-11 items-center rounded-full border px-3 text-meta font-semibold disabled:opacity-50', on ? 'border-primary/60 bg-secondary text-secondary-foreground' : 'text-muted-foreground')}
     >
       {on ? '✓ ' : ''}
       {children}

@@ -1,3 +1,4 @@
+import type { HomeTop } from '@/features/today/todayData'
 import type { SchedCard } from '@/srs/scheduler'
 import type { ClawdOutfit } from '@/components/clawd'
 import type { ClawdSkin } from '@/components/clawdLooks'
@@ -115,6 +116,8 @@ export interface Word {
   source: Source
   /** 단어장에서 뜻·예문을 직접 고쳤으면 true. 단어 데이터를 다시 넣어도 덮어쓰지 않는다 */
   userEdited?: boolean
+  /** 단어장에서 「학습에서 빼기」 하기 전 상태 (Duet T3). 다시 넣을 때 되살린다 */
+  suspendedFrom?: Exclude<WordStatus, 'suspended'>
   status: WordStatus
   /** 처음 만났을 때 내가 고른 것(알아요 / 외울게요). 「고른 단어」 화면에서 보고 바꾼다 */
   decision?: Decision
@@ -257,6 +260,8 @@ export interface Settings {
   plantDeco?: 'auto' | 'none' | PlantDeco
   /** 홈 친구 수: auto = 공부할수록 1→2→3, 숫자면 늘 그만큼 */
   friends?: 'auto' | 1 | 2 | 3
+  /** 홈 맨 위 (12/21, features/today): quote = 응원과 명언(기본) · media = 방송과 미디어의 오늘 · history = 역사적 사건 · mix = 번갈아 */
+  homeTop?: HomeTop
   /** 홈 무대 날씨: live = 고른 도시의 지금 날씨(Open-Meteo) · random = 「계절에 맞게」(예전 이름 그대로 둠) · pick = 직접 고르기(12/9) · off */
   weatherMode?: 'live' | 'random' | 'pick' | 'off'
   /** 직접 고른 무대 날씨 (weatherMode pick) */

@@ -1,5 +1,6 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { SceneArt } from '@/components/SceneArt'
+import { announce } from '@/lib/announce'
 import { ArrowDownUp, MessageCircleQuestion, Volume2, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -11,8 +12,8 @@ import { db, getKV, setKV } from '@/db/db'
 import type { Word } from '@/data/types'
 import { exampleAt, POS_KO, PosTag, WordDetail } from '@/features/study/WordDetail'
 import { askClaude } from '@/lib/askClaude'
-import { editDistance, markTyped } from '@/lib/spellDiff'
-import { cn } from '@/lib/utils'
+import { markTyped, spellAdvice } from '@/lib/spellDiff'
+import { cn, plainDots } from '@/lib/utils'
 import { speaker } from '@/speech/tts'
 import { SPELL_KIND, recentMistakes, spellPatterns, viewMistakes, type MissFilter, type MissSkill, type MissSort, type MistakeRow, type SpellKind, type WordMiss } from '@/srs/mistakes'
 import { tipsFor, type Tip } from '@/srs/tips'
@@ -78,12 +79,18 @@ export function MistakesScreen({ onExit, days: fixedDays }: { onExit: () => void
     setView((v) => ({ ...(v ?? VIEW0), ...p }))
     void getKV<Partial<View>>(VIEW_KEY, {}).then((s) => setKV(VIEW_KEY, { ...s, ...p }))
   }
+  // 기간 칩을 빨리 바꾸면 늦게 끝난 앞 기간 결과가 덮지 않게 (12/20 D23)
+  const loadSeq = useRef(0)
   const load = () => {
     if (!view) return
+    const my = ++loadSeq.current
     void recentMistakes(view.days).then(async (rs) => {
+      if (my !== loadSeq.current) return
       setRows(rs)
       const lemmas = [...new Set(rs.flatMap((r) => [...r.confusedWith, ...r.mixed.map((m) => m.lemma ?? '')]).filter(Boolean))]
-      if (lemmas.length) setKoMap(new Map((await db.words.where('lemma').anyOf(lemmas).toArray()).map((w) => [w.lemma, w.ko] as const)))
+      if (!lemmas.length) return
+      const ko = new Map((await db.words.where('lemma').anyOf(lemmas).toArray()).map((w) => [w.lemma, w.ko] as const))
+      if (my === loadSeq.current) setKoMap(ko)
     })
   }
   useEffect(load, [view?.days]) // eslint-disable-line react-hooks/exhaustive-deps
@@ -118,7 +125,8 @@ export function MistakesScreen({ onExit, days: fixedDays }: { onExit: () => void
             <button
               key={r.days}
               onClick={() => change({ days: r.days })}
-              className={cn('h-9 rounded-full border px-4 text-sm font-semibold', view?.days === r.days ? 'border-primary bg-primary text-primary-foreground' : 'bg-card text-muted-foreground')}
+              aria-pressed={view?.days === r.days}
+              className={cn('min-h-11 rounded-full border px-4 text-sm font-semibold', view?.days === r.days ? 'border-primary bg-primary text-primary-foreground' : 'bg-card text-muted-foreground')}
             >
               {r.label}
             </button>
@@ -140,6 +148,7 @@ export function MistakesScreen({ onExit, days: fixedDays }: { onExit: () => void
                 <button
                   key={s.key}
                   onClick={() => setSkill(skill === s.key ? 'all' : s.key)}
+                  aria-pressed={skill === s.key}
                   className={cn('flex flex-col items-center gap-0.5 rounded-xl border bg-card py-3', skill === s.key && 'border-primary bg-secondary')}
                 >
                   <Emoji name={s.emoji} className="size-7" />
@@ -153,11 +162,11 @@ export function MistakesScreen({ onExit, days: fixedDays }: { onExit: () => void
             <div className="-mx-4 flex gap-2 overflow-x-auto px-4" style={{ scrollbarWidth: 'none' }}>
               {MINS.map((m) => (
                 <Chip key={m.min} on={view.min === m.min} onClick={() => change({ min: m.min })}>
-                  {m.label} <span className="tabular-nums opacity-70">{countMin(m.min)}</span>
+                  {m.label} <span className="font-normal tabular-nums">{countMin(m.min)}</span>
                 </Chip>
               ))}
               <Chip on={view.hideFixed} onClick={() => change({ hideFixed: !view.hideFixed })}>
-                {view.hideFixed ? '✓ ' : ''}고친 단어 빼기{fixedHere > 0 && <span className="tabular-nums opacity-70"> {fixedHere}</span>}
+                {view.hideFixed ? '✓ ' : ''}고친 단어 빼기{fixedHere > 0 && <span className="font-normal tabular-nums"> {fixedHere}</span>}
               </Chip>
             </div>
 
@@ -199,15 +208,15 @@ export function MistakesScreen({ onExit, days: fixedDays }: { onExit: () => void
                 </span>
                 <button
                   onClick={() => change({ sort: SORTS[(SORTS.findIndex((s) => s.key === view.sort) + 1) % SORTS.length].key })}
-                  className="flex h-8 items-center gap-1 rounded-full px-2 text-meta font-semibold text-muted-foreground active:bg-muted"
-                  aria-label="정렬 바꾸기"
+                  className="tap-44 flex h-8 items-center gap-1 rounded-full px-2 text-meta font-semibold text-muted-foreground active:bg-muted"
+                  aria-label={`정렬: ${SORTS.find((s) => s.key === view.sort)!.label}, 누르면 바꾸기`} // Duet U15: 지금 정렬을 가렸다
                 >
                   <ArrowDownUp className="size-3.5" />
                   {SORTS.find((s) => s.key === view.sort)!.label}
                 </button>
               </div>
               {kind && (
-                <button onClick={() => setKind(null)} className="flex h-8 items-center gap-1 self-start rounded-full border border-primary bg-secondary px-3 text-meta font-semibold">
+                <button onClick={() => setKind(null)} className="tap-44 flex h-8 items-center gap-1 self-start rounded-full border border-primary bg-secondary px-3 text-meta font-semibold">
                   ✍️ {SPELL_KIND[kind].label} <X className="size-3.5" />
                 </button>
               )}
@@ -238,11 +247,11 @@ export function MistakesScreen({ onExit, days: fixedDays }: { onExit: () => void
                   <div key={key} className="rounded-xl border bg-card">
                     <button onClick={() => setOpen(open === key ? null : key)} className="flex w-full items-center gap-3 px-4 py-3 text-left">
                       <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-                        <span className="flex items-center gap-2">
-                          <span lang="en" className={cn('truncate font-word text-lead font-bold', g.fixed && 'text-muted-foreground')}>{g.word.lemma}</span>
+                        <span className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
+                          <span lang="en" className={cn('max-w-full [overflow-wrap:anywhere] font-word text-lead font-bold', g.fixed && 'text-muted-foreground')}>{g.word.lemma}</span>
                           <PosTag pos={g.word.pos} />
                         </span>
-                        <span className="truncate text-meta text-muted-foreground">{g.word.ko}</span>
+                        <span className="truncate text-meta text-muted-foreground">{plainDots(g.word.ko)}</span>
                         {typedRow && (
                           <span lang="en" className="font-word text-note">
                             내 답 <Diff typed={typedRow.typed[0]} answer={g.word.lemma} />
@@ -400,6 +409,7 @@ function MemoBox({ word, onSaved }: { word: Word; onSaved: () => void }) {
     <div className="flex flex-col gap-2">
       <span className="text-meta font-semibold">외우는 방법 메모</span>
       <textarea
+        aria-label="외우는 방법 메모"
         value={text}
         onChange={(e) => {
           setText(e.target.value)
@@ -445,6 +455,7 @@ function Practice({ rows, onExit, tipsOf }: { rows: MistakeRow[]; onExit: () => 
   const [i, setI] = useState(0)
   const [typed, setTyped] = useState('')
   const [shown, setShown] = useState(false)
+  const shownAt = useRef(0)
   const [score, setScore] = useState(0)
   const [ask, setAsk] = useState(false)
   const leave = () => (i > 0 && i < rows.length ? setAsk(true) : onExit())
@@ -480,9 +491,13 @@ function Practice({ rows, onExit, tipsOf }: { rows: MistakeRow[]; onExit: () => 
     setShown(false)
   }
   const check = () => {
-    if (shown) return next()
+    // 확인 → 다음이 같은 단추라 빠른 두 번째 누름(Enter 포함)이 답을 보기도 전에 넘겼다 (Duet U9)
+    if (shown) return performance.now() - shownAt.current < 300 ? undefined : next()
+    shownAt.current = performance.now()
     setShown(true)
     if (typing && ok) setScore((s) => s + 1)
+    // 맞았는지 화면 읽기로도 (Duet U13)
+    if (typing) announce(ok ? '정답' : `오답, 정답은 ${answer}`)
     void speaker.speak(answer)
   }
 
@@ -512,12 +527,12 @@ function Practice({ rows, onExit, tipsOf }: { rows: MistakeRow[]; onExit: () => 
               <span lang="en" className="font-word text-4xl font-bold">{r.word.lemma}</span>
               <PosTag pos={r.word.pos} />
             </div>
-            {shown ? <p className="text-xl font-semibold">{r.word.ko}</p> : <p className="text-muted-foreground">뜻을 떠올린 뒤 눌러 봐요</p>}
+            {shown ? <p className="text-xl font-semibold">{plainDots(r.word.ko)}</p> : <p className="text-muted-foreground">뜻을 떠올린 뒤 눌러 봐요</p>}
             {shown && tipsOf(r)[0] && <p className="rounded-md bg-secondary/50 px-3 py-2 text-meta leading-5">💡 {tipsOf(r)[0].text}</p>}
           </>
         ) : (
           <>
-            <p className="text-lead font-semibold">{r.word.ko}</p>
+            <p className="text-lead font-semibold">{plainDots(r.word.ko)}</p>
             {r.skill === 'listening' && (
               <Button variant="outline" size="lg" className="self-start" onClick={() => void speaker.speak(answer)}>
                 <Volume2 /> 듣기
@@ -536,10 +551,11 @@ function Practice({ rows, onExit, tipsOf }: { rows: MistakeRow[]; onExit: () => 
               onChange={(e) => setTyped(e.target.value)}
               onKeyDown={(e) => e.key === 'Enter' && check()}
               disabled={shown}
+              autoComplete="off"
               autoCapitalize="off"
               autoCorrect="off"
               spellCheck={false}
-              placeholder={r.skill === 'listening' ? '들은 단어를 써요' : '빈칸에 들어갈 단어'}
+              placeholder={r.skill === 'listening' ? '들은 단어를 쓰세요' : '빈칸에 들어갈 단어'}
               className="h-12 font-word text-lg"
             />
             {shown && (
@@ -551,7 +567,7 @@ function Practice({ rows, onExit, tipsOf }: { rows: MistakeRow[]; onExit: () => 
                     {typed.trim() ? (
                       <span lang="en" className="font-word">
                         <Diff typed={typed.trim()} answer={answer} /> → <Fix typed={typed.trim()} answer={answer} />
-                        <span className="text-muted-foreground">, {editDistance(typed.trim(), answer)}글자 달라요</span>
+                        <span lang="ko" className="block font-sans text-meta text-muted-foreground">{lines(spellAdvice(typed.trim(), answer))}</span>
                       </span>
                     ) : (
                       <span>

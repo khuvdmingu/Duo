@@ -173,7 +173,10 @@ export function selectRound(inp: SelectInput): ComposeRound {
   const allCands = new Map<string, Cand>()
   for (const { w } of learned) for (const c of candidatesOf(w, lex, learnedIds, know, false)) allCands.set(c.src.key, c)
   const retries: RoundItem[] = []
-  for (const [key, b] of dueBoxes(state.box, inp.today)) {
+  // 밀린 상자를 다 보고 낼 수 있는 것부터 둘까지 (12/20 D3: 앞의 두 상자가 낼 수 없는 문장이면 다시 내기가 영영 0개였다).
+  // 낼 수 없는 상자를 지우거나 미루는 것은 연어 상자 처리와 함께 사용자 결정 뒤에 (검토 노트 D3 재검증)
+  for (const [key, b] of dueBoxes(state.box, inp.today, Infinity)) {
+    if (retries.length >= T.ROUND_RETRY_MAX) break
     const c = allCands.get(key)
     if (!c || usedWords.has(c.w.id)) continue
     // 상자에서 다시 낼 때: 틀린 단 그대로, 다만 직접 쓰기(L5)는 이번 판이 L5 일 때만
@@ -421,7 +424,8 @@ export const partsOf = (it: Item): number => (it.lv <= 3 ? it.chips.length : it.
 
 /** 문항 하나 기록: 약점 수 · 단 · 상자 · 최근 문장 + 기록 한 줄. 돌려준 값 = 고친 상태 */
 export function recordAnswer(a: AnswerInput, now = Date.now()): Promise<ComposeState> {
-  const run = saving.then(async () => {
+  // 상태·기록·해석 최근 목록을 한 트랜잭션으로 (Duet C9: 사이에 앱이 꺼지면 약점 수만 바뀌고 기록 줄이 없어 나중 다시 셈과 어긋났다)
+  const run = saving.then(() => db.transaction('rw', db.kv, async () => {
     const today = dayKey(new Date(now))
     let st = await loadComposeState()
     const { item } = a
@@ -469,7 +473,7 @@ export function recordAnswer(a: AnswerInput, now = Date.now()): Promise<ComposeS
       await setKV(TRANSLATE_RECENT_KEY, tr.slice(-TRANSLATE_RECENT_MAX))
     }
     return st
-  })
+  }))
   saving = run.catch(() => {})
   return run
 }

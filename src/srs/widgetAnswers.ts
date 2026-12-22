@@ -21,13 +21,16 @@ export async function applyWidgetAnswers(answers: WidgetAnswer[], now = new Date
   const today0 = startOfToday(now)
   const unknown = [...new Set(answers.filter((a) => !a.known && a.id).map((a) => a.id))]
   if (!unknown.length) return 0
-  let pulled = 0
-  for (const id of unknown) {
-    const card = await db.cards.get(`${id}|meaning`)
-    if (!card || card.unlocked !== 1 || card.due <= today0) continue
-    const fsrs = reviveCard(card.fsrs)
-    await db.cards.put({ ...card, due: today0, fsrs: { ...fsrs, dueAt: new Date(today0) } })
-    pulled++
-  }
-  return pulled
+  // 읽고 고쳐 쓰기를 한 트랜잭션에서 (Duet B10): 사이에 학습 화면의 답(applyReview)이 같은 카드를 쓰면 낡은 카드로 덮어 그 답의 FSRS 갱신을 잃을 수 있었다
+  return db.transaction('rw', db.cards, async () => {
+    let pulled = 0
+    for (const id of unknown) {
+      const card = await db.cards.get(`${id}|meaning`)
+      if (!card || card.unlocked !== 1 || card.due <= today0) continue
+      const fsrs = reviveCard(card.fsrs)
+      await db.cards.put({ ...card, due: today0, fsrs: { ...fsrs, dueAt: new Date(today0) } })
+      pulled++
+    }
+    return pulled
+  })
 }

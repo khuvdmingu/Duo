@@ -45,8 +45,11 @@ export function buildComposeQuestion(o: { ko: string; answer: string; mine: stri
   ].join('\n')
 }
 
-/** 공유 창(Claude 앱 고르기)이 있으면 공유, 없으면 복사. 돌려준 값: 'shared' | 'copied' */
-export async function askClaude(text: string): Promise<'shared' | 'copied'> {
+/**
+ * 공유 창(Claude 앱 고르기)이 있으면 공유, 없으면 복사. 돌려준 값: 'shared' | 'copied' | 'cancelled'
+ * 공유 창을 그냥 닫으면 'cancelled' (12/20 D13: 닫아도 클립보드를 덮고 「복사했어요」가 뜨던 것)
+ */
+export async function askClaude(text: string): Promise<'shared' | 'copied' | 'cancelled'> {
   try {
     if (Capacitor.isNativePlatform()) {
       await Share.share({ title: 'Claude에게 묻기', text })
@@ -56,8 +59,10 @@ export async function askClaude(text: string): Promise<'shared' | 'copied'> {
       await navigator.share({ text })
       return 'shared'
     }
-  } catch {
-    // 공유를 닫았거나 안 되면 복사로
+  } catch (e) {
+    // 사용자가 닫은 것(Capacitor 「Share canceled」, 웹 AbortError)이면 복사하지 않는다. 그 밖에 공유가 안 되면 복사로
+    const why = e instanceof Error ? `${e.name} ${e.message}` : String(e)
+    if (/AbortError|cancel/i.test(why)) return 'cancelled'
   }
   try {
     await navigator.clipboard.writeText(text)

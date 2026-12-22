@@ -38,8 +38,7 @@ public class DuoWidgetWord extends AppWidgetProvider {
             p.edit().putBoolean("revealed", true).apply();
             WidgetData.refreshWords(c);
         } else if (ACTION_KNOW.equals(a) || ACTION_UNKNOWN.equals(a)) {
-            WidgetData.recordAnswer(c, ACTION_KNOW.equals(a));
-            WidgetData.refreshWords(c);
+            if (WidgetData.recordAnswer(c, ACTION_KNOW.equals(a))) WidgetData.refreshWords(c);
         }
     }
 

@@ -38,3 +38,40 @@ describe('computeGoal — 확인한 N + 확인 전 M (12/10 결정 ⑥)', () => 
     expect(g.pendingPass).toBeCloseTo(19 / 20, 5) // (10 + 9) / (10 + 10)
   })
 })
+
+describe('computeRank — 막 배운 단어는 조금만 센다 (12/22 Duet T5)', () => {
+  const DAY = 86_400_000
+  const put = async (status: 'learning' | 'known', stability: number) => {
+    const { schedulerPromise } = await import('./scheduler')
+    const { invalidateModel } = await import('./model')
+    const sched = await schedulerPromise
+    const now = new Date()
+    const c1 = words.filter((w) => w.level === 'C1').slice(0, 20)
+    await db.words.bulkPut(c1.map((w) => ({ ...w, status, decision: { kind: status === 'known' ? ('known' as const) : ('learn' as const), at: 1, via: 'intro' as const } })))
+    await db.cards.bulkPut(c1.map((w) => ({ id: `${w.id}|meaning`, wordId: w.id, skill: 'meaning' as const, unlocked: 1 as const, due: now.getTime() + DAY, fsrs: { ...sched.newCard({ now }), reps: 1, state: 2, stability, lastReviewAt: now } as never })))
+    invalidateModel()
+    return (await computeRank()).words
+  }
+  it('안정도 2일이면 2/7 만큼, 7일이면 한 개로. 「원래 앎」은 안정도와 상관없이 그대로', async () => {
+    const soft = await put('learning', 2)
+    const firm = await put('learning', 7)
+    // 20개 × (1 − 2/7) ≈ 14
+    expect(firm - soft).toBeGreaterThanOrEqual(13)
+    expect(firm - soft).toBeLessThanOrEqual(15)
+    expect(Math.abs((await put('known', 2)) - (await put('known', 7)))).toBeLessThanOrEqual(1)
+  })
+
+  it('예전 셈법으로 남은 하루 기록은 차이만큼 옮기고 원래 값을 남긴다', async () => {
+    const { alignHistory } = await import('./rank')
+    const once = alignHistory([{ day: '2026-12-14', words: 3300, top: 80 }], -40)
+    expect(once[0]).toMatchObject({ words: 3260, f: 2, was: [3300, 80] })
+    expect(alignHistory(once, -40)).toEqual(once)
+
+    await setKV('rankHistory', [{ day: '2026-12-01', words: 3300, top: 80 }])
+    await put('learning', 2)
+    const { getKV } = await import('@/db/db')
+    const h = await getKV<{ words: number; was?: [number, number | null] }[]>('rankHistory', [])
+    expect(h[0].was).toEqual([3300, 80])
+    expect(h[0].words).toBeLessThan(3300)
+  })
+})

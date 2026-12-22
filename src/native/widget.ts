@@ -63,6 +63,8 @@ interface WidgetBridge {
   takeScreen(): Promise<{ screen: string }>
   takeAnswers(): Promise<{ json: string }>
   setIcon(o: { name: string }): Promise<void>
+  pinWidget(o: { name: string }): Promise<{ asked: boolean }>
+  widgetCounts(): Promise<{ canPin: boolean; counts: Record<string, number> }>
 }
 const Bridge = registerPlugin<WidgetBridge>('WidgetBridge')
 
@@ -80,6 +82,31 @@ export async function setAppIcon(name: AppIcon): Promise<boolean> {
   try {
     await Bridge.setIcon({ name })
     return true
+  } catch {
+    return false
+  }
+}
+
+/** 폰 홈 화면에 놓인 위젯 수 (이름 → 개수). 안드로이드 앱이 아니거나 옛 버전 앱이면 null */
+export async function widgetCounts(): Promise<Record<string, number> | null> {
+  return (await widgetPinInfo())?.counts ?? null
+}
+
+/** 놓인 수와, 이 폰 홈 화면이 앱에서 놓기를 받아 주는지 (12/22) */
+export async function widgetPinInfo(): Promise<{ canPin: boolean; counts: Record<string, number> } | null> {
+  if (Capacitor.getPlatform() !== 'android') return null
+  try {
+    return await Bridge.widgetCounts()
+  } catch {
+    return null
+  }
+}
+
+/** 폰에 「이 위젯을 놓을까요?」 창을 띄운다. 띄웠으면 true (정말 놓았는지는 widgetPinInfo 로 다시 본다) */
+export async function pinWidget(name: string): Promise<boolean> {
+  if (Capacitor.getPlatform() !== 'android') return false
+  try {
+    return (await Bridge.pinWidget({ name })).asked
   } catch {
     return false
   }

@@ -13,7 +13,7 @@ import { KiwiStage } from '@/components/KiwiStage'
 import { db, getKV, setKV } from '@/db/db'
 import { READINGS, plainText, type Choice, type ReadSentence, type Reading } from '@/data/readings'
 import type { Word } from '@/data/types'
-import { cn } from '@/lib/utils'
+import { cn, plainDots } from '@/lib/utils'
 import { sfx } from '@/lib/sfx'
 import { speaker } from '@/speech/tts'
 import { introduceWord } from '@/srs/session'
@@ -95,7 +95,7 @@ export function ReadingScreen({ onExit, startId }: { onExit: () => void; startId
                 onClick={() => setLvSel(toggleIn(lvSel, lv))}
                 className={cn('h-9 rounded-full border px-4 text-sm', lvSel.has(lv) ? 'border-primary bg-secondary font-semibold text-secondary-foreground' : 'text-muted-foreground')}
               >
-                {lv} <span className="tabular-nums opacity-70">{READINGS.filter((x) => x.level === lv).length}</span>
+                {lv} <span className="font-normal tabular-nums">{READINGS.filter((x) => x.level === lv).length}</span>
               </button>
             ))}
             <button
@@ -165,6 +165,14 @@ function Marked({ en, onWord }: { en: string; onWord: (lemma: string) => void })
           <span
             key={i}
             role="button"
+            // 키보드·스위치로도 닿게 (Duet A1)
+            tabIndex={0}
+            onKeyDown={(e) => {
+              if (e.key !== 'Enter' && e.key !== ' ') return
+              e.preventDefault()
+              e.stopPropagation()
+              onWord(lemma)
+            }}
             onClick={(e) => {
               e.stopPropagation()
               onWord(lemma)
@@ -189,6 +197,13 @@ function Reader({ r, onBack, onQuiz }: { r: Reading; onBack: () => void; onQuiz:
     run.current++
     speaker.stop()
   }, [])
+
+  // 「듣기」(전체 읽기) 중에 한 문장·낱말을 따로 들으면 전체 읽기를 멈춘다 (Duet R1: 따로 누른 소리가 끊기고 다음 문장으로 건너뛰었다)
+  const haltReadAll = () => {
+    if (reading === null) return
+    run.current++
+    setReading(null)
+  }
 
   // 문단으로 묶기
   const paras = useMemo(() => {
@@ -246,7 +261,7 @@ function Reader({ r, onBack, onQuiz }: { r: Reading; onBack: () => void; onQuiz:
               return (
                 <div key={i} className={cn('rounded-lg transition-colors', isOpen ? 'bg-card ring-1 ring-border' : reading === i && 'bg-secondary/60')}>
                   <p lang="en" {...pressable(() => toggle(i))} className="cursor-pointer px-3 py-2 font-word text-lead leading-7">
-                    <Marked en={s.en} onWord={setPeek} />
+                    <Marked en={s.en} onWord={(l) => { haltReadAll(); setPeek(l) }} />
                     <ChevronDown className={cn('ml-1 inline size-4 text-muted-foreground transition-transform', isOpen && 'rotate-180')} />
                   </p>
                   {isOpen && (
@@ -270,7 +285,7 @@ function Reader({ r, onBack, onQuiz }: { r: Reading; onBack: () => void; onQuiz:
                           <span>{s.tip}</span>
                         </p>
                       )}
-                      <button className="flex items-center gap-1 self-start text-meta font-semibold text-muted-foreground" onClick={() => void speaker.speak(plainText(s.en), 0.85)}>
+                      <button className="tap-44 flex items-center gap-1 self-start text-meta font-semibold text-muted-foreground" onClick={() => { haltReadAll(); void speaker.speak(plainText(s.en), 0.85) }}>
                         <Volume2 className="size-4" /> 이 문장 듣기
                       </button>
                     </div>
@@ -340,8 +355,8 @@ function WordPeek({ lemma, gloss, onClose }: { lemma: string; gloss?: string; on
         </div>
         {w && w.ko && w.ko !== gKo && (
           <p className="text-meta text-muted-foreground break-keep">
-            단어장 대표 뜻: {w.ko}
-            {w.moreSenses?.length ? `, ${w.moreSenses.map((m) => m.ko).join(', ')}` : ''}
+            단어장 대표 뜻: {plainDots(w.ko)}
+            {w.moreSenses?.length ? `, ${w.moreSenses.map((m) => plainDots(m.ko)).join(', ')}` : ''}
           </p>
         )}
         {w === null && <p className="text-meta text-muted-foreground">{lines('목표 단어장(Oxford 5000) 밖의 단어예요. 뜻만 알고 넘어가도 돼요.')}</p>}
@@ -506,7 +521,7 @@ function Quiz({ r, onBack, onFinish, onList }: { r: Reading; onBack: () => void;
                       autoCorrect="off"
                       autoComplete="off"
                       spellCheck={false}
-                      aria-label={`${p.keep}로 시작하는 단어의 나머지 ${p.miss.length}글자`}
+                      aria-label={`앞 글자 ${p.keep}, 나머지 ${p.miss.length}글자`}
                       onFocus={() => setFocused(bi)}
                       onChange={(e) => {
                         const v = e.target.value.replace(/[^A-Za-z]/g, '')
@@ -527,7 +542,7 @@ function Quiz({ r, onBack, onFinish, onList }: { r: Reading; onBack: () => void;
             </p>
             {checked && (
               <p className="text-body font-semibold">
-                {cScore}/{blanks.length} 맞았어요 {cScore === blanks.length ? '— 전부!' : ''}
+                {cScore}/{blanks.length} 맞혔어요{cScore === blanks.length ? '. 전부 맞혔어요!' : ''}
                 {hints > 0 && <span className="text-meta font-normal text-muted-foreground"> (힌트 {hints}번)</span>}
               </p>
             )}

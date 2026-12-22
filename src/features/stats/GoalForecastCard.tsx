@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { lines } from '@/components/Lines'
+import { daysUntil } from '@/lib/utils'
 import { getSettings } from '@/srs/session'
 import { computeGoalForecast, lastGoalForecast, type GoalForecast } from '@/srs/forecast'
 
@@ -20,8 +21,15 @@ const md = (ymd: string) => {
 export function GoalForecastCard() {
   const [f, setF] = useState<GoalForecast | null>(null)
   const [busy, setBusy] = useState(false)
+  /** 이미 지난 목표 날짜 (지난 날을 예상하고 「0일을 굴려 봤어요」라고 했다, 12/22) */
+  const [over, setOver] = useState<string | null>(null)
   useEffect(() => {
-    void lastGoalForecast().then(setF)
+    void getSettings().then(async (s) => {
+      if (daysUntil(s.goalDate) < 0) return setOver(s.goalDate)
+      const last = await lastGoalForecast()
+      // 목표 날짜나 비율을 바꾼 뒤에는 옛 예상을 보이지 않는다 (홈과 같게)
+      if (last && last.goalDate === s.goalDate && last.goalRatio === s.goalRatio) setF(last)
+    })
   }, [])
   const run = async () => {
     setBusy(true)
@@ -31,6 +39,17 @@ export function GoalForecastCard() {
       setBusy(false)
     }
   }
+  if (over)
+    return (
+      <Card>
+        <CardHeader>
+          <CardTitle className="text-base">목표 예상</CardTitle>
+        </CardHeader>
+        <CardContent className="text-note leading-6 text-muted-foreground">
+          <p>{lines(`${md(over)} 목표가 끝났어요. 설정 「목표, 실력」에서 다음 목표 날짜를 정하면 예상을 다시 볼 수 있어요.`)}</p>
+        </CardContent>
+      </Card>
+    )
   const stale = f && new Date(f.at).toDateString() !== new Date().toDateString()
   const avg = f?.minBasis === 'avg14'
   const pace = f ? (avg ? `최근 2주 하루 평균 ${f.availMin}분` : `하루 ${f.availMin}분쯤`) : ''

@@ -153,13 +153,19 @@ export function sliderZone(v: number): number {
   return v >= 85 ? 3 : v >= 55 ? 2 : v >= 25 ? 1 : 0
 }
 
-export function gradeSlider(v: number): Grade {
-  return [Rating.Again, Rating.Hard, Rating.Good, Rating.Easy][sliderZone(v)] as Grade
+export function gradeSlider(v: number, revealMs = 0, strict?: { reps: number }): Grade {
+  const g = [Rating.Again, Rating.Hard, Rating.Good, Rating.Easy][sliderZone(v)] as Grade
+  // 엄격 모드(C5)는 슬라이더에도 (Duet L8): 슬라이더 답도 easyCheck 에 들어가 엄격 모드를 켜는데, 정작 슬라이더엔 걸리지 않았다
+  if (g === Rating.Easy && strict && !(strict.reps >= 2 && revealMs <= 1_500)) return Rating.Good
+  return g
 }
 
-/** 철자 비교: 대소문자·앞뒤 공백 무시, 영국식/미국식은 단어 데이터의 forms 로 허용 */
+/** 앞뒤 문장부호·따옴표 (12/20 K3: 자판이 넣은 마침표 「abandon.」을 틀림으로, 문장 만들기 L4 에선 시제 틀림으로 채점하던 것). 낱말 안·끝의 ' 는 남긴다 */
+const EDGE = /^[\s.,!?;:"“”()[\]]+|[\s.,!?;:"“”()[\]]+$/g
+
+/** 철자 비교: 대소문자·앞뒤 공백·앞뒤 문장부호 무시, 영국식/미국식은 단어 데이터의 forms 로 허용 */
 export function normalize(s: string): string {
-  return s.trim().toLowerCase().replace(/[’']/g, "'")
+  return s.trim().toLowerCase().replace(/[’']/g, "'").replace(EDGE, '')
 }
 
 /** 견줄 때만: 띄어쓰기, 하이픈을 지운다 (12/10 Q3: ice cream, T-shirt, Wi-Fi, per cent 를 icecream, tshirt, wifi, percent 로 써도 맞게) */
@@ -167,12 +173,14 @@ const compact = (s: string) => normalize(s).replace(/[\s\-‐–]/g, '')
 
 /**
  * 쓰기 답 판정 (12/10 Q3, 순수 함수라 시험이 붙는다). 빈칸 카드는 앞 글자(prefix)를 보여 주고 나머지를 쓰게 한다.
- * 맞음: 나머지만, 단어 전체, 앞 글자 + 쓴 것이 다른 꼴(forms: 불규칙 변화형, 영, 미 다른 철자)이거나, 쓴 것 자체가 다른 꼴
+ * 맞음: 나머지만, 단어 전체, 앞 글자 + 쓴 것이 다른 철자(forms)이거나, 쓴 것 자체가 다른 철자.
+ * forms 는 부르는 쪽이 이 자리에서 받아 줄 것만 넘긴다 — wordForms.acceptAlts (12/20 K2: Word.forms 를 통째로 넘기면 다른 불규칙 꼴까지 맞음)
  */
 export function acceptTyped(typed: string, target: string, forms: string[] = [], prefix = ''): boolean {
+  // 빈 답만 막는다. 끝이 문장부호인 표제어(etc.)에서 힌트를 끝까지 열고 「.」만 쳐도 맞게 (12/20 K3 뒤: compact('.') 가 '' 라 틀리던 것)
+  if (!typed.trim()) return false
   const n = compact(typed)
-  if (!n) return false
   const rest = target.slice(prefix.length)
   const alts = forms.map(compact)
-  return n === compact(rest) || n === compact(target) || alts.includes(compact(prefix + typed)) || alts.includes(n)
+  return n === compact(rest) || n === compact(target) || compact(prefix + typed) === compact(target) || alts.includes(compact(prefix + typed)) || (!!n && alts.includes(n))
 }

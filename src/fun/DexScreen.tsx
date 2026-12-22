@@ -6,7 +6,7 @@ import { TopBar } from '@/components/TopBar'
 import { Button } from '@/components/ui/button'
 import { Progress } from '@/components/ui/progress'
 import { lines } from '@/components/Lines'
-import { cn } from '@/lib/utils'
+import { cn, plainDots } from '@/lib/utils'
 import { POS_KO } from '@/features/study/WordDetail'
 import { PAGE, loadDex, type Dex, type DexCard } from './dex'
 import { RARITY } from './Pack'
@@ -93,7 +93,7 @@ export function DexScreen({ onExit, onPolish }: { onExit: () => void; onPolish: 
               <div className="flex flex-col gap-3">
                 <div className="flex items-center justify-between text-meta">
                   <span className="text-muted-foreground">
-                    {t.topic} 목표 단어 {t.goalTotal}개 중 {t.cards.length}장
+                    {t.topic} 목표 단어 {t.goalTotal}개 중 {t.cards.length}개 모음
                   </span>
                   <button className={cn('rounded-full border px-2.5 py-0.5 text-cap font-semibold', onlyFaded && 'border-warning text-warning')} onClick={() => setOnlyFaded((v) => !v)} aria-pressed={onlyFaded}>
                     바랜 카드만
@@ -155,7 +155,7 @@ function DexTile({ c, onOpen }: { c: DexCard; onOpen: () => void }) {
       <span lang="en" className="font-word leading-tight font-bold" style={{ fontSize: `min(1.0625rem, calc((100vw - 120px) / 3 / ${(Math.max(...c.word.lemma.split(' ').map((x) => x.length)) * 0.56).toFixed(2)}))`, overflowWrap: 'anywhere' }}>
         {c.word.lemma}
       </span>
-      <span className="line-clamp-2 text-cap leading-tight opacity-80">{c.word.ko}</span>
+      <span className="line-clamp-2 text-cap leading-tight opacity-80">{plainDots(c.word.ko)}</span>
       {c.betMiss && (
         <span className="absolute top-1 right-1 text-cap" aria-label="확신하고 틀린 카드">
           😳
@@ -173,7 +173,7 @@ function DexSheet({ c, onClose }: { c: DexCard; onClose: () => void }) {
         </span>
         <h2 lang="en" className="font-word text-3xl font-bold">{c.word.lemma}</h2>
         <p className="text-body">
-          <span className="text-muted-foreground">{POS_KO[c.word.pos] ?? c.word.pos}</span> {c.word.ko}
+          <span className="text-muted-foreground">{POS_KO[c.word.pos] ?? c.word.pos}</span> {plainDots(c.word.ko)}
         </p>
         <div className="mt-2 flex flex-col gap-1">
           <span className="flex justify-between text-meta text-muted-foreground">

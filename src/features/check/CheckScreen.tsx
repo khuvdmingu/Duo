@@ -13,6 +13,7 @@ import { StudyBuddy, type BuddyPos, type BuddyReact, type BuddyShow } from '@/co
 import { MeaningCheck, type MeaningCheckResult } from './MeaningCheck'
 import type { FilterBatch, Word } from '@/data/types'
 import { computeRank, type Rank } from '@/srs/rank'
+import { invalidateModel } from '@/srs/model'
 import { RankDelta } from '@/features/rank/RankScreen'
 import { ScoreReveal, ScoreStats } from './ScoreReveal'
 import { sessionOf } from './scoreFx'
@@ -49,7 +50,7 @@ import { FAST_MAX_MISS, FAST_MORE, FAST_SAMPLE, fastScreenLevels, placementFastL
 import type { Level } from '@/data/types'
 import { db, getKV, setKV } from '@/db/db'
 import { Input } from '@/components/ui/input'
-import { cn } from '@/lib/utils'
+import { cn, plainDots } from '@/lib/utils'
 import { AutoSpeakToggle, SpeakOnShow } from '@/components/AutoSpeak'
 
 type Mode = 'placement' | 'screening'
@@ -69,7 +70,7 @@ const COPY: Record<Mode, { title: string; say: string; lead: string; steps: Intr
     lead: '내가 영어 단어를 몇 개쯤 아는지 재요.\n결과는 「내 어휘 위치」 점수에 바로 반영돼요.',
     steps: [
       { emoji: 'high-voltage', title: '5초 안에 골라요', desc: '단어가 하나씩 5초 동안 나와요.\n뜻을 아는 진짜 영어 단어면 「안다」를 눌러요.' },
-      { emoji: 'eyes', title: '가짜 단어가 섞여 있어요', desc: '없는 단어를 안다고 하면\n그만큼 점수를 깎아서 계산해요.\n헷갈리면 「모른다」가 나아요.' },
+      { emoji: 'eyes', title: '가짜 단어가 섞여 있어요', desc: '없는 단어를 안다고 하면\n그만큼 점수를 깎아서 계산해요.\n헷갈리면 「모름, 가짜」가 나아요.' },
       { emoji: 'chart-increasing', title: '새 단어 100개쯤마다', desc: '새 단어를 100개쯤 배울 때마다(늦어도 한 달에 한 번)\n다시 재면 어휘가 얼마나 늘었는지 보여요.\n일주일 안에 또 재는 건 권하지 않아요.' },
     ],
   },
@@ -80,7 +81,7 @@ const COPY: Record<Mode, { title: string; say: string; lead: string; steps: Intr
     steps: [
       { emoji: 'eyes', title: '단어를 보고 뜻을 떠올려요', desc: '머릿속으로 먼저 떠올려 봐요.\n시간 제한은 없어요.' },
       { emoji: 'card-index-dividers', title: '뒤집어서 맞춰 봐요', desc: '「뜻 보기」나 카드를 눌러 뒤집어요.\n아예 모르겠으면 바로 「모름」.' },
-      { emoji: 'check-mark-button', title: '맞았어요 → 아는 단어', desc: '학습에서 빼고, 1~4주 뒤\n뜻 카드로 한 번 더 확인해요.' },
+      { emoji: 'check-mark-button', title: '맞았어요 → 아는 단어', desc: '학습에서 빼고, 7~10일 뒤(많으면 4주 안에)\n뜻 카드로 한 번 더 확인해요.' },
       { emoji: 'bullseye', title: '틀렸어요, 모름 → 먼저 외울 단어', desc: '다음 거르기엔 안 나오고,\n새 단어를 배울 때 이 단어부터 나와요.' },
       { emoji: 'memo', title: '누를 때마다 저장돼요', desc: '중간에 나가도 고른 건 남아요.\n결과는 「내 어휘 위치」에도 반영돼요.' },
     ],
@@ -135,9 +136,14 @@ export function CheckScreen({ mode, onExit, onDecisions, onScreening, onPlacemen
   // 중간에 나가기 창 (아래 leave). 창이 떠 있는 동안 어휘량 재기 5초 시계를 멈추려고 여기서 선언한다 (12/10)
   const [askExit, setAskExit] = useState(false)
   const countOf = (b: 'auto' | number, p = pace) => (b === 'auto' ? autoScreenBatch(p) : b)
+  // 글자마다 다시 뽑을 때 늦게 끝난 앞 요청이 이기지 않게 (12/20 D24: 150 을 치면 「시작 (15개)」가 남던 것)
+  const batchSeq = useRef(0)
   const chooseBatch = async (b: 'auto' | number) => {
+    const my = ++batchSeq.current
     setBatch(b)
-    setItems(await buildScreening(countOf(b)))
+    const next = await buildScreening(countOf(b))
+    if (my !== batchSeq.current) return
+    setItems(next)
     await setKV('settings', { ...(await getKV<Record<string, unknown>>('settings', {})), screenBatch: b })
   }
 
@@ -155,7 +161,8 @@ export function CheckScreen({ mode, onExit, onDecisions, onScreening, onPlacemen
       if (mode === 'screening') void screeningProgress().then((x) => !stale && setProg(x))
       // 빠른 거르기 대상: 어휘량 재기 결과가 있으면 그걸로(지금 실력을 직접 잰 것), 없으면 예전 시험 점수로
       const est = mode === 'screening' ? scoreEstimate(s.testScores) : null
-      const lastPlacement = mode === 'screening' ? (await getKV<PlacementResult[]>('placements', [])).at(-1) : undefined
+      // 끝까지 한 재기만 근거로 (Duet T7: 중간에 저장한 재기는 수준마다 진짜 단어가 몇 개뿐이라, 다시 해 보기를 거듭하면 막아 둔 수준이 열렸다)
+      const lastPlacement = mode === 'screening' ? (await getKV<PlacementResult[]>('placements', [])).filter((p) => !p.partial).at(-1) : undefined
       // 「이어서 거르기」 표시는 거르기 화면이 열리면 바로 지운다 (쓰이지 않고 남아 나중에 엉뚱하게 시작되지 않게)
       const autoFast = mode === 'screening' && (await getKV<boolean>('autoFast', false))
       if (autoFast) await setKV('autoFast', false)
@@ -239,6 +246,7 @@ export function CheckScreen({ mode, onExit, onDecisions, onScreening, onPlacemen
           : // 이미 하나씩 저장했으니 개수만 센다
             { known: all.filter((a) => a.yes).length, unknown: all.filter((a) => !a.yes).length, falseAlarm: 0, checkInDays: SCREEN_CHECK_DAYS, ...(fast ? { fast: await applyFastBulk(all, fast, fastSrc.current) } : {}), progress: await screeningProgress(), session: sessionOf(all) }
       if (mode === 'screening') await recordScreenPace(all.map((a) => a.ms))
+      invalidateModel() // Duet T1: 방금 결과로 다시 셈
       setRank({ before: rankBefore.current, after: await computeRank() })
       if (mode === 'placement') setPlacement(result as PlacementResult)
       else setScreening(result as ScreeningResult)
@@ -394,8 +402,8 @@ export function CheckScreen({ mode, onExit, onDecisions, onScreening, onPlacemen
               <span className="font-semibold">⚡ 수준별로 빠르게 거르기</span>
               <span className="text-meta leading-5 text-muted-foreground">
                 {fastOffer.from}로 보면 {fastOffer.levels.join(', ')} 수준은 대부분 알 거예요. 수준마다 {FAST_SAMPLE}개를 확인해서 다 맞으면 나머지 {fastOffer.left.toLocaleString()}개를 한꺼번에 아는 단어로 빼요. 하나 틀리면 {FAST_MORE}개를 더 물어봐요. 통과 못 해도 그 수준의 흔한 단어 절반을 다 맞히면 그 절반은 빼요. 통과 못 한 수준은 다음 어휘량 재기 뒤에 다시 할 수 있어요.
-                <br />그중 5개에 하나는 1주~한 달 사이에 뜻 카드로 다시 확인해요.
-                {goal.length > 0 && <><br />목표 수준({goal.join(', ')})은 하나씩 걸러요. 1월 목표 숫자를 확인한 단어로만 채우려고요.</>}
+                <br />그중 5개에 하나는 1주~한 달 사이에 뜻 카드로 다시 확인해요. 아주 쉬운 단어는 묻지 않아요.
+                {goal.length > 0 && <><br />목표 수준({goal.join(', ')})은 하나씩 걸러요. 단기 목표 숫자를 확인한 단어로만 채우려고요.</>}
               </span>
               <Button
                 size="lg"
@@ -458,7 +466,8 @@ export function CheckScreen({ mode, onExit, onDecisions, onScreening, onPlacemen
                           void chooseBatch(b)
                         }
                       }}
-                      className={cn('h-10 rounded-full border px-4 text-sm font-semibold', on || (custom && customText !== '') ? 'border-primary bg-secondary text-secondary-foreground' : 'text-muted-foreground')}
+                      aria-pressed={on || (custom && customText !== '')}
+                      className={cn('min-h-11 rounded-full border px-4 text-sm font-semibold', on || (custom && customText !== '') ? 'border-primary bg-secondary text-secondary-foreground' : 'text-muted-foreground')}
                     >
                       {b === 'auto' ? '자동' : custom ? '직접' : `${b}개`}
                     </button>
@@ -541,7 +550,8 @@ export function CheckScreen({ mode, onExit, onDecisions, onScreening, onPlacemen
           }
         />
         {/* 카드 글자와 발음을 같이 (윗줄 「발음」, 12/11) */}
-        <SpeakOnShow key={i} text={w.lemma} />
+        {/* 열쇠는 아래 카드와 달라야 한다: 둘 다 i 면 React 가 같은 칸으로 헷갈린다 (12/22) */}
+        <SpeakOnShow key={`say-${i}`} text={w.lemma} />
         {/* 위 가운데 친구는 위 막대 바로 아래, 진행 막대 위에 선다 (StudyBuddy, 12/13) */}
         {buddyPos === 'top' && buddyShow === 'always' && <div aria-hidden className="h-14 shrink-0 [body:has(:is(input,textarea):focus)_&]:h-2" />}
         <div className="px-4">
@@ -575,7 +585,7 @@ export function CheckScreen({ mode, onExit, onDecisions, onScreening, onPlacemen
             {flipped ? (
               <div className="card-in flex flex-col items-start gap-2">
                 <PosTag pos={w.pos} />
-                <p className="text-xl leading-8 font-semibold break-keep">{w.ko}</p>
+                <p className="text-xl leading-8 font-semibold break-keep">{plainDots(w.ko)}</p>
                 <p className="text-sm text-muted-foreground">떠올린 뜻과 같았나요?</p>
               </div>
             ) : (
@@ -674,7 +684,7 @@ function LowBatches({ r }: { r: PlacementResult }) {
       {low.map((x) => (
         <div key={x.level} className="flex flex-col gap-1.5">
           <span className="text-meta leading-5">
-            <b>{x.level}</b> 이 이번엔 {Math.round(x.rate * 100)}%로 나왔어요. 전에 한꺼번에 뺀 단어 중 아직 확인 안 한 <b>{x.words.toLocaleString()}개</b>를 다시 거를 단어로 돌릴까요?
+            <b>{x.level}</b> 수준이 이번엔 {Math.round(x.rate * 100)}%로 나왔어요. 전에 한꺼번에 뺀 단어 중 아직 확인 안 한 <b>{x.words.toLocaleString()}개</b>를 다시 거를 단어로 돌릴까요?
           </span>
           <span className="text-cap text-muted-foreground">재기 한 번은 수준마다 12개라 다 아는 수준도 열에 하나꼴로 낮게 나와요. 잘 모르겠으면 그대로 두고 다음 재기를 봐도 돼요.</span>
           <Button
@@ -705,6 +715,8 @@ function PlacementDone({ r, rank, onExit, onScreening }: { r: PlacementResult; r
   // 말해보카처럼: 재기가 끝나면 거의 다 아는 수준을 바로 이어서 한 번에 거른다 (수준마다 표본 확인)
   const [fastLv, setFastLv] = useState<{ levels: Level[]; left: number } | null>(null)
   useEffect(() => {
+    // 중간에 저장한 재기로는 바로 이어 거르지 않는다 (Duet T7)
+    if (r.partial) return
     void (async () => {
       const counts = await screenableByLevel()
       const src: FastSource = { kind: 'placement', label: '어휘량 재기 결과', at: r.at, rates: r.levels }
@@ -758,7 +770,7 @@ function PlacementDone({ r, rank, onExit, onScreening }: { r: PlacementResult; r
           <div className="flex flex-col gap-2 rounded-lg border border-primary/50 bg-secondary/40 px-4 py-3 text-note">
             <span className="font-semibold">⚡ 이어서 한 번에 거르기</span>
             <span className="text-meta leading-5 text-muted-foreground">
-              {fastLv.levels.join(', ')} 수준은 대부분 아시네요. 수준마다 {FAST_SAMPLE}개를 확인해서 다 맞으면(하나 틀리면 {FAST_MORE}개 더) 나머지 {fastLv.left.toLocaleString()}개를 아는 단어로 빼요. 통과 못 해도 흔한 단어 절반을 다 맞히면 그 절반은 빼요. 그래야 새 단어가 정말 모르는 단어부터 나와요.
+              {fastLv.levels.join(', ')} 수준은 대부분 알 거예요. 수준마다 {FAST_SAMPLE}개를 확인해서 다 맞으면(하나 틀리면 {FAST_MORE}개 더) 나머지 {fastLv.left.toLocaleString()}개를 아는 단어로 빼요. 통과 못 해도 흔한 단어 절반을 다 맞히면 그 절반은 빼요. 그래야 새 단어가 정말 모르는 단어부터 나와요.
             </span>
             <Button
               size="lg"

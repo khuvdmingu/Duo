@@ -1,3 +1,4 @@
+import { Capacitor } from '@capacitor/core'
 import { useEffect, useRef, useState } from 'react'
 import { SceneArt } from '@/components/SceneArt'
 import { DatabaseBackup, FileUp, History, Share2 } from 'lucide-react'
@@ -23,6 +24,7 @@ const fmt = (ms: number) =>
 
 export function BackupPanel({ onRestored }: { onRestored: () => void }) {
   const [lastAuto, setLastAuto] = useState(0)
+  const [autoError, setAutoError] = useState<{ at: number; text: string } | null>(null)
   const [lastExport, setLastExport] = useState(0)
   const [autos, setAutos] = useState<AutoBackupEntry[]>([])
   const [showAutos, setShowAutos] = useState(false)
@@ -32,6 +34,9 @@ export function BackupPanel({ onRestored }: { onRestored: () => void }) {
 
   const refresh = async () => {
     setLastAuto(await getKV<number>('lastAutoBackupAt', 0))
+    // Z2: 자동 백업이 마지막에 실패했으면 그 내용을 보여 준다 (예전 판은 글자만 남겼다)
+    const err = await getKV<{ at: number; text: string } | string | null>('lastAutoBackupError', null)
+    setAutoError(typeof err === 'string' ? { at: 0, text: err } : err && typeof err.text === 'string' ? err : null)
     setLastExport(await getKV<number>('lastExportAt', 0))
     setAutos(await listAutoBackups())
   }
@@ -62,7 +67,7 @@ export function BackupPanel({ onRestored }: { onRestored: () => void }) {
     if (!ok) return
     const { dropped } = await restore(b)
     // 옛 백업이면 지금 규칙으로 다시 옮긴다 (예: 확인을 맞힌 원래 아는 단어는 33일 뒤로, 12/9)
-    await runDataMigrations()
+    await runDataMigrations({ afterRestore: true })
     setMsg({ ok: true, text: dropped ? `백업으로 복원했어요. 지금 앱에 없는 단어 ${dropped}개는 빼고 되돌렸어요 (공부 기록은 남겨 뒀어요).` : '백업으로 복원했어요.' })
     onRestored()
   }
@@ -74,6 +79,11 @@ export function BackupPanel({ onRestored }: { onRestored: () => void }) {
           <b>자동 백업</b> {fmt(lastAuto)}
         </p>
         <p className="text-muted-foreground">학습을 끝낼 때마다 {backupLocation()}</p>
+        {autoError && (
+          <p className="text-danger">
+            마지막 자동 백업이 실패했어요{autoError.at ? ` (${fmt(autoError.at)})` : ''}: {autoError.text.slice(0, 120)}
+          </p>
+        )}
         <p className="mt-2">
           <b>마지막 내보내기</b> {fmt(lastExport)}
         </p>
@@ -84,7 +94,11 @@ export function BackupPanel({ onRestored }: { onRestored: () => void }) {
         <Button variant="outline" disabled={busy} onClick={() => run(async () => setMsg({ ok: true, text: `내보냈어요: ${await exportBackup()}` }))}>
           <Share2 /> 내보내기
         </Button>
-        <Button variant="outline" disabled={busy} onClick={() => run(async () => { await autoBackup('session'); setMsg({ ok: true, text: '지금 상태를 자동 백업에 저장했어요.' }) })}>
+        <Button variant="outline" disabled={busy} onClick={() => run(async () => {
+          // Z2: autoBackup 은 실패해도 던지지 않고 false 를 돌려준다
+          if (!(await autoBackup('session'))) throw new Error(Capacitor.isNativePlatform() ? '저장하지 못했어요. 폰 저장 공간과 「문서」 폴더 권한을 확인해 주세요.' : '저장하지 못했어요. 브라우저 저장 공간을 확인해 주세요.')
+          setMsg({ ok: true, text: '지금 상태를 자동 백업에 저장했어요.' })
+        })}>
           <DatabaseBackup /> 지금 저장
         </Button>
         <Button variant="outline" disabled={busy} onClick={() => file.current?.click()}>
@@ -117,7 +131,7 @@ export function BackupPanel({ onRestored }: { onRestored: () => void }) {
               className="rounded-md px-2 py-2 text-left text-sm hover:bg-muted"
               onClick={() => run(async () => confirmRestore(await readAutoBackup(a.name), `자동 백업: ${a.name}`))}
             >
-              {a.name.replace('.json', '').replace('duo-auto-', '').replace('duo-before-restore-', '복원 직전 ').replace('duo-before-reset-', '되돌리기 직전 ')}
+              {a.name.replace('.json', '').replace('duo-auto-', '').replace('duo-before-restore-', '복원 직전 ').replace('duo-before-reset-', '되돌리기 직전 ').replace('duo-before-migrate-', '업데이트 직전 ').replace(/-(\d{2})(\d{2})(\d{2})?$/, ' $1:$2')}
             </button>
           ))}
         </div>

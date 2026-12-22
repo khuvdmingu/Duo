@@ -31,3 +31,10 @@ describe('위젯 뜻 고르기', () => {
     expect(quizAlt(w, [w], 'd')).toBe('')
   })
 })
+
+describe('shortKo — 괄호 (12/20 K11)', () => {
+  it('괄호 안 구분자에서 자르지 않는다', () => {
+    expect(shortKo('(돈·시간의) 여유가 있다')).toBe('(돈·시간의) 여유가 있다')
+    expect(shortKo('꺼리는, 마지못한')).toBe('꺼리는')
+  })
+})

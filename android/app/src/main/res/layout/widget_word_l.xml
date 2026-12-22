@@ -241,7 +241,7 @@
         android:layout_marginTop="6dp"
         android:ellipsize="end"
         android:maxLines="1"
-        android:text="알았어 · 몰랐어는 앱을 열 때 학습 기록에 들어가요"
+        android:text="「알았어」와 「몰랐어」는 앱을 열 때 학습 기록에 들어가요"
         android:textColor="#9AA1AD"
         android:textSize="12sp" />
 </LinearLayout>

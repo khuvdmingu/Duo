@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { SceneArt } from '@/components/SceneArt'
 import { ChevronDown, Search, Undo2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -8,7 +8,7 @@ import { Emoji } from '@/components/Emoji'
 import { lines } from '@/components/Lines'
 import { db } from '@/db/db'
 import type { Decision, Word } from '@/data/types'
-import { cn, startOfToday } from '@/lib/utils'
+import { cn, startOfToday, plainDots } from '@/lib/utils'
 import { introduceWord, restoreSnapshot, takeSnapshot, type UndoSnapshot } from '@/srs/session'
 import { recordNewWord, unrecordNewWord } from '@/srs/streak'
 import { PosTag, WordDetail } from '@/features/study/WordDetail'
@@ -25,7 +25,7 @@ import { shuffle } from '@/lib/utils'
  */
 
 type Kind = Decision['kind']
-const VIA_KO: Record<Decision['via'], string> = { intro: '학습', check: '거르기', words: '단어장', list: '여기서 바꿈', reading: '지문' }
+const VIA_KO: Record<Decision['via'], string> = { intro: '학습에서', check: '거르기에서', words: '단어장에서', list: '여기서 바꿈', reading: '지문에서' }
 const PAGE = 60
 
 interface Row {
@@ -69,7 +69,21 @@ export function DecisionsScreen({ onExit, initial = 'known' }: { onExit: () => v
   const [checkMsg, setCheckMsg] = useState('')
   const [reload, setReload] = useState(0)
 
+  // 확인 결과 넣기 재진입 막기 (12/20 D19: 나가기 창 「저장」과 미뤄 둔 넘김이 겹치면 applyReview·기록이 두 번 들어가던 것)
+  // MeaningCheck 쪽 finishOnce 에 더해, 결과를 넣는 동안(await 여러 번) MeaningCheck 가 아직 붙어 있어 생기는 겹침을 여기서도 막는다
+  const finishing = useRef(false)
+
   async function finishCheck(rs: MeaningCheckResult[]) {
+    if (finishing.current) return
+    finishing.current = true
+    try {
+      await applyCheck(rs)
+    } finally {
+      finishing.current = false
+    }
+  }
+
+  async function applyCheck(rs: MeaningCheckResult[]) {
     const now = new Date()
     let wrong = 0
     for (const r of rs) {
@@ -157,15 +171,19 @@ export function DecisionsScreen({ onExit, initial = 'known' }: { onExit: () => v
     const c = changes.get(id)
     if (!c || busy) return
     setBusy(true)
-    await restoreSnapshot(c.snap)
-    if (c.adj > 0) await unrecordNewWord()
-    if (c.adj < 0) await recordNewWord()
-    setChanges((m) => {
-      const n = new Map(m)
-      n.delete(id)
-      return n
-    })
-    setBusy(false)
+    // 실패해도 단추가 잠긴 채 남지 않게 (Duet U15)
+    try {
+      await restoreSnapshot(c.snap)
+      if (c.adj > 0) await unrecordNewWord()
+      if (c.adj < 0) await recordNewWord()
+      setChanges((m) => {
+        const n = new Map(m)
+        n.delete(id)
+        return n
+      })
+    } finally {
+      setBusy(false)
+    }
   }
 
   const flipped = [...changes.values()].length
@@ -226,16 +244,17 @@ export function DecisionsScreen({ onExit, initial = 'known' }: { onExit: () => v
                   <li key={r.word.id} className="border-b last:border-b-0">
                     <div className={cn('flex items-center gap-3 px-4 py-3', c && 'bg-secondary/40')}>
                       <button className="flex min-w-0 flex-1 flex-col items-start gap-1 text-left" onClick={() => setOpen(isOpen ? null : r.word.id)}>
-                        <span className="flex w-full min-w-0 items-center gap-2">
-                          <span lang="en" className="min-w-0 truncate font-word text-lg font-semibold">{r.word.lemma}</span>
+                        <span className="flex w-full min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5">
+                          <span lang="en" className="max-w-full min-w-0 [overflow-wrap:anywhere] font-word text-lg font-semibold">{r.word.lemma}</span>
                           <span className="shrink-0">
                             <PosTag pos={r.word.pos} />
                           </span>
                           <ChevronDown className={cn('size-4 shrink-0 text-muted-foreground transition-transform', isOpen && 'rotate-180')} />
                         </span>
-                        <span className="w-full truncate text-sm text-muted-foreground">
-                          {r.word.ko || '뜻 없음'}
-                          {r.d.via && <span className="text-muted-foreground">, {VIA_KO[r.d.via]}</span>}
+                        {/* 어디서 골랐는지는 뜻과 따로: 「회복하다, 되찾다, 지문」처럼 셋째 뜻으로 읽혔다 (12/22) */}
+                        <span className="flex w-full min-w-0 items-center gap-2 text-sm text-muted-foreground">
+                          <span className="min-w-0 truncate">{plainDots(r.word.ko) || '뜻 없음'}</span>
+                          {r.d.via && <span className="shrink-0 rounded-full border px-2 py-0.5 text-cap leading-4">{VIA_KO[r.d.via]}</span>}
                         </span>
                         {/* 확인 결과는 잘리지 않게 따로 한 줄 (12/7 노란 글자가 잘려 안 보이던 문제) */}
                         {(r.d.check || (r.d.kind === 'known' && r.word.status === 'learning' && !c)) && (
@@ -248,7 +267,7 @@ export function DecisionsScreen({ onExit, initial = 'known' }: { onExit: () => v
                       {c ? (
                         <div className="flex shrink-0 flex-col items-end gap-1">
                           <span className="text-xs font-semibold text-success">{c.to === 'learn' ? '외울게요로 바꿈' : '알아요로 바꿈'}</span>
-                          <Button variant="ghost" size="sm" className="h-8 px-2" onClick={() => revert(r.word.id)}>
+                          <Button variant="ghost" size="sm" className="tap-44 h-8 px-2" onClick={() => revert(r.word.id)}>
                             <Undo2 className="size-4" /> 되돌리기
                           </Button>
                         </div>

@@ -41,7 +41,7 @@ export function MyMemes() {
     setBusy(true)
     const r = await addMyMemes([...fs])
     setBusy(false)
-    setNote(r.failed.length ? `${r.added}개 넣음, 못 넣음 ${r.failed.length}개 (그림 10MB, 영상 25MB, 소리 5MB까지)` : `${r.added}개 넣었어요`)
+    setNote(r.failed.length ? `${r.added}개를 넣었어요. ${r.failed.length}개는 못 넣었어요 (그림 10MB, 영상 25MB, 소리 5MB까지 넣을 수 있어요).` : `${r.added}개 넣었어요`)
   }
 
   const toggleTag = (m: MyMeme, key: MyMeme['tags'][number]) => {
@@ -96,7 +96,7 @@ export function MyMemes() {
               <button
                 aria-label={`${m.name} 지우기`}
                 className="flex size-7 shrink-0 items-center justify-center rounded-full text-muted-foreground active:bg-muted"
-                onClick={() => window.confirm(`「${m.name}」을 지울까요? 이 폰에서 지워져요.`) && void removeMyMeme(m.id)}
+                onClick={() => window.confirm(`「${m.name}」 짤을 지울까요? 이 폰에서 지워져요.`) && void removeMyMeme(m.id)}
               >
                 <Trash2 className="size-4" aria-hidden />
               </button>
@@ -116,7 +116,7 @@ export function MyMemes() {
             {m.kind === 'image' &&
               (m.sound ? (
                 <button className="flex items-center gap-1 self-start text-cap text-muted-foreground" onClick={() => void removeMemeSound(m.id)}>
-                  <Volume2 className="size-3.5" aria-hidden /> 소리 붙음, 빼기 <X className="size-3" aria-hidden />
+                  <Volume2 className="size-3.5" aria-hidden /> 붙인 소리 빼기 <X className="size-3" aria-hidden />
                 </button>
               ) : (
                 <button

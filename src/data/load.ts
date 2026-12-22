@@ -50,8 +50,10 @@ export function ensureSeed(): Promise<void> {
     for (const w of words) {
       const old = existing.get(w.id)
       if (old && old.source === 'seed') {
-        const userExamples = old.examples.filter((e) => !w.examples.some((x) => x.en === e.en) && e.en !== old.examples.at(-1)?.en)
-        await db.words.update(w.id, { ko: w.ko, moreSenses: w.moreSenses, level: w.level, examples: [...userExamples, ...w.examples] })
+        // 내가 넣은 문장(user 표시)은 늘 남긴다. 그 밖엔 예전 규칙대로 (Duet B4)
+        const userExamples = old.examples.filter((e) => !w.examples.some((x) => x.en === e.en) && (e.user || e.en !== old.examples.at(-1)?.en))
+        // 단어장에서 직접 고친 뜻은 덮어쓰지 않는다 — ensureOxford 와 같은 규칙 (Duet B4)
+        await db.words.update(w.id, { ...(old.userEdited ? {} : { ko: w.ko, moreSenses: w.moreSenses }), level: w.level, examples: [...userExamples, ...w.examples] })
       }
     }
     await setKV('seedVersion', SEED_VERSION)
@@ -72,11 +74,28 @@ export function plainExample(example: string): string {
   return example.replace(/\[(.+?)\]/g, '$1')
 }
 
-/** 직접 넣은 문장에서 단어를 찾아 [대괄호]로 표시한다 (활용형도: abandon → abandoned) */
+/**
+ * 직접 넣은 문장에서 단어를 찾아 [대괄호]로 표시한다 (활용형도: abandon → abandoned, study → studied, stop → stopping)
+ * 12/20 Q1: 예전엔 어간으로 시작하는 첫 낱말을 잡아 be → [But], die → [did], age → [again] 이 됐다.
+ * 규칙 활용형을 긴 것부터 정확히 맞추고, 못 찾을 때만 느슨하게(어간 4글자 이상일 때만) 찾는다
+ */
 export function markTarget(sentence: string, lemma: string): string {
-  const stem = lemma.toLowerCase().replace(/e$/, '')
-  const re = new RegExp(`\\b(${stem.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}[a-z]*)\\b`, 'i')
-  return re.test(sentence) ? sentence.replace(re, '[$1]') : sentence
+  const esc = (x: string) => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+  const l = lemma.toLowerCase()
+  const last = l.at(-1) ?? ''
+  const forms = new Set([l, `${l}s`, `${l}es`, `${l}ed`, `${l}ing`, `${l}er`, `${l}est`])
+  if (l.endsWith('e')) for (const x of ['d', 's', 'r', 'st']) forms.add(l + x)
+  if (l.endsWith('e') && !l.endsWith('ee')) forms.add(`${l.slice(0, -1)}ing`)
+  if (l.endsWith('ie')) forms.add(`${l.slice(0, -2)}ying`)
+  if (/[^aeiou]y$/.test(l)) for (const x of ['ies', 'ied', 'ier', 'iest']) forms.add(l.slice(0, -1) + x)
+  if (/[^aeiou][aeiou][bdgklmnprt]$/.test(l)) for (const x of ['ed', 'ing', 'er', 'est']) forms.add(l + last + x)
+  const exact = new RegExp(`\\b(${[...forms].sort((a, b) => b.length - a.length).map(esc).join('|')})\\b`, 'i')
+  if (exact.test(sentence)) return sentence.replace(exact, '[$1]')
+  // 불규칙형(began, went …)은 예전처럼 느슨하게. 어간이 짧으면 다른 낱말을 잡으니 하지 않는다
+  const stem = l.replace(/e$/, '')
+  if (stem.length < 4) return sentence
+  const loose = new RegExp(`\\b(${esc(stem)}[a-z]*)\\b`, 'i')
+  return loose.test(sentence) ? sentence.replace(loose, '[$1]') : sentence
 }
 
 /* ---------------- Oxford 5000 ---------------- */
@@ -184,7 +203,14 @@ function contentOf(o: OxWord): Partial<Pick<Word, ContentKey>> {
 let appWords: Promise<Map<string, OxWord>> | null = null
 /** 앱용 단어 파일 (id → 단어) */
 export function appWordMap(): Promise<Map<string, OxWord>> {
-  appWords ??= import('./oxford.generated.json').then((m) => new Map(((m as unknown as { default: { words: OxWord[] } }).default.words ?? []).map((w) => [w.id, w])))
+  if (!appWords) {
+    const p = import('./oxford.generated.json').then((m) => new Map(((m as unknown as { default: { words: OxWord[] } }).default.words ?? []).map((w) => [w.id, w])))
+    // 한 번 실패를 영영 쥐고 있지 않게 (Duet B7): 예전엔 배포 뒤 옛 조각을 못 읽으면 그 세션 내내 백업·내보내기·복원이 다 실패했다
+    p.catch(() => {
+      if (appWords === p) appWords = null
+    })
+    appWords = p
+  }
   return appWords
 }
 
@@ -304,5 +330,10 @@ export function ensureOxford(): Promise<void> {
       await setKV('oxfordVersion', version)
     })
   })()
+  // 실패한 넣기를 쥐고 있지 않는다 (Duet B7): 다음에 부르면 다시 해 본다
+  const p = oxLoading
+  p.catch(() => {
+    if (oxLoading === p) oxLoading = null
+  })
   return oxLoading
 }

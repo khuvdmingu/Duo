@@ -22,11 +22,25 @@ export interface MigrationLog {
   result: Record<string, number>
 }
 
-/** 걸려 있는 옮기기를 돌린다. 돌린 단계 수를 돌려준다 */
-export async function runDataMigrations(): Promise<number> {
+let running: Promise<number> | null = null
+
+/**
+ * 걸려 있는 옮기기를 돌린다. 돌린 단계 수를 돌려준다.
+ * 이미 도는 중이면 그 결과를 같이 기다린다 (Duet B11: 개발 모드 StrictMode 에서 두 번 동시에 돌아 직전 백업도 두 개 생겼다).
+ * afterRestore: 복원 바로 뒤에 부를 때. 지금 상태는 방금 고른 백업 파일 그대로이고 복원 전 상태는 「복원 직전」에 남겼으니
+ * 「업데이트 직전」 백업을 또 만들지 않는다 (Duet B1: 복원마다 직전 백업 두 개가 쌓여 진짜 원래 상태가 빨리 정리되었다)
+ */
+export function runDataMigrations(opts: { afterRestore?: boolean } = {}): Promise<number> {
+  running ??= run(opts).finally(() => {
+    running = null
+  })
+  return running
+}
+
+async function run(opts: { afterRestore?: boolean }): Promise<number> {
   const pending = (await getKV<string[]>('pendingMigrations', [])).filter((n): n is MigrationName => (MIGRATIONS as readonly string[]).includes(n))
   if (!pending.length) return 0
-  if (!(await autoBackup('before-migrate'))) return 0
+  if (!opts.afterRestore && !(await autoBackup('before-migrate'))) return 0
   const log = await getKV<MigrationLog[]>('migrationLog', [])
   for (const name of pending) {
     const result = await STEPS[name]()

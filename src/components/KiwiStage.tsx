@@ -12,6 +12,7 @@ import acts from '@/data/kiwi-acts.json'
  * - 몸: 게임의 kiwi.webp (public/kiwi/body.webp). 동작: 게임 동작 띠 그림(절반 크기) — 자리 맞춤(ox·oy·dw·dh)은 게임과 같은 방식
  * - 다리·발: 게임처럼 코드로 그린다 (주황 막대 + 앞으로 펼친 세 발가락), 걸을 때 번갈아 든다
  * - 누르면 그 키위가 폴짝 뛰고 동작을 한다. 「움직임 줄이기」면 가만히 서 있다. 화면에 안 보이면 멈춘다
+ *   (12/20 D25: 예전엔 앱이 뒤로 갈 때만 멈췄다. 이제 스크롤 밖·paused·움직임 줄이기도 본다. 평소엔 30fps, 누르거나 반응한 뒤 잠깐만 화면 주사율)
  */
 export type KiwiAct = keyof typeof acts
 type Act = (typeof acts)[KiwiAct]
@@ -75,6 +76,9 @@ export function todayWeather(d = new Date()): KiwiWeather {
 export const WEATHER_KO: Record<KiwiWeather, string> = { clear: '맑음', rain: '비', snow: '눈', wind: '바람' }
 const HIP: [number, number] = [0.02, -0.15]
 const HOP = 0.42
+/** 평소 그리는 간격 (12/20 D25: 120Hz 폰에서 픽셀 그림을 초당 120번 그리던 것) · 누르거나 반응한 뒤 이만큼은 묶지 않는다 */
+const MIN_DT = 1000 / 30
+const LIVELY_MS = 2000
 const BASE = import.meta.env.BASE_URL
 
 interface Spr {
@@ -224,6 +228,8 @@ export function KiwiStage({
   buddy = false,
   scale = 1,
   say,
+  paused = false,
+  seated = false,
 }: {
   count?: number
   mood?: KiwiAct
@@ -243,6 +249,10 @@ export function KiwiStage({
   scale?: number
   /** 첫 번째 친구 머리 위에 띄우는 짧은 대사 (말풍선 없이 따라다님). 공백에서 짧게 줄바꿈 */
   say?: string | (string | null)[]
+  /** 그리기를 잠깐 멈춤 (12/20 D25): 투명도로만 숨기는 학습 중 친구처럼, 붙어 있지만 안 보일 때. 무대를 다시 만들지 않는다 */
+  paused?: boolean
+  /** 좁은 자리(입력칸 오른쪽 끝)에 나란히 앉는다: 돌아다니지 않고 저마다 제 칸에 (12/21 폰: 화분이와 Clawd 가 겹쳐 보였다) */
+  seated?: boolean
 }) {
   const ref = useRef<HTMLCanvasElement>(null)
   const moodRef = useRef(mood)
@@ -255,6 +265,10 @@ export function KiwiStage({
   sayRef.current = say
   const reactRef = useRef(react)
   reactRef.current = react
+  // paused 는 효과 deps 에 넣지 않는다 (넣으면 무대·친구 자리가 처음부터 다시 만들어진다) → ref 로 읽고, 풀릴 때 kick 으로 다시 돌린다
+  const pausedRef = useRef(paused)
+  pausedRef.current = paused
+  const kickRef = useRef<() => void>(() => {})
 
   useEffect(() => {
     const cv = ref.current
@@ -263,6 +277,19 @@ export function KiwiStage({
     let raf = 0
     let alive = true
     let spr: Spr | null = null
+    // 그릴 때만 돈다 (12/20 D25): 앱이 앞에 있고 · 화면 안에 있고 · paused 가 아닐 때. 움직임 줄이기면 한 장 그리고 멈춘다
+    let onScreen = true
+    let livelyUntil = 0
+    const want = () => alive && !document.hidden && onScreen && !pausedRef.current
+    const kick = () => {
+      if (raf || !want()) return
+      last = performance.now() - MIN_DT // 첫 프레임은 바로 그린다
+      raf = requestAnimationFrame(frame)
+    }
+    const stop = () => {
+      cancelAnimationFrame(raf)
+      raf = 0
+    }
     // 캐릭터 (설정 「캐릭터」): 키위 · Clawd · 둘 다 (둘 다면 키위와 Clawd 가 번갈아 서고, 적어도 둘)
     // 홈 친구 (설정에서 캐릭터마다 마릿수를 고른다, 12/8). 같은 친구끼리 붙지 않게 섞어 세운다
     let list = interleave(party ?? cachedParty())
@@ -284,9 +311,15 @@ export function KiwiStage({
       }
       return cells
     }
-    void loadPlant().then(() => plantCache.clear())
+    void loadPlant().then(() => {
+      plantCache.clear()
+      kick() // 움직임 줄이기면 멈춰 있으니 한 장 다시 (12/20 D25)
+    })
     // 꾸미기 (클라드 모자·화분이 계절): 공부 기록·설정으로 다시 (looks.ts)
-    void refreshLooks().then(() => plantCache.clear())
+    void refreshLooks().then(() => {
+      plantCache.clear()
+      kick()
+    })
     /** 화분이가 혼자 하는 몸짓: 듣기 = 까딱, 밤 = 졸기, 비 = 잎 털기, 낮 = 기지개·햇볕·나비·잎 털기, 꽃 핀 나무 = 꽃 피기 */
     const plantIdleAct = (a: Agent): PlantAct => {
       const v = plantNow()
@@ -330,6 +363,7 @@ export function KiwiStage({
         if (next.join() === list.join()) return
         list = next
         if (spr) place()
+        kick()
       })
     let sleepSpr: ReturnType<typeof measureSleep> | null = null
     const sheets = new Map<KiwiAct, HTMLImageElement>()
@@ -375,7 +409,7 @@ export function KiwiStage({
       if (w !== 'clear' && rnd(a.seed++) < 0.15) return playFrom(a, w)
       // Clawd 는 가끔 화분이 옆까지 걸어가서 물을 준다 (12/8, 물뿌리개 물줄기가 화분에 닿는 자리로)
       const pot = agents.find(isPlant)
-      if (a.kind === 'clawd' && pot && pot.state === 'idle' && plantNow()?.health !== 'wilting' && !dozy && named !== 'listen' && rnd(a.seed++) < 0.14) {
+      if (!seated && a.kind === 'clawd' && pot && pot.state === 'idle' && plantNow()?.health !== 'wilting' && !dozy && named !== 'listen' && rnd(a.seed++) < 0.14) {
         const reach = Math.max(1, Math.round(k() * 0.075)) * 12.5
         let side = a.x < pot.x ? -1 : 1
         if (pot.x + side * reach < margin || pot.x + side * reach > dim.W - margin) side = -side
@@ -396,15 +430,16 @@ export function KiwiStage({
         a.until = 5 + rnd(a.seed++) * 5
         return
       }
-      const r = rnd(a.seed++)
+      const r = seated ? 0.45 + rnd(a.seed++) * 0.55 : rnd(a.seed++)
       if (r < 0.45) {
         // 절반쯤은 걸어 다닌다. 너무 가까운 곳이면 반대쪽으로 (움직임이 눈에 띄게)
-        const span = Math.max(1, dim.W - margin * 2)
-        let to = margin + rnd(a.seed++) * span
-        if (Math.abs(to - a.x) < span * 0.2) to = a.x < dim.W / 2 ? margin + span * (0.6 + rnd(a.seed++) * 0.4) : margin + span * rnd(a.seed++) * 0.4
+        const lo = laneLeft(margin)
+        const span = Math.max(1, dim.W - margin - lo)
+        let to = lo + rnd(a.seed++) * span
+        if (Math.abs(to - a.x) < span * 0.2) to = a.x < lo + span / 2 ? lo + span * (0.6 + rnd(a.seed++) * 0.4) : lo + span * rnd(a.seed++) * 0.4
         a.state = 'walk'
         a.t = 0
-        a.to = to
+        a.to = apart(a, to, lo, dim.W - margin)
         a.face = a.to > a.x ? 1 : -1
       } else if (r < 0.58) {
         a.state = 'peck'
@@ -463,6 +498,20 @@ export function KiwiStage({
       a.act = act
     }
 
+    /** 학습 중 무대는 좁아서 화분이와 겹친다 (12/21) → 화분이는 왼쪽 끝에 두고 친구는 그 오른쪽에서만 걷는다. 화분이가 없으면 여백까지 */
+    const laneLeft = (margin: number) => {
+      const p = buddy ? agents.find(isPlant) : undefined
+      return p ? Math.min(p.x + k() * 1.25, dim.W - margin) : margin
+    }
+    /** 멈춰 설 자리가 다른 친구와 겹치면 옆으로 비킨다 (12/22: 클라드가 화분이 앞을 가리고 섰다). 자리가 없으면 고른 그대로 */
+    const apart = (a: Agent, to: number, lo: number, hi: number) => {
+      const gap = k() * 1.05
+      const spots = agents.filter((q) => q !== a).map((q) => (q.state === 'walk' ? q.to : q.x))
+      const free = (x: number) => x >= lo && x <= hi && spots.every((q) => Math.abs(q - x) >= gap - 0.5)
+      if (free(to)) return to
+      const tries = spots.flatMap((q) => [q - gap, q + gap]).filter(free)
+      return tries.length ? tries.reduce((m, x) => (Math.abs(x - to) < Math.abs(m - to) ? x : m)) : to
+    }
     const place = () => {
       const kk = k()
       const n = Math.max(1, Math.min(PARTY_MAX, count ?? list.length))
@@ -479,9 +528,18 @@ export function KiwiStage({
         seed: Math.floor(Math.random() * 1000) + i * 17,
         kind: kindAt(i),
       }))
+      if (seated) {
+        for (const [i, a] of agents.entries()) a.x = (dim.W * (i + 0.5)) / n
+        return
+      }
       // 화분이는 왼쪽에 서 있고, 친구들은 오른쪽을 돌아다닌다
       const p = agents.find(isPlant)
-      if (p) p.x = n > 1 ? Math.max(kk * 0.9, dim.W * 0.22) : dim.W / 2
+      if (p) p.x = n > 1 ? (buddy ? kk * 0.8 : Math.max(kk * 0.9, dim.W * 0.22)) : dim.W / 2
+      if (p && buddy && n > 1) {
+        const lo = laneLeft(kk * 0.8)
+        const others = agents.filter((a) => a !== p)
+        for (const [i, a] of others.entries()) a.x = lo + ((dim.W - kk * 0.8 - lo) * (i + 0.5)) / others.length
+      }
     }
 
     const drawLegs = (c: CanvasRenderingContext2D, kk: number, st: number, bob: number) => {
@@ -513,7 +571,13 @@ export function KiwiStage({
     }
 
     const frame = (now: number) => {
-      if (!alive) return
+      raf = 0
+      if (!want()) return
+      // 30fps 로 묶기: 그린 프레임에서만 last 를 바꾸므로 dt 는 실제 지난 시간 그대로 (움직임 줄이기는 한 장이라 묶지 않음)
+      if (!reduce && now >= livelyUntil && now - last < MIN_DT - 1) {
+        raf = requestAnimationFrame(frame)
+        return
+      }
       const dt = Math.min(0.05, (now - last) / 1000)
       last = now
       const c = cv.getContext('2d')!
@@ -522,6 +586,7 @@ export function KiwiStage({
       const rq = reactRef.current
       if (rq && rq.id !== seenReact) {
         seenReact = rq.id
+        livelyUntil = now + LIVELY_MS
         if (!reduce) for (const a of agents) playFrom(a, rq.pool)
       }
       if (spr) {
@@ -533,7 +598,7 @@ export function KiwiStage({
             // 작을 땐(첫 가지까지) 화분째 깡총깡총 뛰어 옮겨 다니고, 가지를 뻗기 시작하면 제자리에 서 있다 (12/8)
             a.t += dt
             const v = plantNow()
-            const small = (v?.stage ?? 0) <= 3
+            const small = !seated && !(buddy && agents.length > 1) && (v?.stage ?? 0) <= 3
             if (a.state === 'act' && a.t > a.until) {
               a.state = 'idle'
               a.plantMood = undefined
@@ -546,7 +611,7 @@ export function KiwiStage({
             if (!reduce && healthy && a.state === 'idle' && a.t > a.until && (!small || rnd(a.seed++) < 0.5)) startPlantAct(a, plantIdleAct(a))
             else if (!reduce && small && a.state === 'idle' && a.t > a.until && (v?.mood ?? 'sleep') !== 'sleep') {
               const margin = kk * 0.8
-              a.to = margin + rnd(a.seed++) * Math.max(1, dim.W - margin * 2)
+              a.to = apart(a, margin + rnd(a.seed++) * Math.max(1, dim.W - margin * 2), margin, dim.W - margin)
               a.face = a.to > a.x ? 1 : -1
               a.state = 'walk'
               a.t = 0
@@ -713,10 +778,13 @@ export function KiwiStage({
           c.textAlign = 'center'
           c.textBaseline = 'bottom'
           const w = c.measureText(line).width
-          const head = isPlant(a) ? (a.head ?? 0.8) + 0.05 : a.state === 'sleep' ? 0.62 : isC(a) ? 0.85 : 1.0
-          const p = Math.min(1, (now - sayT) / 300)
+          const headOf = (q: Agent) => (isPlant(q) ? (q.head ?? 0.8) + 0.05 : q.state === 'sleep' ? 0.62 : 1.0) // Clawd 는 모자 높이까지 (12/22)
+          // 움직임 줄이기면 한 장만 그리므로 떠오르기 없이 바로 보인다 (12/20 D25: 첫 장이 투명하게 남던 것)
+          const p = reduce ? 1 : Math.min(1, (now - sayT) / 300)
           const x = Math.max(w / 2 + 4 * dim.d, Math.min(dim.W - w / 2 - 4 * dim.d, a.x))
-          const y = G - head * kk - 6 * dim.d + (1 - p) * 6 * dim.d
+          // 글자 폭 안에 선 친구 중 가장 높은 머리 위로 (12/22: 작은 화분이의 말이 옆 Clawd 머리에 겹쳤다)
+          const head = Math.max(headOf(a), ...agents.filter((q) => Math.abs(q.x - x) < w / 2 + kk * 0.45).map(headOf))
+          const y = Math.max(fs + 3 * dim.d, G - head * kk - 6 * dim.d) + (1 - p) * 6 * dim.d
           c.globalAlpha = p
           c.lineJoin = 'round'
           c.lineWidth = 3 * dim.d
@@ -828,7 +896,7 @@ export function KiwiStage({
           c.restore()
         }
       }
-      raf = requestAnimationFrame(frame)
+      if (!reduce) raf = requestAnimationFrame(frame)
     }
 
     // 누르면 가장 가까운 키위가 폴짝
@@ -837,6 +905,7 @@ export function KiwiStage({
       const x = (e.clientX - r.left) * dim.d
       const near = agents.reduce<Agent | null>((b, g) => (!b || Math.abs(g.x - x) < Math.abs(b.x - x) ? g : b), null)
       if (!near || reduce) return
+      livelyUntil = performance.now() + LIVELY_MS
       const kk = k()
       // 화분이를 누르면 기뻐서 폴짝 (걸어가지는 않는다)
       if (isPlant(near) && Math.abs(near.x - x) < kk * 0.7) return plantReact(near, 'tap')
@@ -860,41 +929,66 @@ export function KiwiStage({
       const old = dim.W
       dim = size()
       if (old) for (const a of agents) a.x = (a.x / old) * dim.W
+      kick() // 크기가 바뀌면 캔버스가 지워지므로 멈춰 있어도 한 장 다시
     })
     ro.observe(cv)
-    const onVis = () => {
-      cancelAnimationFrame(raf)
-      if (!document.hidden && alive) {
-        last = performance.now()
-        raf = requestAnimationFrame(frame)
-      }
-    }
+    const onVis = () => (document.hidden ? stop() : kick())
     document.addEventListener('visibilitychange', onVis)
+    // 스크롤 밖으로 나가면 멈춤 (12/20 D25). 투명도(opacity-0)는 여기서 못 알아채므로 paused 를 따로 받는다
+    const io =
+      typeof IntersectionObserver === 'undefined'
+        ? null
+        : new IntersectionObserver(([e]) => {
+            onScreen = !!e && e.isIntersecting
+            if (onScreen) kick()
+            else stop()
+          })
+    io?.observe(cv)
+    kickRef.current = kick
 
     void load(`${BASE}kiwi/sleep.webp`).then((img) => {
-      if (alive) sleepSpr = measureSleep(img)
+      if (!alive) return
+      sleepSpr = measureSleep(img)
+      kick() // 움직임 줄이기면 한 장만 그리므로 받은 뒤 다시 (12/20 D25)
     }).catch(() => {})
     void load(`${BASE}kiwi/body.webp`).then((img) => {
       if (!alive) return
       spr = measure(img)
       place()
+      kick()
     })
     // 학습 중 친구: 반응 동작을 미리 (처음 맞혔을 때 바로 움직이게)
     if (buddy && list.includes('kiwi'))
       for (const act of [...POOLS.cheer, ...POOLS.sorry, ...POOLS.combo])
         void load(`${BASE}kiwi/${act}.webp`).then((im) => sheets.set(act, im)).catch(() => {})
     // 지금 기분의 동작만 먼저 받아 둔다 (나머지는 할 때 받음)
-    void load(`${BASE}kiwi/${moodRef.current}.webp`).then((im) => sheets.set(moodRef.current, im)).catch(() => {})
-    raf = requestAnimationFrame(frame)
+    const mood0 = moodRef.current
+    void load(`${BASE}kiwi/${mood0}.webp`)
+      .then((im) => {
+        sheets.set(mood0, im)
+        kick()
+      })
+      .catch(() => {})
+    // 대사 글꼴이 늦게 오면 한 장 다시 (움직임 줄이기)
+    void document.fonts?.ready.then(() => kick())
+    kick()
 
     return () => {
       alive = false
-      cancelAnimationFrame(raf)
+      stop()
+      kickRef.current = () => {}
       cv.removeEventListener('pointerdown', onTap)
       document.removeEventListener('visibilitychange', onVis)
       ro.disconnect()
+      io?.disconnect()
     }
-  }, [count, height, party?.join(), buddy, scale])
+  }, [count, height, party?.join(), buddy, scale, seated])
+
+  // paused 가 풀리거나, 반응·대사·묶음(듣기면 헤드폰)이 바뀌면 다시 돌린다 (돌고 있으면 그대로). 움직임 줄이기면 바뀐 모습을 한 장 그린다 (12/20 D25)
+  const sayKey = Array.isArray(say) ? say.join('|') : (say ?? '')
+  useEffect(() => {
+    kickRef.current()
+  }, [paused, react?.id, sayKey, pool])
 
   return <canvas ref={ref} aria-hidden className={className} style={{ width: '100%', height, display: 'block', touchAction: 'manipulation' }} />
 }

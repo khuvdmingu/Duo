@@ -1,5 +1,5 @@
 import { allWords, db } from '@/db/db'
-import { KNOWN_STABILITY_DAYS, LEVELS, type CardRow, type Level, type Settings, type Word } from '@/data/types'
+import { DEFAULT_SETTINGS, KNOWN_STABILITY_DAYS, LEVELS, type CardRow, type Level, type Settings, type Word } from '@/data/types'
 import { daysUntil } from '@/lib/utils'
 
 /*
@@ -98,14 +98,16 @@ export async function computeGoal(s: Settings): Promise<GoalProgress> {
     }
   }
   const target = Math.ceil(words.length * s.goalRatio)
-  const daysLeft = daysUntil(s.goalDate)
+  // 날짜 칸을 비우면 goalDate 가 '' 가 되어 NaN → 하루 새 단어가 NaN 이 되고 새 단어가 끝없이 나왔다 (Duet L1). 기본 날짜로 셈한다
+  let daysLeft = daysUntil(s.goalDate)
+  if (!Number.isFinite(daysLeft)) daysLeft = daysUntil(DEFAULT_SETTINGS.goalDate)
   // 확인 전 「알아요」는 확인 통과율만큼만 (전체 확인 결과, 사전 9:1 — rank.ts 와 같은 셈)
   const checked = all.filter((w) => (w.status === 'known' || w.status === 'learning') && w.decision?.kind === 'known' && w.decision.check)
   const pendingPass = (checked.filter((w) => w.decision!.check!.ok && w.decision!.recheck?.ok !== false).length + 9) / (checked.length + 10)
   // 새 단어가 "안다"(안정도 7일)에 이르기까지 대략 5일. 배우는 중인 단어의 70%는 그 전에 넘어간다고 본다.
   const sure = known - pending + Math.round(pending * pendingPass)
   const remaining = Math.max(0, target - sure - Math.round(learning * 0.7))
-  const neededPerDay = remaining === 0 ? 0 : Math.ceil(remaining / Math.max(1, daysLeft - 5))
+  const neededPerDay = remaining === 0 ? 0 : Math.ceil(remaining / Math.max(1, daysLeft - LAST_STRETCH_DAYS))
   return {
     total: words.length,
     target,
@@ -124,16 +126,25 @@ export async function computeGoal(s: Settings): Promise<GoalProgress> {
 
 export const AUTO_MIN = 5
 export const AUTO_MAX = 60
+/** 새 단어가 「안다」(안정도 7일)에 이르기까지 걸리는 날. 목표가 이보다 가까우면 지금 넣는 새 단어는 목표에 들어가지 못한다 */
+export const LAST_STRETCH_DAYS = 5
+/** 목표를 넘었거나 목표 날짜가 코앞(또는 지남)일 때 하루 새 단어 */
+const STEADY_NEW = 10
+
+/**
+ * 자동 모드의 하루 새 단어 수 (DB 를 안 읽음, src/srs/progress.test.ts).
+ * 12/22 사용자 결정 (Duet L2): 목표 5일 전부터(지난 뒤에도) 10개. 예전엔 남은 단어를 하루로 나눠 늘 상한 60개와 경고가 떴다
+ */
+export function autoNewTarget(neededPerDay: number, daysLeft: number): { value: number; tooMuch: boolean } {
+  if (neededPerDay === 0 || daysLeft <= LAST_STRETCH_DAYS) return { value: STEADY_NEW, tooMuch: false }
+  return { value: Math.min(AUTO_MAX, Math.max(AUTO_MIN, neededPerDay)), tooMuch: neededPerDay > AUTO_MAX }
+}
 
 /** 오늘 새 단어 목표: auto 면 목표 진도로 계산, 목표를 넘었으면 10개씩 꾸준히 */
 export async function dailyNewTarget(s: Settings): Promise<{ value: number; tooMuch: boolean }> {
   if (s.dailyNewMode === 'fixed') return { value: s.dailyNew, tooMuch: false }
   const g = await computeGoal(s)
-  if (g.neededPerDay === 0) return { value: 10, tooMuch: false }
-  return {
-    value: Math.min(AUTO_MAX, Math.max(AUTO_MIN, g.neededPerDay)),
-    tooMuch: g.neededPerDay > AUTO_MAX,
-  }
+  return autoNewTarget(g.neededPerDay, g.daysLeft)
 }
 
 /** 처음 넣을 때의 순서: 목표 수준(B2 → C1) 먼저, 그다음 낮은 수준, 수준 없는 단어 */

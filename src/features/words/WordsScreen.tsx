@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Sheet } from '@/components/ui/sheet'
 import { SceneArt } from '@/components/SceneArt'
 import { Search, SlidersHorizontal, X } from 'lucide-react'
@@ -10,7 +10,7 @@ import { allWords, db } from '@/db/db'
 import { originalOf, parseSenses, plainExample } from '@/data/load'
 import { askClaude, buildQuestion } from '@/lib/askClaude'
 import { LEVELS, KNOWN_STABILITY_DAYS, type CardRow, type Level, type Word } from '@/data/types'
-import { cn } from '@/lib/utils'
+import { cn, plainDots } from '@/lib/utils'
 import { introduceWord } from '@/srs/session'
 import { KNOW_LABEL, knowState, type KnowKey } from '@/srs/progress'
 import { POS_KO, PosTag, SpeakButton, WordDetail } from '@/features/study/WordDetail'
@@ -177,6 +177,28 @@ export function WordsScreen({ onExit }: { onExit: () => void }) {
     void load()
   }, [])
 
+  /**
+   * D26: 단어 하나를 닫을 때 답 기록 전체(db.logs)를 다시 읽지 않고 그 단어와 뜻 카드만 다시 읽는다.
+   * 단어 시트는 답 기록을 고치지 않으므로 missMap 은 그대로 둔다. 실패하면 예전처럼 전부 다시 읽는다
+   */
+  const reloadOne = async (id: string) => {
+    try {
+      const [w, cs] = await Promise.all([db.words.get(id), db.cards.where('wordId').equals(id).toArray()])
+      const c = cs.filter((x) => x.skill === 'meaning').at(-1)
+      setWords((ws) => (ws ? (w ? ws.map((x) => (x.id === id ? w : x)) : ws.filter((x) => x.id !== id)) : ws))
+      setMeaning((m) => {
+        const n = new Map(m)
+        if (c) n.set(id, c)
+        else n.delete(id)
+        return n
+      })
+    } catch {
+      await load()
+    }
+  }
+  // D26: 단어를 열기 전 목록 스크롤 자리 (닫으면 그 자리로)
+  const listY = useRef<number | null>(null)
+
   const missOf = (id: string) => {
     const x = missMap.get(id)
     if (!x) return 0
@@ -223,7 +245,13 @@ export function WordsScreen({ onExit }: { onExit: () => void }) {
       })
   }, [words, states, q, filter, levels, poses, tags, misses, missSkills, imps, diffs, sort, missMap]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  if (open) return <WordSheet word={open} card={meaning.get(open.id)} onClose={async () => { setOpen(null); await load() }} />
+  useLayoutEffect(() => {
+    if (open || listY.current == null) return
+    window.scrollTo(0, listY.current)
+    listY.current = null
+  }, [open])
+
+  if (open) return <WordSheet word={open} card={meaning.get(open.id)} onClose={async () => { setOpen(null); await reloadOne(open.id) }} />
 
   const clearAll = () => {
     setFilter('all')
@@ -277,17 +305,17 @@ export function WordsScreen({ onExit }: { onExit: () => void }) {
         {(active.length > 0 || sort !== 'recent') && (
           <div className="flex flex-wrap gap-2">
             {active.map((a) => (
-              <button key={a.key} onClick={() => { a.clear(); setLimit(PAGE) }} className="flex h-8 items-center gap-1 rounded-full bg-secondary px-3 text-sm text-secondary-foreground">
+              <button key={a.key} onClick={() => { a.clear(); setLimit(PAGE) }} className="tap-44 flex h-8 items-center gap-1 rounded-full bg-secondary px-3 text-sm text-secondary-foreground">
                 {a.label} <X className="size-4" />
               </button>
             ))}
             {sort !== 'recent' && (
-              <button onClick={() => setSort('recent')} className="flex h-8 items-center gap-1 rounded-full border px-3 text-sm text-muted-foreground">
+              <button onClick={() => setSort('recent')} className="tap-44 flex h-8 items-center gap-1 rounded-full border px-3 text-sm text-muted-foreground">
                 {SORTS.find((s) => s.key === sort)!.label} <X className="size-4" />
               </button>
             )}
             {active.length > 0 && (
-              <button onClick={clearAll} className="h-8 px-2 text-sm text-muted-foreground">
+              <button onClick={clearAll} className="tap-44 h-8 px-2 text-sm text-muted-foreground">
                 모두 지우기
               </button>
             )}
@@ -320,18 +348,23 @@ export function WordsScreen({ onExit }: { onExit: () => void }) {
               const miss = missOf(w.id)
               return (
                 <li key={w.id} className="border-b last:border-b-0">
-                  <button onClick={() => setOpen(w)} className="flex w-full items-center gap-3 px-4 py-3 text-left active:bg-muted">
+                  <button
+                    onClick={() => {
+                      listY.current = window.scrollY
+                      setOpen(w)
+                    }}
+                    className="flex w-full items-center gap-3 px-4 py-3 text-left active:bg-muted">
                     <div className="flex min-w-0 flex-1 flex-col gap-1">
-                      <div className="flex min-w-0 items-center gap-2">
-                        {/* 긴 단어는 말줄임 — 넘쳐서 상태 칩에 잘리지 않게 (12/14 U8) */}
-                        <span lang="en" className="min-w-0 truncate font-word text-lead font-semibold">{w.lemma}</span>
+                      <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5">
+                        {/* 단어가 다 안 들어가면 품사가 다음 줄로 (글자를 키우면 「ab…」로 잘렸다, 12/22). 한 줄보다 긴 단어는 줄을 바꿔 끝까지 보인다 (상태 칩에 닿지 않게, 12/14 U8) */}
+                        <span lang="en" className="max-w-full min-w-0 [overflow-wrap:anywhere] font-word text-lead font-semibold">{w.lemma}</span>
                         <span className="shrink-0">
                           <PosTag pos={w.pos} />
                         </span>
                         {w.level && <span className="shrink-0 text-xs text-muted-foreground">{w.level}</span>}
                         {miss > 0 && <span className="shrink-0 text-xs font-semibold text-danger tabular-nums">✗{miss}</span>}
                       </div>
-                      <p className="truncate text-sm text-muted-foreground">{w.ko || '뜻 없음'}</p>
+                      <p className="truncate text-sm text-muted-foreground">{plainDots(w.ko) || '뜻 없음'}</p>
                       {((w.tags?.length ?? 0) > 0 || m) && (
                         <p className="truncate text-xs text-muted-foreground/80">
                           {(w.tags ?? []).slice(0, 3).map((t) => `#${TAG_KO[t] ?? t}`).join(' ')}
@@ -378,7 +411,7 @@ export function WordsScreen({ onExit }: { onExit: () => void }) {
               {STATE_FILTERS.map((f) => (
                 <Chip key={f.key} on={filter === f.key} onClick={() => { setFilter(f.key); setLimit(PAGE) }}>
                   {f.label}
-                  {f.key !== 'all' && <span className="ml-1 tabular-nums opacity-70">{counts[f.key] ?? 0}</span>}
+                  {f.key !== 'all' && <span className="ml-1 font-normal tabular-nums">{counts[f.key] ?? 0}</span>}
                 </Chip>
               ))}
             </FilterGroup>
@@ -459,7 +492,8 @@ function Chip({ on, onClick, children }: { on: boolean; onClick: () => void; chi
   return (
     <button
       onClick={onClick}
-      className={cn('h-9 shrink-0 rounded-full border px-4 text-sm', on ? 'border-primary bg-secondary font-semibold text-secondary-foreground' : 'text-muted-foreground')}
+      aria-pressed={on}
+      className={cn('min-h-11 shrink-0 rounded-full border px-4 text-sm', on ? 'border-primary bg-secondary font-semibold text-secondary-foreground' : 'text-muted-foreground')}
     >
       {children}
     </button>
@@ -490,7 +524,8 @@ function WordSheet({ word, card, onClose }: { word: Word; card?: CardRow; onClos
     if (kind === 'known') {
       if (w.status === 'new') await introduceWord(w, { asKnown: true, checkInDays: 7, via: 'words' })
       else await db.words.update(w.id, { status: 'known', decision: { kind: 'known', at: Date.now(), via: 'words' } })
-      setMsg('아는 단어로 표시했어요. 7일 뒤 뜻 카드로 한 번 확인해요.')
+      // 배우던 단어는 확인 카드를 새로 만들지 않고 지금 카드 그대로 복습한다 → 「7일 뒤 확인」은 새 단어일 때만 (Duet T10)
+      setMsg(w.status === 'new' ? '아는 단어로 표시했어요. 7일 뒤 뜻 카드로 한 번 확인해요.' : '아는 단어로 표시했어요. 복습은 지금 일정대로 이어져요.')
     }
     if (kind === 'relearn') {
       if (!window.confirm(`「${w.lemma}」의 복습 기록을 지우고 처음부터 다시 배울까요?`)) return
@@ -501,12 +536,17 @@ function WordSheet({ word, card, onClose }: { word: Word; card?: CardRow; onClos
       setMsg('다음 학습에서 새 단어로 먼저 나와요.')
     }
     if (kind === 'suspend') {
-      await db.words.update(w.id, { status: 'suspended' })
+      // 뺄 때 상태를 남긴다 (Duet T3: 다시 넣으면 「알아요」 단어가 배우는 중(확인에서 틀림)이나 새 단어가 되었다)
+      await db.words.update(w.id, { status: 'suspended', ...(w.status !== 'suspended' ? { suspendedFrom: w.status } : {}) })
       setMsg('학습과 목표 계산에서 뺐어요.')
     }
     if (kind === 'unsuspend') {
       const hasCards = (await db.cards.where('wordId').equals(w.id).count()) > 0
-      await db.words.update(w.id, { status: hasCards ? 'learning' : 'new' })
+      // 뺄 때의 상태로 (Duet T3). 예전에 뺀 단어(기록 없음)나 카드가 없어 그 상태로 못 돌아가면 예전 규칙
+      const from = w.suspendedFrom
+      // 「원래 앎」은 카드 없이도 그대로(빠른 거르기로 뺀 단어), 배우는 중인데 카드가 없으면 새 단어로
+      const back = from && (from !== 'learning' || hasCards) ? from : hasCards ? 'learning' : 'new'
+      await db.words.update(w.id, { status: back, suspendedFrom: undefined })
       setMsg('다시 학습에 넣었어요.')
     }
     setW((await db.words.get(w.id)) ?? w)
@@ -584,12 +624,12 @@ function WordSheet({ word, card, onClose }: { word: Word; card?: CardRow; onClos
           <WordDetail word={w} allExamples />
         ) : (
           <div className="flex flex-col gap-2">
-            <label className="text-sm font-semibold">뜻 (자주 쓰는 뜻부터 ;로 구분, 다른 품사는 앞에 n: v: adj:)</label>
-            <Textarea value={senses} onChange={(e) => setSenses(e.target.value)} className="min-h-20" />
-            <label className="text-sm font-semibold">예문 (단어는 [대괄호]로 감싸기)</label>
-            <Textarea lang="en" value={ex} onChange={(e) => setEx(e.target.value)} className="font-word" />
-            <label className="text-sm font-semibold">예문 해석</label>
-            <Textarea value={exKo} onChange={(e) => setExKo(e.target.value)} />
+            <label htmlFor="edit-senses" className="text-sm font-semibold">뜻 (자주 쓰는 뜻부터 ;로 구분, 다른 품사는 앞에 n: v: adj:)</label>
+            <Textarea id="edit-senses" value={senses} onChange={(e) => setSenses(e.target.value)} className="min-h-20" />
+            <label htmlFor="edit-ex" className="text-sm font-semibold">예문 (단어는 [대괄호]로 감싸기)</label>
+            <Textarea id="edit-ex" lang="en" value={ex} onChange={(e) => setEx(e.target.value)} className="font-word" />
+            <label htmlFor="edit-exko" className="text-sm font-semibold">예문 해석</label>
+            <Textarea id="edit-exko" value={exKo} onChange={(e) => setExKo(e.target.value)} />
             {ex && !/\[.+\]/.test(ex) && <p className="text-xs text-warning">{lines('빈칸 문장 카드에 쓰려면 단어를 [대괄호]로 감싸 주세요.')}<br />예: {plainExample(ex).split(' ')[0]} …</p>}
           </div>
         )}

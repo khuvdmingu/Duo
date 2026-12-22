@@ -29,7 +29,7 @@ public class DuoWidgetStreakArt extends AppWidgetProvider {
         boolean studied = WidgetData.studiedToday(d);
         // 키위 · Clawd 중 하나 (bindCharacter 와 같은 규칙: 키위가 아니면 픽셀 친구, 「둘 다」면 날마다 번갈아)
         String ch = d.optString("character", "clawd");
-        boolean clawd = !"kiwi".equals(ch) && (!"both".equals(ch) || (System.currentTimeMillis() / 86400000L) % 2 == 1);
+        boolean clawd = !"kiwi".equals(ch) && (!"both".equals(ch) || WidgetData.oddLocalDay());
         // 움직이는 판 넷 중 하나 (scripts/widget-anim.py): 깨어 있음 = 숨쉬기 · 깜빡 · 끄덕(키위) / 손 흔들기(Clawd), 잘 때 = 눈 감고 느린 숨 + z z
         int layout = clawd ? (hungry ? R.layout.widget_art_streak_clawd_z : R.layout.widget_art_streak_clawd) : (hungry ? R.layout.widget_art_streak_kiwi_z : R.layout.widget_art_streak_kiwi);
         RemoteViews v = new RemoteViews(c.getPackageName(), layout);

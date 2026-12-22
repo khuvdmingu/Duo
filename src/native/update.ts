@@ -14,19 +14,29 @@ export interface UpdateInfo {
   url: string
 }
 
+/** 마지막 checkForUpdate 가 GitHub 에 묻지 못했나 (설정의 「업데이트 확인」이 「최신 버전이에요」 대신 알린다) */
+export let lastCheckFailed = false
+
 export async function checkForUpdate(force = false): Promise<UpdateInfo | null> {
   if (!Capacitor.isNativePlatform() || !BUILD) return null
   const cached = await getKV<{ at: number; tag: string } | null>('updateCheck', null)
   let tag = cached?.tag ?? ''
+  lastCheckFailed = false
   if (force || !cached || Date.now() - cached.at > 86_400_000) {
+    // 실패해도 받아 둔 tag 로 견주고, 1시간 뒤에 다시 묻는다 (Duet X5: 인터넷이 없거나 403·5xx 면 「최신 버전이에요」라고 하고,
+    // 어제 알아낸 새 버전 배너도 사라지고, 홈에 올 때마다 GitHub API 를 다시 불렀다). 응답이 없으면 8초에 끊는다
+    const ctl = new AbortController()
+    const timer = setTimeout(() => ctl.abort(), 8_000)
     try {
-      const r = await fetch(API, { headers: { Accept: 'application/vnd.github+json' } })
-      if (r.ok) {
-        tag = String((await r.json()).tag_name ?? '')
-        await setKV('updateCheck', { at: Date.now(), tag })
-      }
+      const r = await fetch(API, { headers: { Accept: 'application/vnd.github+json' }, signal: ctl.signal })
+      if (!r.ok) throw new Error(`HTTP ${r.status}`)
+      tag = String((await r.json()).tag_name ?? '')
+      await setKV('updateCheck', { at: Date.now(), tag })
     } catch {
-      return null
+      lastCheckFailed = true
+      await setKV('updateCheck', { at: Date.now() - 86_400_000 + 3_600_000, tag })
+    } finally {
+      clearTimeout(timer)
     }
   }
   const latest = Number(tag.split('.').pop())

@@ -48,6 +48,19 @@ export function onHype(f: (s: HypeShow) => void) {
   return () => void subs.delete(f)
 }
 
+const clearSubs = new Set<() => void>()
+
+/** 남은 채팅을 지우라는 신호를 듣는다 (HypeChat) */
+export function onHypeClear(f: () => void) {
+  clearSubs.add(f)
+  return () => void clearSubs.delete(f)
+}
+
+/** 남아 있는 채팅을 흐리게 지운다 (12/21: 앞 카드 칭찬이 새 카드의 채점처럼 보이던 것) */
+export function clearHype() {
+  clearSubs.forEach((f) => f())
+}
+
 const evSubs = new Set<(ev: HypeEv) => void>()
 
 /** 일 자체를 듣는다 (밈 짤 모드 MemePop, 12/13) — 채팅이 꺼져 있어도 온다 */

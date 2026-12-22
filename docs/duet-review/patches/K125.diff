@@ -1,0 +1,379 @@
+diff -ruN a/src/features/compose/grade.test.ts b/src/features/compose/grade.test.ts
+--- a/src/features/compose/grade.test.ts	2026-12-20 13:32:26.000000000 +0000
++++ b/src/features/compose/grade.test.ts	2026-12-20 13:32:43.718949979 +0000
+@@ -170,6 +170,19 @@
+     expect(gps(g).sort()).toEqual(['art.drop', 'prep.swap'])
+   })
+ 
++  it('K1: 확인한 짝 표에 없는 철자는 같은 낱말로 보지 않는다 (12/20)', () => {
++    for (const [r, a] of [['for', 'four'], ['sense', 'sence'], ['falling', 'faling'], ['does', 'des'], ['your', 'yor'], ['was', 'were']])
++      expect(sameTok(r, a, lex.alt)).toBe(false)
++    expect(sameTok('colour', 'color', lex.alt)).toBe(true)
++    expect(sameTok('colours', 'colors', lex.alt)).toBe(true)
++    expect(sameTok('realized', 'realised', lex.alt)).toBe(true)
++    expect(sameTok('burnt', 'burned', lex.alt)).toBe(true)
++    const en = 'I bought a gift [for] my sister.'
++    expect(gradeWrite(item(en, 'gift#n', 5), 'I bought a gift four my sister', lex, en).res).not.toBe('ok')
++    const en2 = 'It makes [sense] to wait.'
++    expect(gradeWrite(item(en2, 'sense#n', 5), 'It makes sence to wait', lex, en2).res).not.toBe('ok')
++  })
++
+   it('옮김: 빠뜨림과 더함의 키가 같으면 하나', () => {
+     const R = tokenize('I ate an apple', lex)
+     const A = tokenize('I an apple ate', lex)
+diff -ruN a/src/features/compose/grade.ts b/src/features/compose/grade.ts
+--- a/src/features/compose/grade.ts	2026-12-20 13:32:26.000000000 +0000
++++ b/src/features/compose/grade.ts	2026-12-20 13:32:43.718974845 +0000
+@@ -1,5 +1,4 @@
+ import { acceptTyped } from '@/srs/grading'
+-import { spellingVariants } from '@/srs/misspell'
+ import { classifySpelling, type SpellKind } from '@/srs/mistakes'
+ import type { Item, Slot } from './items'
+ import { ZERO } from './items'
+@@ -39,11 +38,14 @@
+ /** 견줄 때만: 하이픈을 지운다 (well-known ↔ wellknown) */
+ const compactKey = (s: string) => s.replace(/[-‐–]/g, '')
+ 
+-/** 낱말 같음 (문서 4.3): 키 · 영·미 철자 · 하이픈 · 1~20 숫자와 글자 */
+-export function sameTok(a: string, b: string): boolean {
++/**
++ * 낱말 같음 (문서 4.3): 키 · 영·미 철자 · 하이픈 · 1~20 숫자와 글자.
++ * 영·미 철자는 Lexicon.alt (확인한 짝 표)로만 본다 (12/20 K1: spellingVariants 로 보던 때는 four·sence·faling 을 맞았다고 했다)
++ */
++export function sameTok(a: string, b: string, alt?: Lexicon['alt']): boolean {
+   if (a === b) return true
+   if (compactKey(a) === compactKey(b)) return true
+-  if (spellingVariants(a).has(b)) return true
++  if (alt?.get(a)?.has(b)) return true
+   const na = /^\d+$/.test(a) ? NUM_WORDS[+a] : a
+   const nb = /^\d+$/.test(b) ? NUM_WORDS[+b] : b
+   return !!na && na === nb
+@@ -76,29 +78,29 @@
+   | { op: 'ins'; ai: number }
+   | { op: 'move'; ri: number; ai: number }
+ 
+-function subCost(r: Tok, a: Tok): number {
+-  if (sameTok(r.k, a.k)) return 0
++function subCost(r: Tok, a: Tok, alt?: Lexicon['alt']): number {
++  if (sameTok(r.k, a.k, alt)) return 0
+   if (sameLemma(r, a)) return 0.5
+   if (r.cls && r.cls === a.cls && (r.cls === 'art' || r.cls === 'prep')) return 0.5
+   if (closeSpelling(r.k, a.k)) return 0.5
+   return 1
+ }
+ 
+-/** 토큰 단위 편집 거리로 맞추고, 빠뜨림과 더함의 키가 같으면 옮김 하나로 합친다 */
+-export function align(R: Tok[], A: Tok[]): { ops: Op[]; cost: number } {
++/** 토큰 단위 편집 거리로 맞추고, 빠뜨림과 더함의 키가 같으면 옮김 하나로 합친다. alt = 받아 줄 다른 철자 (Lexicon.alt) */
++export function align(R: Tok[], A: Tok[], alt?: Lexicon['alt']): { ops: Op[]; cost: number } {
+   const n = R.length
+   const m = A.length
+   const d: number[][] = Array.from({ length: n + 1 }, () => Array(m + 1).fill(0))
+   for (let i = 1; i <= n; i++) d[i][0] = i
+   for (let j = 1; j <= m; j++) d[0][j] = j
+   for (let i = 1; i <= n; i++)
+-    for (let j = 1; j <= m; j++) d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + subCost(R[i - 1], A[j - 1]))
++    for (let j = 1; j <= m; j++) d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + subCost(R[i - 1], A[j - 1], alt))
+   const ops: Op[] = []
+   let i = n
+   let j = m
+   while (i > 0 || j > 0) {
+-    if (i > 0 && j > 0 && d[i][j] === d[i - 1][j - 1] + subCost(R[i - 1], A[j - 1])) {
+-      ops.push(sameTok(R[i - 1].k, A[j - 1].k) ? { op: 'same', ri: i - 1, ai: j - 1 } : { op: 'sub', ri: i - 1, ai: j - 1 })
++    if (i > 0 && j > 0 && d[i][j] === d[i - 1][j - 1] + subCost(R[i - 1], A[j - 1], alt)) {
++      ops.push(sameTok(R[i - 1].k, A[j - 1].k, alt) ? { op: 'same', ri: i - 1, ai: j - 1 } : { op: 'sub', ri: i - 1, ai: j - 1 })
+       i--
+       j--
+     } else if (i > 0 && d[i][j] === d[i - 1][j] + 1) {
+@@ -115,7 +117,7 @@
+   const usedIns = new Set<number>()
+   for (const o of ops) {
+     if (o.op !== 'del') continue
+-    const k = ops.find((x) => x.op === 'ins' && !usedIns.has(x.ai) && sameTok(A[x.ai].k, R[o.ri].k)) as { op: 'ins'; ai: number } | undefined
++    const k = ops.find((x) => x.op === 'ins' && !usedIns.has(x.ai) && sameTok(A[x.ai].k, R[o.ri].k, alt)) as { op: 'ins'; ai: number } | undefined
+     if (k) {
+       usedIns.add(k.ai)
+       ;(o as Op & { mv?: number }).mv = k.ai
+@@ -256,7 +258,7 @@
+   if (keys === R.map((x) => x.k).join(' ')) return { res: 'ok', diffs: [] }
+   for (const alt of item.alts) if (alt.map((i) => R[i].k).join(' ') === keys) return { res: 'ok', diffs: [], alt: true }
+   const ctx = { lex, colloc: !!item.colloc }
+-  const { ops } = align(R, A)
++  const { ops } = align(R, A, lex.alt)
+   const diffs = diffsOf(R, A, ops, ctx)
+   if (!diffs.length) return { res: 'ok', diffs }
+   return { res: resultOf(diffs, targetOkOf(R, diffs)), diffs }
+@@ -273,7 +275,7 @@
+ function gradeType(item: Item, s: Slot, typedRaw: string, lex: Lexicon): SlotResult {
+   const typed = typedRaw.trim()
+   const want = s.answer
+-  if (acceptTyped(typed, want, [...spellingVariants(want.toLowerCase())])) return { id: s.id, ok: true }
++  if (acceptTyped(typed, want, [...(lex.alt.get(want.toLowerCase()) ?? [])])) return { id: s.id, ok: true }
+   const r = item.ans[s.at]
+   const base = { ri: s.at, want, got: typed }
+   if (!typed) return { id: s.id, ok: false, diff: { gp: 'word', sub: 'drop', hard: true, ...base } }
+@@ -384,10 +386,10 @@
+     for (const { R, alts } of answers) {
+       const orders = [R, ...alts.map((ix) => ix.map((i) => R[i]))]
+       for (const [oi, O] of orders.entries()) {
+-        if (O.length === A.length && O.every((t, i) => sameTok(t.k, A[i].k))) return oi ? { res: 'ok', diffs: [], alt: true } : { res: 'ok', diffs: [] }
++        if (O.length === A.length && O.every((t, i) => sameTok(t.k, A[i].k, lex.alt))) return oi ? { res: 'ok', diffs: [], alt: true } : { res: 'ok', diffs: [] }
+         if (compact(O) === compact(m)) return { res: 'ok', diffs: [] }
+       }
+-      const { ops, cost } = align(R, A)
++      const { ops, cost } = align(R, A, lex.alt)
+       if (!best || cost < best.cost) {
+         const diffs = diffsOf(R, A, ops, { lex, colloc: !!item.colloc })
+         best = { g: { res: diffs.length ? resultOf(diffs, targetOkOf(R, diffs)) : 'ok', diffs }, cost }
+@@ -405,7 +407,7 @@
+  * - 못 짚었지만 고침 = near (못 알아본 것도 그 지점의 틀림으로 센다)
+  * - 못 고침 = miss
+  */
+-export function gradeFix(item: Pick<Item, 'ans' | 'fix'>, located: boolean, answer: string, _lex?: Lexicon): Graded {
++export function gradeFix(item: Pick<Item, 'ans' | 'fix'>, located: boolean, answer: string, lex?: Lexicon): Graded {
+   const f = item.fix!
+   const missed: Diff = { gp: f.gp, sub: f.sub, hard: true, want: f.right, got: f.wrong }
+   // 끼운 말(discuss about)은 정답 문장에 자리가 없어 색칠하지 않는다
+@@ -415,7 +417,7 @@
+   else {
+     const typed = keyOf(answer.trim())
+     const want = item.ans[f.at].k
+-    if (!sameTok(typed, want)) d = typed && closeSpelling(typed, want) && typed !== keyOf(f.wrong) ? { gp: 'spell', sub: 'spell', hard: true, ri: f.at, want: f.right, got: answer.trim(), spell: classifySpelling(typed, want) } : { ...missed, got: answer.trim() || f.wrong }
++    if (!sameTok(typed, want, lex?.alt)) d = typed && closeSpelling(typed, want) && typed !== keyOf(f.wrong) ? { gp: 'spell', sub: 'spell', hard: true, ri: f.at, want: f.right, got: answer.trim(), spell: classifySpelling(typed, want) } : { ...missed, got: answer.trim() || f.wrong }
+   }
+   if (!d) return located ? { res: 'ok', diffs: [] } : { res: 'near', diffs: [missed] }
+   if (!d.hard) return located ? { res: 'soft', diffs: [d] } : { res: 'near', diffs: [missed] }
+diff -ruN a/src/features/compose/practice.ts b/src/features/compose/practice.ts
+--- a/src/features/compose/practice.ts	2026-12-20 13:32:26.000000000 +0000
++++ b/src/features/compose/practice.ts	2026-12-20 13:32:43.718988592 +0000
+@@ -247,7 +247,7 @@
+   const cands: { e: FixErr; shown: Tok[]; d: Diff }[] = []
+   for (const e of fixErrors(ans, lex)) {
+     const shown = applyFix(ans, e)
+-    const diffs = diffsOf(ans, shown, align(ans, shown).ops, { lex })
++    const diffs = diffsOf(ans, shown, align(ans, shown, lex.alt).ops, { lex })
+     if (diffs.length !== 1 || !diffs[0].hard || !FIX_GPS.has(diffs[0].gp)) continue
+     cands.push({ e, shown, d: diffs[0] })
+   }
+diff -ruN a/src/features/compose/tokens.ts b/src/features/compose/tokens.ts
+--- a/src/features/compose/tokens.ts	2026-12-20 13:32:26.000000000 +0000
++++ b/src/features/compose/tokens.ts	2026-12-20 13:32:43.719003087 +0000
+@@ -1,5 +1,5 @@
+ import type { Word } from '@/data/types'
+-import { buildFormIndex, formKinds, type FormEntry, type FormKind } from '@/lib/wordForms'
++import { buildFormIndex, formKinds, variantPairs, type FormEntry, type FormKind } from '@/lib/wordForms'
+ 
+ /*
+  * 문장 만들기 1단계 (12/11, docs/handoff/sentence-make.md 3.3·3.4·부록 A·B)
+@@ -112,6 +112,11 @@
+    * 셀 수 없는 것으로도 쓰는 명사는 a/an 을 빼도 말이 된다 → 이 낱말 앞의 관사는 빼는 문항으로 안 만든다. 처음 읽을 때 만든다
+    */
+   readonly bare: Set<string>
++  /**
++   * 같은 자리에서 정답으로 받아 줄 다른 철자 (12/20 K1): 확인한 영·미 철자의 같은 꼴(colours ↔ colors) · 같은 칸의 a/b 불규칙형(burned ↔ burnt).
++   * misspell.ts 의 spellingVariants 는 틀린 보기 거르기용 넉넉한 규칙이라 for ↔ four, sense ↔ sence 까지 잡는다 — 채점에는 이 표만 쓴다
++   */
++  alt: Map<string, Set<string>>
+ }
+ 
+ export function buildLexicon(words: Word[]): Lexicon {
+@@ -138,7 +143,7 @@
+       }
+     }
+   const forms = buildFormIndex(words)
+-  const lex = { forms, kinds, syn, pos, lower, prepPairs } as Lexicon
++  const lex = { forms, kinds, syn, pos, lower, prepPairs, alt: variantPairs(words) } as Lexicon
+   // bare 는 틀린 곳 고치기에서만 쓰고 전체 예문을 한 번 훑어야 해서, 처음 쓸 때 만든다 (만들기 판 시작을 늦추지 않게)
+   let bare: Set<string> | null = null
+   Object.defineProperty(lex, 'bare', { get: () => (bare ??= bareWords(words, forms)), enumerable: true })
+diff -ruN a/src/features/study/Cards.tsx b/src/features/study/Cards.tsx
+--- a/src/features/study/Cards.tsx	2026-12-20 13:32:26.000000000 +0000
++++ b/src/features/study/Cards.tsx	2026-12-20 13:32:43.719003087 +0000
+@@ -15,6 +15,7 @@
+ import { Meaning, PosTag, Sentence, SpeakButton, WordDetail, exampleAt, quizExampleAt } from './WordDetail'
+ import { MotionImage } from './MotionImage'
+ import { fitWord } from '@/lib/fitWord'
++import { acceptAlts } from '@/lib/wordForms'
+ import { db } from '@/db/db'
+ import { shuffle } from '@/lib/utils'
+ import { misspellings, pickMisspellings } from '@/srs/misspell'
+@@ -376,7 +377,8 @@
+   const prefix = t.target.slice(0, shown)
+   const rest = t.target.slice(shown)
+   // 정답 판정은 grading.ts acceptTyped (12/10 Q3: 영·미 다른 철자·띄어쓰기·하이픈)
+-  const accept = (v: string) => acceptTyped(v, t.target, word.forms, prefix)
++  // 받아 줄 다른 철자는 이 자리의 꼴만 (12/20 K2·K5: forms 를 통째로 넘겨 began 자리에 begun 을 받고, flavours 자리의 flavors 는 못 받았다)
++  const accept = (v: string) => acceptTyped(v, t.target, acceptAlts(word, t.target), prefix)
+   const [limit] = useState(spellLimit)
+   const { typed, setTyped, submit, left, paused } = useTyped(word, t.target, accept, 'spelling', limit || undefined)
+   // 힌트를 썼으면 맞혀도 「겨우」까지만
+@@ -545,7 +547,8 @@
+ 
+ export function ListeningCard({ word, rate, onDone }: { word: Word; rate: number; onDone: (r: CardResult) => void }) {
+   const [plays, setPlays] = useState(0)
+-  const accept = (v: string) => acceptTyped(v, word.lemma, word.forms)
++  // 들려주는 것은 표제어 소리 — 다른 꼴(begin 을 듣고 began)은 받지 않는다 (12/20 K2)
++  const accept = (v: string) => acceptTyped(v, word.lemma, acceptAlts(word, word.lemma))
+   const { typed, setTyped, submit } = useTyped(word, word.lemma, accept, 'listening')
+   const [shown, setShown] = useState(0)
+   useEffect(() => setShown(0), [word.id])
+diff -ruN a/src/lib/wordForms.test.ts b/src/lib/wordForms.test.ts
+--- a/src/lib/wordForms.test.ts	2026-12-20 13:32:26.000000000 +0000
++++ b/src/lib/wordForms.test.ts	2026-12-20 13:32:43.719003087 +0000
+@@ -1,7 +1,7 @@
+ import { describe, expect, it } from 'vitest'
+ import { word } from '@/srs/testkit'
+ import { appWordsForTest } from '@/features/compose/testdata'
+-import { buildFormIndex, buildFormMap, formKinds, formsOf } from './wordForms'
++import { acceptAlts, buildFormIndex, buildFormMap, formKinds, formsOf, variantPairs } from './wordForms'
+ 
+ /*
+  * 꼴 표 꺼내기 (12/11 문장 만들기 1단계). 해석 연습(features/translate/round.ts)이 쓰던 formsOf·buildFormMap 을
+@@ -61,3 +61,35 @@
+     expect(idx.get('saw')!.map((e) => [e.lemma, e.kind])).toEqual([['saw', undefined], ['see', 'past']])
+   })
+ })
++
++describe('정답으로 받아 줄 다른 철자 (12/20 K1·K2·K5)', () => {
++  const begin = word({ lemma: 'begin', pos: 'v', irr: { kind: 'verb', forms: ['began', 'begun'] }, forms: ['began', 'begun'] })
++  const burn = word({ lemma: 'burn', pos: 'v', irr: { kind: 'verb', forms: ['burned/burnt', 'burned/burnt'] }, forms: ['burned', 'burnt', 'burned', 'burnt'] })
++  const flavour = word({ lemma: 'flavour', pos: 'n', forms: ['flavor'] })
++  const realize = word({ lemma: 'realize', pos: 'v', forms: ['realise'] })
++  const be = word({ lemma: 'be', pos: 'v', irr: { kind: 'verb', forms: ['was/were', 'been'] }, forms: ['was', 'were', 'been'] })
++  const fish = word({ lemma: 'fish', pos: 'n', irr: { kind: 'plural', forms: ['fish/fishes'] }, forms: ['fish', 'fishes'] })
++
++  it('K2: 다른 칸의 불규칙 꼴은 넣지 않고, 같은 칸의 a/b 만', () => {
++    expect(acceptAlts(begin, 'began')).toEqual([])
++    expect(acceptAlts(begin, 'begin')).toEqual([])
++    expect(acceptAlts(burn, 'burnt')).toEqual(['burned'])
++    expect(acceptAlts(be, 'was')).toEqual([])
++    expect(acceptAlts(fish, 'fish')).toEqual([])
++  })
++
++  it('K5: 영·미 철자는 같은 꼴끼리', () => {
++    expect(acceptAlts(flavour, 'flavour')).toEqual(['flavor'])
++    expect(acceptAlts(flavour, 'flavours')).toEqual(['flavors'])
++    expect(acceptAlts(realize, 'realized')).toEqual(['realised'])
++    expect(acceptAlts(realize, 'realize')).toEqual(['realise'])
++  })
++
++  it('K1: 짝 표는 양쪽으로, 표제어와 같은 불규칙형은 거꾸로 잇지 않는다', () => {
++    const m = variantPairs([flavour, burn, be, fish])
++    expect(m.get('flavors')?.has('flavours')).toBe(true)
++    expect(m.get('burned')?.has('burnt')).toBe(true)
++    expect(m.get('was')).toBeUndefined()
++    expect(m.get('fish')).toBeUndefined()
++  })
++})
+diff -ruN a/src/lib/wordForms.ts b/src/lib/wordForms.ts
+--- a/src/lib/wordForms.ts	2026-12-20 13:32:26.000000000 +0000
++++ b/src/lib/wordForms.ts	2026-12-20 13:32:43.719054850 +0000
+@@ -167,3 +167,56 @@
+   for (const xs of map.values()) xs.sort((a, b) => (a.kind ? 1 : 0) - (b.kind ? 1 : 0))
+   return map
+ }
++
++/* ---------------- 정답으로 받아 줄 다른 철자 (12/20 K1·K2·K5) ---------------- */
++
++/**
++ * 이 꼴 자리에서 정답으로 받아 줄 다른 철자 (소문자, target 은 뺌). 받는 것은 둘뿐:
++ *  - 같은 칸의 불규칙형 「a/b」 (burned/burnt). 다른 칸의 꼴(began 자리에 begun, good 자리에 better)은 넣지 않는다.
++ *    표제어 자리(fish 자리에 fishes, spit 자리에 spat)와 be 의 was/were(주어 따라 갈림)는 빼고
++ *  - 사람이 확인한 영·미 철자(forms 중 불규칙형이 아닌 것 = spelling-variants.json)의 같은 꼴 (flavours ↔ flavors)
++ * misspell.ts 의 spellingVariants(넉넉한 규칙)는 틀린 보기 거르기에만 쓴다 — 여기서는 쓰지 않는다
++ */
++export function acceptAlts(w: Word, target: string): string[] {
++  const t = target.toLowerCase()
++  const lemma = w.lemma.toLowerCase()
++  const groups = (w.irr?.forms ?? []).map((g) => g.split('/').map((x) => x.trim().toLowerCase()))
++  const irrAll = new Set(groups.flat())
++  const out = new Set<string>(t === lemma || lemma === 'be' ? [] : groups.filter((g) => g.includes(t)).flat())
++  // 표제어와 확인한 다른 철자마다 꼴 표를 만들고, target 과 같은 종류 · 같은 순번의 꼴을 짝으로 (띄어 쓴 표제어는 그대로 한 칸)
++  const spells = [...new Set([lemma, ...(w.forms ?? []).map((f) => f.toLowerCase())])].filter((f) => f === lemma || !irrAll.has(f))
++  const tables = spells.map((l) => {
++    const xs = formKinds({ ...w, lemma: l, forms: [] })
++    return xs.length ? xs : ([[l, undefined]] as ReturnType<typeof formKinds>)
++  })
++  const rankOf = (xs: ReturnType<typeof formKinds>, i: number) => xs.slice(0, i).filter(([, k]) => k === xs[i][1]).length
++  const hit = tables.map((xs) => xs.findIndex(([f]) => f === t)).map((i, ti) => (i < 0 ? null : { kind: tables[ti][i][1], rank: rankOf(tables[ti], i) })).find(Boolean)
++  if (hit && spells.length > 1)
++    for (const xs of tables) {
++      const same = xs.filter(([, k]) => k === hit.kind)
++      const v = same[hit.rank] ?? same[0]
++      if (v) out.add(v[0])
++    }
++  out.delete(t)
++  return [...out]
++}
++
++/** 모든 단어의 「같은 자리에서 받아 줄 다른 철자」 짝 표 (문장 만들기 채점, 모양 → 다른 철자들) */
++export function variantPairs(words: Word[]): Map<string, Set<string>> {
++  const map = new Map<string, Set<string>>()
++  for (const w of words) {
++    // 확인한 다른 철자도 a/b 불규칙형도 없는 단어는 짝이 없다 (대부분이라 건너뛴다)
++    if (!w.forms?.length && !w.irr?.forms.some((g) => g.includes('/'))) continue
++    const shapes = new Set([w.lemma, ...(w.forms ?? [])].map((f) => f.toLowerCase()).flatMap((l) => formKinds({ ...w, lemma: l, forms: [] }).map(([f]) => f).concat(l)))
++    const lemma = w.lemma.toLowerCase()
++    const irr = new Set((w.irr?.forms ?? []).flatMap((g) => g.split('/')).map((x) => x.trim().toLowerCase()))
++    for (const f of shapes)
++      for (const a of acceptAlts(w, f)) {
++        // 문장 만들기는 짝을 양쪽으로 본다: 표제어와 같은 불규칙형(fishes → fish, spat → spit)은 거꾸로 fish 자리에 fishes 를 받게 되니 뺀다
++        if (a === lemma && irr.has(a)) continue
++        ;(map.get(f) ?? map.set(f, new Set()).get(f)!).add(a)
++        ;(map.get(a) ?? map.set(a, new Set()).get(a)!).add(f)
++      }
++  }
++  return map
++}
+diff -ruN a/src/srs/grading.test.ts b/src/srs/grading.test.ts
+--- a/src/srs/grading.test.ts	2026-12-20 13:32:26.000000000 +0000
++++ b/src/srs/grading.test.ts	2026-12-20 13:32:43.719054850 +0000
+@@ -1,6 +1,8 @@
+ import { describe, expect, it } from 'vitest'
+ import { acceptTyped, capFirstGrade, easyCheck, firstEasyStats, gradeSelf, gradeTyped, recallCalibration } from './grading'
+ import { Rating } from './scheduler'
++import { word } from './testkit'
++import { acceptAlts } from '@/lib/wordForms'
+ 
+ describe('gradeSelf (뜻 카드 스스로 채점)', () => {
+   it('몰랐음·겨우는 그대로', () => {
+@@ -170,3 +172,26 @@
+     expect(acceptTyped('dont', "don't")).toBe(false)
+   })
+ })
++
++describe('acceptTyped — 이 자리의 꼴만 받는다 (12/20 K2·K5)', () => {
++  const begin = word({ lemma: 'begin', pos: 'v', irr: { kind: 'verb', forms: ['began', 'begun'] }, forms: ['began', 'begun'] })
++  const go = word({ lemma: 'go', pos: 'v', irr: { kind: 'verb', forms: ['went', 'gone'] }, forms: ['went', 'gone'] })
++  const good = word({ lemma: 'good', pos: 'adj', irr: { kind: 'compare', forms: ['better', 'best'] }, forms: ['better', 'best'] })
++  const flavour = word({ lemma: 'flavour', pos: 'n', forms: ['flavor'] })
++  const colour = word({ lemma: 'colour', pos: 'n', forms: ['color'] })
++  it('빈칸: began 자리에 begun, good 자리에 better 는 틀림', () => {
++    expect(acceptTyped('gun', 'began', acceptAlts(begin, 'began'), 'be')).toBe(false)
++    expect(acceptTyped('gan', 'begin', acceptAlts(begin, 'begin'), 'be')).toBe(false)
++    expect(acceptTyped('better', 'good', acceptAlts(good, 'good'))).toBe(false)
++    expect(acceptTyped('gan', 'began', acceptAlts(begin, 'began'), 'be')).toBe(true)
++  })
++  it('듣기: go 를 듣고 went 는 틀림', () => {
++    expect(acceptTyped('went', 'go', acceptAlts(go, 'go'))).toBe(false)
++  })
++  it('변화형 빈칸도 영·미 철자를 받는다', () => {
++    expect(acceptTyped('ors', 'flavours', acceptAlts(flavour, 'flavours'), 'flav')).toBe(true)
++    expect(acceptTyped('flavors', 'flavours', acceptAlts(flavour, 'flavours'), 'flav')).toBe(true)
++    expect(acceptTyped('r', 'colour', acceptAlts(colour, 'colour'), 'colo')).toBe(true)
++    expect(acceptTyped('flavor', 'flavours', acceptAlts(flavour, 'flavours'), 'flav')).toBe(false)
++  })
++})
+diff -ruN a/src/srs/grading.ts b/src/srs/grading.ts
+--- a/src/srs/grading.ts	2026-12-20 13:32:26.000000000 +0000
++++ b/src/srs/grading.ts	2026-12-20 13:32:43.735200357 +0000
+@@ -170,7 +170,8 @@
+ 
+ /**
+  * 쓰기 답 판정 (12/10 Q3, 순수 함수라 시험이 붙는다). 빈칸 카드는 앞 글자(prefix)를 보여 주고 나머지를 쓰게 한다.
+- * 맞음: 나머지만, 단어 전체, 앞 글자 + 쓴 것이 다른 꼴(forms: 불규칙 변화형, 영, 미 다른 철자)이거나, 쓴 것 자체가 다른 꼴
++ * 맞음: 나머지만, 단어 전체, 앞 글자 + 쓴 것이 다른 철자(forms)이거나, 쓴 것 자체가 다른 철자.
++ * forms 는 부르는 쪽이 이 자리에서 받아 줄 것만 넘긴다 — wordForms.acceptAlts (12/20 K2: Word.forms 를 통째로 넘기면 다른 불규칙 꼴까지 맞음)
+  */
+ export function acceptTyped(typed: string, target: string, forms: string[] = [], prefix = ''): boolean {
+   // 빈 답만 막는다. 끝이 문장부호인 표제어(etc.)에서 힌트를 끝까지 열고 「.」만 쳐도 맞게 (12/20 K3 뒤: compact('.') 가 '' 라 틀리던 것)

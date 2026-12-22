@@ -60,7 +60,7 @@ export function PatternTab() {
           {lines(
             adaptive
               ? m.ready
-                ? '알 확률 45~90%인 「조금 어려운」 단어부터 내요. 이미 알 것 같은 단어(90% 넘음)는 뒤로 미루고, 약한 묶음은 먼저 내요.'
+                ? '목표 수준 안에서 알 확률 45~90%인 「조금 어려운」 단어부터 내요. 이미 알 것 같은 단어(90% 넘음)는 뒤로 미루고, 약한 묶음은 먼저 내요.'
                 : '기록이 30개쯤 쌓이면 알 확률에 맞춰 새 단어 순서를 바꿔요. 그 전엔 원래 순서대로 나와요.'
               : '설정에서 「내 실력에 맞춰 새 단어 고르기」를 껐어요. 원래 순서대로 나와요.',
           )}
@@ -68,7 +68,10 @@ export function PatternTab() {
       </Box>
 
       <Box emoji="card-index-dividers" title="약한 묶음, 강한 묶음">
-        {!weak.length && !strong.length ? (
+        {!weak.length && !strong.length && m.clusters.length ? (
+          // 묶음이 모였는데 치우친 게 없는 것이지 기록이 모자란 게 아니다 (「14/1」로 보였다, 12/22)
+          <p className="rounded-md bg-muted/60 px-3 py-2 text-meta text-muted-foreground">{lines('아직 눈에 띄게 약하거나 강한 묶음이 없어요. 주제와 품사를 고르게 아는 편이에요.')}</p>
+        ) : !weak.length && !strong.length ? (
           <Wait n={m.clusters.length} need={1} what="주제, 품사별 기록 (묶음마다 5개)" />
         ) : (
           <div className="grid grid-cols-2 gap-2">
@@ -156,7 +159,7 @@ export function PatternTab() {
 
       <Box emoji="eyes" title="안다고 한 단어, 진짜 알았을까">
         {!check?.n ? (
-          <Note>아직 확인한 단어가 없어요. 「고른 단어」 화면의 「진짜 아는지 확인하기」나 3~7일 뒤 나오는 뜻 카드로 확인해요.</Note>
+          <Note>아직 확인한 단어가 없어요. 「고른 단어」 화면의 「진짜 아는지 확인하기」나 며칠 뒤 나오는 뜻 카드로 확인해요(학습의 「알아요」는 3일, 거르기는 7~10일 뒤).</Note>
         ) : (
           <p>
             {lines(`확인한 ${check.n}개 중 ${check.ok}개를 맞혔어요 (${pct(check.ok / check.n)}). 틀린 ${check.n - check.ok}개는 다시 외울 단어로 옮겼어요.`)}
@@ -167,8 +170,8 @@ export function PatternTab() {
       {m.confusions.length > 0 && (
         <Box emoji="light-bulb" title="헷갈린 철자">
           <div className="flex flex-col gap-1.5">
-            {m.confusions.map((c) => (
-              <div lang="en" key={c.at} className="flex items-center gap-2 font-word text-note">
+            {m.confusions.map((c, i) => (
+              <div lang="en" key={`${c.at}|${c.typed}|${i}`} className="flex items-center gap-2 font-word text-note">
                 <span className="text-danger line-through">{c.typed}</span>
                 <span className="text-muted-foreground">→</span>
                 <span className="font-semibold">{c.lemma}</span>
@@ -232,7 +235,7 @@ function Note({ children }: { children: ReactNode }) {
 function Wait({ n, need, what }: { n: number; need: number; what: string }) {
   return (
     <p className="rounded-md bg-muted/60 px-3 py-2 text-meta text-muted-foreground">
-      기록이 더 쌓이면 보여요, {what} {n}/{need}
+      기록이 더 쌓이면 보여요. 지금 {what} {n}/{need}
     </p>
   )
 }

@@ -5,6 +5,7 @@ import { getKV, setKV } from '@/db/db'
 import { autoSpeakSetting, autoSpeakOn, setAutoSpeak } from '@/lib/sfx'
 import { speaker } from '@/speech/tts'
 import { cn } from '@/lib/utils'
+import { SwitchMark } from '@/components/ui/switch'
 
 /*
  * 카드가 나올 때 발음 같이 듣기 (12/11 사용자: 「복습·거르기 할 때 카드 글자랑 소리 같이, 윗줄에서 켜고 끄게」)
@@ -32,8 +33,8 @@ export function AutoSpeakToggle() {
       type="button"
       onClick={() => void toggle()}
       aria-pressed={on}
-      aria-label={on ? '카드 나올 때 발음 듣기: 켬 (누르면 끔)' : '카드 나올 때 발음 듣기: 끔 (누르면 켬)'}
-      className={cn('flex h-8 items-center gap-1 rounded-full border px-2.5 text-cap font-semibold', on ? 'border-primary text-primary' : 'text-muted-foreground')}
+      aria-label="카드 나올 때 발음 듣기" // Duet U15: 켬·끔은 aria-pressed 가 읽어 준다
+      className={cn('tap-44 flex h-8 items-center gap-1 rounded-full border px-2.5 text-cap font-semibold', on ? 'border-primary text-primary' : 'text-muted-foreground')}
     >
       <AudioLines className="size-3.5" aria-hidden />
       <span className={cn(!on && 'line-through')}>발음</span>
@@ -61,9 +62,8 @@ export function AutoSpeakMenuItem() {
           </span>
           <span className="text-cap leading-4 text-muted-foreground">단어 카드가 뜨면 발음도 같이 나와요. 철자, 듣기 카드는 빼요.</span>
         </span>
-        <span className={cn('relative h-6 w-10 shrink-0 rounded-full transition-colors', on ? 'bg-primary' : 'bg-muted')} aria-hidden>
-          <span className={cn('absolute top-0.5 size-5 rounded-full bg-background shadow transition-all', on ? 'left-[18px]' : 'left-0.5')} />
-        </span>
+        {/* 공용 켜짐/꺼짐 모양 (12/20 DS6: 테두리 없는 꺼짐 트랙이 카드와 1.14:1 로 안 보이던 것) */}
+        <SwitchMark on={on} />
       </button>
     </>
   )

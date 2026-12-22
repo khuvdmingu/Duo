@@ -1,5 +1,5 @@
 import { allWords, db, getKV, setKV } from '@/db/db'
-import { type CardRow, type LogRow, type Settings } from '@/data/types'
+import { DEFAULT_SETTINGS, type CardRow, type LogRow, type Settings } from '@/data/types'
 import { Rating, recallAt, reviveCard, schedulerFor, type Grade, type SchedCard, type Scheduler } from './scheduler'
 import { dailyNewTarget, inGoal } from './progress'
 import { keepsSkillsLocked, goalLevels, graduateCard, pulledDue } from './graduate'
@@ -270,6 +270,8 @@ export interface GoalForecast {
 
 /** 폰의 지금 상태로 예상을 계산하고 KV goalForecast 에 남긴다 (통계 화면에서 부름, 몇 초 걸림) */
 export async function computeGoalForecast(s: Settings, now = Date.now()): Promise<GoalForecast> {
+  // 예전에 비워 저장한 목표 날짜('')면 기본 날짜로 굴린다 (12/20 Q8: days 가 NaN → 「NaN일을 굴려 봤어요」)
+  const goalDate = Number.isFinite(new Date(`${s.goalDate}T00:00:00`).getTime()) ? s.goalDate : DEFAULT_SETTINGS.goalDate
   const [words, cards, pace, nt, goal, meaning, skill, logs] = await Promise.all([
     allWords(),
     db.cards.toArray(),
@@ -285,7 +287,7 @@ export async function computeGoalForecast(s: Settings, now = Date.now()): Promis
   const active = new Set(words.filter((w) => w.status !== 'suspended' && w.status !== 'new').map((w) => w.id))
   const input: Omit<ForecastInput, 'limitTime'> = {
     now,
-    goalDate: s.goalDate,
+    goalDate,
     goalIds: new Set(goalWords.map((w) => w.id)),
     knownIds: new Set(goalWords.filter((w) => w.status === 'known').map((w) => w.id)),
     lockedIds: new Set(words.filter((w) => keepsSkillsLocked(w, goal)).map((w) => w.id)),
@@ -335,7 +337,7 @@ export async function computeGoalForecast(s: Settings, now = Date.now()): Promis
       sched,
     )
   }
-  const out: GoalForecast = { at: now, goalDate: s.goalDate, goalRatio: s.goalRatio, dailyNew: nt.value, availMin: pace.recentAvgMin, ...(pace.avgMeasured ? { minBasis: 'avg14' as const } : {}), limited, full, screenFirst, unscreened: un.length, likelyKnown, screenMin }
+  const out: GoalForecast = { at: now, goalDate, goalRatio: s.goalRatio, dailyNew: nt.value, availMin: pace.recentAvgMin, ...(pace.avgMeasured ? { minBasis: 'avg14' as const } : {}), limited, full, screenFirst, unscreened: un.length, likelyKnown, screenMin }
   await setKV('goalForecast', out)
   return out
 }

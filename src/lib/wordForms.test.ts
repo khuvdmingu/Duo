@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { word } from '@/srs/testkit'
 import { appWordsForTest } from '@/features/compose/testdata'
-import { buildFormIndex, buildFormMap, formKinds, formsOf } from './wordForms'
+import { acceptAlts, buildFormIndex, buildFormMap, formKinds, formsOf, variantPairs } from './wordForms'
 
 /*
  * 꼴 표 꺼내기 (12/11 문장 만들기 1단계). 해석 연습(features/translate/round.ts)이 쓰던 formsOf·buildFormMap 을
@@ -59,5 +59,37 @@ describe('꼴 종류 (문장 만들기)', () => {
   it('모든 단어 꼴 표: 표제어 칸이 앞, 여러 단어가 걸리면 모두', () => {
     const idx = buildFormIndex([word({ lemma: 'saw', pos: 'n' }), word({ lemma: 'see', pos: 'v', irr: { kind: 'verb', forms: ['saw', 'seen'] } })])
     expect(idx.get('saw')!.map((e) => [e.lemma, e.kind])).toEqual([['saw', undefined], ['see', 'past']])
+  })
+})
+
+describe('정답으로 받아 줄 다른 철자 (12/20 K1·K2·K5)', () => {
+  const begin = word({ lemma: 'begin', pos: 'v', irr: { kind: 'verb', forms: ['began', 'begun'] }, forms: ['began', 'begun'] })
+  const burn = word({ lemma: 'burn', pos: 'v', irr: { kind: 'verb', forms: ['burned/burnt', 'burned/burnt'] }, forms: ['burned', 'burnt', 'burned', 'burnt'] })
+  const flavour = word({ lemma: 'flavour', pos: 'n', forms: ['flavor'] })
+  const realize = word({ lemma: 'realize', pos: 'v', forms: ['realise'] })
+  const be = word({ lemma: 'be', pos: 'v', irr: { kind: 'verb', forms: ['was/were', 'been'] }, forms: ['was', 'were', 'been'] })
+  const fish = word({ lemma: 'fish', pos: 'n', irr: { kind: 'plural', forms: ['fish/fishes'] }, forms: ['fish', 'fishes'] })
+
+  it('K2: 다른 칸의 불규칙 꼴은 넣지 않고, 같은 칸의 a/b 만', () => {
+    expect(acceptAlts(begin, 'began')).toEqual([])
+    expect(acceptAlts(begin, 'begin')).toEqual([])
+    expect(acceptAlts(burn, 'burnt')).toEqual(['burned'])
+    expect(acceptAlts(be, 'was')).toEqual([])
+    expect(acceptAlts(fish, 'fish')).toEqual([])
+  })
+
+  it('K5: 영·미 철자는 같은 꼴끼리', () => {
+    expect(acceptAlts(flavour, 'flavour')).toEqual(['flavor'])
+    expect(acceptAlts(flavour, 'flavours')).toEqual(['flavors'])
+    expect(acceptAlts(realize, 'realized')).toEqual(['realised'])
+    expect(acceptAlts(realize, 'realize')).toEqual(['realise'])
+  })
+
+  it('K1: 짝 표는 양쪽으로, 표제어와 같은 불규칙형은 거꾸로 잇지 않는다', () => {
+    const m = variantPairs([flavour, burn, be, fish])
+    expect(m.get('flavors')?.has('flavours')).toBe(true)
+    expect(m.get('burned')?.has('burnt')).toBe(true)
+    expect(m.get('was')).toBeUndefined()
+    expect(m.get('fish')).toBeUndefined()
   })
 })

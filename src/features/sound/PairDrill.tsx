@@ -65,10 +65,15 @@ export function PairDrill({
   }, [i])
 
   const finish = (ans: boolean[], ch = changes) => {
+    seq.current++ // 기다리던 자동 넘김이 onDone 을 한 번 더 부르지 않게 (Duet P1)
     stopSound()
     onDone(ans, ch)
   }
-  const leave = () => (answers.length > 0 && i < trials.length ? setAsk(true) : onExit())
+  const leave = () => {
+    seq.current++
+    if (answers.length > 0 && i < trials.length) setAsk(true)
+    else onExit()
+  }
   useBackGuard(leave)
 
   if (!t || !c) return null
@@ -89,12 +94,16 @@ export function PairDrill({
         ch = [...changes, { key: t.contrast, change: r.change }]
         setChanges(ch)
         const lv = cstate(r.state, t.contrast).level
-        setNews(r.change === 'mastered' ? `${contrastName(c)} 익혔어요!` : r.change === 'up' ? `${contrastName(c)} ${lv}단계로, ${LEVEL_NAME[lv]}` : `${contrastName(c)} ${lv}단계에서 다시 해요`)
+        setNews(r.change === 'mastered' ? `${contrastName(c)} 짝을 익혔어요!` : r.change === 'up' ? `${contrastName(c)} 짝이 ${lv}단계(${LEVEL_NAME[lv]})로 올라갔어요` : `${contrastName(c)} 짝은 ${lv}단계에서 다시 해요`)
       }
     }
     if (right) {
       sfx.correct()
-      setTimeout(() => next(ans, ch, true), 700)
+      // 나가거나 나가기 창을 열면(seq 가 바뀜) 넘기지 않는다 (12/20 D12: 나간 뒤에도 결과로 끌려가고 버린 진단이 저장되던 것)
+      const my = ++seq.current
+      setTimeout(() => {
+        if (seq.current === my) next(ans, ch, true)
+      }, 700)
     } else {
       sfx.wrong()
       // 틀리면 두 소리를 같은 목소리로 번갈아: 고른 쪽 → 들린 쪽
@@ -134,7 +143,11 @@ export function PairDrill({
             finish(answers)
           }}
           onDiscard={onExit}
-          onStay={() => setAsk(false)}
+          onStay={() => {
+            setAsk(false)
+            // 맞힌 직후 나가기 창을 열었으면 자동 넘김이 취소됐으니 여기서 넘긴다 (맞힌 문제엔 「다음」 단추가 없다)
+            if (ok) next(answers, changes, true)
+          }}
         />
       )}
       <div key={i} className="card-in flex flex-1 flex-col gap-4 px-4 pt-2 break-keep">
@@ -152,7 +165,7 @@ export function PairDrill({
             <p className={cn('text-lead leading-7 font-semibold', ok ? 'text-success' : 'text-danger')}>
               {ok ? '맞았어요' : (
                 <>
-                  들린 건 <span lang="en" className="font-word">{t.pair[t.target]}</span> 예요
+                  들린 단어: <span lang="en" className="font-word">{t.pair[t.target]}</span>
                 </>
               )}
             </p>

@@ -15,6 +15,7 @@ import { getKV, setKV } from '@/db/db'
 import type { Level, Settings } from '@/data/types'
 import { getSettings } from '@/srs/session'
 import { speaker } from '@/speech/tts'
+import { ro } from '@/features/check/scoreFx'
 
 const GOAL_SCORE = 135
 
@@ -38,13 +39,13 @@ export function RankDelta({ before: prev, after }: { before: Rank | null; after:
           <span className="font-bold text-warning">{after.tier.name} 승급! {palText('키위가 메달 걸어 줬어요')}</span>
         </div>
       )}
-      {down && <p className="rounded-lg bg-danger-soft px-3 py-2 text-sm font-semibold text-danger">{lines(`${after.tier.name}(으)로 한 칸 내려왔어요. 복습 몇 판이면 금방 돌아가요.`)}</p>}
+      {down && <p className="rounded-lg bg-danger-soft px-3 py-2 text-sm font-semibold text-danger">{lines(`${ro(after.tier.name)} 한 칸 내려왔어요. 복습 몇 판이면 금방 돌아가요.`)}</p>}
       <div className="flex items-center gap-3">
         <Emoji name={after.tier.emoji} className="size-12" />
         <div className="flex flex-1 flex-col">
           <span className="text-meta text-muted-foreground">
             {after.tier.name} {after.cefr}, 추정 {after.words.toLocaleString()}단어
-            {dWords ? <b className={rising ? 'text-success' : 'text-danger'}> ({dWords > 0 ? '+' : ''}{dWords})</b> : null}
+            {dWords ? <b className={rising ? 'text-success' : 'text-danger'}> ({dWords > 0 ? '+' : ''}{dWords.toLocaleString()})</b> : null}
           </span>
           {after.topExact !== null ? (
             <span className="text-xl font-bold tabular-nums">
@@ -162,10 +163,10 @@ export function RankScreen({ onExit, onMeasure }: { onExit: () => void; onMeasur
             <p className="text-body text-muted-foreground">{lines('DET 응시자 대부분(B1 이상)보다 아래 구간이에요. 브론즈부터 순위가 나와요.')}</p>
           )}
           {rank.before && (dWords !== 0 || dTop !== 0) && (
-            <p className="flex items-center gap-2 rounded-full bg-success/15 px-3 py-1 text-sm font-semibold text-success">
-              <TrendingUp className="size-4" />
+            <p className={cn('flex items-center gap-2 rounded-full px-3 py-1 text-sm font-semibold', dWords >= 0 ? 'bg-success/15 text-success' : 'bg-muted text-muted-foreground')}>
+              {dWords >= 0 ? <TrendingUp className="size-4" aria-hidden /> : <TrendingDown className="size-4" aria-hidden />}
               {rank.before.day.slice(5).replace('-', '/')}보다 {dWords >= 0 ? '+' : ''}
-              {dWords}단어{dTop > 0 ? `, 상위 ${dTop}%p 올라감` : ''}
+              {dWords.toLocaleString()}단어{dTop > 0 ? `, 상위 ${dTop}%p 올라감` : ''}
             </p>
           )}
         </section>
@@ -218,7 +219,7 @@ export function RankScreen({ onExit, onMeasure }: { onExit: () => void; onMeasur
 
         {/* 12/19: 한 줄 단추에 괄호 설명까지 넣어 글이 단추 밖으로 넘쳐 잘리던 것 → 제목과 설명 두 줄 */}
         <Button variant="outline" onClick={onMeasure} className="h-auto flex-col gap-0.5 py-3 whitespace-normal">
-          <span>정기 점검하기</span>
+          <span>{rank.sinceCheck === null ? '어휘량 재기' : '정기 점검하기'}</span>
           {rank.sinceCheck !== null && (
             <span className="text-cap leading-4 font-normal text-balance text-muted-foreground">
               {rank.sinceCheck}일 전에 쟀고, 그 뒤 새 단어 {rank.newSinceCheck ?? 0}개. 새 단어 {CHECK_NEW_WORDS}개쯤 늘면 권해요
@@ -234,6 +235,7 @@ export function RankScreen({ onExit, onMeasure }: { onExit: () => void; onMeasur
               [
                 '추정 어휘량은 단어마다 「지금 알 확률」을 더한 값이에요.',
                 '배운 단어는 기억 곡선(FSRS-7)으로 지금 떠올릴 확률을 써요.',
+                '막 배운 단어는 조금만 치고, 기억이 일주일 갈 만큼 단단해지면 한 개로 쳐요.',
                 '「알아요」로 뺀 단어는 확인을 통과한 비율을 써요.',
                 '거르기에서 「모름」 한 단어는 낮게 쳐요.',
                 '아직 모르는 단어는 내 실력 모델이나 어휘량 재기 결과로 계산해요.',
@@ -292,6 +294,8 @@ function GradeSection({ words, manual, onSet, goal, difficulty }: { words: numbe
   const [showKo, setShowKo] = useState(false)
   const g = GRADES[sel]
   const next = GRADES[sel + 1]
+  // 글자를 키우면 이름 열 개가 한 줄에 붙어 버린다 → 다섯씩 두 줄 (12/22)
+  const [twoRows] = useState(() => parseFloat(getComputedStyle(document.documentElement).fontSize) > 17)
   const state = sel === mine ? 'mine' : sel < mine ? 'past' : 'ahead'
   return (
     <section className="flex flex-col gap-3 rounded-xl border bg-card p-4 break-keep">
@@ -302,7 +306,7 @@ function GradeSection({ words, manual, onSet, goal, difficulty }: { words: numbe
         </span>
       </div>
       {/* 10칸 사다리: 지나온 칸은 채우고, 지금 칸은 진하게 */}
-      <div className="grid grid-cols-10 gap-1" role="tablist" aria-label="어휘 등급 10단계">
+      <div className={cn('grid gap-1', twoRows ? 'grid-cols-5 gap-y-2' : 'grid-cols-10')} role="tablist" aria-label="어휘 등급 10단계">
         {GRADES.map((x, i) => (
           <button
             key={x.label}

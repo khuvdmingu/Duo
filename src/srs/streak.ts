@@ -81,14 +81,16 @@ export function recordNewWord() {
   return updateToday((r) => ({ ...r, newWords: r.newWords + 1 }))
 }
 
-export async function markTodayDone(): Promise<{ streak: number; best: number; first: boolean }> {
+/** record = 이번에 최고 연속 기록을 넘었나 (12/22: 같은 날 두 번째 판, 예전 기록과 같을 때, 첫날에도 「최고 기록 경신!」이 떴다) */
+export async function markTodayDone(): Promise<{ streak: number; best: number; first: boolean; record: boolean }> {
   const before = await getDays()
   const first = !before[dayKey()]?.done
   const days = await updateToday((r) => ({ ...r, done: true }))
   const s = streakOf(days)
-  const best = Math.max(s, await getKV<number>('bestStreak', 0))
+  const old = await getKV<number>('bestStreak', 0)
+  const best = Math.max(s, old)
   await setKV('bestStreak', best)
-  return { streak: s, best, first }
+  return { streak: s, best, first, record: first && s > old && s >= 2 }
 }
 
 /** 오늘까지(오늘 안 했으면 어제까지) 이어진 연속 학습일 */

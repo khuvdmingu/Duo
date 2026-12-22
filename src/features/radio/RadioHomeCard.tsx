@@ -46,7 +46,7 @@ export function RadioHomeCard({ variant, onOpen }: { variant: 'top' | 'entry'; o
         cat={categoryOf(c, top.ep.category)}
         p={top.p}
         playing={!!playingEp}
-        label="라디오 이어서 듣기"
+        label="라디오 이어 듣기"
         onPlay={() => {
           setRadioStart(top.ep.id, true)
           onOpen()

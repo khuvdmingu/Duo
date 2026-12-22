@@ -103,11 +103,12 @@ export async function myMusicReady() {
 
 /** 소리 크기 재기: 평균 세기(RMS)를 기본 곡과 견줘 줄일 만큼 (실패하면 그대로) */
 async function measureGain(buf: ArrayBuffer): Promise<number> {
+  // D10: 풀기(decode)가 실패해도 AudioContext 를 꼭 닫는다 (열린 채 쌓이면 다음 곡부터 new 가 던진다)
+  let ctx: AudioContext | null = null
   try {
     const Ctx = window.AudioContext ?? (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext
-    const ctx = new Ctx()
+    ctx = new Ctx()
     const audio = await ctx.decodeAudioData(buf.slice(0))
-    void ctx.close()
     let sum = 0
     let n = 0
     for (let ch = 0; ch < audio.numberOfChannels; ch++) {
@@ -125,6 +126,8 @@ async function measureGain(buf: ArrayBuffer): Promise<number> {
     return Math.max(0.15, Math.min(1, gain))
   } catch {
     return 1
+  } finally {
+    if (ctx) void ctx.close().catch(() => {})
   }
 }
 export const MY_TARGET_DB = -17.5

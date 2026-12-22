@@ -17,6 +17,11 @@ if (Capacitor.isNativePlatform()) {
 // 누름 리플 (Material 상태 층): 모든 단추에 한 번에
 installRipple()
 
+// Z1: 놓친 비동기 실패(Dexie 쓰기 실패 등)를 콘솔에라도 남긴다. 화면에는 띄우지 않는다
+window.addEventListener('unhandledrejection', (e) => {
+  console.warn('처리되지 않은 비동기 오류', e.reason)
+})
+
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <ErrorBoundary>

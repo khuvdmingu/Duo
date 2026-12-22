@@ -62,7 +62,7 @@ function clustersOf(w: Word): string[] {
 export function clusterLabel(k: string): string {
   const [kind, v] = k.split(':')
   if (kind === 'loan') return v === 'same' ? '외래어(같은 뜻)' : '외래어(한국에선 다른 뜻)'
-  if (kind === 'sem') return (semLabels as Record<string, string>)[v] ?? `묶음 ${v}`
+  if (kind === 'sem') return (semLabels as Record<string, string>)[v]?.replace(/·/g, '/') ?? `묶음 ${v}`
   return kind === 'tag' ? TAG_KO[v] ?? v : `${POS_KO[v] ?? v}`
 }
 
@@ -298,6 +298,10 @@ export function fitModel(words: Word[], logs: LogRow[], placements: PlacementRes
 
 /** 몇 분 동안은 다시 셈하지 않는다 (학습을 시작할 때마다 부르므로) */
 let cache: { at: number; m: LearnerModel } | null = null
+/** 재기·거르기·학습을 막 끝내 근거가 바뀌었을 때 (Duet T1: 끝 화면의 순위 변화가 5분 묵은 모델로 셈해져 새 결과가 안 보였다) */
+export function invalidateModel(): void {
+  cache = null
+}
 export async function learnerModel(settings: Settings, fresh = false): Promise<LearnerModel> {
   if (!fresh && cache && Date.now() - cache.at < 5 * 60_000) return cache.m
   const m = await buildModel(settings)
@@ -305,20 +309,26 @@ export async function learnerModel(settings: Settings, fresh = false): Promise<L
   return m
 }
 
+/** 알 확률이 이 이상이면 「이미 알 듯한 단어」 */
+export const LIKELY_KNOWN = 0.9
+
 /**
  * 새 단어 순서 맞추기 (기록이 충분할 때만): 원래 순서(수준 차례)를 지키되
  * ① 알 확률 45~90%(조금 어려운 단어) → ② 45% 아래(너무 어려움) → ③ 90% 넘음(이미 알 듯) 순서로.
  * 같은 칸 안에서는 약한 묶음 단어를 먼저.
+ * goal: 목표 수준. 목표 밖 단어는 목표 단어가 다 나온 뒤에 (12/22: B2 의 ① 칸이 떨어지는 12일째쯤부터 C1(② 칸)보다
+ * moon, sky 같은 A2·B1 단어(① 칸)가 먼저 나왔다 — 빠른 거르기를 안 한 수준이면 하루 몇백 개씩)
  */
-export function adaptOrder(m: LearnerModel, pool: Word[]): Word[] {
+export function adaptOrder(m: LearnerModel, pool: Word[], goal: Level[] = []): Word[] {
   if (!m.ready) return pool
   const weak = new Set(m.clusters.filter((c) => c.delta < -0.3).map((c) => c.key))
   const rank = (w: Word) => {
     if (w.source === 'user') return -1
     const p = knowProb(m, w)
-    const band = p > 0.9 ? 2 : p >= 0.45 ? 0 : 1
+    const band = p > LIKELY_KNOWN ? 2 : p >= 0.45 ? 0 : 1
+    const off = goal.length > 0 && !(w.level && goal.includes(w.level)) ? 1 : 0
     const isWeak = clustersOf(w).some((k) => weak.has(k))
-    return band * 2 + (isWeak ? 0 : 1)
+    return off * 6 + band * 2 + (isWeak ? 0 : 1)
   }
   return pool
     .map((w, i) => ({ w, i, r: rank(w) }))

@@ -76,7 +76,7 @@ export function FixPlay({ item, lex, onDone }: { item: RoundItem; lex: Lexicon; 
               ))}
             </div>
             <p className="text-meta leading-5 text-muted-foreground">
-              {hint ? (FIX_HINT[f.gp] ?? '') : '틀린 낱말을 눌러요. 낱말이 빠진 것 같으면 그 뒤 낱말을 눌러요.'}
+              {hint ? (FIX_HINT[f.gp] ?? '') : '틀린 낱말을 누르세요. 낱말이 빠진 것 같으면 그 뒤 낱말을 누르세요.'}
             </p>
           </>
         ) : !graded ? (

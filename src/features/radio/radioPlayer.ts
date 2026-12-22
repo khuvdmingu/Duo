@@ -328,7 +328,7 @@ export async function openEpisode(ep: Episode, o: { at?: number; autoplay?: bool
       await nativeLoad(ep, at, !!o.autoplay)
       if (o.autoplay && wantPlay) holdOthers(true)
     } catch {
-      emit({ loading: false, error: '재생을 시작하지 못했어요' })
+      emit({ loading: false, error: '재생을 시작하지 못했어요. 재생 단추를 다시 눌러 보세요.' })
     }
     return
   }

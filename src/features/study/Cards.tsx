@@ -15,8 +15,9 @@ import { autoSpeakOn, buzz, isMuted } from '@/lib/sfx'
 import { Meaning, PosTag, Sentence, SpeakButton, WordDetail, exampleAt, quizExampleAt } from './WordDetail'
 import { MotionImage } from './MotionImage'
 import { fitWord } from '@/lib/fitWord'
+import { acceptAlts } from '@/lib/wordForms'
 import { db } from '@/db/db'
-import { shuffle } from '@/lib/utils'
+import { shuffle, plainDots } from '@/lib/utils'
 import { misspellings, pickMisspellings } from '@/srs/misspell'
 import { cn } from '@/lib/utils'
 import { hype } from '@/fun/hype'
@@ -156,7 +157,7 @@ export function MeaningCard({ word, rate, mode, onDone, exampleIndex = 0, sense,
   const slider =
     mode === 'slider' && revealedMs !== null ? (
       <SliderGrade
-        onSubmit={(v) => onDone({ grade: gradeSlider(v), correct: sliderZone(v) > 0, ms: revealedMs, confidence: v })}
+        onSubmit={(v) => onDone({ grade: gradeSlider(v, revealedMs, strict), correct: sliderZone(v) > 0, ms: revealedMs, confidence: v })}
       />
     ) : undefined
 
@@ -181,7 +182,7 @@ export function MeaningCard({ word, rate, mode, onDone, exampleIndex = 0, sense,
               {sense !== undefined && word.senseImg?.[sense + 1] && <MotionImage key={`${word.id}-s${sense + 1}`} src={word.senseImg[sense + 1]} />}
               <p className="flex flex-wrap items-center gap-2 text-2xl font-semibold">
                 <PosTag pos={other.pos ?? word.pos} />
-                {other.ko}
+                {plainDots(other.ko)}
               </p>
               {/* 이 뜻으로 쓰인 예문 (12/9 D2: 예문마다 뜻 번호가 있다. moreSenses[i] = i+1 번째 뜻) */}
               {senseEx && <Sentence key={senseEx.en} example={senseEx} lemma={word.lemma} />}
@@ -376,7 +377,8 @@ export function SpellingCard({ word, onDone, exampleIndex = 0, hint = 'det', pic
   const prefix = t.target.slice(0, shown)
   const rest = t.target.slice(shown)
   // 정답 판정은 grading.ts acceptTyped (12/10 Q3: 영·미 다른 철자·띄어쓰기·하이픈)
-  const accept = (v: string) => acceptTyped(v, t.target, word.forms, prefix)
+  // 받아 줄 다른 철자는 이 자리의 꼴만 (12/20 K2·K5: forms 를 통째로 넘겨 began 자리에 begun 을 받고, flavours 자리의 flavors 는 못 받았다)
+  const accept = (v: string) => acceptTyped(v, t.target, acceptAlts(word, t.target), prefix)
   const [limit] = useState(spellLimit)
   const { typed, setTyped, submit, left, paused } = useTyped(word, t.target, accept, 'spelling', limit || undefined)
   // 힌트를 썼으면 맞혀도 「겨우」까지만
@@ -545,7 +547,8 @@ export function SpellChoiceCard({ word, onDone, exampleIndex = 0, hint, picture 
 
 export function ListeningCard({ word, rate, onDone }: { word: Word; rate: number; onDone: (r: CardResult) => void }) {
   const [plays, setPlays] = useState(0)
-  const accept = (v: string) => acceptTyped(v, word.lemma, word.forms)
+  // 들려주는 것은 표제어 소리 — 다른 꼴(begin 을 듣고 began)은 받지 않는다 (12/20 K2)
+  const accept = (v: string) => acceptTyped(v, word.lemma, acceptAlts(word, word.lemma))
   const { typed, setTyped, submit } = useTyped(word, word.lemma, accept, 'listening')
   const [shown, setShown] = useState(0)
   useEffect(() => setShown(0), [word.id])
@@ -574,13 +577,13 @@ export function ListeningCard({ word, rate, onDone }: { word: Word; rate: number
       <div className="flex flex-1 flex-col gap-5 px-4 pt-4">
         <span className="text-sm text-muted-foreground">들리는 단어를 쓰세요</span>
         <div className="flex items-center gap-4">
-          <Button type="button" variant="secondary" className="size-20 rounded-full [&_svg]:size-9" onClick={play} disabled={plays >= 3}>
+          <Button type="button" variant="secondary" aria-label="단어 듣기" className="size-20 rounded-full [&_svg]:size-9" onClick={play} disabled={plays >= 3}>
             <Volume2 />
           </Button>
           <span className="text-sm text-muted-foreground">{3 - plays}번 더 들을 수 있어요</span>
         </div>
         {shown > 0 && (
-          <p lang="en" className="font-word text-2xl font-bold tracking-[0.2em]" aria-label={`힌트: ${word.lemma.slice(0, shown)}로 시작하는 ${word.lemma.length}글자`}>
+          <p lang="en" className="font-word text-2xl font-bold tracking-[0.2em]" aria-label={`힌트: 앞 글자 ${word.lemma.slice(0, shown)}, 모두 ${word.lemma.length}글자`}>
             {word.lemma.slice(0, shown)}
             <span className="text-muted-foreground">{'_'.repeat(word.lemma.length - shown)}</span>
             <span className="ml-2 text-sm font-normal tracking-normal text-warning">힌트, {word.lemma.length}글자</span>
@@ -592,6 +595,7 @@ export function ListeningCard({ word, rate, onDone }: { word: Word; rate: number
           autoCapitalize="none"
           autoCorrect="off"
           spellCheck={false}
+          aria-label="들은 단어"
           value={typed}
           onChange={(e) => setTyped(e.target.value)}
           onFocus={keepAboveBar}

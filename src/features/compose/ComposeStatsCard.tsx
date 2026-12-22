@@ -28,6 +28,8 @@ export function ComposeStatsCard() {
       </CardHeader>
       {sum.gps.length > 0 && (
         <CardContent className="flex flex-col gap-3">
+          {/* 최근 30일 기록이 있을 때만 (Duet C8: 그 전 30일 기록만 있으면 제목만 있고 줄이 없었다) */}
+          {sum.gps.some((g) => g.now.n > 0) && (
           <div className="flex flex-col gap-2">
             <span className="text-meta text-muted-foreground">맞힌 비율, 최근 30일 (그 전 30일)</span>
             {sum.gps
@@ -50,6 +52,7 @@ export function ComposeStatsCard() {
                 )
               })}
           </div>
+          )}
           {sum.top.length > 0 && (
             <div className="flex flex-col gap-1">
               <span className="text-meta text-muted-foreground">자주 틀린 곳</span>
@@ -60,7 +63,7 @@ export function ComposeStatsCard() {
               ))}
             </div>
           )}
-          {sum.soft > 0 && <p className="text-meta text-muted-foreground">a/the를 다르게 고른 것처럼 틀리지 않은 작은 차이 {sum.soft}번</p>}
+          {sum.soft > 0 && <p className="text-meta text-muted-foreground">틀리지는 않은 작은 차이 {sum.soft}번 (a와 the를 바꿔 쓴 것 같은)</p>}
         </CardContent>
       )}
       {/* 연습 꼴 (12/12): 듣고 쓰기 · 고치기 — 최근 30일 */}
