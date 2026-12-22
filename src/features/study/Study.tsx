@@ -99,6 +99,8 @@ interface Summary {
   streak: number
   best: number
   firstToday: boolean
+  /** 이번에 최고 연속 기록을 넘었다 */
+  record: boolean
   /** 실험실 「확신 걸기」: 이번 판 적중·빗나감, 최근 걸기 정답률 */
   bets?: { won: number; lost: number; acc: { n: number; ok: number } | null }
 }
@@ -512,7 +514,7 @@ export function Study({ onExit, onDecisions, onMistakes, newCount, quick }: { on
     sfx.done()
     const st = stats.current
     const bets = st.betWon + st.betLost ? { won: st.betWon, lost: st.betLost, acc: await betAccuracy() } : undefined
-    setDone({ ...st, streak: s.streak, best: s.best, firstToday: s.first, rank: { before: rankBefore.current, after }, bets })
+    setDone({ ...st, streak: s.streak, best: s.best, firstToday: s.first, record: s.record, rank: { before: rankBefore.current, after }, bets })
   }
 
   async function onIntro(word: Word, known: boolean) {
@@ -918,14 +920,15 @@ export function Study({ onExit, onDecisions, onMistakes, newCount, quick }: { on
         </>
       )}
       {flash && (
-        <div key={flash.id} aria-hidden className="flash-pop pointer-events-none fixed top-1/3 left-1/2 z-30 -translate-x-1/2">
+        // 열쇠 앞에 이름을 붙인다: 같은 순간에 뜬 정답 표시와 띠가 같은 시각을 열쇠로 써서 겹쳤다 (12/22)
+        <div key={`flash-${flash.id}`} aria-hidden className="flash-pop pointer-events-none fixed top-1/3 left-1/2 z-30 -translate-x-1/2">
           <div className={flash.ok ? 'flex size-16 items-center justify-center rounded-full bg-success text-background shadow-lg' : 'flex size-16 items-center justify-center rounded-full bg-danger text-background shadow-lg'}>
             {flash.ok ? <Check className="size-9" strokeWidth={3} /> : <X className="size-9" strokeWidth={3} />}
           </div>
         </div>
       )}
       {toast && (
-        <div key={toast.id} role="status" className="toast-pop pointer-events-none fixed top-20 left-1/2 z-30 -translate-x-1/2 rounded-full bg-warning px-4 py-2 text-sm font-bold whitespace-nowrap text-background shadow-lg">
+        <div key={`toast-${toast.id}`} role="status" className="toast-pop pointer-events-none fixed top-20 left-1/2 z-30 -translate-x-1/2 rounded-full bg-warning px-4 py-2 text-sm font-bold whitespace-nowrap text-background shadow-lg">
           {toast.text}
         </div>
       )}
@@ -1217,7 +1220,7 @@ function Done({ s, onExit, onDecisions, onMistakes }: { s: Summary; onExit: () =
         <div>
           <p className="text-5xl font-bold tabular-nums">{s.streak}일</p>
           <p className="mt-1 text-muted-foreground">{s.firstToday ? (s.streak <= 1 ? (s.best <= 1 ? '오늘부터 1일!' : '오늘부터 다시 1일!') : '연속 학습 이어 가기 성공!') : lines('한 판 더 했어요. 오늘 기록에 더했어요!')}</p>
-          {s.streak > 0 && s.streak === s.best && (
+          {s.record && (
             <p className="mt-2 inline-flex items-center gap-2 text-sm font-semibold text-warning">
               <Emoji name="trophy" className="size-6" /> 최고 기록 경신!
             </p>
