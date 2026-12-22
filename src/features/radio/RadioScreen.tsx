@@ -272,7 +272,8 @@ function ListView({
       </div>
 
       <div className="action-bar flex flex-col gap-3">
-        <div className="-mx-4 flex gap-2 overflow-x-auto px-4 [scrollbar-width:none]" role="group" aria-label="카테고리">
+        {/* action-bar 안쪽 여백은 16px 고정이라 여기도 px 로 (rem 이면 글자를 키울 때 화면 밖으로 8px 나갔다, 12/23) */}
+        <div className="-mx-[16px] flex gap-2 overflow-x-auto px-[16px] [scrollbar-width:none]" role="group" aria-label="카테고리">
           <Chip on={prefs.cat === 'all'} onClick={() => onPrefs({ cat: 'all' })}>
             전체
           </Chip>

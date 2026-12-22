@@ -18,6 +18,7 @@ registerHooks({
   },
 })
 const C = await import('../src/components/clawd.ts')
+const { FRIEND_KINDS } = await import('../src/components/clawdFriends.ts')
 const L = await import('../src/components/clawdLooks.ts')
 const M = await import('../src/components/clawdMoves.ts')
 const S = await import('../src/components/clawdSeason.ts')
@@ -266,7 +267,7 @@ Object.assign(SHEETS, {
 }
 // 12/22 새 친구 · 계절 몸짓 · 둘이 하는 눈싸움 · 크리스마스 화분이
 {
-  const PALS = ['hermit', 'snowman', 'penguin', 'reindeer', 'chick', 'octopus', 'pumpkin']
+  const PALS = ['hermit', ...FRIEND_KINDS]
   const EYES = [['평소', {}], ['감음', { eyes: 'closed' }], ['웃음', { eyes: 'happy' }], ['놀람, 만세', { eyes: 'wide', cheer: true }], ['앉기', { sit: true }], ['걷기', { legs: [1, 0, 1, 0] }], ['볼터치', { blush: true, eyes: 'happy' }], ['입체', { depth: 2 }]]
   SHEETS.friends = () => {
     const tiles = []

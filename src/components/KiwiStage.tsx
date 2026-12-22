@@ -4,6 +4,7 @@ import { PLANT_ACT_SEC, PLANT_H, drawPlant, drawPlantAct, plantActPose, plantBlo
 import { charDepthNow, clawdOutfitNow, clawdSkinNow, fineMovesNow, plantLookNow, refreshLooks, seasonOf, yearTreeNow } from './looks'
 import { RICH_ROOM, RICH_SEC } from './clawdRich'
 import { ACT_TALK, TALK_ODDS, TALK_SEC, TALK_SURE, type TalkKey } from './actTalk'
+import { FRIENDS, type FriendKind } from './clawdFriends'
 import { BAUBLES, TREE_H, TREE_W, TRIM_LAND, TRIM_THROW, drawFlyingBauble, drawTree, newTree } from './stageTree'
 import type { PlantFace } from './plantMore'
 import { loadPlant, plantNow } from '@/srs/plant'
@@ -422,8 +423,11 @@ export function KiwiStage({
       // 대사 때는 촘촘한 장면에 맞춰 적혀 있다. 단순한 그림이면 짧아진 만큼 당긴다
       const rich = RICH_SEC[key]
       const pace = rich && !a.fine && key in CLAWD_MOVES ? CLAWD_MOVES[key as ClawdMove] / rich : 1
-      for (const [sec, who, list] of cues) {
+      // 톡 눌렀을 때는 그 친구만의 말이 있으면 그 말을 더 자주 한다 (FriendDef.talk)
+      const own = key === 'poke' ? FRIENDS[a.kind as FriendKind]?.talk : undefined
+      for (const [sec, who, every] of cues) {
         const b = who === 'me' ? a : pal
+        const list = own && Math.random() < 0.7 ? own : every
         if (b) chats.push({ a: b, line: list[Math.floor(Math.random() * list.length)], at: clockMs + sec * pace * 1000, src: a, act: a.act })
       }
     }
