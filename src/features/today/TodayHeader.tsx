@@ -40,7 +40,7 @@ export function TodayHeader({ top, seed, rate, fallback }: { top: HomeTop; seed:
     <>
       <button onClick={() => setOpen(kind)} className="flex min-h-28 items-center gap-3 rounded-lg pt-2 pb-1 text-left active:scale-[0.99]" aria-haspopup="dialog">
         <span className="shrink-0">
-          <TodayFrame kind={kind} item={item} />
+          <TodayFrame kind={kind} item={item} day={key} />
         </span>
         <span className="flex min-w-0 flex-1 flex-col gap-1">
           <span className="text-cap font-semibold text-primary">
