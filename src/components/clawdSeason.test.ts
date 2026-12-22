@@ -94,7 +94,7 @@ describe('계절 몸짓 (12/22)', () => {
 })
 
 describe('촘촘한 장면 (12/23)', () => {
-  const KINDS: PixelKind[] = ['clawd', 'mushroom', 'hermit', 'bookworm', 'cactus', 'snowman', 'penguin', 'reindeer', 'chick', 'octopus', 'pumpkin']
+  const KINDS = PIXELS.filter((k) => k !== 'worm')
   it('어느 친구로 해도 끝까지 그려지고, 숫자가 멀쩡하고, 시작과 끝은 땅에 서 있다', () => {
     const bad: string[] = []
     for (const m of Object.keys(RICH) as ClawdMove[])
