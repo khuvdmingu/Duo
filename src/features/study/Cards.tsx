@@ -186,12 +186,13 @@ export function MeaningCard({ word, rate, mode, onDone, exampleIndex = 0, sense,
         {revealedMs !== null ? (
           other ? (
             <div className="flex flex-col gap-4">
-              {/* 그 뜻의 그림 (12/12 둘째 뜻 그림). 없으면 대표 뜻 그림은 헷갈리니 안 보여 준다 */}
-              {sense !== undefined && word.senseImg?.[sense + 1] && <MotionImage key={`${word.id}-s${sense + 1}`} src={word.senseImg[sense + 1]} />}
+              {/* 답이 먼저, 그림은 그 아래 (12/23): 그림이 위에 있으면 작은 화면이나 큰 글자에서 답이 아래 단추에 가렸다 */}
               <p className="flex flex-wrap items-center gap-2 text-2xl font-semibold">
                 <PosTag pos={other.pos ?? word.pos} />
                 {plainDots(other.ko)}
               </p>
+              {/* 그 뜻의 그림 (12/12 둘째 뜻 그림). 없으면 대표 뜻 그림은 헷갈리니 안 보여 준다 */}
+              {sense !== undefined && word.senseImg?.[sense + 1] && <MotionImage key={`${word.id}-s${sense + 1}`} src={word.senseImg[sense + 1]} />}
               {/* 이 뜻으로 쓰인 예문 (12/9 D2: 예문마다 뜻 번호가 있다. moreSenses[i] = i+1 번째 뜻) */}
               {senseEx && <Sentence key={senseEx.en} example={senseEx} lemma={word.lemma} />}
               <div className="rounded-md border p-3">

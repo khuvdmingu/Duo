@@ -15,6 +15,12 @@ export interface ChangeEntry {
 
 export const CHANGELOG: ChangeEntry[] = [
   {
+    id: '2026-12-23p',
+    date: '12월 23일',
+    title: '「다른 뜻」 카드의 답이 바로 보여요',
+    items: ['그림이 있는 「다른 뜻」 카드를 뒤집으면 답이 단어 바로 아래에 먼저 나오고, 그림은 그다음에 나와요.'],
+  },
+  {
     id: '2026-12-23o',
     date: '12월 23일',
     title: '설정을 찾기 쉽게 다시 나눴어요',
