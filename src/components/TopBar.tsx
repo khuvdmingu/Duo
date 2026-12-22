@@ -17,7 +17,10 @@ export function TopBar({ title, onBack, right }: { title?: string; onBack?: () =
       ) : (
         <div className="w-2" />
       )}
-      <h1 ref={h1} tabIndex={-1} className="line-clamp-2 min-w-0 flex-1 text-base leading-tight font-semibold break-keep outline-none">{title}</h1>
+      {/* 제목이 길면 두 줄까지. 오른쪽 단추가 많아 자리가 48px 도 안 남으면(학습 화면, 글자 150%) 글자 조각 대신 비워 둔다. 화면 읽기에는 그대로 읽힌다 (12/23) */}
+      <div className="@container min-w-0 flex-1">
+        <h1 ref={h1} tabIndex={-1} className="line-clamp-2 text-base leading-tight font-semibold break-keep outline-none @max-[48px]:opacity-0">{title}</h1>
+      </div>
       {right}
     </header>
   )
