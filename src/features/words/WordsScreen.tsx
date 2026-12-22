@@ -10,7 +10,7 @@ import { allWords, db } from '@/db/db'
 import { originalOf, parseSenses, plainExample } from '@/data/load'
 import { askClaude, buildQuestion } from '@/lib/askClaude'
 import { LEVELS, KNOWN_STABILITY_DAYS, type CardRow, type Level, type Word } from '@/data/types'
-import { cn } from '@/lib/utils'
+import { cn, plainDots } from '@/lib/utils'
 import { introduceWord } from '@/srs/session'
 import { KNOW_LABEL, knowState, type KnowKey } from '@/srs/progress'
 import { POS_KO, PosTag, SpeakButton, WordDetail } from '@/features/study/WordDetail'
@@ -364,7 +364,7 @@ export function WordsScreen({ onExit }: { onExit: () => void }) {
                         {w.level && <span className="shrink-0 text-xs text-muted-foreground">{w.level}</span>}
                         {miss > 0 && <span className="shrink-0 text-xs font-semibold text-danger tabular-nums">✗{miss}</span>}
                       </div>
-                      <p className="truncate text-sm text-muted-foreground">{w.ko || '뜻 없음'}</p>
+                      <p className="truncate text-sm text-muted-foreground">{plainDots(w.ko) || '뜻 없음'}</p>
                       {((w.tags?.length ?? 0) > 0 || m) && (
                         <p className="truncate text-xs text-muted-foreground/80">
                           {(w.tags ?? []).slice(0, 3).map((t) => `#${TAG_KO[t] ?? t}`).join(' ')}

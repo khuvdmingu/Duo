@@ -13,7 +13,7 @@ import { KiwiStage } from '@/components/KiwiStage'
 import { db, getKV, setKV } from '@/db/db'
 import { READINGS, plainText, type Choice, type ReadSentence, type Reading } from '@/data/readings'
 import type { Word } from '@/data/types'
-import { cn } from '@/lib/utils'
+import { cn, plainDots } from '@/lib/utils'
 import { sfx } from '@/lib/sfx'
 import { speaker } from '@/speech/tts'
 import { introduceWord } from '@/srs/session'
@@ -355,8 +355,8 @@ function WordPeek({ lemma, gloss, onClose }: { lemma: string; gloss?: string; on
         </div>
         {w && w.ko && w.ko !== gKo && (
           <p className="text-meta text-muted-foreground break-keep">
-            단어장 대표 뜻: {w.ko}
-            {w.moreSenses?.length ? `, ${w.moreSenses.map((m) => m.ko).join(', ')}` : ''}
+            단어장 대표 뜻: {plainDots(w.ko)}
+            {w.moreSenses?.length ? `, ${w.moreSenses.map((m) => plainDots(m.ko)).join(', ')}` : ''}
           </p>
         )}
         {w === null && <p className="text-meta text-muted-foreground">{lines('목표 단어장(Oxford 5000) 밖의 단어예요. 뜻만 알고 넘어가도 돼요.')}</p>}

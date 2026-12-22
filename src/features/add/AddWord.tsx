@@ -7,7 +7,7 @@ import { LeaveSheet, useBackGuard } from '@/components/LeaveSheet'
 import { db } from '@/db/db'
 import { markTarget, parseSenses } from '@/data/load'
 import { POS_KO } from '@/features/study/WordDetail'
-import { cn, startOfToday } from '@/lib/utils'
+import { cn, startOfToday, plainDots } from '@/lib/utils'
 import { reviveCard } from '@/srs/scheduler'
 import type { Word } from '@/data/types'
 
@@ -173,7 +173,7 @@ export function AddWord({ onExit }: { onExit: () => void }) {
         {recent.map((w) => (
           <div key={w.id} className="flex items-baseline justify-between gap-3 rounded-md border bg-card px-3 py-2">
             <span lang="en" className="font-word font-semibold">{w.lemma}</span>
-            <span className="truncate text-sm text-muted-foreground">{w.ko || '뜻 없음'}</span>
+            <span className="truncate text-sm text-muted-foreground">{plainDots(w.ko) || '뜻 없음'}</span>
           </div>
         ))}
       </div>

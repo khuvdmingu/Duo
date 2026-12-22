@@ -8,7 +8,7 @@ import { Emoji } from '@/components/Emoji'
 import { lines } from '@/components/Lines'
 import { db } from '@/db/db'
 import type { Decision, Word } from '@/data/types'
-import { cn, startOfToday } from '@/lib/utils'
+import { cn, startOfToday, plainDots } from '@/lib/utils'
 import { introduceWord, restoreSnapshot, takeSnapshot, type UndoSnapshot } from '@/srs/session'
 import { recordNewWord, unrecordNewWord } from '@/srs/streak'
 import { PosTag, WordDetail } from '@/features/study/WordDetail'
@@ -253,7 +253,7 @@ export function DecisionsScreen({ onExit, initial = 'known' }: { onExit: () => v
                         </span>
                         {/* 어디서 골랐는지는 뜻과 따로: 「회복하다, 되찾다, 지문」처럼 셋째 뜻으로 읽혔다 (12/22) */}
                         <span className="flex w-full min-w-0 items-center gap-2 text-sm text-muted-foreground">
-                          <span className="min-w-0 truncate">{r.word.ko || '뜻 없음'}</span>
+                          <span className="min-w-0 truncate">{plainDots(r.word.ko) || '뜻 없음'}</span>
                           {r.d.via && <span className="shrink-0 rounded-full border px-2 py-0.5 text-cap leading-4">{VIA_KO[r.d.via]}</span>}
                         </span>
                         {/* 확인 결과는 잘리지 않게 따로 한 줄 (12/7 노란 글자가 잘려 안 보이던 문제) */}
