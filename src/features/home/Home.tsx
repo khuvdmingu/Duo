@@ -533,7 +533,7 @@ export function Home({ go, onFeature, onStudy, startReq = 0, onStartHandled }: {
                 </span>
               </p>
               {d.held > 0 && <p className="text-meta text-muted-foreground">미뤄 둔 {quizModeOf(d.s) === 'card' ? '빈칸, 듣기' : '듣기'} {d.held}장</p>}
-              <p className="text-sm text-muted-foreground">{doneToday ? (d.due > 0 ? <><span className="whitespace-nowrap">오늘 몫은 했어요</span>, <span className="whitespace-nowrap">밀린 복습 {d.due}장 남음</span></> : '오늘 목표를 채웠어요') : <span className="whitespace-nowrap">{examText(d.s.examDate)}</span>}</p>
+              <p className="text-sm text-muted-foreground">{doneToday ? (d.due > 0 ? <><span className="whitespace-nowrap">오늘 몫은 했어요</span>, <span className="whitespace-nowrap">밀린 복습 {d.due}장 남음</span></> : newLeft > 0 ? <><span className="whitespace-nowrap">오늘 몫은 했어요</span>, <span className="whitespace-nowrap">새 단어 {newLeft}개 남음</span></> : '오늘 목표를 채웠어요') : <span className="whitespace-nowrap">{examText(d.s.examDate)}</span>}</p>
             </div>
             {/* 복습 퀴즈만 바로 (새 단어 없이). 오른손 엄지 쪽 */}
             <button
