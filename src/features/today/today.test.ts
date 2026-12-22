@@ -1,7 +1,7 @@
 import { existsSync, readFileSync } from 'node:fs'
 import path from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { STAMP_HOLE, STAMP_ROWS, TV_HOLE, TV_ROWS, WOOD, YEAR_AT, cellPx, yearPixels } from './framePixels'
+import { MARK, RAMPS, YEAR_AT, digitsW, halfPx, stampFrame, tvFrame, tvStyle } from './framePixels'
 import { agoText, bigImage, fullDate, kindFor, type TodayDay, type TodayItem, type TodayKind } from './todayData'
 
 const DIR = path.resolve(import.meta.dirname, '../../../public/today')
@@ -63,38 +63,56 @@ describe('무엇을 보여 줄지', () => {
 })
 
 describe('픽셀 틀', () => {
-  const maps = [['tv', TV_ROWS, TV_HOLE], ['stamp', STAMP_ROWS, STAMP_HOLE]] as const
+  // 텔레비전 세 가지(색 브라운관은 색 넷)와 우표
+  const frames = [
+    ['나무', tvFrame(1921, '01-02')],
+    ...['01-01', '02-02', '03-03', '04-04', '05-05', '06-06', '07-07', '08-08'].map((d) => [`색 ${d}`, tvFrame(1985, d)] as const),
+    ['얇은', tvFrame(2011, '01-03')],
+    ['우표', stampFrame(1958, '12-23')],
+  ] as const
   it('줄마다 칸 수가 같고, 사진 구멍의 자리가 그림과 같다', () => {
-    for (const [name, rows, hole] of maps) {
-      expect(new Set(rows.map((r) => r.length)).size, name).toBe(1)
-      const ys = rows.flatMap((r, y) => (r.includes(' ') ? [y] : []))
-      const xs = rows.flatMap((r) => (r.includes(' ') ? [r.indexOf(' '), r.lastIndexOf(' ')] : []))
+    for (const [name, f] of frames) {
+      expect(f.cells.length, name).toBe(f.h)
+      expect(new Set(f.cells.map((r) => r.length)), name).toEqual(new Set([f.w]))
+      const at = f.cells.flatMap((r, y) => r.flatMap((c, x) => (c === ' ' ? [[x, y]] : [])))
+      const [xs, ys] = [at.map((a) => a[0]), at.map((a) => a[1])]
       const [x, y] = [Math.min(...xs), Math.min(...ys)]
-      expect({ x, y, w: Math.max(...xs) - x + 1, h: Math.max(...ys) - y + 1 }, name).toEqual(hole)
+      expect({ x, y, w: Math.max(...xs) - x + 1, h: Math.max(...ys) - y + 1 }, name).toEqual(f.hole)
     }
   })
-  it('홀로 떨어진 칸이 없다 (같은 색이 두 칸 이상 붙어 있다)', () => {
-    for (const [name, rows] of maps) {
-      const lone = rows.flatMap((r, y) => [...r].flatMap((c, x) => (/\d/.test(c) && ![r[x - 1], r[x + 1], rows[y - 1]?.[x], rows[y + 1]?.[x]].includes(c) ? [`${x},${y}`] : [])))
+  it('홀로 떨어진 칸이 없다 (같은 색이 옆이나 대각선으로 이어진다)', () => {
+    const near = [-1, 0, 1].flatMap((j) => [-1, 0, 1].map((i) => [i, j])).filter(([i, j]) => i || j)
+    for (const [name, { cells }] of frames) {
+      const lone = cells.flatMap((r, y) => r.flatMap((c, x) => (c && c !== ' ' && !near.some(([i, j]) => cells[y + j]?.[x + i] === c) ? [`${x},${y} ${c}`] : [])))
       expect(lone, name).toEqual([])
     }
   })
-  it('한 칸은 폰 화면 점으로 딱 떨어지고, 연도는 종이 안에 들어간다', () => {
+  it('반 칸은 폰 화면 점으로 딱 떨어지고, 홈 머리의 자리를 넘지 않는다', () => {
     for (const dpr of [1, 2, 2.625, 2.8125, 3, 3.5, 4]) {
-      const dots = cellPx(dpr) * dpr
-      expect(dots).toBeCloseTo(Math.round(dots), 6)
-      expect(Math.abs(cellPx(dpr) - 3.5), `${dpr}`).toBeLessThanOrEqual(0.5)
+      const c = halfPx(dpr)
+      expect(c * dpr).toBeCloseTo(Math.round(c * dpr), 6)
+      expect(Math.abs(c - 1.75), `${dpr}`).toBeLessThanOrEqual(0.25)
     }
-    // 네 자리 연도도 왼쪽 물결(13칸까지)에 닿지 않는다
-    expect(YEAR_AT.right - yearPixels(1969).w).toBeGreaterThan(14)
+    for (const [name, f] of frames) expect(f.w <= 70 && f.h <= 63, name).toBe(true)
   })
-  it('나무 색은 밝기가 고른 계단이다', () => {
+  it('네 자리 연도와 소인이 겹치지 않고, 소인 날짜는 사진 아래 종이에 온다', () => {
+    expect(YEAR_AT.x + digitsW('1969', YEAR_AT.n) + 1).toBeLessThan(MARK.x - MARK.r)
+    const { hole } = stampFrame(1969, '07-20')
+    expect(MARK.y - 6).toBeGreaterThan(hole.y + hole.h)
+  })
+  it('텔레비전은 그 일이 있던 때를 따르고, 같은 날은 늘 같다', () => {
+    expect([1823, 1969, 1970, 1999, 2000, 2026].map(tvStyle)).toEqual(['wood', 'wood', 'color', 'color', 'thin', 'thin'])
+    expect(tvFrame(1985, '05-05')).toEqual(tvFrame(1985, '05-05'))
+  })
+  it('몸통 색은 밝기가 고른 계단이다', () => {
     const L = (h: string) => {
       const [r, g, b] = [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255).map((v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4))
       return 0.2104542553 * Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b) + 0.793617785 * Math.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b) - 0.0040720468 * Math.cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b)
     }
-    const steps = WOOD.slice(1).map((c, i) => L(c) - L(WOOD[i]))
-    expect(Math.min(...steps)).toBeGreaterThan(0.06)
-    expect(Math.max(...steps)).toBeLessThan(0.15)
+    for (const [name, ramp] of Object.entries(RAMPS)) {
+      const steps = ramp.slice(1).map((c, i) => L(c) - L(ramp[i]))
+      expect(Math.min(...steps), name).toBeGreaterThan(0.06)
+      expect(Math.max(...steps), name).toBeLessThan(0.15)
+    }
   })
 })

@@ -49,6 +49,8 @@ import { PLANT_DECO_NAME, PLANT_KIND_NAME, POT_GLAZE_NAME, POT_SHAPE_NAME, type 
 import { autoDeco, autoOutfit, outfitWhy, refreshLooks, seasonOf } from '@/components/looks'
 import { ClawdPreview, DecoPreview, LookChip, MovePreview, PlantPreview, TreePreview } from './LookPreview'
 import { yearTree } from '@/components/stageTree'
+import { TodayThumb } from '@/features/today/TodayFrame'
+import type { HomeTop } from '@/features/today/todayData'
 import { LAB_ITEMS, setLab } from '@/fun/lab'
 import { forgetCoachCache } from '@/fun/Coach'
 import { LabSection } from '@/fun/LabSection'
@@ -686,19 +688,14 @@ export function SettingsScreen({ onExit, onGuide, onTour, onWidgets, start }: { 
               {(
                 [
                   ['quote', '응원과 명언'],
-                  ['media', '📺 방송과 미디어'],
-                  ['history', '🏛️ 역사적 사건'],
+                  ['media', '방송과 미디어'],
+                  ['history', '역사적 사건'],
                   ['mix', '번갈아'],
                 ] as const
               ).map(([v, label]) => (
-                <button
-                  key={v}
-                  onClick={() => update({ homeTop: v })}
-                  aria-pressed={(s.homeTop ?? 'quote') === v}
-                  className={cn('min-h-11 rounded-md border px-2 py-1 text-meta leading-tight font-semibold text-balance', (s.homeTop ?? 'quote') === v ? 'border-primary bg-secondary text-secondary-foreground' : 'text-muted-foreground')}
-                >
-                  {label}
-                </button>
+                <LookChip key={v} on={(s.homeTop ?? 'quote') === v} onClick={() => update({ homeTop: v })} label={label}>
+                  <HomeTopPreview v={v} />
+                </LookChip>
               ))}
             </div>
           </Field>
@@ -1065,6 +1062,26 @@ const groupOf = (k: CharKind): FriendGroup => FRIENDS[k as FriendKind]?.group ??
 const GROUPS = (Object.keys(GROUP_NAME) as FriendGroup[]).filter((g) => KINDS.some((k) => groupOf(k) === g))
 
 /** 홈 친구 고르기: 캐릭터마다 − 숫자 +, 맨 처음 넣은 친구가 대표 (위젯·학습 친구·글 속 이름) */
+/** 홈 맨 위 고르기 단추의 그림: 명언은 글 두 줄, 나머지는 실제 틀 */
+function HomeTopPreview({ v }: { v: HomeTop }) {
+  return (
+    <span aria-hidden className="flex h-16 items-center justify-center gap-1.5">
+      {v === 'quote' ? (
+        <span className="flex w-24 flex-col items-center gap-1.5">
+          <span className="h-1.5 w-20 rounded-full bg-foreground/70" />
+          <span className="h-1 w-24 rounded-full bg-foreground/30" />
+          <span className="h-1 w-12 rounded-full bg-primary/70" />
+        </span>
+      ) : (
+        <>
+          {v !== 'history' && <TodayThumb kind="media" />}
+          {v !== 'media' && <TodayThumb kind="history" />}
+        </>
+      )}
+    </span>
+  )
+}
+
 /** 꾸미기 (12/8): 클라드 모자 등 · 화분이 화분 색·꽃 색·계절 (components/looks.ts 가 규칙). 12/22: 버튼마다 고르면 어떻게 보이는지 그림 (LookPreview.tsx) */
 function LooksField({ part, s, update }: { part: 'clawd' | 'plant'; s: Settings; update: (p: Partial<Settings>) => void }) {
   const outfit = s.clawdOutfit ?? 'auto'
