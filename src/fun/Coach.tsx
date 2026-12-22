@@ -1,12 +1,13 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { CLAWD_MOVES, clawdMovePose, drawClawd, type ClawdMove } from '@/components/clawd'
 import { Button } from '@/components/ui/button'
 import { getKV, setKV } from '@/db/db'
 import { sfx } from '@/lib/sfx'
 import { useBackGuard } from '@/lib/backKey'
+import { cn } from '@/lib/utils'
+import './coach.css'
 
 const reducedMotion = () => typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
-import { cn } from '@/lib/utils'
 
 /*
  * 클라드 코치 (12/8, 도파민 모드 온보딩).
@@ -14,6 +15,7 @@ import { cn } from '@/lib/utils'
  * - 클라드가 몸짓을 하며 말풍선으로 두세 마디, 설명하는 단추·칸은 밝게 비춘다 (data-coach="이름")
  * - 말마다 「재미」 한 줄 + 「공부 효과」 한 줄: 재미 장치가 모두 공부 장치라는 걸 같이 보여 준다
  * - 본 것은 KV coachSeen 에 남긴다. 설정 → 도파민 모드에서 다시 볼 수 있다
+ * - 12/22: 홈과 탭 안내(features/tour)도 같이 쓴다. 움직임은 coach.css — 클라드가 말풍선 뒤에서 올라오고, 비추는 칸은 다음 칸으로 미끄러진다
  */
 export interface CoachStep {
   say: string
@@ -40,6 +42,13 @@ export async function markCoach(id: string) {
 /** 백업을 되돌린 뒤: 되돌린 「본 코치」 목록을 다시 읽게 (Duet X7) */
 export function forgetCoachCache() {
   seenCache = null
+}
+
+/** 이 안내들만 다시 보게 (「앱 둘러보기」의 다시 보기) */
+export async function forgetCoach(ids: string[]) {
+  const m = Object.fromEntries(Object.entries(await seenMap()).filter(([k]) => !ids.includes(k)))
+  seenCache = m
+  await setKV('coachSeen', m)
 }
 
 export async function resetCoach() {
@@ -94,19 +103,25 @@ export function useCoachPick(cands: (string | false | null | undefined)[]): [str
   ]
 }
 
-/** 몸짓을 되풀이하는 클라드 (몸짓 사이에 잠깐 숨 고르기) */
-export function ClawdActor({ move, px = 6, className }: { move: ClawdMove; px?: number; className?: string }) {
+/**
+ * 몸짓을 되풀이하는 클라드 (몸짓 사이에 잠깐 숨 고르기).
+ * roomy: 옆에 든 물건(칠판, 디제잉 판)이 잘리지 않게 그리는 칸만 양옆으로 넓힌다. 차지하는 자리는 그대로라 옆이 빈 곳에서만 쓴다 (12/22)
+ */
+export function ClawdActor({ move, px = 6, className, roomy = false }: { move: ClawdMove; px?: number; className?: string; roomy?: boolean }) {
   const ref = useRef<HTMLCanvasElement>(null)
   useEffect(() => {
     const cv = ref.current
     if (!cv) return
     const d = Math.min(2, window.devicePixelRatio || 1)
-    const W = 22 * px
+    const side = roomy ? 8 * px : 0
+    const W = 22 * px + side * 2
     const H = 19 * px
     cv.width = W * d
     cv.height = H * d
     cv.style.width = `${W}px`
+    cv.style.marginInline = side ? `${-side}px` : ''
     cv.style.height = `${H}px`
+    cv.style.maxWidth = 'none'
     const c = cv.getContext('2d')!
     c.imageSmoothingEnabled = false
     const T = CLAWD_MOVES[move]
@@ -160,7 +175,7 @@ export function ClawdActor({ move, px = 6, className }: { move: ClawdMove; px?: 
       document.removeEventListener('visibilitychange', onVis)
       io?.disconnect()
     }
-  }, [move, px])
+  }, [move, px, roomy])
   return <canvas ref={ref} aria-hidden className={className} />
 }
 
@@ -187,13 +202,47 @@ function WhyLine({ why }: { why: string }) {
   )
 }
 
+/** 안의 글이 길어지거나 짧아지면 높이가 부드럽게 따라가는 칸 */
+function Grow({ children }: { children: ReactNode }) {
+  const inner = useRef<HTMLDivElement>(null)
+  const [h, setH] = useState<number>()
+  useLayoutEffect(() => {
+    const el = inner.current
+    if (!el || typeof ResizeObserver === 'undefined') return
+    const ro = new ResizeObserver(() => setH(el.offsetHeight))
+    ro.observe(el)
+    return () => ro.disconnect()
+  }, [])
+  return (
+    <div className="coach-grow overflow-hidden" style={{ height: h }}>
+      <div ref={inner} className="flex flex-col gap-3">
+        {children}
+      </div>
+    </div>
+  )
+}
+
 /** 클라드 코치: 말풍선 몇 마디 + 비춤 */
 export function Coach({ steps, onDone, title = '클라드' }: { steps: CoachStep[]; onDone: () => void; title?: string }) {
   const [i, setI] = useState(0)
   const [n, setN] = useState(0)
   const [rect, setRect] = useState<DOMRect | null>(null)
+  /** 비출 칸의 모서리 (둥근 단추는 동그랗게 비춘다) */
+  const [radius, setRadius] = useState(24)
   const step = steps[i]
   const full = n >= step.say.length
+  // 닫을 때는 짧게 흐려진 뒤에 치운다. 두 번 눌러도 한 번만
+  const [closing, setClosing] = useState(false)
+  const closed = useRef(false)
+  const close = () => {
+    if (closed.current) return
+    closed.current = true
+    if (reducedMotion()) return doneRef.current()
+    setClosing(true)
+    setTimeout(() => doneRef.current(), 180)
+  }
+  const closeRef = useRef(close)
+  closeRef.current = close
 
   // 한 글자씩 (누르면 바로 다). 「애니메이션 줄이기」면 한 번에 (12/19 접근성)
   useEffect(() => {
@@ -208,23 +257,27 @@ export function Coach({ steps, onDone, title = '클라드' }: { steps: CoachStep
   // 휴대폰 뒤로 키·Esc = 닫기 (12/19 접근성 A5)
   const doneRef = useRef(onDone)
   doneRef.current = onDone
-  useBackGuard(() => doneRef.current())
+  useBackGuard(() => closeRef.current())
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && doneRef.current()
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && closeRef.current()
     document.addEventListener('keydown', onKey)
     return () => document.removeEventListener('keydown', onKey)
   }, [])
 
   // 비출 칸 찾기: 화면 가운데로 굴린 뒤 자리를 잰다
   useLayoutEffect(() => {
-    setRect(null)
-    if (!step.target) return
-    const el = document.querySelector<HTMLElement>(`[data-coach="${step.target}"]`)
-    if (!el) return
+    // 다음 말도 비출 칸이 있으면 앞 칸을 지우지 않는다 → 비춤이 그 자리로 미끄러진다 (12/22: 한 번 꺼졌다 켜졌다)
+    const el = step.target ? document.querySelector<HTMLElement>(`[data-coach="${step.target}"]`) : null
+    if (!el) return setRect(null)
+    setRadius(Math.max(24, (parseFloat(getComputedStyle(el).borderTopLeftRadius) || 0) + 6))
     // 비출 칸을 화면 위쪽에 두고 말풍선은 아래에 (긴 칸도 가리지 않게)
     el.style.scrollMarginTop = '72px'
-    el.scrollIntoView({ block: 'start', behavior: 'smooth' })
-    const measure = () => setRect(el.getBoundingClientRect())
+    el.scrollIntoView({ block: 'start', behavior: reducedMotion() ? 'auto' : 'smooth' })
+    const measure = () => {
+      const r = el.getBoundingClientRect()
+      // 아직 안 뜬 칸(자료를 못 읽은 라디오 등)은 비추지 않는다
+      setRect(r.width > 8 && r.height > 8 ? r : null)
+    }
     const t = setTimeout(measure, 380)
     window.addEventListener('resize', measure)
     window.addEventListener('scroll', measure, true)
@@ -240,36 +293,40 @@ export function Coach({ steps, onDone, title = '클라드' }: { steps: CoachStep
     if (i < steps.length - 1) {
       sfx.milestone()
       setI(i + 1)
-    } else onDone()
+    } else close()
   }
   // 말풍선은 아래가 기본. 비춘 칸이 화면 끝이라 위로 못 올라와 아래를 차지하면 위로
   const atTop = !!rect && rect.bottom > window.innerHeight - 320 && rect.top > 320
   const pad = 6
 
   return (
-    <div className="fixed inset-0 z-[60]" role="dialog" aria-modal="true" aria-label={`${title}의 설명`}>
+    <div className={cn('coach-root fixed inset-0 z-[60]', closing && 'coach-out')} role="dialog" aria-modal="true" aria-label={`${title}의 설명`}>
       {rect ? (
         <div
           aria-hidden
-          className="pointer-events-none absolute rounded-2xl ring-4 ring-warning/90 transition-all duration-300"
-          style={{ left: rect.left - pad, top: rect.top - pad, width: rect.width + pad * 2, height: rect.height + pad * 2, boxShadow: '0 0 0 200vmax rgb(0 0 0 / 0.62)' }}
+          className="coach-spot pointer-events-none absolute"
+          style={{ left: rect.left - pad, top: rect.top - pad, width: rect.width + pad * 2, height: rect.height + pad * 2, borderRadius: radius,
+            // 노란 테두리와 바깥 어둠을 한 그림자에 (12/22: 어둠을 style 로 따로 주면 ring 클래스를 덮어 테두리가 안 보였다)
+            boxShadow: '0 0 0 3px color-mix(in srgb, var(--warning) 90%, transparent), 0 0 0 200vmax rgb(0 0 0 / 0.62)' }}
         >
-          <span className="absolute inset-0 animate-ping rounded-2xl ring-2 ring-warning/60" />
+          <span key={i} className="coach-ping absolute inset-0 rounded-[inherit] ring-2 ring-warning/60" />
         </div>
       ) : (
         <div aria-hidden className="absolute inset-0 bg-black/62" />
       )}
       <div className={cn('absolute inset-x-0 flex flex-col px-4', atTop ? 'top-0 pt-[max(56px,env(safe-area-inset-top))]' : 'bottom-0 pb-sheet')}>
         <div className="mx-auto flex w-full max-w-[440px] flex-col">
-          <ClawdActor key={`${i}-${step.move}`} move={step.move} px={6} className="-mb-1 ml-3" />
-          <div className="sheet-in relative flex flex-col gap-3 rounded-3xl border bg-card px-5 pt-4 pb-4 text-left shadow-[0_12px_40px_rgba(0,0,0,0.45)]" onClick={next}>
+          <div key={`${i}-${atTop}`} className={cn('-mb-1 ml-3 self-start', i === 0 ? 'coach-peek' : 'coach-hop')}>
+            <ClawdActor move={step.move} px={6} roomy />
+          </div>
+          <div className="coach-bubble relative flex flex-col gap-3 rounded-3xl border bg-card px-5 pt-4 pb-4 text-left shadow-[0_12px_40px_rgba(0,0,0,0.45)]" onClick={next}>
             {/* 말풍선 꼬리 → 클라드 */}
             <span aria-hidden className="absolute -top-2 left-16 size-4 rotate-45 border-t border-l bg-card" />
             <div className="flex items-center justify-between text-cap font-semibold text-primary">
               <span>{title}</span>
               <span className="flex gap-1">
                 {steps.map((_, k) => (
-                  <span key={k} className={cn('size-1.5 rounded-full', k === i ? 'bg-primary' : 'bg-muted-foreground/30')} />
+                  <span key={k} className={cn('h-1.5 rounded-full transition-all duration-300 motion-reduce:transition-none', k === i ? 'w-4 bg-primary' : 'w-1.5 bg-muted-foreground/30')} />
                 ))}
               </span>
             </div>
@@ -277,20 +334,23 @@ export function Coach({ steps, onDone, title = '클라드' }: { steps: CoachStep
             <p className="sr-only" aria-live="polite">
               {step.say} {step.why ? `공부 효과, ${step.why}` : ''}
             </p>
-            <p aria-hidden className="min-h-14 text-lead leading-7 font-semibold break-keep">
-              {step.say.slice(0, n)}
-              {!full && <span className="animate-pulse">▍</span>}
-            </p>
-            {step.why && (
-              <p className={cn('rounded-xl bg-muted/70 px-3 py-2 text-meta leading-5 text-muted-foreground transition-opacity break-keep', full ? 'opacity-100' : 'opacity-0')}>
-                <WhyLine why={step.why} />
+            <Grow>
+              {/* 아직 안 나온 글자도 투명하게 자리를 잡아 둔다: 낱말이 줄 끝에서 다음 줄로 튀거나 말풍선이 줄마다 커지지 않게 (12/22) */}
+              <p aria-hidden className="min-h-14 text-lead leading-7 font-semibold break-keep">
+                {step.say.slice(0, n)}
+                {!full && <span className="opacity-0">{step.say.slice(n)}</span>}
               </p>
-            )}
+              {step.why && (
+                <p className={cn('coach-why rounded-xl bg-muted/70 px-3 py-2 text-meta leading-5 text-muted-foreground break-keep', full ? 'opacity-100' : 'translate-y-2 opacity-0')}>
+                  <WhyLine why={step.why} />
+                </p>
+              )}
+            </Grow>
             <div className="flex items-center justify-between gap-2" onClick={(e) => e.stopPropagation()}>
-              <button className="px-1 py-2 text-meta text-muted-foreground" onClick={onDone}>
+              <button className="px-1 py-2 text-meta text-muted-foreground" onClick={close}>
                 {i < steps.length - 1 ? '건너뛰기' : ''}
               </button>
-              <Button size="sm" className="min-w-24" onClick={next}>
+              <Button size="sm" className={cn('min-w-24', full && 'coach-ready')} onClick={next}>
                 {i < steps.length - 1 ? '다음' : '알겠어요!'}
               </Button>
             </div>

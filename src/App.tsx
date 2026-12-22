@@ -9,7 +9,8 @@ import { runDataMigrations } from '@/db/migrate'
 import { AddWord } from '@/features/add/AddWord'
 import { CheckScreen } from '@/features/check/CheckScreen'
 import { Home, type Screen } from '@/features/home/Home'
-import { SettingsScreen } from '@/features/settings/SettingsScreen'
+import { SettingsScreen, type Sec } from '@/features/settings/SettingsScreen'
+import { TourScreen } from '@/features/tour/TourScreen'
 import { GuideScreen } from '@/features/guide/GuideScreen'
 import { StatsScreen } from '@/features/stats/StatsScreen'
 import { WordsScreen } from '@/features/words/WordsScreen'
@@ -67,7 +68,7 @@ export default function App() {
   const [soundStart, setSoundStart] = useState<SoundStart | undefined>()
   // 「뒤로」가 들어온 자리로 가게 (12/14 U1): 통계 → 등급 → 뒤로 = 통계, 설정 기록·정보 → 가이드 → 뒤로 = 그 갈래
   const [rankFrom, setRankFrom] = useState<'stats' | null>(null)
-  const [settingsStart, setSettingsStart] = useState<'data' | undefined>()
+  const [settingsStart, setSettingsStart] = useState<Sec | undefined>()
 
   // 위젯 단추로 열었으면 그 화면으로 (학습 시작 · 1분 · 지문 · 듣기)
   useEffect(() => {
@@ -186,7 +187,27 @@ export default function App() {
     case 'add':
       return <AddWord onExit={home} />
     case 'settings':
-      return <SettingsScreen onExit={home} onGuide={() => setScreen('guide')} start={settingsStart} />
+      return <SettingsScreen key={settingsStart ?? 'menu'} onExit={home} onGuide={() => setScreen('guide')} onTour={() => setScreen('tour')} start={settingsStart} />
+    case 'tour':
+      return (
+        <TourScreen
+          onExit={() => {
+            setSettingsStart('data')
+            setScreen('settings')
+          }}
+          onReplay={() => goTab('home')}
+          onGo={(to, t) => {
+            setTab(t) // 뒤로 가면 그 기능이 있는 탭으로
+            if (to === 'study') {
+              goTab('home')
+              setStartReq((k) => k + 1)
+            } else if (to === 'settings-home' || to === 'settings-view') {
+              setSettingsStart(to === 'settings-home' ? 'home' : 'view')
+              setScreen('settings')
+            } else setScreen(to)
+          }}
+        />
+      )
     case 'lab':
       // 홈 「도파민 모드」 안내에서: 설정의 도파민 모드 갈래로 바로
       return <SettingsScreen onExit={home} onGuide={() => setScreen('guide')} start="lab" />
