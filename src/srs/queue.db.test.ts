@@ -288,6 +288,13 @@ describe('3차 B3 — 홈 복습 수가 이어폰 상태를 본다', () => {
     expect(await dueCounts(now, true)).toMatchObject({ due: 2, held: 0 })
     await setKV('settings', { soundByHeadset: false })
     expect(await dueCounts(now, false)).toMatchObject({ due: 2, held: 0 }) // 설정을 끈 사람은 그대로
+    // 12/22 「저녁에는 소리 켜 두기」: 고른 시각부터는 이어폰이 없어도 듣기 카드를 센다. 직접 끈 소리는 저녁에도 꺼짐
+    const night = new Date('2026-12-10T21:30:00').getTime()
+    await setKV('settings', { eveningSound: true, eveningSoundFrom: 21 })
+    expect(await dueCounts(now, false)).toMatchObject({ due: 1, held: 1 })
+    expect(await dueCounts(night, false)).toMatchObject({ due: 2, held: 0 })
+    await setKV('settings', { eveningSound: true, eveningSoundFrom: 21, muted: true })
+    expect(await dueCounts(night, false)).toMatchObject({ due: 1, held: 1 })
   })
 })
 

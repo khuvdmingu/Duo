@@ -44,6 +44,7 @@ import { useBackGuard } from '@/lib/backKey'
 import { pictureCue } from '@/srs/picture'
 import { QUIZ_MODES, heldBy, quizModeOf, saveQuizMode } from '@/srs/quizMode'
 import { headsetOn } from '@/native/audioPack'
+import { muteWithoutHeadset } from '@/lib/headsetRule'
 import type { QuizMode } from '@/data/types'
 import { afterAnswerStreak } from '@/fun/streakPlus'
 import { LabProgress } from '@/fun/LabProgress'
@@ -200,13 +201,15 @@ export function Study({ onExit, onDecisions, onMistakes, newCount, quick }: { on
   const autoMuted = useRef(false)
   const lastHs = useRef<boolean | null>(null)
   const byHeadset = useRef(false)
+  /** 지금 이어폰이 없으면 소리를 끌지: 「저녁에는 소리 켜 두기」 시간이면 끄지 않는다 (공부하다 그 시각을 넘길 수 있어 그때그때 본다) */
+  const muteRule = useRef<() => boolean>(() => true)
   useEffect(() => {
     if (!current || !byHeadset.current) return
     let gone = false
     void headsetOn().then((hs) => {
       if (gone || hs === null || hs === lastHs.current) return
       lastHs.current = hs
-      if (!hs && !soundOff) {
+      if (!hs && !soundOff && muteRule.current()) {
         autoMuted.current = true
         applySound(true)
         silenceNote('이어폰이 빠져서 소리를 껐어요', true)
@@ -332,11 +335,12 @@ export function Study({ onExit, onDecisions, onMistakes, newCount, quick }: { on
       // 12/10 P4: 소리 상태를 줄 세우기 전에 본다 — 미룰 듣기 카드가 그 단어의 빈칸 카드 자리를 차지하지 않게
       let silent = !!s.muted
       byHeadset.current = s.soundByHeadset !== false
+      muteRule.current = () => muteWithoutHeadset(s)
       if (byHeadset.current) {
         const hs = await headsetOn()
         if (stale) return
         lastHs.current = hs
-        if (hs === false && !s.muted) {
+        if (hs === false && !s.muted && muteRule.current()) {
           autoMuted.current = true
           silent = true
           applySound(true)
