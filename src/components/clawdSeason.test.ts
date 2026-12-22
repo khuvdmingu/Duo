@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'vitest'
-import { CHARACTERS, CHARACTER_NAME, CLAWD_MONTH_MOVES, CLAWD_MOVES, CLAWD_MOVE_NAME, CLAWD_POOLS, CLAWD_SEASON_MOVES, clawdCells, clawdMovePose, partyList, seasonMoves, type ClawdMove, type PixelKind } from './clawd'
+import { CHARACTERS, CHARACTER_NAME, CLAWD_MONTH_MOVES, CLAWD_MOVES, CLAWD_MOVE_NAME, CLAWD_POOLS, CLAWD_SEASON_MOVES, clawdCells, clawdMovePose, drawClawd, moveSec, partyList, seasonMoves, type ClawdMove, type PixelKind } from './clawd'
 import { FRIEND_BODY, FRIEND_NAME, FRIEND_SPOTS, type FriendKind } from './clawdFriends'
 import { CLAWD_MOVES3, CLAWD_MOVE_NAME3, PAIR_ONLY, SNOW_HIT, SNOW_THROW, TREE_ONLY, type ClawdMove3 } from './clawdSeason'
 import { BAUBLES, TREE_H, TREE_START, TREE_W, TRIM_LAND, TRIM_THROW, drawTree, newTree, yearTree } from './stageTree'
 import { plantCells, type PlantStage } from './plant'
 import { ACT_TALK, type TalkKey } from './actTalk'
+import { RICH, RICH_SEC } from './clawdRich'
 
 const PIXELS = CHARACTERS.filter((k): k is PixelKind => k !== 'kiwi' && k !== 'plant' && k !== 'both')
 const MOVES3 = Object.keys(CLAWD_MOVES3) as ClawdMove3[]
@@ -92,9 +93,34 @@ describe('계절 몸짓 (12/22)', () => {
   })
 })
 
+describe('촘촘한 장면 (12/23)', () => {
+  const KINDS: PixelKind[] = ['clawd', 'mushroom', 'hermit', 'bookworm', 'cactus', 'snowman', 'penguin', 'reindeer', 'chick', 'octopus', 'pumpkin']
+  it('어느 친구로 해도 끝까지 그려지고, 숫자가 멀쩡하고, 시작과 끝은 땅에 서 있다', () => {
+    const bad: string[] = []
+    for (const m of Object.keys(RICH) as ClawdMove[])
+      for (const kind of KINDS)
+        for (let i = 0; i <= 12; i++) {
+          const t = (RICH_SEC[m]! * i) / 12
+          let n = 0
+          let low = 999
+          const c = { fillStyle: '', fillRect(x: number, y: number, w: number, h: number) { n++; low = Math.min(low, 100 - (y + h)); if (![x, y, w, h].every(Number.isFinite) || w <= 0 || h <= 0) bad.push(`${m} ${kind} ${t} 숫자`) } } as unknown as CanvasRenderingContext2D
+          drawClawd(c, 100, 100, 4, clawdMovePose(m, t, 0, true).pose, i % 2 ? 1 : -1, kind)
+          if (n < 20) bad.push(`${m} ${kind} ${t} 빈 그림`)
+          if ((i === 0 || i === 12) && low > 4) bad.push(`${m} ${kind} ${t} 떠 있음`)
+        }
+    expect(bad).toEqual([])
+  })
+  it('단순하게 고르면 원래 그림과 길이로 돌아간다', () => {
+    expect(clawdMovePose('skate', 1, 0).pose.rich).toBeUndefined()
+    expect(clawdMovePose('skate', 1, 0, true).pose.rich).toBeDefined()
+    expect(moveSec('skate')).toBe(CLAWD_MOVES.skate)
+    expect(moveSec('skate', true)).toBe(RICH_SEC.skate)
+  })
+})
+
 describe('몸짓 대사 (12/23)', () => {
   it('몸짓이 끝나기 전에 말을 시작하고, 한 줄에 들어가게 짧다', () => {
-    const len = (k: TalkKey) => (k === 'treefull' ? CLAWD_MOVES.trim - TRIM_LAND : k === 'newyear' ? Math.min(CLAWD_MOVES.treegaze, CLAWD_MOVES.carol, CLAWD_MOVES.sunrise) : k === 'poke' ? 1 : CLAWD_MOVES[k])
+    const len = (k: TalkKey) => (k === 'treefull' ? CLAWD_MOVES.trim - TRIM_LAND : k === 'newyear' ? Math.min(CLAWD_MOVES.treegaze, CLAWD_MOVES.carol, CLAWD_MOVES.sunrise) : k === 'poke' ? 1 : (RICH_SEC[k] ?? CLAWD_MOVES[k]))
     for (const [k, cues] of Object.entries(ACT_TALK) as [TalkKey, NonNullable<(typeof ACT_TALK)[TalkKey]>][])
       for (const [sec, , list] of cues) {
         expect(sec, k).toBeLessThan(len(k))

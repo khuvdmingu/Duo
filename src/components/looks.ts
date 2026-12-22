@@ -18,7 +18,7 @@ import { dayKey, getDays, streakOf } from '@/srs/streak'
 export type OutfitSetting = 'auto' | 'none' | ClawdOutfit
 const KEY = 'duo-looks'
 
-type Looks = { outfit?: ClawdOutfit; plant: PlantLook; why?: string; skin?: ClawdSkin; depth?: boolean; noTree?: boolean }
+type Looks = { outfit?: ClawdOutfit; plant: PlantLook; why?: string; skin?: ClawdSkin; depth?: boolean; noTree?: boolean; plain?: boolean }
 let now: Looks = read()
 
 function read(): Looks {
@@ -73,6 +73,7 @@ export async function refreshLooks(): Promise<Looks> {
     skin: s.clawdSkin,
     depth: !!s.charDepth,
     noTree: s.yearTree === false,
+    plain: s.fineMoves === false,
     plant: {
       pot: s.plantPot ?? 'terra',
       flower: s.plantFlower ?? 'pink',
@@ -107,6 +108,10 @@ export function clawdSkinNow(): ClawdSkin | undefined {
 }
 export function charDepthNow(): boolean {
   return !!now.depth
+}
+/** 움직임 그림 (12/23): 촘촘하게 = true (기본), 단순하게 = false */
+export function fineMovesNow(): boolean {
+  return !now.plain
 }
 /** 연말 트리 (12/23): 오늘 홈 무대에 세울 트리. 날짜가 아니거나 설정에서 끄면 null */
 export function yearTreeNow(): ReturnType<typeof yearTree> {

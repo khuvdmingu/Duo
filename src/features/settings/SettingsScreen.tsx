@@ -45,7 +45,7 @@ import { CLAWD_SKIN_NAME, type ClawdSkin } from '@/components/clawdLooks'
 import { PLANT_FLOWER_NAME, PLANT_POT_NAME, PLANT_SEASON_NAME, type PlantFlower, type PlantLook, type PlantPot } from '@/components/plant'
 import { PLANT_DECO_NAME, PLANT_KIND_NAME, POT_GLAZE_NAME, POT_SHAPE_NAME, type PlantDeco, type PlantKind, type PotGlaze, type PotShape } from '@/components/plantMore'
 import { autoDeco, autoOutfit, outfitWhy, refreshLooks, seasonOf } from '@/components/looks'
-import { ClawdPreview, DecoPreview, LookChip, PlantPreview, TreePreview } from './LookPreview'
+import { ClawdPreview, DecoPreview, LookChip, MovePreview, PlantPreview, TreePreview } from './LookPreview'
 import { yearTree } from '@/components/stageTree'
 import { LAB_ITEMS, setLab } from '@/fun/lab'
 import { forgetCoachCache } from '@/fun/Coach'
@@ -988,7 +988,7 @@ function LooksField({ s, update }: { s: Settings; update: (p: Partial<Settings>)
     // 설정은 0.4초 뒤에 저장되니 그 뒤에 다시 읽는다
     const id = window.setTimeout(() => void refreshLooks().then((l) => setWhy(l.outfit ? `${CLAWD_OUTFIT_NAME[l.outfit]}${l.why ? ` (${l.why})` : ''}` : '없음')), 600)
     return () => window.clearTimeout(id)
-  }, [s.clawdOutfit, s.streakGoal, s.clawdSkin, s.charDepth, s.plantPot, s.plantFlower, s.plantSeason, s.plantKind, s.plantShape, s.plantGlaze, s.plantDeco, s.yearTree])
+  }, [s.clawdOutfit, s.streakGoal, s.clawdSkin, s.charDepth, s.plantPot, s.plantFlower, s.plantSeason, s.plantKind, s.plantShape, s.plantGlaze, s.plantDeco, s.yearTree, s.fineMoves])
   const month = new Date().getMonth() + 1
   const skin = s.clawdSkin
   const depth = !!s.charDepth
@@ -1048,6 +1048,15 @@ function LooksField({ s, update }: { s: Settings; update: (p: Partial<Settings>)
           </LookChip>
           <LookChip row on={depth} onClick={() => update({ charDepth: true })} label="입체 (옆면이 보여요)">
             <ClawdPreview skin={skin} depth />
+          </LookChip>
+        </div>
+        <span className={label}>움직임 그림 (스케이트, 눈썰매, 눈사람 만들기, 편지)</span>
+        <div className="grid grid-cols-2 gap-1.5">
+          <LookChip row on={s.fineMoves !== false} onClick={() => update({ fineMoves: undefined })} label="촘촘하게">
+            <MovePreview fine skin={skin} />
+          </LookChip>
+          <LookChip row on={s.fineMoves === false} onClick={() => update({ fineMoves: false })} label="단순하게">
+            <MovePreview fine={false} skin={skin} />
           </LookChip>
         </div>
       </div>

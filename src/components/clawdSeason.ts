@@ -12,13 +12,13 @@ import { BAUBLE_COLS, TRIM_LAND, TRIM_THROW } from './stageTree'
 
 export type ClawdMove3 =
   | 'snowfight' | 'snowback' | 'sled' | 'skate' | 'firstsnow' | 'bungeo' | 'gift' | 'carol' | 'sunrise'
-  | 'butterfly' | 'watermelon' | 'fan' | 'moon' | 'lantern' | 'trim' | 'treegaze'
+  | 'butterfly' | 'watermelon' | 'fan' | 'moon' | 'lantern' | 'trim' | 'treegaze' | 'letter'
 export type ClawdExtra3 = 'bauble' | 'snowball' | 'sled' | 'skate' | 'snowfall' | 'bungeo' | 'gift' | 'bell' | 'bigsky' | 'butterfly' | 'melon' | 'fan' | 'lantern'
 
 /** 몸짓 길이(초) */
 export const CLAWD_MOVES3: Record<ClawdMove3, number> = {
   snowfight: 5.0, snowback: 5.0, sled: 3.6, skate: 3.6, firstsnow: 3.8, bungeo: 3.8, gift: 3.8, carol: 3.0, sunrise: 4.0,
-  butterfly: 3.8, watermelon: 3.8, fan: 3.4, moon: 4.0, lantern: 3.8, trim: 3.4, treegaze: 3.4,
+  butterfly: 3.8, watermelon: 3.8, fan: 3.4, moon: 4.0, lantern: 3.8, trim: 3.4, treegaze: 3.4, letter: 3.8,
 }
 export const CLAWD_MOVE_NAME3: Record<ClawdMove3, string> = {
   snowfight: '눈싸움',
@@ -37,6 +37,7 @@ export const CLAWD_MOVE_NAME3: Record<ClawdMove3, string> = {
   lantern: '호박등 켜기',
   trim: '트리 장식 달기',
   treegaze: '트리 구경',
+  letter: '편지 배달',
 }
 export const isSeasonMove = (m: string): m is ClawdMove3 => m in CLAWD_MOVES3
 /** 짝이 있을 때만 나오는 몸짓 (묶음에 넣지 않는다) */
@@ -493,6 +494,9 @@ export function movePose3(m: ClawdMove3, t: number, seed: number, T: number): { 
         lift: boo ? Math.sin(seg(u, 0.52, 0.62) * Math.PI) * 0.1 : 0,
       }
     }
+    case 'letter':
+      // 장면은 clawdRich.ts 가 그린다. 여기는 촘촘한 장면을 못 그리는 자벌레 몫: 선물 상자로 대신한다
+      return { pose: { armF: tick(6) ? 2 : 1, armB: tick(6) ? 1 : 2, look: 1, eyes: u > 0.5 ? 'happy' : 'open', blink, extra: 'gift', extraT: u }, lift: 0 }
   }
 }
 

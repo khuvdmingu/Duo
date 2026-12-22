@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react'
-import { drawClawd, type ClawdOutfit } from '@/components/clawd'
+import { clawdMovePose, drawClawd, type ClawdOutfit } from '@/components/clawd'
 import type { ClawdSkin } from '@/components/clawdLooks'
 import { PLANT_H, PLANT_W, drawPlant, plantCells, type PlantLook, type PlantStage } from '@/components/plant'
 import type { PlantDeco } from '@/components/plantMore'
@@ -57,6 +57,22 @@ export function ClawdPreview({ outfit, skin, depth, tall }: { outfit?: ClawdOutf
         // 가로 18칸 (입체면 옆면 두 칸 더). 옷 고르기(tall)는 가장 높은 모자(7줄)까지 들어가게
         const p = Math.max(1, Math.floor(Math.min(W / (depth ? 20 : 18), H / (tall ? 17 : 10))))
         drawClawd(c, W / 2 + (depth ? p : 0), H, p, { outfit, skin, depth: depth ? 2 : undefined })
+      }}
+    />
+  )
+}
+
+/** 움직임 그림: 스케이트 타는 한 장면을 촘촘하게 · 단순하게 */
+export function MovePreview({ fine, skin }: { fine: boolean; skin?: ClawdSkin }) {
+  return (
+    <Pixels
+      w={64}
+      h={56}
+      id={`${fine}|${skin}`}
+      draw={(c, W, H) => {
+        const p = Math.max(2, Math.floor(Math.min(W / 21, H / 18)))
+        const r = clawdMovePose('skate', fine ? 1.3 : 0.5, 0, fine)
+        drawClawd(c, W / 2 - (fine ? 2.5 * p : 0), H - p, p, { ...r.pose, skin }, 1)
       }}
     />
   )
