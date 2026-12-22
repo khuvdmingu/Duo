@@ -5,7 +5,7 @@ import { Languages, Volume2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { plainExample, targetOf } from '@/data/load'
 import { db } from '@/db/db'
-import { KNOWN_STABILITY_DAYS, type CardRow, type Example, type Word } from '@/data/types'
+import { KNOWN_STABILITY_DAYS, type AiNote, type CardRow, type Example, type Word } from '@/data/types'
 import { toggleSenseCard } from '@/srs/session'
 import { speaker } from '@/speech/tts'
 import { MotionImage } from './MotionImage'
@@ -254,6 +254,7 @@ export function WordDetail({ word, exampleIndex = 0, allExamples = false }: { wo
       {word.loan && <LoanLine loan={word.loan} />}
       {word.def && <DefinitionLine def={word.def} />}
       {word.hook && <HookLine hook={word.hook} />}
+      {word.aiNote && <AiNoteLine note={word.aiNote} />}
       {word.irr && <Irregular word={word} />}
       {!!(word.syn?.length || word.ant?.length) && <SynAnt word={word} />}
       {main && <Sentence key={main.en} example={main} lemma={word.lemma} />}
@@ -349,6 +350,43 @@ export function Irregular({ word }: { word: Word }) {
 }
 
 const HOOK_KIND: Record<string, string> = { sound: '소리로 외우기', part: '쪼개서 외우기', scene: '장면으로 외우기', pair: '짝으로 외우기', ko: '아는 말로 외우기' }
+
+/**
+ * Claude 에게 받은 외우는 법 (12/22, lib/aiNotes.ts): 자꾸 틀리는 단어를 물어 받은 답을 넣은 것.
+ * 받은 글이라 글자로만 그린다. 영어 칸(단어, 문장)은 lang="en"
+ */
+export function AiNoteLine({ note }: { note: AiNote }) {
+  return (
+    <div className="flex flex-col gap-1 rounded-md bg-secondary px-3 py-2">
+      <span className="text-xs font-semibold text-primary">💡 Claude에게 받은 외우는 법</span>
+      <p className="text-note leading-6">{note.tip}</p>
+      {note.why && <p className="text-cap leading-5 text-muted-foreground">자꾸 틀리는 까닭: {note.why}</p>}
+      {note.vs?.map((v) => (
+        <p key={v.w} className="text-note leading-6">
+          <span lang="en" className="font-semibold">
+            {v.w}
+          </span>
+          {' 말고: '}
+          {v.diff}
+        </p>
+      ))}
+      {note.ox && (
+        <div className="flex flex-col text-note leading-6" lang="en">
+          <span>⭕ {note.ox.o}</span>
+          <span className="text-muted-foreground">❌ {note.ox.x}</span>
+        </div>
+      )}
+      {note.ex && (
+        <div className="flex flex-col">
+          <span lang="en" className="text-note leading-6">
+            {note.ex.en}
+          </span>
+          {note.ex.ko && <span className="text-cap leading-5 text-muted-foreground">{note.ex.ko}</span>}
+        </div>
+      )}
+    </div>
+  )
+}
 
 /**
  * 기억 고리 (12/11): 단어 모양(소리·철자)에서 대표 뜻으로 건너가는 한 줄 (AI 가 씀, data/inbox/STUDY-BRIEF.md).

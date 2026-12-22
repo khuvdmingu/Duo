@@ -101,6 +101,11 @@ export interface Word {
   memeImg?: string
   /** 연상 문장 (예: "abandon - 어! 밴(van)을 버리고 도망") */
   mnemonic?: string
+  /**
+   * Claude 에게 받은 외우는 법 (12/22, lib/aiNotes.ts). 자꾸 틀리는 단어를 양식과 함께 물어보고, 받은 답을 설정에서 넣으면
+   * 카드 뒷면 · 오답노트 · 단어 상세에 나온다. 내 기록 쪽 칸이라 단어 자료를 다시 넣어도 남고 백업에 실린다
+   */
+  aiNote?: AiNote
   /** 어원 (확실한 것만): 조각(접두사·어근·접미사)과 한 줄 이야기 — 뜻을 논리로 이해하게 */
   etym?: { type: 'morpheme' | 'compound' | 'history' | 'shift'; parts?: { text: string; ko: string }[]; ko: string; story?: string }
   /** 같은 어원 단어 (흔한 것 2~4개) */
@@ -421,4 +426,20 @@ export interface PlacementResult {
   estimatedRange?: number
   /** 문항별 답 [단어 id(가짜는 ~글자), 안다 1/0, ms] (12/10 R5) */
   items?: [string, 0 | 1, number][]
+}
+
+/** Claude 에게 받은 외우는 법 한 단어 몫 (Word.aiNote). 글자 수 상한과 읽는 법은 lib/aiNotes.ts */
+export interface AiNote {
+  /** 앱에 넣은 때 */
+  at: number
+  /** 외우는 요령 한 줄 */
+  tip: string
+  /** 내가 왜 틀리는지 한 줄 */
+  why?: string
+  /** 헷갈리는 말과의 차이 (많아야 2개) */
+  vs?: { w: string; diff: string }[]
+  /** 맞는 문장 o, 틀린 문장 x (영어) */
+  ox?: { o: string; x: string }
+  /** 예문 하나와 해석 */
+  ex?: { en: string; ko: string }
 }

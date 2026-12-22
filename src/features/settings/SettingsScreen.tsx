@@ -16,6 +16,7 @@ import { setNavLabels } from '@/lib/navPrefs'
 import { getSettings } from '@/srs/session'
 import { BackupPanel } from './BackupPanel'
 import { ResetPanel } from './ResetPanel'
+import { AiNotesButton } from '@/features/mistakes/AiNotesSheet'
 import { askNotifyPermission, cancelDailyReminder, notifyPermissionState, remindersSupported, rescheduleSlotReminders } from '@/native/reminder'
 import { applyAudioSettings } from '@/lib/audioSettings'
 import { EVENING_DEFAULT, EVENING_HOURS } from '@/lib/headsetRule'
@@ -844,6 +845,10 @@ export function SettingsScreen({ onExit, onGuide, onTour, onWidgets, start }: { 
                 })()
               }
             />
+          </Field>
+          {/* 12/22: 자꾸 틀리는 단어를 Claude 에게 물어 받은 답을 넣는 곳 (묻는 단추는 오답노트, lib/aiNotes.ts) */}
+          <Field icon={Lightbulb} label="Claude에게 받은 외우는 법" hint="오답노트 맨 아래 「Claude에게 외우는 법 묻기」로 물어보고, 받은 답을 여기나 오답노트에서 붙여 넣으면 그 단어 카드 뒷면에 나와요.">
+            <AiNotesButton />
           </Field>
           <Field icon={RotateCcw} label="학습 기록 되돌리기" hint="고른 기간에 한 공부를 없던 일로 해요. 그때 처음 배운 단어는 다시 새 단어가 되고, 전부터 배우던 단어는 남은 기록으로 복습 날짜를 다시 계산해요.">
             <ResetPanel />
