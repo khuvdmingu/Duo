@@ -663,9 +663,9 @@
     },
     {
       "key": "fin",
-      "a": "끝 t·k·p·s",
-      "b": "끝 d·g·b·z",
-      "tip": "끝이 울리는 소리(d·g·b·z)면 앞 모음이 조금 길어져요",
+      "a": "끝 t, k, p, s",
+      "b": "끝 d, g, b, z",
+      "tip": "끝이 울리는 소리(d, g, b, z)면 앞 모음이 조금 길어져요",
       "pairs": [
         [
           "bat",
@@ -721,7 +721,7 @@
       "key": "ed",
       "a": "지금 (-)",
       "b": "지난 (-ed)",
-      "tip": "-ed 는 t·d 소리로 아주 짧게 붙어요. 받아쓰기에서 자주 빠뜨려요",
+      "tip": "-ed는 t나 d 소리로 아주 짧게 붙어요. 받아쓰기에서 자주 빠뜨려요",
       "pairs": [
         [
           "play",
@@ -793,17 +793,17 @@
     {
       "key": "h",
       "label": "사라지는 h",
-      "tip": "him·her·he 의 h 는 문장 속에서 거의 안 들려요"
+      "tip": "him, her, he의 h는 문장 속에서 거의 안 들려요"
     },
     {
       "key": "y",
-      "label": "d·t + you 섞이기",
+      "label": "d, t + you 섞이기",
       "tip": "did you → 디쥬, got you → 가츄처럼 섞여요"
     },
     {
       "key": "fn",
       "label": "기능어 줄이기",
-      "tip": "want to·going to·and 같은 말은 짧게 뭉개져요. 받아쓸 땐 원래 단어로"
+      "tip": "want to, going to, and 같은 말은 짧게 뭉개져요. 받아쓸 땐 원래 단어로"
     }
   ],
   "chunks": [

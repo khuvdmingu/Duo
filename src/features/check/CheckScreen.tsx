@@ -50,7 +50,7 @@ import { FAST_MAX_MISS, FAST_MORE, FAST_SAMPLE, fastScreenLevels, placementFastL
 import type { Level } from '@/data/types'
 import { db, getKV, setKV } from '@/db/db'
 import { Input } from '@/components/ui/input'
-import { cn } from '@/lib/utils'
+import { cn, plainDots } from '@/lib/utils'
 import { AutoSpeakToggle, SpeakOnShow } from '@/components/AutoSpeak'
 
 type Mode = 'placement' | 'screening'
@@ -550,7 +550,8 @@ export function CheckScreen({ mode, onExit, onDecisions, onScreening, onPlacemen
           }
         />
         {/* 카드 글자와 발음을 같이 (윗줄 「발음」, 12/11) */}
-        <SpeakOnShow key={i} text={w.lemma} />
+        {/* 열쇠는 아래 카드와 달라야 한다: 둘 다 i 면 React 가 같은 칸으로 헷갈린다 (12/22) */}
+        <SpeakOnShow key={`say-${i}`} text={w.lemma} />
         {/* 위 가운데 친구는 위 막대 바로 아래, 진행 막대 위에 선다 (StudyBuddy, 12/13) */}
         {buddyPos === 'top' && buddyShow === 'always' && <div aria-hidden className="h-14 shrink-0 [body:has(:is(input,textarea):focus)_&]:h-2" />}
         <div className="px-4">
@@ -584,7 +585,7 @@ export function CheckScreen({ mode, onExit, onDecisions, onScreening, onPlacemen
             {flipped ? (
               <div className="card-in flex flex-col items-start gap-2">
                 <PosTag pos={w.pos} />
-                <p className="text-xl leading-8 font-semibold break-keep">{w.ko}</p>
+                <p className="text-xl leading-8 font-semibold break-keep">{plainDots(w.ko)}</p>
                 <p className="text-sm text-muted-foreground">떠올린 뜻과 같았나요?</p>
               </div>
             ) : (

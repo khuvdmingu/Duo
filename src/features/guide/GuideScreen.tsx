@@ -39,7 +39,7 @@ export function GuideScreen({ onExit }: { onExit: () => void }) {
         </Section>
 
         <Section emoji="calendar" title="다음 복습 날은 FSRS가 정해요">
-          <p>{lines('FSRS(Free Spaced Repetition Scheduler)는 많은 사람의 실제 복습 기록으로 맞춘 공개 간격 반복 알고리즘이에요. Anki 같은 단어장 앱에서도 써요. 이 앱은 FSRS-7 모델을 써요.')}</p>
+          <p>{lines('FSRS는 많은 사람의 실제 복습 기록으로 맞춘 공개 간격 반복 알고리즘이에요(Free Spaced Repetition Scheduler). Anki 같은 단어장 앱에서도 써요. 이 앱은 FSRS-7 모델을 써요.')}</p>
           <Rows
             rows={[
               ['brain', '떠올릴 확률', '지금 이 단어를 떠올릴 수 있을 확률이에요. 시간이 지날수록 내려가요'],
@@ -201,7 +201,9 @@ function ForgettingCurve() {
   const W = 300
   const H = 120
   const x = (d: number) => 24 + (d / 30) * (W - 36)
-  const y = (r: number) => 12 + (1 - r) * (H - 36)
+  // 세로는 75~100% 만: 0% 부터 그리면 오르내림이 위쪽에 납작하게 붙어 안 보였다 (12/22)
+  const LOW = 0.75
+  const y = (r: number) => 12 + ((1 - r) / (1 - LOW)) * (H - 36)
   // 복습 시점(일)과 그때마다 길어지는 안정도
   const reviews = [0, 2, 7, 18]
   const stab = [1.5, 5, 13, 40]
@@ -216,16 +218,16 @@ function ForgettingCurve() {
   return (
     <svg ref={ref} viewBox={`0 0 ${W} ${H}`} className={cn('guide-draw w-full', seen && 'guide-on')} role="img" aria-label="복습할수록 천천히 잊는 곡선">
       <line x1={24} y1={y(0.9)} x2={W - 8} y2={y(0.9)} stroke="var(--warning)" strokeDasharray="4 4" strokeWidth={1} opacity={0.7} />
-      <text x={W - 8} y={y(0.9) - 4} textAnchor="end" fontSize="10" fill="var(--warning)">
+      <text x={W - 8} y={y(0.9) + 13} textAnchor="end" fontSize="10" fill="var(--warning)">
         기억 90%
       </text>
-      <line x1={24} y1={y(0)} x2={W - 8} y2={y(0)} stroke="var(--border)" strokeWidth={1} />
+      <line x1={24} y1={y(LOW)} x2={W - 8} y2={y(LOW)} stroke="var(--border)" strokeWidth={1} />
       {segs.map((p, i) => (
         <polyline key={i} points={p} pathLength={1} className="guide-line" style={at(reviews[i] * DAY, ((reviews[i + 1] ?? 30) - reviews[i]) * DAY)} fill="none" stroke="var(--primary)" strokeWidth={2.5} strokeLinecap="round" strokeLinejoin="round" />
       ))}
       {reviews.slice(1).map((t) => (
         <g key={t}>
-          <line className="guide-guide" style={at(t * DAY)} x1={x(t)} y1={y(1)} x2={x(t)} y2={y(0)} stroke="var(--primary)" strokeOpacity={0.2} strokeWidth={1} />
+          <line className="guide-guide" style={at(t * DAY)} x1={x(t)} y1={y(1)} x2={x(t)} y2={y(LOW)} stroke="var(--primary)" strokeOpacity={0.2} strokeWidth={1} />
           <circle className="guide-dot" style={at(t * DAY)} cx={x(t)} cy={y(1)} r={3.5} fill="var(--primary)" />
         </g>
       ))}

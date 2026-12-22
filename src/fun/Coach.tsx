@@ -332,7 +332,7 @@ export function Coach({ steps, onDone, title = '클라드' }: { steps: CoachStep
             </div>
             {/* 화면 읽기엔 한 글자씩이 아니라 한 번에 (aria-live) */}
             <p className="sr-only" aria-live="polite">
-              {step.say} {step.why ? `공부 효과, ${step.why}` : ''}
+              {step.say} {step.why ? `공부 효과, ${step.why.replace(/\s*·\s*/g, ', ')}` : ''}
             </p>
             <Grow>
               {/* 아직 안 나온 글자도 투명하게 자리를 잡아 둔다: 낱말이 줄 끝에서 다음 줄로 튀거나 말풍선이 줄마다 커지지 않게 (12/22) */}
