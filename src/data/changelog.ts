@@ -15,6 +15,16 @@ export interface ChangeEntry {
 
 export const CHANGELOG: ChangeEntry[] = [
   {
+    id: '2026-12-23n',
+    date: '12월 23일',
+    title: '「몇 년 전 오늘」 그림 틀이 그때 모습으로 바뀌어요',
+    go: 'settings-home',
+    items: [
+      '방송 이야기는 그 시절 텔레비전에, 역사 이야기는 그날 소인이 찍힌 우표에 담겨요.',
+      '설정 「홈 맨 위」에서 고르기 전에 어떤 모습인지 그림으로 볼 수 있어요.',
+    ],
+  },
+  {
     id: '2026-12-23m',
     date: '12월 23일',
     title: '카드 넘기기와 큰 글자 화면을 다듬었어요',
