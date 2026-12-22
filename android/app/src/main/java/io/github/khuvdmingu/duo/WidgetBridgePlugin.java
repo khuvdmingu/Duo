@@ -30,13 +30,13 @@ public class WidgetBridgePlugin extends Plugin {
     }
 
     /**
-     * 앱 아이콘 바꾸기: kiwi1 · kiwi4 · clawd1 · clawd4 중 하나의 별칭(activity-alias)만 켠다.
+     * 앱 아이콘 바꾸기: 아래 all 중 하나의 별칭(activity-alias)만 켠다.
      * 새 것을 먼저 켜고 나머지를 끈다 (아이콘이 잠깐도 없지 않게). 앱은 끄지 않는다.
      */
     @PluginMethod
     public void setIcon(PluginCall call) {
         String name = call.getString("name", "kiwi1");
-        String[] all = {"kiwi1", "kiwi4", "clawd1", "clawd4"};
+        String[] all = {"kiwi1", "kiwi4", "kiwi5", "clawd1", "clawd4", "clawd5"};
         PackageManager pm = getContext().getPackageManager();
         String pkg = getContext().getPackageName();
         boolean known = false;

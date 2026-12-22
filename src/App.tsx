@@ -267,18 +267,18 @@ export default function App() {
     case 'tour':
       return (
         <TourScreen
-          onExit={backToSettings('data')}
+          onExit={backToSettings('about')}
           onReplay={() => goTab('home')}
           onGo={openFeature}
         />
       )
     case 'widgets':
-      return <WidgetsScreen onExit={backToSettings('home')} />
+      return <WidgetsScreen onExit={backToSettings('phone')} />
     case 'lab':
       // 홈 「도파민 모드」 안내에서: 설정의 도파민 모드 갈래로 바로
       return <SettingsScreen onExit={home} onGuide={openFromSettings('guide')} onTour={openFromSettings('tour')} onWidgets={openFromSettings('widgets')} start="lab" />
     case 'guide':
-      return <GuideScreen onExit={backToSettings('data')} />
+      return <GuideScreen onExit={backToSettings('about')} />
     case 'stats':
       return (
         <StatsScreen

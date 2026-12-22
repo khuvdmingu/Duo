@@ -69,12 +69,14 @@ interface WidgetBridge {
 }
 const Bridge = registerPlugin<WidgetBridge>('WidgetBridge')
 
-/** 앱 아이콘 바꾸기 (안드로이드만). 홈 화면에 둔 아이콘은 다시 놓아야 할 수 있다 */
+/** 앱 아이콘 바꾸기 (안드로이드만, 그림은 scripts/app-icons.py). 홈 화면에 둔 아이콘은 다시 놓아야 할 수 있다 */
 export const APP_ICONS = [
   { id: 'kiwi1', label: '키위 머리띠' },
   { id: 'kiwi4', label: '키위 번쩍' },
+  { id: 'kiwi5', label: '발목 잡힌 키위' },
   { id: 'clawd1', label: '클라드 머리띠' },
   { id: 'clawd4', label: '클라드 번쩍' },
+  { id: 'clawd5', label: '발목 잡힌 클라드' },
 ] as const
 export type AppIcon = (typeof APP_ICONS)[number]['id']
 export const appIconSupported = () => Capacitor.getPlatform() === 'android'
