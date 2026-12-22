@@ -27,6 +27,8 @@ import { GRADES, newWordLevelsText, studyLevelOfGrade } from '@/srs/grades'
 import { setAutoSpeak, sfx } from '@/lib/sfx'
 import { reviewCap } from '@/srs/session'
 import { CHARACTERS, CHARACTER_EN, CHARACTER_NAME, PARTY_MAX, cacheCharacter, cacheParty, drawClawd, partyList, type CharKind, type PartyItem } from '@/components/clawd'
+import { FRIENDS, type FriendKind } from '@/components/clawdFriends'
+import { GROUP_NAME, type FriendGroup } from '@/charkit/friend'
 import { drawPlant, plantCells } from '@/components/plant'
 import { plantNow } from '@/srs/plant'
 import { CITIES } from '@/lib/weather'
@@ -978,6 +980,10 @@ function groupParty(list: CharKind[]): PartyItem[] {
   return out
 }
 
+/** 고르기 화면의 갈래 (12/23): 친구가 스물이 넘어 한 번에 한 갈래만 편다. 새 친구는 정의에 적힌 group 으로 저절로 들어간다 */
+const groupOf = (k: CharKind): FriendGroup => FRIENDS[k as FriendKind]?.group ?? 'basic'
+const GROUPS = (Object.keys(GROUP_NAME) as FriendGroup[]).filter((g) => KINDS.some((k) => groupOf(k) === g))
+
 /** 홈 친구 고르기: 캐릭터마다 − 숫자 +, 맨 처음 넣은 친구가 대표 (위젯·학습 친구·글 속 이름) */
 /** 꾸미기 (12/8): 클라드 모자 등 · 화분이 화분 색·꽃 색·계절 (components/looks.ts 가 규칙). 12/22: 버튼마다 고르면 어떻게 보이는지 그림 (LookPreview.tsx) */
 function LooksField({ s, update }: { s: Settings; update: (p: Partial<Settings>) => void }) {
@@ -1158,6 +1164,7 @@ function XmasPlant({ s, update }: { s: Settings; update: (p: Partial<Settings>) 
 function PartyField({ s, update }: { s: Settings; update: (p: Partial<Settings>) => void }) {
   const items = s.party?.length ? s.party : groupParty(partyList(s))
   const total = items.reduce((a, p) => a + p.n, 0)
+  const [group, setGroup] = useState<FriendGroup>(() => groupOf(items[0]?.kind ?? 'clawd'))
   const set = (kind: CharKind, n: number) => {
     let next = items.some((p) => p.kind === kind) ? items.map((p) => (p.kind === kind ? { ...p, n } : p)) : [...items, { kind, n }]
     next = next.filter((p) => p.n > 0)
@@ -1168,8 +1175,26 @@ function PartyField({ s, update }: { s: Settings; update: (p: Partial<Settings>)
   }
   return (
     <>
+      <div className="grid grid-cols-2 gap-1.5" role="group" aria-label="친구 갈래">
+        {GROUPS.map((g) => {
+          const here = items.reduce((a, p) => a + (groupOf(p.kind) === g ? p.n : 0), 0)
+          const face = KINDS.find((k) => groupOf(k) === g)!
+          return (
+            <button
+              key={g}
+              aria-pressed={group === g}
+              onClick={() => setGroup(g)}
+              className={cn('flex min-h-11 items-center gap-1.5 rounded-md border px-2 py-1 text-left text-meta font-semibold', group === g ? 'border-primary bg-secondary text-secondary-foreground' : 'text-muted-foreground')}
+            >
+              <CharThumb kind={face} />
+              <span className="flex-1">{GROUP_NAME[g]}</span>
+              {here > 0 && <span className="rounded-full bg-primary/15 px-1.5 py-0.5 text-cap text-primary tabular-nums" aria-label={`${here}마리 골랐어요`}>{here}</span>}
+            </button>
+          )
+        })}
+      </div>
       <div className="grid grid-cols-2 gap-2">
-        {KINDS.map((kind) => {
+        {KINDS.filter((k) => groupOf(k) === group).map((kind) => {
           const n = items.find((p) => p.kind === kind)?.n ?? 0
           const max = kind === 'plant' ? 1 : PARTY_MAX
           return (

@@ -8,7 +8,8 @@
  * 12/12: 입체 모습(depth) · 색과 무늬(skin) · 새 옷 · 새 눈 · 새 몸짓은 clawdLooks.ts · clawdMoves.ts 에 (여기선 이어 붙이기만)
  */
 import { CLAWD_OUTFIT_NAME2, CLAWD_SKINS, fancyEye, isFancyEye, outfits2, shadeOf, tintOf, type ClawdOutfit2, type ClawdSkin } from './clawdLooks'
-import { FRIEND_BODY, FRIEND_NAME, FRIEND_SPOTS, NO_LEGS, crabBody, eyesAt, type FriendKind } from './clawdFriends'
+import { eyesAt } from '../charkit/body'
+import { FRIEND_BODY, FRIEND_KINDS, FRIEND_NAME, FRIEND_SPOTS, NO_LEGS, crabBody, type FriendKind } from './clawdFriends'
 import { CLAWD_MOVES2, CLAWD_MOVE_NAME2, extras2, movePose2, type ClawdExtra2, type ClawdMove2 } from './clawdMoves'
 import { RICH, RICH_SEC, drawRich } from './clawdRich'
 import { CLAWD_MOVES3, CLAWD_MOVE_NAME3, extras3, isSeasonMove, movePose3, type ClawdExtra3, type ClawdMove3 } from './clawdSeason'
@@ -1118,7 +1119,7 @@ function movePose(m: ClawdMove, t: number, seed: number): { pose: ClawdPose; lif
 
 /** 고른 캐릭터를 바로 꺼내 쓰려고 기기에 적어 둔다 (설정은 비동기라 첫 화면이 깜빡이지 않게) */
 export type Character = 'kiwi' | PixelKind | 'plant' | 'both'
-export const CHARACTERS: Character[] = ['kiwi', 'clawd', 'mushroom', 'hermit', 'bookworm', 'worm', 'cactus', 'snowman', 'penguin', 'reindeer', 'chick', 'octopus', 'pumpkin', 'plant', 'both']
+export const CHARACTERS: Character[] = ['kiwi', 'clawd', 'mushroom', 'hermit', 'bookworm', 'worm', 'cactus', ...FRIEND_KINDS, 'plant', 'both']
 export const CHARACTER_NAME: Record<Exclude<Character, 'both'>, string> = {
   kiwi: '키위',
   // 화면 글은 「클라드」 (12/19 사용자 결정, QA S7). 영어 이름은 캐릭터 고르는 목록에만 (CHARACTER_EN)

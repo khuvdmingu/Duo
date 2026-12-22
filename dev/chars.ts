@@ -1,5 +1,6 @@
 // 캐릭터 시안 미리보기 (12/8): npm run dev 뒤 /dev/chars.html — 앱 그림 코드를 그대로 쓴다
 import { CLAWD_MOVES, CLAWD_MOVE_NAME, CLAWD_OUTFIT_NAME, clawdMovePose, drawClawd, type ClawdMove, type ClawdOutfit, type PixelKind } from '@/components/clawd'
+import { FRIEND_KINDS, FRIEND_NAME } from '@/components/clawdFriends'
 import { CLAWD_SKIN_NAME, type ClawdSkin } from '@/components/clawdLooks'
 import { CLAWD_MOVES2 } from '@/components/clawdMoves'
 import { PLANT_ACT_NAME2, PLANT_DECO_NAME, PLANT_KIND_NAME, POT_GLAZE_NAME, POT_SHAPE_NAME, type PlantDeco, type PlantKind, type PotGlaze, type PotShape } from '@/components/plantMore'
@@ -188,12 +189,7 @@ const KINDS: { kind: PixelKind; name: string }[] = [
   { kind: 'bookworm', name: '책벌레' },
   { kind: 'cactus', name: '선인장' },
   { kind: 'worm', name: '자벌레' },
-  { kind: 'snowman', name: '눈사람' },
-  { kind: 'penguin', name: '펭귄' },
-  { kind: 'reindeer', name: '순록' },
-  { kind: 'chick', name: '병아리' },
-  { kind: 'octopus', name: '문어' },
-  { kind: 'pumpkin', name: '호박이' },
+  ...FRIEND_KINDS.map((kind) => ({ kind, name: FRIEND_NAME[kind] })),
 ]
 const SLOT = 112
 const moveT = (m: ClawdMove, t: number) => (STILL ? (KEY_T[m] ?? 0) : Math.min(t % (CLAWD_MOVES[m] + 0.6), CLAWD_MOVES[m]))

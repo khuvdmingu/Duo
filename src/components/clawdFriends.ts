@@ -2,44 +2,16 @@
  * 새 친구들 (12/22): 꽃게(예전 소라게) · 눈사람 · 펭귄 · 순록 · 병아리 · 문어 · 호박이. clawd.ts 가 이어 붙여 쓴다.
  * 칸 자리는 Clawd 와 같다: 18칸 × 10줄, 몸 0~7줄, 다리 8~9줄 (앉으면 땅이 7줄 아래라 다리를 안 그린다).
  * 어두운 무대에서도 눈이 보이게, 눈은 늘 밝은 몸이나 흰 눈알 위에 둔다 (소라게는 허공에 검은 눈만 떠 있어 안 보였다).
- * 새 친구를 더하는 법은 docs/char-motion-kit.md
+ * 12/23 부터 새 친구는 src/charkit/friends 에 정의 하나(FriendDef)로 만든다. 규격은 docs/char-system.md
  */
-import { fancyEye, isFancyEye } from './clawdLooks'
-import type { ClawdEyes, ClawdPose } from './clawd'
+import { EYE, WHITE, backArm, eyesAt, eyesOf, frontArm, legsOf, rows, standing } from '../charkit/body'
+import type { FriendDef } from '../charkit/friend'
+import { FOOD_FRIENDS, type FoodKind } from '../charkit/friends/food'
+import type { ClawdPose } from './clawd'
 import type { Anchors, Put } from './motionKit'
 
-export type FriendKind = 'snowman' | 'penguin' | 'reindeer' | 'chick' | 'octopus' | 'pumpkin'
-export const FRIEND_NAME: Record<FriendKind, string> = { snowman: '눈사람', penguin: '펭귄', reindeer: '순록', chick: '병아리', octopus: '문어', pumpkin: '호박이' }
-
-const EYE = '#1b1310'
-const WHITE = '#FFF8EA'
-
-const frontArm = (p: ClawdPose) => p.armF ?? (p.cheer ? 2 : (p.wave ?? 0))
-const backArm = (p: ClawdPose) => p.armB ?? (p.cheer ? 2 : 0)
-const legsOf = (p: ClawdPose) => p.legs ?? [0, 0, 0, 0]
-const standing = (p: ClawdPose) => !p.lie && !p.sit
-export const eyesOf = (p: ClawdPose): ClawdEyes => (p.lie || p.blink ? 'closed' : (p.eyes ?? 'open'))
-
-/** 눈 모양 (세로 막대 · 감음 · 웃음 · 놀람) — 친구들이 같이 쓴다. (c0, r0) = 왼눈 위칸, gap = 두 눈 사이 */
-export function eyesAt(pose: ClawdPose, put: Put, c0: number, r0: number, gap: number, one = false) {
-  const E = EYE
-  const eyes = eyesOf(pose)
-  const lx = Math.round(pose.look ?? 0)
-  const up = pose.lookUp ? -1 : 0
-  for (const c of one ? [c0] : [c0, c0 + gap]) {
-    if (isFancyEye(eyes)) fancyEye(put, eyes, c, r0, c !== c0 || one, E)
-    else if (eyes === 'closed') put(c - 1, r0 + 1, 2, 1, E, 1)
-    else if (eyes === 'happy') {
-      put(c - 1, r0 + 1, 1, 1, E, 1)
-      put(c, r0, 1, 1, E, 1)
-      put(c + 1, r0 + 1, 1, 1, E, 1)
-    } else if (eyes === 'wide') put(c + lx, r0 - 1, 1, 3, E, 1)
-    else put(c + lx, r0 + up, 1, 2, E, 1)
-  }
-}
-
-/** 줄마다 [줄, 왼 칸, 너비] 로 몸을 채운다 */
-const rows = (put: Put, list: [number, number, number][], color: string) => list.forEach(([r, c, w]) => put(c, r, w, 1, color))
+type AnimalKind = 'snowman' | 'penguin' | 'reindeer' | 'chick' | 'octopus' | 'pumpkin'
+export type FriendKind = AnimalKind | FoodKind
 
 /** 꽃게: 빨간 등딱지, 자루 끝의 흰 눈알, 큰 집게 둘 (집게는 팔 높이를 따른다) */
 const CRAB = '#EE5A4E'
@@ -273,25 +245,37 @@ function pumpkinBody(pose: ClawdPose, put: Put) {
   }
 }
 
-export const FRIEND_BODY: Record<FriendKind, (pose: ClawdPose, put: Put) => void> = {
-  snowman: snowmanBody,
-  penguin: penguinBody,
-  reindeer: reindeerBody,
-  chick: chickBody,
-  octopus: octopusBody,
-  pumpkin: pumpkinBody,
+/** 모든 친구의 정의. 이름 · 몸 · 자리표 · 다리 없음은 모두 여기서 나온다 */
+export const FRIENDS: Record<FriendKind, FriendDef> = {
+  snowman: { name: '눈사람', group: 'winter', body: snowmanBody, legless: true, knit: 2, spots: { blush: [5, 11, 3, 1], tear: [6, 11, 3], hand: [0, 0], head: -1, eye: 1 } },
+  penguin: { name: '펭귄', group: 'winter', body: penguinBody, knit: 1, back: [WHITE, PENG], spots: { blush: [5, 12, 4, 1], tear: [6, 11, 4], hand: [0, 0], head: 0, eye: 2 } },
+  reindeer: { name: '순록', group: 'winter', body: reindeerBody, knit: 2, back: [DEER_L, DEER], spots: { blush: [4, 13, 4, 1], tear: [5, 12, 4], hand: [-1, 0], head: -2, eye: 2 } },
+  chick: { name: '병아리', group: 'season', body: chickBody, knit: 0, spots: { blush: [4, 12, 4, 2], tear: [5, 12, 4], hand: [-1, 0], head: -1, eye: 2 } },
+  octopus: { name: '문어', group: 'season', body: octopusBody, knit: 3, spots: { blush: [4, 12, 4, 2], tear: [5, 12, 4], hand: [0, 1], head: 0, eye: 2 } },
+  pumpkin: { name: '호박이', group: 'season', body: pumpkinBody, knit: 2, spots: { blush: [4, 12, 4, 2], tear: [5, 12, 4], hand: [0, 1], head: -1, eye: 2 } },
+  ...FOOD_FRIENDS,
 }
+export const FRIEND_KINDS = Object.keys(FRIENDS) as FriendKind[]
+const each = <T,>(pick: (d: FriendDef) => T) => Object.fromEntries(FRIEND_KINDS.map((k) => [k, pick(FRIENDS[k])])) as Record<FriendKind, T>
 
+export const FRIEND_NAME: Record<FriendKind, string> = each((d) => d.name)
+export const FRIEND_BODY = each((d) => d.body)
 /** 소품 자리표 (뜻은 motionKit.ts 의 Anchors). hermit = 꽃게 */
 export const FRIEND_SPOTS: Record<FriendKind | 'hermit', Anchors> = {
+  ...each((d) => d.spots),
   hermit: { blush: [4, 13, 5, 1], tear: [5, 12, 3], hand: [2, -1], head: 0, eye: 1 },
-  snowman: { blush: [5, 11, 3, 1], tear: [6, 11, 3], hand: [0, 0], head: -1, eye: 1 },
-  penguin: { blush: [5, 12, 4, 1], tear: [6, 11, 4], hand: [0, 0], head: 0, eye: 2 },
-  reindeer: { blush: [4, 13, 4, 1], tear: [5, 12, 4], hand: [-1, 0], head: -2, eye: 2 },
-  chick: { blush: [4, 12, 4, 2], tear: [5, 12, 4], hand: [-1, 0], head: -1, eye: 2 },
-  octopus: { blush: [4, 12, 4, 2], tear: [5, 12, 4], hand: [0, 1], head: 0, eye: 2 },
-  pumpkin: { blush: [4, 12, 4, 2], tear: [5, 12, 4], hand: [0, 1], head: -1, eye: 2 },
 }
 
 /** 다리가 없는 친구: 앉거나 누워도 몸이 내려앉지 않는다 (선인장은 바퀴 화분, 눈사람은 눈덩이) */
-export const NO_LEGS: ReadonlySet<string> = new Set(['cactus', 'snowman'])
+export const NO_LEGS: ReadonlySet<string> = new Set(['cactus', ...FRIEND_KINDS.filter((k) => FRIENDS[k].legless)])
+
+/** 시안을 잠깐 끼워 넣는다 (scripts/charkit.mjs 가 DRAFT=1 일 때만 부른다. 앱은 부르지 않는다) */
+export function registerDrafts(list: Record<string, FriendDef>) {
+  for (const [k, d] of Object.entries(list)) {
+    const kind = k as FriendKind
+    FRIENDS[kind] = d
+    FRIEND_NAME[kind] = d.name
+    FRIEND_BODY[kind] = d.body
+    FRIEND_SPOTS[kind] = d.spots
+  }
+}

@@ -1,12 +1,13 @@
 import { describe, expect, it } from 'vitest'
 import { CLAWD_MOVES, CLAWD_MOVE_NAME, CLAWD_OUTFIT_NAME, CLAWD_POOLS, clawdCells, clawdMovePose, type ClawdMove, type ClawdOutfit, type ClawdPose, type PixelKind } from './clawd'
+import { FRIEND_KINDS } from './clawdFriends'
 
 /*
  * Clawd 몸짓 시험 (12/11 귀여운 몸짓 8가지): 묶음·이름이 맞는지, 머리 위 소품(물음표·전구)이 모자와 닿지 않는지,
  * 왼쪽을 봐도 물음표가 거울 글자가 되지 않는지.
  */
 const NEW_1211: ClawdMove[] = ['blush', 'tilt', 'greet', 'sparkle', 'confetti', 'sniff', 'idea', 'snack']
-const KINDS: PixelKind[] = ['clawd', 'mushroom', 'hermit', 'bookworm', 'cactus', 'worm', 'snowman', 'penguin', 'reindeer', 'chick', 'octopus', 'pumpkin']
+const KINDS: PixelKind[] = ['clawd', 'mushroom', 'hermit', 'bookworm', 'cactus', 'worm', ...FRIEND_KINDS]
 type Cell = ReturnType<typeof clawdCells>[number]
 const key = (k: Cell) => `${k.c},${k.r},${k.w},${k.h},${k.color}`
 
