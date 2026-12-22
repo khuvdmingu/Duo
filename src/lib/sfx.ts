@@ -290,8 +290,9 @@ export const sfx = {
    * 밈 짤 모드 효과음 (12/13, 직접 지은 소리 — 유명 효과음을 베끼지 않는다)
    * dun 두둥 · drop 베이스 드롭 · clap 박수갈채 · trombone 슬픈 트롬본 · whistle 로켓 휘파람 · disco 디스코 한 마디
    */
-  meme(kind: 'dun' | 'drop' | 'clap' | 'trombone' | 'whistle' | 'disco') {
-    vibrate(kind === 'dun' ? [40, 60, 80] : kind === 'trombone' ? [20, 80, 20, 80, 60] : [16, 40, 16])
+  meme(kind: 'dun' | 'drop' | 'clap' | 'trombone' | 'whistle' | 'disco' | 'charge' | 'goal' | 'fanfare' | 'slip') {
+    // 터지는 때는 그림(src/fun/memeScenes.ts)과 맞춘다
+    vibrate(kind === 'dun' ? [40, 60, 80] : kind === 'trombone' ? [20, 80, 20, 80, 60] : kind === 'charge' ? [12, 60, 12, 60, 12, 540, 120] : kind === 'slip' ? [16, 900, 90] : [16, 40, 16])
     if (muted) return
     if (kind === 'dun') {
       // 낮은 두 번 찍기 + 쿵
@@ -308,6 +309,9 @@ export const sfx = {
       // 박수: 잡음 조각을 흩뿌린다
       for (let i = 0; i < 26; i++) noise(i * 0.045 + Math.random() * 0.03, 0.04 + Math.random() * 0.03, 0.03 + Math.random() * 0.03, 900 + Math.random() * 800)
       ;[N.C5, N.E5, N.G5].forEach((f, i) => tone(f, 0.1 + i * 0.08, 0.2, 'triangle', 0.06))
+      // 폭죽 두 번째 (1.45초)와 다시 커지는 박수
+      noise(1.45, 0.3, 0.07, 400)
+      for (let i = 0; i < 24; i++) noise(1.5 + i * 0.05 + Math.random() * 0.03, 0.05, 0.03 + Math.random() * 0.025, 900 + Math.random() * 800)
     } else if (kind === 'trombone') {
       // 네 음이 내려가며 마지막은 길게 떨림 (직접 지은 가락)
       ;[[311.13, 0], [293.66, 0.42], [277.18, 0.84]].forEach(([f, at]) => sweep(f, f * 0.97, at, 0.38, 'sawtooth', 0.06))
@@ -316,14 +320,50 @@ export const sfx = {
       sweep(400, 2400, 0, 0.9, 'sine', 0.08)
       ;[2637, 3136, 3520].forEach((f, i) => tone(f, 0.9 + i * 0.07, 0.15, 'sine', 0.04))
       noise(0, 0.9, 0.02, 3000)
+    } else if (kind === 'charge') {
+      // 기 모으기: 낮게 떨다 솟구침 → 0.72초 폭발 → 전기 소리
+      sweep(60, 420, 0, 0.72, 'sawtooth', 0.07, 14)
+      noise(0.1, 0.62, 0.03, 800)
+      sweep(320, 32, 0.72, 0.9, 'sine', 0.24)
+      noise(0.72, 0.7, 0.09, 200)
+      ;[N.C5, N.G5, N.C6].forEach((f) => tone(f, 0.76, 0.9, 'square', 0.025))
+      for (let i = 0; i < 5; i++) noise(1.3 + i * 0.24, 0.06, 0.035, 5000)
+    } else if (kind === 'goal') {
+      // 달려오는 발소리 → 0.52초 뻥 → 0.88초 그물과 함성, 휘슬
+      for (let i = 0; i < 5; i++) noise(0.05 + i * 0.09, 0.03, 0.025, 500)
+      sweep(190, 50, 0.52, 0.16, 'sine', 0.26)
+      noise(0.52, 0.06, 0.07, 1500)
+      noise(0.88, 0.16, 0.05, 3500)
+      for (let i = 0; i < 9; i++) noise(0.92 + i * 0.17, 0.45, 0.045 - i * 0.003, 500 + (i % 3) * 200)
+      ;[0, 0.16, 0.34].forEach((at, i) => sweep(2100, 2150, 1.1 + at, i === 2 ? 0.5 : 0.11, 'square', 0.018, 60))
+    } else if (kind === 'fanfare') {
+      // 나팔 (직접 지은 가락): 걸어오는 동안 짧게 셋, 0.95초 왕관이 앉을 때 화음
+      ;[[N.G4, 0.12, 0.12], [N.G4, 0.3, 0.12], [N.C5, 0.48, 0.34]].forEach(([f, at, d]) => {
+        tone(f, at, d, 'sawtooth', 0.045)
+        tone(f * 1.5, at, d, 'square', 0.02)
+      })
+      ;[N.C5, N.E5, N.G5, N.C6].forEach((f) => tone(f, 0.95, 1.1, 'sawtooth', 0.03))
+      noise(0.95, 0.7, 0.05, 5000)
+      ;[N.C6, N.E6, N.G6].forEach((f, i) => tone(f, 1.3 + i * 0.1, 0.4, 'triangle', 0.05))
+    } else if (kind === 'slip') {
+      // 콧노래 두 음 → 0.34초 삐끗, 위로 쭉 → 0.95초 철퍼덕 → 새소리 → 2초 뿅
+      tone(N.E5, 0.02, 0.12, 'sine', 0.05)
+      tone(N.G5, 0.17, 0.12, 'sine', 0.05)
+      sweep(500, 1900, 0.34, 0.3, 'triangle', 0.09)
+      sweep(1900, 260, 0.64, 0.31, 'triangle', 0.09)
+      sweep(140, 40, 0.95, 0.3, 'sine', 0.26)
+      noise(0.95, 0.25, 0.09, 300)
+      for (let i = 0; i < 5; i++) sweep(2300, 2900, 1.15 + i * 0.16, 0.08, 'sine', 0.025)
+      sweep(300, 900, 2.0, 0.14, 'sine', 0.1)
     } else {
-      // 디스코 한 마디: 쿵·칫·베이스
-      for (let b = 0; b < 4; b++) {
+      // 디스코 두 마디 반: 쿵·칫·베이스 (장면이 0.3초 박자로 3초 동안 춤춘다)
+      for (let b = 0; b < 9; b++) {
         sweep(150, 50, b * 0.3, 0.14, 'sine', 0.2)
         noise(b * 0.3 + 0.15, 0.05, 0.03, 7000)
-        tone([N.C4 / 2, N.C4 / 2, N.G4 / 2, N.C4 / 2][b], b * 0.3 + 0.15, 0.12, 'square', 0.04)
+        tone([N.C4 / 2, N.C4 / 2, N.G4 / 2, N.C4 / 2][b % 4], b * 0.3 + 0.15, 0.12, 'square', 0.04)
       }
-      tone(N.E6, 1.2, 0.3, 'triangle', 0.06)
+      ;[N.C6, N.E6, N.G6].forEach((f, i) => tone(f, 1.5 + i * 0.05, 0.3, 'triangle', 0.05))
+      tone(N.E6, 2.7, 0.3, 'triangle', 0.06)
     }
   },
   /** 승급·목표 달성 */
