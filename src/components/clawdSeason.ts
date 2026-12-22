@@ -3,20 +3,22 @@
  *   겨울: 눈싸움 · 눈썰매 · 스케이트 · 첫눈 · 붕어빵 (12월 선물 · 종 울리기, 1월 해돋이)
  *   봄: 나비  ·  여름: 수박 · 선풍기  ·  가을: 보름달 · 호박등
  * 눈싸움은 무대에 친구가 둘 이상이면 짝을 지어 서로 던진다 (KiwiStage): 던지는 쪽 = snowfight, 받아치는 쪽 = snowback.
- *   둘은 길이가 같고, 공이 닿는 때(SNOW_HIT)가 맞물려 있다. pose.gap = 두 친구 사이 칸 수
+ * 연말 트리(stageTree.ts) 옆에서만 하는 몸짓: 장식 달기 trim · 트리 구경 treegaze (12/23)
+ *   눈싸움 둘은 길이가 같고, 공이 닿는 때(SNOW_HIT)가 맞물려 있다. pose.gap = 두 친구 사이 칸 수
  */
 import type { ClawdPose } from './clawd'
 import { back, disc, ease, hop, q, seg, type Anchors, type Put } from './motionKit'
+import { BAUBLE_COLS, TRIM_LAND, TRIM_THROW } from './stageTree'
 
 export type ClawdMove3 =
   | 'snowfight' | 'snowback' | 'sled' | 'skate' | 'firstsnow' | 'bungeo' | 'gift' | 'carol' | 'sunrise'
-  | 'butterfly' | 'watermelon' | 'fan' | 'moon' | 'lantern'
-export type ClawdExtra3 = 'snowball' | 'sled' | 'skate' | 'snowfall' | 'bungeo' | 'gift' | 'bell' | 'bigsky' | 'butterfly' | 'melon' | 'fan' | 'lantern'
+  | 'butterfly' | 'watermelon' | 'fan' | 'moon' | 'lantern' | 'trim' | 'treegaze'
+export type ClawdExtra3 = 'bauble' | 'snowball' | 'sled' | 'skate' | 'snowfall' | 'bungeo' | 'gift' | 'bell' | 'bigsky' | 'butterfly' | 'melon' | 'fan' | 'lantern'
 
 /** 몸짓 길이(초) */
 export const CLAWD_MOVES3: Record<ClawdMove3, number> = {
   snowfight: 5.0, snowback: 5.0, sled: 3.6, skate: 3.6, firstsnow: 3.8, bungeo: 3.8, gift: 3.8, carol: 3.0, sunrise: 4.0,
-  butterfly: 3.8, watermelon: 3.8, fan: 3.4, moon: 4.0, lantern: 3.8,
+  butterfly: 3.8, watermelon: 3.8, fan: 3.4, moon: 4.0, lantern: 3.8, trim: 3.4, treegaze: 3.4,
 }
 export const CLAWD_MOVE_NAME3: Record<ClawdMove3, string> = {
   snowfight: '눈싸움',
@@ -33,10 +35,14 @@ export const CLAWD_MOVE_NAME3: Record<ClawdMove3, string> = {
   fan: '선풍기 아아',
   moon: '보름달 소원',
   lantern: '호박등 켜기',
+  trim: '트리 장식 달기',
+  treegaze: '트리 구경',
 }
 export const isSeasonMove = (m: string): m is ClawdMove3 => m in CLAWD_MOVES3
 /** 짝이 있을 때만 나오는 몸짓 (묶음에 넣지 않는다) */
 export const PAIR_ONLY: ClawdMove3[] = ['snowback']
+/** 연말 트리 옆에서만 나오는 몸짓 (묶음에 넣지 않는다) */
+export const TREE_ONLY: ClawdMove3[] = ['trim', 'treegaze']
 
 /** 눈싸움 시간표(초): 먼저 던짐 → 맞음, 받아 던짐 → 맞음 */
 export const SNOW_THROW = [1.15, 3.0] as const
@@ -131,6 +137,15 @@ export function extras3(pose: ClawdPose, put: Put, spot: Anchors): boolean {
         const k = (since - 0.62) / 0.43
         for (const [d, r] of [[-1, 1], [1, 0], [-1, 4], [1, 3]]) put(Math.round(face + d * (6 + k * 5)), Math.round(spot.eye + r + k * 4), 1, 1, SNOW)
       }
+      return true
+    }
+    case 'bauble': {
+      // 손에 든 방울과 고리: A = 색 번호
+      const [hi, mid, lo] = BAUBLE_COLS[Math.round(A) % BAUBLE_COLS.length]
+      H(17, ay - 3, 1, 1, GOLD)
+      H(16, ay - 2, 3, 3, mid)
+      H(16, ay - 2, 1, 1, hi)
+      H(18, ay, 1, 1, lo)
       return true
     }
     case 'sled': {
@@ -435,6 +450,19 @@ export function movePose3(m: ClawdMove3, t: number, seed: number, T: number): { 
       const wish = u > 0.52 && u < 0.84
       return { pose: { look: 1, lookUp: !wish && u < 0.52, armF: wish ? 1 : 0, armB: wish ? 1 : 0, bend: wish ? 0.35 : 0, eyes: wish ? 'closed' : u >= 0.84 ? 'happy' : 'open', blink: !wish && blink, blush: u >= 0.84, extra: 'bigsky', extraT: up, extraA: 0 }, lift: 0 }
     }
+    case 'trim': {
+      // 방울을 들어 보고 → 움츠렸다 → 폴짝 뛰며 던지고 → 가지에 걸리면 손뼉 (날아가는 방울은 무대가 그린다)
+      if (t < TRIM_THROW - 0.45) return { pose: { look: 1, armF: 1, eyes: tick(2) ? 'happy' : 'open', extra: 'bauble', extraT: t, extraA: seed }, lift: 0 }
+      if (t < TRIM_THROW - 0.15) return { pose: { look: 1, lookUp: true, armF: 0, sy: 0.88, extra: 'bauble', extraT: t, extraA: seed }, lift: 0 }
+      const j = seg(t, TRIM_THROW - 0.15, TRIM_THROW + 0.35)
+      if (j < 1) return { pose: { look: 1, lookUp: true, armF: 2, eyes: 'open', extra: t < TRIM_THROW ? 'bauble' : undefined, extraT: t, extraA: seed }, lift: Math.sin(j * Math.PI) * 0.26 }
+      if (t < TRIM_LAND) return { pose: { look: 1, lookUp: true, armF: 1, armB: 1, eyes: 'wide' }, lift: 0 }
+      return { pose: { look: 1, armF: tick(7) ? 2 : 1, armB: tick(7) ? 1 : 2, eyes: 'happy' }, lift: Math.abs(Math.sin((t - TRIM_LAND) * Math.PI * 2.2)) * 0.09 }
+    }
+    case 'treegaze':
+      // 우와 → 두 손 모으고 살랑살랑
+      if (u < 0.4) return { pose: { look: 1, lookUp: true, eyes: u < 0.14 ? 'wide' : 'open', blink: u >= 0.14 && blink, armF: 1, armB: u < 0.14 ? 1 : 0 }, lift: u < 0.14 ? Math.sin((u / 0.14) * Math.PI) * 0.08 : 0 }
+      return { pose: { look: 1, eyes: 'happy', blush: true, armF: -1, armB: -1, lean: Math.sin(t * Math.PI * 1.1) * 0.4, extra: u > 0.5 ? 'heart' : undefined, extraT: seg(u, 0.5, 1) }, lift: 0 }
     case 'butterfly': {
       // 눈으로 좇다 폴짝 → 머리에 살포시 앉으면 숨죽이고 웃음
       if (u > 0.66) return { pose: { eyes: 'happy', blush: true, armF: -1, armB: -1, sy: 1 + Math.sin(t * 2) * 0.01, extra: 'butterfly', extraT: t, extraA: 1 }, lift: 0 }

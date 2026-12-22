@@ -1,7 +1,9 @@
 import { useEffect, useRef } from 'react'
 import { CLAWD_MOVES, CLAWD_POOLS, DEFAULT_CHARACTER, PARTY_MAX, cacheCharacter, cacheParty, cachedParty, clawdMovePose, drawClawd, interleave, partyList, seasonMoves, type CharKind, type ClawdMove, type ClawdPose, type PixelKind } from './clawd'
 import { PLANT_ACT_SEC, PLANT_H, drawPlant, drawPlantAct, plantActPose, plantBloomCells, plantCells, plantMotion, plantTop, type PlantAct, type PlantCell, type PlantMood } from './plant'
-import { charDepthNow, clawdOutfitNow, clawdSkinNow, plantLookNow, refreshLooks, seasonOf } from './looks'
+import { charDepthNow, clawdOutfitNow, clawdSkinNow, plantLookNow, refreshLooks, seasonOf, yearTreeNow } from './looks'
+import { ACT_TALK, TALK_ODDS, TALK_SEC, TALK_SURE, type TalkKey } from './actTalk'
+import { BAUBLES, TREE_H, TREE_W, TRIM_LAND, TRIM_THROW, drawFlyingBauble, drawTree, newTree } from './stageTree'
 import type { PlantFace } from './plantMore'
 import { loadPlant, plantNow } from '@/srs/plant'
 import { getSettings } from '@/srs/session'
@@ -112,6 +114,8 @@ interface Agent {
   byFriend?: boolean
   /** Clawd: 화분이 옆까지 걸어가서 물 주기 */
   waterAfter?: boolean
+  /** 연말 트리 옆까지 걸어가서 놀기 (12/23) */
+  treeAfter?: boolean
   /** 눈싸움 상대까지의 칸 수 (12/22). 짝이 없으면 없음 */
   gap?: number
 }
@@ -233,6 +237,8 @@ export function KiwiStage({
   say,
   paused = false,
   seated = false,
+  tree = false,
+  chatty = false,
 }: {
   count?: number
   mood?: KiwiAct
@@ -256,6 +262,10 @@ export function KiwiStage({
   paused?: boolean
   /** 좁은 자리(입력칸 오른쪽 끝)에 나란히 앉는다: 돌아다니지 않고 저마다 제 칸에 (12/21 폰: 화분이와 Clawd 가 겹쳐 보였다) */
   seated?: boolean
+  /** 연말(12월 1일~1월 7일)에 오른쪽 구석에 큰 트리를 세운다 (12/23, 홈만). 친구들이 다가가 장식을 달고 구경한다 */
+  tree?: boolean
+  /** 몸짓에 맞춰 한마디씩 하고 옆 친구가 받아 준다 (12/23, 홈만). 그동안 say 는 가린다 */
+  chatty?: boolean
 }) {
   const ref = useRef<HTMLCanvasElement>(null)
   const moodRef = useRef(mood)
@@ -389,6 +399,33 @@ export function KiwiStage({
       return { W: cv.width, H: cv.height, d }
     }
     let dim = size()
+    // 연말 트리 (12/23): 그림은 stageTree.ts. 칸은 친구들과 같게, 무대보다 크면 줄인다
+    const treeState = newTree()
+    let guest: Agent | null = null
+    /** 처음엔 곧 한 명이 다가간다 (홈은 잠깐만 보니까) */
+    let treeSoon = true
+    const treeKind = () => (tree ? yearTreeNow() : null)
+    const treeCell = () => Math.max(1, Math.min(Math.round(k() * 0.075), Math.floor((ground() * 0.99) / TREE_H)))
+    const treeX = () => dim.W - (TREE_W / 2 + 0.5) * treeCell()
+    /** 트리에서 놀 때 서는 자리 */
+    const treeSpot = () => treeX() - treeCell() * 9 - Math.max(1, Math.round(k() * 0.075)) * 6.5
+    // 몸짓 대사 (12/23, actTalk.ts): 몸짓 하나에 한 번 골라 두고 때가 되면 띄운다. src = 말을 꺼낸 몸짓 (끊기면 대사도 지운다)
+    let chats: { a: Agent; line: string; at: number; src: Agent; act: KiwiAct }[] = []
+    let clockMs = performance.now()
+    const talk = (a: Agent, key: TalkKey, both = false) => {
+      const cues = chatty ? ACT_TALK[key] : undefined
+      if (!cues || (!both && chats.length) || Math.random() > (TALK_SURE[key] ?? TALK_ODDS)) return
+      const pal = key === 'water' ? agents.find(isPlant) : agents.filter((b) => b !== a && b.state !== 'sleep').sort((p, q) => Math.abs(p.x - a.x) - Math.abs(q.x - a.x))[0]
+      for (const [sec, who, list] of cues) {
+        const b = who === 'me' ? a : pal
+        if (b) chats.push({ a: b, line: list[Math.floor(Math.random() * list.length)], at: clockMs + sec * 1000, src: a, act: a.act })
+      }
+    }
+    /** 지금 떠 있을 한마디 (겹치면 나중 것) */
+    const chatNow = (now: number) => {
+      chats = chats.filter((c) => now < c.at + TALK_SEC * 1000 && (now >= c.at || (c.src.state === 'act' && c.src.act === c.act)))
+      return chats.filter((c) => now >= c.at).pop()
+    }
     const k = () => dim.H * 0.5 * scale // 키위 크기 (꼬리~부리 1.21k) — 12/6 사용자 요청으로 0.8배
     const ground = () => dim.H * 0.94
 
@@ -407,6 +444,8 @@ export function KiwiStage({
       const named = poolRef.current
       const w = weatherRef.current
       const margin = k() * 0.8
+      const hi = laneRight(margin)
+      a.treeAfter = false
       const dozy = m === 'doze' || named === 'doze'
       // 날씨에 가끔 반응
       if (w !== 'clear' && rnd(a.seed++) < 0.15) return playFrom(a, w)
@@ -426,6 +465,8 @@ export function KiwiStage({
           return
         }
       }
+      // 연말 트리 옆으로 걸어가서 놀기 (한 번에 한 명, 트리 왼쪽에 선다)
+      if (!guest && treeKind() && !isPlant(a) && (treeSoon ? agents.every((b) => isPlant(b) || b.x <= a.x) : rnd(a.seed++) < (dozy ? 0.08 : 0.17))) return goTree(a)
       // 밤엔 가끔 누워서 짧게 잔다
       if (dozy && (sleepSpr || isC(a)) && rnd(a.seed++) < 0.25) {
         a.state = 'sleep'
@@ -437,12 +478,12 @@ export function KiwiStage({
       if (r < 0.45) {
         // 절반쯤은 걸어 다닌다. 너무 가까운 곳이면 반대쪽으로 (움직임이 눈에 띄게)
         const lo = laneLeft(margin)
-        const span = Math.max(1, dim.W - margin - lo)
+        const span = Math.max(1, hi - lo)
         let to = lo + rnd(a.seed++) * span
         if (Math.abs(to - a.x) < span * 0.2) to = a.x < lo + span / 2 ? lo + span * (0.6 + rnd(a.seed++) * 0.4) : lo + span * rnd(a.seed++) * 0.4
         a.state = 'walk'
         a.t = 0
-        a.to = apart(a, to, lo, dim.W - margin)
+        a.to = apart(a, to, lo, hi)
         a.face = a.to > a.x ? 1 : -1
       } else if (r < 0.58) {
         a.state = 'peck'
@@ -483,18 +524,92 @@ export function KiwiStage({
       a.until = 1.6
       a.plantMood = mood
     }
-    const playClawd = (a: Agent, m: ClawdMove) => {
+    const playClawd = (a: Agent, m: ClawdMove, words?: TalkKey) => {
       a.state = 'act'
       a.t = 0
       a.act = m as unknown as KiwiAct
       a.until = CLAWD_MOVES[m]
       a.gap = undefined
       if (m === 'snowfight') snowPair(a)
+      if (m !== 'snowback') talk(a, words ?? m, m === 'snowfight' || words === 'poke')
+    }
+    /** 트리 옆 자리로 걸어간다 */
+    const goTree = (a: Agent) => {
+      treeSoon = false
+      guest = a
+      a.state = 'walk'
+      a.t = 0
+      a.to = treeSpot()
+      a.face = a.to > a.x ? 1 : -1
+      a.peckAfter = false
+      a.waterAfter = false
+      a.treeAfter = true
+      // 자리에 먼저 서 있던 친구는 비켜 준다
+      for (const b of agents) if (b !== a && !isPlant(b) && b.state !== 'act' && Math.abs(b.x - a.to) < k() * 0.95) stepBack(b)
+    }
+    /** 트리 옆자리를 비우고 제 구역으로 돌아간다 */
+    const stepBack = (a: Agent) => {
+      const margin = k() * 0.8
+      const lo = laneLeft(margin)
+      const hi = laneRight(margin)
+      a.state = 'walk'
+      a.t = 0
+      a.peckAfter = a.waterAfter = a.treeAfter = false
+      a.to = apart(a, hi - rnd(a.seed++) * (hi - lo) * 0.6, lo, hi)
+      a.face = a.to > a.x ? 1 : -1
+    }
+    /** 트리 옆에 도착: 빈 가지가 있으면 대개 방울을 달고, 아니면 구경 · 선물 · 종. 키위는 올려다본다 */
+    const playTree = (a: Agent) => {
+      a.face = 1
+      if (!isC(a)) {
+        treeState.flash = Math.max(treeState.flash, 1.6)
+        return play(a, pick(['lookup', 'joy', 'eager'] as KiwiAct[], a))
+      }
+      const room = treeState.hung < BAUBLES.length && !treeState.full
+      if (room && rnd(a.seed++) < 0.7) {
+        a.seed = Math.ceil(a.seed / 4) * 4 + (treeState.hung % 4) // 손에 든 방울 색 = 달릴 방울 색
+        return playClawd(a, 'trim')
+      }
+      // 새해 첫 주엔 구경하며 새해 인사를 나눈다
+      if (treeKind() === 'newyear') playClawd(a, pick(['treegaze', 'treegaze', 'carol', 'sunrise'], a), 'newyear')
+      else playClawd(a, pick(['treegaze', 'treegaze', 'gift', 'carol'], a))
+      treeState.flash = Math.max(treeState.flash, 1.6)
+    }
+    /** 트리 시간: 날아간 방울이 걸리는 때, 번쩍임, 다 달린 뒤 다시 비우기 */
+    const tickTree = (dt: number) => {
+      const s = treeState
+      s.flash = Math.max(0, s.flash - dt)
+      s.pop = Math.max(0, s.pop - dt)
+      if (s.full > 0) {
+        s.full -= dt
+        if (s.full <= 0) Object.assign(s, newTree())
+      }
+      const g = guest
+      if (!g) return
+      if (g.state === 'act' && (g.act as string) === 'trim') {
+        if (g.t >= TRIM_LAND && g.t - dt < TRIM_LAND && s.hung < BAUBLES.length) {
+          s.hung++
+          s.pop = 0.7
+          s.flash = 0.8
+          if (s.hung === BAUBLES.length) {
+            // 다 달았다: 전구가 번쩍이고 다 같이 기뻐한다. 한참 뒤에 다시 처음처럼
+            s.flash = 5
+            s.full = 45
+            chats = []
+            for (const b of agents) if (b !== g && b.state !== 'sleep' && !isPlant(b)) playFrom(b, 'gladhop')
+            chats = []
+            talk(g, 'treefull')
+          }
+        }
+      } else if (!g.treeAfter && g.state !== 'act') {
+        guest = null
+        if (g.state === 'idle' && Math.abs(g.x - treeSpot()) < k() * 0.5) stepBack(g)
+      }
     }
     /** 눈싸움 (12/22): 놀고 있는 픽셀 친구가 가까이 있으면 마주 보고 서로 던진다. 없으면 혼자 멀리 던지고 날아온 눈에 맞는다 */
     const snowPair = (a: Agent) => {
       const kk = k()
-      const free = (b: Agent) => b !== a && isC(b) && (b.state === 'idle' || b.state === 'peck' || (b.state === 'walk' && !b.waterAfter))
+      const free = (b: Agent) => b !== a && isC(b) && (b.state === 'idle' || b.state === 'peck' || (b.state === 'walk' && !b.waterAfter && !b.treeAfter))
       const far = (b: Agent) => Math.abs(b.x - a.x)
       const foe = agents.filter((b) => free(b) && far(b) > kk * 1.1).sort((b, d) => far(b) - far(d))[0]
       if (!foe) return
@@ -502,6 +617,8 @@ export function KiwiStage({
       playClawd(foe, 'snowback')
       foe.face = a.face === 1 ? -1 : 1
       a.gap = foe.gap = Math.round(far(foe) / Math.max(1, Math.round(kk * 0.075)))
+      chats = []
+      talk(foe, 'snowback', true)
     }
     // 띠 그림은 그 동작을 처음 할 때 받는다 (받는 동안은 그냥 서 있다가 다음에)
     const play = (a: Agent, act: KiwiAct) => {
@@ -520,6 +637,11 @@ export function KiwiStage({
       const p = buddy ? agents.find(isPlant) : undefined
       return p ? Math.min(p.x + k() * 1.25, dim.W - margin) : margin
     }
+    /** 연말 트리가 서면 트리 옆 한 자리를 비워 두고 그 왼쪽까지만 */
+    const laneRight = (margin: number) => {
+      const edge = dim.W - margin
+      return treeKind() ? Math.min(edge, treeSpot() - k() * 1.05) : edge
+    }
     /** 멈춰 설 자리가 다른 친구와 겹치면 옆으로 비킨다 (12/22: 클라드가 화분이 앞을 가리고 섰다). 자리가 없으면 고른 그대로 */
     const apart = (a: Agent, to: number, lo: number, hi: number) => {
       const gap = k() * 1.05
@@ -531,10 +653,15 @@ export function KiwiStage({
     }
     const place = () => {
       const kk = k()
+      guest = null
+      treeSoon = true
+      chats = []
       const n = Math.max(1, Math.min(PARTY_MAX, count ?? list.length))
-      const span = Math.min(dim.W - kk * 1.6, kk * 1.5 * (n - 1))
+      const right = laneRight(kk * 0.8)
+      const mid = (kk * 0.8 + right) / 2
+      const span = Math.min(right - kk * 0.8, kk * 1.5 * (n - 1))
       agents = Array.from({ length: n }, (_, i) => ({
-        x: dim.W / 2 - span / 2 + (n > 1 ? (span * i) / (n - 1) : 0),
+        x: mid - span / 2 + (n > 1 ? (span * i) / (n - 1) : 0),
         face: (i % 2 ? -1 : 1) as 1 | -1,
         state: 'idle',
         t: 0,
@@ -551,7 +678,7 @@ export function KiwiStage({
       }
       // 화분이는 왼쪽에 서 있고, 친구들은 오른쪽을 돌아다닌다
       const p = agents.find(isPlant)
-      if (p) p.x = n > 1 ? (buddy ? kk * 0.8 : Math.max(kk * 0.9, dim.W * 0.22)) : dim.W / 2
+      if (p) p.x = n > 1 ? (buddy ? kk * 0.8 : Math.max(kk * 0.9, dim.W * 0.22)) : mid
       if (p && buddy && n > 1) {
         const lo = laneLeft(kk * 0.8)
         const others = agents.filter((a) => a !== p)
@@ -597,6 +724,7 @@ export function KiwiStage({
       }
       const dt = Math.min(0.05, (now - last) / 1000)
       last = now
+      clockMs = now
       const c = cv.getContext('2d')!
       c.clearRect(0, 0, dim.W, dim.H)
       // 바로 반응 (맞힘·틀림): 자고 있어도 깨서
@@ -609,6 +737,18 @@ export function KiwiStage({
       if (spr) {
         const kk = k()
         const G = ground()
+        // 연말 트리는 친구들 뒤에. 새해 첫 주엔 선물 대신 새해 숫자판
+        const tk = treeKind()
+        if (tk) {
+          if (!reduce) tickTree(dt)
+          c.save()
+          c.fillStyle = 'rgba(0,0,0,0.28)'
+          c.beginPath()
+          c.ellipse(treeX(), G + 0.02 * kk, treeCell() * 9, kk * 0.07, 0, 0, Math.PI * 2)
+          c.fill()
+          c.restore()
+          drawTree(c, treeX(), G, treeCell(), treeState, reduce ? 0 : now / 1000, tk === 'newyear' ? new Date().getFullYear() : undefined)
+        }
         for (const a of agents) {
           if (isPlant(a)) {
             // 화분이: 기분은 자란 모습(srs/plant.ts)에서, 누르거나 반응하면 잠깐 바뀐다.
@@ -628,7 +768,8 @@ export function KiwiStage({
             if (!reduce && healthy && a.state === 'idle' && a.t > a.until && (!small || rnd(a.seed++) < 0.5)) startPlantAct(a, plantIdleAct(a))
             else if (!reduce && small && a.state === 'idle' && a.t > a.until && (v?.mood ?? 'sleep') !== 'sleep') {
               const margin = kk * 0.8
-              a.to = apart(a, margin + rnd(a.seed++) * Math.max(1, dim.W - margin * 2), margin, dim.W - margin)
+              const hi = laneRight(margin)
+              a.to = apart(a, margin + rnd(a.seed++) * Math.max(1, hi - margin), margin, hi)
               a.face = a.to > a.x ? 1 : -1
               a.state = 'walk'
               a.t = 0
@@ -687,6 +828,9 @@ export function KiwiStage({
                   a.face = pot.x > a.x ? 1 : -1
                   playClawd(a, 'water')
                   if (pot.state !== 'walk') startPlantAct(pot, 'water', true)
+                } else if (a.treeAfter) {
+                  a.treeAfter = false
+                  playTree(a)
                 } else if (a.peckAfter) {
                   a.peckAfter = false
                   a.state = 'peck'
@@ -729,6 +873,11 @@ export function KiwiStage({
             if (charDepthNow()) pose.depth = 2
             // 선인장은 바퀴로 굴러가니 걸을 때 몸이 뜨지 않는다
             drawClawd(c, a.x, G - hopY - (a.kind === 'cactus' && a.state === 'walk' ? 0 : lift), Math.max(1, Math.round(kk * 0.075)), pose, a.face < 0 ? -1 : 1, a.kind as PixelKind)
+            // 트리로 던진 방울: 손을 떠나 가지에 걸릴 때까지
+            if (tk && a === guest && a.state === 'act' && (a.act as string) === 'trim' && a.t >= TRIM_THROW && a.t < TRIM_LAND && treeState.hung < BAUBLES.length) {
+              const p = Math.max(1, Math.round(kk * 0.075))
+              drawFlyingBauble(c, treeX(), G, treeCell(), [a.x + p * 7, G - p * 13], treeState.hung, (a.t - TRIM_THROW) / (TRIM_LAND - TRIM_THROW))
+            }
             continue
           }
           if (a.state === 'sleep' && sleepSpr) {
@@ -777,9 +926,11 @@ export function KiwiStage({
         sayShown = sayKey
         sayT = now
       }
+      // 몸짓 대사가 떠 있으면 그것만, 아니면 평소 대사
+      const chat = reduce ? undefined : chatNow(now)
+      const bubbles = chat ? [{ a: chat.a, line: chat.line, since: chat.at }] : talks.map((line, i) => ({ a: agents[i], line, since: sayT }))
       if (spr)
-        talks.forEach((line, i) => {
-          const a = agents[i]
+        bubbles.forEach(({ a, line, since }) => {
           if (!line || !a) return
           const kk = k()
           const G = ground()
@@ -797,8 +948,10 @@ export function KiwiStage({
           const w = c.measureText(line).width
           const headOf = (q: Agent) => (isPlant(q) ? (q.head ?? 0.8) + 0.05 : q.state === 'sleep' ? 0.62 : 1.0) // Clawd 는 모자 높이까지 (12/22)
           // 움직임 줄이기면 한 장만 그리므로 떠오르기 없이 바로 보인다 (12/20 D25: 첫 장이 투명하게 남던 것)
-          const p = reduce ? 1 : Math.min(1, (now - sayT) / 300)
-          const x = Math.max(w / 2 + 4 * dim.d, Math.min(dim.W - w / 2 - 4 * dim.d, a.x))
+          const p = reduce ? 1 : Math.min(1, (now - since) / 300)
+          // 연말 트리를 가리지 않게, 들어가면 트리 왼쪽에 띄운다
+          const right = treeKind() && w < treeX() - treeCell() * 8 - 8 * dim.d ? treeX() - treeCell() * 8 : dim.W - 4 * dim.d
+          const x = Math.max(w / 2 + 4 * dim.d, Math.min(right - w / 2, a.x))
           // 글자 폭 안에 선 친구 중 가장 높은 머리 위로 (12/22: 작은 화분이의 말이 옆 Clawd 머리에 겹쳤다)
           const head = Math.max(headOf(a), ...agents.filter((q) => Math.abs(q.x - x) < w / 2 + kk * 0.45).map(headOf))
           const y = Math.max(fs + 3 * dim.d, G - head * kk - 6 * dim.d) + (1 - p) * 6 * dim.d
@@ -920,6 +1073,14 @@ export function KiwiStage({
     const onTap = (e: PointerEvent) => {
       const r = cv.getBoundingClientRect()
       const x = (e.clientX - r.left) * dim.d
+      // 트리를 누르면 전구가 번쩍이고, 놀고 있던 가까운 친구가 다가간다
+      if (!reduce && treeKind() && Math.abs(x - treeX()) < treeCell() * 9) {
+        livelyUntil = performance.now() + LIVELY_MS
+        treeState.flash = 2.4
+        const free = agents.filter((g) => !isPlant(g) && g.state !== 'act').sort((p, q) => q.x - p.x)[0]
+        if (!guest && free) goTree(free)
+        return
+      }
       const near = agents.reduce<Agent | null>((b, g) => (!b || Math.abs(g.x - x) < Math.abs(b.x - x) ? g : b), null)
       if (!near || reduce) return
       livelyUntil = performance.now() + LIVELY_MS
@@ -930,12 +1091,14 @@ export function KiwiStage({
       if (!a) return
       if (Math.abs(a.x - x) < kk * 0.45 && a.state !== 'sleep') {
         // 직접 눌렀으면 반가워하는 몸짓
-        if (isC(a)) playClawd(a, pick(CLAWD_POOLS.tap, a))
+        chats = []
+        if (isC(a)) playClawd(a, pick(CLAWD_POOLS.tap, a), 'poke')
         else play(a, pick(['cheernod', 'tilt', 'nod', 'giggle', 'wag'] as KiwiAct[], a))
         return
       }
       const margin = kk * 0.6
-      a.to = Math.max(margin, Math.min(dim.W - margin, x))
+      a.treeAfter = false
+      a.to = Math.max(margin, Math.min(laneRight(margin), x))
       a.face = a.to > a.x ? 1 : -1
       a.state = 'walk'
       a.t = 0
@@ -999,7 +1162,7 @@ export function KiwiStage({
       ro.disconnect()
       io?.disconnect()
     }
-  }, [count, height, party?.join(), buddy, scale, seated])
+  }, [count, height, party?.join(), buddy, scale, seated, tree, chatty])
 
   // paused 가 풀리거나, 반응·대사·묶음(듣기면 헤드폰)이 바뀌면 다시 돌린다 (돌고 있으면 그대로). 움직임 줄이기면 바뀐 모습을 한 장 그린다 (12/20 D25)
   const sayKey = Array.isArray(say) ? say.join('|') : (say ?? '')

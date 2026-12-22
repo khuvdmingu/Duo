@@ -21,6 +21,7 @@ const C = await import('../src/components/clawd.ts')
 const L = await import('../src/components/clawdLooks.ts')
 const M = await import('../src/components/clawdMoves.ts')
 const S = await import('../src/components/clawdSeason.ts')
+const Y = await import('../src/components/stageTree.ts')
 const P = await import('../src/components/plant.ts')
 const PM = existsSync(new URL('../src/components/plantMore.ts', import.meta.url)) ? await import('../src/components/plantMore.ts') : {}
 
@@ -274,8 +275,29 @@ Object.assign(SHEETS, {
     return sheet('friends', '꽃게와 새 친구 여섯', 8, 132, 116, tiles, true)
   }
   SHEETS.season = () => {
-    const all = Object.keys(S.CLAWD_MOVES3).filter((m) => !S.PAIR_ONLY.includes(m))
+    const all = Object.keys(S.CLAWD_MOVES3).filter((m) => !S.PAIR_ONLY.includes(m) && !S.TREE_ONLY.includes(m))
     return sheet('season', `계절 몸짓 ${all.length}가지`, 5, 190, 170, all.map((m, i) => moveTile(m, i, { x: 74, kind: ['clawd', ...PALS][i % 8] })))
+  }
+  // 연말 트리: 무대와 같은 자리에 친구를 세우고 장식 달기 · 구경 (12/23)
+  SHEETS.tree = () => {
+    const spot = (kind, m, hung, year, seed) => ({
+      code: C.CHARACTER_NAME[kind],
+      name: C.CLAWD_MOVE_NAME[m] + (year ? ' (새해 첫 주)' : ''),
+      T: C.CLAWD_MOVES[m],
+      key: m === 'trim' ? Y.TRIM_THROW + 0.25 : 2.6,
+      draw: (c, t, w, h) => {
+        const p = 6
+        const G = h - 20
+        const tx = w - (Y.TREE_W / 2 + 1) * p
+        const landed = m === 'trim' && t >= Y.TRIM_LAND
+        const s = { hung: hung + (landed ? 1 : 0), flash: m === 'trim' ? Math.max(0, landed ? 0.8 - (t - Y.TRIM_LAND) : 0) : Math.max(0, 1.6 - t), pop: landed ? Math.max(0, 0.7 - (t - Y.TRIM_LAND)) : 0, full: 0 }
+        Y.drawTree(c, tx, G, p, s, t, year)
+        const x = tx - 15.5 * p
+        clawd(c, w, h, C.clawdMovePose(m, t, seed), { x, p, kind })
+        if (m === 'trim' && t >= Y.TRIM_THROW && t < Y.TRIM_LAND) Y.drawFlyingBauble(c, tx, G, p, [x + p * 7, G - p * 13], hung, (t - Y.TRIM_THROW) / (Y.TRIM_LAND - Y.TRIM_THROW))
+      },
+    })
+    return sheet('tree', '연말 트리', 3, 250, 190, [spot('clawd', 'trim', 4, 0, 4), spot('penguin', 'treegaze', 7), spot('chick', 'trim', 9, 0, 1), spot('hermit', 'treegaze', 10), spot('reindeer', 'trim', 6, 2027, 2), spot('octopus', 'treegaze', 10, 2027)])
   }
   SHEETS.pair = () => {
     const duo = (a, b, gap) => ({
