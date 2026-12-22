@@ -17,7 +17,7 @@ import { MotionImage } from './MotionImage'
 import { fitWord } from '@/lib/fitWord'
 import { acceptAlts } from '@/lib/wordForms'
 import { db } from '@/db/db'
-import { shuffle } from '@/lib/utils'
+import { shuffle, plainDots } from '@/lib/utils'
 import { misspellings, pickMisspellings } from '@/srs/misspell'
 import { cn } from '@/lib/utils'
 import { hype } from '@/fun/hype'
@@ -182,7 +182,7 @@ export function MeaningCard({ word, rate, mode, onDone, exampleIndex = 0, sense,
               {sense !== undefined && word.senseImg?.[sense + 1] && <MotionImage key={`${word.id}-s${sense + 1}`} src={word.senseImg[sense + 1]} />}
               <p className="flex flex-wrap items-center gap-2 text-2xl font-semibold">
                 <PosTag pos={other.pos ?? word.pos} />
-                {other.ko}
+                {plainDots(other.ko)}
               </p>
               {/* 이 뜻으로 쓰인 예문 (12/9 D2: 예문마다 뜻 번호가 있다. moreSenses[i] = i+1 번째 뜻) */}
               {senseEx && <Sentence key={senseEx.en} example={senseEx} lemma={word.lemma} />}

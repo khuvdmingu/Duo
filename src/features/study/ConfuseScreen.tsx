@@ -10,7 +10,7 @@ import { lines } from '@/components/Lines'
 import { db } from '@/db/db'
 import { targetOf } from '@/data/load'
 import type { Example, Word } from '@/data/types'
-import { cn, shuffle } from '@/lib/utils'
+import { cn, shuffle, plainDots } from '@/lib/utils'
 import { buzz } from '@/lib/sfx'
 import { announce } from '@/lib/announce'
 import { missSpelling } from '@/srs/session'
@@ -232,7 +232,7 @@ export function ConfuseScreen({ onExit, kind = 'spell' }: { onExit: () => void; 
               <div key={o.lemma} className="flex items-baseline gap-2 text-note">
                 {o.ok ? <Check className="size-4 shrink-0 self-center text-success" /> : <X className="size-4 shrink-0 self-center text-muted-foreground" />}
                 <span lang="en" className="font-word text-md font-semibold">{o.lemma}</span>
-                <span className="min-w-0 text-muted-foreground">{o.ko}</span>
+                <span className="min-w-0 text-muted-foreground">{plainDots(o.ko)}</span>
               </div>
             ))}
           </div>

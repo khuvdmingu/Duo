@@ -338,7 +338,7 @@ export function MeasureHistory({ ins }: { ins: Insights }) {
         </CardTitle>
         <p className="text-meta text-muted-foreground">
           {h[0].words.toLocaleString()} → <b className="text-foreground">{h.at(-1)!.words.toLocaleString()}</b>단어 ({h.at(-1)!.words - h[0].words >= 0 ? '+' : ''}
-          {h.at(-1)!.words - h[0].words})
+          {(h.at(-1)!.words - h[0].words).toLocaleString()})
         </p>
       </CardHeader>
       <CardContent>

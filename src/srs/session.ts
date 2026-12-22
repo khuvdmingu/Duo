@@ -1,7 +1,7 @@
 import { nextPicPeek } from './picture'
 import { adaptOrder, knowProb, learnerModel, LIKELY_KNOWN, type LearnerModel } from './model'
 import { allWords, db, getKV, setKV } from '@/db/db'
-import { CARD_KINDS, DEFAULT_SETTINGS, LEVELS, SKILLS, type CardRow, type Decision, type Level, type LogRow, type Settings, type Skill, type Word } from '@/data/types'
+import { CARD_KINDS, DEFAULT_SETTINGS, LEVELS, SKILLS, type CardRow, type Decision, type Level, type LogRow, type QuizMode, type Settings, type Skill, type Word } from '@/data/types'
 import { startOfToday, startOfDayOffset } from '@/lib/utils'
 import { slotsLeftToday } from '@/lib/slots'
 import { Rating, recallAt, reviveCard, schedulerFor, schedulerPromise, type Grade, type Scheduler } from './scheduler'
@@ -167,8 +167,10 @@ export const isCheckCard = (c: Pick<CardRow, 'skill' | 'fsrs'>, w?: Pick<Word, '
  * headset: 이어폰 연결 여부(모르면 null). 「이어폰 없으면 소리 끄기」가 켜져 있고 이어폰이 없으면 학습 화면처럼 듣기 카드를 미룬다
  * (3차 B3: 홈은 설정의 「소리 끔」만 봐서, 이어폰 없는 날 홈 「복습 N」·새 단어 권장 수에 듣기 카드가 들어 있었다)
  */
-export async function dueCounts(now = Date.now(), headset: boolean | null = null): Promise<{ due: number; held: number; checks: number }> {
-  const s = await getKV<Partial<Settings>>('settings', {})
+/** quiz: 시작 창에서 문제 모양을 바꿔 볼 때 (아직 저장 전). 없으면 저장된 것 */
+export async function dueCounts(now = Date.now(), headset: boolean | null = null, quiz?: QuizMode): Promise<{ due: number; held: number; checks: number }> {
+  const saved = await getKV<Partial<Settings>>('settings', {})
+  const s = quiz ? { ...saved, quizMode: quiz } : saved
   const silent = !!s.muted || (s.soundByHeadset !== false && headset === false)
   const sel = await selectDue(now, heldFn(s, silent))
   return { due: sel.cards.length, held: sel.held.length, checks: sel.cards.filter((c) => isCheckCard(c, sel.words.get(c.wordId))).length }

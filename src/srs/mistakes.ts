@@ -242,7 +242,8 @@ export function spellPatterns(rows: MistakeRow[]): SpellPattern[] {
       const kind = classifySpelling(t, r.word.lemma, c)
       const x = by.get(kind) ?? { kind, n: 0, examples: [] }
       x.n++
-      if (x.examples.length < 3) x.examples.push({ typed: t, answer: r.word.lemma })
+      // 같은 실수를 두 번 했어도 예는 한 번만
+      if (x.examples.length < 3 && !x.examples.some((e) => e.typed === t && e.answer === r.word.lemma)) x.examples.push({ typed: t, answer: r.word.lemma })
       by.set(kind, x)
     }
   }

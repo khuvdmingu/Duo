@@ -45,7 +45,7 @@ export function RankDelta({ before: prev, after }: { before: Rank | null; after:
         <div className="flex flex-1 flex-col">
           <span className="text-meta text-muted-foreground">
             {after.tier.name} {after.cefr}, 추정 {after.words.toLocaleString()}단어
-            {dWords ? <b className={rising ? 'text-success' : 'text-danger'}> ({dWords > 0 ? '+' : ''}{dWords})</b> : null}
+            {dWords ? <b className={rising ? 'text-success' : 'text-danger'}> ({dWords > 0 ? '+' : ''}{dWords.toLocaleString()})</b> : null}
           </span>
           {after.topExact !== null ? (
             <span className="text-xl font-bold tabular-nums">
@@ -166,7 +166,7 @@ export function RankScreen({ onExit, onMeasure }: { onExit: () => void; onMeasur
             <p className={cn('flex items-center gap-2 rounded-full px-3 py-1 text-sm font-semibold', dWords >= 0 ? 'bg-success/15 text-success' : 'bg-muted text-muted-foreground')}>
               {dWords >= 0 ? <TrendingUp className="size-4" aria-hidden /> : <TrendingDown className="size-4" aria-hidden />}
               {rank.before.day.slice(5).replace('-', '/')}보다 {dWords >= 0 ? '+' : ''}
-              {dWords}단어{dTop > 0 ? `, 상위 ${dTop}%p 올라감` : ''}
+              {dWords.toLocaleString()}단어{dTop > 0 ? `, 상위 ${dTop}%p 올라감` : ''}
             </p>
           )}
         </section>
@@ -219,7 +219,7 @@ export function RankScreen({ onExit, onMeasure }: { onExit: () => void; onMeasur
 
         {/* 12/19: 한 줄 단추에 괄호 설명까지 넣어 글이 단추 밖으로 넘쳐 잘리던 것 → 제목과 설명 두 줄 */}
         <Button variant="outline" onClick={onMeasure} className="h-auto flex-col gap-0.5 py-3 whitespace-normal">
-          <span>정기 점검하기</span>
+          <span>{rank.sinceCheck === null ? '어휘량 재기' : '정기 점검하기'}</span>
           {rank.sinceCheck !== null && (
             <span className="text-cap leading-4 font-normal text-balance text-muted-foreground">
               {rank.sinceCheck}일 전에 쟀고, 그 뒤 새 단어 {rank.newSinceCheck ?? 0}개. 새 단어 {CHECK_NEW_WORDS}개쯤 늘면 권해요

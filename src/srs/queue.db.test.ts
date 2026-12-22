@@ -149,6 +149,9 @@ describe('복습 고르기 — 미뤄 둔 카드·뺀 단어 (12/10 P4)', () => 
     expect(q.map((x) => (x.kind === 'review' ? x.card.id : x.kind))).toEqual(['calm#a|meaning', 'dull#a|spelling'])
     await setKV('settings', {})
     expect(await dueCounts(now)).toMatchObject({ due: 2, held: 0 })
+    // 시작 창에서 바꿔 볼 때: 저장하지 않고도 그 모양의 장수를 안다 (12/22)
+    expect(await dueCounts(now, null, 'card')).toMatchObject({ due: 1, held: 1 })
+    expect(await dueCounts(now)).toMatchObject({ due: 2, held: 0 })
   })
 })
 

@@ -68,7 +68,10 @@ export function PatternTab() {
       </Box>
 
       <Box emoji="card-index-dividers" title="약한 묶음, 강한 묶음">
-        {!weak.length && !strong.length ? (
+        {!weak.length && !strong.length && m.clusters.length ? (
+          // 묶음이 모였는데 치우친 게 없는 것이지 기록이 모자란 게 아니다 (「14/1」로 보였다, 12/22)
+          <p className="rounded-md bg-muted/60 px-3 py-2 text-meta text-muted-foreground">{lines('아직 눈에 띄게 약하거나 강한 묶음이 없어요. 주제와 품사를 고르게 아는 편이에요.')}</p>
+        ) : !weak.length && !strong.length ? (
           <Wait n={m.clusters.length} need={1} what="주제, 품사별 기록 (묶음마다 5개)" />
         ) : (
           <div className="grid grid-cols-2 gap-2">
@@ -167,8 +170,8 @@ export function PatternTab() {
       {m.confusions.length > 0 && (
         <Box emoji="light-bulb" title="헷갈린 철자">
           <div className="flex flex-col gap-1.5">
-            {m.confusions.map((c) => (
-              <div lang="en" key={c.at} className="flex items-center gap-2 font-word text-note">
+            {m.confusions.map((c, i) => (
+              <div lang="en" key={`${c.at}|${c.typed}|${i}`} className="flex items-center gap-2 font-word text-note">
                 <span className="text-danger line-through">{c.typed}</span>
                 <span className="text-muted-foreground">→</span>
                 <span className="font-semibold">{c.lemma}</span>
@@ -232,7 +235,7 @@ function Note({ children }: { children: ReactNode }) {
 function Wait({ n, need, what }: { n: number; need: number; what: string }) {
   return (
     <p className="rounded-md bg-muted/60 px-3 py-2 text-meta text-muted-foreground">
-      기록이 더 쌓이면 보여요, {what} {n}/{need}
+      기록이 더 쌓이면 보여요. 지금 {what} {n}/{need}
     </p>
   )
 }

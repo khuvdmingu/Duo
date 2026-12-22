@@ -38,14 +38,15 @@ import { dexSummary } from '@/fun/dex'
 import { ClawdActor, Coach, useCoach } from '@/fun/Coach'
 import { COACH } from '@/fun/coachScripts'
 import { TourCoach } from '@/features/tour/TourCoach'
-import { homeSteps, homeTour } from '@/features/tour/tourScripts'
+import { goalHead } from './goalText'
+import { homeSteps, homeTour, type FeatureGo } from '@/features/tour/tourScripts'
 import { rememberReminderInputs, scheduleSlotReminders } from '@/native/reminder'
 import { takeWidgetAnswers, updateWidget } from '@/native/widget'
 import { applyWidgetAnswers } from '@/srs/widgetAnswers'
 import { quizAlt, shortKo } from '@/native/widgetQuiz'
 import { trendOf } from '@/features/check/scoreFx'
 import { SOURCE_LABEL, getListenPrefs, getPhase, phaseLeft, plannedCount, prepareForWidget, syncFromPlayer, syncFromWidget, type ListenSource } from '@/features/listen/listenPlan'
-import { headsetOn, packStatus, packSupported } from '@/native/audioPack'
+import { headsetOn, packManifest, packStatus, packSupported } from '@/native/audioPack'
 import { loadPlant, plantLine, type PlantView } from '@/srs/plant'
 import { bgmConfigure } from '@/lib/bgm'
 import { POS_KO } from '@/features/study/WordDetail'
@@ -63,7 +64,7 @@ import { TodayHeader } from '@/features/today/TodayHeader'
 import { RadioHomeCard } from '@/features/radio/RadioHomeCard'
 import { radioState } from '@/features/radio/radioPlayer'
 
-export type Screen = 'home' | 'study' | 'placement' | 'screening' | 'add' | 'settings' | 'stats' | 'words' | 'decisions' | 'rank' | 'listen' | 'reading' | 'guide' | 'confuse' | 'confuse-meaning' | 'translate' | 'dex' | 'lab' | 'mistakes' | 'mistakes-today' | 'compose' | 'radio' | 'sound' | 'practice' | 'hear' | 'records' | 'tour'
+export type Screen = 'home' | 'study' | 'placement' | 'screening' | 'add' | 'settings' | 'stats' | 'words' | 'decisions' | 'rank' | 'listen' | 'reading' | 'guide' | 'confuse' | 'confuse-meaning' | 'translate' | 'dex' | 'lab' | 'mistakes' | 'mistakes-today' | 'compose' | 'radio' | 'sound' | 'practice' | 'hear' | 'records' | 'tour' | 'widgets'
 
 interface HomeData {
   s: Settings
@@ -131,13 +132,15 @@ function examText(date?: string): string {
  */
 let lastHome: HomeData | null = null
 
-export function Home({ go, onStudy, startReq = 0, onStartHandled }: { go: (s: Screen) => void; onStudy: (newCount: number) => void; startReq?: number; onStartHandled?: () => void }) {
+export function Home({ go, onFeature, onStudy, startReq = 0, onStartHandled }: { go: (s: Screen) => void; /** 기능 하나로 바로 가기 (App.tsx openFeature) */ onFeature: (to: FeatureGo) => void; onStudy: (newCount: number) => void; startReq?: number; onStartHandled?: () => void }) {
   const [d, setD] = useState<HomeData | null>(lastHome)
   useEffect(() => {
     if (d) lastHome = d
   }, [d])
   const [update, setUpdate] = useState<UpdateInfo | null>(null)
   const [backupMsg, setBackupMsg] = useState('')
+  // 못 내보냈으면(저장 공간 부족 등) 아무 말 없이 지나가지 않는다 (12/22)
+  const [backupFail, setBackupFail] = useState(false)
   const [starting, setStarting] = useState(false)
   // 떠 있는 메뉴 가운데 「학습」 단추 (12/19): 숫자가 오르면 시작 창을 연다 (홈을 다 그린 뒤)
   useEffect(() => {
@@ -156,6 +159,8 @@ export function Home({ go, onStudy, startReq = 0, onStartHandled }: { go: (s: Sc
   // 무대 날씨: 고른 도시의 지금 날씨 · 날마다 무작위 · 끄기 (설정)
   const [sw, setSw] = useState<StageWeather | null>(null)
   const [packAsk, setPackAsk] = useState(false)
+  /** 받을 크기. 음성이 늘 때마다 바뀌니 지금 묶음에서 읽는다 (「약 200MB」라고 적어 두었는데 설정에는 459MB 였다, 12/22) */
+  const [packMb, setPackMb] = useState(0)
   const [plant, setPlant] = useState<PlantView | null>(null)
   // 도파민 모드 「연속 기록 다시 짜기」를 켠 뒤 처음 홈에 오면 클라드가 알려 준다 (출석 도장이 먼저)
   const [streakCoach, closeStreakCoach] = useCoach('streak', !!d?.sp && !att)
@@ -252,7 +257,10 @@ export function Home({ go, onStudy, startReq = 0, onStartHandled }: { go: (s: Sc
       // 발음 음성을 아직 안 받았으면 한 번 권한다 (앱에는 음성 파일이 없다, 12/7)
       if (packSupported())
         void packStatus().then(async (ps) => {
-          if (ps && Object.keys(ps.kinds).length === 0 && !(await getKV<boolean>('audioPackAskDismiss', false))) setPackAsk(true)
+          if (ps && Object.keys(ps.kinds).length === 0 && !(await getKV<boolean>('audioPackAskDismiss', false))) {
+            setPackAsk(true)
+            void packManifest().then((m) => m && setPackMb(Math.round(m.packs.reduce((n, p) => n + p.bytes, 0) / 1e7) * 10))
+          }
         })
 
       // 홈 화면 위젯(안드로이드 앱)에 오늘 숫자와 「오늘의 단어」를 넘긴다
@@ -347,7 +355,8 @@ export function Home({ go, onStudy, startReq = 0, onStartHandled }: { go: (s: Sc
         }
         // 설정 화면에서 시각을 바꿀 때 같은 재료로 다시 잡도록 남겨 둔다 (12/20 D2)
         void rememberReminderInputs(due, ctx).catch(() => {})
-        void scheduleSlotReminders({ weekendTime: s.reminderTime, due, studiedSlots: studied, ctx }).catch(() => {})
+        // 처음 켠 사람에게는 인사도 하기 전에 알림 허락 창이 떴다 → 한 번이라도 공부한 뒤에 묻는다 (12/22)
+        void scheduleSlotReminders({ weekendTime: s.reminderTime, due, studiedSlots: studied, ctx, ask: logCount > 0 }).catch(() => {})
       }
     })()
   }, [])
@@ -356,7 +365,9 @@ export function Home({ go, onStudy, startReq = 0, onStartHandled }: { go: (s: Sc
 
   const today = d.days[dayKey()]
   const doneToday = !!today?.done
-  const tour = homeTour(Object.keys(d.days).length > 0)
+  // 한 장이라도 풀어 본 적이 있나. 없으면 「복습 끝」이나 「배운 단어로」라고 하지 않는다 (12/22)
+  const began = Object.keys(d.days).length > 0
+  const tour = homeTour(began)
   const streak = streakOf(d.days)
   const newLeft = Math.max(0, d.newTarget - d.newToday)
   const planned = (today?.cards ?? 0) + d.due + newLeft * 2
@@ -366,6 +377,7 @@ export function Home({ go, onStudy, startReq = 0, onStartHandled }: { go: (s: Sc
   const goalRatio = d.goal.target ? d.goal.known / d.goal.target : 0
   // 예전에 비워 저장한 목표 날짜('')면 기본 날짜로 (12/20 D30: 「NaN월 NaN일까지」)
   const goalMonth = new Date((Number.isFinite(daysUntil(d.s.goalDate)) ? d.s.goalDate : DEFAULT_SETTINGS.goalDate) + 'T00:00:00')
+  const gh = goalHead({ month: goalMonth.getMonth() + 1, day: goalMonth.getDate(), daysLeft: d.goal.daysLeft, ratio: d.s.goalRatio, known: d.goal.known, target: d.goal.target })
   const quote = quoteNow()
   const c = cheer({ allDone: d.due === 0 && newLeft === 0, cardsToday: today?.cards ?? 0, streak, slot: slotAt()?.key ?? null, seed: openSeed })
   // 오늘 남은 새 단어를 남은 시간대(출근길·점심·퇴근길)에 고르게 나눈다
@@ -402,11 +414,11 @@ export function Home({ go, onStudy, startReq = 0, onStartHandled }: { go: (s: Sc
           <span className="flex items-center gap-1 rounded-full bg-warning/15 py-1 pr-3 pl-2 text-sm font-bold text-warning">
             <Emoji name="fire" className="size-5" /> {streak}
           </span>
-          <Button variant="ghost" size="icon" aria-label={unseen ? '업데이트 소식 (새 소식 있음)' : '업데이트 소식'} className="relative" onClick={() => setNews(true)}>
+          <Button variant="ghost" size="icon" aria-label={unseen ? '업데이트 소식 (새 소식 있음)' : '업데이트 소식'} className="relative" data-coach="home-news" onClick={() => setNews(true)}>
             <Bell />
             {unseen && <span className="absolute top-2 right-2 size-2 rounded-full bg-danger ring-2 ring-background" />}
           </Button>
-          <Button variant="ghost" size="icon" aria-label="설정" data-coach="home-settings" onClick={() => go('settings')}>
+          <Button variant="ghost" size="icon" aria-label="설정" onClick={() => go('settings')}>
             <SettingsIcon />
           </Button>
         </div>
@@ -480,13 +492,23 @@ export function Home({ go, onStudy, startReq = 0, onStartHandled }: { go: (s: Sc
         )}
         {d.backupDays !== null && d.backupDays >= 14 && !backupMsg && (
           <button
-            onClick={() => void exportBackup().then((n) => setBackupMsg(`내보냈어요: ${n}`))}
+            onClick={() => {
+              setBackupFail(false)
+              void exportBackup()
+                .then((n) => setBackupMsg(`내보냈어요: ${n}`))
+                .catch(() => setBackupFail(true))
+            }}
             className="flex items-center gap-3 rounded-lg border border-warning/50 px-4 py-3 text-left text-sm"
           >
             <ShieldAlert className="size-5 shrink-0 text-warning" />
             <span className="flex-1">
               {d.backupDays > 3650 ? '아직 학습 기록을 내보낸 적이 없어요.' : `학습 기록을 내보낸 지 ${d.backupDays}일 지났어요.`}
               <br />눌러서 구글 드라이브 등에 보관해 두세요.
+              {backupFail && (
+                <span role="alert" className="block text-danger">
+                  내보내지 못했어요. 폰의 남은 저장 공간을 확인하고 다시 눌러 주세요.
+                </span>
+              )}
             </span>
           </button>
         )}
@@ -511,7 +533,7 @@ export function Home({ go, onStudy, startReq = 0, onStartHandled }: { go: (s: Sc
                 </span>
               </p>
               {d.held > 0 && <p className="text-meta text-muted-foreground">미뤄 둔 {quizModeOf(d.s) === 'card' ? '빈칸, 듣기' : '듣기'} {d.held}장</p>}
-              <p className="text-sm text-muted-foreground">{doneToday ? (d.due > 0 ? <><span className="whitespace-nowrap">오늘 몫은 했어요</span>, <span className="whitespace-nowrap">밀린 복습 {d.due}장 남음</span></> : '오늘 목표를 채웠어요') : <span className="whitespace-nowrap">{examText(d.s.examDate)}</span>}</p>
+              <p className="text-sm text-muted-foreground">{doneToday ? (d.due > 0 ? <><span className="whitespace-nowrap">오늘 몫은 했어요</span>, <span className="whitespace-nowrap">밀린 복습 {d.due}장 남음</span></> : newLeft > 0 ? <><span className="whitespace-nowrap">오늘 몫은 했어요</span>, <span className="whitespace-nowrap">더 해도 좋아요</span></> : '오늘 목표를 채웠어요') : <span className="whitespace-nowrap">{examText(d.s.examDate)}</span>}</p>
             </div>
             {/* 복습 퀴즈만 바로 (새 단어 없이). 오른손 엄지 쪽 */}
             <button
@@ -521,7 +543,7 @@ export function Home({ go, onStudy, startReq = 0, onStartHandled }: { go: (s: Sc
               aria-label={d.due ? `복습 퀴즈 ${d.due}장 바로 하기` : '오늘 복습할 카드가 없어요'}
             >
               <Emoji name="brain" className="size-7" />
-              {d.due ? `복습 ${d.due}` : '복습 끝'}
+              {d.due || !began ? `복습 ${d.due}` : '복습 끝'}
             </button>
           </CardContent>
         </Card>
@@ -533,7 +555,7 @@ export function Home({ go, onStudy, startReq = 0, onStartHandled }: { go: (s: Sc
           <div className="flex flex-col gap-2 rounded-lg border border-primary/40 bg-primary/5 px-4 py-3 text-note">
             <span className="font-semibold">🎧 발음 음성을 받아 두세요</span>
             <span className="text-meta leading-5 text-muted-foreground">
-              앱을 가볍게 하려고 자연스러운 발음 파일을 앱에서 뺐어요. 와이파이에서 한 번 받아 두면(약 200MB) 인터넷이 없어도 들려줘요. 받기 전에는 인터넷으로 그때그때 들려줘요.
+              {lines(`앱을 가볍게 하려고 발음 파일은 따로 받아요. 와이파이에서 한 번 받아 두면${packMb ? `(약 ${packMb}MB)` : ''} 인터넷이 없어도 들려요. 받기 전에는 인터넷으로 그때그때 들려줘요.`)}
             </span>
             <div className="grid grid-cols-2 gap-2">
               <Button
@@ -545,7 +567,7 @@ export function Home({ go, onStudy, startReq = 0, onStartHandled }: { go: (s: Sc
               >
                 나중에
               </Button>
-              <Button onClick={() => go('settings')}>설정에서 받기</Button>
+              <Button onClick={() => onFeature('settings-voice')}>설정에서 받기</Button>
             </div>
           </div>
         )}
@@ -630,11 +652,10 @@ export function Home({ go, onStudy, startReq = 0, onStartHandled }: { go: (s: Sc
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
               <Emoji name="bullseye" className="size-6" />
-              {goalMonth.getMonth() + 1}월 {goalMonth.getDate()}일까지 목표 단어 {Math.round(d.s.goalRatio * 100)}%
+              {gh.title}
             </CardTitle>
             <p className="text-sm text-muted-foreground">
-              아는 단어 <b className="text-foreground tabular-nums">{d.goal.known}</b> / 목표 {d.goal.target}개 (전체 {d.goal.total}개), D-
-              {Math.max(0, d.goal.daysLeft)}
+              아는 단어 <b className="text-foreground tabular-nums">{d.goal.known}</b> / 목표 {d.goal.target}개 (전체 {d.goal.total}개){gh.dday && `, ${gh.dday}`}
             </p>
             {d.goal.known > 0 && (
               <p className="text-meta text-muted-foreground">
@@ -675,23 +696,30 @@ export function Home({ go, onStudy, startReq = 0, onStartHandled }: { go: (s: Sc
               <div key={l.level} className="flex items-center gap-3 text-sm">
                 <span className="w-7 font-semibold">{l.level}</span>
                 <Progress value={l.total ? l.known / l.total : 0} />
-                <span className="w-16 text-right tabular-nums text-muted-foreground">
+                <span className="min-w-16 shrink-0 text-right whitespace-nowrap tabular-nums text-muted-foreground">
                   {l.known}/{l.total}
                 </span>
               </div>
             ))}
             <p className={cn('text-sm', d.tooMuch ? 'text-warning' : 'text-muted-foreground')}>
-              {d.goal.neededPerDay === 0
+              {gh.over
+                ? lines(`새 단어는 하루 ${d.newTarget}개씩 이어 가요. 다음 목표 날짜를 정하면 하루에 몇 개면 되는지 다시 계산해요.`)
+                : d.goal.neededPerDay === 0
                 ? lines('목표보다 앞서가는 중이에요! 하루 10개씩 여유 있게 가요.')
                 : d.s.dailyNewMode === 'auto' && d.goal.daysLeft <= LAST_STRETCH_DAYS
-                  ? lines(d.goal.daysLeft < 0 ? `목표 날짜가 지났어요. 새 단어는 하루 ${d.newTarget}개씩 이어 가요.` : `목표 날짜가 코앞이에요. 새 단어는 하루 ${d.newTarget}개만 하고 복습에 힘써요.`)
+                  ? lines(`목표 날짜가 코앞이에요. 새 단어는 하루 ${d.newTarget}개만 하고 복습에 힘써요.`)
                 : d.tooMuch
                   ? lines(`하루 ${d.goal.neededPerDay}개가 필요해요. 상한 60개를 넘으니 「아는 단어 거르기」로 아는 단어부터 빼 볼까요?`)
                   : `목표까지 하루에 새 단어 ${d.newTarget}개씩`}
             </p>
             {/* 목표 예상 (12/9): 통계 → 어휘력에서 계산한 값이 일주일 안이면 한 줄 */}
             {/* 목표 날짜 · 비율을 바꾼 뒤에는 옛 예상을 안 보여 준다 (12/14 U9b) */}
-            {d.forecast && Date.now() - d.forecast.at < 7 * 86_400_000 && d.forecast.goalDate === d.s.goalDate && d.forecast.goalRatio === d.s.goalRatio && (
+            {gh.over && (
+              <Button variant="outline" size="sm" className="self-start px-4" onClick={() => onFeature('settings-goal')}>
+                다음 목표 정하기
+              </Button>
+            )}
+            {!gh.over && d.forecast && Date.now() - d.forecast.at < 7 * 86_400_000 && d.forecast.goalDate === d.s.goalDate && d.forecast.goalRatio === d.s.goalRatio && (
               <button onClick={() => go('stats')} className="text-left text-sm text-muted-foreground">
                 이대로면 {Number(d.forecast.goalDate.slice(5, 7))}월 {Number(d.forecast.goalDate.slice(8, 10))}일에 약 <b className={cn('tabular-nums', d.forecast.limited.pct >= d.forecast.goalRatio ? 'text-success' : 'text-warning')}>{Math.round(d.forecast.limited.pct * 100)}%</b> (자세히 ›)
               </button>
@@ -700,7 +728,7 @@ export function Home({ go, onStudy, startReq = 0, onStartHandled }: { go: (s: Sc
         </Card>
 
         {/* 연습 입구들은 「연습」 탭으로 옮김 (12/19). 오늘 복습이 끝났고 문장 만들기를 안 했으면 여기서 한 번 권한다 (결정 ①) */}
-        {d.due === 0 && d.compose.today < COMPOSE_DAILY && (
+        {began && d.due === 0 && d.compose.today < COMPOSE_DAILY && (
           <button onClick={() => go('compose')} className="flex items-center gap-3 rounded-lg border border-primary/50 bg-primary/5 px-4 py-3 text-left active:scale-[0.99]">
             <Emoji name="memo" className="size-8" />
             <span className="flex flex-1 flex-col">
@@ -720,6 +748,8 @@ export function Home({ go, onStudy, startReq = 0, onStartHandled }: { go: (s: Sc
       {att && !starting && <AttendanceSheet att={att} streak={streak} onClose={() => setAtt(null)} />}
       {news && (
         <UpdatesSheet
+          onGo={onFeature}
+          onTour={() => go('tour')}
           onClose={() => {
             setNews(false)
             setUnseen(false)
@@ -730,6 +760,10 @@ export function Home({ go, onStudy, startReq = 0, onStartHandled }: { go: (s: Sc
         <StartSheet
           due={d.due}
           held={d.held}
+          countFor={async (q) => {
+            const c = await dueCounts(Date.now(), await headsetOn(), q)
+            return { due: Math.min(MAX_REVIEWS, c.due), held: c.held }
+          }}
           suggested={d.s.reviewMode === 'reviewOnly' ? 0 : d.s.reviewMode === 'reviewFirst' ? Math.min(suggested, Math.max(0, newLeft - d.due)) : suggested}
           capFor={(n) => reviewCap(n, d.s)}
           pace={d.pace}

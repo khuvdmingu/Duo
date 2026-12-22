@@ -121,3 +121,12 @@ describe('오답노트: 단어로 묶기 · 고쳤어요 · 필터 (12/13)', () 
     expect(viewMistakes(rows, { ...f0, sort: 'days' }).map((g) => [g.word.lemma, g.days]).at(-1)).toEqual(['adapt', 1])
   })
 })
+
+describe('철자 실수 유형의 예', () => {
+  it('같은 실수를 여러 번 해도 예는 한 번만, 횟수는 그대로 센다', () => {
+    const row = (lemma: string, typed: string[]) => ({ skill: 'spelling', word: { lemma }, typed, confusedWith: [] }) as unknown as MistakeRow
+    const [p] = spellPatterns([row('immediate', ['immediat', 'immediat']), row('ultimate', ['ultimat'])])
+    expect(p.n).toBe(3)
+    expect(p.examples.map((e) => e.typed)).toEqual(['immediat', 'ultimat'])
+  })
+})

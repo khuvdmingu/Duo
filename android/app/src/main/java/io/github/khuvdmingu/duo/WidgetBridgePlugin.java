@@ -1,6 +1,8 @@
 package io.github.khuvdmingu.duo;
 
+import android.appwidget.AppWidgetManager;
 import android.content.ComponentName;
+import android.content.Context;
 import android.content.pm.PackageManager;
 import com.getcapacitor.JSObject;
 import com.getcapacitor.Plugin;
@@ -54,6 +56,65 @@ public class WidgetBridgePlugin extends Plugin {
         // kiwi1 → io.github.khuvdmingu.duo.IconKiwi1
         String cls = "Icon" + Character.toUpperCase(name.charAt(0)) + name.substring(1);
         return new ComponentName(pkg, "io.github.khuvdmingu.duo." + cls);
+    }
+
+    /** 앱에서 놓을 수 있는 위젯 (이름, 화면). 이름은 src/features/tour/widgetList.ts 와 같다 */
+    private static final Object[][] WIDGETS = {
+        {"small", DuoWidgetSmall.class},
+        {"today2", DuoWidgetToday2.class},
+        {"big", DuoWidgetBig.class},
+        {"word", DuoWidgetWord.class},
+        {"wordsq", DuoWidgetWordSq.class},
+        {"quiz", DuoWidgetQuiz.class},
+        {"poster", DuoWidgetPoster.class},
+        {"listen", DuoWidgetListen.class},
+        {"radio", DuoWidgetRadio.class},
+        {"streak", DuoWidgetStreakArt.class},
+        {"friend", DuoWidgetFriend.class},
+        {"rank", DuoWidgetRank.class},
+        {"dday", DuoWidgetDday.class},
+        {"routine", DuoWidgetRoutine.class},
+    };
+
+    /** 폰 홈 화면에 놓인 위젯 수와, 이 폰 홈 화면이 앱에서 놓기를 받아 주는지 (12/22) */
+    @PluginMethod
+    public void widgetCounts(PluginCall call) {
+        Context ctx = getContext();
+        AppWidgetManager m = AppWidgetManager.getInstance(ctx);
+        JSObject counts = new JSObject();
+        for (Object[] w : WIDGETS) {
+            int[] ids = m == null ? null : m.getAppWidgetIds(new ComponentName(ctx, (Class<?>) w[1]));
+            counts.put((String) w[0], ids == null ? 0 : ids.length);
+        }
+        JSObject r = new JSObject();
+        r.put("canPin", m != null && m.isRequestPinAppWidgetSupported());
+        r.put("counts", counts);
+        call.resolve(r);
+    }
+
+    /**
+     * 「홈 화면에 놓기」: 폰(홈 화면 앱)이 놓을지 묻는 창을 띄운다 (안드로이드 8+, 이 앱 최소 버전).
+     * asked 는 창을 띄웠다는 뜻이고, 정말 놓았는지는 widgetCounts 로 다시 본다.
+     */
+    @PluginMethod
+    public void pinWidget(PluginCall call) {
+        String name = call.getString("name", "");
+        Class<?> cls = null;
+        for (Object[] w : WIDGETS) if (w[0].equals(name)) cls = (Class<?>) w[1];
+        if (cls == null) {
+            call.reject("모르는 위젯: " + name);
+            return;
+        }
+        Context ctx = getContext();
+        AppWidgetManager m = AppWidgetManager.getInstance(ctx);
+        JSObject r = new JSObject();
+        try {
+            r.put("asked", m != null && m.isRequestPinAppWidgetSupported() && m.requestPinAppWidget(new ComponentName(ctx, cls), null, null));
+        } catch (IllegalStateException e) {
+            // 앱이 화면에 없을 때 부르면 난다 (단추를 누르자마자 나간 경우)
+            r.put("asked", false);
+        }
+        call.resolve(r);
     }
 
     /** 일부만 바꾸기 (듣기 진행·빠르기·배경음악). 바뀐 값은 듣기 위젯만 다시 그린다 */

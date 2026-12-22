@@ -52,8 +52,12 @@ import { Coach, useCoachPick } from '@/fun/Coach'
 import { COACH, type CoachId } from '@/fun/coachScripts'
 import { PackLevelGuess, PackOpen, RarityLine, saveRarity, startRarity, type Rarity } from '@/fun/Pack'
 
-const SKILL_LABEL = { meaning: '뜻', spelling: '빈칸 문장', listening: '듣기', sense: '다른 뜻' } as const
+/** 윗줄 제목. 폭 390 폰에서 단추 셋과 나란히 서려면 다섯 글자까지다 (「빈칸 문장 카드」가 「빈칸 문…」으로 잘렸다, 12/22) */
+const SKILL_LABEL = { meaning: '뜻 카드', spelling: '빈칸 문장', listening: '듣고 쓰기', sense: '다른 뜻' } as const
 type ReviewItem = Extract<QueueItem, { kind: 'review' }>
+
+/** 윗줄 제목. 답을 본 화면(feedback)에서도 그대로 둔다 — 카드마다 제목이 사라졌다 나타났다 (12/22) */
+const titleOf = (x: QueueItem | null | undefined): string => (x?.kind === 'review' ? (x.recall ? '떠올리기' : SKILL_LABEL[x.card.skill]) : x?.kind === 'intro' ? '새 단어' : '')
 
 /** 단계가 바뀔 때 한 번 보여 주는 안내 (새 단어 훑기 시작 / 떠올리기 시작) */
 interface Stage {
@@ -790,7 +794,7 @@ export function Study({ onExit, onDecisions, onMistakes, newCount, quick }: { on
       {labOn('meme') && <MemePop />}
       <TopBar
         onBack={() => exitRef.current()}
-        title={current?.kind === 'review' ? (current.recall ? '떠올리기' : `${SKILL_LABEL[current.card.skill]} 카드`) : current?.kind === 'intro' ? '새 단어 훑기' : ''}
+        title={titleOf(current ?? feedback?.item)}
         right={
           <div className="flex items-center gap-1 pr-2">
             {/* 문제 모양 칩 (12/9): 누르면 자동 · 카드만 · 빈칸으로 */}

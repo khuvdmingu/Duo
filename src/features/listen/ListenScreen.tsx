@@ -9,7 +9,7 @@ import { lines } from '@/components/Lines'
 import { KiwiStage } from '@/components/KiwiStage'
 import { db } from '@/db/db'
 import type { Word } from '@/data/types'
-import { cn } from '@/lib/utils'
+import { cn, plainDots } from '@/lib/utils'
 import { speaker } from '@/speech/tts'
 import { PosTag, exampleAt } from '@/features/study/WordDetail'
 import { targetOf } from '@/data/load'
@@ -515,7 +515,7 @@ export function ListenScreen({ onExit, autoStart = false }: { onExit: () => void
               <>
                 <p lang="en" className={cn('font-word text-5xl font-bold break-words transition-colors', step === 'word' && 'text-primary')} style={fitWord(w.lemma, 48, 96)}>{w.lemma}</p>
                 <PosTag pos={w.pos} />
-                <p className={cn('text-xl font-semibold transition-colors', step === 'ko' ? 'text-primary' : 'text-foreground/85')}>{w.ko}</p>
+                <p className={cn('text-xl font-semibold transition-colors', step === 'ko' ? 'text-primary' : 'text-foreground/85')}>{plainDots(w.ko)}</p>
                 {ex && <p lang="en" className={cn('font-word text-body leading-6 transition-colors', step === 'ex' ? 'text-foreground' : 'text-muted-foreground')}>{plain(ex.en)}</p>}
                 {/* 예문 해석 */}
                 {ex?.ko && <p className="text-note leading-6 text-muted-foreground">{ex.ko}</p>}

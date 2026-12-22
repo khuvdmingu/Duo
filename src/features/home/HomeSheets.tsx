@@ -1,5 +1,8 @@
+import { useEffect, useState } from 'react'
+import { ChevronRight } from 'lucide-react'
 import { palText } from '@/components/clawd'
 import { Sheet } from '@/components/ui/sheet'
+import { stick } from '@/components/Lines'
 import { Button } from '@/components/ui/button'
 import { Emoji } from '@/components/Emoji'
 import { Confetti } from '@/components/Confetti'
@@ -7,6 +10,8 @@ import { KiwiStage } from '@/components/KiwiStage'
 import { getKV, setKV } from '@/db/db'
 import { CHANGELOG } from '@/data/changelog'
 import { dayKey, type DayMap } from '@/srs/streak'
+import { loadUsage, untried } from '@/features/tour/usage'
+import type { FeatureGo } from '@/features/tour/tourScripts'
 
 /*
  * 홈에서 뜨는 창 둘
@@ -86,30 +91,73 @@ export async function hasUnseenChanges(): Promise<boolean> {
   return (await getKV<string>('seenChangelog', '')) !== CHANGELOG[0].id
 }
 
-export function UpdatesSheet({ onClose }: { onClose: () => void }) {
-  void setKV('seenChangelog', CHANGELOG[0].id)
+/** 소식에서 그 기능으로 가는 단추 글 */
+const goLabel = (go: FeatureGo) => (go.startsWith('settings-') || go === 'lab' ? '설정 열기' : go === 'guide' ? '읽어 보기' : go === 'stats' || go === 'rank' || go === 'widgets' ? '보러 가기' : '해 보기')
+
+export function UpdatesSheet({ onClose, onGo, onTour }: { onClose: () => void; /** 소식의 기능으로 바로 가기 */ onGo: (to: FeatureGo) => void; onTour: () => void }) {
+  // 지난번에 본 것보다 새 소식 수. 하루에 여러 번 나온 날도 못 본 것 모두에 「새 소식」을 붙인다 (예전엔 맨 위 하나만, 12/22)
+  const [fresh, setFresh] = useState(0)
+  const [left, setLeft] = useState(0)
+  useEffect(() => {
+    void getKV<string>('seenChangelog', '').then((seen) => {
+      const at = CHANGELOG.findIndex((c) => c.id === seen)
+      setFresh(at < 0 ? 1 : at)
+      return setKV('seenChangelog', CHANGELOG[0].id)
+    })
+    void loadUsage()
+      .then((u) => setLeft(untried(u).size))
+      .catch(() => {})
+  }, [])
   return (
     <Sheet label="업데이트 소식" onClose={onClose} className="sheet-in flex max-h-[80vh] w-full max-w-[440px] flex-col gap-4 rounded-t-[38px] border-t bg-card px-4 pt-6 pb-sheet">
         <div className="flex items-center gap-3 px-1">
           <Emoji name="bell" className="size-10" />
           <h2 className="text-lg font-bold">업데이트 소식</h2>
         </div>
-        <div className="flex flex-col gap-4 overflow-y-auto px-1">
+        <div className="flex flex-col gap-4 overflow-y-auto overscroll-contain px-1">
+          <button
+            onClick={() => {
+              onClose()
+              onTour()
+            }}
+            className="flex min-h-12 shrink-0 items-center gap-3 rounded-lg border bg-secondary/40 px-4 py-3 text-left active:scale-[0.99]"
+          >
+            <Emoji name="light-bulb" className="size-8" />
+            <span className="flex min-w-0 flex-1 flex-col">
+              <span className="text-note font-semibold">앱 둘러보기</span>
+              <span className="text-meta leading-5 text-muted-foreground">{left ? `아직 안 해 본 기능이 ${left}개 있어요` : '이 앱으로 할 수 있는 걸 모았어요'}</span>
+            </span>
+            <ChevronRight className="size-5 shrink-0 text-muted-foreground" aria-hidden />
+          </button>
           {CHANGELOG.map((c, i) => (
             <section key={c.id} className="flex flex-col gap-2">
               <p className="flex items-center gap-2 text-meta text-muted-foreground">
                 {c.date}
-                {i === 0 && <span className="rounded-full bg-primary px-2 py-0.5 text-cap font-bold text-primary-foreground">새 소식</span>}
+                {i < fresh && <span className="rounded-full bg-primary px-2 py-0.5 text-cap font-bold text-primary-foreground">새 소식</span>}
               </p>
               <h3 className="text-body font-semibold">{c.title}</h3>
               <ul className="flex flex-col gap-1.5 text-note leading-6 text-foreground/85">
                 {c.items.map((t) => (
                   <li key={t} className="flex gap-2">
                     <span className="text-primary">•</span>
-                    <span>{t}</span>
+                    <span>{stick(t)}</span>
                   </li>
                 ))}
               </ul>
+              {c.go && (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="self-start pr-2 pl-4"
+                  aria-label={`${c.title}: ${goLabel(c.go)}`}
+                  onClick={() => {
+                    onClose()
+                    onGo(c.go!)
+                  }}
+                >
+                  {goLabel(c.go)} <ChevronRight aria-hidden />
+                </Button>
+              )}
             </section>
           ))}
         </div>

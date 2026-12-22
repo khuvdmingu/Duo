@@ -13,7 +13,7 @@ import type { Word } from '@/data/types'
 import { exampleAt, POS_KO, PosTag, WordDetail } from '@/features/study/WordDetail'
 import { askClaude } from '@/lib/askClaude'
 import { markTyped, spellAdvice } from '@/lib/spellDiff'
-import { cn } from '@/lib/utils'
+import { cn, plainDots } from '@/lib/utils'
 import { speaker } from '@/speech/tts'
 import { SPELL_KIND, recentMistakes, spellPatterns, viewMistakes, type MissFilter, type MissSkill, type MissSort, type MistakeRow, type SpellKind, type WordMiss } from '@/srs/mistakes'
 import { tipsFor, type Tip } from '@/srs/tips'
@@ -251,7 +251,7 @@ export function MistakesScreen({ onExit, days: fixedDays }: { onExit: () => void
                           <span lang="en" className={cn('truncate font-word text-lead font-bold', g.fixed && 'text-muted-foreground')}>{g.word.lemma}</span>
                           <PosTag pos={g.word.pos} />
                         </span>
-                        <span className="truncate text-meta text-muted-foreground">{g.word.ko}</span>
+                        <span className="truncate text-meta text-muted-foreground">{plainDots(g.word.ko)}</span>
                         {typedRow && (
                           <span lang="en" className="font-word text-note">
                             내 답 <Diff typed={typedRow.typed[0]} answer={g.word.lemma} />
@@ -527,12 +527,12 @@ function Practice({ rows, onExit, tipsOf }: { rows: MistakeRow[]; onExit: () => 
               <span lang="en" className="font-word text-4xl font-bold">{r.word.lemma}</span>
               <PosTag pos={r.word.pos} />
             </div>
-            {shown ? <p className="text-xl font-semibold">{r.word.ko}</p> : <p className="text-muted-foreground">뜻을 떠올린 뒤 눌러 봐요</p>}
+            {shown ? <p className="text-xl font-semibold">{plainDots(r.word.ko)}</p> : <p className="text-muted-foreground">뜻을 떠올린 뒤 눌러 봐요</p>}
             {shown && tipsOf(r)[0] && <p className="rounded-md bg-secondary/50 px-3 py-2 text-meta leading-5">💡 {tipsOf(r)[0].text}</p>}
           </>
         ) : (
           <>
-            <p className="text-lead font-semibold">{r.word.ko}</p>
+            <p className="text-lead font-semibold">{plainDots(r.word.ko)}</p>
             {r.skill === 'listening' && (
               <Button variant="outline" size="lg" className="self-start" onClick={() => void speaker.speak(answer)}>
                 <Volume2 /> 듣기

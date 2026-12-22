@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Sheet } from '@/components/ui/sheet'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -18,7 +18,8 @@ const PRESETS = [0, 10, 20, 30, 40, 50]
 const MAX = 60
 
 export function StartSheet({
-  due,
+  due: due0,
+  countFor,
   suggested,
   capFor,
   roundSize,
@@ -27,9 +28,11 @@ export function StartSheet({
   fit,
   quiz: quiz0,
   pace,
-  held = 0,
+  held: held0 = 0,
 }: {
   due: number
+  /** 이 문제 모양이면 복습이 몇 장인지. 「카드만」으로 바꾸면 빈칸, 듣기가 빠지는데 장수와 시간은 그대로였다 (12/22) */
+  countFor?: (q: QuizMode) => Promise<{ due: number; held: number }>
   /** 「카드만」·소리 끔으로 미뤄 둔 빈칸·듣기 장수 (12/10 P4). 복습이 이것뿐이어도 시작할 수 있게 */
   held?: number
   /** 공부 속도·하루 공부 시간 (srs/pace.ts). 없으면 예전 어림(복습 9초·새 단어 30초) */
@@ -46,6 +49,15 @@ export function StartSheet({
   quiz: QuizMode
 }) {
   const [quiz, setQuiz] = useState<QuizMode>(quiz0)
+  const [{ due, held }, setCounts] = useState({ due: due0, held: held0 })
+  useEffect(() => {
+    if (quiz === quiz0) return setCounts({ due: due0, held: held0 })
+    let live = true
+    void countFor?.(quiz).then((c) => live && setCounts(c))
+    return () => {
+      live = false
+    }
+  }, [quiz]) // eslint-disable-line react-hooks/exhaustive-deps
   const [n, setN] = useState(Math.min(MAX, fit ? Math.min(fit.n, suggested) : suggested))
   // 복습 단어 비율 설정에 따라 이번 판 복습 장수
   const cap = capFor?.(n) ?? null
@@ -63,7 +75,12 @@ export function StartSheet({
           <div className="flex flex-col">
             <h2 className="text-lg font-bold">이번에 몇 개 할까요?</h2>
             <p className="text-meta text-muted-foreground">
-              복습 <b className="text-foreground tabular-nums">{reviews}</b>장은 먼저 해요{reviews < due ? ` (남은 ${due - reviews}장은 다음 판에)` : ''}, 오늘 목표 새 단어 {suggested}개
+              {reviews > 0 && (
+                <>
+                  복습 <b className="text-foreground tabular-nums">{reviews}</b>장은 먼저 해요{reviews < due ? ` (남은 ${due - reviews}장은 다음 판에)` : ''},{' '}
+                </>
+              )}
+              오늘 목표 새 단어 {suggested}개
             </p>
             {fit && fit.n < suggested && <p className="text-cap text-primary">✨ {fit.why}</p>}
           </div>
