@@ -4,6 +4,7 @@ import { allWords, db, getKV, setKV } from '@/db/db'
 import { CARD_KINDS, DEFAULT_SETTINGS, LEVELS, SKILLS, type CardRow, type Decision, type Level, type LogRow, type QuizMode, type Settings, type Skill, type Word } from '@/data/types'
 import { startOfToday, startOfDayOffset } from '@/lib/utils'
 import { slotsLeftToday } from '@/lib/slots'
+import { muteWithoutHeadset } from '@/lib/headsetRule'
 import { Rating, recallAt, reviveCard, schedulerFor, schedulerPromise, type Grade, type Scheduler } from './scheduler'
 import { dailyNewTarget } from './progress'
 import { newWordLevels, studyLevelOfGrade } from './grades'
@@ -171,7 +172,7 @@ export const isCheckCard = (c: Pick<CardRow, 'skill' | 'fsrs'>, w?: Pick<Word, '
 export async function dueCounts(now = Date.now(), headset: boolean | null = null, quiz?: QuizMode): Promise<{ due: number; held: number; checks: number }> {
   const saved = await getKV<Partial<Settings>>('settings', {})
   const s = quiz ? { ...saved, quizMode: quiz } : saved
-  const silent = !!s.muted || (s.soundByHeadset !== false && headset === false)
+  const silent = !!s.muted || (headset === false && muteWithoutHeadset(s, now))
   const sel = await selectDue(now, heldFn(s, silent))
   return { due: sel.cards.length, held: sel.held.length, checks: sel.cards.filter((c) => isCheckCard(c, sel.words.get(c.wordId))).length }
 }
