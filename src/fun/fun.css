@@ -116,60 +116,70 @@
 }
 
 /* ── 밈 짤 (12/13, MemePop.tsx) ── */
-/* 기본 짤은 틀 없이 툭 튀어나옴, 내 짤 카드는 살짝 기울어 */
-.meme-pop { animation: meme-pop 420ms cubic-bezier(.2,.9,.3,1.5) both; }
-/* translate 는 가운데 정렬(-translate-x-1/2)이 쓰니 건드리지 않고 크기로만 */
-@keyframes meme-pop { from { opacity: 0; scale: 0.3; } 60% { opacity: 1; scale: 1.08; } to { opacity: 1; scale: 1; } }
+/* 기본 짤은 캔버스 무대(MemeStage.tsx)가 그린다. 여기는 내 짤 카드와 자막만 */
+/* translate 는 가운데 정렬(-translate-x-1/2)이 쓰니 건드리지 않고 크기와 기울기로만 */
 .meme-pop-card { animation: meme-pop-card 380ms cubic-bezier(.2,.9,.3,1.35) both; }
 @keyframes meme-pop-card { from { opacity: 0; scale: 0.5; rotate: -6deg; } to { opacity: 1; scale: 1; rotate: -2deg; } }
-/* 클라드 뒤 가장자리 없는 빛 */
-.meme-glow { position: absolute; left: 50%; top: 58%; width: 150%; aspect-ratio: 1; translate: -50% -50%; border-radius: 50%; background: radial-gradient(circle, var(--meme-glow, rgb(255 255 255 / 0.35)) 0%, transparent 62%); pointer-events: none; animation: meme-glow 420ms ease-out both; }
-@keyframes meme-glow { from { opacity: 0; scale: 0.4; } to { opacity: 1; scale: 1; } }
+/* 자막: 터지는 순간(MemeStage 가 animation-delay 로 맞춤)에 크게 떨어져 박히고, 끝날 때 흐려진다 */
 .meme-caption {
   color: #fff;
-  -webkit-text-stroke: 3px #000;
+  -webkit-text-stroke: 5px #000;
   paint-order: stroke fill;
-  text-shadow: 0 4px 0 rgb(0 0 0 / 0.55);
-  animation: meme-cap 420ms 120ms cubic-bezier(.2,.9,.3,1.4) both;
+  text-shadow: 0 5px 0 rgb(0 0 0 / 0.6);
+  animation: meme-cap 360ms cubic-bezier(.2,.9,.3,1.4) both, meme-cap-out 220ms ease-in forwards;
 }
-@keyframes meme-cap { from { opacity: 0; scale: 1.8; } to { opacity: 1; scale: 1; } }
-
-/* 충격: 붉은 가장자리 + 클라드에게 휙 줌인, 덜덜 */
-.meme-fx-zoom { --meme-glow: rgb(220 40 40 / 0.55); }
-.meme-actor-zoom { animation: meme-zoom 1.6s cubic-bezier(.2,.9,.2,1) both; transform-origin: 50% 40%; }
-@keyframes meme-zoom { 0% { scale: 1; } 18% { scale: 1.75; } 22%, 30% { translate: -2px 0; } 26%, 34% { translate: 2px 0; } 38%, 100% { scale: 1.75; translate: 0 0; } }
-/* 인정: 보랏빛 + 선글라스가 떨어져 씌워짐 */
-.meme-fx-shades { --meme-glow: rgb(150 90 255 / 0.55); }
-.meme-shades {
-  position: absolute; left: 22%; right: 22%; top: 30%; height: 14%;
-  background: linear-gradient(90deg, #000 0 44%, transparent 44% 56%, #000 56% 100%);
-  box-shadow: inset 6px 4px 0 rgb(255 255 255 / 0.45);
-  border-top: 6px solid #000;
-  animation: meme-shades 700ms 150ms cubic-bezier(.3,1.4,.5,1) both;
-}
-@keyframes meme-shades { from { translate: 0 -170px; } to { translate: 0 0; } }
-/* 박수: 노란 바탕 + 꽃가루 */
-.meme-fx-confetti { --meme-glow: rgb(255 200 60 / 0.6); }
-.meme-confetti { position: absolute; top: -10%; width: 8px; height: 12px; border-radius: 2px; animation: meme-fall 1.4s linear infinite; }
-@keyframes meme-fall { 0% { opacity: 1; } 80% { opacity: 1; } to { translate: 0 300px; rotate: 540deg; opacity: 0; } }
-/* 슬픔: 회색 비 + 흑백 클라드 */
-.meme-fx-rain { --meme-glow: rgb(120 140 170 / 0.55); }
-.meme-actor-rain { filter: grayscale(0.9) brightness(0.85); }
-.meme-raindrop { position: absolute; top: -12%; width: 2px; height: 16px; background: rgb(170 200 230 / 0.7); animation: meme-fall 0.8s linear infinite; }
-/* 우주: 별 + 클라드가 솟아오름 */
-.meme-fx-rocket { --meme-glow: rgb(60 90 220 / 0.6); }
-.meme-star { position: absolute; width: 3px; height: 3px; border-radius: 50%; background: #fff; animation: meme-twinkle 0.6s ease-in-out infinite alternate; }
-@keyframes meme-twinkle { from { opacity: 0.2; } to { opacity: 1; } }
-.meme-actor-rocket { animation: meme-rocket 1.8s cubic-bezier(.5,0,.8,.6) both; }
-.meme-actor-rocket::after { content: ''; position: absolute; left: 42%; right: 42%; bottom: -18px; height: 22px; border-radius: 0 0 50% 50%; background: linear-gradient(#ffd23f, #ff5a1f); filter: blur(1px); animation: meme-flame 0.12s linear infinite alternate; }
-@keyframes meme-rocket { 0%, 25% { translate: 0 0; } 100% { translate: 0 -150px; } }
-@keyframes meme-flame { from { scale: 1 0.8; } to { scale: 1 1.2; } }
-/* 디스코: 돌아가는 무지개 조명 */
-.meme-fx-disco .meme-glow { background: none; }
-.meme-fx-disco::before { content: ''; position: absolute; left: 50%; top: 58%; width: 140%; aspect-ratio: 1; translate: -50% -50%; border-radius: 50%; -webkit-mask-image: radial-gradient(circle, #000 0%, transparent 62%); mask-image: radial-gradient(circle, #000 0%, transparent 62%); background: conic-gradient(from 0deg, rgb(255 80 160 / 0.5), rgb(80 200 255 / 0.5), rgb(255 220 80 / 0.5), rgb(120 255 160 / 0.5), rgb(255 80 160 / 0.5)); animation: meme-spin 1.6s linear infinite; }
-@keyframes meme-spin { to { rotate: 360deg; } }
+@keyframes meme-cap { 0% { opacity: 0; scale: 2.6; rotate: -7deg; } 45% { opacity: 1; scale: 0.92; rotate: -2deg; } 70% { scale: 1.06; } 100% { opacity: 1; scale: 1; rotate: -2deg; } }
+@keyframes meme-cap-out { to { opacity: 0; } }
 
 @media (prefers-reduced-motion: reduce) {
-  .meme-pop, .meme-pop-card, .meme-glow, .meme-caption, .meme-actor-zoom, .meme-actor-rocket, .meme-shades { animation-duration: 1ms; }
-  .meme-confetti, .meme-raindrop, .meme-star, .meme-fx-disco::before, .meme-actor-rocket::after { animation: none; }
+  .meme-pop-card { animation-duration: 1ms; }
+  .meme-caption { animation: none; }
+}
+
+/* 채팅 줄 앞 픽셀 프로필 (12/22): 여섯 컷 그림을 한 칸씩 넘긴다. 놀라면 떨고, 신나면 뛴다 */
+.hype-face {
+  flex: none;
+  width: 28px;
+  height: 28px;
+  background-size: 168px 28px;
+  image-rendering: pixelated;
+  animation: hype-face 1.5s steps(6) infinite;
+}
+.hype-face-laugh,
+.hype-face-cheer {
+  animation-duration: 0.9s;
+}
+.hype-face-cheer {
+  animation:
+    hype-face 0.9s steps(6) infinite,
+    hype-face-hop 0.45s steps(4) 5;
+}
+.hype-face-wow {
+  animation:
+    hype-face 1.2s steps(6) infinite,
+    hype-face-shake 0.16s steps(2) 8;
+}
+@keyframes hype-face {
+  to {
+    background-position-x: -168px;
+  }
+}
+@keyframes hype-face-hop {
+  50% {
+    transform: translateY(-4px);
+  }
+}
+@keyframes hype-face-shake {
+  0%,
+  100% {
+    transform: translateX(-1px);
+  }
+  50% {
+    transform: translateX(1px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hype-face {
+    animation: none;
+  }
 }

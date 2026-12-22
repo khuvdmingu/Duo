@@ -1,7 +1,8 @@
 # 캐릭터 모션 도구 — 새 캐릭터 · 새 몸짓을 더하는 법 (12/12)
 
 Clawd 와 화분이의 몸짓을 만들면서 캐릭터와 상관없는 부분을 `src/components/motionKit.ts` 로 뺐다.
-새 캐릭터(버섯이 같은 친구든, 전혀 다른 몸이든)를 만들 때 이 문서대로 하면 지금 있는 몸짓 82가지와 소품을 그대로 쓴다.
+새 캐릭터(버섯이 같은 친구든, 전혀 다른 몸이든)를 만들 때 이 문서대로 하면 지금 있는 몸짓과 소품을 그대로 쓴다.
+12/22 부터 친구 몸은 `clawdFriends.ts`, 계절 몸짓은 `clawdSeason.ts` 에 모은다.
 
 ## 세 겹으로 나눈다
 
@@ -15,15 +16,17 @@ Clawd 와 화분이의 몸짓을 만들면서 캐릭터와 상관없는 부분�
 
 ## 걷는 친구를 하나 더 만들 때 (Clawd 갈래)
 
-`src/components/clawd.ts` 에서 네 군데만 고친다. 몸짓 · 소품 · 입체 옆면은 저절로 따라온다.
+`src/components/clawdFriends.ts` 한 파일과 목록 한 줄이면 된다. 몸짓 · 소품 · 입체 옆면은 저절로 따라온다.
 
-1. `PixelKind` 에 이름을 더한다.
+1. `FriendKind` 와 `FRIEND_NAME` 에 이름을 더하고, `clawd.ts` 의 `CHARACTERS` 에 한 줄 (설정의 친구 고르기는 이 목록을 그대로 쓴다).
 2. 몸 함수를 쓴다: `function 새몸(pose: ClawdPose, put: Put)`.
    - 18칸 × 10줄 안에서 그린다 (가운데 9칸, 땅은 9줄 아래 · 앉으면 7줄 아래).
    - 자세에서 읽을 것: `armF` · `armB` (팔 높이, `cheer` · `wave` 도), `legs` (걷기), `lie` · `sit`, 눈은 `eyesAt(pose, put, 칸, 줄, 간격)` 을 부르면 아홉 가지 눈이 다 된다.
    - 얼굴에 붙는 칸은 `put(…, 1)` (층 1) — 입체일 때 옆면이 안 생긴다.
-3. `clawdCells` 의 갈래에 한 줄 더한다.
-4. 자리표 `SPOTS` 에 한 줄 더한다 (`Anchors`):
+   - 눈은 밝은 몸이나 흰 눈알 위에 둔다. 허공에 검은 눈만 두면 어두운 무대에서 안 보인다 (소라게가 그랬다). `clawdSeason.test.ts` 가 눈 아래 색의 대비를 잰다.
+   - 다리가 없는 몸이면 `NO_LEGS` 에 넣는다 (앉거나 누울 때 몸이 땅속으로 내려가지 않게).
+3. `FRIEND_BODY` 에 한 줄 더한다.
+4. 자리표 `FRIEND_SPOTS` 에 한 줄 더한다 (`Anchors`):
 
    | 칸 | 뜻 | 정하는 법 |
    |---|---|---|
@@ -59,6 +62,12 @@ Clawd 와 화분이의 몸짓을 만들면서 캐릭터와 상관없는 부분�
    - 어두운 무대에 묻히지 않게 소품 색은 밝게 (`GRAY` 는 테두리만).
 4. `clawd.ts` 의 `CLAWD_POOLS` 중 맞는 상황에 넣는다 (어디에도 안 넣으면 시험이 알려 준다).
 
+### 계절 몸짓 (12/22, `clawdSeason.ts`)
+
+- 만드는 법은 위와 같고 이름 · 길이 · 자세 · 소품이 `clawdSeason.ts` 한 파일에 있다. 묶음은 `clawd.ts` 의 `CLAWD_SEASON_MOVES`(계절) 나 `CLAWD_MONTH_MOVES`(그 달에만).
+- 땅이나 하늘처럼 몸이 떠도 제자리에 있어야 하는 소품은 `E(…)` 나 `G(…)` 로 그린다 (`pose.up` 만큼 되돌린다).
+- 둘이 하는 몸짓은 눈싸움이 본보기다: `KiwiStage.tsx` 의 `snowPair` 가 놀고 있는 가까운 친구를 골라 마주 세우고, 두 몸짓(`snowfight` · `snowback`)을 같은 순간에 시작한다. 두 몸짓은 길이가 같고 `SNOW_THROW` · `SNOW_HIT` 시간표를 같이 쓴다. 사이 거리는 `pose.gap`(칸)으로 넘긴다. 짝이 없으면 혼자 하는 장면이 나온다.
+
 화분이 몸짓은 `plantMore.ts` 의 `PlantAct2` · 이름 · 길이 · `plantActPose2` · `drawPlantAct2` 에 같은 식으로.
 
 ## 확인
@@ -66,7 +75,9 @@ Clawd 와 화분이의 몸짓을 만들면서 캐릭터와 상관없는 부분�
 ```
 node scripts/char-sheet.mjs <폴더> movesA movesB          # 움직이는 판 (WebP)
 node scripts/char-sheet.mjs <폴더> strip1 strip2 …        # 몸짓마다 여섯 장면 띠 (검수용)
-KIND=mushroom node scripts/char-sheet.mjs <폴더> strip1   # 친구로 같은 몸짓 (hermit · bookworm · cactus · worm)
+KIND=mushroom node scripts/char-sheet.mjs <폴더> strip1   # 친구로 같은 몸짓 (hermit(꽃게) · bookworm · cactus · worm · snowman · penguin …)
+node scripts/char-sheet.mjs <폴더> friends season pair pxmas   # 12/22 새 친구 · 계절 몸짓 · 둘이 하는 눈싸움 · 크리스마스 화분이
+node scripts/char-sheet.mjs <폴더> sstrip1 sstrip2             # 계절 몸짓 장면 띠
 DEPTH=1 node scripts/char-sheet.mjs <폴더> strip1          # 입체 모습으로
 python scripts/char-sheet.py <폴더> [판]                   # PNG · WebP 로
 ```

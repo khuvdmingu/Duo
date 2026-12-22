@@ -2,6 +2,7 @@ import type { ClawdOutfit } from './clawd'
 import type { ClawdSkin } from './clawdLooks'
 import type { PlantLook, PlantSeason } from './plant'
 import type { PlantDeco } from './plantMore'
+import { yearTree } from './stageTree'
 import { getSettings } from '@/srs/session'
 import { dayKey, getDays, streakOf } from '@/srs/streak'
 
@@ -17,7 +18,7 @@ import { dayKey, getDays, streakOf } from '@/srs/streak'
 export type OutfitSetting = 'auto' | 'none' | ClawdOutfit
 const KEY = 'duo-looks'
 
-type Looks = { outfit?: ClawdOutfit; plant: PlantLook; why?: string; skin?: ClawdSkin; depth?: boolean }
+type Looks = { outfit?: ClawdOutfit; plant: PlantLook; why?: string; skin?: ClawdSkin; depth?: boolean; noTree?: boolean }
 let now: Looks = read()
 
 function read(): Looks {
@@ -49,9 +50,9 @@ export function autoOutfit(o: { streak: number; goal: number; doneToday: boolean
   return { why: '' }
 }
 
-/** 화분이 장식 자동: 12월 꼬마전구와 별 · 1~2월 목도리 · 3~5월 작은 새 · 6~8월 달팽이 · 9~11월 곁 버섯 */
+/** 화분이 장식 자동: 12월 꼬마전구와 별과 선물 더미 · 1~2월 목도리 · 3~5월 작은 새 · 6~8월 달팽이 · 9~11월 곁 버섯 */
 export function autoDeco(month: number): PlantDeco[] {
-  if (month === 12) return ['lights', 'star']
+  if (month === 12) return ['lights', 'star', 'gifts']
   if (month <= 2) return ['scarf']
   if (month <= 5) return ['bird']
   if (month <= 8) return ['snail']
@@ -71,6 +72,7 @@ export async function refreshLooks(): Promise<Looks> {
     why: pick === 'auto' ? auto.why : '',
     skin: s.clawdSkin,
     depth: !!s.charDepth,
+    noTree: s.yearTree === false,
     plant: {
       pot: s.plantPot ?? 'terra',
       flower: s.plantFlower ?? 'pink',
@@ -105,4 +107,8 @@ export function clawdSkinNow(): ClawdSkin | undefined {
 }
 export function charDepthNow(): boolean {
   return !!now.depth
+}
+/** 연말 트리 (12/23): 오늘 홈 무대에 세울 트리. 날짜가 아니거나 설정에서 끄면 null */
+export function yearTreeNow(): ReturnType<typeof yearTree> {
+  return now.noTree ? null : yearTree()
 }

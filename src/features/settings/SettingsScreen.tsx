@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useId, useRef, useState } from 'react'
-import { AudioLines, Bell, Download, Headphones, Image as ImageIcon, Info, Trophy, CalendarCheck, CalendarDays, ListMusic, ChevronRight, CloudSun, Smile, FastForward, Flag, Gauge, Globe, GraduationCap, Hand, Layers, Lightbulb, Mic, Music, PenLine, Percent, Repeat, RotateCcw, ShieldCheck, Sparkles, SpellCheck, Target, Vibrate, Volume2, VolumeX, type LucideIcon, Timer, Type, Tag } from 'lucide-react'
+import { AudioLines, Bell, Download, Headphones, Image as ImageIcon, Info, Trophy, CalendarCheck, CalendarDays, ListMusic, Moon, ChevronRight, CloudSun, Smile, FastForward, Flag, Gauge, Globe, GraduationCap, Hand, Layers, Lightbulb, Mic, Music, PenLine, Percent, Repeat, RotateCcw, ShieldCheck, Sparkles, SpellCheck, Target, Vibrate, Volume2, VolumeX, type LucideIcon, Timer, Type, Tag, ALargeSmall, Languages, LayoutGrid } from 'lucide-react'
 import { lines } from '@/components/Lines'
 import { Emoji } from '@/components/Emoji'
 import { Button } from '@/components/ui/button'
@@ -12,17 +12,21 @@ import { LEVELS, type Level, type Settings } from '@/data/types'
 import { cn } from '@/lib/utils'
 import { SwitchMark } from '@/components/ui/switch'
 import { TEXT_SCALES, applyTextScale } from '@/lib/textScale'
+import { applyFont, fontOf } from '@/lib/appFont'
+import { FontAreas, FontPicker } from './FontPicker'
 import { setNavLabels } from '@/lib/navPrefs'
 import { getSettings } from '@/srs/session'
 import { BackupPanel } from './BackupPanel'
 import { ResetPanel } from './ResetPanel'
+import { AiNotesButton } from '@/features/mistakes/AiNotesSheet'
 import { askNotifyPermission, cancelDailyReminder, notifyPermissionState, remindersSupported, rescheduleSlotReminders } from '@/native/reminder'
 import { applyAudioSettings } from '@/lib/audioSettings'
+import { EVENING_DEFAULT, EVENING_HOURS } from '@/lib/headsetRule'
 import { fastScreenLevels, scoreEstimate, withoutGoal, type TestScores } from '@/srs/scoreLevel'
 import { GRADES, newWordLevelsText, studyLevelOfGrade } from '@/srs/grades'
 import { setAutoSpeak, sfx } from '@/lib/sfx'
 import { reviewCap } from '@/srs/session'
-import { CHARACTER_EN, CHARACTER_NAME, PARTY_MAX, cacheCharacter, cacheParty, drawClawd, partyList, type CharKind, type PartyItem } from '@/components/clawd'
+import { CHARACTERS, CHARACTER_EN, CHARACTER_NAME, PARTY_MAX, cacheCharacter, cacheParty, drawClawd, partyList, type CharKind, type PartyItem } from '@/components/clawd'
 import { drawPlant, plantCells } from '@/components/plant'
 import { plantNow } from '@/srs/plant'
 import { CITIES } from '@/lib/weather'
@@ -38,9 +42,11 @@ import { CHANGELOG } from '@/data/changelog'
 import { KiwiStage } from '@/components/KiwiStage'
 import { CLAWD_OUTFIT_NAME, type ClawdOutfit } from '@/components/clawd'
 import { CLAWD_SKIN_NAME, type ClawdSkin } from '@/components/clawdLooks'
-import { PLANT_FLOWER_NAME, PLANT_POT_NAME, PLANT_SEASON_NAME, type PlantFlower, type PlantPot } from '@/components/plant'
+import { PLANT_FLOWER_NAME, PLANT_POT_NAME, PLANT_SEASON_NAME, type PlantFlower, type PlantLook, type PlantPot } from '@/components/plant'
 import { PLANT_DECO_NAME, PLANT_KIND_NAME, POT_GLAZE_NAME, POT_SHAPE_NAME, type PlantDeco, type PlantKind, type PotGlaze, type PotShape } from '@/components/plantMore'
-import { outfitWhy, refreshLooks, seasonOf } from '@/components/looks'
+import { autoDeco, autoOutfit, outfitWhy, refreshLooks, seasonOf } from '@/components/looks'
+import { ClawdPreview, DecoPreview, LookChip, PlantPreview, TreePreview } from './LookPreview'
+import { yearTree } from '@/components/stageTree'
 import { LAB_ITEMS, setLab } from '@/fun/lab'
 import { forgetCoachCache } from '@/fun/Coach'
 import { LabSection } from '@/fun/LabSection'
@@ -82,6 +88,7 @@ async function persist(patch: Partial<Settings>): Promise<Settings> {
   await setKV('settings', next)
   setLab(next)
   applyTextScale(next.textScale)
+  applyFont(next)
   setNavLabels(next.navLabels === true)
   applyAudioSettings(next)
   // 라디오가 트는 중이면 배경음악은 계속 꺼 둔다 (12/14 R3: 설정을 저장하면 다시 켜져 겹쳤다)
@@ -577,11 +584,48 @@ export function SettingsScreen({ onExit, onGuide, onTour, onWidgets, start }: { 
           {packSupported() && (
             <Toggle icon={Headphones} label="이어폰 없으면 소리 끄기" hint="공부를 시작할 때 이어폰(블루투스 포함)이 없으면 소리를 끄고 시작해요. 공부 중에 이어폰이 빠지면 끄고, 다시 연결하면 켜요. 소리가 꺼진 동안 듣기 카드는 다음 공부로 미뤄요." on={s.soundByHeadset !== false} onChange={(v) => update({ soundByHeadset: v })} />
           )}
+          {/* 12/22: 저녁에 집에서는 이어폰 없이도 듣는다. 위 스위치를 켰을 때만 뜻이 있어 그때만 보인다 */}
+          {packSupported() && s.soundByHeadset !== false && (
+            <Toggle icon={Moon} label="저녁에는 소리 켜 두기" hint="고른 시각부터 새벽 5시까지는 이어폰이 없거나 빠져도 소리를 끄지 않아요. 듣기 카드도 그대로 나와요." on={!!s.eveningSound} onChange={(v) => update({ eveningSound: v })} />
+          )}
+          {packSupported() && s.soundByHeadset !== false && s.eveningSound && (
+            <Field label="몇 시부터 켜 둘까요?">
+              <div className="grid grid-cols-3 gap-2">
+                {EVENING_HOURS.map((h) => {
+                  const on = (s.eveningSoundFrom ?? EVENING_DEFAULT) === h
+                  return (
+                    <button
+                      key={h}
+                      aria-pressed={on}
+                      onClick={() => update({ eveningSoundFrom: h })}
+                      className={cn('min-h-12 rounded-md border px-1 py-1 text-sm font-semibold text-balance', on ? 'border-primary bg-secondary text-secondary-foreground' : 'text-muted-foreground')}
+                    >
+                      {`${h < 21 ? '저녁' : '밤'} ${h - 12}시`}
+                    </button>
+                  )
+                })}
+              </div>
+            </Field>
+          )}
           <Toggle icon={VolumeX} label="소리 끄고 시작하기" hint="효과음과 자동 발음을 끈 채로 시작해요. 학습 화면 위 스피커 단추로 언제든 켜고 끌 수 있어요. 화면 읽기(TalkBack)를 쓰면 켜 두세요. 발음 소리와 읽는 소리가 겹치지 않아요." on={!!s.muted} onChange={(v) => update({ muted: v })} />
         </Group>
         </>)}
         {sec === 'view' && (<>
-        <Field icon={Type} label="글자 크기" hint="이 앱의 글자만 줄이거나 키워요. 단추와 여백도 같이 바뀌어요. 폰 설정의 글자 크기와는 따로예요.">
+        <Field icon={Type} label="글꼴" hint="네모반듯체는 영어가 없어서 영어만 원래 글꼴로 나와요. 앱에 없는 글꼴은 파일을 받아서 넣으면 이 폰에서만 써요.">
+          <FontPicker s={s} update={update} />
+        </Field>
+        {fontOf(s.font).key !== 'pretendard' && (
+          <>
+            <Field icon={LayoutGrid} label="글꼴을 쓸 곳" hint="앱 전체에 쓰거나, 쓸 곳만 여러 개 골라요.">
+              <FontAreas s={s} update={update} />
+            </Field>
+            {fontOf(s.font).latin && <Toggle icon={Languages} label="영어 단어와 예문에도 쓰기" hint="끄면 영어는 글자가 잘 구분되는 원래 글꼴로 나와요." on={s.fontWord !== false} onChange={(v) => {
+              applyFont({ ...s, fontWord: v })
+              update({ fontWord: v })
+            }} />}
+          </>
+        )}
+        <Field icon={ALargeSmall} label="글자 크기" hint="이 앱의 글자만 줄이거나 키워요. 단추와 여백도 같이 바뀌어요. 폰 설정의 글자 크기와는 따로예요.">
           <div className="grid grid-cols-5 gap-2">
             {TEXT_SCALES.map((v) => (
               <button
@@ -591,7 +635,7 @@ export function SettingsScreen({ onExit, onGuide, onTour, onWidgets, start }: { 
                   applyTextScale(v)
                   update({ textScale: v })
                 }}
-                className={cn('min-h-12 rounded-md border px-1 py-1 leading-tight font-semibold text-balance', (s.textScale ?? 100) === v ? 'border-primary bg-secondary text-secondary-foreground' : 'text-muted-foreground')}
+                className={cn('min-h-12 rounded-md border px-0.5 py-1 text-sm leading-tight font-semibold text-balance', (s.textScale ?? 100) === v ? 'border-primary bg-secondary text-secondary-foreground' : 'text-muted-foreground')}
               >
                 {{ 90: '작게', 100: '보통', 115: '크게', 130: '더 크게', 150: '아주 크게' }[v]}
               </button>
@@ -821,6 +865,10 @@ export function SettingsScreen({ onExit, onGuide, onTour, onWidgets, start }: { 
               }
             />
           </Field>
+          {/* 12/22: 자꾸 틀리는 단어를 Claude 에게 물어 받은 답을 넣는 곳 (묻는 단추는 오답노트, lib/aiNotes.ts) */}
+          <Field icon={Lightbulb} label="Claude에게 받은 외우는 법" hint="오답노트 맨 아래 「Claude에게 외우는 법 묻기」로 물어보고, 받은 답을 여기나 오답노트에서 붙여 넣으면 그 단어 카드 뒷면에 나와요.">
+            <AiNotesButton />
+          </Field>
           <Field icon={RotateCcw} label="학습 기록 되돌리기" hint="고른 기간에 한 공부를 없던 일로 해요. 그때 처음 배운 단어는 다시 새 단어가 되고, 전부터 배우던 단어는 남은 기록으로 복습 날짜를 다시 계산해요.">
             <ResetPanel />
           </Field>
@@ -873,14 +921,14 @@ function SettingsMenu({ s, onOpen }: { s: Settings; onOpen: (x: Sec) => void }) 
   const line: Record<Sec, string> = {
     goal: `시험 ${s.examDate.replaceAll('-', '.')}, 목표 ${s.targetScore}점, ${s.goalLevels.join(', ')}`,
     daily: `새 단어 ${s.dailyNewMode === 'auto' ? '자동' : `${s.dailyNew}개`}, ${REVIEW[s.reviewMode ?? 'normal']}${s.reminderOn ? ', 알림 켬' : ''}`,
-    quiz: `${INPUT[s.inputStyle]}, 문제 ${QUIZ_MODES.find((m) => m.key === quizModeOf(s))?.label}, 빈칸 힌트 ${HINT[s.clozeHint ?? 'det']}${s.pictureQuiz ? ', 그림으로 묻기' : ''}`,
+    quiz: `${INPUT[s.inputStyle]}, 문제 ${QUIZ_MODES.find((m) => m.key === quizModeOf(s))?.label}, ${s.pictureQuiz ? '그림으로 묻기' : `힌트 ${HINT[s.clozeHint ?? 'det']}`}`,
     voice: `${s.naturalVoice === false ? '폰 음성' : `AI ${VOICE[s.voiceGender ?? 'mix']} 목소리`}, ${s.speechRate.toFixed(1)}배${s.autoSpeak === false ? ', 카드 발음 끔' : ''}`,
     music: `배경음악 ${(s.bgm ?? 'auto') === 'off' ? '끔' : s.bgm === 'pick' ? '고른 곡' : '시간대 자동'}${mine ? `, 내 음악 ${mine}곡` : ''}${s.bgmSteady ? ', 크기 고정' : ''}, 진동 ${s.haptics !== false ? '켬' : '끔'}`,
-    view: `글자 ${s.textScale ?? 100}%${s.navLabels === true ? ', 메뉴 이름 켬' : ''}, 빈칸 쓰기 ${{ normal: '20초', long: '40초', off: '제한 없음' }[s.spellTime ?? 'normal']}`,
+    view: `${s.font ? `${fontOf(s.font).name}, ` : ''}글자 ${s.textScale ?? 100}%${s.navLabels === true && !s.font ? ', 메뉴 이름 켬' : ''}, 빈칸 쓰기 ${{ normal: '20초', long: '40초', off: '제한 없음' }[s.spellTime ?? 'normal']}`,
     home: [...party.map((p) => `${CHARACTER_NAME[p.kind]} ${p.n}`), WEATHER[s.weatherMode ?? 'live']].join(', '),
     lab: (() => {
       const on = LAB_ITEMS.filter((x) => s.lab?.[x.key])
-      return on.length === LAB_ITEMS.length ? '모두 켬, 공부를 게임처럼' : on.length ? `${on.length}개 켬: ${on.map((x) => x.title).join(', ')}` : '공부를 게임처럼, 클라드가 알려 줘요 (꺼짐)'
+      return on.length === LAB_ITEMS.length ? '모두 켬, 공부를 게임처럼' : on.length ? `${LAB_ITEMS.length}개 중 ${on.length}개 켬` : '꺼짐, 공부를 게임처럼'
     })(),
     data: `${BUILD ? `v0.1.${BUILD}` : '웹판'}, 백업, 학습 기록 되돌리기`,
   }
@@ -918,7 +966,7 @@ function Group({ title, children }: { title: string; children: React.ReactNode }
   )
 }
 
-const KINDS: CharKind[] = ['kiwi', 'clawd', 'mushroom', 'hermit', 'bookworm', 'worm', 'cactus', 'plant']
+const KINDS = CHARACTERS.filter((k): k is CharKind => k !== 'both')
 
 function groupParty(list: CharKind[]): PartyItem[] {
   const out: PartyItem[] = []
@@ -931,7 +979,7 @@ function groupParty(list: CharKind[]): PartyItem[] {
 }
 
 /** 홈 친구 고르기: 캐릭터마다 − 숫자 +, 맨 처음 넣은 친구가 대표 (위젯·학습 친구·글 속 이름) */
-/** 꾸미기 (12/8): 클라드 모자 등 · 화분이 화분 색·꽃 색·계절 (components/looks.ts 가 규칙) */
+/** 꾸미기 (12/8): 클라드 모자 등 · 화분이 화분 색·꽃 색·계절 (components/looks.ts 가 규칙). 12/22: 버튼마다 고르면 어떻게 보이는지 그림 (LookPreview.tsx) */
 function LooksField({ s, update }: { s: Settings; update: (p: Partial<Settings>) => void }) {
   const outfit = s.clawdOutfit ?? 'auto'
   const goal = s.streakGoal ?? 30
@@ -940,19 +988,44 @@ function LooksField({ s, update }: { s: Settings; update: (p: Partial<Settings>)
     // 설정은 0.4초 뒤에 저장되니 그 뒤에 다시 읽는다
     const id = window.setTimeout(() => void refreshLooks().then((l) => setWhy(l.outfit ? `${CLAWD_OUTFIT_NAME[l.outfit]}${l.why ? ` (${l.why})` : ''}` : '없음')), 600)
     return () => window.clearTimeout(id)
-  }, [s.clawdOutfit, s.streakGoal, s.clawdSkin, s.charDepth, s.plantPot, s.plantFlower, s.plantSeason, s.plantKind, s.plantShape, s.plantGlaze, s.plantDeco])
-  const chip = (on: boolean) => cn('min-h-11 rounded-md border px-1.5 py-1 text-cap leading-tight font-semibold text-balance', on ? 'border-primary bg-secondary text-secondary-foreground' : 'text-muted-foreground')
+  }, [s.clawdOutfit, s.streakGoal, s.clawdSkin, s.charDepth, s.plantPot, s.plantFlower, s.plantSeason, s.plantKind, s.plantShape, s.plantGlaze, s.plantDeco, s.yearTree])
+  const month = new Date().getMonth() + 1
+  const skin = s.clawdSkin
+  const depth = !!s.charDepth
+  /** 지금 화분이 차림. 버튼 그림은 여기서 그 버튼 하나만 바꾼 모습 (장식은 화분을 가리니 뺀다) */
+  const look: PlantLook = {
+    pot: s.plantPot ?? 'terra',
+    flower: s.plantFlower ?? 'pink',
+    season: (s.plantSeason ?? 'auto') === 'auto' ? seasonOf() : 'none',
+    kind: s.plantKind ?? 'round',
+    shape: s.plantShape ?? 'classic',
+    glaze: s.plantGlaze ?? 'plain',
+    depth,
+  }
   const label = 'text-cap font-semibold text-muted-foreground'
   return (
     <div className="flex flex-col gap-3">
-      <KiwiStage party={['plant', 'clawd']} height={96} className="rounded-md bg-muted/40" />
+      <KiwiStage party={['plant', 'clawd']} height={96} tree className="rounded-md bg-muted/40" />
+      {yearTree() && (
+        <div className="flex flex-col gap-1.5">
+          <span className={label}>연말 트리 (1월 7일까지 홈 구석에 서요. 친구들이 장식을 달아요)</span>
+          <div className="grid grid-cols-2 gap-1.5">
+            <LookChip row on={s.yearTree !== false} onClick={() => update({ yearTree: undefined })} label="세우기">
+              <TreePreview tree year={yearTree() === 'newyear' ? new Date().getFullYear() : undefined} />
+            </LookChip>
+            <LookChip row on={s.yearTree === false} onClick={() => update({ yearTree: false })} label="안 세우기">
+              <TreePreview />
+            </LookChip>
+          </div>
+        </div>
+      )}
       <div className="flex flex-col gap-1.5">
         <span className={label}>클라드</span>
         <div className="grid grid-cols-[repeat(auto-fill,minmax(4rem,1fr))] gap-1.5">
           {(['auto', 'none', ...(Object.keys(CLAWD_OUTFIT_NAME) as ClawdOutfit[])] as const).map((o) => (
-            <button key={o} className={chip(outfit === o)} aria-pressed={outfit === o} onClick={() => update({ clawdOutfit: o })}>
-              {o === 'auto' ? '자동' : o === 'none' ? '안 함' : CLAWD_OUTFIT_NAME[o].replace('동그란 ', '').replace('방울 ', '')}
-            </button>
+            <LookChip key={o} on={outfit === o} onClick={() => update({ clawdOutfit: o })} label={o === 'auto' ? '자동' : o === 'none' ? '안 함' : CLAWD_OUTFIT_NAME[o].replace('동그란 ', '').replace('방울 ', '')}>
+              <ClawdPreview outfit={o === 'none' ? undefined : o === 'auto' ? autoOutfit({ streak: 0, goal: 1, doneToday: false, month }).outfit : o} skin={skin} depth={depth} tall />
+            </LookChip>
           ))}
         </div>
         {outfit === 'auto' && (
@@ -963,81 +1036,113 @@ function LooksField({ s, update }: { s: Settings; update: (p: Partial<Settings>)
         <span className={label}>클라드 색과 무늬</span>
         <div className="grid grid-cols-[repeat(auto-fill,minmax(4rem,1fr))] gap-1.5">
           {(Object.keys(CLAWD_SKIN_NAME) as ClawdSkin[]).map((k) => (
-            <button key={k} className={chip((s.clawdSkin ?? 'classic') === k)} aria-pressed={(s.clawdSkin ?? 'classic') === k} onClick={() => update({ clawdSkin: k })}>
-              {CLAWD_SKIN_NAME[k].replace('기본 ', '')}
-            </button>
+            <LookChip key={k} on={(skin ?? 'classic') === k} onClick={() => update({ clawdSkin: k })} label={CLAWD_SKIN_NAME[k].replace('기본 ', '')}>
+              <ClawdPreview skin={k} depth={depth} />
+            </LookChip>
           ))}
         </div>
         <span className={label}>모습 (클라드와 친구들, 화분이)</span>
         <div className="grid grid-cols-2 gap-1.5">
-          <button className={chip(!s.charDepth)} aria-pressed={!s.charDepth} onClick={() => update({ charDepth: false })}>
-            평면
-          </button>
-          <button className={chip(!!s.charDepth)} aria-pressed={!!s.charDepth} onClick={() => update({ charDepth: true })}>
-            입체 (옆면이 보여요)
-          </button>
+          <LookChip row on={!depth} onClick={() => update({ charDepth: false })} label="평면">
+            <ClawdPreview skin={skin} />
+          </LookChip>
+          <LookChip row on={depth} onClick={() => update({ charDepth: true })} label="입체 (옆면이 보여요)">
+            <ClawdPreview skin={skin} depth />
+          </LookChip>
         </div>
       </div>
       <div className="flex flex-col gap-1.5">
+        <XmasPlant s={s} update={update} />
         <span className={label}>화분이 나무 (첫 가지가 날 때부터 달라져요)</span>
         <div className="grid grid-cols-[repeat(auto-fill,minmax(4rem,1fr))] gap-1.5">
           {(Object.keys(PLANT_KIND_NAME) as PlantKind[]).map((k) => (
-            <button key={k} className={chip((s.plantKind ?? 'round') === k)} aria-pressed={(s.plantKind ?? 'round') === k} onClick={() => update({ plantKind: k })}>
-              {PLANT_KIND_NAME[k]}
-            </button>
+            <LookChip key={k} on={look.kind === k} onClick={() => update({ plantKind: k })} label={PLANT_KIND_NAME[k]}>
+              <PlantPreview look={{ ...look, kind: k }} />
+            </LookChip>
           ))}
         </div>
         <span className={label}>화분 모양</span>
         <div className="grid grid-cols-[repeat(auto-fill,minmax(4rem,1fr))] gap-1.5">
           {(Object.keys(POT_SHAPE_NAME) as PotShape[]).map((k) => (
-            <button key={k} className={chip((s.plantShape ?? 'classic') === k)} aria-pressed={(s.plantShape ?? 'classic') === k} onClick={() => update({ plantShape: k })}>
-              {POT_SHAPE_NAME[k].replace(' 화분', '')}
-            </button>
+            <LookChip key={k} on={look.shape === k} onClick={() => update({ plantShape: k })} label={POT_SHAPE_NAME[k].replace(' 화분', '')}>
+              <PlantPreview look={{ ...look, shape: k }} stage={1} crop="pot" />
+            </LookChip>
           ))}
         </div>
         <span className={label}>화분 색</span>
         <div className="grid grid-cols-[repeat(auto-fill,minmax(4rem,1fr))] gap-1.5">
           {(Object.keys(PLANT_POT_NAME) as PlantPot[]).map((p) => (
-            <button key={p} className={chip((s.plantPot ?? 'terra') === p)} onClick={() => update({ plantPot: p })}>
-              {PLANT_POT_NAME[p].replace(' 줄무늬', '')}
-            </button>
+            <LookChip key={p} on={look.pot === p} onClick={() => update({ plantPot: p })} label={PLANT_POT_NAME[p].replace(' 줄무늬', '')}>
+              <PlantPreview look={{ ...look, pot: p }} stage={1} crop="pot" />
+            </LookChip>
           ))}
         </div>
         <span className={label}>유약 무늬</span>
         <div className="grid grid-cols-[repeat(auto-fill,minmax(4rem,1fr))] gap-1.5">
           {(Object.keys(POT_GLAZE_NAME) as PotGlaze[]).map((k) => (
-            <button key={k} className={chip((s.plantGlaze ?? 'plain') === k)} aria-pressed={(s.plantGlaze ?? 'plain') === k} onClick={() => update({ plantGlaze: k })}>
-              {POT_GLAZE_NAME[k].replace('흘러내린 유약', '흘러내림')}
-            </button>
+            <LookChip key={k} on={look.glaze === k} onClick={() => update({ plantGlaze: k })} label={POT_GLAZE_NAME[k].replace('흘러내린 유약', '흘러내림')}>
+              <PlantPreview look={{ ...look, glaze: k }} stage={1} crop="pot" />
+            </LookChip>
           ))}
         </div>
         <span className={label}>장식</span>
         <div className="grid grid-cols-[repeat(auto-fill,minmax(4rem,1fr))] gap-1.5">
           {(['auto', 'none', ...(Object.keys(PLANT_DECO_NAME) as PlantDeco[])] as const).map((k) => (
-            <button key={k} className={chip((s.plantDeco ?? 'auto') === k)} aria-pressed={(s.plantDeco ?? 'auto') === k} onClick={() => update({ plantDeco: k })}>
-              {k === 'auto' ? '달마다' : k === 'none' ? '안 함' : PLANT_DECO_NAME[k].replace('화분 ', '')}
-            </button>
+            <LookChip key={k} on={(s.plantDeco ?? 'auto') === k} onClick={() => update({ plantDeco: k })} label={k === 'auto' ? '달마다' : k === 'none' ? '안 함' : PLANT_DECO_NAME[k].replace('화분 ', '')}>
+              <DecoPreview look={look} deco={k === 'auto' ? autoDeco(month) : k === 'none' ? [] : [k]} />
+            </LookChip>
           ))}
         </div>
         <span className={label}>꽃 색 (꽃 핀 나무가 되면)</span>
         <div className="grid grid-cols-[repeat(auto-fill,minmax(4rem,1fr))] gap-1.5">
           {(Object.keys(PLANT_FLOWER_NAME) as PlantFlower[]).map((p) => (
-            <button key={p} className={chip((s.plantFlower ?? 'pink') === p)} onClick={() => update({ plantFlower: p })}>
-              {PLANT_FLOWER_NAME[p]}
-            </button>
+            <LookChip key={p} on={look.flower === p} onClick={() => update({ plantFlower: p })} label={PLANT_FLOWER_NAME[p]}>
+              {/* 꽃 색은 꽃이 잘 보이는 둥근 나무로 (전나무나 트리에선 색이 안 드러난다) */}
+              <PlantPreview look={{ flower: p, depth }} crop="top" />
+            </LookChip>
           ))}
         </div>
         <span className={label}>계절</span>
         <div className="grid grid-cols-2 gap-1.5">
-          <button className={chip((s.plantSeason ?? 'auto') === 'auto')} onClick={() => update({ plantSeason: 'auto' })}>
-            달마다 (지금 {PLANT_SEASON_NAME[seasonOf()]})
-          </button>
-          <button className={chip(s.plantSeason === 'none')} onClick={() => update({ plantSeason: 'none' })}>
-            늘 초록
-          </button>
+          <LookChip row on={(s.plantSeason ?? 'auto') === 'auto'} onClick={() => update({ plantSeason: 'auto' })} label={`달마다 (지금 ${PLANT_SEASON_NAME[seasonOf()]})`}>
+            <PlantPreview look={{ ...look, season: seasonOf() }} />
+          </LookChip>
+          <LookChip row on={s.plantSeason === 'none'} onClick={() => update({ plantSeason: 'none' })} label="늘 초록">
+            <PlantPreview look={{ ...look, season: 'none' }} />
+          </LookChip>
         </div>
       </div>
     </div>
+  )
+}
+
+const XMAS_KEY = 'duo-xmas-before'
+type PlantPick = Pick<Settings, 'plantKind' | 'plantShape' | 'plantPot' | 'plantGlaze' | 'plantDeco'>
+const XMAS_SET = { plantKind: 'xmas', plantShape: 'gift', plantPot: 'red', plantGlaze: 'plain' } satisfies PlantPick
+
+/** 크리스마스 세트 (12/22): 한 번 누르면 트리, 선물 상자 화분, 장식까지. 다시 누르면 입기 전 차림으로 (기기에 적어 둔다) */
+function XmasPlant({ s, update }: { s: Settings; update: (p: Partial<Settings>) => void }) {
+  const on = s.plantKind === XMAS_SET.plantKind && s.plantShape === XMAS_SET.plantShape && s.plantPot === XMAS_SET.plantPot
+  const december = new Date().getMonth() === 11
+  const wear = () => {
+    const before: PlantPick = { plantKind: s.plantKind ?? 'round', plantShape: s.plantShape ?? 'classic', plantPot: s.plantPot ?? 'terra', plantGlaze: s.plantGlaze ?? 'plain', plantDeco: s.plantDeco ?? 'auto' }
+    localStorage.setItem(XMAS_KEY, JSON.stringify(before))
+    // 12월의 「달마다」 장식은 전구, 별, 선물 더미가 다 나온다. 다른 달엔 선물 더미만
+    update({ ...XMAS_SET, plantDeco: december ? 'auto' : 'gifts' })
+  }
+  const back = () => {
+    let before: PlantPick = { plantKind: 'round', plantShape: 'classic', plantPot: 'terra', plantGlaze: 'plain', plantDeco: 'auto' }
+    try {
+      before = { ...before, ...(JSON.parse(localStorage.getItem(XMAS_KEY) ?? '{}') as PlantPick) }
+    } catch {
+      // 적어 둔 게 깨졌으면 기본 차림으로
+    }
+    update(before)
+  }
+  return (
+    <LookChip row on={on} onClick={on ? back : wear} label={on ? '크리스마스 차림 벗기 (전 차림으로)' : '화분이 크리스마스 차림 입히기'}>
+      <PlantPreview look={{ kind: 'xmas', shape: 'gift', pot: 'red', season: 'winter', deco: ['lights', 'star', 'gifts'] }} />
+    </LookChip>
   )
 }
 
@@ -1060,7 +1165,7 @@ function PartyField({ s, update }: { s: Settings; update: (p: Partial<Settings>)
           const max = kind === 'plant' ? 1 : PARTY_MAX
           return (
             <div key={kind} className={cn('flex flex-col gap-1.5 rounded-lg border p-2', n ? 'border-primary/60 bg-secondary/40' : '')}>
-              <span className="flex items-center gap-2">
+              <span className="flex flex-wrap items-center gap-x-2">
                 <CharThumb kind={kind} />
                 <span className="text-note font-semibold">{CHARACTER_NAME[kind]}{CHARACTER_EN[kind] && <span className="ml-1 font-medium text-muted-foreground" lang="en">{CHARACTER_EN[kind]}</span>}</span>
                 {items[0]?.kind === kind && <span className="ml-auto rounded-full bg-primary/15 px-1.5 py-0.5 text-cap font-semibold text-primary">대표</span>}
@@ -1092,9 +1197,9 @@ function CharThumb({ kind }: { kind: CharKind }) {
   useEffect(() => {
     const cv = ref.current
     if (!cv) return
-    const d = Math.min(2, window.devicePixelRatio || 1)
-    cv.width = 36 * d
-    cv.height = 32 * d
+    const d = Math.max(2, Math.min(3, window.devicePixelRatio || 1))
+    cv.width = 40 * d
+    cv.height = 34 * d
     const c = cv.getContext('2d')!
     c.imageSmoothingEnabled = kind === 'kiwi'
     if (kind === 'kiwi') {
@@ -1112,9 +1217,9 @@ function CharThumb({ kind }: { kind: CharKind }) {
       const top = cells.reduce((m, p) => Math.min(m, p.y), 30)
       const cell = Math.max(1, Math.floor(Math.min((cv.height - 2 * d) / (30 - top), cv.width / 24)))
       drawPlant(c, cells, cv.width / 2, cv.height - d, cell)
-    } else drawClawd(c, cv.width / 2, cv.height - d, Math.max(1, Math.floor(1.6 * d)), {}, 1, kind)
+    } else drawClawd(c, cv.width / 2, cv.height - d, Math.max(1, Math.floor(Math.min(cv.width / 19, cv.height / 15))), {}, 1, kind)
   }, [kind])
-  return <canvas ref={ref} aria-hidden style={{ width: 36, height: 32 }} className="shrink-0" />
+  return <canvas ref={ref} aria-hidden style={{ width: 40, height: 34 }} className="shrink-0" />
 }
 
 const REVIEW_HELP = {
@@ -1457,8 +1562,9 @@ function ScoreInputs({ scores, goal, onChange }: { scores: TestScores; goal: Lev
       </div>
       {est && (
         <span className="text-xs leading-5 text-muted-foreground">
-          {est.from.join(', ')} → 어휘 약 {est.words.toLocaleString()}단어로 봐요 (믿는 정도 {Math.round(est.weight * 100)}%).
-          {fast.length > 0 && ` 빠른 거르기 대상: ${fast.join(', ')}`}
+          {est.from.join(', ')} → 어휘 약 {est.words.toLocaleString()}단어
+          <br />
+          믿는 정도 {Math.round(est.weight * 100)}%{fast.length > 0 && `, 빠른 거르기 대상 ${fast.join(', ')}`}
         </span>
       )}
     </div>

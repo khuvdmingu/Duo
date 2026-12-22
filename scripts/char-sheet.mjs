@@ -20,6 +20,8 @@ registerHooks({
 const C = await import('../src/components/clawd.ts')
 const L = await import('../src/components/clawdLooks.ts')
 const M = await import('../src/components/clawdMoves.ts')
+const S = await import('../src/components/clawdSeason.ts')
+const Y = await import('../src/components/stageTree.ts')
 const P = await import('../src/components/plant.ts')
 const PM = existsSync(new URL('../src/components/plantMore.ts', import.meta.url)) ? await import('../src/components/plantMore.ts') : {}
 
@@ -143,7 +145,7 @@ const SHEETS = {
       tiles.push({ code: '입체+옷', name: C.CLAWD_OUTFIT_NAME[o], draw: (c, t, w, h) => clawd(c, w, h, cIdle(t), { x: w / 2, pose: { ...D, outfit: o } }) })
     for (const s of ['mint', 'rainbow', 'cow', 'melon', 'gold'])
       tiles.push({ code: '입체+색', name: L.CLAWD_SKIN_NAME[s], draw: (c, t, w, h) => clawd(c, w, h, cIdle(t), { x: w / 2, pose: { ...D, skin: s, skinT: t } }) })
-    for (const [kind, name] of [['mushroom', '버섯이'], ['hermit', '소라게'], ['bookworm', '책벌레'], ['cactus', '선인장'], ['worm', '자벌레']])
+    for (const [kind, name] of [['mushroom', '버섯이'], ['hermit', '꽃게'], ['bookworm', '책벌레'], ['cactus', '선인장'], ['worm', '자벌레']])
       tiles.push({ code: '입체 친구', name, draw: (c, t, w, h) => clawd(c, w, h, cIdle(t), { x: w / 2, pose: D, kind }) })
     for (const m of ['jump', 'dance', 'spin', 'sleep', 'read', 'tumble', 'write', 'lift', 'rocket', 'peek']) tiles.push(moveTile(m, 0, { code: '입체 몸짓', pose: D }))
     return sheet('c3d', 'Clawd 입체 모습 (옆면이 보이는 3/4 보기)', 5, 176, 170, tiles)
@@ -259,6 +261,85 @@ Object.assign(SHEETS, {
           tiles.push({ code: i ? '' : a, name: `${i ? '' : PM.PLANT_ACT_NAME2[a] + ' '}${at.toFixed(1)}초`, draw: actDraw(a, at) })
         }
       return sheet(id, `화분이 새 몸짓 장면 띠 ${s0 / 7 + 1}`, 6, 146, 176, tiles, true)
+    }
+  }
+}
+// 12/22 새 친구 · 계절 몸짓 · 둘이 하는 눈싸움 · 크리스마스 화분이
+{
+  const PALS = ['hermit', 'snowman', 'penguin', 'reindeer', 'chick', 'octopus', 'pumpkin']
+  const EYES = [['평소', {}], ['감음', { eyes: 'closed' }], ['웃음', { eyes: 'happy' }], ['놀람, 만세', { eyes: 'wide', cheer: true }], ['앉기', { sit: true }], ['걷기', { legs: [1, 0, 1, 0] }], ['볼터치', { blush: true, eyes: 'happy' }], ['입체', { depth: 2 }]]
+  SHEETS.friends = () => {
+    const tiles = []
+    for (const kind of PALS)
+      for (const [name, pose] of EYES) tiles.push({ code: name === '평소' ? C.CHARACTER_NAME[kind] : '', name, draw: (c, _t, w, h) => clawd(c, w, h, { pose, lift: 0 }, { x: w / 2, p: 6, kind }) })
+    return sheet('friends', '꽃게와 새 친구 여섯', 8, 132, 116, tiles, true)
+  }
+  SHEETS.season = () => {
+    const all = Object.keys(S.CLAWD_MOVES3).filter((m) => !S.PAIR_ONLY.includes(m) && !S.TREE_ONLY.includes(m))
+    return sheet('season', `계절 몸짓 ${all.length}가지`, 5, 190, 170, all.map((m, i) => moveTile(m, i, { x: 74, kind: ['clawd', ...PALS][i % 8] })))
+  }
+  // 연말 트리: 무대와 같은 자리에 친구를 세우고 장식 달기 · 구경 (12/23)
+  SHEETS.tree = () => {
+    const spot = (kind, m, hung, year, seed) => ({
+      code: C.CHARACTER_NAME[kind],
+      name: C.CLAWD_MOVE_NAME[m] + (year ? ' (새해 첫 주)' : ''),
+      T: C.CLAWD_MOVES[m],
+      key: m === 'trim' ? Y.TRIM_THROW + 0.25 : 2.6,
+      draw: (c, t, w, h) => {
+        const p = 6
+        const G = h - 20
+        const tx = w - (Y.TREE_W / 2 + 1) * p
+        const landed = m === 'trim' && t >= Y.TRIM_LAND
+        const s = { hung: hung + (landed ? 1 : 0), flash: m === 'trim' ? Math.max(0, landed ? 0.8 - (t - Y.TRIM_LAND) : 0) : Math.max(0, 1.6 - t), pop: landed ? Math.max(0, 0.7 - (t - Y.TRIM_LAND)) : 0, full: 0 }
+        Y.drawTree(c, tx, G, p, s, t, year)
+        const x = tx - 15.5 * p
+        clawd(c, w, h, C.clawdMovePose(m, t, seed), { x, p, kind })
+        if (m === 'trim' && t >= Y.TRIM_THROW && t < Y.TRIM_LAND) Y.drawFlyingBauble(c, tx, G, p, [x + p * 7, G - p * 13], hung, (t - Y.TRIM_THROW) / (Y.TRIM_LAND - Y.TRIM_THROW))
+      },
+    })
+    return sheet('tree', '연말 트리', 3, 250, 190, [spot('clawd', 'trim', 4, 0, 4), spot('penguin', 'treegaze', 7), spot('chick', 'trim', 9, 0, 1), spot('hermit', 'treegaze', 10), spot('reindeer', 'trim', 6, 2027, 2), spot('octopus', 'treegaze', 10, 2027)])
+  }
+  SHEETS.pair = () => {
+    const duo = (a, b, gap) => ({
+      code: '눈싸움',
+      name: `${C.CHARACTER_NAME[a]} 대 ${C.CHARACTER_NAME[b]}`,
+      T: C.CLAWD_MOVES.snowfight,
+      key: 1.45,
+      draw: (c, t, w, h) => {
+        const p = 5
+        const x0 = 70
+        clawd(c, w, h, C.clawdMovePose('snowfight', t, 0), { x: x0, p, kind: a, pose: { gap } })
+        clawd(c, w, h, C.clawdMovePose('snowback', t, 0), { x: x0 + gap * p, p, kind: b, face: -1, pose: { gap } })
+      },
+    })
+    return sheet('pair', '둘이 하는 눈싸움', 2, 400, 150, [duo('clawd', 'snowman', 48), duo('penguin', 'reindeer', 40), duo('hermit', 'chick', 34), duo('octopus', 'pumpkin', 48)])
+  }
+  SHEETS.pxmas = () => {
+    const tiles = []
+    for (const st of [3, 4, 5, 6, 7]) tiles.push({ code: '트리', name: P.PLANT_STAGE_NAME[st], draw: (c, t, w, h) => pIdle(c, t, w, h, st, { kind: 'xmas', shape: 'gift', pot: 'red', deco: ['gifts'], season: 'winter' }, 'grin') })
+    for (const [name, look] of [
+      ['12월 자동 장식', { kind: 'xmas', deco: ['lights', 'star', 'gifts'], season: 'winter' }],
+      ['빨강 화분', { kind: 'xmas', pot: 'red' }],
+      ['지팡이 사탕 무늬', { kind: 'xmas', pot: 'red', glaze: 'candy' }],
+      ['지팡이 사탕 장식', { kind: 'xmas', pot: 'cream', deco: ['candycane'] }],
+      ['둥근 나무 12월', { deco: ['lights', 'star', 'gifts'], season: 'winter' }],
+      ['하늘색 선물 상자', { shape: 'gift', pot: 'sky' }],
+      ['입체', { kind: 'xmas', shape: 'gift', pot: 'red', depth: true, deco: ['gifts'] }],
+    ])
+      tiles.push({ code: '차림', name, draw: (c, t, w, h) => pIdle(c, t, w, h, 7, look, 'smile') })
+    return sheet('pxmas', '크리스마스 화분이', 6, 132, 176, tiles)
+  }
+  const all = Object.keys(S.CLAWD_MOVES3)
+  for (let s0 = 0; s0 < all.length; s0 += 7) {
+    const id = `sstrip${s0 / 7 + 1}`
+    SHEETS[id] = () => {
+      const tiles = []
+      for (const m of all.slice(s0, s0 + 7))
+        for (let i = 0; i < 8; i++) {
+          const at = (C.CLAWD_MOVES[m] * (i + 0.5)) / 8
+          tiles.push({ code: i ? '' : m, name: `${i ? '' : C.CLAWD_MOVE_NAME[m] + ' '}${at.toFixed(1)}초`, draw: (c, _t, w, h) => clawd(c, w, h, C.clawdMovePose(m, at, 0), { p: 4, x: 58, kind: process.env.KIND || 'clawd', pose: process.env.DEPTH ? { depth: 2 } : {} }) })
+        }
+      return sheet(id, `계절 몸짓 장면 띠 ${s0 / 7 + 1}`, 8, 156, 130, tiles, true)
     }
   }
 }

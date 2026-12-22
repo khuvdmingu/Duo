@@ -357,12 +357,12 @@ function GradeSection({ words, manual, onSet, goal, difficulty }: { words: numbe
           {manual === g.label ? (
             <span className="rounded-full border border-primary/50 px-3 py-1 text-cap font-semibold text-primary">직접 정한 내 수준, 새 단어 {startText(g.label)}</span>
           ) : (
-            <button className="rounded-full border px-3 py-1 text-cap font-semibold active:bg-muted" onClick={() => onSet(g.label)}>
+            <button className="tap-44 rounded-full border px-3 py-1 text-cap font-semibold active:bg-muted" onClick={() => onSet(g.label)}>
               이 등급을 내 수준으로, 새 단어 {startText(g.label)}
             </button>
           )}
           {manual && (
-            <button className="text-cap font-semibold text-muted-foreground underline-offset-4 hover:underline" onClick={() => onSet(null)}>
+            <button className="tap-44 text-cap font-semibold text-muted-foreground underline-offset-4 hover:underline" onClick={() => onSet(null)}>
               자동(어휘량 재기)으로 되돌리기
             </button>
           )}
@@ -370,14 +370,14 @@ function GradeSection({ words, manual, onSet, goal, difficulty }: { words: numbe
         <div className="mt-1 flex flex-col gap-1 rounded-md bg-card p-3">
           <div className="flex items-start gap-2">
             <p lang="en" className="flex-1 font-word text-body leading-6">{g.example.en}</p>
-            <button aria-label="예문 듣기" className="-mt-1 -mr-1 rounded-full p-2 text-muted-foreground active:bg-muted" onClick={() => void speaker.speak(g.example.en)}>
-              <Volume2 className="size-4" />
+            <button aria-label="예문 듣기" className="-mt-3 -mr-2 grid size-12 shrink-0 place-items-center rounded-full text-muted-foreground active:bg-muted" onClick={() => void speaker.speak(g.example.en)}>
+              <Volume2 className="size-5" />
             </button>
           </div>
           {showKo ? (
             <p className="text-meta leading-5 text-muted-foreground">{g.example.ko}</p>
           ) : (
-            <button className="self-start text-meta font-semibold text-primary" onClick={() => setShowKo(true)}>
+            <button className="tap-44 self-start text-meta font-semibold text-primary" onClick={() => setShowKo(true)}>
               뜻 보기
             </button>
           )}

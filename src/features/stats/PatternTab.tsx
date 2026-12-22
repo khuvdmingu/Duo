@@ -159,7 +159,7 @@ export function PatternTab() {
 
       <Box emoji="eyes" title="안다고 한 단어, 진짜 알았을까">
         {!check?.n ? (
-          <Note>아직 확인한 단어가 없어요. 「고른 단어」 화면의 「진짜 아는지 확인하기」나 며칠 뒤 나오는 뜻 카드로 확인해요(학습의 「알아요」는 3일, 거르기는 7~10일 뒤).</Note>
+          <Note>{lines('아직 확인한 단어가 없어요. 3~10일 뒤 뜻 카드로 다시 물어봐요. 「고른 단어」에서 바로 확인해도 돼요.')}</Note>
         ) : (
           <p>
             {lines(`확인한 ${check.n}개 중 ${check.ok}개를 맞혔어요 (${pct(check.ok / check.n)}). 틀린 ${check.n - check.ok}개는 다시 외울 단어로 옮겼어요.`)}

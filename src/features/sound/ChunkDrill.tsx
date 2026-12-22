@@ -136,10 +136,10 @@ export function ChunkDrill({
           {after}
         </p>
         <div className="flex gap-2">
-          <button onClick={() => sentence()} className="flex items-center gap-1.5 rounded-full py-2 pr-4 pl-3 text-body font-semibold text-primary active:bg-primary/10">
+          <button onClick={() => sentence()} className="flex min-h-11 items-center gap-1.5 rounded-full py-2 pr-4 pl-3 text-body font-semibold text-primary active:bg-primary/10">
             <Volume2 className="size-5" /> 다시 듣기
           </button>
-          <button onClick={() => sentence(0.75)} className="flex items-center gap-1.5 rounded-full py-2 pr-4 pl-3 text-body font-semibold text-muted-foreground active:bg-muted">
+          <button onClick={() => sentence(0.75)} className="flex min-h-11 items-center gap-1.5 rounded-full py-2 pr-4 pl-3 text-body font-semibold text-muted-foreground active:bg-muted">
             <Snail className="size-5" /> 천천히
           </button>
         </div>
@@ -156,10 +156,10 @@ export function ChunkDrill({
             </p>
             <p className="text-body leading-6 text-foreground/85">{pat?.tip}</p>
             <div className="flex flex-wrap gap-2">
-              <button onClick={() => void playSound(voice, 'c', c.chunk)} className="flex items-center gap-1.5 rounded-full bg-muted/60 py-2 pr-4 pl-3 text-body font-semibold active:bg-muted">
+              <button onClick={() => void playSound(voice, 'c', c.chunk)} className="flex min-h-11 items-center gap-1.5 rounded-full bg-muted/60 py-2 pr-4 pl-3 text-body font-semibold active:bg-muted">
                 <Volume2 className="size-4 text-muted-foreground" /> 자연 속도
               </button>
-              <button onClick={() => void playSound(voice, 's', c.chunk)} className="flex items-center gap-1.5 rounded-full bg-muted/60 py-2 pr-4 pl-3 text-body font-semibold active:bg-muted">
+              <button onClick={() => void playSound(voice, 's', c.chunk)} className="flex min-h-11 items-center gap-1.5 rounded-full bg-muted/60 py-2 pr-4 pl-3 text-body font-semibold active:bg-muted">
                 <Volume2 className="size-4 text-muted-foreground" /> 또박또박
               </button>
             </div>

@@ -1,4 +1,5 @@
 import { Capacitor, registerPlugin } from '@capacitor/core'
+import type { Character } from '@/components/clawd'
 
 /*
  * 홈 화면 위젯에 보여 줄 데이터를 안드로이드 쪽(WidgetBridgePlugin.java)으로 넘긴다.
@@ -53,7 +54,7 @@ export interface WidgetPayload {
   bgmOn?: boolean
   bgmAt?: number
   /** 위젯 캐릭터: 키위 그림 아니면 픽셀 친구 (새 친구들은 아직 Clawd 그림으로) */
-  character?: 'kiwi' | 'clawd' | 'mushroom' | 'hermit' | 'bookworm' | 'worm' | 'cactus' | 'plant' | 'both'
+  character?: Character
 }
 
 interface WidgetBridge {

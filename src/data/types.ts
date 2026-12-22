@@ -1,6 +1,6 @@
 import type { HomeTop } from '@/features/today/todayData'
 import type { SchedCard } from '@/srs/scheduler'
-import type { ClawdOutfit } from '@/components/clawd'
+import type { Character, CharKind, ClawdOutfit } from '@/components/clawd'
 import type { ClawdSkin } from '@/components/clawdLooks'
 import type { PlantFlower, PlantPot } from '@/components/plant'
 import type { PlantDeco, PlantKind, PotGlaze, PotShape } from '@/components/plantMore'
@@ -101,6 +101,11 @@ export interface Word {
   memeImg?: string
   /** 연상 문장 (예: "abandon - 어! 밴(van)을 버리고 도망") */
   mnemonic?: string
+  /**
+   * Claude 에게 받은 외우는 법 (12/22, lib/aiNotes.ts). 자꾸 틀리는 단어를 양식과 함께 물어보고, 받은 답을 설정에서 넣으면
+   * 카드 뒷면 · 오답노트 · 단어 상세에 나온다. 내 기록 쪽 칸이라 단어 자료를 다시 넣어도 남고 백업에 실린다
+   */
+  aiNote?: AiNote
   /** 어원 (확실한 것만): 조각(접두사·어근·접미사)과 한 줄 이야기 — 뜻을 논리로 이해하게 */
   etym?: { type: 'morpheme' | 'compound' | 'history' | 'shift'; parts?: { text: string; ko: string }[]; ko: string; story?: string }
   /** 같은 어원 단어 (흔한 것 2~4개) */
@@ -169,6 +174,9 @@ export interface CardRow {
   /** 12/11 그림으로 묻기: 그림 문제에서 한글 뜻을 잇달아 열어 본 횟수. 2번이면 이 카드는 다시 한글 뜻으로 낸다 (srs/picture.ts) */
   picPeek?: number
 }
+
+/** 글꼴을 쓸 곳: 아래 메뉴 네 탭 + 학습 + 설정 (lib/appFont.ts) */
+export type FontArea = 'home' | 'study' | 'practice' | 'hear' | 'records' | 'settings'
 
 export interface LogRow {
   id?: number
@@ -240,15 +248,17 @@ export interface Settings {
   screenBatch?: 'auto' | number
   /** 화면·위젯에서 노는 캐릭터: 키위 · Clawd(Claude Code 의 주황 캐릭터) */
   /** 대표 캐릭터 (위젯·글 속 이름). 홈 친구 목록 party 의 첫 친구와 같게 둔다 */
-  character?: 'kiwi' | 'clawd' | 'mushroom' | 'hermit' | 'bookworm' | 'worm' | 'cactus' | 'plant' | 'both'
+  character?: Character
   /** 홈 친구 (12/8): 캐릭터마다 마릿수. 고른 순서대로 무대에 선다 (최대 6, 화분이는 하나) */
-  party?: { kind: 'kiwi' | 'clawd' | 'mushroom' | 'hermit' | 'bookworm' | 'worm' | 'cactus' | 'plant'; n: number }[]
+  party?: { kind: CharKind; n: number }[]
   /** 클라드 꾸미기 (12/8): 자동(공부 보상·계절) · 안 함 · 하나 골라 고정 */
   clawdOutfit?: 'auto' | 'none' | ClawdOutfit
   /** 클라드 색과 무늬 (12/12, 없으면 기본 주황) */
   clawdSkin?: ClawdSkin
   /** 입체 모습 (12/12): 클라드와 친구들은 뒤쪽 옆면, 화분이는 오른쪽 옆면이 보인다. 기본 끔 */
   charDepth?: boolean
+  /** 연말 트리 (12/23): 12월 1일~1월 7일에 홈 무대 구석에 선다. 기본 켬, false 면 안 세운다 */
+  yearTree?: boolean
   /** 화분이 화분 색 · 꽃 색 · 계절 (자동 = 달마다 봄 꽃잎·여름 열매·가을 단풍·겨울 눈) */
   plantPot?: PlantPot
   plantFlower?: PlantFlower
@@ -295,6 +305,9 @@ export interface Settings {
   muted?: boolean
   /** 이어폰 없으면 소리 끄기 (12/9, 안드로이드): 시작할 때 이어폰이 없으면 끄고, 공부 중 빠지면 끄고 다시 끼면 켠다. 없으면 켬 */
   soundByHeadset?: boolean
+  /** 저녁에는 소리 켜 두기 (12/22): 고른 시각(시, 없으면 20)부터 새벽 5시까지 이어폰이 없어도 소리를 끄지 않는다. 없으면 끔. 규칙은 lib/headsetRule.ts */
+  eveningSound?: boolean
+  eveningSoundFrom?: number
   /** 연속 학습 목표 일수 (말해보카 연속 학습 목표). 없으면 30 */
   streakGoal?: number
   /** 설정 화면 설명 보이기 (말해보카 「도움말 보기」). 없으면 켬 */
@@ -341,10 +354,20 @@ export interface Settings {
   navLabels?: boolean
   /** 앱 글자 크기 % (12/19 접근성, lib/textScale.ts). 없으면 100 */
   textScale?: 90 | 100 | 115 | 130 | 150
+  /** 앱 글꼴 (12/22, lib/appFont.ts 의 key, 내 글꼴 파일은 my:번호). 없으면 Pretendard */
+  font?: string
+  /** 그 글꼴을 쓸 곳. 없으면 앱 전체 */
+  fontAreas?: FontArea[]
+  /** 영어 단어와 예문에도 쓰기. 없으면 켬 */
+  fontWord?: boolean
   /** 빈칸 쓰기 시간 (12/19 접근성): normal = 20초(DET) · long = 40초 · off = 제한 없음. 없으면 normal */
   spellTime?: 'normal' | 'long' | 'off'
   /** 실험실 (12/8, src/fun/lab.ts): 재미 UX 실험 기능 켜기·끄기. 없으면 모두 끔 */
   lab?: Partial<Record<'streak' | 'progress' | 'pack' | 'bet' | 'dex' | 'hype' | 'meme', boolean>>
+  /** 주접 채팅 말투 (12/22, src/fun/tones): 여러 개면 반응마다 섞여 나온다. 없으면 인방만 */
+  hypeTones?: ('live' | 'mbti' | 'fan' | 'soccer' | 'court' | 'shopping')[]
+  /** 주접 채팅 줄 앞 픽셀 프로필 (12/22, src/fun/emote.ts). 없으면 보임 */
+  hypeFace?: boolean
   /** 매일 복습 알림 (안드로이드 앱에서만) */
   reminderOn: boolean
   reminderTime: string // HH:MM
@@ -418,4 +441,20 @@ export interface PlacementResult {
   estimatedRange?: number
   /** 문항별 답 [단어 id(가짜는 ~글자), 안다 1/0, ms] (12/10 R5) */
   items?: [string, 0 | 1, number][]
+}
+
+/** Claude 에게 받은 외우는 법 한 단어 몫 (Word.aiNote). 글자 수 상한과 읽는 법은 lib/aiNotes.ts */
+export interface AiNote {
+  /** 앱에 넣은 때 */
+  at: number
+  /** 외우는 요령 한 줄 */
+  tip: string
+  /** 내가 왜 틀리는지 한 줄 */
+  why?: string
+  /** 헷갈리는 말과의 차이 (많아야 2개) */
+  vs?: { w: string; diff: string }[]
+  /** 맞는 문장 o, 틀린 문장 x (영어) */
+  ox?: { o: string; x: string }
+  /** 예문 하나와 해석 */
+  ex?: { en: string; ko: string }
 }

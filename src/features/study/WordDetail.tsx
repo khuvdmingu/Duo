@@ -5,7 +5,7 @@ import { Languages, Volume2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { plainExample, targetOf } from '@/data/load'
 import { db } from '@/db/db'
-import { KNOWN_STABILITY_DAYS, type CardRow, type Example, type Word } from '@/data/types'
+import { KNOWN_STABILITY_DAYS, type AiNote, type CardRow, type Example, type Word } from '@/data/types'
 import { toggleSenseCard } from '@/srs/session'
 import { speaker } from '@/speech/tts'
 import { MotionImage } from './MotionImage'
@@ -43,6 +43,28 @@ export function SpeakButton({ text, rate }: { text: string; rate?: number }) {
       <Volume2 />
     </Button>
   )
+}
+
+/** 글 끝에 붙는 듣기 단추. 그림은 20px, 누르는 자리는 56×52px (tap-56) */
+function InlineSpeak({ label, text }: { label: string; text: string }) {
+  return (
+    <button
+      className="tap-56 ml-2 inline-flex translate-y-1 text-muted-foreground active:text-primary"
+      aria-label={label}
+      onClick={(e) => {
+        e.stopPropagation()
+        void speaker.speak(text, 0.9)
+      }}
+    >
+      <Volume2 className="size-5" />
+    </button>
+  )
+}
+
+/** 마지막 낱말을 떼어 낸다: 듣기 단추를 그 낱말과 한 덩어리로 묶어, 단추만 다음 줄로 떨어지지 않게 */
+export function cutLast(text: string): [string, string] {
+  const i = text.trimEnd().lastIndexOf(' ')
+  return i < 0 ? ['', text] : [text.slice(0, i + 1), text.slice(i + 1)]
 }
 
 const NUM = ['①', '②', '③', '④', '⑤', '⑥']
@@ -129,8 +151,8 @@ export function Meaning({ word, className = 'text-2xl', showMore = true, senseEd
                   aria-pressed={!!c}
                   className={
                     c
-                      ? `h-8 shrink-0 rounded-full px-3 text-xs font-semibold ${learned ? 'bg-success-soft text-success' : 'bg-secondary text-secondary-foreground'}`
-                      : 'h-8 shrink-0 rounded-full border px-3 text-xs text-muted-foreground'
+                      ? `tap-44 h-8 shrink-0 rounded-full px-3 text-xs font-semibold ${learned ? 'bg-success-soft text-success' : 'bg-secondary text-secondary-foreground'}`
+                      : 'tap-44 h-8 shrink-0 rounded-full border px-3 text-xs text-muted-foreground'
                   }
                 >
                   {c ? (learned ? '익힘 ✓' : '외우는 중') : '+ 이 뜻도 외우기'}
@@ -153,6 +175,9 @@ export function Sentence({ example, lemma, small = false }: { example: Example; 
   const [open, setOpen] = useState(false)
   const t = targetOf(example.en, lemma)
   const canOpen = !!example.ko
+  // 뒷말에 띄어쓰기가 없으면(마침표뿐이면) 목표 단어까지 단추와 묶는다
+  const [rest, last] = /\s/.test(t.after.trimEnd()) ? cutLast(t.after) : ['', t.after]
+  const tail = rest !== '' || /^\s/.test(t.after)
   return (
     <div className="flex flex-col gap-2">
       <p lang="en"
@@ -160,18 +185,13 @@ export function Sentence({ example, lemma, small = false }: { example: Example; 
         onClick={() => canOpen && setOpen((o) => !o)}
       >
         {t.before}
-        <b className="text-primary">{t.target}</b>
-        {t.after}
-        <button
-          className="tap-44 ml-1 inline-flex translate-y-0.5 text-muted-foreground hover:text-foreground"
-          aria-label="예문 듣기"
-          onClick={(e) => {
-            e.stopPropagation()
-            void speaker.speak(plainExample(example.en), 0.9)
-          }}
-        >
-          <Volume2 className="size-4" />
-        </button>
+        {tail && <b className="text-primary">{t.target}</b>}
+        {rest}
+        <span className="whitespace-nowrap">
+          {!tail && <b className="text-primary">{t.target}</b>}
+          {last}
+          <InlineSpeak label="예문 듣기" text={plainExample(example.en)} />
+        </span>
       </p>
       {canOpen &&
         (open ? (
@@ -254,6 +274,7 @@ export function WordDetail({ word, exampleIndex = 0, allExamples = false }: { wo
       {word.loan && <LoanLine loan={word.loan} />}
       {word.def && <DefinitionLine def={word.def} />}
       {word.hook && <HookLine hook={word.hook} />}
+      {word.aiNote && <AiNoteLine note={word.aiNote} />}
       {word.irr && <Irregular word={word} />}
       {!!(word.syn?.length || word.ant?.length) && <SynAnt word={word} />}
       {main && <Sentence key={main.en} example={main} lemma={word.lemma} />}
@@ -351,6 +372,44 @@ export function Irregular({ word }: { word: Word }) {
 const HOOK_KIND: Record<string, string> = { sound: '소리로 외우기', part: '쪼개서 외우기', scene: '장면으로 외우기', pair: '짝으로 외우기', ko: '아는 말로 외우기' }
 
 /**
+ * Claude 에게 받은 외우는 법 (12/22, lib/aiNotes.ts): 자꾸 틀리는 단어를 물어 받은 답을 넣은 것.
+ * 받은 글이라 글자로만 그린다. 영어 칸(단어, 문장)은 lang="en"
+ */
+export function AiNoteLine({ note }: { note: AiNote }) {
+  return (
+    <div className="flex flex-col gap-1 rounded-md bg-secondary px-3 py-2">
+      <span className="text-xs font-semibold text-primary">💡 Claude에게 받은 외우는 법</span>
+      <p className="text-note leading-6">{note.tip}</p>
+      {note.why && <p className="text-cap leading-5 text-muted-foreground">자꾸 틀리는 까닭: {note.why}</p>}
+      {note.vs?.map((v) => (
+        <p key={v.w} className="text-note leading-6">
+          {'헷갈리는 단어 '}
+          <span lang="en" className="font-semibold">
+            {v.w}
+          </span>
+          {': '}
+          {v.diff}
+        </p>
+      ))}
+      {note.ox && (
+        <div className="flex flex-col text-note leading-6" lang="en">
+          <span>⭕ {note.ox.o}</span>
+          <span className="text-muted-foreground">❌ {note.ox.x}</span>
+        </div>
+      )}
+      {note.ex && (
+        <div className="flex flex-col">
+          <span lang="en" className="text-note leading-6">
+            {note.ex.en}
+          </span>
+          {note.ex.ko && <span className="text-cap leading-5 text-muted-foreground">{note.ex.ko}</span>}
+        </div>
+      )}
+    </div>
+  )
+}
+
+/**
  * 기억 고리 (12/11): 단어 모양(소리·철자)에서 대표 뜻으로 건너가는 한 줄 (AI 가 씀, data/inbox/STUDY-BRIEF.md).
  * 소리 연상(키워드법)은 놀이일 뿐 어원이 아니라서 그렇다고 적는다 — 어원은 아래 「어원」 칸(확실한 것만)
  */
@@ -368,14 +427,16 @@ export function HookLine({ hook }: { hook: NonNullable<Word['hook']> }) {
 
 /** 영영 풀이 (12/11): 대표 뜻을 쉬운 영어 한 줄로 — DET 는 영어로만 묻는다. 누르면 발음 */
 export function DefinitionLine({ def }: { def: string }) {
+  const [head, last] = cutLast(def)
   return (
     <div className="flex flex-col gap-1">
       <span className="text-xs font-semibold text-muted-foreground">영어로 풀면</span>
       <p lang="en" className="font-word text-body leading-6 text-foreground/90">
-        {def}
-        <button className="tap-44 ml-1 inline-flex translate-y-0.5 text-muted-foreground hover:text-foreground" aria-label="풀이 듣기" onClick={() => void speaker.speak(def, 0.9)}>
-          <Volume2 className="size-4" />
-        </button>
+        {head}
+        <span className="whitespace-nowrap">
+          {last}
+          <InlineSpeak label="풀이 듣기" text={def} />
+        </span>
       </p>
     </div>
   )
@@ -387,19 +448,22 @@ export function DefinitionLine({ def }: { def: string }) {
  */
 export function Collocations({ word }: { word: Word }) {
   return (
-    <div className="flex flex-col gap-2">
+    <div className="flex flex-col">
       <span className="text-xs font-semibold text-muted-foreground">자주 붙는 말</span>
       {word.collocations!.map((c) => {
         const t = targetOf(c.en, word.lemma)
         return (
-          <button key={c.en} className="flex flex-wrap items-baseline gap-x-2 text-left" onClick={() => void speaker.speak(plainExample(c.en), 0.9)}>
-            <span lang="en" className="font-word text-body">
-              {t.before}
-              <b className="text-primary">{t.target}</b>
-              {t.after}
+          // 줄 전체가 듣기 단추 (높이 44px, 12/22)
+          <button key={c.en} className="-mx-2 flex min-h-11 items-center gap-2.5 rounded-md px-2 py-1 text-left active:bg-muted" onClick={() => void speaker.speak(plainExample(c.en), 0.9)}>
+            <span className="flex min-w-0 flex-wrap items-baseline gap-x-2">
+              <span lang="en" className="font-word text-body">
+                {t.before}
+                <b className="text-primary">{t.target}</b>
+                {t.after}
+              </span>
+              <span className="text-meta text-muted-foreground">{plainDots(c.ko)}</span>
             </span>
-            <span className="text-meta text-muted-foreground">{plainDots(c.ko)}</span>
-            <Volume2 className="size-3.5 shrink-0 translate-y-0.5 text-muted-foreground" />
+            <Volume2 className="size-5 shrink-0 text-muted-foreground" />
           </button>
         )
       })}

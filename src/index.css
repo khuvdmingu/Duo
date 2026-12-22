@@ -2,6 +2,7 @@
 @import 'pretendard/dist/web/variable/pretendardvariable-dynamic-subset.css';
 @import '@fontsource/atkinson-hyperlegible/400.css';
 @import '@fontsource/atkinson-hyperlegible/700.css';
+@import './fonts/fonts.css';
 
 /* 디자인 토큰: 색은 여기서만 정한다.
    간격 규칙: 여백·사이 간격은 4px 단위(4·8·12·16·20·24·32 = Tailwind 1·2·3·4·5·6·8).
@@ -85,6 +86,10 @@
   --text-title2: 1.375rem;
   --radius-lg: var(--radius);
   --radius-md: calc(var(--radius) - 4px);
+}
+
+/* 글꼴은 inline 밖에 둔다 (12/22): 설정에서 글꼴을 고르면 lib/appFont.ts 가 이 두 변수를 바꾼다. 여기 값을 고치면 그 파일의 SANS, WORD 도 */
+@theme {
   --font-sans: 'Pretendard Variable', Pretendard, system-ui, sans-serif;
   /* 영어 단어: I·l·1, rn·m 이 잘 구분되는 글꼴 */
   --font-word: 'Atkinson Hyperlegible', 'Pretendard Variable', sans-serif;
@@ -210,7 +215,20 @@ select {
 @keyframes sheet-in { from { transform: translateY(100%); } to { transform: translateY(0); } }
 
 /* 누르는 자리만 44px 로 넓힌다 — 모양·줄 높이는 그대로 (Duet U3: 윗줄 칩, 글 안의 작은 듣기 단추처럼 키우면 줄이 흔들리는 곳).
-   ::after 를 쓰니 그 요소에 다른 ::after 가 없을 때만 */
+   ::after 를 쓰니 그 요소에 다른 ::after 가 없을 때만.
+   tap-56 은 글 끝에 붙는 작은 듣기 단추용 (12/22 사용자: 「소리 듣는 버튼이 너무 작아 누르기 힘들다」) */
+@utility tap-56 {
+  position: relative;
+  &::after {
+    content: '';
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: max(100%, 56px);
+    height: max(100%, 52px);
+    transform: translate(-50%, -50%);
+  }
+}
 @utility tap-44 {
   position: relative;
   &::after {
