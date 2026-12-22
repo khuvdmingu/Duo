@@ -1,5 +1,8 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { sfx } from '@/lib/sfx'
+import { FaceSprite } from './FaceSprite'
+import { faceFor, type Face } from './emote'
+import { hypeFace } from './lab'
 import { hype, onHype, onHypeClear, type HypeEv, type HypeLine, type HypeShow } from './hype'
 
 /*
@@ -11,6 +14,7 @@ import { hype, onHype, onHypeClear, type HypeEv, type HypeLine, type HypeShow } 
  *   12/21 폰: 앞 카드의 「잘한다」가 아직 안 푼 듣기 카드 위에 남아 채점처럼 보임 → 새 카드에 글자를 쓰기 시작하면 바로 지운다 (clearHype).
  * 지난 반응 줄은 흐리게. 남아 있는 동안 화면이 바뀌면(뜻 보기·피드백·스크롤) 빈 띠를 다시 재서 새 글자를 가리지 않게.
  * 빈 띠가 없으면(자판이 올라왔을 때 등) 아래 단추 줄 윗여백에 한 줄만.
+ * 줄 앞 픽셀 프로필(12/22, emote.ts)은 바탕 없이 말풍선 밖에 서서 친 말에 맞춰 표정이 바뀐다. 설정에서 끌 수 있다.
  * 하트는 오른쪽 가장자리에서 떠오르고, 큰 폭발 때만 도장 글씨·이모지 비·후원 알림·번쩍.
  */
 
@@ -19,7 +23,7 @@ const colorOf = (s: string) => NICK_COLORS[[...s].reduce((a, c) => a + c.charCod
 const HEARTS = { love: ['❤️', '🧡', '💛', '💜', '💙', '👍', '😍'], pat: ['🫶', '🙏', '💪', '🍀'] }
 /** 한꺼번에 들고 있는 채팅 줄 수 (보이는 건 빈 띠에 들어가는 만큼, 나머지는 위로 잘림) */
 const KEEP_LINES = 10
-const LINE_GAP = { small: 280, big: 170 }
+const LINE_GAP = { small: 280, big: 170, wave: 90 }
 /** 반응 하나가 마지막 줄이 뜬 뒤 남는 시간 (줄이 많을수록 길게, 5~9초) */
 const lifeOf = (lines: number) => Math.min(9000, 4000 + 1000 * lines)
 /** 흐려지며 사라지는 시간 (줄의 transition-opacity duration-300 보다 조금 길게) */
@@ -34,6 +38,7 @@ interface Band {
 interface Line extends HypeLine {
   id: number
   color: string
+  face?: Face
   /** 몇 번째 반응에서 나온 줄인지 (지난 반응은 흐리게) */
   batch: number
 }
@@ -114,17 +119,21 @@ export function HypeChat({ outro }: { outro?: HypeEv }) {
       setBand(b)
       const gap = s.big ? LINE_GAP.big : LINE_GAP.small
       const batch = s.lines.length ? ++batchSeq : batchSeq
+      const faces = hypeFace()
+      // 도배 줄은 우르르, 나머지는 읽을 틈을 두고
+      let at = 0
+      const times = s.lines.map((ln, i) => (i ? (at += ln.wave ? LINE_GAP.wave : gap) : 0))
       s.lines.forEach((ln, i) =>
-        later(i * gap, () => {
+        later(times[i], () => {
           if (batch <= cutoff.current) return
           const id = next()
-          setLines((xs) => [...xs.slice(-(KEEP_LINES - 1)), { ...ln, id, batch, color: ln.bot ? '#9ad0ff' : colorOf(ln.nick) }])
-          sfx.chat()
+          setLines((xs) => [...xs.slice(-(KEEP_LINES - 1)), { ...ln, id, batch, color: ln.bot ? '#9ad0ff' : colorOf(ln.nick), face: faces && !ln.sys ? faceFor(s.tone, ln) : undefined }])
+          if (!ln.wave || i % 2 === 0) sfx.chat()
         }),
       )
       // 마지막 줄이 뜨고 읽을 만큼 지나면 이 반응을 흐리게 지운다 (그 사이 새 반응이 오면 위로 밀려 먼저 빠질 수 있다)
       if (s.lines.length)
-        later((s.lines.length - 1) * gap + lifeOf(s.lines.length), () => {
+        later(times[times.length - 1] + lifeOf(s.lines.length), () => {
           setFading((f) => new Set(f).add(batch))
           later(FADE_MS, () => {
             setLines((xs) => xs.filter((x) => x.batch !== batch))
@@ -237,38 +246,49 @@ export function HypeChat({ outro }: { outro?: HypeEv }) {
           )}
           {shown.map((ln) => {
             const dim = fading.has(ln.batch) || ln.batch <= cleared ? ' opacity-0' : ln.batch < lastBatch ? ' opacity-55' : ''
-            // 🤖: 이름 없이 동그란 이모지 자리 + 글 (줄이 길어 세 줄까지). 여백은 다른 줄과 같은 12px, 이모지와 글 사이 8px
-            // 12/13 밤 폰: 두 줄 말풍선에 둥근 모서리(16px)가 어색하고, 바깥 테두리(ring)가 채팅 칸 왼쪽 끝에서 잘려 보임 → 모서리 8px · 테두리는 안쪽(ring-inset)
-            if (ln.bot)
+            if (ln.sys)
               return (
-                <div
-                  key={ln.id}
-                  className={
-                    'hype-line-in flex max-w-full shrink-0 items-start gap-2 self-start rounded-lg bg-sky-950/75 text-white shadow-md ring-1 ring-inset ring-sky-300/35 backdrop-blur-sm transition-opacity duration-300' +
-                    (compact ? ' px-3 py-0.5 text-meta leading-5' : ' px-3 py-1.5 text-note leading-5') +
-                    dim
-                  }
-                >
-                  <span className="flex size-5 shrink-0 items-center justify-center rounded-full bg-sky-300/20 text-cap leading-none">{ln.nick}</span>
-                  <span className="min-w-0 break-keep text-balance">{ln.text}</span>
+                <div key={ln.id} className={'hype-line-in shrink-0 self-start rounded-full bg-black/60 px-3 py-0.5 text-cap leading-5 text-white/80 backdrop-blur-sm transition-opacity duration-300' + dim}>
+                  {ln.text}
                 </div>
               )
-            return (
+            // 🤖: 이름 없이 이모지 자리 + 글 (줄이 길어 세 줄까지). 프로필을 켜면 로봇 얼굴이 대신한다
+            // 12/13 밤 폰: 두 줄 말풍선에 둥근 모서리(16px)가 어색하고, 바깥 테두리(ring)가 채팅 칸 왼쪽 끝에서 잘려 보임 → 모서리 8px · 테두리는 안쪽(ring-inset)
+            const face = ln.face && !compact
+            const bubble = ln.bot ? (
               <div
-                key={ln.id}
                 className={
-                  'hype-line-in flex max-w-full shrink-0 items-baseline gap-1.5 self-start rounded-2xl text-white shadow-md backdrop-blur-sm transition-opacity duration-300' +
-                  // 얇은 한 줄은 흐려지는 글 위에 얹히니 바탕을 더 진하게 (12/21 폰)
-                  (compact ? ' bg-black/85 px-3 py-0.5 text-meta leading-5' : ' bg-black/60 px-3 py-1 text-note leading-5') +
-                  (ln.reply && !compact ? ' ml-5' : '') +
-                  dim
+                  'flex min-w-0 items-start gap-2 rounded-lg bg-sky-950/75 text-white shadow-md ring-1 ring-inset ring-sky-300/35 backdrop-blur-sm' + (compact ? ' px-3 py-0.5 text-meta leading-5' : ' px-3 py-1.5 text-note leading-5')
                 }
               >
-                <span className="shrink-0 font-bold" style={{ color: ln.color }}>
+                {!face && <span className="flex size-5 shrink-0 items-center justify-center rounded-full bg-sky-300/20 text-cap leading-none">{ln.nick}</span>}
+                <span className="min-w-0 break-keep text-balance">{ln.text}</span>
+              </div>
+            ) : (
+              <div
+                className={
+                  // 이름과 말이 한 글로 이어진다: 길면 이름 아래로 꺾여 넓게 쓴다 (옆으로 나누면 좁은 칸에서 세 줄이 됐다)
+                  'min-w-0 rounded-2xl break-keep text-white shadow-md backdrop-blur-sm' +
+                  // 얇은 한 줄은 흐려지는 글 위에 얹히니 바탕을 더 진하게 (12/21 폰)
+                  (compact ? ' bg-black/85 px-3 py-0.5 text-meta leading-5' : ' bg-black/60 px-3 py-1 text-note leading-5')
+                }
+              >
+                <span className="mr-1.5 font-bold whitespace-nowrap" style={{ color: ln.color }}>
                   {ln.reply && <span className="mr-1 text-white/60">ㄴ</span>}
+                  {ln.tag && (
+                    <span className="mr-1 inline-block rounded px-1 text-cap leading-4 font-bold text-black/85" style={{ background: ln.tag.color }}>
+                      {ln.tag.text}
+                    </span>
+                  )}
                   {ln.nick}
                 </span>
-                <span className="min-w-0 break-keep text-balance">{ln.text}</span>
+                {ln.text}
+              </div>
+            )
+            return (
+              <div key={ln.id} className={'hype-line-in flex max-w-full shrink-0 items-start gap-1.5 self-start transition-opacity duration-300' + (ln.reply && !compact ? ' ml-5' : '') + dim}>
+                {face && <FaceSprite face={ln.face!} text={ln.text} bot={ln.bot} />}
+                {bubble}
               </div>
             )
           })}

@@ -135,3 +135,51 @@
   .meme-pop-card { animation-duration: 1ms; }
   .meme-caption { animation: none; }
 }
+
+/* 채팅 줄 앞 픽셀 프로필 (12/22): 여섯 컷 그림을 한 칸씩 넘긴다. 놀라면 떨고, 신나면 뛴다 */
+.hype-face {
+  flex: none;
+  width: 28px;
+  height: 28px;
+  background-size: 168px 28px;
+  image-rendering: pixelated;
+  animation: hype-face 1.5s steps(6) infinite;
+}
+.hype-face-laugh,
+.hype-face-cheer {
+  animation-duration: 0.9s;
+}
+.hype-face-cheer {
+  animation:
+    hype-face 0.9s steps(6) infinite,
+    hype-face-hop 0.45s steps(4) 5;
+}
+.hype-face-wow {
+  animation:
+    hype-face 1.2s steps(6) infinite,
+    hype-face-shake 0.16s steps(2) 8;
+}
+@keyframes hype-face {
+  to {
+    background-position-x: -168px;
+  }
+}
+@keyframes hype-face-hop {
+  50% {
+    transform: translateY(-4px);
+  }
+}
+@keyframes hype-face-shake {
+  0%,
+  100% {
+    transform: translateX(-1px);
+  }
+  50% {
+    transform: translateX(1px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hype-face {
+    animation: none;
+  }
+}

@@ -82,7 +82,7 @@ export function LabSection({ s, update }: { s: Settings; update: (p: Partial<Set
               {x.key === 'meme' && on && <MemeDemo />}
               {x.key === 'meme' && on && <MyMemes />}
               {/* 주접 채팅을 켜면 말투 고르기 */}
-              {x.key === 'hype' && on && <TonePicker value={s.hypeTones} onChange={(hypeTones) => update({ hypeTones })} />}
+              {x.key === 'hype' && on && <TonePicker value={s.hypeTones} onChange={(hypeTones) => update({ hypeTones })} face={s.hypeFace !== false} onFace={(hypeFace) => update({ hypeFace })} />}
             </div>
           )
         })}

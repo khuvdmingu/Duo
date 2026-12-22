@@ -1,7 +1,7 @@
 import type { Level } from '@/data/types'
 import * as L from './hypeLines'
 import { hypeTones } from './lab'
-import type { TonePack } from './tones'
+import type { Tag, ToneKey, TonePack } from './tones'
 
 /*
  * 도파민 모드 「주접 채팅」(12/13): 학습 중 일어난 일을 받아, 가짜 시청자 채팅·하트·도장 글씨·이모지 비·후원 알림을 짠다.
@@ -9,8 +9,9 @@ import type { TonePack } from './tones'
  *
  * 질리지 않게: 작은 반응은 거의 매번, 큰 폭발은 연속 정답 마디·확신 적중·복수·황금 카드, 그리고 가끔 아무 때나(예측 못 하게).
  * 틀렸을 때: 놀림은 늘 편들기 답글과 짝. 잇달아 3번 넘게 틀리면 놀림은 멈추고 응원만.
- * 🤖 시청자는 이름 없이 이모지로만 나온다 (GPT식 아첨 말투).
- * 말투(12/22): 인방, 주접 팬, 축구 중계, 사극, 홈쇼핑 (tones/). 설정에서 고르고, 여러 개면 반응마다 하나씩 뽑는다.
+ * 🤖 시청자는 이름 없이 이모지로만 나온다 (AI 챗봇이 저지르는 짓 개그). 놀림이 아니라 🤖 가 웃음거리다.
+ * 말투(12/22): 인방, MBTI, 주접 팬, 축구 중계, 사극, 홈쇼핑 (tones/). 설정에서 고르고, 여러 개면 반응마다 하나씩 뽑는다.
+ * 진짜 채팅창처럼(12/22): 큰 순간엔 여럿이 같은 말을 도배하고, 가끔 공부와 상관없는 잡담, 알림 줄, 🤖 와의 짧은 대화가 낀다.
  */
 export type HypeEv =
   | { t: 'correct'; w: string; level?: Level | null; combo: number; fast?: boolean; hard?: boolean; bet?: boolean; comeback?: boolean }
@@ -27,6 +28,12 @@ export interface HypeLine {
   bot?: boolean
   /** 앞 줄에 단 답글 (ㄴ) */
   reply?: boolean
+  /** 이름 앞 딱지 (매니저, 구독 개월 수, MBTI) */
+  tag?: Tag
+  /** 채팅창 알림 (들어왔습니다 등). 말한 사람이 없다 */
+  sys?: boolean
+  /** 도배 줄: 빠르게 뜬다 */
+  wave?: boolean
 }
 
 export interface HypeShow {
@@ -39,6 +46,7 @@ export interface HypeShow {
   donate?: { nick: string; amount: number; msg: string; gift: TonePack['gift'] }
   /** 채팅 위 빨간 딱지 (말투마다 다름) */
   badge: string
+  tone: ToneKey
   /** 큰 폭발 (번쩍·뿔피리 소리) */
   big?: boolean
   /** 시청자 수를 올린다 */
@@ -82,7 +90,7 @@ export function hype(ev: HypeEv) {
   const P = tones[Math.floor(Math.random() * tones.length)]
   const show = plan(ev, P)
   if (!show) return
-  subs.forEach((f) => f({ ...show, badge: P.badge }))
+  subs.forEach((f) => f({ ...show, badge: P.badge, tone: P.key }))
 }
 
 // ── 고르기: 같은 대사가 금방 다시 나오지 않게 (묶음 크기의 60% 동안은 건너뜀) ──
@@ -103,14 +111,61 @@ function pick(pool: readonly string[], ev: { w?: string; combo?: number } = {}):
 const chance = (p: number) => Math.random() < p
 const fill = (s: string, ev: { w?: string; combo?: number }) => s.replaceAll('{w}', ev.w ?? '').replaceAll('{n}', String(ev.combo ?? '')).replace(/\s{2,}/g, ' ').trim()
 
-let lastNick = ''
-function nick(P: TonePack): string {
-  let n = P.nicks[Math.floor(Math.random() * P.nicks.length)]
-  if (n === lastNick) n = P.nicks[(P.nicks.indexOf(n) + 1) % P.nicks.length]
-  lastNick = n
+/** 방금 말한 사람들 (같은 사람이 잇달아 말하지 않게) */
+let lastNicks: string[] = []
+function nickOf(xs: readonly string[]): string {
+  const free = xs.filter((n) => !lastNicks.includes(n))
+  // 둘뿐인 중계석처럼 사람이 적으면 직전 사람만 피한다
+  const from = free.length ? free : xs.filter((n) => n !== lastNicks[lastNicks.length - 1])
+  const n = (from.length ? from : xs)[Math.floor(Math.random() * (from.length || xs.length))]
+  lastNicks = [...lastNicks, n].slice(-6)
   return n
 }
-const sayAs = (P: TonePack, pool: readonly string[], ev: Ctx): HypeLine => ({ nick: nick(P), text: fill(pick(pool, ev), ev) })
+const nick = (P: TonePack) => nickOf(P.nicks)
+/** 이 대사를 하는 사람을 찾아 닉네임과 딱지를 붙인다 */
+function lineOf(P: TonePack, raw: string, ev: Ctx = {}): HypeLine {
+  const who = P.speaker?.(raw)
+  const n = nickOf(who?.nicks ?? P.nicks)
+  return { nick: n, text: fill(raw, ev), tag: who?.tag ?? P.tagOf?.(n) }
+}
+/** 여러 번 뽑아 보고 조건에 맞는 첫 대사를 쓴다 (안 맞으면 마지막 것) */
+function sayAs(P: TonePack, pool: readonly string[], ev: Ctx, ok: (raw: string) => boolean = () => true): HypeLine {
+  let raw = pick(pool, ev)
+  for (let i = 0; i < 12 && !ok(raw); i++) raw = pick(pool, ev)
+  return lineOf(P, raw, ev)
+}
+const any = <T,>(xs: readonly T[]): T => xs[Math.floor(Math.random() * xs.length)]
+const shuffled = <T,>(xs: readonly T[]) => xs.map((x) => [Math.random(), x] as const).sort((a, b) => a[0] - b[0]).map((x) => x[1])
+
+/** 도배: 서너 명이 같은 말을 조금씩 다르게 */
+function wave(P: TonePack, waves: TonePack['waves']): HypeLine[] {
+  if (!waves?.length) return []
+  return shuffled(any(waves)).slice(0, 3 + Math.round(Math.random())).map((text) => {
+    const n = nickOf(P.waveNicks ?? P.nicks)
+    return { nick: n, text, tag: P.tagOf?.(n), wave: true }
+  })
+}
+/** 잡담 한마디와 답글 */
+function chatter(P: TonePack): HypeLine[] {
+  if (!P.chatter?.length) return []
+  const [a, b] = any(P.chatter)
+  return [lineOf(P, a), ...(b ? [{ ...lineOf(P, b), reply: true }] : [])]
+}
+/** 시청자와 🤖 의 짧은 대화 */
+function botChat(P: TonePack): HypeLine[] {
+  if (!P.botChat?.length) return []
+  const n = nick(P)
+  return any(P.botChat).map((text, i) => (i % 2 ? { nick: L.BOT_NICK, text, bot: true } : { nick: n, text, tag: P.tagOf?.(n) }))
+}
+/** 채팅창 알림 한 줄 */
+function system(P: TonePack): HypeLine[] {
+  if (!P.system?.length) return []
+  const text = any(P.system)
+    .replace('{u}', nick(P))
+    .replace('{m}', String(2 + Math.floor(Math.random() * 22)))
+    .replace('{r}', String(1 + Math.floor(Math.random() * 9)))
+  return [{ nick: '', text, sys: true }]
+}
 const bot = (pool: readonly string[], ev: { w?: string } = {}): HypeLine => ({ nick: L.BOT_NICK, text: fill(pick(pool, ev), ev), bot: true })
 const night = () => {
   const h = new Date().getHours()
@@ -119,17 +174,35 @@ const night = () => {
 
 function donationAs(P: TonePack, pool: readonly string[], ev: Ctx, rich: boolean): HypeShow['donate'] {
   const amounts = rich ? [5000, 10000, 10000, 30000, 50000, 100000] : [1000, 1000, 2000, 3000, 5000, 10000]
-  return { nick: nick(P), gift: P.gift, amount: amounts[Math.floor(Math.random() * amounts.length)], msg: fill(pick(pool, ev), ev) }
+  const by = lineOf(P, pick(pool, ev), ev)
+  return { nick: by.nick, gift: P.gift, amount: any(amounts), msg: by.text }
 }
 
 /** 한 반응은 한 말투로만 짠다 (여러 말투를 골랐으면 반응마다 하나씩 뽑음) */
-function plan(ev: HypeEv, P: TonePack): Omit<HypeShow, 'badge'> | null {
-  const say = (pool: readonly string[], e: Ctx = {}) => sayAs(P, pool, e)
+function plan(ev: HypeEv, P: TonePack): Omit<HypeShow, 'badge' | 'tone'> | null {
+  const spoke = new Set<string>()
+  const say = (pool: readonly string[], e: Ctx = {}, prev?: HypeLine) => {
+    const ln = sayAs(P, pool, e, (raw) => {
+      const who = P.speaker?.(raw)
+      if (P.oneEach && who?.tag && spoke.has(who.tag.text)) return false
+      // 사관, 화면자막처럼 혼자인 사람도 한 반응에 한 번만
+      if (who?.nicks.length === 1 && spoke.has(who.nicks[0])) return false
+      return !prev || !P.replyOk || P.replyOk(raw, prev.tag)
+    })
+    if (ln.tag) spoke.add(ln.tag.text)
+    spoke.add(ln.nick)
+    return ln
+  }
   const donation = (pool: readonly string[], e: Ctx, rich = false) => donationAs(P, pool, e, rich)
   switch (ev.t) {
     case 'correct': {
       const milestone = ev.combo >= 5 && ev.combo % 5 === 0
       const big = milestone || !!ev.bet || !!ev.comeback || chance(1 / 14)
+      // 잔잔한 순간에 가끔: 🤖 와의 대화나 잡담 (공부 반응 한 줄 뒤에)
+      if (!big && !ev.fast && !ev.hard && chance(0.16)) {
+        const talk = chance(0.5) ? botChat(P) : chatter(P)
+        if (talk.length) return { lines: talk.length > 3 ? talk : [say(P.correct, ev), ...talk], hearts: 3, heartSet: 'love', viewers: 30 }
+      }
       const lines: HypeLine[] = []
       if (ev.bet) lines.push(say(P.betWin, ev))
       if (ev.comeback) lines.push(say(P.comeback, ev))
@@ -146,7 +219,8 @@ function plan(ev: HypeEv, P: TonePack): Omit<HypeShow, 'badge'> | null {
         ? undefined
         : { tone: 'good' as const, text: fill(pick(ev.bet ? P.stamp.betWin : ev.comeback ? P.stamp.comeback : milestone ? P.stamp.combo : P.stamp.correct, ev), ev) }
       return {
-        lines: lines.slice(0, big ? 6 : 3),
+        // 도배가 먼저 우르르, 읽을 만한 말은 그 뒤에 남는다
+        lines: big ? [...wave(P, P.waves), ...lines.slice(0, 5), ...(chance(0.35) ? system(P) : [])] : [...lines.slice(0, 3), ...(chance(0.06) ? system(P) : [])],
         hearts: big ? 14 : lines.length > 1 ? 6 : 4,
         heartSet: 'love',
         stamp,
@@ -161,23 +235,22 @@ function plan(ev: HypeEv, P: TonePack): Omit<HypeShow, 'badge'> | null {
       if (ev.run >= 3) {
         const lines = [say(P.support, ev)]
         if (chance(0.5)) lines.push(say(P.support, ev))
-        if (P.botWrong && chance(0.25)) lines.push(bot(P.botWrong, ev))
         return { lines, hearts: 3, heartSet: 'pat' }
       }
       const big = !!ev.bet || chance(1 / 8)
       const lines: HypeLine[] = []
       if (ev.bet) lines.push(say(P.betLose, ev))
       if (chance(0.55)) {
-        lines.push(say(P.tease, ev))
-        lines.push({ ...say(P.defend, ev), reply: true })
-        if (chance(0.3)) lines.push({ ...say(P.defend, ev), reply: true })
+        const tease = say(P.tease, ev)
+        lines.push(tease, { ...say(P.defend, ev, tease), reply: true })
+        if (chance(0.3)) lines.push({ ...say(P.defend, ev, tease), reply: true })
       } else {
         lines.push(say(P.wrong, ev))
         if (chance(0.5)) lines.push(say(P.wrong, ev))
       }
       if (P.botWrong && chance(big ? 0.6 : 0.3)) lines.push(bot(P.botWrong, ev))
       return {
-        lines: lines.slice(0, 5),
+        lines: [...(big || chance(0.12) ? wave(P, P.wavesWrong) : []), ...lines.slice(0, 5)],
         hearts: 3,
         heartSet: 'pat',
         stamp: big ? { tone: 'bad', text: pick(ev.bet ? P.stamp.betLose : P.stamp.wrong) } : undefined,
@@ -195,7 +268,7 @@ function plan(ev: HypeEv, P: TonePack): Omit<HypeShow, 'badge'> | null {
     case 'rare':
       return ev.rarity === 'gold'
         ? {
-            lines: [say(P.gold), say(P.gold), say(P.gold), P.botCorrect ? bot(P.botCorrect) : say(P.gold)],
+            lines: [...wave(P, P.waves), say(P.gold), say(P.gold), say(P.gold), P.botCorrect ? bot(P.botCorrect) : say(P.gold)],
             hearts: 12,
             heartSet: 'love',
             stamp: { tone: 'gold', text: pick(P.stamp.gold) },

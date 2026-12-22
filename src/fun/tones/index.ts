@@ -1,14 +1,15 @@
 import { COURT } from './court'
 import { FAN } from './fan'
 import { LIVE } from './live'
+import { MBTI } from './mbti'
 import { SHOPPING } from './shopping'
 import { SOCCER } from './soccer'
 import type { ToneKey, TonePack } from './types'
 
-export type { ToneKey, TonePack } from './types'
+export type { Tag, ToneKey, TonePack } from './types'
 
 /** 설정에 나오는 순서 */
-export const TONES: readonly TonePack[] = [LIVE, FAN, SOCCER, COURT, SHOPPING]
+export const TONES: readonly TonePack[] = [LIVE, MBTI, FAN, SOCCER, COURT, SHOPPING]
 
 /** 고른 말투들. 저장된 값이 없거나 모르는 값뿐이면 인방 */
 export function tonesOf(keys?: readonly ToneKey[]): readonly TonePack[] {

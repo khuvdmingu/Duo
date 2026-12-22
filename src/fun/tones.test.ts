@@ -2,7 +2,9 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { hype, onHype, type HypeEv, type HypeShow } from './hype'
 import { BOT_NICK } from './hypeLines'
 import { setLab } from './lab'
+import { CELLS, FRAMES, HAT_KEYS, KIND_KEYS, MOODS, faceCells, faceFor, moodOf } from './emote'
 import { TONES, toggleTone, tonesOf, type TonePack } from './tones'
+import { POOL_NAMES } from './tones/voices'
 
 /* 주접 채팅 말투 (12/22): 규칙은 docs/hype-chat-style.md */
 function collect(ev: HypeEv, times = 60): HypeShow[] {
@@ -24,7 +26,10 @@ const EVS: HypeEv[] = [
   { t: 'rare', rarity: 'shine' },
   { t: 'done' },
 ]
-const pools = (P: TonePack) => Object.entries(P).filter((e): e is [string, string[]] => Array.isArray(e[1]) && e[0] !== 'sample')
+const pools = (P: TonePack): [string, readonly string[]][] =>
+  ([...POOL_NAMES, 'nicks', 'night', 'botCorrect', 'botWrong'] as const).flatMap((k) => (P[k] ? [[k, P[k]] as [string, readonly string[]]] : []))
+/** 도배하는 사람까지 */
+const everyone = (P: TonePack) => [...P.nicks, ...(P.waveNicks ?? [])]
 
 afterEach(() => setLab({}))
 
@@ -42,9 +47,9 @@ describe('주접 채팅 말투', () => {
     for (const ev of EVS)
       for (const s of collect(ev)) {
         expect(s.badge).toBe(P.badge)
-        for (const ln of s.lines) expect(ln.bot ? ln.nick === BOT_NICK : P.nicks.includes(ln.nick)).toBe(true)
+        for (const ln of s.lines) expect(ln.sys ? ln.nick === '' : ln.bot ? ln.nick === BOT_NICK : everyone(P).includes(ln.nick)).toBe(true)
         const all = [...s.lines.map((l) => l.text), s.stamp?.text ?? '', s.donate?.msg ?? ''].join(' ')
-        expect(all).not.toMatch(/\{w\}|\{n\}/)
+        expect(all).not.toMatch(/\{\w\}/)
         expect(s.lines.every((l) => l.text.length > 0)).toBe(true)
       }
   })
@@ -55,7 +60,7 @@ describe('주접 채팅 말투', () => {
     expect(new Set(shows.map((s) => s.badge)).size).toBe(2)
     for (const s of shows) {
       const P = TONES.find((t) => t.badge === s.badge)!
-      expect(s.lines.every((l) => P.nicks.includes(l.nick))).toBe(true)
+      expect(s.lines.every((l) => everyone(P).includes(l.nick))).toBe(true)
     }
   })
 
@@ -80,5 +85,68 @@ describe('주접 채팅 말투', () => {
         expect(t, `도장 ${name}`).toMatch(/^([가-힣0-9 !?]|\{n\})+$/)
         expect([...t.replace('{n}', '10')].length, `도장 ${name}: ${t}`).toBeLessThanOrEqual(8)
       }
+  })
+
+  it('도배, 잡담, 🤖 대화도 규칙을 지킨다', () => {
+    for (const P of TONES) {
+      const texts = [...(P.waves ?? []), ...(P.wavesWrong ?? []), ...(P.chatter ?? []), P.system ?? []].flat().filter((t): t is string => !!t)
+      for (const t of texts) {
+        expect([...t].length, `${P.title}: ${t}`).toBeLessThanOrEqual(30)
+        expect(t).not.toContain('·')
+        expect(t).not.toMatch(/\{[wn]\}/)
+      }
+      for (const w of [...(P.waves ?? []), ...(P.wavesWrong ?? [])]) expect(w.length).toBeGreaterThanOrEqual(4)
+      for (const talk of P.botChat ?? []) expect(talk.length).toBeGreaterThanOrEqual(3)
+    }
+  })
+
+  it('잇달아 틀리면 놀림도 도배도 🤖 도 없이 응원만', () => {
+    for (const P of TONES) {
+      setLab({ hypeTones: [P.key] })
+      for (const s of collect({ t: 'wrong', w: 'abandon', run: 4 })) expect(s.lines.every((l) => !l.bot && !l.wave && !l.reply)).toBe(true)
+    }
+  })
+
+  it('MBTI: 열여섯 유형이 다 말하고, 한 반응에 같은 유형은 한 번, 「너 T야?」 는 T 에게만', () => {
+    setLab({ hypeTones: ['mbti'] })
+    const M = tonesOf(['mbti'])[0]
+    const seen = new Set<string>()
+    for (const s of [...collect({ t: 'correct', w: 'abandon', combo: 1 }, 600), ...collect({ t: 'wrong', w: 'abandon', run: 0 }, 600)]) {
+      const types = s.lines.map((l) => l.tag?.text ?? '')
+      types.forEach((t) => (expect(t).toMatch(/^[EI][NS][TF][JP]$/), seen.add(t)))
+      s.lines.forEach((l, i) => {
+        if (!/(너|혹시) T|T들/.test(l.text)) return
+        const teased = s.lines.slice(0, i).filter((x) => !x.reply).pop()
+        expect(teased?.tag?.text[2]).toBe('T')
+      })
+    }
+    expect(seen.size).toBe(16)
+    // 후원 한마디도 그 유형의 닉네임으로
+    for (const s of collect({ t: 'rare', rarity: 'gold' }, 200)) expect(M.speaker!(s.donate!.msg).nicks).toContain(s.donate!.nick)
+    // 같은 글을 두 유형이 나눠 가지면 주인을 못 찾는다
+    const all = POOL_NAMES.flatMap((k) => M[k])
+    expect(new Set(all).size).toBe(all.length)
+  })
+})
+
+describe('픽셀 프로필', () => {
+  it('모든 캐릭터, 소품, 표정이 칸 안에 그려진다', () => {
+    for (const kind of KIND_KEYS)
+      for (const hat of [undefined, ...HAT_KEYS])
+        for (const mood of MOODS)
+          for (let f = 0; f < FRAMES; f++) {
+            const g = faceCells({ kind, hat }, mood, f)
+            expect(g.length === CELLS && g.every((r) => r.length === CELLS)).toBe(true)
+            const colors = g.flat().filter((c) => c !== null)
+            expect(colors.length).toBeGreaterThan(60)
+            expect(colors.every((c) => /^#[0-9a-f]{6}$/.test(c))).toBe(true)
+          }
+  })
+
+  it('같은 닉네임은 늘 같은 얼굴, 🤖 는 로봇, 표정은 친 말에서', () => {
+    expect(faceFor('live', { nick: '고양이집사99' })).toEqual(faceFor('live', { nick: '고양이집사99' }))
+    expect(faceFor('live', { nick: '고양이집사99' }).kind).toBe('cat')
+    expect(faceFor('live', { nick: '🤖', bot: true }).kind).toBe('robot')
+    expect(['ㅋㅋㅋㅋ', 'ㄷㄷㄷ', '아깝다', '사랑해요', '나이스', '인정'].map((t) => moodOf(t))).toEqual(['laugh', 'wow', 'cry', 'love', 'cheer', 'cool'])
   })
 })

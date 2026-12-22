@@ -346,7 +346,9 @@ export interface Settings {
   /** 실험실 (12/8, src/fun/lab.ts): 재미 UX 실험 기능 켜기·끄기. 없으면 모두 끔 */
   lab?: Partial<Record<'streak' | 'progress' | 'pack' | 'bet' | 'dex' | 'hype' | 'meme', boolean>>
   /** 주접 채팅 말투 (12/22, src/fun/tones): 여러 개면 반응마다 섞여 나온다. 없으면 인방만 */
-  hypeTones?: ('live' | 'fan' | 'soccer' | 'court' | 'shopping')[]
+  hypeTones?: ('live' | 'mbti' | 'fan' | 'soccer' | 'court' | 'shopping')[]
+  /** 주접 채팅 줄 앞 픽셀 프로필 (12/22, src/fun/emote.ts). 없으면 보임 */
+  hypeFace?: boolean
   /** 매일 복습 알림 (안드로이드 앱에서만) */
   reminderOn: boolean
   reminderTime: string // HH:MM

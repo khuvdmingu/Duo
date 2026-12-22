@@ -67,15 +67,19 @@ export const LAB_ITEMS: { key: LabKey; emoji: string; title: string; fun: string
 let current: Partial<Record<LabKey, boolean>> = {}
 
 let tones: readonly TonePack[] = tonesOf()
+let face = true
 
 /** 설정을 읽을 때마다 부른다 */
-export function setLab(s: Pick<Settings, 'lab' | 'hypeTones'>) {
+export function setLab(s: Pick<Settings, 'lab' | 'hypeTones' | 'hypeFace'>) {
   current = { ...(s.lab ?? {}) }
   tones = tonesOf(s.hypeTones)
+  face = s.hypeFace !== false
 }
 
 /** 주접 채팅에 고른 말투들 (늘 하나 이상) */
 export const hypeTones = () => tones
+/** 채팅 줄 앞에 픽셀 프로필을 보여 줄지 (기본 보임) */
+export const hypeFace = () => face
 
 export function labOn(key: LabKey, s?: Pick<Settings, 'lab'>): boolean {
   return !!(s ? s.lab?.[key] : current[key])
