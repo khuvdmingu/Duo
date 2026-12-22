@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 import { cn } from '@/lib/utils'
 import type { TodayItem, TodayKind } from './todayData'
 import { MARK, halfPx, stampFrame, tvFrame, type Ink } from './framePixels'
@@ -12,9 +12,10 @@ const draw = (list: Ink[]) => list.map((p) => <path key={p.fill + (p.opacity ?? 
  * 사진이 없거나 인터넷이 끊겨 못 받으면 이모지를 보인다. size = 반 칸의 크기(px), 설정의 미리보기는 작게
  */
 export function TodayFrame({ kind, item, day, size }: { kind: TodayKind; item: Pick<TodayItem, 'y' | 'e' | 'img'>; day: string; size?: number }) {
-  const [state, setState] = useState<'wait' | 'ok' | 'bad'>('wait')
   const url = item.img?.u
-  useEffect(() => setState('wait'), [url])
+  // 어느 사진의 결과인지 같이 적는다. 사진이 바뀔 때 「기다림」으로 되돌리던 효과가, 저장해 둔 사진이 먼저 뜨면 「다 받음」을 지워서 이모지만 보였다 (12/23)
+  const [got, setGot] = useState<{ url: string; s: 'ok' | 'bad' } | null>(null)
+  const state = got && got.url === url ? got.s : 'wait'
   const c = halfPx(window.devicePixelRatio || 1, size)
   const f = useMemo(() => (kind === 'media' ? tvFrame(item.y, day) : stampFrame(item.y, day)), [kind, item.y, day])
   const { hole } = f
@@ -27,7 +28,7 @@ export function TodayFrame({ kind, item, day, size }: { kind: TodayKind; item: P
             {item.e}
           </span>
         )}
-        {url && state !== 'bad' && <img src={url} alt="" loading="eager" decoding="async" referrerPolicy="no-referrer" onLoad={() => setState('ok')} onError={() => setState('bad')} className={state === 'ok' ? 'today-pic today-pic-on' : 'today-pic'} />}
+        {url && state !== 'bad' && <img src={url} alt="" loading="eager" decoding="async" referrerPolicy="no-referrer" onLoad={() => setGot({ url, s: 'ok' })} onError={() => setGot({ url, s: 'bad' })} className={state === 'ok' ? 'today-pic today-pic-on' : 'today-pic'} />}
       </span>
       <svg viewBox={box} shapeRendering="crispEdges" className="today-ink">
         {draw(f.glass)}
