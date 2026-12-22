@@ -542,11 +542,11 @@ export function ListenScreen({ onExit, autoStart = false }: { onExit: () => void
               aria-pressed={bgm}
               aria-label="배경음악" // Duet U15: 이름이 상태로 바뀌고 aria-pressed 도 있어 두 번 읽혔다
               onClick={() => void toggleBgm()}
-              className={cn('flex h-9 items-center gap-1 rounded-full border px-3 text-meta font-semibold', bgm ? 'border-primary/60 bg-secondary text-secondary-foreground' : 'text-muted-foreground line-through')}
+              className={cn('flex min-h-11 items-center gap-1 rounded-full border px-3 text-meta font-semibold', bgm ? 'border-primary/60 bg-secondary text-secondary-foreground' : 'text-muted-foreground line-through')}
             >
               <Music className="size-3.5" /> 배경음악
             </button>
-            <button aria-label="듣기 세부 설정" onClick={() => setSheet(true)} className="flex h-9 items-center gap-1 rounded-full border px-3 text-meta font-semibold text-muted-foreground active:bg-muted">
+            <button aria-label="듣기 세부 설정" onClick={() => setSheet(true)} className="flex min-h-11 items-center gap-1 rounded-full border px-3 text-meta font-semibold text-muted-foreground active:bg-muted">
               <Settings2 className="size-3.5" /> 세부 설정
             </button>
           </div>

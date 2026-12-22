@@ -1,5 +1,14 @@
 import { clsx, type ClassValue } from 'clsx'
-import { twMerge } from 'tailwind-merge'
+import { extendTailwindMerge } from 'tailwind-merge'
+
+/**
+ * 글자 크기 단계(index.css 의 --text-cap …)를 크기로 알려 준다. 안 알려 주면 색으로 여겨서,
+ * 크기와 색을 같이 주면 앞에 쓴 쪽을 지운다: cn('text-cap text-primary') → 'text-primary' (12/19 부터 12/22 까지 그랬다).
+ * 단계를 더하면 여기에도 더한다 (utils.test.ts 가 견준다)
+ */
+export const TEXT_SIZES = ['cap', 'meta', 'note', 'body', 'md', 'lead', 'big', 'title', 'title2']
+
+const twMerge = extendTailwindMerge({ extend: { theme: { text: TEXT_SIZES } } })
 
 export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs))

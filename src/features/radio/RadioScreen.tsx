@@ -470,7 +470,12 @@ function PlayerView({
       </div>
 
       <div className="action-bar flex flex-col gap-3">
-        {here && rs.error && <p className="text-note leading-5 text-danger">{rs.error}</p>}
+        {/* 스크립트 위에 뜨니 바탕을 준다 (글끼리 겹쳐 안 읽혔다, 12/22) */}
+        {here && rs.error && (
+          <p role="alert" className="rounded-lg border border-danger/40 bg-card px-4 py-3 text-note leading-5 text-danger">
+            {rs.error}
+          </p>
+        )}
         {/* 발음 회차: 들은 소리를 귀 훈련으로 바로 연습 (오른쪽 엄지 자리) */}
         {ep.category === 'pron' && onSoundTrain && (
           <button onClick={onSoundTrain} className="flex items-center gap-1.5 self-end rounded-full bg-card py-2 pr-4 pl-3 text-note font-semibold text-primary shadow-lg ring-1 ring-primary/40 active:bg-muted">
@@ -478,7 +483,7 @@ function PlayerView({
           </button>
         )}
         {/* 폰은 음성을 먼저 받아서 튼다 (받은 파일이어야 자리 이동 · 이어 듣기가 된다, radioPlayer.ts nativeLoad) */}
-        {here && rs.fetch != null && !rs.error && <p className="text-note leading-5 text-muted-foreground">음성을 받는 중이에요 {Math.round(rs.fetch * 100)}%</p>}
+        {here && rs.fetch != null && !rs.error && <p className="self-start rounded-full border bg-card px-4 py-2 text-note leading-5 text-muted-foreground">음성을 받는 중이에요 {Math.round(rs.fetch * 100)}%</p>}
         {view === 'script' && !follow && segs && (
           <button className="self-start rounded-full border bg-background/80 px-3 py-1.5 text-meta font-semibold text-primary" onClick={() => setFollow(true)}>
             ↓ 지금 읽는 줄로
