@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { ClipboardPaste } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import { Sheet } from '@/components/ui/sheet'
+import { Sheet, SheetClose } from '@/components/ui/sheet'
 import { db, getKV } from '@/db/db'
 import type { Word } from '@/data/types'
 import { ASKED_KEY, lemmaOfKey, readPackage, resolveNotes, saveNotes, type ResolvedNotes } from '@/lib/aiNotes'
@@ -51,8 +51,11 @@ export function AiNotesSheet({ onClose, onSaved }: { onClose: () => void; onSave
 
   const n = res?.notes.length ?? 0
   return (
-    <Sheet label="받은 답 넣기" onClose={onClose} className="sheet-in flex max-h-[88dvh] w-full max-w-[440px] flex-col gap-3 rounded-t-[38px] border-t bg-card px-4 pt-6 pb-sheet">
-      <h2 className="text-body font-bold">받은 답 넣기</h2>
+    <Sheet label="받은 답 넣기" onClose={onClose} className="sheet-in flex max-h-[88dvh] w-full max-w-[440px] flex-col gap-3 rounded-t-[38px] border-t bg-card px-4 pt-4 pb-sheet">
+      <div className="flex items-center justify-between gap-2">
+        <h2 className="text-lg font-bold">받은 답 넣기</h2>
+        <SheetClose onClose={onClose} className="-mr-2" />
+      </div>
       {saved !== null ? (
         <>
           <p className="text-note leading-6">{saved}개 단어에 넣었어요. 카드 뒷면과 오답노트, 단어장에서 그 단어를 열면 나와요.</p>

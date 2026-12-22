@@ -144,10 +144,11 @@ export function PatternTab() {
         ) : (
           <div className="flex flex-col gap-1.5">
             {spellWeak.map((s) => (
-              <div key={s.lemma} className="flex items-center justify-between gap-2 rounded-md bg-muted/60 px-3 py-2 text-meta">
-                <span className="flex min-w-0 items-baseline gap-2">
+              <div key={s.lemma} className="flex flex-wrap items-center justify-between gap-x-2 rounded-md bg-muted/60 px-3 py-2 text-meta">
+                {/* 글자를 키우면 긴 단어가 「철자 1번 틀림」과 겹쳤다 → 다음 줄로 (12/23) */}
+                <span className="flex min-w-0 flex-wrap items-baseline gap-x-2">
                   <span lang="en" className="font-word text-body font-semibold">{s.lemma}</span>
-                  {s.typed && <span lang="en" className="truncate font-word text-danger line-through">{s.typed}</span>}
+                  {s.typed && <span lang="en" className="font-word text-danger line-through">{s.typed}</span>}
                 </span>
                 <span className="shrink-0 tabular-nums text-muted-foreground">철자 {s.misses}번 틀림</span>
               </div>

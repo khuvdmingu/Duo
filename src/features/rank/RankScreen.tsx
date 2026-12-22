@@ -281,7 +281,8 @@ function Marker({ left, label, tone, below }: { left: string; label: string; ton
   return (
     <div className="absolute top-1/2 -translate-x-1/2 -translate-y-1/2" style={{ left }}>
       <div className={cn('size-4 rounded-full border-2 border-background', tone === 'primary' ? 'bg-primary' : tone === 'warning' ? 'bg-warning' : 'bg-muted-foreground')} />
-      <span className={cn('absolute left-1/2 -translate-x-1/2 whitespace-nowrap rounded-md px-2 py-0.5 text-xs font-semibold', color, below ? 'top-6' : 'bottom-6')}>{label}</span>
+      {/* 이름표는 자리만큼 안쪽으로 당긴다: 오른쪽 끝(상위 11%)이면 왼쪽으로 펼쳐 화면 밖으로 안 나간다 (12/23) */}
+      <span className={cn('absolute left-1/2 whitespace-nowrap rounded-md px-2 py-0.5 text-xs font-semibold', color, below ? 'top-6' : 'bottom-6')} style={{ transform: `translateX(-${left})` }}>{label}</span>
     </div>
   )
 }

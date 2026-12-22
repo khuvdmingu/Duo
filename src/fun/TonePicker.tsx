@@ -4,6 +4,8 @@ import { cn } from '@/lib/utils'
 import { SwitchMark } from '@/components/ui/switch'
 import { FaceSprite } from './FaceSprite'
 import { type Face, type Mood } from './emote'
+import { sfx } from '@/lib/sfx'
+import { hypeSfx } from './hypeSfx'
 import { TONES, toggleTone, tonesOf } from './tones'
 
 const SAMPLE: [Face, Mood][] = [
@@ -27,7 +29,7 @@ export function TonePicker({ value, onChange, face, onFace }: Props) {
   return (
     <div role="group" aria-label="채팅 말투" className="flex flex-col gap-2 rounded-xl bg-muted/40 p-3">
       <span className="text-note font-semibold">채팅 말투</span>
-      <p className="text-cap leading-5 break-keep text-muted-foreground">여러 개 고르면 반응마다 섞여 나와요.</p>
+      <p className="text-cap leading-5 break-keep text-muted-foreground">여러 개 고르면 반응마다 섞여 나와요. 고를 때 그 말투의 효과음이 들려요.</p>
       {TONES.map((t) => {
         const sel = on.includes(t.key)
         return (
@@ -35,7 +37,13 @@ export function TonePicker({ value, onChange, face, onFace }: Props) {
             key={t.key}
             role="checkbox"
             aria-checked={sel}
-            onClick={() => onChange(toggleTone(value, t.key))}
+            onClick={() => {
+              onChange(toggleTone(value, t.key))
+              // 고르면 그 말투의 소리를 들려준다
+              if (sel) return
+              if (t.key === 'live') sfx.airhorn()
+              else hypeSfx.big(t.key)
+            }}
             className={cn('flex items-center gap-3 rounded-lg border bg-card px-3 py-2 text-left', sel && 'border-primary bg-primary/10')}
           >
             <span className="flex min-w-0 flex-1 flex-col gap-0.5">

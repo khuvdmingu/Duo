@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Sheet } from '@/components/ui/sheet'
+import { Sheet, SheetClose } from '@/components/ui/sheet'
 import { SceneArt } from '@/components/SceneArt'
-import { Lightbulb, Music, Pause, Play, Settings2, SkipBack, SkipForward, X } from 'lucide-react'
+import { Lightbulb, Music, Pause, Play, Settings2, SkipBack, SkipForward } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Progress } from '@/components/ui/progress'
 import { TopBar } from '@/components/TopBar'
@@ -551,7 +551,8 @@ export function ListenScreen({ onExit, autoStart = false }: { onExit: () => void
             </button>
           </div>
         )}
-        <div className="flex items-center gap-2">
+        {/* 글자를 키우면 「듣기 시작」이 다음 줄로 내려간다 (360 폭 150% 에서 화면이 470 까지 넓어지던 것, 12/23) */}
+        <div className="flex flex-wrap items-center gap-2">
           <Button size="lg" variant="outline" className="shrink-0 px-3" aria-label="이전 단어" disabled={!words?.length} onClick={() => jump(i - 1)}>
             <SkipBack />
           </Button>
@@ -617,11 +618,9 @@ function SettingsSheet({
 }) {
   return (
 <Sheet label="듣기 세부 설정" onClose={onClose} className="sheet-in flex max-h-[85dvh] w-full max-w-[440px] flex-col rounded-t-[38px] border-t bg-background">
-        <div className="flex items-center justify-between px-4 pt-4 pb-2">
+        <div className="flex items-center justify-between pt-4 pr-2 pb-1 pl-4">
           <p className="text-lg font-bold">듣기 세부 설정</p>
-          <button className="rounded-md p-2 active:bg-muted" aria-label="닫기" onClick={onClose}>
-            <X className="size-5" />
-          </button>
+          <SheetClose onClose={onClose} />
         </div>
         <div className="flex flex-col gap-5 overflow-y-auto px-4 pb-4">
           <Row label="한 판 길이" help="정한 시간만큼 단어를 골라요. 다음 판부터 바뀌어요.">
