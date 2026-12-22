@@ -52,6 +52,40 @@ function ac(): AudioContext | null {
   }
 }
 
+/**
+ * 곁소리 (12/23): 주접 채팅 효과음은 이 길로 나가고, 단어 발음이 나오는 동안 작아진다 (speech/tts.ts 가 hushAside 를 부른다).
+ * 뜻 카드는 채점하자마자 다음 단어를 읽어서, 함성이나 징이 발음을 가릴 수 있다. 정답, 오답 소리는 그대로다.
+ */
+let side: GainNode | null = null
+let onSide = false
+let hushed = false
+const HUSH = 0.2
+function out(c: AudioContext): AudioNode {
+  if (!onSide) return c.destination
+  if (!side) {
+    side = c.createGain()
+    side.gain.value = hushed ? HUSH : 1
+    side.connect(c.destination)
+  }
+  return side
+}
+/** 이 안에서 낸 소리는 곁소리가 된다 */
+export function aside(f: () => void) {
+  onSide = true
+  try {
+    f()
+  } finally {
+    onSide = false
+  }
+}
+/** 발음이 시작되면 곁소리를 줄이고, 끝나면 되돌린다 */
+export function hushAside(on: boolean) {
+  hushed = on
+  if (!ctx || !side) return
+  side.gain.cancelScheduledValues(ctx.currentTime)
+  side.gain.setTargetAtTime(on ? HUSH : 1, ctx.currentTime, on ? 0.03 : 0.15)
+}
+
 /** 음 하나: 부드럽게 올라갔다 사라지는 소리 */
 function tone(freq: number, at: number, dur: number, type: OscillatorType = 'triangle', vol = 0.16) {
   const c = ac()
@@ -64,7 +98,7 @@ function tone(freq: number, at: number, dur: number, type: OscillatorType = 'tri
   g.gain.setValueAtTime(0.0001, t)
   g.gain.exponentialRampToValueAtTime(Math.max(0.0002, vol * sfxVolume), t + 0.012)
   g.gain.exponentialRampToValueAtTime(0.0001, t + dur)
-  o.connect(g).connect(c.destination)
+  o.connect(g).connect(out(c))
   o.start(t)
   o.stop(t + dur + 0.02)
 }
@@ -93,34 +127,77 @@ function sweep(f0: number, f1: number, at: number, dur: number, type: Oscillator
   g.gain.exponentialRampToValueAtTime(Math.max(0.0002, vol * sfxVolume), t + 0.02)
   g.gain.setValueAtTime(Math.max(0.0002, vol * sfxVolume), t + dur * 0.75)
   g.gain.exponentialRampToValueAtTime(0.0001, t + dur)
-  o.connect(g).connect(c.destination)
+  o.connect(g).connect(out(c))
   o.start(t)
   o.stop(t + dur + 0.02)
 }
 
 /** 잡음 한 토막 (북·심벌): 높은음만 남겨 사라지게 */
 let noiseBuf: AudioBuffer | null = null
-function noise(at: number, dur: number, vol = 0.05, hp = 2000) {
-  const c = ac()
-  if (!c) return
+function noiseBuffer(c: AudioContext): AudioBuffer {
   if (!noiseBuf) {
     noiseBuf = c.createBuffer(1, c.sampleRate, c.sampleRate)
     const d = noiseBuf.getChannelData(0)
     for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1
   }
+  return noiseBuf
+}
+function noise(at: number, dur: number, vol = 0.05, hp = 2000) {
+  const c = ac()
+  if (!c) return
   const t = c.currentTime + at
   const src = c.createBufferSource()
-  src.buffer = noiseBuf
+  src.buffer = noiseBuffer(c)
   const f = c.createBiquadFilter()
   f.type = 'highpass'
   f.frequency.value = hp
   const g = c.createGain()
   g.gain.setValueAtTime(Math.max(0.0002, vol * sfxVolume), t)
   g.gain.exponentialRampToValueAtTime(0.0001, t + dur)
-  src.connect(f).connect(g).connect(c.destination)
+  src.connect(f).connect(g).connect(out(c))
   src.start(t)
   src.stop(t + Math.min(1, dur) + 0.02)
 }
+
+/** 띠를 지나는 잡음: 부풀었다 가라앉는다 (함성, 바람 소리). 띠가 f0 에서 f1 로 움직이고, peak 는 가장 커지는 때(0~1) */
+function swell(at: number, dur: number, vol: number, f0: number, f1 = f0, q = 1, peak = 0.3) {
+  const c = ac()
+  const buf = c && noiseBuffer(c)
+  if (!c || !buf) return
+  const t = c.currentTime + at
+  const src = c.createBufferSource()
+  src.buffer = buf
+  src.loop = true
+  const f = c.createBiquadFilter()
+  f.type = 'bandpass'
+  f.Q.value = q
+  f.frequency.setValueAtTime(f0, t)
+  f.frequency.exponentialRampToValueAtTime(f1, t + dur)
+  const g = c.createGain()
+  // 곧게 커져서 한동안 버티다 빠진다 (지수로만 줄이면 함성이 금방 꺼진다)
+  const v = Math.max(0.0002, vol * sfxVolume)
+  g.gain.setValueAtTime(0.0001, t)
+  g.gain.linearRampToValueAtTime(v, t + dur * peak)
+  g.gain.linearRampToValueAtTime(v * 0.55, t + dur * (peak + (1 - peak) * 0.5))
+  g.gain.linearRampToValueAtTime(0.0001, t + dur)
+  src.connect(f).connect(g).connect(out(c))
+  src.start(t, Math.random() * 0.5)
+  src.stop(t + dur + 0.02)
+}
+
+/** 쇠 울림: 배음 비율(parts)마다 음 하나, 높은 배음일수록 작고 빨리 사라진다 (징, 종, 동전) */
+function bell(freq: number, at: number, dur: number, vol: number, parts: readonly number[]) {
+  parts.forEach((r, i) => tone(freq * r, at, dur / (1 + i * 0.35), 'sine', vol / (1 + i * 0.6)))
+}
+
+/** 줄 튕김: 배음이 빠르게 사라지는 소리 (가야금) */
+function pluck(freq: number, at: number, dur: number, vol: number) {
+  ;[1, 2, 3, 4, 5].forEach((r) => tone(freq * r, at, dur / r, r === 1 ? 'triangle' : 'sine', vol / (r * 1.5)))
+}
+
+/** 소리 재료: 주접 채팅 효과음(src/fun/hypeSfx.ts)이 쓴다. 소리 끄기는 부르는 쪽이 본다 */
+export const synth = { tone, sweep, noise, swell, bell, pluck }
+export type Synth = typeof synth
 
 const vibrate = (p: number | number[]) => {
   if (!haptics) return

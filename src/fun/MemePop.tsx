@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
-import { isMuted, sfx } from '@/lib/sfx'
+import { hushAside, isMuted, sfx } from '@/lib/sfx'
 import { onHypeEvent, type HypeEv } from './hype'
 import { DEFAULT_MEMES, loadMyMemes, memeSoundUrl, memeUrl, momentOf, pickMeme, shouldShow, type DefaultMeme, type MemePick } from './meme'
 import { SCENES } from './memeScenes'
@@ -26,6 +26,7 @@ export function MemePop({ outro }: { outro?: HypeEv }) {
     if (timer.current) clearTimeout(timer.current)
     audio.current?.pause()
     audio.current = null
+    hushAside(false)
     setShown(null)
   }
 
@@ -41,6 +42,8 @@ export function MemePop({ outro }: { outro?: HypeEv }) {
         close()
         setShown({ id: Date.now(), pick })
         let ms = 3000
+        // 짤 소리가 나는 동안 채팅 효과음은 뒤로 물러난다
+        hushAside(true)
         if (pick.kind === 'default') {
           sfx.meme(pick.meme.sound)
           ms = SCENES[pick.meme.id].len * 1000
