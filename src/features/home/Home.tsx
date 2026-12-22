@@ -752,6 +752,10 @@ export function Home({ go, onFeature, onStudy, startReq = 0, onStartHandled }: {
         <StartSheet
           due={d.due}
           held={d.held}
+          countFor={async (q) => {
+            const c = await dueCounts(Date.now(), await headsetOn(), q)
+            return { due: Math.min(MAX_REVIEWS, c.due), held: c.held }
+          }}
           suggested={d.s.reviewMode === 'reviewOnly' ? 0 : d.s.reviewMode === 'reviewFirst' ? Math.min(suggested, Math.max(0, newLeft - d.due)) : suggested}
           capFor={(n) => reviewCap(n, d.s)}
           pace={d.pace}
