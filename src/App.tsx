@@ -36,6 +36,7 @@ import { dayKey } from '@/srs/streak'
 import { shouldRecount } from '@/lib/freshDay'
 import { applyAudioSettings } from '@/lib/audioSettings'
 import { applyTextScale } from '@/lib/textScale'
+import { applyFont, setFontScreen } from '@/lib/appFont'
 import { bgmInit, setBgmResumeGate } from '@/lib/bgm'
 import { loadMyMusic } from '@/lib/myMusic'
 import { syncFromWidget } from '@/features/listen/listenPlan'
@@ -137,6 +138,7 @@ export default function App() {
       void getSettings().then((s) => {
         applyAudioSettings(s)
         applyTextScale(s.textScale)
+        applyFont(s)
       })
       void requestPersistentStorage()
       void autoBackupIfDue()
@@ -223,6 +225,7 @@ export default function App() {
   const isTab = screen === 'home' || screen === 'practice' || screen === 'hear' || screen === 'records'
   // 탭 첫 화면이 아닌 화면은 늘 맨 위부터 (12/19 S4). 탭 첫 화면은 useScrollMemory 가 제자리로
   useLayoutEffect(() => {
+    setFontScreen(screen)
     if (!isTab) scrollTop()
   }, [screen]) // eslint-disable-line react-hooks/exhaustive-deps
 

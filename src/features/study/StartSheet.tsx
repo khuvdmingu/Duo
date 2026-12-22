@@ -74,14 +74,12 @@ export function StartSheet({
           <Emoji name="bullseye" className="size-10" />
           <div className="flex flex-col">
             <h2 className="text-lg font-bold">이번에 몇 개 할까요?</h2>
-            <p className="text-meta text-muted-foreground">
-              {reviews > 0 && (
-                <>
-                  복습 <b className="text-foreground tabular-nums">{reviews}</b>장은 먼저 해요{reviews < due ? ` (남은 ${due - reviews}장은 다음 판에)` : ''},{' '}
-                </>
-              )}
-              오늘 목표 새 단어 {suggested}개
-            </p>
+            {reviews > 0 && (
+              <p className="text-meta text-muted-foreground">
+                복습 <b className="text-foreground tabular-nums">{reviews}</b>장 먼저{reviews < due ? `, 남은 ${due - reviews}장은 다음 판에` : ''}
+              </p>
+            )}
+            <p className="text-meta text-muted-foreground">오늘 목표는 새 단어 {suggested}개</p>
             {fit && fit.n < suggested && <p className="text-cap text-primary">✨ {fit.why}</p>}
           </div>
         </div>
@@ -114,7 +112,8 @@ export function StartSheet({
           aria-label="새 단어 수"
         />
 
-        <div className="grid grid-cols-6 gap-2">
+        {/* 보통 글자는 여섯 칸 한 줄, 글자를 키우면 줄을 나눈다 (12/23: 「복습만」이 세로 세 줄로 쪼개졌다) */}
+        <div className="grid grid-cols-[repeat(auto-fit,minmax(3rem,1fr))] gap-2">
           {PRESETS.map((p) => (
             <button
               key={p}
@@ -141,7 +140,7 @@ export function StartSheet({
               </button>
             ))}
           </div>
-          <p className="text-cap leading-4 text-muted-foreground">{QUIZ_MODES.find((m) => m.key === quiz)?.desc} 공부 중에도 위 칩에서 바꿀 수 있어요.</p>
+          <p className="text-cap leading-4 text-muted-foreground">{QUIZ_MODES.find((m) => m.key === quiz)?.desc}</p>
         </div>
 
         <p className={cn('text-meta leading-5', heavy ? 'text-warning' : 'text-muted-foreground')}>

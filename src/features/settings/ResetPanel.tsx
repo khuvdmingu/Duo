@@ -40,10 +40,11 @@ export function ResetPanel() {
   const nothing = plan && !plan.logs && !plan.newAgain && !plan.knownAgain && !plan.days && !plan.batches && !plan.compose
   return (
     <div className="flex flex-col gap-3">
-      <div className="flex items-center gap-2">
-        <Input type="date" value={from} max={today} onChange={(e) => (setFrom(e.target.value), setPlan(null))} aria-label="시작 날짜" className="flex-1" />
+      {/* 글자를 키우거나 폭이 좁으면 두 줄로 (12/23: 날짜 칸이 줄지 않아 화면이 옆으로 밀렸다) */}
+      <div className="flex flex-wrap items-center gap-2">
+        <Input type="date" value={from} max={today} onChange={(e) => (setFrom(e.target.value), setPlan(null))} aria-label="시작 날짜" className="min-w-[10rem] flex-1" />
         <span className="text-muted-foreground">~</span>
-        <Input type="date" value={to} max={today} onChange={(e) => (setTo(e.target.value), setPlan(null))} aria-label="끝 날짜" className="flex-1" />
+        <Input type="date" value={to} max={today} onChange={(e) => (setTo(e.target.value), setPlan(null))} aria-label="끝 날짜" className="min-w-[10rem] flex-1" />
       </div>
       {!plan ? (
         <Button variant="outline" disabled={busy} onClick={() => void look()}>

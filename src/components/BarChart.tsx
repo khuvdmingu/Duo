@@ -29,6 +29,9 @@ export function BarChart({
   const [sel, setSel] = useState(defaultIndex ?? bars.length - 1)
   const max = Math.max(1, ...bars.map((b) => b.value))
   const cur = bars[sel]
+  // 글자를 크게(130% 이상) 하면 날짜 이름을 하나 건너 하나만: 일곱 개가 다 못 들어가 화면이 옆으로 밀렸다 (12/23)
+  const big = typeof document !== 'undefined' && parseFloat(getComputedStyle(document.documentElement).fontSize) >= 20
+  const every = big && tickEvery === 1 && bars.length > 5 ? 2 : tickEvery
 
   return (
     <div className="flex flex-col gap-2">
@@ -69,8 +72,8 @@ export function BarChart({
       </div>
       <div className="flex gap-0.5">
         {bars.map((b, i) => (
-          <span key={b.label + i} className="flex-1 text-center text-cap text-muted-foreground">
-            {i % tickEvery === 0 ? b.label : ''}
+          <span key={b.label + i} className="flex min-w-0 flex-1 justify-center text-cap whitespace-nowrap text-muted-foreground">
+            {i % every === 0 ? b.label : ''}
           </span>
         ))}
       </div>

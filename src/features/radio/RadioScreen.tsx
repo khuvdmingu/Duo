@@ -7,7 +7,7 @@ import { useBackGuard } from '@/components/LeaveSheet'
 import { SceneArt } from '@/components/SceneArt'
 import { db } from '@/db/db'
 import { cn } from '@/lib/utils'
-import { categoryOf, chapterAt, fmtClock, fmtMB, fmtMin, loadCatalog, loadScript, segmentAt, shownWords, sortEpisodes, wordPattern, type Category, type Chapter, type Episode, type IndexEntry, type RadioCatalog, type ScriptDoc, type Segment } from './episodes'
+import { categoryOf, chapterAt, fmtClock, fmtMB, fmtMin, listTitle, loadCatalog, loadScript, segmentAt, shownWords, sortEpisodes, wordPattern, type Category, type Chapter, type Episode, type IndexEntry, type RadioCatalog, type ScriptDoc, type Segment } from './episodes'
 import { RADIO_SPEEDS, nativeRadio, openEpisode, radioPause, radioPlay, radioSeek, radioSkip, radioSpeed, radioStop, radioToggle, speedText, syncRadioFromNative, tellWidget, type RadioState } from './radioPlayer'
 import { getRadioPrefs, heardRatio, nearEnd, onRadioPositions, radioPositions, resetPos, resumeOf, savePos, setRadioPrefs, takeRadioStart, type RadioPosMap, type RadioPrefs } from './radioStore'
 import { KEEP_FILES, canDownload, downloadEpisode, downloadedMap, onRadioFiles, removeAllFiles, removeEpisodeFile, type RadioFile } from './radioFiles'
@@ -236,6 +236,7 @@ function ListView({
               const cat = categoryOf(c, e.category)
               const r = heardRatio(pos[e.id], e.durationSec)
               const now = rs.id === e.id
+              const t = listTitle(e)
               return (
                 <li key={e.id}>
                   <button onClick={() => onOpen(e)} className="flex w-full gap-3 py-3 text-left active:opacity-70" aria-label={`${e.title} 듣기`}>
@@ -252,8 +253,8 @@ function ListView({
                         {now && rs.playing ? <b className="text-primary">▶ 지금 듣는 중, </b> : null}
                         {cat.icon} {cat.label}
                       </span>
-                      <span className="line-clamp-2 text-md leading-6 font-semibold break-keep">{e.title}</span>
-                      {e.summary && <span className="line-clamp-2 text-meta leading-5 text-muted-foreground break-keep">{e.summary}</span>}
+                      <span className="line-clamp-2 text-md leading-6 font-semibold break-keep">{t.head}</span>
+                      {t.sub && <span className="line-clamp-2 text-meta leading-5 text-muted-foreground break-keep">{t.sub}</span>}
                       <span className="mt-1 flex flex-wrap items-center gap-2 text-cap text-muted-foreground">
                         <span className="tabular-nums">{fmtMin(e.durationSec)}</span>
                         <LangTag lang={e.lang} />

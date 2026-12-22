@@ -11,7 +11,7 @@ export function TopBar({ title, onBack, right }: { title?: string; onBack?: () =
   return (
     <header className="top-bar pt-safe flex min-h-14 items-center gap-2 px-2">
       {onBack ? (
-        <Button variant="ghost" size="icon" onClick={onBack} aria-label="뒤로">
+        <Button variant="ghost" size="icon" className="max-w-[48px] shrink-0" onClick={onBack} aria-label="뒤로">
           <ChevronLeft />
         </Button>
       ) : (

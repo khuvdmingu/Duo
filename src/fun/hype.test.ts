@@ -25,7 +25,7 @@ describe('주접 채팅', () => {
   it('놀림 뒤에는 늘 편들기 답글이 붙는다', () => {
     for (const s of collect({ t: 'wrong', w: 'abandon', run: 0 })) {
       s.lines.forEach((ln, i) => {
-        if (teaseTexts.has(ln.text)) expect(s.lines[i + 1]?.reply).toBe(true)
+        if (!ln.wave && teaseTexts.has(ln.text)) expect(s.lines[i + 1]?.reply).toBe(true)
       })
     }
   })
@@ -75,12 +75,12 @@ describe('주접 채팅', () => {
   it('단어가 없는 순간(황금 카드·한 판 끝)엔 {w} 가 든 대사를 고르지 않는다 (빈칸 생김 막기)', () => {
     const plain = new Set([...RARE_GOLD, ...BOT_CORRECT, ...DONE].filter((t) => !t.includes('{w}') && !t.includes('{n}')))
     for (const s of [...collect({ t: 'rare', rarity: 'gold' }, 80), ...collect({ t: 'done' }, 80)])
-      for (const ln of s.lines) expect(plain.has(ln.text)).toBe(true)
+      for (const ln of s.lines) if (!ln.wave) expect(plain.has(ln.text)).toBe(true)
   })
 
   it('대사 스타일 규칙 (docs/hype-chat-style.md): 길이 · {w} 뒤 조사 없음 · {n} 자리 · 도장 글자 · 겹침 없음', () => {
     const len = (t: string) => [...t.replaceAll('{w}', 'abandon').replaceAll('{n}', '10')].length
-    const pools = Object.entries(L).filter((e): e is [string, string[]] => Array.isArray(e[1]))
+    const pools = Object.entries(L).filter((e): e is [string, string[]] => Array.isArray(e[1]) && typeof e[1][0] === 'string')
     for (const [name, xs] of pools) {
       const [lo, hi] = name.startsWith('BOT') ? [10, 70] : name === 'NICKS' ? [2, 9] : [2, 30]
       for (const t of xs) {

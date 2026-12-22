@@ -1,7 +1,7 @@
 import Dexie, { type Table } from 'dexie'
 import { Capacitor } from '@capacitor/core'
 import { Directory, Filesystem } from '@capacitor/filesystem'
-import type { ClawdMove } from '@/components/clawd'
+import type { SceneId } from './memeScenes'
 import { getKV, setKV } from '@/db/db'
 import type { HypeEv } from './hype'
 
@@ -36,26 +36,31 @@ export interface MyMeme {
   sound?: { ext: string; mime: string; size: number }
 }
 
-export type SoundKey = 'dun' | 'drop' | 'clap' | 'trombone' | 'whistle' | 'disco'
-export type FxKey = 'zoom' | 'shades' | 'confetti' | 'rain' | 'rocket' | 'disco'
+export type SoundKey = 'dun' | 'drop' | 'clap' | 'trombone' | 'whistle' | 'disco' | 'charge' | 'goal' | 'fanfare' | 'slip'
 export interface DefaultMeme {
-  id: string
+  /** 짤 이름이자 무대 장면 (memeScenes.ts) */
+  id: SceneId
+  emoji: string
+  /** 설정의 「기본 짤 보기」에 쓰는 이름 */
+  name: string
   tags: MemeTag[]
-  move: ClawdMove
-  fx: FxKey
   sound: SoundKey
   /** 순간마다 자막 (네모반듯체로 쓰니 한글·숫자·!?… 만) */
   captions: Partial<Record<MemeTag, string[]>>
 }
 
-/** 기본 짤 여섯 (직접 만든 연출) */
+/** 기본 짤 열 가지 (직접 만든 장면, 12/22 에 여섯에서 늘림) */
 export const DEFAULT_MEMES: DefaultMeme[] = [
-  { id: 'shock', tags: ['good', 'bad', 'big'], move: 'surprise', fx: 'zoom', sound: 'dun', captions: { good: ['이걸 맞힌다고?', '두둥…!'], bad: ['충격', '이게 아니라고?'], big: ['실화냐…'] } },
-  { id: 'cool', tags: ['good', 'big'], move: 'nod', fx: 'shades', sound: 'drop', captions: { good: ['인정합니다', '계획대로'], big: ['이 구역 단어왕', '여유 그 자체'] } },
-  { id: 'clap', tags: ['good', 'big', 'end'], move: 'cheer', fx: 'confetti', sound: 'clap', captions: { good: ['기립 박수', '브라보!'], big: ['박수 멈춰!', '전원 기립'], end: ['오늘 방송 끝! 박수', '수고했어요!'] } },
-  { id: 'sad', tags: ['bad'], move: 'umbrella', fx: 'rain', sound: 'trombone', captions: { bad: ['괜찮아… 오히려 좋아', '다음엔 맞힌다', '비 온 뒤 굳는다'] } },
-  { id: 'space', tags: ['big'], move: 'jump', fx: 'rocket', sound: 'whistle', captions: { big: ['어휘력 대기권 돌파', '우주로 간다!'] } },
-  { id: 'party', tags: ['good', 'big', 'end'], move: 'dance', fx: 'disco', sound: 'disco', captions: { good: ['흥 폭발', '파티 타임'], big: ['오늘 축제다!'], end: ['뒤풀이 가자!'] } },
+  { id: 'shock', emoji: '😱', name: '충격', tags: ['good', 'bad', 'big'], sound: 'dun', captions: { good: ['이걸 맞힌다고?', '두둥…!'], bad: ['충격', '이게 아니라고?'], big: ['실화냐…'] } },
+  { id: 'cool', emoji: '😎', name: '인정', tags: ['good', 'big'], sound: 'drop', captions: { good: ['인정합니다', '계획대로'], big: ['이 구역 단어왕', '여유 그 자체'] } },
+  { id: 'clap', emoji: '👏', name: '기립 박수', tags: ['good', 'big', 'end'], sound: 'clap', captions: { good: ['기립 박수', '브라보!'], big: ['박수 멈춰!', '전원 기립'], end: ['오늘 방송 끝! 박수', '수고했어요!'] } },
+  { id: 'sad', emoji: '🌧️', name: '비 온 뒤', tags: ['bad'], sound: 'trombone', captions: { bad: ['괜찮아… 오히려 좋아', '다음엔 맞힌다', '비 온 뒤 굳는다'] } },
+  { id: 'space', emoji: '🚀', name: '대기권 돌파', tags: ['big'], sound: 'whistle', captions: { big: ['어휘력 대기권 돌파', '우주로 간다!'] } },
+  { id: 'party', emoji: '🪩', name: '디스코', tags: ['good', 'big', 'end'], sound: 'disco', captions: { good: ['흥 폭발', '파티 타임'], big: ['오늘 축제다!'], end: ['뒤풀이 가자!'] } },
+  { id: 'power', emoji: '⚡', name: '각성', tags: ['good', 'big'], sound: 'charge', captions: { good: ['각성 완료', '봉인 해제'], big: ['진짜 실력 나온다', '한계 돌파!'] } },
+  { id: 'goal', emoji: '⚽', name: '골', tags: ['good', 'big'], sound: 'goal', captions: { good: ['골!', '이게 들어가네'], big: ['골! 골! 골!', '결승골 터졌다'] } },
+  { id: 'king', emoji: '👑', name: '대관식', tags: ['big', 'end'], sound: 'fanfare', captions: { big: ['단어왕 즉위', '왕관의 주인'], end: ['오늘의 왕 퇴근!', '왕의 하루 끝'] } },
+  { id: 'slip', emoji: '🍌', name: '바나나', tags: ['bad'], sound: 'slip', captions: { bad: ['앗… 못 본 걸로', '괜찮아 안 다쳤어', '방금 건 몸개그'] } },
 ]
 
 /** 이 일이 어떤 순간인지 (반응 안 하는 일은 null) */

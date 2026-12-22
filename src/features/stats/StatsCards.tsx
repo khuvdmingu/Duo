@@ -268,7 +268,7 @@ export function SplitCard({ ins }: { ins: Insights }) {
           <section className="flex flex-col gap-2">
             <h3 className="font-semibold">처음 본 단어는</h3>
             <p>「모르겠어요」나 「외울게요」로 뜻을 보고 익힌 단어는 <b className="text-primary">새로 배운 단어</b>예요.</p>
-            <p>「알 것 같아요」로 뜻을 맞혔거나 「알아요」로 고른 단어는 <b className="text-primary">이미 아는 단어</b>예요.</p>
+            <p>「알 것 같아요」로 맞혔거나 「알아요」를 고른 단어는 <span className="whitespace-nowrap"><b className="text-primary">이미 아는 단어</b>예요.</span></p>
             <h3 className="mt-2 font-semibold">한 번이라도 다시 만난 단어는</h3>
             <p><b className="text-primary">복습한 단어</b>로 세요.</p>
           </section>
@@ -311,7 +311,10 @@ export function MyVocabCard({ rank, onRank, onMeasure }: { rank: Rank; onRank: (
           <Stat label="DET 응시자 중" value={rank.top !== null ? `상위 ${rank.top}%` : '–'} />
         </span>
       </span>
-      <span className="text-cap text-muted-foreground">{lines('추정값이에요. 공인 시험 결과가 아니에요. 눌러서 자세히 보기 ›')}</span>
+      <span className="flex flex-wrap justify-between gap-x-3 text-cap text-muted-foreground">
+        <span>공인 결과가 아닌 추정값이에요</span>
+        <span>자세히 보기 ›</span>
+      </span>
     </button>
   )
 }
