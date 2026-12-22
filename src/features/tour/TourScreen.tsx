@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { ChevronRight, RotateCcw } from 'lucide-react'
 import { TopBar } from '@/components/TopBar'
 import { Emoji } from '@/components/Emoji'
-import { lines } from '@/components/Lines'
+import { lines, stick } from '@/components/Lines'
 import { Button } from '@/components/ui/button'
 import type { Tab } from '@/components/NavBar'
 import { ClawdActor, forgetCoach } from '@/fun/Coach'
@@ -28,9 +28,10 @@ export function TourScreen({ onExit, onGo, onReplay }: { onExit: () => void; onG
     <div className="flex min-h-full flex-col">
       <TopBar title="앱 둘러보기" onBack={onExit} />
       <div className="flex flex-col gap-6 px-4 pb-10">
-        <div className="flex items-end gap-3 rounded-lg border bg-card px-4 pt-3 pb-4">
+        {/* 글자를 키우면 글이 클라드 아래로 내려간다 */}
+        <div className="flex flex-wrap items-end gap-3 rounded-lg border bg-card px-4 pt-3 pb-4">
           <ClawdActor move="magnify" px={5} className="shrink-0" />
-          <div className="flex min-w-0 flex-1 flex-col items-start gap-2 pb-1">
+          <div className="flex min-w-[11rem] flex-1 flex-col items-start gap-2 pb-1">
             <p className="text-note leading-6">{lines('이 앱으로 할 수 있는 걸 모았어요. 누르면 바로 가 볼 수 있어요.')}</p>
             <Button
               variant="outline"
@@ -89,7 +90,7 @@ function Row({ f, left, onGo }: { f: Feature; /** 아직 안 해 본 것 */ left
           {isFresh(f.since) && <span className="rounded-full bg-primary/15 px-2 py-0.5 text-cap leading-4 font-semibold text-primary">새로</span>}
           {left && <span className="rounded-full border px-2 py-0.5 text-cap leading-4 font-medium text-muted-foreground">안 해 봤어요</span>}
         </span>
-        <span className="text-meta leading-5 text-muted-foreground">{f.text}</span>
+        <span className="text-meta leading-5 text-muted-foreground">{stick(f.text)}</span>
       </span>
     </>
   )

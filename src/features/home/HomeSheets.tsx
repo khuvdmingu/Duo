@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { ChevronRight } from 'lucide-react'
 import { palText } from '@/components/clawd'
 import { Sheet } from '@/components/ui/sheet'
+import { stick } from '@/components/Lines'
 import { Button } from '@/components/ui/button'
 import { Emoji } from '@/components/Emoji'
 import { Confetti } from '@/components/Confetti'
@@ -119,7 +120,7 @@ export function UpdatesSheet({ onClose, onGo, onTour }: { onClose: () => void; /
               onClose()
               onTour()
             }}
-            className="flex min-h-12 items-center gap-3 rounded-lg border bg-secondary/40 px-4 py-3 text-left active:scale-[0.99]"
+            className="flex min-h-12 shrink-0 items-center gap-3 rounded-lg border bg-secondary/40 px-4 py-3 text-left active:scale-[0.99]"
           >
             <Emoji name="light-bulb" className="size-8" />
             <span className="flex min-w-0 flex-1 flex-col">
@@ -139,7 +140,7 @@ export function UpdatesSheet({ onClose, onGo, onTour }: { onClose: () => void; /
                 {c.items.map((t) => (
                   <li key={t} className="flex gap-2">
                     <span className="text-primary">•</span>
-                    <span>{t}</span>
+                    <span>{stick(t)}</span>
                   </li>
                 ))}
               </ul>

@@ -1,6 +1,7 @@
 import { allWords, db, getKV } from '@/db/db'
 import { getSettings } from '@/srs/session'
 import { labOn } from '@/fun/lab'
+import { packStatus } from '@/native/audioPack'
 import { widgetCounts } from '@/native/widget'
 
 /*
@@ -54,6 +55,9 @@ export async function loadUsage(): Promise<Ids> {
   }
   // 「비슷한 뜻」은 틀렸을 때만 기록이 남는다. 다 맞힌 사람에게 「안 해 봤어요」라고 하지 않게, 해 본 게 분명할 때만
   if (meaningMix.some((m) => m.src === 'similar')) out.similar = true
+  // 안드로이드 앱에서만 아는 것: 음성을 받아 두었나, 위젯을 놓았나
+  const pack = await packStatus()
+  if (pack) out.voice = has(pack.kinds)
   const widgets = await widgetCounts()
   if (widgets) out.widgets = Object.values(widgets).some((n) => n > 0)
   return out

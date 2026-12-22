@@ -5,6 +5,7 @@ import { getKV, setKV } from '@/db/db'
 import { sfx } from '@/lib/sfx'
 import { useBackGuard } from '@/lib/backKey'
 import { cn } from '@/lib/utils'
+import { stick } from '@/components/Lines'
 import './coach.css'
 
 const reducedMotion = () => typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
@@ -187,8 +188,8 @@ export function ClawdActor({ move, px = 6, className, roomy = false }: { move: C
  */
 function WhyLine({ why }: { why: string }) {
   const m = why.match(/^(.*\S)\s*\(([^()]*\d{4}[^()]*)\)\s*\.?$/)
-  if (!m) return <>📚 <b className="text-foreground">공부 효과</b> {why}</>
-  const body = /[.!?]$/.test(m[1]) ? m[1] : `${m[1]}.`
+  if (!m) return <>📚 <b className="text-foreground">공부 효과</b> {stick(why)}</>
+  const body = stick(/[.!?]$/.test(m[1]) ? m[1] : `${m[1]}.`)
   const refs = m[2].split(/\s+·\s+/).map((r) => r.replace(/·/g, ', '))
   return (
     <>
@@ -240,7 +241,9 @@ export function Coach({ steps, onDone, title = '클라드' }: { steps: CoachStep
   /** 비출 칸의 모서리 (둥근 단추는 동그랗게 비춘다) */
   const [radius, setRadius] = useState(24)
   const step = steps[i]
-  const full = n >= step.say.length
+  /** 화면에 쓰는 글 (닫는 괄호와 조사가 줄 끝에서 갈리지 않게) */
+  const say = stick(step.say)
+  const full = n >= say.length
   // 닫을 때는 짧게 흐려진 뒤에 치운다. 두 번 눌러도 한 번만
   const [closing, setClosing] = useState(false)
   const closed = useRef(false)
@@ -256,11 +259,11 @@ export function Coach({ steps, onDone, title = '클라드' }: { steps: CoachStep
 
   // 한 글자씩 (누르면 바로 다). 「애니메이션 줄이기」면 한 번에 (12/19 접근성)
   useEffect(() => {
-    if (reducedMotion()) return setN(step.say.length)
+    if (reducedMotion()) return setN(say.length)
     setN(0)
-    const t = setInterval(() => setN((x) => (x >= step.say.length ? x : x + 1)), 26)
+    const t = setInterval(() => setN((x) => (x >= say.length ? x : x + 1)), 26)
     return () => clearInterval(t)
-  }, [i, step.say])
+  }, [i, say])
   useEffect(() => {
     sfx.stage()
   }, [])
@@ -313,7 +316,7 @@ export function Coach({ steps, onDone, title = '클라드' }: { steps: CoachStep
   }, [step.target])
 
   const next = () => {
-    if (!full) return setN(step.say.length)
+    if (!full) return setN(say.length)
     if (i < steps.length - 1) {
       sfx.milestone()
       setI(i + 1)
@@ -363,8 +366,8 @@ export function Coach({ steps, onDone, title = '클라드' }: { steps: CoachStep
             <Grow>
               {/* 아직 안 나온 글자도 투명하게 자리를 잡아 둔다: 낱말이 줄 끝에서 다음 줄로 튀거나 말풍선이 줄마다 커지지 않게 (12/22) */}
               <p aria-hidden className="min-h-14 text-lead leading-7 font-semibold break-keep">
-                {step.say.slice(0, n)}
-                {!full && <span className="opacity-0">{step.say.slice(n)}</span>}
+                {say.slice(0, n)}
+                {!full && <span className="opacity-0">{say.slice(n)}</span>}
               </p>
               {step.why && (
                 <p className={cn('coach-why rounded-xl bg-muted/70 px-3 py-2 text-meta leading-5 text-muted-foreground break-keep', full ? 'opacity-100' : 'translate-y-2 opacity-0')}>
