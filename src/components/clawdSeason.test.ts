@@ -50,17 +50,18 @@ describe('계절 몸짓 (12/22)', () => {
       expect(used.has(m), m).toBe(!PAIR_ONLY.includes(m))
     }
   })
-  it('친구 모두 끝까지 그려진다 (칸은 정수, 색이 있다)', () => {
+  it('친구 모두 끝까지 그려진다 (숫자가 멀쩡하고 색이 있다)', () => {
+    // 칸마다 expect 를 부르면 수십만 번이라 느리다. 잘못된 칸만 모아 한 번에 본다
+    const bad: string[] = []
     for (const m of MOVES3)
       for (const kind of PIXELS)
         for (let i = 0; i <= 24; i++) {
           const { pose, lift } = clawdMovePose(m, (CLAWD_MOVES[m] * i) / 24, 3)
-          expect(Number.isFinite(lift), m).toBe(true)
-          for (const k of clawdCells(pose, 1, kind)) {
-            expect([k.c, k.r, k.w, k.h].every(Number.isFinite), `${m} ${kind} ${i}`).toBe(true)
-            expect(k.w > 0 && k.h > 0 && !!k.color, `${m} ${kind} ${i}`).toBe(true)
-          }
+          const cells = clawdCells(pose, 1, kind)
+          const ok = Number.isFinite(lift) && cells.length > 0 && cells.every((k) => Number.isFinite(k.c + k.r) && k.w > 0 && k.h > 0 && !!k.color)
+          if (!ok) bad.push(`${m} ${kind} ${i}`)
         }
+    expect(bad).toEqual([])
   })
   it('12월엔 선물과 종, 10월엔 호박등, 1월엔 해돋이가 섞인다', () => {
     expect(seasonMoves('winter', 12)).toEqual(expect.arrayContaining(['snowfight', 'gift', 'carol']))
