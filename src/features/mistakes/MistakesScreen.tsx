@@ -267,9 +267,10 @@ export function MistakesScreen({ onExit, days: fixedDays }: { onExit: () => void
                       <span className="flex min-w-0 flex-1 flex-col gap-0.5">
                         <span className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
                           <span lang="en" className={cn('max-w-full [overflow-wrap:anywhere] font-word text-lead font-bold', g.fixed && 'text-muted-foreground')}>{g.word.lemma}</span>
-                          <PosTag pos={g.word.pos} />
+                          {/* 펼치면 아래 상세에 품사와 뜻이 나오니 여기서는 뺀다 (12/23) */}
+                          {open !== key && <PosTag pos={g.word.pos} />}
                         </span>
-                        <span className="truncate text-meta text-muted-foreground">{plainDots(g.word.ko)}</span>
+                        {open !== key && <span className="truncate text-meta text-muted-foreground">{plainDots(g.word.ko)}</span>}
                         {typedRow && (
                           <span lang="en" className="font-word text-note">
                             내 답 <Diff typed={typedRow.typed[0]} answer={g.word.lemma} />

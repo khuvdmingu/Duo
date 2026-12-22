@@ -594,6 +594,8 @@ function WordSheet({ word, card, onClose }: { word: Word; card?: CardRow; onClos
   }
 
   const k = knowState(w, card)
+  // 뜻 목록에 이미 표가 붙는 품사는 뺀다: 윗줄과 뜻 옆에 같은 품사가 두 번 보였다 (12/23)
+  const restPos = (w.posList ?? []).slice(1).filter((p) => p !== w.pos && !w.moreSenses?.some((s) => s.pos === p))
   const [cards, setCards] = useState<CardRow[]>([])
   useEffect(() => {
     void db.cards.where('wordId').equals(w.id).toArray().then((cs) => setCards(cs.sort((a, b) => SKILL_ORDER.indexOf(a.skill) - SKILL_ORDER.indexOf(b.skill))))
@@ -607,9 +609,9 @@ function WordSheet({ word, card, onClose }: { word: Word; card?: CardRow; onClos
           <SpeakButton text={w.lemma} />
           {w.level && <span className="text-sm text-muted-foreground">{w.level}</span>}
         </div>
-        {((w.posList?.length ?? 0) > 1 || (w.tags?.length ?? 0) > 0) && (
+        {(restPos.length > 0 || (w.tags?.length ?? 0) > 0) && (
           <div className="-mt-2 flex flex-wrap gap-2">
-            {(w.posList ?? []).slice(1).map((p) => (
+            {restPos.map((p) => (
               <PosTag key={p} pos={p} className="opacity-80" />
             ))}
             {(w.tags ?? []).map((t) => (
