@@ -107,7 +107,7 @@ export function WidgetsScreen({ onExit }: { onExit: () => void }) {
                     </Button>
                   )}
                 </div>
-                <p role="status" className="text-meta leading-5 text-primary empty:hidden">
+                <p role="status" className="pl-12 text-meta leading-5 text-primary empty:hidden">
                   {msg?.name === w.name ? lines(msg.text) : null}
                 </p>
               </div>
