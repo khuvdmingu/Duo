@@ -32,6 +32,8 @@ import { setRadioStart } from '@/features/radio/radioStore'
 import { SoundScreen } from '@/features/sound/SoundScreen'
 import type { SoundStart } from '@/features/sound/data'
 import { getSettings } from '@/srs/session'
+import { dayKey } from '@/srs/streak'
+import { shouldRecount } from '@/lib/freshDay'
 import { applyAudioSettings } from '@/lib/audioSettings'
 import { applyTextScale } from '@/lib/textScale'
 import { bgmInit, setBgmResumeGate } from '@/lib/bgm'
@@ -47,6 +49,8 @@ import { takeWidgetScreen } from '@/native/widget'
 
 /** 답을 화면에만 들고 있어 나가면 사라지는 화면 (Duet X3) */
 const UNSAVED_SCREENS = new Set<Screen>(['placement', 'screening', 'compose', 'translate', 'add', 'confuse', 'confuse-meaning', 'sound'])
+
+const TAB_SCREENS = new Set<Screen>(['home', 'practice', 'hear', 'records'])
 
 export default function App() {
   const [ready, setReady] = useState(false)
@@ -139,6 +143,38 @@ export default function App() {
     })
   }, [])
 
+  // 밤새 켜 둔 앱을 아침에 다시 열면 탭 화면을 새로 센다 (lib/freshDay.ts). 공부하던 중이면 그대로 두고, 나올 때 어차피 다시 센다
+  useEffect(() => {
+    let day = dayKey()
+    let hiddenAt: number | null = null
+    /** away = 내려 둔 때 (방금 돌아왔을 때만, 켜 둔 채면 null) */
+    const check = (away: number | null) => {
+      if (document.hidden) return
+      const today = dayKey()
+      if (!shouldRecount({ day, today, hiddenAt: away, now: Date.now() })) return
+      const turned = day !== today
+      day = today
+      if (!TAB_SCREENS.has(screenRef.current)) return
+      // 같은 날이면 열어 둔 창(시작 창, 소식)을 닫지 않는다. 날이 바뀌었으면 창 속 숫자도 어제 것이라 같이 새로
+      if (turned || !document.querySelector('[role="dialog"]')) setHomeKey((k) => k + 1)
+    }
+    const onVis = () => {
+      if (document.hidden) {
+        hiddenAt = Date.now()
+        return
+      }
+      const away = hiddenAt
+      hiddenAt = null
+      check(away)
+    }
+    document.addEventListener('visibilitychange', onVis)
+    const t = setInterval(() => check(null), 60_000) // 켜 둔 채 자정을 넘길 때
+    return () => {
+      document.removeEventListener('visibilitychange', onVis)
+      clearInterval(t)
+    }
+  }, [])
+
   // 「뒤로」: 들어온 탭의 첫 화면으로 (오늘 탭이면 홈을 새로 계산)
   const home = () => {
     setRankFrom(null)
@@ -202,6 +238,7 @@ export default function App() {
     case 'practice':
       return (
         <PracticeHub
+          key={homeKey}
           go={setScreen}
           onQuick={() => {
             setQuick(10)
@@ -211,9 +248,9 @@ export default function App() {
         />
       )
     case 'hear':
-      return <HearHub go={setScreen} onHome={() => goTab('home')} />
+      return <HearHub key={homeKey} go={setScreen} onHome={() => goTab('home')} />
     case 'records':
-      return <RecordsHub go={setScreen} onHome={() => goTab('home')} />
+      return <RecordsHub key={homeKey} go={setScreen} onHome={() => goTab('home')} />
     case 'study':
       return <Study onExit={home} onDecisions={() => setScreen('decisions')} onMistakes={() => setScreen('mistakes-today')} newCount={newCount} quick={quick} />
     case 'placement':
