@@ -938,7 +938,7 @@ export function Study({ onExit, onDecisions, onMistakes, newCount, quick }: { on
         </div>
       )}
       {toast && (
-        <div key={`toast-${toast.id}`} role="status" className="toast-pop pointer-events-none fixed top-20 left-1/2 z-30 -translate-x-1/2 rounded-full bg-warning px-4 py-2 text-sm font-bold whitespace-nowrap text-background shadow-lg">
+        <div key={`toast-${toast.id}`} role="status" className="toast-pop pointer-events-none fixed top-20 left-1/2 z-30 w-max max-w-[calc(100vw-32px)] -translate-x-1/2 rounded-[22px] bg-warning px-4 py-2 text-center text-sm font-bold break-keep text-balance text-background shadow-lg">
           {toast.text}
         </div>
       )}

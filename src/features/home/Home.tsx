@@ -392,17 +392,17 @@ export function Home({ go, onFeature, onStudy, startReq = 0, onStartHandled }: {
   const hourNow = new Date().getHours()
   const night = hourNow >= 22 || hourNow < 6
   const weather = sw?.weather ?? 'clear'
-  const dateLabel = new Date().toLocaleDateString('ko-KR', { month: 'long', day: 'numeric', weekday: 'short' })
+  const dateLabel = new Date().toLocaleDateString('ko-KR', { month: 'long', day: 'numeric', weekday: 'short' }).replace(' ', '\u00a0') // 「12월 23일」은 붙여 두고 줄이 모자라면 요일만 다음 줄로
 
   return (
     <div className={cn('flex min-h-full flex-col', NAV_SPACE)}>
       <h1 ref={h1} tabIndex={-1} className="sr-only">
         오늘
       </h1>
-      <header className="top-bar pt-safe flex min-h-14 items-center justify-between gap-2 px-4">
+      <header className="top-bar pt-safe flex min-h-14 items-center justify-between gap-[6px] px-[16px]">
         {/* 날짜 바로 아래 날씨 칩 (12/7 사용자: 무대 위에서 여기로) */}
         <div className="flex min-w-0 flex-1 flex-col items-start gap-0.5 py-1.5">
-          <span className="max-w-full truncate text-body font-semibold text-muted-foreground">{dateLabel}</span>
+          <span className="max-w-full text-body leading-tight font-semibold break-keep text-muted-foreground">{dateLabel}</span>
           {!!sw?.label && (
             <span className="flex max-w-full items-center gap-1 truncate rounded-full bg-card/70 px-2 py-0.5 text-cap text-muted-foreground">
               {weather === 'rain' ? <CloudRain className="size-3 shrink-0" /> : weather === 'snow' ? <Snowflake className="size-3 shrink-0" /> : <Wind className="size-3 shrink-0" />}
@@ -410,7 +410,7 @@ export function Home({ go, onFeature, onStudy, startReq = 0, onStartHandled }: {
             </span>
           )}
         </div>
-        <div className="-mr-2.5 flex shrink-0 items-center gap-1">
+        <div className="-mr-[10px] flex shrink-0 items-center gap-[2px]">
           <span className="flex items-center gap-1 rounded-full bg-warning/15 py-1 pr-3 pl-2 text-sm font-bold text-warning">
             <Emoji name="fire" className="size-5" /> {streak}
           </span>

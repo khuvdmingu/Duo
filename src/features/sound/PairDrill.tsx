@@ -195,8 +195,9 @@ export function PairDrill({
           </Button>
         ) : (
           ([0, 1] as const).map((k) => (
+            // 열쇠에 문제 번호: 단추를 이어 쓰면 앞 문제의 초록색이 새 단어에 잠깐 묻어 답처럼 보였다 (12/23)
             <Button lang="en"
-              key={k}
+              key={`${i}-${k}`}
               size="lg"
               variant="outline"
               onClick={() => choose(k)}
