@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { SceneArt } from '@/components/SceneArt'
 import { announce } from '@/lib/announce'
-import { ArrowDownUp, MessageCircleQuestion, Volume2, X } from 'lucide-react'
+import { ArrowDownUp, ClipboardPaste, MessageCircleQuestion, Volume2, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { TopBar } from '@/components/TopBar'
@@ -10,8 +10,10 @@ import { LeaveSheet, useBackGuard } from '@/components/LeaveSheet'
 import { lines } from '@/components/Lines'
 import { db, getKV, setKV } from '@/db/db'
 import type { Word } from '@/data/types'
-import { exampleAt, POS_KO, PosTag, WordDetail } from '@/features/study/WordDetail'
+import { exampleAt, PosTag, WordDetail } from '@/features/study/WordDetail'
 import { askClaude } from '@/lib/askClaude'
+import { ASKED_KEY, HABIT_KEY, buildNotesQuestion, pickForNotes, type AiHabit } from '@/lib/aiNotes'
+import { AiNotesSheet } from './AiNotesSheet'
 import { markTyped, spellAdvice } from '@/lib/spellDiff'
 import { cn, plainDots } from '@/lib/utils'
 import { speaker } from '@/speech/tts'
@@ -68,6 +70,10 @@ export function MistakesScreen({ onExit, days: fixedDays }: { onExit: () => void
   const [limit, setLimit] = useState(40)
   const [practice, setPractice] = useState<MistakeRow[] | null>(null)
   const [asked, setAsked] = useState('')
+  // Claude 에게 받은 외우는 법 (12/22, lib/aiNotes.ts): 받은 답 넣는 창, 받은 답에 든 「내 실수 버릇」
+  const [importing, setImporting] = useState(false)
+  const [habit, setHabit] = useState<AiHabit | null>(null)
+  useEffect(() => void getKV<AiHabit | null>(HABIT_KEY, null).then(setHabit), [importing])
   // 헷갈린 짝 · 고른 다른 뜻의 단어 뜻 (팁에서 두 뜻을 나란히 보여 줄 때)
   const [koMap, setKoMap] = useState<Map<string, string>>(new Map())
 
@@ -113,12 +119,17 @@ export function MistakesScreen({ onExit, days: fixedDays }: { onExit: () => void
   const patterns = useMemo(() => (rows ? spellPatterns(skill === 'all' ? rows : rows.filter((r) => r.skill === skill)) : []), [rows, skill])
   const count = (k: MissSkill) => (rows ?? []).filter((r) => r.skill === k).length
   const filtered = view !== null && (view.min > 1 || view.hideFixed || kind !== null || skill !== 'all')
+  // Claude 에게 물을 단어: 자꾸 틀리는 단어(안 고쳤고 3번 넘게 또는 이틀 넘게 틀림, 요령을 받은 뒤로 안 틀린 단어는 뺌). 없으면 안 고친 위 10개
+  const pick = useMemo(() => pickForNotes(groups), [groups])
+  const toAsk = pick.picked.length ? pick.picked : groups.filter((g) => !g.fixed).slice(0, 10)
+  const askLeft = pick.total
 
   if (practice) return <Practice rows={practice} tipsOf={tipsOf} onExit={() => setPractice(null)} />
 
   return (
     <div className="flex min-h-full flex-col">
       <TopBar title="오답노트" onBack={onExit} />
+      {importing && <AiNotesSheet onClose={() => setImporting(false)} onSaved={load} />}
       <div className="flex flex-1 flex-col gap-4 px-4 pt-2 pb-4">
         <div className="flex gap-2">
           {RANGES.map((r) => (
@@ -143,6 +154,13 @@ export function MistakesScreen({ onExit, days: fixedDays }: { onExit: () => void
           </div>
         ) : (
           <>
+            {habit && (
+              <p className="rounded-md bg-secondary px-3 py-2 text-note leading-6">
+                <span className="font-semibold">Claude가 본 내 실수 버릇</span>
+                <br />
+                {habit.text}
+              </p>
+            )}
             <div className="grid grid-cols-3 gap-2">
               {SKILLS.map((s) => (
                 <button
@@ -307,16 +325,27 @@ export function MistakesScreen({ onExit, days: fixedDays }: { onExit: () => void
                   더 보기 ({groups.length - limit}개 남음)
                 </Button>
               )}
-              {/* 지금 목록에서 위 10개로 Claude 에게 외우는 법 묻기 (앱 안 AI 대신 공유 · 복사, askClaude) */}
-              {groups.length > 0 && (
-                <div className="flex flex-col items-start gap-1 pt-2">
+              {/* 자꾸 틀리는 단어를 답 양식과 함께 Claude 에게 묻고, 받은 답을 넣으면 카드에 나온다 (12/22, lib/aiNotes.ts).
+                  자꾸 틀리는 단어가 아직 없으면 지금 목록에서 안 고친 위 10개 */}
+              {toAsk.length > 0 && (
+                <div className="flex flex-col items-start gap-2 pt-2">
                   <Button
                     variant="outline"
-                    onClick={() => void askClaude(mistakesQuestion(groups.slice(0, 10))).then((how) => setAsked(how === 'copied' ? '질문을 복사했어요. Claude 앱에 붙여 넣어 보내세요.' : ''))}
+                    onClick={() =>
+                      void setKV(ASKED_KEY, toAsk.map((g) => g.word.id))
+                        .then(() => askClaude(buildNotesQuestion(toAsk)))
+                        .then((how) => setAsked(how === 'copied' ? '질문을 복사했어요. Claude 앱에 붙여 넣어 보내세요.' : ''))
+                    }
                   >
-                    <MessageCircleQuestion className="size-4" /> Claude에게 외우는 법 묻기 ({Math.min(10, groups.length)}개)
+                    <MessageCircleQuestion className="size-4" /> Claude에게 외우는 법 묻기 ({toAsk.length}개)
                   </Button>
                   {asked && <span className="text-cap text-muted-foreground">{asked}</span>}
+                  <Button variant="outline" onClick={() => setImporting(true)}>
+                    <ClipboardPaste className="size-4" /> 받은 답 넣기
+                  </Button>
+                  <span className="text-cap leading-5 text-muted-foreground">
+                    {askLeft > toAsk.length ? `자꾸 틀리는 단어 ${askLeft}개 가운데 ${toAsk.length}개씩 물어봐요. ` : ''}받은 답을 넣으면 그 단어 카드 뒷면에 나와요.
+                  </span>
                 </div>
               )}
             </div>
@@ -345,34 +374,6 @@ function Chip({ on, onClick, children }: { on: boolean; onClick: () => void; chi
       {children}
     </button>
   )
-}
-
-/** 자주 틀린 단어로 Claude 에게 묻는 글 (12/13) */
-function mistakesQuestion(gs: WordMiss[]): string {
-  const item = (g: WordMiss, i: number) => {
-    const w = g.word
-    const typed = [...new Set(g.rows.flatMap((r) => r.typed))]
-    const confused = [...new Set(g.rows.flatMap((r) => r.confusedWith))]
-    const mixed = g.rows.flatMap((r) => r.mixed.map((m) => m.ko.split(/[;,]/)[0]))
-    return [
-      `${i + 1}. ${w.lemma} (${POS_KO[w.pos] ?? w.pos}${w.level ? `, ${w.level}` : ''}) — 뜻: ${w.ko}`,
-      `   - ${g.n}번 틀림 (${g.rows.map((r) => `${skillLabel(r.skill)} ${r.n}`).join(', ')})${g.days > 1 ? `, ${g.days}일에 걸쳐` : ''}`,
-      ...(typed.length ? [`   - 내가 쓴 철자: ${typed.join(', ')}`] : []),
-      ...(confused.length ? [`   - 대신 고른 비슷한 단어: ${confused.join(', ')}`] : []),
-      ...(mixed.length ? [`   - 헷갈린 뜻: ${mixed.join(', ')}`] : []),
-    ].join('\n')
-  }
-  return [
-    'DET 135점을 준비하고 있어요. 단어 앱 오답노트에서 자주 틀린 단어들이에요. 한국어로 짧게 알려 주세요.',
-    '',
-    ...gs.map(item),
-    '',
-    '단어마다:',
-    '1. 내가 왜 틀리는 것 같은지 (철자라면 어느 부분을 왜 헷갈리는지)',
-    '2. 외우는 요령 한 줄 (어원, 소리, 쪼개기 중 확실한 것만)',
-    '3. 헷갈린 단어나 뜻이 있으면 차이를 O/X 예문 하나로',
-    '마지막에 이 목록에 공통으로 보이는 내 실수 버릇이 있으면 한두 줄로 정리해 주세요.',
-  ].join('\n')
 }
 
 /** 내가 쓴 답에서 정답과 다른 글자를 주황으로 */
