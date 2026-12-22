@@ -28,9 +28,25 @@
 .lab-tear-off { animation: lab-tear-off 520ms cubic-bezier(.3,.6,.4,1) both; }
 @keyframes lab-tear-off { to { translate: 120% -60%; rotate: 24deg; opacity: 0; } }
 
-/* 팩에서 카드가 부채꼴로 나온다 */
-.lab-fan-in { animation: lab-fan-in 420ms cubic-bezier(.2,.8,.2,1) both; }
-@keyframes lab-fan-in { from { translate: 0 40px; opacity: 0; } to { translate: 0 0; opacity: 1; } }
+/* 카드가 봉투에서 곧게 솟았다가 부채꼴로 펴진다 (12/23). 자리와 기울기는 --x --y --r (Pack.tsx) */
+.lab-pack-rise { translate: calc(-50% + var(--x)) var(--y); rotate: var(--r); animation: lab-pack-rise 820ms both; }
+@keyframes lab-pack-rise {
+  0% { translate: -50% 60px; rotate: 0deg; scale: 0.92; animation-timing-function: cubic-bezier(.2,.7,.2,1); }
+  45% { translate: -50% -76px; rotate: 0deg; scale: 0.96; animation-timing-function: cubic-bezier(.4,0,.6,1); }
+  56% { translate: -50% -76px; rotate: 0deg; scale: 0.96; animation-timing-function: cubic-bezier(.3,1.35,.5,1); }
+  100% { translate: calc(-50% + var(--x)) var(--y); rotate: var(--r); scale: 1; }
+}
+/* 빈 봉투는 카드가 솟은 뒤 아래로 떨어진다 */
+.lab-pack-drop { animation: lab-pack-drop 420ms 430ms cubic-bezier(.5,0,.9,.6) both; }
+@keyframes lab-pack-drop { 0% { translate: 0 0; opacity: 1; } 70% { opacity: 1; } 100% { translate: 0 70%; rotate: -5deg; opacity: 0; visibility: hidden; } }
+/* 스티커를 꾹 붙인다: 크게 떠 있다가 눌리고 돌아온다 */
+.lab-sticker-pop { animation: lab-sticker-pop 420ms both; }
+@keyframes lab-sticker-pop {
+  0% { scale: 1.9; rotate: -16deg; opacity: 0; animation-timing-function: cubic-bezier(.5,0,.9,.5); }
+  45% { scale: 0.9; rotate: 2deg; opacity: 1; animation-timing-function: ease-out; }
+  70% { scale: 1.06; rotate: 0deg; }
+  100% { scale: 1; rotate: 0deg; opacity: 1; }
+}
 
 /* 도감: 빛이 바랜 카드 */
 .lab-faded { filter: grayscale(0.85) sepia(0.25) brightness(0.92); opacity: 0.7; }
@@ -41,7 +57,7 @@
 
 @media (prefers-reduced-motion: reduce) {
   .lab-shine::after { animation: none; }
-  .lab-flip-out, .lab-flip-in, .lab-tear-off, .lab-fan-in { animation-duration: 1ms; }
+  .lab-flip-out, .lab-flip-in, .lab-tear-off, .lab-pack-rise, .lab-pack-drop, .lab-sticker-pop { animation-duration: 1ms; animation-delay: 0ms !important; }
   .lab-seg-flash { animation: none; }
 }
 
