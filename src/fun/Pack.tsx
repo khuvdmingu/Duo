@@ -96,7 +96,8 @@ export function PackOpen({ words, rarity, onDone, season = seasonOf() }: { words
             </p>
           </>
         )}
-        <div className="relative h-84 w-60">
+        {/* 글자를 키워도 봉투는 화면 폭의 72% 까지만 (150% 에서 폭을 꽉 채워 제목이 밀려나던 것) */}
+        <div className="relative aspect-[5/7] w-[min(15rem,72vw)] shrink-0">
           {torn &&
             // 봉투 뒤에서 솟아올라 부채꼴로 펴진다 (자리와 기울기는 --x --y --r, 움직임은 fun.css 의 lab-pack-rise)
             words.slice(0, 10).map((w, i, arr) => {
@@ -233,7 +234,7 @@ export function PackLevelGuess({ word, index, count, onDone, season }: { word: W
           </span>
           <span className="flex flex-col items-start gap-3" data-coach="pack-card">
             <span className="text-body font-semibold">이 단어 수준은?</span>
-            <span className="grid w-full grid-cols-5 gap-2">
+            <span className="grid w-full grid-cols-[repeat(auto-fit,minmax(3rem,1fr))] gap-2">
               {LEVELS.map((lv) => {
                 const mine = guess === lv
                 const right = guess && actual === lv
@@ -244,7 +245,7 @@ export function PackLevelGuess({ word, index, count, onDone, season }: { word: W
                     disabled={!!guess}
                     aria-pressed={mine}
                     className={cn(
-                      'h-12 min-w-14 rounded-xl border-2 text-md font-bold transition-colors',
+                      'h-12 min-w-0 rounded-xl border-2 text-md font-bold transition-colors',
                       right ? 'border-success bg-success text-background' : mine ? 'border-danger bg-danger/15 text-danger' : 'border-border',
                       guess && !right && !mine && 'opacity-40',
                     )}
