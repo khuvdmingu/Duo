@@ -62,7 +62,7 @@ function clustersOf(w: Word): string[] {
 export function clusterLabel(k: string): string {
   const [kind, v] = k.split(':')
   if (kind === 'loan') return v === 'same' ? '외래어(같은 뜻)' : '외래어(한국에선 다른 뜻)'
-  if (kind === 'sem') return (semLabels as Record<string, string>)[v] ?? `묶음 ${v}`
+  if (kind === 'sem') return (semLabels as Record<string, string>)[v]?.replace(/·/g, '/') ?? `묶음 ${v}`
   return kind === 'tag' ? TAG_KO[v] ?? v : `${POS_KO[v] ?? v}`
 }
 
