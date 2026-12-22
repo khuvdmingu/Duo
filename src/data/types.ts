@@ -283,8 +283,8 @@ export interface Settings {
   /** 학습 중 떠 있는 친구: 위치(위 가운데 · 오른쪽 위 · 왼쪽 아래 · 끄기)와 나오는 때(늘 · 반응할 때만) */
   buddyPos?: 'top' | 'right' | 'left' | 'off'
   buddyShow?: 'always' | 'react'
-  /** 앱 아이콘 (안드로이드 activity-alias): kiwi1 · kiwi4 · clawd1 · clawd4 */
-  appIcon?: 'kiwi1' | 'kiwi4' | 'clawd1' | 'clawd4'
+  /** 앱 아이콘 (안드로이드 activity-alias, native/widget.ts APP_ICONS). 5 는 a 가 발목을 붙잡은 그림 (12/23) */
+  appIcon?: 'kiwi1' | 'kiwi4' | 'kiwi5' | 'clawd1' | 'clawd4' | 'clawd5'
   /** 자연스러운 발음(Kokoro 로 미리 만든 음성) 쓰기 — 기본 켬 */
   naturalVoice?: boolean
   /** 자연스러운 발음 목소리: 여자 · 남자 · 번갈아 (12/7) */
@@ -297,7 +297,7 @@ export interface Settings {
   /** 배경음악을 끄기 전 방식 (켜고 끄기 단추로 다시 켤 때) · 마지막으로 켜고 끈 때 (위젯과 맞추기) */
   bgmPrev?: 'auto' | 'pick' | 'day' | 'night'
   bgmAt?: number
-  /** 배경음악에서 뺀 곡 번호 (설정 → 음악·효과음 → 곡 고르기, 12/8) */
+  /** 배경음악에서 뺀 곡 번호 (설정 → 배경음악 → 곡 고르기, 12/8) */
   bgmSkip?: string[]
   /** 직접 고르기에서 고른 곡 번호 (12/8, 시간대 자동의 bgmSkip 과 따로) */
   bgmPick?: string[]

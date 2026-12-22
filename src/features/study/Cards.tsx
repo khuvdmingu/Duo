@@ -12,6 +12,7 @@ import { Rating } from 'ts-fsrs'
 import type { Grade } from '@/srs/scheduler'
 import { speaker } from '@/speech/tts'
 import { autoSpeakOn, buzz, isMuted } from '@/lib/sfx'
+import { samePosGlosses } from './senseCue'
 import { Meaning, PosTag, Sentence, SpeakButton, WordDetail, exampleAt, quizExampleAt } from './WordDetail'
 import { MotionImage } from './MotionImage'
 import { fitWord } from '@/lib/fitWord'
@@ -134,6 +135,7 @@ function WordHead({ word, rate }: { word: Word; rate: number }) {
 export function MeaningCard({ word, rate, mode, onDone, exampleIndex = 0, sense, strict }: { word: Word; rate: number; mode: InputStyle; onDone: (r: CardResult) => void; exampleIndex?: number; sense?: number; strict?: { reps: number } }) {
   const other = sense !== undefined ? word.moreSenses?.[sense] : undefined
   const senseEx = other && sense !== undefined ? exampleAt(word, exampleIndex, sense + 1) : undefined
+  const notThese = other && sense !== undefined ? samePosGlosses(word, sense) : []
   const [revealedMs, setRevealedMs] = useState<number | null>(null)
   const start = useRef(performance.now())
   useEffect(() => {
@@ -172,9 +174,15 @@ export function MeaningCard({ word, rate, mode, onDone, exampleIndex = 0, sense,
       onSwipe={(dir) => grade(dir === 'left' ? 'again' : dir === 'up' ? 'hard' : 'good')}
     >
       <div className="flex flex-1 flex-col gap-5 p-5">
-        <span className="text-sm text-muted-foreground">{other ? '이 품사로 쓰일 때 뜻을 떠올려 보세요' : '뜻을 떠올려 보세요'}</span>
+        <span className="text-sm text-muted-foreground">{!other ? '뜻을 떠올려 보세요' : notThese.length ? '다른 뜻을 떠올려 보세요' : '이 품사로 쓰일 때 뜻을 떠올려 보세요'}</span>
         <WordHead word={word} rate={rate} />
-        {other && <PosTag pos={other.pos ?? word.pos} className="-mt-2 self-start" />}
+        {/* 뒤집으면 이 줄은 사라지고 답 줄에 품사가 나온다: 둘 다 두면 같은 표가 위아래로 두 번 보였다 (12/23) */}
+        {other && revealedMs === null && (
+          <p className="flex min-h-8 flex-wrap items-center gap-2 text-body text-foreground/90">
+            <PosTag pos={other.pos ?? word.pos} />
+            {notThese.length > 0 && <span className="break-keep">{notThese.map((g) => `「${g}」`).join(', ')} 말고 다른 뜻</span>}
+          </p>
+        )}
         {revealedMs !== null ? (
           other ? (
             <div className="flex flex-col gap-4">

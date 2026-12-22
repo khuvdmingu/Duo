@@ -246,16 +246,21 @@ export function DecisionsScreen({ onExit, initial = 'known' }: { onExit: () => v
                       <button className="flex min-w-0 flex-1 flex-col items-start gap-1 text-left" onClick={() => setOpen(isOpen ? null : r.word.id)}>
                         <span className="flex w-full min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5">
                           <span lang="en" className="max-w-full min-w-0 [overflow-wrap:anywhere] font-word text-lg font-semibold">{r.word.lemma}</span>
-                          <span className="shrink-0">
-                            <PosTag pos={r.word.pos} />
-                          </span>
+                          {/* 펼치면 아래 상세에 품사와 뜻이 나오니 여기서는 뺀다 (12/23) */}
+                          {!isOpen && (
+                            <span className="shrink-0">
+                              <PosTag pos={r.word.pos} />
+                            </span>
+                          )}
                           <ChevronDown className={cn('size-4 shrink-0 text-muted-foreground transition-transform', isOpen && 'rotate-180')} />
                         </span>
                         {/* 어디서 골랐는지는 뜻과 따로: 「회복하다, 되찾다, 지문」처럼 셋째 뜻으로 읽혔다 (12/22) */}
-                        <span className="flex w-full min-w-0 items-center gap-2 text-sm text-muted-foreground">
-                          <span className="min-w-0 truncate">{plainDots(r.word.ko) || '뜻 없음'}</span>
-                          {r.d.via && <span className="shrink-0 rounded-full border px-2 py-0.5 text-cap leading-4">{VIA_KO[r.d.via]}</span>}
-                        </span>
+                        {(!isOpen || r.d.via) && (
+                          <span className="flex w-full min-w-0 items-center gap-2 text-sm text-muted-foreground">
+                            {!isOpen && <span className="min-w-0 truncate">{plainDots(r.word.ko) || '뜻 없음'}</span>}
+                            {r.d.via && <span className="shrink-0 rounded-full border px-2 py-0.5 text-cap leading-4">{VIA_KO[r.d.via]}</span>}
+                          </span>
+                        )}
                         {/* 확인 결과는 잘리지 않게 따로 한 줄 (12/7 노란 글자가 잘려 안 보이던 문제) */}
                         {(r.d.check || (r.d.kind === 'known' && r.word.status === 'learning' && !c)) && (
                           <span className="flex flex-wrap gap-1.5 text-cap font-semibold">

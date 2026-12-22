@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- scripts/app-icons.py 가 만든다 -->
+<resources>
+    <color name="ic_launcher_kiwi5_background">#899afc</color>
+    <color name="ic_launcher_clawd5_background">#f3aa56</color>
+</resources>

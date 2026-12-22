@@ -12,7 +12,7 @@ import { loadUsage, untried } from './usage'
 
 /*
  * 「앱 둘러보기」 (12/22): 기능을 탭별로 모아 한 줄씩 알려 주고, 누르면 그 화면으로 간다.
- * 설정 「기록, 정보」와 업데이트 소식에서 연다. 내용은 tourScripts.ts 의 FEATURES, 써 봤는지는 usage.ts
+ * 설정 「도움말, 버전」과 업데이트 소식에서 연다. 내용은 tourScripts.ts 의 FEATURES, 써 봤는지는 usage.ts
  */
 export function TourScreen({ onExit, onGo, onReplay }: { onExit: () => void; onGo: (go: FeatureGo, tab: Tab) => void; onReplay: () => void }) {
   const [busy, setBusy] = useState(false)

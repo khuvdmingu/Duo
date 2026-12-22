@@ -20,6 +20,9 @@ function arm() {
   armed = true
 }
 
+// 스크롤 자리는 앱이 다룬다 (scrollMemory.ts, 설정 메뉴). 그냥 두면 뒤로 키 뒤에 브라우저가 옛 자리(대개 맨 위)로 다시 옮긴다 (12/23)
+if (typeof window !== 'undefined' && 'scrollRestoration' in window.history) window.history.scrollRestoration = 'manual'
+
 if (typeof window !== 'undefined')
   window.addEventListener('popstate', () => {
     armed = false

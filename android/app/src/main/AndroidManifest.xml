@@ -75,6 +75,34 @@
             </intent-filter>
         </activity-alias>
 
+        <activity-alias
+            android:name=".IconKiwi5"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_kiwi5"
+            android:label="@string/title_activity_main"
+            android:roundIcon="@mipmap/ic_launcher_kiwi5_round"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <activity-alias
+            android:name=".IconClawd5"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_clawd5"
+            android:label="@string/title_activity_main"
+            android:roundIcon="@mipmap/ic_launcher_clawd5_round"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
         <!-- 홈 화면 위젯: 작은 「오늘」, 중간 「오늘의 단어」 (데이터는 WidgetBridgePlugin 이 넘겨줌) -->
         <!-- 듣기 모드 재생 서비스: 잠금 화면·알림·이어폰 단추로 멈춤·넘기기 (12/7) -->
         <service

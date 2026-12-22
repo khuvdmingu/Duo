@@ -1,5 +1,5 @@
-import { createContext, useContext, useEffect, useId, useRef, useState } from 'react'
-import { AudioLines, Bell, Download, Headphones, Image as ImageIcon, Info, Trophy, CalendarCheck, CalendarDays, ListMusic, Moon, ChevronRight, CloudSun, Smile, FastForward, Flag, Gauge, Globe, GraduationCap, Hand, Layers, Lightbulb, Mic, Music, PenLine, Percent, Repeat, RotateCcw, ShieldCheck, Sparkles, SpellCheck, Target, Vibrate, Volume2, VolumeX, type LucideIcon, Timer, Type, Tag, ALargeSmall, Languages, LayoutGrid } from 'lucide-react'
+import { createContext, useContext, useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
+import { AudioLines, Bell, Download, Headphones, Image as ImageIcon, Info, Trophy, CalendarCheck, CalendarDays, ListMusic, Moon, ChevronRight, CloudSun, Smile, FastForward, Flag, Gauge, Globe, GraduationCap, Hand, Layers, Lightbulb, Mic, Music, PenLine, Percent, Repeat, RotateCcw, ShieldCheck, Sparkles, SpellCheck, Target, Vibrate, Volume2, VolumeX, type LucideIcon, Timer, Type, Tag, ALargeSmall, Languages, LayoutGrid, House, Smartphone, TreePine } from 'lucide-react'
 import { lines } from '@/components/Lines'
 import { Emoji } from '@/components/Emoji'
 import { Button } from '@/components/ui/button'
@@ -60,20 +60,31 @@ import { QUIZ_MODES, quizModeOf } from '@/srs/quizMode'
 /** 설명 보기 (말해보카 「도움말 보기」): 끄면 항목 아래 설명을 숨긴다 */
 const HelpOn = createContext(true)
 
-/** 설정 메뉴 (12/9): 기능이 늘어 여덟 갈래 · 네 묶음으로 다시 나눔 (12/8 판은 여섯 갈래) */
-export type Sec = 'goal' | 'daily' | 'quiz' | 'voice' | 'music' | 'view' | 'home' | 'lab' | 'data'
-const MENU_GROUPS = ['공부', '소리', '꾸미기', '기록'] as const
+/**
+ * 설정 메뉴 (12/23): 열세 갈래 · 네 묶음. 12/9 판(아홉 갈래)은 「홈, 캐릭터」만 화면 여섯 장 길이에 단추가 166개였다.
+ * - 한 갈래에는 한 가지 일만. 같은 설정을 두 갈래에 두지 않고, 찾을 만한 곳에는 가는 줄(LinkRow)만 둔다
+ * - 새 설정은 이름이 맞는 갈래에 넣고, 한 갈래가 화면 두 장을 넘으면 묶음이나 탭으로 나눈다
+ * - 폰에서만 되는 것(알림, 위젯, 앱 아이콘)은 phone 에 모은다. 웹에서는 메뉴에 안 보인다
+ */
+export type Sec = 'goal' | 'daily' | 'quiz' | 'lab' | 'voice' | 'music' | 'sound' | 'view' | 'home' | 'chars' | 'phone' | 'data' | 'about'
+const MENU_GROUPS = ['공부', '소리', '꾸미기', '앱'] as const
 const SECTIONS: { key: Sec; title: string; icon: LucideIcon; group: (typeof MENU_GROUPS)[number] }[] = [
   { key: 'goal', title: '목표, 실력', icon: Target, group: '공부' },
   { key: 'daily', title: '하루 공부', icon: CalendarCheck, group: '공부' },
   { key: 'quiz', title: '퀴즈, 카드', icon: PenLine, group: '공부' },
+  { key: 'lab', title: '도파민 모드', icon: Sparkles, group: '공부' },
   { key: 'voice', title: '발음', icon: Mic, group: '소리' },
-  { key: 'music', title: '음악, 효과음', icon: Music, group: '소리' },
+  { key: 'music', title: '배경음악', icon: Music, group: '소리' },
+  { key: 'sound', title: '효과음, 소리 끄기', icon: Volume2, group: '소리' },
   { key: 'view', title: '글자, 보기', icon: Type, group: '꾸미기' },
-  { key: 'home', title: '홈, 캐릭터', icon: Smile, group: '꾸미기' },
-  { key: 'lab', title: '도파민 모드', icon: Sparkles, group: '꾸미기' },
-  { key: 'data', title: '기록, 정보', icon: ShieldCheck, group: '기록' },
+  { key: 'home', title: '앱 홈 화면', icon: House, group: '꾸미기' },
+  { key: 'chars', title: '캐릭터', icon: Smile, group: '꾸미기' },
+  { key: 'phone', title: '알림, 위젯, 앱 아이콘', icon: Smartphone, group: '앱' },
+  { key: 'data', title: '학습 기록', icon: ShieldCheck, group: '앱' },
+  { key: 'about', title: '도움말, 버전', icon: Info, group: '앱' },
 ]
+/** 폰에서만 되는 갈래를 보여 줄까 (웹에서는 고칠 게 없다) */
+const phoneOk = () => remindersSupported() || appIconSupported()
 
 /**
  * 마지막으로 알림에 반영한 설정 (켜짐·시각). 글자 크기처럼 알림과 상관없는 설정을 바꿀 때는 알림을 다시 잡지 않는다
@@ -112,6 +123,16 @@ export function SettingsScreen({ onExit, onGuide, onTour, onWidgets, start }: { 
   const [s, setS] = useState<Settings | null>(null)
   // start: 홈 도파민 모드 안내에서 바로 들어올 때 (12/8)
   const [sec, setSec] = useState<Sec | null>(start ?? null)
+  // 갈래는 맨 위부터, 메뉴로 돌아오면 보던 자리로 (12/23: 메뉴가 한 화면보다 길어졌다)
+  const menuY = useRef(0)
+  const go = (x: Sec) => {
+    if (!sec) menuY.current = window.scrollY
+    setSec(x)
+  }
+  useLayoutEffect(() => {
+    // 중괄호로 감싼다: 새 크롬은 scrollTo 가 Promise 를 돌려줘서, 그대로 두면 React 가 정리 함수로 알고 부르다 멈춘다
+    window.scrollTo(0, sec ? 0 : menuY.current)
+  }, [sec])
   const saveT = useRef<number | undefined>(undefined)
   const pending = useRef<Partial<Settings> | null>(null)
   // A15: 폰에서 이 앱 알림 권한이 없으면 「학습 알림」 아래에 한 줄로 알린다
@@ -183,7 +204,7 @@ export function SettingsScreen({ onExit, onGuide, onTour, onWidgets, start }: { 
       />
       <HelpOn.Provider value={s.showHelp !== false}>
       <div className="flex flex-1 flex-col gap-6 px-4 pb-8">
-        {!sec && <SettingsMenu s={s} onOpen={setSec} />}
+        {!sec && <SettingsMenu s={s} onOpen={go} />}
         {/* 도파민 모드 (실험실): 재미 장치 일곱, 클라드 코치 */}
         {sec === 'lab' && <LabSection s={s} update={update} />}
         {sec === 'goal' && (<>
@@ -318,102 +339,99 @@ export function SettingsScreen({ onExit, onGuide, onTour, onWidgets, start }: { 
           </Field>
           <Toggle icon={Sparkles} label="내 실력에 맞춰 새 단어 고르기" hint="내 답 기록으로 단어마다 알 확률을 계산해서 조금 어려운 단어부터 내요. 이미 알 것 같은 단어는 뒤로 미루고, 약한 주제는 먼저 내요. 통계 「내 패턴」에서 볼 수 있어요." on={s.adaptive !== false} onChange={(v) => update({ adaptive: v })} />
         </Group>
-        {remindersSupported() && (
-          <Group title="알림">
-            <Field icon={Bell} label="학습 알림" hint="평일은 출근길 8:50, 점심 11:30, 퇴근길 18:00에, 주말은 아래 시각에 한 번 알려요. 그 시간대에 이미 했으면 건너뛰어요.">
-              <div className="flex gap-2">
-                <button
-                  onClick={() => {
-                    const on = !s.reminderOn
-                    update({ reminderOn: on })
-                    // A15: 켤 때만 권한을 묻는다 (누른 그 자리에서. 홈에서는 한 번 거절한 뒤로 묻지 않는다)
-                    if (on)
-                      void askNotifyPermission()
-                        .then((ok) => {
-                          setPermOff(!ok)
-                          // 방금 허용했으면 알림을 잡는다 (설정 저장 쪽은 권한을 묻지 않아 허용 전이면 건너뛴다)
-                          if (ok) void rescheduleSlotReminders(s.reminderTime).catch(() => false)
-                        })
-                        .catch(() => {})
-                  }}
-                  className={cn('h-12 w-24 rounded-md border text-sm font-semibold', s.reminderOn ? 'border-primary bg-secondary text-secondary-foreground' : 'text-muted-foreground')}
-                >
-                  {s.reminderOn ? '켜짐' : '꺼짐'}
-                </button>
-                <label className="flex w-full items-center gap-2">
-                  <span className="shrink-0 text-xs text-muted-foreground">주말</span>
-                  {/* 비운 시각은 저장하지 않는다 (Duet X1: '' 이 저장되면 주말 알림 시각이 Invalid Date → 플러그인이 그 자리에서 한꺼번에 띄웠다) */}
-                  <Input type="time" value={s.reminderTime} disabled={!s.reminderOn} onChange={(e) => { if (/^\d{1,2}:\d{2}/.test(e.target.value)) update({ reminderTime: e.target.value }) }} />
-                </label>
-              </div>
-              {s.reminderOn && permOff && (
-                <p className="text-xs leading-5 text-danger">알림 권한이 없어서 알림이 오지 않아요. 「켜짐」을 껐다가 다시 켜거나, 폰 설정 → 애플리케이션 → 발목 잡히지마! → 알림에서 허용해 주세요.</p>
-              )}
-            </Field>
-          </Group>
-        )}
         </>)}
         {sec === 'quiz' && (<>
-        <Field icon={Hand} label="넘기기 방식" hint="스와이프는 오른쪽이 「알았음」, 왼쪽이 「몰랐음」, 위가 「겨우 떠올림」이에요. 새 단어는 오른쪽이 「알 것 같아요」, 왼쪽이 「모르겠어요」예요. 버튼은 오른쪽 아래에 세로로 놓여요. 「버튼 + 스와이프」는 버튼을 눌러도, 카드를 밀어도 돼요. 슬라이더는 0~100으로 채점해요.">
-          <div className="grid grid-cols-2 gap-2">
-            {(['swipe', 'buttons', 'both', 'slider'] as const).map((m) => (
-              <button
-                key={m}
-                onClick={() => update({ inputStyle: m })}
-                className={cn('min-h-11 rounded-md border px-1 py-1 text-sm leading-tight font-semibold text-balance', s.inputStyle === m ? 'border-primary bg-secondary text-secondary-foreground' : 'text-muted-foreground')}
-              >
-                {{ swipe: '스와이프', buttons: '버튼', both: '버튼 + 스와이프', slider: '슬라이더' }[m]}
-              </button>
-            ))}
-          </div>
-        </Field>
-        <Field icon={PenLine} label="문제 모양" hint="공부 시작 창과 학습 화면 위 칩에서도 고를 수 있어요. 마지막으로 고른 게 다음 공부의 기본값이에요.">
-          <div className="flex flex-col gap-2">
-            {QUIZ_MODES.map(({ key: v, label, desc }) => (
-              <button
-                key={v}
-                onClick={() => update({ quizMode: v })}
-                className={cn('flex flex-col items-start gap-0.5 rounded-md border px-4 py-3 text-left', quizModeOf(s) === v ? 'border-primary bg-secondary' : '')}
-              >
-                <span className={cn('text-sm font-semibold', quizModeOf(s) === v ? 'text-secondary-foreground' : '')}>{label}</span>
-                <span className="text-xs text-muted-foreground">{desc}</span>
-              </button>
-            ))}
-          </div>
-        </Field>
-        <Field icon={Lightbulb} label="빈칸 문장 힌트" hint="「DET 형식」은 시험처럼 앞 글자 절반을 보여 줘요. 「글자 수」는 칸 수만 보여 주고, 「숨김」은 길이도 안 보여 줘서 가장 어려워요.">
-          <div className="flex gap-2">
-            {(['det', 'length', 'none'] as const).map((m) => (
-              <button
-                key={m}
-                onClick={() => update({ clozeHint: m })}
-                className={cn('h-11 flex-1 rounded-md border text-sm font-semibold', (s.clozeHint ?? 'det') === m ? 'border-primary bg-secondary text-secondary-foreground' : 'text-muted-foreground')}
-              >
-                {{ det: 'DET 형식', length: '글자 수', none: '숨김' }[m]}
-              </button>
-            ))}
-          </div>
-        </Field>
-        <Field icon={Timer} label="빈칸 쓰기 시간" hint="DET처럼 20초 안에 써요. 천천히 하고 싶거나 손이 느리면 40초로 늘리거나 시간 제한을 꺼요. 꺼도 채점은 같아요.">
-          <div className="flex gap-2">
-            {(['normal', 'long', 'off'] as const).map((m) => (
-              <button
-                key={m}
-                onClick={() => update({ spellTime: m })}
-                aria-pressed={(s.spellTime ?? 'normal') === m}
-                className={cn('h-11 flex-1 rounded-md border text-sm font-semibold', (s.spellTime ?? 'normal') === m ? 'border-primary bg-secondary text-secondary-foreground' : 'text-muted-foreground')}
-              >
-                {{ normal: '20초 (DET)', long: '40초', off: '제한 없음' }[m]}
-              </button>
-            ))}
-          </div>
-        </Field>
-        <Toggle icon={ImageIcon} label="그림으로 묻기" hint="빈칸 문장 카드에서 한글 뜻 대신 그림을 먼저 보여 줘요. 그림만 보고 떠올릴 수 있는 단어에만 나오고, 「한글 뜻 보기」를 누르면 뜻이 나와요. 뜻을 두 번 잇달아 열어 본 단어는 다시 한글 뜻으로 나와요. 카드 수와 복습 날짜는 그대로예요." on={!!s.pictureQuiz} onChange={(v) => update({ pictureQuiz: v })} />
-        <Toggle icon={SpellCheck} label="틀린 철자 보기" hint="빈칸 문장, 듣고 쓰기에서 틀리면 내가 쓴 단어에서 정답과 다른 글자를 표시하고 무엇을 고칠지 알려 줘요. 예: theraphy, p 뒤의 h를 빼요" on={s.showSpellDiff !== false} onChange={(v) => update({ showSpellDiff: v })} />
+        <Group title="카드">
+          <Field icon={Hand} label="넘기기 방식" hint="스와이프는 오른쪽이 「알았음」, 왼쪽이 「몰랐음」, 위가 「겨우 떠올림」이에요. 새 단어는 오른쪽이 「알 것 같아요」, 왼쪽이 「모르겠어요」예요. 버튼은 오른쪽 아래에 세로로 놓여요. 「버튼 + 스와이프」는 버튼을 눌러도, 카드를 밀어도 돼요. 슬라이더는 0~100으로 채점해요.">
+            <div className="grid grid-cols-2 gap-2">
+              {(['swipe', 'buttons', 'both', 'slider'] as const).map((m) => (
+                <button
+                  key={m}
+                  onClick={() => update({ inputStyle: m })}
+                  className={cn('min-h-11 rounded-md border px-1 py-1 text-sm leading-tight font-semibold text-balance', s.inputStyle === m ? 'border-primary bg-secondary text-secondary-foreground' : 'text-muted-foreground')}
+                >
+                  {{ swipe: '스와이프', buttons: '버튼', both: '버튼 + 스와이프', slider: '슬라이더' }[m]}
+                </button>
+              ))}
+            </div>
+          </Field>
+          {/* 그림 스타일 (12/13, lib/imageStyle.ts): 밈 그림은 감정·태도 형용사와 빈 화면·끝 화면 반응 얼굴에만 있고, 없는 곳은 기본 그림 */}
+          {MEME_READY && (
+            <Field icon={ImageIcon} label="그림 스타일" hint="밈은 감정, 태도 단어와 빈 화면, 끝 화면을 밈 캐릭터의 반응 얼굴로 보여 줘요. 밈 그림이 없는 단어는 기본 그림이 나와요.">
+              <div className="grid grid-cols-3 gap-2">
+                {(
+                  [
+                    ['base', '기본'],
+                    ['meme', '밈'],
+                    ['mix', '둘 다 랜덤'],
+                  ] as const
+                ).map(([v, label]) => (
+                  <button
+                    key={v}
+                    onClick={() => {
+                      update({ imageStyle: v })
+                      setImageStyle(v)
+                    }}
+                    className={cn('min-h-11 rounded-md border px-1 py-1 text-meta leading-tight font-semibold text-balance', (s.imageStyle ?? 'base') === v ? 'border-primary bg-secondary text-secondary-foreground' : 'text-muted-foreground')}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+            </Field>
+          )}
+        </Group>
+        <Group title="문제">
+          <Field icon={PenLine} label="문제 모양" hint="공부 시작 창과 학습 화면 위 칩에서도 고를 수 있어요. 마지막으로 고른 게 다음 공부의 기본값이에요.">
+            <div className="flex flex-col gap-2">
+              {QUIZ_MODES.map(({ key: v, label, desc }) => (
+                <button
+                  key={v}
+                  onClick={() => update({ quizMode: v })}
+                  className={cn('flex flex-col items-start gap-0.5 rounded-md border px-4 py-3 text-left', quizModeOf(s) === v ? 'border-primary bg-secondary' : '')}
+                >
+                  <span className={cn('text-sm font-semibold', quizModeOf(s) === v ? 'text-secondary-foreground' : '')}>{label}</span>
+                  <span className="text-xs text-muted-foreground">{desc}</span>
+                </button>
+              ))}
+            </div>
+          </Field>
+          <Toggle icon={ImageIcon} label="그림으로 묻기" hint="빈칸 문장 카드에서 한글 뜻 대신 그림을 먼저 보여 줘요. 그림만 보고 떠올릴 수 있는 단어에만 나오고, 「한글 뜻 보기」를 누르면 뜻이 나와요. 뜻을 두 번 잇달아 열어 본 단어는 다시 한글 뜻으로 나와요. 카드 수와 복습 날짜는 그대로예요." on={!!s.pictureQuiz} onChange={(v) => update({ pictureQuiz: v })} />
+        </Group>
+        <Group title="빈칸 쓰기">
+          <Field icon={Lightbulb} label="빈칸 문장 힌트" hint="「DET 형식」은 시험처럼 앞 글자 절반을 보여 줘요. 「글자 수」는 칸 수만 보여 주고, 「숨김」은 길이도 안 보여 줘서 가장 어려워요.">
+            <div className="flex gap-2">
+              {(['det', 'length', 'none'] as const).map((m) => (
+                <button
+                  key={m}
+                  onClick={() => update({ clozeHint: m })}
+                  className={cn('h-11 flex-1 rounded-md border text-sm font-semibold', (s.clozeHint ?? 'det') === m ? 'border-primary bg-secondary text-secondary-foreground' : 'text-muted-foreground')}
+                >
+                  {{ det: 'DET 형식', length: '글자 수', none: '숨김' }[m]}
+                </button>
+              ))}
+            </div>
+          </Field>
+          <Field icon={Timer} label="빈칸 쓰기 시간" hint="DET처럼 20초 안에 써요. 천천히 하고 싶거나 손이 느리면 40초로 늘리거나 시간 제한을 꺼요. 꺼도 채점은 같아요.">
+            <div className="flex gap-2">
+              {(['normal', 'long', 'off'] as const).map((m) => (
+                <button
+                  key={m}
+                  onClick={() => update({ spellTime: m })}
+                  aria-pressed={(s.spellTime ?? 'normal') === m}
+                  className={cn('h-11 flex-1 rounded-md border text-sm font-semibold', (s.spellTime ?? 'normal') === m ? 'border-primary bg-secondary text-secondary-foreground' : 'text-muted-foreground')}
+                >
+                  {{ normal: '20초 (DET)', long: '40초', off: '제한 없음' }[m]}
+                </button>
+              ))}
+            </div>
+          </Field>
+          <Toggle icon={SpellCheck} label="틀린 철자 보기" hint="빈칸 문장, 듣고 쓰기에서 틀리면 내가 쓴 단어에서 정답과 다른 글자를 표시하고 무엇을 고칠지 알려 줘요. 예: theraphy, p 뒤의 h를 빼요" on={s.showSpellDiff !== false} onChange={(v) => update({ showSpellDiff: v })} />
+        </Group>
         </>)}
         {sec === 'voice' && (<>
         {/* 12/19 사용자 결정(QA S6): 학습 「자동 ▾」 메뉴, 거르기 윗줄에만 있던 켜고 끄기를 설정에도 */}
-        <Group title="카드">
+        <Group title="듣기">
           <Toggle
             icon={AudioLines}
             label="카드 나올 때 발음 듣기"
@@ -424,6 +442,12 @@ export function SettingsScreen({ onExit, onGuide, onTour, onWidgets, start }: { 
               update({ autoSpeak: v })
             }}
           />
+          <Field icon={FastForward} label={`발음 속도 ${s.speechRate.toFixed(1)}배`}>
+            <input type="range" aria-label="말 빠르기" min={0.6} max={1.2} step={0.1} value={s.speechRate} onChange={(e) => update({ speechRate: Number(e.target.value) })} className="w-full accent-[var(--primary)]" />
+          </Field>
+          <Field icon={Volume2} label={`발음 크기 ${Math.round((s.voiceVolume ?? 1) * 100)}%`}>
+            <input type="range" min={20} max={100} step={10} value={Math.round((s.voiceVolume ?? 1) * 100)} onChange={(e) => update({ voiceVolume: Number(e.target.value) / 100 })} className="w-full accent-[var(--primary)]" aria-label="발음 크기" />
+          </Field>
         </Group>
         <Group title="AI 발음">
           <Toggle icon={Sparkles} label="자연스러운 발음" hint="오픈소스 음성 모델(Kokoro)로 미리 만든, 사람 목소리 같은 미국식 발음이에요. 음성이 없는 단어, 문장이나 영국식을 고르면 아래 폰 음성으로 읽어요." on={s.naturalVoice !== false} onChange={(v) => update({ naturalVoice: v })} />
@@ -455,10 +479,10 @@ export function SettingsScreen({ onExit, onGuide, onTour, onWidgets, start }: { 
           )}
         </Group>
         <Group title="폰 음성">
-          <Field icon={Mic} label="발음 음성" hint="폰에 있는 영어 음성을 자연스러운 것부터 보여 줘요. 「자동」은 가장 자연스러운 음성을 골라요.">
+          <Field icon={Mic} label="폰 음성 고르기" hint="폰에 있는 영어 음성을 자연스러운 것부터 보여 줘요. 「자동」은 가장 자연스러운 음성을 골라요.">
             <VoicePicker value={s.voiceName} rate={s.speechRate} onChange={(v) => update({ voiceName: v })} />
           </Field>
-          <Field icon={Globe} label="발음 억양" hint="「자동」으로 고를 때 이 억양의 음성을 먼저 찾아요. 음성을 직접 골랐으면 그 음성을 써요.">
+          <Field icon={Globe} label="폰 음성 억양" hint="「자동」으로 고를 때 이 억양의 음성을 먼저 찾아요. 음성을 직접 골랐으면 그 음성을 써요.">
             <Choices
               value={s.accent ?? 'us'}
               onChange={(v) => update({ accent: v })}
@@ -470,103 +494,95 @@ export function SettingsScreen({ onExit, onGuide, onTour, onWidgets, start }: { 
             />
           </Field>
         </Group>
-        <Group title="듣기">
-          <Field icon={FastForward} label={`발음 속도 ${s.speechRate.toFixed(1)}배`}>
-            <input type="range" aria-label="말 빠르기" min={0.6} max={1.2} step={0.1} value={s.speechRate} onChange={(e) => update({ speechRate: Number(e.target.value) })} className="w-full accent-[var(--primary)]" />
-          </Field>
-          <Field icon={Volume2} label={`발음 크기 ${Math.round((s.voiceVolume ?? 1) * 100)}%`}>
-            <input type="range" min={20} max={100} step={10} value={Math.round((s.voiceVolume ?? 1) * 100)} onChange={(e) => update({ voiceVolume: Number(e.target.value) / 100 })} className="w-full accent-[var(--primary)]" aria-label="발음 크기" />
-          </Field>
-        </Group>
         </>)}
         {sec === 'music' && (<>
-        <Group title="배경음악">
-          <Field icon={Music} label="틀기 방식" hint="공부할 때 잔잔한 곡을 틀어요(키위 게임용으로 만든 곡). 발음이 나올 땐 소리를 잠깐 줄이고(아래 「음악 크기 고정」을 켜면 안 줄여요), 앱을 내리면 멈춰요. 「소리 끄기」를 누르면 같이 꺼져요.">
-            {/* 12/8: 시간대 자동 · 직접 고르기 · 끄기 (예전 「낮 곡」「밤 곡」 설정은 시간대 자동 칸에 불이 들어온다) */}
-            <div className="grid grid-cols-3 gap-2">
-              {(
-                [
-                  ['auto', '시간대 자동'],
-                  ['pick', '직접 고르기'],
-                  ['off', '끄기'],
-                ] as const
-              ).map(([v, label]) => (
-                <button
-                  key={v}
-                  onClick={() => {
-                    // 켜고 끈 때를 남겨 듣기 위젯의 음표 단추와 맞춘다 (12/7)
-                    const at = Date.now()
-                    const cur = s.bgm ?? 'auto'
-                    // 처음 직접 고르기로 바꾸면 지금 켜 둔 곡에서 시작한다
-                    const pick = v === 'pick' && !s.bgmPick?.length ? bgmAllIds().filter((id) => !(s.bgmSkip ?? []).includes(id)) : undefined
-                    update({ bgm: v, bgmAt: at, ...(cur !== 'off' ? { bgmPrev: cur } : {}), ...(pick ? { bgmPick: pick } : {}) })
-                    bgmConfigure({ mode: v, volume: s.bgmVolume ?? 0.3, muted: false, ...(pick ? { pick } : {}) })
-                    void patchWidget({ bgmOn: v !== 'off', bgmAt: at })
-                  }}
-                  className={cn(
-                    'min-h-11 rounded-md border px-1 py-1 text-sm leading-tight font-semibold text-balance',
-                    (s.bgm === 'pick' ? 'pick' : s.bgm === 'off' ? 'off' : 'auto') === v ? 'border-primary bg-secondary text-secondary-foreground' : 'text-muted-foreground',
-                  )}
-                >
-                  {label}
-                </button>
-              ))}
-            </div>
-            {(s.bgm ?? 'auto') !== 'off' && (
-              <p className="text-cap leading-5 text-muted-foreground">
-                {lines(
-                  s.bgm === 'pick'
-                    ? '「곡 고르기」에서 체크한 곡만 시간과 상관없이 섞어서 틀어요.'
-                    : `지금은 ${moodAt() === 'day' ? '낮' : '밤'} 곡을 틀어요. 낮(6~21시)엔 낮 곡, 밤엔 밤 곡으로 저절로 바뀌어요.`,
+        <Field icon={Music} label="틀기 방식" hint="공부할 때 잔잔한 곡을 틀어요(키위 게임용으로 만든 곡). 발음이 나올 땐 소리를 잠깐 줄이고(아래 「음악 크기 고정」을 켜면 안 줄여요), 앱을 내리면 멈춰요. 「소리 끄기」를 누르면 같이 꺼져요.">
+          {/* 12/8: 시간대 자동 · 직접 고르기 · 끄기 (예전 「낮 곡」「밤 곡」 설정은 시간대 자동 칸에 불이 들어온다) */}
+          <div className="grid grid-cols-3 gap-2">
+            {(
+              [
+                ['auto', '시간대 자동'],
+                ['pick', '직접 고르기'],
+                ['off', '끄기'],
+              ] as const
+            ).map(([v, label]) => (
+              <button
+                key={v}
+                onClick={() => {
+                  // 켜고 끈 때를 남겨 듣기 위젯의 음표 단추와 맞춘다 (12/7)
+                  const at = Date.now()
+                  const cur = s.bgm ?? 'auto'
+                  // 처음 직접 고르기로 바꾸면 지금 켜 둔 곡에서 시작한다
+                  const pick = v === 'pick' && !s.bgmPick?.length ? bgmAllIds().filter((id) => !(s.bgmSkip ?? []).includes(id)) : undefined
+                  update({ bgm: v, bgmAt: at, ...(cur !== 'off' ? { bgmPrev: cur } : {}), ...(pick ? { bgmPick: pick } : {}) })
+                  bgmConfigure({ mode: v, volume: s.bgmVolume ?? 0.3, muted: false, ...(pick ? { pick } : {}) })
+                  void patchWidget({ bgmOn: v !== 'off', bgmAt: at })
+                }}
+                className={cn(
+                  'min-h-11 rounded-md border px-1 py-1 text-sm leading-tight font-semibold text-balance',
+                  (s.bgm === 'pick' ? 'pick' : s.bgm === 'off' ? 'off' : 'auto') === v ? 'border-primary bg-secondary text-secondary-foreground' : 'text-muted-foreground',
                 )}
-              </p>
-            )}
-          </Field>
-          {(s.bgm ?? 'auto') !== 'off' && (<>
-          <Field icon={Volume2} label={`배경음악 크기 ${Math.round((s.bgmVolume ?? 0.3) * 100)}%`}>
-            <input
-              type="range"
-              min={5}
-              max={80}
-              step={5}
-              value={Math.round((s.bgmVolume ?? 0.3) * 100)}
-              onChange={(e) => {
-                const v = Number(e.target.value) / 100
-                update({ bgmVolume: v })
-                bgmConfigure({ volume: v })
-              }}
-              className="w-full accent-[var(--primary)]"
-              aria-label="배경음악 크기"
-            />
-          </Field>
-          <Toggle
-            icon={Volume2}
-            label="음악 크기 고정"
-            hint="켜면 발음이 나올 때도 음악을 줄이지 않고 늘 같은 크기로 틀어요. 끄면 발음이 나오는 동안만 잠깐 작아졌다가 다시 커져요. 듣기 모드도 같이 바뀌어요."
-            on={!!s.bgmSteady}
-            onChange={(v) => {
-              update({ bgmSteady: v })
-              bgmConfigure({ steady: v })
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+          {(s.bgm ?? 'auto') !== 'off' && (
+            <p className="text-cap leading-5 text-muted-foreground">
+              {lines(
+                s.bgm === 'pick'
+                  ? '「곡 고르기」에서 체크한 곡만 시간과 상관없이 섞어서 틀어요.'
+                  : `지금은 ${moodAt() === 'day' ? '낮' : '밤'} 곡을 틀어요. 낮(6~21시)엔 낮 곡, 밤엔 밤 곡으로 저절로 바뀌어요.`,
+              )}
+            </p>
+          )}
+        </Field>
+        {(s.bgm ?? 'auto') !== 'off' && (<>
+        <Field icon={Volume2} label={`배경음악 크기 ${Math.round((s.bgmVolume ?? 0.3) * 100)}%`}>
+          <input
+            type="range"
+            min={5}
+            max={80}
+            step={5}
+            value={Math.round((s.bgmVolume ?? 0.3) * 100)}
+            onChange={(e) => {
+              const v = Number(e.target.value) / 100
+              update({ bgmVolume: v })
+              bgmConfigure({ volume: v })
+            }}
+            className="w-full accent-[var(--primary)]"
+            aria-label="배경음악 크기"
+          />
+        </Field>
+        <Toggle
+          icon={Volume2}
+          label="음악 크기 고정"
+          hint="켜면 발음이 나올 때도 음악을 줄이지 않고 늘 같은 크기로 틀어요. 끄면 발음이 나오는 동안만 잠깐 작아졌다가 다시 커져요. 듣기 모드도 같이 바뀌어요."
+          on={!!s.bgmSteady}
+          onChange={(v) => {
+            update({ bgmSteady: v })
+            bgmConfigure({ steady: v })
+          }}
+        />
+        <Field icon={ListMusic} label="내 음악, 곡 고르기" hint="폰에 있는 음악 파일이나 zip을 넣고, 곡 목록에서 틀 곡을 골라요.">
+          <BgmNow />
+          <BgmPicker
+            mode={s.bgm === 'pick' ? 'pick' : 'auto'}
+            skip={s.bgmSkip ?? []}
+            pick={s.bgmPick ?? []}
+            onSkip={(skip) => {
+              update({ bgmSkip: skip })
+              bgmConfigure({ skip })
+            }}
+            onPick={(pick) => {
+              update({ bgmPick: pick })
+              bgmConfigure({ pick })
             }}
           />
-          <Field icon={ListMusic} label="내 음악, 곡 고르기" hint="폰에 있는 음악 파일이나 zip을 넣고, 곡 목록에서 틀 곡을 골라요.">
-            <BgmNow />
-            <BgmPicker
-              mode={s.bgm === 'pick' ? 'pick' : 'auto'}
-              skip={s.bgmSkip ?? []}
-              pick={s.bgmPick ?? []}
-              onSkip={(skip) => {
-                update({ bgmSkip: skip })
-                bgmConfigure({ skip })
-              }}
-              onPick={(pick) => {
-                update({ bgmPick: pick })
-                bgmConfigure({ pick })
-              }}
-            />
-          </Field>
-          </>)}
-        </Group>
+        </Field>
+        </>)}
+        </>)}
+        {sec === 'sound' && (<>
         <Group title="효과음, 진동">
           <Field icon={Music} label={`효과음 크기 ${Math.round((s.sfxVolume ?? 1) * 100)}%`}>
             <input
@@ -585,6 +601,9 @@ export function SettingsScreen({ onExit, onGuide, onTour, onWidgets, start }: { 
             />
           </Field>
           <Toggle icon={Vibrate} label="진동" hint="카드를 넘기거나 답을 확인할 때, 연달아 맞히거나 목표를 채웠을 때 짧게 떨려요." on={s.haptics !== false} onChange={(v) => update({ haptics: v })} />
+        </Group>
+        {/* 발음과 배경음악에도 걸리는 설정이라 효과음과 따로 묶는다 (12/23) */}
+        <Group title="소리 켜고 끄기">
           {packSupported() && (
             <Toggle icon={Headphones} label="이어폰 없으면 소리 끄기" hint="공부를 시작할 때 이어폰(블루투스 포함)이 없으면 소리를 끄고 시작해요. 공부 중에 이어폰이 빠지면 끄고, 다시 연결하면 켜요. 소리가 꺼진 동안 듣기 카드는 다음 공부로 미뤄요." on={s.soundByHeadset !== false} onChange={(v) => update({ soundByHeadset: v })} />
           )}
@@ -659,30 +678,11 @@ export function SettingsScreen({ onExit, onGuide, onTour, onWidgets, start }: { 
             update({ navLabels: v })
           }}
         />
-        <Field icon={Timer} label="빈칸 쓰기 시간" hint="퀴즈, 카드에서도 바꿀 수 있어요. 천천히 하고 싶거나 손이 느리면 늘리거나 꺼요.">
-          <div className="flex gap-2">
-            {(['normal', 'long', 'off'] as const).map((m) => (
-              <button
-                key={m}
-                onClick={() => update({ spellTime: m })}
-                aria-pressed={(s.spellTime ?? 'normal') === m}
-                className={cn('h-11 flex-1 rounded-md border text-sm font-semibold', (s.spellTime ?? 'normal') === m ? 'border-primary bg-secondary text-secondary-foreground' : 'text-muted-foreground')}
-              >
-                {{ normal: '20초 (DET)', long: '40초', off: '제한 없음' }[m]}
-              </button>
-            ))}
-          </div>
-        </Field>
+        <LinkRow mark={<Timer className="size-6 text-primary" />} title="빈칸 쓰기 시간" sub="「퀴즈, 카드」에서 늘리거나 꺼요" onClick={() => go('quiz')} />
         <p className="text-meta leading-5 text-muted-foreground">움직임은 폰 접근성 설정의 「애니메이션 제거」를 따라요. 켜면 색종이, 캐릭터 움직임, 글자가 한 자씩 나오는 효과가 줄어요.</p>
         </>)}
         {sec === 'home' && (<>
-        <Group title="홈 화면">
-          <Field icon={Sparkles} label="홈 친구" hint="홈, 학습 화면에서 노는 친구를 직접 골라요. 캐릭터마다 − + 로 마릿수를 정하고, 같은 친구를 여러 마리 넣어도 돼요. 화분이는 공부한 날과 외운 단어만큼 가지부터 자라는 화분이에요: 7일 동안 안 오면 씨앗으로 돌아가지만, 씨앗이 된 뒤 3일 안에 다시 시작하면 예전 크기까지 3배 빨리 자라요. 위젯엔 아직 키위, 클라드만 나와요(듣기 위젯은 버섯이도).">
-            <PartyField s={s} update={update} />
-          </Field>
-          <Field icon={Sparkles} label="꾸미기" hint="클라드가 쓰는 것과 화분이 모습을 골라요. 「자동」이면 공부한 만큼 보상으로 바뀌어요.">
-            <LooksField s={s} update={update} />
-          </Field>
+        <Group title="보여 줄 것">
           <Field icon={CalendarDays} label="홈 맨 위" hint="홈 맨 위에 무엇을 보일지 골라요. 「방송과 미디어」와 「역사적 사건」은 몇 년 전 오늘 있었던 일을 사진, 영어 한 문장과 함께 보여 줘요. 누르면 이야기가 나와요. 「번갈아」는 홈에 올 때마다 둘 가운데 하나예요. 사진은 인터넷으로 받아요. 인터넷이 없으면 이모지가 대신 나와요.">
             <div className="grid grid-cols-2 gap-2">
               {(
@@ -699,6 +699,9 @@ export function SettingsScreen({ onExit, onGuide, onTour, onWidgets, start }: { 
               ))}
             </div>
           </Field>
+          <Toggle icon={Trophy} label="홈에 내 어휘 위치 보이기" hint="끄면 홈에서 점수, 상위 %를 숨겨요. 공부나 거르기를 끝낸 화면에서는 점수가 얼마나 올랐는지 그대로 보여요." on={!s.hideRank} onChange={(v) => update({ hideRank: !v })} />
+        </Group>
+        <Group title="캐릭터 무대">
           <Field icon={CloudSun} label="무대 날씨" hint="홈 캐릭터 무대에 비, 눈, 바람을 보여 줘요. 「실시간」은 고른 도시의 지금 날씨예요(내 위치는 보내지 않아요). 「계절에 맞게」는 늘 계절 날씨예요: 겨울엔 눈, 여름엔 비, 봄, 가을엔 바람(2시간마다 조금씩 바뀌어요). 「직접 고르기」는 고른 날씨 그대로예요.">
             <div className="grid grid-cols-4 gap-2">
               {(
@@ -747,34 +750,219 @@ export function SettingsScreen({ onExit, onGuide, onTour, onWidgets, start }: { 
               </select>
             )}
           </Field>
-          <Toggle icon={Trophy} label="홈에 내 어휘 위치 보이기" hint="끄면 홈에서 점수, 상위 %를 숨겨요. 공부나 거르기를 끝낸 화면에서는 점수가 얼마나 올랐는지 그대로 보여요." on={!s.hideRank} onChange={(v) => update({ hideRank: !v })} />
-        </Group>
-        <Group title="학습 화면">
-          {/* 그림 스타일 (12/13, lib/imageStyle.ts): 밈 그림은 감정·태도 형용사와 빈 화면·끝 화면 반응 얼굴에만 있고, 없는 곳은 기본 그림 */}
-          {MEME_READY && (
-            <Field icon={ImageIcon} label="그림 스타일" hint="밈은 감정, 태도 단어와 빈 화면, 끝 화면을 밈 캐릭터의 반응 얼굴로 보여 줘요. 밈 그림이 없는 단어는 기본 그림이 나와요.">
-              <div className="grid grid-cols-3 gap-2">
-                {(
-                  [
-                    ['base', '기본'],
-                    ['meme', '밈'],
-                    ['mix', '둘 다 랜덤'],
-                  ] as const
-                ).map(([v, label]) => (
-                  <button
-                    key={v}
-                    onClick={() => {
-                      update({ imageStyle: v })
-                      setImageStyle(v)
-                    }}
-                    className={cn('min-h-11 rounded-md border px-1 py-1 text-meta leading-tight font-semibold text-balance', (s.imageStyle ?? 'base') === v ? 'border-primary bg-secondary text-secondary-foreground' : 'text-muted-foreground')}
-                  >
-                    {label}
-                  </button>
-                ))}
+          {yearTree() && (
+            <Field icon={TreePine} label="연말 트리" hint="1월 7일까지 홈 구석에 서요. 친구들이 장식을 달아요.">
+              <div className="grid grid-cols-2 gap-1.5">
+                <LookChip row on={s.yearTree !== false} onClick={() => update({ yearTree: undefined })} label="세우기">
+                  <TreePreview tree year={yearTree() === 'newyear' ? new Date().getFullYear() : undefined} />
+                </LookChip>
+                <LookChip row on={s.yearTree === false} onClick={() => update({ yearTree: false })} label="안 세우기">
+                  <TreePreview />
+                </LookChip>
               </div>
             </Field>
           )}
+          <LinkRow mark={<Smile className="size-6 text-primary" />} title="홈 친구 고르기" sub="「캐릭터」에서 친구와 옷을 골라요" onClick={() => go('chars')} />
+        </Group>
+        </>)}
+        {sec === 'chars' && <CharSection s={s} update={update} />}
+        {sec === 'phone' && (<>
+        {remindersSupported() && (
+          <Field icon={Bell} label="학습 알림" hint="평일은 출근길 8:50, 점심 11:30, 퇴근길 18:00에 알려요. 주말은 아래 시각에 한 번이에요. 그 시간대에 이미 했으면 건너뛰어요.">
+            <div className="flex gap-2">
+              <button
+                onClick={() => {
+                  const on = !s.reminderOn
+                  update({ reminderOn: on })
+                  // A15: 켤 때만 권한을 묻는다 (누른 그 자리에서. 홈에서는 한 번 거절한 뒤로 묻지 않는다)
+                  if (on)
+                    void askNotifyPermission()
+                      .then((ok) => {
+                        setPermOff(!ok)
+                        // 방금 허용했으면 알림을 잡는다 (설정 저장 쪽은 권한을 묻지 않아 허용 전이면 건너뛴다)
+                        if (ok) void rescheduleSlotReminders(s.reminderTime).catch(() => false)
+                      })
+                      .catch(() => {})
+                }}
+                className={cn('h-12 w-24 rounded-md border text-sm font-semibold', s.reminderOn ? 'border-primary bg-secondary text-secondary-foreground' : 'text-muted-foreground')}
+              >
+                {s.reminderOn ? '켜짐' : '꺼짐'}
+              </button>
+              <label className="flex w-full items-center gap-2">
+                <span className="shrink-0 text-xs text-muted-foreground">주말</span>
+                {/* 비운 시각은 저장하지 않는다 (Duet X1: '' 이 저장되면 주말 알림 시각이 Invalid Date → 플러그인이 그 자리에서 한꺼번에 띄웠다) */}
+                <Input type="time" value={s.reminderTime} disabled={!s.reminderOn} onChange={(e) => { if (/^\d{1,2}:\d{2}/.test(e.target.value)) update({ reminderTime: e.target.value }) }} />
+              </label>
+            </div>
+            {s.reminderOn && permOff && (
+              <p className="text-xs leading-5 text-danger">알림 권한이 없어서 알림이 오지 않아요. 「켜짐」을 껐다가 다시 켜거나, 폰 설정 → 애플리케이션 → 발목 잡히지마! → 알림에서 허용해 주세요.</p>
+            )}
+          </Field>
+        )}
+        {appIconSupported() && onWidgets && <LinkRow mark="📱" title="위젯 놓기" sub="단어 카드, 듣기, 연속 학습처럼 열네 가지를 바로 놓아요" onClick={onWidgets} />}
+        {appIconSupported() && (
+          <Field icon={Sparkles} label="앱 아이콘" hint="폰 홈 화면에 놓이는 아이콘을 바꿔요. 바꾼 뒤 아이콘이 사라지면 앱 목록에서 다시 꺼내 놓으세요.">
+            <div className="grid grid-cols-3 gap-2">
+              {APP_ICONS.map((ic) => {
+                const on = (s.appIcon ?? 'kiwi1') === ic.id
+                return (
+                  <button
+                    key={ic.id}
+                    onClick={() => {
+                      update({ appIcon: ic.id })
+                      void setAppIcon(ic.id)
+                    }}
+                    className={cn('flex flex-col items-center gap-1 rounded-md border p-2', on ? 'border-primary bg-secondary' : '')}
+                    aria-pressed={on}
+                  >
+                    <img src={`${import.meta.env.BASE_URL}icons/${ic.id}.webp`} alt="" className="size-14 rounded-[14px]" />
+                    <span className={cn('text-cap leading-tight', on ? 'font-semibold text-secondary-foreground' : 'text-muted-foreground')}>{ic.label}</span>
+                  </button>
+                )
+              })}
+            </div>
+          </Field>
+        )}
+        {!phoneOk() && <p className="text-meta leading-5 text-muted-foreground">학습 알림, 위젯, 앱 아이콘은 안드로이드 앱에서만 바꿀 수 있어요.</p>}
+        </>)}
+        {sec === 'data' && (<>
+        <Field icon={ShieldCheck} label="학습 기록 백업" hint="기록은 이 기기에만 남아요.">
+          {/* 되돌린 설정을 바로 적용한다 (Duet X7: 글자 크기·소리·알림이 앱을 다시 켤 때까지 옛 값이었다) */}
+          <BackupPanel
+            onRestored={() =>
+              void (async () => {
+                forgetCoachCache()
+                reminderKey = null // 되돌린 기록으로 알림도 다시 잡는다
+                setS(await persist({}))
+              })()
+            }
+          />
+        </Field>
+        {/* 12/22: 자꾸 틀리는 단어를 Claude 에게 물어 받은 답을 넣는 곳 (묻는 단추는 오답노트, lib/aiNotes.ts) */}
+        <Field icon={Lightbulb} label="Claude에게 받은 외우는 법" hint="오답노트 맨 아래 「Claude에게 외우는 법 묻기」로 물어보고, 받은 답을 여기나 오답노트에서 붙여 넣으면 그 단어 카드 뒷면에 나와요.">
+          <AiNotesButton />
+        </Field>
+        <Field icon={RotateCcw} label="학습 기록 되돌리기" hint="고른 기간에 한 공부를 없던 일로 해요. 그때 처음 배운 단어는 다시 새 단어가 되고, 전부터 배우던 단어는 남은 기록으로 복습 날짜를 다시 계산해요.">
+          <ResetPanel />
+        </Field>
+        </>)}
+        {sec === 'about' && (<>
+        {onTour && <LinkRow mark={<Emoji name="light-bulb" className="size-9" />} title="앱 둘러보기" sub="무엇을 할 수 있는지, 새로 생긴 건 뭔지 모았어요" onClick={onTour} />}
+        {onGuide && <LinkRow mark={<Emoji name="brain" className="size-9" />} title="학습 알고리즘 알아보기" sub="언제 어떤 카드가 나오는지 쉽게 풀었어요" onClick={onGuide} />}
+        <Field icon={Info} label="버전 정보">
+          <VersionField />
+        </Field>
+        </>)}
+      </div>
+      </HelpOn.Provider>
+    </div>
+  )
+}
+
+/** 설정 첫 화면 (12/9): 공부 · 소리 · 꾸미기 · 앱 네 묶음, 갈래마다 지금 설정을 한 줄로 */
+function SettingsMenu({ s, onOpen }: { s: Settings; onOpen: (x: Sec) => void }) {
+  const INPUT = { swipe: '스와이프', buttons: '버튼', both: '버튼+스와이프', slider: '슬라이더' } as const
+  const VOICE = { female: '여자', male: '남자', mix: '번갈아' } as const
+  const REVIEW = { normal: '복습 일반', reviewFirst: '복습 위주', custom: `복습 ${Math.round((s.reviewRatio ?? 0.6) * 100)}%`, reviewOnly: '복습만' } as const
+  const HINT = { det: 'DET 형식', length: '글자 수', none: '숨김' } as const
+  const HOME_TOP = { quote: '응원과 명언', media: '방송과 미디어', history: '역사적 사건', mix: '번갈아' } as const
+  const WEATHER = { live: '실시간 날씨', random: '계절 날씨', pick: '고른 날씨', off: '날씨 끔' } as const
+  const [, setTick] = useState(0)
+  useEffect(() => {
+    void myMusicReady().then(() => setTick((n) => n + 1))
+  }, [])
+  const mine = listMyMusic().length
+  const party = s.party?.length ? s.party : groupParty(partyList(s))
+  const line: Record<Sec, string> = {
+    goal: `시험 ${s.examDate.replaceAll('-', '.')}, 목표 ${s.targetScore}점, ${s.goalLevels.join(', ')}`,
+    daily: `새 단어 ${s.dailyNewMode === 'auto' ? '자동' : `${s.dailyNew}개`}, ${REVIEW[s.reviewMode ?? 'normal']}`,
+    quiz: `${INPUT[s.inputStyle]}, 문제 ${QUIZ_MODES.find((m) => m.key === quizModeOf(s))?.label}, ${s.pictureQuiz ? '그림으로 묻기' : `힌트 ${HINT[s.clozeHint ?? 'det']}`}`,
+    voice: `${s.naturalVoice === false ? '폰 음성' : `AI ${VOICE[s.voiceGender ?? 'mix']} 목소리`}, ${s.speechRate.toFixed(1)}배${s.autoSpeak === false ? ', 카드 발음 끔' : ''}`,
+    music: `${(s.bgm ?? 'auto') === 'off' ? '끔' : s.bgm === 'pick' ? '고른 곡' : '시간대 자동'}${mine ? `, 내 음악 ${mine}곡` : ''}${s.bgmSteady ? ', 크기 고정' : ''}`,
+    sound: `${s.muted ? '소리 끄고 시작, ' : ''}효과음 ${Math.round((s.sfxVolume ?? 1) * 100)}%, 진동 ${s.haptics !== false ? '켬' : '끔'}${packSupported() && s.soundByHeadset !== false ? ', 이어폰 없으면 끔' : ''}`,
+    view: `${fontOf(s.font).name}, 글자 ${s.textScale ?? 100}%${s.navLabels === true ? ', 메뉴 이름 켬' : ''}`,
+    home: `맨 위 ${HOME_TOP[s.homeTop ?? 'quote']}, ${WEATHER[s.weatherMode ?? 'live']}`,
+    chars: `${party.map((p) => `${CHARACTER_NAME[p.kind]} ${p.n}`).join(', ')}${s.buddyPos === 'off' ? ', 학습 친구 끔' : ''}`,
+    phone: `알림 ${s.reminderOn ? '켬' : '끔'}, ${APP_ICONS.find((x) => x.id === (s.appIcon ?? 'kiwi1'))?.label} 아이콘`,
+    lab: (() => {
+      const on = LAB_ITEMS.filter((x) => s.lab?.[x.key])
+      return on.length === LAB_ITEMS.length ? '모두 켬, 공부를 게임처럼' : on.length ? `${LAB_ITEMS.length}개 중 ${on.length}개 켬` : '꺼짐, 공부를 게임처럼'
+    })(),
+    data: '백업, 되돌리기, 외우는 법 넣기',
+    about: `${BUILD ? `v0.1.${BUILD}` : '웹판'}, 앱 둘러보기, 학습 알고리즘`,
+  }
+  return (
+    <div className="flex flex-col gap-4">
+      {MENU_GROUPS.map((g) => (
+        <section key={g} className="flex flex-col gap-2">
+          <h3 className="px-1 text-cap font-semibold text-muted-foreground">{g}</h3>
+          <div className="overflow-hidden rounded-lg border bg-card">
+            {SECTIONS.filter((x) => x.group === g && (x.key !== 'phone' || phoneOk())).map(({ key, title, icon: Icon }, i) => (
+              <button key={key} onClick={() => onOpen(key)} className={cn('flex w-full items-center gap-3 px-4 py-3 text-left active:bg-muted', i > 0 && 'border-t')}>
+                <Icon className="size-6 shrink-0 text-primary" aria-hidden />
+                <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+                  <span className="text-body font-semibold">{title}</span>
+                  <span className="truncate text-meta text-muted-foreground">{line[key]}</span>
+                </span>
+                <ChevronRight className="size-5 shrink-0 text-muted-foreground" />
+              </button>
+            ))}
+          </div>
+        </section>
+      ))}
+      <p className="px-1 text-cap text-muted-foreground">바꾸면 바로 저장돼요.</p>
+    </div>
+  )
+}
+
+/** 갈래 안 작은 묶음 (12/9): 제목 한 줄, 두 번째 묶음부터 위에 구분선 */
+function Group({ title, children }: { title: string; children: React.ReactNode }) {
+  return (
+    <section className="flex flex-col gap-6 border-t pt-6 first:border-t-0 first:pt-0">
+      <h3 className="-mb-3 text-cap font-semibold text-muted-foreground">{title}</h3>
+      {children}
+    </section>
+  )
+}
+
+/** 캐릭터 갈래의 탭 (12/23): 「홈, 캐릭터」 한 쪽에 단추가 166개라 셋으로 나눔 */
+const CHAR_TABS = [
+  ['friends', '친구'],
+  ['clawd', '클라드'],
+  ['plant', '화분이'],
+] as const
+type CharTab = (typeof CHAR_TABS)[number][0]
+
+function CharSection({ s, update }: { s: Settings; update: (p: Partial<Settings>) => void }) {
+  const [tab, setTab] = useState<CharTab>('friends')
+  const skin = s.clawdSkin
+  const depth = !!s.charDepth
+  return (
+    <>
+      <div role="tablist" aria-label="캐릭터 갈래" className="sticky top-14 z-10 grid grid-cols-3 gap-1 rounded-xl bg-muted p-1">
+        {CHAR_TABS.map(([t, label]) => (
+          <button
+            key={t}
+            role="tab"
+            aria-selected={tab === t}
+            onClick={() => {
+              setTab(t)
+              window.scrollTo(0, 0)
+            }}
+            className={cn('min-h-11 rounded-lg px-1 text-sm font-semibold transition-colors', tab === t ? 'bg-card text-foreground shadow-sm' : 'text-muted-foreground')}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+      {tab === 'friends' && (
+      <div className="flex flex-col gap-6">
+        <Group title="홈">
+          <Field icon={Sparkles} label="홈 친구" hint="홈, 학습 화면에서 노는 친구를 직접 골라요. 캐릭터마다 − + 로 마릿수를 정하고, 같은 친구를 여러 마리 넣어도 돼요. 화분이는 공부한 날과 외운 단어만큼 가지부터 자라는 화분이에요: 7일 동안 안 오면 씨앗으로 돌아가지만, 씨앗이 된 뒤 3일 안에 다시 시작하면 예전 크기까지 3배 빨리 자라요. 위젯엔 아직 키위, 클라드만 나와요(듣기 위젯은 버섯이도).">
+            <PartyField s={s} update={update} />
+          </Field>
+        </Group>
+        <Group title="학습 화면">
           <Field icon={Smile} label="학습 친구" hint="퀴즈를 풀 때 캐릭터가 나와서 응원해요. 맞히면 폴짝, 틀리면 깜짝 놀라요.">
             <div className="grid grid-cols-4 gap-2">
               {(
@@ -814,154 +1002,46 @@ export function SettingsScreen({ onExit, onGuide, onTour, onWidgets, start }: { 
             )}
           </Field>
         </Group>
-        {appIconSupported() && (
-          <Group title="폰 홈 화면">
-            {onWidgets && (
-              <button onClick={onWidgets} className="flex items-center gap-3 rounded-lg border bg-card px-4 py-3 text-left active:scale-[0.99]">
-                <span aria-hidden className="grid size-9 shrink-0 place-items-center text-[1.75rem] leading-none">📱</span>
-                <span className="flex flex-1 flex-col">
-                  <span className="text-body font-semibold">위젯 놓기</span>
-                  <span className="text-meta text-muted-foreground">단어 카드, 듣기, 연속 학습처럼 열네 가지를 바로 놓아요</span>
-                </span>
-                <ChevronRight className="size-5 text-muted-foreground" />
-              </button>
-            )}
-            <Field icon={Sparkles} label="앱 아이콘" hint="홈 화면 아이콘을 바꿔요. 바꾼 뒤 홈 화면의 아이콘이 사라지면 앱 목록에서 다시 꺼내 놓으세요.">
-              <div className="grid grid-cols-4 gap-2">
-                {APP_ICONS.map((ic) => {
-                  const on = (s.appIcon ?? 'kiwi1') === ic.id
-                  return (
-                    <button
-                      key={ic.id}
-                      onClick={() => {
-                        update({ appIcon: ic.id })
-                        void setAppIcon(ic.id)
-                      }}
-                      className={cn('flex flex-col items-center gap-1 rounded-md border p-2', on ? 'border-primary bg-secondary' : '')}
-                      aria-pressed={on}
-                    >
-                      <img src={`${import.meta.env.BASE_URL}icons/${ic.id}.webp`} alt="" className="size-14 rounded-[14px]" />
-                      <span className={cn('text-cap leading-tight', on ? 'font-semibold text-secondary-foreground' : 'text-muted-foreground')}>{ic.label}</span>
-                    </button>
-                  )
-                })}
-              </div>
-            </Field>
-          </Group>
-        )}
-        </>)}
-        {sec === 'data' && (<>
-        <Group title="기록">
-          <Field icon={ShieldCheck} label="학습 기록 백업" hint="기록은 이 기기에만 남아요.">
-            {/* 되돌린 설정을 바로 적용한다 (Duet X7: 글자 크기·소리·알림이 앱을 다시 켤 때까지 옛 값이었다) */}
-            <BackupPanel
-              onRestored={() =>
-                void (async () => {
-                  forgetCoachCache()
-                  reminderKey = null // 되돌린 기록으로 알림도 다시 잡는다
-                  setS(await persist({}))
-                })()
-              }
-            />
+        <Group title="그리는 방식">
+          <Field icon={Layers} label="모습" hint="클라드와 친구들, 화분이에 같이 써요. 입체는 옆면이 보여요.">
+            <div className="grid grid-cols-2 gap-1.5">
+              <LookChip row on={!depth} onClick={() => update({ charDepth: false })} label="평면">
+                <ClawdPreview skin={skin} />
+              </LookChip>
+              <LookChip row on={depth} onClick={() => update({ charDepth: true })} label="입체">
+                <ClawdPreview skin={skin} depth />
+              </LookChip>
+            </div>
           </Field>
-          {/* 12/22: 자꾸 틀리는 단어를 Claude 에게 물어 받은 답을 넣는 곳 (묻는 단추는 오답노트, lib/aiNotes.ts) */}
-          <Field icon={Lightbulb} label="Claude에게 받은 외우는 법" hint="오답노트 맨 아래 「Claude에게 외우는 법 묻기」로 물어보고, 받은 답을 여기나 오답노트에서 붙여 넣으면 그 단어 카드 뒷면에 나와요.">
-            <AiNotesButton />
-          </Field>
-          <Field icon={RotateCcw} label="학습 기록 되돌리기" hint="고른 기간에 한 공부를 없던 일로 해요. 그때 처음 배운 단어는 다시 새 단어가 되고, 전부터 배우던 단어는 남은 기록으로 복습 날짜를 다시 계산해요.">
-            <ResetPanel />
+          <Field icon={Sparkles} label="움직임 그림" hint="스케이트, 눈썰매, 눈사람 만들기, 편지처럼 장면이 있는 몸짓에 써요.">
+            <div className="grid grid-cols-2 gap-1.5">
+              <LookChip row on={s.fineMoves !== false} onClick={() => update({ fineMoves: undefined })} label="촘촘하게">
+                <MovePreview fine skin={skin} />
+              </LookChip>
+              <LookChip row on={s.fineMoves === false} onClick={() => update({ fineMoves: false })} label="단순하게">
+                <MovePreview fine={false} skin={skin} />
+              </LookChip>
+            </div>
           </Field>
         </Group>
-        <Group title="정보">
-          {onTour && (
-            <button onClick={onTour} className="flex items-center gap-3 rounded-lg border bg-card px-4 py-3 text-left active:scale-[0.99]">
-              <Emoji name="light-bulb" className="size-9" />
-              <span className="flex flex-1 flex-col">
-                <span className="text-body font-semibold">앱 둘러보기</span>
-                <span className="text-meta text-muted-foreground">무엇을 할 수 있는지, 새로 생긴 건 뭔지 모았어요</span>
-              </span>
-              <ChevronRight className="size-5 text-muted-foreground" />
-            </button>
-          )}
-          {onGuide && (
-            <button onClick={onGuide} className="flex items-center gap-3 rounded-lg border bg-card px-4 py-3 text-left active:scale-[0.99]">
-              <Emoji name="brain" className="size-9" />
-              <span className="flex flex-1 flex-col">
-                <span className="text-body font-semibold">학습 알고리즘 알아보기</span>
-                <span className="text-meta text-muted-foreground">언제 어떤 카드가 나오는지 쉽게 풀었어요</span>
-              </span>
-              <ChevronRight className="size-5 text-muted-foreground" />
-            </button>
-          )}
-          <Field icon={Info} label="버전 정보">
-            <VersionField />
-          </Field>
-        </Group>
-        </>)}
       </div>
-      </HelpOn.Provider>
-    </div>
+      )}
+      {tab !== 'friends' && <LooksField key={tab} part={tab} s={s} update={update} />}
+    </>
   )
 }
 
-/** 설정 첫 화면 (12/9): 공부 · 소리 · 꾸미기 · 기록 네 묶음, 갈래마다 지금 설정을 한 줄로 */
-function SettingsMenu({ s, onOpen }: { s: Settings; onOpen: (x: Sec) => void }) {
-  const INPUT = { swipe: '스와이프', buttons: '버튼', both: '버튼+스와이프', slider: '슬라이더' } as const
-  const VOICE = { female: '여자', male: '남자', mix: '번갈아' } as const
-  const REVIEW = { normal: '복습 일반', reviewFirst: '복습 위주', custom: `복습 ${Math.round((s.reviewRatio ?? 0.6) * 100)}%`, reviewOnly: '복습만' } as const
-  const HINT = { det: 'DET 형식', length: '글자 수', none: '숨김' } as const
-  const WEATHER = { live: '실시간 날씨', random: '계절 날씨', pick: '고른 날씨', off: '날씨 끔' } as const
-  const [, setTick] = useState(0)
-  useEffect(() => {
-    void myMusicReady().then(() => setTick((n) => n + 1))
-  }, [])
-  const mine = listMyMusic().length
-  const party = s.party?.length ? s.party : groupParty(partyList(s))
-  const line: Record<Sec, string> = {
-    goal: `시험 ${s.examDate.replaceAll('-', '.')}, 목표 ${s.targetScore}점, ${s.goalLevels.join(', ')}`,
-    daily: `새 단어 ${s.dailyNewMode === 'auto' ? '자동' : `${s.dailyNew}개`}, ${REVIEW[s.reviewMode ?? 'normal']}${s.reminderOn ? ', 알림 켬' : ''}`,
-    quiz: `${INPUT[s.inputStyle]}, 문제 ${QUIZ_MODES.find((m) => m.key === quizModeOf(s))?.label}, ${s.pictureQuiz ? '그림으로 묻기' : `힌트 ${HINT[s.clozeHint ?? 'det']}`}`,
-    voice: `${s.naturalVoice === false ? '폰 음성' : `AI ${VOICE[s.voiceGender ?? 'mix']} 목소리`}, ${s.speechRate.toFixed(1)}배${s.autoSpeak === false ? ', 카드 발음 끔' : ''}`,
-    music: `배경음악 ${(s.bgm ?? 'auto') === 'off' ? '끔' : s.bgm === 'pick' ? '고른 곡' : '시간대 자동'}${mine ? `, 내 음악 ${mine}곡` : ''}${s.bgmSteady ? ', 크기 고정' : ''}, 진동 ${s.haptics !== false ? '켬' : '끔'}`,
-    view: `${s.font ? `${fontOf(s.font).name}, ` : ''}글자 ${s.textScale ?? 100}%${s.navLabels === true && !s.font ? ', 메뉴 이름 켬' : ''}, 빈칸 쓰기 ${{ normal: '20초', long: '40초', off: '제한 없음' }[s.spellTime ?? 'normal']}`,
-    home: [...party.map((p) => `${CHARACTER_NAME[p.kind]} ${p.n}`), WEATHER[s.weatherMode ?? 'live']].join(', '),
-    lab: (() => {
-      const on = LAB_ITEMS.filter((x) => s.lab?.[x.key])
-      return on.length === LAB_ITEMS.length ? '모두 켬, 공부를 게임처럼' : on.length ? `${LAB_ITEMS.length}개 중 ${on.length}개 켬` : '꺼짐, 공부를 게임처럼'
-    })(),
-    data: `${BUILD ? `v0.1.${BUILD}` : '웹판'}, 백업, 학습 기록 되돌리기`,
-  }
+/** 다른 갈래나 화면으로 가는 줄 (12/23) */
+function LinkRow({ mark, title, sub, onClick }: { mark: React.ReactNode; title: string; sub: string; onClick: () => void }) {
   return (
-    <div className="flex flex-col gap-4">
-      {MENU_GROUPS.map((g) => (
-        <section key={g} className="flex flex-col gap-2">
-          <h3 className="px-1 text-cap font-semibold text-muted-foreground">{g}</h3>
-          <div className="overflow-hidden rounded-lg border bg-card">
-            {SECTIONS.filter((x) => x.group === g).map(({ key, title, icon: Icon }, i) => (
-              <button key={key} onClick={() => onOpen(key)} className={cn('flex w-full items-center gap-3 px-4 py-3 text-left active:bg-muted', i > 0 && 'border-t')}>
-                <Icon className="size-6 shrink-0 text-primary" aria-hidden />
-                <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-                  <span className="text-body font-semibold">{title}</span>
-                  <span className="truncate text-meta text-muted-foreground">{line[key]}</span>
-                </span>
-                <ChevronRight className="size-5 shrink-0 text-muted-foreground" />
-              </button>
-            ))}
-          </div>
-        </section>
-      ))}
-      <p className="px-1 text-cap text-muted-foreground">바꾸면 바로 저장돼요.</p>
-    </div>
-  )
-}
-
-/** 갈래 안 작은 묶음 (12/9): 제목 한 줄, 두 번째 묶음부터 위에 구분선 */
-function Group({ title, children }: { title: string; children: React.ReactNode }) {
-  return (
-    <section className="flex flex-col gap-6 border-t pt-6 first:border-t-0 first:pt-0">
-      <h3 className="-mb-3 text-cap font-semibold text-muted-foreground">{title}</h3>
-      {children}
-    </section>
+    <button onClick={onClick} className="flex items-center gap-3 rounded-lg border bg-card px-4 py-3 text-left active:scale-[0.99]">
+      <span aria-hidden className="grid size-9 shrink-0 place-items-center text-[1.75rem] leading-none">{mark}</span>
+      <span className="flex min-w-0 flex-1 flex-col">
+        <span className="text-body font-semibold">{title}</span>
+        <span className="text-meta text-muted-foreground">{sub}</span>
+      </span>
+      <ChevronRight className="size-5 shrink-0 text-muted-foreground" />
+    </button>
   )
 }
 
@@ -1003,7 +1083,7 @@ function HomeTopPreview({ v }: { v: HomeTop }) {
 }
 
 /** 꾸미기 (12/8): 클라드 모자 등 · 화분이 화분 색·꽃 색·계절 (components/looks.ts 가 규칙). 12/22: 버튼마다 고르면 어떻게 보이는지 그림 (LookPreview.tsx) */
-function LooksField({ s, update }: { s: Settings; update: (p: Partial<Settings>) => void }) {
+function LooksField({ part, s, update }: { part: 'clawd' | 'plant'; s: Settings; update: (p: Partial<Settings>) => void }) {
   const outfit = s.clawdOutfit ?? 'auto'
   const goal = s.streakGoal ?? 30
   const [why, setWhy] = useState(outfitWhy())
@@ -1025,125 +1105,105 @@ function LooksField({ s, update }: { s: Settings; update: (p: Partial<Settings>)
     glaze: s.plantGlaze ?? 'plain',
     depth,
   }
-  const label = 'text-cap font-semibold text-muted-foreground'
   return (
-    <div className="flex flex-col gap-3">
-      <KiwiStage party={['plant', 'clawd']} height={96} tree className="rounded-md bg-muted/40" />
-      {yearTree() && (
-        <div className="flex flex-col gap-1.5">
-          <span className={label}>연말 트리 (1월 7일까지 홈 구석에 서요. 친구들이 장식을 달아요)</span>
+    <div className="flex flex-col gap-6">
+      <KiwiStage party={[part]} height={96} className="rounded-md bg-muted/40" />
+      {part === 'clawd' ? (
+        <>
+          <Field label="옷과 소품" hint="「자동」이면 공부한 만큼 보상으로 바뀌어요.">
+          <div className="grid grid-cols-[repeat(auto-fill,minmax(4rem,1fr))] gap-1.5">
+            {(['auto', 'none', ...(Object.keys(CLAWD_OUTFIT_NAME) as ClawdOutfit[])] as const).map((o) => (
+              <LookChip key={o} on={outfit === o} onClick={() => update({ clawdOutfit: o })} label={o === 'auto' ? '자동' : o === 'none' ? '안 함' : CLAWD_OUTFIT_NAME[o].replace('동그란 ', '').replace('방울 ', '')}>
+                <ClawdPreview outfit={o === 'none' ? undefined : o === 'auto' ? autoOutfit({ streak: 0, goal: 1, doneToday: false, month }).outfit : o} skin={skin} depth={depth} tall />
+              </LookChip>
+            ))}
+          </div>
+          {outfit === 'auto' && (
+            <span className="text-cap leading-5 text-muted-foreground">
+              {lines(`연속 학습 ${goal}일 달성 → 왕관\n오늘 목표 채움 → 학사모\n그 밖엔 계절: 12월 산타 모자, 1~2월 비니, 3~4월 새싹, 5월 꽃 화관, 6~8월 밀짚모자, 10월 마법사 모자, 11월 목도리\n지금: ${why || '…'}`)}
+            </span>
+          )}
+          </Field>
+          <Field label="색과 무늬">
+          <div className="grid grid-cols-[repeat(auto-fill,minmax(4rem,1fr))] gap-1.5">
+            {(Object.keys(CLAWD_SKIN_NAME) as ClawdSkin[]).map((k) => (
+              <LookChip key={k} on={(skin ?? 'classic') === k} onClick={() => update({ clawdSkin: k })} label={CLAWD_SKIN_NAME[k].replace('기본 ', '')}>
+                <ClawdPreview skin={k} depth={depth} />
+              </LookChip>
+            ))}
+          </div>
+          </Field>
+        </>
+      ) : (
+        <>
+          <XmasPlant s={s} update={update} />
+          <Field label="나무" hint="첫 가지가 날 때부터 달라져요.">
+          <div className="grid grid-cols-[repeat(auto-fill,minmax(4rem,1fr))] gap-1.5">
+            {(Object.keys(PLANT_KIND_NAME) as PlantKind[]).map((k) => (
+              <LookChip key={k} on={look.kind === k} onClick={() => update({ plantKind: k })} label={PLANT_KIND_NAME[k]}>
+                <PlantPreview look={{ ...look, kind: k }} />
+              </LookChip>
+            ))}
+          </div>
+          </Field>
+          <Field label="화분 모양">
+          <div className="grid grid-cols-[repeat(auto-fill,minmax(4rem,1fr))] gap-1.5">
+            {(Object.keys(POT_SHAPE_NAME) as PotShape[]).map((k) => (
+              <LookChip key={k} on={look.shape === k} onClick={() => update({ plantShape: k })} label={POT_SHAPE_NAME[k].replace(' 화분', '')}>
+                <PlantPreview look={{ ...look, shape: k }} stage={1} crop="pot" />
+              </LookChip>
+            ))}
+          </div>
+          </Field>
+          <Field label="화분 색">
+          <div className="grid grid-cols-[repeat(auto-fill,minmax(4rem,1fr))] gap-1.5">
+            {(Object.keys(PLANT_POT_NAME) as PlantPot[]).map((p) => (
+              <LookChip key={p} on={look.pot === p} onClick={() => update({ plantPot: p })} label={PLANT_POT_NAME[p].replace(' 줄무늬', '')}>
+                <PlantPreview look={{ ...look, pot: p }} stage={1} crop="pot" />
+              </LookChip>
+            ))}
+          </div>
+          </Field>
+          <Field label="유약 무늬">
+          <div className="grid grid-cols-[repeat(auto-fill,minmax(4rem,1fr))] gap-1.5">
+            {(Object.keys(POT_GLAZE_NAME) as PotGlaze[]).map((k) => (
+              <LookChip key={k} on={look.glaze === k} onClick={() => update({ plantGlaze: k })} label={POT_GLAZE_NAME[k].replace('흘러내린 유약', '흘러내림')}>
+                <PlantPreview look={{ ...look, glaze: k }} stage={1} crop="pot" />
+              </LookChip>
+            ))}
+          </div>
+          </Field>
+          <Field label="장식">
+          <div className="grid grid-cols-[repeat(auto-fill,minmax(4rem,1fr))] gap-1.5">
+            {(['auto', 'none', ...(Object.keys(PLANT_DECO_NAME) as PlantDeco[])] as const).map((k) => (
+              <LookChip key={k} on={(s.plantDeco ?? 'auto') === k} onClick={() => update({ plantDeco: k })} label={k === 'auto' ? '달마다' : k === 'none' ? '안 함' : PLANT_DECO_NAME[k].replace('화분 ', '')}>
+                <DecoPreview look={look} deco={k === 'auto' ? autoDeco(month) : k === 'none' ? [] : [k]} />
+              </LookChip>
+            ))}
+          </div>
+          </Field>
+          <Field label="꽃 색" hint="꽃 핀 나무가 되면 보여요.">
+          <div className="grid grid-cols-[repeat(auto-fill,minmax(4rem,1fr))] gap-1.5">
+            {(Object.keys(PLANT_FLOWER_NAME) as PlantFlower[]).map((p) => (
+              <LookChip key={p} on={look.flower === p} onClick={() => update({ plantFlower: p })} label={PLANT_FLOWER_NAME[p]}>
+                {/* 꽃 색은 꽃이 잘 보이는 둥근 나무로 (전나무나 트리에선 색이 안 드러난다) */}
+                <PlantPreview look={{ flower: p, depth }} crop="top" />
+              </LookChip>
+            ))}
+          </div>
+          </Field>
+          <Field label="계절">
           <div className="grid grid-cols-2 gap-1.5">
-            <LookChip row on={s.yearTree !== false} onClick={() => update({ yearTree: undefined })} label="세우기">
-              <TreePreview tree year={yearTree() === 'newyear' ? new Date().getFullYear() : undefined} />
+            <LookChip row on={(s.plantSeason ?? 'auto') === 'auto'} onClick={() => update({ plantSeason: 'auto' })} label={`달마다 (지금 ${PLANT_SEASON_NAME[seasonOf()]})`}>
+              <PlantPreview look={{ ...look, season: seasonOf() }} />
             </LookChip>
-            <LookChip row on={s.yearTree === false} onClick={() => update({ yearTree: false })} label="안 세우기">
-              <TreePreview />
+            <LookChip row on={s.plantSeason === 'none'} onClick={() => update({ plantSeason: 'none' })} label="늘 초록">
+              <PlantPreview look={{ ...look, season: 'none' }} />
             </LookChip>
           </div>
-        </div>
+          </Field>
+        </>
       )}
-      <div className="flex flex-col gap-1.5">
-        <span className={label}>클라드</span>
-        <div className="grid grid-cols-[repeat(auto-fill,minmax(4rem,1fr))] gap-1.5">
-          {(['auto', 'none', ...(Object.keys(CLAWD_OUTFIT_NAME) as ClawdOutfit[])] as const).map((o) => (
-            <LookChip key={o} on={outfit === o} onClick={() => update({ clawdOutfit: o })} label={o === 'auto' ? '자동' : o === 'none' ? '안 함' : CLAWD_OUTFIT_NAME[o].replace('동그란 ', '').replace('방울 ', '')}>
-              <ClawdPreview outfit={o === 'none' ? undefined : o === 'auto' ? autoOutfit({ streak: 0, goal: 1, doneToday: false, month }).outfit : o} skin={skin} depth={depth} tall />
-            </LookChip>
-          ))}
-        </div>
-        {outfit === 'auto' && (
-          <span className="text-cap leading-5 text-muted-foreground">
-            {lines(`연속 학습 ${goal}일 달성 → 왕관\n오늘 목표 채움 → 학사모\n그 밖엔 계절: 12월 산타 모자, 1~2월 비니, 3~4월 새싹, 5월 꽃 화관, 6~8월 밀짚모자, 10월 마법사 모자, 11월 목도리\n지금: ${why || '…'}`)}
-          </span>
-        )}
-        <span className={label}>클라드 색과 무늬</span>
-        <div className="grid grid-cols-[repeat(auto-fill,minmax(4rem,1fr))] gap-1.5">
-          {(Object.keys(CLAWD_SKIN_NAME) as ClawdSkin[]).map((k) => (
-            <LookChip key={k} on={(skin ?? 'classic') === k} onClick={() => update({ clawdSkin: k })} label={CLAWD_SKIN_NAME[k].replace('기본 ', '')}>
-              <ClawdPreview skin={k} depth={depth} />
-            </LookChip>
-          ))}
-        </div>
-        <span className={label}>모습 (클라드와 친구들, 화분이)</span>
-        <div className="grid grid-cols-2 gap-1.5">
-          <LookChip row on={!depth} onClick={() => update({ charDepth: false })} label="평면">
-            <ClawdPreview skin={skin} />
-          </LookChip>
-          <LookChip row on={depth} onClick={() => update({ charDepth: true })} label="입체 (옆면이 보여요)">
-            <ClawdPreview skin={skin} depth />
-          </LookChip>
-        </div>
-        <span className={label}>움직임 그림 (스케이트, 눈썰매, 눈사람 만들기, 편지)</span>
-        <div className="grid grid-cols-2 gap-1.5">
-          <LookChip row on={s.fineMoves !== false} onClick={() => update({ fineMoves: undefined })} label="촘촘하게">
-            <MovePreview fine skin={skin} />
-          </LookChip>
-          <LookChip row on={s.fineMoves === false} onClick={() => update({ fineMoves: false })} label="단순하게">
-            <MovePreview fine={false} skin={skin} />
-          </LookChip>
-        </div>
-      </div>
-      <div className="flex flex-col gap-1.5">
-        <XmasPlant s={s} update={update} />
-        <span className={label}>화분이 나무 (첫 가지가 날 때부터 달라져요)</span>
-        <div className="grid grid-cols-[repeat(auto-fill,minmax(4rem,1fr))] gap-1.5">
-          {(Object.keys(PLANT_KIND_NAME) as PlantKind[]).map((k) => (
-            <LookChip key={k} on={look.kind === k} onClick={() => update({ plantKind: k })} label={PLANT_KIND_NAME[k]}>
-              <PlantPreview look={{ ...look, kind: k }} />
-            </LookChip>
-          ))}
-        </div>
-        <span className={label}>화분 모양</span>
-        <div className="grid grid-cols-[repeat(auto-fill,minmax(4rem,1fr))] gap-1.5">
-          {(Object.keys(POT_SHAPE_NAME) as PotShape[]).map((k) => (
-            <LookChip key={k} on={look.shape === k} onClick={() => update({ plantShape: k })} label={POT_SHAPE_NAME[k].replace(' 화분', '')}>
-              <PlantPreview look={{ ...look, shape: k }} stage={1} crop="pot" />
-            </LookChip>
-          ))}
-        </div>
-        <span className={label}>화분 색</span>
-        <div className="grid grid-cols-[repeat(auto-fill,minmax(4rem,1fr))] gap-1.5">
-          {(Object.keys(PLANT_POT_NAME) as PlantPot[]).map((p) => (
-            <LookChip key={p} on={look.pot === p} onClick={() => update({ plantPot: p })} label={PLANT_POT_NAME[p].replace(' 줄무늬', '')}>
-              <PlantPreview look={{ ...look, pot: p }} stage={1} crop="pot" />
-            </LookChip>
-          ))}
-        </div>
-        <span className={label}>유약 무늬</span>
-        <div className="grid grid-cols-[repeat(auto-fill,minmax(4rem,1fr))] gap-1.5">
-          {(Object.keys(POT_GLAZE_NAME) as PotGlaze[]).map((k) => (
-            <LookChip key={k} on={look.glaze === k} onClick={() => update({ plantGlaze: k })} label={POT_GLAZE_NAME[k].replace('흘러내린 유약', '흘러내림')}>
-              <PlantPreview look={{ ...look, glaze: k }} stage={1} crop="pot" />
-            </LookChip>
-          ))}
-        </div>
-        <span className={label}>장식</span>
-        <div className="grid grid-cols-[repeat(auto-fill,minmax(4rem,1fr))] gap-1.5">
-          {(['auto', 'none', ...(Object.keys(PLANT_DECO_NAME) as PlantDeco[])] as const).map((k) => (
-            <LookChip key={k} on={(s.plantDeco ?? 'auto') === k} onClick={() => update({ plantDeco: k })} label={k === 'auto' ? '달마다' : k === 'none' ? '안 함' : PLANT_DECO_NAME[k].replace('화분 ', '')}>
-              <DecoPreview look={look} deco={k === 'auto' ? autoDeco(month) : k === 'none' ? [] : [k]} />
-            </LookChip>
-          ))}
-        </div>
-        <span className={label}>꽃 색 (꽃 핀 나무가 되면)</span>
-        <div className="grid grid-cols-[repeat(auto-fill,minmax(4rem,1fr))] gap-1.5">
-          {(Object.keys(PLANT_FLOWER_NAME) as PlantFlower[]).map((p) => (
-            <LookChip key={p} on={look.flower === p} onClick={() => update({ plantFlower: p })} label={PLANT_FLOWER_NAME[p]}>
-              {/* 꽃 색은 꽃이 잘 보이는 둥근 나무로 (전나무나 트리에선 색이 안 드러난다) */}
-              <PlantPreview look={{ flower: p, depth }} crop="top" />
-            </LookChip>
-          ))}
-        </div>
-        <span className={label}>계절</span>
-        <div className="grid grid-cols-2 gap-1.5">
-          <LookChip row on={(s.plantSeason ?? 'auto') === 'auto'} onClick={() => update({ plantSeason: 'auto' })} label={`달마다 (지금 ${PLANT_SEASON_NAME[seasonOf()]})`}>
-            <PlantPreview look={{ ...look, season: seasonOf() }} />
-          </LookChip>
-          <LookChip row on={s.plantSeason === 'none'} onClick={() => update({ plantSeason: 'none' })} label="늘 초록">
-            <PlantPreview look={{ ...look, season: 'none' }} />
-          </LookChip>
-        </div>
-      </div>
     </div>
   )
 }
