@@ -110,7 +110,8 @@ export function DexScreen({ onExit, onPolish }: { onExit: () => void; onPolish: 
                     <span>{onlyFaded ? '바랜 카드' : `${pi + 1}쪽`}</span>
                     {!onlyFaded && <span className={lastPage ? 'text-primary' : 'text-success'}>{lastPage ? `이 쪽 채우기까지 ${left}장` : '✓ 다 채움'}</span>}
                   </h3>
-                  <div className="grid grid-cols-3 gap-2">
+                  {/* 보통 세 칸, 글자를 키우면 두 칸 (단어가 「aband on」처럼 끊기던 것, 12/23) */}
+                  <div className="grid grid-cols-[repeat(auto-fill,minmax(max(6rem,30%),1fr))] gap-2">
                     {pg.map((c) => (
                       <DexTile key={c.word.id} c={c} onOpen={() => setOpen(c)} />
                     ))}
