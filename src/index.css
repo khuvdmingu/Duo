@@ -109,8 +109,9 @@
     z-index: -1;
     pointer-events: none;
     background: linear-gradient(to top, var(--background) 0%, color-mix(in oklab, var(--background) 82%, transparent) 55%, transparent 100%);
-    backdrop-filter: blur(16px);
+    /* -webkit- 를 먼저 쓴다. 뒤에 쓰면 빌드가 앞의 것을 지워서, 크롬과 안드로이드에서는 흐림이 통째로 빠져 있었다 (12/22) */
     -webkit-backdrop-filter: blur(16px);
+    backdrop-filter: blur(16px);
     mask-image: linear-gradient(to top, #000 60%, transparent 100%);
     -webkit-mask-image: linear-gradient(to top, #000 60%, transparent 100%);
   }
@@ -136,8 +137,8 @@
     pointer-events: none;
     /* 12/13: 제목 줄 높이(약 70%)까지는 불투명하게 — 자판이 올라와 화면이 밀릴 때 아래 글(복습 횟수·마디 안내)이 제목 뒤로 비쳐 겹치던 것. 아래 가장자리만 흐려진다 */
     background: linear-gradient(to bottom, var(--background) 0%, var(--background) 70%, transparent 100%);
-    backdrop-filter: blur(16px);
     -webkit-backdrop-filter: blur(16px);
+    backdrop-filter: blur(16px);
     mask-image: linear-gradient(to bottom, #000 75%, transparent 100%);
     -webkit-mask-image: linear-gradient(to bottom, #000 75%, transparent 100%);
   }
