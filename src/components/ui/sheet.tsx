@@ -91,7 +91,8 @@ export function Sheet({
         aria-modal="true"
         aria-label={label}
         tabIndex={-1}
-        className={cn(className ?? 'sheet-in flex w-full max-w-[440px] flex-col gap-2 rounded-t-[38px] border-t bg-card px-4 pt-5 pb-sheet', 'relative outline-none')}
+        // 어떤 창이든 화면보다 길어지면 스크롤된다 (글자 150%, 12/23). 가운데만 스크롤하는 창은 className 의 max-h 가 이긴다
+        className={cn('max-h-[92dvh] overflow-y-auto overscroll-contain', className ?? 'sheet-in flex w-full max-w-[440px] flex-col gap-2 rounded-t-[38px] border-t bg-card px-4 pt-5 pb-sheet', 'relative outline-none')}
         onClick={(e) => e.stopPropagation()}
       >
         {drag && <span aria-hidden className="pointer-events-none absolute top-2 left-1/2 h-1 w-9 -translate-x-1/2 rounded-full bg-muted-foreground/40" />}

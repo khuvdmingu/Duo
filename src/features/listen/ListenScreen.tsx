@@ -551,7 +551,8 @@ export function ListenScreen({ onExit, autoStart = false }: { onExit: () => void
             </button>
           </div>
         )}
-        <div className="flex items-center gap-2">
+        {/* 글자를 키우면 「듣기 시작」이 다음 줄로 내려간다 (360 폭 150% 에서 화면이 470 까지 넓어지던 것, 12/23) */}
+        <div className="flex flex-wrap items-center gap-2">
           <Button size="lg" variant="outline" className="shrink-0 px-3" aria-label="이전 단어" disabled={!words?.length} onClick={() => jump(i - 1)}>
             <SkipBack />
           </Button>

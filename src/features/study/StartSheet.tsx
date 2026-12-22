@@ -69,7 +69,7 @@ export function StartSheet({
   const heavy = pace ? dueMin > pace.availMin * 0.75 : reviews > Math.max(40, n * 10)
 
   return (
-    <Sheet label="이번 학습 분량" onClose={onClose} className="sheet-in flex w-full max-w-[440px] flex-col gap-4 rounded-t-[38px] border-t bg-card px-4 pt-6 pb-sheet">
+    <Sheet label="이번 학습 분량" onClose={onClose} className="sheet-in flex max-h-[92dvh] w-full max-w-[440px] flex-col gap-4 rounded-t-[38px] border-t bg-card px-4 pt-6 pb-sheet">
         <div className="flex items-center gap-3">
           <Emoji name="bullseye" className="size-10" />
           <div className="flex min-w-0 flex-1 flex-col">
@@ -85,6 +85,8 @@ export function StartSheet({
           <SheetClose onClose={onClose} className="-mr-2 self-start" />
         </div>
 
+        {/* 글자를 키우면 창이 화면보다 길어진다: 가운데만 스크롤, 제목 줄과 「시작」은 늘 보이게 (12/23) */}
+        <div className="-mx-4 flex flex-col gap-4 overflow-y-auto overscroll-contain px-4 *:shrink-0">
         <div className="flex items-end gap-3">
           <div className="flex flex-1 flex-col gap-1">
             <span className="text-meta text-muted-foreground">새 단어</span>
@@ -155,6 +157,7 @@ export function StartSheet({
               ? `${roundSize}개씩 ${rounds}바퀴, 약 ${minutes}분`
               : `복습만 해요, 약 ${minutes}분`}
         </p>
+        </div>
 
         <Button size="lg" className="rounded-full" onClick={() => onStart(n, quiz)} disabled={n === 0 && due === 0 && held === 0}>
           시작
