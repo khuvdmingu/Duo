@@ -12,7 +12,7 @@ import { Button } from '@/components/ui/button'
 import { cn, shuffle } from '@/lib/utils'
 import { Input } from '@/components/ui/input'
 import { Progress } from '@/components/ui/progress'
-import { TopBar } from '@/components/TopBar'
+import { TopBar, useScreenTitle } from '@/components/TopBar'
 import { db } from '@/db/db'
 import type { CardRow, Settings, Word } from '@/data/types'
 import { applyReview, buildQueue, easyStrictNow, getSettings, introduceWord, missSpelling, pendingChecks, restoreSnapshot, takeSnapshot, onlyEarly, rewindRecall, type QueueItem, type UndoSnapshot } from '@/srs/session'
@@ -1227,8 +1227,14 @@ function FeedbackView({ f, onNext, onSplit, showDiff = true }: { f: Feedback; on
 
 function Done({ s, onExit, onDecisions, onMistakes }: { s: Summary; onExit: () => void; onDecisions?: () => void; onMistakes?: () => void }) {
   const acc = s.cards ? Math.round((s.correct / s.cards) * 100) : 0
+  // 끝 화면에는 윗줄이 없어서 화면 이름이 「뜻 카드」로 남고 초점도 사라졌다 (12/23)
+  const h1 = useRef<HTMLHeadingElement>(null)
+  useScreenTitle('학습 끝', h1)
   return (
     <div className="flex min-h-full flex-col">
+      <h1 ref={h1} tabIndex={-1} className="sr-only">
+        학습 끝
+      </h1>
       <Confetti burst={s.rank.before && s.rank.after.tier.from > s.rank.before.tier.from ? 180 : 110} />
       <div className="pt-top flex flex-1 flex-col items-center justify-center gap-6 px-6 pb-6 text-center">
         <div className="flex size-32 animate-[pop_600ms_ease-out] items-center justify-center rounded-full bg-warning/12">
