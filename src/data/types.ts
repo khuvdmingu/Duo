@@ -175,6 +175,9 @@ export interface CardRow {
   picPeek?: number
 }
 
+/** 글꼴을 쓸 곳: 아래 메뉴 네 탭 + 학습 + 설정 (lib/appFont.ts) */
+export type FontArea = 'home' | 'study' | 'practice' | 'hear' | 'records' | 'settings'
+
 export interface LogRow {
   id?: number
   cardId: string
@@ -349,6 +352,12 @@ export interface Settings {
   navLabels?: boolean
   /** 앱 글자 크기 % (12/19 접근성, lib/textScale.ts). 없으면 100 */
   textScale?: 90 | 100 | 115 | 130 | 150
+  /** 앱 글꼴 (12/22, lib/appFont.ts 의 key, 내 글꼴 파일은 my:번호). 없으면 Pretendard */
+  font?: string
+  /** 그 글꼴을 쓸 곳. 없으면 앱 전체 */
+  fontAreas?: FontArea[]
+  /** 영어 단어와 예문에도 쓰기. 없으면 켬 */
+  fontWord?: boolean
   /** 빈칸 쓰기 시간 (12/19 접근성): normal = 20초(DET) · long = 40초 · off = 제한 없음. 없으면 normal */
   spellTime?: 'normal' | 'long' | 'off'
   /** 실험실 (12/8, src/fun/lab.ts): 재미 UX 실험 기능 켜기·끄기. 없으면 모두 끔 */

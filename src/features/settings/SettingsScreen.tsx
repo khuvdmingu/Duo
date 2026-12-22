@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useId, useRef, useState } from 'react'
-import { AudioLines, Bell, Download, Headphones, Image as ImageIcon, Info, Trophy, CalendarCheck, CalendarDays, ListMusic, Moon, ChevronRight, CloudSun, Smile, FastForward, Flag, Gauge, Globe, GraduationCap, Hand, Layers, Lightbulb, Mic, Music, PenLine, Percent, Repeat, RotateCcw, ShieldCheck, Sparkles, SpellCheck, Target, Vibrate, Volume2, VolumeX, type LucideIcon, Timer, Type, Tag } from 'lucide-react'
+import { AudioLines, Bell, Download, Headphones, Image as ImageIcon, Info, Trophy, CalendarCheck, CalendarDays, ListMusic, Moon, ChevronRight, CloudSun, Smile, FastForward, Flag, Gauge, Globe, GraduationCap, Hand, Layers, Lightbulb, Mic, Music, PenLine, Percent, Repeat, RotateCcw, ShieldCheck, Sparkles, SpellCheck, Target, Vibrate, Volume2, VolumeX, type LucideIcon, Timer, Type, Tag, ALargeSmall, Languages, LayoutGrid } from 'lucide-react'
 import { lines } from '@/components/Lines'
 import { Emoji } from '@/components/Emoji'
 import { Button } from '@/components/ui/button'
@@ -12,6 +12,8 @@ import { LEVELS, type Level, type Settings } from '@/data/types'
 import { cn } from '@/lib/utils'
 import { SwitchMark } from '@/components/ui/switch'
 import { TEXT_SCALES, applyTextScale } from '@/lib/textScale'
+import { applyFont, fontOf } from '@/lib/appFont'
+import { FontAreas, FontPicker } from './FontPicker'
 import { setNavLabels } from '@/lib/navPrefs'
 import { getSettings } from '@/srs/session'
 import { BackupPanel } from './BackupPanel'
@@ -85,6 +87,7 @@ async function persist(patch: Partial<Settings>): Promise<Settings> {
   await setKV('settings', next)
   setLab(next)
   applyTextScale(next.textScale)
+  applyFont(next)
   setNavLabels(next.navLabels === true)
   applyAudioSettings(next)
   // 라디오가 트는 중이면 배경음악은 계속 꺼 둔다 (12/14 R3: 설정을 저장하면 다시 켜져 겹쳤다)
@@ -607,7 +610,21 @@ export function SettingsScreen({ onExit, onGuide, onTour, onWidgets, start }: { 
         </Group>
         </>)}
         {sec === 'view' && (<>
-        <Field icon={Type} label="글자 크기" hint="이 앱의 글자만 줄이거나 키워요. 단추와 여백도 같이 바뀌어요. 폰 설정의 글자 크기와는 따로예요.">
+        <Field icon={Type} label="글꼴" hint="네모반듯체는 영어가 없어서 영어만 원래 글꼴로 나와요. 앱에 없는 글꼴은 파일을 받아서 넣으면 이 폰에서만 써요.">
+          <FontPicker s={s} update={update} />
+        </Field>
+        {fontOf(s.font).key !== 'pretendard' && (
+          <>
+            <Field icon={LayoutGrid} label="글꼴을 쓸 곳" hint="앱 전체에 쓰거나, 쓸 곳만 여러 개 골라요.">
+              <FontAreas s={s} update={update} />
+            </Field>
+            {fontOf(s.font).latin && <Toggle icon={Languages} label="영어 단어와 예문에도 쓰기" hint="끄면 영어는 글자가 잘 구분되는 원래 글꼴로 나와요." on={s.fontWord !== false} onChange={(v) => {
+              applyFont({ ...s, fontWord: v })
+              update({ fontWord: v })
+            }} />}
+          </>
+        )}
+        <Field icon={ALargeSmall} label="글자 크기" hint="이 앱의 글자만 줄이거나 키워요. 단추와 여백도 같이 바뀌어요. 폰 설정의 글자 크기와는 따로예요.">
           <div className="grid grid-cols-5 gap-2">
             {TEXT_SCALES.map((v) => (
               <button
@@ -617,7 +634,7 @@ export function SettingsScreen({ onExit, onGuide, onTour, onWidgets, start }: { 
                   applyTextScale(v)
                   update({ textScale: v })
                 }}
-                className={cn('min-h-12 rounded-md border px-1 py-1 leading-tight font-semibold text-balance', (s.textScale ?? 100) === v ? 'border-primary bg-secondary text-secondary-foreground' : 'text-muted-foreground')}
+                className={cn('min-h-12 rounded-md border px-0.5 py-1 text-sm leading-tight font-semibold text-balance', (s.textScale ?? 100) === v ? 'border-primary bg-secondary text-secondary-foreground' : 'text-muted-foreground')}
               >
                 {{ 90: '작게', 100: '보통', 115: '크게', 130: '더 크게', 150: '아주 크게' }[v]}
               </button>
@@ -903,14 +920,14 @@ function SettingsMenu({ s, onOpen }: { s: Settings; onOpen: (x: Sec) => void }) 
   const line: Record<Sec, string> = {
     goal: `시험 ${s.examDate.replaceAll('-', '.')}, 목표 ${s.targetScore}점, ${s.goalLevels.join(', ')}`,
     daily: `새 단어 ${s.dailyNewMode === 'auto' ? '자동' : `${s.dailyNew}개`}, ${REVIEW[s.reviewMode ?? 'normal']}${s.reminderOn ? ', 알림 켬' : ''}`,
-    quiz: `${INPUT[s.inputStyle]}, 문제 ${QUIZ_MODES.find((m) => m.key === quizModeOf(s))?.label}, 빈칸 힌트 ${HINT[s.clozeHint ?? 'det']}${s.pictureQuiz ? ', 그림으로 묻기' : ''}`,
+    quiz: `${INPUT[s.inputStyle]}, 문제 ${QUIZ_MODES.find((m) => m.key === quizModeOf(s))?.label}, ${s.pictureQuiz ? '그림으로 묻기' : `힌트 ${HINT[s.clozeHint ?? 'det']}`}`,
     voice: `${s.naturalVoice === false ? '폰 음성' : `AI ${VOICE[s.voiceGender ?? 'mix']} 목소리`}, ${s.speechRate.toFixed(1)}배${s.autoSpeak === false ? ', 카드 발음 끔' : ''}`,
     music: `배경음악 ${(s.bgm ?? 'auto') === 'off' ? '끔' : s.bgm === 'pick' ? '고른 곡' : '시간대 자동'}${mine ? `, 내 음악 ${mine}곡` : ''}${s.bgmSteady ? ', 크기 고정' : ''}, 진동 ${s.haptics !== false ? '켬' : '끔'}`,
-    view: `글자 ${s.textScale ?? 100}%${s.navLabels === true ? ', 메뉴 이름 켬' : ''}, 빈칸 쓰기 ${{ normal: '20초', long: '40초', off: '제한 없음' }[s.spellTime ?? 'normal']}`,
+    view: `${s.font ? `${fontOf(s.font).name}, ` : ''}글자 ${s.textScale ?? 100}%${s.navLabels === true && !s.font ? ', 메뉴 이름 켬' : ''}, 빈칸 쓰기 ${{ normal: '20초', long: '40초', off: '제한 없음' }[s.spellTime ?? 'normal']}`,
     home: [...party.map((p) => `${CHARACTER_NAME[p.kind]} ${p.n}`), WEATHER[s.weatherMode ?? 'live']].join(', '),
     lab: (() => {
       const on = LAB_ITEMS.filter((x) => s.lab?.[x.key])
-      return on.length === LAB_ITEMS.length ? '모두 켬, 공부를 게임처럼' : on.length ? `${on.length}개 켬: ${on.map((x) => x.title).join(', ')}` : '공부를 게임처럼, 클라드가 알려 줘요 (꺼짐)'
+      return on.length === LAB_ITEMS.length ? '모두 켬, 공부를 게임처럼' : on.length ? `${LAB_ITEMS.length}개 중 ${on.length}개 켬` : '꺼짐, 공부를 게임처럼'
     })(),
     data: `${BUILD ? `v0.1.${BUILD}` : '웹판'}, 백업, 학습 기록 되돌리기`,
   }
@@ -1531,8 +1548,9 @@ function ScoreInputs({ scores, goal, onChange }: { scores: TestScores; goal: Lev
       </div>
       {est && (
         <span className="text-xs leading-5 text-muted-foreground">
-          {est.from.join(', ')} → 어휘 약 {est.words.toLocaleString()}단어로 봐요 (믿는 정도 {Math.round(est.weight * 100)}%).
-          {fast.length > 0 && ` 빠른 거르기 대상: ${fast.join(', ')}`}
+          {est.from.join(', ')} → 어휘 약 {est.words.toLocaleString()}단어
+          <br />
+          믿는 정도 {Math.round(est.weight * 100)}%{fast.length > 0 && `, 빠른 거르기 대상 ${fast.join(', ')}`}
         </span>
       )}
     </div>

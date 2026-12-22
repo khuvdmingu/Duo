@@ -157,7 +157,7 @@ export function PairDrill({
           </span>
           <p className="text-title2 leading-8 font-bold">어느 쪽이 들렸나요?</p>
         </div>
-        <button onClick={() => play()} className="flex w-fit items-center gap-2 rounded-full py-2 pr-4 pl-3 text-body font-semibold text-primary active:bg-primary/10" aria-label="다시 듣기">
+        <button onClick={() => play()} className="flex min-h-11 w-fit items-center gap-2 rounded-full py-2 pr-4 pl-3 text-body font-semibold text-primary active:bg-primary/10" aria-label="다시 듣기">
           <Volume2 className="size-5" /> 다시 듣기
         </button>
         {picked !== null && (
@@ -176,7 +176,7 @@ export function PairDrill({
                 {/* 두 소리 견주어 듣기: 같은 목소리로 */}
                 <div className="flex gap-2">
                   {([0, 1] as const).map((k) => (
-                    <button key={k} onClick={() => play(k)} className="flex items-center gap-1.5 rounded-full bg-muted/60 py-2 pr-4 pl-3 active:bg-muted">
+                    <button key={k} onClick={() => play(k)} className="flex min-h-11 items-center gap-1.5 rounded-full bg-muted/60 py-2 pr-4 pl-3 active:bg-muted">
                       <Volume2 className="size-4 text-muted-foreground" />
                       <span lang="en" className="font-word text-md font-semibold">{t.pair[k]}</span>
                     </button>

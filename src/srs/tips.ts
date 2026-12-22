@@ -105,7 +105,7 @@ export function tipsFor(word: Word, inp: TipInput): Tip[] {
   const synParts: string[] = []
   if (word.syn?.length) synParts.push(`비슷한 말 ${word.syn.slice(0, 2).map((s, i) => (word.synKo?.[i] ? `${s}(${word.synKo[i]})` : s)).join(', ')}`)
   if (word.ant?.length) synParts.push(`반대말 ${word.ant.slice(0, 2).join(', ')}`)
-  const syn: Tip[] = synParts.length ? [{ kind: 'syn', text: synParts.join(' / ') }] : []
+  const syn: Tip[] = synParts.length ? [{ kind: 'syn', text: synParts.join('\n') }] : []
   const order = inp.skill === 'meaning' ? [mix, etym, syn, loan, family] : [spell, etym, family, loan, syn]
   // 어원 자료의 가운뎃점은 화면에 안 쓴다 (12/22)
   return order

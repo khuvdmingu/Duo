@@ -918,7 +918,7 @@ export function Study({ onExit, onDecisions, onMistakes, newCount, quick }: { on
       {/* 실험실 「확신 걸기」: 카드를 건드리기 전에만 걸 수 있다 (누르거나 쓰기 시작하면 잠금) */}
       {!stage && !feedback && current?.kind === 'review' && labOn('bet') && (
         <>
-          <div className="flex items-center justify-between gap-2 pr-4">
+          <div className="flex flex-wrap items-center gap-x-2 pr-4">
             <ReviewTally card={current.card} word={current.word} practice={current.practice} />
             <BetChip on={betId === current.card.id} locked={lockedId === current.card.id} onToggle={() => setBetId(betId === current.card.id ? null : current.card.id)} />
           </div>
@@ -1024,31 +1024,39 @@ function ReviewTally({ card, word, practice = false }: { card: CardRow; word: Wo
   // 판 끝 「한 번 더」(12/10 S1)는 채점하는 카드처럼 보이지 않게 (통합 세션 화면 확인 ⑦)
   if (practice)
     return (
-      <div className="flex items-center gap-1 px-5 pt-1 pb-2 text-meta text-muted-foreground">
+      <div className="flex items-center gap-1 px-5 pt-1 pb-2 text-meta whitespace-nowrap text-muted-foreground">
         <Repeat2 className="size-4" aria-hidden />
         한 번 더, 채점 없음
       </div>
     )
   return (
-    <div className="flex items-center gap-3 px-5 pt-1 pb-2 text-meta text-muted-foreground">
-      <span className="flex items-center gap-1">
-        <Repeat2 className="size-4" aria-hidden />
-        {/* 왜 아는 단어를 묻는지 보이게 (12/22) */}
-        {card.skill === 'meaning' && word.status === 'known' && (nth === 1 || card.grad) ? '안다고 한 단어 확인' : nth === 1 ? '첫 복습' : `${nth}번째 복습`}
-      </span>
-      {!!wrong && (
-        <span className={cn('flex items-center gap-0.5', wrong >= 3 ? 'font-bold text-danger' : 'text-warning')} aria-label={`이 단어 틀린 횟수 ${wrong}번`}>
-          {wrong <= 5 ? (
-            Array.from({ length: wrong }, (_, i) => <Star key={i} className="size-3.5 fill-current" aria-hidden />)
-          ) : (
-            <>
-              <Star className="size-3.5 fill-current" aria-hidden />
-              <span className="tabular-nums">×{wrong}</span>
-            </>
-          )}
-          <span className="ml-1">틀림</span>
+    // 한 줄로만 (12/22): 옆에 「확신 걸기」가 있고 글자를 키워도 「6번째 / 복습」으로 갈리지 않게. 자리가 좁으면 별을 ★×4 로 줄인다
+    <div className="@container min-w-0 flex-1 basis-48">
+      <div className="flex items-center gap-3 px-5 pt-1 pb-2 text-meta whitespace-nowrap text-muted-foreground">
+        <span className="flex shrink-0 items-center gap-1">
+          <Repeat2 className="size-4" aria-hidden />
+          {/* 왜 아는 단어를 묻는지 보이게 (12/22) */}
+          {card.skill === 'meaning' && word.status === 'known' && (nth === 1 || card.grad) ? '아는 단어 확인' : nth === 1 ? '첫 복습' : `${nth}번째 복습`}
         </span>
-      )}
+        {!!wrong && (
+          <span className={cn('flex shrink-0 items-center gap-0.5', wrong >= 3 ? 'font-bold text-danger' : 'text-warning')} aria-label={`이 단어 틀린 횟수 ${wrong}번`}>
+            {wrong <= 5 && (
+              <span className={cn('flex gap-0.5', wrong > 2 && '@max-[15.5rem]:hidden')}>
+                {Array.from({ length: wrong }, (_, i) => (
+                  <Star key={i} className="size-3.5 fill-current" aria-hidden />
+                ))}
+              </span>
+            )}
+            {wrong > 2 && (
+              <span className={cn('flex items-center gap-0.5', wrong <= 5 && '@min-[15.5rem]:hidden')}>
+                <Star className="size-3.5 fill-current" aria-hidden />
+                <span className="tabular-nums">×{wrong}</span>
+              </span>
+            )}
+            <span className="ml-1">틀림</span>
+          </span>
+        )}
+      </div>
     </div>
   )
 }

@@ -283,7 +283,7 @@ export function MistakesScreen({ onExit, days: fixedDays }: { onExit: () => void
                           </span>
                         )}
                         {/* 접힌 줄엔 팁 한 줄 (헷갈린 뜻은 바로 위 줄에 있으니 그 대비는 빼고) */}
-                        {open !== key && tip && <span className="line-clamp-2 text-cap leading-5 text-primary">💡 {tip.text}</span>}
+                        {open !== key && tip && <span className="line-clamp-2 text-cap leading-5 text-primary">💡 {tip.text.split('\n')[0]}</span>}
                       </span>
                       <span className="flex shrink-0 flex-col items-end gap-0.5">
                         <span className={cn('rounded-full px-2 py-0.5 text-cap font-semibold tabular-nums', g.fixed ? 'bg-muted text-muted-foreground' : 'bg-danger-soft text-danger')}>{g.n}번</span>
@@ -529,7 +529,7 @@ function Practice({ rows, onExit, tipsOf }: { rows: MistakeRow[]; onExit: () => 
               <PosTag pos={r.word.pos} />
             </div>
             {shown ? <p className="text-xl font-semibold">{plainDots(r.word.ko)}</p> : <p className="text-muted-foreground">뜻을 떠올린 뒤 눌러 봐요</p>}
-            {shown && tipsOf(r)[0] && <p className="rounded-md bg-secondary/50 px-3 py-2 text-meta leading-5">💡 {tipsOf(r)[0].text}</p>}
+            {shown && tipsOf(r)[0] && <p className="rounded-md bg-secondary/50 px-3 py-2 text-meta leading-5">💡 {lines(tipsOf(r)[0].text)}</p>}
           </>
         ) : (
           <>
@@ -579,7 +579,7 @@ function Practice({ rows, onExit, tipsOf }: { rows: MistakeRow[]; onExit: () => 
                 )}
               </p>
             )}
-            {shown && tipsOf(r)[0] && <p className="rounded-md bg-secondary/50 px-3 py-2 text-meta leading-5">💡 {tipsOf(r)[0].text}</p>}
+            {shown && tipsOf(r)[0] && <p className="rounded-md bg-secondary/50 px-3 py-2 text-meta leading-5">💡 {lines(tipsOf(r)[0].text)}</p>}
           </>
         )}
       </div>

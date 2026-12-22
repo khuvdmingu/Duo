@@ -345,7 +345,7 @@ function WordPeek({ lemma, gloss, onClose }: { lemma: string; gloss?: string; on
           <span lang="en" className="font-word text-3xl font-bold" style={fitWord(lemma, 30, 160)}>{lemma}</span>
           {gPos && <PosTag pos={gPos} />}
           {w?.level && <span className="rounded-full border px-2 py-0.5 text-cap font-semibold text-muted-foreground">{w.level}</span>}
-          <button aria-label="발음 듣기" className="ml-auto rounded-full p-2 text-muted-foreground active:bg-muted" onClick={() => void speaker.speak(lemma)}>
+          <button aria-label="발음 듣기" className="ml-auto grid size-12 shrink-0 place-items-center rounded-full text-muted-foreground active:bg-muted" onClick={() => void speaker.speak(lemma)}>
             <Volume2 className="size-5" />
           </button>
         </div>
@@ -500,7 +500,7 @@ function Quiz({ r, onBack, onFinish, onList }: { r: Reading; onBack: () => void;
       <div className="flex flex-1 flex-col gap-4 px-4 pt-4 pb-8">
         {step === 0 && (
           <>
-            <p className="text-meta text-muted-foreground">DET 「Complete the Words」처럼 지문 속 문장의 빠진 글자를 채워 보세요.</p>
+            <p className="text-meta text-muted-foreground">DET처럼 문장의 빠진 글자를 채워 보세요.</p>
             <p lang="en" className="font-word text-lead leading-10">
               {pieces.map((p, i) => {
                 if (typeof p === 'string') return <span key={i}>{p}</span>
