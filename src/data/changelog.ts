@@ -15,6 +15,15 @@ export interface ChangeEntry {
 
 export const CHANGELOG: ChangeEntry[] = [
   {
+    id: '2026-12-23a',
+    date: '12월 23일',
+    title: '「몇 년 전 오늘」 영어 문장 소리가 자연스러워졌어요',
+    go: 'settings-voice',
+    items: [
+      '「몇 년 전 오늘」의 영어 문장 듣기가 자연스러운 음성으로 바뀌었어요. 남자 목소리는 설정 「발음」에서 「새 음성 받기」를 누른 뒤에 나와요.',
+    ],
+  },
+  {
     id: '2026-12-22h',
     date: '12월 22일',
     title: '저녁에는 이어폰이 없어도 소리가 나요',
