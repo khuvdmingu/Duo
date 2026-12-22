@@ -232,7 +232,7 @@ export function PackLevelGuess({ word, index, count, onDone, season }: { word: W
           <span lang="en" className="font-word font-bold" style={fitWord(word.lemma, 48, 88)}>
             {word.lemma}
           </span>
-          <span className="flex flex-col items-start gap-3" data-coach="pack-card">
+          <span className="flex flex-col items-start gap-3 self-stretch" data-coach="pack-card">
             <span className="text-body font-semibold">이 단어 수준은?</span>
             <span className="grid w-full grid-cols-[repeat(auto-fit,minmax(3rem,1fr))] gap-2">
               {LEVELS.map((lv) => {
