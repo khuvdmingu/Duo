@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react'
-import { CLAWD_MOVES, CLAWD_POOLS, CLAWD_SEASON_MOVES, DEFAULT_CHARACTER, PARTY_MAX, cacheCharacter, cacheParty, cachedParty, clawdMovePose, drawClawd, interleave, partyList, type CharKind, type ClawdMove, type ClawdPose, type PixelKind } from './clawd'
+import { CLAWD_MOVES, CLAWD_POOLS, DEFAULT_CHARACTER, PARTY_MAX, cacheCharacter, cacheParty, cachedParty, clawdMovePose, drawClawd, interleave, partyList, seasonMoves, type CharKind, type ClawdMove, type ClawdPose, type PixelKind } from './clawd'
 import { PLANT_ACT_SEC, PLANT_H, drawPlant, drawPlantAct, plantActPose, plantBloomCells, plantCells, plantMotion, plantTop, type PlantAct, type PlantCell, type PlantMood } from './plant'
 import { charDepthNow, clawdOutfitNow, clawdSkinNow, plantLookNow, refreshLooks, seasonOf } from './looks'
 import type { PlantFace } from './plantMore'
@@ -112,6 +112,8 @@ interface Agent {
   byFriend?: boolean
   /** Clawd: 화분이 옆까지 걸어가서 물 주기 */
   waterAfter?: boolean
+  /** 눈싸움 상대까지의 칸 수 (12/22). 짝이 없으면 없음 */
+  gap?: number
 }
 
 const imgCache = new Map<string, Promise<HTMLImageElement>>()
@@ -205,6 +207,7 @@ function clawdPose(a: Agent, st: number, now: number, kk: number): { pose: Clawd
   if (a.state === 'peck') return { pose: { wave: Math.floor(a.t * 8) % 2 ? 2 : 1, eyes: 'happy' }, lift: 0 }
   if (a.state === 'act' && a.act in CLAWD_MOVES) {
     const r = clawdMovePose(a.act as unknown as ClawdMove, a.t, a.seed)
+    if (a.gap !== undefined) r.pose.gap = a.gap
     return { pose: r.pose, lift: r.lift * kk }
   }
   // 숨: 몸은 거의 그대로, 들숨에 윗줄이 한 톤 밝아진다 (12/12)
@@ -446,7 +449,7 @@ export function KiwiStage({
         a.t = 0
       } else if (named && r < 0.8) playFrom(a, named)
       else if (dozy) playFrom(a, 'doze')
-      else if (isC(a) && rnd(a.seed++) < 0.12) playClawd(a, pick(CLAWD_SEASON_MOVES[seasonOf()], a))
+      else if (isC(a) && rnd(a.seed++) < 0.22) playClawd(a, pick(seasonMoves(seasonOf(), new Date().getMonth() + 1), a))
       else if (isC(a)) playFrom(a, m === 'gladhop' ? 'gladhop' : 'any')
       else play(a, rnd(a.seed++) < 0.3 ? m : pick(m === 'gladhop' ? POOLS.gladhop : POOLS.any, a))
     }
@@ -485,6 +488,20 @@ export function KiwiStage({
       a.t = 0
       a.act = m as unknown as KiwiAct
       a.until = CLAWD_MOVES[m]
+      a.gap = undefined
+      if (m === 'snowfight') snowPair(a)
+    }
+    /** 눈싸움 (12/22): 놀고 있는 픽셀 친구가 가까이 있으면 마주 보고 서로 던진다. 없으면 혼자 멀리 던지고 날아온 눈에 맞는다 */
+    const snowPair = (a: Agent) => {
+      const kk = k()
+      const free = (b: Agent) => b !== a && isC(b) && (b.state === 'idle' || b.state === 'peck' || (b.state === 'walk' && !b.waterAfter))
+      const far = (b: Agent) => Math.abs(b.x - a.x)
+      const foe = agents.filter((b) => free(b) && far(b) > kk * 1.1).sort((b, d) => far(b) - far(d))[0]
+      if (!foe) return
+      a.face = foe.x > a.x ? 1 : -1
+      playClawd(foe, 'snowback')
+      foe.face = a.face === 1 ? -1 : 1
+      a.gap = foe.gap = Math.round(far(foe) / Math.max(1, Math.round(kk * 0.075)))
     }
     // 띠 그림은 그 동작을 처음 할 때 받는다 (받는 동안은 그냥 서 있다가 다음에)
     const play = (a: Agent, act: KiwiAct) => {

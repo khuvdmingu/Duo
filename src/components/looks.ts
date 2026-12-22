@@ -49,9 +49,9 @@ export function autoOutfit(o: { streak: number; goal: number; doneToday: boolean
   return { why: '' }
 }
 
-/** 화분이 장식 자동: 12월 꼬마전구와 별 · 1~2월 목도리 · 3~5월 작은 새 · 6~8월 달팽이 · 9~11월 곁 버섯 */
+/** 화분이 장식 자동: 12월 꼬마전구와 별과 선물 더미 · 1~2월 목도리 · 3~5월 작은 새 · 6~8월 달팽이 · 9~11월 곁 버섯 */
 export function autoDeco(month: number): PlantDeco[] {
-  if (month === 12) return ['lights', 'star']
+  if (month === 12) return ['lights', 'star', 'gifts']
   if (month <= 2) return ['scarf']
   if (month <= 5) return ['bird']
   if (month <= 8) return ['snail']

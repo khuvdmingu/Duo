@@ -22,7 +22,7 @@ import { fastScreenLevels, scoreEstimate, withoutGoal, type TestScores } from '@
 import { GRADES, newWordLevelsText, studyLevelOfGrade } from '@/srs/grades'
 import { setAutoSpeak, sfx } from '@/lib/sfx'
 import { reviewCap } from '@/srs/session'
-import { CHARACTER_EN, CHARACTER_NAME, PARTY_MAX, cacheCharacter, cacheParty, drawClawd, partyList, type CharKind, type PartyItem } from '@/components/clawd'
+import { CHARACTERS, CHARACTER_EN, CHARACTER_NAME, PARTY_MAX, cacheCharacter, cacheParty, drawClawd, partyList, type CharKind, type PartyItem } from '@/components/clawd'
 import { drawPlant, plantCells } from '@/components/plant'
 import { plantNow } from '@/srs/plant'
 import { CITIES } from '@/lib/weather'
@@ -38,9 +38,10 @@ import { CHANGELOG } from '@/data/changelog'
 import { KiwiStage } from '@/components/KiwiStage'
 import { CLAWD_OUTFIT_NAME, type ClawdOutfit } from '@/components/clawd'
 import { CLAWD_SKIN_NAME, type ClawdSkin } from '@/components/clawdLooks'
-import { PLANT_FLOWER_NAME, PLANT_POT_NAME, PLANT_SEASON_NAME, type PlantFlower, type PlantPot } from '@/components/plant'
+import { PLANT_FLOWER_NAME, PLANT_POT_NAME, PLANT_SEASON_NAME, type PlantFlower, type PlantLook, type PlantPot } from '@/components/plant'
 import { PLANT_DECO_NAME, PLANT_KIND_NAME, POT_GLAZE_NAME, POT_SHAPE_NAME, type PlantDeco, type PlantKind, type PotGlaze, type PotShape } from '@/components/plantMore'
-import { outfitWhy, refreshLooks, seasonOf } from '@/components/looks'
+import { autoDeco, autoOutfit, outfitWhy, refreshLooks, seasonOf } from '@/components/looks'
+import { ClawdPreview, DecoPreview, LookChip, PlantPreview } from './LookPreview'
 import { LAB_ITEMS, setLab } from '@/fun/lab'
 import { forgetCoachCache } from '@/fun/Coach'
 import { LabSection } from '@/fun/LabSection'
@@ -918,7 +919,7 @@ function Group({ title, children }: { title: string; children: React.ReactNode }
   )
 }
 
-const KINDS: CharKind[] = ['kiwi', 'clawd', 'mushroom', 'hermit', 'bookworm', 'worm', 'cactus', 'plant']
+const KINDS = CHARACTERS.filter((k): k is CharKind => k !== 'both')
 
 function groupParty(list: CharKind[]): PartyItem[] {
   const out: PartyItem[] = []
@@ -931,7 +932,7 @@ function groupParty(list: CharKind[]): PartyItem[] {
 }
 
 /** 홈 친구 고르기: 캐릭터마다 − 숫자 +, 맨 처음 넣은 친구가 대표 (위젯·학습 친구·글 속 이름) */
-/** 꾸미기 (12/8): 클라드 모자 등 · 화분이 화분 색·꽃 색·계절 (components/looks.ts 가 규칙) */
+/** 꾸미기 (12/8): 클라드 모자 등 · 화분이 화분 색·꽃 색·계절 (components/looks.ts 가 규칙). 12/22: 버튼마다 고르면 어떻게 보이는지 그림 (LookPreview.tsx) */
 function LooksField({ s, update }: { s: Settings; update: (p: Partial<Settings>) => void }) {
   const outfit = s.clawdOutfit ?? 'auto'
   const goal = s.streakGoal ?? 30
@@ -941,7 +942,19 @@ function LooksField({ s, update }: { s: Settings; update: (p: Partial<Settings>)
     const id = window.setTimeout(() => void refreshLooks().then((l) => setWhy(l.outfit ? `${CLAWD_OUTFIT_NAME[l.outfit]}${l.why ? ` (${l.why})` : ''}` : '없음')), 600)
     return () => window.clearTimeout(id)
   }, [s.clawdOutfit, s.streakGoal, s.clawdSkin, s.charDepth, s.plantPot, s.plantFlower, s.plantSeason, s.plantKind, s.plantShape, s.plantGlaze, s.plantDeco])
-  const chip = (on: boolean) => cn('min-h-11 rounded-md border px-1.5 py-1 text-cap leading-tight font-semibold text-balance', on ? 'border-primary bg-secondary text-secondary-foreground' : 'text-muted-foreground')
+  const month = new Date().getMonth() + 1
+  const skin = s.clawdSkin
+  const depth = !!s.charDepth
+  /** 지금 화분이 차림. 버튼 그림은 여기서 그 버튼 하나만 바꾼 모습 (장식은 화분을 가리니 뺀다) */
+  const look: PlantLook = {
+    pot: s.plantPot ?? 'terra',
+    flower: s.plantFlower ?? 'pink',
+    season: (s.plantSeason ?? 'auto') === 'auto' ? seasonOf() : 'none',
+    kind: s.plantKind ?? 'round',
+    shape: s.plantShape ?? 'classic',
+    glaze: s.plantGlaze ?? 'plain',
+    depth,
+  }
   const label = 'text-cap font-semibold text-muted-foreground'
   return (
     <div className="flex flex-col gap-3">
@@ -950,9 +963,9 @@ function LooksField({ s, update }: { s: Settings; update: (p: Partial<Settings>)
         <span className={label}>클라드</span>
         <div className="grid grid-cols-[repeat(auto-fill,minmax(4rem,1fr))] gap-1.5">
           {(['auto', 'none', ...(Object.keys(CLAWD_OUTFIT_NAME) as ClawdOutfit[])] as const).map((o) => (
-            <button key={o} className={chip(outfit === o)} aria-pressed={outfit === o} onClick={() => update({ clawdOutfit: o })}>
-              {o === 'auto' ? '자동' : o === 'none' ? '안 함' : CLAWD_OUTFIT_NAME[o].replace('동그란 ', '').replace('방울 ', '')}
-            </button>
+            <LookChip key={o} on={outfit === o} onClick={() => update({ clawdOutfit: o })} label={o === 'auto' ? '자동' : o === 'none' ? '안 함' : CLAWD_OUTFIT_NAME[o].replace('동그란 ', '').replace('방울 ', '')}>
+              <ClawdPreview outfit={o === 'none' ? undefined : o === 'auto' ? autoOutfit({ streak: 0, goal: 1, doneToday: false, month }).outfit : o} skin={skin} depth={depth} tall />
+            </LookChip>
           ))}
         </div>
         {outfit === 'auto' && (
@@ -963,81 +976,113 @@ function LooksField({ s, update }: { s: Settings; update: (p: Partial<Settings>)
         <span className={label}>클라드 색과 무늬</span>
         <div className="grid grid-cols-[repeat(auto-fill,minmax(4rem,1fr))] gap-1.5">
           {(Object.keys(CLAWD_SKIN_NAME) as ClawdSkin[]).map((k) => (
-            <button key={k} className={chip((s.clawdSkin ?? 'classic') === k)} aria-pressed={(s.clawdSkin ?? 'classic') === k} onClick={() => update({ clawdSkin: k })}>
-              {CLAWD_SKIN_NAME[k].replace('기본 ', '')}
-            </button>
+            <LookChip key={k} on={(skin ?? 'classic') === k} onClick={() => update({ clawdSkin: k })} label={CLAWD_SKIN_NAME[k].replace('기본 ', '')}>
+              <ClawdPreview skin={k} depth={depth} />
+            </LookChip>
           ))}
         </div>
         <span className={label}>모습 (클라드와 친구들, 화분이)</span>
         <div className="grid grid-cols-2 gap-1.5">
-          <button className={chip(!s.charDepth)} aria-pressed={!s.charDepth} onClick={() => update({ charDepth: false })}>
-            평면
-          </button>
-          <button className={chip(!!s.charDepth)} aria-pressed={!!s.charDepth} onClick={() => update({ charDepth: true })}>
-            입체 (옆면이 보여요)
-          </button>
+          <LookChip row on={!depth} onClick={() => update({ charDepth: false })} label="평면">
+            <ClawdPreview skin={skin} />
+          </LookChip>
+          <LookChip row on={depth} onClick={() => update({ charDepth: true })} label="입체 (옆면이 보여요)">
+            <ClawdPreview skin={skin} depth />
+          </LookChip>
         </div>
       </div>
       <div className="flex flex-col gap-1.5">
+        <XmasPlant s={s} update={update} />
         <span className={label}>화분이 나무 (첫 가지가 날 때부터 달라져요)</span>
         <div className="grid grid-cols-[repeat(auto-fill,minmax(4rem,1fr))] gap-1.5">
           {(Object.keys(PLANT_KIND_NAME) as PlantKind[]).map((k) => (
-            <button key={k} className={chip((s.plantKind ?? 'round') === k)} aria-pressed={(s.plantKind ?? 'round') === k} onClick={() => update({ plantKind: k })}>
-              {PLANT_KIND_NAME[k]}
-            </button>
+            <LookChip key={k} on={look.kind === k} onClick={() => update({ plantKind: k })} label={PLANT_KIND_NAME[k]}>
+              <PlantPreview look={{ ...look, kind: k }} />
+            </LookChip>
           ))}
         </div>
         <span className={label}>화분 모양</span>
         <div className="grid grid-cols-[repeat(auto-fill,minmax(4rem,1fr))] gap-1.5">
           {(Object.keys(POT_SHAPE_NAME) as PotShape[]).map((k) => (
-            <button key={k} className={chip((s.plantShape ?? 'classic') === k)} aria-pressed={(s.plantShape ?? 'classic') === k} onClick={() => update({ plantShape: k })}>
-              {POT_SHAPE_NAME[k].replace(' 화분', '')}
-            </button>
+            <LookChip key={k} on={look.shape === k} onClick={() => update({ plantShape: k })} label={POT_SHAPE_NAME[k].replace(' 화분', '')}>
+              <PlantPreview look={{ ...look, shape: k }} stage={1} crop="pot" />
+            </LookChip>
           ))}
         </div>
         <span className={label}>화분 색</span>
         <div className="grid grid-cols-[repeat(auto-fill,minmax(4rem,1fr))] gap-1.5">
           {(Object.keys(PLANT_POT_NAME) as PlantPot[]).map((p) => (
-            <button key={p} className={chip((s.plantPot ?? 'terra') === p)} onClick={() => update({ plantPot: p })}>
-              {PLANT_POT_NAME[p].replace(' 줄무늬', '')}
-            </button>
+            <LookChip key={p} on={look.pot === p} onClick={() => update({ plantPot: p })} label={PLANT_POT_NAME[p].replace(' 줄무늬', '')}>
+              <PlantPreview look={{ ...look, pot: p }} stage={1} crop="pot" />
+            </LookChip>
           ))}
         </div>
         <span className={label}>유약 무늬</span>
         <div className="grid grid-cols-[repeat(auto-fill,minmax(4rem,1fr))] gap-1.5">
           {(Object.keys(POT_GLAZE_NAME) as PotGlaze[]).map((k) => (
-            <button key={k} className={chip((s.plantGlaze ?? 'plain') === k)} aria-pressed={(s.plantGlaze ?? 'plain') === k} onClick={() => update({ plantGlaze: k })}>
-              {POT_GLAZE_NAME[k].replace('흘러내린 유약', '흘러내림')}
-            </button>
+            <LookChip key={k} on={look.glaze === k} onClick={() => update({ plantGlaze: k })} label={POT_GLAZE_NAME[k].replace('흘러내린 유약', '흘러내림')}>
+              <PlantPreview look={{ ...look, glaze: k }} stage={1} crop="pot" />
+            </LookChip>
           ))}
         </div>
         <span className={label}>장식</span>
         <div className="grid grid-cols-[repeat(auto-fill,minmax(4rem,1fr))] gap-1.5">
           {(['auto', 'none', ...(Object.keys(PLANT_DECO_NAME) as PlantDeco[])] as const).map((k) => (
-            <button key={k} className={chip((s.plantDeco ?? 'auto') === k)} aria-pressed={(s.plantDeco ?? 'auto') === k} onClick={() => update({ plantDeco: k })}>
-              {k === 'auto' ? '달마다' : k === 'none' ? '안 함' : PLANT_DECO_NAME[k].replace('화분 ', '')}
-            </button>
+            <LookChip key={k} on={(s.plantDeco ?? 'auto') === k} onClick={() => update({ plantDeco: k })} label={k === 'auto' ? '달마다' : k === 'none' ? '안 함' : PLANT_DECO_NAME[k].replace('화분 ', '')}>
+              <DecoPreview look={look} deco={k === 'auto' ? autoDeco(month) : k === 'none' ? [] : [k]} />
+            </LookChip>
           ))}
         </div>
         <span className={label}>꽃 색 (꽃 핀 나무가 되면)</span>
         <div className="grid grid-cols-[repeat(auto-fill,minmax(4rem,1fr))] gap-1.5">
           {(Object.keys(PLANT_FLOWER_NAME) as PlantFlower[]).map((p) => (
-            <button key={p} className={chip((s.plantFlower ?? 'pink') === p)} onClick={() => update({ plantFlower: p })}>
-              {PLANT_FLOWER_NAME[p]}
-            </button>
+            <LookChip key={p} on={look.flower === p} onClick={() => update({ plantFlower: p })} label={PLANT_FLOWER_NAME[p]}>
+              {/* 꽃 색은 꽃이 잘 보이는 둥근 나무로 (전나무나 트리에선 색이 안 드러난다) */}
+              <PlantPreview look={{ flower: p, depth }} crop="top" />
+            </LookChip>
           ))}
         </div>
         <span className={label}>계절</span>
         <div className="grid grid-cols-2 gap-1.5">
-          <button className={chip((s.plantSeason ?? 'auto') === 'auto')} onClick={() => update({ plantSeason: 'auto' })}>
-            달마다 (지금 {PLANT_SEASON_NAME[seasonOf()]})
-          </button>
-          <button className={chip(s.plantSeason === 'none')} onClick={() => update({ plantSeason: 'none' })}>
-            늘 초록
-          </button>
+          <LookChip row on={(s.plantSeason ?? 'auto') === 'auto'} onClick={() => update({ plantSeason: 'auto' })} label={`달마다 (지금 ${PLANT_SEASON_NAME[seasonOf()]})`}>
+            <PlantPreview look={{ ...look, season: seasonOf() }} />
+          </LookChip>
+          <LookChip row on={s.plantSeason === 'none'} onClick={() => update({ plantSeason: 'none' })} label="늘 초록">
+            <PlantPreview look={{ ...look, season: 'none' }} />
+          </LookChip>
         </div>
       </div>
     </div>
+  )
+}
+
+const XMAS_KEY = 'duo-xmas-before'
+type PlantPick = Pick<Settings, 'plantKind' | 'plantShape' | 'plantPot' | 'plantGlaze' | 'plantDeco'>
+const XMAS_SET = { plantKind: 'xmas', plantShape: 'gift', plantPot: 'red', plantGlaze: 'plain' } satisfies PlantPick
+
+/** 크리스마스 세트 (12/22): 한 번 누르면 트리, 선물 상자 화분, 장식까지. 다시 누르면 입기 전 차림으로 (기기에 적어 둔다) */
+function XmasPlant({ s, update }: { s: Settings; update: (p: Partial<Settings>) => void }) {
+  const on = s.plantKind === XMAS_SET.plantKind && s.plantShape === XMAS_SET.plantShape && s.plantPot === XMAS_SET.plantPot
+  const december = new Date().getMonth() === 11
+  const wear = () => {
+    const before: PlantPick = { plantKind: s.plantKind ?? 'round', plantShape: s.plantShape ?? 'classic', plantPot: s.plantPot ?? 'terra', plantGlaze: s.plantGlaze ?? 'plain', plantDeco: s.plantDeco ?? 'auto' }
+    localStorage.setItem(XMAS_KEY, JSON.stringify(before))
+    // 12월의 「달마다」 장식은 전구, 별, 선물 더미가 다 나온다. 다른 달엔 선물 더미만
+    update({ ...XMAS_SET, plantDeco: december ? 'auto' : 'gifts' })
+  }
+  const back = () => {
+    let before: PlantPick = { plantKind: 'round', plantShape: 'classic', plantPot: 'terra', plantGlaze: 'plain', plantDeco: 'auto' }
+    try {
+      before = { ...before, ...(JSON.parse(localStorage.getItem(XMAS_KEY) ?? '{}') as PlantPick) }
+    } catch {
+      // 적어 둔 게 깨졌으면 기본 차림으로
+    }
+    update(before)
+  }
+  return (
+    <LookChip row on={on} onClick={on ? back : wear} label={on ? '크리스마스 차림 벗기 (전 차림으로)' : '화분이 크리스마스 차림 입히기'}>
+      <PlantPreview look={{ kind: 'xmas', shape: 'gift', pot: 'red', season: 'winter', deco: ['lights', 'star', 'gifts'] }} />
+    </LookChip>
   )
 }
 
@@ -1092,9 +1137,9 @@ function CharThumb({ kind }: { kind: CharKind }) {
   useEffect(() => {
     const cv = ref.current
     if (!cv) return
-    const d = Math.min(2, window.devicePixelRatio || 1)
-    cv.width = 36 * d
-    cv.height = 32 * d
+    const d = Math.max(2, Math.min(3, window.devicePixelRatio || 1))
+    cv.width = 40 * d
+    cv.height = 34 * d
     const c = cv.getContext('2d')!
     c.imageSmoothingEnabled = kind === 'kiwi'
     if (kind === 'kiwi') {
@@ -1112,9 +1157,9 @@ function CharThumb({ kind }: { kind: CharKind }) {
       const top = cells.reduce((m, p) => Math.min(m, p.y), 30)
       const cell = Math.max(1, Math.floor(Math.min((cv.height - 2 * d) / (30 - top), cv.width / 24)))
       drawPlant(c, cells, cv.width / 2, cv.height - d, cell)
-    } else drawClawd(c, cv.width / 2, cv.height - d, Math.max(1, Math.floor(1.6 * d)), {}, 1, kind)
+    } else drawClawd(c, cv.width / 2, cv.height - d, Math.max(1, Math.floor(Math.min(cv.width / 19, cv.height / 15))), {}, 1, kind)
   }, [kind])
-  return <canvas ref={ref} aria-hidden style={{ width: 36, height: 32 }} className="shrink-0" />
+  return <canvas ref={ref} aria-hidden style={{ width: 40, height: 34 }} className="shrink-0" />
 }
 
 const REVIEW_HELP = {
