@@ -8,6 +8,7 @@ import { ClawdActor, Coach, resetCoach, useCoach, type CoachStep } from './Coach
 import { COACH } from './coachScripts'
 import { LAB_ITEMS, type LabKey } from './lab'
 import { MyMemes } from './MyMemes'
+import { TonePicker } from './TonePicker'
 
 /*
  * 설정 → 도파민 모드 (12/8).
@@ -74,6 +75,8 @@ export function LabSection({ s, update }: { s: Settings; update: (p: Partial<Set
               </button>
               {/* 밈 짤을 켜면 내 짤 넣기 */}
               {x.key === 'meme' && on && <MyMemes />}
+              {/* 주접 채팅을 켜면 말투 고르기 */}
+              {x.key === 'hype' && on && <TonePicker value={s.hypeTones} onChange={(hypeTones) => update({ hypeTones })} />}
             </div>
           )
         })}

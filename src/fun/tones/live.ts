@@ -1,0 +1,37 @@
+import * as L from '../hypeLines'
+import type { TonePack } from './types'
+
+/** 인방 (기본): 인터넷 방송 채팅창. 대사는 hypeLines.ts */
+export const LIVE: TonePack = {
+  key: 'live',
+  emoji: '📺',
+  title: '인방',
+  sample: ['와 이걸 맞히네 ㄷㄷ', '오히려 좋아'],
+  badge: 'LIVE',
+  gift: { emoji: '💸', mid: '님이 ', unit: '원', tail: ' 후원!' },
+  nicks: L.NICKS,
+  correct: L.CORRECT,
+  fast: L.FAST,
+  hard: L.HARD,
+  high: L.HIGH,
+  combo: L.COMBO,
+  betWin: L.BET_WIN,
+  betLose: L.BET_LOSE,
+  comeback: L.COMEBACK,
+  known: L.KNOWN,
+  learn: L.LEARN,
+  reveal: L.REVEAL,
+  tease: L.TEASE,
+  defend: L.DEFEND,
+  wrong: L.WRONG,
+  support: L.SUPPORT,
+  gold: L.RARE_GOLD,
+  shine: L.RARE_SHINY,
+  done: L.DONE,
+  donate: L.DONATE_MSG,
+  donateWrong: L.DONATE_WRONG_MSG,
+  night: L.NIGHT,
+  botCorrect: L.BOT_CORRECT,
+  botWrong: L.BOT_WRONG,
+  stamp: L.STAMP,
+}

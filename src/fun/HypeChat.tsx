@@ -63,7 +63,8 @@ export function HypeChat({ outro }: { outro?: HypeEv }) {
   const [hearts, setHearts] = useState<Particle[]>([])
   const [rain, setRain] = useState<Particle[]>([])
   const [stamp, setStamp] = useState<{ id: number; text: string; tone: string; y: number } | null>(null)
-  const [donate, setDonate] = useState<{ id: number; nick: string; amount: number; msg: string; top: number } | null>(null)
+  const [donate, setDonate] = useState<({ id: number; top: number } & NonNullable<HypeShow['donate']>) | null>(null)
+  const [badge, setBadge] = useState('LIVE')
   const [flashId, setFlashId] = useState(0)
   const [viewers, setViewers] = useState(() => 800 + Math.floor(Math.random() * 600))
   const chatRef = useRef<HTMLDivElement>(null)
@@ -134,6 +135,7 @@ export function HypeChat({ outro }: { outro?: HypeEv }) {
             })
           })
         })
+      if (s.lines.length) setBadge(s.badge)
       if (s.viewers) setViewers((v) => v + s.viewers!)
       if (s.hearts && !reduce) {
         const ps = Array.from({ length: s.hearts }, (_, i) => {
@@ -230,7 +232,7 @@ export function HypeChat({ outro }: { outro?: HypeEv }) {
         >
           {h >= 96 && (
             <span className="hype-live mb-0.5 self-start rounded-md bg-danger px-1.5 py-px text-cap font-black tracking-wide text-white">
-              LIVE 👀 {viewers >= 10000 ? `${(viewers / 10000).toFixed(1)}만` : viewers.toLocaleString()}
+              {badge} 👀 {viewers >= 10000 ? `${(viewers / 10000).toFixed(1)}만` : viewers.toLocaleString()}
             </span>
           )}
           {shown.map((ln) => {
@@ -297,7 +299,9 @@ export function HypeChat({ outro }: { outro?: HypeEv }) {
       ))}
       {stamp && (
         <div key={stamp.id} className="fixed left-1/2 z-[37] -translate-x-1/2 -translate-y-1/2" style={{ top: stamp.y }}>
-          <span className={`hype-title hype-stamp hype-stamp-${stamp.tone} block text-[3rem] leading-none whitespace-nowrap`}>{stamp.text}</span>
+          <span className={`hype-title hype-stamp hype-stamp-${stamp.tone} block leading-none whitespace-nowrap`} style={{ fontSize: stampSize(stamp.text) }}>
+            {stamp.text}
+          </span>
         </div>
       )}
       {donate && (
@@ -306,14 +310,26 @@ export function HypeChat({ outro }: { outro?: HypeEv }) {
           className={'hype-donate fixed inset-x-4 z-[37] flex flex-col items-center gap-0.5 rounded-2xl border-2 border-warning bg-black/80 px-4 py-3 text-center text-white shadow-xl backdrop-blur' + (donate.amount >= 30000 ? ' hype-donate-big' : '')}
           style={{ top: donate.top, animationDuration: donate.amount >= 30000 ? '3.4s' : '3s' }}
         >
-          <span className="hype-title text-lead">
-            💸 <span style={{ color: colorOf(donate.nick) }}>{donate.nick}</span>님이 <span className="text-warning">{donate.amount.toLocaleString()}원</span> 후원!
+          <span className="hype-title text-lead break-keep text-balance">
+            {donate.gift.emoji} <span style={{ color: colorOf(donate.nick) }}>{donate.nick}</span>
+            {donate.gift.mid}
+            <span className="text-warning">
+              {donate.amount.toLocaleString()}
+              {donate.gift.unit}
+            </span>
+            {donate.gift.tail}
           </span>
           <span className="text-meta text-white/85">「{donate.msg}」</span>
         </div>
       )}
     </div>
   )
+}
+
+/** 도장 글씨 크기: 보통 3rem, 글자가 많으면(「10연속 완판!」) 화면 폭에 들어가게 줄인다. 한글 한 자를 1.15, 숫자와 부호를 0.65 로 어림 */
+function stampSize(text: string): string {
+  const em = [...text].reduce((n, c) => n + (/[가-힣]/.test(c) ? 1.15 : 0.65), 0)
+  return `min(3rem, calc((100vw - 56px) / ${em.toFixed(2)}))`
 }
 
 function topBarBottom() {

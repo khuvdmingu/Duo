@@ -181,6 +181,7 @@ export const FEATURES: { title: string; tab: Tab; items: Feature[] }[] = [
     tab: 'home',
     items: [
       { id: 'lab', emoji: 'high-voltage', title: '도파민 모드', text: '카드 팩, 확신 걸기, 주접 채팅처럼 공부를 게임으로 만드는 장치예요. 마음에 드는 것만 켜요.', go: 'lab' },
+      { id: 'hype-tones', emoji: '💬', title: '채팅 말투 고르기', text: '주접 채팅이 인방, 주접 팬, 축구 중계, 사극, 홈쇼핑 말투로 떠들어요. 여러 개 고르면 섞여 나와요.', since: '2026-12-22', go: 'lab' },
       { id: 'picture', emoji: '🖼️', title: '그림으로 묻기', text: '빈칸 문장에서 한글 뜻 대신 그림을 먼저 보여 줘요. 우리말을 거치지 않고 떠올리는 연습이에요.', go: 'settings-quiz' },
       { id: 'friends', emoji: 'smiling-face-with-sunglasses', title: '홈 친구와 날씨', text: '홈에 나올 친구를 고르고 옷과 색을 바꿔요. 화분이는 공부한 만큼 자라요.', go: 'settings-home' },
       { id: 'voice', emoji: '🗣️', title: '발음 음성 받아 두기', text: '한 번 받아 두면 인터넷이 없어도 발음이 나와요. 여자, 남자 목소리도 여기서 골라요.', go: 'settings-voice' },

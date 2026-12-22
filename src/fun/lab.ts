@@ -1,4 +1,5 @@
 import type { Settings } from '@/data/types'
+import { tonesOf, type TonePack } from './tones'
 
 /*
  * 도파민 모드 (12/8, feat/fun-ux, 코드 이름은 lab): 재미 장치를 하나씩 켜고 끈다. 처음엔 모두 꺼 둔다.
@@ -51,7 +52,7 @@ export const LAB_ITEMS: { key: LabKey; emoji: string; title: string; fun: string
     key: 'hype',
     emoji: '📺',
     title: '주접 채팅',
-    fun: '공부가 방송이 돼요. 맞히면 시청자들이 채팅으로 난리 나고, 틀리면 「오히려 좋아」. 연속 정답, 확신 적중엔 후원 알림과 폭죽까지!',
+    fun: '공부가 방송이 돼요. 맞히면 시청자들이 채팅으로 난리 나고, 틀리면 「오히려 좋아」. 연속 정답, 확신 적중엔 후원 알림과 폭죽까지! 말투도 고를 수 있어요.',
     study: '예고 없는 칭찬 말은 하고 싶은 마음을 살리고, 틀린 직후 정답을 보면 더 오래 남아요.',
   },
   {
@@ -65,10 +66,16 @@ export const LAB_ITEMS: { key: LabKey; emoji: string; title: string; fun: string
 
 let current: Partial<Record<LabKey, boolean>> = {}
 
+let tones: readonly TonePack[] = tonesOf()
+
 /** 설정을 읽을 때마다 부른다 */
-export function setLab(s: Pick<Settings, 'lab'>) {
+export function setLab(s: Pick<Settings, 'lab' | 'hypeTones'>) {
   current = { ...(s.lab ?? {}) }
+  tones = tonesOf(s.hypeTones)
 }
+
+/** 주접 채팅에 고른 말투들 (늘 하나 이상) */
+export const hypeTones = () => tones
 
 export function labOn(key: LabKey, s?: Pick<Settings, 'lab'>): boolean {
   return !!(s ? s.lab?.[key] : current[key])
