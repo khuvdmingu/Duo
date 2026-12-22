@@ -800,11 +800,12 @@ export function Study({ onExit, onDecisions, onMistakes, newCount, quick }: { on
         onBack={() => exitRef.current()}
         title={titleOf(current ?? feedback?.item)}
         right={
-          <div className="flex items-center gap-1 pr-2">
+          // 간격은 px: 글자 150% 에서 「되돌리기」가 뜨면 6px 넘쳐 화면이 옆으로 밀렸다 (12/23)
+          <div className="flex items-center gap-[4px] pr-[8px]">
             {/* 문제 모양 칩 (12/9): 누르면 자동 · 카드만 · 빈칸으로 */}
             <div className="relative">
               <button
-                className={cn('tap-44 flex h-8 items-center gap-0.5 rounded-full border px-2.5 text-cap font-semibold', quiz !== 'auto' ? 'border-primary text-primary' : 'text-muted-foreground')}
+                className={cn('tap-44 flex h-8 items-center gap-0.5 rounded-full border px-[10px] text-cap font-semibold', quiz !== 'auto' ? 'border-primary text-primary' : 'text-muted-foreground')}
                 onClick={(e) => {
                   setQuizMenuTop(e.currentTarget.getBoundingClientRect().bottom + 8)
                   setQuizOpen((o) => !o)

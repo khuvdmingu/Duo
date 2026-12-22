@@ -1184,10 +1184,10 @@ function PartyField({ s, update }: { s: Settings; update: (p: Partial<Settings>)
               key={g}
               aria-pressed={group === g}
               onClick={() => setGroup(g)}
-              className={cn('flex min-h-11 items-center gap-1.5 rounded-md border px-2 py-1 text-left text-meta font-semibold', group === g ? 'border-primary bg-secondary text-secondary-foreground' : 'text-muted-foreground')}
+              className={cn('flex min-h-11 items-center gap-[6px] rounded-md border px-[8px] py-1 text-left text-meta font-semibold', group === g ? 'border-primary bg-secondary text-secondary-foreground' : 'text-muted-foreground')}
             >
               <CharThumb kind={face} />
-              <span className="flex-1">{GROUP_NAME[g]}</span>
+              <span className="min-w-0 flex-1 leading-tight [overflow-wrap:anywhere]">{GROUP_NAME[g]}</span>
               {here > 0 && <span className="rounded-full bg-primary/15 px-1.5 py-0.5 text-cap text-primary tabular-nums" aria-label={`${here}마리 골랐어요`}>{here}</span>}
             </button>
           )
