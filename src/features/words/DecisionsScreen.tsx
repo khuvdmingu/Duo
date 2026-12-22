@@ -308,7 +308,7 @@ function TabButton({ on, onClick, emoji, label, n }: { on: boolean; onClick: () 
   return (
     <button
       onClick={onClick}
-      className={cn('flex h-12 items-center justify-center gap-2 rounded-lg text-body font-semibold transition-colors', on ? 'bg-card text-foreground shadow-sm' : 'text-muted-foreground')}
+      className={cn('flex min-h-12 min-w-0 flex-wrap items-center justify-center gap-x-2 rounded-lg text-body font-semibold transition-colors', on ? 'bg-card text-foreground shadow-sm' : 'text-muted-foreground')}
     >
       <Emoji name={emoji} className={cn('size-6 transition-opacity', !on && 'opacity-50 grayscale')} />
       {label}

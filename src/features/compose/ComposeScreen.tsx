@@ -260,7 +260,7 @@ function StartView({
               role="tab"
               aria-selected={mode === m}
               onClick={() => onMode(m)}
-              className={cn('rounded-lg border px-1 py-2.5 text-meta whitespace-nowrap', mode === m ? 'border-primary bg-primary/10 font-semibold' : 'bg-card')}
+              className={cn('rounded-lg border px-1 py-2.5 text-meta leading-tight break-keep', mode === m ? 'border-primary bg-primary/10 font-semibold' : 'bg-card')}
             >
               {label}
             </button>

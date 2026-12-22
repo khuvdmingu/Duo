@@ -17,7 +17,7 @@ export function TopBar({ title, onBack, right }: { title?: string; onBack?: () =
       ) : (
         <div className="w-2" />
       )}
-      <h1 ref={h1} tabIndex={-1} className="flex-1 truncate text-base font-semibold outline-none">{title}</h1>
+      <h1 ref={h1} tabIndex={-1} className="line-clamp-2 min-w-0 flex-1 text-base leading-tight font-semibold break-keep outline-none">{title}</h1>
       {right}
     </header>
   )
