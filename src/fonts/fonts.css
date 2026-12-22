@@ -1,0 +1,8 @@
+/* 설정에서 고르는 글꼴 (12/22, lib/appFont.ts). 고른 글꼴만 그때 읽는다. 라이선스는 public/licenses/fonts.txt
+   size-adjust: 한글 한 글자 폭을 기본 글꼴(Pretendard)과 비슷하게. 그대로 두면 글이 15% 넓어져 줄이 더 갈린다 */
+@font-face { font-family: 'NemoBandeut App'; src: url('../fun/fonts/NemoBandeut-Regular.woff2') format('woff2'); font-display: swap; size-adjust: 78%; }
+@font-face { font-family: 'DungGeunMo App'; src: url('./DungGeunMo.woff2') format('woff2'); font-display: swap; size-adjust: 90%; }
+@font-face { font-family: 'PixelKkwakchan13 App'; src: url('./PixelKkwakchan13.woff2') format('woff2'); font-display: swap; size-adjust: 88%; }
+@font-face { font-family: 'DenkiChipHangul App'; src: url('./DenkiChipHangul.woff2') format('woff2'); font-display: swap; size-adjust: 104%; }
+/* 네모반듯체는 원래 굵어서 가짜 굵은 글씨를 만들면 획이 뭉갠다 */
+:root[data-font='nemo'] { font-synthesis-weight: none; }

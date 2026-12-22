@@ -48,14 +48,16 @@ export function BetChip({ on, locked, onToggle }: { on: boolean; locked: boolean
       disabled={locked}
       data-coach="bet-chip"
       aria-pressed={on}
+      aria-label={on ? '확신 두 배 걸었어요' : locked ? '확신 걸기, 뜻 보기 전에만 걸 수 있어요' : '확신 걸기'}
       className={cn(
-        'flex shrink-0 items-center gap-1 rounded-full border px-3 py-1 text-cap font-bold transition-colors',
+        'tap-44 ml-auto flex shrink-0 items-center gap-1 rounded-full border px-3 py-1 text-cap font-bold whitespace-nowrap transition-colors',
         on ? 'border-warning bg-warning text-background' : 'text-muted-foreground',
         locked && !on && 'opacity-35',
       )}
     >
       <Target className="size-3.5" aria-hidden />
-      {on ? '확신 ×2 걸었어요' : locked ? '확신 걸기 (뜻 보기 전에만)' : '확신 걸기'}
+      {/* 짧게 둔다: 왼쪽 「6번째 복습 ★★★★ 틀림」이 두 줄로 밀렸다 (12/22). 잠기면 흐려진다 */}
+      {on ? '확신 ×2' : '확신 걸기'}
     </button>
   )
 }
