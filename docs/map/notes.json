@@ -206,8 +206,8 @@
    "at": "8301dd74d"
   },
   "src/features/settings/SettingsScreen.tsx": {
-   "say": "설정 화면 전부: 목표·하루 새 단어·문제 모양(그림으로 묻기 포함)·글자 크기와 메뉴 이름표·소리(음악 크기 고정)·알림·백업·되돌리기·도파민 모드",
-   "at": "9c6e0f40f"
+   "say": "설정 화면 전부: 목표·하루 새 단어·문제 모양(그림으로 묻기 포함)·글자 크기와 메뉴 이름표·소리(카드 발음 켜고 끄기, 음악 크기 고정)·알림·백업·되돌리기·도파민 모드",
+   "at": "265b75c00"
   },
   "src/features/settings/BackupPanel.tsx": {
    "say": "설정 속 백업 칸. 복원 전에 무엇으로 바뀌는지 보여 주고 확인받는다",
@@ -219,7 +219,7 @@
   },
   "src/features/stats/ReportCard.tsx": {
    "say": "통계 속 「Claude 에게 학습 데이터 보내기」 칸 (글은 report.ts 가 만든다)",
-   "at": "8301dd74d"
+   "at": "265b75c00"
   },
   "src/features/stats/stats.ts": {
    "say": "통계 계산: 최근 8주 요일별 평균, 한 달 최고 같은 숫자",
@@ -239,7 +239,7 @@
   },
   "src/components/StudyBuddy.tsx": {
    "say": "학습 중 떠 있는 친구(키위·클라드). 맞히면 폴짝, 틀리면 깜짝",
-   "at": "8301dd74d"
+   "at": "265b75c00"
   },
   "src/components/TopBar.tsx": {
    "say": "화면 위 막대: 제목·뒤로 가기·남은 시간. 휴대폰 뒤로 키도 여기 「뒤로」와 같게 움직인다",
@@ -267,11 +267,11 @@
   },
   "src/data/readings-more-b.ts": {
    "say": "재미있는 지문 추가 묶음 B",
-   "at": "4126fb0c1"
+   "at": "265b75c00"
   },
   "src/data/readings-more-c.ts": {
    "say": "재미있는 지문 추가 묶음 C (흔한 오해 바로잡기)",
-   "at": "4126fb0c1"
+   "at": "265b75c00"
   },
   "src/db/db.ts": {
    "say": "폰 안 DB(Dexie, 이름 duo-vocab). 표 다섯 개(words·cards·logs·kv·batches)와 판 올리기 기록",

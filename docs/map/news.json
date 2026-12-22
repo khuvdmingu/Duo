@@ -1,5 +1,77 @@
 [
  {
+  "date": "2026-12-20",
+  "head": "8da567a04",
+  "items": [
+   {
+    "k": "커밋",
+    "t": "지난 판(2026-12-19) 뒤로 앱 커밋 3개"
+   },
+   {
+    "k": "바뀜",
+    "t": "src/data/changelog.ts (+19줄) — 사용자 결정 반영(QA S6, S7, N3, N4, WG4): 설정에 카드 발음, 화면 이름 클라드, 되돌리기 65%, 영어 뒤 조사 붙여 쓰기, 듣기 위젯 부제",
+    "p": "src/data/changelog.ts"
+   },
+   {
+    "k": "바뀜",
+    "t": "src/features/settings/SettingsScreen.tsx (+13줄) — 사용자 결정 반영(QA S6, S7, N3, N4, WG4): 설정에 카드 발음, 화면 이름 클라드, 되돌리기 65%, 영어 뒤 조사 붙여 쓰기, 듣기 위젯 부제",
+    "p": "src/features/settings/SettingsScreen.tsx"
+   },
+   {
+    "k": "바뀜",
+    "t": "src/components/clawd.ts (+4줄) — 사용자 결정 반영(QA S6, S7, N3, N4, WG4): 설정에 카드 발음, 화면 이름 클라드, 되돌리기 65%, 영어 뒤 조사 붙여 쓰기, 듣기 위젯 부제",
+    "p": "src/components/clawd.ts"
+   },
+   {
+    "k": "바뀜",
+    "t": "src/features/check/yesno.ts (+4줄) — 사용자 결정 반영(QA S6, S7, N3, N4, WG4): 설정에 카드 발음, 화면 이름 클라드, 되돌리기 65%, 영어 뒤 조사 붙여 쓰기, 듣기 위젯 부제",
+    "p": "src/features/check/yesno.ts"
+   },
+   {
+    "k": "바뀜",
+    "t": "android/app/src/main/java/io/github/khuvdmingu/duo/DuoWidgetListen.java (+2줄) — 사용자 결정 반영(QA S6, S7, N3, N4, WG4): 설정에 카드 발음, 화면 이름 클라드, 되돌리기 65%, 영어 뒤 조사 붙여 쓰기, 듣기 위젯 부제",
+    "p": "android/app/src/main/java/io/github/khuvdmingu/duo/DuoWidgetListen.java"
+   },
+   {
+    "k": "바뀜",
+    "t": "src/components/NavBar.tsx (-1줄) — 사용자 결정 반영(QA S6, S7, N3, N4, WG4): 설정에 카드 발음, 화면 이름 클라드, 되돌리기 65%, 영어 뒤 조사 붙여 쓰기, 듣기 위젯 부제",
+    "p": "src/components/NavBar.tsx"
+   },
+   {
+    "k": "바뀜",
+    "t": "android/app/src/main/java/io/github/khuvdmingu/duo/AudioPackPlugin.java (+0줄) — 사용자 결정 반영(QA S6, S7, N3, N4, WG4): 설정에 카드 발음, 화면 이름 클라드, 되돌리기 65%, 영어 뒤 조사 붙여 쓰기, 듣기 위젯 부제",
+    "p": "android/app/src/main/java/io/github/khuvdmingu/duo/AudioPackPlugin.java"
+   },
+   {
+    "k": "바뀜",
+    "t": "android/app/src/main/java/io/github/khuvdmingu/duo/RadioPlayerPlugin.java (+0줄) — 사용자 결정 반영(QA S6, S7, N3, N4, WG4): 설정에 카드 발음, 화면 이름 클라드, 되돌리기 65%, 영어 뒤 조사 붙여 쓰기, 듣기 위젯 부제",
+    "p": "android/app/src/main/java/io/github/khuvdmingu/duo/RadioPlayerPlugin.java"
+   },
+   {
+    "k": "바뀜",
+    "t": "android/app/src/main/java/io/github/khuvdmingu/duo/WidgetBridgePlugin.java (+0줄) — 사용자 결정 반영(QA S6, S7, N3, N4, WG4): 설정에 카드 발음, 화면 이름 클라드, 되돌리기 65%, 영어 뒤 조사 붙여 쓰기, 듣기 위젯 부제",
+    "p": "android/app/src/main/java/io/github/khuvdmingu/duo/WidgetBridgePlugin.java"
+   },
+   {
+    "k": "바뀜",
+    "t": "src/components/StudyBuddy.tsx (+0줄) — 사용자 결정 반영(QA S6, S7, N3, N4, WG4): 설정에 카드 발음, 화면 이름 클라드, 되돌리기 65%, 영어 뒤 조사 붙여 쓰기, 듣기 위젯 부제",
+    "p": "src/components/StudyBuddy.tsx"
+   },
+   {
+    "k": "바뀜",
+    "t": "그 밖에 20개 파일"
+   },
+   {
+    "k": "앱 소식",
+    "t": "12월 19일 · 카드 발음 설정, 이름은 클라드, 거르기 기준"
+   },
+   {
+    "k": "앱 소식",
+    "t": "12월 19일 · 단추 글이 잘리지 않아요"
+   }
+  ]
+ },
+ {
   "date": "2026-12-19",
   "head": "e1c110631",
   "items": [
