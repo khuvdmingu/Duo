@@ -859,7 +859,7 @@ export function Study({ onExit, onDecisions, onMistakes, newCount, quick }: { on
       />
       {/* 위 가운데 친구는 위 막대 바로 아래, 진행 막대 위에 선다 (12/13: 막대 안에 있을 땐 문제 모양 칩·소리 단추를 덮었다) */}
       {/* 글을 쓰는 동안엔 친구가 입력칸 끝으로 옮겨 가니 자리도 줄인다 */}
-      {!stage && buddyPos === 'top' && buddyShow === 'always' && <div aria-hidden className="h-14 shrink-0 [body:has(:is(input,textarea):focus)_&]:h-2" />}
+      {!stage && buddyPos === 'top' && buddyShow === 'always' && <div aria-hidden className="h-[56px] shrink-0 [body:has(:is(input,textarea):focus)_&]:h-2" />}
       <div className="px-4">
         {/* 실험실 「진행 막대 미리 칠하기」: 몸풀기 두 칸 + 5장마다 마디 */}
         {labOn('progress') ? <LabProgress done={stats.current.cards + stats.current.intros} total={stats.current.total} /> : <Progress value={progress} />}
@@ -921,7 +921,9 @@ export function Study({ onExit, onDecisions, onMistakes, newCount, quick }: { on
       {!stage && !feedback && current?.kind === 'review' && labOn('bet') && (
         <>
           <div className="flex flex-wrap items-center gap-x-2 pr-4">
-            <ReviewTally card={current.card} word={current.word} practice={current.practice} />
+            <div className="min-w-0 flex-1 basis-48">
+              <ReviewTally card={current.card} word={current.word} practice={current.practice} />
+            </div>
             <BetChip on={betId === current.card.id} locked={lockedId === current.card.id} onToggle={() => setBetId(betId === current.card.id ? null : current.card.id)} />
           </div>
           <div className="flex flex-1 flex-col" onPointerDownCapture={() => setLockedId(current.card.id)} onKeyDownCapture={() => setLockedId(current.card.id)}>
@@ -1033,7 +1035,8 @@ function ReviewTally({ card, word, practice = false }: { card: CardRow; word: Wo
     )
   return (
     // 한 줄로만 (12/22): 옆에 「확신 걸기」가 있고 글자를 키워도 「6번째 / 복습」으로 갈리지 않게. 자리가 좁으면 별을 ★×4 로 줄인다
-    <div className="@container min-w-0 flex-1 basis-48">
+    // flex-1 basis-48 은 옆에 「확신 걸기」가 있는 줄에서만 준다: 여기 두면 세로 배치에서 높이 192px 이 되어 카드를 아래로 밀었다 (12/23)
+    <div className="@container w-full">
       <div className="flex items-center gap-3 px-5 pt-1 pb-2 text-meta whitespace-nowrap text-muted-foreground">
         <span className="flex shrink-0 items-center gap-1">
           <Repeat2 className="size-4" aria-hidden />
