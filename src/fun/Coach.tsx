@@ -214,7 +214,7 @@ function Grow({ children }: { children: ReactNode }) {
     return () => ro.disconnect()
   }, [])
   return (
-    <div className="coach-grow overflow-hidden" style={{ height: h }}>
+    <div className="coach-grow max-h-[44dvh] overflow-y-auto overscroll-contain [scrollbar-width:none]" style={{ height: h }}>
       <div ref={inner} className="flex flex-col gap-3">
         {children}
       </div>
@@ -271,7 +271,7 @@ export function Coach({ steps, onDone, title = '클라드' }: { steps: CoachStep
     if (!el) return setRect(null)
     setRadius(Math.max(24, (parseFloat(getComputedStyle(el).borderTopLeftRadius) || 0) + 6))
     // 비출 칸을 화면 위쪽에 두고 말풍선은 아래에 (긴 칸도 가리지 않게)
-    el.style.scrollMarginTop = '72px'
+    el.style.scrollMarginTop = '5rem'
     el.scrollIntoView({ block: 'start', behavior: reducedMotion() ? 'auto' : 'smooth' })
     const measure = () => {
       const r = el.getBoundingClientRect()
@@ -296,7 +296,9 @@ export function Coach({ steps, onDone, title = '클라드' }: { steps: CoachStep
     } else close()
   }
   // 말풍선은 아래가 기본. 비춘 칸이 화면 끝이라 위로 못 올라와 아래를 차지하면 위로
-  const atTop = !!rect && rect.bottom > window.innerHeight - 320 && rect.top > 320
+  // (12/22: 위아래 중 넓은 쪽으로. 큰 글자나 작은 폰에서 비춘 칸을 덜 가린다)
+  const below = rect ? window.innerHeight - rect.bottom : 0
+  const atTop = !!rect && below < 340 && rect.top > below
   const pad = 6
 
   return (
@@ -314,7 +316,7 @@ export function Coach({ steps, onDone, title = '클라드' }: { steps: CoachStep
       ) : (
         <div aria-hidden className="absolute inset-0 bg-black/62" />
       )}
-      <div className={cn('absolute inset-x-0 flex flex-col px-4', atTop ? 'top-0 pt-[max(56px,env(safe-area-inset-top))]' : 'bottom-0 pb-sheet')}>
+      <div className={cn('absolute inset-x-0 flex flex-col px-4', atTop ? 'top-0 pt-[max(48px,env(safe-area-inset-top))]' : 'bottom-0 pb-sheet')}>
         <div className="mx-auto flex w-full max-w-[440px] flex-col">
           <div key={`${i}-${atTop}`} className={cn('-mb-1 ml-3 self-start', i === 0 ? 'coach-peek' : 'coach-hop')}>
             <ClawdActor move={step.move} px={6} roomy />
