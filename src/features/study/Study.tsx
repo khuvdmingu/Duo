@@ -15,7 +15,7 @@ import { Progress } from '@/components/ui/progress'
 import { TopBar } from '@/components/TopBar'
 import { db } from '@/db/db'
 import type { CardRow, Settings, Word } from '@/data/types'
-import { applyReview, buildQueue, easyStrictNow, getSettings, introduceWord, missSpelling, pendingChecks, restoreSnapshot, takeSnapshot, onlyEarly, type QueueItem, type UndoSnapshot } from '@/srs/session'
+import { applyReview, buildQueue, easyStrictNow, getSettings, introduceWord, missSpelling, pendingChecks, restoreSnapshot, takeSnapshot, onlyEarly, rewindRecall, type QueueItem, type UndoSnapshot } from '@/srs/session'
 import { checkDaysOf } from '@/srs/graduate'
 import { Rating } from 'ts-fsrs'
 import { markTodayDone, recordAnswer, recordNewWord, unrecordAnswer, unrecordNewWord, unrecordSession } from '@/srs/streak'
@@ -699,17 +699,28 @@ export function Study({ onExit, onDecisions, onMistakes, newCount, quick }: { on
           dropped = true
         }
       }
-      // 바퀴의 마지막 소개를 되돌렸는데 떠올리기 표시가 이미 지나갔으면 다시 끼운다 (Duet L4: 다시 「외울게요」 해도
-      // pendingRecall 에만 들어가고 떠올리기가 안 와서, 그 단어를 이번 판에 떠올리지 않고 「N 남음」이 끝까지 남았다)
-      if (u.item.kind === 'intro' && !next.some((x) => x.kind === 'recall')) next.unshift({ kind: 'recall' })
       // 지금 보던 카드가 바로 그 다시 낼 사본이면 버린다 (12/10 Q2: 남은 카드가 한 장일 때 되돌린 「몰랐음」이 사본으로 되살아나던 것)
       const curIsCopy = !dropped && !!u.requeuedCardId && current?.kind === 'review' && !current.practice && current.card.id === u.requeuedCardId
       if (curIsCopy) st.total--
       // 지금 보던 카드는 다시 앞으로
       if (current && !curIsCopy && !isPractice(current)) next.unshift(current)
+      // 바퀴의 마지막 소개를 되돌렸는데 떠올리기 표시가 이미 지나갔으면 다시 끼운다 (Duet L4: 다시 「외울게요」 해도
+      // pendingRecall 에만 들어가고 떠올리기가 안 와서, 그 단어를 이번 판에 떠올리지 않고 「N 남음」이 끝까지 남았다).
+      // 이미 섞어 낸 이번 바퀴 단어들도 다시 모은다 (12/22)
+      if (u.item.kind === 'intro') {
+        const r = rewindRecall(next)
+        next = r.queue
+        if (r.back.length) pendingRecall.current = [...pendingRecall.current.filter((x) => !r.back.some((b) => b.card.id === x.card.id)), ...r.back]
+      }
       return next
     })
     setFeedback(null)
+    // 「방금 본 10개, 기억나요?」 같은 안내가 떠 있었으면 닫는다 (12/22: 되돌린 카드를 안내가 가렸다). 안내는 그 차례가 오면 다시 뜬다
+    if (stage) {
+      setStage(null)
+      setPack(null)
+      if (u.item.kind === 'review') lastKind.current = 'review'
+    }
     setCurrent(u.item)
     setUndo(null)
     } catch (e) {

@@ -51,6 +51,17 @@ export function onlyEarly(live: QueueItem[], now: number): Extract<QueueItem, { 
   return early.length === graded.length ? early : []
 }
 
+/**
+ * 바퀴의 마지막 「외울게요」를 되돌릴 때 (12/22): 떠올리기 표시가 이미 지나가 이번 바퀴 단어들이 섞여 나와 있으면,
+ * 아직 안 푼 것들을 다시 모으고 표시를 앞에 세운다 → 다시 답하면 한꺼번에 떠올린다. 지나가지 않았으면 그대로 둔다
+ */
+export function rewindRecall(queue: QueueItem[]): { queue: QueueItem[]; back: Extract<QueueItem, { kind: 'review' }>[] } {
+  const fresh = (x: QueueItem): x is Extract<QueueItem, { kind: 'review' }> => x.kind === 'review' && !!x.recall && !x.practice && x.notBefore === 0
+  const back = queue.filter(fresh)
+  if (!back.length && queue.some((x) => x.kind === 'recall')) return { queue, back }
+  return { queue: [{ kind: 'recall' }, ...queue.filter((x) => !fresh(x))], back }
+}
+
 export async function getSettings(): Promise<Settings> {
   const s = { ...DEFAULT_SETTINGS, ...(await getKV<Partial<Settings>>('settings', {})) }
   setLab(s)

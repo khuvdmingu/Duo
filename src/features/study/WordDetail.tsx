@@ -283,11 +283,13 @@ export function WordDetail({ word, exampleIndex = 0, allExamples = false }: { wo
  */
 export function LoanLine({ loan }: { loan: NonNullable<Word['loan']> }) {
   if (loan.same) return <p className="-mt-2 text-meta text-muted-foreground">🔗 외래어 「{loan.ko}」: 같은 뜻으로 써요</p>
+  // 설명이 비면 빈 괄호를 보이지 않는다 (12/22)
+  const note = loan.note ? `(${plainDots(loan.note)})` : ''
   // 콩글리시: 한국에서 쓰는 뜻이 영어엔 없다 / 그 밖: 한국에선 다른 뜻(영어에도 있음)으로 주로 쓴다
   return loan.ff ? (
-    <p className="-mt-2 text-meta leading-5 text-warning">⚠ 콩글리시예요. 한국에서 쓰는 「{loan.ko}」({plainDots(loan.note)})는 이 단어의 영어 뜻이 아니에요</p>
+    <p className="-mt-2 text-meta leading-5 text-warning">⚠ 콩글리시예요. 한국에서 쓰는 「{loan.ko}」{note}는 이 단어의 영어 뜻이 아니에요</p>
   ) : (
-    <p className="-mt-2 text-meta leading-5 text-muted-foreground">🔗 외래어 「{loan.ko}」: 한국에선 주로 다른 뜻({plainDots(loan.note)})으로 써요. 여기선 대표 뜻을 외워요</p>
+    <p className="-mt-2 text-meta leading-5 text-muted-foreground">🔗 외래어 「{loan.ko}」: 한국에선 주로 다른 뜻{note}으로 써요. 여기선 대표 뜻을 외워요</p>
   )
 }
 
