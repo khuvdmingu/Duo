@@ -13,7 +13,14 @@
 .today-hole {
   position: absolute;
   overflow: hidden;
-  background: #dccfb6;
+  background: #f4efe2;
+}
+.today-tv .today-hole {
+  background: #0b0713;
+}
+/* 밝은 화면에서 우표의 흰 종이가 바탕에 묻히지 않게 */
+:root[data-theme='light'] .today-stamp > .today-ink:not(.today-mark) {
+  filter: drop-shadow(0 1px 1px rgb(60 40 30 / 0.35));
 }
 
 .today-pic {
@@ -23,15 +30,70 @@
   height: 100%;
   object-fit: cover;
   object-position: 50% 30%;
+  /* 바탕이 비치는 그림도 있어서 종이색을 깐다 */
+  background: #f4efe2;
   opacity: 0;
 }
 .today-pic-on {
   opacity: 1;
-  /* 부드럽게 말고 네 번에 나눠 켜진다 */
-  transition: opacity 0.36s steps(4);
 }
-@media (prefers-reduced-motion: reduce) {
-  .today-pic-on {
-    transition: none;
+
+/* 움직임은 부드럽게 말고 끊어서 (픽셀 틀 규칙) */
+@media (prefers-reduced-motion: no-preference) {
+  /* 우표: 사진이 네 번에 나눠 찍힌다 */
+  .today-stamp .today-pic-on {
+    transition: opacity 0.36s steps(4);
+  }
+  /* 텔레비전: 가운데 점 → 가로줄 → 화면 */
+  .today-tv .today-pic-on {
+    animation: today-tv-on 0.44s steps(1, end) both;
+  }
+  /* 소인: 크게 다가와 쿵 찍힌다 */
+  .today-mark {
+    animation: today-mark 0.36s steps(1, end) 0.45s both;
+  }
+}
+@keyframes today-tv-on {
+  0% {
+    transform: scale(0.12, 0.05);
+    filter: brightness(6) saturate(0);
+  }
+  22% {
+    transform: scale(1, 0.05);
+    filter: brightness(6) saturate(0);
+  }
+  44% {
+    transform: scale(1, 0.55);
+    filter: brightness(2.4) saturate(0.4);
+  }
+  66% {
+    transform: none;
+    filter: brightness(1.5);
+  }
+  100% {
+    transform: none;
+    filter: none;
+  }
+}
+@keyframes today-mark {
+  0% {
+    opacity: 0;
+    transform: scale(1.8);
+  }
+  25% {
+    opacity: 0.35;
+    transform: scale(1.5);
+  }
+  50% {
+    opacity: 0.7;
+    transform: scale(1.2);
+  }
+  75% {
+    opacity: 1;
+    transform: scale(0.94);
+  }
+  100% {
+    opacity: 1;
+    transform: none;
   }
 }
