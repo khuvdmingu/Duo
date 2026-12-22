@@ -459,6 +459,8 @@ export function Home({ go, onFeature, onStudy, startReq = 0, onStartHandled }: {
               pool={night ? 'doze' : undefined}
               weather={weather}
               height={96}
+              tree
+              chatty
               say={(() => {
                 const talk = stageLines({ due: d.due, overdue: d.overdue, newLeft, streak, missedYesterday: !d.days[dayKey(addDays(new Date(), -1))]?.cards, studiedToday: !!today?.cards, done: doneToday, night, hour: hourNow, weather, slot: slotAt()?.key ?? null })
                 // 혼자면 한 줄씩, 친구가 있으면 차례로 주고받는다 (한 번에 한 명만 말함)

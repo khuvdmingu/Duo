@@ -249,6 +249,8 @@ export interface Settings {
   clawdSkin?: ClawdSkin
   /** 입체 모습 (12/12): 클라드와 친구들은 뒤쪽 옆면, 화분이는 오른쪽 옆면이 보인다. 기본 끔 */
   charDepth?: boolean
+  /** 연말 트리 (12/23): 12월 1일~1월 7일에 홈 무대 구석에 선다. 기본 켬, false 면 안 세운다 */
+  yearTree?: boolean
   /** 화분이 화분 색 · 꽃 색 · 계절 (자동 = 달마다 봄 꽃잎·여름 열매·가을 단풍·겨울 눈) */
   plantPot?: PlantPot
   plantFlower?: PlantFlower

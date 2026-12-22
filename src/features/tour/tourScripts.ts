@@ -183,6 +183,7 @@ export const FEATURES: { title: string; tab: Tab; items: Feature[] }[] = [
       { id: 'lab', emoji: 'high-voltage', title: '도파민 모드', text: '카드 팩, 확신 걸기, 주접 채팅처럼 공부를 게임으로 만드는 장치예요. 마음에 드는 것만 켜요.', go: 'lab' },
       { id: 'picture', emoji: '🖼️', title: '그림으로 묻기', text: '빈칸 문장에서 한글 뜻 대신 그림을 먼저 보여 줘요. 우리말을 거치지 않고 떠올리는 연습이에요.', go: 'settings-quiz' },
       { id: 'friends', emoji: 'smiling-face-with-sunglasses', title: '홈 친구와 날씨', text: '홈에 나올 친구를 고르고 옷과 색을 그림으로 보며 바꿔요. 눈사람, 펭귄, 순록 같은 새 친구도 있고, 친구가 둘이면 눈싸움도 해요. 화분이는 공부한 만큼 자라요.', go: 'settings-home', since: '2026-12-22' },
+      { id: 'yeartree', emoji: '🎄', title: '연말 트리', text: '1월 7일까지 홈 구석에 큰 트리가 서요. 친구들이 다가가 장식을 달고, 다 달면 전구가 번쩍여요. 트리를 눌러 봐도 돼요.', go: 'settings-home', since: '2026-12-23' },
       { id: 'voice', emoji: '🗣️', title: '발음 음성 받아 두기', text: '한 번 받아 두면 인터넷이 없어도 발음이 나와요. 여자, 남자 목소리도 여기서 골라요.', go: 'settings-voice' },
       { id: 'music', emoji: '🎵', title: '내 음악 넣기', text: '폰에 있는 음악을 넣어 공부할 때 틀어요. 기본 곡을 고르거나 끄는 것도 여기서 해요.', go: 'settings-music' },
       { id: 'text', emoji: 'light-bulb', title: '글자 크기와 쓰기 시간', text: '글자를 작게부터 아주 크게까지 고르고, 빈칸을 쓰는 시간도 늘릴 수 있어요.', go: 'settings-view' },

@@ -3,6 +3,7 @@ import { drawClawd, type ClawdOutfit } from '@/components/clawd'
 import type { ClawdSkin } from '@/components/clawdLooks'
 import { PLANT_H, PLANT_W, drawPlant, plantCells, type PlantLook, type PlantStage } from '@/components/plant'
 import type { PlantDeco } from '@/components/plantMore'
+import { TREE_H, TREE_W, drawTree } from '@/components/stageTree'
 import { cn } from '@/lib/utils'
 
 /*
@@ -56,6 +57,22 @@ export function ClawdPreview({ outfit, skin, depth, tall }: { outfit?: ClawdOutf
         // 가로 18칸 (입체면 옆면 두 칸 더). 옷 고르기(tall)는 가장 높은 모자(7줄)까지 들어가게
         const p = Math.max(1, Math.floor(Math.min(W / (depth ? 20 : 18), H / (tall ? 17 : 10))))
         drawClawd(c, W / 2 + (depth ? p : 0), H, p, { outfit, skin, depth: depth ? 2 : undefined })
+      }}
+    />
+  )
+}
+
+/** 홈 구석의 연말 트리와 클라드 (tree 가 없으면 클라드만 있는 빈 무대) */
+export function TreePreview({ tree, year }: { tree?: boolean; year?: number }) {
+  return (
+    <Pixels
+      w={64}
+      h={56}
+      id={`${tree}|${year}`}
+      draw={(c, W, H) => {
+        const p = Math.max(1, Math.floor(Math.min(W / (TREE_W + 11), H / TREE_H)))
+        drawClawd(c, p * 8, H, p, { look: 1, lookUp: tree, armF: tree ? 1 : 0 })
+        if (tree) drawTree(c, W - (TREE_W / 2) * p, H, p, { hung: 10, flash: 0, pop: 0, full: 0 }, 0, year)
       }}
     />
   )

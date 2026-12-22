@@ -12,6 +12,9 @@
 - **꾸미기 버튼에 그림:** 옷, 색과 무늬, 평면과 입체, 나무, 화분, 유약, 장식, 꽃 색, 계절 버튼마다 고르면 어떻게 보이는지 그린다. 지금 차림에 그 버튼 하나만 바꾼 모습이다(`LookPreview.tsx`). 홈 친구 고르기의 그림도 조금 키웠다.
 - **자벌레 눈:** 앞을 볼 때 한쪽 눈이 얼굴 밖으로 나가던 것을 고쳤다. 새 시험이 모든 친구의 눈 아래 색 대비를 잰다.
 
+- **연말 트리 (12/23):** 12월 1일부터 1월 7일까지 홈 무대 오른쪽에 큰 트리가 선다. 친구가 한 명씩 다가가 방울을 던져 달고, 구경하고, 선물과 종을 만진다. 방울 열 개가 다 차면 전구가 번쩍이고 다 같이 기뻐한다. 트리를 누르면 번쩍이고 한 명이 다가간다. 1월 1~7일엔 선물 자리에 새해 숫자판이 선다. 설정 「연말 트리」로 끌 수 있다(`Settings.yearTree`, 기본 켬). 시험용 주소: `?tree=xmas`, `?tree=newyear`, `?tree=off`.
+- **몸짓 대사 (12/23):** 홈 친구들이 몸짓에 맞춰 한마디 하고 옆 친구가 받아 준다(`actTalk.ts`). 그동안 평소 대사는 가린다. **크리스마스 전에 보이려면 이 커밋까지라도 먼저 합치면 된다.**
+
 ## 어디
 
 | 파일 | 하는 일 |
@@ -19,7 +22,9 @@
 | `src/components/clawdFriends.ts` | 꽃게와 새 친구 몸, 소품 자리표, 눈 그리기 |
 | `src/components/clawdSeason.ts` | 계절 몸짓과 소품, 눈싸움 시간표 |
 | `src/components/clawdSeason.test.ts` | 눈 대비, 묶음, 눈싸움 시간, 트리 시험 |
-| `src/components/KiwiStage.tsx` | 눈싸움 짝짓기(`snowPair`), 계절 몸짓 고르기 |
+| `src/components/KiwiStage.tsx` | 눈싸움 짝짓기(`snowPair`), 계절 몸짓 고르기, 트리에 다가가기(`goTree`), 몸짓 대사(`talk`) |
+| `src/components/stageTree.ts` | 연말 트리 그림과 날짜 |
+| `src/components/actTalk.ts` | 몸짓 대사 목록 |
 | `src/components/plantMore.ts`, `plant.ts`, `looks.ts` | 화분이 크리스마스 |
 | `src/features/settings/LookPreview.tsx`, `SettingsScreen.tsx` | 그림 버튼, 크리스마스 차림 버튼 |
 

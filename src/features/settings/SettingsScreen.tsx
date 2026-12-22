@@ -42,7 +42,8 @@ import { CLAWD_SKIN_NAME, type ClawdSkin } from '@/components/clawdLooks'
 import { PLANT_FLOWER_NAME, PLANT_POT_NAME, PLANT_SEASON_NAME, type PlantFlower, type PlantLook, type PlantPot } from '@/components/plant'
 import { PLANT_DECO_NAME, PLANT_KIND_NAME, POT_GLAZE_NAME, POT_SHAPE_NAME, type PlantDeco, type PlantKind, type PotGlaze, type PotShape } from '@/components/plantMore'
 import { autoDeco, autoOutfit, outfitWhy, refreshLooks, seasonOf } from '@/components/looks'
-import { ClawdPreview, DecoPreview, LookChip, PlantPreview } from './LookPreview'
+import { ClawdPreview, DecoPreview, LookChip, PlantPreview, TreePreview } from './LookPreview'
+import { yearTree } from '@/components/stageTree'
 import { LAB_ITEMS, setLab } from '@/fun/lab'
 import { forgetCoachCache } from '@/fun/Coach'
 import { LabSection } from '@/fun/LabSection'
@@ -965,7 +966,7 @@ function LooksField({ s, update }: { s: Settings; update: (p: Partial<Settings>)
     // 설정은 0.4초 뒤에 저장되니 그 뒤에 다시 읽는다
     const id = window.setTimeout(() => void refreshLooks().then((l) => setWhy(l.outfit ? `${CLAWD_OUTFIT_NAME[l.outfit]}${l.why ? ` (${l.why})` : ''}` : '없음')), 600)
     return () => window.clearTimeout(id)
-  }, [s.clawdOutfit, s.streakGoal, s.clawdSkin, s.charDepth, s.plantPot, s.plantFlower, s.plantSeason, s.plantKind, s.plantShape, s.plantGlaze, s.plantDeco])
+  }, [s.clawdOutfit, s.streakGoal, s.clawdSkin, s.charDepth, s.plantPot, s.plantFlower, s.plantSeason, s.plantKind, s.plantShape, s.plantGlaze, s.plantDeco, s.yearTree])
   const month = new Date().getMonth() + 1
   const skin = s.clawdSkin
   const depth = !!s.charDepth
@@ -982,7 +983,20 @@ function LooksField({ s, update }: { s: Settings; update: (p: Partial<Settings>)
   const label = 'text-cap font-semibold text-muted-foreground'
   return (
     <div className="flex flex-col gap-3">
-      <KiwiStage party={['plant', 'clawd']} height={96} className="rounded-md bg-muted/40" />
+      <KiwiStage party={['plant', 'clawd']} height={96} tree className="rounded-md bg-muted/40" />
+      {yearTree() && (
+        <div className="flex flex-col gap-1.5">
+          <span className={label}>연말 트리 (1월 7일까지 홈 구석에 서요. 친구들이 장식을 달아요)</span>
+          <div className="grid grid-cols-2 gap-1.5">
+            <LookChip row on={s.yearTree !== false} onClick={() => update({ yearTree: undefined })} label="세우기">
+              <TreePreview tree year={yearTree() === 'newyear' ? new Date().getFullYear() : undefined} />
+            </LookChip>
+            <LookChip row on={s.yearTree === false} onClick={() => update({ yearTree: false })} label="안 세우기">
+              <TreePreview />
+            </LookChip>
+          </div>
+        </div>
+      )}
       <div className="flex flex-col gap-1.5">
         <span className={label}>클라드</span>
         <div className="grid grid-cols-[repeat(auto-fill,minmax(4rem,1fr))] gap-1.5">

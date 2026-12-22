@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import { CHARACTERS, CHARACTER_NAME, CLAWD_MONTH_MOVES, CLAWD_MOVES, CLAWD_MOVE_NAME, CLAWD_POOLS, CLAWD_SEASON_MOVES, clawdCells, clawdMovePose, partyList, seasonMoves, type ClawdMove, type PixelKind } from './clawd'
 import { FRIEND_BODY, FRIEND_NAME, FRIEND_SPOTS, type FriendKind } from './clawdFriends'
-import { CLAWD_MOVES3, CLAWD_MOVE_NAME3, PAIR_ONLY, SNOW_HIT, SNOW_THROW, type ClawdMove3 } from './clawdSeason'
+import { CLAWD_MOVES3, CLAWD_MOVE_NAME3, PAIR_ONLY, SNOW_HIT, SNOW_THROW, TREE_ONLY, type ClawdMove3 } from './clawdSeason'
+import { BAUBLES, TREE_H, TREE_START, TREE_W, TRIM_LAND, TRIM_THROW, drawTree, newTree, yearTree } from './stageTree'
 import { plantCells, type PlantStage } from './plant'
+import { ACT_TALK, type TalkKey } from './actTalk'
 
 const PIXELS = CHARACTERS.filter((k): k is PixelKind => k !== 'kiwi' && k !== 'plant' && k !== 'both')
 const MOVES3 = Object.keys(CLAWD_MOVES3) as ClawdMove3[]
@@ -42,12 +44,12 @@ describe('새 친구 (12/22)', () => {
 })
 
 describe('계절 몸짓 (12/22)', () => {
-  it('이름과 길이가 있고, 짝이 있어야 하는 것 말고는 어느 묶음에든 들어 있다', () => {
+  it('이름과 길이가 있고, 짝이나 트리가 있어야 하는 것 말고는 어느 묶음에든 들어 있다', () => {
     const used = new Set<ClawdMove>([...Object.values(CLAWD_POOLS), ...Object.values(CLAWD_SEASON_MOVES), ...Object.values(CLAWD_MONTH_MOVES)].flatMap((l) => l ?? []))
     for (const m of MOVES3) {
       expect(CLAWD_MOVES[m], m).toBeGreaterThan(0)
       expect(CLAWD_MOVE_NAME[m], m).toBe(CLAWD_MOVE_NAME3[m])
-      expect(used.has(m), m).toBe(!PAIR_ONLY.includes(m))
+      expect(used.has(m), m).toBe(!PAIR_ONLY.includes(m) && !TREE_ONLY.includes(m))
     }
   })
   it('친구 모두 끝까지 그려진다 (숫자가 멀쩡하고 색이 있다)', () => {
@@ -90,6 +92,20 @@ describe('계절 몸짓 (12/22)', () => {
   })
 })
 
+describe('몸짓 대사 (12/23)', () => {
+  it('몸짓이 끝나기 전에 말을 시작하고, 한 줄에 들어가게 짧다', () => {
+    const len = (k: TalkKey) => (k === 'treefull' ? CLAWD_MOVES.trim - TRIM_LAND : k === 'newyear' ? Math.min(CLAWD_MOVES.treegaze, CLAWD_MOVES.carol, CLAWD_MOVES.sunrise) : k === 'poke' ? 1 : CLAWD_MOVES[k])
+    for (const [k, cues] of Object.entries(ACT_TALK) as [TalkKey, NonNullable<(typeof ACT_TALK)[TalkKey]>][])
+      for (const [sec, , list] of cues) {
+        expect(sec, k).toBeLessThan(len(k))
+        for (const line of list) {
+          expect([...line].length, line).toBeLessThanOrEqual(18)
+          expect(line).not.toContain('·')
+        }
+      }
+  })
+})
+
 describe('크리스마스 화분이 (12/22)', () => {
   it('첫 가지부터 트리가 되고, 자라면 꼭대기에 별이 하나만 뜬다', () => {
     for (const stage of [3, 4, 5, 6, 7] as PlantStage[]) {
@@ -100,5 +116,41 @@ describe('크리스마스 화분이 (12/22)', () => {
     const own = plantCells(7, 'ok', 'smile', false, { kind: 'xmas' })
     const star = plantCells(7, 'ok', 'smile', false, { kind: 'xmas', deco: ['star'] })
     expect([...own]).toEqual([...star])
+  })
+})
+
+describe('연말 트리 (12/23)', () => {
+  it('12월 1일부터 1월 7일까지만 선다', () => {
+    const at = (y: number, m: number, d: number) => yearTree(new Date(y, m - 1, d, 12))
+    expect(at(2026, 11, 30)).toBeNull()
+    expect(at(2026, 12, 1)).toBe('xmas')
+    expect(at(2026, 12, 31)).toBe('xmas')
+    expect(at(2027, 1, 1)).toBe('newyear')
+    expect(at(2027, 1, 7)).toBe('newyear')
+    expect(at(2027, 1, 8)).toBeNull()
+  })
+  it('방울 자리는 겹치지 않고, 처음엔 친구가 달 자리가 남아 있다', () => {
+    expect(TREE_START).toBeLessThan(BAUBLES.length)
+    for (const [i, [c, r]] of BAUBLES.entries()) for (const [c2, r2] of BAUBLES.slice(i + 1)) expect(Math.abs(c - c2) >= 2 || Math.abs(r - r2) >= 2, `${c},${r} ${c2},${r2}`).toBe(true)
+  })
+  it('트리는 제 칸 안에 그려지고(빛 번짐만 밖으로), 숫자판은 해마다 바뀐다', () => {
+    const seen: [number, number, number, number, string][] = []
+    const c = { fillStyle: '', fillRect(this: { fillStyle: string }, x: number, y: number, w: number, h: number) { seen.push([x, y, w, h, this.fillStyle]) } } as unknown as CanvasRenderingContext2D
+    const shot = (year?: number) => {
+      seen.length = 0
+      drawTree(c, 100, 100, 2, { ...newTree(), hung: BAUBLES.length }, 0, year)
+      return seen.filter((k) => k[4][0] === '#')
+    }
+    for (const [x, y, w, h] of shot()) {
+      expect(x).toBeGreaterThanOrEqual(100 - TREE_W)
+      expect(x + w).toBeLessThanOrEqual(100 + TREE_W)
+      expect(y).toBeGreaterThanOrEqual(100 - TREE_H * 2)
+      expect(y + h).toBeLessThanOrEqual(100)
+    }
+    expect(shot(2027)).not.toEqual(shot(2028))
+  })
+  it('던진 방울은 몸짓이 끝나기 전에 걸린다', () => {
+    expect(TRIM_THROW).toBeLessThan(TRIM_LAND)
+    expect(TRIM_LAND + 0.8).toBeLessThan(CLAWD_MOVES3.trim)
   })
 })
