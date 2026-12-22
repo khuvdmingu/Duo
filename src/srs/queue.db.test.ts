@@ -395,3 +395,22 @@ describe('onlyEarly — 조금 뒤 다시 볼 카드만 남았나 (12/22 Duet L5
     expect(onlyEarly([], now)).toEqual([])
   })
 })
+
+describe('rewindRecall — 바퀴의 마지막 소개를 되돌릴 때 (12/22)', () => {
+  const rec = (id: string, notBefore = 0, extra = {}) => ({ kind: 'review', card: { id }, word: {}, notBefore, recall: true, ...extra }) as unknown as import('./session').QueueItem
+  const mark = { kind: 'recall' } as const
+  it('이미 섞어 낸 이번 바퀴 단어를 다시 모으고 표시를 앞에 세운다. 틀려서 나중에 다시 나올 카드는 그대로', async () => {
+    const { rewindRecall } = await import('./session')
+    const later = rec('old', 5_000)
+    const again = rec('p', 0, { practice: true })
+    const r = rewindRecall([rec('a'), rec('b'), later, again])
+    expect(r.back.map((x) => x.card.id)).toEqual(['a', 'b'])
+    expect(r.queue).toEqual([mark, later, again])
+  })
+  it('표시가 아직 안 지나갔으면 그대로, 섞인 카드도 표시도 없으면 표시만 세운다', async () => {
+    const { rewindRecall } = await import('./session')
+    const q = [{ kind: 'intro', word: {} } as unknown as import('./session').QueueItem, mark]
+    expect(rewindRecall(q)).toEqual({ queue: q, back: [] })
+    expect(rewindRecall([])).toEqual({ queue: [mark], back: [] })
+  })
+})

@@ -1,15 +1,18 @@
-import { useEffect, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { TopBar } from '@/components/TopBar'
 import { Emoji } from '@/components/Emoji'
 import { KiwiStage } from '@/components/KiwiStage'
 import { palText } from '@/components/clawd'
 import { lines } from '@/components/Lines'
+import { cn } from '@/lib/utils'
+import './guide.css'
 
 /*
  * 정보 → 「학습 알고리즘 알아보기」: 앱이 언제·어떤 카드를 내는지 쉬운 말로.
  * 숫자는 실제 설정과 같게 (srs/scheduler.ts 목표 기억률 뜻 90%·빈칸 듣기 80%·최대 365일, grading.ts 「바로 앎」 2.5초·4초,
  * graduate.ts 거르기 확인 7~10일·졸업 33일·시험 전 3주, session.ts 자꾸 틀리는 단어 4번·밀린 날 새 단어 줄이기,
- * Study.tsx 3연속 오답·6연속 정답, insights.ts 숙련도 30·120일, yesno.ts 빠른 거르기 20개·흔한 절반). 바꾸면 여기도 고친다.
+ * Study.tsx 3연속 오답·6연속 정답, insights.ts 숙련도 30·120일, yesno.ts 빠른 거르기 20개·흔한 절반,
+ * progress.ts 목표 5일 전부터 새 단어 10개, rank.ts 안정도 7일까지 조금만 치기). 바꾸면 여기도 고친다.
  * 12/20: 사용자 「학습 알고리즘 내용 업데이트, FSRS 가 뭔지도」 — 그동안 바뀐 것과 FSRS 설명을 넣었다.
  */
 export function GuideScreen({ onExit }: { onExit: () => void }) {
@@ -36,7 +39,7 @@ export function GuideScreen({ onExit }: { onExit: () => void }) {
         </Section>
 
         <Section emoji="calendar" title="다음 복습 날은 FSRS가 정해요">
-          <p>{lines('FSRS(Free Spaced Repetition Scheduler)는 많은 사람의 실제 복습 기록으로 맞춘 공개 간격 반복 알고리즘이에요. Anki 같은 단어장 앱에서도 써요. 이 앱은 FSRS-7 모델을 써요.')}</p>
+          <p>{lines('FSRS는 많은 사람의 실제 복습 기록으로 맞춘 공개 간격 반복 알고리즘이에요(Free Spaced Repetition Scheduler). Anki 같은 단어장 앱에서도 써요. 이 앱은 FSRS-7 모델을 써요.')}</p>
           <Rows
             rows={[
               ['brain', '떠올릴 확률', '지금 이 단어를 떠올릴 수 있을 확률이에요. 시간이 지날수록 내려가요'],
@@ -64,7 +67,7 @@ export function GuideScreen({ onExit }: { onExit: () => void }) {
             rows={[
               ['open-book', '① 훑기', '뜻을 가린 채 보고 「알 것 같아요 / 모르겠어요」를 골라요'],
               ['memo', '② 떠올리기', '한 바퀴(기본 20개)가 끝나면 섞어서 뜻을 떠올려요'],
-              ['headphone', '③ 쓰기, 듣기', '뜻 카드를 처음 맞히면 다음 날부터 빈칸 문장, 듣고 쓰기 카드가 열려요. 뜻이 먼저라 같은 날 겹치면 뜻 카드부터 내요. 철자는 처음엔 맞는 철자 고르기, 그다음 직접 쓰기예요'],
+              ['headphone', '③ 쓰기, 듣기', '뜻 카드를 처음 맞히면 다음 날부터 빈칸 문장, 듣고 쓰기 카드가 열려요. 뜻이 먼저라 같은 날 겹치면 뜻 카드부터 내요. 철자는 처음엔 맞는 철자 고르기, 그다음 직접 쓰기예요. 틀리면 어느 글자를 고칠지 짚어 줘요'],
             ]}
           />
         </Section>
@@ -98,10 +101,12 @@ export function GuideScreen({ onExit }: { onExit: () => void }) {
 
         <Section emoji="1st-place-medal" title="내 어휘 위치">
           <p>{lines('아는 단어 수로 등급을 정하고(Milton & Alexiou, 2009), DET 응시자 중 몇 %쯤인지 보여 줘요. 새 단어를 100개쯤 배우거나 30일이 지나면 「어휘량 재기」를 권해요. 다시 재면 결과에 따라 오르거나 내려가요.')}</p>
+          <p>{lines('막 배운 단어는 조금만 치고, 기억이 일주일 갈 만큼 단단해지면 한 개로 쳐요.')}</p>
         </Section>
 
         <Section emoji="bell" title="하루 몫과 시간대">
           <p>{lines('목표일까지 남은 단어를 남은 날로 나눠 하루 몫을 정해요. 그걸 출근길, 점심, 퇴근길로 고르게 나눠요.')}</p>
+          <p>{lines('하루 새 단어가 「자동」이면 목표 5일 전부터는 10개만 내요. 그때 새로 배운 단어는 목표일까지 단단해지기 어려워서, 복습에 힘을 써요.')}</p>
           <p>{lines('복습이 밀린 날은 하루 공부 시간에 맞춰 새 단어를 줄여요. 하루에 다 못 볼 만큼 밀리면, 아직 떠올릴 확률이 높은 카드부터 내요. 같은 시간에 더 많은 단어를 건지려고요.')}</p>
         </Section>
 
@@ -159,12 +164,29 @@ function Rows({ rows }: { rows: [string, string, string][] }) {
   )
 }
 
+/** 화면에 들어왔나 (한 번 들어오면 계속 참). 재 볼 수 없는 곳에선 바로 참 → 그림이 숨은 채 남지 않는다 */
+function useSeen<T extends Element>() {
+  const ref = useRef<T>(null)
+  const [seen, setSeen] = useState(typeof IntersectionObserver === 'undefined')
+  useEffect(() => {
+    const el = ref.current
+    if (!el || seen) return
+    const io = new IntersectionObserver(([e]) => e.isIntersecting && setSeen(true), { threshold: 0.4 })
+    io.observe(el)
+    return () => io.disconnect()
+  }, [seen])
+  return [ref, seen] as const
+}
+
+const at = (ms: number, dur?: number) => ({ '--at': `${Math.round(ms)}ms`, ...(dur ? { '--dur': `${Math.round(dur)}ms` } : {}) }) as CSSProperties
+
 /** 복습 간격 사다리 (예시) */
 function Ladder({ steps }: { steps: string[] }) {
+  const [ref, seen] = useSeen<HTMLDivElement>()
   return (
-    <div className="flex flex-wrap items-center gap-1.5">
+    <div ref={ref} className={cn('guide-draw flex flex-wrap items-center gap-1.5', seen && 'guide-on')}>
       {steps.map((s, i) => (
-        <span key={s} className="flex items-center gap-1.5">
+        <span key={s} className="guide-step flex items-center gap-1.5" style={at(i * 110 + i * i * 28)}>
           {i > 0 && <span className="text-muted-foreground">→</span>}
           <span className={i === 0 ? 'rounded-full bg-primary px-2.5 py-0.5 text-cap font-semibold text-primary-foreground' : 'rounded-full bg-secondary px-2.5 py-0.5 text-cap font-semibold text-secondary-foreground'}>{s}</span>
         </span>
@@ -175,10 +197,13 @@ function Ladder({ steps }: { steps: string[] }) {
 
 /** 잊는 곡선: 복습할 때마다 다시 100%로 오르고, 다음엔 더 천천히 떨어진다 */
 function ForgettingCurve() {
+  const [ref, seen] = useSeen<SVGSVGElement>()
   const W = 300
   const H = 120
   const x = (d: number) => 24 + (d / 30) * (W - 36)
-  const y = (r: number) => 12 + (1 - r) * (H - 36)
+  // 세로는 75~100% 만: 0% 부터 그리면 오르내림이 위쪽에 납작하게 붙어 안 보였다 (12/22)
+  const LOW = 0.75
+  const y = (r: number) => 12 + ((1 - r) / (1 - LOW)) * (H - 36)
   // 복습 시점(일)과 그때마다 길어지는 안정도
   const reviews = [0, 2, 7, 18]
   const stab = [1.5, 5, 13, 40]
@@ -188,20 +213,22 @@ function ForgettingCurve() {
     for (let t = t0; t <= t1 + 1e-9; t += 0.25) pts.push(`${x(t).toFixed(1)},${y(Math.pow(1 + (t - t0) / (9 * stab[i]), -1)).toFixed(1)}`)
     return pts.join(' ')
   })
+  // 하루를 80ms 로: 복습할수록 선이 더 오래 이어지는 게 보인다
+  const DAY = 80
   return (
-    <svg viewBox={`0 0 ${W} ${H}`} className="w-full" role="img" aria-label="복습할수록 천천히 잊는 곡선">
+    <svg ref={ref} viewBox={`0 0 ${W} ${H}`} className={cn('guide-draw w-full', seen && 'guide-on')} role="img" aria-label="복습할수록 천천히 잊는 곡선">
       <line x1={24} y1={y(0.9)} x2={W - 8} y2={y(0.9)} stroke="var(--warning)" strokeDasharray="4 4" strokeWidth={1} opacity={0.7} />
-      <text x={W - 8} y={y(0.9) - 4} textAnchor="end" fontSize="10" fill="var(--warning)">
+      <text x={W - 8} y={y(0.9) + 13} textAnchor="end" fontSize="10" fill="var(--warning)">
         기억 90%
       </text>
-      <line x1={24} y1={y(0)} x2={W - 8} y2={y(0)} stroke="var(--border)" strokeWidth={1} />
+      <line x1={24} y1={y(LOW)} x2={W - 8} y2={y(LOW)} stroke="var(--border)" strokeWidth={1} />
       {segs.map((p, i) => (
-        <polyline key={i} points={p} fill="none" stroke="var(--primary)" strokeWidth={2.5} strokeLinecap="round" strokeLinejoin="round" />
+        <polyline key={i} points={p} pathLength={1} className="guide-line" style={at(reviews[i] * DAY, ((reviews[i + 1] ?? 30) - reviews[i]) * DAY)} fill="none" stroke="var(--primary)" strokeWidth={2.5} strokeLinecap="round" strokeLinejoin="round" />
       ))}
       {reviews.slice(1).map((t) => (
         <g key={t}>
-          <line x1={x(t)} y1={y(1)} x2={x(t)} y2={y(0)} stroke="var(--primary)" strokeOpacity={0.2} strokeWidth={1} />
-          <circle cx={x(t)} cy={y(1)} r={3.5} fill="var(--primary)" />
+          <line className="guide-guide" style={at(t * DAY)} x1={x(t)} y1={y(1)} x2={x(t)} y2={y(LOW)} stroke="var(--primary)" strokeOpacity={0.2} strokeWidth={1} />
+          <circle className="guide-dot" style={at(t * DAY)} cx={x(t)} cy={y(1)} r={3.5} fill="var(--primary)" />
         </g>
       ))}
       <text x={24} y={H - 6} fontSize="10" fill="var(--muted-foreground)">

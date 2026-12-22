@@ -61,22 +61,23 @@ export function ResumeCard({ ep, cat, p, playing, onPlay, label = '이어 듣기
       aria-label={`${label}: ${ep.title}, ${fmtClock(p.pos)}부터`}
       className="flex items-center gap-3 rounded-[28px] bg-gradient-to-r from-primary/20 via-primary/[0.06] to-transparent py-3 pr-1 pl-3 text-left active:scale-[0.99]"
     >
-      <Thumb ep={ep} cat={cat} className="size-16" />
+      {/* 그림과 단추는 px: 글자를 키워도 글 자리가 남게 (12/22: 150% 에서 제목이 「접두사 …」만 보였다) */}
+      <Thumb ep={ep} cat={cat} className="size-[64px]" />
       <span className="flex min-w-0 flex-1 flex-col gap-1">
         <span className="text-cap leading-4 font-semibold text-primary">
           {/* 「·」에서만 줄이 바뀌게 (12/14: 좁은 폰에서 「접두사 / ·접미사」로 갈렸다) */}
-          <span className="whitespace-nowrap">{playing ? '▶ 지금 듣는 중' : label}</span>, {' '}
+          <span className="whitespace-nowrap">{playing ? '▶ 지금 듣는 중' : label},</span>{' '}
           <span className="whitespace-nowrap">
             {cat.icon} {cat.label}
           </span>
         </span>
-        <span className="truncate text-body leading-6 font-semibold">{ep.title}</span>
+        <span className="line-clamp-2 text-body leading-6 font-semibold break-keep">{ep.title}</span>
         <ProgressLine value={dur ? p.pos / dur : 0} />
         <span className="text-cap leading-4 text-muted-foreground tabular-nums">
           {fmtClock(p.pos)} / {fmtClock(dur)}, {Math.max(1, Math.round(left / 60))}분 남음
         </span>
       </span>
-      <span className="grid size-12 shrink-0 place-items-center rounded-full bg-primary text-primary-foreground shadow-[0_8px_24px_-8px_rgb(0_0_0/0.7)]">
+      <span className="grid size-[48px] shrink-0 place-items-center rounded-full bg-primary text-primary-foreground shadow-[0_8px_24px_-8px_rgb(0_0_0/0.7)]">
         <Play className="size-5 translate-x-px fill-current" />
       </span>
     </button>

@@ -1,0 +1,22 @@
+/* 「학습 알고리즘 알아보기」 그림 움직임 (12/22): 화면에 들어올 때 한 번. 글은 늘 그대로 보인다 */
+.guide-draw .guide-line { stroke-dasharray: 1; stroke-dashoffset: 1; }
+.guide-draw .guide-dot { scale: 0; transform-box: fill-box; transform-origin: center; }
+.guide-draw .guide-guide { opacity: 0; }
+.guide-draw .guide-step { opacity: 0; }
+
+.guide-on .guide-line { animation: guide-line var(--dur) linear var(--at) both; }
+@keyframes guide-line { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+/* 복습한 날: 점이 통 튀고 세로선이 뒤따른다 */
+.guide-on .guide-dot { animation: guide-dot 360ms cubic-bezier(0.34, 1.56, 0.64, 1) var(--at) both; }
+@keyframes guide-dot { from { scale: 0; } to { scale: 1; } }
+.guide-on .guide-guide { animation: guide-fade 300ms ease-out var(--at) both; }
+@keyframes guide-fade { from { opacity: 0; } to { opacity: 1; } }
+/* 간격 사다리: 뒤로 갈수록 조금씩 더 늦게 (간격이 길어지는 느낌) */
+.guide-on .guide-step { animation: guide-step 320ms cubic-bezier(0.2, 0.9, 0.3, 1.2) var(--at) both; }
+@keyframes guide-step { from { opacity: 0; translate: -8px 0; } to { opacity: 1; translate: 0 0; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .guide-draw .guide-line { stroke-dasharray: none; stroke-dashoffset: 0; animation: none; }
+  .guide-draw .guide-dot { scale: 1; animation: none; }
+  .guide-draw .guide-guide, .guide-draw .guide-step { opacity: 1; animation: none; }
+}

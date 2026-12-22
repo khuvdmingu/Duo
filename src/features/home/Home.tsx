@@ -37,6 +37,8 @@ import { HEAD_START } from '@/fun/LabProgress'
 import { dexSummary } from '@/fun/dex'
 import { ClawdActor, Coach, useCoach } from '@/fun/Coach'
 import { COACH } from '@/fun/coachScripts'
+import { TourCoach } from '@/features/tour/TourCoach'
+import { homeSteps, homeTour } from '@/features/tour/tourScripts'
 import { rememberReminderInputs, scheduleSlotReminders } from '@/native/reminder'
 import { takeWidgetAnswers, updateWidget } from '@/native/widget'
 import { applyWidgetAnswers } from '@/srs/widgetAnswers'
@@ -61,7 +63,7 @@ import { TodayHeader } from '@/features/today/TodayHeader'
 import { RadioHomeCard } from '@/features/radio/RadioHomeCard'
 import { radioState } from '@/features/radio/radioPlayer'
 
-export type Screen = 'home' | 'study' | 'placement' | 'screening' | 'add' | 'settings' | 'stats' | 'words' | 'decisions' | 'rank' | 'listen' | 'reading' | 'guide' | 'confuse' | 'confuse-meaning' | 'translate' | 'dex' | 'lab' | 'mistakes' | 'mistakes-today' | 'compose' | 'radio' | 'sound' | 'practice' | 'hear' | 'records'
+export type Screen = 'home' | 'study' | 'placement' | 'screening' | 'add' | 'settings' | 'stats' | 'words' | 'decisions' | 'rank' | 'listen' | 'reading' | 'guide' | 'confuse' | 'confuse-meaning' | 'translate' | 'dex' | 'lab' | 'mistakes' | 'mistakes-today' | 'compose' | 'radio' | 'sound' | 'practice' | 'hear' | 'records' | 'tour'
 
 interface HomeData {
   s: Settings
@@ -354,6 +356,7 @@ export function Home({ go, onStudy, startReq = 0, onStartHandled }: { go: (s: Sc
 
   const today = d.days[dayKey()]
   const doneToday = !!today?.done
+  const tour = homeTour(Object.keys(d.days).length > 0)
   const streak = streakOf(d.days)
   const newLeft = Math.max(0, d.newTarget - d.newToday)
   const planned = (today?.cards ?? 0) + d.due + newLeft * 2
@@ -403,7 +406,7 @@ export function Home({ go, onStudy, startReq = 0, onStartHandled }: { go: (s: Sc
             <Bell />
             {unseen && <span className="absolute top-2 right-2 size-2 rounded-full bg-danger ring-2 ring-background" />}
           </Button>
-          <Button variant="ghost" size="icon" aria-label="설정" onClick={() => go('settings')}>
+          <Button variant="ghost" size="icon" aria-label="설정" data-coach="home-settings" onClick={() => go('settings')}>
             <SettingsIcon />
           </Button>
         </div>
@@ -412,6 +415,7 @@ export function Home({ go, onStudy, startReq = 0, onStartHandled }: { go: (s: Sc
       <div className="flex flex-1 flex-col gap-3 px-4 pb-4">
         <div className="flex flex-col">
           {/* 홈 맨 위: 응원과 명언, 또는 오늘의 역사 (12/21, 설정 「홈 맨 위」) */}
+          <div data-coach="home-top" className="flex flex-col">
           <TodayHeader
             top={d.s.homeTop ?? 'quote'}
             seed={openSeed}
@@ -432,6 +436,7 @@ export function Home({ go, onStudy, startReq = 0, onStartHandled }: { go: (s: Sc
               </figure>
             }
           />
+          </div>
           {/* 키위 무대: 오늘 몫을 다 했으면 셋이 축하, 아니면 대개 하나 (사흘에 한 번은 셋이 나들이). 누르면 폴짝 */}
           {/* 밤(22시~6시)엔 누워 자고, 날씨(고른 도시의 지금 날씨 또는 날마다 무작위)에 반응한다 */}
           <div className="relative -mt-1" onPointerDown={() => setSayAt((n) => n + 1)}>
@@ -710,6 +715,8 @@ export function Home({ go, onStudy, startReq = 0, onStartHandled }: { go: (s: Sc
       {/* 아래 큰 단추 줄은 떠 있는 메뉴(NavBar) 가운데 「학습」 단추로 옮김 (12/19). 1분 퀴즈는 「연습」 탭, 듣기는 「듣기」 탭 */}
       {/* 출석 도장 시트가 떠 있는 동안은 코치를 미룬다 (12/14 U7: 둘이 같이 떴다) */}
       {streakCoach && !starting && !att && <Coach steps={COACH.streak} onDone={closeStreakCoach} />}
+      {/* 홈 안내 (12/22): 처음이면 인사부터, 쓰던 사람은 새로 생긴 자리만. 다른 창이 없을 때 한 번 */}
+      <TourCoach id={tour} steps={homeSteps(tour, (d.s.homeTop ?? 'quote') !== 'quote')} when={!starting && !att && !news && !streakCoach} />
       {att && !starting && <AttendanceSheet att={att} streak={streak} onClose={() => setAtt(null)} />}
       {news && (
         <UpdatesSheet

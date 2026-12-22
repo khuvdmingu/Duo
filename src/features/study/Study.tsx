@@ -15,7 +15,7 @@ import { Progress } from '@/components/ui/progress'
 import { TopBar } from '@/components/TopBar'
 import { db } from '@/db/db'
 import type { CardRow, Settings, Word } from '@/data/types'
-import { applyReview, buildQueue, easyStrictNow, getSettings, introduceWord, missSpelling, pendingChecks, restoreSnapshot, takeSnapshot, onlyEarly, type QueueItem, type UndoSnapshot } from '@/srs/session'
+import { applyReview, buildQueue, easyStrictNow, getSettings, introduceWord, missSpelling, pendingChecks, restoreSnapshot, takeSnapshot, onlyEarly, rewindRecall, type QueueItem, type UndoSnapshot } from '@/srs/session'
 import { checkDaysOf } from '@/srs/graduate'
 import { Rating } from 'ts-fsrs'
 import { markTodayDone, recordAnswer, recordNewWord, unrecordAnswer, unrecordNewWord, unrecordSession } from '@/srs/streak'
@@ -99,6 +99,8 @@ interface Summary {
   streak: number
   best: number
   firstToday: boolean
+  /** 이번에 최고 연속 기록을 넘었다 */
+  record: boolean
   /** 실험실 「확신 걸기」: 이번 판 적중·빗나감, 최근 걸기 정답률 */
   bets?: { won: number; lost: number; acc: { n: number; ok: number } | null }
 }
@@ -512,7 +514,7 @@ export function Study({ onExit, onDecisions, onMistakes, newCount, quick }: { on
     sfx.done()
     const st = stats.current
     const bets = st.betWon + st.betLost ? { won: st.betWon, lost: st.betLost, acc: await betAccuracy() } : undefined
-    setDone({ ...st, streak: s.streak, best: s.best, firstToday: s.first, rank: { before: rankBefore.current, after }, bets })
+    setDone({ ...st, streak: s.streak, best: s.best, firstToday: s.first, record: s.record, rank: { before: rankBefore.current, after }, bets })
   }
 
   async function onIntro(word: Word, known: boolean) {
@@ -699,17 +701,28 @@ export function Study({ onExit, onDecisions, onMistakes, newCount, quick }: { on
           dropped = true
         }
       }
-      // 바퀴의 마지막 소개를 되돌렸는데 떠올리기 표시가 이미 지나갔으면 다시 끼운다 (Duet L4: 다시 「외울게요」 해도
-      // pendingRecall 에만 들어가고 떠올리기가 안 와서, 그 단어를 이번 판에 떠올리지 않고 「N 남음」이 끝까지 남았다)
-      if (u.item.kind === 'intro' && !next.some((x) => x.kind === 'recall')) next.unshift({ kind: 'recall' })
       // 지금 보던 카드가 바로 그 다시 낼 사본이면 버린다 (12/10 Q2: 남은 카드가 한 장일 때 되돌린 「몰랐음」이 사본으로 되살아나던 것)
       const curIsCopy = !dropped && !!u.requeuedCardId && current?.kind === 'review' && !current.practice && current.card.id === u.requeuedCardId
       if (curIsCopy) st.total--
       // 지금 보던 카드는 다시 앞으로
       if (current && !curIsCopy && !isPractice(current)) next.unshift(current)
+      // 바퀴의 마지막 소개를 되돌렸는데 떠올리기 표시가 이미 지나갔으면 다시 끼운다 (Duet L4: 다시 「외울게요」 해도
+      // pendingRecall 에만 들어가고 떠올리기가 안 와서, 그 단어를 이번 판에 떠올리지 않고 「N 남음」이 끝까지 남았다).
+      // 이미 섞어 낸 이번 바퀴 단어들도 다시 모은다 (12/22)
+      if (u.item.kind === 'intro') {
+        const r = rewindRecall(next)
+        next = r.queue
+        if (r.back.length) pendingRecall.current = [...pendingRecall.current.filter((x) => !r.back.some((b) => b.card.id === x.card.id)), ...r.back]
+      }
       return next
     })
     setFeedback(null)
+    // 「방금 본 10개, 기억나요?」 같은 안내가 떠 있었으면 닫는다 (12/22: 되돌린 카드를 안내가 가렸다). 안내는 그 차례가 오면 다시 뜬다
+    if (stage) {
+      setStage(null)
+      setPack(null)
+      if (u.item.kind === 'review') lastKind.current = 'review'
+    }
     setCurrent(u.item)
     setUndo(null)
     } catch (e) {
@@ -907,14 +920,15 @@ export function Study({ onExit, onDecisions, onMistakes, newCount, quick }: { on
         </>
       )}
       {flash && (
-        <div key={flash.id} aria-hidden className="flash-pop pointer-events-none fixed top-1/3 left-1/2 z-30 -translate-x-1/2">
+        // 열쇠 앞에 이름을 붙인다: 같은 순간에 뜬 정답 표시와 띠가 같은 시각을 열쇠로 써서 겹쳤다 (12/22)
+        <div key={`flash-${flash.id}`} aria-hidden className="flash-pop pointer-events-none fixed top-1/3 left-1/2 z-30 -translate-x-1/2">
           <div className={flash.ok ? 'flex size-16 items-center justify-center rounded-full bg-success text-background shadow-lg' : 'flex size-16 items-center justify-center rounded-full bg-danger text-background shadow-lg'}>
             {flash.ok ? <Check className="size-9" strokeWidth={3} /> : <X className="size-9" strokeWidth={3} />}
           </div>
         </div>
       )}
       {toast && (
-        <div key={toast.id} role="status" className="toast-pop pointer-events-none fixed top-20 left-1/2 z-30 -translate-x-1/2 rounded-full bg-warning px-4 py-2 text-sm font-bold whitespace-nowrap text-background shadow-lg">
+        <div key={`toast-${toast.id}`} role="status" className="toast-pop pointer-events-none fixed top-20 left-1/2 z-30 -translate-x-1/2 rounded-full bg-warning px-4 py-2 text-sm font-bold whitespace-nowrap text-background shadow-lg">
           {toast.text}
         </div>
       )}
@@ -1206,7 +1220,7 @@ function Done({ s, onExit, onDecisions, onMistakes }: { s: Summary; onExit: () =
         <div>
           <p className="text-5xl font-bold tabular-nums">{s.streak}일</p>
           <p className="mt-1 text-muted-foreground">{s.firstToday ? (s.streak <= 1 ? (s.best <= 1 ? '오늘부터 1일!' : '오늘부터 다시 1일!') : '연속 학습 이어 가기 성공!') : lines('한 판 더 했어요. 오늘 기록에 더했어요!')}</p>
-          {s.streak > 0 && s.streak === s.best && (
+          {s.record && (
             <p className="mt-2 inline-flex items-center gap-2 text-sm font-semibold text-warning">
               <Emoji name="trophy" className="size-6" /> 최고 기록 경신!
             </p>

@@ -51,7 +51,7 @@ import { QUIZ_MODES, quizModeOf } from '@/srs/quizMode'
 const HelpOn = createContext(true)
 
 /** 설정 메뉴 (12/9): 기능이 늘어 여덟 갈래 · 네 묶음으로 다시 나눔 (12/8 판은 여섯 갈래) */
-type Sec = 'goal' | 'daily' | 'quiz' | 'voice' | 'music' | 'view' | 'home' | 'lab' | 'data'
+export type Sec = 'goal' | 'daily' | 'quiz' | 'voice' | 'music' | 'view' | 'home' | 'lab' | 'data'
 const MENU_GROUPS = ['공부', '소리', '꾸미기', '기록'] as const
 const SECTIONS: { key: Sec; title: string; icon: LucideIcon; group: (typeof MENU_GROUPS)[number] }[] = [
   { key: 'goal', title: '목표, 실력', icon: Target, group: '공부' },
@@ -97,7 +97,7 @@ async function persist(patch: Partial<Settings>): Promise<Settings> {
   return next
 }
 
-export function SettingsScreen({ onExit, onGuide, start }: { onExit: () => void; onGuide?: () => void; start?: 'lab' | 'data' }) {
+export function SettingsScreen({ onExit, onGuide, onTour, start }: { onExit: () => void; onGuide?: () => void; onTour?: () => void; start?: Sec }) {
   const [s, setS] = useState<Settings | null>(null)
   // start: 홈 도파민 모드 안내에서 바로 들어올 때 (12/8)
   const [sec, setSec] = useState<Sec | null>(start ?? null)
@@ -816,6 +816,16 @@ export function SettingsScreen({ onExit, onGuide, start }: { onExit: () => void;
           </Field>
         </Group>
         <Group title="정보">
+          {onTour && (
+            <button onClick={onTour} className="flex items-center gap-3 rounded-lg border bg-card px-4 py-3 text-left active:scale-[0.99]">
+              <Emoji name="light-bulb" className="size-9" />
+              <span className="flex flex-1 flex-col">
+                <span className="text-body font-semibold">앱 둘러보기</span>
+                <span className="text-meta text-muted-foreground">무엇을 할 수 있는지, 새로 생긴 건 뭔지 모았어요</span>
+              </span>
+              <ChevronRight className="size-5 text-muted-foreground" />
+            </button>
+          )}
           {onGuide && (
             <button onClick={onGuide} className="flex items-center gap-3 rounded-lg border bg-card px-4 py-3 text-left active:scale-[0.99]">
               <Emoji name="brain" className="size-9" />

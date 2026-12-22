@@ -5,15 +5,15 @@
     <string name="package_name">io.github.khuvdmingu.duo</string>
     <string name="custom_url_scheme">io.github.khuvdmingu.duo</string>
     <string name="widget_small_label">오늘</string>
-    <string name="widget_small_desc">친구와 연속 학습, 오늘 막대, 지금 할 일. 크기를 바꾸면 모양도 바뀌어요 (2x1 · 2x2 · 4x1 · 4x2)</string>
+    <string name="widget_small_desc">친구와 연속 학습, 오늘 막대, 지금 할 일. 크기를 바꾸면 모양도 바뀌어요 (2x1, 2x2, 4x1, 4x2)</string>
     <string name="widget_word_label">단어 카드</string>
-    <string name="widget_word_desc">단어를 보고 뜻을 떠올린 뒤 누르면 뜻, 알았어 · 몰랐어를 고르면 다음 단어. 몰랐던 단어는 다음 학습 때 먼저 (4x1 · 4x2 · 4x3)</string>
+    <string name="widget_word_desc">단어를 보고 뜻을 떠올린 뒤 눌러서 확인해요. 「알았어」나 「몰랐어」를 고르면 다음 단어가 나와요. 몰랐던 단어는 다음 학습 때 먼저 나와요 (4x1, 4x2, 4x3)</string>
     <string name="widget_listen_label">듣기</string>
-    <string name="widget_listen_desc">지금 듣는 단어와 뜻, 남은 시간 / 총 시간, ⏮ ⏯ ⏭. 2x2 · 4x2 는 빠르기 · 배경음악 · 다음 곡까지 (2x1 · 2x2 · 4x1 · 4x2)</string>
+    <string name="widget_listen_desc">지금 듣는 단어와 뜻, 남은 시간 / 총 시간, ⏮ ⏯ ⏭. 2x2, 4x2 는 빠르기, 배경음악, 다음 곡까지 (2x1, 2x2, 4x1, 4x2)</string>
     <string name="widget_radio_label">라디오</string>
-    <string name="widget_radio_desc">이어 들을 AI 팟캐스트 회차 · 들은 정도, ⏯ · 15초 뒤로 · 30초 앞으로 · 정지 · 다음 회차를 앱을 열지 않고 (2x1 · 4x1 · 4x2)</string>
+    <string name="widget_radio_desc">이어 들을 AI 팟캐스트 회차, 들은 정도, ⏯, 15초 뒤로, 30초 앞으로, 정지, 다음 회차를 앱을 열지 않고 (2x1, 4x1, 4x2)</string>
     <string name="widget_big_label">한눈에</string>
-    <string name="widget_big_desc">오늘 할 일, 단어 카드, 지금 할 일 단추와 듣기 · 지문 · 1분을 한곳에 (4x3 ~ 4x5)</string>
+    <string name="widget_big_desc">오늘 할 일, 단어 카드, 지금 할 일 단추와 듣기, 지문, 1분을 한곳에 (4x3 ~ 4x5)</string>
     <string name="widget_friend_label">친구</string>
     <string name="widget_friend_desc">고른 친구와 연속 학습 날수. 저녁 6시가 지나도록 공부 전이면 친구가 배고파해요 (1x1)</string>
     <string name="widget_dday_label">시험 D-day</string>
@@ -25,11 +25,11 @@
     <string name="widget_today2_label">오늘 (작게)</string>
     <string name="widget_today2_desc">친구, 연속 학습, 오늘 막대, 남은 수. 키우면 「오늘」 큰 모양으로 (2x2)</string>
     <string name="widget_wordsq_label">단어 카드 (작게)</string>
-    <string name="widget_wordsq_desc">단어를 보고 떠올린 뒤 누르면 뜻, 알았어 · 몰랐어로 다음 단어 (2x2)</string>
+    <string name="widget_wordsq_desc">단어를 보고 떠올린 뒤 눌러서 뜻을 봐요. 「알았어」나 「몰랐어」를 고르면 다음 단어로 가요 (2x2)</string>
     <string name="widget_art_streak_label">연속 학습</string>
     <string name="widget_art_streak_desc">노을빛 바탕에 큰 숫자, 아래에서 친구가 빼꼼. 공부 전 저녁엔 밤하늘로 바뀌어요 (2x2)</string>
     <string name="widget_art_poster_label">오늘의 단어 포스터</string>
-    <string name="widget_art_poster_desc">어두운 바탕에 불꽃, 크게 쓴 오늘의 단어. 뜻 보기 → 알았어 · 몰랐어 (4x2)</string>
+    <string name="widget_art_poster_desc">어두운 바탕에 불꽃, 크게 쓴 오늘의 단어. 「뜻 보기」를 누르고 알았는지 골라요 (4x2)</string>
     <string name="widget_art_routine_label">바로 가기</string>
-    <string name="widget_art_routine_desc">학습 시작 · 1분 퀴즈 · 듣기 · 지문 한 편을 동그란 단추로 바로 (4x2)</string>
+    <string name="widget_art_routine_desc">학습 시작, 1분 퀴즈, 듣기, 지문 한 편을 동그란 단추로 바로 (4x2)</string>
 </resources>

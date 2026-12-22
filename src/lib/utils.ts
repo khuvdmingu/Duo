@@ -5,6 +5,9 @@ export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs))
 }
 
+/** 단어 자료의 가운뎃점을 화면에선 쉼표로 (12/22). 자료 글은 그대로 둔다 — 한국어 뜻 음성 파일이 글자로 이어져 있다 */
+export const plainDots = (s: string) => s.replace(/\s*·\s*/g, ', ')
+
 export function shuffle<T>(arr: T[]): T[] {
   const a = arr.slice()
   for (let i = a.length - 1; i > 0; i--) {

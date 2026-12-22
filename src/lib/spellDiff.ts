@@ -50,7 +50,8 @@ export function spellAdvice(typed: string, answer: string): string {
     const left = cost(i, j)
     const prev = j > 0 ? y[j - 1] : ''
     if (i < x.length && cost(i + 1, j) === left - 1) {
-      out.push(x[i] === prev ? `${eun(x[i])} 한 번만 써요` : prev ? `${prev} 뒤의 ${eul(x[i])} 빼요` : `맨 앞의 ${eul(x[i])} 빼요`)
+      // 정답에 이미 겹글자가 있으면(kitten 을 kittten) 한 번이 아니라 두 번만 (12/22)
+      out.push(x[i] === prev ? `${eun(x[i])} ${y[j - 2] === prev ? '두' : '한'} 번만 써요` : prev ? `${prev} 뒤의 ${eul(x[i])} 빼요` : `맨 앞의 ${eul(x[i])} 빼요`)
       i++
     } else if (j < y.length && cost(i, j + 1) === left - 1) {
       out.push(y[j] === prev ? `${eul(y[j])} 두 번 써요` : prev ? `${prev} 뒤에 ${iga(y[j])} 빠졌어요` : `맨 앞에 ${iga(y[j])} 빠졌어요`)

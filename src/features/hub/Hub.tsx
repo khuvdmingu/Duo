@@ -41,10 +41,11 @@ export function HubGroup({ title, children }: { title: string; children: ReactNo
 }
 
 /** 한 줄 입구: 그림, 이름, 지금 상태 한 줄 */
-export function HubRow({ emoji, title, sub, onClick, accent }: { emoji: string; title: string; sub?: ReactNode; onClick: () => void; accent?: boolean }) {
+export function HubRow({ emoji, title, sub, onClick, accent, coach }: { emoji: string; title: string; sub?: ReactNode; onClick: () => void; accent?: boolean; /** 클라드 안내가 비출 이름 (features/tour) */ coach?: string }) {
   return (
     <button
       onClick={onClick}
+      data-coach={coach}
       className={cn('flex min-h-16 items-center gap-3 rounded-lg border bg-card px-4 py-3 text-left active:scale-[0.99]', accent && 'border-primary/50 bg-primary/5')}
     >
       <Emoji name={emoji} className="size-9" />

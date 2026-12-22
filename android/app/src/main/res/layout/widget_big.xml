@@ -126,7 +126,7 @@
                 android:ellipsize="end"
                 android:gravity="end"
                 android:maxLines="1"
-                android:text="복습 0 · 새 단어 0"
+                android:text="복습 0, 새 단어 0"
                 android:textColor="#ECEEF2"
                 android:textSize="13sp" />
         </LinearLayout>

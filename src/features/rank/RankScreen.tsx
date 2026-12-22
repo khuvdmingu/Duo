@@ -294,6 +294,8 @@ function GradeSection({ words, manual, onSet, goal, difficulty }: { words: numbe
   const [showKo, setShowKo] = useState(false)
   const g = GRADES[sel]
   const next = GRADES[sel + 1]
+  // 글자를 키우면 이름 열 개가 한 줄에 붙어 버린다 → 다섯씩 두 줄 (12/22)
+  const [twoRows] = useState(() => parseFloat(getComputedStyle(document.documentElement).fontSize) > 17)
   const state = sel === mine ? 'mine' : sel < mine ? 'past' : 'ahead'
   return (
     <section className="flex flex-col gap-3 rounded-xl border bg-card p-4 break-keep">
@@ -304,7 +306,7 @@ function GradeSection({ words, manual, onSet, goal, difficulty }: { words: numbe
         </span>
       </div>
       {/* 10칸 사다리: 지나온 칸은 채우고, 지금 칸은 진하게 */}
-      <div className="grid grid-cols-10 gap-1" role="tablist" aria-label="어휘 등급 10단계">
+      <div className={cn('grid gap-1', twoRows ? 'grid-cols-5 gap-y-2' : 'grid-cols-10')} role="tablist" aria-label="어휘 등급 10단계">
         {GRADES.map((x, i) => (
           <button
             key={x.label}

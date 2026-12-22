@@ -10,6 +10,7 @@ import { toggleSenseCard } from '@/srs/session'
 import { speaker } from '@/speech/tts'
 import { MotionImage } from './MotionImage'
 import { useMeme } from '@/lib/imageStyle'
+import { plainDots } from '@/lib/utils'
 
 export const POS_KO: Record<string, string> = {
   n: '명사',
@@ -86,7 +87,7 @@ export function Meaning({ word, className = 'text-2xl', showMore = true, senseEd
         <PosTag pos={word.pos} />
         <span>
           {more.length > 0 && <span className="mr-1 text-primary">{NUM[0]}</span>}
-          {word.ko || '뜻을 아직 적지 않았어요'}
+          {word.ko ? plainDots(word.ko) : '뜻을 아직 적지 않았어요'}
         </span>
       </p>
       {more.map((s, i) => {
@@ -115,7 +116,7 @@ export function Meaning({ word, className = 'text-2xl', showMore = true, senseEd
                 {s.pos && s.pos !== word.pos && <PosTag pos={s.pos} className="opacity-80" />}
                 <span>
                   <span className="mr-1">{NUM[i + 1]}</span>
-                  {s.ko}
+                  {plainDots(s.ko)}
                 </span>
               </p>
               {senseEdit && (
@@ -282,11 +283,13 @@ export function WordDetail({ word, exampleIndex = 0, allExamples = false }: { wo
  */
 export function LoanLine({ loan }: { loan: NonNullable<Word['loan']> }) {
   if (loan.same) return <p className="-mt-2 text-meta text-muted-foreground">🔗 외래어 「{loan.ko}」: 같은 뜻으로 써요</p>
+  // 설명이 비면 빈 괄호를 보이지 않는다 (12/22)
+  const note = loan.note ? `(${plainDots(loan.note)})` : ''
   // 콩글리시: 한국에서 쓰는 뜻이 영어엔 없다 / 그 밖: 한국에선 다른 뜻(영어에도 있음)으로 주로 쓴다
   return loan.ff ? (
-    <p className="-mt-2 text-meta leading-5 text-warning">⚠ 콩글리시예요. 한국에서 쓰는 「{loan.ko}」({loan.note})는 이 단어의 영어 뜻이 아니에요</p>
+    <p className="-mt-2 text-meta leading-5 text-warning">⚠ 콩글리시예요. 한국에서 쓰는 「{loan.ko}」{note}는 이 단어의 영어 뜻이 아니에요</p>
   ) : (
-    <p className="-mt-2 text-meta leading-5 text-muted-foreground">🔗 외래어 「{loan.ko}」: 한국에선 주로 다른 뜻({loan.note})으로 써요. 여기선 대표 뜻을 외워요</p>
+    <p className="-mt-2 text-meta leading-5 text-muted-foreground">🔗 외래어 「{loan.ko}」: 한국에선 주로 다른 뜻{note}으로 써요. 여기선 대표 뜻을 외워요</p>
   )
 }
 
@@ -358,7 +361,7 @@ export function HookLine({ hook }: { hook: NonNullable<Word['hook']> }) {
         🧠 {HOOK_KIND[hook.type] ?? '외우는 고리'}
         {hook.type === 'sound' && <span className="font-normal text-muted-foreground"> (소리 놀이예요, 어원은 아니에요)</span>}
       </span>
-      <p className="text-note leading-6">{hook.ko}</p>
+      <p className="text-note leading-6">{plainDots(hook.ko)}</p>
     </div>
   )
 }
@@ -395,7 +398,7 @@ export function Collocations({ word }: { word: Word }) {
               <b className="text-primary">{t.target}</b>
               {t.after}
             </span>
-            <span className="text-meta text-muted-foreground">{c.ko}</span>
+            <span className="text-meta text-muted-foreground">{plainDots(c.ko)}</span>
             <Volume2 className="size-3.5 shrink-0 translate-y-0.5 text-muted-foreground" />
           </button>
         )
@@ -419,13 +422,13 @@ export function Etymology({ word }: { word: Word }) {
               {i > 0 && <span className="text-muted-foreground">+</span>}
               <span className="flex flex-col rounded-md bg-card px-2 py-1 leading-tight">
                 <span lang="en" className="font-word text-body font-bold">{p.text}</span>
-                {p.ko && <span className="text-cap text-muted-foreground">{p.ko}</span>}
+                {p.ko && <span className="text-cap text-muted-foreground">{plainDots(p.ko)}</span>}
               </span>
             </span>
           ))}
         </div>
       )}
-      <p className="text-note leading-6">{e.ko}</p>
+      <p className="text-note leading-6">{plainDots(e.ko)}</p>
       {e.story && (
         <div className="flex flex-col gap-1 rounded-md bg-card px-3 py-2">
           <span className="text-cap font-semibold text-muted-foreground">어원 이야기</span>
