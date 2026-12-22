@@ -67,8 +67,13 @@ describe('아직 안 해 본 것', () => {
     const before = await loadUsage()
     const ids = new Set(FEATURES.flatMap((g) => g.items).map((f) => f.id))
     for (const k of Object.keys(before)) expect(ids.has(k), k).toBe(true)
-    for (const k of ['study', 'today', 'radio', 'sound', 'compose', 'screening', 'add', 'backup', 'lab']) expect(before[k], k).toBe(false)
-    for (const k of ['stats', 'words', 'undo', 'similar', 'widgets']) expect(before[k], k).toBeUndefined()
+    for (const k of ['study', 'today', 'radio', 'sound', 'compose', 'screening', 'add', 'backup', 'lab', 'listen']) expect(before[k], k).toBe(false)
+    // 틀렸을 때만 기록이 남는 연습은 「안 해 봤어요」라고 하지 않는다
+    for (const k of ['stats', 'words', 'undo', 'confuse', 'similar', 'widgets', 'voice']) expect(before[k], k).toBeUndefined()
+    // 듣기 설정만 만졌으면 모르는 것
+    await setKV('listenPrefs', { minutes: 10 })
+    expect((await loadUsage()).listen).toBeUndefined()
+    await setKV('listenPhase', { idx: 3, ids: [] })
 
     await setKV('radioPos', { a: { pos: 3, dur: 10, heard: 3, at: 1 } })
     await setKV('soundTrain', { v: 1, c: { rl: { level: 1 } }, chunks: {} })
@@ -76,7 +81,7 @@ describe('아직 안 해 본 것', () => {
     await setKV('lastExportAt', 5)
     await db.logs.add({ cardId: 'x', wordId: 'x', at: 1, rating: 3, correct: true, ms: 1, fmt: 'confuse' } as never)
     const after = await loadUsage()
-    for (const k of ['study', 'confuse', 'today', 'radio', 'sound', 'dex', 'lab', 'backup']) expect(after[k], k).toBe(true)
+    for (const k of ['study', 'confuse', 'listen', 'today', 'radio', 'sound', 'dex', 'lab', 'backup']) expect(after[k], k).toBe(true)
     expect(untried(after).has('compose')).toBe(true)
     expect(untried(after).has('radio')).toBe(false)
   })
