@@ -550,6 +550,11 @@ export function KiwiStage({
       const need = (a.fine ? (RICH_ROOM[m] ?? 0) : 0) * Math.max(1, Math.round(k() * 0.075))
       const ahead = (d: number) => (d > 0 ? (treeKind() ? treeX() - treeCell() * 10 : dim.W) - a.x : a.x)
       if (need > ahead(a.face) && ahead(-a.face) > ahead(a.face)) a.face = a.face > 0 ? -1 : 1
+      // 양쪽 다 넓으면 친구가 적은 쪽을 본다 (편지나 눈사람이 친구 얼굴을 덮지 않게)
+      else if (need && need <= ahead(-a.face)) {
+        const crowd = (d: number) => agents.filter((b) => b !== a && (b.x - a.x) * d > 0 && (b.x - a.x) * d < need + k() * 0.5).length
+        if (crowd(-a.face) < crowd(a.face)) a.face = a.face > 0 ? -1 : 1
+      }
       if (m === 'snowfight') snowPair(a)
       if (m !== 'snowback') talk(a, words ?? m, m === 'snowfight' || words === 'poke')
     }
@@ -769,7 +774,9 @@ export function KiwiStage({
           c.restore()
           drawTree(c, treeX(), G, treeCell(), treeState, reduce ? 0 : now / 1000, tk === 'newyear' ? new Date().getFullYear() : undefined)
         }
-        for (const a of agents) {
+        // 넓게 펼치는 몸짓을 하는 친구는 맨 앞에 그린다 (소품이 옆 친구에 가리지 않게)
+        const wide = (a: Agent) => a.state === 'act' && a.fine && a.act in RICH_ROOM
+        for (const a of agents.some(wide) ? [...agents.filter((b) => !wide(b)), ...agents.filter(wide)] : agents) {
           if (isPlant(a)) {
             // 화분이: 기분은 자란 모습(srs/plant.ts)에서, 누르거나 반응하면 잠깐 바뀐다.
             // 작을 땐(첫 가지까지) 화분째 깡총깡총 뛰어 옮겨 다니고, 가지를 뻗기 시작하면 제자리에 서 있다 (12/8)
