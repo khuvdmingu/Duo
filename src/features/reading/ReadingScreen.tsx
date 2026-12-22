@@ -128,8 +128,8 @@ export function ReadingScreen({ onExit, startId }: { onExit: () => void; startId
                 <button onClick={() => setOpen(x.id)} className="flex w-full items-center gap-3 rounded-lg border bg-card px-4 py-3 text-left active:scale-[0.99]">
                   {/* 12/12 지문 머리 그림 (작게) */}
                   {art && <img src={art} alt="" loading="lazy" className="h-12 w-16 shrink-0 self-start rounded-md object-cover" onError={(e) => (e.currentTarget.style.display = 'none')} />}
-                  <span className="flex flex-1 flex-col gap-1">
-                    <span className="flex items-center gap-2 text-cap text-muted-foreground">
+                  <span className="flex min-w-0 flex-1 flex-col gap-1 [overflow-wrap:anywhere]">
+                    <span className="flex flex-wrap items-center gap-2 text-cap text-muted-foreground">
                       <span className="rounded-full border px-2 py-0.5 font-semibold">{x.level}</span>
                       {x.topic}
                       {d && (

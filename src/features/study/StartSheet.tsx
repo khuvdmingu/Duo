@@ -112,7 +112,8 @@ export function StartSheet({
           aria-label="새 단어 수"
         />
 
-        <div className="grid grid-cols-6 gap-2">
+        {/* 보통 글자는 여섯 칸 한 줄, 글자를 키우면 줄을 나눈다 (12/23: 「복습만」이 세로 세 줄로 쪼개졌다) */}
+        <div className="grid grid-cols-[repeat(auto-fit,minmax(3rem,1fr))] gap-2">
           {PRESETS.map((p) => (
             <button
               key={p}

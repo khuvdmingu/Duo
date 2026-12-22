@@ -383,10 +383,11 @@ export function AiNoteLine({ note }: { note: AiNote }) {
       {note.why && <p className="text-cap leading-5 text-muted-foreground">자꾸 틀리는 까닭: {note.why}</p>}
       {note.vs?.map((v) => (
         <p key={v.w} className="text-note leading-6">
+          {'헷갈리는 단어 '}
           <span lang="en" className="font-semibold">
             {v.w}
           </span>
-          {' 말고: '}
+          {': '}
           {v.diff}
         </p>
       ))}

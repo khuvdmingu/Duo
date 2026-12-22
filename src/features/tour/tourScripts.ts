@@ -146,6 +146,7 @@ export const FEATURES: { title: string; tab: Tab; items: Feature[] }[] = [
     items: [
       { id: 'quick', emoji: 'high-voltage', title: '1분 퀴즈', text: '새 단어 없이 복습 10장만 짧게 풀어요.', go: 'quick' },
       { id: 'mistakes', emoji: 'open-book', title: '오답노트', text: '틀린 철자와 헷갈린 뜻을 모아 다시 풀어요.', go: 'mistakes' },
+      { id: 'ai-notes', emoji: 'light-bulb', title: 'Claude에게 외우는 법 묻기', text: '자꾸 틀리는 단어를 모아 물어보고, 받은 답을 넣으면 그 단어 카드 뒷면에 나와요.', go: 'mistakes', since: '2026-12-23' },
       { id: 'confuse', emoji: 'eyes', title: '헷갈리는 철자', text: '비슷하게 생긴 단어를 나란히 놓고 구별해요.', go: 'confuse' },
       { id: 'similar', emoji: 'brain', title: '비슷한 뜻', text: '뜻이 가까운 단어 중에서 문장에 맞는 것을 골라요.', go: 'confuse-meaning' },
       { id: 'compose', emoji: 'memo', title: '문장 만들기', text: '한글 뜻을 보고 영어 문장을 만들어요. 틀린 곳은 관사, 시제, 어순처럼 나눠 짚어 줘요.', go: 'compose' },

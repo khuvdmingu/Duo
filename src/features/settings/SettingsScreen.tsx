@@ -1151,7 +1151,7 @@ function PartyField({ s, update }: { s: Settings; update: (p: Partial<Settings>)
           const max = kind === 'plant' ? 1 : PARTY_MAX
           return (
             <div key={kind} className={cn('flex flex-col gap-1.5 rounded-lg border p-2', n ? 'border-primary/60 bg-secondary/40' : '')}>
-              <span className="flex items-center gap-2">
+              <span className="flex flex-wrap items-center gap-x-2">
                 <CharThumb kind={kind} />
                 <span className="text-note font-semibold">{CHARACTER_NAME[kind]}{CHARACTER_EN[kind] && <span className="ml-1 font-medium text-muted-foreground" lang="en">{CHARACTER_EN[kind]}</span>}</span>
                 {items[0]?.kind === kind && <span className="ml-auto rounded-full bg-primary/15 px-1.5 py-0.5 text-cap font-semibold text-primary">대표</span>}

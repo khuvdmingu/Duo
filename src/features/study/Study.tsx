@@ -842,11 +842,12 @@ export function Study({ onExit, onDecisions, onMistakes, newCount, quick }: { on
                 document.body,
               )}
             </div>
-            <Button variant="ghost" size="icon" onClick={toggleSound} aria-label={soundOff ? '소리 켜기' : '소리 끄기'} aria-pressed={soundOff}>
+            {/* 글자를 150% 로 키우면 그림 단추도 72px 이 되어 360 폭에서 윗줄이 화면 밖으로 나가고 제목이 사라졌다 → 폭은 48px 까지 (12/23) */}
+            <Button variant="ghost" size="icon" className="max-w-[48px]" onClick={toggleSound} aria-label={soundOff ? '소리 켜기' : '소리 끄기'} aria-pressed={soundOff}>
               {soundOff ? <VolumeX className="text-muted-foreground" /> : <Volume2 />}
             </Button>
             {undo && (
-              <Button variant="ghost" size={buddyPos === 'top' ? 'icon' : 'sm'} onClick={undoLast} aria-label="방금 한 답 되돌리기">
+              <Button variant="ghost" size={buddyPos === 'top' ? 'icon' : 'sm'} className={buddyPos === 'top' ? 'max-w-[48px]' : undefined} onClick={undoLast} aria-label="방금 한 답 되돌리기">
                 {/* 위 가운데 친구와 겹치지 않게 그땐 아이콘만 */}
                 <Undo2 className="size-4" /> {buddyPos !== 'top' && '되돌리기'}
               </Button>

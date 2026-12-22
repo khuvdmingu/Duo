@@ -131,7 +131,7 @@ export function MistakesScreen({ onExit, days: fixedDays }: { onExit: () => void
       <TopBar title="오답노트" onBack={onExit} />
       {importing && <AiNotesSheet onClose={() => setImporting(false)} onSaved={load} />}
       <div className="flex flex-1 flex-col gap-4 px-4 pt-2 pb-4">
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
           {RANGES.map((r) => (
             <button
               key={r.days}
