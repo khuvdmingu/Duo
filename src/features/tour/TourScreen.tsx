@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { ChevronRight, RotateCcw } from 'lucide-react'
 import { TopBar } from '@/components/TopBar'
 import { Emoji } from '@/components/Emoji'
@@ -6,14 +6,24 @@ import { lines } from '@/components/Lines'
 import { Button } from '@/components/ui/button'
 import type { Tab } from '@/components/NavBar'
 import { ClawdActor, forgetCoach } from '@/fun/Coach'
+import { cn } from '@/lib/utils'
 import { FEATURES, TOUR_IDS, isFresh, type Feature, type FeatureGo } from './tourScripts'
+import { loadUsage, untried } from './usage'
 
 /*
  * 「앱 둘러보기」 (12/22): 기능을 탭별로 모아 한 줄씩 알려 주고, 누르면 그 화면으로 간다.
- * 설정 「기록, 정보」에서 연다. 내용은 tourScripts.ts 의 FEATURES
+ * 설정 「기록, 정보」와 업데이트 소식에서 연다. 내용은 tourScripts.ts 의 FEATURES, 써 봤는지는 usage.ts
  */
 export function TourScreen({ onExit, onGo, onReplay }: { onExit: () => void; onGo: (go: FeatureGo, tab: Tab) => void; onReplay: () => void }) {
   const [busy, setBusy] = useState(false)
+  const [left, setLeft] = useState<Set<string>>(new Set())
+  const [only, setOnly] = useState(false)
+  useEffect(() => {
+    void loadUsage()
+      .then((u) => setLeft(untried(u)))
+      .catch(() => {})
+  }, [])
+  const groups = FEATURES.map((g) => ({ ...g, items: only ? g.items.filter((f) => left.has(f.id)) : g.items })).filter((g) => g.items.length)
   return (
     <div className="flex min-h-full flex-col">
       <TopBar title="앱 둘러보기" onBack={onExit} />
@@ -36,11 +46,25 @@ export function TourScreen({ onExit, onGo, onReplay }: { onExit: () => void; onG
             </Button>
           </div>
         </div>
-        {FEATURES.map((g) => (
+        {left.size > 0 && (
+          <div className="grid grid-cols-2 gap-2">
+            {[false, true].map((v) => (
+              <button
+                key={String(v)}
+                onClick={() => setOnly(v)}
+                aria-pressed={only === v}
+                className={cn('min-h-11 rounded-md border px-2 py-1 text-sm leading-tight font-semibold text-balance', only === v ? 'border-primary bg-secondary text-secondary-foreground' : 'text-muted-foreground')}
+              >
+                {v ? `아직 안 해 본 것 ${left.size}` : '모두'}
+              </button>
+            ))}
+          </div>
+        )}
+        {groups.map((g) => (
           <section key={g.title} className="flex flex-col gap-2">
             <h2 className="px-1 text-note font-semibold text-muted-foreground">{g.title}</h2>
             {g.items.map((f) => (
-              <Row key={f.title} f={f} onGo={f.go ? () => onGo(f.go!, g.tab) : undefined} />
+              <Row key={f.id} f={f} left={!only && left.has(f.id)} onGo={f.go ? () => onGo(f.go!, g.tab) : undefined} />
             ))}
           </section>
         ))}
@@ -49,7 +73,7 @@ export function TourScreen({ onExit, onGo, onReplay }: { onExit: () => void; onG
   )
 }
 
-function Row({ f, onGo }: { f: Feature; onGo?: () => void }) {
+function Row({ f, left, onGo }: { f: Feature; /** 아직 안 해 본 것 */ left: boolean; onGo?: () => void }) {
   const body = (
     <>
       {/^[a-z0-9-]+$/.test(f.emoji) ? (
@@ -60,9 +84,10 @@ function Row({ f, onGo }: { f: Feature; onGo?: () => void }) {
         </span>
       )}
       <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-        <span className="flex flex-wrap items-center gap-2 text-body font-semibold">
+        <span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-body font-semibold">
           {f.title}
           {isFresh(f.since) && <span className="rounded-full bg-primary/15 px-2 py-0.5 text-cap leading-4 font-semibold text-primary">새로</span>}
+          {left && <span className="rounded-full border px-2 py-0.5 text-cap leading-4 font-medium text-muted-foreground">안 해 봤어요</span>}
         </span>
         <span className="text-meta leading-5 text-muted-foreground">{f.text}</span>
       </span>

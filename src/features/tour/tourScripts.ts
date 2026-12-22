@@ -1,5 +1,6 @@
 import type { CoachStep } from '@/fun/Coach'
 import type { Tab } from '@/components/NavBar'
+import type { Sec } from '@/features/settings/SettingsScreen'
 
 /*
  * 자리마다 한 번 나오는 클라드 안내 대본과 「앱 둘러보기」 목록 (12/22).
@@ -108,10 +109,17 @@ export const tourCovers = (id: TourId): TourId[] => (id === 'tour-home' ? ['tour
 /** 홈 안내 대본. topOn = 홈 맨 위에 「몇 년 전 오늘」을 이미 켜 두었다 */
 export const homeSteps = (id: TourId, topOn: boolean): CoachStep[] => TOUR[id].map((s) => (topOn && s === HOME_TOP ? HOME_TOP_ON : s))
 
-/** 눌러서 갈 화면. settings-home 은 설정의 「홈, 캐릭터」 갈래로 바로 */
-export type FeatureGo = 'study' | 'mistakes' | 'confuse' | 'compose' | 'reading' | 'screening' | 'placement' | 'listen' | 'radio' | 'sound' | 'stats' | 'rank' | 'words' | 'lab' | 'guide' | 'settings-home' | 'settings-view'
+/** 눌러서 갈 화면. settings-home 처럼 쓰면 설정의 그 갈래로 바로. dex 는 도파민 모드에서 도감을 꺼 두었으면 그 설정으로 (App.tsx openFeature) */
+export type FeatureGo =
+  | 'study' | 'quick' | 'mistakes' | 'confuse' | 'confuse-meaning' | 'compose' | 'translate' | 'reading' | 'screening' | 'placement' | 'add'
+  | 'listen' | 'radio' | 'sound'
+  | 'stats' | 'rank' | 'words' | 'decisions' | 'dex'
+  | 'lab' | 'guide' | 'widgets'
+  | `settings-${Sec}`
 
 export interface Feature {
+  /** 써 봤는지 볼 때 쓰는 이름 (usage.ts). 한 번 정하면 바꾸지 않는다 */
+  id: string
   /** 3D 이모지 이름 (components/Emoji.tsx), 없는 그림은 글자 이모지 그대로 */
   emoji: string
   title: string
@@ -126,54 +134,66 @@ export const FEATURES: { title: string; tab: Tab; items: Feature[] }[] = [
     title: '오늘',
     tab: 'home',
     items: [
-      { emoji: 'open-book', title: '오늘 학습', text: '복습과 새 단어를 한 판에 섞어 내요. 뜻을 떠올리고, 듣고, 철자까지 써 봐요.', go: 'study' },
-      { emoji: 'memo', title: '틀린 글자 짚어 주기', text: '철자가 틀리면 「p 뒤의 h를 빼요」처럼 고칠 곳을 바로 말해 줘요.', since: '2026-12-22' },
-      { emoji: 'check-mark-button', title: '방금 한 답 되돌리기', text: '잘못 눌렀으면 학습 화면 위의 되돌리기를 눌러요. 마지막 카드도 잠깐 동안 되돌릴 수 있어요.', since: '2026-12-22' },
-      { emoji: 'calendar', title: '몇 년 전 오늘', text: '홈 맨 위에 그날 있었던 방송이나 역사 이야기를 띄워요. 누르면 사진과 이야기, 영어 한 문장이 나와요.', go: 'settings-home', since: '2026-12-21' },
+      { id: 'study', emoji: 'open-book', title: '오늘 학습', text: '복습과 새 단어를 한 판에 섞어 내요. 뜻을 떠올리고, 듣고, 철자까지 써 봐요.', go: 'study' },
+      { id: 'spell', emoji: 'memo', title: '틀린 글자 짚어 주기', text: '철자가 틀리면 「p 뒤의 h를 빼요」처럼 고칠 곳을 바로 말해 줘요.', since: '2026-12-22' },
+      { id: 'undo', emoji: 'check-mark-button', title: '방금 한 답 되돌리기', text: '잘못 눌렀으면 학습 화면 위의 되돌리기를 눌러요. 마지막 카드도 잠깐 동안 되돌릴 수 있어요.', since: '2026-12-22' },
+      { id: 'today', emoji: 'calendar', title: '몇 년 전 오늘', text: '홈 맨 위에 그날 있었던 방송이나 역사 이야기를 띄워요. 누르면 사진과 이야기, 영어 한 문장이 나와요.', go: 'settings-home', since: '2026-12-21' },
     ],
   },
   {
     title: '연습',
     tab: 'practice',
     items: [
-      { emoji: 'card-index-dividers', title: '오답노트', text: '틀린 철자, 헷갈린 뜻, 비슷한 단어를 단어별로 모아 다시 풀어요.', go: 'mistakes' },
-      { emoji: 'eyes', title: '헷갈리는 철자', text: '비슷하게 생긴 단어를 나란히 놓고 구별해요.', go: 'confuse' },
-      { emoji: 'memo', title: '문장 만들기', text: '한글 뜻을 보고 영어 문장을 만들어요. 틀린 곳은 관사, 시제, 어순처럼 나눠 짚어 줘요.', go: 'compose' },
-      { emoji: 'open-book', title: '재미있는 지문', text: '배운 단어가 나오는 짧은 글을 읽고 문제를 풀어요.', go: 'reading' },
-      { emoji: 'check-mark-button', title: '아는 단어 거르기', text: '이미 아는 단어를 빼서 모르는 단어에 시간을 써요.', go: 'screening' },
-      { emoji: 'chart-increasing', title: '어휘량 재기', text: '가짜 단어를 섞어 물어서 몇 단어쯤 아는지 재요.', go: 'placement' },
+      { id: 'quick', emoji: 'high-voltage', title: '1분 퀴즈', text: '새 단어 없이 복습 10장만 짧게 풀어요.', go: 'quick' },
+      { id: 'mistakes', emoji: 'open-book', title: '오답노트', text: '틀린 철자, 헷갈린 뜻, 비슷한 단어를 단어별로 모아 다시 풀어요.', go: 'mistakes' },
+      { id: 'confuse', emoji: 'eyes', title: '헷갈리는 철자', text: '비슷하게 생긴 단어를 나란히 놓고 구별해요.', go: 'confuse' },
+      { id: 'similar', emoji: 'brain', title: '비슷한 뜻', text: '뜻이 가까운 단어 중에서 문장에 맞는 것을 골라요.', go: 'confuse-meaning' },
+      { id: 'compose', emoji: 'memo', title: '문장 만들기', text: '한글 뜻을 보고 영어 문장을 만들어요. 틀린 곳은 관사, 시제, 어순처럼 나눠 짚어 줘요.', go: 'compose' },
+      { id: 'translate', emoji: 'light-bulb', title: '해석 연습', text: '영어 문장을 보고 뜻을 떠올린 다음, 해석을 열어 맞춰 봐요.', go: 'translate' },
+      { id: 'reading', emoji: 'open-book', title: '재미있는 지문', text: '배운 단어가 나오는 짧은 글을 읽고 문제를 풀어요.', go: 'reading' },
+      { id: 'screening', emoji: 'check-mark-button', title: '아는 단어 거르기', text: '이미 아는 단어를 빼서 모르는 단어에 시간을 써요.', go: 'screening' },
+      { id: 'placement', emoji: 'chart-increasing', title: '어휘량 재기', text: '가짜 단어를 섞어 물어서 몇 단어쯤 아는지 재요.', go: 'placement' },
+      { id: 'add', emoji: 'memo', title: '단어 추가', text: '다른 곳에서 만난 모르는 단어를 넣어 두면 다음 학습에서 먼저 나와요.', go: 'add' },
     ],
   },
   {
     title: '듣기',
     tab: 'hear',
     items: [
-      { emoji: 'headphone', title: '듣기 모드', text: '단어, 뜻, 예문을 읽어 줘요. 화면을 꺼도 들려요.', go: 'listen' },
-      { emoji: '📻', title: '라디오', text: '단어 어원, 발음, 문제 유형 이야기를 방송으로 들어요. 받아 둔 회차는 인터넷 없이도 나와요.', go: 'radio', since: '2026-12-13' },
-      { emoji: '👂', title: '귀 훈련', text: '헷갈리는 소리 짝 14가지와 이어지는 소리를 여러 목소리로 듣고 골라요.', go: 'sound', since: '2026-12-16' },
+      { id: 'listen', emoji: 'headphone', title: '듣기 모드', text: '단어, 뜻, 예문을 읽어 줘요. 화면을 꺼도 들려요.', go: 'listen' },
+      { id: 'radio', emoji: '📻', title: '라디오', text: '단어 어원, 발음, 문제 유형 이야기를 방송으로 들어요. 받아 둔 회차는 인터넷 없이도 나와요.', go: 'radio', since: '2026-12-13' },
+      { id: 'sound', emoji: '👂', title: '귀 훈련', text: '헷갈리는 소리 짝 14가지와 이어지는 소리를 여러 목소리로 듣고 골라요.', go: 'sound', since: '2026-12-16' },
     ],
   },
   {
     title: '기록',
     tab: 'records',
     items: [
-      { emoji: 'chart-increasing', title: '학습 통계', text: '날마다 푼 카드, 정답률, 목표 날짜까지의 예상을 봐요.', go: 'stats' },
-      { emoji: '1st-place-medal', title: '내 어휘 위치', text: '아는 단어 수로 등급을 정하고, DET 응시자 중 어디쯤인지 보여 줘요.', go: 'rank' },
-      { emoji: 'card-index-dividers', title: '단어장', text: '모든 단어를 찾아보고, 뜻을 고치거나 내 단어를 넣어요.', go: 'words' },
+      { id: 'stats', emoji: 'chart-increasing', title: '학습 통계', text: '날마다 푼 카드, 정답률, 목표 날짜까지의 예상을 봐요.', go: 'stats' },
+      { id: 'rank', emoji: '1st-place-medal', title: '내 어휘 위치', text: '아는 단어 수로 등급을 정하고, DET 응시자 중 어디쯤인지 보여 줘요.', go: 'rank' },
+      { id: 'words', emoji: 'card-index-dividers', title: '단어장', text: '모든 단어를 찾아보고, 뜻을 고치거나 내 단어를 넣어요.', go: 'words' },
+      { id: 'decisions', emoji: 'check-mark-button', title: '고른 단어', text: '「알아요」와 「외울게요」로 나눈 단어를 보고, 잘못 골랐으면 바꿔요.', go: 'decisions' },
+      { id: 'dex', emoji: 'gem-stone', title: '단어 카드 도감', text: '배운 단어가 주제별 카드로 모여요. 도파민 모드에서 켜면 기록 탭에 나와요.', go: 'dex' },
     ],
   },
   {
     title: '나한테 맞추기',
     tab: 'home',
     items: [
-      { emoji: 'high-voltage', title: '도파민 모드', text: '카드 팩, 확신 걸기, 주접 채팅처럼 공부를 게임으로 만드는 장치예요. 마음에 드는 것만 켜요.', go: 'lab' },
-      { emoji: 'smiling-face-with-sunglasses', title: '홈 친구와 날씨', text: '홈에 나올 친구를 고르고 옷과 색을 바꿔요. 화분이는 공부한 만큼 자라요.', go: 'settings-home' },
-      { emoji: 'light-bulb', title: '글자 크기와 쓰기 시간', text: '글자를 작게부터 아주 크게까지 고르고, 빈칸을 쓰는 시간도 늘릴 수 있어요.', go: 'settings-view' },
-      { emoji: '📱', title: '폰 홈 화면 위젯', text: '단어 카드, 듣기, 라디오, 연속 기록 위젯을 놓으면 앱을 열지 않고도 봐요. 폰 홈 화면을 길게 눌러 넣어요.' },
-      { emoji: 'brain', title: '학습 알고리즘', text: '언제, 왜 그 카드가 나오는지 쉬운 말로 풀었어요.', go: 'guide' },
+      { id: 'lab', emoji: 'high-voltage', title: '도파민 모드', text: '카드 팩, 확신 걸기, 주접 채팅처럼 공부를 게임으로 만드는 장치예요. 마음에 드는 것만 켜요.', go: 'lab' },
+      { id: 'picture', emoji: '🖼️', title: '그림으로 묻기', text: '빈칸 문장에서 한글 뜻 대신 그림을 먼저 보여 줘요. 우리말을 거치지 않고 떠올리는 연습이에요.', go: 'settings-quiz' },
+      { id: 'friends', emoji: 'smiling-face-with-sunglasses', title: '홈 친구와 날씨', text: '홈에 나올 친구를 고르고 옷과 색을 바꿔요. 화분이는 공부한 만큼 자라요.', go: 'settings-home' },
+      { id: 'music', emoji: '🎵', title: '배경음악과 내 음악', text: '공부할 때 틀 곡을 골라요. 폰에 있는 음악도 넣을 수 있어요.', go: 'settings-music' },
+      { id: 'text', emoji: 'light-bulb', title: '글자 크기와 쓰기 시간', text: '글자를 작게부터 아주 크게까지 고르고, 빈칸을 쓰는 시간도 늘릴 수 있어요.', go: 'settings-view' },
+      { id: 'widgets', emoji: '📱', title: '폰 홈 화면 위젯', text: '단어 카드, 듣기, 라디오, 연속 학습처럼 열네 가지예요. 놓아 두면 앱을 열지 않고도 봐요.', go: 'widgets', since: '2026-12-22' },
+      { id: 'guide', emoji: 'brain', title: '학습 알고리즘', text: '언제, 왜 그 카드가 나오는지 쉬운 말로 풀었어요.', go: 'guide' },
+      { id: 'backup', emoji: 'card-index-dividers', title: '학습 기록 백업', text: '기록은 이 폰에만 있어요. 가끔 내보내 두면 폰을 바꿔도 이어서 해요.', go: 'settings-data' },
     ],
   },
 ]
+
+/** 그 화면이 있는 탭 (업데이트 소식에서 갈 때, 뒤로 가면 이 탭으로) */
+export const tabOf = (go: FeatureGo): Tab => FEATURES.find((g) => g.items.some((f) => f.go === go))?.tab ?? 'home'
 
 const NEW_DAYS = 21
 

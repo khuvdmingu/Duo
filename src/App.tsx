@@ -11,6 +11,8 @@ import { CheckScreen } from '@/features/check/CheckScreen'
 import { Home, type Screen } from '@/features/home/Home'
 import { SettingsScreen, type Sec } from '@/features/settings/SettingsScreen'
 import { TourScreen } from '@/features/tour/TourScreen'
+import { WidgetsScreen } from '@/features/tour/WidgetsScreen'
+import { tabOf, type FeatureGo } from '@/features/tour/tourScripts'
 import { GuideScreen } from '@/features/guide/GuideScreen'
 import { StatsScreen } from '@/features/stats/StatsScreen'
 import { WordsScreen } from '@/features/words/WordsScreen'
@@ -24,6 +26,7 @@ import { MistakesScreen } from '@/features/mistakes/MistakesScreen'
 import { TranslateScreen } from '@/features/translate/TranslateScreen'
 import { ComposeScreen } from '@/features/compose/ComposeScreen'
 import { DexScreen } from '@/fun/DexScreen'
+import { labOn } from '@/fun/lab'
 import { RadioScreen } from '@/features/radio/RadioScreen'
 import { setRadioStart } from '@/features/radio/radioStore'
 import { SoundScreen } from '@/features/sound/SoundScreen'
@@ -69,6 +72,8 @@ export default function App() {
   // 「뒤로」가 들어온 자리로 가게 (12/14 U1): 통계 → 등급 → 뒤로 = 통계, 설정 기록·정보 → 가이드 → 뒤로 = 그 갈래
   const [rankFrom, setRankFrom] = useState<'stats' | null>(null)
   const [settingsStart, setSettingsStart] = useState<Sec | undefined>()
+  // 「앱 둘러보기」, 「위젯 놓기」, 학습 알고리즘 글을 설정에서 열었으면 설정의 그 갈래로, 소식이나 목록에서 열었으면 탭으로 돌아간다
+  const [fromSettings, setFromSettings] = useState(false)
 
   // 위젯 단추로 열었으면 그 화면으로 (학습 시작 · 1분 · 지문 · 듣기)
   useEffect(() => {
@@ -137,16 +142,47 @@ export default function App() {
   // 「뒤로」: 들어온 탭의 첫 화면으로 (오늘 탭이면 홈을 새로 계산)
   const home = () => {
     setRankFrom(null)
+    setFromSettings(false)
     setSettingsStart(undefined)
     if (tab === 'home') setHomeKey((k) => k + 1)
     setScreen(tab)
   }
   const goTab = (t: Tab) => {
     setRankFrom(null)
+    setFromSettings(false)
     setSettingsStart(undefined)
     if (t === 'home' && screen !== 'home') setHomeKey((k) => k + 1)
     setTab(t)
     setScreen(t)
+  }
+  /** 기능 하나로 바로 가기 (앱 둘러보기, 업데이트 소식, 홈 안내 카드). 뒤로 가면 그 기능이 있는 탭으로 */
+  const openFeature = (to: FeatureGo, t: Tab = tabOf(to)) => {
+    setFromSettings(false)
+    setTab(t)
+    if (to === 'study') {
+      goTab('home')
+      setStartReq((k) => k + 1)
+    } else if (to === 'quick') {
+      setQuick(10)
+      setScreen('study')
+    } else if (to === 'dex') {
+      // 도감은 도파민 모드에서 켜야 기록 탭에 나온다. 꺼 두었으면 켜는 곳으로
+      void getSettings().then((s) => setScreen(labOn('dex', s) ? 'dex' : 'lab'))
+    } else if (to.startsWith('settings-')) {
+      setSettingsStart(to.slice(9) as Sec)
+      setScreen('settings')
+    } else setScreen(to as Screen)
+  }
+  /** 설정 안의 단추로 연 화면 */
+  const openFromSettings = (to: 'tour' | 'widgets' | 'guide') => () => {
+    setFromSettings(true)
+    setScreen(to)
+  }
+  const backToSettings = (sec: Sec) => () => {
+    if (!fromSettings) return home()
+    setFromSettings(false)
+    setSettingsStart(sec)
+    setScreen('settings')
   }
   const isTab = screen === 'home' || screen === 'practice' || screen === 'hear' || screen === 'records'
   // 탭 첫 화면이 아닌 화면은 늘 맨 위부터 (12/19 S4). 탭 첫 화면은 useScrollMemory 가 제자리로
@@ -187,39 +223,22 @@ export default function App() {
     case 'add':
       return <AddWord onExit={home} />
     case 'settings':
-      return <SettingsScreen key={settingsStart ?? 'menu'} onExit={home} onGuide={() => setScreen('guide')} onTour={() => setScreen('tour')} start={settingsStart} />
+      return <SettingsScreen key={settingsStart ?? 'menu'} onExit={home} onGuide={openFromSettings('guide')} onTour={openFromSettings('tour')} onWidgets={openFromSettings('widgets')} start={settingsStart} />
     case 'tour':
       return (
         <TourScreen
-          onExit={() => {
-            setSettingsStart('data')
-            setScreen('settings')
-          }}
+          onExit={backToSettings('data')}
           onReplay={() => goTab('home')}
-          onGo={(to, t) => {
-            setTab(t) // 뒤로 가면 그 기능이 있는 탭으로
-            if (to === 'study') {
-              goTab('home')
-              setStartReq((k) => k + 1)
-            } else if (to === 'settings-home' || to === 'settings-view') {
-              setSettingsStart(to === 'settings-home' ? 'home' : 'view')
-              setScreen('settings')
-            } else setScreen(to)
-          }}
+          onGo={openFeature}
         />
       )
+    case 'widgets':
+      return <WidgetsScreen onExit={backToSettings('home')} />
     case 'lab':
       // 홈 「도파민 모드」 안내에서: 설정의 도파민 모드 갈래로 바로
-      return <SettingsScreen onExit={home} onGuide={() => setScreen('guide')} onTour={() => setScreen('tour')} start="lab" />
+      return <SettingsScreen onExit={home} onGuide={openFromSettings('guide')} onTour={openFromSettings('tour')} onWidgets={openFromSettings('widgets')} start="lab" />
     case 'guide':
-      return (
-        <GuideScreen
-          onExit={() => {
-            setSettingsStart('data')
-            setScreen('settings')
-          }}
-        />
-      )
+      return <GuideScreen onExit={backToSettings('data')} />
     case 'stats':
       return (
         <StatsScreen
@@ -304,6 +323,7 @@ export default function App() {
         <Home
           key={homeKey}
           go={setScreen}
+          onFeature={openFeature}
           onStudy={(n) => {
             setNewCount(n)
             setQuick(undefined)

@@ -38,7 +38,7 @@ import { dexSummary } from '@/fun/dex'
 import { ClawdActor, Coach, useCoach } from '@/fun/Coach'
 import { COACH } from '@/fun/coachScripts'
 import { TourCoach } from '@/features/tour/TourCoach'
-import { homeSteps, homeTour } from '@/features/tour/tourScripts'
+import { homeSteps, homeTour, type FeatureGo } from '@/features/tour/tourScripts'
 import { rememberReminderInputs, scheduleSlotReminders } from '@/native/reminder'
 import { takeWidgetAnswers, updateWidget } from '@/native/widget'
 import { applyWidgetAnswers } from '@/srs/widgetAnswers'
@@ -63,7 +63,7 @@ import { TodayHeader } from '@/features/today/TodayHeader'
 import { RadioHomeCard } from '@/features/radio/RadioHomeCard'
 import { radioState } from '@/features/radio/radioPlayer'
 
-export type Screen = 'home' | 'study' | 'placement' | 'screening' | 'add' | 'settings' | 'stats' | 'words' | 'decisions' | 'rank' | 'listen' | 'reading' | 'guide' | 'confuse' | 'confuse-meaning' | 'translate' | 'dex' | 'lab' | 'mistakes' | 'mistakes-today' | 'compose' | 'radio' | 'sound' | 'practice' | 'hear' | 'records' | 'tour'
+export type Screen = 'home' | 'study' | 'placement' | 'screening' | 'add' | 'settings' | 'stats' | 'words' | 'decisions' | 'rank' | 'listen' | 'reading' | 'guide' | 'confuse' | 'confuse-meaning' | 'translate' | 'dex' | 'lab' | 'mistakes' | 'mistakes-today' | 'compose' | 'radio' | 'sound' | 'practice' | 'hear' | 'records' | 'tour' | 'widgets'
 
 interface HomeData {
   s: Settings
@@ -131,7 +131,7 @@ function examText(date?: string): string {
  */
 let lastHome: HomeData | null = null
 
-export function Home({ go, onStudy, startReq = 0, onStartHandled }: { go: (s: Screen) => void; onStudy: (newCount: number) => void; startReq?: number; onStartHandled?: () => void }) {
+export function Home({ go, onFeature, onStudy, startReq = 0, onStartHandled }: { go: (s: Screen) => void; /** 기능 하나로 바로 가기 (App.tsx openFeature) */ onFeature: (to: FeatureGo) => void; onStudy: (newCount: number) => void; startReq?: number; onStartHandled?: () => void }) {
   const [d, setD] = useState<HomeData | null>(lastHome)
   useEffect(() => {
     if (d) lastHome = d
@@ -347,7 +347,8 @@ export function Home({ go, onStudy, startReq = 0, onStartHandled }: { go: (s: Sc
         }
         // 설정 화면에서 시각을 바꿀 때 같은 재료로 다시 잡도록 남겨 둔다 (12/20 D2)
         void rememberReminderInputs(due, ctx).catch(() => {})
-        void scheduleSlotReminders({ weekendTime: s.reminderTime, due, studiedSlots: studied, ctx }).catch(() => {})
+        // 처음 켠 사람에게는 인사도 하기 전에 알림 허락 창이 떴다 → 한 번이라도 공부한 뒤에 묻는다 (12/22)
+        void scheduleSlotReminders({ weekendTime: s.reminderTime, due, studiedSlots: studied, ctx, ask: logCount > 0 }).catch(() => {})
       }
     })()
   }, [])
@@ -356,7 +357,9 @@ export function Home({ go, onStudy, startReq = 0, onStartHandled }: { go: (s: Sc
 
   const today = d.days[dayKey()]
   const doneToday = !!today?.done
-  const tour = homeTour(Object.keys(d.days).length > 0)
+  // 한 장이라도 풀어 본 적이 있나. 없으면 「복습 끝」이나 「배운 단어로」라고 하지 않는다 (12/22)
+  const began = Object.keys(d.days).length > 0
+  const tour = homeTour(began)
   const streak = streakOf(d.days)
   const newLeft = Math.max(0, d.newTarget - d.newToday)
   const planned = (today?.cards ?? 0) + d.due + newLeft * 2
@@ -521,7 +524,7 @@ export function Home({ go, onStudy, startReq = 0, onStartHandled }: { go: (s: Sc
               aria-label={d.due ? `복습 퀴즈 ${d.due}장 바로 하기` : '오늘 복습할 카드가 없어요'}
             >
               <Emoji name="brain" className="size-7" />
-              {d.due ? `복습 ${d.due}` : '복습 끝'}
+              {d.due || !began ? `복습 ${d.due}` : '복습 끝'}
             </button>
           </CardContent>
         </Card>
@@ -545,7 +548,7 @@ export function Home({ go, onStudy, startReq = 0, onStartHandled }: { go: (s: Sc
               >
                 나중에
               </Button>
-              <Button onClick={() => go('settings')}>설정에서 받기</Button>
+              <Button onClick={() => onFeature('settings-voice')}>설정에서 받기</Button>
             </div>
           </div>
         )}
@@ -700,7 +703,7 @@ export function Home({ go, onStudy, startReq = 0, onStartHandled }: { go: (s: Sc
         </Card>
 
         {/* 연습 입구들은 「연습」 탭으로 옮김 (12/19). 오늘 복습이 끝났고 문장 만들기를 안 했으면 여기서 한 번 권한다 (결정 ①) */}
-        {d.due === 0 && d.compose.today < COMPOSE_DAILY && (
+        {began && d.due === 0 && d.compose.today < COMPOSE_DAILY && (
           <button onClick={() => go('compose')} className="flex items-center gap-3 rounded-lg border border-primary/50 bg-primary/5 px-4 py-3 text-left active:scale-[0.99]">
             <Emoji name="memo" className="size-8" />
             <span className="flex flex-1 flex-col">
@@ -720,6 +723,8 @@ export function Home({ go, onStudy, startReq = 0, onStartHandled }: { go: (s: Sc
       {att && !starting && <AttendanceSheet att={att} streak={streak} onClose={() => setAtt(null)} />}
       {news && (
         <UpdatesSheet
+          onGo={onFeature}
+          onTour={() => go('tour')}
           onClose={() => {
             setNews(false)
             setUnseen(false)

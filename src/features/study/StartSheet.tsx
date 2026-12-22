@@ -63,7 +63,12 @@ export function StartSheet({
           <div className="flex flex-col">
             <h2 className="text-lg font-bold">이번에 몇 개 할까요?</h2>
             <p className="text-meta text-muted-foreground">
-              복습 <b className="text-foreground tabular-nums">{reviews}</b>장은 먼저 해요{reviews < due ? ` (남은 ${due - reviews}장은 다음 판에)` : ''}, 오늘 목표 새 단어 {suggested}개
+              {reviews > 0 && (
+                <>
+                  복습 <b className="text-foreground tabular-nums">{reviews}</b>장은 먼저 해요{reviews < due ? ` (남은 ${due - reviews}장은 다음 판에)` : ''},{' '}
+                </>
+              )}
+              오늘 목표 새 단어 {suggested}개
             </p>
             {fit && fit.n < suggested && <p className="text-cap text-primary">✨ {fit.why}</p>}
           </div>

@@ -97,7 +97,7 @@ async function persist(patch: Partial<Settings>): Promise<Settings> {
   return next
 }
 
-export function SettingsScreen({ onExit, onGuide, onTour, start }: { onExit: () => void; onGuide?: () => void; onTour?: () => void; start?: Sec }) {
+export function SettingsScreen({ onExit, onGuide, onTour, onWidgets, start }: { onExit: () => void; onGuide?: () => void; onTour?: () => void; onWidgets?: () => void; start?: Sec }) {
   const [s, setS] = useState<Settings | null>(null)
   // start: 홈 도파민 모드 안내에서 바로 들어올 때 (12/8)
   const [sec, setSec] = useState<Sec | null>(start ?? null)
@@ -773,6 +773,16 @@ export function SettingsScreen({ onExit, onGuide, onTour, start }: { onExit: () 
         </Group>
         {appIconSupported() && (
           <Group title="폰 홈 화면">
+            {onWidgets && (
+              <button onClick={onWidgets} className="flex items-center gap-3 rounded-lg border bg-card px-4 py-3 text-left active:scale-[0.99]">
+                <span aria-hidden className="grid size-9 shrink-0 place-items-center text-[1.75rem] leading-none">📱</span>
+                <span className="flex flex-1 flex-col">
+                  <span className="text-body font-semibold">위젯 놓기</span>
+                  <span className="text-meta text-muted-foreground">단어 카드, 듣기, 연속 학습처럼 열네 가지를 바로 놓아요</span>
+                </span>
+                <ChevronRight className="size-5 text-muted-foreground" />
+              </button>
+            )}
             <Field icon={Sparkles} label="앱 아이콘" hint="홈 화면 아이콘을 바꿔요. 바꾼 뒤 홈 화면의 아이콘이 사라지면 앱 목록에서 다시 꺼내 놓으세요.">
               <div className="grid grid-cols-4 gap-2">
                 {APP_ICONS.map((ic) => {
