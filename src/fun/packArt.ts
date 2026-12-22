@@ -94,7 +94,7 @@ export function dotLum(season: PackSeason, X: number, Y: number, W: number, H: n
     if (Y < sea) {
       const near = Math.exp(-(((X - cx) / (5 + (sea - Y) * 0.9)) ** 2))
       const wave = Math.sin(Y * 2.1 + Math.sin(X * 0.32 + Y * 1.7) * 1.4)
-      return 0.12 + (wave > 0.25 ? 0.2 : 0) + near * (wave > -0.2 ? 0.7 : 0.1)
+      return 0.12 + (wave > 0.25 ? 0.2 : 0) + near * (wave > -0.2 ? 0.64 : 0.1)
     }
     // 섬 둘
     const isle = Math.max(4 - Math.abs(X - W * 0.12) * 0.45, 3 - Math.abs(X - W * 0.9) * 0.4)
