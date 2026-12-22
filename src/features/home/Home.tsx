@@ -38,6 +38,7 @@ import { dexSummary } from '@/fun/dex'
 import { ClawdActor, Coach, useCoach } from '@/fun/Coach'
 import { COACH } from '@/fun/coachScripts'
 import { TourCoach } from '@/features/tour/TourCoach'
+import { goalHead } from './goalText'
 import { homeSteps, homeTour, type FeatureGo } from '@/features/tour/tourScripts'
 import { rememberReminderInputs, scheduleSlotReminders } from '@/native/reminder'
 import { takeWidgetAnswers, updateWidget } from '@/native/widget'
@@ -376,6 +377,7 @@ export function Home({ go, onFeature, onStudy, startReq = 0, onStartHandled }: {
   const goalRatio = d.goal.target ? d.goal.known / d.goal.target : 0
   // 예전에 비워 저장한 목표 날짜('')면 기본 날짜로 (12/20 D30: 「NaN월 NaN일까지」)
   const goalMonth = new Date((Number.isFinite(daysUntil(d.s.goalDate)) ? d.s.goalDate : DEFAULT_SETTINGS.goalDate) + 'T00:00:00')
+  const gh = goalHead({ month: goalMonth.getMonth() + 1, day: goalMonth.getDate(), daysLeft: d.goal.daysLeft, ratio: d.s.goalRatio, known: d.goal.known, target: d.goal.target })
   const quote = quoteNow()
   const c = cheer({ allDone: d.due === 0 && newLeft === 0, cardsToday: today?.cards ?? 0, streak, slot: slotAt()?.key ?? null, seed: openSeed })
   // 오늘 남은 새 단어를 남은 시간대(출근길·점심·퇴근길)에 고르게 나눈다
@@ -650,11 +652,10 @@ export function Home({ go, onFeature, onStudy, startReq = 0, onStartHandled }: {
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
               <Emoji name="bullseye" className="size-6" />
-              {goalMonth.getMonth() + 1}월 {goalMonth.getDate()}일까지 목표 단어 {Math.round(d.s.goalRatio * 100)}%
+              {gh.title}
             </CardTitle>
             <p className="text-sm text-muted-foreground">
-              아는 단어 <b className="text-foreground tabular-nums">{d.goal.known}</b> / 목표 {d.goal.target}개 (전체 {d.goal.total}개), D-
-              {Math.max(0, d.goal.daysLeft)}
+              아는 단어 <b className="text-foreground tabular-nums">{d.goal.known}</b> / 목표 {d.goal.target}개 (전체 {d.goal.total}개){gh.dday && `, ${gh.dday}`}
             </p>
             {d.goal.known > 0 && (
               <p className="text-meta text-muted-foreground">
@@ -695,23 +696,30 @@ export function Home({ go, onFeature, onStudy, startReq = 0, onStartHandled }: {
               <div key={l.level} className="flex items-center gap-3 text-sm">
                 <span className="w-7 font-semibold">{l.level}</span>
                 <Progress value={l.total ? l.known / l.total : 0} />
-                <span className="w-16 text-right tabular-nums text-muted-foreground">
+                <span className="min-w-16 shrink-0 text-right whitespace-nowrap tabular-nums text-muted-foreground">
                   {l.known}/{l.total}
                 </span>
               </div>
             ))}
             <p className={cn('text-sm', d.tooMuch ? 'text-warning' : 'text-muted-foreground')}>
-              {d.goal.neededPerDay === 0
+              {gh.over
+                ? lines(`새 단어는 하루 ${d.newTarget}개씩 이어 가요. 다음 목표 날짜를 정하면 하루에 몇 개면 되는지 다시 계산해요.`)
+                : d.goal.neededPerDay === 0
                 ? lines('목표보다 앞서가는 중이에요! 하루 10개씩 여유 있게 가요.')
                 : d.s.dailyNewMode === 'auto' && d.goal.daysLeft <= LAST_STRETCH_DAYS
-                  ? lines(d.goal.daysLeft < 0 ? `목표 날짜가 지났어요. 새 단어는 하루 ${d.newTarget}개씩 이어 가요.` : `목표 날짜가 코앞이에요. 새 단어는 하루 ${d.newTarget}개만 하고 복습에 힘써요.`)
+                  ? lines(`목표 날짜가 코앞이에요. 새 단어는 하루 ${d.newTarget}개만 하고 복습에 힘써요.`)
                 : d.tooMuch
                   ? lines(`하루 ${d.goal.neededPerDay}개가 필요해요. 상한 60개를 넘으니 「아는 단어 거르기」로 아는 단어부터 빼 볼까요?`)
                   : `목표까지 하루에 새 단어 ${d.newTarget}개씩`}
             </p>
             {/* 목표 예상 (12/9): 통계 → 어휘력에서 계산한 값이 일주일 안이면 한 줄 */}
             {/* 목표 날짜 · 비율을 바꾼 뒤에는 옛 예상을 안 보여 준다 (12/14 U9b) */}
-            {d.forecast && Date.now() - d.forecast.at < 7 * 86_400_000 && d.forecast.goalDate === d.s.goalDate && d.forecast.goalRatio === d.s.goalRatio && (
+            {gh.over && (
+              <Button variant="outline" size="sm" className="self-start px-4" onClick={() => onFeature('settings-goal')}>
+                다음 목표 정하기
+              </Button>
+            )}
+            {!gh.over && d.forecast && Date.now() - d.forecast.at < 7 * 86_400_000 && d.forecast.goalDate === d.s.goalDate && d.forecast.goalRatio === d.s.goalRatio && (
               <button onClick={() => go('stats')} className="text-left text-sm text-muted-foreground">
                 이대로면 {Number(d.forecast.goalDate.slice(5, 7))}월 {Number(d.forecast.goalDate.slice(8, 10))}일에 약 <b className={cn('tabular-nums', d.forecast.limited.pct >= d.forecast.goalRatio ? 'text-success' : 'text-warning')}>{Math.round(d.forecast.limited.pct * 100)}%</b> (자세히 ›)
               </button>
