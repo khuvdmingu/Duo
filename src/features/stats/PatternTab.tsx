@@ -170,8 +170,8 @@ export function PatternTab() {
       {m.confusions.length > 0 && (
         <Box emoji="light-bulb" title="헷갈린 철자">
           <div className="flex flex-col gap-1.5">
-            {m.confusions.map((c) => (
-              <div lang="en" key={c.at} className="flex items-center gap-2 font-word text-note">
+            {m.confusions.map((c, i) => (
+              <div lang="en" key={`${c.at}|${c.typed}|${i}`} className="flex items-center gap-2 font-word text-note">
                 <span className="text-danger line-through">{c.typed}</span>
                 <span className="text-muted-foreground">→</span>
                 <span className="font-semibold">{c.lemma}</span>
