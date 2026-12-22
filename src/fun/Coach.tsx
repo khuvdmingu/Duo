@@ -222,6 +222,14 @@ function Grow({ children }: { children: ReactNode }) {
   )
 }
 
+/** 비출 칸을 화면 위에서 이만큼 아래에 둔다 */
+const SPOT_TOP = 80
+
+function isFixed(el: Element | null): boolean {
+  for (let x = el; x; x = x.parentElement) if (getComputedStyle(x).position === 'fixed') return true
+  return false
+}
+
 /** 클라드 코치: 말풍선 몇 마디 + 비춤 */
 export function Coach({ steps, onDone, title = '클라드' }: { steps: CoachStep[]; onDone: () => void; title?: string }) {
   const [i, setI] = useState(0)
@@ -264,27 +272,41 @@ export function Coach({ steps, onDone, title = '클라드' }: { steps: CoachStep
     return () => document.removeEventListener('keydown', onKey)
   }, [])
 
-  // 비출 칸 찾기: 화면 가운데로 굴린 뒤 자리를 잰다
+  // 비출 칸 찾기: 화면 위쪽으로 굴린 뒤, 멈추면 자리를 잰다
   useLayoutEffect(() => {
-    // 다음 말도 비출 칸이 있으면 앞 칸을 지우지 않는다 → 비춤이 그 자리로 미끄러진다 (12/22: 한 번 꺼졌다 켜졌다)
     const el = step.target ? document.querySelector<HTMLElement>(`[data-coach="${step.target}"]`) : null
     if (!el) return setRect(null)
     setRadius(Math.max(24, (parseFloat(getComputedStyle(el).borderTopLeftRadius) || 0) + 6))
-    // 비출 칸을 화면 위쪽에 두고 말풍선은 아래에 (긴 칸도 가리지 않게)
-    el.style.scrollMarginTop = '5rem'
-    el.scrollIntoView({ block: 'start', behavior: reducedMotion() ? 'auto' : 'smooth' })
     const measure = () => {
       const r = el.getBoundingClientRect()
       // 아직 안 뜬 칸(자료를 못 읽은 라디오 등)은 비추지 않는다
       setRect(r.width > 8 && r.height > 8 ? r : null)
     }
-    const t = setTimeout(measure, 380)
-    window.addEventListener('resize', measure)
-    window.addEventListener('scroll', measure, true)
+    let t: ReturnType<typeof setTimeout>
+    const settle = (ms = 140) => {
+      clearTimeout(t)
+      t = setTimeout(measure, ms)
+    }
+    // 비출 칸을 화면 위쪽에 두고 말풍선은 아래에 (긴 칸도 가리지 않게). 떠 있는 메뉴는 굴릴 필요가 없다
+    const root = document.documentElement
+    const to = Math.min(root.scrollHeight - window.innerHeight, Math.max(0, window.scrollY + el.getBoundingClientRect().top - SPOT_TOP))
+    if (!isFixed(el) && Math.abs(to - window.scrollY) > 8) {
+      // 굴러가는 동안은 비춤을 끈다 (12/22: 지나가는 다른 칸을 비추며 따라다녔다). 안 굴러가면 앞 칸에서 미끄러져 간다
+      setRect(null)
+      window.scrollTo({ top: to, behavior: reducedMotion() ? 'auto' : 'smooth' })
+      settle(380)
+    } else settle(40)
+    const again = () => settle()
+    window.addEventListener('resize', again)
+    window.addEventListener('scroll', again, true)
+    // 위쪽 카드가 늦게 떠서 자리가 밀리면 다시 잰다
+    const ro = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(again)
+    ro?.observe(document.body)
     return () => {
       clearTimeout(t)
-      window.removeEventListener('resize', measure)
-      window.removeEventListener('scroll', measure, true)
+      window.removeEventListener('resize', again)
+      window.removeEventListener('scroll', again, true)
+      ro?.disconnect()
     }
   }, [step.target])
 
