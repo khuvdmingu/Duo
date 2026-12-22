@@ -1,7 +1,8 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { sfx } from '@/lib/sfx'
+import { aside, sfx } from '@/lib/sfx'
 import { FaceSprite } from './FaceSprite'
 import { faceFor, type Face } from './emote'
+import { hypeSfx } from './hypeSfx'
 import { hypeFace } from './lab'
 import { hype, onHype, onHypeClear, type HypeEv, type HypeLine, type HypeShow } from './hype'
 
@@ -128,7 +129,12 @@ export function HypeChat({ outro }: { outro?: HypeEv }) {
           if (batch <= cutoff.current) return
           const id = next()
           setLines((xs) => [...xs.slice(-(KEEP_LINES - 1)), { ...ln, id, batch, color: ln.bot ? '#9ad0ff' : colorOf(ln.nick), face: faces && !ln.sys ? faceFor(s.tone, ln) : undefined }])
-          if (!ln.wave || i % 2 === 0) sfx.chat()
+          if (ln.bot) hypeSfx.cue('bot')
+          else if (ln.sys) hypeSfx.cue('notice')
+          else if (!ln.wave || i % 2 === 0) {
+            if (s.tone === 'live') aside(sfx.chat)
+            else hypeSfx.tick(s.tone)
+          }
         }),
       )
       // 마지막 줄이 뜨고 읽을 만큼 지나면 이 반응을 흐리게 지운다 (그 사이 새 반응이 오면 위로 밀려 먼저 빠질 수 있다)
@@ -155,8 +161,15 @@ export function HypeChat({ outro }: { outro?: HypeEv }) {
         const ids = new Set(ps.map((p) => p.id))
         later(3400, () => setHearts((h) => h.filter((p) => !ids.has(p.id))))
       }
+      // 순간 소리(동전, 칼)가 먼저, 큰 소리는 그 뒤에 이어진다
+      if (s.cue) hypeSfx.cue(s.cue)
       if (s.big) {
-        sfx.airhorn()
+        const { tone } = s
+        later(s.cue ? 260 : 0, () => {
+          if (s.heartSet === 'pat') hypeSfx.bad(tone)
+          else if (tone === 'live') aside(sfx.airhorn)
+          else hypeSfx.big(tone)
+        })
         if (!reduce) setFlashId(next())
       }
       if (s.stamp) {
@@ -165,6 +178,8 @@ export function HypeChat({ outro }: { outro?: HypeEv }) {
         const above = b.gapTop !== undefined ? b.top - b.gapTop : 0
         const y = above > 90 ? b.gapTop! + above / 2 : window.innerHeight * 0.42
         setStamp({ id, text: s.stamp.text, tone: s.stamp.tone, y })
+        // 글씨가 떨어져 닿는 때 (fun.css hype-stamp 14%)
+        later(170, () => hypeSfx.cue('stamp'))
         later(1300, () => setStamp((x) => (x?.id === id ? null : x)))
       }
       if (s.rain && !reduce) {
@@ -176,10 +191,10 @@ export function HypeChat({ outro }: { outro?: HypeEv }) {
       }
       if (s.donate) {
         const d = s.donate
-        // 뿔피리(0.75초)가 끝날 즈음 후원 알림 + 후원 곡 (금액이 클수록 길고 화려하게)
-        later(s.big ? 700 : 300, () => {
+        // 큰 소리가 잦아들 즈음 후원 알림 + 후원 곡 (금액이 클수록 길고 화려하게)
+        later(s.big ? (s.cue ? 1200 : 950) : 300, () => {
           const id = next()
-          sfx.donate(d.amount >= 30000 ? 3 : d.amount >= 5000 ? 2 : 1)
+          aside(() => sfx.donate(d.amount >= 30000 ? 3 : d.amount >= 5000 ? 2 : 1))
           setDonate({ id, ...d, top: topBarBottom() + 8 })
           later(d.amount >= 30000 ? 3400 : 3000, () => setDonate((x) => (x?.id === id ? null : x)))
         })

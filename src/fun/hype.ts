@@ -47,8 +47,10 @@ export interface HypeShow {
   /** 채팅 위 빨간 딱지 (말투마다 다름) */
   badge: string
   tone: ToneKey
-  /** 큰 폭발 (번쩍·뿔피리 소리) */
+  /** 큰 폭발 (번쩍, 말투마다 다른 큰 소리) */
   big?: boolean
+  /** 이 순간에 더하는 효과음 (hypeSfx.ts 의 CUE) */
+  cue?: 'fast' | 'comeback' | 'betWin' | 'betLose'
   /** 시청자 수를 올린다 */
   viewers?: number
 }
@@ -227,6 +229,8 @@ function plan(ev: HypeEv, P: TonePack): Omit<HypeShow, 'badge' | 'tone'> | null 
         rain: big ? L.RAIN.correct : undefined,
         donate: big && (ev.bet || ev.combo % 10 === 0 || chance(0.4)) ? donation(P.donate, ev, ev.combo >= 10) : undefined,
         big,
+        // 「슝」은 빨리 맞힐 때마다 나면 질린다: 셋에 하나
+        cue: ev.bet ? 'betWin' : ev.comeback ? 'comeback' : !big && ev.fast && chance(0.35) ? 'fast' : undefined,
         viewers: big ? 300 + Math.floor(Math.random() * 900) : 20 + Math.floor(Math.random() * 80),
       }
     }
@@ -257,6 +261,7 @@ function plan(ev: HypeEv, P: TonePack): Omit<HypeShow, 'badge' | 'tone'> | null 
         rain: big ? L.RAIN.wrong : undefined,
         donate: big && chance(0.5) ? donation(P.donateWrong, ev) : undefined,
         big,
+        cue: ev.bet ? 'betLose' : undefined,
       }
     }
     case 'known':
