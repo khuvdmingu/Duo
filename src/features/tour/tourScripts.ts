@@ -28,9 +28,9 @@ const HOME_TOP_ON: CoachStep = {
   target: 'home-top',
 }
 const REPLAY: CoachStep = {
-  say: '기능이 궁금해지면 설정의 「앱 둘러보기」를 열어요. 이 안내도 거기서 다시 볼 수 있어요!',
+  say: '기능이 궁금해지면 종을 눌러 「앱 둘러보기」를 열어요. 새 소식도, 이 안내도 거기서 다시 볼 수 있어요!',
   move: 'wink',
-  target: 'home-settings',
+  target: 'home-news',
 }
 
 export const TOUR: Record<TourId, CoachStep[]> = {

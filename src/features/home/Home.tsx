@@ -45,7 +45,7 @@ import { applyWidgetAnswers } from '@/srs/widgetAnswers'
 import { quizAlt, shortKo } from '@/native/widgetQuiz'
 import { trendOf } from '@/features/check/scoreFx'
 import { SOURCE_LABEL, getListenPrefs, getPhase, phaseLeft, plannedCount, prepareForWidget, syncFromPlayer, syncFromWidget, type ListenSource } from '@/features/listen/listenPlan'
-import { headsetOn, packStatus, packSupported } from '@/native/audioPack'
+import { headsetOn, packManifest, packStatus, packSupported } from '@/native/audioPack'
 import { loadPlant, plantLine, type PlantView } from '@/srs/plant'
 import { bgmConfigure } from '@/lib/bgm'
 import { POS_KO } from '@/features/study/WordDetail'
@@ -138,6 +138,8 @@ export function Home({ go, onFeature, onStudy, startReq = 0, onStartHandled }: {
   }, [d])
   const [update, setUpdate] = useState<UpdateInfo | null>(null)
   const [backupMsg, setBackupMsg] = useState('')
+  // 못 내보냈으면(저장 공간 부족 등) 아무 말 없이 지나가지 않는다 (12/22)
+  const [backupFail, setBackupFail] = useState(false)
   const [starting, setStarting] = useState(false)
   // 떠 있는 메뉴 가운데 「학습」 단추 (12/19): 숫자가 오르면 시작 창을 연다 (홈을 다 그린 뒤)
   useEffect(() => {
@@ -156,6 +158,8 @@ export function Home({ go, onFeature, onStudy, startReq = 0, onStartHandled }: {
   // 무대 날씨: 고른 도시의 지금 날씨 · 날마다 무작위 · 끄기 (설정)
   const [sw, setSw] = useState<StageWeather | null>(null)
   const [packAsk, setPackAsk] = useState(false)
+  /** 받을 크기. 음성이 늘 때마다 바뀌니 지금 묶음에서 읽는다 (「약 200MB」라고 적어 두었는데 설정에는 459MB 였다, 12/22) */
+  const [packMb, setPackMb] = useState(0)
   const [plant, setPlant] = useState<PlantView | null>(null)
   // 도파민 모드 「연속 기록 다시 짜기」를 켠 뒤 처음 홈에 오면 클라드가 알려 준다 (출석 도장이 먼저)
   const [streakCoach, closeStreakCoach] = useCoach('streak', !!d?.sp && !att)
@@ -252,7 +256,10 @@ export function Home({ go, onFeature, onStudy, startReq = 0, onStartHandled }: {
       // 발음 음성을 아직 안 받았으면 한 번 권한다 (앱에는 음성 파일이 없다, 12/7)
       if (packSupported())
         void packStatus().then(async (ps) => {
-          if (ps && Object.keys(ps.kinds).length === 0 && !(await getKV<boolean>('audioPackAskDismiss', false))) setPackAsk(true)
+          if (ps && Object.keys(ps.kinds).length === 0 && !(await getKV<boolean>('audioPackAskDismiss', false))) {
+            setPackAsk(true)
+            void packManifest().then((m) => m && setPackMb(Math.round(m.packs.reduce((n, p) => n + p.bytes, 0) / 1e7) * 10))
+          }
         })
 
       // 홈 화면 위젯(안드로이드 앱)에 오늘 숫자와 「오늘의 단어」를 넘긴다
@@ -405,11 +412,11 @@ export function Home({ go, onFeature, onStudy, startReq = 0, onStartHandled }: {
           <span className="flex items-center gap-1 rounded-full bg-warning/15 py-1 pr-3 pl-2 text-sm font-bold text-warning">
             <Emoji name="fire" className="size-5" /> {streak}
           </span>
-          <Button variant="ghost" size="icon" aria-label={unseen ? '업데이트 소식 (새 소식 있음)' : '업데이트 소식'} className="relative" onClick={() => setNews(true)}>
+          <Button variant="ghost" size="icon" aria-label={unseen ? '업데이트 소식 (새 소식 있음)' : '업데이트 소식'} className="relative" data-coach="home-news" onClick={() => setNews(true)}>
             <Bell />
             {unseen && <span className="absolute top-2 right-2 size-2 rounded-full bg-danger ring-2 ring-background" />}
           </Button>
-          <Button variant="ghost" size="icon" aria-label="설정" data-coach="home-settings" onClick={() => go('settings')}>
+          <Button variant="ghost" size="icon" aria-label="설정" onClick={() => go('settings')}>
             <SettingsIcon />
           </Button>
         </div>
@@ -483,13 +490,23 @@ export function Home({ go, onFeature, onStudy, startReq = 0, onStartHandled }: {
         )}
         {d.backupDays !== null && d.backupDays >= 14 && !backupMsg && (
           <button
-            onClick={() => void exportBackup().then((n) => setBackupMsg(`내보냈어요: ${n}`))}
+            onClick={() => {
+              setBackupFail(false)
+              void exportBackup()
+                .then((n) => setBackupMsg(`내보냈어요: ${n}`))
+                .catch(() => setBackupFail(true))
+            }}
             className="flex items-center gap-3 rounded-lg border border-warning/50 px-4 py-3 text-left text-sm"
           >
             <ShieldAlert className="size-5 shrink-0 text-warning" />
             <span className="flex-1">
               {d.backupDays > 3650 ? '아직 학습 기록을 내보낸 적이 없어요.' : `학습 기록을 내보낸 지 ${d.backupDays}일 지났어요.`}
               <br />눌러서 구글 드라이브 등에 보관해 두세요.
+              {backupFail && (
+                <span role="alert" className="block text-danger">
+                  내보내지 못했어요. 폰의 남은 저장 공간을 확인하고 다시 눌러 주세요.
+                </span>
+              )}
             </span>
           </button>
         )}
@@ -536,7 +553,7 @@ export function Home({ go, onFeature, onStudy, startReq = 0, onStartHandled }: {
           <div className="flex flex-col gap-2 rounded-lg border border-primary/40 bg-primary/5 px-4 py-3 text-note">
             <span className="font-semibold">🎧 발음 음성을 받아 두세요</span>
             <span className="text-meta leading-5 text-muted-foreground">
-              앱을 가볍게 하려고 자연스러운 발음 파일을 앱에서 뺐어요. 와이파이에서 한 번 받아 두면(약 200MB) 인터넷이 없어도 들려줘요. 받기 전에는 인터넷으로 그때그때 들려줘요.
+              {lines(`앱을 가볍게 하려고 발음 파일은 따로 받아요. 와이파이에서 한 번 받아 두면${packMb ? `(약 ${packMb}MB)` : ''} 인터넷이 없어도 들려요. 받기 전에는 인터넷으로 그때그때 들려줘요.`)}
             </span>
             <div className="grid grid-cols-2 gap-2">
               <Button

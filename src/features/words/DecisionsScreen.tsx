@@ -25,7 +25,7 @@ import { shuffle } from '@/lib/utils'
  */
 
 type Kind = Decision['kind']
-const VIA_KO: Record<Decision['via'], string> = { intro: '학습', check: '거르기', words: '단어장', list: '여기서 바꿈', reading: '지문' }
+const VIA_KO: Record<Decision['via'], string> = { intro: '학습에서', check: '거르기에서', words: '단어장에서', list: '여기서 바꿈', reading: '지문에서' }
 const PAGE = 60
 
 interface Row {
@@ -251,9 +251,10 @@ export function DecisionsScreen({ onExit, initial = 'known' }: { onExit: () => v
                           </span>
                           <ChevronDown className={cn('size-4 shrink-0 text-muted-foreground transition-transform', isOpen && 'rotate-180')} />
                         </span>
-                        <span className="w-full truncate text-sm text-muted-foreground">
-                          {r.word.ko || '뜻 없음'}
-                          {r.d.via && <span className="text-muted-foreground">, {VIA_KO[r.d.via]}</span>}
+                        {/* 어디서 골랐는지는 뜻과 따로: 「회복하다, 되찾다, 지문」처럼 셋째 뜻으로 읽혔다 (12/22) */}
+                        <span className="flex w-full min-w-0 items-center gap-2 text-sm text-muted-foreground">
+                          <span className="min-w-0 truncate">{r.word.ko || '뜻 없음'}</span>
+                          {r.d.via && <span className="shrink-0 rounded-full border px-2 py-0.5 text-cap leading-4">{VIA_KO[r.d.via]}</span>}
                         </span>
                         {/* 확인 결과는 잘리지 않게 따로 한 줄 (12/7 노란 글자가 잘려 안 보이던 문제) */}
                         {(r.d.check || (r.d.kind === 'known' && r.word.status === 'learning' && !c)) && (
