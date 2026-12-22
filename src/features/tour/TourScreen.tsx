@@ -23,7 +23,7 @@ export function TourScreen({ onExit, onGo, onReplay }: { onExit: () => void; onG
       .then((u) => setLeft(untried(u)))
       .catch(() => {})
   }, [])
-  const groups = FEATURES.map((g) => ({ ...g, items: only ? g.items.filter((f) => left.has(f.id)) : g.items })).filter((g) => g.items.length)
+  const groups = FEATURES.map((g) => ({ ...g, items: g.items.filter((f) => (!only || left.has(f.id)) && (f.when?.() ?? true)) })).filter((g) => g.items.length)
   return (
     <div className="flex min-h-full flex-col">
       <TopBar title="앱 둘러보기" onBack={onExit} />

@@ -1,4 +1,5 @@
 import type { CoachStep } from '@/fun/Coach'
+import { yearTree } from '@/components/stageTree'
 import type { Tab } from '@/components/NavBar'
 import type { Sec } from '@/features/settings/SettingsScreen'
 
@@ -127,6 +128,8 @@ export interface Feature {
   go?: FeatureGo
   /** 넣은 날. 3주 동안 「새로」 표시가 붙는다 */
   since?: string
+  /** 철 따라 있는 기능: 지금 쓸 수 있을 때만 목록에 보인다 (12/23) */
+  when?: () => boolean
 }
 
 export const FEATURES: { title: string; tab: Tab; items: Feature[] }[] = [
@@ -185,7 +188,7 @@ export const FEATURES: { title: string; tab: Tab; items: Feature[] }[] = [
       { id: 'hype-tones', emoji: '💬', title: '채팅 말투와 프로필', text: '주접 채팅이 인방, MBTI, 주접 팬, 축구 중계, 사극, 홈쇼핑 말투로 떠들어요. 시청자마다 표정이 바뀌는 픽셀 프로필도 있어요.', since: '2026-12-22', go: 'lab' },
       { id: 'picture', emoji: '🖼️', title: '그림으로 묻기', text: '빈칸 문장에서 한글 뜻 대신 그림을 먼저 보여 줘요. 우리말을 거치지 않고 떠올리는 연습이에요.', go: 'settings-quiz' },
       { id: 'friends', emoji: 'smiling-face-with-sunglasses', title: '홈 친구와 날씨', text: '홈에 나올 친구를 고르고 옷과 색을 그림으로 보며 바꿔요. 눈사람, 펭귄, 순록 같은 새 친구도 있고, 친구가 둘이면 눈싸움도 해요. 화분이는 공부한 만큼 자라요.', go: 'settings-home', since: '2026-12-22' },
-      { id: 'yeartree', emoji: '🎄', title: '연말 트리', text: '1월 7일까지 홈 구석에 큰 트리가 서요. 친구들이 다가가 장식을 달고, 다 달면 전구가 번쩍여요. 트리를 눌러 봐도 돼요.', go: 'settings-home', since: '2026-12-23' },
+      { id: 'yeartree', emoji: '🎄', title: '연말 트리', text: '1월 7일까지 홈 구석에 큰 트리가 서요. 친구들이 다가가 장식을 달고, 다 달면 전구가 번쩍여요. 트리를 눌러 봐도 돼요.', go: 'settings-home', since: '2026-12-23', when: () => !!yearTree() },
       { id: 'voice', emoji: '🗣️', title: '발음 음성 받아 두기', text: '한 번 받아 두면 인터넷이 없어도 발음이 나와요. 여자, 남자 목소리도 여기서 골라요.', go: 'settings-voice' },
       { id: 'music', emoji: '🎵', title: '내 음악 넣기', text: '폰에 있는 음악을 넣어 공부할 때 틀어요. 기본 곡을 고르거나 끄는 것도 여기서 해요.', go: 'settings-music' },
       { id: 'font', emoji: '🔤', title: '글꼴 고르기', text: '도트 글꼴처럼 게임 느낌 나는 글꼴로 바꿔요. 앱 전체나 고른 탭에만 쓸 수 있어요.', go: 'settings-view', since: '2026-12-22' },
