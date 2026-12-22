@@ -54,8 +54,8 @@ export function useDragClose(panel: RefObject<HTMLElement | null>, shade: RefObj
       if (timer) return // 내려가는 중
       const t = e.touches[0]
       const from = e.target as Element
-      // 두 손가락, 밀어서 고르는 막대, 이미 스크롤해 둔 목록은 건드리지 않는다
-      if (e.touches.length > 1 || from.closest('input[type=range]') || scrolledDown(from, el)) {
+      // 두 손가락, 밀어서 고르는 막대, 글 쓰는 칸(글을 끌어 고르는 손짓), 이미 스크롤해 둔 목록은 건드리지 않는다
+      if (e.touches.length > 1 || from.closest('input[type=range], textarea') || scrolledDown(from, el)) {
         if (mode === 'drag') place(0, OUT_MS)
         mode = 'off'
         return
