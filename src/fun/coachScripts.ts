@@ -159,4 +159,11 @@ export const COACH: Record<CoachId, CoachStep[]> = {
       target: 'next-open',
     },
   ],
+  riddle: [
+    {
+      say: '오늘의 단어를 맞혀 봐요 🔍 틀려도 괜찮아요. 틀릴 때마다 단서가 하나 더 열려요!',
+      why: '뜻만 보고 단어를 꺼내 쓰는 연습이에요 (인출 연습). 배우고 있는 단어 중에서만 나와요.',
+      move: 'telescope',
+    },
+  ],
 }

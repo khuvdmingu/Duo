@@ -3,6 +3,8 @@ import type { Word } from '@/data/types'
 import { learnerModel } from '@/srs/model'
 import { studyPace } from '@/srs/pace'
 import { dailyNewTarget } from '@/srs/progress'
+import { labOn } from './lab'
+import { riddleToday } from './riddle'
 import { checkCardSec, dueCounts, getSettings, introducedToday, newWordBudget, newWordPool, pickFrom, studyStartLevel } from '@/srs/session'
 
 /*
@@ -37,7 +39,7 @@ export const NEXT_TOPICS: Record<string, { emoji: string; name: string }> = {
   relation: { emoji: '🔗', name: '관계와 비교' },
 }
 
-export type LightGo = 'reading' | 'confuse' | 'confuse-meaning' | 'compose' | 'sound' | 'radio'
+export type LightGo = 'reading' | 'confuse' | 'confuse-meaning' | 'compose' | 'sound' | 'radio' | 'riddle'
 /** 새 단어도 복습도 없을 때 채우는 가벼운 코너 */
 export const LIGHT: Record<LightGo, { emoji: string; title: string; sub: string; sound?: boolean }> = {
   reading: { emoji: '📖', title: '재미있는 지문 한 편', sub: '배운 단어가 나오는 짧은 글이에요' },
@@ -46,6 +48,7 @@ export const LIGHT: Record<LightGo, { emoji: string; title: string; sub: string;
   compose: { emoji: '✍️', title: '문장 만들기', sub: '한글 뜻을 보고 영어로 써요' },
   sound: { emoji: '👂', title: '귀 훈련', sub: '비슷한 소리를 듣고 골라요', sound: true },
   radio: { emoji: '📻', title: '라디오 한 편', sub: '단어 이야기를 듣기만 해요', sound: true },
+  riddle: { emoji: '🔍', title: '하루 한 단어', sub: '단서를 보고 오늘의 단어를 맞혀요' },
 }
 
 export type NextChoice =
@@ -126,7 +129,8 @@ export async function loadNext(o: { cards: number; correct: number; soundOff: bo
     const { pool, ctx } = await newWordPool(s.newDifficulty, s.goalLevels, await studyStartLevel(s), model)
     bundles = topicBundles(pool, Math.min(NEXT_NEW, room), { ...ctx, round: NEXT_NEW })
   }
-  const light = (Object.keys(LIGHT) as LightGo[]).filter((k) => !(LIGHT[k].sound && o.soundOff))
+  const riddle = labOn('riddle', s) && !['solved', 'missed'].includes(await riddleToday(now))
+  const light = (Object.keys(LIGHT) as LightGo[]).filter((k) => !(LIGHT[k].sound && o.soundOff) && (k !== 'riddle' || riddle))
   const choices = chooseNext({ due: dc.due, bundles, light, recent })
   const shown = choices.flatMap((c) => (c.kind === 'new' ? [c.topic] : []))
   if (shown.length) await setKV('nextTopics', [...shown, ...recent].slice(0, 4))

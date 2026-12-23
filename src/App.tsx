@@ -25,6 +25,7 @@ import { ConfuseScreen } from '@/features/study/ConfuseScreen'
 import { MistakesScreen } from '@/features/mistakes/MistakesScreen'
 import { TranslateScreen } from '@/features/translate/TranslateScreen'
 import { ComposeScreen } from '@/features/compose/ComposeScreen'
+import { RiddleScreen } from '@/fun/RiddleScreen'
 import { DexScreen } from '@/fun/DexScreen'
 import { labOn } from '@/fun/lab'
 import { RadioScreen } from '@/features/radio/RadioScreen'
@@ -222,6 +223,9 @@ export default function App() {
     } else if (to === 'dex') {
       // 도감은 도파민 모드에서 켜야 기록 탭에 나온다. 꺼 두었으면 켜는 곳으로
       void getSettings().then((s) => setScreen(labOn('dex', s) ? 'dex' : 'lab'))
+    } else if (to === 'riddle') {
+      // 하루 한 단어도 도파민 모드에서 켜야 연습 탭에 나온다
+      void getSettings().then((s) => setScreen(labOn('riddle', s) ? 'riddle' : 'lab'))
     } else if (to.startsWith('settings-')) {
       setSettingsStart(to.slice(9) as Sec)
       setScreen('settings')
@@ -372,6 +376,8 @@ export default function App() {
           }}
         />
       )
+    case 'riddle':
+      return <RiddleScreen onExit={home} />
     case 'rank':
       return <RankScreen onExit={rankFrom === 'stats' ? () => setScreen('stats') : home} onMeasure={() => setScreen('placement')} />
     default:

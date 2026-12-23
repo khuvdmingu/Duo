@@ -48,7 +48,14 @@ export function HubRow({ emoji, title, sub, onClick, accent, coach }: { emoji: s
       data-coach={coach}
       className={cn('flex min-h-16 items-center gap-3 rounded-lg border bg-card px-4 py-3 text-left active:scale-[0.99]', accent && 'border-primary/50 bg-primary/5')}
     >
-      <Emoji name={emoji} className="size-9" />
+      {/* 3D 그림이 없는 것은 글자 이모지로 (기능 안내 목록과 같게) */}
+      {/^[a-z0-9-]+$/.test(emoji) ? (
+        <Emoji name={emoji} className="size-9" />
+      ) : (
+        <span aria-hidden className="flex size-9 shrink-0 items-center justify-center text-[28px] leading-none">
+          {emoji}
+        </span>
+      )}
       <span className="flex min-w-0 flex-1 flex-col gap-0.5">
         <span className="text-body font-semibold">{title}</span>
         {sub && <span className="text-meta leading-5 text-muted-foreground">{sub}</span>}

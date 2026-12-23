@@ -1,0 +1,241 @@
+import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { Lightbulb } from 'lucide-react'
+import './fun.css'
+import { TopBar } from '@/components/TopBar'
+import { Confetti } from '@/components/Confetti'
+import { SceneArt } from '@/components/SceneArt'
+import { lines } from '@/components/Lines'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+import type { Word } from '@/data/types'
+import { POS_KO, SpeakButton, WordDetail } from '@/features/study/WordDetail'
+import { getKV } from '@/db/db'
+import { scrollTop } from '@/lib/scrollMemory'
+import { sfx } from '@/lib/sfx'
+import { cn } from '@/lib/utils'
+import { Coach, useCoach } from './Coach'
+import { COACH } from './coachScripts'
+import { NEXT_TOPICS } from './nextRound'
+import { BLANK, TRIES, cluesOf, cluesOpen, judge, knownLetters, loadRiddle, marks, saveRiddle, step, type Clue, type RiddlePast, type RiddleState } from './riddle'
+
+/* 「하루 한 단어」 화면 (12/24). 규칙은 riddle.ts. 맨 위에 글자 칸과 쓰는 칸을 두어 자판이 올라와도 새 단서가 보이게 */
+
+/** 빈칸을 밑줄로. 화면 읽기에는 「빈칸」으로 */
+function Blanks({ text }: { text: string }): ReactNode {
+  return text.split(BLANK).map((t, i) => (
+    <span key={i}>
+      {i > 0 && <span role="img" aria-label="빈칸" className="mx-0.5 inline-block w-14 border-b-2 border-primary align-baseline" />}
+      {t}
+    </span>
+  ))
+}
+
+function Letters({ known }: { known: (string | null)[] }) {
+  const n = known.filter(Boolean).length
+  return (
+    <div role="img" aria-label={`${known.length}글자 단어${n ? `, 알아낸 글자 ${known.flatMap((c, i) => (c ? [`${i + 1}번째 ${c}`] : [])).join(', ')}` : ''}`} className="flex w-full justify-center gap-1">
+      {known.map((c, i) => (
+        <span key={i} className={cn('font-word flex h-11 max-w-9 min-w-0 flex-1 items-center justify-center rounded-lg border-2 text-lead font-bold', c ? 'border-success bg-success-soft text-success' : 'border-border bg-muted')}>
+          {c}
+        </span>
+      ))}
+    </div>
+  )
+}
+
+const MARK = {
+  hit: { cls: 'border-success bg-success-soft text-success', say: '자리까지 맞음' },
+  near: { cls: 'border-dashed border-warning text-warning', say: '다른 자리에 있음' },
+  none: { cls: 'border-transparent bg-muted text-muted-foreground', say: '없음' },
+} as const
+
+function GuessRow({ guess, answer }: { guess: string; answer: string }) {
+  const ms = marks(guess, answer)
+  return (
+    <li role="img" aria-label={`${guess}: ${[...guess].map((c, i) => `${c} ${MARK[ms[i]].say}`).join(', ')}`} className="flex gap-1">
+      {[...guess].slice(0, 14).map((c, i) => (
+        <span key={i} className={cn('font-word flex h-8 max-w-7 min-w-0 flex-1 items-center justify-center rounded-md border-2 text-note font-bold', MARK[ms[i]].cls)}>
+          {c}
+        </span>
+      ))}
+    </li>
+  )
+}
+
+function ClueCard({ c, no, fresh }: { c: Clue; no: number; fresh: boolean }) {
+  return (
+    <li className={cn('flex flex-col gap-1 rounded-2xl border bg-card px-4 py-3', fresh && 'riddle-new border-primary/60')}>
+      <span className="text-meta font-semibold text-muted-foreground">
+        단서 {no}, {c.label}
+      </span>
+      {c.en ? (
+        <span lang="en" className="font-word text-md leading-relaxed">
+          <Blanks text={c.en} />
+        </span>
+      ) : (
+        <span className="text-md font-semibold break-keep">{c.ko}</span>
+      )}
+    </li>
+  )
+}
+
+const SAY: Record<'form' | 'again' | 'short', string> = {
+  form: '거의 맞았어요! 같은 단어의 다른 모양이에요. 글자 수에 맞춰 봐요.',
+  again: '이미 써 본 말이에요. 다른 말을 떠올려 봐요.',
+  short: '떠오르는 영어 단어를 써 봐요.',
+}
+
+export function RiddleScreen({ onExit }: { onExit: () => void }) {
+  const [r, setR] = useState<{ state: RiddleState; word: Word } | null | undefined>(undefined)
+  const [typed, setTyped] = useState('')
+  const [msg, setMsg] = useState('')
+  const [won, setWon] = useState(0)
+  /** 방금 이 화면에서 맞혔나 (다시 열면 색종이를 또 뿌리지 않는다) */
+  const [cheer, setCheer] = useState(false)
+  const input = useRef<HTMLInputElement>(null)
+  useEffect(() => {
+    void loadRiddle().then(setR)
+  }, [])
+  const end = r?.state.end
+  const countWon = () => getKV<RiddlePast[]>('riddlePast', []).then((p) => setWon(p.filter((x) => x.solved).length))
+  useEffect(() => void countWon(), [])
+  // 끝나면 답이 보이게 맨 위로
+  useEffect(() => {
+    if (end) scrollTop()
+  }, [end])
+  const [coach, closeCoach] = useCoach('riddle', !!r)
+
+  if (r === undefined) return <p className="p-8 text-center text-muted-foreground">불러오는 중…</p>
+  if (!r)
+    return (
+      <div className="flex min-h-full flex-col">
+        <TopBar title="하루 한 단어" onBack={onExit} />
+        <div className="flex flex-1 flex-col items-center justify-center gap-4 p-8 text-center">
+          <SceneArt name="nolog" />
+          <h2 className="text-lead font-bold">아직 낼 단어가 없어요</h2>
+          <p className="text-note leading-6 text-muted-foreground">{lines('배우고 있는 단어 중에서 골라요. 오늘 학습을 하고 하루 이틀 뒤에 다시 와 봐요.')}</p>
+        </div>
+        <div className="action-bar">
+          <Button size="lg" className="w-full" onClick={onExit}>
+            돌아가기
+          </Button>
+        </div>
+      </div>
+    )
+
+  const { state, word } = r
+  const topic = (word.tags ?? []).map((t) => NEXT_TOPICS[t]?.name).find(Boolean)
+  const clues = cluesOf(word, [POS_KO[word.pos], word.level && `${word.level} 수준`, topic && `${topic}에 관한 말`].filter(Boolean).join(', '))
+  const open = cluesOpen(state)
+  const wrote = state.guesses.filter(Boolean)
+
+  const go = async (text: string, right: boolean) => {
+    const next = step(state, text, right)
+    setR({ word, state: next })
+    setTyped('')
+    if (right) {
+      setCheer(true)
+      sfx.meme('fanfare')
+    } else {
+      if (text) sfx.wrong()
+      else sfx.flip()
+      const m = marks(text, word.lemma)
+      const hit = m.filter((x) => x === 'hit').length
+      const near = m.filter((x) => x === 'near').length
+      const about = !text ? '' : hit || near ? `${hit ? `자리까지 맞은 글자 ${hit}개` : ''}${hit && near ? ', ' : ''}${near ? `다른 자리에 있는 글자 ${near}개` : ''}. ` : '겹치는 글자가 없어요. '
+      setMsg(next.end ? '' : `${about}단서를 하나 더 열었어요.`)
+    }
+    await saveRiddle(next)
+    if (next.end) void countWon()
+  }
+  const submit = () => {
+    const v = judge(typed, word, state.guesses)
+    if (v === 'right') return void go(typed, true)
+    if (v === 'wrong') return void go(typed, false)
+    setMsg(SAY[v])
+    input.current?.focus()
+  }
+
+  if (end)
+    return (
+      <div className="flex min-h-full flex-col">
+        <TopBar title="하루 한 단어" onBack={onExit} />
+        {cheer && <Confetti burst={110} />}
+        <div className="flex flex-1 flex-col gap-5 px-4 pt-2 pb-6">
+          <div role="status" className="flex flex-col gap-1">
+            <p className="text-title2 font-bold break-keep">{end === 'solved' ? (open === 1 ? '첫 단서에 바로 맞혔어요!' : `단서 ${open}개로 맞혔어요!`) : '아깝다! 이 단어였어요'}</p>
+            <p className="text-note text-muted-foreground">{lines(end === 'solved' ? `${won > 1 ? `지금까지 ${won}개 맞혔어요. ` : ''}내일 새 단어가 나와요.` : '복습 날짜는 그대로예요. 내일 새 단어가 나와요.')}</p>
+          </div>
+          <div className="flex items-center gap-2">
+            <h2 lang="en" className="font-word text-4xl font-bold">
+              {word.lemma}
+            </h2>
+            <SpeakButton text={word.lemma} />
+          </div>
+          <WordDetail word={word} allExamples answerFirst />
+          {wrote.length > 0 && <Guesses wrote={wrote} answer={word.lemma} />}
+        </div>
+        <div className="action-bar">
+          <Button size="lg" className="w-full" onClick={onExit}>
+            돌아가기
+          </Button>
+        </div>
+        {coach && <Coach steps={COACH.riddle} onDone={closeCoach} />}
+      </div>
+    )
+
+  return (
+    <form
+      className="flex min-h-full flex-col"
+      onSubmit={(e) => {
+        e.preventDefault()
+        submit()
+      }}
+    >
+      <TopBar title="하루 한 단어" onBack={onExit} />
+      <div className="flex flex-1 flex-col gap-4 px-4 pt-2 pb-6">
+        <Letters known={knownLetters(word, state)} />
+        <Input ref={input} lang="en" autoComplete="off" autoCapitalize="none" autoCorrect="off" spellCheck={false} aria-label={`${word.lemma.length}글자 영어 단어`} value={typed} onChange={(e) => setTyped(e.target.value)} className="font-word text-xl" placeholder={`${word.lemma.length}글자 단어`} />
+        <p role="status" className="min-h-5 text-note leading-5 break-keep text-muted-foreground">
+          {lines(msg || `단서를 보고 떠오르는 단어를 써요. 기회는 ${TRIES}번이에요.`)}
+        </p>
+        <section className="flex flex-col gap-2">
+          <h2 className="text-note font-semibold text-muted-foreground">
+            단서 {open}/{TRIES}
+          </h2>
+          {/* 새로 열린 단서가 맨 위 */}
+          <ul className="flex flex-col gap-2">
+            {clues
+              .slice(0, open)
+              .map((c, i) => <ClueCard key={c.label} c={c} no={i + 1} fresh={i === open - 1 && open > 1} />)
+              .reverse()}
+          </ul>
+        </section>
+        {wrote.length > 0 && <Guesses wrote={wrote} answer={word.lemma} />}
+      </div>
+      <div className="action-bar flex gap-2">
+        <Button size="lg" variant="outline" type="button" className="shrink-0" onPointerDown={(e) => e.preventDefault()} onClick={() => void go('', false)}>
+          <Lightbulb /> {open < TRIES ? '단서 더' : '정답 보기'}
+        </Button>
+        <Button size="lg" type="submit" className="flex-1" onPointerDown={(e) => e.preventDefault()}>
+          확인
+        </Button>
+      </div>
+      {coach && <Coach steps={COACH.riddle} onDone={closeCoach} />}
+    </form>
+  )
+}
+
+function Guesses({ wrote, answer }: { wrote: string[]; answer: string }) {
+  return (
+    <section className="flex flex-col gap-2">
+      <h2 className="text-note font-semibold text-muted-foreground">써 본 말</h2>
+      <ul className="flex flex-col gap-1.5">
+        {[...wrote].reverse().map((g) => (
+          <GuessRow key={g} guess={g} answer={answer} />
+        ))}
+      </ul>
+      <p className="text-meta leading-5 text-muted-foreground">{lines('초록 칸은 자리까지 맞은 글자, 점선 칸은 다른 자리에 있는 글자예요.')}</p>
+    </section>
+  )
+}

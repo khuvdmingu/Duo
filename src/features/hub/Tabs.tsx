@@ -15,6 +15,8 @@ import { TourCoach } from '@/features/tour/TourCoach'
  */
 type Go = (s: Screen) => void
 
+const RIDDLE_SUB = { new: '단서를 보고 오늘의 단어 맞히기', open: '맞히던 단어가 기다려요', solved: '오늘 단어를 맞혔어요', missed: '내일 새 단어가 나와요' }
+
 function useHub(key: string, onHome: () => void) {
   const [d, setD] = useState<HubInfo | null>(null)
   useEffect(() => {
@@ -31,6 +33,7 @@ export function PracticeHub({ go, onQuick, onHome }: { go: Go; onQuick: () => vo
     <HubScreen title="연습" sub="골라서 더 하는 연습" onSettings={() => go('settings')}>
       <HubGroup title="짧게 더 하기">
         <HubRow emoji="high-voltage" title="1분 퀴즈" sub="복습 10장만 짧게" onClick={onQuick} />
+        {d?.riddle && <HubRow emoji="🔍" title="하루 한 단어" sub={RIDDLE_SUB[d.riddle]} onClick={() => go('riddle')} />}
         <HubRow
           emoji="open-book"
           title="오답노트"

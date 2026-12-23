@@ -219,6 +219,11 @@
   .boss-bob { animation: none; }
 }
 
+/* 하루 한 단어 (12/24, RiddleScreen.tsx): 새로 열린 단서가 위에서 내려앉는다 */
+.riddle-new { animation: riddle-new 320ms cubic-bezier(0.2, 0.9, 0.3, 1.2); }
+@keyframes riddle-new { from { opacity: 0; translate: 0 -12px; } }
+@media (prefers-reduced-motion: reduce) { .riddle-new { animation: none; } }
+
 /* 마지막 한 장 (12/23, FinaleStage.tsx): 두근두근 두 번 뛰고 쉰다 */
 .finale-bar { animation: finale-beat 1.6s ease-in-out infinite; }
 @keyframes finale-beat { 0%, 40%, 100% { scale: 1; } 10%, 30% { scale: 1.03; } 20% { scale: 1; } }
