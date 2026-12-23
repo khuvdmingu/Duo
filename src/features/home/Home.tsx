@@ -256,8 +256,9 @@ export function Home({ go, onFeature, onStudy, startReq = 0, onStartHandled }: {
       void stageWeather(s).then(setSw)
       // 화분이: 공부 기록으로 다시 계산 (무대도 이 값을 그린다)
       void loadPlant().then(setPlant)
-      // 발음 음성을 아직 안 받았으면 한 번 권한다 (앱에는 음성 파일이 없다, 12/7)
-      if (packSupported())
+      // 발음 음성을 아직 안 받았으면 한 번 권한다 (앱에는 음성 파일이 없다, 12/7).
+      // 「자연스러운 발음」을 끈 사람에게는 받을 칸이 없으니 권하지 않는다 (12/24 QA T4)
+      if (packSupported() && s.naturalVoice !== false)
         void packStatus().then(async (ps) => {
           if (ps && Object.keys(ps.kinds).length === 0 && !(await getKV<boolean>('audioPackAskDismiss', false))) {
             setPackAsk(true)

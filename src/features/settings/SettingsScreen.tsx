@@ -1573,6 +1573,9 @@ function BgmPicker({
   const [busy, setBusy] = useState<string | null>(null)
   const [note, setNote] = useState<string | null>(null)
   const fileRef = useRef<HTMLInputElement>(null)
+  /** 넣는 동안(zip 은 수십 초) 고친 체크를 덮지 않게 늘 지금 값을 본다 (12/24 QA T8) */
+  const pickRef = useRef(pick)
+  pickRef.current = pick
   useEffect(() => onBgmChange(() => setTick((n) => n + 1)), [])
   useEffect(() => {
     void myMusicReady().then(() => setTick((n) => n + 1))
@@ -1644,7 +1647,7 @@ function BgmPicker({
     // 직접 고르기 중에 넣은 곡은 바로 고른 곡에 넣는다
     if (pickMode) {
       const added = listMyMusic().filter((m) => !before.has(m.id)).map((m) => m.id)
-      if (added.length) onPick([...pick, ...added])
+      if (added.length) onPick([...pickRef.current, ...added])
     }
     const dup = r.dup ? `, 이미 있는 ${r.dup}곡은 건너뜀` : ''
     // 모두 이미 있던 곡이면 「0곡 넣었어요」 대신 건너뛴 것만 (12/9 통합)

@@ -1,4 +1,5 @@
 import type { CoachStep } from '@/fun/Coach'
+import { Capacitor } from '@capacitor/core'
 import { yearTree } from '@/components/stageTree'
 import type { Tab } from '@/components/NavBar'
 import type { Sec } from '@/features/settings/SettingsScreen'
@@ -132,6 +133,9 @@ export interface Feature {
   when?: () => boolean
 }
 
+/** 알림·앱 아이콘은 안드로이드 앱에서만 바꿀 수 있다. 웹 둘러보기에서는 빼기 (12/24 QA T6: 안내 한 줄뿐인 갈래가 열렸다) */
+const onPhone = () => Capacitor.isNativePlatform()
+
 export const FEATURES: { title: string; tab: Tab; items: Feature[] }[] = [
   {
     title: '오늘',
@@ -195,8 +199,8 @@ export const FEATURES: { title: string; tab: Tab; items: Feature[] }[] = [
       { id: 'music', emoji: '🎵', title: '내 음악 넣기', text: '폰에 있는 음악을 넣어 공부할 때 틀어요. 기본 곡을 고르거나 끄는 것도 여기서 해요.', go: 'settings-music' },
       { id: 'font', emoji: '🔤', title: '글꼴 고르기', text: '도트 글꼴처럼 게임 느낌 나는 글꼴로 바꿔요. 앱 전체나 고른 탭에만 쓸 수 있어요.', go: 'settings-view', since: '2026-12-22' },
       { id: 'text', emoji: 'light-bulb', title: '글자 크기', text: '글자를 작게부터 아주 크게까지 골라요. 아래 메뉴 이름표도 여기서 켜요.', go: 'settings-view' },
-      { id: 'remind', emoji: 'bell', title: '학습 알림', text: '평일은 출근길, 점심, 퇴근길에 한 번씩 알려요. 그 시간에 이미 했으면 건너뛰어요.', go: 'settings-phone' },
-      { id: 'appicon', emoji: '📲', title: '앱 아이콘 바꾸기', text: '폰 홈 화면에 보이는 아이콘을 스물네 가지에서 골라요. 클라드, 키위, 글자 탭으로 나뉘어 있어요.', go: 'settings-phone', since: '2026-12-23' },
+      { id: 'remind', emoji: 'bell', title: '학습 알림', text: '평일은 출근길, 점심, 퇴근길에 한 번씩 알려요. 그 시간에 이미 했으면 건너뛰어요.', go: 'settings-phone', when: onPhone },
+      { id: 'appicon', emoji: '📲', title: '앱 아이콘 바꾸기', text: '폰 홈 화면에 보이는 아이콘을 스물네 가지에서 골라요. 클라드, 키위, 글자 탭으로 나뉘어 있어요.', go: 'settings-phone', since: '2026-12-23', when: onPhone },
       { id: 'widgets', emoji: '📱', title: '폰 홈 화면 위젯', text: '단어 카드, 듣기, 라디오, 연속 학습처럼 열네 가지예요. 놓아 두면 앱을 열지 않고도 봐요.', go: 'widgets', since: '2026-12-22' },
       { id: 'guide', emoji: 'brain', title: '학습 알고리즘', text: '언제, 왜 그 카드가 나오는지 쉬운 말로 풀었어요.', go: 'guide' },
       { id: 'backup', emoji: 'card-index-dividers', title: '학습 기록 내보내기', text: '기록은 이 폰에만 있어요. 가끔 내보내 두면 폰을 바꿔도 이어서 해요.', go: 'settings-data' },
