@@ -283,7 +283,8 @@ async function enStep(text: string, rel = 1, mark?: ListenStep['mark']): Promise
   if (pick) {
     const path = localPath(pick.kind, pick.key)
     if (path) step.path = path
-    step.url = remoteUrl(pick.kind, pick.key)
+    const url = remoteUrl(pick.kind, pick.key)
+    if (url) step.url = url
   }
   return step
 }
@@ -295,7 +296,8 @@ async function koStep(text: string, mark?: ListenStep['mark']): Promise<ListenSt
   if (key) {
     const path = localPath('k', key)
     if (path) step.path = path
-    step.url = remoteUrl('k', key)
+    const url = remoteUrl('k', key)
+    if (url) step.url = url
   }
   return step
 }

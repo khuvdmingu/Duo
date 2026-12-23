@@ -18,6 +18,9 @@ import { setNavLabels } from '@/lib/navPrefs'
 import { getSettings } from '@/srs/session'
 import { BackupPanel } from './BackupPanel'
 import { ResetPanel } from './ResetPanel'
+import { PrivateAccessField } from './PrivateAccessField'
+import { UpdateLink } from '@/components/UpdateLink'
+import { accessSupported } from '@/native/privateAccess'
 import { AiNotesButton } from '@/features/mistakes/AiNotesSheet'
 import { askNotifyPermission, cancelDailyReminder, notifyPermissionState, remindersSupported, rescheduleSlotReminders } from '@/native/reminder'
 import { applyAudioSettings } from '@/lib/audioSettings'
@@ -834,6 +837,11 @@ export function SettingsScreen({ onExit, onGuide, onTour, onWidgets, start }: { 
         <Field icon={Info} label="버전 정보">
           <VersionField />
         </Field>
+        {accessSupported() && (
+          <Field icon={ShieldCheck} label="내 GitHub 토큰으로 받기" hint="저장소를 비공개로 바꾸면 업데이트, 라디오, 발음 음성을 받을 때 토큰이 필요해요. 토큰은 이 폰에만 잠가 두고 백업 파일에는 넣지 않아요.">
+            <PrivateAccessField />
+          </Field>
+        )}
         </>)}
       </div>
       </HelpOn.Provider>
@@ -1495,9 +1503,9 @@ function VersionField() {
           {chk === 'latest' && <span className="text-muted-foreground">최신 버전이에요</span>}
           {chk === 'failed' && <span className="text-warning">확인하지 못했어요. 인터넷 연결을 보고 다시 눌러 주세요.</span>}
           {typeof chk === 'object' && (
-            <a href={chk.url} target="_blank" rel="noopener" className="font-semibold text-primary underline">
+            <UpdateLink update={chk} className="font-semibold text-primary underline">
               새 버전 {chk.tag} 받기
-            </a>
+            </UpdateLink>
           )}
         </div>
       )}

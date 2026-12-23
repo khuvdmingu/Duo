@@ -52,6 +52,7 @@ import { bgmConfigure } from '@/lib/bgm'
 import { POS_KO } from '@/features/study/WordDetail'
 import { plainExample } from '@/data/load'
 import { checkForUpdate, type UpdateInfo } from '@/native/update'
+import { UpdateLink } from '@/components/UpdateLink'
 import { exportBackup } from '@/backup/backup'
 import { allWords, db } from '@/db/db'
 import { AttendanceSheet, UpdatesSheet, checkAttendance, hasUnseenChanges, type Attendance } from './HomeSheets'
@@ -482,15 +483,13 @@ export function Home({ go, onFeature, onStudy, startReq = 0, onStartHandled }: {
         {/* 라디오(12/13): 이어 들을 회차가 있으면 맨 위에. 누르면 그 자리부터 바로 */}
         <RadioHomeCard variant="top" onOpen={() => go('radio')} />
         {update && (
-          <a
-            href={update.url}
-            target="_blank"
-            rel="noopener"
-            className="flex items-center gap-3 rounded-lg border border-primary/50 bg-secondary px-4 py-3 text-sm text-secondary-foreground"
+          <UpdateLink
+            update={update}
+            icon={<Download className="size-5 shrink-0" />}
+            className="flex w-full items-center gap-3 rounded-lg border border-primary/50 bg-secondary px-4 py-3 text-sm text-secondary-foreground"
           >
-            <Download className="size-5 shrink-0" />
             <span className="flex-1">{lines(`새 버전(${update.tag})이 나왔어요. 눌러서 받아 덮어 설치하면 기록은 그대로예요.`)}</span>
-          </a>
+          </UpdateLink>
         )}
         {d.backupDays !== null && d.backupDays >= 14 && !backupMsg && (
           <button

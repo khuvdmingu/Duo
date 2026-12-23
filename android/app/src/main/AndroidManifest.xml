@@ -551,6 +551,8 @@
     <!-- Permissions -->
 
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- 앱 안에서 새 APK 를 받아 설치 화면 열기 (비공개 저장소, 12/24). 스토어에 올릴 때는 뺀다 -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
     <!-- 듣기 모드: 화면을 꺼도 읽는 재생 서비스 (ListenService, 12/7) -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />

@@ -12,7 +12,6 @@ import java.io.FileOutputStream;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.net.HttpURLConnection;
-import java.net.URL;
 import java.nio.charset.StandardCharsets;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipInputStream;
@@ -20,6 +19,7 @@ import java.util.zip.ZipInputStream;
 /**
  * 발음 음성 묶음 (12/7): APK 에서 음성 파일(약 200MB)을 빼고, 앱이 처음 한 번 받아 폰에 풀어 둔다.
  * 묶음은 GitHub Pages 에 있다 (.github/workflows/pages.yml 이 audio-pack/{w,s,wm,sm}.zip 으로 만든다).
+ * 12/24: 토큰을 넣었으면 Releases 의 audio-pack 태그에서 받는다 (PrivateAccess, .github/workflows/audio-pack.yml).
  * 푼 곳: files/audio/<묶음>/<key>.ogg, 판 표시: files/audio/<묶음>.version
  * 웹 쪽은 src/native/audioPack.ts, 듣기 서비스(ListenService)도 같은 곳을 먼저 본다.
  */
@@ -48,6 +48,8 @@ public class AudioPackPlugin extends Plugin {
         }
         r.put("kinds", kinds);
         r.put("bytes", bytes);
+        // 저장소가 비공개면 Pages 의 낱개 음성이 없다: 웹이 그 주소를 헛되이 부르지 않게
+        r.put("pagesOff", PrivateAccess.repoPrivate(getContext()));
         call.resolve(r);
     }
 
@@ -70,10 +72,7 @@ public class AudioPackPlugin extends Plugin {
             File tmp = new File(getContext().getCacheDir(), "audio-" + kind + ".zip");
             File stage = new File(root(getContext()), kind + ".new");
             try {
-                HttpURLConnection con = (HttpURLConnection) new URL(url).openConnection();
-                con.setConnectTimeout(20000);
-                con.setReadTimeout(60000);
-                if (con.getResponseCode() != 200) throw new Exception("HTTP " + con.getResponseCode());
+                HttpURLConnection con = PrivateAccess.open(getContext(), url, 20000, 60000);
                 long total = con.getContentLengthLong();
                 long done = 0;
                 long last = 0;
