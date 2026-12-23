@@ -328,18 +328,22 @@ export function MistakesScreen({ onExit, days: fixedDays }: { onExit: () => void
               )}
               {/* 자꾸 틀리는 단어를 답 양식과 함께 Claude 에게 묻고, 받은 답을 넣으면 카드에 나온다 (12/22, lib/aiNotes.ts).
                   자꾸 틀리는 단어가 아직 없으면 지금 목록에서 안 고친 위 10개 */}
-              {toAsk.length > 0 && (
+              {/* 「받은 답 넣기」는 물을 단어가 없어도 둔다 (12/24 QA M5: 물어본 뒤 「고쳤어요」를 누르거나 거르기를 바꾸면 넣을 단추가 사라졌다) */}
+              {/* 거르기로 목록이 비어도 틀린 기록이 있으면 둔다 (X8) */}
+              {(rows?.length ?? 0) > 0 && (
                 <div className="flex flex-col items-start gap-2 pt-2">
-                  <Button
-                    variant="outline"
-                    onClick={() =>
-                      void setKV(ASKED_KEY, toAsk.map((g) => g.word.id))
-                        .then(() => askClaude(buildNotesQuestion(toAsk)))
-                        .then((how) => setAsked(how === 'copied' ? '질문을 복사했어요. Claude 앱에 붙여 넣어 보내세요.' : ''))
-                    }
-                  >
-                    <MessageCircleQuestion className="size-4" /> Claude에게 외우는 법 묻기 ({toAsk.length}개)
-                  </Button>
+                  {toAsk.length > 0 && (
+                    <Button
+                      variant="outline"
+                      onClick={() =>
+                        void setKV(ASKED_KEY, toAsk.map((g) => g.word.id))
+                          .then(() => askClaude(buildNotesQuestion(toAsk)))
+                          .then((how) => setAsked(how === 'copied' ? '질문을 복사했어요. Claude 앱에 붙여 넣어 보내세요.' : ''))
+                      }
+                    >
+                      <MessageCircleQuestion className="size-4" /> Claude에게 외우는 법 묻기 ({toAsk.length}개)
+                    </Button>
+                  )}
                   {asked && <span className="text-cap text-muted-foreground">{asked}</span>}
                   <Button variant="outline" onClick={() => setImporting(true)}>
                     <ClipboardPaste className="size-4" /> 받은 답 넣기

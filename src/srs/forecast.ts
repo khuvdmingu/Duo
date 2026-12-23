@@ -116,7 +116,9 @@ export async function simulate(input: ForecastInput, sched: { meaning: Scheduler
   const t0 = start.getTime() + DAY // 내일 낮부터
   const goalEnd = new Date(`${input.goalDate}T23:59:59`).getTime()
   const days = Math.max(0, Math.floor((goalEnd - t0) / DAY) + 1)
-  const cards: SimCard[] = input.cards.map((c) => ({ wordId: c.wordId, skill: c.skill, c: reviveCard(c.fsrs), unlocked: c.unlocked === 1 }))
+  // 복습일은 줄의 due 를 쓴다 (앱이 고를 때 쓰는 값). 쉬운 확인 카드 미루기(restEasyChecks)·쉬다 돌아오기는 due 만 옮긴다
+  // (12/24 QA R1: fsrs.dueAt 을 써서 미뤄 둔 쉬운 확인 카드 수백 장이 첫날 복습으로 잡혀 예상이 낮고 하루 시간이 길게 나왔다)
+  const cards: SimCard[] = input.cards.map((c) => ({ wordId: c.wordId, skill: c.skill, c: { ...reviveCard(c.fsrs), dueAt: new Date(c.due) }, unlocked: c.unlocked === 1 }))
   const byWord = new Map<string, SimCard[]>()
   for (const x of cards) (byWord.get(x.wordId) ?? byWord.set(x.wordId, []).get(x.wordId)!).push(x)
   const isSkill = (x: SimCard) => x.skill === 'spelling' || x.skill === 'listening'

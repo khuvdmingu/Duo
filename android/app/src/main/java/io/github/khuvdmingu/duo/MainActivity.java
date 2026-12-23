@@ -17,6 +17,8 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(ListenPlayerPlugin.class);
         // 라디오 재생 서비스 (AI 팟캐스트, 화면을 꺼도 듣기, 12/13)
         registerPlugin(RadioPlayerPlugin.class);
+        // 비공개 저장소에서 받기 (업데이트 · 라디오 · 발음 묶음, 12/24)
+        registerPlugin(PrivateAccessPlugin.class);
         super.onCreate(savedInstanceState);
         EdgeToEdge.enable(this);
         // 다시 만들어진 화면(앱이 정리된 뒤 최근 앱에서 열기 등)은 처음 받은 위젯 단추를 또 적지 않는다

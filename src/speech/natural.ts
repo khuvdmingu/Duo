@@ -81,7 +81,7 @@ export async function naturalKoUrls(text: string): Promise<string[]> {
   if (!Capacitor.isNativePlatform()) return [`${BASE}audio/k/${k}.ogg`]
   await packStatus()
   const local = localUrl('k', k)
-  return [...(local ? [local] : []), remoteUrl('k', k)]
+  return [local, remoteUrl('k', k)].filter((u) => u !== null)
 }
 
 /** 틀어 볼 주소들 (앞에서부터): 웹은 같은 사이트, 앱은 받아 둔 파일 → Pages */
@@ -91,7 +91,7 @@ export async function naturalUrls(text: string): Promise<string[]> {
   if (!Capacitor.isNativePlatform()) return [`${BASE}audio/${p.kind}/${p.key}.ogg`]
   await packStatus()
   const local = localUrl(p.kind, p.key)
-  return [...(local ? [local] : []), remoteUrl(p.kind, p.key)]
+  return [local, remoteUrl(p.kind, p.key)].filter((u) => u !== null)
 }
 
 let current: HTMLAudioElement | null = null

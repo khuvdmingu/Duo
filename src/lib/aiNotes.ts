@@ -60,7 +60,8 @@ export function buildNotesQuestion(gs: WordMiss[]): string {
       ...(mixed.length ? [`   헷갈린 뜻: ${mixed.join(', ')}`] : []),
       ...(w.hook ? [`   앱에 이미 있는 요령: ${w.hook.ko}`] : []),
       ...(w.mnemonic ? [`   내가 적어 둔 메모: ${w.mnemonic}`] : []),
-      ...(w.aiNote ? [`   전에 받은 요령(이걸 보고도 또 틀렸어요, 다른 방법으로): ${w.aiNote.tip}`] : []),
+      // 받은 뒤에 또 틀렸을 때만 「보고도 또 틀렸어요」 (12/24 QA M4: 받은 뒤로 안 틀린 단어에도 그렇게 적었다)
+      ...(w.aiNote ? [g.last > w.aiNote.at ? `   전에 받은 요령(이걸 보고도 또 틀렸어요, 다른 방법으로): ${w.aiNote.tip}` : `   전에 받은 요령: ${w.aiNote.tip}`] : []),
     ].join('\n')
   }
   return [
@@ -116,7 +117,9 @@ export function cleanText(v: unknown, max: number): string {
     .replace(/[*`]+/g, '')
     .replace(/\s+/g, ' ')
     .trim()
-  return s.length > max ? `${s.slice(0, max - 1).trimEnd()}…` : s
+  // 글자 단위로 자른다 (12/24 QA M9: 이모지 반쪽이 남아 끝에 「�」가 보였다)
+  const cs = [...s]
+  return cs.length > max ? `${cs.slice(0, max - 1).join('').trimEnd()}…` : s
 }
 
 /** 둥근 따옴표와 끝에 남은 쉼표 고치기 (휴대폰 자판이나 복사 과정에서 바뀐 것) */
@@ -129,15 +132,20 @@ const repair = (s: string) =>
 function jsonCandidates(text: string): string[] {
   const out: string[] = []
   for (const m of text.matchAll(/```[a-zA-Z]*\s*([\s\S]*?)```/g)) out.push(m[1])
-  const cut = (open: string, close: string) => {
-    const a = text.indexOf(open)
+  const cut = (open: string | RegExp, close: string) => {
+    const a = typeof open === 'string' ? text.indexOf(open) : text.search(open)
     const b = text.lastIndexOf(close)
     if (a >= 0 && b > a) out.push(text.slice(a, b + 1))
   }
+  // 앞말에 { 가 있어도 양식의 첫머리부터 (12/24 QA M2: 「아래 {양식}」 같은 말 때문에 [ ] 로만 읽혀 버릇 한 줄을 잃었다)
+  cut(/\{\s*["\u201c]duo["\u201d]/, '}')
   cut('{', '}')
   cut('[', ']')
   return out
 }
+
+/** 묻는 글에 넣은 빈 양식(「단어 id」, 「…」)을 그대로 붙인 것인가 */
+const isTemplate = (notes: unknown[]) => notes.length > 0 && notes.every((n) => isObj(n) && (n.id === '단어 id' || n.tip === '…'))
 
 function tryParse(s: string): unknown {
   for (const t of [s, repair(s)]) {
@@ -177,7 +185,8 @@ export function readPackage(text: string): NotesPackage {
   for (const c of jsonCandidates(text)) {
     const v = tryParse(c)
     const notes = Array.isArray(v) ? v : isObj(v) && Array.isArray(v.notes) ? v.notes : null
-    if (!notes) continue
+    // 답과 함께 묻는 글의 빈 양식까지 붙여 넣었으면 양식은 건너뛴다 (12/24 QA M2: 빈 양식이 먼저 읽혀 「…」를 버릇으로 넣었다)
+    if (!notes || isTemplate(notes)) continue
     list = notes
     if (isObj(v)) habit = cleanText(v.habit, LIMIT.habit)
     break

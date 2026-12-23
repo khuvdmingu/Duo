@@ -7,6 +7,8 @@ import { BarChart } from '@/components/BarChart'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Emoji } from '@/components/Emoji'
+import { dayText } from '@/lib/calendar'
+import { scrub } from '@/lib/scrub'
 import { cn } from '@/lib/utils'
 import { addDays, dayKey } from '@/srs/streak'
 import type { Rank } from '@/srs/rank'
@@ -42,6 +44,8 @@ function HelpButton({ onClick, label }: { onClick: () => void; label: string }) 
 /** 연간 학습 잔디: 반년씩 두 덩어리, 칸 색은 그날 푼 카드 수 */
 export function YearHeatmap({ ins }: { ins: Insights }) {
   const [year, setYear] = useState(new Date().getFullYear())
+  // 누르거나 문지른 칸의 날 (12/23: 예전엔 title 말풍선이라 폰에서는 그날 장수를 볼 수 없었다)
+  const [picked, setPicked] = useState(dayKey())
   const level = (n: number) => (n === 0 ? 'bg-muted' : n < 10 ? 'bg-primary/30' : n < 30 ? 'bg-primary/55' : n < 60 ? 'bg-primary/80' : 'bg-primary')
   const total = Object.entries(ins.days).filter(([k]) => k.startsWith(String(year))).reduce((a, [, d]) => a + (d.cards ?? 0), 0)
   const studied = Object.entries(ins.days).filter(([k, d]) => k.startsWith(String(year)) && d.cards).length
@@ -73,21 +77,32 @@ export function YearHeatmap({ ins }: { ins: Insights }) {
           </span>
         </p>
         {[0, 6].map((m0) => (
-          <HalfYear key={m0} year={year} m0={m0} days={ins.days} level={level} />
+          <HalfYear key={m0} year={year} m0={m0} days={ins.days} level={level} picked={picked} onPick={setPicked} />
         ))}
-        <div className="flex items-center justify-end gap-1 text-cap text-muted-foreground">
-          적게
-          {['bg-muted', 'bg-primary/30', 'bg-primary/55', 'bg-primary/80', 'bg-primary'].map((c) => (
-            <span key={c} className={cn('size-2.5 rounded-[3px]', c)} />
-          ))}
-          많이
+        <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-cap text-muted-foreground">
+          <span aria-live="polite">
+            {picked.startsWith(String(year)) ? (
+              <>
+                {dayText(picked, true)} <b className="text-foreground tabular-nums">{ins.days[picked]?.cards ?? 0}</b>장
+              </>
+            ) : (
+              '칸을 누르면 그날 장수가 보여요'
+            )}
+          </span>
+          <span className="flex items-center gap-1">
+            적게
+            {['bg-muted', 'bg-primary/30', 'bg-primary/55', 'bg-primary/80', 'bg-primary'].map((c) => (
+              <span key={c} className={cn('size-2.5 rounded-[3px]', c)} />
+            ))}
+            많이
+          </span>
         </div>
       </CardContent>
     </Card>
   )
 }
 
-function HalfYear({ year, m0, days, level }: { year: number; m0: number; days: Insights['days']; level: (n: number) => string }) {
+function HalfYear({ year, m0, days, level, picked, onPick }: { year: number; m0: number; days: Insights['days']; level: (n: number) => string; picked: string; onPick: (day: string) => void }) {
   // 월요일부터 시작하는 주 단위 칸
   const start = new Date(year, m0, 1)
   const offset = (start.getDay() + 6) % 7
@@ -109,7 +124,7 @@ function HalfYear({ year, m0, days, level }: { year: number; m0: number; days: I
           </span>
         ))}
       </div>
-      <div className="grid flex-1 gap-[2px]" style={{ gridTemplateColumns: `repeat(${weeks}, minmax(0, 1fr))`, gridTemplateRows: '12px repeat(7, auto)' }}>
+      <div {...scrub(onPick)} className="grid flex-1 touch-pan-y gap-[2px]" style={{ gridTemplateColumns: `repeat(${weeks}, minmax(0, 1fr))`, gridTemplateRows: '12px repeat(7, auto)' }}>
         {months.map((m) => (
           <span key={m.label} className="text-cap leading-none whitespace-nowrap text-muted-foreground" style={{ gridColumn: m.col + 1, gridRow: 1 }}>
             {m.label}
@@ -125,8 +140,8 @@ function HalfYear({ year, m0, days, level }: { year: number; m0: number; days: I
           return (
             <span
               key={i}
-              title={inRange ? `${d.getMonth() + 1}/${d.getDate()}, ${n}장` : undefined}
-              className={cn('aspect-square rounded-[3px]', inRange ? level(n) : 'bg-transparent', k === today && 'ring-1 ring-foreground')}
+              data-k={inRange && k <= today ? k : undefined}
+              className={cn('aspect-square rounded-[3px]', inRange ? level(n) : 'bg-transparent', inRange && k === picked ? 'ring-2 ring-foreground' : k === today && 'ring-1 ring-foreground')}
               style={{ gridColumn: col + 1, gridRow: row + 2 }}
             />
           )
@@ -414,7 +429,10 @@ export function StageCard({ ins }: { ins: Insights }) {
       return by.get(day) ?? { day, s1: 0, s2: 0, s3: 0, retry: 0, notYet: 0 }
     })
   }, [ins])
-  const max = Math.max(1, ...hist.map((h) => h.s1 + h.s2 + h.s3 + h.retry))
+  const sum = (h: (typeof hist)[number]) => h.s1 + h.s2 + h.s3 + h.retry
+  const max = Math.max(1, ...hist.map(sum))
+  const [picked, setPicked] = useState(dayKey())
+  const pickedDay = hist.find((h) => h.day === picked)
   return (
     <Card>
       <CardHeader className="flex-row items-center justify-between">
@@ -426,17 +444,25 @@ export function StageCard({ ins }: { ins: Insights }) {
       </CardHeader>
       <CardContent className="flex flex-col gap-4">
         {/* 날짜별 쌓은 막대 (하루 한 번 기록) */}
-        <div className="flex h-24 items-end gap-[2px]">
+        {pickedDay && (
+          <p className="text-meta text-muted-foreground" aria-live="polite">
+            {dayText(picked, true)} {sum(pickedDay) ? <><b className="text-foreground tabular-nums">{sum(pickedDay).toLocaleString()}</b>개</> : '기록이 없어요'}
+          </p>
+        )}
+        {/* 칸 전체 높이가 눌리게 바깥 칸에 날짜를 단다 (막대가 낮은 날도) */}
+        <div {...scrub(setPicked)} className="flex h-24 touch-pan-y gap-[2px]">
           {hist.map((h) => (
-            <div key={h.day} className="flex flex-1 flex-col-reverse overflow-hidden rounded-t-[3px]" title={`${h.day.slice(5)}, ${h.s1 + h.s2 + h.s3 + h.retry}개`} style={{ height: `${((h.s1 + h.s2 + h.s3 + h.retry) / max) * 100}%` }}>
-              {(
-                [
-                  [h.s3, 'bg-primary'],
-                  [h.s2, 'bg-primary/65'],
-                  [h.s1, 'bg-primary/35'],
-                  [h.retry, 'bg-warning'],
-                ] as const
-              ).map(([n, c], i) => (n ? <span key={i} className={c} style={{ flexGrow: n }} /> : null))}
+            <div key={h.day} data-k={h.day} className={cn('flex h-full flex-1 items-end transition-opacity', h.day !== picked && 'opacity-60')}>
+              <div className="flex w-full flex-col-reverse overflow-hidden rounded-t-[3px]" style={{ height: `${(sum(h) / max) * 100}%` }}>
+                {(
+                  [
+                    [h.s3, 'bg-primary'],
+                    [h.s2, 'bg-primary/65'],
+                    [h.s1, 'bg-primary/35'],
+                    [h.retry, 'bg-warning'],
+                  ] as const
+                ).map(([n, c], i) => (n ? <span key={i} className={c} style={{ flexGrow: n }} /> : null))}
+              </div>
             </div>
           ))}
         </div>

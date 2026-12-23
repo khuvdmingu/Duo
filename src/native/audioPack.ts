@@ -1,10 +1,12 @@
 import { Capacitor, registerPlugin, type PluginListenerHandle } from '@capacitor/core'
+import { accessStatus, releaseText } from './privateAccess'
 
 /*
  * 발음 음성 묶음 (12/7): APK 에는 음성 파일을 넣지 않는다 (295MB → 약 90MB, 업데이트가 가벼워진다).
  * - 묶음은 GitHub Pages 에 있다: <REMOTE>audio-pack/{w,s,wm,sm}.zip + manifest.json (pages.yml 이 만든다)
  * - 앱(안드로이드)이 설정 「발음 음성 받기」에서 한 번 받아 files/audio/ 에 풀어 둔다 (AudioPackPlugin.java)
  * - 받기 전이거나 묶음에 없는 파일은 Pages 에서 그때그때 받아 튼다 (natural.ts). 그것도 안 되면 폰 음성
+ * - 12/24: 설정에 GitHub 토큰을 넣었으면 Releases 의 audio-pack 태그에서 받는다 (저장소를 비공개로 바꾸면 Pages 가 없어진다)
  * 웹(PWA·미리보기)은 예전처럼 같은 사이트의 audio/ 를 쓴다.
  */
 /** k = 한국어 뜻 · 예문 해석 (Supertonic 3 F3 여자, 12/9) */
@@ -13,12 +15,16 @@ export const PACK_KINDS: PackKind[] = ['w', 's', 'wm', 'sm', 'k', 'x', 'xm']
 export const PACK_LABEL: Record<PackKind, string> = { w: '단어 (여자)', s: '예문 (여자)', wm: '단어 (남자)', sm: '예문 (남자)', k: '한국어 뜻 (여자)', x: '연어, 풀이 (여자)', xm: '연어, 풀이 (남자)' }
 /** 음성 파일을 내보내는 곳 (GitHub Pages, CORS 허용) */
 export const REMOTE = 'https://khuvdmingu.github.io/Duo/'
+/** 토큰으로 받는 곳 (GitHub Releases, .github/workflows/audio-pack.yml 이 올린다) */
+export const PACK_RELEASE = 'https://github.com/khuvdmingu/Duo/releases/download/audio-pack/'
 
 export interface PackManifest {
   /** 영어 묶음(w·s·wm·sm) 목록의 해시 (음성이 바뀌면 바뀐다) */
   version: string
   /** version: 묶음마다 따로 (12/9 한국어 묶음부터). 없으면 위 version */
   packs: { kind: PackKind; bytes: number; files: number; version?: string }[]
+  /** 이 목록을 받은 곳 (묶음도 같은 곳에서 받는다) */
+  base?: string
 }
 
 interface PackStatus {
@@ -26,6 +32,8 @@ interface PackStatus {
   /** 받은 묶음과 그 판 */
   kinds: Partial<Record<PackKind, string>>
   bytes: number
+  /** 저장소가 비공개라 Pages 의 낱개 음성이 없다 (12/24) */
+  pagesOff?: boolean
 }
 
 interface AudioPackPlugin {
@@ -68,6 +76,13 @@ export function packStatusNow(): PackStatus | null {
 }
 
 export async function packManifest(): Promise<PackManifest | null> {
+  if ((await accessStatus()).has) {
+    try {
+      return { ...(JSON.parse(await releaseText(`${PACK_RELEASE}manifest.json`)) as PackManifest), base: PACK_RELEASE }
+    } catch {
+      // 아직 올린 묶음이 없거나 토큰이 안 되면 Pages 로
+    }
+  }
   try {
     const r = await fetch(`${REMOTE}audio-pack/manifest.json`, { cache: 'no-store' })
     return r.ok ? ((await r.json()) as PackManifest) : null
@@ -88,7 +103,8 @@ export function localPath(kind: PackKind, key: string): string | null {
   return `${status.dir}/${kind}/${key}.ogg`
 }
 
-export const remoteUrl = (kind: PackKind, key: string) => `${REMOTE}audio/${kind}/${key}.ogg`
+/** 낱개 음성의 인터넷 주소. 저장소가 비공개면 없다(null): 받아 둔 묶음 → 폰 음성 */
+export const remoteUrl = (kind: PackKind, key: string): string | null => (status?.pagesOff ? null : `${REMOTE}audio/${kind}/${key}.ogg`)
 
 /** 묶음 받기. onProgress(0~1, 지금 받는 묶음 이름) */
 export async function downloadPacks(m: PackManifest, onProgress: (ratio: number, label: string) => void, only?: PackKind[]): Promise<void> {
@@ -103,7 +119,7 @@ export async function downloadPacks(m: PackManifest, onProgress: (ratio: number,
       onProgress((before + p.bytes * part) / total, PACK_LABEL[p.kind])
     })
     try {
-      await Pack.download({ url: `${REMOTE}audio-pack/${p.kind}.zip`, kind: p.kind, version: p.version ?? m.version })
+      await Pack.download({ url: `${m.base ?? `${REMOTE}audio-pack/`}${p.kind}.zip`, kind: p.kind, version: p.version ?? m.version })
     } finally {
       await h.remove()
     }

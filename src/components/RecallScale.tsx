@@ -46,7 +46,9 @@ export function RecallScale({
   const clamp = (d: number) => Math.min(hi, Math.max(0, d))
   const [day, setDay] = useState(() => clamp(start))
   const r = curve(day)
-  const n = Math.round(day)
+  // 짧은 눈금(1주 이하)은 0.1일 단위로 (12/24 QA R4: 손잡이가 네 칸뿐이고, 1.4일 자리를 「1일」로 적었다)
+  const fine = hi <= 7
+  const n = fine ? Math.round(day * 10) / 10 : Math.round(day)
   const gap = useScaleGap()
   const top = dayTicks(hi, labelGap(gap, hi)).map((d) => ({ x: d / hi, label: d === hi ? `${d}일` : String(d) }))
   const bottom = recallTicks(curve, hi, gap, must).map((t, i, all) => ({ x: t.x, label: i === all.length - 1 ? pctText(t.pct) : String(Math.round(t.pct * 100)) }))
@@ -57,7 +59,8 @@ export function RecallScale({
         {day === 0 ? (
           '복습한 바로 뒤에는'
         ) : n === 0 ? (
-          '복습한 날에는'
+          // 하루가 안 지난 때다 (달력 날이 아니다. 12/24 QA R5: 어젯밤 복습을 아침에 「복습한 날」이라 했다)
+          '복습하고 하루가 안 지나면'
         ) : (
           <>
             복습하고 <b className="text-big tabular-nums">{n}일</b> 지나면
@@ -76,6 +79,7 @@ export function RecallScale({
         value={day}
         max={hi}
         onChange={setDay}
+        step={fine ? 0.1 : 1}
         label="복습하고 지난 날"
         valueText={`복습하고 ${n}일 뒤, 떠올릴 확률 ${pctText(r)}`}
         top={top}

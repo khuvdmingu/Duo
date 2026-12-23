@@ -4,7 +4,8 @@ import type { TodayItem, TodayKind } from './todayData'
 import { MARK, halfPx, stampFrame, tvFrame, type Ink } from './framePixels'
 import './today.css'
 
-const draw = (list: Ink[]) => list.map((p) => <path key={p.fill + (p.opacity ?? '')} fill={p.fill} opacity={p.opacity} d={p.d} />)
+// 같은 색 조각이 둘일 수 있어 key 는 순서로 (12/24 QA F7: 소인 테두리와 연도 숫자가 같은 색이라 key 가 겹쳤다)
+const draw = (list: Ink[]) => list.map((p, i) => <path key={i} fill={p.fill} opacity={p.opacity} d={p.d} />)
 
 /**
  * 그날의 사진이 들어가는 작은 픽셀 틀. 방송과 미디어는 그때의 텔레비전, 역사적 사건은 그날 소인이 찍힌 우표(모양은 framePixels.ts).

@@ -335,6 +335,11 @@ export function Study({ onExit, onDecisions, onMistakes, newCount, quick }: { on
    */
   const finishT = useRef<number | null>(null)
   const FINISH_DELAY = 1200
+  /** 끝 화면을 기다리던 중에 나가기 창을 열었는지 (12/24 QA F2: 창이 떠 있는 동안 타이머가 돌아 끝 화면이 창을 덮고, 「저장하지 않고 나가기」를 눌러도 오늘 완료가 남았다) */
+  const finishPaused = useRef(false)
+  /** 나가기 창이 떠 있나 (타이머·효과 안에서 지금 값을 보려고) */
+  const askExitRef = useRef(false)
+  askExitRef.current = askExit
   const cancelFinish = () => {
     if (finishT.current === null) return false
     window.clearTimeout(finishT.current)
@@ -344,6 +349,11 @@ export function Study({ onExit, onDecisions, onMistakes, newCount, quick }: { on
   const armFinish = (wait = FINISH_DELAY) => {
     cancelFinish()
     if (discarding.current) return
+    // 나가기 창이 떠 있으면 걸지 않고 창이 닫힐 때로 미룬다 (12/24 QA J1: 답 화면이 저절로 넘어가며 창 뒤에서 끝내기가 걸렸다)
+    if (askExitRef.current) {
+      finishPaused.current = true
+      return
+    }
     finishT.current = window.setTimeout(() => {
       finishT.current = null
       void finish()
@@ -422,12 +432,28 @@ export function Study({ onExit, onDecisions, onMistakes, newCount, quick }: { on
       setBuddyShow(s.buddyShow ?? 'always')
       const qm = quizModeOf(s)
       stats.current.total = q.filter((x) => x.kind !== 'recall' && !(x.kind === 'review' && heldBy(qm, x.card.skill, silent))).length
+      heldAt.current = { quiz: qm, soundOff: silent }
       setQueue(q)
     })()
     return () => {
       stale = true
     }
   }, [])
+
+  /**
+   * 진행 막대의 전체 수는 미뤄 둔 카드를 빼고 센다. 판 중에 소리를 켜고 끄거나 문제 모양을 바꾸면 그만큼 고친다
+   * (12/24 QA J2: 소리를 켜고 듣기 카드를 풀면 막대가 0% 에 머물거나, 끄면 끝까지 안 찼다)
+   */
+  const heldAt = useRef<{ quiz: QuizMode; soundOff: boolean } | null>(null)
+  useEffect(() => {
+    const prev = heldAt.current
+    if (!prev || !queue || (prev.quiz === quiz && prev.soundOff === soundOff)) return
+    let d = 0
+    for (const x of current ? [...queue, current] : queue)
+      if (x.kind === 'review' && !x.practice) d += Number(heldBy(prev.quiz, x.card.skill, prev.soundOff)) - Number(heldBy(quiz, x.card.skill, soundOff))
+    stats.current.total += d
+    heldAt.current = { quiz, soundOff }
+  }, [quiz, soundOff, queue, current])
 
   // 다음 카드 고르기: 지금 나올 수 있는 카드 먼저, 없으면 가장 빠른 카드
   useEffect(() => {
@@ -469,9 +495,10 @@ export function Study({ onExit, onDecisions, onMistakes, newCount, quick }: { on
       }
     }
     // 판 끝: 이번 판에 틀렸는데 같은 판에 다시 안 나온 카드를 채점 없이 한 번 더 (12/10 S1, 사용자 결정 ③)
-    if (!live.length && practiceLater.current.length) {
-      const again = practiceLater.current
-      practiceLater.current = []
+    // 지금 미뤄 둔 종류(소리 끔·이어폰 없음·카드만의 듣기·빈칸)는 빼고 꺼낸다 (12/24 QA F3: 그것뿐이면 안내만 뜨고 카드 없이 끝났다)
+    const again = practiceLater.current.filter((q: QueueItem) => !held(q))
+    if (!live.length && again.length) {
+      practiceLater.current = practiceLater.current.filter(held)
       sfx.stage()
       setStage({ emoji: 'light-bulb', title: `틀린 ${again.length}개, 한 번 더 떠올려 봐요`, sub: '채점 없이 한 번 더 봐요. 기록과 복습 날짜는 그대로예요. 채점은 다음 공부에서 해요.' })
       lastKind.current = 'review'
@@ -487,6 +514,7 @@ export function Study({ onExit, onDecisions, onMistakes, newCount, quick }: { on
       // 마지막 한 장 축포도 (조용해졌다가 터지기까지 0.4초 + 볼 시간)
       else if (fever) armFinish(2400)
       else if (undo) armFinish()
+      else if (askExitRef.current) finishPaused.current = true
       else void finish()
       return
     }
@@ -524,9 +552,11 @@ export function Study({ onExit, onDecisions, onMistakes, newCount, quick }: { on
     if (item.kind === 'intro' && lastKind.current !== 'intro') {
       // 새 바퀴 시작
       const n = rest.findIndex((x) => x.kind === 'recall')
-      const count = (n < 0 ? rest.length : n) + 1
+      // 미뤄 둔 복습 카드(소리 끔·카드만)가 새 단어 앞에 남아 있어도 새 단어만 센다 (12/24 QA J4: 20개를 「26개」라고 했다)
+      const head = rest.slice(0, n < 0 ? rest.length : n)
+      const count = head.filter((x: QueueItem) => x.kind === 'intro').length + 1
       if (labOn('pack')) {
-        const words = [item.word, ...rest.slice(0, count - 1).flatMap((x) => (x.kind === 'intro' ? [x.word] : []))]
+        const words = [item.word, ...head.flatMap((x) => (x.kind === 'intro' ? [x.word] : []))]
         const rarity = startRarity(words)
         Object.assign(rarityRef.current, rarity)
         roundIds.current = words.map((w) => w.id)
@@ -574,11 +604,26 @@ export function Study({ onExit, onDecisions, onMistakes, newCount, quick }: { on
     }
   }, [quizOpen])
   const touched = () => stats.current.cards + stats.current.intros > 0
-  exitRef.current = () => (done || !touched() ? onExit() : setAskExit(true))
+  exitRef.current = () => {
+    // 「뜻은 알았나요?」를 묻는 중인 답은 아직 기록 전이라, 첫 카드여도 나가기 창을 띄운다 (12/24 QA J5)
+    if (done || (!touched() && !feedback?.askSplit)) return onExit()
+    // 이미 끝내는 중(점수 계산 중)이면 이번 판은 저장됐다 → 묻지 않고 나간다
+    if (finishing.current) return onExit()
+    if (cancelFinish()) finishPaused.current = true
+    setAskExit(true)
+  }
 
+  const leaving = useRef(false)
   async function exitSaving() {
+    // 두 번 눌러도 한 번만 (12/24 QA Z5: 둘째 누름이 첫 답 기록 전에 백업·나가기를 했다)
+    if (leaving.current) return
+    leaving.current = true
+    // 「뜻은 알았나요?」를 묻던 답은 모른 것(철자도 뜻도 틀림)으로 남긴다 (12/24 QA J5: 기록 없이 사라졌다)
+    if (feedback?.askSplit) await onAnswer(feedback.item, { ...feedback.result, split: 'none' })
     // 끝 화면을 기다리던 중에 나가면 오늘 완료 표시는 여기서 (finish 가 하던 일, UX14)
-    if (cancelFinish() && !finishing.current) {
+    const wasWaiting = cancelFinish() || finishPaused.current
+    finishPaused.current = false
+    if (wasWaiting && !finishing.current) {
       finishing.current = true
       await markTodayDone().catch(() => undefined)
     }
@@ -590,24 +635,48 @@ export function Study({ onExit, onDecisions, onMistakes, newCount, quick }: { on
   async function exitDiscarding() {
     if (discarding.current) return
     discarding.current = true
-    cancelFinish()
+    // 되돌리기가 실패해 머물면 기다리던 끝내기를 되살린다 (12/24 QA Z3)
+    const paused = cancelFinish() || finishPaused.current
+    finishPaused.current = false
     // 방금 한 답을 쓰는 중이면 끝나길 기다렸다가 되돌린다 (Duet L6: 예전엔 누름이 조용히 무시되었다)
     for (let t = 0; busy.current && t < 100; t++) await new Promise((r) => setTimeout(r, 50))
     busy.current = true
-    for (const snap of [...sessionSnaps.current.values()].reverse()) await restoreSnapshot(snap)
-    await unrecordSession(stats.current)
-    if (bossRef.current) await restoreBoss(bossRef.current.snap)
+    try {
+      for (const snap of [...sessionSnaps.current.values()].reverse()) await restoreSnapshot(snap)
+      await unrecordSession(stats.current)
+      if (bossRef.current) await restoreBoss(bossRef.current.snap)
+    } catch (e) {
+      // 되돌리다 실패하면 잠금을 풀어 다시 누를 수 있게 (12/24 QA J9: 답·되돌리기·나가기가 모두 막혔다). 되돌리기는 같은 것을 다시 해도 된다
+      console.warn('이번 판 되돌리기 실패', e)
+      busy.current = false
+      discarding.current = false
+      finishPaused.current = paused
+      cheer('이번 판을 되돌리지 못했어요. 다시 눌러 주세요.')
+      return
+    }
     onExit()
   }
 
   async function finish() {
-    if (finishing.current) return
+    if (finishing.current || discarding.current) return
     finishing.current = true
     setUndo(null)
-    const s = await markTodayDone()
-    void autoBackup('session')
-    invalidateModel() // Duet T1
-    const after = await computeRank()
+    let s: Awaited<ReturnType<typeof markTodayDone>>
+    let after: Awaited<ReturnType<typeof computeRank>>
+    try {
+      s = await markTodayDone()
+      void autoBackup('session')
+      invalidateModel() // Duet T1
+      after = await computeRank()
+    } catch (e) {
+      // 「점수 계산 중…」에 영영 머물지 않게: 답은 이미 저장됐으니 나가기로 나갈 수 있게 둔다 (12/24 QA J9)
+      console.warn('끝 화면 계산 실패', e)
+      finishing.current = false
+      // 저장하고 나가기가 오늘 완료 표시를 다시 하고, 계속하기는 끝내기를 다시 건다 (12/24 QA Z4)
+      finishPaused.current = true
+      cheer('끝 화면을 열지 못했어요. 답은 저장됐어요. 뒤로 가서 나가 주세요.')
+      return
+    }
     // 승급 소리는 끝 화면 점수 연출(ScoreReveal)이 점수를 다 센 뒤에 낸다 (12/9). 여기선 한 판 끝 팡파르만
     sfx.done()
     const st = stats.current
@@ -622,7 +691,6 @@ export function Study({ onExit, onDecisions, onMistakes, newCount, quick }: { on
     try {
     const snap = await takeSnapshot(word.id)
     remember(snap)
-    stats.current.intros++
     const prevCombo = combo.current
     if (known) {
       // 확인은 3일 뒤, 기다리는 확인 카드가 많으면 더 넓게 (3차 A2)
@@ -634,13 +702,15 @@ export function Study({ onExit, onDecisions, onMistakes, newCount, quick }: { on
     } else {
       const meaning = await introduceWord(word, { via: 'intro' })
       await recordNewWord()
+      const fresh = (await db.words.get(word.id)) ?? word
       stats.current.newWords++
       stats.current.total++
-      const fresh = (await db.words.get(word.id)) ?? word
       pendingRecall.current.push({ kind: 'review', card: meaning, word: fresh, notBefore: 0, recall: true })
       if (stats.current.newWords % 10 === 0) cheer(newWordsLine(stats.current.newWords))
       hype({ t: 'learn', w: word.lemma })
     }
+    // 쓰기가 다 된 뒤에 센다 (12/24 QA J8: 쓰다 실패하고 다시 누르면 두 번 셌다)
+    stats.current.intros++
     setUndo({ snap, item: { kind: 'intro', word }, newWord: !known, combo: prevCombo })
     setCurrent(null)
     } catch (e) {
@@ -654,13 +724,25 @@ export function Study({ onExit, onDecisions, onMistakes, newCount, quick }: { on
 
   /** 이번 공부에서 틀리게 쓴 철자 (단어 id → 쓴 것) */
   const wrongTyped = useRef(new Map<string, string>())
+  /** 방금 답이 바꾸기 전의 값 (되돌리면 이것으로 돌린다, 12/24 QA X4: 지우기만 해서 앞 답의 철자까지 잊었다) */
+  const prevTyped = useRef(new Map<string, string | undefined>())
   /** 아까와 똑같이 틀렸나. 부르면 이번에 쓴 것을 남긴다 */
   const sameMiss = (item: Extract<QueueItem, { kind: 'review' }>, r: CardResult) => {
+    const id = item.word.id
+    prevTyped.current.delete(id)
     const t = r.typed?.trim().toLowerCase()
     if (r.correct || !t) return false
-    const same = wrongTyped.current.get(item.word.id) === t
-    wrongTyped.current.set(item.word.id, t)
+    const same = wrongTyped.current.get(id) === t
+    prevTyped.current.set(id, wrongTyped.current.get(id))
+    wrongTyped.current.set(id, t)
     return same
+  }
+  const unTyped = (id: string) => {
+    if (!prevTyped.current.has(id)) return
+    const p = prevTyped.current.get(id)
+    if (p === undefined) wrongTyped.current.delete(id)
+    else wrongTyped.current.set(id, p)
+    prevTyped.current.delete(id)
   }
 
   async function onAnswer(item: Extract<QueueItem, { kind: 'review' }>, answer: CardResult) {
@@ -763,6 +845,8 @@ export function Study({ onExit, onDecisions, onMistakes, newCount, quick }: { on
     if (finishing.current) return
     // 「뜻은 알았나요?」를 묻는 중이면 아직 기록 전이다 → 앞 카드의 답이 아니라 이 카드를 다시 세운다 (12/14 S2: 앞 카드가 되돌려지고 이 카드는 판에서 사라졌다)
     if (feedback?.askSplit && !busy.current) {
+      // 되돌린 답의 철자는 「아까도 똑같이 썼어요」에 쓰지 않는다 (12/24 QA F4)
+      unTyped(feedback.item.word.id)
       setCurrent(feedback.item)
       setFeedback(null)
       return
@@ -776,6 +860,7 @@ export function Study({ onExit, onDecisions, onMistakes, newCount, quick }: { on
     try {
     const u = undo
     await restoreSnapshot(u.snap)
+    unTyped(u.snap.wordId) // 12/24 QA F4·X4
     combo.current = u.combo ?? 0
     if (u.played) plays.current.pop()
     clearTimeout(feverT.current)
@@ -825,15 +910,18 @@ export function Study({ onExit, onDecisions, onMistakes, newCount, quick }: { on
         const i = next.map((x) => (x.kind === 'review' ? x.card.id : '')).lastIndexOf(u.requeuedCardId)
         if (i >= 0) {
           next.splice(i, 1)
-          st.total--
+          // 미뤄 둔 종류면 진행 막대 효과가 이미 뺐다 (12/24 QA Z2)
+          if (!(u.item.kind === 'review' && heldBy(quiz, u.item.card.skill, soundOff))) st.total--
           dropped = true
         }
       }
       // 지금 보던 카드가 바로 그 다시 낼 사본이면 버린다 (12/10 Q2: 남은 카드가 한 장일 때 되돌린 「몰랐음」이 사본으로 되살아나던 것)
       const curIsCopy = !dropped && !!u.requeuedCardId && current?.kind === 'review' && !current.practice && current.card.id === u.requeuedCardId
       if (curIsCopy) st.total--
-      // 지금 보던 카드는 다시 앞으로
-      if (current && !curIsCopy && !isPractice(current)) next.unshift(current)
+      // 지금 보던 카드는 다시 앞으로. 되돌린 소개 단어의 떠올리기 카드를 보던 중이면 버린다 (12/24 QA F1: 위에서 뺀 카드가
+      // 여기서 되살아나 같은 뜻 카드를 두 번 묻거나, 「알아요」로 바꾼 뒤 옛 카드로 채점해 새 확인 카드를 덮어썼다)
+      const ownRecall = u.item.kind === 'intro' && current?.kind === 'review' && current.card.wordId === u.snap.wordId
+      if (current && !curIsCopy && !isPractice(current) && !ownRecall) next.unshift(current)
       // 바퀴의 마지막 소개를 되돌렸는데 떠올리기 표시가 이미 지나갔으면 다시 끼운다 (Duet L4: 다시 「외울게요」 해도
       // pendingRecall 에만 들어가고 떠올리기가 안 와서, 그 단어를 이번 판에 떠올리지 않고 「N 남음」이 끝까지 남았다).
       // 이미 섞어 낸 이번 바퀴 단어들도 다시 모은다 (12/22)
@@ -851,7 +939,13 @@ export function Study({ onExit, onDecisions, onMistakes, newCount, quick }: { on
       setPack(null)
       if (u.item.kind === 'review') lastKind.current = 'review'
     }
-    setCurrent(u.item)
+    // 그사이 소리를 끄거나 「카드만」으로 바꿔 지금 미뤄 둔 종류면 목록 맨 앞에 두기만 한다 (12/24 QA J6: 소리 없이 듣기 카드를 풀게 했다)
+    const item = u.item
+    if (item.kind === 'review' && heldBy(quiz, item.card.skill, soundOff)) {
+      // 답할 때는 세던 카드라 미뤄 두면 전체 수에서 뺀다 (12/24 QA Z2: 막대가 한 칸 모자란 채 끝났다)
+      if (!item.practice) st.total--
+      setQueue((q: QueueItem[] | null) => [item, ...(q ?? [])])
+    } else setCurrent(item)
     setUndo(null)
     } catch (e) {
       if (hadFinish) armFinish()
@@ -868,7 +962,7 @@ export function Study({ onExit, onDecisions, onMistakes, newCount, quick }: { on
     current?.kind === 'review' &&
     stats.current.cards + 1 >= FINALE_MIN &&
     !(queue ?? []).some((q) => !(q.kind === 'review' && heldBy(quiz, q.card.skill, soundOff))) &&
-    !practiceLater.current.length &&
+    !practiceLater.current.some((q) => !heldBy(quiz, q.card.skill, soundOff)) &&
     !pendingRecall.current.length &&
     (!bossRef.current?.extra || bossRef.current.met)
   /** 카드 위 한 줄: 보스전이면 체력, 마지막 한 장이면 알림, 아니면 몇 번째 복습인지 */
@@ -1100,7 +1194,15 @@ export function Study({ onExit, onDecisions, onMistakes, newCount, quick }: { on
           intros={stats.current.intros}
           onSave={exitSaving}
           onDiscard={exitDiscarding}
-          onStay={() => setAskExit(false)}
+          onStay={() => {
+            setAskExit(false)
+            // 다음 그림 전이라 ref 가 아직 true 다. 그대로 두면 armFinish 가 다시 미루고 끝나지 않는다 (12/24 QA Z1)
+            askExitRef.current = false
+            if (finishPaused.current) {
+              finishPaused.current = false
+              armFinish()
+            }
+          }}
         />
       )}
     </div>
@@ -1339,7 +1441,8 @@ function FeedbackView({ f, onNext, onSplit, showDiff = true }: { f: Feedback; on
             {typoLike ? lines('철자만 살짝 틀린 것 같아요. 뜻을 알았다면 뜻은 맞은 걸로 칠게요.') : lines('뜻을 알았다면 뜻은 맞은 걸로 치고, 철자만 따로 연습해요.')}
           </p>
         )}
-        <WordDetail word={item.word} exampleIndex={item.card.fsrs.reps} allExamples />
+        {/* 「뜻은 알았나요?」도 스스로 채점하는 화면이라 뜻을 그림보다 먼저 (12/24 QA F5, 12/23 answerFirst 와 같게) */}
+        <WordDetail word={item.word} exampleIndex={item.card.fsrs.reps} allExamples answerFirst={!!split} />
         {f.unlocked && (
           <p className="rounded-md bg-secondary px-3 py-2 text-sm text-secondary-foreground">
             {lines('새 카드 해금! 뜻을 익혀서 이 단어의 빈칸 문장, 듣기 카드가 열렸어요.')}

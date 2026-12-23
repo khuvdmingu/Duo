@@ -5,7 +5,7 @@ import { lines } from '@/components/Lines'
 import { daysUntil } from '@/lib/utils'
 import { getSettings } from '@/srs/session'
 import { computeGoalForecast, lastGoalForecast, type GoalForecast } from '@/srs/forecast'
-import { goalMinutes } from '@/srs/forecastScale'
+import { goalMinutes, reached } from '@/srs/forecastScale'
 import { MinuteScale } from './MinuteScale'
 
 /*
@@ -60,7 +60,7 @@ export function GoalForecastCard() {
   const pace = f ? (avg ? `최근 2주 하루 평균 ${f.availMin}분` : `하루 ${f.availMin}분쯤`) : ''
   const scale = f?.scale && f.scale.length > 1 ? f.scale : null
   /** 목표에 닿는 하루 분: 눈금에서 거꾸로 읽는다 (눈금이 없으면 하루 몫을 다 할 때의 평균 분) */
-  const need = f ? ((scale && goalMinutes(scale, f.goalRatio)) || Math.ceil(f.full.avgMinutes)) : 0
+  const need = f ? ((scale && goalMinutes(scale, f.goalRatio - 0.005)) || Math.ceil(f.full.avgMinutes)) : 0
   return (
     <Card>
       <CardHeader>
@@ -81,11 +81,11 @@ export function GoalForecastCard() {
             <p className="text-muted-foreground">
               하루 새 단어 {f.dailyNew}개를 다 하면 <b className="text-foreground tabular-nums">{pct(f.full.pct)}</b>, 하루 평균 {Math.round(f.full.avgMinutes)}분(많은 날 {Math.round(f.full.peakMinutes)}분)이 들어요.
             </p>
-            <p className={f.limited.pct >= f.goalRatio ? 'text-success' : 'text-warning'}>
+            <p className={reached(f.limited.pct, f.goalRatio) ? 'text-success' : 'text-warning'}>
               {lines(
-                f.limited.pct >= f.goalRatio
+                reached(f.limited.pct, f.goalRatio)
                   ? '지금 속도로 목표에 닿아요.'
-                  : f.full.pct >= f.goalRatio
+                  : reached(f.full.pct, f.goalRatio)
                     ? `목표에 닿으려면 하루 ${need}분쯤 필요해요. ${avg ? `최근 2주는 하루 평균 ${f.availMin}분(쉰 날 포함)이에요.` : `지금은 하루 ${f.availMin}분쯤 공부해요.`}`
                     : `하루 ${f.dailyNew}개로는 ${pct(f.goalRatio)}에 못 미쳐요. 하루 새 단어를 늘리거나, 거르기로 원래 아는 목표 단어를 더 빼 보세요.`,
               )}

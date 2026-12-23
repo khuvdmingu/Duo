@@ -10,7 +10,7 @@ description: Duo 앱의 픽셀 친구(클라드, 꽃게, 음식 친구 등)와 �
 ## 순서
 
 1. **무엇을 만드는지 가른다.** 새 친구면 5절, 새 몸짓이면 6절, 대사면 7절, 카드 팩이면 8절을 본다.
-2. **시안을 먼저 그린다.** 여럿이면 `src/charkit/drafts/` 에 쓰고 `DRAFT=1 node scripts/charkit.mjs board <png> @region` 으로 판을 뽑아 직접 본다. 친구를 고르는 일은 사용자 몫이므로 판을 보여 주고 묻는다.
+2. **시안을 먼저 그린다.** 여럿이면 `src/charkit/drafts/index.ts` 의 `DRAFTS` 에 쓰고 `DRAFT=1 node scripts/charkit.mjs board <png> <시안 이름들>` 로 판을 뽑아 직접 본다. 친구를 고르는 일은 사용자 몫이므로 판을 보여 주고 묻는다.
 3. **규격 검사를 돌린다.** `node scripts/charkit.mjs check <이름>`. 걸린 항목은 기준을 낮추지 말고 그림을 고친다.
 4. **몸짓은 띠로 본다.** `node scripts/charkit.mjs strip <png> <몸짓> clawd,americano,penguin 3 4`. 클라드 하나로 끝내지 말고 머리가 솟은 친구와 다리 없는 친구(눈사람)도 같이 본다.
 5. **시험과 화면.** `tsc -b`, `vitest run src/components src/charkit src/fun`, 그다음 빌드한 화면에서 `?act=<몸짓>` 으로 홈 무대를 본다.
@@ -22,7 +22,8 @@ description: Duo 앱의 픽셀 친구(클라드, 꽃게, 음식 친구 등)와 �
 - `node` 로 바로 읽는 파일(`src/charkit`, `src/components` 의 그림 코드)은 `@/` 대신 상대 경로로 불러온다.
 - 눈을 어두운 몸에 두면 안 보인다. 얼굴 자리를 밝게 칠하고 그 위에 눈을 둔다.
 - 흰 몸은 밝은 화면에서, 까만 몸은 어두운 화면에서 사라진다.
-- 가슴이나 배의 둥근 무늬는 웃는 입처럼 보이기 쉽다. 작은 크기로 줄여서 다시 본다.
+- 가슴이나 배의 둥근 무늬는 웃는 입처럼 보이기 쉽다. 작은 크기로 줄여서 다시 본다. 반달곰의 반달은 좁고 깊은 V 로 그려서 풀었다.
+- 이름은 앱 문장에 들어간다. 한 글자 이름이나 다른 뜻이 있는 말(밤, 배)은 쓰지 않는다.
 - 캔버스를 flex 칸에 그대로 넣으면 그림 크기가 칸을 밀어낸다. `absolute inset-0` 으로 띄운다.
 - 크게 떴다 줄어드는 움직임은 화면 너비를 늘린다. 부모에 `overflow-x-clip` 을 준다.
 

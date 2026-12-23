@@ -78,12 +78,21 @@ export function aside(f: () => void) {
     onSide = false
   }
 }
-/** 발음이 시작되면 곁소리를 줄이고, 끝나면 되돌린다 */
-export function hushAside(on: boolean) {
-  hushed = on
+/** 곁소리를 줄이고 있는 쪽 (발음 'tts', 짤 'meme') */
+const hushBy = new Set<string>()
+/**
+ * 발음이 시작되면 곁소리를 줄이고, 끝나면 되돌린다. 줄이는 쪽이 둘이라 누가 줄였는지 센다
+ * (12/24 QA H2: 짤이 닫히며 발음 중에 소리를 되살리거나, 발음이 끝나며 짤 중에 되살렸다)
+ */
+export function hushAside(on: boolean, who: 'tts' | 'meme' = 'tts') {
+  if (on) hushBy.add(who)
+  else hushBy.delete(who)
+  const h = hushBy.size > 0
+  if (h === hushed) return
+  hushed = h
   if (!ctx || !side) return
   side.gain.cancelScheduledValues(ctx.currentTime)
-  side.gain.setTargetAtTime(on ? HUSH : 1, ctx.currentTime, on ? 0.03 : 0.15)
+  side.gain.setTargetAtTime(h ? HUSH : 1, ctx.currentTime, h ? 0.03 : 0.15)
 }
 
 /** 음 하나: 부드럽게 올라갔다 사라지는 소리 */
@@ -214,6 +223,11 @@ export const buzz = vibrate
 const N = { C5: 523.25, E5: 659.25, G5: 783.99, A5: 880, B5: 987.77, C6: 1046.5, D6: 1174.66, E6: 1318.51, G6: 1567.98, G4: 392, E4: 329.63, C4: 261.63 }
 
 export const sfx = {
+  /** 설정에서 효과음 크기 들어 보기: 맞음 소리만 (소리 끄기·화면 읽기·진동과 상관없이, 12/24 QA T1) */
+  preview() {
+    tone(N.A5, 0, 0.12)
+    tone(N.E6, 0.07, 0.18)
+  },
   /** 맞음: 짧게 두 음 올라감 */
   correct() {
     // 화면 읽기에도 (12/19 접근성 A1): 소리를 꺼도 읽힌다

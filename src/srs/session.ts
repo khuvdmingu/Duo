@@ -2,6 +2,7 @@ import { nextPicPeek } from './picture'
 import { adaptOrder, knowProb, learnerModel, LIKELY_KNOWN, type LearnerModel } from './model'
 import { allWords, db, getKV, setKV } from '@/db/db'
 import { CARD_KINDS, DEFAULT_SETTINGS, LEVELS, SKILLS, type CardRow, type Decision, type Level, type LogRow, type QuizMode, type Settings, type Skill, type Word } from '@/data/types'
+import { ask } from '@/lib/ask'
 import { startOfToday, startOfDayOffset } from '@/lib/utils'
 import { slotsLeftToday } from '@/lib/slots'
 import { muteWithoutHeadset } from '@/lib/headsetRule'
@@ -571,7 +572,7 @@ export async function toggleSenseCard(word: Word, sense: number): Promise<boolea
   const id = `${word.id}|sense${sense}`
   const old = await db.cards.get(id)
   if (old) {
-    if (old.fsrs.reps > 0 && !window.confirm('이 뜻의 복습 기록을 지우고 그만 외울까요?')) return true
+    if (old.fsrs.reps > 0 && !(await ask({ title: '이 뜻을 그만 외울까요?', text: '이 뜻의 복습 기록을 지워요. 다른 뜻은 그대로예요.', yes: '그만 외우기', danger: true }))) return true
     await db.cards.delete(id)
     return false
   }
@@ -732,9 +733,16 @@ export async function takeSnapshot(wordId: string): Promise<UndoSnapshot> {
 /** 스냅샷으로 되돌린다: 그 뒤에 생긴 카드 변화와 기록을 지운다 */
 export async function restoreSnapshot(s: UndoSnapshot): Promise<void> {
   await db.transaction('rw', db.words, db.cards, db.logs, async () => {
+    // 답 화면에서 적은 내 메모는 답이 아니라 남긴다 (12/24 QA J3: 되돌리거나 판을 취소하면 적은 메모가 사라졌다)
+    const cur = s.word ? await db.words.get(s.wordId) : undefined
     await db.cards.where('wordId').equals(s.wordId).delete()
     if (s.cards.length) await db.cards.bulkPut(s.cards)
-    if (s.word) await db.words.put(s.word)
+    if (s.word) {
+      const next = { ...s.word }
+      if (cur?.mnemonic) next.mnemonic = cur.mnemonic
+      else if (cur) delete next.mnemonic
+      await db.words.put(next)
+    }
     await db.logs.where('id').above(s.maxLogId).and((l) => l.wordId === s.wordId).delete()
   })
 }

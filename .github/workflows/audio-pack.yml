@@ -1,0 +1,42 @@
+# 발음 음성 묶음을 Releases 의 audio-pack 태그에 올린다 (12/24). 저장소를 비공개로 바꾸면 Pages 가 없어져서,
+# 토큰을 넣은 앱은 여기서 받는다 (src/native/audioPack.ts PACK_RELEASE). 음성이 바뀐 푸시에서만 돈다.
+# 주의: 「최신 릴리스」로 만들지 않는다. 앱 업데이트가 최신 릴리스에서 APK 를 찾는다.
+name: Audio pack
+
+on:
+  push:
+    branches: [main]
+    paths: ['public/audio/**', 'scripts/audio-pack-manifest.mjs', '.github/workflows/audio-pack.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: audio-pack
+  cancel-in-progress: false
+
+jobs:
+  pack:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: 묶기 (pages.yml 과 같은 방법)
+        run: |
+          mkdir -p public/audio-pack
+          cd public/audio
+          for k in w s wm sm k x xm; do
+            if [ -d "$k" ]; then zip -q -r -0 "../audio-pack/$k.zip" "$k"; fi
+          done
+          cd ../..
+          node scripts/audio-pack-manifest.mjs public
+          ls -l public/audio-pack
+      - name: Releases 에 올리기
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view audio-pack >/dev/null 2>&1 || gh release create audio-pack --title "발음 음성 묶음" --notes "앱이 받아 가는 발음 음성 (자동으로 올림)" --latest=false
+          # 목록은 맨 나중에: 묶음이 다 올라간 뒤에야 앱이 새 판을 알게
+          gh release upload audio-pack public/audio-pack/*.zip --clobber
+          gh release upload audio-pack public/audio-pack/manifest.json --clobber

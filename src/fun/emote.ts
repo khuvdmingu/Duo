@@ -201,7 +201,8 @@ export function moodOf(text: string, bot = false): Mood {
   if (/사랑|귀여|예쁘|이쁘|행복|최고|곱사|💜|❤/.test(text)) return 'love'
   if (/나이스|가자|가즈아|ㄱㄱ|파이팅|화이팅|축하|ㅊㅊ|감축|박수|👏|만세|골!|골인|와아|춤|파티|꺄|주문 (완료|성공)|방장!|한 골 더|응원/.test(text)) return 'cheer'
   if (/\?\?|ㄷㄷ|헐|소름|이왜진|실화|뭐야|!!|어케|미쳤|깜짝|대박|심장|두구/.test(text)) return 'wow'
-  if (/졸|새벽|잠|누워|누울|눕|이불|침대|침소|담요/.test(text)) return 'sleep'
+  // 잠깐·잠시·졸업은 자는 얼굴이 아니다 (12/24 QA H9)
+  if (/졸려|졸린|졸음|새벽|잠(?!깐|시)|누워|누울|눕|이불|침대|침소|담요/.test(text)) return 'sleep'
   if (/인정|ㅇㅈ|폼|GOAT|갓|근거|깔끔|쉽|예상한|역시|합격|기본|여유|패스/.test(text)) return 'cool'
   if (/\?$|찍었|음\.\.\.|비켜|ㄹㅇ/.test(text)) return 'smug'
   return 'idle'

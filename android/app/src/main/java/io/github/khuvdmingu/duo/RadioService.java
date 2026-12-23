@@ -35,7 +35,6 @@ import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.io.InputStream;
 import java.net.HttpURLConnection;
-import java.net.URL;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -419,7 +418,7 @@ public class RadioService extends Service {
         return q >= 0 ? n.substring(0, q) : n;
     }
 
-    /** 받기 (다른 스레드): .part 로 받고 크기가 맞으면 이름을 바꾼다. 넘김 주소(Releases → 저장소)는 직접 따라간다. 실패면 null */
+    /** 받기 (다른 스레드): .part 로 받고 크기가 맞으면 이름을 바꾼다. 넘김 주소와 비공개 저장소 토큰은 PrivateAccess 가 맡는다. 실패면 null */
     private File fetch(Ep e, int g) {
         File dir = new File(getFilesDir(), "radio");
         //noinspection ResultOfMethodCallIgnored
@@ -430,24 +429,7 @@ public class RadioService extends Service {
         File part = new File(dir, name + "." + g + ".part");
         HttpURLConnection c = null;
         try {
-            URL u = new URL(e.src);
-            for (int hop = 0; ; hop++) {
-                c = (HttpURLConnection) u.openConnection();
-                c.setInstanceFollowRedirects(false);
-                c.setConnectTimeout(15000);
-                c.setReadTimeout(30000);
-                int code = c.getResponseCode();
-                if (code >= 300 && code < 400 && hop < 6) {
-                    String loc = c.getHeaderField("Location");
-                    c.disconnect();
-                    c = null;
-                    if (loc == null) return null;
-                    u = new URL(u, loc);
-                    continue;
-                }
-                if (code != 200) return null;
-                break;
-            }
+            c = PrivateAccess.open(this, e.src, 15000, 30000);
             long total = c.getContentLengthLong();
             if (total <= 0) total = e.bytes;
             long done = 0;

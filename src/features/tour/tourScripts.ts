@@ -1,4 +1,5 @@
 import type { CoachStep } from '@/fun/Coach'
+import { Capacitor } from '@capacitor/core'
 import { yearTree } from '@/components/stageTree'
 import type { Tab } from '@/components/NavBar'
 import type { Sec } from '@/features/settings/SettingsScreen'
@@ -29,7 +30,7 @@ const HOME_TOP_ON: CoachStep = {
   target: 'home-top',
 }
 const REPLAY: CoachStep = {
-  say: '기능이 궁금해지면 종을 눌러 「앱 둘러보기」를 열어요. 새 소식도, 이 안내도 거기서 다시 볼 수 있어요!',
+  say: '기능이 궁금해지면 종을 눌러요. 새 소식이 나오고, 맨 위 「앱 둘러보기」에서 이 안내도 다시 볼 수 있어요!',
   move: 'wink',
   target: 'home-news',
 }
@@ -132,6 +133,9 @@ export interface Feature {
   when?: () => boolean
 }
 
+/** 알림·앱 아이콘은 안드로이드 앱에서만 바꿀 수 있다. 웹 둘러보기에서는 빼기 (12/24 QA T6: 안내 한 줄뿐인 갈래가 열렸다) */
+const onPhone = () => Capacitor.isNativePlatform()
+
 export const FEATURES: { title: string; tab: Tab; items: Feature[] }[] = [
   {
     title: '오늘',
@@ -189,17 +193,17 @@ export const FEATURES: { title: string; tab: Tab; items: Feature[] }[] = [
       { id: 'lab', emoji: 'high-voltage', title: '도파민 모드', text: '카드 팩, 확신 걸기, 주접 채팅처럼 공부를 게임으로 만드는 장치예요. 마음에 드는 것만 켜요.', go: 'lab' },
       { id: 'hype-tones', emoji: '💬', title: '채팅 말투와 프로필', text: '주접 채팅이 인방, MBTI, 주접 팬, 축구 중계, 사극, 홈쇼핑 말투로 떠들어요. 시청자마다 표정이 바뀌는 픽셀 프로필도 있어요.', since: '2026-12-22', go: 'lab' },
       { id: 'picture', emoji: '🖼️', title: '그림으로 묻기', text: '빈칸 문장에서 한글 뜻 대신 그림을 먼저 보여 줘요. 우리말을 거치지 않고 떠올리는 연습이에요.', go: 'settings-quiz' },
-      { id: 'friends', emoji: 'smiling-face-with-sunglasses', title: '홈 친구 고르기', text: '홈에 나올 친구를 고르고 옷과 색을 그림으로 보며 바꿔요. 눈사람, 펭귄, 순록 같은 새 친구도 있고, 친구가 둘이면 눈싸움도 해요. 화분이는 공부한 만큼 자라요.', go: 'settings-chars', since: '2026-12-22' },
+      { id: 'friends', emoji: 'smiling-face-with-sunglasses', title: '홈 친구 고르기', text: '홈에 나올 친구를 고르고 옷과 색을 그림으로 보며 바꿔요. 눈사람과 펭귄, 감귤과 돌하르방 같은 새 친구도 있고, 친구가 둘이면 눈싸움도 해요. 화분이는 공부한 만큼 자라요.', go: 'settings-chars', since: '2026-12-24' },
       { id: 'yeartree', emoji: '🎄', title: '연말 트리', text: '1월 7일까지 홈 구석에 큰 트리가 서요. 친구들이 다가가 장식을 달고, 다 달면 전구가 번쩍여요. 트리를 눌러 봐도 돼요.', go: 'settings-home', since: '2026-12-23', when: () => !!yearTree() },
-      { id: 'voice', emoji: '🗣️', title: '발음 음성 받아 두기', text: '한 번 받아 두면 인터넷이 없어도 발음이 나와요. 여자, 남자 목소리도 여기서 골라요.', go: 'settings-voice' },
+      { id: 'voice', emoji: '🗣️', title: '발음 음성 받아 두기', text: '한 번 받아 두면 인터넷이 없어도 발음이 나와요. 여자, 남자 목소리도 여기서 골라요.', go: 'settings-voice', when: onPhone },
       { id: 'music', emoji: '🎵', title: '내 음악 넣기', text: '폰에 있는 음악을 넣어 공부할 때 틀어요. 기본 곡을 고르거나 끄는 것도 여기서 해요.', go: 'settings-music' },
       { id: 'font', emoji: '🔤', title: '글꼴 고르기', text: '도트 글꼴처럼 게임 느낌 나는 글꼴로 바꿔요. 앱 전체나 고른 탭에만 쓸 수 있어요.', go: 'settings-view', since: '2026-12-22' },
       { id: 'text', emoji: 'light-bulb', title: '글자 크기', text: '글자를 작게부터 아주 크게까지 골라요. 아래 메뉴 이름표도 여기서 켜요.', go: 'settings-view' },
-      { id: 'remind', emoji: 'bell', title: '학습 알림', text: '평일은 출근길, 점심, 퇴근길에 한 번씩 알려요. 그 시간에 이미 했으면 건너뛰어요.', go: 'settings-phone' },
-      { id: 'appicon', emoji: '📲', title: '앱 아이콘 바꾸기', text: '폰 홈 화면에 보이는 아이콘을 스물네 가지에서 골라요. 클라드, 키위, 글자 탭으로 나뉘어 있어요.', go: 'settings-phone', since: '2026-12-23' },
+      { id: 'remind', emoji: 'bell', title: '학습 알림', text: '평일은 출근길, 점심, 퇴근길에 한 번씩 알려요. 그 시간에 이미 했으면 건너뛰어요.', go: 'settings-phone', when: onPhone },
+      { id: 'appicon', emoji: '📲', title: '앱 아이콘 바꾸기', text: '폰 홈 화면에 보이는 아이콘을 스물네 가지에서 골라요. 클라드, 키위, 글자 탭으로 나뉘어 있어요.', go: 'settings-phone', since: '2026-12-23', when: onPhone },
       { id: 'widgets', emoji: '📱', title: '폰 홈 화면 위젯', text: '단어 카드, 듣기, 라디오, 연속 학습처럼 열네 가지예요. 놓아 두면 앱을 열지 않고도 봐요.', go: 'widgets', since: '2026-12-22' },
       { id: 'guide', emoji: 'brain', title: '학습 알고리즘', text: '언제, 왜 그 카드가 나오는지 쉬운 말로 풀었어요.', go: 'guide' },
-      { id: 'backup', emoji: 'card-index-dividers', title: '학습 기록 내보내기', text: '기록은 이 폰에만 있어요. 가끔 내보내 두면 폰을 바꿔도 이어서 해요.', go: 'settings-data' },
+      { id: 'backup', emoji: 'card-index-dividers', title: '학습 기록 내보내기', text: '기록은 이 기기에만 있어요. 가끔 내보내 두면 폰을 바꿔도 이어서 해요.', go: 'settings-data' },
     ],
   },
 ]

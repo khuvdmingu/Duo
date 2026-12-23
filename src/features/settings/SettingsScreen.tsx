@@ -5,6 +5,11 @@ import { Emoji } from '@/components/Emoji'
 import { Button } from '@/components/ui/button'
 import { speaker, type VoiceInfo } from '@/speech/tts'
 import { Input } from '@/components/ui/input'
+import { CheckBox } from '@/components/ui/check'
+import { NumberField } from '@/components/ui/number'
+import { DateField, MonthField, SelectField, TimeField } from '@/components/ui/picker'
+import { Slider } from '@/components/ui/slider'
+import { ask } from '@/lib/ask'
 import { TopBar } from '@/components/TopBar'
 import { radioState } from '@/features/radio/radioPlayer'
 import { setKV } from '@/db/db'
@@ -16,15 +21,19 @@ import { applyFont, fontOf } from '@/lib/appFont'
 import { FontAreas, FontPicker } from './FontPicker'
 import { setNavLabels } from '@/lib/navPrefs'
 import { getSettings } from '@/srs/session'
+import { dayKey } from '@/srs/streak'
 import { BackupPanel } from './BackupPanel'
 import { ResetPanel } from './ResetPanel'
+import { PrivateAccessField } from './PrivateAccessField'
+import { UpdateLink } from '@/components/UpdateLink'
+import { accessSupported } from '@/native/privateAccess'
 import { AiNotesButton } from '@/features/mistakes/AiNotesSheet'
 import { askNotifyPermission, cancelDailyReminder, notifyPermissionState, remindersSupported, rescheduleSlotReminders } from '@/native/reminder'
 import { applyAudioSettings } from '@/lib/audioSettings'
 import { EVENING_DEFAULT, EVENING_HOURS } from '@/lib/headsetRule'
 import { fastScreenLevels, scoreEstimate, withoutGoal, type TestScores } from '@/srs/scoreLevel'
 import { GRADES, newWordLevelsText, studyLevelOfGrade } from '@/srs/grades'
-import { setAutoSpeak, sfx } from '@/lib/sfx'
+import { setAutoSpeak, setSfxVolume, sfx } from '@/lib/sfx'
 import { reviewCap } from '@/srs/session'
 import { CHARACTERS, CHARACTER_EN, CHARACTER_NAME, PARTY_MAX, cacheCharacter, cacheParty, drawClawd, partyList, type CharKind, type PartyItem } from '@/components/clawd'
 import { FRIENDS, type FriendKind } from '@/components/clawdFriends'
@@ -98,6 +107,9 @@ const reminderKeyOf = (s: Settings) => `${s.reminderOn ? 1 : 0}|${s.reminderTime
  * 바뀐 칸(patch)만 지금 저장된 설정 위에 얹는다 (Duet X6: 화면을 연 뒤 위젯이 바꾼 배경음악, 음악 파일을 넣는 사이 바꾼 설정을
  * 화면이 쥐고 있던 옛 설정 전체로 덮었다)
  */
+/** 설정 메뉴에서 보던 자리 (화면이 새로 그려져도 남게) */
+const menuYRef = { current: 0 }
+
 async function persist(patch: Partial<Settings>): Promise<Settings> {
   const next = { ...(await getSettings()), ...patch }
   await setKV('settings', next)
@@ -124,7 +136,8 @@ export function SettingsScreen({ onExit, onGuide, onTour, onWidgets, start }: { 
   // start: 홈 도파민 모드 안내에서 바로 들어올 때 (12/8)
   const [sec, setSec] = useState<Sec | null>(start ?? null)
   // 갈래는 맨 위부터, 메뉴로 돌아오면 보던 자리로 (12/23: 메뉴가 한 화면보다 길어졌다)
-  const menuY = useRef(0)
+  // 다른 화면(둘러보기·위젯)에 다녀오면 이 화면이 새로 그려지므로 모듈 변수에 둔다 (12/24 QA T5)
+  const menuY = menuYRef
   const go = (x: Sec) => {
     if (!sec) menuY.current = window.scrollY
     setSec(x)
@@ -153,8 +166,18 @@ export function SettingsScreen({ onExit, onGuide, onTour, onWidgets, start }: { 
       reminderKey = reminderKeyOf(v)
       setS(v)
     })
+    // 앱을 내리면(최근 앱에서 밀어 끄기 전에) 아직 안 쓴 것을 바로 저장 (12/24 QA T3)
+    const onHide = () => {
+      if (!document.hidden || !pending.current) return
+      window.clearTimeout(saveT.current)
+      const p = pending.current
+      pending.current = null
+      void persist(p).catch(() => {})
+    }
+    document.addEventListener('visibilitychange', onHide)
     // 나갈 때 아직 안 쓴 게 있으면 마저 저장
     return () => {
+      document.removeEventListener('visibilitychange', onHide)
       window.clearTimeout(saveT.current)
       if (pending.current) void persist(pending.current)
     }
@@ -180,6 +203,7 @@ export function SettingsScreen({ onExit, onGuide, onTour, onWidgets, start }: { 
     }, 400)
   }
   const leave = () => {
+    menuY.current = 0 // 다음에 열 때는 메뉴 맨 위부터 (Y3)
     window.clearTimeout(saveT.current)
     const p = pending.current
     pending.current = null
@@ -188,8 +212,11 @@ export function SettingsScreen({ onExit, onGuide, onTour, onWidgets, start }: { 
     else onExit()
   }
   const meta = SECTIONS.find((x) => x.key === sec)
-  const toggleLevel = (l: Level) =>
+  const toggleLevel = (l: Level) => {
+    // 목표 수준은 하나는 남긴다 (12/24 QA T9: 다 끄면 목표 단어가 비고 설명이 「 중 쉬운 수준부터」가 됐다)
+    if (s.goalLevels.length === 1 && s.goalLevels.includes(l)) return
     update({ goalLevels: s.goalLevels.includes(l) ? s.goalLevels.filter((x) => x !== l) : [...s.goalLevels, l].sort() as Level[] })
+  }
 
   return (
     <div className="flex min-h-full flex-col">
@@ -210,10 +237,10 @@ export function SettingsScreen({ onExit, onGuide, onTour, onWidgets, start }: { 
         {sec === 'goal' && (<>
         <Group title="시험">
           <Field icon={CalendarDays} label="시험 날짜">
-            <Input type="date" value={s.examDate} onChange={(e) => { if (e.target.value) update({ examDate: e.target.value }) }} />
+            <DateField label="시험 날짜" value={s.examDate} onChange={(examDate) => update({ examDate })} />
           </Field>
           <Field icon={Target} label="목표 점수">
-            <Input type="number" inputMode="numeric" value={s.targetScore} onChange={(e) => { if (e.target.value !== '') update({ targetScore: Number(e.target.value) }) }} />
+            <NumberField label="목표 점수" unit="점" min={10} max={160} step={5} value={s.targetScore} onChange={(targetScore) => update({ targetScore })} />
           </Field>
         </Group>
         <Group title="목표 단어">
@@ -232,10 +259,10 @@ export function SettingsScreen({ onExit, onGuide, onTour, onWidgets, start }: { 
             </div>
           </Field>
           <Field icon={Flag} label="단기 목표 날짜" hint="이날까지 목표 단어를 아래 비율만큼 아는 게 목표예요.">
-            <Input type="date" value={s.goalDate} onChange={(e) => { if (e.target.value) update({ goalDate: e.target.value }) }} />
+            <DateField label="단기 목표 날짜" value={s.goalDate} onChange={(goalDate) => update({ goalDate })} />
           </Field>
           <Field icon={Percent} label={`목표 비율 ${Math.round(s.goalRatio * 100)}%`}>
-            <input type="range" aria-label="목표 비율" min={50} max={100} step={5} value={s.goalRatio * 100} onChange={(e) => update({ goalRatio: Number(e.target.value) / 100 })} className="w-full accent-[var(--primary)]" />
+            <Slider aria-label="목표 비율" min={50} max={100} step={5} value={Math.round(s.goalRatio * 100)} onChange={(e) => update({ goalRatio: Number(e.target.value) / 100 })} />
           </Field>
         </Group>
         <Group title="내 실력">
@@ -278,7 +305,7 @@ export function SettingsScreen({ onExit, onGuide, onTour, onWidgets, start }: { 
               ))}
             </div>
             {s.dailyNewMode === 'fixed' && (
-              <Input type="number" inputMode="numeric" min={0} max={60} value={s.dailyNew} onChange={(e) => { if (e.target.value !== '') update({ dailyNew: Math.max(0, Math.min(60, Math.round(Number(e.target.value)) || 0)) }) }} />
+              <NumberField label="하루 새 단어" unit="개" min={0} max={60} value={s.dailyNew} onChange={(dailyNew) => update({ dailyNew })} />
             )}
           </Field>
           <Field icon={Repeat} label="한 바퀴 새 단어" hint="이만큼 먼저 훑으며 나눠요. 다 훑으면 외울 단어만 섞어서 떠올려요. 많을수록 떠올리기는 어렵지만 오래 남아요.">
@@ -307,7 +334,7 @@ export function SettingsScreen({ onExit, onGuide, onTour, onWidgets, start }: { 
             />
             {s.reviewMode === 'custom' && (
               <>
-                <input type="range" min={30} max={90} step={5} value={Math.round((s.reviewRatio ?? 0.6) * 100)} onChange={(e) => update({ reviewRatio: Number(e.target.value) / 100 })} className="w-full accent-[var(--primary)]" aria-label="복습 비율" />
+                <Slider min={30} max={90} step={5} value={Math.round((s.reviewRatio ?? 0.6) * 100)} onChange={(e) => update({ reviewRatio: Number(e.target.value) / 100 })} aria-label="복습 비율" />
                 <span className="flex justify-between text-xs text-muted-foreground">
                   <span>복습 {Math.round((s.reviewRatio ?? 0.6) * 100)}%</span>
                   <span>새 단어 20개면 복습 최대 {reviewCap(20, s)}장</span>
@@ -443,10 +470,10 @@ export function SettingsScreen({ onExit, onGuide, onTour, onWidgets, start }: { 
             }}
           />
           <Field icon={FastForward} label={`발음 속도 ${s.speechRate.toFixed(1)}배`}>
-            <input type="range" aria-label="말 빠르기" min={0.6} max={1.2} step={0.1} value={s.speechRate} onChange={(e) => update({ speechRate: Number(e.target.value) })} className="w-full accent-[var(--primary)]" />
+            <Slider aria-label="발음 속도" min={0.6} max={1.2} step={0.1} value={s.speechRate} onChange={(e) => update({ speechRate: Number(e.target.value) })} />
           </Field>
           <Field icon={Volume2} label={`발음 크기 ${Math.round((s.voiceVolume ?? 1) * 100)}%`}>
-            <input type="range" min={20} max={100} step={10} value={Math.round((s.voiceVolume ?? 1) * 100)} onChange={(e) => update({ voiceVolume: Number(e.target.value) / 100 })} className="w-full accent-[var(--primary)]" aria-label="발음 크기" />
+            <Slider min={20} max={100} step={10} value={Math.round((s.voiceVolume ?? 1) * 100)} onChange={(e) => update({ voiceVolume: Number(e.target.value) / 100 })} aria-label="발음 크기" />
           </Field>
         </Group>
         <Group title="AI 발음">
@@ -515,7 +542,8 @@ export function SettingsScreen({ onExit, onGuide, onTour, onWidgets, start }: { 
                   // 처음 직접 고르기로 바꾸면 지금 켜 둔 곡에서 시작한다
                   const pick = v === 'pick' && !s.bgmPick?.length ? bgmAllIds().filter((id) => !(s.bgmSkip ?? []).includes(id)) : undefined
                   update({ bgm: v, bgmAt: at, ...(cur !== 'off' ? { bgmPrev: cur } : {}), ...(pick ? { bgmPick: pick } : {}) })
-                  bgmConfigure({ mode: v, volume: s.bgmVolume ?? 0.3, muted: false, ...(pick ? { pick } : {}) })
+                  // 소리를 꺼 두었거나 라디오가 트는 중이면 바로 틀지 않는다 (12/24 QA T2)
+                  bgmConfigure({ mode: v, volume: s.bgmVolume ?? 0.3, muted: !!s.muted || radioState().playing, ...(pick ? { pick } : {}) })
                   void patchWidget({ bgmOn: v !== 'off', bgmAt: at })
                 }}
                 className={cn(
@@ -539,8 +567,7 @@ export function SettingsScreen({ onExit, onGuide, onTour, onWidgets, start }: { 
         </Field>
         {(s.bgm ?? 'auto') !== 'off' && (<>
         <Field icon={Volume2} label={`배경음악 크기 ${Math.round((s.bgmVolume ?? 0.3) * 100)}%`}>
-          <input
-            type="range"
+          <Slider
             min={5}
             max={80}
             step={5}
@@ -550,7 +577,6 @@ export function SettingsScreen({ onExit, onGuide, onTour, onWidgets, start }: { 
               update({ bgmVolume: v })
               bgmConfigure({ volume: v })
             }}
-            className="w-full accent-[var(--primary)]"
             aria-label="배경음악 크기"
           />
         </Field>
@@ -585,18 +611,17 @@ export function SettingsScreen({ onExit, onGuide, onTour, onWidgets, start }: { 
         {sec === 'sound' && (<>
         <Group title="효과음, 진동">
           <Field icon={Music} label={`효과음 크기 ${Math.round((s.sfxVolume ?? 1) * 100)}%`}>
-            <input
-              type="range"
+            <Slider
               min={0}
               max={100}
               step={10}
               value={Math.round((s.sfxVolume ?? 1) * 100)}
               onChange={(e) => update({ sfxVolume: Number(e.target.value) / 100 })}
-              onPointerUp={() => {
-                applyAudioSettings({ ...s, muted: false })
-                sfx.correct()
+              onPointerUp={(e) => {
+                // 들어 보기만: 앱 전체 소리 끄기·배경음악은 건드리지 않는다 (12/24 QA T1: 손을 떼면 소리 끄기가 풀리고 라디오와 배경음악이 겹쳤다)
+                setSfxVolume(Number(e.currentTarget.value) / 100)
+                sfx.preview()
               }}
-              className="w-full accent-[var(--primary)]"
               aria-label="효과음 크기"
             />
           </Field>
@@ -630,7 +655,7 @@ export function SettingsScreen({ onExit, onGuide, onTour, onWidgets, start }: { 
               </div>
             </Field>
           )}
-          <Toggle icon={VolumeX} label="소리 끄고 시작하기" hint="효과음과 자동 발음을 끈 채로 시작해요. 학습 화면 위 스피커 단추로 언제든 켜고 끌 수 있어요. 화면 읽기(TalkBack)를 쓰면 켜 두세요. 발음 소리와 읽는 소리가 겹치지 않아요." on={!!s.muted} onChange={(v) => update({ muted: v })} />
+          <Toggle icon={VolumeX} label="소리 끄고 시작하기" hint="효과음, 자동 발음, 배경음악을 끈 채로 시작해요. 학습 화면 위 스피커 단추로 언제든 켜고 끌 수 있어요. 화면 읽기(TalkBack)를 쓰면 켜 두세요. 발음 소리와 읽는 소리가 겹치지 않아요." on={!!s.muted} onChange={(v) => update({ muted: v })} />
         </Group>
         </>)}
         {sec === 'view' && (<>
@@ -671,7 +696,7 @@ export function SettingsScreen({ onExit, onGuide, onTour, onWidgets, start }: { 
         <Toggle
           icon={Tag}
           label="아래 메뉴 이름표"
-          hint="떠 있는 아래 메뉴의 그림 밑에 「오늘, 연습, 학습, 듣기, 기록」 글자를 보여 줘요. 끄면 그림만 보이고 메뉴가 조금 낮아져요. 화면 읽기는 꺼도 이름을 읽어요."
+          hint="떠 있는 아래 메뉴의 그림 밑에 「오늘, 연습, 듣기, 기록, 학습」 글자를 보여 줘요. 끄면 그림만 보이고 메뉴가 조금 낮아져요. 화면 읽기는 꺼도 이름을 읽어요."
           on={s.navLabels === true}
           onChange={(v) => {
             setNavLabels(v)
@@ -741,13 +766,7 @@ export function SettingsScreen({ onExit, onGuide, onTour, onWidgets, start }: { 
               </div>
             )}
             {(s.weatherMode ?? 'live') === 'live' && (
-              <select value={s.weatherCity ?? '서울'} onChange={(e) => update({ weatherCity: e.target.value })} className="h-11 rounded-md border bg-card pl-4 text-sm" aria-label="날씨 도시">
-                {Object.keys(CITIES).map((c) => (
-                  <option key={c} value={c}>
-                    {c}
-                  </option>
-                ))}
-              </select>
+              <SelectField label="날씨 도시" cols={3} value={s.weatherCity ?? '서울'} onChange={(weatherCity) => update({ weatherCity })} options={Object.keys(CITIES).map((c) => ({ value: c, label: c }))} />
             )}
           </Field>
           {yearTree() && (
@@ -768,8 +787,8 @@ export function SettingsScreen({ onExit, onGuide, onTour, onWidgets, start }: { 
         {sec === 'chars' && <CharSection s={s} update={update} />}
         {sec === 'phone' && (<>
         {remindersSupported() && (
-          <Field icon={Bell} label="학습 알림" hint="평일은 출근길 8:50, 점심 11:30, 퇴근길 18:00에 알려요. 주말은 아래 시각에 한 번이에요. 그 시간대에 이미 했으면 건너뛰어요.">
-            <div className="flex gap-2">
+          <Field icon={Bell} label="학습 알림" hint="평일은 출근길 8:50, 점심 11:30, 퇴근길 18:00에 알려요. 주말은 「주말」 칸의 시각에 한 번이에요. 그 시간대에 이미 했으면 건너뛰어요.">
+            <div className="flex flex-wrap gap-2">
               <button
                 onClick={() => {
                   const on = !s.reminderOn
@@ -788,11 +807,11 @@ export function SettingsScreen({ onExit, onGuide, onTour, onWidgets, start }: { 
               >
                 {s.reminderOn ? '켜짐' : '꺼짐'}
               </button>
-              <label className="flex w-full items-center gap-2">
+              {/* 글자를 키우면 시각 칸이 다음 줄로 (12/23) */}
+              <div className="flex min-w-[12rem] flex-1 items-center gap-2">
                 <span className="shrink-0 text-xs text-muted-foreground">주말</span>
-                {/* 비운 시각은 저장하지 않는다 (Duet X1: '' 이 저장되면 주말 알림 시각이 Invalid Date → 플러그인이 그 자리에서 한꺼번에 띄웠다) */}
-                <Input type="time" value={s.reminderTime} disabled={!s.reminderOn} onChange={(e) => { if (/^\d{1,2}:\d{2}/.test(e.target.value)) update({ reminderTime: e.target.value }) }} />
-              </label>
+                <TimeField label="주말 알림 시각" value={s.reminderTime} disabled={!s.reminderOn} onChange={(reminderTime) => update({ reminderTime })} />
+              </div>
             </div>
             {s.reminderOn && permOff && (
               <p className="text-xs leading-5 text-danger">알림 권한이 없어서 알림이 오지 않아요. 「켜짐」을 껐다가 다시 켜거나, 폰 설정 → 애플리케이션 → 발목 잡히지마! → 알림에서 허용해 주세요.</p>
@@ -834,6 +853,11 @@ export function SettingsScreen({ onExit, onGuide, onTour, onWidgets, start }: { 
         <Field icon={Info} label="버전 정보">
           <VersionField />
         </Field>
+        {accessSupported() && (
+          <Field icon={ShieldCheck} label="내 GitHub 토큰으로 받기" hint="저장소를 비공개로 바꾸면 업데이트, 라디오, 발음 음성을 받을 때 토큰이 필요해요. 토큰은 이 폰에만 잠가 두고 백업 파일에는 넣지 않아요.">
+            <PrivateAccessField />
+          </Field>
+        )}
         </>)}
       </div>
       </HelpOn.Provider>
@@ -919,14 +943,14 @@ type CharTab = (typeof CHAR_TABS)[number][0]
 function AppIconPicker({ s, update }: { s: Settings; update: (p: Partial<Settings>) => void }) {
   const cur = APP_ICONS.find((x) => x.id === s.appIcon) ?? APP_ICONS.find((x) => x.id === 'kiwi1')!
   const [group, setGroup] = useState<string>(cur.group)
+  const taps = useRef(0)
   return (
     <div className="flex flex-col gap-3">
-      <div role="tablist" aria-label="아이콘 갈래" className="grid grid-cols-3 gap-1 rounded-xl bg-muted p-1">
+      <div role="group" aria-label="아이콘 갈래" className="grid grid-cols-3 gap-1 rounded-xl bg-muted p-1">
         {APP_ICON_GROUPS.map((g) => (
           <button
             key={g.id}
-            role="tab"
-            aria-selected={group === g.id}
+            aria-pressed={group === g.id}
             onClick={() => setGroup(g.id)}
             className={cn('min-h-11 rounded-lg px-1 text-sm font-semibold transition-colors', group === g.id ? 'bg-card text-foreground shadow-sm' : 'text-muted-foreground')}
           >
@@ -940,9 +964,19 @@ function AppIconPicker({ s, update }: { s: Settings; update: (p: Partial<Setting
           return (
             <button
               key={ic.id}
-              onClick={() => {
+              onClick={async () => {
+                // 고른 아이콘을 다시 눌러도 폰에 다시 건다 (홈 화면 아이콘이 설정과 어긋났을 때 바로잡기, X7)
+                const my = ++taps.current
+                const before = cur.id
                 update({ appIcon: ic.id })
-                void setAppIcon(ic.id)
+                // 아이콘을 바꾸면 폰이 앱을 닫기도 한다 → 고른 것을 먼저 저장하고 바꾼다. 못 바꿨으면 되돌린다
+                // (12/24 QA N2: 0.4초 뒤 저장 전에 앱이 닫히면 설정은 옛 아이콘, 홈 화면은 새 아이콘으로 어긋났다)
+                await persist({ appIcon: ic.id }).catch(() => undefined)
+                // 빨리 둘을 눌렀으면 마지막 누름만 되돌릴 수 있다
+                if (!(await setAppIcon(ic.id)) && appIconSupported() && my === taps.current && before !== ic.id) {
+                  update({ appIcon: before })
+                  await persist({ appIcon: before }).catch(() => undefined)
+                }
               }}
               className={cn('flex flex-col items-center gap-1 rounded-md border p-2', on ? 'border-primary bg-secondary' : '')}
               aria-pressed={on}
@@ -963,12 +997,11 @@ function CharSection({ s, update }: { s: Settings; update: (p: Partial<Settings>
   const depth = !!s.charDepth
   return (
     <>
-      <div role="tablist" aria-label="캐릭터 갈래" className="sticky top-14 z-10 grid grid-cols-3 gap-1 rounded-xl bg-muted p-1">
+      <div role="group" aria-label="캐릭터 갈래" className="sticky top-14 z-10 grid grid-cols-3 gap-1 rounded-xl bg-muted p-1">
         {CHAR_TABS.map(([t, label]) => (
           <button
             key={t}
-            role="tab"
-            aria-selected={tab === t}
+            aria-pressed={tab === t}
             onClick={() => {
               setTab(t)
               window.scrollTo(0, 0)
@@ -1083,6 +1116,8 @@ function groupParty(list: CharKind[]): PartyItem[] {
 
 /** 고르기 화면의 갈래 (12/23): 친구가 스물이 넘어 한 번에 한 갈래만 편다. 새 친구는 정의에 적힌 group 으로 저절로 들어간다 */
 const groupOf = (k: CharKind): FriendGroup => FRIENDS[k as FriendKind]?.group ?? 'basic'
+/** 우리 동네 친구가 사는 곳 (감귤 → 제주) */
+const placeOf = (k: CharKind) => FRIENDS[k as FriendKind]?.place
 const GROUPS = (Object.keys(GROUP_NAME) as FriendGroup[]).filter((g) => KINDS.some((k) => groupOf(k) === g))
 
 /** 홈 친구 고르기: 캐릭터마다 − 숫자 +, 맨 처음 넣은 친구가 대표 (위젯·학습 친구·글 속 이름) */
@@ -1242,7 +1277,9 @@ function XmasPlant({ s, update }: { s: Settings; update: (p: Partial<Settings>) 
   const december = new Date().getMonth() === 11
   const wear = () => {
     const before: PlantPick = { plantKind: s.plantKind ?? 'round', plantShape: s.plantShape ?? 'classic', plantPot: s.plantPot ?? 'terra', plantGlaze: s.plantGlaze ?? 'plain', plantDeco: s.plantDeco ?? 'auto' }
-    localStorage.setItem(XMAS_KEY, JSON.stringify(before))
+    // 크리스마스 차림에서 화분 색만 바꿨다 다시 입히면 처음 적어 둔 차림을 지킨다 (12/24 QA M13: 크리스마스 차림을 「전 차림」으로 덮어써 벗을 수 없었다)
+    const already = s.plantKind === XMAS_SET.plantKind && s.plantShape === XMAS_SET.plantShape
+    if (!already || !localStorage.getItem(XMAS_KEY)) localStorage.setItem(XMAS_KEY, JSON.stringify(before))
     // 12월의 「달마다」 장식은 전구, 별, 선물 더미가 다 나온다. 다른 달엔 선물 더미만
     update({ ...XMAS_SET, plantDeco: december ? 'auto' : 'gifts' })
   }
@@ -1302,7 +1339,7 @@ function PartyField({ s, update }: { s: Settings; update: (p: Partial<Settings>)
             <div key={kind} className={cn('flex flex-col gap-1.5 rounded-lg border p-2', n ? 'border-primary/60 bg-secondary/40' : '')}>
               <span className="flex flex-wrap items-center gap-x-2">
                 <CharThumb kind={kind} />
-                <span className="text-note font-semibold">{CHARACTER_NAME[kind]}{CHARACTER_EN[kind] && <span className="ml-1 font-medium text-muted-foreground" lang="en">{CHARACTER_EN[kind]}</span>}</span>
+                <span className="text-note font-semibold">{CHARACTER_NAME[kind]}{CHARACTER_EN[kind] && <span className="ml-1 font-medium text-muted-foreground" lang="en">{CHARACTER_EN[kind]}</span>}{placeOf(kind) && <span className="ml-1 text-cap font-medium text-muted-foreground">{placeOf(kind)}</span>}</span>
                 {items[0]?.kind === kind && <span className="ml-auto rounded-full bg-primary/15 px-1.5 py-0.5 text-cap font-semibold text-primary">대표</span>}
               </span>
               <span className="flex items-center justify-between">
@@ -1452,7 +1489,7 @@ function AudioPackField() {
               onClick={() =>
                 void (async () => {
                   // 한 번 눌러 수백 MB 를 지우지 않게 (Duet U6): 다시 받으려면 와이파이가 필요하다
-                  if (!window.confirm(`받아 둔 발음 음성(${mb(st?.bytes ?? 0)})을 지울까요? 다시 받으려면 와이파이로 받아야 해요.`)) return
+                  if (!(await ask({ title: '받아 둔 발음 음성을 지울까요?', text: `${mb(st?.bytes ?? 0)}를 비워요. 다시 들으려면 와이파이로 다시 받아야 해요.`, yes: '지우기', danger: true }))) return
                   await removePacks()
                   setSt(await packStatus(true))
                 })()
@@ -1495,9 +1532,9 @@ function VersionField() {
           {chk === 'latest' && <span className="text-muted-foreground">최신 버전이에요</span>}
           {chk === 'failed' && <span className="text-warning">확인하지 못했어요. 인터넷 연결을 보고 다시 눌러 주세요.</span>}
           {typeof chk === 'object' && (
-            <a href={chk.url} target="_blank" rel="noopener" className="font-semibold text-primary underline">
+            <UpdateLink update={chk} className="font-semibold text-primary underline">
               새 버전 {chk.tag} 받기
-            </a>
+            </UpdateLink>
           )}
         </div>
       )}
@@ -1543,6 +1580,9 @@ function BgmPicker({
   const [busy, setBusy] = useState<string | null>(null)
   const [note, setNote] = useState<string | null>(null)
   const fileRef = useRef<HTMLInputElement>(null)
+  /** 넣는 동안(zip 은 수십 초) 고친 체크를 덮지 않게 늘 지금 값을 본다 (12/24 QA T8) */
+  const pickRef = useRef(pick)
+  pickRef.current = pick
   useEffect(() => onBgmChange(() => setTick((n) => n + 1)), [])
   useEffect(() => {
     void myMusicReady().then(() => setTick((n) => n + 1))
@@ -1584,15 +1624,8 @@ function BgmPicker({
           <span className="truncate text-cap text-muted-foreground">{sub}</span>
         </span>
         {extra}
-        <input
-          type="checkbox"
-          className="size-5 shrink-0 accent-[var(--primary)]"
-          checked={on}
-          // 마지막 한 곡은 끌 수 없다 (다 끄면 틀 곡이 없다)
-          disabled={on && lastOf(id)}
-          aria-label={`${title} 틀기`}
-          onChange={(e) => toggle(id, e.target.checked)}
-        />
+        {/* 마지막 한 곡은 끌 수 없다 (다 끄면 틀 곡이 없다) */}
+        <CheckBox checked={on} disabled={on && lastOf(id)} label={`${title} 틀기`} onChange={(v) => toggle(id, v)} />
       </div>
     )
   }
@@ -1614,7 +1647,7 @@ function BgmPicker({
     // 직접 고르기 중에 넣은 곡은 바로 고른 곡에 넣는다
     if (pickMode) {
       const added = listMyMusic().filter((m) => !before.has(m.id)).map((m) => m.id)
-      if (added.length) onPick([...pick, ...added])
+      if (added.length) onPick([...new Set([...pickRef.current, ...added])]) // 넣는 동안 체크한 새 곡이 두 번 들지 않게 (Y5)
     }
     const dup = r.dup ? `, 이미 있는 ${r.dup}곡은 건너뜀` : ''
     // 모두 이미 있던 곡이면 「0곡 넣었어요」 대신 건너뛴 것만 (12/9 통합)
@@ -1688,12 +1721,15 @@ function ScoreInputs({ scores, goal, onChange }: { scores: TestScores; goal: Lev
       </div>
       <div className={row}>
         <span className="text-xs text-muted-foreground">본 달</span>
-        <Input type="month" value={scores.detAt ?? ''} onChange={(e) => onChange({ ...scores, detAt: e.target.value || undefined })} className="col-span-2" />
+        <MonthField label="DET 본 달" value={scores.detAt} max={dayKey().slice(0, 7)} onChange={(detAt) => onChange({ ...scores, detAt })} className="col-span-2" />
       </div>
       <div className={row}>
         <span className="text-sm font-semibold">TOEIC</span>
-        <Input type="number" inputMode="numeric" placeholder="점수" value={scores.toeic ?? ''} onChange={(e) => onChange({ ...scores, toeic: num(e.target.value) })} />
-        <Input type="month" value={scores.toeicAt ?? ''} onChange={(e) => onChange({ ...scores, toeicAt: e.target.value || undefined })} />
+        <Input type="number" inputMode="numeric" placeholder="점수" value={scores.toeic ?? ''} onChange={(e) => onChange({ ...scores, toeic: num(e.target.value) })} className="col-span-2" />
+      </div>
+      <div className={row}>
+        <span className="text-xs text-muted-foreground">본 달</span>
+        <MonthField label="TOEIC 본 달" value={scores.toeicAt} max={dayKey().slice(0, 7)} onChange={(toeicAt) => onChange({ ...scores, toeicAt })} className="col-span-2" />
       </div>
       {est && (
         <span className="text-xs leading-5 text-muted-foreground">
@@ -1748,23 +1784,19 @@ function VoicePicker({ value, rate, onChange }: { value?: string; rate: number; 
   const stars = (sc: number) => (sc >= 5 ? '★★★' : sc >= 3 ? '★★' : '★')
   return (
     <div className="flex gap-2">
-      <select
+      <SelectField
+        label="폰 음성"
         value={value ?? ''}
-        onChange={(e) => {
-          const v = e.target.value || undefined
+        onChange={(name) => {
+          const v = name || undefined
           onChange(v)
           speaker.setVoice(v)
         }}
-        className="h-12 min-w-0 flex-1 rounded-md border bg-card px-4 text-body"
-        aria-label="발음 음성"
-      >
-        <option value="">자동{best ? ` (${best.name})` : ''}</option>
-        {voices.map((v) => (
-          <option key={v.name} value={v.name}>
-            {stars(v.score)} {v.name}, {v.lang}
-          </option>
-        ))}
-      </select>
+        options={[
+          { value: '', label: '자동', sub: best && `지금은 ${best.name}` },
+          ...voices.map((v) => ({ value: v.name, label: v.name, sub: `${stars(v.score)} ${v.lang}` })),
+        ]}
+      />
       <Button variant="outline" className="shrink-0 pr-4 pl-3" onClick={() => void speaker.speak('Practice makes perfect. Every word counts.', rate)} aria-label="미리 듣기">
         <Volume2 /> 듣기
       </Button>

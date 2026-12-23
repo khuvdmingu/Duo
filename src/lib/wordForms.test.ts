@@ -93,3 +93,30 @@ describe('정답으로 받아 줄 다른 철자 (12/20 K1·K2·K5)', () => {
     expect(m.get('fish')).toBeUndefined()
   })
 })
+
+describe('정답으로 받아 줄 다른 철자 (12/24 QA G1~G3)', () => {
+  const get = word({ lemma: 'get', pos: 'v', irr: { kind: 'verb', forms: ['got', 'got/gotten'] }, forms: ['got', 'got', 'gotten'] })
+  const bear = word({ lemma: 'bear', pos: 'v', irr: { kind: 'verb', forms: ['bore', 'born/borne'] }, forms: ['bore', 'born', 'borne'] })
+  const old = word({ lemma: 'old', pos: 'adj', irr: { kind: 'compare', forms: ['older/elder', 'oldest/eldest'] }, forms: ['older', 'elder', 'oldest', 'eldest'] })
+  const cancel = word({ lemma: 'cancel', pos: 'v' })
+
+  it('G1: 과거형 got 자리에 gotten 은 받지 않고, 과거분사 gotten 자리의 got 은 받는다 (짝 표도 한쪽으로만)', () => {
+    expect(acceptAlts(get, 'got')).toEqual([])
+    expect(acceptAlts(get, 'gotten')).toEqual(['got'])
+    const m = variantPairs([get])
+    expect(m.get('got')).toBeUndefined()
+    expect(m.get('gotten')?.has('got')).toBe(true)
+  })
+
+  it('G2: 비교급 a/b 와 뜻이 갈리는 짝은 받지 않는다', () => {
+    expect(acceptAlts(old, 'older')).toEqual([])
+    expect(acceptAlts(bear, 'born')).toEqual([])
+  })
+
+  it('G3: 영국식 겹 l 은 확인한 동사만', () => {
+    expect(acceptAlts(cancel, 'cancelled')).toEqual(['canceled'])
+    expect(acceptAlts(cancel, 'canceling')).toEqual(['cancelling'])
+    expect(variantPairs([cancel]).get('cancelled')?.has('canceled')).toBe(true)
+    expect(acceptAlts(word({ lemma: 'control', pos: 'v' }), 'controlled')).toEqual([])
+  })
+})

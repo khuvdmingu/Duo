@@ -39,8 +39,13 @@ export function TourScreen({ onExit, onGo, onReplay }: { onExit: () => void; onG
               disabled={busy}
               onClick={async () => {
                 setBusy(true)
-                await forgetCoach(TOUR_IDS)
-                onReplay()
+                // 저장이 실패해도 단추가 영영 잠기지 않게 (12/24 QA H8)
+                try {
+                  await forgetCoach(TOUR_IDS)
+                  onReplay()
+                } finally {
+                  setBusy(false)
+                }
               }}
             >
               <RotateCcw /> 클라드 안내 다시 보기

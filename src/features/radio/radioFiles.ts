@@ -1,6 +1,7 @@
 import { Capacitor, type PluginListenerHandle } from '@capacitor/core'
 import { Directory, Filesystem } from '@capacitor/filesystem'
 import { getKV, setKV } from '@/db/db'
+import { accessStatus, downloadRadio } from '@/native/privateAccess'
 import { audioName, audioRemote, type Episode } from './episodes'
 import { radioPositions } from './radioStore'
 
@@ -166,12 +167,17 @@ async function fetchEpisode(ep: Episode, base: string, onProgress: (r: number) =
   try {
     // 폴더를 먼저 만든다 (12/14 폰: 받기가 늘 실패했다 — downloadFile 은 recursive 를 안 보고 없는 폴더에 바로 써서 ENOENT)
     await Filesystem.mkdir({ path: DIR, directory: Directory.Data, recursive: true }).catch(() => {})
-    h = await Filesystem.addListener('progress', (p) => {
+    const onBytes = (p: { url: string; bytes: number; contentLength: number }) => {
       if (p.url !== url) return
       const total = p.contentLength > 0 ? p.contentLength : (ep.bytes ?? 0)
       if (total > 0) onProgress(Math.min(1, p.bytes / total))
-    })
-    await Filesystem.downloadFile({ url, path: `${DIR}/${file}`, directory: Directory.Data, recursive: true, progress: true })
+    }
+    // 토큰을 넣었으면 비공개 저장소에서도 받게 우리 플러그인으로 (12/24)
+    if ((await accessStatus()).has) await downloadRadio(url, file, onBytes)
+    else {
+      h = await Filesystem.addListener('progress', onBytes)
+      await Filesystem.downloadFile({ url, path: `${DIR}/${file}`, directory: Directory.Data, recursive: true, progress: true })
+    }
     const st = await Filesystem.stat({ path: `${DIR}/${file}`, directory: Directory.Data })
     // 서버가 오류 쪽지(몇 KB)를 돌려준 경우 받은 것으로 치지 않는다
     if (st.size < 64 * 1024) {

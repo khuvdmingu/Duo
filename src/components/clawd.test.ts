@@ -50,13 +50,16 @@ describe('12/11 몸짓 표', () => {
     for (const [pool, moves] of Object.entries(CLAWD_POOLS)) if (pool !== 'sorry') expect(moves, pool).not.toContain('sniff')
   })
 
-  it('몸짓 내내 모든 친구가 그려진다 (칸이 숫자로)', () => {
+  // 친구와 몸짓을 모두 도는 시험이라 친구가 늘면 오래 걸린다. 제한 시간만 늘렸다 (12/23)
+  it('몸짓 내내 모든 친구가 그려진다 (칸이 숫자로)', { timeout: 20_000 }, () => {
     for (const m of NEW_1211)
       for (const kind of KINDS)
         for (let t = 0; t <= CLAWD_MOVES[m]; t += 0.1) {
           const cells = clawdCells(clawdMovePose(m, t, 3).pose, 1, kind)
           expect(cells.length).toBeGreaterThan(0)
-          for (const k of cells) expect(Number.isFinite(k.c + k.r + k.w + k.h), `${m} ${kind} ${t}`).toBe(true)
+          // expect 는 칸마다 부르면 느리다 (친구가 서른이 넘은 뒤 5초를 넘김): 어긋난 칸을 찾아 한 번만 본다
+          const bad = cells.find((k) => !Number.isFinite(k.c + k.r + k.w + k.h))
+          if (bad) expect.fail(`${m} ${kind} ${t}: ${JSON.stringify(bad)}`)
         }
   })
 })

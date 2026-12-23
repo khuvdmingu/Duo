@@ -24,13 +24,21 @@ export function AiNotesSheet({ onClose, onSaved }: { onClose: () => void; onSave
       setRes(text.trim() ? { notes: [], skipped: pkg.dropped, ...(pkg.error ? { error: pkg.error } : {}) } : null)
       return
     }
+    // 새 글을 읽는 동안 앞 글의 결과로 넣지 않게 비운다 (12/24 QA M3)
+    setRes(null)
     void (async () => {
-      const keys = pkg.items.map((x) => x.key)
-      const byId = (await db.words.bulkGet(keys)).filter((w): w is Word => !!w)
-      const byLemma = await db.words.where('lemma').anyOf([...new Set(keys.flatMap((k) => [lemmaOfKey(k), k.split('#')[0].trim()]))]).toArray()
-      const words = [...new Map([...byId, ...byLemma].map((w) => [w.id, w])).values()]
-      const asked = new Set(await getKV<string[]>(ASKED_KEY, []))
-      if (!stale) setRes(resolveNotes(pkg, words, Date.now(), asked))
+      try {
+        const keys = pkg.items.map((x) => x.key)
+        const byId = (await db.words.bulkGet(keys)).filter((w): w is Word => !!w)
+        // 표제어는 대소문자 없이 (12/24 QA M6: Claude 가 소문자로만 적으면 대문자가 든 단어를 못 찾았다)
+        const byLemma = await db.words.where('lemma').anyOfIgnoreCase([...new Set(keys.map(lemmaOfKey))]).toArray()
+        const words = [...new Map([...byId, ...byLemma].map((w) => [w.id, w])).values()]
+        const asked = new Set(await getKV<string[]>(ASKED_KEY, []))
+        if (!stale) setRes(resolveNotes(pkg, words, Date.now(), asked))
+      } catch (e) {
+        console.warn('받은 답 잇기 실패', e)
+        if (!stale) setRes({ notes: [], skipped: [], error: '단어를 찾지 못했어요. 다시 붙여 넣어 주세요.' })
+      }
     })()
     return () => {
       stale = true
@@ -108,8 +116,13 @@ export function AiNotesSheet({ onClose, onSaved }: { onClose: () => void; onSave
             disabled={n === 0}
             onClick={async () => {
               if (!res) return
-              setSaved(await saveNotes(res))
-              onSaved?.()
+              try {
+                setSaved(await saveNotes(res))
+                onSaved?.()
+              } catch (e) {
+                console.warn('받은 요령 넣기 실패', e)
+                setRes({ ...res, error: '넣지 못했어요. 다시 눌러 주세요.' })
+              }
             }}
           >
             카드에 넣기{n > 0 ? ` (${n}개)` : ''}

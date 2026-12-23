@@ -126,10 +126,25 @@ def edge_color(im):
 
 
 def write_colors():
-    """12/7 네 가지가 아닌 아이콘의 바탕색"""
-    rows = [f'    <color name="ic_launcher_{n}_background">{edge_color(load(n))}</color>' for n, f in ICONS.items() if not f.startswith(OLD)]
+    """12/7 네 가지가 아닌 아이콘의 바탕색.
+    원본이 없는 아이콘은 지금 파일의 색을 그대로 둔다 (12/24 QA N7: 하나만 다시 만들어도 24개 원본을 다 읽다가 멈췄다)"""
+    path = os.path.join(RES, 'values', 'ic_launcher_colors.xml')
+    import re
+    old = dict(re.findall(r'name="ic_launcher_(\w+)_background">([^<]+)<', open(path, encoding='utf-8').read())) if os.path.exists(path) else {}
+    rows = []
+    for n, f in ICONS.items():
+        if f.startswith(OLD):
+            continue
+        if os.path.exists(os.path.join(SRC, f)):
+            c = edge_color(load(n))
+        elif n in old:
+            c = old[n]
+            print(f'{n}: 원본이 없어 바탕색을 그대로 둠')
+        else:
+            raise SystemExit(f'{n}: 원본도 지금 바탕색도 없음 ({os.path.join(SRC, f)})')
+        rows.append(f'    <color name="ic_launcher_{n}_background">{c}</color>')
     text = '<?xml version="1.0" encoding="utf-8"?>\n<!-- scripts/app-icons.py 가 만든다 -->\n<resources>\n' + '\n'.join(rows) + '\n</resources>\n'
-    open(os.path.join(RES, 'values', 'ic_launcher_colors.xml'), 'w', encoding='utf-8', newline='\n').write(text)
+    open(path, 'w', encoding='utf-8', newline='\n').write(text)
 
 
 def load(name):

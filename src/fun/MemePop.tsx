@@ -26,7 +26,7 @@ export function MemePop({ outro }: { outro?: HypeEv }) {
     if (timer.current) clearTimeout(timer.current)
     audio.current?.pause()
     audio.current = null
-    hushAside(false)
+    hushAside(false, 'meme')
     setShown(null)
   }
 
@@ -43,7 +43,7 @@ export function MemePop({ outro }: { outro?: HypeEv }) {
         setShown({ id: Date.now(), pick })
         let ms = 3000
         // 짤 소리가 나는 동안 채팅 효과음은 뒤로 물러난다
-        hushAside(true)
+        hushAside(true, 'meme')
         if (pick.kind === 'default') {
           sfx.meme(pick.meme.sound)
           ms = SCENES[pick.meme.id].len * 1000
