@@ -423,6 +423,8 @@ export function Study({ onExit, onDecisions, onMistakes, newCount, quick }: { on
         fight.met = true
         lastKind.current = 'review'
         setBossOn(fight.word.id)
+        // 앞 카드의 채팅을 걷고 조용해진 다음 쿵 떨어진다
+        clearHype()
         setStage({ emoji: '', title: '', sub: '', boss: true })
         setQueue([boss, ...queue.filter((q) => q !== boss)])
         return
