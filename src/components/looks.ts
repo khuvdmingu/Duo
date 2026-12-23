@@ -119,6 +119,6 @@ let treeCache: { at: number; v: ReturnType<typeof yearTree> } = { at: -Infinity,
 export function yearTreeNow(): ReturnType<typeof yearTree> {
   if (now.noTree) return null
   const t = Date.now()
-  if (t - treeCache.at > 60_000) treeCache = { at: t, v: yearTree() }
+  if (t < treeCache.at || t - treeCache.at > 60_000) treeCache = { at: t, v: yearTree() }
   return treeCache.v
 }

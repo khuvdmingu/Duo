@@ -145,18 +145,22 @@ export default function App() {
     })
   }, [])
 
+  /** 다시 세야 했는데 창이 열려 있어 미룬 것 (12/24 QA V4: 미루면 다음에 오래 내려 둘 때까지 옛 숫자로 남았다).
+   *  다른 화면에 다녀오거나 이미 새로 셌으면 갚은 것으로 (Y2: 돌아온 뒤 1분 안에 한 번 더 새로 그렸다) */
+  const owedRef = useRef(false)
+  useEffect(() => {
+    owedRef.current = false
+  }, [screen, homeKey])
   // 밤새 켜 둔 앱을 아침에 다시 열면 탭 화면을 새로 센다 (lib/freshDay.ts). 공부하던 중이면 그대로 두고, 나올 때 어차피 다시 센다
   useEffect(() => {
     let day = dayKey()
     let hiddenAt: number | null = null
-    /** 다시 세야 했는데 창이 열려 있어 미룬 것 (12/24 QA V4: 미루면 다음에 오래 내려 둘 때까지 옛 숫자로 남았다) */
-    let owed = false
     /** away = 내려 둔 때 (방금 돌아왔을 때만, 켜 둔 채면 null) */
     const check = (away: number | null) => {
       if (document.hidden) return
       const today = dayKey()
-      if (owed && day === today && TAB_SCREENS.has(screenRef.current) && !document.querySelector('[role="dialog"]')) {
-        owed = false
+      if (owedRef.current && day === today && TAB_SCREENS.has(screenRef.current) && !document.querySelector('[role="dialog"]')) {
+        owedRef.current = false
         setHomeKey((k) => k + 1)
         return
       }
@@ -166,9 +170,9 @@ export default function App() {
       if (!TAB_SCREENS.has(screenRef.current)) return
       // 같은 날이면 열어 둔 창(시작 창, 소식)을 닫지 않는다. 날이 바뀌었으면 창 속 숫자도 어제 것이라 같이 새로
       if (turned || !document.querySelector('[role="dialog"]')) {
-        owed = false
+        owedRef.current = false
         setHomeKey((k) => k + 1)
-      } else owed = true
+      } else owedRef.current = true
     }
     const onVis = () => {
       if (document.hidden) {

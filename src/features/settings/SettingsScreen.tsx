@@ -194,6 +194,7 @@ export function SettingsScreen({ onExit, onGuide, onTour, onWidgets, start }: { 
     }, 400)
   }
   const leave = () => {
+    menuY.current = 0 // 다음에 열 때는 메뉴 맨 위부터 (Y3)
     window.clearTimeout(saveT.current)
     const p = pending.current
     pending.current = null
@@ -1647,7 +1648,7 @@ function BgmPicker({
     // 직접 고르기 중에 넣은 곡은 바로 고른 곡에 넣는다
     if (pickMode) {
       const added = listMyMusic().filter((m) => !before.has(m.id)).map((m) => m.id)
-      if (added.length) onPick([...pickRef.current, ...added])
+      if (added.length) onPick([...new Set([...pickRef.current, ...added])]) // 넣는 동안 체크한 새 곡이 두 번 들지 않게 (Y5)
     }
     const dup = r.dup ? `, 이미 있는 ${r.dup}곡은 건너뜀` : ''
     // 모두 이미 있던 곡이면 「0곡 넣었어요」 대신 건너뛴 것만 (12/9 통합)

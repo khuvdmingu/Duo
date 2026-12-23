@@ -5,6 +5,7 @@ import { SwitchMark } from '@/components/ui/switch'
 import { FaceSprite } from './FaceSprite'
 import { type Face, type Mood } from './emote'
 import { sfx } from '@/lib/sfx'
+import { announce } from '@/lib/announce'
 import { hypeSfx } from './hypeSfx'
 import { TONES, toggleTone, tonesOf } from './tones'
 
@@ -42,6 +43,8 @@ export function TonePicker({ value, onChange, face, onFace }: Props) {
             aria-disabled={last || undefined}
             title={last ? '말투는 하나는 남겨 둬야 해요' : undefined}
             onClick={() => {
+              // 마지막 하나는 끄지 못한다: 소리 대신 까닭을 알린다 (Y4)
+              if (last) return announce('말투는 하나는 남겨 둬야 해요')
               onChange(toggleTone(value, t.key))
               // 고르면 그 말투의 소리를 들려준다
               if (sel) return
