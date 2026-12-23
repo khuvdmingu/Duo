@@ -40,7 +40,7 @@ import { clearHype, hype, onHype } from '@/fun/hype'
 import { memoryOf } from '@/fun/memory'
 import { FINALE_MIN, commentOf, highlightsOf, type Highlights, type Played } from '@/fun/finale'
 import { FinaleBurst, HighlightPanel, LastCardBar } from '@/fun/FinaleStage'
-import { BOSS_AFTER, loadBoss, restoreBoss, saveStrike, strike, type BossFight } from '@/fun/boss'
+import { BOSS_AFTER, loadBoss, restoreBoss, saveStrike, skipBoss, strike, type BossFight } from '@/fun/boss'
 import { BossBar, BossIntro, BossResult, type BossFx } from '@/fun/BossStage'
 import { HypeChat } from '@/fun/HypeChat'
 import { MemePop } from '@/fun/MemePop'
@@ -1093,7 +1093,7 @@ export function Study({ onExit, onDecisions, onMistakes, newCount, quick }: { on
         {labOn('progress') ? <LabProgress done={stats.current.cards + stats.current.intros} total={stats.current.total} /> : <Progress value={progress} />}
       </div>
       {!queue && <p className="p-8 text-center text-muted-foreground">불러오는 중…</p>}
-      {queue && !queue.some((x) => !(x.kind === 'review' && heldBy(quiz, x.card.skill, soundOff))) && !current && !feedback && !stage && !fever && <p className="p-8 text-center text-muted-foreground">점수 계산 중…</p>}
+      {queue && !queue.some((x) => !(x.kind === 'review' && heldBy(quiz, x.card.skill, soundOff))) && !current && !feedback && !stage && !fever && !bossFx && <p className="p-8 text-center text-muted-foreground">점수 계산 중…</p>}
       {stage?.boss && bossRef.current && (
         <BossIntro
           fight={bossRef.current}
@@ -1101,6 +1101,7 @@ export function Study({ onExit, onDecisions, onMistakes, newCount, quick }: { on
           onSkip={() => {
             // 피하면 이 단어의 오늘 복습은 여느 카드처럼, 따로 낸 문제는 뺀다
             const extra = bossRef.current?.extra
+            if (bossRef.current) void skipBoss(bossRef.current)
             setBossOn(null)
             setQueue((q) => (q ?? []).filter((x) => x !== extra))
             setStage(null)

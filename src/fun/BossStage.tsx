@@ -61,7 +61,7 @@ export function BossIntro({ fight, onStart, onSkip }: { fight: BossFight; onStar
         <p className="text-body leading-relaxed text-muted-foreground">
           {lines(
             hp < BOSS_HP
-              ? `남은 체력 ${hp}칸. 맞히면 한 칸 더 깎아요. 이번엔 다른 문장으로 물어봐요.`
+              ? `남은 체력 ${hp}칸. 맞히면 한 칸 더 깎아요.${fight.extra ? ' 이번엔 다른 문장으로 물어봐요.' : ''}`
               : `두 달 동안 ${fight.misses}번 넘어뜨린 단어예요. 맞히면 체력이 한 칸 깎여요. 하루에 한 번씩, 세 번 맞히면 이겨요.`,
           )}
         </p>

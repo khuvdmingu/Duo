@@ -118,6 +118,10 @@ export async function saveStrike(f: BossFight, next: BossState, won: boolean) {
   if (won) await setKV('bossWins', [...f.snap.wins, { id: next.id, lemma: f.word.lemma, day: next.last!, tries: next.tries }])
   await setKV('boss', won ? null : next)
 }
+/** 「오늘은 피하기」: 오늘은 다시 나타나지 않는다 (「다음 판 고르기」로 바로 한 판 더 할 때) */
+export async function skipBoss(f: BossFight, now = new Date()) {
+  await setKV('boss', { ...f.state, last: dayKey(now) })
+}
 export async function restoreBoss(s: BossSnap) {
   await setKV('boss', s.boss)
   await setKV('bossWins', s.wins)
