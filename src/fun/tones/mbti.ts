@@ -1,3 +1,4 @@
+import { MBTI_PAST } from './past'
 import type { Tag, Voice } from './types'
 import { withVoices } from './voices'
 
@@ -119,5 +120,6 @@ export const MBTI = withVoices(
     oneEach: true,
     replyOk: (line, prev) => !TO_T.includes(line) || prev?.text[2] === 'T',
   },
-  VOICES,
+  // 내 기록, 보스전 대사도 그 유형의 닉네임과 딱지로 (past.ts)
+  VOICES.map((x) => ({ ...x, extra: [...(x.extra ?? []), ...MBTI_PAST.filter(([type]) => type === x.tag?.text).map(([, line]) => line)] })),
 )

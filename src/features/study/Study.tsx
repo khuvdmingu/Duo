@@ -37,6 +37,7 @@ import { WordDetail, exampleKey, hasQuizSentence, quizExampleAt, quizExampleKey 
 import { fitWord } from '@/lib/fitWord'
 import { labOn } from '@/fun/lab'
 import { clearHype, hype } from '@/fun/hype'
+import { memoryOf } from '@/fun/memory'
 import { HypeChat } from '@/fun/HypeChat'
 import { MemePop } from '@/fun/MemePop'
 import { speaker } from '@/speech/tts'
@@ -599,6 +600,8 @@ export function Study({ onExit, onDecisions, onMistakes, newCount, quick }: { on
     const snap = await takeSnapshot(item.card.wordId)
     remember(snap)
     const prevCombo = combo.current
+    // 도파민 모드 「기억하는 시청자」: 이 답을 적기 전까지의 기록 (채팅이 꺼져 있으면 읽지 않는다)
+    const mem = labOn('hype') ? memoryOf(await db.logs.where('wordId').equals(item.card.wordId).toArray(), r.correct) : null
     const out = await applyReview(item.card, r.grade, r.correct, r.ms, new Date(), r.confidence, r.hinted, meaningOk ? undefined : r.typed, { fmt: r.fmt, ex: r.ex, sess: sessId.current, ...(r.pic ? { pic: r.pic } : {}) })
     if (meaningOk) await missSpelling(item.card.wordId, answer.typed, new Date(), { fmt: 'split', ex: r.ex, sess: sessId.current })
     reward(r.correct)
@@ -626,10 +629,10 @@ export function Study({ onExit, onDecisions, onMistakes, newCount, quick }: { on
     // 도파민 모드 「주접 채팅」: 시청자 반응 (뜻 카드 빠름 = 1.5초 안에 뒤집음, 쓰는 카드는 3초)
     const selfCard = (item.card.skill === 'meaning' || item.card.skill === 'sense') && !r.asFill
     if (r.correct) {
-      hype({ t: 'correct', w: item.word.lemma, level: item.word.level, combo: combo.current, fast: r.ms > 0 && r.ms < (selfCard ? 1500 : 3000), hard: r.grade === Rating.Hard, bet, comeback: missed.current.has(item.card.wordId) })
+      hype({ t: 'correct', w: item.word.lemma, level: item.word.level, combo: combo.current, fast: r.ms > 0 && r.ms < (selfCard ? 1500 : 3000), hard: r.grade === Rating.Hard, bet, comeback: missed.current.has(item.card.wordId), mem })
       missed.current.delete(item.card.wordId)
     } else {
-      hype({ t: 'wrong', w: item.word.lemma, run: wrongRun.current, bet })
+      hype({ t: 'wrong', w: item.word.lemma, run: wrongRun.current, bet, mem })
       missed.current.add(item.card.wordId)
     }
     // 뜻 카드는 이미 답을 보고 채점했으니, 알릴 게 없으면 바로 다음으로

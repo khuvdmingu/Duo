@@ -72,6 +72,9 @@ export function momentOf(ev: HypeEv): MemeTag | null {
       return ev.bet ? 'big' : 'bad'
     case 'rare':
       return ev.rarity === 'gold' ? 'big' : null
+    // 보스를 쓰러뜨렸을 때만. 한 칸 깎은 날은 보스 화면이 이미 보여 준다
+    case 'boss':
+      return ev.won ? 'big' : null
     case 'done':
       return 'end'
     default:
