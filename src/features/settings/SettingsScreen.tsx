@@ -424,6 +424,7 @@ export function SettingsScreen({ onExit, onGuide, onTour, onWidgets, start }: { 
             </div>
           </Field>
           <Toggle icon={ImageIcon} label="그림으로 묻기" hint="빈칸 문장 카드에서 한글 뜻 대신 그림을 먼저 보여 줘요. 그림만 보고 떠올릴 수 있는 단어에만 나오고, 「한글 뜻 보기」를 누르면 뜻이 나와요. 뜻을 두 번 잇달아 열어 본 단어는 다시 한글 뜻으로 나와요. 카드 수와 복습 날짜는 그대로예요." on={!!s.pictureQuiz} onChange={(v) => update({ pictureQuiz: v })} />
+          <Toggle icon={Tag} label="다른 품사 물어보기" hint="뜻 카드가 7일 넘게 버티면, 그 단어가 다른 품사로 쓰일 때의 뜻을 한 번 물어요. 알면 그걸로 끝이고, 모르면 그 뜻만 묻는 카드가 내일부터 나와요. 하루에 여섯 번까지만 물어요. 꺼도 카드 앞면의 품사 표는 그대로 보여요." on={s.posAsk !== false} onChange={(v) => update({ posAsk: v })} />
         </Group>
         <Group title="실험 중인 연습">
           <Toggle icon={Mic} label="사진 보고 말하기" hint="연습 탭에 입구가 생겨요. 그림 다섯 장으로 DET 말하기 답 틀을 듣고 따라 말해요. 마이크를 쓰고, 녹음은 저장하지 않아요." on={!!s.speakTrain} onChange={(v) => update({ speakTrain: v })} />

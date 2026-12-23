@@ -14,9 +14,10 @@ export function PosAskView({ word, ask, rate, mode, onDone }: { word: Word; ask:
   const pos = POS_KO[ask.kind === 'sense' ? ask.pos : ask.word.pos] || '다른 품사'
   return (
     <>
-      <div className="px-5 pt-1 pb-2">
+      <div className="px-4 pt-3 pb-2">
         <p className="rounded-lg bg-secondary px-3 py-2 text-meta break-keep text-secondary-foreground">
-          <b>하나만 더 물어볼게요.</b> 「{plainDots(word.ko)}」 뜻은 단단해졌어요. 이 단어는 {pos}로도 쓰여요. 한 번만 묻고, 모르면 그때부터 따로 챙겨요.
+          {/* 짧게: 글자 150% 에서 띠가 길면 카드의 품사 표가 아래 단추에 가린다. 그래서 품사도 여기서 한 번 말한다 */}
+          <b>하나만 더 물어볼게요.</b> 이번에는 {pos}로 쓰일 때의 뜻이에요. 한 번만 묻고, 모르면 따로 챙겨요.
         </p>
       </div>
       {ask.kind === 'sense' ? (

@@ -35,6 +35,10 @@ import { autoBackup } from '@/backup/backup'
 import { useFoldMoving, winNow } from '@/lib/fold'
 import { CardPause, IntroCard, ListeningCard, MeaningCard, SpellChoiceCard, SpellingCard, type CardResult } from './Cards'
 import { WordDetail, exampleKey, hasQuizSentence, quizExampleAt, quizExampleKey } from './WordDetail'
+import { PosAskView, posAskLine } from './PosAskView'
+import { POS_ASK_PER_SESSION, fillSenses, loadPosIndex, posFront, siblingPosOf, type PosAsk } from '@/srs/pos'
+import { answerPosAsk, findPosAsk } from '@/srs/posAsk'
+import { TourCoach } from '@/features/tour/TourCoach'
 import { fitWord } from '@/lib/fitWord'
 import { labOn } from '@/fun/lab'
 import { clearHype, hype, onHype } from '@/fun/hype'
@@ -106,6 +110,8 @@ interface UndoEntry {
   /** 확신을 걸고 한 답 */
   bet?: boolean
   requeuedCardId?: string
+  /** 이 답 뒤의 「다른 품사 한 번 묻기」가 건드린 다른 단어 (12/23): 같이 되돌린다 */
+  also?: UndoSnapshot[]
   /** 이 답이 보스전이었다 */
   boss?: boolean
   /** 하이라이트에 적은 답 */
@@ -184,6 +190,10 @@ function Round({ onExit, onDecisions, onMistakes, newCount, quick, onGo, plan, o
   const [done, setDone] = useState<Summary | null>(null)
   const [undo, setUndo] = useState<UndoEntry | null>(null)
   const [stage, setStage] = useState<Stage | null>(null)
+  // 다른 품사 한 번 묻기 (12/23, srs/pos.ts): 대표 뜻이 단단해진 복습 바로 뒤에 한 장. 한 판에 몇 장까지만
+  const [posAsk, setPosAsk] = useState<{ word: Word; ask: PosAsk } | null>(null)
+  const posAskOn = useRef(true)
+  const posAsks = useRef(0)
   const [askExit, setAskExit] = useState(false)
   // 실험실 「하루 팩 열기」: 지금 찢을 팩, 뒤집은 카드, 이번 판 카드 등급·바퀴 순서
   const [pack, setPack] = useState<{ words: Word[]; rarity: Record<string, Rarity> } | null>(null)
@@ -455,6 +465,9 @@ function Round({ onExit, onDecisions, onMistakes, newCount, quick, onGo, plan, o
         }
       }
       const q = await buildQueue(Date.now(), quick ? { limit: quick, silent } : { newCount, silent, plan })
+      // 카드 앞면의 품사 표시가 기다리지 않게 표제어별 품사를 먼저 읽어 둔다. 1분 퀴즈에서는 묻지 않는다 (짧게 끝나는 판)
+      await loadPosIndex().catch(() => undefined)
+      posAskOn.current = s.posAsk !== false && !quick
       if (stale) return
       if (labOn('boss')) bossRef.current = await loadBoss(q, { quiz: quizModeOf(s), silent, quick: !!quick, hasSentence: hasQuizSentence }).catch(() => null)
       if (stale) return
@@ -492,7 +505,7 @@ function Round({ onExit, onDecisions, onMistakes, newCount, quick, onGo, plan, o
 
   // 다음 카드 고르기: 지금 나올 수 있는 카드 먼저, 없으면 가장 빠른 카드
   useEffect(() => {
-    if (!queue || current || feedback || done || stage || empty) return
+    if (!queue || current || feedback || done || stage || empty || posAsk) return
     // 끝내기를 기다리는 중에 소리를 켜거나 문제 모양을 바꿔 카드가 다시 생기면 끝내지 않는다 (아래에서 필요하면 다시 건다)
     cancelFinish()
     // 카드만: 빈칸 문장·듣기 카드는 목록에 둔 채 건너뛴다 (다시 「자동」으로 바꾸면 이어서 나온다)
@@ -603,7 +616,7 @@ function Round({ onExit, onDecisions, onMistakes, newCount, quick, onGo, plan, o
     lastKind.current = item.kind
     setCurrent(item)
     setQueue(rest)
-  }, [queue, current, feedback, done, stage, empty, quiz, soundOff]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [queue, current, feedback, done, stage, empty, quiz, soundOff, posAsk]) // eslint-disable-line react-hooks/exhaustive-deps
 
   /** 학습 중 문제 모양 바꾸기: 다음 공부 기본값으로도 남긴다 */
   const changeQuiz = (m: QuizMode) => {
@@ -869,12 +882,48 @@ function Round({ onExit, onDecisions, onMistakes, newCount, quick, onGo, plan, o
       setFeedback({ item, result: r, leech: out.leech, unlocked: out.unlockedNow, paused: out.pausedSkills, betMiss, again: sameMiss(item, r) })
     }
     setUndo({ snap, item, correct: r.correct, requeuedCardId: out.againAt ? item.card.id : undefined, combo: prevCombo, bet, boss: fighting, played: labOn('finale') && item.card.skill !== 'sense' })
+    // 다른 품사 한 번 묻기: 뜻 카드를 「알았음」 이상으로 맞혀 단단해졌을 때만 (찾다가 실패해도 답은 이미 저장했으니 넘어간다)
+    if (posAskOn.current && !fighting && item.card.skill === 'meaning' && !item.recall && r.correct && r.grade >= Rating.Good && posAsks.current < POS_ASK_PER_SESSION) {
+      const found = await findPosAsk(item.card.wordId, out.card).catch(() => null)
+      if (found) {
+        posAsks.current++
+        setPosAsk(found)
+      }
+    }
     setCurrent(null)
     } catch (e) {
       // Z1: 저장 공간 부족 · DB 닫힘 등으로 쓰기가 실패하면 화면에 알린다 (카드는 그대로 남는다)
       console.warn('답 저장 실패', e)
       cheer('답을 저장하지 못했어요. 저장 공간을 확인해 주세요.')
     } finally {
+      busy.current = false
+    }
+  }
+
+  /** 다른 품사 물음에 답함 (채점은 뜻 카드와 같다: 알았음 이상이면 아는 것) */
+  async function onPosAnswer(r: CardResult) {
+    if (!posAsk || busy.current) return
+    busy.current = true
+    try {
+      const { word, ask } = posAsk
+      const ok = r.correct && r.grade >= Rating.Good
+      const { snap } = await answerPosAsk(word, ask, { ok, grade: r.grade, ms: r.ms, sess: sessId.current })
+      if (snap) {
+        remember(snap)
+        setUndo((u) => u && { ...u, also: [...(u.also ?? []), snap] })
+        // 아는 단어로 뺀 줄이 이번 판 새 단어로 줄 서 있었으면 뺀다
+        const gone = (queue ?? []).filter((x) => x.kind === 'intro' && x.word.id === snap.wordId).length
+        if (gone) {
+          stats.current.total -= gone
+          setQueue((q) => (q ?? []).filter((x) => !(x.kind === 'intro' && x.word.id === snap.wordId)))
+        }
+      }
+      cheer(posAskLine(ask, ok))
+    } catch (e) {
+      console.warn('다른 품사 물음 저장 실패', e)
+      cheer('답을 저장하지 못했어요. 저장 공간을 확인해 주세요.')
+    } finally {
+      setPosAsk(null)
       busy.current = false
     }
   }
@@ -898,7 +947,12 @@ function Round({ onExit, onDecisions, onMistakes, newCount, quick, onGo, plan, o
     // DB 쓰기가 한 번 실패해도 잠금이 풀려 답 · 되돌리기 · 나가기가 죽지 않게 (12/14 S10)
     try {
     const u = undo
+    setPosAsk(null)
     await restoreSnapshot(u.snap)
+    for (const s of u.also ?? []) {
+      await restoreSnapshot(s)
+      if (sessionSnaps.current.get(s.wordId) === s) sessionSnaps.current.delete(s.wordId)
+    }
     unTyped(u.snap.wordId) // 12/24 QA F4·X4
     combo.current = u.combo ?? 0
     if (u.played) plays.current.pop()
@@ -1073,7 +1127,7 @@ function Round({ onExit, onDecisions, onMistakes, newCount, quick, onGo, plan, o
       {labOn('meme') && <MemePop />}
       <TopBar
         onBack={() => exitRef.current()}
-        title={titleOf(current ?? feedback?.item)}
+        title={posAsk && !feedback && !stage ? '다른 품사' : titleOf(current ?? feedback?.item)}
         right={
           // 간격은 px: 글자 150% 에서 「되돌리기」가 뜨면 6px 넘쳐 화면이 옆으로 밀렸다 (12/23)
           <div className="flex items-center gap-[4px] pr-[8px]">
@@ -1141,7 +1195,7 @@ function Round({ onExit, onDecisions, onMistakes, newCount, quick, onGo, plan, o
         {labOn('progress') ? <LabProgress done={stats.current.cards + stats.current.intros} total={stats.current.total} /> : <Progress value={progress} />}
       </div>
       {!queue && <p className="p-8 text-center text-muted-foreground">불러오는 중…</p>}
-      {queue && !queue.some((x) => !(x.kind === 'review' && heldBy(quiz, x.card.skill, soundOff))) && !current && !feedback && !stage && !fever && !bossFx && <p className="p-8 text-center text-muted-foreground">점수 계산 중…</p>}
+      {queue && !queue.some((x) => !(x.kind === 'review' && heldBy(quiz, x.card.skill, soundOff))) && !current && !feedback && !stage && !fever && !bossFx && !posAsk && <p className="p-8 text-center text-muted-foreground">점수 계산 중…</p>}
       {stage?.boss && bossRef.current && (
         <BossIntro
           fight={bossRef.current}
@@ -1177,6 +1231,11 @@ function Round({ onExit, onDecisions, onMistakes, newCount, quick, onGo, plan, o
           onNext={() => setFeedback(null)}
           onSplit={(meaning) => void onAnswer(feedback.item, { ...feedback.result, split: meaning ? 'meaning' : 'none' })}
         />
+      )}
+      {!stage && !feedback && posAsk && (
+        <CardPause.Provider value={askExit || quizOpen}>
+          <PosAskView key={posAsk.ask.key} word={posAsk.word} ask={posAsk.ask} rate={rate} mode={mode} onDone={(r) => void onPosAnswer(r)} />
+        </CardPause.Provider>
       )}
       {!stage && !feedback && current?.kind === 'intro' && !rarityRef.current[current.word.id] && (
         <IntroCard key={current.word.id} word={current.word} rate={rate} mode={mode} onLearn={() => onIntro(current.word, false)} onKnown={() => onIntro(current.word, true)} />
@@ -1237,6 +1296,11 @@ function Round({ onExit, onDecisions, onMistakes, newCount, quick, onGo, plan, o
         </div>
       )}
       {coachId && <Coach steps={COACH[coachId as CoachId]} onDone={closeCoach} />}
+      {/* 품사가 둘 이상인 단어의 뜻 카드를 처음 만난 자리에서 한 번 (12/23, tourScripts.ts tour-pos) */}
+      <TourCoach
+        id="tour-pos"
+        when={!coachId && !stage && !feedback && !posAsk && !askExit && !quizOpen && current?.kind === 'review' && current.card.skill === 'meaning' && !(quiz === 'fill' && hasQuizSentence(current.word)) && !!posFront(current.word, siblingPosOf(current.word))}
+      />
       {askExit && (
         <ExitSheet
           cards={stats.current.cards}
@@ -1374,6 +1438,8 @@ function ReviewCard({ item, rate, mode, hint, quiz, strictEasy = false, pictureQ
   const key = `${item.card.id}-${item.card.fsrs.reps}`
   // 복습할 때마다 다른 예문 (복습 횟수로 돌아감)
   const ex = item.card.fsrs.reps
+  // 빈칸 문장 카드는 내도 되는 다른 품사 뜻의 예문도 돌려 낸다 (12/23, srs/pos.ts). 첫 단계(철자 고르기)와 뜻 카드의 빈칸은 대표 뜻만
+  const senses = item.card.skill === 'spelling' ? fillSenses(item.word, siblingPosOf(item.word)) : []
   switch (item.card.skill) {
     case 'meaning':
       // 단어 채우기: 예문이 있으면 DET 처럼 빈칸에 쓰기 (없으면 카드)
@@ -1384,7 +1450,7 @@ function ReviewCard({ item, rate, mode, hint, quiz, strictEasy = false, pictureQ
       // 철자 카드 첫 단계는 맞는 철자 고르기, 한 번 맞힐 때까지 (처음 틀리면 기억이 1일 아래로 남는다), 그다음부터 직접 쓰기
       if (item.card.fsrs.reps === 0 || (item.card.fsrs.lapses === 0 && item.card.fsrs.stability < 1))
         return <SpellChoiceCard key={key} word={item.word} onDone={(r) => onDone({ ...r, fmt: 'choice', ex: quizExampleKey(item.word, ex) })} exampleIndex={ex} hint={hint} picture={picture} />
-      return <SpellingCard key={key} word={item.word} onDone={(r) => onDone({ ...r, fmt: 'type', ex: quizExampleKey(item.word, ex) })} exampleIndex={ex} hint={hint} picture={picture} />
+      return <SpellingCard key={key} word={item.word} onDone={(r) => onDone({ ...r, fmt: 'type', ex: quizExampleKey(item.word, ex, senses) })} exampleIndex={ex} hint={hint} picture={picture} senses={senses} />
     case 'listening':
       return <ListeningCard key={key} word={item.word} rate={rate} onDone={(r) => onDone({ ...r, fmt: 'listen' })} />
     case 'sense':
@@ -1425,7 +1491,9 @@ function FeedbackView({ f, onNext, onSplit, showDiff = true }: { f: Feedback; on
   const [asked, setAsked] = useState('')
   async function ask() {
     // 빈칸으로 냈던 바로 그 문장 (퀴즈 전용 문장·대표 뜻 예문을 번갈아 쓰는 규칙 그대로, 12/9)
-    const ex = quizExampleAt(item.word, item.card.fsrs.reps)
+    // 쓰기 단계의 빈칸 문장 카드는 다른 품사 뜻의 예문일 수 있다 (ReviewCard 와 같은 규칙으로 고른다)
+    const typing = item.card.skill === 'spelling' && result.fmt === 'type'
+    const ex = quizExampleAt(item.word, item.card.fsrs.reps, typing ? fillSenses(item.word, siblingPosOf(item.word)) : [])
     const how = await askClaude(buildQuestion(item.word, { sentence: item.card.skill === 'spelling' || result.asFill ? ex?.en : undefined, correct: result.correct }))
     setAsked(how === 'copied' ? '질문을 복사했어요. Claude 앱에 붙여 넣어 보내세요.' : '')
   }

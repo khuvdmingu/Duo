@@ -11,7 +11,7 @@ import type { Sec } from '@/features/settings/SettingsScreen'
  * - 새 기능을 넣으면: 아래 FEATURES 에 한 줄(since = 넣은 날). 새 탭이나 큰 입구면 TOUR 에도 한 마디
  * target 은 화면의 data-coach 값과 같아야 한다 (tour.test.ts 가 확인)
  */
-export type TourId = 'tour-home' | 'tour-home-new' | 'tour-practice' | 'tour-hear' | 'tour-records'
+export type TourId = 'tour-home' | 'tour-home-new' | 'tour-practice' | 'tour-hear' | 'tour-records' | 'tour-pos'
 
 const NAV_TABS: CoachStep = {
   say: '더 하고 싶은 날엔 옆 탭에 들러요. 과녁은 연습, 헤드폰은 듣기, 그래프는 기록이에요.',
@@ -86,6 +86,23 @@ export const TOUR: Record<TourId, CoachStep[]> = {
       target: 'tour-sound',
     },
   ],
+  // 학습 화면: 품사가 둘 이상인 단어의 뜻 카드를 처음 만났을 때 (12/23, srs/pos.ts). 채점 기준을 그 자리에서 알려 준다
+  'tour-pos': [
+    {
+      say: '이 표는 품사예요. 품사가 둘 이상인 단어에만 붙고, 지금 어느 품사로 묻는지 알려 줘요.',
+      move: 'magnify',
+      target: 'pos-front',
+    },
+    {
+      say: '떠올린 뜻이 품사만 다르면 맞힌 거예요. 「대답」을 묻는데 「대답하다」가 떠올랐다면 「알았음」을 골라요.',
+      why: '단어를 안다는 건 모양, 뜻, 쓰임을 아는 거예요. 품사는 쓰임 쪽이라 뜻과 따로 익혀요 (Nation 2001).',
+      move: 'idea',
+    },
+    {
+      say: '뜻이 단단해지면 다른 품사일 때의 뜻을 한 번만 물어볼게요. 모르면 그 뜻만 따로 카드로 만들어 드려요.',
+      move: 'write',
+    },
+  ],
   'tour-records': [
     {
       say: '통계에서는 요즘 얼마나 맞히는지, 이대로면 목표까지 얼마나 가는지 볼 수 있어요.',
@@ -143,6 +160,7 @@ export const FEATURES: { title: string; tab: Tab; items: Feature[] }[] = [
     items: [
       { id: 'study', emoji: 'open-book', title: '오늘 학습', text: '복습과 새 단어를 한 판에 섞어 내요. 뜻을 떠올리고, 듣고, 철자까지 써 봐요.', go: 'study' },
       { id: 'spell', emoji: 'memo', title: '틀린 글자 짚어 주기', text: '철자가 틀리면 「p 뒤의 h를 빼요」처럼 고칠 곳을 알려 줘요.', since: '2026-12-22' },
+      { id: 'pos', emoji: '🏷️', title: '품사가 여러 개인 단어', text: '품사가 둘 이상인 단어는 카드 앞면에 지금 묻는 품사가 보여요. 뜻이 단단해지면 다른 품사일 때의 뜻도 한 번 물어봐요.', go: 'guide', since: '2026-12-24' },
       { id: 'undo', emoji: 'check-mark-button', title: '방금 한 답 되돌리기', text: '잘못 눌렀으면 학습 화면 위의 되돌리기를 눌러요. 마지막 카드도 잠깐 동안 되돌릴 수 있어요.', since: '2026-12-22' },
       { id: 'today', emoji: 'calendar', title: '몇 년 전 오늘', text: '홈 맨 위에 그날 있었던 방송이나 역사 이야기를 띄워요. 누르면 사진과 이야기, 영어 한 문장이 나오고, 모르는 단어는 바로 담을 수 있어요.', go: 'settings-home', since: '2026-12-21' },
     ],
