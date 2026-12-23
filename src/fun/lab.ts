@@ -7,10 +7,10 @@ import { tonesOf, type TonePack } from './tones'
  * 근거·설계는 work/리서치/Duo-재미UX/리서치-2026-12-08.md 「다시 짠 제안」.
  * 화면이 아닌 곳(연속 학습 계산 등)에서도 읽게 지금 값을 여기 담아 둔다 (getSettings 가 채움).
  */
-export type LabKey = 'streak' | 'progress' | 'pack' | 'bet' | 'dex' | 'hype' | 'meme'
+export type LabKey = 'streak' | 'progress' | 'pack' | 'bet' | 'dex' | 'hype' | 'meme' | 'boss'
 
 /**
- * 도파민 모드 일곱 장치 (12/13 주접 채팅·밈 짤 더함). 하나하나가 「재미」와 「공부 효과」를 같이 갖도록 골랐다 (설정에서 둘 다 보여 준다)
+ * 도파민 모드 장치들 (12/13 주접 채팅·밈 짤, 12/23 보스전 더함). 하나하나가 「재미」와 「공부 효과」를 같이 갖도록 골랐다 (설정에서 둘 다 보여 준다)
  */
 export const LAB_ITEMS: { key: LabKey; emoji: string; title: string; fun: string; study: string }[] = [
   {
@@ -61,6 +61,13 @@ export const LAB_ITEMS: { key: LabKey; emoji: string; title: string; fun: string
     title: '밈 짤',
     fun: '맞히거나 틀리거나 큰 순간에 밈 짤이 효과음과 함께 툭! 기본 짤 말고 폰에 저장한 짤, 영상, 소리도 넣을 수 있어요.',
     study: '웃기거나 놀란 순간에 본 단어는 더 오래 남아요 (정서 각성과 기억).',
+  },
+  {
+    key: 'boss',
+    emoji: '👹',
+    title: '발목 잡은 단어 보스전',
+    fun: '자꾸 틀리는 단어 하나가 보스 「족쇄」로 나타나요. 하루에 한 번 붙고, 맞히면 체력이 한 칸 깎여요. 세 번 맞히면 끊어져요!',
+    study: '며칠에 나눠, 다른 문장으로 다시 맞힌 단어가 제일 오래 남아요 (간격을 둔 인출).',
   },
 ]
 

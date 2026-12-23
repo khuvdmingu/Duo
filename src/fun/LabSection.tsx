@@ -14,7 +14,7 @@ import { TonePicker } from './TonePicker'
 /*
  * 설정 → 도파민 모드 (12/8).
  * 고민: 「공부용」과 「재미용」을 나눌까, 엮을까 → 엮는다.
- * 따로 노는 게임 모드는 공부와 떨어져서 재미가 식으면 같이 버려지기 쉽다. 그래서 일곱 장치 모두
+ * 따로 노는 게임 모드는 공부와 떨어져서 재미가 식으면 같이 버려지기 쉽다. 그래서 장치 모두
  * 평소 학습 흐름 안에서 돌고, 항목마다 「재미」와 「공부 효과」를 나란히 보여 준다.
  */
 /** 인사하는 클라드 (12/22): 다 켜면 신난 몸짓을 돌아가며 */
@@ -36,7 +36,7 @@ export function LabSection({ s, update }: { s: Settings; update: (p: Partial<Set
       <div className="flex items-end gap-3 rounded-2xl border bg-card px-4 pt-3 pb-4">
         <ClawdActor move={all ? PARTY_MOVES : CALM_MOVES} px={5} className="shrink-0" />
         <p className="pb-1 text-note leading-6 break-keep">
-          {lines('공부를 게임처럼 만드는 장치 일곱 개예요. 전부 공부랑 엮여 있어서, 놀다 보면 외워져요.')}
+          {lines(`공부를 게임처럼 만드는 장치 ${LAB_ITEMS.length}개예요. 전부 공부랑 엮여 있어서, 놀다 보면 외워져요.`)}
         </p>
       </div>
 

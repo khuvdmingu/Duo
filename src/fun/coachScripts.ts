@@ -1,5 +1,5 @@
 import type { CoachStep } from './Coach'
-import type { LabKey } from './lab'
+import { LAB_ITEMS, type LabKey } from './lab'
 
 /*
  * 클라드 코치 대본 (도파민 모드). 말투: 짧고 장난스럽게, 반말 섞지 않고 「~요」.
@@ -9,9 +9,9 @@ export type CoachId = 'lab-intro' | LabKey | 'pack-level'
 
 export const COACH: Record<CoachId, CoachStep[]> = {
   'lab-intro': [
-    { say: '안녕하세요, 클라드예요! 👋 여긴 「도파민 모드」, 공부를 게임처럼 만드는 장치 일곱 개가 있어요.', move: 'wave' },
+    { say: `안녕하세요, 클라드예요! 👋 여긴 「도파민 모드」, 공부를 게임처럼 만드는 장치가 ${LAB_ITEMS.length}개 있어요.`, move: 'wave' },
     {
-      say: '근데 비밀이 하나 있어요. 일곱 개 전부 사실은 공부 장치예요. 놀다 보면 외워지게 짜 놨어요 😏',
+      say: '근데 비밀이 하나 있어요. 전부 사실은 공부 장치예요. 놀다 보면 외워지게 짜 놨어요 😏',
       why: '재미만 주는 보상(경험치나 뽑기)은 넣지 않았어요. 예고된 보상은 오히려 하고 싶은 마음을 깎거든요.',
       move: 'card',
     },
@@ -129,6 +129,18 @@ export const COACH: Record<CoachId, CoachStep[]> = {
     },
     {
       say: '폰에 저장한 짤, 영상, 소리도 넣을 수 있어요. 설정 → 도파민 모드 → 밈 짤 → 「짤 넣기」. 이 폰에만 저장돼요. 짤이 뜨면 눌러서 바로 닫아요!',
+      move: 'card',
+    },
+  ],
+  boss: [
+    {
+      say: '자꾸 발목 잡는 단어가 있길래 제가 보스로 만들어 왔어요. 이름은 「족쇄」예요 👹',
+      why: '여러 날에 걸쳐 세 번 넘게 틀린 단어만 보스가 돼요. 확신하고 틀린 단어가 맨 먼저예요.',
+      move: 'sweat',
+    },
+    {
+      say: '하루에 딱 한 번만 붙어요. 맞히면 체력이 한 칸 깎이고, 틀려도 다시 차오르지 않아요.',
+      why: '한 번에 몰아서 맞히는 것보다 며칠에 나눠 맞힌 단어가 훨씬 오래 남아요 (간격을 둔 인출).',
       move: 'card',
     },
   ],
