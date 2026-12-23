@@ -114,7 +114,7 @@ export const homeSteps = (id: TourId, topOn: boolean): CoachStep[] => TOUR[id].m
 /** 눌러서 갈 화면. settings-home 처럼 쓰면 설정의 그 갈래로 바로. dex 는 도파민 모드에서 도감을 꺼 두었으면 그 설정으로 (App.tsx openFeature) */
 export type FeatureGo =
   | 'study' | 'quick' | 'mistakes' | 'confuse' | 'confuse-meaning' | 'compose' | 'translate' | 'reading' | 'screening' | 'placement' | 'add'
-  | 'listen' | 'radio' | 'sound' | 'speak'
+  | 'listen' | 'radio' | 'sound' | 'speak' | 'riddle'
   | 'stats' | 'rank' | 'words' | 'decisions' | 'dex'
   | 'lab' | 'guide' | 'widgets'
   | `settings-${Sec}`
@@ -152,6 +152,7 @@ export const FEATURES: { title: string; tab: Tab; items: Feature[] }[] = [
     tab: 'practice',
     items: [
       { id: 'quick', emoji: 'high-voltage', title: '1분 퀴즈', text: '새 단어 없이 복습 10장만 짧게 풀어요.', go: 'quick' },
+      { id: 'riddle', emoji: '🔍', title: '하루 한 단어', text: '단서를 하나씩 열면서 배우고 있는 단어를 맞혀요. 도파민 모드에서 켜면 연습 탭에 나와요.', go: 'riddle', since: '2026-12-24' },
       { id: 'mistakes', emoji: 'open-book', title: '오답노트', text: '틀린 철자와 헷갈린 뜻을 모아 다시 풀어요.', go: 'mistakes' },
       { id: 'ai-notes', emoji: 'light-bulb', title: 'Claude에게 외우는 법 묻기', text: '자꾸 틀리는 단어를 모아 물어보고, 받은 답을 넣으면 그 단어 카드 뒷면에 나와요.', go: 'mistakes', since: '2026-12-23' },
       { id: 'confuse', emoji: 'eyes', title: '헷갈리는 철자', text: '비슷하게 생긴 단어를 나란히 놓고 구별해요.', go: 'confuse' },
@@ -193,6 +194,7 @@ export const FEATURES: { title: string; tab: Tab; items: Feature[] }[] = [
     items: [
       { id: 'lab', emoji: 'high-voltage', title: '도파민 모드', text: '카드 팩, 확신 걸기, 주접 채팅처럼 공부를 게임으로 만드는 장치예요. 마음에 드는 것만 켜요.', go: 'lab' },
       { id: 'hype-tones', emoji: '💬', title: '채팅 말투와 프로필', text: '주접 채팅이 인방, MBTI, 주접 팬, 축구 중계, 사극, 홈쇼핑 말투로 떠들어요. 시청자마다 표정이 바뀌는 픽셀 프로필도 있어요.', since: '2026-12-22', go: 'lab' },
+      { id: 'broadcast', emoji: '👹', title: '보스전과 방송 마무리', text: '자꾸 틀리는 단어가 보스로 나타나요. 판이 끝나면 하이라이트를 보고 다음 판을 골라요. 도파민 모드에서 하나씩 켜요.', go: 'lab', since: '2026-12-24' },
       { id: 'picture', emoji: '🖼️', title: '그림으로 묻기', text: '빈칸 문장에서 한글 뜻 대신 그림을 먼저 보여 줘요. 우리말을 거치지 않고 떠올리는 연습이에요.', go: 'settings-quiz' },
       { id: 'friends', emoji: 'smiling-face-with-sunglasses', title: '홈 친구 고르기', text: '홈에 나올 친구를 고르고 옷과 색을 그림으로 보며 바꿔요. 눈사람과 펭귄, 감귤과 돌하르방 같은 새 친구도 있고, 친구가 둘이면 눈싸움도 해요. 화분이는 공부한 만큼 자라요.', go: 'settings-chars', since: '2026-12-24' },
       { id: 'yeartree', emoji: '🎄', title: '연말 트리', text: '1월 7일까지 홈 구석에 큰 트리가 서요. 친구들이 다가가 장식을 달고, 다 달면 전구가 번쩍여요. 트리를 눌러 봐도 돼요.', go: 'settings-home', since: '2026-12-23', when: () => !!yearTree() },

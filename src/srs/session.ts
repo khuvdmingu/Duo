@@ -272,6 +272,12 @@ export async function studyStartLevel(s: Settings): Promise<Level> {
 export async function pickNewWords(n: number, difficulty: Settings['newDifficulty'] = 'normal', goal: Level[] = [], start: Level = 'B2', model?: LearnerModel | null, round: number = DEFAULT_SETTINGS.roundSize): Promise<Word[]> {
   // NaN 도 0 으로 (NaN <= 0 은 false 라 예전엔 새 단어를 전부 골랐다, Duet L1)
   if (!(n > 0)) return []
+  const { pool, ctx } = await newWordPool(difficulty, goal, start, model)
+  return pickFrom(pool, n, { ...ctx, round })
+}
+
+/** 새 단어 후보를 낼 차례대로 (아직 안 고름). 「다음 판 고르기」(fun/nextRound.ts)가 이 차례의 앞쪽에서 주제 묶음을 만든다 */
+export async function newWordPool(difficulty: Settings['newDifficulty'] = 'normal', goal: Level[] = [], start: Level = 'B2', model?: LearnerModel | null): Promise<{ pool: Word[]; ctx: { todayLex: Set<string>; recent: Word[] } }> {
   // 단어 한 벌을 같이 쓴다 (12/14, db.ts allWords): 홈이 방금 읽은 것을 다시 쓰므로 새 단어 수천 개를 또 읽지 않는다. 차례는 예전과 같다(priority, 같으면 id 순)
   let pool = (await allWords()).filter((w) => w.status === 'new').sort((a, b) => (a.priority < b.priority ? -1 : a.priority > b.priority ? 1 : 0))
   // 내 수준부터: 시작 수준(새 단어 난이도로 한 칸 아래·위) → 그 위 수준 차례 → 아래 수준은 뒤로.
@@ -290,11 +296,7 @@ export async function pickNewWords(n: number, difficulty: Settings['newDifficult
   // 오늘·어제 새로 배운 단어 (같은 표제어·가까운 단어를 떼어 놓으려고)
   const recent = await db.words.where('introducedAt').aboveOrEqual(startOfDayOffset(-1)).toArray()
   const today = startOfToday()
-  return pickFrom(pool, n, {
-    todayLex: new Set(recent.filter((w) => (w.introducedAt ?? 0) >= today).map((w) => w.lemma)),
-    recent,
-    round,
-  })
+  return { pool, ctx: { todayLex: new Set(recent.filter((w) => (w.introducedAt ?? 0) >= today).map((w) => w.lemma)), recent } }
 }
 
 /**
@@ -384,7 +386,8 @@ export function meaningFirst(cards: CardRow[]): CardRow[] {
   return [...cards.filter(first), ...cards.filter((c) => !first(c))]
 }
 
-export async function buildQueue(now = Date.now(), opts: { newCount?: number; limit?: number; silent?: boolean } = {}): Promise<QueueItem[]> {
+/** plan: 「다음 판 고르기」에서 고른 판. 새 단어는 보여 준 바로 그 단어들, 복습은 정한 장수까지 */
+export async function buildQueue(now = Date.now(), opts: { newCount?: number; limit?: number; silent?: boolean; plan?: { newIds: string[]; maxReviews: number } } = {}): Promise<QueueItem[]> {
   // 위젯에서 「몰랐어」 고른 단어를 먼저 앞으로 (12/10 Q5: 위젯 단추로 바로 학습에 들어오면 홈을 안 거쳐 빠지던 것)
   await applyWidgetAnswers(await takeWidgetAnswers())
   await restEasyChecks(now)
@@ -426,6 +429,7 @@ export async function buildQueue(now = Date.now(), opts: { newCount?: number; li
 
   // 시작 전에 직접 고른 수가 있으면 그대로 (과부하 안내는 시작 창에서 한다)
   const budget =
+    opts.plan?.newIds.length ??
     opts.newCount ??
     (settings.reviewMode === 'reviewOnly'
       ? 0
@@ -435,15 +439,15 @@ export async function buildQueue(now = Date.now(), opts: { newCount?: number; li
             n: dueAll.slice(0, MAX_REVIEWS).filter((c) => isCheckCard(c, words.get(c.wordId))).length,
             sec: await checkCardSec(),
           }))
-  const model = settings.adaptive !== false && budget > 0 ? await learnerModel(settings) : null
-  const fresh = await pickNewWords(budget, settings.newDifficulty, settings.goalLevels, await studyStartLevel(settings), model, settings.roundSize ?? DEFAULT_SETTINGS.roundSize)
+  const model = !opts.plan && settings.adaptive !== false && budget > 0 ? await learnerModel(settings) : null
+  const fresh = opts.plan ? (await db.words.bulkGet(opts.plan.newIds)).filter((w): w is Word => w?.status === 'new') : await pickNewWords(budget, settings.newDifficulty, settings.goalLevels, await studyStartLevel(settings), model, settings.roundSize ?? DEFAULT_SETTINGS.roundSize)
 
   // 복습 단어 비율 (말해보카): 새 단어가 있으면 복습은 비율만큼까지만. 남은 복습은 다음 판에 차례로 나온다.
   // 12/10 R2 (사용자 결정 ⑬): 밀려서 새 단어가 시간 예산으로 줄어든 날은 「새 단어의 3배」와 「오늘 복습 ÷ 남은 시간대」 중 큰 쪽까지
   // (예전엔 새 단어 3개면 복습도 9장뿐이라 밀린 복습이 줄지 않았다)
   const already = await introducedToday()
-  const squeezed = opts.newCount === undefined && settings.reviewMode !== 'reviewOnly' && settings.reviewMode !== 'reviewFirst' && budget < Math.max(0, dailyNew - already)
-  const cap = reviewCapFor(fresh.length, settings, squeezed ? valid.length : 0, slotsLeftToday(new Date(now)))
+  const squeezed = !opts.plan && opts.newCount === undefined && settings.reviewMode !== 'reviewOnly' && settings.reviewMode !== 'reviewFirst' && budget < Math.max(0, dailyNew - already)
+  const cap = opts.plan ? opts.plan.maxReviews : reviewCapFor(fresh.length, settings, squeezed ? valid.length : 0, slotsLeftToday(new Date(now)))
   const queue: QueueItem[] = cap === null ? reviews : [...toItems(valid.slice(0, cap)), ...heldItems]
   const round = settings.roundSize ?? DEFAULT_SETTINGS.roundSize
   for (let i = 0; i < fresh.length; i += round) {

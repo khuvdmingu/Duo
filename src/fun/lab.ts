@@ -7,10 +7,10 @@ import { tonesOf, type TonePack } from './tones'
  * 근거·설계는 work/리서치/Duo-재미UX/리서치-2026-12-08.md 「다시 짠 제안」.
  * 화면이 아닌 곳(연속 학습 계산 등)에서도 읽게 지금 값을 여기 담아 둔다 (getSettings 가 채움).
  */
-export type LabKey = 'streak' | 'progress' | 'pack' | 'bet' | 'dex' | 'hype' | 'meme'
+export type LabKey = 'streak' | 'progress' | 'pack' | 'bet' | 'dex' | 'hype' | 'meme' | 'boss' | 'finale' | 'next' | 'riddle'
 
 /**
- * 도파민 모드 일곱 장치 (12/13 주접 채팅·밈 짤 더함). 하나하나가 「재미」와 「공부 효과」를 같이 갖도록 골랐다 (설정에서 둘 다 보여 준다)
+ * 도파민 모드 장치들 (12/13 주접 채팅·밈 짤, 12/23 보스전 더함). 하나하나가 「재미」와 「공부 효과」를 같이 갖도록 골랐다 (설정에서 둘 다 보여 준다)
  */
 export const LAB_ITEMS: { key: LabKey; emoji: string; title: string; fun: string; study: string }[] = [
   {
@@ -61,6 +61,34 @@ export const LAB_ITEMS: { key: LabKey; emoji: string; title: string; fun: string
     title: '밈 짤',
     fun: '맞히거나 틀리거나 큰 순간에 밈 짤이 효과음과 함께 툭! 기본 짤 말고 폰에 저장한 짤, 영상, 소리도 넣을 수 있어요.',
     study: '웃기거나 놀란 순간에 본 단어는 더 오래 남아요 (정서 각성과 기억).',
+  },
+  {
+    key: 'boss',
+    emoji: '👹',
+    title: '발목 잡은 단어 보스전',
+    fun: '자꾸 틀리는 단어 하나가 보스 「족쇄」로 나타나요. 하루에 한 번 붙고, 맞히면 체력이 한 칸 깎여요. 세 번 맞히면 끊어져요!',
+    study: '며칠에 나눠, 다른 문장으로 다시 맞힌 단어가 제일 오래 남아요 (간격을 둔 인출).',
+  },
+  {
+    key: 'finale',
+    emoji: '🎆',
+    title: '방송 마무리',
+    fun: '마지막 한 장을 맞히면 축포가 터지고, 끝 화면에 오늘의 하이라이트가 나와요. 최고 연속, 설욕한 단어, 베스트 댓글까지!',
+    study: '「다음 방송 예고」에서 틀린 단어의 뜻을 한 번 더 떠올리고 끝내요 (인출 연습).',
+  },
+  {
+    key: 'next',
+    emoji: '🎁',
+    title: '다음 판 고르기',
+    fun: '한 판이 끝나면 다음 판을 셋 중에서 골라요. 복습, 주제별 새 단어, 가벼운 코너까지, 뭐가 나올지는 매번 달라요!',
+    study: '스스로 고르면 더 하고 싶고 조금 더 잘 기억해요 (자기 선택 효과). 새 단어는 오늘 몫이 남았을 때만 나와요.',
+  },
+  {
+    key: 'riddle',
+    emoji: '🔍',
+    title: '하루 한 단어',
+    fun: '단서를 하나씩 열면서 오늘의 단어를 맞혀요. 영어 풀이만 보고 맞히면 대단한 거예요! 연습 탭에 하루 하나씩 나와요.',
+    study: '배우고 있는 단어를 뜻에서 거꾸로 꺼내 써 봐요 (인출 연습). 채점하지 않아서 복습 날짜는 그대로예요.',
   },
 ]
 

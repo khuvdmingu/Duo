@@ -2,6 +2,8 @@ import type { Level } from '@/data/types'
 import * as L from './hypeLines'
 import { hypeTones } from './lab'
 import type { Tag, ToneKey, TonePack } from './tones'
+import { PAST } from './tones/past'
+import { agoWords, type Memory } from './memory'
 
 /*
  * 도파민 모드 「주접 채팅」(12/13): 학습 중 일어난 일을 받아, 가짜 시청자 채팅·하트·도장 글씨·이모지 비·후원 알림을 짠다.
@@ -11,11 +13,14 @@ import type { Tag, ToneKey, TonePack } from './tones'
  * 틀렸을 때: 놀림은 늘 편들기 답글과 짝. 잇달아 3번 넘게 틀리면 놀림은 멈추고 응원만.
  * 🤖 시청자는 이름 없이 이모지로만 나온다 (AI 챗봇이 저지르는 짓 개그). 놀림이 아니라 🤖 가 웃음거리다.
  * 말투(12/22): 인방, MBTI, 주접 팬, 축구 중계, 사극, 홈쇼핑 (tones/). 설정에서 고르고, 여러 개면 반응마다 하나씩 뽑는다.
+ * 기억하는 시청자(12/23): 그 단어의 지난 기록(ev.mem)이 있으면 「이거 어제도 틀린 단어 아님?」처럼 말한다. 지금 푼 단어 이야기만 한다.
  * 진짜 채팅창처럼(12/22): 큰 순간엔 여럿이 같은 말을 도배하고, 가끔 공부와 상관없는 잡담, 알림 줄, 🤖 와의 짧은 대화가 낀다.
  */
 export type HypeEv =
-  | { t: 'correct'; w: string; level?: Level | null; combo: number; fast?: boolean; hard?: boolean; bet?: boolean; comeback?: boolean }
-  | { t: 'wrong'; w: string; run: number; bet?: boolean }
+  | { t: 'correct'; w: string; level?: Level | null; combo: number; fast?: boolean; hard?: boolean; bet?: boolean; comeback?: boolean; mem?: Memory | null; /** 이 판의 마지막 한 장 (방송 마무리) */ last?: boolean }
+  | { t: 'wrong'; w: string; run: number; bet?: boolean; mem?: Memory | null }
+  /** 발목 잡은 단어 보스전: ok = 한 칸 깎음, won = 쓰러뜨림 */
+  | { t: 'boss'; w: string; ok: boolean; won: boolean }
   | { t: 'known'; w: string }
   | { t: 'learn'; w: string }
   | { t: 'reveal'; w: string }
@@ -96,7 +101,7 @@ export function hype(ev: HypeEv) {
 }
 
 // ── 고르기: 같은 대사가 금방 다시 나오지 않게 (묶음 크기의 60% 동안은 건너뜀) ──
-type Ctx = { w?: string; combo?: number }
+type Ctx = { w?: string; combo?: number; mem?: Memory | null }
 const recent = new Map<readonly string[], number[]>()
 /** 단어·연속 수가 없는 순간(황금 카드·한 판 끝 등)엔 {w}·{n} 이 든 대사를 건너뛴다 */
 function pick(pool: readonly string[], ev: { w?: string; combo?: number } = {}): string {
@@ -111,7 +116,11 @@ function pick(pool: readonly string[], ev: { w?: string; combo?: number } = {}):
   return pool[i]
 }
 const chance = (p: number) => Math.random() < p
-const fill = (s: string, ev: { w?: string; combo?: number }) => s.replaceAll('{w}', ev.w ?? '').replaceAll('{n}', String(ev.combo ?? '')).replace(/\s{2,}/g, ' ').trim()
+const fill = (s: string, ev: Ctx) => {
+  const out = s.replaceAll('{w}', ev.w ?? '').replaceAll('{n}', String(ev.combo ?? ''))
+  const m = ev.mem
+  return (m ? out.replaceAll('{k}', String(m.misses)).replaceAll('{d}', String(m.seenDays)).replaceAll('{agodo}', agoWords(m.missDays).also).replaceAll('{ago}', agoWords(m.missDays).ago) : out).replace(/\s{2,}/g, ' ').trim()
+}
 
 /** 방금 말한 사람들 (같은 사람이 잇달아 말하지 않게) */
 let lastNicks: string[] = []
@@ -182,6 +191,16 @@ function donationAs(P: TonePack, pool: readonly string[], ev: Ctx, rich: boolean
   return { nick: by.nick, gift: P.gift, amount: any(amounts), msg: by.text }
 }
 
+/** 지난 기록이 있는 단어에서 그 이야기를 꺼낼 확률. 매번 하면 감시받는 느낌이 든다 */
+const MEM_CHANCE = 0.5
+/** 맞혔을 때 꺼낼 이야기. 어제 틀린 것이 먼저, 그다음 여러 번 틀린 것, 오랜만인 것 */
+const rightPool = (m: Memory): 'rightAfter' | 'rightCount' | 'long' | null => (m.lastWrong && m.missDays <= 14 ? 'rightAfter' : m.misses >= 3 ? 'rightCount' : m.seenDays >= 14 ? 'long' : null)
+/** 틀렸을 때. misses 는 방금 것까지 센 수 */
+const wrongPool = (m: Memory): 'wrongDay' | 'wrongCount' | null => {
+  const day = m.missDays <= 7
+  return m.misses >= 3 && (!day || chance(0.5)) ? 'wrongCount' : day ? 'wrongDay' : null
+}
+
 /** 한 반응은 한 말투로만 짠다 (여러 말투를 골랐으면 반응마다 하나씩 뽑음) */
 function plan(ev: HypeEv, P: TonePack): Omit<HypeShow, 'badge' | 'tone'> | null {
   const spoke = new Set<string>()
@@ -198,18 +217,23 @@ function plan(ev: HypeEv, P: TonePack): Omit<HypeShow, 'badge' | 'tone'> | null 
     return ln
   }
   const donation = (pool: readonly string[], e: Ctx, rich = false) => donationAs(P, pool, e, rich)
+  const past = PAST[P.key]
   switch (ev.t) {
     case 'correct': {
       const milestone = ev.combo >= 5 && ev.combo % 5 === 0
-      const big = milestone || !!ev.bet || !!ev.comeback || chance(1 / 14)
-      // 잔잔한 순간에 가끔: 🤖 와의 대화나 잡담 (공부 반응 한 줄 뒤에)
-      if (!big && !ev.fast && !ev.hard && chance(0.16)) {
+      const big = milestone || !!ev.bet || !!ev.comeback || !!ev.last || chance(1 / 14)
+      // 잔잔한 순간에 가끔: 🤖 와의 대화나 잡담 (공부 반응 한 줄 뒤에). 할 말이 있는 단어(지난 기록)면 그 이야기가 먼저다
+      if (!big && !ev.fast && !ev.hard && !(ev.mem && rightPool(ev.mem)) && chance(0.16)) {
         const talk = chance(0.5) ? botChat(P) : chatter(P)
         if (talk.length) return { lines: talk.length > 3 ? talk : [say(P.correct, ev), ...talk], hearts: 3, heartSet: 'love', viewers: 30 }
       }
       const lines: HypeLine[] = []
       if (ev.bet) lines.push(say(P.betWin, ev))
       if (ev.comeback) lines.push(say(P.comeback, ev))
+      else if (ev.mem && chance(MEM_CHANCE)) {
+        const pool = rightPool(ev.mem)
+        if (pool) lines.push(say(past[pool], ev))
+      }
       if (milestone) lines.push(say(P.combo, ev), say(P.combo, ev))
       if (ev.fast) lines.push(say(P.fast, ev))
       else if (ev.hard) lines.push(say(P.hard, ev))
@@ -221,7 +245,7 @@ function plan(ev: HypeEv, P: TonePack): Omit<HypeShow, 'badge' | 'tone'> | null 
       if (big) lines.push(say(P.correct, ev))
       const stamp = !big
         ? undefined
-        : { tone: 'good' as const, text: fill(pick(ev.bet ? P.stamp.betWin : ev.comeback ? P.stamp.comeback : milestone ? P.stamp.combo : P.stamp.correct, ev), ev) }
+        : { tone: ev.last ? ('gold' as const) : ('good' as const), text: fill(pick(ev.bet ? P.stamp.betWin : ev.comeback ? P.stamp.comeback : milestone ? P.stamp.combo : P.stamp.correct, ev), ev) }
       return {
         // 도배가 먼저 우르르, 읽을 만한 말은 그 뒤에 남는다
         lines: big ? [...wave(P, P.waves), ...lines.slice(0, 5), ...(chance(0.35) ? system(P) : [])] : [...lines.slice(0, 3), ...(chance(0.06) ? system(P) : [])],
@@ -229,7 +253,7 @@ function plan(ev: HypeEv, P: TonePack): Omit<HypeShow, 'badge' | 'tone'> | null 
         heartSet: 'love',
         stamp,
         rain: big ? L.RAIN.correct : undefined,
-        donate: big && (ev.bet || ev.combo % 10 === 0 || chance(0.4)) ? donation(P.donate, ev, ev.combo >= 10) : undefined,
+        donate: big && (ev.bet || ev.last || ev.combo % 10 === 0 || chance(0.4)) ? donation(P.donate, ev, ev.combo >= 10) : undefined,
         big,
         // 「슝」은 빨리 맞힐 때마다 나면 질린다: 셋에 하나
         cue: ev.bet ? 'betWin' : ev.comeback ? 'comeback' : !big && ev.fast && chance(0.35) ? 'fast' : undefined,
@@ -246,8 +270,10 @@ function plan(ev: HypeEv, P: TonePack): Omit<HypeShow, 'badge' | 'tone'> | null 
       const big = !!ev.bet || chance(1 / 8)
       const lines: HypeLine[] = []
       if (ev.bet) lines.push(say(P.betLose, ev))
-      if (chance(0.55)) {
-        const tease = say(P.tease, ev)
+      const memPool = ev.mem && chance(MEM_CHANCE) ? wrongPool(ev.mem) : null
+      if (memPool || chance(0.55)) {
+        // 지난 기록을 들먹이는 말도 놀림이라 늘 편들기 답글과 짝
+        const tease = memPool ? say(past[memPool], ev) : say(P.tease, ev)
         lines.push(tease, { ...say(P.defend, ev, tease), reply: true })
         if (chance(0.3)) lines.push({ ...say(P.defend, ev, tease), reply: true })
       } else {
@@ -264,6 +290,20 @@ function plan(ev: HypeEv, P: TonePack): Omit<HypeShow, 'badge' | 'tone'> | null 
         donate: big && chance(0.5) ? donation(P.donateWrong, ev) : undefined,
         big,
         cue: ev.bet ? 'betLose' : undefined,
+      }
+    }
+    case 'boss': {
+      if (!ev.ok) return { lines: [say(past.bossMiss, ev), ...(chance(0.6) ? [say(P.support, ev)] : [])], hearts: 4, heartSet: 'pat' }
+      if (!ev.won) return { lines: [...wave(P, P.waves), say(past.bossHit, ev), say(past.bossHit, ev)], hearts: 10, heartSet: 'love', cue: 'comeback', viewers: 400 }
+      return {
+        lines: [...wave(P, P.waves), say(past.bossWin, ev), say(past.bossWin, ev), say(P.comeback, ev), say(past.bossWin, ev)],
+        hearts: 14,
+        heartSet: 'love',
+        stamp: { tone: 'gold', text: pick(P.stamp.comeback) },
+        rain: L.RAIN.gold,
+        donate: donation(P.donate, ev, true),
+        big: true,
+        viewers: 1500,
       }
     }
     case 'known':

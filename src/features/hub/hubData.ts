@@ -8,6 +8,7 @@ import { composeMinutes } from '@/features/compose/round'
 import { dayKey } from '@/srs/streak'
 import { labOn } from '@/fun/lab'
 import { dexSummary } from '@/fun/dex'
+import { riddleToday, type RiddleToday } from '@/fun/riddle'
 
 /*
  * 「연습」·「기록」 탭이 보여 줄 한 줄 숫자들 (12/19). 예전엔 홈이 다 계산해 홈 아래 카드로 보였다.
@@ -24,6 +25,8 @@ export interface HubInfo {
   compose: { today: number; lv: number; min: number }
   reading: { next: Reading; read: number; total: number }
   dex: { total: number; faded: number } | null
+  /** 도파민 모드 「하루 한 단어」 (꺼져 있으면 null) */
+  riddle: RiddleToday | null
 }
 
 export async function loadHubInfo(s: Settings): Promise<HubInfo> {
@@ -47,5 +50,6 @@ export async function loadHubInfo(s: Settings): Promise<HubInfo> {
   const rd = await readingProgress()
   const reading = { next: nextReading(rd), read: Object.keys(rd).length, total: READINGS.length }
   const dex = labOn('dex', s) ? await dexSummary() : null
-  return { s, unscreened, mine, picked, lastPlacement: placements.at(-1) ?? null, wrong7, hot30, compose, reading, dex }
+  const riddle = labOn('riddle', s) ? await riddleToday() : null
+  return { s, unscreened, mine, picked, lastPlacement: placements.at(-1) ?? null, wrong7, hot30, compose, reading, dex, riddle }
 }
