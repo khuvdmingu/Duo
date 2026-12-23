@@ -35,7 +35,7 @@ import { CITIES } from '@/lib/weather'
 import { BGM_TRACKS, bgmAllIds, bgmConfigure, bgmCurrent, bgmNext, bgmNow, bgmPlay, moodAt, onBgmChange } from '@/lib/bgm'
 import { addMyMusic, listMyMusic, myMusicReady } from '@/lib/myMusic'
 import { MyMusicList } from './MyMusicList'
-import { APP_ICONS, appIconSupported, patchWidget, setAppIcon } from '@/native/widget'
+import { APP_ICONS, APP_ICON_GROUPS, appIconSupported, patchWidget, setAppIcon } from '@/native/widget'
 import { PACK_KINDS, PACK_LABEL, downloadPacks, packManifest, packStatus, packSupported, removePacks, type PackKind, type PackManifest } from '@/native/audioPack'
 import { Progress } from '@/components/ui/progress'
 import { Capacitor } from '@capacitor/core'
@@ -802,25 +802,7 @@ export function SettingsScreen({ onExit, onGuide, onTour, onWidgets, start }: { 
         {appIconSupported() && onWidgets && <LinkRow mark="📱" title="위젯 놓기" sub="단어 카드, 듣기, 연속 학습처럼 열네 가지를 바로 놓아요" onClick={onWidgets} />}
         {appIconSupported() && (
           <Field icon={Sparkles} label="앱 아이콘" hint="폰 홈 화면에 놓이는 아이콘을 바꿔요. 바꾼 뒤 아이콘이 사라지면 앱 목록에서 다시 꺼내 놓으세요.">
-            <div className="grid grid-cols-3 gap-2">
-              {APP_ICONS.map((ic) => {
-                const on = (s.appIcon ?? 'kiwi1') === ic.id
-                return (
-                  <button
-                    key={ic.id}
-                    onClick={() => {
-                      update({ appIcon: ic.id })
-                      void setAppIcon(ic.id)
-                    }}
-                    className={cn('flex flex-col items-center gap-1 rounded-md border p-2', on ? 'border-primary bg-secondary' : '')}
-                    aria-pressed={on}
-                  >
-                    <img src={`${import.meta.env.BASE_URL}icons/${ic.id}.webp`} alt="" className="size-14 rounded-[14px]" />
-                    <span className={cn('text-cap leading-tight', on ? 'font-semibold text-secondary-foreground' : 'text-muted-foreground')}>{ic.label}</span>
-                  </button>
-                )
-              })}
-            </div>
+            <AppIconPicker s={s} update={update} />
           </Field>
         )}
         {!phoneOk() && <p className="text-meta leading-5 text-muted-foreground">학습 알림, 위젯, 앱 아이콘은 안드로이드 앱에서만 바꿀 수 있어요.</p>}
@@ -932,6 +914,48 @@ const CHAR_TABS = [
   ['plant', '화분이'],
 ] as const
 type CharTab = (typeof CHAR_TABS)[number][0]
+
+/** 앱 아이콘 24종을 클라드, 키위, 글자 탭으로 나눠 고른다. 지금 쓰는 아이콘이 있는 탭부터 연다 (12/23) */
+function AppIconPicker({ s, update }: { s: Settings; update: (p: Partial<Settings>) => void }) {
+  const cur = APP_ICONS.find((x) => x.id === s.appIcon) ?? APP_ICONS.find((x) => x.id === 'kiwi1')!
+  const [group, setGroup] = useState<string>(cur.group)
+  return (
+    <div className="flex flex-col gap-3">
+      <div role="tablist" aria-label="아이콘 갈래" className="grid grid-cols-3 gap-1 rounded-xl bg-muted p-1">
+        {APP_ICON_GROUPS.map((g) => (
+          <button
+            key={g.id}
+            role="tab"
+            aria-selected={group === g.id}
+            onClick={() => setGroup(g.id)}
+            className={cn('min-h-11 rounded-lg px-1 text-sm font-semibold transition-colors', group === g.id ? 'bg-card text-foreground shadow-sm' : 'text-muted-foreground')}
+          >
+            {g.label} <span className="text-cap font-normal tabular-nums">{APP_ICONS.filter((x) => x.group === g.id).length}</span>
+          </button>
+        ))}
+      </div>
+      <div className="grid grid-cols-3 gap-2">
+        {APP_ICONS.filter((x) => x.group === group).map((ic) => {
+          const on = cur.id === ic.id
+          return (
+            <button
+              key={ic.id}
+              onClick={() => {
+                update({ appIcon: ic.id })
+                void setAppIcon(ic.id)
+              }}
+              className={cn('flex flex-col items-center gap-1 rounded-md border p-2', on ? 'border-primary bg-secondary' : '')}
+              aria-pressed={on}
+            >
+              <img src={`${import.meta.env.BASE_URL}icons/${ic.id}.webp`} alt="" className="size-14 rounded-[14px]" />
+              <span className={cn('text-cap leading-tight', on ? 'font-semibold text-secondary-foreground' : 'text-muted-foreground')}>{ic.label}</span>
+            </button>
+          )
+        })}
+      </div>
+    </div>
+  )
+}
 
 function CharSection({ s, update }: { s: Settings; update: (p: Partial<Settings>) => void }) {
   const [tab, setTab] = useState<CharTab>('friends')

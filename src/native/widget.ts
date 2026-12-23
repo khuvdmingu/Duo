@@ -71,12 +71,36 @@ const Bridge = registerPlugin<WidgetBridge>('WidgetBridge')
 
 /** 앱 아이콘 바꾸기 (안드로이드만, 그림은 scripts/app-icons.py). 홈 화면에 둔 아이콘은 다시 놓아야 할 수 있다 */
 export const APP_ICONS = [
-  { id: 'kiwi1', label: '키위 머리띠' },
-  { id: 'kiwi4', label: '키위 번쩍' },
-  { id: 'kiwi5', label: '발목 잡힌 키위' },
-  { id: 'clawd1', label: '클라드 머리띠' },
-  { id: 'clawd4', label: '클라드 번쩍' },
-  { id: 'clawd5', label: '발목 잡힌 클라드' },
+  { id: 'clawd1', group: 'clawd', label: '클라드 머리띠' },
+  { id: 'clawd4', group: 'clawd', label: '클라드 번쩍' },
+  { id: 'clawd5', group: 'clawd', label: '발목 잡힌 클라드' },
+  { id: 'clawd6', group: 'clawd', label: '뿌리치는 클라드' },
+  { id: 'clawd7', group: 'clawd', label: '쇠사슬 끊은 클라드' },
+  { id: 'clawd8', group: 'clawd', label: 'A를 밟은 클라드' },
+  { id: 'clawd9', group: 'clawd', label: '카드에 잡힌 클라드' },
+  { id: 'clawd10', group: 'clawd', label: '씩씩한 클라드' },
+  { id: 'clawd11', group: 'clawd', label: '신난 클라드' },
+  { id: 'clawd12', group: 'clawd', label: '풀려난 클라드' },
+  { id: 'clawd13', group: 'clawd', label: 'A에 올라탄 클라드' },
+  { id: 'clawd14', group: 'clawd', label: '카드를 떠난 클라드' },
+  { id: 'kiwi1', group: 'kiwi', label: '키위 머리띠' },
+  { id: 'kiwi4', group: 'kiwi', label: '키위 번쩍' },
+  { id: 'kiwi5', group: 'kiwi', label: '발목 잡힌 키위' },
+  { id: 'kiwi6', group: 'kiwi', label: '화난 키위' },
+  { id: 'kiwi7', group: 'kiwi', label: '큰 발 키위' },
+  { id: 'kiwi8', group: 'kiwi', label: 'a를 뽑는 키위' },
+  { id: 'kiwi9', group: 'kiwi', label: '달아나는 키위' },
+  { id: 'kiwi10', group: 'kiwi', label: '신난 키위' },
+  { id: 'letter1', group: 'letter', label: '밧줄 a' },
+  { id: 'letter2', group: 'letter', label: '운동화' },
+  { id: 'letter3', group: 'letter', label: '걷는 A' },
+  { id: 'letter4', group: 'letter', label: '말풍선 a' },
+] as const
+/** 설정에서 나눠 보여 주는 묶음 (24종이라 한 번에 다 깔면 길다) */
+export const APP_ICON_GROUPS = [
+  { id: 'clawd', label: '클라드' },
+  { id: 'kiwi', label: '키위' },
+  { id: 'letter', label: '글자' },
 ] as const
 export type AppIcon = (typeof APP_ICONS)[number]['id']
 export const appIconSupported = () => Capacitor.getPlatform() === 'android'

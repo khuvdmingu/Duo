@@ -138,7 +138,7 @@ pnpm icons        # 앱 아이콘 다시 만들기 → public/
 ```
 
 안드로이드 앱은 Capacitor 9 로 감쌌다 (`android/`). 웹 코드를 고친 뒤 `pnpm build && pnpm exec cap sync android`.
-웹 아이콘은 `pnpm icons`, 안드로이드 홈 화면 아이콘 6종(키위·Clawd 마다 머리띠·번쩍·발목)은 `python scripts/app-icons.py` 로 만든다(원본은 저장소 밖 `../duo-assets`). 설정 「앱 아이콘」이 AndroidManifest 의 activity-alias 하나만 켠다.
+웹 아이콘은 `pnpm icons`, 안드로이드 홈 화면 아이콘 24종(클라드 12, 키위 8, 글자 4)은 `python scripts/app-icons.py` 로 만든다(원본은 저장소 밖 `../duo-assets`). 설정 「앱 아이콘」이 AndroidManifest 의 activity-alias 하나만 켠다.
 
 ### 자연스러운 발음
 - 컴에서 [Kokoro-82M](https://huggingface.co/hexgrad/Kokoro-82M)(Apache-2.0, kokoro-js)으로 미리 만든 음성(opus)을 앱에 넣는다. 목소리는 미국식 af_heart.

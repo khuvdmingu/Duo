@@ -283,8 +283,11 @@ export interface Settings {
   /** 학습 중 떠 있는 친구: 위치(위 가운데 · 오른쪽 위 · 왼쪽 아래 · 끄기)와 나오는 때(늘 · 반응할 때만) */
   buddyPos?: 'top' | 'right' | 'left' | 'off'
   buddyShow?: 'always' | 'react'
-  /** 앱 아이콘 (안드로이드 activity-alias, native/widget.ts APP_ICONS). 5 는 a 가 발목을 붙잡은 그림 (12/23) */
-  appIcon?: 'kiwi1' | 'kiwi4' | 'kiwi5' | 'clawd1' | 'clawd4' | 'clawd5'
+  /** 앱 아이콘 24종 (안드로이드 activity-alias, native/widget.ts APP_ICONS) */
+  appIcon?:
+    | 'clawd1' | 'clawd4' | 'clawd5' | 'clawd6' | 'clawd7' | 'clawd8' | 'clawd9' | 'clawd10' | 'clawd11' | 'clawd12' | 'clawd13' | 'clawd14'
+    | 'kiwi1' | 'kiwi4' | 'kiwi5' | 'kiwi6' | 'kiwi7' | 'kiwi8' | 'kiwi9' | 'kiwi10'
+    | 'letter1' | 'letter2' | 'letter3' | 'letter4'
   /** 자연스러운 발음(Kokoro 로 미리 만든 음성) 쓰기 — 기본 켬 */
   naturalVoice?: boolean
   /** 자연스러운 발음 목소리: 여자 · 남자 · 번갈아 (12/7) */

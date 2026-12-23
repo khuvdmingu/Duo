@@ -103,6 +103,259 @@
             </intent-filter>
         </activity-alias>
 
+        <!-- 12/23 저녁에 더한 18종 (12/22 후보 나머지) -->
+        <activity-alias
+            android:name=".IconKiwi6"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_kiwi6"
+            android:label="@string/title_activity_main"
+            android:roundIcon="@mipmap/ic_launcher_kiwi6_round"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <activity-alias
+            android:name=".IconKiwi7"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_kiwi7"
+            android:label="@string/title_activity_main"
+            android:roundIcon="@mipmap/ic_launcher_kiwi7_round"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <activity-alias
+            android:name=".IconKiwi8"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_kiwi8"
+            android:label="@string/title_activity_main"
+            android:roundIcon="@mipmap/ic_launcher_kiwi8_round"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <activity-alias
+            android:name=".IconKiwi9"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_kiwi9"
+            android:label="@string/title_activity_main"
+            android:roundIcon="@mipmap/ic_launcher_kiwi9_round"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <activity-alias
+            android:name=".IconKiwi10"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_kiwi10"
+            android:label="@string/title_activity_main"
+            android:roundIcon="@mipmap/ic_launcher_kiwi10_round"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <activity-alias
+            android:name=".IconClawd6"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_clawd6"
+            android:label="@string/title_activity_main"
+            android:roundIcon="@mipmap/ic_launcher_clawd6_round"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <activity-alias
+            android:name=".IconClawd7"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_clawd7"
+            android:label="@string/title_activity_main"
+            android:roundIcon="@mipmap/ic_launcher_clawd7_round"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <activity-alias
+            android:name=".IconClawd8"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_clawd8"
+            android:label="@string/title_activity_main"
+            android:roundIcon="@mipmap/ic_launcher_clawd8_round"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <activity-alias
+            android:name=".IconClawd9"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_clawd9"
+            android:label="@string/title_activity_main"
+            android:roundIcon="@mipmap/ic_launcher_clawd9_round"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <activity-alias
+            android:name=".IconClawd10"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_clawd10"
+            android:label="@string/title_activity_main"
+            android:roundIcon="@mipmap/ic_launcher_clawd10_round"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <activity-alias
+            android:name=".IconClawd11"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_clawd11"
+            android:label="@string/title_activity_main"
+            android:roundIcon="@mipmap/ic_launcher_clawd11_round"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <activity-alias
+            android:name=".IconClawd12"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_clawd12"
+            android:label="@string/title_activity_main"
+            android:roundIcon="@mipmap/ic_launcher_clawd12_round"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <activity-alias
+            android:name=".IconClawd13"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_clawd13"
+            android:label="@string/title_activity_main"
+            android:roundIcon="@mipmap/ic_launcher_clawd13_round"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <activity-alias
+            android:name=".IconClawd14"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_clawd14"
+            android:label="@string/title_activity_main"
+            android:roundIcon="@mipmap/ic_launcher_clawd14_round"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <activity-alias
+            android:name=".IconLetter1"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_letter1"
+            android:label="@string/title_activity_main"
+            android:roundIcon="@mipmap/ic_launcher_letter1_round"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <activity-alias
+            android:name=".IconLetter2"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_letter2"
+            android:label="@string/title_activity_main"
+            android:roundIcon="@mipmap/ic_launcher_letter2_round"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <activity-alias
+            android:name=".IconLetter3"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_letter3"
+            android:label="@string/title_activity_main"
+            android:roundIcon="@mipmap/ic_launcher_letter3_round"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <activity-alias
+            android:name=".IconLetter4"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_letter4"
+            android:label="@string/title_activity_main"
+            android:roundIcon="@mipmap/ic_launcher_letter4_round"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
         <!-- 홈 화면 위젯: 작은 「오늘」, 중간 「오늘의 단어」 (데이터는 WidgetBridgePlugin 이 넘겨줌) -->
         <!-- 듣기 모드 재생 서비스: 잠금 화면·알림·이어폰 단추로 멈춤·넘기기 (12/7) -->
         <service

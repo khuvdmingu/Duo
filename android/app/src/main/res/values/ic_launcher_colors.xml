@@ -3,4 +3,22 @@
 <resources>
     <color name="ic_launcher_kiwi5_background">#899afc</color>
     <color name="ic_launcher_clawd5_background">#f3aa56</color>
+    <color name="ic_launcher_clawd6_background">#f9a944</color>
+    <color name="ic_launcher_clawd7_background">#8699fc</color>
+    <color name="ic_launcher_clawd8_background">#181e34</color>
+    <color name="ic_launcher_clawd9_background">#fbead3</color>
+    <color name="ic_launcher_clawd10_background">#f4ab51</color>
+    <color name="ic_launcher_clawd11_background">#8a9afc</color>
+    <color name="ic_launcher_clawd12_background">#8e9ffb</color>
+    <color name="ic_launcher_clawd13_background">#1c2038</color>
+    <color name="ic_launcher_clawd14_background">#f5e5d1</color>
+    <color name="ic_launcher_kiwi6_background">#8390fc</color>
+    <color name="ic_launcher_kiwi7_background">#f9aa41</color>
+    <color name="ic_launcher_kiwi8_background">#181a3b</color>
+    <color name="ic_launcher_kiwi9_background">#fce8d2</color>
+    <color name="ic_launcher_kiwi10_background">#f7b055</color>
+    <color name="ic_launcher_letter1_background">#141836</color>
+    <color name="ic_launcher_letter2_background">#8491f4</color>
+    <color name="ic_launcher_letter3_background">#f6a94f</color>
+    <color name="ic_launcher_letter4_background">#cf6950</color>
 </resources>
