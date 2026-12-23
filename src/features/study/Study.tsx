@@ -794,7 +794,10 @@ export function Study({ onExit, onDecisions, onMistakes, newCount, quick }: { on
       setPack(null)
       if (u.item.kind === 'review') lastKind.current = 'review'
     }
-    setCurrent(u.item)
+    // 그사이 소리를 끄거나 「카드만」으로 바꿔 지금 미뤄 둔 종류면 목록 맨 앞에 두기만 한다 (12/24 QA J6: 소리 없이 듣기 카드를 풀게 했다)
+    const item = u.item
+    if (item.kind === 'review' && heldBy(quiz, item.card.skill, soundOff)) setQueue((q: QueueItem[] | null) => [item, ...(q ?? [])])
+    else setCurrent(item)
     setUndo(null)
     } catch (e) {
       if (hadFinish) armFinish()
