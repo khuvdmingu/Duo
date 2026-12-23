@@ -15,6 +15,12 @@ export interface ChangeEntry {
 
 export const CHANGELOG: ChangeEntry[] = [
   {
+    id: '2026-12-23q',
+    date: '12월 23일',
+    title: '두 컷 그림이 나오는 단어가 1,162개로 늘었어요',
+    items: ['betray, compromise, overturn처럼 한 장으로는 뜻을 보여 주기 어려운 동사와 추상명사 424개를 두 컷 이야기로 새로 그렸어요.'],
+  },
+  {
     id: '2026-12-23p',
     date: '12월 23일',
     title: '「다른 뜻」 카드의 답이 바로 보여요',
