@@ -15,6 +15,13 @@ export interface ChangeEntry {
 
 export const CHANGELOG: ChangeEntry[] = [
   {
+    id: '2026-12-24a',
+    date: '12월 24일',
+    title: '내 GitHub 토큰으로 업데이트와 음성을 받을 수 있어요',
+    go: 'settings-about',
+    items: ['안드로이드 앱의 설정 「도움말, 버전」에 토큰을 넣으면 앱 안에서 새 버전을 받아 바로 설치 화면이 열려요. 라디오와 발음 음성도 같은 토큰으로 받아요. 토큰을 넣지 않으면 지금처럼 받아요.'],
+  },
+  {
     id: '2026-12-23t',
     date: '12월 23일',
     title: '앱 아이콘이 스물네 가지로 늘었어요',
