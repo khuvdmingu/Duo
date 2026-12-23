@@ -107,7 +107,7 @@ export function BossResult({ fx, onDone }: { fx: BossFx; onDone: () => void }) {
     return () => clearTimeout(t)
   }, [fx.id]) // eslint-disable-line react-hooks/exhaustive-deps
   return (
-    <div role="status" className="boss-fx pointer-events-none fixed inset-x-0 top-[38%] z-[33] flex flex-col items-center gap-3">
+    <div role="status" className="boss-fx pointer-events-none fixed inset-x-0 top-[38%] z-[33] flex flex-col items-center gap-3 px-side-4 text-center">
       <BossSprite hp={fx.hp} mood={fx.won ? 'down' : fx.ok ? 'hit' : 'idle'} px={5} className={fx.ok ? 'boss-shake' : 'boss-bob'} />
       <span className="rounded-full bg-black/80 px-4 py-2 text-body font-bold text-white">{fx.won ? '족쇄를 끊었어요!' : fx.ok ? `한 칸 깎았어요! 남은 체력 ${fx.hp}칸` : '족쇄가 버텼어요. 내일 다시 붙어요'}</span>
     </div>

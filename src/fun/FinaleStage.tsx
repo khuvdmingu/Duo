@@ -28,7 +28,7 @@ export function FinaleBurst() {
     <>
       <Confetti burst={150} duration={1800} />
       {!labOn('hype') && (
-        <div role="status" className="boss-fx pointer-events-none fixed inset-x-0 top-[38%] z-[33] flex justify-center">
+        <div role="status" className="boss-fx pointer-events-none fixed inset-x-0 top-[38%] z-[33] flex justify-center px-side-4 text-center">
           <span className="rounded-full bg-black/80 px-5 py-3 text-lead font-bold text-white">마지막 한 장까지 성공!</span>
         </div>
       )}
