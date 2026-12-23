@@ -37,7 +37,7 @@ v1 → v2 (2026-12-09): 실제로 쓰고 있던 필드(`synonyms`·`antonyms`·`
 | `lemma` | ○ | 표제어 (id 의 첫 부분과 같아야 함) |
 | `pos` | ○ | 품사 목록, 첫째가 주품사. `n v adj adv prep conj pron det exclam num phr` |
 | `senses` | ○ | 뜻 목록, **많이 쓰이는 순**. 첫째가 대표 뜻(뜻 카드 채점 기준). 주품사와 다른 품사의 뜻은 `pos` 를 적는다. 한 뜻 안의 비슷한 말은 `, ` 로 |
-| `examples` | ○ | 예문 목록(최대 4개, 빈 목록도 됨 — 지금 1,760개가 예문 없음). 첫째를 처음 볼 때 쓰고, 복습마다 다음 예문으로 돌아간다. `en` 은 목표 단어를 `[대괄호]` 로 **한 번** 감싼다(철자 카드가 쓴다). `ko` 는 자연스러운 해석. `s` = 몇 번째 뜻의 예문인가(0 = 대표 뜻, 없으면 0, 12/9). 뜻이 둘 넘는 단어는 4,128개 예문에 붙어 있다(`import-example-senses`). 앱은 뜻 카드·빈칸 퀴즈에 대표 뜻 예문만, 다른 뜻 카드에 그 뜻 예문을 쓴다 |
+| `examples` | ○ | 예문 목록(대표 뜻 예문 최대 4개, 다른 뜻 예문은 따로 세어 뜻마다 2개까지(12/24), 빈 목록도 됨 — 지금 1,760개가 예문 없음). 첫째를 처음 볼 때 쓰고, 복습마다 다음 예문으로 돌아간다. `en` 은 목표 단어를 `[대괄호]` 로 **한 번** 감싼다(철자 카드가 쓴다). `ko` 는 자연스러운 해석. `s` = 몇 번째 뜻의 예문인가(0 = 대표 뜻, 없으면 0, 12/9). 뜻이 둘 넘는 단어는 4,128개 예문에 붙어 있다(`import-example-senses`). 앱은 뜻 카드·빈칸 퀴즈에 대표 뜻 예문만, 다른 뜻 카드에 그 뜻 예문을 쓴다. 12/24 부터 쓰기 단계의 빈칸 문장 카드는 「내도 되는 다른 품사 뜻」의 예문도 돌려 낸다(품사만 바꾼 같은 뜻이거나 안다고 확인된 뜻, `src/srs/pos.ts` fillSenses). 다른 품사 뜻 가운데 예문이 없는 것은 `todo pos-examples` 로 뽑는다 |
 | `tags` | | 주제 태그 1~3개 + 성격 태그. `tags.json` 안의 key 만 |
 | `scene` | | 그림 장면 설명. `by` = `sonnet-5.5`·`opus-5.5`·`fable-5.2`·`user`. `weak` = 그림으로 뜻이 잘 안 드러남 |
 | `image` | | 그림 상태. `status`: `none`(아직) · `queued`(대기열) · `done` · `redo`(다시 그릴 것) · `skip`(그림 없이). `src` = 그린 원본(`work/duo-assets`), `file` = 앱에 넣은 그림(`public/` 아래 경로, `publish-images` 가 채움 — 이 파일이 실제로 있을 때만 앱에 들어간다). `cue` = 그림 단서 등급(12/11): 한글 뜻 없이 그림만 보고 이 단어가 떠오르나 — 2 거의 정해짐 · 1 실마리 · 0 비유일 뿐. 2 만 앱의 「그림으로 묻기」에 쓴다(`import-cue`, 매긴 쪽은 `by.cueBy`) |
@@ -123,6 +123,7 @@ node scripts/lexicon.mjs import-scenes x.tsv --by opus-5.5           # id|짧은
 node scripts/lexicon.mjs import-tags x.tsv                            # id|태그,태그|motion (태그·움직임만)
 node scripts/lexicon.mjs import-examples x.tsv --by sonnet-5.5     # id|새 예문 [단어]|해석 (원래 예문은 둘째로)
 node scripts/lexicon.mjs add-examples x.tsv --by sonnet-5.5        # id|예문 [단어]|해석 — 뒤에 덧붙이기 (최대 4개, data/inbox/EXAMPLES-MORE-BRIEF.md)
+                                                                      #   넷째 칸에 뜻 번호를 주면 그 뜻의 예문 (뜻마다 2개까지, 위의 4개와 따로 센다)
 node scripts/lexicon.mjs set-images ../duo-assets/batch-001           # 묶음 폴더의 그림을 done 으로
 node scripts/lexicon.mjs publish-images                               # 다 그린 그림을 public/img/words/ 에 (720x540 webp)
 node scripts/lexicon.mjs import-cue x.txt --by sonnet-5.5            # id|등급(0·1·2) — 그림 단서 등급 (그림으로 묻기)
@@ -132,6 +133,7 @@ node scripts/lexicon.mjs todo fable 50 data/todo/fable               # Opus 도 
 node scripts/lexicon.mjs todo examples 463 data/todo/examples       # 모든 단어의 대표 뜻·예문·해석 (예문 점검용, data/inbox/EXAMPLES-BRIEF.md)
 node scripts/lexicon.mjs todo example-senses 460 data/todo/example-senses   # 뜻이 둘 넘고 예문 뜻 번호가 없는 단어 (data/inbox/EXAMPLE-SENSES-BRIEF.md)
 node scripts/lexicon.mjs import-example-senses x.tsv --by sonnet-5.5  # id|예문 번호|뜻 번호|예문 첫 15글자
+node scripts/lexicon.mjs todo pos-examples 200 data/todo/pos-examples      # 예문이 없는 다른 품사 뜻 (--only diff|same, data/inbox/POS-EXAMPLES-BRIEF.md) → add-examples 로 넣는다
 node scripts/lexicon.mjs import-freq x.tsv --source wordfreq-3.1      # id|zipf 또는 lemma|zipf (빈도, 원본 파일은 저장소에 안 넣음)
 node scripts/lexicon.mjs todo loanwords 914 data/todo/loanwords       # 목표 수준 중 외래어를 아직 확인 안 한 단어 (data/inbox/LOANWORDS-BRIEF.md)
 node scripts/lexicon.mjs import-loans x.tsv --by sonnet-5.5           # id|- · id|컨셉|same · id|버그|diff|프로그램 오류 · id|로열티|ff|저작권 사용료

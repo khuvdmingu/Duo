@@ -38,6 +38,29 @@ function goalInfo() {
   return new Map(JSON.parse(fs.readFileSync(f, 'utf8')).words.map((w) => [w.id, w]))
 }
 
+/*
+ * 뜻 줄기 견주기 (12/24): 한글 뜻 끝말을 떼고 견줘 「품사만 바꾼 같은 뜻」(대답 / 대답하다)인지 어림한다.
+ * 앱의 src/srs/pos.ts (koStem, sameStem) 와 같은 규칙이다. 한쪽을 고치면 다른 쪽도 같이 고친다
+ */
+const KO_SUFFIXES = ['하게하다', '시키다', '해지다', '스럽게', '스러운', '적으로', '하다', '되다', '지다', '적인', '로운', '롭게', '하게', '이다', '적', '한', '된', '히', '의', '인', '게']
+const glossParts = (ko) =>
+  ko
+    .replace(/\([^)]*\)|\[[^\]]*\]/g, '')
+    .split(/[,;·/]/)
+    .map((p) => p.replace(/[~…\s]/g, ''))
+    .filter(Boolean)
+const koStem = (part) => {
+  for (const s of KO_SUFFIXES) if (part.endsWith(s) && part.length - s.length >= 2) return part.slice(0, -s.length)
+  return part
+}
+const sameStem = (a, b) => {
+  const xs = glossParts(a).map(koStem)
+  const ys = glossParts(b).map(koStem)
+  return xs.some((x) => ys.some((y) => x === y || (Math.min(x.length, y.length) >= 2 && (x.startsWith(y) || y.startsWith(x)))))
+}
+/** 다른 품사 뜻 하나에 둘 수 있는 예문 수 (대표 뜻 예문의 상한 4개와 따로 센다) */
+const POS_EXAMPLES_PER_SENSE = 2
+
 const commands = {
   validate() {
     const map = readLexicon()
@@ -278,6 +301,7 @@ const commands = {
 
   /**
    * id|예문 [단어]|해석 — 예문을 뒤에 덧붙이기 (복습마다 다른 예문을 쓰려고). 같은 문장은 건너뛰고 단어당 최대 4개.
+   * 넷째 칸에 뜻 번호(1부터)를 준 「다른 뜻 예문」은 그 4개와 따로 세어 뜻마다 2개까지 (12/24: 예문이 이미 4개인 단어에도 다른 품사 예문을 넣게)
    */
   'add-examples'() {
     const map = readLexicon()
@@ -290,7 +314,9 @@ const commands = {
         const [id, en, ko, si] = line.split('|').map((s) => s?.trim())
         const r = map.get(id)
         const s = si === undefined || si === '' ? undefined : Number(si)
-        if (!r || !en || !/\[[^\]]+\]/.test(en) || r.examples.some((e) => e.en === en) || r.examples.length >= 4 || (s !== undefined && !(Number.isInteger(s) && s >= 0 && s < r.senses.length))) {
+        // 대표 뜻 예문은 4개까지, 다른 뜻 예문은 따로 세어 뜻마다 2개까지
+        const full = r && (s ? r.examples.filter((e) => e.s === s).length >= POS_EXAMPLES_PER_SENSE : r.examples.filter((e) => !e.s).length >= 4)
+        if (!r || !en || !/\[[^\]]+\]/.test(en) || r.examples.some((e) => e.en === en) || full || (s !== undefined && !(Number.isInteger(s) && s >= 0 && s < r.senses.length))) {
           skipped++
           continue
         }
@@ -753,6 +779,38 @@ const commands = {
             .join('\n') + '\n',
         )
       console.log(`example-senses: ${rows.length}개(예문 ${rows.reduce((a, r) => a + r.examples.length, 0)}개)를 ${Math.ceil(rows.length / n)}개 파일로 → ${outDir}`)
+      return
+    }
+    // pos-examples (12/24, docs/handoff/pos-senses.md): 예문이 없는 다른 품사 뜻. 목표 수준 먼저
+    //   그 품사가 같은 표제어의 다른 줄로 따로 있으면 그 줄의 예문이 맡으므로 뺀다
+    //   --only diff = 대표 뜻과 뜻이 다른 것만(「다른 뜻」 카드가 되는 것), same = 품사만 바꾼 같은 뜻만(빈칸 문장에 바로 나오는 것)
+    //   한 줄: id \t 뜻 번호 \t (품사) 뜻 \t 대표 뜻 \t same|diff \t 수준
+    if (kind === 'pos-examples') {
+      const only = opt('only', 'all')
+      const all = [...readLexicon().values()]
+      const rowsOf = new Map()
+      for (const r of all) (rowsOf.get(r.lemma) ?? rowsOf.set(r.lemma, []).get(r.lemma)).push(r)
+      const lv = (id) => (goal.has(info.get(id)?.level) ? 0 : 1)
+      const rows = []
+      for (const r of all) {
+        const main = r.pos[0]
+        const siblings = new Set(rowsOf.get(r.lemma).filter((x) => x.id !== r.id).map((x) => x.pos[0]))
+        const own = r.senses.filter((s) => (s.pos ?? main) === main).map((s) => s.ko)
+        r.senses.forEach((s, i) => {
+          if (i === 0 || !s.pos || s.pos === main || siblings.has(s.pos) || r.examples.some((e) => e.s === i)) return
+          const kin = own.some((ko) => sameStem(ko, s.ko)) ? 'same' : 'diff'
+          if (only !== 'all' && only !== kin) return
+          rows.push([r.id, i, `(${s.pos}) ${s.ko}`, `(${main}) ${r.senses[0].ko}`, kin, info.get(r.id)?.level ?? ''])
+        })
+      }
+      rows.sort((a, b) => lv(a[0]) - lv(b[0]) || (info.get(a[0])?.rank ?? 0) - (info.get(b[0])?.rank ?? 0) || a[1] - b[1])
+      fs.rmSync(outDir, { recursive: true, force: true })
+      fs.mkdirSync(outDir, { recursive: true })
+      const n = Number(per)
+      for (let i = 0; i * n < rows.length; i++)
+        fs.writeFileSync(path.join(outDir, `part-${String(i + 1).padStart(2, '0')}.tsv`), rows.slice(i * n, (i + 1) * n).map((x) => x.join('\t')).join('\n') + '\n')
+      const count = (k) => rows.filter((x) => x[4] === k).length
+      console.log(`pos-examples: 다른 품사 뜻 ${rows.length}개(단어 ${new Set(rows.map((x) => x[0])).size}개, 뜻이 다른 것 ${count('diff')}, 품사만 바꾼 것 ${count('same')}, 목표 수준 ${rows.filter((x) => lv(x[0]) === 0).length})를 ${Math.ceil(rows.length / n)}개 파일로 → ${outDir}`)
       return
     }
     // loanwords (12/9): 목표 수준 단어 중 외래어를 아직 확인 안 한 것. 한 줄: id \t 품사 \t 뜻 목록(0: … ‖ 1: …)
