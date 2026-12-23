@@ -329,7 +329,8 @@ export function MistakesScreen({ onExit, days: fixedDays }: { onExit: () => void
               {/* 자꾸 틀리는 단어를 답 양식과 함께 Claude 에게 묻고, 받은 답을 넣으면 카드에 나온다 (12/22, lib/aiNotes.ts).
                   자꾸 틀리는 단어가 아직 없으면 지금 목록에서 안 고친 위 10개 */}
               {/* 「받은 답 넣기」는 물을 단어가 없어도 둔다 (12/24 QA M5: 물어본 뒤 「고쳤어요」를 누르거나 거르기를 바꾸면 넣을 단추가 사라졌다) */}
-              {groups.length > 0 && (
+              {/* 거르기로 목록이 비어도 틀린 기록이 있으면 둔다 (X8) */}
+              {(rows?.length ?? 0) > 0 && (
                 <div className="flex flex-col items-start gap-2 pt-2">
                   {toAsk.length > 0 && (
                     <Button

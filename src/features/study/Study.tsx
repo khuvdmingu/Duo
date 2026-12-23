@@ -575,13 +575,25 @@ export function Study({ onExit, onDecisions, onMistakes, newCount, quick }: { on
 
   /** 이번 공부에서 틀리게 쓴 철자 (단어 id → 쓴 것) */
   const wrongTyped = useRef(new Map<string, string>())
+  /** 방금 답이 바꾸기 전의 값 (되돌리면 이것으로 돌린다, 12/24 QA X4: 지우기만 해서 앞 답의 철자까지 잊었다) */
+  const prevTyped = useRef(new Map<string, string | undefined>())
   /** 아까와 똑같이 틀렸나. 부르면 이번에 쓴 것을 남긴다 */
   const sameMiss = (item: Extract<QueueItem, { kind: 'review' }>, r: CardResult) => {
+    const id = item.word.id
+    prevTyped.current.delete(id)
     const t = r.typed?.trim().toLowerCase()
     if (r.correct || !t) return false
-    const same = wrongTyped.current.get(item.word.id) === t
-    wrongTyped.current.set(item.word.id, t)
+    const same = wrongTyped.current.get(id) === t
+    prevTyped.current.set(id, wrongTyped.current.get(id))
+    wrongTyped.current.set(id, t)
     return same
+  }
+  const unTyped = (id: string) => {
+    if (!prevTyped.current.has(id)) return
+    const p = prevTyped.current.get(id)
+    if (p === undefined) wrongTyped.current.delete(id)
+    else wrongTyped.current.set(id, p)
+    prevTyped.current.delete(id)
   }
 
   async function onAnswer(item: Extract<QueueItem, { kind: 'review' }>, answer: CardResult) {
@@ -666,7 +678,7 @@ export function Study({ onExit, onDecisions, onMistakes, newCount, quick }: { on
     // 「뜻은 알았나요?」를 묻는 중이면 아직 기록 전이다 → 앞 카드의 답이 아니라 이 카드를 다시 세운다 (12/14 S2: 앞 카드가 되돌려지고 이 카드는 판에서 사라졌다)
     if (feedback?.askSplit && !busy.current) {
       // 되돌린 답의 철자는 「아까도 똑같이 썼어요」에 쓰지 않는다 (12/24 QA F4)
-      wrongTyped.current.delete(feedback.item.word.id)
+      unTyped(feedback.item.word.id)
       setCurrent(feedback.item)
       setFeedback(null)
       return
@@ -680,7 +692,7 @@ export function Study({ onExit, onDecisions, onMistakes, newCount, quick }: { on
     try {
     const u = undo
     await restoreSnapshot(u.snap)
-    wrongTyped.current.delete(u.snap.wordId) // 12/24 QA F4
+    unTyped(u.snap.wordId) // 12/24 QA F4·X4
     combo.current = u.combo ?? 0
     if (sessionSnaps.current.get(u.snap.wordId) === u.snap) sessionSnaps.current.delete(u.snap.wordId)
     const st = stats.current

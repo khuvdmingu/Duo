@@ -65,8 +65,9 @@ public class DuoWidgetWord extends AppWidgetProvider {
             v.setTextViewText(R.id.w_tally, WidgetData.tallyShort(c));
             // 12/11: 뜻 보기 전엔 Clawd 가 「…?」 생각, 뜻을 본 뒤엔 만세 (scripts/widget-clawd.py think · cheer)
             boolean revealed = WidgetData.prefs(c).getBoolean("revealed", false);
-            WidgetData.show(v, R.id.w_cl_think, !revealed);
-            WidgetData.show(v, R.id.w_cl_cheer, revealed);
+            // 숨긴 쪽은 넘김도 세운다 (Duet A1, 12/24 QA X6)
+            WidgetData.scene(v, R.id.w_cl_think, !revealed);
+            WidgetData.scene(v, R.id.w_cl_cheer, revealed);
         }
         if (var == M || var == L) {
             WidgetData.bindCharacter(v, d);

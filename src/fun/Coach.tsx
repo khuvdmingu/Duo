@@ -297,13 +297,16 @@ export function Coach({ steps, onDone, title = '클라드' }: { steps: CoachStep
   useEffect(() => {
     if (reducedMotion()) return setN(say.length)
     setN(0)
-    // 다 쓰면 멈춘다 (12/24 QA H7: 글이 다 나온 뒤에도 26ms 마다 돌았다)
-    const t = setInterval(() => setN((x) => (x >= say.length ? x : x + 1)), 26)
-    const s = setTimeout(() => clearInterval(t), 26 * (say.length + 2))
-    return () => {
-      clearInterval(t)
-      clearTimeout(s)
-    }
+    // 다 쓰면 멈춘다 (12/24 QA H7: 글이 다 나온 뒤에도 26ms 마다 돌았다). 시간이 아니라 다 썼는지로 멈춘다 (X2: 화면이 버벅이면 덜 쓴 채 멈췄다)
+    const t = setInterval(
+      () =>
+        setN((x) => {
+          if (x + 1 >= say.length) clearInterval(t)
+          return Math.min(say.length, x + 1)
+        }),
+      26,
+    )
+    return () => clearInterval(t)
   }, [i, say])
   useEffect(() => {
     sfx.stage()

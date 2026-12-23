@@ -4,7 +4,7 @@ import { lines } from '@/components/Lines'
 import { labelGap, ScaleBar, ScaleMarkIcon, useScaleGap, type ScaleMark } from '@/components/ScaleBar'
 import { cn } from '@/lib/utils'
 import type { GoalForecast } from '@/srs/forecast'
-import { goalMinutes, minTicks, pctTicks, scaleAt, xOf, type ScalePoint } from '@/srs/forecastScale'
+import { goalMinutes, minTicks, pctTicks, reached, scaleAt, xOf, type ScalePoint } from '@/srs/forecastScale'
 
 /*
  * 「하루 시간을 바꾸면」 눈금 (12/23, 사용자: 「우리 앱에 노모그램 기법 적용이 가능할까?」): 목표 예상 카드 안에 넣는다.
@@ -27,7 +27,7 @@ export function MinuteScale({ f, scale }: { f: GoalForecast; scale: ScalePoint[]
   const at = scaleAt(scale, min)
   // 반올림해서 목표와 같은 숫자면 닿은 것으로 (12/24 QA R2: 79.6% 를 「80%」로 적고 주의 색을 칠했다. RecallScale 과 같게)
   const goalMin = goalMinutes(scale, f.goalRatio - 0.005)
-  const reach = at.pct >= f.goalRatio - 0.005
+  const reach = reached(at.pct, f.goalRatio)
   const gap = useScaleGap()
   // 위쪽: 하루 분 (고른 간격), 아래쪽: 달성률 (자리가 고르지 않다)
   const top = minTicks(hi, labelGap(gap, hi)).map((m) => ({ x: xOf(scale, m), label: m === hi ? `${m}분` : String(m) }))

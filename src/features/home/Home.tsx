@@ -39,6 +39,7 @@ import { ClawdActor, Coach, useCoach } from '@/fun/Coach'
 import { COACH } from '@/fun/coachScripts'
 import { TourCoach } from '@/features/tour/TourCoach'
 import { goalHead } from './goalText'
+import { reached } from '@/srs/forecastScale'
 import { homeSteps, homeTour, type FeatureGo } from '@/features/tour/tourScripts'
 import { rememberReminderInputs, scheduleSlotReminders } from '@/native/reminder'
 import { takeWidgetAnswers, updateWidget } from '@/native/widget'
@@ -723,7 +724,7 @@ export function Home({ go, onFeature, onStudy, startReq = 0, onStartHandled }: {
             )}
             {!gh.over && d.forecast && Date.now() - d.forecast.at < 7 * 86_400_000 && d.forecast.goalDate === d.s.goalDate && d.forecast.goalRatio === d.s.goalRatio && (
               <button onClick={() => go('stats')} className="text-left text-sm text-muted-foreground">
-                이대로면 {Number(d.forecast.goalDate.slice(5, 7))}월 {Number(d.forecast.goalDate.slice(8, 10))}일에 약 <b className={cn('tabular-nums', d.forecast.limited.pct >= d.forecast.goalRatio ? 'text-success' : 'text-warning')}>{Math.round(d.forecast.limited.pct * 100)}%</b> (자세히 ›)
+                이대로면 {Number(d.forecast.goalDate.slice(5, 7))}월 {Number(d.forecast.goalDate.slice(8, 10))}일에 약 <b className={cn('tabular-nums', reached(d.forecast.limited.pct, d.forecast.goalRatio) ? 'text-success' : 'text-warning')}>{Math.round(d.forecast.limited.pct * 100)}%</b> (자세히 ›)
               </button>
             )}
           </CardContent>

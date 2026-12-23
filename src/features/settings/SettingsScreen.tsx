@@ -919,6 +919,7 @@ type CharTab = (typeof CHAR_TABS)[number][0]
 function AppIconPicker({ s, update }: { s: Settings; update: (p: Partial<Settings>) => void }) {
   const cur = APP_ICONS.find((x) => x.id === s.appIcon) ?? APP_ICONS.find((x) => x.id === 'kiwi1')!
   const [group, setGroup] = useState<string>(cur.group)
+  const taps = useRef(0)
   return (
     <div className="flex flex-col gap-3">
       <div role="group" aria-label="아이콘 갈래" className="grid grid-cols-3 gap-1 rounded-xl bg-muted p-1">
@@ -940,13 +941,15 @@ function AppIconPicker({ s, update }: { s: Settings; update: (p: Partial<Setting
             <button
               key={ic.id}
               onClick={async () => {
-                if (on) return
+                // 고른 아이콘을 다시 눌러도 폰에 다시 건다 (홈 화면 아이콘이 설정과 어긋났을 때 바로잡기, X7)
+                const my = ++taps.current
                 const before = cur.id
                 update({ appIcon: ic.id })
                 // 아이콘을 바꾸면 폰이 앱을 닫기도 한다 → 고른 것을 먼저 저장하고 바꾼다. 못 바꿨으면 되돌린다
                 // (12/24 QA N2: 0.4초 뒤 저장 전에 앱이 닫히면 설정은 옛 아이콘, 홈 화면은 새 아이콘으로 어긋났다)
                 await persist({ appIcon: ic.id }).catch(() => undefined)
-                if (!(await setAppIcon(ic.id)) && appIconSupported()) {
+                // 빨리 둘을 눌렀으면 마지막 누름만 되돌릴 수 있다
+                if (!(await setAppIcon(ic.id)) && appIconSupported() && my === taps.current && before !== ic.id) {
                   update({ appIcon: before })
                   await persist({ appIcon: before }).catch(() => undefined)
                 }

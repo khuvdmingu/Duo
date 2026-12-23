@@ -94,7 +94,7 @@ export function HypeChat({ outro }: { outro?: HypeEv }) {
     clears.current++
     setStamp(null)
     setDonate(null)
-    setRain([])
+    setRain((r: Particle[]) => (r.length ? [] : r)) // 글자마다 다시 그리지 않게 (X5)
     if (cutoff.current === batchSeq) return
     cutoff.current = batchSeq
     const cut = batchSeq

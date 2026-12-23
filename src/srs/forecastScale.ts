@@ -71,6 +71,9 @@ export function minutesFor(scale: ScalePoint[], pct: number): number | null {
   return null
 }
 
+/** 목표에 닿았나: 화면에 반올림해 적은 % 가 목표와 같으면 닿은 것으로 친다 (12/24 QA R2·X3: 79.6% 를 「80%」로 적고 못 닿았다고 했다) */
+export const reached = (pct: number, goal: number) => pct >= goal - 0.005
+
 /** 화면에 쓰는 「하루 N분부터」: 분 단위로 올림 */
 export function goalMinutes(scale: ScalePoint[], pct: number): number | null {
   const m = minutesFor(scale, pct)
