@@ -269,8 +269,13 @@ body {
   overscroll-behavior: none;
 }
 
-* {
-  border-color: var(--border);
+/* 테두리 기본색. 꼭 base 레이어 안에 둔다 (12/23): 레이어 밖에 두면 레이어 안의 border-primary, border-success 같은
+   테두리 색 클래스를 전부 이겨서, 첫 커밋부터 색 클래스가 하나도 안 먹고 있었다.
+   범위는 예전과 같이 요소만(*). ::before, ::after 는 예전에도 이 규칙 밖이라 글자색(currentColor) 그대로 */
+@layer base {
+  * {
+    border-color: var(--border);
+  }
 }
 
 /* ---------- 단어 그림 움직임 (src/features/study/MotionImage.tsx, data/lexicon/motions.json) ---------- */

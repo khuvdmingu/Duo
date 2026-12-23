@@ -25,8 +25,9 @@ const ITEMS: { key: Tab; label: string; emoji: string }[] = [
 /** 탭 첫 화면 아래를 이만큼 비운다 (내용이 메뉴 뒤로 숨지 않게) */
 export const NAV_SPACE = 'pb-32'
 
-/** 떠 있는 유리 막대 겉모습 (탭 막대와 학습 단추가 같이 쓴다) */
-const GLASS = 'border border-white/[0.08] bg-card/80 shadow-[0_12px_32px_-10px_rgb(0_0_0/0.75),inset_0_1px_0_rgb(255_255_255/0.06)] backdrop-blur-2xl backdrop-saturate-150'
+/** 떠 있는 유리 막대 겉모습 (탭 막대와 학습 단추가 같이 쓴다).
+ *  테두리는 글자색의 8% (12/23): 흰색 8% 로 두면 밝은 테마에서 흰 바탕에 묻혀 가장자리가 사라진다. 어두운 테마에서는 흰색 8% 와 거의 같다 */
+const GLASS = 'border border-foreground/[0.08] bg-card/80 shadow-[0_12px_32px_-10px_rgb(0_0_0/0.75),inset_0_1px_0_rgb(255_255_255/0.06)] backdrop-blur-2xl backdrop-saturate-150'
 
 export function NavBar({ tab, onTab, onStart, startLabel }: { tab: Tab; onTab: (t: Tab) => void; onStart: () => void; startLabel: string }) {
   // 이름표(설정 「글자, 보기」, 기본 끔). 끄면 글자는 화면 읽기에만 남고 메뉴가 낮아진다
