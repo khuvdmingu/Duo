@@ -18,6 +18,13 @@ export function gradeTyped(skill: Exclude<Skill, 'meaning' | 'sense'>, correct: 
   return Rating.Good
 }
 
+/**
+ * 푸는 도중 접거나 펴서 시계가 멈췄던 답 (12/24): 빨라도 「알았음」까지만.
+ * 멈춘 사이에도 머릿속으로는 떠올릴 수 있어서, 잰 시간만 보고 「바로 앎」을 주면 다음 복습이 너무 멀어진다.
+ * 느린 쪽은 그대로 둔다: 멈춘 시간은 이미 빠져 있어 접고 펴느라 「겨우」가 되지는 않는다
+ */
+export const capBroken = (grade: Grade, broke: boolean): Grade => (broke && grade === Rating.Easy ? Rating.Good : grade)
+
 export type SelfAnswer = 'again' | 'hard' | 'good'
 
 /**

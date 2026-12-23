@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
+import { useCardClock } from '@/lib/fold'
 import { Lightbulb, Volume2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { buzz } from '@/lib/sfx'
@@ -18,13 +19,12 @@ import * as T from './tuning'
  * - 힌트 = 한글 뜻 보기 (힌트를 쓰면 놓친 비율 셈과 길이 띠에서 뺀다)
  * - 「내 문장도 맞아요」는 없다 (들은 그대로 쓰는 연습이라)
  */
-export function DictPlay({ item, lex, onDone }: { item: RoundItem; lex: Lexicon; onDone: (a: Answered) => void }) {
-  const [text, setText] = useState('')
+export function DictPlay({ item, lex, text, setText, onDone }: { item: RoundItem; lex: Lexicon; text: string; setText: (v: string) => void; onDone: (a: Answered) => void }) {
   const [hint, setHint] = useState(false)
   const [graded, setGraded] = useState<Graded | null>(null)
   const [ms, setMs] = useState(0)
   const [plays, setPlays] = useState(0)
-  const t0 = useRef(Date.now())
+  const { elapsed } = useCardClock(item.key)
 
   // 미리 만든 음성은 예문 원문으로 찾는다 (쉼표까지 같아야 같은 파일) → 토큰을 다시 붙인 글이 아니라 원문을 읽는다
   const play = (rate: number) => {
@@ -41,7 +41,7 @@ export function DictPlay({ item, lex, onDone }: { item: RoundItem; lex: Lexicon;
   }, [])
 
   const check = () => {
-    setMs(Date.now() - t0.current)
+    setMs(elapsed())
     speaker.stop()
     const g = gradeWrite(item, text, lex, item.raw ?? item.en)
     // 줄임말을 풀어 다시 자른 정답과 견줬으면 자리 번호가 화면의 정답 문장과 어긋난다 → 색칠은 빼고 설명만 (WritePlay 와 같음)

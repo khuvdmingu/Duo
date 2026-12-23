@@ -256,9 +256,43 @@ body,
   height: 100%;
 }
 
+/* 화면 칸 너비 (12/24 폴더블). 접은 화면과 보통 폰은 440, 펼친 화면은 600, 두 칸(.panes)이 있는 화면은 1040.
+   data-win, data-panes 는 lib/fold.ts 가 단다. --gutter 는 칸 바깥 여백: 화면 끝에 붙는 것(fixed)은 이만큼 안으로 들인다 */
+:root {
+  --col: 440px;
+  --gutter: max(0px, calc((100vw - var(--col)) / 2));
+}
+:root[data-win='wide'] {
+  --col: 600px;
+}
+:root[data-panes='two']:has(.panes) {
+  --col: 1040px;
+}
+
 #root {
-  max-width: 440px;
+  max-width: var(--col);
   margin: 0 auto;
+}
+
+/* 단어 그림: 펼친 화면은 넓지만 높이는 접은 화면과 비슷하다. 칸 너비대로 키우면 그림이 뜻을 화면 아래로 밀어낸다 */
+:root[data-win='wide'] .mi-frame {
+  width: min(100%, 48dvh);
+}
+
+/* 옆 칸: 두 칸으로 놓을 수 있을 때만 보인다. 문제 칸은 그대로 두고 옆에 더하기만 해서, 접고 펴도 쓰던 답과 커서가 남는다 */
+.pane-side {
+  display: none;
+}
+:root[data-panes='two'] .pane-side {
+  display: block;
+  flex: 1 1 0;
+  min-width: 0;
+  position: sticky;
+  top: 72px;
+  align-self: flex-start;
+  max-height: calc(100dvh - 96px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
 }
 
 body {
@@ -342,6 +376,9 @@ body {
   .mi-sheen { display: none; }
   .st-frame { transition: none; }
 }
+
+/* 빠르게 다시의 시간 막대 (compose/ComposeScreen.tsx). 접고 펴는 동안은 animation-play-state 로 멈춘다 */
+@keyframes limit-bar { from { width: 100%; } to { width: 0; } }
 
 @keyframes pop {
   0% { transform: scale(0.4); opacity: 0; }

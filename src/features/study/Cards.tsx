@@ -7,7 +7,7 @@ import { TimerBar } from '@/components/TopBar'
 import { SwipeCard, type InputStyle } from '@/components/SwipeCard'
 import { targetOf } from '@/data/load'
 import type { LogFormat, Word } from '@/data/types'
-import { SLIDER_ZONES, acceptTyped, gradeSelf, gradeSlider, gradeTyped, normalize, sliderZone, type SelfAnswer } from '@/srs/grading'
+import { SLIDER_ZONES, acceptTyped, capBroken, gradeSelf, gradeSlider, gradeTyped, normalize, sliderZone, type SelfAnswer } from '@/srs/grading'
 import { Rating } from 'ts-fsrs'
 import type { Grade } from '@/srs/scheduler'
 import { speaker } from '@/speech/tts'
@@ -22,6 +22,7 @@ import { shuffle, plainDots } from '@/lib/utils'
 import { misspellings, pickMisspellings } from '@/srs/misspell'
 import { cn } from '@/lib/utils'
 import { hype } from '@/fun/hype'
+import { useCardClock } from '@/lib/fold'
 
 export interface CardResult {
   grade: Grade
@@ -42,6 +43,8 @@ export interface CardResult {
   ex?: string
   /** 그림으로 묻기 (12/11): 1 = 그림만 보고 답 · 2 = 한글 뜻을 열어 보고 답 */
   pic?: 1 | 2
+  /** 푸는 동안 접거나 폈다 (12/24) */
+  turned?: boolean
 }
 
 /* ---------- 새 단어 소개 ---------- */
@@ -137,9 +140,12 @@ export function MeaningCard({ word, rate, mode, onDone, exampleIndex = 0, sense,
   const senseEx = other && sense !== undefined ? exampleAt(word, exampleIndex, sense + 1) : undefined
   const notThese = other && sense !== undefined ? samePosGlosses(word, sense) : []
   const [revealedMs, setRevealedMs] = useState<number | null>(null)
-  const start = useRef(performance.now())
+  // 접고 펴는 동안과 화면이 꺼진 동안은 재지 않는다 (12/24). 전에는 접었다 펴면 그 시간이 떠올린 시간에 들어갔다
+  const { clock, elapsed } = useCardClock(word.id, useContext(CardPause))
+  // 뜻을 본 순간의 표시만 쓴다: 뜻을 보고 나서 편 것은 떠올린 시간과 상관없다
+  const broke = useRef({ any: false, turned: false })
   useEffect(() => {
-    start.current = performance.now()
+    broke.current = { any: false, turned: false }
     setRevealedMs(null)
     // 카드 글자와 발음을 같이 (윗줄 「발음」, 12/11)
     if (autoSpeakOn()) void speaker.speak(word.lemma, rate)
@@ -147,19 +153,20 @@ export function MeaningCard({ word, rate, mode, onDone, exampleIndex = 0, sense,
 
   const reveal = () => {
     if (revealedMs !== null) return
-    setRevealedMs(performance.now() - start.current)
+    broke.current = { any: clock.turned || clock.away, turned: clock.turned }
+    setRevealedMs(elapsed())
     // 도파민 모드 「주접 채팅」: 뒤집을 때 가끔 「두근두근」 (꺼져 있으면 아무 일 없음)
     hype({ t: 'reveal', w: word.lemma })
   }
   const grade = (a: SelfAnswer) => {
     const ms = revealedMs ?? 0
-    onDone({ grade: gradeSelf(a, ms, strict), correct: a !== 'again', ms })
+    onDone({ grade: capBroken(gradeSelf(a, ms, strict), broke.current.any), correct: a !== 'again', ms, ...(broke.current.turned ? { turned: true } : {}) })
   }
 
   const slider =
     mode === 'slider' && revealedMs !== null ? (
       <SliderGrade
-        onSubmit={(v) => onDone({ grade: gradeSlider(v, revealedMs, strict), correct: sliderZone(v) > 0, ms: revealedMs, confidence: v })}
+        onSubmit={(v) => onDone({ grade: capBroken(gradeSlider(v, revealedMs, strict), broke.current.any), correct: sliderZone(v) > 0, ms: revealedMs, confidence: v, ...(broke.current.turned ? { turned: true } : {}) })}
       />
     ) : undefined
 
@@ -261,50 +268,27 @@ function SliderGrade({ onSubmit }: { onSubmit: (v: number) => void }) {
 
 /**
  * 카드 시계를 멈출 때 (12/10 Q1): 학습 화면이 「나갈까요?」·문제 모양 메뉴 같은 겹친 창을 띄우면 true 를 넘긴다.
- * 앱이 가려진 동안(document.hidden)도 멈춘다. 멈춘 시간은 응답 시간(ms)에서도 뺀다
+ * 앱이 가려진 동안(document.hidden)과 접고 펴는 동안(12/24)도 멈춘다. 멈춘 시간은 응답 시간(ms)에서도 뺀다. 시계는 lib/fold.ts
  */
 export const CardPause = createContext(false)
 
 function useTyped(word: Word, answer: string, accept: (typed: string) => boolean, skill: 'spelling' | 'listening', limitMs?: number) {
   const [typed, setTyped] = useState('')
   const [left, setLeft] = useState(limitMs ?? 0)
-  const start = useRef(performance.now())
   const done = useRef(false)
-  // 멈춘 시간: 지금까지 멈춘 합 + 멈춘 시각(멈춰 있으면)
-  const pausedMs = useRef(0)
-  const pausedAt = useRef<number | null>(null)
-  const overlay = useContext(CardPause)
-  const [hidden, setHidden] = useState(typeof document !== 'undefined' && document.hidden)
-  const paused = overlay || hidden
-  const elapsed = () => performance.now() - start.current - pausedMs.current - (pausedAt.current !== null ? performance.now() - pausedAt.current : 0)
+  const { clock, paused, elapsed } = useCardClock(word.id, useContext(CardPause))
 
   useEffect(() => {
-    start.current = performance.now()
-    pausedMs.current = 0
-    pausedAt.current = paused ? performance.now() : null
     done.current = false
     setTyped('')
-  }, [word.id]) // eslint-disable-line react-hooks/exhaustive-deps
-
-  useEffect(() => {
-    const on = () => setHidden(document.hidden)
-    document.addEventListener('visibilitychange', on)
-    return () => document.removeEventListener('visibilitychange', on)
-  }, [])
-  useEffect(() => {
-    if (paused && pausedAt.current === null) pausedAt.current = performance.now()
-    if (!paused && pausedAt.current !== null) {
-      pausedMs.current += performance.now() - pausedAt.current
-      pausedAt.current = null
-    }
-  }, [paused])
+  }, [word.id])
 
   const submit = (onDone: (r: CardResult) => void, value = typed) => {
     if (done.current) return
     done.current = true
     const ms = elapsed()
     const ok = accept(value)
-    onDone({ grade: gradeTyped(skill, ok, ms), correct: ok, ms, answer, typed: value.trim() })
+    onDone({ grade: capBroken(gradeTyped(skill, ok, ms), clock.turned), correct: ok, ms, answer, typed: value.trim(), ...(clock.turned ? { turned: true } : {}) })
   }
 
   useEffect(() => {
@@ -482,11 +466,10 @@ export function SpellChoiceCard({ word, onDone, exampleIndex = 0, hint, picture 
   const t = targetOf(quizExampleAt(word, exampleIndex)?.en, word.lemma)
   const [options, setOptions] = useState<string[] | null>(null)
   const [picked, setPicked] = useState<string | null>(null)
-  const start = useRef(performance.now())
+  const { clock, elapsed } = useCardClock(word.id, useContext(CardPause))
   useEffect(() => {
     let stale = false
     setPicked(null)
-    start.current = performance.now()
     // 틀린 보기가 진짜 단어면 안 된다 (adapt 의 adept 처럼): 단어장에 있는 말·이 단어의 변화형은 뺀다
     const cands = misspellings(t.target).flat()
     void db.words
@@ -511,8 +494,9 @@ export function SpellChoiceCard({ word, onDone, exampleIndex = 0, hint, picture 
     setPicked(o)
     const ok = o === t.target
     buzz(ok ? 12 : [20, 40, 20])
-    const ms = performance.now() - start.current
-    setTimeout(() => onDone({ grade: ok ? Rating.Hard : Rating.Again, correct: ok, ms, answer: t.target, typed: ok ? undefined : o, ...(cue.pic ? { pic: cue.pic } : {}) }), 350)
+    const ms = elapsed()
+    const turned = clock.turned
+    setTimeout(() => onDone({ grade: ok ? Rating.Hard : Rating.Again, correct: ok, ms, answer: t.target, typed: ok ? undefined : o, ...(turned ? { turned: true } : {}), ...(cue.pic ? { pic: cue.pic } : {}) }), 350)
   }
 
   return (

@@ -11,6 +11,14 @@ import { cn } from '@/lib/utils'
 import { buzz } from '@/lib/sfx'
 import { speaker } from '@/speech/tts'
 import { buildRound, saveRating, type Rating, type TQ, type TRound } from './round'
+import { resumed, stopResume, useDraft } from '@/lib/draft'
+
+interface TranslateDraft {
+  round: TRound
+  i: number
+  shown: boolean
+  rates: Rating[]
+}
 
 /*
  * 해석 연습 (12/7): 배운 단어가 든 영어 문장을 읽고 뜻을 먼저 떠올린 뒤 해석을 본다.
@@ -25,11 +33,14 @@ const RATINGS: { r: Rating; label: string }[] = [
 ]
 
 export function TranslateScreen({ onExit }: { onExit: () => void }) {
-  const [round, setRound] = useState<TRound | null>(null)
-  const [i, setI] = useState(0)
-  const [shown, setShown] = useState(false)
+  // 도중에 앱이 꺼졌으면 풀던 문장부터 (12/24)
+  const [back] = useState(() => resumed<TranslateDraft>('translate'))
+  const [round, setRound] = useState<TRound | null>(back?.round ?? null)
+  const [i, setI] = useState(back?.i ?? 0)
+  const [shown, setShown] = useState(back?.shown ?? false)
   const [peek, setPeek] = useState<Word | null>(null)
-  const [rates, setRates] = useState<Rating[]>([])
+  const [rates, setRates] = useState<Rating[]>(back?.rates ?? [])
+  useDraft('translate', round && i > 0 && i < round.qs.length ? ({ round, i, shown, rates } satisfies TranslateDraft) : null)
 
   const start = () => {
     setRound(null)
@@ -39,7 +50,10 @@ export function TranslateScreen({ onExit }: { onExit: () => void }) {
     setRates([])
     void buildRound().then(setRound)
   }
-  useEffect(start, [])
+  useEffect(() => {
+    if (!back) start()
+    else stopResume()
+  }, []) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => () => speaker.stop(), [])
   // 중간에 나가기 (12/10): 고른 건 문장마다 이미 남는다. 결과를 보면 「잘 모르겠어요」 단어를 모아 보여 준다
   const [ask, setAsk] = useState(false)

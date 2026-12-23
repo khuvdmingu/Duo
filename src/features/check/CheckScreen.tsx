@@ -52,6 +52,17 @@ import { db, getKV, setKV } from '@/db/db'
 import { Input } from '@/components/ui/input'
 import { cn, plainDots } from '@/lib/utils'
 import { AutoSpeakToggle, SpeakOnShow } from '@/components/AutoSpeak'
+import { useFoldMoving, usePageHidden } from '@/lib/fold'
+import { resumed, useDraft } from '@/lib/draft'
+
+/** 어휘량 재기 이어 하기 (12/24): 단어는 id 만 적고 이어 할 때 단어장에서 다시 읽는다 */
+interface PlacementDraft {
+  items: (Omit<YesNoItem, 'word'> & { id?: string })[]
+  i: number
+  answers: { yes: boolean; ms: number }[]
+  /** 뜻 확인 단계였으면 물을 단어 (이 단계는 처음부터 다시) */
+  check?: string[]
+}
 
 type Mode = 'placement' | 'screening'
 /** 거르기에서 맞았다고 한 단어는 일주일 뒤부터 뜻 카드로 한 번 더 확인 (뒤집어 보고 스스로 채점했으니). 대기가 많으면 28일까지 흩는다 (3차 A2, graduate.ts checkDaysOf) */
@@ -104,6 +115,7 @@ export function CheckScreen({ mode, onExit, onDecisions, onScreening, onPlacemen
   // 뜻 확인 단계 (안다/모른다가 끝난 뒤)
   const [checkWords, setCheckWords] = useState<Word[] | null>(null)
   const pendingAnswers = useRef<YesNoAnswer[]>([])
+  const [back] = useState(() => (mode === 'placement' ? resumed<PlacementDraft>('placement') : null))
 
   const [inputStyle, setInputStyle] = useState<InputStyle>('swipe')
   // 거르기: 뜻을 뒤집었나
@@ -135,6 +147,11 @@ export function CheckScreen({ mode, onExit, onDecisions, onScreening, onPlacemen
   const [fastHint, setFastHint] = useState(false)
   // 중간에 나가기 창 (아래 leave). 창이 떠 있는 동안 어휘량 재기 5초 시계를 멈추려고 여기서 선언한다 (12/10)
   const [askExit, setAskExit] = useState(false)
+  // 접고 펴는 동안과 화면이 꺼진 동안 (12/24): 전에는 재다가 접으면 5초가 계속 가서 「모름」이 줄줄이 쌓였다
+  const turning = useFoldMoving()
+  const pageHidden = usePageHidden()
+  const held = turning || pageHidden
+  const heldAt = useRef<number | null>(null)
   const countOf = (b: 'auto' | number, p = pace) => (b === 'auto' ? autoScreenBatch(p) : b)
   // 글자마다 다시 뽑을 때 늦게 끝난 앞 요청이 이기지 않게 (12/20 D24: 150 을 치면 「시작 (15개)」가 남던 것)
   const batchSeq = useRef(0)
@@ -154,8 +171,24 @@ export function CheckScreen({ mode, onExit, onDecisions, onScreening, onPlacemen
       void computeRank().then((r) => (rankBefore.current = r))
       const b = s.screenBatch ?? 'auto'
       const p = await getKV<number>('screenPace', 0)
-      const list = mode === 'placement' ? await buildPlacement() : await buildScreening(countOf(b, p))
+      const list = mode === 'placement' ? (back ? [] : await buildPlacement()) : await buildScreening(countOf(b, p))
       if (stale) return
+      if (back) {
+        const ids = back.items.map((x) => x.id).filter((x): x is string => !!x)
+        const byId = new Map((await db.words.bulkGet(ids)).filter((w): w is Word => !!w).map((w) => [w.id, w]))
+        const again: YesNoItem[] = back.items.map(({ id, ...x }) => ({ ...x, ...(id && byId.has(id) ? { word: byId.get(id)! } : {}) }))
+        if (stale) return
+        const past = back.answers.map((a, k) => ({ item: again[k], ...a }))
+        setItems(again)
+        setAnswers(past)
+        setI(back.i)
+        setStarted(true)
+        if (back.check) {
+          pendingAnswers.current = past
+          setCheckWords(back.check.map((id) => byId.get(id)).filter((w): w is Word => !!w))
+        }
+        return
+      }
       setBatch(b)
       setPace(p)
       if (mode === 'screening') void screeningProgress().then((x) => !stale && setProg(x))
@@ -318,9 +351,16 @@ export function CheckScreen({ mode, onExit, onDecisions, onScreening, onPlacemen
   // 5초 타이머. 시간이 지나면 「모름」 처리 (DET 도 시간 초과는 오답)
   useEffect(() => {
     if (!started || !items || i >= items.length || askExit) return
-    shownAt.current = performance.now()
-    // 거르기는 천천히 떠올려도 된다 (시간 제한 없음)
+    if (held) {
+      heldAt.current ??= performance.now()
+      return
+    }
+    // 거르기는 천천히 떠올려도 된다 (시간 제한 없음). 멈춘 만큼만 빼서 내 속도가 실제보다 빠르게 남지 않게 한다
+    if (selfGrade && heldAt.current !== null) shownAt.current += performance.now() - heldAt.current
+    else shownAt.current = performance.now()
+    heldAt.current = null
     if (selfGrade) return
+    // 재기는 그 단어를 5초부터 다시: 접는 사이 단어를 못 봤을 수 있다
     setLeft(TIME_LIMIT_MS)
     const t = setInterval(() => {
       const l = TIME_LIMIT_MS - (performance.now() - shownAt.current)
@@ -331,8 +371,17 @@ export function CheckScreen({ mode, onExit, onDecisions, onScreening, onPlacemen
       }
     }, 100)
     return () => clearInterval(t)
-  }, [started, i, items, askExit]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [started, i, items, askExit, held]) // eslint-disable-line react-hooks/exhaustive-deps
 
+  // 재는 도중에 앱이 꺼져도 이어서 하게 적어 둔다. 거르기는 고를 때마다 이미 저장한다
+  useDraft('placement', mode === 'placement' && started && items && !placement && !applying && answers.length > 0
+    ? ({
+        items: items.map(({ word, ...x }) => ({ ...x, ...(word ? { id: word.id } : {}) })),
+        i,
+        answers: answers.map(({ yes, ms }) => ({ yes, ms })),
+        ...(checkWords ? { check: checkWords.map((w) => w.id) } : {}),
+      } satisfies PlacementDraft)
+    : null, mode === 'placement')
 
   const copy = COPY[mode]
 

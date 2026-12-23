@@ -602,7 +602,7 @@ export async function applyReview(
   hint?: boolean,
   typed?: string,
   /** 답 기록에 더 남길 것 (12/9 D6): 낸 꼴·보여 준 예문·판 번호 */
-  meta: Pick<LogRow, 'fmt' | 'ex' | 'sess' | 'pic'> = {},
+  meta: Pick<LogRow, 'fmt' | 'ex' | 'sess' | 'pic' | 'win' | 'turned'> = {},
 ): Promise<ReviewOutcome> {
   // 복습일이 오늘 이전이었으면 「재도전」 (복습 주기를 지나침)
   const dayStart = new Date(now)

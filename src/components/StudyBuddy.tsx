@@ -60,7 +60,9 @@ export function StudyBuddy({ pos, show, react }: { pos: BuddyPos; show: BuddySho
     vv?.addEventListener('resize', measure)
     vv?.addEventListener('scroll', measure)
     window.addEventListener('scroll', measure, { passive: true })
+    window.addEventListener('resize', measure)
     return () => {
+      window.removeEventListener('resize', measure)
       document.removeEventListener('focusin', later)
       document.removeEventListener('focusout', later)
       vv?.removeEventListener('resize', measure)
@@ -121,8 +123,8 @@ export function StudyBuddy({ pos, show, react }: { pos: BuddyPos; show: BuddySho
     top
       ? 'left-1/2 -translate-x-1/2 flex-row items-center gap-1'
       : pos === 'right'
-        ? 'top-[calc(env(safe-area-inset-top)+60px)] right-2'
-        : 'bottom-36 left-2'
+        ? 'top-[calc(env(safe-area-inset-top)+60px)] right-[calc(var(--gutter)+8px)]'
+        : 'bottom-36 left-[calc(var(--gutter)+8px)]'
   return (
     <div
       aria-hidden

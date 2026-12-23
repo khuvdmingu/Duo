@@ -32,6 +32,7 @@ import { computeRank, type Rank } from '@/srs/rank'
 import { RankDelta } from '@/features/rank/RankScreen'
 import { ScoreReveal } from '@/features/check/ScoreReveal'
 import { autoBackup } from '@/backup/backup'
+import { useFoldMoving, winNow } from '@/lib/fold'
 import { CardPause, IntroCard, ListeningCard, MeaningCard, SpellChoiceCard, SpellingCard, type CardResult } from './Cards'
 import { WordDetail, exampleKey, hasQuizSentence, quizExampleAt, quizExampleKey } from './WordDetail'
 import { fitWord } from '@/lib/fitWord'
@@ -127,6 +128,12 @@ export function Study({ onExit, onDecisions, onMistakes, newCount, quick }: { on
   const [quizOpen, setQuizOpen] = useState(false)
   /** 문제 모양 메뉴 윗변 (칩 바로 아래, 12/13: 메뉴를 body 로 옮겨 화면 오른쪽 여백에 맞춤) */
   const [quizMenuTop, setQuizMenuTop] = useState(0)
+  // 메뉴를 연 채 접거나 펴면 칩 자리가 바뀌니 다시 잰다 (12/24)
+  const quizChip = useRef<HTMLButtonElement>(null)
+  const turning = useFoldMoving()
+  useEffect(() => {
+    if (quizChip.current) setQuizMenuTop(quizChip.current.getBoundingClientRect().bottom + 8)
+  }, [turning])
   const [done, setDone] = useState<Summary | null>(null)
   const [undo, setUndo] = useState<UndoEntry | null>(null)
   const [stage, setStage] = useState<Stage | null>(null)
@@ -599,7 +606,7 @@ export function Study({ onExit, onDecisions, onMistakes, newCount, quick }: { on
     const snap = await takeSnapshot(item.card.wordId)
     remember(snap)
     const prevCombo = combo.current
-    const out = await applyReview(item.card, r.grade, r.correct, r.ms, new Date(), r.confidence, r.hinted, meaningOk ? undefined : r.typed, { fmt: r.fmt, ex: r.ex, sess: sessId.current, ...(r.pic ? { pic: r.pic } : {}) })
+    const out = await applyReview(item.card, r.grade, r.correct, r.ms, new Date(), r.confidence, r.hinted, meaningOk ? undefined : r.typed, { fmt: r.fmt, ex: r.ex, sess: sessId.current, win: winNow() === 'wide' ? 'w' : 'n', ...(r.turned ? { turned: true } : {}), ...(r.pic ? { pic: r.pic } : {}) })
     if (meaningOk) await missSpelling(item.card.wordId, answer.typed, new Date(), { fmt: 'split', ex: r.ex, sess: sessId.current })
     reward(r.correct)
     const daysNow = await recordAnswer(r.correct)
@@ -805,6 +812,7 @@ export function Study({ onExit, onDecisions, onMistakes, newCount, quick }: { on
             {/* 문제 모양 칩 (12/9): 누르면 자동 · 카드만 · 빈칸으로 */}
             <div className="relative">
               <button
+                ref={quizChip}
                 className={cn('tap-44 flex h-8 items-center gap-0.5 rounded-full border px-[10px] text-cap font-semibold', quiz !== 'auto' ? 'border-primary text-primary' : 'text-muted-foreground')}
                 onClick={(e) => {
                   setQuizMenuTop(e.currentTarget.getBoundingClientRect().bottom + 8)
@@ -822,7 +830,7 @@ export function Study({ onExit, onDecisions, onMistakes, newCount, quick }: { on
                 createPortal(
                 <>
                   <div className="fixed inset-0 z-40" onClick={() => setQuizOpen(false)} aria-hidden />
-                  <div role="menu" aria-label="문제 모양" className="fixed right-4 z-50 flex w-72 max-w-[calc(100vw-2rem)] flex-col gap-1 rounded-lg border bg-card p-2 shadow-lg" style={{ top: quizMenuTop }}>
+                  <div role="menu" aria-label="문제 모양" className="fixed right-[calc(var(--gutter)+16px)] z-50 flex w-72 max-w-[calc(100vw-2rem)] flex-col gap-1 rounded-lg border bg-card p-2 shadow-lg" style={{ top: quizMenuTop }}>
                     <span className="px-2 pt-1 text-cap font-semibold text-muted-foreground">문제 모양, 다음 공부도 이대로</span>
                     {QUIZ_MODES.map((m) => (
                       <button

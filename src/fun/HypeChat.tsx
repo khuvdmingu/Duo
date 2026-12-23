@@ -251,8 +251,8 @@ export function HypeChat({ outro }: { outro?: HypeEv }) {
       {band && lines.length > 0 && (
         <div
           ref={chatRef}
-          className="hype-chat fixed left-4 z-[35] flex flex-col justify-end gap-1 overflow-hidden"
-          style={{ top: band.top, height: h, right: 64 }}
+          className="hype-chat fixed left-[calc(var(--gutter)+16px)] z-[35] flex flex-col justify-end gap-1 overflow-hidden"
+          style={{ top: band.top, height: h, right: 'calc(var(--gutter) + 64px)' }}
         >
           {h >= 96 && (
             <span className="hype-live mb-0.5 self-start rounded-md bg-danger px-1.5 py-px text-cap font-black tracking-wide text-white">
