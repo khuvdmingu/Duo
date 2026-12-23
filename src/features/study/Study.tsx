@@ -386,9 +386,10 @@ export function Study({ onExit, onDecisions, onMistakes, newCount, quick }: { on
       return
     }
     // 판 끝: 이번 판에 틀렸는데 같은 판에 다시 안 나온 카드를 채점 없이 한 번 더 (12/10 S1, 사용자 결정 ③)
-    if (!live.length && practiceLater.current.length) {
-      const again = practiceLater.current
-      practiceLater.current = []
+    // 지금 미뤄 둔 종류(소리 끔·이어폰 없음·카드만의 듣기·빈칸)는 빼고 꺼낸다 (12/24 QA F3: 그것뿐이면 안내만 뜨고 카드 없이 끝났다)
+    const again = practiceLater.current.filter((q: QueueItem) => !held(q))
+    if (!live.length && again.length) {
+      practiceLater.current = practiceLater.current.filter(held)
       sfx.stage()
       setStage({ emoji: 'light-bulb', title: `틀린 ${again.length}개, 한 번 더 떠올려 봐요`, sub: '채점 없이 한 번 더 봐요. 기록과 복습 날짜는 그대로예요. 채점은 다음 공부에서 해요.' })
       lastKind.current = 'review'

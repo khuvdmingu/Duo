@@ -310,6 +310,9 @@ export function Coach({ steps, onDone, title = '클라드' }: { steps: CoachStep
   }, [i, say])
   useEffect(() => {
     sfx.stage()
+    // 안내가 떠 있는 동안 초점은 안내 안에, 닫으면 원래 자리로 (12/24 QA H6: 뒤의 단추가 키보드로 눌렸다)
+    const before = document.activeElement as HTMLElement | null
+    return () => before?.focus?.()
   }, [])
   // 휴대폰 뒤로 키·Esc = 닫기 (12/19 접근성 A5)
   const doneRef = useRef(onDone)
@@ -428,7 +431,7 @@ export function Coach({ steps, onDone, title = '클라드' }: { steps: CoachStep
               ) : (
                 <span />
               )}
-              <Button size="sm" className={cn('min-w-24', full && 'coach-ready')} onClick={next}>
+              <Button size="sm" autoFocus className={cn('min-w-24', full && 'coach-ready')} onClick={next}>
                 {i < steps.length - 1 ? '다음' : '알겠어요!'}
               </Button>
             </div>

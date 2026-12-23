@@ -32,11 +32,15 @@ export function TonePicker({ value, onChange, face, onFace }: Props) {
       <p className="text-cap leading-5 break-keep text-muted-foreground">여러 개 고르면 반응마다 섞여 나와요. 고를 때 그 말투의 효과음이 들려요.</p>
       {TONES.map((t) => {
         const sel = on.includes(t.key)
+        // 하나는 남겨야 해서 끌 수 없다 (12/24 QA H10: 눌리는 것처럼 보이고 아무 일도 없었다)
+        const last = sel && on.length === 1
         return (
           <button
             key={t.key}
             role="checkbox"
             aria-checked={sel}
+            aria-disabled={last || undefined}
+            title={last ? '말투는 하나는 남겨 둬야 해요' : undefined}
             onClick={() => {
               onChange(toggleTone(value, t.key))
               // 고르면 그 말투의 소리를 들려준다
@@ -44,7 +48,7 @@ export function TonePicker({ value, onChange, face, onFace }: Props) {
               if (t.key === 'live') sfx.airhorn()
               else hypeSfx.big(t.key)
             }}
-            className={cn('flex items-center gap-3 rounded-lg border bg-card px-3 py-2 text-left', sel && 'border-primary bg-primary/10')}
+            className={cn('flex items-center gap-3 rounded-lg border bg-card px-3 py-2 text-left', sel && 'border-primary bg-primary/10', last && 'opacity-80')}
           >
             <span className="flex min-w-0 flex-1 flex-col gap-0.5">
               <span className="text-note font-semibold">
