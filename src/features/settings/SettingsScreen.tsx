@@ -443,7 +443,7 @@ export function SettingsScreen({ onExit, onGuide, onTour, onWidgets, start }: { 
             }}
           />
           <Field icon={FastForward} label={`발음 속도 ${s.speechRate.toFixed(1)}배`}>
-            <input type="range" aria-label="말 빠르기" min={0.6} max={1.2} step={0.1} value={s.speechRate} onChange={(e) => update({ speechRate: Number(e.target.value) })} className="w-full accent-[var(--primary)]" />
+            <input type="range" aria-label="발음 속도" min={0.6} max={1.2} step={0.1} value={s.speechRate} onChange={(e) => update({ speechRate: Number(e.target.value) })} className="w-full accent-[var(--primary)]" />
           </Field>
           <Field icon={Volume2} label={`발음 크기 ${Math.round((s.voiceVolume ?? 1) * 100)}%`}>
             <input type="range" min={20} max={100} step={10} value={Math.round((s.voiceVolume ?? 1) * 100)} onChange={(e) => update({ voiceVolume: Number(e.target.value) / 100 })} className="w-full accent-[var(--primary)]" aria-label="발음 크기" />
@@ -921,12 +921,11 @@ function AppIconPicker({ s, update }: { s: Settings; update: (p: Partial<Setting
   const [group, setGroup] = useState<string>(cur.group)
   return (
     <div className="flex flex-col gap-3">
-      <div role="tablist" aria-label="아이콘 갈래" className="grid grid-cols-3 gap-1 rounded-xl bg-muted p-1">
+      <div role="group" aria-label="아이콘 갈래" className="grid grid-cols-3 gap-1 rounded-xl bg-muted p-1">
         {APP_ICON_GROUPS.map((g) => (
           <button
             key={g.id}
-            role="tab"
-            aria-selected={group === g.id}
+            aria-pressed={group === g.id}
             onClick={() => setGroup(g.id)}
             className={cn('min-h-11 rounded-lg px-1 text-sm font-semibold transition-colors', group === g.id ? 'bg-card text-foreground shadow-sm' : 'text-muted-foreground')}
           >
@@ -963,12 +962,11 @@ function CharSection({ s, update }: { s: Settings; update: (p: Partial<Settings>
   const depth = !!s.charDepth
   return (
     <>
-      <div role="tablist" aria-label="캐릭터 갈래" className="sticky top-14 z-10 grid grid-cols-3 gap-1 rounded-xl bg-muted p-1">
+      <div role="group" aria-label="캐릭터 갈래" className="sticky top-14 z-10 grid grid-cols-3 gap-1 rounded-xl bg-muted p-1">
         {CHAR_TABS.map(([t, label]) => (
           <button
             key={t}
-            role="tab"
-            aria-selected={tab === t}
+            aria-pressed={tab === t}
             onClick={() => {
               setTab(t)
               window.scrollTo(0, 0)
@@ -1242,7 +1240,9 @@ function XmasPlant({ s, update }: { s: Settings; update: (p: Partial<Settings>) 
   const december = new Date().getMonth() === 11
   const wear = () => {
     const before: PlantPick = { plantKind: s.plantKind ?? 'round', plantShape: s.plantShape ?? 'classic', plantPot: s.plantPot ?? 'terra', plantGlaze: s.plantGlaze ?? 'plain', plantDeco: s.plantDeco ?? 'auto' }
-    localStorage.setItem(XMAS_KEY, JSON.stringify(before))
+    // 크리스마스 차림에서 화분 색만 바꿨다 다시 입히면 처음 적어 둔 차림을 지킨다 (12/24 QA M13: 크리스마스 차림을 「전 차림」으로 덮어써 벗을 수 없었다)
+    const already = s.plantKind === XMAS_SET.plantKind && s.plantShape === XMAS_SET.plantShape
+    if (!already || !localStorage.getItem(XMAS_KEY)) localStorage.setItem(XMAS_KEY, JSON.stringify(before))
     // 12월의 「달마다」 장식은 전구, 별, 선물 더미가 다 나온다. 다른 달엔 선물 더미만
     update({ ...XMAS_SET, plantDeco: december ? 'auto' : 'gifts' })
   }

@@ -176,11 +176,15 @@ export async function addMyFonts(picked: File[]): Promise<string[]> {
     else if (f.size < 60 * 1024 * 1024) for (const e of listZip(await f.arrayBuffer())) if (FONT_FILE.test(e.name)) put(e.name, new Blob([(await e.read()) as BlobPart]))
   }
   const added: string[] = []
+  /** 갈아 끼운 글꼴의 옛 주소: 새 글꼴을 건 뒤에 놓아준다 (12/24 QA M8: 놓지 않아 글꼴 파일이 통째로 메모리에 남았다) */
+  const old: string[] = []
   const have = await files().toArray()
   for (const [name, blob] of found) {
     try {
       const p = await probe(await blob.arrayBuffer())
       const id = have.find((r) => r.name === name)?.id ?? Math.random().toString(36).slice(2, 10)
+      const u = urls.get(id)
+      if (u) old.push(u)
       urls.delete(id)
       await files().put({ id, name, blob, ...p })
       added.push(`my:${id}`)
@@ -190,13 +194,16 @@ export async function addMyFonts(picked: File[]): Promise<string[]> {
   }
   await loadMyFonts()
   paint()
+  for (const u of old) URL.revokeObjectURL(u)
   return added
 }
 
 export async function removeMyFont(key: string) {
   const id = key.slice(3)
   await files().delete(id)
+  const u = urls.get(id)
   urls.delete(id)
   await loadMyFonts()
   paint()
+  if (u) URL.revokeObjectURL(u)
 }
