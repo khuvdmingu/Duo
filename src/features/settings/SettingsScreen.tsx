@@ -1091,6 +1091,8 @@ function groupParty(list: CharKind[]): PartyItem[] {
 
 /** 고르기 화면의 갈래 (12/23): 친구가 스물이 넘어 한 번에 한 갈래만 편다. 새 친구는 정의에 적힌 group 으로 저절로 들어간다 */
 const groupOf = (k: CharKind): FriendGroup => FRIENDS[k as FriendKind]?.group ?? 'basic'
+/** 우리 동네 친구가 사는 곳 (감귤 → 제주) */
+const placeOf = (k: CharKind) => FRIENDS[k as FriendKind]?.place
 const GROUPS = (Object.keys(GROUP_NAME) as FriendGroup[]).filter((g) => KINDS.some((k) => groupOf(k) === g))
 
 /** 홈 친구 고르기: 캐릭터마다 − 숫자 +, 맨 처음 넣은 친구가 대표 (위젯·학습 친구·글 속 이름) */
@@ -1310,7 +1312,7 @@ function PartyField({ s, update }: { s: Settings; update: (p: Partial<Settings>)
             <div key={kind} className={cn('flex flex-col gap-1.5 rounded-lg border p-2', n ? 'border-primary/60 bg-secondary/40' : '')}>
               <span className="flex flex-wrap items-center gap-x-2">
                 <CharThumb kind={kind} />
-                <span className="text-note font-semibold">{CHARACTER_NAME[kind]}{CHARACTER_EN[kind] && <span className="ml-1 font-medium text-muted-foreground" lang="en">{CHARACTER_EN[kind]}</span>}</span>
+                <span className="text-note font-semibold">{CHARACTER_NAME[kind]}{CHARACTER_EN[kind] && <span className="ml-1 font-medium text-muted-foreground" lang="en">{CHARACTER_EN[kind]}</span>}{placeOf(kind) && <span className="ml-1 text-cap font-medium text-muted-foreground">{placeOf(kind)}</span>}</span>
                 {items[0]?.kind === kind && <span className="ml-auto rounded-full bg-primary/15 px-1.5 py-0.5 text-cap font-semibold text-primary">대표</span>}
               </span>
               <span className="flex items-center justify-between">

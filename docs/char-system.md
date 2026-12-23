@@ -10,8 +10,8 @@ Duo 픽셀 친구의 격자, 색, 자리표, 몸짓, 대사, 스티커 규격을
 |---|---|
 | `src/charkit/friend.ts` | 격자 규격 `GRID`, 갈래 `GROUP_NAME`, 친구 정의 `FriendDef` |
 | `src/charkit/body.ts` | 몸을 그릴 때 쓰는 것: 눈 `eyesAt`, 입 `mouth`, 짧은 팔 `stubArm`, 짧은 다리 `stubLegs`, 줄 여러 개 `rows` |
-| `src/charkit/friends/food.ts` | 친구 정의의 본보기 (음식 친구 여덟) |
-| `src/charkit/drafts/region.ts` | 시안. 앱은 읽지 않는다 |
+| `src/charkit/friends/food.ts`, `region.ts` | 친구 정의의 본보기 (음식 친구 여덟, 우리 동네 친구 열둘) |
+| `src/charkit/drafts/index.ts` | 시안 목록 `DRAFTS`. 앱은 읽지 않는다 (지금은 비어 있다) |
 | `src/charkit/check.ts` | 규격 검사. 시험 `charkit.test.ts` 가 모든 친구에 돌린다 |
 | `src/charkit/raster.ts`, `keys.ts`, `fx.ts`, `scene.ts` | 촘촘한 몸짓 도구: 반 칸 판, 열쇠 장면, 효과, 장면 그리기 |
 | `src/components/clawdFriends.ts` | 친구 목록 `FRIENDS`. 이름, 몸, 자리표가 모두 여기서 나간다 |
@@ -70,12 +70,16 @@ Duo 픽셀 친구의 격자, 색, 자리표, 몸짓, 대사, 스티커 규격을
    ```
    node scripts/charkit.mjs check gyul
    node scripts/charkit.mjs board <나올.png> gyul        # 가만히, 웃음, 걷기, 앉기, 놀람, 간식, 전구, 입체, 스케이트 둘
-   DRAFT=1 node scripts/charkit.mjs board <나올.png> @region
+   DRAFT=1 node scripts/charkit.mjs board <나올.png> <시안 이름들>
    ```
 
 4. **`FRIENDS` 에 넣는다.** `clawdFriends.ts` 의 종류 타입과 목록에 한 줄을 더하면 설정의 친구 고르기, 스티커, 시험에 저절로 들어간다.
 5. **대사를 셋쯤 쓴다.** `talk` 에 적으면 톡 눌렀을 때 나온다.
 6. 시안을 여럿 그렸으면 판을 보여 주고 사용자가 고른 것만 옮긴다.
+7. **이름은 두 글자부터.** 대표 친구의 이름은 앱 글에 그대로 들어간다(`palText`). 밤, 배처럼 다른 뜻으로 읽히는 말은 알밤, 꿀배로 짓는다.
+8. **고장이 있는 친구는 `place` 를 적는다.** 고르기 화면에서 이름 옆에 나오고, 톡 누르면 옆 친구가 그 고장 이야기로 받아 준다(`actTalk.ts` 의 `placeReply`).
+
+이웃한 친구끼리 작은 크기에서 구별되는지도 본다. 감자와 배는 색과 모양이 비슷해서 감자에는 꽃을, 배에는 하얀 그물 망을 씌웠다.
 
 ## 6. 몸짓 규격
 
@@ -121,7 +125,7 @@ node scripts/charkit.mjs strip <나올.png> skate clawd 6 4 plain       # 단순
 - 풍경은 `dotLum(철, 가로, 높이, 너비, 높이)` 이 점 하나의 밝기 0~1 을 돌려준다. 새 풍경은 여기에 한 갈래를 더한다.
 - 글자가 놓이는 자리는 `quiet` 로 점을 재운다.
 - 스티커는 흰 테두리 한 칸, 오른쪽 아래로 얇은 옆면, 9~10도 기울기다. 비치는 칸은 뺀다.
-- 단어마다 늘 같은 친구가 나온다(`stickerOf`).
+- 단어마다 늘 같은 친구가 나온다(`stickerOf`). 친구 수가 바뀌면 단어와 친구의 짝도 바뀐다. 시험이 모든 친구가 나오는지 확인한다.
 - 보기: `npm run dev` 뒤 `/dev/pack.html` (`?view=open|guess|all`, `?season=winter`, `?light=1`).
 
 ## 9. 화면에서 확인할 때 쓰는 주소

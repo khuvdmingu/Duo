@@ -200,6 +200,9 @@ export const STICKER_KINDS = CHARACTERS.filter((k): k is PixelKind => !['kiwi', 
 export function stickerOf(id: string): PixelKind {
   let n = 7
   for (const ch of id) n = (n * 31 + ch.charCodeAt(0)) >>> 0
+  // 위아래 비트를 섞는다. 안 섞으면 친구가 31명일 때 마지막 글자 하나로만 갈린다 (12/23 시험이 잡음)
+  n = Math.imul(n ^ (n >>> 15), 0x2c1b3c6d)
+  n = (n ^ (n >>> 13)) >>> 0
   return STICKER_KINDS[n % STICKER_KINDS.length]
 }
 /** 스티커마다 다른 자세 */

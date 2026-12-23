@@ -20,8 +20,8 @@ registerHooks({
 // 시안은 clawd.ts 가 자리표를 베껴 가기 전에 끼워야 한다
 const F = await import('../src/components/clawdFriends.ts')
 if (process.env.DRAFT) {
-  const { REGION_DRAFTS } = await import('../src/charkit/drafts/region.ts')
-  F.registerDrafts(REGION_DRAFTS)
+  const { DRAFTS } = await import('../src/charkit/drafts/index.ts')
+  F.registerDrafts(DRAFTS)
 }
 const C = await import('../src/components/clawd.ts')
 

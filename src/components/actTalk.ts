@@ -15,6 +15,11 @@ export const TALK_SEC = 1.9
 export const TALK_ODDS = 0.5
 export const TALK_SURE: Partial<Record<TalkKey, number>> = { trim: 0.9, treegaze: 0.9, newyear: 0.9, treefull: 1, snowfight: 1, snowback: 1, water: 0.8, poke: 0.7 }
 
+/** 우리 동네 친구(FriendDef.place)가 제 고장 이야기를 하면 옆 친구가 받아 주는 말. same = 옆 친구도 같은 동네 */
+export const PLACE_REPLY_ODDS = 0.7
+export const placeReply = (place: string, same: boolean): readonly string[] =>
+  same ? ['🏠 우리 같은 동네잖아', '🤝 고향 친구가 최고지'] : [`🚆 ${place} 놀러 가자`, `🙋 나 ${place} 가 봤어`, `🗺️ ${place}까지 얼마나 걸려?`]
+
 export const ACT_TALK: Partial<Record<TalkKey, readonly TalkCue[]>> = {
   // 연말 트리
   trim: [
