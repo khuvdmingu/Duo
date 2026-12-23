@@ -96,6 +96,14 @@ Tailwind 4 의 유틸리티는 모두 `@layer utilities` 안에 있고, 레이�
 - `MemePop` 내 짤 틀(흰 4px), `HypeChat` 후원 띠(주황 2px), `MyMemes` 태그, `MyMusicList`, `ResetPanel`, `TodayHeader`, `TourScreen`
 - `Study` 의 자꾸 틀리는 단어 상자와 끝 화면의 확신 적중 상자, `WordsScreen` 의 점선 칩
 
+## 합칠 때 볼 것 (이 브랜치를 가른 뒤 main 에 들어온 코드)
+
+이 브랜치는 `397aa694a` 에서 갈랐고, 그 뒤 main 은 `7004bf888` 까지 갔다. main 이 이 브랜치의 세 파일을 건드리지 않아 겹침은 없다. 다만 그 사이 main 에 테두리 색 클래스가 네 곳 새로 들어왔고, 이 브랜치에서는 화면으로 보지 못했다. 합친 뒤 한 번 열어 본다.
+
+- `RecallExample`, `RecallSheet` 의 고른 단추 `border border-transparent`: 고른 단추(채운 꼴)와 안 고른 단추(외곽선 꼴)의 크기를 맞추려고 넣은 것. 합치면 고른 단추 둘레의 회색 선이 사라져 원래 뜻대로 된다
+- 설정 「앱 홈 화면」 아이콘 고르기의 `border-primary bg-secondary`: 다른 고른 카드와 같이 파란 외곽선이 생긴다
+- `ScaleBar` 는 `ring-*` 으로 그려서 달라지지 않는다. 파일 머리의 「border 대신 ring 으로 그린다」 주석은 합친 뒤에는 옛말이 된다
+
 ## 확인한 것
 
 - 타입 검사 오류 0, 전체 시험 64개 파일 611개 통과
