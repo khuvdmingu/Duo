@@ -102,7 +102,7 @@ export function StartSheet({
               key={p}
               onClick={() => setN(p)}
               aria-pressed={n === p}
-              className={cn('min-h-11 rounded-full border text-sm font-semibold tabular-nums', n === p ? 'border-primary bg-secondary text-secondary-foreground' : 'text-muted-foreground')}
+              className={cn('min-h-11 rounded-full border font-semibold tabular-nums', p === 0 ? 'text-cap tracking-tight' : 'text-sm', n === p ? 'border-primary bg-secondary text-secondary-foreground' : 'text-muted-foreground')}
             >
               {p === 0 ? '복습만' : p}
             </button>
