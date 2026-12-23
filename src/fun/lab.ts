@@ -7,7 +7,7 @@ import { tonesOf, type TonePack } from './tones'
  * 근거·설계는 work/리서치/Duo-재미UX/리서치-2026-12-08.md 「다시 짠 제안」.
  * 화면이 아닌 곳(연속 학습 계산 등)에서도 읽게 지금 값을 여기 담아 둔다 (getSettings 가 채움).
  */
-export type LabKey = 'streak' | 'progress' | 'pack' | 'bet' | 'dex' | 'hype' | 'meme' | 'boss' | 'finale'
+export type LabKey = 'streak' | 'progress' | 'pack' | 'bet' | 'dex' | 'hype' | 'meme' | 'boss' | 'finale' | 'next'
 
 /**
  * 도파민 모드 장치들 (12/13 주접 채팅·밈 짤, 12/23 보스전 더함). 하나하나가 「재미」와 「공부 효과」를 같이 갖도록 골랐다 (설정에서 둘 다 보여 준다)
@@ -75,6 +75,13 @@ export const LAB_ITEMS: { key: LabKey; emoji: string; title: string; fun: string
     title: '방송 마무리',
     fun: '마지막 한 장을 맞히면 축포가 터지고, 끝 화면에 오늘의 하이라이트가 나와요. 최고 연속, 설욕한 단어, 베스트 댓글까지!',
     study: '「다음 방송 예고」에서 틀린 단어의 뜻을 한 번 더 떠올리고 끝내요 (인출 연습).',
+  },
+  {
+    key: 'next',
+    emoji: '🎁',
+    title: '다음 판 고르기',
+    fun: '한 판이 끝나면 다음 판을 셋 중에서 골라요. 복습, 주제별 새 단어, 가벼운 코너까지, 뭐가 나올지는 매번 달라요!',
+    study: '스스로 고르면 더 하고 싶고 조금 더 잘 기억해요 (자기 선택 효과). 새 단어는 오늘 몫이 남았을 때만 나와요.',
   },
 ]
 

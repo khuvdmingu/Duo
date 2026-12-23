@@ -271,7 +271,7 @@ export default function App() {
     case 'records':
       return <RecordsHub key={homeKey} go={setScreen} onHome={() => goTab('home')} />
     case 'study':
-      return <Study onExit={home} onDecisions={() => setScreen('decisions')} onMistakes={() => setScreen('mistakes-today')} newCount={newCount} quick={quick} />
+      return <Study onExit={home} onDecisions={() => setScreen('decisions')} onMistakes={() => setScreen('mistakes-today')} newCount={newCount} quick={quick} onGo={openFeature} />
     case 'placement':
       return <CheckScreen key="placement" mode="placement" onExit={home} onScreening={() => setScreen('screening')} />
     case 'screening':

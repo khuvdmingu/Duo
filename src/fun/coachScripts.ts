@@ -151,4 +151,12 @@ export const COACH: Record<CoachId, CoachStep[]> = {
       move: 'trophy',
     },
   ],
+  next: [
+    {
+      say: '더 하고 싶으면 여기서 다음 판을 골라요 🎁 셋 중에 마음 가는 걸로요. 안 골라도 괜찮아요!',
+      why: '스스로 고른 공부가 더 하고 싶고 조금 더 잘 기억나요 (자기 선택 효과).',
+      move: 'card',
+      target: 'next-open',
+    },
+  ],
 }

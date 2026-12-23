@@ -41,6 +41,9 @@ import { memoryOf } from '@/fun/memory'
 import { FINALE_MIN, commentOf, highlightsOf, type Highlights, type Played } from '@/fun/finale'
 import { FinaleBurst, HighlightPanel, LastCardBar } from '@/fun/FinaleStage'
 import { BOSS_AFTER, loadBoss, restoreBoss, saveStrike, skipBoss, strike, type BossFight } from '@/fun/boss'
+import { loadNext, type LightGo, type NextChoice, type NextPlan } from '@/fun/nextRound'
+import { NextSheet } from '@/fun/NextSheet'
+import { scrollTop } from '@/lib/scrollMemory'
 import { BossBar, BossIntro, BossResult, type BossFx } from '@/fun/BossStage'
 import { HypeChat } from '@/fun/HypeChat'
 import { MemePop } from '@/fun/MemePop'
@@ -123,6 +126,8 @@ interface Summary {
   bets?: { won: number; lost: number; acc: { n: number; ok: number } | null }
   /** 도파민 모드 「방송 마무리」 */
   show?: { h: Highlights; boss: BossOut | null }
+  /** 도파민 모드 「다음 판 고르기」 */
+  next?: { choices: NextChoice[]; tired: boolean } | null
 }
 /** 이번 판 보스전 결과 */
 interface BossOut {
@@ -132,7 +137,27 @@ interface BossOut {
   lemma: string
 }
 
-export function Study({ onExit, onDecisions, onMistakes, newCount, quick }: { onExit: () => void; onDecisions?: () => void; onMistakes?: () => void; newCount?: number; quick?: number }) {
+interface StudyProps {
+  onExit: () => void
+  onDecisions?: () => void
+  onMistakes?: () => void
+  newCount?: number
+  quick?: number
+  /** 「다음 판 고르기」의 가벼운 코너 (지문, 귀 훈련 등) */
+  onGo?: (to: LightGo) => void
+}
+
+/** 한 판. 「다음 판 고르기」에서 고르면 화면을 떠나지 않고 새 판으로 바꿔 낀다 */
+export function Study(p: StudyProps) {
+  const [next, setNext] = useState<{ n: number; plan: NextPlan } | null>(null)
+  const again = (plan: NextPlan) => {
+    setNext((x) => ({ n: (x?.n ?? 0) + 1, plan }))
+    scrollTop()
+  }
+  return <Round key={next?.n ?? 0} {...p} quick={next ? undefined : p.quick} plan={next?.plan} onAgain={again} />
+}
+
+function Round({ onExit, onDecisions, onMistakes, newCount, quick, onGo, plan, onAgain }: StudyProps & { plan?: NextPlan; onAgain: (plan: NextPlan) => void }) {
   const [queue, setQueue] = useState<QueueItem[] | null>(null)
   const [strictEasy, setStrictEasy] = useState(false)
   const [current, setCurrent] = useState<QueueItem | null>(null)
@@ -371,6 +396,7 @@ export function Study({ onExit, onDecisions, onMistakes, newCount, quick }: { on
   const stats = useRef({ cards: 0, correct: 0, newWords: 0, intros: 0, total: 0, known: 0, betWon: 0, betLost: 0 })
   // 도파민 모드 클라드 코치: 기능을 처음 만나는 그 자리에서 하나씩 (팩 → 카드 뒷면 → 확신 → 진행 막대)
   const showingBack = !stage && !feedback && current?.kind === 'intro' && !!rarityRef.current[current.word.id] && !!current.word.level && flipped !== current.word.id
+  const [doneCoached, setDoneCoached] = useState(false)
   const [coachId, closeCoach] = useCoachPick([
     !!stage && !!pack && 'pack',
     showingBack && 'pack-level',
@@ -380,6 +406,8 @@ export function Study({ onExit, onDecisions, onMistakes, newCount, quick }: { on
     !stage && !feedback && !!current && labOn('meme') && stats.current.cards + stats.current.intros >= 2 && 'meme',
     !!stage?.boss && 'boss',
     !!done?.show && 'finale',
+    // 끝 화면 안내는 한 번에 하나만: 방송 마무리를 방금 설명했으면 다음 판에
+    !!done?.next && !doneCoached && 'next',
   ])
   /** 이번 바퀴에서 「외울게요」 한 단어의 뜻 카드 (바퀴가 끝나면 섞어서 낸다) */
   const pendingRecall = useRef<ReviewItem[]>([])
@@ -419,7 +447,7 @@ export function Study({ onExit, onDecisions, onMistakes, newCount, quick }: { on
           cheer('이어폰이 없어서 소리를 끄고 시작해요')
         }
       }
-      const q = await buildQueue(Date.now(), quick ? { limit: quick, silent } : { newCount, silent })
+      const q = await buildQueue(Date.now(), quick ? { limit: quick, silent } : { newCount, silent, plan })
       if (stale) return
       if (labOn('boss')) bossRef.current = await loadBoss(q, { quiz: quizModeOf(s), silent, quick: !!quick, hasSentence: hasQuizSentence }).catch(() => null)
       if (stale) return
@@ -663,11 +691,15 @@ export function Study({ onExit, onDecisions, onMistakes, newCount, quick }: { on
     setUndo(null)
     let s: Awaited<ReturnType<typeof markTodayDone>>
     let after: Awaited<ReturnType<typeof computeRank>>
+    let next: Summary['next'] = null
     try {
       s = await markTodayDone()
       void autoBackup('session')
       invalidateModel() // Duet T1
+      const { cards, correct } = stats.current
+      const nextP = labOn('next') ? loadNext({ cards, correct, soundOff, headset: lastHs.current }).catch((e) => (console.warn('다음 판 고르기 실패', e), null)) : null
       after = await computeRank()
+      next = await nextP
     } catch (e) {
       // 「점수 계산 중…」에 영영 머물지 않게: 답은 이미 저장됐으니 나가기로 나갈 수 있게 둔다 (12/24 QA J9)
       console.warn('끝 화면 계산 실패', e)
@@ -681,7 +713,7 @@ export function Study({ onExit, onDecisions, onMistakes, newCount, quick }: { on
     sfx.done()
     const st = stats.current
     const bets = st.betWon + st.betLost ? { won: st.betWon, lost: st.betLost, acc: await betAccuracy() } : undefined
-    setDone({ ...st, streak: s.streak, best: s.best, firstToday: s.first, record: s.record, rank: { before: rankBefore.current, after }, bets, show: labOn('finale') ? { h: highlightsOf(plays.current, comment.current), boss: bossOut.current } : undefined })
+    setDone({ ...st, streak: s.streak, best: s.best, firstToday: s.first, record: s.record, rank: { before: rankBefore.current, after }, bets, show: labOn('finale') ? { h: highlightsOf(plays.current, comment.current), boss: bossOut.current } : undefined, next })
   }
 
   async function onIntro(word: Word, known: boolean) {
@@ -976,8 +1008,16 @@ export function Study({ onExit, onDecisions, onMistakes, newCount, quick }: { on
         {labOn('hype') && <HypeChat outro={{ t: 'done' }} />}
         {/* 주접 채팅이 켜져 있으면 끝 인사는 채팅이 보낸다 — 둘 다 보내면 밈이 두 번 떴다 (12/14 S7) */}
         {labOn('meme') && <MemePop outro={labOn('hype') ? undefined : { t: 'done' }} />}
-        <Done s={done} onExit={onExit} onDecisions={onDecisions} onMistakes={onMistakes} />
-        {coachId && <Coach steps={COACH[coachId as CoachId]} onDone={closeCoach} />}
+        <Done s={done} onExit={onExit} onDecisions={onDecisions} onMistakes={onMistakes} onAgain={onAgain} onGo={onGo} />
+        {coachId && (
+          <Coach
+            steps={COACH[coachId as CoachId]}
+            onDone={() => {
+              setDoneCoached(true)
+              closeCoach()
+            }}
+          />
+        )}
       </>
     )
   if (empty) {
@@ -1483,7 +1523,8 @@ function FeedbackView({ f, onNext, onSplit, showDiff = true }: { f: Feedback; on
   )
 }
 
-function Done({ s, onExit, onDecisions, onMistakes }: { s: Summary; onExit: () => void; onDecisions?: () => void; onMistakes?: () => void }) {
+function Done({ s, onExit, onDecisions, onMistakes, onAgain, onGo }: { s: Summary; onExit: () => void; onDecisions?: () => void; onMistakes?: () => void; onAgain: (plan: NextPlan) => void; onGo?: (to: LightGo) => void }) {
+  const [nextOpen, setNextOpen] = useState(false)
   const acc = s.cards ? Math.round((s.correct / s.cards) * 100) : 0
   // 끝 화면에는 윗줄이 없어서 화면 이름이 「뜻 카드」로 남고 초점도 사라졌다 (12/23)
   const h1 = useRef<HTMLHeadingElement>(null)
@@ -1541,10 +1582,19 @@ function Done({ s, onExit, onDecisions, onMistakes }: { s: Summary; onExit: () =
             오늘 고른 단어 보기, 고치기
           </Button>
         )}
-        <Button size="lg" className="w-full" onClick={onExit}>
-          홈으로
-        </Button>
+        {/* 다음 판 고르기: 「홈으로」와 같은 크기로 나란히. 큰 글자면 두 줄로 */}
+        <div className="flex flex-wrap gap-2">
+          {!!s.next?.choices.length && (
+            <Button size="lg" variant="outline" className="flex-1 basis-[9.5rem]" data-coach="next-open" onClick={() => setNextOpen(true)}>
+              다음 판 고르기
+            </Button>
+          )}
+          <Button size="lg" className="flex-1 basis-[9.5rem]" onClick={onExit}>
+            홈으로
+          </Button>
+        </div>
       </div>
+      {nextOpen && s.next && <NextSheet {...s.next} onPlan={onAgain} onGo={(to) => onGo?.(to)} onHome={onExit} onClose={() => setNextOpen(false)} />}
     </div>
   )
 }
