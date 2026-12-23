@@ -37,7 +37,7 @@ import { CardPause, IntroCard, ListeningCard, MeaningCard, SpellChoiceCard, Spel
 import { WordDetail, exampleKey, hasQuizSentence, quizExampleAt, quizExampleKey } from './WordDetail'
 import { PosAskView, posAskLine } from './PosAskView'
 import { POS_ASK_PER_SESSION, fillSenses, loadPosIndex, posFront, siblingPosOf, type PosAsk } from '@/srs/pos'
-import { answerPosAsk, findPosAsk } from '@/srs/posAsk'
+import { answerPosAsk, findPosAsk, uncountPosAsk } from '@/srs/posAsk'
 import { TourCoach } from '@/features/tour/TourCoach'
 import { fitWord } from '@/lib/fitWord'
 import { labOn } from '@/fun/lab'
@@ -112,6 +112,10 @@ interface UndoEntry {
   requeuedCardId?: string
   /** 이 답 뒤의 「다른 품사 한 번 묻기」가 건드린 다른 단어 (12/23): 같이 되돌린다 */
   also?: UndoSnapshot[]
+  /** 이 답 뒤의 물음에 답까지 했다 (되돌리면 오늘 몫에서 뺀다) */
+  asked?: boolean
+  /** 그 물음으로 아는 단어가 되어 이번 판 줄에서 뺀 새 단어 (되돌리면 다시 세운다) */
+  dropped?: QueueItem[]
   /** 이 답이 보스전이었다 */
   boss?: boolean
   /** 하이라이트에 적은 답 */
@@ -907,17 +911,17 @@ function Round({ onExit, onDecisions, onMistakes, newCount, quick, onGo, plan, o
     try {
       const { word, ask } = posAsk
       const ok = r.correct && r.grade >= Rating.Good
-      const { snap } = await answerPosAsk(word, ask, { ok, grade: r.grade, ms: r.ms, sess: sessId.current })
-      if (snap) {
-        remember(snap)
-        setUndo((u) => u && { ...u, also: [...(u.also ?? []), snap] })
-        // 아는 단어로 뺀 줄이 이번 판 새 단어로 줄 서 있었으면 뺀다
-        const gone = (queue ?? []).filter((x) => x.kind === 'intro' && x.word.id === snap.wordId).length
-        if (gone) {
-          stats.current.total -= gone
-          setQueue((q) => (q ?? []).filter((x) => !(x.kind === 'intro' && x.word.id === snap.wordId)))
-        }
+      // 쌍을 맞히면 그 단어 뜻 카드의 첫 답으로 남는다: 다른 답과 같은 것을 같이 적는다 (보여 준 예문, 화면 꼴, 접거나 폈나)
+      const log = ask.kind === 'twin' ? { ex: exampleKey(ask.word, 0), win: winNow() === 'wide' ? ('w' as const) : ('n' as const), ...(r.turned ? { turned: true } : {}) } : undefined
+      const { snap } = await answerPosAsk(word, ask, { ok, grade: r.grade, ms: r.ms, sess: sessId.current, log })
+      // 아는 단어로 뺀 줄이 이번 판 새 단어로 줄 서 있었으면 뺀다 (되돌리면 다시 세우게 적어 둔다)
+      const dropped = snap ? (queue ?? []).filter((x) => x.kind === 'intro' && x.word.id === snap.wordId) : []
+      if (snap) remember(snap)
+      if (dropped.length) {
+        stats.current.total -= dropped.length
+        setQueue((q) => (q ?? []).filter((x) => !dropped.includes(x)))
       }
+      setUndo((u) => u && { ...u, asked: true, ...(snap ? { also: [...(u.also ?? []), snap], dropped } : {}) })
       cheer(posAskLine(ask, ok))
     } catch (e) {
       console.warn('다른 품사 물음 저장 실패', e)
@@ -947,11 +951,19 @@ function Round({ onExit, onDecisions, onMistakes, newCount, quick, onGo, plan, o
     // DB 쓰기가 한 번 실패해도 잠금이 풀려 답 · 되돌리기 · 나가기가 죽지 않게 (12/14 S10)
     try {
     const u = undo
+    // 이 답 뒤에 다른 품사를 물었으면(답했든 아직 보는 중이든) 그 물음도 없던 일로: 이번 판 횟수와 오늘 몫을 돌려놓는다
+    if (posAsk || u.asked) posAsks.current = Math.max(0, posAsks.current - 1)
     setPosAsk(null)
     await restoreSnapshot(u.snap)
+    if (u.asked) await uncountPosAsk()
     for (const s of u.also ?? []) {
       await restoreSnapshot(s)
       if (sessionSnaps.current.get(s.wordId) === s) sessionSnaps.current.delete(s.wordId)
+    }
+    if (u.dropped?.length) {
+      const back = u.dropped
+      stats.current.total += back.length
+      setQueue((q) => [...(q ?? []), ...back])
     }
     unTyped(u.snap.wordId) // 12/24 QA F4·X4
     combo.current = u.combo ?? 0

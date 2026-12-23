@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it } from 'vitest'
 import { Rating } from 'ts-fsrs'
 import { db, getKV } from '@/db/db'
 import type { CardRow, Word } from '@/data/types'
-import { answerPosAsk, findPosAsk, posAskLeft } from './posAsk'
+import { answerPosAsk, findPosAsk, posAskLeft, uncountPosAsk } from './posAsk'
 import { POS_ASK_PER_DAY } from './pos'
 import { applyReview, restoreSnapshot } from './session'
 import { word } from './testkit'
@@ -51,6 +51,10 @@ describe('findPosAsk', () => {
     expect(await posAskLeft(NOW)).toBe(0)
     await db.words.update(w.id, { posAsk: undefined })
     expect(await findPosAsk(w.id, c, NOW)).toBeNull()
+    // 되돌린 물음은 오늘 몫에서 빠진다
+    await uncountPosAsk(NOW)
+    expect(await posAskLeft(NOW)).toBe(1)
+    expect(await findPosAsk(w.id, c, NOW)).not.toBeNull()
     // 다음 날은 다시 묻는다
     expect(await findPosAsk(w.id, c, new Date(NOW.getTime() + DAY))).not.toBeNull()
   })
@@ -102,7 +106,7 @@ describe('answerPosAsk: 뜻 줄기가 같은 다른 품사 줄', () => {
     await db.words.bulkPut([verb, noun])
     const { ask } = (await findPosAsk(verb.id, await meaning(verb.id, 9), NOW))!
     expect(ask).toMatchObject({ kind: 'twin', key: 'w:check#n' })
-    const { snap } = await answerPosAsk(verb, ask, { ok: true, grade: Rating.Good, ms: 1500, sess: 7 }, NOW)
+    const { snap } = await answerPosAsk(verb, ask, { ok: true, grade: Rating.Good, ms: 1500, sess: 7, log: { win: 'w', turned: true } }, NOW)
     const got = (await db.words.get(noun.id))!
     expect(got.status).toBe('known')
     expect(got.decision).toMatchObject({ kind: 'known', via: 'pos', check: { ok: true } })
@@ -111,7 +115,8 @@ describe('answerPosAsk: 뜻 줄기가 같은 다른 품사 줄', () => {
     expect(card.grad).toBe(NOW.getTime())
     expect(card.due - NOW.getTime()).toBeGreaterThanOrEqual(30 * DAY)
     expect((await db.cards.where('wordId').equals(noun.id).toArray()).filter((c) => c.unlocked === 1).map((c) => c.skill)).toEqual(['meaning'])
-    expect(await db.logs.where('wordId').equals(noun.id).count()).toBe(1)
+    // 그 단어 뜻 카드의 첫 답으로 남고, 학습 화면이 넘긴 것(판 번호, 화면 꼴, 접거나 폈나)도 같이 적힌다
+    expect(await db.logs.where('wordId').equals(noun.id).toArray()).toMatchObject([{ cardId: `${noun.id}|meaning`, correct: true, fmt: 'card', sess: 7, win: 'w', turned: true }])
     expect((await db.words.get(verb.id))?.posAsk).toEqual([{ k: 'w:check#n', at: NOW.getTime(), ok: true }])
     // 되돌리면 새 단어로 돌아간다
     await restoreSnapshot(snap!)
