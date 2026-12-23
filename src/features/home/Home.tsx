@@ -64,7 +64,7 @@ import { TodayHeader } from '@/features/today/TodayHeader'
 import { RadioHomeCard } from '@/features/radio/RadioHomeCard'
 import { radioState } from '@/features/radio/radioPlayer'
 
-export type Screen = 'home' | 'study' | 'placement' | 'screening' | 'add' | 'settings' | 'stats' | 'words' | 'decisions' | 'rank' | 'listen' | 'reading' | 'guide' | 'confuse' | 'confuse-meaning' | 'translate' | 'dex' | 'lab' | 'mistakes' | 'mistakes-today' | 'compose' | 'radio' | 'sound' | 'practice' | 'hear' | 'records' | 'tour' | 'widgets'
+export type Screen = 'home' | 'study' | 'placement' | 'screening' | 'add' | 'settings' | 'stats' | 'words' | 'decisions' | 'rank' | 'listen' | 'reading' | 'guide' | 'confuse' | 'confuse-meaning' | 'translate' | 'dex' | 'lab' | 'mistakes' | 'mistakes-today' | 'compose' | 'radio' | 'sound' | 'speak' | 'practice' | 'hear' | 'records' | 'tour' | 'widgets'
 
 interface HomeData {
   s: Settings

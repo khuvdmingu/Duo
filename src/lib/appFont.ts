@@ -43,7 +43,7 @@ const AREA_OF: Record<Screen, FontArea> = {
   home: 'home',
   study: 'study',
   practice: 'practice', mistakes: 'practice', 'mistakes-today': 'practice', confuse: 'practice', 'confuse-meaning': 'practice',
-  compose: 'practice', translate: 'practice', reading: 'practice', screening: 'practice', placement: 'practice', add: 'practice',
+  compose: 'practice', translate: 'practice', speak: 'practice', reading: 'practice', screening: 'practice', placement: 'practice', add: 'practice',
   hear: 'hear', listen: 'hear', radio: 'hear', sound: 'hear',
   records: 'records', stats: 'records', rank: 'records', words: 'records', decisions: 'records', dex: 'records',
   settings: 'settings', lab: 'settings', guide: 'settings', tour: 'settings', widgets: 'settings',

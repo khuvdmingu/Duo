@@ -1,0 +1,56 @@
+{
+  "voices": ["af_heart", "am_michael"],
+  "frames": [
+    { "key": "scene", "label": "무엇이 보이나요", "tip": "먼저 그림 전체를 한 문장으로 말해요. 처음 나오는 것이라 a나 an을 붙여요." },
+    { "key": "action", "label": "무엇을 하고 있나요", "tip": "사람이 하는 일은 be동사와 -ing로 말해요." },
+    { "key": "detail", "label": "또 무엇이 있나요", "tip": "자리를 먼저 말하고 there is나 there are, I can see로 이어요." },
+    { "key": "guess", "label": "어떻게 보이나요", "tip": "짐작을 말하고 because로 까닭을 붙이면 답이 길어져요." }
+  ],
+  "items": [
+    {
+      "id": "dinner", "img": "img/words/household-n.webp", "title": "가족 저녁 식사",
+      "lines": [
+        { "en": "[This picture shows] a family having dinner in a cozy kitchen.", "ko": "이 그림은 아늑한 부엌에서 저녁을 먹는 가족을 보여 줘요." },
+        { "en": "[The parents are] talking with their two children and laughing.", "ko": "부모가 두 아이와 이야기하며 웃고 있어요." },
+        { "en": "[On the left, there is] a dog sitting next to the table.", "ko": "왼쪽에는 식탁 옆에 앉아 있는 개가 있어요." },
+        { "en": "[It looks like] they are close because everyone is smiling.", "ko": "모두 웃고 있어서 사이가 좋아 보여요." }
+      ]
+    },
+    {
+      "id": "market", "img": "img/words/lively-adj.webp", "title": "시장 거리",
+      "lines": [
+        { "en": "[This picture shows] a busy street market on a festival day.", "ko": "이 그림은 축제 날의 북적이는 거리 시장을 보여 줘요." },
+        { "en": "[A man is] playing the violin while a woman dances to the music.", "ko": "한 남자가 바이올린을 켜고, 한 여자가 그 음악에 맞춰 춤을 춰요." },
+        { "en": "[In the front, I can see] two children running past the flowers.", "ko": "앞쪽에는 꽃 옆을 지나 달려가는 두 아이가 보여요." },
+        { "en": "[I think] it is a special day because there are flags above the street.", "ko": "거리 위에 깃발이 있어서 특별한 날인 것 같아요." }
+      ]
+    },
+    {
+      "id": "bench", "img": "img/words/bench-n.webp", "title": "호숫가 벤치",
+      "lines": [
+        { "en": "[This picture shows] two friends sitting on a bench by a lake.", "ko": "이 그림은 호숫가 벤치에 앉아 있는 두 친구를 보여 줘요." },
+        { "en": "[They are] eating lunch with chopsticks and looking at each other.", "ko": "두 사람은 젓가락으로 점심을 먹으며 서로를 보고 있어요." },
+        { "en": "[In the background, there are] tall trees and low mountains.", "ko": "뒤쪽에는 키 큰 나무와 낮은 산이 있어요." },
+        { "en": "[It seems that] they are enjoying a quiet break from work.", "ko": "일을 쉬며 조용한 시간을 즐기는 것 같아요." }
+      ]
+    },
+    {
+      "id": "stand", "img": "img/words/produce-n.webp", "title": "채소 가게",
+      "lines": [
+        { "en": "[This picture shows] a farmer selling fresh vegetables at a market.", "ko": "이 그림은 시장에서 신선한 채소를 파는 농부를 보여 줘요." },
+        { "en": "[The woman is] wearing a straw hat and a blue apron.", "ko": "여자는 밀짚모자를 쓰고 파란 앞치마를 두르고 있어요." },
+        { "en": "[On the table, there are] four boxes and an orange scale.", "ko": "탁자 위에는 상자 네 개와 주황색 저울이 있어요." },
+        { "en": "[I would guess that] the food is fresh because the colors are so bright.", "ko": "색이 아주 선명해서 신선할 것 같아요." }
+      ]
+    },
+    {
+      "id": "class", "img": "img/words/educate-v.webp", "title": "수업 시간",
+      "lines": [
+        { "en": "[This picture shows] a teacher giving a lesson to four students.", "ko": "이 그림은 학생 네 명에게 수업하는 선생님을 보여 줘요." },
+        { "en": "[The teacher is] holding a book and pointing at a picture of a tree.", "ko": "선생님은 책을 들고 나무 그림을 가리키고 있어요." },
+        { "en": "[In the front, I can see] the students watching the board.", "ko": "앞쪽에는 칠판을 보는 학생들이 보여요." },
+        { "en": "[It looks like] an interesting class because everyone is paying attention.", "ko": "모두 집중하고 있어서 재미있는 수업 같아요." }
+      ]
+    }
+  ]
+}

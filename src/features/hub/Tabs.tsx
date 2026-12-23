@@ -47,6 +47,7 @@ export function PracticeHub({ go, onQuick, onHome }: { go: Go; onQuick: () => vo
         <HubRow coach="tour-compose" emoji="memo" title={d ? `문장 만들기, 약 ${d.compose.min}분` : '문장 만들기'} sub={d?.compose.today ? `오늘 ${d.compose.today}판 했어요` : '한글 뜻을 보고 영어 문장 만들기'} onClick={() => go('compose')} />
         <HubRow emoji="light-bulb" title="해석 연습" sub="문장 뜻 떠올리기" onClick={() => go('translate')} />
         <HubRow emoji="open-book" title="재미있는 지문" sub={d ? `${d.reading.read}/${d.reading.total} 읽음, ${d.reading.next.hook}` : ' '} onClick={() => go('reading')} />
+        {d?.s.speakTrain && <HubRow emoji="🗣️" title="사진 보고 말하기" sub="답 틀 네 문장을 듣고 따라 말하기" onClick={() => go('speak')} />}
       </HubGroup>
       <HubGroup title="단어 고르기">
         <HubRow emoji="check-mark-button" title="아는 단어 거르기" sub={d ? (d.unscreened ? `남은 ${d.unscreened.toLocaleString()}개` : '다 걸렀어요') : ' '} onClick={() => go('screening')} />
