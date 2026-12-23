@@ -524,7 +524,11 @@ export function Study({ onExit, onDecisions, onMistakes, newCount, quick }: { on
     setAskExit(true)
   }
 
+  const leaving = useRef(false)
   async function exitSaving() {
+    // 두 번 눌러도 한 번만 (12/24 QA Z5: 둘째 누름이 첫 답 기록 전에 백업·나가기를 했다)
+    if (leaving.current) return
+    leaving.current = true
     // 「뜻은 알았나요?」를 묻던 답은 모른 것(철자도 뜻도 틀림)으로 남긴다 (12/24 QA J5: 기록 없이 사라졌다)
     if (feedback?.askSplit) await onAnswer(feedback.item, { ...feedback.result, split: 'none' })
     // 끝 화면을 기다리던 중에 나가면 오늘 완료 표시는 여기서 (finish 가 하던 일, UX14)
@@ -542,7 +546,8 @@ export function Study({ onExit, onDecisions, onMistakes, newCount, quick }: { on
   async function exitDiscarding() {
     if (discarding.current) return
     discarding.current = true
-    cancelFinish()
+    // 되돌리기가 실패해 머물면 기다리던 끝내기를 되살린다 (12/24 QA Z3)
+    const paused = cancelFinish() || finishPaused.current
     finishPaused.current = false
     // 방금 한 답을 쓰는 중이면 끝나길 기다렸다가 되돌린다 (Duet L6: 예전엔 누름이 조용히 무시되었다)
     for (let t = 0; busy.current && t < 100; t++) await new Promise((r) => setTimeout(r, 50))
@@ -555,6 +560,7 @@ export function Study({ onExit, onDecisions, onMistakes, newCount, quick }: { on
       console.warn('이번 판 되돌리기 실패', e)
       busy.current = false
       discarding.current = false
+      finishPaused.current = paused
       cheer('이번 판을 되돌리지 못했어요. 다시 눌러 주세요.')
       return
     }
@@ -576,6 +582,8 @@ export function Study({ onExit, onDecisions, onMistakes, newCount, quick }: { on
       // 「점수 계산 중…」에 영영 머물지 않게: 답은 이미 저장됐으니 나가기로 나갈 수 있게 둔다 (12/24 QA J9)
       console.warn('끝 화면 계산 실패', e)
       finishing.current = false
+      // 저장하고 나가기가 오늘 완료 표시를 다시 하고, 계속하기는 끝내기를 다시 건다 (12/24 QA Z4)
+      finishPaused.current = true
       cheer('끝 화면을 열지 못했어요. 답은 저장됐어요. 뒤로 가서 나가 주세요.')
       return
     }
@@ -782,7 +790,8 @@ export function Study({ onExit, onDecisions, onMistakes, newCount, quick }: { on
         const i = next.map((x) => (x.kind === 'review' ? x.card.id : '')).lastIndexOf(u.requeuedCardId)
         if (i >= 0) {
           next.splice(i, 1)
-          st.total--
+          // 미뤄 둔 종류면 진행 막대 효과가 이미 뺐다 (12/24 QA Z2)
+          if (!(u.item.kind === 'review' && heldBy(quiz, u.item.card.skill, soundOff))) st.total--
           dropped = true
         }
       }
@@ -812,8 +821,11 @@ export function Study({ onExit, onDecisions, onMistakes, newCount, quick }: { on
     }
     // 그사이 소리를 끄거나 「카드만」으로 바꿔 지금 미뤄 둔 종류면 목록 맨 앞에 두기만 한다 (12/24 QA J6: 소리 없이 듣기 카드를 풀게 했다)
     const item = u.item
-    if (item.kind === 'review' && heldBy(quiz, item.card.skill, soundOff)) setQueue((q: QueueItem[] | null) => [item, ...(q ?? [])])
-    else setCurrent(item)
+    if (item.kind === 'review' && heldBy(quiz, item.card.skill, soundOff)) {
+      // 답할 때는 세던 카드라 미뤄 두면 전체 수에서 뺀다 (12/24 QA Z2: 막대가 한 칸 모자란 채 끝났다)
+      if (!item.practice) st.total--
+      setQueue((q: QueueItem[] | null) => [item, ...(q ?? [])])
+    } else setCurrent(item)
     setUndo(null)
     } catch (e) {
       if (hadFinish) armFinish()
@@ -1035,6 +1047,8 @@ export function Study({ onExit, onDecisions, onMistakes, newCount, quick }: { on
           onDiscard={exitDiscarding}
           onStay={() => {
             setAskExit(false)
+            // 다음 그림 전이라 ref 가 아직 true 다. 그대로 두면 armFinish 가 다시 미루고 끝나지 않는다 (12/24 QA Z1)
+            askExitRef.current = false
             if (finishPaused.current) {
               finishPaused.current = false
               armFinish()
