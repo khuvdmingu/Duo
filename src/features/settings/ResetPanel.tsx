@@ -1,6 +1,8 @@
 import { useState } from 'react'
 import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
+import { DateField } from '@/components/ui/picker'
+import { ask } from '@/lib/ask'
+import { dayText } from '@/lib/calendar'
 import { dayKey } from '@/srs/streak'
 import { applyReset, planReset, type ResetPlan } from '@/srs/reset'
 
@@ -24,7 +26,13 @@ export function ResetPanel() {
 
   async function run() {
     if (!plan) return
-    const ok = window.confirm(`${a}${a === b ? '' : ` ~ ${b}`} 학습 기록을 되돌릴까요?\n\n바로 전 상태를 자동 백업에 먼저 저장해요.\n되돌린 뒤 마음이 바뀌면 「학습 기록 백업」의 자동 백업에서 되살릴 수 있어요.`)
+    const ok = await ask({
+      title: '학습 기록을 되돌릴까요?',
+      facts: [['기간', a === b ? dayText(a, true) : `${dayText(a, true)} ~ ${dayText(b, true)}`]],
+      text: '바로 전 상태를 자동 백업에 먼저 저장해요. 마음이 바뀌면 「학습 기록 백업」의 자동 백업에서 되살릴 수 있어요.',
+      yes: '되돌리기',
+      danger: true,
+    })
     if (!ok) return
     setBusy(true)
     try {
@@ -42,9 +50,9 @@ export function ResetPanel() {
     <div className="flex flex-col gap-3">
       {/* 글자를 키우거나 폭이 좁으면 두 줄로 (12/23: 날짜 칸이 줄지 않아 화면이 옆으로 밀렸다) */}
       <div className="flex flex-wrap items-center gap-2">
-        <Input type="date" value={from} max={today} onChange={(e) => (setFrom(e.target.value), setPlan(null))} aria-label="시작 날짜" className="min-w-[10rem] flex-1" />
+        <DateField label="시작 날짜" short value={from} max={today} onChange={(k) => (setFrom(k), setPlan(null))} className="w-auto min-w-[9.5rem] flex-1" />
         <span className="text-muted-foreground">~</span>
-        <Input type="date" value={to} max={today} onChange={(e) => (setTo(e.target.value), setPlan(null))} aria-label="끝 날짜" className="min-w-[10rem] flex-1" />
+        <DateField label="끝 날짜" short value={to} max={today} onChange={(k) => (setTo(k), setPlan(null))} className="w-auto min-w-[9.5rem] flex-1" />
       </div>
       {!plan ? (
         <Button variant="outline" disabled={busy} onClick={() => void look()}>

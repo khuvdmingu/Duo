@@ -5,6 +5,11 @@ import { Emoji } from '@/components/Emoji'
 import { Button } from '@/components/ui/button'
 import { speaker, type VoiceInfo } from '@/speech/tts'
 import { Input } from '@/components/ui/input'
+import { CheckBox } from '@/components/ui/check'
+import { NumberField } from '@/components/ui/number'
+import { DateField, MonthField, SelectField, TimeField } from '@/components/ui/picker'
+import { Slider } from '@/components/ui/slider'
+import { ask } from '@/lib/ask'
 import { TopBar } from '@/components/TopBar'
 import { radioState } from '@/features/radio/radioPlayer'
 import { setKV } from '@/db/db'
@@ -16,6 +21,7 @@ import { applyFont, fontOf } from '@/lib/appFont'
 import { FontAreas, FontPicker } from './FontPicker'
 import { setNavLabels } from '@/lib/navPrefs'
 import { getSettings } from '@/srs/session'
+import { dayKey } from '@/srs/streak'
 import { BackupPanel } from './BackupPanel'
 import { ResetPanel } from './ResetPanel'
 import { PrivateAccessField } from './PrivateAccessField'
@@ -213,10 +219,10 @@ export function SettingsScreen({ onExit, onGuide, onTour, onWidgets, start }: { 
         {sec === 'goal' && (<>
         <Group title="시험">
           <Field icon={CalendarDays} label="시험 날짜">
-            <Input type="date" value={s.examDate} onChange={(e) => { if (e.target.value) update({ examDate: e.target.value }) }} />
+            <DateField label="시험 날짜" value={s.examDate} onChange={(examDate) => update({ examDate })} />
           </Field>
           <Field icon={Target} label="목표 점수">
-            <Input type="number" inputMode="numeric" value={s.targetScore} onChange={(e) => { if (e.target.value !== '') update({ targetScore: Number(e.target.value) }) }} />
+            <NumberField label="목표 점수" unit="점" min={10} max={160} step={5} value={s.targetScore} onChange={(targetScore) => update({ targetScore })} />
           </Field>
         </Group>
         <Group title="목표 단어">
@@ -235,10 +241,10 @@ export function SettingsScreen({ onExit, onGuide, onTour, onWidgets, start }: { 
             </div>
           </Field>
           <Field icon={Flag} label="단기 목표 날짜" hint="이날까지 목표 단어를 아래 비율만큼 아는 게 목표예요.">
-            <Input type="date" value={s.goalDate} onChange={(e) => { if (e.target.value) update({ goalDate: e.target.value }) }} />
+            <DateField label="단기 목표 날짜" value={s.goalDate} onChange={(goalDate) => update({ goalDate })} />
           </Field>
           <Field icon={Percent} label={`목표 비율 ${Math.round(s.goalRatio * 100)}%`}>
-            <input type="range" aria-label="목표 비율" min={50} max={100} step={5} value={s.goalRatio * 100} onChange={(e) => update({ goalRatio: Number(e.target.value) / 100 })} className="w-full accent-[var(--primary)]" />
+            <Slider aria-label="목표 비율" min={50} max={100} step={5} value={Math.round(s.goalRatio * 100)} onChange={(e) => update({ goalRatio: Number(e.target.value) / 100 })} />
           </Field>
         </Group>
         <Group title="내 실력">
@@ -281,7 +287,7 @@ export function SettingsScreen({ onExit, onGuide, onTour, onWidgets, start }: { 
               ))}
             </div>
             {s.dailyNewMode === 'fixed' && (
-              <Input type="number" inputMode="numeric" min={0} max={60} value={s.dailyNew} onChange={(e) => { if (e.target.value !== '') update({ dailyNew: Math.max(0, Math.min(60, Math.round(Number(e.target.value)) || 0)) }) }} />
+              <NumberField label="하루 새 단어" unit="개" min={0} max={60} value={s.dailyNew} onChange={(dailyNew) => update({ dailyNew })} />
             )}
           </Field>
           <Field icon={Repeat} label="한 바퀴 새 단어" hint="이만큼 먼저 훑으며 나눠요. 다 훑으면 외울 단어만 섞어서 떠올려요. 많을수록 떠올리기는 어렵지만 오래 남아요.">
@@ -310,7 +316,7 @@ export function SettingsScreen({ onExit, onGuide, onTour, onWidgets, start }: { 
             />
             {s.reviewMode === 'custom' && (
               <>
-                <input type="range" min={30} max={90} step={5} value={Math.round((s.reviewRatio ?? 0.6) * 100)} onChange={(e) => update({ reviewRatio: Number(e.target.value) / 100 })} className="w-full accent-[var(--primary)]" aria-label="복습 비율" />
+                <Slider min={30} max={90} step={5} value={Math.round((s.reviewRatio ?? 0.6) * 100)} onChange={(e) => update({ reviewRatio: Number(e.target.value) / 100 })} aria-label="복습 비율" />
                 <span className="flex justify-between text-xs text-muted-foreground">
                   <span>복습 {Math.round((s.reviewRatio ?? 0.6) * 100)}%</span>
                   <span>새 단어 20개면 복습 최대 {reviewCap(20, s)}장</span>
@@ -446,10 +452,10 @@ export function SettingsScreen({ onExit, onGuide, onTour, onWidgets, start }: { 
             }}
           />
           <Field icon={FastForward} label={`발음 속도 ${s.speechRate.toFixed(1)}배`}>
-            <input type="range" aria-label="말 빠르기" min={0.6} max={1.2} step={0.1} value={s.speechRate} onChange={(e) => update({ speechRate: Number(e.target.value) })} className="w-full accent-[var(--primary)]" />
+            <Slider aria-label="말 빠르기" min={0.6} max={1.2} step={0.1} value={s.speechRate} onChange={(e) => update({ speechRate: Number(e.target.value) })} />
           </Field>
           <Field icon={Volume2} label={`발음 크기 ${Math.round((s.voiceVolume ?? 1) * 100)}%`}>
-            <input type="range" min={20} max={100} step={10} value={Math.round((s.voiceVolume ?? 1) * 100)} onChange={(e) => update({ voiceVolume: Number(e.target.value) / 100 })} className="w-full accent-[var(--primary)]" aria-label="발음 크기" />
+            <Slider min={20} max={100} step={10} value={Math.round((s.voiceVolume ?? 1) * 100)} onChange={(e) => update({ voiceVolume: Number(e.target.value) / 100 })} aria-label="발음 크기" />
           </Field>
         </Group>
         <Group title="AI 발음">
@@ -542,8 +548,7 @@ export function SettingsScreen({ onExit, onGuide, onTour, onWidgets, start }: { 
         </Field>
         {(s.bgm ?? 'auto') !== 'off' && (<>
         <Field icon={Volume2} label={`배경음악 크기 ${Math.round((s.bgmVolume ?? 0.3) * 100)}%`}>
-          <input
-            type="range"
+          <Slider
             min={5}
             max={80}
             step={5}
@@ -553,7 +558,6 @@ export function SettingsScreen({ onExit, onGuide, onTour, onWidgets, start }: { 
               update({ bgmVolume: v })
               bgmConfigure({ volume: v })
             }}
-            className="w-full accent-[var(--primary)]"
             aria-label="배경음악 크기"
           />
         </Field>
@@ -588,8 +592,7 @@ export function SettingsScreen({ onExit, onGuide, onTour, onWidgets, start }: { 
         {sec === 'sound' && (<>
         <Group title="효과음, 진동">
           <Field icon={Music} label={`효과음 크기 ${Math.round((s.sfxVolume ?? 1) * 100)}%`}>
-            <input
-              type="range"
+            <Slider
               min={0}
               max={100}
               step={10}
@@ -599,7 +602,6 @@ export function SettingsScreen({ onExit, onGuide, onTour, onWidgets, start }: { 
                 applyAudioSettings({ ...s, muted: false })
                 sfx.correct()
               }}
-              className="w-full accent-[var(--primary)]"
               aria-label="효과음 크기"
             />
           </Field>
@@ -744,13 +746,7 @@ export function SettingsScreen({ onExit, onGuide, onTour, onWidgets, start }: { 
               </div>
             )}
             {(s.weatherMode ?? 'live') === 'live' && (
-              <select value={s.weatherCity ?? '서울'} onChange={(e) => update({ weatherCity: e.target.value })} className="h-11 rounded-md border bg-card pl-4 text-sm" aria-label="날씨 도시">
-                {Object.keys(CITIES).map((c) => (
-                  <option key={c} value={c}>
-                    {c}
-                  </option>
-                ))}
-              </select>
+              <SelectField label="날씨 도시" cols={3} value={s.weatherCity ?? '서울'} onChange={(weatherCity) => update({ weatherCity })} options={Object.keys(CITIES).map((c) => ({ value: c, label: c }))} />
             )}
           </Field>
           {yearTree() && (
@@ -772,7 +768,7 @@ export function SettingsScreen({ onExit, onGuide, onTour, onWidgets, start }: { 
         {sec === 'phone' && (<>
         {remindersSupported() && (
           <Field icon={Bell} label="학습 알림" hint="평일은 출근길 8:50, 점심 11:30, 퇴근길 18:00에 알려요. 주말은 아래 시각에 한 번이에요. 그 시간대에 이미 했으면 건너뛰어요.">
-            <div className="flex gap-2">
+            <div className="flex flex-wrap gap-2">
               <button
                 onClick={() => {
                   const on = !s.reminderOn
@@ -791,11 +787,11 @@ export function SettingsScreen({ onExit, onGuide, onTour, onWidgets, start }: { 
               >
                 {s.reminderOn ? '켜짐' : '꺼짐'}
               </button>
-              <label className="flex w-full items-center gap-2">
+              {/* 글자를 키우면 시각 칸이 다음 줄로 (12/23) */}
+              <div className="flex min-w-[12rem] flex-1 items-center gap-2">
                 <span className="shrink-0 text-xs text-muted-foreground">주말</span>
-                {/* 비운 시각은 저장하지 않는다 (Duet X1: '' 이 저장되면 주말 알림 시각이 Invalid Date → 플러그인이 그 자리에서 한꺼번에 띄웠다) */}
-                <Input type="time" value={s.reminderTime} disabled={!s.reminderOn} onChange={(e) => { if (/^\d{1,2}:\d{2}/.test(e.target.value)) update({ reminderTime: e.target.value }) }} />
-              </label>
+                <TimeField label="주말 알림 시각" value={s.reminderTime} disabled={!s.reminderOn} onChange={(reminderTime) => update({ reminderTime })} />
+              </div>
             </div>
             {s.reminderOn && permOff && (
               <p className="text-xs leading-5 text-danger">알림 권한이 없어서 알림이 오지 않아요. 「켜짐」을 껐다가 다시 켜거나, 폰 설정 → 애플리케이션 → 발목 잡히지마! → 알림에서 허용해 주세요.</p>
@@ -1462,7 +1458,7 @@ function AudioPackField() {
               onClick={() =>
                 void (async () => {
                   // 한 번 눌러 수백 MB 를 지우지 않게 (Duet U6): 다시 받으려면 와이파이가 필요하다
-                  if (!window.confirm(`받아 둔 발음 음성(${mb(st?.bytes ?? 0)})을 지울까요? 다시 받으려면 와이파이로 받아야 해요.`)) return
+                  if (!(await ask({ title: '받아 둔 발음 음성을 지울까요?', text: `${mb(st?.bytes ?? 0)}를 비워요. 다시 들으려면 와이파이로 다시 받아야 해요.`, yes: '지우기', danger: true }))) return
                   await removePacks()
                   setSt(await packStatus(true))
                 })()
@@ -1594,15 +1590,8 @@ function BgmPicker({
           <span className="truncate text-cap text-muted-foreground">{sub}</span>
         </span>
         {extra}
-        <input
-          type="checkbox"
-          className="size-5 shrink-0 accent-[var(--primary)]"
-          checked={on}
-          // 마지막 한 곡은 끌 수 없다 (다 끄면 틀 곡이 없다)
-          disabled={on && lastOf(id)}
-          aria-label={`${title} 틀기`}
-          onChange={(e) => toggle(id, e.target.checked)}
-        />
+        {/* 마지막 한 곡은 끌 수 없다 (다 끄면 틀 곡이 없다) */}
+        <CheckBox checked={on} disabled={on && lastOf(id)} label={`${title} 틀기`} onChange={(v) => toggle(id, v)} />
       </div>
     )
   }
@@ -1698,12 +1687,15 @@ function ScoreInputs({ scores, goal, onChange }: { scores: TestScores; goal: Lev
       </div>
       <div className={row}>
         <span className="text-xs text-muted-foreground">본 달</span>
-        <Input type="month" value={scores.detAt ?? ''} onChange={(e) => onChange({ ...scores, detAt: e.target.value || undefined })} className="col-span-2" />
+        <MonthField label="DET 본 달" value={scores.detAt} max={dayKey().slice(0, 7)} onChange={(detAt) => onChange({ ...scores, detAt })} className="col-span-2" />
       </div>
       <div className={row}>
         <span className="text-sm font-semibold">TOEIC</span>
-        <Input type="number" inputMode="numeric" placeholder="점수" value={scores.toeic ?? ''} onChange={(e) => onChange({ ...scores, toeic: num(e.target.value) })} />
-        <Input type="month" value={scores.toeicAt ?? ''} onChange={(e) => onChange({ ...scores, toeicAt: e.target.value || undefined })} />
+        <Input type="number" inputMode="numeric" placeholder="점수" value={scores.toeic ?? ''} onChange={(e) => onChange({ ...scores, toeic: num(e.target.value) })} className="col-span-2" />
+      </div>
+      <div className={row}>
+        <span className="text-xs text-muted-foreground">본 달</span>
+        <MonthField label="TOEIC 본 달" value={scores.toeicAt} max={dayKey().slice(0, 7)} onChange={(toeicAt) => onChange({ ...scores, toeicAt })} className="col-span-2" />
       </div>
       {est && (
         <span className="text-xs leading-5 text-muted-foreground">
@@ -1758,23 +1750,19 @@ function VoicePicker({ value, rate, onChange }: { value?: string; rate: number; 
   const stars = (sc: number) => (sc >= 5 ? '★★★' : sc >= 3 ? '★★' : '★')
   return (
     <div className="flex gap-2">
-      <select
+      <SelectField
+        label="발음 음성"
         value={value ?? ''}
-        onChange={(e) => {
-          const v = e.target.value || undefined
+        onChange={(name) => {
+          const v = name || undefined
           onChange(v)
           speaker.setVoice(v)
         }}
-        className="h-12 min-w-0 flex-1 rounded-md border bg-card px-4 text-body"
-        aria-label="발음 음성"
-      >
-        <option value="">자동{best ? ` (${best.name})` : ''}</option>
-        {voices.map((v) => (
-          <option key={v.name} value={v.name}>
-            {stars(v.score)} {v.name}, {v.lang}
-          </option>
-        ))}
-      </select>
+        options={[
+          { value: '', label: '자동', sub: best && `지금은 ${best.name}` },
+          ...voices.map((v) => ({ value: v.name, label: v.name, sub: `${stars(v.score)} ${v.lang}` })),
+        ]}
+      />
       <Button variant="outline" className="shrink-0 pr-4 pl-3" onClick={() => void speaker.speak('Practice makes perfect. Every word counts.', rate)} aria-label="미리 듣기">
         <Volume2 /> 듣기
       </Button>

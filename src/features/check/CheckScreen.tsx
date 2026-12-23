@@ -49,7 +49,7 @@ import { KiwiStage } from '@/components/KiwiStage'
 import { FAST_MAX_MISS, FAST_MORE, FAST_SAMPLE, fastScreenLevels, placementFastLevels, scoreEstimate, withoutGoal } from '@/srs/scoreLevel'
 import type { Level } from '@/data/types'
 import { db, getKV, setKV } from '@/db/db'
-import { Input } from '@/components/ui/input'
+import { NumberField } from '@/components/ui/number'
 import { cn, plainDots } from '@/lib/utils'
 import { AutoSpeakToggle, SpeakOnShow } from '@/components/AutoSpeak'
 
@@ -475,22 +475,18 @@ export function CheckScreen({ mode, onExit, onDecisions, onScreening, onPlacemen
                 })}
               </div>
               {customText !== '' && (
-                <div className="flex items-center gap-2">
-                  <Input
-                    type="number"
-                    inputMode="numeric"
-                    min={5}
-                    max={500}
-                    value={customText}
-                    onChange={(e) => {
-                      setCustomText(e.target.value)
-                      const n = Number(e.target.value)
-                      if (n >= 5 && n <= 500) void chooseBatch(Math.round(n))
-                    }}
-                    className="w-28 text-lg tabular-nums"
-                  />
-                  <span className="text-sm text-muted-foreground">개 (5~500)</span>
-                </div>
+                <NumberField
+                  label="한 판 개수"
+                  unit="개"
+                  min={5}
+                  max={500}
+                  step={5}
+                  value={Number(customText)}
+                  onChange={(n) => {
+                    setCustomText(String(n))
+                    void chooseBatch(n)
+                  }}
+                />
               )}
               <span className="text-xs leading-5 text-muted-foreground">
                 {batch === 'auto'

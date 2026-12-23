@@ -40,6 +40,7 @@ import { applyFont, setFontScreen } from '@/lib/appFont'
 import { bgmInit, setBgmResumeGate } from '@/lib/bgm'
 import { loadMyMusic } from '@/lib/myMusic'
 import { syncFromWidget } from '@/features/listen/listenPlan'
+import { ask } from '@/lib/ask'
 
 // 배경음악: 첫 누름부터 틀고, 앱을 내리면 멈춘다 (한 번만)
 bgmInit()
@@ -84,12 +85,13 @@ export default function App() {
   useEffect(() => {
     if (!ready) return
     const go = () =>
-      void takeWidgetScreen().then((s) => {
+      void takeWidgetScreen().then(async (s) => {
         if (!s) return
         const target = s.startsWith('radio') ? 'radio' : s === 'quick' ? 'study' : s === 'listen-auto' ? 'listen' : s
         // 답을 화면에만 들고 있는 판(어휘량 재기·거르기·작문·해석·단어 넣기·헷갈리는 단어·소리 연습) 중이면 묻고 간다 (Duet X3: 위젯으로 들어오면 묻지 않고 바꿔 답이 사라졌다)
+        const unsaved = screenRef.current !== target && UNSAVED_SCREENS.has(screenRef.current)
+        if (unsaved && !(await ask({ title: '위젯에서 고른 화면으로 갈까요?', text: '지금 하던 것은 저장되지 않아요.', yes: '하던 것을 버리고 가기', no: '계속하기', danger: true }))) return
         const cur = screenRef.current
-        if (cur !== target && UNSAVED_SCREENS.has(cur) && !window.confirm('지금 하던 것은 저장되지 않아요. 위젯에서 고른 화면으로 갈까요?')) return
         if (cur === 'study' && target === 'study') return // 이미 학습 중이면 줄을 그대로 (끝 화면 문구가 1분 퀴즈로 바뀌던 것)
         // 앞에서 위젯으로 연 듣기·소리 연습 표시가 남아 나중에 저절로 틀지 않게 (Duet X4)
         setListenAuto(false)

@@ -960,7 +960,6 @@ function StreakGrid({ days, plus = false }: { days: DayMap; plus?: boolean }) {
           return (
             <span
               key={dayKey(d)}
-              title={dayKey(d)}
               role="img"
               aria-label={`${d.getMonth() + 1}월 ${d.getDate()}일, ${future ? '아직' : rec?.done ? '다 끝낸 날' : kept ? '이어진 날' : rec?.cards ? `${rec.cards}장 한 날` : isToday ? '오늘, 아직 안 함' : '쉰 날'}`}
               className={cn(

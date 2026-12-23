@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { ImagePlus, Music2, Trash2, Volume2, X } from 'lucide-react'
+import { ask } from '@/lib/ask'
 import { cn } from '@/lib/utils'
 import {
   MEME_TAGS,
@@ -96,7 +97,7 @@ export function MyMemes() {
               <button
                 aria-label={`${m.name} 지우기`}
                 className="flex size-7 shrink-0 items-center justify-center rounded-full text-muted-foreground active:bg-muted"
-                onClick={() => window.confirm(`「${m.name}」 짤을 지울까요? 이 폰에서 지워져요.`) && void removeMyMeme(m.id)}
+                onClick={() => void ask({ title: `「${m.name}」 짤을 지울까요?`, text: '이 폰에서 지워져요. 원래 파일은 그대로예요.', yes: '지우기', danger: true }).then((ok) => void (ok && removeMyMeme(m.id)))}
               >
                 <Trash2 className="size-4" aria-hidden />
               </button>

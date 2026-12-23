@@ -1,4 +1,6 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
+import { CheckBox } from '@/components/ui/check'
+import { ask } from '@/lib/ask'
 import { BGM_TRACKS } from '@/lib/bgm'
 import { myMusicGroups, removeMyMusic, setMyMusicMood, type MyMusic } from '@/lib/myMusic'
 
@@ -49,8 +51,8 @@ export function MyMusicList({ mine, skip, onChange, row, anyMood = false }: { mi
         0,
     )
 
-  const remove = (ms: MyMusic[], label: string) => {
-    if (!window.confirm(`이 폰에서 지울까요?\n${label}`)) return
+  const remove = async (ms: MyMusic[], label: string) => {
+    if (!(await ask({ title: `${label} 지울까요?`, text: '이 폰에서 지워져요. 원래 파일은 그대로예요.', yes: '지우기', danger: true }))) return
     const ids = ms.map((m) => m.id)
     onChange(skip.filter((x) => !ids.includes(x)))
     void removeMyMusic(ids)
@@ -98,13 +100,12 @@ export function MyMusicList({ mine, skip, onChange, row, anyMood = false }: { mi
               <button className={`${pill} font-semibold`} aria-label={`${a.name} 낮밤 바꾸기`} onClick={() => void setMyMusicMood(ids, MOOD_NEXT[mood ?? 'night'])}>
                 {mood ? MOOD_LABEL[mood] : '섞임'}
               </button>
-              <button className={`${pill} text-muted-foreground`} aria-label={`${a.name} 지우기`} onClick={() => remove(a.tracks, `「${a.name}」 ${ids.length}곡`)}>
+              <button className={`${pill} text-muted-foreground`} aria-label={`${a.name} 지우기`} onClick={() => void remove(a.tracks, `「${a.name}」 ${ids.length}곡을`)}>
                 지우기
               </button>
-              <AllBox
+              <CheckBox
                 label={`${a.name} 전체 틀기`}
-                all={onN === ids.length}
-                some={onN > 0}
+                checked={onN === ids.length ? true : onN > 0 ? 'mixed' : false}
                 disabled={onN > 0 && wouldEmpty(ids)}
                 onChange={(on) => onChange(on ? skip.filter((x) => !ids.includes(x)) : [...new Set([...skip, ...ids])])}
               />
@@ -136,32 +137,12 @@ export function MyMusicList({ mine, skip, onChange, row, anyMood = false }: { mi
             <button className={`${pill} font-semibold`} aria-label={`${m.name} 낮밤 바꾸기`} onClick={() => void setMyMusicMood(m.id, MOOD_NEXT[m.mood])}>
               {MOOD_LABEL[m.mood]}
             </button>
-            <button className={`${pill} text-muted-foreground`} aria-label={`${m.name} 지우기`} onClick={() => remove([m], `「${m.name}」`)}>
+            <button className={`${pill} text-muted-foreground`} aria-label={`${m.name} 지우기`} onClick={() => void remove([m], `「${m.name}」 곡을`)}>
               지우기
             </button>
           </>,
         ),
       )}
     </>
-  )
-}
-
-/** 묶음 전체 켬/끔 (일부만 켜져 있으면 가운데 줄) */
-function AllBox({ label, all, some, disabled, onChange }: { label: string; all: boolean; some: boolean; disabled: boolean; onChange: (on: boolean) => void }) {
-  const ref = useRef<HTMLInputElement>(null)
-  useEffect(() => {
-    if (ref.current) ref.current.indeterminate = some && !all
-  }, [some, all])
-  return (
-    <input
-      ref={ref}
-      type="checkbox"
-      className="size-5 shrink-0 accent-[var(--primary)]"
-      checked={all}
-      disabled={disabled}
-      aria-label={label}
-      // 일부만 켜졌으면 누를 때 전부 켠다
-      onChange={() => onChange(!all)}
-    />
   )
 }

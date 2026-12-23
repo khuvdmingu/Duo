@@ -3,6 +3,7 @@ import { spellLimit } from '@/srs/spellTime'
 import { Eye, HelpCircle, Lightbulb, Volume2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { Slider } from '@/components/ui/slider'
 import { TimerBar } from '@/components/TopBar'
 import { SwipeCard, type InputStyle } from '@/components/SwipeCard'
 import { targetOf } from '@/data/load'
@@ -230,16 +231,7 @@ function SliderGrade({ onSubmit }: { onSubmit: (v: number) => void }) {
           {zone.label} <span className="text-sm tabular-nums text-muted-foreground">{v}</span>
         </span>
       </div>
-      <input
-        type="range"
-        min={0}
-        max={100}
-        value={v}
-        onChange={(e) => setV(Number(e.target.value))}
-        aria-label="떠올린 정도"
-        className="h-3 w-full cursor-pointer appearance-none rounded-full accent-[var(--foreground)]"
-        style={{ background: track }}
-      />
+      <Slider value={v} onChange={(e) => setV(Number(e.target.value))} aria-label="떠올린 정도" track={track} />
       <div className="relative h-4 text-cap text-muted-foreground">
         {SLIDER_ZONES.map((z, i) => {
           const end = SLIDER_ZONES[i + 1]?.min ?? 100

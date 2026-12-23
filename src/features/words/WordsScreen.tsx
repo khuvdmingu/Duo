@@ -10,6 +10,7 @@ import { allWords, db } from '@/db/db'
 import { originalOf, parseSenses, plainExample } from '@/data/load'
 import { askClaude, buildQuestion } from '@/lib/askClaude'
 import { LEVELS, KNOWN_STABILITY_DAYS, type CardRow, type Level, type Word } from '@/data/types'
+import { ask } from '@/lib/ask'
 import { cn, plainDots } from '@/lib/utils'
 import { introduceWord } from '@/srs/session'
 import { KNOW_LABEL, knowState, type KnowKey } from '@/srs/progress'
@@ -529,7 +530,7 @@ function WordSheet({ word, card, onClose }: { word: Word; card?: CardRow; onClos
       setMsg(w.status === 'new' ? '아는 단어로 표시했어요. 7일 뒤 뜻 카드로 한 번 확인해요.' : '아는 단어로 표시했어요. 복습은 지금 일정대로 이어져요.')
     }
     if (kind === 'relearn') {
-      if (!window.confirm(`「${w.lemma}」의 복습 기록을 지우고 처음부터 다시 배울까요?`)) return
+      if (!(await ask({ title: `「${w.lemma}」, 처음부터 다시 배울까요?`, text: '지금까지의 복습 기록을 지우고 새 단어로 돌려요.', yes: '다시 배우기', danger: true }))) return
       await db.transaction('rw', db.cards, db.words, async () => {
         await db.cards.where('wordId').equals(w.id).delete()
         await db.words.update(w.id, { status: 'new', introducedAt: undefined, decision: undefined, priority: -Date.now() })
@@ -560,8 +561,7 @@ function WordSheet({ word, card, onClose }: { word: Word; card?: CardRow; onClos
       setMsg('직접 넣은 단어라 원본이 없어요.')
       return
     }
-    if (!window.confirm(`「${w.lemma}」의 뜻, 예문을 원래대로 되돌릴까요?
-고친 내용은 사라져요.`)) return
+    if (!(await ask({ title: `「${w.lemma}」, 원래대로 되돌릴까요?`, text: '직접 고친 뜻과 예문이 사라져요. 복습 기록은 그대로예요.', yes: '되돌리기', danger: true }))) return
     const next = { ...w, ...o, userEdited: false }
     await db.words.put(next)
     setW(next)

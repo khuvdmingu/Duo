@@ -9,6 +9,10 @@
     </style>
 
     <style name="AppTheme.NoActionBar" parent="Theme.AppCompat.DayNight.NoActionBar">
+        <!-- 화면이 실제로 쓰는 테마가 이것이다. 강조색이 빠져 있어 글 고르기 손잡이, 기본 창이 안드로이드 청록색으로 나왔다 (12/23) -->
+        <item name="colorPrimary">@color/colorPrimary</item>
+        <item name="colorPrimaryDark">@color/colorPrimaryDark</item>
+        <item name="colorAccent">@color/colorAccent</item>
         <item name="windowActionBar">false</item>
         <item name="windowNoTitle">true</item>
         <item name="android:background">@null</item>

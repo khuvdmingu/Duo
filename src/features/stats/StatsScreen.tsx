@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { BookOpenCheck, CalendarClock, CalendarDays, CalendarRange, Clock, Layers, Sparkles, Trophy, type LucideIcon } from 'lucide-react'
+import { BookOpenCheck, CalendarClock, CalendarDays, CalendarRange, ChevronDown, Clock, Layers, Sparkles, Trophy, type LucideIcon } from 'lucide-react'
 import { PatternTab } from './PatternTab'
 import { BarChart } from '@/components/BarChart'
 import { Button } from '@/components/ui/button'
@@ -195,32 +195,38 @@ export function StatsScreen({ onExit, onRank, onMeasure }: { onExit: () => void;
 }
 
 function DayTable({ s }: { s: Stats }) {
+  const [open, setOpen] = useState(false)
   return (
-    <details className="rounded-lg border bg-card p-4 text-sm">
-      <summary className="cursor-pointer font-semibold">날짜별 기록 표로 보기 (최근 14일)</summary>
-      <table className="mt-3 w-full tabular-nums">
-        <thead className="text-muted-foreground">
-          <tr>
-            <th className="py-1 text-left font-normal">날짜</th>
-            <th className="py-1 text-right font-normal">카드</th>
-            <th className="py-1 text-right font-normal">정답률</th>
-            <th className="py-1 text-right font-normal">새 단어</th>
-            <th className="py-1 text-right font-normal">분</th>
-          </tr>
-        </thead>
-        <tbody>
-          {[...s.days].reverse().map((d) => (
-            <tr key={d.key} className="border-t">
-              <td className="py-2">{d.label}</td>
-              <td className="py-2 text-right">{d.cards}</td>
-              <td className="py-2 text-right">{pct(d.correct, d.cards)}</td>
-              <td className="py-2 text-right">{d.newWords}</td>
-              <td className="py-2 text-right">{Math.round(d.minutes)}</td>
+    <div className="rounded-lg border bg-card px-4 text-sm">
+      <button type="button" aria-expanded={open} className="flex min-h-14 w-full items-center justify-between gap-2 text-left font-semibold" onClick={() => setOpen((o) => !o)}>
+        날짜별 기록 표 (최근 14일)
+        <ChevronDown className={cn('size-5 shrink-0 text-muted-foreground transition-transform', open && 'rotate-180')} aria-hidden />
+      </button>
+      {open && (
+        <table className="mb-4 w-full tabular-nums">
+          <thead className="text-muted-foreground">
+            <tr>
+              <th className="py-1 text-left font-normal">날짜</th>
+              <th className="py-1 text-right font-normal">카드</th>
+              <th className="py-1 text-right font-normal">정답률</th>
+              <th className="py-1 text-right font-normal">새 단어</th>
+              <th className="py-1 text-right font-normal">분</th>
             </tr>
-          ))}
-        </tbody>
-      </table>
-    </details>
+          </thead>
+          <tbody>
+            {[...s.days].reverse().map((d) => (
+              <tr key={d.key} className="border-t">
+                <td className="py-2">{d.label}</td>
+                <td className="py-2 text-right">{d.cards}</td>
+                <td className="py-2 text-right">{pct(d.correct, d.cards)}</td>
+                <td className="py-2 text-right">{d.newWords}</td>
+                <td className="py-2 text-right">{Math.round(d.minutes)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+    </div>
   )
 }
 

@@ -2,6 +2,7 @@ import { nextPicPeek } from './picture'
 import { adaptOrder, knowProb, learnerModel, LIKELY_KNOWN, type LearnerModel } from './model'
 import { allWords, db, getKV, setKV } from '@/db/db'
 import { CARD_KINDS, DEFAULT_SETTINGS, LEVELS, SKILLS, type CardRow, type Decision, type Level, type LogRow, type QuizMode, type Settings, type Skill, type Word } from '@/data/types'
+import { ask } from '@/lib/ask'
 import { startOfToday, startOfDayOffset } from '@/lib/utils'
 import { slotsLeftToday } from '@/lib/slots'
 import { muteWithoutHeadset } from '@/lib/headsetRule'
@@ -571,7 +572,7 @@ export async function toggleSenseCard(word: Word, sense: number): Promise<boolea
   const id = `${word.id}|sense${sense}`
   const old = await db.cards.get(id)
   if (old) {
-    if (old.fsrs.reps > 0 && !window.confirm('이 뜻의 복습 기록을 지우고 그만 외울까요?')) return true
+    if (old.fsrs.reps > 0 && !(await ask({ title: '이 뜻을 그만 외울까요?', text: '이 뜻의 복습 기록을 지워요. 다른 뜻은 그대로예요.', yes: '그만 외우기', danger: true }))) return true
     await db.cards.delete(id)
     return false
   }
