@@ -5,6 +5,7 @@ import { KiwiStage } from '@/components/KiwiStage'
 import { palText } from '@/components/clawd'
 import { lines } from '@/components/Lines'
 import { cn } from '@/lib/utils'
+import { RecallExample } from './RecallExample'
 import './guide.css'
 
 /*
@@ -14,6 +15,9 @@ import './guide.css'
  * Study.tsx 3연속 오답·6연속 정답, insights.ts 숙련도 30·120일, yesno.ts 빠른 거르기 20개·흔한 절반,
  * progress.ts 목표 5일 전부터 새 단어 10개, rank.ts 안정도 7일까지 조금만 치기). 바꾸면 여기도 고친다.
  * 12/20: 사용자 「학습 알고리즘 내용 업데이트, FSRS 가 뭔지도」 — 그동안 바뀐 것과 FSRS 설명을 넣었다.
+ * 12/23: 「복습하고 며칠 지나면」 눈금(RecallExample.tsx, 숫자는 스케줄러로 굴린 값). 눈금과 어긋나던 두 곳도 고쳤다 —
+ * 기억 안정도 풀이(FSRS-7 에서는 「90% 까지 걸리는 날」이 아니다: 안정도 3.9일인 카드가 4.8일, 10.9일인 카드가 26일),
+ * 간격 사다리(「알았음」만 고르면 5일, 26일, 92일, 293일. 전에는 1일, 3일, 1주, 3주, 2달이었다).
  */
 export function GuideScreen({ onExit }: { onExit: () => void }) {
   // 설정 화면의 스크롤 위치를 이어받지 않게 맨 위부터
@@ -43,13 +47,15 @@ export function GuideScreen({ onExit }: { onExit: () => void }) {
           <Rows
             rows={[
               ['brain', '떠올릴 확률', '지금 이 단어를 떠올릴 수 있을 확률이에요. 시간이 지날수록 내려가요'],
-              ['chart-increasing', '기억 안정도', '떠올릴 확률이 90%로 떨어지기까지 걸리는 날 수예요. 맞힐수록 커져요'],
+              ['chart-increasing', '기억 안정도', '기억이 얼마나 오래 가는지를 날 수로 나타낸 값이에요. 맞힐수록 커지고, 클수록 천천히 잊어요'],
               ['high-voltage', '난이도', '이 단어가 나한테 얼마나 어려운지예요. 자주 틀리면 올라가고 간격이 덜 늘어요'],
             ]}
           />
           <p>{lines('답할 때마다 이 셋을 고쳐 적고, 떠올릴 확률이 목표까지 떨어질 즈음 다시 내요. 목표는 뜻 카드 90%, 빈칸 문장과 듣기 카드 80%예요.\n빈칸과 듣기는 조금 덜 자주 나오는 대신, 목표 날짜가 있으면 시험 전 3주 안에 한 번은 꼭 나와요.')}</p>
-          <Ladder steps={['오늘', '1일', '3일', '1주', '3주', '2달']} />
-          <Note>예를 들면 이렇게 늘어나요. 실제 간격은 내 답에 따라 달라지고, 가장 길면 1년이에요.</Note>
+          <RecallExample />
+          <Note>{lines('아래쪽 숫자 사이가 처음엔 좁고 뒤로 갈수록 넓어요. 처음 며칠에 빨리 잊고 그 뒤로는 천천히 잊어서예요. 그래서 목표가 80%인 빈칸, 듣기 카드는 뜻 카드보다 훨씬 늦게 다시 나와요.')}</Note>
+          <Ladder steps={['오늘', '5일', '26일', '3달', '10달']} />
+          <Note>{lines('뜻 카드에서 「알았음」만 고르면 이렇게 늘어나요. 「겨우」나 「몰랐음」이 섞이면 더 짧아지고, 가장 길면 1년이에요.')}</Note>
         </Section>
 
         <Section emoji="bullseye" title="채점은 세 가지예요">

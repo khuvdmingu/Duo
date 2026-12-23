@@ -8,6 +8,7 @@ import { MAX_REVIEWS, pendingChecks, UNLOCK_STABILITY } from './session'
 import { checkDaysOf } from './graduate'
 import { unscreenedGoal } from '@/features/check/yesno'
 import { studyPace, type Pace } from './pace'
+import { monotone, scaleGrid, type ScalePoint } from './forecastScale'
 
 /*
  * 1월 목표 예상 (12/9): scripts/sim-load.mjs 의 모의 실험을 앱으로 옮겼다. 지금 폰의 카드 상태·내 속도·하루 공부 시간에서 출발해
@@ -21,6 +22,7 @@ import { studyPace, type Pace } from './pace'
  * - 맞힌 답의 등급을 내 기록의 채점 분포(겨우·바로 앎 비율, 최근 30일)에서 뽑고, 첫 답 상한(capFirstGrade)을 건다. 예전엔 모두 「알았음」.
  * - 「알아요」 단어의 확인을 맞히면 졸업(graduateCard, 33일 뒤)시키고, 틀리면 그 단어는 「원래 앎」에서 빠져 배우는 단어로 센다.
  * - 「이대로면」의 하루 시간은 최근 14일 달력 날 평균(쉰 날 0분, pace.recentAvgMin — 사용자 결정 ⑬). 예전엔 공부한 날의 위쪽 값·바닥 45분.
+ * 12/23 「하루 시간을 바꾸면」 눈금: 「이대로면」과 같은 규칙으로 하루 분만 바꿔 몇 번 더 굴린다 (minuteScale, 읽는 법은 forecastScale.ts).
  */
 
 const DAY = 86_400_000
@@ -266,10 +268,39 @@ export interface GoalForecast {
   unscreened?: number
   likelyKnown?: number
   screenMin?: number
+  /** 「하루 시간을 바꾸면」 눈금 (12/23, 분 차례). 그 전에 계산해 둔 예상에는 없다 */
+  scale?: ScalePoint[]
 }
 
-/** 폰의 지금 상태로 예상을 계산하고 KV goalForecast 에 남긴다 (통계 화면에서 부름, 몇 초 걸림) */
-export async function computeGoalForecast(s: Settings, now = Date.now()): Promise<GoalForecast> {
+/**
+ * 「하루 시간을 바꾸면」 눈금: 하루 분만 바꿔 「이대로면」과 같은 규칙(시간 안에서만)으로 더 굴린다.
+ * - 오른쪽 끝은 하루 몫을 다 하는 날 중 가장 긴 날의 분(5분 단위로 올림). 그만큼 주면 시간 제한에 한 번도 안 걸려 full 과 같은 길을 가므로 다시 굴리지 않는다.
+ * - 요즘 하루 평균(availMin)의 점은 limited 를 그대로 쓴다. 필요한 것보다 더 하는 중이면 눈금을 거기까지 늘린다(그 사이는 평평).
+ * - 0분은 카드가 그대로라 바로 끝난다. 나머지 네댓 번이 실제로 드는 시간.
+ */
+export async function minuteScale(
+  input: Omit<ForecastInput, 'limitTime'>,
+  sched: { meaning: Scheduler; skill: Scheduler },
+  limited: ForecastResult,
+  full: ForecastResult,
+  availMin: number,
+): Promise<ScalePoint[]> {
+  const capMin = Math.max(5, Math.ceil(full.peakMinutes / 5) * 5)
+  const pt = (min: number, r: ForecastResult, fixed = false) => ({ min, pct: r.pct, newWords: r.newWords, backlog: r.backlog, fixed })
+  const raw = [pt(capMin, full, true)]
+  if (availMin !== capMin) raw.push(pt(availMin, limited, true))
+  for (const m of scaleGrid(capMin)) {
+    if (raw.some((p) => p.min === m)) continue
+    raw.push(pt(m, await simulate({ ...input, pace: { ...input.pace, availMin: m }, limitTime: true }, sched)))
+  }
+  return monotone(raw)
+}
+
+/**
+ * 폰의 지금 상태로 예상을 계산하고 KV goalForecast 에 남긴다 (통계 화면에서 부름, 몇 초 걸림).
+ * 세 줄의 숫자가 먼저 나오면 onPart 로 알리고(화면이 먼저 보여 준다), 이어서 「하루 시간을 바꾸면」 눈금을 굴려 붙인다
+ */
+export async function computeGoalForecast(s: Settings, now = Date.now(), onPart?: (f: GoalForecast) => void): Promise<GoalForecast> {
   // 예전에 비워 저장한 목표 날짜('')면 기본 날짜로 굴린다 (12/20 Q8: days 가 NaN → 「NaN일을 굴려 봤어요」)
   const goalDate = Number.isFinite(new Date(`${s.goalDate}T00:00:00`).getTime()) ? s.goalDate : DEFAULT_SETTINGS.goalDate
   const [words, cards, pace, nt, goal, meaning, skill, logs] = await Promise.all([
@@ -339,7 +370,10 @@ export async function computeGoalForecast(s: Settings, now = Date.now()): Promis
   }
   const out: GoalForecast = { at: now, goalDate, goalRatio: s.goalRatio, dailyNew: nt.value, availMin: pace.recentAvgMin, ...(pace.avgMeasured ? { minBasis: 'avg14' as const } : {}), limited, full, screenFirst, unscreened: un.length, likelyKnown, screenMin }
   await setKV('goalForecast', out)
-  return out
+  onPart?.(out)
+  const withScale: GoalForecast = { ...out, scale: await minuteScale(input, sched, limited, full, limitedPace.availMin) }
+  await setKV('goalForecast', withScale)
+  return withScale
 }
 
 /** 남겨 둔 예상 (없으면 null) */
