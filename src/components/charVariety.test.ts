@@ -64,7 +64,8 @@ describe('Clawd 새 몸짓 48가지', () => {
     for (const m of NEW) expect(used.has(m), m).toBe(true)
     for (const list of Object.values(CLAWD_SEASON_MOVES)) for (const m of list) expect(CLAWD_MOVES[m], m).toBeGreaterThan(0)
   })
-  it('몸짓 내내 모든 친구가 그려진다 (평면 · 입체, 양쪽 보기)', () => {
+  // 친구와 몸짓을 모두 도는 시험이라 친구가 늘면 오래 걸린다. 제한 시간만 늘렸다 (12/23)
+  it('몸짓 내내 모든 친구가 그려진다 (평면 · 입체, 양쪽 보기)', { timeout: 20_000 }, () => {
     for (const m of NEW)
       for (const kind of KINDS)
         for (let t = 0; t <= CLAWD_MOVES[m]; t += 0.25) {

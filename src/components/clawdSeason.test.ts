@@ -95,7 +95,8 @@ describe('계절 몸짓 (12/22)', () => {
 
 describe('촘촘한 장면 (12/23)', () => {
   const KINDS = PIXELS.filter((k) => k !== 'worm')
-  it('어느 친구로 해도 끝까지 그려지고, 숫자가 멀쩡하고, 시작과 끝은 땅에 서 있다', () => {
+  // 친구와 몸짓을 모두 도는 시험이라 친구가 늘면 오래 걸린다. 제한 시간만 늘렸다 (12/23)
+  it('어느 친구로 해도 끝까지 그려지고, 숫자가 멀쩡하고, 시작과 끝은 땅에 서 있다', { timeout: 20_000 }, () => {
     const bad: string[] = []
     for (const m of Object.keys(RICH) as ClawdMove[])
       for (const kind of KINDS)
@@ -103,7 +104,7 @@ describe('촘촘한 장면 (12/23)', () => {
           const t = (RICH_SEC[m]! * i) / 12
           let n = 0
           let low = 999
-          const c = { fillStyle: '', fillRect(x: number, y: number, w: number, h: number) { n++; low = Math.min(low, 100 - (y + h)); if (![x, y, w, h].every(Number.isFinite) || w <= 0 || h <= 0) bad.push(`${m} ${kind} ${t} 숫자`) } } as unknown as CanvasRenderingContext2D
+          const c = { fillStyle: '', fillRect(x: number, y: number, w: number, h: number) { n++; low = Math.min(low, 100 - (y + h)); if (!Number.isFinite(x + y + w + h) || w <= 0 || h <= 0) bad.push(`${m} ${kind} ${t} 숫자`) } } as unknown as CanvasRenderingContext2D
           drawClawd(c, 100, 100, 4, clawdMovePose(m, t, 0, true).pose, i % 2 ? 1 : -1, kind)
           if (n < 20) bad.push(`${m} ${kind} ${t} 빈 그림`)
           if ((i === 0 || i === 12) && low > 4) bad.push(`${m} ${kind} ${t} 떠 있음`)

@@ -30,6 +30,8 @@ export const GROUP_NAME: Record<FriendGroup, string> = { basic: '늘 있는 친�
 export interface FriendDef {
   name: string
   group: FriendGroup
+  /** 우리 동네 친구가 사는 곳. 고르기 화면에서 이름 옆에 적고, 톡 누르면 옆 친구가 이곳 이야기로 받아 준다 */
+  place?: string
   body: (pose: ClawdPose, put: Put) => void
   /** 소품 자리표 (뜻은 motionKit.ts 의 Anchors) */
   spots: Anchors

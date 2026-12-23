@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
+import { placeReply } from '../components/actTalk'
 import { FRIENDS, type FriendKind } from '../components/clawdFriends'
 import { checkFriend } from './check'
-import { REGION_DRAFTS } from './drafts/region'
+import { DRAFTS } from './drafts'
 import { GROUP_NAME, type FriendDef } from './friend'
 import { key } from './keys'
 import { Raster, apply, xf } from './raster'
@@ -14,9 +15,9 @@ describe('친구 규격', () => {
     expect(bad).toEqual([])
   })
   it('시안도 같은 규격을 지킨다 (고르면 바로 옮길 수 있게)', () => {
-    const bad = Object.entries(REGION_DRAFTS).flatMap(([k, d]) => checkFriend(k, d).map((x) => `${k}: ${x}`))
+    const bad = Object.entries(DRAFTS).flatMap(([k, d]) => checkFriend(k, d).map((x) => `${k}: ${x}`))
     expect(bad).toEqual([])
-    for (const k of Object.keys(REGION_DRAFTS)) expect(FRIENDS, k).not.toHaveProperty(k)
+    for (const k of Object.keys(DRAFTS)) expect(FRIENDS, k).not.toHaveProperty(k)
   })
   it('이름이 겹치지 않고, 갈래가 있고, 대사는 짧고 가운뎃점이 없다', () => {
     const defs: FriendDef[] = Object.values(FRIENDS)
@@ -28,6 +29,20 @@ describe('친구 규격', () => {
         expect(line).not.toContain('·')
       }
     }
+  })
+  it('우리 동네 친구는 사는 곳과 제 말이 있고, 옆 친구가 받아 주는 말도 짧다', () => {
+    const local = (Object.values(FRIENDS) as FriendDef[]).filter((d) => d.group === 'region')
+    expect(local.length).toBe(12)
+    for (const d of local) {
+      expect(d.place, d.name).toBeTruthy()
+      expect(d.talk?.length ?? 0, d.name).toBeGreaterThanOrEqual(3)
+      for (const line of [...placeReply(d.place!, false), ...placeReply(d.place!, true)]) {
+        expect([...line].length, line).toBeLessThanOrEqual(18)
+        expect(line).not.toContain('·')
+      }
+    }
+    // 이름이 앱 글에 들어가도 다른 뜻으로 읽히지 않게 한 글자 이름은 쓰지 않는다 (밤이 기다려요, 배가 고파요)
+    for (const d of Object.values(FRIENDS)) expect([...d.name].length, d.name).toBeGreaterThanOrEqual(2)
   })
   it('검사기가 틀린 그림을 잡아낸다 (눈이 어두운 몸 위, 땅에 안 닿음, 팔이 안 움직임)', () => {
     const broken: FriendDef = {

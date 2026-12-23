@@ -3,7 +3,7 @@ import { CLAWD_MOVES, CLAWD_POOLS, DEFAULT_CHARACTER, PARTY_MAX, cacheCharacter,
 import { PLANT_ACT_SEC, PLANT_H, drawPlant, drawPlantAct, plantActPose, plantBloomCells, plantCells, plantMotion, plantTop, type PlantAct, type PlantCell, type PlantMood } from './plant'
 import { charDepthNow, clawdOutfitNow, clawdSkinNow, fineMovesNow, plantLookNow, refreshLooks, seasonOf, yearTreeNow } from './looks'
 import { RICH_ROOM, RICH_SEC } from './clawdRich'
-import { ACT_TALK, TALK_ODDS, TALK_SEC, TALK_SURE, type TalkKey } from './actTalk'
+import { ACT_TALK, PLACE_REPLY_ODDS, TALK_ODDS, TALK_SEC, TALK_SURE, placeReply, type TalkKey } from './actTalk'
 import { FRIENDS, type FriendKind } from './clawdFriends'
 import { BAUBLES, TREE_H, TREE_W, TRIM_LAND, TRIM_THROW, drawFlyingBauble, drawTree, newTree } from './stageTree'
 import type { PlantFace } from './plantMore'
@@ -414,7 +414,8 @@ export function KiwiStage({
     /** 트리에서 놀 때 서는 자리 */
     const treeSpot = () => treeX() - treeCell() * 9 - Math.max(1, Math.round(k() * 0.075)) * 6.5
     // 몸짓 대사 (12/23, actTalk.ts): 몸짓 하나에 한 번 골라 두고 때가 되면 띄운다. src = 말을 꺼낸 몸짓 (끊기면 대사도 지운다)
-    let chats: { a: Agent; line: string; at: number; src: Agent; act: KiwiAct }[] = []
+    // keep = 몸짓이 먼저 끝나도 지우지 않는 말 (톡 눌렀을 때의 맞장구: 톡 몸짓은 1초짜리도 있다)
+    let chats: { a: Agent; line: string; at: number; src: Agent; act: KiwiAct; keep?: boolean }[] = []
     let clockMs = performance.now()
     const talk = (a: Agent, key: TalkKey, both = false) => {
       const cues = chatty ? ACT_TALK[key] : undefined
@@ -424,16 +425,24 @@ export function KiwiStage({
       const rich = RICH_SEC[key]
       const pace = rich && !a.fine && key in CLAWD_MOVES ? CLAWD_MOVES[key as ClawdMove] / rich : 1
       // 톡 눌렀을 때는 그 친구만의 말이 있으면 그 말을 더 자주 한다 (FriendDef.talk)
-      const own = key === 'poke' ? FRIENDS[a.kind as FriendKind]?.talk : undefined
+      const def = key === 'poke' ? FRIENDS[a.kind as FriendKind] : undefined
+      const own = def?.talk
+      // 또 눌렀으면 아직 안 나온 맞장구는 접는다
+      if (key === 'poke') chats = chats.filter((c) => !c.keep || c.at <= clockMs)
       for (const [sec, who, every] of cues) {
         const b = who === 'me' ? a : pal
         const list = own && Math.random() < 0.7 ? own : every
         if (b) chats.push({ a: b, line: list[Math.floor(Math.random() * list.length)], at: clockMs + sec * pace * 1000, src: a, act: a.act })
+        // 우리 동네 친구가 제 이야기를 하면 옆 친구가 그 고장 이야기로 받아 준다
+        if (list === own && def?.place && pal && Math.random() < PLACE_REPLY_ODDS) {
+          const back = placeReply(def.place, FRIENDS[pal.kind as FriendKind]?.place === def.place)
+          chats.push({ a: pal, line: back[Math.floor(Math.random() * back.length)], at: clockMs + (sec + TALK_SEC + 0.1) * 1000, src: a, act: a.act, keep: true })
+        }
       }
     }
     /** 지금 떠 있을 한마디 (겹치면 나중 것) */
     const chatNow = (now: number) => {
-      chats = chats.filter((c) => now < c.at + TALK_SEC * 1000 && (now >= c.at || (c.src.state === 'act' && c.src.act === c.act)))
+      chats = chats.filter((c) => now < c.at + TALK_SEC * 1000 && (now >= c.at || c.keep || (c.src.state === 'act' && c.src.act === c.act)))
       return chats.filter((c) => now >= c.at).pop()
     }
     const k = () => dim.H * 0.5 * scale // 키위 크기 (꼬리~부리 1.21k) — 12/6 사용자 요청으로 0.8배
