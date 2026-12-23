@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react'
 import { Sheet, SheetClose } from '@/components/ui/sheet'
 import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
+import { NumberField } from '@/components/ui/number'
+import { Slider } from '@/components/ui/slider'
 import { lines } from '@/components/Lines'
 import { Emoji } from '@/components/Emoji'
 import { cn } from '@/lib/utils'
@@ -87,33 +88,12 @@ export function StartSheet({
 
         {/* 글자를 키우면 창이 화면보다 길어진다: 가운데만 스크롤, 제목 줄과 「시작」은 늘 보이게 (12/23) */}
         <div className="-mx-4 flex flex-col gap-4 overflow-y-auto overscroll-contain px-4 *:shrink-0">
-        <div className="flex items-end gap-3">
-          <div className="flex flex-1 flex-col gap-1">
-            <span className="text-meta text-muted-foreground">새 단어</span>
-            <span className="text-5xl leading-none font-bold tabular-nums">{n}</span>
-          </div>
-          <Input
-            type="number"
-            inputMode="numeric"
-            min={0}
-            max={MAX}
-            value={n}
-            onChange={(e) => setN(Math.max(0, Math.min(MAX, Math.round(Number(e.target.value) || 0))))}
-            className="w-24 text-center text-lg"
-            aria-label="새 단어 수 직접 입력"
-          />
+        <div className="flex flex-col gap-2">
+          <span className="text-meta text-muted-foreground">새 단어</span>
+          <NumberField big label="새 단어 수" unit="개" min={0} max={MAX} value={n} onChange={setN} />
         </div>
 
-        <input
-          type="range"
-          min={0}
-          max={MAX}
-          step={1}
-          value={n}
-          onChange={(e) => setN(Number(e.target.value))}
-          className="h-8 w-full accent-[var(--primary)]"
-          aria-label="새 단어 수"
-        />
+        <Slider min={0} max={MAX} value={n} onChange={(e) => setN(Number(e.target.value))} aria-label="새 단어 수" />
 
         {/* 보통 글자는 여섯 칸 한 줄, 글자를 키우면 줄을 나눈다 (12/23: 「복습만」이 세로 세 줄로 쪼개졌다) */}
         <div className="grid grid-cols-[repeat(auto-fit,minmax(3rem,1fr))] gap-2">

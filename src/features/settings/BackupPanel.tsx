@@ -4,6 +4,7 @@ import { SceneArt } from '@/components/SceneArt'
 import { DatabaseBackup, FileUp, History, Share2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { lines } from '@/components/Lines'
+import { ask } from '@/lib/ask'
 import { getKV } from '@/db/db'
 import { runDataMigrations } from '@/db/migrate'
 import {
@@ -21,6 +22,10 @@ import {
 
 const fmt = (ms: number) =>
   ms ? new Date(ms).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : '없음'
+
+/** 자동 백업 파일 이름을 읽기 쉽게: 되돌리기 직전 2026-12-23 09:10 */
+const autoName = (n: string) =>
+  n.replace('.json', '').replace('duo-auto-', '').replace('duo-before-restore-', '복원 직전 ').replace('duo-before-reset-', '되돌리기 직전 ').replace('duo-before-migrate-', '업데이트 직전 ').replace(/-(\d{2})(\d{2})(\d{2})?$/, ' $1:$2')
 
 export function BackupPanel({ onRestored }: { onRestored: () => void }) {
   const [lastAuto, setLastAuto] = useState(0)
@@ -61,9 +66,18 @@ export function BackupPanel({ onRestored }: { onRestored: () => void }) {
   async function confirmRestore(b: BackupFile, label: string) {
     const s = summarize(b)
     const when = s.at ? new Date(s.at).toLocaleString('ko-KR') : '날짜 모름'
-    const ok = window.confirm(
-      `${label}\n\n만든 때: ${when}\n배운 단어: ${s.learned}개 / 전체 ${s.words}개\n학습 기록: ${s.logs}건\n\n지금 기록을 이 백업으로 바꿀까요?\n바꾸기 전에 지금 상태를 자동 백업에 따로 남겨 둬요.`,
-    )
+    const ok = await ask({
+      title: '지금 기록을 이 백업으로 바꿀까요?',
+      facts: [
+        ['백업', label],
+        ['만든 때', when],
+        ['배운 단어', `${s.learned}개 / 전체 ${s.words}개`],
+        ['학습 기록', `${s.logs}건`],
+      ],
+      text: '바꾸기 전에 지금 상태를 자동 백업에 따로 남겨 둬요.',
+      yes: '이 백업으로 바꾸기',
+      danger: true,
+    })
     if (!ok) return
     const { dropped } = await restore(b)
     // 옛 백업이면 지금 규칙으로 다시 옮긴다 (예: 확인을 맞힌 원래 아는 단어는 33일 뒤로, 12/9)
@@ -117,7 +131,7 @@ export function BackupPanel({ onRestored }: { onRestored: () => void }) {
         onChange={(e) => {
           const f = e.target.files?.[0]
           e.target.value = ''
-          if (f) void run(async () => confirmRestore(await readBackupFile(f), `파일: ${f.name}`))
+          if (f) void run(async () => confirmRestore(await readBackupFile(f), f.name))
         }}
       />
 
@@ -129,9 +143,9 @@ export function BackupPanel({ onRestored }: { onRestored: () => void }) {
               key={a.name}
               disabled={busy}
               className="rounded-md px-2 py-2 text-left text-sm hover:bg-muted"
-              onClick={() => run(async () => confirmRestore(await readAutoBackup(a.name), `자동 백업: ${a.name}`))}
+              onClick={() => run(async () => confirmRestore(await readAutoBackup(a.name), autoName(a.name)))}
             >
-              {a.name.replace('.json', '').replace('duo-auto-', '').replace('duo-before-restore-', '복원 직전 ').replace('duo-before-reset-', '되돌리기 직전 ').replace('duo-before-migrate-', '업데이트 직전 ').replace(/-(\d{2})(\d{2})(\d{2})?$/, ' $1:$2')}
+              {autoName(a.name)}
             </button>
           ))}
         </div>

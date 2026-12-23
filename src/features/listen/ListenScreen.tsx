@@ -4,6 +4,7 @@ import { SceneArt } from '@/components/SceneArt'
 import { Lightbulb, Music, Pause, Play, Settings2, SkipBack, SkipForward } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Progress } from '@/components/ui/progress'
+import { Slider } from '@/components/ui/slider'
 import { TopBar } from '@/components/TopBar'
 import { lines } from '@/components/Lines'
 import { KiwiStage } from '@/components/KiwiStage'
@@ -740,8 +741,7 @@ function BgmVolume({ value, base, onCommit }: { value?: number; base: number; on
   return (
     <div className="flex flex-col gap-2">
       <div className="flex items-center gap-3">
-        <input
-          type="range"
+        <Slider
           min={5}
           max={80}
           step={5}
@@ -750,7 +750,7 @@ function BgmVolume({ value, base, onCommit }: { value?: number; base: number; on
           onPointerUp={commit}
           onTouchEnd={commit}
           onKeyUp={commit}
-          className="min-w-0 flex-1 accent-[var(--primary)]"
+          className="flex-1"
           aria-label="듣기 모드 배경음악 크기"
         />
         <span className="w-10 shrink-0 text-right text-meta font-semibold tabular-nums">{Math.round(v * 100)}%</span>

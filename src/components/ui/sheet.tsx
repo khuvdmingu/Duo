@@ -5,6 +5,9 @@ import { cn } from '@/lib/utils'
 import { useBackGuard } from '@/lib/backKey'
 import { useDragClose } from '@/lib/dragClose'
 
+/** 지금 떠 있는 창들. 겹쳐 있으면(단어 창 위의 확인 창) 키보드는 맨 위 창만 받는다 (12/23) */
+const open: object[] = []
+
 /** 창 제목 줄 오른쪽의 닫기 단추. 아래에 「닫기」나 「확인」이 없는 창에 붙인다 */
 export function SheetClose({ onClose, className }: { onClose: () => void; className?: string }) {
   return (
@@ -50,15 +53,21 @@ export function Sheet({
   close.current = onClose
   useBackGuard(dismissable ? () => close.current() : undefined)
   useDragClose(ref, shade, drag, onClose)
+  const me = useRef({})
+  useEffect(() => {
+    const m = me.current
+    open.push(m)
+    return () => void open.splice(open.indexOf(m), 1)
+  }, [])
   useEffect(() => {
     const prev = document.activeElement as HTMLElement | null
     const panel = ref.current
     panel?.focus({ preventScroll: true })
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && dismissable) {
-        e.stopPropagation()
-        close.current()
-      }
+      if (open.at(-1) !== me.current) return
+      // 뒤 화면의 단축키(학습의 Enter 등, window 에서 받는다)가 창 뒤에서 같이 눌리지 않게
+      e.stopPropagation()
+      if (e.key === 'Escape' && dismissable) close.current()
       if (e.key === 'Tab' && panel) {
         const items = [...panel.querySelectorAll<HTMLElement>('button:not([disabled]),[href],input:not([disabled]),select,textarea,[tabindex]:not([tabindex="-1"])')]
         if (!items.length) return

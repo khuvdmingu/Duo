@@ -4,6 +4,7 @@ import { lines } from '@/components/Lines'
 import { Button } from '@/components/ui/button'
 import type { Settings } from '@/data/types'
 import { addMyFonts, applyFont, FONT_AREAS, FONTS, fontOf, loadMyFonts, removeMyFont, toggleArea, type AppFont } from '@/lib/appFont'
+import { ask } from '@/lib/ask'
 import { cn } from '@/lib/utils'
 
 /* 설정 「글자, 보기」의 글꼴 고르기 (12/22, lib/appFont.ts). 줄마다 그 글꼴로 이름과 예를 보여 준다 */
@@ -53,8 +54,8 @@ export function FontPicker(props: P) {
               <button
                 aria-label={`${f.name} 빼기`}
                 className="grid size-12 shrink-0 place-items-center rounded-full text-muted-foreground active:bg-muted"
-                onClick={() => {
-                  if (!window.confirm(`${f.name} 글꼴을 이 폰에서 뺄까요?`)) return
+                onClick={async () => {
+                  if (!(await ask({ title: `「${f.name}」 글꼴을 뺄까요?`, text: '이 폰에서만 빠져요. 파일을 다시 넣으면 돌아와요.', yes: '빼기', danger: true }))) return
                   if (cur === f.key) update({ font: undefined })
                   void removeMyFont(f.key).then(() => loadMyFonts()).then(setMine)
                 }}
