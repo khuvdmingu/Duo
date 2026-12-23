@@ -121,6 +121,11 @@ export interface Word {
   source: Source
   /** 단어장에서 뜻·예문을 직접 고쳤으면 true. 단어 데이터를 다시 넣어도 덮어쓰지 않는다 */
   userEdited?: boolean
+  /**
+   * 직접 고친 단어: 뜻 자리마다(0 = 대표 뜻) 고치기 전 처음 뜻 글 (12/24, data/senses.ts).
+   * 말을 바꿔 적은 뜻도 앱 자료의 어느 뜻인지 알아야 자료를 다시 넣을 때 그림이 제 뜻을 찾아간다. 앱 자료에 없는 칸이라 백업에 그대로 담긴다
+   */
+  senseFrom?: string[]
   /** 단어장에서 「학습에서 빼기」 하기 전 상태 (Duet T3). 다시 넣을 때 되살린다 */
   suspendedFrom?: Exclude<WordStatus, 'suspended'>
   status: WordStatus

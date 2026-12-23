@@ -16,7 +16,7 @@ import { announce } from '@/lib/announce'
 import { missSpelling } from '@/srs/session'
 import { speaker } from '@/speech/tts'
 import { quizExampleAt, senseExamples } from './WordDetail'
-import { koParts } from '@/features/check/MeaningCheck'
+import { koParts } from '@/data/senses'
 import { KNOWN_STABILITY_DAYS } from '@/data/types'
 
 /*

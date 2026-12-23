@@ -8,11 +8,13 @@ import { Input, Textarea } from '@/components/ui/input'
 import { TopBar } from '@/components/TopBar'
 import { allWords, db } from '@/db/db'
 import { originalOf, parseSenses, plainExample } from '@/data/load'
+import { editSenses, revertSenses, type SlotMap } from '@/data/senses'
 import { askClaude, buildQuestion } from '@/lib/askClaude'
 import { LEVELS, KNOWN_STABILITY_DAYS, type CardRow, type Level, type Word } from '@/data/types'
 import { ask } from '@/lib/ask'
 import { cn, plainDots } from '@/lib/utils'
 import { introduceWord } from '@/srs/session'
+import { moveSenseCards, planSenseMove } from '@/srs/senseCards'
 import { KNOW_LABEL, knowState, type KnowKey } from '@/srs/progress'
 import { POS_KO, PosTag, SpeakButton, WordDetail } from '@/features/study/WordDetail'
 import tagDefs from '../../../data/lexicon/tags.json'
@@ -502,24 +504,52 @@ function Chip({ on, onClick, children }: { on: boolean; onClick: () => void; chi
   )
 }
 
+/** 고치는 칸에 넣는 뜻 글: 대표 뜻; 다른 뜻; n:다른 품사 뜻 */
+const sensesText = (w: Word) => [w.ko, ...(w.moreSenses ?? []).map((s) => (s.pos ? `${s.pos}:` : '') + s.ko)].filter(Boolean).join('; ')
+
 /** 단어 하나: 자세히 보기 + 고치기 + 상태 바꾸기 */
 function WordSheet({ word, card, onClose }: { word: Word; card?: CardRow; onClose: () => void }) {
   const [w, setW] = useState(word)
   const [editing, setEditing] = useState(false)
-  const sensesText = [w.ko, ...(w.moreSenses ?? []).map((s) => (s.pos ? `${s.pos}:` : '') + s.ko)].filter(Boolean).join('; ')
-  const [senses, setSenses] = useState(sensesText)
+  const [senses, setSenses] = useState(() => sensesText(w))
   const [ex, setEx] = useState(w.examples[0]?.en ?? '')
   const [exKo, setExKo] = useState(w.examples[0]?.ko ?? '')
   const [msg, setMsg] = useState('')
 
-  async function save() {
-    const parsed = parseSenses(senses, w.pos)
-    const examples = ex.trim() ? [{ en: ex.trim(), ko: exKo.trim() || undefined }, ...w.examples.slice(1)] : w.examples.slice(1)
-    const next = { ...w, ...parsed, examples, userEdited: true }
-    await db.words.put(next)
+  /**
+   * 뜻 목록을 바꾼 단어를 넣고 「다른 뜻」 카드도 같이 옮긴다 (12/24 V1). 따로 외우던 뜻을 지웠으면 기록이 없어지니 먼저 묻는다.
+   * 결과: 그만두면 null, 넣었으면 대표 뜻이 된 「다른 뜻」 카드가 있나
+   */
+  async function putSenses(next: Word, to: SlotMap): Promise<{ toMain: boolean } | null> {
+    const move = planSenseMove(await db.cards.where('wordId').equals(w.id).toArray(), to)
+    if (move.lost.length) {
+      const names = move.lost.map((c) => `「${plainDots(w.moreSenses?.[c.sense ?? -1]?.ko ?? '')}」`).join(', ')
+      if (!(await ask({ title: '따로 외우던 뜻을 지울까요?', text: `${names} 뜻의 복습 기록도 같이 지워요. 다른 뜻은 그대로예요.`, yes: '지우기', danger: true }))) return null
+    }
+    await db.transaction('rw', db.words, db.cards, db.logs, async () => {
+      await db.words.put(next)
+      await moveSenseCards(w.id, to)
+    })
     setW(next)
+    // 고치는 칸도 넣은 대로: 첫 예문이 지운 뜻의 것이면 빠졌으니, 남은 글을 다음 저장에서 다른 예문 위에 덮어쓰지 않게
+    setSenses(sensesText(next))
+    setEx(next.examples[0]?.en ?? '')
+    setExKo(next.examples[0]?.ko ?? '')
+    await loadCards()
+    return { toMain: move.toMain.length > 0 }
+  }
+
+  async function save() {
+    const was = w.examples[0]
+    const mine = { en: ex.trim(), ko: exKo.trim() || undefined }
+    // 손대지 않은 예문은 그대로(뜻 번호도), 고쳐 적은 예문은 내 문장으로 표시한다
+    const first = !mine.en ? [] : was && was.en === mine.en && was.ko === mine.ko ? [was] : [{ ...was, ...mine, user: true }]
+    const app = await originalOf(w.id).catch(() => null)
+    const { word: next, to } = editSenses({ ...w, examples: [...first, ...w.examples.slice(1)] }, parseSenses(senses, w.pos), app ?? undefined)
+    const done = await putSenses(next, to)
+    if (!done) return
     setEditing(false)
-    setMsg('고쳤어요. 단어 데이터를 다시 넣어도 고친 내용은 그대로 남아요.')
+    setMsg(`고쳤어요. 단어 데이터를 다시 넣어도 고친 내용은 그대로 남아요.${done.toMain ? ' 따로 외우던 뜻이 대표 뜻이 되어서, 이제 뜻 카드로 물어요.' : ''}`)
   }
 
   async function setStatus(kind: 'known' | 'relearn' | 'suspend' | 'unsuspend') {
@@ -562,12 +592,8 @@ function WordSheet({ word, card, onClose }: { word: Word; card?: CardRow; onClos
       return
     }
     if (!(await ask({ title: `「${w.lemma}」, 원래대로 되돌릴까요?`, text: '직접 고친 뜻과 예문이 사라져요. 복습 기록은 그대로예요.', yes: '되돌리기', danger: true }))) return
-    const next = { ...w, ...o, userEdited: false }
-    await db.words.put(next)
-    setW(next)
-    setSenses([o.ko, ...(o.moreSenses ?? []).map((s) => (s.pos ? `${s.pos}:` : '') + s.ko)].filter(Boolean).join('; '))
-    setEx(o.examples[0]?.en ?? '')
-    setExKo(o.examples[0]?.ko ?? '')
+    const { word: next, to } = revertSenses(w, o)
+    if (!(await putSenses(next, to))) return
     setMsg('원래 뜻, 예문으로 되돌렸어요.')
   }
 
@@ -599,9 +625,10 @@ function WordSheet({ word, card, onClose }: { word: Word; card?: CardRow; onClos
   const restPos = (w.posList ?? []).slice(1).filter((p) => p !== w.pos && !w.moreSenses?.some((s) => s.pos === p))
   const [cards, setCards] = useState<CardRow[]>([])
   const [recall, setRecall] = useState(false)
+  const loadCards = async () => setCards((await db.cards.where('wordId').equals(w.id).toArray()).sort((a, b) => SKILL_ORDER.indexOf(a.skill) - SKILL_ORDER.indexOf(b.skill)))
   useEffect(() => {
-    void db.cards.where('wordId').equals(w.id).toArray().then((cs) => setCards(cs.sort((a, b) => SKILL_ORDER.indexOf(a.skill) - SKILL_ORDER.indexOf(b.skill))))
-  }, [w.id, w.status])
+    void loadCards()
+  }, [w.id, w.status]) // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <div className="flex min-h-full flex-col">
       <TopBar title="단어" onBack={onClose} />

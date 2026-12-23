@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button'
 import { Progress } from '@/components/ui/progress'
 import { TopBar } from '@/components/TopBar'
 import { db } from '@/db/db'
+import { koParts } from '@/data/senses'
 import type { Word } from '@/data/types'
 import { shuffle } from '@/lib/utils'
 import { sfx } from '@/lib/sfx'
@@ -71,9 +72,6 @@ export function answerText(w: Pick<Word, 'ko' | 'loan'>): string {
   const rest = parts.filter((k) => k.replace(/\s/g, '') !== loanKo)
   return rest.length && rest.length < parts.length ? rest.join(', ') : w.ko
 }
-
-/** 뜻 토막 (쉼표로 나뉜 같은 뜻의 말, 괄호 뺌) */
-export const koParts = (ko: string) => ko.split(/[,;]/).map((s) => s.replace(/\([^)]*\)/g, '').trim()).filter(Boolean)
 
 /**
  * 4지선다 오답 3개 (12/9 C4-1): 무작위 같은 수준 단어만이면 너무 쉬워 「본 적은 있는데 뜻은 모름」을 못 거른다.

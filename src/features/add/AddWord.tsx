@@ -5,10 +5,12 @@ import { Input, Textarea } from '@/components/ui/input'
 import { TopBar } from '@/components/TopBar'
 import { LeaveSheet, useBackGuard } from '@/components/LeaveSheet'
 import { db } from '@/db/db'
-import { markTarget, parseSenses } from '@/data/load'
+import { markTarget, originalOf, parseSenses } from '@/data/load'
+import { addSenses, editSenses } from '@/data/senses'
 import { POS_KO } from '@/features/study/WordDetail'
 import { cn, startOfToday, plainDots } from '@/lib/utils'
 import { reviveCard } from '@/srs/scheduler'
+import { moveSenseCards } from '@/srs/senseCards'
 import type { Word } from '@/data/types'
 
 /**
@@ -76,13 +78,18 @@ export function AddWord({ onExit }: { onExit: () => void }) {
       // 뺀 단어(suspended)도 같은 길로 살린다 (Duet D21·T4: 상태를 그대로 둬서 「맨 앞으로」 안내와 달리 학습에 안 나오던 것)
       const revive = existing.status === 'known' || existing.status === 'suspended'
       const noCards = revive && (await db.cards.where('wordId').equals(existing.id).count()) === 0
-      const typed = ko.trim() ? parseSenses(ko, existing.pos) : null
-      await db.transaction('rw', db.words, db.cards, async () => {
+      // 적은 뜻이 대표 뜻이 되면 원래 뜻의 자리가 밀린다 → 그림·예문·「다른 뜻」 카드도 같이 옮긴다 (12/24 V1, data/senses.ts)
+      const app = ko.trim() ? await originalOf(existing.id).catch(() => null) : null
+      const edited = ko.trim() ? editSenses(existing, addSenses(existing, parseSenses(ko, existing.pos)), app ?? undefined) : null
+      await db.transaction('rw', db.words, db.cards, db.logs, async () => {
+        if (edited) {
+          await db.words.put(edited.word)
+          await moveSenseCards(existing.id, edited.to)
+        }
         await db.words.update(existing.id, {
           priority: -now,
-          // 뜻을 적었으면 직접 고친 단어로 (12/10 K2: 다음 자료 갱신 때 앱 뜻으로 덮이던 것)
-          ...(typed ? { ko: typed.ko, moreSenses: mergeSenses(existing, typed), userEdited: true } : {}),
-          examples: [...example, ...existing.examples],
+          // 뜻을 적었으면 직접 고친 단어로 남는다 (editSenses, 12/10 K2: 다음 자료 갱신 때 앱 뜻으로 덮이던 것)
+          examples: [...example, ...(edited?.word ?? existing).examples],
           ...(noCards ? { status: 'new' as const, introducedAt: undefined, decision: undefined } : { status: revive ? ('learning' as const) : existing.status }),
           ...(existing.status === 'suspended' ? { suspendedFrom: undefined } : {}),
           // 당분간 안 보기도 풀어야 「맨 앞으로」가 맞다 (Duet D21)
@@ -179,22 +186,4 @@ export function AddWord({ onExit }: { onExit: () => void }) {
       </div>
     </div>
   )
-}
-
-/**
- * 이미 있는 단어에 뜻을 적었을 때 뜻 목록 합치기 (12/20 D21: parseSenses 가 뜻 하나면 moreSenses 를 비워 다른 뜻이 다 지워지던 것)
- * - 원래 moreSenses 는 순서 그대로 앞에 둔다: 「다른 뜻」 카드와 예문의 뜻 번호(sense·s)가 이 순서를 가리킨다
- * - 원래 대표 뜻이 새 대표 뜻과 다르면 뒤에 남기고, 적은 나머지 뜻을 그 뒤에 붙인다
- * - 붙이는 것만 ko 로 거른다 (이미 있는 뜻·새 대표 뜻과 같으면 넣지 않음)
- */
-function mergeSenses(old: Word, typed: { ko: string; moreSenses?: Word['moreSenses'] }): Word['moreSenses'] {
-  const kept = old.moreSenses ?? []
-  const seen = new Set([typed.ko, ...kept.map((s) => s.ko)])
-  const add = [...(old.ko ? [{ ko: old.ko }] : []), ...(typed.moreSenses ?? [])].filter((s) => {
-    if (!s.ko || seen.has(s.ko)) return false
-    seen.add(s.ko)
-    return true
-  })
-  const merged = [...kept, ...add]
-  return merged.length ? merged : undefined
 }
