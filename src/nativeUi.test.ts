@@ -13,8 +13,8 @@ const RULES: [RegExp, string, string[]?][] = [
   [/<(select|datalist)\b/, 'ui/picker.tsx 의 SelectField'],
   [/<details\b/, 'aria-expanded 를 단 단추로 접었다 편다'],
   [/type="(checkbox|radio)"/, 'ui/check.tsx 의 CheckBox, 또는 role="radio" 단추'],
-  // 라디오 시크바는 장 구분 금이 있는 자기 모양(radio.css)이 있다
-  [/type="range"/, 'ui/slider.tsx 의 Slider', ['./components/ui/slider.tsx', './features/radio/RadioScreen.tsx']],
+  // 라디오 시크바는 장 구분 금이 있는 자기 모양(radio.css)이 있고, 양쪽 눈금(ScaleBar)은 보이지 않는 막대 밑에 모양을 직접 그린다
+  [/type="range"/, 'ui/slider.tsx 의 Slider', ['./components/ui/slider.tsx', './features/radio/RadioScreen.tsx', './components/ScaleBar.tsx']],
 ]
 
 describe('기본 GUI 를 쓰지 않는다', () => {

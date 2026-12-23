@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { cn } from '@/lib/utils'
 
 /*
@@ -8,7 +8,7 @@ import { cn } from '@/lib/utils'
  *   range 의 손잡이 폭을 1.75rem 으로 정해 두고 막대를 양옆으로 그 절반씩 넓혀서, 손잡이 가운데가 눈금의 0%~100% 를 그대로 오간다.
  *   그래서 이 눈금을 담는 쪽은 양옆에 0.875rem(mx-3.5)을 비워 둔 채로 쓴다 (여기서 준다).
  * - 위쪽 값은 0 부터 max 까지 고른 간격이다. 아래쪽 글 자리는 부르는 쪽이 정한다 (고르지 않아도 된다).
- * - touch-pan-y: 줄을 잡은 채 세로로 굴리면 화면이 굴러간다.
+ * - touch-pan-y: 줄을 잡은 채 세로로 굴리면 화면이 굴러간다. 그때 값은 손대기 전으로 돌아간다 (ui/slider.tsx 와 같게).
  */
 export interface ScaleTick {
   /** 자리 (0 = 왼쪽 끝, 1 = 오른쪽 끝) */
@@ -71,6 +71,7 @@ export function ScaleBar({
   bottom: ScaleTick[]
   marks?: ScaleMark[]
 }) {
+  const from = useRef(value)
   const at = pos(max > 0 ? value / max : 0)
   return (
     <div className="relative mx-3.5 mt-1">
@@ -90,6 +91,10 @@ export function ScaleBar({
           step={step}
           value={value}
           onChange={(e) => onChange(Number(e.target.value))}
+          onPointerDown={() => {
+            from.current = value
+          }}
+          onPointerCancel={() => onChange(from.current)}
           aria-label={label}
           aria-valuetext={valueText}
           className="peer absolute inset-y-0 -left-3.5 z-10 m-0 h-full w-[calc(100%+1.75rem)] cursor-pointer touch-pan-y appearance-none bg-transparent opacity-0 [&::-moz-range-thumb]:size-7 [&::-moz-range-thumb]:border-0 [&::-webkit-slider-thumb]:size-7 [&::-webkit-slider-thumb]:appearance-none"
