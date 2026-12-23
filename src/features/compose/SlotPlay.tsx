@@ -1,4 +1,5 @@
-import { Fragment, useMemo, useRef, useState, type ReactNode } from 'react'
+import { Fragment, useMemo, useState, type ReactNode } from 'react'
+import { useCardClock } from '@/lib/fold'
 import { Lightbulb } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
@@ -21,7 +22,7 @@ export function SlotPlay({ item, lex, onDone }: { item: RoundItem; lex: Lexicon;
   const [hint, setHint] = useState(false)
   const [graded, setGraded] = useState<(Graded & { slots: SlotResult[] }) | null>(null)
   const [ms, setMs] = useState(0)
-  const t0 = useRef(Date.now())
+  const { elapsed } = useCardClock(item.key)
   const filled = item.slots.every((s) => (vals[s.id] ?? '').trim())
   const result = useMemo(() => new Map(graded?.slots.map((x) => [x.id, x]) ?? []), [graded])
 
@@ -32,7 +33,7 @@ export function SlotPlay({ item, lex, onDone }: { item: RoundItem; lex: Lexicon;
     setActive(after?.id ?? null)
   }
   const check = () => {
-    setMs(Date.now() - t0.current)
+    setMs(elapsed())
     setGraded(gradeSlots(item, vals, lex))
     setActive(null)
     buzz(10)

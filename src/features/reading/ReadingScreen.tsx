@@ -492,11 +492,14 @@ function Quiz({ r, onBack, onFinish, onList }: { r: Reading; onBack: () => void;
     )
 
   return (
-    <div className="flex min-h-full flex-col">
+    <div className="panes flex min-h-full flex-col">
       <TopBar title={['빈칸 글자 채우기', '요지 고르기', '제목 고르기'][step]} onBack={onBack} right={<span className="pr-3 text-sm text-muted-foreground">{step + 1} / 3</span>} />
       <div className="px-4">
         <Progress value={step / 3} />
       </div>
+      <div className="flex flex-1">
+      <QuizPassage r={r} hide={step === 0} />
+      <div className="flex min-w-0 flex-1 flex-col">
       <div className="flex flex-1 flex-col gap-4 px-4 pt-4 pb-8">
         {step === 0 && (
           <>
@@ -567,7 +570,30 @@ function Quiz({ r, onBack, onFinish, onList }: { r: Reading; onBack: () => void;
           </Button>
         )}
       </div>
+      </div>
+      </div>
     </div>
+  )
+}
+
+/**
+ * 펼친 화면에서 문제 옆에 놓는 지문 (12/24). DET 도 지문과 문제를 나란히 보여 준다. 접으면 CSS 로 숨는다.
+ * hide: 빈칸 문제를 푸는 동안은 그 문장을 가린다 (답이 그대로 적혀 있다)
+ */
+function QuizPassage({ r, hide }: { r: Reading; hide: boolean }) {
+  return (
+    <aside aria-label="지문" className="pane-side px-4 pt-4 pb-8">
+      <h2 lang="en" className="mb-2 font-word text-lg font-semibold">{r.title}</h2>
+      {hide && <p className="mb-2 text-meta text-muted-foreground break-keep">빈칸 문제로 나온 문장은 가려 뒀어요.</p>}
+      <p lang="en" className="font-word text-body leading-7">
+        {r.sentences.map((s, i) => (
+          <span key={i}>
+            {i > 0 && (s.br ? <span className="block h-3" /> : ' ')}
+            {hide && r.quiz.ctest.includes(i) ? <span lang="ko" className="rounded-sm bg-muted px-2 text-meta text-muted-foreground">가린 문장</span> : plainText(s.en)}
+          </span>
+        ))}
+      </p>
+    </aside>
   )
 }
 

@@ -92,7 +92,7 @@ export function Sheet({
     }
   }, [dismissable])
   return (
-    <div ref={shade} className={cn('fixed inset-0 flex justify-center bg-black/55 backdrop-blur-[2px]', center ? 'items-center px-6' : 'items-end', z)} onClick={dismissable ? () => close.current() : undefined}>
+    <div ref={shade} className={cn('fixed inset-0 flex justify-center bg-black/55 backdrop-blur-[2px]', center ? 'items-center px-side-6' : 'items-end px-side-0', z)} onClick={dismissable ? () => close.current() : undefined}>
       {backdrop}
       <div
         ref={ref}

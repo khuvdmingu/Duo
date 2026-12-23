@@ -35,7 +35,7 @@ export function NavBar({ tab, onTab, onStart, startLabel }: { tab: Tab; onTab: (
   const h = labels ? 'h-[60px]' : 'h-[48px]'
   const icon = labels ? 'size-[26px]' : 'size-[28px]'
   return (
-    <div className="pointer-events-none fixed inset-x-0 bottom-0 z-30 flex justify-center px-4 pb-[max(12px,calc(env(safe-area-inset-bottom)+8px))]">
+    <div className="pointer-events-none fixed inset-x-0 bottom-0 z-30 flex justify-center px-side-4 pb-[max(12px,calc(env(safe-area-inset-bottom)+8px))]">
       <div className="pointer-events-auto flex w-full max-w-[408px] items-center gap-[8px]">
         <nav aria-label="주요 메뉴" data-coach="nav-tabs" className={cn('flex min-w-0 flex-1 items-center rounded-full p-[4px]', GLASS)}>
           {ITEMS.map(({ key, label, emoji }) => {

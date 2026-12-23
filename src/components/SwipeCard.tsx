@@ -3,6 +3,7 @@ import { Check, Hourglass, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 import { buzz } from '@/lib/sfx'
+import { useFoldMoving } from '@/lib/fold'
 
 /*
  * 넘기기 카드. 설정의 「넘기기 방식」에 따라 스와이프 또는 버튼으로 동작한다.
@@ -92,6 +93,14 @@ export function SwipeCard({ children, onSwipe, mode, labels, tones = {}, enabled
   useEffect(() => {
     armedAt.current = performance.now()
   }, [enabled, hasFooter])
+  // 접거나 펴면 밀던 카드를 제자리로 (12/24): 카드 폭이 갑자기 바뀌어, 손을 떼는 순간 뜻하지 않은 쪽으로 넘어갔다
+  const moving = useFoldMoving()
+  useEffect(() => {
+    if (!moving) return
+    start.current = null
+    setD({ x: 0, y: 0 })
+    setPull(0)
+  }, [moving])
   const armed = () => performance.now() - armedAt.current >= 300
   const tap = (dir: SwipeDir) => armed() && fly(dir)
   const flyRef = useRef(fly)
@@ -212,6 +221,7 @@ export function SwipeCard({ children, onSwipe, mode, labels, tones = {}, enabled
       <div className="relative flex flex-1 overflow-x-clip px-4 pt-2">
         <div
           ref={ref}
+          data-swipe={swipe || undefined}
           role="group"
           aria-label={`오른쪽: ${labels.right}, 왼쪽: ${labels.left}${labels.up ? `, 위: ${labels.up}` : ''}`}
           className={cn(

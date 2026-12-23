@@ -60,7 +60,9 @@ export function StudyBuddy({ pos, show, react }: { pos: BuddyPos; show: BuddySho
     vv?.addEventListener('resize', measure)
     vv?.addEventListener('scroll', measure)
     window.addEventListener('scroll', measure, { passive: true })
+    window.addEventListener('resize', measure)
     return () => {
+      window.removeEventListener('resize', measure)
       document.removeEventListener('focusin', later)
       document.removeEventListener('focusout', later)
       vv?.removeEventListener('resize', measure)
@@ -119,10 +121,10 @@ export function StudyBuddy({ pos, show, react }: { pos: BuddyPos; show: BuddySho
   const top = pos === 'top'
   const place =
     top
-      ? 'left-1/2 -translate-x-1/2 flex-row items-center gap-1'
+      ? 'left-[calc(50%+var(--shift))] -translate-x-1/2 flex-row items-center gap-1'
       : pos === 'right'
-        ? 'top-[calc(env(safe-area-inset-top)+60px)] right-2'
-        : 'bottom-36 left-2'
+        ? 'top-[calc(env(safe-area-inset-top)+60px)] right-[calc(var(--gutter-r)+8px)]'
+        : 'bottom-36 left-[calc(var(--gutter-l)+8px)]'
   return (
     <div
       aria-hidden
@@ -145,7 +147,7 @@ export function StudyBuddy({ pos, show, react }: { pos: BuddyPos; show: BuddySho
         key={say ?? idle}
         className={cn(
           'card-in truncate rounded-full border px-3 py-0.5 text-cap font-semibold shadow-lg backdrop-blur',
-          top ? (both ? '-ml-[20px] max-w-[min(11rem,calc(100vw-208px))]' : '-ml-[12px] max-w-[min(11rem,calc(100vw-160px))]') : '-mt-1 max-w-44',
+          top ? (both ? '-ml-[20px] max-w-[min(11rem,calc(var(--free)-208px))]' : '-ml-[12px] max-w-[min(11rem,calc(var(--free)-160px))]') : '-mt-1 max-w-44',
           say ? 'border-primary/40 bg-secondary/95 text-secondary-foreground' : 'bg-card/90 text-muted-foreground',
         )}
       >

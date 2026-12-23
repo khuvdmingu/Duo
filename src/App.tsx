@@ -43,6 +43,9 @@ import { bgmInit, setBgmResumeGate } from '@/lib/bgm'
 import { loadMyMusic } from '@/lib/myMusic'
 import { syncFromWidget } from '@/features/listen/listenPlan'
 import { ask } from '@/lib/ask'
+import { clearDraft, findDraft, resumeDraft, type DraftScreen } from '@/lib/draft'
+import { Sheet } from '@/components/ui/sheet'
+import { Button } from '@/components/ui/button'
 
 // 배경음악: 첫 누름부터 틀고, 앱을 내리면 멈춘다 (한 번만)
 bgmInit()
@@ -53,6 +56,9 @@ import { takeWidgetScreen } from '@/native/widget'
 
 /** 답을 화면에만 들고 있어 나가면 사라지는 화면 (Duet X3) */
 const UNSAVED_SCREENS = new Set<Screen>(['placement', 'screening', 'compose', 'translate', 'add', 'confuse', 'confuse-meaning', 'sound', 'speak'])
+
+/** 앱이 도중에 꺼졌을 때 이어 할 수 있는 연습의 이름 (lib/draft.ts) */
+const DRAFT_NAME: Record<DraftScreen, string> = { placement: '어휘량 재기', compose: '문장 만들기', translate: '해석 연습' }
 
 const TAB_SCREENS = new Set<Screen>(['home', 'practice', 'hear', 'records'])
 
@@ -82,6 +88,20 @@ export default function App() {
   const [settingsStart, setSettingsStart] = useState<Sec | undefined>()
   // 「앱 둘러보기」, 「위젯 놓기」, 학습 알고리즘 글을 설정에서 열었으면 설정의 그 갈래로, 소식이나 목록에서 열었으면 탭으로 돌아간다
   const [fromSettings, setFromSettings] = useState(false)
+  // 하던 연습이 있으면 (12/24): 방금 꺼졌으면(접었다 폄) 바로 그 자리로, 조금 지났으면 묻는다
+  const [askResume, setAskResume] = useState<DraftScreen | null>(null)
+  const resume = (s: DraftScreen) => {
+    resumeDraft(s)
+    setAskResume(null)
+    setTab('practice')
+    setScreen(s)
+  }
+  useEffect(() => {
+    if (!ready) return
+    const d = findDraft()
+    if (d?.how === 'now') resume(d.screen)
+    else if (d) setAskResume(d.screen)
+  }, [ready]) // eslint-disable-line react-hooks/exhaustive-deps
 
   // 위젯 단추로 열었으면 그 화면으로 (학습 시작 · 1분 · 지문 · 듣기)
   useEffect(() => {
@@ -403,6 +423,31 @@ export default function App() {
   return (
     <>
       {content}
+      {isTab && askResume && (
+        <Sheet
+          label="하던 연습 이어 하기"
+          onClose={() => {
+            clearDraft()
+            setAskResume(null)
+          }}
+        >
+          <h2 className="text-lg font-bold">하던 {DRAFT_NAME[askResume]}, 이어서 할까요?</h2>
+          <p className="mb-2 text-sm text-muted-foreground">앱이 도중에 꺼져서 풀던 자리를 남겨 뒀어요.</p>
+          <Button size="lg" onClick={() => resume(askResume)}>
+            이어서 하기
+          </Button>
+          <Button
+            size="lg"
+            variant="ghost"
+            onClick={() => {
+              clearDraft()
+              setAskResume(null)
+            }}
+          >
+            그만두기
+          </Button>
+        </Sheet>
+      )}
       {isTab && (
         <NavBar
           tab={tab}

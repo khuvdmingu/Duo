@@ -25,6 +25,8 @@ import { WritePlay } from './WritePlay'
 import { DictPlay } from './DictPlay'
 import { FixPlay } from './FixPlay'
 import * as T from './tuning'
+import { resumed, stopResume, useDraft } from '@/lib/draft'
+import { useCardClock } from '@/lib/fold'
 
 /*
  * 문장 만들기 (12/11, 문서 10장): 시작 창 → 문항(조각 놓기 L0~L3 · 빈칸 여럿 L4) → 채점 → 끝 화면.
@@ -54,16 +56,31 @@ interface Done extends Answered {
   item: RoundItem
 }
 
+/** 이어 하기 (12/24): 풀던 판. text = 직접 쓰기와 듣고 쓰기에서 쓰던 문장 */
+interface ComposeDraft {
+  mode: Pick3
+  shift: -1 | 0 | 1
+  focus?: GP
+  queue: RoundItem[]
+  i: number
+  done: Done[]
+  text: string
+}
+
 export function ComposeScreen({ onExit }: { onExit: () => void }) {
-  const [mode, setMode] = useState<Pick3>('make')
+  const [back] = useState(() => resumed<ComposeDraft>('compose'))
+  const [mode, setMode] = useState<Pick3>(back?.mode ?? 'make')
   // 고치기를 한 지점에 모아 내기 (만들기 판 끝의 단추로만 켜지고, 연습을 바꾸면 꺼진다)
-  const [focus, setFocus] = useState<GP | undefined>(undefined)
-  const [shift, setShift] = useState<-1 | 0 | 1>(0)
+  const [focus, setFocus] = useState<GP | undefined>(back?.focus)
+  const [shift, setShift] = useState<-1 | 0 | 1>(back?.shift ?? 0)
   const [built, setBuilt] = useState<BuildResult | null>(null)
-  const [phase, setPhase] = useState<'start' | 'play' | 'end'>('start')
-  const [queue, setQueue] = useState<RoundItem[]>([])
-  const [i, setI] = useState(0)
-  const [done, setDone] = useState<Done[]>([])
+  const [phase, setPhase] = useState<'start' | 'play' | 'end'>(back ? 'play' : 'start')
+  const [queue, setQueue] = useState<RoundItem[]>(back?.queue ?? [])
+  const [i, setI] = useState(back?.i ?? 0)
+  const [done, setDone] = useState<Done[]>(back?.done ?? [])
+  const [text, setText] = useState(back?.text ?? '')
+  useEffect(stopResume, [])
+  useDraft('compose', phase === 'play' && queue.length && (i > 0 || text.trim()) ? ({ mode, shift, focus, queue, i, done, text } satisfies ComposeDraft) : null)
   const [endState, setEndState] = useState<ComposeState | null>(null)
   const [ask, setAsk] = useState(false)
 
@@ -117,7 +134,10 @@ export function ComposeScreen({ onExit }: { onExit: () => void }) {
     }
     // 끝 문항은 판 끝 저장까지 기다린다 (저장이 실패하면 자물쇠가 풀려 다시 누를 수 있다)
     if (i + 1 >= q.length) await finish(all)
-    else setI(i + 1)
+    else {
+      setText('')
+      setI(i + 1)
+    }
   }
   const answer = (a: Answered) => lockedRun(busy, () => record(a))
 
@@ -148,6 +168,7 @@ export function ComposeScreen({ onExit }: { onExit: () => void }) {
     setI(0)
     setDone([])
     setQueue([])
+    setText('')
     setEndState(null)
   }
   function restart() {
@@ -155,6 +176,8 @@ export function ComposeScreen({ onExit }: { onExit: () => void }) {
     build(mode, shift, focus)
   }
 
+  // 이어 하기로 열면 판은 있는데 낱말 자료(lex)를 읽는 중이다: 시작 창을 잠깐 보이지 않는다
+  if (phase === 'play' && !built?.lex && !buildFailed) return <p className="p-8 text-center text-muted-foreground">하던 판을 여는 중…</p>
   if (phase === 'start' || !built?.lex)
     return (
       <StartView
@@ -196,7 +219,7 @@ export function ComposeScreen({ onExit }: { onExit: () => void }) {
         />
       )}
       {item.mode === 'dict' ? (
-        <DictPlay key={`${item.key}-${i}`} item={item} lex={built.lex} onDone={answer} />
+        <DictPlay key={`${item.key}-${i}`} item={item} lex={built.lex} text={text} setText={setText} onDone={answer} />
       ) : item.mode === 'fix' ? (
         <FixPlay key={`${item.key}-${i}`} item={item} lex={built.lex} onDone={answer} />
       ) : item.lv <= 3 ? (
@@ -204,7 +227,7 @@ export function ComposeScreen({ onExit }: { onExit: () => void }) {
       ) : item.lv === 4 ? (
         <SlotPlay key={`${item.key}-${i}`} item={item} lex={built.lex} onDone={answer} />
       ) : (
-        <WritePlay key={`${item.key}-${i}`} item={item} lex={built.lex} onDone={answer} />
+        <WritePlay key={`${item.key}-${i}`} item={item} lex={built.lex} text={text} setText={setText} onDone={answer} />
       )}
     </div>
   )
@@ -398,21 +421,17 @@ function ChipPlay({ item, lex, onDone }: { item: RoundItem; lex: Lexicon; onDone
   const [hint, setHint] = useState(false)
   const [graded, setGraded] = useState<Graded | null>(null)
   const [ms, setMs] = useState(0)
-  const t0 = useRef(Date.now())
+  const { paused, elapsed } = useCardClock(item.key)
   const need = item.ans.length - item.given
   // 빠르게 다시: 시간 한도 막대 (다 줄어도 끊지 않고 색만 바꾼다)
   const limit = item.limitMs
-  const [run, setRun] = useState(false)
+  // 접고 펴는 동안과 화면이 꺼진 동안은 한도도 막대도 선다 (12/24)
   const [late, setLate] = useState(false)
   useEffect(() => {
-    if (!limit) return
-    const raf = requestAnimationFrame(() => setRun(true))
-    const id = window.setTimeout(() => setLate(true), limit)
-    return () => {
-      cancelAnimationFrame(raf)
-      window.clearTimeout(id)
-    }
-  }, [limit])
+    if (!limit || late || paused) return
+    const id = window.setTimeout(() => setLate(true), Math.max(0, limit - elapsed()))
+    return () => window.clearTimeout(id)
+  }, [limit, paused, late]) // eslint-disable-line react-hooks/exhaustive-deps
   const over = !!limit && ms > limit
   const byId = useMemo(() => new Map(item.chips.map((c) => [c.id, c])), [item])
   const pool = item.chips.filter((c) => !placed.includes(c.id))
@@ -429,7 +448,7 @@ function ChipPlay({ item, lex, onDone }: { item: RoundItem; lex: Lexicon; onDone
     setHint(true)
   }
   const check = () => {
-    setMs(Date.now() - t0.current)
+    setMs(elapsed())
     setGraded(gradeChips(item, placed, lex))
     buzz(10)
   }
@@ -440,7 +459,7 @@ function ChipPlay({ item, lex, onDone }: { item: RoundItem; lex: Lexicon; onDone
         {limit && !graded && (
           <div className="flex flex-col gap-1" role="timer" aria-label={`시간 한도 ${Math.round(limit / 1000)}초`}>
             <div className="h-1.5 w-full overflow-hidden rounded-full bg-muted">
-              <div className={cn('h-full rounded-full', late ? 'bg-warning' : 'bg-primary')} style={{ width: late ? '100%' : run ? '0%' : '100%', transition: late ? 'none' : `width ${limit}ms linear` }} />
+              <div className={cn('h-full rounded-full', late ? 'bg-warning' : 'bg-primary')} style={late ? undefined : { animation: `limit-bar ${limit}ms linear forwards`, animationPlayState: paused ? 'paused' : 'running' }} />
             </div>
             {late && <span className="text-cap text-muted-foreground">시간이 지났어요. 그래도 끝까지 놓아 봐요.</span>}
           </div>

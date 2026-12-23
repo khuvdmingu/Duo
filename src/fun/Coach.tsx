@@ -387,7 +387,7 @@ export function Coach({ steps, onDone, title = '클라드' }: { steps: CoachStep
       ) : (
         <div aria-hidden className="absolute inset-0 bg-black/62" />
       )}
-      <div className={cn('absolute inset-x-0 flex flex-col px-4', atTop ? 'top-0 pt-[max(48px,env(safe-area-inset-top))]' : 'bottom-0 pb-sheet')}>
+      <div className={cn('absolute inset-x-0 flex flex-col px-side-4', atTop ? 'top-0 pt-[max(48px,env(safe-area-inset-top))]' : 'bottom-0 pb-sheet')}>
         <div className="mx-auto flex w-full max-w-[440px] flex-col">
           <div key={`${i}-${atTop}`} className={cn('-mb-1 ml-3 self-start', i === 0 ? 'coach-peek' : 'coach-hop')}>
             <ClawdActor move={step.move} px={6} roomy />

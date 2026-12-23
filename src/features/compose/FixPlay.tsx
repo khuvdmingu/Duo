@@ -1,4 +1,5 @@
-import { Fragment, useRef, useState } from 'react'
+import { Fragment, useState } from 'react'
+import { useCardClock } from '@/lib/fold'
 import { Lightbulb } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
@@ -26,7 +27,7 @@ export function FixPlay({ item, lex, onDone }: { item: RoundItem; lex: Lexicon; 
   const [hint, setHint] = useState(false)
   const [graded, setGraded] = useState<Graded | null>(null)
   const [ms, setMs] = useState(0)
-  const t0 = useRef(Date.now())
+  const { elapsed } = useCardClock(item.key)
   const end = endPunct(item.en)
   const last = f.shown.length - 1
   const cap = (k: number, t: string) => (k === 0 ? t[0].toUpperCase() + t.slice(1) : t)
@@ -36,7 +37,7 @@ export function FixPlay({ item, lex, onDone }: { item: RoundItem; lex: Lexicon; 
     setStage('fix')
   }
   const check = () => {
-    setMs(Date.now() - t0.current)
+    setMs(elapsed())
     setGraded(gradeFix(item, located, val, lex))
     buzz(10)
   }

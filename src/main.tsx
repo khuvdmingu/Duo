@@ -6,6 +6,7 @@ import App from './App'
 import { AskHost } from '@/components/AskHost'
 import { ErrorBoundary } from '@/components/ErrorBoundary'
 import { installRipple } from '@/lib/ripple'
+import { installFold } from '@/lib/fold'
 import './index.css'
 
 if (Capacitor.isNativePlatform()) {
@@ -14,6 +15,9 @@ if (Capacitor.isNativePlatform()) {
 } else {
   registerSW({ immediate: true })
 }
+
+// 접고 펴기 알아채기와 창 크기에 맞는 배치 (첫 그림 전에)
+installFold()
 
 // 누름 리플 (Material 상태 층): 모든 단추에 한 번에
 installRipple()

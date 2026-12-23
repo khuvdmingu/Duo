@@ -1,4 +1,5 @@
-import { useMemo, useRef, useState } from 'react'
+import { useMemo, useState } from 'react'
+import { useCardClock } from '@/lib/fold'
 import { Lightbulb, MessageCircleQuestion } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { buildComposeQuestion, askClaude } from '@/lib/askClaude'
@@ -17,13 +18,12 @@ import { ItemHead, NextButtons, ResultPanel, type Answered } from './ComposeScre
  * - 「Claude 에게 묻기」 → 한글 뜻 · 정답 · 내 문장을 담은 질문을 공유하거나 복사 (서버·API 없음)
  * 힌트 = 정답 첫 낱말 보기 (힌트를 쓰면 약점 셈에서 뺀다).
  */
-export function WritePlay({ item, lex, onDone }: { item: RoundItem; lex: Lexicon; onDone: (a: Answered) => void }) {
-  const [text, setText] = useState('')
+export function WritePlay({ item, lex, text, setText, onDone }: { item: RoundItem; lex: Lexicon; text: string; setText: (v: string) => void; onDone: (a: Answered) => void }) {
   const [hint, setHint] = useState(false)
   const [graded, setGraded] = useState<Graded | null>(null)
   const [ms, setMs] = useState(0)
   const [asked, setAsked] = useState<'shared' | 'copied' | 'cancelled' | null>(null)
-  const t0 = useRef(Date.now())
+  const { elapsed } = useCardClock(item.key)
 
   // 꼭 쓸 말: 목표 단어의 표제어 (꼴은 내가 맞춘다)
   const must = useMemo(() => {
@@ -33,7 +33,7 @@ export function WritePlay({ item, lex, onDone }: { item: RoundItem; lex: Lexicon
   const first = item.ans[0]?.t ?? ''
 
   const check = () => {
-    setMs(Date.now() - t0.current)
+    setMs(elapsed())
     const g = gradeWrite(item, text, lex, item.raw ?? item.en)
     // 줄임말을 풀어 다시 자른 정답과 견줬으면 자리 번호가 화면의 정답 문장과 어긋난다 → 색칠은 빼고 설명만
     const shifted = /['’]/.test(item.raw ?? item.en) // Duet C2: 둥근 따옴표도
