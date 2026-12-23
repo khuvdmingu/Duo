@@ -124,9 +124,10 @@ public class DuoWidgetListen extends AppWidgetProvider {
             if (!"kiwi".equals(who) && !"clawd".equals(who) && !"mushroom".equals(who)) who = "clawd";
             // 4x1 은 단추가 커져서(12/12) 넓을 때만 친구를 둔다 (글 칸이 너무 좁아지지 않게)
             boolean chars = var != W || wide;
-            v.setViewVisibility(R.id.w_kiwi, chars && "kiwi".equals(who) ? View.VISIBLE : View.GONE);
-            v.setViewVisibility(R.id.w_clawd, chars && "clawd".equals(who) ? View.VISIBLE : View.GONE);
-            v.setViewVisibility(R.id.w_mushroom, chars && "mushroom".equals(who) ? View.VISIBLE : View.GONE);
+            // 숨긴 친구는 넘김도 거의 세운다 (12/24 QA, Duet A1: GONE 이어도 창이 보이면 110ms 마다 넘어갔다)
+            WidgetData.scene(v, R.id.w_kiwi, chars && "kiwi".equals(who));
+            WidgetData.scene(v, R.id.w_clawd, chars && "clawd".equals(who));
+            WidgetData.scene(v, R.id.w_mushroom, chars && "mushroom".equals(who));
         }
 
         // 글: 듣는 중이면 지금 단어 · 뜻, 듣다 멈춘 판이 남았으면 「이어 듣기」, 아니면 한 판 길이
