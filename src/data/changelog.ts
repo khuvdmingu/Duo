@@ -15,6 +15,12 @@ export interface ChangeEntry {
 
 export const CHANGELOG: ChangeEntry[] = [
   {
+    id: '2026-12-23r',
+    date: '12월 23일',
+    title: '뜻 카드를 뒤집으면 뜻이 먼저 보여요',
+    items: ['스스로 채점하는 카드에서는 뜻이 단어 바로 아래에 먼저 나오고, 그림은 그다음에 나와요. 큰 글자에서 뜻이 단추에 가리던 것을 고쳤어요.'],
+  },
+  {
     id: '2026-12-23q',
     date: '12월 23일',
     title: '두 컷 그림이 나오는 단어가 1,162개로 늘었어요',
