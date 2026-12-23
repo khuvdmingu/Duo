@@ -149,16 +149,26 @@ export default function App() {
   useEffect(() => {
     let day = dayKey()
     let hiddenAt: number | null = null
+    /** 다시 세야 했는데 창이 열려 있어 미룬 것 (12/24 QA V4: 미루면 다음에 오래 내려 둘 때까지 옛 숫자로 남았다) */
+    let owed = false
     /** away = 내려 둔 때 (방금 돌아왔을 때만, 켜 둔 채면 null) */
     const check = (away: number | null) => {
       if (document.hidden) return
       const today = dayKey()
+      if (owed && day === today && TAB_SCREENS.has(screenRef.current) && !document.querySelector('[role="dialog"]')) {
+        owed = false
+        setHomeKey((k) => k + 1)
+        return
+      }
       if (!shouldRecount({ day, today, hiddenAt: away, now: Date.now() })) return
       const turned = day !== today
       day = today
       if (!TAB_SCREENS.has(screenRef.current)) return
       // 같은 날이면 열어 둔 창(시작 창, 소식)을 닫지 않는다. 날이 바뀌었으면 창 속 숫자도 어제 것이라 같이 새로
-      if (turned || !document.querySelector('[role="dialog"]')) setHomeKey((k) => k + 1)
+      if (turned || !document.querySelector('[role="dialog"]')) {
+        owed = false
+        setHomeKey((k) => k + 1)
+      } else owed = true
     }
     const onVis = () => {
       if (document.hidden) {

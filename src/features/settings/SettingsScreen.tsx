@@ -24,7 +24,7 @@ import { applyAudioSettings } from '@/lib/audioSettings'
 import { EVENING_DEFAULT, EVENING_HOURS } from '@/lib/headsetRule'
 import { fastScreenLevels, scoreEstimate, withoutGoal, type TestScores } from '@/srs/scoreLevel'
 import { GRADES, newWordLevelsText, studyLevelOfGrade } from '@/srs/grades'
-import { setAutoSpeak, sfx } from '@/lib/sfx'
+import { setAutoSpeak, setSfxVolume, sfx } from '@/lib/sfx'
 import { reviewCap } from '@/srs/session'
 import { CHARACTERS, CHARACTER_EN, CHARACTER_NAME, PARTY_MAX, cacheCharacter, cacheParty, drawClawd, partyList, type CharKind, type PartyItem } from '@/components/clawd'
 import { FRIENDS, type FriendKind } from '@/components/clawdFriends'
@@ -98,6 +98,9 @@ const reminderKeyOf = (s: Settings) => `${s.reminderOn ? 1 : 0}|${s.reminderTime
  * 바뀐 칸(patch)만 지금 저장된 설정 위에 얹는다 (Duet X6: 화면을 연 뒤 위젯이 바꾼 배경음악, 음악 파일을 넣는 사이 바꾼 설정을
  * 화면이 쥐고 있던 옛 설정 전체로 덮었다)
  */
+/** 설정 메뉴에서 보던 자리 (화면이 새로 그려져도 남게) */
+const menuYRef = { current: 0 }
+
 async function persist(patch: Partial<Settings>): Promise<Settings> {
   const next = { ...(await getSettings()), ...patch }
   await setKV('settings', next)
@@ -124,7 +127,8 @@ export function SettingsScreen({ onExit, onGuide, onTour, onWidgets, start }: { 
   // start: 홈 도파민 모드 안내에서 바로 들어올 때 (12/8)
   const [sec, setSec] = useState<Sec | null>(start ?? null)
   // 갈래는 맨 위부터, 메뉴로 돌아오면 보던 자리로 (12/23: 메뉴가 한 화면보다 길어졌다)
-  const menuY = useRef(0)
+  // 다른 화면(둘러보기·위젯)에 다녀오면 이 화면이 새로 그려지므로 모듈 변수에 둔다 (12/24 QA T5)
+  const menuY = menuYRef
   const go = (x: Sec) => {
     if (!sec) menuY.current = window.scrollY
     setSec(x)
@@ -153,8 +157,18 @@ export function SettingsScreen({ onExit, onGuide, onTour, onWidgets, start }: { 
       reminderKey = reminderKeyOf(v)
       setS(v)
     })
+    // 앱을 내리면(최근 앱에서 밀어 끄기 전에) 아직 안 쓴 것을 바로 저장 (12/24 QA T3)
+    const onHide = () => {
+      if (!document.hidden || !pending.current) return
+      window.clearTimeout(saveT.current)
+      const p = pending.current
+      pending.current = null
+      void persist(p)
+    }
+    document.addEventListener('visibilitychange', onHide)
     // 나갈 때 아직 안 쓴 게 있으면 마저 저장
     return () => {
+      document.removeEventListener('visibilitychange', onHide)
       window.clearTimeout(saveT.current)
       if (pending.current) void persist(pending.current)
     }
@@ -188,8 +202,11 @@ export function SettingsScreen({ onExit, onGuide, onTour, onWidgets, start }: { 
     else onExit()
   }
   const meta = SECTIONS.find((x) => x.key === sec)
-  const toggleLevel = (l: Level) =>
+  const toggleLevel = (l: Level) => {
+    // 목표 수준은 하나는 남긴다 (12/24 QA T9: 다 끄면 목표 단어가 비고 설명이 「 중 쉬운 수준부터」가 됐다)
+    if (s.goalLevels.length === 1 && s.goalLevels.includes(l)) return
     update({ goalLevels: s.goalLevels.includes(l) ? s.goalLevels.filter((x) => x !== l) : [...s.goalLevels, l].sort() as Level[] })
+  }
 
   return (
     <div className="flex min-h-full flex-col">
@@ -515,7 +532,8 @@ export function SettingsScreen({ onExit, onGuide, onTour, onWidgets, start }: { 
                   // 처음 직접 고르기로 바꾸면 지금 켜 둔 곡에서 시작한다
                   const pick = v === 'pick' && !s.bgmPick?.length ? bgmAllIds().filter((id) => !(s.bgmSkip ?? []).includes(id)) : undefined
                   update({ bgm: v, bgmAt: at, ...(cur !== 'off' ? { bgmPrev: cur } : {}), ...(pick ? { bgmPick: pick } : {}) })
-                  bgmConfigure({ mode: v, volume: s.bgmVolume ?? 0.3, muted: false, ...(pick ? { pick } : {}) })
+                  // 소리를 꺼 두었거나 라디오가 트는 중이면 바로 틀지 않는다 (12/24 QA T2)
+                  bgmConfigure({ mode: v, volume: s.bgmVolume ?? 0.3, muted: !!s.muted || radioState().playing, ...(pick ? { pick } : {}) })
                   void patchWidget({ bgmOn: v !== 'off', bgmAt: at })
                 }}
                 className={cn(
@@ -592,9 +610,10 @@ export function SettingsScreen({ onExit, onGuide, onTour, onWidgets, start }: { 
               step={10}
               value={Math.round((s.sfxVolume ?? 1) * 100)}
               onChange={(e) => update({ sfxVolume: Number(e.target.value) / 100 })}
-              onPointerUp={() => {
-                applyAudioSettings({ ...s, muted: false })
-                sfx.correct()
+              onPointerUp={(e) => {
+                // 들어 보기만: 앱 전체 소리 끄기·배경음악은 건드리지 않는다 (12/24 QA T1: 손을 떼면 소리 끄기가 풀리고 라디오와 배경음악이 겹쳤다)
+                setSfxVolume(Number(e.currentTarget.value) / 100)
+                sfx.preview()
               }}
               className="w-full accent-[var(--primary)]"
               aria-label="효과음 크기"
@@ -630,7 +649,7 @@ export function SettingsScreen({ onExit, onGuide, onTour, onWidgets, start }: { 
               </div>
             </Field>
           )}
-          <Toggle icon={VolumeX} label="소리 끄고 시작하기" hint="효과음과 자동 발음을 끈 채로 시작해요. 학습 화면 위 스피커 단추로 언제든 켜고 끌 수 있어요. 화면 읽기(TalkBack)를 쓰면 켜 두세요. 발음 소리와 읽는 소리가 겹치지 않아요." on={!!s.muted} onChange={(v) => update({ muted: v })} />
+          <Toggle icon={VolumeX} label="소리 끄고 시작하기" hint="효과음, 자동 발음, 배경음악을 끈 채로 시작해요. 학습 화면 위 스피커 단추로 언제든 켜고 끌 수 있어요. 화면 읽기(TalkBack)를 쓰면 켜 두세요. 발음 소리와 읽는 소리가 겹치지 않아요." on={!!s.muted} onChange={(v) => update({ muted: v })} />
         </Group>
         </>)}
         {sec === 'view' && (<>
@@ -671,7 +690,7 @@ export function SettingsScreen({ onExit, onGuide, onTour, onWidgets, start }: { 
         <Toggle
           icon={Tag}
           label="아래 메뉴 이름표"
-          hint="떠 있는 아래 메뉴의 그림 밑에 「오늘, 연습, 학습, 듣기, 기록」 글자를 보여 줘요. 끄면 그림만 보이고 메뉴가 조금 낮아져요. 화면 읽기는 꺼도 이름을 읽어요."
+          hint="떠 있는 아래 메뉴의 그림 밑에 「오늘, 연습, 듣기, 기록, 학습」 글자를 보여 줘요. 끄면 그림만 보이고 메뉴가 조금 낮아져요. 화면 읽기는 꺼도 이름을 읽어요."
           on={s.navLabels === true}
           onChange={(v) => {
             setNavLabels(v)
@@ -768,7 +787,7 @@ export function SettingsScreen({ onExit, onGuide, onTour, onWidgets, start }: { 
         {sec === 'chars' && <CharSection s={s} update={update} />}
         {sec === 'phone' && (<>
         {remindersSupported() && (
-          <Field icon={Bell} label="학습 알림" hint="평일은 출근길 8:50, 점심 11:30, 퇴근길 18:00에 알려요. 주말은 아래 시각에 한 번이에요. 그 시간대에 이미 했으면 건너뛰어요.">
+          <Field icon={Bell} label="학습 알림" hint="평일은 출근길 8:50, 점심 11:30, 퇴근길 18:00에 알려요. 주말은 「주말」 칸의 시각에 한 번이에요. 그 시간대에 이미 했으면 건너뛰어요.">
             <div className="flex gap-2">
               <button
                 onClick={() => {
@@ -1767,7 +1786,7 @@ function VoicePicker({ value, rate, onChange }: { value?: string; rate: number; 
           speaker.setVoice(v)
         }}
         className="h-12 min-w-0 flex-1 rounded-md border bg-card px-4 text-body"
-        aria-label="발음 음성"
+        aria-label="폰 음성"
       >
         <option value="">자동{best ? ` (${best.name})` : ''}</option>
         {voices.map((v) => (

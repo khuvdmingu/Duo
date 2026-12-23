@@ -142,6 +142,7 @@ export function Home({ go, onFeature, onStudy, startReq = 0, onStartHandled }: {
   const [backupMsg, setBackupMsg] = useState('')
   // 못 내보냈으면(저장 공간 부족 등) 아무 말 없이 지나가지 않는다 (12/22)
   const [backupFail, setBackupFail] = useState(false)
+  const backupBusy = useRef(false)
   const [starting, setStarting] = useState(false)
   // 떠 있는 메뉴 가운데 「학습」 단추 (12/19): 숫자가 오르면 시작 창을 연다 (홈을 다 그린 뒤)
   useEffect(() => {
@@ -496,10 +497,16 @@ export function Home({ go, onFeature, onStudy, startReq = 0, onStartHandled }: {
         {d.backupDays !== null && d.backupDays >= 14 && !backupMsg && (
           <button
             onClick={() => {
+              // 두 번 눌러 파일과 공유 창이 둘 뜨지 않게 (12/24 QA V9)
+              if (backupBusy.current) return
+              backupBusy.current = true
               setBackupFail(false)
               void exportBackup()
                 .then((n) => setBackupMsg(`내보냈어요: ${n}`))
                 .catch(() => setBackupFail(true))
+                .finally(() => {
+                  backupBusy.current = false
+                })
             }}
             className="flex items-center gap-3 rounded-lg border border-warning/50 px-4 py-3 text-left text-sm"
           >
@@ -708,7 +715,7 @@ export function Home({ go, onFeature, onStudy, startReq = 0, onStartHandled }: {
               {gh.over
                 ? lines(`새 단어는 하루 ${d.newTarget}개씩 이어 가요. 다음 목표 날짜를 정하면 하루에 몇 개면 되는지 다시 계산해요.`)
                 : d.goal.neededPerDay === 0
-                ? lines('목표보다 앞서가는 중이에요! 하루 10개씩 여유 있게 가요.')
+                ? lines(`목표보다 앞서가는 중이에요! 하루 ${d.newTarget}개씩 여유 있게 가요.`) // 12/24 QA V5: 10개로 박혀 있었다
                 : d.s.dailyNewMode === 'auto' && d.goal.daysLeft <= LAST_STRETCH_DAYS
                   ? lines(`목표 날짜가 코앞이에요. 새 단어는 하루 ${d.newTarget}개만 하고 복습에 힘써요.`)
                 : d.tooMuch
