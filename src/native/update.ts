@@ -11,6 +11,9 @@ export const BUILD = Number(import.meta.env.VITE_DUO_BUILD ?? 0)
 export const APK_URL = 'https://github.com/khuvdmingu/Duo/releases/latest/download/duo.apk'
 const API = 'https://api.github.com/repos/khuvdmingu/Duo/releases/latest'
 
+/** 새 버전 확인은 APK 가 있는 안드로이드에서만. 아이폰판은 컴퓨터로 덮어 설치한다 (docs/아이폰.md) */
+export const isIos = () => Capacitor.getPlatform() === 'ios'
+
 export interface UpdateInfo {
   tag: string
   url: string
@@ -22,7 +25,7 @@ export interface UpdateInfo {
 export let lastCheckFailed = false
 
 export async function checkForUpdate(force = false): Promise<UpdateInfo | null> {
-  if (!Capacitor.isNativePlatform() || !BUILD) return null
+  if (!Capacitor.isNativePlatform() || isIos() || !BUILD) return null
   const cached = await getKV<{ at: number; tag: string } | null>('updateCheck', null)
   let tag = cached?.tag ?? ''
   const inApp = (await accessStatus()).has

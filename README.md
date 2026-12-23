@@ -137,6 +137,7 @@ pnpm pseudowords  # 가짜 단어 3,000개 다시 만들기 → src/data/pseudow
 pnpm icons        # 앱 아이콘 다시 만들기 → public/
 ```
 
+아이폰판은 `ios/` 에 있고 GitHub Actions 의 맥이 빌드한다: [docs/아이폰.md](docs/아이폰.md).
 안드로이드 앱은 Capacitor 9 로 감쌌다 (`android/`). 웹 코드를 고친 뒤 `pnpm build && pnpm exec cap sync android`.
 웹 아이콘은 `pnpm icons`, 안드로이드 홈 화면 아이콘 24종(클라드 12, 키위 8, 글자 4)은 `python scripts/app-icons.py` 로 만든다(원본은 저장소 밖 `../duo-assets`). 설정 「앱 아이콘」이 AndroidManifest 의 activity-alias 하나만 켠다.
 
