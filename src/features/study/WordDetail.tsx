@@ -203,7 +203,8 @@ export function Sentence({ example, lemma, small = false }: { example: Example; 
             {example.ko}
           </p>
         ) : (
-          <button className="flex w-fit items-center gap-1 text-xs text-muted-foreground" onClick={() => setOpen(true)}>
+          // relative: 위 줄 끝 듣기 단추의 넓은 누르는 자리가 이 단추를 덮지 않게 (12/24 QA V6)
+          <button className="relative flex w-fit items-center gap-1 text-xs text-muted-foreground" onClick={() => setOpen(true)}>
             <Languages className="size-4" /> 문장을 누르면 해석이 보여요
           </button>
         ))}
@@ -322,12 +323,17 @@ export function WordDetail({ word, exampleIndex = 0, allExamples = false, answer
  * 뜻을 본 뒤(뒷면·상세)에만 보인다 — 앞면에 보이면 답을 알려 주는 셈이라
  */
 export function LoanLine({ loan }: { loan: NonNullable<Word['loan']> }) {
+  // 받침이 있으면 「은」 (12/24 QA V3: 「핸들」(…)는, 「스펙」…는)
+  const eunNeun = (s: string) => {
+    const c = s.charCodeAt(s.length - 1) - 0xac00
+    return c >= 0 && c < 11172 && c % 28 ? '은' : '는'
+  }
   if (loan.same) return <p className="-mt-2 text-meta text-muted-foreground">🔗 외래어 「{loan.ko}」: 같은 뜻으로 써요</p>
   // 설명이 비면 빈 괄호를 보이지 않는다 (12/22)
   const note = loan.note ? `(${plainDots(loan.note)})` : ''
   // 콩글리시: 한국에서 쓰는 뜻이 영어엔 없다 / 그 밖: 한국에선 다른 뜻(영어에도 있음)으로 주로 쓴다
   return loan.ff ? (
-    <p className="-mt-2 text-meta leading-5 text-warning">⚠ 콩글리시예요. 한국에서 쓰는 「{loan.ko}」{note}는 이 단어의 영어 뜻이 아니에요</p>
+    <p className="-mt-2 text-meta leading-5 text-warning">⚠ 콩글리시예요. 한국에서 쓰는 「{loan.ko}」{note}{eunNeun(loan.ko)} 이 단어의 영어 뜻이 아니에요</p>
   ) : (
     <p className="-mt-2 text-meta leading-5 text-muted-foreground">🔗 외래어 「{loan.ko}」: 한국에선 주로 다른 뜻{note}으로 써요. 여기선 대표 뜻을 외워요</p>
   )

@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button'
 import { Sheet, SheetClose } from '@/components/ui/sheet'
 import type { CardRow, Skill } from '@/data/types'
 import { cn } from '@/lib/utils'
-import { scaleEnd } from '@/srs/recallScale'
+import { reviewDay, scaleEnd } from '@/srs/recallScale'
 import { RETENTION, recallCurve, reviveCard, schedulerPromise, State, type Scheduler } from '@/srs/scheduler'
 
 /*
@@ -79,6 +79,12 @@ function CardScale({ s, c, now }: { s: Scheduler; c: CardRow; now: number }) {
   ]
   // 익히는 단계(1분, 10분 뒤 다시)는 확률과 상관없이 날이 잡힌다
   const steps = card.state !== State.Review
+  // 졸업한 카드(한 달 뒤 확인), 쉬워서 멀리 미룬 확인 카드, 목표일에 맞춰 당긴 카드는 확률과 다른 날에 나온다
+  // (12/24 QA R6: 그런 카드에도 「확률이 N%까지 내려올 즈음」이라 적었다)
+  // 복습 날은 일부러 조금 흔든다(ts-fsrs fuzz, 10일이면 ±2일, 30일이면 ±3.5일쯤). 그 폭과 하루를 넘게 벗어날 때만 「따로」 (12/24 QA X1)
+  const ideal = reviewDay(curve, target)
+  const fuzz = 1 + 0.15 * Math.min(4.5, Math.max(0, ideal - 2.5)) + 0.1 * Math.min(13, Math.max(0, ideal - 7)) + 0.05 * Math.max(0, ideal - 20)
+  const ownDay = !steps && (!!c.grad || Math.abs(due - ideal) > fuzz + 1)
   return (
     <RecallScale
       curve={curve}
@@ -90,7 +96,7 @@ function CardScale({ s, c, now }: { s: Scheduler; c: CardRow; now: number }) {
       note={lines(
         [
           `마지막 복습은 ${fmtDate(last)}이에요.`,
-          steps ? '아직 익히는 단계라 복습 날이 짧게 잡혀요.' : `이 카드는 떠올릴 확률이 ${pct(target)}까지 내려올 즈음 다시 나와요.`,
+          steps ? '아직 익히는 단계라 복습 날이 짧게 잡혀요.' : ownDay ? '이 카드는 복습 날이 따로 잡혀 있어요.' : `이 카드는 떠올릴 확률이 ${pct(target)}까지 내려올 즈음 다시 나와요.`,
           c.due <= now ? '복습할 때가 됐어요.' : '',
         ]
           .filter(Boolean)

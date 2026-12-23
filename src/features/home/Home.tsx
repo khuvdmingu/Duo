@@ -39,6 +39,7 @@ import { ClawdActor, Coach, useCoach } from '@/fun/Coach'
 import { COACH } from '@/fun/coachScripts'
 import { TourCoach } from '@/features/tour/TourCoach'
 import { goalHead } from './goalText'
+import { reached } from '@/srs/forecastScale'
 import { homeSteps, homeTour, type FeatureGo } from '@/features/tour/tourScripts'
 import { rememberReminderInputs, scheduleSlotReminders } from '@/native/reminder'
 import { takeWidgetAnswers, updateWidget } from '@/native/widget'
@@ -142,6 +143,7 @@ export function Home({ go, onFeature, onStudy, startReq = 0, onStartHandled }: {
   const [backupMsg, setBackupMsg] = useState('')
   // 못 내보냈으면(저장 공간 부족 등) 아무 말 없이 지나가지 않는다 (12/22)
   const [backupFail, setBackupFail] = useState(false)
+  const backupBusy = useRef(false)
   const [starting, setStarting] = useState(false)
   // 떠 있는 메뉴 가운데 「학습」 단추 (12/19): 숫자가 오르면 시작 창을 연다 (홈을 다 그린 뒤)
   useEffect(() => {
@@ -255,8 +257,9 @@ export function Home({ go, onFeature, onStudy, startReq = 0, onStartHandled }: {
       void stageWeather(s).then(setSw)
       // 화분이: 공부 기록으로 다시 계산 (무대도 이 값을 그린다)
       void loadPlant().then(setPlant)
-      // 발음 음성을 아직 안 받았으면 한 번 권한다 (앱에는 음성 파일이 없다, 12/7)
-      if (packSupported())
+      // 발음 음성을 아직 안 받았으면 한 번 권한다 (앱에는 음성 파일이 없다, 12/7).
+      // 「자연스러운 발음」을 끈 사람에게는 받을 칸이 없으니 권하지 않는다 (12/24 QA T4)
+      if (packSupported() && s.naturalVoice !== false)
         void packStatus().then(async (ps) => {
           if (ps && Object.keys(ps.kinds).length === 0 && !(await getKV<boolean>('audioPackAskDismiss', false))) {
             setPackAsk(true)
@@ -494,10 +497,16 @@ export function Home({ go, onFeature, onStudy, startReq = 0, onStartHandled }: {
         {d.backupDays !== null && d.backupDays >= 14 && !backupMsg && (
           <button
             onClick={() => {
+              // 두 번 눌러 파일과 공유 창이 둘 뜨지 않게 (12/24 QA V9)
+              if (backupBusy.current) return
+              backupBusy.current = true
               setBackupFail(false)
               void exportBackup()
                 .then((n) => setBackupMsg(`내보냈어요: ${n}`))
                 .catch(() => setBackupFail(true))
+                .finally(() => {
+                  backupBusy.current = false
+                })
             }}
             className="flex items-center gap-3 rounded-lg border border-warning/50 px-4 py-3 text-left text-sm"
           >
@@ -706,7 +715,7 @@ export function Home({ go, onFeature, onStudy, startReq = 0, onStartHandled }: {
               {gh.over
                 ? lines(`새 단어는 하루 ${d.newTarget}개씩 이어 가요. 다음 목표 날짜를 정하면 하루에 몇 개면 되는지 다시 계산해요.`)
                 : d.goal.neededPerDay === 0
-                ? lines('목표보다 앞서가는 중이에요! 하루 10개씩 여유 있게 가요.')
+                ? lines(`목표보다 앞서가는 중이에요! 하루 ${d.newTarget}개씩 여유 있게 가요.`) // 12/24 QA V5: 10개로 박혀 있었다
                 : d.s.dailyNewMode === 'auto' && d.goal.daysLeft <= LAST_STRETCH_DAYS
                   ? lines(`목표 날짜가 코앞이에요. 새 단어는 하루 ${d.newTarget}개만 하고 복습에 힘써요.`)
                 : d.tooMuch
@@ -722,7 +731,7 @@ export function Home({ go, onFeature, onStudy, startReq = 0, onStartHandled }: {
             )}
             {!gh.over && d.forecast && Date.now() - d.forecast.at < 7 * 86_400_000 && d.forecast.goalDate === d.s.goalDate && d.forecast.goalRatio === d.s.goalRatio && (
               <button onClick={() => go('stats')} className="text-left text-sm text-muted-foreground">
-                이대로면 {Number(d.forecast.goalDate.slice(5, 7))}월 {Number(d.forecast.goalDate.slice(8, 10))}일에 약 <b className={cn('tabular-nums', d.forecast.limited.pct >= d.forecast.goalRatio ? 'text-success' : 'text-warning')}>{Math.round(d.forecast.limited.pct * 100)}%</b> (자세히 ›)
+                이대로면 {Number(d.forecast.goalDate.slice(5, 7))}월 {Number(d.forecast.goalDate.slice(8, 10))}일에 약 <b className={cn('tabular-nums', reached(d.forecast.limited.pct, d.forecast.goalRatio) ? 'text-success' : 'text-warning')}>{Math.round(d.forecast.limited.pct * 100)}%</b> (자세히 ›)
               </button>
             )}
           </CardContent>

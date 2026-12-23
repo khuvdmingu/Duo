@@ -5,6 +5,7 @@ import { SwitchMark } from '@/components/ui/switch'
 import { FaceSprite } from './FaceSprite'
 import { type Face, type Mood } from './emote'
 import { sfx } from '@/lib/sfx'
+import { announce } from '@/lib/announce'
 import { hypeSfx } from './hypeSfx'
 import { TONES, toggleTone, tonesOf } from './tones'
 
@@ -29,22 +30,27 @@ export function TonePicker({ value, onChange, face, onFace }: Props) {
   return (
     <div role="group" aria-label="채팅 말투" className="flex flex-col gap-2 rounded-xl bg-muted/40 p-3">
       <span className="text-note font-semibold">채팅 말투</span>
-      <p className="text-cap leading-5 break-keep text-muted-foreground">여러 개 고르면 반응마다 섞여 나와요. 고를 때 그 말투의 효과음이 들려요.</p>
+      <p className="text-cap leading-5 break-keep text-muted-foreground">여러 개 고르면 반응마다 섞여 나와요. 하나는 켜 두어야 해요. 고를 때 그 말투의 효과음이 들려요.</p>
       {TONES.map((t) => {
         const sel = on.includes(t.key)
+        // 하나는 남겨야 해서 끌 수 없다 (12/24 QA H10: 눌리는 것처럼 보이고 아무 일도 없었다)
+        const last = sel && on.length === 1
         return (
           <button
             key={t.key}
             role="checkbox"
             aria-checked={sel}
+            aria-disabled={last || undefined}
             onClick={() => {
+              // 마지막 하나는 끄지 못한다: 소리 대신 까닭을 알린다 (Y4)
+              if (last) return announce('말투는 하나는 남겨 둬야 해요')
               onChange(toggleTone(value, t.key))
               // 고르면 그 말투의 소리를 들려준다
               if (sel) return
               if (t.key === 'live') sfx.airhorn()
               else hypeSfx.big(t.key)
             }}
-            className={cn('flex items-center gap-3 rounded-lg border bg-card px-3 py-2 text-left', sel && 'border-primary bg-primary/10')}
+            className={cn('flex items-center gap-3 rounded-lg border bg-card px-3 py-2 text-left', sel && 'border-primary bg-primary/10', last && 'opacity-80')}
           >
             <span className="flex min-w-0 flex-1 flex-col gap-0.5">
               <span className="text-note font-semibold">

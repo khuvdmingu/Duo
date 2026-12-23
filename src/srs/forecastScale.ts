@@ -71,6 +71,9 @@ export function minutesFor(scale: ScalePoint[], pct: number): number | null {
   return null
 }
 
+/** 목표에 닿았나: 화면에 반올림해 적은 % 가 목표와 같으면 닿은 것으로 친다 (12/24 QA R2·X3: 79.6% 를 「80%」로 적고 못 닿았다고 했다) */
+export const reached = (pct: number, goal: number) => pct >= goal - 0.005
+
 /** 화면에 쓰는 「하루 N분부터」: 분 단위로 올림 */
 export function goalMinutes(scale: ScalePoint[], pct: number): number | null {
   const m = minutesFor(scale, pct)
@@ -114,7 +117,8 @@ export function pctTicks(scale: ScalePoint[], gap = 0.16): { pct: number; x: num
   const top = scale[scale.length - 1].pct
   const topX = xOf(scale, scale.find((p) => p.pct >= top)!.min)
   const out = [{ pct: lo.pct, x: 0 }]
-  if (topX < gap) return out
+  // 끝 값이 왼쪽 끝에 붙으면 하나만 적는다. 줄 대부분의 높이인 끝 값을 남긴다 (12/24 QA R7: 왼쪽 값만 남아 「36%」로 읽혔다)
+  if (topX < gap) return [{ pct: top, x: topX }]
   const range = (top - lo.pct) * 100
   const unit = range >= 30 ? 10 : range >= 12 ? 5 : range >= 5 ? 2 : 1
   for (let v = (Math.floor(lo.pct * 100 / unit + 1e-9) + 1) * unit; v < top * 100 - 1e-9; v += unit) {

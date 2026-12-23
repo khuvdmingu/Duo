@@ -1,0 +1,223 @@
+diff --git a/src/features/home/Home.tsx b/src/features/home/Home.tsx
+index e14e7660c..d74267549 100644
+--- a/src/features/home/Home.tsx
++++ b/src/features/home/Home.tsx
+@@ -52,6 +52,7 @@ import { bgmConfigure } from '@/lib/bgm'
+ import { POS_KO } from '@/features/study/WordDetail'
+ import { plainExample } from '@/data/load'
+ import { checkForUpdate, type UpdateInfo } from '@/native/update'
++import { Capacitor } from '@capacitor/core'
+ import { exportBackup } from '@/backup/backup'
+ import { allWords, db } from '@/db/db'
+ import { AttendanceSheet, UpdatesSheet, checkAttendance, hasUnseenChanges, type Attendance } from './HomeSheets'
+@@ -131,6 +132,11 @@ function examText(date?: string): string {
+  * 새로 계산한 값이 오면 바꾼다. 앱을 처음 켰을 때만 「불러오는 중…」이 보인다
+  */
+ let lastHome: HomeData | null = null
++/**
++ * 마지막으로 위젯에 보낸 묶음의 서명 (12/20 D27). 홈에 다시 와도 공부 기록·오늘 날짜·복습 수·설정·듣기 자리가
++ * 그대로면 위젯 묶음(단어 정렬·뜻 고르기 오답·듣기 단어 수)을 다시 계산하지 않는다. 앱을 새로 켜면 비어 있어 한 번은 꼭 보낸다
++ */
++let lastWidgetSig = ''
+ 
+ export function Home({ go, onFeature, onStudy, startReq = 0, onStartHandled }: { go: (s: Screen) => void; /** 기능 하나로 바로 가기 (App.tsx openFeature) */ onFeature: (to: FeatureGo) => void; onStudy: (newCount: number) => void; startReq?: number; onStartHandled?: () => void }) {
+   const [d, setD] = useState<HomeData | null>(lastHome)
+@@ -187,6 +193,9 @@ export function Home({ go, onFeature, onStudy, startReq = 0, onStartHandled }: {
+   }, [])
+ 
+   useEffect(() => {
++    // 홈을 떠난 뒤(탭을 빠르게 오갈 때) 이 계산이 겹쳐 돌며 위젯·알림을 낡은 숫자로 덮지 않게 (12/20 D27)
++    let live = true
++    let prepT: number | undefined
+     ;(async () => {
+       const s = await getSettings()
+       // 실험실: 지난 걸기 정리·빠진 날 막기를 먼저 (아래 getDays 가 바뀐 기록을 읽게)
+@@ -247,6 +256,7 @@ export function Home({ go, onFeature, onStudy, startReq = 0, onStartHandled }: {
+       const hot30 = [...missBy.values()].filter((n) => n >= 3).length
+       const cs = { ...freshState(), ...(await getKV<Partial<ComposeState>>('composeState', {})) } as ComposeState
+       const compose = { today: cs.day?.d === dayKey() ? cs.day.n : 0, lv: cs.lv, min: composeMinutes(cs) }
++      if (!live) return
+       setD({ s, goal, goalScreen, due, dueAll, held: dc.held, dueChecks: dc.checks, checkSec: await checkCardSec(), pace, forecast, newToday, newTarget: nt.value, tooMuch: nt.tooMuch, days, best, lastPlacement: placements.at(-1) ?? null, backupDays, picked, unscreened, mine, wrong7, hot30, compose, overdue, slotFit, rank, reading, watch, sp, dex, labNudge })
+       // 하루 처음이면 출석 도장, 새 업데이트 소식이 있으면 종에 점
+       void checkAttendance(days).then((a) => a && setAtt(a))
+@@ -264,82 +274,92 @@ export function Home({ go, onFeature, onStudy, startReq = 0, onStartHandled }: {
+         })
+ 
+       // 홈 화면 위젯(안드로이드 앱)에 오늘 숫자와 「오늘의 단어」를 넘긴다
+-      const left = Math.max(0, nt.value - newToday)
+-      const all2 = await allWords()
+-      const learning = all2.filter((w) => w.status === 'learning').sort((a, b) => (b.introducedAt ?? 0) - (a.introducedAt ?? 0))
+-      const pool = learning.length ? learning : all2.filter((w) => w.status === 'new' && w.ko).sort((a, b) => (a.priority < b.priority ? -1 : a.priority > b.priority ? 1 : 0))
+-      // 듣기 위젯 (12/7): 듣던 판의 남은 단어·시간, 없으면 한 판 길이와 단어 수. 위젯에서 바꾼 빠르기·배경음악도 먼저 맞춘다
+-      // 화면을 끈 채 들은 자리도 반영하고, 서비스가 멈춰 있으면 꺼 두었던 앱 배경음악을 되돌린다
+-      const pst = await syncFromPlayer()
+-      // 라디오가 트는 중이면 배경음악을 되돌리지 않는다 (12/14 R3)
+-      if (pst && !pst.playing && !radioState().playing) bgmConfigure({ muted: !!s.muted })
+-      await syncFromWidget()
+-      const lp = await getListenPrefs()
+-      const lph = await getPhase()
+-      const lleft = await phaseLeft(lph, lp)
+-      const lsrc: ListenSource = lleft && lph ? lph.src : 'recent'
+-      const lraw = await getKV<Partial<Settings>>('settings', {})
+-      // 위젯 「뜻 고르기」 오답: 같은 품사 단어에서 (12/9)
+-      const top10 = pool.slice(0, 10)
+-      const topPos = new Set(top10.map((w) => w.pos))
+-      const cands = all2.filter((w) => topPos.has(w.pos) && w.ko)
+-      const trend = trendOf(await getKV<{ day: string; words: number }[]>('rankHistory', []), rank.toNext)
+-      const exam = s.examDate ? daysUntil(s.examDate) : -1
+-      const dday = exam >= 0 ? exam : s.goalDate ? daysUntil(s.goalDate) : null
+-      void updateWidget({
+-        streak: streakOf(days),
+-        due,
+-        newLeft: left,
+-        cheer: palText(cheer({ allDone: due === 0 && left === 0, cardsToday: days[dayKey()]?.cards ?? 0, streak: streakOf(days), slot: slotAt()?.key ?? null }).text),
+-        rank: rank.measured ? `${rank.tier.name} ${rank.cefr}${rank.top !== null ? `, 상위 ${rank.top}%` : ''}` : '',
+-        rankKey: rank.measured ? rank.tier.key : '',
+-        rankName: rank.tier.name,
+-        rankCefr: rank.cefr,
+-        rankTop: rank.topExact,
+-        rankNext: rank.next?.name ?? '',
+-        rankToNext: rank.toNext,
+-        rankIn: Math.round(rank.inTier * 100),
+-        rankPerDay: trend && trend.perDay !== 0 ? trend.perDay : null,
+-        dday: dday !== null && dday >= 0 ? dday : null,
+-        ddayLabel: exam >= 0 ? 'DET 시험까지' : '목표일까지',
+-        dailyNew: nt.value,
+-        day: dayKey(),
+-        words: top10.map((w) => ({
+-          id: w.id,
+-          lemma: w.lemma,
+-          pos: POS_KO[w.pos] ?? w.pos,
+-          ko: w.ko,
+-          level: w.level ?? undefined,
+-          short: shortKo(w.ko),
+-          alt: quizAlt({ id: w.id, pos: w.pos, level: w.level ?? undefined, ko: w.ko }, cands.map((x) => ({ id: x.id, pos: x.pos, level: x.level ?? undefined, ko: x.ko })), dayKey()),
+-          ...(w.examples[0] ? { ex: plainExample(w.examples[0].en), exKo: w.examples[0].ko ?? '' } : {}),
+-        })),
+-        progress: (() => {
+-          const t = days[dayKey()]
+-          const plannedAll = (t?.cards ?? 0) + due + left * 2
+-          return t?.done ? 100 : plannedAll ? Math.round(((t?.cards ?? 0) / plannedAll) * 100) : 0
+-        })(),
+-        doneToday: !!days[dayKey()]?.done,
+-        best: Math.max(best, streakOf(days)),
+-        character: s.character ?? DEFAULT_CHARACTER,
+-        listenCount: Math.min(learning.length, 30),
+-        listenLeft: lleft?.left ?? 0,
+-        listenMin: lleft?.min ?? 0,
+-        listenMinutes: lp.minutes,
+-        listenPlanned: lleft ? lleft.total : await plannedCount(lsrc, lp),
+-        listenSrc: SOURCE_LABEL[lsrc],
+-        listenSpeed: lp.speed,
+-        listenSpeedAt: lp.speedAt,
+-        bgmOn: (lraw.bgm ?? 'auto') !== 'off',
+-        bgmAt: lraw.bgmAt ?? 0,
+-        readingTitle: reading.next?.hook,
+-        readingSub: `재미있는 지문, ${reading.read}/${READINGS.length} 읽음`,
+-        overdue,
+-      })
+-      void checkForUpdate().then(setUpdate)
+-      // 위젯 ▶ 가 앱을 열지 않고 바로 읽도록 다음 듣기 판을 미리 넘겨 둔다 (12/12). 홈이 다 뜬 뒤 천천히
+-      window.setTimeout(() => void prepareForWidget(), 4000)
+-      if (s.reminderOn) {
++      // 웹에서는 위젯이 없으므로 이 묶음 전체를 건너뛴다 (updateWidget·syncFromPlayer·checkForUpdate 모두 웹에선 아무것도 안 함)
++      if (live && Capacitor.isNativePlatform()) {
++        // 듣기 위젯 (12/7): 듣던 판의 남은 단어·시간, 없으면 한 판 길이와 단어 수. 위젯에서 바꾼 빠르기·배경음악도 먼저 맞춘다
++        // 화면을 끈 채 들은 자리도 반영하고, 서비스가 멈춰 있으면 꺼 두었던 앱 배경음악을 되돌린다
++        const pst = await syncFromPlayer()
++        // 라디오가 트는 중이면 배경음악을 되돌리지 않는다 (12/14 R3)
++        if (pst && !pst.playing && !radioState().playing) bgmConfigure({ muted: !!s.muted })
++        await syncFromWidget()
++        const lp = await getListenPrefs()
++        const lph = await getPhase()
++        const lleft = await phaseLeft(lph, lp)
++        const lsrc: ListenSource = lleft && lph ? lph.src : 'recent'
++        const lraw = await getKV<Partial<Settings>>('settings', {})
++        // 위젯에 보이는 숫자를 바꾸는 재료가 지난번과 같으면 아래 무거운 계산과 보내기를 건너뛴다
++        const sig = JSON.stringify([logCount, dayKey(), slotAt()?.key ?? null, due, dueAll, overdue, newToday, nt.value, all.length, picked, mine, best, days[dayKey()] ?? null, reading.read, rank.toNext, rank.tier.key, rank.topExact, rank.inTier, s, lp, lph ? [lph.day, lph.src, lph.idx, lph.ids.length] : null, lleft, lraw.bgm ?? 'auto', lraw.bgmAt ?? 0])
++        if (sig !== lastWidgetSig) {
++          const left = Math.max(0, nt.value - newToday)
++          const all2 = await allWords()
++          const learning = all2.filter((w) => w.status === 'learning').sort((a, b) => (b.introducedAt ?? 0) - (a.introducedAt ?? 0))
++          const pool = learning.length ? learning : all2.filter((w) => w.status === 'new' && w.ko).sort((a, b) => (a.priority < b.priority ? -1 : a.priority > b.priority ? 1 : 0))
++          // 위젯 「뜻 고르기」 오답: 같은 품사 단어에서 (12/9)
++          const top10 = pool.slice(0, 10)
++          const topPos = new Set(top10.map((w) => w.pos))
++          const cands = all2.filter((w) => topPos.has(w.pos) && w.ko).map((x) => ({ id: x.id, pos: x.pos, level: x.level ?? undefined, ko: x.ko }))
++          const trend = trendOf(await getKV<{ day: string; words: number }[]>('rankHistory', []), rank.toNext)
++          const exam = s.examDate ? daysUntil(s.examDate) : -1
++          const dday = exam >= 0 ? exam : s.goalDate ? daysUntil(s.goalDate) : null
++          void updateWidget({
++            streak: streakOf(days),
++            due,
++            newLeft: left,
++            cheer: palText(cheer({ allDone: due === 0 && left === 0, cardsToday: days[dayKey()]?.cards ?? 0, streak: streakOf(days), slot: slotAt()?.key ?? null }).text),
++            rank: rank.measured ? `${rank.tier.name} ${rank.cefr}${rank.top !== null ? `, 상위 ${rank.top}%` : ''}` : '',
++            rankKey: rank.measured ? rank.tier.key : '',
++            rankName: rank.tier.name,
++            rankCefr: rank.cefr,
++            rankTop: rank.topExact,
++            rankNext: rank.next?.name ?? '',
++            rankToNext: rank.toNext,
++            rankIn: Math.round(rank.inTier * 100),
++            rankPerDay: trend && trend.perDay !== 0 ? trend.perDay : null,
++            dday: dday !== null && dday >= 0 ? dday : null,
++            ddayLabel: exam >= 0 ? 'DET 시험까지' : '목표일까지',
++            dailyNew: nt.value,
++            day: dayKey(),
++            words: top10.map((w) => ({
++              id: w.id,
++              lemma: w.lemma,
++              pos: POS_KO[w.pos] ?? w.pos,
++              ko: w.ko,
++              level: w.level ?? undefined,
++              short: shortKo(w.ko),
++              alt: quizAlt({ id: w.id, pos: w.pos, level: w.level ?? undefined, ko: w.ko }, cands, dayKey()),
++              ...(w.examples[0] ? { ex: plainExample(w.examples[0].en), exKo: w.examples[0].ko ?? '' } : {}),
++            })),
++            progress: (() => {
++              const t = days[dayKey()]
++              const plannedAll = (t?.cards ?? 0) + due + left * 2
++              return t?.done ? 100 : plannedAll ? Math.round(((t?.cards ?? 0) / plannedAll) * 100) : 0
++            })(),
++            doneToday: !!days[dayKey()]?.done,
++            best: Math.max(best, streakOf(days)),
++            character: s.character ?? DEFAULT_CHARACTER,
++            listenCount: Math.min(learning.length, 30),
++            listenLeft: lleft?.left ?? 0,
++            listenMin: lleft?.min ?? 0,
++            listenMinutes: lp.minutes,
++            listenPlanned: lleft ? lleft.total : await plannedCount(lsrc, lp),
++            listenSrc: SOURCE_LABEL[lsrc],
++            listenSpeed: lp.speed,
++            listenSpeedAt: lp.speedAt,
++            bgmOn: (lraw.bgm ?? 'auto') !== 'off',
++            bgmAt: lraw.bgmAt ?? 0,
++            readingTitle: reading.next?.hook,
++            readingSub: `재미있는 지문, ${reading.read}/${READINGS.length} 읽음`,
++            overdue,
++          }).then(() => {
++            lastWidgetSig = sig
++          })
++        }
++        void checkForUpdate().then(setUpdate)
++        // 위젯 ▶ 가 앱을 열지 않고 바로 읽도록 다음 듣기 판을 미리 넘겨 둔다 (12/12). 홈이 다 뜬 뒤 천천히
++        prepT = window.setTimeout(() => void prepareForWidget(), 4000)
++      }
++      // 알림은 위젯 서명과 상관없이 늘 다시 잡는다 (오늘 공부한 시간대가 바뀐다)
++      if (s.reminderOn && live) {
+         // 오늘 공부한 시간대는 알림을 건너뛴다
+         const studied = new Set((await db.logs.where('at').aboveOrEqual(startOfToday()).toArray()).map((l) => slotOfTime(l.at)).filter(Boolean) as string[])
+         // 알림 문구는 진도·패턴에 따라 (native/notifyCopy.ts)
+@@ -359,6 +379,10 @@ export function Home({ go, onFeature, onStudy, startReq = 0, onStartHandled }: {
+         void scheduleSlotReminders({ weekendTime: s.reminderTime, due, studiedSlots: studied, ctx, ask: logCount > 0 }).catch(() => {})
+       }
+     })()
++    return () => {
++      live = false
++      if (prepT !== undefined) window.clearTimeout(prepT)
++    }
+   }, [])
+ 
+   if (!d) return <p className="p-8 text-center text-muted-foreground">불러오는 중…</p>
+-- 

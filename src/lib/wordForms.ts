@@ -170,6 +170,11 @@ export function buildFormIndex(words: Word[]): Map<string, FormEntry[]> {
 
 /* ---------------- 정답으로 받아 줄 다른 철자 (12/20 K1·K2·K5) ---------------- */
 
+/** 영국식은 l 을 겹쳐 쓰는 동사 (travelled · cancelling). 규칙(…모음+l)으로 잡으면 controled · compeled 를 받게 되니 손으로 적는다 */
+const L_DOUBLE = new Set(['cancel', 'travel', 'label', 'model', 'signal', 'level', 'channel', 'total', 'tunnel', 'fuel', 'dial', 'equal', 'quarrel', 'marvel', 'counsel', 'rival', 'pedal', 'shovel'])
+/** 같은 칸의 「a/b」 이지만 뜻이나 쓰임이 갈려 서로 받지 않는 짝 (12/24 QA G2: born 자리에 borne, focuses(동사) 자리에 foci) */
+const NOT_PAIRS = new Set(['born/borne', 'borne/born', 'foci/focuses', 'focuses/foci', 'indices/indexes', 'indexes/indices', 'media/mediums', 'mediums/media'])
+
 /**
  * 이 꼴 자리에서 정답으로 받아 줄 다른 철자 (소문자, target 은 뺌). 받는 것은 둘뿐:
  *  - 같은 칸의 불규칙형 「a/b」 (burned/burnt). 다른 칸의 꼴(began 자리에 begun, good 자리에 better)은 넣지 않는다.
@@ -180,9 +185,18 @@ export function buildFormIndex(words: Word[]): Map<string, FormEntry[]> {
 export function acceptAlts(w: Word, target: string): string[] {
   const t = target.toLowerCase()
   const lemma = w.lemma.toLowerCase()
-  const groups = (w.irr?.forms ?? []).map((g) => g.split('/').map((x) => x.trim().toLowerCase()))
-  const irrAll = new Set(groups.flat())
-  const out = new Set<string>(t === lemma || lemma === 'be' ? [] : groups.filter((g) => g.includes(t)).flat())
+  // 비교급(older/elder, farther/further)은 뜻이 갈려서 짝으로 받지 않는다 (12/24 QA G2)
+  const groups = w.irr?.kind === 'compare' ? [] : (w.irr?.forms ?? []).map((g) => g.split('/').map((x) => x.trim().toLowerCase()))
+  const irrAll = new Set((w.irr?.forms ?? []).flatMap((g) => g.split('/')).map((x) => x.trim().toLowerCase()))
+  // t 가 들어 있는 칸마다 같이 들어 있는 꼴만 (12/24 QA G1: get 「got」·「got/gotten」에서 과거형 got 자리에 gotten 을 받았다.
+  // 과거분사 gotten 자리의 got 은 그대로 받는다)
+  const inT = groups.filter((g) => g.includes(t))
+  const out = new Set<string>(t === lemma || lemma === 'be' ? [] : inT.flat().filter((x) => inT.every((g) => g.includes(x)) && !NOT_PAIRS.has(`${t}/${x}`)))
+  // 영국식 겹 l (cancelled ↔ canceled, travelling ↔ traveling): 확인한 동사만 (12/24 QA G3: K1 뒤로 짝 표에 없어 틀렸다고 했다)
+  if (L_DOUBLE.has(lemma))
+    for (const end of ['ed', 'ing'])
+      if (t === `${lemma}l${end}`) out.add(`${lemma}${end}`)
+      else if (t === `${lemma}${end}`) out.add(`${lemma}l${end}`)
   // 표제어와 확인한 다른 철자마다 꼴 표를 만들고, target 과 같은 종류 · 같은 순번의 꼴을 짝으로 (띄어 쓴 표제어는 그대로 한 칸)
   const spells = [...new Set([lemma, ...(w.forms ?? []).map((f) => f.toLowerCase())])].filter((f) => f === lemma || !irrAll.has(f))
   const tables = spells.map((l) => {
@@ -206,7 +220,7 @@ export function variantPairs(words: Word[]): Map<string, Set<string>> {
   const map = new Map<string, Set<string>>()
   for (const w of words) {
     // 확인한 다른 철자도 a/b 불규칙형도 없는 단어는 짝이 없다 (대부분이라 건너뛴다)
-    if (!w.forms?.length && !w.irr?.forms.some((g) => g.includes('/'))) continue
+    if (!w.forms?.length && !w.irr?.forms.some((g) => g.includes('/')) && !L_DOUBLE.has(w.lemma.toLowerCase())) continue
     const shapes = new Set([w.lemma, ...(w.forms ?? [])].map((f) => f.toLowerCase()).flatMap((l) => formKinds({ ...w, lemma: l, forms: [] }).map(([f]) => f).concat(l)))
     const lemma = w.lemma.toLowerCase()
     const irr = new Set((w.irr?.forms ?? []).flatMap((g) => g.split('/')).map((x) => x.trim().toLowerCase()))
@@ -215,7 +229,9 @@ export function variantPairs(words: Word[]): Map<string, Set<string>> {
         // 문장 만들기는 짝을 양쪽으로 본다: 표제어와 같은 불규칙형(fishes → fish, spat → spit)은 거꾸로 fish 자리에 fishes 를 받게 되니 뺀다
         if (a === lemma && irr.has(a)) continue
         ;(map.get(f) ?? map.set(f, new Set()).get(f)!).add(a)
-        ;(map.get(a) ?? map.set(a, new Set()).get(a)!).add(f)
+        // 거꾸로 짝은 a 가 이 단어의 꼴 표에 없을 때만 (있으면 a 자리의 짝은 a 를 부를 때 따로 정해진다.
+        // 12/24 QA G1: gotten 자리의 got 을 거꾸로 넣어 got 자리에 gotten 을 받았다)
+        if (!shapes.has(a)) (map.get(a) ?? map.set(a, new Set()).get(a)!).add(f)
       }
   }
   return map

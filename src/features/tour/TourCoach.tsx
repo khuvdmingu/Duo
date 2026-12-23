@@ -14,7 +14,13 @@ export function TourCoach({ id, when, steps }: { id: TourId; when: boolean; step
   useEffect(() => {
     setCalm(false)
     if (!when) return
-    const t = setTimeout(() => setCalm(true), SETTLE_MS)
+    // 그 화면 안에서 연 창(「오늘의 역사」 같은)이 떠 있으면 닫힐 때까지 기다린다 (12/24 QA V7: 창 위에 안내가 겹쳤다)
+    let t = 0
+    const tryCalm = () => {
+      if (document.querySelector('[role="dialog"]')) t = window.setTimeout(tryCalm, 1000)
+      else setCalm(true)
+    }
+    t = window.setTimeout(tryCalm, SETTLE_MS)
     return () => clearTimeout(t)
   }, [when, id])
   const [show, close] = useCoach(id, calm, tourCovers(id))

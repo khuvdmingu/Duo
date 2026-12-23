@@ -114,6 +114,11 @@ export function fineMovesNow(): boolean {
   return !now.plain
 }
 /** 연말 트리 (12/23): 오늘 홈 무대에 세울 트리. 날짜가 아니거나 설정에서 끄면 null */
+/** 홈 무대가 한 프레임에 여러 번 묻는다 → 1분에 한 번만 계산 (12/24 QA F10: 부를 때마다 주소를 읽고 날짜를 만들었다) */
+let treeCache: { at: number; v: ReturnType<typeof yearTree> } = { at: -Infinity, v: null }
 export function yearTreeNow(): ReturnType<typeof yearTree> {
-  return now.noTree ? null : yearTree()
+  if (now.noTree) return null
+  const t = Date.now()
+  if (t < treeCache.at || t - treeCache.at > 60_000) treeCache = { at: t, v: yearTree() }
+  return treeCache.v
 }
