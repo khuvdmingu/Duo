@@ -84,14 +84,24 @@ export function xOf(scale: ScalePoint[], min: number): number {
   return span > 0 ? Math.min(1, Math.max(0, (min - lo) / span)) : 0
 }
 
-/** 시간 쪽 눈금: 0분부터 고른 간격의 둥근 분과 끝 값. 끝 값에 너무 붙는 것은 뺀다 (gap = 눈금 길이에 대한 비율) */
-export function minTicks(hiMin: number, gap = 0.16): number[] {
-  if (hiMin <= 0) return [0]
-  const unit = [5, 10, 15, 20, 30, 60, 120].find((x) => hiMin / x <= 6) ?? 240
+/**
+ * 고른 간격 눈금: 0부터 둥근 값과 끝 값. 간격은 units 가운데 여섯 칸을 넘지 않는 가장 작은 것 (없으면 가장 큰 것의 두 배).
+ * 글 자리 간격(gap = 눈금 길이에 대한 비율)이 넓으면 칸 수를 그만큼 줄인다 (gap 0.21 이면 네 칸). 끝 값에 너무 붙는 것은 뺀다.
+ * 날 쪽 눈금(recallScale.ts)도 같이 쓴다
+ */
+export function evenTicks(hi: number, units: number[], gap = 0.16): number[] {
+  if (hi <= 0) return [0]
+  const cells = Math.max(2, Math.min(6, Math.floor(1 / gap + 1e-9)))
+  const unit = units.find((x) => hi / x <= cells) ?? units[units.length - 1] * 2
   const out: number[] = []
-  for (let m = 0; m < hiMin; m += unit) if ((hiMin - m) / hiMin >= gap) out.push(m)
-  out.push(hiMin)
+  for (let m = 0; m < hi; m += unit) if ((hi - m) / hi >= gap) out.push(m)
+  out.push(hi)
   return out
+}
+
+/** 시간 쪽 눈금: 0분부터 고른 간격의 둥근 분과 끝 값 */
+export function minTicks(hiMin: number, gap = 0.16): number[] {
+  return evenTicks(hiMin, [5, 10, 15, 20, 30, 60, 120], gap)
 }
 
 /**

@@ -54,6 +54,15 @@ export function recallAt(s: Scheduler, c: SchedCard, now: number | Date = Date.n
   return Number.isFinite(r) ? Math.max(0, Math.min(1, r)) : 0
 }
 
+/** 카드 한 장의 기억 곡선: 마지막 복습에서 days 일 지났을 때 떠올릴 확률 (0~1). 눈금용 (srs/recallScale.ts) */
+export function recallCurve(s: Scheduler, c: SchedCard): (days: number) => number {
+  const f = s.model.forgettingCurve as unknown as (m: unknown, days: number) => number
+  return (days) => {
+    const r = f(c, Math.max(0, days))
+    return Number.isFinite(r) ? Math.max(0, Math.min(1, r)) : 0
+  }
+}
+
 /** IndexedDB 에서 꺼낸 카드의 날짜가 문자열이면 Date 로 되돌린다 */
 export function reviveCard(c: SchedCard): SchedCard {
   const anyC = c as SchedCard & { dueAt: Date | string; lastReviewAt: Date | string | null }

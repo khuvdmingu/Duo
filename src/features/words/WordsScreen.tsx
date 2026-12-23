@@ -16,6 +16,7 @@ import { KNOW_LABEL, knowState, type KnowKey } from '@/srs/progress'
 import { POS_KO, PosTag, SpeakButton, WordDetail } from '@/features/study/WordDetail'
 import tagDefs from '../../../data/lexicon/tags.json'
 import { fitWord } from '@/lib/fitWord'
+import { RecallSheet, recallable } from './RecallSheet'
 
 const TAGS: { key: string; ko: string }[] = [...tagDefs.topics, ...tagDefs.traits]
 const TAG_KO = Object.fromEntries(TAGS.map((t) => [t.key, t.ko]))
@@ -597,6 +598,7 @@ function WordSheet({ word, card, onClose }: { word: Word; card?: CardRow; onClos
   // 뜻 목록에 이미 표가 붙는 품사는 뺀다: 윗줄과 뜻 옆에 같은 품사가 두 번 보였다 (12/23)
   const restPos = (w.posList ?? []).slice(1).filter((p) => p !== w.pos && !w.moreSenses?.some((s) => s.pos === p))
   const [cards, setCards] = useState<CardRow[]>([])
+  const [recall, setRecall] = useState(false)
   useEffect(() => {
     void db.cards.where('wordId').equals(w.id).toArray().then((cs) => setCards(cs.sort((a, b) => SKILL_ORDER.indexOf(a.skill) - SKILL_ORDER.indexOf(b.skill))))
   }, [w.id, w.status])
@@ -684,6 +686,11 @@ function WordSheet({ word, card, onClose }: { word: Word; card?: CardRow; onClos
               마지막 복습 {fmtDate(card.fsrs.lastReviewAt)}
             </p>
           )}
+          {recallable(cards).length > 0 && (
+            <Button variant="outline" size="sm" className="mt-2 rounded-full font-medium" onClick={() => setRecall(true)}>
+              떠올릴 확률 보기
+            </Button>
+          )}
           {cards.some((c) => c.unlocked === 1) && w.status !== 'suspended' && (
             <div className="mt-3 flex flex-wrap items-center gap-2">
               <span className="text-xs text-muted-foreground">
@@ -709,6 +716,7 @@ function WordSheet({ word, card, onClose }: { word: Word; card?: CardRow; onClos
 
         {msg && <p className="text-sm text-success">{lines(msg)}</p>}
       </div>
+      {recall && <RecallSheet lemma={w.lemma} cards={cards} onClose={() => setRecall(false)} />}
       <div className="action-bar flex flex-col gap-2">
         {editing ? (
           <div className="grid grid-cols-2 gap-2">
