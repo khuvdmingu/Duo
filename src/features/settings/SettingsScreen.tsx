@@ -939,9 +939,17 @@ function AppIconPicker({ s, update }: { s: Settings; update: (p: Partial<Setting
           return (
             <button
               key={ic.id}
-              onClick={() => {
+              onClick={async () => {
+                if (on) return
+                const before = cur.id
                 update({ appIcon: ic.id })
-                void setAppIcon(ic.id)
+                // 아이콘을 바꾸면 폰이 앱을 닫기도 한다 → 고른 것을 먼저 저장하고 바꾼다. 못 바꿨으면 되돌린다
+                // (12/24 QA N2: 0.4초 뒤 저장 전에 앱이 닫히면 설정은 옛 아이콘, 홈 화면은 새 아이콘으로 어긋났다)
+                await persist({ appIcon: ic.id }).catch(() => undefined)
+                if (!(await setAppIcon(ic.id)) && appIconSupported()) {
+                  update({ appIcon: before })
+                  await persist({ appIcon: before }).catch(() => undefined)
+                }
               }}
               className={cn('flex flex-col items-center gap-1 rounded-md border p-2', on ? 'border-primary bg-secondary' : '')}
               aria-pressed={on}
