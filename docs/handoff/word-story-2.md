@@ -13,3 +13,9 @@
 - **확인한 방법**: 확인판으로 430단어를 모두 눈으로 보고 뜻이 약한 여섯(assume, heighten, convey, tension, revelation, implication)은 뺐다. main 2d2d25760 위에서 validate 문제 0건, tsc 통과, 시험 611개 통과, 두 컷 파일 빠진 것 없음.
 - **확인 못 한 것(폰에서 볼 것)**: 앱 화면에서 두 컷이 넘어가는 모습. 단어 상세에서 overturn, betray, compromise 를 열어 두 장면이 차례로 나오는지.
 - **대기열 300단어**(형용사, 부사와 남은 명사, 다시 쓴 여섯)는 `words.jsonl` 에 `queued` 로 같이 들어 있다. `build-words` 는 그림 파일이 있는 단어만 앱에 넣으므로 화면에는 나오지 않는다. 장면 글은 `data/inbox/story/p17~p22`.
+
+## 셋째 묶음 (12/23 밤, 12/24 통합 세션이 옮김)
+
+- **새 단어 299개**(형용사, 부사, 남은 명사, 다시 쓴 여섯). 두 컷 단어는 1,453개가 됐다. racist 는 장면을 뺐다. 늘어난 용량 9.7MB.
+- 그림 세션이 299단어를 모두 눈으로 본 뒤 커밋 전에 멈춰서, 통합 세션이 `work/Duo-story` 의 내용을 그대로 옮겨 검사하고 합쳤다. 장면 글은 `data/inbox/story/p23-rewrite.tsv` 까지.
+- `story.mjs`: 중간 판이 거절되면 뒤 그림이 앞 단어로 밀리던 것을 막았다(`orderBroken`), `--sheets` 를 더했다.
