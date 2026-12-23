@@ -455,7 +455,8 @@ export function KiwiStage({
       const w = weatherRef.current
       const margin = k() * 0.8
       const hi = laneRight(margin)
-      a.treeAfter = false
+      // 물 주러 가다 끊긴 걸음의 「도착하면 물 주기」도 지운다 (12/24 QA F8: 다음 산책 끝에 화분과 먼 곳에서 물을 줬다)
+      a.treeAfter = a.waterAfter = false
       const dozy = m === 'doze' || named === 'doze'
       // 날씨에 가끔 반응
       if (w !== 'clear' && rnd(a.seed++) < 0.15) return playFrom(a, w)
@@ -1104,7 +1105,7 @@ export function KiwiStage({
       if (!reduce && treeKind() && Math.abs(x - treeX()) < treeCell() * 9) {
         livelyUntil = performance.now() + LIVELY_MS
         treeState.flash = 2.4
-        const free = agents.filter((g) => !isPlant(g) && g.state !== 'act').sort((p, q) => q.x - p.x)[0]
+        const free = agents.filter((g) => !isPlant(g) && g.state !== 'act' && g.state !== 'sleep').sort((p, q) => q.x - p.x)[0]
         if (!guest && free) goTree(free)
         return
       }
@@ -1124,7 +1125,7 @@ export function KiwiStage({
         return
       }
       const margin = kk * 0.6
-      a.treeAfter = false
+      a.treeAfter = a.waterAfter = false
       a.to = Math.max(margin, Math.min(laneRight(margin), x))
       a.face = a.to > a.x ? 1 : -1
       a.state = 'walk'
