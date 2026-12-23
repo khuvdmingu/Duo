@@ -114,7 +114,8 @@ export function pctTicks(scale: ScalePoint[], gap = 0.16): { pct: number; x: num
   const top = scale[scale.length - 1].pct
   const topX = xOf(scale, scale.find((p) => p.pct >= top)!.min)
   const out = [{ pct: lo.pct, x: 0 }]
-  if (topX < gap) return out
+  // 끝 값이 왼쪽 끝에 붙으면 하나만 적는다. 줄 대부분의 높이인 끝 값을 남긴다 (12/24 QA R7: 왼쪽 값만 남아 「36%」로 읽혔다)
+  if (topX < gap) return [{ pct: top, x: topX }]
   const range = (top - lo.pct) * 100
   const unit = range >= 30 ? 10 : range >= 12 ? 5 : range >= 5 ? 2 : 1
   for (let v = (Math.floor(lo.pct * 100 / unit + 1e-9) + 1) * unit; v < top * 100 - 1e-9; v += unit) {
