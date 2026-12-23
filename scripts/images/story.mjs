@@ -2,7 +2,7 @@
 // 한 장으로는 뜻이 잘 안 보이는 단어(추상어·변화·대비)부터, 우선순위 순서대로.
 //
 //   node scripts/images/story.mjs import data/inbox/story/p1.tsv [--by opus-5.5]   # id|앞 장면|뒤 장면  (줄 순서 = 우선순위)
-//   CODEX=<codex.exe> node scripts/images/story.mjs run [--calls 4] [--par 3] [--dry]
+//   CODEX=<codex.exe> node scripts/images/story.mjs run [--calls 4] [--par 3] [--sheets 6] [--dry]
 //   node scripts/images/story.mjs publish     # public/img/story/<slug>-1.webp, -2.webp
 //   node scripts/images/story.mjs redo id,id  # 다시 그리기 대기열로
 //
@@ -19,7 +19,7 @@ const opt = (k, d) => (args.includes(`--${k}`) ? args[args.indexOf(`--${k}`) + 1
 const ASSETS = path.resolve(ROOT, opt('assets', '../duo-assets'))
 const HERE = path.dirname(new URL(import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1'))
 const WORDS_PER_SHEET = 2
-const SHEETS = 6
+const SHEETS = Number(opt('sheets', 6)) // 한 번 실행에 그릴 판 수
 
 const STYLE =
   'SHARED STYLE (applies to every panel of every sheet): flat vector illustration in a calm editorial style, simple geometric shapes, no outlines, soft subtle grain texture. Keep each whole scene inside a night palette: deep navy panel backgrounds (#181C2C), soft periwinkle indigo (#8C9EFF), warm amber (#F0B25A) as the main accent, and only small touches of off-white for highlights. No large white or bright areas. One clear focal subject per panel, with generous empty margins so it reads at phone size. People are simple and friendly with minimal facial features. Absolutely no text, letters, numbers, labels, arrows-with-words, speech bubbles with writing, borders or frames anywhere — screens, papers, signs and calendars show only simple shapes or lines.'
@@ -66,7 +66,22 @@ function runCodex(dir, sheets) {
   })
 }
 
-function cutAndMark(dir, rows) {
+// 판은 「나온 순서」로만 저장된다. 한도에 걸려 끝이 잘린 것은 앞 판이 그대로 맞지만, 중간 판이 거절되면
+// 뒤 판이 앞 단어 자리로 밀린다(12/23 story-109: regardless 자리에 intense 그림). 그때는 아무것도 붙이지 않는다.
+function orderBroken(dir, rows, limited) {
+  const want = rows.length / WORDS_PER_SHEET
+  const got = Array.from({ length: want }, (_, i) => path.join(dir, `sheet-${i + 1}.png`)).filter((f) => fs.existsSync(f)).length
+  if (!got || got === want) return false
+  const log = path.join(dir, 'codex.log')
+  const refused = fs.existsSync(log) && fs.readFileSync(log, 'utf8').includes('moderation_blocked')
+  return refused || !limited
+}
+
+function cutAndMark(dir, rows, limited = false) {
+  if (orderBroken(dir, rows, limited)) {
+    console.warn(`${path.basename(dir)}: 중간 판이 빠져 순서를 믿을 수 없음, 단어에 붙이지 않음 (codex.log 확인)`)
+    return 0
+  }
   const marks = []
   for (let s = 0; s < rows.length / WORDS_PER_SHEET; s++) {
     const sheet = path.join(dir, `sheet-${s + 1}.png`)
@@ -138,7 +153,7 @@ const commands = {
         const t0 = Date.now()
         const r = await runCodex(job.dir, job.rows.length / WORDS_PER_SHEET)
         if (r.code === 2) limited = true
-        const n = cutAndMark(job.dir, job.rows)
+        const n = cutAndMark(job.dir, job.rows, r.code === 2)
         drawn += n
         console.log(`${path.basename(job.dir)}: ${n}/${job.rows.length}단어, ${Math.round((Date.now() - t0) / 1000)}초 (${r.out.split('\n').pop()})`)
       }

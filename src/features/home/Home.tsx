@@ -156,6 +156,8 @@ export function Home({ go, onFeature, onStudy, startReq = 0, onStartHandled }: {
   const h1 = useRef<HTMLHeadingElement>(null)
   useScreenTitle(d ? '오늘' : undefined, h1)
   const [showKo, setShowKo] = useState(false)
+  // 「몇 년 전 오늘」에서 단어를 담으면 복습과 새 단어 수를 다시 센다 (12/23)
+  const [recount, setRecount] = useState(0)
   const [att, setAtt] = useState<Attendance | null>(null)
   const [news, setNews] = useState(false)
   const [unseen, setUnseen] = useState(false)
@@ -363,7 +365,7 @@ export function Home({ go, onFeature, onStudy, startReq = 0, onStartHandled }: {
         void scheduleSlotReminders({ weekendTime: s.reminderTime, due, studiedSlots: studied, ctx, ask: logCount > 0 }).catch(() => {})
       }
     })()
-  }, [])
+  }, [recount])
 
   if (!d) return <p className="p-8 text-center text-muted-foreground">불러오는 중…</p>
 
@@ -436,6 +438,7 @@ export function Home({ go, onFeature, onStudy, startReq = 0, onStartHandled }: {
             top={d.s.homeTop ?? 'quote'}
             seed={openSeed}
             rate={d.s.speechRate}
+            onWords={() => setRecount((n) => n + 1)}
             fallback={
               /* 카드 어디를 눌러도 명언 해석이 펼쳐진다 */
               <figure className="relative cursor-pointer px-2 pt-2 text-center" {...pressable(() => setShowKo((v) => !v))} aria-expanded={showKo}>

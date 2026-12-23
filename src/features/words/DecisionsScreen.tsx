@@ -25,7 +25,7 @@ import { shuffle } from '@/lib/utils'
  */
 
 type Kind = Decision['kind']
-const VIA_KO: Record<Decision['via'], string> = { intro: '학습에서', check: '거르기에서', words: '단어장에서', list: '여기서 바꿈', reading: '지문에서' }
+const VIA_KO: Record<Decision['via'], string> = { intro: '학습에서', check: '거르기에서', words: '단어장에서', list: '여기서 바꿈', reading: '지문에서', today: '몇 년 전 오늘에서' }
 const PAGE = 60
 
 interface Row {

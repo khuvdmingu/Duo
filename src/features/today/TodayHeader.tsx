@@ -6,6 +6,7 @@ import { lines } from '@/components/Lines'
 import { cn } from '@/lib/utils'
 import { speaker } from '@/speech/tts'
 import { TodayFrame } from './TodayFrame'
+import { TodayWords } from './TodayWords'
 import { KIND_LABEL, agoText, bigImage, fullDate, kindFor, loadToday, todayKey, youtubeUrl, type HomeTop, type TodayDay, type TodayItem, type TodayKind } from './todayData'
 
 /** 밖으로 나가는 단추 (ui/button 의 outline 과 같은 모양) */
@@ -14,11 +15,13 @@ const LINK = 'flex min-h-12 items-center justify-center gap-2 rounded-md border 
 /**
  * 홈 맨 위 「오늘의 역사」. 누르면 큰 사진과 이야기 창이 열린다.
  * fallback = 원래 있던 응원과 명언. 설정이 「명언」이거나 그날 자료가 없으면 그대로 보인다
+ * onWords = 창에서 단어를 담았으면 닫을 때 한 번 (홈의 복습 수를 다시 세게)
  */
-export function TodayHeader({ top, seed, rate, fallback }: { top: HomeTop; seed: number; rate: number; fallback: ReactNode }) {
+export function TodayHeader({ top, seed, rate, fallback, onWords }: { top: HomeTop; seed: number; rate: number; fallback: ReactNode; onWords?: () => void }) {
   const key = todayKey()
   const [got, setGot] = useState<{ key: string; day: TodayDay | null } | null>(null)
   const [open, setOpen] = useState<TodayKind | null>(null)
+  const changed = useRef(false)
   const on = top !== 'quote'
   useEffect(() => {
     if (!on) return
@@ -36,6 +39,12 @@ export function TodayHeader({ top, seed, rate, fallback }: { top: HomeTop; seed:
   const item = kind && got.day?.[kind]
   if (!kind || !item || !got.day) return fallback
 
+  const close = () => {
+    setOpen(null)
+    if (changed.current) onWords?.()
+    changed.current = false
+  }
+
   return (
     <>
       <button onClick={() => setOpen(kind)} className="flex min-h-28 items-center gap-3 rounded-lg pt-2 pb-1 text-left active:scale-[0.99]" aria-haspopup="dialog">
@@ -52,12 +61,12 @@ export function TodayHeader({ top, seed, rate, fallback }: { top: HomeTop; seed:
           </span>
         </span>
       </button>
-      {open && <TodaySheet day={got.day} dayKey={key} kind={open} setKind={setOpen} rate={rate} onClose={() => setOpen(null)} />}
+      {open && <TodaySheet day={got.day} dayKey={key} kind={open} setKind={setOpen} rate={rate} onWords={() => (changed.current = true)} onClose={close} />}
     </>
   )
 }
 
-function TodaySheet({ day, dayKey, kind, setKind, rate, onClose }: { day: TodayDay; dayKey: string; kind: TodayKind; setKind: (k: TodayKind) => void; rate: number; onClose: () => void }) {
+function TodaySheet({ day, dayKey, kind, setKind, rate, onWords, onClose }: { day: TodayDay; dayKey: string; kind: TodayKind; setKind: (k: TodayKind) => void; rate: number; onWords: () => void; onClose: () => void }) {
   const [showKo, setShowKo] = useState(false)
   const item = day[kind] as TodayItem
   const kinds = (['media', 'history'] as const).filter((k) => day[k])
@@ -108,16 +117,7 @@ function TodaySheet({ day, dayKey, kind, setKind, rate, onClose }: { day: TodayD
               해석 보기
             </button>
           )}
-          <ul className="flex flex-col gap-1 border-t pt-3">
-            {item.w.map((x) => (
-              <li key={x.w} className="flex gap-2 text-note leading-5">
-                <b lang="en" className="font-word">
-                  {x.w}
-                </b>
-                <span className="text-muted-foreground">{x.ko}</span>
-              </li>
-            ))}
-          </ul>
+          <TodayWords item={item} onChange={onWords} />
         </div>
         <div className="grid grid-cols-2 gap-2">
           <a href={youtubeUrl(item.yt)} target="_blank" rel="noreferrer" className={LINK}>

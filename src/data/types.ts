@@ -149,12 +149,12 @@ export interface Word {
 
 /**
  * 내가 고른 것: known = 알아요, learn = 외울게요
- * via: intro(학습 중 새 단어 카드) · check(아는 단어 거르기) · words(단어장) · list(고른 단어 화면에서 바꿈)
+ * via: intro(학습 중 새 단어 카드) · check(아는 단어 거르기) · words(단어장) · list(고른 단어 화면에서 바꿈) · reading(지문) · today(몇 년 전 오늘, 12/23)
  */
 export interface Decision {
   kind: 'known' | 'learn'
   at: number
-  via: 'intro' | 'check' | 'words' | 'list' | 'reading'
+  via: 'intro' | 'check' | 'words' | 'list' | 'reading' | 'today'
   /** 「알아요」로 뺀 단어를 진짜 아는지 확인한 결과 (뜻 카드 첫 복습 · 아는 단어 확인 퀴즈) */
   check?: { at: number; ok: boolean }
   /** 졸업 뒤 33일 재확인 결과 (12/10 결정 ⑩: 첫 확인 통과가 굳어 재확인에서 틀려도 통과로 세던 것) */

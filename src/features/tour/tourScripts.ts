@@ -144,7 +144,7 @@ export const FEATURES: { title: string; tab: Tab; items: Feature[] }[] = [
       { id: 'study', emoji: 'open-book', title: '오늘 학습', text: '복습과 새 단어를 한 판에 섞어 내요. 뜻을 떠올리고, 듣고, 철자까지 써 봐요.', go: 'study' },
       { id: 'spell', emoji: 'memo', title: '틀린 글자 짚어 주기', text: '철자가 틀리면 「p 뒤의 h를 빼요」처럼 고칠 곳을 알려 줘요.', since: '2026-12-22' },
       { id: 'undo', emoji: 'check-mark-button', title: '방금 한 답 되돌리기', text: '잘못 눌렀으면 학습 화면 위의 되돌리기를 눌러요. 마지막 카드도 잠깐 동안 되돌릴 수 있어요.', since: '2026-12-22' },
-      { id: 'today', emoji: 'calendar', title: '몇 년 전 오늘', text: '홈 맨 위에 그날 있었던 방송이나 역사 이야기를 띄워요. 누르면 사진과 이야기, 영어 한 문장이 나와요.', go: 'settings-home', since: '2026-12-21' },
+      { id: 'today', emoji: 'calendar', title: '몇 년 전 오늘', text: '홈 맨 위에 그날 있었던 방송이나 역사 이야기를 띄워요. 누르면 사진과 이야기, 영어 한 문장이 나오고, 모르는 단어는 바로 담을 수 있어요.', go: 'settings-home', since: '2026-12-21' },
     ],
   },
   {
