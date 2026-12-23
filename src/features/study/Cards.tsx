@@ -102,7 +102,7 @@ export function IntroCard({
         <div className="flex flex-col gap-5 p-5">
           <span className="text-sm font-semibold text-primary">떠올린 뜻이 맞았나요?</span>
           <WordHead word={word} rate={rate} />
-          <WordDetail word={word} />
+          <WordDetail word={word} answerFirst />
         </div>
       </SwipeCard>
     )
@@ -201,7 +201,7 @@ export function MeaningCard({ word, rate, mode, onDone, exampleIndex = 0, sense,
               </div>
             </div>
           ) : (
-            <WordDetail word={word} exampleIndex={exampleIndex} />
+            <WordDetail word={word} exampleIndex={exampleIndex} answerFirst />
           )
         ) : (
           <p className="mt-auto pb-2 text-sm text-muted-foreground">카드를 누르면 뜻이 보여요</p>

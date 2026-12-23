@@ -72,9 +72,11 @@ const NUM = ['①', '②', '③', '④', '⑤', '⑥']
 /**
  * 품사 태그 + 대표 뜻(크게) + 나머지 뜻(작게, 많이 쓰이는 순)
  * senseEdit: 나머지 뜻마다 「모름」 버튼 — 누르면 그 뜻만 묻는 「다른 뜻」 카드가 생긴다 (다시 누르면 취소)
+ * part: 대표 뜻(main)과 나머지 뜻(more)을 떼어 그릴 때 (WordDetail 의 answerFirst: 사이에 그림이 들어간다)
  */
-export function Meaning({ word, className = 'text-2xl', showMore = true, senseEdit = true }: { word: Word; className?: string; showMore?: boolean; senseEdit?: boolean }) {
-  const more = showMore ? (word.moreSenses ?? []) : []
+export function Meaning({ word, className = 'text-2xl', showMore = true, senseEdit = true, part }: { word: Word; className?: string; showMore?: boolean; senseEdit?: boolean; part?: 'main' | 'more' }) {
+  const all = showMore ? (word.moreSenses ?? []) : []
+  const more = part === 'main' ? [] : all
   const [cards, setCards] = useState<Map<number, CardRow>>(new Map())
   const [open, setOpen] = useState<number | null>(null)
   useEffect(() => setOpen(null), [word.id])
@@ -105,13 +107,15 @@ export function Meaning({ word, className = 'text-2xl', showMore = true, senseEd
 
   return (
     <div className="flex flex-col gap-2">
-      <p className={`flex flex-wrap items-center gap-2 font-semibold ${className}`}>
-        <PosTag pos={word.pos} />
-        <span>
-          {more.length > 0 && <span className="mr-1 text-primary">{NUM[0]}</span>}
-          {word.ko ? plainDots(word.ko) : '뜻을 아직 적지 않았어요'}
-        </span>
-      </p>
+      {part !== 'more' && (
+        <p className={`flex flex-wrap items-center gap-2 font-semibold ${className}`}>
+          <PosTag pos={word.pos} />
+          <span>
+            {all.length > 0 && <span className="mr-1 text-primary">{NUM[0]}</span>}
+            {word.ko ? plainDots(word.ko) : '뜻을 아직 적지 않았어요'}
+          </span>
+        </p>
+      )}
       {more.map((s, i) => {
         const c = cards.get(i)
         const learned = c && c.fsrs.stability >= KNOWN_STABILITY_DAYS
@@ -255,23 +259,38 @@ const CIRCLED = '①②③④⑤⑥⑦⑧⑨'
  * 그림 + 품사·뜻 + 예문(누르면 해석) + 연상 문장을 한 덩어리로 (이중 부호화)
  * exampleIndex: 몇 번째 예문을 대표로 보여 줄지 (복습 횟수)
  * allExamples: 나머지 예문도 아래에 「다른 예문」으로 (답한 뒤 보기)
+ * answerFirst: 대표 뜻을 그림보다 먼저 (12/23). 떠올린 답과 맞춰 보고 스스로 채점하는 화면에서 쓴다:
+ *   그림이 위에 있으면 작은 화면이나 큰 글자에서 뜻이 아래 채점 단추에 가렸다. 외우거나 찾아보는 화면은 그림이 먼저
  */
-export function WordDetail({ word, exampleIndex = 0, allExamples = false }: { word: Word; exampleIndex?: number; allExamples?: boolean }) {
+export function WordDetail({ word, exampleIndex = 0, allExamples = false, answerFirst = false }: { word: Word; exampleIndex?: number; allExamples?: boolean; answerFirst?: boolean }) {
   const main = exampleAt(word, exampleIndex)
   const others = allExamples ? word.examples.filter((e) => e !== main) : []
   // 대표 뜻이 아닌 뜻의 예문은 몇 번째 뜻인지 붙인다 (②③, 12/9 D2)
   const tagOf = (e: Example) => ((e.s ?? 0) > 0 ? `${CIRCLED[e.s!] ?? `${e.s! + 1}`} 뜻` : null)
   // 그림 스타일 (12/13): 밈 그림이 있는 단어(감정 형용사)는 밈·둘 다 랜덤일 때 밈 그림을 이야기 그림 대신
   const meme = useMeme(word.id, !!word.memeImg)
+  const picture = meme ? (
+    <MotionImage key={`${word.id}-meme`} src={word.memeImg} />
+  ) : word.image || word.story ? (
+    <MotionImage key={word.id} src={word.image?.src} story={word.story} motion={word.motion} />
+  ) : null
+  const loan = word.loan && <LoanLine loan={word.loan} />
   return (
     <div className="flex flex-col gap-4">
-      {meme ? (
-        <MotionImage key={`${word.id}-meme`} src={word.memeImg} />
+      {answerFirst && picture ? (
+        <>
+          <Meaning word={word} part="main" />
+          {loan}
+          {picture}
+          {!!word.moreSenses?.length && <Meaning word={word} part="more" />}
+        </>
       ) : (
-        (word.image || word.story) && <MotionImage key={word.id} src={word.image?.src} story={word.story} motion={word.motion} />
+        <>
+          {picture}
+          <Meaning word={word} />
+          {loan}
+        </>
       )}
-      <Meaning word={word} />
-      {word.loan && <LoanLine loan={word.loan} />}
       {word.def && <DefinitionLine def={word.def} />}
       {word.hook && <HookLine hook={word.hook} />}
       {word.aiNote && <AiNoteLine note={word.aiNote} />}
