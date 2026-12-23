@@ -51,6 +51,8 @@ const example = (w: Word) => w.examples.find((e) => !(e.s ?? 0) && /\[.+?\]/.tes
 /** 수수께끼로 낼 수 있는 단어: 한 낱말, 4~12글자, 영어 풀이와 예문이 있고, 풀이에 답이 들어 있지 않다 */
 export function riddleable(w: Word): boolean {
   if (!/^[a-z]{4,12}$/.test(w.lemma) || !w.ko || !w.def || !example(w)) return false
+  // 뜻을 직접 고친 단어는 영어 풀이가 앱의 원래 뜻 것이라, 예문과 서로 다른 뜻을 가리킬 수 있다 (data/senses.ts)
+  if (w.userEdited) return false
   // 줄기가 같은 말도 답을 말해 준다 (dirt: 「makes something dirty」)
   return !new RegExp(`\\b${w.lemma.slice(0, Math.max(4, w.lemma.length - 2))}`, 'i').test(w.def) && !formRe(w).test(w.def)
 }

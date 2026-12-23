@@ -39,6 +39,7 @@ describe('하루 한 단어: 단서', () => {
     expect(riddleable(w('pull', { def: 'an act of pulling something' }))).toBe(false)
     expect(riddleable(w('abandon', { def: undefined }))).toBe(false)
     expect(riddleable(w('ice cream'))).toBe(false)
+    expect(riddleable(w('abandon', { userEdited: true }))).toBe(false)
   })
 })
 
