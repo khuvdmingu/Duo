@@ -30,6 +30,7 @@ import { labOn } from '@/fun/lab'
 import { RadioScreen } from '@/features/radio/RadioScreen'
 import { setRadioStart } from '@/features/radio/radioStore'
 import { SoundScreen } from '@/features/sound/SoundScreen'
+import { SpeakScreen } from '@/features/speak/SpeakScreen'
 import type { SoundStart } from '@/features/sound/data'
 import { getSettings } from '@/srs/session'
 import { dayKey } from '@/srs/streak'
@@ -50,7 +51,7 @@ setBgmResumeGate(syncFromWidget)
 import { takeWidgetScreen } from '@/native/widget'
 
 /** 답을 화면에만 들고 있어 나가면 사라지는 화면 (Duet X3) */
-const UNSAVED_SCREENS = new Set<Screen>(['placement', 'screening', 'compose', 'translate', 'add', 'confuse', 'confuse-meaning', 'sound'])
+const UNSAVED_SCREENS = new Set<Screen>(['placement', 'screening', 'compose', 'translate', 'add', 'confuse', 'confuse-meaning', 'sound', 'speak'])
 
 const TAB_SCREENS = new Set<Screen>(['home', 'practice', 'hear', 'records'])
 
@@ -345,6 +346,8 @@ export default function App() {
           }}
         />
       )
+    case 'speak':
+      return <SpeakScreen onExit={home} />
     case 'sound':
       return (
         <SoundScreen

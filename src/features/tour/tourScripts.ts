@@ -114,7 +114,7 @@ export const homeSteps = (id: TourId, topOn: boolean): CoachStep[] => TOUR[id].m
 /** 눌러서 갈 화면. settings-home 처럼 쓰면 설정의 그 갈래로 바로. dex 는 도파민 모드에서 도감을 꺼 두었으면 그 설정으로 (App.tsx openFeature) */
 export type FeatureGo =
   | 'study' | 'quick' | 'mistakes' | 'confuse' | 'confuse-meaning' | 'compose' | 'translate' | 'reading' | 'screening' | 'placement' | 'add'
-  | 'listen' | 'radio' | 'sound'
+  | 'listen' | 'radio' | 'sound' | 'speak'
   | 'stats' | 'rank' | 'words' | 'decisions' | 'dex'
   | 'lab' | 'guide' | 'widgets'
   | `settings-${Sec}`
@@ -159,6 +159,7 @@ export const FEATURES: { title: string; tab: Tab; items: Feature[] }[] = [
       { id: 'compose', emoji: 'memo', title: '문장 만들기', text: '한글 뜻을 보고 영어 문장을 만들어요. 틀린 곳은 관사, 시제, 어순처럼 나눠 짚어 줘요.', go: 'compose' },
       { id: 'translate', emoji: 'light-bulb', title: '해석 연습', text: '영어 문장의 뜻을 떠올린 뒤 해석과 맞춰 봐요.', go: 'translate' },
       { id: 'reading', emoji: 'open-book', title: '재미있는 지문', text: '배운 단어가 나오는 짧은 글을 읽고 문제를 풀어요.', go: 'reading' },
+      { id: 'speak', emoji: '🗣️', title: '사진 보고 말하기', text: '그림을 보고 답 틀 네 문장을 듣고 따라 말해요. 설정 「퀴즈, 카드」에서 켜면 연습 탭에 나와요.', go: 'speak', since: '2026-12-24' },
       { id: 'screening', emoji: 'check-mark-button', title: '아는 단어 거르기', text: '이미 아는 단어를 빼서 모르는 단어에 시간을 써요.', go: 'screening' },
       { id: 'placement', emoji: 'chart-increasing', title: '어휘량 재기', text: '가짜 단어를 섞어 물어서 몇 단어쯤 아는지 재요.', go: 'placement' },
       { id: 'add', emoji: 'memo', title: '단어 추가', text: '다른 곳에서 만난 모르는 단어를 넣어 두면 다음 학습에서 먼저 나와요.', go: 'add' },

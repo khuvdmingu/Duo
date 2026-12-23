@@ -245,6 +245,8 @@ export interface Settings {
   reviewQuiz?: 'card' | 'fill'
   /** 그림으로 묻기 (12/11, srs/picture.ts): 빈칸 문장 카드에서 그림이 또렷한 단어는 한글 뜻 대신 그림을 먼저 보여 준다. 기본 끔 */
   pictureQuiz?: boolean
+  /** 사진 보고 말하기 (12/24, features/speak): 연습 탭에 입구를 보인다. 실험이라 기본 끔 */
+  speakTrain?: boolean
   /** 그림 스타일 (12/13, lib/imageStyle.ts): base = 기본 그림 · meme = 밈 캐릭터 그림 · mix = 둘 다 랜덤. 밈 그림이 없는 곳은 기본 그림 */
   imageStyle?: 'base' | 'meme' | 'mix'
   /** 문제 모양 (12/9, srs/quizMode.ts): 자동 · 카드만 · 빈칸으로. 시작 창과 학습 중 칩에서 고른다. 없으면 reviewQuiz 를 따른다 */

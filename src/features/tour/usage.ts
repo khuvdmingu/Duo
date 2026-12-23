@@ -16,7 +16,7 @@ const has = (x: unknown): boolean => (Array.isArray(x) ? x.length > 0 : !!x && t
 /** 기능 이름(tourScripts 의 id) → 써 봤나. 모르는 것은 아예 없다 */
 export async function loadUsage(): Promise<Ids> {
   const s = await getSettings()
-  const [placements, composeLog, translateLog, readings, listenHeard, listenPhase, listenPrefs, radioPos, sound, meaningMix, myMusic, lastExport] = await Promise.all([
+  const [placements, composeLog, translateLog, readings, listenHeard, listenPhase, listenPrefs, radioPos, sound, meaningMix, myMusic, lastExport, speak] = await Promise.all([
     getKV<unknown>('placements', []),
     getKV<unknown>('composeLog', []),
     getKV<unknown>('translateLog', []),
@@ -29,6 +29,7 @@ export async function loadUsage(): Promise<Ids> {
     getKV<{ src?: string }[]>('meaningMix', []),
     getKV<unknown>('myMusic', []),
     getKV<number>('lastExportAt', 0),
+    getKV<{ done?: object } | null>('speakTrain', null),
   ])
   let mine = false
   let picked = false
@@ -48,6 +49,7 @@ export async function loadUsage(): Promise<Ids> {
     add: mine,
     radio: has(radioPos),
     sound: has(sound?.c) || has(sound?.chunks),
+    speak: has(speak?.done),
     dex: labOn('dex', s),
     lab: Object.values(s.lab ?? {}).some(Boolean),
     picture: !!s.pictureQuiz,
