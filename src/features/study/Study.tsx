@@ -368,12 +368,28 @@ export function Study({ onExit, onDecisions, onMistakes, newCount, quick }: { on
       setBuddyShow(s.buddyShow ?? 'always')
       const qm = quizModeOf(s)
       stats.current.total = q.filter((x) => x.kind !== 'recall' && !(x.kind === 'review' && heldBy(qm, x.card.skill, silent))).length
+      heldAt.current = { quiz: qm, soundOff: silent }
       setQueue(q)
     })()
     return () => {
       stale = true
     }
   }, [])
+
+  /**
+   * 진행 막대의 전체 수는 미뤄 둔 카드를 빼고 센다. 판 중에 소리를 켜고 끄거나 문제 모양을 바꾸면 그만큼 고친다
+   * (12/24 QA J2: 소리를 켜고 듣기 카드를 풀면 막대가 0% 에 머물거나, 끄면 끝까지 안 찼다)
+   */
+  const heldAt = useRef<{ quiz: QuizMode; soundOff: boolean } | null>(null)
+  useEffect(() => {
+    const prev = heldAt.current
+    if (!prev || !queue || (prev.quiz === quiz && prev.soundOff === soundOff)) return
+    let d = 0
+    for (const x of current ? [...queue, current] : queue)
+      if (x.kind === 'review' && !x.practice) d += Number(heldBy(prev.quiz, x.card.skill, prev.soundOff)) - Number(heldBy(quiz, x.card.skill, soundOff))
+    stats.current.total += d
+    heldAt.current = { quiz, soundOff }
+  }, [quiz, soundOff, queue, current])
 
   // 다음 카드 고르기: 지금 나올 수 있는 카드 먼저, 없으면 가장 빠른 카드
   useEffect(() => {
