@@ -118,7 +118,12 @@ export async function applyReset(from: string, to: string): Promise<ResetPlan> {
     for (const id of c.revertIds) {
       await db.cards.where('wordId').equals(id).delete()
       await db.logs.where('wordId').equals(id).delete()
-      await db.words.update(id, { status: 'new', introducedAt: undefined, decision: undefined, screened: undefined })
+      await db.words.update(id, { status: 'new', introducedAt: undefined, decision: undefined, screened: undefined, posAsk: undefined })
+    }
+    // 1-2) 그 기간에 물어본 「다른 품사」 기록 (12/23, srs/pos.ts): 지워서 그때가 되면 다시 묻게 한다
+    for (const w of await db.words.filter((x) => !!x.posAsk?.some((a) => c.inRange(a.at))).toArray()) {
+      const left = (w.posAsk ?? []).filter((a) => !c.inRange(a.at))
+      await db.words.update(w.id, { posAsk: left.length ? left : undefined })
     }
     // 2) 전에 배우던 단어: 그 기간 기록만 지우고 간격을 다시 셈
     await db.logs.where('at').between(c.start, c.end, true, false).delete()

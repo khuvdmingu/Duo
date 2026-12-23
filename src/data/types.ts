@@ -139,6 +139,13 @@ export interface Word {
   /** at = 언제(날짜·시각), ms = 뜻을 떠올려 답하기까지 걸린 시간 */
   /** bulk: 빠른 거르기로 한꺼번에 뺐으면 그 기록 id (FilterBatch.id, 12/8 전에는 true) */
   screened?: { at: number; ok: boolean; ms?: number; bulk?: boolean | string }
+  /**
+   * 다른 품사를 물어본 기록 (12/23, srs/pos.ts). 대표 뜻이 단단해지면 뜻이 다른 다른 품사 뜻(s:뜻 글)이나
+   * 뜻 줄기가 같은 다른 품사 줄(w:단어 id)을 한 번 묻는다. 한 번 물은 것은 다시 묻지 않는다.
+   * ok = 그 뜻을 안다 (물었을 때 알았거나, 그 뜻 카드가 자리 잡음). 빈칸 문장에 그 뜻 예문을 섞어 낼 때 본다.
+   * 내 진도 칸이라 백업에 그대로 담긴다 (load.ts CONTENT_KEYS 에 넣지 않는다)
+   */
+  posAsk?: PosAsked[]
   /** 작을수록 먼저 나온다. 직접 넣은 단어는 음수로 맨 앞 */
   priority: number
   addedAt: number
@@ -150,15 +157,24 @@ export interface Word {
 /**
  * 내가 고른 것: known = 알아요, learn = 외울게요
  * via: intro(학습 중 새 단어 카드) · check(아는 단어 거르기) · words(단어장) · list(고른 단어 화면에서 바꿈) · reading(지문) · today(몇 년 전 오늘, 12/23)
+ *      pos(익힌 단어의 다른 품사 줄을 물어서 알았음, 12/23 srs/posAsk.ts)
  */
 export interface Decision {
   kind: 'known' | 'learn'
   at: number
-  via: 'intro' | 'check' | 'words' | 'list' | 'reading' | 'today'
+  via: 'intro' | 'check' | 'words' | 'list' | 'reading' | 'today' | 'pos'
   /** 「알아요」로 뺀 단어를 진짜 아는지 확인한 결과 (뜻 카드 첫 복습 · 아는 단어 확인 퀴즈) */
   check?: { at: number; ok: boolean }
   /** 졸업 뒤 33일 재확인 결과 (12/10 결정 ⑩: 첫 확인 통과가 굳어 재확인에서 틀려도 통과로 세던 것) */
   recheck?: { at: number; ok: boolean }
+}
+
+/** 다른 품사를 물어본 기록 한 줄 (Word.posAsk) */
+export interface PosAsked {
+  /** s:뜻 글 = 이 단어의 다른 품사 뜻 · w:단어 id = 같은 표제어의 다른 품사 줄 */
+  k: string
+  at: number
+  ok: boolean
 }
 
 export interface CardRow {
@@ -251,6 +267,8 @@ export interface Settings {
   pictureQuiz?: boolean
   /** 사진 보고 말하기 (12/24, features/speak): 연습 탭에 입구를 보인다. 실험이라 기본 끔 */
   speakTrain?: boolean
+  /** 다른 품사 물어보기 (12/23, srs/pos.ts): 대표 뜻이 단단해지면 다른 품사일 때의 뜻을 한 번 묻는다. 기본 켬 (false 일 때만 끔) */
+  posAsk?: boolean
   /** 그림 스타일 (12/13, lib/imageStyle.ts): base = 기본 그림 · meme = 밈 캐릭터 그림 · mix = 둘 다 랜덤. 밈 그림이 없는 곳은 기본 그림 */
   imageStyle?: 'base' | 'meme' | 'mix'
   /** 문제 모양 (12/9, srs/quizMode.ts): 자동 · 카드만 · 빈칸으로. 시작 창과 학습 중 칩에서 고른다. 없으면 reviewQuiz 를 따른다 */

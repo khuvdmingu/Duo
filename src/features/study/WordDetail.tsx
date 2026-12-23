@@ -227,12 +227,41 @@ function pickExample(word: Word, index: number, sense: number): { e: Example; i:
   return xs.length ? xs[((index % xs.length) + xs.length) % xs.length] : undefined
 }
 
-/** 빈칸 퀴즈용 문장: 퀴즈 전용 문장이 있으면 그것부터 (본 예문과 번갈아), 없으면 대표 뜻 예문 */
-export function quizExampleAt(word: Word, index = 0): Example | undefined {
+/**
+ * 빈칸으로 낼 예문 모음 (12/23): 대표 뜻 예문 + 내도 되는 다른 품사 뜻(senses = moreSenses 색인, srs/pos.ts fillSenses)의 예문.
+ * 대표 뜻 예문이 앞이라 첫 문장은 늘 대표 뜻이다. senses 를 안 주면 예전처럼 대표 뜻 예문만
+ */
+function fillPool(word: Word, senses: number[]): { e: Example; i: number }[] {
+  const main = senseExamples(word)
+  if (!senses.length) return main
+  return [...main, ...word.examples.map((e, i) => ({ e, i })).filter((x) => senses.includes((x.e.s ?? 0) - 1))]
+}
+
+/** 빈칸 문장 하나와 그 이름 (q0 = quiz[0], e1 = examples[1]). 문장과 이름을 한곳에서 골라 답 기록이 어긋나지 않게 */
+function pickQuiz(word: Word, index: number, senses: number[]): { e: Example; key: string } | undefined {
   const q = word.quiz ?? []
-  if (!q.length) return exampleAt(word, index)
+  const pool = fillPool(word, senses)
   // 짝수 번째 복습은 퀴즈 전용, 홀수 번째는 예문 — 전용 문장이 적어도 같은 문장만 나오지 않게
-  return index % 2 === 0 || !senseExamples(word).length ? q[Math.floor(index / 2) % q.length] : exampleAt(word, index)
+  if (q.length && (index % 2 === 0 || !pool.length)) {
+    const n = Math.floor(index / 2) % q.length
+    return { e: q[n], key: `q${n}` }
+  }
+  if (!pool.length) return undefined
+  const x = pool[((index % pool.length) + pool.length) % pool.length]
+  return { e: x.e, key: `e${x.i}` }
+}
+
+/**
+ * 빈칸 퀴즈용 문장: 퀴즈 전용 문장이 있으면 그것부터 (본 예문과 번갈아), 없으면 대표 뜻 예문.
+ * senses 를 주면 그 다른 품사 뜻의 예문도 돌아가며 낸다 (12/23: 품사를 문장 자리에서 익히게)
+ */
+export function quizExampleAt(word: Word, index = 0, senses: number[] = []): Example | undefined {
+  return pickQuiz(word, index, senses)?.e
+}
+
+/** 빈칸 문장이 다른 품사 뜻의 예문이면 그 뜻 (한글 단서를 그 뜻으로 바꿔 보여 줄 때) */
+export function exampleSense(word: Word, example: Example | undefined): { ko: string; pos?: string } | undefined {
+  return example && (example.s ?? 0) > 0 ? word.moreSenses?.[example.s! - 1] : undefined
 }
 
 /** 몇 번째 예문을 보여 주나 (답 기록 LogRow.ex 용): e2 = examples[2] (원래 번호) */
@@ -242,10 +271,8 @@ export function exampleKey(word: Word, index = 0, sense = 0): string | undefined
 }
 
 /** quizExampleAt 과 같은 규칙으로 고른 문장의 이름: q0 = quiz[0], e1 = examples[1] */
-export function quizExampleKey(word: Word, index = 0): string | undefined {
-  const q = word.quiz ?? []
-  if (!q.length) return exampleKey(word, index)
-  return index % 2 === 0 || !senseExamples(word).length ? `q${Math.floor(index / 2) % q.length}` : exampleKey(word, index)
+export function quizExampleKey(word: Word, index = 0, senses: number[] = []): string | undefined {
+  return pickQuiz(word, index, senses)?.key
 }
 
 /** 빈칸으로 낼 문장이 있나 (퀴즈 전용 문장이나 대표 뜻 예문) */

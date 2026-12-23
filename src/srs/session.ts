@@ -14,6 +14,7 @@ import { studyPace, type Pace } from './pace'
 import { applyWidgetAnswers } from './widgetAnswers'
 import { capFirstGrade, easyCheck } from './grading'
 import { heldBy, quizModeOf } from './quizMode'
+import { senseKey, withPosAsk } from './pos'
 import { takeWidgetAnswers } from '@/native/widget'
 
 /*
@@ -587,6 +588,20 @@ export async function toggleSenseCard(word: Word, sense: number): Promise<boolea
   return true
 }
 
+/**
+ * 「다른 뜻」 카드를 만든다, 이미 있으면 그대로 둔다 (12/23 다른 품사 한 번 묻기, srs/posAsk.ts).
+ * due: 처음 낼 때. 방금 답을 본 뜻이면 내일로 준다
+ */
+export async function addSenseCard(word: Word, sense: number, due?: number): Promise<void> {
+  const id = `${word.id}|sense${sense}`
+  if (await db.cards.get(id)) return
+  const sched = await schedulerPromise
+  const now = new Date()
+  const fsrs = sched.newCard({ now })
+  const at = due ?? fsrs.dueAt.getTime()
+  await db.cards.put({ id, wordId: word.id, skill: 'sense', sense, unlocked: 1, due: at, fsrs: { ...fsrs, dueAt: new Date(at) } })
+}
+
 export interface ReviewOutcome {
   card: CardRow
   /** 같은 세션 안에 다시 나와야 하면 그 시각(ms) */
@@ -662,6 +677,13 @@ export async function applyReview(
       else if (card.grad && w.decision) patch.decision = { ...w.decision, recheck: { at: now.getTime(), ok: grade !== Rating.Again } }
       if (grade === Rating.Again && w.status === 'known') Object.assign(patch, { status: 'learning', introducedAt: now.getTime() })
       if (Object.keys(patch).length) await db.words.update(w.id, patch)
+    }
+    // 다른 품사 뜻의 카드가 자리 잡으면 「아는 뜻」으로 적는다 (12/23, srs/pos.ts): 그때부터 빈칸 문장에 그 뜻 예문도 섞어 낸다
+    if (card.skill === 'sense' && correct && next.fsrs.stability >= UNLOCK_STABILITY) {
+      const sw = await db.words.get(card.wordId)
+      const s = sw?.moreSenses?.[card.sense ?? -1]
+      if (sw && s?.pos && s.pos !== sw.pos && !sw.posAsk?.some((a) => a.k === senseKey(s.ko) && a.ok))
+        await db.words.update(sw.id, { posAsk: withPosAsk(sw, senseKey(s.ko), true, now.getTime()) })
     }
     // 철자·듣기 카드 열기 — 「원래 앎」 단어는 열지 않는다 (12/9 B3 사용자 결정). 확인에서 틀려 배우는 단어가 되면 그 뒤에 연다.
     // 목표 수준 외래어는 「원래 앎」이어도 연다 (12/9 사용자 결정, 확인을 맞혀 졸업하면 안정도 33일이라 바로 열림)

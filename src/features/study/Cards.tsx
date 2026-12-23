@@ -14,7 +14,8 @@ import type { Grade } from '@/srs/scheduler'
 import { speaker } from '@/speech/tts'
 import { autoSpeakOn, buzz, isMuted } from '@/lib/sfx'
 import { samePosGlosses } from './senseCue'
-import { Meaning, PosTag, Sentence, SpeakButton, WordDetail, exampleAt, quizExampleAt } from './WordDetail'
+import { Meaning, POS_KO, PosTag, Sentence, SpeakButton, WordDetail, exampleAt, exampleSense, quizExampleAt } from './WordDetail'
+import { loadPosIndex, posFront, posIndexReady, siblingPosOf, type PosFront } from '@/srs/pos'
 import { MotionImage } from './MotionImage'
 import { fitWord } from '@/lib/fitWord'
 import { acceptAlts } from '@/lib/wordForms'
@@ -134,12 +135,31 @@ function WordHead({ word, rate }: { word: Word; rate: number }) {
 /* ---------- 뜻 카드: 영어 → 뜻 떠올리기 (스스로 채점) ---------- */
 
 /**
+ * 품사가 둘 이상인 단어인가 (12/23, srs/pos.ts): 그런 단어만 뜻 카드 앞면에 지금 묻는 품사를 보인다.
+ * 학습 화면은 열 때 색인을 먼저 읽어 두고(Study.tsx), 다른 화면에서는 읽은 뒤 한 번 다시 그린다
+ */
+function usePosFront(word: Word): PosFront | null {
+  const [, redraw] = useState(0)
+  useEffect(() => {
+    let gone = false
+    if (!posIndexReady()) void loadPosIndex().then(() => !gone && redraw((n) => n + 1))
+    return () => {
+      gone = true
+    }
+  }, [])
+  return posFront(word, siblingPosOf(word))
+}
+
+/**
  * 뜻 카드 (sense 가 있으면 「다른 뜻」 카드: 대표 뜻이 아닌 그 뜻·품사만 묻는다)
  */
 export function MeaningCard({ word, rate, mode, onDone, exampleIndex = 0, sense, strict }: { word: Word; rate: number; mode: InputStyle; onDone: (r: CardResult) => void; exampleIndex?: number; sense?: number; strict?: { reps: number } }) {
   const other = sense !== undefined ? word.moreSenses?.[sense] : undefined
   const senseEx = other && sense !== undefined ? exampleAt(word, exampleIndex, sense + 1) : undefined
   const notThese = other && sense !== undefined ? samePosGlosses(word, sense) : []
+  // 대표 뜻 카드: 품사가 둘 이상인 단어면 앞면에 지금 묻는 품사를 보인다 (12/23)
+  const front = usePosFront(word)
+  const multi = other ? null : front
   const [revealedMs, setRevealedMs] = useState<number | null>(null)
   // 접고 펴는 동안과 화면이 꺼진 동안은 재지 않는다 (12/24). 전에는 접었다 펴면 그 시간이 떠올린 시간에 들어갔다
   const { clock, elapsed } = useCardClock(word.id, useContext(CardPause))
@@ -182,13 +202,20 @@ export function MeaningCard({ word, rate, mode, onDone, exampleIndex = 0, sense,
       onSwipe={(dir) => grade(dir === 'left' ? 'again' : dir === 'up' ? 'hard' : 'good')}
     >
       <div className="flex flex-1 flex-col gap-5 p-5">
-        <span className="text-sm text-muted-foreground">{!other ? '뜻을 떠올려 보세요' : notThese.length ? '다른 뜻을 떠올려 보세요' : '이 품사로 쓰일 때 뜻을 떠올려 보세요'}</span>
+        <span className="text-sm text-muted-foreground">{other ? (notThese.length ? '다른 뜻을 떠올려 보세요' : '이 품사로 쓰일 때 뜻을 떠올려 보세요') : multi ? '이 품사로 쓰일 때 뜻을 떠올려 보세요' : '뜻을 떠올려 보세요'}</span>
         <WordHead word={word} rate={rate} />
         {/* 뒤집으면 이 줄은 사라지고 답 줄에 품사가 나온다: 둘 다 두면 같은 표가 위아래로 두 번 보였다 (12/23) */}
         {other && revealedMs === null && (
           <p className="flex min-h-8 flex-wrap items-center gap-2 text-body text-foreground/90">
             <PosTag pos={other.pos ?? word.pos} />
             {notThese.length > 0 && <span className="break-keep">{notThese.map((g) => `「${g}」`).join(', ')} 말고 다른 뜻</span>}
+          </p>
+        )}
+        {/* 품사가 둘 이상인 단어: 어느 품사로 묻는지와, 다른 품사로도 쓰인다는 것만 알린다 (다른 품사의 뜻은 답을 본 뒤에) */}
+        {multi && revealedMs === null && (
+          <p data-coach="pos-front" className="flex min-h-8 flex-wrap items-center gap-2 text-body text-muted-foreground">
+            <PosTag pos={multi.pos} />
+            <span className="break-keep">{multi.others.map((p) => POS_KO[p] ?? p).join(', ')}로도 쓰여요</span>
           </p>
         )}
         {revealedMs !== null ? (
@@ -352,9 +379,16 @@ function PictureCue({ word, cue, children }: { word: Word; cue: ReturnType<typeo
   )
 }
 
-export function SpellingCard({ word, onDone, exampleIndex = 0, hint = 'det', picture = false }: { word: Word; onDone: (r: CardResult) => void; exampleIndex?: number; hint?: 'det' | 'length' | 'none'; picture?: boolean }) {
-  const cue = usePictureCue(word, picture)
-  const t = targetOf(quizExampleAt(word, exampleIndex)?.en, word.lemma)
+/**
+ * senses (12/23): 빈칸 문장으로 내도 되는 다른 품사 뜻 번호 (srs/pos.ts fillSenses). 그 뜻의 예문이 걸리면
+ * 한글 단서도 그 품사와 뜻으로 바꾼다. 뜻 카드를 빈칸으로 낼 때는 주지 않는다 (대표 뜻을 채점하는 카드라서)
+ */
+export function SpellingCard({ word, onDone, exampleIndex = 0, hint = 'det', picture = false, senses }: { word: Word; onDone: (r: CardResult) => void; exampleIndex?: number; hint?: 'det' | 'length' | 'none'; picture?: boolean; senses?: number[] }) {
+  const example = quizExampleAt(word, exampleIndex, senses)
+  const otherSense = exampleSense(word, example)
+  // 그림은 대표 뜻의 그림이라 다른 품사 문장에는 쓰지 않는다
+  const cue = usePictureCue(word, picture && !otherSense)
+  const t = targetOf(example?.en, word.lemma)
   const base = hint === 'det' ? Math.max(1, Math.min(t.target.length - 1, Math.floor(t.target.length / 2))) : 0
   const [extra, setExtra] = useState(0)
   useEffect(() => setExtra(0), [word.id])
@@ -393,7 +427,14 @@ export function SpellingCard({ word, onDone, exampleIndex = 0, hint = 'det', pic
         </span>
         {limit > 0 && <TimerBar total={limit} left={left} />}
         <PictureCue word={word} cue={cue}>
-          <Meaning word={word} className="text-lg" showMore={false} />
+          {otherSense ? (
+            <p className="flex flex-wrap items-center gap-2 text-lg font-semibold">
+              <PosTag pos={otherSense.pos ?? word.pos} />
+              <span>{plainDots(otherSense.ko)}</span>
+            </p>
+          ) : (
+            <Meaning word={word} className="text-lg" showMore={false} />
+          )}
         </PictureCue>
         <p lang="en" className="font-word text-xl leading-loose">
           {t.before}
