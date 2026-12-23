@@ -218,3 +218,8 @@
   .boss-drop, .boss-shake { animation-duration: 1ms; }
   .boss-bob { animation: none; }
 }
+
+/* 마지막 한 장 (12/23, FinaleStage.tsx): 두근두근 두 번 뛰고 쉰다 */
+.finale-bar { animation: finale-beat 1.6s ease-in-out infinite; }
+@keyframes finale-beat { 0%, 40%, 100% { scale: 1; } 10%, 30% { scale: 1.03; } 20% { scale: 1; } }
+@media (prefers-reduced-motion: reduce) { .finale-bar { animation: none; } }

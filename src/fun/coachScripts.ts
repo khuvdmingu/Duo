@@ -144,4 +144,11 @@ export const COACH: Record<CoachId, CoachStep[]> = {
       move: 'card',
     },
   ],
+  finale: [
+    {
+      say: '오늘 방송 하이라이트를 뽑아 봤어요 🎬 아래 「다음 방송 예고」에는 오늘 틀린 단어가 나와요. 뜻을 먼저 떠올려 보고 눌러 봐요!',
+      why: '다시 읽는 것보다 스스로 떠올려 보는 쪽이 오래 남아요 (인출 연습).',
+      move: 'trophy',
+    },
+  ],
 }

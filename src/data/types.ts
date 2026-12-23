@@ -368,7 +368,7 @@ export interface Settings {
   /** 빈칸 쓰기 시간 (12/19 접근성): normal = 20초(DET) · long = 40초 · off = 제한 없음. 없으면 normal */
   spellTime?: 'normal' | 'long' | 'off'
   /** 실험실 (12/8, src/fun/lab.ts): 재미 UX 실험 기능 켜기·끄기. 없으면 모두 끔 */
-  lab?: Partial<Record<'streak' | 'progress' | 'pack' | 'bet' | 'dex' | 'hype' | 'meme' | 'boss', boolean>>
+  lab?: Partial<Record<'streak' | 'progress' | 'pack' | 'bet' | 'dex' | 'hype' | 'meme' | 'boss' | 'finale', boolean>>
   /** 주접 채팅 말투 (12/22, src/fun/tones): 여러 개면 반응마다 섞여 나온다. 없으면 인방만 */
   hypeTones?: ('live' | 'mbti' | 'fan' | 'soccer' | 'court' | 'shopping')[]
   /** 주접 채팅 줄 앞 픽셀 프로필 (12/22, src/fun/emote.ts). 없으면 보임 */

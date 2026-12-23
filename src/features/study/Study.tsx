@@ -36,8 +36,10 @@ import { CardPause, IntroCard, ListeningCard, MeaningCard, SpellChoiceCard, Spel
 import { WordDetail, exampleKey, hasQuizSentence, quizExampleAt, quizExampleKey } from './WordDetail'
 import { fitWord } from '@/lib/fitWord'
 import { labOn } from '@/fun/lab'
-import { clearHype, hype } from '@/fun/hype'
+import { clearHype, hype, onHype } from '@/fun/hype'
 import { memoryOf } from '@/fun/memory'
+import { FINALE_MIN, commentOf, highlightsOf, type Highlights, type Played } from '@/fun/finale'
+import { FinaleBurst, HighlightPanel, LastCardBar } from '@/fun/FinaleStage'
 import { BOSS_AFTER, loadBoss, restoreBoss, saveStrike, strike, type BossFight } from '@/fun/boss'
 import { BossBar, BossIntro, BossResult, type BossFx } from '@/fun/BossStage'
 import { HypeChat } from '@/fun/HypeChat'
@@ -102,6 +104,8 @@ interface UndoEntry {
   requeuedCardId?: string
   /** 이 답이 보스전이었다 */
   boss?: boolean
+  /** 하이라이트에 적은 답 */
+  played?: boolean
 }
 
 interface Summary {
@@ -117,6 +121,15 @@ interface Summary {
   record: boolean
   /** 실험실 「확신 걸기」: 이번 판 적중·빗나감, 최근 걸기 정답률 */
   bets?: { won: number; lost: number; acc: { n: number; ok: number } | null }
+  /** 도파민 모드 「방송 마무리」 */
+  show?: { h: Highlights; boss: BossOut | null }
+}
+/** 이번 판 보스전 결과 */
+interface BossOut {
+  ok: boolean
+  won: boolean
+  hp: number
+  lemma: string
 }
 
 export function Study({ onExit, onDecisions, onMistakes, newCount, quick }: { onExit: () => void; onDecisions?: () => void; onMistakes?: () => void; newCount?: number; quick?: number }) {
@@ -167,11 +180,35 @@ export function Study({ onExit, onDecisions, onMistakes, newCount, quick }: { on
   const bossRef = useRef<BossFight | null>(null)
   const [bossOn, setBossOn] = useState<string | null>(null)
   const [bossFx, setBossFx] = useState<BossFx | null>(null)
+  const bossOut = useRef<BossOut | null>(null)
+  // 도파민 모드 「방송 마무리」: 채점한 답 차례, 가장 크게 터진 순간의 댓글, 마지막 한 장 축포(한 판에 한 번)
+  const plays = useRef<Played[]>([])
+  const comment = useRef<ReturnType<typeof commentOf>>(null)
+  const [fever, setFever] = useState(false)
+  const feverT = useRef<number | undefined>(undefined)
+  useEffect(() => {
+    const off = onHype((s) => {
+      const c = labOn('finale') && labOn('hype') ? commentOf(s) : null
+      if (c && c.score >= (comment.current?.score ?? 0)) comment.current = c
+    })
+    return () => {
+      off()
+      clearTimeout(feverT.current)
+    }
+  }, [])
+  /** 마지막 한 장을 맞힘: 잠깐 조용해졌다가 한꺼번에 터진다 */
+  const lastCheer = (cheerOn: () => void) => {
+    clearHype()
+    setFever(true)
+    clearTimeout(feverT.current)
+    feverT.current = window.setTimeout(cheerOn, 400)
+  }
   /** 보스에게 한 방. 하루 한 번이라 붙고 나면 바로 끈다 */
   const strikeBoss = async (ok: boolean) => {
     const f = bossRef.current!
     const { next, won } = strike(f.state, ok, dayKey())
     f.state = next
+    bossOut.current = { ok, won, hp: next.hp, lemma: f.word.lemma }
     setBossOn(null)
     setBossFx({ id: Date.now(), ok, won, hp: next.hp })
     hype({ t: 'boss', w: f.word.lemma, ok, won })
@@ -332,6 +369,7 @@ export function Study({ onExit, onDecisions, onMistakes, newCount, quick }: { on
     !stage && !feedback && !!current && labOn('hype') && stats.current.cards + stats.current.intros >= 1 && 'hype',
     !stage && !feedback && !!current && labOn('meme') && stats.current.cards + stats.current.intros >= 2 && 'meme',
     !!stage?.boss && 'boss',
+    !!done?.show && 'finale',
   ])
   /** 이번 바퀴에서 「외울게요」 한 단어의 뜻 카드 (바퀴가 끝나면 섞어서 낸다) */
   const pendingRecall = useRef<ReviewItem[]>([])
@@ -446,6 +484,8 @@ export function Study({ onExit, onDecisions, onMistakes, newCount, quick }: { on
       // 방금 한 답을 되돌릴 수 있으면 끝 화면은 잠깐 뒤에 (12/20 UX14: 마지막 답만 되돌릴 수 없었다)
       // 보스를 막 쓰러뜨렸으면 그 장면을 다 보고 끝 화면으로
       else if (bossFx) armFinish(bossFx.won ? 2200 : 1500)
+      // 마지막 한 장 축포도 (조용해졌다가 터지기까지 0.4초 + 볼 시간)
+      else if (fever) armFinish(2400)
       else if (undo) armFinish()
       else void finish()
       return
@@ -572,7 +612,7 @@ export function Study({ onExit, onDecisions, onMistakes, newCount, quick }: { on
     sfx.done()
     const st = stats.current
     const bets = st.betWon + st.betLost ? { won: st.betWon, lost: st.betLost, acc: await betAccuracy() } : undefined
-    setDone({ ...st, streak: s.streak, best: s.best, firstToday: s.first, record: s.record, rank: { before: rankBefore.current, after }, bets })
+    setDone({ ...st, streak: s.streak, best: s.best, firstToday: s.first, record: s.record, rank: { before: rankBefore.current, after }, bets, show: labOn('finale') ? { h: highlightsOf(plays.current, comment.current), boss: bossOut.current } : undefined })
   }
 
   async function onIntro(word: Word, known: boolean) {
@@ -636,7 +676,7 @@ export function Study({ onExit, onDecisions, onMistakes, newCount, quick }: { on
         if (answer.correct) sfx.correct()
         else sfx.wrong()
         void strikeBoss(bossOk)
-      }
+      } else if (isLast && answer.correct) lastCheer(() => hype({ t: 'correct', w: item.word.lemma, level: item.word.level, combo: combo.current, fast: false, hard: false, comeback: true, last: true }))
       setFeedback(item.card.skill !== 'meaning' && item.card.skill !== 'sense' && !answer.correct ? { item, result: answer, leech: false, unlocked: false, again: sameMiss(item, answer), bossHeld: fighting } : null)
       setUndo(null)
       setCurrent(null)
@@ -657,8 +697,8 @@ export function Study({ onExit, onDecisions, onMistakes, newCount, quick }: { on
     const snap = await takeSnapshot(item.card.wordId)
     remember(snap)
     const prevCombo = combo.current
-    // 도파민 모드 「기억하는 시청자」: 이 답을 적기 전까지의 기록 (채팅이 꺼져 있으면 읽지 않는다)
-    const mem = labOn('hype') ? memoryOf(await db.logs.where('wordId').equals(item.card.wordId).toArray(), r.correct) : null
+    // 도파민 모드 「기억하는 시청자」: 이 답을 적기 전까지의 기록 (채팅과 마무리가 꺼져 있으면 읽지 않는다)
+    const mem = labOn('hype') || labOn('finale') ? memoryOf(await db.logs.where('wordId').equals(item.card.wordId).toArray(), r.correct) : null
     const out = await applyReview(item.card, r.grade, r.correct, r.ms, new Date(), r.confidence, r.hinted, meaningOk ? undefined : r.typed, { fmt: r.fmt, ex: r.ex, sess: sessId.current, ...(r.pic ? { pic: r.pic } : {}) })
     if (meaningOk) await missSpelling(item.card.wordId, answer.typed, new Date(), { fmt: 'split', ex: r.ex, sess: sessId.current })
     reward(r.correct)
@@ -686,8 +726,16 @@ export function Study({ onExit, onDecisions, onMistakes, newCount, quick }: { on
     // 도파민 모드 「주접 채팅」: 시청자 반응 (뜻 카드 빠름 = 1.5초 안에 뒤집음, 쓰는 카드는 3초)
     const selfCard = (item.card.skill === 'meaning' || item.card.skill === 'sense') && !r.asFill
     if (fighting) await strikeBoss(bossOk)
+    const comeback = missed.current.has(item.card.wordId)
+    // 다른 뜻 카드는 묻는 뜻이 달라서 하이라이트에 넣지 않는다
+    if (labOn('finale') && item.card.skill !== 'sense') plays.current.push({ id: item.card.wordId, lemma: item.word.lemma, ko: item.word.ko, ok: r.correct, combo: combo.current, comeback, mem })
+    // 보스를 상대한 마지막 장이면 보스 쪽 연출만
+    const last = isLast && r.correct && !fighting
     if (r.correct) {
-      if (!fighting) hype({ t: 'correct', w: item.word.lemma, level: item.word.level, combo: combo.current, fast: r.ms > 0 && r.ms < (selfCard ? 1500 : 3000), hard: r.grade === Rating.Hard, bet, comeback: missed.current.has(item.card.wordId), mem })
+      const streakNow = combo.current
+      const cheerOn = () => hype({ t: 'correct', w: item.word.lemma, level: item.word.level, combo: streakNow, fast: r.ms > 0 && r.ms < (selfCard ? 1500 : 3000), hard: r.grade === Rating.Hard, bet, comeback, mem, last })
+      if (last) lastCheer(cheerOn)
+      else if (!fighting) cheerOn()
       missed.current.delete(item.card.wordId)
     } else {
       if (!fighting) hype({ t: 'wrong', w: item.word.lemma, run: wrongRun.current, bet, mem })
@@ -699,7 +747,7 @@ export function Study({ onExit, onDecisions, onMistakes, newCount, quick }: { on
     else if ((item.card.skill !== 'meaning' && item.card.skill !== 'sense') || r.asFill || out.leech || out.unlockedNow || betMiss) {
       setFeedback({ item, result: r, leech: out.leech, unlocked: out.unlockedNow, paused: out.pausedSkills, betMiss, again: sameMiss(item, r) })
     }
-    setUndo({ snap, item, correct: r.correct, requeuedCardId: out.againAt ? item.card.id : undefined, combo: prevCombo, bet, boss: fighting })
+    setUndo({ snap, item, correct: r.correct, requeuedCardId: out.againAt ? item.card.id : undefined, combo: prevCombo, bet, boss: fighting, played: labOn('finale') && item.card.skill !== 'sense' })
     setCurrent(null)
     } catch (e) {
       // Z1: 저장 공간 부족 · DB 닫힘 등으로 쓰기가 실패하면 화면에 알린다 (카드는 그대로 남는다)
@@ -729,10 +777,14 @@ export function Study({ onExit, onDecisions, onMistakes, newCount, quick }: { on
     const u = undo
     await restoreSnapshot(u.snap)
     combo.current = u.combo ?? 0
+    if (u.played) plays.current.pop()
+    clearTimeout(feverT.current)
+    setFever(false)
     if (u.boss && bossRef.current) {
       const f = bossRef.current
       await restoreBoss(f.snap)
       f.state = f.snap.boss ?? f.state
+      bossOut.current = null
       setBossFx(null)
       setBossOn(f.word.id)
     }
@@ -809,8 +861,18 @@ export function Study({ onExit, onDecisions, onMistakes, newCount, quick }: { on
     }
   }
 
-  /** 카드 위 한 줄: 보스전이면 체력, 아니면 몇 번째 복습인지 */
-  const tallyOf = (q: ReviewItem) => (bossRef.current && bossOn === q.card.wordId ? <BossBar hp={bossRef.current.state.hp} graded={!q.practice} /> : <ReviewTally card={q.card} word={q.word} practice={q.practice} />)
+  /** 이 판의 마지막 한 장 (도파민 모드 「방송 마무리」): 뒤에 남은 것도, 판 끝에 한 번 더 볼 것도, 아직 안 나온 보스도 없다.
+   *  틀린 게 있던 판은 「한 번 더」의 마지막 문제가 마지막 한 장이다 */
+  const isLast =
+    labOn('finale') &&
+    current?.kind === 'review' &&
+    stats.current.cards + 1 >= FINALE_MIN &&
+    !(queue ?? []).some((q) => !(q.kind === 'review' && heldBy(quiz, q.card.skill, soundOff))) &&
+    !practiceLater.current.length &&
+    !pendingRecall.current.length &&
+    (!bossRef.current?.extra || bossRef.current.met)
+  /** 카드 위 한 줄: 보스전이면 체력, 마지막 한 장이면 알림, 아니면 몇 번째 복습인지 */
+  const tallyOf = (q: ReviewItem) => (bossRef.current && bossOn === q.card.wordId ? <BossBar hp={bossRef.current.state.hp} graded={!q.practice} /> : isLast ? <LastCardBar /> : <ReviewTally card={q.card} word={q.word} practice={q.practice} />)
 
   const progress = stats.current.total ? (stats.current.cards + stats.current.intros) / stats.current.total : 0
 
@@ -821,6 +883,7 @@ export function Study({ onExit, onDecisions, onMistakes, newCount, quick }: { on
         {/* 주접 채팅이 켜져 있으면 끝 인사는 채팅이 보낸다 — 둘 다 보내면 밈이 두 번 떴다 (12/14 S7) */}
         {labOn('meme') && <MemePop outro={labOn('hype') ? undefined : { t: 'done' }} />}
         <Done s={done} onExit={onExit} onDecisions={onDecisions} onMistakes={onMistakes} />
+        {coachId && <Coach steps={COACH[coachId as CoachId]} onDone={closeCoach} />}
       </>
     )
   if (empty) {
@@ -936,7 +999,7 @@ export function Study({ onExit, onDecisions, onMistakes, newCount, quick }: { on
         {labOn('progress') ? <LabProgress done={stats.current.cards + stats.current.intros} total={stats.current.total} /> : <Progress value={progress} />}
       </div>
       {!queue && <p className="p-8 text-center text-muted-foreground">불러오는 중…</p>}
-      {queue && !queue.some((x) => !(x.kind === 'review' && heldBy(quiz, x.card.skill, soundOff))) && !current && !feedback && !stage && <p className="p-8 text-center text-muted-foreground">점수 계산 중…</p>}
+      {queue && !queue.some((x) => !(x.kind === 'review' && heldBy(quiz, x.card.skill, soundOff))) && !current && !feedback && !stage && !fever && <p className="p-8 text-center text-muted-foreground">점수 계산 중…</p>}
       {stage?.boss && bossRef.current && (
         <BossIntro
           fight={bossRef.current}
@@ -1015,6 +1078,7 @@ export function Study({ onExit, onDecisions, onMistakes, newCount, quick }: { on
           </div>
         </>
       )}
+      {fever && <FinaleBurst />}
       {bossFx && <BossResult key={bossFx.id} fx={bossFx} onDone={() => setBossFx(null)} />}
       {flash && !bossFx && (
         // 열쇠 앞에 이름을 붙인다: 같은 순간에 뜬 정답 표시와 띠가 같은 시각을 열쇠로 써서 겹쳤다 (12/22)
@@ -1345,6 +1409,7 @@ function Done({ s, onExit, onDecisions, onMistakes }: { s: Summary; onExit: () =
           <Stat label="정답률" value={`${acc}%`} />
           <Stat label="새 단어" value={s.newWords} />
         </div>
+        {s.show && <HighlightPanel h={s.show.h} boss={s.show.boss} />}
         {s.bets && (
           <div className="flex w-full flex-col gap-1 rounded-lg border border-warning/40 bg-warning/5 px-4 py-3 text-left">
             <span className="text-body font-bold">

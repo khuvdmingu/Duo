@@ -17,7 +17,7 @@ import { agoWords, type Memory } from './memory'
  * 진짜 채팅창처럼(12/22): 큰 순간엔 여럿이 같은 말을 도배하고, 가끔 공부와 상관없는 잡담, 알림 줄, 🤖 와의 짧은 대화가 낀다.
  */
 export type HypeEv =
-  | { t: 'correct'; w: string; level?: Level | null; combo: number; fast?: boolean; hard?: boolean; bet?: boolean; comeback?: boolean; mem?: Memory | null }
+  | { t: 'correct'; w: string; level?: Level | null; combo: number; fast?: boolean; hard?: boolean; bet?: boolean; comeback?: boolean; mem?: Memory | null; /** 이 판의 마지막 한 장 (방송 마무리) */ last?: boolean }
   | { t: 'wrong'; w: string; run: number; bet?: boolean; mem?: Memory | null }
   /** 발목 잡은 단어 보스전: ok = 한 칸 깎음, won = 쓰러뜨림 */
   | { t: 'boss'; w: string; ok: boolean; won: boolean }
@@ -219,7 +219,7 @@ function plan(ev: HypeEv, P: TonePack): Omit<HypeShow, 'badge' | 'tone'> | null 
   switch (ev.t) {
     case 'correct': {
       const milestone = ev.combo >= 5 && ev.combo % 5 === 0
-      const big = milestone || !!ev.bet || !!ev.comeback || chance(1 / 14)
+      const big = milestone || !!ev.bet || !!ev.comeback || !!ev.last || chance(1 / 14)
       // 잔잔한 순간에 가끔: 🤖 와의 대화나 잡담 (공부 반응 한 줄 뒤에). 할 말이 있는 단어(지난 기록)면 그 이야기가 먼저다
       if (!big && !ev.fast && !ev.hard && !(ev.mem && rightPool(ev.mem)) && chance(0.16)) {
         const talk = chance(0.5) ? botChat(P) : chatter(P)
@@ -243,7 +243,7 @@ function plan(ev: HypeEv, P: TonePack): Omit<HypeShow, 'badge' | 'tone'> | null 
       if (big) lines.push(say(P.correct, ev))
       const stamp = !big
         ? undefined
-        : { tone: 'good' as const, text: fill(pick(ev.bet ? P.stamp.betWin : ev.comeback ? P.stamp.comeback : milestone ? P.stamp.combo : P.stamp.correct, ev), ev) }
+        : { tone: ev.last ? ('gold' as const) : ('good' as const), text: fill(pick(ev.bet ? P.stamp.betWin : ev.comeback ? P.stamp.comeback : milestone ? P.stamp.combo : P.stamp.correct, ev), ev) }
       return {
         // 도배가 먼저 우르르, 읽을 만한 말은 그 뒤에 남는다
         lines: big ? [...wave(P, P.waves), ...lines.slice(0, 5), ...(chance(0.35) ? system(P) : [])] : [...lines.slice(0, 3), ...(chance(0.06) ? system(P) : [])],
@@ -251,7 +251,7 @@ function plan(ev: HypeEv, P: TonePack): Omit<HypeShow, 'badge' | 'tone'> | null 
         heartSet: 'love',
         stamp,
         rain: big ? L.RAIN.correct : undefined,
-        donate: big && (ev.bet || ev.combo % 10 === 0 || chance(0.4)) ? donation(P.donate, ev, ev.combo >= 10) : undefined,
+        donate: big && (ev.bet || ev.last || ev.combo % 10 === 0 || chance(0.4)) ? donation(P.donate, ev, ev.combo >= 10) : undefined,
         big,
         // 「슝」은 빨리 맞힐 때마다 나면 질린다: 셋에 하나
         cue: ev.bet ? 'betWin' : ev.comeback ? 'comeback' : !big && ev.fast && chance(0.35) ? 'fast' : undefined,
