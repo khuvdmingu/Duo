@@ -1,5 +1,5 @@
 import { db, getKV, setKV } from '@/db/db'
-import type { CardRow, Word } from '@/data/types'
+import type { CardRow, LogRow, Word } from '@/data/types'
 import { startOfDayOffset } from '@/lib/utils'
 import type { Grade } from './scheduler'
 import { POS_ASK_PER_DAY, pickPosAsk, ripeForAsk, withPosAsk, type PosAsk } from './pos'
@@ -42,15 +42,20 @@ export async function findPosAsk(wordId: string, card: CardRow, now = new Date()
   return ask ? { word, ask } : null
 }
 
+/** 되돌린 물음은 오늘 몫에서 뺀다 (되돌리고 다시 답하면 두 번 센다) */
+export async function uncountPosAsk(now = new Date()): Promise<void> {
+  const c = await getKV<DayCount | null>('posAskDay', null)
+  if (c?.day === dayKey(now) && c.n > 0) await setKV('posAskDay', { day: c.day, n: c.n - 1 })
+}
+
 export interface PosAnswer {
   /** 알았음 이상으로 답했나 (겨우 떠올림은 모르는 쪽) */
   ok: boolean
   grade: Grade
   ms: number
   sess?: number
-  /** 답할 때 창 크기와 접고 폄 (12/24, lib/fold.ts): 다른 답 기록과 똑같이 남긴다 */
-  win?: 'w' | 'n'
-  turned?: boolean
+  /** 답 기록에 같이 남길 것: 보여 준 예문, 접는 폰의 화면 꼴, 답하는 사이 접거나 폈나 (학습 화면의 다른 답과 같게) */
+  log?: Pick<LogRow, 'ex' | 'win' | 'turned'>
 }
 
 /**
@@ -69,7 +74,7 @@ export async function answerPosAsk(word: Word, ask: PosAsk, a: PosAnswer, now = 
     if (twin?.status === 'new') {
       snap = await takeSnapshot(twin.id)
       const card = await introduceWord(twin, { asKnown: true, checkInDays: 0, via: 'pos', now })
-      await applyReview(card, a.grade, true, a.ms, now, undefined, undefined, undefined, { fmt: 'card', sess: a.sess, ...(a.win ? { win: a.win } : {}), ...(a.turned ? { turned: true } : {}) })
+      await applyReview(card, a.grade, true, a.ms, now, undefined, undefined, undefined, { fmt: 'card', sess: a.sess, ...a.log })
     }
   }
   const fresh = (await db.words.get(word.id)) ?? word
