@@ -92,7 +92,8 @@ export function Meaning({ word, className = 'text-2xl', showMore = true, senseEd
     return () => {
       stale = true
     }
-  }, [word.id, senseEdit, more.length])
+    // 뜻 글까지 본다 (12/24 V1): 단어장에서 순서만 바꾸면 개수가 같아 「모름」 표시가 옛 자리에 남았다
+  }, [word.id, senseEdit, more.map((s) => s.ko).join('|')]) // eslint-disable-line react-hooks/exhaustive-deps
 
   async function toggle(i: number) {
     const on = await toggleSenseCard(word, i)

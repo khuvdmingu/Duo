@@ -1,7 +1,9 @@
 import { db, getKV, setKV } from '@/db/db'
 import { DEFAULT_SETTINGS, type Example, type Level, type Word } from './types'
 import { SEED, SEED_VERSION } from './seed'
+import { alignToApp, slotsAfterLoad } from './senses'
 import { basePriority } from '@/srs/progress'
+import { moveSenseCards } from '@/srs/senseCards'
 
 /** "뜻1; 뜻2; n:뜻3" → 대표 뜻 + 나머지 뜻(품사가 다르면 표시) */
 export function parseSenses(text: string, pos: string): { ko: string; moreSenses?: Word['moreSenses'] } {
@@ -147,19 +149,6 @@ interface OxWord {
 
 let oxLoading: Promise<void> | null = null
 
-/** 직접 고친 단어의 원래 뜻·예문 (말해보카 「원본으로 되돌리기」). Oxford 단어가 아니면 null */
-export async function originalOf(id: string): Promise<Pick<Word, 'ko' | 'moreSenses' | 'examples'> | null> {
-  const mod = (await import('./oxford.generated.json')) as unknown as { default: { words: OxWord[] } }
-  const o = mod.default.words.find((w) => w.id === id)
-  if (!o?.senses?.length) return null
-  const pos = o.pos[0]
-  return {
-    ko: o.senses[0].ko,
-    moreSenses: o.senses.length > 1 ? o.senses.slice(1).map((s) => (s.pos && s.pos !== pos ? s : { ko: s.ko })) : undefined,
-    examples: o.examples ?? [],
-  }
-}
-
 /** 뜻 목록 → 대표 뜻 + 나머지 뜻 (주품사와 같은 품사는 pos 를 적지 않는다) */
 function sensesOf(o: OxWord): { ko: string; moreSenses?: Word['moreSenses'] } | null {
   const pos = o.pos[0]
@@ -198,6 +187,12 @@ type ContentKey = (typeof CONTENT_KEYS)[number]
 function contentOf(o: OxWord): Partial<Pick<Word, ContentKey>> {
   const s = sensesOf(o)
   return clean({ lemma: o.lemma, pos: o.pos[0], level: o.level, ...extraOf(o), ko: s?.ko ?? '', moreSenses: s?.moreSenses, examples: o.examples ?? [] })
+}
+
+/** 앱 단어 자료의 이 단어: 원래 뜻·예문·그림 (단어장 고치기와 「원본으로 되돌리기」). 앱 자료에 뜻이 없는 단어면 null */
+export async function originalOf(id: string): Promise<(Partial<Word> & Pick<Word, 'ko' | 'examples'>) | null> {
+  const o = (await appWordMap()).get(id)
+  return o?.senses?.length ? { ko: '', examples: [], ...contentOf(o) } : null
 }
 
 let appWords: Promise<Map<string, OxWord>> | null = null
@@ -261,7 +256,7 @@ export function hydrateWords(words: SlimWord[], app: Map<string, OxWord>): Word[
  * 이미 있는 단어는 수준·뜻·예문만 고치고 진도(상태·카드)는 그대로 둔다.
  * 12/9 (D4): 한 단어씩 update 하던 것을 메모리에서 합쳐 bulkPut 한 번으로 (앱을 올린 뒤 첫 실행이 빨라짐).
  */
-const LOADER_REV = 'r7'
+const LOADER_REV = 'r8'
 
 /** 빌드할 때 심는 단어 파일의 판 (vite.config.ts). 시험·옛 빌드에는 없다 */
 declare const __OX_VERSION__: string | undefined
@@ -275,11 +270,12 @@ export function ensureOxford(): Promise<void> {
     const mod = (await import('./oxford.generated.json')) as unknown as { default: { version: string; words: OxWord[] } }
     const data = mod.default
     if (!data.words?.length) return
-    // LOADER_REV: 넣는 칸이 늘면 올려서 한 번 더 넣는다 (r2 = oxList, 12/7)
+    // LOADER_REV: 넣는 칸이 늘면 올려서 한 번 더 넣는다 (r2 = oxList, 12/7 · r8 = 뜻을 고친 단어의 그림·예문 번호 바로잡기, 12/24)
     const version = `${data.version}·${LOADER_REV}`
     if ((await getKV<string>('oxfordVersion', '')) === version) return
     const now = Date.now()
-    await db.transaction('rw', db.words, db.kv, async () => {
+    await db.transaction('rw', db.words, db.kv, db.cards, db.logs, async () => {
+      const senseWords = new Set((await db.cards.where('skill').equals('sense').toArray()).map((c) => c.wordId))
       const existing = new Map((await db.words.bulkGet(data.words.map((w) => w.id))).filter(Boolean).map((w) => [w!.id, w!]))
       const adds: Word[] = []
       const puts: Word[] = []
@@ -293,17 +289,23 @@ export function ensureOxford(): Promise<void> {
           // 내가 넣은 문장만 남긴다 (12/10 K1: 예전엔 「새 자료에 없는 옛 예문」 전부라, 원본에서 고쳐진 옛 예문이 내 문장처럼 맨 앞에 쌓였다).
           // 직접 넣은 문장은 user 표시, 그 전 것은 해석(ko)이 없다 — 원본 예문은 모두 해석이 있다
           const keepUser = old.examples.filter((e) => (e.user || !e.ko) && !ex.some((x) => x.en === e.en))
-          puts.push(clean({
+          // 직접 적은 뜻은 덮어쓰지 않는다
+          const ownSenses = !content || !!old.userEdited || (old.source === 'user' && !!old.ko)
+          const next: Word = clean({
             ...old,
             level: o.level,
             ...extra,
             source: old.source === 'user' ? 'user' : 'oxford',
             // 아직 안 배운 시작용 단어는 Oxford 단어와 같은 순서 규칙(수준별로 고르게 섞음)을 따른다
             ...(old.status === 'new' && old.source === 'seed' ? { priority: basePriority(o.level, o.rank, DEFAULT_SETTINGS.goalLevels) } : {}),
-            // 직접 적은 뜻은 덮어쓰지 않는다
-            ...(content && !old.userEdited && !(old.source === 'user' && old.ko) ? content : {}),
+            ...(ownSenses ? {} : content),
             examples: content && !old.userEdited ? [...(old.source === 'seed' ? [] : keepUser), ...ex] : old.examples,
-          }))
+          })
+          // 내 뜻 목록을 지킨 단어는 그림·예문 번호를 그 목록에 맞춘다 (12/24 V1: 예전엔 앱 번호 그대로 다시 씌워, 지운 뜻의 그림이 다른 뜻 옆에 떴다)
+          if (content && ownSenses) clean(Object.assign(next, alignToApp(next, contentOf(o))))
+          puts.push(next)
+          // 앱 자료에서 뜻의 순서나 개수가 바뀌었으면 「다른 뜻」 카드도 따라 옮긴다. 이제 없는 뜻을 가리키는 카드는 뺀다
+          if (senseWords.has(o.id)) await moveSenseCards(o.id, slotsAfterLoad(old, next, contentOf(o)))
         } else {
           adds.push({
             id: o.id,
