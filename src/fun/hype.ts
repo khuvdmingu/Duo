@@ -115,7 +115,9 @@ const fill = (s: string, ev: { w?: string; combo?: number }) => s.replaceAll('{w
 
 /** 방금 말한 사람들 (같은 사람이 잇달아 말하지 않게) */
 let lastNicks: string[] = []
-function nickOf(xs: readonly string[]): string {
+function nickOf(all: readonly string[], avoid?: string): string {
+  // 답글을 단 사람은 원글 쓴 사람이 아니게 (12/24 QA H3: 둘뿐인 중계석에서 캐스터가 자기 말에 「ㄴ」 답글을 달았다)
+  const xs = avoid && all.some((n) => n !== avoid) ? all.filter((n) => n !== avoid) : all
   const free = xs.filter((n) => !lastNicks.includes(n))
   // 둘뿐인 중계석처럼 사람이 적으면 직전 사람만 피한다
   const from = free.length ? free : xs.filter((n) => n !== lastNicks[lastNicks.length - 1])
@@ -125,16 +127,16 @@ function nickOf(xs: readonly string[]): string {
 }
 const nick = (P: TonePack) => nickOf(P.nicks)
 /** 이 대사를 하는 사람을 찾아 닉네임과 딱지를 붙인다 */
-function lineOf(P: TonePack, raw: string, ev: Ctx = {}): HypeLine {
+function lineOf(P: TonePack, raw: string, ev: Ctx = {}, avoid?: string): HypeLine {
   const who = P.speaker?.(raw)
-  const n = nickOf(who?.nicks ?? P.nicks)
+  const n = nickOf(who?.nicks ?? P.nicks, avoid)
   return { nick: n, text: fill(raw, ev), tag: who?.tag ?? P.tagOf?.(n) }
 }
 /** 여러 번 뽑아 보고 조건에 맞는 첫 대사를 쓴다 (안 맞으면 마지막 것) */
-function sayAs(P: TonePack, pool: readonly string[], ev: Ctx, ok: (raw: string) => boolean = () => true): HypeLine {
+function sayAs(P: TonePack, pool: readonly string[], ev: Ctx, ok: (raw: string) => boolean = () => true, avoid?: string): HypeLine {
   let raw = pick(pool, ev)
   for (let i = 0; i < 12 && !ok(raw); i++) raw = pick(pool, ev)
-  return lineOf(P, raw, ev)
+  return lineOf(P, raw, ev, avoid)
 }
 const any = <T,>(xs: readonly T[]): T => xs[Math.floor(Math.random() * xs.length)]
 const shuffled = <T,>(xs: readonly T[]) => xs.map((x) => [Math.random(), x] as const).sort((a, b) => a[0] - b[0]).map((x) => x[1])
@@ -190,7 +192,7 @@ function plan(ev: HypeEv, P: TonePack): Omit<HypeShow, 'badge' | 'tone'> | null 
       // 사관, 화면자막처럼 혼자인 사람도 한 반응에 한 번만
       if (who?.nicks.length === 1 && spoke.has(who.nicks[0])) return false
       return !prev || !P.replyOk || P.replyOk(raw, prev.tag)
-    })
+    }, prev?.nick)
     if (ln.tag) spoke.add(ln.tag.text)
     spoke.add(ln.nick)
     return ln

@@ -85,7 +85,16 @@ export function HypeChat({ outro }: { outro?: HypeEv }) {
 
   /** 이 번호까지의 반응은 지웠다 (아직 안 뜬 줄도 띄우지 않는다) */
   const cutoff = useRef(0)
+  /**
+   * 지운 횟수. 지우기 전에 시작한 반응의 늦게 뜨는 것(도장·후원·이모지 비·큰 소리)도 띄우지 않는다
+   * (12/24 QA H4: 되돌리기나 다음 카드 입력으로 채팅 줄만 지워지고 되돌린 답의 도장과 후원은 그대로 떴다)
+   */
+  const clears = useRef(0)
   const clear = () => {
+    clears.current++
+    setStamp(null)
+    setDonate(null)
+    setRain([])
     if (cutoff.current === batchSeq) return
     cutoff.current = batchSeq
     const cut = batchSeq
@@ -114,8 +123,11 @@ export function HypeChat({ outro }: { outro?: HypeEv }) {
 
   function play(s: HypeShow) {
     const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+    const c0 = clears.current
+    const alive = () => clears.current === c0
     // 다음 카드·피드백 화면이 그려진 뒤에 빈 곳을 잰다
     later(140, () => {
+      if (!alive()) return
       const b = freeBand()
       setBand(b)
       const gap = s.big ? LINE_GAP.big : LINE_GAP.small
@@ -126,7 +138,7 @@ export function HypeChat({ outro }: { outro?: HypeEv }) {
       const times = s.lines.map((ln, i) => (i ? (at += ln.wave ? LINE_GAP.wave : gap) : 0))
       s.lines.forEach((ln, i) =>
         later(times[i], () => {
-          if (batch <= cutoff.current) return
+          if (batch <= cutoff.current || !alive()) return
           const id = next()
           setLines((xs) => [...xs.slice(-(KEEP_LINES - 1)), { ...ln, id, batch, color: ln.bot ? '#9ad0ff' : colorOf(ln.nick), face: faces && !ln.sys ? faceFor(s.tone, ln) : undefined }])
           if (ln.bot) hypeSfx.cue('bot')
@@ -166,6 +178,7 @@ export function HypeChat({ outro }: { outro?: HypeEv }) {
       if (s.big) {
         const { tone } = s
         later(s.cue ? 260 : 0, () => {
+          if (!alive()) return
           if (s.heartSet === 'pat') hypeSfx.bad(tone)
           else if (tone === 'live') aside(sfx.airhorn)
           else hypeSfx.big(tone)
@@ -179,7 +192,7 @@ export function HypeChat({ outro }: { outro?: HypeEv }) {
         const y = above > 90 ? b.gapTop! + above / 2 : window.innerHeight * 0.42
         setStamp({ id, text: s.stamp.text, tone: s.stamp.tone, y })
         // 글씨가 떨어져 닿는 때 (fun.css hype-stamp 14%)
-        later(170, () => hypeSfx.cue('stamp'))
+        later(170, () => alive() && hypeSfx.cue('stamp'))
         later(1300, () => setStamp((x) => (x?.id === id ? null : x)))
       }
       if (s.rain && !reduce) {
@@ -193,6 +206,7 @@ export function HypeChat({ outro }: { outro?: HypeEv }) {
         const d = s.donate
         // 큰 소리가 잦아들 즈음 후원 알림 + 후원 곡 (금액이 클수록 길고 화려하게)
         later(s.big ? (s.cue ? 1200 : 950) : 300, () => {
+          if (!alive()) return
           const id = next()
           aside(() => sfx.donate(d.amount >= 30000 ? 3 : d.amount >= 5000 ? 2 : 1))
           setDonate({ id, ...d, top: topBarBottom() + 8 })

@@ -297,8 +297,13 @@ export function Coach({ steps, onDone, title = '클라드' }: { steps: CoachStep
   useEffect(() => {
     if (reducedMotion()) return setN(say.length)
     setN(0)
+    // 다 쓰면 멈춘다 (12/24 QA H7: 글이 다 나온 뒤에도 26ms 마다 돌았다)
     const t = setInterval(() => setN((x) => (x >= say.length ? x : x + 1)), 26)
-    return () => clearInterval(t)
+    const s = setTimeout(() => clearInterval(t), 26 * (say.length + 2))
+    return () => {
+      clearInterval(t)
+      clearTimeout(s)
+    }
   }, [i, say])
   useEffect(() => {
     sfx.stage()
@@ -412,9 +417,14 @@ export function Coach({ steps, onDone, title = '클라드' }: { steps: CoachStep
               )}
             </Grow>
             <div className="flex items-center justify-between gap-2" onClick={(e) => e.stopPropagation()}>
-              <button className="px-1 py-2 text-meta text-muted-foreground" onClick={close}>
-                {i < steps.length - 1 ? '건너뛰기' : ''}
-              </button>
+              {/* 마지막 장에는 빈 단추를 두지 않는다 (12/24 QA H5: 글 없는 단추가 「버튼」으로만 읽혔다) */}
+              {i < steps.length - 1 ? (
+                <button className="px-1 py-2 text-meta text-muted-foreground" onClick={close}>
+                  건너뛰기
+                </button>
+              ) : (
+                <span />
+              )}
               <Button size="sm" className={cn('min-w-24', full && 'coach-ready')} onClick={next}>
                 {i < steps.length - 1 ? '다음' : '알겠어요!'}
               </Button>

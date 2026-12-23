@@ -78,12 +78,21 @@ export function aside(f: () => void) {
     onSide = false
   }
 }
-/** 발음이 시작되면 곁소리를 줄이고, 끝나면 되돌린다 */
-export function hushAside(on: boolean) {
-  hushed = on
+/** 곁소리를 줄이고 있는 쪽 (발음 'tts', 짤 'meme') */
+const hushBy = new Set<string>()
+/**
+ * 발음이 시작되면 곁소리를 줄이고, 끝나면 되돌린다. 줄이는 쪽이 둘이라 누가 줄였는지 센다
+ * (12/24 QA H2: 짤이 닫히며 발음 중에 소리를 되살리거나, 발음이 끝나며 짤 중에 되살렸다)
+ */
+export function hushAside(on: boolean, who: 'tts' | 'meme' = 'tts') {
+  if (on) hushBy.add(who)
+  else hushBy.delete(who)
+  const h = hushBy.size > 0
+  if (h === hushed) return
+  hushed = h
   if (!ctx || !side) return
   side.gain.cancelScheduledValues(ctx.currentTime)
-  side.gain.setTargetAtTime(on ? HUSH : 1, ctx.currentTime, on ? 0.03 : 0.15)
+  side.gain.setTargetAtTime(h ? HUSH : 1, ctx.currentTime, h ? 0.03 : 0.15)
 }
 
 /** 음 하나: 부드럽게 올라갔다 사라지는 소리 */
