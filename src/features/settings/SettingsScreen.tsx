@@ -163,7 +163,7 @@ export function SettingsScreen({ onExit, onGuide, onTour, onWidgets, start }: { 
       window.clearTimeout(saveT.current)
       const p = pending.current
       pending.current = null
-      void persist(p)
+      void persist(p).catch(() => {})
     }
     document.addEventListener('visibilitychange', onHide)
     // 나갈 때 아직 안 쓴 게 있으면 마저 저장
