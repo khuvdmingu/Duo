@@ -830,7 +830,7 @@ export function Study({ onExit, onDecisions, onMistakes, newCount, quick }: { on
                 createPortal(
                 <>
                   <div className="fixed inset-0 z-40" onClick={() => setQuizOpen(false)} aria-hidden />
-                  <div role="menu" aria-label="문제 모양" className="fixed right-[calc(var(--gutter)+16px)] z-50 flex w-72 max-w-[calc(100vw-2rem)] flex-col gap-1 rounded-lg border bg-card p-2 shadow-lg" style={{ top: quizMenuTop }}>
+                  <div role="menu" aria-label="문제 모양" className="fixed right-[calc(var(--gutter-r)+16px)] z-50 flex w-72 max-w-[calc(var(--free)-2rem)] flex-col gap-1 rounded-lg border bg-card p-2 shadow-lg" style={{ top: quizMenuTop }}>
                     <span className="px-2 pt-1 text-cap font-semibold text-muted-foreground">문제 모양, 다음 공부도 이대로</span>
                     {QUIZ_MODES.map((m) => (
                       <button
@@ -941,14 +941,14 @@ export function Study({ onExit, onDecisions, onMistakes, newCount, quick }: { on
       )}
       {flash && (
         // 열쇠 앞에 이름을 붙인다: 같은 순간에 뜬 정답 표시와 띠가 같은 시각을 열쇠로 써서 겹쳤다 (12/22)
-        <div key={`flash-${flash.id}`} aria-hidden className="flash-pop pointer-events-none fixed top-1/3 left-1/2 z-30 -translate-x-1/2">
+        <div key={`flash-${flash.id}`} aria-hidden className="flash-pop pointer-events-none fixed top-1/3 left-[calc(50%+var(--shift))] z-30 -translate-x-1/2">
           <div className={flash.ok ? 'flex size-16 items-center justify-center rounded-full bg-success text-background shadow-lg' : 'flex size-16 items-center justify-center rounded-full bg-danger text-background shadow-lg'}>
             {flash.ok ? <Check className="size-9" strokeWidth={3} /> : <X className="size-9" strokeWidth={3} />}
           </div>
         </div>
       )}
       {toast && (
-        <div key={`toast-${toast.id}`} role="status" className="toast-pop pointer-events-none fixed top-20 left-1/2 z-30 w-max max-w-[calc(100vw-32px)] -translate-x-1/2 rounded-[22px] bg-warning px-4 py-2 text-center text-sm font-bold break-keep text-balance text-background shadow-lg">
+        <div key={`toast-${toast.id}`} role="status" className="toast-pop pointer-events-none fixed top-20 left-[calc(50%+var(--shift))] z-30 w-max max-w-[calc(var(--free)-32px)] -translate-x-1/2 rounded-[22px] bg-warning px-4 py-2 text-center text-sm font-bold break-keep text-balance text-background shadow-lg">
           {toast.text}
         </div>
       )}

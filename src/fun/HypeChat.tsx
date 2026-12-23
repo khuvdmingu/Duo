@@ -251,8 +251,8 @@ export function HypeChat({ outro }: { outro?: HypeEv }) {
       {band && lines.length > 0 && (
         <div
           ref={chatRef}
-          className="hype-chat fixed left-[calc(var(--gutter)+16px)] z-[35] flex flex-col justify-end gap-1 overflow-hidden"
-          style={{ top: band.top, height: h, right: 'calc(var(--gutter) + 64px)' }}
+          className="hype-chat fixed left-[calc(var(--gutter-l)+16px)] z-[35] flex flex-col justify-end gap-1 overflow-hidden"
+          style={{ top: band.top, height: h, right: 'calc(var(--gutter-r) + 64px)' }}
         >
           {h >= 96 && (
             <span className="hype-live mb-0.5 self-start rounded-md bg-danger px-1.5 py-px text-cap font-black tracking-wide text-white">
@@ -314,7 +314,7 @@ export function HypeChat({ outro }: { outro?: HypeEv }) {
       {hearts.map((p) => (
         <span
           key={p.id}
-          className="hype-heart fixed right-5 z-[35]"
+          className="hype-heart fixed right-[calc(var(--sr)+20px)] z-[35]"
           style={{ top: p.y, fontSize: p.size, animationDuration: `${p.dur}ms`, animationDelay: `${p.delay}ms`, ['--dx' as string]: `${p.dx}px` }}
         >
           {p.ch}
@@ -333,7 +333,7 @@ export function HypeChat({ outro }: { outro?: HypeEv }) {
         </span>
       ))}
       {stamp && (
-        <div key={stamp.id} className="fixed left-1/2 z-[37] -translate-x-1/2 -translate-y-1/2" style={{ top: stamp.y }}>
+        <div key={stamp.id} className="fixed left-[calc(50%+var(--shift))] z-[37] -translate-x-1/2 -translate-y-1/2" style={{ top: stamp.y }}>
           <span className={`hype-title hype-stamp hype-stamp-${stamp.tone} block leading-none whitespace-nowrap`} style={{ fontSize: stampSize(stamp.text) }}>
             {stamp.text}
           </span>
@@ -342,7 +342,7 @@ export function HypeChat({ outro }: { outro?: HypeEv }) {
       {donate && (
         <div
           key={donate.id}
-          className={'hype-donate fixed inset-x-4 z-[37] flex flex-col items-center gap-0.5 rounded-2xl border-2 border-warning bg-black/80 px-4 py-3 text-center text-white shadow-xl backdrop-blur' + (donate.amount >= 30000 ? ' hype-donate-big' : '')}
+          className={'hype-donate fixed right-[calc(var(--sr)+16px)] left-[calc(var(--sl)+16px)] z-[37] flex flex-col items-center gap-0.5 rounded-2xl border-2 border-warning bg-black/80 px-4 py-3 text-center text-white shadow-xl backdrop-blur' + (donate.amount >= 30000 ? ' hype-donate-big' : '')}
           style={{ top: donate.top, animationDuration: donate.amount >= 30000 ? '3.4s' : '3s' }}
         >
           <span className="hype-title text-lead break-keep text-balance">

@@ -221,6 +221,7 @@ export function SwipeCard({ children, onSwipe, mode, labels, tones = {}, enabled
       <div className="relative flex flex-1 overflow-x-clip px-4 pt-2">
         <div
           ref={ref}
+          data-swipe={swipe || undefined}
           role="group"
           aria-label={`오른쪽: ${labels.right}, 왼쪽: ${labels.left}${labels.up ? `, 위: ${labels.up}` : ''}`}
           className={cn(

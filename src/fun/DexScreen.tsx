@@ -153,7 +153,7 @@ function DexTile({ c, onOpen }: { c: DexCard; onOpen: () => void }) {
         <span>{c.word.level ?? ''}</span>
       </span>
       {/* 세 칸 카드 폭에 맞춰 긴 단어만 작게 (fitWord 와 같은 글자 폭 0.56em) */}
-      <span lang="en" className="font-word leading-tight font-bold" style={{ fontSize: `min(1.0625rem, calc((100vw - 120px) / 3 / ${(Math.max(...c.word.lemma.split(' ').map((x) => x.length)) * 0.56).toFixed(2)}))`, overflowWrap: 'anywhere' }}>
+      <span lang="en" className="font-word leading-tight font-bold" style={{ fontSize: `min(1.0625rem, calc((var(--free) - 120px) / 3 / ${(Math.max(...c.word.lemma.split(' ').map((x) => x.length)) * 0.56).toFixed(2)}))`, overflowWrap: 'anywhere' }}>
         {c.word.lemma}
       </span>
       <span className="line-clamp-2 text-cap leading-tight opacity-80">{plainDots(c.word.ko)}</span>

@@ -33,6 +33,15 @@ export const isTurn = (from: number, to: number) => from > 0 && to > 0 && Math.a
  */
 export const isTwoPane = (w: number, screenW: number, screenH: number) => w >= TWO_PORTRAIT_W || (w >= TWO_W && screenW > screenH)
 
+/**
+ * 접은 아이폰 듀오의 카메라 자리 (12/24 사용자: 「접으면 카메라에 설정 단추가 가려진다」).
+ * 접은 화면은 폭 466 이고 오른쪽 84 가 시계와 카메라 자리다. 보통은 safe-area-inset-right 로 알려 주지만 홈 화면에 깐 웹앱은 문서가 없어서,
+ * 창이 466 을 다 쓰면 값이 0 이어도 비우고(side), 이미 빠진 382(돌리면 594)로 오면 또 비우지 않는다(inside).
+ * 다른 아이폰에는 없는 폭이라 이것만으로 가린다
+ */
+export const camOf = (ua: string, w: number): 'side' | 'inside' | null =>
+  !/iPhone/.test(ua) ? null : Math.abs(w - 466) <= 2 ? 'side' : Math.abs(w - 382) <= 2 || Math.abs(w - 594) <= 2 ? 'inside' : null
+
 /* ---------------- 카드 시계 ---------------- */
 
 /**
@@ -88,6 +97,9 @@ function mark() {
   const d = document.documentElement.dataset
   d.win = winOf(window.innerWidth)
   d.panes = isTwoPane(window.innerWidth, window.screen.width, window.screen.height) ? 'two' : 'one'
+  const cam = camOf(navigator.userAgent, window.innerWidth)
+  if (cam) d.cam = cam
+  else delete d.cam
 }
 
 /*

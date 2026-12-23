@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
-import { CardClock, SETTLE_MS, foldMoving, installFold, isTurn, isTwoPane, winOf } from './fold'
+import { CardClock, SETTLE_MS, camOf, foldMoving, installFold, isTurn, isTwoPane, winOf } from './fold'
 
 const none = { turn: false, away: false }
 
@@ -22,6 +22,17 @@ describe('접힘 알아채기', () => {
     expect(isTwoPane(734, 734, 972)).toBe(false)
     expect(isTwoPane(480, 972, 734)).toBe(false)
     expect(isTwoPane(466, 466, 737)).toBe(false)
+  })
+})
+
+describe('접은 듀오의 카메라 자리', () => {
+  const duo = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15'
+  it('창이 카메라 밑까지 오면 비우고, 이미 빠져 있으면 두 번 비우지 않는다', () => {
+    expect([466, 382, 594].map((w) => camOf(duo, w))).toEqual(['side', 'inside', 'inside'])
+  })
+  it('펼친 듀오, 다른 아이폰, 폴드8 은 건드리지 않는다', () => {
+    expect([669, 951, 375, 390, 393, 402, 430, 440].map((w) => camOf(duo, w))).toEqual(Array(8).fill(null))
+    expect(camOf('Mozilla/5.0 (Linux; Android 17; SM-F971N) Chrome/146', 466)).toBe(null)
   })
 })
 
