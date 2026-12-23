@@ -485,11 +485,21 @@ export function Study({ onExit, onDecisions, onMistakes, newCount, quick }: { on
     }
   }, [quizOpen])
   const touched = () => stats.current.cards + stats.current.intros > 0
-  exitRef.current = () => (done || !touched() ? onExit() : setAskExit(true))
+  /** 끝 화면을 기다리던 중에 나가기 창을 열었는지 (12/24 QA F2: 창이 떠 있는 동안 타이머가 돌아 끝 화면이 창을 덮고, 「저장하지 않고 나가기」를 눌러도 오늘 완료가 남았다) */
+  const finishPaused = useRef(false)
+  exitRef.current = () => {
+    if (done || !touched()) return onExit()
+    // 이미 끝내는 중(점수 계산 중)이면 이번 판은 저장됐다 → 묻지 않고 나간다
+    if (finishing.current) return onExit()
+    if (cancelFinish()) finishPaused.current = true
+    setAskExit(true)
+  }
 
   async function exitSaving() {
     // 끝 화면을 기다리던 중에 나가면 오늘 완료 표시는 여기서 (finish 가 하던 일, UX14)
-    if (cancelFinish() && !finishing.current) {
+    const wasWaiting = cancelFinish() || finishPaused.current
+    finishPaused.current = false
+    if (wasWaiting && !finishing.current) {
       finishing.current = true
       await markTodayDone().catch(() => undefined)
     }
@@ -502,6 +512,7 @@ export function Study({ onExit, onDecisions, onMistakes, newCount, quick }: { on
     if (discarding.current) return
     discarding.current = true
     cancelFinish()
+    finishPaused.current = false
     // 방금 한 답을 쓰는 중이면 끝나길 기다렸다가 되돌린다 (Duet L6: 예전엔 누름이 조용히 무시되었다)
     for (let t = 0; busy.current && t < 100; t++) await new Promise((r) => setTimeout(r, 50))
     busy.current = true
@@ -654,6 +665,8 @@ export function Study({ onExit, onDecisions, onMistakes, newCount, quick }: { on
     if (finishing.current) return
     // 「뜻은 알았나요?」를 묻는 중이면 아직 기록 전이다 → 앞 카드의 답이 아니라 이 카드를 다시 세운다 (12/14 S2: 앞 카드가 되돌려지고 이 카드는 판에서 사라졌다)
     if (feedback?.askSplit && !busy.current) {
+      // 되돌린 답의 철자는 「아까도 똑같이 썼어요」에 쓰지 않는다 (12/24 QA F4)
+      wrongTyped.current.delete(feedback.item.word.id)
       setCurrent(feedback.item)
       setFeedback(null)
       return
@@ -667,6 +680,7 @@ export function Study({ onExit, onDecisions, onMistakes, newCount, quick }: { on
     try {
     const u = undo
     await restoreSnapshot(u.snap)
+    wrongTyped.current.delete(u.snap.wordId) // 12/24 QA F4
     combo.current = u.combo ?? 0
     if (sessionSnaps.current.get(u.snap.wordId) === u.snap) sessionSnaps.current.delete(u.snap.wordId)
     const st = stats.current
@@ -712,8 +726,10 @@ export function Study({ onExit, onDecisions, onMistakes, newCount, quick }: { on
       // 지금 보던 카드가 바로 그 다시 낼 사본이면 버린다 (12/10 Q2: 남은 카드가 한 장일 때 되돌린 「몰랐음」이 사본으로 되살아나던 것)
       const curIsCopy = !dropped && !!u.requeuedCardId && current?.kind === 'review' && !current.practice && current.card.id === u.requeuedCardId
       if (curIsCopy) st.total--
-      // 지금 보던 카드는 다시 앞으로
-      if (current && !curIsCopy && !isPractice(current)) next.unshift(current)
+      // 지금 보던 카드는 다시 앞으로. 되돌린 소개 단어의 떠올리기 카드를 보던 중이면 버린다 (12/24 QA F1: 위에서 뺀 카드가
+      // 여기서 되살아나 같은 뜻 카드를 두 번 묻거나, 「알아요」로 바꾼 뒤 옛 카드로 채점해 새 확인 카드를 덮어썼다)
+      const ownRecall = u.item.kind === 'intro' && current?.kind === 'review' && current.card.wordId === u.snap.wordId
+      if (current && !curIsCopy && !isPractice(current) && !ownRecall) next.unshift(current)
       // 바퀴의 마지막 소개를 되돌렸는데 떠올리기 표시가 이미 지나갔으면 다시 끼운다 (Duet L4: 다시 「외울게요」 해도
       // pendingRecall 에만 들어가고 떠올리기가 안 와서, 그 단어를 이번 판에 떠올리지 않고 「N 남음」이 끝까지 남았다).
       // 이미 섞어 낸 이번 바퀴 단어들도 다시 모은다 (12/22)
@@ -951,7 +967,13 @@ export function Study({ onExit, onDecisions, onMistakes, newCount, quick }: { on
           intros={stats.current.intros}
           onSave={exitSaving}
           onDiscard={exitDiscarding}
-          onStay={() => setAskExit(false)}
+          onStay={() => {
+            setAskExit(false)
+            if (finishPaused.current) {
+              finishPaused.current = false
+              armFinish()
+            }
+          }}
         />
       )}
     </div>
@@ -1188,7 +1210,8 @@ function FeedbackView({ f, onNext, onSplit, showDiff = true }: { f: Feedback; on
             {typoLike ? lines('철자만 살짝 틀린 것 같아요. 뜻을 알았다면 뜻은 맞은 걸로 칠게요.') : lines('뜻을 알았다면 뜻은 맞은 걸로 치고, 철자만 따로 연습해요.')}
           </p>
         )}
-        <WordDetail word={item.word} exampleIndex={item.card.fsrs.reps} allExamples />
+        {/* 「뜻은 알았나요?」도 스스로 채점하는 화면이라 뜻을 그림보다 먼저 (12/24 QA F5, 12/23 answerFirst 와 같게) */}
+        <WordDetail word={item.word} exampleIndex={item.card.fsrs.reps} allExamples answerFirst={!!split} />
         {f.unlocked && (
           <p className="rounded-md bg-secondary px-3 py-2 text-sm text-secondary-foreground">
             {lines('새 카드 해금! 뜻을 익혀서 이 단어의 빈칸 문장, 듣기 카드가 열렸어요.')}
