@@ -1,0 +1,113 @@
+diff --git a/android/app/src/main/java/io/github/khuvdmingu/duo/MainActivity.java b/android/app/src/main/java/io/github/khuvdmingu/duo/MainActivity.java
+index e4f111442..ee6a7bf64 100644
+--- a/android/app/src/main/java/io/github/khuvdmingu/duo/MainActivity.java
++++ b/android/app/src/main/java/io/github/khuvdmingu/duo/MainActivity.java
+@@ -23,6 +23,13 @@ public class MainActivity extends BridgeActivity {
+         if (savedInstanceState == null) keepScreen(getIntent());
+     }
+ 
++    @Override
++    protected void onStop() {
++        super.onStop();
++        // 설정에서 고른 앱 아이콘은 앱을 나갈 때 바꾼다 (12/24 QA N1: 쓰는 중에 바꾸면 폰이 앱을 닫기도 했다)
++        WidgetBridgePlugin.applyPendingIcon(this);
++    }
++
+     @Override
+     protected void onNewIntent(Intent intent) {
+         super.onNewIntent(intent);
+diff --git a/android/app/src/main/java/io/github/khuvdmingu/duo/WidgetBridgePlugin.java b/android/app/src/main/java/io/github/khuvdmingu/duo/WidgetBridgePlugin.java
+index 0910e9aac..c699e9102 100644
+--- a/android/app/src/main/java/io/github/khuvdmingu/duo/WidgetBridgePlugin.java
++++ b/android/app/src/main/java/io/github/khuvdmingu/duo/WidgetBridgePlugin.java
+@@ -30,25 +30,44 @@ public class WidgetBridgePlugin extends Plugin {
+     }
+ 
+     /**
+-     * 앱 아이콘 바꾸기: 아래 all 중 하나의 별칭(activity-alias)만 켠다.
+-     * 새 것을 먼저 켜고 나머지를 끈다 (아이콘이 잠깐도 없지 않게). 앱은 끄지 않는다.
++     * 앱 아이콘 바꾸기: 고른 것을 적어 두고, 앱을 나갈 때(MainActivity.onStop) 바꾼다 (12/24 QA N1).
++     * 지금 켜져 있는 별칭을 끄면 DONT_KILL_APP 이어도 폰이 앱을 닫는 일이 있어, 쓰는 중에는 바꾸지 않는다.
+      */
+     @PluginMethod
+     public void setIcon(PluginCall call) {
+         String name = call.getString("name", "kiwi1");
+-        String[] all = {
+-            "clawd1", "clawd4", "clawd5", "clawd6", "clawd7", "clawd8", "clawd9", "clawd10", "clawd11", "clawd12", "clawd13", "clawd14",
+-            "kiwi1", "kiwi4", "kiwi5", "kiwi6", "kiwi7", "kiwi8", "kiwi9", "kiwi10",
+-            "letter1", "letter2", "letter3", "letter4"
+-        };
+-        PackageManager pm = getContext().getPackageManager();
+-        String pkg = getContext().getPackageName();
+-        boolean known = false;
+-        for (String n : all) if (n.equals(name)) known = true;
+-        if (!known) {
++        if (!known(name)) {
+             call.reject("모르는 아이콘: " + name);
+             return;
+         }
++        WidgetData.prefs(getContext()).edit().putString("pendingIcon", name).apply();
++        call.resolve();
++    }
++
++    private static final String[] ALL_ICONS = {
++        "clawd1", "clawd4", "clawd5", "clawd6", "clawd7", "clawd8", "clawd9", "clawd10", "clawd11", "clawd12", "clawd13", "clawd14",
++        "kiwi1", "kiwi4", "kiwi5", "kiwi6", "kiwi7", "kiwi8", "kiwi9", "kiwi10",
++        "letter1", "letter2", "letter3", "letter4"
++    };
++
++    private static boolean known(String name) {
++        for (String n : ALL_ICONS) if (n.equals(name)) return true;
++        return false;
++    }
++
++    /**
++     * 적어 둔 아이콘으로 바꾼다: 하나의 별칭(activity-alias)만 켠다. 새 것을 먼저 켜고 나머지를 끈다 (아이콘이 잠깐도 없지 않게).
++     * 앱이 뒤로 간 뒤라 폰이 앱을 정리해도 쓰던 화면은 잃지 않는다
++     */
++    static void applyPendingIcon(android.content.Context ctx) {
++        android.content.SharedPreferences p = WidgetData.prefs(ctx);
++        String name = p.getString("pendingIcon", null);
++        if (name == null) return;
++        p.edit().remove("pendingIcon").apply();
++        if (!known(name)) return;
++        String[] all = ALL_ICONS;
++        PackageManager pm = ctx.getPackageManager();
++        String pkg = ctx.getPackageName();
+         pm.setComponentEnabledSetting(alias(pkg, name), PackageManager.COMPONENT_ENABLED_STATE_ENABLED, PackageManager.DONT_KILL_APP);
+         // 켜져 있던 것만 끈다: 끌 때마다 홈 화면이 아이콘 목록을 다시 읽어서, 24종을 다 끄면 그만큼 느리다.
+         // 한 번도 안 건드린 별칭(DEFAULT)은 AndroidManifest 대로 kiwi1 만 켜져 있다
+@@ -60,7 +79,6 @@ public class WidgetBridgePlugin extends Plugin {
+                 || (st == PackageManager.COMPONENT_ENABLED_STATE_DEFAULT && n.equals("kiwi1"));
+             if (on) pm.setComponentEnabledSetting(c, PackageManager.COMPONENT_ENABLED_STATE_DISABLED, PackageManager.DONT_KILL_APP);
+         }
+-        call.resolve();
+     }
+ 
+     private static ComponentName alias(String pkg, String name) {
+diff --git a/src/features/settings/SettingsScreen.tsx b/src/features/settings/SettingsScreen.tsx
+index 6e7c17d87..c04f2ea46 100644
+--- a/src/features/settings/SettingsScreen.tsx
++++ b/src/features/settings/SettingsScreen.tsx
+@@ -801,7 +801,7 @@ export function SettingsScreen({ onExit, onGuide, onTour, onWidgets, start }: {
+         )}
+         {appIconSupported() && onWidgets && <LinkRow mark="📱" title="위젯 놓기" sub="단어 카드, 듣기, 연속 학습처럼 열네 가지를 바로 놓아요" onClick={onWidgets} />}
+         {appIconSupported() && (
+-          <Field icon={Sparkles} label="앱 아이콘" hint="폰 홈 화면에 놓이는 아이콘을 바꿔요. 바꾼 뒤 아이콘이 사라지면 앱 목록에서 다시 꺼내 놓으세요.">
++          <Field icon={Sparkles} label="앱 아이콘" hint="폰 홈 화면에 놓이는 아이콘을 바꿔요. 고른 아이콘은 앱을 나가면 바뀌어요. 바꾼 뒤 아이콘이 사라지면 앱 목록에서 다시 꺼내 놓으세요.">
+             <AppIconPicker s={s} update={update} />
+           </Field>
+         )}
+diff --git a/src/native/appIcons.test.ts b/src/native/appIcons.test.ts
+index 294690dc9..05b7fe9ee 100644
+--- a/src/native/appIcons.test.ts
++++ b/src/native/appIcons.test.ts
+@@ -13,7 +13,7 @@ const cls = (id: string) => `Icon${id[0].toUpperCase()}${id.slice(1)}`
+ 
+ describe('앱 아이콘', () => {
+   it('설정 목록, 별칭, 네이티브 목록이 같다', () => {
+-    const all = /String\[\] all = \{([^}]*)\}/.exec(java)![1]
++    const all = /ALL_ICONS = \{([^}]*)\}/.exec(java)![1]
+     expect([...all.matchAll(/"(\w+)"/g)].map((m) => m[1]).sort()).toEqual([...ids].sort())
+     expect([...manifest.matchAll(/android:name="\.(Icon\w+)"/g)].map((m) => m[1]).sort()).toEqual(ids.map(cls).sort())
+   })
