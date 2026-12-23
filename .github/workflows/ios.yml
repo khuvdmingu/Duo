@@ -1,0 +1,93 @@
+# 아이폰판. 서명 없는 설치 파일(duo.ipa)과 가상 아이폰 듀오 화면을 만들어 Artifacts 에 7일 둔다.
+# 설치는 윈도우에서 iloader 와 무료 Apple 계정으로 한다: docs/아이폰.md
+# 맥은 비공개 저장소에서 분당 0.062달러다. 저장소를 비공개로 바꾸면 푸시로는 돌지 않고 Run workflow 로만 돈다.
+# Capacitor 9 는 Xcode 27 이 필요해서 xcode-27 을 쓴다 (공개 저장소는 무료인 표준 러너).
+name: iPhone
+
+on:
+  push:
+    branches: ['feat/ios*']
+    paths-ignore: ['**.md']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  app:
+    if: ${{ !github.event.repository.private || github.event_name == 'workflow_dispatch' }}
+    name: ${{ matrix.name }}
+    runs-on: xcode-27
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { kind: device, name: 설치 파일, dest: 'generic/platform=iOS', out: Release-iphoneos }
+          - { kind: sim, name: 아이폰 듀오 화면, dest: 'generic/platform=iOS Simulator', out: Release-iphonesimulator }
+    steps:
+      # 발음 음성(약 450MB)은 앱에 넣지 않으니 받지도 않는다. index.json 만 있으면 된다
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /*
+            !/public/audio/*/
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm install -g pnpm@11.25.0
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build
+        env:
+          VITE_DUO_BUILD: ${{ github.run_number }}
+          DUO_NO_AUDIO: '1'
+      - run: pnpm exec cap sync ios
+
+      - name: 앱 빌드 (서명 없이)
+        run: |
+          set -o pipefail
+          xcodebuild -version
+          xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Release \
+            -destination '${{ matrix.dest }}' -derivedDataPath build \
+            ARCHS=arm64 ONLY_ACTIVE_ARCH=NO CODE_SIGNING_ALLOWED=NO \
+            MARKETING_VERSION=0.1.${{ github.run_number }} CURRENT_PROJECT_VERSION=${{ github.run_number }} \
+            build > "$RUNNER_TEMP/build.log" 2>&1 || {
+              grep -E 'error:' "$RUNNER_TEMP/build.log" | sort -u | head -8 | while IFS= read -r l; do echo "::error::$l"; done
+              tail -40 "$RUNNER_TEMP/build.log"; exit 1; }
+          tail -3 "$RUNNER_TEMP/build.log"
+
+      - name: 설치 파일로 묶기
+        if: matrix.kind == 'device'
+        run: |
+          APP=build/Build/Products/${{ matrix.out }}/App.app
+          test -s "$APP/public/index.html" || { echo "::error::웹 화면이 앱에 안 들어갔어요"; exit 1; }
+          mkdir -p "$RUNNER_TEMP/ipa/Payload"
+          cp -R "$APP" "$RUNNER_TEMP/ipa/Payload/"
+          (cd "$RUNNER_TEMP/ipa" && zip -qry "$RUNNER_TEMP/duo.ipa" Payload)
+          P="$APP/Info.plist"; get() { /usr/libexec/PlistBuddy -c "Print :$1" "$P"; }
+          echo "::notice title=설치 파일::$(get CFBundleIdentifier) $(get CFBundleShortVersionString), iOS $(get MinimumOSVersion) 이상, $(lipo -archs "$APP/App"), $(du -m "$RUNNER_TEMP/duo.ipa" | cut -f1)MB, SDK $(get DTSDKName)"
+      - uses: actions/upload-artifact@v4
+        if: matrix.kind == 'device'
+        with:
+          name: duo-ipa
+          path: ${{ runner.temp }}/duo.ipa
+          retention-days: 7
+
+      - name: 발음 음성(ogg)이 WebKit 에서 나오는지
+        if: matrix.kind == 'sim'
+        continue-on-error: true
+        run: echo "::notice title=발음 음성::$(swift scripts/ios/ogg.swift https://khuvdmingu.github.io/Duo/audio/w/001e07bbe6793a94.ogg)"
+      - name: 가상 아이폰 듀오에서 화면 찍기
+        if: matrix.kind == 'sim'
+        run: bash scripts/ios/screens.sh build/Build/Products/${{ matrix.out }}/App.app "$RUNNER_TEMP/shots"
+      - uses: actions/upload-artifact@v4
+        if: always() && matrix.kind == 'sim'
+        with:
+          name: duo-screens
+          path: ${{ runner.temp }}/shots
+          retention-days: 7

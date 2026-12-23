@@ -48,7 +48,7 @@ import { APP_ICONS, APP_ICON_GROUPS, appIconSupported, patchWidget, setAppIcon }
 import { PACK_KINDS, PACK_LABEL, downloadPacks, packManifest, packStatus, packSupported, removePacks, type PackKind, type PackManifest } from '@/native/audioPack'
 import { Progress } from '@/components/ui/progress'
 import { Capacitor } from '@capacitor/core'
-import { BUILD, checkForUpdate, lastCheckFailed, type UpdateInfo } from '@/native/update'
+import { BUILD, checkForUpdate, isIos, lastCheckFailed, type UpdateInfo } from '@/native/update'
 import { CHANGELOG } from '@/data/changelog'
 import { KiwiStage } from '@/components/KiwiStage'
 import { CLAWD_OUTFIT_NAME, type ClawdOutfit } from '@/components/clawd'
@@ -1516,10 +1516,10 @@ function VersionField() {
   return (
     <div className="flex flex-col gap-2 text-meta">
       <span>
-        <b className="text-body">{BUILD ? `v0.1.${BUILD}` : '웹판 (GitHub Pages)'}</b>
+        <b className="text-body">{BUILD ? `${isIos() ? '아이폰판 ' : ''}v0.1.${BUILD}` : '웹판 (GitHub Pages)'}</b>
         {latest && <span className="text-muted-foreground">, 마지막 소식 {latest.date} 「{latest.title}」</span>}
       </span>
-      {Capacitor.isNativePlatform() && BUILD > 0 && (
+      {Capacitor.isNativePlatform() && !isIos() && BUILD > 0 && (
         <div className="flex flex-wrap items-center gap-2">
           <Button
             size="sm"

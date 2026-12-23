@@ -2,7 +2,8 @@ import 'fake-indexeddb/auto'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 /* 앱 업데이트 확인 (Duet X5): 인터넷이 없거나 GitHub 가 거절해도 받아 둔 새 버전은 그대로 알리고, 실패를 「최신」이라 하지 않는다 */
-vi.mock('@capacitor/core', () => ({ Capacitor: { isNativePlatform: () => true }, registerPlugin: () => ({}) }))
+vi.mock('@capacitor/core', () => ({ Capacitor: { isNativePlatform: () => true, getPlatform: () => platform }, registerPlugin: () => ({}) }))
+let platform = 'android'
 vi.stubEnv('VITE_DUO_BUILD', '48')
 
 const { setKV, getKV } = await import('@/db/db')
@@ -21,6 +22,13 @@ describe('checkForUpdate', () => {
     // 바로 다시 불러도 묻지 않는다
     await up.checkForUpdate()
     expect(fetch).toHaveBeenCalledTimes(1)
+  })
+  it('아이폰판은 묻지 않는다 (APK 를 권하지 않게)', async () => {
+    platform = 'ios'
+    vi.stubGlobal('fetch', vi.fn())
+    expect(await up.checkForUpdate(true)).toBeNull()
+    expect(fetch).not.toHaveBeenCalled()
+    platform = 'android'
   })
   it('403 도 실패로 친다', async () => {
     vi.stubGlobal('fetch', vi.fn(async () => new Response('{}', { status: 403 })))
