@@ -108,12 +108,12 @@ export const COACH: Record<CoachId, CoachStep[]> = {
   hype: [
     {
       say: '지금부터 이 공부는 생방송이에요 📺 맞히면 시청자들이 채팅으로 난리가 나요. 저도 몰래 보고 있어요 😏',
-      why: '예고 없이 받는 칭찬 말은 하고 싶은 마음을 깎지 않고 오히려 살려요 (말 보상, Deci·Koestner·Ryan 1999).',
+      why: '예고 없이 받는 칭찬 말은 하고 싶은 마음을 깎지 않고 오히려 살려요 (말 보상, Deci, Koestner, Ryan 1999).',
       move: 'cheer',
     },
     {
       say: '틀리면요? 「이걸 틀려? ㅋㅋ」 하는 애가 있어도 바로 「ㄴ 오히려 좋아」 편드는 애가 나와요. 진짜 오히려 좋거든요!',
-      why: '떠올리려다 틀려도, 바로 정답을 보면 그냥 읽을 때보다 더 오래 남아요 (Kornell·Hays·Bjork 2009).',
+      why: '떠올리려다 틀려도, 바로 정답을 보면 그냥 읽을 때보다 더 오래 남아요 (Kornell, Hays, Bjork 2009).',
       move: 'surprise',
     },
     {
@@ -124,7 +124,7 @@ export const COACH: Record<CoachId, CoachStep[]> = {
   meme: [
     {
       say: '밈 짤 모드 켜졌어요 🎬 가끔 제가 밈 연기를 해요. 충격 줌인, 선글라스, 슬픈 트롬본까지!',
-      why: '웃기거나 놀란 순간에 본 건 더 오래 기억나요 (정서 각성과 기억, McGaugh 2004 · 유머 효과, Schmidt 1994).',
+      why: '웃기거나 놀란 순간에 본 건 더 오래 기억나요 (정서 각성과 기억, McGaugh 2004, 유머 효과, Schmidt 1994).',
       move: 'surprise',
     },
     {
