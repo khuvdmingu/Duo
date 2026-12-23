@@ -102,7 +102,7 @@ describe('answerPosAsk: 뜻 줄기가 같은 다른 품사 줄', () => {
     await db.words.bulkPut([verb, noun])
     const { ask } = (await findPosAsk(verb.id, await meaning(verb.id, 9), NOW))!
     expect(ask).toMatchObject({ kind: 'twin', key: 'w:check#n' })
-    const { snap } = await answerPosAsk(verb, ask, { ok: true, grade: Rating.Good, ms: 1500, sess: 7 }, NOW)
+    const { snap } = await answerPosAsk(verb, ask, { ok: true, grade: Rating.Good, ms: 1500, sess: 7, win: 'w', turned: true }, NOW)
     const got = (await db.words.get(noun.id))!
     expect(got.status).toBe('known')
     expect(got.decision).toMatchObject({ kind: 'known', via: 'pos', check: { ok: true } })
@@ -111,7 +111,7 @@ describe('answerPosAsk: 뜻 줄기가 같은 다른 품사 줄', () => {
     expect(card.grad).toBe(NOW.getTime())
     expect(card.due - NOW.getTime()).toBeGreaterThanOrEqual(30 * DAY)
     expect((await db.cards.where('wordId').equals(noun.id).toArray()).filter((c) => c.unlocked === 1).map((c) => c.skill)).toEqual(['meaning'])
-    expect(await db.logs.where('wordId').equals(noun.id).count()).toBe(1)
+    expect(await db.logs.where('wordId').equals(noun.id).toArray()).toMatchObject([{ fmt: 'card', sess: 7, win: 'w', turned: true }])
     expect((await db.words.get(verb.id))?.posAsk).toEqual([{ k: 'w:check#n', at: NOW.getTime(), ok: true }])
     // 되돌리면 새 단어로 돌아간다
     await restoreSnapshot(snap!)

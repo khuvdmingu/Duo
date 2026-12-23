@@ -48,6 +48,9 @@ export interface PosAnswer {
   grade: Grade
   ms: number
   sess?: number
+  /** 답할 때 창 크기와 접고 폄 (12/24, lib/fold.ts): 다른 답 기록과 똑같이 남긴다 */
+  win?: 'w' | 'n'
+  turned?: boolean
 }
 
 /**
@@ -66,7 +69,7 @@ export async function answerPosAsk(word: Word, ask: PosAsk, a: PosAnswer, now = 
     if (twin?.status === 'new') {
       snap = await takeSnapshot(twin.id)
       const card = await introduceWord(twin, { asKnown: true, checkInDays: 0, via: 'pos', now })
-      await applyReview(card, a.grade, true, a.ms, now, undefined, undefined, undefined, { fmt: 'card', sess: a.sess })
+      await applyReview(card, a.grade, true, a.ms, now, undefined, undefined, undefined, { fmt: 'card', sess: a.sess, ...(a.win ? { win: a.win } : {}), ...(a.turned ? { turned: true } : {}) })
     }
   }
   const fresh = (await db.words.get(word.id)) ?? word

@@ -907,7 +907,7 @@ function Round({ onExit, onDecisions, onMistakes, newCount, quick, onGo, plan, o
     try {
       const { word, ask } = posAsk
       const ok = r.correct && r.grade >= Rating.Good
-      const { snap } = await answerPosAsk(word, ask, { ok, grade: r.grade, ms: r.ms, sess: sessId.current })
+      const { snap } = await answerPosAsk(word, ask, { ok, grade: r.grade, ms: r.ms, sess: sessId.current, win: winNow() === 'wide' ? 'w' : 'n', turned: r.turned })
       if (snap) {
         remember(snap)
         setUndo((u) => u && { ...u, also: [...(u.also ?? []), snap] })
