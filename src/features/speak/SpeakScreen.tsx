@@ -263,7 +263,7 @@ function Drill({ item, dictate, onArticles, onExit, onDone }: { item: SpeakItem;
         }
       />
       <div className="flex flex-1 flex-col gap-4 px-4 pt-2 pb-4 break-keep">
-        <img src={import.meta.env.BASE_URL + item.img} alt={item.lines[0].ko} className="mx-auto max-h-[32dvh] rounded-lg object-contain" />
+        <img src={import.meta.env.BASE_URL + item.img} alt={item.lines[0].ko} className={cn('mx-auto rounded-lg object-contain', take || all ? 'max-h-[20dvh]' : 'max-h-[32dvh]')} />
         {all ? (
           <>
             <div className="flex flex-col gap-1">
@@ -307,7 +307,7 @@ function Drill({ item, dictate, onArticles, onExit, onDone }: { item: SpeakItem;
         {diff && (
           <div className="flex flex-col gap-1 text-body leading-6">
             <p className={missed.length ? '' : 'font-semibold text-success'}>{missed.length ? `색칠한 낱말 ${missed.length}개가 안 들렸거나 다르게 들렸어요.` : '문장 그대로 들렸어요!'}</p>
-            {artMiss > 0 && <p>그중 {artMiss}개는 관사(a, an, the)예요. 짧고 약하게라도 꼭 말해요.</p>}
+            {artMiss > 0 && <p>{artMiss === missed.length ? '모두' : `그중 ${artMiss}개는`} 관사(a, an, the)예요. 짧고 약하게라도 꼭 말해요.</p>}
             {missed.length > 0 && (
               <p className="text-meta text-muted-foreground">
                 받아쓴 글: <span lang="en" className="font-word">{take?.heard}</span>
@@ -329,14 +329,14 @@ function Drill({ item, dictate, onArticles, onExit, onDone }: { item: SpeakItem;
             <Square className="fill-current" /> 다 말했어요 <span className="tabular-nums">{sec}초</span>
           </Button>
         ) : (
-          <>
-            <Button size="lg" variant={take ? 'outline' : 'default'} disabled={busy} onClick={() => void start()}>
-              <Mic /> {phase === 'starting' ? '마이크 켜는 중' : phase === 'wait' ? '정리하는 중' : take ? '다시 말하기' : '말하기'}
+          <div className={take ? 'flex gap-2' : 'flex flex-col gap-2'}>
+            <Button size="lg" className={cn(take && 'min-w-0 flex-1 px-3')} variant={take ? 'outline' : 'default'} disabled={busy} onClick={() => void start()}>
+              <Mic /> {phase === 'starting' ? '마이크 켜는 중' : phase === 'wait' ? '정리하는 중' : take ? '다시' : '말하기'}
             </Button>
-            <Button size="lg" variant={take ? 'default' : 'ghost'} disabled={busy} onClick={go}>
+            <Button size="lg" className={cn(take && 'min-w-0 flex-1 px-3')} variant={take ? 'default' : 'ghost'} disabled={busy} onClick={go}>
               {all ? '마치기' : take ? '다음' : '말하지 않고 넘어가기'}
             </Button>
-          </>
+          </div>
         )}
       </div>
     </div>
