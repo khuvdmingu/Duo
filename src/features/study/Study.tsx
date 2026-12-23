@@ -12,7 +12,7 @@ import { Button } from '@/components/ui/button'
 import { cn, shuffle } from '@/lib/utils'
 import { Input } from '@/components/ui/input'
 import { Progress } from '@/components/ui/progress'
-import { TopBar } from '@/components/TopBar'
+import { TopBar, useScreenTitle } from '@/components/TopBar'
 import { db } from '@/db/db'
 import type { CardRow, Settings, Word } from '@/data/types'
 import { applyReview, buildQueue, easyStrictNow, getSettings, introduceWord, missSpelling, pendingChecks, restoreSnapshot, takeSnapshot, onlyEarly, rewindRecall, type QueueItem, type UndoSnapshot } from '@/srs/session'
@@ -44,6 +44,7 @@ import { useBackGuard } from '@/lib/backKey'
 import { pictureCue } from '@/srs/picture'
 import { QUIZ_MODES, heldBy, quizModeOf, saveQuizMode } from '@/srs/quizMode'
 import { headsetOn } from '@/native/audioPack'
+import { muteWithoutHeadset } from '@/lib/headsetRule'
 import type { QuizMode } from '@/data/types'
 import { afterAnswerStreak } from '@/fun/streakPlus'
 import { LabProgress } from '@/fun/LabProgress'
@@ -200,13 +201,15 @@ export function Study({ onExit, onDecisions, onMistakes, newCount, quick }: { on
   const autoMuted = useRef(false)
   const lastHs = useRef<boolean | null>(null)
   const byHeadset = useRef(false)
+  /** 지금 이어폰이 없으면 소리를 끌지: 「저녁에는 소리 켜 두기」 시간이면 끄지 않는다 (공부하다 그 시각을 넘길 수 있어 그때그때 본다) */
+  const muteRule = useRef<() => boolean>(() => true)
   useEffect(() => {
     if (!current || !byHeadset.current) return
     let gone = false
     void headsetOn().then((hs) => {
       if (gone || hs === null || hs === lastHs.current) return
       lastHs.current = hs
-      if (!hs && !soundOff) {
+      if (!hs && !soundOff && muteRule.current()) {
         autoMuted.current = true
         applySound(true)
         silenceNote('이어폰이 빠져서 소리를 껐어요', true)
@@ -332,11 +335,12 @@ export function Study({ onExit, onDecisions, onMistakes, newCount, quick }: { on
       // 12/10 P4: 소리 상태를 줄 세우기 전에 본다 — 미룰 듣기 카드가 그 단어의 빈칸 카드 자리를 차지하지 않게
       let silent = !!s.muted
       byHeadset.current = s.soundByHeadset !== false
+      muteRule.current = () => muteWithoutHeadset(s)
       if (byHeadset.current) {
         const hs = await headsetOn()
         if (stale) return
         lastHs.current = hs
-        if (hs === false && !s.muted) {
+        if (hs === false && !s.muted && muteRule.current()) {
           autoMuted.current = true
           silent = true
           applySound(true)
@@ -796,11 +800,12 @@ export function Study({ onExit, onDecisions, onMistakes, newCount, quick }: { on
         onBack={() => exitRef.current()}
         title={titleOf(current ?? feedback?.item)}
         right={
-          <div className="flex items-center gap-1 pr-2">
+          // 간격은 px: 글자 150% 에서 「되돌리기」가 뜨면 6px 넘쳐 화면이 옆으로 밀렸다 (12/23)
+          <div className="flex items-center gap-[4px] pr-[8px]">
             {/* 문제 모양 칩 (12/9): 누르면 자동 · 카드만 · 빈칸으로 */}
             <div className="relative">
               <button
-                className={cn('tap-44 flex h-8 items-center gap-0.5 rounded-full border px-2.5 text-cap font-semibold', quiz !== 'auto' ? 'border-primary text-primary' : 'text-muted-foreground')}
+                className={cn('tap-44 flex h-8 items-center gap-0.5 rounded-full border px-[10px] text-cap font-semibold', quiz !== 'auto' ? 'border-primary text-primary' : 'text-muted-foreground')}
                 onClick={(e) => {
                   setQuizMenuTop(e.currentTarget.getBoundingClientRect().bottom + 8)
                   setQuizOpen((o) => !o)
@@ -838,11 +843,12 @@ export function Study({ onExit, onDecisions, onMistakes, newCount, quick }: { on
                 document.body,
               )}
             </div>
-            <Button variant="ghost" size="icon" onClick={toggleSound} aria-label={soundOff ? '소리 켜기' : '소리 끄기'} aria-pressed={soundOff}>
+            {/* 글자를 150% 로 키우면 그림 단추도 72px 이 되어 360 폭에서 윗줄이 화면 밖으로 나가고 제목이 사라졌다 → 폭은 48px 까지 (12/23) */}
+            <Button variant="ghost" size="icon" className="max-w-[48px]" onClick={toggleSound} aria-label={soundOff ? '소리 켜기' : '소리 끄기'} aria-pressed={soundOff}>
               {soundOff ? <VolumeX className="text-muted-foreground" /> : <Volume2 />}
             </Button>
             {undo && (
-              <Button variant="ghost" size={buddyPos === 'top' ? 'icon' : 'sm'} onClick={undoLast} aria-label="방금 한 답 되돌리기">
+              <Button variant="ghost" size={buddyPos === 'top' ? 'icon' : 'sm'} className={buddyPos === 'top' ? 'max-w-[48px]' : undefined} onClick={undoLast} aria-label="방금 한 답 되돌리기">
                 {/* 위 가운데 친구와 겹치지 않게 그땐 아이콘만 */}
                 <Undo2 className="size-4" /> {buddyPos !== 'top' && '되돌리기'}
               </Button>
@@ -853,7 +859,7 @@ export function Study({ onExit, onDecisions, onMistakes, newCount, quick }: { on
       />
       {/* 위 가운데 친구는 위 막대 바로 아래, 진행 막대 위에 선다 (12/13: 막대 안에 있을 땐 문제 모양 칩·소리 단추를 덮었다) */}
       {/* 글을 쓰는 동안엔 친구가 입력칸 끝으로 옮겨 가니 자리도 줄인다 */}
-      {!stage && buddyPos === 'top' && buddyShow === 'always' && <div aria-hidden className="h-14 shrink-0 [body:has(:is(input,textarea):focus)_&]:h-2" />}
+      {!stage && buddyPos === 'top' && buddyShow === 'always' && <div aria-hidden className="h-[56px] shrink-0 [body:has(:is(input,textarea):focus)_&]:h-2" />}
       <div className="px-4">
         {/* 실험실 「진행 막대 미리 칠하기」: 몸풀기 두 칸 + 5장마다 마디 */}
         {labOn('progress') ? <LabProgress done={stats.current.cards + stats.current.intros} total={stats.current.total} /> : <Progress value={progress} />}
@@ -914,8 +920,10 @@ export function Study({ onExit, onDecisions, onMistakes, newCount, quick }: { on
       {/* 실험실 「확신 걸기」: 카드를 건드리기 전에만 걸 수 있다 (누르거나 쓰기 시작하면 잠금) */}
       {!stage && !feedback && current?.kind === 'review' && labOn('bet') && (
         <>
-          <div className="flex items-center justify-between gap-2 pr-4">
-            <ReviewTally card={current.card} word={current.word} practice={current.practice} />
+          <div className="flex flex-wrap items-center gap-x-2 pr-4">
+            <div className="min-w-0 flex-1 basis-48">
+              <ReviewTally card={current.card} word={current.word} practice={current.practice} />
+            </div>
             <BetChip on={betId === current.card.id} locked={lockedId === current.card.id} onToggle={() => setBetId(betId === current.card.id ? null : current.card.id)} />
           </div>
           <div className="flex flex-1 flex-col" onPointerDownCapture={() => setLockedId(current.card.id)} onKeyDownCapture={() => setLockedId(current.card.id)}>
@@ -932,7 +940,7 @@ export function Study({ onExit, onDecisions, onMistakes, newCount, quick }: { on
         </div>
       )}
       {toast && (
-        <div key={`toast-${toast.id}`} role="status" className="toast-pop pointer-events-none fixed top-20 left-1/2 z-30 -translate-x-1/2 rounded-full bg-warning px-4 py-2 text-sm font-bold whitespace-nowrap text-background shadow-lg">
+        <div key={`toast-${toast.id}`} role="status" className="toast-pop pointer-events-none fixed top-20 left-1/2 z-30 w-max max-w-[calc(100vw-32px)] -translate-x-1/2 rounded-[22px] bg-warning px-4 py-2 text-center text-sm font-bold break-keep text-balance text-background shadow-lg">
           {toast.text}
         </div>
       )}
@@ -1020,31 +1028,40 @@ function ReviewTally({ card, word, practice = false }: { card: CardRow; word: Wo
   // 판 끝 「한 번 더」(12/10 S1)는 채점하는 카드처럼 보이지 않게 (통합 세션 화면 확인 ⑦)
   if (practice)
     return (
-      <div className="flex items-center gap-1 px-5 pt-1 pb-2 text-meta text-muted-foreground">
+      <div className="flex items-center gap-1 px-5 pt-1 pb-2 text-meta whitespace-nowrap text-muted-foreground">
         <Repeat2 className="size-4" aria-hidden />
         한 번 더, 채점 없음
       </div>
     )
   return (
-    <div className="flex items-center gap-3 px-5 pt-1 pb-2 text-meta text-muted-foreground">
-      <span className="flex items-center gap-1">
-        <Repeat2 className="size-4" aria-hidden />
-        {/* 왜 아는 단어를 묻는지 보이게 (12/22) */}
-        {card.skill === 'meaning' && word.status === 'known' && (nth === 1 || card.grad) ? '안다고 한 단어 확인' : nth === 1 ? '첫 복습' : `${nth}번째 복습`}
-      </span>
-      {!!wrong && (
-        <span className={cn('flex items-center gap-0.5', wrong >= 3 ? 'font-bold text-danger' : 'text-warning')} aria-label={`이 단어 틀린 횟수 ${wrong}번`}>
-          {wrong <= 5 ? (
-            Array.from({ length: wrong }, (_, i) => <Star key={i} className="size-3.5 fill-current" aria-hidden />)
-          ) : (
-            <>
-              <Star className="size-3.5 fill-current" aria-hidden />
-              <span className="tabular-nums">×{wrong}</span>
-            </>
-          )}
-          <span className="ml-1">틀림</span>
+    // 한 줄로만 (12/22): 옆에 「확신 걸기」가 있고 글자를 키워도 「6번째 / 복습」으로 갈리지 않게. 자리가 좁으면 별을 ★×4 로 줄인다
+    // flex-1 basis-48 은 옆에 「확신 걸기」가 있는 줄에서만 준다: 여기 두면 세로 배치에서 높이 192px 이 되어 카드를 아래로 밀었다 (12/23)
+    <div className="@container w-full">
+      <div className="flex items-center gap-3 px-5 pt-1 pb-2 text-meta whitespace-nowrap text-muted-foreground">
+        <span className="flex shrink-0 items-center gap-1">
+          <Repeat2 className="size-4" aria-hidden />
+          {/* 왜 아는 단어를 묻는지 보이게 (12/22) */}
+          {card.skill === 'meaning' && word.status === 'known' && (nth === 1 || card.grad) ? '아는 단어 확인' : nth === 1 ? '첫 복습' : `${nth}번째 복습`}
         </span>
-      )}
+        {!!wrong && (
+          <span className={cn('flex shrink-0 items-center gap-0.5', wrong >= 3 ? 'font-bold text-danger' : 'text-warning')} aria-label={`이 단어 틀린 횟수 ${wrong}번`}>
+            {wrong <= 5 && (
+              <span className={cn('flex gap-0.5', wrong > 2 && '@max-[15.5rem]:hidden')}>
+                {Array.from({ length: wrong }, (_, i) => (
+                  <Star key={i} className="size-3.5 fill-current" aria-hidden />
+                ))}
+              </span>
+            )}
+            {wrong > 2 && (
+              <span className={cn('flex items-center gap-0.5', wrong <= 5 && '@min-[15.5rem]:hidden')}>
+                <Star className="size-3.5 fill-current" aria-hidden />
+                <span className="tabular-nums">×{wrong}</span>
+              </span>
+            )}
+            <span className="ml-1">틀림</span>
+          </span>
+        )}
+      </div>
     </div>
   )
 }
@@ -1213,8 +1230,14 @@ function FeedbackView({ f, onNext, onSplit, showDiff = true }: { f: Feedback; on
 
 function Done({ s, onExit, onDecisions, onMistakes }: { s: Summary; onExit: () => void; onDecisions?: () => void; onMistakes?: () => void }) {
   const acc = s.cards ? Math.round((s.correct / s.cards) * 100) : 0
+  // 끝 화면에는 윗줄이 없어서 화면 이름이 「뜻 카드」로 남고 초점도 사라졌다 (12/23)
+  const h1 = useRef<HTMLHeadingElement>(null)
+  useScreenTitle('학습 끝', h1)
   return (
     <div className="flex min-h-full flex-col">
+      <h1 ref={h1} tabIndex={-1} className="sr-only">
+        학습 끝
+      </h1>
       <Confetti burst={s.rank.before && s.rank.after.tier.from > s.rank.before.tier.from ? 180 : 110} />
       <div className="pt-top flex flex-1 flex-col items-center justify-center gap-6 px-6 pb-6 text-center">
         <div className="flex size-32 animate-[pop_600ms_ease-out] items-center justify-center rounded-full bg-warning/12">

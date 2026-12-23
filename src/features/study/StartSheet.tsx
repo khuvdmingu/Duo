@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Sheet } from '@/components/ui/sheet'
+import { Sheet, SheetClose } from '@/components/ui/sheet'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { lines } from '@/components/Lines'
@@ -69,23 +69,24 @@ export function StartSheet({
   const heavy = pace ? dueMin > pace.availMin * 0.75 : reviews > Math.max(40, n * 10)
 
   return (
-    <Sheet label="이번 학습 분량" onClose={onClose} className="sheet-in flex w-full max-w-[440px] flex-col gap-4 rounded-t-[38px] border-t bg-card px-4 pt-6 pb-sheet">
+    <Sheet label="이번 학습 분량" onClose={onClose} className="sheet-in flex max-h-[92dvh] w-full max-w-[440px] flex-col gap-4 rounded-t-[38px] border-t bg-card px-4 pt-6 pb-sheet">
         <div className="flex items-center gap-3">
           <Emoji name="bullseye" className="size-10" />
-          <div className="flex flex-col">
+          <div className="flex min-w-0 flex-1 flex-col">
             <h2 className="text-lg font-bold">이번에 몇 개 할까요?</h2>
-            <p className="text-meta text-muted-foreground">
-              {reviews > 0 && (
-                <>
-                  복습 <b className="text-foreground tabular-nums">{reviews}</b>장은 먼저 해요{reviews < due ? ` (남은 ${due - reviews}장은 다음 판에)` : ''},{' '}
-                </>
-              )}
-              오늘 목표 새 단어 {suggested}개
-            </p>
+            {reviews > 0 && (
+              <p className="text-meta text-muted-foreground">
+                복습 <b className="text-foreground tabular-nums">{reviews}</b>장 먼저{reviews < due ? `, 남은 ${due - reviews}장은 다음 판에` : ''}
+              </p>
+            )}
+            <p className="text-meta text-muted-foreground">오늘 목표는 새 단어 {suggested}개</p>
             {fit && fit.n < suggested && <p className="text-cap text-primary">✨ {fit.why}</p>}
           </div>
+          <SheetClose onClose={onClose} className="-mr-2 self-start" />
         </div>
 
+        {/* 글자를 키우면 창이 화면보다 길어진다: 가운데만 스크롤, 제목 줄과 「시작」은 늘 보이게 (12/23) */}
+        <div className="-mx-4 flex flex-col gap-4 overflow-y-auto overscroll-contain px-4 *:shrink-0">
         <div className="flex items-end gap-3">
           <div className="flex flex-1 flex-col gap-1">
             <span className="text-meta text-muted-foreground">새 단어</span>
@@ -114,7 +115,8 @@ export function StartSheet({
           aria-label="새 단어 수"
         />
 
-        <div className="grid grid-cols-6 gap-2">
+        {/* 보통 글자는 여섯 칸 한 줄, 글자를 키우면 줄을 나눈다 (12/23: 「복습만」이 세로 세 줄로 쪼개졌다) */}
+        <div className="grid grid-cols-[repeat(auto-fit,minmax(3rem,1fr))] gap-2">
           {PRESETS.map((p) => (
             <button
               key={p}
@@ -141,7 +143,7 @@ export function StartSheet({
               </button>
             ))}
           </div>
-          <p className="text-cap leading-4 text-muted-foreground">{QUIZ_MODES.find((m) => m.key === quiz)?.desc} 공부 중에도 위 칩에서 바꿀 수 있어요.</p>
+          <p className="text-cap leading-4 text-muted-foreground">{QUIZ_MODES.find((m) => m.key === quiz)?.desc}</p>
         </div>
 
         <p className={cn('text-meta leading-5', heavy ? 'text-warning' : 'text-muted-foreground')}>
@@ -155,6 +157,7 @@ export function StartSheet({
               ? `${roundSize}개씩 ${rounds}바퀴, 약 ${minutes}분`
               : `복습만 해요, 약 ${minutes}분`}
         </p>
+        </div>
 
         <Button size="lg" className="rounded-full" onClick={() => onStart(n, quiz)} disabled={n === 0 && due === 0 && held === 0}>
           시작

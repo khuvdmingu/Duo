@@ -160,7 +160,7 @@ export function viewMistakes(rows: MistakeRow[], f: MissFilter): WordMiss[] {
 export type SpellKind = 'double' | 'suffix' | 'silent' | 'vowel' | 'swap' | 'missing' | 'extra' | 'confuse' | 'other'
 
 export const SPELL_KIND: Record<SpellKind, { label: string; tip: string }> = {
-  double: { label: '겹글자 빠뜨림, 더함', tip: 'committee, necessary처럼 겹치는 글자를 하나로, 또는 하나를 둘로 써요' },
+  double: { label: '겹글자 빠뜨림, 더함', tip: 'committee처럼 겹친 글자를 빼먹거나 더 넣어요' },
   suffix: { label: '끝부분 헷갈림', tip: '-ance/-ence, -able/-ible, -er/-or처럼 소리가 같은 끝을 바꿔 써요' },
   silent: { label: '소리 안 나는 글자', tip: 'knee의 k, debt의 b, wrist의 w처럼 안 읽는 글자를 빠뜨려요' },
   vowel: { label: '모음 바꿔 씀', tip: 'separate, definite처럼 약하게 읽는 모음을 다른 모음으로 써요' },

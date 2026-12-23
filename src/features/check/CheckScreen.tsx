@@ -495,8 +495,8 @@ export function CheckScreen({ mode, onExit, onDecisions, onScreening, onPlacemen
               <span className="text-xs leading-5 text-muted-foreground">
                 {batch === 'auto'
                   ? pace
-                    ? `자동: 지난 거르기 속도(한 장 약 ${Math.round(pace / 1000)}초)로 5분쯤 걸리는 만큼이에요.`
-                    : '자동: 처음엔 50개, 한 번 해 보면 내 속도에 맞춰 5분쯤 걸리는 만큼 골라요.'
+                    ? `자동: 내 속도(한 장 약 ${Math.round(pace / 1000)}초)로 5분쯤 할 만큼 나와요.`
+                    : '자동: 처음엔 50개, 다음부터는 5분쯤 할 만큼 나와요.'
                   : '고른 개수는 다음에도 그대로예요.'}
               </span>
             </div>

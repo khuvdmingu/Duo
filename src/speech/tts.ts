@@ -2,6 +2,13 @@ import { Capacitor } from '@capacitor/core'
 import { TextToSpeech } from '@capacitor-community/text-to-speech'
 import { naturalKoUrls, naturalUrls, playNatural, stopNatural } from './natural'
 import { bgmDuck } from '@/lib/bgm'
+import { hushAside } from '@/lib/sfx'
+
+/** 읽는 동안 배경음악과 주접 채팅 효과음을 줄인다 */
+const duck = (on: boolean) => {
+  bgmDuck(on)
+  hushAside(on)
+}
 
 /**
  * 발음 읽어 주기.
@@ -223,7 +230,7 @@ export const speaker: Speaker = {
     const me = ++speakGen
     // Q2: await 사이에 stop() 이나 다른 발음이 오면 나는 더 소리를 내지 않는다
     const live = () => me === speakGen
-    bgmDuck(true)
+    duck(true)
     try {
       // 앞에서 틀던 미리 만든 음성을 멈춘다 (목록에 없는 글을 폰 음성으로 읽을 때 겹쳤다)
       stopNatural()
@@ -239,14 +246,14 @@ export const speaker: Speaker = {
       if (!live()) return
       return await base.speak(text, rate)
     } finally {
-      if (live()) bgmDuck(false)
+      if (live()) duck(false)
     }
   },
   // 12/9: 한국어 뜻도 미리 만든 AI 음성(Supertonic F3) 먼저, 없으면 폰 음성. rate 1 = 보통 (playNatural 은 0.9 가 보통)
   async speakKo(text: string, rate = 1) {
     const me = ++speakGen
     const live = () => me === speakGen // Q2: speak 와 같은 세대 확인
-    bgmDuck(true)
+    duck(true)
     try {
       stopNatural()
       if (natural) {
@@ -260,14 +267,14 @@ export const speaker: Speaker = {
       if (!live()) return
       return await base.speakKo(text, rate)
     } finally {
-      if (live()) bgmDuck(false)
+      if (live()) duck(false)
     }
   },
   stop() {
     speakGen++
     stopNatural()
     base.stop()
-    bgmDuck(false)
+    duck(false)
   },
   voices: () => base.voices(),
   setVoice: (name) => base.setVoice(name),

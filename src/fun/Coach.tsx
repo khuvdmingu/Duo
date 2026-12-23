@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
+import { back } from '@/components/motionKit'
 import { CLAWD_MOVES, clawdMovePose, drawClawd, type ClawdMove } from '@/components/clawd'
 import { Button } from '@/components/ui/button'
 import { getKV, setKV } from '@/db/db'
@@ -107,11 +108,13 @@ export function useCoachPick(cands: (string | false | null | undefined)[]): [str
 }
 
 /**
- * 몸짓을 되풀이하는 클라드 (몸짓 사이에 잠깐 숨 고르기).
+ * 몸짓을 되풀이하는 클라드 (몸짓 사이에 잠깐 숨 고르기). 몸짓을 여러 개 주면 돌아가며 한다.
+ * 처음 나올 때는 위에서 뛰어내려 납작해졌다 일어나고, 발밑에 먼지와 반짝이가 튄다 (12/22).
  * roomy: 옆에 든 물건(칠판, 디제잉 판)이 잘리지 않게 그리는 칸만 양옆으로 넓힌다. 차지하는 자리는 그대로라 옆이 빈 곳에서만 쓴다 (12/22)
  */
-export function ClawdActor({ move, px = 6, className, roomy = false }: { move: ClawdMove; px?: number; className?: string; roomy?: boolean }) {
+export function ClawdActor({ move, px = 6, className, roomy = false }: { move: ClawdMove | readonly ClawdMove[]; px?: number; className?: string; roomy?: boolean }) {
   const ref = useRef<HTMLCanvasElement>(null)
+  const list = typeof move === 'string' ? move : move.join(' ')
   useEffect(() => {
     const cv = ref.current
     if (!cv) return
@@ -127,7 +130,8 @@ export function ClawdActor({ move, px = 6, className, roomy = false }: { move: C
     cv.style.maxWidth = 'none'
     const c = cv.getContext('2d')!
     c.imageSmoothingEnabled = false
-    const T = CLAWD_MOVES[move]
+    const moves = list.split(' ') as ClawdMove[]
+    const total = moves.reduce((n, m) => n + CLAWD_MOVES[m] + REST, 0)
     const t0 = performance.now()
     let raf = 0
     if (reducedMotion()) {
@@ -151,14 +155,25 @@ export function ClawdActor({ move, px = 6, className, roomy = false }: { move: C
       raf = requestAnimationFrame(frame)
       if (now - last < 1000 / 30 - 1) return
       last = now
-      const t = ((now - t0) / 1000) % (T + 0.7)
       const p = Math.max(1, Math.round(px * d))
       const kk = p / 0.075
+      const x = cv.width / 2
+      const ground = cv.height - 2 * d
       c.clearRect(0, 0, cv.width, cv.height)
+      const age = (now - t0) / 1000
+      if (age < ENTER) return drawEnter(c, x, ground, p, age)
+      let t = (age - ENTER) % total
+      let i = 0
+      while (t > CLAWD_MOVES[moves[i]] + REST && i < moves.length - 1) t -= CLAWD_MOVES[moves[i++]] + REST
+      const T = CLAWD_MOVES[moves[i]]
       if (t <= T) {
-        const r = clawdMovePose(move, t)
-        drawClawd(c, cv.width / 2, cv.height - 2 * d - r.lift * kk * 0.5, p, r.pose, 1)
-      } else drawClawd(c, cv.width / 2, cv.height - 2 * d, p, { eyes: 'happy', sy: 1 + Math.sin(now / 300) * 0.015 }, 1)
+        const r = clawdMovePose(moves[i], t)
+        drawClawd(c, x, ground - r.lift * kk * 0.5, p, r.pose, 1)
+      } else {
+        // 쉬는 동안: 가슴을 폈다 내리며 숨 쉬고, 한 번 깜빡
+        const k = (t - T) / REST
+        drawClawd(c, x, ground, p, { eyes: k > 0.45 && k < 0.6 ? 'closed' : 'happy', sy: 1 + Math.sin(k * Math.PI * 2) * 0.05, breath: k < 0.5 }, 1)
+      }
     }
     const onVis = () => (document.hidden ? stop() : kick())
     document.addEventListener('visibilitychange', onVis)
@@ -178,7 +193,7 @@ export function ClawdActor({ move, px = 6, className, roomy = false }: { move: C
       document.removeEventListener('visibilitychange', onVis)
       io?.disconnect()
     }
-  }, [move, px, roomy])
+  }, [list, px, roomy])
   return <canvas ref={ref} aria-hidden className={className} />
 }
 
@@ -203,6 +218,27 @@ function WhyLine({ why }: { why: string }) {
       </span>
     </>
   )
+}
+
+const REST = 0.7
+/** 등장: 0.24초 떨어짐 → 납작 → 일어남 */
+const ENTER = 0.62
+function drawEnter(c: CanvasRenderingContext2D, x: number, ground: number, p: number, t: number) {
+  const fall = Math.min(1, t / 0.24)
+  if (fall < 1) return drawClawd(c, x, ground - (1 - fall * fall) * 12 * p, p, { eyes: 'closed', armF: 2, armB: 2, sy: 1.12, sx: 0.92 }, 1)
+  const k = (t - 0.24) / (ENTER - 0.24)
+  const up = back(Math.min(1, k * 1.4), 2.4)
+  drawClawd(c, x, ground, p, { eyes: k < 0.35 ? 'closed' : 'happy', sy: 0.72 + 0.28 * up, sx: 1.16 - 0.16 * up, dust: Math.min(0.99, k * 1.5) }, 1)
+  // 발밑에서 튀는 반짝이
+  const colors = ['#FFD66B', '#ff8fb1', '#7cc8ff', '#fff8ea']
+  c.globalAlpha = Math.max(0, 1 - k)
+  for (let i = 0; i < 10; i++) {
+    const a = Math.PI * (0.12 + (0.76 * i) / 9)
+    const r = (5 + (i % 3) * 2) * Math.sqrt(k) + 5
+    c.fillStyle = colors[i % 4]
+    c.fillRect(Math.round(x + Math.cos(a) * r * p), Math.round(ground - Math.sin(a) * r * 0.75 * p), p, p)
+  }
+  c.globalAlpha = 1
 }
 
 /** 안의 글이 길어지거나 짧아지면 높이가 부드럽게 따라가는 칸 */

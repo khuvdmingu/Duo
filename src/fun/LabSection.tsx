@@ -7,7 +7,9 @@ import { SwitchMark } from '@/components/ui/switch'
 import { ClawdActor, Coach, resetCoach, useCoach, type CoachStep } from './Coach'
 import { COACH } from './coachScripts'
 import { LAB_ITEMS, type LabKey } from './lab'
+import { MemeDemo } from './MemePop'
 import { MyMemes } from './MyMemes'
+import { TonePicker } from './TonePicker'
 
 /*
  * 설정 → 도파민 모드 (12/8).
@@ -15,6 +17,10 @@ import { MyMemes } from './MyMemes'
  * 따로 노는 게임 모드는 공부와 떨어져서 재미가 식으면 같이 버려지기 쉽다. 그래서 일곱 장치 모두
  * 평소 학습 흐름 안에서 돌고, 항목마다 「재미」와 「공부 효과」를 나란히 보여 준다.
  */
+/** 인사하는 클라드 (12/22): 다 켜면 신난 몸짓을 돌아가며 */
+const PARTY_MOVES = ['fire', 'tumble', 'dance', 'sparkle', 'juggle', 'confetti', 'spin', 'trophy', 'clap'] as const
+const CALM_MOVES = ['card', 'wave', 'idea', 'wink'] as const
+
 export function LabSection({ s, update }: { s: Settings; update: (p: Partial<Settings>) => void }) {
   const [intro, closeIntro] = useCoach('lab-intro', true)
   const [demo, setDemo] = useState<CoachStep[] | null>(null)
@@ -28,7 +34,7 @@ export function LabSection({ s, update }: { s: Settings; update: (p: Partial<Set
     <div className="flex flex-col gap-4">
       {/* 클라드 인사 */}
       <div className="flex items-end gap-3 rounded-2xl border bg-card px-4 pt-3 pb-4">
-        <ClawdActor move={all ? 'dance' : 'card'} px={5} className="shrink-0" />
+        <ClawdActor move={all ? PARTY_MOVES : CALM_MOVES} px={5} className="shrink-0" />
         <p className="pb-1 text-note leading-6 break-keep">
           {lines('공부를 게임처럼 만드는 장치 일곱 개예요. 전부 공부랑 엮여 있어서, 놀다 보면 외워져요.')}
         </p>
@@ -73,7 +79,10 @@ export function LabSection({ s, update }: { s: Settings; update: (p: Partial<Set
                 <MessageCircle className="size-4" aria-hidden /> 클라드 설명 보기
               </button>
               {/* 밈 짤을 켜면 내 짤 넣기 */}
+              {x.key === 'meme' && on && <MemeDemo />}
               {x.key === 'meme' && on && <MyMemes />}
+              {/* 주접 채팅을 켜면 말투 고르기 */}
+              {x.key === 'hype' && on && <TonePicker value={s.hypeTones} onChange={(hypeTones) => update({ hypeTones })} face={s.hypeFace !== false} onFace={(hypeFace) => update({ hypeFace })} />}
             </div>
           )
         })}

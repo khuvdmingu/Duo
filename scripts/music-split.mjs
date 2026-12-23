@@ -307,7 +307,7 @@ const list = [
   '',
   ...segs.map((g) => `${g.file}\t${fmt(g.start)}–${fmt(g.end)}\t${(g.size / 1024 / 1024).toFixed(1)}MB\t원래 ${g.lufs.toFixed(1)} LUFS`),
   '',
-  '폰에 옮긴 뒤 앱 설정 → 소리 → 배경음악 → 곡 고르기 → 「+ 음악 파일 넣기」에서 .ogg 를 한꺼번에 골라요.',
+  '폰에 옮긴 뒤 앱 설정 → 배경음악 → 곡 고르기 → 「+ 음악 파일 넣기」에서 .ogg 를 한꺼번에 골라요.',
 ].join('\n')
 writeFileSync(path.join(outDir, '목록.txt'), list, 'utf8')
 console.log(`\r✓ ${segs.length}곡 · ${(sum / 1024 / 1024).toFixed(1)}MB · ${((Date.now() - t0) / 1000).toFixed(0)}초`)

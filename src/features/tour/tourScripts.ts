@@ -1,4 +1,5 @@
 import type { CoachStep } from '@/fun/Coach'
+import { yearTree } from '@/components/stageTree'
 import type { Tab } from '@/components/NavBar'
 import type { Sec } from '@/features/settings/SettingsScreen'
 
@@ -17,7 +18,7 @@ const NAV_TABS: CoachStep = {
   target: 'nav-tabs',
 }
 const HOME_TOP: CoachStep = {
-  say: '여기는 「몇 년 전 오늘」로 바꿀 수 있어요. 그날의 방송이나 역사 이야기를 사진과 영어 한 문장으로 보여 줘요. 설정의 「홈, 캐릭터」에서 골라요.',
+  say: '여기는 「몇 년 전 오늘」로 바꿀 수 있어요. 그날의 방송이나 역사 이야기를 사진과 영어 한 문장으로 보여 줘요. 설정의 「앱 홈 화면」에서 골라요.',
   move: 'selfie',
   target: 'home-top',
 }
@@ -127,6 +128,8 @@ export interface Feature {
   go?: FeatureGo
   /** 넣은 날. 3주 동안 「새로」 표시가 붙는다 */
   since?: string
+  /** 철 따라 있는 기능: 지금 쓸 수 있을 때만 목록에 보인다 (12/23) */
+  when?: () => boolean
 }
 
 export const FEATURES: { title: string; tab: Tab; items: Feature[] }[] = [
@@ -135,7 +138,7 @@ export const FEATURES: { title: string; tab: Tab; items: Feature[] }[] = [
     tab: 'home',
     items: [
       { id: 'study', emoji: 'open-book', title: '오늘 학습', text: '복습과 새 단어를 한 판에 섞어 내요. 뜻을 떠올리고, 듣고, 철자까지 써 봐요.', go: 'study' },
-      { id: 'spell', emoji: 'memo', title: '틀린 글자 짚어 주기', text: '철자가 틀리면 「p 뒤의 h를 빼요」처럼 고칠 곳을 바로 말해 줘요.', since: '2026-12-22' },
+      { id: 'spell', emoji: 'memo', title: '틀린 글자 짚어 주기', text: '철자가 틀리면 「p 뒤의 h를 빼요」처럼 고칠 곳을 알려 줘요.', since: '2026-12-22' },
       { id: 'undo', emoji: 'check-mark-button', title: '방금 한 답 되돌리기', text: '잘못 눌렀으면 학습 화면 위의 되돌리기를 눌러요. 마지막 카드도 잠깐 동안 되돌릴 수 있어요.', since: '2026-12-22' },
       { id: 'today', emoji: 'calendar', title: '몇 년 전 오늘', text: '홈 맨 위에 그날 있었던 방송이나 역사 이야기를 띄워요. 누르면 사진과 이야기, 영어 한 문장이 나와요.', go: 'settings-home', since: '2026-12-21' },
     ],
@@ -145,11 +148,12 @@ export const FEATURES: { title: string; tab: Tab; items: Feature[] }[] = [
     tab: 'practice',
     items: [
       { id: 'quick', emoji: 'high-voltage', title: '1분 퀴즈', text: '새 단어 없이 복습 10장만 짧게 풀어요.', go: 'quick' },
-      { id: 'mistakes', emoji: 'open-book', title: '오답노트', text: '틀린 철자, 헷갈린 뜻, 비슷한 단어를 단어별로 모아 다시 풀어요.', go: 'mistakes' },
+      { id: 'mistakes', emoji: 'open-book', title: '오답노트', text: '틀린 철자와 헷갈린 뜻을 모아 다시 풀어요.', go: 'mistakes' },
+      { id: 'ai-notes', emoji: 'light-bulb', title: 'Claude에게 외우는 법 묻기', text: '자꾸 틀리는 단어를 모아 물어보고, 받은 답을 넣으면 그 단어 카드 뒷면에 나와요.', go: 'mistakes', since: '2026-12-23' },
       { id: 'confuse', emoji: 'eyes', title: '헷갈리는 철자', text: '비슷하게 생긴 단어를 나란히 놓고 구별해요.', go: 'confuse' },
       { id: 'similar', emoji: 'brain', title: '비슷한 뜻', text: '뜻이 가까운 단어 중에서 문장에 맞는 것을 골라요.', go: 'confuse-meaning' },
       { id: 'compose', emoji: 'memo', title: '문장 만들기', text: '한글 뜻을 보고 영어 문장을 만들어요. 틀린 곳은 관사, 시제, 어순처럼 나눠 짚어 줘요.', go: 'compose' },
-      { id: 'translate', emoji: 'light-bulb', title: '해석 연습', text: '영어 문장을 보고 뜻을 떠올린 다음, 해석을 열어 맞춰 봐요.', go: 'translate' },
+      { id: 'translate', emoji: 'light-bulb', title: '해석 연습', text: '영어 문장의 뜻을 떠올린 뒤 해석과 맞춰 봐요.', go: 'translate' },
       { id: 'reading', emoji: 'open-book', title: '재미있는 지문', text: '배운 단어가 나오는 짧은 글을 읽고 문제를 풀어요.', go: 'reading' },
       { id: 'screening', emoji: 'check-mark-button', title: '아는 단어 거르기', text: '이미 아는 단어를 빼서 모르는 단어에 시간을 써요.', go: 'screening' },
       { id: 'placement', emoji: 'chart-increasing', title: '어휘량 재기', text: '가짜 단어를 섞어 물어서 몇 단어쯤 아는지 재요.', go: 'placement' },
@@ -170,8 +174,10 @@ export const FEATURES: { title: string; tab: Tab; items: Feature[] }[] = [
     tab: 'records',
     items: [
       { id: 'stats', emoji: 'chart-increasing', title: '학습 통계', text: '날마다 푼 카드, 정답률, 목표 날짜까지의 예상을 봐요.', go: 'stats' },
+      { id: 'minute-scale', emoji: '🎚️', title: '하루 시간 바꿔 보기', text: '목표 예상에서 손잡이를 끌어 하루 몇 분이면 목표에 닿는지 봐요.', go: 'stats', since: '2026-12-23' },
       { id: 'rank', emoji: '1st-place-medal', title: '내 어휘 위치', text: '아는 단어 수로 등급을 정하고, DET 응시자 중 어디쯤인지 보여 줘요.', go: 'rank' },
       { id: 'words', emoji: 'card-index-dividers', title: '단어장', text: '모든 단어를 찾아보고, 뜻을 고치거나 내 단어를 넣어요.', go: 'words' },
+      { id: 'recall-scale', emoji: '📉', title: '떠올릴 확률 보기', text: '단어장에서 배운 단어를 열고 손잡이를 끌어 며칠 뒤에 얼마나 기억나는지 봐요.', go: 'words', since: '2026-12-23' },
       { id: 'decisions', emoji: 'check-mark-button', title: '고른 단어', text: '「알아요」와 「외울게요」로 나눈 단어를 보고, 잘못 골랐으면 바꿔요.', go: 'decisions' },
       { id: 'dex', emoji: 'gem-stone', title: '단어 카드 도감', text: '배운 단어가 주제별 카드로 모여요. 도파민 모드에서 켜면 기록 탭에 나와요.', go: 'dex' },
     ],
@@ -181,12 +187,16 @@ export const FEATURES: { title: string; tab: Tab; items: Feature[] }[] = [
     tab: 'home',
     items: [
       { id: 'lab', emoji: 'high-voltage', title: '도파민 모드', text: '카드 팩, 확신 걸기, 주접 채팅처럼 공부를 게임으로 만드는 장치예요. 마음에 드는 것만 켜요.', go: 'lab' },
+      { id: 'hype-tones', emoji: '💬', title: '채팅 말투와 프로필', text: '주접 채팅이 인방, MBTI, 주접 팬, 축구 중계, 사극, 홈쇼핑 말투로 떠들어요. 시청자마다 표정이 바뀌는 픽셀 프로필도 있어요.', since: '2026-12-22', go: 'lab' },
       { id: 'picture', emoji: '🖼️', title: '그림으로 묻기', text: '빈칸 문장에서 한글 뜻 대신 그림을 먼저 보여 줘요. 우리말을 거치지 않고 떠올리는 연습이에요.', go: 'settings-quiz' },
-      { id: 'friends', emoji: 'smiling-face-with-sunglasses', title: '홈 친구와 날씨', text: '홈에 나올 친구를 고르고 옷과 색을 바꿔요. 화분이는 공부한 만큼 자라요.', go: 'settings-home' },
+      { id: 'friends', emoji: 'smiling-face-with-sunglasses', title: '홈 친구 고르기', text: '홈에 나올 친구를 고르고 옷과 색을 그림으로 보며 바꿔요. 눈사람, 펭귄, 순록 같은 새 친구도 있고, 친구가 둘이면 눈싸움도 해요. 화분이는 공부한 만큼 자라요.', go: 'settings-chars', since: '2026-12-22' },
+      { id: 'yeartree', emoji: '🎄', title: '연말 트리', text: '1월 7일까지 홈 구석에 큰 트리가 서요. 친구들이 다가가 장식을 달고, 다 달면 전구가 번쩍여요. 트리를 눌러 봐도 돼요.', go: 'settings-home', since: '2026-12-23', when: () => !!yearTree() },
       { id: 'voice', emoji: '🗣️', title: '발음 음성 받아 두기', text: '한 번 받아 두면 인터넷이 없어도 발음이 나와요. 여자, 남자 목소리도 여기서 골라요.', go: 'settings-voice' },
       { id: 'music', emoji: '🎵', title: '내 음악 넣기', text: '폰에 있는 음악을 넣어 공부할 때 틀어요. 기본 곡을 고르거나 끄는 것도 여기서 해요.', go: 'settings-music' },
-      { id: 'text', emoji: 'light-bulb', title: '글자 크기와 쓰기 시간', text: '글자를 작게부터 아주 크게까지 고르고, 빈칸을 쓰는 시간도 늘릴 수 있어요.', go: 'settings-view' },
-      { id: 'remind', emoji: 'bell', title: '학습 알림', text: '평일은 출근길, 점심, 퇴근길에 한 번씩 알려요. 그 시간에 이미 했으면 건너뛰어요.', go: 'settings-daily' },
+      { id: 'font', emoji: '🔤', title: '글꼴 고르기', text: '도트 글꼴처럼 게임 느낌 나는 글꼴로 바꿔요. 앱 전체나 고른 탭에만 쓸 수 있어요.', go: 'settings-view', since: '2026-12-22' },
+      { id: 'text', emoji: 'light-bulb', title: '글자 크기', text: '글자를 작게부터 아주 크게까지 골라요. 아래 메뉴 이름표도 여기서 켜요.', go: 'settings-view' },
+      { id: 'remind', emoji: 'bell', title: '학습 알림', text: '평일은 출근길, 점심, 퇴근길에 한 번씩 알려요. 그 시간에 이미 했으면 건너뛰어요.', go: 'settings-phone' },
+      { id: 'appicon', emoji: '📲', title: '앱 아이콘 바꾸기', text: '폰 홈 화면에 보이는 아이콘을 스물네 가지에서 골라요. 클라드, 키위, 글자 탭으로 나뉘어 있어요.', go: 'settings-phone', since: '2026-12-23' },
       { id: 'widgets', emoji: '📱', title: '폰 홈 화면 위젯', text: '단어 카드, 듣기, 라디오, 연속 학습처럼 열네 가지예요. 놓아 두면 앱을 열지 않고도 봐요.', go: 'widgets', since: '2026-12-22' },
       { id: 'guide', emoji: 'brain', title: '학습 알고리즘', text: '언제, 왜 그 카드가 나오는지 쉬운 말로 풀었어요.', go: 'guide' },
       { id: 'backup', emoji: 'card-index-dividers', title: '학습 기록 내보내기', text: '기록은 이 폰에만 있어요. 가끔 내보내 두면 폰을 바꿔도 이어서 해요.', go: 'settings-data' },

@@ -103,7 +103,7 @@ console.log('웹 아이콘 4개를 public/ 에 썼습니다.')
 // 안드로이드 앱 아이콘 (android/ 가 있을 때만)
 const res = new URL('../android/app/src/main/res/', import.meta.url)
 if (fs.existsSync(res)) {
-  // 홈 화면 아이콘(ic_launcher*)은 12/7부터 scripts/app-icons.py 가 만든다 (키위·Clawd 4종, 설정에서 바꾸기).
+  // 홈 화면 아이콘(ic_launcher*)은 12/7부터 scripts/app-icons.py 가 만든다 (키위·Clawd 6종, 설정에서 바꾸기).
   // 여기서는 바탕색과 알림 아이콘만.
   fs.writeFileSync(
     new URL('values/ic_launcher_background.xml', res),

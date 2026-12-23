@@ -37,10 +37,16 @@ interface Props {
 
 const DIST = 0.28
 const FLING = 0.6 // px/ms
+/** 이만큼(px) 넘게 움직여야 끌기로 본다. 카드 안 단추 위에서 시작하면 더 넉넉히 */
+const SLOP = 10
+const BTN_SLOP = 18
+
+/** 카드 안 단추(발음 듣기 등)를 누른 것인가: 그러면 카드 누름(뒤집기)으로 치지 않는다. 앞면 발음 단추를 누르면 뜻까지 열리던 것 (12/22) */
+const onButton = (t: EventTarget | null) => !!(t as Element | null)?.closest?.('button, a, [role="button"]')
 
 export function SwipeCard({ children, onSwipe, mode, labels, tones = {}, enabled = true, pending, onTap, footer, icons = {} }: Props) {
   const ref = useRef<HTMLDivElement>(null)
-  const start = useRef<{ x: number; y: number; t: number } | null>(null)
+  const start = useRef<{ x: number; y: number; t: number; btn: boolean } | null>(null)
   const [d, setD] = useState({ x: 0, y: 0 })
   const [flying, setFlying] = useState<SwipeDir | null>(null)
   // 밀기(제스처)는 스와이프·버튼+스와이프에서. 아래 단추 모양은 스와이프만 글자 단추, 나머지는 큰 버튼
@@ -64,6 +70,9 @@ export function SwipeCard({ children, onSwipe, mode, labels, tones = {}, enabled
   }, [swipe])
   const upGesture = !!labels.up && !tall
 
+  // 답을 저장하지 못하면 카드가 그대로 남는다 (Study 의 Z1). 날아간 채로 두면 빈 화면에 단추도 안 눌려서 제자리로 되돌린다 (12/23)
+  const back = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
+  useEffect(() => () => clearTimeout(back.current), [])
   const fly = (dir: SwipeDir) => {
     if (flying || !enabled) return
     if (dir === 'up' && !labels.up) return
@@ -71,6 +80,10 @@ export function SwipeCard({ children, onSwipe, mode, labels, tones = {}, enabled
     if (!swipe) return onSwipe(dir)
     setFlying(dir)
     setTimeout(() => onSwipe(dir), 180)
+    back.current = setTimeout(() => {
+      setFlying(null)
+      setD({ x: 0, y: 0 })
+    }, 1500)
   }
   // 단추가 새로 뜬 직후(0.3초)의 단추 누름은 무시한다 (12/14 S1): 앞 단추를 두 번 빠르게 누르면 둘째 누름이 같은 자리에 새로 뜬 단추로 들어가
   // 뜻도 안 보고 「맞았어요」가 됐다. 밀기 · 키보드는 그대로 받는다
@@ -154,14 +167,18 @@ export function SwipeCard({ children, onSwipe, mode, labels, tones = {}, enabled
     ? {
         onPointerDown: (e: React.PointerEvent) => {
           if (flying) return
-          start.current = { x: e.clientX, y: e.clientY, t: performance.now() }
+          // 단추 위에서 시작했으면 더 많이 움직여야 카드를 끈다 (12/22)
+          start.current = { x: e.clientX, y: e.clientY, t: performance.now(), btn: onButton(e.target) }
         },
         onPointerMove: (e: React.PointerEvent) => {
           if (!start.current || !enabled) return
           const dx = e.clientX - start.current.x
           const dy = e.clientY - start.current.y
-          // 손가락이 조금 움직였을 때만 붙잡는다. 그냥 누르면 카드 안 버튼(해석·발음)이 눌리도록
-          if (Math.hypot(dx, dy) > 6 && !ref.current?.hasPointerCapture?.(e.pointerId)) ref.current?.setPointerCapture?.(e.pointerId)
+          // 손가락이 조금 움직였을 때만 붙잡는다. 그냥 누르면 카드 안 버튼(해석·발음)이 눌리도록.
+          // 붙잡으면 누름이 카드로 가 버려서, 6px 이면 엄지가 살짝 굴러도 발음 단추가 안 눌렸다 (12/22: 10px, 단추 위에선 18px)
+          const held = !!ref.current?.hasPointerCapture?.(e.pointerId)
+          if (!held && Math.hypot(dx, dy) <= (start.current.btn ? BTN_SLOP : SLOP)) return start.current.btn ? undefined : setD({ x: dx, y: dy })
+          if (!held) ref.current?.setPointerCapture?.(e.pointerId)
           setD({ x: dx, y: dy })
         },
         onPointerUp: () => {
@@ -170,10 +187,11 @@ export function SwipeCard({ children, onSwipe, mode, labels, tones = {}, enabled
           const moved = Math.hypot(d.x, d.y)
           const vx = d.x / dt
           const vy = d.y / dt
+          const btn = start.current.btn
           start.current = null
-          if (moved < 8) {
+          if (moved <= SLOP) {
             setD({ x: 0, y: 0 })
-            return onTap?.()
+            return btn ? undefined : onTap?.()
           }
           if (upGesture && -d.y > h * 0.22 && Math.abs(d.y) > Math.abs(d.x)) return fly('up')
           if (d.x > w * DIST || (vx > FLING && d.x > 30)) return fly('right')
@@ -186,11 +204,12 @@ export function SwipeCard({ children, onSwipe, mode, labels, tones = {}, enabled
           setD({ x: 0, y: 0 })
         },
       }
-    : { onClick: () => onTap?.() }
+    : { onClick: (e: React.MouseEvent) => (onButton(e.target) ? undefined : onTap?.()) }
 
   return (
     <div className="flex flex-1 flex-col">
-      <div className="relative flex flex-1 px-4 pt-2">
+      {/* 옆으로 날아가는 카드를 화면 끝에서 자른다: 안 자르면 넘길 때마다 화면 너비가 360 → 1131 로 늘어 홈 친구와 채팅이 옆으로 튀었다 (12/23) */}
+      <div className="relative flex flex-1 overflow-x-clip px-4 pt-2">
         <div
           ref={ref}
           role="group"

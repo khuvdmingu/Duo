@@ -144,10 +144,11 @@ export function PatternTab() {
         ) : (
           <div className="flex flex-col gap-1.5">
             {spellWeak.map((s) => (
-              <div key={s.lemma} className="flex items-center justify-between gap-2 rounded-md bg-muted/60 px-3 py-2 text-meta">
-                <span className="flex min-w-0 items-baseline gap-2">
+              <div key={s.lemma} className="flex flex-wrap items-center justify-between gap-x-2 rounded-md bg-muted/60 px-3 py-2 text-meta">
+                {/* 글자를 키우면 긴 단어가 「철자 1번 틀림」과 겹쳤다 → 다음 줄로 (12/23) */}
+                <span className="flex min-w-0 flex-wrap items-baseline gap-x-2">
                   <span lang="en" className="font-word text-body font-semibold">{s.lemma}</span>
-                  {s.typed && <span lang="en" className="truncate font-word text-danger line-through">{s.typed}</span>}
+                  {s.typed && <span lang="en" className="font-word text-danger line-through">{s.typed}</span>}
                 </span>
                 <span className="shrink-0 tabular-nums text-muted-foreground">철자 {s.misses}번 틀림</span>
               </div>
@@ -159,7 +160,7 @@ export function PatternTab() {
 
       <Box emoji="eyes" title="안다고 한 단어, 진짜 알았을까">
         {!check?.n ? (
-          <Note>아직 확인한 단어가 없어요. 「고른 단어」 화면의 「진짜 아는지 확인하기」나 며칠 뒤 나오는 뜻 카드로 확인해요(학습의 「알아요」는 3일, 거르기는 7~10일 뒤).</Note>
+          <Note>{lines('아직 확인한 단어가 없어요. 3~10일 뒤 뜻 카드로 다시 물어봐요. 「고른 단어」에서 바로 확인해도 돼요.')}</Note>
         ) : (
           <p>
             {lines(`확인한 ${check.n}개 중 ${check.ok}개를 맞혔어요 (${pct(check.ok / check.n)}). 틀린 ${check.n - check.ok}개는 다시 외울 단어로 옮겼어요.`)}
@@ -171,7 +172,7 @@ export function PatternTab() {
         <Box emoji="light-bulb" title="헷갈린 철자">
           <div className="flex flex-col gap-1.5">
             {m.confusions.map((c, i) => (
-              <div lang="en" key={`${c.at}|${c.typed}|${i}`} className="flex items-center gap-2 font-word text-note">
+              <div lang="en" key={`${c.at}|${c.typed}|${i}`} className="flex flex-wrap items-center gap-x-2 font-word text-note">
                 <span className="text-danger line-through">{c.typed}</span>
                 <span className="text-muted-foreground">→</span>
                 <span className="font-semibold">{c.lemma}</span>

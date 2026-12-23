@@ -107,6 +107,16 @@ export function categoryOf(c: RadioCatalog, key: string): Category {
   return c.categories.find((x) => x.key === key) ?? { key, label: key, icon: '📻' }
 }
 
+/**
+ * 목록용 짧은 제목 (12/22). 회차 제목은 「접두사 re- - 다시, 뒤로」처럼 앞뒤로 나뉘어 있어서, 뒤를 아랫줄로 내리고 긴 요약은 뺀다
+ * (요약은 회차를 열면 보인다). 「B2 단어 10개 - a, b, c」는 단어를 앞세운다. 나뉘지 않는 제목은 요약을 그대로 쓴다
+ */
+export function listTitle(e: Pick<Episode, 'title' | 'summary'>): { head: string; sub: string } {
+  const m = /^(.+?) [-–—] (.+)$/.exec(e.title)
+  if (!m) return { head: e.title, sub: e.summary }
+  return /단어 \d+개$/.test(m[1]) ? { head: m[2], sub: m[1] } : { head: m[1], sub: m[2] }
+}
+
 /** 중요한 것부터, 같으면 새것부터 */
 export function sortEpisodes(xs: Episode[]): Episode[] {
   return [...xs].sort((a, b) => a.priority - b.priority || b.createdAt.localeCompare(a.createdAt) || a.id.localeCompare(b.id))

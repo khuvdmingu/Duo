@@ -63,7 +63,7 @@ export type PlantLook = {
   tick?: number
   bloomN?: number
 }
-export type PlantPot = 'terra' | 'sky' | 'cream' | 'mint' | 'lavender' | 'lemon' | 'navy' | 'rose'
+export type PlantPot = 'terra' | 'sky' | 'cream' | 'mint' | 'lavender' | 'lemon' | 'navy' | 'rose' | 'red'
 export type PlantFlower = 'pink' | 'yellow' | 'sky' | 'white' | 'purple' | 'red' | 'orange'
 export type PlantSeason = 'none' | 'spring' | 'summer' | 'autumn' | 'winter'
 export const PLANT_POT_NAME: Record<PlantPot, string> = {
@@ -75,6 +75,7 @@ export const PLANT_POT_NAME: Record<PlantPot, string> = {
   lemon: '레몬',
   navy: '남색 유약',
   rose: '장밋빛',
+  red: '크리스마스 빨강',
 }
 export const PLANT_FLOWER_NAME: Record<PlantFlower, string> = { pink: '분홍 꽃', yellow: '노란 꽃', sky: '하늘 꽃', white: '흰 꽃', purple: '보라 꽃', red: '빨간 꽃', orange: '주황 꽃' }
 export const PLANT_SEASON_NAME: Record<PlantSeason, string> = { none: '그대로', spring: '봄 꽃잎', summer: '여름 열매', autumn: '가을 단풍', winter: '겨울 눈' }
@@ -87,9 +88,10 @@ const POTS: Record<PlantPot, string[]> = {
   lemon: ['#FFF4B8', '#F6DC6B', '#D9B94A'],
   navy: ['#6F84D6', '#4C5FB8', '#36458F'],
   rose: ['#FFC9D6', '#F59CB4', '#D97792'],
+  red: ['#F47C74', '#DB4540', '#AE302F'],
 }
 /** 유약 무늬에 쓰는 색 (화분 색마다 잘 보이는 것) */
-const GLAZE: Record<PlantPot, string> = { terra: '#FFF3E0', sky: '#FFFFFF', cream: '#7F93D6', mint: '#FFFFFF', lavender: '#FFF8EA', lemon: '#E8913A', navy: '#F6C445', rose: '#FFF8EA' }
+const GLAZE: Record<PlantPot, string> = { terra: '#FFF3E0', sky: '#FFFFFF', cream: '#7F93D6', mint: '#FFFFFF', lavender: '#FFF8EA', lemon: '#E8913A', navy: '#F6C445', rose: '#FFF8EA', red: '#FFF8EA' }
 const FLOWERS: Record<PlantFlower, string[]> = {
   pink: BLOS,
   yellow: ['#FFF4C2', '#F6C445'],
@@ -277,6 +279,8 @@ export function plantCells(stage: PlantStage, health: PlantHealth, mood: PlantMo
     // 전구·별·산타 모자·새는 잎이 차오른 뒤에만 (새싹에 별이 뜨지 않게)
     for (const d of look.deco) if (stage >= 4 || !(d === 'lights' || d === 'star' || d === 'santa' || d === 'bird')) deco(g, d, leaf, look.tick ?? 0)
   }
+  // 크리스마스 트리는 꼭대기 별이 늘 있다 (장식에 별이나 산타 모자를 골랐으면 그것만)
+  if (kind === 'xmas' && stage >= 4 && health === 'ok' && !look.deco?.some((d) => d === 'star' || d === 'santa')) deco(g, 'star', new Set(pal), look.tick ?? 0)
   face(g, mood, blink, look.face)
   const out: PlantCells = []
   g.forEach((c, k) => out.push({ x: k % PLANT_W, y: Math.floor(k / PLANT_W), c }))

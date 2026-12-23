@@ -42,11 +42,12 @@ const SKY = '#8CC4F2'
 
 /* ---------- 나무 종류 ---------- */
 
-export type PlantKind = 'round' | 'cherry' | 'pine' | 'palm' | 'willow' | 'bonsai' | 'citrus' | 'apple' | 'bamboo' | 'sunflower' | 'monstera'
+export type PlantKind = 'round' | 'cherry' | 'pine' | 'xmas' | 'palm' | 'willow' | 'bonsai' | 'citrus' | 'apple' | 'bamboo' | 'sunflower' | 'monstera'
 export const PLANT_KIND_NAME: Record<PlantKind, string> = {
   round: '둥근 나무',
   cherry: '벚나무',
   pine: '전나무',
+  xmas: '크리스마스 트리',
   palm: '야자수',
   willow: '버드나무',
   bonsai: '분재',
@@ -59,6 +60,7 @@ export const PLANT_KIND_NAME: Record<PlantKind, string> = {
 const PAL: Partial<Record<PlantKind, string[]>> = {
   cherry: ['#FFE3EE', '#F9B8D0', '#F08FB5', '#D96A98'],
   pine: ['#8FD08A', '#57AD63', '#3C8A4E', '#2A6A3D'],
+  xmas: ['#7FCF86', '#3FA35C', '#2C8049', '#1F6138'],
   palm: ['#B5E08A', '#7CC96B', '#4FA35A', '#357A45'],
   willow: ['#C8E68A', '#9CCB5E', '#6FA746', '#4E8236'],
   bonsai: ['#9AD68A', '#62B868', '#40924F', '#2C6E3E'],
@@ -68,7 +70,7 @@ const PAL: Partial<Record<PlantKind, string[]>> = {
   monstera: ['#8FD08A', '#4FAE63', '#2F8A4C', '#1F6A3C'],
 }
 /** 늘푸른 나무는 가을에도 제 색 */
-const EVERGREEN = new Set<PlantKind>(['pine', 'palm', 'bamboo', 'monstera', 'citrus', 'apple', 'sunflower'])
+const EVERGREEN = new Set<PlantKind>(['pine', 'xmas', 'palm', 'bamboo', 'monstera', 'citrus', 'apple', 'sunflower'])
 /** 건강할 때 잎 색: base = 둥근 나무의 색(계절 반영) — 종류에 제 색이 있으면 그걸 쓴다 */
 export function kindPal(kind: PlantKind, stage: number, base: string[], autumn: boolean): string[] {
   const own = PAL[kind]
@@ -106,6 +108,8 @@ export function crown(g: Grid, kind: PlantKind, stage: number, o: CrownOpt) {
   switch (kind) {
     case 'pine':
       return pine(g, stage, o)
+    case 'xmas':
+      return xmas(g, stage, o)
     case 'palm':
       return palm(g, stage, o)
     case 'willow':
@@ -146,6 +150,38 @@ function pine(g: Grid, stage: number, o: CrownOpt) {
       put(g, x, y, '#C9925E')
       put(g, x, y + 1, '#8A5A3B')
     }
+}
+
+/** 크리스마스 트리 (12/22): 전나무 꼴 + 금빛 구슬 줄 + 방울. 자랄수록 방울이 늘고, 꽃 핀 나무에선 큰 방울 아홉 (꽃 색을 섞는다). 꼭대기 별은 plant.ts 가 단다 */
+const BAUBLES: [number, number][] = [[9, 9], [13, 8], [8, 14], [14, 13], [11, 12], [6, 17], [16, 17], [11, 17], [12, 5]]
+function xmas(g: Grid, stage: number, o: CrownOpt) {
+  pine(g, stage, { ...o, ok: false })
+  if (!o.ok) return
+  const leaf = new Set(o.pal)
+  const onLeaf = (x: number, y: number) => leaf.has(g.get(y * W + x) ?? '')
+  // 구슬 줄: 층마다 비스듬히 늘어진 금빛 점
+  if (stage >= 4)
+    for (let x = 3; x <= 20; x++)
+      for (const y0 of stage >= 6 ? [7, 11, 15] : stage === 5 ? [11, 15] : [15]) {
+        const y = y0 + Math.round(Math.sin((x - 3) * 0.55) * 1.2)
+        if (x % 2 && onLeaf(x, y)) put(g, x, y, '#FFE39A')
+      }
+  const cols: [string, string][] = [['#FF8A80', RED], ['#FFF1C9', YELLOW], ['#CBE6FF', SKY], [o.BL[0], o.BL[1]]]
+  const n = stage === 7 ? o.n : stage === 6 ? 7 : stage === 5 ? 5 : stage === 4 ? 3 : 0
+  // 아래에서 위로 찬다 (어린 나무엔 아래쪽에만 잎이 있다)
+  let hung = 0
+  for (const [i, [x, y]] of BAUBLES.entries()) {
+    if (hung >= n) break
+    if (!leaf.has(g.get(y * W + x) ?? '') && !onLeaf(x + 1, y)) continue
+    const [hi, c] = cols[i % cols.length]
+    put(g, x, y, hi)
+    put(g, x + 1, y, c)
+    if (stage === 7) {
+      put(g, x, y + 1, c)
+      put(g, x + 1, y + 1, shadeOf(c, 0.8))
+    }
+    hung++
+  }
 }
 
 /** 야자수: 휜 줄기(마디) + 늘어진 잎 다섯, 꽃 핀 나무엔 코코넛 */
@@ -354,7 +390,7 @@ function monstera(g: Grid, stage: number, o: CrownOpt) {
 
 /* ---------- 화분 모양 · 유약 무늬 ---------- */
 
-export type PotShape = 'classic' | 'round' | 'box' | 'mug' | 'can' | 'basket' | 'cup' | 'stone'
+export type PotShape = 'classic' | 'round' | 'box' | 'mug' | 'can' | 'basket' | 'cup' | 'stone' | 'gift'
 export const POT_SHAPE_NAME: Record<PotShape, string> = {
   classic: '기본 화분',
   round: '둥근 항아리',
@@ -364,9 +400,10 @@ export const POT_SHAPE_NAME: Record<PotShape, string> = {
   basket: '바구니',
   cup: '찻잔',
   stone: '돌 화분',
+  gift: '선물 상자',
 }
-export type PotGlaze = 'plain' | 'band' | 'dotrim' | 'check' | 'drip'
-export const POT_GLAZE_NAME: Record<PotGlaze, string> = { plain: '민무늬', band: '띠', dotrim: '점 테', check: '체크', drip: '흘러내린 유약' }
+export type PotGlaze = 'plain' | 'band' | 'dotrim' | 'check' | 'drip' | 'candy'
+export const POT_GLAZE_NAME: Record<PotGlaze, string> = { plain: '민무늬', band: '띠', dotrim: '점 테', check: '체크', drip: '흘러내린 유약', candy: '지팡이 사탕' }
 const SOIL = ['#7A5640', '#5C3F2E']
 const STONE = ['#C9CED8', '#A7AEBB', '#858C9B']
 
@@ -379,6 +416,7 @@ const SPANS: Record<Exclude<PotShape, 'classic'>, [number, number, number][]> = 
   basket: [[24, 6, 17], [25, 7, 16], [26, 7, 16], [27, 7, 16], [28, 8, 15]],
   cup: [[24, 5, 18], [25, 5, 18], [26, 6, 17], [27, 7, 16], [28, 9, 14]],
   stone: [[24, 7, 16], [25, 6, 17], [26, 6, 17], [27, 6, 17], [28, 7, 16]],
+  gift: [[24, 5, 18], [25, 6, 17], [26, 6, 17], [27, 6, 17], [28, 6, 17]],
 }
 /** 기본 화분이 아닌 모양을 그린다 (P = 화분 색 세 단계) */
 export function potShape(g: Grid, shape: Exclude<PotShape, 'classic'>, P0: string[]) {
@@ -406,6 +444,15 @@ export function potShape(g: Grid, shape: Exclude<PotShape, 'classic'>, P0: strin
     if (shape === 'mug') put(g, x + 1, 27, P[2])
     put(g, x, shape === 'mug' ? 27 : 26, P[2])
   }
+  if (shape === 'gift') {
+    // 뚜껑 아래 그늘 한 줄은 없이, 가운데 세로 리본과 앞에 묶은 매듭 (눈은 8·15칸이라 안 가린다)
+    const R = P0[1] === '#F6DC6B' ? [RED, '#B83C39'] : ['#FFE39A', '#F0B940']
+    for (let y = 24; y <= 28; y++) {
+      put(g, 11, y, R[0])
+      put(g, 12, y, R[1])
+    }
+    for (const [x, y] of [[9, 23], [10, 23], [13, 23], [14, 23], [9, 24], [14, 24]]) put(g, x, y, R[x < 12 ? 0 : 1])
+  }
   if (shape === 'stone') {
     put(g, 7, 25, '#7FC96B')
     put(g, 6, 26, '#62BF68')
@@ -418,6 +465,8 @@ export function potGlaze(g: Grid, glaze: PotGlaze, accent: string) {
   const pot = (x: number, y: number) => y >= 24 && has(g, x, y)
   for (let x = 0; x < W; x++) {
     if (glaze === 'band' && pot(x, 28)) put(g, x, 28, accent)
+    // 지팡이 사탕: 테와 맨 아랫줄이 빨강과 흰색 빗금
+    if (glaze === 'candy') for (const y of [24, 28]) if (pot(x, y)) put(g, x, y, (x + (y === 28 ? 2 : 0)) % 4 < 2 ? SHINE : RED)
     if (glaze === 'dotrim' && pot(x, 24) && x % 2 === 0) put(g, x, 24, accent)
     if (glaze === 'check') {
       if (pot(x, 24) && x % 2 === 0) put(g, x, 24, accent)
@@ -479,7 +528,7 @@ export function faceEyes(g: Grid, f: PlantFace): boolean {
 
 /* ---------- 장식 ---------- */
 
-export type PlantDeco = 'lights' | 'star' | 'ribbon' | 'tag' | 'scarf' | 'glasses' | 'bird' | 'snail' | 'mushrooms' | 'santa'
+export type PlantDeco = 'lights' | 'star' | 'ribbon' | 'tag' | 'scarf' | 'glasses' | 'bird' | 'snail' | 'mushrooms' | 'santa' | 'gifts' | 'candycane'
 export const PLANT_DECO_NAME: Record<PlantDeco, string> = {
   lights: '꼬마전구',
   star: '꼭대기 별',
@@ -491,6 +540,8 @@ export const PLANT_DECO_NAME: Record<PlantDeco, string> = {
   snail: '달팽이',
   mushrooms: '곁 버섯',
   santa: '산타 모자',
+  gifts: '선물 더미',
+  candycane: '지팡이 사탕',
 }
 /** 장식 하나를 얹는다. leaf = 잎 색 모음 (전구는 잎 위에만), tick = 0·1 (전구 깜빡임) */
 export function deco(g: Grid, d: PlantDeco, leaf: Set<string>, tick: number) {
@@ -523,6 +574,25 @@ export function deco(g: Grid, d: PlantDeco, leaf: Set<string>, tick: number) {
       put(g, 13, t - 3, '#D9363E')
       put(g, 14, t - 3, '#D9363E')
       put(g, 15, t - 3, SHINE)
+      break
+    }
+    case 'gifts': {
+      // 화분 양옆에 놓인 선물 상자 둘 (리본은 가운데)
+      const box = (x0: number, y0: number, w: number, c: string, r: string) => {
+        for (let y = y0; y <= 28; y++) for (let x = x0; x < x0 + w; x++) if (!has(g, x, y)) put(g, x, y, y === y0 ? shadeOf(c, 1) : x === x0 + w - 1 ? shadeOf(c, 0.8) : c)
+        const m = x0 + Math.floor(w / 2)
+        for (let y = y0; y <= 28; y++) put(g, m, y, r)
+        put(g, m - 1, y0 - 1, r)
+        put(g, m + 1, y0 - 1, r)
+      }
+      box(0, 25, 5, SKY, YELLOW)
+      box(20, 26, 3, '#4FA35A', RED)
+      break
+    }
+    case 'candycane': {
+      // 흙에 꽂은 지팡이 사탕 (오른쪽)
+      const cane: [number, number][] = [[16, 22], [16, 21], [16, 20], [16, 19], [16, 18], [16, 17], [17, 16], [18, 16], [19, 17], [19, 18]]
+      cane.forEach(([x, y], i) => put(g, x, y, i % 3 === 2 ? RED : i % 3 === 1 ? RED : SHINE))
       break
     }
     case 'ribbon':

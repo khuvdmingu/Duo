@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { DEFAULT_MEMES, momentOf, pickMeme, shouldShow, type MyMeme } from './meme'
+import { SCENES, drawScene } from './memeScenes'
 
 /* 밈 짤 고르기 규칙 (12/13) */
 const mine = (id: string, tags: MyMeme['tags']): MyMeme => ({ id, name: id, kind: 'image', ext: 'png', mime: 'image/png', size: 1, tags, at: 0 })
@@ -58,5 +59,29 @@ describe('밈 짤', () => {
 
   it('기본 짤 자막은 제목용 글꼴(네모반듯체)에 있는 글자만: 한글·숫자·공백·!?…', () => {
     for (const d of DEFAULT_MEMES) for (const c of Object.values(d.captions).flat()) expect(c).toMatch(/^[가-힣0-9 !?…]+$/)
+  })
+})
+
+describe('기본 짤 장면 (12/22)', () => {
+  /** 칸만 세는 가짜 붓 */
+  const brush = () => {
+    const c = { n: 0, bad: 0, fillStyle: '', globalAlpha: 1, fillRect(x: number, y: number, w: number, h: number) { this.n++; if (![x, y, w, h, this.globalAlpha].every(Number.isFinite) || w <= 0 || h <= 0) this.bad++ } }
+    return c
+  }
+  it('짤마다 장면이 있고, 처음부터 끝까지 어느 때든 그려진다 (빈 화면·깨진 숫자 없음, 한 컷 1500칸 아래)', () => {
+    expect(DEFAULT_MEMES.map((d) => d.id).sort()).toEqual(Object.keys(SCENES).sort())
+    for (const { id } of DEFAULT_MEMES) {
+      const { len, hit, still } = SCENES[id]
+      expect(hit).toBeLessThan(len / 2)
+      expect(still).toBeGreaterThan(hit)
+      // 끝 0.1초는 다 흐려져 거의 안 그린다
+      for (let t = 0; t < len - 0.1; t += 1 / 30) {
+        const c = brush()
+        drawScene(c as unknown as CanvasRenderingContext2D, id, t, 412, 915, 412 / 52, 530)
+        expect(c.bad, `${id} ${t.toFixed(2)}초`).toBe(0)
+        expect(c.n, `${id} ${t.toFixed(2)}초`).toBeGreaterThan(10)
+        expect(c.n, `${id} ${t.toFixed(2)}초`).toBeLessThan(1500)
+      }
+    }
   })
 })

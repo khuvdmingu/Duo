@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { CLAWD_MOVES, CLAWD_MOVE_NAME, CLAWD_OUTFIT_NAME, CLAWD_POOLS, CLAWD_SEASON_MOVES, DEFAULT_CHARACTER, clawdCells, clawdMovePose, drawClawd, partyList, type ClawdMove, type ClawdOutfit, type PixelKind } from './clawd'
+import { FRIEND_KINDS } from './clawdFriends'
 import { CLAWD_SKINS, CLAWD_SKIN_NAME, shadeOf, tintOf, type ClawdSkin } from './clawdLooks'
 import { CLAWD_MOVES2, CLAWD_MOVE_NAME2, CLAWD_MOVE_THEMES, type ClawdMove2 } from './clawdMoves'
 import { back, ease, hop, seg } from './motionKit'
@@ -11,7 +12,7 @@ import { autoDeco, autoOutfit } from './looks'
  * 12/12 캐릭터 변형 · 새 몸짓 · 입체 모습 시험.
  * 그림 코드는 fillRect 만 쓰므로, 칸을 받아 적는 가짜 캔버스로 「끝까지 그려지고 숫자가 멀쩡한지」를 본다.
  */
-const KINDS: PixelKind[] = ['clawd', 'mushroom', 'hermit', 'bookworm', 'cactus', 'worm']
+const KINDS: PixelKind[] = ['clawd', 'mushroom', 'hermit', 'bookworm', 'cactus', 'worm', ...FRIEND_KINDS]
 const NEW = Object.keys(CLAWD_MOVES2) as ClawdMove2[]
 
 function fakeCanvas() {
@@ -170,7 +171,7 @@ describe('화분이 변형', () => {
   const inGrid = (cells: { x: number; y: number }[]) => cells.every((p) => p.x >= 0 && p.x < PLANT_W && p.y >= 0 && p.y < PLANT_H)
   const FACE = '#3a2420'
   it('나무 11종 × 단계 × 건강: 칸 안에서 그려지고, 단계가 오르면 나무가 커진다', () => {
-    expect(kinds).toHaveLength(11)
+    expect(kinds).toHaveLength(12)
     for (const kind of kinds)
       for (const health of ['ok', 'thirsty', 'wilting'] as PlantHealth[]) {
         let prevTop = PLANT_H

@@ -30,13 +30,17 @@ public class WidgetBridgePlugin extends Plugin {
     }
 
     /**
-     * 앱 아이콘 바꾸기: kiwi1 · kiwi4 · clawd1 · clawd4 중 하나의 별칭(activity-alias)만 켠다.
+     * 앱 아이콘 바꾸기: 아래 all 중 하나의 별칭(activity-alias)만 켠다.
      * 새 것을 먼저 켜고 나머지를 끈다 (아이콘이 잠깐도 없지 않게). 앱은 끄지 않는다.
      */
     @PluginMethod
     public void setIcon(PluginCall call) {
         String name = call.getString("name", "kiwi1");
-        String[] all = {"kiwi1", "kiwi4", "clawd1", "clawd4"};
+        String[] all = {
+            "clawd1", "clawd4", "clawd5", "clawd6", "clawd7", "clawd8", "clawd9", "clawd10", "clawd11", "clawd12", "clawd13", "clawd14",
+            "kiwi1", "kiwi4", "kiwi5", "kiwi6", "kiwi7", "kiwi8", "kiwi9", "kiwi10",
+            "letter1", "letter2", "letter3", "letter4"
+        };
         PackageManager pm = getContext().getPackageManager();
         String pkg = getContext().getPackageName();
         boolean known = false;
@@ -46,8 +50,15 @@ public class WidgetBridgePlugin extends Plugin {
             return;
         }
         pm.setComponentEnabledSetting(alias(pkg, name), PackageManager.COMPONENT_ENABLED_STATE_ENABLED, PackageManager.DONT_KILL_APP);
+        // 켜져 있던 것만 끈다: 끌 때마다 홈 화면이 아이콘 목록을 다시 읽어서, 24종을 다 끄면 그만큼 느리다.
+        // 한 번도 안 건드린 별칭(DEFAULT)은 AndroidManifest 대로 kiwi1 만 켜져 있다
         for (String n : all) {
-            if (!n.equals(name)) pm.setComponentEnabledSetting(alias(pkg, n), PackageManager.COMPONENT_ENABLED_STATE_DISABLED, PackageManager.DONT_KILL_APP);
+            if (n.equals(name)) continue;
+            ComponentName c = alias(pkg, n);
+            int st = pm.getComponentEnabledSetting(c);
+            boolean on = st == PackageManager.COMPONENT_ENABLED_STATE_ENABLED
+                || (st == PackageManager.COMPONENT_ENABLED_STATE_DEFAULT && n.equals("kiwi1"));
+            if (on) pm.setComponentEnabledSetting(c, PackageManager.COMPONENT_ENABLED_STATE_DISABLED, PackageManager.DONT_KILL_APP);
         }
         call.resolve();
     }

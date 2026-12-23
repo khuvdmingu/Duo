@@ -60,7 +60,7 @@ export function AutoSpeakMenuItem() {
           <span className="flex items-center gap-1.5 text-sm font-semibold">
             <AudioLines className="size-4 text-primary" aria-hidden /> 카드 나올 때 발음 듣기
           </span>
-          <span className="text-cap leading-4 text-muted-foreground">단어 카드가 뜨면 발음도 같이 나와요. 철자, 듣기 카드는 빼요.</span>
+          <span className="text-cap leading-4 text-muted-foreground">철자, 듣기 카드에서는 안 나와요.</span>
         </span>
         {/* 공용 켜짐/꺼짐 모양 (12/20 DS6: 테두리 없는 꺼짐 트랙이 카드와 1.14:1 로 안 보이던 것) */}
         <SwitchMark on={on} />

@@ -1,11 +1,24 @@
 import { useEffect, useRef, type ReactNode } from 'react'
+import { X } from 'lucide-react'
+import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 import { useBackGuard } from '@/lib/backKey'
+import { useDragClose } from '@/lib/dragClose'
+
+/** 창 제목 줄 오른쪽의 닫기 단추. 아래에 「닫기」나 「확인」이 없는 창에 붙인다 */
+export function SheetClose({ onClose, className }: { onClose: () => void; className?: string }) {
+  return (
+    <Button variant="ghost" size="icon" className={cn('shrink-0 text-muted-foreground', className)} aria-label="닫기" onClick={onClose}>
+      <X />
+    </Button>
+  )
+}
 
 /**
  * 아래에서 올라오는 창 (12/19 접근성 S2·A5). 화면마다 따로 만들던 12곳을 하나로.
  * - 화면 읽기: role="dialog" aria-modal, 열리면 창으로 초점, 닫히면 연 단추로 초점을 되돌린다
- * - 휴대폰 뒤로 키·Esc·바깥 누르기 = 닫기 (dismissable=false 면 셋 다 막음, 꼭 골라야 하는 창)
+ * - 휴대폰 뒤로 키·Esc·바깥 누르기·아래로 끌어내리기 = 닫기 (dismissable=false 면 넷 다 막음, 꼭 골라야 하는 창)
+ * - 끌어내리기는 아래에서 올라오는 창만 (center 는 빼고). 끌 수 있다는 표시로 맨 위에 짧은 막대가 붙는다 (12/22)
  * - Tab 이 창 밖으로 나가지 않는다, 뒤 화면은 스크롤되지 않는다
  */
 export function Sheet({
@@ -31,9 +44,12 @@ export function Sheet({
   backdrop?: ReactNode
 }) {
   const ref = useRef<HTMLDivElement>(null)
+  const shade = useRef<HTMLDivElement>(null)
+  const drag = dismissable && !center
   const close = useRef(onClose)
   close.current = onClose
   useBackGuard(dismissable ? () => close.current() : undefined)
+  useDragClose(ref, shade, drag, onClose)
   useEffect(() => {
     const prev = document.activeElement as HTMLElement | null
     const panel = ref.current
@@ -67,7 +83,7 @@ export function Sheet({
     }
   }, [dismissable])
   return (
-    <div className={cn('fixed inset-0 flex justify-center bg-black/55 backdrop-blur-[2px]', center ? 'items-center px-6' : 'items-end', z)} onClick={dismissable ? () => close.current() : undefined}>
+    <div ref={shade} className={cn('fixed inset-0 flex justify-center bg-black/55 backdrop-blur-[2px]', center ? 'items-center px-6' : 'items-end', z)} onClick={dismissable ? () => close.current() : undefined}>
       {backdrop}
       <div
         ref={ref}
@@ -75,9 +91,11 @@ export function Sheet({
         aria-modal="true"
         aria-label={label}
         tabIndex={-1}
-        className={cn(className ?? 'sheet-in flex w-full max-w-[440px] flex-col gap-2 rounded-t-[38px] border-t bg-card px-4 pt-5 pb-sheet', 'outline-none')}
+        // 어떤 창이든 화면보다 길어지면 스크롤된다 (글자 150%, 12/23). 가운데만 스크롤하는 창은 className 의 max-h 가 이긴다
+        className={cn('max-h-[92dvh] overflow-y-auto overscroll-contain', className ?? 'sheet-in flex w-full max-w-[440px] flex-col gap-2 rounded-t-[38px] border-t bg-card px-4 pt-5 pb-sheet', 'relative outline-none')}
         onClick={(e) => e.stopPropagation()}
       >
+        {drag && <span aria-hidden className="pointer-events-none absolute top-2 left-1/2 h-1 w-9 -translate-x-1/2 rounded-full bg-muted-foreground/40" />}
         {children}
       </div>
     </div>

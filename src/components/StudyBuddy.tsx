@@ -136,7 +136,8 @@ export function StudyBuddy({ pos, show, react }: { pos: BuddyPos; show: BuddySho
       style={top ? { top: (barBottom ?? 64) - 8 } : undefined}
     >
       {/* 「둘 다」면 키위와 클라드가 나란히 */}
-      <div className={cn(both ? 'w-40' : 'w-24', top && 'shrink-0')}>
+      {/* 친구 그림은 크기가 px 로 정해져 있으니 자리도 px: rem 이면 글자를 키울 때 말풍선이 이모지만 남을 만큼 좁아졌다 (12/23) */}
+      <div className={cn(both ? 'w-[160px]' : 'w-[96px]', top && 'shrink-0')}>
         <KiwiStage count={both ? 2 : 1} height={60} scale={1.25} react={react} buddy paused={paused} />
       </div>
       {/* 칩: 평소엔 돌아가며 짧은 응원, 반응할 땐 한마디 (이모지 + 짧은 말) */}
@@ -144,7 +145,7 @@ export function StudyBuddy({ pos, show, react }: { pos: BuddyPos; show: BuddySho
         key={say ?? idle}
         className={cn(
           'card-in truncate rounded-full border px-3 py-0.5 text-cap font-semibold shadow-lg backdrop-blur',
-          top ? (both ? '-ml-5 max-w-[min(11rem,calc(100vw-13rem))]' : '-ml-3 max-w-[min(11rem,calc(100vw-10rem))]') : '-mt-1 max-w-44',
+          top ? (both ? '-ml-[20px] max-w-[min(11rem,calc(100vw-208px))]' : '-ml-[12px] max-w-[min(11rem,calc(100vw-160px))]') : '-mt-1 max-w-44',
           say ? 'border-primary/40 bg-secondary/95 text-secondary-foreground' : 'bg-card/90 text-muted-foreground',
         )}
       >
