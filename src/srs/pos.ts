@@ -155,17 +155,18 @@ export function withPosAsk(word: Pick<Word, 'posAsk'>, key: string, ok: boolean,
 /**
  * 빈칸 문장으로 내도 되는 다른 품사 뜻 번호 (moreSenses 색인).
  * 빈칸 카드는 한글 뜻을 보고 단어를 쓰는 카드라, 모르는 뜻을 단서로 내면 철자를 알아도 틀린다. 그래서
- *  - 품사만 바꾼 같은 뜻(대답 / 대답하다)은 바로 낸다
+ *  - 대표 뜻과 품사만 바꾼 같은 뜻(대답 / 대답하다)은 바로 낸다
  *  - 뜻이 다른 것은 안다고 확인된 뒤에만: 「한 번 묻기」에서 알았거나, 그 뜻 카드가 자리 잡았을 때 (posAsk 의 ok)
+ * 대표 뜻이 아닌 같은 품사 뜻과만 줄기가 같은 것(strike 「치다」 + 「파업하다」의 명사 「파업」)도 뜻이 다른 쪽이다 (12/24).
+ * 예전엔 이것도 바로 냈는데, 같은 품사의 다른 뜻은 앱이 따로 묻지 않아서 배운 적 없는 뜻이 단서로 나갔다.
  * 그 품사가 따로 줄로 있으면 그 줄의 빈칸 카드가 맡는다
  */
 export function fillSenses(word: Pick<Word, 'pos' | 'ko' | 'moreSenses' | 'posAsk'>, siblingPos: string[] = []): number[] {
   const more = word.moreSenses ?? []
   if (!more.some((s) => real(s.pos) && s.pos !== word.pos)) return []
   const ok = new Set((word.posAsk ?? []).filter((a) => a.ok).map((a) => a.k))
-  const mine = [word.ko, ...more.filter((s) => !s.pos || s.pos === word.pos).map((s) => s.ko)]
   return more.flatMap((s, i) => {
     if (!real(s.pos) || s.pos === word.pos || siblingPos.includes(s.pos)) return []
-    return ok.has(senseKey(s.ko)) || mine.some((g) => sameStem(g, s.ko)) ? [i] : []
+    return ok.has(senseKey(s.ko)) || sameStem(word.ko, s.ko) ? [i] : []
   })
 }

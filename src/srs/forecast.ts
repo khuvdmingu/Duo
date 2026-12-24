@@ -8,7 +8,7 @@ import { MAX_REVIEWS, pendingChecks, UNLOCK_STABILITY } from './session'
 import { checkDaysOf } from './graduate'
 import { unscreenedGoal } from '@/features/check/yesno'
 import { studyPace, type Pace } from './pace'
-import { monotone, scaleGrid, type ScalePoint } from './forecastScale'
+import { monotone, scaleAt, scaleGrid, type ScalePoint } from './forecastScale'
 
 /*
  * 1월 목표 예상 (12/9): scripts/sim-load.mjs 의 모의 실험을 앱으로 옮겼다. 지금 폰의 카드 상태·내 속도·하루 공부 시간에서 출발해
@@ -274,6 +274,24 @@ export interface GoalForecast {
   scale?: ScalePoint[]
 }
 
+/** 하루 몫을 다 하는 날 중 가장 긴 날의 분 (5분 단위로 올림): 눈금에서 「다 하면」의 자리 */
+const capMinOf = (full: ForecastResult) => Math.max(5, Math.ceil(full.peakMinutes / 5) * 5)
+
+/**
+ * 화면에 쓰는 달성률 둘 (12/24): 「이대로면」(now)과 「하루 몫을 다 하면」(full). 눈금이 있으면 눈금에서 그 자리를 읽는다.
+ * 보통은 굴린 값(limited.pct, full.pct) 그대로다. 두 값이 뒤집혀 나온 때만 다르다: 하루 분이 적은 쪽이 더 높게 나오는 일이 있다
+ * (복습을 덜 하면 틀려서 내려가는 카드도 덜 생긴다. 목표 단어가 적으면 몇 %p 까지 벌어진다). 눈금은 그때 낮은 쪽에 맞춰 펴므로(monotone)
+ * 글도 같은 값을 쓴다. 예전엔 카드 글은 99%, 눈금은 같은 분에서 96% 였고, 목표 근처에서는 「목표에 닿아요」와 눈금의 주의 색이 엇갈릴 수 있었다.
+ * 눈금 없이 남겨 둔 예전 예상은 굴린 값 그대로
+ */
+export function shownPct(f: Pick<GoalForecast, 'limited' | 'full' | 'availMin' | 'scale'>): { now: number; full: number } {
+  const sc = f.scale
+  if (!sc || sc.length < 2 || !Number.isFinite(f.availMin) || !Number.isFinite(f.full.peakMinutes)) return { now: f.limited.pct, full: f.full.pct }
+  const hi = sc[sc.length - 1].min
+  const at = (min: number) => scaleAt(sc, Math.min(hi, Math.max(0, min))).pct
+  return { now: at(f.availMin), full: at(capMinOf(f.full)) }
+}
+
 /**
  * 「하루 시간을 바꾸면」 눈금: 하루 분만 바꿔 「이대로면」과 같은 규칙(시간 안에서만)으로 더 굴린다.
  * - 오른쪽 끝은 하루 몫을 다 하는 날 중 가장 긴 날의 분(5분 단위로 올림). 그만큼 주면 시간 제한에 한 번도 안 걸려 full 과 같은 길을 가므로 다시 굴리지 않는다.
@@ -287,7 +305,7 @@ export async function minuteScale(
   full: ForecastResult,
   availMin: number,
 ): Promise<ScalePoint[]> {
-  const capMin = Math.max(5, Math.ceil(full.peakMinutes / 5) * 5)
+  const capMin = capMinOf(full)
   const pt = (min: number, r: ForecastResult, fixed = false) => ({ min, pct: r.pct, newWords: r.newWords, backlog: r.backlog, fixed })
   const raw = [pt(capMin, full, true)]
   if (availMin !== capMin) raw.push(pt(availMin, limited, true))
