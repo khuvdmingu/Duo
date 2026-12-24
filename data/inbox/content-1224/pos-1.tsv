@@ -1,4 +1,4 @@
-besides#prep|I am too tired to go out; [besides], it is raining.|너무 피곤해서 나가기 싫다. 게다가 비도 온다.|1
+besides#prep|I am too tired to go out; [besides], it is raining.|너무 피곤해서 못 나가겠다. 게다가 비도 온다.|1
 besides#prep|The method is expensive, and [besides], it takes far too long.|그 방법은 비싸고, 게다가 시간이 너무 오래 걸린다.|1
 crack#v|Water was dripping through a [crack] in the ceiling.|천장의 틈으로 물이 똑똑 떨어지고 있었다.|1
 crack#v|Engineers found a small [crack] in the wing of the aircraft.|기술자들은 항공기 날개에서 작은 균열을 발견했다.|1
@@ -40,7 +40,7 @@ tap#v|Turn off the [tap] while you brush your teeth.|이를 닦는 동안에는 
 tap#v|Water from the kitchen [tap] is tested for safety every month.|부엌 수도꼭지에서 나오는 물은 달마다 안전 검사를 받는다.|1
 regard#v|He shows little [regard] for the feelings of other people.|그는 다른 사람의 기분에 거의 관심을 두지 않는다.|1
 regard#v|Students hold the old professor in high [regard].|학생들은 그 노교수를 깊이 존중한다.|1
-span#v|Young children usually have a very short attention [span].|어린아이는 대개 주의를 집중하는 기간이 아주 짧다.|1
+span#v|Young children usually have a very short attention [span].|어린아이는 대개 주의를 집중할 수 있는 시간이 아주 짧다.|1
 span#v|The bridge has a [span] of two hundred meters between its towers.|그 다리는 두 탑 사이의 폭이 200미터이다.|1
 excuse#n|Please [excuse] my late reply to your email.|이메일에 늦게 답한 것을 용서해 주세요.|1
 excuse#n|The teacher [excused] his absence because he had been ill.|선생님은 그가 아팠기 때문에 결석을 용서해 주었다.|1
@@ -84,14 +84,14 @@ grant#v|She received a [grant] to study rare plants in the Amazon.|그녀는 아
 grant#v|The school applied for a [grant] to build a new library.|그 학교는 새 도서관을 지으려고 보조금을 신청했다.|1
 trap#v|The farmer set a [trap] to catch the mice in the barn.|농부는 헛간의 쥐를 잡으려고 덫을 놓았다.|1
 trap#v|Researchers used a harmless [trap] to count the insects in the field.|연구자들은 들판의 곤충 수를 세려고 해가 없는 덫을 썼다.|1
-chill#n|[Chill] the dessert in the refrigerator for at least two hours.|디저트를 냉장고에서 두 시간 넘게 식히세요.|1
+chill#n|[Chill] the dessert in the refrigerator for at least two hours.|디저트를 냉장고에서 적어도 두 시간 동안 식히세요.|1
 chill#n|The samples must be [chilled] quickly after they are collected.|표본은 채취한 뒤 빨리 식혀야 한다.|1
 rival#n|Fans of the [rival] teams sat on opposite sides of the stadium.|경쟁하는 두 팀의 팬들은 경기장 양쪽에 따로 앉았다.|1
 rival#n|A [rival] company released a similar phone one month earlier.|경쟁하는 회사가 한 달 먼저 비슷한 휴대폰을 내놓았다.|1
 approach#n|A stranger [approached] me and asked for directions to the station.|낯선 사람이 나에게 다가와 역으로 가는 길을 물었다.|1
 approach#n|The spacecraft will [approach] the planet early next year.|그 우주선은 내년 초에 그 행성에 다가갈 것이다.|1
 cast#n|The fisherman [cast] his net into the calm water.|어부는 잔잔한 물에 그물을 던졌다.|1
-cast#n|The tall tree [casts] a long shadow across the garden.|그 키 큰 나무는 정원에 긴 그림자를 던진다.|1
+cast#n|She [cast] her fishing line far out into the lake.|그녀는 낚싯줄을 호수 멀리 던졌다.|1
 seal#v|The letter carried the official [seal] of the university.|그 편지에는 대학의 공식 도장이 찍혀 있었다.|2
 seal#v|A [seal] was resting on the rocks near the harbor.|바다표범 한 마리가 항구 근처 바위 위에서 쉬고 있었다.|2
 joint#adj|My knee [joint] hurts when I climb the stairs.|나는 계단을 오를 때 무릎 관절이 아프다.|1
@@ -153,10 +153,10 @@ capture#v|Scientists released the turtles one week after their [capture].|과학
 harm#n|Too much sun can [harm] your skin, even on cloudy days.|햇빛을 너무 많이 쬐면 흐린 날에도 피부를 해칠 수 있다.|1
 harm#n|Chemicals from the factory [harmed] fish in the river.|그 공장에서 나온 화학 물질이 강의 물고기를 해쳤다.|1
 pause#v|After a short [pause], the speaker continued her lecture.|연사는 잠시 멈춘 뒤 강연을 이어 갔다.|1
-pause#v|There was a long [pause] before he answered the question.|그가 질문에 답하기 전에 긴 멈춤이 있었다.|1
+pause#v|There was a long [pause] before he answered the question.|그는 질문에 답하기 전에 한참 말을 멈추었다.|1
 buzz#v|A [buzz] of excitement filled the hall before the concert.|공연을 앞두고 공연장은 들뜬 웅성거림으로 가득했다.|1
 buzz#v|The [buzz] of conversation stopped when the professor entered.|교수가 들어서자 이야기를 나누던 웅성거림이 멎었다.|1
-stretch#v|This [stretch] of road is closed for repairs until Friday.|이 도로 구간은 보수 공사로 금요일까지 막힌다.|1
+stretch#v|This [stretch] of road is closed for repairs until Friday.|이 도로 구간은 보수 공사 때문에 금요일까지 통제된다.|1
 stretch#v|Do a gentle [stretch] before and after you run.|달리기 전후에 가볍게 스트레칭을 하세요.|1
 pace#n|He [paced] up and down the corridor while he waited for the results.|그는 결과를 기다리는 동안 복도를 서성였다.|1
 pace#n|The nervous student [paced] outside the interview room.|긴장한 학생은 면접실 밖에서 서성였다.|1
@@ -197,10 +197,10 @@ twist#v|Give the wire one more [twist] to hold it in place.|철사가 풀리지 
 urge#v|I felt a sudden [urge] to call my old friend.|나는 갑자기 옛 친구에게 전화하고 싶은 충동을 느꼈다.|1
 urge#v|She resisted the [urge] to check her phone during the lecture.|그녀는 강의 중에 휴대폰을 보고 싶은 충동을 참았다.|1
 evil#adj|The story is about the battle between good and [evil].|그 이야기는 선과 악의 싸움을 다룬다.|1
-evil#adj|Many old tales warn children about the [evil] in greed.|많은 옛이야기가 아이들에게 욕심 속에 깃든 악을 경고한다.|1
+evil#adj|Many old tales warn children about the [evils] of greed.|많은 옛이야기가 아이들에게 욕심이라는 악을 조심하라고 일러 준다.|1
 venture#n|Few tourists [venture] into the mountains during winter.|겨울에 위험을 무릅쓰고 그 산에 들어가는 관광객은 거의 없다.|1
 venture#n|She [ventured] out into the storm to find the missing dog.|그녀는 사라진 개를 찾으려고 위험을 무릅쓰고 폭풍 속으로 나갔다.|1
-reserve#n|I would like to [reserve] a table for four at seven.|7시에 네 명 자리를 예약하고 싶어요.|2
+reserve#n|I would like to [reserve] a table for four at seven.|7시에 네 명 자리를 예약하고 싶다.|2
 reserve#n|You should [reserve] your seat early, because the train fills up fast.|그 기차는 금방 차니까 좌석을 일찍 예약해야 한다.|2
 gain#v|The company reported a small [gain] in profits this year.|그 회사는 올해 수익이 조금 증가했다고 발표했다.|1
 gain#v|He did it for personal [gain], not to help the team.|그는 팀을 도우려던 것이 아니라 개인의 이득을 위해 그렇게 했다.|1
@@ -217,7 +217,7 @@ trust#n|Patients need to [trust] the doctors who treat them.|환자는 자신을
 shock#n|The news of the closure [shocked] the whole community.|문을 닫는다는 소식은 지역 사회 전체에 충격을 주었다.|1
 shock#n|The results [shocked] researchers, who had expected the opposite.|그 결과는 정반대를 예상했던 연구자들에게 충격을 주었다.|1
 warrant#n|The small error does not [warrant] such a strong reaction.|그 작은 실수는 그렇게 격한 반응을 정당화하지 못한다.|2
-warrant#n|The findings [warrant] a larger study with more patients.|그 연구 결과는 더 많은 환자를 대상으로 한 큰 연구를 정당화한다.|2
+warrant#n|The findings [warrant] a larger study with more patients.|그 연구 결과를 보면 더 많은 환자를 대상으로 더 큰 연구를 하는 것이 정당하다.|2
 blaze#n|A fire [blazed] in the stove while snow fell outside.|밖에 눈이 내리는 동안 난로에서는 불이 활활 탔다.|1
 blaze#n|The forest [blazed] for three days before rain finally came.|숲은 마침내 비가 올 때까지 사흘 동안 활활 탔다.|1
 split#v|The argument caused a [split] in the committee.|그 논쟁으로 위원회에 분열이 생겼다.|1
