@@ -13,6 +13,7 @@ import { getRadioPrefs, heardRatio, nearEnd, onRadioPositions, radioPositions, r
 import { KEEP_FILES, canDownload, downloadEpisode, downloadedMap, onRadioFiles, removeAllFiles, removeEpisodeFile, type RadioFile } from './radioFiles'
 import { LangTag, ProgressLine, ResumeCard, Thumb, useRadio } from './RadioParts'
 import { radioTarget, type SoundStart } from '@/features/sound/data'
+import { tokenRefused } from '@/native/privateAccess'
 import './radio.css'
 
 /*
@@ -22,12 +23,17 @@ import './radio.css'
  * 나갈 때: 「여기까지 듣고 나중에 이어 들을까요?」 — 이어 듣기로 저장 / 처음부터 다시 / 계속 듣기.
  * 들은 자리는 radioStore.ts (KV), 재생은 radioPlayer.ts (안드로이드는 재생 서비스).
  */
+/** 회차 받기의 지금 모습: 0~1 = 받는 중, 나머지는 못 받은 까닭 */
+type DlState = number | 'err' | 'token' | 'missing'
+
 export function RadioScreen({ onExit, onSoundTrain }: { onExit: () => void; onSoundTrain?: (st: SoundStart) => void }) {
   const [c, setC] = useState<RadioCatalog | null>(null)
   const [pos, setPos] = useState<RadioPosMap>({})
   const [prefs, setPrefs] = useState<RadioPrefs | null>(null)
   const [files, setFiles] = useState<Record<string, RadioFile>>({})
-  const [dl, setDl] = useState<Record<string, number | 'err'>>({})
+  // 'token' = 넣어 둔 토큰이 안 돼서 못 받았다 (12/24 QA: 전에는 이때도 인터넷을 확인하라고 했다)
+  // 'missing' = 404: 토큰이 저장소를 못 볼 때도, 그 회차 파일이 없을 때도 나온다. 토큰 탓으로만 말하지 않는다 (12/25 검토)
+  const [dl, setDl] = useState<Record<string, DlState>>({})
   const [playerId, setPlayerId] = useState<string | null>(null)
   const [asking, setAsking] = useState(false)
   const rs = useRadio()
@@ -105,8 +111,9 @@ export function RadioScreen({ onExit, onSoundTrain }: { onExit: () => void; onSo
         void _
         return rest
       })
-    } catch {
-      setDl((d) => ({ ...d, [e.id]: 'err' }))
+    } catch (err) {
+      const code = String((err as { code?: string } | null)?.code)
+      setDl((d) => ({ ...d, [e.id]: code === '404' ? 'missing' : tokenRefused(err) ? 'token' : 'err' }))
     }
   }
 
@@ -378,7 +385,7 @@ function PlayerView({
   prefs: RadioPrefs
   saved?: { pos: number; dur: number }
   file?: RadioFile
-  dl?: number | 'err'
+  dl?: DlState
   onBack: () => void
   onView: (v: RadioPrefs['view']) => void
   onDownload: () => void
@@ -612,7 +619,7 @@ function Cover({
   ep: Episode
   cat: Category
   file?: RadioFile
-  dl?: number | 'err'
+  dl?: DlState
   keyPoints: string[]
   pat: RegExp | null
   indexCount: number
@@ -677,7 +684,7 @@ function Cover({
             </span>
           ) : (
             <>
-              <span className="flex-1 text-meta leading-5 text-muted-foreground">{dl === 'err' ? '받지 못했어요. 인터넷을 확인하고 「받기」를 다시 눌러 주세요.' : '지금은 인터넷으로 들어요. 받아 두면 지하철에서도 끊기지 않아요.'}</span>
+              <span className="flex-1 text-meta leading-5 text-muted-foreground">{dl === 'token' ? '받지 못했어요. 넣어 둔 토큰이 안 돼요. 설정의 「도움말, 버전」에서 토큰을 확인해 주세요.' : dl === 'missing' ? '받지 못했어요. 이 회차의 음성을 찾지 못했어요. 다른 회차도 안 되면 설정의 「도움말, 버전」에서 토큰을 확인해 주세요.' : dl === 'err' ? '받지 못했어요. 인터넷을 확인하고 「받기」를 다시 눌러 주세요.' : '지금은 인터넷으로 들어요. 받아 두면 지하철에서도 끊기지 않아요.'}</span>
               <button className="flex h-10 shrink-0 items-center gap-1.5 rounded-full border px-3 text-meta font-semibold active:bg-muted" onClick={onDownload}>
                 <Download className="size-4" /> 받기{ep.bytes ? ` ${fmtMB(ep.bytes)}` : ''}
               </button>

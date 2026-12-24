@@ -426,10 +426,9 @@ export default function App() {
       {isTab && askResume && (
         <Sheet
           label="하던 연습 이어 하기"
-          onClose={() => {
-            clearDraft()
-            setAskResume(null)
-          }}
+          // 바깥을 누르거나 뒤로 가서 닫으면 남겨 둔 것은 지우지 않는다. 지우는 것은 「그만두기」뿐이다
+          // (12/24 QA: 바깥을 잘못 눌러도 풀던 자리가 사라졌다. 남겨 두면 한 시간 안에 앱을 다시 켤 때 또 묻는다)
+          onClose={() => setAskResume(null)}
         >
           <h2 className="text-lg font-bold">하던 {DRAFT_NAME[askResume]}, 이어서 할까요?</h2>
           <p className="mb-2 text-sm text-muted-foreground">앱이 도중에 꺼져서 풀던 자리를 남겨 뒀어요.</p>

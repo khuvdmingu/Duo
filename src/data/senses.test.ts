@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { word } from '@/srs/testkit'
-import { addSenses, alignToApp, editSenses, matchSenses, revertSenses, slotsOf } from './senses'
+import { senseKey } from '@/srs/pos'
+import { addSenses, alignToApp, editSenses, matchSenses, movePosAsk, revertSenses, slotsOf } from './senses'
 import type { Word } from './types'
 
 /*
@@ -174,5 +175,32 @@ describe('matchSenses · addSenses', () => {
     expect(addSenses(bug(), { ko: '버그, 결함' }).ko).toBe('버그, 결함, 오류')
     // 품사가 다른 뜻과는 합치지 않는다
     expect(addSenses(bug(), { ko: '괴롭히다' }).moreSenses).toHaveLength(4 - 1)
+  })
+})
+
+describe('movePosAsk — 뜻 글을 바꿔 적어도 「다른 품사 한 번 묻기」 기록이 이어진다 (12/24 QA)', () => {
+  const charge = () =>
+    word({ lemma: 'charge', ko: '요금', moreSenses: [{ ko: '청구하다, 충전하다', pos: 'v' }, { ko: '돌격', pos: 'n' }], posAsk: [{ k: senseKey('청구하다, 충전하다'), at: 10, ok: true }] })
+
+  it('뜻 글을 줄여 적으면 열쇠가 새 글로 옮겨 간다 (다시 묻지 않고, 빈칸 예문도 그대로)', () => {
+    const w = editSenses(charge(), { ko: '요금', moreSenses: [{ ko: '청구하다', pos: 'v' }, { ko: '돌격', pos: 'n' }] }).word
+    expect(w.posAsk).toEqual([{ k: senseKey('청구하다'), at: 10, ok: true }])
+  })
+  it('순서만 바꾸거나 다른 뜻을 지우면 기록은 그대로다', () => {
+    const w = editSenses(charge(), { ko: '요금', moreSenses: [{ ko: '청구하다, 충전하다', pos: 'v' }] }).word
+    expect(w.posAsk).toEqual(charge().posAsk)
+  })
+  it('원본으로 되돌리면 처음 뜻 글의 열쇠로 돌아온다', () => {
+    const app = { ko: '요금', moreSenses: [{ ko: '청구하다, 충전하다', pos: 'v' }, { ko: '돌격', pos: 'n' }], examples: [] }
+    const edited = editSenses(charge(), { ko: '요금', moreSenses: [{ ko: '청구하다', pos: 'v' }, { ko: '돌격', pos: 'n' }] }).word
+    expect(revertSenses(edited, app as unknown as Word).word.posAsk).toEqual(charge().posAsk)
+  })
+  it('두 뜻을 한 줄로 합치면 나중에 답한 기록 하나만 남는다', () => {
+    const asked = [
+      { k: senseKey('가'), at: 1, ok: false },
+      { k: senseKey('나'), at: 2, ok: true },
+    ]
+    const before = { ko: '대표', moreSenses: [{ ko: '가' }, { ko: '나' }] }
+    expect(movePosAsk(asked, before, { ko: '대표', moreSenses: [{ ko: '가, 나' }] }, [0, 1, 1])).toEqual([{ k: senseKey('가, 나'), at: 2, ok: true }])
   })
 })

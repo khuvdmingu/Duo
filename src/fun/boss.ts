@@ -2,6 +2,7 @@ import { db, getKV, setKV } from '@/db/db'
 import type { CardRow, QuizMode, Word } from '@/data/types'
 import { groupByWord, recentMistakes, type WordMiss } from '@/srs/mistakes'
 import { addDays, dayKey } from '@/srs/streak'
+import { heldBy } from '@/srs/quizMode'
 import type { QueueItem } from '@/srs/session'
 
 /*
@@ -103,12 +104,20 @@ export async function loadBoss(queue: readonly QueueItem[], o: { quiz: QuizMode;
   const start = new Date(now)
   start.setHours(0, 0, 0, 0)
   if (await db.logs.where('wordId').equals(id).filter((l) => l.at >= start.getTime()).count()) return null
-  const queued = queue.some((q) => q.kind === 'review' && q.card.wordId === id)
+  // 보스가 될 수 있는 카드: 지금 미뤄 둔 종류(소리 끔의 듣기, 「카드만」의 빈칸과 듣기)와 「다른 뜻」 카드는 보스가 못 된다
+  // (12/24 QA: 그런 카드만 줄 서 있어도 「오늘 복습에 있다」고 쳐서, 따로 내는 문제도 없이 그날 보스가 나타나지 않았다)
+  const usable = (c: Pick<CardRow, 'skill'>) => c.skill !== 'sense' && !heldBy(o.quiz, c.skill, o.silent)
+  const queued = queue.some((q) => q.kind === 'review' && q.card.wordId === id && usable(q.card))
   let extra: QueueItem | null = null
   if (!queued) {
     // 「1분 퀴즈」는 10장만 하기로 한 판이라 한 장을 더 얹지 않는다
-    const base = o.quick ? undefined : (await db.cards.where('wordId').equals(id).toArray()).find((c) => c.skill === 'meaning')
+    if (o.quick) return null
+    const cards = await db.cards.where('wordId').equals(id).toArray()
+    const base = cards.find((c) => c.skill === 'meaning')
     if (!base) return null
+    // 오늘 복습일이 된 카드가 이번 판 몫에 못 들었으면(복습 상한) 따로 내지 않고 그 카드가 오는 판을 기다린다
+    // (12/24 QA: 채점 없는 문제로 답을 보여 준 뒤, 같은 날 다음 판에서 그 카드를 방금 본 채로 채점하게 되었다)
+    if (cards.some((c) => c.unlocked === 1 && usable(c) && c.due <= now.getTime())) return null
     extra = bossItem(word, base, st, bossSkill(st.hp, { quiz: o.quiz, silent: o.silent, sentence: o.hasSentence(word) }))
   }
   return { word, state: st, misses: misses.find((m) => m.word.id === id)?.n ?? 0, snap: { boss: st, wins }, extra, met: false }

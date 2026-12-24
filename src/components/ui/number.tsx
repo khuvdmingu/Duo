@@ -48,16 +48,21 @@ export function NumberField({
     setText(null)
     const cur = now.current
     const n = stepTo(cur.value, dir, step, min, max)
-    if (n === cur.value) return stop()
+    if (n === cur.value) {
+      stop()
+      return false
+    }
     cur.value = n
     cur.onChange(n)
+    return true
   }
   const hold = (dir: 1 | -1) => {
     stop()
     held.current = false
     const again = () => {
       held.current = true
-      bump(dir)
+      // 끝에 닿으면 거기서 멈춘다: 그 순간 단추가 꺼져서(disabled) 손을 떼는 것이 전달되지 않아도 타이머가 남지 않게 (12/24 QA)
+      if (!bump(dir)) return
       timer.current = window.setTimeout(again, 90)
     }
     timer.current = window.setTimeout(again, 450)

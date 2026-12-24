@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { packStatus } from '@/native/audioPack'
-import { accessError, accessStatus, checkToken, clearToken, daysLeft, saveToken, type AccessStatus } from '@/native/privateAccess'
+import { accessError, accessStatus, checkToken, clearToken, daysLeft, saveToken, tokenRefused, type AccessStatus } from '@/native/privateAccess'
 
 /** 이름 · 권한(Contents 읽기) · 기한을 미리 채운 토큰 만들기 화면. 저장소는 직접 골라야 한다 */
 const NEW_TOKEN = 'https://github.com/settings/personal-access-tokens/new?name=Duo%20phone&description=Duo%20app%20downloads&contents=read&expires_in=365'
@@ -14,6 +14,9 @@ export function PrivateAccessField() {
   const [busy, setBusy] = useState(false)
   const [asking, setAsking] = useState(false)
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null)
+  // 넣어 둔 토큰이 안 된다는 답을 받았다 → 새 토큰을 넣을 칸을 바로 보여 준다
+  // (12/24 QA: 「새로 만들어 넣어 주세요」라고 하면서 넣을 칸은 「토큰 빼기」를 눌러야 나왔다)
+  const [bad, setBad] = useState(false)
   useEffect(() => {
     void accessStatus().then(setSt)
   }, [])
@@ -24,10 +27,12 @@ export function PrivateAccessField() {
     try {
       setSt(await job())
       setText('')
+      setBad(false)
       setMsg({ ok: true, text: done })
       // 저장소가 비공개인지가 바뀌었을 수 있다 (낱개 음성 주소를 부를지)
       void packStatus(true)
     } catch (e) {
+      if (tokenRefused(e)) setBad(true)
       setMsg({ ok: false, text: accessError(e) })
     } finally {
       setBusy(false)
@@ -74,7 +79,7 @@ export function PrivateAccessField() {
       ) : (
         <span className="text-muted-foreground">아직 넣지 않았어요. 저장소가 공개일 때는 없어도 돼요.</span>
       )}
-      {(!st.has || (days !== null && days <= 14)) && (
+      {(!st.has || bad || (days !== null && days <= 14)) && (
         <form
           className="flex flex-col gap-2"
           onSubmit={(e) => {

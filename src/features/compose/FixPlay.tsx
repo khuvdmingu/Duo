@@ -10,6 +10,7 @@ import { FIX_HINT, subExplain, subName } from './labels'
 import { endPunct, type Lexicon } from './tokens'
 import type { RoundItem } from './round'
 import { ItemHead, NextButtons, ResultPanel, type Answered } from './ComposeScreen'
+import { usePendingAnswer, usePlayCovered } from './playState'
 
 /*
  * 틀린 곳 고치기 (12/12, docs/handoff/sentence-plus.md 4장): 한 군데만 틀린 문장을 보여 주고 찾아서 고치게 한다.
@@ -27,7 +28,10 @@ export function FixPlay({ item, lex, onDone }: { item: RoundItem; lex: Lexicon; 
   const [hint, setHint] = useState(false)
   const [graded, setGraded] = useState<Graded | null>(null)
   const [ms, setMs] = useState(0)
-  const { elapsed } = useCardClock(item.key)
+  const { elapsed } = useCardClock(item.key, usePlayCovered())
+  /** 「다음」을 누를 때 넘기는 답 (self = 보여 준 문장도 맞다고 고름) */
+  const out = (g: Graded, self: boolean): Answered => ({ res: self ? 'self' : g.res, diffs: g.diffs, ms, hint, typed: f.how === 'type' ? val.trim() : undefined })
+  usePendingAnswer(graded ? () => out(graded, false) : null)
   const end = endPunct(item.en)
   const last = f.shown.length - 1
   const cap = (k: number, t: string) => (k === 0 ? t[0].toUpperCase() + t.slice(1) : t)
@@ -154,7 +158,7 @@ export function FixPlay({ item, lex, onDone }: { item: RoundItem; lex: Lexicon; 
             </Button>
           </>
         ) : (
-          <NextButtons graded={graded} selfLabel="보여 준 문장도 맞아요" onNext={(self) => onDone({ res: self ? 'self' : graded.res, diffs: graded.diffs, ms, hint, typed: f.how === 'type' ? val.trim() : undefined })} />
+          <NextButtons graded={graded} selfLabel="보여 준 문장도 맞아요" onNext={(self) => onDone(out(graded, self))} />
         )}
       </div>
     </>

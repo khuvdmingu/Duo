@@ -94,7 +94,8 @@ describe('answerPosAsk: 다른 품사 뜻', () => {
     const ripe: CardRow = { ...made, due: NOW.getTime() + 8 * DAY, fsrs: { ...made.fsrs, ...(reviewed(6, 3, NOW.getTime() + 2 * DAY, NOW.getTime() + 8 * DAY) as object) } }
     await db.cards.put(ripe)
     await applyReview(ripe, Rating.Good, true, 1500, new Date(NOW.getTime() + 8 * DAY))
-    expect((await db.words.get(w.id))?.posAsk?.[0]).toMatchObject({ k: 's:청구하다', ok: true })
+    // 물은 시각은 그대로, 자리 잡은 시각은 따로 (기록 되돌리기가 물은 날을 알 수 있게, 12/25)
+    expect((await db.words.get(w.id))?.posAsk).toEqual([{ k: 's:청구하다', at: NOW.getTime(), ok: true, okAt: NOW.getTime() + 8 * DAY }])
   })
 })
 

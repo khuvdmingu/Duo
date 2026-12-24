@@ -233,7 +233,8 @@ export function DecisionsScreen({ onExit, initial = 'known' }: { onExit: () => v
       <div className="flex flex-col gap-4 px-4 pb-8">
         {groups.out.map((g) => (
           <section key={g.label}>
-            <h3 className="sticky top-14 z-[1] bg-background/90 py-2 text-xs font-semibold text-muted-foreground backdrop-blur">
+            {/* 윗줄은 상태 표시줄만큼 더 높다: 그만큼 내려서 붙인다 (12/24 QA) */}
+            <h3 className="sticky top-[calc(env(safe-area-inset-top)+3.5rem)] z-[1] bg-background/90 py-2 text-xs font-semibold text-muted-foreground backdrop-blur">
               {g.label}, {g.rows.length}개
             </h3>
             <ul className="overflow-hidden rounded-xl border bg-card">

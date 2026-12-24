@@ -4,13 +4,16 @@ import { Button } from '@/components/ui/button'
 import { SwitchMark } from '@/components/ui/switch'
 import { TopBar } from '@/components/TopBar'
 import { announce } from '@/lib/announce'
+import { ask } from '@/lib/ask'
 import { applyAudioSettings } from '@/lib/audioSettings'
-import { bgmConfigure } from '@/lib/bgm'
+import { bgmQuiet } from '@/lib/bgm'
 import { cn } from '@/lib/utils'
 import { wordDiff, type WordDiff } from '@/lib/wordDiff'
 import { playNatural, stopNatural } from '@/speech/natural'
 import { speaker, speechVolume } from '@/speech/tts'
 import { getSettings } from '@/srs/session'
+import { radioPause } from '@/features/radio/radioPlayer'
+import { nativeListen, playerPause } from '@/native/listenPlayer'
 import { FRAMES, ITEMS, VOICES, plain, speakUrl, split, type SpeakItem } from './data'
 import { recognizeSupported, startRecording, type MicError, type Recording, type Take } from './recorder'
 import { emptySpeak, loadSpeak, saveSpeak, type SpeakState } from './store'
@@ -34,9 +37,17 @@ export function SpeakScreen({ onExit }: { onExit: () => void }) {
 
   useEffect(() => {
     void loadSpeak().then(setS)
-    // 배경음악이 녹음에 섞이지 않게 이 화면에서는 끈다
-    bgmConfigure({ muted: true })
-    return () => void getSettings().then(applyAudioSettings)
+    // 배경음악이 녹음에 섞이지 않게 이 화면에서는 끈다. 음소거(muted) 대신 따로 잡아 둔다:
+    // 바로 아래에서 라디오를 멈추면 라디오 쪽이 설정을 다시 적용해 음소거가 풀렸다 (12/25 검토)
+    bgmQuiet(true)
+    // 라디오와 듣기 모드도 멈춘다. 안드로이드는 화면을 나가도 서비스가 계속 읽어서
+    // 들려주는 문장과 겹치고 녹음에도 들어갔다 (12/24 QA). 멈춰 둬야 나갈 때 배경음악도 겹치지 않는다
+    radioPause()
+    if (nativeListen()) void playerPause()
+    return () => {
+      bgmQuiet(false)
+      void getSettings().then(applyAudioSettings)
+    }
   }, [])
   const update = useCallback((f: (s: SpeakState) => SpeakState) => {
     setS((old) => {
@@ -139,8 +150,16 @@ function Drill({ item, dictate, onArticles, onExit, onDone }: { item: SpeakItem;
   const [take, setTake] = useState<Take | null>(null)
   const [diff, setDiff] = useState<WordDiff | null>(null)
   const [err, setErr] = useState<MicError | null>(null)
+  // 녹음하다가 화면이 꺼지거나 앱이 가려져서 멈췄다
+  const [cut, setCut] = useState(false)
   const rec = useRef<Recording | null>(null)
   const url = useRef<string | null>(null)
+  // 한 번이라도 말했나: 한 문장도 말하지 않고 넘기기만 했으면 「말했어요」로 세지 않는다 (12/24 QA)
+  const spoke = useRef(false)
+  // 단추가 바뀐 자리를 두 번째 누름이 누르지 않게 0.3초는 받지 않는다 (공용 규칙).
+  // 전에는 「다음」을 두 번 누르면 같은 자리에 온 「말하지 않고 넘어가기」가 눌려 문장을 건너뛰었다
+  const shownAt = useRef(0)
+  const fresh = () => Date.now() - shownAt.current < 300
   // 이어 틀기와 마이크 켜기가 늦게 끝나도, 그사이 넘어갔으면 버린다
   const seq = useRef(0)
   const all = i >= item.lines.length
@@ -164,13 +183,38 @@ function Drill({ item, dictate, onArticles, onExit, onDone }: { item: SpeakItem;
     await speaker.speak(plain(line.en), 0.9 * rate)
   }
 
-  // 새 문장이 나오면 한 번 들려준다
+  // 새 문장이 나오면 한 번 들려준다. 그사이 「말하기」를 눌렀으면 틀지 않는다 (12/24 QA: 녹음 위에 겹쳐 나왔다)
   useEffect(() => {
     if (all) return
-    const t = setTimeout(() => void model(), 350)
+    const my = seq.current
+    const t = setTimeout(() => {
+      if (seq.current === my) void model()
+    }, 350)
     return () => clearTimeout(t)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [i])
+  useEffect(() => {
+    shownAt.current = Date.now()
+  }, [i, take, phase])
+  // 화면이 꺼지거나 앱이 가려지면 소리와 녹음을 멈춘다 (12/24 QA).
+  // 전에는 마이크를 쥔 채 시간이 계속 갔고, 한도가 차면 가려진 채로 원래 소리와 내 녹음을 틀었다
+  const phaseNow = useRef(phase)
+  phaseNow.current = phase
+  useEffect(() => {
+    const on = () => {
+      if (!document.hidden) return
+      const busy = phaseNow.current !== 'idle'
+      quiet()
+      if (!busy) return
+      rec.current?.cancel()
+      rec.current = null
+      setPhase('idle')
+      setCut(true)
+    }
+    document.addEventListener('visibilitychange', on)
+    return () => document.removeEventListener('visibilitychange', on)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
   useEffect(
     () => () => {
       quiet()
@@ -181,10 +225,11 @@ function Drill({ item, dictate, onArticles, onExit, onDone }: { item: SpeakItem;
   )
 
   const start = async () => {
-    if (phase !== 'idle') return
+    if (phase !== 'idle' || fresh()) return
     quiet()
     dropTake()
     setErr(null)
+    setCut(false)
     setPhase('starting')
     const my = seq.current
     try {
@@ -207,6 +252,7 @@ function Drill({ item, dictate, onArticles, onExit, onDone }: { item: SpeakItem;
     const my = seq.current
     const t = await r.stop()
     if (seq.current !== my) return URL.revokeObjectURL(t.url)
+    spoke.current = true
     url.current = t.url
     setTake(t)
     setPhase('idle')
@@ -239,12 +285,19 @@ function Drill({ item, dictate, onArticles, onExit, onDone }: { item: SpeakItem;
   }, [phase, max])
 
   const go = () => {
+    if (fresh()) return
     quiet()
     dropTake()
     setErr(null)
+    setCut(false)
     setKo(false)
-    if (all) onDone()
+    if (all) (spoke.current ? onDone : onExit)()
     else setI(i + 1)
+  }
+  // 하던 중이면 묻고 나간다 (12/24 QA: 넷째 문장이나 긴 답을 말하던 중에도 뒤로 한 번에 다 사라졌다)
+  const leave = async () => {
+    if (i === 0 && !take && phase === 'idle') return onExit()
+    if (await ask({ title: '여기서 멈출까요?', text: '이 사진은 다음에 첫 문장부터 다시 해요. 녹음은 남지 않아요.', yes: '나가기', no: '계속하기' })) onExit()
   }
   const missed = diff?.words.filter((w) => !w.ok) ?? []
   const artMiss = diff ? diff.articles.n - diff.articles.ok : 0
@@ -255,7 +308,7 @@ function Drill({ item, dictate, onArticles, onExit, onDone }: { item: SpeakItem;
     <div className="flex min-h-full flex-col">
       <TopBar
         title={item.title}
-        onBack={onExit}
+        onBack={() => void leave()}
         right={
           <span className="pr-3 text-meta text-muted-foreground tabular-nums">
             {i + 1} / {item.lines.length + 1}
@@ -317,6 +370,7 @@ function Drill({ item, dictate, onArticles, onExit, onDone }: { item: SpeakItem;
         )}
         {take && !take.heard && dictate && !all && <p className="text-meta text-muted-foreground">이번에는 받아쓰지 못했어요. 녹음을 듣고 견줘 봐요.</p>}
         {err && <p role="alert" className="text-body text-danger">{MIC_MSG[err]}</p>}
+        {cut && <p role="status" className="text-body leading-6 text-muted-foreground">화면이 가려져서 녹음을 멈췄어요. 다시 말해 주세요.</p>}
         {take && (
           <button onClick={() => (quiet(), void playNatural(take.url, 0.9, 1))} className={cn(listenBtn, 'self-start')}>
             <Mic className="size-5 text-warning" aria-hidden /> 내 녹음 듣기
@@ -325,7 +379,7 @@ function Drill({ item, dictate, onArticles, onExit, onDone }: { item: SpeakItem;
       </div>
       <div className="action-bar flex flex-col gap-2">
         {phase === 'rec' ? (
-          <Button size="lg" onClick={() => void stop()}>
+          <Button size="lg" onClick={() => !fresh() && void stop()}>
             <Square className="fill-current" /> 다 말했어요 <span className="tabular-nums">{sec}초</span>
           </Button>
         ) : (

@@ -563,7 +563,8 @@ function WordSheet({ word, card, onClose }: { word: Word; card?: CardRow; onClos
       if (!(await ask({ title: `「${w.lemma}」, 처음부터 다시 배울까요?`, text: '지금까지의 복습 기록을 지우고 새 단어로 돌려요.', yes: '다시 배우기', danger: true }))) return
       await db.transaction('rw', db.cards, db.words, async () => {
         await db.cards.where('wordId').equals(w.id).delete()
-        await db.words.update(w.id, { status: 'new', introducedAt: undefined, decision: undefined, priority: -Date.now() })
+        // 「다른 품사 한 번 묻기」 기록도 지운다: 모른다고 답해 만든 카드가 위에서 같이 지워지는데, 물었다는 표시만 남으면 그 뜻은 다시 묻지도 않는다 (12/24 QA)
+        await db.words.update(w.id, { status: 'new', introducedAt: undefined, decision: undefined, posAsk: undefined, priority: -Date.now() })
       })
       setMsg('다음 학습에서 새 단어로 먼저 나와요.')
     }

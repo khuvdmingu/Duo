@@ -45,7 +45,7 @@ import { clearHype, hype, onHype } from '@/fun/hype'
 import { memoryOf } from '@/fun/memory'
 import { FINALE_MIN, commentOf, highlightsOf, type Highlights, type Played } from '@/fun/finale'
 import { FinaleBurst, HighlightPanel, LastCardBar } from '@/fun/FinaleStage'
-import { BOSS_AFTER, loadBoss, restoreBoss, saveStrike, skipBoss, strike, type BossFight } from '@/fun/boss'
+import { BOSS_AFTER, bossSkill, loadBoss, restoreBoss, saveStrike, skipBoss, strike, type BossFight } from '@/fun/boss'
 import { loadNext, type LightGo, type NextChoice, type NextPlan } from '@/fun/nextRound'
 import { NextSheet } from '@/fun/NextSheet'
 import { scrollTop } from '@/lib/scrollMemory'
@@ -61,7 +61,7 @@ import { muteWithoutHeadset } from '@/lib/headsetRule'
 import type { QuizMode } from '@/data/types'
 import { afterAnswerStreak } from '@/fun/streakPlus'
 import { LabProgress } from '@/fun/LabProgress'
-import { BetChip, betAccuracy, clearBetMiss, recordBet } from '@/fun/Bet'
+import { BetChip, betAccuracy, clearBetMiss, recordBet, restoreBets, takeBets, type BetSnap } from '@/fun/Bet'
 import { Coach, useCoachPick } from '@/fun/Coach'
 import { COACH, type CoachId } from '@/fun/coachScripts'
 import { PackLevelGuess, PackOpen, RarityLine, saveRarity, startRarity, type Rarity } from '@/fun/Pack'
@@ -107,6 +107,11 @@ interface UndoEntry {
   newWord?: boolean
   /** 이 답 전의 연속 정답 수 (되돌리면 그대로) */
   combo?: number
+  /** 이 답 전의 연속 오답 수, 이 단어가 이번 판에 틀린 단어였나 (12/24 QA: 되돌려도 그대로라, 잘못 누른 「몰랐음」을 되돌리고 맞히면 「복수 성공」이 떴다) */
+  wrongRun?: number
+  missed?: boolean
+  /** 이 답 전의 확신 걸기 기록 */
+  bets?: BetSnap
   /** 확신을 걸고 한 답 */
   bet?: boolean
   requeuedCardId?: string
@@ -198,6 +203,8 @@ function Round({ onExit, onDecisions, onMistakes, newCount, quick, onGo, plan, o
   const [posAsk, setPosAsk] = useState<{ word: Word; ask: PosAsk } | null>(null)
   const posAskOn = useRef(true)
   const posAsks = useRef(0)
+  /** 이번 판에 답까지 한 물음 수 (저장하지 않고 나가면 오늘 몫에서 뺀다) */
+  const posAnswered = useRef(0)
   const [askExit, setAskExit] = useState(false)
   // 실험실 「하루 팩 열기」: 지금 찢을 팩, 뒤집은 카드, 이번 판 카드 등급·바퀴 순서
   const [pack, setPack] = useState<{ words: Word[]; rarity: Record<string, Rarity> } | null>(null)
@@ -240,14 +247,23 @@ function Round({ onExit, onDecisions, onMistakes, newCount, quick, onGo, plan, o
     return () => {
       off()
       clearTimeout(feverT.current)
+      clearTimeout(feverOff.current)
     }
   }, [])
   /** 마지막 한 장을 맞힘: 잠깐 조용해졌다가 한꺼번에 터진다 */
+  /** 축포가 터지고 끝 화면으로 넘어가기까지 (조용해졌다가 터지기까지 0.4초 + 볼 시간) */
+  const FEVER_MS = 2400
+  const feverAt = useRef(0)
+  const feverOff = useRef<number | undefined>(undefined)
   const lastCheer = (cheerOn: () => void) => {
     clearHype()
     setFever(true)
+    feverAt.current = Date.now()
     clearTimeout(feverT.current)
     feverT.current = window.setTimeout(cheerOn, 400)
+    // 축포가 끝나면 표시를 내린다 (12/24 QA: 답 화면을 읽고 「다음」을 누르면, 이미 끝난 축포를 2.4초 더 기다리는 동안 빈 화면이 보였다)
+    clearTimeout(feverOff.current)
+    feverOff.current = window.setTimeout(() => setFever(false), FEVER_MS)
   }
   /** 보스에게 한 방. 하루 한 번이라 붙고 나면 바로 끈다 */
   const strikeBoss = async (ok: boolean) => {
@@ -430,6 +446,9 @@ function Round({ onExit, onDecisions, onMistakes, newCount, quick, onGo, plan, o
     // 끝 화면 안내는 한 번에 하나만: 방송 마무리를 방금 설명했으면 다음 판에
     !!done?.next && !doneCoached && 'next',
   ])
+  /** 카드가 가려져 있다: 나가기 창, 문제 모양 메뉴, 클라드 안내. 그동안 카드 시계를 세운다
+   *  (12/24 QA: 안내가 카드를 덮은 동안에도 시간이 흘러, 처음 보는 안내를 읽는 사이 「빈칸 문장」 20초가 지나 빈 답으로 넘어갔다) */
+  const cardCovered = askExit || quizOpen || !!coachId
   /** 이번 바퀴에서 「외울게요」 한 단어의 뜻 카드 (바퀴가 끝나면 섞어서 낸다) */
   const pendingRecall = useRef<ReviewItem[]>([])
   /** 판 끝에 채점 없이 한 번 더 볼 카드 (틀렸는데 같은 판에 다시 안 나온 것, 12/10 S1) */
@@ -437,6 +456,8 @@ function Round({ onExit, onDecisions, onMistakes, newCount, quick, onGo, plan, o
   const lastKind = useRef<QueueItem['kind'] | null>(null)
   /** 이번 판에서 처음 건드리기 직전의 단어 상태 (저장하지 않고 나가기용) */
   const sessionSnaps = useRef(new Map<string, UndoSnapshot>())
+  /** 이번 판 첫 답 전의 확신 걸기 기록 (저장하지 않고 나가기용) */
+  const betStart = useRef<BetSnap | null>(null)
   const remember = (snap: UndoSnapshot) => {
     if (!sessionSnaps.current.has(snap.wordId)) sessionSnaps.current.set(snap.wordId, snap)
   }
@@ -507,6 +528,14 @@ function Round({ onExit, onDecisions, onMistakes, newCount, quick, onGo, plan, o
     heldAt.current = { quiz, soundOff }
   }, [quiz, soundOff, queue, current])
 
+  /** 보스가 오늘 복습에 없어 따로 내는 문제를, 지금 소리와 문제 모양에서 낼 수 있는 방식으로 맞춘다 (바꿀 것이 없으면 그대로) */
+  const bossExtraNow = (f: BossFight): QueueItem | null => {
+    const x = f.extra
+    if (!x || x.kind !== 'review') return x
+    const skill = bossSkill(f.state.hp, { quiz, silent: soundOff, sentence: hasQuizSentence(f.word) })
+    return skill === x.card.skill ? x : { ...x, card: { ...x.card, skill } }
+  }
+
   // 다음 카드 고르기: 지금 나올 수 있는 카드 먼저, 없으면 가장 빠른 카드
   useEffect(() => {
     if (!queue || current || feedback || done || stage || empty || posAsk) return
@@ -534,15 +563,30 @@ function Round({ onExit, onDecisions, onMistakes, newCount, quick, onGo, plan, o
       const nextUp = live.find((q) => q.kind !== 'review' || q.notBefore <= now0)
       const n = stats.current.cards + stats.current.intros
       const midRound = nextUp?.kind === 'recall' || (nextUp?.kind === 'review' && !!nextUp.recall) || (nextUp?.kind === 'intro' && lastKind.current === 'intro')
-      const boss = mine ?? fight.extra
+      // 따로 내는 문제는 지금 소리와 문제 모양에 맞춘다 (12/24 QA: 판 도중 소리를 끄거나 「카드만」으로 바꾸면
+      // 미뤄지는 종류가 되어, 등장 안내만 뜨고 「붙어 보기」를 눌러도 문제가 나오지 않았다)
+      const extra = bossExtraNow(fight)
+      const boss = mine ?? extra
       if (boss && ((mine && nextUp === mine) || (n > 0 && !midRound && (n >= BOSS_AFTER || !live.length)))) {
+        const old = fight.extra
+        fight.extra = extra
         fight.met = true
         lastKind.current = 'review'
         setBossOn(fight.word.id)
         // 앞 카드의 채팅을 걷고 조용해진 다음 쿵 떨어진다
         clearHype()
         setStage({ emoji: '', title: '', sub: '', boss: true })
-        setQueue([boss, ...queue.filter((q) => q !== boss)])
+        setQueue([boss, ...queue.filter((q) => q !== boss && q !== old)])
+        return
+      }
+    }
+    // 붙기로 한 뒤에 소리를 끄거나 「카드만」으로 바꿔 따로 낸 보스 문제가 미뤄졌으면, 지금 낼 수 있는 방식으로 바꿔 낸다
+    if (fight?.met && bossOn && fight.extra && held(fight.extra) && queue.includes(fight.extra)) {
+      const old = fight.extra
+      const swapped = bossExtraNow(fight)
+      if (swapped && swapped !== old) {
+        fight.extra = swapped
+        setQueue(queue.map((q) => (q === old ? swapped : q)))
         return
       }
     }
@@ -564,7 +608,7 @@ function Round({ onExit, onDecisions, onMistakes, newCount, quick, onGo, plan, o
       // 보스를 막 쓰러뜨렸으면 그 장면을 다 보고 끝 화면으로
       else if (bossFx) armFinish(bossFx.won ? 2200 : 1500)
       // 마지막 한 장 축포도 (조용해졌다가 터지기까지 0.4초 + 볼 시간)
-      else if (fever) armFinish(2400)
+      else if (fever) armFinish(Math.max(FINISH_DELAY, FEVER_MS - (Date.now() - feverAt.current)))
       else if (undo) armFinish()
       else if (askExitRef.current) finishPaused.current = true
       else void finish()
@@ -578,7 +622,10 @@ function Round({ onExit, onDecisions, onMistakes, newCount, quick, onGo, plan, o
     // 체감 난이도 (말해보카 「아슬아슬하게 아는 단어」): 연속 3번 틀리면 기억이 가장 단단한 카드로 숨 고르기,
     // 연속 6번 맞히면 가장 어려운 카드로 도전. 복습 카드끼리만 순서를 바꾼다 (새 단어 바퀴는 그대로)
     else if (queue[idx].kind === 'review') {
-      const ready = queue.flatMap((q, i) => (q.kind === 'review' && !held(q) && q.notBefore <= now ? [{ q, i }] : []))
+      // 아직 나타나지 않은 보스 단어의 카드는 순서 바꾸기에서 뺀다 (12/24 QA: 「도전」이 가장 어려운 카드로 그 단어를 골라,
+      // 등장 안내도 체력 줄도 없이 여느 카드로 풀렸고 그날 보스는 나타나지 않았다)
+      const waiting = fight && !fight.met ? fight.word.id : null
+      const ready = queue.flatMap((q, i) => (q.kind === 'review' && !held(q) && q.notBefore <= now && !(waiting && q.card.wordId === waiting && q.card.skill !== 'sense') ? [{ q, i }] : []))
       if (ready.length > 1 && wrongRun.current >= 3) {
         idx = ready.reduce((a, b) => (b.q.card.fsrs.stability > a.q.card.fsrs.stability ? b : a)).i
         wrongRun.current = 0
@@ -695,6 +742,13 @@ function Round({ onExit, onDecisions, onMistakes, newCount, quick, onGo, plan, o
     busy.current = true
     try {
       for (const snap of [...sessionSnaps.current.values()].reverse()) await restoreSnapshot(snap)
+      // 이번 판에 답한 「다른 품사」 물음은 오늘 몫에서 뺀다 (12/24 QA: 판을 버려도 몫은 줄어, 두 판을 버리면 그날은 더 묻지 않았다)
+      while (posAnswered.current > 0) {
+        await uncountPosAsk()
+        posAnswered.current--
+      }
+      // 확신 걸기 기록도 판을 시작하기 전으로
+      if (betStart.current) await restoreBets(betStart.current)
       await unrecordSession(stats.current)
       if (bossRef.current) await restoreBoss(bossRef.current.snap)
     } catch (e) {
@@ -748,6 +802,7 @@ function Round({ onExit, onDecisions, onMistakes, newCount, quick, onGo, plan, o
     const snap = await takeSnapshot(word.id)
     remember(snap)
     const prevCombo = combo.current
+    const prevWrongRun = wrongRun.current
     if (known) {
       // 확인은 3일 뒤, 기다리는 확인 카드가 많으면 더 넓게 (3차 A2)
       pendingRef.current ??= await pendingChecks()
@@ -767,7 +822,7 @@ function Round({ onExit, onDecisions, onMistakes, newCount, quick, onGo, plan, o
     }
     // 쓰기가 다 된 뒤에 센다 (12/24 QA J8: 쓰다 실패하고 다시 누르면 두 번 셌다)
     stats.current.intros++
-    setUndo({ snap, item: { kind: 'intro', word }, newWord: !known, combo: prevCombo })
+    setUndo({ snap, item: { kind: 'intro', word }, newWord: !known, combo: prevCombo, wrongRun: prevWrongRun })
     setCurrent(null)
     } catch (e) {
       // Z1: 저장 공간 부족 · DB 닫힘 등으로 쓰기가 실패하면 화면에 알린다 (카드는 그대로 남는다)
@@ -835,6 +890,10 @@ function Round({ onExit, onDecisions, onMistakes, newCount, quick, onGo, plan, o
     const snap = await takeSnapshot(item.card.wordId)
     remember(snap)
     const prevCombo = combo.current
+    const prevWrongRun = wrongRun.current
+    // 확신 걸기 기록은 답하기 전 것을 남겨 둔다 (되돌리기, 저장하지 않고 나가기)
+    const betSnap = labOn('bet') ? await takeBets() : undefined
+    if (betSnap) betStart.current ??= betSnap
     // 도파민 모드 「기억하는 시청자」: 이 답을 적기 전까지의 기록 (채팅과 마무리가 꺼져 있으면 읽지 않는다)
     const mem = labOn('hype') || labOn('finale') ? memoryOf(await db.logs.where('wordId').equals(item.card.wordId).toArray(), r.correct) : null
     const out = await applyReview(item.card, r.grade, r.correct, r.ms, new Date(), r.confidence, r.hinted, meaningOk ? undefined : r.typed, { fmt: r.fmt, ex: r.ex, sess: sessId.current, win: winNow() === 'wide' ? 'w' : 'n', ...(r.turned ? { turned: true } : {}), ...(r.pic ? { pic: r.pic } : {}) })
@@ -855,12 +914,13 @@ function Round({ onExit, onDecisions, onMistakes, newCount, quick, onGo, plan, o
     setLockedId(null) // 같은 카드가 조금 뒤 다시 나오면 다시 걸 수 있게
     if (bet) {
       setBetId(null)
-      void recordBet(item.card.wordId, r.correct)
+      // 다 적은 뒤에 넘어간다: 바로 되돌려도 적기와 되돌리기가 엇갈리지 않게
+      await recordBet(item.card.wordId, r.correct).catch(() => undefined)
       if (r.correct) {
         stats.current.betWon++
         setTimeout(() => cheer('🎯 확신 적중! 두 배!'), 350)
       } else stats.current.betLost++
-    } else if (labOn('bet') && r.correct) void clearBetMiss(item.card.wordId)
+    } else if (labOn('bet') && r.correct) await clearBetMiss(item.card.wordId).catch(() => undefined)
     // 도파민 모드 「주접 채팅」: 시청자 반응 (뜻 카드 빠름 = 1.5초 안에 뒤집음, 쓰는 카드는 3초)
     const selfCard = (item.card.skill === 'meaning' || item.card.skill === 'sense') && !r.asFill
     if (fighting) await strikeBoss(bossOk)
@@ -885,9 +945,10 @@ function Round({ onExit, onDecisions, onMistakes, newCount, quick, onGo, plan, o
     else if ((item.card.skill !== 'meaning' && item.card.skill !== 'sense') || r.asFill || out.leech || out.unlockedNow || betMiss) {
       setFeedback({ item, result: r, leech: out.leech, unlocked: out.unlockedNow, paused: out.pausedSkills, betMiss, again: sameMiss(item, r) })
     }
-    setUndo({ snap, item, correct: r.correct, requeuedCardId: out.againAt ? item.card.id : undefined, combo: prevCombo, bet, boss: fighting, played: labOn('finale') && item.card.skill !== 'sense' })
+    setUndo({ snap, item, correct: r.correct, requeuedCardId: out.againAt ? item.card.id : undefined, combo: prevCombo, wrongRun: prevWrongRun, missed: comeback, bets: betSnap, bet, boss: fighting, played: labOn('finale') && item.card.skill !== 'sense' })
     // 다른 품사 한 번 묻기: 뜻 카드를 「알았음」 이상으로 맞혀 단단해졌을 때만 (찾다가 실패해도 답은 이미 저장했으니 넘어간다)
-    if (posAskOn.current && !fighting && item.card.skill === 'meaning' && !item.recall && r.correct && r.grade >= Rating.Good && posAsks.current < POS_ASK_PER_SESSION) {
+    // 「마지막 한 장」이라고 알린 카드 뒤에는 묻지 않는다 (12/24 QA: 축포 뒤에 물음이 하나 더 나왔다)
+    if (posAskOn.current && !fighting && !last && item.card.skill === 'meaning' && !item.recall && r.correct && r.grade >= Rating.Good && posAsks.current < POS_ASK_PER_SESSION) {
       const found = await findPosAsk(item.card.wordId, out.card).catch(() => null)
       if (found) {
         posAsks.current++
@@ -914,6 +975,7 @@ function Round({ onExit, onDecisions, onMistakes, newCount, quick, onGo, plan, o
       // 쌍을 맞히면 그 단어 뜻 카드의 첫 답으로 남는다: 다른 답과 같은 것을 같이 적는다 (보여 준 예문, 화면 꼴, 접거나 폈나)
       const log = ask.kind === 'twin' ? { ex: exampleKey(ask.word, 0), win: winNow() === 'wide' ? ('w' as const) : ('n' as const), ...(r.turned ? { turned: true } : {}) } : undefined
       const { snap } = await answerPosAsk(word, ask, { ok, grade: r.grade, ms: r.ms, sess: sessId.current, log })
+      posAnswered.current++
       // 아는 단어로 뺀 줄이 이번 판 새 단어로 줄 서 있었으면 뺀다 (되돌리면 다시 세우게 적어 둔다)
       const dropped = snap ? (queue ?? []).filter((x) => x.kind === 'intro' && x.word.id === snap.wordId) : []
       if (snap) remember(snap)
@@ -955,7 +1017,10 @@ function Round({ onExit, onDecisions, onMistakes, newCount, quick, onGo, plan, o
     if (posAsk || u.asked) posAsks.current = Math.max(0, posAsks.current - 1)
     setPosAsk(null)
     await restoreSnapshot(u.snap)
-    if (u.asked) await uncountPosAsk()
+    if (u.asked) {
+      await uncountPosAsk()
+      posAnswered.current = Math.max(0, posAnswered.current - 1)
+    }
     for (const s of u.also ?? []) {
       await restoreSnapshot(s)
       if (sessionSnaps.current.get(s.wordId) === s) sessionSnaps.current.delete(s.wordId)
@@ -963,12 +1028,26 @@ function Round({ onExit, onDecisions, onMistakes, newCount, quick, onGo, plan, o
     if (u.dropped?.length) {
       const back = u.dropped
       stats.current.total += back.length
-      setQueue((q) => [...(q ?? []), ...back])
+      // 마지막 「떠올리기」 표시 앞에 세운다. 표시가 이미 지나갔으면 새로 붙인다 (12/24 QA: 맨 뒤에 붙여 표시 뒤로 가면,
+      // 그 단어를 「외울게요」 해도 떠올리기가 오지 않고 「1 남음」인 채로 판이 끝났다)
+      setQueue((q) => {
+        const list = q ?? []
+        const at = list.map((x) => x.kind).lastIndexOf('recall')
+        return at < 0 ? [...list, ...back, { kind: 'recall' }] : [...list.slice(0, at), ...back, ...list.slice(at)]
+      })
     }
     unTyped(u.snap.wordId) // 12/24 QA F4·X4
     combo.current = u.combo ?? 0
+    if (u.wrongRun !== undefined) wrongRun.current = u.wrongRun
+    // 이번 판에 틀린 단어 표시도 답하기 전으로
+    if (u.missed !== undefined) {
+      if (u.missed) missed.current.add(u.snap.wordId)
+      else missed.current.delete(u.snap.wordId)
+    }
+    if (u.bets) await restoreBets(u.bets)
     if (u.played) plays.current.pop()
     clearTimeout(feverT.current)
+    clearTimeout(feverOff.current)
     setFever(false)
     if (u.boss && bossRef.current) {
       const f = bossRef.current
@@ -1040,6 +1119,15 @@ function Round({ onExit, onDecisions, onMistakes, newCount, quick, onGo, plan, o
     setFeedback(null)
     // 「방금 본 10개, 기억나요?」 같은 안내가 떠 있었으면 닫는다 (12/22: 되돌린 카드를 안내가 가렸다). 안내는 그 차례가 오면 다시 뜬다
     if (stage) {
+      // 보스 등장 안내에서 되돌리면 등장도 없던 일로 한다: 앞 카드를 다시 푼 뒤 안내부터 다시 나온다 (12/24 QA: 안내는 닫히는데
+      // 만났다는 표시가 남아, 되돌린 카드 다음에 안내 없이 보스 문제가 바로 나와 「오늘은 피하기」를 고를 수 없었다)
+      if (stage.boss && bossRef.current) {
+        const f = bossRef.current
+        const extra = f.extra
+        f.met = false
+        setBossOn(null)
+        if (extra) setQueue((q) => (q ?? []).filter((x) => x !== extra))
+      }
       setStage(null)
       setPack(null)
       if (u.item.kind === 'review') lastKind.current = 'review'
@@ -1201,7 +1289,7 @@ function Round({ onExit, onDecisions, onMistakes, newCount, quick, onGo, plan, o
       />
       {/* 위 가운데 친구는 위 막대 바로 아래, 진행 막대 위에 선다 (12/13: 막대 안에 있을 땐 문제 모양 칩·소리 단추를 덮었다) */}
       {/* 글을 쓰는 동안엔 친구가 입력칸 끝으로 옮겨 가니 자리도 줄인다 */}
-      {!stage && buddyPos === 'top' && buddyShow === 'always' && <div aria-hidden className="h-[56px] shrink-0 [body:has(:is(input,textarea):focus)_&]:h-2" />}
+      {!stage && buddyPos === 'top' && buddyShow === 'always' && <div aria-hidden className="h-[56px] shrink-0 [body:has(:is(input:not([type=range]),textarea):focus)_&]:h-2" />}
       <div className="px-4">
         {/* 실험실 「진행 막대 미리 칠하기」: 몸풀기 두 칸 + 5장마다 마디 */}
         {labOn('progress') ? <LabProgress done={stats.current.cards + stats.current.intros} total={stats.current.total} /> : <Progress value={progress} />}
@@ -1245,7 +1333,7 @@ function Round({ onExit, onDecisions, onMistakes, newCount, quick, onGo, plan, o
         />
       )}
       {!stage && !feedback && posAsk && (
-        <CardPause.Provider value={askExit || quizOpen}>
+        <CardPause.Provider value={cardCovered}>
           <PosAskView key={posAsk.ask.key} word={posAsk.word} ask={posAsk.ask} rate={rate} mode={mode} onDone={(r) => void onPosAnswer(r)} />
         </CardPause.Provider>
       )}
@@ -1277,7 +1365,7 @@ function Round({ onExit, onDecisions, onMistakes, newCount, quick, onGo, plan, o
           </div>
         ))}
       {!stage && !feedback && current?.kind === 'review' && !labOn('bet') && tallyOf(current)}
-      {!stage && !feedback && current?.kind === 'review' && !labOn('bet') && <CardPause.Provider value={askExit || quizOpen}><ReviewCard item={current} rate={rate} mode={mode} hint={hint} quiz={quiz} strictEasy={strictEasy} pictureQuiz={pictureQuiz} onDone={(r) => onAnswer(current, r)} /></CardPause.Provider>}
+      {!stage && !feedback && current?.kind === 'review' && !labOn('bet') && <CardPause.Provider value={cardCovered}><ReviewCard item={current} rate={rate} mode={mode} hint={hint} quiz={quiz} strictEasy={strictEasy} pictureQuiz={pictureQuiz} onDone={(r) => onAnswer(current, r)} /></CardPause.Provider>}
       {/* 실험실 「확신 걸기」: 카드를 건드리기 전에만 걸 수 있다 (누르거나 쓰기 시작하면 잠금) */}
       {!stage && !feedback && current?.kind === 'review' && labOn('bet') && (
         <>
@@ -1288,7 +1376,7 @@ function Round({ onExit, onDecisions, onMistakes, newCount, quick, onGo, plan, o
             {!current.practice && <BetChip on={betId === current.card.id} locked={lockedId === current.card.id} onToggle={() => setBetId(betId === current.card.id ? null : current.card.id)} />}
           </div>
           <div className="flex flex-1 flex-col" onPointerDownCapture={() => setLockedId(current.card.id)} onKeyDownCapture={() => setLockedId(current.card.id)}>
-            <CardPause.Provider value={askExit || quizOpen}><ReviewCard item={current} rate={rate} mode={mode} hint={hint} quiz={quiz} strictEasy={strictEasy} pictureQuiz={pictureQuiz} onDone={(r) => onAnswer(current, r)} /></CardPause.Provider>
+            <CardPause.Provider value={cardCovered}><ReviewCard item={current} rate={rate} mode={mode} hint={hint} quiz={quiz} strictEasy={strictEasy} pictureQuiz={pictureQuiz} onDone={(r) => onAnswer(current, r)} /></CardPause.Provider>
           </div>
         </>
       )}

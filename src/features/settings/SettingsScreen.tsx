@@ -45,7 +45,7 @@ import { BGM_TRACKS, bgmAllIds, bgmConfigure, bgmCurrent, bgmNext, bgmNow, bgmPl
 import { addMyMusic, listMyMusic, myMusicReady } from '@/lib/myMusic'
 import { MyMusicList } from './MyMusicList'
 import { APP_ICONS, APP_ICON_GROUPS, appIconSupported, patchWidget, setAppIcon } from '@/native/widget'
-import { PACK_KINDS, PACK_LABEL, downloadPacks, packManifest, packStatus, packSupported, removePacks, type PackKind, type PackManifest } from '@/native/audioPack'
+import { PACK_KINDS, PACK_LABEL, downloadPacks, packManifest, packStatus, packSupported, packTokenRefused, removePacks, type PackKind, type PackManifest } from '@/native/audioPack'
 import { Progress } from '@/components/ui/progress'
 import { Capacitor } from '@capacitor/core'
 import { BUILD, checkForUpdate, isIos, lastCheckFailed, type UpdateInfo } from '@/native/update'
@@ -912,7 +912,8 @@ function SettingsMenu({ s, onOpen }: { s: Settings; onOpen: (x: Sec) => void }) 
                 <Icon className="size-6 shrink-0 text-primary" aria-hidden />
                 <span className="flex min-w-0 flex-1 flex-col gap-0.5">
                   <span className="text-body font-semibold">{title}</span>
-                  <span className="truncate text-meta text-muted-foreground">{line[key]}</span>
+                  {/* 큰 글자에서는 한 줄에 다 안 들어간다: 자르지 않고 두 줄까지 내려 쓴다 (12/24 QA) */}
+                  <span className="line-clamp-2 text-meta break-keep text-muted-foreground">{line[key]}</span>
                 </span>
                 <ChevronRight className="size-5 shrink-0 text-muted-foreground" />
               </button>
@@ -1001,7 +1002,8 @@ function CharSection({ s, update }: { s: Settings; update: (p: Partial<Settings>
   const depth = !!s.charDepth
   return (
     <>
-      <div role="group" aria-label="캐릭터 갈래" className="sticky top-14 z-10 grid grid-cols-3 gap-1 rounded-xl bg-muted p-1">
+      {/* 윗줄은 상태 표시줄만큼 더 높다: 그만큼 내려서 붙인다 (12/24 QA) */}
+      <div role="group" aria-label="캐릭터 갈래" className="sticky top-[calc(env(safe-area-inset-top)+3.5rem)] z-10 grid grid-cols-3 gap-1 rounded-xl bg-muted p-1">
         {CHAR_TABS.map(([t, label]) => (
           <button
             key={t}
@@ -1443,11 +1445,12 @@ function AudioPackField() {
     setProg({ r: 0, label: '' })
     try {
       await downloadPacks(m, (r, label) => setProg({ r, label }), only)
-      setSt(await packStatus(true))
     } catch (e) {
       // 영어 오류만 나오면 다시 받아도 되는지 알 수 없어 한 마디를 붙인다 (12/20 W74)
       setErr(`받지 못했어요. 인터넷과 저장 공간을 확인하고 다시 받아 주세요. (${String((e as Error)?.message ?? e)})`)
     } finally {
+      // 도중에 끊겨도 받은 묶음은 「받아 둠」에 보이고, 단추는 남은 묶음만 받게 한다 (12/24 QA)
+      setSt(await packStatus())
       setProg(null)
     }
   }
@@ -1455,7 +1458,10 @@ function AudioPackField() {
     <div className="flex flex-col gap-2 text-meta">
       <span className="text-muted-foreground">
         {have.length === 0
-          ? '아직 안 받았어요, 지금은 인터넷으로 들려줘요'
+          ? // 저장소가 비공개면 낱개 음성 주소가 없어 폰 음성으로 읽는다 (12/24 QA: 그때도 「인터넷으로 들려줘요」라고 했다)
+            st?.pagesOff
+            ? '아직 안 받았어요, 지금은 폰 음성으로 읽어요'
+            : '아직 안 받았어요, 지금은 인터넷으로 들려줘요'
           : `받아 둠: ${have.map((k) => PACK_LABEL[k]).join(', ')} (${mb(st?.bytes ?? 0)})${stale ? ', 새 음성이 있어요' : ''}`}
       </span>
       {prog ? (
@@ -1468,7 +1474,9 @@ function AudioPackField() {
       ) : m === undefined ? (
         <span className="text-muted-foreground">받을 수 있는지 확인하는 중…</span>
       ) : !m ? (
-        <span className="text-muted-foreground">지금은 받을 수 없어요 (인터넷 연결을 확인해 주세요)</span>
+        <span className="text-muted-foreground">
+          {packTokenRefused() ? '지금은 받을 수 없어요 (넣어 둔 토큰이 안 돼요. 「도움말, 버전」에서 토큰을 확인해 주세요)' : '지금은 받을 수 없어요 (인터넷 연결을 확인해 주세요)'}
+        </span>
       ) : (
         <div className="flex flex-wrap gap-2">
           {have.length === 0 && (
@@ -1711,7 +1719,11 @@ function BgmPicker({
 
 /** 예전 시험 점수 칸: DET 평소·최고·본 달, TOEIC·본 달 → 어림 어휘량과 빠른 거르기 대상 수준 (srs/scoreLevel.ts) */
 function ScoreInputs({ scores, goal, onChange }: { scores: TestScores; goal: Level[]; onChange: (t: TestScores) => void }) {
-  const num = (v: string) => (v.trim() === '' ? undefined : Number(v))
+  // 숫자만 세 자리까지. type="number" 는 브라우저 기본 모양(위아래 화살표, e 나 - 입력)이 끼어들어 글자 칸에 숫자 자판만 띄운다 (12/24 QA)
+  const num = (v: string) => {
+    const d = v.replace(/\D/g, '').slice(0, 3)
+    return d === '' ? undefined : Number(d)
+  }
   const est = scoreEstimate(scores)
   // 목표 수준은 빠른 거르기에 쓰지 않는다 (12/9)
   const fast = est ? withoutGoal(fastScreenLevels(est.words), goal) : []
@@ -1720,8 +1732,8 @@ function ScoreInputs({ scores, goal, onChange }: { scores: TestScores; goal: Lev
     <div className="flex flex-col gap-2">
       <div className={row}>
         <span className="text-sm font-semibold">DET</span>
-        <Input type="number" inputMode="numeric" placeholder="평소 점수" value={scores.det ?? ''} onChange={(e) => onChange({ ...scores, det: num(e.target.value) })} />
-        <Input type="number" inputMode="numeric" placeholder="최고점" value={scores.detBest ?? ''} onChange={(e) => onChange({ ...scores, detBest: num(e.target.value) })} />
+        <Input type="text" inputMode="numeric" pattern="[0-9]*" aria-label="DET 평소 점수" placeholder="평소 점수" value={scores.det ?? ''} onChange={(e) => onChange({ ...scores, det: num(e.target.value) })} />
+        <Input type="text" inputMode="numeric" pattern="[0-9]*" aria-label="DET 최고점" placeholder="최고점" value={scores.detBest ?? ''} onChange={(e) => onChange({ ...scores, detBest: num(e.target.value) })} />
       </div>
       <div className={row}>
         <span className="text-xs text-muted-foreground">본 달</span>
@@ -1729,7 +1741,7 @@ function ScoreInputs({ scores, goal, onChange }: { scores: TestScores; goal: Lev
       </div>
       <div className={row}>
         <span className="text-sm font-semibold">TOEIC</span>
-        <Input type="number" inputMode="numeric" placeholder="점수" value={scores.toeic ?? ''} onChange={(e) => onChange({ ...scores, toeic: num(e.target.value) })} className="col-span-2" />
+        <Input type="text" inputMode="numeric" pattern="[0-9]*" aria-label="TOEIC 점수" placeholder="점수" value={scores.toeic ?? ''} onChange={(e) => onChange({ ...scores, toeic: num(e.target.value) })} className="col-span-2" />
       </div>
       <div className={row}>
         <span className="text-xs text-muted-foreground">본 달</span>

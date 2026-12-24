@@ -217,8 +217,23 @@ final class PrivateAccess {
 
     /** 최신 APK 릴리스의 태그 (토큰이 없으면 공개 API) */
     static String latestTag(Context c) throws IOException {
+        String tok = token(c);
+        String body;
         try {
-            return new JSONObject(text(API + "/releases/latest", token(c))).optString("tag_name", "");
+            body = text(API + "/releases/latest", tok);
+        } catch (HttpError e) {
+            // 토큰이 안 돼도(기한이 지남, GitHub 에서 지움) 저장소가 공개면 토큰 없이 된다. open() 과 같은 길
+            // (12/24 QA: 파일은 공개 주소로 받으면서 새 버전 확인만 401 로 실패해 업데이트 알림이 안 떴다)
+            if (tok == null) throw e;
+            try {
+                body = text(API + "/releases/latest", null);
+            } catch (IOException again) {
+                // 까닭은 처음 것이 맞다 (401 = 토큰, 404 = 권한)
+                throw e;
+            }
+        }
+        try {
+            return new JSONObject(body).optString("tag_name", "");
         } catch (org.json.JSONException e) {
             throw new IOException("GitHub 답을 읽지 못함");
         }

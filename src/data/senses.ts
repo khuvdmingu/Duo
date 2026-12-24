@@ -1,4 +1,4 @@
-import type { Example, Word } from './types'
+import type { Example, PosAsked, Word } from './types'
 
 /*
  * 뜻 번호 맞추기 (12/24, Duet V1)
@@ -114,6 +114,33 @@ function clean<T extends object>(x: T): T {
 const mine = (e: Example) => !!e.user || !e.ko
 const at = (e: Example, s: number): Example => ((e.s ?? 0) === s ? e : { ...e, s })
 
+/** 「다른 품사 한 번 묻기」 기록의 열쇠 (srs/pos.ts senseKey 와 같은 꼴) */
+const askKey = (ko: string) => `s:${ko}`
+
+/**
+ * 뜻 글을 바꿔 적으면 「다른 품사 한 번 묻기」 기록(posAsk)의 열쇠도 새 글로 옮긴다. 열쇠가 뜻 글이라서다
+ * (12/24 QA: 옛 글로 남아, 이미 안다고 답한 뜻을 다시 묻고 그 뜻의 예문이 빈칸 문제에서 빠졌다).
+ * 없어진 뜻의 기록은 그대로 둔다: 그 뜻을 다시 적으면 이어진다
+ */
+export function movePosAsk(asked: PosAsked[] | undefined, before: Senses, after: Senses, to: SlotMap): PosAsked[] | undefined {
+  if (!asked?.length) return asked
+  const renamed = new Map<string, string>()
+  ;(before.moreSenses ?? []).forEach((s, i) => {
+    const j = to[i + 1]
+    const ko = j !== undefined && j > 0 ? after.moreSenses?.[j - 1]?.ko : undefined
+    if (ko && ko !== s.ko) renamed.set(askKey(s.ko), askKey(ko))
+  })
+  if (!renamed.size) return asked
+  // 두 뜻이 한 줄로 합쳐지면 열쇠가 겹친다: 나중에 답한 것 하나만 남긴다
+  const byKey = new Map<string, PosAsked>()
+  for (const a of asked) {
+    const k = renamed.get(a.k) ?? a.k
+    const had = byKey.get(k)
+    if (!had || had.at <= a.at) byKey.set(k, { ...a, k })
+  }
+  return [...byKey.values()]
+}
+
 /**
  * 뜻 목록을 바꾼 단어: 그림·예문도 뜻을 따라간다. to 는 「다른 뜻」 카드를 옮길 때 쓴다 (srs/senseCards.ts)
  * - 지운 뜻의 앱 예문은 빠지고, 내가 넣은 문장은 대표 뜻으로 남긴다
@@ -130,7 +157,7 @@ export function editSenses(old: Word, next: Senses, app?: Partial<Word>): { word
     const s = to[e.s ?? 0]
     return s !== undefined ? [at(e, s)] : mine(e) ? [at(e, 0)] : []
   })
-  const word: Word = { ...old, ko: next.ko, moreSenses: next.moreSenses, examples, userEdited: true, senseFrom }
+  const word: Word = { ...old, ko: next.ko, moreSenses: next.moreSenses, examples, userEdited: true, senseFrom, posAsk: movePosAsk(old.posAsk, old, next, to) }
   if (!app) return { word: clean(word), to }
   const inApp = matchSenses(slotsOf(app as Word), slotsOf(word, true), false).owner
   inApp.forEach((k, j) => {
@@ -143,7 +170,9 @@ export function editSenses(old: Word, next: Senses, app?: Partial<Word>): { word
 /** 직접 고친 뜻·예문·그림을 앱 자료 그대로 되돌린다. 바꿔 적은 뜻은 처음 뜻 글로 짝지어 「다른 뜻」 카드도 제 뜻으로 돌아간다 */
 export function revertSenses(w: Word, app: Partial<Word> & Pick<Word, 'ko' | 'examples'>): { word: Word; to: SlotMap } {
   const word: Word = { ...w, ...(Object.fromEntries([...HEAD_KEYS, 'senseImg', 'moreSenses', 'senseFrom'].map((k) => [k, undefined])) as Pics), ...app, userEdited: false }
-  return { word: clean(word), to: matchSenses(slotsOf(w, true), slotsOf(word)).to }
+  const to = matchSenses(slotsOf(w, true), slotsOf(word)).to
+  word.posAsk = movePosAsk(w.posAsk, w, word, to)
+  return { word: clean(word), to }
 }
 
 /**

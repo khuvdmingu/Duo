@@ -179,6 +179,10 @@ export function CheckScreen({ mode, onExit, onDecisions, onScreening, onPlacemen
         const again: YesNoItem[] = back.items.map(({ id, ...x }) => ({ ...x, ...(id && byId.has(id) ? { word: byId.get(id)! } : {}) }))
         if (stale) return
         const past = back.answers.map((a, k) => ({ item: again[k], ...a }))
+        // 이어서 할 때도 고르는 방식과 친구 설정은 내 설정대로 (12/24 QA: 아래까지 가지 않고 돌아가, 이어서 하면 기본값으로 바뀌었다)
+        setInputStyle(s.inputStyle)
+        setBuddyPos(s.buddyPos ?? 'top')
+        setBuddyShow(s.buddyShow ?? 'always')
         setItems(again)
         setAnswers(past)
         setI(back.i)
@@ -430,6 +434,11 @@ export function CheckScreen({ mode, onExit, onDecisions, onScreening, onPlacemen
         title="뜻 확인"
         onExit={onExit}
         canSavePartial
+        before={{
+          summary: `어휘량 재기 ${pendingAnswers.current.length}개는 모두 답했어요.`,
+          note: '저장하면 지금까지 답한 것으로 어휘량을 계산해요. 뜻 확인을 끝까지 하면 더 정확해요.',
+          confirmNote: '저장하지 않으면 이번 재기에 답한 것이 모두 사라져요.',
+        }}
         onDone={(r) => {
           setCheckWords(null)
           void finish(pendingAnswers.current, r)
@@ -598,7 +607,7 @@ export function CheckScreen({ mode, onExit, onDecisions, onScreening, onPlacemen
         {/* 열쇠는 아래 카드와 달라야 한다: 둘 다 i 면 React 가 같은 칸으로 헷갈린다 (12/22) */}
         <SpeakOnShow key={`say-${i}`} text={w.lemma} />
         {/* 위 가운데 친구는 위 막대 바로 아래, 진행 막대 위에 선다 (StudyBuddy, 12/13) */}
-        {buddyPos === 'top' && buddyShow === 'always' && <div aria-hidden className="h-14 shrink-0 [body:has(:is(input,textarea):focus)_&]:h-2" />}
+        {buddyPos === 'top' && buddyShow === 'always' && <div aria-hidden className="h-14 shrink-0 [body:has(:is(input:not([type=range]),textarea):focus)_&]:h-2" />}
         <div className="px-4">
           <Progress value={i / items!.length} />
         </div>

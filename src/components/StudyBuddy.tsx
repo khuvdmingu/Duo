@@ -45,8 +45,9 @@ export function StudyBuddy({ pos, show, react }: { pos: BuddyPos; show: BuddySho
   // 글을 쓰는 동안(키보드가 열림)엔 입력칸 오른쪽 끝에 작게 앉는다 — 화면이 줄어 떠 있는 친구가 문장을 가리지 않게
   const [field, setField] = useState<{ top: number; height: number; right: number } | null>(null)
   useEffect(() => {
+    // 슬라이더(range)는 글 쓰는 칸이 아니다 (12/24 QA: 채점 슬라이더를 누르면 친구가 막대 오른쪽 끝으로 옮겨 앉아 「바로 앎」 쪽을 가렸다)
     const isField = (el: Element | EventTarget | null): el is HTMLElement =>
-      el instanceof HTMLElement && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.isContentEditable)
+      el instanceof HTMLElement && ((el.tagName === 'INPUT' && (el as HTMLInputElement).type !== 'range') || el.tagName === 'TEXTAREA' || el.isContentEditable)
     const measure = () => {
       const el = document.activeElement
       if (!isField(el)) return setField(null)
