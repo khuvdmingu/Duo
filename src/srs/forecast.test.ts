@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { gradeMixOf, simulate, type ForecastInput } from './forecast'
+import { gradeMixOf, shownPct, simulate, type ForecastInput, type ForecastResult } from './forecast'
+import { monotone } from './forecastScale'
 import { Rating, reviveCard, schedulerFor } from './scheduler'
 import type { CardRow } from '@/data/types'
 
@@ -94,5 +95,28 @@ describe('gradeMixOf — 내 채점 분포', () => {
     expect(m.meaning.easy).toBeCloseTo(10 / 40, 5)
     expect(m.meaning.hard).toBeCloseTo(10 / 40, 5)
     expect(m.skill).toEqual({ hard: 0, easy: 0 })
+  })
+})
+
+describe('shownPct — 화면 글과 눈금이 같은 숫자를 말하게 (12/24)', () => {
+  const r = (pct: number, peakMinutes = 18): ForecastResult => ({ known: 0, total: 100, pct, newWords: 0, avgMinutes: 8, peakMinutes, backlog: 0, days: 30 })
+  const pt = (min: number, pct: number, fixed?: boolean) => ({ min, pct, newWords: 0, backlog: 0, fixed })
+  /** minuteScale 이 만드는 모양: 「다 하면」 자리(20분)와 요즘 평균 자리에 굴린 값을 그대로 놓고 사이를 편다 */
+  const scaleOf = (availMin: number, limited: number, full: number) => monotone([pt(20, full, true), pt(availMin, limited, true), pt(0, 0.3), pt(5, 0.5), pt(10, 0.7), pt(15, 0.85)])
+
+  it('눈금이 없으면 굴린 값 그대로 (예전에 남겨 둔 예상)', () => {
+    expect(shownPct({ limited: r(0.6), full: r(0.9), availMin: 8 })).toEqual({ now: 0.6, full: 0.9 })
+  })
+  it('보통은 굴린 값과 같다', () => {
+    expect(shownPct({ limited: r(0.6), full: r(0.9), availMin: 8, scale: scaleOf(8, 0.6, 0.9) })).toEqual({ now: 0.6, full: 0.9 })
+  })
+  it('「이대로면」이 「다 하면」보다 높게 나오면 눈금처럼 낮은 쪽을 쓴다 (예전엔 글 99%, 눈금 96%)', () => {
+    expect(shownPct({ limited: r(0.99), full: r(0.96), availMin: 8, scale: scaleOf(8, 0.99, 0.96) })).toEqual({ now: 0.96, full: 0.96 })
+  })
+  it('필요한 것보다 오래 하는 중인데 「다 하면」이 더 높게 나와도 같다', () => {
+    expect(shownPct({ limited: r(0.96), full: r(0.97), availMin: 30, scale: scaleOf(30, 0.96, 0.97) })).toEqual({ now: 0.96, full: 0.96 })
+  })
+  it('오래 하는 쪽이 더 높으면 둘 다 그대로', () => {
+    expect(shownPct({ limited: r(0.98), full: r(0.97), availMin: 30, scale: scaleOf(30, 0.98, 0.97) })).toEqual({ now: 0.98, full: 0.97 })
   })
 })

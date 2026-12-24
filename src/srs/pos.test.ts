@@ -112,6 +112,15 @@ describe('③ 빈칸 문장으로 낼 다른 품사 뜻', () => {
     expect(fillSenses({ ...charge, posAsk: [{ k: 's:청구하다', at: 1, ok: false }] })).toEqual([])
     expect(fillSenses({ ...charge, posAsk: [{ k: 's:청구하다', at: 1, ok: true }] })).toEqual([0])
   })
+  it('대표 뜻이 아닌 같은 품사 뜻과만 줄기가 같으면 확인된 뒤에만', () => {
+    // 12/24: strike 를 「치다」로만 배웠는데 빈칸 카드가 「파업」을 단서로 냈다 (같은 품사의 다른 뜻 「파업하다」는 앱이 따로 묻지 않는다)
+    const strike = word({ lemma: 'strike', pos: 'v', ko: '치다, 부딪치다', moreSenses: [{ ko: '파업하다' }, { ko: '파업', pos: 'n' }] })
+    expect(fillSenses(strike)).toEqual([])
+    expect(fillSenses({ ...strike, posAsk: [{ k: senseKey('파업'), at: 1, ok: true }] })).toEqual([1])
+    // 대표 뜻과 줄기가 같은 것은 예전처럼 바로
+    const request = word({ lemma: 'request', pos: 'n', ko: '요청', moreSenses: [{ ko: '부탁' }, { ko: '요청하다', pos: 'v' }] })
+    expect(fillSenses(request)).toEqual([1])
+  })
   it('그 품사가 따로 줄로 있으면 내지 않는다', () => {
     const answer = word({ lemma: 'answer', pos: 'n', ko: '대답', moreSenses: [{ ko: '대답하다', pos: 'v' }] })
     expect(fillSenses(answer, ['v'])).toEqual([])

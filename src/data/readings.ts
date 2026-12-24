@@ -12,6 +12,7 @@ import { MORE_READINGS_A } from './readings-more-a'
 import { MORE_READINGS_B } from './readings-more-b'
 import { MORE_READINGS_C } from './readings-more-c'
 import { MORE_READINGS_D } from './readings-more-d'
+import { MORE_READINGS_E } from './readings-more-e'
 
 export interface ReadSentence {
   en: string
@@ -2248,7 +2249,7 @@ const BASE_READINGS: Reading[] = [
 ]
 
 /** 12/11 밤에 더한 지문 (readings-more-*.ts, 발음은 x·xm 묶음) */
-export const READINGS: Reading[] = [...BASE_READINGS, ...MORE_READINGS_A, ...MORE_READINGS_B, ...MORE_READINGS_C, ...MORE_READINGS_D]
+export const READINGS: Reading[] = [...BASE_READINGS, ...MORE_READINGS_A, ...MORE_READINGS_B, ...MORE_READINGS_C, ...MORE_READINGS_D, ...MORE_READINGS_E]
 
 /** [모양|기본형] 표시를 걷어 낸 평문 */
 export const plainText = (en: string) => en.replace(/\[([^\]|]+)(\|[^\]]+)?\]/g, '$1')

@@ -28,7 +28,7 @@ import { computeGoal, dailyNewTarget, LAST_STRETCH_DAYS, type GoalProgress } fro
 import { bulkWatch, reopenBulkLevel, screenable, unscreenedGoal, type BulkWatch } from '@/features/check/yesno'
 import { checkCardSec, dueCounts, getSettings, introducedToday, MAX_REVIEWS, newWordBudget, restEasyChecks, reviewCap } from '@/srs/session'
 import { reviewMinutes, studyPace, type Pace } from '@/srs/pace'
-import { lastGoalForecast, type GoalForecast } from '@/srs/forecast'
+import { lastGoalForecast, shownPct, type GoalForecast } from '@/srs/forecast'
 import { addDays, dayKey, getDays, keptDay, streakOf, type DayMap } from '@/srs/streak'
 import { labOn } from '@/fun/lab'
 import { settleStreakPlus, type StreakPlusState } from '@/fun/streakPlus'
@@ -734,7 +734,7 @@ export function Home({ go, onFeature, onStudy, startReq = 0, onStartHandled }: {
             )}
             {!gh.over && d.forecast && Date.now() - d.forecast.at < 7 * 86_400_000 && d.forecast.goalDate === d.s.goalDate && d.forecast.goalRatio === d.s.goalRatio && (
               <button onClick={() => go('stats')} className="text-left text-sm text-muted-foreground">
-                이대로면 {Number(d.forecast.goalDate.slice(5, 7))}월 {Number(d.forecast.goalDate.slice(8, 10))}일에 약 <b className={cn('tabular-nums', reached(d.forecast.limited.pct, d.forecast.goalRatio) ? 'text-success' : 'text-warning')}>{Math.round(d.forecast.limited.pct * 100)}%</b> (자세히 ›)
+                이대로면 {Number(d.forecast.goalDate.slice(5, 7))}월 {Number(d.forecast.goalDate.slice(8, 10))}일에 약 <b className={cn('tabular-nums', reached(shownPct(d.forecast).now, d.forecast.goalRatio) ? 'text-success' : 'text-warning')}>{Math.round(shownPct(d.forecast).now * 100)}%</b> (자세히 ›)
               </button>
             )}
           </CardContent>
