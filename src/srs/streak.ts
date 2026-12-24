@@ -93,6 +93,16 @@ export async function markTodayDone(): Promise<{ streak: number; best: number; f
   return { streak: s, best, first, record: first && s > old && s >= 2 }
 }
 
+/** 이만큼 쉬다 돌아오면 홈 친구들이 반긴다 (마지막 공부가 나흘 전 = 사흘을 통째로 쉼) */
+export const AWAY_DAYS = 4
+/** 마지막으로 공부한 날이 며칠 전인가 (어제 = 1). 오늘 했거나 기록이 아예 없으면 0, 두 달 넘게 쉬었으면 99 */
+export function awayDays(days: DayMap, today = new Date()): number {
+  if (days[dayKey(today)]?.cards) return 0
+  if (!Object.keys(days).length) return 0
+  for (let i = 1; i <= 60; i++) if (days[dayKey(addDays(today, -i))]?.cards) return i
+  return 99
+}
+
 /** 오늘까지(오늘 안 했으면 어제까지) 이어진 연속 학습일 */
 export function streakOf(days: DayMap, today = new Date()): number {
   let d = keptDay(days[dayKey(today)]) ? today : addDays(today, -1)

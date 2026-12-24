@@ -13,6 +13,9 @@ export type BuddyReact = { pool: KiwiPool; id: number; text?: string }
  * 위치(위 가운데 · 오른쪽 위 · 왼쪽 아래)와 나오는 때(늘 · 반응할 때만)는 설정에서.
  * 누르기는 막지 않는다 (아래 카드·단추를 그대로 누를 수 있게).
  */
+/** 이만큼 답이 없으면 친구가 기다리는 몸짓을 한 번 한다 */
+export const WAIT_MS = 25_000
+
 const IDLE = ['💪 할 수 있어요', '📚 한 장씩 차근차근', '✨ 좋은 흐름이에요', '☕ 쉬엄쉬엄 해요', '🧠 떠올리면 남아요', '🙌 같이 가요', '🌱 조금씩 자라요', '🐢 느려도 괜찮아요', '🔁 틀려도 또 나와요', '👀 천천히 읽어 봐요', '😏 이건 알잖아요', '🎯 하나씩 맞혀 가요']
 
 export function StudyBuddy({ pos, show, react }: { pos: BuddyPos; show: BuddyShow; react?: BuddyReact }) {
@@ -41,6 +44,17 @@ export function StudyBuddy({ pos, show, react }: { pos: BuddyPos; show: BuddySho
   }, [react?.id, show]) // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => setVisible(show === 'always'), [show])
+
+  // 기다림 (12/25): 한동안 답이 없으면 한 번만 발을 까딱이거나 흥얼거린다. 재촉이 아니라 곁에 있다는 표시라 말은 붙이지 않는다.
+  // 답이 오면(react 가 바뀌면) 다시 센다. 「반응할 때만」이면 숨어 있으니 하지 않는다
+  const [waiting, setWaiting] = useState<BuddyReact | null>(null)
+  useEffect(() => {
+    setWaiting(null)
+    if (show !== 'always') return
+    const t = setTimeout(() => setWaiting({ pool: 'wait', id: -Date.now() }), WAIT_MS)
+    return () => clearTimeout(t)
+  }, [react?.id, show])
+  const act = waiting ?? react
 
   // 글을 쓰는 동안(키보드가 열림)엔 입력칸 오른쪽 끝에 작게 앉는다 — 화면이 줄어 떠 있는 친구가 문장을 가리지 않게
   const [field, setField] = useState<{ top: number; height: number; right: number } | null>(null)
@@ -115,7 +129,7 @@ export function StudyBuddy({ pos, show, react }: { pos: BuddyPos; show: BuddySho
         className="pointer-events-none fixed z-30"
         style={{ top: field.top + (field.height - h) / 2, right: Math.max(4, window.innerWidth - field.right + 6), width: both ? 112 : 64, height: h }}
       >
-        <KiwiStage count={both ? 2 : 1} height={h} scale={1.25} react={react} buddy seated />
+        <KiwiStage count={both ? 2 : 1} height={h} scale={1.25} react={act} buddy seated />
       </div>
     )
   }
@@ -141,7 +155,7 @@ export function StudyBuddy({ pos, show, react }: { pos: BuddyPos; show: BuddySho
       {/* 「둘 다」면 키위와 클라드가 나란히 */}
       {/* 친구 그림은 크기가 px 로 정해져 있으니 자리도 px: rem 이면 글자를 키울 때 말풍선이 이모지만 남을 만큼 좁아졌다 (12/23) */}
       <div className={cn(both ? 'w-[160px]' : 'w-[96px]', top && 'shrink-0')}>
-        <KiwiStage count={both ? 2 : 1} height={60} scale={1.25} react={react} buddy paused={paused} />
+        <KiwiStage count={both ? 2 : 1} height={60} scale={1.25} react={act} buddy paused={paused} />
       </div>
       {/* 칩: 평소엔 돌아가며 짧은 응원, 반응할 땐 한마디 (이모지 + 짧은 말) */}
       <span

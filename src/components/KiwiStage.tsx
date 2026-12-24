@@ -9,6 +9,7 @@ import { BAUBLES, TREE_H, TREE_W, TRIM_LAND, TRIM_THROW, drawFlyingBauble, drawT
 import type { PlantFace } from './plantMore'
 import { loadPlant, plantNow } from '@/srs/plant'
 import { getSettings } from '@/srs/session'
+import { feelSfx } from '@/lib/feelSfx'
 import acts from '@/data/kiwi-acts.json'
 
 /*
@@ -28,7 +29,7 @@ const LEG = '#E8972E' // 게임 tokens.beak
  * 그림 안에 다리가 그려진 동작(sidenap·sit·legstretch·march·onefoot·footscratch·loll·belly)은
  * 다리 색을 맞추고 코드 다리를 숨긴다(legs: false) — 12/6 빨간 막대처럼 보이던 문제 해결 (scripts/kiwi-acts-import.py)
  */
-export type KiwiPool = 'doze' | 'gladhop' | 'any' | 'oops' | 'study' | 'listen' | 'rain' | 'snow' | 'wind' | 'hello' | 'cheer' | 'sorry' | 'combo'
+export type KiwiPool = 'doze' | 'gladhop' | 'any' | 'oops' | 'study' | 'listen' | 'rain' | 'snow' | 'wind' | 'hello' | 'cheer' | 'sorry' | 'combo' | 'relief' | 'back' | 'goal' | 'wait'
 const POOLS: Record<KiwiPool, KiwiAct[]> = {
   // 잘 때: 엎드려 자기·앉아 쉬기·몸 말기
   doze: ['sidenap', 'doze', 'rest', 'curlball', 'yawn', 'loll', 'belly', 'breath'],
@@ -56,6 +57,11 @@ const POOLS: Record<KiwiPool, KiwiAct[]> = {
   cheer: ['gladhop', 'yes', 'cheernod'],
   sorry: ['startle', 'shy', 'sigh'],
   combo: ['groove', 'joy'],
+  // 12/25 새 순간: 겨우 맞힘(미리 받아 둔 맞힘 동작에서) · 오래 쉬다 돌아옴 · 목표를 채움 · 기다림
+  relief: ['cheernod', 'yes'],
+  back: ['gladhop', 'kiss', 'bow', 'holdup', 'joy'],
+  goal: ['joy', 'proud', 'gladhop', 'spin', 'holdup'],
+  wait: ['lookaround', 'tilt', 'wag', 'blink'],
 }
 /** 잘 때 머리 위에 z 를 띄우는 동작 */
 const SLEEPY = new Set<string>(['sidenap', 'doze', 'rest', 'curlball', 'loll', 'belly'])
@@ -527,6 +533,10 @@ export function KiwiStage({
       gladhop: ['hop', 'dance', 'cheer'],
       study: ['letters', 'grow'],
       listen: ['dance', 'groove'],
+      relief: ['hop', 'twinkle'],
+      back: ['wave', 'hearts', 'hop'],
+      goal: ['cheer', 'dance', 'twinkle'],
+      wait: ['wave'],
     }
     const plantReact = (a: Agent, pool: KiwiPool | 'tap') => {
       const v = plantNow()
@@ -1123,12 +1133,16 @@ export function KiwiStage({
       livelyUntil = performance.now() + LIVELY_MS
       const kk = k()
       // 화분이를 누르면 기뻐서 폴짝 (걸어가지는 않는다)
-      if (isPlant(near) && Math.abs(near.x - x) < kk * 0.7) return plantReact(near, 'tap')
+      if (isPlant(near) && Math.abs(near.x - x) < kk * 0.7) {
+        feelSfx.cue('poke')
+        return plantReact(near, 'tap')
+      }
       const a = isPlant(near) ? agents.filter((g) => !isPlant(g)).reduce<Agent | null>((b, g) => (!b || Math.abs(g.x - x) < Math.abs(b.x - x) ? g : b), null) : near
       if (!a) return
       if (Math.abs(a.x - x) < kk * 0.45 && a.state !== 'sleep') {
-        // 직접 눌렀으면 반가워하는 몸짓
+        // 직접 눌렀으면 반가워하는 몸짓 (12/25: 콕 하는 작은 소리도)
         chats = []
+        feelSfx.cue('poke')
         if (isC(a)) playClawd(a, pick(CLAWD_POOLS.tap, a), 'poke')
         else play(a, pick(['cheernod', 'tilt', 'nod', 'giggle', 'wag'] as KiwiAct[], a))
         return

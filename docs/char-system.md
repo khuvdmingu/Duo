@@ -17,6 +17,8 @@ Duo 픽셀 친구의 격자, 색, 자리표, 몸짓, 대사, 스티커 규격을
 | `src/components/clawdFriends.ts` | 친구 목록 `FRIENDS`. 이름, 몸, 자리표가 모두 여기서 나간다 |
 | `src/components/clawdRich.ts` | 촘촘한 몸짓 (스케이트, 눈사람 만들기, 눈썰매, 편지) |
 | `src/components/clawdMoves.ts`, `clawdSeason.ts` | 단순한 몸짓과 계절 몸짓 |
+| `src/components/clawdFeel.ts` | 마음이 보이는 몸짓 스무 가지 (12/25). 순간마다 무엇이 나오는지는 `FEEL_MOMENTS` |
+| `src/components/MomentFx.tsx`, `src/lib/feelSfx.ts` | 그 순간의 화면 효과와 효과음 |
 | `src/components/actTalk.ts` | 몸짓 대사 |
 | `src/fun/packArt.ts`, `PackScene.tsx` | 카드 팩의 점 풍경과 스티커 |
 | `scripts/charkit.mjs` | 판 뽑기, 장면 띠, 규격 검사 |
@@ -90,6 +92,15 @@ Duo 픽셀 친구의 격자, 색, 자리표, 몸짓, 대사, 스티커 규격을
 - 눌림과 늘임은 키의 1~2칸이면 충분하다.
 - 단순한 몸짓은 1.5~4초, 촘촘한 몸짓은 6~9초다.
 
+### 순간마다 다른 몸짓 (12/25)
+
+- 묶음(`CLAWD_POOLS`)이 순간을 가른다. `cheer` 맞힘, `relief` 겨우 맞힘, `sorry` 틀림, `combo` 연속 정답, `back` 오래 쉬다 돌아옴, `goal` 오늘 첫 판 끝, `wait` 답이 없을 때, `any` 평소.
+- 새 순간을 만들면 `KiwiStage.tsx` 의 `KiwiPool`, 키위 `POOLS`, 화분이 `PLANT_REACT` 에도 같은 이름을 넣는다. 셋 중 하나라도 빠지면 그 친구만 가만히 있는다.
+- 감정이 바뀌는 지점을 하나 둔다. 「축 처졌다 으쌰」처럼 처음과 끝의 마음이 다르면 짧아도 읽힌다.
+- 기다리는 몸짓은 재촉으로 읽히면 안 된다. 시계 보기와 하품은 `wait` 에 넣지 않는다.
+- 보는 쪽으로 나아갈 때는 `fwd` 를 쓴다(왼쪽을 보면 왼쪽으로 간다). `dx` 는 화면 기준이라 방향이 뒤집히지 않는다. 제자리에서 네 칸까지만 나간다.
+- 몸에 걸치는 소품(메달, 왕관)은 친구마다 몸이 달라 자리가 맞지 않는다. 손에 들거나 머리 위에 띄운다.
+
 ### 촘촘한 몸짓 (설정 「움직임 그림」의 촘촘하게)
 
 레퍼런스 영상에서 가져온 원리는 셋이다. 그림은 새로 그렸다.
@@ -131,6 +142,8 @@ node scripts/charkit.mjs strip <나올.png> skate clawd 6 4 plain       # 단순
 ## 9. 화면에서 확인할 때 쓰는 주소
 
 `?act=skate`(쉬다가 그 몸짓만), `?tree=xmas|newyear|off`, `?weather=rain|snow|wind|clear`
+
+`/dev/feel.html`: 순간마다 몸짓, 화면 효과, 효과음을 같이 보고 듣는 화면. 파일 하나로 뽑으려면 `node scripts/feel-pick.mjs <나올.html>`.
 
 ## 10. 하지 않는 것
 
