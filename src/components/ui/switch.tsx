@@ -9,7 +9,8 @@ export function SwitchMark({ on, className }: { on: boolean; className?: string 
   return (
     <span aria-hidden className={cn('relative inline-block h-7 w-12 shrink-0 rounded-full border-2 transition-colors', on ? 'border-primary bg-primary' : 'border-input bg-muted', className)}>
       {/* 켜짐 자리는 칸 너비에서 잰다: 22px 로 박아 두면 글자를 키웠을 때(칸과 손잡이는 rem 으로 커진다) 손잡이가 가운데에서 멈췄다 (12/24 QA) */}
-      <span className={cn('absolute top-0.5 size-5 rounded-full transition-all', on ? 'left-[calc(100%-1.375rem)] bg-background' : 'left-0.5 bg-muted-foreground')} />
+      {/* 위아래는 가운데에 둔다: top 을 rem 으로 주면 테두리(2px)는 그대로라 큰 글자에서 손잡이가 1px 위로 올라갔다 (12/25) */}
+      <span className={cn('absolute top-1/2 size-5 -translate-y-1/2 rounded-full transition-all', on ? 'left-[calc(100%-1.375rem)] bg-background' : 'left-0.5 bg-muted-foreground')} />
     </span>
   )
 }

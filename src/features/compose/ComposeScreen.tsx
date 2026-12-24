@@ -150,11 +150,11 @@ export function ComposeScreen({ onExit }: { onExit: () => void }) {
     }
   }
   const answer = (a: Answered) => lockedRun(busy, () => record(a))
-  /** 채점까지 하고 「다음」을 누르기 전에 나갈 때: 그 답도 남기고, 남긴 것까지 넣은 목록을 돌려준다 */
+  /** 채점까지 하고 「다음」을 누르기 전에 나갈 때: 그 답도 남기고, 남긴 것까지 넣은 목록을 돌려준다.
+   *  늘 lockedRun(busy, …) 안에서 부른다: 「다음」을 눌러 지금 기록하는 중이면 그쪽이 남기고 여기는 돌지 않는다 */
   const keepPending = async (): Promise<Done[]> => {
     const get = pending.current
-    // 「다음」을 눌러 지금 기록하는 중이면 그쪽이 남긴다
-    if (!get || busy.current) return done
+    if (!get) return done
     pending.current = null
     const item = queue[i]
     const a = get()
@@ -231,13 +231,15 @@ export function ComposeScreen({ onExit }: { onExit: () => void }) {
       {ask && (
         <LeaveSheet
           practice
+          // 첫 문항을 쓰던 중이면 남길 답이 없다: 「결과 보고 나가기」를 숨긴다 (답 없이 한 판으로 세지 않게)
+          canSave={i > 0 || !!pending.current}
           summary={`${queue.length}문항 중 ${i + (pending.current ? 1 : 0)}문항을 풀었어요.`}
-          note="푼 문항은 이미 남아 있어요."
+          note={i > 0 || pending.current ? '푼 문항은 이미 남아 있어요.' : '쓰던 문장은 남지 않아요.'}
           onSave={() => {
             setAsk(false)
             void lockedRun(busy, async () => finish(await keepPending()))
           }}
-          onDiscard={() => void keepPending().then(onExit, onExit)}
+          onDiscard={() => void lockedRun(busy, async () => void (await keepPending())).then(onExit, onExit)}
           onStay={() => setAsk(false)}
         />
       )}
