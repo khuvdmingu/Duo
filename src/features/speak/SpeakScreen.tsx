@@ -6,7 +6,7 @@ import { TopBar } from '@/components/TopBar'
 import { announce } from '@/lib/announce'
 import { ask } from '@/lib/ask'
 import { applyAudioSettings } from '@/lib/audioSettings'
-import { bgmConfigure } from '@/lib/bgm'
+import { bgmQuiet } from '@/lib/bgm'
 import { cn } from '@/lib/utils'
 import { wordDiff, type WordDiff } from '@/lib/wordDiff'
 import { playNatural, stopNatural } from '@/speech/natural'
@@ -37,13 +37,17 @@ export function SpeakScreen({ onExit }: { onExit: () => void }) {
 
   useEffect(() => {
     void loadSpeak().then(setS)
-    // 배경음악이 녹음에 섞이지 않게 이 화면에서는 끈다
-    bgmConfigure({ muted: true })
+    // 배경음악이 녹음에 섞이지 않게 이 화면에서는 끈다. 음소거(muted) 대신 따로 잡아 둔다:
+    // 바로 아래에서 라디오를 멈추면 라디오 쪽이 설정을 다시 적용해 음소거가 풀렸다 (12/25 검토)
+    bgmQuiet(true)
     // 라디오와 듣기 모드도 멈춘다. 안드로이드는 화면을 나가도 서비스가 계속 읽어서
     // 들려주는 문장과 겹치고 녹음에도 들어갔다 (12/24 QA). 멈춰 둬야 나갈 때 배경음악도 겹치지 않는다
     radioPause()
     if (nativeListen()) void playerPause()
-    return () => void getSettings().then(applyAudioSettings)
+    return () => {
+      bgmQuiet(false)
+      void getSettings().then(applyAudioSettings)
+    }
   }, [])
   const update = useCallback((f: (s: SpeakState) => SpeakState) => {
     setS((old) => {

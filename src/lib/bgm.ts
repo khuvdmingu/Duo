@@ -89,7 +89,10 @@ const listeners = new Set<() => void>()
 
 /** 지금 틀 곡 무리를 가르는 열쇠: 직접 고르기는 하나, 나머지는 낮·밤 (바뀌면 차례를 새로 섞는다) */
 const moodNow = (): string => (mode === 'pick' ? 'pick' : mode === 'day' || mode === 'night' ? mode : moodAt())
-const off = () => mode === 'off' || muted
+// 녹음하는 화면(사진 보고 말하기)이 떠 있는 동안: 다른 곳이 설정을 다시 적용해 음소거를 풀어도 틀지 않는다 (12/25).
+// muted 를 쓰면 라디오를 멈출 때(radioPlayer 의 holdOthers) 설정대로 되돌리며 풀려서, 배경음악이 녹음에 섞였다
+let quiet = false
+const off = () => mode === 'off' || muted || quiet
 
 function shuffled<T>(xs: T[]): T[] {
   const a = [...xs]
@@ -200,6 +203,13 @@ export function bgmConfigure(o: { mode?: BgmMode; volume?: number; muted?: boole
     order = []
     playNext()
   } else resume()
+}
+
+/** 이 화면에 있는 동안은 설정과 상관없이 끈다 (녹음). 풀면 설정대로: 소리 끄기나 라디오가 잡아 둔 동안이면 그대로 꺼져 있다 */
+export function bgmQuiet(on: boolean) {
+  quiet = on
+  if (on) audio?.pause()
+  else resume()
 }
 
 /** 발음을 읽는 동안 소리 줄이기 */

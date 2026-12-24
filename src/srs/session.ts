@@ -14,7 +14,7 @@ import { studyPace, type Pace } from './pace'
 import { applyWidgetAnswers } from './widgetAnswers'
 import { capFirstGrade, easyCheck } from './grading'
 import { heldBy, quizModeOf } from './quizMode'
-import { senseKey, withPosAsk } from './pos'
+import { senseKey, withPosLearned } from './pos'
 import { takeWidgetAnswers } from '@/native/widget'
 
 /*
@@ -683,7 +683,7 @@ export async function applyReview(
       const sw = await db.words.get(card.wordId)
       const s = sw?.moreSenses?.[card.sense ?? -1]
       if (sw && s?.pos && s.pos !== sw.pos && !sw.posAsk?.some((a) => a.k === senseKey(s.ko) && a.ok))
-        await db.words.update(sw.id, { posAsk: withPosAsk(sw, senseKey(s.ko), true, now.getTime()) })
+        await db.words.update(sw.id, { posAsk: withPosLearned(sw, senseKey(s.ko), now.getTime()) })
     }
     // 철자·듣기 카드 열기 — 「원래 앎」 단어는 열지 않는다 (12/9 B3 사용자 결정). 확인에서 틀려 배우는 단어가 되면 그 뒤에 연다.
     // 목표 수준 외래어는 「원래 앎」이어도 연다 (12/9 사용자 결정, 확인을 맞혀 졸업하면 안정도 33일이라 바로 열림)

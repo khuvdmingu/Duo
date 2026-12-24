@@ -175,6 +175,9 @@ export interface PosAsked {
   k: string
   at: number
   ok: boolean
+  /** 물었을 때는 몰라서 「다른 뜻」 카드를 만들었고, 그 카드가 자리 잡아 ok 로 바뀐 시각 (12/25).
+   *  at 은 처음 물은 시각 그대로 둔다: 기록 되돌리기가 「그 기간에 물어서 만든 카드」를 찾을 수 있게 */
+  okAt?: number
 }
 
 export interface CardRow {

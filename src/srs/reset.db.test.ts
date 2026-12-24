@@ -126,7 +126,7 @@ describe('공부 기록 되돌리기 — 문장 만들기', () => {
 describe('공부 기록 되돌리기 — 다른 품사 한 번 묻기 (12/24 QA)', () => {
   const card = (id: string, wordId: string, sense?: number) =>
     ({ id, wordId, skill: sense === undefined ? 'meaning' : 'sense', ...(sense === undefined ? {} : { sense }), unlocked: 1, due: D2, fsrs: { state: 2, reps: 3, lapses: 0, stability: 9, difficulty: 5, dueAt: new Date(D2), lastReviewAt: new Date(D1), scheduledDays: 1, learningStep: 0 } }) as never
-  const charge = (posAsk: { k: string; at: number; ok: boolean }[]) =>
+  const charge = (posAsk: { k: string; at: number; ok: boolean; okAt?: number }[]) =>
     word({ id: 'charge#n', lemma: 'charge', ko: '요금', status: 'learning', introducedAt: D0, moreSenses: [{ ko: '청구하다', pos: 'v' }, { ko: '돌격', pos: 'n' }], posAsk })
 
   it('그 기간에 모른다고 답해 만든 「다른 뜻」 카드와 하루 몫을 같이 지운다', async () => {
@@ -149,5 +149,36 @@ describe('공부 기록 되돌리기 — 다른 품사 한 번 묻기 (12/24 QA)
     expect((await db.words.get('charge#n'))?.posAsk).toEqual([{ k: 's:돌격', at: D1, ok: false }])
     expect((await db.cards.toArray()).map((c) => c.id).sort()).toEqual(['charge#n|meaning', 'charge#n|sense0', 'charge#n|sense1'])
     expect(await getKV('posAskDay', null)).toEqual({ day: '2026-12-11', n: 1 })
+  })
+
+  const senseLog = (at: number) => db.logs.add({ cardId: 'charge#n|sense0', wordId: 'charge#n', skill: 'sense', at, rating: 3, correct: true, ms: 2000 } as never)
+
+  it('그 기간에 물어서 만든 카드가 그 기간 안에 자리 잡았어도 같이 지운다 (12/25 검토)', async () => {
+    // 12/9 에 몰라서 카드를 만들었고 12/10 에 자리 잡았다. 이틀을 다 되돌린다
+    await db.words.put(charge([{ k: 's:청구하다', at: D1, ok: true, okAt: D2 }]))
+    await db.cards.bulkPut([card('charge#n|meaning', 'charge#n'), card('charge#n|sense0', 'charge#n', 0)])
+    await senseLog(D2)
+    await applyReset('2026-12-09', DAY2)
+    expect((await db.words.get('charge#n'))?.posAsk).toBeUndefined()
+    expect((await db.cards.toArray()).map((c) => c.id)).toEqual(['charge#n|meaning'])
+  })
+
+  it('그 전에 물었고 그 기간에 자리 잡은 뜻은 「아는 뜻」만 없던 일로 하고 카드는 둔다', async () => {
+    await db.words.put(charge([{ k: 's:청구하다', at: D1, ok: true, okAt: D2 }, { k: 's:돌격', at: D2, ok: true }]))
+    await db.cards.bulkPut([card('charge#n|meaning', 'charge#n'), card('charge#n|sense0', 'charge#n', 0)])
+    await senseLog(D2)
+    await applyReset(DAY2, DAY2)
+    // 12/10 에 「안다」고 답한 「돌격」 기록은 지워지고, 「청구하다」는 12/9 에 물은 기록(모름)으로 돌아간다
+    expect((await db.words.get('charge#n'))?.posAsk).toEqual([{ k: 's:청구하다', at: D1, ok: false }])
+    expect((await db.cards.toArray()).map((c) => c.id).sort()).toEqual(['charge#n|meaning', 'charge#n|sense0'])
+  })
+
+  it('물은 적 없이 직접 만든 카드는 그 기간에 자리 잡았어도 지우지 않는다', async () => {
+    await db.words.put(charge([{ k: 's:청구하다', at: D2, ok: true }]))
+    await db.cards.bulkPut([card('charge#n|meaning', 'charge#n'), card('charge#n|sense0', 'charge#n', 0)])
+    await senseLog(D2)
+    await applyReset(DAY2, DAY2)
+    expect((await db.words.get('charge#n'))?.posAsk).toBeUndefined()
+    expect((await db.cards.toArray()).map((c) => c.id).sort()).toEqual(['charge#n|meaning', 'charge#n|sense0'])
   })
 })

@@ -84,6 +84,8 @@ export function ComposeScreen({ onExit }: { onExit: () => void }) {
   useDraft('compose', phase === 'play' && queue.length && (i > 0 || text.trim()) ? ({ mode, shift, focus, queue, i, done, text } satisfies ComposeDraft) : null)
   const [endState, setEndState] = useState<ComposeState | null>(null)
   const [ask, setAsk] = useState(false)
+  // 「결과 보고 나가기」에서 판 끝 저장이 실패했다: 나가기 창을 다시 띄워 알린다
+  const [saveFailed, setSaveFailed] = useState(false)
   // 문항 화면과 주고받는 것: 나가기 창이 덮었나, 채점까지 하고 아직 넘기지 않은 답 (playState.ts)
   const pending = useRef<(() => Answered) | null>(null)
   const playCtx = useMemo(() => ({ covered: ask, pending }), [ask])
@@ -129,16 +131,25 @@ export function ComposeScreen({ onExit }: { onExit: () => void }) {
   const busy = useRef(false)
   useEffect(() => {
     busy.current = false
+    setSaveFailed(false)
   }, [i, phase])
 
+  // 답을 이미 남긴 문항. 판 끝 저장만 실패하면 자물쇠가 풀려 「다음」이나 나가기를 다시 누를 수 있는데,
+  // 그때 같은 답을 한 번 더 남기지 않는다 (12/25 검토). 판마다 문항이 새로 만들어지니 문항 자체로 견준다
+  const kept = useRef<RoundItem | null>(null)
   const record = async (a: Answered) => {
     const item = queue[i]
-    await recordAnswer({ item, ...a })
-    const all = [...done, { item, ...a }]
-    setDone(all)
+    const again = kept.current === item
+    if (!again) {
+      await recordAnswer({ item, ...a })
+      kept.current = item
+    }
+    // 다시 누른 것이면 done 에 이미 들어 있다
+    const all = again ? done : [...done, { item, ...a }]
+    if (!again) setDone(all)
     let q = queue
     // 틀린 새 문장은 그 판 끝에 한 번 더 (채점은 하되 약점 셈에는 안 넣음, 문서 7.4). 고치기 · 듣고 쓰기도 같다 — 빠르게 다시만 뺀다
-    if ((a.res === 'near' || a.res === 'miss') && item.kind !== 'again' && item.mode !== 'fast') {
+    if (!again && (a.res === 'near' || a.res === 'miss') && item.kind !== 'again' && item.mode !== 'fast') {
       q = [...queue, { ...item, kind: 'again', chips: shuffle(item.chips) }]
       setQueue(q)
     }
@@ -154,11 +165,13 @@ export function ComposeScreen({ onExit }: { onExit: () => void }) {
    *  늘 lockedRun(busy, …) 안에서 부른다: 「다음」을 눌러 지금 기록하는 중이면 그쪽이 남기고 여기는 돌지 않는다 */
   const keepPending = async (): Promise<Done[]> => {
     const get = pending.current
-    if (!get) return done
-    pending.current = null
     const item = queue[i]
+    // 이미 남긴 문항이면(앞서 판 끝 저장만 실패) 그대로 둔다: done 에 들어 있다
+    if (!get || kept.current === item) return done
+    pending.current = null
     const a = get()
     await recordAnswer({ item, ...a })
+    kept.current = item
     const all = [...done, { item, ...a }]
     setDone(all)
     return all
@@ -234,13 +247,22 @@ export function ComposeScreen({ onExit }: { onExit: () => void }) {
           // 첫 문항을 쓰던 중이면 남길 답이 없다: 「결과 보고 나가기」를 숨긴다 (답 없이 한 판으로 세지 않게)
           canSave={i > 0 || !!pending.current}
           summary={`${queue.length}문항 중 ${i + (pending.current ? 1 : 0)}문항을 풀었어요.`}
-          note={i > 0 || pending.current ? '푼 문항은 이미 남아 있어요.' : '쓰던 문장은 남지 않아요.'}
+          note={saveFailed ? '결과를 저장하지 못했어요. 한 번 더 눌러 주세요.' : i > 0 || pending.current ? '푼 문항은 이미 남아 있어요.' : '쓰던 문장은 남지 않아요.'}
           onSave={() => {
             setAsk(false)
-            void lockedRun(busy, async () => finish(await keepPending()))
+            setSaveFailed(false)
+            // 저장이 실패하면 아무 일도 없던 것처럼 문항 화면만 남았다: 창을 다시 띄워 알린다 (12/25 검토)
+            void lockedRun(busy, async () => finish(await keepPending())).catch((e) => {
+              console.warn('문장 만들기 결과 저장 실패', e)
+              setSaveFailed(true)
+              setAsk(true)
+            })
           }}
           onDiscard={() => void lockedRun(busy, async () => void (await keepPending())).then(onExit, onExit)}
-          onStay={() => setAsk(false)}
+          onStay={() => {
+            setAsk(false)
+            setSaveFailed(false)
+          }}
         />
       )}
       <PlayCtx.Provider value={playCtx}>

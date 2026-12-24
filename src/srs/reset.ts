@@ -1,6 +1,6 @@
 import { db, getKV, setKV } from '@/db/db'
 import { autoBackup } from '@/backup/backup'
-import type { CardRow, LogRow, PlacementResult } from '@/data/types'
+import type { CardRow, LogRow, PlacementResult, PosAsked } from '@/data/types'
 import { countComposeLog, dropComposeDays } from '@/features/compose/round'
 import { reviveCard, schedulerFor, type Grade } from './scheduler'
 import { senseKey } from './pos'
@@ -125,13 +125,20 @@ export async function applyReset(from: string, to: string): Promise<ResetPlan> {
     // 모른다고 답해 만든 「다른 뜻」 카드도 같이 지운다 (12/24 QA: 카드가 남아, 지운 날에 만든 카드가 다음 날 그대로 나왔고
     // 카드가 있는 뜻은 다시 묻지도 않았다)
     const askedCards: string[] = []
-    for (const w of await db.words.filter((x) => !!x.posAsk?.some((a) => c.inRange(a.at))).toArray()) {
+    for (const w of await db.words.filter((x) => !!x.posAsk?.some((a) => c.inRange(a.at) || c.inRange(a.okAt))).toArray()) {
+      const left: PosAsked[] = []
       for (const a of w.posAsk ?? []) {
-        if (a.ok || !c.inRange(a.at)) continue
-        const i = (w.moreSenses ?? []).findIndex((s) => senseKey(s.ko) === a.k)
-        if (i >= 0) askedCards.push(`${w.id}|sense${i}`)
+        if (c.inRange(a.at)) {
+          // 그 기간에 물은 것: 기록을 지운다. 몰라서 만든 카드는 지울 후보다.
+          // 그 카드가 그사이 자리 잡아 ok 가 됐어도 같다 (okAt 이 있으면 물어서 만든 카드다, 12/25 검토: ok 면 건너뛰어 카드가 남았다)
+          if (a.ok && a.okAt === undefined) continue
+          const i = (w.moreSenses ?? []).findIndex((s) => senseKey(s.ko) === a.k)
+          if (i >= 0) askedCards.push(`${w.id}|sense${i}`)
+        } else if (c.inRange(a.okAt)) {
+          // 그 전에 물었고 그 기간에 자리 잡은 것: 자리 잡은 것만 없던 일로 (카드는 아래에서 남은 기록으로 다시 센다)
+          left.push({ k: a.k, at: a.at, ok: false })
+        } else left.push(a)
       }
-      const left = (w.posAsk ?? []).filter((a) => !c.inRange(a.at))
       await db.words.update(w.id, { posAsk: left.length ? left : undefined })
     }
     // 2) 전에 배우던 단어: 그 기간 기록만 지우고 간격을 다시 셈

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { fillSenses, koStem, pickPosAsk, posFront, ripeForAsk, sameStem, senseKey, twinKey, withPosAsk } from './pos'
+import { fillSenses, koStem, pickPosAsk, posFront, ripeForAsk, sameStem, senseKey, twinKey, withPosAsk, withPosLearned } from './pos'
 import { word } from './testkit'
 
 /* 품사가 여러 개인 단어 (12/23): 앞면 품사 표시, 한 번 묻기, 빈칸 문장 돌려 내기의 규칙 */
@@ -98,6 +98,14 @@ describe('②④ 한 번 묻기', () => {
   it('같은 것을 다시 적으면 새 기록으로 바꾼다', () => {
     const a = withPosAsk({ posAsk: [{ k: 's:청구하다', at: 1, ok: false }] }, 's:청구하다', true, 2)
     expect(a).toEqual([{ k: 's:청구하다', at: 2, ok: true }])
+  })
+  it('카드가 자리 잡으면: 몰라서 만든 카드는 물은 시각을 두고 자리 잡은 시각을 더한다 (12/25)', () => {
+    expect(withPosLearned({ posAsk: [{ k: 's:돌격', at: 3, ok: false }, { k: 's:청구하다', at: 1, ok: false }] }, 's:청구하다', 9)).toEqual([
+      { k: 's:돌격', at: 3, ok: false },
+      { k: 's:청구하다', at: 1, ok: true, okAt: 9 },
+    ])
+    // 물은 적 없이 직접 만든 카드는 자리 잡은 시각으로 적는다 (물어서 만든 카드가 아니라는 표시: okAt 없음)
+    expect(withPosLearned({}, 's:청구하다', 9)).toEqual([{ k: 's:청구하다', at: 9, ok: true }])
   })
 })
 

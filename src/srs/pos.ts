@@ -150,6 +150,16 @@ export function withPosAsk(word: Pick<Word, 'posAsk'>, key: string, ok: boolean,
   return [...(word.posAsk ?? []).filter((a) => a.k !== key), { k: key, at, ok }]
 }
 
+/**
+ * 「다른 뜻」 카드가 자리 잡았다: 그 뜻을 「아는 뜻」으로 적는다.
+ * 물었을 때 몰라서 만든 카드면 물은 시각(at)은 그대로 두고 자리 잡은 시각(okAt)을 더한다
+ * (12/25: at 을 새로 쓰면, 물은 날까지 되돌릴 때 그 카드를 못 찾아 남겼다. srs/reset.ts)
+ */
+export function withPosLearned(word: Pick<Word, 'posAsk'>, key: string, at: number): PosAsked[] {
+  const old = (word.posAsk ?? []).find((a) => a.k === key)
+  return [...(word.posAsk ?? []).filter((a) => a.k !== key), old && !old.ok ? { k: key, at: old.at, ok: true, okAt: at } : { k: key, at, ok: true }]
+}
+
 /* ---------------- ③ 빈칸 문장 돌려 내기 ---------------- */
 
 /**
