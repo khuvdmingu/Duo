@@ -15,6 +15,16 @@ export interface ChangeEntry {
 
 export const CHANGELOG: ChangeEntry[] = [
   {
+    id: '2026-12-25b',
+    date: '12월 25일',
+    title: 'B2와 C1 단어의 「자주 붙는 말」을 셋씩으로 채웠어요',
+    items: [
+      '「자주 붙는 말」이 둘뿐이던 B2, C1 단어 213개에 하나씩 더 넣었어요. suffer from anxiety, at your convenience, run for governor처럼 전치사나 동사를 틀리기 쉬운 묶음을 먼저 골랐어요.',
+      '새로 넣은 218개는 모두 세 단어 이상이라 문장 만들기의 「덩어리」 문제로도 나와요.',
+      'however(아무리 ~해도)에는 「하지만」 뜻의 묶음이 붙어 있어서 뜻에 맞는 것으로 바꿨어요.',
+    ],
+  },
+  {
     id: '2026-12-25a',
     date: '12월 25일',
     title: '학습과 연습 화면의 자잘한 흠을 고쳤어요',
