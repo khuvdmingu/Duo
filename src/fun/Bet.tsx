@@ -25,6 +25,18 @@ export async function recordBet(wordId: string, ok: boolean) {
   await setKV('betMiss', miss)
 }
 
+/** 확신 기록 보관본: 되돌리기와 「저장하지 않고 나가기」에서 답하기 전으로 돌린다
+ *  (12/24 QA: 되돌린 답이 「확신했을 때 정답률」에 남고, 그 단어가 「확신하고 틀린 단어」로 보스 차례 맨 앞에 섰다) */
+export interface BetSnap {
+  bets: BetRec[]
+  miss: Record<string, number>
+}
+export const takeBets = async (): Promise<BetSnap> => ({ bets: await getKV<BetRec[]>('bets', []), miss: await getKV<Record<string, number>>('betMiss', {}) })
+export async function restoreBets(s: BetSnap) {
+  await setKV('bets', s.bets)
+  await setKV('betMiss', s.miss)
+}
+
 /** 확신하고 틀린 단어가 나중에 (걸지 않고) 맞으면 표시를 지운다 */
 export async function clearBetMiss(wordId: string) {
   const miss = await getKV<Record<string, number>>('betMiss', {})

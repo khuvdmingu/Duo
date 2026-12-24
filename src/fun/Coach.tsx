@@ -351,7 +351,24 @@ export function Coach({ steps, onDone, title = '클라드' }: { steps: CoachStep
     // 위쪽 카드가 늦게 떠서 자리가 밀리면 다시 잰다
     const ro = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(again)
     ro?.observe(document.body)
+    // 화면 높이는 그대로인데 칸만 밀릴 때가 있다 (학습 화면의 친구 줄이 늦게 떠서 카드가 30px 내려간다).
+    // 위의 세 가지로는 못 잡으니, 처음 3초 동안 가끔 다시 재서 달라졌을 때만 옮긴다 (12/24 QA).
+    // 두 번 이어서 같은 자리일 때만 옮긴다: 굴러가거나 칸이 움직이는 동안에는 따라다니지 않는다
+    type Box = { top: number; left: number; width: number; height: number }
+    const same = (a: Box, b: Box) => Math.abs(a.top - b.top) < 1 && Math.abs(a.left - b.left) < 1 && Math.abs(a.width - b.width) < 1 && Math.abs(a.height - b.height) < 1
+    let checks = 0
+    let seen: Box | null = null
+    const watch = setInterval(() => {
+      if (++checks > 10) return clearInterval(watch)
+      const r = el.getBoundingClientRect()
+      const steady = !!seen && same(seen, r)
+      seen = r
+      if (!steady) return
+      const ok = r.width > 8 && r.height > 8
+      setRect((p) => (!ok ? null : p && same(p, r) ? p : r))
+    }, 300)
     return () => {
+      clearInterval(watch)
       clearTimeout(t)
       window.removeEventListener('resize', again)
       window.removeEventListener('scroll', again, true)

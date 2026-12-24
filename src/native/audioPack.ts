@@ -75,12 +75,20 @@ export function packStatusNow(): PackStatus | null {
   return status
 }
 
+let manifestRefused = false
+/** 마지막 packManifest 가 토큰이 틀렸거나 기한이 지나서 막혔나. 못 받는 까닭을 인터넷 문제와 가려 말하려고 본다 (12/24 QA) */
+export const packTokenRefused = () => manifestRefused
+
 export async function packManifest(): Promise<PackManifest | null> {
+  manifestRefused = false
   if ((await accessStatus()).has) {
     try {
       return { ...(JSON.parse(await releaseText(`${PACK_RELEASE}manifest.json`)) as PackManifest), base: PACK_RELEASE }
-    } catch {
-      // 아직 올린 묶음이 없거나 토큰이 안 되면 Pages 로
+    } catch (e) {
+      // 아직 올린 묶음이 없거나 토큰이 안 되면 Pages 로.
+      // 404 는 올린 묶음이 없을 때도 나와서 토큰 탓으로 치지 않는다
+      const code = (e as { code?: string } | null)?.code
+      manifestRefused = code === '401' || code === '403'
     }
   }
   try {
@@ -111,22 +119,26 @@ export async function downloadPacks(m: PackManifest, onProgress: (ratio: number,
   const packs = m.packs.filter((p) => !only || only.includes(p.kind))
   const total = packs.reduce((s, p) => s + p.bytes, 0) || 1
   let before = 0
-  for (const p of packs) {
-    const h = await Pack.addListener('progress', (e) => {
-      if (e.kind !== p.kind) return
-      // 받기 90% + 풀기 10%
-      const part = e.phase === 'download' ? (e.done / Math.max(1, e.total > 0 ? e.total : p.bytes)) * 0.9 : 0.9 + Math.min(1, e.done / Math.max(1, p.files)) * 0.1
-      onProgress((before + p.bytes * part) / total, PACK_LABEL[p.kind])
-    })
-    try {
-      await Pack.download({ url: `${m.base ?? `${REMOTE}audio-pack/`}${p.kind}.zip`, kind: p.kind, version: p.version ?? m.version })
-    } finally {
-      await h.remove()
+  try {
+    for (const p of packs) {
+      const h = await Pack.addListener('progress', (e) => {
+        if (e.kind !== p.kind) return
+        // 받기 90% + 풀기 10%
+        const part = e.phase === 'download' ? (e.done / Math.max(1, e.total > 0 ? e.total : p.bytes)) * 0.9 : 0.9 + Math.min(1, e.done / Math.max(1, p.files)) * 0.1
+        onProgress((before + p.bytes * part) / total, PACK_LABEL[p.kind])
+      })
+      try {
+        await Pack.download({ url: `${m.base ?? `${REMOTE}audio-pack/`}${p.kind}.zip`, kind: p.kind, version: p.version ?? m.version })
+      } finally {
+        await h.remove()
+      }
+      before += p.bytes
+      onProgress(before / total, PACK_LABEL[p.kind])
     }
-    before += p.bytes
-    onProgress(before / total, PACK_LABEL[p.kind])
+  } finally {
+    // 도중에 끊겨도 이미 받은 묶음은 바로 쓴다 (12/24 QA: 전에는 앱을 다시 열 때까지 인터넷 음성으로 들려줬다)
+    await packStatus(true)
   }
-  await packStatus(true)
 }
 
 export async function removePacks(): Promise<void> {

@@ -8,6 +8,26 @@ import { useDragClose } from '@/lib/dragClose'
 /** 지금 떠 있는 창들. 겹쳐 있으면(단어 창 위의 확인 창) 키보드는 맨 위 창만 받는다 (12/23) */
 const open: object[] = []
 
+/**
+ * 창이 하나라도 떠 있는 동안 뒤 화면이 굴러가지 않게 잠근다. 몇 개가 떠 있는지 세어 마지막 창이 닫힐 때만 푼다
+ * (12/24 QA: 창마다 열릴 때의 값을 기억했다가 되돌려서, 겹친 두 창 중 먼저 연 창이 먼저 닫히면 나중 창이 「잠금」으로 되돌려 놓아
+ * 그 뒤로 화면이 굴러가지 않았다)
+ */
+let locks = 0
+let overflowBefore = ''
+export function lockScroll(): () => void {
+  if (locks++ === 0) {
+    overflowBefore = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+  }
+  let done = false
+  return () => {
+    if (done) return
+    done = true
+    if (--locks === 0) document.body.style.overflow = overflowBefore
+  }
+}
+
 /** 창 제목 줄 오른쪽의 닫기 단추. 아래에 「닫기」나 「확인」이 없는 창에 붙인다 */
 export function SheetClose({ onClose, className }: { onClose: () => void; className?: string }) {
   return (
@@ -83,11 +103,10 @@ export function Sheet({
       }
     }
     document.addEventListener('keydown', onKey)
-    const overflow = document.body.style.overflow
-    document.body.style.overflow = 'hidden'
+    const unlock = lockScroll()
     return () => {
       document.removeEventListener('keydown', onKey)
-      document.body.style.overflow = overflow
+      unlock()
       if (prev && document.body.contains(prev)) prev.focus({ preventScroll: true })
     }
   }, [dismissable])

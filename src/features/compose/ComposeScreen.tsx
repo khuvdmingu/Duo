@@ -27,6 +27,7 @@ import { FixPlay } from './FixPlay'
 import * as T from './tuning'
 import { resumed, stopResume, useDraft } from '@/lib/draft'
 import { useCardClock } from '@/lib/fold'
+import { PlayCtx, usePendingAnswer, usePlayCovered } from './playState'
 
 /*
  * 문장 만들기 (12/11, 문서 10장): 시작 창 → 문항(조각 놓기 L0~L3 · 빈칸 여럿 L4) → 채점 → 끝 화면.
@@ -83,6 +84,9 @@ export function ComposeScreen({ onExit }: { onExit: () => void }) {
   useDraft('compose', phase === 'play' && queue.length && (i > 0 || text.trim()) ? ({ mode, shift, focus, queue, i, done, text } satisfies ComposeDraft) : null)
   const [endState, setEndState] = useState<ComposeState | null>(null)
   const [ask, setAsk] = useState(false)
+  // 문항 화면과 주고받는 것: 나가기 창이 덮었나, 채점까지 하고 아직 넘기지 않은 답 (playState.ts)
+  const pending = useRef<(() => Answered) | null>(null)
+  const playCtx = useMemo(() => ({ covered: ask, pending }), [ask])
 
   // 마지막으로 부른 판만 받는다 (Duet C4: 짧게 → 길게를 빨리 누르면 늦게 끝난 짧게 판이 길게 칸에 그려졌다).
   // 판 만들기가 실패하면 「고르는 중…」에 멈추지 않고 알린다
@@ -102,9 +106,15 @@ export function ComposeScreen({ onExit }: { onExit: () => void }) {
   }
   useEffect(() => build(mode, shift, focus), [mode, shift, focus])
   useEffect(() => () => speaker.stop(), [])
+  // 이어 하기로 열었는데 판을 다시 열 수 없으면(그사이 배운 단어가 모자라게 됨) 시작 창으로 돌아간다
+  // (12/24 QA: 「하던 판을 여는 중…」에 머물렀고, 뒤로 가기는 보이지 않는 나가기 창만 열었다)
+  useEffect(() => {
+    if (phase === 'play' && built && !built.lex) reset()
+  }, [built, phase]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const startLv = built?.state.lv ?? 2
-  const leave = () => (phase === 'play' && i > 0 ? setAsk(true) : onExit())
+  // 첫 문항이어도 쓰던 문장이나 채점한 답이 있으면 묻는다 (12/24 QA: 묻지 않고 나갔다)
+  const leave = () => (phase === 'play' && (i > 0 || !!text.trim() || !!pending.current) ? setAsk(true) : onExit())
   useBackGuard(leave)
 
   const finish = async (all: Done[]) => {
@@ -140,6 +150,19 @@ export function ComposeScreen({ onExit }: { onExit: () => void }) {
     }
   }
   const answer = (a: Answered) => lockedRun(busy, () => record(a))
+  /** 채점까지 하고 「다음」을 누르기 전에 나갈 때: 그 답도 남기고, 남긴 것까지 넣은 목록을 돌려준다 */
+  const keepPending = async (): Promise<Done[]> => {
+    const get = pending.current
+    // 「다음」을 눌러 지금 기록하는 중이면 그쪽이 남긴다
+    if (!get || busy.current) return done
+    pending.current = null
+    const item = queue[i]
+    const a = get()
+    await recordAnswer({ item, ...a })
+    const all = [...done, { item, ...a }]
+    setDone(all)
+    return all
+  }
 
   // 끝 화면의 「띠 · 단이 바뀌었어요」는 판을 시작할 때의 기록과 견준다 (built.band 는 「짧게 · 길게」가 더해진 이번 판 값이라 쓰면 안 된다)
   const startBand = built?.mode === 'dict' ? dictBand(built.state) : built?.mode === 'fast' ? fastBand(built.state) : undefined
@@ -177,7 +200,7 @@ export function ComposeScreen({ onExit }: { onExit: () => void }) {
   }
 
   // 이어 하기로 열면 판은 있는데 낱말 자료(lex)를 읽는 중이다: 시작 창을 잠깐 보이지 않는다
-  if (phase === 'play' && !built?.lex && !buildFailed) return <p className="p-8 text-center text-muted-foreground">하던 판을 여는 중…</p>
+  if (phase === 'play' && !built && !buildFailed) return <p className="p-8 text-center text-muted-foreground">하던 판을 여는 중…</p>
   if (phase === 'start' || !built?.lex)
     return (
       <StartView
@@ -208,16 +231,17 @@ export function ComposeScreen({ onExit }: { onExit: () => void }) {
       {ask && (
         <LeaveSheet
           practice
-          summary={`${queue.length}문항 중 ${i}문항을 풀었어요.`}
+          summary={`${queue.length}문항 중 ${i + (pending.current ? 1 : 0)}문항을 풀었어요.`}
           note="푼 문항은 이미 남아 있어요."
           onSave={() => {
             setAsk(false)
-            void finish(done)
+            void lockedRun(busy, async () => finish(await keepPending()))
           }}
-          onDiscard={onExit}
+          onDiscard={() => void keepPending().then(onExit, onExit)}
           onStay={() => setAsk(false)}
         />
       )}
+      <PlayCtx.Provider value={playCtx}>
       {item.mode === 'dict' ? (
         <DictPlay key={`${item.key}-${i}`} item={item} lex={built.lex} text={text} setText={setText} onDone={answer} />
       ) : item.mode === 'fix' ? (
@@ -229,6 +253,7 @@ export function ComposeScreen({ onExit }: { onExit: () => void }) {
       ) : (
         <WritePlay key={`${item.key}-${i}`} item={item} lex={built.lex} text={text} setText={setText} onDone={answer} />
       )}
+      </PlayCtx.Provider>
     </div>
   )
 }
@@ -421,7 +446,7 @@ function ChipPlay({ item, lex, onDone }: { item: RoundItem; lex: Lexicon; onDone
   const [hint, setHint] = useState(false)
   const [graded, setGraded] = useState<Graded | null>(null)
   const [ms, setMs] = useState(0)
-  const { paused, elapsed } = useCardClock(item.key)
+  const { paused, elapsed } = useCardClock(item.key, usePlayCovered())
   const need = item.ans.length - item.given
   // 빠르게 다시: 시간 한도 막대 (다 줄어도 끊지 않고 색만 바꾼다)
   const limit = item.limitMs
@@ -452,6 +477,9 @@ function ChipPlay({ item, lex, onDone }: { item: RoundItem; lex: Lexicon; onDone
     setGraded(gradeChips(item, placed, lex))
     buzz(10)
   }
+  /** 「다음」을 누를 때 넘기는 답 (self = 내 순서도 맞다고 고름) */
+  const out = (g: Graded, self: boolean): Answered => ({ res: self ? 'self' : g.res, diffs: g.diffs, ms, hint, ...(over ? { over: true } : {}) })
+  usePendingAnswer(graded ? () => out(graded, false) : null)
 
   return (
     <>
@@ -516,7 +544,7 @@ function ChipPlay({ item, lex, onDone }: { item: RoundItem; lex: Lexicon; onDone
             </div>
           </>
         ) : (
-          <NextButtons graded={graded} selfLabel="이 순서도 맞아요" onNext={(self) => onDone({ res: self ? 'self' : graded.res, diffs: graded.diffs, ms, hint, ...(over ? { over: true } : {}) })} />
+          <NextButtons graded={graded} selfLabel="이 순서도 맞아요" onNext={(self) => onDone(out(graded, self))} />
         )}
       </div>
     </>

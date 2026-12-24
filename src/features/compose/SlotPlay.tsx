@@ -9,6 +9,7 @@ import { ZERO, type Slot } from './items'
 import { gradeSlots, type Graded, type SlotResult } from './grade'
 import type { RoundItem } from './round'
 import { ItemHead, NextButtons, ResultPanel, type Answered } from './ComposeScreen'
+import { usePendingAnswer, usePlayCovered } from './playState'
 
 /*
  * L4 빈칸 여럿 (12/11, 문서 3.6·4.2): 목표 단어 자리는 직접 쓰고(글자 수만 보여 줌), 작은 말 1~3곳은 고른다(∅ 포함).
@@ -22,7 +23,10 @@ export function SlotPlay({ item, lex, onDone }: { item: RoundItem; lex: Lexicon;
   const [hint, setHint] = useState(false)
   const [graded, setGraded] = useState<(Graded & { slots: SlotResult[] }) | null>(null)
   const [ms, setMs] = useState(0)
-  const { elapsed } = useCardClock(item.key)
+  const { elapsed } = useCardClock(item.key, usePlayCovered())
+  /** 「다음」을 누를 때 넘기는 답 (self = 내 답도 맞다고 고름) */
+  const out = (g: Graded, self: boolean): Answered => ({ res: self ? 'self' : g.res, diffs: g.diffs, ms, hint, typed: vals[typedSlot.id] })
+  usePendingAnswer(graded ? () => out(graded, false) : null)
   const filled = item.slots.every((s) => (vals[s.id] ?? '').trim())
   const result = useMemo(() => new Map(graded?.slots.map((x) => [x.id, x]) ?? []), [graded])
 
@@ -139,7 +143,7 @@ export function SlotPlay({ item, lex, onDone }: { item: RoundItem; lex: Lexicon;
           <NextButtons
             graded={graded}
             selfLabel="내 답도 맞아요"
-            onNext={(self) => onDone({ res: self ? 'self' : graded.res, diffs: graded.diffs, ms, hint, typed: vals[typedSlot.id] })}
+            onNext={(self) => onDone(out(graded, self))}
           />
         )}
       </div>

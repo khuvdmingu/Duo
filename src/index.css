@@ -382,9 +382,10 @@ body,
   flex: 1 1 0;
   min-width: 0;
   position: sticky;
-  top: 72px;
+  /* 윗줄은 상태 표시줄만큼 더 높다 (12/24 QA) */
+  top: calc(env(safe-area-inset-top, 0px) + 72px);
   align-self: flex-start;
-  max-height: calc(100dvh - 96px);
+  max-height: calc(100dvh - 96px - env(safe-area-inset-top, 0px));
   overflow-y: auto;
   overscroll-behavior: contain;
 }

@@ -13,7 +13,7 @@ vi.mock('@capacitor/core', () => ({ Capacitor: { isNativePlatform: () => false }
 vi.mock('@capacitor/filesystem', () => ({ Directory: {}, Encoding: {}, Filesystem: {} }))
 vi.mock('@capacitor/share', () => ({ Share: {} }))
 
-const { db, getKV } = await import('@/db/db')
+const { db, getKV, setKV } = await import('@/db/db')
 const { applyReset, planReset } = await import('./reset')
 const { fastAllowed } = await import('@/features/check/yesno')
 const { finishComposeRound, loadComposeState, LOG_KEY, recordAnswer } = await import('@/features/compose/round')
@@ -120,5 +120,34 @@ describe('공부 기록 되돌리기 — 문장 만들기', () => {
     await applyReset(DAY2, DAY2)
     const keys = (rows: { key: string }[]) => rows.filter((x) => x.key === 'composeState' || x.key === 'composeLog')
     expect(JSON.stringify(keys(await db.kv.toArray()))).toBe(JSON.stringify(keys(JSON.parse(before))))
+  })
+})
+
+describe('공부 기록 되돌리기 — 다른 품사 한 번 묻기 (12/24 QA)', () => {
+  const card = (id: string, wordId: string, sense?: number) =>
+    ({ id, wordId, skill: sense === undefined ? 'meaning' : 'sense', ...(sense === undefined ? {} : { sense }), unlocked: 1, due: D2, fsrs: { state: 2, reps: 3, lapses: 0, stability: 9, difficulty: 5, dueAt: new Date(D2), lastReviewAt: new Date(D1), scheduledDays: 1, learningStep: 0 } }) as never
+  const charge = (posAsk: { k: string; at: number; ok: boolean }[]) =>
+    word({ id: 'charge#n', lemma: 'charge', ko: '요금', status: 'learning', introducedAt: D0, moreSenses: [{ ko: '청구하다', pos: 'v' }, { ko: '돌격', pos: 'n' }], posAsk })
+
+  it('그 기간에 모른다고 답해 만든 「다른 뜻」 카드와 하루 몫을 같이 지운다', async () => {
+    await db.words.put(charge([{ k: 's:청구하다', at: D2, ok: false }]))
+    await db.cards.bulkPut([card('charge#n|meaning', 'charge#n'), card('charge#n|sense0', 'charge#n', 0)])
+    await setKV('posAskDay', { day: DAY2, n: 3 })
+    await applyReset(DAY2, DAY2)
+    expect((await db.words.get('charge#n'))?.posAsk).toBeUndefined()
+    expect((await db.cards.toArray()).map((c) => c.id)).toEqual(['charge#n|meaning'])
+    expect(await getKV('posAskDay', 'x')).toBeNull()
+  })
+
+  it('그 기간 밖에서 복습한 카드와 그 전에 물은 기록, 다른 날의 하루 몫은 그대로 둔다', async () => {
+    await db.words.put(charge([{ k: 's:돌격', at: D1, ok: false }, { k: 's:청구하다', at: D2, ok: false }]))
+    await db.cards.bulkPut([card('charge#n|meaning', 'charge#n'), card('charge#n|sense0', 'charge#n', 0), card('charge#n|sense1', 'charge#n', 1)])
+    // 12/10 에 만든 카드를 12/11 에 한 번 복습했다
+    await db.logs.add({ cardId: 'charge#n|sense0', wordId: 'charge#n', skill: 'sense', at: D2 + 86_400_000, rating: 3, correct: true, ms: 2000 } as never)
+    await setKV('posAskDay', { day: '2026-12-11', n: 1 })
+    await applyReset(DAY2, DAY2)
+    expect((await db.words.get('charge#n'))?.posAsk).toEqual([{ k: 's:돌격', at: D1, ok: false }])
+    expect((await db.cards.toArray()).map((c) => c.id).sort()).toEqual(['charge#n|meaning', 'charge#n|sense0', 'charge#n|sense1'])
+    expect(await getKV('posAskDay', null)).toEqual({ day: '2026-12-11', n: 1 })
   })
 })

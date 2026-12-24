@@ -107,7 +107,23 @@ export function pickDistractors(w: Word, pool: Word[], rand: () => number = Math
   return out
 }
 
-export function MeaningCheck({ words, title, onDone, onExit, canSavePartial = false }: { words: Word[]; title: string; onDone: (r: MeaningCheckResult[]) => void; onExit: () => void; canSavePartial?: boolean }) {
+export function MeaningCheck({
+  words,
+  title,
+  onDone,
+  onExit,
+  canSavePartial = false,
+  before,
+}: {
+  words: Word[]
+  title: string
+  onDone: (r: MeaningCheckResult[]) => void
+  onExit: () => void
+  canSavePartial?: boolean
+  /** 이 화면 앞 단계에서 이미 답한 것이 있다 (어휘량 재기): 뜻을 하나도 안 골랐어도 나갈 때 묻고, 저장하면 앞 단계 답만으로 끝낸다
+   *  (12/24 QA: 첫 뜻 문제에서 뒤로 가면 묻지 않고 나가, 재기에 답한 것이 모두 사라졌다) */
+  before?: { summary: string; note: string; confirmNote: string }
+}) {
   const [qs, setQs] = useState<Q[] | null>(null)
   const [i, setI] = useState(0)
   const [picked, setPicked] = useState<number | null>(null)
@@ -130,7 +146,7 @@ export function MeaningCheck({ words, title, onDone, onExit, canSavePartial = fa
 
   // 중간에 나가기: 답한 게 있으면 저장할지 묻는다 (휴대폰 뒤로 가기도 같이)
   const [askExit, setAskExit] = useState(false)
-  const leave = () => (canSavePartial && results.length > 0 ? setAskExit(true) : onExit())
+  const leave = () => (before || (canSavePartial && results.length > 0) ? setAskExit(true) : onExit())
   useBackGuard(leave)
   // 답한 뒤 다음 문제로 넘어가는 타이머. 나가기 창이 떠 있는 동안은 넘어가기를 미뤘다가 「계속하기」 뒤에 한다 (12/14 S9)
   const nextTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
@@ -193,7 +209,9 @@ export function MeaningCheck({ words, title, onDone, onExit, canSavePartial = fa
     <div className="flex min-h-full flex-col">
       {askExit && (
         <LeaveSheet
-          summary={`${results.length}개 답했어요 (맞힘 ${results.filter((r) => r.ok).length}개).`}
+          summary={before ? `${before.summary} 뜻 확인은 ${qs?.length ?? words.length}개 중 ${results.length}개에 답했어요.` : `${results.length}개 답했어요 (맞힘 ${results.filter((r) => r.ok).length}개).`}
+          note={before?.note}
+          confirmNote={before?.confirmNote}
           onSave={() => {
             setAskExit(false)
             finishOnce(results)

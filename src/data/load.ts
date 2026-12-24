@@ -1,7 +1,7 @@
 import { db, getKV, setKV } from '@/db/db'
 import { DEFAULT_SETTINGS, type Example, type Level, type Word } from './types'
 import { SEED, SEED_VERSION } from './seed'
-import { alignToApp, slotsAfterLoad } from './senses'
+import { alignToApp, movePosAsk, slotsAfterLoad } from './senses'
 import { basePriority } from '@/srs/progress'
 import { moveSenseCards } from '@/srs/senseCards'
 
@@ -303,6 +303,8 @@ export function ensureOxford(): Promise<void> {
           })
           // 내 뜻 목록을 지킨 단어는 그림·예문 번호를 그 목록에 맞춘다 (12/24 V1: 예전엔 앱 번호 그대로 다시 씌워, 지운 뜻의 그림이 다른 뜻 옆에 떴다)
           if (content && ownSenses) clean(Object.assign(next, alignToApp(next, contentOf(o))))
+          // 앱 자료에서 뜻 글이 바뀌었으면 「다른 품사 한 번 묻기」 기록도 새 글을 따라간다 (12/24 QA)
+          if (old.posAsk?.length) next.posAsk = movePosAsk(old.posAsk, old, next, slotsAfterLoad(old, next, contentOf(o)))
           puts.push(next)
           // 앱 자료에서 뜻의 순서나 개수가 바뀌었으면 「다른 뜻」 카드도 따라 옮긴다. 이제 없는 뜻을 가리키는 카드는 뺀다
           if (senseWords.has(o.id)) await moveSenseCards(o.id, slotsAfterLoad(old, next, contentOf(o)))

@@ -92,6 +92,9 @@ export function accessError(e: unknown): string {
   }
 }
 
+/** 토큰이 안 돼서 실패했나 (틀림, 기한 지남, 이 저장소를 못 봄). 인터넷 문제와 가려 말하려고 본다 */
+export const tokenRefused = (e: unknown): boolean => ['401', '403', '404'].includes(String((e as { code?: string } | null)?.code))
+
 /** 만료일까지 남은 날 (기한이 없거나 읽지 못하면 null) */
 export function daysLeft(expires: string, now = Date.now()): number | null {
   const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(expires)

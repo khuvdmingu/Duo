@@ -10,6 +10,7 @@ import { subName } from './labels'
 import type { Lexicon } from './tokens'
 import type { RoundItem } from './round'
 import { ItemHead, NextButtons, ResultPanel, type Answered } from './ComposeScreen'
+import { usePendingAnswer, usePlayCovered } from './playState'
 
 /*
  * L5 직접 쓰기 (12/11 5단계, 문서 3.2 · 4.3 · 10장): 한글 뜻과 「꼭 쓸 말」만 보고 문장 전체를 친다.
@@ -23,7 +24,10 @@ export function WritePlay({ item, lex, text, setText, onDone }: { item: RoundIte
   const [graded, setGraded] = useState<Graded | null>(null)
   const [ms, setMs] = useState(0)
   const [asked, setAsked] = useState<'shared' | 'copied' | 'cancelled' | null>(null)
-  const { elapsed } = useCardClock(item.key)
+  const { elapsed } = useCardClock(item.key, usePlayCovered())
+  /** 「다음」을 누를 때 넘기는 답 (self = 내 문장도 맞다고 고름) */
+  const out = (g: Graded, self: boolean): Answered => ({ res: self ? 'self' : g.res, diffs: g.diffs, ms, hint, typed: text.trim() })
+  usePendingAnswer(graded ? () => out(graded, false) : null)
 
   // 꼭 쓸 말: 목표 단어의 표제어 (꼴은 내가 맞춘다)
   const must = useMemo(() => {
@@ -110,7 +114,7 @@ export function WritePlay({ item, lex, text, setText, onDone }: { item: RoundIte
                 </Button>
               )
             }
-            onNext={(self) => onDone({ res: self ? 'self' : graded.res, diffs: graded.diffs, ms, hint, typed: text.trim() })}
+            onNext={(self) => onDone(out(graded, self))}
           />
         )}
       </div>

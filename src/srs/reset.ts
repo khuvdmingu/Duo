@@ -3,6 +3,7 @@ import { autoBackup } from '@/backup/backup'
 import type { CardRow, LogRow, PlacementResult } from '@/data/types'
 import { countComposeLog, dropComposeDays } from '@/features/compose/round'
 import { reviveCard, schedulerFor, type Grade } from './scheduler'
+import { senseKey } from './pos'
 import { UNLOCK_STABILITY } from './session'
 import { addDays, type DayMap } from './streak'
 
@@ -121,12 +122,22 @@ export async function applyReset(from: string, to: string): Promise<ResetPlan> {
       await db.words.update(id, { status: 'new', introducedAt: undefined, decision: undefined, screened: undefined, posAsk: undefined })
     }
     // 1-2) 그 기간에 물어본 「다른 품사」 기록 (12/23, srs/pos.ts): 지워서 그때가 되면 다시 묻게 한다
+    // 모른다고 답해 만든 「다른 뜻」 카드도 같이 지운다 (12/24 QA: 카드가 남아, 지운 날에 만든 카드가 다음 날 그대로 나왔고
+    // 카드가 있는 뜻은 다시 묻지도 않았다)
+    const askedCards: string[] = []
     for (const w of await db.words.filter((x) => !!x.posAsk?.some((a) => c.inRange(a.at))).toArray()) {
+      for (const a of w.posAsk ?? []) {
+        if (a.ok || !c.inRange(a.at)) continue
+        const i = (w.moreSenses ?? []).findIndex((s) => senseKey(s.ko) === a.k)
+        if (i >= 0) askedCards.push(`${w.id}|sense${i}`)
+      }
       const left = (w.posAsk ?? []).filter((a) => !c.inRange(a.at))
       await db.words.update(w.id, { posAsk: left.length ? left : undefined })
     }
     // 2) 전에 배우던 단어: 그 기간 기록만 지우고 간격을 다시 셈
     await db.logs.where('at').between(c.start, c.end, true, false).delete()
+    // 그 기간 밖에서 복습한 적이 없는 카드만 지운다 (그 뒤에 복습했으면 아래에서 간격을 다시 센다)
+    for (const id of askedCards) if (!(await db.logs.where('cardId').equals(id).count())) await db.cards.delete(id)
     const replayed = new Set<string>()
     for (const id of c.replayCards) {
       const card = await db.cards.get(id)
@@ -159,6 +170,9 @@ export async function applyReset(from: string, to: string): Promise<ResetPlan> {
     const left = Object.keys(days).filter((k) => k < from).sort()
     await setKV('attendance', { count: Math.max(0, att.count - c.days.length), last: att.last >= from && att.last <= to ? (left.at(-1) ?? '') : att.last })
   }
+  // 5-2) 「다른 품사 한 번 묻기」의 하루 몫: 그 날이 기간에 들면 다시 채운다 (12/24 QA: 오늘 기록을 지워도 오늘은 더 묻지 않았다)
+  const askDay = await getKV<{ day: string; n: number } | null>('posAskDay', null)
+  if (askDay && askDay.day >= from && askDay.day <= to) await setKV('posAskDay', null)
   // 6) 어휘량 재기·등급·숙련도·지문 기록
   await setKV('placements', (await getKV<PlacementResult[]>('placements', [])).filter((p) => !c.inRange(p.at)))
   const byDay = <T extends { day: string }>(xs: T[]) => xs.filter((x) => x.day < from || x.day > to)

@@ -8,7 +8,8 @@ import { cn } from '@/lib/utils'
 export function SwitchMark({ on, className }: { on: boolean; className?: string }) {
   return (
     <span aria-hidden className={cn('relative inline-block h-7 w-12 shrink-0 rounded-full border-2 transition-colors', on ? 'border-primary bg-primary' : 'border-input bg-muted', className)}>
-      <span className={cn('absolute top-0.5 size-5 rounded-full transition-all', on ? 'left-[22px] bg-background' : 'left-0.5 bg-muted-foreground')} />
+      {/* 켜짐 자리는 칸 너비에서 잰다: 22px 로 박아 두면 글자를 키웠을 때(칸과 손잡이는 rem 으로 커진다) 손잡이가 가운데에서 멈췄다 (12/24 QA) */}
+      <span className={cn('absolute top-0.5 size-5 rounded-full transition-all', on ? 'left-[calc(100%-1.375rem)] bg-background' : 'left-0.5 bg-muted-foreground')} />
     </span>
   )
 }

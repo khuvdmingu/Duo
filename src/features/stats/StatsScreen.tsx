@@ -59,7 +59,8 @@ export function StatsScreen({ onExit, onRank, onMeasure }: { onExit: () => void;
   return (
     <div className="flex min-h-full flex-col">
       <TopBar title="학습 통계" onBack={onExit} />
-      <div role="tablist" className="sticky top-14 z-10 mx-4 mb-3 grid grid-cols-4 gap-1 rounded-xl bg-muted p-1">
+      {/* 윗줄은 상태 표시줄만큼 더 높다: 그만큼 내려서 붙인다 (12/24 QA: 아이폰에서 탭이 윗줄 뒤로 들어갔다) */}
+      <div role="tablist" className="sticky top-[calc(env(safe-area-inset-top)+3.5rem)] z-10 mx-4 mb-3 grid grid-cols-4 gap-1 rounded-xl bg-muted p-1">
         {TABS.map(([t, label, Icon]) => (
           <button
             key={t}

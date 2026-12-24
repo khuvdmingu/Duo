@@ -10,6 +10,7 @@ import { WEAK_SOUND_GPS } from './practice'
 import type { Lexicon } from './tokens'
 import type { RoundItem } from './round'
 import { ResultPanel, type Answered } from './ComposeScreen'
+import { usePendingAnswer, usePlayCovered } from './playState'
 import * as T from './tuning'
 
 /*
@@ -24,7 +25,10 @@ export function DictPlay({ item, lex, text, setText, onDone }: { item: RoundItem
   const [graded, setGraded] = useState<Graded | null>(null)
   const [ms, setMs] = useState(0)
   const [plays, setPlays] = useState(0)
-  const { elapsed } = useCardClock(item.key)
+  const { elapsed } = useCardClock(item.key, usePlayCovered())
+  /** 「다음」을 누를 때 넘기는 답 */
+  const out = (g: Graded): Answered => ({ res: g.res, diffs: g.diffs, ms, hint, typed: text.trim(), plays })
+  usePendingAnswer(graded ? () => out(graded) : null)
 
   // 미리 만든 음성은 예문 원문으로 찾는다 (쉼표까지 같아야 같은 파일) → 토큰을 다시 붙인 글이 아니라 원문을 읽는다
   const play = (rate: number) => {
@@ -118,7 +122,7 @@ export function DictPlay({ item, lex, text, setText, onDone }: { item: RoundItem
             <Button variant="outline" size="lg" className="gap-1.5 px-3" onClick={() => void speaker.speak(item.en, T.DICT_RATE_SLOW)}>
               <Volume2 className="size-4" /> 천천히 다시
             </Button>
-            <Button size="lg" className="flex-1" onClick={() => onDone({ res: graded.res, diffs: graded.diffs, ms, hint, typed: text.trim(), plays })}>
+            <Button size="lg" className="flex-1" onClick={() => onDone(out(graded))}>
               다음
             </Button>
           </div>
