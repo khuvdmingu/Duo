@@ -141,7 +141,8 @@
   width: 0.875rem;
   height: 0.875rem;
   stroke-width: 3;
-  color: #5a5a5f;
+  /* 카드 위 3:1 이상 */
+  color: #6e6e73;
 }
 /* 설정 메뉴: 그림은 색 칸 안의 기호로 (29pt) */
 [data-ui='ios'] [data-slot='row-icon'] {
