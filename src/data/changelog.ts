@@ -15,6 +15,18 @@ export interface ChangeEntry {
 
 export const CHANGELOG: ChangeEntry[] = [
   {
+    id: '2026-12-25k',
+    date: '12월 25일',
+    title: '둘째 뜻 예문이 394개 늘었어요',
+    go: 'words',
+    items: [
+      '목표 수준(B2, C1) 단어의 둘째 뜻과 셋째 뜻 가운데 예문이 하나뿐이던 394개 뜻에 예문을 하나씩 더했어요 (a steep decline, pay dividends, in the pipeline). 이 뜻들은 이제 예문이 두 개씩이에요.',
+      '초안 400개를 한 줄씩 다시 읽고, 뜻이 흐리게 드러나거나 영어가 어색한 여섯 개는 넣지 않았어요.',
+      'horn의 예문 풀이에서 황소를 수사슴으로 옮긴 것을 고쳤어요.',
+      '새 예문은 아직 녹음한 음성이 없어서 폰 목소리로 읽어 줘요.',
+    ],
+  },
+  {
     id: '2026-12-25j',
     date: '12월 25일',
     title: '클라드와 화분이의 새 그림 스무 장',
