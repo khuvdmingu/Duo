@@ -278,10 +278,15 @@ function NextOnce() {
   return on ? <NextSheet choices={NEXT} tired={false} onPlan={close} onGo={close} onHome={close} onClose={close} /> : null
 }
 function Riddle() {
-  const [ok, setOk] = useState(false)
+  const [ok, setOk] = useState<boolean | null>(null)
   useEffect(() => {
-    void setKV('riddle', { day: dayKey(new Date()), id: WORD.id, guesses: [] }).then(() => setOk(true))
+    setKV('riddle', { day: dayKey(new Date()), id: WORD.id, guesses: [] }).then(
+      () => setOk(true),
+      () => setOk(false),
+    )
   }, [])
+  // 앱 안의 미리보기 창처럼 저장이 막힌 곳
+  if (ok === false) return <p className="p-6 pt-24 text-body leading-7 break-keep text-muted-foreground">이 장면은 파일을 크롬에서 바로 열어야 보여요. 다른 장면은 여기서도 볼 수 있어요.</p>
   return ok ? <RiddleScreen onExit={noop} /> : null
 }
 
@@ -295,6 +300,8 @@ function Shell({ source }: { source: string }) {
   const [rate, setRate] = useState(1)
   const [sound, setSound] = useState(false)
   const [now, setNow] = useState('')
+  /** 폰처럼 좁은 화면에서 새 판만 크게 */
+  const [solo, setSolo] = useState(false)
   const ready = useRef(new Set<string>())
   const say = (m: object) => Object.values(frames.current).forEach((f) => f?.contentWindow?.postMessage(m, '*'))
   const play = (scene: string, o: { rate?: number; sound?: boolean } = {}) => {
@@ -308,23 +315,23 @@ function Shell({ source }: { source: string }) {
       if (ready.current.size === 2) play('boss-in')
     }
     addEventListener('message', on)
+    return () => removeEventListener('message', on)
+  }, []) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
     const fit = () => {
       const el = box.current
-      if (el) setScale(Math.min(1.15, (el.clientWidth - 16) / 2 / VIEW.w, Math.max(0.42, (innerHeight - 90) / VIEW.h)))
+      if (el) setScale(Math.min(1.15, solo ? el.clientWidth / VIEW.w : (el.clientWidth - 16) / 2 / VIEW.w, Math.max(0.42, (innerHeight - 90) / VIEW.h) * (innerWidth < 1024 ? 0.72 : 1)))
     }
     fit()
     addEventListener('resize', fit)
-    return () => {
-      removeEventListener('message', on)
-      removeEventListener('resize', fit)
-    }
-  }, []) // eslint-disable-line react-hooks/exhaustive-deps
+    return () => removeEventListener('resize', fit)
+  }, [solo])
   const chip = (on: boolean) => 'min-h-10 rounded-full border px-4 text-note font-semibold ' + (on ? 'border-primary bg-primary text-primary-foreground' : 'bg-card')
   return (
     <div className="mx-auto flex max-w-[1240px] flex-col gap-4 p-4 lg:flex-row lg:items-start lg:gap-6">
-      <div ref={box} className="flex shrink-0 justify-center gap-4 lg:sticky lg:top-4 lg:w-[760px]">
+      <div ref={box} className="sticky top-0 z-10 flex shrink-0 justify-center gap-4 bg-background py-2 lg:top-4 lg:w-[760px] lg:py-0">
         {(['old', 'new'] as const).map((k) => (
-          <figure key={k} className="flex flex-col gap-2">
+          <figure key={k} className={k === 'old' && solo ? 'hidden' : 'flex flex-col gap-2'}>
             <figcaption className="text-note font-bold">{k === 'old' ? '예전 판' : '촘촘한 판'}</figcaption>
             <div className="overflow-hidden rounded-3xl border-2" style={{ width: VIEW.w * scale, height: VIEW.h * scale }}>
               <iframe
@@ -364,6 +371,9 @@ function Shell({ source }: { source: string }) {
               }}
             >
               {sound ? '소리 켜짐 (보통 빠르기에서만)' : '소리 꺼짐'}
+            </button>
+            <button className={chip(solo)} aria-pressed={solo} onClick={() => setSolo(!solo)}>
+              촘촘한 판만 크게
             </button>
           </div>
         </div>

@@ -88,7 +88,7 @@
 .fx-rays { left: -160px; top: -160px; width: 320px; height: 320px; border-radius: 50%; background: repeating-conic-gradient(currentColor 0 8deg, transparent 8deg 24deg); mask-image: radial-gradient(circle, transparent 18%, #000 30%, transparent 70%); -webkit-mask-image: radial-gradient(circle, transparent 18%, #000 30%, transparent 70%); animation: fx-rays 1250ms var(--d, 0ms) both; }
 @keyframes fx-rays { 0% { opacity: 0; scale: 0.3; rotate: 0deg; animation-timing-function: cubic-bezier(.1,.8,.3,1); } 16% { opacity: 0.28; scale: 1; } 70% { opacity: 0.18; scale: 1.05; } 100% { opacity: 0; scale: 1.18; rotate: 34deg; } }
 /* 번쩍: 흰 심이 먼저, 따뜻한 빛이 늦게 가신다 */
-.fx-flash-core { background: radial-gradient(circle at 50% 45%, rgb(255 250 230 / 0.38), transparent 46%); animation: fx-flash-core 260ms both; }
+.fx-flash-core { background: radial-gradient(circle at 50% 45%, rgb(255 232 178 / 0.36), transparent 46%); animation: fx-flash-core 260ms both; }
 @keyframes fx-flash-core { 0% { opacity: 0; scale: 0.7; animation-timing-function: ease-out; } 22% { opacity: 1; scale: 1; } 100% { opacity: 0; scale: 1.25; } }
 .fx-flash-warm { background: radial-gradient(circle at 50% 45%, rgb(255 210 110 / 0.34), rgb(255 170 60 / 0.13) 45%, transparent 75%); animation: fx-flash-warm 900ms both; }
 @keyframes fx-flash-warm { 0% { opacity: 0; animation-timing-function: ease-out; } 12% { opacity: 1; animation-timing-function: cubic-bezier(.3,0,.6,1); } 100% { opacity: 0; } }
