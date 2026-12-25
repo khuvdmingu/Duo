@@ -17,7 +17,7 @@ const KINDS = CHARACTERS.filter((k): k is PixelKind => k !== 'kiwi' && k !== 'pl
 const nameOf = (m: ClawdMove) => CLAWD_MOVE_NAME[m] ?? m
 const MOVES = FEEL_FINE as readonly ClawdMove[]
 /** 몸짓이 나오는 때 */
-const WHEN: Partial<Record<string, string>> = { fist: '맞혔을 때', droop: '틀렸을 때', starjump: '연속 정답', finish: '목표를 채웠을 때' }
+const WHEN: Partial<Record<string, string>> = { fist: '맞혔을 때', nodnod: '맞혔을 때', phew: '겨우 맞혔을 때', droop: '틀렸을 때', starjump: '연속 정답', finish: '목표를 채웠을 때' }
 
 /* ---------- 몸짓: 화면의 모든 무대를 시계 하나로 돌린다 (두 판의 박자가 어긋나지 않게) ---------- */
 const EPOCH = performance.now()
@@ -154,12 +154,12 @@ function App() {
       <header className="flex flex-col gap-2">
         <h1 className="text-2xl font-bold">촘촘한 판 나란히 보기</h1>
         <p className="text-sm leading-relaxed text-muted-foreground">
-          왼쪽이 예전 판이고 오른쪽이 12월 25일에 만든 촘촘한 판이에요. 몸짓 네 가지, 화면 효과 일곱 가지, 도파민 모드 연출 일곱 가지가 있어요. 길이는 같고, 움츠리는 예비 동작, 지나쳤다 돌아오는 몸, 한 박자 늦게 따라오는 먼지와 빛살을 더했어요. 앱에서는 설정의 「움직임 그림」에서 촘촘하게와 단순하게로 고를 수 있어요.
+          왼쪽이 예전 판이고 오른쪽이 12월 25일에 만든 촘촘한 판이에요. 몸짓 {MOVES.length}가지, 화면 효과 {FX_KINDS.length}가지, 도파민 모드 연출 7가지가 있어요. 길이는 같고, 움츠리는 예비 동작, 지나쳤다 돌아오는 몸, 한 박자 늦게 따라오는 먼지와 빛살을 더했어요. 앱에서는 설정의 「움직임 그림」에서 촘촘하게와 단순하게로 고를 수 있어요.
         </p>
         {REDUCE && <p className="text-sm font-semibold text-warning">이 기기는 움직임 줄이기가 켜져 있어요. 앱에서처럼 몸짓은 멈춘 장면만 보이고 연출은 예전의 줄인 판으로 나와요.</p>}
       </header>
 
-      <Section title="몸짓" lead={`순간마다 하나씩, 먼저 ${MOVES.length}가지를 촘촘하게 다시 그렸어요. 다른 친구로 바꿔 봐도 같은 몸짓이 나와요.`}>
+      <Section title="몸짓" lead={`공부하는 중에 가장 자주 나오는 순간부터, 먼저 ${MOVES.length}가지를 촘촘하게 다시 그렸어요. 다른 친구로 바꿔 봐도 같은 몸짓이 나와요.`}>
         <div className="flex flex-wrap gap-2">
           <Chip on={slow} onClick={() => setSlow((v) => !v)}>
             느리게 보기

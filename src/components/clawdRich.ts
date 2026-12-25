@@ -448,6 +448,69 @@ const fist: Play = (t, _seed, kind) => {
   }
 }
 
+/* 끄덕끄덕 (맞혔을 때) */
+const nodnod: Play = (t, _seed, kind) => {
+  const h = headOf(kind)
+  // 살짝 젖혔다가 깊게 끄덕(바닥에서 잠깐 멈춤), 천천히 올라와 한 번 더 깊게. 끄덕일 때마다 주먹을 쥐고 빛살이 튄다. 끝에 살짝 들썩
+  const tilt = key(t, [[0, 0], [0.08, -5, 'out'], [0.2, 15, 'in'], [0.34, 15], [0.56, -3, 'out'], [0.62, -5], [0.76, 17, 'in'], [0.92, 17], [1.18, -2, 'out'], [1.32, 0]])
+  const sy = key(t, [[0, 1], [0.08, 1.03], [0.2, 0.92, 'in'], [0.34, 0.94], [0.56, 1.03, 'out'], [0.62, 1.03], [0.76, 0.9, 'in'], [0.92, 0.93], [1.18, 1.04, 'out'], [1.34, 1]])
+  const up = key(t, [[1.12, 0], [1.2, 0.45, 'out'], [1.3, 0, 'in']])
+  const down = (t > 0.2 && t < 0.36) || (t > 0.76 && t < 0.94)
+  const [hx, hy] = crown(h.top, tilt, sy, 0, up)
+  const fx = Math.min(9, h.r) + 1
+  return {
+    up, sy, sx: 1 + (1 - sy) * 0.4, tilt,
+    pose: { armF: t > 1.36 ? 0 : down ? 2 : 1, armB: t > 0.62 && t < 1.2 && down ? 1 : 0, eyes: t < 1.38 ? 'happy' : 'open', blush: t > 0.3 && t < 1.38 },
+    ahead: (g) => {
+      burst(g, hx + fx, hy - 1, seg(t, 0.2, 0.5), 5, 2)
+      burst(g, hx + fx, hy - 1, seg(t, 0.76, 1.1), 7, 2.6)
+      if (t > 0.9 && t < 1.36) for (const [i, [x, y]] of ([[-7, 3], [8, 4.5]] as const).entries()) spark(g, x, h.top + y, Math.sin(t * 15 + i * 2.3) > 0)
+    },
+  }
+}
+
+/* 휴 다행이다 (겨우 맞혔을 때) */
+const SWEAT = '#8CC4F2'
+const phew: Play = (t, _seed, kind) => {
+  const h = headOf(kind)
+  // 조마조마(굳어서 바르르, 이마에 땀) → 휴, 어깨가 툭 내려가고 땀방울이 튐 → 이마를 쓱쓱, 숨은 한 박자 늦게 퍼짐 → 펴지며 방긋, 살짝 들썩
+  const stiff = t < 0.44
+  const sy = key(t, [[0, 1], [0.1, 1.05, 'out'], [0.44, 1.05], [0.62, 0.84, 'out'], [0.8, 0.88], [1.3, 0.88], [1.5, 1.07, 'out'], [1.66, 0.98], [1.8, 1]])
+  const tilt = key(t, [[0.44, 0], [0.62, 10, 'out'], [0.8, 7], [1.3, 7], [1.5, -4, 'out'], [1.7, 0]])
+  const up = key(t, [[1.36, 0], [1.5, 0.7, 'out'], [1.64, 0, 'in']])
+  const dx = stiff && t > 0.06 ? (Math.sin(t * 70) > 0 ? 0.12 : -0.12) : 0
+  const wipe = t > 0.8 && t < 1.3
+  const [hx, hy] = crown(h.top, tilt, sy, dx, up)
+  const fx = Math.min(9, h.r)
+  return {
+    dx, up, sy, sx: 1 + (1 - sy) * 0.4, tilt,
+    pose: {
+      armF: stiff ? -1 : wipe ? (Math.sin(t * 22) > 0 ? 3 : 2) : t < 1.66 ? 1 : 0,
+      armB: stiff ? -1 : 0,
+      eyes: stiff ? 'wide' : t < 1.36 ? 'closed' : t < 1.86 ? 'happy' : 'open',
+      blush: t > 1.36 && t < 1.86,
+    },
+    ahead: (g) => {
+      // 굳어 있는 동안 이마에 맺힌 땀방울이, 숨을 내쉴 때 포물선으로 튀어 떨어진다
+      if (t > 0.14 && t < 0.44) g.rect(hx + fx - 1, hy - 1.5 - seg(t, 0.14, 0.44) * 0.5, 0.5, 1, SWEAT)
+      if (t >= 0.44 && t < 0.96) {
+        const k = seg(t, 0.44, 0.96)
+        g.rect(hx + fx - 1 + k * 6, Math.max(0, hy - 1.5 + Math.sin(k * Math.PI) * 3 - k * k * (h.top - 1)), 0.5, k < 0.5 ? 1 : 0.5, SWEAT)
+      }
+      // 휴: 입 앞에서 숨이 뭉게뭉게 퍼지며 흩어진다 (몸보다 한 박자 늦다)
+      if (t > 0.56 && t < 1.5) {
+        const k = seg(t, 0.56, 1.5)
+        for (let i = 0; i < 5; i++) {
+          const a = k * (1 + i * 0.18)
+          if (a > 1) continue
+          g.dot(hx + fx + 1 + a * (4 + i), hy - 5 + a * a * (1.5 + (i % 3)) + Math.sin(a * 6 + i) * 0.5, a > 0.7 ? '#C9D3E6' : '#EEF2FA')
+        }
+      }
+      if (t > 1.44 && t < 1.9) for (const [i, [x, y]] of ([[-7, 2], [7, 3]] as const).entries()) spark(g, x, h.top + y, Math.sin(t * 15 + i * 2) > 0)
+    },
+  }
+}
+
 /* 축 처졌다 으쌰 (틀렸을 때) */
 const GLOOM = '#7E8DB5'
 const GLOOM_D = '#5C6A92'
@@ -643,10 +706,10 @@ export const RICH_ROOM: Partial<Record<string, number>> = { skate: 14, snowman: 
 export const RICH_SEC: Partial<Record<string, number>> = { skate: SKATE_SEC, snowman: SNOWMAN_SEC, sled: SLED_SEC, letter: LETTER_SEC }
 
 /** 풍부한 몸짓 목록 */
-export const RICH: Partial<Record<string, Play>> = { skate, snowman: buildSnowman, sled, letter, fist, droop, starjump, finish }
+export const RICH: Partial<Record<string, Play>> = { skate, snowman: buildSnowman, sled, letter, fist, nodnod, phew, droop, starjump, finish }
 
 /** 12/25 에 촘촘한 판이 생긴 「마음이 보이는 몸짓」. 길이는 단순한 판과 같다 (RICH_SEC 에 넣지 않는다) */
-export const FEEL_FINE: readonly string[] = ['fist', 'droop', 'starjump', 'finish']
+export const FEEL_FINE: readonly string[] = ['fist', 'nodnod', 'phew', 'droop', 'starjump', 'finish']
 
 /** pose.rich 가 있으면 여기서 그린다. 그렸으면 true */
 export function drawRich(c: CanvasRenderingContext2D, x: number, ground: number, p: number, pose: ClawdPose, face: 1 | -1, kind: PixelKind): boolean {
