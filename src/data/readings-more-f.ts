@@ -71,7 +71,7 @@ export const MORE_READINGS_F: Reading[] = [
       },
       {
         en: 'Even the swifts that did land spent more than ninety-nine percent of that time flying.',
-        ko: '땅에 내려앉은 적이 있는 칼새도 그 기간의 99퍼센트가 넘는 시간을 날면서 보냈다.',
+        ko: '중간에 내려앉은 적이 있는 칼새도 그 기간의 99퍼센트가 넘는 시간을 날면서 보냈다.',
         chunks: [
           ['Even the swifts that did land', '내려앉기는 한 칼새조차'],
           ['spent more than ninety-nine percent of that time', '그 시간의 99퍼센트 넘게를 보냈다'],
@@ -215,13 +215,13 @@ export const MORE_READINGS_F: Reading[] = [
         tip: 'substances that are normally kept apart: that ~ apart가 뒤에서 substances를 꾸민다. 영어는 꾸미는 말이 길면 명사 뒤에 온다.',
       },
       {
-        en: 'Within moments they are [converted|convert] into a gas that rises from the cutting board toward your face.',
+        en: 'Within moments they are [converted|convert] into a gas that rises from the cutting board towards your face.',
         ko: '이 물질들은 순식간에 기체로 바뀌고, 그 기체는 도마에서 얼굴 쪽으로 올라온다.',
         chunks: [
           ['Within moments', '순식간에'],
           ['they are converted into a gas', '그것들은 기체로 바뀐다'],
           ['that rises from the cutting board', '도마에서 올라오는'],
-          ['toward your face.', '얼굴 쪽으로'],
+          ['towards your face.', '얼굴 쪽으로'],
         ],
         tip: 'be converted into ~ : 「~로 바뀌다」(수동태). a gas는 처음 나오는 말이라 a를 쓰고, 다음 문장에서는 this gas로 받는다.',
       },
@@ -255,9 +255,9 @@ export const MORE_READINGS_F: Reading[] = [
           ['Scientists believe', '과학자들은 믿는다'],
           ['the gas developed as a defence', '그 기체가 방어 수단으로 발달했다고'],
           ['against animals', '동물들에 맞서는'],
-          ['that would otherwise eat the plant.', '그러지 않았다면 그 식물을 먹었을'],
+          ['that would otherwise eat the plant.', '그러지 않으면 그 식물을 먹어 버릴'],
         ],
-        tip: 'would otherwise ~ : 「그렇지 않았다면 ~했을」. 실제로는 일어나지 않는 일을 would로 말한다.',
+        tip: 'would otherwise ~ : 「그렇지 않으면 ~할」. 실제와 다른 경우를 would로 말한다. 지난 일이라면 would otherwise have eaten이 된다.',
       },
       {
         en: 'Fortunately, the tears do no [harm], and two simple tricks reduce them: chilling the onion slows the reaction, and a sharp knife damages fewer cells.',
@@ -355,14 +355,14 @@ export const MORE_READINGS_F: Reading[] = [
           ['unless the British approved,', '영국이 승인하지 않는 한'],
           ['and they preferred another man.', '그리고 그들은 다른 사람을 더 원했다'],
         ],
-        tip: 'the British: the + 국적 형용사는 그 나라 사람들 전체를 뜻한다. unless + 주어 + 동사는 「~하지 않는 한」.',
+        tip: 'the British: the + 국적 형용사(British, French 등)는 그 나라 사람들을 뜻하는데, 여기서는 영국 정부 쪽을 가리킨다. unless + 주어 + 동사는 「~하지 않는 한」.',
       },
       {
-        en: "They [demanded|demand] that Khalid leave the palace and set a [deadline] of nine o'clock on the morning of 27 August.",
+        en: "They [demanded|demand] that Khalid leave the palace, giving him a [deadline] of nine o'clock on the morning of 27 August.",
         ko: '영국은 칼리드에게 궁전에서 나가라고 요구하며 8월 27일 아침 9시를 기한으로 정했다.',
         chunks: [
-          ['They demanded that Khalid leave the palace', '그들은 칼리드가 궁전을 떠나라고 요구했다'],
-          ["and set a deadline of nine o'clock", '그리고 9시라는 기한을 정했다'],
+          ['They demanded that Khalid leave the palace,', '그들은 칼리드가 궁전을 떠나라고 요구했다'],
+          ["giving him a deadline of nine o'clock", '9시라는 기한을 주면서'],
           ['on the morning of 27 August.', '8월 27일 아침의'],
         ],
         tip: 'demand that + 주어 + 동사원형: 요구하는 내용에는 주어가 누구든 동사원형(leave)을 쓴다. leaves나 left가 아니다.',
@@ -467,12 +467,12 @@ export const MORE_READINGS_F: Reading[] = [
         tip: '비교급 + than any other + 단수 명사: 「다른 어떤 ~보다 더 …하다」로, 사실상 최상급의 뜻이다.',
       },
       {
-        en: 'The explosion and the disasters that followed killed tens of thousands of people in the region, but its effects did not stop there.',
+        en: 'The explosion and the disasters that followed killed tens of thousands of people in the region, but the effects did not stop there.',
         ko: '폭발과 뒤이은 재난으로 그 지역에서 수만 명이 목숨을 잃었지만, 영향은 거기서 그치지 않았다.',
         chunks: [
           ['The explosion and the disasters that followed', '폭발과 뒤따른 재난들은'],
           ['killed tens of thousands of people in the region,', '그 지역에서 수만 명을 죽였다'],
-          ['but its effects did not stop there.', '하지만 그 영향은 거기서 멈추지 않았다'],
+          ['but the effects did not stop there.', '하지만 그 영향은 거기서 멈추지 않았다'],
         ],
         tip: 'the disasters that followed: that followed가 뒤에서 disasters를 꾸민다(「뒤따른 재난」). tens of thousands of는 「수만의」.',
       },
@@ -537,17 +537,18 @@ export const MORE_READINGS_F: Reading[] = [
       },
       {
         br: true,
-        en: 'The gloomy season left its mark on literature as well: [confined|confine] indoors by endless rain beside Lake Geneva, a young writer named Mary Shelley began the story that became Frankenstein.',
-        ko: '이 음울한 계절은 문학에도 자취를 남겼다. 제네바 호숫가에서 끝없는 비 때문에 집 안에 갇혀 지내던 젊은 작가 메리 셸리가 훗날 「프랑켄슈타인」이 되는 이야기를 쓰기 시작한 것이다.',
+        en: 'The gloomy season left its mark on literature as well: [confined|confine] indoors by endless rain beside Lake Geneva, eighteen-year-old Mary Godwin, later known as Mary Shelley, began the story that became Frankenstein.',
+        ko: '이 음울한 계절은 문학에도 자취를 남겼다. 제네바 호숫가에서 끝없는 비 때문에 집 안에 갇혀 지내던 열여덟 살의 메리 고드윈, 곧 훗날의 메리 셸리가 「프랑켄슈타인」이 되는 이야기를 쓰기 시작한 것이다.',
         chunks: [
           ['The gloomy season left its mark', '그 음울한 계절은 자취를 남겼다'],
           ['on literature as well:', '문학에도'],
           ['confined indoors by endless rain', '끝없는 비 때문에 집 안에 갇혀'],
           ['beside Lake Geneva,', '제네바 호숫가에서'],
-          ['a young writer named Mary Shelley', '메리 셸리라는 젊은 작가가'],
+          ['eighteen-year-old Mary Godwin,', '열여덟 살의 메리 고드윈이'],
+          ['later known as Mary Shelley,', '훗날 메리 셸리로 알려지는'],
           ['began the story that became Frankenstein.', '「프랑켄슈타인」이 된 이야기를 쓰기 시작했다'],
         ],
-        tip: 'confined indoors ~, a young writer ... : 문장 앞의 과거분사 덩어리는 주어(a young writer)의 상태를 먼저 알려 준다(「~에 갇힌 채」).',
+        tip: 'confined indoors ~, Mary Godwin ... : 문장 앞의 과거분사 덩어리는 주어(Mary Godwin)의 상태를 먼저 알려 준다(「~에 갇힌 채」).',
       },
       {
         en: 'People at the time had no idea that their [devastating] summer had begun with a volcano on the other side of the world; scientists worked out the connection only about a century later.',
@@ -641,15 +642,14 @@ export const MORE_READINGS_F: Reading[] = [
       },
       {
         br: true,
-        en: 'Determined to [trace] the source, Snow went from door to door asking where the victims had lived and where they had fetched their water.',
-        ko: '근원을 찾아내기로 마음먹은 스노는 집집마다 찾아다니며 희생자들이 어디에 살았고 어디에서 물을 길어 왔는지 물었다.',
+        en: 'Determined to [trace] the source, Snow went from door to door asking where the victims had fetched their water.',
+        ko: '근원을 찾아내기로 마음먹은 스노는 집집마다 찾아다니며 희생자들이 어디에서 물을 길어 왔는지 물었다.',
         chunks: [
           ['Determined to trace the source,', '근원을 찾아내기로 마음먹고'],
           ['Snow went from door to door', '스노는 집집마다 다녔다'],
-          ['asking where the victims had lived', '희생자들이 어디에 살았는지 물으며'],
-          ['and where they had fetched their water.', '그리고 어디에서 물을 길어 왔는지'],
+          ['asking where the victims had fetched their water.', '희생자들이 어디에서 물을 길어 왔는지 물으며'],
         ],
-        tip: 'asking where the victims had lived: 묻는 내용이 문장 안에 들어가면 「의문사 + 주어 + 동사」 순서가 된다(where had the victims lived가 아니다).',
+        tip: 'asking where the victims had fetched ~ : 묻는 내용이 문장 안에 들어가면 「의문사 + 주어 + 동사」 순서가 된다(where had the victims fetched가 아니다).',
       },
       {
         en: 'Nearly all of them, he found, had lived close to a single public pump on Broad Street, and when he later marked the deaths on a street map, they formed a dense [cluster] around it.',
@@ -703,8 +703,7 @@ export const MORE_READINGS_F: Reading[] = [
         ko: '스노는 불과 4년 뒤, 세균이 병을 일으킨다는 생각이 널리 받아들여지기 한참 전에 세상을 떠났다. 그럼에도 오늘날 그는 병이 퍼지는 방식을 연구하는 학문의 선구자로 기려진다.',
         chunks: [
           ['Snow died only four years later,', '스노는 불과 4년 뒤에 죽었다'],
-          ['long before the idea that germs cause disease', '세균이 병을 일으킨다는 생각이 그렇게 되기 한참 전에'],
-          ['was widely accepted,', '널리 받아들여지기'],
+          ['long before the idea that germs cause disease was widely accepted,', '세균이 병을 일으킨다는 생각이 널리 받아들여지기 한참 전에'],
           ['yet he is now honoured as a pioneer', '그런데도 그는 지금 선구자로 기려진다'],
           ['of the science that studies how illnesses spread.', '병이 어떻게 퍼지는지 연구하는 학문의'],
         ],
