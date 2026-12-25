@@ -17,7 +17,7 @@ const KINDS = CHARACTERS.filter((k): k is PixelKind => k !== 'kiwi' && k !== 'pl
 const nameOf = (m: ClawdMove) => CLAWD_MOVE_NAME[m] ?? m
 const MOVES = FEEL_FINE as readonly ClawdMove[]
 /** 몸짓이 나오는 때 */
-const WHEN: Partial<Record<string, string>> = { fist: '맞혔을 때', nodnod: '맞혔을 때', phew: '겨우 맞혔을 때', droop: '틀렸을 때', starjump: '연속 정답', finish: '목표를 채웠을 때' }
+const WHEN: Partial<Record<string, string>> = { fist: '맞혔을 때', nodnod: '맞혔을 때', ahem: '맞혔을 때', phew: '겨우 맞혔을 때', droop: '틀렸을 때', exhale: '틀렸을 때', fever: '연속 정답', starjump: '연속 정답', drum: '연속 정답', finish: '목표를 채웠을 때' }
 
 /* ---------- 몸짓: 화면의 모든 무대를 시계 하나로 돌린다 (두 판의 박자가 어긋나지 않게) ---------- */
 const EPOCH = performance.now()

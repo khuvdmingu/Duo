@@ -511,6 +511,138 @@ const phew: Play = (t, _seed, kind) => {
   }
 }
 
+/* 에헴 뿌듯 (맞혔을 때) */
+const ahem: Play = (t, _seed, kind) => {
+  const h = headOf(kind)
+  // 살짝 움츠렸다가 가슴을 쭉(지나치게 젖혔다 돌아옴) → 눈 감고 에헴, 한 번 들썩 → 반짝 → 앞으로 돌아오며 방긋
+  const sy = key(t, [[0, 1], [0.2, 0.86, 'out'], [0.4, 1.14, 'out'], [0.54, 1.07], [0.86, 1.07], [0.92, 1.02], [1.0, 1.08, 'out'], [1.3, 1.07], [1.48, 0.95, 'out'], [1.64, 1.02], [1.76, 1]])
+  const tilt = key(t, [[0, 0], [0.2, 6], [0.42, -13, 'over'], [1.3, -12], [1.48, 3, 'out'], [1.66, 0]])
+  const proud = t > 0.24 && t < 1.4
+  const [hx, hy] = crown(h.top, tilt, sy)
+  const fx = Math.min(9, h.r) + 1
+  return {
+    sy, sx: 1 + (1 - sy) * 0.4, tilt,
+    pose: { armF: proud ? -1 : 0, armB: proud ? -1 : 0, eyes: t < 0.2 ? 'open' : t < 1.06 ? 'closed' : t < 1.74 ? 'happy' : 'open', blush: t > 0.5 && t < 1.74 },
+    ahead: (g) => {
+      // 에헴: 입 앞에 짧은 숨 두 점
+      if (t > 0.88 && t < 1.16) {
+        const k = seg(t, 0.88, 1.16)
+        g.dot(hx + fx + k * 2.5, hy - 4.5 + k, '#EEF2FA')
+        if (k > 0.3) g.dot(hx + fx + 1.5 + k * 2.5, hy - 5 + k * 1.5, '#C9D3E6')
+      }
+      burst(g, hx + fx, hy + 1, seg(t, 0.52, 0.98), 6, 2.6)
+      if (t > 0.9 && t < 1.5) for (const [i, [x, y]] of ([[-7, 3], [8, 5]] as const).entries()) spark(g, x, h.top + y, Math.sin(t * 13 + i * 2.2) > 0.2)
+    },
+  }
+}
+
+/* 후유 한숨 (틀렸을 때) */
+const exhale: Play = (t, _seed, kind) => {
+  const h = headOf(kind)
+  // 천천히 들이쉼(키가 커지고 뒤로 젖혀짐, 꼭대기에서 잠깐 멈춤) → 후유, 어깨가 툭 → 입김은 한 박자 늦게 길게 퍼짐 → 천천히 고개 들고 제자리
+  const sy = key(t, [[0, 1], [0.44, 1.1, 'out'], [0.6, 1.1], [0.86, 0.84, 'out'], [1.5, 0.86], [1.72, 1.04, 'out'], [1.86, 1]])
+  const tilt = key(t, [[0, 0], [0.44, -5, 'out'], [0.6, -5], [0.86, 13, 'out'], [1.5, 11], [1.72, -2, 'out'], [1.88, 0]])
+  const [hx, hy] = crown(h.top, tilt, sy)
+  const fx = Math.min(9, h.r) + 1
+  const low = t > 0.62 && t < 1.6
+  return {
+    sy, sx: 1 + (1 - sy) * 0.4, tilt,
+    pose: { armF: low ? -1 : 0, armB: low ? -1 : 0, eyes: t < 1.74 ? 'closed' : 'open' },
+    ahead: (g) => {
+      if (t > 0.66 && t < 1.7) {
+        const k = seg(t, 0.66, 1.7)
+        for (let i = 0; i < 6; i++) {
+          const a = k * (1 + i * 0.14)
+          if (a > 1) continue
+          g.dot(hx + fx + a * (5 + i), hy - 5 - a * 1.5 + Math.sin(a * 5 + i * 1.3) * 0.6 + (i % 2) * 0.5, a > 0.65 ? '#C9D3E6' : '#EEF2FA')
+        }
+      }
+    },
+  }
+}
+
+const EMBER = ['#FF7A59', '#FFB347', '#FFD66B']
+/** 발밑에서 튀는 불씨. k = 0~1 */
+const embers = (g: Raster, x: number, k: number, n = 4) => {
+  if (k <= 0 || k >= 1) return
+  for (let i = 0; i < n; i++) {
+    const v = (i * 0.37 + 0.2) % 1
+    g.dot(x + (v - 0.5) * 5 * k, 0.5 + k * (1.5 + v * 3.5) - k * k * 1.5, EMBER[i % 3])
+  }
+}
+/* 신나서 발 구르기 (연속 정답) */
+const fever: Play = (t, _seed, kind) => {
+  const h = headOf(kind)
+  // 발 구르기가 점점 빨라짐(디딜 때마다 눌리고 불씨가 튐) → 움츠림 → 폴짝! 발밑에서 불꽃이 퍼짐 → 착지
+  const stomp = t < 1.84
+  const p = t * 3 + t * t * 1.2
+  const s = Math.floor(p) % 2 === 1
+  const f = p % 1
+  const amp = Math.min(1, t / 0.15)
+  const up = key(t, [[1.94, 0], [2.08, 2.4, 'out'], [2.14, 2.4], [2.26, 0, 'in']])
+  const sy = stomp ? 1 + amp * (0.02 - 0.08 * Math.max(0, 1 - f / 0.35)) : key(t, [[1.84, 1], [1.94, 0.82, 'out'], [2.02, 1.15, 'out'], [2.14, 1.04], [2.26, 1.05], [2.3, 0.84, 'out'], [2.37, 1.03, 'out'], [2.4, 1]])
+  const tuck = key(t, [[1.96, 0], [2.06, 1, 'out'], [2.16, 1], [2.26, 0, 'in']])
+  return {
+    dx: stomp ? amp * (s ? 0.2 : -0.2) : 0,
+    up, sy, sx: 1 + (1 - sy) * 0.4,
+    tilt: stomp ? amp * (s ? 3 : -3) : key(t, [[1.84, 0], [1.94, 6], [2.04, -6, 'out'], [2.26, 0]]),
+    rear: stomp ? (s ? amp * 24 * (1 - f) : 0) : tuck * 28,
+    front: stomp ? (s ? 0 : amp * -24 * (1 - f)) : tuck * -22,
+    pose: {
+      armF: stomp ? (s ? 2 : 1) : t < 2.3 ? 2 : 0,
+      armB: stomp ? (s ? 1 : 2) : t < 2.3 ? 2 : 0,
+      eyes: t < 0.9 ? 'happy' : t < 2.34 ? 'star' : 'open',
+      blush: t > 0.4 && t < 2.34,
+    },
+    behind: (g) => {
+      if (t > 1.98 && t < 2.2) whoosh(g, up)
+    },
+    ahead: (g) => {
+      // 방금 디딘 발에서 불씨가 튄다. 빨라질수록 많아진다
+      if (stomp && t > 0.1) embers(g, s ? 3.5 : -3.5, f, t > 1 ? 4 : 2)
+      burst(g, 0, 1.5, seg(t, 1.96, 2.24), 10, 5, '#FFB347')
+      if (t > 2.0 && t < 2.36) for (const [i, [x, y]] of ([[-7, 4], [7.5, 5], [0, 8]] as const).entries()) spark(g, x, h.top + y, Math.sin(t * 16 + i * 2) > 0)
+      for (const d of [-1, 1]) dust(g, d * 4.5, seg(t, 2.28, 2.4), d, 3)
+    },
+  }
+}
+
+/* 두구두구 짠 (연속 정답) */
+const drum: Play = (t, _seed, kind) => {
+  const h = headOf(kind)
+  // 두구두구(점점 움츠리며 팔을 다다다, 발밑이 들썩) → 숨 멈춤(더 깊이 움츠림) → 짠! 솟구치며 두 팔 번쩍, 꽃가루는 한 박자 늦게 → 착지, 먼지, 한 번 더 들썩
+  const roll = t < 1.1
+  const amp = Math.min(1, t / 0.12)
+  const beat = Math.sin(t * 36) > 0
+  const up = key(t, [[1.32, 0], [1.46, 3, 'out'], [1.56, 3], [1.72, 0, 'in'], [1.9, 0], [1.98, 0.5, 'out'], [2.06, 0, 'in']])
+  const sy = key(t, [[0, 1], [0.12, 0.97], [1.1, 0.9], [1.3, 0.78, 'out'], [1.4, 1.18, 'out'], [1.56, 1.04], [1.72, 1.05], [1.78, 0.82, 'out'], [1.92, 1.05, 'out'], [2.06, 0.98], [2.14, 1]])
+  const tuck = key(t, [[1.34, 0], [1.44, 1, 'out'], [1.6, 1], [1.72, 0, 'in']])
+  const ta = t >= 1.32
+  return {
+    dx: roll ? amp * (beat ? 0.08 : -0.08) : 0,
+    up, sy, sx: 1 + (1 - sy) * 0.4,
+    tilt: key(t, [[0, 0], [1.1, 6], [1.3, 9], [1.4, -7, 'out'], [1.72, -2], [1.8, 3], [2.0, 0]]),
+    rear: tuck * 28, front: tuck * -22,
+    pose: {
+      armF: roll ? (beat ? 1 : 0) : !ta ? -1 : t < 2.0 ? 2 : t < 2.1 ? 1 : 0,
+      armB: roll ? (beat ? 0 : 1) : !ta ? -1 : t < 2.0 ? 2 : 0,
+      eyes: roll ? 'wide' : !ta ? 'closed' : t < 2.1 ? 'happy' : 'open',
+      blush: ta && t < 2.1,
+    },
+    behind: (g) => {
+      if (t > 1.34 && t < 1.56) whoosh(g, up)
+    },
+    ahead: (g) => {
+      // 두구두구: 발밑에서 번갈아 튀는 먼지 알갱이
+      if (roll && t > 0.1) g.dot((beat ? 1 : -1) * 6, 0.5 + ((t * 36) % Math.PI) * 0.4, '#E9DFCB')
+      burst(g, -6, h.top + up + 2, seg(t, 1.38, 1.76), 7, 3.2)
+      burst(g, 6.5, h.top + up + 2.5, seg(t, 1.42, 1.8), 7, 3.2)
+      confetti(g, 0, h.top + 4, seg(t, 1.4, 2.16), 16, 9)
+      for (const d of [-1, 1]) dust(g, d * 4.5, seg(t, 1.76, 2.1), d)
+    },
+  }
+}
+
 /* 축 처졌다 으쌰 (틀렸을 때) */
 const GLOOM = '#7E8DB5'
 const GLOOM_D = '#5C6A92'
@@ -706,10 +838,10 @@ export const RICH_ROOM: Partial<Record<string, number>> = { skate: 14, snowman: 
 export const RICH_SEC: Partial<Record<string, number>> = { skate: SKATE_SEC, snowman: SNOWMAN_SEC, sled: SLED_SEC, letter: LETTER_SEC }
 
 /** 풍부한 몸짓 목록 */
-export const RICH: Partial<Record<string, Play>> = { skate, snowman: buildSnowman, sled, letter, fist, nodnod, phew, droop, starjump, finish }
+export const RICH: Partial<Record<string, Play>> = { skate, snowman: buildSnowman, sled, letter, fist, nodnod, ahem, phew, droop, exhale, fever, starjump, drum, finish }
 
 /** 12/25 에 촘촘한 판이 생긴 「마음이 보이는 몸짓」. 길이는 단순한 판과 같다 (RICH_SEC 에 넣지 않는다) */
-export const FEEL_FINE: readonly string[] = ['fist', 'nodnod', 'phew', 'droop', 'starjump', 'finish']
+export const FEEL_FINE: readonly string[] = ['fist', 'nodnod', 'ahem', 'phew', 'droop', 'exhale', 'fever', 'starjump', 'drum', 'finish']
 
 /** pose.rich 가 있으면 여기서 그린다. 그렸으면 true */
 export function drawRich(c: CanvasRenderingContext2D, x: number, ground: number, p: number, pose: ClawdPose, face: 1 | -1, kind: PixelKind): boolean {
