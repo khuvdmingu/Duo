@@ -52,7 +52,7 @@ export function HubRow({ emoji, title, sub, onClick, accent, coach }: { emoji: s
       {/^[a-z0-9-]+$/.test(emoji) ? (
         <Emoji name={emoji} className="size-9" />
       ) : (
-        <span aria-hidden className="flex size-9 shrink-0 items-center justify-center text-[28px] leading-none">
+        <span aria-hidden className="flex size-9 shrink-0 items-center justify-center text-[1.75rem] leading-none">
           {emoji}
         </span>
       )}

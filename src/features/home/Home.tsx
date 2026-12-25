@@ -990,8 +990,8 @@ function StreakGrid({ days, plus = false }: { days: DayMap; plus?: boolean }) {
               ) : (
                 !future && <span className="text-cap text-muted-foreground tabular-nums">{d.getDate()}</span>
               )}
-              {plus && rec?.done && <span className="absolute -top-1 -right-1 flex size-4 items-center justify-center rounded-full bg-success text-cap font-bold text-background">✓</span>}
-              {plus && rec?.repaired && !rec.done && <span className="absolute -top-1 -right-1 text-cap">🔧</span>}
+              {plus && !future && rec?.done && <span className="absolute -top-1 -right-1 flex size-4 items-center justify-center rounded-full bg-success text-cap font-bold text-background">✓</span>}
+              {plus && !future && rec?.repaired && !rec.done && <span className="absolute -top-1 -right-1 text-cap">🔧</span>}
             </span>
           )
         })}
