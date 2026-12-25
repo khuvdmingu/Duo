@@ -26,7 +26,8 @@ const res = await build({
   define: { __OX_VERSION__: '""' },
   resolve: { alias: { '@': path.join(root, 'src') } },
   plugins: [react(), tailwindcss()],
-  build: { write: false, cssCodeSplit: false, modulePreload: false, rollupOptions: { input: path.join(root, `dev/${pageName}.html`) } },
+  // 화면이 끌어오는 코드 가운데 나중에 불러오는 조각(import())이 있어도 한 덩어리로 묶는다
+  build: { write: false, cssCodeSplit: false, modulePreload: false, chunkSizeWarningLimit: 1e5, rollupOptions: { input: path.join(root, `dev/${pageName}.html`), output: { codeSplitting: false } } },
 })
 const files = (Array.isArray(res) ? res : [res]).flatMap((r) => r.output)
 const text = (f) => (f.type === 'chunk' ? f.code : typeof f.source === 'string' ? f.source : Buffer.from(f.source).toString('utf8'))
