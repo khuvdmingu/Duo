@@ -18,6 +18,7 @@ const { applyReset, planReset } = await import('./reset')
 const { fastAllowed } = await import('@/features/check/yesno')
 const { finishComposeRound, loadComposeState, LOG_KEY, recordAnswer } = await import('@/features/compose/round')
 const { word } = await import('./testkit')
+const { setLab } = await import('@/fun/lab')
 
 // 12/8 · 12/9 는 남기고 12/10 하루를 되돌린다
 const D0 = new Date('2026-12-08T10:00:00').getTime()
@@ -180,5 +181,44 @@ describe('공부 기록 되돌리기 — 다른 품사 한 번 묻기 (12/24 QA)
     await applyReset(DAY2, DAY2)
     expect((await db.words.get('charge#n'))?.posAsk).toBeUndefined()
     expect((await db.cards.toArray()).map((c) => c.id).sort()).toEqual(['charge#n|meaning', 'charge#n|sense0'])
+  })
+})
+
+describe('공부 기록 되돌리기: 알리는 수, 헷갈린 뜻, 최고 연속 (12/25)', () => {
+  const log = (wordId: string, at: number) => ({ cardId: `${wordId}|meaning`, wordId, skill: 'meaning', at, rating: 3, correct: true, ms: 2000 }) as never
+
+  it('새 단어로 돌아가는 단어는 그 뒤에 한 답도 지울 수에 넣는다', async () => {
+    await db.words.bulkPut([word({ id: 'new#n', status: 'learning', introducedAt: D2 }), word({ id: 'old#n', status: 'learning', introducedAt: D0 })])
+    await db.logs.bulkAdd([log('new#n', D2), log('new#n', D2 + 86_400_000), log('old#n', D0), log('old#n', D2), log('old#n', D2 + 86_400_000)])
+    const before = await db.logs.count()
+    const plan = await planReset(DAY2, DAY2)
+    expect(plan.logs).toBe(3)
+    await applyReset(DAY2, DAY2)
+    expect(before - (await db.logs.count())).toBe(plan.logs)
+  })
+
+  it('헷갈린 뜻은 그 기간의 것과 새 단어로 돌아간 단어의 것만 지운다', async () => {
+    await db.words.bulkPut([word({ id: 'new#n', status: 'learning', introducedAt: D2 }), word({ id: 'old#n', status: 'learning', introducedAt: D0 })])
+    const mix = (wordId: string, at: number) => ({ wordId, ko: '다른 뜻', at, src: 'check' })
+    await setKV('meaningMix', [mix('old#n', D1), mix('old#n', D2), mix('new#n', D2 + 86_400_000)])
+    await applyReset(DAY2, DAY2)
+    expect(await getKV('meaningMix', [])).toEqual([mix('old#n', D1)])
+  })
+
+  it('실험실 「연속 기록 다시 짜기」를 켰으면 10장 푼 날도 최고 연속에 든다', async () => {
+    const day = (cards: number, done: boolean) => ({ cards, correct: cards, newWords: 0, done })
+    const days = { '2026-12-07': day(20, true), '2026-12-08': day(12, false), '2026-12-09': day(20, true), [DAY2]: day(20, true) }
+    try {
+      setLab({ lab: { streak: true } })
+      await setKV('days', days)
+      await applyReset(DAY2, DAY2)
+      expect(await getKV('bestStreak', 0)).toBe(3)
+      setLab({ lab: {} })
+      await setKV('days', days)
+      await applyReset(DAY2, DAY2)
+      expect(await getKV('bestStreak', 0)).toBe(1)
+    } finally {
+      setLab({ lab: {} })
+    }
   })
 })

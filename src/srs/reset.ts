@@ -3,9 +3,10 @@ import { autoBackup } from '@/backup/backup'
 import type { CardRow, LogRow, PlacementResult, PosAsked } from '@/data/types'
 import { countComposeLog, dropComposeDays } from '@/features/compose/round'
 import { reviveCard, schedulerFor, type Grade } from './scheduler'
+import type { MeaningMix } from './meaningMix'
 import { senseKey } from './pos'
 import { UNLOCK_STABILITY } from './session'
-import { addDays, type DayMap } from './streak'
+import { addDays, keptDay, type DayMap } from './streak'
 
 /*
  * 공부 기록 되돌리기: 고른 날짜(from~to, 둘 다 포함)에 한 공부를 없던 일로 한다.
@@ -64,10 +65,12 @@ async function collect(from: string, to: string) {
 /** 되돌리면 무엇이 바뀌는지 (아직 바꾸지 않음) */
 export async function planReset(from: string, to: string): Promise<ResetPlan> {
   const c = await collect(from, to)
+  // 새 단어로 돌아가는 단어는 그 뒤에 한 답까지 모두 지운다 (12/25: 그 수가 빠져 실제보다 적게 알렸다)
+  const reverted = c.revertIds.size ? await db.logs.where('wordId').anyOf([...c.revertIds]).count() : 0
   return {
     from,
     to,
-    logs: c.logsIn.length,
+    logs: c.logsIn.filter((l) => !c.revertIds.has(l.wordId)).length + reverted,
     newAgain: c.revert.filter((r) => !r.known).length,
     knownAgain: c.revert.filter((r) => r.known).length,
     replay: c.replayCards.length,
@@ -89,9 +92,9 @@ async function replayCard(card: CardRow, logs: LogRow[]): Promise<CardRow> {
   return { ...card, fsrs: f, due: f.dueAt.getTime() }
 }
 
-/** 가장 길게 이어진 연속 학습 일수 */
+/** 가장 길게 이어진 연속 학습 일수 (streakOf 와 같은 기준으로: 실험실 「연속 기록 다시 짜기」로 이어진 날도 든다, 12/25) */
 function longestRun(days: DayMap): number {
-  const done = Object.keys(days).filter((k) => days[k].done).sort()
+  const done = Object.keys(days).filter((k) => keptDay(days[k])).sort()
   let best = 0
   let run = 0
   let prev: string | null = null
@@ -187,6 +190,8 @@ export async function applyReset(from: string, to: string): Promise<ResetPlan> {
   await setKV('stageHistory', byDay(await getKV<{ day: string }[]>('stageHistory', [])))
   const readings = await getKV<Record<string, { at: number }>>('readings', {})
   await setKV('readings', Object.fromEntries(Object.entries(readings).filter(([, v]) => !c.inRange(v.at))))
+  // 6-2) 헷갈린 뜻 (srs/meaningMix.ts, 오답노트): 그 기간의 것과 새 단어로 돌아간 단어의 것 (12/25: 되돌린 뒤에도 오답노트에 남았다)
+  await setKV('meaningMix', (await getKV<MeaningMix[]>('meaningMix', [])).filter((m) => !c.inRange(m.at) && !c.revertIds.has(m.wordId)))
   // 7) 문장 만들기 기록·약점 수·하루 판 수
   await dropComposeDays(from, to)
   return plan

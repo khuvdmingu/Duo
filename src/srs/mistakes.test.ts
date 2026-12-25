@@ -1,5 +1,7 @@
+import 'fake-indexeddb/auto'
 import { describe, expect, it } from 'vitest'
-import { buildMistakes, classifySpelling, spellPatterns, viewMistakes, type MissFilter, type MistakeRow } from './mistakes'
+import { db } from '@/db/db'
+import { buildMistakes, classifySpelling, recentMistakes, spellPatterns, viewMistakes, type MissFilter, type MistakeRow } from './mistakes'
 import type { LogRow, Word } from '@/data/types'
 
 describe('오답노트: 철자 실수 나누기 (12/10)', () => {
@@ -119,6 +121,20 @@ describe('오답노트: 단어로 묶기 · 고쳤어요 · 필터 (12/13)', () 
     expect(viewMistakes(rows, { ...f0, skill: 'spelling', min: 2 }).map((g) => g.word.lemma)).toEqual(['adapt'])
     expect(viewMistakes(rows, { ...f0, sort: 'recent' })[0].word.lemma).toBe('abandon')
     expect(viewMistakes(rows, { ...f0, sort: 'days' }).map((g) => [g.word.lemma, g.days]).at(-1)).toEqual(['adapt', 1])
+  })
+})
+
+describe('오답노트 기간은 0시에 바뀐다 (12/25)', () => {
+  it('「오늘」은 오늘 0시부터, 7일은 오늘까지 이레', async () => {
+    const at = (day: number, h: number, m = 0) => new Date(2026, 11, day, h, m).getTime()
+    const now = at(25, 9)
+    const miss = (id: string, t: number) => ({ cardId: `${id}|meaning`, wordId: id, skill: 'meaning', at: t, rating: 1, correct: false, ms: 1000 }) as LogRow
+    await db.words.bulkPut(['a#n', 'b#n', 'c#n', 'd#n'].map((id) => ({ id, lemma: id[0], pos: 'n', ko: id }) as Word))
+    await db.logs.bulkAdd([miss('a#n', at(25, 0, 10)), miss('b#n', at(24, 22)), miss('c#n', at(19, 0, 10)), miss('d#n', at(18, 23, 50))])
+    const ids = async (days: number) => (await recentMistakes(days, now)).map((r) => r.word.id).sort()
+    expect(await ids(1)).toEqual(['a#n'])
+    expect(await ids(7)).toEqual(['a#n', 'b#n', 'c#n'])
+    expect(await ids(0)).toHaveLength(4)
   })
 })
 

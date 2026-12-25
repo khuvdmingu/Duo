@@ -40,7 +40,7 @@ public class DuoWidgetFriend extends AppWidgetProvider {
         WidgetData.bindCharacter(v, d);
         // 배고픈 판(widget_friend_nap)은 조는 장면 그대로. 낮 판만 기분 장면 (12/11)
         if (!hungry) WidgetData.bindMood(v, d, WidgetData.dayMood(d));
-        int n = d.optInt("streak", 0);
+        int n = WidgetData.streak(d);
         String t;
         if (!WidgetData.ready(d)) t = "앱 열기";
         else if (WidgetData.streakAtRisk(d)) t = "자정 전!"; // 12/10: 밤 10시 넘도록 오늘 몫 전

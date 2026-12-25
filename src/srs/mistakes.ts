@@ -1,5 +1,6 @@
 import { db } from '@/db/db'
 import type { LogRow, Word } from '@/data/types'
+import { startOfDayOffset } from '@/lib/utils'
 import { meaningMixSince, type MeaningMix } from './meaningMix'
 
 /*
@@ -37,9 +38,9 @@ export const dayOf = (at: number) => {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
 }
 
-/** days 가 0 이하면 전체 기간 (12/13) */
+/** 오늘까지 days 일 (1이면 오늘 0시부터. 12/25: 24시간 전부터라 「오늘」에 어제 저녁 것이 섞였다). days 가 0 이하면 전체 기간 (12/13) */
 export async function recentMistakes(days: number, now = Date.now()): Promise<MistakeRow[]> {
-  const since = days > 0 ? now - days * 86_400_000 : 0
+  const since = days > 0 ? startOfDayOffset(1 - days, new Date(now)) : 0
   const all = await db.logs.where('at').aboveOrEqual(since).toArray()
   return buildMistakes(all, await meaningMixSince(since), async (ids) => (await db.words.bulkGet(ids)).filter((w): w is Word => !!w))
 }

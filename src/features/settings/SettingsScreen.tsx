@@ -45,7 +45,7 @@ import { BGM_TRACKS, bgmAllIds, bgmConfigure, bgmCurrent, bgmNext, bgmNow, bgmPl
 import { addMyMusic, listMyMusic, myMusicReady } from '@/lib/myMusic'
 import { MyMusicList } from './MyMusicList'
 import { APP_ICONS, APP_ICON_GROUPS, appIconSupported, patchWidget, setAppIcon } from '@/native/widget'
-import { PACK_KINDS, PACK_LABEL, downloadPacks, packManifest, packStatus, packSupported, packTokenRefused, removePacks, type PackKind, type PackManifest } from '@/native/audioPack'
+import { PACK_KINDS, PACK_LABEL, downloadPacks, joinPackDownload, packManifest, packStatus, packSupported, packTokenRefused, removePacks, type PackKind, type PackManifest } from '@/native/audioPack'
 import { Progress } from '@/components/ui/progress'
 import { Capacitor } from '@capacitor/core'
 import { BUILD, checkForUpdate, isIos, lastCheckFailed, type UpdateInfo } from '@/native/update'
@@ -834,13 +834,11 @@ export function SettingsScreen({ onExit, onGuide, onTour, onWidgets, start }: { 
         <Field icon={ShieldCheck} label="학습 기록 백업" hint="기록은 이 기기에만 남아요.">
           {/* 되돌린 설정을 바로 적용한다 (Duet X7: 글자 크기·소리·알림이 앱을 다시 켤 때까지 옛 값이었다) */}
           <BackupPanel
-            onRestored={() =>
-              void (async () => {
-                forgetCoachCache()
-                reminderKey = null // 되돌린 기록으로 알림도 다시 잡는다
-                setS(await persist({}))
-              })()
-            }
+            onRestored={async () => {
+              forgetCoachCache()
+              reminderKey = null // 되돌린 기록으로 알림도 다시 잡는다
+              setS(await persist({}))
+            }}
           />
         </Field>
         {/* 12/22: 자꾸 틀리는 단어를 Claude 에게 물어 받은 답을 넣는 곳 (묻는 단추는 오답노트, lib/aiNotes.ts) */}
@@ -1431,7 +1429,10 @@ function AudioPackField() {
   useEffect(() => {
     void packStatus(true).then(setSt)
     void packManifest().then(setM)
-  }, [])
+    // 받는 중에 설정을 나갔다 왔으면 그 받기를 이어서 보여 준다
+    const going = joinPackDownload((r, label) => setProg({ r, label }))
+    if (going) void follow(going)
+  }, []) // eslint-disable-line react-hooks/exhaustive-deps
   const have = PACK_KINDS.filter((k) => st?.kinds[k])
   const total = m ? m.packs.reduce((s, p) => s + p.bytes, 0) : 0
   // 12/9: 묶음마다 판(version)을 따로 본다 → 한국어 묶음이 새로 생겨도 받아 둔 영어 묶음은 다시 받지 않는다
@@ -1443,8 +1444,11 @@ function AudioPackField() {
     if (!m) return
     setErr('')
     setProg({ r: 0, label: '' })
+    await follow(downloadPacks(m, (r, label) => setProg({ r, label }), only))
+  }
+  async function follow(p: Promise<void>) {
     try {
-      await downloadPacks(m, (r, label) => setProg({ r, label }), only)
+      await p
     } catch (e) {
       // 영어 오류만 나오면 다시 받아도 되는지 알 수 없어 한 마디를 붙인다 (12/20 W74)
       setErr(`받지 못했어요. 인터넷과 저장 공간을 확인하고 다시 받아 주세요. (${String((e as Error)?.message ?? e)})`)

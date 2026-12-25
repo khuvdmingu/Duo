@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { DateField } from '@/components/ui/picker'
 import { ask } from '@/lib/ask'
@@ -17,11 +17,25 @@ export function ResetPanel() {
   const a = from <= to ? from : to
   const b = from <= to ? to : from
 
+  // 세는 동안 날짜를 바꾸면 앞 기간의 결과는 버린다 (12/25: 바꾼 기간에 앞 기간의 수가 붙었다)
+  const lookSeq = useRef(0)
+  const dropPlan = () => {
+    lookSeq.current++
+    setPlan(null)
+  }
+
   async function look() {
+    const my = ++lookSeq.current
     setBusy(true)
     setMsg('')
-    setPlan(await planReset(a, b))
-    setBusy(false)
+    try {
+      const p = await planReset(a, b)
+      if (my === lookSeq.current) setPlan(p)
+    } catch (e) {
+      setMsg(`되돌릴 내용을 세지 못했어요. 다시 눌러 주세요. (${e instanceof Error ? e.message : String(e)})`)
+    } finally {
+      setBusy(false)
+    }
   }
 
   async function run() {
@@ -50,9 +64,9 @@ export function ResetPanel() {
     <div className="flex flex-col gap-3">
       {/* 글자를 키우거나 폭이 좁으면 두 줄로 (12/23: 날짜 칸이 줄지 않아 화면이 옆으로 밀렸다) */}
       <div className="flex flex-wrap items-center gap-2">
-        <DateField label="시작 날짜" short value={from} max={today} onChange={(k) => (setFrom(k), setPlan(null))} className="w-auto min-w-[9.5rem] flex-1" />
+        <DateField label="시작 날짜" short value={from} max={today} onChange={(k) => (setFrom(k), dropPlan())} className="w-auto min-w-[9.5rem] flex-1" />
         <span className="text-muted-foreground">~</span>
-        <DateField label="끝 날짜" short value={to} max={today} onChange={(k) => (setTo(k), setPlan(null))} className="w-auto min-w-[9.5rem] flex-1" />
+        <DateField label="끝 날짜" short value={to} max={today} onChange={(k) => (setTo(k), dropPlan())} className="w-auto min-w-[9.5rem] flex-1" />
       </div>
       {!plan ? (
         <Button variant="outline" disabled={busy} onClick={() => void look()}>

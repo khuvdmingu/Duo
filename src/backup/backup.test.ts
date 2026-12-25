@@ -14,8 +14,8 @@ vi.mock('@capacitor/share', () => ({ Share: {} }))
 const DAY = 86_400_000
 const T = new Date('2026-12-09T09:00:00+09:00')
 
-const { db, getKV } = await import('@/db/db')
-const { restore, snapshot, validate } = await import('./backup')
+const { db, getKV, setKV } = await import('@/db/db')
+const { autoBackup, DEVICE_KEYS, restore, snapshot, validate } = await import('./backup')
 const { runDataMigrations } = await import('@/db/migrate')
 const { appWordMap, brokenWord, hydrateWords } = await import('@/data/load')
 const { migrateGraduates, GRADUATE_DAYS, graduateDaysOf } = await import('@/srs/graduate')
@@ -224,6 +224,41 @@ describe('Dexie v3 → v4: 자동 백업을 먼저 하고 「원래 앎」 확�
     expect(await db.logs.count()).toBe(logs)
     await restore(file)
     expect((await db.words.get('bread#n'))!.status).not.toBe('learning')
+  })
+})
+
+describe('이 폰에만 맞는 칸과 빈 기록 (12/25)', () => {
+  it('복원해도 이 폰의 파일 목록, 권한, 백업 상태는 지금 값이 남고 나머지는 백업의 값으로 바뀐다', async () => {
+    const [music, memes, ...rest] = DEVICE_KEYS
+    await setKV(music, ['예전 곡'])
+    await setKV(memes, ['예전 짤'])
+    for (const k of rest) await setKV(k, 'old')
+    await setKV('bestStreak', 3)
+    const file = validate(JSON.parse(JSON.stringify(await snapshot())))
+    expect(file.kv.map((k) => k.key)).toEqual(expect.arrayContaining([...DEVICE_KEYS]))
+    // 백업한 뒤: 곡을 더 넣고, 짤 목록 칸은 없어지고, 최고 기록이 바뀌었다
+    await setKV(music, ['예전 곡', '새 곡'])
+    await db.kv.delete(memes)
+    for (const k of rest) await setKV(k, 'now')
+    await setKV('bestStreak', 9)
+    await restore(file)
+    expect(await getKV(music, null)).toEqual(['예전 곡', '새 곡'])
+    expect(await db.kv.get(memes)).toBeUndefined()
+    // 복원 직전 백업이 성공해서 자동 백업 두 칸은 방금 값으로 바뀐다
+    for (const k of rest.filter((k) => !k.startsWith('lastAutoBackup'))) expect(await getKV(k, null)).toBe('now')
+    expect(await getKV<number>('lastAutoBackupAt', 0)).toBeGreaterThan(Date.now() - 60_000)
+    expect(await db.kv.get('lastAutoBackupError')).toBeUndefined()
+    expect(await getKV('bestStreak', 0)).toBe(3)
+  })
+
+  it('학습 기록이 없어도 「지금 저장」과 직전 백업은 쓰고, 저절로 하는 백업은 건너뛴다', async () => {
+    await Promise.all([db.words.clear(), db.cards.clear(), db.logs.clear(), db.kv.delete('lastAutoBackupAt')])
+    expect(await autoBackup('session')).toBe(true)
+    expect(await db.kv.get('lastAutoBackupAt')).toBeUndefined()
+    expect(await autoBackup('manual')).toBe(true)
+    expect(await db.kv.get('lastAutoBackupAt')).toBeDefined()
+    expect(await autoBackup('before-reset')).toBe(true)
+    expect(await webBackups('duo-before-reset-')).toHaveLength(1)
   })
 })
 

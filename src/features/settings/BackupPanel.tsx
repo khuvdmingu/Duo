@@ -27,7 +27,7 @@ const fmt = (ms: number) =>
 const autoName = (n: string) =>
   n.replace('.json', '').replace('duo-auto-', '').replace('duo-before-restore-', '복원 직전 ').replace('duo-before-reset-', '되돌리기 직전 ').replace('duo-before-migrate-', '업데이트 직전 ').replace(/-(\d{2})(\d{2})(\d{2})?$/, ' $1:$2')
 
-export function BackupPanel({ onRestored }: { onRestored: () => void }) {
+export function BackupPanel({ onRestored }: { onRestored: () => void | Promise<void> }) {
   const [lastAuto, setLastAuto] = useState(0)
   const [autoError, setAutoError] = useState<{ at: number; text: string } | null>(null)
   const [lastExport, setLastExport] = useState(0)
@@ -36,6 +36,14 @@ export function BackupPanel({ onRestored }: { onRestored: () => void }) {
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null)
   const [busy, setBusy] = useState(false)
   const file = useRef<HTMLInputElement>(null)
+  // 복원한 뒤 새로 불러오기를 기다리는 중. 그 사이 이 화면을 떠나면 기다리지 않고 바로 불러온다
+  const reloading = useRef(false)
+  useEffect(
+    () => () => {
+      if (reloading.current) window.location.reload()
+    },
+    [],
+  )
 
   const refresh = async () => {
     setLastAuto(await getKV<number>('lastAutoBackupAt', 0))
@@ -82,8 +90,14 @@ export function BackupPanel({ onRestored }: { onRestored: () => void }) {
     const { dropped } = await restore(b)
     // 옛 백업이면 지금 규칙으로 다시 옮긴다 (예: 확인을 맞힌 원래 아는 단어는 33일 뒤로, 12/9)
     await runDataMigrations({ afterRestore: true })
-    setMsg({ ok: true, text: dropped ? `백업으로 복원했어요. 지금 앱에 없는 단어 ${dropped}개는 빼고 되돌렸어요 (공부 기록은 남겨 뒀어요).` : '백업으로 복원했어요.' })
-    onRestored()
+    // 되돌린 설정과 알림을 다 적용한 뒤에 새로 불러온다
+    await onRestored()
+    setMsg({ ok: true, text: dropped ? `백업으로 복원했어요. 지금 앱에 없는 단어 ${dropped}개는 빼고 되돌렸어요 (공부 기록은 남겨 뒀어요). 잠시 뒤 화면을 새로 불러올게요.` : '백업으로 복원했어요. 화면을 새로 불러올게요.' })
+    // 옛 백업에 없는 앱의 새 단어는 앱을 켤 때 채운다 (data/load.ts ensureOxford). 안 불러오면 다시 켤 때까지 빠져 있었다 (12/25)
+    // 뺀 단어가 있으면 그 말을 읽을 시간을 준다
+    reloading.current = true
+    await new Promise((r) => setTimeout(r, dropped ? 6000 : 900))
+    window.location.reload()
   }
 
   return (
@@ -110,7 +124,7 @@ export function BackupPanel({ onRestored }: { onRestored: () => void }) {
         </Button>
         <Button variant="outline" disabled={busy} onClick={() => run(async () => {
           // Z2: autoBackup 은 실패해도 던지지 않고 false 를 돌려준다
-          if (!(await autoBackup('session'))) throw new Error(Capacitor.isNativePlatform() ? '저장하지 못했어요. 폰 저장 공간과 「문서」 폴더 권한을 확인해 주세요.' : '저장하지 못했어요. 브라우저 저장 공간을 확인해 주세요.')
+          if (!(await autoBackup('manual'))) throw new Error(Capacitor.isNativePlatform() ? '저장하지 못했어요. 폰 저장 공간과 「문서」 폴더 권한을 확인해 주세요.' : '저장하지 못했어요. 브라우저 저장 공간을 확인해 주세요.')
           setMsg({ ok: true, text: '지금 상태를 자동 백업에 저장했어요.' })
         })}>
           <DatabaseBackup /> 지금 저장

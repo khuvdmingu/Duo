@@ -114,8 +114,40 @@ export function localPath(kind: PackKind, key: string): string | null {
 /** 낱개 음성의 인터넷 주소. 저장소가 비공개면 없다(null): 받아 둔 묶음 → 폰 음성 */
 export const remoteUrl = (kind: PackKind, key: string): string | null => (status?.pagesOff ? null : `${REMOTE}audio/${kind}/${key}.ogg`)
 
-/** 묶음 받기. onProgress(0~1, 지금 받는 묶음 이름) */
-export async function downloadPacks(m: PackManifest, onProgress: (ratio: number, label: string) => void, only?: PackKind[]): Promise<void> {
+type PackProgress = (ratio: number, label: string) => void
+/** 지금 받는 중인 것 (radioFiles.ts 와 같은 방식). 설정을 나갔다 와도 진행을 이어 보여 준다 (12/25: 막대가 사라지고 다시 누르면 오류가 났다) */
+let inflight: { p: Promise<void>; subs: Set<PackProgress>; last: [number, string] } | null = null
+
+/** 받는 중이면 거기에 붙고, 그 받기가 끝나는 약속을 준다. 아니면 null */
+export function joinPackDownload(onProgress: PackProgress): Promise<void> | null {
+  if (!inflight) return null
+  inflight.subs.add(onProgress)
+  onProgress(...inflight.last)
+  return inflight.p
+}
+
+/** 묶음 받기. onProgress(0~1, 지금 받는 묶음 이름). 이미 받는 중이면 그 받기에 붙는다 */
+export function downloadPacks(m: PackManifest, onProgress: PackProgress, only?: PackKind[]): Promise<void> {
+  const going = joinPackDownload(onProgress)
+  if (going) return going
+  const subs = new Set([onProgress])
+  const last: [number, string] = [0, '']
+  const p = fetchPacks(
+    m,
+    (r, label) => {
+      last[0] = r
+      last[1] = label
+      subs.forEach((f) => f(r, label))
+    },
+    only,
+  ).finally(() => {
+    inflight = null
+  })
+  inflight = { p, subs, last }
+  return p
+}
+
+async function fetchPacks(m: PackManifest, onProgress: PackProgress, only?: PackKind[]): Promise<void> {
   const packs = m.packs.filter((p) => !only || only.includes(p.kind))
   const total = packs.reduce((s, p) => s + p.bytes, 0) || 1
   let before = 0

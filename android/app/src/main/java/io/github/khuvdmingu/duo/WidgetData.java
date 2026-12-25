@@ -44,7 +44,11 @@ final class WidgetData {
             // 그대로 저장
         }
         // 새 단어 목록이 오면 뜻 가리기부터 다시
-        prefs(c).edit().putString("data", json).putBoolean("revealed", false).putInt("qPick", -1).apply();
+        SharedPreferences p = prefs(c);
+        SharedPreferences.Editor e1 = p.edit().putString("data", json).putBoolean("revealed", false).putInt("qPick", -1);
+        // 이미 고른 뜻 고르기 문제는 다음 것으로 넘긴다 (12/25: 앱을 열면 방금 푼 문제가 다시 나왔다)
+        if (p.getInt("qPick", -1) != -1) e1.putInt("qIdx", p.getInt("qIdx", 0) + 1);
+        e1.apply();
         try {
             mergeControls(c, new JSONObject(json));
         } catch (JSONException e) {
@@ -270,9 +274,14 @@ final class WidgetData {
         return Math.max(0, Math.min(100, d.optInt("progress", 0)));
     }
 
+    /** 지금 연속 일수: 마지막으로 이어진 날이 어제보다 앞이면 끊겨서 0 (12/25). 그날(streakDay)이 없는 옛 데이터면 보낸 값 그대로 */
+    static int streak(JSONObject d) {
+        return DuoWidgetDday.daysSince(d.optString("streakDay", "")) > 1 ? 0 : d.optInt("streak", 0);
+    }
+
     /** 연속 학습: 늘 같은 글. 0일이면 「오늘 시작」 */
     static String streakText(JSONObject d, boolean long_) {
-        int n = d.optInt("streak", 0);
+        int n = streak(d);
         if (n <= 0) return "🔥 오늘 시작";
         return long_ ? "🔥 " + n + "일 연속" : "🔥 " + n + "일";
     }
@@ -473,7 +482,7 @@ final class WidgetData {
      * 연속은 오늘 몫(목표)을 채워야 이어지므로 글은 「오늘 몫 채우면 N+1일째」
      */
     static boolean streakAtRisk(JSONObject d) {
-        if (!ready(d) || d.optInt("streak", 0) <= 0) return false;
+        if (!ready(d) || streak(d) <= 0) return false;
         if (fresh(d) && d.optBoolean("doneToday", false)) return false;
         return java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY) >= 22;
     }

@@ -1,5 +1,6 @@
 import { Capacitor, registerPlugin } from '@capacitor/core'
 import type { Character } from '@/components/clawd'
+import { dayKey } from '@/srs/streak'
 
 /*
  * 홈 화면 위젯에 보여 줄 데이터를 안드로이드 쪽(WidgetBridgePlugin.java)으로 넘긴다.
@@ -7,6 +8,8 @@ import type { Character } from '@/components/clawd'
  */
 export interface WidgetPayload {
   streak: number
+  /** 연속에 든 마지막 날 (YYYY-MM-DD, 없으면 ''). 이날이 어제보다 앞이면 위젯은 연속을 0 으로 본다 (12/25: 앱을 안 열면 끊긴 연속이 남았다) */
+  streakDay?: string
   due: number
   newLeft: number
   cheer: string
@@ -186,6 +189,12 @@ export async function patchWidget(p: Partial<WidgetPayload>): Promise<void> {
   } catch {
     // 옛 버전 앱이면 조용히 넘어간다
   }
+}
+
+/** 한 판을 끝까지 했을 때 달라진 값만: 끝 화면에서 앱을 닫아도 위젯이 바뀌게 (12/25: 홈을 다시 열어야 바뀌었다). 응원은 비워서 위젯의 기본 글로 */
+export function widgetRoundDone(s: { streak: number; best: number }): Promise<void> {
+  const day = dayKey()
+  return patchWidget({ streak: s.streak, streakDay: day, best: s.best, day, doneToday: true, progress: 100, cheer: '' })
 }
 
 export async function updateWidget(p: WidgetPayload): Promise<void> {

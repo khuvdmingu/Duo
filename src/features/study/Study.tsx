@@ -57,6 +57,7 @@ import { useBackGuard } from '@/lib/backKey'
 import { pictureCue } from '@/srs/picture'
 import { QUIZ_MODES, heldBy, quizModeOf, saveQuizMode } from '@/srs/quizMode'
 import { headsetOn } from '@/native/audioPack'
+import { widgetRoundDone } from '@/native/widget'
 import { muteWithoutHeadset } from '@/lib/headsetRule'
 import type { QuizMode } from '@/data/types'
 import { afterAnswerStreak } from '@/fun/streakPlus'
@@ -772,6 +773,7 @@ function Round({ onExit, onDecisions, onMistakes, newCount, quick, onGo, plan, o
     let next: Summary['next'] = null
     try {
       s = await markTodayDone()
+      void widgetRoundDone(s)
       void autoBackup('session')
       invalidateModel() // Duet T1
       const { cards, correct } = stats.current

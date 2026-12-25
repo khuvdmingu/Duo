@@ -23,7 +23,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Progress } from '@/components/ui/progress'
 import { getKV, setKV } from '@/db/db'
 import { DEFAULT_SETTINGS, type PlacementResult, type Settings } from '@/data/types'
-import { cn, daysUntil, startOfToday } from '@/lib/utils'
+import { cn, daysUntil, startOfDayOffset, startOfToday } from '@/lib/utils'
 import { computeGoal, dailyNewTarget, LAST_STRETCH_DAYS, type GoalProgress } from '@/srs/progress'
 import { bulkWatch, reopenBulkLevel, screenable, unscreenedGoal, type BulkWatch } from '@/features/check/yesno'
 import { checkCardSec, dueCounts, getSettings, introducedToday, MAX_REVIEWS, newWordBudget, restEasyChecks, reviewCap } from '@/srs/session'
@@ -245,8 +245,10 @@ export function Home({ go, onFeature, onStudy, startReq = 0, onStartHandled }: {
       // 「괜찮아요」로 넘긴 수준은 확인이 8개 더 쌓일 때까지 다시 묻지 않는다
       const dismissed = await getKV<Record<string, number>>('bulkWatchDismiss', {})
       const watch = (await bulkWatch()).filter((x) => x.checked >= (dismissed[x.level] ?? 0) + 8)
-      const miss30 = (await db.logs.where('at').aboveOrEqual(Date.now() - 30 * 86_400_000).toArray()).filter((l) => !l.correct)
-      const wrong7 = new Set(miss30.filter((l) => l.at >= Date.now() - 7 * 86_400_000).map((l) => l.wordId)).size
+      // 오답노트의 「7일」「30일」과 같은 날 기준 (오늘까지 이레, 서른 날. srs/mistakes.ts recentMistakes, 12/25)
+      const miss30 = (await db.logs.where('at').aboveOrEqual(startOfDayOffset(-29)).toArray()).filter((l) => !l.correct)
+      const since7 = startOfDayOffset(-6)
+      const wrong7 = new Set(miss30.filter((l) => l.at >= since7).map((l) => l.wordId)).size
       const missBy = new Map<string, number>()
       for (const l of miss30) missBy.set(l.wordId, (missBy.get(l.wordId) ?? 0) + 1)
       const hot30 = [...missBy.values()].filter((n) => n >= 3).length
@@ -294,6 +296,7 @@ export function Home({ go, onFeature, onStudy, startReq = 0, onStartHandled }: {
       const dday = exam >= 0 ? exam : s.goalDate ? daysUntil(s.goalDate) : null
       void updateWidget({
         streak: streakOf(days),
+        streakDay: Object.keys(days).filter((k) => keptDay(days[k])).sort().at(-1) ?? '',
         due,
         newLeft: left,
         cheer: palText(cheer({ allDone: due === 0 && left === 0, cardsToday: days[dayKey()]?.cards ?? 0, streak: streakOf(days), slot: slotAt()?.key ?? null }).text),

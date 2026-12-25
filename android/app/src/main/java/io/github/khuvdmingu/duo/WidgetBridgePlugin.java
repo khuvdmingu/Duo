@@ -137,7 +137,9 @@ public class WidgetBridgePlugin extends Plugin {
             return;
         }
         WidgetData.patch(getContext(), json);
-        WidgetData.refreshListen(getContext());
+        // 연속이 오면 한 판을 끝낸 것이라 모든 위젯을, 아니면 듣기 위젯만 (12/25)
+        if (json.contains("\"streak\"")) WidgetData.refreshAll(getContext());
+        else WidgetData.refreshListen(getContext());
         call.resolve();
     }
 

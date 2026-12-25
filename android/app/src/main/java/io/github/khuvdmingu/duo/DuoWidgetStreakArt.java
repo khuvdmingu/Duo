@@ -24,7 +24,7 @@ public class DuoWidgetStreakArt extends AppWidgetProvider {
 
     static void render(Context c, AppWidgetManager m, int id) {
         JSONObject d = WidgetData.load(c);
-        int n = d.optInt("streak", 0);
+        int n = WidgetData.streak(d);
         boolean hungry = DuoWidgetFriend.hungry(d);
         boolean studied = WidgetData.studiedToday(d);
         // 키위 · Clawd 중 하나 (bindCharacter 와 같은 규칙: 키위가 아니면 픽셀 친구, 「둘 다」면 날마다 번갈아)

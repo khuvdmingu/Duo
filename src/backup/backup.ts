@@ -127,7 +127,17 @@ function reviveCards(cards: CardRow[]): CardRow[] {
   })
 }
 
-/** 복원: 지금 상태를 먼저 따로 저장해 두고 전부 바꾼다 */
+/**
+ * 복원해도 이 폰의 지금 값을 그대로 두는 kv 칸 (12/25). 공부 기록이 아니라 이 폰의 파일, 권한, 백업 상태를 적은 칸이라,
+ * 백업의 값으로 바꾸면 폰의 실제 모습과 어긋난다. 지금 값이 없으면 백업의 값도 넣지 않는다 (다른 폰의 값일 수 있다).
+ * - myMusic, myMemes, radioFiles: 이 폰에 넣어 둔 파일의 목록. 백업한 뒤에 넣은 곡과 짤이 목록에서 사라져 파일만 남았다
+ * - lastAutoBackupAt, lastAutoBackupError: 이 폰에서 자동 백업이 된 때와 실패한 까닭
+ * - notifyDenied: 이 폰에서 알림 권한을 거절했나
+ * - listenReadyKey: 이 폰의 재생 서비스에 넘겨 둔 듣기 판
+ */
+export const DEVICE_KEYS: readonly string[] = ['myMusic', 'myMemes', 'radioFiles', 'lastAutoBackupAt', 'lastAutoBackupError', 'notifyDenied', 'listenReadyKey']
+
+/** 복원: 지금 상태를 먼저 따로 저장해 두고 전부 바꾼다 (이 폰에만 맞는 칸은 남긴다, DEVICE_KEYS) */
 export async function restore(b: BackupFile): Promise<{ dropped: number }> {
   // 지금 상태를 못 남겼으면 지우지 않고 멈춘다 (12/10 K4: 예전엔 실패해도 그대로 전부 지웠다)
   if (!(await autoBackup('before-restore'))) throw new Error('지금 기록을 먼저 백업하지 못해서 복원을 멈췄어요. 저장 공간을 확인하고 다시 해 주세요.')
@@ -138,11 +148,12 @@ export async function restore(b: BackupFile): Promise<{ dropped: number }> {
   const words = gone.size ? all.filter((w) => !gone.has(w.id)) : all
   const cards = gone.size ? b.cards.filter((c) => !gone.has(c.wordId)) : b.cards
   await db.transaction('rw', db.words, db.cards, db.logs, db.kv, db.batches, async () => {
+    const mine = await db.kv.where('key').anyOf([...DEVICE_KEYS]).toArray()
     await Promise.all([db.words.clear(), db.cards.clear(), db.logs.clear(), db.kv.clear(), db.batches.clear()])
     await db.words.bulkAdd(words)
     await db.cards.bulkAdd(reviveCards(cards))
     await db.logs.bulkAdd(b.logs)
-    await db.kv.bulkAdd(b.kv)
+    await db.kv.bulkAdd([...b.kv.filter((r) => !DEVICE_KEYS.includes(r.key)), ...mine])
     if (b.batches?.length) await db.batches.bulkAdd(b.batches)
     // 옛 백업(지금 규칙 전)을 되돌려도 지금 규칙으로 다시 옮기게 옮기기 단계를 모두 걸어 둔다.
     // 부른 쪽이 runDataMigrations 를 돌린다 (src/db/migrate.ts, 단계는 몇 번 돌려도 같다)
@@ -166,13 +177,18 @@ class WebBackupDB extends Dexie {
 let webDb: WebBackupDB | null = null
 const wdb = () => (webDb ??= new WebBackupDB())
 
-export type AutoReason = 'daily' | 'session' | 'before-restore' | 'before-reset' | 'before-migrate'
+export type AutoReason = 'daily' | 'session' | 'manual' | 'before-restore' | 'before-reset' | 'before-migrate'
 
-/** 자동 백업. 저장했거나 저장할 기록이 없으면 true, 실패하면 false (폰 기록 옮기기는 false 면 멈춘다) */
+/**
+ * 자동 백업. 저장했거나 저장할 기록이 없으면 true, 실패하면 false (폰 기록 옮기기는 false 면 멈춘다).
+ * 학습 기록이 없어도 「지금 저장」(manual)과 복원, 되돌리기 직전에는 쓴다 (12/25: 안 쓰고 저장했다고 했고, 직접 넣은 단어도 못 남겼다)
+ */
 export async function autoBackup(reason: AutoReason = 'session'): Promise<boolean> {
+  let fresh = false // 아직 학습 기록이 없나
   try {
     const b = await snapshot()
-    if (!b.logs.length && !b.words.some((w) => w.status === 'learning' || w.status === 'known')) return true // 아직 학습 기록이 없으면 건너뜀
+    fresh = !b.logs.length && !b.words.some((w) => w.status === 'learning' || w.status === 'known')
+    if (fresh && (reason === 'daily' || reason === 'session' || reason === 'before-migrate')) return true // 아직 학습 기록이 없으면 건너뜀
     const data = JSON.stringify(b)
     const name = reason.startsWith('before-') ? `duo-${reason}-${stampTime()}.json` : `duo-auto-${stamp()}.json`
     if (native()) {
@@ -195,7 +211,8 @@ export async function autoBackup(reason: AutoReason = 'session'): Promise<boolea
     console.warn('자동 백업 실패', e)
     // DB 자체가 닫혔거나 꽉 찼으면 이 기록도 실패할 수 있다. 그래도 false 를 돌려주도록 삼킨다
     await setKV('lastAutoBackupError', { at: Date.now(), text: String(e) }).catch(() => {})
-    return false
+    // 새 폰처럼 학습 기록이 없으면 직전 백업을 못 써도 복원과 되돌리기를 막지 않는다 (예전과 같음)
+    return fresh && reason !== 'manual'
   }
 }
 
