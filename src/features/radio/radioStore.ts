@@ -128,18 +128,37 @@ export function takeRadioStart(): { id: string; auto: boolean } | null {
   return p
 }
 
+/* ---------- 새로 들어온 회차 (12/25) ---------- */
+
+const SEEN_KEY = 'radioSeen'
+
+/**
+ * 회차를 이 앱에서 처음 본 때. 만든 날(createdAt)로 새것을 가리면, 만든 지 한참 뒤에 앱에 들어온 회차가 새것으로 안 보인다.
+ * 처음 한 번은 견줄 것이 없어 만든 날을 쓴다 (모두 「새로」가 되지 않게)
+ */
+export async function noteEpisodes(eps: Episode[], now = Date.now()): Promise<Record<string, number>> {
+  const seen = await getKV<Record<string, number>>(SEEN_KEY, {})
+  const first = !Object.keys(seen).length
+  const add = eps.filter((e) => !seen[e.id])
+  if (!add.length) return seen
+  const next = { ...seen }
+  for (const e of add) next[e.id] = first ? Math.min(now, Date.parse(e.createdAt) || now) : now
+  await setKV(SEEN_KEY, next)
+  return next
+}
+
 /* ---------- 목록 고르기 · 플레이어 보기 (기억) ---------- */
 
 export interface RadioPrefs {
-  cat: string
-  lang: 'all' | 'ko' | 'en'
+  /** 카테고리에서 「안 들은 것만」 (12/25). 전에 있던 cat, lang 은 서가로 바뀌며 안 쓴다 */
+  left: boolean
   speed: number
   /** 플레이어 가운데: 표지(핵심 요약) · 목차 · 스크립트 · 단어(인덱스) */
   view: 'cover' | 'chapters' | 'script' | 'index'
 }
 
 const PREFS_KEY = 'radioPrefs'
-const DEFAULT_PREFS: RadioPrefs = { cat: 'all', lang: 'all', speed: 1, view: 'cover' }
+const DEFAULT_PREFS: RadioPrefs = { left: false, speed: 1, view: 'cover' }
 
 export async function getRadioPrefs(): Promise<RadioPrefs> {
   return { ...DEFAULT_PREFS, ...(await getKV<Partial<RadioPrefs>>(PREFS_KEY, {})) }

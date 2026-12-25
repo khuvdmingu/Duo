@@ -63,16 +63,22 @@ describe('앞으로 들어올 회차', () => {
 describe('줄에 보일 글', () => {
   it('단어 회차는 단어를, 접사 회차는 뜻을 앞세운다', () => {
     expect(rowText(eps.find((e) => e.id === 'w012')!)).toMatchObject({ main: 'swear, wealth, wise', en: true })
+    // 제목 「B2 단어 10개 - facility, threat, bond」 와 같은 단어로 시작하고, 나머지는 빠짐없이
+    const w1 = eps.find((e) => e.id === 'w001')!
+    const t = rowText(w1)
+    expect(t.main).toBe('facility, threat, bond')
+    expect([...t.main.split(', '), ...t.sub.split(', ')].sort()).toEqual([...w1.words].sort())
     expect(rowText(eps.find((e) => e.id === 'a-re')!).main).toBe('다시, 뒤로, 그 너머')
     expect(rowText(eps.find((e) => e.id === 'ep002-ko')!).main).toBe('con의 변형 원리와 핵심 의미')
   })
-  it('다음 차례는 다 들은 회차를 빼고, 새 회차는 열흘 안에 들어온 안 튼 것만', () => {
+  it('다음 차례는 다 들은 회차를 빼고 영어 진행을 뒤로, 새 회차는 이레 안에 들어온 안 튼 것만', () => {
     const now = Date.parse('2026-12-25T12:00:00Z')
-    const a = mk({ id: 'a', priority: 1, createdAt: '2026-12-24' })
-    const b = mk({ id: 'b', priority: 2, createdAt: '2026-12-01' })
-    const d = mk({ id: 'd', priority: 3, createdAt: '2026-12-25' })
+    const day = 86_400_000
+    const a = mk({ id: 'a', priority: 1 })
+    const b = mk({ id: 'b', priority: 2, lang: 'en' })
+    const d = mk({ id: 'd', priority: 3 })
     const pos = { a: { pos: 0, dur: 600, heard: 600, at: 1, done: true } }
-    expect(upNext([a, b, d], pos).map((e) => e.id)).toEqual(['b', 'd'])
-    expect(freshEpisodes([a, b, d], pos, now).map((e) => e.id)).toEqual(['d'])
+    expect(upNext([a, b, d], pos).map((e) => e.id)).toEqual(['d', 'b'])
+    expect(freshEpisodes([a, b, d], pos, { a: now, b: now - 8 * day, d: now - day }, now).map((e) => e.id)).toEqual(['d'])
   })
 })

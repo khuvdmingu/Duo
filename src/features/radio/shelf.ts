@@ -57,7 +57,12 @@ export interface RowText {
 /** 목록 한 줄의 글. 단어 회차는 제목 대신 단어를, 접사 회차는 뜻을 앞세운다 (접사는 왼쪽 칸에 크게) */
 export function rowText(e: Episode): RowText {
   const t = listTitle(e)
-  if (e.category === 'words' && e.words.length > 3) return { main: e.words.slice(0, 3).join(', '), sub: e.words.slice(3).join(', '), en: true }
+  if (e.category === 'words' && e.words.length > 3) {
+    // 제목에 단어가 있으면 그 단어를 먼저 (홈, 알림, 플레이어에 보이는 제목과 같은 말로 시작하게)
+    const named = t.head !== e.title ? t.head.split(/, */).filter((w) => e.words.includes(w)) : []
+    const ws = [...named, ...e.words.filter((w) => !named.includes(w))]
+    return { main: ws.slice(0, 3).join(', '), sub: ws.slice(3).join(', '), en: true }
+  }
   if (e.category === 'affix' && affixMarks(e).length) {
     const split = t.head !== e.title
     return { main: split ? t.sub : t.head.replace(/^접[두미]사 /, ''), sub: e.words.length ? e.words.join(', ') : e.summary, en: false }
@@ -135,17 +140,20 @@ export function shelfGroups(eps: Episode[]): ShelfGroup[] {
 
 export const isHeard = (pos: RadioPosMap, e: Episode): boolean => heardRatio(pos[e.id], e.durationSec) >= 1
 
-/** 아직 다 안 들은 회차를 편성 차례로 (「다음 차례」) */
-export const upNext = (eps: Episode[], pos: RadioPosMap): Episode[] => sortEpisodes(eps).filter((e) => !isHeard(pos, e))
+/** 아직 다 안 들은 회차를 편성 차례로 (「다음 차례」). 어려운 영어 진행은 맨 뒤로 */
+export const upNext = (eps: Episode[], pos: RadioPosMap): Episode[] =>
+  sortEpisodes(eps)
+    .filter((e) => !isHeard(pos, e))
+    .sort((a, b) => Number(a.lang === 'en') - Number(b.lang === 'en'))
 
 const DAY = 86_400_000
 /** 「새로 들어온 회차」로 칠 날 수 (앱에는 일주일에 한 번 모아 들어온다) */
-export const FRESH_DAYS = 10
+export const FRESH_DAYS = 7
 
-/** 만든 지 열흘이 안 됐고 아직 안 튼 회차, 새것부터 */
-export function freshEpisodes(eps: Episode[], pos: RadioPosMap, now = Date.now()): Episode[] {
+/** 앱에 들어온 지 이레가 안 됐고 아직 안 튼 회차, 새것부터. seen: 회차를 처음 본 때 (radioStore.noteEpisodes) */
+export function freshEpisodes(eps: Episode[], pos: RadioPosMap, seen: Record<string, number>, now = Date.now()): Episode[] {
   const from = now - FRESH_DAYS * DAY
   return sortEpisodes(eps)
-    .filter((e) => !pos[e.id] && Date.parse(e.createdAt) >= from)
-    .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+    .filter((e) => !pos[e.id] && (seen[e.id] ?? 0) >= from)
+    .sort((a, b) => seen[b.id] - seen[a.id])
 }
