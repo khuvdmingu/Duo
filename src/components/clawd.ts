@@ -5,6 +5,7 @@
  * 몸짓(CLAWD_MOVES)도 코드로: 칸을 옮기고 늘이고, 눈 모양·팔·소품(하트·생각 점·우산…)을 바꾼다.
  * 앱(KiwiStage)과 위젯 그림(scripts/widget-kiwi-frames.py)이 같은 모양을 쓴다.
  * 12/22: 꽃게와 새 친구 여섯은 clawdFriends.ts, 계절 몸짓은 clawdSeason.ts 에
+ * 12/25: 마음이 보이는 몸짓(맞힘, 틀림, 연속 정답, 오랜만, 목표 채움, 기다림)은 clawdFeel.ts 에
  * 12/12: 입체 모습(depth) · 색과 무늬(skin) · 새 옷 · 새 눈 · 새 몸짓은 clawdLooks.ts · clawdMoves.ts 에 (여기선 이어 붙이기만)
  */
 import { CLAWD_OUTFIT_NAME2, CLAWD_SKINS, fancyEye, isFancyEye, outfits2, shadeOf, tintOf, type ClawdOutfit2, type ClawdSkin } from './clawdLooks'
@@ -13,6 +14,7 @@ import { FRIEND_BODY, FRIEND_KINDS, FRIEND_NAME, FRIEND_SPOTS, NO_LEGS, crabBody
 import { CLAWD_MOVES2, CLAWD_MOVE_NAME2, extras2, movePose2, type ClawdExtra2, type ClawdMove2 } from './clawdMoves'
 import { RICH, RICH_SEC, drawRich } from './clawdRich'
 import { CLAWD_MOVES3, CLAWD_MOVE_NAME3, extras3, isSeasonMove, movePose3, type ClawdExtra3, type ClawdMove3 } from './clawdSeason'
+import { CLAWD_MOVES4, CLAWD_MOVE_NAME4, extras4, isFeelMove, movePose4, type ClawdExtra4, type ClawdMove4 } from './clawdFeel'
 import { dustPuff, type Anchors, type Put } from './motionKit'
 export type { Put }
 
@@ -46,6 +48,8 @@ export type ClawdExtra =
   // 12/12 (clawdMoves.ts) · 12/22 계절 (clawdSeason.ts)
   | ClawdExtra2
   | ClawdExtra3
+  // 12/25 마음이 보이는 몸짓 (clawdFeel.ts)
+  | ClawdExtra4
 /** 머리·몸 꾸미기 (12/8 시안): 학사모·안경·목도리·산타 모자·비니·새싹·리본·왕관 */
 export type ClawdOutfit = 'grad' | 'glasses' | 'scarf' | 'santa' | 'beanie' | 'sprout' | 'bow' | 'crown' | ClawdOutfit2
 export const CLAWD_OUTFIT_NAME: Record<ClawdOutfit, string> = {
@@ -83,8 +87,10 @@ export type ClawdPose = {
   /** 세로로 늘이기·누르기 (숨쉬기·착지), 가로 (빙글 돌기·젤리) */
   sy?: number
   sx?: number
-  /** 몸 전체를 옆으로 (칸, 춤·덜덜) */
+  /** 몸 전체를 옆으로 (칸, 춤·덜덜). 화면 기준이라 보는 쪽과 상관없다 */
   dx?: number
+  /** 보는 쪽으로 나아간 칸 수 (12/25, 달려오기·결승 테이프). 왼쪽을 보면 왼쪽으로 간다 */
+  fwd?: number
   /** 위쪽일수록 옆으로 기울이기 (칸, 바람·춤) */
   lean?: number
   /** 앞으로 숙이기 (칸, 꾸벅 인사·훌쩍) — lean 과 달리 보는 쪽 기준. 옷 'bow'(리본)와 헷갈리지 않게 bend */
@@ -170,7 +176,7 @@ export function clawdCells(pose: ClawdPose, face: 1 | -1 = 1, variant: PixelKind
     if (!outfits2(pose.outfit, worn, skin?.base ?? CLAWD_BODY, pose.skinT ?? 0)) outfits(pose.outfit, worn)
   }
   if (pose.dust !== undefined) dustPuff(flat, pose.dust)
-  if (!extras2(pose, flat, face, SPOTS[variant]) && !extras3(pose, flat, SPOTS[variant])) extras(pose, flat, variant, face)
+  if (!extras2(pose, flat, face, SPOTS[variant]) && !extras3(pose, flat, SPOTS[variant]) && !extras4(pose, flat, SPOTS[variant])) extras(pose, flat, variant, face)
   // 땅속으로 쏙: 통째로 내리고 땅 아래는 자른다
   // 몸짓은 Clawd 기준(5줄 내려가면 눈만 보임)으로 적혀 있다 → 친구는 제 눈높이에 맞춰 덜·더 내려간다
   const raw = pose.sink ?? 0
@@ -819,7 +825,7 @@ export function drawClawd(c: CanvasRenderingContext2D, x: number, ground: number
   // 빙글: 가로 크기가 0 을 지나면 뒤돌아선다
   const f = (sxRaw < 0 ? -face : face) as 1 | -1
   const sx = Math.max(0.08, Math.abs(sxRaw))
-  const cx = x + (pose.dx ?? 0) * p
+  const cx = x + ((pose.dx ?? 0) + (pose.fwd ?? 0) * face) * p
   // 숙이기(bend)는 보는 쪽으로: 왼쪽을 보면 왼쪽으로 숙인다
   const lean = (pose.lean ?? 0) + (pose.bend ?? 0) * f
   const rot = ((Math.round(pose.rot ?? 0) % 4) + 4) % 4
@@ -869,6 +875,8 @@ export type ClawdMove =
   // 12/12 (clawdMoves.ts) · 12/22 계절 (clawdSeason.ts)
   | ClawdMove2
   | ClawdMove3
+  // 12/25 마음이 보이는 몸짓 (clawdFeel.ts)
+  | ClawdMove4
 
 /** 몸짓 길이(초) */
 export const CLAWD_MOVES: Record<ClawdMove, number> = {
@@ -878,6 +886,7 @@ export const CLAWD_MOVES: Record<ClawdMove, number> = {
   blush: 2.6, tilt: 2.4, greet: 2.0, sparkle: 2.4, confetti: 2.8, sniff: 2.6, idea: 2.2, snack: 3.6,
   ...CLAWD_MOVES2,
   ...CLAWD_MOVES3,
+  ...CLAWD_MOVES4,
 }
 export const CLAWD_MOVE_NAME: Partial<Record<ClawdMove, string>> = {
   read: '책 읽기',
@@ -898,6 +907,7 @@ export const CLAWD_MOVE_NAME: Partial<Record<ClawdMove, string>> = {
   snack: '쿠키 냠냠',
   ...CLAWD_MOVE_NAME2,
   ...CLAWD_MOVE_NAME3,
+  ...CLAWD_MOVE_NAME4,
 }
 
 /** 상황별 몸짓 묶음 (키위 KiwiPool 과 같은 이름) */
@@ -909,7 +919,7 @@ export const CLAWD_POOLS: Record<string, ClawdMove[]> = {
   gladhop: ['jump', 'cheer', 'dance', 'spin', 'love', 'jelly', 'wave', 'balloon', 'card', 'sparkle', 'rope', 'juggle', 'hula', 'clap', 'tumble', 'wink', 'disco'],
   any: [
     'look', 'think', 'type', 'stretch', 'jelly', 'tapdance', 'wave', 'nod', 'sit', 'spin', 'dance', 'sing', 'read', 'card', 'balloon', 'yawn', 'sneeze',
-    'yoyo', 'plane', 'gum', 'magnify', 'coffee', 'bubbles', 'hiccup', 'fish', 'moonwalk', 'write', 'selfie', 'magic', 'header', 'juggle', 'squat', 'lift', 'sidebend', 'sneak', 'peek', 'books',
+    'yoyo', 'plane', 'gum', 'magnify', 'coffee', 'bubbles', 'hiccup', 'fish', 'moonwalk', 'write', 'selfie', 'magic', 'header', 'juggle', 'squat', 'lift', 'sidebend', 'sneak', 'peek', 'books', 'watch',
   ],
   oops: ['surprise', 'sweat', 'shiver', 'look', 'nod', 'sneeze', 'dizzy', 'hiccup'],
   study: ['type', 'think', 'look', 'nod', 'read', 'read', 'card', 'tilt', 'idea', 'write', 'magnify', 'teach', 'fish', 'books'],
@@ -920,10 +930,17 @@ export const CLAWD_POOLS: Record<string, ClawdMove[]> = {
   hello: ['wave', 'love', 'cheer', 'jump', 'card', 'greet', 'blush', 'flower', 'wink', 'salute', 'alarm'],
   tap: ['love', 'jump', 'spin', 'jelly', 'surprise', 'cheer', 'dance', 'sneeze', 'balloon', 'blush', 'wink', 'smitten', 'highfive', 'tumble', 'gum', 'peek', 'selfie'],
   // 학습 중 친구: 맞힘 · 틀림 · 연속 정답
-  cheer: ['jump', 'cheer', 'love', 'spin', 'jelly', 'card', 'sparkle', 'clap', 'wink', 'stamp', 'highfive', 'salute'],
+  // 12/25: 마음이 보이는 몸짓(clawdFeel.ts)은 두 번씩 넣어 셋에 한 번꼴로 나오게
+  cheer: ['jump', 'cheer', 'love', 'spin', 'jelly', 'card', 'sparkle', 'clap', 'wink', 'stamp', 'highfive', 'salute', 'fist', 'fist', 'nodnod', 'nodnod', 'ahem', 'ahem'],
   // 훌쩍은 한 번만 (틀릴 때마다 울면 기운 빠지니 5번에 1번꼴). 먹구름 · 어질어질도 한 번씩
-  sorry: ['surprise', 'sweat', 'nod', 'tilt', 'sniff', 'gloom', 'dizzy', 'hiccup'],
-  combo: ['dance', 'spin', 'cheer', 'balloon', 'confetti', 'fire', 'fire', 'trophy', 'rocket', 'flag', 'tumble', 'disco'],
+  sorry: ['surprise', 'sweat', 'nod', 'tilt', 'sniff', 'gloom', 'dizzy', 'hiccup', 'droop', 'droop', 'scratch', 'scratch', 'exhale', 'exhale'],
+  combo: ['dance', 'spin', 'cheer', 'balloon', 'confetti', 'fire', 'fire', 'trophy', 'rocket', 'flag', 'tumble', 'disco', 'fever', 'fever', 'starjump', 'starjump', 'drum', 'drum'],
+  // 12/25 새 순간: 겨우 맞힘 · 오래 쉬다 돌아옴 · 목표를 채움 · 기다림
+  relief: ['phew', 'phew', 'phew', 'nodnod', 'blush'],
+  back: ['runhug', 'runhug', 'tearjoy', 'tearjoy', 'dustoff', 'dustoff', 'greet', 'wave', 'love'],
+  goal: ['finish', 'finish', 'gourd', 'gourd', 'firework', 'firework', 'trophy', 'confetti', 'flag'],
+  // 기다림은 재촉으로 보이지 않게 (시계 보기는 홈에서 쉴 때만: any)
+  wait: ['toetap', 'toetap', 'hum', 'hum', 'lookfor', 'lookfor', 'look', 'stretch'],
 }
 /** 계절 몸짓 (12/12, 12/22 늘림): 평소 묶음 사이에 가끔 섞는다 (KiwiStage) */
 export const CLAWD_SEASON_MOVES: Record<'spring' | 'summer' | 'autumn' | 'winter', ClawdMove[]> = {
@@ -1113,7 +1130,7 @@ function movePose(m: ClawdMove, t: number, seed: number): { pose: ClawdPose; lif
     }
     default:
       // 12/22 계절 몸짓 (clawdSeason.ts) · 12/12 새 몸짓 (clawdMoves.ts)
-      return isSeasonMove(m) ? movePose3(m, t, seed, T) : movePose2(m, t, seed, T)
+      return isFeelMove(m) ? movePose4(m, t, seed, T) : isSeasonMove(m) ? movePose3(m, t, seed, T) : movePose2(m, t, seed, T)
   }
 }
 

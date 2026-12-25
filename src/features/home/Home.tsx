@@ -29,7 +29,8 @@ import { bulkWatch, reopenBulkLevel, screenable, unscreenedGoal, type BulkWatch 
 import { checkCardSec, dueCounts, getSettings, introducedToday, MAX_REVIEWS, newWordBudget, restEasyChecks, reviewCap } from '@/srs/session'
 import { reviewMinutes, studyPace, type Pace } from '@/srs/pace'
 import { lastGoalForecast, shownPct, type GoalForecast } from '@/srs/forecast'
-import { addDays, dayKey, getDays, keptDay, streakOf, type DayMap } from '@/srs/streak'
+import { AWAY_DAYS, addDays, awayDays, dayKey, getDays, keptDay, streakOf, type DayMap } from '@/srs/streak'
+import { feelSfx } from '@/lib/feelSfx'
 import { labOn } from '@/fun/lab'
 import { settleStreakPlus, type StreakPlusState } from '@/fun/streakPlus'
 import { StreakPlusPanel } from '@/fun/StreakPlusPanel'
@@ -367,6 +368,26 @@ export function Home({ go, onFeature, onStudy, startReq = 0, onStartHandled }: {
     })()
   }, [recount])
 
+  // 오래 쉬다 돌아옴 (12/25): 나흘 넘게 쉬다 열면 홈 친구들이 한 번 반긴다 (하루에 한 번). 움직임 줄이기면 무대가 가만히 있고, 소리 끄기면 소리도 없다
+  const [welcome, setWelcome] = useState<{ pool: 'back'; id: number; at: number }>()
+  const away = d ? awayDays(d.days) : 0
+  const sayAtRef = useRef(sayAt)
+  sayAtRef.current = sayAt
+  useEffect(() => {
+    if (away < AWAY_DAYS) return
+    const t = setTimeout(() => {
+      try {
+        if (localStorage.getItem(BACK_KEY) === dayKey()) return
+        localStorage.setItem(BACK_KEY, dayKey())
+      } catch {
+        // 저장소를 못 쓰면 이번 한 번만 반긴다
+      }
+      setWelcome({ pool: 'back', id: Date.now(), at: sayAtRef.current })
+      feelSfx.cue('back')
+    }, 900)
+    return () => clearTimeout(t)
+  }, [away])
+
   if (!d) return <p className="p-8 text-center text-muted-foreground">불러오는 중…</p>
 
   const today = d.days[dayKey()]
@@ -468,7 +489,13 @@ export function Home({ go, onFeature, onStudy, startReq = 0, onStartHandled }: {
               height={96}
               tree
               chatty
+              react={welcome}
               say={(() => {
+                // 반기는 몸짓을 하는 동안엔 반가운 말부터 (밀린 복습 쓴소리가 먼저 나오지 않게). 다음 말로 넘어가면(6초마다, 또는 눌러서) 평소 말로
+                if (welcome && sayAt === welcome.at) {
+                  const hi = palText(BACK_LINES[welcome.id % BACK_LINES.length])
+                  return kiwiCount < 2 ? hi : Array.from({ length: kiwiCount }, (_, i) => (i === 0 ? hi : null))
+                }
                 const talk = stageLines({ due: d.due, overdue: d.overdue, newLeft, streak, missedYesterday: !d.days[dayKey(addDays(new Date(), -1))]?.cards, studiedToday: !!today?.cards, done: doneToday, night, hour: hourNow, weather, slot: slotAt()?.key ?? null })
                 // 혼자면 한 줄씩, 친구가 있으면 차례로 주고받는다 (한 번에 한 명만 말함)
                 if (kiwiCount < 2) return palText(talk[sayAt % talk.length])
@@ -821,6 +848,11 @@ function StreakGoal({ streak, goal, hadStreak, onChange }: { streak: number; goa
  * 홈 무대 캐릭터 대사 (짧게, 이모지로 시작). 할 일 → 쓴소리 → 연속 학습 → 시간대·날씨 → 응원 순서로 모아 돌린다.
  * 쓴소리는 사용자가 원해서 넣음(12/7): 밀린 복습·어제 쉰 날·늦게까지 안 한 날에만, 짧고 장난스럽게.
  */
+/** 오래 쉬다 돌아왔을 때 한 번 반긴 날 (하루에 한 번만) */
+const BACK_KEY = 'duo.feel.back'
+/** 오래 쉬다 돌아왔을 때 친구의 첫마디 */
+const BACK_LINES = ['🥹 보고 싶었어요!', '🙌 왔네요, 반가워요!', '🌱 다시 만나서 좋아요', '🤗 기다리고 있었어요']
+
 function stageLines(o: { due: number; overdue: number; newLeft: number; streak: number; missedYesterday: boolean; studiedToday: boolean; done: boolean; night: boolean; hour: number; weather: string; slot: 'morning' | 'lunch' | 'evening' | null }): string[] {
   const out: string[] = []
   if (o.done) out.push('🎉 오늘 몫 끝!', '😎 오늘 정말 수고했어요', '🍵 이제 편하게 쉬어요', '🏅 오늘의 나, 칭찬해요')

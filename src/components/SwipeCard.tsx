@@ -3,6 +3,8 @@ import { Check, Hourglass, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 import { buzz } from '@/lib/sfx'
+import { feelSfx } from '@/lib/feelSfx'
+import { MomentFx } from './MomentFx'
 import { useFoldMoving } from '@/lib/fold'
 
 /*
@@ -78,6 +80,8 @@ export function SwipeCard({ children, onSwipe, mode, labels, tones = {}, enabled
     if (flying || !enabled) return
     if (dir === 'up' && !labels.up) return
     buzz(12)
+    // 카드 넘기는 소리 (12/25): 들릴 듯 말 듯한 종이 소리. 소리 끄기를 따른다
+    feelSfx.cue('turn')
     if (!swipe) return onSwipe(dir)
     setFlying(dir)
     setTimeout(() => onSwipe(dir), 180)
@@ -238,6 +242,8 @@ export function SwipeCard({ children, onSwipe, mode, labels, tones = {}, enabled
           {...handlers}
         >
           {children}
+          {/* 새 카드가 나오면 윤기가 한 번 지나간다 (12/25). 카드가 overflow-hidden 이라 밖으로 넘치지 않는다 */}
+          <MomentFx kind="turn" />
           {swipe && (
             <>
               <Stamp show={pr} className="left-4 border-success text-success">{labels.right}</Stamp>

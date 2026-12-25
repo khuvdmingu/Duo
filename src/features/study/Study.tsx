@@ -23,6 +23,8 @@ import { Emoji } from '@/components/Emoji'
 import { Confetti } from '@/components/Confetti'
 import { comboLine, newWordsLine } from '@/data/quotes'
 import { isMuted, setMuted, sfx } from '@/lib/sfx'
+import { feelSfx } from '@/lib/feelSfx'
+import { MomentFx, type FxKind } from '@/components/MomentFx'
 import { getKV, setKV } from '@/db/db'
 import { AutoSpeakMenuItem } from '@/components/AutoSpeak'
 import { KiwiStage } from '@/components/KiwiStage'
@@ -276,7 +278,8 @@ function Round({ onExit, onDecisions, onMistakes, newCount, quick, onGo, plan, o
     hype({ t: 'boss', w: f.word.lemma, ok, won })
     await saveStrike(f, next, won)
   }
-  const [flash, setFlash] = useState<{ ok: boolean; id: number } | null>(null)
+  // fx = 정답 표시 둘레에 뜨는 순간 효과 (12/25, components/MomentFx.tsx), n = 연속 정답 수
+  const [flash, setFlash] = useState<{ ok: boolean; id: number; fx: FxKind; n?: number } | null>(null)
   const [toast, setToast] = useState<{ text: string; id: number } | null>(null)
   const [soundOff, setSoundOff] = useState(isMuted())
   const cheer = (text: string) => setToast({ text, id: Date.now() })
@@ -356,8 +359,9 @@ function Round({ onExit, onDecisions, onMistakes, newCount, quick, onGo, plan, o
     [],
   )
   /** 맞음·틀림 소리와 연속 정답 */
-  const reward = (ok: boolean) => {
-    setFlash({ ok, id: Date.now() })
+  /** hard = 겨우 맞힘 (12/25): 정답 소리 대신 「휴」 하는 소리와 몸짓 */
+  const reward = (ok: boolean, hard = false) => {
+    const id = Date.now()
     const say = (xs: string[]) => xs[Math.floor(Math.random() * xs.length)]
     // 지친 것 같으면 한 번만 쉬자고 (내 패턴의 지치는 지점, 모르면 40장)
     recent.current = [...recent.current.slice(-7), ok]
@@ -370,6 +374,7 @@ function Round({ onExit, onDecisions, onMistakes, newCount, quick, onGo, plan, o
       }, 900)
     }
     if (!ok) {
+      setFlash({ ok, id, fx: 'wrong' })
       combo.current = 0
       wrongRun.current++
       sfx.wrong()
@@ -380,10 +385,16 @@ function Round({ onExit, onDecisions, onMistakes, newCount, quick, onGo, plan, o
     combo.current++
     const n = combo.current
     if (n >= 3 && (n === 3 || n % 5 === 0)) {
+      setFlash({ ok, id, fx: 'combo', n })
       sfx.combo(n)
       cheer(comboLine(n))
       setBuddy({ pool: 'combo', id: Date.now(), text: `🔥 ${n}연속!` })
+    } else if (hard) {
+      setFlash({ ok, id, fx: 'relief' })
+      feelSfx.cue('relief')
+      setBuddy({ pool: 'relief', id: Date.now(), text: say(['😌 휴, 맞았다', '🙂 겨우 기억났네요', '👍 뜻은 알았어요', '🌱 다음엔 더 쉬워요']) })
     } else {
+      setFlash({ ok, id, fx: 'correct' })
       sfx.correct()
       setBuddy({ pool: 'cheer', id: Date.now(), text: say(['🎉 정답!', '👍 좋아요', '✨ 기억났네요', '💯 바로 그거', '😎 잘하고 있어요']) })
     }
@@ -788,7 +799,9 @@ function Round({ onExit, onDecisions, onMistakes, newCount, quick, onGo, plan, o
       return
     }
     // 승급 소리는 끝 화면 점수 연출(ScoreReveal)이 점수를 다 센 뒤에 낸다 (12/9). 여기선 한 판 끝 팡파르만
-    sfx.done()
+    // 오늘 첫 판이면 「오늘 몫 끝」 소리로 (12/25)
+    if (s.first) feelSfx.cue('goal')
+    else sfx.done()
     const st = stats.current
     const bets = st.betWon + st.betLost ? { won: st.betWon, lost: st.betLost, acc: await betAccuracy() } : undefined
     setDone({ ...st, streak: s.streak, best: s.best, firstToday: s.first, record: s.record, rank: { before: rankBefore.current, after }, bets, show: labOn('finale') ? { h: highlightsOf(plays.current, comment.current), boss: bossOut.current } : undefined, next })
@@ -870,6 +883,11 @@ function Round({ onExit, onDecisions, onMistakes, newCount, quick, onGo, plan, o
         else sfx.wrong()
         void strikeBoss(bossOk)
       } else if (isLast && answer.correct) lastCheer(() => hype({ t: 'correct', w: item.word.lemma, level: item.word.level, combo: combo.current, fast: false, hard: false, comeback: true, last: true }))
+      // 아까 틀린 것을 이번엔 맞힘 (12/25): 채점은 없어도 되찾은 기쁨은 알린다. 또 틀렸을 땐 조용히 넘어간다
+      if (!fighting && answer.correct) {
+        feelSfx.cue('regain')
+        setBuddy({ pool: 'cheer', id: Date.now(), text: '🔁 이번엔 맞혔어요' })
+      }
       setFeedback(item.card.skill !== 'meaning' && item.card.skill !== 'sense' && !answer.correct ? { item, result: answer, leech: false, unlocked: false, again: sameMiss(item, answer), bossHeld: fighting } : null)
       setUndo(null)
       setCurrent(null)
@@ -898,7 +916,7 @@ function Round({ onExit, onDecisions, onMistakes, newCount, quick, onGo, plan, o
     const mem = labOn('hype') || labOn('finale') ? memoryOf(await db.logs.where('wordId').equals(item.card.wordId).toArray(), r.correct) : null
     const out = await applyReview(item.card, r.grade, r.correct, r.ms, new Date(), r.confidence, r.hinted, meaningOk ? undefined : r.typed, { fmt: r.fmt, ex: r.ex, sess: sessId.current, win: winNow() === 'wide' ? 'w' : 'n', ...(r.turned ? { turned: true } : {}), ...(r.pic ? { pic: r.pic } : {}) })
     if (meaningOk) await missSpelling(item.card.wordId, answer.typed, new Date(), { fmt: 'split', ex: r.ex, sess: sessId.current })
-    reward(r.correct)
+    reward(r.correct, r.correct && r.grade === Rating.Hard)
     const daysNow = await recordAnswer(r.correct)
     // 실험실 「연속 기록 다시 짜기」: 오늘 10장 채움 · 30장으로 어제 되살림을 그 자리에서 알린다
     if (labOn('streak')) void afterAnswerStreak(daysNow).then((m) => m && setTimeout(() => cheer(m), 700))
@@ -1390,6 +1408,12 @@ function Round({ onExit, onDecisions, onMistakes, newCount, quick, onGo, plan, o
           </div>
         </div>
       )}
+      {/* 순간 효과 (12/25): 정답 표시와 같은 자리에 따로 둔다. 표시 안에 넣으면 표시가 사라질 때(0.7초) 같이 잘린다 */}
+      {flash && !bossFx && (
+        <div key={`fx-${flash.id}`} className="pointer-events-none fixed top-1/3 left-[calc(50%+var(--shift))] z-30 size-16 -translate-x-1/2">
+          <MomentFx kind={flash.fx} id={flash.id} n={flash.n} />
+        </div>
+      )}
       {toast && (
         <div key={`toast-${toast.id}`} role="status" className="toast-pop pointer-events-none fixed top-20 left-[calc(50%+var(--shift))] z-30 w-max max-w-[calc(var(--free)-32px)] -translate-x-1/2 rounded-[22px] bg-warning px-4 py-2 text-center text-sm font-bold break-keep text-balance text-background shadow-lg">
           {toast.text}
@@ -1425,7 +1449,9 @@ function Round({ onExit, onDecisions, onMistakes, newCount, quick, onGo, plan, o
 /** 단계 안내: 새 단어 훑기 / 떠올리기 시작 */
 function StageView({ stage, onStart }: { stage: Stage; onStart: () => void }) {
   return (
-    <div className="flex flex-1 flex-col">
+    <div className="relative flex flex-1 flex-col overflow-x-clip">
+      {/* 단계가 넘어갈 때 빛이 한 번 훑고 지나간다 (12/25) */}
+      <MomentFx kind="stage" />
       <div className="pt-top flex flex-1 flex-col items-center justify-center gap-4 px-8 text-center">
         <Emoji name={stage.emoji} className="size-24 animate-[pop_600ms_ease-out]" />
         <h2 className="text-2xl font-bold">{stage.title}</h2>
@@ -1705,6 +1731,13 @@ function Done({ s, onExit, onDecisions, onMistakes, onAgain, onGo }: { s: Summar
   // 끝 화면에는 윗줄이 없어서 화면 이름이 「뜻 카드」로 남고 초점도 사라졌다 (12/23)
   const h1 = useRef<HTMLHeadingElement>(null)
   useScreenTitle('학습 끝', h1)
+  // 오늘 첫 판을 끝냈으면 친구들이 바로 축하 몸짓을 시작한다 (12/25). 무대가 뜬 뒤에 바뀐 값만 반응으로 받는다
+  const [hooray, setHooray] = useState<{ pool: 'goal'; id: number }>()
+  useEffect(() => {
+    if (!s.firstToday) return
+    const t = setTimeout(() => setHooray({ pool: 'goal', id: Date.now() }), 450)
+    return () => clearTimeout(t)
+  }, [s.firstToday])
   return (
     <div className="flex min-h-full flex-col">
       <h1 ref={h1} tabIndex={-1} className="sr-only">
@@ -1712,10 +1745,19 @@ function Done({ s, onExit, onDecisions, onMistakes, onAgain, onGo }: { s: Summar
       </h1>
       <Confetti burst={s.rank.before && s.rank.after.tier.from > s.rank.before.tier.from ? 180 : 110} />
       <div className="pt-top flex flex-1 flex-col items-center justify-center gap-6 px-6 pb-6 text-center">
-        <div className="flex size-32 animate-[pop_600ms_ease-out] items-center justify-center rounded-full bg-warning/12">
-          <Emoji name="fire" className="size-24" />
+        <div className="relative">
+          {/* 오늘 첫 판을 끝냈으면 불꽃 둘레로 고리와 빛살이 퍼진다 (12/25). 자리는 px 로 잡는다: 글자를 키워도 화면 밖으로 넘치지 않게 (효과는 지름 282px 까지 퍼진다) */}
+          {s.firstToday && (
+            <div className="pointer-events-none absolute top-1/2 left-1/2 size-[300px] -translate-x-1/2 -translate-y-1/2">
+              <MomentFx kind="goal" />
+            </div>
+          )}
+          <div className="flex size-32 animate-[pop_600ms_ease-out] items-center justify-center rounded-full bg-warning/12">
+            <Emoji name="fire" className="size-24" />
+          </div>
         </div>
-        <KiwiStage count={2} mood="joy" pool="gladhop" height={84} className="-my-2 w-full max-w-72" />
+        {/* 오늘 첫 판이면 목표를 채운 몸짓(결승 테이프, 박 터뜨리기, 폭죽)을 한다 */}
+        <KiwiStage count={2} mood="joy" pool={s.firstToday ? 'goal' : 'gladhop'} react={hooray} height={84} className="-my-2 w-full max-w-72" />
         <div>
           <p className="text-5xl font-bold tabular-nums">{s.streak}일</p>
           <p className="mt-1 text-muted-foreground">{s.firstToday ? (s.streak <= 1 ? (s.best <= 1 ? '오늘부터 1일!' : '오늘부터 다시 1일!') : '연속 학습 이어 가기 성공!') : lines('한 판 더 했어요. 오늘 기록에 더했어요!')}</p>
