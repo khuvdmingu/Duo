@@ -18,6 +18,7 @@ const FALLBACK: Record<string, string> = {
   affix: 'from-emerald-500/50 via-teal-500/25 to-transparent',
   pron: 'from-rose-500/50 via-orange-500/25 to-transparent',
   test: 'from-amber-500/50 via-yellow-500/20 to-transparent',
+  speak: 'from-cyan-500/50 via-sky-500/20 to-transparent',
 }
 
 /** 썸네일 (없으면 카테고리 색 + 아이콘) */

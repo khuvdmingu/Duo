@@ -72,17 +72,16 @@ export function RadioShelf({
       </div>
 
       <div className="action-bar flex flex-col gap-3">
-        <div className="flex items-center gap-2">
+        <div className="flex items-center justify-end gap-2">
           {cat && (
             <button
               aria-pressed={prefs.left}
               onClick={() => onPrefs({ left: !prefs.left })}
-              className={cn('inline-flex h-10 shrink-0 items-center gap-1.5 rounded-full border px-3.5 text-note font-semibold whitespace-nowrap', prefs.left ? 'border-primary/60 bg-secondary text-secondary-foreground' : 'bg-background text-muted-foreground')}
+              className={cn('mr-auto inline-flex h-10 min-w-0 items-center gap-1.5 rounded-full border px-3 text-note font-semibold whitespace-nowrap', prefs.left ? 'border-primary/60 bg-secondary text-secondary-foreground' : 'bg-background text-muted-foreground')}
             >
               {prefs.left && <Check className="size-4" />} 안 들은 것만
             </button>
           )}
-          <div className="flex-1" />
           {next && (
             <Button className="shrink-0 px-4" onClick={() => onOpen(next)} aria-label={`${resume ? '이어 듣기' : '다음 차례 듣기'}: ${next.title}`}>
               <Play className="fill-current" /> {resume ? '이어 듣기' : '듣기'}
@@ -194,17 +193,20 @@ function CatTile({ cat, ctx, wide, onClick }: { cat: Category; ctx: RowCtx; wide
     >
       <span className="text-body leading-5 font-bold break-keep">{cat.label}</span>
       <span className="text-cap leading-4 text-muted-foreground break-keep">{look.desc}</span>
-      <span className="mt-auto flex w-full items-end justify-between gap-2 pt-1">
-        <span className="flex min-w-0 flex-col gap-0.5">
-          <span className="text-title2 leading-7 font-bold tabular-nums">
-            {eps.length}
-            <span className="text-meta font-semibold">편</span>
+      {/* 글자를 키워 칸이 좁아지면(안쪽 7rem 아래) 그림을 빼고 「새로」만 남긴다. 안 그러면 편수가 한 글자씩 세로로 갈렸다 */}
+      <span className="@container mt-auto w-full pt-1">
+        <span className="flex w-full flex-wrap items-end justify-between gap-2">
+          <span className="flex shrink-0 flex-col gap-0.5 whitespace-nowrap">
+            <span className="text-title2 leading-7 font-bold tabular-nums">
+              {eps.length}
+              <span className="text-meta font-semibold">편</span>
+            </span>
+            <span className="text-cap leading-4 text-muted-foreground tabular-nums">{heard}편 들음</span>
           </span>
-          <span className="text-cap leading-4 text-muted-foreground tabular-nums">{heard}편 들음</span>
-        </span>
-        <span className="relative shrink-0">
-          <Thumb ep={cover} cat={cat} className="size-[72px] rounded-[18px]" />
-          {news > 0 && <span className="rc-badge absolute -top-1.5 -right-1.5 rounded-full px-2 text-cap leading-5 font-bold whitespace-nowrap tabular-nums">새로 {news}</span>}
+          <span className="relative shrink-0">
+            <Thumb ep={cover} cat={cat} className="size-[72px] rounded-[18px] @max-[7rem]:hidden" />
+            {news > 0 && <span className="rc-badge absolute -top-1.5 -right-1.5 rounded-full px-2 text-cap leading-5 font-bold whitespace-nowrap tabular-nums @max-[7rem]:static">새로 {news}</span>}
+          </span>
         </span>
       </span>
     </button>
