@@ -1,5 +1,6 @@
 // 감성 요소 고르기 화면(dev/feel.html)을 파일 하나로 뽑는다 (12/25). 서버 없이 더블클릭으로 열린다
 //   node scripts/feel-pick.mjs <나올.html> [그림 목록.json]
+//   PAGE=fine node scripts/feel-pick.mjs <나올.html>     촘촘한 판 나란히 보기(dev/fine.html)를 같은 방식으로 뽑는다
 //   그림 목록: { "base": "cells/", "groups": [{ "title", "note", "wide"?, "items": [{ "file", "name" }] }] }
 //   그림은 저장소에 넣지 않는다. 목록 파일이 있는 폴더의 base 에서 읽어 나올 파일 안에 담는다 (폰으로 보내도 그림이 보이게)
 import fs from 'node:fs'
@@ -11,6 +12,8 @@ import tailwindcss from '@tailwindcss/vite'
 
 const root = fileURLToPath(new URL('..', import.meta.url))
 const [out, artFile] = process.argv.slice(2)
+/** 뽑을 화면 (dev/<이름>.html) */
+const pageName = /^[a-z]+$/.test(process.env.PAGE ?? '') ? process.env.PAGE : 'feel'
 if (!out) {
   console.error('쓰는 법: node scripts/feel-pick.mjs <나올.html> [그림 목록.json]')
   process.exit(1)
@@ -23,7 +26,7 @@ const res = await build({
   define: { __OX_VERSION__: '""' },
   resolve: { alias: { '@': path.join(root, 'src') } },
   plugins: [react(), tailwindcss()],
-  build: { write: false, cssCodeSplit: false, modulePreload: false, rollupOptions: { input: path.join(root, 'dev/feel.html') } },
+  build: { write: false, cssCodeSplit: false, modulePreload: false, rollupOptions: { input: path.join(root, `dev/${pageName}.html`) } },
 })
 const files = (Array.isArray(res) ? res : [res]).flatMap((r) => r.output)
 const text = (f) => (f.type === 'chunk' ? f.code : typeof f.source === 'string' ? f.source : Buffer.from(f.source).toString('utf8'))

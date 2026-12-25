@@ -3,6 +3,7 @@ import { CHARACTERS, CLAWD_MOVES, CLAWD_MOVE_NAME, CLAWD_POOLS, clawdCells, claw
 import { CLAWD_MOVES4, CLAWD_MOVE_NAME4, FEEL_MOMENTS, FIREWORK_AT, GOURD_THROW, TAPE_BACK, TAPE_RUN, type ClawdMove4 } from './clawdFeel'
 import { awayDays, AWAY_DAYS, addDays, dayKey, type DayMap } from '@/srs/streak'
 import { FX_MS, FX_NAME, FX_WHEN, emberCount, type FxKind } from './MomentFx'
+import { FEEL_FINE, RICH, RICH_SEC } from './clawdRich'
 
 const PIXELS = CHARACTERS.filter((k): k is PixelKind => k !== 'kiwi' && k !== 'plant' && k !== 'both')
 const MOVES4 = Object.keys(CLAWD_MOVES4) as ClawdMove4[]
@@ -105,6 +106,43 @@ describe('마음이 보이는 몸짓 (12/25)', () => {
     expect(clawdMovePose('gourd', h2 + 0.6, 0).pose.armF).toBe(2)
     for (const [at] of FIREWORK_AT) expect(at + 0.8).toBeLessThanOrEqual(CLAWD_MOVES4.firework)
     expect(FIREWORK_AT.map((x) => x[0])).toEqual([...FIREWORK_AT.map((x) => x[0])].sort((a, b) => a - b))
+  })
+})
+
+describe('마음이 보이는 몸짓의 촘촘한 판 (12/25)', () => {
+  const FINE = FEEL_FINE as readonly ClawdMove4[]
+  it('촘촘한 판이 있는 몸짓은 단순한 판과 길이가 같다 (학습 화면의 박자가 밀리지 않는다)', () => {
+    expect(FINE.length).toBeGreaterThanOrEqual(4)
+    for (const m of FINE) {
+      expect(MOVES4, m).toContain(m)
+      expect(RICH[m], m).toBeDefined()
+      expect(RICH_SEC[m], m).toBeUndefined()
+      expect(moveSec(m, true), m).toBe(CLAWD_MOVES[m])
+      expect(clawdMovePose(m, 0.5, 0).pose.rich, m).toBeUndefined()
+      expect(clawdMovePose(m, 0.5, 0, true).pose.rich, m).toBeDefined()
+    }
+  })
+  it('시작과 끝은 제자리에 선 자세다 (뜨지 않고, 나가 있지 않고, 기울거나 눌리지 않는다)', () => {
+    for (const m of FINE)
+      for (const t of [0, CLAWD_MOVES[m]]) {
+        const s = RICH[m]!(t, 0, 'clawd')
+        expect(Math.abs(s.dx ?? 0), `${m} ${t} dx`).toBeLessThan(0.05)
+        expect(Math.abs(s.up ?? 0), `${m} ${t} up`).toBeLessThan(0.05)
+        expect(Math.abs(s.tilt ?? 0), `${m} ${t} tilt`).toBeLessThan(0.02)
+        expect(Math.abs((s.sy ?? 1) - 1), `${m} ${t} sy`).toBeLessThan(0.03)
+        expect(Math.abs((s.sx ?? 1) - 1), `${m} ${t} sx`).toBeLessThan(0.03)
+      }
+  })
+  it('움직이는 동안 숫자가 멀쩡하고, 땅 밑으로 꺼지지 않고, 옆으로는 달려가는 결승 테이프만 멀리 간다', () => {
+    for (const m of FINE)
+      for (let i = 0; i <= 60; i++) {
+        const t = (CLAWD_MOVES[m] * i) / 60
+        const s = RICH[m]!(t, 0, 'clawd')
+        for (const v of [s.dx ?? 0, s.up ?? 0, s.tilt ?? 0, s.sx ?? 1, s.sy ?? 1, s.turn ?? 0]) expect(Number.isFinite(v), `${m} ${t}`).toBe(true)
+        expect(s.up ?? 0, `${m} ${t} up`).toBeGreaterThanOrEqual(-0.01)
+        expect(s.sy ?? 1, `${m} ${t} sy`).toBeGreaterThan(0.6)
+        expect(Math.abs(s.dx ?? 0), `${m} ${t} dx`).toBeLessThanOrEqual(m === 'finish' ? 12 : 2)
+      }
   })
 })
 

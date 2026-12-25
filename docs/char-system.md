@@ -15,7 +15,7 @@ Duo 픽셀 친구의 격자, 색, 자리표, 몸짓, 대사, 스티커 규격을
 | `src/charkit/check.ts` | 규격 검사. 시험 `charkit.test.ts` 가 모든 친구에 돌린다 |
 | `src/charkit/raster.ts`, `keys.ts`, `fx.ts`, `scene.ts` | 촘촘한 몸짓 도구: 반 칸 판, 열쇠 장면, 효과, 장면 그리기 |
 | `src/components/clawdFriends.ts` | 친구 목록 `FRIENDS`. 이름, 몸, 자리표가 모두 여기서 나간다 |
-| `src/components/clawdRich.ts` | 촘촘한 몸짓 (스케이트, 눈사람 만들기, 눈썰매, 편지) |
+| `src/components/clawdRich.ts` | 촘촘한 몸짓 (스케이트, 눈사람 만들기, 눈썰매, 편지)과 마음이 보이는 몸짓의 촘촘한 판 |
 | `src/components/clawdMoves.ts`, `clawdSeason.ts` | 단순한 몸짓과 계절 몸짓 |
 | `src/components/clawdFeel.ts` | 마음이 보이는 몸짓 스무 가지 (12/25). 순간마다 무엇이 나오는지는 `FEEL_MOMENTS` |
 | `src/components/MomentFx.tsx`, `src/lib/feelSfx.ts` | 그 순간의 화면 효과와 효과음 |
@@ -113,9 +113,20 @@ Duo 픽셀 친구의 격자, 색, 자리표, 몸짓, 대사, 스티커 규격을
 
 - 값은 `key(t, [[초, 값, 빠르기], …])` 로 적는다. 빠르기는 `in`(점점 빨리), `out`(확 갔다 천천히), `over`(지나쳤다 돌아옴), `cut`(바로 바뀜)이다.
 - 돌려줄 것(`Scene`): `dx`·`up`(자리), `tilt`·`sx`·`sy`(기울기와 눌림), `rear`·`front`(다리 각도), `turn`(0.5 = 뒷모습), `hat`(방울이 밀린 칸), `pose`(팔과 눈), `behind`·`ahead`(몸 뒤와 앞에 그릴 것).
-- 소품은 `g.art(글자 그림, 색표, x, y, xf(…))`, 효과는 `track`·`spray`·`puff`·`spark` 를 쓴다.
+- 소품은 `g.art(글자 그림, 색표, x, y, xf(…))`, 효과는 `track`·`spray`·`puff`·`spark` 와 12/25 에 더한 `dust`(발밑 흙먼지)·`burst`(터지는 빛살)·`confetti`(색종이)를 쓴다.
 - 눈은 몸이 기울어도 돌리지 않는다. 돌리면 계단처럼 깨진다.
 - 같은 이름의 단순한 몸짓도 있어야 한다. 단순하게를 고른 사람과 자리가 좁을 때 쓴다.
+
+### 마음이 보이는 몸짓의 촘촘한 판 (12/25)
+
+순간마다 다른 몸짓 가운데 `fist`, `droop`, `starjump`, `finish` 는 촘촘한 판이 따로 있다(`FEEL_FINE`). 나머지 열여섯은 아직 단순한 판만 있다.
+
+- 길이는 단순한 판과 같게 둔다(`RICH_SEC` 에 넣지 않는다). 학습 화면의 박자와 대사 때가 밀리지 않는다.
+- 더하는 것은 넷이다. 예비(움츠림), 지나쳤다 돌아옴, 한 박자 늦게 따라오는 것(먼지, 빛살, 머리 위의 줄), 잦아드는 끝.
+- 머리 위에 띄우는 것은 `crown(top, tilt, sy, dx, up)` 으로 자리를 구한다. 몸이 기울고 눌려도 머리 꼭대기를 따라간다.
+- 뒷모습일 때(`turn` 이 0.25~0.75) 손에 든 것은 `behind` 에 그린다.
+
+도파민 모드의 연출(`src/fun/fun.css`)도 같은 설정을 따른다. `looks.ts` 가 화면 뿌리에 `data-moves="fine|plain"` 을 적고, 촘촘한 판은 `…-fine` 이름의 키프레임으로 따로 둔다. 예전 키프레임은 지우지 않는다(단순하게를 고른 사람이 본다). 소리와 맞춘 때와 화면에서 내리는 때는 두 판이 같아야 한다.
 
 ```
 node scripts/charkit.mjs strip <나올.png> skate clawd 6 4            # 촘촘하게, 초당 6장, 한 칸 4px
@@ -144,6 +155,8 @@ node scripts/charkit.mjs strip <나올.png> skate clawd 6 4 plain       # 단순
 `?act=skate`(쉬다가 그 몸짓만), `?tree=xmas|newyear|off`, `?weather=rain|snow|wind|clear`
 
 `/dev/feel.html`: 순간마다 몸짓, 화면 효과, 효과음을 같이 보고 듣는 화면. 파일 하나로 뽑으려면 `node scripts/feel-pick.mjs <나올.html>`.
+
+`/dev/fine.html`: 예전 판과 촘촘한 판을 나란히 보는 화면(몸짓과 도파민 모드 연출). 파일 하나로 뽑으려면 `PAGE=fine node scripts/feel-pick.mjs <나올.html>`.
 
 ## 10. 하지 않는 것
 
