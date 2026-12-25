@@ -1,0 +1,221 @@
+/*
+ * 순간 효과 (MomentFx.tsx, 12/25). 크기는 px: 효과는 그림처럼 다뤄서 글자 크기를 키워도 따라 커지지 않는다.
+ * 색은 앱 색 변수만 쓴다 (밝은 테마와 어두운 테마 모두). 움직임 줄이기면 맨 아래에서 통째로 끈다.
+ */
+.fx { position: absolute; inset: 0; pointer-events: none; --fx-c: var(--success); }
+.fx[data-fx='wrong'] { --fx-c: var(--danger); }
+.fx[data-fx='relief'] { --fx-c: var(--success); }
+.fx[data-fx='combo'] { --fx-c: var(--warning); }
+.fx[data-fx='stage'], .fx[data-fx='goal'] { --fx-c: var(--primary); }
+.fx > b { position: absolute; left: 50%; top: 50%; width: 0; height: 0; }
+.fx span, .fx i { position: absolute; display: block; }
+
+/* 고리와 색 번짐 */
+.fx-ring { left: -32px; top: -32px; width: 64px; height: 64px; border-radius: 9999px; border: 3px solid var(--fx-c); opacity: 0; animation: fx-ring var(--fx-ms) cubic-bezier(.2,.8,.2,1) both; }
+.fx-ring.fx-thin { border-width: 2px; }
+.fx-ring.fx-slow { animation-name: fx-ring-soft; animation-timing-function: ease-out; }
+.fx-ring.fx-big { left: -44px; top: -44px; width: 88px; height: 88px; border-width: 4px; animation-name: fx-ring-big; }
+.fx-ring.fx-late { animation-delay: 220ms; border-color: var(--warning); }
+@keyframes fx-ring { 0% { opacity: .6; scale: .8; } 100% { opacity: 0; scale: 2.1; } }
+@keyframes fx-ring-soft { 0% { opacity: .4; scale: .9; } 100% { opacity: 0; scale: 1.6; } }
+@keyframes fx-ring-big { 0% { opacity: .7; scale: .6; } 100% { opacity: 0; scale: 3.2; } }
+.fx-bloom { left: -56px; top: -56px; width: 112px; height: 112px; border-radius: 9999px; background: radial-gradient(closest-side, color-mix(in srgb, var(--fx-c) 42%, transparent), transparent); opacity: 0; animation: fx-bloom var(--fx-ms) ease-out both; }
+.fx-bloom.fx-slow { background: radial-gradient(closest-side, color-mix(in srgb, var(--fx-c) 26%, transparent), transparent); }
+@keyframes fx-bloom { 0% { opacity: 0; scale: .5; } 25% { opacity: 1; } 100% { opacity: 0; scale: 1.8; } }
+
+/* 반짝 조각 (네 갈래 별) */
+.fx-spark { left: -6px; top: -6px; width: 12px; height: 12px; background: var(--c, var(--fx-c)); clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%); opacity: 0; animation: fx-spark var(--fx-ms) cubic-bezier(.15,.7,.3,1) var(--t, 0ms) both; }
+@keyframes fx-spark { 0% { opacity: 0; translate: 0 0; scale: .3; rotate: 0deg; } 22% { opacity: 1; } 70% { opacity: 1; } 100% { opacity: 0; translate: var(--x) var(--y); scale: var(--s, 1); rotate: 90deg; } }
+
+/* 김 (겨우 맞힘): 작은 동그라미가 떠오르며 흩어진다 */
+.fx-puff { left: -5px; top: -5px; width: 10px; height: 10px; border-radius: 9999px; background: color-mix(in srgb, var(--foreground) 38%, transparent); opacity: 0; animation: fx-puff 520ms ease-out var(--t, 0ms) both; }
+@keyframes fx-puff { 0% { opacity: 0; translate: var(--x0) -18px; scale: .5; } 30% { opacity: .9; } 100% { opacity: 0; translate: var(--x) var(--y); scale: 1.5; } }
+
+/* 불씨 (연속 정답): 아래에서 부채꼴로 솟는다 */
+.fx-ember { left: -3px; top: -3px; width: 6px; height: 6px; border-radius: 9999px; background: var(--c, var(--fx-c)); opacity: 0; animation: fx-ember 640ms cubic-bezier(.15,.7,.3,1) var(--t, 0ms) both; }
+@keyframes fx-ember { 0% { opacity: 0; translate: var(--x0) 26px; scale: 1.2; } 18% { opacity: 1; } 100% { opacity: 0; translate: var(--x) var(--y); scale: .4; } }
+
+/* 빛 훑기 (단계 넘어감)와 윤기 (카드 넘김): 비스듬한 빛 띠가 한 번 지나간다 */
+.fx-sweep, .fx-sheen { inset: 0; translate: -110% 0; animation: fx-sweep var(--fx-ms) cubic-bezier(.3,.1,.3,1) both; }
+.fx-sweep { background: linear-gradient(100deg, transparent 32%, color-mix(in srgb, var(--fx-c) 24%, transparent) 50%, transparent 68%); }
+.fx-sheen { background: linear-gradient(100deg, transparent 38%, color-mix(in srgb, var(--foreground) 13%, transparent) 50%, transparent 62%); animation-delay: 120ms; }
+@keyframes fx-sweep { 0% { translate: -110% 0; } 100% { translate: 110% 0; } }
+.fx-twinkle { margin: -7px 0 0 -7px; width: 14px; height: 14px; background: var(--warning); clip-path: polygon(50% 0, 60% 40%, 100% 50%, 60% 60%, 50% 100%, 40% 60%, 0 50%, 40% 40%); opacity: 0; animation: fx-twinkle 520ms ease-out var(--t, 0ms) both; }
+@keyframes fx-twinkle { 0% { opacity: 0; scale: .2; rotate: -30deg; } 40% { opacity: 1; scale: var(--s, 1); } 100% { opacity: 0; scale: .4; rotate: 40deg; } }
+
+/* 목표 달성: 옅은 색 번짐 위로 고리 둘과 빛살 */
+.fx-wash { inset: 0; background: radial-gradient(120% 80% at 50% 50%, color-mix(in srgb, var(--fx-c) 28%, transparent), transparent 70%); opacity: 0; animation: fx-wash var(--fx-ms) ease-out both; }
+@keyframes fx-wash { 0% { opacity: 0; } 18% { opacity: 1; } 100% { opacity: 0; } }
+.fx-ray { left: -2px; top: -9px; width: 4px; height: 18px; border-radius: 2px; background: var(--c, var(--fx-c)); rotate: var(--a); opacity: 0; animation: fx-ray 760ms cubic-bezier(.15,.7,.3,1) var(--t, 0ms) both; }
+@keyframes fx-ray { 0% { opacity: 0; translate: var(--x0) var(--y0); scale: 1 .4; } 25% { opacity: 1; scale: 1 1; } 100% { opacity: 0; translate: var(--x) var(--y); scale: 1 .5; } }
+
+/*
+ * 촘촘한 판 (12/25 오후). .fx-fine 이 붙었을 때만 쓴다. 길이는 그대로 두고 사이 장면만 늘린다:
+ * 오므렸다 퍼짐(예비), 확 나갔다 느려지며 처짐(가감속), 꼬리와 메아리(따라오기), 깜빡임과 일렁임(겹침).
+ */
+.fx-fine .fx-ring { animation-name: fx-ring-f; animation-timing-function: linear; }
+.fx-fine .fx-ring.fx-slow { animation-name: fx-ring-soft-f; }
+.fx-fine .fx-ring.fx-big { animation-name: fx-ring-big-f; }
+.fx-fine .fx-ring.fx-echo { animation-name: fx-ring-f; animation-delay: 110ms; border-color: color-mix(in srgb, var(--fx-c) 55%, transparent); }
+@keyframes fx-ring-f { 0% { opacity: 0; scale: .86; } 10% { opacity: .7; scale: .72; } 22% { opacity: .7; scale: 1.05; } 48% { opacity: .4; scale: 1.75; } 70% { opacity: .14; scale: 2.18; } 86% { opacity: .04; scale: 2.08; } 100% { opacity: 0; scale: 2.12; } }
+@keyframes fx-ring-soft-f { 0% { opacity: 0; scale: 1; } 14% { opacity: .42; scale: .9; } 55% { opacity: .28; scale: 1.42; } 80% { opacity: .1; scale: 1.62; } 100% { opacity: 0; scale: 1.56; } }
+@keyframes fx-ring-big-f { 0% { opacity: 0; scale: .7; } 9% { opacity: .75; scale: .52; } 24% { opacity: .7; scale: 1.2; } 52% { opacity: .36; scale: 2.6; } 74% { opacity: .12; scale: 3.3; } 100% { opacity: 0; scale: 3.2; } }
+.fx-fine .fx-bloom { animation-name: fx-bloom-f; }
+@keyframes fx-bloom-f { 0% { opacity: 0; scale: .5; } 14% { opacity: 1; scale: .9; } 30% { opacity: .7; scale: 1.2; } 44% { opacity: .95; scale: 1.34; } 100% { opacity: 0; scale: 1.8; } }
+.fx-fine .fx-bloom.fx-slow { animation-name: fx-bloom-sigh; }
+@keyframes fx-bloom-sigh { 0% { opacity: 0; scale: .7; } 22% { opacity: 1; scale: 1.08; } 48% { opacity: .8; scale: .98; } 100% { opacity: 0; scale: 1.5; } }
+
+/* 조각: 확 튀어 나갔다(42%에 벌써 86%) 느려지며 아래로 처지고, 두 번 반짝인 뒤 꺼진다 */
+.fx-fine .fx-spark { animation-name: fx-spark-f; animation-timing-function: linear; }
+@keyframes fx-spark-f {
+  0% { opacity: 0; translate: 0 0; scale: .2; rotate: -40deg; }
+  10% { opacity: 1; translate: calc(var(--x) * .28) calc(var(--y) * .28); scale: 1.25; }
+  26% { translate: calc(var(--x) * .66) calc(var(--y) * .66); scale: calc(var(--s, 1) * .9); rotate: 20deg; }
+  42% { translate: calc(var(--x) * .86) calc(var(--y) * .86); scale: calc(var(--s, 1) * 1.12); }
+  60% { opacity: 1; translate: calc(var(--x) * .96) calc(var(--y) * .96 + 2px); scale: calc(var(--s, 1) * .82); rotate: 70deg; }
+  76% { opacity: .9; translate: var(--x) calc(var(--y) + 6px); scale: calc(var(--s, 1) * 1.02); }
+  100% { opacity: 0; translate: var(--x) calc(var(--y) + 13px); scale: .3; rotate: 130deg; }
+}
+/* 꼬리 점: 조각 뒤를 한 박자 늦게 따라간다 */
+.fx-tail { left: -2px; top: -2px; width: 4px; height: 4px; border-radius: 9999px; background: var(--c, var(--fx-c)); opacity: 0; animation: fx-tail var(--fx-ms) cubic-bezier(.15,.7,.3,1) calc(var(--t, 0ms) + 70ms) both; }
+@keyframes fx-tail { 0% { opacity: 0; translate: 0 0; } 20% { opacity: .7; } 60% { opacity: .35; translate: calc(var(--x) * .72) calc(var(--y) * .72); scale: .7; } 100% { opacity: 0; translate: calc(var(--x) * .8) calc(var(--y) * .8 + 6px); scale: .3; } }
+
+/* 김: 올라가며 좌우로 일렁이고 부풀었다 흩어진다. 땀 한 방울이 옆으로 튀어 떨어진다 */
+.fx-fine .fx-puff { animation-name: fx-puff-f; animation-duration: 600ms; animation-timing-function: linear; }
+@keyframes fx-puff-f {
+  0% { opacity: 0; translate: var(--x0) -14px; scale: .3; }
+  16% { opacity: .9; translate: calc(var(--x0) + 3px) -20px; scale: .8; }
+  40% { opacity: .85; translate: calc((var(--x0) + var(--x)) / 2 - 4px) calc(var(--y) * .55); scale: 1.15; }
+  66% { opacity: .55; translate: calc(var(--x) + 3px) calc(var(--y) * .86); scale: 1.4; }
+  100% { opacity: 0; translate: var(--x) var(--y); scale: 1.7; }
+}
+.fx-drop { left: -3px; top: -4px; width: 6px; height: 8px; border-radius: 60% 60% 70% 70%; background: color-mix(in srgb, var(--primary) 70%, #ffffff); opacity: 0; animation: fx-drop 560ms linear 60ms both; }
+@keyframes fx-drop { 0% { opacity: 0; translate: 22px -22px; scale: .5; } 14% { opacity: 1; translate: 28px -32px; scale: 1; } 34% { translate: 34px -34px; } 62% { opacity: 1; translate: 39px -18px; scale: 1 1.15; } 88% { opacity: .9; translate: 41px 6px; scale: .9 1.25; } 100% { opacity: 0; translate: 41px 12px; scale: 1.5 .3; } }
+
+/* 틀림: 번짐이 한숨처럼 한 번 꺼지고, 작은 점 셋이 천천히 가라앉는다 */
+.fx-sink { left: -3px; top: -3px; width: 6px; height: 6px; border-radius: 9999px; background: color-mix(in srgb, var(--fx-c) 60%, transparent); opacity: 0; animation: fx-sink var(--fx-ms) cubic-bezier(.4,0,.7,.4) var(--t, 0ms) both; }
+@keyframes fx-sink { 0% { opacity: 0; translate: var(--x0) 8px; scale: .6; } 25% { opacity: .7; scale: 1; } 100% { opacity: 0; translate: var(--x0) var(--y); scale: .5; } }
+
+/* 불씨: 솟으며 일렁이고 깜빡인다. 바닥이 먼저 한 번 번쩍 눌린다 */
+.fx-fine .fx-ember { animation-name: fx-ember-f; animation-duration: 720ms; animation-timing-function: linear; }
+@keyframes fx-ember-f {
+  0% { opacity: 0; translate: var(--x0) 26px; scale: .6; }
+  9% { opacity: 1; translate: var(--x0) 18px; scale: 1.5 .8; }
+  28% { opacity: 1; translate: calc(var(--x0) + (var(--x) - var(--x0)) * .5 + var(--w, 0px)) calc(var(--y) * .55); scale: 1.15; }
+  40% { opacity: .55; }
+  52% { opacity: 1; translate: calc(var(--x0) + (var(--x) - var(--x0)) * .78 - var(--w, 0px)) calc(var(--y) * .82); scale: .85; }
+  68% { opacity: .6; }
+  80% { opacity: .9; translate: calc(var(--x) + var(--w, 0px) * .5) calc(var(--y) * .96); scale: .6; }
+  100% { opacity: 0; translate: var(--x) var(--y); scale: .3; }
+}
+.fx-flare { left: -44px; top: 18px; width: 88px; height: 16px; border-radius: 9999px; background: radial-gradient(closest-side, color-mix(in srgb, var(--fx-c) 55%, transparent), transparent); opacity: 0; animation: fx-flare 380ms ease-out both; }
+@keyframes fx-flare { 0% { opacity: 0; scale: .3 1; } 22% { opacity: 1; scale: 1.15 .7; } 46% { opacity: .8; scale: .95 1.1; } 100% { opacity: 0; scale: 1.5 .4; } }
+
+/* 빛 띠: 가는 빛줄이 먼저 지나가고 넓은 띠가 따라온다. 띠는 끝에서 느려진다 */
+.fx-fine .fx-sweep, .fx-fine .fx-sheen { animation-timing-function: cubic-bezier(.5,0,.15,1); }
+.fx-lead { inset: 0; translate: -110% 0; background: linear-gradient(100deg, transparent 47%, color-mix(in srgb, var(--fx-c) 46%, transparent) 50%, transparent 53%); animation: fx-sweep calc(var(--fx-ms) * .78) cubic-bezier(.4,0,.2,1) both; }
+.fx-lead.fx-glint { background: linear-gradient(100deg, transparent 48%, color-mix(in srgb, var(--foreground) 22%, transparent) 50%, transparent 52%); animation-delay: 60ms; }
+.fx-fine .fx-twinkle { animation-name: fx-twinkle-f; animation-duration: 600ms; animation-timing-function: linear; }
+@keyframes fx-twinkle-f { 0% { opacity: 0; scale: .1; rotate: -50deg; } 18% { opacity: 1; scale: calc(var(--s, 1) * 1.3); rotate: -5deg; } 32% { scale: calc(var(--s, 1) * .85); } 46% { opacity: 1; scale: var(--s, 1); rotate: 12deg; } 62% { opacity: .5; scale: calc(var(--s, 1) * .7); } 74% { opacity: 1; scale: calc(var(--s, 1) * .9); } 100% { opacity: 0; scale: .2; rotate: 55deg; } }
+
+/* 목표 달성: 빛살은 한 바퀴 돌며 차례로 뻗었다 줄고, 색 조각이 솟았다가 돌면서 떨어진다 */
+.fx-fine .fx-wash { animation-name: fx-wash-f; }
+@keyframes fx-wash-f { 0% { opacity: 0; } 12% { opacity: 1; } 26% { opacity: .7; } 38% { opacity: .95; } 100% { opacity: 0; } }
+.fx-fine .fx-ray { animation-name: fx-ray-f; animation-duration: 820ms; animation-timing-function: linear; }
+@keyframes fx-ray-f {
+  0% { opacity: 0; translate: calc(var(--x0) * .7) calc(var(--y0) * .7); scale: 1 .2; }
+  12% { opacity: 1; translate: var(--x0) var(--y0); scale: 1 .5; }
+  34% { translate: calc(var(--x0) + (var(--x) - var(--x0)) * .62) calc(var(--y0) + (var(--y) - var(--y0)) * .62); scale: 1 1.45; }
+  58% { opacity: 1; translate: calc(var(--x0) + (var(--x) - var(--x0)) * .9) calc(var(--y0) + (var(--y) - var(--y0)) * .9); scale: 1 .95; }
+  100% { opacity: 0; translate: var(--x) var(--y); scale: 1 .3; }
+}
+.fx-bit { left: -3px; top: -4px; width: 6px; height: 8px; border-radius: 1px; background: var(--c, var(--fx-c)); opacity: 0; animation: fx-bit 1100ms linear var(--t, 0ms) both; }
+@keyframes fx-bit {
+  0% { opacity: 0; translate: 0 0; rotate: 0deg; scale: .4; }
+  8% { opacity: 1; scale: 1; }
+  30% { translate: calc(var(--x) * .8) calc(var(--y) * .92); rotate: calc(var(--r) * .35); }
+  44% { translate: var(--x) var(--y); rotate: calc(var(--r) * .5); scale: 1 .4; }
+  70% { opacity: 1; translate: calc(var(--x) * 1.08) calc(var(--y) + var(--g) * .45); rotate: calc(var(--r) * .8); scale: 1 1; }
+  100% { opacity: 0; translate: calc(var(--x) * 1.12) calc(var(--y) + var(--g)); rotate: var(--r); scale: 1 .5; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fx { display: none; }
+}
+
+/* ── 박자만 바꾼 판 (12/25 낮, 견주기용) ──
+   촘촘한 판이 둘 만들어졌다. 앱은 위의 .fx-fine (조각을 더한 판, 모션 세션)을 쓴다.
+   이 판은 조각을 더하지 않고 박자만 바꾼 것으로, <MomentFx fine="alt"> 일 때만 나온다 (/dev/fine.html 에서 세 판을 나란히 본다).
+   앱에서 이 판을 쓰려면 MomentFx.tsx 의 F 한 줄을 바꾼다. 길이는 예전 판과 같다 (FX_MS).
+   더한 것: 터지기 전의 움츠림, 빠르게 나갔다 느려지는 조각, 끝에서 살짝 떨어지는 무게, 한 박자 늦게 따라오는 빛.
+   움직임 줄이기면 위에서 통째로 꺼지므로 이 판도 나오지 않는다 */
+@media (prefers-reduced-motion: no-preference) {
+  .fx-alt .fx-ring { animation-name: fx-ring-fine; animation-timing-function: ease-out; }
+  .fx-alt .fx-ring.fx-slow { animation-name: fx-ring-soft-fine; animation-timing-function: ease-out; }
+  .fx-alt .fx-ring.fx-big { animation-name: fx-ring-big-fine; animation-timing-function: ease-out; }
+  .fx-alt .fx-bloom { animation-name: fx-bloom-fine; }
+  .fx-alt .fx-spark { animation-name: fx-spark-fine; animation-timing-function: ease-out; }
+  .fx-alt .fx-puff { animation-name: fx-puff-fine; }
+  .fx-alt .fx-ember { animation-name: fx-ember-fine; animation-timing-function: ease-out; }
+  .fx-alt .fx-sweep, .fx-alt .fx-sheen { animation-name: fx-sweep-fine; animation-timing-function: linear; }
+  /* 빛 띠 뒤로 가는 빛 한 줄이 늦게 따라온다 (단계 넘어감에만. 카드 윤기는 글을 가리지 않게 그대로 한 줄) */
+  .fx-alt .fx-sweep::after { content: ''; position: absolute; inset: 0; background: linear-gradient(100deg, transparent 46%, color-mix(in srgb, var(--fx-c) 16%, transparent) 50%, transparent 54%); animation: fx-sweep-tail var(--fx-ms) ease-out both; }
+  .fx-alt .fx-twinkle { animation-name: fx-twinkle-fine; }
+  .fx-alt .fx-wash { animation-name: fx-wash-fine; }
+  .fx-alt .fx-ray { animation-name: fx-ray-fine; animation-timing-function: ease-out; }
+}
+/* 고리: 살짝 움츠렸다가 퍼진다 */
+@keyframes fx-ring-fine { 0% { opacity: 0; scale: .86; } 9% { opacity: .7; scale: .7; animation-timing-function: cubic-bezier(.2, .8, .2, 1); } 100% { opacity: 0; scale: 2.15; } }
+@keyframes fx-ring-soft-fine { 0% { opacity: 0; scale: .96; } 16% { opacity: .42; scale: .9; } 100% { opacity: 0; scale: 1.62; } }
+@keyframes fx-ring-big-fine { 0% { opacity: 0; scale: .7; } 7% { opacity: .75; scale: .5; animation-timing-function: cubic-bezier(.2, .8, .2, 1); } 100% { opacity: 0; scale: 3.3; } }
+/* 색 번짐: 톡 부풀었다가 한 번 가라앉고 퍼진다 */
+@keyframes fx-bloom-fine { 0% { opacity: 0; scale: .4; } 14% { opacity: 1; scale: 1.14; } 28% { opacity: .9; scale: .98; } 100% { opacity: 0; scale: 1.85; } }
+/* 반짝 조각: 빠르게 튀어 나가 느려지고, 끝에서 돌며 살짝 떨어진다 */
+@keyframes fx-spark-fine {
+  0% { opacity: 0; translate: 0 0; scale: .2; rotate: 0deg; animation-timing-function: cubic-bezier(.1, .8, .3, 1); }
+  14% { opacity: 1; translate: calc(var(--x) * .62) calc(var(--y) * .62); scale: calc(var(--s, 1) * 1.25); rotate: 45deg; animation-timing-function: ease-out; }
+  46% { opacity: 1; translate: calc(var(--x) * .96) calc(var(--y) * .96); scale: var(--s, 1); rotate: 100deg; animation-timing-function: ease-in; }
+  76% { opacity: .9; translate: var(--x) calc(var(--y) + 5px); scale: calc(var(--s, 1) * .75); rotate: 150deg; animation-timing-function: ease-in; }
+  100% { opacity: 0; translate: calc(var(--x) * 1.04) calc(var(--y) + 14px); scale: calc(var(--s, 1) * .3); rotate: 200deg; }
+}
+/* 김: 길쭉하게 솟아 좌우로 흔들리며 부풀고 옅어진다 */
+@keyframes fx-puff-fine {
+  0% { opacity: 0; translate: var(--x0) -14px; scale: .4; }
+  20% { opacity: .9; translate: calc(var(--x0) + 3px) -23px; scale: .85 1.15; }
+  52% { opacity: .75; translate: calc((var(--x0) + var(--x)) / 2 - 3px) calc(var(--y) * .64); scale: 1.2; }
+  80% { opacity: .4; translate: calc(var(--x) + 2px) calc(var(--y) * .9); scale: 1.45; }
+  100% { opacity: 0; translate: var(--x) var(--y); scale: 1.7; }
+}
+/* 불씨: 길쭉하게 솟아 꼭대기에서 한 번 깜빡이고, 작아지며 살짝 내려앉는다 */
+@keyframes fx-ember-fine {
+  0% { opacity: 0; translate: var(--x0) 26px; scale: 1.3 .8; animation-timing-function: cubic-bezier(.1, .8, .3, 1); }
+  10% { opacity: 1; translate: var(--x0) 15px; scale: .8 1.6; animation-timing-function: ease-out; }
+  56% { opacity: 1; translate: calc(var(--x) * .92) calc(var(--y) * .97); scale: .8; }
+  66% { opacity: .5; translate: calc(var(--x) * .97) var(--y); scale: .7; }
+  76% { opacity: 1; translate: var(--x) var(--y); scale: .65; animation-timing-function: ease-in; }
+  100% { opacity: 0; translate: calc(var(--x) * 1.06) calc(var(--y) + 12px); scale: .25; }
+}
+/* 빛 띠: 천천히 들어와 가운데를 빠르게 지나고 천천히 나간다 */
+@keyframes fx-sweep-fine {
+  0% { translate: -110% 0; animation-timing-function: cubic-bezier(.55, 0, .7, .4); }
+  38% { translate: -34% 0; animation-timing-function: cubic-bezier(.2, .5, .5, 1); }
+  100% { translate: 110% 0; }
+}
+@keyframes fx-sweep-tail { 0% { translate: -30% 0; opacity: 0; } 35% { translate: -22% 0; opacity: 1; } 100% { translate: -6% 0; opacity: 0; } }
+/* 작은 별: 돌며 커졌다가 한 번 줄고, 다시 반짝이고 사라진다 */
+@keyframes fx-twinkle-fine {
+  0% { opacity: 0; scale: .1; rotate: -45deg; }
+  30% { opacity: 1; scale: calc(var(--s, 1) * 1.3); rotate: 0deg; }
+  46% { opacity: .8; scale: calc(var(--s, 1) * .8); rotate: 12deg; }
+  62% { opacity: 1; scale: var(--s, 1); rotate: 24deg; }
+  100% { opacity: 0; scale: .2; rotate: 70deg; }
+}
+/* 옅은 색 번짐: 한 번 밝아지고, 고리가 퍼질 때 여리게 한 번 더 */
+@keyframes fx-wash-fine { 0% { opacity: 0; } 12% { opacity: 1; } 32% { opacity: .7; } 46% { opacity: .88; } 100% { opacity: 0; } }
+/* 빛살: 짧게 나와 길게 늘어나며 뻗고, 끝에서 짧아진다 */
+@keyframes fx-ray-fine {
+  0% { opacity: 0; translate: var(--x0) var(--y0); scale: 1 .2; animation-timing-function: cubic-bezier(.1, .8, .3, 1); }
+  20% { opacity: 1; translate: calc(var(--x0) * 1.55) calc(var(--y0) * 1.55); scale: 1 1.6; animation-timing-function: ease-out; }
+  62% { opacity: 1; translate: calc(var(--x) * .95) calc(var(--y) * .95); scale: 1 .9; }
+  100% { opacity: 0; translate: var(--x) var(--y); scale: 1 .3; }
+}

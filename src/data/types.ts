@@ -407,6 +407,8 @@ export interface Settings {
   hypeTones?: ('live' | 'mbti' | 'fan' | 'soccer' | 'court' | 'shopping')[]
   /** 주접 채팅 줄 앞 픽셀 프로필 (12/22, src/fun/emote.ts). 없으면 보임 */
   hypeFace?: boolean
+  /** 도파민 모드 움직임 (12/25, src/fun/fine). 없으면 촘촘하게, 'simple' 이면 예전처럼 간단하게 */
+  labMotion?: 'simple'
   /** 매일 복습 알림 (안드로이드 앱에서만) */
   reminderOn: boolean
   reminderTime: string // HH:MM

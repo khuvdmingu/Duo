@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react'
 import { CLAWD_MOVES, CLAWD_POOLS, DEFAULT_CHARACTER, PARTY_MAX, cacheCharacter, cacheParty, cachedParty, canFine, clawdMovePose, drawClawd, interleave, moveSec, partyList, seasonMoves, type CharKind, type ClawdMove, type ClawdPose, type PixelKind } from './clawd'
 import { PLANT_ACT_SEC, PLANT_H, drawPlant, drawPlantAct, plantActPose, plantBloomCells, plantCells, plantMotion, plantTop, type PlantAct, type PlantCell, type PlantMood } from './plant'
+import { finePlant } from '../charkit/fine'
 import { charDepthNow, clawdOutfitNow, clawdSkinNow, fineMovesNow, plantLookNow, refreshLooks, seasonOf, yearTreeNow } from './looks'
 import { RICH_ROOM, RICH_SEC } from './clawdRich'
 import { ACT_TALK, PLACE_REPLY_ODDS, TALK_ODDS, TALK_SEC, TALK_SURE, placeReply, type TalkKey } from './actTalk'
@@ -9,6 +10,7 @@ import { BAUBLES, TREE_H, TREE_W, TRIM_LAND, TRIM_THROW, drawFlyingBauble, drawT
 import type { PlantFace } from './plantMore'
 import { loadPlant, plantNow } from '@/srs/plant'
 import { getSettings } from '@/srs/session'
+import { feelSfx } from '@/lib/feelSfx'
 import acts from '@/data/kiwi-acts.json'
 
 /*
@@ -28,7 +30,7 @@ const LEG = '#E8972E' // 게임 tokens.beak
  * 그림 안에 다리가 그려진 동작(sidenap·sit·legstretch·march·onefoot·footscratch·loll·belly)은
  * 다리 색을 맞추고 코드 다리를 숨긴다(legs: false) — 12/6 빨간 막대처럼 보이던 문제 해결 (scripts/kiwi-acts-import.py)
  */
-export type KiwiPool = 'doze' | 'gladhop' | 'any' | 'oops' | 'study' | 'listen' | 'rain' | 'snow' | 'wind' | 'hello' | 'cheer' | 'sorry' | 'combo'
+export type KiwiPool = 'doze' | 'gladhop' | 'any' | 'oops' | 'study' | 'listen' | 'rain' | 'snow' | 'wind' | 'hello' | 'cheer' | 'sorry' | 'combo' | 'relief' | 'back' | 'goal' | 'wait'
 const POOLS: Record<KiwiPool, KiwiAct[]> = {
   // 잘 때: 엎드려 자기·앉아 쉬기·몸 말기
   doze: ['sidenap', 'doze', 'rest', 'curlball', 'yawn', 'loll', 'belly', 'breath'],
@@ -56,6 +58,11 @@ const POOLS: Record<KiwiPool, KiwiAct[]> = {
   cheer: ['gladhop', 'yes', 'cheernod'],
   sorry: ['startle', 'shy', 'sigh'],
   combo: ['groove', 'joy'],
+  // 12/25 새 순간: 겨우 맞힘(미리 받아 둔 맞힘 동작에서) · 오래 쉬다 돌아옴 · 목표를 채움 · 기다림
+  relief: ['cheernod', 'yes'],
+  back: ['gladhop', 'kiss', 'bow', 'holdup', 'joy'],
+  goal: ['joy', 'proud', 'gladhop', 'spin', 'holdup'],
+  wait: ['lookaround', 'tilt', 'wag', 'blink'],
 }
 /** 잘 때 머리 위에 z 를 띄우는 동작 */
 const SLEEPY = new Set<string>(['sidenap', 'doze', 'rest', 'curlball', 'loll', 'belly'])
@@ -209,7 +216,10 @@ function clawdPose(a: Agent, st: number, now: number, kk: number): { pose: Clawd
   if (a.state === 'sleep') return { pose: { lie: true, sy: 1 + Math.sin(t * 1.6 + a.seed) * 0.03, extra: 'zzz', extraT: ((t + a.seed) % 2.4) / 2.4 }, lift: 0 }
   if (a.state === 'walk') {
     const legs: [number, number, number, number] = st > 0.25 ? [1, 0, 1, 0] : st < -0.25 ? [0, 1, 0, 1] : [0, 0, 0, 0]
-    return { pose: { legs, blink, phase: a.phase }, lift: a.kind === 'worm' ? 0 : Math.abs(st) > 0.6 ? kk * 0.04 : 0 }
+    // 촘촘하게(12/25): 팔을 번갈아 반 칸씩 흔들고 가는 쪽으로 살짝 숙인다. 발을 디딜 때마다 몸이 조금 눌린다
+    const fine = fineMovesNow() && a.kind !== 'worm' && a.kind !== 'cactus'
+    const swing = fine ? Math.round(st * 2) / 4 : 0
+    return { pose: { legs, blink, phase: a.phase, ...(fine ? { armF: swing, armB: -swing, bend: 0.18, sy: 1 - (Math.abs(st) < 0.25 ? 0.03 : 0) } : {}) }, lift: a.kind === 'worm' ? 0 : Math.abs(st) > 0.6 ? kk * 0.04 : 0 }
   }
   // 누른 곳에 도착: 손 흔들기
   if (a.state === 'peck') return { pose: { wave: Math.floor(a.t * 8) % 2 ? 2 : 1, eyes: 'happy' }, lift: 0 }
@@ -527,6 +537,10 @@ export function KiwiStage({
       gladhop: ['hop', 'dance', 'cheer'],
       study: ['letters', 'grow'],
       listen: ['dance', 'groove'],
+      relief: ['hop', 'twinkle'],
+      back: ['wave', 'hearts', 'hop'],
+      goal: ['cheer', 'dance', 'twinkle'],
+      wait: ['wave'],
     }
     const plantReact = (a: Agent, pool: KiwiPool | 'tap') => {
       const v = plantNow()
@@ -549,6 +563,9 @@ export function KiwiStage({
     const playClawd = (a: Agent, move: ClawdMove, words?: TalkKey) => {
       let m = forcedAct && forcedAct in CLAWD_MOVES && move !== 'snowback' && move !== 'trim' && words !== 'poke' ? forcedAct : move
       a.fine = fineMovesNow() && canFine(a.kind)
+      const ahead = (d: number) => (d > 0 ? (treeKind() ? treeX() - treeCell() * 10 : dim.W) - a.x : a.x)
+      // 어느 쪽으로도 펼칠 자리가 없는 작은 무대(학습 화면의 공부 친구)에서는 단순한 판으로 한다 (12/25)
+      if (a.fine && (RICH_ROOM[m] ?? 0) * Math.max(1, Math.round(k() * 0.075)) > Math.max(ahead(1), ahead(-1))) a.fine = false
       // 편지 장면은 촘촘하게만 있다
       if (m === 'letter' && !a.fine) m = 'gift'
       a.state = 'act'
@@ -558,7 +575,6 @@ export function KiwiStage({
       a.gap = undefined
       // 앞에 펼칠 것이 많은 몸짓은 넓은 쪽을 보고 한다
       const need = (a.fine ? (RICH_ROOM[m] ?? 0) : 0) * Math.max(1, Math.round(k() * 0.075))
-      const ahead = (d: number) => (d > 0 ? (treeKind() ? treeX() - treeCell() * 10 : dim.W) - a.x : a.x)
       if (need > ahead(a.face) && ahead(-a.face) > ahead(a.face)) a.face = a.face > 0 ? -1 : 1
       // 양쪽 다 넓으면 친구가 적은 쪽을 본다 (편지나 눈사람이 친구 얼굴을 덮지 않게)
       else if (need && need <= ahead(-a.face)) {
@@ -825,7 +841,9 @@ export function KiwiStage({
               }
             }
             const t = now / 1000 + a.seed
-            const ap = a.state === 'act' && a.plantAct && !reduce ? plantActPose(a.plantAct, a.t) : null
+            // 촘촘하게(12/25): 화분이 몸짓에도 사이 장면 (뜨기 전 움츠림, 착지 눌림, 흔들림 되튐)
+            const actAt = (x: number) => plantActPose(a.plantAct!, x)
+            const ap = a.state === 'act' && a.plantAct && !reduce ? (fineMovesNow() ? finePlant(actAt, a.t, PLANT_ACT_SEC[a.plantAct]) : actAt(a.t)) : null
             const mood: PlantMood = ap ? ap.mood : a.state === 'act' && a.plantMood ? a.plantMood : (v?.mood ?? 'sleep')
             const blink = ap ? ap.blink : mood !== 'grin' && t % 3.4 < 0.13
             let cells = plantCellsFor(mood, blink, ap?.face)
@@ -1123,12 +1141,16 @@ export function KiwiStage({
       livelyUntil = performance.now() + LIVELY_MS
       const kk = k()
       // 화분이를 누르면 기뻐서 폴짝 (걸어가지는 않는다)
-      if (isPlant(near) && Math.abs(near.x - x) < kk * 0.7) return plantReact(near, 'tap')
+      if (isPlant(near) && Math.abs(near.x - x) < kk * 0.7) {
+        feelSfx.cue('poke')
+        return plantReact(near, 'tap')
+      }
       const a = isPlant(near) ? agents.filter((g) => !isPlant(g)).reduce<Agent | null>((b, g) => (!b || Math.abs(g.x - x) < Math.abs(b.x - x) ? g : b), null) : near
       if (!a) return
       if (Math.abs(a.x - x) < kk * 0.45 && a.state !== 'sleep') {
-        // 직접 눌렀으면 반가워하는 몸짓
+        // 직접 눌렀으면 반가워하는 몸짓 (12/25: 콕 하는 작은 소리도)
         chats = []
+        feelSfx.cue('poke')
         if (isC(a)) playClawd(a, pick(CLAWD_POOLS.tap, a), 'poke')
         else play(a, pick(['cheernod', 'tilt', 'nod', 'giggle', 'wag'] as KiwiAct[], a))
         return

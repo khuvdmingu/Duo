@@ -101,7 +101,8 @@ describe('촘촘한 장면 (12/23)', () => {
     for (const m of Object.keys(RICH) as ClawdMove[])
       for (const kind of KINDS)
         for (let i = 0; i <= 12; i++) {
-          const t = (RICH_SEC[m]! * i) / 12
+          // 길이는 moveSec 로 잰다: 12/25 에 더한 넷은 RICH_SEC 에 없고 단순한 판의 길이를 쓴다
+          const t = (moveSec(m, true) * i) / 12
           let n = 0
           let low = 999
           const c = { fillStyle: '', fillRect(x: number, y: number, w: number, h: number) { n++; low = Math.min(low, 100 - (y + h)); if (!Number.isFinite(x + y + w + h) || w <= 0 || h <= 0) bad.push(`${m} ${kind} ${t} 숫자`) } } as unknown as CanvasRenderingContext2D

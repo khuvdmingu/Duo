@@ -3,7 +3,9 @@ import { aside, sfx } from '@/lib/sfx'
 import { FaceSprite } from './FaceSprite'
 import { faceFor, type Face } from './emote'
 import { hypeSfx } from './hypeSfx'
-import { hypeFace } from './lab'
+import { fineMotion, hypeFace } from './lab'
+import { CountUp, Fliers, Impact, SlamText, emojiFliers, heartFliers, rainFliers, useSlide, type Flier } from './fine/parts'
+import { cn } from '@/lib/utils'
 import { hype, onHype, onHypeClear, type HypeEv, type HypeLine, type HypeShow } from './hype'
 
 /*
@@ -17,6 +19,7 @@ import { hype, onHype, onHypeClear, type HypeEv, type HypeLine, type HypeShow } 
  * 빈 띠가 없으면(자판이 올라왔을 때 등) 아래 단추 줄 윗여백에 한 줄만.
  * 줄 앞 픽셀 프로필(12/22, emote.ts)은 바탕 없이 말풍선 밖에 서서 친 말에 맞춰 표정이 바뀐다. 설정에서 끌 수 있다.
  * 하트는 오른쪽 가장자리에서 떠오르고, 큰 폭발 때만 도장 글씨·이모지 비·후원 알림·번쩍.
+ * 12/25: 촘촘한 움직임(fineMotion)이면 같은 때, 같은 자리에 fine/parts.tsx 의 부품을 쓴다. 뜨고 지는 시각과 소리는 두 판이 같다.
  */
 
 const NICK_COLORS = ['#ff8a8a', '#ffcf6b', '#8fe3a1', '#7cc8ff', '#c9a2ff', '#ff9de2', '#6ee7e0', '#ffb37c']
@@ -29,6 +32,8 @@ const LINE_GAP = { small: 280, big: 170, wave: 90 }
 const lifeOf = (lines: number) => Math.min(9000, 4000 + 1000 * lines)
 /** 흐려지며 사라지는 시간 (줄의 transition-opacity duration-300 보다 조금 길게) */
 const FADE_MS = 400
+/** 촘촘한 판은 줄마다 조금씩 늦게 빠져서 더 오래 둔다 */
+const FADE_FINE_MS = 700
 
 interface Band {
   top: number
@@ -42,6 +47,8 @@ interface Line extends HypeLine {
   face?: Face
   /** 몇 번째 반응에서 나온 줄인지 (지난 반응은 흐리게) */
   batch: number
+  /** 그 반응의 몇 번째 줄인지 (사라질 때 차례로) */
+  nth: number
 }
 interface Particle {
   id: number
@@ -72,6 +79,14 @@ export function HypeChat({ outro }: { outro?: HypeEv }) {
   const [donate, setDonate] = useState<({ id: number; top: number } & NonNullable<HypeShow['donate']>) | null>(null)
   const [badge, setBadge] = useState('LIVE')
   const [flashId, setFlashId] = useState(0)
+  const [fine] = useState(fineMotion)
+  const [fliers, setFliers] = useState<{ hearts: Flier[]; rain: Flier[]; coins: Flier[] }>({ hearts: [], rain: [], coins: [] })
+  const addFliers = (k: 'hearts' | 'rain' | 'coins', xs: Flier[]) => {
+    setFliers((f) => ({ ...f, [k]: [...f[k].slice(-36), ...xs] }))
+    const ids = new Set(xs.map((x) => x.id))
+    const end = Math.max(...xs.map((x) => x.life + (x.delay ?? 0)))
+    later(end * 1000 + 60, () => setFliers((f) => ({ ...f, [k]: f[k].filter((x) => !ids.has(x.id)) })))
+  }
   const [viewers, setViewers] = useState(() => 800 + Math.floor(Math.random() * 600))
   const chatRef = useRef<HTMLDivElement>(null)
   const timers = useRef(new Set<ReturnType<typeof setTimeout>>())
@@ -95,6 +110,7 @@ export function HypeChat({ outro }: { outro?: HypeEv }) {
     setStamp(null)
     setDonate(null)
     setRain((r: Particle[]) => (r.length ? [] : r)) // 글자마다 다시 그리지 않게 (X5)
+    setFliers((f) => (f.rain.length || f.coins.length ? { ...f, rain: [], coins: [] } : f))
     if (cutoff.current === batchSeq) return
     cutoff.current = batchSeq
     const cut = batchSeq
@@ -140,7 +156,7 @@ export function HypeChat({ outro }: { outro?: HypeEv }) {
         later(times[i], () => {
           if (batch <= cutoff.current || !alive()) return
           const id = next()
-          setLines((xs) => [...xs.slice(-(KEEP_LINES - 1)), { ...ln, id, batch, color: ln.bot ? '#9ad0ff' : colorOf(ln.nick), face: faces && !ln.sys ? faceFor(s.tone, ln) : undefined }])
+          setLines((xs) => [...xs.slice(-(KEEP_LINES - 1)), { ...ln, id, batch, nth: i, color: ln.bot ? '#9ad0ff' : colorOf(ln.nick), face: faces && !ln.sys ? faceFor(s.tone, ln) : undefined }])
           if (ln.bot) hypeSfx.cue('bot')
           else if (ln.sys) hypeSfx.cue('notice')
           else if (!ln.wave || i % 2 === 0) {
@@ -153,7 +169,7 @@ export function HypeChat({ outro }: { outro?: HypeEv }) {
       if (s.lines.length)
         later(times[times.length - 1] + lifeOf(s.lines.length), () => {
           setFading((f) => new Set(f).add(batch))
-          later(FADE_MS, () => {
+          later(fine ? FADE_FINE_MS : FADE_MS, () => {
             setLines((xs) => xs.filter((x) => x.batch !== batch))
             setFading((f) => {
               const nf = new Set(f)
@@ -164,7 +180,8 @@ export function HypeChat({ outro }: { outro?: HypeEv }) {
         })
       if (s.lines.length) setBadge(s.badge)
       if (s.viewers) setViewers((v) => v + s.viewers!)
-      if (s.hearts && !reduce) {
+      if (s.hearts && fine) addFliers('hearts', heartFliers(s.hearts, HEARTS[s.heartSet], b.bottom))
+      else if (s.hearts && !reduce) {
         const ps = Array.from({ length: s.hearts }, (_, i) => {
           const set = HEARTS[s.heartSet]
           return { id: next(), ch: set[Math.floor(Math.random() * set.length)], x: 0, y: b.bottom - 8, dx: (Math.random() - 0.5) * 50, dur: 1600 + Math.random() * 900, delay: i * 90 + Math.random() * 120, size: 18 + Math.random() * 10 }
@@ -193,9 +210,13 @@ export function HypeChat({ outro }: { outro?: HypeEv }) {
         setStamp({ id, text: s.stamp.text, tone: s.stamp.tone, y })
         // 글씨가 떨어져 닿는 때 (fun.css hype-stamp 14%)
         later(170, () => alive() && hypeSfx.cue('stamp'))
-        later(1300, () => setStamp((x) => (x?.id === id ? null : x)))
+        // 글자마다 24ms 씩 늦게 떨어져서 그만큼 더 둔다 (fine.css fx-ch)
+        later(fine ? 1340 + Math.min(16, s.stamp.text.length) * 24 : 1300, () => setStamp((x) => (x?.id === id ? null : x)))
       }
-      if (s.rain && !reduce) {
+      if (s.rain && fine) {
+        const bars = [...document.querySelectorAll('.action-bar')].map((x) => x.getBoundingClientRect()).filter((r) => r.height > 0)
+        addFliers('rain', rainFliers(s.rain, bars.length ? Math.max(...bars.map((r) => r.top)) : window.innerHeight))
+      } else if (s.rain && !reduce) {
         const set = s.rain
         const ps = Array.from({ length: 18 }, () => ({ id: next(), ch: set[Math.floor(Math.random() * set.length)], x: Math.random() * 100, y: 0, dx: (Math.random() - 0.5) * 80, dur: 1400 + Math.random() * 900, delay: Math.random() * 500, size: 22 + Math.random() * 14 }))
         setRain(ps)
@@ -209,7 +230,9 @@ export function HypeChat({ outro }: { outro?: HypeEv }) {
           if (!alive()) return
           const id = next()
           aside(() => sfx.donate(d.amount >= 30000 ? 3 : d.amount >= 5000 ? 2 : 1))
-          setDonate({ id, ...d, top: topBarBottom() + 8 })
+          const top = topBarBottom() + 8
+          setDonate({ id, ...d, top })
+          if (fine) addFliers('coins', emojiFliers(d.amount >= 30000 ? 16 : d.amount >= 5000 ? 10 : 6, d.gift.emoji, '50%', top + 34))
           later(d.amount >= 30000 ? 3400 : 3000, () => setDonate((x) => (x?.id === id ? null : x)))
         })
       }
@@ -249,9 +272,11 @@ export function HypeChat({ outro }: { outro?: HypeEv }) {
   useLayoutEffect(() => {
     const el = chatRef.current
     if (!el) return
-    const top = el.getBoundingClientRect().top - 0.5
-    for (const c of Array.from(el.children) as HTMLElement[]) c.style.visibility = c.getBoundingClientRect().top < top ? 'hidden' : ''
+    // 자리(offsetTop)로 잰다: 움직이는 중에 재면 다 들어가는 줄도 넘친 것으로 보인다 (12/25)
+    for (const c of Array.from(el.children) as HTMLElement[]) c.style.visibility = c.offsetTop < 0 ? 'hidden' : ''
   }, [lines, band])
+  // 새 줄이 오면 앞 줄이 툭 뛰지 않고 밀려 올라간다
+  useSlide(chatRef, lines, fine, 'bottom')
 
   const h = band ? band.bottom - band.top : 0
   // 자리가 좁을 때(자판이 올라옴 등)는 가장 최근 한 줄만, 얇게 (12/13 폰: 두 줄 🤖 말풍선 위가 입력칸에 잘리던 것).
@@ -259,6 +284,7 @@ export function HypeChat({ outro }: { outro?: HypeEv }) {
   const compact = h < 40
   const shown = compact ? lines.slice(-1) : lines
   const lastBatch = lines.length ? lines[lines.length - 1].batch : 0
+  const crowd = (n: number) => (n >= 10000 ? `${(n / 10000).toFixed(1)}만` : n.toLocaleString())
   return (
     <div data-hype aria-hidden className="pointer-events-none">
       {/* 채팅: 아래부터 쌓이고, 넘치면 위가 흐려지며 잘린다 */}
@@ -269,15 +295,19 @@ export function HypeChat({ outro }: { outro?: HypeEv }) {
           style={{ top: band.top, height: h, right: 'calc(var(--gutter-r) + 64px)' }}
         >
           {h >= 96 && (
-            <span className="hype-live mb-0.5 self-start rounded-md bg-danger px-1.5 py-px text-cap font-black tracking-wide text-white">
-              {badge} 👀 {viewers >= 10000 ? `${(viewers / 10000).toFixed(1)}만` : viewers.toLocaleString()}
+            <span data-k="live" className={cn(fine ? 'fx-live' : 'hype-live', 'mb-0.5 self-start rounded-md bg-danger px-1.5 py-px text-cap font-black tracking-wide text-white')}>
+              {badge} 👀 {fine ? <CountUp to={viewers} format={crowd} ms={900} /> : crowd(viewers)}
             </span>
           )}
           {shown.map((ln) => {
-            const dim = fading.has(ln.batch) || ln.batch <= cleared ? ' opacity-0' : ln.batch < lastBatch ? ' opacity-55' : ''
+            const gone = fading.has(ln.batch) || ln.batch <= cleared
+            const dim = gone && !fine ? ' opacity-0' : ln.batch < lastBatch ? ' opacity-55' : ''
+            const move = !fine ? 'hype-line-in' : gone ? 'fx-line-out' : ln.wave ? 'fx-line fx-line-wave' : 'fx-line'
+            // 지우라고 해서 지울 때(답을 쓰기 시작함)는 한꺼번에, 다 읽고 빠질 때는 차례로
+            const style = fine ? { ['--i' as string]: ln.batch <= cleared ? 0 : ln.nth } : undefined
             if (ln.sys)
               return (
-                <div key={ln.id} className={'hype-line-in shrink-0 self-start rounded-full bg-black/60 px-3 py-0.5 text-cap leading-5 text-white/80 backdrop-blur-sm transition-opacity duration-300' + dim}>
+                <div key={ln.id} data-k={ln.id} style={style} className={move + ' shrink-0 self-start rounded-full bg-black/60 px-3 py-0.5 text-cap leading-5 text-white/80 backdrop-blur-sm transition-opacity duration-300' + dim}>
                   {ln.text}
                 </div>
               )
@@ -315,8 +345,8 @@ export function HypeChat({ outro }: { outro?: HypeEv }) {
               </div>
             )
             return (
-              <div key={ln.id} className={'hype-line-in flex max-w-full shrink-0 items-start gap-1.5 self-start transition-opacity duration-300' + (ln.reply && !compact ? ' ml-5' : '') + dim}>
-                {face && <FaceSprite face={ln.face!} text={ln.text} bot={ln.bot} />}
+              <div key={ln.id} data-k={ln.id} style={style} className={move + ' flex max-w-full shrink-0 items-start gap-1.5 self-start transition-opacity duration-300' + (ln.reply && !compact ? ' ml-5' : '') + dim}>
+                {face && <FaceSprite face={ln.face!} text={ln.text} bot={ln.bot} fine={fine} />}
                 {bubble}
               </div>
             )
@@ -335,8 +365,24 @@ export function HypeChat({ outro }: { outro?: HypeEv }) {
         </span>
       ))}
 
+      {fine && (
+        <>
+          <Fliers items={fliers.hearts} className="fixed right-[calc(var(--sr)+20px)] z-[35]" />
+          <Fliers items={fliers.rain} className="fixed z-[36]" />
+          <Fliers items={fliers.coins} className="fixed z-[38]" />
+        </>
+      )}
+
       {/* 큰 폭발 */}
-      {flashId > 0 && <div key={flashId} className="hype-flash fixed inset-0 z-[34]" />}
+      {flashId > 0 &&
+        (fine ? (
+          <div key={flashId} className="contents">
+            <div className="fx-flash-warm fixed inset-0 z-[34] opacity-0" />
+            <div className="fx-flash-core fixed inset-0 z-[34] opacity-0" />
+          </div>
+        ) : (
+          <div key={flashId} className="hype-flash fixed inset-0 z-[34]" />
+        ))}
       {rain.map((p) => (
         <span
           key={p.id}
@@ -348,27 +394,36 @@ export function HypeChat({ outro }: { outro?: HypeEv }) {
       ))}
       {stamp && (
         <div key={stamp.id} className="fixed left-[calc(50%+var(--shift))] z-[37] -translate-x-1/2 -translate-y-1/2" style={{ top: stamp.y }}>
-          <span className={`hype-title hype-stamp hype-stamp-${stamp.tone} block leading-none whitespace-nowrap`} style={{ fontSize: stampSize(stamp.text) }}>
-            {stamp.text}
-          </span>
+          {fine ? (
+            <span className={`hype-title hype-stamp-${stamp.tone} relative block leading-none whitespace-nowrap`} style={{ fontSize: stampSize(stamp.text) }}>
+              {/* 첫 글자가 닿는 때(약 0.16초)에 둘레가 터진다 */}
+              <Impact color="currentColor" rays={stamp.tone !== 'bad'} delay={150} />
+              <SlamText text={stamp.text} className="fx-stamp fx-slam relative" />
+            </span>
+          ) : (
+            <span className={`hype-title hype-stamp hype-stamp-${stamp.tone} block leading-none whitespace-nowrap`} style={{ fontSize: stampSize(stamp.text) }}>
+              {stamp.text}
+            </span>
+          )}
         </div>
       )}
       {donate && (
         <div
           key={donate.id}
-          className={'hype-donate fixed right-[calc(var(--sr)+16px)] left-[calc(var(--sl)+16px)] z-[37] flex flex-col items-center gap-0.5 rounded-2xl border-2 border-warning bg-black/80 px-4 py-3 text-center text-white shadow-xl backdrop-blur' + (donate.amount >= 30000 ? ' hype-donate-big' : '')}
-          style={{ top: donate.top, animationDuration: donate.amount >= 30000 ? '3.4s' : '3s' }}
+          className={(fine ? 'fx-donate' : 'hype-donate') + ' fixed right-[calc(var(--sr)+16px)] left-[calc(var(--sl)+16px)] z-[37] flex flex-col items-center gap-0.5 rounded-2xl border-2 border-warning bg-black/80 px-4 py-3 text-center text-white shadow-xl backdrop-blur' + (donate.amount >= 30000 ? ' hype-donate-big' : '')}
+          style={{ top: donate.top, ...(fine ? { ['--life' as string]: donate.amount >= 30000 ? '3400ms' : '3000ms' } : { animationDuration: donate.amount >= 30000 ? '3.4s' : '3s' }) }}
         >
+          {fine && <span className="fx-sheen" />}
           <span className="hype-title text-lead break-keep text-balance">
-            {donate.gift.emoji} <span style={{ color: colorOf(donate.nick) }}>{donate.nick}</span>
+            <span className={cn(fine && 'fx-gift')}>{donate.gift.emoji}</span> <span style={{ color: colorOf(donate.nick) }}>{donate.nick}</span>
             {donate.gift.mid}
             <span className="text-warning">
-              {donate.amount.toLocaleString()}
+              {fine ? <CountUp from={0} to={donate.amount} delay={260} ms={620} hold /> : donate.amount.toLocaleString()}
               {donate.gift.unit}
             </span>
             {donate.gift.tail}
           </span>
-          <span className="text-meta text-white/85">「{donate.msg}」</span>
+          <span className={cn('text-meta text-white/85', fine && 'fx-msg')}>「{donate.msg}」</span>
         </div>
       )}
     </div>

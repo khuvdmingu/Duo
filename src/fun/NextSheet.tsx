@@ -1,7 +1,11 @@
+import { useEffect, useRef, useState } from 'react'
 import { ChevronRight } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Sheet, SheetClose } from '@/components/ui/sheet'
 import { lines } from '@/components/Lines'
+import { cn } from '@/lib/utils'
+import { fineMotion } from './lab'
+import './fine/fine.css'
 import { LIGHT, NEXT_TOPICS, planOf, type LightGo, type NextChoice, type NextPlan } from './nextRound'
 
 /* 「다음 판 고르기」 창 (12/24): 셋 중 하나, 또는 그만하기. 규칙은 nextRound.ts */
@@ -14,6 +18,18 @@ function face(c: NextChoice): { emoji: string; title: string; sub: string; en?: 
 }
 
 export function NextSheet({ choices, tired, onPlan, onGo, onHome, onClose }: { choices: NextChoice[]; tired: boolean; onPlan: (p: NextPlan) => void; onGo: (to: LightGo) => void; onHome: () => void; onClose: () => void }) {
+  const [fine] = useState(fineMotion)
+  /** 고른 카드 (촘촘한 움직임에서만: 고른 것이 튀고 나머지가 물러난 뒤 넘어간다) */
+  const [picked, setPicked] = useState<number | null>(null)
+  const wait = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
+  useEffect(() => () => clearTimeout(wait.current), [])
+  const pick = (c: NextChoice, i: number) => {
+    const go = () => (c.kind === 'go' ? onGo(c.to) : onPlan(planOf(c)))
+    if (!fine) return go()
+    if (picked !== null) return
+    setPicked(i)
+    wait.current = setTimeout(go, 240)
+  }
   return (
     <Sheet label="다음 판 고르기" onClose={onClose} className="sheet-in flex max-h-[88dvh] w-full max-w-[440px] flex-col gap-4 overflow-y-auto rounded-t-[38px] border-t bg-card px-4 pt-6 pb-sheet">
       <div className="flex items-start justify-between gap-2 pl-2">
@@ -24,12 +40,12 @@ export function NextSheet({ choices, tired, onPlan, onGo, onHome, onClose }: { c
         <SheetClose onClose={onClose} />
       </div>
       <ul className="flex flex-col gap-2">
-        {choices.map((c) => {
+        {choices.map((c, i) => {
           const f = face(c)
           return (
-            <li key={f.title}>
-              <button className="flex min-h-18 w-full items-center gap-3 rounded-2xl bg-muted px-4 py-3 text-left active:scale-[0.99]" onClick={() => (c.kind === 'go' ? onGo(c.to) : onPlan(planOf(c)))}>
-                <span aria-hidden className="w-[1.5em] shrink-0 text-center text-title2">
+            <li key={f.title} className={cn(fine && (picked === null ? 'fx-deal' : picked === i ? 'fx-picked' : 'fx-left'))} style={fine ? { ['--i' as string]: i, ['--r' as string]: `${[-3, 2.4, -2][i % 3]}deg`, ['--d' as string]: '520ms' } : undefined}>
+              <button className={cn('flex min-h-18 w-full items-center gap-3 rounded-2xl bg-muted px-4 py-3 text-left', fine ? 'fx-press' : 'active:scale-[0.99]')} onClick={() => pick(c, i)}>
+                <span aria-hidden className={cn('w-[1.5em] shrink-0 text-center text-title2', fine && 'fx-emoji')}>
                   {f.emoji}
                 </span>
                 <span className="flex min-w-0 flex-1 flex-col gap-0.5">

@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>도파민 모드 움직임: 예전 판과 촘촘한 판</title>
+    <script>
+      // 느리게 보기: 화면의 시계를 통째로 늦춘다 (캔버스, 기다림, CSS 움직임 모두). 앱 코드는 그대로다
+      ;(() => {
+        const now = performance.now.bind(performance)
+        const raf = window.requestAnimationFrame.bind(window)
+        const st = window.setTimeout.bind(window)
+        let rate = 1
+        let r0 = 0
+        let v0 = 0
+        const at = (real) => v0 + (real - r0) * rate
+        performance.now = () => at(now())
+        window.requestAnimationFrame = (f) => raf((t) => f(at(t)))
+        window.setTimeout = (f, ms = 0, ...a) => st(f, ms / rate, ...a)
+        window.setRate = (r) => {
+          const n = now()
+          v0 = at(n)
+          r0 = n
+          rate = r
+        }
+        const pace = () => {
+          for (const a of document.getAnimations?.() ?? []) if (a.playbackRate !== rate) a.playbackRate = rate
+          raf(pace)
+        }
+        raf(pace)
+      })()
+    </script>
+  </head>
+  <body>
+    <div id="fine"></div>
+    <script type="module" src="./hype-fine.tsx"></script>
+  </body>
+</html>

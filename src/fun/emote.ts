@@ -93,13 +93,13 @@ export interface Face {
 const LINE = '#20162a'
 const WHITE = '#ffffff'
 
-/** 한 컷: 14×14 칸 색 (null = 비어 있음) */
-export function faceCells({ kind, pal = 0, hat }: Face, mood: Mood, frame = 0): (RGB | null)[][] {
+/** 한 컷: 14×14 칸 색 (null = 비어 있음). fine 을 주면 몸은 제자리에 두고(부르는 쪽이 반 칸씩 옮긴다) 소품만 fine.hat 칸 옮긴다 */
+export function faceCells({ kind, pal = 0, hat }: Face, mood: Mood, frame = 0, fine?: { hat: number }): (RGB | null)[][] {
   const K: Kind = KINDS[kind]
   const [body, mark, spot] = K.pals[pal % K.pals.length]
   const g: (RGB | null)[][] = Array.from({ length: CELLS }, () => Array<RGB | null>(CELLS).fill(null))
   const fast = mood === 'laugh' || mood === 'cheer'
-  const bob = mood === 'wow' ? 0 : fast ? frame % 2 : frame >= 3 ? 1 : 0
+  const bob = fine || mood === 'wow' ? 0 : fast ? frame % 2 : frame >= 3 ? 1 : 0
   const put = (x: number, y: number, c: RGB) => {
     if (g[y + bob]?.[x] !== undefined) g[y + bob][x] = c
   }
@@ -109,7 +109,7 @@ export function faceCells({ kind, pal = 0, hat }: Face, mood: Mood, frame = 0): 
   span(spot, K.spot)
   if (kind === 'penguin') span('#ffffff', [[6, 3, 5], [6, 8, 10], [7, 2, 11], [8, 2, 11], [9, 2, 11], [10, 3, 10], [11, 4, 9]])
   const hats: readonly Px[] = hat ? HATS[hat] : []
-  hats.forEach(([x, y, c]) => put(x, y, c))
+  hats.forEach(([x, y, c]) => put(x, y + (fine?.hat ?? 0), c))
   // 바깥 테두리
   const solid = g.map((r) => r.map((c) => c !== null))
   for (let y = 0; y < CELLS; y++) for (let x = 0; x < CELLS; x++) if (!solid[y][x] && (solid[y - 1]?.[x] || solid[y + 1]?.[x] || solid[y][x - 1] || solid[y][x + 1])) g[y][x] = LINE

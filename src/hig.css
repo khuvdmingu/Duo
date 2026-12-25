@@ -215,7 +215,7 @@
   color: var(--foreground);
   font-weight: 500;
 }
-[data-ui='ios'] [data-slot='segmented'] > button[aria-pressed='true'] {
+[data-ui='ios'] [data-slot='segmented'] > button:is([aria-pressed='true'], [aria-checked='true']) {
   background-color: #636366;
   color: #ffffff;
   font-weight: 600;

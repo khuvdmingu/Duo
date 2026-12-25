@@ -1,0 +1,219 @@
+/*
+ * 도파민 모드 「촘촘한 움직임」 (12/25). 예전 판은 fun.css 에 그대로 있다. 여기 이름은 모두 fx- 로 시작한다.
+ * 움직이는 것은 translate · rotate · scale · opacity 뿐이다 (그림자나 흐림을 움직이면 폰에서 끊긴다).
+ * 「애니메이션 줄이기」면 부품이 예전 판으로 바뀌어서 이 파일은 쓰이지 않는다 (lab.ts fineMotion).
+ */
+:root {
+  /* 용수철 (motion.ts 의 SPRING 을 springCss 로 뽑음). pop = 통통, soft = 묵직 */
+  --fx-pop: cubic-bezier(.2,.9,.3,1.35);
+  --fx-soft: cubic-bezier(.2,.9,.3,1.12);
+}
+@supports (animation-timing-function: linear(0, 1)) {
+  :root {
+    --fx-pop: linear(0, 0.126, 0.408, 0.72, 0.978, 1.142, 1.21, 1.203, 1.151, 1.084, 1.023, 0.98, 0.958, 0.954, 0.963, 0.977, 0.991, 1.002, 1.008, 1.01, 1.009, 1.006, 1.003, 1, 1);
+    --fx-soft: linear(0, 0.047, 0.159, 0.304, 0.457, 0.602, 0.729, 0.834, 0.915, 0.974, 1.014, 1.039, 1.051, 1.054, 1.052, 1.046, 1.038, 1.029, 1.022, 1.015, 1.009, 1.005, 1.001, 0.999, 1);
+  }
+}
+
+/* ---------- 채팅 ---------- */
+/* 말풍선 꼬리 쪽(왼쪽 아래)에서 부풀어 오른다. 위로 밀리는 줄은 ChatMotion.ts 가 이어 준다 */
+.fx-line { transform-origin: 0 100%; animation: fx-line 520ms var(--fx-pop) backwards, fx-in 90ms linear backwards; }
+.fx-line-wave { animation-duration: 420ms, 60ms; }
+@keyframes fx-line { from { translate: -14px 16px; scale: 0.72 0.6; rotate: -2.5deg; } }
+@keyframes fx-in { from { opacity: 0; } }
+/* 사라질 때: 아주 살짝 눌렸다가 왼쪽으로 빠진다. 줄마다 --i 만큼 늦게 */
+.fx-line-out { transform-origin: 0 50%; animation: fx-line-out 340ms calc(var(--i, 0) * 28ms) both; }
+@keyframes fx-line-out { 0% { opacity: 1; animation-timing-function: ease-out; } 28% { opacity: 1; translate: 5px 0; scale: 1.02 0.96; animation-timing-function: cubic-bezier(.5,0,.9,.5); } 100% { opacity: 0; translate: -34px 0; scale: 0.94; } }
+.fx-live { animation: fx-live 1.8s linear infinite; }
+@keyframes fx-live { 0%, 100% { scale: 1; opacity: 1; } 8% { scale: 1.06; } 16% { scale: 0.99; } 24% { scale: 1; } 60% { opacity: 0.66; } }
+
+/* 열두 컷 프로필: 말풍선보다 한 박자 늦게 고개를 내민다 */
+.fx-face { flex: none; width: 28px; height: 28px; transform-origin: 50% 100%; background-size: 336px 28px; image-rendering: pixelated; animation: fx-face 1.5s steps(12) infinite, fx-face-in 460ms 70ms var(--fx-pop) both; }
+.fx-face-laugh, .fx-face-cheer { animation-duration: 0.9s, 460ms; }
+@keyframes fx-face { to { background-position-x: -336px; } }
+@keyframes fx-face-in { from { translate: 0 14px; scale: 0.4; rotate: 18deg; } }
+/* 신나면 두 번 뛴다: 움츠림 → 길쭉 → 꼭대기 → 납작 → 제자리 */
+.fx-face-cheer { animation: fx-face 0.9s steps(12) infinite, fx-face-in 460ms 70ms var(--fx-pop) both, fx-face-hop 620ms 520ms 2; }
+@keyframes fx-face-hop {
+  0% { transform: none; animation-timing-function: ease-in; }
+  14% { transform: scale(1.14, 0.82); animation-timing-function: cubic-bezier(.1,.7,.4,1); }
+  30% { transform: translateY(-6px) scale(0.92, 1.12); }
+  44% { transform: translateY(-9px) scale(1, 1); animation-timing-function: cubic-bezier(.6,0,.9,.4); }
+  60% { transform: translateY(0) scale(0.95, 1.08); }
+  68% { transform: scale(1.18, 0.78); animation-timing-function: ease-out; }
+  82% { transform: scale(0.97, 1.05); }
+  100% { transform: none; }
+}
+.fx-face-wow { animation: fx-face 1.2s steps(12) infinite, fx-face-in 460ms 70ms var(--fx-pop) both, fx-face-wow 720ms 430ms linear; }
+@keyframes fx-face-wow { 0% { transform: translateY(-5px) scale(0.94, 1.12); } 8% { transform: translate(-2.5px, -4px); } 18% { transform: translate(2.5px, -2px); } 29% { transform: translate(-2px, 0); } 41% { transform: translate(1.6px, 0); } 54% { transform: translate(-1.1px, 0); } 68% { transform: translate(0.7px, 0); } 84% { transform: translate(-0.3px, 0); } 100% { transform: none; } }
+
+/* 도장 글씨: 글자마다 떨어져 눌렸다 튀고, 마지막엔 움츠렸다 날아간다. 한 글자 1.3초 */
+.fx-slam { display: flex; justify-content: center; white-space: pre; }
+.fx-ch { display: inline-block; transform-origin: 50% 90%; animation: fx-ch 1300ms calc(var(--i) * 24ms) both; }
+@keyframes fx-ch {
+  0% { opacity: 0; translate: 0 -1.5em; scale: 2.5; rotate: var(--r); animation-timing-function: cubic-bezier(.6,0,.95,.6); }
+  7% { opacity: 1; }
+  12% { translate: 0 0.03em; scale: 1.26 0.68; rotate: 0deg; }
+  15% { translate: 0 0.03em; scale: 1.26 0.68; animation-timing-function: cubic-bezier(.1,.8,.3,1); }
+  22% { translate: 0 -0.2em; scale: 0.88 1.18; animation-timing-function: ease-in-out; }
+  29% { translate: 0 0; scale: 1.07 0.94; }
+  36% { scale: 0.98 1.02; }
+  43% { translate: 0 0; scale: 1; }
+  56% { translate: 0 -0.06em; }
+  70% { translate: 0 0; scale: 1; animation-timing-function: ease-out; }
+  80% { opacity: 1; translate: 0 0.07em; scale: 1.08 0.88; animation-timing-function: cubic-bezier(.5,0,.9,.5); }
+  100% { opacity: 0; translate: 0 -0.95em; scale: 0.86 1.2; rotate: calc(var(--r) * -0.5); }
+}
+/* 머무는 글자 (끝 화면, 보스 제목): 떨어져 자리 잡고 끝 */
+.fx-stay .fx-ch { animation: fx-ch-stay 720ms calc(var(--d, 0ms) + var(--i) * 26ms) both; }
+@keyframes fx-ch-stay {
+  0% { opacity: 0; translate: 0 -0.9em; scale: 1.5; rotate: var(--r); animation-timing-function: cubic-bezier(.6,0,.95,.6); }
+  20% { opacity: 1; }
+  26% { translate: 0 0.03em; scale: 1.18 0.76; rotate: 0deg; animation-timing-function: cubic-bezier(.1,.8,.3,1); }
+  46% { translate: 0 -0.14em; scale: 0.93 1.1; animation-timing-function: ease-in-out; }
+  66% { translate: 0 0; scale: 1.04 0.97; }
+  100% { opacity: 1; translate: 0 0; scale: 1; }
+}
+/* 불꽃 위에 얹는 글: 검은 테두리로 어떤 바탕에서도 읽히게 */
+.fx-stroke { -webkit-text-stroke: 4px rgb(0 0 0 / 0.85); paint-order: stroke fill; }
+.fx-stamp { rotate: -8deg; -webkit-text-stroke: 2px rgb(0 0 0 / 0.85); paint-order: stroke fill; text-shadow: 0 4px 0 rgb(0 0 0 / 0.5); }
+
+/* 도장이 닿는 순간 둘레: 고리 둘, 뻗는 줄, 도는 빛살 */
+.fx-impact { position: absolute; inset: 50% auto auto 50%; width: 0; height: 0; }
+.fx-impact > * { position: absolute; opacity: 0; }
+.fx-ringlet { left: -110px; top: -110px; width: 220px; height: 220px; border-radius: 50%; border: 10px solid currentColor; animation: fx-ringlet 560ms var(--d, 0ms) forwards; }
+@keyframes fx-ringlet { 0% { opacity: 0.95; scale: 0.16; animation-timing-function: cubic-bezier(.1,.8,.3,1); } 55% { opacity: 0.5; } 100% { opacity: 0; scale: 1.5; } }
+.fx-streak { left: -2.5px; top: -46px; width: 5px; height: 46px; border-radius: 3px; background: currentColor; transform-origin: 50% 100%; rotate: var(--a); animation: fx-streak 480ms var(--d, 0ms) forwards; }
+@keyframes fx-streak { 0% { opacity: 1; transform: translateY(-34px) scaleY(0.1); animation-timing-function: cubic-bezier(.1,.8,.3,1); } 34% { opacity: 1; transform: translateY(-74px) scaleY(1); animation-timing-function: ease-in; } 100% { opacity: 0; transform: translateY(-168px) scaleY(0.08); } }
+.fx-rays { left: -160px; top: -160px; width: 320px; height: 320px; border-radius: 50%; background: repeating-conic-gradient(currentColor 0 8deg, transparent 8deg 24deg); mask-image: radial-gradient(circle, transparent 18%, #000 30%, transparent 70%); -webkit-mask-image: radial-gradient(circle, transparent 18%, #000 30%, transparent 70%); animation: fx-rays 1250ms var(--d, 0ms) both; }
+@keyframes fx-rays { 0% { opacity: 0; scale: 0.3; rotate: 0deg; animation-timing-function: cubic-bezier(.1,.8,.3,1); } 16% { opacity: 0.28; scale: 1; } 70% { opacity: 0.18; scale: 1.05; } 100% { opacity: 0; scale: 1.18; rotate: 34deg; } }
+/* 번쩍: 흰 심이 먼저, 따뜻한 빛이 늦게 가신다 */
+.fx-flash-core { background: radial-gradient(circle at 50% 45%, rgb(255 232 178 / 0.36), transparent 46%); animation: fx-flash-core 260ms both; }
+@keyframes fx-flash-core { 0% { opacity: 0; scale: 0.7; animation-timing-function: ease-out; } 22% { opacity: 1; scale: 1; } 100% { opacity: 0; scale: 1.25; } }
+.fx-flash-warm { background: radial-gradient(circle at 50% 45%, rgb(255 210 110 / 0.34), rgb(255 170 60 / 0.13) 45%, transparent 75%); animation: fx-flash-warm 900ms both; }
+@keyframes fx-flash-warm { 0% { opacity: 0; animation-timing-function: ease-out; } 12% { opacity: 1; animation-timing-function: cubic-bezier(.3,0,.6,1); } 100% { opacity: 0; } }
+
+/* 후원 알림: 위에서 미끄러져 내려와 출렁, 머물다가, 살짝 내려앉았다 날아간다 */
+.fx-donate { animation: fx-donate-in 760ms var(--fx-soft) both, fx-in 120ms linear both, fx-donate-out 360ms calc(var(--life) - 360ms) forwards; }
+@keyframes fx-donate-in { from { translate: 0 -150px; rotate: -5deg; scale: 0.9; } }
+@keyframes fx-donate-out { 0% { translate: 0 0; animation-timing-function: ease-out; } 30% { opacity: 1; translate: 0 7px; scale: 1.01 0.98; animation-timing-function: cubic-bezier(.5,0,.9,.5); } 100% { opacity: 0; translate: 0 -110px; scale: 0.94; } }
+/* 카드 위를 한 번 훑는 빛 */
+.fx-sheen { position: absolute; inset: 0; overflow: hidden; border-radius: inherit; pointer-events: none; }
+.fx-sheen::after { content: ''; position: absolute; top: -20%; bottom: -20%; left: 0; width: 38%; background: linear-gradient(100deg, transparent, rgb(255 255 255 / 0.36) 45%, rgb(255 255 255 / 0.5) 52%, transparent); animation: fx-sheen 760ms var(--d, 420ms) cubic-bezier(.4,0,.5,1) both; }
+@keyframes fx-sheen { from { translate: -130% 0; } to { translate: 380% 0; } }
+/* 선물 이모지: 동전처럼 돌며 떨어져 통통 튄다 */
+.fx-gift { display: inline-block; animation: fx-gift 1150ms 120ms both; }
+@keyframes fx-gift {
+  0% { transform: translateY(-46px) rotateY(0deg) scale(0.6); animation-timing-function: cubic-bezier(.5,0,.9,.5); }
+  30% { transform: translateY(0) rotateY(420deg) scale(1.15, 0.85); animation-timing-function: cubic-bezier(.1,.7,.4,1); }
+  48% { transform: translateY(-14px) rotateY(620deg) scale(1.02); animation-timing-function: cubic-bezier(.6,0,.9,.4); }
+  64% { transform: translateY(0) rotateY(720deg) scale(1.1, 0.88); animation-timing-function: cubic-bezier(.1,.7,.4,1); }
+  78% { transform: translateY(-4px) rotateY(720deg) scale(1); animation-timing-function: ease-in; }
+  88% { transform: translateY(0) rotateY(720deg) scale(1.04, 0.95); }
+  100% { transform: translateY(0) rotateY(720deg) scale(1); }
+}
+.fx-msg { display: inline-block; animation: fx-msg 420ms 520ms cubic-bezier(.2,.8,.2,1) both; }
+@keyframes fx-msg { from { opacity: 0; translate: 0 8px; } }
+
+/* ---------- 보스전 ---------- */
+/* 쇠공이 닿는 순간(0.34초) 아래 글자가 덜컹한다 */
+.fx-jolt { animation: fx-jolt 460ms 340ms both; }
+@keyframes fx-jolt { 0% { translate: 0 0; } 14% { translate: 0 9px; animation-timing-function: ease-out; } 38% { translate: 0 -5px; } 60% { translate: 0 2.5px; } 80% { translate: 0 -1px; } 100% { translate: 0 0; } }
+.fx-hp { position: relative; display: block; height: 12px; width: 32px; }
+.fx-hp > span { position: absolute; inset: 0; border-radius: 4px; }
+.fx-hp-in { animation: fx-hp-in 460ms calc(var(--d, 0ms) + var(--i) * 80ms) var(--fx-pop) both; transform-origin: 0 50%; }
+@keyframes fx-hp-in { from { scale: 0 1.6; } }
+/* 깎인 칸: 하얗게 부풀었다가 금이 가듯 떨며 떨어져 나간다 */
+.fx-hp-lost { animation: fx-hp-lost 620ms 120ms both; }
+@keyframes fx-hp-lost {
+  0% { background: var(--danger); animation-timing-function: ease-out; }
+  8%, 20% { background: #fff; scale: 1.22 1.5; }
+  30% { background: #ffd9d9; scale: 1.06 1.1; translate: -2px 0; }
+  40% { translate: 2px 0; } 48% { translate: -1.5px 0; rotate: 0deg; opacity: 1; scale: 1; animation-timing-function: cubic-bezier(.5,0,.9,.6); }
+  100% { background: var(--danger); translate: 7px 30px; rotate: 38deg; opacity: 0; scale: 0.86; }
+}
+.fx-pill { animation: fx-pill 560ms var(--d, 160ms) var(--fx-pop) both, fx-in 80ms var(--d, 160ms) linear both; }
+@keyframes fx-pill { from { translate: 0 22px; scale: 0.7 0.5; } }
+.fx-out { animation: fx-out 220ms var(--at) cubic-bezier(.5,0,.9,.5) forwards; }
+@keyframes fx-out { to { opacity: 0; translate: 0 -14px; scale: 0.94; } }
+
+/* ---------- 방송 마무리 ---------- */
+.fx-last { animation: fx-last-in 640ms var(--fx-pop) both, fx-last-beat 1.7s 700ms infinite; }
+@keyframes fx-last-in { from { translate: 0 -26px; scale: 0.8 0.5; opacity: 0; } }
+/* 심장 박동: 크게, 작게, 쉼 */
+@keyframes fx-last-beat { 0% { scale: 1; animation-timing-function: ease-in; } 5% { scale: 0.985 0.97; animation-timing-function: cubic-bezier(.1,.8,.3,1); } 13% { scale: 1.035 1.08; animation-timing-function: ease-in-out; } 23% { scale: 0.995 0.985; } 29% { scale: 1.02 1.045; } 42% { scale: 1; } 100% { scale: 1; } }
+.fx-last-echo { position: absolute; inset: 0; border-radius: 9999px; border: 2px solid var(--warning); opacity: 0; animation: fx-last-echo 1.7s 700ms infinite; }
+@keyframes fx-last-echo { 0%, 10% { opacity: 0; scale: 1; } 13% { opacity: 0.75; scale: 1.01 1.06; animation-timing-function: cubic-bezier(.1,.7,.4,1); } 52%, 100% { opacity: 0; scale: 1.07 1.75; } }
+
+/* 차례로 들어오기 (하이라이트 줄, 다음 판 카드, 글자 칸) */
+.fx-rise { animation: fx-rise 620ms calc(var(--d, 0ms) + var(--i, 0) * 80ms) var(--fx-soft) both, fx-in 160ms calc(var(--d, 0ms) + var(--i, 0) * 80ms) linear both; }
+@keyframes fx-rise { from { translate: 0 26px; scale: 0.97; } }
+.fx-emoji { display: inline-block; animation: fx-emoji 760ms calc(var(--d, 0ms) + var(--i, 0) * 80ms + 120ms) both; }
+@keyframes fx-emoji { 0% { scale: 0; rotate: -50deg; animation-timing-function: cubic-bezier(.2,.8,.3,1); } 38% { scale: 1.34; rotate: 14deg; } 56% { scale: 0.92; rotate: -8deg; } 74% { scale: 1.05; rotate: 4deg; } 100% { scale: 1; rotate: 0deg; } }
+/* 딱따기: 벌어졌다가 딱 */
+.fx-clap { display: inline-block; transform-origin: 20% 80%; animation: fx-clap 620ms var(--d, 0ms) both; }
+@keyframes fx-clap { 0% { rotate: 0deg; scale: 0.8; animation-timing-function: ease-out; } 40% { rotate: -24deg; scale: 1.08; } 52% { rotate: -24deg; animation-timing-function: cubic-bezier(.7,0,1,.6); } 66% { rotate: 6deg; scale: 1.16 0.92; animation-timing-function: ease-out; } 82% { rotate: -3deg; scale: 0.98 1.03; } 100% { rotate: 0deg; scale: 1; } }
+/* 뜻 뒤집기 */
+.fx-flip { display: inline-block; animation: fx-flip 480ms both; }
+@keyframes fx-flip { 0% { opacity: 0; transform: perspective(300px) rotateX(-96deg) scale(0.96); animation-timing-function: cubic-bezier(.2,.8,.3,1); } 12% { opacity: 1; } 55% { transform: perspective(300px) rotateX(16deg) scale(1.03); } 78% { transform: perspective(300px) rotateX(-6deg); } 100% { transform: none; } }
+.fx-press { transition: scale 160ms cubic-bezier(.2,.8,.2,1); }
+.fx-press:active { scale: 0.975 0.955; transition-duration: 60ms; }
+
+/* ---------- 다음 판 고르기 ---------- */
+/* 카드 나눠 주기: 아래에서 기울어 날아와 자리에 놓인다. --r 은 카드마다 다르게 */
+.fx-deal { animation: fx-deal 700ms calc(180ms + var(--i) * 90ms) both; }
+@keyframes fx-deal {
+  0% { opacity: 0; translate: 40px 150px; rotate: calc(var(--r) * 3); scale: 0.86; animation-timing-function: cubic-bezier(.15,.75,.3,1); }
+  14% { opacity: 1; }
+  54% { translate: -3px -7px; rotate: calc(var(--r) * -0.7); scale: 1.025; animation-timing-function: ease-in-out; }
+  76% { translate: 1px 2px; rotate: calc(var(--r) * 0.2); scale: 0.995; }
+  100% { opacity: 1; translate: 0 0; rotate: 0deg; scale: 1; }
+}
+/* 고른 카드는 꾹 눌렸다 튀고, 나머지는 아래로 물러난다 */
+.fx-picked { animation: fx-picked 300ms both; }
+@keyframes fx-picked { 0% { scale: 0.975 0.955; animation-timing-function: cubic-bezier(.1,.8,.3,1); } 45% { scale: 1.04 1.06; } 100% { scale: 1.015; } }
+.fx-left { animation: fx-left 260ms calc(var(--i) * 30ms) cubic-bezier(.5,0,.9,.5) both; }
+@keyframes fx-left { to { opacity: 0; translate: 0 46px; rotate: var(--r); scale: 0.95; } }
+
+/* ---------- 하루 한 단어 ---------- */
+/* 글자 칸: 처음엔 물결로 놓이고, 알아내면 뒤집히고, 맞히면 차례로 뛴다 */
+.fx-box { animation: fx-box 520ms calc(var(--i) * 45ms) var(--fx-pop) both; }
+@keyframes fx-box { from { scale: 0; translate: 0 10px; } }
+.fx-box-found { animation: fx-box-found 560ms calc(var(--k, 0) * 90ms) both; }
+@keyframes fx-box-found { 0% { opacity: 0; transform: perspective(260px) rotateX(88deg); animation-timing-function: cubic-bezier(.2,.8,.3,1); } 10% { opacity: 1; } 46% { transform: perspective(260px) rotateX(-18deg) scale(1.12); } 72% { transform: perspective(260px) rotateX(7deg) scale(0.98); } 100% { transform: none; } }
+.fx-hopper { display: inline-block; animation: fx-hopper 760ms calc(260ms + var(--i) * 55ms) both; }
+@keyframes fx-hopper {
+  0% { transform: none; animation-timing-function: ease-in; }
+  14% { transform: scale(1.16, 0.78); animation-timing-function: cubic-bezier(.1,.7,.4,1); }
+  40% { transform: translateY(-0.55em) scale(0.92, 1.1); animation-timing-function: cubic-bezier(.6,0,.9,.4); }
+  62% { transform: translateY(0) scale(1.2, 0.76); animation-timing-function: cubic-bezier(.1,.8,.3,1); }
+  78% { transform: translateY(-0.12em) scale(0.97, 1.04); }
+  100% { transform: none; }
+}
+/* 써 본 말: 한 글자씩 뒤집혀 드러난다 */
+.fx-tile { animation: fx-tile 420ms calc(var(--i) * 70ms) both; }
+@keyframes fx-tile { 0% { opacity: 0; transform: perspective(200px) rotateX(-88deg); animation-timing-function: cubic-bezier(.2,.8,.3,1); } 12% { opacity: 1; } 58% { transform: perspective(200px) rotateX(14deg) scale(1.06); } 100% { transform: none; } }
+/* 새 단서: 위에 매달린 종이가 펴진다 */
+.fx-clue { transform-origin: 50% 0; animation: fx-clue 680ms both; }
+@keyframes fx-clue { 0% { opacity: 0; transform: perspective(700px) rotateX(-84deg); animation-timing-function: cubic-bezier(.2,.7,.3,1); } 18% { opacity: 1; } 46% { transform: perspective(700px) rotateX(22deg); animation-timing-function: ease-in-out; } 66% { transform: perspective(700px) rotateX(-10deg); } 84% { transform: perspective(700px) rotateX(4deg); } 100% { transform: none; } }
+/* 틀렸을 때 고개 젓기 */
+.fx-no { animation: fx-no 520ms linear; }
+@keyframes fx-no { 0% { translate: 0 0; } 9% { translate: -9px 0; } 22% { translate: 8px 0; } 36% { translate: -6px 0; } 51% { translate: 4px 0; } 67% { translate: -2.4px 0; } 83% { translate: 1px 0; } 100% { translate: 0 0; } }
+
+/* ---------- 밈 자막 ---------- */
+/* 내 짤 카드: 흔들리며 튀어나와 멈춘다 */
+.fx-memecard { animation: fx-memecard 640ms both; }
+@keyframes fx-memecard { 0% { opacity: 0; scale: 0.3; rotate: -16deg; animation-timing-function: cubic-bezier(.2,.8,.3,1); } 16% { opacity: 1; } 34% { scale: 1.1 1.14; rotate: 3deg; animation-timing-function: ease-in-out; } 54% { scale: 0.96 0.94; rotate: -4.5deg; } 74% { scale: 1.02; rotate: -1.2deg; } 100% { opacity: 1; scale: 1; rotate: -2deg; } }
+.fx-cap { color: #fff; -webkit-text-stroke: 5px #000; paint-order: stroke fill; text-shadow: 0 5px 0 rgb(0 0 0 / 0.6); rotate: -2deg; }
+.fx-cap .fx-ch { animation: fx-cap-ch 620ms calc(var(--at) + var(--i) * 20ms) both; }
+@keyframes fx-cap-ch {
+  0% { opacity: 0; translate: 0 -0.9em; scale: 2.4; rotate: var(--r); animation-timing-function: cubic-bezier(.6,0,.95,.6); }
+  16% { opacity: 1; }
+  22% { translate: 0 0.03em; scale: 1.28 0.68; rotate: 0deg; }
+  29% { translate: 0 0.03em; scale: 1.28 0.68; animation-timing-function: cubic-bezier(.1,.8,.3,1); }
+  48% { translate: 0 -0.18em; scale: 0.9 1.14; animation-timing-function: ease-in-out; }
+  68% { translate: 0 0; scale: 1.05 0.96; }
+  100% { opacity: 1; translate: 0 0; scale: 1; }
+}
+.fx-cap-out { animation: fx-cap-out 260ms var(--out) cubic-bezier(.5,0,.9,.5) forwards; }
+@keyframes fx-cap-out { to { opacity: 0; translate: 0 -30px; scale: 0.9 1.08; } }

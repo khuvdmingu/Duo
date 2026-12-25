@@ -215,6 +215,7 @@ export const FEATURES: { title: string; tab: Tab; items: Feature[] }[] = [
       { id: 'broadcast', emoji: '👹', title: '보스전과 방송 마무리', text: '자꾸 틀리는 단어가 보스로 나타나요. 판이 끝나면 하이라이트를 보고 다음 판을 골라요. 도파민 모드에서 하나씩 켜요.', go: 'lab', since: '2026-12-24' },
       { id: 'picture', emoji: '🖼️', title: '그림으로 묻기', text: '빈칸 문장에서 한글 뜻 대신 그림을 먼저 보여 줘요. 우리말을 거치지 않고 떠올리는 연습이에요.', go: 'settings-quiz' },
       { id: 'friends', emoji: 'smiling-face-with-sunglasses', title: '홈 친구 고르기', text: '홈에 나올 친구를 고르고 옷과 색을 그림으로 보며 바꿔요. 눈사람과 펭귄, 감귤과 돌하르방 같은 새 친구도 있고, 친구가 둘이면 눈싸움도 해요. 화분이는 공부한 만큼 자라요.', go: 'settings-chars', since: '2026-12-24' },
+      { id: 'moves-fine', emoji: '✨', title: '촘촘한 몸짓과 화면 효과', text: '답을 맞히거나 틀린 순간마다 친구들이 그때에 맞는 몸짓을 하고, 정답 표시 둘레에 반짝이는 효과가 떠요. 폰이 버벅이면 「움직임 그림」을 단순하게로 바꿔요.', go: 'settings-chars', since: '2026-12-25' },
       { id: 'yeartree', emoji: '🎄', title: '연말 트리', text: '1월 7일까지 홈 구석에 큰 트리가 서요. 친구들이 다가가 장식을 달고, 다 달면 전구가 번쩍여요. 트리를 눌러 봐도 돼요.', go: 'settings-home', since: '2026-12-23', when: () => !!yearTree() },
       { id: 'voice', emoji: '🗣️', title: '발음 음성 받아 두기', text: '한 번 받아 두면 인터넷이 없어도 발음이 나와요. 여자, 남자 목소리도 여기서 골라요.', go: 'settings-voice', when: onPhone },
       { id: 'music', emoji: '🎵', title: '내 음악 넣기', text: '폰에 있는 음악을 넣어 공부할 때 틀어요. 기본 곡을 고르거나 끄는 것도 여기서 해요.', go: 'settings-music' },

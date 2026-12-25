@@ -20,6 +20,7 @@ const KEY = 'duo-looks'
 
 type Looks = { outfit?: ClawdOutfit; plant: PlantLook; why?: string; skin?: ClawdSkin; depth?: boolean; noTree?: boolean; plain?: boolean }
 let now: Looks = read()
+markMoves()
 
 function read(): Looks {
   try {
@@ -90,7 +91,12 @@ export async function refreshLooks(): Promise<Looks> {
   } catch {
     // 저장 못 해도 이번엔 그대로
   }
+  markMoves()
   return now
+}
+/** 움직임 그림을 화면 뿌리에 적는다 (12/25). 지금 이 값을 보는 CSS 는 없다: 박자만 바꾼 연출(fun.css 의 data-moves='alt')을 앱에 쓰기로 하면 이것으로 가른다 */
+function markMoves() {
+  if (typeof document !== 'undefined') document.documentElement.dataset.moves = now.plain ? 'plain' : 'fine'
 }
 
 export function clawdOutfitNow(): ClawdOutfit | undefined {
