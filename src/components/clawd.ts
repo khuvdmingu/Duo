@@ -13,6 +13,7 @@ import { eyesAt } from '../charkit/body'
 import { FRIEND_BODY, FRIEND_KINDS, FRIEND_NAME, FRIEND_SPOTS, NO_LEGS, crabBody, type FriendKind } from './clawdFriends'
 import { CLAWD_MOVES2, CLAWD_MOVE_NAME2, extras2, movePose2, type ClawdExtra2, type ClawdMove2 } from './clawdMoves'
 import { RICH, RICH_SEC, drawRich } from './clawdRich'
+import { drawAuto, fineLayer } from '../charkit/fine'
 import { CLAWD_MOVES3, CLAWD_MOVE_NAME3, extras3, isSeasonMove, movePose3, type ClawdExtra3, type ClawdMove3 } from './clawdSeason'
 import { CLAWD_MOVES4, CLAWD_MOVE_NAME4, extras4, isFeelMove, movePose4, type ClawdExtra4, type ClawdMove4 } from './clawdFeel'
 import { dustPuff, type Anchors, type Put } from './motionKit'
@@ -91,6 +92,8 @@ export type ClawdPose = {
   dx?: number
   /** 보는 쪽으로 나아간 칸 수 (12/25, 달려오기·결승 테이프). 왼쪽을 보면 왼쪽으로 간다 */
   fwd?: number
+  /** 촘촘한 층이 적어 주는 것 (charkit/fine.ts): 오르내리는 빠르기 · 떠 있나 · 착지와 도약의 진행 0~1 · 앞뒤 빠르기 */
+  auto?: { vy: number; air: boolean; land?: number; off?: number; vx: number }
   /** 위쪽일수록 옆으로 기울이기 (칸, 바람·춤) */
   lean?: number
   /** 앞으로 숙이기 (칸, 꾸벅 인사·훌쩍) — lean 과 달리 보는 쪽 기준. 옷 'bow'(리본)와 헷갈리지 않게 bend */
@@ -446,8 +449,9 @@ function cactusBody(pose: ClawdPose, put: Put) {
       put(tip, 4, 1, 2, CACTUS)
     }
   }
-  arm(false, Math.max(0, pose.armF ?? (pose.cheer ? 2 : (pose.wave ?? 0))))
-  arm(true, Math.max(0, pose.armB ?? (pose.cheer ? 2 : 0)))
+  // 선인장 팔은 세 꼴뿐이라 반 칸 값(촘촘한 층)은 가까운 꼴로
+  arm(false, Math.max(0, Math.round(pose.armF ?? (pose.cheer ? 2 : (pose.wave ?? 0)))))
+  arm(true, Math.max(0, Math.round(pose.armB ?? (pose.cheer ? 2 : 0))))
   eyesAt(pose, put, 7, 1, 3)
   put(5, 7, 8, 1, CACTUS_POT)
   put(6, 8, 6, 1, CACTUS_POT)
@@ -818,6 +822,8 @@ export type PixelKind = 'clawd' | 'mushroom' | 'hermit' | 'bookworm' | 'cactus' 
 
 export function drawClawd(c: CanvasRenderingContext2D, x: number, ground: number, p: number, pose: ClawdPose, face: 1 | -1 = 1, variant: PixelKind = 'clawd') {
   if (pose.rich && drawRich(c, x, ground, p, pose, face, variant)) return
+  // 촘촘하게(12/25): 보통 몸짓도 반 칸 장면으로 (charkit/fine.ts). 입체 모습은 큰 칸 그리기에만 있어 그대로 둔다
+  if (pose.auto && !pose.depth && drawAuto(c, x, ground, p, pose, face, variant)) return
   // 앉거나 누우면 다리를 숨기고 땅에 붙는다 (선인장은 바퀴 달린 화분, 눈사람은 눈덩이라 그대로)
   const rows = (pose.lie || pose.sit) && !NO_LEGS.has(variant) ? 8 : 10
   const sy = pose.sy ?? 1
@@ -968,7 +974,8 @@ export const canFine = (kind: string | undefined) => kind !== 'worm'
 
 /** 몸짓의 t초 째 모습과 뜬 높이(칸 크기 k 배). fine = 촘촘한 장면이 있으면 그것으로 */
 export function clawdMovePose(m: ClawdMove, t: number, seed = 0, fine = false): { pose: ClawdPose; lift: number } {
-  const r = movePose(m, t, seed)
+  // 촘촘하게: 장면이 따로 있는 몸짓(RICH)은 그것으로, 나머지는 사이 장면을 채우는 층을 얹는다 (charkit/fine.ts, 12/25)
+  const r = fine && !RICH[m] ? fineLayer((x) => movePose(m, x, seed), t, CLAWD_MOVES[m]) : movePose(m, t, seed)
   const pose: ClawdPose = { ...r.pose, move: m, u: Math.min(1, t / moveSec(m, fine)) }
   if (fine && RICH[m]) pose.rich = { m, t, seed }
   if (r.lift > 0) pose.up = r.lift / 0.075

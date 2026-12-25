@@ -1,6 +1,7 @@
 import './momentFx.css'
-import { useMemo, type CSSProperties } from 'react'
+import { Fragment, useMemo, type CSSProperties } from 'react'
 import { cn } from '@/lib/utils'
+import { fineMovesNow } from './looks'
 
 /*
  * 순간 효과 (12/25): 정답, 겨우 맞힘, 오답, 연속 정답, 단계 넘어감, 카드 넘김, 목표 달성에 잠깐 뜨는 화면 효과.
@@ -11,6 +12,10 @@ import { cn } from '@/lib/utils'
  *   id 가 바뀌면 처음부터 다시 돈다. 가운데서 터지는 효과(correct, relief, wrong, combo, goal)는 그 요소의 가운데가 기준이고,
  *   훑고 지나가는 효과(stage, turn)는 그 요소를 꽉 채운다 (넘치지 않게 overflow-hidden 인 요소에 둔다).
  * 공부를 가리지 않게: 1.5초 안에 끝나고, 글자 위를 덮는 면은 옅게(가장 진한 곳도 30% 아래) 둔다.
+ *
+ * 촘촘한 판 (12/25 오후): 설정 「움직임 그림」이 촘촘하게면 같은 효과에 사이 장면을 더한다. 길이와 자리는 그대로다.
+ *   고리는 살짝 오므렸다 퍼지고(예비) 메아리 고리가 뒤따른다. 조각은 확 튀어 나갔다 느려지며 처지고, 꼬리 점이 한 박자 늦게 따라온다.
+ *   불씨는 깜빡이며 좌우로 일렁이고, 빛 띠 앞에는 가는 빛줄이 먼저 지나간다. 단순한 판은 fine={false} 로 그대로 볼 수 있다.
  */
 export type FxKind = 'correct' | 'relief' | 'wrong' | 'combo' | 'stage' | 'turn' | 'goal'
 
@@ -46,7 +51,8 @@ const px = (v: number) => `${Math.round(v)}px`
 /** 연속 정답 불씨 개수: 3연속 8개에서 20연속 넘으면 18개까지 */
 export const emberCount = (n = 3) => Math.max(8, Math.min(18, 6 + Math.round(n * 0.6)))
 
-export function MomentFx({ kind, id = 0, n, className }: { kind: FxKind; id?: number; n?: number; className?: string }) {
+export function MomentFx({ kind, id = 0, n, className, fine }: { kind: FxKind; id?: number; n?: number; className?: string; fine?: boolean }) {
+  const F = fine ?? fineMovesNow()
   const body = useMemo(() => {
     const seed = (id % 9973) + 1
     switch (kind) {
@@ -55,11 +61,17 @@ export function MomentFx({ kind, id = 0, n, className }: { kind: FxKind; id?: nu
           <b>
             <span className="fx-bloom" />
             <span className="fx-ring" />
+            {F && <span className="fx-ring fx-thin fx-echo" />}
             {Array.from({ length: 8 }, (_, i) => {
               const a = (i / 8) * Math.PI * 2 + (rnd(seed, i) - 0.5) * 0.5
               const d = 42 + rnd(seed, i + 20) * 18
               const st: Vars = { '--x': px(Math.cos(a) * d), '--y': px(Math.sin(a) * d), '--s': 0.7 + rnd(seed, i + 40) * 0.6, '--t': `${Math.round(rnd(seed, i + 60) * 70)}ms`, ...(i % 3 === 0 ? { '--c': 'var(--warning)' } : {}) }
-              return <i key={i} className="fx-spark" style={st} />
+              return (
+                <Fragment key={i}>
+                  {F && <i className="fx-tail" style={st} />}
+                  <i className="fx-spark" style={st} />
+                </Fragment>
+              )
             })}
           </b>
         )
@@ -71,6 +83,7 @@ export function MomentFx({ kind, id = 0, n, className }: { kind: FxKind; id?: nu
               const st: Vars = { '--x0': px(x), '--x': px(x + (rnd(seed, i) - 0.5) * 14), '--y': px(-38 - rnd(seed, i + 9) * 14), '--t': `${120 + i * 90}ms` }
               return <i key={i} className="fx-puff" style={st} />
             })}
+            {F && <i className="fx-drop" />}
           </b>
         )
       case 'wrong':
@@ -78,6 +91,11 @@ export function MomentFx({ kind, id = 0, n, className }: { kind: FxKind; id?: nu
           <b>
             <span className="fx-bloom fx-slow" />
             <span className="fx-ring fx-thin fx-slow" />
+            {F &&
+              [-14, 0, 13].map((x, i) => {
+                const st: Vars = { '--x0': px(x), '--y': px(26 + rnd(seed, i) * 10), '--t': `${60 + i * 70}ms` }
+                return <i key={i} className="fx-sink" style={st} />
+              })}
           </b>
         )
       case 'combo': {
@@ -86,6 +104,7 @@ export function MomentFx({ kind, id = 0, n, className }: { kind: FxKind; id?: nu
           <b>
             <span className="fx-bloom" />
             <span className="fx-ring" />
+            {F && <span className="fx-flare" />}
             {Array.from({ length: count }, (_, i) => {
               const x0 = (i / (count - 1) - 0.5) * 56
               const st: Vars = {
@@ -94,6 +113,7 @@ export function MomentFx({ kind, id = 0, n, className }: { kind: FxKind; id?: nu
                 '--y': px(-52 - rnd(seed, i + 30) * 58),
                 '--t': `${Math.round(rnd(seed, i + 50) * 260)}ms`,
                 '--c': i % 3 === 0 ? 'var(--danger)' : i % 3 === 1 ? 'var(--warning)' : '#ffd66b',
+                '--w': px((rnd(seed, i + 70) - 0.5) * 16),
               }
               return <i key={i} className="fx-ember" style={st} />
             })}
@@ -103,6 +123,7 @@ export function MomentFx({ kind, id = 0, n, className }: { kind: FxKind; id?: nu
       case 'stage':
         return (
           <>
+            {F && <span className="fx-lead" />}
             <span className="fx-sweep" />
             {[
               [14, 22],
@@ -117,7 +138,12 @@ export function MomentFx({ kind, id = 0, n, className }: { kind: FxKind; id?: nu
           </>
         )
       case 'turn':
-        return <span className="fx-sheen" />
+        return (
+          <>
+            <span className="fx-sheen" />
+            {F && <span className="fx-lead fx-glint" />}
+          </>
+        )
       case 'goal':
         return (
           <>
@@ -133,19 +159,33 @@ export function MomentFx({ kind, id = 0, n, className }: { kind: FxKind; id?: nu
                   '--y0': px(Math.sin(a) * 46),
                   '--x': px(Math.cos(a) * 118),
                   '--y': px(Math.sin(a) * 118),
-                  '--t': `${120 + (i % 3) * 60}ms`,
+                  '--t': F ? `${100 + i * 22}ms` : `${120 + (i % 3) * 60}ms`,
                   '--c': i % 3 === 0 ? 'var(--primary)' : i % 3 === 1 ? 'var(--warning)' : 'var(--success)',
                 }
                 return <i key={i} className="fx-ray" style={st} />
               })}
+              {F &&
+                Array.from({ length: 10 }, (_, i) => {
+                  const a = -Math.PI / 2 + (i / 9 - 0.5) * 2.4
+                  const d = 60 + rnd(seed, i) * 46
+                  const st: Vars = {
+                    '--x': px(Math.cos(a) * d),
+                    '--y': px(Math.sin(a) * d),
+                    '--g': px(70 + rnd(seed, i + 11) * 40),
+                    '--r': `${Math.round((rnd(seed, i + 23) - 0.5) * 540)}deg`,
+                    '--t': `${260 + Math.round(rnd(seed, i + 31) * 160)}ms`,
+                    '--c': i % 3 === 0 ? 'var(--primary)' : i % 3 === 1 ? 'var(--warning)' : 'var(--success)',
+                  }
+                  return <i key={`b${i}`} className="fx-bit" style={st} />
+                })}
             </b>
           </>
         )
     }
-  }, [kind, id, n])
+  }, [kind, id, n, F])
   const st: Vars = { '--fx-ms': `${FX_MS[kind]}ms` }
   return (
-    <div key={id} aria-hidden data-fx={kind} className={cn('fx', className)} style={st}>
+    <div key={id} aria-hidden data-fx={kind} className={cn('fx', F && 'fx-fine', className)} style={st}>
       {body}
     </div>
   )

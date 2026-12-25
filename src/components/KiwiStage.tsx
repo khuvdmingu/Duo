@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react'
 import { CLAWD_MOVES, CLAWD_POOLS, DEFAULT_CHARACTER, PARTY_MAX, cacheCharacter, cacheParty, cachedParty, canFine, clawdMovePose, drawClawd, interleave, moveSec, partyList, seasonMoves, type CharKind, type ClawdMove, type ClawdPose, type PixelKind } from './clawd'
 import { PLANT_ACT_SEC, PLANT_H, drawPlant, drawPlantAct, plantActPose, plantBloomCells, plantCells, plantMotion, plantTop, type PlantAct, type PlantCell, type PlantMood } from './plant'
+import { finePlant } from '../charkit/fine'
 import { charDepthNow, clawdOutfitNow, clawdSkinNow, fineMovesNow, plantLookNow, refreshLooks, seasonOf, yearTreeNow } from './looks'
 import { RICH_ROOM, RICH_SEC } from './clawdRich'
 import { ACT_TALK, PLACE_REPLY_ODDS, TALK_ODDS, TALK_SEC, TALK_SURE, placeReply, type TalkKey } from './actTalk'
@@ -215,7 +216,10 @@ function clawdPose(a: Agent, st: number, now: number, kk: number): { pose: Clawd
   if (a.state === 'sleep') return { pose: { lie: true, sy: 1 + Math.sin(t * 1.6 + a.seed) * 0.03, extra: 'zzz', extraT: ((t + a.seed) % 2.4) / 2.4 }, lift: 0 }
   if (a.state === 'walk') {
     const legs: [number, number, number, number] = st > 0.25 ? [1, 0, 1, 0] : st < -0.25 ? [0, 1, 0, 1] : [0, 0, 0, 0]
-    return { pose: { legs, blink, phase: a.phase }, lift: a.kind === 'worm' ? 0 : Math.abs(st) > 0.6 ? kk * 0.04 : 0 }
+    // 촘촘하게(12/25): 팔을 번갈아 반 칸씩 흔들고 가는 쪽으로 살짝 숙인다. 발을 디딜 때마다 몸이 조금 눌린다
+    const fine = fineMovesNow() && a.kind !== 'worm' && a.kind !== 'cactus'
+    const swing = fine ? Math.round(st * 2) / 4 : 0
+    return { pose: { legs, blink, phase: a.phase, ...(fine ? { armF: swing, armB: -swing, bend: 0.18, sy: 1 - (Math.abs(st) < 0.25 ? 0.03 : 0) } : {}) }, lift: a.kind === 'worm' ? 0 : Math.abs(st) > 0.6 ? kk * 0.04 : 0 }
   }
   // 누른 곳에 도착: 손 흔들기
   if (a.state === 'peck') return { pose: { wave: Math.floor(a.t * 8) % 2 ? 2 : 1, eyes: 'happy' }, lift: 0 }
@@ -835,7 +839,9 @@ export function KiwiStage({
               }
             }
             const t = now / 1000 + a.seed
-            const ap = a.state === 'act' && a.plantAct && !reduce ? plantActPose(a.plantAct, a.t) : null
+            // 촘촘하게(12/25): 화분이 몸짓에도 사이 장면 (뜨기 전 움츠림, 착지 눌림, 흔들림 되튐)
+            const actAt = (x: number) => plantActPose(a.plantAct!, x)
+            const ap = a.state === 'act' && a.plantAct && !reduce ? (fineMovesNow() ? finePlant(actAt, a.t, PLANT_ACT_SEC[a.plantAct]) : actAt(a.t)) : null
             const mood: PlantMood = ap ? ap.mood : a.state === 'act' && a.plantMood ? a.plantMood : (v?.mood ?? 'sleep')
             const blink = ap ? ap.blink : mood !== 'grin' && t % 3.4 < 0.13
             let cells = plantCellsFor(mood, blink, ap?.face)
