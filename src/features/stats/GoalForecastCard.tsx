@@ -35,11 +35,17 @@ export function GoalForecastCard() {
       if (last && last.goalDate === s.goalDate && last.goalRatio === s.goalRatio) setF(last)
     })
   }, [])
+  /** 계산이 실패함: 예전에는 단추가 아무 말 없이 제자리로 돌아오기만 했다 (12/25 QA 2차) */
+  const [failed, setFailed] = useState(false)
   const run = async () => {
     setBusy(true)
+    setFailed(false)
     try {
       // 세 줄의 숫자를 먼저 보여 주고(setF), 눈금이 붙은 결과로 한 번 더 바꾼다
       setF(await computeGoalForecast(await getSettings(), Date.now(), setF))
+    } catch (e) {
+      console.warn('목표 예상 실패', e)
+      setFailed(true)
     } finally {
       setBusy(false)
     }
@@ -105,6 +111,11 @@ export function GoalForecastCard() {
           </>
         ) : (
           <p className="text-muted-foreground">{lines('지금 속도로 목표 날짜에 닿는지 계산해 봐요. 몇 초 걸려요.')}</p>
+        )}
+        {failed && (
+          <p role="alert" className="text-warning">
+            {lines('예상을 계산하지 못했어요. 잠시 뒤에 다시 눌러 주세요.')}
+          </p>
         )}
         <Button variant={f ? 'outline' : 'default'} disabled={busy} onClick={() => void run()}>
           {busy ? '계산하는 중…' : f ? '다시 계산하기' : '예상 보기'}

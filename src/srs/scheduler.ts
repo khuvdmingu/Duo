@@ -63,6 +63,21 @@ export function recallCurve(s: Scheduler, c: SchedCard): (days: number) => numbe
   }
 }
 
+/**
+ * 마지막 복습이 「지금」보다 늦은 카드는 방금 본 카드로 본다 (12/25 QA 2차).
+ * 폰 시계를 앞으로 돌렸다가 되돌리면 이런 카드가 생긴다. ts-fsrs 는 지난 날이 음수면 오류를 내서
+ * (SRSSchemaError: elapsedDays must be finite and non-negative) 그 카드의 답이 계속 저장되지 않았고, 목표 예상도 멈췄다.
+ */
+export function notAfter(card: SchedCard, now: Date | number): SchedCard {
+  const t = new Date(now).getTime()
+  return card.lastReviewAt && new Date(card.lastReviewAt).getTime() > t ? ({ ...card, lastReviewAt: new Date(t) } as SchedCard) : card
+}
+
+/** 실제 답 한 번을 채점한다. 저장해 둔 카드는 s.review 를 바로 부르지 말고 이것으로 (시계가 뒤로 간 카드도 받는다) */
+export function reviewCard(s: Scheduler, card: SchedCard, grade: Grade, now: Date) {
+  return s.review({ card: notAfter(card, now), grade, now })
+}
+
 /** IndexedDB 에서 꺼낸 카드의 날짜가 문자열이면 Date 로 되돌린다 */
 export function reviveCard(c: SchedCard): SchedCard {
   const anyC = c as SchedCard & { dueAt: Date | string; lastReviewAt: Date | string | null }

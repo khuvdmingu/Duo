@@ -424,3 +424,30 @@ describe('rewindRecall — 바퀴의 마지막 소개를 되돌릴 때 (12/22)',
     expect(rewindRecall([])).toEqual({ queue: [mark], back: [] })
   })
 })
+
+describe('applyReview — 폰 시계가 뒤로 간 카드 (12/25 QA 2차)', () => {
+  it('마지막 복습이 지금보다 늦어도 답이 저장된다 (예전엔 오류가 나서 그 카드의 답이 계속 저장되지 않았다)', async () => {
+    const { applyReview } = await import('./session')
+    const { Rating, reviveCard } = await import('./scheduler')
+    const ahead = new Date('2026-12-27T21:00:00') // 시계를 이틀 앞으로 돌린 채 공부함
+    const w = word({ id: 'drift#v', lemma: 'drift', pos: 'v', level: 'B2' })
+    await db.words.put(w)
+    await introduceWord(w, { now: ahead })
+    const m = (await db.cards.get('drift#v|meaning'))!
+    const first = await applyReview({ ...m, fsrs: reviveCard(m.fsrs) }, Rating.Good, true, 3000, new Date(ahead.getTime() + 600_000), undefined, undefined, undefined, { fmt: 'card' })
+    expect(new Date(first.card.fsrs.lastReviewAt!).getTime()).toBe(ahead.getTime() + 600_000)
+
+    // 시계를 되돌린 뒤 같은 카드를 다시 답한다
+    const now = new Date('2026-12-25T13:00:00')
+    const stored = (await db.cards.get('drift#v|meaning'))!
+    const out = await applyReview({ ...stored, fsrs: reviveCard(stored.fsrs) }, Rating.Good, true, 2500, now, undefined, undefined, undefined, { fmt: 'card' })
+    expect(new Date(out.card.fsrs.lastReviewAt!).getTime()).toBe(now.getTime())
+    expect(out.card.due).toBeGreaterThan(now.getTime())
+    const logs = await db.logs.where('wordId').equals('drift#v').toArray()
+    expect(logs).toHaveLength(2)
+    expect(logs.map((l) => l.at).sort((a, b) => a - b)).toEqual([now.getTime(), ahead.getTime() + 600_000])
+    // 저장된 카드도 지금 기준으로 바뀌었다
+    const after = (await db.cards.get('drift#v|meaning'))!
+    expect(new Date(after.fsrs.lastReviewAt!).getTime()).toBe(now.getTime())
+  })
+})

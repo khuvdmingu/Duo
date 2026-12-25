@@ -47,6 +47,21 @@ describe('simulate', async () => {
     expect(b).toEqual(a)
   }, 60_000)
 
+  it('마지막 복습이 지금보다 늦은 카드(폰 시계가 뒤로 감)가 있어도 끝까지 굴린다 (12/25 QA 2차: 오류로 「예상 보기」가 아무 반응이 없었다)', async () => {
+    const now = base().now
+    const ids = Array.from({ length: 20 }, (_, i) => `g${i}#n`)
+    const cards: CardRow[] = ids.map((wordId) => {
+      // 사흘 뒤 날짜로 두 번 맞힌 카드: 다음 복습은 모의 실험 첫날에 온다
+      const at = new Date(now + 3 * 86_400_000)
+      let c = sched.meaning.newCard({ now: at, cardId: `${wordId}|meaning` })
+      c = sched.meaning.review({ card: c, grade: Rating.Good, now: at }).card
+      return { id: `${wordId}|meaning`, wordId, skill: 'meaning', unlocked: 1, due: now + 86_400_000, fsrs: reviveCard(c) }
+    })
+    const r = await simulate(base({ goalIds: new Set(ids), cards, newPool: 0, dailyNew: 0 }), sched, 0)
+    expect(r.days).toBe(53)
+    expect(r.known).toBeGreaterThan(10)
+  })
+
   it('원래 아는 목표 단어는 그대로 센다', async () => {
     const known = new Set(Array.from({ length: 1000 }, (_, i) => `g${i}#n`))
     const r = await simulate(base({ knownIds: known, newPool: 1741, dailyNew: 0 }), sched, 0)

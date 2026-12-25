@@ -6,7 +6,7 @@ import { ask } from '@/lib/ask'
 import { startOfToday, startOfDayOffset } from '@/lib/utils'
 import { slotsLeftToday } from '@/lib/slots'
 import { muteWithoutHeadset } from '@/lib/headsetRule'
-import { Rating, recallAt, reviveCard, schedulerFor, schedulerPromise, type Grade, type Scheduler } from './scheduler'
+import { Rating, recallAt, reviewCard, reviveCard, schedulerFor, schedulerPromise, type Grade, type Scheduler } from './scheduler'
 import { dailyNewTarget } from './progress'
 import { newWordLevels, studyLevelOfGrade } from './grades'
 import { goalEndOf, goalLevels, graduateCard, graduateDaysOf, keepsSkillsLocked, pulledDue, spreadOf } from './graduate'
@@ -640,7 +640,7 @@ export async function applyReview(
   // 첫 답은 빨라도 「알았음」까지만 (12/10 P1, 사용자 결정 ①) — 뒤에서 쓰는 grade 도 낮춘 값
   const raw = grade
   grade = capFirstGrade(card.skill, before.reps, grade)
-  const res = sched.review({ card: before, grade, now })
+  const res = reviewCard(sched, before, grade, now)
   let next: CardRow = { ...card, fsrs: res.card, due: res.card.dueAt.getTime() }
   let unlockedNow = false
   let pausedSkills = false
