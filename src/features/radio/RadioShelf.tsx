@@ -9,7 +9,7 @@ import { radioToggle, type RadioState } from './radioPlayer'
 import { heardRatio, resumeOf, type RadioPosMap, type RadioPrefs } from './radioStore'
 import { KEEP_FILES, canDownload, removeAllFiles, type RadioFile } from './radioFiles'
 import { ResumeCard, Thumb } from './RadioParts'
-import { affixMarks, episodeNo, freshEpisodes, isHeard, lookOf, rowText, shelfGroups, upNext, type ShelfGroup } from './shelf'
+import { affixMarks, episodeNo, freshEpisodes, isHeard, lookOf, rowText, shelfGroups, shortTitle, upNext, type ShelfGroup } from './shelf'
 
 /*
  * 라디오 서가 (12/25, 사용자: 「카테고리 같은거 알아보기 쉽게 ui 바꾸자. 구조 자체를」)
@@ -81,7 +81,7 @@ export function RadioShelf({
       </div>
 
       <div className="action-bar flex flex-col gap-3">
-        <div className="flex flex-wrap items-center justify-end gap-2">
+        <div className="flex flex-wrap items-center justify-end gap-2 empty:hidden">
           {cat && (
             <button
               aria-pressed={prefs.left}
@@ -91,11 +91,6 @@ export function RadioShelf({
               {prefs.left && <Check className="size-4" />} 안 들은 것만
             </button>
           )}
-          {c.episodes.length > 0 && (
-            <button onClick={onFind} className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-full border bg-background px-4 text-note font-semibold whitespace-nowrap active:bg-muted">
-              <Search className="size-4" /> 찾기
-            </button>
-          )}
           {next && !now && (
             <Button className="shrink-0 px-4" onClick={() => onOpen(next)} aria-label={`${resume ? '이어 듣기' : '다음 차례 듣기'}: ${next.title}`}>
               <Play className="fill-current" /> {resume ? '이어 듣기' : '듣기'}
@@ -103,17 +98,40 @@ export function RadioShelf({
           )}
         </div>
         {now && <MiniBar ep={now} cat={categoryOf(c, now.category)} rs={rs} onShow={() => onShow(now)} />}
-        {/* 카테고리 탭: 이름을 두 글자로 줄여 다섯, 여섯이 돼도 한 줄에 다 보인다 */}
+        {/* 카테고리 탭: 이름을 두 글자로 줄여 다섯, 여섯이 돼도 한 줄에 다 보인다. 찾기는 엄지에 가장 가까운 오른쪽 끝 */}
         {cats.length > 0 && (
-          <div className="flex rounded-[24px] bg-muted p-1 shadow-[0_8px_24px_-8px_rgb(0_0_0/0.7)]" role="tablist" aria-label="카테고리">
-            <CatTab icon="📻" short="전체" label="전체" on={!cat} onClick={() => onTab('all')} />
-            {cats.map((x) => (
-              <CatTab key={x.key} icon={x.icon} short={lookOf(x.key, x.label).short} label={x.label} tone={lookOf(x.key).tone} on={cat?.key === x.key} onClick={() => onTab(x.key)} />
-            ))}
+          <div className="flex rounded-[24px] bg-muted p-1 shadow-[0_8px_24px_-8px_rgb(0_0_0/0.7)]">
+            <div className="flex min-w-0" style={{ flex: cats.length + 1 }} role="tablist" aria-label="카테고리">
+              <CatTab icon="📻" short="전체" label="전체" on={!cat} onClick={() => onTab('all')} />
+              {cats.map((x) => (
+                <CatTab key={x.key} icon={x.icon} short={lookOf(x.key, x.label).short} label={x.label} tone={lookOf(x.key).tone} on={cat?.key === x.key} onClick={() => onTab(x.key)} />
+              ))}
+            </div>
+            <button onClick={onFind} aria-label="회차 찾기" className="flex min-h-12 min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-[20px] text-cap leading-4 font-semibold whitespace-nowrap active:bg-background">
+              <span className="grid h-5 place-items-center">
+                <Search className="size-[18px]" />
+              </span>
+              찾기
+            </button>
           </div>
         )}
       </div>
     </div>
+  )
+}
+
+/** 한 줄 제목: 접사 회차는 접사 글자를 색으로 앞에 */
+export function ShortTitle({ ep }: { ep: Episode }) {
+  const t = shortTitle(ep)
+  return (
+    <>
+      {t.mark && (
+        <span lang="en" className="font-word text-[var(--rc)]">
+          {t.mark}{' '}
+        </span>
+      )}
+      <span lang={t.en ? 'en' : undefined}>{t.text}</span>
+    </>
   )
 }
 
@@ -123,7 +141,6 @@ export const nowOf = (c: RadioCatalog, rs: RadioState): Episode | null => (rs.en
 /** 듣던 회차 막대: 누르면 그 회차 화면, 오른쪽 끝은 재생과 멈춤 */
 export function MiniBar({ ep, cat, rs, onShow }: { ep: Episode; cat: Category; rs: RadioState; onShow: () => void }) {
   const dur = rs.dur || ep.durationSec
-  const t = rowText(ep)
   const left = `${Math.max(1, Math.round((dur - rs.pos) / 60))}분 남음`
   const note = rs.error ? '틀지 못했어요. 눌러서 확인해 주세요.' : rs.fetch != null ? `음성을 받는 중 ${Math.round(rs.fetch * 100)}%` : rs.playing ? left : `멈춤, ${left}`
   return (
@@ -131,8 +148,8 @@ export function MiniBar({ ep, cat, rs, onShow }: { ep: Episode; cat: Category; r
       <button onClick={onShow} aria-label={`${cat.label}, ${ep.title}, ${note}, 회차 화면 열기`} className="flex min-w-0 flex-1 items-center gap-3 text-left active:opacity-70">
         <Thumb ep={ep} cat={cat} className="size-[48px] rounded-[16px] text-xl" />
         <span className="flex min-w-0 flex-1 flex-col gap-1">
-          <span lang={t.en ? 'en' : undefined} className="truncate text-note leading-5 font-semibold">
-            {t.main}
+          <span className="truncate text-note leading-5 font-semibold">
+            <ShortTitle ep={ep} />
           </span>
           <ToneLine value={dur ? rs.pos / dur : 0} />
           <span className={cn('truncate text-cap leading-4 tabular-nums', rs.error ? 'text-danger' : 'text-muted-foreground')}>{note}</span>

@@ -9,9 +9,9 @@ import { RADIO_SPEEDS, openEpisode, radioPause, radioPlay, radioSeek, radioSkip,
 import { getRadioPrefs, noteEpisodes, onRadioPositions, radioPositions, setRadioPrefs, takeRadioStart, type RadioPosMap, type RadioPrefs } from './radioStore'
 import { canDownload, downloadEpisode, downloadedMap, onRadioFiles, removeEpisodeFile, type RadioFile } from './radioFiles'
 import { LangTag, ProgressLine, Thumb, useMeanings, useRadio } from './RadioParts'
-import { RadioShelf } from './RadioShelf'
+import { RadioShelf, ShortTitle } from './RadioShelf'
 import { RadioSearch } from './RadioSearch'
-import { lookOf, queueAfter, rowText } from './shelf'
+import { lookOf, queueAfter } from './shelf'
 import { radioTarget, type SoundStart } from '@/features/sound/data'
 import { tokenRefused } from '@/native/privateAccess'
 import './radio.css'
@@ -565,7 +565,6 @@ function Cover({
 /** 이어 틀기 스위치와 다음 회차 (12/25). 누르면 지금 바로 다음 회차로 */
 function NextUp({ next, cat, on, onToggle, onOpen }: { next?: Episode; cat?: Category; on: boolean; onToggle: (on: boolean) => void; onOpen: (e: Episode) => void }) {
   if (!next || !cat) return null
-  const t = rowText(next)
   return (
     <section className={cn('mt-2 flex flex-col gap-1 border-t pt-3', lookOf(next.category).tone)}>
       <button role="switch" aria-checked={on} onClick={() => onToggle(!on)} className="flex min-h-12 items-center gap-3 text-left">
@@ -579,8 +578,8 @@ function NextUp({ next, cat, on, onToggle, onOpen }: { next?: Episode; cat?: Cat
         <Thumb ep={next} cat={cat} className="size-[60px] rounded-[18px]" />
         <span className="flex min-w-0 flex-1 flex-col gap-0.5">
           <span className="text-cap leading-4 text-[var(--rc)]">다음 회차, {cat.label}</span>
-          <span lang={t.en ? 'en' : undefined} className="line-clamp-2 text-body leading-5 font-semibold break-keep">
-            {t.main}
+          <span className="line-clamp-2 text-body leading-5 font-semibold break-keep">
+            <ShortTitle ep={next} />
           </span>
           <span className="text-cap leading-4 text-muted-foreground tabular-nums">{fmtMin(next.durationSec)}</span>
         </span>

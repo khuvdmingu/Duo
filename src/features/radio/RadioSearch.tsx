@@ -67,7 +67,7 @@ export function RadioSearch({
           {hits.slice(0, MOST).map(({ ep, terms }) => (
             <Row key={ep.id} e={ep} ctx={ctx} showCat>
               {terms.length > 0 && (
-                <div className="flex flex-wrap gap-1.5 pb-2">
+                <div className="flex flex-wrap gap-1.5 pb-2 pl-[72px]">
                   {terms.map((t) => (
                     <TermChip key={t.term} ep={ep} term={t.term} ko={t.ko} onPlay={(at) => onOpen(ep, at)} />
                   ))}

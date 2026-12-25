@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import type { Episode } from './episodes'
-import { affixMarks, episodeNo, freshEpisodes, lookOf, queueAfter, rowText, shelfGroups, upNext } from './shelf'
+import { affixMarks, episodeNo, freshEpisodes, lookOf, queueAfter, rowText, shelfGroups, shortTitle, upNext } from './shelf'
 
 const file = JSON.parse(readFileSync('public/radio/episodes.json', 'utf8')) as { categories: { key: string }[]; episodes: Episode[] }
 const eps = file.episodes
@@ -70,6 +70,10 @@ describe('줄에 보일 글', () => {
     expect([...t.main.split(', '), ...t.sub.split(', ')].sort()).toEqual([...w1.words].sort())
     expect(rowText(eps.find((e) => e.id === 'a-re')!).main).toBe('다시, 뒤로, 그 너머')
     expect(rowText(eps.find((e) => e.id === 'ep002-ko')!).main).toBe('con의 변형 원리와 핵심 의미')
+  })
+  it('막대 제목은 접사 글자를 앞에 붙인다', () => {
+    expect(shortTitle(eps.find((e) => e.id === 'a-re')!)).toEqual({ mark: 're-', text: '다시, 뒤로, 그 너머', en: false })
+    expect(shortTitle(eps.find((e) => e.id === 'w012')!)).toMatchObject({ mark: '', text: 'swear, wealth, wise' })
   })
   it('다음 차례는 다 들은 회차를 빼고 영어 진행을 뒤로, 새 회차는 이레 안에 들어온 안 튼 것만', () => {
     const now = Date.parse('2026-12-25T12:00:00Z')

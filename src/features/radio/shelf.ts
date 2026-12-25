@@ -70,6 +70,12 @@ export function rowText(e: Episode): RowText {
   return { main: t.head, sub: t.sub, en: /^[\x20-\x7e]+$/.test(t.head) }
 }
 
+/** 왼쪽 칸(번호, 접사 글자)이 없는 자리에 쓸 한 줄 제목: 막대와 다음 회차. 「re- 다시, 뒤로」, 「swear, wealth, wise」 */
+export function shortTitle(e: Episode): { mark: string; text: string; en: boolean } {
+  const t = rowText(e)
+  return { mark: e.category === 'affix' ? (affixMarks(e)[0] ?? '') : '', text: t.main, en: t.en }
+}
+
 export interface ShelfGroup {
   key: string
   label: string
