@@ -1,15 +1,17 @@
 import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Check, Download, Ear, Gauge, LoaderCircle, Pause, Play, RotateCcw, RotateCw } from 'lucide-react'
 import { TopBar } from '@/components/TopBar'
+import { SwitchMark } from '@/components/ui/switch'
 import { useBackGuard } from '@/components/LeaveSheet'
 import { db } from '@/db/db'
 import { cn } from '@/lib/utils'
 import { categoryOf, chapterAt, fmtClock, fmtMB, fmtMin, loadCatalog, loadScript, segmentAt, shownWords, wordPattern, type Category, type Chapter, type Episode, type IndexEntry, type RadioCatalog, type ScriptDoc, type Segment } from './episodes'
-import { RADIO_SPEEDS, openEpisode, radioPause, radioPlay, radioSeek, radioSkip, radioSpeed, radioToggle, speedText, syncRadioFromNative, tellWidget, type RadioState } from './radioPlayer'
+import { RADIO_SPEEDS, openEpisode, radioPause, radioPlay, radioSeek, radioSkip, radioSpeed, radioToggle, speedText, syncRadioFromNative, tellQueue, tellWidget, type RadioState } from './radioPlayer'
 import { getRadioPrefs, noteEpisodes, onRadioPositions, radioPositions, setRadioPrefs, takeRadioStart, type RadioPosMap, type RadioPrefs } from './radioStore'
 import { canDownload, downloadEpisode, downloadedMap, onRadioFiles, removeEpisodeFile, type RadioFile } from './radioFiles'
 import { LangTag, ProgressLine, Thumb, useRadio } from './RadioParts'
 import { RadioShelf } from './RadioShelf'
+import { lookOf, queueAfter, rowText } from './shelf'
 import { radioTarget, type SoundStart } from '@/features/sound/data'
 import { tokenRefused } from '@/native/privateAccess'
 import './radio.css'
@@ -139,6 +141,12 @@ export function RadioScreen({ onExit, onSoundTrain }: { onExit: () => void; onSo
         dl={dl[ep.id]}
         onBack={back}
         onView={(v) => void changePrefs({ view: v })}
+        next={queueAfter(c.episodes, pos, ep.id)[0]}
+        onAutoNext={(on) => void changePrefs({ autoNext: on }).then(() => tellQueue())}
+        onNext={(e) => {
+          setPlayerId(e.id)
+          void openEpisode(e, { autoplay: true })
+        }}
         onDownload={() => void download(ep)}
         onRemove={() => void removeEpisodeFile(ep)}
         onSoundTrain={
@@ -183,8 +191,11 @@ function PlayerView({
   saved,
   file,
   dl,
+  next,
   onBack,
   onView,
+  onAutoNext,
+  onNext,
   onDownload,
   onRemove,
   onSoundTrain,
@@ -196,8 +207,12 @@ function PlayerView({
   saved?: { pos: number; dur: number }
   file?: RadioFile
   dl?: DlState
+  /** 이어 틀 차례의 첫 회차 */
+  next?: Episode
   onBack: () => void
   onView: (v: RadioPrefs['view']) => void
+  onAutoNext: (on: boolean) => void
+  onNext: (e: Episode) => void
   onDownload: () => void
   onRemove: () => void
   onSoundTrain?: () => void
@@ -286,6 +301,7 @@ function PlayerView({
             onIndex={() => onView('index')}
           />
         )}
+        {view === 'cover' && <NextUp next={next} cat={next && categoryOf(c, next.category)} on={prefs.autoNext} onToggle={onAutoNext} onOpen={onNext} />}
       </div>
 
       <div className="action-bar flex flex-col gap-3">
@@ -526,6 +542,33 @@ function Cover({
 
       {noScript && <p className="text-meta text-muted-foreground">스크립트는 아직 준비 중이에요.</p>}
     </>
+  )
+}
+
+/** 이어 틀기 스위치와 다음 회차 (12/25). 누르면 지금 바로 다음 회차로 */
+function NextUp({ next, cat, on, onToggle, onOpen }: { next?: Episode; cat?: Category; on: boolean; onToggle: (on: boolean) => void; onOpen: (e: Episode) => void }) {
+  if (!next || !cat) return null
+  const t = rowText(next)
+  return (
+    <section className={cn('mt-2 flex flex-col gap-1 border-t pt-3', lookOf(next.category).tone)}>
+      <button role="switch" aria-checked={on} onClick={() => onToggle(!on)} className="flex min-h-12 items-center gap-3 text-left">
+        <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+          <span className="text-body leading-6 font-semibold">이어 틀기</span>
+          <span className="text-meta leading-5 text-muted-foreground break-keep">{on ? '이 회차가 끝나면 다음 회차를 틀어요.' : '이 회차가 끝나면 멈춰요.'}</span>
+        </span>
+        <SwitchMark on={on} />
+      </button>
+      <button onClick={() => onOpen(next)} aria-label={`다음 회차 지금 듣기: ${cat.label}, ${next.title}, ${fmtMin(next.durationSec)}`} className="flex items-center gap-3 py-2 text-left active:opacity-70">
+        <Thumb ep={next} cat={cat} className="size-[60px] rounded-[18px]" />
+        <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+          <span className="text-cap leading-4 text-[var(--rc)]">다음 회차, {cat.label}</span>
+          <span lang={t.en ? 'en' : undefined} className="line-clamp-2 text-body leading-5 font-semibold break-keep">
+            {t.main}
+          </span>
+          <span className="text-cap leading-4 text-muted-foreground tabular-nums">{fmtMin(next.durationSec)}</span>
+        </span>
+      </button>
+    </section>
   )
 }
 

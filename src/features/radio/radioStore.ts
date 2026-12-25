@@ -143,12 +143,14 @@ export interface RadioPrefs {
   /** 카테고리에서 「안 들은 것만」 (12/25). 전에 있던 cat, lang 은 서가로 바뀌며 안 쓴다 */
   left: boolean
   speed: number
+  /** 끝나면 다음 회차를 이어서 튼다 (12/25) */
+  autoNext: boolean
   /** 플레이어 가운데: 표지(핵심 요약) · 목차 · 스크립트 · 단어(인덱스) */
   view: 'cover' | 'chapters' | 'script' | 'index'
 }
 
 const PREFS_KEY = 'radioPrefs'
-const DEFAULT_PREFS: RadioPrefs = { left: false, speed: 1, view: 'cover' }
+const DEFAULT_PREFS: RadioPrefs = { left: false, speed: 1, autoNext: true, view: 'cover' }
 
 export async function getRadioPrefs(): Promise<RadioPrefs> {
   return { ...DEFAULT_PREFS, ...(await getKV<Partial<RadioPrefs>>(PREFS_KEY, {})) }

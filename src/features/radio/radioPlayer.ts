@@ -6,6 +6,7 @@ import { nativeListen, playerPause, playerState } from '@/native/listenPlayer'
 import { audioRemote, categoryOf, loadCatalog, sortEpisodes, thumbAsset, thumbUrl, type Episode } from './episodes'
 import { getRadioPrefs, markDone, mergeNativePos, nearEnd, radioPositions, resumeOf, savePos, setRadioPrefs } from './radioStore'
 import { canDownload, downloadEpisode, localFile, touchFile } from './radioFiles'
+import { queueAfter } from './shelf'
 
 /*
  * 라디오 재생 엔진 (화면과 따로 산다 — 라디오 화면을 나갔다 와도 같은 소리를 이어서 보여 준다).
@@ -57,6 +58,8 @@ interface RadioPlugin {
   seek(o: { pos: number }): Promise<void>
   speed(o: { speed: number }): Promise<void>
   state(): Promise<NativeState>
+  /** 이 회차가 끝나면 이어서 틀 회차들. auto 가 false 면 끝나고 멈춘다 (⏭ 는 그래도 이 차례로) */
+  queue(o: { ids: string; auto: boolean }): Promise<void>
   /** 라디오 위젯에 보여 줄 「이어 들을 회차」 */
   widget(o: { json: string }): Promise<void>
   addListener(e: 'state', f: (s: NativeState) => void): Promise<PluginListenerHandle>
@@ -104,7 +107,10 @@ function holdOthers(on: boolean) {
 // 앱을 다시 열 때 배경음악이 저절로 다시 켜지지 않게 (라디오를 트는 중이면)
 if (typeof document !== 'undefined')
   document.addEventListener('visibilitychange', () => {
-    if (!document.hidden && st.playing) setTimeout(() => bgmConfigure({ muted: true }), 0)
+    if (document.hidden) return
+    if (st.playing) setTimeout(() => bgmConfigure({ muted: true }), 0)
+    // 화면을 꺼 둔 사이 서비스가 이어서 튼 회차들을 맞춘다 (12/25)
+    void syncRadioFromNative()
   })
 
 /* ---------- 자리 저장 ---------- */
@@ -158,8 +164,7 @@ function el(): HTMLAudioElement {
   })
   a.addEventListener('ended', () => {
     emit({ playing: false, ended: true, pos: st.dur })
-    if (cur) void markDone(cur.id, st.dur).then(tellWidget)
-    holdOthers(false)
+    if (cur) void playNext(cur)
     mediaState()
   })
   a.addEventListener('error', () => {
@@ -195,6 +200,7 @@ async function adoptNative(s: NativeState): Promise<void> {
     emit({ id: ep.id, pos: s.pos, dur: s.dur || ep.durationSec, playing: s.playing, ended: s.ended, loading: !!s.buffering, error: null })
     holdOthers(s.playing)
     void tellWidget()
+    void tellQueue()
   } finally {
     adopting = ''
   }
@@ -223,7 +229,8 @@ function applyNative(s: NativeState) {
   })
   if (s.ended) {
     void markDone(cur.id, s.dur || st.dur).then(tellWidget)
-    holdOthers(false)
+    // 서비스가 곧 다음 회차를 튼다 → 그사이 배경음악을 켜지 않는다 (켜면 오디오 포커스를 빼앗아 다음 회차가 멈춘다)
+    if (!goesOn) holdOthers(false)
     return
   }
   keep(s.pos, s.dur || st.dur, wasPlaying && !s.playing)
@@ -238,6 +245,7 @@ export async function syncRadioFromNative(): Promise<void> {
     const s = await Native.state()
     // 회차마다 서비스가 들은 자리 (앱보다 최근 것만 받아들인다)
     for (const r of s.recent ?? []) if (r.id && (r.pos > 0 || r.ended)) await mergeNativePos(r.id, r.ended ? r.dur : r.pos, r.dur, r.at || Date.now())
+    void tellQueue(s.id)
     if (!s.id) return
     if (s.pos > 0) await mergeNativePos(s.id, s.pos, s.dur, s.at ?? Date.now())
     await adoptNative(s)
@@ -293,6 +301,38 @@ async function nativeLoad(ep: Episode, pos: number, play: boolean): Promise<void
   if (file) void touchFile(ep.id)
   // 받기에 실패해 인터넷 주소를 넘겨도 서비스가 먼저 받아서 튼다 (bytes 로 다 받았는지 본다)
   await Native.load({ id: ep.id, src: file ? file.path : audioRemote(ep, c.audioBase), pos: wantPos ?? pos, speed: st.speed, title: ep.title, sub: `${cat.icon} ${cat.label}, 발목 잡히지마! 라디오`, art: thumbAsset(ep), play: wantPlay, bytes: ep.bytes ?? 0 })
+  void tellQueue()
+}
+
+/* ---------- 이어 틀기 (12/25) ---------- */
+
+/** 서비스가 다음 회차를 이어서 틀 참인가 (이어 틀기가 켜져 있고 남은 회차가 있다) */
+let goesOn = false
+
+/**
+ * 이 회차 다음에 틀 차례를 재생 서비스에 넘긴다. 화면이 꺼져 있으면 앱 쪽 코드는 늦거나 멈춰서, 다음 회차로 넘어가는 일은 서비스가 직접 한다.
+ * 회차가 바뀌거나 「이어 틀기」를 바꿀 때마다 부른다
+ */
+export async function tellQueue(id = cur?.id ?? ''): Promise<void> {
+  if (!nativeRadio()) return
+  const [c, m, { autoNext }] = await Promise.all([loadCatalog(), radioPositions(), getRadioPrefs()])
+  const ids = queueAfter(c.episodes, m, id).slice(0, 20).map((e) => e.id)
+  goesOn = autoNext && ids.length > 0
+  // 옛 앱에는 이 함수가 없다 → 조용히
+  await Native.queue({ ids: JSON.stringify(ids), auto: autoNext }).catch(() => {
+    goesOn = false
+  })
+}
+
+/** 웹: 끝난 회차를 적고, 켜져 있으면 다음 회차를 튼다. 틀 것이 없을 때만 배경음악을 되돌린다 */
+async function playNext(done: Episode): Promise<void> {
+  await markDone(done.id, st.dur)
+  const [c, m, { autoNext }] = await Promise.all([loadCatalog(), radioPositions(), getRadioPrefs()])
+  // 그사이 다른 회차를 열었거나 다시 틀었으면 그대로 둔다
+  if (cur !== done || !st.ended) return
+  const next = autoNext ? queueAfter(c.episodes, m, done.id)[0] : undefined
+  if (next) await openEpisode(next, { autoplay: true })
+  else holdOthers(false)
 }
 
 /** 회차 열기. at 이 없으면 저장된 자리부터 (다 들은 회차는 처음부터) */

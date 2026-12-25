@@ -146,6 +146,21 @@ export const upNext = (eps: Episode[], pos: RadioPosMap): Episode[] =>
     .filter((e) => !isHeard(pos, e))
     .sort((a, b) => Number(a.lang === 'en') - Number(b.lang === 'en'))
 
+/**
+ * 이 회차가 끝나면 이어서 틀 차례 (12/25): 같은 카테고리에서 서가에 보이는 차례로 다음 것(끝까지 가면 앞에 남은 것),
+ * 그다음 다른 카테고리의 「다음 차례」. 다 들은 회차는 빼고, 어려운 영어 진행은 맨 뒤.
+ * 단어 12회를 들으면 13회가 나온다. 전에 위젯 ⏭ 는 중요도 차례였는데, 이 차례를 서비스에도 넘겨서 앱과 같게 맞춘다
+ */
+export function queueAfter(eps: Episode[], pos: RadioPosMap, id: string): Episode[] {
+  const rest = upNext(eps, pos).filter((e) => e.id !== id)
+  const cur = eps.find((e) => e.id === id)
+  if (!cur) return rest
+  const shelf = shelfGroups(eps.filter((e) => e.category === cur.category)).flatMap((g) => g.eps)
+  const at = shelf.indexOf(cur)
+  const same = [...shelf.slice(at + 1), ...shelf.slice(0, at)].filter((e) => e.lang !== 'en' && !isHeard(pos, e))
+  return [...same, ...rest.filter((e) => !same.includes(e))]
+}
+
 const DAY = 86_400_000
 /** 「새로 들어온 회차」로 칠 날 수 (앱에는 일주일에 한 번 모아 들어온다) */
 export const FRESH_DAYS = 7

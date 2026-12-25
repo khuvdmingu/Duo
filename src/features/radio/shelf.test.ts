@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import type { Episode } from './episodes'
-import { affixMarks, episodeNo, freshEpisodes, lookOf, rowText, shelfGroups, upNext } from './shelf'
+import { affixMarks, episodeNo, freshEpisodes, lookOf, queueAfter, rowText, shelfGroups, upNext } from './shelf'
 
 const file = JSON.parse(readFileSync('public/radio/episodes.json', 'utf8')) as { categories: { key: string }[]; episodes: Episode[] }
 const eps = file.episodes
@@ -80,5 +80,29 @@ describe('줄에 보일 글', () => {
     const pos = { a: { pos: 0, dur: 600, heard: 600, at: 1, done: true } }
     expect(upNext([a, b, d], pos).map((e) => e.id)).toEqual(['d', 'b'])
     expect(freshEpisodes([a, b, d], pos, { a: now, b: now - 8 * day, d: now - day }, now).map((e) => e.id)).toEqual(['d'])
+  })
+})
+
+describe('이어 틀 차례', () => {
+  const done = { pos: 0, dur: 600, heard: 600, at: 1, done: true }
+  it('단어는 다음 번호로, 다 들은 회차는 건너뛴다', () => {
+    expect(queueAfter(eps, {}, 'w012')[0].id).toBe('w013')
+    expect(queueAfter(eps, { w013: done }, 'w012')[0].id).toBe('w014')
+  })
+  it('카테고리 끝까지 가면 앞에 남은 것, 그것도 없으면 다른 카테고리로', () => {
+    const words = shelfGroups(of('words')).flatMap((g) => g.eps).filter((e) => e.lang === 'ko')
+    const last = words.at(-1)!
+    expect(queueAfter(eps, {}, last.id)[0].id).toBe(words[0].id)
+    const all = Object.fromEntries(words.map((e) => [e.id, done]))
+    const q = queueAfter(eps, all, last.id)
+    expect(q[0].category).not.toBe('words')
+    // 영어 진행은 같은 카테고리에 있어도 맨 뒤
+    expect(q.at(-1)!.id).toBe('ep001-en')
+  })
+  it('지금 회차는 들어가지 않고, 나머지는 한 번씩', () => {
+    const q = queueAfter(eps, {}, 'a-re').map((e) => e.id)
+    expect(q).not.toContain('a-re')
+    expect(new Set(q).size).toBe(eps.length - 1)
+    expect(q.length).toBe(eps.length - 1)
   })
 })
