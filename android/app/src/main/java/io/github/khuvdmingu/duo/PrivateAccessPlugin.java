@@ -21,6 +21,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
 /**
  * 비공개 저장소에서 받는 다리 (12/24). 웹 쪽은 src/native/privateAccess.ts, 받는 일은 PrivateAccess.
  * 토큰은 넣기만 하고 웹으로 돌려주지 않는다. 실패는 code 로 알린다: '401' 틀렸거나 만료, '403' · '404' 권한 없음, 'net' 인터넷.
+ * 토큰은 호출 내용에도 싣지 않는다 (Capacitor 는 디버그 빌드에서 호출 내용을 로그에 남긴다): setToken 이 화면의 변수에서 직접 읽는다.
  * 앱 안에서 APK 를 받아 설치 화면을 여는 것(REQUEST_INSTALL_PACKAGES)은 스토어에 올릴 때 빼야 한다.
  */
 @CapacitorPlugin(name = "PrivateAccess")
@@ -46,10 +47,45 @@ public class PrivateAccessPlugin extends Plugin {
         call.resolve(snapshot());
     }
 
-    /** 토큰을 확인해 보고, 되면 넣어 둔다 */
+    /** 화면이 window.__duoToken 에 둔 글을 읽어 가고 지운다 */
+    private static final String TAKE_TOKEN = "(function(){var t=window.__duoToken;window.__duoToken=undefined;return typeof t==='string'?t:''})()";
+
+    /**
+     * 토큰을 확인해 보고, 되면 넣어 둔다.
+     * 토큰은 호출 내용이 아니라 화면의 변수에서 읽는다 (12/25 검토: 디버그 빌드 로그에 methodData 로 토큰이 찍혔다).
+     * 변수가 비어 있으면 'empty' 로 알리고, 그때만 화면이 예전처럼 호출 내용에 실어 다시 부른다.
+     */
     @PluginMethod
     public void setToken(PluginCall call) {
-        String raw = call.getString("token", "");
+        String given = call.getString("token", "");
+        if (given != null && !given.trim().isEmpty()) {
+            useToken(call, given);
+            return;
+        }
+        getActivity().runOnUiThread(() -> {
+            try {
+                bridge.getWebView().evaluateJavascript(TAKE_TOKEN, v -> {
+                    String t = unquote(v);
+                    if (t.trim().isEmpty()) call.reject("토큰을 읽지 못했습니다", "empty");
+                    else useToken(call, t);
+                });
+            } catch (Exception e) {
+                call.reject("토큰을 읽지 못했습니다", "empty");
+            }
+        });
+    }
+
+    /** evaluateJavascript 가 돌려준 JSON 글에서 문자열을 꺼낸다 (문자열이 아니면 빈 글) */
+    private static String unquote(String json) {
+        try {
+            Object o = new org.json.JSONTokener(json == null ? "" : json).nextValue();
+            return o instanceof String ? (String) o : "";
+        } catch (Exception e) {
+            return "";
+        }
+    }
+
+    private void useToken(PluginCall call, String raw) {
         String t = raw == null ? "" : raw.trim();
         // 머리말에 넣을 수 없는 글자(줄바꿈·한글)가 섞였으면 여기서 거른다
         if (!t.matches("[A-Za-z0-9_]{20,255}")) {

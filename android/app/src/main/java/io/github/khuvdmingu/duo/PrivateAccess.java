@@ -91,7 +91,10 @@ final class PrivateAccess {
         loaded = true;
     }
 
-    /** 토큰만 지운다 (저장소가 비공개라는 표시는 남긴다: 토큰이 없어도 웹 주소는 여전히 없다) */
+    /**
+     * 토큰만 지운다 (저장소가 비공개라는 표시는 남긴다: 토큰이 없어도 웹 주소는 여전히 없다).
+     * 저장소가 다시 공개가 됐으면 그 뒤 토큰 없이 받아질 때 seenPublic 이 표시를 푼다.
+     */
     static synchronized void clear(Context c) {
         prefs(c).edit().remove("t").remove("expires").apply();
         cached = null;
@@ -116,6 +119,15 @@ final class PrivateAccess {
         return prefs(c).getBoolean("private", false);
     }
 
+    /**
+     * 토큰 없이 받아졌다 = 저장소가 공개다. 비공개 표시가 남아 있으면 푼다.
+     * (12/25 검토: 표시는 토큰을 확인할 때만 바뀌어서, 토큰을 빼면 저장소가 공개로 돌아와도 낱개 음성을 계속 안 받았다)
+     */
+    private static void seenPublic(Context c) {
+        SharedPreferences p = prefs(c);
+        if (p.getBoolean("private", false)) p.edit().putBoolean("private", false).apply();
+    }
+
     /* ---------- 받기 ---------- */
 
     /**
@@ -131,14 +143,18 @@ final class PrivateAccess {
                 return follow(api, tok, "application/octet-stream", connectMs, readMs);
             } catch (HttpError e) {
                 try {
-                    return follow(url, null, null, connectMs, readMs);
+                    HttpURLConnection open = follow(url, null, null, connectMs, readMs);
+                    seenPublic(c);
+                    return open;
                 } catch (IOException again) {
                     // 까닭은 처음 것이 맞다 (401 = 토큰, 404 = 권한이나 파일 없음)
                     throw e;
                 }
             }
         }
-        return follow(url, null, null, connectMs, readMs);
+        HttpURLConnection open = follow(url, null, null, connectMs, readMs);
+        if (m.matches()) seenPublic(c);
+        return open;
     }
 
     /** 넘김을 직접 따라간다. 토큰은 api.github.com 에만 붙인다 */
@@ -221,12 +237,14 @@ final class PrivateAccess {
         String body;
         try {
             body = text(API + "/releases/latest", tok);
+            if (tok == null) seenPublic(c);
         } catch (HttpError e) {
             // 토큰이 안 돼도(기한이 지남, GitHub 에서 지움) 저장소가 공개면 토큰 없이 된다. open() 과 같은 길
             // (12/24 QA: 파일은 공개 주소로 받으면서 새 버전 확인만 401 로 실패해 업데이트 알림이 안 떴다)
             if (tok == null) throw e;
             try {
                 body = text(API + "/releases/latest", null);
+                seenPublic(c);
             } catch (IOException again) {
                 // 까닭은 처음 것이 맞다 (401 = 토큰, 404 = 권한)
                 throw e;

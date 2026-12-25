@@ -8,12 +8,13 @@ const plugin = vi.hoisted(() => ({
   latest: vi.fn(async () => ({ tag: 'v0.1.300' })),
   text: vi.fn(async (_: { url: string }) => ({ text: JSON.stringify({ version: 'r', packs: [{ kind: 'w', bytes: 10, files: 1 }] }) })),
   download: vi.fn(async (_: { url: string }) => ({ files: 1 })),
+  setToken: vi.fn(async (_: { token?: string }) => ({ has: true, private: false, expires: '' })),
 }))
 vi.mock('@capacitor/core', () => ({
   Capacitor: { isNativePlatform: () => true, getPlatform: () => 'android', convertFileSrc: (s: string) => s },
   registerPlugin: (name: string) => {
     const addListener = async () => ({ remove: async () => {} })
-    if (name === 'PrivateAccess') return { status: async () => ({ has: plugin.has, private: plugin.pagesOff, expires: '' }), latest: plugin.latest, text: plugin.text, addListener }
+    if (name === 'PrivateAccess') return { status: async () => ({ has: plugin.has, private: plugin.pagesOff, expires: '' }), latest: plugin.latest, text: plugin.text, setToken: plugin.setToken, addListener }
     if (name === 'AudioPack') return { status: async () => ({ dir: '/d', kinds: {}, bytes: 0, pagesOff: plugin.pagesOff }), download: plugin.download, addListener }
     return {}
   },
@@ -22,7 +23,7 @@ vi.stubEnv('VITE_DUO_BUILD', '200')
 
 const { checkForUpdate } = await import('./update')
 const pack = await import('./audioPack')
-const { accessError, daysLeft } = await import('./privateAccess')
+const { accessError, daysLeft, saveToken } = await import('./privateAccess')
 
 beforeEach(() => {
   plugin.has = true
@@ -61,6 +62,43 @@ describe('토큰으로 받기', () => {
     plugin.pagesOff = true
     await pack.packStatus(true)
     expect(pack.remoteUrl('w', 'a')).toBeNull()
+  })
+})
+
+describe('토큰 넣기', () => {
+  const box = globalThis as { __duoToken?: string }
+  const TOKEN = 'github_pat_' + 'a1B2'.repeat(8)
+
+  it('토큰을 호출 내용에 싣지 않고 화면의 변수로 건넨 뒤 지운다', async () => {
+    let seen: string | undefined
+    plugin.setToken.mockImplementationOnce(async () => {
+      seen = box.__duoToken
+      return { has: true, private: true, expires: '' }
+    })
+    expect((await saveToken(`  ${TOKEN}\n`)).has).toBe(true)
+    expect(plugin.setToken).toHaveBeenCalledTimes(1)
+    expect(plugin.setToken).toHaveBeenCalledWith({})
+    expect(seen).toBe(TOKEN)
+    expect(box.__duoToken).toBeUndefined()
+  })
+
+  it('네이티브가 변수를 읽지 못했다고 할 때만 예전처럼 실어 보낸다', async () => {
+    plugin.setToken.mockRejectedValueOnce(Object.assign(new Error('x'), { code: 'empty' }))
+    await saveToken(TOKEN)
+    expect(plugin.setToken.mock.calls).toEqual([[{}], [{ token: TOKEN }]])
+    expect(box.__duoToken).toBeUndefined()
+  })
+
+  it('틀린 토큰이라는 답에는 다시 부르지 않고, 변수도 남기지 않는다', async () => {
+    plugin.setToken.mockRejectedValueOnce(Object.assign(new Error('x'), { code: '401' }))
+    await expect(saveToken(TOKEN)).rejects.toMatchObject({ code: '401' })
+    expect(plugin.setToken).toHaveBeenCalledTimes(1)
+    expect(box.__duoToken).toBeUndefined()
+  })
+
+  it('빈 글은 네이티브를 부르지 않는다', async () => {
+    await expect(saveToken('   ')).rejects.toMatchObject({ code: 'shape' })
+    expect(plugin.setToken).not.toHaveBeenCalled()
   })
 })
 

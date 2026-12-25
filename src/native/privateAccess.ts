@@ -18,7 +18,7 @@ type Progress = { url: string; bytes: number; contentLength: number }
 
 interface PrivateAccessPlugin {
   status(): Promise<AccessStatus>
-  setToken(o: { token: string }): Promise<AccessStatus>
+  setToken(o: { token?: string }): Promise<AccessStatus>
   check(): Promise<AccessStatus>
   clear(): Promise<AccessStatus>
   latest(): Promise<{ tag: string }>
@@ -43,8 +43,25 @@ export async function accessStatus(): Promise<AccessStatus> {
   }
 }
 
-/** 토큰을 GitHub 에 확인해 보고, 되면 폰에 넣어 둔다 */
-export const saveToken = (token: string) => Access.setToken({ token: token.trim() })
+/**
+ * 토큰을 GitHub 에 확인해 보고, 되면 폰에 넣어 둔다.
+ * 토큰은 플러그인 호출 내용에 싣지 않는다: Capacitor 는 디버그 빌드에서 호출 내용을 로그에 남긴다 (12/25 검토).
+ * 화면의 변수에 잠깐 두면 네이티브가 직접 읽어 가고 지운다. 네이티브가 읽지 못했다고 할 때만('empty') 예전처럼 실어 보낸다.
+ */
+export async function saveToken(token: string): Promise<AccessStatus> {
+  const t = token.trim()
+  if (!t) throw Object.assign(new Error('empty token'), { code: 'shape' })
+  const box = globalThis as { __duoToken?: string }
+  box.__duoToken = t
+  try {
+    return await Access.setToken({})
+  } catch (e) {
+    if ((e as { code?: string } | null)?.code !== 'empty') throw e
+    return await Access.setToken({ token: t })
+  } finally {
+    delete box.__duoToken
+  }
+}
 export const checkToken = () => Access.check()
 export const clearToken = () => Access.clear()
 
