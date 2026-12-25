@@ -559,6 +559,9 @@ export function KiwiStage({
     const playClawd = (a: Agent, move: ClawdMove, words?: TalkKey) => {
       let m = forcedAct && forcedAct in CLAWD_MOVES && move !== 'snowback' && move !== 'trim' && words !== 'poke' ? forcedAct : move
       a.fine = fineMovesNow() && canFine(a.kind)
+      const ahead = (d: number) => (d > 0 ? (treeKind() ? treeX() - treeCell() * 10 : dim.W) - a.x : a.x)
+      // 어느 쪽으로도 펼칠 자리가 없는 작은 무대(학습 화면의 공부 친구)에서는 단순한 판으로 한다 (12/25)
+      if (a.fine && (RICH_ROOM[m] ?? 0) * Math.max(1, Math.round(k() * 0.075)) > Math.max(ahead(1), ahead(-1))) a.fine = false
       // 편지 장면은 촘촘하게만 있다
       if (m === 'letter' && !a.fine) m = 'gift'
       a.state = 'act'
@@ -568,7 +571,6 @@ export function KiwiStage({
       a.gap = undefined
       // 앞에 펼칠 것이 많은 몸짓은 넓은 쪽을 보고 한다
       const need = (a.fine ? (RICH_ROOM[m] ?? 0) : 0) * Math.max(1, Math.round(k() * 0.075))
-      const ahead = (d: number) => (d > 0 ? (treeKind() ? treeX() - treeCell() * 10 : dim.W) - a.x : a.x)
       if (need > ahead(a.face) && ahead(-a.face) > ahead(a.face)) a.face = a.face > 0 ? -1 : 1
       // 양쪽 다 넓으면 친구가 적은 쪽을 본다 (편지나 눈사람이 친구 얼굴을 덮지 않게)
       else if (need && need <= ahead(-a.face)) {
