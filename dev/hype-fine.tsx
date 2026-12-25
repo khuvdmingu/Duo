@@ -89,7 +89,7 @@ const WORD: Word = {
   level: 'B2',
   ko: '꺼리는, 마지못한',
   def: 'not wanting to do something',
-  examples: [{ en: 'She was reluctant to leave the party early.', ko: '그 사람은 파티에서 일찍 나가기를 꺼렸다.' }],
+  examples: [{ en: 'She was [reluctant] to leave the party early.', ko: '그 사람은 파티에서 일찍 나가기를 꺼렸다.' }],
   collocations: [{ en: 'a [reluctant] smile', ko: '마지못한 미소' }],
   status: 'learning',
 } as unknown as Word
@@ -164,6 +164,7 @@ function Pane() {
   const [fx, setFx] = useState<BossFx | null>(null)
   const [ready, setReady] = useState(false)
   useEffect(() => {
+    let t: ReturnType<typeof setTimeout> | undefined
     const on = (e: MessageEvent) => {
       if (e.data?.rate) window.setRate(e.data.rate as number)
       if (!e.data?.scene) return
@@ -174,7 +175,8 @@ function Pane() {
       setFx(null)
       setLab({ lab: { boss: true, finale: true, next: true, riddle: true }, labMotion: pane === 'old' ? 'simple' : undefined })
       setCmd(null)
-      setTimeout(() => setCmd({ ...c, seed: c.seed }), 60)
+      clearTimeout(t)
+      t = setTimeout(() => setCmd(c), 60)
     }
     addEventListener('message', on)
     // 하루 한 단어는 저장된 단어를 읽는다

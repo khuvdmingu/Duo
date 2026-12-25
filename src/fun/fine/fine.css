@@ -4,14 +4,14 @@
  * 「애니메이션 줄이기」면 부품이 예전 판으로 바뀌어서 이 파일은 쓰이지 않는다 (lab.ts fineMotion).
  */
 :root {
-  /* 용수철 (motion.ts springCss 로 뽑음). pop = 통통, soft = 묵직 */
+  /* 용수철 (motion.ts 의 SPRING 을 springCss 로 뽑음). pop = 통통, soft = 묵직 */
   --fx-pop: cubic-bezier(.2,.9,.3,1.35);
   --fx-soft: cubic-bezier(.2,.9,.3,1.12);
 }
 @supports (animation-timing-function: linear(0, 1)) {
   :root {
-  --fx-pop: linear(0, 0.137, 0.426, 0.734, 0.985, 1.145, 1.213, 1.207, 1.155, 1.086, 1.022, 0.976, 0.953, 0.95, 0.96, 0.976, 0.992, 1.004, 1.01, 1.012, 1.01, 1.006, 1.002, 1, 1);
-  --fx-soft: linear(0, 0.045, 0.156, 0.303, 0.46, 0.609, 0.74, 0.847, 0.929, 0.987, 1.024, 1.045, 1.053, 1.053, 1.047, 1.039, 1.03, 1.021, 1.014, 1.008, 1.003, 1, 0.999, 0.998, 1);
+    --fx-pop: linear(0, 0.126, 0.408, 0.72, 0.978, 1.142, 1.21, 1.203, 1.151, 1.084, 1.023, 0.98, 0.958, 0.954, 0.963, 0.977, 0.991, 1.002, 1.008, 1.01, 1.009, 1.006, 1.003, 1, 1);
+    --fx-soft: linear(0, 0.047, 0.159, 0.304, 0.457, 0.602, 0.729, 0.834, 0.915, 0.974, 1.014, 1.039, 1.051, 1.054, 1.052, 1.046, 1.038, 1.029, 1.022, 1.015, 1.009, 1.005, 1.001, 0.999, 1);
   }
 }
 
@@ -81,16 +81,16 @@
 /* 도장이 닿는 순간 둘레: 고리 둘, 뻗는 줄, 도는 빛살 */
 .fx-impact { position: absolute; inset: 50% auto auto 50%; width: 0; height: 0; }
 .fx-impact > * { position: absolute; opacity: 0; }
-.fx-ringlet { left: -110px; top: -110px; width: 220px; height: 220px; border-radius: 50%; border: 10px solid currentColor; animation: fx-ringlet 560ms var(--d, 0ms) both; }
+.fx-ringlet { left: -110px; top: -110px; width: 220px; height: 220px; border-radius: 50%; border: 10px solid currentColor; animation: fx-ringlet 560ms var(--d, 0ms) forwards; }
 @keyframes fx-ringlet { 0% { opacity: 0.95; scale: 0.16; animation-timing-function: cubic-bezier(.1,.8,.3,1); } 55% { opacity: 0.5; } 100% { opacity: 0; scale: 1.5; } }
-.fx-streak { left: -2.5px; top: -46px; width: 5px; height: 46px; border-radius: 3px; background: currentColor; transform-origin: 50% 100%; rotate: var(--a); animation: fx-streak 480ms var(--d, 0ms) both; }
+.fx-streak { left: -2.5px; top: -46px; width: 5px; height: 46px; border-radius: 3px; background: currentColor; transform-origin: 50% 100%; rotate: var(--a); animation: fx-streak 480ms var(--d, 0ms) forwards; }
 @keyframes fx-streak { 0% { opacity: 1; transform: translateY(-34px) scaleY(0.1); animation-timing-function: cubic-bezier(.1,.8,.3,1); } 34% { opacity: 1; transform: translateY(-74px) scaleY(1); animation-timing-function: ease-in; } 100% { opacity: 0; transform: translateY(-168px) scaleY(0.08); } }
-.fx-rays { left: -190px; top: -190px; width: 380px; height: 380px; border-radius: 50%; background: repeating-conic-gradient(currentColor 0 8deg, transparent 8deg 24deg); mask-image: radial-gradient(circle, transparent 18%, #000 30%, transparent 70%); -webkit-mask-image: radial-gradient(circle, transparent 18%, #000 30%, transparent 70%); animation: fx-rays 1250ms var(--d, 0ms) both; }
-@keyframes fx-rays { 0% { opacity: 0; scale: 0.3; rotate: 0deg; animation-timing-function: cubic-bezier(.1,.8,.3,1); } 16% { opacity: 0.34; scale: 1; } 70% { opacity: 0.22; scale: 1.05; } 100% { opacity: 0; scale: 1.18; rotate: 34deg; } }
+.fx-rays { left: -160px; top: -160px; width: 320px; height: 320px; border-radius: 50%; background: repeating-conic-gradient(currentColor 0 8deg, transparent 8deg 24deg); mask-image: radial-gradient(circle, transparent 18%, #000 30%, transparent 70%); -webkit-mask-image: radial-gradient(circle, transparent 18%, #000 30%, transparent 70%); animation: fx-rays 1250ms var(--d, 0ms) both; }
+@keyframes fx-rays { 0% { opacity: 0; scale: 0.3; rotate: 0deg; animation-timing-function: cubic-bezier(.1,.8,.3,1); } 16% { opacity: 0.28; scale: 1; } 70% { opacity: 0.18; scale: 1.05; } 100% { opacity: 0; scale: 1.18; rotate: 34deg; } }
 /* 번쩍: 흰 심이 먼저, 따뜻한 빛이 늦게 가신다 */
-.fx-flash-core { background: radial-gradient(circle at 50% 45%, rgb(255 250 230 / 0.7), transparent 46%); animation: fx-flash-core 260ms both; }
+.fx-flash-core { background: radial-gradient(circle at 50% 45%, rgb(255 250 230 / 0.38), transparent 46%); animation: fx-flash-core 260ms both; }
 @keyframes fx-flash-core { 0% { opacity: 0; scale: 0.7; animation-timing-function: ease-out; } 22% { opacity: 1; scale: 1; } 100% { opacity: 0; scale: 1.25; } }
-.fx-flash-warm { background: radial-gradient(circle at 50% 45%, rgb(255 210 110 / 0.4), rgb(255 170 60 / 0.16) 45%, transparent 75%); animation: fx-flash-warm 900ms both; }
+.fx-flash-warm { background: radial-gradient(circle at 50% 45%, rgb(255 210 110 / 0.34), rgb(255 170 60 / 0.13) 45%, transparent 75%); animation: fx-flash-warm 900ms both; }
 @keyframes fx-flash-warm { 0% { opacity: 0; animation-timing-function: ease-out; } 12% { opacity: 1; animation-timing-function: cubic-bezier(.3,0,.6,1); } 100% { opacity: 0; } }
 
 /* 후원 알림: 위에서 미끄러져 내려와 출렁, 머물다가, 살짝 내려앉았다 날아간다 */
@@ -180,7 +180,7 @@
 .fx-box { animation: fx-box 520ms calc(var(--i) * 45ms) var(--fx-pop) both; }
 @keyframes fx-box { from { scale: 0; translate: 0 10px; } }
 .fx-box-found { animation: fx-box-found 560ms calc(var(--k, 0) * 90ms) both; }
-@keyframes fx-box-found { 0% { transform: perspective(260px) rotateX(90deg); animation-timing-function: cubic-bezier(.2,.8,.3,1); } 46% { transform: perspective(260px) rotateX(-18deg) scale(1.12); } 72% { transform: perspective(260px) rotateX(7deg) scale(0.98); } 100% { transform: none; } }
+@keyframes fx-box-found { 0% { opacity: 0; transform: perspective(260px) rotateX(88deg); animation-timing-function: cubic-bezier(.2,.8,.3,1); } 10% { opacity: 1; } 46% { transform: perspective(260px) rotateX(-18deg) scale(1.12); } 72% { transform: perspective(260px) rotateX(7deg) scale(0.98); } 100% { transform: none; } }
 .fx-hopper { display: inline-block; animation: fx-hopper 760ms calc(260ms + var(--i) * 55ms) both; }
 @keyframes fx-hopper {
   0% { transform: none; animation-timing-function: ease-in; }
@@ -192,7 +192,7 @@
 }
 /* 써 본 말: 한 글자씩 뒤집혀 드러난다 */
 .fx-tile { animation: fx-tile 420ms calc(var(--i) * 70ms) both; }
-@keyframes fx-tile { 0% { transform: perspective(200px) rotateX(-92deg); animation-timing-function: cubic-bezier(.2,.8,.3,1); } 58% { transform: perspective(200px) rotateX(14deg) scale(1.06); } 100% { transform: none; } }
+@keyframes fx-tile { 0% { opacity: 0; transform: perspective(200px) rotateX(-88deg); animation-timing-function: cubic-bezier(.2,.8,.3,1); } 12% { opacity: 1; } 58% { transform: perspective(200px) rotateX(14deg) scale(1.06); } 100% { transform: none; } }
 /* 새 단서: 위에 매달린 종이가 펴진다 */
 .fx-clue { transform-origin: 50% 0; animation: fx-clue 680ms both; }
 @keyframes fx-clue { 0% { opacity: 0; transform: perspective(700px) rotateX(-84deg); animation-timing-function: cubic-bezier(.2,.7,.3,1); } 18% { opacity: 1; } 46% { transform: perspective(700px) rotateX(22deg); animation-timing-function: ease-in-out; } 66% { transform: perspective(700px) rotateX(-10deg); } 84% { transform: perspective(700px) rotateX(4deg); } 100% { transform: none; } }

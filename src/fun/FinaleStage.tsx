@@ -6,7 +6,7 @@ import { sfx } from '@/lib/sfx'
 import { cn } from '@/lib/utils'
 import { fineMotion, labOn } from './lab'
 import { Fireworks } from './fine/Fireworks'
-import { CountUp, Impact, SlamText, useSeen } from './fine/parts'
+import { CountUp, SlamText, useSeen } from './fine/parts'
 import type { Highlights } from './finale'
 
 /* 방송 마무리 화면 조각 (12/23): 마지막 한 장 알림, 축포, 끝 화면의 하이라이트와 예고. 규칙은 finale.ts */
@@ -47,7 +47,6 @@ export function FinaleBurst() {
           <div role="status" className="pointer-events-none fixed inset-x-0 top-[38%] z-[41] flex justify-center px-side-4 text-center">
             {/* 큰 축포가 터지는 때(0.95초)에 글자가 박힌다 */}
             <span className="fx-out hype-title relative text-[1.75rem] leading-tight break-keep text-[#ffe27a]" style={{ ['--at' as string]: '2150ms' }}>
-              <Impact color="#ffd23f" delay={950} />
               <SlamText text="마지막 한 장까지 성공!" stay delay={760} className="fx-stroke relative" />
             </span>
           </div>

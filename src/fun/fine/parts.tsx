@@ -121,14 +121,6 @@ export function rainFliers(set: readonly string[], floor: number): Flier[] {
     }
   })
 }
-/** 한 점에서 사방으로 튀는 조각 */
-export function sparkFliers(n: number, x: number | string, y: number | string, colors: readonly string[], v = 260): Flier[] {
-  return Array.from({ length: n }, (_, i) => {
-    const a = (i / n) * Math.PI * 2 + Math.random() * 0.5
-    const s = v * (0.45 + Math.random() * 0.75)
-    return { id: fid++, color: colors[i % colors.length], x, y, size: 5 + Math.random() * 5, vx: Math.cos(a) * s, vy: Math.sin(a) * s - v * 0.35, g: 620, drag: 1.7, spin: (Math.random() - 0.5) * 900, flip: 1.5 + Math.random() * 2, life: 0.75 + Math.random() * 0.5, delay: Math.random() * 0.04 }
-  })
-}
 /** 이모지 조각 (후원 동전, 큰 후원) */
 export function emojiFliers(n: number, ch: string, x: number | string, y: number | string): Flier[] {
   return Array.from({ length: n }, (_, i) => ({ id: fid++, ch, x, y, size: 15 + Math.random() * 9, vx: (i / Math.max(1, n - 1) - 0.5) * 420 + (Math.random() - 0.5) * 60, vy: -(160 + Math.random() * 190), g: 900, drag: 0.6, spin: (Math.random() - 0.5) * 700, life: 1.1 + Math.random() * 0.4, delay: 0.32 + Math.random() * 0.12 }))

@@ -49,15 +49,20 @@ function Letters({ known, fine }: { known: (string | null)[]; fine: boolean }) {
   }
   return (
     <div role="img" aria-label={`${known.length}글자 단어${n ? `, 알아낸 글자 ${known.flatMap((c, i) => (c ? [`${i + 1}번째 ${c}`] : [])).join(', ')}` : ''}`} className="flex w-full justify-center gap-1">
-      {known.map((c, i) => (
-        <span
-          key={`${i}${c && fresh.includes(i) ? 'new' : ''}`}
-          style={fine ? { ['--i' as string]: i, ['--k' as string]: Math.max(0, fresh.indexOf(i)) } : undefined}
-          className={cn(fine && (fresh.includes(i) ? 'fx-box-found' : 'fx-box'), 'font-word flex h-11 max-w-9 min-w-0 flex-1 items-center justify-center rounded-lg border-2 text-lead font-bold', c ? 'border-success bg-success-soft text-success' : 'border-border bg-muted')}
-        >
-          {c}
-        </span>
-      ))}
+      {known.map((c, i) =>
+        fine && fresh.includes(i) ? (
+          // 차례를 기다리는 동안에도 빈칸은 보이게, 그 위에서 뒤집힌다
+          <span key={`${i}new`} className="relative h-11 max-w-9 min-w-0 flex-1 rounded-lg bg-muted">
+            <span style={{ ['--k' as string]: fresh.indexOf(i) }} className="fx-box-found font-word absolute inset-0 flex items-center justify-center rounded-lg border-2 border-success bg-success-soft text-lead font-bold text-success">
+              {c}
+            </span>
+          </span>
+        ) : (
+          <span key={i} style={fine ? { ['--i' as string]: i } : undefined} className={cn(fine && 'fx-box', 'font-word flex h-11 max-w-9 min-w-0 flex-1 items-center justify-center rounded-lg border-2 text-lead font-bold', c ? 'border-success bg-success-soft text-success' : 'border-border bg-muted')}>
+            {c}
+          </span>
+        ),
+      )}
     </div>
   )
 }
@@ -225,7 +230,8 @@ export function RiddleScreen({ onExit }: { onExit: () => void }) {
       }}
     >
       <TopBar title="하루 한 단어" onBack={onExit} />
-      <div className="flex flex-1 flex-col gap-4 px-4 pt-2 pb-6">
+      {/* 제목 줄의 흐림 띠가 12px 내려와서, 그보다 넓게 띄운다 */}
+      <div className="flex flex-1 flex-col gap-4 px-4 pt-4 pb-6">
         <Letters known={knownLetters(word, state)} fine={fine} />
         <div ref={field}>
           <Input ref={input} lang="en" autoComplete="off" autoCapitalize="none" autoCorrect="off" spellCheck={false} aria-label={`${word.lemma.length}글자 영어 단어`} value={typed} onChange={(e) => setTyped(e.target.value)} className="font-word text-xl" placeholder={`${word.lemma.length}글자 단어`} />

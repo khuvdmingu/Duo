@@ -105,6 +105,8 @@ export function flight(o: Shot): Keyframe[] {
   return out
 }
 
+/** fine.css 의 --fx-pop, --fx-soft 계수: 초당 흔들림, 감쇠 비, 길이(초) */
+export const SPRING = { pop: [3, 0.44, 0.7], soft: [1.8, 0.68, 0.7] } as const
 /** 용수철 easing 을 CSS linear() 로. fine.css 의 값은 이 함수로 뽑았다 (motion.test.ts 가 맞는지 본다) */
 export function springCss(hz: number, z: number, sec: number, n = 24): string {
   const xs = Array.from({ length: n + 1 }, (_, i) => (i === n ? 1 : +spring((i / n) * sec, hz, z).toFixed(3)))
