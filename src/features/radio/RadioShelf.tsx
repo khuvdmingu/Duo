@@ -77,7 +77,7 @@ export function RadioShelf({
             <button
               aria-pressed={prefs.left}
               onClick={() => onPrefs({ left: !prefs.left })}
-              className={cn('mr-auto inline-flex h-10 min-w-0 items-center gap-1.5 rounded-full border px-3 text-note font-semibold whitespace-nowrap', prefs.left ? 'border-primary/60 bg-secondary text-secondary-foreground' : 'bg-background text-muted-foreground')}
+              className={cn('mr-auto inline-flex min-h-11 min-w-0 items-center gap-1.5 rounded-full border px-3 text-note font-semibold whitespace-nowrap', prefs.left ? 'border-primary/60 bg-secondary text-secondary-foreground' : 'bg-background text-muted-foreground')}
             >
               {prefs.left && <Check className="size-4" />} 안 들은 것만
             </button>
@@ -295,7 +295,7 @@ function Group({ g, ctx }: { g: ShelfGroup; ctx: RowCtx }) {
     <section className="flex flex-col gap-1">
       {g.label &&
         (all ? (
-          <button className="flex min-h-10 items-center gap-2 text-left" aria-expanded={open} onClick={() => setOpen((v) => !v)}>
+          <button className="flex min-h-11 items-center gap-2 text-left" aria-expanded={open} onClick={() => setOpen((v) => !v)}>
             <GroupHead label={g.label} note={`${g.eps.length}편 다 들음`} />
             <ChevronDown aria-hidden className={cn('size-5 shrink-0 text-muted-foreground transition-transform', open && 'rotate-180')} />
           </button>
@@ -407,7 +407,7 @@ function StoredFiles({ files, keep }: { files: Record<string, RadioFile>; keep: 
         모두 {fmtMB(bytes)}. 최근 {KEEP_FILES}편만 남겨요. 넘으면 다 들은 것과 오래 안 들은 것부터 저절로 지워요.
       </span>
       <button
-        className={cn('h-9 shrink-0 rounded-full border px-3 text-meta font-semibold whitespace-nowrap active:bg-muted', sure ? 'border-danger/60 text-danger' : 'text-muted-foreground')}
+        className={cn('min-h-11 shrink-0 rounded-full border px-3 text-meta font-semibold whitespace-nowrap active:bg-muted', sure ? 'border-danger/60 text-danger' : 'text-muted-foreground')}
         onClick={() => {
           if (!sure) return setSure(true)
           setSure(false)
