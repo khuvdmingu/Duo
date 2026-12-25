@@ -1,14 +1,12 @@
 import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { Sheet } from '@/components/ui/sheet'
 import { Check, Download, Ear, Gauge, LoaderCircle, Pause, Play, RotateCcw, RotateCw } from 'lucide-react'
-import { Button } from '@/components/ui/button'
 import { TopBar } from '@/components/TopBar'
 import { useBackGuard } from '@/components/LeaveSheet'
 import { db } from '@/db/db'
 import { cn } from '@/lib/utils'
 import { categoryOf, chapterAt, fmtClock, fmtMB, fmtMin, loadCatalog, loadScript, segmentAt, shownWords, wordPattern, type Category, type Chapter, type Episode, type IndexEntry, type RadioCatalog, type ScriptDoc, type Segment } from './episodes'
-import { RADIO_SPEEDS, openEpisode, radioPause, radioPlay, radioSeek, radioSkip, radioSpeed, radioStop, radioToggle, speedText, syncRadioFromNative, tellWidget, type RadioState } from './radioPlayer'
-import { getRadioPrefs, nearEnd, noteEpisodes, onRadioPositions, radioPositions, resetPos, savePos, setRadioPrefs, takeRadioStart, type RadioPosMap, type RadioPrefs } from './radioStore'
+import { RADIO_SPEEDS, openEpisode, radioPause, radioPlay, radioSeek, radioSkip, radioSpeed, radioToggle, speedText, syncRadioFromNative, tellWidget, type RadioState } from './radioPlayer'
+import { getRadioPrefs, noteEpisodes, onRadioPositions, radioPositions, setRadioPrefs, takeRadioStart, type RadioPosMap, type RadioPrefs } from './radioStore'
 import { canDownload, downloadEpisode, downloadedMap, onRadioFiles, removeEpisodeFile, type RadioFile } from './radioFiles'
 import { LangTag, ProgressLine, Thumb, useRadio } from './RadioParts'
 import { RadioShelf } from './RadioShelf'
@@ -20,7 +18,8 @@ import './radio.css'
  * 라디오 (12/13): AI 팟캐스트 회차를 고르고 듣는다. 출퇴근길 오른손 한 손 — 고르기·재생 단추는 모두 아래쪽.
  * 목록: RadioShelf.tsx (12/25 서가) — 카테고리 칸, 다음 차례, 새로 들어온 회차, 카테고리 안 묶음. 나누는 규칙은 shelf.ts.
  * 플레이어: 표지(목표 단어와 뜻) ↔ 스크립트(지금 줄 강조·따라 굴림·줄 누르면 그 자리로), 15초 뒤로·30초 앞으로, 빠르기 여섯 단계.
- * 나갈 때: 「여기까지 듣고 나중에 이어 들을까요?」 — 이어 듣기로 저장 / 처음부터 다시 / 계속 듣기.
+ * 나갈 때 (12/25 사용자): 묻지 않는다. 회차 화면을 나가면 서가 아래 작은 막대(MiniBar)로 계속 나오고, 라디오를 아예 나가면
+ *   막대가 없으니 멈추고 자리를 적는다 (단어를 읽어 주는 화면과 소리가 겹치지 않게도). 처음부터 듣기는 목차의 첫 장이나 시크바로.
  * 들은 자리는 radioStore.ts (KV), 재생은 radioPlayer.ts (안드로이드는 재생 서비스).
  */
 /** 회차 받기의 지금 모습: 0~1 = 받는 중, 나머지는 못 받은 까닭 */
@@ -36,7 +35,6 @@ export function RadioScreen({ onExit, onSoundTrain }: { onExit: () => void; onSo
   // 'missing' = 404: 토큰이 저장소를 못 볼 때도, 그 회차 파일이 없을 때도 나온다. 토큰 탓으로만 말하지 않는다 (12/25 검토)
   const [dl, setDl] = useState<Record<string, DlState>>({})
   const [playerId, setPlayerId] = useState<string | null>(null)
-  const [asking, setAsking] = useState(false)
   // 서가에서 보던 카테고리('all' = 첫 화면)와 스크롤 자리. 회차를 듣고 돌아오면 보던 자리로 (12/25)
   const [tab, setTab] = useState('all')
   const backTo = useRef(0)
@@ -85,25 +83,20 @@ export function RadioScreen({ onExit, onSoundTrain }: { onExit: () => void; onSo
     if (!playerId) backTo.current = 0
   }, [playerId, tab])
 
-  function leavePlayer() {
-    setAsking(false)
-    setPlayerId(null)
-  }
-
   function back() {
-    // 카테고리 안이면 서가 첫 화면으로, 첫 화면이면 라디오를 나간다
-    if (!ep) return tab === 'all' ? onExit() : setTab('all')
-    const here = rs.id === ep.id
-    const dur = rs.dur || ep.durationSec
-    // 묻는 기준을 이어 듣기 기준과 같게 (12/14 R7: 15초와 20초가 달라 저장해도 이어서 듣기 카드가 안 생기는 틈이 있었다)
-    if (here && !rs.ended && (rs.playing || (rs.pos >= 20 && !nearEnd(rs.pos, dur)))) setAsking(true)
-    else {
-      // 음성을 받는 중에 나가면, 다 받아도 저절로 틀지 않게
-      if (here && (rs.playing || rs.fetch != null)) radioPause()
-      leavePlayer()
-    }
+    // 회차 화면 → 서가 (소리는 막대로 계속), 카테고리 → 서가 첫 화면, 첫 화면 → 라디오 밖
+    if (ep) return setPlayerId(null)
+    if (tab !== 'all') return setTab('all')
+    // 음성을 받는 중에 나가면, 다 받아도 저절로 틀지 않게
+    if (rs.playing || rs.fetch != null) radioPause()
+    onExit()
   }
   useBackGuard(back)
+
+  function show(e: Episode) {
+    backTo.current = window.scrollY
+    setPlayerId(e.id)
+  }
 
   async function changePrefs(p: Partial<RadioPrefs>) {
     setPrefs(await setRadioPrefs(p))
@@ -135,47 +128,28 @@ export function RadioScreen({ onExit, onSoundTrain }: { onExit: () => void; onSo
 
   if (ep)
     return (
-      <>
-        <PlayerView
-          key={ep.id}
-          c={c}
-          ep={ep}
-          rs={rs}
-          prefs={prefs}
-          saved={pos[ep.id]}
-          file={files[ep.id]}
-          dl={dl[ep.id]}
-          onBack={back}
-          onView={(v) => void changePrefs({ view: v })}
-          onDownload={() => void download(ep)}
-          onRemove={() => void removeEpisodeFile(ep)}
-          onSoundTrain={
-            // 발음 회차 → 귀 훈련 (12/13): 라디오는 멈추고 그 회차 짝·연음으로
-            onSoundTrain &&
-            (() => {
-              radioPause()
-              onSoundTrain(radioTarget(ep))
-            })
-          }
-        />
-        {asking && (
-          <LeaveRadioSheet
-            pos={rs.pos}
-            dur={rs.dur || ep.durationSec}
-            onSave={() => {
-              radioPause()
-              void savePos(ep.id, rs.pos, rs.dur || ep.durationSec, true).then(tellWidget)
-              leavePlayer()
-            }}
-            onRestart={() => {
-              radioStop()
-              void resetPos(ep.id).then(tellWidget)
-              leavePlayer()
-            }}
-            onStay={() => setAsking(false)}
-          />
-        )}
-      </>
+      <PlayerView
+        key={ep.id}
+        c={c}
+        ep={ep}
+        rs={rs}
+        prefs={prefs}
+        saved={pos[ep.id]}
+        file={files[ep.id]}
+        dl={dl[ep.id]}
+        onBack={back}
+        onView={(v) => void changePrefs({ view: v })}
+        onDownload={() => void download(ep)}
+        onRemove={() => void removeEpisodeFile(ep)}
+        onSoundTrain={
+          // 발음 회차 → 귀 훈련 (12/13): 라디오는 멈추고 그 회차 짝·연음으로
+          onSoundTrain &&
+          (() => {
+            radioPause()
+            onSoundTrain(radioTarget(ep))
+          })
+        }
+      />
     )
 
   return (
@@ -191,10 +165,10 @@ export function RadioScreen({ onExit, onSoundTrain }: { onExit: () => void; onSo
       onPrefs={(p) => void changePrefs(p)}
       onBack={back}
       onOpen={(e) => {
-        backTo.current = window.scrollY
-        setPlayerId(e.id)
+        show(e)
         void openEpisode(e, { autoplay: true })
       }}
+      onShow={show}
     />
   )
 }
@@ -801,28 +775,4 @@ function Highlight({ text, pat }: { text: string; pat: RegExp | null }) {
   }
   if (last < text.length) parts.push(text.slice(last))
   return <>{parts}</>
-}
-
-/* ---------------- 나갈 때 묻기 ---------------- */
-
-function LeaveRadioSheet({ pos, dur, onSave, onRestart, onStay }: { pos: number; dur: number; onSave: () => void; onRestart: () => void; onStay: () => void }) {
-  return (
-    <Sheet label="나중에 이어 들을까요?" onClose={onStay} className="sheet-in flex w-full max-w-[440px] flex-col gap-2 rounded-t-[38px] border-t bg-card px-4 pt-5 pb-sheet">
-        <h2 className="text-lg font-bold">여기까지 듣고 나중에 이어 들을까요?</h2>
-        <p className="mb-2 text-sm leading-5 text-muted-foreground">
-          {fmtClock(pos)}까지 들었어요, {Math.max(1, Math.round((dur - pos) / 60))}분 남았어요.
-          <br />
-          「처음부터 다시」는 들은 자리를 지우고 다음에 처음부터 틀어요.
-        </p>
-        <Button size="lg" onClick={onSave}>
-          이어 듣기로 저장
-        </Button>
-        <Button size="lg" variant="outline" onClick={onRestart}>
-          처음부터 다시
-        </Button>
-        <Button size="lg" variant="ghost" onClick={onStay}>
-          계속 듣기
-        </Button>
-    </Sheet>
-  )
 }

@@ -3,7 +3,7 @@ import type { Episode } from './episodes'
 
 /*
  * 라디오 들은 자리 (기기 DB 의 KV 'radioPos' — 학습 기록 백업에 같이 들어간다).
- * - pos: 이어 들을 자리(초). 「처음부터 다시」를 고르면 0
+ * - pos: 이어 들을 자리(초). 끝까지 들으면 0
  * - heard: 가장 멀리 들은 자리(초) — 카드의 「들은 정도」
  * - done: 끝까지 들었음 (다시 들으면 처음부터)
  * 재생 중엔 5초마다, 멈추거나 옮기거나 나갈 때는 바로 적는다.
@@ -70,16 +70,6 @@ export async function savePos(id: string, pos: number, dur: number, force = fals
 export async function markDone(id: string, dur: number): Promise<void> {
   const m = await radioPositions()
   m[id] = { pos: 0, dur, heard: dur, at: Date.now(), done: true }
-  changed()
-  flushSoon(true)
-}
-
-/** 「처음부터 다시」: 이어 들을 자리만 지운다 (들은 정도는 남김) */
-export async function resetPos(id: string): Promise<void> {
-  const m = await radioPositions()
-  const old = m[id]
-  if (!old) return
-  m[id] = { ...old, pos: 0, at: Date.now() }
   changed()
   flushSoon(true)
 }

@@ -55,3 +55,8 @@
   background: color-mix(in oklab, var(--rc) 22%, var(--background));
   color: var(--rc);
 }
+/* 듣던 회차 막대: 뒤 목록이 비치지 않게 불투명하게, 테두리로 카테고리 색 */
+.rc-mini {
+  background: color-mix(in oklab, var(--rc) 16%, var(--background));
+  border: 1px solid color-mix(in oklab, var(--rc) 40%, var(--background));
+}

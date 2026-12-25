@@ -1,11 +1,11 @@
 import { useState } from 'react'
-import { ArrowDownToLine, Check, ChevronDown, Play } from 'lucide-react'
+import { ArrowDownToLine, Check, ChevronDown, LoaderCircle, Pause, Play } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { TopBar } from '@/components/TopBar'
 import { SceneArt } from '@/components/SceneArt'
 import { cn } from '@/lib/utils'
 import { categoryOf, fmtMB, fmtMin, type Category, type Episode, type RadioCatalog } from './episodes'
-import type { RadioState } from './radioPlayer'
+import { radioToggle, type RadioState } from './radioPlayer'
 import { heardRatio, resumeOf, type RadioPosMap, type RadioPrefs } from './radioStore'
 import { KEEP_FILES, canDownload, removeAllFiles, type RadioFile } from './radioFiles'
 import { ResumeCard, Thumb } from './RadioParts'
@@ -15,6 +15,7 @@ import { affixMarks, episodeNo, freshEpisodes, isHeard, lookOf, rowText, shelfGr
  * 라디오 서가 (12/25, 사용자: 「카테고리 같은거 알아보기 쉽게 ui 바꾸자. 구조 자체를」)
  * - 전체: 이어 듣기, 카테고리 칸(몇 편, 몇 편 들었나), 다음 차례, 새로 들어온 회차, 폰에 받아 둔 회차
  * - 카테고리: 묶음으로 나눈 짧은 줄. 단어는 번호와 단어, 접사는 접사 글자를 왼쪽에 크게
+ * - 듣던 회차는 아래 작은 막대로 계속 나온다 (12/25: 들으면서 다음 회차를 고르게). 막대가 있으면 큰 「듣기」 단추는 숨긴다
  * - 아래 탭으로 어디서든 카테고리를 바꾼다 (엄지 자리). 색은 카테고리마다 하나 (radio.css 의 rc-*)
  * 줄마다 같던 글(카테고리 이름, 한국어 진행, 새 회차)은 뺐다. 영어 진행은 맨 아래 묶음으로 따로 둔다.
  */
@@ -30,6 +31,7 @@ export function RadioShelf({
   onPrefs,
   onBack,
   onOpen,
+  onShow,
 }: {
   c: RadioCatalog
   pos: RadioPosMap
@@ -43,14 +45,19 @@ export function RadioShelf({
   onTab: (key: string) => void
   onPrefs: (p: Partial<RadioPrefs>) => void
   onBack: () => void
+  /** 회차를 열고 튼다 */
   onOpen: (e: Episode) => void
+  /** 듣던 회차 화면만 연다 (멈춰 있으면 멈춘 채로) */
+  onShow: (e: Episode) => void
 }) {
   const used = new Set(c.episodes.map((e) => e.category))
   const cats = c.categories.filter((x) => used.has(x.key))
   const cat = cats.find((x) => x.key === tab) ?? null
   const eps = cat ? c.episodes.filter((e) => e.category === cat.key) : c.episodes
+  // 듣는 중이거나 멈춰 둔 회차 (아래 막대). 이어 듣기 카드와 단추에는 같은 회차를 또 보이지 않는다
+  const now = rs.ended ? null : (c.episodes.find((e) => e.id === rs.id) ?? null)
   // 아래 큰 단추: 듣다 만 회차, 없으면 다음 차례 (카테고리 안에서는 그 카테고리 것)
-  const resume = resumeOf(pos, eps)
+  const resume = resumeOf(pos, now ? eps.filter((e) => e !== now) : eps)
   const next = resume?.ep ?? upNext(eps, pos)[0] ?? null
   const ctx: RowCtx = { c, pos, files, rs, nextId: resume ? null : (next?.id ?? null), fresh: freshEpisodes(c.episodes, pos, seen), onOpen }
 
@@ -72,7 +79,7 @@ export function RadioShelf({
       </div>
 
       <div className="action-bar flex flex-col gap-3">
-        <div className="flex items-center justify-end gap-2">
+        <div className="flex items-center justify-end gap-2 empty:hidden">
           {cat && (
             <button
               aria-pressed={prefs.left}
@@ -82,12 +89,13 @@ export function RadioShelf({
               {prefs.left && <Check className="size-4" />} 안 들은 것만
             </button>
           )}
-          {next && (
+          {next && !now && (
             <Button className="shrink-0 px-4" onClick={() => onOpen(next)} aria-label={`${resume ? '이어 듣기' : '다음 차례 듣기'}: ${next.title}`}>
               <Play className="fill-current" /> {resume ? '이어 듣기' : '듣기'}
             </Button>
           )}
         </div>
+        {now && <MiniBar ep={now} cat={categoryOf(c, now.category)} rs={rs} onShow={() => onShow(now)} />}
         {/* 카테고리 탭: 이름을 두 글자로 줄여 다섯, 여섯이 돼도 한 줄에 다 보인다 */}
         {cats.length > 0 && (
           <div className="flex rounded-[24px] bg-muted p-1 shadow-[0_8px_24px_-8px_rgb(0_0_0/0.7)]" role="tablist" aria-label="카테고리">
@@ -99,6 +107,31 @@ export function RadioShelf({
         )}
       </div>
     </div>
+  )
+}
+
+/** 듣던 회차 막대: 누르면 그 회차 화면, 오른쪽 끝은 재생과 멈춤 */
+function MiniBar({ ep, cat, rs, onShow }: { ep: Episode; cat: Category; rs: RadioState; onShow: () => void }) {
+  const dur = rs.dur || ep.durationSec
+  const t = rowText(ep)
+  const left = `${Math.max(1, Math.round((dur - rs.pos) / 60))}분 남음`
+  const note = rs.error ? '틀지 못했어요. 눌러서 확인해 주세요.' : rs.fetch != null ? `음성을 받는 중 ${Math.round(rs.fetch * 100)}%` : rs.playing ? left : `멈춤, ${left}`
+  return (
+    <section aria-label="듣던 회차" className={cn('rc-mini flex items-center gap-2 rounded-[24px] p-2 shadow-[0_8px_24px_-8px_rgb(0_0_0/0.7)]', lookOf(ep.category).tone)}>
+      <button onClick={onShow} aria-label={`${cat.label}, ${ep.title}, ${note}, 회차 화면 열기`} className="flex min-w-0 flex-1 items-center gap-3 text-left active:opacity-70">
+        <Thumb ep={ep} cat={cat} className="size-[48px] rounded-[16px] text-xl" />
+        <span className="flex min-w-0 flex-1 flex-col gap-1">
+          <span lang={t.en ? 'en' : undefined} className="truncate text-note leading-5 font-semibold">
+            {t.main}
+          </span>
+          <ToneLine value={dur ? rs.pos / dur : 0} />
+          <span className={cn('truncate text-cap leading-4 tabular-nums', rs.error ? 'text-danger' : 'text-muted-foreground')}>{note}</span>
+        </span>
+      </button>
+      <button onClick={radioToggle} aria-label={rs.playing ? '멈춤' : '재생'} className="grid size-[48px] shrink-0 place-items-center rounded-full bg-primary text-primary-foreground active:scale-95">
+        {rs.loading && rs.playing ? <LoaderCircle className="size-5 animate-spin" /> : rs.playing ? <Pause className="size-5 fill-current" /> : <Play className="size-5 translate-x-px fill-current" />}
+      </button>
+    </section>
   )
 }
 

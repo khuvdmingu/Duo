@@ -56,7 +56,6 @@ interface RadioPlugin {
   pause(): Promise<void>
   seek(o: { pos: number }): Promise<void>
   speed(o: { speed: number }): Promise<void>
-  stop(): Promise<void>
   state(): Promise<NativeState>
   /** 라디오 위젯에 보여 줄 「이어 들을 회차」 */
   widget(o: { json: string }): Promise<void>
@@ -310,7 +309,7 @@ export async function openEpisode(ep: Episode, o: { at?: number; autoplay?: bool
     return
   }
   // 다른 회차를 틀던 중이면 그 자리를 적고 바꾼다
-  if (cur && st.pos > 0) keep(st.pos, st.dur, true)
+  if (cur && st.pos > 0 && !st.ended) keep(st.pos, st.dur, true)
   cur = ep
   const c = await loadCatalog()
   const file = await localFile(ep)
@@ -420,35 +419,29 @@ export async function radioSpeed(s: number) {
   mediaPosition()
 }
 
-/** 멈추고 회차를 내려놓는다 (「처음부터 다시」로 나갈 때) */
-export function radioStop() {
-  if (nativeRadio()) void Native.stop().catch(() => {})
-  else if (audio) {
-    audio.pause()
-    audio.removeAttribute('src')
-    audio.load()
-  }
-  holdOthers(false)
-  cur = null
-  emit({ id: null, playing: false, loading: false, ended: false, pos: 0, error: null })
-  if ('mediaSession' in navigator) navigator.mediaSession.metadata = null
-}
-
 /* ---------- 위젯 (안드로이드): 이어 들을 회차 ---------- */
+
+/** 회차를 잇달아 바꿀 때 먼저 부른 쪽이 늦게 끝나도 옛 회차를 덮어쓰지 않게 */
+let widgetSeq = 0
 
 export async function tellWidget(): Promise<void> {
   if (!nativeRadio()) return
+  const my = ++widgetSeq
   try {
     const c = await loadCatalog()
     const m = await radioPositions()
-    const r = resumeOf(m, c.episodes)
+    // 트는 중이면 그 회차가 먼저 (12/25: 막 틀기 시작한 회차는 20초 전이라 위젯에 앞서 듣다 만 회차가 보였다)
+    const r = cur && st.playing ? { ep: cur, p: { pos: st.pos, dur: st.dur, heard: st.pos, at: Date.now() } } : resumeOf(m, c.episodes)
     if (!r) {
       const next = sortEpisodes(c.episodes).find((e) => !m[e.id]?.done)
+      if (my !== widgetSeq) return
       await Native.widget({ json: JSON.stringify({ id: '', count: c.episodes.length, next: next?.title ?? '' }) })
       return
     }
     const cat = categoryOf(c, r.ep.category)
     const file = await localFile(r.ep)
+    const { speed } = await getRadioPrefs()
+    if (my !== widgetSeq) return
     // src · sub · speed: 위젯 ▶ 가 앱 없이 재생 서비스로 바로 튼다
     await Native.widget({
       json: JSON.stringify({
@@ -462,7 +455,7 @@ export async function tellWidget(): Promise<void> {
         bytes: r.ep.bytes ?? 0,
         pos: Math.round(r.p.pos),
         dur: Math.round(r.p.dur || r.ep.durationSec),
-        speed: (await getRadioPrefs()).speed,
+        speed,
         at: r.p.at,
         count: c.episodes.length,
       }),
