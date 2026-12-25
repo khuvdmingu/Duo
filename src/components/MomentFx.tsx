@@ -141,7 +141,7 @@ export function MomentFx({ kind, id = 0, n, className, fine }: { kind: FxKind; i
       case 'turn':
         return (
           <>
-            <span className="fx-sheen" />
+            <span className="fx-gloss" />
             {F && <span className="fx-lead fx-glint" />}
           </>
         )
