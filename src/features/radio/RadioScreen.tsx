@@ -1,26 +1,27 @@
 import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { Sheet } from '@/components/ui/sheet'
 import { Check, Download, Ear, Gauge, LoaderCircle, Pause, Play, RotateCcw, RotateCw } from 'lucide-react'
-import { Button } from '@/components/ui/button'
 import { TopBar } from '@/components/TopBar'
+import { SwitchMark } from '@/components/ui/switch'
 import { useBackGuard } from '@/components/LeaveSheet'
-import { SceneArt } from '@/components/SceneArt'
-import { db } from '@/db/db'
 import { cn } from '@/lib/utils'
-import { categoryOf, chapterAt, fmtClock, fmtMB, fmtMin, listTitle, loadCatalog, loadScript, segmentAt, shownWords, sortEpisodes, wordPattern, type Category, type Chapter, type Episode, type IndexEntry, type RadioCatalog, type ScriptDoc, type Segment } from './episodes'
-import { RADIO_SPEEDS, nativeRadio, openEpisode, radioPause, radioPlay, radioSeek, radioSkip, radioSpeed, radioStop, radioToggle, speedText, syncRadioFromNative, tellWidget, type RadioState } from './radioPlayer'
-import { getRadioPrefs, heardRatio, nearEnd, onRadioPositions, radioPositions, resetPos, resumeOf, savePos, setRadioPrefs, takeRadioStart, type RadioPosMap, type RadioPrefs } from './radioStore'
-import { KEEP_FILES, canDownload, downloadEpisode, downloadedMap, onRadioFiles, removeAllFiles, removeEpisodeFile, type RadioFile } from './radioFiles'
-import { LangTag, ProgressLine, ResumeCard, Thumb, useRadio } from './RadioParts'
+import { categoryOf, chapterAt, fmtClock, fmtMB, fmtMin, loadCatalog, loadScript, segmentAt, shownWords, wordPattern, type Category, type Chapter, type Episode, type IndexEntry, type RadioCatalog, type ScriptDoc, type Segment } from './episodes'
+import { RADIO_SPEEDS, openEpisode, radioPause, radioPlay, radioSeek, radioSkip, radioSpeed, radioToggle, speedText, syncRadioFromNative, tellQueue, tellWidget, type RadioState } from './radioPlayer'
+import { getRadioPrefs, noteEpisodes, onRadioPositions, radioPositions, setRadioPrefs, takeRadioStart, type RadioPosMap, type RadioPrefs } from './radioStore'
+import { canDownload, downloadEpisode, downloadedMap, onRadioFiles, removeEpisodeFile, type RadioFile } from './radioFiles'
+import { LangTag, ProgressLine, Thumb, useMeanings, useRadio } from './RadioParts'
+import { RadioShelf, ShortTitle } from './RadioShelf'
+import { RadioSearch } from './RadioSearch'
+import { lookOf, queueAfter } from './shelf'
 import { radioTarget, type SoundStart } from '@/features/sound/data'
 import { tokenRefused } from '@/native/privateAccess'
 import './radio.css'
 
 /*
  * 라디오 (12/13): AI 팟캐스트 회차를 고르고 듣는다. 출퇴근길 오른손 한 손 — 고르기·재생 단추는 모두 아래쪽.
- * 목록: 맨 위 「이어서 듣기」, 회차 카드(썸네일·제목·한 줄 요약·길이·진행 언어·들은 정도), 아래에서 카테고리·진행 언어 고르기.
+ * 목록: RadioShelf.tsx (12/25 서가) — 카테고리 칸, 다음 차례, 새로 들어온 회차, 카테고리 안 묶음. 나누는 규칙은 shelf.ts.
  * 플레이어: 표지(목표 단어와 뜻) ↔ 스크립트(지금 줄 강조·따라 굴림·줄 누르면 그 자리로), 15초 뒤로·30초 앞으로, 빠르기 여섯 단계.
- * 나갈 때: 「여기까지 듣고 나중에 이어 들을까요?」 — 이어 듣기로 저장 / 처음부터 다시 / 계속 듣기.
+ * 나갈 때 (12/25 사용자): 묻지 않는다. 회차 화면을 나가면 서가 아래 작은 막대(MiniBar)로 계속 나오고, 라디오를 아예 나가면
+ *   막대가 없으니 멈추고 자리를 적는다 (단어를 읽어 주는 화면과 소리가 겹치지 않게도). 처음부터 듣기는 목차의 첫 장이나 시크바로.
  * 들은 자리는 radioStore.ts (KV), 재생은 radioPlayer.ts (안드로이드는 재생 서비스).
  */
 /** 회차 받기의 지금 모습: 0~1 = 받는 중, 나머지는 못 받은 까닭 */
@@ -31,11 +32,18 @@ export function RadioScreen({ onExit, onSoundTrain }: { onExit: () => void; onSo
   const [pos, setPos] = useState<RadioPosMap>({})
   const [prefs, setPrefs] = useState<RadioPrefs | null>(null)
   const [files, setFiles] = useState<Record<string, RadioFile>>({})
+  const [seen, setSeen] = useState<Record<string, number>>({})
   // 'token' = 넣어 둔 토큰이 안 돼서 못 받았다 (12/24 QA: 전에는 이때도 인터넷을 확인하라고 했다)
   // 'missing' = 404: 토큰이 저장소를 못 볼 때도, 그 회차 파일이 없을 때도 나온다. 토큰 탓으로만 말하지 않는다 (12/25 검토)
   const [dl, setDl] = useState<Record<string, DlState>>({})
   const [playerId, setPlayerId] = useState<string | null>(null)
-  const [asking, setAsking] = useState(false)
+  // 서가에서 보던 카테고리('all' = 첫 화면), 찾기 화면과 찾던 말 (12/25)
+  const [tab, setTab] = useState('all')
+  const [finding, setFinding] = useState(false)
+  const [q, setQ] = useState('')
+  // 화면마다 보던 스크롤 자리. 회차를 듣거나 찾고 돌아오면 보던 자리로
+  const view = playerId ? '' : finding ? 'find' : tab
+  const kept = useRef<Record<string, number>>({})
   const rs = useRadio()
 
   useEffect(() => {
@@ -43,7 +51,9 @@ export function RadioScreen({ onExit, onSoundTrain }: { onExit: () => void; onSo
     void (async () => {
       await syncRadioFromNative()
       const [cat, m, p, f] = await Promise.all([loadCatalog(), radioPositions(), getRadioPrefs(), downloadedMap()])
+      const s = await noteEpisodes(cat.episodes)
       if (!alive) return
+      setSeen(s)
       setC(cat)
       setPos({ ...m })
       setPrefs(p)
@@ -75,27 +85,34 @@ export function RadioScreen({ onExit, onSoundTrain }: { onExit: () => void; onSo
 
   // 목록 ↔ 플레이어를 오갈 때 맨 위부터 (레이아웃 효과: 스크립트가 지금 줄로 굴리는 것보다 먼저)
   useLayoutEffect(() => {
-    window.scrollTo(0, 0)
-  }, [playerId])
-
-  function leavePlayer() {
-    setAsking(false)
-    setPlayerId(null)
-  }
+    window.scrollTo(0, kept.current[view] ?? 0)
+    delete kept.current[view]
+  }, [playerId, view])
 
   function back() {
-    if (!ep) return onExit()
-    const here = rs.id === ep.id
-    const dur = rs.dur || ep.durationSec
-    // 묻는 기준을 이어 듣기 기준과 같게 (12/14 R7: 15초와 20초가 달라 저장해도 이어서 듣기 카드가 안 생기는 틈이 있었다)
-    if (here && !rs.ended && (rs.playing || (rs.pos >= 20 && !nearEnd(rs.pos, dur)))) setAsking(true)
-    else {
-      // 음성을 받는 중에 나가면, 다 받아도 저절로 틀지 않게
-      if (here && (rs.playing || rs.fetch != null)) radioPause()
-      leavePlayer()
+    // 회차 화면 → 보던 서가나 찾기 (소리는 막대로 계속), 카테고리 → 서가 첫 화면, 첫 화면 → 라디오 밖
+    if (ep) return setPlayerId(null)
+    if (finding) {
+      setQ('')
+      return setFinding(false)
     }
+    if (tab !== 'all') return setTab('all')
+    // 음성을 받는 중에 나가면, 다 받아도 저절로 틀지 않게
+    if (rs.playing || rs.fetch != null) radioPause()
+    onExit()
   }
   useBackGuard(back)
+
+  function show(e: Episode) {
+    kept.current[view] = window.scrollY
+    setPlayerId(e.id)
+  }
+
+  /** 회차를 열고 튼다. at: 찾은 단어가 나오는 시각부터 */
+  function play(e: Episode, at?: number) {
+    show(e)
+    void openEpisode(e, { at, autoplay: true })
+  }
 
   async function changePrefs(p: Partial<RadioPrefs>) {
     setPrefs(await setRadioPrefs(p))
@@ -127,239 +144,57 @@ export function RadioScreen({ onExit, onSoundTrain }: { onExit: () => void; onSo
 
   if (ep)
     return (
-      <>
-        <PlayerView
-          key={ep.id}
-          c={c}
-          ep={ep}
-          rs={rs}
-          prefs={prefs}
-          saved={pos[ep.id]}
-          file={files[ep.id]}
-          dl={dl[ep.id]}
-          onBack={back}
-          onView={(v) => void changePrefs({ view: v })}
-          onDownload={() => void download(ep)}
-          onRemove={() => void removeEpisodeFile(ep)}
-          onSoundTrain={
-            // 발음 회차 → 귀 훈련 (12/13): 라디오는 멈추고 그 회차 짝·연음으로
-            onSoundTrain &&
-            (() => {
-              radioPause()
-              onSoundTrain(radioTarget(ep))
-            })
-          }
-        />
-        {asking && (
-          <LeaveRadioSheet
-            pos={rs.pos}
-            dur={rs.dur || ep.durationSec}
-            onSave={() => {
-              radioPause()
-              void savePos(ep.id, rs.pos, rs.dur || ep.durationSec, true).then(tellWidget)
-              leavePlayer()
-            }}
-            onRestart={() => {
-              radioStop()
-              void resetPos(ep.id).then(tellWidget)
-              leavePlayer()
-            }}
-            onStay={() => setAsking(false)}
-          />
-        )}
-      </>
+      <PlayerView
+        key={ep.id}
+        c={c}
+        ep={ep}
+        rs={rs}
+        prefs={prefs}
+        saved={pos[ep.id]}
+        file={files[ep.id]}
+        dl={dl[ep.id]}
+        onBack={back}
+        onView={(v) => void changePrefs({ view: v })}
+        next={queueAfter(c.episodes, pos, ep.id)[0]}
+        onAutoNext={(on) => void changePrefs({ autoNext: on }).then(() => tellQueue())}
+        onNext={(e) => {
+          setPlayerId(e.id)
+          void openEpisode(e, { autoplay: true })
+        }}
+        onDownload={() => void download(ep)}
+        onRemove={() => void removeEpisodeFile(ep)}
+        onSoundTrain={
+          // 발음 회차 → 귀 훈련 (12/13): 라디오는 멈추고 그 회차 짝·연음으로
+          onSoundTrain &&
+          (() => {
+            radioPause()
+            onSoundTrain(radioTarget(ep))
+          })
+        }
+      />
     )
 
+  if (finding) return <RadioSearch c={c} pos={pos} files={files} seen={seen} rs={rs} q={q} onQ={setQ} onBack={back} onOpen={play} onShow={show} />
+
   return (
-    <ListView
+    <RadioShelf
       c={c}
       pos={pos}
       prefs={prefs}
       files={files}
+      seen={seen}
       rs={rs}
-      onExit={onExit}
+      tab={tab}
+      onTab={setTab}
       onPrefs={(p) => void changePrefs(p)}
-      onOpen={(e) => {
-        setPlayerId(e.id)
-        void openEpisode(e, { autoplay: true })
+      onBack={back}
+      onFind={() => {
+        kept.current[view] = window.scrollY
+        setFinding(true)
       }}
+      onOpen={play}
+      onShow={show}
     />
-  )
-}
-
-/* ---------------- 목록 ---------------- */
-
-function ListView({
-  c,
-  pos,
-  prefs,
-  files,
-  rs,
-  onExit,
-  onPrefs,
-  onOpen,
-}: {
-  c: RadioCatalog
-  pos: RadioPosMap
-  prefs: RadioPrefs
-  files: Record<string, RadioFile>
-  rs: RadioState
-  onExit: () => void
-  onPrefs: (p: Partial<RadioPrefs>) => void
-  onOpen: (e: Episode) => void
-}) {
-  const resume = resumeOf(pos, c.episodes)
-  const used = new Set(c.episodes.map((e) => e.category))
-  const cats = c.categories.filter((x) => used.has(x.key))
-  const list = useMemo(
-    () => sortEpisodes(c.episodes.filter((e) => (prefs.cat === 'all' || e.category === prefs.cat) && (prefs.lang === 'all' || e.lang === prefs.lang))),
-    [c, prefs.cat, prefs.lang],
-  )
-  // 아래 큰 단추: 이어 듣기, 없으면 이 목록에서 아직 다 안 들은 첫 회차
-  const next = resume?.ep ?? list.find((e) => heardRatio(pos[e.id], e.durationSec) < 1) ?? null
-
-  return (
-    <div className="flex min-h-dvh flex-col">
-      <TopBar title="라디오" onBack={onExit} />
-      <div className="flex flex-1 flex-col gap-4 px-4 pb-4">
-        <div className="flex items-center gap-3">
-          <SceneArt name="radio" className="h-12 w-16 max-w-none shrink-0 rounded-md" />
-          <p className="text-meta leading-5 text-muted-foreground">
-            이동하면서 듣는 AI 팟캐스트, {c.episodes.length}편
-            <br />
-            카드를 누르면 바로 틀어요.{nativeRadio() ? ' 화면을 꺼도 계속 들려요.' : ''}
-          </p>
-        </div>
-        {resume && <ResumeCard ep={resume.ep} cat={categoryOf(c, resume.ep.category)} p={resume.p} playing={rs.id === resume.ep.id && rs.playing} onPlay={() => onOpen(resume.ep)} />}
-
-        {list.length === 0 ? (
-          <div className="flex flex-col items-center gap-3 py-8 text-center">
-            <SceneArt name={c.episodes.length ? 'notfound' : 'radioempty'} className="max-w-48" />
-            <p className="text-body text-muted-foreground">{c.episodes.length ? '고른 조건에 맞는 회차가 아직 없어요.' : '아직 회차가 없어요. 다음 업데이트를 기다려 주세요.'}</p>
-          </div>
-        ) : (
-          <ul className="flex flex-col">
-            {list.map((e) => {
-              const cat = categoryOf(c, e.category)
-              const r = heardRatio(pos[e.id], e.durationSec)
-              const now = rs.id === e.id
-              const t = listTitle(e)
-              return (
-                <li key={e.id}>
-                  <button onClick={() => onOpen(e)} className="flex w-full gap-3 py-3 text-left active:opacity-70" aria-label={`${e.title} 듣기`}>
-                    <span className="relative shrink-0">
-                      <Thumb ep={e} cat={cat} className="size-[88px]" />
-                      {files[e.id] && (
-                        <span className="absolute right-1 bottom-1 grid size-6 place-items-center rounded-full bg-background/85 text-success" aria-label="받아 둠">
-                          <Check className="size-4" />
-                        </span>
-                      )}
-                    </span>
-                    <span className="flex min-w-0 flex-1 flex-col gap-1">
-                      <span className="text-cap leading-4 text-muted-foreground">
-                        {now && rs.playing ? <b className="text-primary">▶ 지금 듣는 중, </b> : null}
-                        {cat.icon} {cat.label}
-                      </span>
-                      <span className="line-clamp-2 text-md leading-6 font-semibold break-keep">{t.head}</span>
-                      {t.sub && <span className="line-clamp-2 text-meta leading-5 text-muted-foreground break-keep">{t.sub}</span>}
-                      <span className="mt-1 flex flex-wrap items-center gap-2 text-cap text-muted-foreground">
-                        <span className="tabular-nums">{fmtMin(e.durationSec)}</span>
-                        <LangTag lang={e.lang} />
-                        <HeardTag r={r} />
-                      </span>
-                      {r > 0 && r < 1 && <ProgressLine value={r} className="mt-1" />}
-                    </span>
-                  </button>
-                </li>
-              )
-            })}
-          </ul>
-        )}
-        {canDownload() && <StoredFiles files={files} keep={rs.id} />}
-      </div>
-
-      <div className="action-bar flex flex-col gap-3">
-        {/* action-bar 안쪽 여백은 16px 고정이라 여기도 px 로 (rem 이면 글자를 키울 때 화면 밖으로 8px 나갔다, 12/23) */}
-        <div className="-mx-[16px] flex gap-2 overflow-x-auto px-[16px] [scrollbar-width:none]" role="group" aria-label="카테고리">
-          <Chip on={prefs.cat === 'all'} onClick={() => onPrefs({ cat: 'all' })}>
-            전체
-          </Chip>
-          {cats.map((x) => (
-            <Chip key={x.key} on={prefs.cat === x.key} onClick={() => onPrefs({ cat: x.key })}>
-              {x.icon} {x.label}
-            </Chip>
-          ))}
-        </div>
-        <div className="flex items-center gap-2">
-          {/* 좁은 폰(360px)에서 칩이 「이어 듣기」 단추 밑으로 들어가지 않게 칩 줄만 가로로 민다 (12/14 U3) */}
-          <div className="flex min-w-0 flex-1 gap-1 overflow-x-auto [scrollbar-width:none]" role="group" aria-label="진행 언어">
-            <Chip small on={prefs.lang === 'all'} onClick={() => onPrefs({ lang: 'all' })}>
-              모두
-            </Chip>
-            <Chip small on={prefs.lang === 'ko'} onClick={() => onPrefs({ lang: 'ko' })}>
-              한국어 진행
-            </Chip>
-            <Chip small on={prefs.lang === 'en'} warn onClick={() => onPrefs({ lang: 'en' })}>
-              영어 진행
-            </Chip>
-          </div>
-          {next && (
-            <Button className="shrink-0 px-4" onClick={() => onOpen(next)} aria-label={`${resume ? '이어 듣기' : '듣기'}: ${next.title}`}>
-              <Play className="fill-current" /> {resume ? '이어 듣기' : '듣기'}
-            </Button>
-          )}
-        </div>
-      </div>
-    </div>
-  )
-}
-
-/** 받아 둔 음성 (안드로이드): 몇 편 · 얼마나, 모두 지우기 (두 번 눌러야). 최근 KEEP_FILES 편만 저절로 남긴다 */
-function StoredFiles({ files, keep }: { files: Record<string, RadioFile>; keep: string | null }) {
-  const [sure, setSure] = useState(false)
-  const list = Object.values(files)
-  if (!list.length) return null
-  const bytes = list.reduce((n, f) => n + f.bytes, 0)
-  return (
-    <div className="flex items-center gap-3 py-2 text-meta leading-5 text-muted-foreground">
-      <span className="min-w-0 flex-1 break-keep">
-        폰에 받아 둔 음성 {list.length}편, {fmtMB(bytes)}
-        <br />
-        최근 {KEEP_FILES}편만 남겨요. 넘으면 다 들은 것과 오래 안 들은 것부터 저절로 지워요.
-      </span>
-      <button
-        className={cn('tap-44 h-9 shrink-0 rounded-full border px-3 text-meta font-semibold whitespace-nowrap active:bg-muted', sure ? 'border-danger/60 text-danger' : 'text-muted-foreground')}
-        onClick={() => {
-          if (!sure) return setSure(true)
-          setSure(false)
-          void removeAllFiles(keep ?? undefined)
-        }}
-      >
-        {sure ? '한 번 더 누르면 지워요' : '모두 지우기'}
-      </button>
-    </div>
-  )
-}
-
-function HeardTag({ r }: { r: number }) {
-  if (r >= 1) return <span className="font-semibold text-success">✓ 다 들음</span>
-  if (r <= 0) return <span className="font-semibold text-primary">새 회차</span>
-  return <span className="tabular-nums">{Math.max(1, Math.round(r * 100))}% 들음</span>
-}
-
-function Chip({ on, onClick, children, small = false, warn = false }: { on: boolean; onClick: () => void; children: React.ReactNode; small?: boolean; warn?: boolean }) {
-  return (
-    <button
-      aria-pressed={on}
-      onClick={onClick}
-      className={cn(
-        'inline-flex shrink-0 items-center rounded-full border font-semibold whitespace-nowrap',
-        small ? 'min-h-11 px-2.5 text-meta' : 'min-h-11 px-3.5 text-note',
-        on ? (warn ? 'border-warning/70 bg-warning/15 text-warning' : 'border-primary/60 bg-secondary text-secondary-foreground') : warn ? 'border-border bg-background/60 text-warning/80' : 'border-border bg-background/60 text-muted-foreground',
-      )}
-    >
-      {children}
-    </button>
   )
 }
 
@@ -373,8 +208,11 @@ function PlayerView({
   saved,
   file,
   dl,
+  next,
   onBack,
   onView,
+  onAutoNext,
+  onNext,
   onDownload,
   onRemove,
   onSoundTrain,
@@ -386,8 +224,12 @@ function PlayerView({
   saved?: { pos: number; dur: number }
   file?: RadioFile
   dl?: DlState
+  /** 이어 틀 차례의 첫 회차 */
+  next?: Episode
   onBack: () => void
   onView: (v: RadioPrefs['view']) => void
+  onAutoNext: (on: boolean) => void
+  onNext: (e: Episode) => void
   onDownload: () => void
   onRemove: () => void
   onSoundTrain?: () => void
@@ -476,6 +318,7 @@ function PlayerView({
             onIndex={() => onView('index')}
           />
         )}
+        {view === 'cover' && <NextUp next={next} cat={next && categoryOf(c, next.category)} on={prefs.autoNext} onToggle={onAutoNext} onOpen={onNext} />}
       </div>
 
       <div className="action-bar flex flex-col gap-3">
@@ -722,24 +565,30 @@ function Cover({
   )
 }
 
-/** 단어 뜻 (단어 DB 에서, 없으면 빈 칸) */
-function useMeanings(words: string[]): Record<string, string> {
-  const [meanings, setMeanings] = useState<Record<string, string>>({})
-  const key = words.join('|')
-  useEffect(() => {
-    const lemmas = key ? key.split('|').map((w) => w.toLowerCase()) : []
-    if (!lemmas.length) return
-    void db.words
-      .where('lemma')
-      .anyOf(lemmas)
-      .toArray()
-      .then((ws) => {
-        const m: Record<string, string> = {}
-        for (const w of ws) if (w.ko && !m[w.lemma]) m[w.lemma] = w.ko
-        setMeanings(m)
-      })
-  }, [key])
-  return meanings
+/** 이어 틀기 스위치와 다음 회차 (12/25). 누르면 지금 바로 다음 회차로 */
+function NextUp({ next, cat, on, onToggle, onOpen }: { next?: Episode; cat?: Category; on: boolean; onToggle: (on: boolean) => void; onOpen: (e: Episode) => void }) {
+  if (!next || !cat) return null
+  return (
+    <section className={cn('mt-2 flex flex-col gap-1 border-t pt-3', lookOf(next.category).tone)}>
+      <button role="switch" aria-checked={on} onClick={() => onToggle(!on)} className="flex min-h-12 items-center gap-3 text-left">
+        <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+          <span className="text-body leading-6 font-semibold">이어 틀기</span>
+          <span className="text-meta leading-5 text-muted-foreground break-keep">{on ? '이 회차가 끝나면 다음 회차를 틀어요.' : '이 회차가 끝나면 멈춰요.'}</span>
+        </span>
+        <SwitchMark on={on} />
+      </button>
+      <button onClick={() => onOpen(next)} aria-label={`다음 회차 지금 듣기: ${cat.label}, ${next.title}, ${fmtMin(next.durationSec)}`} className="flex items-center gap-3 py-2 text-left active:opacity-70">
+        <Thumb ep={next} cat={cat} className="size-[60px] rounded-[18px]" />
+        <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+          <span className="text-cap leading-4 text-[var(--rc)]">다음 회차, {cat.label}</span>
+          <span className="line-clamp-2 text-body leading-5 font-semibold break-keep">
+            <ShortTitle ep={next} />
+          </span>
+          <span className="text-cap leading-4 text-muted-foreground tabular-nums">{fmtMin(next.durationSec)}</span>
+        </span>
+      </button>
+    </section>
+  )
 }
 
 /** 목차 · 스크립트 · 단어 보기 위쪽 작은 머리 */
@@ -968,28 +817,4 @@ function Highlight({ text, pat }: { text: string; pat: RegExp | null }) {
   }
   if (last < text.length) parts.push(text.slice(last))
   return <>{parts}</>
-}
-
-/* ---------------- 나갈 때 묻기 ---------------- */
-
-function LeaveRadioSheet({ pos, dur, onSave, onRestart, onStay }: { pos: number; dur: number; onSave: () => void; onRestart: () => void; onStay: () => void }) {
-  return (
-    <Sheet label="나중에 이어 들을까요?" onClose={onStay} className="sheet-in flex w-full max-w-[440px] flex-col gap-2 rounded-t-[38px] border-t bg-card px-4 pt-5 pb-sheet">
-        <h2 className="text-lg font-bold">여기까지 듣고 나중에 이어 들을까요?</h2>
-        <p className="mb-2 text-sm leading-5 text-muted-foreground">
-          {fmtClock(pos)}까지 들었어요, {Math.max(1, Math.round((dur - pos) / 60))}분 남았어요.
-          <br />
-          「처음부터 다시」는 들은 자리를 지우고 다음에 처음부터 틀어요.
-        </p>
-        <Button size="lg" onClick={onSave}>
-          이어 듣기로 저장
-        </Button>
-        <Button size="lg" variant="outline" onClick={onRestart}>
-          처음부터 다시
-        </Button>
-        <Button size="lg" variant="ghost" onClick={onStay}>
-          계속 듣기
-        </Button>
-    </Sheet>
-  )
 }

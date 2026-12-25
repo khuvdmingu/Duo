@@ -170,6 +170,16 @@ public class RadioPlayerPlugin extends Plugin {
         call.resolve(s);
     }
 
+    /** 이 회차가 끝나면 이어서 틀 차례 (회차 id 목록). auto 가 false 면 끝나고 멈추고, ⏭ 만 이 차례를 쓴다 (12/25) */
+    @PluginMethod
+    public void queue(PluginCall call) {
+        RadioService.prefs(getContext()).edit()
+            .putString("queue", call.getString("ids", "[]"))
+            .putBoolean("autoNext", Boolean.TRUE.equals(call.getBoolean("auto", false)))
+            .apply();
+        call.resolve();
+    }
+
     /** 라디오 위젯에 보여 줄 「이어 들을 회차」 (id 가 비면 라디오 입구) */
     @PluginMethod
     public void widget(PluginCall call) {

@@ -190,6 +190,7 @@ export const FEATURES: { title: string; tab: Tab; items: Feature[] }[] = [
     items: [
       { id: 'listen', emoji: 'headphone', title: '듣기 모드', text: '단어, 뜻, 예문을 읽어 줘요. 화면을 꺼도 들려요.', go: 'listen' },
       { id: 'radio', emoji: '📻', title: '라디오', text: '단어 어원, 발음, 문제 유형 이야기를 방송으로 들어요. 받아 둔 회차는 인터넷 없이도 나와요.', go: 'radio', since: '2026-12-13' },
+      { id: 'radio-find', emoji: '🔎', title: '라디오 회차 찾기', text: '라디오 아래 줄의 「찾기」에서 단어, 뜻, 접사로 회차를 찾아요. 단어를 누르면 그 단어가 나오는 자리부터 들려요.', go: 'radio', since: '2026-12-25' },
       { id: 'sound', emoji: '👂', title: '귀 훈련', text: '헷갈리는 소리 짝 14가지와 이어지는 소리를 여러 목소리로 듣고 골라요.', go: 'sound', since: '2026-12-16' },
     ],
   },

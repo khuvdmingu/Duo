@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react'
 import { Play } from 'lucide-react'
+import { db } from '@/db/db'
 import { cn } from '@/lib/utils'
-import { fmtClock, LANG_LABEL, thumbUrl, type Category, type Episode, type RadioLang } from './episodes'
+import { fmtClock, LANG_LABEL, listTitle, thumbUrl, type Category, type Episode, type RadioLang } from './episodes'
 import { onRadio, radioState, type RadioState } from './radioPlayer'
 import type { RadioPos } from './radioStore'
 
@@ -13,11 +14,32 @@ export function useRadio(): RadioState {
   return s
 }
 
+/** 단어 뜻 (단어 DB 에서, 없으면 빈 칸) */
+export function useMeanings(words: string[]): Record<string, string> {
+  const [meanings, setMeanings] = useState<Record<string, string>>({})
+  const key = words.join('|')
+  useEffect(() => {
+    const lemmas = key ? key.split('|').map((w) => w.toLowerCase()) : []
+    if (!lemmas.length) return
+    void db.words
+      .where('lemma')
+      .anyOf(lemmas)
+      .toArray()
+      .then((ws) => {
+        const m: Record<string, string> = {}
+        for (const w of ws) if (w.ko && !m[w.lemma]) m[w.lemma] = w.ko
+        setMeanings(m)
+      })
+  }, [key])
+  return meanings
+}
+
 const FALLBACK: Record<string, string> = {
   words: 'from-indigo-500/50 via-sky-500/25 to-transparent',
   affix: 'from-emerald-500/50 via-teal-500/25 to-transparent',
   pron: 'from-rose-500/50 via-orange-500/25 to-transparent',
   test: 'from-amber-500/50 via-yellow-500/20 to-transparent',
+  speak: 'from-cyan-500/50 via-sky-500/20 to-transparent',
 }
 
 /** 썸네일 (없으면 카테고리 색 + 아이콘) */
@@ -55,6 +77,8 @@ export function ProgressLine({ value, className }: { value: number; className?: 
 export function ResumeCard({ ep, cat, p, playing, onPlay, label = '이어 듣기' }: { ep: Episode; cat: Category; p: RadioPos; playing?: boolean; onPlay: () => void; label?: string }) {
   const dur = p.dur || ep.durationSec
   const left = Math.max(0, dur - p.pos)
+  // 「접두사 re- - 다시, 뒤로」는 줄표가 겹쳐 보여 앞뒤로 나눠 보인다 (12/25)
+  const t = listTitle(ep)
   return (
     <button
       onClick={onPlay}
@@ -71,7 +95,10 @@ export function ResumeCard({ ep, cat, p, playing, onPlay, label = '이어 듣기
             {cat.icon} {cat.label}
           </span>
         </span>
-        <span className="line-clamp-2 text-body leading-6 font-semibold break-keep">{ep.title}</span>
+        <span className="line-clamp-2 text-body leading-6 font-semibold break-keep">
+          {t.head}
+          {t.head !== ep.title && <span className="font-normal text-muted-foreground"> {t.sub}</span>}
+        </span>
         <ProgressLine value={dur ? p.pos / dur : 0} />
         <span className="text-cap leading-4 text-muted-foreground tabular-nums">
           {fmtClock(p.pos)} / {fmtClock(dur)}, {Math.max(1, Math.round(left / 60))}분 남음

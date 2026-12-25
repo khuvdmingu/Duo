@@ -128,6 +128,8 @@ public class RadioService extends Service {
     private AudioManager am;
     private AudioFocusRequest focus;
     private boolean pausedByFocus = false;
+    /** 이어 틀 회차를 받는 동안 폰이 잠들지 않게 (트는 동안은 MediaPlayer 가 깨워 둔다) */
+    private PowerManager.WakeLock awake;
     private int ticks = 0;
     /** A2: 마지막으로 MediaSession 에 보낸 메타데이터 (회차·제목·부제·길이·그림). 같으면 다시 보내지 않는다 */
     private String metaKey = null;
@@ -278,7 +280,7 @@ public class RadioService extends Service {
             return START_NOT_STICKY;
         }
         if (ACT_NEXT.equals(a)) {
-            // 위젯 ⏭: 같은 카테고리 다음 차례 (없으면 다음 회차), 바로 튼다
+            // 위젯 ⏭: 앱이 넘긴 이어 틀 차례의 다음 회차, 바로 튼다
             Ep n = nextEp(this, ep != null ? ep.id : widgetData(this).optString("id", ""));
             if (n == null) {
                 if (ep == null) stopAll(true);
@@ -530,6 +532,7 @@ public class RadioService extends Service {
     }
 
     private void failed() {
+        stayAwake(false);
         readPos();
         error = "load";
         playing = false;
@@ -590,6 +593,7 @@ public class RadioService extends Service {
         playing = true;
         buffering = false;
         error = "";
+        stayAwake(false);
         foreground();
         updateSession();
         RadioPlayerPlugin.emitState();
@@ -598,6 +602,7 @@ public class RadioService extends Service {
     }
 
     private void pause() {
+        stayAwake(false);
         playWhenReady = false;
         if (mp != null && prepared) {
             try {
@@ -662,6 +667,16 @@ public class RadioService extends Service {
         h.removeCallbacks(tick);
         curPos = curDur;
         saveLast();
+        // 이어 틀기 (12/25): 화면이 꺼져 있으면 앱은 늦거나 멈춰 있어서, 앱이 넘긴 차례의 다음 회차를 서비스가 바로 튼다
+        Ep n = ep != null && prefs(this).getBoolean("autoNext", false) ? queuedEp(this, ep.id) : null;
+        if (n != null) {
+            // 앱이 끝난 회차를 「들음」으로 적게 먼저 알린다
+            RadioPlayerPlugin.emitState();
+            n.play = true;
+            stayAwake(true);
+            load(n);
+            return;
+        }
         // 다 들은 회차는 위젯의 「이어 듣기」에서 뺀다 (다음 회차는 앱이 정한다)
         JSONObject w = widgetData(this);
         if (ep != null && ep.id.equals(w.optString("id"))) {
@@ -683,6 +698,21 @@ public class RadioService extends Service {
         armIdleStop();
     }
 
+    private void stayAwake(boolean on) {
+        try {
+            if (on) {
+                if (awake == null) {
+                    awake = getSystemService(PowerManager.class).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "duo:radio-next");
+                    awake.setReferenceCounted(false);
+                }
+                // 느린 인터넷에서도 한 편(5~11MB)을 받을 만큼만
+                awake.acquire(5 * 60 * 1000L);
+            } else if (awake != null && awake.isHeld()) awake.release();
+        } catch (Exception ignored) {
+            // 못 깨워 둬도 받기는 한다
+        }
+    }
+
     private void armIdleStop() {
         idle.removeCallbacksAndMessages(null);
         idle.postDelayed(() -> {
@@ -692,6 +722,7 @@ public class RadioService extends Service {
 
     /** keep: 자리를 남기고 끝냄(알림 치움·오래 멈춤) / false: 「처음부터 다시」 */
     void stopAll(boolean keep) {
+        stayAwake(false);
         if (keep && ep != null) {
             readPos();
             remember();
@@ -883,8 +914,36 @@ public class RadioService extends Service {
         }
     }
 
-    /** 같은 카테고리의 다음 차례(중요도 순 — 앱 목록과 같은 순서), 없으면 그다음 회차. 회차가 하나뿐이면 null */
+    /** 앱이 넘긴 「이어 틀 차례」(shelf.ts 의 queueAfter)에서 지금 회차 다음 것. 그 뒤로 다 들은 회차는 건너뛴다. 없으면 null */
+    static Ep queuedEp(Context c, String curId) {
+        try {
+            JSONArray q = new JSONArray(prefs(c).getString("queue", "[]"));
+            if (q.length() == 0) return null;
+            int from = 0;
+            for (int i = 0; i < q.length(); i++) if (q.optString(i).equals(curId)) from = i + 1;
+            JSONObject cat = new JSONObject(readAsset(c, "public/radio/episodes.json"));
+            JSONArray arr = cat.optJSONArray("episodes");
+            if (arr == null) return null;
+            JSONObject heard = posMap(c);
+            for (int i = from; i < q.length(); i++) {
+                String id = q.optString(i);
+                JSONObject p = heard.optJSONObject(id);
+                if (id.isEmpty() || id.equals(curId) || (p != null && p.optBoolean("ended"))) continue;
+                for (int k = 0; k < arr.length(); k++) {
+                    JSONObject o = arr.optJSONObject(k);
+                    if (o != null && id.equals(o.optString("id"))) return epFrom(c, cat, o);
+                }
+            }
+        } catch (Exception ignored) {
+            // 아래 옛 차례로
+        }
+        return null;
+    }
+
+    /** 다음 회차: 앱이 넘긴 차례, 없으면(앱을 아직 안 열었으면) 같은 카테고리의 중요도 순. 회차가 하나뿐이면 null */
     static Ep nextEp(Context c, String curId) {
+        Ep queued = queuedEp(c, curId);
+        if (queued != null) return queued;
         try {
             JSONObject cat = new JSONObject(readAsset(c, "public/radio/episodes.json"));
             JSONArray arr = cat.optJSONArray("episodes");
@@ -1080,6 +1139,7 @@ public class RadioService extends Service {
 
     @Override
     public void onDestroy() {
+        stayAwake(false);
         live = null;
         playing = false;
         buffering = false;

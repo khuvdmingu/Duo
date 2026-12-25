@@ -3,7 +3,7 @@ import type { Episode } from './episodes'
 
 /*
  * 라디오 들은 자리 (기기 DB 의 KV 'radioPos' — 학습 기록 백업에 같이 들어간다).
- * - pos: 이어 들을 자리(초). 「처음부터 다시」를 고르면 0
+ * - pos: 이어 들을 자리(초). 끝까지 들으면 0
  * - heard: 가장 멀리 들은 자리(초) — 카드의 「들은 정도」
  * - done: 끝까지 들었음 (다시 들으면 처음부터)
  * 재생 중엔 5초마다, 멈추거나 옮기거나 나갈 때는 바로 적는다.
@@ -74,16 +74,6 @@ export async function markDone(id: string, dur: number): Promise<void> {
   flushSoon(true)
 }
 
-/** 「처음부터 다시」: 이어 들을 자리만 지운다 (들은 정도는 남김) */
-export async function resetPos(id: string): Promise<void> {
-  const m = await radioPositions()
-  const old = m[id]
-  if (!old) return
-  m[id] = { ...old, pos: 0, at: Date.now() }
-  changed()
-  flushSoon(true)
-}
-
 /** 화면을 꺼 둔 채 서비스가 들은 자리(안드로이드)가 더 최근이면 받아들인다 */
 export async function mergeNativePos(id: string, pos: number, dur: number, at: number): Promise<void> {
   const m = await radioPositions()
@@ -128,18 +118,39 @@ export function takeRadioStart(): { id: string; auto: boolean } | null {
   return p
 }
 
+/* ---------- 새로 들어온 회차 (12/25) ---------- */
+
+const SEEN_KEY = 'radioSeen'
+
+/**
+ * 회차를 이 앱에서 처음 본 때. 만든 날(createdAt)로 새것을 가리면, 만든 지 한참 뒤에 앱에 들어온 회차가 새것으로 안 보인다.
+ * 처음 한 번은 견줄 것이 없어 만든 날을 쓴다 (모두 「새로」가 되지 않게)
+ */
+export async function noteEpisodes(eps: Episode[], now = Date.now()): Promise<Record<string, number>> {
+  const seen = await getKV<Record<string, number>>(SEEN_KEY, {})
+  const first = !Object.keys(seen).length
+  const add = eps.filter((e) => !seen[e.id])
+  if (!add.length) return seen
+  const next = { ...seen }
+  for (const e of add) next[e.id] = first ? Math.min(now, Date.parse(e.createdAt) || now) : now
+  await setKV(SEEN_KEY, next)
+  return next
+}
+
 /* ---------- 목록 고르기 · 플레이어 보기 (기억) ---------- */
 
 export interface RadioPrefs {
-  cat: string
-  lang: 'all' | 'ko' | 'en'
+  /** 카테고리에서 「안 들은 것만」 (12/25). 전에 있던 cat, lang 은 서가로 바뀌며 안 쓴다 */
+  left: boolean
   speed: number
+  /** 끝나면 다음 회차를 이어서 튼다 (12/25) */
+  autoNext: boolean
   /** 플레이어 가운데: 표지(핵심 요약) · 목차 · 스크립트 · 단어(인덱스) */
   view: 'cover' | 'chapters' | 'script' | 'index'
 }
 
 const PREFS_KEY = 'radioPrefs'
-const DEFAULT_PREFS: RadioPrefs = { cat: 'all', lang: 'all', speed: 1, view: 'cover' }
+const DEFAULT_PREFS: RadioPrefs = { left: false, speed: 1, autoNext: true, view: 'cover' }
 
 export async function getRadioPrefs(): Promise<RadioPrefs> {
   return { ...DEFAULT_PREFS, ...(await getKV<Partial<RadioPrefs>>(PREFS_KEY, {})) }

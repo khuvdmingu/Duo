@@ -34,3 +34,29 @@
   border-radius: 9999px;
   background: var(--foreground);
 }
+
+/* 서가 (12/25): 카테고리마다 색 하나(--rc). 칸 바탕, 접사 글자, 번호표, 진행 막대가 같은 색을 쓴다.
+   썸네일은 모두 남색과 주황이라 카테고리를 못 가려서, 색으로 가린다 */
+.rc-words { --rc: #a3b1ff; }
+.rc-affix { --rc: #6fd8b0; }
+.rc-pron { --rc: #ff9db0; }
+.rc-test { --rc: #f0b25a; }
+.rc-speak { --rc: #7fcdf7; }
+.rc-etc { --rc: var(--primary); }
+:root[data-theme='light'] .rc-words { --rc: #3949ab; }
+:root[data-theme='light'] .rc-affix { --rc: #12694e; }
+:root[data-theme='light'] .rc-pron { --rc: #ad2f4a; }
+:root[data-theme='light'] .rc-test { --rc: #8a5208; }
+:root[data-theme='light'] .rc-speak { --rc: #0b628e; }
+.rc-tile {
+  background: linear-gradient(135deg, color-mix(in oklab, var(--rc) 26%, var(--background)), color-mix(in oklab, var(--rc) 9%, var(--background)));
+}
+.rc-badge {
+  background: color-mix(in oklab, var(--rc) 22%, var(--background));
+  color: var(--rc);
+}
+/* 듣던 회차 막대: 뒤 목록이 비치지 않게 불투명하게, 테두리로 카테고리 색 */
+.rc-mini {
+  background: color-mix(in oklab, var(--rc) 16%, var(--background));
+  border: 1px solid color-mix(in oklab, var(--rc) 40%, var(--background));
+}
