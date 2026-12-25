@@ -3,14 +3,14 @@ import { Check, Download, Ear, Gauge, LoaderCircle, Pause, Play, RotateCcw, Rota
 import { TopBar } from '@/components/TopBar'
 import { SwitchMark } from '@/components/ui/switch'
 import { useBackGuard } from '@/components/LeaveSheet'
-import { db } from '@/db/db'
 import { cn } from '@/lib/utils'
 import { categoryOf, chapterAt, fmtClock, fmtMB, fmtMin, loadCatalog, loadScript, segmentAt, shownWords, wordPattern, type Category, type Chapter, type Episode, type IndexEntry, type RadioCatalog, type ScriptDoc, type Segment } from './episodes'
 import { RADIO_SPEEDS, openEpisode, radioPause, radioPlay, radioSeek, radioSkip, radioSpeed, radioToggle, speedText, syncRadioFromNative, tellQueue, tellWidget, type RadioState } from './radioPlayer'
 import { getRadioPrefs, noteEpisodes, onRadioPositions, radioPositions, setRadioPrefs, takeRadioStart, type RadioPosMap, type RadioPrefs } from './radioStore'
 import { canDownload, downloadEpisode, downloadedMap, onRadioFiles, removeEpisodeFile, type RadioFile } from './radioFiles'
-import { LangTag, ProgressLine, Thumb, useRadio } from './RadioParts'
+import { LangTag, ProgressLine, Thumb, useMeanings, useRadio } from './RadioParts'
 import { RadioShelf } from './RadioShelf'
+import { RadioSearch } from './RadioSearch'
 import { lookOf, queueAfter, rowText } from './shelf'
 import { radioTarget, type SoundStart } from '@/features/sound/data'
 import { tokenRefused } from '@/native/privateAccess'
@@ -37,9 +37,13 @@ export function RadioScreen({ onExit, onSoundTrain }: { onExit: () => void; onSo
   // 'missing' = 404: 토큰이 저장소를 못 볼 때도, 그 회차 파일이 없을 때도 나온다. 토큰 탓으로만 말하지 않는다 (12/25 검토)
   const [dl, setDl] = useState<Record<string, DlState>>({})
   const [playerId, setPlayerId] = useState<string | null>(null)
-  // 서가에서 보던 카테고리('all' = 첫 화면)와 스크롤 자리. 회차를 듣고 돌아오면 보던 자리로 (12/25)
+  // 서가에서 보던 카테고리('all' = 첫 화면), 찾기 화면과 찾던 말 (12/25)
   const [tab, setTab] = useState('all')
-  const backTo = useRef(0)
+  const [finding, setFinding] = useState(false)
+  const [q, setQ] = useState('')
+  // 화면마다 보던 스크롤 자리. 회차를 듣거나 찾고 돌아오면 보던 자리로
+  const view = playerId ? '' : finding ? 'find' : tab
+  const kept = useRef<Record<string, number>>({})
   const rs = useRadio()
 
   useEffect(() => {
@@ -81,13 +85,17 @@ export function RadioScreen({ onExit, onSoundTrain }: { onExit: () => void; onSo
 
   // 목록 ↔ 플레이어를 오갈 때 맨 위부터 (레이아웃 효과: 스크립트가 지금 줄로 굴리는 것보다 먼저)
   useLayoutEffect(() => {
-    window.scrollTo(0, playerId ? 0 : backTo.current)
-    if (!playerId) backTo.current = 0
-  }, [playerId, tab])
+    window.scrollTo(0, kept.current[view] ?? 0)
+    delete kept.current[view]
+  }, [playerId, view])
 
   function back() {
-    // 회차 화면 → 서가 (소리는 막대로 계속), 카테고리 → 서가 첫 화면, 첫 화면 → 라디오 밖
+    // 회차 화면 → 보던 서가나 찾기 (소리는 막대로 계속), 카테고리 → 서가 첫 화면, 첫 화면 → 라디오 밖
     if (ep) return setPlayerId(null)
+    if (finding) {
+      setQ('')
+      return setFinding(false)
+    }
     if (tab !== 'all') return setTab('all')
     // 음성을 받는 중에 나가면, 다 받아도 저절로 틀지 않게
     if (rs.playing || rs.fetch != null) radioPause()
@@ -96,8 +104,14 @@ export function RadioScreen({ onExit, onSoundTrain }: { onExit: () => void; onSo
   useBackGuard(back)
 
   function show(e: Episode) {
-    backTo.current = window.scrollY
+    kept.current[view] = window.scrollY
     setPlayerId(e.id)
+  }
+
+  /** 회차를 열고 튼다. at: 찾은 단어가 나오는 시각부터 */
+  function play(e: Episode, at?: number) {
+    show(e)
+    void openEpisode(e, { at, autoplay: true })
   }
 
   async function changePrefs(p: Partial<RadioPrefs>) {
@@ -160,6 +174,8 @@ export function RadioScreen({ onExit, onSoundTrain }: { onExit: () => void; onSo
       />
     )
 
+  if (finding) return <RadioSearch c={c} pos={pos} files={files} seen={seen} rs={rs} q={q} onQ={setQ} onBack={back} onOpen={play} onShow={show} />
+
   return (
     <RadioShelf
       c={c}
@@ -172,10 +188,11 @@ export function RadioScreen({ onExit, onSoundTrain }: { onExit: () => void; onSo
       onTab={setTab}
       onPrefs={(p) => void changePrefs(p)}
       onBack={back}
-      onOpen={(e) => {
-        show(e)
-        void openEpisode(e, { autoplay: true })
+      onFind={() => {
+        kept.current[view] = window.scrollY
+        setFinding(true)
       }}
+      onOpen={play}
       onShow={show}
     />
   )
@@ -570,26 +587,6 @@ function NextUp({ next, cat, on, onToggle, onOpen }: { next?: Episode; cat?: Cat
       </button>
     </section>
   )
-}
-
-/** 단어 뜻 (단어 DB 에서, 없으면 빈 칸) */
-function useMeanings(words: string[]): Record<string, string> {
-  const [meanings, setMeanings] = useState<Record<string, string>>({})
-  const key = words.join('|')
-  useEffect(() => {
-    const lemmas = key ? key.split('|').map((w) => w.toLowerCase()) : []
-    if (!lemmas.length) return
-    void db.words
-      .where('lemma')
-      .anyOf(lemmas)
-      .toArray()
-      .then((ws) => {
-        const m: Record<string, string> = {}
-        for (const w of ws) if (w.ko && !m[w.lemma]) m[w.lemma] = w.ko
-        setMeanings(m)
-      })
-  }, [key])
-  return meanings
 }
 
 /** 목차 · 스크립트 · 단어 보기 위쪽 작은 머리 */

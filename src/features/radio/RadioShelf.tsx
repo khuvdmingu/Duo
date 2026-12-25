@@ -1,5 +1,5 @@
-import { useState } from 'react'
-import { ArrowDownToLine, Check, ChevronDown, LoaderCircle, Pause, Play } from 'lucide-react'
+import { useState, type ReactNode } from 'react'
+import { ArrowDownToLine, Check, ChevronDown, LoaderCircle, Pause, Play, Search } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { TopBar } from '@/components/TopBar'
 import { SceneArt } from '@/components/SceneArt'
@@ -30,6 +30,7 @@ export function RadioShelf({
   onTab,
   onPrefs,
   onBack,
+  onFind,
   onOpen,
   onShow,
 }: {
@@ -45,6 +46,7 @@ export function RadioShelf({
   onTab: (key: string) => void
   onPrefs: (p: Partial<RadioPrefs>) => void
   onBack: () => void
+  onFind: () => void
   /** 회차를 열고 튼다 */
   onOpen: (e: Episode) => void
   /** 듣던 회차 화면만 연다 (멈춰 있으면 멈춘 채로) */
@@ -55,7 +57,7 @@ export function RadioShelf({
   const cat = cats.find((x) => x.key === tab) ?? null
   const eps = cat ? c.episodes.filter((e) => e.category === cat.key) : c.episodes
   // 듣는 중이거나 멈춰 둔 회차 (아래 막대). 이어 듣기 카드와 단추에는 같은 회차를 또 보이지 않는다
-  const now = rs.ended ? null : (c.episodes.find((e) => e.id === rs.id) ?? null)
+  const now = nowOf(c, rs)
   // 아래 큰 단추: 듣다 만 회차, 없으면 다음 차례 (카테고리 안에서는 그 카테고리 것)
   const resume = resumeOf(pos, now ? eps.filter((e) => e !== now) : eps)
   const next = resume?.ep ?? upNext(eps, pos)[0] ?? null
@@ -79,7 +81,7 @@ export function RadioShelf({
       </div>
 
       <div className="action-bar flex flex-col gap-3">
-        <div className="flex items-center justify-end gap-2 empty:hidden">
+        <div className="flex flex-wrap items-center justify-end gap-2">
           {cat && (
             <button
               aria-pressed={prefs.left}
@@ -87,6 +89,11 @@ export function RadioShelf({
               className={cn('mr-auto inline-flex min-h-11 min-w-0 items-center gap-1.5 rounded-full border px-3 text-note font-semibold whitespace-nowrap', prefs.left ? 'border-primary/60 bg-secondary text-secondary-foreground' : 'bg-background text-muted-foreground')}
             >
               {prefs.left && <Check className="size-4" />} 안 들은 것만
+            </button>
+          )}
+          {c.episodes.length > 0 && (
+            <button onClick={onFind} className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-full border bg-background px-4 text-note font-semibold whitespace-nowrap active:bg-muted">
+              <Search className="size-4" /> 찾기
             </button>
           )}
           {next && !now && (
@@ -110,8 +117,11 @@ export function RadioShelf({
   )
 }
 
+/** 아래 막대에 보일 회차: 트는 중이거나 멈춰 둔 것 (끝까지 들었으면 없음) */
+export const nowOf = (c: RadioCatalog, rs: RadioState): Episode | null => (rs.ended ? null : (c.episodes.find((e) => e.id === rs.id) ?? null))
+
 /** 듣던 회차 막대: 누르면 그 회차 화면, 오른쪽 끝은 재생과 멈춤 */
-function MiniBar({ ep, cat, rs, onShow }: { ep: Episode; cat: Category; rs: RadioState; onShow: () => void }) {
+export function MiniBar({ ep, cat, rs, onShow }: { ep: Episode; cat: Category; rs: RadioState; onShow: () => void }) {
   const dur = rs.dur || ep.durationSec
   const t = rowText(ep)
   const left = `${Math.max(1, Math.round((dur - rs.pos) / 60))}분 남음`
@@ -135,7 +145,7 @@ function MiniBar({ ep, cat, rs, onShow }: { ep: Episode; cat: Category; rs: Radi
   )
 }
 
-interface RowCtx {
+export interface RowCtx {
   c: RadioCatalog
   pos: RadioPosMap
   files: Record<string, RadioFile>
@@ -356,7 +366,7 @@ function GroupHead({ label, note }: { label: string; note: string }) {
 }
 
 /** 회차 한 줄: 왼쪽에 알아볼 표시(번호나 접사나 그림), 가운데 다른 점, 오른쪽에 길이와 들은 정도 */
-function Row({ e, ctx, showCat = false }: { e: Episode; ctx: RowCtx; showCat?: boolean }) {
+export function Row({ e, ctx, showCat = false, children }: { e: Episode; ctx: RowCtx; showCat?: boolean; children?: ReactNode }) {
   const cat = categoryOf(ctx.c, e.category)
   const t = rowText(e)
   const r = heardRatio(ctx.pos[e.id], e.durationSec)
@@ -418,6 +428,7 @@ function Row({ e, ctx, showCat = false }: { e: Episode; ctx: RowCtx; showCat?: b
           {state && <span className={cn('font-semibold', state.cls)}>{state.text}</span>}
         </span>
       </button>
+      {children}
     </li>
   )
 }

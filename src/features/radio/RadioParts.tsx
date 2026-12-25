@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Play } from 'lucide-react'
+import { db } from '@/db/db'
 import { cn } from '@/lib/utils'
 import { fmtClock, LANG_LABEL, listTitle, thumbUrl, type Category, type Episode, type RadioLang } from './episodes'
 import { onRadio, radioState, type RadioState } from './radioPlayer'
@@ -11,6 +12,26 @@ export function useRadio(): RadioState {
   const [s, setS] = useState(radioState())
   useEffect(() => onRadio(setS), [])
   return s
+}
+
+/** 단어 뜻 (단어 DB 에서, 없으면 빈 칸) */
+export function useMeanings(words: string[]): Record<string, string> {
+  const [meanings, setMeanings] = useState<Record<string, string>>({})
+  const key = words.join('|')
+  useEffect(() => {
+    const lemmas = key ? key.split('|').map((w) => w.toLowerCase()) : []
+    if (!lemmas.length) return
+    void db.words
+      .where('lemma')
+      .anyOf(lemmas)
+      .toArray()
+      .then((ws) => {
+        const m: Record<string, string> = {}
+        for (const w of ws) if (w.ko && !m[w.lemma]) m[w.lemma] = w.ko
+        setMeanings(m)
+      })
+  }, [key])
+  return meanings
 }
 
 const FALLBACK: Record<string, string> = {
