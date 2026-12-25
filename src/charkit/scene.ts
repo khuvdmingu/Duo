@@ -109,15 +109,21 @@ export function drawScene(c: CanvasRenderingContext2D, x: number, ground: number
   const narrow = view === 'side' ? 0.66 : 1
   const pose: ClawdPose = { ...s.pose, skin: base.skin, skinT: base.skinT, outfit: s.hat ? undefined : base.outfit }
   const foot = s.skates ? 0.5 : 0
-  const lift = (s.up ?? 0) + foot
+  const sy = s.sy ?? 1
   const dx = s.dx ?? 0
   const sx = (s.sx ?? 1) * narrow * mirror
-  const sy = s.sy ?? 1
   const tilt = s.tilt ?? 0
   /** 몸: 엉덩이(땅에서 두 칸 위)를 축으로 기운다. 눌리면 엉덩이도 내려온다 */
   const HIP = legless(kind) ? 0 : 2
-  const body = xf(tilt * mirror, 0, HIP, dx, lift - (1 - sy) * HIP, sx, sy)
   const cells = clawdCells(pose, 1, kind)
+  // 낮은 무대(학습 화면의 공부 친구, 높이 60px)에서는 머리와 모자가 위쪽 끝에 잘리지 않을 만큼만 뛴다 (12/25).
+  // 뛰지 않은 채로 기울고 늘어난 몸의 꼭대기(모자 포함)를 재서, 위쪽 끝에서 한 칸은 남긴다. 넓은 무대에서는 걸리지 않는다
+  const still = xf(tilt * mirror, 0, HIP, dx, -(1 - sy) * HIP, sx, sy)
+  let peak = 0
+  for (const k of cells) for (const cx of [k.c - 9, k.c - 9 + k.w]) peak = Math.max(peak, apply(still, cx, 10 - k.r)[1])
+  const room = Math.max(0, ground / p - peak - 1)
+  const lift = Math.min(s.up ?? 0, room) + foot
+  const body = xf(tilt * mirror, 0, HIP, dx, lift - (1 - sy) * HIP, sx, sy)
   const legs = legless(kind) ? [] : cells.filter((k) => k.r >= 8 && k.w <= 4 && !k.z)
   const rest = cells.filter((k) => !legs.includes(k))
   const shade = view === 'back' ? 0.86 : 1
