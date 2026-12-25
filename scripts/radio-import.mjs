@@ -11,6 +11,7 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import { execFileSync } from 'node:child_process'
+import { fillIndex } from './radio-index-fill.mjs'
 
 const SRC = path.resolve(process.argv[2] ?? '../duo-assets/podcast-test/app-data')
 const PACK = path.resolve(process.argv[3] ?? path.join(SRC, '..', 'radio-pack'))
@@ -65,7 +66,8 @@ for (const e of raw.episodes) {
     const r2 = (x) => Math.round(x * 100) / 100
     const chapters = (j.chapters ?? []).map((c) => ({ start: r2(c.start), title: String(c.title).trim() }))
     const keyPoints = (j.keyPoints ?? []).map((k) => String(k).trim()).filter(Boolean)
-    const index = (j.index ?? []).map((x) => ({ term: x.term, ...(x.ko ? { ko: x.ko } : {}), times: (x.times ?? []).map(r2) }))
+    // 만드는 쪽 인덱스는 원형이 나온 줄만 잡으므로, 변화형(convicted, embodies)으로만 나온 자리를 여기서 채운다
+    const index = fillIndex((j.index ?? []).map((x) => ({ term: x.term, ...(x.ko ? { ko: x.ko } : {}), times: (x.times ?? []).map(r2) })), segments)
     fs.writeFileSync(path.join(OUT, 'scripts', script), JSON.stringify({ segments, ...(chapters.length ? { chapters } : {}), ...(keyPoints.length ? { keyPoints } : {}), ...(index.length ? { index } : {}) }))
     out.script = script
   }
