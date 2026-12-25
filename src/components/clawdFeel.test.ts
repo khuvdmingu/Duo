@@ -112,9 +112,9 @@ describe('마음이 보이는 몸짓 (12/25)', () => {
 describe('마음이 보이는 몸짓의 촘촘한 판 (12/25)', () => {
   const FINE = FEEL_FINE as readonly ClawdMove4[]
   it('촘촘한 판이 있는 몸짓은 단순한 판과 길이가 같다 (학습 화면의 박자가 밀리지 않는다)', () => {
-    expect(FINE.length).toBeGreaterThanOrEqual(6)
-    // 공부하는 중에 나오는 네 순간(맞힘, 겨우 맞힘, 틀림, 연속 정답)과 목표 달성에는 촘촘한 판이 하나씩은 있다
-    for (const key of ['cheer', 'relief', 'sorry', 'combo', 'goal']) expect(FEEL_MOMENTS.find((x) => x.key === key)!.moves.some((m) => FINE.includes(m)), key).toBe(true)
+    expect(FINE.length).toBeGreaterThanOrEqual(12)
+    // 공부하는 중에 나오는 다섯 순간(맞힘, 겨우 맞힘, 틀림, 연속 정답, 기다림)과 목표 달성에는 촘촘한 판이 하나씩은 있다
+    for (const key of ['cheer', 'relief', 'sorry', 'combo', 'wait', 'goal']) expect(FEEL_MOMENTS.find((x) => x.key === key)!.moves.some((m) => FINE.includes(m)), key).toBe(true)
     for (const m of FINE) {
       expect(MOVES4, m).toContain(m)
       expect(RICH[m], m).toBeDefined()

@@ -650,6 +650,66 @@ const drum: Play = (t, _seed, kind) => {
   }
 }
 
+/* 머쓱 긁적 (틀렸을 때) */
+const scratch: Play = (t, _seed, kind) => {
+  const h = headOf(kind)
+  // 앗(움찔) → 딴 데를 보며 몸이 슬쩍 뒤로, 손이 머리로 → 긁적긁적(긁는 박자에 몸이 까딱, 볼이 빨개지고 땀 한 방울이 흘러내려 떨어짐) → 헤헤, 어깨가 두 번 들썩 → 제자리
+  const rub = t > 0.5 && t < 1.4
+  const beat = Math.sin(t * 24) > 0
+  const up = key(t, [[0, 0], [0.08, 0.5, 'out'], [0.18, 0, 'in']])
+  const sy = key(t, [[0, 1], [0.08, 1.05, 'out'], [0.2, 1], [0.5, 0.97], [1.4, 0.97], [1.5, 1.05, 'out'], [1.6, 0.97], [1.7, 1.04, 'out'], [1.84, 1]])
+  const tilt = key(t, [[0.2, 0], [0.5, -6, 'out'], [1.4, -6], [1.6, 0, 'out']]) + (rub ? Math.sin(t * 24) * 1.2 : 0)
+  const [hx, hy] = crown(h.top, tilt, sy, 0, up)
+  const fx = Math.min(9, h.r)
+  return {
+    up, sy, sx: 1 + (1 - sy) * 0.4, tilt,
+    pose: {
+      look: t > 0.2 && t < 1.4 ? -1 : undefined,
+      armF: t < 0.26 ? 0 : t < 0.38 ? 1 : t < 0.5 ? 2 : rub ? (beat ? 3 : 2) : t < 1.52 ? 1 : 0,
+      eyes: t < 0.2 ? 'wide' : t < 1.4 ? 'open' : t < 1.86 ? 'happy' : 'open',
+      blush: t > 0.5 && t < 1.86,
+    },
+    ahead: (g) => {
+      // 긁는 자리의 짧은 줄 둘 (박자마다 자리를 바꾼다)
+      if (rub) for (const x of [0, 1.5]) g.rect(hx + fx - 3 + x + (beat ? 0 : 0.5), hy + 0.5 + (x ? 0.5 : 0), 0.5, 1, '#FFFFFF')
+      // 땀 한 방울: 머리 옆에 맺혀 천천히 흘러내리다 떨어진다
+      if (t > 0.6 && t < 1.5) {
+        const k = seg(t, 0.6, 1.5)
+        const fall = Math.max(0, k - 0.7) / 0.3
+        g.rect(hx - fx + 0.5, Math.max(0, hy - 1.5 - k * 1.5 - fall * fall * (h.top - 3)), 0.5, fall > 0 ? 0.5 : 1, SWEAT)
+      }
+    },
+  }
+}
+
+/* 발 까딱까딱 (기다릴 때) */
+const toetap: Play = (t, _seed, kind) => {
+  const h = headOf(kind)
+  // 발끝을 까딱까딱(디딜 때마다 몸이 살짝 눌리고 발끝에서 먼지 한 톨), 팔은 반 박자 늦게 톡톡, 고개는 느리게 갸웃 → 이쪽을 흘끗(발이 잠깐 멈춤) → 다시 까딱 → 제자리
+  const on = t > 0.1 && t < 2.16
+  const glance = t > 1.2 && t < 1.7
+  const tapping = on && !glance
+  const b = (t * 2.6) % 1
+  const ab = (t * 2.6 + 0.5) % 1
+  const raise = tapping ? Math.max(0, 1 - b / 0.45) : 0
+  const hit = tapping && b >= 0.45 && b < 0.7
+  const amp = Math.min(1, t / 0.2) * (t > 2.16 ? Math.max(0, 1 - (t - 2.16) / 0.2) : 1)
+  return {
+    sy: 1 - (hit ? 0.03 : 0) * amp,
+    tilt: (Math.sin(t * 2.6) * 3 - 2) * amp + key(t, [[1.16, 0], [1.3, 3, 'out'], [1.62, 3], [1.76, 0]]),
+    front: -26 * raise * amp,
+    pose: {
+      look: glance ? 1 : on ? -1 : undefined,
+      armF: tapping && ab < 0.4 ? 0 : on ? -1 : 0,
+      armB: on ? -1 : 0,
+      eyes: 'open',
+    },
+    ahead: (g) => {
+      if (hit) g.rect(Math.min(9, h.r) - 1 + (b - 0.45) * 6, 0.5 + (b - 0.45) * 3, 0.5, 0.5, '#E9DFCB')
+    },
+  }
+}
+
 /* 축 처졌다 으쌰 (틀렸을 때) */
 const GLOOM = '#7E8DB5'
 const GLOOM_D = '#5C6A92'
@@ -845,10 +905,10 @@ export const RICH_ROOM: Partial<Record<string, number>> = { skate: 14, snowman: 
 export const RICH_SEC: Partial<Record<string, number>> = { skate: SKATE_SEC, snowman: SNOWMAN_SEC, sled: SLED_SEC, letter: LETTER_SEC }
 
 /** 풍부한 몸짓 목록 */
-export const RICH: Partial<Record<string, Play>> = { skate, snowman: buildSnowman, sled, letter, fist, nodnod, ahem, phew, droop, exhale, fever, starjump, drum, finish }
+export const RICH: Partial<Record<string, Play>> = { skate, snowman: buildSnowman, sled, letter, fist, nodnod, ahem, phew, droop, scratch, exhale, fever, starjump, drum, finish, toetap }
 
 /** 12/25 에 촘촘한 판이 생긴 「마음이 보이는 몸짓」. 길이는 단순한 판과 같다 (RICH_SEC 에 넣지 않는다) */
-export const FEEL_FINE: readonly string[] = ['fist', 'nodnod', 'ahem', 'phew', 'droop', 'exhale', 'fever', 'starjump', 'drum', 'finish']
+export const FEEL_FINE: readonly string[] = ['fist', 'nodnod', 'ahem', 'phew', 'droop', 'scratch', 'exhale', 'fever', 'starjump', 'drum', 'finish', 'toetap']
 
 /** pose.rich 가 있으면 여기서 그린다. 그렸으면 true */
 export function drawRich(c: CanvasRenderingContext2D, x: number, ground: number, p: number, pose: ClawdPose, face: 1 | -1, kind: PixelKind): boolean {
