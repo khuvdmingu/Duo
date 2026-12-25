@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { SceneArt } from '@/components/SceneArt'
+import { SCENE_PERFECT, SceneArt } from '@/components/SceneArt'
 import { announce } from '@/lib/announce'
 import { ArrowDownUp, ClipboardPaste, MessageCircleQuestion, Volume2, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -148,7 +148,7 @@ export function MistakesScreen({ onExit, days: fixedDays }: { onExit: () => void
           <p className="py-8 text-center text-muted-foreground">모으는 중…</p>
         ) : rows.length === 0 ? (
           <div className="flex flex-col items-center gap-3 py-10 text-center">
-            <SceneArt name="perfect" />
+            <SceneArt name={SCENE_PERFECT} />
             <p className="text-body font-semibold">{view.days === 1 ? '오늘은 틀린 단어가 없어요' : view.days === 0 ? '아직 틀린 단어가 없어요' : `최근 ${view.days}일 동안 틀린 단어가 없어요`}</p>
             <p className="text-sm text-muted-foreground">공부하다 틀린 단어가 여기 모여요.</p>
           </div>

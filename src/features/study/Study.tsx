@@ -28,7 +28,7 @@ import { MomentFx, type FxKind } from '@/components/MomentFx'
 import { getKV, setKV } from '@/db/db'
 import { AutoSpeakMenuItem } from '@/components/AutoSpeak'
 import { KiwiStage } from '@/components/KiwiStage'
-import { SceneArt } from '@/components/SceneArt'
+import { SCENE_DONE, SCENE_REST, SceneArt } from '@/components/SceneArt'
 import { StudyBuddy, type BuddyPos, type BuddyReact, type BuddyShow } from '@/components/StudyBuddy'
 import { computeRank, type Rank } from '@/srs/rank'
 import { RankDelta } from '@/features/rank/RankScreen'
@@ -1213,8 +1213,8 @@ function Round({ onExit, onDecisions, onMistakes, newCount, quick, onGo, plan, o
     return (
       <div className="flex min-h-full flex-col">
         <div className="pt-top flex flex-1 flex-col items-center justify-center gap-4 px-8 text-center">
-          {/* 12/12: 클로드·화분이 그림 (복습할 게 아직 없으면 빈 달력, 밤 9시~새벽 5시면 차 마시며 쉬기) */}
-          <SceneArt name={quick && !heldQ.length ? 'nolog' : !heldQ.length && (new Date().getHours() >= 21 || new Date().getHours() < 5) ? 'rest' : 'done'} />
+          {/* 12/12: 클로드·화분이 그림 (복습할 게 아직 없으면 빈 달력, 밤 9시~새벽 5시면 차 마시며 쉬기). 12/25: 미뤄 둔 카드가 있으면 벤치에서 기다리는 그림, 쉬기와 끝 그림은 번갈아 */}
+          <SceneArt name={heldQ.length ? 'waiting' : quick ? 'nolog' : new Date().getHours() >= 21 || new Date().getHours() < 5 ? SCENE_REST : SCENE_DONE} />
           <h2 className="text-xl font-bold">{heldQ.length ? '지금 풀 카드는 다 했어요' : quick ? '복습할 카드가 아직 없어요' : '오늘 카드는 모두 퇴근했어요'}</h2>
           <p className="text-body leading-relaxed text-muted-foreground">
             {lines(
@@ -1768,6 +1768,8 @@ function Done({ s, onExit, onDecisions, onMistakes, onAgain, onGo }: { s: Summar
               <Emoji name="trophy" className="size-6" /> 최고 기록 경신!
             </p>
           )}
+          {/* 12/25: 최고 기록을 넘은 날에는 벽에 새 눈금을 그리는 그림, 처음 공부한 날에는 첫 카드를 든 그림 */}
+          {(s.record || (s.firstToday && s.streak <= 1 && s.best <= 1)) && <SceneArt name={s.record ? 'record' : 'firstword'} className="mx-auto mt-4 max-w-40" />}
         </div>
         <div className="grid w-full grid-cols-3 gap-3">
           <Stat label="푼 카드" value={s.cards} />

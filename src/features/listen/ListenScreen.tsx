@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Sheet, SheetClose } from '@/components/ui/sheet'
-import { SceneArt } from '@/components/SceneArt'
+import { SCENE_DONE, SCENE_PERFECT, SCENE_TIDY, SceneArt } from '@/components/SceneArt'
 import { Lightbulb, Music, Pause, Play, Settings2, SkipBack, SkipForward } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Progress } from '@/components/ui/progress'
@@ -468,12 +468,12 @@ export function ListenScreen({ onExit, autoStart = false }: { onExit: () => void
           <p className="text-muted-foreground">불러오는 중…</p>
         ) : !w ? (
           <>
-            <SceneArt name={src === 'due' ? 'tidy' : src === 'hard' ? 'perfect' : 'nolog'} className="self-center" />
+            <SceneArt name={src === 'due' ? SCENE_TIDY : src === 'hard' ? SCENE_PERFECT : 'nolog'} className="self-center" />
             <p className="text-body text-muted-foreground">{lines(meta.empty)}</p>
           </>
         ) : ended ? (
           <>
-            <SceneArt name="done" className="self-center" />
+            <SceneArt name={SCENE_DONE} className="self-center" />
             <p className="text-xl font-bold">
               {prefs?.minutes}분 한 판 끝! {words.length}단어 들었어요
             </p>

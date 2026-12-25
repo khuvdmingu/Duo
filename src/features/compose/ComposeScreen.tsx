@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Emoji } from '@/components/Emoji'
-import { SceneArt } from '@/components/SceneArt'
+import { SCENE_STAGEUP, SceneArt } from '@/components/SceneArt'
 import { Lightbulb, Volume2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { TopBar } from '@/components/TopBar'
@@ -712,12 +712,12 @@ function EndView({ done, startLv, mode, startBand, end, onAgain, onExit, onFocus
       <TopBar title={titleOf(mode)} onBack={onExit} />
       <div className="flex flex-1 flex-col gap-5 px-4 pt-6 pb-4 break-keep">
         <div className="flex items-center gap-3">
-          <SceneArt name={right >= first.length * 0.8 ? 'perfect' : 'done'} className="h-16 w-20 max-w-none shrink-0 rounded-md" />
+          <SceneArt name={right >= first.length * 0.8 ? 'perfect' : right < first.length * 0.5 ? 'tryagain' : 'done'} className="h-16 w-20 max-w-none shrink-0 rounded-md" />
           <p className="text-2xl font-bold">
             {first.length}문항 중 {right}문항{mode === 'fast' ? '을 시간 안에 맞혔어요' : ' 맞았어요'}
           </p>
         </div>
-        {up && <SceneArt name="levelup" className="self-center" />}
+        {up && <SceneArt name={SCENE_STAGEUP} className="self-center" />}
         {up && <p className="rounded-lg bg-success-soft px-4 py-3 text-body">한 단 올랐어요. 다음 판은 L{end.lv} 「{LV_NAME[end.lv as Lv]}」 단계예요.</p>}
         {down && <p className="rounded-lg bg-muted px-4 py-3 text-body">다음 판은 한 단 쉽게 가요. 익숙해지면 다시 올라가요.</p>}
         {longer && <p className="rounded-lg bg-success-soft px-4 py-3 text-body">잘 들었어요. 다음 판은 조금 더 긴 문장이 나와요.</p>}

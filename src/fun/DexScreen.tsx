@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import { SceneArt } from '@/components/SceneArt'
 import { Sheet } from '@/components/ui/sheet'
 import { Sparkles } from 'lucide-react'
 import './fun.css'
@@ -74,7 +75,10 @@ export function DexScreen({ onExit, onPolish }: { onExit: () => void; onPolish: 
         </div>
 
         {dex.cards.length === 0 ? (
-          <p className="py-10 text-center text-body leading-6 text-muted-foreground">{lines('아직 모은 카드가 없어요. 새 단어를 배우고 한 번 복습하면 도감에 카드가 생겨요.')}</p>
+          <div className="flex flex-col items-center gap-4 py-10">
+            <SceneArt name="emptydex" />
+            <p className="text-center text-body leading-6 text-muted-foreground">{lines('아직 모은 카드가 없어요. 새 단어를 배우고 한 번 복습하면 도감에 카드가 생겨요.')}</p>
+          </div>
         ) : (
           <>
             {/* 주제 */}

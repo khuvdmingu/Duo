@@ -6,6 +6,7 @@ import { LeaveSheet, useBackGuard } from '@/components/LeaveSheet'
 import { Emoji } from '@/components/Emoji'
 import { KiwiStage } from '@/components/KiwiStage'
 import { lines } from '@/components/Lines'
+import { SceneArt } from '@/components/SceneArt'
 import type { Word } from '@/data/types'
 import { cn } from '@/lib/utils'
 import { buzz } from '@/lib/sfx'
@@ -66,7 +67,10 @@ export function TranslateScreen({ onExit }: { onExit: () => void }) {
     return (
       <div className="flex min-h-full flex-col">
         <TopBar title="해석 연습" onBack={onExit} />
-        <p className="p-8 text-center text-muted-foreground">{lines('연습할 문장이 아직 없어요. 단어를 조금 배운 뒤에 다시 와요.')}</p>
+        <div className="flex flex-col items-center gap-4 p-8">
+          <SceneArt name="emptysentence" />
+          <p className="text-center text-muted-foreground">{lines('연습할 문장이 아직 없어요. 단어를 조금 배운 뒤에 다시 와요.')}</p>
+        </div>
       </div>
     )
 

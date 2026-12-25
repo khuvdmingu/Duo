@@ -287,7 +287,7 @@ function PairsDone({ trials, answers, changes, s, onAgain, onHub }: { trials: Tr
       <TopBar title="귀 훈련" onBack={onHub} />
       <div className="flex flex-1 flex-col gap-6 px-4 pt-6 pb-4 break-keep">
         <div className="flex flex-col items-center gap-3 text-center">
-          <SceneArt name={ok >= answers.length * 0.85 ? 'earresult' : 'ear'} className="max-w-48" />
+          <SceneArt name={ok >= answers.length * 0.85 ? 'earresult' : ok < answers.length * 0.5 ? 'tryagain' : 'ear'} className="max-w-48" />
           <p className="text-2xl font-bold">
             {answers.length}문제 중 {ok}개 맞혔어요
           </p>

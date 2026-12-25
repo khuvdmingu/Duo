@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { lines } from '@/components/Lines'
+import { SceneArt } from '@/components/SceneArt'
 import { Input, Textarea } from '@/components/ui/input'
 import { TopBar } from '@/components/TopBar'
 import { LeaveSheet, useBackGuard } from '@/components/LeaveSheet'
@@ -176,7 +177,12 @@ export function AddWord({ onExit }: { onExit: () => void }) {
       </form>
       <div className="mt-6 flex flex-col gap-2 px-4 pb-8">
         <p className="text-sm font-semibold text-muted-foreground">최근 넣은 단어</p>
-        {recent.length === 0 && <p className="text-sm text-muted-foreground">아직 없어요.</p>}
+        {recent.length === 0 && (
+          <>
+            <SceneArt name="emptyadd" className="max-w-48 self-center" />
+            <p className="text-sm text-muted-foreground">아직 없어요.</p>
+          </>
+        )}
         {recent.map((w) => (
           <div key={w.id} className="flex items-baseline justify-between gap-3 rounded-md border bg-card px-3 py-2">
             <span lang="en" className="font-word font-semibold">{w.lemma}</span>

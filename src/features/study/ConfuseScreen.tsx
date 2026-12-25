@@ -7,6 +7,7 @@ import { recordMeaningMix } from '@/srs/meaningMix'
 import { Emoji } from '@/components/Emoji'
 import { KiwiStage } from '@/components/KiwiStage'
 import { lines } from '@/components/Lines'
+import { SceneArt } from '@/components/SceneArt'
 import { db } from '@/db/db'
 import { targetOf } from '@/data/load'
 import type { Example, Word } from '@/data/types'
@@ -144,9 +145,12 @@ export function ConfuseScreen({ onExit, kind = 'spell' }: { onExit: () => void; 
     return (
       <div className="flex min-h-full flex-col">
         <TopBar title={title} onBack={onExit} />
-        <p className="p-8 text-left text-muted-foreground">
-          {meaning ? lines('연습할 짝이 아직 없어요. 뜻을 일주일 넘게 기억하는 단어가 늘면 뜻이 가까운 짝끼리 나와요.') : '연습할 짝이 아직 없어요.'}
-        </p>
+        <div className="flex flex-col gap-4 p-8">
+          <SceneArt name="emptypair" className="self-center" />
+          <p className="text-left text-muted-foreground">
+            {meaning ? lines('연습할 짝이 아직 없어요. 뜻을 일주일 넘게 기억하는 단어가 늘면 뜻이 가까운 짝끼리 나와요.') : '연습할 짝이 아직 없어요.'}
+          </p>
+        </div>
       </div>
     )
 

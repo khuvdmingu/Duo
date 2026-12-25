@@ -1,5 +1,5 @@
 import { learnerModel } from '@/srs/model'
-import { SceneArt } from '@/components/SceneArt'
+import { SCENE_BACK, SceneArt } from '@/components/SceneArt'
 import { DEFAULT_CHARACTER, palText, partyList } from '@/components/clawd'
 import { useEffect, useRef, useState } from 'react'
 import { useScreenTitle } from '@/components/TopBar'
@@ -679,6 +679,7 @@ export function Home({ go, onFeature, onStudy, startReq = 0, onStartHandled }: {
               streak={streak}
               goal={d.s.streakGoal ?? 30}
               hadStreak={d.best > 0}
+              away={away}
               onChange={(g) => {
                 setD((v) => (v ? { ...v, s: { ...v.s, streakGoal: g } } : v))
                 // 저장된 설정을 다시 읽어 이 칸만 바꾼다 (12/20 D22: 낡은 전체 설정을 덮어써 다른 화면에서 바꾼 값이 되돌아가던 것)
@@ -827,13 +828,15 @@ export function Home({ go, onFeature, onStudy, startReq = 0, onStartHandled }: {
 
 const STREAK_GOALS = [7, 14, 30, 66, 100]
 
-function StreakGoal({ streak, goal, hadStreak, onChange }: { streak: number; goal: number; hadStreak: boolean; onChange: (g: number) => void }) {
+function StreakGoal({ streak, goal, hadStreak, away, onChange }: { streak: number; goal: number; hadStreak: boolean; away: number; onChange: (g: number) => void }) {
   const done = streak >= goal
   const next = STREAK_GOALS.find((g) => g > goal) ?? STREAK_GOALS[0]
   return (
     <div className="flex flex-col gap-3">
-      {/* 12/12: 목표를 채운 날엔 단상 위 클로드·화분이 */}
-      {done && <SceneArt name="streak" className="mb-2 self-center" />}
+      {/* 12/12: 목표를 채운 날엔 단상 위 클로드·화분이. 12/25: 7일 목표면 등불 일곱 개 그림 */}
+      {done && <SceneArt name={goal === 7 ? 'week' : 'streak'} className="mb-2 self-center" />}
+      {/* 12/25: 연속이 끊긴 뒤 오늘 공부하기 전: 나흘 넘게 쉬었으면 문으로 들어오는 그림, 그보다 짧으면 시든 화분이에 물 주는 그림 */}
+      {!done && streak === 0 && hadStreak && <SceneArt name={away >= AWAY_DAYS ? SCENE_BACK : 'missyou'} className="mb-2 max-w-48 self-center" />}
       <div className="flex items-center justify-between text-meta">
         <span className={done ? 'font-semibold text-success' : 'text-muted-foreground'}>
           {done ? lines(`목표 ${goal}일 달성! 다음 목표를 골라 볼까요?`) : streak === 0 && hadStreak ? lines('끊겨도 괜찮아요. 오늘 3분이면 다시 1일이에요.') : `목표까지 ${goal - streak}일`}

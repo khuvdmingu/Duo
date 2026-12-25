@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { speaker } from '@/speech/tts'
-import { SceneArt } from '@/components/SceneArt'
+import { SCENE_DONE, SceneArt } from '@/components/SceneArt'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { Progress } from '@/components/ui/progress'
@@ -859,7 +859,7 @@ function ScreeningDone({ r, rank, onExit, onDecisions }: { r: ScreeningResult; r
     <div className="flex min-h-full flex-col">
       <TopBar title="거르기 결과" onBack={onExit} />
       <div className="flex flex-1 flex-col gap-3 px-4 pt-4 pb-4 text-body leading-relaxed">
-        {rank?.after.measured ? <ScoreReveal before={rank.before} after={rank.after} kind="screening" /> : <SceneArt name="done" className="self-center" />}
+        {rank?.after.measured ? <ScoreReveal before={rank.before} after={rank.after} kind="screening" /> : <SceneArt name={SCENE_DONE} className="self-center" />}
         <p>
           맞힌 단어 <b>{r.known}</b>개는 아는 단어로 뺐어요.
           <br />
