@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom'
 import { hushAside, isMuted, sfx } from '@/lib/sfx'
 import { onHypeEvent, type HypeEv } from './hype'
 import { DEFAULT_MEMES, loadMyMemes, memeSoundUrl, memeUrl, momentOf, pickMeme, shouldShow, type DefaultMeme, type MemePick } from './meme'
+import { fineMotion } from './lab'
 import { SCENES } from './memeScenes'
 import { MemeStage } from './MemeStage'
 
@@ -83,7 +84,7 @@ export function MemePop({ outro }: { outro?: HypeEv }) {
   return (
     <MemeOverlay key={shown.id} onClose={close} dim={!!mine}>
       {mine ? (
-        <div className="meme-pop-card absolute top-[16%] left-1/2 w-[min(300px,calc(100vw-48px))] -translate-x-1/2">
+        <div className={(fineMotion() ? 'fx-memecard' : 'meme-pop-card') + ' absolute top-[16%] left-1/2 w-[min(300px,calc(100vw-48px))] -translate-x-1/2'}>
           <div className="overflow-hidden rounded-3xl border-4 border-white bg-black shadow-2xl">
             {mine.kind === 'image' ? (
               <img src={memeUrl(mine.id)} alt="" className="block max-h-[46vh] w-full object-contain" />

@@ -55,6 +55,24 @@ export function LabSection({ s, update }: { s: Settings; update: (p: Partial<Set
         <SwitchMark on={all} />
       </button>
 
+      {/* 움직임: 촘촘하게 | 간단하게 (12/25) */}
+      <div role="radiogroup" aria-label="움직임" className="flex flex-col gap-3 rounded-2xl border px-4 py-3">
+        <span className="flex flex-col gap-1">
+          <span className="text-body font-semibold">움직임</span>
+          <span className="text-meta leading-5 break-keep text-muted-foreground">{lines('장면이 촘촘하게 이어져요. 폰이 버벅이거나 정신없으면 간단하게로 바꿔요. 폰에서 애니메이션 줄이기를 켜면 저절로 간단해져요.')}</span>
+        </span>
+        <span className="grid grid-cols-2 gap-2">
+          {([[undefined, '촘촘하게'], ['simple', '간단하게']] as const).map(([v, name]) => {
+            const sel = s.labMotion === v
+            return (
+              <button key={name} type="button" role="radio" aria-checked={sel} onClick={() => update({ labMotion: v })} className={cn('min-h-12 rounded-xl border px-3 text-note font-semibold', sel ? 'border-primary bg-primary/10 text-primary' : 'text-muted-foreground')}>
+                {name}
+              </button>
+            )
+          })}
+        </span>
+      </div>
+
       {/* 하나씩 */}
       <div className="flex flex-col gap-3">
         {LAB_ITEMS.map((x) => {

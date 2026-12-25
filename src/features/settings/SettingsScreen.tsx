@@ -1076,7 +1076,7 @@ function CharSection({ s, update }: { s: Settings; update: (p: Partial<Settings>
               </LookChip>
             </div>
           </Field>
-          <Field icon={Sparkles} label="움직임 그림" hint="스케이트, 눈썰매, 눈사람 만들기, 편지처럼 장면이 있는 몸짓에 써요.">
+          <Field icon={Sparkles} label="움직임 그림" hint="촘촘하게를 고르면 친구들의 몸짓과 답을 맞힐 때 뜨는 화면 효과에 사이 장면이 더해져요. 스케이트나 편지처럼 장면이 긴 몸짓도 나와요. 폰이 버벅이면 단순하게로 바꿔요. 도파민 모드의 연출은 도파민 모드의 「움직임」에서 따로 골라요.">
             <div className="grid grid-cols-2 gap-1.5">
               <LookChip row on={s.fineMoves !== false} onClick={() => update({ fineMoves: undefined })} label="촘촘하게">
                 <MovePreview fine skin={skin} />
