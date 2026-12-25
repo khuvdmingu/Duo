@@ -972,12 +972,16 @@ export const moveSec = (m: ClawdMove, fine = false): number => (fine && RICH_SEC
 /** 촘촘한 장면을 그릴 수 있는 친구인가 (자벌레는 몸이 길어 못 그린다) */
 export const canFine = (kind: string | undefined) => kind !== 'worm'
 
-/** 몸짓의 t초 째 모습과 뜬 높이(칸 크기 k 배). fine = 촘촘한 장면이 있으면 그것으로 */
-export function clawdMovePose(m: ClawdMove, t: number, seed = 0, fine = false): { pose: ClawdPose; lift: number } {
+/**
+ * 몸짓의 t초 째 모습과 뜬 높이(칸 크기 k 배). fine = 촘촘한 장면이 있으면 그것으로.
+ * fine 이 'layer' 면 따로 그린 장면이 있는 몸짓도 사이 장면 층으로 그린다 (견주기 화면 /dev/fine.html 에서만 쓴다)
+ */
+export function clawdMovePose(m: ClawdMove, t: number, seed = 0, fine: boolean | 'layer' = false): { pose: ClawdPose; lift: number } {
   // 촘촘하게: 장면이 따로 있는 몸짓(RICH)은 그것으로, 나머지는 사이 장면을 채우는 층을 얹는다 (charkit/fine.ts, 12/25)
-  const r = fine && !RICH[m] ? fineLayer((x) => movePose(m, x, seed), t, CLAWD_MOVES[m]) : movePose(m, t, seed)
-  const pose: ClawdPose = { ...r.pose, move: m, u: Math.min(1, t / moveSec(m, fine)) }
-  if (fine && RICH[m]) pose.rich = { m, t, seed }
+  const rich = fine === true && !!RICH[m]
+  const r = fine && !rich ? fineLayer((x) => movePose(m, x, seed), t, CLAWD_MOVES[m]) : movePose(m, t, seed)
+  const pose: ClawdPose = { ...r.pose, move: m, u: Math.min(1, t / moveSec(m, rich)) }
+  if (rich) pose.rich = { m, t, seed }
   if (r.lift > 0) pose.up = r.lift / 0.075
   // 따라오기: 떨어지는 동안엔 모자가 한 칸 늦게 내려온다 (머리 위 소품이 있을 땐 닿을 수 있어 뺀다)
   if (pose.hatDy === undefined && !pose.extra && t > 0.07 && movePose(m, t - 0.07, seed).lift - r.lift > 0.012) pose.hatDy = 1

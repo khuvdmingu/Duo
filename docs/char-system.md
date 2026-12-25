@@ -15,7 +15,7 @@ Duo 픽셀 친구의 격자, 색, 자리표, 몸짓, 대사, 스티커 규격을
 | `src/charkit/check.ts` | 규격 검사. 시험 `charkit.test.ts` 가 모든 친구에 돌린다 |
 | `src/charkit/raster.ts`, `keys.ts`, `fx.ts`, `scene.ts` | 촘촘한 몸짓 도구: 반 칸 판, 열쇠 장면, 효과, 장면 그리기 |
 | `src/components/clawdFriends.ts` | 친구 목록 `FRIENDS`. 이름, 몸, 자리표가 모두 여기서 나간다 |
-| `src/components/clawdRich.ts` | 촘촘한 몸짓 (스케이트, 눈사람 만들기, 눈썰매, 편지) |
+| `src/components/clawdRich.ts` | 촘촘한 몸짓 (스케이트, 눈사람 만들기, 눈썰매, 편지)과 마음이 보이는 몸짓의 촘촘한 판 |
 | `src/components/clawdMoves.ts`, `clawdSeason.ts` | 단순한 몸짓과 계절 몸짓 |
 | `src/components/clawdFeel.ts` | 마음이 보이는 몸짓 스무 가지 (12/25). 순간마다 무엇이 나오는지는 `FEEL_MOMENTS` |
 | `src/components/MomentFx.tsx`, `src/lib/feelSfx.ts` | 그 순간의 화면 효과와 효과음 |
@@ -113,9 +113,28 @@ Duo 픽셀 친구의 격자, 색, 자리표, 몸짓, 대사, 스티커 규격을
 
 - 값은 `key(t, [[초, 값, 빠르기], …])` 로 적는다. 빠르기는 `in`(점점 빨리), `out`(확 갔다 천천히), `over`(지나쳤다 돌아옴), `cut`(바로 바뀜)이다.
 - 돌려줄 것(`Scene`): `dx`·`up`(자리), `tilt`·`sx`·`sy`(기울기와 눌림), `rear`·`front`(다리 각도), `turn`(0.5 = 뒷모습), `hat`(방울이 밀린 칸), `pose`(팔과 눈), `behind`·`ahead`(몸 뒤와 앞에 그릴 것).
-- 소품은 `g.art(글자 그림, 색표, x, y, xf(…))`, 효과는 `track`·`spray`·`puff`·`spark` 를 쓴다.
+- 소품은 `g.art(글자 그림, 색표, x, y, xf(…))`, 효과는 `track`·`spray`·`puff`·`spark` 와 12/25 에 더한 `dust`(발밑 흙먼지)·`burst`(터지는 빛살)·`confetti`(색종이)를 쓴다.
 - 눈은 몸이 기울어도 돌리지 않는다. 돌리면 계단처럼 깨진다.
 - 같은 이름의 단순한 몸짓도 있어야 한다. 단순하게를 고른 사람과 자리가 좁을 때 쓴다.
+
+### 마음이 보이는 몸짓의 촘촘한 판 (12/25)
+
+순간마다 다른 몸짓 가운데 열둘(`fist`, `nodnod`, `ahem`, `phew`, `droop`, `scratch`, `exhale`, `fever`, `starjump`, `drum`, `finish`, `toetap`)은 촘촘한 판이 따로 있다(`FEEL_FINE`). 답을 맞히거나 틀린 바로 뒤에 나오는 몸짓은 모두 들어 있다. 나머지 여덟(오래 쉬다 돌아왔을 때의 셋, 박 터뜨리기, 폭죽 구경, 흥얼흥얼, 두리번두리번, 시계 보기)은 아직 단순한 판만 있다. 낮은 무대(학습 화면의 공부 친구, 높이 60px)에서는 `drawScene` 이 모자까지 친 몸의 꼭대기를 재서 위쪽 끝에 닿지 않을 만큼만 뛰게 한다(`up` 을 줄인다). 그러니 장면은 넓은 무대 기준으로 만들면 된다.
+
+- 길이는 단순한 판과 같게 둔다(`RICH_SEC` 에 넣지 않는다). 학습 화면의 박자와 대사 때가 밀리지 않는다.
+- 더하는 것은 넷이다. 예비(움츠림), 지나쳤다 돌아옴, 한 박자 늦게 따라오는 것(먼지, 빛살, 머리 위의 줄), 잦아드는 끝.
+- 머리 위에 띄우는 것은 `crown(top, tilt, sy, dx, up)` 으로 자리를 구한다. 몸이 기울고 눌려도 머리 꼭대기를 따라간다.
+- 뒷모습일 때(`turn` 이 0.25~0.75) 손에 든 것은 `behind` 에 그린다.
+
+두 세션이 촘촘한 판을 따로 만들어 겹친 곳은 이렇게 합쳤다 (12/25 저녁, `feat/fine-all`).
+
+| 겹친 곳 | 앱이 쓰는 판 | 남겨 둔 다른 판 | 바꾸려면 |
+|---|---|---|---|
+| 위의 몸짓 열둘 | 새로 그린 장면 (`RICH`) | 사이 장면을 채운 층 (`clawdMovePose` 의 `fine: 'layer'`) | `clawdRich.ts` 의 `RICH` 에서 그 몸짓을 뺀다 |
+| 화면 효과 일곱 가지 | 조각을 더한 판 (`.fx-fine`, 모션 세션) | 박자만 바꾼 판 (`<MomentFx fine="alt">`, `.fx-alt`) | `MomentFx.tsx` 의 `F` 한 줄 |
+| 도파민 모드 연출 | 도파민 세션의 판 (`src/fun/fine`, 설정 > 도파민 모드 > 움직임) | 예전 그림에 박자만 바꾼 판 (`fun.css` 의 `[data-moves='alt']`) | 그 선택자를 `:root[data-moves='fine']` 으로 |
+
+남겨 둔 판은 앱에 나오지 않고 `/dev/fine.html` 에서 나란히 본다. 예전 키프레임은 지우지 않는다(단순하게를 고르면 그대로 나온다). 어느 판이든 소리와 맞춘 때와 화면에서 내리는 때는 예전 판과 같아야 한다.
 
 ```
 node scripts/charkit.mjs strip <나올.png> skate clawd 6 4            # 촘촘하게, 초당 6장, 한 칸 4px
@@ -134,7 +153,8 @@ node scripts/charkit.mjs strip <나올.png> skate clawd 6 4 plain       # 단순
 - 건드리지 않는 것: 앉거나 누운 자세, 땅속에 든 순간(`sink`), 직각 돌기(`rot`), 입체 모습, 자벌레. 몸짓이 눌림(`sy`)을 이미 적은 구간은 그 값을 쓴다.
 - 새 몸짓을 쓸 때: 팔은 정수 칸으로, 뜀은 `lift` 로만 적으면 된다. 예비와 착지를 손으로 적었으면 그 구간에 `sy` 를 같이 적어 층이 겹쳐 얹지 않게 한다.
 - 화분이는 `finePlant`, 화면 효과는 `MomentFx` 의 `fine`(같은 설정을 따른다). 예전 판은 그대로 남아 있다.
-- 나란히 보기: `/dev/fine.html` (`?slow=4`, `?kind=mushroom`, `?strip=fist,droop@1.2&n=10&fps=12` 장면 띠).
+- 장면을 새로 그린 몸짓(`RICH`)에는 층을 얹지 않는다. 그 몸짓을 층으로 보려면 `clawdMovePose(m, t, seed, 'layer')` (견주기 화면에서만 쓴다).
+- 나란히 보기: `/dev/fine.html` (`?slow=4`, `?kind=mushroom`, `?strip=fist,droop@1.2&n=10&fps=12` 장면 띠. 판이 둘인 몸짓은 세 줄로 나온다).
 
 ## 7. 대사
 
@@ -157,6 +177,8 @@ node scripts/charkit.mjs strip <나올.png> skate clawd 6 4 plain       # 단순
 `?act=skate`(쉬다가 그 몸짓만), `?tree=xmas|newyear|off`, `?weather=rain|snow|wind|clear`
 
 `/dev/feel.html`: 순간마다 몸짓, 화면 효과, 효과음을 같이 보고 듣는 화면. 파일 하나로 뽑으려면 `node scripts/feel-pick.mjs <나올.html>`.
+
+`/dev/fine.html`: 예전 판과 촘촘한 판을 나란히 보는 화면(몸짓과 도파민 모드 연출). 파일 하나로 뽑으려면 `PAGE=fine node scripts/feel-pick.mjs <나올.html>`.
 
 ## 10. 하지 않는 것
 

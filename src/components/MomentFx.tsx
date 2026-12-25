@@ -16,6 +16,7 @@ import { fineMovesNow } from './looks'
  * 촘촘한 판 (12/25 오후): 설정 「움직임 그림」이 촘촘하게면 같은 효과에 사이 장면을 더한다. 길이와 자리는 그대로다.
  *   고리는 살짝 오므렸다 퍼지고(예비) 메아리 고리가 뒤따른다. 조각은 확 튀어 나갔다 느려지며 처지고, 꼬리 점이 한 박자 늦게 따라온다.
  *   불씨는 깜빡이며 좌우로 일렁이고, 빛 띠 앞에는 가는 빛줄이 먼저 지나간다. 단순한 판은 fine={false} 로 그대로 볼 수 있다.
+ *   fine="alt" 는 조각을 더하지 않고 박자만 바꾼 다른 판이다 (총괄 세션, 견주기 화면 /dev/fine.html 에서만 쓴다. momentFx.css 맨 아래).
  */
 export type FxKind = 'correct' | 'relief' | 'wrong' | 'combo' | 'stage' | 'turn' | 'goal'
 
@@ -51,8 +52,8 @@ const px = (v: number) => `${Math.round(v)}px`
 /** 연속 정답 불씨 개수: 3연속 8개에서 20연속 넘으면 18개까지 */
 export const emberCount = (n = 3) => Math.max(8, Math.min(18, 6 + Math.round(n * 0.6)))
 
-export function MomentFx({ kind, id = 0, n, className, fine }: { kind: FxKind; id?: number; n?: number; className?: string; fine?: boolean }) {
-  const F = fine ?? fineMovesNow()
+export function MomentFx({ kind, id = 0, n, className, fine }: { kind: FxKind; id?: number; n?: number; className?: string; fine?: boolean | 'alt' }) {
+  const F = fine === 'alt' ? false : (fine ?? fineMovesNow())
   const body = useMemo(() => {
     const seed = (id % 9973) + 1
     switch (kind) {
@@ -185,7 +186,7 @@ export function MomentFx({ kind, id = 0, n, className, fine }: { kind: FxKind; i
   }, [kind, id, n, F])
   const st: Vars = { '--fx-ms': `${FX_MS[kind]}ms` }
   return (
-    <div key={id} aria-hidden data-fx={kind} className={cn('fx', F && 'fx-fine', className)} style={st}>
+    <div key={id} aria-hidden data-fx={kind} className={cn('fx', F && 'fx-fine', fine === 'alt' && 'fx-alt', className)} style={st}>
       {body}
     </div>
   )

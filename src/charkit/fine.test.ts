@@ -42,10 +42,27 @@ describe('촘촘한 층', () => {
         expect(b.pose.u).toBe(a.pose.u)
       }
   })
-  it('팔은 반 칸 사이 장면을 지난다 (주먹 불끈)', () => {
+  it('팔은 반 칸 사이 장면을 지난다 (주먹 불끈을 층으로 볼 때)', () => {
+    // 주먹 불끈은 새로 그린 장면이 따로 생겨서(12/25 저녁에 합침) 앱에서는 그 장면이 나온다. 층은 'layer' 로 본다
     const seen = new Set<number>()
-    for (let t = 0; t < CLAWD_MOVES.fist; t += 1 / 60) seen.add(frontArm(clawdMovePose('fist', t, 0, true).pose))
+    for (let t = 0; t < CLAWD_MOVES.fist; t += 1 / 60) seen.add(frontArm(clawdMovePose('fist', t, 0, 'layer').pose))
     expect([...seen].some((v) => v % 1 !== 0)).toBe(true)
+  })
+  it("장면을 새로 그린 몸짓: 촘촘하게면 그 장면으로, 'layer' 면 사이 장면 층으로 (견주기 화면)", () => {
+    const both = FEEL.filter((m) => RICH[m])
+    expect(both.length).toBeGreaterThan(0)
+    for (const m of both)
+      for (let t = 0; t <= CLAWD_MOVES[m]; t += 0.37) {
+        expect(clawdMovePose(m, t, 3, true).pose.rich, m).toBeDefined()
+        const { pose, lift } = clawdMovePose(m, t, 3, 'layer')
+        expect(pose.rich, m).toBeUndefined()
+        expect(lift, `${m} ${t}`).toBe(clawdMovePose(m, t, 3).lift)
+        for (const kind of KINDS) {
+          const f = fakeCanvas()
+          drawClawd(f.c, 100, 100 - lift * 60, 4, pose, 1, kind)
+          if (f.bad() || (f.count() === 0 && (pose.sink ?? 0) < 8)) expect.fail(`${m} ${kind} ${t.toFixed(2)}초: 칸 ${f.count()}개, 잘못된 칸 ${f.bad()}개`)
+        }
+      }
   })
   it('뛰기 전에 움츠리고, 닿으면 눌리고 먼지 진행이 생긴다 (깜짝)', () => {
     // 깜짝(surprise)은 처음 0.36초 동안 폴짝 뛴다
