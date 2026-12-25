@@ -1,5 +1,7 @@
+import { BarChart3, BookOpen, CalendarDays, Headphones, Target, type LucideIcon } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { useNavLabels } from '@/lib/navPrefs'
+import { useUiLook } from '@/lib/uiLook'
 import { buzz } from '@/lib/sfx'
 import { Emoji } from '@/components/Emoji'
 
@@ -12,14 +14,17 @@ import { Emoji } from '@/components/Emoji'
  *  - 아이콘은 3D 이모지(Fluent Emoji 3D, public/emoji). 고르지 않은 탭은 색을 빼고 흐리게, 고른 탭은 제 색 + 통 튀기.
  *  - 고른 탭 뒤 알약(Material 3 active indicator)이 가운데서 옆으로 펴진다. 누르면 리플(lib/ripple.ts), 탭 바꿀 때 짧은 진동.
  * 화면 읽기: nav + aria-current, 단추마다 이름, 누르는 칸 48px 이상
+ *
+ * iOS 화면 모양 (12/25, lib/uiLook.ts): 애플 화면 지침대로 탭마다 이름표가 늘 보이고(「Include tab labels」), 그림은 3D 이모지 대신
+ * 선으로 그린 기호(SF Symbols 와 같은 결)이며, 고른 탭은 강조색으로 물든다. 통 튀기와 리플은 없다. 떠 있는 유리 막대는 iOS 26 탭 막대와 같아 그대로 둔다.
  */
 export type Tab = 'home' | 'practice' | 'hear' | 'records'
 
-const ITEMS: { key: Tab; label: string; emoji: string }[] = [
-  { key: 'home', label: '오늘', emoji: 'calendar' },
-  { key: 'practice', label: '연습', emoji: 'bullseye' },
-  { key: 'hear', label: '듣기', emoji: 'headphone' },
-  { key: 'records', label: '기록', emoji: 'chart-increasing' },
+const ITEMS: { key: Tab; label: string; emoji: string; glyph: LucideIcon }[] = [
+  { key: 'home', label: '오늘', emoji: 'calendar', glyph: CalendarDays },
+  { key: 'practice', label: '연습', emoji: 'bullseye', glyph: Target },
+  { key: 'hear', label: '듣기', emoji: 'headphone', glyph: Headphones },
+  { key: 'records', label: '기록', emoji: 'chart-increasing', glyph: BarChart3 },
 ]
 
 /** 탭 첫 화면 아래를 이만큼 비운다 (내용이 메뉴 뒤로 숨지 않게) */
@@ -31,14 +36,15 @@ const GLASS = 'border border-foreground/[0.08] bg-card/80 shadow-[0_12px_32px_-1
 
 export function NavBar({ tab, onTab, onStart, startLabel }: { tab: Tab; onTab: (t: Tab) => void; onStart: () => void; startLabel: string }) {
   // 이름표(설정 「글자, 보기」, 기본 끔). 끄면 글자는 화면 읽기에만 남고 메뉴가 낮아진다
-  const labels = useNavLabels()
+  const ios = useUiLook() === 'ios'
+  const labels = useNavLabels() || ios
   const h = labels ? 'h-[60px]' : 'h-[48px]'
-  const icon = labels ? 'size-[26px]' : 'size-[28px]'
+  const icon = ios ? 'size-[24px]' : labels ? 'size-[26px]' : 'size-[28px]'
   return (
-    <div className="pointer-events-none fixed inset-x-0 bottom-0 z-30 flex justify-center px-side-4 pb-[max(12px,calc(env(safe-area-inset-bottom)+8px))]">
+    <div data-slot="nav" className="pointer-events-none fixed inset-x-0 bottom-0 z-30 flex justify-center px-side-4 pb-[max(12px,calc(env(safe-area-inset-bottom)+8px))]">
       <div className="pointer-events-auto flex w-full max-w-[408px] items-center gap-[8px]">
         <nav aria-label="주요 메뉴" data-coach="nav-tabs" className={cn('flex min-w-0 flex-1 items-center rounded-full p-[4px]', GLASS)}>
-          {ITEMS.map(({ key, label, emoji }) => {
+          {ITEMS.map(({ key, label, emoji, glyph: Glyph }) => {
             const on = tab === key
             return (
               <button
@@ -56,10 +62,14 @@ export function NavBar({ tab, onTab, onStart, startLabel }: { tab: Tab; onTab: (
               >
                 {/* 고른 탭 뒤 알약: 가운데서 옆으로 펴진다 */}
                 <span aria-hidden className={cn('absolute inset-0 rounded-full bg-primary/[0.16] transition-[scale,opacity] duration-300 ease-[cubic-bezier(0.2,0,0,1)]', on ? 'scale-x-100 opacity-100' : 'scale-x-50 opacity-0')} />
-                <span key={on ? 'on' : 'off'} className={cn('relative', icon, on && 'nav-pop')}>
-                  <Emoji name={emoji} className={cn('size-full transition-[filter,opacity] duration-200', on ? '' : 'opacity-60 saturate-[0.15]')} />
-                </span>
-                <span className={cn('relative text-cap leading-tight', labels ? undefined : 'sr-only', on ? 'font-bold text-foreground' : 'font-medium text-muted-foreground')}>{label}</span>
+                {ios ? (
+                  <Glyph aria-hidden strokeWidth={on ? 2.4 : 2} className={cn('relative transition-colors duration-200', icon, on ? 'text-primary' : 'text-muted-foreground')} />
+                ) : (
+                  <span key={on ? 'on' : 'off'} className={cn('relative', icon, on && 'nav-pop')}>
+                    <Emoji name={emoji} className={cn('size-full transition-[filter,opacity] duration-200', on ? '' : 'opacity-60 saturate-[0.15]')} />
+                  </span>
+                )}
+                <span className={cn('relative text-cap leading-tight', labels ? undefined : 'sr-only', ios ? (on ? 'font-semibold text-primary' : 'font-medium text-muted-foreground') : on ? 'font-bold text-foreground' : 'font-medium text-muted-foreground')}>{label}</span>
               </button>
             )
           })}
@@ -75,8 +85,8 @@ export function NavBar({ tab, onTab, onStart, startLabel }: { tab: Tab; onTab: (
           data-coach="nav-start"
           className={cn('flex shrink-0 flex-col items-center justify-center gap-[2px] rounded-full text-foreground', GLASS, labels ? 'size-[68px]' : 'size-[56px]')}
         >
-          <Emoji name="open-book" className={cn('relative', icon)} />
-          {labels && <span className="relative text-cap leading-tight font-bold">학습</span>}
+          {ios ? <BookOpen aria-hidden strokeWidth={2.2} className={cn('relative text-primary', icon)} /> : <Emoji name="open-book" className={cn('relative', icon)} />}
+          {labels && <span className={cn('relative text-cap leading-tight', ios ? 'font-semibold text-primary' : 'font-bold')}>학습</span>}
         </button>
       </div>
     </div>

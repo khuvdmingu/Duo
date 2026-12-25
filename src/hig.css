@@ -1,0 +1,250 @@
+/*
+ * iOS 화면 모양 (12/25). html 에 data-ui="ios" 가 붙었을 때만 먹는다 (lib/uiLook.ts, 설정 > 글자, 보기 > 화면 모양).
+ * 기본 모양은 이 파일과 상관없다. 규칙과 점검 목록은 docs/hig.md.
+ *
+ * 이 파일의 규칙은 레이어 밖이라 Tailwind 클래스(레이어 안)를 늘 이긴다. 그래서 클래스 이름이 아니라
+ * 공용 부품에 달아 둔 data-slot 만 보고 고친다. 새 화면이 공용 부품을 쓰면 따로 할 일이 없다.
+ * 크기는 rem 으로 적는다: iOS 모양의 html 글자 크기는 17px(본문 17pt)이고 폰과 앱의 글자 크기 설정을 따라 같이 커진다.
+ */
+
+/* ---------- 색: 애플 시스템 색 (어두운 화면). 강조색은 앱의 남보라를 그대로 쓴다 (HIG: 앱의 강조색을 한 가지로) ---------- */
+[data-ui='ios'] {
+  --background: #000000;
+  --foreground: #ffffff;
+  --card: #1c1c1e;
+  --card-foreground: #ffffff;
+  --muted: #2c2c2e;
+  /* 둘째 글자색(secondaryLabel)을 카드 위에 얹은 색. 카드 위 5.9:1, 옅은 칸 위 4.8:1 */
+  --muted-foreground: #98989f;
+  --border: #38383a;
+  /* 입력 칸 테두리: 카드 위 3:1 이상 (12/19 접근성 V4 그대로) */
+  --input: #7c7c80;
+  --secondary: color-mix(in oklab, var(--primary) 22%, #1c1c1e);
+  --success: #30d158;
+  --success-soft: #0f2e18;
+  --danger: #ff453a;
+  --danger-soft: #3a1512;
+  --warning: #ff9f0a;
+  /* 아이폰에서는 시스템 글꼴(San Francisco, Apple SD 산돌고딕 Neo). 없는 기기에서는 원래 글꼴 그대로.
+     설정에서 글꼴을 고르면 lib/appFont.ts 가 html 에 직접 적으므로 그쪽이 이긴다 */
+  --font-sans: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Apple SD Gothic Neo', 'Pretendard Variable', Pretendard, system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ---------- 글자: 목록 줄 제목과 본문은 17pt(= 1rem), 큰 제목은 34pt ---------- */
+[data-ui='ios'] .text-body {
+  font-size: 1rem;
+}
+[data-ui='ios'] [data-slot='large-title'] {
+  font-size: 2rem;
+  line-height: 1.2;
+  letter-spacing: 0.01em;
+}
+
+/* ---------- 누름: 물결 대신 옅어졌다 돌아온다 (lib/ripple.ts 가 data-press 를 단다) ---------- */
+[data-ui='ios'] [data-press='down'] {
+  opacity: 0.5;
+}
+[data-ui='ios'] [data-press='up'] {
+  transition: opacity 0.26s ease;
+}
+/* 목록 줄은 옅어지는 대신 바탕이 밝아진다. 스위치 줄과 아래 메뉴는 그대로 둔다 */
+[data-ui='ios'] [data-slot='row'][data-press],
+[data-ui='ios'] [role='switch'][data-press],
+[data-ui='ios'] [data-slot='nav'] [data-press] {
+  opacity: 1;
+}
+[data-ui='ios'] [data-slot='row'][data-press='down'] {
+  background-color: #3a3a3c;
+}
+[data-ui='ios'] [data-slot='row'][data-press='up'] {
+  transition: background-color 0.3s ease;
+}
+[data-ui='ios'] [data-slot='row']:active {
+  scale: 1;
+}
+
+/* ---------- 스위치: 초록 바탕에 흰 손잡이 (51 x 31pt) ---------- */
+[data-ui='ios'] [data-slot='switch'] {
+  width: 3rem;
+  height: 1.8125rem;
+  border-width: 0;
+  background-color: #39393d;
+  transition: background-color 0.25s ease;
+}
+[data-ui='ios'] [data-slot='switch'][data-on] {
+  background-color: var(--success);
+}
+[data-ui='ios'] [data-slot='switch'] > span {
+  left: 2px;
+  width: 1.5625rem;
+  height: 1.5625rem;
+  background-color: #ffffff;
+  box-shadow: 0 3px 8px rgb(0 0 0 / 0.15), 0 3px 1px rgb(0 0 0 / 0.06);
+  transition: left 0.25s cubic-bezier(0.3, 1.2, 0.5, 1);
+}
+[data-ui='ios'] [data-slot='switch'][data-on] > span {
+  left: calc(100% - 1.5625rem - 2px);
+}
+
+/* ---------- 위 제목 줄: 제목은 가운데, 뒤로는 동그란 단추 (HIG: 표준 뒤로 기호만, 「뒤로」 글자 없이) ---------- */
+/* 가운데 칸은 내용과 상관없이 넓이가 정해져야 한다: 제목 칸이 제 넓이를 재는 칸(@container)이라 내용 넓이가 0 으로 잡힌다.
+   양옆이 좁으면 제목이 화면 한가운데에 오고, 오른쪽 단추가 많으면 아이폰처럼 제목이 왼쪽으로 조금 밀린다 */
+[data-ui='ios'] [data-slot='top-bar'] {
+  display: grid;
+  grid-template-columns: minmax(max-content, 1fr) minmax(0, 4fr) minmax(max-content, 1fr);
+  column-gap: 4px;
+  padding-left: 12px;
+  padding-right: 8px;
+}
+[data-ui='ios'] [data-slot='top-title'] {
+  text-align: center;
+}
+[data-ui='ios'] [data-slot='top-right'] {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.5rem;
+}
+[data-ui='ios'] [data-slot-back] {
+  justify-self: start;
+  width: 2.75rem;
+  height: 2.75rem;
+  max-width: none;
+  border-radius: 9999px;
+  /* 앱의 둥근 모서리는 스쿼클이라, 그대로 두면 원이 아니라 둥근 네모가 된다 */
+  corner-shape: round;
+  background-color: color-mix(in oklab, var(--muted) 85%, transparent);
+}
+[data-ui='ios'] [data-slot-back] svg {
+  width: 1.375rem;
+  height: 1.375rem;
+  stroke-width: 2.6;
+  translate: -1px 0;
+}
+
+/* ---------- 목록: 줄을 한 묶음으로 잇고, 가르는 선은 글자가 시작하는 자리부터 ---------- */
+[data-ui='ios'] [data-slot='rows-title'] {
+  padding-left: 1rem;
+  font-size: 0.8125rem;
+  font-weight: 400;
+}
+[data-ui='ios'] [data-slot='row'] {
+  position: relative;
+  border-width: 0;
+}
+[data-ui='ios'] [data-slot='row-title'] {
+  font-weight: 400;
+}
+[data-ui='ios'] [data-slot='chevron'] {
+  width: 0.875rem;
+  height: 0.875rem;
+  stroke-width: 3;
+  color: #5a5a5f;
+}
+/* 설정 메뉴: 그림은 색 칸 안의 기호로 (29pt) */
+[data-ui='ios'] [data-slot='row-icon'] {
+  width: 1.75rem;
+  height: 1.75rem;
+  padding: 0.3125rem;
+  border-radius: 0.4375rem;
+  background-color: var(--primary);
+  color: var(--primary-foreground);
+  stroke-width: 2.2;
+}
+/* 이미 이어진 묶음 (설정 메뉴) */
+[data-ui='ios'] [data-slot='rows'][data-joined] {
+  border-width: 0;
+}
+[data-ui='ios'] [data-slot='rows'][data-joined] > [data-slot='row'] {
+  border-top-width: 0;
+}
+[data-ui='ios'] [data-slot='rows'][data-joined] > [data-slot='row'] + [data-slot='row']::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: 3.5rem;
+  height: 1px;
+  background-color: var(--border);
+  transform: scaleY(0.5);
+  transform-origin: top;
+}
+/* 줄마다 떨어진 카드 (탭 첫 화면의 입구들): 붙여서 한 묶음으로 */
+[data-ui='ios'] [data-slot='rows']:not([data-joined]) {
+  gap: 0;
+}
+[data-ui='ios'] [data-slot='rows']:not([data-joined]) > [data-slot='row']:has(+ [data-slot='row']) {
+  border-bottom-right-radius: 0;
+  border-bottom-left-radius: 0;
+}
+[data-ui='ios'] [data-slot='rows']:not([data-joined]) > [data-slot='row'] + [data-slot='row'] {
+  border-top-left-radius: 0;
+  border-top-right-radius: 0;
+}
+[data-ui='ios'] [data-slot='rows']:not([data-joined]) > [data-slot='row'] + [data-slot='row']::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: 4rem;
+  height: 1px;
+  background-color: var(--border);
+  transform: scaleY(0.5);
+  transform-origin: top;
+}
+/* 줄이 아닌 것(라디오 카드 등)이 끼면 그 앞뒤는 띄운다 */
+[data-ui='ios'] [data-slot='rows']:not([data-joined]) > * + :not([data-slot='row']),
+[data-ui='ios'] [data-slot='rows']:not([data-joined]) > :not([data-slot='row']) + [data-slot='row'] {
+  margin-top: 0.5rem;
+}
+
+/* ---------- 둘 중 하나 고르기: 세그먼트 컨트롤 ---------- */
+[data-ui='ios'] [data-slot='segmented'] {
+  gap: 0;
+  padding: 2px;
+  border-radius: 0.75rem;
+  background-color: rgb(118 118 128 / 0.24);
+}
+[data-ui='ios'] [data-slot='segmented'] > button {
+  border-width: 0;
+  border-radius: 0.625rem;
+  background-color: transparent;
+  color: var(--foreground);
+  font-weight: 500;
+}
+[data-ui='ios'] [data-slot='segmented'] > button[aria-pressed='true'] {
+  background-color: #636366;
+  color: #ffffff;
+  font-weight: 600;
+  box-shadow: 0 3px 8px rgb(0 0 0 / 0.12), 0 3px 1px rgb(0 0 0 / 0.04);
+}
+
+/* ---------- 아래에서 올라오는 창: 뒤는 어둡게만, 손잡이는 36 x 5pt, 닫기는 동그란 회색 단추 ---------- */
+[data-ui='ios'] [data-slot='sheet-shade'] {
+  background-color: rgb(0 0 0 / 0.45);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+[data-ui='ios'] [data-slot='sheet']:not([data-center]) {
+  border-top-width: 0;
+}
+[data-ui='ios'] [data-slot='grabber'] {
+  top: 6px;
+  width: 36px;
+  height: 5px;
+  background-color: rgb(235 235 245 / 0.3);
+}
+[data-ui='ios'] [data-slot-close] {
+  background: radial-gradient(circle closest-side, var(--muted) 0 62%, transparent 64%);
+}
+[data-ui='ios'] [data-slot-close] svg {
+  width: 0.875rem;
+  height: 0.875rem;
+  stroke-width: 3;
+}
+/* 확인 묻기 (components/AskHost.tsx): 액션 시트라 손잡이가 없다 */
+[data-ui='ios'] [data-slot='sheet']:has(> [data-slot='ask-card']) > [data-slot='grabber'] {
+  display: none;
+}

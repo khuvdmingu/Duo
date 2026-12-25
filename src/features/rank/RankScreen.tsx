@@ -296,7 +296,7 @@ function GradeSection({ words, manual, onSet, goal, difficulty }: { words: numbe
   const g = GRADES[sel]
   const next = GRADES[sel + 1]
   // 글자를 키우면 이름 열 개가 한 줄에 붙어 버린다 → 다섯씩 두 줄 (12/22)
-  const [twoRows] = useState(() => parseFloat(getComputedStyle(document.documentElement).fontSize) > 17)
+  const [twoRows] = useState(() => parseFloat(getComputedStyle(document.documentElement).fontSize) > 17 || window.innerWidth < 480)
   const state = sel === mine ? 'mine' : sel < mine ? 'past' : 'ahead'
   return (
     <section className="flex flex-col gap-3 rounded-xl border bg-card p-4 break-keep">
@@ -317,7 +317,7 @@ function GradeSection({ words, manual, onSet, goal, difficulty }: { words: numbe
               setSel(i)
               setShowKo(false)
             }}
-            className="flex flex-col items-center gap-1 py-1"
+            className="flex min-h-11 flex-col items-center justify-center gap-1 py-1"
           >
             <span
               className={cn(

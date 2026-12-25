@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
-import { AudioLines, Bell, Download, Headphones, Image as ImageIcon, Info, Trophy, CalendarCheck, CalendarDays, ListMusic, Moon, ChevronRight, CloudSun, Smile, FastForward, Flag, Gauge, Globe, GraduationCap, Hand, Layers, Lightbulb, Mic, Music, PenLine, Percent, Repeat, RotateCcw, ShieldCheck, Sparkles, SpellCheck, Target, Vibrate, Volume2, VolumeX, type LucideIcon, Timer, Type, Tag, ALargeSmall, Languages, LayoutGrid, House, Smartphone, TreePine } from 'lucide-react'
+import { AppWindow, AudioLines, Bell, Download, Headphones, Image as ImageIcon, Info, Trophy, CalendarCheck, CalendarDays, ListMusic, Moon, ChevronRight, CloudSun, Smile, FastForward, Flag, Gauge, Globe, GraduationCap, Hand, Layers, Lightbulb, Mic, Music, PenLine, Percent, Repeat, RotateCcw, ShieldCheck, Sparkles, SpellCheck, Target, Vibrate, Volume2, VolumeX, type LucideIcon, Timer, Type, Tag, ALargeSmall, Languages, LayoutGrid, House, Smartphone, TreePine } from 'lucide-react'
 import { lines } from '@/components/Lines'
 import { Emoji } from '@/components/Emoji'
 import { Button } from '@/components/ui/button'
@@ -20,6 +20,7 @@ import { TEXT_SCALES, applyTextScale } from '@/lib/textScale'
 import { applyFont, fontOf } from '@/lib/appFont'
 import { FontAreas, FontPicker } from './FontPicker'
 import { setNavLabels } from '@/lib/navPrefs'
+import { setUiLook, useUiLook } from '@/lib/uiLook'
 import { getSettings } from '@/srs/session'
 import { dayKey } from '@/srs/streak'
 import { BackupPanel } from './BackupPanel'
@@ -117,6 +118,7 @@ async function persist(patch: Partial<Settings>): Promise<Settings> {
   applyTextScale(next.textScale)
   applyFont(next)
   setNavLabels(next.navLabels === true)
+  setUiLook(next.uiLook)
   applyAudioSettings(next)
   // 라디오가 트는 중이면 배경음악은 계속 꺼 둔다 (12/14 R3: 설정을 저장하면 다시 켜져 겹쳤다)
   if (radioState().playing) bgmConfigure({ muted: true })
@@ -133,6 +135,8 @@ async function persist(patch: Partial<Settings>): Promise<Settings> {
 
 export function SettingsScreen({ onExit, onGuide, onTour, onWidgets, start }: { onExit: () => void; onGuide?: () => void; onTour?: () => void; onWidgets?: () => void; start?: Sec }) {
   const [s, setS] = useState<Settings | null>(null)
+  // 지금 보이는 화면 모양 (주소의 ?ui= 로 묶어 둔 미리보기에서는 저장한 값과 다를 수 있다)
+  const uiLook = useUiLook()
   // start: 홈 도파민 모드 안내에서 바로 들어올 때 (12/8)
   const [sec, setSec] = useState<Sec | null>(start ?? null)
   // 갈래는 맨 위부터, 메뉴로 돌아오면 보던 자리로 (12/23: 메뉴가 한 화면보다 길어졌다)
@@ -663,6 +667,19 @@ export function SettingsScreen({ onExit, onGuide, onTour, onWidgets, start }: { 
         </Group>
         </>)}
         {sec === 'view' && (<>
+        <Field icon={AppWindow} label="화면 모양" hint="iOS를 고르면 아래 메뉴, 위 제목 줄, 목록, 스위치, 확인 창이 아이폰 기본 앱처럼 바뀌어요. 애플의 화면 지침(HIG)에 맞춘 모양이에요. 누를 때 물결 대신 단추가 옅어지고, 아이폰에서는 폰의 글자 크기 설정도 따라요.">
+          <Choices
+            value={uiLook}
+            onChange={(v) => {
+              setUiLook(v)
+              update({ uiLook: v })
+            }}
+            options={[
+              ['duo', '기본'],
+              ['ios', 'iOS'],
+            ]}
+          />
+        </Field>
         <Field icon={Type} label="글꼴" hint="네모반듯체는 영어가 없어서 영어만 원래 글꼴로 나와요. 앱에 없는 글꼴은 파일을 받아서 넣으면 이 폰에서만 써요.">
           <FontPicker s={s} update={update} />
         </Field>
@@ -697,16 +714,20 @@ export function SettingsScreen({ onExit, onGuide, onTour, onWidgets, start }: { 
             미리 보기: 오늘 새 단어 <b>20</b>개, 복습 <b>35</b>장 <span lang="en" className="font-word">abandon</span>
           </p>
         </Field>
-        <Toggle
-          icon={Tag}
-          label="아래 메뉴 이름표"
-          hint="떠 있는 아래 메뉴의 그림 밑에 「오늘, 연습, 듣기, 기록, 학습」 글자를 보여 줘요. 끄면 그림만 보이고 메뉴가 조금 낮아져요. 화면 읽기는 꺼도 이름을 읽어요."
-          on={s.navLabels === true}
-          onChange={(v) => {
-            setNavLabels(v)
-            update({ navLabels: v })
-          }}
-        />
+        {uiLook === 'ios' ? (
+          <p className="text-meta leading-5 text-muted-foreground">iOS 모양에서는 아래 메뉴의 이름표가 늘 보여요.</p>
+        ) : (
+          <Toggle
+            icon={Tag}
+            label="아래 메뉴 이름표"
+            hint="떠 있는 아래 메뉴의 그림 밑에 「오늘, 연습, 듣기, 기록, 학습」 글자를 보여 줘요. 끄면 그림만 보이고 메뉴가 조금 낮아져요. 화면 읽기는 꺼도 이름을 읽어요."
+            on={s.navLabels === true}
+            onChange={(v) => {
+              setNavLabels(v)
+              update({ navLabels: v })
+            }}
+          />
+        )}
         <LinkRow mark={<Timer className="size-6 text-primary" />} title="빈칸 쓰기 시간" sub="「퀴즈, 카드」에서 늘리거나 꺼요" onClick={() => go('quiz')} />
         <p className="text-meta leading-5 text-muted-foreground">움직임은 폰 접근성 설정의 「애니메이션 제거」를 따라요. 켜면 색종이, 캐릭터 움직임, 글자가 한 자씩 나오는 효과가 줄어요.</p>
         </>)}
@@ -869,6 +890,7 @@ export function SettingsScreen({ onExit, onGuide, onTour, onWidgets, start }: { 
 
 /** 설정 첫 화면 (12/9): 공부 · 소리 · 꾸미기 · 앱 네 묶음, 갈래마다 지금 설정을 한 줄로 */
 function SettingsMenu({ s, onOpen }: { s: Settings; onOpen: (x: Sec) => void }) {
+  const ios = useUiLook() === 'ios'
   const INPUT = { swipe: '스와이프', buttons: '버튼', both: '버튼+스와이프', slider: '슬라이더' } as const
   const VOICE = { female: '여자', male: '남자', mix: '번갈아' } as const
   const REVIEW = { normal: '복습 일반', reviewFirst: '복습 위주', custom: `복습 ${Math.round((s.reviewRatio ?? 0.6) * 100)}%`, reviewOnly: '복습만' } as const
@@ -888,7 +910,7 @@ function SettingsMenu({ s, onOpen }: { s: Settings; onOpen: (x: Sec) => void }) 
     voice: `${s.naturalVoice === false ? '폰 음성' : `AI ${VOICE[s.voiceGender ?? 'mix']} 목소리`}, ${s.speechRate.toFixed(1)}배${s.autoSpeak === false ? ', 카드 발음 끔' : ''}`,
     music: `${(s.bgm ?? 'auto') === 'off' ? '끔' : s.bgm === 'pick' ? '고른 곡' : '시간대 자동'}${mine ? `, 내 음악 ${mine}곡` : ''}${s.bgmSteady ? ', 크기 고정' : ''}`,
     sound: `${s.muted ? '소리 끄고 시작, ' : ''}효과음 ${Math.round((s.sfxVolume ?? 1) * 100)}%, 진동 ${s.haptics !== false ? '켬' : '끔'}${packSupported() && s.soundByHeadset !== false ? ', 이어폰 없으면 끔' : ''}`,
-    view: `${fontOf(s.font).name}, 글자 ${s.textScale ?? 100}%${s.navLabels === true ? ', 메뉴 이름 켬' : ''}`,
+    view: `${ios ? 'iOS 모양, ' : ''}${fontOf(s.font).name}, 글자 ${s.textScale ?? 100}%${!ios && s.navLabels === true ? ', 메뉴 이름 켬' : ''}`,
     home: `맨 위 ${HOME_TOP[s.homeTop ?? 'quote']}, ${WEATHER[s.weatherMode ?? 'live']}`,
     chars: `${party.map((p) => `${CHARACTER_NAME[p.kind]} ${p.n}`).join(', ')}${s.buddyPos === 'off' ? ', 학습 친구 끔' : ''}`,
     phone: `알림 ${s.reminderOn ? '켬' : '끔'}, ${APP_ICONS.find((x) => x.id === (s.appIcon ?? 'kiwi1'))?.label} 아이콘`,
@@ -903,17 +925,17 @@ function SettingsMenu({ s, onOpen }: { s: Settings; onOpen: (x: Sec) => void }) 
     <div className="flex flex-col gap-4">
       {MENU_GROUPS.map((g) => (
         <section key={g} className="flex flex-col gap-2">
-          <h3 className="px-1 text-cap font-semibold text-muted-foreground">{g}</h3>
-          <div className="overflow-hidden rounded-lg border bg-card">
+          <h3 data-slot="rows-title" className="px-1 text-cap font-semibold text-muted-foreground">{g}</h3>
+          <div data-slot="rows" data-joined="" className="overflow-hidden rounded-lg border bg-card">
             {SECTIONS.filter((x) => x.group === g && (x.key !== 'phone' || phoneOk())).map(({ key, title, icon: Icon }, i) => (
-              <button key={key} onClick={() => onOpen(key)} className={cn('flex w-full items-center gap-3 px-4 py-3 text-left active:bg-muted', i > 0 && 'border-t')}>
-                <Icon className="size-6 shrink-0 text-primary" aria-hidden />
+              <button key={key} data-slot="row" onClick={() => onOpen(key)} className={cn('flex w-full items-center gap-3 px-4 py-3 text-left active:bg-muted', i > 0 && 'border-t')}>
+                <Icon data-slot="row-icon" className="size-6 shrink-0 text-primary" aria-hidden />
                 <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-                  <span className="text-body font-semibold">{title}</span>
+                  <span data-slot="row-title" className="text-body font-semibold">{title}</span>
                   {/* 큰 글자에서는 한 줄에 다 안 들어간다: 자르지 않고 두 줄까지 내려 쓴다 (12/24 QA) */}
                   <span className="line-clamp-2 text-meta break-keep text-muted-foreground">{line[key]}</span>
                 </span>
-                <ChevronRight className="size-5 shrink-0 text-muted-foreground" />
+                <ChevronRight data-slot="chevron" className="size-5 shrink-0 text-muted-foreground" />
               </button>
             ))}
           </div>
@@ -927,8 +949,8 @@ function SettingsMenu({ s, onOpen }: { s: Settings; onOpen: (x: Sec) => void }) 
 /** 갈래 안 작은 묶음 (12/9): 제목 한 줄, 두 번째 묶음부터 위에 구분선 */
 function Group({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <section className="flex flex-col gap-6 border-t pt-6 first:border-t-0 first:pt-0">
-      <h3 className="-mb-3 text-cap font-semibold text-muted-foreground">{title}</h3>
+    <section data-slot="group" className="flex flex-col gap-6 border-t pt-6 first:border-t-0 first:pt-0">
+      <h3 data-slot="group-title" className="-mb-3 text-cap font-semibold text-muted-foreground">{title}</h3>
       {children}
     </section>
   )
@@ -1095,13 +1117,13 @@ function CharSection({ s, update }: { s: Settings; update: (p: Partial<Settings>
 /** 다른 갈래나 화면으로 가는 줄 (12/23) */
 function LinkRow({ mark, title, sub, onClick }: { mark: React.ReactNode; title: string; sub: string; onClick: () => void }) {
   return (
-    <button onClick={onClick} className="flex items-center gap-3 rounded-lg border bg-card px-4 py-3 text-left active:scale-[0.99]">
+    <button data-slot="row" onClick={onClick} className="flex items-center gap-3 rounded-lg border bg-card px-4 py-3 text-left active:scale-[0.99]">
       <span aria-hidden className="grid size-9 shrink-0 place-items-center text-[1.75rem] leading-none">{mark}</span>
       <span className="flex min-w-0 flex-1 flex-col">
-        <span className="text-body font-semibold">{title}</span>
+        <span data-slot="row-title" className="text-body font-semibold">{title}</span>
         <span className="text-meta text-muted-foreground">{sub}</span>
       </span>
-      <ChevronRight className="size-5 shrink-0 text-muted-foreground" />
+      <ChevronRight data-slot="chevron" className="size-5 shrink-0 text-muted-foreground" />
     </button>
   )
 }
@@ -1407,9 +1429,9 @@ const REVIEW_HELP = {
 
 function Choices<T extends string>({ value, onChange, options }: { value: T; onChange: (v: T) => void; options: [T, string][] }) {
   return (
-    <div className="flex gap-2">
+    <div data-slot="segmented" className="flex gap-2">
       {options.map(([v, label]) => (
-        <button key={v} onClick={() => onChange(v)} className={cn('h-11 flex-1 rounded-md border text-sm font-semibold', value === v ? 'border-primary bg-secondary text-secondary-foreground' : 'text-muted-foreground')}>
+        <button key={v} aria-pressed={value === v} onClick={() => onChange(v)} className={cn('h-11 flex-1 rounded-md border text-sm font-semibold', value === v ? 'border-primary bg-secondary text-secondary-foreground' : 'text-muted-foreground')}>
           {label}
         </button>
       ))}
@@ -1566,7 +1588,7 @@ function BgmNow() {
   return (
     <div className="flex items-center justify-between gap-2 text-meta text-muted-foreground">
       <span className="truncate">{now ? `🎵 ${now}` : '화면을 한 번 누르면 시작해요'}</span>
-      <button className="shrink-0 rounded-full border px-3 py-1 font-semibold active:bg-muted" onClick={() => bgmNext()}>
+      <button className="tap-44 shrink-0 rounded-full border px-3 py-1 font-semibold active:bg-muted" onClick={() => bgmNext()}>
         다음 곡
       </button>
     </div>
@@ -1765,7 +1787,7 @@ function ScoreInputs({ scores, goal, onChange }: { scores: TestScores; goal: Lev
 function Toggle({ icon: Icon, label, hint, on, onChange }: { icon?: LucideIcon; label: string; hint?: string; on: boolean; onChange: (v: boolean) => void }) {
   const help = useContext(HelpOn)
   return (
-    <button className="flex min-h-12 items-start justify-between gap-4 text-left" role="switch" aria-checked={on} onClick={() => onChange(!on)}>
+    <button data-slot="toggle" className="flex min-h-12 items-start justify-between gap-4 text-left" role="switch" aria-checked={on} onClick={() => onChange(!on)}>
       <span className="flex flex-col gap-1">
         <span className="flex items-center gap-2 text-sm font-semibold">
           {Icon && <Icon className="size-4 text-primary" aria-hidden />}
@@ -1783,7 +1805,7 @@ function Field({ icon: Icon, label, hint, children }: { icon?: LucideIcon; label
   // 이름표를 칸과 잇는다 (Duet U10): 이름표가 그냥 글이라 화면 읽기가 날짜·숫자 칸·슬라이더를 이름 없이 읽었다
   const id = useId()
   return (
-    <div className="flex flex-col gap-3" role="group" aria-labelledby={`${id}-l`} aria-describedby={hint && help ? `${id}-h` : undefined}>
+    <div data-slot="field" className="flex flex-col gap-3" role="group" aria-labelledby={`${id}-l`} aria-describedby={hint && help ? `${id}-h` : undefined}>
       <span id={`${id}-l`} className="flex items-center gap-2 text-sm font-semibold">
         {Icon && <Icon className="size-4 text-primary" aria-hidden />}
         {label}

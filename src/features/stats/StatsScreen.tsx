@@ -67,7 +67,7 @@ export function StatsScreen({ onExit, onRank, onMeasure }: { onExit: () => void;
             role="tab"
             aria-selected={tab === t}
             onClick={() => pick(t)}
-            className={cn('flex min-h-10 items-center justify-center gap-1 rounded-lg py-1 text-balance text-meta leading-tight font-semibold transition-colors', tab === t ? 'bg-card text-foreground shadow-sm' : 'text-muted-foreground')}
+            className={cn('flex min-h-11 items-center justify-center gap-1 rounded-lg py-1 text-balance text-meta leading-tight font-semibold transition-colors', tab === t ? 'bg-card text-foreground shadow-sm' : 'text-muted-foreground')}
           >
             <Icon className={cn('size-4', tab === t && 'text-primary')} aria-hidden />
             {label}

@@ -49,6 +49,7 @@ export function Button({ className, variant, size, children, ...props }: ButtonP
     <button
       data-slot="button"
       data-variant={variant ?? 'default'}
+      data-size={size ?? 'default'}
       className={cn(buttonVariants({ variant, size }), iconStart && !custom && size !== 'icon' && OPTICAL[size ?? 'default'], fixedH && 'min-h-0', className)}
       {...props}
     >

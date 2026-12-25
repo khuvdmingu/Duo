@@ -444,7 +444,7 @@ export function ListenScreen({ onExit, autoStart = false }: { onExit: () => void
               role="tab"
               aria-selected={src === s.key}
               onClick={() => setSrc(s.key)}
-              className={cn('shrink-0 rounded-full border px-4 py-2 text-meta font-semibold', src === s.key ? 'border-primary bg-primary text-primary-foreground' : 'bg-card text-muted-foreground')}
+              className={cn('min-h-11 shrink-0 rounded-full border px-4 py-2 text-meta font-semibold', src === s.key ? 'border-primary bg-primary text-primary-foreground' : 'bg-card text-muted-foreground')}
             >
               {SOURCE_LABEL[s.key]}
             </button>
@@ -507,7 +507,7 @@ export function ListenScreen({ onExit, autoStart = false }: { onExit: () => void
                     <span className="ml-2 text-sm font-normal tracking-normal text-warning">{targetOf(ex?.en, w.lemma).target.length}글자</span>
                   </p>
                 ) : (
-                  <button className="flex items-center gap-1 rounded-full border px-3 py-1.5 text-meta font-semibold text-muted-foreground active:bg-muted" onClick={() => setHintOn(true)}>
+                  <button className="tap-44 flex items-center gap-1 rounded-full border px-3 py-1.5 text-meta font-semibold text-muted-foreground active:bg-muted" onClick={() => setHintOn(true)}>
                     <Lightbulb className="size-4" /> 힌트
                   </button>
                 )}
@@ -569,13 +569,13 @@ export function ListenScreen({ onExit, autoStart = false }: { onExit: () => void
           </Button>
           {/* 빠르기 − 1.0× + (위젯에서 바꿔도 여기 맞춰짐) */}
           <div className="flex h-12 shrink-0 items-center rounded-md border">
-            <button className="h-full px-2.5 text-lg font-bold active:bg-muted" aria-label="느리게" onClick={() => void changeSpeed(-1)}>
+            <button className="tap-44 h-full px-2.5 text-lg font-bold active:bg-muted" aria-label="느리게" onClick={() => void changeSpeed(-1)}>
               −
             </button>
             <span className="min-w-10 text-center text-meta font-bold tabular-nums text-primary" aria-label="빠르기">
               {speedLabel(prefs?.speed ?? 1)}
             </span>
-            <button className="h-full px-2.5 text-lg font-bold active:bg-muted" aria-label="빠르게" onClick={() => void changeSpeed(1)}>
+            <button className="tap-44 h-full px-2.5 text-lg font-bold active:bg-muted" aria-label="빠르게" onClick={() => void changeSpeed(1)}>
               +
             </button>
           </div>
@@ -725,7 +725,7 @@ function Seg<T extends string | number | boolean>({ options, value, onChange }: 
           key={String(o.v)}
           aria-pressed={o.v === value}
           onClick={() => onChange(o.v)}
-          className={cn('h-9 min-w-12 rounded-md border px-2.5 text-meta font-semibold tabular-nums', o.v === value ? 'border-primary bg-secondary text-secondary-foreground' : 'text-muted-foreground')}
+          className={cn('tap-44 h-9 min-w-12 rounded-md border px-2.5 text-meta font-semibold tabular-nums', o.v === value ? 'border-primary bg-secondary text-secondary-foreground' : 'text-muted-foreground')}
         >
           {o.label}
         </button>

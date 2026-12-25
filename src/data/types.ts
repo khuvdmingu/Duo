@@ -389,6 +389,8 @@ export interface Settings {
   roundSize: 10 | 20 | 40
   /** 아래 메뉴 이름표 (12/19): 그림 아래 「오늘·연습·학습·듣기·기록」 글자. 없으면 끔 (12/19 밤 사용자: 「기본은 이름 없는 걸로」) */
   navLabels?: boolean
+  /** 화면 모양 (12/25, lib/uiLook.ts): duo = 기본, ios = 애플 화면 지침(HIG)에 맞춘 모양. 없으면 기본 */
+  uiLook?: 'duo' | 'ios'
   /** 앱 글자 크기 % (12/19 접근성, lib/textScale.ts). 없으면 100 */
   textScale?: 90 | 100 | 115 | 130 | 150
   /** 앱 글꼴 (12/22, lib/appFont.ts 의 key, 내 글꼴 파일은 my:번호). 없으면 Pretendard */

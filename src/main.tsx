@@ -7,7 +7,9 @@ import { AskHost } from '@/components/AskHost'
 import { ErrorBoundary } from '@/components/ErrorBoundary'
 import { installRipple } from '@/lib/ripple'
 import { installFold } from '@/lib/fold'
+import { installUiLook } from '@/lib/uiLook'
 import './index.css'
+import './hig.css'
 
 if (Capacitor.isNativePlatform()) {
   // 앱 안에서는 파일이 이미 들어 있으니 서비스 워커(오프라인 캐시)가 필요 없다
@@ -19,7 +21,10 @@ if (Capacitor.isNativePlatform()) {
 // 접고 펴기 알아채기와 창 크기에 맞는 배치 (첫 그림 전에)
 installFold()
 
-// 누름 리플 (Material 상태 층): 모든 단추에 한 번에
+// 화면 모양 (기본, iOS): 첫 그림 전에
+installUiLook()
+
+// 누름 효과: 기본 모양은 리플(Material 상태 층), iOS 모양은 옅어짐. 모든 단추에 한 번에
 installRipple()
 
 // Z1: 놓친 비동기 실패(Dexie 쓰기 실패 등)를 콘솔에라도 남긴다. 화면에는 띄우지 않는다

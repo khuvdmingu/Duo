@@ -117,7 +117,7 @@ export function StartSheet({
                 key={m.key}
                 onClick={() => setQuiz(m.key)}
                 aria-pressed={quiz === m.key}
-                className={cn('min-h-10 rounded-full border px-2 py-1 text-sm leading-tight font-semibold text-balance', quiz === m.key ? 'border-primary bg-secondary text-secondary-foreground' : 'text-muted-foreground')}
+                className={cn('min-h-11 rounded-full border px-2 py-1 text-sm leading-tight font-semibold text-balance', quiz === m.key ? 'border-primary bg-secondary text-secondary-foreground' : 'text-muted-foreground')}
               >
                 {m.label}
               </button>

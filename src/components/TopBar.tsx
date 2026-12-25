@@ -9,19 +9,20 @@ export function TopBar({ title, onBack, right }: { title?: string; onBack?: () =
   const h1 = useRef<HTMLHeadingElement>(null)
   useScreenTitle(title, h1)
   return (
-    <header className="top-bar pt-safe flex min-h-14 items-center gap-2 px-2">
+    <header data-slot="top-bar" className="top-bar pt-safe flex min-h-14 items-center gap-2 px-2">
       {onBack ? (
-        <Button variant="ghost" size="icon" className="max-w-[48px] shrink-0" onClick={onBack} aria-label="뒤로">
+        <Button variant="ghost" size="icon" data-slot-back="" className="max-w-[48px] shrink-0" onClick={onBack} aria-label="뒤로">
           <ChevronLeft />
         </Button>
       ) : (
         <div className="w-2" />
       )}
       {/* 제목이 길면 두 줄까지. 오른쪽 단추가 많아 자리가 48px 도 안 남으면(학습 화면, 글자 150%) 글자 조각 대신 비워 둔다. 화면 읽기에는 그대로 읽힌다 (12/23) */}
-      <div className="@container min-w-0 flex-1">
+      <div data-slot="top-title" className="@container min-w-0 flex-1">
         <h1 ref={h1} tabIndex={-1} className="line-clamp-2 text-base leading-tight font-semibold break-keep outline-none @max-[48px]:opacity-0">{title}</h1>
       </div>
-      {right}
+      {/* 오른쪽 단추 묶음: 기본 모양에서는 칸이 없는 것처럼(contents) 예전 그대로 놓이고, iOS 모양에서는 제목을 가운데 두려고 한 칸이 된다 (src/hig.css) */}
+      <div data-slot="top-right" className="contents">{right}</div>
     </header>
   )
 }

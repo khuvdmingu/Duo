@@ -31,7 +31,7 @@ export function lockScroll(): () => void {
 /** 창 제목 줄 오른쪽의 닫기 단추. 아래에 「닫기」나 「확인」이 없는 창에 붙인다 */
 export function SheetClose({ onClose, className }: { onClose: () => void; className?: string }) {
   return (
-    <Button variant="ghost" size="icon" className={cn('shrink-0 text-muted-foreground', className)} aria-label="닫기" onClick={onClose}>
+    <Button variant="ghost" size="icon" data-slot-close="" className={cn('shrink-0 text-muted-foreground', className)} aria-label="닫기" onClick={onClose}>
       <X />
     </Button>
   )
@@ -111,7 +111,7 @@ export function Sheet({
     }
   }, [dismissable])
   return (
-    <div ref={shade} className={cn('fixed inset-0 flex justify-center bg-black/55 backdrop-blur-[2px]', center ? 'items-center px-side-6' : 'items-end px-side-0', z)} onClick={dismissable ? () => close.current() : undefined}>
+    <div ref={shade} data-slot="sheet-shade" className={cn('fixed inset-0 flex justify-center bg-black/55 backdrop-blur-[2px]', center ? 'items-center px-side-6' : 'items-end px-side-0', z)} onClick={dismissable ? () => close.current() : undefined}>
       {backdrop}
       <div
         ref={ref}
@@ -119,11 +119,13 @@ export function Sheet({
         aria-modal="true"
         aria-label={label}
         tabIndex={-1}
+        data-slot="sheet"
+        data-center={center ? '' : undefined}
         // 어떤 창이든 화면보다 길어지면 스크롤된다 (글자 150%, 12/23). 가운데만 스크롤하는 창은 className 의 max-h 가 이긴다
         className={cn('max-h-[92dvh] overflow-y-auto overscroll-contain', className ?? 'sheet-in flex w-full max-w-[440px] flex-col gap-2 rounded-t-[38px] border-t bg-card px-4 pt-5 pb-sheet', 'relative outline-none')}
         onClick={(e) => e.stopPropagation()}
       >
-        {drag && <span aria-hidden className="pointer-events-none absolute top-2 left-1/2 h-1 w-9 -translate-x-1/2 rounded-full bg-muted-foreground/40" />}
+        {drag && <span aria-hidden data-slot="grabber" className="pointer-events-none absolute top-2 left-1/2 h-1 w-9 -translate-x-1/2 rounded-full bg-muted-foreground/40" />}
         {children}
       </div>
     </div>

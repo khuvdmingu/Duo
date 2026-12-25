@@ -61,7 +61,7 @@ export function LabSection({ s, update }: { s: Settings; update: (p: Partial<Set
           const on = !!s.lab?.[x.key]
           return (
             <div key={x.key} className={cn('flex flex-col gap-2 rounded-2xl border px-4 py-3', on && 'border-primary/50')}>
-              <button className="flex items-center justify-between gap-4 text-left" role="switch" aria-checked={on} onClick={() => update({ lab: { ...s.lab, [x.key]: !on } })}>
+              <button className="flex min-h-11 items-center justify-between gap-4 text-left" role="switch" aria-checked={on} onClick={() => update({ lab: { ...s.lab, [x.key]: !on } })}>
                 <span className="text-body font-semibold">
                   {x.emoji} {x.title}
                 </span>
@@ -75,7 +75,7 @@ export function LabSection({ s, update }: { s: Settings; update: (p: Partial<Set
                 <span className="mr-1 font-semibold text-foreground">📚 공부</span>
                 {x.study}
               </p>
-              <button className="flex items-center gap-1.5 self-start text-meta font-semibold text-primary" onClick={() => setDemo(demoOf(x.key))}>
+              <button className="tap-44 flex items-center gap-1.5 self-start text-meta font-semibold text-primary" onClick={() => setDemo(demoOf(x.key))}>
                 <MessageCircle className="size-4" aria-hidden /> 클라드 설명 보기
               </button>
               {/* 밈 짤을 켜면 내 짤 넣기 */}
@@ -89,7 +89,7 @@ export function LabSection({ s, update }: { s: Settings; update: (p: Partial<Set
       </div>
 
       <button
-        className="flex items-center gap-1.5 self-start text-meta text-muted-foreground"
+        className="tap-44 flex items-center gap-1.5 self-start text-meta text-muted-foreground"
         onClick={async () => {
           await resetCoach()
           setReset(true)

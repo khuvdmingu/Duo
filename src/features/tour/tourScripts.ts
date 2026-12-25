@@ -219,6 +219,7 @@ export const FEATURES: { title: string; tab: Tab; items: Feature[] }[] = [
       { id: 'voice', emoji: '🗣️', title: '발음 음성 받아 두기', text: '한 번 받아 두면 인터넷이 없어도 발음이 나와요. 여자, 남자 목소리도 여기서 골라요.', go: 'settings-voice', when: onPhone },
       { id: 'music', emoji: '🎵', title: '내 음악 넣기', text: '폰에 있는 음악을 넣어 공부할 때 틀어요. 기본 곡을 고르거나 끄는 것도 여기서 해요.', go: 'settings-music' },
       { id: 'font', emoji: '🔤', title: '글꼴 고르기', text: '도트 글꼴처럼 게임 느낌 나는 글꼴로 바꿔요. 앱 전체나 고른 탭에만 쓸 수 있어요.', go: 'settings-view', since: '2026-12-22' },
+      { id: 'uilook', emoji: '📱', title: '화면 모양 고르기', text: '아이폰 기본 앱처럼 보이게 바꿔요. 아래 메뉴에 이름표가 붙고, 목록과 스위치, 확인 창이 iOS 모양이 돼요.', go: 'settings-view', since: '2026-12-25' },
       { id: 'text', emoji: 'light-bulb', title: '글자 크기', text: '글자를 작게부터 아주 크게까지 골라요. 아래 메뉴 이름표도 여기서 켜요.', go: 'settings-view' },
       { id: 'remind', emoji: 'bell', title: '학습 알림', text: '평일은 출근길, 점심, 퇴근길에 한 번씩 알려요. 그 시간에 이미 했으면 건너뛰어요.', go: 'settings-phone', when: onPhone },
       { id: 'appicon', emoji: '📲', title: '앱 아이콘 바꾸기', text: '폰 홈 화면에 보이는 아이콘을 스물네 가지에서 골라요. 클라드, 키위, 글자 탭으로 나뉘어 있어요.', go: 'settings-phone', since: '2026-12-23', when: onPhone },

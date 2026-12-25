@@ -439,7 +439,7 @@ export function Coach({ steps, onDone, title = '클라드' }: { steps: CoachStep
             <div className="flex items-center justify-between gap-2" onClick={(e) => e.stopPropagation()}>
               {/* 마지막 장에는 빈 단추를 두지 않는다 (12/24 QA H5: 글 없는 단추가 「버튼」으로만 읽혔다) */}
               {i < steps.length - 1 ? (
-                <button className="px-1 py-2 text-meta text-muted-foreground" onClick={close}>
+                <button className="tap-44 px-1 py-2 text-meta text-muted-foreground" onClick={close}>
                   건너뛰기
                 </button>
               ) : (

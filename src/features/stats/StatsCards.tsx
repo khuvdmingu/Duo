@@ -57,11 +57,11 @@ export function YearHeatmap({ ins }: { ins: Insights }) {
           연간 학습
         </CardTitle>
         <span className="flex items-center gap-1">
-          <button aria-label="이전 해" className="rounded-full p-1 text-muted-foreground active:bg-muted" onClick={() => setYear(year - 1)}>
+          <button aria-label="이전 해" className="tap-44 rounded-full p-1 text-muted-foreground active:bg-muted" onClick={() => setYear(year - 1)}>
             <ChevronLeft className="size-4" />
           </button>
           <span className="text-sm font-semibold tabular-nums">{year}</span>
-          <button aria-label="다음 해" className="rounded-full p-1 text-muted-foreground active:bg-muted disabled:opacity-30" disabled={year >= new Date().getFullYear()} onClick={() => setYear(year + 1)}>
+          <button aria-label="다음 해" className="tap-44 rounded-full p-1 text-muted-foreground active:bg-muted disabled:opacity-30" disabled={year >= new Date().getFullYear()} onClick={() => setYear(year + 1)}>
             <ChevronRight className="size-4" />
           </button>
         </span>
@@ -219,7 +219,7 @@ function Segmented<T extends string>({ value, onChange, options, small }: { valu
           role="tab"
           aria-selected={value === v}
           onClick={() => onChange(v)}
-          className={cn('rounded-md font-semibold transition-colors', small ? 'px-3 py-1 text-cap' : 'py-1.5 text-meta', value === v ? 'bg-card text-foreground shadow-sm' : 'text-muted-foreground')}
+          className={cn('tap-44 rounded-md font-semibold transition-colors', small ? 'px-3 py-1 text-cap' : 'py-1.5 text-meta', value === v ? 'bg-card text-foreground shadow-sm' : 'text-muted-foreground')}
         >
           {label}
         </button>

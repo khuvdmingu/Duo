@@ -93,14 +93,14 @@ export function ReadingScreen({ onExit, startId }: { onExit: () => void; startId
               <button
                 key={lv}
                 onClick={() => setLvSel(toggleIn(lvSel, lv))}
-                className={cn('h-9 rounded-full border px-4 text-sm', lvSel.has(lv) ? 'border-primary bg-secondary font-semibold text-secondary-foreground' : 'text-muted-foreground')}
+                className={cn('tap-44 h-9 rounded-full border px-4 text-sm', lvSel.has(lv) ? 'border-primary bg-secondary font-semibold text-secondary-foreground' : 'text-muted-foreground')}
               >
                 {lv} <span className="font-normal tabular-nums">{READINGS.filter((x) => x.level === lv).length}</span>
               </button>
             ))}
             <button
               onClick={() => setUnreadOnly(!unreadOnly)}
-              className={cn('h-9 rounded-full border px-4 text-sm', unreadOnly ? 'border-primary bg-secondary font-semibold text-secondary-foreground' : 'text-muted-foreground')}
+              className={cn('tap-44 h-9 rounded-full border px-4 text-sm', unreadOnly ? 'border-primary bg-secondary font-semibold text-secondary-foreground' : 'text-muted-foreground')}
             >
               안 읽은 것만
             </button>
@@ -110,7 +110,7 @@ export function ReadingScreen({ onExit, startId }: { onExit: () => void; startId
               <button
                 key={t}
                 onClick={() => setTopicSel(toggleIn(topicSel, t))}
-                className={cn('h-8 rounded-full border px-3 text-meta', topicSel.has(t) ? 'border-primary bg-secondary font-semibold text-secondary-foreground' : 'text-muted-foreground')}
+                className={cn('tap-44 h-9 rounded-full border px-3 text-meta', topicSel.has(t) ? 'border-primary bg-secondary font-semibold text-secondary-foreground' : 'text-muted-foreground')}
               >
                 {t}
               </button>

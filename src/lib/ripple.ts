@@ -7,6 +7,9 @@
  *  - 단추가 position: static 이면 그동안만 relative 로 두었다가 되돌린다.
  *  - 화면 대부분을 덮는 큰 칸, 끈 단추, data-no-ripple 안쪽은 건너뛴다.
  *  - 움직임 줄이기면 퍼지지 않고 옅게 깜빡이기만.
+ *
+ * iOS 화면 모양(12/25, lib/uiLook.ts)에서는 리플을 그리지 않는다. 애플 화면에는 물결이 없고, 누르는 동안 단추가 옅어졌다가
+ * 손을 떼면 돌아온다. 눌린 단추에 data-press 를 달았다 떼고, 모양은 src/hig.css 가 그린다 (목록 줄은 옅어지는 대신 바탕이 밝아진다).
  */
 const SEL = 'button, a[href], [role="button"], [role="tab"], [role="switch"], [role="menuitem"], [role="option"]'
 const ALPHA = 0.14
@@ -18,6 +21,28 @@ export function installRipple() {
   document.addEventListener('pointerdown', onDown, { capture: true, passive: true })
 }
 
+/** iOS 모양의 누름: 누르는 동안 down, 손을 떼면 up 으로 0.26초 동안 돌아온 뒤 지운다 */
+function pressDim(el: HTMLElement) {
+  el.dataset.press = 'down'
+  let done = false
+  const release = () => {
+    if (done) return
+    done = true
+    window.removeEventListener('pointerup', release, true)
+    window.removeEventListener('pointercancel', release, true)
+    // 짧게 톡 눌러도 눌린 것이 보이게 조금 둔다
+    window.setTimeout(() => {
+      el.dataset.press = 'up'
+      window.setTimeout(() => {
+        if (el.dataset.press === 'up') delete el.dataset.press
+      }, 260)
+    }, 60)
+  }
+  window.addEventListener('pointerup', release, true)
+  window.addEventListener('pointercancel', release, true)
+  window.setTimeout(release, 2500)
+}
+
 function onDown(e: PointerEvent) {
   if (e.button !== 0 || !e.isPrimary) return
   const el = (e.target as Element | null)?.closest?.(SEL) as HTMLElement | null
@@ -27,6 +52,7 @@ function onDown(e: PointerEvent) {
   if (r.width < 12 || r.height < 12 || r.width * r.height > window.innerWidth * window.innerHeight * 0.6) return
   const cs = getComputedStyle(el)
   if (cs.display === 'contents' || cs.display === 'inline') return
+  if (document.documentElement.dataset.ui === 'ios') return pressDim(el)
   const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
 
   const restorePos = cs.position === 'static' ? el.style.position : null

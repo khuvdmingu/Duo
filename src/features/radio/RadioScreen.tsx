@@ -328,7 +328,7 @@ function StoredFiles({ files, keep }: { files: Record<string, RadioFile>; keep: 
         최근 {KEEP_FILES}편만 남겨요. 넘으면 다 들은 것과 오래 안 들은 것부터 저절로 지워요.
       </span>
       <button
-        className={cn('h-9 shrink-0 rounded-full border px-3 text-meta font-semibold whitespace-nowrap active:bg-muted', sure ? 'border-danger/60 text-danger' : 'text-muted-foreground')}
+        className={cn('tap-44 h-9 shrink-0 rounded-full border px-3 text-meta font-semibold whitespace-nowrap active:bg-muted', sure ? 'border-danger/60 text-danger' : 'text-muted-foreground')}
         onClick={() => {
           if (!sure) return setSure(true)
           setSure(false)
@@ -354,7 +354,7 @@ function Chip({ on, onClick, children, small = false, warn = false }: { on: bool
       onClick={onClick}
       className={cn(
         'inline-flex shrink-0 items-center rounded-full border font-semibold whitespace-nowrap',
-        small ? 'h-9 px-2.5 text-meta' : 'h-10 px-3.5 text-note',
+        small ? 'min-h-11 px-2.5 text-meta' : 'min-h-11 px-3.5 text-note',
         on ? (warn ? 'border-warning/70 bg-warning/15 text-warning' : 'border-primary/60 bg-secondary text-secondary-foreground') : warn ? 'border-border bg-background/60 text-warning/80' : 'border-border bg-background/60 text-muted-foreground',
       )}
     >
@@ -508,7 +508,7 @@ function PlayerView({
                   void radioSpeed(s)
                   setSpeedOpen(false)
                 }}
-                className={cn('h-10 min-w-0 flex-1 rounded-full border px-0 text-meta font-semibold whitespace-nowrap tabular-nums', rs.speed === s ? 'border-primary bg-secondary text-secondary-foreground' : 'bg-background text-muted-foreground')}
+                className={cn('min-h-11 min-w-0 flex-1 rounded-full border px-0 text-meta font-semibold whitespace-nowrap tabular-nums', rs.speed === s ? 'border-primary bg-secondary text-secondary-foreground' : 'bg-background text-muted-foreground')}
               >
                 {speedText(s)}
               </button>
@@ -524,7 +524,7 @@ function PlayerView({
                 role="tab"
                 aria-selected={view === t.v}
                 onClick={() => onView(t.v)}
-                className={cn('h-8 min-w-0 flex-1 rounded-full text-meta font-semibold whitespace-nowrap transition-colors', view === t.v ? 'bg-secondary text-secondary-foreground ring-1 ring-primary/50' : 'text-muted-foreground')}
+                className={cn('tap-44 h-8 min-w-0 flex-1 rounded-full text-meta font-semibold whitespace-nowrap transition-colors', view === t.v ? 'bg-secondary text-secondary-foreground ring-1 ring-primary/50' : 'text-muted-foreground')}
               >
                 {t.label}
               </button>
@@ -676,7 +676,7 @@ function Cover({
                 <span className="whitespace-nowrap">받아 뒀어요,</span>
                 <span className="whitespace-nowrap">인터넷 없이 들어요 ({fmtMB(file.bytes)})</span>
               </span>
-              <button className="h-9 rounded-full px-3 text-meta font-semibold text-muted-foreground active:bg-muted" onClick={onRemove}>
+              <button className="tap-44 h-9 rounded-full px-3 text-meta font-semibold text-muted-foreground active:bg-muted" onClick={onRemove}>
                 지우기
               </button>
             </>
@@ -688,7 +688,7 @@ function Cover({
           ) : (
             <>
               <span className="flex-1 text-meta leading-5 text-muted-foreground">{dl === 'token' ? '받지 못했어요. 넣어 둔 토큰이 안 돼요. 설정의 「도움말, 버전」에서 토큰을 확인해 주세요.' : dl === 'missing' ? '받지 못했어요. 이 회차의 음성을 찾지 못했어요. 다른 회차도 안 되면 설정의 「도움말, 버전」에서 토큰을 확인해 주세요.' : dl === 'err' ? '받지 못했어요. 인터넷을 확인하고 「받기」를 다시 눌러 주세요.' : '지금은 인터넷으로 들어요. 받아 두면 지하철에서도 끊기지 않아요.'}</span>
-              <button className="flex h-10 shrink-0 items-center gap-1.5 rounded-full border px-3 text-meta font-semibold active:bg-muted" onClick={onDownload}>
+              <button className="flex min-h-11 shrink-0 items-center gap-1.5 rounded-full border px-3 text-meta font-semibold active:bg-muted" onClick={onDownload}>
                 <Download className="size-4" /> 받기{ep.bytes ? ` ${fmtMB(ep.bytes)}` : ''}
               </button>
             </>
@@ -818,7 +818,7 @@ function IndexView({ ep, cat, index, t, onJump }: { ep: Episode; cat: Category; 
                     key={tt}
                     onClick={() => onJump(tt)}
                     aria-label={`${x.term}, ${fmtClock(tt)}부터 듣기`}
-                    className={cn('inline-flex h-9 items-center gap-1 rounded-full px-3 text-meta font-semibold tabular-nums transition-colors active:bg-primary/30', now ? 'bg-primary text-primary-foreground' : 'bg-primary/10 text-primary')}
+                    className={cn('tap-44 inline-flex h-9 items-center gap-1 rounded-full px-3 text-meta font-semibold tabular-nums transition-colors active:bg-primary/30', now ? 'bg-primary text-primary-foreground' : 'bg-primary/10 text-primary')}
                   >
                     <Play className="size-3 fill-current" /> {fmtClock(tt)}
                   </button>
