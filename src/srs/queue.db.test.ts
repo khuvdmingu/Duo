@@ -84,16 +84,27 @@ describe('빈칸·듣기 시험 전 3주 당기기 (12/11 3차 결정 ② — 12
   const skill = (id: string, due: number, last: number | null, s: 'spelling' | 'listening' = 'spelling') =>
     ({ id: `${id}|${s}`, wordId: id, skill: s, unlocked: 1 as const, due, fsrs: { state: 2, reps: 3, lapses: 0, stability: 60, difficulty: 5, dueAt: new Date(due), lastReviewAt: last === null ? null : new Date(last), scheduledDays: 60, learningStep: 0, stabilityFast: 1, scheduleStatus: 'review' } }) as never
   it('pulledDue: 목표 날짜를 넘는 간격만 시험 전 3주 안의 날로, 3주 안에 이미 봤거나 목표 날짜 전에 오는 카드는 그대로', async () => {
-    const { pulledDue, GOAL_PULL_DAYS } = await import('./graduate')
+    const { pulledDue, GOAL_PULL_DAYS, GOAL_PULL_SPARE } = await import('./graduate')
     const now = new Date('2026-12-20T09:00:00').getTime()
     const far = skill('far#n', goalDay + 40 * DAY, now - DAY)
     const p = pulledDue(far, goalDate, now)!
     expect(p).toBeGreaterThanOrEqual(goalDay - (GOAL_PULL_DAYS - 1) * DAY)
-    expect(p).toBeLessThanOrEqual(goalDay)
+    expect(p).toBeLessThanOrEqual(goalDay - GOAL_PULL_SPARE * DAY)
     expect(pulledDue(skill('near#n', goalDay - 5 * DAY, now - DAY), goalDate, now)).toBeNull() // 시험 전에 온다
     expect(pulledDue(skill('seen#n', goalDay + 40 * DAY, goalDay - 3 * DAY), goalDate, goalDay - 2 * DAY)).toBeNull() // 3주 안에 봤다
     expect(pulledDue({ ...(far as object), skill: 'meaning' } as never, goalDate, now)).toBeNull() // 뜻 카드는 안 당김
     expect(pulledDue(far, goalDate, goalDay + 2 * DAY)).toBeNull() // 목표 날짜가 지났다
+  })
+  it('당기는 날은 앞 18일에만 흩는다: 마지막 3일은 밀린 카드가 나오는 날로 비운다 (12/25 결정)', async () => {
+    const { pulledDue, GOAL_PULL_DAYS, GOAL_PULL_SPARE } = await import('./graduate')
+    const now = new Date('2026-12-20T09:00:00').getTime()
+    const windowStart = goalDay - (GOAL_PULL_DAYS - 1) * DAY
+    const days = new Set<number>()
+    for (let i = 0; i < 600; i++) days.add(Math.round((pulledDue(skill(`w${i}#n`, goalDay + 40 * DAY, now - DAY), goalDate, now)! - windowStart) / DAY))
+    expect([...days].sort((a, b) => a - b)).toEqual(Array.from({ length: GOAL_PULL_DAYS - GOAL_PULL_SPARE }, (_, i) => i))
+    // 마지막 3일에 들어서도 아직 못 본 카드는 계속 나온다 (당긴 날이 지났으니 오늘 복습에 든다)
+    const late = pulledDue(skill('late#n', goalDay + 40 * DAY, now - DAY), goalDate, goalDay - DAY)!
+    expect(late).toBeLessThanOrEqual(goalDay - DAY)
   })
   it('selectDue: 당긴 날이 되면 저장된 복습일이 시험 뒤여도 오늘 복습에 든다 · 빈칸 간격엔 더 이상 21일 상한이 없다', async () => {
     const { selectDue, applyReview } = await import('./session')

@@ -61,9 +61,12 @@ describe('②④ 한 번 묻기', () => {
   it('품사만 바꾼 같은 뜻은 묻지 않는다', () => {
     const answer = word({ lemma: 'answer', pos: 'n', ko: '대답', moreSenses: [{ ko: '대답하다', pos: 'v' }] })
     expect(pickPosAsk(answer, [])).toBeNull()
-    // 대표 뜻이 아닌 같은 품사 뜻과 줄기가 같아도 마찬가지
+  })
+  it('대표 뜻이 아닌 같은 품사 뜻과만 줄기가 같으면 한 번 묻는다 (12/25 결정)', () => {
+    // 같은 품사의 다른 뜻(확인하다)은 앱이 따로 묻지 않는다. 그 뜻까지 아는 것으로 치면 배운 적 없는 뜻이 물음 없이 지나간다
     const check = word({ lemma: 'check', pos: 'v', ko: '살펴보다', moreSenses: [{ ko: '확인하다' }, { ko: '확인', pos: 'n' }] })
-    expect(pickPosAsk(check, [])).toBeNull()
+    expect(pickPosAsk(check, [])).toEqual({ kind: 'sense', key: senseKey('확인'), sense: 1, pos: 'n', ko: '확인' })
+    expect(pickPosAsk({ ...check, posAsk: withPosAsk(check, senseKey('확인'), true, 1) }, [])).toBeNull()
   })
   it('그 품사가 따로 줄로 있으면 그 줄이 맡는다', () => {
     const noun = word({ lemma: 'address', pos: 'n', ko: '주소', moreSenses: [{ ko: '다루다', pos: 'v' }] })

@@ -15,7 +15,8 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
  *   FLOW_SEED=3 (다른 사람), FLOW_CAP_MIN=3 (하루 3분만 공부), FLOW_MEMORY=fsrs (밀린 카드를 FSRS 대로 잊음),
  *   FLOW_INTRO_SEC=12 (새 단어 소개에 12초), FLOW_REVIEW_MODE=reviewFirst (복습 위주 설정)
  * 12/24 에 이것으로 본 것: 잰 속도(pace.ts 의 답 하나 초)가 새 단어 소개 시간만큼 길게 잡혀 「이대로면」이 실제보다 낮게 나온다
- *   (FLOW_MEMORY=fsrs FLOW_INTRO_SEC=12 FLOW_CAP_MIN=3 → 10일째 예상 38%, 실제 63%). 고칠지는 사용자 결정 대기
+ *   (FLOW_MEMORY=fsrs FLOW_INTRO_SEC=12 FLOW_CAP_MIN=3 → 10일째 예상 38%, 실제 63%).
+ * 12/25 에 이어진 두 답 사이 시간의 가운데값으로 재게 고쳤다: 같은 학습자에서 잰 속도 8초(학습자의 실제 답 시간), 10일째 예상 57%, 실제 63%
  */
 vi.mock('@/native/widget', () => ({ takeWidgetAnswers: async () => [] }))
 
@@ -378,8 +379,9 @@ describe('여러 날 흐름: 가상 학습자 36일', () => {
     expect(tally.undrained).toBeLessThanOrEqual(1)
     // 형제 미루기로 며칠 밀리는 것은 있어도 한 주를 넘지 않는다
     expect(maxOverdue).toBeLessThan(7)
-    // 당긴 날이 창의 끝이고 그날 같은 단어의 다른 카드가 나오면 드물게 빠질 수 있다 (12/24 점검에서 본 틈). 늘면 알아채게 두 장까지만
-    expect(unseen.length).toBeLessThanOrEqual(2)
+    // 12/24 점검에서 본 틈(당긴 날이 창의 끝이면 같은 단어의 다른 카드에 밀려 시험 전에 못 봄)은 12/25 에 마지막 3일을 비워 막았다
+    // (graduate.ts GOAL_PULL_SPARE). 기본 학습자와 FLOW_SEED 1~8 에서 0장
+    expect(unseen.length).toBe(0)
     // 하루 몫을 다 하는 학습자라 「하루 몫을 다 하면」 예상이 실제와 10%p 안에서 맞아야 한다
     expect(Math.abs(forecastFull - actual)).toBeLessThan(0.1)
   }, 120_000)

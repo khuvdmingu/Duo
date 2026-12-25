@@ -3,8 +3,9 @@ import type { LogRow } from '@/data/types'
 
 /*
  * 공부 속도와 하루 공부 시간 (12/9 C1): 「오늘 복습 약 N분」과 시간으로 재는 과부하 막기에 쓴다.
- * - 답 하나에 드는 초: 판(학습 화면 한 번) 안의 벽시계 시간 ÷ 답 수, 판마다 낸 값의 가운데값.
- *   새 단어 소개는 답 기록이 없어 그 시간까지 섞여 조금 넉넉하게 나온다.
+ * - 답 하나에 드는 초: 판(학습 화면 한 번) 안에서 이어진 두 답 사이 시간의 가운데값, 판마다 낸 값의 가운데값 (12/25 결정 「가」).
+ *   새 단어 소개는 답 기록이 없어 그 시간이 앞뒤 답 사이에 끼지만, 가운데값이라 그런 긴 틈에 끌려가지 않는다.
+ *   12/24 까지는 판 전체 시간 ÷ 답 수라 소개 시간이 얹혔고(답 8초인 가상 학습자를 9~17초로 쟀다), 새 단어 하나(그 2.5배)에 또 들어갔다.
  * - 새 단어 하나: 소개 + 바퀴 끝 떠올리기 + 가끔 다시 → 답 하나의 2.5배로 본다.
  * - 하루 공부 시간: 최근 14일 중 공부한 날의 공부 분(판 시간 합), 위쪽 4분의 1 값(p75).
  *   덜 한 날에 끌려 내려가 새 단어가 점점 줄지 않게 위쪽 값을 쓰고, 45분 밑으로는 안 잡는다. (새 단어 예산용)
@@ -66,8 +67,8 @@ export function paceFromLogs(logs: LogRow[], now = Date.now()): Pace {
   const today = dayOf(now)
   const recent = logs.filter((l) => l.at >= today - 30 * DAY && l.at <= now)
   const sessions = sessionsOf(recent)
-  // 답 하나에 드는 초: 8장 넘는 판만
-  const per = sessions.filter((s) => s.length >= 8).map((s) => (s[s.length - 1].at - s[0].at) / 1000 / (s.length - 1))
+  // 답 하나에 드는 초: 8장 넘는 판만, 판마다 이어진 두 답 사이 시간의 가운데값 (소개를 읽느라 길어진 틈은 가운데값에 잡히지 않는다)
+  const per = sessions.filter((s) => s.length >= 8).map((s) => median(s.slice(1).map((l, i) => (l.at - s[i].at) / 1000)))
   const measured = per.length >= 3
   const reviewSec = measured ? Math.min(40, Math.max(4, median(per))) : PACE_DEFAULT.reviewSec
   const newWordSec = measured ? Math.round(reviewSec * 2.5) : PACE_DEFAULT.newWordSec

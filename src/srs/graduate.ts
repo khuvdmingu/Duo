@@ -37,10 +37,17 @@ export function checkDaysOf(wordId: string, pending = 0, base = 7): number {
 }
 /** 시험 전 당기기 창 (일) — 3차 A3 사용자 결정 ② */
 export const GOAL_PULL_DAYS = 21
+/**
+ * 창의 마지막 며칠은 당기는 날로 쓰지 않는다 (12/25 결정 「가」): 한 단어는 하루에 카드 한 장이라, 당긴 날에 같은 단어의 뜻 카드가
+ * 먼저 나오면 빈칸이나 듣기 카드는 다음 날로 밀린다. 시험 당일에 걸린 카드는 밀릴 날이 없어 시험 전에 못 봤다 (가상 학습자 시험에서 세 번).
+ * 그래서 앞 18일에만 흩고 마지막 3일은 밀린 카드가 나오는 날로 둔다 (앞 18일의 당긴 카드는 하루에 약 17% 는다)
+ */
+export const GOAL_PULL_SPARE = 3
 
 /**
  * 빈칸·듣기 카드가 시험 전에 한 번은 나오게 (12/11 3차 A3, 사용자 결정 ② — 12/10 의 「21일 상한」 대신):
- * 다음 복습이 목표 날짜 뒤로 넘어가는데 시험 전 3주 안에 아직 안 본 카드는 그 3주 안의 날(카드 id 로 고정해 흩음)에 낸다.
+ * 다음 복습이 목표 날짜 뒤로 넘어가는데 시험 전 3주 안에 아직 안 본 카드는 그 3주의 앞 18일 가운데 하루(카드 id 로 고정해 흩음)부터 낸다.
+ * 마지막 3일은 흩는 날에서 뺀다 (GOAL_PULL_SPARE).
  * 저장된 복습일은 그대로 두고 고를 때만 쓴다 — 목표 날짜를 바꿔도, 이미 멀리 잡힌 카드에도 걸리고, 목표 날짜가 지나면 아무 일도 안 한다.
  * 3주 안에 한 번 보면 다시 당기지 않는다(그 뒤 FSRS 간격이 시험을 넘어도 그대로).
  * 돌려주는 값: 당겨 낼 날의 0시(ms). 당길 카드가 아니면 null
@@ -57,7 +64,7 @@ export function pulledDue(
   const windowStart = goalDay - (GOAL_PULL_DAYS - 1) * DAY
   const last = card.fsrs.lastReviewAt ? new Date(card.fsrs.lastReviewAt).getTime() : 0
   if (last >= windowStart) return null
-  return windowStart + spreadOf(card.id, GOAL_PULL_DAYS) * DAY
+  return windowStart + spreadOf(card.id, GOAL_PULL_DAYS - GOAL_PULL_SPARE) * DAY
 }
 
 /** 목표 날짜 끝(그날 23:59:59.999, ms). 날짜가 없거나 이상하면 null */

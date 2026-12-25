@@ -17,12 +17,25 @@ describe('paceFromLogs', () => {
     expect(paceFromLogs([], NOW)).toMatchObject({ ...PACE_DEFAULT, doneToday: 0, measured: false })
   })
 
-  it('답 하나 초 = 판 안 벽시계 시간 ÷ 답 수의 가운데값, 새 단어는 그 2.5배', () => {
+  it('답 하나 초 = 판마다 이어진 두 답 사이 시간의 가운데값, 새 단어는 그 2.5배', () => {
     const logs = [...session(1, 9, 20, 8), ...session(2, 9, 20, 12), ...session(3, 12, 30, 10)]
     const p = paceFromLogs(logs, NOW)
     expect(p.measured).toBe(true)
     expect(p.reviewSec).toBe(10)
     expect(p.newWordSec).toBe(25)
+  })
+
+  it('새 단어 소개를 읽느라 길어진 틈은 답 시간에 얹히지 않는다 (12/25 결정)', () => {
+    // 답 8초, 다섯 장마다 소개 12초가 끼는 판 셋: 판 시간 ÷ 답 수로는 10.4초, 이어진 답 사이의 가운데값은 8초
+    const withIntro = (daysAgo: number) => {
+      const d = new Date(NOW - daysAgo * DAY)
+      d.setHours(9, 0, 0, 0)
+      let t = d.getTime()
+      return Array.from({ length: 21 }, (_, i) => log({ wordId: `i${daysAgo}-${i}`, at: (t += i === 0 ? 0 : (i % 5 === 0 ? 20 : 8) * 1000) }))
+    }
+    const p = paceFromLogs([1, 2, 3].flatMap(withIntro), NOW)
+    expect(p.reviewSec).toBe(8)
+    expect(p.newWordSec).toBe(20)
   })
 
   it('하루 공부 시간은 최근 14일 공부한 날의 위쪽 값(p75), 45분 밑으로는 안 잡는다', () => {

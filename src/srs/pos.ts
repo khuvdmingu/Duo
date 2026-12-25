@@ -127,14 +127,15 @@ export function pickPosAsk(word: Word, siblings: Word[], senseCards: Iterable<nu
   const have = new Set(senseCards)
   const sibs = siblings.filter((s) => s.id !== word.id && counts(s))
   const sibPos = new Set(sibs.map((s) => s.pos))
-  const mine = [word.ko, ...(word.moreSenses ?? []).filter((s) => !s.pos || s.pos === word.pos).map((s) => s.ko)]
   for (const [i, s] of (word.moreSenses ?? []).entries()) {
     if (!real(s.pos) || s.pos === word.pos) continue
     // 그 품사가 따로 줄로 있으면(address#v) 그 줄이 맡는다
     if (sibPos.has(s.pos)) continue
     if (have.has(i) || asked.has(senseKey(s.ko))) continue
-    // 품사만 바꾼 같은 뜻(대답 / 대답하다)은 묻지 않는다: 대표 뜻을 알면 아는 뜻이다
-    if (mine.some((g) => sameStem(g, s.ko))) continue
+    // 품사만 바꾼 같은 뜻(대답 / 대답하다)은 묻지 않는다: 대표 뜻을 알면 아는 뜻이다.
+    // 대표 뜻이 아닌 같은 품사 뜻과만 줄기가 같은 것(strike 「치다」 + 「파업하다」의 명사 「파업」)은 묻는다 (12/25 결정 「가」):
+    // 같은 품사의 다른 뜻은 앱이 따로 묻지 않아서, 그것까지 아는 뜻으로 치면 배운 적 없는 뜻이 물음 없이 지나갔다 (fillSenses 와 같은 기준)
+    if (sameStem(word.ko, s.ko)) continue
     return { kind: 'sense', key: senseKey(s.ko), sense: i, pos: s.pos, ko: s.ko }
   }
   for (const sib of sibs) {
