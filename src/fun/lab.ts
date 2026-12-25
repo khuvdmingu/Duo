@@ -96,18 +96,25 @@ let current: Partial<Record<LabKey, boolean>> = {}
 
 let tones: readonly TonePack[] = tonesOf()
 let face = true
+let simple = false
 
 /** 설정을 읽을 때마다 부른다 */
-export function setLab(s: Pick<Settings, 'lab' | 'hypeTones' | 'hypeFace'>) {
+export function setLab(s: Pick<Settings, 'lab' | 'hypeTones' | 'hypeFace' | 'labMotion'>) {
   current = { ...(s.lab ?? {}) }
   tones = tonesOf(s.hypeTones)
   face = s.hypeFace !== false
+  simple = s.labMotion === 'simple'
 }
 
 /** 주접 채팅에 고른 말투들 (늘 하나 이상) */
 export const hypeTones = () => tones
 /** 채팅 줄 앞에 픽셀 프로필을 보여 줄지 (기본 보임) */
 export const hypeFace = () => face
+/**
+ * 촘촘한 움직임(src/fun/fine)으로 보여 줄지. 설정에서 「간단하게」를 고르거나 폰에서 「애니메이션 줄이기」를 켜면 예전 판으로 돌아간다.
+ * 예전 판이 움직임을 줄인 모양까지 이미 갖고 있어서, 새 판은 움직이는 모양만 신경 쓴다.
+ */
+export const fineMotion = () => !simple && !(typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches)
 
 export function labOn(key: LabKey, s?: Pick<Settings, 'lab'>): boolean {
   return !!(s ? s.lab?.[key] : current[key])
