@@ -126,7 +126,7 @@ Duo 픽셀 친구의 격자, 색, 자리표, 몸짓, 대사, 스티커 규격을
 - 머리 위에 띄우는 것은 `crown(top, tilt, sy, dx, up)` 으로 자리를 구한다. 몸이 기울고 눌려도 머리 꼭대기를 따라간다.
 - 뒷모습일 때(`turn` 이 0.25~0.75) 손에 든 것은 `behind` 에 그린다.
 
-도파민 모드의 연출(`src/fun/fun.css`)도 같은 설정을 따른다. `looks.ts` 가 화면 뿌리에 `data-moves="fine|plain"` 을 적고, 촘촘한 판은 `…-fine` 이름의 키프레임으로 따로 둔다. 예전 키프레임은 지우지 않는다(단순하게를 고른 사람이 본다). 소리와 맞춘 때와 화면에서 내리는 때는 두 판이 같아야 한다.
+도파민 모드의 연출(`src/fun/fun.css`)과 화면 효과 일곱 가지(`src/components/momentFx.css`)도 같은 설정을 따른다. `looks.ts` 가 화면 뿌리에 `data-moves="fine|plain"` 을 적고, 촘촘한 판은 `…-fine` 이름의 키프레임으로 따로 둔다. 예전 키프레임은 지우지 않는다(단순하게를 고른 사람이 본다). 소리와 맞춘 때와 화면에서 내리는 때는 두 판이 같아야 한다.
 
 ```
 node scripts/charkit.mjs strip <나올.png> skate clawd 6 4            # 촘촘하게, 초당 6장, 한 칸 4px

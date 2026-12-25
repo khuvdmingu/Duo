@@ -9,6 +9,7 @@ import '@/fun/fun.css'
 import { CHARACTERS, CHARACTER_NAME, CLAWD_MOVE_NAME, clawdMovePose, drawClawd, moveSec, type ClawdMove, type PixelKind } from '@/components/clawd'
 import { FEEL_FINE } from '@/components/clawdRich'
 import { BOSS_H, BOSS_W, bossCells, type BossMood } from '@/fun/bossArt'
+import { FX_MS, FX_NAME, FX_WHEN, MomentFx, type FxKind } from '@/components/MomentFx'
 
 if (new URLSearchParams(location.search).get('light')) document.documentElement.dataset.theme = 'light'
 const REDUCE = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false
@@ -142,6 +143,7 @@ function Boss({ hp, mood = 'idle', className = '', px = 4 }: { hp: number; mood?
   return <img src={url} alt="" draggable={false} className={`shrink-0 [image-rendering:pixelated] ${className}`} style={{ width: BOSS_W * px, height: BOSS_H * px }} />
 }
 const CHAT = ['🔥 방금 그거 실화?', '👏 천재가 나타났다', '😭 나만 틀렸어']
+const FX_KINDS = Object.keys(FX_MS) as FxKind[]
 const HEARTS = [18, -14, 10, -20, 16]
 
 function App() {
@@ -152,7 +154,7 @@ function App() {
       <header className="flex flex-col gap-2">
         <h1 className="text-2xl font-bold">촘촘한 판 나란히 보기</h1>
         <p className="text-sm leading-relaxed text-muted-foreground">
-          왼쪽이 예전 판이고 오른쪽이 12월 25일에 만든 촘촘한 판이에요. 길이는 같고, 움츠리는 예비 동작, 지나쳤다 돌아오는 몸, 한 박자 늦게 따라오는 먼지와 빛살을 더했어요. 앱에서는 설정의 「움직임 그림」에서 촘촘하게와 단순하게로 고를 수 있어요.
+          왼쪽이 예전 판이고 오른쪽이 12월 25일에 만든 촘촘한 판이에요. 몸짓 네 가지, 화면 효과 일곱 가지, 도파민 모드 연출 일곱 가지가 있어요. 길이는 같고, 움츠리는 예비 동작, 지나쳤다 돌아오는 몸, 한 박자 늦게 따라오는 먼지와 빛살을 더했어요. 앱에서는 설정의 「움직임 그림」에서 촘촘하게와 단순하게로 고를 수 있어요.
         </p>
         {REDUCE && <p className="text-sm font-semibold text-warning">이 기기는 움직임 줄이기가 켜져 있어요. 앱에서처럼 몸짓은 멈춘 장면만 보이고 연출은 예전의 줄인 판으로 나와요.</p>}
       </header>
@@ -186,6 +188,21 @@ function App() {
                 </Pane>
               </div>
             </div>
+          ))}
+        </div>
+      </Section>
+
+      <Section title="화면 효과" lead="답을 맞히거나 단계가 넘어갈 때 잠깐 뜨는 효과 일곱 가지예요. 길이는 예전 판과 같아요. 움직임 줄이기를 켠 기기에서는 두 판 모두 나오지 않아요.">
+        <div className="grid gap-3 lg:grid-cols-2">
+          {FX_KINDS.map((k) => (
+            <Twice key={k} title={FX_NAME[k]} note={`${FX_WHEN[k]} (${(FX_MS[k] / 1000).toFixed(1)}초)`} every={FX_MS[k] + 1100}>
+              {(id) => (
+                <>
+                  {k === 'stage' || k === 'turn' ? <span className="px-6 text-center text-sm text-muted-foreground">새 카드가 나올 자리</span> : <span className={`flex size-11 items-center justify-center rounded-full text-lg font-bold text-white ${k === 'wrong' ? 'bg-danger' : 'bg-success'}`}>{k === 'wrong' ? '✕' : '✓'}</span>}
+                  <MomentFx kind={k} id={id} n={k === 'combo' ? 10 : undefined} />
+                </>
+              )}
+            </Twice>
           ))}
         </div>
       </Section>
