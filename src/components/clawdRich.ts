@@ -562,12 +562,13 @@ const exhale: Play = (t, _seed, kind) => {
 }
 
 const EMBER = ['#FF7A59', '#FFB347', '#FFD66B']
-/** 발밑에서 튀는 불씨. k = 0~1 */
-const embers = (g: Raster, x: number, k: number, n = 4) => {
+/** 디딘 발밑에서 바깥쪽으로 튀어 오르는 불씨. k = 0~1 (튄 뒤 지난 정도). 작은 것부터 먼저 꺼진다 */
+const embers = (g: Raster, x: number, dir: number, k: number, n = 4) => {
   if (k <= 0 || k >= 1) return
   for (let i = 0; i < n; i++) {
     const v = (i * 0.37 + 0.2) % 1
-    g.dot(x + (v - 0.5) * 5 * k, 0.5 + k * (1.5 + v * 3.5) - k * k * 1.5, EMBER[i % 3])
+    if (k > 0.6 + v * 0.4) continue
+    g.rect(x + dir * (0.5 + v * 4.5) * k, 0.5 + k * (3 + v * 5) - k * k * 2.5, 0.5, k < 0.5 ? 1 : 0.5, EMBER[i % 3])
   }
 }
 /* 신나서 발 구르기 (연속 정답) */
@@ -598,8 +599,14 @@ const fever: Play = (t, _seed, kind) => {
       if (t > 1.98 && t < 2.2) whoosh(g, up)
     },
     ahead: (g) => {
-      // 방금 디딘 발에서 불씨가 튄다. 빨라질수록 많아진다
-      if (stomp && t > 0.1) embers(g, s ? 3.5 : -3.5, f, t > 1 ? 4 : 2)
+      // 방금 디딘 발에서 불씨가 튀고, 앞서 디딘 발의 불씨는 마저 날아오른다. 빨라질수록 많아진다
+      if (stomp) {
+        const n = t > 1.2 ? 6 : t > 0.6 ? 4 : 3
+        // 몸 색과 겹치면 안 보여서 몸 가장자리 바깥에서 튀게 한다
+        const ex = Math.min(9, h.r) - 0.5
+        if (p >= 1) embers(g, s ? ex : -ex, s ? 1 : -1, f * 0.6, n)
+        if (p >= 2) embers(g, s ? -ex : ex, s ? -1 : 1, 0.6 + f * 0.4, n)
+      }
       burst(g, 0, 1.5, seg(t, 1.96, 2.24), 10, 5, '#FFB347')
       if (t > 2.0 && t < 2.36) for (const [i, [x, y]] of ([[-7, 4], [7.5, 5], [0, 8]] as const).entries()) spark(g, x, h.top + y, Math.sin(t * 16 + i * 2) > 0)
       for (const d of [-1, 1]) dust(g, d * 4.5, seg(t, 2.28, 2.4), d, 3)
