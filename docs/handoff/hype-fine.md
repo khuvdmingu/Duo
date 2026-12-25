@@ -26,7 +26,8 @@ main 9ed4b7bb6(v0.1.219)에서 갈라졌다.
 - 보스 관절만 한 장씩: `dev/fine-sheet.html?mode=won&hp=0&from=0&to=2&n=24`.
 
 ## 합칠 때 볼 곳
-- `Study.tsx`, `Home.tsx`, 캐릭터 몸짓(`clawd.ts` 등)은 건드리지 않았다. `feat/feel` 과 겹치는 파일은 없게 했다.
+- `Study.tsx`, `Home.tsx`, 캐릭터 몸짓(`clawd.ts` 등)은 건드리지 않았다. `feat/feel`, `feat/motion-fine`, `fix/qa-qc-1225` 와는 겹치는 파일이 없다.
+- `feat/feel-fine`(12/25 15:29 077260c32 기준)과는 `src/fun/BossStage.tsx` 한 곳이 충돌한다. `BossResult` 의 맨 아래 `return`(예전 판)에서 `BossSprite` 의 className 만 그쪽 것(`fx.won ? 'boss-shake boss-down' : …`)을 쓰고, 말풍선 줄은 이쪽의 `{say}` 를 쓰면 된다. 그 몸짓은 「간단하게」를 고른 사람에게 보인다.
 - 곁가지로 고친 것 하나: 「하루 한 단어」 맨 위 글자 칸이 제목 줄의 흐림 띠에 4px 가려지던 것 (위 여백 8 → 16px). 예전 판에도 적용된다.
 - Dexie 판과 새 KV 는 없다. 소식(changelog)과 둘러보기 줄은 넣지 않았다.
 - 연출 길이는 학습 화면이 기다리는 시간 안에 든다. 깎음과 버팀 1.4초(기다림 1.5초), 끊음 2.15초(2.2초). `fine/motion.test.ts` 가 지킨다.
