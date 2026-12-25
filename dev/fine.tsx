@@ -145,6 +145,8 @@ function Boss({ hp, mood = 'idle', className = '', px = 4 }: { hp: number; mood?
 const CHAT = ['🔥 방금 그거 실화?', '👏 천재가 나타났다', '😭 나만 틀렸어']
 const FX_KINDS = Object.keys(FX_MS) as FxKind[]
 const HEARTS = [18, -14, 10, -20, 16]
+/** 이모지 비 한 알: 왼쪽에서 몇 %, 옆으로 흐르는 px, 글자 */
+const RAIN: [number, number, string][] = [[10, 14, '🎉'], [30, -10, '✨'], [52, 18, '🔥'], [74, -16, '👏'], [42, 8, '🎉'], [64, -8, '✨']]
 
 function App() {
   const [kind, setKind] = useState<PixelKind>('clawd')
@@ -154,7 +156,7 @@ function App() {
       <header className="flex flex-col gap-2">
         <h1 className="text-2xl font-bold">촘촘한 판 나란히 보기</h1>
         <p className="text-sm leading-relaxed text-muted-foreground">
-          왼쪽이 예전 판이고 오른쪽이 12월 25일에 만든 촘촘한 판이에요. 몸짓 {MOVES.length}가지, 화면 효과 {FX_KINDS.length}가지, 도파민 모드 연출 7가지가 있어요. 길이는 같고, 움츠리는 예비 동작, 지나쳤다 돌아오는 몸, 한 박자 늦게 따라오는 먼지와 빛살을 더했어요. 앱에서는 설정의 「움직임 그림」에서 촘촘하게와 단순하게로 고를 수 있어요.
+          왼쪽이 예전 판이고 오른쪽이 12월 25일에 만든 촘촘한 판이에요. 몸짓 {MOVES.length}가지, 화면 효과 {FX_KINDS.length}가지, 도파민 모드 연출 9가지가 있어요. 길이는 같고, 움츠리는 예비 동작, 지나쳤다 돌아오는 몸, 한 박자 늦게 따라오는 먼지와 빛살을 더했어요. 앱에서는 설정의 「움직임 그림」에서 촘촘하게와 단순하게로 고를 수 있어요.
         </p>
         {REDUCE && <p className="text-sm font-semibold text-warning">이 기기는 움직임 줄이기가 켜져 있어요. 앱에서처럼 몸짓은 멈춘 장면만 보이고 연출은 예전의 줄인 판으로 나와요.</p>}
       </header>
@@ -233,6 +235,20 @@ function App() {
                 {HEARTS.map((dx, i) => (
                   <span key={i} className="hype-heart absolute bottom-2 left-1/2" style={{ fontSize: 22, animationDuration: '2000ms', animationDelay: `${i * 170}ms`, ['--dx' as string]: `${dx}px` }}>
                     ❤️
+                  </span>
+                ))}
+              </div>
+            )}
+          </Twice>
+          <Twice title="번쩍" note="한 번만 밝아지고, 빛이 바깥으로 퍼지며 꺼져요. 깜빡임은 늘리지 않았어요" every={2200}>
+            {(id) => <div key={id} className="hype-flash absolute inset-0" />}
+          </Twice>
+          <Twice title="이모지 비" note="살짝 튀어 올랐다가 빨라지며 떨어져요. 앱에서는 화면 위 바깥에서 시작해 끝까지 떨어져요" every={3200} tall>
+            {(id) => (
+              <div key={id} className="absolute inset-0">
+                {RAIN.map(([x, dx, ch], i) => (
+                  <span key={i} className="hype-rain absolute top-6" style={{ left: `${x}%`, fontSize: 22, animationDuration: '2000ms', animationDelay: `${i * 140}ms`, ['--dx' as string]: `${dx}px` }}>
+                    {ch}
                   </span>
                 ))}
               </div>
