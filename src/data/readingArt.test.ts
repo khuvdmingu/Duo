@@ -17,9 +17,9 @@ describe('지문 머리 그림', () => {
     expect(files.filter((f) => !ids.includes(f)), '지문 id 와 파일 이름이 다르다').toEqual([])
     expect(files.filter((f) => !readingArt(f)), 'readingArt.ts 의 목록에 더한다').toEqual([])
   })
-  it('후보가 두 장인 두 편은 아직 그림이 없다', () => {
-    expect(readingArt('gps-relativity')).toBeUndefined()
-    expect(readingArt('oxygen-poison')).toBeUndefined()
-    expect(files.length).toBe(48)
+  it('후보가 두 장이던 두 편도 그림이 있다 (12/25 밤: 「시계 비교」와 「두 바다」)', () => {
+    expect(readingArt('gps-relativity')).toBeTruthy()
+    expect(readingArt('oxygen-poison')).toBeTruthy()
+    expect(files.length).toBe(50)
   })
 })
