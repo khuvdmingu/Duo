@@ -108,9 +108,18 @@ public class ListenPlayerPlugin extends Plugin {
 
     @PluginMethod
     public void seek(PluginCall call) {
+        int index = call.getInt("index", 0);
+        String session = call.getString("session", "");
         if (ListenService.live != null) {
-            Intent i = new Intent(getContext(), ListenService.class).setAction(ListenService.ACT_SEEK).putExtra("index", call.getInt("index", 0));
-            getContext().startService(i);
+            // 서비스가 다른 판을 쥐고 있으면 그 판의 자리는 건드리지 않는다
+            if (ListenService.session.equals(session)) {
+                Intent i = new Intent(getContext(), ListenService.class).setAction(ListenService.ACT_SEEK).putExtra("index", index);
+                getContext().startService(i);
+            }
+        } else {
+            // 서비스가 이미 끝났으면 적어 둔 자리만 옮긴다 (state() · 위젯 ▶ 가 이 자리부터)
+            android.content.SharedPreferences p = WidgetData.prefs(getContext());
+            if (p.getString("listenSession", "").equals(session)) p.edit().putInt("listenIdx", index).putBoolean("listenEnded", false).apply();
         }
         call.resolve();
     }

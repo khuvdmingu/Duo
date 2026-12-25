@@ -18,7 +18,7 @@ vi.mock('@/native/listenPlayer', () => ({
 
 const { db, setKV } = await import('@/db/db')
 const { appWordsForTest } = await import('@/features/compose/testdata')
-const { getPhase, prepareForWidget, sessionOf } = await import('./listenPlan')
+const { LISTEN_DEFAULT, buildPhase, getPhase, prepareForWidget, savePhase, sessionOf } = await import('./listenPlan')
 
 beforeEach(async () => {
   await Promise.all([db.words.clear(), db.cards.clear(), db.logs.clear(), db.kv.clear()])
@@ -27,6 +27,29 @@ beforeEach(async () => {
   const all = appWordsForTest().slice(0, 300)
   const now = Date.now()
   await db.words.bulkPut(all.map((w, i) => (i < 80 ? { ...w, status: 'learning' as const, introducedAt: now - i * 60_000 } : { ...w, status: 'new' as const })))
+})
+
+describe('판 이름 (sessionOf)', () => {
+  it('만든 때가 없는 옛 판은 예전 이름 그대로', () => {
+    expect(sessionOf({ day: '2026-12-12', src: 'recent', minutes: 15, ids: ['a', 'b'], idx: 1, main: 2, at: 1 })).toBe('2026-12-12:recent:2:a')
+  })
+
+  it('단어가 같은 새 판도 이름이 다르고, 듣는 동안에는 안 바뀐다', async () => {
+    const now = vi.spyOn(Date, 'now').mockReturnValue(1_800_000_000_000)
+    try {
+      const a = (await buildPhase('recent', LISTEN_DEFAULT)).phase
+      now.mockReturnValue(1_800_000_060_000)
+      const b = (await buildPhase('recent', LISTEN_DEFAULT)).phase
+      expect(b.ids).toEqual(a.ids)
+      expect(sessionOf(b)).not.toBe(sessionOf(a))
+      expect(sessionOf(b).slice(0, 10)).toBe(b.day)
+      now.mockReturnValue(1_800_000_120_000)
+      await savePhase({ ...b, idx: 3 })
+      expect(sessionOf((await getPhase())!)).toBe(sessionOf(b))
+    } finally {
+      now.mockRestore()
+    }
+  })
 })
 
 describe('위젯 ▶ 를 앱 없이 — 다음 듣기 판 미리 넘기기', () => {

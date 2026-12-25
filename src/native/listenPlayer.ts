@@ -41,7 +41,8 @@ interface ListenPlayerPlugin {
   prepare(o: { session: string; items: ListenItem[]; index: number; bgm: { volume: number; tracks: string[]; steady?: boolean } }): Promise<void>
   pause(): Promise<void>
   resume(): Promise<void>
-  seek(o: { index: number }): Promise<void>
+  /** session: 이 판일 때만 옮긴다. 서비스가 끝나 있으면 적어 둔 자리만 고친다 */
+  seek(o: { index: number; session: string }): Promise<void>
   stop(): Promise<void>
   state(): Promise<PlayerState>
   addListener(e: 'state', f: (s: PlayerState) => void): Promise<PluginListenerHandle>
@@ -64,6 +65,6 @@ export const playerStart = (o: Parameters<ListenPlayerPlugin['start']>[0]) => Pl
 export const playerPrepare = (o: Parameters<ListenPlayerPlugin['prepare']>[0]) => Player.prepare(o)
 export const playerPause = () => Player.pause().catch(() => {})
 export const playerResume = () => Player.resume().catch(() => {})
-export const playerSeek = (index: number) => Player.seek({ index }).catch(() => {})
+export const playerSeek = (index: number, session: string) => Player.seek({ index, session }).catch(() => {})
 export const playerStop = () => Player.stop().catch(() => {})
 export const onPlayerState = (f: (s: PlayerState) => void) => Player.addListener('state', f)

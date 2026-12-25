@@ -150,6 +150,8 @@ export function ListenScreen({ onExit, autoStart = false }: { onExit: () => void
       void restoreBgm()
       return
     }
+    // 힌트는 그 단어에서만 (12/25: 한 번 누르면 뒤 단어까지 모두 보였다)
+    if (st.index !== ph.idx || st.mark !== 'blank') setHintOn(false)
     setI(st.index)
     setRevealed(st.mark !== 'blank')
     setStep(st.mark === 'blank' ? 'ex' : st.mark === 'word' || st.mark === 'ko' || st.mark === 'ex' ? st.mark : null)
@@ -275,7 +277,9 @@ export function ListenScreen({ onExit, autoStart = false }: { onExit: () => void
 
   async function play(from: number) {
     // 라디오가 트는 중이면 멈춘다 (12/14 R4: 라디오는 듣기 모드를 멈추는데 반대쪽 약속이 없었다)
-    radioPause()
+    // 안드로이드는 배경음악을 서비스가 트니 앱 배경음악은 되돌리지 않는다 (12/25: 되돌리는 쪽이 늦게 끝나 둘이 겹쳤다)
+    // 읽을 판이 없어 바로 돌아갈 때는 예전처럼 되돌린다 (꺼진 채로 남지 않게)
+    radioPause(native && !!words?.length && !!phaseRef.current)
     if (!words?.length) return
     if (native) {
       // 안드로이드: 한 판을 통째로 재생 서비스에 넘긴다 (화면을 꺼도 계속)
@@ -289,6 +293,7 @@ export function ListenScreen({ onExit, autoStart = false }: { onExit: () => void
       bgmConfigure({ muted: true }) // 배경음악은 서비스가 튼다 (겹치지 않게)
       try {
         await playerStart({ session: sessionOf(ph), items: await buildItems(words, p), index: from, bgm: await bgmForPlayer() })
+        bgmConfigure({ muted: true }) // 라디오가 멈추며 뒤늦게 되돌렸을 수 있어 한 번 더
       } catch {
         setPlaying(false)
         void restoreBgm()
@@ -381,10 +386,12 @@ export function ListenScreen({ onExit, autoStart = false }: { onExit: () => void
   function jump(to: number) {
     if (!words?.length) return
     const k = Math.max(0, Math.min(words.length - 1, to))
+    setHintOn(false)
     if (native) {
       setI(k)
       void saveAt(k)
-      if (playing) void playerSeek(k)
+      // 멈춰 있어도 서비스 자리를 같이 옮긴다 (12/25: 다시 열거나 잠금 화면 ▶ 를 누르면 넘기기 전 단어로 돌아갔다)
+      if (phaseRef.current) void playerSeek(k, sessionOf(phaseRef.current))
       return
     }
     const wasPlaying = playing
@@ -554,10 +561,10 @@ export function ListenScreen({ onExit, autoStart = false }: { onExit: () => void
         )}
         {/* 글자를 키우면 「듣기 시작」이 다음 줄로 내려간다 (360 폭 150% 에서 화면이 470 까지 넓어지던 것, 12/23) */}
         <div className="flex flex-wrap items-center gap-2">
-          <Button size="lg" variant="outline" className="shrink-0 px-3" aria-label="이전 단어" disabled={!words?.length} onClick={() => jump(i - 1)}>
+          <Button size="lg" variant="outline" className="shrink-0 px-3" aria-label="이전 단어" disabled={!words?.length || ended} onClick={() => jump(i - 1)}>
             <SkipBack />
           </Button>
-          <Button size="lg" variant="outline" className="shrink-0 px-3" aria-label="다음 단어" disabled={!words?.length} onClick={() => jump(i + 1)}>
+          <Button size="lg" variant="outline" className="shrink-0 px-3" aria-label="다음 단어" disabled={!words?.length || ended} onClick={() => jump(i + 1)}>
             <SkipForward />
           </Button>
           {/* 빠르기 − 1.0× + (위젯에서 바꿔도 여기 맞춰짐) */}

@@ -34,6 +34,17 @@ describe('귀 훈련 사다리', () => {
     expect(weakness(cstate(s, 'rl'))).toBeGreaterThan(weakness(cstate(s, 'fp')))
   })
 
+  it('다시 진단: 하나라도 틀린 짝은 익힘이 풀리고, 다 맞은 짝은 익힘 그대로', () => {
+    const done = { level: 3 as const, recent: [1, 1], n: 30, ok: 30, mastered: true, last: 1 }
+    const s = applyDiagnosis({ ...emptyState(), c: { rl: done, fp: done, vb: done } }, { rl: { ok: 2, n: 3 }, fp: { ok: 3, n: 3 } }, 5)
+    expect(cstate(s, 'rl')).toMatchObject({ level: 1, mastered: false })
+    expect(cstate(s, 'fp').mastered).toBe(true)
+    // 진단에서 안 푼 짝은 그대로
+    expect(cstate(s, 'vb')).toEqual(done)
+    // 풀린 짝은 다시 약한 짝으로 나온다
+    expect(planSession(s, ['rl', 'fp', 'vb'])[0]).toBe('rl')
+  })
+
   it('오늘 연습: 약한 짝 둘 + 익힌 짝 하나 다시 보기', () => {
     let s = applyDiagnosis(emptyState(), { rl: { ok: 0, n: 3 }, fp: { ok: 3, n: 3 }, vb: { ok: 2, n: 3 }, ths: { ok: 3, n: 3 } }, 1)
     s = { ...s, c: { ...s.c, ths: { ...cstate(s, 'ths'), level: 3, mastered: true } } }

@@ -79,6 +79,12 @@ export function PairDrill({
   if (!t || !c) return null
   const ok = picked !== null && picked === t.target
 
+  /** 직접 다시 듣기: 틀린 뒤 두 소리를 이어 트는 중이면 그건 그만둔다 (누른 소리를 끊고 다른 단어가 나왔다). 맞힌 뒤엔 자동 넘김이라 그대로 */
+  const replay = (k?: 0 | 1) => {
+    if (picked !== null && !ok) seq.current++
+    play(k)
+  }
+
   const choose = (k: 0 | 1) => {
     if (picked !== null || fresh()) return
     shownAt.current = Date.now()
@@ -157,7 +163,7 @@ export function PairDrill({
           </span>
           <p className="text-title2 leading-8 font-bold">어느 쪽이 들렸나요?</p>
         </div>
-        <button onClick={() => play()} className="flex min-h-11 w-fit items-center gap-2 rounded-full py-2 pr-4 pl-3 text-body font-semibold text-primary active:bg-primary/10" aria-label="다시 듣기">
+        <button onClick={() => replay()} className="flex min-h-11 w-fit items-center gap-2 rounded-full py-2 pr-4 pl-3 text-body font-semibold text-primary active:bg-primary/10" aria-label="다시 듣기">
           <Volume2 className="size-5" /> 다시 듣기
         </button>
         {picked !== null && (
@@ -176,7 +182,7 @@ export function PairDrill({
                 {/* 두 소리 견주어 듣기: 같은 목소리로 */}
                 <div className="flex gap-2">
                   {([0, 1] as const).map((k) => (
-                    <button key={k} onClick={() => play(k)} className="flex min-h-11 items-center gap-1.5 rounded-full bg-muted/60 py-2 pr-4 pl-3 active:bg-muted">
+                    <button key={k} onClick={() => replay(k)} className="flex min-h-11 items-center gap-1.5 rounded-full bg-muted/60 py-2 pr-4 pl-3 active:bg-muted">
                       <Volume2 className="size-4 text-muted-foreground" />
                       <span lang="en" className="font-word text-md font-semibold">{t.pair[k]}</span>
                     </button>

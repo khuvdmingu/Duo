@@ -73,6 +73,13 @@ export function ChunkDrill({
   const after = c.sentence.slice(at + c.chunk.length)
   const shown = c.sentence.slice(at, at + c.chunk.length)
 
+  /** 직접 다시 듣기: 이어 트는 중이면 그건 그만둔다 (누른 소리를 끊고 다음 소리가 나왔다) */
+  const replay = (kind: 'n' | 'c' | 's', rate = 1) => {
+    seq.current++
+    if (kind === 'n') sentence(rate)
+    else void playSound(voice, kind, c.chunk)
+  }
+
   const tap = (k: number) => {
     if (done !== null || fill.includes(k) || Date.now() - shownAt.current < 300) return
     const f = [...fill, k]
@@ -136,10 +143,10 @@ export function ChunkDrill({
           {after}
         </p>
         <div className="flex gap-2">
-          <button onClick={() => sentence()} className="flex min-h-11 items-center gap-1.5 rounded-full py-2 pr-4 pl-3 text-body font-semibold text-primary active:bg-primary/10">
+          <button onClick={() => replay('n')} className="flex min-h-11 items-center gap-1.5 rounded-full py-2 pr-4 pl-3 text-body font-semibold text-primary active:bg-primary/10">
             <Volume2 className="size-5" /> 다시 듣기
           </button>
-          <button onClick={() => sentence(0.75)} className="flex min-h-11 items-center gap-1.5 rounded-full py-2 pr-4 pl-3 text-body font-semibold text-muted-foreground active:bg-muted">
+          <button onClick={() => replay('n', 0.75)} className="flex min-h-11 items-center gap-1.5 rounded-full py-2 pr-4 pl-3 text-body font-semibold text-muted-foreground active:bg-muted">
             <Snail className="size-5" /> 천천히
           </button>
         </div>
@@ -156,10 +163,10 @@ export function ChunkDrill({
             </p>
             <p className="text-body leading-6 text-foreground/85">{pat?.tip}</p>
             <div className="flex flex-wrap gap-2">
-              <button onClick={() => void playSound(voice, 'c', c.chunk)} className="flex min-h-11 items-center gap-1.5 rounded-full bg-muted/60 py-2 pr-4 pl-3 text-body font-semibold active:bg-muted">
+              <button onClick={() => replay('c')} className="flex min-h-11 items-center gap-1.5 rounded-full bg-muted/60 py-2 pr-4 pl-3 text-body font-semibold active:bg-muted">
                 <Volume2 className="size-4 text-muted-foreground" /> 자연 속도
               </button>
-              <button onClick={() => void playSound(voice, 's', c.chunk)} className="flex min-h-11 items-center gap-1.5 rounded-full bg-muted/60 py-2 pr-4 pl-3 text-body font-semibold active:bg-muted">
+              <button onClick={() => replay('s')} className="flex min-h-11 items-center gap-1.5 rounded-full bg-muted/60 py-2 pr-4 pl-3 text-body font-semibold active:bg-muted">
                 <Volume2 className="size-4 text-muted-foreground" /> 또박또박
               </button>
             </div>

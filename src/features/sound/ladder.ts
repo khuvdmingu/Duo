@@ -70,13 +70,13 @@ export function record(s: SoundState, key: string, correct: boolean, now: number
   return { state: { ...s, c: { ...s.c, [key]: next } }, change }
 }
 
-/** 첫 진단 결과로 짝마다 시작 단계를 정한다 */
+/** 첫 진단 결과로 짝마다 시작 단계를 정한다. 다시 진단에서 하나라도 틀린 짝은 「익힘」도 푼다 (12/25) */
 export function applyDiagnosis(s: SoundState, res: Record<string, { ok: number; n: number }>, now: number): SoundState {
   const c = { ...s.c }
   for (const [key, r] of Object.entries(res)) {
     if (!r.n) continue
     const prev = cstate(s, key)
-    c[key] = { ...prev, level: r.ok === r.n ? 2 : 1, recent: [], diag: r.ok / r.n, n: prev.n + r.n, ok: prev.ok + r.ok, last: now }
+    c[key] = { ...prev, level: r.ok === r.n ? 2 : 1, recent: [], mastered: prev.mastered && r.ok === r.n, diag: r.ok / r.n, n: prev.n + r.n, ok: prev.ok + r.ok, last: now }
   }
   return { ...s, c, diagAt: now }
 }

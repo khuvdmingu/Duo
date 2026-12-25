@@ -543,7 +543,10 @@ function PlayerView({
             // 끌다가 화면이 굴러가면 pointerup 이 안 온다 → 끌던 값을 버린다 (12/14 R8: 시각 · 막대가 그 값에 멈췄다)
             onPointerCancel={() => setDrag(null)}
             onPointerUp={() => {
-              if (drag != null) radioSeek(drag)
+              if (drag != null) {
+                radioSeek(drag)
+                setFollow(true) // 막대를 끈 손짓도 스크립트 따라가기를 멈춰서, 놓으면 옮긴 줄로 다시 따라간다 (12/25)
+              }
               setDrag(null)
             }}
             onKeyUp={() => {
@@ -802,8 +805,8 @@ function IndexView({ ep, cat, index, t, onJump }: { ep: Episode; cat: Category; 
       <ul className="flex flex-col gap-4 pb-8">
         {index.map((x) => (
           <li key={x.term} className="flex flex-col gap-2">
-            <div className="flex min-w-0 items-baseline gap-2">
-              <span lang="en" className="font-word shrink-0 text-lead leading-6 font-semibold">{x.term}</span>
+            <div className="flex min-w-0 flex-wrap items-baseline gap-x-2">
+              <span lang="en" className="font-word min-w-0 break-words text-lead leading-6 font-semibold">{x.term}</span>
               <span className="truncate text-meta text-muted-foreground">{x.ko ?? meanings[x.term.toLowerCase()] ?? ''}</span>
             </div>
             <div className="flex flex-wrap gap-1.5">

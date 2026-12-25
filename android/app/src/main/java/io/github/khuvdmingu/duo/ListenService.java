@@ -137,7 +137,10 @@ public class ListenService extends Service {
     private final BroadcastReceiver noisy = new BroadcastReceiver() {
         @Override
         public void onReceive(Context c, Intent i) {
-            if (AudioManager.ACTION_AUDIO_BECOMING_NOISY.equals(i.getAction())) pause();
+            if (AudioManager.ACTION_AUDIO_BECOMING_NOISY.equals(i.getAction())) {
+                pausedByFocus = false; // 통화 중에 이어폰을 빼면 통화가 끝나도 스피커로 저절로 읽지 않는다
+                pause();
+            }
         }
     };
 

@@ -186,6 +186,8 @@ export interface ListenPhase {
   /** 원래 고른 단어 수 (모자라서 채운 단어 수는 ids.length − main) */
   main: number
   at: number
+  /** 만든 때 (안 바뀜). 단어가 같은 새 판을 앞 판과 가른다. 12/25 전에 저장한 판에는 없다 */
+  born?: number
 }
 
 export async function getPhase(): Promise<ListenPhase | null> {
@@ -238,7 +240,7 @@ export async function buildPhase(src: ListenSource, p: ListenPrefs): Promise<{ p
       t += secPerWord(w, p) * k
     }
   }
-  const phase: ListenPhase = { day: dayKey(), src, minutes: p.minutes, ids: out.map((w) => w.id), idx: 0, main, at: Date.now() }
+  const phase: ListenPhase = { day: dayKey(), src, minutes: p.minutes, ids: out.map((w) => w.id), idx: 0, main, at: Date.now(), born: Date.now() }
   await savePhase(phase)
   return { phase, words: out }
 }
@@ -271,8 +273,11 @@ export async function plannedCount(src: ListenSource, p: ListenPrefs): Promise<n
 
 /* ---------- 화면을 꺼도 듣기: 재생 서비스에 넘길 차례 (안드로이드, 12/7) ---------- */
 
-/** 이 판을 가리키는 이름 (서비스가 읽던 판과 같은지 볼 때) */
-export const sessionOf = (ph: ListenPhase) => `${ph.day}:${ph.src}:${ph.ids.length}:${ph.ids[0] ?? ''}`
+/**
+ * 이 판을 가리키는 이름 (서비스가 읽던 판과 같은지 볼 때). 앞 10글자는 날짜 (ListenService.dayOf)
+ * 만든 때를 붙인다 (12/25: 배운 단어가 적으면 새 판도 단어가 같아서, 다 들은 앞 판으로 알고 바로 끝난 것이 됐다)
+ */
+export const sessionOf = (ph: ListenPhase) => `${ph.day}:${ph.src}:${ph.ids.length}:${ph.ids[0] ?? ''}${ph.born ? `:${ph.born}` : ''}`
 
 const plainEx = (s: string) => s.replace(/[[\]]/g, '')
 

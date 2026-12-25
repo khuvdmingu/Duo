@@ -188,12 +188,13 @@ async function adoptNative(s: NativeState): Promise<void> {
   if (!s.alive || !s.id || adopting === s.id || cur?.id === s.id) return
   adopting = s.id
   try {
-    const c = await loadCatalog()
+    // 빠르기도 같이: 앱을 다시 열면 화면은 1.0× 인데 서비스는 고른 빠르기로 틀고 있었다 (12/25)
+    const [c, prefs] = await Promise.all([loadCatalog(), getRadioPrefs()])
     const ep = c.episodes.find((e) => e.id === s.id)
     if (!ep) return
     // 앞 회차는 서비스가 이미 자리를 적어 두었다 (posMap → 다음에 열 때 recent 로)
     cur = ep
-    emit({ id: ep.id, pos: s.pos, dur: s.dur || ep.durationSec, playing: s.playing, ended: s.ended, loading: !!s.buffering, error: null })
+    emit({ id: ep.id, pos: s.pos, dur: s.dur || ep.durationSec, playing: s.playing, ended: s.ended, loading: !!s.buffering, speed: prefs.speed, error: null })
     holdOthers(s.playing)
     void tellWidget()
   } finally {
@@ -365,13 +366,15 @@ export function radioPlay() {
   void a.play().catch(() => emit({ playing: false, loading: false }))
 }
 
-export function radioPause() {
+/** keepBgmOff: 듣기 모드가 곧 이어서 읽을 때 (안드로이드). 앱 배경음악을 되돌리지 않는다 */
+export function radioPause(keepBgmOff = false) {
   if (!cur) return
   // 음성을 받는 중이면 다 받아도 틀지 않는다
   wantPlay = false
   if (nativeRadio()) {
     emit({ playing: false })
     keep(st.pos, st.dur, true)
+    if (keepBgmOff) bgmHeld = false
     holdOthers(false)
     void Native.pause().catch(() => {})
     return
@@ -422,6 +425,11 @@ export async function radioSpeed(s: number) {
 
 /** 멈추고 회차를 내려놓는다 (「처음부터 다시」로 나갈 때) */
 export function radioStop() {
+  // 음성을 받는 중이었으면 다 받아도 틀지 않게 끊는다 (12/25: 「처음부터 다시」로 나간 뒤 저절로 틀었다)
+  loadSeq++
+  wantPlay = false
+  wantPos = null
+  fetchingId = ''
   if (nativeRadio()) void Native.stop().catch(() => {})
   else if (audio) {
     audio.pause()
@@ -430,7 +438,7 @@ export function radioStop() {
   }
   holdOthers(false)
   cur = null
-  emit({ id: null, playing: false, loading: false, ended: false, pos: 0, error: null })
+  emit({ id: null, playing: false, loading: false, ended: false, pos: 0, error: null, fetch: null })
   if ('mediaSession' in navigator) navigator.mediaSession.metadata = null
 }
 
