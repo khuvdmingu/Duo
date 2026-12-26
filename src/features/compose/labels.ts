@@ -1,3 +1,4 @@
+import { stick } from '@/components/Lines'
 import type { Mode } from './items'
 import type { GP } from './tokens'
 
@@ -72,7 +73,7 @@ export function subName(gp: GP, sub: string): string {
 }
 
 export function subExplain(gp: GP, sub: string): string {
-  return SUB[`${gp}.${sub}`]?.[1] ?? ''
+  return stick(SUB[`${gp}.${sub}`]?.[1] ?? '')
 }
 
 /** 갈래 키 전부 (시험: 채점이 내는 갈래마다 글이 있는지) */

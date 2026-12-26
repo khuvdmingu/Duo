@@ -7,7 +7,7 @@ import { Input } from '@/components/ui/input'
 import { TopBar } from '@/components/TopBar'
 import { Emoji } from '@/components/Emoji'
 import { LeaveSheet, useBackGuard } from '@/components/LeaveSheet'
-import { lines } from '@/components/Lines'
+import { lines, stick } from '@/components/Lines'
 import { db, getKV, setKV } from '@/db/db'
 import type { Word } from '@/data/types'
 import { exampleAt, PosTag, WordDetail } from '@/features/study/WordDetail'
@@ -218,7 +218,7 @@ export function MistakesScreen({ onExit, days: fixedDays }: { onExit: () => void
                         </span>
                       ))}
                     </span>
-                    <span className="text-cap leading-5 text-muted-foreground">{SPELL_KIND[p.kind].tip}</span>
+                    <span className="text-cap leading-5 text-muted-foreground">{stick(SPELL_KIND[p.kind].tip)}</span>
                   </button>
                 ))}
               </div>

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Emoji } from '@/components/Emoji'
 import { SCENE_STAGEUP, SceneArt } from '@/components/SceneArt'
 import { Lightbulb, Volume2 } from 'lucide-react'
@@ -621,10 +621,12 @@ export function ResultPanel({ item, graded }: { item: RoundItem; graded: Graded 
         <p lang="en" className="flex-1 font-word text-big leading-8">
           {gaps?.[0]}
           {item.ans.map((t, k) => (
-            <span key={k} className={cn(hardAt.has(k) && 'rounded bg-danger-soft px-0.5 text-danger', softAt.has(k) && 'rounded bg-muted px-0.5')}>
-              {k === 0 && !item.colloc ? t.t[0].toUpperCase() + t.t.slice(1) : t.t}
+            <Fragment key={k}>
+              <span className={cn(hardAt.has(k) && 'rounded bg-danger-soft px-0.5 text-danger', softAt.has(k) && 'rounded bg-muted px-0.5')}>
+                {k === 0 && !item.colloc ? t.t[0].toUpperCase() + t.t.slice(1) : t.t}
+              </span>
               {gaps ? gaps[k + 1] : k === item.ans.length - 1 ? (item.colloc ? '' : endPunct(item.en)) : ' '}
-            </span>
+            </Fragment>
           ))}
         </p>
         <Button variant="ghost" size="icon" aria-label="정답 문장 듣기" onClick={() => void speaker.speak(answerText(item), 0.9)}>
@@ -704,11 +706,15 @@ function EndView({ done, startLv, mode, startBand, end, onAgain, onExit, onFocus
   const avgSec = first.length ? first.reduce((a, d) => a + d.ms, 0) / first.length / 1000 : 0
   const faster = first.filter((d) => d.item.prevMs && d.ms < d.item.prevMs).length
   const hadPrev = first.filter((d) => d.item.prevMs).length
-  const subCount = new Map<string, { gp: GP; sub: string; n: number }>()
+  const subCount = new Map<string, { gp: GP; sub: string; n: number; pairs: string[] }>()
   // 「…도 맞아요」로 넘긴 문항(self)은 위에서 맞은 수로 세니 틀린 곳에는 안 넣는다 (약점 수 · 통계와 같음)
   for (const d of first) if (d.res !== 'self') for (const x of d.diffs) if (x.hard) {
     const k = `${x.gp}.${x.sub}`
-    subCount.set(k, { gp: x.gp, sub: x.sub, n: (subCount.get(k)?.n ?? 0) + 1 })
+    const was = subCount.get(k)
+    // 끝 화면에서는 자리가 안 보이니, 무엇을 무엇으로 고쳤는지 짝을 셋까지 같이 보여 준다 (12/27)
+    const pair = x.got && x.want && x.got !== '∅' && x.want !== '∅' ? `${x.got} → ${x.want}` : ''
+    const pairs = was?.pairs ?? []
+    subCount.set(k, { gp: x.gp, sub: x.sub, n: (was?.n ?? 0) + 1, pairs: pair && !pairs.includes(pair) && pairs.length < 3 ? [...pairs, pair] : pairs })
   }
   const top = [...subCount.values()].sort((a, b) => b.n - a.n)[0]
   const up = !mode && end.lv > startLv
@@ -747,7 +753,18 @@ function EndView({ done, startLv, mode, startBand, end, onAgain, onExit, onFocus
             <span className="text-md font-semibold">
               {subName(top.gp, top.sub)}, {top.n}번
             </span>
-            <span className="text-note leading-6 text-muted-foreground">{subExplain(top.gp, top.sub)}</span>
+            {top.pairs.length > 0 && (
+              <span lang="en" className="font-word text-body">
+                {top.pairs.map((p, i) => (
+                  <span key={p} className="inline-block">
+                    {p}
+                    {i < top.pairs.length - 1 ? <>,&nbsp;</> : ''}
+                  </span>
+                ))}
+              </span>
+            )}
+            {/* 「이 자리엔 다른 낱말이 와요」는 문장 옆에서만 뜻이 통한다 */}
+            {`${top.gp}.${top.sub}` !== 'word.word' && <span className="text-note leading-6 text-muted-foreground">{subExplain(top.gp, top.sub)}</span>}
           </div>
         )}
       </div>

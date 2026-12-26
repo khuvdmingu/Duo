@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useCardClock } from '@/lib/fold'
 import { Lightbulb, Volume2 } from 'lucide-react'
+import { stick } from '@/components/Lines'
 import { Button } from '@/components/ui/button'
 import { buzz } from '@/lib/sfx'
 import { speaker } from '@/speech/tts'
@@ -103,7 +104,7 @@ export function DictPlay({ item, lex, text, setText, onDone }: { item: RoundItem
             </div>
             <ResultPanel item={item} graded={graded} />
             <p className="text-left text-note leading-6 text-muted-foreground">{item.ko}</p>
-            {weak && <p className="rounded-lg bg-muted/50 px-3 py-2.5 text-left text-meta leading-5 text-muted-foreground">{DICT_WEAK_NOTE}</p>}
+            {weak && <p className="rounded-lg bg-muted/50 px-3 py-2.5 text-left text-meta leading-5 text-muted-foreground">{stick(DICT_WEAK_NOTE)}</p>}
           </>
         )}
       </div>
