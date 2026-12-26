@@ -464,6 +464,7 @@ export function SpellingCard({ word, onDone, exampleIndex = 0, hint = 'det', pic
           onChange={(e) => setTyped(e.target.value)}
           onFocus={keepAboveBar}
           className="font-word scroll-mb-36 text-xl"
+          aria-label={shown ? `빈칸의 나머지 글자, 앞 글자는 ${prefix}` : '빈칸에 들어갈 단어'}
           placeholder={shown ? `${prefix}…` : '단어 전체'}
         />
       </div>

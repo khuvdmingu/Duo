@@ -1218,7 +1218,9 @@ function Round({ onExit, onDecisions, onMistakes, newCount, quick, onGo, plan, o
     }
     return (
       <div className="flex min-h-full flex-col">
-        <div className="pt-top flex flex-1 flex-col items-center justify-center gap-4 px-8 text-center">
+        {/* 빈 화면에도 제목 줄과 뒤로 (12/27): 다른 화면과 같은 자리에서 나갈 수 있게 */}
+        <TopBar title={quick ? '1분 퀴즈' : '오늘 학습'} onBack={onExit} />
+        <div className="flex flex-1 flex-col items-center justify-center gap-4 px-8 text-center">
           {/* 12/12: 클로드·화분이 그림 (복습할 게 아직 없으면 빈 달력, 밤 9시~새벽 5시면 차 마시며 쉬기). 12/25: 미뤄 둔 카드가 있으면 벤치에서 기다리는 그림, 쉬기와 끝 그림은 번갈아 */}
           <SceneArt name={heldQ.length ? 'waiting' : quick ? 'nolog' : new Date().getHours() >= 21 || new Date().getHours() < 5 ? SCENE_REST : SCENE_DONE} />
           <h2 className="text-xl font-bold">{heldQ.length ? '지금 풀 카드는 다 했어요' : quick ? '복습할 카드가 아직 없어요' : '오늘 카드는 모두 퇴근했어요'}</h2>
