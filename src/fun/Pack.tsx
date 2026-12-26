@@ -1,3 +1,5 @@
+import './fine/fine.css'
+import { fineMotion } from './lab'
 import { useEffect, useRef, useState } from 'react'
 import './fun.css'
 import tagDefs from '../../data/lexicon/tags.json'
@@ -208,6 +210,7 @@ export function PackLevelGuess({ word, index, count, onDone, season }: { word: W
     sfx.flip(r !== 'plain')
     timers.current.push(setTimeout(() => finish(r), r === 'plain' ? 1100 : 1500))
   }
+  const fine = fineMotion()
   const gap = guess && actual ? Math.abs(LEVELS.indexOf(guess) - LEVELS.indexOf(actual)) : 0
   const R = result ? RARITY[result] : null
   const won = !!result && result !== 'plain'
@@ -248,6 +251,9 @@ export function PackLevelGuess({ word, index, count, onDone, season }: { word: W
                       'h-12 min-w-0 rounded-xl border-2 text-md font-bold transition-colors',
                       right ? 'border-success bg-success text-background' : mine ? 'border-danger bg-danger/15 text-danger' : 'border-border',
                       guess && !right && !mine && 'opacity-40',
+                      // 고른 순간 (12/27): 정답 칸은 통 튀고, 틀리게 고른 칸은 고개를 젓는다
+                      fine && right && 'fx-pick',
+                      fine && mine && !right && 'fx-no',
                     )}
                   >
                     {lv}
@@ -257,7 +263,7 @@ export function PackLevelGuess({ word, index, count, onDone, season }: { word: W
             </span>
           </span>
           {guess && (
-            <span className="text-md font-bold" role="status">
+            <span className={cn('text-md font-bold', fine && 'fx-note')} role="status">
               {result === 'gold' ? '👑 C1을 맞혔어요! 황금 카드' : result === 'shine' ? `✨ 맞혔어요! 반짝이 카드` : gap === 1 ? `아깝다! 정답은 ${actual} 수준이에요` : `정답은 ${actual} 수준이에요`}
             </span>
           )}

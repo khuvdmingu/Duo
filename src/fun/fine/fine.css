@@ -250,3 +250,6 @@
 /* 고른 표시 */
 .fx-check { animation: fx-check 420ms var(--fx-pop); }
 @keyframes fx-check { from { scale: 0.2; rotate: -40deg; } }
+/* 카드 팩 수준 맞히기: 정답 칸이 통 튄다 (틀리게 고른 칸은 fx-no) */
+.fx-pick { animation: fx-pick 520ms var(--fx-pop); }
+@keyframes fx-pick { 0% { scale: 0.84; } 100% { scale: 1; } }
