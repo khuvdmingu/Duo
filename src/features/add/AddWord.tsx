@@ -1,18 +1,20 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { lines } from '@/components/Lines'
 import { SceneArt } from '@/components/SceneArt'
 import { Input, Textarea } from '@/components/ui/input'
 import { TopBar } from '@/components/TopBar'
 import { LeaveSheet, useBackGuard } from '@/components/LeaveSheet'
-import { db } from '@/db/db'
+import { allWords, db } from '@/db/db'
 import { markTarget, originalOf, parseSenses } from '@/data/load'
 import { addSenses, editSenses } from '@/data/senses'
 import { POS_KO } from '@/features/study/WordDetail'
 import { cn, startOfToday, plainDots } from '@/lib/utils'
+import { buildFormIndex } from '@/lib/wordForms'
 import { reviveCard } from '@/srs/scheduler'
 import { moveSenseCards } from '@/srs/senseCards'
 import type { Word } from '@/data/types'
+import { knownAs } from './known'
 
 /**
  * Arno 등에서 만난 단어를 바로 넣는다. 직접 넣은 단어는 다음 학습에서 가장 먼저 나온다.
@@ -33,6 +35,22 @@ export function AddWord({ onExit }: { onExit: () => void }) {
   useEffect(() => {
     void loadRecent()
   }, [])
+
+  // 치는 동안 이미 있는 단어인지 알려 준다 (known.ts, 12/27). 단어 목록은 치기 시작할 때와 하나 넣은 뒤에 읽는다
+  const [words, setWords] = useState<Word[]>([])
+  const index = useMemo(() => buildFormIndex(words), [words])
+  const typing = !!lemma.trim()
+  useEffect(() => {
+    if (!typing) return
+    let stale = false
+    void allWords()
+      .then((ws) => !stale && setWords(ws))
+      .catch(() => undefined)
+    return () => {
+      stale = true
+    }
+  }, [typing])
+  const known = useMemo(() => knownAs(lemma, words, index), [lemma, words, index])
 
   // 중간에 나가기 (12/10): 쓰던 게 있으면 저장할지 묻는다. 휴대폰 뒤로 가기도 같이
   const [ask, setAsk] = useState(false)
@@ -155,6 +173,35 @@ export function AddWord({ onExit }: { onExit: () => void }) {
         }}
       >
         <Input lang="en" autoFocus autoCapitalize="none" autoCorrect="off" spellCheck={false} placeholder="영어 단어" value={lemma} onChange={(e) => setLemma(e.target.value)} className="font-word text-lg" />
+        {known && 'same' in known && (
+          <div role="status" className="flex flex-col gap-1 rounded-md bg-muted px-3 py-2 text-meta">
+            <span className="text-muted-foreground">{lines('이미 있는 단어예요. 뜻을 비워 두고 넣으면 다음 학습 맨 앞으로 옮겨요.')}</span>
+            {known.same.map((w) => (
+              <span key={w.id} className="font-semibold">
+                {POS_KO[w.pos] ?? w.pos} {plainDots(w.ko) || '뜻 없음'}
+              </span>
+            ))}
+          </div>
+        )}
+        {known && 'from' in known && (
+          <div role="status" className="flex items-center gap-3 rounded-md bg-muted px-3 py-2 text-meta">
+            <span className="min-w-0 flex-1">
+              <b lang="en" className="font-word">{known.from.lemma}</b>({plainDots(known.from.ko)})의 모양이 바뀐 말이에요.
+            </span>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              className="tap-44 shrink-0"
+              onClick={() => {
+                setLemma(known.from.lemma)
+                if (POS_KO[known.from.pos]) setPos(known.from.pos)
+              }}
+            >
+              원래 단어로
+            </Button>
+          </div>
+        )}
         <div className="flex flex-wrap gap-2">
           {(['n', 'v', 'adj', 'adv', 'phr'] as const).map((p) => (
             <button
