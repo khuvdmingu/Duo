@@ -1,6 +1,6 @@
 import type { FormKind } from '@/lib/wordForms'
 import {
-  aOrAn, DIRECT_VERBS, findGPs, formOf, IN_ON_AT_BOTH, isInfinitiveTo, LIGHT_TRAPS, LIGHT_VERBS, PREP_GROUPS, PREPS, prepHead, theOnlyAt, TIME_NOUN, TIME_STARTERS,
+  aOrAn, DIRECT_VERBS, findGPs, formOf, IN_ON_AT_BOTH, isInfinitiveTo, LIGHT_TRAPS, LIGHT_VERBS, PREP_GROUPS, PREPS, prepHead, THE_ONLY, theFineAt, theOnlyAt, TIME_NOUN, TIME_STARTERS,
   tokenize, zeroArticleAt, type GP, type Lexicon, type Tok,
 } from './tokens'
 import * as T from './tuning'
@@ -251,8 +251,39 @@ export function prepEither(ans: Tok[], i: number, b: string, lex: Lexicon): bool
   return prevB || (both('about', 'on') && !bound)
 }
 
-/** 이 문장에 넣을 수 있는 함정 모두 (지점마다 여럿일 수 있다) */
-export function trapCandidates(ans: Tok[], lex: Lexicon, colloc = false): Trap[] {
+/** 한국어 뜻에 「들」이 붙은 이름말이 있나 (만들다, 힘들다의 들은 빼고) */
+const KO_PLURAL = /(?<![만흔힘잠붙거])들(?=[이은을의에과도로께만,.\s]|한테|처럼|끼리|보다|$)/
+export const koPlural = (ko: string) => /[가-힣]/.test(ko) && KO_PLURAL.test(ko.replace(/(^|\s)들/g, '$1'))
+/** 수가 정해지는 말: 이 말이 앞에 있으면 단수와 복수 가운데 하나만 맞다 */
+const COUNTED = /^(\d[\d,.]*|a|an|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|twenty|thirty|forty|fifty|hundred|thousand|million|dozen|hundreds|thousands|millions|dozens|many|several|few|both|all|each|every|either|neither|another|this|that|these|those|half|most|some|none|any|various|other|much|percent|number|lot|lots|couple|variety|series|set|pair|group|kind|kinds|type|types)$/
+const AGREE = new Set(['is', 'are', 'was', 'were', 'has', 'have', 'does', 'do'])
+
+/**
+ * i 자리의 이름말을 단수로 써도 복수로 써도 되나 (12/27). read the passage 와 read the passages 는 한국어로 둘 다 「지문을 읽고」다.
+ * the 나 소유격 뒤이고, 개수를 말하는 말도 뒤따르는 동사의 꼴도 수를 알려 주지 않으며, 한국어에 「들」도 없을 때 그렇다.
+ */
+export function numEither(ans: Tok[], i: number, lex: Lexicon, ko = ''): boolean {
+  const t = ans[i]
+  if (THE_ONLY.has(t.k) || (t.lem && THE_ONLY.has(t.lem))) return false
+  if (t.form === 'pl' && koPlural(ko)) return false
+  let j = i - 1
+  while (j >= 0 && j > i - 5 && !ans[j].cls && !COUNTED.test(ans[j].k) && !/['’]s?$/.test(ans[j].k)) j--
+  const det = ans[j]
+  if (!det || !(det.k === 'the' || /^(my|your|his|her|its|our|their)$/.test(det.k) || (!det.cls && /['’]s?$/.test(det.k)))) return false
+  // all the books · one of the books · a number of the books
+  if (COUNTED.test(ans[j - 1]?.k ?? '') || (ans[j - 1]?.k === 'of' && COUNTED.test(ans[j - 2]?.k ?? ''))) return false
+  const n = ans[i + 1]
+  if (n && !t.comma) {
+    if (n.form === '3sg' || AGREE.has(n.k)) return false
+    if (n.cls === 'conj' && ans[i + 2] && (AGREE.has(ans[i + 2].k) || ans[i + 2].form === '3sg')) return false
+    // the students study … : 주어가 복수라서 동사가 원형이다
+    if (t.form === 'pl' && !n.cls && !n.form && isVerbLike(lex, n)) return false
+  }
+  return true
+}
+
+/** 이 문장에 넣을 수 있는 함정 모두 (지점마다 여럿일 수 있다). ko = 한국어 뜻 (수를 말로 알려 주는지 본다) */
+export function trapCandidates(ans: Tok[], lex: Lexicon, colloc = false, ko = ''): Trap[] {
   const out: Trap[] = []
   ans.forEach((t, i) => {
     const next = ans[i + 1]?.k
@@ -261,7 +292,7 @@ export function trapCandidates(ans: Tok[], lex: Lexicon, colloc = false): Trap[]
     else if (t.k === 'a' || t.k === 'an') {
       out.push({ gp: 'art', tok: artTok('the'), vs: i, soft: true })
       out.push({ gp: 'art', tok: artTok(t.k === 'a' ? 'an' : 'a'), vs: i })
-    } else if (zeroArticleAt(ans, i) && (i === 0 || ans[i - 1].cls)) out.push({ gp: 'art', tok: artTok('the'), vs: i, extra: true })
+    } else if (zeroArticleAt(ans, i) && (i === 0 || ans[i - 1].cls)) out.push({ gp: 'art', tok: artTok('the'), vs: i, extra: true, ...(theFineAt(ans, i, lex) ? { soft: true as const } : {}) })
     // 전치사: 헷갈림 묶음의 이웃
     if (t.cls === 'prep' && !isInfinitiveTo(ans, i, lex)) {
       const ns = new Set(PREP_GROUPS.filter((g) => g.includes(t.k)).flat().filter((x) => x !== t.k && PREPS.has(x)))
@@ -273,10 +304,10 @@ export function trapCandidates(ans: Tok[], lex: Lexicon, colloc = false): Trap[]
     // 수: 복수 ↔ 단수
     if (t.form === 'pl') {
       const s = formTok(lex, t, undefined)
-      if (s) out.push({ gp: 'num', tok: s, vs: i })
+      if (s && !numEither(ans, i, lex, ko)) out.push({ gp: 'num', tok: s, vs: i })
     } else if (!t.form && !t.cls && isNounLike(lex, t) && !isVerbLike(lex, t) && i > 0 && ans[i - 1].cls === 'art') {
       const p = formTok(lex, t, 'pl')
-      if (p) out.push({ gp: 'num', tok: p, vs: i })
+      if (p && !numEither(ans, i, lex, ko)) out.push({ gp: 'num', tok: p, vs: i })
     }
     // 시제·수 일치: 동사 꼴 ↔ 원형, be·have·do 짝
     if ((t.form === 'past' || t.form === 'ing') && isVerbLike(lex, t)) {
@@ -422,7 +453,7 @@ export function slotCandidates(ans: Tok[], lex: Lexicon, rng: Rng): Omit<Slot, '
   ans.forEach((t, i) => {
     if (t.target) return
     if (t.cls === 'art') out.push({ kind: 'pick', at: i, len: 1, gp: 'art', answer: t.k, options: ['a', 'an', 'the', ZERO] })
-    else if (zeroArticleAt(ans, i) && (i === 0 || (ans[i - 1].cls && ans[i - 1].cls !== 'art')) && !ans[i - 1]?.target)
+    else if (zeroArticleAt(ans, i) && !theFineAt(ans, i, lex) && (i === 0 || (ans[i - 1].cls && ans[i - 1].cls !== 'art')) && !ans[i - 1]?.target)
       out.push({ kind: 'pick', at: i, len: 0, gp: 'art', answer: ZERO, options: ['a', 'an', 'the', ZERO] })
     if (t.cls === 'prep' && !isInfinitiveTo(ans, i, lex) && commonPreps.includes(t.k)) {
       const near = shuffle(PREP_GROUPS.filter((g) => g.includes(t.k)).flat().filter((x) => x !== t.k && x !== 'while' && !prepEither(ans, i, x, lex)), rng)
@@ -490,7 +521,7 @@ export function makeItem(src: Src, lv: Lv, lex: Lexicon, need: Need, rng: Rng = 
       item.given = ans.length - tail
     }
     const nTraps = lv === 0 ? T.TRAPS_L0 : lv === 3 ? T.TRAPS_L3 : 0
-    item.traps = nTraps ? pickTraps(trapCandidates(ans, lex, !!src.colloc), nTraps, need, rng) : []
+    item.traps = nTraps ? pickTraps(trapCandidates(ans, lex, !!src.colloc, src.ko), nTraps, need, rng) : []
     if (lv === 0 && ans.length + item.traps.length < 3) return null
     if (lv === 3 && !item.traps.length) return null
     item.chips = shuffle([...ans.slice(item.given).map((t) => chip(t)), ...item.traps.map((tr) => chip(tr.tok, tr))], rng)

@@ -371,6 +371,19 @@ export function zeroArticleAt(toks: Tok[], i: number): boolean {
   return true
 }
 
+/**
+ * 관사 없는 복수 앞에 the 를 붙여도 맞는 자리인가 (12/27): 지난 일을 말하는 문장의 (The) scientists found a new cave.
+ * 두루 말하는 문장(Vaccines help …)과 a bunch of keys 는 the 가 필요 없는 자리 그대로다. i = 복수 이름말(또는 그 앞 꾸미는 말)의 자리
+ */
+export function theFineAt(toks: Tok[], i: number, lex: Lexicon): boolean {
+  if (toks[i - 1]?.k === 'of') return false
+  // are based · a used car 의 과거분사는 지난 일이 아니다
+  const part = (j: number) => /^(is|are|am|be|been|being|get|gets|has|have|a|an|the|not)$/.test(toks[j - 1]?.k ?? '') || toks[j - 1]?.cls === 'prep'
+  // found 는 「설립하다」로 읽혀 꼴이 안 붙는다 → 다른 단어(find)의 과거형이기도 한지 본다
+  const past = (t: Tok) => t.form === 'past' || (!t.cls && !t.form && !!lex.forms.get(t.k)?.some((e) => e.kind === 'past' && e.lemma !== t.k))
+  return toks.some((t, j) => (past(t) && !part(j)) || t.k === 'was' || t.k === 'were' || t.k === 'did' || t.k === 'had')
+}
+
 /** the 만 되는 자리인가 (토큰 i 가 the 이거나 the 가 올 자리일 때 그 뒤 말을 본다) */
 export function theOnlyAt(toks: Tok[], i: number): boolean {
   const n = toks[i + 1]

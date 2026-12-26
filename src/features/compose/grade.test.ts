@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { appWordsForTest } from './testdata'
 import { buildLexicon, tokenize } from './tokens'
-import { makeItem, prepEither, type Item } from './items'
+import { koPlural, makeItem, prepEither, type Item } from './items'
 import { align, expandContractions, gradeChips, gradeSlots, gradeToks, gradeWrite, normText, sameTok } from './grade'
 import { SUB_KEYS, subExplain } from './labels'
 
@@ -99,6 +99,27 @@ describe('같음 · 받아 주는 꼴', () => {
     const en = 'She works at the [hospital].'
     expect(gradeWrite(item(en), 'She works in the hospital', lex, en, true).diffs.map((d) => d.sub)).toEqual(['swap'])
     expect(gradeWrite(item(en), 'She works in the hospital', lex, en).res).toBe('soft')
+  })
+
+  it('한국어 뜻으로 수나 관사를 알 수 없으면 틀렸다고 하지 않는다 (12/27)', () => {
+    const res = (en: string, mine: string, ko = '') => {
+      const g = gradeWrite({ ...item(en), ko }, mine, lex, en)
+      return [g.res, g.diffs.map((d) => `${d.gp}.${d.sub}`).join(' ')]
+    }
+    // 「지문을 읽고」는 하나인지 여럿인지 말해 주지 않는다
+    expect(res('Read the [passage] and answer.', 'Read the passages and answer', '지문을 읽고 답하세요.')).toEqual(['soft', 'num.either'])
+    expect(res('She washed her [hands] before dinner.', 'She washed her hand before dinner', '그녀는 저녁 전에 손을 씻었다.')).toEqual(['soft', 'num.either'])
+    // 「들」이 있거나, 개수를 말하거나, 동사가 수를 알려 주면 하나만 맞다
+    expect(res('We thanked the [doctors] twice.', 'We thanked the doctor twice', '우리는 의사들에게 두 번 고마워했다.')[1]).toBe('num.pl')
+    expect(res('We thanked two [doctors].', 'We thanked two doctor', '우리는 의사 두 명에게 고마워했다.')[1]).toBe('num.pl')
+    expect(res('She bought a [car].', 'She bought a cars', '그녀는 차를 샀다.')[1]).toBe('num.sg')
+    expect(res('The [doctor] is tired.', 'The doctors is tired', '의사는 지쳤다.')[1]).toBe('num.sg')
+    // 지난 일을 말하는 문장의 복수에는 the 를 붙여도 맞다. 두루 말하는 문장에서는 필요 없는 자리다
+    expect(res('Scientists found a new [cave].', 'The scientists found a new cave', '과학자들이 새 동굴을 찾았다.')).toEqual(['soft', 'art.addthe'])
+    expect(res('Doctors work at [night].', 'The doctors work at night', '의사들은 밤에 일한다.')[1]).toBe('art.add')
+    // 만들다, 힘들다, 들어가다의 들은 여럿을 뜻하지 않는다
+    for (const k of ['그는 의자를 만들었다.', '그 일은 힘들 것이다.', '방에 들어갔다.']) expect(koPlural(k)).toBe(false)
+    for (const k of ['학생들이 왔다.', '그 친구들과 갔다.', '아이들 옷을 샀다.']) expect(koPlural(k)).toBe(true)
   })
 
   it('둘 다 되는 전치사는 보기와 함정으로 안 낸다 (12/27)', () => {

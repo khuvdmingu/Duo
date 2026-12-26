@@ -1,9 +1,9 @@
 import { acceptTyped } from '@/srs/grading'
 import { classifySpelling, type SpellKind } from '@/srs/mistakes'
 import type { Item, Slot } from './items'
-import { prepSame, ZERO } from './items'
+import { numEither, prepSame, ZERO } from './items'
 import { matchNumbers } from './numbers'
-import { DIRECT_VERBS, isInfinitiveTo, keyOf, LIGHT_VERBS, theOnlyAt, tokenize, type GP, type Lexicon, type Tok } from './tokens'
+import { DIRECT_VERBS, isInfinitiveTo, keyOf, LIGHT_VERBS, theFineAt, theOnlyAt, tokenize, type GP, type Lexicon, type Tok } from './tokens'
 
 /*
  * 채점과 틀린 곳 나누기 (12/11, 문서 4·5장). 순수 함수.
@@ -149,6 +149,8 @@ export interface ClassifyCtx {
   colloc?: boolean
   /** 듣고 쓰기: 들은 전치사를 그대로 써야 하니 뜻이 같은 전치사도 틀린 것으로 본다 */
   heard?: boolean
+  /** 한국어 뜻 (「들」이 있으면 복수를 알려 준 것이다) */
+  ko?: string
 }
 
 function classifySub(R: Tok[], A: Tok[], ri: number, ai: number, ctx: ClassifyCtx): Diff {
@@ -168,7 +170,10 @@ function classifySub(R: Tok[], A: Tok[], ri: number, ai: number, ctx: ClassifyCt
   }
   if (sameLemma(r, a)) {
     // 방향: 정답이 여럿인데 -s 를 뺌 = pl, 정답이 하나인데 -s 를 붙임 = sg (옛 기록의 num.pl 은 둘이 섞여 있음)
-    if (r.form === 'pl' || a.form === 'pl') return { gp: 'num', sub: r.form === 'pl' ? 'pl' : 'sg', hard: true, ...base }
+    if (r.form === 'pl' || a.form === 'pl') {
+      const same = !ctx.heard && numEither(R, ri, ctx.lex, ctx.ko)
+      return { gp: 'num', sub: same ? 'either' : r.form === 'pl' ? 'pl' : 'sg', hard: !same, ...base }
+    }
     if (r.form === '3sg' || a.form === '3sg' || isAgrPair(r.k, a.k)) return { gp: 'agr', sub: 'agr', hard: true, ...base }
     if ((r.form === 'ing') !== (a.form === 'ing') && (R[ri - 1]?.cls === 'prep' || A[ai - 1]?.cls === 'prep'))
       return { gp: 'form', sub: 'to', hard: true, ...base }
@@ -198,7 +203,12 @@ function classifyDel(R: Tok[], ri: number, ctx: ClassifyCtx): Diff {
 function classifyIns(A: Tok[], ai: number, ctx: ClassifyCtx): Diff {
   const a = A[ai]
   const base = { ai, got: a.t }
-  if (a.cls === 'art') return { gp: 'art', sub: 'add', hard: true, ...base }
+  if (a.cls === 'art') {
+    // 지난 일을 말하는 문장의 복수 앞 the 는 틀린 것이 아니다 (12/27)
+    const n = A.slice(ai + 1, ai + 4).findIndex((x) => x.form === 'pl')
+    const fine = !ctx.heard && a.k === 'the' && n >= 0 && !A.slice(ai + 1, ai + 1 + n).some((x) => x.cls) && theFineAt(A, ai, ctx.lex)
+    return { gp: 'art', sub: fine ? 'addthe' : 'add', hard: !fine, ...base }
+  }
   // affect to sleep: 부록 B 동사 뒤에 그 동사가 끌어오는 전치사를 더한 것 (to 부정사보다 먼저 본다)
   const pv = A[ai - 1]
   if (a.cls === 'prep' && pv?.lem && DIRECT_VERBS[pv.lem]?.includes(a.k)) return { gp: 'prep', sub: 'direct', hard: true, ...base }
@@ -264,12 +274,12 @@ export function gradeChips(item: Item, placedIds: number[], lex: Lexicon): Grade
 }
 
 /** 토큰 줄 채점 (조각 꼴과 직접 쓰기가 같이 쓴다) */
-export function gradeToks(item: Pick<Item, 'ans' | 'alts' | 'colloc'>, A: Tok[], lex: Lexicon): Graded {
+export function gradeToks(item: Pick<Item, 'ans' | 'alts' | 'colloc' | 'ko'>, A: Tok[], lex: Lexicon): Graded {
   const R = item.ans
   const keys = A.map((x) => x.k).join(' ')
   if (keys === R.map((x) => x.k).join(' ')) return { res: 'ok', diffs: [] }
   for (const alt of item.alts) if (alt.map((i) => R[i].k).join(' ') === keys) return { res: 'ok', diffs: [], alt: true }
-  const ctx = { lex, colloc: !!item.colloc }
+  const ctx = { lex, colloc: !!item.colloc, ko: item.ko }
   const { ops } = align(R, A, lex.alt)
   const diffs = diffsOf(R, A, ops, ctx)
   if (!diffs.length) return { res: 'ok', diffs }
@@ -300,7 +310,8 @@ function gradeType(item: Item, s: Slot, typedRaw: string, lex: Lexicon): SlotRes
     if (a && sameLemma(r, a)) {
       // 표제어만 쓴 것(decision)은 틀린 낱말이 아니라 꼴 차이
       const gp: GP = r.form === 'pl' || a.form === 'pl' ? 'num' : r.form === '3sg' || a.form === '3sg' ? 'agr' : 'tense'
-      return { id: s.id, ok: false, diff: { gp, sub: gp === 'num' ? (r.form === 'pl' ? 'pl' : 'sg') : gp === 'agr' ? 'agr' : 'form', hard: true, ...base } }
+      const same = gp === 'num' && numEither(item.ans, s.at, lex, item.ko)
+      return { id: s.id, ok: false, diff: { gp, sub: same ? 'either' : gp === 'num' ? (r.form === 'pl' ? 'pl' : 'sg') : gp === 'agr' ? 'agr' : 'form', hard: !same, ...base } }
     }
     const syn = r.w ? lex.syn.get(r.w) : undefined
     if (a && syn && (syn.includes(a.k) || (a.lem && syn.includes(a.lem)))) return { id: s.id, ok: false, diff: { gp: 'word', sub: 'syn', hard: false, ...base } }
@@ -435,7 +446,7 @@ function gradeWritten(item: Item, text: string, lex: Lexicon, srcEnRaw: string, 
       }
       const { ops, cost } = align(R, A, lex.alt)
       if (!best || cost < best.cost) {
-        const diffs = diffsOf(R, A, ops, { lex, colloc: !!item.colloc, heard })
+        const diffs = diffsOf(R, A, ops, { lex, colloc: !!item.colloc, heard, ko: item.ko })
         best = { g: { res: diffs.length ? resultOf(diffs, targetOkOf(R, diffs)) : 'ok', diffs }, cost }
       }
     }
