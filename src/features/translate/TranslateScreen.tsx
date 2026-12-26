@@ -11,7 +11,7 @@ import type { Word } from '@/data/types'
 import { cn } from '@/lib/utils'
 import { buzz } from '@/lib/sfx'
 import { speaker } from '@/speech/tts'
-import { buildRound, saveRating, type Rating, type TQ, type TRound } from './round'
+import { buildRound, glossOf, saveRating, type Rating, type TQ, type TRound } from './round'
 import { resumed, stopResume, useDraft } from '@/lib/draft'
 
 interface TranslateDraft {
@@ -144,7 +144,7 @@ export function TranslateScreen({ onExit }: { onExit: () => void }) {
         {peek ? (
           // 누른 단어 뜻: 문장 바로 아래 한 줄
           <button className="-mt-2 flex items-baseline gap-2 rounded-lg bg-muted/60 px-3 py-2 text-left" onClick={() => setPeek(null)}>
-            <WordLine w={peek} more={more[peek.id]} />
+            <WordLine w={peek} {...glossOf(q, peek, more)} />
             {peek.status === 'new' && <span className="ml-auto shrink-0 self-center text-cap text-muted-foreground">새 단어</span>}
           </button>
         ) : (
@@ -161,7 +161,7 @@ export function TranslateScreen({ onExit }: { onExit: () => void }) {
               <div className="flex flex-col gap-1.5 rounded-lg bg-muted/50 px-3 py-3">
                 {q.words.map((w) => (
                   <div key={w.id} className="flex items-baseline gap-2">
-                    <WordLine w={w} more={more[w.id]} />
+                    <WordLine w={w} {...glossOf(q, w, more)} />
                   </div>
                 ))}
               </div>
@@ -197,7 +197,7 @@ export function TranslateScreen({ onExit }: { onExit: () => void }) {
 function Summary({ qs, rates, more, onAgain, onExit }: { qs: TQ[]; rates: Rating[]; more: TRound['more']; onAgain: () => void; onExit: () => void }) {
   const count = (r: Rating) => rates.filter((x) => x === r).length
   const all = count('all')
-  const lostWords = [...new Map(qs.filter((_, k) => rates[k] === 'lost').flatMap((q) => q.words).map((w) => [w.id, w])).values()]
+  const lostWords = [...new Map(qs.filter((_, k) => rates[k] === 'lost').flatMap((q) => q.words.map((w) => [w.id, { w, q }] as const))).values()]
   return (
     <div className="flex min-h-full flex-col">
       <TopBar title="해석 연습" onBack={onExit} />
@@ -220,9 +220,9 @@ function Summary({ qs, rates, more, onAgain, onExit }: { qs: TQ[]; rates: Rating
           <div className="flex flex-col gap-2">
             <span className="text-sm font-semibold text-muted-foreground">막힌 문장에 있던 단어</span>
             <div className="flex flex-col gap-1.5 rounded-lg bg-muted/50 px-3 py-3">
-              {lostWords.map((w) => (
+              {lostWords.map(({ w, q }) => (
                 <div key={w.id} className="flex items-baseline gap-2">
-                  <WordLine w={w} more={more[w.id]} />
+                  <WordLine w={w} {...glossOf(q, w, more)} />
                 </div>
               ))}
             </div>
@@ -241,13 +241,13 @@ function Summary({ qs, rates, more, onAgain, onExit }: { qs: TQ[]; rates: Rating
   )
 }
 
-/** 단어 + 대표 뜻 (+ 다른 뜻은 흐리게) */
-function WordLine({ w, more }: { w: Word; more?: string }) {
+/** 단어 + 이 문장의 뜻 (+ 다른 뜻은 흐리게) */
+function WordLine({ w, ko, more }: { w: Word; ko: string; more?: string }) {
   return (
     <>
       <span lang="en" className="font-word text-md font-semibold">{w.lemma}</span>
       <span className="min-w-0 text-note text-foreground/80">
-        {w.ko}
+        {ko}
         {more && <span className="text-muted-foreground">, {more}</span>}
       </span>
     </>

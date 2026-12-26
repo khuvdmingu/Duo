@@ -49,6 +49,18 @@ export interface TQ {
   parts: Part[]
   /** 문장 속 배운 단어 (밑줄 단어, 겹치지 않게) */
   words: Word[]
+  /**
+   * 이 문장이 둘째 뜻이나 다른 품사의 예문이면 그 뜻 (12/27). 예문 16,675개 가운데 2,673개가 그렇다:
+   * In her opening [address] 의 address 에 「주소」가 먼저 나왔다
+   */
+  sense?: string
+}
+
+/** 이 문장에서 단어 옆에 보여 줄 뜻: ko = 이 문장의 뜻, more = 나머지 (흐리게) */
+export function glossOf(q: Pick<TQ, 'word' | 'sense'>, w: Word, more: TRound['more']): { ko: string; more?: string } {
+  if (w.id !== q.word.id || !q.sense || q.sense === w.ko) return { ko: w.ko, more: more[w.id] }
+  const rest = [w.ko, more[w.id] ?? ''].filter(Boolean).join(', ').split(', ').filter((k) => k !== q.sense)
+  return { ko: q.sense, more: rest.join(', ') || undefined }
 }
 
 /** 짧은 문자열 해시 (FNV-1a) */
@@ -123,7 +135,8 @@ export async function buildRound(): Promise<TRound> {
       .map((e) => {
         const parts = splitParts(e.en, w, forms)
         const words = wordsIn(parts)
-        const q: TQ = { key: sentenceKey(w.id, e.en), word: w, kind, en: plainExample(e.en), ko: e.ko!, parts, words }
+        const sense = (e.s ?? 0) > 0 ? w.moreSenses?.[e.s! - 1]?.ko : undefined
+        const q: TQ = { key: sentenceKey(w.id, e.en), word: w, kind, en: plainExample(e.en), ko: e.ko!, parts, words, ...(sense ? { sense } : {}) }
         return q
       })
 
