@@ -55,7 +55,8 @@
 }
 /* 닿는 순간 고리 하나 */
 .bt-ring { position: absolute; top: 50%; left: 50%; width: 120px; height: 120px; margin: -60px; border-radius: 50%; border: 3px solid var(--c, var(--warning)); opacity: 0; pointer-events: none; animation: bt-ring 560ms cubic-bezier(.1,.7,.3,1) calc(var(--at, 0) * 1ms) both; }
-@keyframes bt-ring { 0% { opacity: 0.7; scale: 0.5; } 100% { opacity: 0; scale: 1.5; } }
+/* 기다리는 동안에는 안 보여야 한다: 처음은 투명 */
+@keyframes bt-ring { 0% { opacity: 0; scale: 0.5; } 6% { opacity: 0.7; } 100% { opacity: 0; scale: 1.5; } }
 
 /* 숫자 바꾸기: 옛 숫자가 위로 빠지고 새 숫자가 아래에서 튀어 올라온다 */
 .bt-swap { position: relative; display: inline-grid; }
