@@ -49,7 +49,7 @@
       "lines": [
         { "en": "[This picture shows] a teacher giving a lesson to four students.", "ko": "이 그림은 학생 네 명에게 수업하는 선생님을 보여 줘요." },
         { "en": "[The teacher is] holding a book and pointing at a picture of a tree.", "ko": "선생님은 책을 들고 나무 그림을 가리키고 있어요." },
-        { "en": "[In the front, I can see] the students watching the board.", "ko": "앞쪽에는 칠판을 보는 학생들이 보여요." },
+        { "en": "[In the front, I can see] the students looking at the board.", "ko": "앞쪽에는 칠판을 보는 학생들이 보여요." },
         { "en": "[It looks like] an interesting class because everyone is paying attention.", "ko": "모두 집중하고 있어서 재미있는 수업 같아요." }
       ]
     },
@@ -66,7 +66,7 @@
       "id": "cafe", "img": "img/speak/cafe.webp", "title": "창가 카페", "group": "거리와 가게",
       "lines": [
         { "en": "[This picture shows] a young woman working on a laptop in a cozy cafe.", "ko": "이 사진은 아늑한 카페에서 노트북으로 일하는 젊은 여자를 보여 줘요." },
-        { "en": "[She is] typing on her laptop and looking down at the screen.", "ko": "여자는 노트북을 치면서 화면을 내려다보고 있어요." },
+        { "en": "[She is] typing on her laptop and looking down at the screen.", "ko": "여자는 노트북으로 타자를 치면서 화면을 내려다보고 있어요." },
         { "en": "[Next to the laptop, I can see] a cup of coffee and an open notebook.", "ko": "노트북 옆에는 커피 한 잔과 펼쳐진 공책이 보여요." },
         { "en": "[I think] it is a rainy day because the people outside are carrying umbrellas.", "ko": "밖에 있는 사람들이 우산을 쓰고 있어서 비 오는 날인 것 같아요." }
       ]
@@ -94,7 +94,7 @@
       "lines": [
         { "en": "[This picture shows] a man fixing a bicycle wheel in front of a bike shop.", "ko": "이 사진은 자전거 가게 앞에서 자전거 바퀴를 고치는 남자를 보여 줘요." },
         { "en": "[A boy is] wearing a blue helmet and watching the man closely.", "ko": "한 남자아이가 파란 헬멧을 쓰고 남자를 유심히 지켜보고 있어요." },
-        { "en": "[On the right, there are] some tools in a metal tray and a black pump.", "ko": "오른쪽에는 철제 통에 담긴 공구 몇 개와 검은 펌프가 있어요." },
+        { "en": "[On the right, there are] some tools in a metal tray and a black pump.", "ko": "오른쪽에는 철제 쟁반에 담긴 공구 몇 개와 검은 펌프가 있어요." },
         { "en": "[I would guess that] the wheel belongs to the boy because he is wearing a helmet.", "ko": "남자아이가 헬멧을 쓰고 있어서 그 아이의 자전거 바퀴인 것 같아요." }
       ]
     },
@@ -110,7 +110,7 @@
     {
       "id": "busker", "img": "img/speak/busker.webp", "title": "거리 공연", "group": "거리와 가게",
       "lines": [
-        { "en": "[This picture shows] a street musician playing for a small crowd in a town square.", "ko": "이 사진은 마을 광장에서 사람들 앞에서 연주하는 거리 음악가를 보여 줘요." },
+        { "en": "[This picture shows] a street musician playing for a small crowd in a town square.", "ko": "이 사진은 마을 광장에서 몇몇 사람들 앞에서 연주하는 거리 음악가를 보여 줘요." },
         { "en": "[The man is] sitting on a stool, playing the guitar and singing.", "ko": "남자는 의자에 앉아 기타를 치며 노래하고 있어요." },
         { "en": "[In front of him, there is] an open guitar case with some coins in it.", "ko": "남자 앞에는 동전이 조금 들어 있는 열린 기타 가방이 있어요." },
         { "en": "[It looks like] people enjoy his music because a little girl is clapping.", "ko": "어린 여자아이가 손뼉을 치고 있어서 사람들이 음악을 즐기는 것 같아요." }
@@ -183,7 +183,7 @@
       "id": "construction", "img": "img/speak/construction.webp", "title": "집 짓는 현장", "group": "일과 배움",
       "lines": [
         { "en": "[This picture shows] three workers building a wooden house.", "ko": "이 사진은 나무집을 짓는 작업자 세 명을 보여 줘요." },
-        { "en": "[Two men are] carrying a long piece of wood on their shoulders.", "ko": "두 남자는 긴 나무를 어깨에 메고 나르고 있어요." },
+        { "en": "[Two men are] carrying a long piece of wood on their shoulders.", "ko": "두 남자는 긴 목재를 어깨에 메고 나르고 있어요." },
         { "en": "[On the right, there is] another worker standing on a ladder with a hammer.", "ko": "오른쪽에는 망치를 들고 사다리에 서 있는 다른 작업자가 있어요." },
         { "en": "[It looks like] a safe workplace because all of them are wearing yellow helmets.", "ko": "모두 노란 안전모를 쓰고 있어서 안전한 일터 같아요." }
       ]
@@ -209,7 +209,7 @@
     {
       "id": "moving", "img": "img/speak/moving.webp", "title": "이사한 날", "group": "집에서",
       "lines": [
-        { "en": "[This picture shows] a young couple unpacking boxes in their new home.", "ko": "이 사진은 새집에서 상자를 푸는 젊은 커플을 보여 줘요." },
+        { "en": "[This picture shows] a young couple unpacking boxes in their new home.", "ko": "이 사진은 새집에서 이삿짐 상자를 푸는 젊은 커플을 보여 줘요." },
         { "en": "[The woman is] standing on a ladder and hanging a picture on the wall.", "ko": "여자는 사다리에 올라서서 벽에 액자를 걸고 있어요." },
         { "en": "[In the front, there is] a cat sitting inside an empty box.", "ko": "앞쪽에는 빈 상자 안에 앉아 있는 고양이가 있어요." },
         { "en": "[I would guess that] they have just moved in because the sofa is still covered in plastic.", "ko": "소파에 아직 비닐이 씌워져 있어서 막 이사 온 것 같아요." }
@@ -247,7 +247,7 @@
       "lines": [
         { "en": "[This picture shows] an old man and a boy fishing on a quiet lake.", "ko": "이 사진은 조용한 호수에서 낚시하는 할아버지와 남자아이를 보여 줘요." },
         { "en": "[They are] sitting on a wooden pier and smiling at each other.", "ko": "두 사람은 나무 선착장에 앉아 서로 마주 보며 웃고 있어요." },
-        { "en": "[Next to the boy, there are] a metal bucket and a green box.", "ko": "남자아이 옆에는 철 양동이와 초록색 상자가 있어요." },
+        { "en": "[Next to the boy, there are] a metal bucket and a green box.", "ko": "남자아이 옆에는 금속 양동이와 초록색 상자가 있어요." },
         { "en": "[I think] it is early morning because the sun is low and there is mist over the water.", "ko": "해가 낮게 떠 있고 물 위에 안개가 끼어 있어서 이른 아침인 것 같아요." }
       ]
     },
@@ -291,7 +291,7 @@
       "id": "breakfast", "img": "img/speak/breakfast.webp", "title": "아침 식탁", "group": "물건과 음식",
       "lines": [
         { "en": "[This picture shows] a breakfast table next to a sunny window.", "ko": "이 사진은 햇빛이 드는 창가의 아침 식탁을 보여 줘요." },
-        { "en": "[Honey is] dripping down a stack of pancakes with berries on top.", "ko": "딸기와 블루베리를 올린 팬케이크 위로 꿀이 흘러내리고 있어요." },
+        { "en": "[Honey is] dripping down a stack of pancakes with berries on top.", "ko": "베리를 올려 쌓은 팬케이크를 타고 꿀이 흘러내리고 있어요." },
         { "en": "[Behind the plate, there are] a glass of orange juice and a white teapot.", "ko": "접시 뒤에는 오렌지 주스 한 잔과 흰 찻주전자가 있어요." },
         { "en": "[I think] it is a sunny morning because bright light is coming through the window.", "ko": "창으로 밝은 빛이 들어오고 있어서 맑은 아침인 것 같아요." }
       ]
@@ -309,7 +309,7 @@
       "id": "farm", "img": "img/speak/farm.webp", "title": "농장의 아침", "group": "일과 배움",
       "lines": [
         { "en": "[This picture shows] a farmer feeding chickens in front of a red barn.", "ko": "이 사진은 빨간 헛간 앞에서 닭에게 모이를 주는 농부를 보여 줘요." },
-        { "en": "[He is] throwing grain on the ground from a metal bucket.", "ko": "농부는 철 양동이에 든 곡식을 땅에 뿌리고 있어요." },
+        { "en": "[He is] throwing grain on the ground from a metal bucket.", "ko": "농부는 금속 양동이에 든 곡식을 땅에 뿌리고 있어요." },
         { "en": "[On the right, there is] an old green tractor with yellow wheels.", "ko": "오른쪽에는 노란 바퀴가 달린 낡은 초록색 트랙터가 있어요." },
         { "en": "[It seems that] the chickens are hungry because all of them are gathering around the grain.", "ko": "닭들이 모두 모이 주위에 모여들어서 배가 고픈 것 같아요." }
       ]
@@ -335,7 +335,7 @@
     {
       "id": "puddle", "img": "img/speak/puddle.webp", "title": "물웅덩이", "group": "거리와 가게",
       "lines": [
-        { "en": "[This picture shows] a little child jumping in a puddle on a rainy street.", "ko": "이 사진은 비 오는 거리에서 물웅덩이에 뛰어드는 어린아이를 보여 줘요." },
+        { "en": "[This picture shows] a little child jumping in a puddle on a rainy street.", "ko": "이 사진은 비 오는 거리의 물웅덩이에서 폴짝 뛰는 어린아이를 보여 줘요." },
         { "en": "[The child is] wearing a yellow raincoat and red boots.", "ko": "아이는 노란 비옷을 입고 빨간 장화를 신고 있어요." },
         { "en": "[On the right, there is] a woman holding a big blue umbrella.", "ko": "오른쪽에는 큰 파란 우산을 든 여자가 있어요." },
         { "en": "[I think] the mother is not angry because she is smiling at the child.", "ko": "엄마가 아이를 보며 웃고 있어서 화나지 않은 것 같아요." }
@@ -515,7 +515,7 @@
     {
       "id": "kayak", "img": "img/speak/kayak.webp", "title": "강에서 카약", "group": "나들이",
       "lines": [
-        { "en": "[This picture shows] two friends paddling a yellow kayak on a calm river.", "ko": "이 사진은 잔잔한 강에서 노란 카약을 타는 두 친구를 보여 줘요." },
+        { "en": "[This picture shows] two friends paddling a yellow kayak on a calm river.", "ko": "이 사진은 잔잔한 강에서 노란 카약을 저어 가는 두 친구를 보여 줘요." },
         { "en": "[The woman is] pointing at a gray bird standing on a rock.", "ko": "여자는 바위 위에 서 있는 회색 새를 가리키고 있어요." },
         { "en": "[In the background, there is] another person in a red kayak.", "ko": "뒤쪽에는 빨간 카약을 탄 또 다른 사람이 있어요." },
         { "en": "[I would guess that] they care about safety because both of them are wearing life jackets.", "ko": "두 사람 다 구명조끼를 입고 있어서 안전에 신경 쓰는 것 같아요." }
@@ -525,7 +525,7 @@
       "id": "basketball", "img": "img/speak/basketball.webp", "title": "농구 한 판", "group": "운동과 놀이",
       "lines": [
         { "en": "[This picture shows] teenagers playing basketball on an outdoor court.", "ko": "이 사진은 야외 농구장에서 농구를 하는 십 대들을 보여 줘요." },
-        { "en": "[A boy in a white T-shirt is] jumping to shoot the ball.", "ko": "흰 티셔츠를 입은 남자아이가 뛰어올라 슛을 하고 있어요." },
+        { "en": "[A boy in a white T-shirt is] jumping to shoot the ball.", "ko": "흰 티셔츠를 입은 남자아이가 슛을 하려고 뛰어오르고 있어요." },
         { "en": "[On the right, there are] two friends sitting on a bench with water bottles.", "ko": "오른쪽에는 물병을 옆에 두고 벤치에 앉아 있는 친구 두 명이 있어요." },
         { "en": "[It seems that] the player in black wants to block the shot because both of his arms are up.", "ko": "검은 옷을 입은 선수가 두 팔을 들고 있어서 슛을 막으려는 것 같아요." }
       ]

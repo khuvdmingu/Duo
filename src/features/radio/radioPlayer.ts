@@ -249,7 +249,8 @@ export async function syncRadioFromNative(): Promise<void> {
     void tellQueue(s.id)
     if (!s.id) return
     if (s.pos > 0) await mergeNativePos(s.id, s.pos, s.dur, s.at ?? Date.now())
-    await adoptNative(s)
+    // 새 회차를 받는 동안 서비스는 앞 회차를 쥐고 있다 → 그사이 앱을 다시 열어도 화면을 앞 회차로 되돌리지 않는다 (applyNative 와 같은 까닭, 12/26)
+    if (!fetchingId) await adoptNative(s)
   } catch {
     // 옛 앱이면 조용히
   }
