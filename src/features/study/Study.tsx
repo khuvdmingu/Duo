@@ -678,6 +678,7 @@ function Round({ onExit, onDecisions, onMistakes, newCount, quick, onGo, plan, o
     }
     lastKind.current = item.kind
     setCurrent(item)
+    scrollTop() // 앞 카드에서 내려 둔 만큼이 새 카드에 남지 않게 (12/27)
     setQueue(rest)
   }, [queue, current, feedback, done, stage, empty, quiz, soundOff, posAsk]) // eslint-disable-line react-hooks/exhaustive-deps
 

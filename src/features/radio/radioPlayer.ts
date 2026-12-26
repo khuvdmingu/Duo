@@ -108,7 +108,11 @@ function holdOthers(on: boolean) {
 if (typeof document !== 'undefined')
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) return
-    if (st.playing) setTimeout(() => bgmConfigure({ muted: true }), 0)
+    // 음성을 받는 중이면 아직 잡아 두기 전일 수 있다: 여기서 잡아 둬야 멈출 때 배경음악이 돌아온다 (12/27)
+    if (st.playing) {
+      bgmHeld = true
+      setTimeout(() => bgmConfigure({ muted: true }), 0)
+    }
     // 화면을 꺼 둔 사이 서비스가 이어서 튼 회차들을 맞춘다 (12/25)
     void syncRadioFromNative()
   })
@@ -311,10 +315,10 @@ async function nativeLoad(ep: Episode, pos: number, play: boolean): Promise<void
 /** 서비스가 다음 회차를 이어서 틀 참인가 (이어 틀기가 켜져 있고 남은 회차가 있다) */
 let goesOn = false
 /**
- * 서비스에 넘기는 차례의 길이. 화면을 끈 채로는 앱이 차례를 다시 넘기지 못해서, 스무 편만 넘기면 세 시간쯤 뒤에 멈췄다 (12/26 코덱스 검토).
- * 회차 id 만 넘기므로 길어도 가볍다 (60편에 1KB 안쪽)
+ * 서비스에 넘기는 차례의 길이. 스무 편이면 대여섯 시간이 넘는다(회차 평균 22분). 더 늘리지 않는다:
+ * 서비스는 이어 튼 회차를 받아 두기만 하고 지우지 못하고, 들은 자리도 30편까지만 적는다 (RadioService.putPos)
  */
-const QUEUE_MAX = 60
+const QUEUE_MAX = 20
 
 /**
  * 이 회차 다음에 틀 차례를 재생 서비스에 넘긴다. 화면이 꺼져 있으면 앱 쪽 코드는 늦거나 멈춰서, 다음 회차로 넘어가는 일은 서비스가 직접 한다.

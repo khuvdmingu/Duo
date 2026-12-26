@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Check, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { TopBar } from '@/components/TopBar'
@@ -17,6 +17,7 @@ import { cn, shuffle, plainDots } from '@/lib/utils'
 import { buzz } from '@/lib/sfx'
 import { announce } from '@/lib/announce'
 import { useClearOfBar } from '@/lib/clearOfBar'
+import { scrollTop } from '@/lib/scrollMemory'
 import { missSpelling } from '@/srs/session'
 import { speaker } from '@/speech/tts'
 import { quizExampleAt, senseExamples } from './WordDetail'
@@ -157,6 +158,10 @@ export function ConfuseScreen({ onExit, kind = 'spell' }: { onExit: () => void; 
   const [picked, setPicked] = useState<string | null>(null)
   const sentence = useRef<HTMLParagraphElement>(null)
   useClearOfBar(sentence, qs?.[i])
+  // 답하면 문장 위의 해석과 그림이 빠져 문장이 위로 올라간다. 올려 둔 채면 제목 줄 밑으로 들어가니 맨 위로 (12/27)
+  useLayoutEffect(() => {
+    if (picked) scrollTop()
+  }, [picked])
   const pickedAt = useRef(0)
   const [score, setScore] = useState(0)
   const meaning = kind === 'meaning'
