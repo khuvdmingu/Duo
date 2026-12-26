@@ -21,6 +21,7 @@ import { speaker } from '@/speech/tts'
 import { SPELL_KIND, recentMistakes, spellPatterns, viewMistakes, type MissFilter, type MissSkill, type MissSort, type MistakeRow, type SpellKind, type WordMiss } from '@/srs/mistakes'
 import { acceptTyped, normalize } from '@/srs/grading'
 import { tipsFor, type Tip } from '@/srs/tips'
+import { WRONG_NOTE, wrongKind } from '@/srs/wrongNote'
 
 /*
  * 오답노트 (12/10 사용자 요청)
@@ -497,6 +498,7 @@ function Practice({ rows, onExit, tipsOf }: { rows: MistakeRow[]; onExit: () => 
   const head = r.skill === 'spelling' ? answer[0] : ''
   const ok = typing && acceptTyped(typed, answer, acceptAlts(r.word, answer), head)
   const given = typed.trim() && !normalize(typed).startsWith(head.toLowerCase()) ? head + typed.trim() : typed.trim()
+  const wrong = typing && !ok && given ? wrongKind(r.word, given, answer) : null
   const next = () => {
     setI(i + 1)
     setTyped('')
@@ -580,7 +582,7 @@ function Practice({ rows, onExit, tipsOf }: { rows: MistakeRow[]; onExit: () => 
                     {given ? (
                       <span lang="en" className="font-word">
                         <Diff typed={given} answer={answer} /> → <Fix typed={given} answer={answer} />
-                        <span lang="ko" className="block font-sans text-meta text-muted-foreground">{lines(spellAdvice(given, answer))}</span>
+                        <span lang="ko" className="block font-sans text-meta text-muted-foreground">{lines(wrong ? WRONG_NOTE[wrong] : spellAdvice(given, answer))}</span>
                       </span>
                     ) : (
                       <span>

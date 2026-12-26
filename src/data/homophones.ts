@@ -34,7 +34,10 @@ export const HOMOPHONES: readonly (readonly string[])[] = GROUPS.split(/[|\n]/)
   .filter(Boolean)
   .map((g) => g.split(' '))
 
-const SAME_SOUND: ReadonlySet<string> = new Set(HOMOPHONES.flat())
+const GROUP_OF: ReadonlyMap<string, readonly string[]> = new Map(HOMOPHONES.flatMap((g) => g.map((w) => [w, g] as const)))
 
 /** 소리만 듣고는 다른 단어와 가를 수 없는 단어인지 */
-export const hasHomophone = (lemma: string) => SAME_SOUND.has(lemma.toLowerCase())
+export const hasHomophone = (lemma: string) => GROUP_OF.has(lemma.toLowerCase())
+
+/** 두 단어의 소리가 같은지 (같은 단어면 false) */
+export const sameSound = (a: string, b: string) => a.toLowerCase() !== b.toLowerCase() && !!GROUP_OF.get(a.toLowerCase())?.includes(b.toLowerCase())

@@ -51,6 +51,7 @@ import { BOSS_AFTER, bossSkill, loadBoss, restoreBoss, saveStrike, skipBoss, str
 import { loadNext, type LightGo, type NextChoice, type NextPlan } from '@/fun/nextRound'
 import { NextSheet } from '@/fun/NextSheet'
 import { scrollTop, useStartAtTop } from '@/lib/scrollMemory'
+import { WRONG_NOTE, wrongKind } from '@/srs/wrongNote'
 import { BossBar, BossIntro, BossResult, type BossFx } from '@/fun/BossStage'
 import { HypeChat } from '@/fun/HypeChat'
 import { MemePop } from '@/fun/MemePop'
@@ -1612,6 +1613,8 @@ function FeedbackView({ f, onNext, onSplit, showDiff = true }: { f: Feedback; on
   const answerWord = result.answer ?? item.word.lemma
   const typoLike = !!result.typed && editDistance(result.typed, answerWord) <= Math.max(1, Math.floor(answerWord.length / 4))
   const split = f.askSplit && onSplit
+  // 철자 실수가 아니라 다른 말을 쓴 것이면 글자를 견주지 않고 무엇인지 알려 준다 (12/27)
+  const wrong = !result.correct && result.typed ? wrongKind(item.word, result.typed, answerWord) : null
 
   useEffect(() => {
     // 연상 문장을 쓰고 자판의 완료(Enter)를 누르면 저장하고 넘어간다 (12/14 S3: 저장 없이 넘어갔다). 한글 조합 중 Enter 는 무시
@@ -1679,14 +1682,16 @@ function FeedbackView({ f, onNext, onSplit, showDiff = true }: { f: Feedback; on
         {!result.correct && result.typed && showDiff && (
           <p className="-mt-3 flex flex-wrap items-baseline gap-x-2 rounded-md bg-muted px-3 py-2 text-body">
             <span lang="en" className="font-word text-lg">
-              {markTyped(result.typed, result.answer ?? item.word.lemma).map((c, i) => (
-                <span key={i} className={c.ok ? '' : 'font-bold text-warning underline decoration-2 underline-offset-4'}>
-                  {c.ch}
-                </span>
-              ))}
+              {wrong && wrong !== 'form'
+                ? result.typed
+                : markTyped(result.typed, answerWord).map((c, i) => (
+                    <span key={i} className={c.ok ? '' : 'font-bold text-warning underline decoration-2 underline-offset-4'}>
+                      {c.ch}
+                    </span>
+                  ))}
             </span>
-            <span className="text-muted-foreground">{lines(spellAdvice(result.typed, result.answer ?? item.word.lemma))}</span>
-            {f.again && <span className="w-full text-meta font-semibold text-warning">아까도 똑같이 썼어요. 위 정답과 한 글자씩 견줘 봐요.</span>}
+            <span className="text-muted-foreground">{lines(wrong ? WRONG_NOTE[wrong] : spellAdvice(result.typed, answerWord))}</span>
+            {f.again && <span className="w-full text-meta font-semibold text-warning">{wrong ? '아까도 똑같이 썼어요.' : '아까도 똑같이 썼어요. 위 정답과 한 글자씩 견줘 봐요.'}</span>}
           </p>
         )}
         {!result.correct && !result.typed && !isSelf && <p className="-mt-3 text-meta text-muted-foreground">아무것도 쓰지 않았어요</p>}
