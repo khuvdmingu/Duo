@@ -1,6 +1,6 @@
 import type { Level, Word } from '@/data/types'
 import { DETERMINERS, findGPs, IN_ON_AT_BOTH, PREP_GROUPS, PREPS, theOnlyAt, tokenize, type GP, type Lexicon, type Tok } from './tokens'
-import { makeItem, shuffle, trapCandidates, ZERO, type FixSpec, type Item, type Mode, type Need, type Rng, type Src } from './items'
+import { BY_WITH_BOTH, makeItem, OF_FROM_THE, shuffle, trapCandidates, ZERO, type FixSpec, type Item, type Mode, type Need, type Rng, type Src } from './items'
 import { align, diffsOf, type Diff, type Res } from './grade'
 import { median, scoreOf, updateGp, type ComposeState, type PracticeRec } from './skill'
 import type { Cand, ComposeLogRow, RoundItem } from './round'
@@ -73,10 +73,6 @@ const OF_PARTITIVE = new Set([
   'one', 'each', 'half', 'rest', 'majority', 'minority', 'variety', 'range', 'series', 'amount', 'edge', 'end', 'top', 'bottom', 'middle', 'side',
   'front', 'back', 'centre', 'center', 'percent', 'thousand', 'million',
 ])
-/** 뒤에 the 나 my 가 오면 「~에서 나온」도 되는 말 (a piece of / from the cake, thousands of / from the city) */
-const OF_FROM_THE = new Set(['piece', 'pieces', 'slice', 'bit', 'some', 'many', 'one', 'cup', 'glass', 'bottle', 'box', 'bag', 'hundreds', 'thousands', 'millions', 'dozens'])
-/** by 와 with 가 다 되는 앞말 (covered by / with snow, delighted by / with) */
-const BY_WITH_BOTH = new Set(['cover', 'covered', 'delight', 'delighted', 'satisfied', 'amazed', 'trouble', 'troubled', 'multiply', 'surrounded', 'filled'])
 /** 얼마 동안인지 세는 말 (for two full hours, for about ten minutes): for 와 때 말 사이에는 이것만 */
 const HOW_LONG = /^(a|an|\d[\d,.]*|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|eighteen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|hundred|thousand|hundreds|thousands|of|about|around|over|nearly|almost|several|many|few|half|another|full|whole|long|more|than)$/
 /**

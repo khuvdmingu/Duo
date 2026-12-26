@@ -82,6 +82,25 @@ describe('같음 · 받아 주는 꼴', () => {
     expect(typed(item('We made a [decision] to plant trees every spring.'), 'We made a decision every spring to plant trees').res).not.toBe('ok')
   })
 
+  it('직접 쓴 문장에서 뜻이 같은 전치사는 틀렸다고 하지 않는다 (12/27)', () => {
+    const res = (en: string, mine: string) => {
+      const g = typed(item(en), mine)
+      return [g.res, g.diffs.map((d) => `${d.gp}.${d.sub}`).join(' ')]
+    }
+    // 「병원에서」만 보고 at 과 in 을 가를 수는 없다. 맞은 것으로 치고 원문의 말만 알려 준다
+    expect(res('She works at the [hospital].', 'She works in the hospital')).toEqual(['soft', 'prep.either'])
+    expect(res('The hills were [covered] with snow.', 'The hills were covered by snow')).toEqual(['soft', 'prep.either'])
+    expect(res('Sleep is [important] for the brain.', 'Sleep is important to the brain')).toEqual(['soft', 'prep.either'])
+    // 뜻이 달라지거나 하나만 되는 자리는 그대로
+    expect(res('The results [depend] on the weather.', 'The results depend at the weather')[1]).toBe('prep.swap')
+    expect(res('We arrived at the [hospital].', 'We arrived in the hospital')[1]).toBe('prep.swap')
+    expect(res('She finished the [work] in time.', 'She finished the work on time')[1]).toBe('prep.swap')
+    // 듣고 쓰기는 들은 그대로 써야 한다
+    const en = 'She works at the [hospital].'
+    expect(gradeWrite(item(en), 'She works in the hospital', lex, en, true).diffs.map((d) => d.sub)).toEqual(['swap'])
+    expect(gradeWrite(item(en), 'She works in the hospital', lex, en).res).toBe('soft')
+  })
+
   it('둘 다 되는 전치사는 보기와 함정으로 안 낸다 (12/27)', () => {
     const either = (en: string, a: string, b: string) => {
       const ans = tokenize(en, lex, 'decision#n')
@@ -96,6 +115,12 @@ describe('같음 · 받아 주는 꼴', () => {
     expect(either('I washed my car on Saturday', 'on', 'in')).toBe(false)
     expect(either('He put it into the box', 'into', 'in')).toBe(true)
     expect(either('We waited for two hours', 'for', 'during')).toBe(false)
+    expect(either('The road is closed for repairs', 'for', 'during')).toBe(true)
+    expect(either('Sleep is important for the brain', 'for', 'to')).toBe(true)
+    expect(either('He wore a hat to the wedding', 'to', 'for')).toBe(true)
+    expect(either('We listened to the band', 'to', 'for')).toBe(false)
+    expect(either('The hills were covered with snow', 'with', 'by')).toBe(true)
+    expect(either('I read a story about two sisters', 'about', 'of')).toBe(true)
   })
 
   it('목적어와 동사를 바꿈 → miss + order', () => {

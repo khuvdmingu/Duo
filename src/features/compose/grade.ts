@@ -1,7 +1,7 @@
 import { acceptTyped } from '@/srs/grading'
 import { classifySpelling, type SpellKind } from '@/srs/mistakes'
 import type { Item, Slot } from './items'
-import { ZERO } from './items'
+import { prepSame, ZERO } from './items'
 import { matchNumbers } from './numbers'
 import { DIRECT_VERBS, isInfinitiveTo, keyOf, LIGHT_VERBS, theOnlyAt, tokenize, type GP, type Lexicon, type Tok } from './tokens'
 
@@ -147,6 +147,8 @@ const isAgrPair = (x: string, y: string) => AGR_PAIRS.some(([p, q]) => (x === p 
 export interface ClassifyCtx {
   lex: Lexicon
   colloc?: boolean
+  /** 듣고 쓰기: 들은 전치사를 그대로 써야 하니 뜻이 같은 전치사도 틀린 것으로 본다 */
+  heard?: boolean
 }
 
 function classifySub(R: Tok[], A: Tok[], ri: number, ai: number, ctx: ClassifyCtx): Diff {
@@ -160,7 +162,10 @@ function classifySub(R: Tok[], A: Tok[], ri: number, ai: number, ctx: ClassifyCt
     const only = r.k === 'the' && theOnlyAt(R, ri)
     return { gp: 'art', sub: only ? 'theonly' : r.k === 'the' ? 'the' : 'a', hard: only, ...base }
   }
-  if (r.cls === 'prep' && a.cls === 'prep') return { gp: 'prep', sub: 'swap', hard: true, ...base }
+  if (r.cls === 'prep' && a.cls === 'prep') {
+    const same = !ctx.heard && !isInfinitiveTo(R, ri, ctx.lex) && prepSame(R, ri, a.k, ctx.lex)
+    return { gp: 'prep', sub: same ? 'either' : 'swap', hard: !same, ...base }
+  }
   if (sameLemma(r, a)) {
     // 방향: 정답이 여럿인데 -s 를 뺌 = pl, 정답이 하나인데 -s 를 붙임 = sg (옛 기록의 num.pl 은 둘이 섞여 있음)
     if (r.form === 'pl' || a.form === 'pl') return { gp: 'num', sub: r.form === 'pl' ? 'pl' : 'sg', hard: true, ...base }
@@ -388,8 +393,8 @@ const NO_APOS: Record<string, string> = Object.fromEntries(
     "i'm i've you're you've they're they've we've that's what's there's he's she's let's o'clock").split(' ').map((w) => [w.replace("'", ''), w]),
 )
 
-/** L5 채점: 정답 집합(정답 + 다른 어순, 줄임말 풀어 둔 꼴)과 견준다 */
-export function gradeWrite(item: Item, text: string, lex: Lexicon, srcEnRaw: string): Graded {
+/** L5 채점: 정답 집합(정답 + 다른 어순, 줄임말 풀어 둔 꼴)과 견준다. heard = 듣고 쓰기 (들은 전치사를 그대로 써야 한다) */
+export function gradeWrite(item: Item, text: string, lex: Lexicon, srcEnRaw: string, heard = false): Graded {
   const want = normText(srcEnRaw.replace(/[[\]]/g, ''))
   // isnt 를 is not 자리의 오류 둘로 세지 않고, 따옴표 하나만 알려 준다 (12/27)
   const missed: Diff[] = []
@@ -400,11 +405,11 @@ export function gradeWrite(item: Item, text: string, lex: Lexicon, srcEnRaw: str
     missed.push({ gp: 'spell', sub: 'apos', hard: false, got: w, want: to })
     return to
   })
-  const g = gradeWritten(item, matchNumbers(typed, want), lex, srcEnRaw)
+  const g = gradeWritten(item, matchNumbers(typed, want), lex, srcEnRaw, heard)
   return missed.length ? { ...g, res: g.res === 'ok' ? 'soft' : g.res, diffs: [...g.diffs, ...missed] } : g
 }
 
-function gradeWritten(item: Item, text: string, lex: Lexicon, srcEnRaw: string): Graded {
+function gradeWritten(item: Item, text: string, lex: Lexicon, srcEnRaw: string, heard: boolean): Graded {
   // 굽은 따옴표 줄임말(I’ll)도 곧은 따옴표로 (12/20 K4: 아래 /'/ 검사를 지나쳐 풀린 꼴을 버려 원문 그대로 써도 miss 였다)
   const srcEn = srcEnRaw.replace(/[’‘]/g, "'")
   const mine = expandContractions(normText(text))
@@ -430,7 +435,7 @@ function gradeWritten(item: Item, text: string, lex: Lexicon, srcEnRaw: string):
       }
       const { ops, cost } = align(R, A, lex.alt)
       if (!best || cost < best.cost) {
-        const diffs = diffsOf(R, A, ops, { lex, colloc: !!item.colloc })
+        const diffs = diffsOf(R, A, ops, { lex, colloc: !!item.colloc, heard })
         best = { g: { res: diffs.length ? resultOf(diffs, targetOkOf(R, diffs)) : 'ok', diffs }, cost }
       }
     }

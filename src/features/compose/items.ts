@@ -151,6 +151,23 @@ const PREV_BOTH: Record<string, Set<string>> = {
   'at|in': new Set(['look', 'skilled']),
   'at|on': new Set(['bang', 'switch', 'turn', 'comment', 'cut']),
 }
+/** 뒤에 the 나 my 가 오면 「~에서 나온」도 되는 말 (a piece of / from the cake, thousands of / from the city) */
+export const OF_FROM_THE = new Set(['piece', 'pieces', 'slice', 'bit', 'some', 'many', 'one', 'cup', 'glass', 'bottle', 'box', 'bag', 'hundreds', 'thousands', 'millions', 'dozens'])
+/** by 와 with 가 다 되는 앞말 (covered by / with snow, delighted by / with) */
+export const BY_WITH_BOTH = new Set(['cover', 'covered', 'delight', 'delighted', 'satisfied', 'amazed', 'surprise', 'surprised', 'confused', 'puzzled', 'impressed', 'trouble', 'troubled', 'multiply', 'surround', 'surrounded', 'filled', 'accompanied'])
+/* 만들기 보기에서 둘 다 되는 앞말 (12/27, 함정 31,000여 개를 앞말별로 읽고 고름). 한국어 뜻으로도 갈리지 않는 것만 넣었다 */
+const TO_FOR_BOTH = new Set((
+  'important essential vital crucial necessary harmful damaging beneficial useful accessible fair ticket train bus boat ferry flight key solution answer approach support aid adjustment suggestion letter gift present prize funding sympathy'
+).split(' '))
+const FROM_OF_BOTH = new Set((
+  'noise smell sound signal extract sample literature quotation quote music art result approval crop story line poem song objection rejection resistance endorsement sponsorship scene passage photo picture painting trait review complaint member researcher participant student product'
+).split(' '))
+const OF_ABOUT_BOTH = new Set('story tale legend dream idea memory think thinking talk speak hear learn know news warn warning complain complaint knowledge memoir truth rumour rumor report'.split(' '))
+/** 옷이나 물건을 두고 「파티에」: wore a hat to / for the party */
+const EVENTS = new Set(['party', 'wedding', 'interview', 'dinner', 'lunch', 'picnic', 'concert', 'festival', 'ceremony', 'funeral', 'graduation'])
+/** 「공사로 닫다」: closed for / during repairs */
+const WORKS = new Set(['repair', 'repairs', 'maintenance', 'renovation', 'renovations', 'construction', 'holiday', 'holidays', 'cleaning'])
+
 function placeEither(ans: Tok[], i: number, a: string, b: string): boolean {
   const pair = [a, b].sort().join('|')
   const prev = ans[i - 1]?.lem ?? ans[i - 1]?.k ?? ''
@@ -167,6 +184,43 @@ function placeEither(ans: Tok[], i: number, a: string, b: string): boolean {
     if (ans[j].comma) break
   }
   return false
+}
+
+/** 앞말이 두 전치사를 다 받나 (to/for, of/from, of/about, by/with). bound = 앞말에 묶여 하나만 되는 자리 */
+function headEither(ans: Tok[], i: number, a: string, b: string, bound: boolean): boolean {
+  const both = (...xs: string[]) => xs.includes(a) && xs.includes(b)
+  const pt = ans[i - 1]
+  const nt = ans[i + 1]
+  const hit = (s: Set<string>) => !!pt && (s.has(pt.lem ?? pt.k) || s.has(pt.k))
+  if (both('to', 'for')) return hit(TO_FOR_BOTH) || (!bound && ans.slice(i + 1, i + 4).some((x) => EVENTS.has(x.k)))
+  if (both('of', 'from')) return hit(FROM_OF_BOTH) || (hit(OF_FROM_THE) && !!nt && (nt.k === 'the' || nt.cls === 'pron'))
+  if (both('of', 'about')) return hit(OF_ABOUT_BOTH)
+  if (both('by', 'with')) return hit(BY_WITH_BOTH) || ['card', 'cash', 'force'].includes(nt?.k ?? '')
+  return false
+}
+
+/** 전치사만 다르고 뜻이 같은 곳: at / in the hospital, on / in the team, at / on the weekend */
+const SAME_AT_IN = new Set((
+  'hospital school library university college office restaurant hotel airport station supermarket museum café cafe park shop store factory bakery cinema theatre theater bank gym zoo stadium market'
+).split(' '))
+/**
+ * 직접 쓴 문장에서 전치사를 b 로 썼을 때 뜻이 그대로인가 (12/27). 한국어 뜻 「병원에서」만 보고 in 과 at 을 가를 수는 없다.
+ * prepEither 는 문항을 고를 때 넉넉히 거르는 규칙이라(in time 과 on time 도 거른다) 채점에는 좁은 이 규칙을 쓴다.
+ */
+export function prepSame(ans: Tok[], i: number, b: string, lex: Lexicon): boolean {
+  const a = ans[i].k
+  const pair = [a, b].sort().join('|')
+  const prev = ans[i - 1] ? (ans[i - 1].lem ?? ans[i - 1].k) : ''
+  const bound = lex.prepPairs.has(`${prev}|${a}`) && !lex.prepPairs.has(`${prev}|${b}`)
+  if (pair === 'at|in' || pair === 'in|on' || pair === 'at|on') {
+    if (prev === 'arrive' || !['the', 'a', 'an'].includes(ans[i + 1]?.k ?? '') && ans[i + 1]?.cls !== 'pron') return false
+    const h = ans.slice(i + 2, i + 5).find((x) => !x.cls && (SAME_AT_IN.has(x.k) || x.k === 'weekend' || x.k === 'weekends' || x.k === 'team' || x.k === 'street'))
+    if (!h || ans.slice(i + 2, ans.indexOf(h)).some((x) => x.cls)) return false
+    if (h.k === 'team' || h.k === 'street') return pair === 'in|on'
+    if (h.k.startsWith('weekend')) return pair === 'at|on'
+    return pair === 'at|in'
+  }
+  return headEither(ans, i, a, b, bound)
 }
 
 /**
@@ -190,8 +244,10 @@ export function prepEither(ans: Tok[], i: number, b: string, lex: Lexicon): bool
   if (both('in', 'into') || both('into', 'to') || both('over', 'above') || both('under', 'below') || both('between', 'among')) return true
   if (both('during', 'for')) {
     const h = prepHead(ans.map((x) => x.k), (j) => !!ans[j].comma, i)
+    if (ans.slice(i + 1, i + 4).some((x) => WORKS.has(x.k))) return true
     return !!h && h.startsWith('1|') && TIME_NOUN.test(h.split(/[| ]/).pop()!)
   }
+  if (headEither(ans, i, a, b, bound)) return true
   return prevB || (both('about', 'on') && !bound)
 }
 

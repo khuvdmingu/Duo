@@ -23,7 +23,7 @@ export const CHANGELOG: ChangeEntry[] = [
       '「헷갈리는 철자」에서 영어 문장만 보면 보기 둘이 다 어울리는 문제가 있었어요. The health ___ announced new rules for hospitals. 에는 minister도 ministry도 말이 돼요. 품사가 같은 보기가 있는 문제 594개를 모두 읽어서 그런 단어 서른일곱 개를 찾았고, 그 문제는 고르기 전에 해석을 같이 보여 줘요. whenever와 wherever, adopt와 adapt, loyal과 local 같은 짝이에요.',
       '뜻 고르기와 「비슷한 뜻」도 같은 눈으로 봤어요. equal 문제에 identical의 뜻이 틀린 보기로 나오거나, stunning과 spectacular를 나란히 두고 하나만 고르게 하던 것처럼 답이 둘인 짝을 뺐어요. 「비슷한 뜻」은 eleven과 twelve 같은 숫자, he와 him 같은 대명사도 더는 묻지 않아요. 철자를 고르는 문제에서 틀린 보기가 우연히 욕설이 되던 것도 막았어요.',
       '한 판을 끝내면 불꽃이 내려앉는 순간에 연속 기록 숫자가 바뀌어요. 홈에 돌아오면 그사이 공부한 만큼 숫자와 막대, 오늘 고리가 움직여요. 출석 도장, 지문 결과, 등급 화면도 큰 것부터 차례로 나와요. 도파민 모드에서는 확신 걸기와 도감, 연속 기록 판에 움직임을 더했어요.',
-      '문장 만들기에서 「We met on Friday at the station」처럼 끝에 오는 때와 장소의 순서가 바뀐 문장도 정답으로 채점해요. 한국어는 때를 먼저 말해서 이렇게 놓기 쉬운데, 영어로도 맞는 문장이에요. at the hospital과 in the hospital처럼 둘 다 되는 전치사는 이제 틀린 보기로 나오지 않아요. 「틀린 곳 고치기」에서도 covered with snow와 covered by snow처럼 바꿔도 맞는 문장을 뺐어요.',
+      '문장 만들기에서 「We met on Friday at the station」처럼 끝에 오는 때와 장소의 순서가 바뀐 문장도 정답으로 채점해요. 한국어는 때를 먼저 말해서 이렇게 놓기 쉬운데, 영어로도 맞는 문장이에요. at the hospital과 in the hospital처럼 둘 다 되는 전치사는 이제 틀린 보기로 나오지 않고, 문장을 직접 쓸 때는 어느 쪽을 써도 맞아요. 「틀린 곳 고치기」에서도 covered with snow와 covered by snow처럼 바꿔도 맞는 문장을 뺐어요.',
       '동사 꼴을 고르는 문제의 보기에 forgeting, seing처럼 철자가 틀린 말이 나오던 것을 고쳤어요. 「해석」에서 He found a job의 found를 누르면 「설립하다」가 나오던 것도 고쳤어요.',
       '듣고 쓰기에서 two hundred를 200으로, fifty percent를 50%로, neighbourhood를 neighborhood로, café를 cafe로 써도 맞아요. isn\'t를 isnt로 쓰면 틀린 것으로 치지 않고 작은따옴표만 알려 줘요.',
       '빈칸의 답이 preferred였는데 prefered라고 틀리면 오답노트가 prefer와 견주어 「더 쓴 글자를 빼요」라고 하던 것을 고쳤어요. 이제 그 문장의 정답과 견주어 알려 줘요. accomplished 자리에 accomplish를 쓴 것은 철자 실수가 아니라 「같은 단어의 다른 꼴」로 따로 모아요.',
