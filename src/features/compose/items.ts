@@ -1,6 +1,6 @@
 import type { FormKind } from '@/lib/wordForms'
 import {
-  aOrAn, DIRECT_VERBS, findGPs, formOf, isInfinitiveTo, LIGHT_TRAPS, LIGHT_VERBS, PREP_GROUPS, PREPS, theOnlyAt, TIME_STARTERS,
+  aOrAn, DIRECT_VERBS, findGPs, formOf, IN_ON_AT_BOTH, isInfinitiveTo, LIGHT_TRAPS, LIGHT_VERBS, PREP_GROUPS, PREPS, prepHead, theOnlyAt, TIME_NOUN, TIME_STARTERS,
   tokenize, zeroArticleAt, type GP, type Lexicon, type Tok,
 } from './tokens'
 import * as T from './tuning'
@@ -133,6 +133,31 @@ const AUX_SWAP: Record<string, [string, GP]> = {
   does: ['do', 'agr'], do: ['does', 'agr'], did: ['does', 'tense'],
 }
 
+/**
+ * i 자리의 전치사를 b 로 바꿔도 맞는 문장일 수 있나 (12/27). 그러면 함정이나 보기로 내지 않는다.
+ * My aunt works at the hospital 에 in 을 고르면 틀렸다고 했다. 한국어 뜻은 둘 다 「병원에서」라 가를 길이 없다.
+ * 앞말에 묶인 전치사(focus on, rise in)는 하나만 맞으니 그대로 낸다.
+ */
+export function prepEither(ans: Tok[], i: number, b: string, lex: Lexicon): boolean {
+  const a = ans[i].k
+  const both = (...xs: string[]) => xs.includes(a) && xs.includes(b)
+  const prev = ans[i - 1] ? (ans[i - 1].lem ?? ans[i - 1].k) : ''
+  const prevB = lex.prepPairs.has(`${prev}|${b}`)
+  const bound = lex.prepPairs.has(`${prev}|${a}`) && !prevB
+  if (both('in', 'on', 'at')) {
+    if (bound) return false
+    if (ans.slice(i + 1, i + 4).some((x) => IN_ON_AT_BOTH.has(x.k))) return true
+    const h = prepHead(ans.map((x) => x.k), (j) => !!ans[j].comma, i)
+    return !!h && lex.prepHeads.has(`${b}|${h}`)
+  }
+  if (both('in', 'into') || both('into', 'to') || both('over', 'above') || both('under', 'below') || both('between', 'among')) return true
+  if (both('during', 'for')) {
+    const h = prepHead(ans.map((x) => x.k), (j) => !!ans[j].comma, i)
+    return !!h && h.startsWith('1|') && TIME_NOUN.test(h.split(/[| ]/).pop()!)
+  }
+  return prevB || (both('about', 'on') && !bound)
+}
+
 /** 이 문장에 넣을 수 있는 함정 모두 (지점마다 여럿일 수 있다) */
 export function trapCandidates(ans: Tok[], lex: Lexicon, colloc = false): Trap[] {
   const out: Trap[] = []
@@ -147,7 +172,7 @@ export function trapCandidates(ans: Tok[], lex: Lexicon, colloc = false): Trap[]
     // 전치사: 헷갈림 묶음의 이웃
     if (t.cls === 'prep' && !isInfinitiveTo(ans, i, lex)) {
       const ns = new Set(PREP_GROUPS.filter((g) => g.includes(t.k)).flat().filter((x) => x !== t.k && PREPS.has(x)))
-      for (const n of ns) out.push({ gp: 'prep', tok: prepTok(n), vs: i })
+      for (const n of ns) if (!prepEither(ans, i, n, lex)) out.push({ gp: 'prep', tok: prepTok(n), vs: i })
     }
     // 한국어 화자 함정: discuss about
     const wrong = t.lem ? DIRECT_VERBS[t.lem] : undefined
@@ -204,7 +229,6 @@ export function pickTraps(cands: Trap[], n: number, need: Need, rng: Rng): Trap[
   return out
 }
 
-const TIME_NOUN = /^((mon|tues|wednes|thurs|fri|satur|sun)days?|january|february|march|april|may|june|july|august|september|october|november|december|mornings?|afternoons?|evenings?|nights?|noon|midnight|weekends?|minutes?|hours?|days?|weeks?|months?|years?|decades?|century|centuries|semester|spring|summer|autumn|fall|winter|\d{4})$/
 /** after, before, since 는 뺐다: after ten years at the station 처럼 뒤의 장소가 때에 붙어 뜻이 달라진다 */
 const TIME_HEAD = new Set(['on', 'in', 'at', 'during', 'for', 'until', 'by', 'within', 'every', 'last', 'next', 'this'])
 /** at 은 at night, at the weekend 만 (at a desk all day 는 때 덩어리가 아니다) */
@@ -308,8 +332,8 @@ export function slotCandidates(ans: Tok[], lex: Lexicon, rng: Rng): Omit<Slot, '
     else if (zeroArticleAt(ans, i) && (i === 0 || (ans[i - 1].cls && ans[i - 1].cls !== 'art')) && !ans[i - 1]?.target)
       out.push({ kind: 'pick', at: i, len: 0, gp: 'art', answer: ZERO, options: ['a', 'an', 'the', ZERO] })
     if (t.cls === 'prep' && !isInfinitiveTo(ans, i, lex) && commonPreps.includes(t.k)) {
-      const near = shuffle(PREP_GROUPS.filter((g) => g.includes(t.k)).flat().filter((x) => x !== t.k && x !== 'while'), rng)
-      const fill = shuffle(commonPreps.filter((x) => x !== t.k && !near.includes(x)), rng)
+      const near = shuffle(PREP_GROUPS.filter((g) => g.includes(t.k)).flat().filter((x) => x !== t.k && x !== 'while' && !prepEither(ans, i, x, lex)), rng)
+      const fill = shuffle(commonPreps.filter((x) => x !== t.k && !near.includes(x) && !prepEither(ans, i, x, lex)), rng)
       const opts = [...new Set([...near, ...fill])].slice(0, 2)
       out.push({ kind: 'pick', at: i, len: 1, gp: 'prep', answer: t.k, options: shuffle([t.k, ...opts], rng) })
     }

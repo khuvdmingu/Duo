@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { appWordsForTest } from './testdata'
 import { buildLexicon, tokenize } from './tokens'
-import { makeItem, type Item } from './items'
+import { makeItem, prepEither, type Item } from './items'
 import { align, expandContractions, gradeChips, gradeSlots, gradeToks, gradeWrite, normText, sameTok } from './grade'
 import { SUB_KEYS, subExplain } from './labels'
 
@@ -80,6 +80,22 @@ describe('같음 · 받아 주는 꼴', () => {
     expect(typed(item('The [decision] changed over the last century.'), 'The decision changed last century over the').res).not.toBe('ok')
     // to 부정사는 장소가 아니다
     expect(typed(item('We made a [decision] to plant trees every spring.'), 'We made a decision every spring to plant trees').res).not.toBe('ok')
+  })
+
+  it('둘 다 되는 전치사는 보기와 함정으로 안 낸다 (12/27)', () => {
+    const either = (en: string, a: string, b: string) => {
+      const ans = tokenize(en, lex, 'decision#n')
+      return prepEither(ans, ans.findIndex((x) => x.k === a), b, lex)
+    }
+    // 병원에서: at 도 in 도 맞다
+    expect(either('My aunt works at the hospital', 'at', 'in')).toBe(true)
+    expect(either('We watched a film at the airport', 'at', 'in')).toBe(true)
+    // 앞말에 묶이거나 때를 말하는 것은 하나만 맞다
+    expect(either('The study focuses on the public sector', 'on', 'in')).toBe(false)
+    expect(either('She studies in the morning', 'in', 'on')).toBe(false)
+    expect(either('I washed my car on Saturday', 'on', 'in')).toBe(false)
+    expect(either('He put it into the box', 'into', 'in')).toBe(true)
+    expect(either('We waited for two hours', 'for', 'during')).toBe(false)
   })
 
   it('목적어와 동사를 바꿈 → miss + order', () => {

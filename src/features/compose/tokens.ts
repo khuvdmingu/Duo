@@ -73,6 +73,29 @@ const THE_ONLY_OF = new Set(['rest', 'end', 'middle', 'top'])
 /** 때를 나타내는 말 (받아 주는 다른 어순, 문서 4.1) */
 export const TIME_STARTERS = new Set(['yesterday', 'today', 'tomorrow', 'now', 'recently', 'sometimes', 'usually', 'often', 'every', 'last', 'next', 'tonight', 'later', 'soon', 'finally', 'suddenly', 'once'])
 
+/** in, on, at 가운데 둘이 다 되는 말 (on/in time, at/on the weekend, in/at the end …): 이 말 앞의 전치사는 안 바꾼다 */
+export const IN_ON_AT_BOTH = new Set(['time', 'weekend', 'weekends', 'end', 'beginning', 'start', 'street', 'road', 'school', 'hospital', 'team', 'corner', 'back', 'front', 'list', 'field', 'area', 'place', 'site', 'market', 'board'])
+/** 때를 나타내는 이름말 (in the morning / on Monday morning 처럼 앞말에 따라 전치사가 달라진다) */
+export const TIME_NOUN = /^((mon|tues|wednes|thurs|fri|satur|sun)days?|january|february|march|april|may|june|july|august|september|october|november|december|mornings?|afternoons?|evenings?|nights?|noon|midnight|weekends?|minutes?|hours?|days?|weeks?|months?|years?|decades?|century|centuries|semester|spring|summer|autumn|fall|winter|\d{4})$/
+
+/**
+ * 전치사 뒤 이름말 덩어리의 열쇠: 관사나 소유격이 있나 + 마지막 말 (at the city hospital → 1|hospital).
+ * 때를 나타내는 말은 덩어리째 본다 (in the morning 과 on Monday morning 이 같은 열쇠가 되지 않게). stop = 이 낱말 뒤에 문장부호
+ */
+export function prepHead(ks: readonly string[], stop: (j: number) => boolean, i: number): string | null {
+  let j = i + 1
+  while (j < ks.length && /^(art|pron)$/.test(closedCls(ks[j]) ?? '')) j++
+  const det = j > i + 1 ? 1 : 0
+  const run: string[] = []
+  for (; j < ks.length && run.length < 4 && !closedCls(ks[j]); j++) {
+    run.push(ks[j])
+    if (stop(j)) break
+  }
+  const head = run[run.length - 1]
+  if (!head) return null
+  return `${det}|${TIME_NOUN.test(head) ? run.join(' ') : head.length > 3 && /[^s]s$/.test(head) ? head.slice(0, -1) : head}`
+}
+
 /** 한국어 화자 함정 동사 (부록 B): 표제어 → 잘못 붙이는 전치사 */
 export const DIRECT_VERBS: Record<string, string[]> = {
   discuss: ['about'], mention: ['about'], marry: ['with'], resemble: ['with'], enter: ['into', 'to'], reach: ['to', 'at'],
@@ -107,6 +130,8 @@ export interface Lexicon {
    * 이 짝에 든 전치사만 바꿔서 틀린 문장을 만든다 (in/at 처럼 둘 다 되는 자리를 틀렸다고 하지 않게)
    */
   prepPairs: Set<string>
+  /** 예문과 연어에 실제로 쓰인 「in, on, at|이름말 덩어리」 (prepHead, 12/27): at 자리에 in 도 되는지 보는 근거. 처음 읽을 때 만든다 */
+  prepHeads: Set<string>
   /**
    * 예문에서 관사 · 한정사 없이 쓰인 적이 있는 낱말 (12/12, 틀린 곳 고치기): coffee, experience, correlation 처럼
    * 셀 수 없는 것으로도 쓰는 명사는 a/an 을 빼도 말이 된다 → 이 낱말 앞의 관사는 빼는 문항으로 안 만든다. 처음 읽을 때 만든다
@@ -117,6 +142,28 @@ export interface Lexicon {
    * misspell.ts 의 spellingVariants 는 틀린 보기 거르기용 넉넉한 규칙이라 for ↔ four, sense ↔ sence 까지 잡는다 — 채점에는 이 표만 쓴다
    */
   alt: Map<string, Set<string>>
+}
+
+/** in, on, at 뒤의 여섯 낱말만 본다 (문장을 통째로 자르면 폰에서 판 시작이 눈에 띄게 늦는다) */
+function prepHeadsOf(words: readonly Word[]): Set<string> {
+  const out = new Set<string>()
+  const add = (en: string) => {
+    const s = en.includes('[') ? en.replace(/[[\]]/g, '') : en
+    for (const m of s.matchAll(/(?:^|\s)([IiOoAa][nt])(?=\s)/g)) {
+      const k = m[1].toLowerCase()
+      if (k !== 'in' && k !== 'on' && k !== 'at') continue
+      const at = m.index + m[0].length
+      const raw = s.slice(at, at + 80).trim().split(/\s+/, 7)
+      const ks = [k, ...raw.map(keyOf)]
+      const h = prepHead(ks, (j) => /[^\p{L}\p{N}]$/u.test(raw[j - 1]), 0)
+      if (h) out.add(`${k}|${h}`)
+    }
+  }
+  for (const w of words) {
+    for (const e of w.examples) add(e.en)
+    for (const c of w.collocations ?? []) add(c.en)
+  }
+  return out
 }
 
 export function buildLexicon(words: Word[]): Lexicon {
@@ -145,6 +192,8 @@ export function buildLexicon(words: Word[]): Lexicon {
   const forms = buildFormIndex(words)
   const lex = { forms, kinds, syn, pos, lower, prepPairs, alt: variantPairs(words) } as Lexicon
   // bare 는 틀린 곳 고치기에서만 쓰고 전체 예문을 한 번 훑어야 해서, 처음 쓸 때 만든다 (만들기 판 시작을 늦추지 않게)
+  let heads: Set<string> | null = null
+  Object.defineProperty(lex, 'prepHeads', { get: () => (heads ??= prepHeadsOf(words)), enumerable: true })
   let bare: Set<string> | null = null
   Object.defineProperty(lex, 'bare', { get: () => (bare ??= bareWords(words, forms)), enumerable: true })
   return lex

@@ -1,5 +1,5 @@
 import type { Level, Word } from '@/data/types'
-import { DETERMINERS, findGPs, PREP_GROUPS, PREPS, theOnlyAt, tokenize, type GP, type Lexicon, type Tok } from './tokens'
+import { DETERMINERS, findGPs, IN_ON_AT_BOTH, PREP_GROUPS, PREPS, theOnlyAt, tokenize, type GP, type Lexicon, type Tok } from './tokens'
 import { makeItem, shuffle, trapCandidates, ZERO, type FixSpec, type Item, type Mode, type Need, type Rng, type Src } from './items'
 import { align, diffsOf, type Diff, type Res } from './grade'
 import { median, scoreOf, updateGp, type ComposeState, type PracticeRec } from './skill'
@@ -49,8 +49,6 @@ const FIX_GPS = new Set<GP>(['art', 'prep', 'num', 'agr', 'tense', 'form'])
 /** 고치기 문항으로 낼 수 있는 지점인가 (만들기 판 끝의 「이 지점만 모아 고치기」 단추) */
 export const fixable = (gp: GP): boolean => FIX_GPS.has(gp)
 const COMMON_PREPS = ['in', 'on', 'at', 'to', 'for', 'of', 'with', 'by', 'from', 'about']
-/** in · on · at 가운데 둘이 다 되는 말 (on/in time, at/on the weekend, in/at the end …): 이 말 앞의 전치사는 안 바꾼다 */
-const IN_ON_AT_BOTH = new Set(['time', 'weekend', 'weekends', 'end', 'beginning', 'start', 'street', 'road', 'school', 'hospital', 'team', 'corner', 'back', 'front', 'list', 'field', 'area', 'place', 'site', 'market', 'board'])
 /** of · from 이 다 되는 앞말 (made of/from, die of/from …) */
 const OF_FROM_BOTH = new Set(['make', 'die', 'tired', 'free', 'hear', 'learn', 'know'])
 /**
