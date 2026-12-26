@@ -114,7 +114,7 @@ export async function buildRound(): Promise<Q[]> {
       options: shuffle([{ lemma: w.lemma, ko: w.ko, ko2: w.moreSenses?.[0]?.ko, ok: true }, ...others.map((o) => ({ lemma: o.lemma, ko: o.ko, ko2: o.moreSenses?.[0]?.ko, ok: false }))]),
     }
   }
-  // 그림 있는 짝(유명한 혼동 짝)은 한 판에 하나나 둘을 꼭 넣는다 (12/26, pairArt.ts): 내 단어가 먼저이고, 내 단어에 없으면 아직 안 배운 단어에서 고른다.
+  // 그림 있는 짝(유명한 혼동 짝과 철자가 비슷한 짝)은 한 판에 하나나 둘을 꼭 넣는다 (12/26, pairArt.ts): 내 단어가 먼저이고, 내 단어에 없으면 아직 안 배운 단어에서 고른다.
   // 문제로 만들 수 있고 보기에 짝이 같이 나오는 단어만 당긴다 (그래야 그림이 나온다). 끝에서 순서를 다시 섞어 늘 첫 문제로 나오지는 않게 한다
   const shows = (w: Word) => {
     const q = make(w)
@@ -192,7 +192,7 @@ export function ConfuseScreen({ onExit, kind = 'spell' }: { onExit: () => void; 
     )
 
   const q = qs[i]
-  // 그림 있는 짝이면 그 둘은 그림 아래에 쓰고, 나머지 보기만 목록으로 (철자 구분에서만: 그림은 유명한 혼동 짝의 것이다)
+  // 그림 있는 짝이면 그 둘은 그림 아래에 쓰고, 나머지 보기만 목록으로 (철자 구분에서만: 그림은 철자가 헷갈리는 짝의 것이다)
   const art = meaning ? null : pairArtFor(q.word.lemma, q.options.map((o) => o.lemma))
   const listed = art ? q.options.filter((o) => !art.includes(o.lemma)) : q.options
   const choose = (o: Q['options'][number]) => {

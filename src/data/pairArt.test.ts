@@ -18,19 +18,32 @@ describe('헷갈리는 짝 그림', () => {
     expect(pairArtUrl(['affect', 'effect'], 1)).toMatch(/img\/pairs\/affect-effect-b\.webp$/)
   })
 
-  it('두 단어가 단어장에 있고 유명한 혼동 짝 목록에 있다 (그래야 보기에 짝이 같이 나온다)', () => {
-    const lemmas = new Set(
-      readFileSync(path.join(root, 'data/lexicon/words.jsonl'), 'utf8')
-        .split(/\r?\n/)
-        .filter(Boolean)
-        .map((l) => (JSON.parse(l) as { lemma: string }).lemma),
-    )
-    const classic = readFileSync(path.join(root, 'scripts/build-words.mjs'), 'utf8')
+  it('두 단어가 앱 단어 자료에서 서로 헷갈리는 짝이고 둘 다 문제로 낼 수 있다 (그래야 보기에 짝이 같이 나온다)', () => {
+    // 앱 단어 파일(src/data/oxford.generated.json)은 빌드가 만든다: pnpm test 가 먼저 만든다 (load.test.ts 와 같다).
+    // 12/26 오후: 유명한 혼동 짝(CLASSIC_CONF)만이 아니라 철자가 비슷한 짝(build-words 가 계산)에도 그림을 붙여서, 목록이 아니라 만들어진 conf 로 본다
+    type W = { id: string; lemma: string; conf?: string[]; quiz?: { en: string }[]; examples?: { en: string; s?: number }[] }
+    const { words } = JSON.parse(readFileSync(path.join(root, 'src/data/oxford.generated.json'), 'utf8')) as { words: W[] }
+    // conf 는 철자가 같은 단어 가운데 첫 단어에만 붙는다 (build-words 의 byLemmaId)
+    const first = new Map<string, W>()
+    for (const w of words) if (w.conf?.length && !first.has(w.lemma)) first.set(w.lemma, w)
+    // ConfuseScreen 의 make 와 같은 조건: 퀴즈 전용 문장이나 대표 뜻 예문 가운데 빈칸 단어가 기본형 그대로인 문장이 있다
+    const target = (en: string) => (en.match(/^(.*?)\[(.+?)\](.*)$/)?.[2] ?? '').toLowerCase()
+    const makeable = (w: W) => [...(w.quiz ?? []), ...(w.examples ?? []).filter((e) => (e.s ?? 0) === 0)].some((e) => target(e.en) === w.lemma)
     for (const [a, b] of PAIR_ART) {
-      expect(lemmas.has(a), a).toBe(true)
-      expect(lemmas.has(b), b).toBe(true)
-      expect(classic.includes(`['${a}', '${b}']`), `${a}/${b}`).toBe(true)
+      const wa = first.get(a)
+      const wb = first.get(b)
+      expect(wa, a).toBeTruthy()
+      expect(wb, b).toBeTruthy()
+      expect(wa!.conf, `${a} → ${b}`).toContain(wb!.id)
+      expect(wb!.conf, `${b} → ${a}`).toContain(wa!.id)
+      expect(makeable(wa!), `${a} 문제`).toBe(true)
+      expect(makeable(wb!), `${b} 문제`).toBe(true)
     }
+  })
+
+  it('한 단어는 한 짝에만 든다 (보기에 그림 있는 짝이 둘이면 어느 그림을 보일지 흐려진다)', () => {
+    const all = PAIR_ART.flat()
+    expect(new Set(all).size).toBe(all.length)
   })
 
   it('문제 단어와 보기 가운데 짝이 있으면 그 짝을 그림 순서대로 돌려준다', () => {
