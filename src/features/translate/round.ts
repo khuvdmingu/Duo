@@ -56,10 +56,13 @@ export interface TQ {
   sense?: string
 }
 
+/** 「사이에」와 「~ 사이에」는 같은 뜻이다 (12/27: between 옆에 둘이 나란히 나왔다) */
+const bareKo = (s: string) => s.replace(/[~\s]/g, '')
+
 /** 이 문장에서 단어 옆에 보여 줄 뜻: ko = 이 문장의 뜻, more = 나머지 (흐리게) */
 export function glossOf(q: Pick<TQ, 'word' | 'sense'>, w: Word, more: TRound['more']): { ko: string; more?: string } {
   if (w.id !== q.word.id || !q.sense || q.sense === w.ko) return { ko: w.ko, more: more[w.id] }
-  const rest = [w.ko, more[w.id] ?? ''].filter(Boolean).join(', ').split(', ').filter((k) => k !== q.sense)
+  const rest = [w.ko, more[w.id] ?? ''].filter(Boolean).join(', ').split(', ').filter((k, i, xs) => bareKo(k) !== bareKo(q.sense!) && xs.findIndex((x) => bareKo(x) === bareKo(k)) === i)
   return { ko: q.sense, more: rest.join(', ') || undefined }
 }
 

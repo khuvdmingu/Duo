@@ -2,14 +2,15 @@ import { Capacitor } from '@capacitor/core'
 import { Share } from '@capacitor/share'
 import type { Word } from '@/data/types'
 import { plainExample } from '@/data/load'
-import { POS_KO } from '@/features/study/WordDetail'
+import { exampleAt, POS_KO } from '@/features/study/WordDetail'
 
 /*
  * 「Claude 에게 묻기」 (말해보카 AI 질문의 1인 앱판): 앱 안에 AI 를 붙이지 않고,
  * 이 단어·문장·내 결과를 담은 질문을 만들어 공유(Claude 앱으로) 또는 복사한다. 비용·티켓 없음.
  */
 export function buildQuestion(w: Word, o: { sentence?: string; correct?: boolean } = {}): string {
-  const sentence = o.sentence ? plainExample(o.sentence) : w.examples[0] ? plainExample(w.examples[0].en) : ''
+  // 문장을 받지 않았으면 대표 뜻의 예문 (12/27: 첫 예문이 둘째 뜻인 단어가 89개다)
+  const sentence = plainExample(o.sentence ?? exampleAt(w)?.en ?? '')
   const lines = [
     'DET 135점을 준비하고 있어요. 단어 앱에서 이 단어를 공부하다 막혔어요. 한국어로 짧고 정확하게 알려 주세요.',
     '',

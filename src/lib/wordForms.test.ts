@@ -24,7 +24,7 @@ describe('꼴 표 — 해석 연습 동작 그대로', () => {
   it('앱 단어 전체의 꼴 표 지문이 옮기기 전(round.ts 안쪽 함수)과 같다', () => {
     // 옮기기 전 코드로 잰 값 (12/11, 단어 5,322개). 단어 파일이 바뀌면 이 값도 바뀐다 → 옛 코드로 다시 재서 고친다
     // 12/27: 규칙 꼴의 철자를 고쳐(agreing → agreeing, stoped 뺌) 값이 바뀌었다. 전에는 12455 1uaijpp
-    expect(fingerprint()).toBe('12322 gvtjke')
+    expect(fingerprint()).toBe('12327 1uii6nm')
   })
 
   it('규칙 꼴의 철자가 맞다 (12/27)', () => {
@@ -121,6 +121,12 @@ describe('정답으로 받아 줄 다른 철자 (12/20 K1·K2·K5)', () => {
     expect(acceptAlts(flavour, 'flavours')).toEqual(['flavors'])
     expect(acceptAlts(realize, 'realized')).toEqual(['realised'])
     expect(acceptAlts(realize, 'realize')).toEqual(['realise'])
+    // 표에 빠져 있던 짝 (12/27): 철자 카드에서도, 단어장 찾기에서도
+    for (const [id, us] of [['neighbourhood#n', 'neighborhood'], ['fibre#n', 'fiber'], ['practise#v', 'practice']]) {
+      const w = appWordsForTest().find((x) => x.id === id)!
+      expect(acceptAlts(w, w.lemma)).toEqual([us])
+      expect(formsOf(w)).toContain(us)
+    }
   })
 
   it('K1: 짝 표는 양쪽으로, 표제어와 같은 불규칙형은 거꾸로 잇지 않는다', () => {

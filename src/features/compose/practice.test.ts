@@ -120,6 +120,32 @@ describe('틀린 곳 고치기 — 문항 만들기', () => {
     expect(w('She [walked] across the old bridge at sunset.', /She walk /)).toBe(1)
   })
 
+  it('바꿔도 맞는 문장이거나 없는 말이면 문항으로 안 만든다 (12/27, 문항 전체를 읽고 고름)', () => {
+    const errs = (en: string) => {
+      const ans = tokenize(en, lex)
+      return fixErrors(ans, lex).map((e) => joinToks(applyFix(ans, e)))
+    }
+    const has = (en: string, wrong: string) => errs(en).some((x) => x.includes(wrong))
+    // 곳을 나타내는 in, on, at 은 둘 다 되는 자리가 많다
+    expect(has('We [stayed] in a small hotel near the station.', 'at a small hotel')).toBe(false)
+    expect(has('She [sat] at her desk all morning.', 'on her desk')).toBe(false)
+    expect(has('The children [lived] on the farm for years.', 'in the farm')).toBe(false)
+    // 앞말이 정해 주는 전치사는 그대로 묻는다
+    expect(has('The results [depend] on the weather.', 'depend at the weather')).toBe(true)
+    // for 뒤에 때의 길이가 바로 와야 during 이 틀린 말이 된다
+    expect(has('The museum will [close] for repairs next month.', 'during repairs')).toBe(false)
+    expect(has('They [waited] for two full hours.', 'during two full hours')).toBe(true)
+    // covered in / with / by 와 a piece of / from the cake
+    expect(has('The hills were [covered] with snow.', 'covered by snow')).toBe(false)
+    expect(has('He took a [piece] of the cake.', 'piece from the cake')).toBe(false)
+    // 불규칙 복수는 진짜 복수 꼴로만
+    expect(has('The country faced a [crisis].', 'crisises')).toBe(false)
+    expect(has('The country faced a [crisis].', 'a crises')).toBe(true)
+    // 무리를 뜻하는 단수 주어는 과거를 원형으로 바꿔도 말이 된다 → 덜 낸다
+    const ans = tokenize('The community [walked] across the bridge.', lex)
+    expect(fixErrors(ans, lex).find((e) => /community walk /.test(joinToks(applyFix(ans, e))))?.w).toBe(T.FIX_MEANING_ONLY_WEIGHT)
+  })
+
   it('관사 빼기: a/an 은 늘, the 는 the 만 되는 자리에서만', () => {
     const a = shownOf('She bought a new [car] last week.', only('art'))!
     expect(['She bought new car last week', 'She bought an new car last week']).toContain(a.text)

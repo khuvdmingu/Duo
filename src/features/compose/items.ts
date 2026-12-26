@@ -133,6 +133,42 @@ const AUX_SWAP: Record<string, [string, GP]> = {
   does: ['do', 'agr'], do: ['does', 'agr'], did: ['does', 'tense'],
 }
 
+/* in, on, at 을 바꿔도 말이 되는 이름말 (12/27, 고치기 문항 1,300여 개를 읽고 고름). 앞말이 정해 주는 것 같아도(work in, stay in) 곳을 나타낼 뿐이라 둘 다 된다 */
+const IN_AT = new Set((
+  'house houses apartment hotel hotels airport supermarket library university universities college club factory bakery warehouse lab laboratory farm shop shops store stores ' +
+  'office restaurant museum station party meeting company park cafe café cinema theatre theater bank church camp port hall lobby cabin garage gym bar zoo stadium court clinic ' +
+  'event conference concert auction home referendum'
+).split(' '))
+const IN_ON = new Set((
+  'lake ocean sea river pond water snow grass mirror subway bus train plane boat ship window porch map bed farm sand hill hills mountain mountains way lines'
+).split(' '))
+const ON_AT = new Set('desk laptop computer edge top bottom side sides window table counter gate border coast beach farm door doors'.split(' '))
+/** 앞말이 두 전치사를 다 받는 짝 (work in films / on films, a wound on his arm / in his arm, comment on / in the class) */
+const PREV_BOTH: Record<string, Set<string>> = {
+  'in|on': new Set((
+    'work key settle hand say expertise reflection comment cut wound burn label oil mud logo light pin raid restraint seminar turn cheat collaborate influence speculate strain limit'
+  ).split(' ')),
+  'at|in': new Set(['look', 'skilled']),
+  'at|on': new Set(['bang', 'switch', 'turn', 'comment', 'cut']),
+}
+function placeEither(ans: Tok[], i: number, a: string, b: string): boolean {
+  const pair = [a, b].sort().join('|')
+  const prev = ans[i - 1]?.lem ?? ans[i - 1]?.k ?? ''
+  if (PREV_BOTH[pair]?.has(prev) || PREV_BOTH[pair]?.has(ans[i - 1]?.k ?? '')) return true
+  const next = ans[i + 1]
+  // Come in. / Come on. · on behalf of 는 미국에서 in behalf of 도 쓴다
+  if (pair === 'in|on' && (!next || next.cls === 'conj' || next.k === 'behalf')) return true
+  // arrive 는 곳에 따라 하나로 정해 배운다 (arrive at the airport). at home 의 home 은 관사가 없을 때 at 만 된다
+  if (prev === 'arrive' || next?.k === 'home') return false
+  const set = pair === 'at|in' ? IN_AT : pair === 'in|on' ? IN_ON : ON_AT
+  for (let j = i + 1; j < Math.min(ans.length, i + 6); j++) {
+    if (ans[j].cls === 'prep' || ans[j].cls === 'conj') break
+    if (set.has(ans[j].k)) return true
+    if (ans[j].comma) break
+  }
+  return false
+}
+
 /**
  * i 자리의 전치사를 b 로 바꿔도 맞는 문장일 수 있나 (12/27). 그러면 함정이나 보기로 내지 않는다.
  * My aunt works at the hospital 에 in 을 고르면 틀렸다고 했다. 한국어 뜻은 둘 다 「병원에서」라 가를 길이 없다.
@@ -145,6 +181,7 @@ export function prepEither(ans: Tok[], i: number, b: string, lex: Lexicon): bool
   const prevB = lex.prepPairs.has(`${prev}|${b}`)
   const bound = lex.prepPairs.has(`${prev}|${a}`) && !prevB
   if (both('in', 'on', 'at')) {
+    if (placeEither(ans, i, a, b)) return true
     if (bound) return false
     if (ans.slice(i + 1, i + 4).some((x) => IN_ON_AT_BOTH.has(x.k))) return true
     const h = prepHead(ans.map((x) => x.k), (j) => !!ans[j].comma, i)

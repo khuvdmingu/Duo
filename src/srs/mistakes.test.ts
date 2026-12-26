@@ -161,6 +161,9 @@ describe('빈칸이 바뀐 꼴이면 그 꼴과 견준다 (12/27)', () => {
     // 꼴만 다르게 썼으면 철자가 아니라 꼴을 말한다
     const [f] = await buildMistakes([log('prefer', 'q0')], [], async () => [prefer])
     expect(tipsFor(prefer, { skill: 'spelling', typed: f.typed, answers: f.answers })[0].text).toBe('같은 단어의 다른 꼴이에요. 이 자리에는 preferred')
+    // 실수 갈래에서도 철자 실수(여러 군데 다름)가 아니라 꼴로 센다 (12/27)
+    expect(spellPatterns([f]).map((p) => [p.kind, p.n])).toEqual([['form', 1]])
+    expect(viewMistakes([f], { skill: 'all', min: 1, hideFixed: false, kind: 'form', sort: 'most' })).toHaveLength(1)
     // 듣기 카드는 표제어를 들려준다
     const [h] = await buildMistakes([log('prefered', 'e1', 'listening')], [], async () => [prefer])
     expect(h.answers).toBeUndefined()

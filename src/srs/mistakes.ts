@@ -4,6 +4,7 @@ import { editDistance } from '@/lib/spellDiff'
 import { startOfDayOffset } from '@/lib/utils'
 import { formKinds } from '@/lib/wordForms'
 import { meaningMixSince, type MeaningMix } from './meaningMix'
+import { wrongKind } from './wrongNote'
 
 /*
  * 오답노트 (12/10 사용자 요청). 기록(logs)에서 최근 틀린 답을 단어 · 기술(뜻 · 철자 · 듣기)마다 모으고,
@@ -169,10 +170,16 @@ export interface MissFilter {
   sort: MissSort
 }
 
+/** 쓴 답 하나의 종류. 같은 단어의 다른 꼴(accomplished 자리에 accomplish)은 철자를 틀린 것이 아니라 따로 센다 (12/27) */
+function typedKind(r: MistakeRow, typed: string): SpellKind {
+  const a = answerOf(r, typed)
+  return wrongKind(r.word, typed, a) === 'form' ? 'form' : classifySpelling(typed, a)
+}
+
 /** 철자 · 듣기에서 쓴 답이 어떤 실수였나 (한 단어에 여럿일 수 있음) */
 export function kindsOf(r: MistakeRow): Set<SpellKind> {
   if (r.skill === 'meaning') return new Set()
-  return new Set([...r.typed.map((t) => classifySpelling(t, answerOf(r, t))), ...r.confusedWith.map((t) => classifySpelling(t, r.word.lemma, true))])
+  return new Set([...r.typed.map((t) => typedKind(r, t)), ...r.confusedWith.map((t) => classifySpelling(t, r.word.lemma, true))])
 }
 
 export function viewMistakes(rows: MistakeRow[], f: MissFilter): WordMiss[] {
@@ -189,9 +196,10 @@ export function viewMistakes(rows: MistakeRow[], f: MissFilter): WordMiss[] {
 
 /* ---------------- 철자 실수 나누기 ---------------- */
 
-export type SpellKind = 'double' | 'suffix' | 'silent' | 'vowel' | 'swap' | 'missing' | 'extra' | 'confuse' | 'other'
+export type SpellKind = 'form' | 'double' | 'suffix' | 'silent' | 'vowel' | 'swap' | 'missing' | 'extra' | 'confuse' | 'other'
 
 export const SPELL_KIND: Record<SpellKind, { label: string; tip: string }> = {
+  form: { label: '같은 단어의 다른 꼴', tip: '철자는 맞아요. 과거형인지 복수인지, 빈칸 앞뒤를 보고 꼴을 맞춰요' },
   double: { label: '겹글자 빠뜨림, 더함', tip: 'committee처럼 겹친 글자를 빼먹거나 더 넣어요' },
   suffix: { label: '끝부분 헷갈림', tip: '-ance/-ence, -able/-ible, -er/-or처럼 소리가 같은 끝을 바꿔 써요' },
   silent: { label: '소리 안 나는 글자', tip: 'knee의 k, debt의 b, wrist의 w처럼 안 읽는 글자를 빠뜨려요' },
@@ -271,7 +279,7 @@ export function spellPatterns(rows: MistakeRow[]): SpellPattern[] {
     if (r.skill === 'meaning') continue
     const pairs = [...r.typed.map((t) => ({ t, a: answerOf(r, t), c: false })), ...r.confusedWith.map((t) => ({ t, a: r.word.lemma, c: true }))]
     for (const { t, a, c } of pairs) {
-      const kind = classifySpelling(t, a, c)
+      const kind = c ? 'confuse' : typedKind(r, t)
       const x = by.get(kind) ?? { kind, n: 0, examples: [] }
       x.n++
       // 같은 실수를 두 번 했어도 예는 한 번만

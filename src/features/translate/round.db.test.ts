@@ -28,4 +28,9 @@ describe('해석 연습: 그 문장의 뜻을 먼저 (12/27)', () => {
     expect(glossOf({ word: address }, address, { 'address#n': '연설' })).toEqual({ ko: '주소', more: '연설' })
     expect(glossOf({ word: address, sense: '연설' }, other, {})).toEqual({ ko: '손님', more: undefined })
   })
+
+  it('물결표만 다른 같은 뜻은 한 번만', () => {
+    const between = { ...address, id: 'between#prep', lemma: 'between', ko: '사이에, 중간에' } as Word
+    expect(glossOf({ word: between, sense: '~ 사이에' }, between, { 'between#prep': '~ 중간에' })).toEqual({ ko: '~ 사이에', more: '중간에' })
+  })
 })

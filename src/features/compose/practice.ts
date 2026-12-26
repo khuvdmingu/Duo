@@ -56,14 +56,14 @@ const OF_FROM_BOTH = new Set(['make', 'die', 'tired', 'free', 'hear', 'learn', '
  * 막는 목록 대신 「이 말 뒤에는 이것만」인 목록으로 받는다
  */
 const TO_FIXED = new Set([
-  'listen', 'belong', 'refer', 'respond', 'reply', 'lead', 'contribute', 'adapt', 'relate', 'object', 'react', 'stick', 'adjust', 'commit',
-  'admit', 'happen', 'talk', 'speak', 'devote', 'dedicate', 'expose', 'similar', 'equal', 'related', 'due', 'accustomed', 'loyal', 'married',
+  'listen', 'belong', 'refer', 'respond', 'reply', 'lead', 'contribute', 'relate', 'object', 'react', 'stick', 'adjust', 'commit',
+  'admit', 'happen', 'talk', 'devote', 'dedicate', 'expose', 'similar', 'equal', 'related', 'due', 'accustomed', 'loyal', 'married',
   'allergic', 'addicted', 'opposed', 'committed', 'dedicated', 'devoted', 'superior', 'inferior', 'identical', 'prior', 'subject', 'entitled',
   'close', 'closer', 'according', 'thanks', 'addition', 'response', 'reaction', 'contrast', 'attention', 'damage', 'threat', 'exposure', 'up', 'next',
 ])
 const FOR_FIXED = new Set([
   'wait', 'pay', 'search', 'care', 'account', 'prepare', 'vote', 'stand', 'ask', 'hope', 'long', 'apologize', 'apologise', 'blame', 'thank',
-  'compensate', 'substitute', 'qualify', 'responsible', 'famous', 'known', 'eligible', 'sorry', 'late', 'qualified', 'demand', 'request', 'respect',
+  'compensate', 'substitute', 'qualify', 'responsible', 'famous', 'known', 'eligible', 'sorry', 'qualified', 'demand', 'request', 'respect',
   'excuse', 'cure', 'appetite', 'passion', 'talent',
 ])
 /** of 가 「~의 일부 · 얼마」를 나타내는 앞말: from 으로 바꾸면 분명히 틀린다 (remains of/from, a letter of/from 처럼 나온 곳을 뜻할 수 있는 말은 뺌) */
@@ -71,8 +71,14 @@ const OF_PARTITIVE = new Set([
   'lot', 'lots', 'kind', 'kinds', 'type', 'types', 'sort', 'sorts', 'part', 'parts', 'piece', 'pieces', 'number', 'couple', 'pair', 'group', 'set',
   'bag', 'box', 'cup', 'glass', 'bottle', 'slice', 'bit', 'millions', 'thousands', 'hundreds', 'dozens', 'plenty', 'most', 'some', 'many', 'all',
   'one', 'each', 'half', 'rest', 'majority', 'minority', 'variety', 'range', 'series', 'amount', 'edge', 'end', 'top', 'bottom', 'middle', 'side',
-  'front', 'back', 'centre', 'center', 'member', 'members', 'percent', 'thousand', 'million',
+  'front', 'back', 'centre', 'center', 'percent', 'thousand', 'million',
 ])
+/** 뒤에 the 나 my 가 오면 「~에서 나온」도 되는 말 (a piece of / from the cake, thousands of / from the city) */
+const OF_FROM_THE = new Set(['piece', 'pieces', 'slice', 'bit', 'some', 'many', 'one', 'cup', 'glass', 'bottle', 'box', 'bag', 'hundreds', 'thousands', 'millions', 'dozens'])
+/** by 와 with 가 다 되는 앞말 (covered by / with snow, delighted by / with) */
+const BY_WITH_BOTH = new Set(['cover', 'covered', 'delight', 'delighted', 'satisfied', 'amazed', 'trouble', 'troubled', 'multiply', 'surrounded', 'filled'])
+/** 얼마 동안인지 세는 말 (for two full hours, for about ten minutes): for 와 때 말 사이에는 이것만 */
+const HOW_LONG = /^(a|an|\d[\d,.]*|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|eighteen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|hundred|thousand|hundreds|thousands|of|about|around|over|nearly|almost|several|many|few|half|another|full|whole|long|more|than)$/
 /**
  * 셀 수 없는 것으로도 쓰는 명사의 끝 모양 (correlation, disagreement, dependence, commentary …)과 낱말:
  * 예문에 관사 없이 나온 적이 없어도 a/an 을 빼면 말이 될 수 있다 → 관사 빼기 문항으로 안 만든다
@@ -89,6 +95,7 @@ const COLLECTIVE = new Set([
   'data', 'company', 'team', 'staff', 'government', 'family', 'committee', 'jury', 'audience', 'crew', 'police', 'public', 'media', 'majority',
   'minority', 'group', 'class', 'club', 'council', 'firm', 'band', 'party', 'army', 'couple', 'crowd', 'board', 'press', 'faculty', 'management',
   'none', 'number', 'rest', 'half', 'lot', 'series', 'species', 'means', 'news', 'politics', 'economics', 'statistics', 'physics', 'mathematics',
+  'association', 'organization', 'organisation', 'generation', 'population', 'community', 'panel', 'squad', 'gang', 'household', 'enemy', 'navy', 'parliament', 'corporation',
   'defense', 'defence', 'opposition', 'department', 'office', 'school', 'university', 'bank', 'union', 'cabinet', 'ministry', 'agency', 'orchestra', 'choir',
 ])
 /** 동사이기도 한 명사 가운데 of · from 이 다 되는 말 (proceeds from/of the concert) */
@@ -120,10 +127,17 @@ function prepSwapOk(ans: Tok[], i: number, b: string, lex: Lexicon): boolean {
     }
     // of → from: 「~의 일부 · 얼마」나 꾸미는 말 뒤(proud of, aware of)에서만
     const pos = posOf(lex, ans[i - 1])
+    if (OF_FROM_THE.has(ans[i - 1]?.k ?? '') && (ans[i + 1]?.k === 'the' || DETERMINERS.has(ans[i + 1]?.k ?? '') || ans[i + 1]?.cls === 'pron')) return false
     return OF_PARTITIVE.has(ans[i - 1]?.k ?? '') || (prevBound && pos.includes('adj') && !pos.includes('n') && !OF_FROM_BOTH.has(prev))
   }
-  if (both(['by', 'with'])) return prevBound || nextBound
-  if (a === 'for' && b === 'during') return ans[i + 1]?.k !== 'the' && [ans[i + 1]?.k, ans[i + 2]?.k, ans[i + 3]?.k].some((k) => !!k && TIME_UNITS.has(k))
+  // payment by / with card, by / with force 도 둘 다 쓴다
+  if (both(['by', 'with'])) return (prevBound || nextBound) && !BY_WITH_BOTH.has(prev) && !BY_WITH_BOTH.has(ans[i - 1]?.k ?? '') && !['card', 'cash', 'force'].includes(ans[i + 1]?.k ?? '')
+  if (a === 'for' && b === 'during') {
+    // for repairs next month 는 during repairs 도 말이 된다 (12/27) → for 와 때 말 사이가 수를 세는 말뿐일 때만
+    let j = i + 1
+    while (j < i + 5 && HOW_LONG.test(ans[j]?.k ?? '')) j++
+    return TIME_UNITS.has(ans[j]?.k ?? '')
+  }
   return false
 }
 
@@ -171,7 +185,8 @@ export function fixErrors(ans: Tok[], lex: Lexicon): FixErr[] {
       const p1 = ans[tr.vs - 1]?.k ?? ''
       const p2 = ans[tr.vs - 2]?.k ?? ''
       // a banana peel 의 banana 처럼 뒤 명사를 꾸미는 자리는 뺀다 (a bananas peel 은 문항으로 어색하다)
-      const head = !isNoun(lex, ans[tr.vs + 1])
+      const nx = ans[tr.vs + 1]
+      const head = !nounishAt(nx) && !(nx && !nx.cls && !nx.form && lex.forms.get(nx.k)?.some((e) => e.pos.includes('n')))
       // 둘째 앞말의 단서(three things egg ✗)는 바로 앞말이 명사가 아닐 때만 (many young students)
       const cue = PLURAL_CUES.has(p1) || (PLURAL_CUES.has(p2) && !isNoun(lex, ans[tr.vs - 1]))
       if (r.form === 'pl' ? cue : SINGULAR_CUES.has(p1) && head) out.push({ kind: 'sub', at: tr.vs, tok: tr.tok, w: 1 })
@@ -183,7 +198,14 @@ export function fixErrors(ans: Tok[], lex: Lexicon): FixErr[] {
       // approach to lending / to lend 처럼 to 뒤는 부정사로도 읽힌다 → to 가 전치사로 굳은 앞말 뒤에서만
       if (tr.gp === 'form' && p?.k === 'to' && !TO_ING_PREV.has(ans[tr.vs - 2]?.k ?? '')) continue
       // 원형이 명사로도 쓰이면 -ing 를 떼도 말이 된다 (started work, after work, for use) → be 뒤의 진행형일 때만
-      if (r.form === 'ing' && tr.tok.cls !== 'aux' && isNoun(lex, tr.tok) && !BE_FORMS.has(p?.k ?? '')) continue
+      const be = BE_FORMS.has(p?.k ?? '')
+      if (r.form === 'ing' && tr.tok.cls !== 'aux' && isNoun(lex, tr.tok) && !be) continue
+      // 같은 모양의 명사가 다른 단어로 따로 있어도 마찬가지다: a date for sentencing / for sentence, the art of filming / of film.
+      // 뒤에 목적어가 있으면(after finish the work) 명사로는 못 읽으니 그대로 낸다
+      if (r.form === 'ing' && tr.tok.cls !== 'aux' && !be && !BE_FORMS.has(ans[tr.vs - 2]?.k ?? '')) {
+        const n = ans[tr.vs + 1]
+        if ((!n || n.cls === 'prep' || n.cls === 'conj' || n.cls === 'modal' || n.cls === 'aux') && lex.forms.get(tr.tok.k)?.some((e) => !e.kind && e.pos.includes('n'))) continue
+      }
       if (tr.tok.cls === 'aux') {
         if (tr.gp !== 'agr' || p?.cls === 'modal' || p?.k === 'to') continue
         // If I were you / If I was you 는 둘 다 쓴다
@@ -192,7 +214,7 @@ export function fixErrors(ans: Tok[], lex: Lexicon): FixErr[] {
         // 동사 꼴 바꿈은 동사 자리에서만: the screws(명사) · the delayed flight · clean drinking water(꾸미는 말)는 뺀다
         if (afterModifier(lex, p) || (tr.gp === 'agr' && (!p || p.cls === 'prep' || /^\d/.test(p.k)))) continue
         // 과거 → 원형인데 주어가 여럿(we walk …)이면 문장만으로는 말이 된다 → 한글 뜻과 견주어야 하는 문항이라 덜 낸다
-        if (tr.gp === 'tense' && r.form === 'past' && (['i', 'you', 'we', 'they'].includes(p?.k ?? '') || p?.form === 'pl')) w = T.FIX_MEANING_ONLY_WEIGHT
+        if (tr.gp === 'tense' && r.form === 'past' && (['i', 'you', 'we', 'they'].includes(p?.k ?? '') || p?.form === 'pl' || (!!p && COLLECTIVE.has(lemOf(p))))) w = T.FIX_MEANING_ONLY_WEIGHT
       }
       // the team is/are · the staff at the hotel was/were 는 둘 다 받는다 (주어가 몇 낱말 앞에 있을 수 있어 다섯 낱말 앞까지 본다)
       if (tr.gp === 'agr' && ans.slice(Math.max(0, tr.vs - 5), tr.vs).some((x) => COLLECTIVE.has(lemOf(x)))) continue
