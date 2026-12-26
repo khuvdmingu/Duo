@@ -21,7 +21,7 @@ export const CHANGELOG: ChangeEntry[] = [
     go: 'confuse',
     items: [
       '「헷갈리는 철자」에서 답을 고르면, 유명한 혼동 짝은 두 단어의 장면을 나란히 그린 그림이 같이 나와요. affect는 첫 도미노를 미는 손이고 effect는 다 쓰러진 도미노예요. 그림 아래에 단어와 뜻이 있어서 어느 쪽이 어느 뜻인지 바로 견줄 수 있어요.',
-      '지금은 네 짝이에요 (affect와 effect, accept와 except, adapt와 adopt, principal과 principle). 그림이 있는 짝은 한 판에 하나씩 먼저 나와요.',
+      '지금은 네 짝이에요 (affect와 effect, accept와 except, adapt와 adopt, principal과 principle). 그림이 있는 짝은 한 판에 하나씩 꼭 나와요.',
     ],
   },
   {

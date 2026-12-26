@@ -9,7 +9,7 @@ import { KiwiStage } from '@/components/KiwiStage'
 import { lines } from '@/components/Lines'
 import { SceneArt } from '@/components/SceneArt'
 import { PairArt } from '@/components/PairArt'
-import { pairArtFirst, pairArtFor } from '@/data/pairArt'
+import { PAIR_ART_PER_ROUND, pairArtFirst, pairArtFor } from '@/data/pairArt'
 import { db } from '@/db/db'
 import { targetOf } from '@/data/load'
 import type { Example, Word } from '@/data/types'
@@ -96,26 +96,35 @@ export async function buildRound(): Promise<Q[]> {
   const byId = new Map((await db.words.bulkGet([...new Set(all.flatMap((w) => w.conf ?? []))])).filter(Boolean).map((w) => [w!.id, w!]))
   const mine = shuffle(all.filter((w) => w.status === 'learning' || w.status === 'known'))
   const rest = shuffle(all.filter((w) => w.status !== 'learning' && w.status !== 'known'))
-  const out: Q[] = []
-  // 그림 있는 짝(유명한 혼동 짝)은 한 판에 하나나 둘을 먼저 고른다 (12/26, pairArt.ts). 아래에서 순서를 다시 섞어 늘 첫 문제로 나오지는 않게 한다
-  for (const w of [...pairArtFirst(mine), ...rest]) {
-    if (out.length >= ROUND) break
+  const make = (w: Word): Q | null => {
     // 빈칸 단어가 기본형 그대로인 문장만 (보기도 기본형이라). 예문은 대표 뜻 것만 (12/9 D2)
     const exs = [...(w.quiz ?? []), ...senseExamples(w).map((x) => x.e)]
     const ex = exs.find((e) => targetOf(e.en, w.lemma).target.toLowerCase() === w.lemma) ?? (exs.length ? quizExampleAt(w, 0) : undefined)
-    if (!ex) continue
+    if (!ex) return null
     const t = targetOf(ex.en, w.lemma)
-    if (t.target.toLowerCase() !== w.lemma) continue
+    if (t.target.toLowerCase() !== w.lemma) return null
     const others = (w.conf ?? []).map((id) => byId.get(id)).filter((x): x is Word => !!x)
-    if (!others.length) continue
-    out.push({
+    if (!others.length) return null
+    return {
       word: w,
       ex,
       before: t.before,
       after: t.after,
       answer: t.target,
       options: shuffle([{ lemma: w.lemma, ko: w.ko, ko2: w.moreSenses?.[0]?.ko, ok: true }, ...others.map((o) => ({ lemma: o.lemma, ko: o.ko, ko2: o.moreSenses?.[0]?.ko, ok: false }))]),
-    })
+    }
+  }
+  // 그림 있는 짝(유명한 혼동 짝)은 한 판에 하나나 둘을 꼭 넣는다 (12/26, pairArt.ts): 내 단어가 먼저이고, 내 단어에 없으면 아직 안 배운 단어에서 고른다.
+  // 문제로 만들 수 있고 보기에 짝이 같이 나오는 단어만 당긴다 (그래야 그림이 나온다). 끝에서 순서를 다시 섞어 늘 첫 문제로 나오지는 않게 한다
+  const shows = (w: Word) => {
+    const q = make(w)
+    return !!q && !!pairArtFor(w.lemma, q.options.map((o) => o.lemma))
+  }
+  const out: Q[] = []
+  for (const w of pairArtFirst([...mine, ...rest], PAIR_ART_PER_ROUND, shows)) {
+    if (out.length >= ROUND) break
+    const q = make(w)
+    if (q) out.push(q)
   }
   return shuffle(out)
 }

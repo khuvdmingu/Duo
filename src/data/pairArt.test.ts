@@ -51,4 +51,14 @@ describe('헷갈리는 짝 그림', () => {
     expect(pairArtFirst(words)).toHaveLength(words.length)
     expect([1, 2]).toContain(PAIR_ART_PER_ROUND)
   })
+
+  it('조건을 주면 맞는 단어만 당기고, 안 맞는 단어는 제자리에 둔다', () => {
+    const w = (lemma: string) => ({ lemma })
+    const words = ['banana', 'affect', 'cherry', 'effect', 'adopt', 'accept', 'date'].map(w)
+    // affect 는 문제로 못 만든다고 치면 같은 짝의 effect 를 당긴다
+    expect(pairArtFirst(words, 1, (x) => x.lemma !== 'affect').map((x) => x.lemma)).toEqual(['effect', 'banana', 'affect', 'cherry', 'adopt', 'accept', 'date'])
+    expect(pairArtFirst(words, 2, (x) => x.lemma !== 'affect').map((x) => x.lemma)).toEqual(['effect', 'adopt', 'banana', 'affect', 'cherry', 'accept', 'date'])
+    // 맞는 단어가 하나도 없으면 순서 그대로
+    expect(pairArtFirst(words, 2, () => false).map((x) => x.lemma)).toEqual(words.map((x) => x.lemma))
+  })
 })

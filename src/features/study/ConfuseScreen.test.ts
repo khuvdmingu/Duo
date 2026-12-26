@@ -75,4 +75,43 @@ describe('buildRound (헷갈리는 철자)', () => {
       expect(hit[0].options.map((o) => o.lemma).sort()).toEqual(['affect', 'effect'])
     }
   })
+
+  it('그림 있는 짝이 내 단어에 없으면 아직 안 배운 단어에서 하나를 넣는다', async () => {
+    // 내 단어(아는 단어)만으로도 10문제가 차지만, 그림 있는 짝 하나는 꼭 들어온다
+    const rows = Array.from({ length: 15 }, (_, k) => [
+      word({ id: `plain${k}#n`, lemma: `plain${k}`, status: 'known', conf: [`plaim${k}#n`], examples: [{ en: `We saw a [plain${k}] there.`, ko: '뜻' }] }),
+      word({ id: `plaim${k}#n`, lemma: `plaim${k}`, status: 'new', examples: [] }),
+    ]).flat()
+    await db.words.bulkPut([
+      ...rows,
+      word({ id: 'affect#v', lemma: 'affect', pos: 'v', ko: '영향을 주다', status: 'new', conf: ['effect#n'], examples: [{ en: 'The weather can [affect] your mood.', ko: '날씨는 기분에 영향을 줄 수 있다.' }] }),
+      word({ id: 'effect#n', lemma: 'effect', ko: '효과, 영향', status: 'new', conf: ['affect#v'], examples: [{ en: 'The medicine had no [effect] on him.', ko: '그 약은 그에게 효과가 없었다.' }] }),
+    ])
+    for (let n = 0; n < 5; n++) {
+      const qs = await buildRound()
+      expect(qs).toHaveLength(10)
+      expect(qs.filter((q) => q.word.lemma === 'affect' || q.word.lemma === 'effect')).toHaveLength(1)
+    }
+  })
+
+  it('문제로 만들 수 없는 단어는 당기지 않고 같은 짝의 다른 단어를 쓴다', async () => {
+    const rows = Array.from({ length: 15 }, (_, k) => [
+      word({ id: `plain${k}#n`, lemma: `plain${k}`, status: 'known', conf: [`plaim${k}#n`], examples: [{ en: `We saw a [plain${k}] there.`, ko: '뜻' }] }),
+      word({ id: `plaim${k}#n`, lemma: `plaim${k}`, status: 'new', examples: [] }),
+    ]).flat()
+    await db.words.bulkPut([
+      ...rows,
+      // affect 는 예문이 변화형뿐이라 문제가 안 된다 (보기는 기본형)
+      word({ id: 'affect#v', lemma: 'affect', pos: 'v', ko: '영향을 주다', status: 'known', conf: ['effect#n'], examples: [{ en: 'The news [affected] everyone.', ko: '그 소식은 모두에게 영향을 줬다.' }] }),
+      word({ id: 'effect#n', lemma: 'effect', ko: '효과, 영향', status: 'new', conf: ['affect#v'], examples: [{ en: 'The medicine had no [effect] on him.', ko: '그 약은 그에게 효과가 없었다.' }] }),
+    ])
+    for (let n = 0; n < 5; n++) {
+      const qs = await buildRound()
+      expect(qs).toHaveLength(10)
+      expect(qs.some((q) => q.word.lemma === 'affect')).toBe(false)
+      const hit = qs.filter((q) => q.word.lemma === 'effect')
+      expect(hit).toHaveLength(1)
+      expect(hit[0].options.map((o) => o.lemma).sort()).toEqual(['affect', 'effect'])
+    }
+  })
 })
