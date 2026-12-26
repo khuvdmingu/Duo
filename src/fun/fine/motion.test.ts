@@ -3,7 +3,7 @@ import { fileURLToPath } from 'node:url'
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import { fineMotion, setLab } from '../lab'
 import { BREAK, BossRig, LAND, LEN, STAGE, STRIKE, type BossMode } from './bossRig'
-import { SPRING, flight, hitStop, spring, springCss } from './motion'
+import { SPRING, flight, hitStop, loop, spring, springCss } from './motion'
 
 const css = readFileSync(fileURLToPath(new URL('./fine.css', import.meta.url)), 'utf8')
 
@@ -48,6 +48,22 @@ describe('촘촘한 움직임 계산', () => {
   it('움직임은 옮기기 · 돌리기 · 크기 · 투명도로만 한다 (자리를 다시 재는 속성은 끊긴다)', () => {
     const bad = [...css.matchAll(/@keyframes ([\w-]+) \{([\s\S]*?\})\s*\}/g)].flatMap(([, name, body]) => (/[{;]\s*(width|height|top|left|right|bottom|margin|padding|font-size|filter|box-shadow)[\w-]*:/.test(body) ? [name] : []))
     expect(bad).toEqual([])
+  })
+})
+
+describe('캔버스 돌리기', () => {
+  it('120Hz 화면에서도 초당 60번을 넘겨 그리지 않는다', () => {
+    const cbs: ((t: number) => void)[] = []
+    vi.stubGlobal('requestAnimationFrame', (f: (t: number) => void) => cbs.push(f))
+    vi.stubGlobal('cancelAnimationFrame', () => {})
+    let n = 0
+    const stop = loop(() => void n++)
+    // 1초 동안 1/120초마다 한 장씩
+    for (let i = 0; i <= 120; i++) cbs.shift()!(1000 + (i * 1000) / 120)
+    stop()
+    vi.unstubAllGlobals()
+    expect(n).toBeGreaterThanOrEqual(58)
+    expect(n).toBeLessThanOrEqual(62)
   })
 })
 

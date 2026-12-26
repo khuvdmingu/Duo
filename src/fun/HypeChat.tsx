@@ -3,8 +3,8 @@ import { aside, sfx } from '@/lib/sfx'
 import { FaceSprite } from './FaceSprite'
 import { faceFor, type Face } from './emote'
 import { hypeSfx } from './hypeSfx'
-import { fineMotion, hypeFace } from './lab'
-import { CountUp, Fliers, Impact, SlamText, emojiFliers, heartFliers, rainFliers, useSlide, type Flier } from './fine/parts'
+import { hypeFace } from './lab'
+import { CountUp, Fliers, Impact, SlamText, emojiFliers, heartFliers, rainFliers, useFineMotion, useSlide, type Flier } from './fine/parts'
 import { cn } from '@/lib/utils'
 import { hype, onHype, onHypeClear, type HypeEv, type HypeLine, type HypeShow } from './hype'
 
@@ -79,7 +79,7 @@ export function HypeChat({ outro }: { outro?: HypeEv }) {
   const [donate, setDonate] = useState<({ id: number; top: number } & NonNullable<HypeShow['donate']>) | null>(null)
   const [badge, setBadge] = useState('LIVE')
   const [flashId, setFlashId] = useState(0)
-  const [fine] = useState(fineMotion)
+  const fine = useFineMotion()
   const [fliers, setFliers] = useState<{ hearts: Flier[]; rain: Flier[]; coins: Flier[] }>({ hearts: [], rain: [], coins: [] })
   const addFliers = (k: 'hearts' | 'rain' | 'coins', xs: Flier[]) => {
     setFliers((f) => ({ ...f, [k]: [...f[k].slice(-36), ...xs] }))
