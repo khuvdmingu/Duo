@@ -42,25 +42,25 @@ function spellTip(word: Word, typed: string, koOf?: TipInput['koOf']): string | 
   switch (kind) {
     case 'double': {
       const runs = [...new Set(a.match(/(.)\1+/g) ?? [])]
-      return runs.length ? `겹치는 글자 ${runs.join(', ')} — ${a.replace(/(.)\1+/g, (m) => m.toUpperCase())}` : null
+      return runs.length ? `겹치는 글자 ${runs.join(', ')}: ${a.replace(/(.)\1+/g, (m) => m.toUpperCase())}` : null
     }
     case 'silent':
-      return `소리 안 나는 글자를 꼭 써요 — ${marked}`
+      return `소리 안 나는 글자를 꼭 써요: ${marked}`
     case 'suffix':
-      return `끝부분을 눈으로 외워요 — ${marked}`
+      return `끝부분을 눈으로 외워요: ${marked}`
     case 'vowel':
-      return `약하게 읽는 모음 자리 — ${marked}`
+      return `약하게 읽는 모음 자리: ${marked}`
     case 'swap':
-      return `붙은 두 글자 순서 — ${marked}`
+      return `붙은 두 글자 순서: ${marked}`
     case 'missing':
-      return `빠뜨린 글자 — ${marked}`
+      return `빠뜨린 글자: ${marked}`
     case 'extra':
-      return `${typed} ✕ → ${a} — 더 쓴 글자를 빼요`
+      return `더 쓴 글자를 빼요: ${typed} ✕ → ${a}`
     case 'other':
-      return `틀린 자리 — ${marked}`
+      return `틀린 자리: ${marked}`
     default: {
       const ko = koOf?.(typed)
-      return `${a}(${first(word.ko)}) ↔ ${typed}${ko ? `(${first(ko)})` : ''} — 철자가 가까운 다른 단어예요`
+      return `${a}(${first(word.ko)}) ↔ ${typed}${ko ? `(${first(ko)})` : ''}, 철자가 가까운 다른 단어예요`
     }
   }
 }
@@ -74,7 +74,7 @@ export function tipsFor(word: Word, inp: TipInput): Tip[] {
   }
   for (const c of inp.confusedWith ?? []) {
     const ko = inp.koOf?.(c)
-    spell.push({ kind: 'spell', text: `${word.lemma}(${first(word.ko)}) ↔ ${c}${ko ? `(${first(ko)})` : ''} — 철자가 가까운 짝이에요` })
+    spell.push({ kind: 'spell', text: `${word.lemma}(${first(word.ko)}) ↔ ${c}${ko ? `(${first(ko)})` : ''}, 철자가 가까운 짝이에요` })
     break
   }
   const mix: Tip[] = (inp.mixed ?? []).slice(0, 1).map((m) => ({
@@ -97,8 +97,8 @@ export function tipsFor(word: Word, inp: TipInput): Tip[] {
         {
           kind: 'loan',
           text: word.loan.same
-            ? `외래어 「${word.loan.ko}」 — 뜻도 같아요`
-            : `외래어 「${word.loan.ko}」 — 영어 뜻은 달라요${word.loan.note ? `: ${word.loan.note}` : ''}`,
+            ? `외래어 「${word.loan.ko}」, 뜻도 같아요`
+            : `외래어 「${word.loan.ko}」, 영어 뜻은 달라요${word.loan.note ? `: ${word.loan.note}` : ''}`,
         },
       ]
     : []

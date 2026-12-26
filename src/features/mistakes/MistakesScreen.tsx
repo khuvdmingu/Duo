@@ -426,7 +426,7 @@ function MemoBox({ word, onSaved }: { word: Word; onSaved: () => void }) {
           setSaved(false)
         }}
         rows={2}
-        placeholder="예: sep-a-rate — 가운데는 a 「쥐(rat)가 있다」"
+        placeholder="예: sep-a-rate, 가운데에 쥐(a rat)가 있다"
         className="w-full resize-none rounded-md border bg-background px-3 py-2 text-note leading-5"
       />
       <Button

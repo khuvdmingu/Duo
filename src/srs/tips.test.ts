@@ -13,7 +13,7 @@ describe('오답노트 외우는 팁 (12/10)', () => {
 
   it('철자 오답은 철자 팁부터 (겹글자는 겹치는 글자를 대문자로)', () => {
     const t = tipsFor(w({ lemma: 'committee', level: 'B2', ko: '위원회', syn: ['board'], synKo: ['이사회'] }), { skill: 'spelling', typed: ['comitee'] })
-    expect(t[0]).toEqual({ kind: 'spell', text: '겹치는 글자 mm, tt, ee — coMMiTTEE' })
+    expect(t[0]).toEqual({ kind: 'spell', text: '겹치는 글자 mm, tt, ee: coMMiTTEE' })
     expect(t.map((x) => x.kind)).toEqual(['spell', 'syn'])
   })
 
@@ -37,9 +37,9 @@ describe('오답노트 외우는 팁 (12/10)', () => {
 
   it('외래어: 같은 뜻 / 다른 뜻을 구분, 헷갈리는 철자 짝은 두 뜻을 나란히', () => {
     const loanSame = tipsFor(w({ lemma: 'concept', level: 'B2', loan: { ko: '컨셉', same: true } }), { skill: 'meaning' })
-    expect(loanSame[0].text).toBe('외래어 「컨셉」 — 뜻도 같아요')
+    expect(loanSame[0].text).toBe('외래어 「컨셉」, 뜻도 같아요')
     const pair = tipsFor(w({ lemma: 'adapt', level: 'B2', ko: '적응하다' }), { skill: 'spelling', confusedWith: ['adopt'], koOf: (l) => (l === 'adopt' ? '입양하다' : undefined) })
-    expect(pair[0].text).toBe('adapt(적응하다) ↔ adopt(입양하다) — 철자가 가까운 짝이에요')
+    expect(pair[0].text).toBe('adapt(적응하다) ↔ adopt(입양하다), 철자가 가까운 짝이에요')
   })
 
   it('틀린 자리만 대문자', () => {
