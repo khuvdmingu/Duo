@@ -5,7 +5,7 @@
  *   내 단어(배우는 중이거나 아는 단어)가 먼저이고, 내 단어에 없으면 아직 안 배운 단어에서 고른다
  * - 짝을 더하려면: 그림 두 장을 넣고 아래 목록에 한 줄 (pairArt.test.ts 가 빠진 그림과 남는 그림을 잡는다).
  *   두 단어가 모두 단어장에 있고 CLASSIC_CONF 에 있는 짝만 (그래야 보기에 짝이 같이 나온다)
- * - 원본과 지시문: work/duo-assets/codex-2026-12-26/pairs
+ * - 원본과 지시문: work/duo-assets/codex-2026-12-26/pairs (스무 짝: 낮에 넷, 한도가 풀린 뒤 열여섯)
  */
 export type Pair = readonly [string, string]
 
@@ -14,6 +14,22 @@ export const PAIR_ART: readonly Pair[] = [
   ['accept', 'except'],
   ['adapt', 'adopt'],
   ['principal', 'principle'],
+  ['lose', 'loose'],
+  ['desert', 'dessert'],
+  ['weather', 'whether'],
+  ['personal', 'personnel'],
+  ['conscious', 'conscience'],
+  ['sensible', 'sensitive'],
+  ['imply', 'infer'],
+  ['raise', 'rise'],
+  ['access', 'excess'],
+  ['addition', 'edition'],
+  ['device', 'devise'],
+  ['precede', 'proceed'],
+  ['wander', 'wonder'],
+  ['assure', 'ensure'],
+  ['breath', 'breathe'],
+  ['thorough', 'through'],
 ]
 
 /** 한 판(10문제)에 꼭 넣는 그림 있는 짝의 수: 짝이 적을 때는 같은 짝이 판마다 나오지 않게 하나만 */

@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it } from 'vitest'
 import { db } from '@/db/db'
 import { word } from '@/srs/testkit'
 import { buildMeaningRound, buildRound } from './ConfuseScreen'
+import { PAIR_ART_PER_ROUND } from '@/data/pairArt'
 import type { CardRow } from '@/data/types'
 
 /* C4-3 (12/9): 비슷한 뜻 구분 — 둘 다 자리 잡은 단어끼리, 해석이 있는 대표 뜻 예문, 뜻이 겹치는 말은 보기에서 빼기 */
@@ -112,6 +113,33 @@ describe('buildRound (헷갈리는 철자)', () => {
       const hit = qs.filter((q) => q.word.lemma === 'effect')
       expect(hit).toHaveLength(1)
       expect(hit[0].options.map((o) => o.lemma).sort()).toEqual(['affect', 'effect'])
+    }
+  })
+
+  it('그림 있는 짝이 열을 넘으면 한 판에 서로 다른 두 짝을 넣는다 (12/26)', async () => {
+    expect(PAIR_ART_PER_ROUND).toBe(2)
+    const rows = Array.from({ length: 15 }, (_, k) => [
+      word({ id: `plain${k}#n`, lemma: `plain${k}`, status: 'known', conf: [`plaim${k}#n`], examples: [{ en: `We saw a [plain${k}] there.`, ko: '뜻' }] }),
+      word({ id: `plaim${k}#n`, lemma: `plaim${k}`, status: 'new', examples: [] }),
+    ]).flat()
+    await db.words.bulkPut([
+      ...rows,
+      word({ id: 'lose#v', lemma: 'lose', pos: 'v', ko: '잃다', status: 'new', conf: ['loose#adj'], examples: [{ en: 'Try not to [lose] your ticket.', ko: '표를 잃어버리지 않도록 해.' }] }),
+      word({ id: 'loose#adj', lemma: 'loose', pos: 'adj', ko: '헐거운, 느슨한', status: 'new', conf: ['lose#v'], examples: [{ en: 'One button is [loose].', ko: '단추 하나가 헐겁다.' }] }),
+      word({ id: 'desert#n', lemma: 'desert', ko: '사막', status: 'new', conf: ['dessert#n'], examples: [{ en: 'They crossed the [desert] at night.', ko: '그들은 밤에 사막을 건넜다.' }] }),
+      word({ id: 'dessert#n', lemma: 'dessert', ko: '디저트, 후식', status: 'new', conf: ['desert#n'], examples: [{ en: 'We had cake for [dessert].', ko: '우리는 후식으로 케이크를 먹었다.' }] }),
+      word({ id: 'raise#v', lemma: 'raise', pos: 'v', ko: '올리다', status: 'new', conf: ['rise#n'], examples: [{ en: 'Please [raise] your hand.', ko: '손을 들어 주세요.' }] }),
+      word({ id: 'rise#n', lemma: 'rise', ko: '증가, 상승', status: 'new', conf: ['raise#v'], examples: [{ en: 'There was a [rise] in prices.', ko: '물가가 올랐다.' }] }),
+    ])
+    const pairOf = (l: string) => (l === 'lose' || l === 'loose' ? 0 : l === 'desert' || l === 'dessert' ? 1 : 2)
+    for (let n = 0; n < 5; n++) {
+      const qs = await buildRound()
+      expect(qs).toHaveLength(10)
+      // 그림 있는 짝 셋 가운데 둘만 당기고, 한 짝에서는 한 문제만 낸다 (내 단어 열다섯으로 나머지가 찬다)
+      const hit = qs.filter((q) => ['lose', 'loose', 'desert', 'dessert', 'raise', 'rise'].includes(q.word.lemma))
+      expect(hit).toHaveLength(2)
+      expect(new Set(hit.map((q) => pairOf(q.word.lemma))).size).toBe(2)
+      for (const q of hit) expect(q.options).toHaveLength(2)
     }
   })
 })
