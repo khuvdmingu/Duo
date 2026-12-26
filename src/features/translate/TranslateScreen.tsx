@@ -129,7 +129,8 @@ export function TranslateScreen({ onExit }: { onExit: () => void }) {
                 }}
                 onClick={() => setPeek((w) => (w?.id === p.word!.id ? null : p.word!))}
                 className={cn(
-                  'cursor-pointer underline decoration-dotted decoration-1 underline-offset-[6px]',
+                  // 위아래 안쪽 여백은 줄 높이를 바꾸지 않고 누르는 자리만 넓힌다 (글자 높이 27px → 45px, 12/27)
+                  'cursor-pointer py-[9px] underline decoration-dotted decoration-1 underline-offset-[6px]',
                   peek?.id === p.word.id ? 'text-primary decoration-primary' : 'decoration-muted-foreground/60',
                 )}
               >
