@@ -1,0 +1,93 @@
+/*
+ * 차례 도구 (12/27): 축하 화면을 「한 번에 주인공 하나」로 짜는 공용 움직임. 이름은 모두 bt- 로 시작한다.
+ * 시각은 --at(ms) 하나로 맞춘다: 그 전에는 처음 모습으로 기다리고(backwards), 끝나면 제자리다.
+ * 움직이는 것은 translate, rotate, scale, opacity 뿐이다. 자리는 바뀌지 않으니 화면이 밀리지 않는다.
+ * 「움직임 줄이기」면 전부 끄고 끝 모습만 보인다 (맨 아래). 설정 「움직임 그림」이 단순하게면 부품이 이 이름을 붙이지 않는다 (Beat.tsx).
+ * 용수철 값은 fun/fine/motion.ts 의 SPRING 을 springCss 로 뽑은 것과 같다 (cue.test.ts 가 맞는지 본다).
+ */
+:root {
+  --bt-pop: cubic-bezier(.2,.9,.3,1.35);
+  --bt-soft: cubic-bezier(.2,.9,.3,1.12);
+}
+@supports (animation-timing-function: linear(0, 1)) {
+  :root {
+    --bt-pop: linear(0, 0.126, 0.408, 0.72, 0.978, 1.142, 1.21, 1.203, 1.151, 1.084, 1.023, 0.98, 0.958, 0.954, 0.963, 0.977, 0.991, 1.002, 1.008, 1.01, 1.009, 1.006, 1.003, 1, 1);
+    --bt-soft: linear(0, 0.047, 0.159, 0.304, 0.457, 0.602, 0.729, 0.834, 0.915, 0.974, 1.014, 1.039, 1.051, 1.054, 1.052, 1.046, 1.038, 1.029, 1.022, 1.015, 1.009, 1.005, 1.001, 0.999, 1);
+  }
+}
+
+/* 차례로 올라오기: 아래에서 살짝 떠오르며 또렷해진다 */
+.bt-rise { animation: bt-rise 560ms var(--bt-soft) calc(var(--at, 0) * 1ms) backwards, bt-show 160ms linear calc(var(--at, 0) * 1ms) backwards; }
+@keyframes bt-rise { from { translate: 0 14px; scale: 0.96; } }
+@keyframes bt-show { from { opacity: 0; } }
+/* 통 튀어나오기: 작은 딱지나 아이콘 */
+.bt-pop { animation: bt-pop 620ms var(--bt-pop) calc(var(--at, 0) * 1ms) backwards, bt-show 90ms linear calc(var(--at, 0) * 1ms) backwards; }
+@keyframes bt-pop { from { scale: 0.3; rotate: -8deg; } }
+
+/* 주인공: 떠오르고 → 눌렸다가(예비) → 길쭉하게 솟고 → 내려앉아 납작(닿음, 63%) → 가라앉는다. 900ms, 닿는 때는 cue.ts 의 HERO_HIT */
+.bt-hero { transform-origin: 50% 88%; animation: bt-hero 900ms linear calc(var(--at, 0) * 1ms) backwards; }
+@keyframes bt-hero {
+  0% { opacity: 0; transform: translateY(10px) scale(0.5); animation-timing-function: cubic-bezier(.2,.8,.3,1); }
+  8% { opacity: 1; }
+  20% { opacity: 1; transform: none; animation-timing-function: ease-in-out; }
+  34% { transform: translateY(5px) scale(1.2, 0.68); }
+  40% { transform: translateY(5px) scale(1.2, 0.68); animation-timing-function: cubic-bezier(.1,.7,.3,1); }
+  52% { transform: translateY(-26px) scale(0.84, 1.24); animation-timing-function: cubic-bezier(.6,0,.9,.5); }
+  63% { transform: translateY(3px) scale(1.24, 0.74); animation-timing-function: cubic-bezier(.1,.8,.3,1); }
+  74% { transform: translateY(-4px) scale(0.95, 1.07); animation-timing-function: ease-in-out; }
+  86% { transform: scale(1.03, 0.98); }
+  100% { transform: none; }
+}
+/* 눌린 장면에서 바꾸기: 흐릿한 것(식은 불)이 눌린 동안 물러나고, 솟을 때부터는 진짜가 보인다 */
+.bt-hero-was { position: absolute; inset: 0; opacity: 0; filter: grayscale(1) brightness(1.15); animation: bt-hero-was 900ms linear calc(var(--at, 0) * 1ms) backwards; }
+@keyframes bt-hero-was { 0%, 36% { opacity: 1; } 42%, 100% { opacity: 0; } }
+.bt-hero-now { animation: bt-hero-now 900ms linear calc(var(--at, 0) * 1ms) backwards; }
+@keyframes bt-hero-now { 0%, 36% { opacity: 0; } 42%, 100% { opacity: 1; } }
+
+/* 닿는 순간 조각: 가운데에서 --a 쪽으로 --d 만큼 확 나갔다가 느려지며 사라진다 */
+.bt-sparks { position: absolute; top: 50%; left: 50%; width: 0; height: 0; pointer-events: none; }
+.bt-sparks > i { position: absolute; top: -4px; left: -3px; width: 6px; height: 9px; border-radius: 3px; background: var(--c, var(--warning)); opacity: 0; rotate: var(--a); animation: bt-spark 620ms cubic-bezier(.1,.75,.3,1) calc(var(--at, 0) * 1ms + var(--t, 0ms)) both; }
+@keyframes bt-spark {
+  0% { opacity: 0; translate: 0 0; scale: 0.6 1.6; }
+  12% { opacity: 1; }
+  60% { opacity: 1; scale: 1 1; }
+  100% { opacity: 0; translate: var(--x) var(--y); scale: 0.4; }
+}
+/* 닿는 순간 고리 하나 */
+.bt-ring { position: absolute; top: 50%; left: 50%; width: 120px; height: 120px; margin: -60px; border-radius: 50%; border: 3px solid var(--c, var(--warning)); opacity: 0; pointer-events: none; animation: bt-ring 560ms cubic-bezier(.1,.7,.3,1) calc(var(--at, 0) * 1ms) both; }
+@keyframes bt-ring { 0% { opacity: 0.7; scale: 0.5; } 100% { opacity: 0; scale: 1.5; } }
+
+/* 숫자 바꾸기: 옛 숫자가 위로 빠지고 새 숫자가 아래에서 튀어 올라온다 */
+.bt-swap { position: relative; display: inline-grid; }
+.bt-swap > * { grid-area: 1 / 1; }
+.bt-swap-old { opacity: 0; animation: bt-swap-old 200ms cubic-bezier(.5,0,.9,.5) calc(var(--at, 0) * 1ms) backwards; }
+@keyframes bt-swap-old { from { opacity: 1; translate: 0 0; } to { opacity: 0; translate: 0 -0.5em; } }
+.bt-swap-new { transform-origin: 50% 80%; animation: bt-swap-new 640ms var(--bt-pop) calc(var(--at, 0) * 1ms + 40ms) backwards, bt-show 80ms linear calc(var(--at, 0) * 1ms + 40ms) backwards; }
+@keyframes bt-swap-new { from { translate: 0 0.55em; scale: 0.7 1.25; } }
+/* 받는 쪽이 한 번 불룩 */
+.bt-pulse { animation: bt-pulse 420ms var(--bt-soft) calc(var(--at, 0) * 1ms) backwards; }
+@keyframes bt-pulse { 0% { scale: 1; } 30% { scale: 1.16; } 100% { scale: 1; } }
+
+/* 단추 줄: 처음부터 누를 수 있지만 축하가 끝날 때까지는 흐리다 */
+.bt-dim { animation: bt-dim 360ms ease-out calc(var(--at, 0) * 1ms) backwards; }
+@keyframes bt-dim { from { opacity: 0.4; } }
+
+/* 막대 채우기: --from(0~1) 에서 끝까지. 다 차면 끝에서 빛이 한 번 */
+.bt-fill { transform-origin: 0 50%; animation: bt-fill 480ms cubic-bezier(.3,.1,.2,1) calc(var(--at, 0) * 1ms) backwards; }
+@keyframes bt-fill { from { transform: scaleX(var(--from, 0)); } }
+.bt-glint { animation: bt-glint 520ms ease-out calc(var(--at, 0) * 1ms) both; }
+@keyframes bt-glint { 0% { opacity: 0; scale: 0.4; } 30% { opacity: 1; scale: 1.25; } 100% { opacity: 0; scale: 1.7; } }
+
+/* 막대 그래프: 아래에서 자란다. 막대마다 --i 만큼 늦게 */
+.bt-grow { transform-origin: 50% 100%; animation: bt-grow 520ms var(--bt-soft) calc(var(--at, 0) * 1ms + var(--i, 0) * 28ms) backwards; }
+@keyframes bt-grow { from { transform: scaleY(0); } }
+
+/* 둘레에 떠오르는 불씨: 작고 느리게, 세 번만 */
+.bt-embers { position: absolute; inset: 0; pointer-events: none; }
+.bt-embers > i { position: absolute; bottom: 30%; left: var(--l); width: var(--s, 4px); height: var(--s, 4px); border-radius: 50%; background: var(--warning); opacity: 0; animation: bt-ember var(--ms, 2200ms) ease-out calc(var(--at, 0) * 1ms + var(--t, 0ms)) 3; }
+@keyframes bt-ember { 0% { opacity: 0; translate: 0 0; } 15% { opacity: 0.8; } 60% { opacity: 0.5; translate: var(--sx, 4px) -38px; } 100% { opacity: 0; translate: 0 -64px; scale: 0.4; } }
+
+@media (prefers-reduced-motion: reduce) {
+  [class*='bt-'] { animation: none !important; }
+  .bt-sparks, .bt-ring, .bt-embers, .bt-glint, .bt-hero-was { display: none; }
+}

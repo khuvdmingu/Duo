@@ -28,7 +28,7 @@ export function StreakPlusPanel({ sp, onChange }: { sp: StreakPlusState; onChang
           <p className="text-meta text-muted-foreground">
             오늘 카드 <b className="text-foreground tabular-nums">{KEEP_CARDS}장</b>이면 연속이 이어져요 ({Math.min(cards, KEEP_CARDS)}/{KEEP_CARDS})
           </p>
-          <Progress value={Math.min(1, cards / KEEP_CARDS)} className="h-1.5" />
+          <Progress value={Math.min(1, cards / KEEP_CARDS)} className="h-1.5" grow={260} seen="home.sp.keep" />
         </div>
       )}
 
@@ -43,7 +43,7 @@ export function StreakPlusPanel({ sp, onChange }: { sp: StreakPlusState; onChang
             {lines(`오늘 카드 ${sp.repair.need}장을 풀면 어제가 되살아나서 ${sp.repair.run}일 기록이 그대로 이어져요.`)}
           </p>
           <div className="flex items-center gap-2">
-            <Progress value={Math.min(1, sp.repair.have / sp.repair.need)} className="h-1.5" />
+            <Progress value={Math.min(1, sp.repair.have / sp.repair.need)} className="h-1.5" grow={260} seen="home.sp.repair" />
             <span className="w-12 shrink-0 text-right text-cap tabular-nums text-muted-foreground">
               {Math.min(sp.repair.have, sp.repair.need)}/{sp.repair.need}
             </span>

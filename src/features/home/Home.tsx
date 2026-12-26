@@ -1,7 +1,8 @@
 import { learnerModel } from '@/srs/model'
 import { SCENE_BACK, SceneArt } from '@/components/SceneArt'
 import { DEFAULT_CHARACTER, palText, partyList } from '@/components/clawd'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type CSSProperties } from 'react'
+import { Burst, Fresh, useBeat, useWas } from '@/components/beat/Beat'
 import { useScreenTitle } from '@/components/TopBar'
 import { NAV_SPACE } from '@/components/NavBar'
 import { useScrollMemory } from '@/lib/scrollMemory'
@@ -671,7 +672,9 @@ export function Home({ go, onFeature, onStudy, startReq = 0, onStartHandled }: {
         {/* 연속 학습 + 목표 (누르면 목표 일수 바꾸기). 끊겨도 꾸짖지 않는다 */}
         <Card>
           <CardHeader className="flex-row items-center justify-between">
-            <CardTitle>연속 학습 {streak}일</CardTitle>
+            <CardTitle>
+              연속 학습 <Fresh k="home.streak" value={streak} format={(n) => `${n}일`} />
+            </CardTitle>
             <span className="text-sm text-muted-foreground">최고 {Math.max(d.best, streak)}일</span>
           </CardHeader>
           <CardContent className="flex flex-col gap-3">
@@ -699,7 +702,11 @@ export function Home({ go, onFeature, onStudy, startReq = 0, onStartHandled }: {
               {gh.title}
             </CardTitle>
             <p className="text-sm text-muted-foreground">
-              아는 단어 <b className="text-foreground tabular-nums">{d.goal.known}</b> / 목표 {d.goal.target}개 (전체 {d.goal.total}개){gh.dday && `, ${gh.dday}`}
+              아는 단어{' '}
+              <b className="text-foreground tabular-nums">
+                <Fresh k="home.known" value={d.goal.known} kind="count" />
+              </b>{' '}
+              / 목표 {d.goal.target}개 (전체 {d.goal.total}개){gh.dday && `, ${gh.dday}`}
             </p>
             {d.goal.known > 0 && (
               <p className="text-meta text-muted-foreground">
@@ -735,11 +742,11 @@ export function Home({ go, onFeature, onStudy, startReq = 0, onStartHandled }: {
             )}
           </CardHeader>
           <CardContent className="flex flex-col gap-3">
-            <Progress value={goalRatio} className="h-3" />
+            <Progress value={goalRatio} className="h-3" grow={200} seen="home.goal" />
             {d.goal.byLevel.map((l) => (
               <div key={l.level} className="flex items-center gap-3 text-sm">
                 <span className="w-7 font-semibold">{l.level}</span>
-                <Progress value={l.total ? l.known / l.total : 0} />
+                <Progress value={l.total ? l.known / l.total : 0} grow={280} seen={`home.goal.${l.level}`} />
                 <span className="min-w-16 shrink-0 text-right whitespace-nowrap tabular-nums text-muted-foreground">
                   {l.known}/{l.total}
                 </span>
@@ -845,7 +852,7 @@ function StreakGoal({ streak, goal, hadStreak, away, onChange }: { streak: numbe
           목표 {goal}일
         </button>
       </div>
-      <Progress value={Math.min(1, streak / goal)} className="h-2" />
+      <Progress value={Math.min(1, streak / goal)} className="h-2" grow={200} seen={`home.streak.${goal}`} />
     </div>
   )
 }
@@ -980,6 +987,11 @@ function StreakGrid({ days, plus = false }: { days: DayMap; plus?: boolean }) {
   const today = new Date()
   const end = addDays(today, 6 - today.getDay())
   const cells = Array.from({ length: 28 }, (_, i) => addDays(end, i - 27))
+  // 공부하고 돌아왔더니 오늘 칸이 새로 이어졌으면 오늘 칸의 불꽃이 튀어나오며 조각이 터진다 (12/27)
+  const beat = useBeat()
+  const keptNow = keptDay(days[dayKey(today)]) ? 1 : 0
+  const keptWas = useWas('home.kept.' + dayKey(today), keptNow)
+  const lit = beat && keptWas === 0 && keptNow === 1
   return (
     <div className="flex flex-col gap-2">
       <div className="grid grid-cols-7 gap-1.5">
@@ -1021,10 +1033,13 @@ function StreakGrid({ days, plus = false }: { days: DayMap; plus?: boolean }) {
               {icon === 'freeze' ? (
                 <Snowflake className="size-5 text-sky-500" aria-label="쉬는 날 카드" />
               ) : icon ? (
-                <Emoji name={icon} className={cn('size-6', icon === 'bullseye' && 'opacity-40')} />
+                <span className={cn('flex', lit && isToday && 'bt-pop')} style={lit && isToday ? ({ '--at': 420 } as CSSProperties) : undefined}>
+                  <Emoji name={icon} className={cn('size-6', icon === 'bullseye' && 'opacity-40')} />
+                </span>
               ) : (
                 !future && <span className="text-cap text-muted-foreground tabular-nums">{d.getDate()}</span>
               )}
+              {lit && isToday && <Burst on at={520} n={6} dist={30} ring={false} />}
               {plus && !future && rec?.done && <span className="absolute -top-1 -right-1 flex size-4 items-center justify-center rounded-full bg-success text-cap font-bold text-background">✓</span>}
               {plus && !future && rec?.repaired && !rec.done && <span className="absolute -top-1 -right-1 text-cap">🔧</span>}
             </span>

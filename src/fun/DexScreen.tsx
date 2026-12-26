@@ -103,7 +103,7 @@ export function DexScreen({ onExit, onPolish }: { onExit: () => void; onPolish: 
                     바랜 카드만
                   </button>
                 </div>
-                <Progress value={t.goalTotal ? t.cards.length / t.goalTotal : 0} className="h-1.5" />
+                <Progress value={t.goalTotal ? t.cards.length / t.goalTotal : 0} className="h-1.5" grow={160} />
               </div>
             )}
             {pages.map((pg, pi) => {
@@ -185,7 +185,7 @@ function DexSheet({ c, onClose }: { c: DexCard; onClose: () => void }) {
             <span>지금 떠올릴 확률</span>
             <b className="text-foreground tabular-nums">{Math.round(c.recall * 100)}%</b>
           </span>
-          <Progress value={c.recall} className="h-2" barClassName={c.faded ? 'bg-warning' : undefined} />
+          <Progress value={c.recall} className="h-2" grow={120} barClassName={c.faded ? 'bg-warning' : undefined} />
           <span className="text-meta text-muted-foreground">{c.faded ? '복습할 때가 됐어요 (빛이 바램)' : c.dueIn <= 1 ? '하루 안에 복습해요' : `${c.dueIn}일 뒤 복습해요`}</span>
         </div>
         {c.betMiss && <p className="rounded-md bg-warning/10 px-3 py-2 text-meta">😳 확신하고 틀렸던 카드예요. 다음에 맞히면 표시가 사라져요.</p>}

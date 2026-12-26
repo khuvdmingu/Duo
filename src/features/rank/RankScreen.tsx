@@ -105,7 +105,7 @@ export function RankCard({ rank, onOpen, onMeasure }: { rank: Rank; onOpen: () =
       )}
       {rank.next && (
         <span className="flex flex-col gap-1">
-          <Progress value={rank.inTier} className="h-2" />
+          <Progress value={rank.inTier} className="h-2" grow={160} seen="rank.inTier" />
           <span className="flex justify-between text-meta text-muted-foreground">
             <span>추정 {rank.words.toLocaleString()}단어</span>
             <span>
