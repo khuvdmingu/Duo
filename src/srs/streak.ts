@@ -95,11 +95,17 @@ export async function markTodayDone(): Promise<{ streak: number; best: number; f
 
 /** 이만큼 쉬다 돌아오면 홈 친구들이 반긴다 (마지막 공부가 나흘 전 = 사흘을 통째로 쉼) */
 export const AWAY_DAYS = 4
-/** 마지막으로 공부한 날이 며칠 전인가 (어제 = 1). 오늘 했거나 기록이 아예 없으면 0, 두 달 넘게 쉬었으면 99 */
+/** 그날 무엇이든 했나: 카드를 풀었거나 새 단어를 봤다 */
+const studied = (r: DayRec | undefined): boolean => !!r && (r.cards > 0 || r.newWords > 0)
+/**
+ * 마지막으로 공부한 날이 며칠 전인가 (어제 = 1). 오늘 했거나 공부한 날이 아예 없으면 0, 두 달 넘게 쉬었으면 99.
+ * 새 단어만 보고 나온 날도 공부한 날로 센다 (12/26 코덱스 검토: 첫날 새 단어만 보고 홈으로 오면 기록은 있는데 푼 카드가 0이라
+ * 「오랜만」 인사가 나왔다. 저장하지 않고 나가 0만 남은 날도 같았다)
+ */
 export function awayDays(days: DayMap, today = new Date()): number {
-  if (days[dayKey(today)]?.cards) return 0
-  if (!Object.keys(days).length) return 0
-  for (let i = 1; i <= 60; i++) if (days[dayKey(addDays(today, -i))]?.cards) return i
+  if (studied(days[dayKey(today)])) return 0
+  if (!Object.values(days).some(studied)) return 0
+  for (let i = 1; i <= 60; i++) if (studied(days[dayKey(addDays(today, -i))])) return i
   return 99
 }
 

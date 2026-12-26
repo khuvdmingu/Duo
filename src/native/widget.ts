@@ -1,5 +1,6 @@
 import { Capacitor, registerPlugin } from '@capacitor/core'
 import type { Character } from '@/components/clawd'
+import { daysUntil } from '@/lib/utils'
 import { dayKey } from '@/srs/streak'
 
 /*
@@ -191,10 +192,21 @@ export async function patchWidget(p: Partial<WidgetPayload>): Promise<void> {
   }
 }
 
-/** 한 판을 끝까지 했을 때 달라진 값만: 끝 화면에서 앱을 닫아도 위젯이 바뀌게 (12/25: 홈을 다시 열어야 바뀌었다). 응원은 비워서 위젯의 기본 글로 */
-export function widgetRoundDone(s: { streak: number; best: number }): Promise<void> {
+/** 위젯 「시험 D-day」에 보낼 값: 남은 날(시험일이 지났거나 없으면 목표일)과 무엇까지인지. 홈과 끝 화면이 같이 쓴다 */
+export function widgetDday(s: { examDate?: string; goalDate?: string }, now = new Date()): { dday: number | null; ddayLabel: string } {
+  const exam = s.examDate ? daysUntil(s.examDate, now) : -1
+  const dday = exam >= 0 ? exam : s.goalDate ? daysUntil(s.goalDate, now) : null
+  return { dday: dday !== null && dday >= 0 ? dday : null, ddayLabel: exam >= 0 ? 'DET 시험까지' : '목표일까지' }
+}
+
+/**
+ * 한 판을 끝까지 했을 때 달라진 값만: 끝 화면에서 앱을 닫아도 위젯이 바뀌게 (12/25: 홈을 다시 열어야 바뀌었다). 응원은 비워서 위젯의 기본 글로.
+ * 날짜(day)를 오늘로 바꾸므로 D-day 도 오늘 기준으로 같이 보낸다 (12/26 코덱스 검토: 자정을 넘겨 끝내면 날짜만 오늘이 되고
+ * 남은 날은 어제 값이라, 홈을 다시 열 때까지 위젯의 D-day 가 하루 많았다)
+ */
+export function widgetRoundDone(s: { streak: number; best: number }, when?: { examDate?: string; goalDate?: string }): Promise<void> {
   const day = dayKey()
-  return patchWidget({ streak: s.streak, streakDay: day, best: s.best, day, doneToday: true, progress: 100, cheer: '' })
+  return patchWidget({ streak: s.streak, streakDay: day, best: s.best, day, doneToday: true, progress: 100, cheer: '', ...(when ? widgetDday(when) : {}) })
 }
 
 export async function updateWidget(p: WidgetPayload): Promise<void> {

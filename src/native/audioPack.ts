@@ -126,6 +126,11 @@ export function joinPackDownload(onProgress: PackProgress): Promise<void> | null
   return inflight.p
 }
 
+/** 진행률 그만 받기 (화면을 나갈 때). 받기는 계속된다. 안 끊으면 설정을 드나들 때마다 나간 화면의 구독이 받기가 끝날 때까지 쌓였다 (12/26 코덱스 검토) */
+export function leavePackDownload(onProgress: PackProgress): void {
+  inflight?.subs.delete(onProgress)
+}
+
 /** 묶음 받기. onProgress(0~1, 지금 받는 묶음 이름). 이미 받는 중이면 그 받기에 붙는다 */
 export function downloadPacks(m: PackManifest, onProgress: PackProgress, only?: PackKind[]): Promise<void> {
   const going = joinPackDownload(onProgress)

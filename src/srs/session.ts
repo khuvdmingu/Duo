@@ -66,8 +66,17 @@ export function rewindRecall(queue: QueueItem[]): { queue: QueueItem[]; back: Ex
   return { queue: [{ kind: 'recall' }, ...queue.filter((x) => !fresh(x))], back }
 }
 
+/**
+ * 저장된 설정을 읽기만 한다 (화면에 적용하지 않는다).
+ * getSettings 는 읽은 값을 화면 모양, 아래 메뉴 이름표, 실험실에 바로 적용한다. 그래서 설정 화면이 저장하려고 부르면
+ * 방금 바꾼 화면 모양이 저장되는 사이 옛 값으로 잠깐 돌아갔다 (12/26 코덱스 검토). 저장하는 쪽은 이것을 쓴다
+ */
+export async function readSettings(): Promise<Settings> {
+  return { ...DEFAULT_SETTINGS, ...(await getKV<Partial<Settings>>('settings', {})) }
+}
+
 export async function getSettings(): Promise<Settings> {
-  const s = { ...DEFAULT_SETTINGS, ...(await getKV<Partial<Settings>>('settings', {})) }
+  const s = await readSettings()
   setLab(s)
   setSpellTime(s.spellTime)
   setNavLabels(s.navLabels === true)

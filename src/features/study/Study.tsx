@@ -15,7 +15,7 @@ import { Progress } from '@/components/ui/progress'
 import { TopBar, useScreenTitle } from '@/components/TopBar'
 import { db } from '@/db/db'
 import type { CardRow, Settings, Word } from '@/data/types'
-import { applyReview, buildQueue, easyStrictNow, getSettings, introduceWord, missSpelling, pendingChecks, restoreSnapshot, takeSnapshot, onlyEarly, rewindRecall, type QueueItem, type UndoSnapshot } from '@/srs/session'
+import { applyReview, buildQueue, easyStrictNow, getSettings, introduceWord, missSpelling, readSettings, pendingChecks, restoreSnapshot, takeSnapshot, onlyEarly, rewindRecall, type QueueItem, type UndoSnapshot } from '@/srs/session'
 import { checkDaysOf } from '@/srs/graduate'
 import { Rating } from 'ts-fsrs'
 import { dayKey, markTodayDone, recordAnswer, recordNewWord, unrecordAnswer, unrecordNewWord, unrecordSession } from '@/srs/streak'
@@ -784,7 +784,12 @@ function Round({ onExit, onDecisions, onMistakes, newCount, quick, onGo, plan, o
     let next: Summary['next'] = null
     try {
       s = await markTodayDone()
-      void widgetRoundDone(s)
+      // 위젯의 D-day 도 오늘 기준으로 같이 보낸다 (설정을 못 읽으면 예전처럼 나머지만)
+      const done = s
+      void readSettings().then(
+        (st) => widgetRoundDone(done, st),
+        () => widgetRoundDone(done),
+      )
       void autoBackup('session')
       invalidateModel() // Duet T1
       const { cards, correct } = stats.current

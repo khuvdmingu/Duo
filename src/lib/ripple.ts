@@ -21,8 +21,13 @@ export function installRipple() {
   document.addEventListener('pointerdown', onDown, { capture: true, passive: true })
 }
 
+/** 단추마다 몇 번째 누름인지 (빠르게 두 번 누르면 앞 누름의 늦은 타이머가 새 누름을 풀지 않게) */
+const pressGen = new WeakMap<HTMLElement, number>()
+
 /** iOS 모양의 누름: 누르는 동안 down, 손을 떼면 up 으로 0.26초 동안 돌아온 뒤 지운다 */
 function pressDim(el: HTMLElement) {
+  const gen = (pressGen.get(el) ?? 0) + 1
+  pressGen.set(el, gen)
   el.dataset.press = 'down'
   let done = false
   const release = () => {
@@ -32,9 +37,11 @@ function pressDim(el: HTMLElement) {
     window.removeEventListener('pointercancel', release, true)
     // 짧게 톡 눌러도 눌린 것이 보이게 조금 둔다
     window.setTimeout(() => {
+      // 그 사이 다시 눌렀으면 새 누름이 맡는다 (12/26 코덱스 검토: 0.06초 안에 다시 누르면 눌린 모양이 먼저 풀렸다)
+      if (pressGen.get(el) !== gen) return
       el.dataset.press = 'up'
       window.setTimeout(() => {
-        if (el.dataset.press === 'up') delete el.dataset.press
+        if (pressGen.get(el) === gen && el.dataset.press === 'up') delete el.dataset.press
       }, 260)
     }, 60)
   }

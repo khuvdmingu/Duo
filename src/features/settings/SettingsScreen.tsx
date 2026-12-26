@@ -21,7 +21,7 @@ import { applyFont, fontOf } from '@/lib/appFont'
 import { FontAreas, FontPicker } from './FontPicker'
 import { setNavLabels } from '@/lib/navPrefs'
 import { setUiLook, useUiLook } from '@/lib/uiLook'
-import { getSettings } from '@/srs/session'
+import { getSettings, readSettings } from '@/srs/session'
 import { dayKey } from '@/srs/streak'
 import { BackupPanel } from './BackupPanel'
 import { ResetPanel } from './ResetPanel'
@@ -46,7 +46,7 @@ import { BGM_TRACKS, bgmAllIds, bgmConfigure, bgmCurrent, bgmNext, bgmNow, bgmPl
 import { addMyMusic, listMyMusic, myMusicReady } from '@/lib/myMusic'
 import { MyMusicList } from './MyMusicList'
 import { APP_ICONS, APP_ICON_GROUPS, appIconSupported, patchWidget, setAppIcon } from '@/native/widget'
-import { PACK_KINDS, PACK_LABEL, downloadPacks, joinPackDownload, packManifest, packStatus, packSupported, packTokenRefused, removePacks, type PackKind, type PackManifest } from '@/native/audioPack'
+import { PACK_KINDS, PACK_LABEL, downloadPacks, joinPackDownload, leavePackDownload, packManifest, packStatus, packSupported, packTokenRefused, removePacks, type PackKind, type PackManifest } from '@/native/audioPack'
 import { Progress } from '@/components/ui/progress'
 import { Capacitor } from '@capacitor/core'
 import { BUILD, checkForUpdate, isIos, lastCheckFailed, type UpdateInfo } from '@/native/update'
@@ -112,7 +112,8 @@ const reminderKeyOf = (s: Settings) => `${s.reminderOn ? 1 : 0}|${s.reminderTime
 const menuYRef = { current: 0 }
 
 async function persist(patch: Partial<Settings>): Promise<Settings> {
-  const next = { ...(await getSettings()), ...patch }
+  // 읽기만 한다 (getSettings 는 저장된 옛 화면 모양과 이름표를 다시 적용해, 방금 바꾼 모양이 저장하는 사이 잠깐 되돌아갔다)
+  const next = { ...(await readSettings()), ...patch }
   await setKV('settings', next)
   setLab(next)
   applyTextScale(next.textScale)
@@ -1448,12 +1449,20 @@ function AudioPackField() {
   const [m, setM] = useState<PackManifest | null | undefined>(undefined)
   const [prog, setProg] = useState<{ r: number; label: string } | null>(null)
   const [err, setErr] = useState('')
+  // 진행률을 받는 함수는 하나만 두고, 화면을 나가면 구독을 끊는다 (받기는 계속되고, 돌아오면 다시 붙는다)
+  const onProg = useRef((r: number, label: string) => setProg({ r, label })).current
+  const alive = useRef(true)
   useEffect(() => {
-    void packStatus(true).then(setSt)
-    void packManifest().then(setM)
+    alive.current = true
+    void packStatus(true).then((v) => alive.current && setSt(v))
+    void packManifest().then((v) => alive.current && setM(v))
     // 받는 중에 설정을 나갔다 왔으면 그 받기를 이어서 보여 준다
-    const going = joinPackDownload((r, label) => setProg({ r, label }))
+    const going = joinPackDownload(onProg)
     if (going) void follow(going)
+    return () => {
+      alive.current = false
+      leavePackDownload(onProg)
+    }
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
   const have = PACK_KINDS.filter((k) => st?.kinds[k])
   const total = m ? m.packs.reduce((s, p) => s + p.bytes, 0) : 0
@@ -1466,7 +1475,7 @@ function AudioPackField() {
     if (!m) return
     setErr('')
     setProg({ r: 0, label: '' })
-    await follow(downloadPacks(m, (r, label) => setProg({ r, label }), only))
+    await follow(downloadPacks(m, onProg, only))
   }
   async function follow(p: Promise<void>) {
     try {
@@ -1476,8 +1485,11 @@ function AudioPackField() {
       setErr(`받지 못했어요. 인터넷과 저장 공간을 확인하고 다시 받아 주세요. (${String((e as Error)?.message ?? e)})`)
     } finally {
       // 도중에 끊겨도 받은 묶음은 「받아 둠」에 보이고, 단추는 남은 묶음만 받게 한다 (12/24 QA)
-      setSt(await packStatus())
-      setProg(null)
+      const now = await packStatus()
+      if (alive.current) {
+        setSt(now)
+        setProg(null)
+      }
     }
   }
   return (

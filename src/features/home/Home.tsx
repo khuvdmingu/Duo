@@ -43,7 +43,7 @@ import { goalHead } from './goalText'
 import { reached } from '@/srs/forecastScale'
 import { homeSteps, homeTour, type FeatureGo } from '@/features/tour/tourScripts'
 import { rememberReminderInputs, scheduleSlotReminders } from '@/native/reminder'
-import { takeWidgetAnswers, updateWidget } from '@/native/widget'
+import { takeWidgetAnswers, updateWidget, widgetDday } from '@/native/widget'
 import { applyWidgetAnswers } from '@/srs/widgetAnswers'
 import { quizAlt, shortKo } from '@/native/widgetQuiz'
 import { trendOf } from '@/features/check/scoreFx'
@@ -293,8 +293,6 @@ export function Home({ go, onFeature, onStudy, startReq = 0, onStartHandled }: {
       const topPos = new Set(top10.map((w) => w.pos))
       const cands = all2.filter((w) => topPos.has(w.pos) && w.ko)
       const trend = trendOf(await getKV<{ day: string; words: number }[]>('rankHistory', []), rank.toNext)
-      const exam = s.examDate ? daysUntil(s.examDate) : -1
-      const dday = exam >= 0 ? exam : s.goalDate ? daysUntil(s.goalDate) : null
       void updateWidget({
         streak: streakOf(days),
         streakDay: Object.keys(days).filter((k) => keptDay(days[k])).sort().at(-1) ?? '',
@@ -310,8 +308,7 @@ export function Home({ go, onFeature, onStudy, startReq = 0, onStartHandled }: {
         rankToNext: rank.toNext,
         rankIn: Math.round(rank.inTier * 100),
         rankPerDay: trend && trend.perDay !== 0 ? trend.perDay : null,
-        dday: dday !== null && dday >= 0 ? dday : null,
-        ddayLabel: exam >= 0 ? 'DET 시험까지' : '목표일까지',
+        ...widgetDday(s),
         dailyNew: nt.value,
         day: dayKey(),
         words: top10.map((w) => ({

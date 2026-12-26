@@ -162,6 +162,17 @@ describe('오래 쉬다 돌아옴 (12/25)', () => {
     expect(awayDays(day(3), now)).toBeLessThan(AWAY_DAYS)
     expect(awayDays(day(4), now)).toBeGreaterThanOrEqual(AWAY_DAYS)
   })
+  it('새 단어만 본 날도 공부한 날로 세고, 0만 남은 날은 세지 않는다 (12/27)', () => {
+    const rec = (ago: number, cards: number, newWords: number): DayMap => ({ [dayKey(addDays(now, -ago))]: { cards, correct: 0, newWords, done: false } })
+    // 첫날 새 단어만 보고 홈으로 왔다: 반기지 않는다
+    expect(awayDays(rec(0, 0, 5), now)).toBe(0)
+    // 첫날 저장하지 않고 나가 0만 남았다: 쉰 적이 없으니 반기지 않는다
+    expect(awayDays(rec(0, 0, 0), now)).toBe(0)
+    // 닷새 전에 새 단어만 봤다
+    expect(awayDays(rec(5, 0, 3), now)).toBe(5)
+    // 오늘은 0만 남았고 엿새 전에 카드를 풀었다
+    expect(awayDays({ ...rec(0, 0, 0), ...rec(6, 4, 0) }, now)).toBe(6)
+  })
 })
 
 describe('순간 효과 (12/25)', () => {
