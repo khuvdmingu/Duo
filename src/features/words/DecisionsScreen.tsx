@@ -16,6 +16,7 @@ import { MeaningCheck, type MeaningCheckResult } from '@/features/check/MeaningC
 import { applyReview, ensureCards } from '@/srs/session'
 import { Rating } from '@/srs/scheduler'
 import { shuffle } from '@/lib/utils'
+import { searchKey, searchRank } from './wordSearch'
 
 /*
  * 고른 단어: 새 단어 카드·아는 단어 거르기에서 「알아요」「외울게요」로 고른 단어를 모아 보고 바꾼다.
@@ -134,7 +135,7 @@ export function DecisionsScreen({ onExit, initial = 'known' }: { onExit: () => v
 
   const groups = useMemo(() => {
     const t = q.trim().toLowerCase()
-    const list = (rows ?? []).filter((r) => r.d.kind === tab && (!t || r.word.lemma.toLowerCase().includes(t) || r.word.ko.includes(t)))
+    const list = (rows ?? []).filter((r) => r.d.kind === tab && (!t || searchRank(searchKey(r.word), t) !== null))
     const shown = list.slice(0, limit)
     const out: { label: string; rows: Row[] }[] = []
     for (const r of shown) {
