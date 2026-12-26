@@ -951,8 +951,12 @@ function Ring({ value, done }: { value: number; done: boolean }) {
     const t = setTimeout(() => setShown(v), beat ? 260 : 0)
     return () => clearTimeout(t)
   }, [v, beat])
+  // 돌아와 보니 오늘 몫을 막 채웠으면, 고리가 다 찬 순간에 조각이 터지고 고리가 한 번 불룩한다
+  const full = beat && was !== undefined && was < 1 && v >= 1
   return (
-    <svg width="76" height="76" viewBox="0 0 76 76" className="shrink-0" aria-label={`오늘 진행 ${Math.round(v * 100)}%`}>
+    <span className="relative flex shrink-0">
+      {full && <Burst on at={860} n={8} dist={52} color="var(--success)" />}
+    <svg width="76" height="76" viewBox="0 0 76 76" className={cn('shrink-0', full && 'bt-pulse')} style={full ? ({ '--at': 860 } as CSSProperties) : undefined} aria-label={`오늘 진행 ${Math.round(v * 100)}%`}>
       <circle cx="38" cy="38" r={r} fill="none" stroke="var(--muted)" strokeWidth="8" />
       <circle
         cx="38"
@@ -971,6 +975,7 @@ function Ring({ value, done }: { value: number; done: boolean }) {
         {Math.round(shown * 100)}%
       </text>
     </svg>
+    </span>
   )
 }
 
