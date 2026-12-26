@@ -1,4 +1,6 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useState, type CSSProperties } from 'react'
+import './fine/fine.css'
+import { fineMotion } from './lab'
 import { SceneArt } from '@/components/SceneArt'
 import { Sheet } from '@/components/ui/sheet'
 import { Sparkles } from 'lucide-react'
@@ -116,8 +118,8 @@ export function DexScreen({ onExit, onPolish }: { onExit: () => void; onPolish: 
                   </h3>
                   {/* 보통 세 칸, 글자를 키우면 두 칸 (단어가 「aband on」처럼 끊기던 것, 12/23) */}
                   <div className="grid grid-cols-[repeat(auto-fill,minmax(max(6rem,30%),1fr))] gap-2">
-                    {pg.map((c) => (
-                      <DexTile key={c.word.id} c={c} onOpen={() => setOpen(c)} />
+                    {pg.map((c, ci) => (
+                      <DexTile key={c.word.id} c={c} i={pi === 0 ? ci : 12} onOpen={() => setOpen(c)} />
                     ))}
                     {lastPage &&
                       Array.from({ length: left }, (_, i) => (
@@ -139,8 +141,10 @@ export function DexScreen({ onExit, onPolish }: { onExit: () => void; onPolish: 
   )
 }
 
-function DexTile({ c, onOpen }: { c: DexCard; onOpen: () => void }) {
+/** i = 놓이는 차례 (12/27): 첫 쪽은 한 장씩, 그 아래 쪽은 한꺼번에 */
+function DexTile({ c, i, onOpen }: { c: DexCard; i: number; onOpen: () => void }) {
   const special = c.rarity !== 'plain'
+  const deal = fineMotion()
   return (
     <button
       onClick={onOpen}
@@ -149,7 +153,9 @@ function DexTile({ c, onOpen }: { c: DexCard; onOpen: () => void }) {
         special ? RARITY[c.rarity].back : 'bg-card',
         c.faded ? 'lab-faded' : (special || c.bright) && 'lab-shine',
         c.bright && !c.faded && !special && 'border-primary/60',
+        deal && 'fx-deal',
       )}
+      style={deal ? ({ '--i': Math.min(i, 12), '--r': `${i % 2 ? 3 : -3}deg` } as CSSProperties) : undefined}
       aria-label={`${c.word.lemma}${c.faded ? ', 바랜 카드' : ''}`}
     >
       <span className="flex items-center justify-between text-cap tabular-nums opacity-70">

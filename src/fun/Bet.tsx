@@ -1,6 +1,8 @@
 import { Target } from 'lucide-react'
 import { getKV, setKV } from '@/db/db'
 import { cn } from '@/lib/utils'
+import './fine/fine.css'
+import { fineMotion } from './lab'
 
 /*
  * 실험실 「확신 걸기」(12/8). 근거: 리서치-2026-12-08.md 카드게임 표(마블 스냅 「스냅」) + 과잉수정 효과
@@ -64,9 +66,12 @@ export function BetChip({ on, locked, onToggle }: { on: boolean; locked: boolean
       className={cn(
         'tap-44 ml-auto flex shrink-0 items-center gap-1 rounded-full border px-3 py-1 text-cap font-bold whitespace-nowrap transition-colors',
         on ? 'border-warning bg-warning text-background' : 'text-muted-foreground',
+        // 거는 순간 (12/27): 단추가 통 튀고 과녁이 돌아 들어온다
+        on && fineMotion() && 'fx-bet',
         locked && !on && 'opacity-35',
       )}
     >
+      {on && fineMotion() && <span aria-hidden className="fx-bet-ring" />}
       <Target className="size-3.5" aria-hidden />
       {/* 짧게 둔다: 왼쪽 「6번째 복습 ★★★★ 틀림」이 두 줄로 밀렸다 (12/22). 잠기면 흐려진다 */}
       {on ? '확신 ×2' : '확신 걸기'}

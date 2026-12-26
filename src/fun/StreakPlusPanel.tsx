@@ -3,6 +3,10 @@ import { Button } from '@/components/ui/button'
 import { Progress } from '@/components/ui/progress'
 import { lines } from '@/components/Lines'
 import { cn } from '@/lib/utils'
+import type { CSSProperties } from 'react'
+import './fine/fine.css'
+import { useWas } from '@/components/beat/Beat'
+import { fineMotion } from './lab'
 import { KEEP_CARDS, dayKey, keptDay } from '@/srs/streak'
 import { FREEZE_MAX, placeWager, wagerView, type StreakPlusState } from './streakPlus'
 
@@ -14,10 +18,15 @@ export function StreakPlusPanel({ sp, onChange }: { sp: StreakPlusState; onChang
   const keptToday = keptDay(today)
   const cards = today?.cards ?? 0
   const { wager, week, canPlace } = sp.view
+  // 이번 주 칸 (12/27): 처음 볼 때와 이어진 날이 늘었을 때만 왼쪽부터 통통 튄다. 그대로면 가만히
+  const keptN = week.filter(Boolean).length
+  const keptWas = useWas('home.sp.week', keptN)
+  const fine = fineMotion()
+  const pop = fine && (keptWas === undefined || keptN > keptWas)
   return (
     <div className="flex flex-col gap-3" data-coach="streak-panel">
       {sp.events.map((e) => (
-        <p key={e} className="rounded-md bg-primary/10 px-3 py-2 text-meta leading-5 font-semibold text-primary">
+        <p key={e} className={cn('rounded-md bg-primary/10 px-3 py-2 text-meta leading-5 font-semibold text-primary', fine && 'fx-note')}>
           {lines(e)}
         </p>
       ))}
@@ -66,7 +75,13 @@ export function StreakPlusPanel({ sp, onChange }: { sp: StreakPlusState; onChang
                 k === null ? 'bg-muted/40 text-muted-foreground' : k ? 'bg-warning/25 text-foreground' : 'bg-muted text-muted-foreground',
               )}
             >
-              {k ? '🔥' : WEEK[i]}
+              {k ? (
+                <span className={cn('inline-block', pop && 'fx-day')} style={pop ? ({ '--i': i } as CSSProperties) : undefined}>
+                  🔥
+                </span>
+              ) : (
+                WEEK[i]
+              )}
             </span>
           ))}
         </div>

@@ -44,7 +44,7 @@ import { POS_ASK_PER_SESSION, fillSenses, loadPosIndex, posFront, siblingPosOf, 
 import { answerPosAsk, findPosAsk, uncountPosAsk } from '@/srs/posAsk'
 import { TourCoach } from '@/features/tour/TourCoach'
 import { fitWord } from '@/lib/fitWord'
-import { labOn } from '@/fun/lab'
+import { fineMotion, labOn } from '@/fun/lab'
 import { clearHype, hype, onHype } from '@/fun/hype'
 import { memoryOf } from '@/fun/memory'
 import { FINALE_MIN, commentOf, highlightsOf, type Highlights, type Played } from '@/fun/finale'
@@ -1637,7 +1637,7 @@ function FeedbackView({ f, onNext, onSplit, showDiff = true }: { f: Feedback; on
     <div className="flex flex-1 flex-col">
       <div className="flex flex-1 flex-col gap-5 px-4 pt-4">
         {f.betMiss && (
-          <div className="flex flex-col gap-1 rounded-lg border-2 border-warning bg-warning/10 px-4 py-3">
+          <div className={cn('flex flex-col gap-1 rounded-lg border-2 border-warning bg-warning/10 px-4 py-3', fineMotion() && 'fx-bet-miss')}>
             <span className="text-lg font-bold">😳 확신했는데 틀렸어요</span>
             <span className="text-meta leading-5 text-muted-foreground">{lines('확신하고 틀린 답은 오히려 더 잘 고쳐져요. 정답을 한 번 더 크게 소리 내 읽어 봐요.')}</span>
           </div>
