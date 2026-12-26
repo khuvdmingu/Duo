@@ -8,6 +8,8 @@ import { Emoji } from '@/components/Emoji'
 import { KiwiStage } from '@/components/KiwiStage'
 import { lines } from '@/components/Lines'
 import { SceneArt } from '@/components/SceneArt'
+import { PairArt } from '@/components/PairArt'
+import { pairArtFirst, pairArtFor } from '@/data/pairArt'
 import { db } from '@/db/db'
 import { targetOf } from '@/data/load'
 import type { Example, Word } from '@/data/types'
@@ -42,7 +44,8 @@ interface Q {
   before: string
   after: string
   answer: string
-  options: { lemma: string; ko: string; ok: boolean }[]
+  /** ko2 = 둘째 뜻 (철자 구분에서만): 짝 그림이 둘째 뜻을 그린 단어가 있어서 그림 아래에는 두 뜻을 같이 쓴다 (adopt 의 입양하다, principal 의 교장) */
+  options: { lemma: string; ko: string; ok: boolean; ko2?: string }[]
 }
 
 export async function buildMeaningRound(): Promise<Q[]> {
@@ -88,13 +91,14 @@ export async function buildMeaningRound(): Promise<Q[]> {
   return out
 }
 
-async function buildRound(): Promise<Q[]> {
+export async function buildRound(): Promise<Q[]> {
   const all = await db.words.filter((w) => !!w.conf?.length && w.status !== 'suspended').toArray()
   const byId = new Map((await db.words.bulkGet([...new Set(all.flatMap((w) => w.conf ?? []))])).filter(Boolean).map((w) => [w!.id, w!]))
   const mine = shuffle(all.filter((w) => w.status === 'learning' || w.status === 'known'))
   const rest = shuffle(all.filter((w) => w.status !== 'learning' && w.status !== 'known'))
   const out: Q[] = []
-  for (const w of [...mine, ...rest]) {
+  // 그림 있는 짝(유명한 혼동 짝)은 한 판에 하나나 둘을 먼저 고른다 (12/26, pairArt.ts). 아래에서 순서를 다시 섞어 늘 첫 문제로 나오지는 않게 한다
+  for (const w of [...pairArtFirst(mine), ...rest]) {
     if (out.length >= ROUND) break
     // 빈칸 단어가 기본형 그대로인 문장만 (보기도 기본형이라). 예문은 대표 뜻 것만 (12/9 D2)
     const exs = [...(w.quiz ?? []), ...senseExamples(w).map((x) => x.e)]
@@ -110,10 +114,10 @@ async function buildRound(): Promise<Q[]> {
       before: t.before,
       after: t.after,
       answer: t.target,
-      options: shuffle([{ lemma: w.lemma, ko: w.ko, ok: true }, ...others.map((o) => ({ lemma: o.lemma, ko: o.ko, ok: false }))]),
+      options: shuffle([{ lemma: w.lemma, ko: w.ko, ko2: w.moreSenses?.[0]?.ko, ok: true }, ...others.map((o) => ({ lemma: o.lemma, ko: o.ko, ko2: o.moreSenses?.[0]?.ko, ok: false }))]),
     })
   }
-  return out
+  return shuffle(out)
 }
 
 export function ConfuseScreen({ onExit, kind = 'spell' }: { onExit: () => void; kind?: ConfuseKind }) {
@@ -179,6 +183,9 @@ export function ConfuseScreen({ onExit, kind = 'spell' }: { onExit: () => void; 
     )
 
   const q = qs[i]
+  // 그림 있는 짝이면 그 둘은 그림 아래에 쓰고, 나머지 보기만 목록으로 (철자 구분에서만: 그림은 유명한 혼동 짝의 것이다)
+  const art = meaning ? null : pairArtFor(q.word.lemma, q.options.map((o) => o.lemma))
+  const listed = art ? q.options.filter((o) => !art.includes(o.lemma)) : q.options
   const choose = (o: Q['options'][number]) => {
     if (picked) return
     pickedAt.current = performance.now()
@@ -229,10 +236,29 @@ export function ConfuseScreen({ onExit, kind = 'spell' }: { onExit: () => void; 
           </p>
         )}
         {picked && q.ex.ko && <p className="-mt-2 text-note text-muted-foreground">{q.ex.ko}</p>}
-        {picked && (
+        {picked && art && (
+          // 그림 있는 짝 (12/26): 두 단어의 장면을 나란히, 그 아래에 단어와 뜻. 이 둘은 아래 목록에서 뺀다
+          <PairArt
+            pair={art}
+            caption={(lemma) => {
+              const o = q.options.find((x) => x.lemma === lemma)
+              if (!o) return null
+              return (
+                <span className="flex flex-col gap-0.5 text-note">
+                  <span className="flex items-center gap-1.5">
+                    {o.ok ? <Check className="size-4 shrink-0 text-success" /> : <X className="size-4 shrink-0 text-muted-foreground" />}
+                    <span lang="en" className="min-w-0 font-word text-md font-semibold">{o.lemma}</span>
+                  </span>
+                  <span className="text-muted-foreground">{plainDots(o.ko2 ? `${o.ko}, ${o.ko2}` : o.ko)}</span>
+                </span>
+              )
+            }}
+          />
+        )}
+        {picked && listed.length > 0 && (
           // 짝 단어 뜻을 나란히: 어디가 다른지 보이게
           <div className="flex flex-col gap-1.5 rounded-lg bg-muted/50 px-3 py-3">
-            {q.options.map((o) => (
+            {listed.map((o) => (
               <div key={o.lemma} className="flex items-baseline gap-2 text-note">
                 {o.ok ? <Check className="size-4 shrink-0 self-center text-success" /> : <X className="size-4 shrink-0 self-center text-muted-foreground" />}
                 <span lang="en" className="font-word text-md font-semibold">{o.lemma}</span>

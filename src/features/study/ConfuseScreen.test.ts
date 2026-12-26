@@ -2,7 +2,7 @@ import 'fake-indexeddb/auto'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { db } from '@/db/db'
 import { word } from '@/srs/testkit'
-import { buildMeaningRound } from './ConfuseScreen'
+import { buildMeaningRound, buildRound } from './ConfuseScreen'
 import type { CardRow } from '@/data/types'
 
 /* C4-3 (12/9): 비슷한 뜻 구분 — 둘 다 자리 잡은 단어끼리, 해석이 있는 대표 뜻 예문, 뜻이 겹치는 말은 보기에서 빼기 */
@@ -52,5 +52,27 @@ describe('buildMeaningRound — 12/10 V1 보기 규칙', () => {
     const q = qs.find((x) => x.word.id === 'costly#adj')!
     expect(q.options.map((o) => o.lemma).sort()).toEqual(['costly', 'luxury'])
     expect(qs.some((x) => x.word.id === 'walk#v')).toBe(false)
+  })
+})
+
+describe('buildRound (헷갈리는 철자)', () => {
+  it('그림 있는 짝의 단어는 다른 짝이 많아도 한 판에 들어온다 (12/26)', async () => {
+    // 다른 짝 40개 사이에 affect, effect 한 짝. 당기지 않으면 10문제 안에 들 확률이 절반이 안 된다
+    const rows = Array.from({ length: 40 }, (_, k) => [
+      word({ id: `plain${k}#n`, lemma: `plain${k}`, status: 'known', conf: [`plaim${k}#n`], examples: [{ en: `We saw a [plain${k}] there.`, ko: '뜻' }] }),
+      word({ id: `plaim${k}#n`, lemma: `plaim${k}`, status: 'new', examples: [] }),
+    ]).flat()
+    await db.words.bulkPut([
+      ...rows,
+      word({ id: 'affect#v', lemma: 'affect', pos: 'v', ko: '영향을 주다', status: 'known', conf: ['effect#n'], examples: [{ en: 'The weather can [affect] your mood.', ko: '날씨는 기분에 영향을 줄 수 있다.' }] }),
+      word({ id: 'effect#n', lemma: 'effect', ko: '효과, 영향', status: 'known', conf: ['affect#v'], examples: [{ en: 'The medicine had no [effect] on him.', ko: '그 약은 그에게 효과가 없었다.' }] }),
+    ])
+    for (let n = 0; n < 5; n++) {
+      const qs = await buildRound()
+      expect(qs).toHaveLength(10)
+      const hit = qs.filter((q) => q.word.lemma === 'affect' || q.word.lemma === 'effect')
+      expect(hit.length).toBeGreaterThanOrEqual(1)
+      expect(hit[0].options.map((o) => o.lemma).sort()).toEqual(['affect', 'effect'])
+    }
   })
 })
