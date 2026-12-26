@@ -2,6 +2,23 @@ import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from 're
 import './fine.css'
 import { cn } from '@/lib/utils'
 import { flight, loop, mix, rnd, type Shot } from './motion'
+import { fineMotion } from '../lab'
+
+/**
+ * 촘촘한 움직임으로 보여 줄지. 떠 있는 동안 폰의 「움직임 줄이기」를 바꾸면 바로 따라간다 (12/26 코드 검토).
+ * 한 판 내내 떠 있는 채팅에 쓴다. 잠깐 뜨는 부품은 useState(fineMotion) 으로 충분하다
+ */
+export function useFineMotion(): boolean {
+  const [fine, setFine] = useState(fineMotion)
+  useEffect(() => {
+    const mq = window.matchMedia?.('(prefers-reduced-motion: reduce)')
+    if (!mq?.addEventListener) return
+    const f = () => setFine(fineMotion())
+    mq.addEventListener('change', f)
+    return () => mq.removeEventListener('change', f)
+  }, [])
+  return fine
+}
 
 /* 도파민 모드 「촘촘한 움직임」의 화면 부품 (12/25). 움직임 값은 fine.css 와 motion.ts */
 

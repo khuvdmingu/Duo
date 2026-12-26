@@ -115,7 +115,7 @@ export function springCss(hz: number, z: number, sec: number, n = 24): string {
 
 /**
  * 캔버스 돌리기. draw(지난 초) 가 false 를 돌려주면 멈춘다. 돌려받은 함수를 부르면 바로 멈춘다.
- * 한 장이 9ms 를 넘는 폰에서는 30fps 로 내려 다른 그리기를 방해하지 않는다.
+ * 화면이 120Hz 여도 fps 를 넘겨 그리지 않고, 한 장이 9ms 를 넘는 폰에서는 30fps 로 내려 다른 그리기를 방해하지 않는다.
  */
 export function loop(draw: (t: number) => boolean | void, fps = 60): () => void {
   let raf = 0
@@ -130,7 +130,8 @@ export function loop(draw: (t: number) => boolean | void, fps = 60): () => void 
     // 앱이 뒤로 갔다 오면 그 사이는 건너뛴다
     t += Math.min(100, now - prev) / 1000
     prev = now
-    if (cap < 60 && now - last < 1000 / cap - 2) return
+    // 120Hz 폰에서도 정한 횟수만 그린다 (12/26 코드 검토: 예전에는 60 아래로 내렸을 때만 걸러서 초당 120번 그렸다)
+    if (now - last < 1000 / cap - 2) return
     last = now
     const a = performance.now()
     const go = draw(t)

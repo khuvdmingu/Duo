@@ -1,4 +1,6 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useState, type CSSProperties } from 'react'
+import './fine/fine.css'
+import { fineMotion } from './lab'
 import { SceneArt } from '@/components/SceneArt'
 import { Sheet } from '@/components/ui/sheet'
 import { Sparkles } from 'lucide-react'
@@ -103,7 +105,7 @@ export function DexScreen({ onExit, onPolish }: { onExit: () => void; onPolish: 
                     바랜 카드만
                   </button>
                 </div>
-                <Progress value={t.goalTotal ? t.cards.length / t.goalTotal : 0} className="h-1.5" />
+                <Progress value={t.goalTotal ? t.cards.length / t.goalTotal : 0} className="h-1.5" grow={160} />
               </div>
             )}
             {pages.map((pg, pi) => {
@@ -116,8 +118,8 @@ export function DexScreen({ onExit, onPolish }: { onExit: () => void; onPolish: 
                   </h3>
                   {/* 보통 세 칸, 글자를 키우면 두 칸 (단어가 「aband on」처럼 끊기던 것, 12/23) */}
                   <div className="grid grid-cols-[repeat(auto-fill,minmax(max(6rem,30%),1fr))] gap-2">
-                    {pg.map((c) => (
-                      <DexTile key={c.word.id} c={c} onOpen={() => setOpen(c)} />
+                    {pg.map((c, ci) => (
+                      <DexTile key={c.word.id} c={c} i={pi === 0 ? ci : 12} onOpen={() => setOpen(c)} />
                     ))}
                     {lastPage &&
                       Array.from({ length: left }, (_, i) => (
@@ -139,8 +141,10 @@ export function DexScreen({ onExit, onPolish }: { onExit: () => void; onPolish: 
   )
 }
 
-function DexTile({ c, onOpen }: { c: DexCard; onOpen: () => void }) {
+/** i = 놓이는 차례 (12/27): 첫 쪽은 한 장씩, 그 아래 쪽은 한꺼번에 */
+function DexTile({ c, i, onOpen }: { c: DexCard; i: number; onOpen: () => void }) {
   const special = c.rarity !== 'plain'
+  const deal = fineMotion()
   return (
     <button
       onClick={onOpen}
@@ -149,7 +153,9 @@ function DexTile({ c, onOpen }: { c: DexCard; onOpen: () => void }) {
         special ? RARITY[c.rarity].back : 'bg-card',
         c.faded ? 'lab-faded' : (special || c.bright) && 'lab-shine',
         c.bright && !c.faded && !special && 'border-primary/60',
+        deal && 'fx-deal',
       )}
+      style={deal ? ({ '--i': Math.min(i, 12), '--r': `${i % 2 ? 3 : -3}deg` } as CSSProperties) : undefined}
       aria-label={`${c.word.lemma}${c.faded ? ', 바랜 카드' : ''}`}
     >
       <span className="flex items-center justify-between text-cap tabular-nums opacity-70">
@@ -185,7 +191,7 @@ function DexSheet({ c, onClose }: { c: DexCard; onClose: () => void }) {
             <span>지금 떠올릴 확률</span>
             <b className="text-foreground tabular-nums">{Math.round(c.recall * 100)}%</b>
           </span>
-          <Progress value={c.recall} className="h-2" barClassName={c.faded ? 'bg-warning' : undefined} />
+          <Progress value={c.recall} className="h-2" grow={120} barClassName={c.faded ? 'bg-warning' : undefined} />
           <span className="text-meta text-muted-foreground">{c.faded ? '복습할 때가 됐어요 (빛이 바램)' : c.dueIn <= 1 ? '하루 안에 복습해요' : `${c.dueIn}일 뒤 복습해요`}</span>
         </div>
         {c.betMiss && <p className="rounded-md bg-warning/10 px-3 py-2 text-meta">😳 확신하고 틀렸던 카드예요. 다음에 맞히면 표시가 사라져요.</p>}

@@ -1,4 +1,6 @@
-import { useState, type ReactNode } from 'react'
+import { useState, type CSSProperties, type ReactNode } from 'react'
+import '@/components/beat/beat.css'
+import { useBeat } from '@/components/beat/Beat'
 import { cn } from '@/lib/utils'
 
 /*
@@ -27,6 +29,9 @@ export function BarChart({
   unit?: string
 }) {
   const [sel, setSel] = useState(defaultIndex ?? bars.length - 1)
+  // 화면이 뜰 때 막대가 왼쪽부터 차례로 자란다 (12/27). 많아도 전체가 0.5초를 넘지 않게
+  const grow = useBeat()
+  const step = Math.min(1, 18 / Math.max(1, bars.length))
   const max = Math.max(1, ...bars.map((b) => b.value))
   const cur = bars[sel]
   // 글자를 크게(130% 이상) 하면 날짜 이름을 하나 건너 하나만: 일곱 개가 다 못 들어가 화면이 옆으로 밀렸다 (12/23)
@@ -62,9 +67,10 @@ export function BarChart({
               <span
                 className={cn(
                   'w-full rounded-t-[4px] transition-colors',
+                  grow && 'bt-grow',
                   i === sel ? 'bg-primary' : 'bg-primary/55 group-hover:bg-primary/80',
                 )}
-                style={{ height: `${(b.value / max) * 100}%`, minHeight: b.value > 0 ? 2 : 0 }}
+                style={{ height: `${(b.value / max) * 100}%`, minHeight: b.value > 0 ? 2 : 0, ...(grow ? ({ '--i': +(i * step).toFixed(2), '--at': 120 } as CSSProperties) : {}) }}
               />
             </button>
           ))}

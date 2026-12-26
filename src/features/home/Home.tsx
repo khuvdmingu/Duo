@@ -1,7 +1,8 @@
 import { learnerModel } from '@/srs/model'
 import { SCENE_BACK, SceneArt } from '@/components/SceneArt'
 import { DEFAULT_CHARACTER, palText, partyList } from '@/components/clawd'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type CSSProperties } from 'react'
+import { Burst, Fresh, useBeat, useWas } from '@/components/beat/Beat'
 import { useScreenTitle } from '@/components/TopBar'
 import { NAV_SPACE } from '@/components/NavBar'
 import { useScrollMemory } from '@/lib/scrollMemory'
@@ -668,7 +669,9 @@ export function Home({ go, onFeature, onStudy, startReq = 0, onStartHandled }: {
         {/* 연속 학습 + 목표 (누르면 목표 일수 바꾸기). 끊겨도 꾸짖지 않는다 */}
         <Card>
           <CardHeader className="flex-row items-center justify-between">
-            <CardTitle>연속 학습 {streak}일</CardTitle>
+            <CardTitle>
+              연속 학습 <Fresh k="home.streak" value={streak} format={(n) => `${n}일`} />
+            </CardTitle>
             <span className="text-sm text-muted-foreground">최고 {Math.max(d.best, streak)}일</span>
           </CardHeader>
           <CardContent className="flex flex-col gap-3">
@@ -698,7 +701,10 @@ export function Home({ go, onFeature, onStudy, startReq = 0, onStartHandled }: {
             {/* 뜻 덩어리마다 묶는다: 좁은 화면에서 「(전체」와 숫자 사이, 「D-」와 숫자 사이가 갈라지지 않게 (12/27) */}
             <p className="text-sm text-muted-foreground">
               <span className="whitespace-nowrap">
-                아는 단어 <b className="text-foreground tabular-nums">{d.goal.known}</b>
+                아는 단어{' '}
+                <b className="text-foreground tabular-nums">
+                  <Fresh k="home.known" value={d.goal.known} kind="count" />
+                </b>
               </span>{' '}
               <span className="whitespace-nowrap">/ 목표 {d.goal.target}개</span>{' '}
               <span className="whitespace-nowrap">
@@ -746,11 +752,11 @@ export function Home({ go, onFeature, onStudy, startReq = 0, onStartHandled }: {
             )}
           </CardHeader>
           <CardContent className="flex flex-col gap-3">
-            <Progress value={goalRatio} className="h-3" />
+            <Progress value={goalRatio} className="h-3" grow={200} seen="home.goal" />
             {d.goal.byLevel.map((l) => (
               <div key={l.level} className="flex items-center gap-3 text-sm">
                 <span className="w-7 font-semibold">{l.level}</span>
-                <Progress value={l.total ? l.known / l.total : 0} />
+                <Progress value={l.total ? l.known / l.total : 0} grow={280} seen={`home.goal.${l.level}`} />
                 <span className="min-w-16 shrink-0 text-right whitespace-nowrap tabular-nums text-muted-foreground">
                   {l.known}/{l.total}
                 </span>
@@ -856,7 +862,7 @@ function StreakGoal({ streak, goal, hadStreak, away, onChange }: { streak: numbe
           목표 {goal}일
         </button>
       </div>
-      <Progress value={Math.min(1, streak / goal)} className="h-2" />
+      <Progress value={Math.min(1, streak / goal)} className="h-2" grow={200} seen={`home.streak.${goal}`} />
     </div>
   )
 }
@@ -947,8 +953,20 @@ function Ring({ value, done }: { value: number; done: boolean }) {
   const r = 30
   const c = 2 * Math.PI * r
   const v = Math.max(0, Math.min(1, value))
+  // 공부하고 돌아오면 지난번에 본 자리에서 이어서 찬다 (12/27). 처음 볼 때는 0 에서, 그대로면 가만히
+  const beat = useBeat()
+  const was = useWas('home.ring', v)
+  const [shown, setShown] = useState(beat ? (was ?? 0) : v)
+  useEffect(() => {
+    const t = setTimeout(() => setShown(v), beat ? 260 : 0)
+    return () => clearTimeout(t)
+  }, [v, beat])
+  // 돌아와 보니 오늘 몫을 막 채웠으면, 고리가 다 찬 순간에 조각이 터지고 고리가 한 번 불룩한다
+  const full = beat && was !== undefined && was < 1 && v >= 1
   return (
-    <svg width="76" height="76" viewBox="0 0 76 76" className="shrink-0" aria-label={`오늘 진행 ${Math.round(v * 100)}%`}>
+    <span className="relative flex shrink-0">
+      {full && <Burst on at={860} n={8} dist={52} color="var(--success)" />}
+    <svg width="76" height="76" viewBox="0 0 76 76" className={cn('shrink-0', full && 'bt-pulse')} style={full ? ({ '--at': 860 } as CSSProperties) : undefined} aria-label={`오늘 진행 ${Math.round(v * 100)}%`}>
       <circle cx="38" cy="38" r={r} fill="none" stroke="var(--muted)" strokeWidth="8" />
       <circle
         cx="38"
@@ -959,14 +977,15 @@ function Ring({ value, done }: { value: number; done: boolean }) {
         strokeWidth="8"
         strokeLinecap="round"
         strokeDasharray={c}
-        strokeDashoffset={c * (1 - v)}
+        strokeDashoffset={c * (1 - shown)}
         transform="rotate(-90 38 38)"
         style={{ transition: 'stroke-dashoffset 600ms ease' }}
       />
       <text x="38" y="43" textAnchor="middle" fontSize="15" fontWeight="700" fill="var(--foreground)">
-        {Math.round(v * 100)}%
+        {Math.round(shown * 100)}%
       </text>
     </svg>
+    </span>
   )
 }
 
@@ -991,6 +1010,11 @@ function StreakGrid({ days, plus = false }: { days: DayMap; plus?: boolean }) {
   const today = new Date()
   const end = addDays(today, 6 - today.getDay())
   const cells = Array.from({ length: 28 }, (_, i) => addDays(end, i - 27))
+  // 공부하고 돌아왔더니 오늘 칸이 새로 이어졌으면 오늘 칸의 불꽃이 튀어나오며 조각이 터진다 (12/27)
+  const beat = useBeat()
+  const keptNow = keptDay(days[dayKey(today)]) ? 1 : 0
+  const keptWas = useWas('home.kept.' + dayKey(today), keptNow)
+  const lit = beat && keptWas === 0 && keptNow === 1
   return (
     <div className="flex flex-col gap-2">
       <div className="grid grid-cols-7 gap-1.5">
@@ -1032,10 +1056,13 @@ function StreakGrid({ days, plus = false }: { days: DayMap; plus?: boolean }) {
               {icon === 'freeze' ? (
                 <Snowflake className="size-5 text-sky-500" aria-label="쉬는 날 카드" />
               ) : icon ? (
-                <Emoji name={icon} className={cn('size-6', icon === 'bullseye' && 'opacity-40')} />
+                <span className={cn('flex', lit && isToday && 'bt-pop')} style={lit && isToday ? ({ '--at': 420 } as CSSProperties) : undefined}>
+                  <Emoji name={icon} className={cn('size-6', icon === 'bullseye' && 'opacity-40')} />
+                </span>
               ) : (
                 !future && <span className="text-cap text-muted-foreground tabular-nums">{d.getDate()}</span>
               )}
+              {lit && isToday && <Burst on at={520} n={6} dist={30} ring={false} />}
               {plus && !future && rec?.done && <span className="absolute -top-1 -right-1 flex size-4 items-center justify-center rounded-full bg-success text-cap font-bold text-background">✓</span>}
               {plus && !future && rec?.repaired && !rec.done && <span className="absolute -top-1 -right-1 text-cap">🔧</span>}
             </span>

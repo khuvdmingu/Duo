@@ -2,7 +2,7 @@ import { bgmConfigure } from '@/lib/bgm'
 import { Sheet } from '@/components/ui/sheet'
 import { invalidateModel, learnerModel } from '@/srs/model'
 import { palText } from '@/components/clawd'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { createPortal } from 'react-dom'
 import { lines } from '@/components/Lines'
 import { Check, ChevronDown, MessageCircleQuestion, Repeat2, Star, Undo2, Volume2, VolumeX, X } from 'lucide-react'
@@ -24,6 +24,8 @@ import { Confetti } from '@/components/Confetti'
 import { comboLine, newWordsLine } from '@/data/quotes'
 import { isMuted, setMuted, sfx } from '@/lib/sfx'
 import { feelSfx } from '@/lib/feelSfx'
+import { Burst, Count, Embers, Hero, Rise, Swap, useBeat, useCue } from '@/components/beat/Beat'
+import { cues, HERO_HIT } from '@/components/beat/cue'
 import { MomentFx, type FxKind } from '@/components/MomentFx'
 import { getKV, setKV } from '@/db/db'
 import { AutoSpeakMenuItem } from '@/components/AutoSpeak'
@@ -42,7 +44,7 @@ import { POS_ASK_PER_SESSION, fillSenses, loadPosIndex, posFront, siblingPosOf, 
 import { answerPosAsk, findPosAsk, uncountPosAsk } from '@/srs/posAsk'
 import { TourCoach } from '@/features/tour/TourCoach'
 import { fitWord } from '@/lib/fitWord'
-import { labOn } from '@/fun/lab'
+import { fineMotion, labOn } from '@/fun/lab'
 import { clearHype, hype, onHype } from '@/fun/hype'
 import { memoryOf } from '@/fun/memory'
 import { FINALE_MIN, commentOf, highlightsOf, type Highlights, type Played } from '@/fun/finale'
@@ -1459,14 +1461,20 @@ function Round({ onExit, onDecisions, onMistakes, newCount, quick, onGo, plan, o
 
 /** 단계 안내: 새 단어 훑기 / 떠올리기 시작 */
 function StageView({ stage, onStart }: { stage: Stage; onStart: () => void }) {
+  const on = useBeat()
   return (
     <div className="relative flex flex-1 flex-col overflow-x-clip">
       {/* 단계가 넘어갈 때 빛이 한 번 훑고 지나간다 (12/25) */}
       <MomentFx kind="stage" />
       <div className="pt-top flex flex-1 flex-col items-center justify-center gap-4 px-8 text-center">
         <Emoji name={stage.emoji} className="size-24 animate-[pop_600ms_ease-out]" />
-        <h2 className="text-2xl font-bold">{stage.title}</h2>
-        <p className="text-body leading-relaxed text-muted-foreground">{lines(stage.sub)}</p>
+        {/* 그림 다음에 제목, 그다음에 설명 (12/27) */}
+        <Rise on={on} at={140}>
+          <h2 className="text-2xl font-bold">{stage.title}</h2>
+        </Rise>
+        <Rise on={on} at={240}>
+          <p className="text-body leading-relaxed text-muted-foreground">{lines(stage.sub)}</p>
+        </Rise>
       </div>
       <div className="action-bar">
         <Button size="lg" className="w-full" onClick={onStart} autoFocus>
@@ -1647,7 +1655,7 @@ function FeedbackView({ f, onNext, onSplit, showDiff = true }: { f: Feedback; on
     <div className="flex flex-1 flex-col">
       <div className="flex flex-1 flex-col gap-5 px-4 pt-4">
         {f.betMiss && (
-          <div className="flex flex-col gap-1 rounded-lg border-2 border-warning bg-warning/10 px-4 py-3">
+          <div className={cn('flex flex-col gap-1 rounded-lg border-2 border-warning bg-warning/10 px-4 py-3', fineMotion() && 'fx-bet-miss')}>
             <span className="text-lg font-bold">😳 확신했는데 틀렸어요</span>
             <span className="text-meta leading-5 text-muted-foreground">{lines('확신하고 틀린 답은 오히려 더 잘 고쳐져요. 정답을 한 번 더 크게 소리 내 읽어 봐요.')}</span>
           </div>
@@ -1741,7 +1749,8 @@ function FeedbackView({ f, onNext, onSplit, showDiff = true }: { f: Feedback; on
   )
 }
 
-function Done({ s, onExit, onDecisions, onMistakes, onAgain, onGo }: { s: Summary; onExit: () => void; onDecisions?: () => void; onMistakes?: () => void; onAgain: (plan: NextPlan) => void; onGo?: (to: LightGo) => void }) {
+/** beat 는 견주기 화면(/dev/beat.html)이 예전 판과 새 판을 골라 보려고 준다. 앱에서는 설정을 따른다 */
+function Done({ s, onExit, onDecisions, onMistakes, onAgain, onGo, beat }: { s: Summary; onExit: () => void; onDecisions?: () => void; onMistakes?: () => void; onAgain: (plan: NextPlan) => void; onGo?: (to: LightGo) => void; beat?: boolean }) {
   const [nextOpen, setNextOpen] = useState(false)
   const acc = s.cards ? Math.round((s.correct / s.cards) * 100) : 0
   // 끝 화면에는 윗줄이 없어서 화면 이름이 「뜻 카드」로 남고 초점도 사라졌다 (12/23)
@@ -1749,52 +1758,75 @@ function Done({ s, onExit, onDecisions, onMistakes, onAgain, onGo }: { s: Summar
   useScreenTitle('학습 끝', h1)
   // 오늘 첫 판을 끝냈으면 친구들이 바로 축하 몸짓을 시작한다 (12/25). 무대가 뜬 뒤에 바뀐 값만 반응으로 받는다
   const [hooray, setHooray] = useState<{ pool: 'goal'; id: number }>()
+  // 차례 (12/27): 불꽃이 눌렸다 솟아 내려앉는 순간(hit)에 숫자가 바뀌고 조각과 꽃가루가 터진다. 그 뒤로 글, 통계, 나머지가 차례로 올라온다.
+  // 예전에는 꽃가루, 고리, 숫자, 통계가 모두 같은 때 나왔다. 설정 「움직임 그림」이 단순하게면 예전 그대로다
+  const auto = useBeat()
+  const on = beat ?? auto
+  const T = cues([['hero', 120], ['hit', HERO_HIT], ['line', 220], ['stats', 200], ['rest', 320]] as const)
+  const hit = useCue(T.hit, on)
   useEffect(() => {
     if (!s.firstToday) return
-    const t = setTimeout(() => setHooray({ pool: 'goal', id: Date.now() }), 450)
+    const t = setTimeout(() => setHooray({ pool: 'goal', id: Date.now() }), on ? T.hit + 80 : 450)
     return () => clearTimeout(t)
-  }, [s.firstToday])
+  }, [s.firstToday]) // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <div className="flex min-h-full flex-col">
       <h1 ref={h1} tabIndex={-1} className="sr-only">
         학습 끝
       </h1>
-      <Confetti burst={s.rank.before && s.rank.after.tier.from > s.rank.before.tier.from ? 180 : 110} />
+      {hit && <Confetti burst={s.rank.before && s.rank.after.tier.from > s.rank.before.tier.from ? 180 : 110} />}
       <div className="pt-top flex flex-1 flex-col items-center justify-center gap-6 px-6 pb-6 text-center">
         <div className="relative">
           {/* 오늘 첫 판을 끝냈으면 불꽃 둘레로 고리와 빛살이 퍼진다 (12/25). 자리는 px 로 잡는다: 글자를 키워도 화면 밖으로 넘치지 않게 (효과는 지름 282px 까지 퍼진다) */}
-          {s.firstToday && (
+          {s.firstToday && hit && (
             <div className="pointer-events-none absolute top-1/2 left-1/2 size-[300px] -translate-x-1/2 -translate-y-1/2">
               <MomentFx kind="goal" />
             </div>
           )}
-          <div className="flex size-32 animate-[pop_600ms_ease-out] items-center justify-center rounded-full bg-warning/12">
+          {/* 오늘 첫 판이면 식은 불이 눌린 장면에서 켜진 불로 바뀐다 */}
+          <Hero on={on} at={T.hero} was={s.firstToday ? <Emoji name="fire" className="size-24" /> : undefined} className={cn('flex size-32 items-center justify-center rounded-full bg-warning/12', !on && 'animate-[pop_600ms_ease-out]')}>
             <Emoji name="fire" className="size-24" />
-          </div>
+          </Hero>
+          <Burst on={on && s.firstToday} at={T.hit} />
+          <Embers on={on && s.firstToday} at={T.hit + 260} />
         </div>
         {/* 오늘 첫 판이면 목표를 채운 몸짓(결승 테이프, 박 터뜨리기, 폭죽)을 한다 */}
         <KiwiStage count={2} mood="joy" pool={s.firstToday ? 'goal' : 'gladhop'} react={hooray} height={84} className="-my-2 w-full max-w-72" />
         <div>
-          <p className="text-5xl font-bold tabular-nums">{s.streak}일</p>
-          <p className="mt-1 text-muted-foreground">{s.firstToday ? (s.streak <= 1 ? (s.best <= 1 ? '오늘부터 1일!' : '오늘부터 다시 1일!') : '연속 학습 이어 가기 성공!') : lines('한 판 더 했어요. 오늘 기록에 더했어요!')}</p>
+          <p className="text-5xl font-bold tabular-nums">
+            <Swap on={on} at={T.hit} from={s.firstToday ? `${Math.max(0, s.streak - 1)}일` : undefined} to={`${s.streak}일`} />
+          </p>
+          <Rise on={on} at={T.line}>
+            <p className="mt-1 text-muted-foreground">{s.firstToday ? (s.streak <= 1 ? (s.best <= 1 ? '오늘부터 1일!' : '오늘부터 다시 1일!') : '연속 학습 이어 가기 성공!') : lines('한 판 더 했어요. 오늘 기록에 더했어요!')}</p>
+          </Rise>
           {s.record && (
-            <p className="mt-2 inline-flex items-center gap-2 text-sm font-semibold text-warning">
-              <Emoji name="trophy" className="size-6" /> 최고 기록 경신!
-            </p>
+            <Rise on={on} at={T.line + 160} kind="pop">
+              <p className="mt-2 inline-flex items-center gap-2 text-sm font-semibold text-warning">
+                <Emoji name="trophy" className="size-6" /> 최고 기록 경신!
+              </p>
+            </Rise>
           )}
           {/* 12/25: 최고 기록을 넘은 날에는 벽에 새 눈금을 그리는 그림, 처음 공부한 날에는 첫 카드를 든 그림 */}
-          {(s.record || (s.firstToday && s.streak <= 1 && s.best <= 1)) && <SceneArt name={s.record ? 'record' : 'firstword'} className="mx-auto mt-4 max-w-40" />}
+          {(s.record || (s.firstToday && s.streak <= 1 && s.best <= 1)) && (
+            <Rise on={on} at={T.line + 240}>
+              <SceneArt name={s.record ? 'record' : 'firstword'} className="mx-auto mt-4 max-w-40" />
+            </Rise>
+          )}
         </div>
         <div className="grid w-full grid-cols-3 gap-3">
-          <Stat label="푼 카드" value={s.cards} />
-          <Stat label="정답률" value={`${acc}%`} />
-          <Stat label="새 단어" value={s.newWords} />
+          <Stat label="푼 카드" value={s.cards} on={on} at={T.stats} />
+          <Stat label="정답률" value={acc} unit="%" on={on} at={T.stats + 80} />
+          <Stat label="새 단어" value={s.newWords} on={on} at={T.stats + 160} />
         </div>
-        {s.show && <HighlightPanel h={s.show.h} boss={s.show.boss} />}
+        {s.show && (
+          <Rise on={on} at={T.rest} className="w-full">
+            <HighlightPanel h={s.show.h} boss={s.show.boss} />
+          </Rise>
+        )}
         {s.bets && (
-          <div className="flex w-full flex-col gap-1 rounded-lg border border-warning/40 bg-warning/5 px-4 py-3 text-left">
+          <div className={cn('flex w-full flex-col gap-1 rounded-lg border border-warning/40 bg-warning/5 px-4 py-3 text-left', on && 'bt-rise')} style={on ? ({ '--at': T.rest + 90 } as CSSProperties) : undefined}>
             <span className="text-body font-bold">
-              🎯 확신 적중 {s.bets.won}/{s.bets.won + s.bets.lost}, 보너스 +{s.bets.won}
+              🎯 확신 적중 <Count on={on} at={T.rest + 260} to={s.bets.won} />/{s.bets.won + s.bets.lost}, 보너스 +<Count on={on} at={T.rest + 420} to={s.bets.won} />
             </span>
             {s.bets.acc && (
               <span className="text-meta text-muted-foreground">
@@ -1804,9 +1836,13 @@ function Done({ s, onExit, onDecisions, onMistakes, onAgain, onGo }: { s: Summar
             )}
           </div>
         )}
-        {s.rank.after.measured ? <ScoreReveal before={s.rank.before} after={s.rank.after} kind="study" compact /> : <RankDelta before={s.rank.before} after={s.rank.after} />}
+        <Rise on={on} at={T.rest + 180} className="flex w-full flex-col items-center">
+          {s.rank.after.measured ? <ScoreReveal before={s.rank.before} after={s.rank.after} kind="study" compact /> : <RankDelta before={s.rank.before} after={s.rank.after} />}
+        </Rise>
       </div>
-      <div className="action-bar flex flex-col gap-2">
+      {/* 단추는 처음부터 누를 수 있다. 축하가 닿는 순간까지만 흐리다 */}
+      <div className="action-bar">
+       <div className={cn('flex flex-col gap-2', on && 'bt-dim')} style={on ? ({ '--at': T.hit + 120 } as CSSProperties) : undefined}>
         {/* 오답노트 (12/10): 이번 판에 틀린 게 있으면 오늘 틀린 단어로 */}
         {onMistakes && s.cards > s.correct && (
           <Button size="lg" variant="outline" className="w-full" onClick={onMistakes}>
@@ -1829,19 +1865,23 @@ function Done({ s, onExit, onDecisions, onMistakes, onAgain, onGo }: { s: Summar
             홈으로
           </Button>
         </div>
+       </div>
       </div>
       {nextOpen && s.next && <NextSheet {...s.next} onPlan={onAgain} onGo={(to) => onGo?.(to)} onHome={onExit} onClose={() => setNextOpen(false)} />}
     </div>
   )
 }
 
-function Stat({ label, value }: { label: string; value: number | string }) {
+function Stat({ label, value, unit = '', on, at }: { label: string; value: number; unit?: string; on: boolean; at: number }) {
   return (
-    <div className="rounded-lg border bg-card py-3">
-      <p className="text-xl font-bold tabular-nums">{value}</p>
+    <Rise on={on} at={at} className="rounded-lg border bg-card py-3">
+      <p className="text-xl font-bold tabular-nums">
+        <Count on={on} at={at + 120} to={value} format={(n) => `${n}${unit}`} />
+      </p>
       <p className="text-xs text-muted-foreground">{label}</p>
-    </div>
+    </Rise>
   )
 }
 
-export type { CardRow }
+export type { CardRow, Summary as StudySummary }
+export { Done as StudyDone }

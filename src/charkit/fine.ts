@@ -184,7 +184,10 @@ export function drawAuto(c: CanvasRenderingContext2D, x: number, ground: number,
       if (a.air) speedFx(g, up, a.vy)
     },
   }
-  drawScene(c, x, ground, p, scene, pose, face, kind)
+  // 부르는 쪽(무대, 카드 팩, 견주기 화면)은 예전 그리기에 맞춰 뜬 높이만큼 바닥을 이미 올려서 준다.
+  // 장면도 up 만큼 올리니 그대로 두면 두 배로 뛴다 (12/26 코드 검토). 바닥을 제자리로 돌려 장면이 한 번만 올리게 한다:
+  // 먼지는 진짜 바닥에서 일고, 낮은 무대에서 머리가 잘리지 않게 막는 장치도 그대로 듣는다
+  drawScene(c, x, ground + up * p, p, scene, pose, face, kind)
   return true
 }
 

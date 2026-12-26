@@ -217,3 +217,36 @@
 }
 .fx-cap-out { animation: fx-cap-out 260ms var(--out) cubic-bezier(.5,0,.9,.5) forwards; }
 @keyframes fx-cap-out { to { opacity: 0; translate: 0 -30px; scale: 0.9 1.08; } }
+
+/* ---------- 확신 걸기, 연속 기록 판, 도감, 말투 고르기 (12/27) ---------- */
+/* 걸었다: 단추가 통 튀고, 과녁이 돌아 들어오고, 테두리 고리가 퍼진다 */
+.fx-bet { animation: fx-bet 520ms var(--fx-pop); }
+@keyframes fx-bet { from { scale: 0.78; } }
+.fx-bet > svg { animation: fx-bet-aim 600ms var(--fx-soft); }
+@keyframes fx-bet-aim { from { rotate: -160deg; scale: 1.9; } }
+.fx-bet-ring { position: absolute; inset: -2px; border-radius: 999px; border: 2px solid var(--warning); pointer-events: none; animation: fx-bet-ring 520ms cubic-bezier(.1,.7,.3,1) both; }
+@keyframes fx-bet-ring { from { opacity: 0.9; scale: 1; } to { opacity: 0; scale: 1.45 2; } }
+/* 확신했는데 틀림: 판이 위에서 쿵 내려와 눌렸다가 좌우로 잦아든다 */
+.fx-bet-miss { transform-origin: 50% 100%; animation: fx-bet-miss 720ms both; }
+@keyframes fx-bet-miss {
+  0% { opacity: 0; translate: 0 -26px; scale: 1.06; animation-timing-function: cubic-bezier(.6,0,.95,.6); }
+  10% { opacity: 1; }
+  22% { opacity: 1; translate: 0 0; scale: 1.03 0.9; animation-timing-function: cubic-bezier(.1,.8,.3,1); }
+  36% { translate: -5px 0; scale: 0.99 1.03; }
+  50% { translate: 4px 0; scale: 1; }
+  64% { translate: -2.5px 0; }
+  80% { translate: 1px 0; }
+  100% { opacity: 1; translate: 0 0; scale: 1; }
+}
+/* 이번 주 칸: 이어진 날이 왼쪽부터 통통 */
+.fx-day { animation: fx-day 520ms var(--fx-pop) calc(var(--i) * 55ms + 150ms) backwards, fx-in 80ms linear calc(var(--i) * 55ms + 150ms) backwards; }
+@keyframes fx-day { from { scale: 0.3; rotate: -20deg; } }
+/* 알림 줄: 왼쪽에서 밀려 들어온다 */
+.fx-note { transform-origin: 0 50%; animation: fx-note 520ms var(--fx-soft) backwards, fx-in 120ms linear backwards; }
+@keyframes fx-note { from { translate: -14px 0; scale: 0.96; } }
+/* 도감 카드: 한 장씩 놓인다 */
+.fx-deal { animation: fx-deal 460ms var(--fx-soft) calc(var(--i) * 32ms) backwards, fx-in 120ms linear calc(var(--i) * 32ms) backwards; }
+@keyframes fx-deal { from { translate: 0 18px; rotate: var(--r, 4deg); scale: 0.9; } }
+/* 고른 표시 */
+.fx-check { animation: fx-check 420ms var(--fx-pop); }
+@keyframes fx-check { from { scale: 0.2; rotate: -40deg; } }

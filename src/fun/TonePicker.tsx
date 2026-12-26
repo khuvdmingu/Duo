@@ -1,6 +1,8 @@
 import { Check } from 'lucide-react'
 import type { Settings } from '@/data/types'
 import { cn } from '@/lib/utils'
+import './fine/fine.css'
+import { fineMotion } from './lab'
 import { SwitchMark } from '@/components/ui/switch'
 import { FaceSprite } from './FaceSprite'
 import { type Face, type Mood } from './emote'
@@ -60,7 +62,7 @@ export function TonePicker({ value, onChange, face, onFace }: Props) {
               <span className="text-cap leading-5 break-keep text-muted-foreground">틀림: {t.sample[1]}</span>
             </span>
             <span className={cn('flex size-6 shrink-0 items-center justify-center rounded-full border', sel ? 'border-primary bg-primary text-primary-foreground' : 'text-transparent')} aria-hidden>
-              <Check className="size-4" />
+              <Check className={cn('size-4', sel && fineMotion() && 'fx-check')} />
             </span>
           </button>
         )

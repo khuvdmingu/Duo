@@ -1,7 +1,9 @@
 import { palText } from '@/components/clawd'
 import { pressable } from '@/lib/press'
 import { SceneArt } from '@/components/SceneArt'
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type CSSProperties } from 'react'
+import { Hero, Rise, useBeat } from '@/components/beat/Beat'
+import { HERO_HIT } from '@/components/beat/cue'
 import { ChevronRight, TrendingDown, TrendingUp, Volume2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Progress } from '@/components/ui/progress'
@@ -105,7 +107,7 @@ export function RankCard({ rank, onOpen, onMeasure }: { rank: Rank; onOpen: () =
       )}
       {rank.next && (
         <span className="flex flex-col gap-1">
-          <Progress value={rank.inTier} className="h-2" />
+          <Progress value={rank.inTier} className="h-2" grow={160} seen="rank.inTier" />
           <span className="flex justify-between text-meta text-muted-foreground">
             <span>추정 {rank.words.toLocaleString()}단어</span>
             <span>
@@ -128,6 +130,8 @@ export function RankCard({ rank, onOpen, onMeasure }: { rank: Rank; onOpen: () =
 /** 자세히: 등급 사다리, 상위 % 막대(나·목표·평균), 지난주 대비, 근거 */
 export function RankScreen({ onExit, onMeasure }: { onExit: () => void; onMeasure: () => void }) {
   const [rank, setRank] = useState<Rank | null>(null)
+  // 등급 그림이 내려앉은 뒤에 이름, 순위, 변화가 차례로 나온다 (12/27)
+  const on = useBeat()
   const [goal, setGoal] = useState<Level[]>(['B2', 'C1'])
   const [difficulty, setDifficulty] = useState<Settings['newDifficulty']>('normal')
   useEffect(() => {
@@ -151,19 +155,28 @@ export function RankScreen({ onExit, onMeasure }: { onExit: () => void; onMeasur
       <TopBar title="내 어휘 위치" onBack={onExit} />
       <div className="flex flex-col gap-4 px-4 pb-8">
         <section className="flex flex-col items-center gap-2 py-4 text-center">
-          <Emoji name={rank.tier.emoji} className="size-28 animate-[pop_600ms_ease-out]" />
-          <p className="text-3xl font-bold">
-            {rank.tier.name} <span className="text-xl text-muted-foreground">{rank.cefr}</span>
-          </p>
-          {rank.top !== null ? (
-            <p className="text-body text-muted-foreground">
-              어휘만 보면 DET 응시자 중 <b className="text-xl text-primary tabular-nums">상위 {rank.top}%</b>쯤
+          <Hero on={on} at={60} className={cn(!on && 'animate-[pop_600ms_ease-out]')}>
+            <Emoji name={rank.tier.emoji} className="size-28" />
+          </Hero>
+          <Rise on={on} at={60 + HERO_HIT}>
+            <p className="text-3xl font-bold">
+              {rank.tier.name} <span className="text-xl text-muted-foreground">{rank.cefr}</span>
             </p>
-          ) : (
-            <p className="text-body text-muted-foreground">{lines('DET 응시자 대부분(B1 이상)보다 아래 구간이에요. 브론즈부터 순위가 나와요.')}</p>
-          )}
+          </Rise>
+          <Rise on={on} at={180 + HERO_HIT}>
+            {rank.top !== null ? (
+              <p className="text-body text-muted-foreground">
+                어휘만 보면 DET 응시자 중 <b className="text-xl text-primary tabular-nums">상위 {rank.top}%</b>쯤
+              </p>
+            ) : (
+              <p className="text-body text-muted-foreground">{lines('DET 응시자 대부분(B1 이상)보다 아래 구간이에요. 브론즈부터 순위가 나와요.')}</p>
+            )}
+          </Rise>
           {rank.before && (dWords !== 0 || dTop !== 0) && (
-            <p className={cn('flex items-center gap-2 rounded-full px-3 py-1 text-sm font-semibold', dWords >= 0 ? 'bg-success/15 text-success' : 'bg-muted text-muted-foreground')}>
+            <p
+              className={cn('flex items-center gap-2 rounded-full px-3 py-1 text-sm font-semibold', dWords >= 0 ? 'bg-success/15 text-success' : 'bg-muted text-muted-foreground', on && (dWords >= 0 ? 'bt-pop' : 'bt-rise'))}
+              style={on ? ({ '--at': 340 + HERO_HIT } as CSSProperties) : undefined}
+            >
               {dWords >= 0 ? <TrendingUp className="size-4" aria-hidden /> : <TrendingDown className="size-4" aria-hidden />}
               {rank.before.day.slice(5).replace('-', '/')}보다 {dWords >= 0 ? '+' : ''}
               {dWords.toLocaleString()}단어{dTop > 0 ? `, 상위 ${dTop}%p 올라감` : ''}

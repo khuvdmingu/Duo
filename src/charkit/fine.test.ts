@@ -89,6 +89,29 @@ describe('촘촘한 층', () => {
           if (f.bad() || !Number.isFinite(lift) || (f.count() === 0 && (pose.sink ?? 0) < 8)) expect.fail(`${m} ${kind} ${t.toFixed(2)}초: 칸 ${f.count()}개, 잘못된 칸 ${f.bad()}개`)
         }
   })
+  it('뛰는 높이는 예전 판과 같다 (바닥을 두 번 올리지 않는다)', () => {
+    // 그린 칸의 맨 위를 잰다. 부르는 쪽이 하듯 뜬 높이만큼 바닥을 올려서 준다
+    const top = (m: ClawdMove, t: number, fine: boolean) => {
+      const { pose, lift } = clawdMovePose(m, t, 0, fine)
+      let min = Infinity
+      const c = { fillStyle: '', fillRect: (_x: number, y: number) => void (min = Math.min(min, y)) } as unknown as CanvasRenderingContext2D
+      drawClawd(c, 200, 400 - (lift * 4) / 0.075, 4, pose, 1, 'clawd')
+      return { min, lift }
+    }
+    let seen = 0
+    for (const m of MOVES)
+      for (let t = 0.05; t <= CLAWD_MOVES[m]; t += 0.11) {
+        const old = top(m, t, false)
+        // 꽤 높이 뜬 장면만 (네 칸 넘게): 두 번 올리면 여기서 크게 벌어진다
+        if (old.lift < 0.3) continue
+        const fine = top(m, t, true)
+        if (fine.lift < 0.3) continue
+        seen++
+        // 기울기와 늘어남, 예비 동작의 시간 차만큼은 달라도 된다 (네 칸 = 16px)
+        expect(Math.abs(fine.min - old.min - (old.lift - fine.lift) * 4 / 0.075), `${m} ${t.toFixed(2)}초`).toBeLessThanOrEqual(16)
+      }
+    expect(seen).toBeGreaterThan(5)
+  })
   it('화분이: 흔들림과 눌림만 바뀌고 나머지는 그대로', () => {
     for (const a of Object.keys(PLANT_ACT_SEC) as PlantAct[])
       for (let t = 0; t <= PLANT_ACT_SEC[a]; t += 0.23) {

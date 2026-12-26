@@ -1,3 +1,5 @@
+import { Burst, Hero, Rise, Swap, useBeat, useCue } from '@/components/beat/Beat'
+import { cues, HERO_HIT } from '@/components/beat/cue'
 import { useEffect, useState } from 'react'
 import { ChevronRight } from 'lucide-react'
 import { palText } from '@/components/clawd'
@@ -6,6 +8,7 @@ import { stick } from '@/components/Lines'
 import { Button } from '@/components/ui/button'
 import { Emoji } from '@/components/Emoji'
 import { Confetti } from '@/components/Confetti'
+import { cn } from '@/lib/utils'
 import { KiwiStage } from '@/components/KiwiStage'
 import { getKV, setKV } from '@/db/db'
 import { CHANGELOG } from '@/data/changelog'
@@ -60,25 +63,41 @@ function lineOf(count: number, milestone: boolean): string {
 }
 
 export function AttendanceSheet({ att, streak, onClose }: { att: Attendance; streak: number; onClose: () => void }) {
+  // 도장 쾅 (12/27): 도장이 내려앉는 순간에 숫자가 바뀌고 조각이 터진다. 글과 친구는 그 뒤에 차례로
+  const on = useBeat()
+  const T = cues([['hero', 160], ['hit', HERO_HIT], ['line', 200], ['rest', 160]] as const)
+  const hit = useCue(T.hit, on)
   return (
     <Sheet
       center
       label={`${att.count}번째 출석`}
       onClose={onClose}
-      backdrop={att.milestone ? <Confetti burst={90} /> : undefined}
+      backdrop={att.milestone && hit ? <Confetti burst={90} /> : undefined}
       className="card-in flex w-full max-w-[360px] flex-col items-center gap-3 rounded-[32px] bg-card px-6 pt-6 pb-6 text-center"
     >
-        <Emoji name={att.milestone ? 'wrapped-gift' : 'calendar'} className="size-16 animate-[pop_600ms_ease-out]" />
+        <div className="relative">
+          <Hero on={on} at={T.hero} className={cn(!on && 'animate-[pop_600ms_ease-out]')}>
+            <Emoji name={att.milestone ? 'wrapped-gift' : 'calendar'} className="size-16" />
+          </Hero>
+          <Burst on={on} at={T.hit} n={att.milestone ? 10 : 6} dist={att.milestone ? 70 : 54} ring={att.milestone} seed={att.count} />
+        </div>
         <p className="text-body font-semibold text-muted-foreground">출석 도장 쾅</p>
         <p className="text-3xl font-bold">
-          <span className="text-primary tabular-nums">{att.count}</span>번째 출석
+          <span className="text-primary tabular-nums">
+            <Swap on={on} at={T.hit} from={att.count > 1 ? att.count - 1 : undefined} to={att.count} />
+          </span>
+          번째 출석
         </p>
-        <p className="text-body leading-6">{lineFor(att.count, att.milestone)}</p>
+        <Rise on={on} at={T.line}>
+          <p className="text-body leading-6">{lineFor(att.count, att.milestone)}</p>
+        </Rise>
         <KiwiStage count={att.milestone ? 3 : 1} mood={att.milestone ? 'joy' : 'bow'} pool={att.milestone ? 'gladhop' : 'hello'} height={72} className="w-full" />
         {streak > 1 && (
-          <p className="flex items-center gap-1 text-meta text-muted-foreground">
-            <Emoji name="fire" className="size-4" /> 연속 학습 {streak}일째 이어 가는 중
-          </p>
+          <Rise on={on} at={T.rest}>
+            <p className="flex items-center gap-1 text-meta text-muted-foreground">
+              <Emoji name="fire" className="size-4" /> 연속 학습 {streak}일째 이어 가는 중
+            </p>
+          </Rise>
         )}
         <Button size="lg" className="mt-1 w-full" onClick={onClose}>
           오늘도 해 볼까요
