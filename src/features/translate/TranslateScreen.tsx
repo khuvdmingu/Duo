@@ -112,7 +112,7 @@ export function TranslateScreen({ onExit }: { onExit: () => void }) {
         )}
         <div className="flex flex-col gap-1">
           <span className="text-sm text-muted-foreground">{shown ? '얼마나 이해했나요?' : '뜻을 먼저 떠올려 보세요'}</span>
-          {q.kind !== 'learned' && <span className="text-cap text-muted-foreground/80">{q.kind === 'known' ? '알아요로 고른 단어' : '새 단어 문장'}</span>}
+          {q.kind !== 'learned' && <span className="text-cap text-muted-foreground">{q.kind === 'known' ? '알아요로 고른 단어' : '새 단어 문장'}</span>}
         </div>
         <p lang="en" className="font-word text-title2 leading-[1.7]">
           {q.parts.map((p, k) =>

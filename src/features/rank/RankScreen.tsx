@@ -115,7 +115,7 @@ export function RankCard({ rank, onOpen, onMeasure }: { rank: Rank; onOpen: () =
             </span>
           </span>
           {/* 점 하나 대신 범위와 확률 (12/7) */}
-          <span className="flex justify-between text-cap text-muted-foreground/80">
+          <span className="flex justify-between text-cap text-muted-foreground">
             <span className="tabular-nums">
               범위 {rank.low.toLocaleString()}–{rank.high.toLocaleString()}
             </span>

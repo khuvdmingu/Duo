@@ -382,7 +382,7 @@ export function WordsScreen({ onExit }: { onExit: () => void }) {
                       </div>
                       <p className="truncate text-sm text-muted-foreground">{plainDots(w.ko) || '뜻 없음'}</p>
                       {((w.tags?.length ?? 0) > 0 || m) && (
-                        <p className="truncate text-xs text-muted-foreground/80">
+                        <p className="truncate text-xs text-muted-foreground">
                           {(w.tags ?? []).slice(0, 3).map((t) => `#${TAG_KO[t] ?? t}`).join(' ')}
                           {m && `, 다음 복습 ${fmtDate(m.due)}`}
                         </p>

@@ -133,7 +133,7 @@ export function BackupPanel({ onRestored }: { onRestored: () => void | Promise<v
           <FileUp /> 파일에서 복원
         </Button>
         <Button variant="outline" disabled={busy} onClick={() => setShowAutos((v) => !v)}>
-          <History /> 자동 백업에서 복원
+          <History /> 자동 백업 복원
         </Button>
       </div>
 

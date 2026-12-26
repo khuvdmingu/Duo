@@ -158,8 +158,8 @@ export function AddWord({ onExit }: { onExit: () => void }) {
         <LeaveSheet
           summary={lemma.trim() ? `「${lemma.trim()}」 단어를 쓰던 중이에요.` : '쓰던 뜻이나 문장이 있어요.'}
           canSave={!!lemma.trim()}
-          note={lemma.trim() ? '저장하면 다음 학습에서 먼저 나와요.' : '영어 단어를 써야 저장할 수 있어요.'}
-          confirmNote="저장하지 않으면 쓴 글이 사라져요."
+          once
+          note={lemma.trim() ? '저장하면 다음 학습에서 먼저 나와요. 저장하지 않으면 쓴 글이 사라져요.' : '영어 단어를 써야 저장할 수 있어요. 지금 나가면 쓴 글이 사라져요.'}
           onSave={() => void save().then((ok) => (ok ? onExit() : setAsk(false)))}
           onDiscard={onExit}
           onStay={() => setAsk(false)}

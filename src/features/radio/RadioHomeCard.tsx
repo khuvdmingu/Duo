@@ -66,7 +66,16 @@ export function RadioHomeCard({ variant, onOpen }: { variant: 'top' | 'entry'; o
       </span>
       <span className="flex min-w-0 flex-1 flex-col gap-1">
         <span className="text-meta text-muted-foreground">
-          라디오, AI 팟캐스트 {c.episodes.length}편{fresh ? `, 새 회차 ${fresh}` : ''}
+          {/* 쉼표가 다음 줄 맨 앞으로 넘어가지 않게 뜻 덩어리로 묶는다 (12/27) */}
+          <span className="whitespace-nowrap">
+            라디오, AI 팟캐스트 {c.episodes.length}편{fresh ? ',' : ''}
+          </span>
+          {fresh ? (
+            <>
+              {' '}
+              <span className="whitespace-nowrap">새 회차 {fresh}</span>
+            </>
+          ) : null}
         </span>
         <span className="text-body leading-6 font-semibold break-keep">
           {categoryOf(c, next.category).icon} {next.title}

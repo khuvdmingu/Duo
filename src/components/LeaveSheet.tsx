@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button'
  * 학습 화면(Study)의 ExitSheet 와 같은 모양.
  * autoSaved: 고를 때마다 이미 저장한 화면 (거르기). 「저장하지 않기」 대신 「이번 판 지우기」
  * practice (12/10): 답마다 이미 남는 연습 화면(헷갈리는 짝 · 해석 연습). 「결과 보고 나가기」 · 「바로 나가기」(묻지 않음)
+ * once (12/27): 잃을 것이 한 단어뿐인 화면(단어 추가). 「저장하지 않고 나가기」에서 한 번 더 묻지 않는다
  * canSave = false: 아직 저장할 수 없을 때(어휘량 재기 절반 전 · 단어 없이 뜻만 쓴 때) 저장 단추를 숨긴다. note 로 이유를 말한다
  */
 export function LeaveSheet({
@@ -16,6 +17,7 @@ export function LeaveSheet({
   onStay,
   autoSaved = false,
   practice = false,
+  once = false,
   canSave = true,
   note,
   confirmNote,
@@ -26,6 +28,7 @@ export function LeaveSheet({
   onStay: () => void
   autoSaved?: boolean
   practice?: boolean
+  once?: boolean
   canSave?: boolean
   note?: string
   confirmNote?: string
@@ -53,7 +56,7 @@ export function LeaveSheet({
                 {autoSaved || practice ? '결과 보고 나가기' : '저장하고 나가기'}
               </Button>
             )}
-            <Button size="lg" variant="outline" className={practice ? '' : 'text-danger'} onClick={() => (practice ? onDiscard() : setConfirm(true))}>
+            <Button size="lg" variant="outline" className={practice ? '' : 'text-danger'} onClick={() => (practice || once ? onDiscard() : setConfirm(true))}>
               {practice ? '바로 나가기' : autoSaved ? '이번 판 지우고 나가기' : '저장하지 않고 나가기'}
             </Button>
             <Button size="lg" variant="ghost" onClick={onStay}>
