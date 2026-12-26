@@ -56,6 +56,17 @@ export const PRONS = new Set([
   'i', 'you', 'he', 'she', 'it', 'we', 'they', 'me', 'him', 'her', 'us', 'them', 'my', 'your', 'his', 'its', 'our', 'their',
   'this', 'that', 'these', 'those', 'there',
 ])
+/**
+ * 소리는 같고 철자만 다른 짝 가운데 표제어의 다른 철자(variantPairs)에 없는 것 (12/27). 예문에 나오는 낱말만 읽고 골랐다.
+ * 듣고 쓰기에서 neighborhood 로 써도 맞게. 소리가 다른 mum 과 mom, towards 와 toward 는 넣지 않는다
+ */
+const SPELL_PAIRS = `
+neighbourhood neighborhood|neighbourhoods neighborhoods|archaeologist archeologist|archaeologists archeologists|aesthetic esthetic
+fibre fiber|fibres fibers|practise practice|practises practices|practised practiced|practising practicing|dialled dialed|dialling dialing
+centimetre centimeter|centimetres centimeters|millimetre millimeter|millimetres millimeters|kerb curb|organiser organizer|organisers organizers
+volcanoes volcanos|mosquitoes mosquitos|adviser advisor|advisers advisors|cosy cozy|ageing aging|pyjamas pajamas|jeweller jeweler
+enrolment enrollment|doughnut donut|doughnuts donuts|yoghurt yogurt|barbecue barbeque`
+
 export const CONJS = new Set(['and', 'but', 'or', 'so', 'because', 'although', 'though', 'while', 'if', 'unless', 'when', 'whereas', 'who', 'which', 'whose', 'where'])
 /** 가벼운 동사 (연어의 동사 고르기) */
 export const LIGHT_VERBS = new Set(['make', 'do', 'take', 'have', 'give', 'get', 'pay', 'keep', 'hold', 'set', 'go', 'come', 'put', 'run', 'catch', 'draw', 'reach', 'raise'])
@@ -190,7 +201,13 @@ export function buildLexicon(words: Word[]): Lexicon {
       }
     }
   const forms = buildFormIndex(words)
-  const lex = { forms, kinds, syn, pos, lower, prepPairs, alt: variantPairs(words) } as Lexicon
+  const alt = variantPairs(words)
+  for (const p of SPELL_PAIRS.trim().split(/[|\n]/)) {
+    const [a, b] = p.split(' ')
+    alt.set(a, new Set([...(alt.get(a) ?? []), b]))
+    alt.set(b, new Set([...(alt.get(b) ?? []), a]))
+  }
+  const lex = { forms, kinds, syn, pos, lower, prepPairs, alt } as Lexicon
   // bare 는 틀린 곳 고치기에서만 쓰고 전체 예문을 한 번 훑어야 해서, 처음 쓸 때 만든다 (만들기 판 시작을 늦추지 않게)
   let heads: Set<string> | null = null
   Object.defineProperty(lex, 'prepHeads', { get: () => (heads ??= prepHeadsOf(words)), enumerable: true })

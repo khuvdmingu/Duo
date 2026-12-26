@@ -24,7 +24,7 @@ describe('꼴 표 — 해석 연습 동작 그대로', () => {
   it('앱 단어 전체의 꼴 표 지문이 옮기기 전(round.ts 안쪽 함수)과 같다', () => {
     // 옮기기 전 코드로 잰 값 (12/11, 단어 5,322개). 단어 파일이 바뀌면 이 값도 바뀐다 → 옛 코드로 다시 재서 고친다
     // 12/27: 규칙 꼴의 철자를 고쳐(agreing → agreeing, stoped 뺌) 값이 바뀌었다. 전에는 12455 1uaijpp
-    expect(fingerprint()).toBe('12322 f7w6qy')
+    expect(fingerprint()).toBe('12322 gvtjke')
   })
 
   it('규칙 꼴의 철자가 맞다 (12/27)', () => {

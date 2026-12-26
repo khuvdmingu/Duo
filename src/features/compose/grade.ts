@@ -36,9 +36,12 @@ export interface Graded {
 
 const NUM_WORDS = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve', 'thirteen', 'fourteen', 'fifteen', 'sixteen', 'seventeen', 'eighteen', 'nineteen', 'twenty']
 
+/** 견줄 때만: é 처럼 폰 자판으로 치기 어려운 글자는 e 로 (12/27: 예문의 café 38곳에서 cafe 라고 쓰면 철자가 틀렸다고 했다) */
+const plainLetters = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+
 /** 견줄 때만: 하이픈을 지운다 (well-known ↔ wellknown). 글자가 든 말은 점도 (p.m. ↔ pm, U.S. ↔ US) */
 const compactKey = (s: string) => {
-  const x = s.replace(/[-‐–]/g, '')
+  const x = plainLetters(s).replace(/[-‐–]/g, '')
   return x === 'ok' ? 'okay' : /[a-z]/.test(x) ? x.replace(/\./g, '') : x
 }
 
@@ -415,7 +418,7 @@ function gradeWritten(item: Item, text: string, lex: Lexicon, srcEnRaw: string):
     const R = i === 0 && (plain || !/['’]/.test(srcEn)) ? item.ans : tokenize(en, lex, item.wordId)
     return { R, alts: i === 0 && R === item.ans ? item.alts : [] }
   })
-  const compact = (xs: Tok[] | string) => (typeof xs === 'string' ? xs : xs.map((x) => x.k).join(' ')).replace(/[\s\-‐–]/g, '')
+  const compact = (xs: Tok[] | string) => plainLetters(typeof xs === 'string' ? xs : xs.map((x) => x.k).join(' ')).replace(/[\s\-‐–]/g, '')
   let best: { g: Graded; cost: number } | null = null
   for (const m of mine) {
     const A = tokenize(m, lex, item.wordId)

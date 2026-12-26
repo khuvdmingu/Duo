@@ -19,7 +19,7 @@ const DOUBLES = /^(?:[^aeiou]*|[^aeiou]*qu)[aeiou][bdgmnprt]$/
 const DOUBLED = new Set([
   'admit', 'commit', 'compel', 'control', 'enrol', 'fulfil', 'incur', 'infer', 'kidnap', 'occur', 'permit', 'prefer', 'program', 'refer', 'regret',
   'submit', 'transfer', 'transmit', 'worship', 'equip', 'begin', 'forget', 'forbid', 'upset', 'offset', 'excel', 'propel', 'expel', 'repel', 'rebel',
-  'patrol', 'deter', 'omit', 'defer', 'confer', 'concur', 'recur', 'emit', 'remit', 'allot', 'acquit', 'distil', 'instil', 'outfit', 'format', 'quiz',
+  'patrol', 'deter', 'omit', 'defer', 'confer', 'concur', 'recur', 'emit', 'remit', 'allot', 'acquit', 'distil', 'instil', 'outfit', 'format', 'quiz', 'embed',
 ])
 /** 자음 + o 로 끝나고 복수가 -es 인 이름말 (photo, piano 는 -s) */
 const O_ES = new Set(['tomato', 'potato', 'hero', 'echo', 'veto', 'torpedo', 'mosquito', 'volcano', 'tornado', 'cargo'])

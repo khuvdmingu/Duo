@@ -40,6 +40,8 @@ describe('숫자를 글자로, 글자를 숫자로 (12/27)', () => {
       ['It took 100 [decisions] to finish.', 'it took a hundred decisions to finish'],
       ['The [decision] was okay.', 'The decision was OK.'],
       ['We made the [decision] at 7 p.m. today.', 'We made the decision at 7 pm today'],
+      ['The [decision] about the café was easy.', 'The decision about the cafe was easy'],
+      ['The [decision] about the neighbourhood was easy.', 'the decision about the neighborhood was easy'],
       ["We made the [decision] at seven o'clock.", "We made the decision at 7 o'clock"],
     ]
     for (const [en, s] of both) expect([en, g(en, s).res]).toEqual([en, 'ok'])
