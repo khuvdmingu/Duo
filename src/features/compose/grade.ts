@@ -2,6 +2,7 @@ import { acceptTyped } from '@/srs/grading'
 import { classifySpelling, type SpellKind } from '@/srs/mistakes'
 import type { Item, Slot } from './items'
 import { ZERO } from './items'
+import { matchNumbers } from './numbers'
 import { DIRECT_VERBS, isInfinitiveTo, keyOf, LIGHT_VERBS, theOnlyAt, tokenize, type GP, type Lexicon, type Tok } from './tokens'
 
 /*
@@ -35,8 +36,11 @@ export interface Graded {
 
 const NUM_WORDS = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve', 'thirteen', 'fourteen', 'fifteen', 'sixteen', 'seventeen', 'eighteen', 'nineteen', 'twenty']
 
-/** 견줄 때만: 하이픈을 지운다 (well-known ↔ wellknown) */
-const compactKey = (s: string) => s.replace(/[-‐–]/g, '')
+/** 견줄 때만: 하이픈을 지운다 (well-known ↔ wellknown). 글자가 든 말은 점도 (p.m. ↔ pm, U.S. ↔ US) */
+const compactKey = (s: string) => {
+  const x = s.replace(/[-‐–]/g, '')
+  return x === 'ok' ? 'okay' : /[a-z]/.test(x) ? x.replace(/\./g, '') : x
+}
 
 /**
  * 낱말 같음 (문서 4.3): 키 · 영·미 철자 · 하이픈 · 1~20 숫자와 글자.
@@ -369,8 +373,35 @@ export function expandContractions(s: string): string[] {
   return outs
 }
 
+/** 줄임말 꼴 (소유격 child's 는 아니다) */
+const SHORT = /^(\w+'(re|ve|ll|m|d)|\w+n't|(it|he|she|that|there|what|who|where|here|let)'s)$/
+
+/**
+ * 작은따옴표를 빠뜨린 줄임말. well, were, ill, its 처럼 다른 말이 되는 것은 넣지 않는다:
+ * 그런 말은 정답에 그 줄임말(we'll, we're)이 있을 때만 아래에서 알아본다
+ */
+const NO_APOS: Record<string, string> = Object.fromEntries(
+  ("isn't aren't wasn't weren't don't doesn't didn't haven't hasn't hadn't can't couldn't won't wouldn't shouldn't mustn't " +
+    "i'm i've you're you've they're they've we've that's what's there's he's she's let's o'clock").split(' ').map((w) => [w.replace("'", ''), w]),
+)
+
 /** L5 채점: 정답 집합(정답 + 다른 어순, 줄임말 풀어 둔 꼴)과 견준다 */
 export function gradeWrite(item: Item, text: string, lex: Lexicon, srcEnRaw: string): Graded {
+  const want = normText(srcEnRaw.replace(/[[\]]/g, ''))
+  // isnt 를 is not 자리의 오류 둘로 세지 않고, 따옴표 하나만 알려 준다 (12/27)
+  const missed: Diff[] = []
+  const typed = normText(text).replace(/(?<![\w'])[a-z]+(?![\w'])/g, (w) => {
+    if (` ${want} `.includes(` ${w} `)) return w
+    const to = want.split(' ').find((t) => SHORT.test(t) && t.replace("'", '') === w) ?? (Object.hasOwn(NO_APOS, w) ? NO_APOS[w] : undefined)
+    if (!to) return w
+    missed.push({ gp: 'spell', sub: 'apos', hard: false, got: w, want: to })
+    return to
+  })
+  const g = gradeWritten(item, matchNumbers(typed, want), lex, srcEnRaw)
+  return missed.length ? { ...g, res: g.res === 'ok' ? 'soft' : g.res, diffs: [...g.diffs, ...missed] } : g
+}
+
+function gradeWritten(item: Item, text: string, lex: Lexicon, srcEnRaw: string): Graded {
   // 굽은 따옴표 줄임말(I’ll)도 곧은 따옴표로 (12/20 K4: 아래 /'/ 검사를 지나쳐 풀린 꼴을 버려 원문 그대로 써도 miss 였다)
   const srcEn = srcEnRaw.replace(/[’‘]/g, "'")
   const mine = expandContractions(normText(text))
