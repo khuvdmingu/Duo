@@ -61,6 +61,27 @@ describe('같음 · 받아 주는 꼴', () => {
     expect(typed(p, 'in winter we stayed home because of the snow').res).toBe('ok')
   })
 
+  it('끝의 때와 장소를 서로 바꿈 → ok (다른 어순, 12/27)', () => {
+    const t = item('We made a [decision] at the meeting on Friday.')
+    const g = typed(t, 'We made a decision on Friday at the meeting')
+    expect(g.res).toBe('ok')
+    expect(g.alt).toBe(true)
+    expect(typed(item('We made a [decision] for the company last week.'), 'We made a decision last week for the company').res).toBe('ok')
+    // 때가 문장 앞에 있던 것도 (한국어 순서 그대로 때, 장소)
+    const f = item('On Friday we made a [decision] at the meeting.')
+    expect(typed(f, 'we made a decision on Friday at the meeting').res).toBe('ok')
+    expect(typed(f, 'we made a decision at the meeting on Friday').res).toBe('ok')
+  })
+
+  it('옮기면 뜻이 달라지거나 덩어리가 잘리는 것은 안 받는다', () => {
+    // of 는 앞말에 붙는다
+    expect(typed(item('We heard the [decision] of the court on Friday.'), 'We heard the decision on Friday of the court').res).not.toBe('ok')
+    // the last century 를 가운데에서 자르지 않는다
+    expect(typed(item('The [decision] changed over the last century.'), 'The decision changed last century over the').res).not.toBe('ok')
+    // to 부정사는 장소가 아니다
+    expect(typed(item('We made a [decision] to plant trees every spring.'), 'We made a decision every spring to plant trees').res).not.toBe('ok')
+  })
+
   it('목적어와 동사를 바꿈 → miss + order', () => {
     const t = item('We made a [decision] quickly.')
     const g = typed(t, 'We a decision made quickly')

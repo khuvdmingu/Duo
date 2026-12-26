@@ -204,14 +204,76 @@ export function pickTraps(cands: Trap[], n: number, need: Need, rng: Rng): Trap[
   return out
 }
 
+const TIME_NOUN = /^((mon|tues|wednes|thurs|fri|satur|sun)days?|january|february|march|april|may|june|july|august|september|october|november|december|mornings?|afternoons?|evenings?|nights?|noon|midnight|weekends?|minutes?|hours?|days?|weeks?|months?|years?|decades?|century|centuries|semester|spring|summer|autumn|fall|winter|\d{4})$/
+/** after, before, since 는 뺐다: after ten years at the station 처럼 뒤의 장소가 때에 붙어 뜻이 달라진다 */
+const TIME_HEAD = new Set(['on', 'in', 'at', 'during', 'for', 'until', 'by', 'within', 'every', 'last', 'next', 'this'])
+/** at 은 at night, at the weekend 만 (at a desk all day 는 때 덩어리가 아니다) */
+const AT_TIME = /^(night|noon|midnight|weekends?)$/
+/** on 은 요일과 날 (on the museum's opening hours 는 때가 아니다) */
+const ON_TIME = /(day|days|mornings?|afternoons?|evenings?|nights?|weekends?)$/
+/** 장소, 방법 덩어리의 첫 전치사로 안 보는 것: of, like 는 앞말에 붙고, over 는 「넘게」일 때가 많고, 나머지는 때나 절을 끄는 일이 많다 */
+const NOT_PLACE = new Set(['of', 'like', 'than', 'over', 'under', 'after', 'before', 'since', 'until'])
+
+/** 때를 말하는 덩어리인가: yesterday, last week, on Friday, for ten years */
+function isTimeChunk(c: Tok[]): boolean {
+  if (c.length === 1) return /^(yesterday|today|tomorrow|tonight)$/.test(c[0].k)
+  if (c.length < 2 || c.length > 5 || !TIME_HEAD.has(c[0].k)) return false
+  const end = c[c.length - 1].k
+  if (c.slice(1).some((x) => x.cls === 'prep' || x.cls === 'conj' || x.cls === 'aux' || x.cls === 'modal')) return false
+  if (c[0].k === 'at') return AT_TIME.test(end) && c.length <= 3
+  return TIME_NOUN.test(end) && (c[0].k !== 'on' || ON_TIME.test(end))
+}
+
+/** 장소나 방법을 말하는 덩어리인가: at the station, with her sister. 이름말로 끝나고, 안에 동사나 다른 덩어리가 없어야 한다 */
+function isPlaceChunk(c: Tok[], toks: Tok[], at: number, lex: Lexicon): boolean {
+  if (c.length < 2 || c.length > 6 || c[0].cls !== 'prep' || NOT_PLACE.has(c[0].k) || isInfinitiveTo(toks, at, lex) || isTimeChunk(c)) return false
+  // 한 모양이 여러 단어일 수 있다 (meeting = 회의, meet 의 -ing). 단어장에 없는 말은 이름말로 본다
+  const entries = (x: Tok) => lex.forms.get(x.k) ?? []
+  const can = (x: Tok, pos: string, base = false) => entries(x).some((e) => lex.pos.get(e.id)?.includes(pos) && (!e.kind || (!base && e.kind === 'pl')))
+  const end = c[c.length - 1]
+  // the company's | next decade, for the first time | in years 는 한 덩어리다
+  if (/['’]s?$|^times?$/.test(end.k)) return false
+  if (end.cls || (entries(end).length > 0 && !can(end, 'n'))) return false
+  // to ship, to top 처럼 이름말로도 쓰는 동사는 to 부정사인지 가를 수 없어 뺀다. about six inches 는 「쯤」
+  if (c[0].k === 'to' && !c[1].cls && !/^[A-Z]/.test(c[1].t) && (!entries(c[1]).length || can(c[1], 'v', true))) return false
+  if (c[0].k === 'about' && (/^\d/.test(c[1].k) || can(c[1], 'num'))) return false
+  return !c.slice(1).some(
+    (x, i) =>
+      (x.cls === 'prep' && x.k !== 'of') || x.cls === 'conj' || x.cls === 'aux' || x.cls === 'modal' || x.comma || x.form === '3sg' || x.form === 'past' ||
+      // 관사와 my, his 는 전치사나 of 바로 뒤에만 온다 (at work reviews | my reports 를 거른다)
+      ((x.cls === 'art' || x.cls === 'pron') && c[i].cls !== 'prep') ||
+      /^(i|he|she|we|they|who|which|that)$/.test(x.k),
+  )
+}
+
 /**
- * 받아 주는 다른 어순 (문서 4.1, 좁게): 덩어리 하나를 문장 끝 ↔ 문장 앞으로.
+ * 문장 끝에 나란한 때 덩어리와 장소 덩어리를 서로 바꾼 어순 (12/27).
+ * We met at the station on Friday 와 We met on Friday at the station 은 둘 다 맞다. 한국어는 때를 먼저 말해서 뒤쪽처럼 놓기 쉬운데 틀렸다고 했다.
+ */
+function swapTail(order: number[], ans: Tok[], lex: Lexicon): number[] | null {
+  const toks = order.map((i) => ans[i])
+  const n = toks.length
+  for (let i = n - 1; i >= 3; i--)
+    for (let j = i - 1; j >= Math.max(2, i - 6); j--) {
+      const [a, b] = [toks.slice(j, i), toks.slice(i)]
+      const before = toks[j - 1].cls
+      // 덩어리 앞이 관사나 전치사면 덩어리를 가운데에서 자른 것이다 (over the | last century)
+      if (before === 'art' || before === 'prep' || toks[i - 1].cls === 'art' || toks[i - 1].cls === 'prep') continue
+      if ((isTimeChunk(b) && isPlaceChunk(a, toks, j, lex)) || (isTimeChunk(a) && isPlaceChunk(b, toks, i, lex))) return [...order.slice(0, j), ...order.slice(i), ...order.slice(j, i)]
+    }
+  return null
+}
+
+/**
+ * 받아 주는 다른 어순 (문서 4.1, 좁게): 덩어리 하나를 문장 끝 ↔ 문장 앞으로, 끝의 때와 장소를 서로 (swapTail).
  * - 뒤 → 앞: 전치사나 때 말로 시작하는 끝 덩어리(6낱말까지)를 앞으로
  * - 앞 → 뒤: 문장이 전치사나 때 말로 시작하면, 쉼표가 있는 곳까지(없으면 대명사·관사·이름 앞까지, 3낱말까지)를 뒤로
  */
 export function altOrders(ans: Tok[], lex: Lexicon): number[][] {
   const ix = ans.map((_, i) => i)
   const out: number[][] = []
+  const swapped = swapTail(ix, ans, lex)
+  if (swapped) out.push(swapped)
   const starts = (i: number) => (ans[i].cls === 'prep' && !isInfinitiveTo(ans, i, lex)) || TIME_STARTERS.has(ans[i].k)
   for (let i = Math.max(2, ans.length - 6); i < ans.length; i++) if (starts(i)) out.push([...ix.slice(i), ...ix.slice(0, i)])
   if (ans.length > 2 && starts(0)) {
@@ -219,12 +281,17 @@ export function altOrders(ans: Tok[], lex: Lexicon): number[][] {
     if (j <= 0 || j >= ans.length) {
       j = 0
       for (let x = 1; x <= 3 && x < ans.length; x++)
-        if (ans[x].cls === 'pron' || ans[x].cls === 'art' || /^[A-Z]/.test(ans[x].t)) {
+        // 요일과 달은 대문자라도 이름이 아니라 때 덩어리의 일부다 (On Friday we met, 12/27)
+        if (ans[x].cls === 'pron' || ans[x].cls === 'art' || (/^[A-Z]/.test(ans[x].t) && !TIME_NOUN.test(ans[x].k))) {
           j = x
           break
         }
     }
-    if (j > 0) out.push([...ix.slice(j), ...ix.slice(0, j)])
+    if (j > 0) {
+      const back = [...ix.slice(j), ...ix.slice(0, j)]
+      const s = swapTail(back, ans, lex)
+      out.push(back, ...(s ? [s] : []))
+    }
   }
   const keyOfOrder = (a: number[]) => a.map((i) => ans[i].k).join(' ')
   const self = keyOfOrder(ix)
