@@ -1,3 +1,4 @@
+import { Burst, useBeat } from '@/components/beat/Beat'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Progress } from '@/components/ui/progress'
 import { Emoji } from '@/components/Emoji'
@@ -72,6 +73,7 @@ export function ScoreReveal({ before, after, kind, compact = false, delay }: { b
   const down = isDown(mood)
   const d = prev ? after.words - prev.words : 0
   const [done, setDone] = useState(false)
+  const beat = useBeat()
   const { v, going } = useCountUp(
     prev ? prev.words : 0,
     after.words,
@@ -111,8 +113,10 @@ export function ScoreReveal({ before, after, kind, compact = false, delay }: { b
       <span className="text-meta text-muted-foreground">추정 어휘, Oxford 5000 기준</span>
       <div
         key={done ? 'end' : 'run'}
-        className={cn('flex items-baseline gap-1.5', done && up && 'motion-safe:animate-[score-pop_0.5s_ease-out]', done && down && 'motion-safe:animate-[score-sink_0.7s_ease-out]')}
+        className={cn('relative flex items-baseline gap-1.5', done && up && 'motion-safe:animate-[score-pop_0.5s_ease-out]', done && down && 'motion-safe:animate-[score-sink_0.7s_ease-out]')}
       >
+        {/* 다 센 순간 (12/27): 올랐으면 숫자 둘레로 조각이 터진다. 승급이면 더 많이, 더 멀리 */}
+        {done && up && <Burst on={beat} at={0} n={mood === 'tierUp' ? 10 : 6} dist={mood === 'tierUp' ? 96 : 64} ring={mood === 'tierUp'} color="var(--success)" />}
         <span className="text-5xl font-bold tabular-nums">{v.toLocaleString()}</span>
         <span className="text-body font-semibold text-muted-foreground">단어</span>
       </div>
