@@ -33,18 +33,46 @@ administer oversee|assemble compile|enhance strengthen|heighten boost|inhibit su
 `
 
 const key = (a: string, b: string) => (a < b ? `${a} ${b}` : `${b} ${a}`)
-export const SAME_MEANING: ReadonlySet<string> = new Set(
-  PAIRS.split(/[|\n]/)
-    .map((s) => s.trim())
-    .filter(Boolean)
-    .map((s) => key(...(s.split(' ') as [string, string]))),
-)
+const toSet = (s: string): ReadonlySet<string> =>
+  new Set(
+    s
+      .split(/[|\n]/)
+      .map((x) => x.trim())
+      .filter(Boolean)
+      .map((x) => key(...(x.split(' ') as [string, string]))),
+  )
+export const SAME_MEANING = toSet(PAIRS)
+
+/*
+ * 「비슷한 뜻」(해석을 보고 두세 단어 가운데 고르기)에서 같이 보기로 내지 않는 짝: 해석을 봐도 둘 다 문장에 맞는다.
+ * 뜻풀이가 같은 말로 풀리는 문제 287개를 문장까지 읽고 골랐다 (12/27). annoyed 와 annoying, remind 와 recall, cinema 와 film 처럼
+ * 뜻풀이는 비슷해도 문장이 답을 가르는 짝은 이 연습의 좋은 문제라 넣지 않는다.
+ */
+const EITHER = `
+equal identical|continuous persistent|fascinating engaging|engaging intriguing|glad thrilled|intense powerful
+astonishing extraordinary|giant vast|massive vast|dynamic vibrant|fabulous superb|fabulous terrific|superb terrific
+glorious terrific|glorious superb|spectacular stunning|astonishing stunning|adverse damaging|marginal minimal
+minimal minute|prestigious renowned|prestigious prominent|prominent renowned|notable prominent|pronounced striking
+exceptional super|outstanding super|imminent upcoming|forthcoming imminent|brutal severe
+explode pop|figure reckon|illustrate indicate|alter amend|alter shift|alter transform|modify transform|locate position
+accomplish fulfil|induce trigger|commence undertake|administer oversee|concede confess|acknowledge confess
+comprise constitute|announce disclose|elect opt|regain restore|speculate suspect
+college university|choice option|adolescent youngster|attorney solicitor|earnings wage|equality equity|merchant vendor
+incredibly terribly|really very|commonly frequently|notably specifically|simply solely|merely purely
+whereas whilst|though whereas|although while|though yet|once whenever
+`
+export const EITHER_FITS = toSet(EITHER)
+export const eitherFits = (a: string, b: string) => EITHER_FITS.has(key(a, b))
 
 const NEGATIVE = /않|없|못/
 const bare = (k: string) => k.replace(/[~\s]/g, '')
+/** 둘 다 이렇게 시작하면 떼고 견준다: 「더 나은」과 「더 나쁜」, 「속도를 늦추다」와 「속도를 내다」는 뒤가 뜻을 가른다 (12/27) */
+const SAME_HEAD = /^(더|가장|아주|매우|몹시|속도를) /
 
 /** 두 뜻 토막이 같은 말의 활용일까: 「관련된」과 「관련 있는」, 「정확하게」와 「정확히」. 「동의하다」와 「동의하지 않다」처럼 한쪽만 부정이면 아니다 */
 function sameStem(a: string, b: string): boolean {
+  const head = SAME_HEAD.exec(a)?.[0]
+  if (head && b.startsWith(head)) return sameStem(a.slice(head.length), b.slice(head.length))
   const [x, y] = [bare(a), bare(b)]
   if (!x || !y) return false
   // 한쪽이 다른 쪽의 앞부분 그대로: 「아무도」와 「아무도 ~않다」 (nobody 와 anyone)

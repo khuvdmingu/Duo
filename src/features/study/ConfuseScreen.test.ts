@@ -56,6 +56,28 @@ describe('buildMeaningRound — 12/10 V1 보기 규칙', () => {
   })
 })
 
+describe('buildMeaningRound — 12/27 뜻이 비슷한 짝만', () => {
+  it('해석을 봐도 둘 다 맞는 짝은 같이 내지 않는다 (equal 과 identical)', async () => {
+    await db.words.bulkPut([
+      word({ id: 'equal#adj', lemma: 'equal', pos: 'adj', ko: '같은, 동등한', status: 'learning', nn: ['identical#adj', 'similar#adj'], examples: [{ en: 'The two teams had [equal] scores.', ko: '두 팀은 점수가 같았다.' }] }),
+      word({ id: 'identical#adj', lemma: 'identical', pos: 'adj', ko: '똑같은', status: 'known', examples: [] }),
+      word({ id: 'similar#adj', lemma: 'similar', pos: 'adj', ko: '비슷한', status: 'known', examples: [] }),
+    ])
+    await db.cards.put(meaningCard('equal#adj', 10))
+    const q = (await buildMeaningRound()).find((x) => x.word.id === 'equal#adj')!
+    expect(q.options.map((o) => o.lemma).sort()).toEqual(['equal', 'similar'])
+  })
+
+  it('숫자와 대명사는 묻지 않고, 카드 없는 쉬운 단어는 뒤에 낸다', async () => {
+    const pair = (a: string, b: string, pos: string, level: 'A1' | 'C1') => [
+      word({ id: `${a}#${pos}`, lemma: a, pos, level, ko: `${a} 뜻`, status: 'known', nn: [`${b}#${pos}`], examples: [{ en: `I saw [${a}] there.`, ko: '해석' }] }),
+      word({ id: `${b}#${pos}`, lemma: b, pos, level, ko: `${b} 뜻`, status: 'known', examples: [] }),
+    ]
+    await db.words.bulkPut([...pair('eleven', 'twelve', 'num', 'A1'), ...pair('him', 'he', 'pron', 'A1'), ...pair('monkey', 'banana', 'n', 'A1'), ...pair('hazard', 'threat', 'n', 'C1')])
+    for (let k = 0; k < 8; k++) expect((await buildMeaningRound()).map((q) => q.word.lemma)).toEqual(['hazard', 'monkey'])
+  })
+})
+
 describe('buildRound (헷갈리는 철자)', () => {
   it('그림 있는 짝의 단어는 다른 짝이 많아도 한 판에 들어온다 (12/26)', async () => {
     // 다른 짝 40개 사이에 affect, effect 한 짝. 당기지 않으면 10문제 안에 들 확률이 절반이 안 된다

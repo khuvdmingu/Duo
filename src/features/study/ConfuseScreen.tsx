@@ -21,6 +21,7 @@ import { missSpelling } from '@/srs/session'
 import { speaker } from '@/speech/tts'
 import { quizExampleAt, senseExamples } from './WordDetail'
 import { koParts } from '@/data/senses'
+import { eitherFits } from '@/data/sameMeaning'
 import { KNOWN_STABILITY_DAYS } from '@/data/types'
 import { BOTH_FIT } from '@/data/confuseHint'
 
@@ -58,8 +59,16 @@ interface Q {
  */
 const GRAMMAR_POS = new Set(['conj', 'det', 'pron', 'prep'])
 
+/**
+ * 「비슷한 뜻」에서 묻지 않는 품사: 가까운 단어라고 해도 eleven 과 twelve, a 와 the, he 와 him 이라
+ * 뜻이 비슷한 짝이 아니고 너무 쉽다 (12/27)
+ */
+const NOT_SIMILAR = new Set(['num', 'det', 'pron', 'exclam'])
+/** 카드 없이 「알아요」로만 뺀 단어 가운데 아주 쉬운 것은 맨 뒤로 (monkey 와 banana) */
+const easy = (w: Word) => Number(w.level === 'A1' || w.level === 'A2')
+
 export async function buildMeaningRound(): Promise<Q[]> {
-  const words = await db.words.filter((w) => !!w.ko && (w.status === 'learning' || w.status === 'known')).toArray()
+  const words = await db.words.filter((w) => !!w.ko && !NOT_SIMILAR.has(w.pos) && (w.status === 'learning' || w.status === 'known')).toArray()
   const stab = new Map((await db.cards.where('skill').equals('meaning').toArray()).map((c) => [c.wordId, c.fsrs.stability]))
   // 12/10 V1: 뜻 카드가 있는 단어 먼저 (「알아요」로만 뺀 단어보다 실제로 본 단어)
   const pool = words.filter((w) => w.status === 'known' || (stab.get(w.id) ?? 0) >= KNOWN_STABILITY_DAYS).sort((a, b) => Number(stab.has(b.id)) - Number(stab.has(a.id)))
@@ -68,7 +77,7 @@ export async function buildMeaningRound(): Promise<Q[]> {
   for (const w of pool) if (w.sem !== undefined) (bySem.get(w.sem) ?? bySem.set(w.sem, []).get(w.sem)!).push(w)
   const out: Q[] = []
   const carded = shuffle(pool.filter((w) => stab.has(w.id)))
-  for (const w of [...carded, ...shuffle(pool.filter((w) => !stab.has(w.id)))]) {
+  for (const w of [...carded, ...shuffle(pool.filter((w) => !stab.has(w.id))).sort((a, b) => easy(a) - easy(b))]) {
     if (out.length >= ROUND) break
     // 대표 뜻 예문 중 해석이 있고, 빈칸 단어가 기본형 그대로인 것 (12/10 V1: 보기가 기본형이라 변화형 문장은 답이 티 났다)
     const ex = shuffle(senseExamples(w).map((x) => x.e)).find((e) => !!e.ko && targetOf(e.en, w.lemma).target.toLowerCase() === w.lemma)
@@ -82,6 +91,7 @@ export async function buildMeaningRound(): Promise<Q[]> {
       x.lemma !== w.lemma &&
       !w.syn?.includes(x.lemma) &&
       !x.syn?.includes(w.lemma) &&
+      !eitherFits(w.lemma, x.lemma) &&
       !new RegExp(`\\b${x.lemma.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`).test(sentence) &&
       !koParts(x.ko).some((k) => mine.has(k))
     const near = [...(w.nn ?? []).map((id) => byId.get(id)).filter((x): x is Word => !!x), ...shuffle(bySem.get(w.sem ?? -1) ?? [])]

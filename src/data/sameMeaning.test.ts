@@ -3,7 +3,7 @@ import path from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { pickDistractors } from '@/features/check/MeaningCheck'
 import { word } from '@/srs/testkit'
-import { SAME_MEANING, sameMeaning } from './sameMeaning'
+import { EITHER_FITS, SAME_MEANING, sameMeaning } from './sameMeaning'
 
 const root = path.resolve(__dirname, '../..')
 const w = (lemma: string, pos: string, ko: string) => ({ lemma, pos, ko }) as Parameters<typeof sameMeaning>[0]
@@ -14,7 +14,7 @@ describe('뜻 고르기: 서로의 틀린 보기로 쓰지 않는 짝', () => {
     const { words } = JSON.parse(readFileSync(path.join(root, 'src/data/oxford.generated.json'), 'utf8')) as { words: { lemma: string; pos: string[] }[] }
     const pos = new Map<string, Set<string>>()
     for (const x of words) pos.set(x.lemma, (pos.get(x.lemma) ?? new Set()).add(x.pos[0]))
-    const bad = [...SAME_MEANING].filter((k) => {
+    const bad = [...SAME_MEANING, ...EITHER_FITS].filter((k) => {
       const [a, b] = k.split(' ')
       return !pos.has(a) || !pos.has(b) || ![...pos.get(a)!].some((p) => pos.get(b)!.has(p))
     })
@@ -35,6 +35,10 @@ describe('뜻 고르기: 서로의 틀린 보기로 쓰지 않는 짝', () => {
     expect(sameMeaning(w('agree', 'v', '동의하다'), w('disagree', 'v', '동의하지 않다'))).toBe(false)
     expect(sameMeaning(w('patient', 'adj', '참을성 있는'), w('impatient', 'adj', '참을성 없는'))).toBe(false)
     expect(sameMeaning(w('crime', 'n', '범죄'), w('criminal', 'n', '범죄자'))).toBe(false)
+    // 앞의 정도 부사나 목적어가 같을 뿐인 반대말
+    expect(sameMeaning(w('better', 'adj', '더 좋은, 더 나은'), w('worse', 'adj', '더 나쁜'))).toBe(false)
+    expect(sameMeaning(w('best', 'adj', '가장 좋은'), w('worst', 'adj', '가장 나쁜'))).toBe(false)
+    expect(sameMeaning(w('slow', 'v', '속도를 늦추다'), w('speed', 'v', '속도를 내다'))).toBe(false)
   })
 
   it('보기를 만들 때 실제로 빠진다', () => {
