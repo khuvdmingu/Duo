@@ -72,6 +72,35 @@ export const CONJS = new Set(['and', 'but', 'or', 'so', 'because', 'although', '
 export const LIGHT_VERBS = new Set(['make', 'do', 'take', 'have', 'give', 'get', 'pay', 'keep', 'hold', 'set', 'go', 'come', 'put', 'run', 'catch', 'draw', 'reach', 'raise'])
 /** 함정에 쓰는 가벼운 동사 묶음 (문서 3.5) */
 export const LIGHT_TRAPS = ['make', 'do', 'take', 'have', 'give', 'get']
+/**
+ * 가벼운 동사 둘이 다 어울리는 연어 (12/27, 가벼운 동사로 시작하는 연어 366개를 읽고 고름): give a presentation 자리의 make, do.
+ * 「동사 이름말:다른 동사들」. 한국어 뜻으로 갈리는 것(have an appointment 있다 / make 잡다)은 넣지 않는다
+ */
+export const VERB_BOTH = new Map(`
+have access:get|have fever:get|have swim:take|have abortion:get|have impact:make|have influence:make|have say:get|have nightmare:get
+take measurement:make,get|take sample:get|take shot:have,get|take stand:make|take examination:do,have|take revenge:get|take shelter:get|take pleasure:have,get|take delight:have
+take responsibility:have|take ownership:have|take lead:have,get|take hint:get|take pick:have|take initiative:have|take cue:get|take pulse:get|take role:have|take stance:have|take pity:have|take pride:have|take medication:have|take pill:have
+make booking:do|make calculation:do|make comparison:do|make commitment:give|make contribution:give|make deal:do,get|make diagnosis:give,get|make donation:give|make pledge:give,take|make prediction:give
+make profit:get,take,have|make recommendation:give|make reservation:get|make saving:get|make switch:do|make tackle:do|make withdrawal:do|make recovery:have|make impression:give,have|make adjustment:do|make announcement:give
+make apology:give|make appointment:get|make assessment:do,give|make excuse:give,have|make substitution:do|make correction:do|make modification:do|make fortune:get|make comeback:have|make confession:give|make attempt:have|make assertion:give|make concession:give
+get approval:have|get publicity:have|get divorce:have|get grip:take,have|get tattoo:have|get vaccination:have|get vaccine:have,take|get grade:have,make|get wrong:have|get better:have|get feel:have|get hold:take
+give demonstration:do,make|give presentation:do,make|give definition:make|give command:make|give assurance:make|give injection:do|give warning:make|do workout:have,get
+reach agreement:make,have,get|reach compromise:make,get|reach settlement:make,get|reach verdict:give,get|reach consensus:have,get|reach destination:get
+draw conclusion:make|draw distinction:make|draw analogy:make|draw diagram:make,do|draw inspiration:take,get
+hold protest:have,do|hold election:have|hold workshop:have,do,give|hold seminar:have,do,give|hold exhibition:have,do|hold referendum:have,do|hold qualification:have,get|hold copyright:have,get|hold patent:have,get|hold accountable:make|hold hostage:take
+pay deposit:make,give|pay tribute:give|pay extra:give|set limit:make,give|set boundaries:make,have|set timeline:make,give|set agenda:make|set committee:make|raise funds:get|raise objection:make,have|raise cattle:have
+run marathon:do|run simulation:do,make|run stall:have|run ad:do,make|run risk:take|catch chill:get,have,take|catch glimpse:get,have|catch sight:get
+keep journal:have,make|keep hold:get,take,have|keep balance:get,have|keep touch:get|keep receipt:get,take,have|keep steady:have|put perspective:get|put cap:get`.trim().split(/[|\n]/).map((x) => {
+  const [k, v] = x.split(':')
+  return [k, v.split(',')] as [string, string[]]
+}))
+/** 이 연어의 첫 동사를 lv 로 바꿔도 맞나 */
+export function verbEither(toks: readonly Tok[], lv: string): boolean {
+  const v = toks[0]?.lem ?? toks[0]?.k
+  // go to heaven / get to heaven, come loose / get loose
+  if ((v === 'go' || v === 'come') && lv === 'get') return true
+  return toks.slice(1).some((t) => VERB_BOTH.get(`${v} ${t.k}`)?.includes(lv) || (!!t.lem && VERB_BOTH.get(`${v} ${t.lem}`)?.includes(lv)))
+}
 /** 관사 대신 앞에 올 수 있는 한정사 (관사 없는 복수 명사 = ∅ 자리 판정) */
 export const DETERMINERS = new Set([
   'a', 'an', 'the', 'this', 'that', 'these', 'those', 'my', 'your', 'his', 'her', 'its', 'our', 'their', 'some', 'any', 'many',

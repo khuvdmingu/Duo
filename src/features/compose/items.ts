@@ -1,6 +1,6 @@
 import type { FormKind } from '@/lib/wordForms'
 import {
-  aOrAn, DIRECT_VERBS, findGPs, formOf, IN_ON_AT_BOTH, isInfinitiveTo, LIGHT_TRAPS, LIGHT_VERBS, PREP_GROUPS, PREPS, prepHead, THE_ONLY, theFineAt, theOnlyAt, TIME_NOUN, TIME_STARTERS,
+  aOrAn, DIRECT_VERBS, findGPs, formOf, IN_ON_AT_BOTH, isInfinitiveTo, LIGHT_TRAPS, LIGHT_VERBS, PREP_GROUPS, PREPS, prepHead, THE_ONLY, theFineAt, theOnlyAt, verbEither, TIME_NOUN, TIME_STARTERS,
   tokenize, zeroArticleAt, type GP, type Lexicon, type Tok,
 } from './tokens'
 import * as T from './tuning'
@@ -326,7 +326,7 @@ export function trapCandidates(ans: Tok[], lex: Lexicon, colloc = false, ko = ''
   // 동사 고르기: 연어의 첫 가벼운 동사 → 다른 가벼운 동사 (같은 꼴로)
   const v = ans[0]
   if (colloc && v && LIGHT_VERBS.has(v.lem ?? v.k)) {
-    for (const lv of LIGHT_TRAPS) if (lv !== (v.lem ?? v.k)) out.push({ gp: 'verb', tok: { t: lv, k: lv, lem: lv }, vs: 0 })
+    for (const lv of LIGHT_TRAPS) if (lv !== (v.lem ?? v.k) && !verbEither(ans, lv)) out.push({ gp: 'verb', tok: { t: lv, k: lv, lem: lv }, vs: 0 })
   }
   // 문장에 이미 있는 조각과 키가 같으면 버린다 (둘 다 the 면 가를 수 없다)
   const keys = new Set(ans.map((x) => x.k))

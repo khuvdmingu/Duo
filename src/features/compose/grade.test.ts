@@ -1,14 +1,15 @@
 import { describe, expect, it } from 'vitest'
 import { appWordsForTest } from './testdata'
-import { buildLexicon, tokenize } from './tokens'
-import { koPlural, makeItem, prepEither, type Item } from './items'
+import { buildLexicon, tokenize, VERB_BOTH } from './tokens'
+import { koPlural, makeItem, prepEither, trapCandidates, type Item } from './items'
 import { align, expandContractions, gradeChips, gradeSlots, gradeToks, gradeWrite, normText, sameTok } from './grade'
 import { SUB_KEYS, subExplain } from './labels'
 
 /*
  * 채점과 나누기 (문서 13장 첫 묶음). 꼴 표는 앱 단어 파일 전체로 만든다 — 실제 앱과 같은 품사·불규칙 변화로 가른다.
  */
-const lex = buildLexicon(appWordsForTest())
+const words = appWordsForTest()
+const lex = buildLexicon(words)
 const fixed = () => 0.42
 const item = (en: string, wordId = 'decision#n', lv: 0 | 1 | 2 | 3 | 4 | 5 = 2, colloc = false): Item =>
   makeItem({ key: 'k', wordId, en, ko: '뜻', ...(colloc ? { colloc: true as const } : {}) }, lv, lex, {}, fixed)!
@@ -99,6 +100,22 @@ describe('같음 · 받아 주는 꼴', () => {
     const en = 'She works at the [hospital].'
     expect(gradeWrite(item(en), 'She works in the hospital', lex, en, true).diffs.map((d) => d.sub)).toEqual(['swap'])
     expect(gradeWrite(item(en), 'She works in the hospital', lex, en).res).toBe('soft')
+  })
+
+  it('두 동사가 다 어울리는 연어는 어느 쪽을 써도 맞다 (12/27)', () => {
+    const col = (en: string, mine: string) => {
+      const it = { ...item(en), colloc: true as const }
+      const g = gradeWrite(it, mine, lex, en)
+      return [g.res, g.diffs.map((d) => `${d.gp}.${d.sub}`).join(' ')]
+    }
+    expect(col('give a [presentation]', 'make a presentation')).toEqual(['soft', 'verb.either'])
+    expect(col('take a [risk]', 'make a risk')[1]).toBe('verb.light')
+    const traps = (en: string) => trapCandidates(tokenize(en, lex), lex, true).filter((x) => x.gp === 'verb').map((x) => x.tok.k)
+    expect(traps('have a [swim]')).toEqual(['make', 'do', 'give', 'get'])
+    expect(traps('go to [heaven]')).not.toContain('get')
+    // 표의 짝은 모두 앱에 있는 연어다 (오타 막기)
+    const seen = new Set(words.flatMap((w) => (w.collocations ?? []).flatMap((c) => { const t = tokenize(c.en, lex); return t.slice(1).flatMap((x) => [`${t[0].lem ?? t[0].k} ${x.k}`, `${t[0].lem ?? t[0].k} ${x.lem ?? x.k}`]) })))
+    expect([...VERB_BOTH.keys()].filter((k) => !seen.has(k))).toEqual([])
   })
 
   it('한국어 뜻으로 수나 관사를 알 수 없으면 틀렸다고 하지 않는다 (12/27)', () => {

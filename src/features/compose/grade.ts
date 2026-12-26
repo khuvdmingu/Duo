@@ -3,7 +3,7 @@ import { classifySpelling, type SpellKind } from '@/srs/mistakes'
 import type { Item, Slot } from './items'
 import { numEither, prepSame, ZERO } from './items'
 import { matchNumbers } from './numbers'
-import { DIRECT_VERBS, isInfinitiveTo, keyOf, LIGHT_VERBS, theFineAt, theOnlyAt, tokenize, type GP, type Lexicon, type Tok } from './tokens'
+import { DIRECT_VERBS, isInfinitiveTo, keyOf, LIGHT_VERBS, theFineAt, theOnlyAt, tokenize, verbEither, type GP, type Lexicon, type Tok } from './tokens'
 
 /*
  * 채점과 틀린 곳 나누기 (12/11, 문서 4·5장). 순수 함수.
@@ -179,7 +179,10 @@ function classifySub(R: Tok[], A: Tok[], ri: number, ai: number, ctx: ClassifyCt
       return { gp: 'form', sub: 'to', hard: true, ...base }
     return { gp: 'tense', sub: 'form', hard: true, ...base }
   }
-  if (ctx.colloc && LIGHT_VERBS.has(r.lem ?? r.k) && LIGHT_VERBS.has(a.lem ?? a.k)) return { gp: 'verb', sub: 'light', hard: true, ...base }
+  if (ctx.colloc && LIGHT_VERBS.has(r.lem ?? r.k) && LIGHT_VERBS.has(a.lem ?? a.k)) {
+    const same = ri === 0 && verbEither(R, a.lem ?? a.k)
+    return { gp: 'verb', sub: same ? 'either' : 'light', hard: !same, ...base }
+  }
   if (closeSpelling(r.k, a.k)) return { gp: 'spell', sub: 'spell', hard: !!r.target, spell: classifySpelling(a.k, r.k), ...base }
   const syn = r.w ? ctx.lex.syn.get(r.w) : undefined
   if (syn && (syn.includes(a.k) || (a.lem && syn.includes(a.lem)))) return { gp: 'word', sub: 'syn', hard: false, ...base }
