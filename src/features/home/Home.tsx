@@ -52,7 +52,8 @@ import { SOURCE_LABEL, getListenPrefs, getPhase, phaseLeft, plannedCount, prepar
 import { headsetOn, packManifest, packStatus, packSupported } from '@/native/audioPack'
 import { loadPlant, plantLine, type PlantView } from '@/srs/plant'
 import { bgmConfigure } from '@/lib/bgm'
-import { POS_KO } from '@/features/study/WordDetail'
+import { exampleAt, POS_KO } from '@/features/study/WordDetail'
+import { meansSame } from '@/data/sameMeaning'
 import { plainExample } from '@/data/load'
 import { checkForUpdate, type UpdateInfo } from '@/native/update'
 import { UpdateLink } from '@/components/UpdateLink'
@@ -293,6 +294,7 @@ export function Home({ go, onFeature, onStudy, startReq = 0, onStartHandled }: {
       const top10 = pool.slice(0, 10)
       const topPos = new Set(top10.map((w) => w.pos))
       const cands = all2.filter((w) => topPos.has(w.pos) && w.ko)
+      const candOf = new Map(cands.map((w) => [w.id, w]))
       const trend = trendOf(await getKV<{ day: string; words: number }[]>('rankHistory', []), rank.toNext)
       void updateWidget({
         streak: streakOf(days),
@@ -319,8 +321,9 @@ export function Home({ go, onFeature, onStudy, startReq = 0, onStartHandled }: {
           ko: w.ko,
           level: w.level ?? undefined,
           short: shortKo(w.ko),
-          alt: quizAlt({ id: w.id, pos: w.pos, level: w.level ?? undefined, ko: w.ko }, cands.map((x) => ({ id: x.id, pos: x.pos, level: x.level ?? undefined, ko: x.ko })), dayKey()),
-          ...(w.examples[0] ? { ex: plainExample(w.examples[0].en), exKo: w.examples[0].ko ?? '' } : {}),
+          alt: quizAlt({ id: w.id, pos: w.pos, level: w.level ?? undefined, ko: w.ko }, cands.map((x) => ({ id: x.id, pos: x.pos, level: x.level ?? undefined, ko: x.ko })), dayKey(), (id) => meansSame(w, candOf.get(id)!)),
+          // 보여 주는 뜻(대표 뜻)의 예문만 (12/27: 첫 예문이 다른 뜻인 단어가 89개)
+          ...((x) => (x ? { ex: plainExample(x.en), exKo: x.ko ?? '' } : {}))(exampleAt(w)),
         })),
         progress: (() => {
           const t = days[dayKey()]

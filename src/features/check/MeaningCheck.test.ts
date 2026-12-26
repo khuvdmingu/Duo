@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { answerText, pickDistractors, prefixLen } from './MeaningCheck'
+import { prefixLen } from '@/data/sameMeaning'
+import { answerText, pickDistractors } from './MeaningCheck'
 import { word } from '@/srs/testkit'
 
 /* C4-1 (12/9): 뜻 확인 4지선다 오답 — 뜻이 가까운 단어 1~2개 + 같은 품사·수준, 유의어는 빼기 */

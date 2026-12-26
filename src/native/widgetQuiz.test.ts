@@ -29,6 +29,9 @@ describe('위젯 뜻 고르기', () => {
     expect(quizAlt(c('go#v', 'v', 'A1', '가다'), [c('red#a', 'a', 'A1', '빨간')], 'd')).toBe('빨간')
     // 고를 게 없으면 빈 값
     expect(quizAlt(w, [w], 'd')).toBe('')
+    // 뜻이 사실상 같은 단어가 뽑히면 다음 단어로, 모두 그러면 보기를 내지 않는다 (12/27)
+    expect(quizAlt(w, cands, '2026-12-09', (id) => shortKo(cands.find((x) => x.id === id)!.ko) === alt)).not.toBe(alt)
+    expect(quizAlt(w, cands, '2026-12-09', () => true)).toBe('')
   })
 })
 

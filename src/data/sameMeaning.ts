@@ -69,6 +69,13 @@ const bare = (k: string) => k.replace(/[~\s]/g, '')
 /** 둘 다 이렇게 시작하면 떼고 견준다: 「더 나은」과 「더 나쁜」, 「속도를 늦추다」와 「속도를 내다」는 뒤가 뜻을 가른다 (12/27) */
 const SAME_HEAD = /^(더|가장|아주|매우|몹시|속도를) /
 
+/** 두 낱말의 앞에서부터 같은 글자 수 */
+export const prefixLen = (a: string, b: string): number => {
+  let i = 0
+  while (i < a.length && i < b.length && a[i] === b[i]) i++
+  return i
+}
+
 /** 두 뜻 토막이 같은 말의 활용일까: 「관련된」과 「관련 있는」, 「정확하게」와 「정확히」. 「동의하다」와 「동의하지 않다」처럼 한쪽만 부정이면 아니다 */
 function sameStem(a: string, b: string): boolean {
   const head = SAME_HEAD.exec(a)?.[0]
@@ -89,4 +96,18 @@ export function sameMeaning(w: Pick<Word, 'lemma' | 'pos' | 'ko'>, p: Pick<Word,
   if (w.pos !== p.pos || w.pos === 'n' || w.pos === 'num') return false
   const mine = koParts(w.ko)
   return koParts(p.ko).some((k) => mine.some((m) => sameStem(k, m)))
+}
+
+/** 다른 뜻까지 모두 (12/10 F5: busy[바쁜 / 붐비는] 에 「붐비는」이 틀린 보기로 나와 정답이 둘이던 것) */
+export const senseParts = (w: Pick<Word, 'ko' | 'moreSenses'>): Set<string> => new Set([w.ko, ...(w.moreSenses ?? []).map((s) => s.ko)].flatMap(koParts))
+
+/**
+ * p 의 뜻을 w 의 틀린 보기로 내면 정답이 둘이 되나: 유의어, 같은 표제어, 겹치는 뜻 토막, 위 목록, 같은 어근
+ * (12/10 V2: begin 의 보기로 「시작, 처음」= beginning. 앞 5글자 넘게 같은 표제어). 뜻 고르기와 위젯이 같이 쓴다 (12/27)
+ */
+export function meansSame(w: Word, p: Word, mine = senseParts(w)): boolean {
+  return (
+    p.id === w.id || p.lemma === w.lemma || p.ko === w.ko || !!w.syn?.includes(p.lemma) || !!p.syn?.includes(w.lemma) ||
+    koParts(p.ko).some((k) => mine.has(k)) || prefixLen(p.lemma, w.lemma) >= 5 || sameMeaning(w, p)
+  )
 }

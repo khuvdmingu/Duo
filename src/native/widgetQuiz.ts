@@ -37,8 +37,8 @@ function hash(s: string): number {
   return h >>> 0
 }
 
-/** w 에 붙일 오답 뜻. 고를 게 없으면 '' */
-export function quizAlt(w: QuizCandidate, cands: QuizCandidate[], day: string): string {
+/** w 에 붙일 오답 뜻. 고를 게 없으면 ''. clash = 뜻이 사실상 같아 정답이 둘이 되는 단어인가 (12/27) */
+export function quizAlt(w: QuizCandidate, cands: QuizCandidate[], day: string, clash: (id: string) => boolean = () => false): string {
   const mine = shortKo(w.ko)
   if (!mine) return ''
   const ok = (c: QuizCandidate) => {
@@ -50,5 +50,11 @@ export function quizAlt(w: QuizCandidate, cands: QuizCandidate[], day: string): 
   const sameLevel = samePos.filter((c) => c.level && c.level === w.level)
   const pool = sameLevel.length >= 3 ? sameLevel : samePos.length ? samePos : cands.filter(ok)
   if (!pool.length) return ''
-  return shortKo(pool[hash(`${w.id}|${day}`) % pool.length].ko)
+  // 뽑힌 것이 겹치면 그다음 것으로. 5천 개를 다 견주면 느려서 뽑힌 것만 본다
+  const at = hash(`${w.id}|${day}`) % pool.length
+  for (let i = 0; i < pool.length; i++) {
+    const c = pool[(at + i) % pool.length]
+    if (!clash(c.id)) return shortKo(c.ko)
+  }
+  return ''
 }

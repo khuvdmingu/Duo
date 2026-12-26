@@ -7,7 +7,7 @@ import { Progress } from '@/components/ui/progress'
 import { TopBar } from '@/components/TopBar'
 import { db } from '@/db/db'
 import { koParts } from '@/data/senses'
-import { sameMeaning } from '@/data/sameMeaning'
+import { meansSame, senseParts } from '@/data/sameMeaning'
 import type { Word } from '@/data/types'
 import { shuffle } from '@/lib/utils'
 import { sfx } from '@/lib/sfx'
@@ -55,13 +55,6 @@ export function pickForCheck(known: Word[], n = 10): Word[] {
   return out
 }
 
-/** 두 낱말의 앞에서부터 같은 글자 수 */
-export const prefixLen = (a: string, b: string): number => {
-  let i = 0
-  while (i < a.length && i < b.length && a[i] === b[i]) i++
-  return i
-}
-
 /**
  * 정답 보기 글 (12/10 결정 ⑪): feedback「피드백, 의견」처럼 대표 뜻에 외래어 표기가 그대로 있으면 소리로 맞힌다 →
  * 뜻 토막이 둘 넘으면 외래어 표기 아닌 쪽만 보기로 (토막이 하나뿐이면 그대로)
@@ -82,13 +75,8 @@ export function answerText(w: Pick<Word, 'ko' | 'loan'>): string {
  */
 export function pickDistractors(w: Word, pool: Word[], rand: () => number = Math.random): string[] {
   // 다른 뜻까지 본다 (12/10 F5: busy[바쁜 / 붐비는] 에 「붐비는」이 틀린 보기로 나와 정답이 둘이던 것)
-  const allSenses = new Set([w.ko, ...(w.moreSenses ?? []).map((s) => s.ko)].flatMap(koParts))
-  const mine = allSenses
-  // 12/10 V2: 같은 어근 다른 품사(begin 의 보기로 「시작, 처음」= beginning)도 정답 같아 뺀다 — 앞 5글자 넘게 같은 표제어
-  const sameRoot = (p: Word) => prefixLen(p.lemma, w.lemma) >= 5
-  const synonym = (p: Word) =>
-    p.id === w.id || p.lemma === w.lemma || p.ko === w.ko || !!w.syn?.includes(p.lemma) || !!p.syn?.includes(w.lemma) || koParts(p.ko).some((k) => mine.has(k)) || sameRoot(p) || sameMeaning(w, p)
-  const ok = pool.filter((p) => p.ko && !synonym(p))
+  const allSenses = senseParts(w)
+  const ok = pool.filter((p) => p.ko && !meansSame(w, p, allSenses))
   const mix = <T,>(xs: T[]) => xs.map((x) => ({ x, r: rand() })).sort((a, b) => a.r - b.r).map((y) => y.x)
   const nn = new Set(w.nn ?? [])
   // 가까운 보기는 같은 품사만 (12/10 V2: 다른 품사 nn 은 문법만으로 지워지고 같은 어근 낱말이 끌려왔다)
