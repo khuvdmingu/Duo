@@ -2,6 +2,7 @@
 //   한 판 끝 화면을 예전 판(모두 같은 때)과 새 판(불꽃 → 닿는 순간 숫자와 조각 → 글 → 통계 → 나머지)으로 나란히 돌린다. 앱 코드를 그대로 쓴다.
 //   ?case=first 오늘 첫 판(기본), again 한 판 더, record 최고 기록, day1 처음 공부한 날
 //   ?one=parts 부품 모음(홈 숫자와 막대, 그래프, 출석 도장, 확신 걸기, 말투 고르기)
+//   ?one=more&show=score|week|pack|deal 점수 연출, 이번 주 칸, 카드 팩 수준 맞히기, 카드 놓이기 (&tier=1 이면 승급)
 //   ?one=new 또는 old 한 판만 폰 크기로, ?at=700 그 시각(ms)에 멈춘 장면, ?light=1 밝은 화면
 import { createRoot } from 'react-dom/client'
 import { useState } from 'react'
@@ -17,6 +18,11 @@ import { BarChart } from '@/components/BarChart'
 import { BetChip } from '@/fun/Bet'
 import { TonePicker } from '@/fun/TonePicker'
 import { AttendanceSheet } from '@/features/home/HomeSheets'
+import { ScoreReveal } from '@/features/check/ScoreReveal'
+import { StreakPlusPanel } from '@/fun/StreakPlusPanel'
+import { PackLevelGuess } from '@/fun/Pack'
+import type { StreakPlusState } from '@/fun/streakPlus'
+import type { Word } from '@/data/types'
 
 const Q = new URLSearchParams(location.search)
 if (Q.get('light')) document.documentElement.dataset.theme = 'light'
@@ -105,6 +111,41 @@ function Parts() {
   )
 }
 
+/** 화면으로 못 본 것들: ?one=more&show=score|week|pack|deal */
+function More() {
+  const show = Q.get('show') ?? 'score'
+  const [n, setN] = useState(0)
+  const up = Q.get('tier') ? { ...rank(2600), tier: TIERS[3] ?? tier, measured: true } : { ...rank(2190), measured: true }
+  const sp = { days: {}, freezes: 1 + (n % 2), wagerWins: 2, view: { wager: null, week: [true, true, n % 2 === 1, null, null, null, null], canPlace: false }, repair: null, events: ['쉬는 날 카드 1장을 받았어요.'] } as unknown as StreakPlusState
+  const word = { id: 'abandon#verb', lemma: 'abandon', pos: 'verb', level: 'B2', ko: '버리다' } as unknown as Word
+  return (
+    <div className="mx-auto flex h-dvh max-w-[420px] flex-col gap-4 p-4">
+      <div className="flex flex-wrap gap-2">
+        {['score', 'week', 'pack', 'deal'].map((k) => (
+          <a key={k} href={`?one=more&show=${k}`} className="rounded-full border px-3 py-1 text-sm">
+            {k}
+          </a>
+        ))}
+        <button className="rounded-full border px-3 py-1 text-sm" onClick={() => setN(n + 1)}>
+          다시
+        </button>
+      </div>
+      {show === 'score' && <ScoreReveal key={n} before={{ ...rank(2140), measured: true }} after={up} kind="study" delay={300} />}
+      {show === 'week' && <StreakPlusPanel key={n} sp={sp} onChange={() => {}} />}
+      {show === 'pack' && <PackLevelGuess key={n} word={word} index={1} count={5} onDone={() => {}} />}
+      {show === 'deal' && (
+        <div key={n} className="grid grid-cols-3 gap-2">
+          {Array.from({ length: 9 }, (_, i) => (
+            <div key={i} className="fx-deal flex aspect-[3/4] items-center justify-center rounded-xl border bg-card" style={{ ['--i' as string]: i, ['--r' as string]: `${i % 2 ? 3 : -3}deg` }}>
+              No.{i + 1}
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  )
+}
+
 function Pair() {
   const [n, setN] = useState(0)
   const src = (one: string) => `?one=${one}&case=${CASE}${Q.get('light') ? '&light=1' : ''}${AT ? `&at=${AT}` : ''}&n=${n}`
@@ -133,6 +174,6 @@ function Pair() {
   )
 }
 
-createRoot(document.getElementById('beat')!).render(ONE === 'parts' ? <Parts /> : ONE ? <One /> : <Pair />)
+createRoot(document.getElementById('beat')!).render(ONE === 'parts' ? <Parts /> : ONE === 'more' ? <More /> : ONE ? <One /> : <Pair />)
 // 멈춘 장면 보기: 그 시각에 모든 움직임을 세운다
 if (ONE && AT) setTimeout(() => document.getAnimations().forEach((a) => a.pause()), +AT)
