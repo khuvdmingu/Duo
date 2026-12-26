@@ -20,6 +20,7 @@ import { POS_KO, PosTag, SpeakButton, WordDetail } from '@/features/study/WordDe
 import tagDefs from '../../../data/lexicon/tags.json'
 import { fitWord } from '@/lib/fitWord'
 import { RecallSheet, recallable } from './RecallSheet'
+import { searchKey, searchRank } from './wordSearch'
 
 const TAGS: { key: string; ko: string }[] = [...tagDefs.topics, ...tagDefs.traits]
 const TAG_KO = Object.fromEntries(TAGS.map((t) => [t.key, t.ko]))
@@ -216,9 +217,14 @@ export function WordsScreen({ onExit }: { onExit: () => void }) {
     return c
   }, [words, states])
 
+  // 찾을 거리는 처음 찾을 때 한 번만 만든다 (went 로 go 를 찾는 활용형까지, 12/27)
+  const searching = !!q.trim()
+  const keys = useMemo(() => new Map(searching ? (words ?? []).map((w) => [w.id, searchKey(w)]) : []), [words, searching])
+
   const list = useMemo(() => {
     if (!words) return []
     const t = q.trim().toLowerCase()
+    const rank = new Map<string, number>()
     const lv = (w: Word) => (w.level ? LEVELS.indexOf(w.level) : 99)
     return words
       .filter((w) => {
@@ -236,18 +242,21 @@ export function WordsScreen({ onExit }: { onExit: () => void }) {
           if (!misses.has(n)) return false
         } else if (missSkills.size && missOf(w.id) === 0) return false // 틀린 곳만 골랐으면: 거기서 틀린 단어
         if (!t) return true
-        return w.lemma.toLowerCase().includes(t) || w.ko.includes(t) || (w.moreSenses ?? []).some((s) => s.ko.includes(t))
+        const k = keys.get(w.id)
+        const r = k ? searchRank(k, t) : null
+        if (r !== null) rank.set(w.id, r)
+        return r !== null
       })
       .sort((a, b) => {
-        // 찾을 때는 앞이 맞는 단어 먼저
-        if (t) return Number(!a.lemma.toLowerCase().startsWith(t)) - Number(!b.lemma.toLowerCase().startsWith(t)) || a.lemma.localeCompare(b.lemma)
+        // 찾을 때는 더 꼭 맞는 단어 먼저 (wordSearch.ts)
+        if (t) return rank.get(a.id)! - rank.get(b.id)! || a.lemma.localeCompare(b.lemma)
         if (sort === 'misses') return missOf(b.id) - missOf(a.id) || a.lemma.localeCompare(b.lemma)
         if (sort === 'hard') return (meaning.get(b.id)?.fsrs.difficulty ?? 0) - (meaning.get(a.id)?.fsrs.difficulty ?? 0) || a.lemma.localeCompare(b.lemma)
         if (sort === 'level') return lv(a) - lv(b) || a.lemma.localeCompare(b.lemma)
         if (sort === 'abc') return a.lemma.localeCompare(b.lemma)
         return (b.introducedAt ?? b.decision?.at ?? 0) - (a.introducedAt ?? a.decision?.at ?? 0) || a.lemma.localeCompare(b.lemma)
       })
-  }, [words, states, q, filter, levels, poses, tags, misses, missSkills, imps, diffs, sort, missMap]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [words, keys, states, q, filter, levels, poses, tags, misses, missSkills, imps, diffs, sort, missMap]) // eslint-disable-line react-hooks/exhaustive-deps
 
   useLayoutEffect(() => {
     if (open || listY.current == null) return
@@ -394,7 +403,12 @@ export function WordsScreen({ onExit }: { onExit: () => void }) {
         {words && list.length === 0 && (
           <div className="flex flex-col items-center gap-3 py-12 text-center text-sm text-muted-foreground">
             <SceneArt name="notfound" />
-            <p>맞는 단어가 없어요.</p>
+            <p>{active.length > 0 ? lines('고른 조건에 맞는 단어가 없어요.') : '맞는 단어가 없어요.'}</p>
+            {active.length > 0 && (
+              <Button variant="outline" onClick={clearAll}>
+                {searching ? '조건 지우고 다시 찾기' : '조건 지우기'}
+              </Button>
+            )}
           </div>
         )}
       </div>
