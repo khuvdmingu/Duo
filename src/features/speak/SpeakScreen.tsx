@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { Check, ChevronRight, Languages, Mic, Snail, Square, Volume2 } from 'lucide-react'
+import { Check, ChevronDown, ChevronRight, Languages, Mic, Snail, Square, Volume2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { SwitchMark } from '@/components/ui/switch'
 import { TopBar } from '@/components/TopBar'
@@ -34,6 +34,8 @@ const MAX_SEC = { line: 20, all: 90 }
 export function SpeakScreen({ onExit }: { onExit: () => void }) {
   const [s, setS] = useState<SpeakState>(emptySpeak)
   const [item, setItem] = useState<SpeakItem | null>(null)
+  // 12/26: 사진이 77장이 되어 갈래를 접어 둔다. 직접 펴거나 접기 전에는 다음에 할 그림이 든 갈래만 펴져 있다
+  const [openGroups, setOpenGroups] = useState<string[] | null>(null)
 
   useEffect(() => {
     void loadSpeak().then(setS)
@@ -74,6 +76,8 @@ export function SpeakScreen({ onExit }: { onExit: () => void }) {
 
   const next = ITEMS.find((x) => !s.done[x.id]) ?? [...ITEMS].sort((a, b) => s.done[a.id].last - s.done[b.id].last)[0]
   const tried = ITEMS.filter((x) => s.done[x.id]).length
+  const opened = openGroups ?? [next.group]
+  const toggle = (g: string) => setOpenGroups(opened.includes(g) ? opened.filter((x) => x !== g) : [...opened, g])
   return (
     <div className="flex min-h-full flex-col">
       <TopBar title="사진 보고 말하기" onBack={onExit} />
@@ -97,34 +101,46 @@ export function SpeakScreen({ onExit }: { onExit: () => void }) {
           </p>
         )}
         <p className="text-meta leading-5 text-muted-foreground">녹음은 저장하지 않아요. 다음 문장으로 넘어가면 지워져요.</p>
-        <div className="flex flex-col gap-4">
+        <div className="flex flex-col gap-2">
           <p className="text-meta text-muted-foreground tabular-nums">
             {ITEMS.length}장 가운데 {tried}장을 말해 봤어요.
           </p>
           {GROUPS.map((g) => {
             const list = ITEMS.filter((x) => x.group === g)
             if (!list.length) return null
+            const isOpen = opened.includes(g)
+            const n = list.filter((x) => s.done[x.id]).length
             return (
               <section key={g} className="flex flex-col gap-2">
-                <h2 className="text-meta font-semibold text-muted-foreground">{g}</h2>
-                <ul className="flex flex-col gap-2">
-                  {list.map((x) => {
-                    const d = s.done[x.id]
-                    return (
-                      <li key={x.id}>
-                        <button onClick={() => setItem(x)} className="flex w-full items-center gap-3 rounded-lg border bg-card p-3 text-left active:scale-[0.99]">
-                          <img src={import.meta.env.BASE_URL + x.img} alt="" loading="lazy" decoding="async" width={80} height={60} className="h-[3.75rem] w-20 shrink-0 rounded-md bg-secondary object-cover" />
-                          <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-                            <span className="text-body font-semibold">{x.title}</span>
-                            <span className="text-meta text-muted-foreground">{d ? `${d.n}번 말했어요` : '아직 안 해 봤어요'}</span>
-                          </span>
-                          {d && <Check className="size-4 shrink-0 text-success" aria-hidden />}
-                          <ChevronRight className="size-5 shrink-0 text-muted-foreground" aria-hidden />
-                        </button>
-                      </li>
-                    )
-                  })}
-                </ul>
+                <h2 className="flex">
+                  <button aria-expanded={isOpen} onClick={() => toggle(g)} className="flex min-h-11 flex-1 items-center gap-2 text-left">
+                    <span className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-2">
+                      <span className="text-body font-semibold">{g}</span>
+                      <span className="text-meta font-normal text-muted-foreground tabular-nums">{n ? `${list.length}장 가운데 ${n}장` : `${list.length}장`}</span>
+                    </span>
+                    <ChevronDown aria-hidden className={cn('size-5 shrink-0 text-muted-foreground transition-transform', isOpen && 'rotate-180')} />
+                  </button>
+                </h2>
+                {isOpen && (
+                  <ul className="flex flex-col gap-2 pb-2">
+                    {list.map((x) => {
+                      const d = s.done[x.id]
+                      return (
+                        <li key={x.id}>
+                          <button onClick={() => setItem(x)} className="flex w-full items-center gap-3 rounded-lg border bg-card p-3 text-left active:scale-[0.99]">
+                            <img src={import.meta.env.BASE_URL + x.img} alt="" loading="lazy" decoding="async" width={80} height={60} className="h-[3.75rem] w-20 shrink-0 rounded-md bg-secondary object-cover" />
+                            <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+                              <span className="text-body font-semibold">{x.title}</span>
+                              <span className="text-meta text-muted-foreground">{d ? `${d.n}번 말했어요` : '아직 안 해 봤어요'}</span>
+                            </span>
+                            {d && <Check className="size-4 shrink-0 text-success" aria-hidden />}
+                            <ChevronRight className="size-5 shrink-0 text-muted-foreground" aria-hidden />
+                          </button>
+                        </li>
+                      )
+                    })}
+                  </ul>
+                )}
               </section>
             )
           })}
