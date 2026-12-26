@@ -1452,14 +1452,20 @@ function Round({ onExit, onDecisions, onMistakes, newCount, quick, onGo, plan, o
 
 /** 단계 안내: 새 단어 훑기 / 떠올리기 시작 */
 function StageView({ stage, onStart }: { stage: Stage; onStart: () => void }) {
+  const on = useBeat()
   return (
     <div className="relative flex flex-1 flex-col overflow-x-clip">
       {/* 단계가 넘어갈 때 빛이 한 번 훑고 지나간다 (12/25) */}
       <MomentFx kind="stage" />
       <div className="pt-top flex flex-1 flex-col items-center justify-center gap-4 px-8 text-center">
         <Emoji name={stage.emoji} className="size-24 animate-[pop_600ms_ease-out]" />
-        <h2 className="text-2xl font-bold">{stage.title}</h2>
-        <p className="text-body leading-relaxed text-muted-foreground">{lines(stage.sub)}</p>
+        {/* 그림 다음에 제목, 그다음에 설명 (12/27) */}
+        <Rise on={on} at={140}>
+          <h2 className="text-2xl font-bold">{stage.title}</h2>
+        </Rise>
+        <Rise on={on} at={240}>
+          <p className="text-body leading-relaxed text-muted-foreground">{lines(stage.sub)}</p>
+        </Rise>
       </div>
       <div className="action-bar">
         <Button size="lg" className="w-full" onClick={onStart} autoFocus>

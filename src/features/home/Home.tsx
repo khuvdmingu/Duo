@@ -943,6 +943,14 @@ function Ring({ value, done }: { value: number; done: boolean }) {
   const r = 30
   const c = 2 * Math.PI * r
   const v = Math.max(0, Math.min(1, value))
+  // 공부하고 돌아오면 지난번에 본 자리에서 이어서 찬다 (12/27). 처음 볼 때는 0 에서, 그대로면 가만히
+  const beat = useBeat()
+  const was = useWas('home.ring', v)
+  const [shown, setShown] = useState(beat ? (was ?? 0) : v)
+  useEffect(() => {
+    const t = setTimeout(() => setShown(v), beat ? 260 : 0)
+    return () => clearTimeout(t)
+  }, [v, beat])
   return (
     <svg width="76" height="76" viewBox="0 0 76 76" className="shrink-0" aria-label={`오늘 진행 ${Math.round(v * 100)}%`}>
       <circle cx="38" cy="38" r={r} fill="none" stroke="var(--muted)" strokeWidth="8" />
@@ -955,12 +963,12 @@ function Ring({ value, done }: { value: number; done: boolean }) {
         strokeWidth="8"
         strokeLinecap="round"
         strokeDasharray={c}
-        strokeDashoffset={c * (1 - v)}
+        strokeDashoffset={c * (1 - shown)}
         transform="rotate(-90 38 38)"
         style={{ transition: 'stroke-dashoffset 600ms ease' }}
       />
       <text x="38" y="43" textAnchor="middle" fontSize="15" fontWeight="700" fill="var(--foreground)">
-        {Math.round(v * 100)}%
+        {Math.round(shown * 100)}%
       </text>
     </svg>
   )

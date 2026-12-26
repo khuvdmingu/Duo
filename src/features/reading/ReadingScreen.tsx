@@ -1,4 +1,6 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
+import { Burst, Count, Hero, useBeat, useCue } from '@/components/beat/Beat'
+import { cues, HERO_HIT } from '@/components/beat/cue'
 import { pressable } from '@/lib/press'
 import { Sheet } from '@/components/ui/sheet'
 import { readingArt } from '@/data/readingArt'
@@ -405,7 +407,15 @@ function makeCTest(text: string): Piece[] {
   return out
 }
 
+/** 결과 화면의 차례 (12/27): 그림이 내려앉는 순간에 점수가 올라가고, 다 맞혔으면 조각과 꽃가루가 그때 터진다 */
+const BEAT = cues([['hero', 120], ['hit', HERO_HIT], ['line', 240]] as const)
+function ResultHead({ allRight }: { allRight: boolean }) {
+  const hit = useCue(BEAT.hit, useBeat())
+  return allRight && hit ? <Confetti /> : null
+}
+
 function Quiz({ r, onBack, onFinish, onList }: { r: Reading; onBack: () => void; onFinish: (score: number, total: number) => Promise<void>; onList: () => void }) {
+  const beat = useBeat()
   const pieces = useMemo(() => makeCTest(r.quiz.ctest.map((i) => plainText(r.sentences[i].en)).join(' ')), [r])
   const blanks = pieces.filter((p): p is Blank => typeof p !== 'string')
   const [step, setStep] = useState(0)
@@ -466,19 +476,24 @@ function Quiz({ r, onBack, onFinish, onList }: { r: Reading; onBack: () => void;
   if (step === 3)
     return (
       <div className="flex min-h-full flex-col">
-        {allRight && <Confetti />}
+        <ResultHead allRight={allRight} />
         <TopBar title="결과" onBack={onList} />
         <div className="flex flex-1 flex-col items-center justify-center gap-3 px-6 text-center break-keep">
-          <Emoji name={allRight ? 'trophy' : 'open-book'} className="size-24 animate-[pop_600ms_ease-out]" />
+          <div className="relative">
+            <Hero on={beat} at={BEAT.hero} className={cn(!beat && 'animate-[pop_600ms_ease-out]')}>
+              <Emoji name={allRight ? 'trophy' : 'open-book'} className="size-24" />
+            </Hero>
+            <Burst on={beat && allRight} at={BEAT.hit} />
+          </div>
           <KiwiStage count={allRight ? 2 : 1} mood={allRight ? 'proud' : 'think'} pool={allRight ? 'gladhop' : 'study'} height={72} className="w-full max-w-64" />
           <p className="text-3xl font-bold tabular-nums">
-            {score} / {total}
+            <Count on={beat} at={BEAT.hit} to={score} ms={Math.min(700, 120 * score)} /> / {total}
           </p>
-          <p className="text-body text-muted-foreground">
+          <p className={cn('text-body text-muted-foreground', beat && 'bt-rise')} style={beat ? ({ '--at': BEAT.line } as CSSProperties) : undefined}>
             빈칸 {cScore}/{blanks.length}
             {hints > 0 ? `(힌트 ${hints}번)` : ''}, 요지 {picks[0] === r.quiz.idea.answer ? '맞힘' : '아쉬움'}, 제목 {picks[1] === r.quiz.title.answer ? '맞힘' : '아쉬움'}
           </p>
-          <p className="text-body">{lines(allRight ? '완벽해요! 이야기도 단어도 다 내 것이에요.' : cScore < blanks.length / 2 ? '빈칸은 앞뒤 단어와 문법이 힌트예요. 한 번 더 읽어 볼까요?' : '좋아요, 거의 다 왔어요.')}</p>
+          <p className={cn('text-body', beat && 'bt-rise')} style={beat ? ({ '--at': BEAT.line + 120 } as CSSProperties) : undefined}>{lines(allRight ? '완벽해요! 이야기도 단어도 다 내 것이에요.' : cScore < blanks.length / 2 ? '빈칸은 앞뒤 단어와 문법이 힌트예요. 한 번 더 읽어 볼까요?' : '좋아요, 거의 다 왔어요.')}</p>
         </div>
         <div className="action-bar flex flex-col gap-2">
           <Button size="lg" variant="outline" className="w-full" onClick={onBack}>
