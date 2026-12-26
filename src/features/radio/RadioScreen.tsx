@@ -404,7 +404,8 @@ function PlayerView({
           <div className="flex items-center gap-2 text-cap leading-5 text-muted-foreground tabular-nums">
             <span className="shrink-0">{fmtClock(shown)}</span>
             {chIdx >= 0 ? (
-              <button className="flex min-w-0 flex-1 items-center justify-center gap-1.5" onClick={() => onView('chapters')} aria-label={`지금 듣는 장: ${chapters[chIdx].title}, 목차 보기`}>
+              // 누르는 높이 44px (12/26): 위 4px, 아래 12px 빈 틈까지만 넓혀서 재생 막대와 단추 줄에는 안 겹친다
+              <button className="-mt-1 -mb-3 flex min-h-11 min-w-0 flex-1 items-center justify-center gap-1.5 pt-1 pb-3" onClick={() => onView('chapters')} aria-label={`지금 듣는 장: ${chapters[chIdx].title}, 목차 보기`}>
                 <span className="shrink-0 font-semibold text-primary">
                   {chIdx + 1}/{chapters.length}
                 </span>
@@ -421,7 +422,7 @@ function PlayerView({
           <button
             onClick={() => setSpeedOpen((v) => !v)}
             aria-expanded={speedOpen}
-            className={cn('flex h-12 shrink-0 flex-col items-center justify-center rounded-full px-2 text-cap leading-4 font-semibold active:bg-muted', rs.speed !== 1 ? 'text-primary' : 'text-muted-foreground')}
+            className={cn('flex h-12 min-w-11 shrink-0 flex-col items-center justify-center rounded-full px-2 text-cap leading-4 font-semibold active:bg-muted', rs.speed !== 1 ? 'text-primary' : 'text-muted-foreground')}
             aria-label={`빠르기 ${speedText(rs.speed)}`}
           >
             <Gauge className="size-5" />
@@ -541,7 +542,7 @@ function Cover({
 
       {/* 단어: 인덱스가 있으면 「단어」 탭으로(뜻 + 나오는 시각), 없으면 여기서 뜻만 */}
       {hasIndex ? (
-        <button className="self-start text-note font-semibold text-primary" onClick={onIndex}>
+        <button className="-my-3 flex min-h-11 items-center self-start text-left text-note font-semibold text-primary" onClick={onIndex}>
           이 회차 {ep.category === 'pron' && !words.length ? '구절' : '단어'} {indexCount}개, 나오는 자리로 가기 ›
         </button>
       ) : (
