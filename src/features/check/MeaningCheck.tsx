@@ -7,6 +7,7 @@ import { Progress } from '@/components/ui/progress'
 import { TopBar } from '@/components/TopBar'
 import { db } from '@/db/db'
 import { koParts } from '@/data/senses'
+import { sameMeaning } from '@/data/sameMeaning'
 import type { Word } from '@/data/types'
 import { shuffle } from '@/lib/utils'
 import { sfx } from '@/lib/sfx'
@@ -77,7 +78,7 @@ export function answerText(w: Pick<Word, 'ko' | 'loan'>): string {
  * 4지선다 오답 3개 (12/9 C4-1): 무작위 같은 수준 단어만이면 너무 쉬워 「본 적은 있는데 뜻은 모름」을 못 거른다.
  * - 1~2개는 뜻이 가까운 단어(가까운 단어 nn, 같은 의미 묶음 sem)에서, 같은 품사 먼저
  * - 나머지는 예전처럼 같은 품사·같은 수준(없으면 같은 품사)
- * - 뜻이 사실상 같은 말은 오답으로 안 쓴다: 유의어(syn), 같은 표제어, 뜻 토막이 겹치는 단어
+ * - 뜻이 사실상 같은 말은 오답으로 안 쓴다: 유의어(syn), 같은 표제어, 뜻 토막이 겹치는 단어, 글자는 달라도 뜻이 같은 짝(data/sameMeaning.ts, 12/27)
  */
 export function pickDistractors(w: Word, pool: Word[], rand: () => number = Math.random): string[] {
   // 다른 뜻까지 본다 (12/10 F5: busy[바쁜 / 붐비는] 에 「붐비는」이 틀린 보기로 나와 정답이 둘이던 것)
@@ -86,7 +87,7 @@ export function pickDistractors(w: Word, pool: Word[], rand: () => number = Math
   // 12/10 V2: 같은 어근 다른 품사(begin 의 보기로 「시작, 처음」= beginning)도 정답 같아 뺀다 — 앞 5글자 넘게 같은 표제어
   const sameRoot = (p: Word) => prefixLen(p.lemma, w.lemma) >= 5
   const synonym = (p: Word) =>
-    p.id === w.id || p.lemma === w.lemma || p.ko === w.ko || !!w.syn?.includes(p.lemma) || !!p.syn?.includes(w.lemma) || koParts(p.ko).some((k) => mine.has(k)) || sameRoot(p)
+    p.id === w.id || p.lemma === w.lemma || p.ko === w.ko || !!w.syn?.includes(p.lemma) || !!p.syn?.includes(w.lemma) || koParts(p.ko).some((k) => mine.has(k)) || sameRoot(p) || sameMeaning(w, p)
   const ok = pool.filter((p) => p.ko && !synonym(p))
   const mix = <T,>(xs: T[]) => xs.map((x) => ({ x, r: rand() })).sort((a, b) => a.r - b.r).map((y) => y.x)
   const nn = new Set(w.nn ?? [])
