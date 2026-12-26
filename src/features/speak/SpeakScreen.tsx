@@ -14,7 +14,7 @@ import { speaker, speechVolume } from '@/speech/tts'
 import { getSettings } from '@/srs/session'
 import { radioPause } from '@/features/radio/radioPlayer'
 import { nativeListen, playerPause } from '@/native/listenPlayer'
-import { FRAMES, ITEMS, VOICES, plain, speakUrl, split, type SpeakItem } from './data'
+import { FRAMES, GROUPS, ITEMS, VOICES, plain, speakUrl, split, type SpeakItem } from './data'
 import { recognizeSupported, startRecording, type MicError, type Recording, type Take } from './recorder'
 import { emptySpeak, loadSpeak, saveSpeak, type SpeakState } from './store'
 
@@ -73,29 +73,13 @@ export function SpeakScreen({ onExit }: { onExit: () => void }) {
     )
 
   const next = ITEMS.find((x) => !s.done[x.id]) ?? [...ITEMS].sort((a, b) => s.done[a.id].last - s.done[b.id].last)[0]
+  const tried = ITEMS.filter((x) => s.done[x.id]).length
   return (
     <div className="flex min-h-full flex-col">
       <TopBar title="사진 보고 말하기" onBack={onExit} />
       <div className="flex flex-1 flex-col gap-6 px-4 pt-2 pb-4 break-keep">
         <p className="text-body leading-6 text-muted-foreground">답 틀 네 문장을 한 문장씩 듣고 따라 말해요. 마지막에는 틀만 보고 이어서 말해 봐요.</p>
-        <ul className="flex flex-col gap-2">
-          {ITEMS.map((x) => {
-            const d = s.done[x.id]
-            return (
-              <li key={x.id}>
-                <button onClick={() => setItem(x)} className="flex w-full items-center gap-3 rounded-lg border bg-card p-3 text-left active:scale-[0.99]">
-                  <img src={import.meta.env.BASE_URL + x.img} alt="" className="h-[60px] w-[80px] shrink-0 rounded-md object-cover" />
-                  <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-                    <span className="text-body font-semibold">{x.title}</span>
-                    <span className="text-meta text-muted-foreground">{d ? `${d.n}번 말했어요` : '아직 안 해 봤어요'}</span>
-                  </span>
-                  {d && <Check className="size-4 shrink-0 text-success" aria-hidden />}
-                  <ChevronRight className="size-5 shrink-0 text-muted-foreground" aria-hidden />
-                </button>
-              </li>
-            )
-          })}
-        </ul>
+        {/* 12/26: 사진이 늘어 목록이 길어졌다. 받아쓰기 스위치가 목록 아래에 있으면 한참 내려야 보여서 목록 위로 올렸다 */}
         {recognizeSupported() ? (
           <button role="switch" aria-checked={s.dictate} onClick={() => update((x) => ({ ...x, dictate: !x.dictate }))} className="flex items-start justify-between gap-4 text-left">
             <span className="flex flex-col gap-1">
@@ -113,6 +97,38 @@ export function SpeakScreen({ onExit }: { onExit: () => void }) {
           </p>
         )}
         <p className="text-meta leading-5 text-muted-foreground">녹음은 저장하지 않아요. 다음 문장으로 넘어가면 지워져요.</p>
+        <div className="flex flex-col gap-4">
+          <p className="text-meta text-muted-foreground tabular-nums">
+            {ITEMS.length}장 가운데 {tried}장을 말해 봤어요.
+          </p>
+          {GROUPS.map((g) => {
+            const list = ITEMS.filter((x) => x.group === g)
+            if (!list.length) return null
+            return (
+              <section key={g} className="flex flex-col gap-2">
+                <h2 className="text-meta font-semibold text-muted-foreground">{g}</h2>
+                <ul className="flex flex-col gap-2">
+                  {list.map((x) => {
+                    const d = s.done[x.id]
+                    return (
+                      <li key={x.id}>
+                        <button onClick={() => setItem(x)} className="flex w-full items-center gap-3 rounded-lg border bg-card p-3 text-left active:scale-[0.99]">
+                          <img src={import.meta.env.BASE_URL + x.img} alt="" loading="lazy" decoding="async" width={80} height={60} className="h-[3.75rem] w-20 shrink-0 rounded-md bg-secondary object-cover" />
+                          <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+                            <span className="text-body font-semibold">{x.title}</span>
+                            <span className="text-meta text-muted-foreground">{d ? `${d.n}번 말했어요` : '아직 안 해 봤어요'}</span>
+                          </span>
+                          {d && <Check className="size-4 shrink-0 text-success" aria-hidden />}
+                          <ChevronRight className="size-5 shrink-0 text-muted-foreground" aria-hidden />
+                        </button>
+                      </li>
+                    )
+                  })}
+                </ul>
+              </section>
+            )
+          })}
+        </div>
       </div>
       <div className="action-bar flex flex-col">
         <Button size="lg" onClick={() => setItem(next)}>

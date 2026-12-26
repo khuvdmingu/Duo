@@ -4,6 +4,9 @@ import { audioKey } from '@/speech/audioKey'
 /*
  * 사진 보고 말하기 (12/24): DET 「Speak About the Photo」 답 틀 네 문장 × 그림 다섯 장. 문장은 모두 새로 썼다.
  * en 의 [ ] 는 다른 그림에도 그대로 쓰는 답 틀. 음성은 work/duo-assets/tts/gen-speak.mjs → public/speak/<목소리>/<key>.ogg
+ * 12/26: 시험처럼 사진으로 연습하도록 사진 같은 그림 32장을 더했다 (public/img/speak, 800×600).
+ * 원본과 지시문은 work/duo-assets/codex-2026-12-26/speak. 문장은 그림을 한 장씩 보고 그 그림에 있는 것만 썼다.
+ * 목록은 group 으로 묶어 보여 주고, 「다음 것」은 items 순서대로 고른다 (묶음이 섞이게 적어 둔다).
  */
 export interface Line {
   en: string
@@ -18,11 +21,13 @@ export interface SpeakItem {
   id: string
   img: string
   title: string
+  /** 목록에서 묶어 보여 줄 갈래 (groups 에 있는 이름) */
+  group: string
   lines: Line[]
 }
 
-const data = raw as { voices: string[]; frames: Frame[]; items: SpeakItem[] }
-export const { voices: VOICES, frames: FRAMES, items: ITEMS } = data
+const data = raw as { voices: string[]; frames: Frame[]; groups: string[]; items: SpeakItem[] }
+export const { voices: VOICES, frames: FRAMES, groups: GROUPS, items: ITEMS } = data
 
 export const plain = (en: string) => en.replace(/[[\]]/g, '')
 

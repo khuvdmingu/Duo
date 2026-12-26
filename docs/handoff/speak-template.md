@@ -35,3 +35,24 @@
 
 - changelog 와 main 합치기는 통합 세션 몫
 - 고친 공용 파일은 줄 추가뿐이다: `App.tsx`, `Home.tsx`(Screen), `Tabs.tsx`, `SettingsScreen.tsx`, `tourScripts.ts`, `usage.ts`, `appFont.ts`, `types.ts`
+
+---
+
+# 사진 32장 더하기 (12/26, 통합 세션, 브랜치 `feat/codex-1226`)
+
+사용자가 남은 코덱스 한도를 쓸 만한 곳에 쓰라고 해서, 시험처럼 사진으로 연습하도록 사진 같은 그림 32장을 더했다. 그림 다섯 장은 그대로 있고 모두 37장이 됐다.
+
+- 그림: `public/img/speak/<id>.webp` (800×600, 한 장 46~139KB, 모두 2.8MB). 코덱스 `gpt-6.2-sol` 로 한 장씩 뽑았다(격자로 뽑지 않음: 얼굴과 작은 물건이 뭉개져서).
+  원본(1448×1086 png), 지시문, 만드는 스크립트는 `work/duo-assets/codex-2026-12-26/speak` 에 있다(`photos.tsv`, `make-groups.mjs`, `run-photos.sh`, `finish-photos.py`, `items-1~3.json`, `merge-items.mjs`).
+- 문장: 그림을 한 장씩 보고 그 그림에 실제로 있는 것만 썼다(개수, 색, 왼쪽과 오른쪽). 지시문에 적은 장면과 다르게 나온 곳은 그림을 따랐다.
+  사람이 없는 그림(책상 위, 아침 식탁)은 둘째 문장을 물건 주어로 썼다(`[A laptop is] sitting …`, `[Honey is] dripping …`).
+- 음성: 새 문장 128개 × 두 목소리 = 256개. `DUO_DIR=<워크트리> node gen-speak.mjs` (Kokoro, CPU, 새로 받는 것 없음).
+- 목록: `speakData.json` 에 `groups` 다섯 개와 그림마다 `group`. 화면은 갈래별로 묶어 보여 주고, 아래 단추의 「다음 것」은 `items` 순서(갈래가 섞이게 적어 둠)대로 고른다.
+  목록이 길어져서 받아쓰기 스위치와 안내 글을 목록 위로 올렸고, 목록 그림은 보일 때만 불러온다(`loading="lazy"`).
+- 새 그림을 더할 때: `photos.tsv` 에 줄 추가 → `make-groups.mjs` → `run-photos.sh` → `finish-photos.py` → 그림을 보고 `items-N.json` 에 문장 → `merge-items.mjs` 의 GROUPS 에 id → `gen-speak.mjs`. `data.test.ts` 가 그림, 음성, 갈래, 겹친 문장을 잡는다.
+
+## 아직 모르는 것 (12/26)
+
+- 폰에서 사진이 또렷한지와 목록 37줄을 내리는 것이 번거롭지 않은지. PC 미리보기로만 봤다.
+- 문장은 영어 원어민 검토를 거치지 않았다. 쉬운 틀(be + -ing, there is, because)만 썼다.
+- 사진은 코덱스가 만든 그림이다. 사람 얼굴은 모두 지어낸 것이고 상표와 글자는 넣지 않게 했다. 그림 속 작은 글자나 손 모양이 어색한 곳이 있을 수 있다(800×600 으로 줄인 것을 한 장씩 봤을 때는 눈에 띄지 않았다).

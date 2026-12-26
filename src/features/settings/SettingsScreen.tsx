@@ -431,7 +431,7 @@ export function SettingsScreen({ onExit, onGuide, onTour, onWidgets, start }: { 
           <Toggle icon={Tag} label="다른 품사 물어보기" hint="뜻 카드가 7일 넘게 버티면, 그 단어가 다른 품사로 쓰일 때의 뜻을 한 번 물어요. 알면 그걸로 끝이고, 모르면 그 뜻만 묻는 카드가 내일부터 나와요. 하루에 여섯 번까지만 물어요. 꺼도 카드 앞면의 품사 표는 그대로 보여요." on={s.posAsk !== false} onChange={(v) => update({ posAsk: v })} />
         </Group>
         <Group title="실험 중인 연습">
-          <Toggle icon={Mic} label="사진 보고 말하기" hint="연습 탭에 입구가 생겨요. 그림 다섯 장으로 DET 말하기 답 틀을 듣고 따라 말해요. 마이크를 쓰고, 녹음은 저장하지 않아요." on={!!s.speakTrain} onChange={(v) => update({ speakTrain: v })} />
+          <Toggle icon={Mic} label="사진 보고 말하기" hint="연습 탭에 입구가 생겨요. 그림과 사진을 보며 DET 말하기 답 틀을 듣고 따라 말해요. 마이크를 쓰고, 녹음은 저장하지 않아요." on={!!s.speakTrain} onChange={(v) => update({ speakTrain: v })} />
         </Group>
         <Group title="빈칸 쓰기">
           <Field icon={Lightbulb} label="빈칸 문장 힌트" hint="「DET 형식」은 시험처럼 앞 글자 절반을 보여 줘요. 「글자 수」는 칸 수만 보여 주고, 「숨김」은 길이도 안 보여 줘서 가장 어려워요.">
