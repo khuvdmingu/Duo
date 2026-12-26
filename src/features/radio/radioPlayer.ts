@@ -310,6 +310,11 @@ async function nativeLoad(ep: Episode, pos: number, play: boolean): Promise<void
 
 /** 서비스가 다음 회차를 이어서 틀 참인가 (이어 틀기가 켜져 있고 남은 회차가 있다) */
 let goesOn = false
+/**
+ * 서비스에 넘기는 차례의 길이. 화면을 끈 채로는 앱이 차례를 다시 넘기지 못해서, 스무 편만 넘기면 세 시간쯤 뒤에 멈췄다 (12/26 코덱스 검토).
+ * 회차 id 만 넘기므로 길어도 가볍다 (60편에 1KB 안쪽)
+ */
+const QUEUE_MAX = 60
 
 /**
  * 이 회차 다음에 틀 차례를 재생 서비스에 넘긴다. 화면이 꺼져 있으면 앱 쪽 코드는 늦거나 멈춰서, 다음 회차로 넘어가는 일은 서비스가 직접 한다.
@@ -318,7 +323,7 @@ let goesOn = false
 export async function tellQueue(id = cur?.id ?? ''): Promise<void> {
   if (!nativeRadio()) return
   const [c, m, { autoNext }] = await Promise.all([loadCatalog(), radioPositions(), getRadioPrefs()])
-  const ids = queueAfter(c.episodes, m, id).slice(0, 20).map((e) => e.id)
+  const ids = queueAfter(c.episodes, m, id).slice(0, QUEUE_MAX).map((e) => e.id)
   goesOn = autoNext && ids.length > 0
   // 옛 앱에는 이 함수가 없다 → 조용히
   await Native.queue({ ids: JSON.stringify(ids), auto: autoNext }).catch(() => {

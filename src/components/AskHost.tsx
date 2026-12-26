@@ -24,7 +24,8 @@ function AskSheet({ q }: { q: AskItem }) {
   if (ios)
     return (
       <Sheet label={q.title} onClose={() => answer(false)} z="z-[70]" className="sheet-in flex w-full max-w-[440px] flex-col gap-2 bg-transparent px-2 pb-sheet">
-        <div data-slot="ask-card" className="flex flex-col overflow-hidden rounded-2xl bg-card">
+        {/* shrink-0: 창이 화면보다 길면(큰 글자, 가로 화면) 카드가 눌려 단추가 잘리지 않고 창이 스크롤되게 */}
+        <div data-slot="ask-card" className="flex shrink-0 flex-col overflow-hidden rounded-2xl bg-card">
           <div className="flex flex-col gap-1 px-4 py-4 text-center">
             <h2 className="text-meta font-semibold text-muted-foreground">{lines(q.title)}</h2>
             {q.text && <p className="text-meta leading-5 text-muted-foreground">{lines(q.text)}</p>}
@@ -43,7 +44,7 @@ function AskSheet({ q }: { q: AskItem }) {
             {q.yes}
           </button>
         </div>
-        <button data-slot="ask-action" className="min-h-14 rounded-2xl bg-card px-4 py-3 text-big font-semibold text-primary" onClick={() => answer(false)}>
+        <button data-slot="ask-action" className="min-h-14 shrink-0 rounded-2xl bg-card px-4 py-3 text-big font-semibold text-primary" onClick={() => answer(false)}>
           {q.no ?? '취소'}
         </button>
       </Sheet>
