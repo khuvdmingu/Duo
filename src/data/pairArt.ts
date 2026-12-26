@@ -128,6 +128,14 @@ export const PAIR_ART: readonly Pair[] = [
   ['training', 'trading'],
   ['prevent', 'pretend'],
   ['promise', 'propose'],
+  ['cheat', 'chest'],
+  ['practise', 'precise'],
+  ['captain', 'caption'],
+  ['councillor', 'counsellor'],
+  ['facility', 'faculty'],
+  ['declare', 'decline'],
+  ['delegate', 'delicate'],
+  ['brave', 'brake'],
 ]
 
 /** 한 판(10문제)에 꼭 넣는 그림 있는 짝의 수: 짝이 적을 때는 같은 짝이 판마다 나오지 않게 하나만 */
