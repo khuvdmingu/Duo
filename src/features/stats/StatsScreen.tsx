@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { Rise, useBeat } from '@/components/beat/Beat'
 import { BookOpenCheck, CalendarClock, CalendarDays, CalendarRange, ChevronDown, Clock, Layers, Sparkles, Trophy, type LucideIcon } from 'lucide-react'
 import { PatternTab } from './PatternTab'
 import { BarChart } from '@/components/BarChart'
@@ -114,9 +115,9 @@ export function StatsScreen({ onExit, onRank, onMeasure }: { onExit: () => void;
           {tab === 'study' && (
             <>
               <div className="grid grid-cols-3 gap-2">
-                <Tile label="누적 답한 카드" value={s.totalCards.toLocaleString()} />
-                <Tile label="답한 시간" value={`${s.totalMinutes}분`} />
-                <Tile label="복습 정답률" value={pct(ins.reviewAcc.ok, ins.reviewAcc.n)} />
+                <Tile label="누적 답한 카드" value={s.totalCards.toLocaleString()} i={0} />
+                <Tile label="답한 시간" value={`${s.totalMinutes}분`} i={1} />
+                <Tile label="복습 정답률" value={pct(ins.reviewAcc.ok, ins.reviewAcc.n)} i={2} />
               </div>
               <SplitCard ins={ins} />
               <Card>
@@ -231,11 +232,12 @@ function DayTable({ s }: { s: Stats }) {
   )
 }
 
-function Tile({ label, value }: { label: string; value: string }) {
+/** i = 차례로 올라오는 순서 (12/27) */
+function Tile({ label, value, i }: { label: string; value: string; i: number }) {
   return (
-    <div className="rounded-lg border bg-card px-3 py-3">
+    <Rise on={useBeat()} at={60 + i * 70} className="rounded-lg border bg-card px-3 py-3">
       <p className="text-xl font-bold tabular-nums">{value}</p>
       <p className="text-xs text-muted-foreground">{label}</p>
-    </div>
+    </Rise>
   )
 }
