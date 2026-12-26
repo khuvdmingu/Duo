@@ -114,3 +114,20 @@ node scripts/images/run.mjs --senses --dry                                     #
   새벽 실행기: `work/duo-assets/night-2026-12-13.sh`(풀릴 때까지 기다렸다가 1 → 2 순서, 기록 `run-night-2026-12-13.log`). 한도는 키위 세션과 같이 쓴다.
 - 그림이 나오면: 확인판(`sense-NNN/_확인판.jpg`, `batch-NNN/_확인판.jpg`)을 보고 이상한 칸은 status redo → 다시 돌리기. 그다음 커밋.
 - node: run.mjs 끝에 부르는 build-words 는 node v24 가 있어야 한다(기본 v14 는 `??=` 에서 깨짐). PATH 앞에 `C:/Users/TOOT/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/bin`.
+
+---
+
+# 다른 품사 뜻 그림 108장 (12/26, 통합 세션, 브랜치 `feat/codex-1226`)
+
+12/24 에 「다른 품사 물어보기」가 생기면서, 익힌 단어의 다른 품사 뜻 가운데 대표 뜻과 줄기가 다른 것(B1~C1 186개)을 앱이 한 번씩 묻게 됐다. 모른다고 답하면 그 뜻만 묻는 카드가 생기는데 그림이 있는 뜻은 5개뿐이었다. 12/12 에는 「품사만 바뀐 같은 뜻」으로 보고 뺀 것들이다.
+
+- 그림 없는 181개를 훑어 뜻이 확실히 다르고 그림으로 갈리는 96개를 골랐다(strike 파업, tap 수도꼭지, seal 바다표범, contract 수축하다, moral 교훈, grant 보조금, breed 품종).
+  뺀 것: 줄기 비교가 놓친 같은 뜻(flow 흐름, kick 발길질, trust 믿다), 그리기 어려운 뜻(warrant 정당화하다, attribute 속성, fluid 유동적인), 민감한 뜻(alcoholic).
+- 뜻 글에 두 뜻이 같이 있으면 대표 뜻과 더 먼 쪽을 그렸다(release 출시, charge 충전하다). seal 은 바다표범이 도장을 찍는 한 장면으로, plug 는 플러그와 마개를 한 장에 넣었다.
+- 장면: `data/inbox/sense/i-pos-senses.tsv` → `import-sense-scenes --by fable-5.2` → `run.mjs --senses --calls 4 --par 2 --assets ../duo-assets/codex-2026-12-26`.
+  판과 칸 원본, 확인판은 `work/duo-assets/codex-2026-12-26/sense-001~004`.
+- 2차로 12개를 더 그렸다(`data/inbox/sense/j-pos-senses-2.tsv`, `sense-005`). 12/25 결정으로 새로 묻게 된 19개 가운데 1차에 없던 것(shelter 보호하다, parallel 유사점과 A1, A2 단어 일곱: most 가장, opposite 맞은편에, order 명령하다, post 게시하다, return 반납, right 오른쪽, cycle 자전거를 타다)과, 뜻이 확실히 다른 셋(iron 다림질하다, stem 막다, direct 곧바로)이다.
+  19개 가운데 capital 의 「대문자의」만 뺐다(글자를 그려야 해서 그림 규칙에 어긋난다).
+  A1, A2 단어의 뜻은 기본 대기열에 안 잡힌다. `run.mjs --senses --levels B2,C1,B1,A2,A1` 로 돌린다.
+- 그림 108장은 확인판 다섯 장에서 한 칸씩 뜻과 맞춰 봤고 다시 뽑은 것은 없다.
+- B1 이상에서 남은 다른 품사 뜻 80개는 일부러 뺀 것이다. 대기열은 비어 있다.
