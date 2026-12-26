@@ -31,9 +31,9 @@ function near(term: string, ko: string | undefined, q: string): number | null {
 export function searchEpisodes(eps: Episode[], query: string, ko: Record<string, string> = {}, phrases: Record<string, IndexEntry[]> = {}): Hit[] {
   const q = query.trim().toLowerCase().replace(/\s+/g, ' ')
   const bare = q.replace(/^-+|-+$/g, '')
-  // 영어 한 글자는 거의 모두 걸려서 두 글자부터
-  if (!bare || /^[a-z]$/.test(bare)) return []
   const affixOnly = bare !== q
+  // 영어 한 글자는 거의 모두 걸려서 두 글자부터. 줄표를 붙인 접사(e-)는 그 접사 회차만 찾으므로 한 글자도 받는다 (12/26 코덱스 검토)
+  if (!bare || (!affixOnly && /^[a-z]$/.test(bare))) return []
   const out: (Hit & { rank: number })[] = []
   for (const ep of sortEpisodes(eps)) {
     const mark = affixMarks(ep).find((m) => (affixOnly ? m === q : m.replace(/-/g, '') === bare))

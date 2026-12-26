@@ -27,6 +27,12 @@ describe('라디오 회차 찾기', () => {
     expect(ids('-ment')).toEqual(['a-ment'])
     expect(ids('re-')).toEqual(['a-re'])
   })
+  it('줄표를 붙인 한 글자 접사도 찾는다 (ex- 회차의 e-)', () => {
+    expect(ids('e-')).toEqual(['a-ex'])
+    expect(ids('ec-')).toEqual(['a-ex'])
+    // 없는 한 글자 접사는 그대로 아무것도 안 나온다
+    expect(ids('z-')).toEqual([])
+  })
   it('주제로도 찾는다', () => {
     expect(ids('억양')).toContain('p-intonation')
     expect(ids('사진').length).toBeGreaterThan(1)

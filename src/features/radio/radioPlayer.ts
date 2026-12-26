@@ -357,7 +357,9 @@ export async function openEpisode(ep: Episode, o: { at?: number; autoplay?: bool
   const file = await localFile(ep)
   const src = file ? (nativeRadio() ? file.path : file.url) : audioRemote(ep, c.audioBase)
   if (file && !nativeRadio()) void touchFile(ep.id)
-  emit({ id: ep.id, pos: at, dur: saved?.dur || ep.durationSec, playing: false, loading: true, ended: false, speed: prefs.speed, error: null, local: !!file })
+  // 폰에서 바로 틀려고 연 회차는 처음부터 트는 중으로 둔다: 음성을 받는 동안 단추가 ▶ 로 보여서, 멈추려고 눌러도 재생 요청이 됐다 (12/26 코덱스 검토).
+  // 웹은 아래 radioPlay 가 곧바로 트는 중으로 바꾼다
+  emit({ id: ep.id, pos: at, dur: saved?.dur || ep.durationSec, playing: nativeRadio() && !!o.autoplay, loading: true, ended: false, speed: prefs.speed, error: null, local: !!file })
   mediaMeta(ep, categoryOf(c, ep.category).label)
   if (nativeRadio()) {
     listenNative()
@@ -369,7 +371,7 @@ export async function openEpisode(ep: Episode, o: { at?: number; autoplay?: bool
       await nativeLoad(ep, at, !!o.autoplay)
       if (o.autoplay && wantPlay) holdOthers(true)
     } catch {
-      emit({ loading: false, error: '재생을 시작하지 못했어요. 재생 단추를 다시 눌러 보세요.' })
+      emit({ playing: false, loading: false, error: '재생을 시작하지 못했어요. 재생 단추를 다시 눌러 보세요.' })
     }
     return
   }
@@ -395,6 +397,11 @@ export function radioPlay() {
     const at = st.ended ? 0 : st.pos
     emit({ playing: true, ended: false })
     holdOthers(true)
+    // 음성을 받는 중이면 다 받은 뒤 틀게만 해 둔다 (다시 넘기면 받기부터 새로 걸었다)
+    if (fetchingId === ep.id) {
+      wantPlay = true
+      return
+    }
     // 서비스가 오래 멈춰 있다 끝났으면 이 회차를 그 자리부터 다시 넘긴다
     void Native.state()
       .then((s) => (s.alive && s.id === ep.id ? Native.play() : nativeLoad(ep, at, true)))

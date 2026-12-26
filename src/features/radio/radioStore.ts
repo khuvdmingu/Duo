@@ -156,8 +156,16 @@ export async function getRadioPrefs(): Promise<RadioPrefs> {
   return { ...DEFAULT_PREFS, ...(await getKV<Partial<RadioPrefs>>(PREFS_KEY, {})) }
 }
 
-export async function setRadioPrefs(p: Partial<RadioPrefs>): Promise<RadioPrefs> {
-  const next = { ...(await getRadioPrefs()), ...p }
-  await setKV(PREFS_KEY, next)
-  return next
+/** 저장은 한 줄로 세운다: 빠르기와 이어 틀기를 거의 동시에 바꾸면 둘 다 옛 값을 읽고 써서 한쪽이 덮였다 (12/26 코덱스 검토) */
+let prefsQueue: Promise<unknown> = Promise.resolve()
+
+export function setRadioPrefs(p: Partial<RadioPrefs>): Promise<RadioPrefs> {
+  const run = prefsQueue.then(async () => {
+    const next = { ...(await getRadioPrefs()), ...p }
+    await setKV(PREFS_KEY, next)
+    return next
+  })
+  // 앞 저장이 실패해도 다음 저장은 이어서 한다
+  prefsQueue = run.catch(() => {})
+  return run
 }
