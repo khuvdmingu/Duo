@@ -695,8 +695,21 @@ export function Home({ go, onFeature, onStudy, startReq = 0, onStartHandled }: {
               <Emoji name="bullseye" className="size-6" />
               {gh.title}
             </CardTitle>
+            {/* 뜻 덩어리마다 묶는다: 좁은 화면에서 「(전체」와 숫자 사이, 「D-」와 숫자 사이가 갈라지지 않게 (12/27) */}
             <p className="text-sm text-muted-foreground">
-              아는 단어 <b className="text-foreground tabular-nums">{d.goal.known}</b> / 목표 {d.goal.target}개 (전체 {d.goal.total}개){gh.dday && `, ${gh.dday}`}
+              <span className="whitespace-nowrap">
+                아는 단어 <b className="text-foreground tabular-nums">{d.goal.known}</b>
+              </span>{' '}
+              <span className="whitespace-nowrap">/ 목표 {d.goal.target}개</span>{' '}
+              <span className="whitespace-nowrap">
+                (전체 {d.goal.total}개){gh.dday && ','}
+              </span>
+              {gh.dday && (
+                <>
+                  {' '}
+                  <span className="whitespace-nowrap">{gh.dday}</span>
+                </>
+              )}
             </p>
             {d.goal.known > 0 && (
               <p className="text-meta text-muted-foreground">

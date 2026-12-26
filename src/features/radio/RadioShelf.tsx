@@ -183,7 +183,7 @@ function CatTab({ icon, short, label, tone, on, onClick }: { icon: string; short
       onClick={onClick}
       className={cn('flex min-h-12 min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-[20px] text-cap leading-4 font-semibold whitespace-nowrap transition-colors', tone, on ? 'bg-background text-foreground ring-1 ring-[var(--rc,var(--primary))]' : 'text-muted-foreground')}
     >
-      <span aria-hidden className="text-[18px] leading-5">
+      <span aria-hidden className="text-[1.125rem] leading-5">
         {icon}
       </span>
       {short}
@@ -326,7 +326,7 @@ function CategoryPage({ cat, eps, left, ctx }: { cat: Category; eps: Episode[]; 
   return (
     <div className={cn('flex flex-col gap-6', look.tone)}>
       <header className="flex items-center gap-3">
-        <span aria-hidden className="rc-tile grid size-14 shrink-0 place-items-center rounded-[18px] text-[28px] leading-none">
+        <span aria-hidden className="rc-tile grid size-14 shrink-0 place-items-center rounded-[18px] text-[1.75rem] leading-none">
           {cat.icon}
         </span>
         <div className="flex min-w-0 flex-1 flex-col gap-1.5">
