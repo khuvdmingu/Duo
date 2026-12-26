@@ -651,7 +651,8 @@ function DiffLine({ d }: { d: Diff }) {
         {subName(d.gp, d.sub)}
         {(d.want || d.got) && (
           <span lang="en" className="ml-1.5 font-word font-normal text-foreground/80">
-            {d.got ? <s className="opacity-70">{d.got === '∅' ? '(없음)' : d.got}</s> : null}
+            {/* 둘 다 되는 답(무른 차이)에는 줄을 긋지 않는다 (12/27) */}
+            {d.got ? d.hard ? <s className="opacity-70">{d.got === '∅' ? '(없음)' : d.got}</s> : d.got === '∅' ? '(없음)' : d.got : null}
             {d.got && d.want ? ' → ' : ''}
             {d.want ? (d.want === '∅' ? '(없음)' : d.want) : d.got ? ' → (없음)' : ''}
           </span>

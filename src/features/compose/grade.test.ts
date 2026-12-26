@@ -118,6 +118,17 @@ describe('같음 · 받아 주는 꼴', () => {
     expect([...VERB_BOTH.keys()].filter((k) => !seen.has(k))).toEqual([])
   })
 
+  it('하나로도 여럿으로도 보는 주어 뒤의 동사는 둘 다 맞다 (12/27)', () => {
+    const sub = (en: string, mine: string) => gradeWrite(item(en), mine, lex, en).diffs.map((d) => `${d.gp}.${d.sub}`).join(' ')
+    expect(sub('The [team] is ready.', 'The team are ready')).toBe('agr.either')
+    expect(sub('The [staff] at the hotel was kind.', 'The staff at the hotel were kind')).toBe('agr.either')
+    expect(sub('The [team] keeps winning.', 'The team keep winning')).toBe('agr.either')
+    expect(sub('The [news] is good.', 'The news are good')).toBe('agr.agr')
+    expect(sub('The [teams] are ready.', 'The teams is ready')).toBe('agr.agr')
+    const agr = (en: string) => trapCandidates(tokenize(en, lex), lex).filter((x) => x.gp === 'agr').length
+    expect([agr('The [team] is ready.'), agr('The [dog] is ready.')]).toEqual([0, 1])
+  })
+
   it('한국어 뜻으로 수나 관사를 알 수 없으면 틀렸다고 하지 않는다 (12/27)', () => {
     const res = (en: string, mine: string, ko = '') => {
       const g = gradeWrite({ ...item(en), ko }, mine, lex, en)

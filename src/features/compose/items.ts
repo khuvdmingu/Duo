@@ -1,6 +1,6 @@
 import type { FormKind } from '@/lib/wordForms'
 import {
-  aOrAn, DIRECT_VERBS, findGPs, formOf, IN_ON_AT_BOTH, isInfinitiveTo, LIGHT_TRAPS, LIGHT_VERBS, PREP_GROUPS, PREPS, prepHead, THE_ONLY, theFineAt, theOnlyAt, verbEither, TIME_NOUN, TIME_STARTERS,
+  agrEither, aOrAn, DIRECT_VERBS, findGPs, formOf, IN_ON_AT_BOTH, isInfinitiveTo, LIGHT_TRAPS, LIGHT_VERBS, PREP_GROUPS, PREPS, prepHead, THE_ONLY, theFineAt, theOnlyAt, verbEither, TIME_NOUN, TIME_STARTERS,
   tokenize, zeroArticleAt, type GP, type Lexicon, type Tok,
 } from './tokens'
 import * as T from './tuning'
@@ -318,10 +318,10 @@ export function trapCandidates(ans: Tok[], lex: Lexicon, colloc = false, ko = ''
     }
     if (t.form === '3sg') {
       const b = formTok(lex, t, undefined)
-      if (b) out.push({ gp: 'agr', tok: b, vs: i })
+      if (b && !agrEither(ans, i)) out.push({ gp: 'agr', tok: b, vs: i })
     }
     const sw = AUX_SWAP[t.k]
-    if (sw) out.push({ gp: sw[1], tok: { t: sw[0], k: sw[0], cls: 'aux', lem: t.lem }, vs: i })
+    if (sw && !(sw[1] === 'agr' && agrEither(ans, i))) out.push({ gp: sw[1], tok: { t: sw[0], k: sw[0], cls: 'aux', lem: t.lem }, vs: i })
   })
   // 동사 고르기: 연어의 첫 가벼운 동사 → 다른 가벼운 동사 (같은 꼴로)
   const v = ans[0]
@@ -465,7 +465,7 @@ export function slotCandidates(ans: Tok[], lex: Lexicon, rng: Rng): Omit<Slot, '
     const nx = ans[i + 1]
     if (wrong && isVerbLike(lex, t) && nx && nx.cls !== 'prep' && !nx.target)
       out.push({ kind: 'pick', at: i + 1, len: 0, gp: 'prep', answer: ZERO, options: [...wrong.slice(0, 2), ZERO] })
-    if (t.w && isVerbLike(lex, t) && (t.form === 'past' || t.form === '3sg' || t.form === 'ing')) {
+    if (t.w && isVerbLike(lex, t) && (t.form === 'past' || (t.form === '3sg' && !agrEither(ans, i)) || t.form === 'ing')) {
       const base = formOf(lex, t.w, undefined)
       const other = t.form === '3sg' ? formOf(lex, t.w, 'past') : t.form === 'past' ? formOf(lex, t.w, 'ing') : formOf(lex, t.w, 'past')
       const opts = [...new Set([t.k, base, other].filter((x): x is string => !!x))]

@@ -94,6 +94,16 @@ keep journal:have,make|keep hold:get,take,have|keep balance:get,have|keep touch:
   const [k, v] = x.split(':')
   return [k, v.split(',')] as [string, string[]]
 }))
+/** 하나로도 여럿으로도 보는 주어 (the team is / are): 영국식과 미국식이 다르다. news, politics 처럼 단수로만 쓰는 말은 넣지 않는다 */
+const TEAM_LIKE = new Set(['team', 'staff', 'family', 'committee', 'jury', 'audience', 'crew', 'government', 'majority', 'minority', 'group', 'couple', 'crowd', 'band', 'data', 'public', 'media', 'press', 'none', 'council', 'party', 'army', 'choir', 'orchestra', 'club', 'class'])
+/** i 자리 동사를 단수로 써도 복수로 써도 되나: the team is / are, If I were / was you */
+export function agrEither(toks: readonly Tok[], i: number): boolean {
+  if ((toks[i]?.k === 'were' || toks[i]?.k === 'was') && toks.slice(0, i).some((t) => t.k === 'if' || t.lem === 'wish' || t.k === 'wish')) return true
+  // 바로 앞이거나, the staff at the hotel were 처럼 앞말 덩어리를 사이에 둔 주어
+  for (let j = i - 1; j >= Math.max(0, i - 5); j--)
+    if (toks[j].form !== 'pl' && TEAM_LIKE.has(toks[j].lem ?? toks[j].k) && (j === i - 1 || toks[j + 1].cls === 'prep')) return true
+  return false
+}
 /** 이 연어의 첫 동사를 lv 로 바꿔도 맞나 */
 export function verbEither(toks: readonly Tok[], lv: string): boolean {
   const v = toks[0]?.lem ?? toks[0]?.k

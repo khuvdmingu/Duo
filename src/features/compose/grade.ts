@@ -3,7 +3,7 @@ import { classifySpelling, type SpellKind } from '@/srs/mistakes'
 import type { Item, Slot } from './items'
 import { numEither, prepSame, ZERO } from './items'
 import { matchNumbers } from './numbers'
-import { DIRECT_VERBS, isInfinitiveTo, keyOf, LIGHT_VERBS, theFineAt, theOnlyAt, tokenize, verbEither, type GP, type Lexicon, type Tok } from './tokens'
+import { agrEither, DIRECT_VERBS, isInfinitiveTo, keyOf, LIGHT_VERBS, theFineAt, theOnlyAt, tokenize, verbEither, type GP, type Lexicon, type Tok } from './tokens'
 
 /*
  * 채점과 틀린 곳 나누기 (12/11, 문서 4·5장). 순수 함수.
@@ -174,7 +174,11 @@ function classifySub(R: Tok[], A: Tok[], ri: number, ai: number, ctx: ClassifyCt
       const same = !ctx.heard && numEither(R, ri, ctx.lex, ctx.ko)
       return { gp: 'num', sub: same ? 'either' : r.form === 'pl' ? 'pl' : 'sg', hard: !same, ...base }
     }
-    if (r.form === '3sg' || a.form === '3sg' || isAgrPair(r.k, a.k)) return { gp: 'agr', sub: 'agr', hard: true, ...base }
+    if (r.form === '3sg' || a.form === '3sg' || isAgrPair(r.k, a.k)) {
+      // team keeps / keep 은 둘 다 되지만 team kept / keep 은 때가 다르다
+      const same = !ctx.heard && r.form !== 'past' && a.form !== 'past' && r.form !== 'ing' && a.form !== 'ing' && agrEither(R, ri)
+      return { gp: 'agr', sub: same ? 'either' : 'agr', hard: !same, ...base }
+    }
     if ((r.form === 'ing') !== (a.form === 'ing') && (R[ri - 1]?.cls === 'prep' || A[ai - 1]?.cls === 'prep'))
       return { gp: 'form', sub: 'to', hard: true, ...base }
     return { gp: 'tense', sub: 'form', hard: true, ...base }
@@ -185,7 +189,7 @@ function classifySub(R: Tok[], A: Tok[], ri: number, ai: number, ctx: ClassifyCt
   }
   if (closeSpelling(r.k, a.k)) return { gp: 'spell', sub: 'spell', hard: !!r.target, spell: classifySpelling(a.k, r.k), ...base }
   const syn = r.w ? ctx.lex.syn.get(r.w) : undefined
-  if (syn && (syn.includes(a.k) || (a.lem && syn.includes(a.lem)))) return { gp: 'word', sub: 'syn', hard: false, ...base }
+  if (!ctx.heard && syn && (syn.includes(a.k) || (a.lem && syn.includes(a.lem)))) return { gp: 'word', sub: 'syn', hard: false, ...base }
   if (!r.cls && !a.cls) return { gp: 'word', sub: 'word', hard: true, ...base }
   if (r.cls === 'aux' || r.cls === 'modal' || a.cls === 'aux' || a.cls === 'modal') return { gp: 'tense', sub: 'form', hard: true, ...base }
   return { gp: 'etc', sub: 'etc', hard: true, ...base }
