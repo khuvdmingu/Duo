@@ -21,6 +21,7 @@ import { speaker } from '@/speech/tts'
 import { quizExampleAt, senseExamples } from './WordDetail'
 import { koParts } from '@/data/senses'
 import { KNOWN_STABILITY_DAYS } from '@/data/types'
+import { BOTH_FIT } from '@/data/confuseHint'
 
 /*
  * 헷갈리는 철자 구분 (12/7): adapt·adopt, infection·injection 처럼 철자가 비슷한 짝을 문장 빈칸에서 고른다.
@@ -46,7 +47,7 @@ interface Q {
   answer: string
   /** ko2 = 둘째 뜻 (철자 구분에서만): 짝 그림이 둘째 뜻을 그린 단어가 있어서 그림 아래에는 두 뜻을 같이 쓴다 (adopt 의 입양하다, principal 의 교장) */
   options: { lemma: string; ko: string; ok: boolean; ko2?: string }[]
-  /** 철자 구분에서도 고르기 전에 해석을 보여 줄까 (문법 낱말끼리 품사까지 같은 짝) */
+  /** 철자 구분에서도 고르기 전에 해석을 보여 줄까 (문법 낱말끼리 품사까지 같은 짝, 문장에 다른 보기도 어울리는 단어) */
   hint?: boolean
 }
 
@@ -120,7 +121,8 @@ export async function buildRound(): Promise<Q[]> {
       after: t.after,
       answer: t.target,
       options: shuffle([{ lemma: w.lemma, ko: w.ko, ko2: w.moreSenses?.[0]?.ko, ok: true }, ...others.map((o) => ({ lemma: o.lemma, ko: o.ko, ko2: o.moreSenses?.[0]?.ko, ok: false }))]),
-      hint: GRAMMAR_POS.has(w.pos) && others.some((o) => o.pos === w.pos),
+      // 문법 낱말끼리 품사까지 같거나, 읽어 보니 다른 보기도 문장에 어울리는 단어 (data/confuseHint.ts)
+      hint: BOTH_FIT.has(w.id) || (GRAMMAR_POS.has(w.pos) && others.some((o) => o.pos === w.pos)),
     }
   }
   // 그림 있는 짝(유명한 혼동 짝과 철자가 비슷한 짝)은 한 판에 하나나 둘을 꼭 넣는다 (12/26, pairArt.ts): 내 단어가 먼저이고, 내 단어에 없으면 아직 안 배운 단어에서 고른다.

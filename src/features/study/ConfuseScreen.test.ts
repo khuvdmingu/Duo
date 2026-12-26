@@ -158,4 +158,13 @@ describe('buildRound (헷갈리는 철자)', () => {
     const hint = (l: string) => !!qs.find((q) => q.word.lemma === l)!.hint
     expect([hint('wherever'), hint('lose'), hint('desert')]).toEqual([true, false, false])
   })
+
+  it('문장에 다른 보기도 어울린다고 적어 둔 단어도 해석을 먼저 보여 준다 (12/27: minister 와 ministry)', async () => {
+    await db.words.bulkPut([
+      word({ id: 'minister#n', lemma: 'minister', pos: 'n', ko: '장관', status: 'learning', conf: ['ministry#n'], examples: [{ en: 'The health [minister] announced new rules for hospitals.', ko: '보건부 장관이 병원에 관한 새 규정을 발표했다.' }] }),
+      word({ id: 'ministry#n', lemma: 'ministry', pos: 'n', ko: '부처', status: 'new', conf: ['minister#n'], examples: [] }),
+    ])
+    const qs = await buildRound()
+    expect(qs.find((q) => q.word.lemma === 'minister')!.hint).toBe(true)
+  })
 })
