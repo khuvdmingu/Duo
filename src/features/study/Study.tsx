@@ -1812,7 +1812,7 @@ function Done({ s, onExit, onDecisions, onMistakes, onAgain, onGo, beat }: { s: 
         {s.bets && (
           <div className={cn('flex w-full flex-col gap-1 rounded-lg border border-warning/40 bg-warning/5 px-4 py-3 text-left', on && 'bt-rise')} style={on ? ({ '--at': T.rest + 90 } as CSSProperties) : undefined}>
             <span className="text-body font-bold">
-              🎯 확신 적중 {s.bets.won}/{s.bets.won + s.bets.lost}, 보너스 +{s.bets.won}
+              🎯 확신 적중 <Count on={on} at={T.rest + 260} to={s.bets.won} />/{s.bets.won + s.bets.lost}, 보너스 +<Count on={on} at={T.rest + 420} to={s.bets.won} />
             </span>
             {s.bets.acc && (
               <span className="text-meta text-muted-foreground">

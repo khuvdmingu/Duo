@@ -5,7 +5,7 @@ import { lines } from '@/components/Lines'
 import { cn } from '@/lib/utils'
 import type { CSSProperties } from 'react'
 import './fine/fine.css'
-import { useWas } from '@/components/beat/Beat'
+import { Fresh, useWas } from '@/components/beat/Beat'
 import { fineMotion } from './lab'
 import { KEEP_CARDS, dayKey, keptDay } from '@/srs/streak'
 import { FREEZE_MAX, placeWager, wagerView, type StreakPlusState } from './streakPlus'
@@ -114,7 +114,11 @@ export function StreakPlusPanel({ sp, onChange }: { sp: StreakPlusState; onChang
       <p className="flex flex-wrap items-center gap-x-1.5 text-meta text-muted-foreground">
         <Snowflake className="size-4 text-sky-500" aria-hidden />
         <span className="whitespace-nowrap">
-          쉬는 날 카드 <b className="text-foreground tabular-nums">{sp.freezes}</b>/{FREEZE_MAX}장,
+          쉬는 날 카드{' '}
+          <b className="text-foreground tabular-nums">
+            <Fresh k="home.sp.freeze" value={sp.freezes} />
+          </b>
+          /{FREEZE_MAX}장,
         </span>
         <span className="text-cap whitespace-nowrap">하루 빠지면 저절로 막아 줘요</span>
       </p>
