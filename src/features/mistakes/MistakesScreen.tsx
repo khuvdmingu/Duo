@@ -18,7 +18,7 @@ import { markTyped, spellAdvice } from '@/lib/spellDiff'
 import { cn, plainDots } from '@/lib/utils'
 import { acceptAlts } from '@/lib/wordForms'
 import { speaker } from '@/speech/tts'
-import { SPELL_KIND, recentMistakes, spellPatterns, viewMistakes, type MissFilter, type MissSkill, type MissSort, type MistakeRow, type SpellKind, type WordMiss } from '@/srs/mistakes'
+import { SPELL_KIND, answerOf, recentMistakes, spellPatterns, viewMistakes, type MissFilter, type MissSkill, type MissSort, type MistakeRow, type SpellKind, type WordMiss } from '@/srs/mistakes'
 import { acceptTyped, normalize } from '@/srs/grading'
 import { tipsFor, type Tip } from '@/srs/tips'
 import { WRONG_NOTE, wrongKind } from '@/srs/wrongNote'
@@ -104,12 +104,13 @@ export function MistakesScreen({ onExit, days: fixedDays }: { onExit: () => void
   }
   useEffect(load, [view?.days]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  const tipsOf = (r: MistakeRow): Tip[] => tipsFor(r.word, { skill: r.skill, typed: r.typed, confusedWith: r.confusedWith, mixed: r.mixed, koOf: (l) => koMap.get(l) })
+  const tipsOf = (r: MistakeRow): Tip[] => tipsFor(r.word, { skill: r.skill, typed: r.typed, answers: r.answers, confusedWith: r.confusedWith, mixed: r.mixed, koOf: (l) => koMap.get(l) })
   /** 단어 하나에 기술이 여럿이면 쓴 답 · 헷갈린 짝 · 뜻을 합쳐 팁을 만든다 */
   const tipsOfG = (g: WordMiss): Tip[] =>
     tipsFor(g.word, {
       skill: g.rows[0].skill,
       typed: g.rows.flatMap((r) => r.typed),
+      answers: Object.assign({}, ...g.rows.map((r) => r.answers)),
       confusedWith: g.rows.flatMap((r) => r.confusedWith),
       mixed: g.rows.flatMap((r) => r.mixed),
       koOf: (l) => koMap.get(l),
@@ -277,7 +278,8 @@ export function MistakesScreen({ onExit, days: fixedDays }: { onExit: () => void
                         {open !== key && <span className="truncate text-meta text-muted-foreground">{plainDots(g.word.ko)}</span>}
                         {typedRow && (
                           <span lang="en" className="font-word text-note">
-                            내 답 <Diff typed={typedRow.typed[0]} answer={g.word.lemma} />
+                            내 답 <Diff typed={typedRow.typed[0]} answer={answerOf(typedRow, typedRow.typed[0])} />
+                            {answerOf(typedRow, typedRow.typed[0]) !== g.word.lemma && <span className="text-muted-foreground"> → {answerOf(typedRow, typedRow.typed[0])}</span>}
                             {typedRow.typed.length > 1 && <span className="text-muted-foreground"> 외 {typedRow.typed.length - 1}</span>}
                           </span>
                         )}

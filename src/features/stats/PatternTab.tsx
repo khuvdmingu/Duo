@@ -5,6 +5,7 @@ import { db } from '@/db/db'
 import type { Level } from '@/data/types'
 import { cn } from '@/lib/utils'
 import { getSettings } from '@/srs/session'
+import { spellAnswer } from '@/srs/mistakes'
 import { learnerModel, type LearnerModel } from '@/srs/model'
 
 /*
@@ -149,6 +150,7 @@ export function PatternTab() {
                 <span className="flex min-w-0 flex-wrap items-baseline gap-x-2">
                   <span lang="en" className="font-word text-body font-semibold">{s.lemma}</span>
                   {s.typed && <span lang="en" className="font-word text-danger line-through">{s.typed}</span>}
+                  {s.answer && s.answer !== s.lemma && <span lang="en" className="font-word text-muted-foreground">→ {s.answer}</span>}
                 </span>
                 <span className="shrink-0 tabular-nums text-muted-foreground">철자 {s.misses}번 틀림</span>
               </div>
@@ -190,6 +192,8 @@ interface SpellWeak {
   lemma: string
   misses: number
   typed?: string
+  /** 그 자리의 정답 (빈칸이 바뀐 꼴이면 표제어와 다르다) */
+  answer?: string
 }
 
 /** 최근 30일 빈칸(철자)에서 틀렸지만 뜻은 아는 단어 (뜻 카드 기억 3일 넘음 또는 아는 단어), 많이 틀린 순 8개 */
@@ -200,11 +204,14 @@ async function spellingWeakWords(): Promise<SpellWeak[]> {
     .aboveOrEqual(since)
     .and((l) => l.skill === 'spelling' && !l.correct)
     .toArray()
-  const by = new Map<string, { misses: number; typed?: string }>()
+  const by = new Map<string, { misses: number; typed?: string; ex?: string }>()
   for (const l of misses) {
     const x = by.get(l.wordId) ?? { misses: 0 }
     x.misses++
-    if (l.typed) x.typed = l.typed
+    if (l.typed) {
+      x.typed = l.typed
+      x.ex = l.ex
+    }
     by.set(l.wordId, x)
   }
   const ids = [...by.keys()]
@@ -212,7 +219,10 @@ async function spellingWeakWords(): Promise<SpellWeak[]> {
   return ids
     .map((id, i) => ({ id, w: words[i], m: meaning[i] }))
     .filter((x) => x.w && (x.w.status === 'known' || (x.m?.fsrs.stability ?? 0) >= 3))
-    .map((x) => ({ lemma: x.w!.lemma, ...by.get(x.id)! }))
+    .map((x) => {
+      const { misses, typed, ex } = by.get(x.id)!
+      return { lemma: x.w!.lemma, misses, typed, answer: typed ? spellAnswer(x.w!, typed, ex) : undefined }
+    })
     .sort((a, b) => b.misses - a.misses)
     .slice(0, 8)
 }

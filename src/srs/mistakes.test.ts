@@ -1,8 +1,9 @@
 import 'fake-indexeddb/auto'
 import { describe, expect, it } from 'vitest'
 import { db } from '@/db/db'
-import { buildMistakes, classifySpelling, recentMistakes, spellPatterns, viewMistakes, type MissFilter, type MistakeRow } from './mistakes'
+import { buildMistakes, classifySpelling, spellAnswer, recentMistakes, spellPatterns, viewMistakes, type MissFilter, type MistakeRow } from './mistakes'
 import type { LogRow, Word } from '@/data/types'
+import { tipsFor } from './tips'
 
 describe('오답노트: 철자 실수 나누기 (12/10)', () => {
   it.each([
@@ -135,6 +136,34 @@ describe('오답노트 기간은 0시에 바뀐다 (12/25)', () => {
     expect(await ids(1)).toEqual(['a#n'])
     expect(await ids(7)).toEqual(['a#n', 'b#n', 'c#n'])
     expect(await ids(0)).toHaveLength(4)
+  })
+})
+
+describe('빈칸이 바뀐 꼴이면 그 꼴과 견준다 (12/27)', () => {
+  const prefer = { id: 'prefer#v', lemma: 'prefer', pos: 'v', posList: ['v'], ko: '선호하다', level: 'B1', examples: [{ en: 'I [prefer] tea.' }, { en: 'She [preferred] tea.' }], quiz: [{ en: 'He [preferred] to walk.' }] } as unknown as Word
+
+  it('보여 준 예문에서 정답을 찾고, 옛 기록이면 가장 가까운 꼴로 본다', () => {
+    expect(spellAnswer(prefer, 'prefered', 'e1')).toBe('preferred')
+    expect(spellAnswer(prefer, 'prefer', 'q0')).toBe('preferred')
+    expect(spellAnswer(prefer, 'prefur', 'e0')).toBe('prefer')
+    expect(spellAnswer(prefer, 'prefered')).toBe('preferred')
+    expect(spellAnswer(prefer, 'prefar')).toBe('prefer')
+    // 없는 예문을 가리키는 기록
+    expect(spellAnswer(prefer, 'prefar', 'e9')).toBe('prefer')
+  })
+
+  it('실수 종류, 예, 외우는 팁이 모두 preferred 를 말한다', async () => {
+    const log = (typed: string, ex?: string, skill = 'spelling') => ({ cardId: `prefer#v|${skill}`, wordId: 'prefer#v', skill, at: 1, rating: 1, correct: false, ms: 1, typed, ex }) as LogRow
+    const [r] = await buildMistakes([log('prefered', 'e1')], [], async () => [prefer])
+    expect(r.answers).toEqual({ prefered: 'preferred' })
+    expect(spellPatterns([r])).toEqual([{ kind: 'double', n: 1, examples: [{ typed: 'prefered', answer: 'preferred' }] }])
+    expect(tipsFor(prefer, { skill: 'spelling', typed: r.typed, answers: r.answers })[0].text).toBe('겹치는 글자 rr: prefeRRed')
+    // 꼴만 다르게 썼으면 철자가 아니라 꼴을 말한다
+    const [f] = await buildMistakes([log('prefer', 'q0')], [], async () => [prefer])
+    expect(tipsFor(prefer, { skill: 'spelling', typed: f.typed, answers: f.answers })[0].text).toBe('같은 단어의 다른 꼴이에요. 이 자리에는 preferred')
+    // 듣기 카드는 표제어를 들려준다
+    const [h] = await buildMistakes([log('prefered', 'e1', 'listening')], [], async () => [prefer])
+    expect(h.answers).toBeUndefined()
   })
 })
 

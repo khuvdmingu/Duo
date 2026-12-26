@@ -48,7 +48,8 @@ const uniq = (xs: string[]) => [...new Set(xs.map((x) => x.trim()).filter(Boolea
 export function buildNotesQuestion(gs: WordMiss[]): string {
   const item = (g: WordMiss, i: number) => {
     const w = g.word
-    const typed = uniq(g.rows.flatMap((r) => r.typed))
+    // 빈칸이 바뀐 꼴이었으면 정답도 적는다: prefered (정답 preferred)
+    const typed = uniq(g.rows.flatMap((r) => r.typed.map((t) => (r.answers?.[t] ? `${t} (정답 ${r.answers[t]})` : t))))
     const confused = uniq(g.rows.flatMap((r) => r.confusedWith))
     const mixed = uniq(g.rows.flatMap((r) => r.mixed.map((m) => (m.lemma ? `${m.ko.split(/[;,]/)[0]}(${m.lemma})` : m.ko.split(/[;,]/)[0]))))
     return [

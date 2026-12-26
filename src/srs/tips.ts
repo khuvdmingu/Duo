@@ -1,6 +1,7 @@
 import type { Word } from '@/data/types'
 import { markTyped } from '@/lib/spellDiff'
 import { classifySpelling } from './mistakes'
+import { wrongKind } from './wrongNote'
 import { plainDots } from '@/lib/utils'
 
 /*
@@ -20,6 +21,8 @@ export interface Tip {
 export interface TipInput {
   skill: 'meaning' | 'spelling' | 'listening'
   typed?: string[]
+  /** 쓴 답 → 그 자리의 정답 (빈칸이 preferred 처럼 바뀐 꼴일 때, mistakes.ts) */
+  answers?: Record<string, string>
   confusedWith?: string[]
   mixed?: { ko: string; lemma?: string }[]
   /** 다른 단어의 뜻 찾기 (헷갈리는 철자 짝의 뜻을 보여 줄 때) */
@@ -35,10 +38,10 @@ export function markAnswer(answer: string, typed: string): string {
 
 const first = (ko: string) => ko.split(/[;,·/]/)[0].trim()
 
-function spellTip(word: Word, typed: string, koOf?: TipInput['koOf']): string | null {
-  const a = word.lemma
+function spellTip(word: Word, typed: string, koOf?: TipInput['koOf'], a = word.lemma): string | null {
   const kind = classifySpelling(typed, a)
   const marked = markAnswer(a, typed)
+  if (wrongKind(word, typed, a) === 'form') return `같은 단어의 다른 꼴이에요. 이 자리에는 ${a}`
   switch (kind) {
     case 'double': {
       const runs = [...new Set(a.match(/(.)\1+/g) ?? [])]
@@ -69,7 +72,7 @@ export function tipsFor(word: Word, inp: TipInput): Tip[] {
   if (!word.level || EASY_LEVELS.has(word.level)) return []
   const spell: Tip[] = []
   if (inp.skill !== 'meaning' && inp.typed?.[0]) {
-    const t = spellTip(word, inp.typed[0], inp.koOf)
+    const t = spellTip(word, inp.typed[0], inp.koOf, inp.answers?.[inp.typed[0]])
     if (t) spell.push({ kind: 'spell', text: t })
   }
   for (const c of inp.confusedWith ?? []) {

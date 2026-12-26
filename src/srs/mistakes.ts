@@ -1,6 +1,8 @@
 import { db } from '@/db/db'
 import type { LogRow, Word } from '@/data/types'
+import { editDistance } from '@/lib/spellDiff'
 import { startOfDayOffset } from '@/lib/utils'
+import { formKinds } from '@/lib/wordForms'
 import { meaningMixSince, type MeaningMix } from './meaningMix'
 
 /*
@@ -20,6 +22,8 @@ export interface MistakeRow {
   last: number
   /** 내가 쓴 답 (최근 것부터, 서로 다른 것 3개까지) */
   typed: string[]
+  /** 쓴 답 → 그 자리의 정답. 빈칸이 바뀐 꼴(preferred)이었을 때만 있다 (12/27, spellAnswer) */
+  answers?: Record<string, string>
   /** 헷갈리는 짝 연습에서 고른 다른 단어 (철자 구분) */
   confusedWith: string[]
   /** 뜻을 고를 때 대신 고른 다른 뜻 (4지선다 확인 · 비슷한 뜻 연습, 12/10) */
@@ -29,6 +33,24 @@ export interface MistakeRow {
   /** 마지막으로 틀린 뒤 다른 날에 힌트 없이 맞힌 때 (12/13 「고쳤어요」, 없으면 아직 헷갈림) */
   fixedAt?: number
 }
+
+/**
+ * 이 답을 쓸 때의 정답 (12/27). 빈칸 문장 17,142개 가운데 1,205개는 답이 바뀐 꼴이라(She [preferred] tea)
+ * 표제어 prefer 와 견주면 prefered 에 「더 쓴 글자를 빼요」라고 했다. 보여 준 예문(ex)이 남아 있으면 그 문장에서,
+ * 옛 기록이라 없으면 쓴 답에 가장 가까운 꼴로 본다
+ */
+export function spellAnswer(word: Word, typed: string, ex?: string): string {
+  const m = ex?.match(/^([eq])(\d+)$/)
+  const en = m && (m[1] === 'q' ? word.quiz : word.examples)?.[+m[2]]?.en
+  const target = en?.match(/\[(.+?)\]/)?.[1]
+  if (target) return target.toLowerCase() === word.lemma.toLowerCase() ? word.lemma : target
+  const t = typed.trim().toLowerCase()
+  let best = word.lemma
+  for (const [f] of formKinds(word)) if (f !== t && editDistance(t, f) < editDistance(t, best.toLowerCase())) best = f
+  return best
+}
+
+export const answerOf = (r: Pick<MistakeRow, 'word' | 'answers'>, typed: string): string => r.answers?.[typed] ?? r.word.lemma
 
 const skillOf = (s: LogRow['skill']): MissSkill | null => (s === 'meaning' || s === 'sense' ? 'meaning' : s === 'spelling' ? 'spelling' : s === 'listening' ? 'listening' : null)
 
@@ -45,14 +67,14 @@ export async function recentMistakes(days: number, now = Date.now()): Promise<Mi
   return buildMistakes(all, await meaningMixSince(since), async (ids) => (await db.words.bulkGet(ids)).filter((w): w is Word => !!w))
 }
 
-type Acc = { wordId: string; skill: MissSkill; n: number; last: number; typed: string[]; confused: string[]; mixed: { ko: string; lemma?: string }[]; days: Set<string> }
+type Acc = { wordId: string; skill: MissSkill; n: number; last: number; typed: string[]; ex: Map<string, string | undefined>; confused: string[]; mixed: { ko: string; lemma?: string }[]; days: Set<string> }
 
 /** 기록 → 단어 · 기술마다 오답 (DB 없이 시험하려고 나눔) */
 export async function buildMistakes(all: LogRow[], mixes: MeaningMix[], getWords: (ids: string[]) => Promise<Word[]>): Promise<MistakeRow[]> {
   const by = new Map<string, Acc>()
   const acc = (wordId: string, skill: MissSkill, at: number): Acc => {
     const k = `${wordId}|${skill}`
-    const x = by.get(k) ?? { wordId, skill, n: 0, last: at, typed: [], confused: [], mixed: [], days: new Set<string>() }
+    const x = by.get(k) ?? { wordId, skill, n: 0, last: at, typed: [], ex: new Map(), confused: [], mixed: [], days: new Set<string>() }
     by.set(k, x)
     return x
   }
@@ -65,7 +87,10 @@ export async function buildMistakes(all: LogRow[], mixes: MeaningMix[], getWords
     const t = (l.typed ?? '').trim()
     if (t) {
       const list = l.fmt === 'confuse' ? x.confused : x.typed
-      if (!list.includes(t) && list.length < 3) list.push(t)
+      if (!list.includes(t) && list.length < 3) {
+        list.push(t)
+        if (list === x.typed) x.ex.set(t, l.ex)
+      }
     }
   }
   // 헷갈린 뜻: 뜻 칸에 더한다 (4지선다 확인은 기록(logs)에 안 남아서 여기가 유일한 흔적이다)
@@ -88,9 +113,15 @@ export async function buildMistakes(all: LogRow[], mixes: MeaningMix[], getWords
     fixed.set(k, Math.min(fixed.get(k) ?? Infinity, l.at))
   }
   const words = new Map((await getWords([...new Set([...by.values()].map((x) => x.wordId))])).map((w) => [w.id, w]))
+  // 듣기 카드는 표제어를 들려주니 견줄 말도 표제어다
+  const answers = (x: Acc): Pick<MistakeRow, 'answers'> => {
+    const w = words.get(x.wordId)!
+    const xs = x.skill === 'spelling' ? x.typed.map((t) => [t, spellAnswer(w, t, x.ex.get(t))]).filter(([, a]) => a !== w.lemma) : []
+    return xs.length ? { answers: Object.fromEntries(xs) } : {}
+  }
   return [...by.entries()]
     .filter(([, x]) => words.has(x.wordId))
-    .map(([k, x]) => ({ word: words.get(x.wordId)!, skill: x.skill, n: x.n, last: x.last, typed: x.typed, confusedWith: x.confused, mixed: x.mixed, dayKeys: [...x.days], fixedAt: fixed.get(k) }))
+    .map(([k, x]) => ({ word: words.get(x.wordId)!, skill: x.skill, n: x.n, last: x.last, typed: x.typed, ...answers(x), confusedWith: x.confused, mixed: x.mixed, dayKeys: [...x.days], fixedAt: fixed.get(k) }))
     .sort((a, b) => b.n - a.n || b.last - a.last)
 }
 
@@ -141,7 +172,7 @@ export interface MissFilter {
 /** 철자 · 듣기에서 쓴 답이 어떤 실수였나 (한 단어에 여럿일 수 있음) */
 export function kindsOf(r: MistakeRow): Set<SpellKind> {
   if (r.skill === 'meaning') return new Set()
-  return new Set([...r.typed.map((t) => classifySpelling(t, r.word.lemma)), ...r.confusedWith.map((t) => classifySpelling(t, r.word.lemma, true))])
+  return new Set([...r.typed.map((t) => classifySpelling(t, answerOf(r, t))), ...r.confusedWith.map((t) => classifySpelling(t, r.word.lemma, true))])
 }
 
 export function viewMistakes(rows: MistakeRow[], f: MissFilter): WordMiss[] {
@@ -238,13 +269,13 @@ export function spellPatterns(rows: MistakeRow[]): SpellPattern[] {
   const by = new Map<SpellKind, SpellPattern>()
   for (const r of rows) {
     if (r.skill === 'meaning') continue
-    const pairs = [...r.typed.map((t) => ({ t, c: false })), ...r.confusedWith.map((t) => ({ t, c: true }))]
-    for (const { t, c } of pairs) {
-      const kind = classifySpelling(t, r.word.lemma, c)
+    const pairs = [...r.typed.map((t) => ({ t, a: answerOf(r, t), c: false })), ...r.confusedWith.map((t) => ({ t, a: r.word.lemma, c: true }))]
+    for (const { t, a, c } of pairs) {
+      const kind = classifySpelling(t, a, c)
       const x = by.get(kind) ?? { kind, n: 0, examples: [] }
       x.n++
       // 같은 실수를 두 번 했어도 예는 한 번만
-      if (x.examples.length < 3 && !x.examples.some((e) => e.typed === t && e.answer === r.word.lemma)) x.examples.push({ typed: t, answer: r.word.lemma })
+      if (x.examples.length < 3 && !x.examples.some((e) => e.typed === t && e.answer === a)) x.examples.push({ typed: t, answer: a })
       by.set(kind, x)
     }
   }

@@ -2,6 +2,7 @@ import { allWords, db, getKV } from '@/db/db'
 import type { Level, LogRow, PlacementResult, Settings, Word } from '@/data/types'
 import { slotOfTime } from '@/lib/slots'
 import { studyLevelOfGrade } from './grades'
+import { spellAnswer } from './mistakes'
 import { levelRatesOf, scoreEstimate } from './scoreLevel'
 import { sessionsOf } from './pace'
 import tagDefs from '../../data/lexicon/tags.json'
@@ -286,7 +287,11 @@ export function fitModel(words: Word[], logs: LogRow[], placements: PlacementRes
     .filter((l) => !l.correct && l.typed)
     .slice(-30)
     .reverse()
-    .map((l) => ({ lemma: byId.get(l.wordId)?.lemma ?? '', typed: l.typed!, at: l.at }))
+    .map((l) => {
+      const w = byId.get(l.wordId)
+      // 빈칸이 바뀐 꼴(preferred)이었으면 그 꼴과 견준다 (12/27)
+      return { lemma: w ? (l.skill === 'spelling' ? spellAnswer(w, l.typed!, l.ex) : w.lemma) : '', typed: l.typed!, at: l.at }
+    })
     .filter((c) => c.lemma && c.typed.toLowerCase() !== c.lemma.toLowerCase())
     .slice(0, 8)
 
