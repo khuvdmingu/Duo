@@ -6,6 +6,8 @@ import { Input } from '@/components/ui/input'
 import { Slider } from '@/components/ui/slider'
 import { TimerBar } from '@/components/TopBar'
 import { SwipeCard, type InputStyle } from '@/components/SwipeCard'
+import { lines } from '@/components/Lines'
+import { hasHomophone } from '@/data/homophones'
 import { targetOf } from '@/data/load'
 import type { LogFormat, Word } from '@/data/types'
 import { SLIDER_ZONES, acceptTyped, capBroken, gradeSelf, gradeSlider, gradeTyped, normalize, sliderZone, type SelfAnswer } from '@/srs/grading'
@@ -612,6 +614,13 @@ export function ListeningCard({ word, rate, onDone }: { word: Word; rate: number
           </Button>
           <span className="text-sm text-muted-foreground">{3 - plays}번 더 들을 수 있어요</span>
         </div>
+        {/* wait 와 weight 처럼 소리가 같은 단어는 소리만으로 답이 하나가 아니라 뜻을 같이 보여 준다 (12/27) */}
+        {hasHomophone(word.lemma) && (
+          <div className="flex flex-col gap-1 rounded-md bg-muted px-3 py-2">
+            <span className="text-meta text-muted-foreground">{lines('소리가 같은 단어가 있어요. 뜻을 보고 써 보세요.')}</span>
+            <Meaning word={word} className="text-lg" showMore={false} />
+          </div>
+        )}
         {shown > 0 && (
           <p lang="en" className="font-word text-2xl font-bold tracking-[0.2em]" aria-label={`힌트: 앞 글자 ${word.lemma.slice(0, shown)}, 모두 ${word.lemma.length}글자`}>
             {word.lemma.slice(0, shown)}

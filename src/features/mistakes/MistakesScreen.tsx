@@ -16,8 +16,10 @@ import { ASKED_KEY, HABIT_KEY, buildNotesQuestion, pickForNotes, type AiHabit } 
 import { AiNotesSheet } from './AiNotesSheet'
 import { markTyped, spellAdvice } from '@/lib/spellDiff'
 import { cn, plainDots } from '@/lib/utils'
+import { acceptAlts } from '@/lib/wordForms'
 import { speaker } from '@/speech/tts'
 import { SPELL_KIND, recentMistakes, spellPatterns, viewMistakes, type MissFilter, type MissSkill, type MissSort, type MistakeRow, type SpellKind, type WordMiss } from '@/srs/mistakes'
+import { acceptTyped, normalize } from '@/srs/grading'
 import { tipsFor, type Tip } from '@/srs/tips'
 
 /*
@@ -491,7 +493,10 @@ function Practice({ rows, onExit, tipsOf }: { rows: MistakeRow[]; onExit: () => 
   const typing = r.skill !== 'meaning'
   const cz = typing ? clozeOf(r.word) : null
   const answer = cz?.answer ?? r.word.lemma
-  const ok = typing && typed.trim().toLowerCase() === answer.toLowerCase()
+  // 학습과 같은 규칙으로 (12/27): 영국식과 미국식 철자, 띄어쓰기를 받고, 보여 준 첫 글자는 빼고 써도 된다
+  const head = r.skill === 'spelling' ? answer[0] : ''
+  const ok = typing && acceptTyped(typed, answer, acceptAlts(r.word, answer), head)
+  const given = typed.trim() && !normalize(typed).startsWith(head.toLowerCase()) ? head + typed.trim() : typed.trim()
   const next = () => {
     setI(i + 1)
     setTyped('')
@@ -572,10 +577,10 @@ function Practice({ rows, onExit, tipsOf }: { rows: MistakeRow[]; onExit: () => 
                   '✓ 맞아요!'
                 ) : (
                   <>
-                    {typed.trim() ? (
+                    {given ? (
                       <span lang="en" className="font-word">
-                        <Diff typed={typed.trim()} answer={answer} /> → <Fix typed={typed.trim()} answer={answer} />
-                        <span lang="ko" className="block font-sans text-meta text-muted-foreground">{lines(spellAdvice(typed.trim(), answer))}</span>
+                        <Diff typed={given} answer={answer} /> → <Fix typed={given} answer={answer} />
+                        <span lang="ko" className="block font-sans text-meta text-muted-foreground">{lines(spellAdvice(given, answer))}</span>
                       </span>
                     ) : (
                       <span>
