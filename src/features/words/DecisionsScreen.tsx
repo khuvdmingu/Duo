@@ -225,7 +225,7 @@ export function DecisionsScreen({ onExit, initial = 'known' }: { onExit: () => v
         {checkMsg && <p className="text-meta leading-5 text-success">{checkMsg}</p>}
         <div className="relative">
           <Search className="pointer-events-none absolute top-1/2 left-3 size-5 -translate-y-1/2 text-muted-foreground" />
-          <Input value={q} onChange={(e) => { setQ(e.target.value); setLimit(PAGE) }} placeholder="단어나 뜻으로 찾기" autoCapitalize="none" autoCorrect="off" spellCheck={false} className="pl-10" />
+          <Input value={q} onChange={(e) => { setQ(e.target.value); setLimit(PAGE) }} onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()} enterKeyHint="search" placeholder="단어나 뜻으로 찾기" autoCapitalize="none" autoCorrect="off" spellCheck={false} className="pl-10" />
         </div>
       </div>
 

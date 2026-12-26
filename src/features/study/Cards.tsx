@@ -456,6 +456,7 @@ export function SpellingCard({ word, onDone, exampleIndex = 0, hint = 'det', pic
           autoCapitalize="none"
           autoCorrect="off"
           spellCheck={false}
+          enterKeyHint="done"
           value={typed}
           onChange={(e) => setTyped(e.target.value)}
           onFocus={keepAboveBar}
@@ -621,6 +622,7 @@ export function ListeningCard({ word, rate, onDone }: { word: Word; rate: number
           autoCapitalize="none"
           autoCorrect="off"
           spellCheck={false}
+          enterKeyHint="done"
           aria-label="들은 단어"
           value={typed}
           onChange={(e) => setTyped(e.target.value)}

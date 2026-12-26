@@ -293,6 +293,9 @@ export function WordsScreen({ onExit }: { onExit: () => void }) {
                 setQ(e.target.value)
                 setLimit(PAGE)
               }}
+              // 엔터를 누르면 자판을 내려 찾은 목록이 보이게 한다 (라디오 찾기와 같다)
+              onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()}
+              enterKeyHint="search"
               placeholder="영어 단어나 한글 뜻으로 찾기"
               autoCapitalize="none"
               autoCorrect="off"

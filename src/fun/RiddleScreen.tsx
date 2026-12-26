@@ -234,7 +234,7 @@ export function RiddleScreen({ onExit }: { onExit: () => void }) {
       <div className="flex flex-1 flex-col gap-4 px-4 pt-4 pb-6">
         <Letters known={knownLetters(word, state)} fine={fine} />
         <div ref={field}>
-          <Input ref={input} lang="en" autoComplete="off" autoCapitalize="none" autoCorrect="off" spellCheck={false} aria-label={`${word.lemma.length}글자 영어 단어`} value={typed} onChange={(e) => setTyped(e.target.value)} className="font-word text-xl" placeholder={`${word.lemma.length}글자 단어`} />
+          <Input ref={input} lang="en" autoComplete="off" autoCapitalize="none" autoCorrect="off" spellCheck={false} enterKeyHint="done" aria-label={`${word.lemma.length}글자 영어 단어`} value={typed} onChange={(e) => setTyped(e.target.value)} className="font-word text-xl" placeholder={`${word.lemma.length}글자 단어`} />
         </div>
         <p role="status" className="min-h-5 text-note leading-5 break-keep text-muted-foreground">
           {lines(msg || `단서를 보고 떠오르는 단어를 써요. 기회는 ${TRIES}번이에요.`)}
