@@ -4,6 +4,22 @@ import { bandOf, bandPassed, bulkCheckDays, BULK_CHECK_EVERY, fastMore, fastNeed
 import { knowProb } from '@/srs/model'
 import { word } from '@/srs/testkit'
 import type { Level } from '@/data/types'
+import pseudowords from '@/data/pseudowords.json'
+import { buildFormIndex } from '@/lib/wordForms'
+import { appWordsForTest } from '@/features/compose/testdata'
+
+describe('가짜 단어 목록 (12/27)', () => {
+  const fake = pseudowords as string[]
+  it('앱 단어나 그 꼴과 겹치지 않는다', () => {
+    const forms = buildFormIndex(appWordsForTest())
+    expect(fake.filter((w) => forms.has(w))).toEqual([])
+  })
+  it('진짜로 쓰이는 이름과 말, 철자만 틀린 말이 없다 (scripts/pseudowords-clean.py 를 돌렸나)', () => {
+    expect(['ghana', 'megan', 'semen', 'sauron', 'metalic', 'miscrable', 'seculity'].filter((w) => fake.includes(w))).toEqual([])
+    // 한 번에 30개 넘게 뽑으니 넉넉해야 한다
+    expect(new Set(fake).size).toBeGreaterThan(2000)
+  })
+})
 
 describe('fastVerdict — C3: 순차 표본', () => {
   it('20개 다 맞으면 통과', () => expect(fastVerdict(20, 20, false)).toBe('pass'))

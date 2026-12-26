@@ -133,7 +133,7 @@ pnpm install
 pnpm dev          # http://localhost:5179 (vite --host 라 같은 와이파이의 폰에서도 열림)
 pnpm build        # dist/ 에 PWA 빌드
 pnpm test         # 알고리즘 시험 (vitest, src/srs/*.test.ts — DB 를 안 건드리는 순수 함수만)
-pnpm pseudowords  # 가짜 단어 3,000개 다시 만들기 → src/data/pseudowords.json
+pnpm pseudowords  # 가짜 단어 3,000개 다시 만들기 → src/data/pseudowords.json (만든 뒤 scripts/pseudowords-clean.py 로 진짜 쓰이는 말을 뺀다)
 pnpm icons        # 앱 아이콘 다시 만들기 → public/
 ```
 

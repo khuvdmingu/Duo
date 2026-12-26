@@ -1,6 +1,7 @@
 // 가짜 단어 생성기: 영어 단어 27만 개로 글자 4-gram 모델을 만들고,
 // 그럴듯하지만 사전에 없는 단어를 뽑는다. (Read and Select·어휘량 시험용)
 // 실행: pnpm pseudowords  →  src/data/pseudowords.json
+// 만든 뒤 scripts/pseudowords-clean.py 를 꼭 돌린다 (ghana, semen, metalic 처럼 진짜 쓰이는 말과 오타 꼴을 뺀다, 12/27)
 import fs from 'node:fs'
 import wordListPath from 'word-list'
 
