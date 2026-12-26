@@ -97,7 +97,8 @@ export function NumberField({
   return (
     <div className={cn('flex min-w-0 items-center', !big && 'rounded-md border border-input bg-card focus-within:ring-2 focus-within:ring-ring', className)}>
       {btn(-1)}
-      <label className={cn('flex min-w-0 flex-1 cursor-text items-baseline justify-center gap-1 py-1', big ? 'text-5xl leading-none font-bold' : 'text-md font-semibold')}>
+      {/* 칸 어디를 눌러도 숫자를 고친다: 글자 높이(32px)만큼만 눌리던 것을 칸 전체로 (12/27) */}
+      <label className={cn('flex min-h-11 min-w-0 flex-1 cursor-text flex-wrap content-center items-baseline justify-center gap-1 py-1', big ? 'text-5xl leading-none font-bold' : 'text-md font-semibold')}>
         <input
           type="text"
           inputMode="numeric"

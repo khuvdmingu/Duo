@@ -90,11 +90,15 @@ export function misspellings(word: string): string[][] {
   )
 }
 
+/** 틀린 철자에 우연히 비속어가 생기는 것은 보기로 쓰지 않는다 (12/27: where 의 whore, o'clock 의 o'cock). 원래 단어에 이미 든 글자는 상관없다 */
+const CRUDE = /whor|cock|crap|porn|slut|piss|shit|fuck|cunt|sex|rape|n[iy]gg|arse|tits|dick|fag/
+export const crude = (x: string, word: string) => CRUDE.test(x) && !CRUDE.test(word)
+
 const shuffled = (xs: string[]) => xs.map((x) => [Math.random(), x] as const).sort((a, b) => a[0] - b[0]).map((x) => x[1])
 
 /** n개 고르기: 흔한 묶음에서 둘까지, 그다음 묶음에서 하나씩, 모자라면 나머지에서 */
 export function pickMisspellings(word: string, n: number, isReal: (x: string) => boolean = () => false): string[] {
-  const tiers = misspellings(word).map((t) => shuffled(t.filter((x) => !isReal(x))))
+  const tiers = misspellings(word).map((t) => shuffled(t.filter((x) => !isReal(x) && !crude(x, word.toLowerCase()))))
   const out: string[] = []
   const take = (xs: string[], k: number) => {
     for (const x of xs) if (out.length < n && k > 0 && !out.includes(x)) (out.push(x), k--)

@@ -533,33 +533,34 @@ export function ListenScreen({ onExit, autoStart = false }: { onExit: () => void
         )}
       </div>
 
+      {/* 켜고 끄는 단추는 아래에 붙은 줄이 아니라 내용 끝에 둔다: 글자를 키우면 세 줄이 되어 화면의 70%를 덮고, 읽어 주는 단어가 그 뒤로 숨었다 (12/27) */}
+      {prefs && (
+        <div className="flex flex-wrap gap-2 px-4">
+          <Toggle on={prefs.quiz} onClick={() => void change({ quiz: !prefs.quiz })}>
+            빈칸 퀴즈
+          </Toggle>
+          <Toggle on={prefs.readKo} onClick={() => void change({ readKo: !prefs.readKo })}>
+            뜻 읽기
+          </Toggle>
+          {/* 빈칸 퀴즈를 켜면 예문이 퀴즈에 들어가 이 단추는 눌러도 보이는 변화가 없었다 (Duet U5) → 그동안 잠금 */}
+          <Toggle on={prefs.readEx && !prefs.quiz} disabled={prefs.quiz} onClick={() => void change({ readEx: !prefs.readEx })}>
+            예문 읽기
+          </Toggle>
+          <button
+            aria-pressed={bgm}
+            aria-label="배경음악" // Duet U15: 이름이 상태로 바뀌고 aria-pressed 도 있어 두 번 읽혔다
+            onClick={() => void toggleBgm()}
+            className={cn('flex min-h-11 items-center gap-1 rounded-full border px-3 text-meta font-semibold', bgm ? 'border-primary/60 bg-secondary text-secondary-foreground' : 'text-muted-foreground line-through')}
+          >
+            <Music className="size-3.5" /> 배경음악
+          </button>
+          <button aria-label="듣기 세부 설정" onClick={() => setSheet(true)} className="flex min-h-11 items-center gap-1 rounded-full border px-3 text-meta font-semibold text-muted-foreground active:bg-muted">
+            <Settings2 className="size-3.5" /> 세부 설정
+          </button>
+        </div>
+      )}
       <div className="action-bar flex flex-col gap-3">
-        {prefs && (
-          <div className="flex flex-wrap gap-2">
-            <Toggle on={prefs.quiz} onClick={() => void change({ quiz: !prefs.quiz })}>
-              빈칸 퀴즈
-            </Toggle>
-            <Toggle on={prefs.readKo} onClick={() => void change({ readKo: !prefs.readKo })}>
-              뜻 읽기
-            </Toggle>
-            {/* 빈칸 퀴즈를 켜면 예문이 퀴즈에 들어가 이 단추는 눌러도 보이는 변화가 없었다 (Duet U5) → 그동안 잠금 */}
-            <Toggle on={prefs.readEx && !prefs.quiz} disabled={prefs.quiz} onClick={() => void change({ readEx: !prefs.readEx })}>
-              예문 읽기
-            </Toggle>
-            <button
-              aria-pressed={bgm}
-              aria-label="배경음악" // Duet U15: 이름이 상태로 바뀌고 aria-pressed 도 있어 두 번 읽혔다
-              onClick={() => void toggleBgm()}
-              className={cn('flex min-h-11 items-center gap-1 rounded-full border px-3 text-meta font-semibold', bgm ? 'border-primary/60 bg-secondary text-secondary-foreground' : 'text-muted-foreground line-through')}
-            >
-              <Music className="size-3.5" /> 배경음악
-            </button>
-            <button aria-label="듣기 세부 설정" onClick={() => setSheet(true)} className="flex min-h-11 items-center gap-1 rounded-full border px-3 text-meta font-semibold text-muted-foreground active:bg-muted">
-              <Settings2 className="size-3.5" /> 세부 설정
-            </button>
-          </div>
-        )}
-        {/* 글자를 키우면 「듣기 시작」이 다음 줄로 내려간다 (360 폭 150% 에서 화면이 470 까지 넓어지던 것, 12/23) */}
+        {/* 단추 글은 두 글자로: 「듣기 시작」은 360 폭에서 두 줄로 갈라졌다 (12/27). 글자를 키우면 이 단추가 다음 줄로 내려간다 (360 폭 150% 에서 화면이 470 까지 넓어지던 것, 12/23) */}
         <div className="flex flex-wrap items-center gap-2">
           <Button size="lg" variant="outline" className="shrink-0 px-3" aria-label="이전 단어" disabled={!words?.length || ended} onClick={() => jump(i - 1)}>
             <SkipBack />
@@ -579,8 +580,8 @@ export function ListenScreen({ onExit, autoStart = false }: { onExit: () => void
               +
             </button>
           </div>
-          <Button size="lg" className="flex-1 px-3" disabled={!words?.length} onClick={() => (playing ? stop() : void play(ended ? 0 : i))}>
-            {playing ? <Pause /> : <Play />} {playing ? '멈춤' : ended ? '다시' : i > 0 ? '이어 듣기' : '듣기 시작'}
+          <Button size="lg" className="flex-1 px-3 whitespace-nowrap" aria-label={playing ? '멈춤' : ended ? '다시 듣기' : i > 0 ? '계속 듣기' : '듣기 시작'} disabled={!words?.length} onClick={() => (playing ? stop() : void play(ended ? 0 : i))}>
+            {playing ? <Pause /> : <Play />} {playing ? '멈춤' : ended ? '다시' : i > 0 ? '계속' : '시작'}
           </Button>
         </div>
         <p className="text-cap text-muted-foreground">{native ? '채점 없이 듣기만 해요. 화면을 꺼도 계속 들려요.' : '채점 없이 듣기만 해요. 화면을 켜 둔 채로 들어 주세요.'}</p>

@@ -24,3 +24,8 @@ export function useScrollMemory(key: string, ready: boolean) {
     return () => window.removeEventListener('scroll', save)
   }, [key])
 }
+
+/** 이 화면이 뜰 때 맨 위에서 시작한다. 앞 화면에서 내려 둔 만큼이 남으면 채점 결과가 위로 가려진다 (12/27, 큰 글자) */
+export function useStartAtTop() {
+  useLayoutEffect(scrollTop, [])
+}

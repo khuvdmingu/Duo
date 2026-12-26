@@ -16,6 +16,7 @@ import type { Example, Word } from '@/data/types'
 import { cn, shuffle, plainDots } from '@/lib/utils'
 import { buzz } from '@/lib/sfx'
 import { announce } from '@/lib/announce'
+import { useClearOfBar } from '@/lib/clearOfBar'
 import { missSpelling } from '@/srs/session'
 import { speaker } from '@/speech/tts'
 import { quizExampleAt, senseExamples } from './WordDetail'
@@ -144,6 +145,8 @@ export function ConfuseScreen({ onExit, kind = 'spell' }: { onExit: () => void; 
   const [qs, setQs] = useState<Q[] | null>(null)
   const [i, setI] = useState(0)
   const [picked, setPicked] = useState<string | null>(null)
+  const sentence = useRef<HTMLParagraphElement>(null)
+  useClearOfBar(sentence, qs?.[i])
   const pickedAt = useRef(0)
   const [score, setScore] = useState(0)
   const meaning = kind === 'meaning'
@@ -242,7 +245,7 @@ export function ConfuseScreen({ onExit, kind = 'spell' }: { onExit: () => void; 
         {i === 0 && !picked && <KiwiStage count={1} mood="joy" height={80} say={meaning ? '🔍 뜻이 비슷해도 쓰임이 달라요' : '🔍 비슷해 보여도 뜻이 달라요'} className="-mb-2 w-full" />}
         <span className="text-sm text-muted-foreground">{meaning ? '해석에 맞는 단어를 고르세요' : '빈칸에 맞는 단어를 고르세요'}</span>
         {(meaning || q.hint) && !picked && q.ex.ko && <p className="-mb-2 text-body text-muted-foreground">{q.ex.ko}</p>}
-        <p lang="en" className="font-word text-xl leading-loose">
+        <p ref={sentence} lang="en" className="font-word text-xl leading-loose">
           {q.before}
           <span className={cn('inline-block min-w-16 border-b-2 border-primary px-1 font-bold', picked && (q.options.find((o) => o.lemma === picked)?.ok ? 'text-success' : 'text-danger'))}>
             {picked ? q.answer : ' '}

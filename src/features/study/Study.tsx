@@ -50,7 +50,7 @@ import { FinaleBurst, HighlightPanel, LastCardBar } from '@/fun/FinaleStage'
 import { BOSS_AFTER, bossSkill, loadBoss, restoreBoss, saveStrike, skipBoss, strike, type BossFight } from '@/fun/boss'
 import { loadNext, type LightGo, type NextChoice, type NextPlan } from '@/fun/nextRound'
 import { NextSheet } from '@/fun/NextSheet'
-import { scrollTop } from '@/lib/scrollMemory'
+import { scrollTop, useStartAtTop } from '@/lib/scrollMemory'
 import { BossBar, BossIntro, BossResult, type BossFx } from '@/fun/BossStage'
 import { HypeChat } from '@/fun/HypeChat'
 import { MemePop } from '@/fun/MemePop'
@@ -1592,6 +1592,7 @@ function ReviewCard({ item, rate, mode, hint, quiz, strictEasy = false, pictureQ
 }
 
 function FeedbackView({ f, onNext, onSplit, showDiff = true }: { f: Feedback; onNext: () => void; onSplit?: (meaningKnown: boolean) => void; showDiff?: boolean }) {
+  useStartAtTop()
   const { item, result } = f
   const [mnemonic, setMnemonic] = useState(item.word.mnemonic ?? '')
   const isSelf = (item.card.skill === 'meaning' || item.card.skill === 'sense') && !result.asFill

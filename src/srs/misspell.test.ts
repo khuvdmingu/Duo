@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { misspellings, pickMisspellings, spellingVariants } from './misspell'
+import { crude, misspellings, pickMisspellings, spellingVariants } from './misspell'
 
 /* 철자 고르기의 틀린 보기 (12/10 Q4): 맞는 영국식·미국식 철자가 「틀린 보기」로 나오면 안 된다 */
 describe('misspellings — 영·미 철자', () => {
@@ -33,4 +33,12 @@ describe('misspellings — 영·미 철자', () => {
     expect(misspellings('careful').flat()).toContain('carefull')
     expect(misspellings('independent').flat()).toContain('independant')
   })
+})
+
+describe('비속어가 되는 틀린 철자', () => {
+  it('보기로 내지 않는다 (12/27: wherever 의 whorever)', () => {
+    for (const w of ['where', 'wherever', 'anywhere', 'night', "o'clock", 'episode', 'pronounce'])
+      for (let n = 0; n < 15; n++) expect(pickMisspellings(w, 3).filter((x) => crude(x, w))).toEqual([])
+  })
+  it('원래 단어에 이미 든 글자는 막지 않는다', () => expect(crude('scrappe', 'scrape')).toBe(false))
 })

@@ -1151,7 +1151,8 @@ const GROUPS = (Object.keys(GROUP_NAME) as FriendGroup[]).filter((g) => KINDS.so
 /** 홈 맨 위 고르기 단추의 그림: 명언은 글 두 줄, 나머지는 실제 틀 */
 function HomeTopPreview({ v }: { v: HomeTop }) {
   return (
-    <span aria-hidden className="flex h-16 items-center justify-center gap-1.5">
+    // 둘을 나란히 두는 「번갈아」는 조금 겹친다: 글자를 키우면 칸이 좁아져 그림이 테두리에 닿았다. 도트 그림이라 크기로는 못 줄인다 (12/27)
+    <span aria-hidden className={cn('flex h-16 items-center justify-center', v === 'mix' ? '-space-x-2' : 'gap-1.5')}>
       {v === 'quote' ? (
         <span className="flex w-24 flex-col items-center gap-1.5">
           <span className="h-1.5 w-20 rounded-full bg-foreground/70" />

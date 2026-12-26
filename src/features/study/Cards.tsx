@@ -18,6 +18,7 @@ import { Meaning, POS_KO, PosTag, Sentence, SpeakButton, WordDetail, exampleAt, 
 import { loadPosIndex, posFront, posIndexReady, siblingPosOf, type PosFront } from '@/srs/pos'
 import { MotionImage } from './MotionImage'
 import { fitWord } from '@/lib/fitWord'
+import { useClearOfBar } from '@/lib/clearOfBar'
 import { acceptAlts } from '@/lib/wordForms'
 import { db } from '@/db/db'
 import { shuffle, plainDots } from '@/lib/utils'
@@ -501,6 +502,8 @@ export function SpellChoiceCard({ word, onDone, exampleIndex = 0, hint, picture 
   const [options, setOptions] = useState<string[] | null>(null)
   const [picked, setPicked] = useState<string | null>(null)
   const { clock, elapsed } = useCardClock(word.id, useContext(CardPause))
+  const sentence = useRef<HTMLParagraphElement>(null)
+  useClearOfBar(sentence, options)
   useEffect(() => {
     let stale = false
     setPicked(null)
@@ -537,12 +540,12 @@ export function SpellChoiceCard({ word, onDone, exampleIndex = 0, hint, picture 
     <div className="flex flex-1 flex-col">
       <div className="flex flex-1 flex-col gap-5 px-4 pt-4">
         <span className="text-sm text-muted-foreground">
-          빈칸에 맞는 철자를 고르세요 <b className="text-primary">(철자 첫 연습)</b>
+          빈칸에 맞는 철자를 고르세요 <b className="inline-block text-primary">(철자 첫 연습)</b>
         </span>
         <PictureCue word={word} cue={cue}>
           <Meaning word={word} className="text-lg" showMore={false} senseEdit={false} />
         </PictureCue>
-        <p lang="en" className="font-word text-xl leading-loose">
+        <p ref={sentence} lang="en" className="font-word text-xl leading-loose">
           {t.before}
           <span className={cn('inline-block min-w-16 border-b-2 border-primary px-1 font-bold', picked && (picked === t.target ? 'text-success' : 'text-danger'))}>{picked ?? '\u00a0'}</span>
           {t.after}

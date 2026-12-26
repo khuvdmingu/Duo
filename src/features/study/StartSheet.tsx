@@ -74,13 +74,13 @@ export function StartSheet({
         <div className="flex items-center gap-3">
           <Emoji name="bullseye" className="size-10" />
           <div className="flex min-w-0 flex-1 flex-col">
-            <h2 className="text-lg font-bold">이번에 몇 개 할까요?</h2>
+            <h2 className="text-lg font-bold">이번에 몇{'\u00a0'}개 할까요?</h2>
             {reviews > 0 && (
               <p className="text-meta text-muted-foreground">
                 복습 <b className="text-foreground tabular-nums">{reviews}</b>장 먼저{reviews < due ? `, 남은 ${due - reviews}장은 다음 판에` : ''}
               </p>
             )}
-            <p className="text-meta text-muted-foreground">오늘 목표는 새 단어 {suggested}개</p>
+            <p className="text-meta text-muted-foreground">오늘 목표는 새{'\u00a0'}단어 {suggested}개</p>
             {fit && fit.n < suggested && <p className="text-cap text-primary">✨ {fit.why}</p>}
           </div>
           <SheetClose onClose={onClose} className="-mr-2 self-start" />

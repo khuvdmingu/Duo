@@ -624,10 +624,10 @@ export function CheckScreen({ mode, onExit, onDecisions, onScreening, onPlacemen
             flipped ? undefined : (
               <div className="flex gap-2">
                 {/* 새 단어가 뜬 직후(0.3초)의 누름은 무시 (12/14 S1): 「모름」을 두 번 빠르게 누르면 다음 단어가 보지도 않고 모름이 됐다 */}
-                <Button size="lg" variant="outline" className="flex-1" onClick={() => performance.now() - shownAt.current >= 300 && answer(false)}>
+                <Button size="lg" variant="outline" className="flex-1 px-4" onClick={() => performance.now() - shownAt.current >= 300 && answer(false)}>
                   모름
                 </Button>
-                <Button size="lg" className="flex-[2]" onClick={() => setFlipped(true)}>
+                <Button size="lg" className="flex-[2] px-4 whitespace-nowrap" onClick={() => setFlipped(true)}>
                   <Eye /> 뜻 보기
                 </Button>
               </div>

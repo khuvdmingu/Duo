@@ -481,7 +481,8 @@ function Cover({
 
   return (
     <>
-      <Thumb ep={ep} cat={cat} className="size-[min(72vw,280px)] rounded-[32px] text-7xl" />
+      {/* 글자를 키우거나 화면이 낮으면 표지가 자리를 내준다: 제목이 아래 재생 줄 뒤로 숨었다 (12/27) */}
+      <Thumb ep={ep} cat={cat} className="size-[max(112px,min(72vw,280px,100dvh_-_30rem))] rounded-[32px] text-7xl" />
       <div className="flex flex-col gap-2">
         <div className="flex flex-wrap items-center gap-2 text-meta text-muted-foreground">
           <LangTag lang={ep.lang} />
