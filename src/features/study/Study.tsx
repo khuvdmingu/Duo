@@ -1707,7 +1707,7 @@ function FeedbackView({ f, onNext, onSplit, showDiff = true }: { f: Feedback; on
           <div className="flex flex-col gap-2 rounded-md border border-warning/40 p-3">
             <p className="text-sm font-semibold text-warning">{lines('자꾸 도망가는 단어예요. 나만의 연상 문장으로 붙잡아 두면 다음에 같이 보여 줘요.')}</p>
             {f.paused && <p className="text-meta text-muted-foreground">{lines('뜻이 다시 자리 잡을 때까지(4일쯤) 이 단어의 빈칸, 듣기 카드는 쉬어요.')}</p>}
-            <Input value={mnemonic} onChange={(e) => setMnemonic(e.target.value)} placeholder="예: abandon - 어! 밴(van)을 버리고 도망" />
+            <Input value={mnemonic} onChange={(e) => setMnemonic(e.target.value)} aria-label="나만의 연상 문장" placeholder="예: abandon - 어! 밴(van)을 버리고 도망" />
           </div>
         )}
       </div>
