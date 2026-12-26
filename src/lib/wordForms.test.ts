@@ -23,7 +23,45 @@ function fingerprint(ws = appWordsForTest()) {
 describe('꼴 표 — 해석 연습 동작 그대로', () => {
   it('앱 단어 전체의 꼴 표 지문이 옮기기 전(round.ts 안쪽 함수)과 같다', () => {
     // 옮기기 전 코드로 잰 값 (12/11, 단어 5,322개). 단어 파일이 바뀌면 이 값도 바뀐다 → 옛 코드로 다시 재서 고친다
-    expect(fingerprint()).toBe('12455 1uaijpp')
+    // 12/27: 규칙 꼴의 철자를 고쳐(agreing → agreeing, stoped 뺌) 값이 바뀌었다. 전에는 12455 1uaijpp
+    expect(fingerprint()).toBe('12322 f7w6qy')
+  })
+
+  it('규칙 꼴의 철자가 맞다 (12/27)', () => {
+    const v = (lemma: string) => formKinds(word({ lemma, pos: 'v' })).filter(([, k]) => k === 'past' || k === 'ing').map(([f]) => f).join(' ')
+    expect(v('agree')).toBe('agreed agreeing')
+    expect(v('tie')).toBe('tied tying')
+    expect(v('prefer')).toBe('preferred preferring')
+    expect(v('offer')).toBe('offered offering')
+    expect(v('visit')).toBe('visited visiting')
+    expect(v('star')).toBe('starred starring')
+    expect(v('stare')).toBe('stared staring')
+    expect(v('equip')).toBe('equipped equipping')
+    expect(v('panic')).toBe('panicked panicking')
+    expect(v('travel')).toBe('traveled travelled traveling travelling')
+    expect(v('fix')).toBe('fixed fixing')
+    expect(v('enjoy')).toBe('enjoyed enjoying')
+    const adj = (lemma: string) => formsOf(word({ lemma, pos: 'adj' }))
+    expect(adj('big')).toEqual(expect.arrayContaining(['bigger', 'biggest']))
+    expect(adj('big')).not.toContain('biger')
+    expect(adj('quiet')).toContain('quieter')
+    const n = (lemma: string) => formsOf(word({ lemma, pos: 'n' }))
+    expect(n('potato')).toContain('potatoes')
+    expect(n('photo')).toContain('photos')
+    expect(n('stomach')).toContain('stomachs')
+    expect(n('match')).toContain('matches')
+  })
+
+  it('문장 속 found 는 설립하다가 아니라 find 로 읽는다 (12/27)', () => {
+    const found = word({ lemma: 'found', pos: 'v', level: 'B2' })
+    const rise = word({ lemma: 'rise', pos: 'v', level: 'A2', irr: { kind: 'verb', forms: ['rose', 'risen'] } })
+    const rose = word({ lemma: 'rose', pos: 'n', level: 'B2' })
+    const m = buildFormMap([found, rise, rose])
+    // find 를 안 배웠으면(A1) 밑줄을 안 긋는다
+    expect(m.get('found')).toBeUndefined()
+    expect(m.get('founded')?.lemma).toBe('found')
+    expect(m.get('rose')?.lemma).toBe('rise')
+    expect(m.get('roses')?.lemma).toBe('rose')
   })
 
   it('흔한 변화형', () => {

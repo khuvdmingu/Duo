@@ -9,50 +9,87 @@ import type { Word } from '@/data/types'
 // 문장에서 배운 단어로 치지 않을 품사 (관사·대명사·전치사 같은 기능어)
 export const FUNCTION_POS = new Set(['det', 'pron', 'prep', 'conj', 'exclam', 'num'])
 
+/* ---------------- 규칙 꼴의 철자 (12/27) ----------------
+ * 예전에는 agreing, seing, prefered, biger 를 만들고 agreeing, preferred, bigger 는 없었다.
+ * 그래서 문장 만들기의 동사 꼴 보기에 틀린 철자가 나오고, 단어장에서 occurred 로 occur 를 못 찾았다
+ */
+/** 끝 자음을 겹쳐 쓰는 한 음절 말 (stop, star, big) */
+const DOUBLES = /^(?:[^aeiou]*|[^aeiou]*qu)[aeiou][bdgmnprt]$/
+/** 두 음절이 넘지만 끝에 힘이 들어가 자음을 겹치는 동사. visit, offer, open 처럼 안 겹치는 말이 많아 손으로 적는다 */
+const DOUBLED = new Set([
+  'admit', 'commit', 'compel', 'control', 'enrol', 'fulfil', 'incur', 'infer', 'kidnap', 'occur', 'permit', 'prefer', 'program', 'refer', 'regret',
+  'submit', 'transfer', 'transmit', 'worship', 'equip', 'begin', 'forget', 'forbid', 'upset', 'offset', 'excel', 'propel', 'expel', 'repel', 'rebel',
+  'patrol', 'deter', 'omit', 'defer', 'confer', 'concur', 'recur', 'emit', 'remit', 'allot', 'acquit', 'distil', 'instil', 'outfit', 'format', 'quiz',
+])
+/** 자음 + o 로 끝나고 복수가 -es 인 이름말 (photo, piano 는 -s) */
+const O_ES = new Set(['tomato', 'potato', 'hero', 'echo', 'veto', 'torpedo', 'mosquito', 'volcano', 'tornado', 'cargo'])
+/** ch 를 [k] 로 읽어 -s 만 붙는 말 */
+const CH_S = new Set(['stomach', 'monarch', 'patriarch', 'epoch', 'tech'])
+
+/** 복수와 3인칭 단수 */
+function sForm(l: string): string {
+  if (l === 'quiz') return 'quizzes'
+  if (O_ES.has(l)) return l + 'es'
+  if (/(s|x|z|ch|sh)$/.test(l) && !CH_S.has(l)) return l + 'es'
+  return /[^aeiou]y$/.test(l) ? l.slice(0, -1) + 'ies' : l + 's'
+}
+
+/** 규칙 동사의 과거와 -ing. 둘째 칸은 영국식 겹 l (cancelled) */
+function verbEnds(l: string): { past: string[]; ing: string[] } {
+  // 표제어는 영국식 동사 practise, 예문은 미국식 practiced
+  if (l === 'practise') return { past: ['practised', 'practiced'], ing: ['practising', 'practicing'] }
+  if (/ie$/.test(l)) return { past: [l + 'd'], ing: [l.slice(0, -2) + 'ying'] }
+  if (/(ee|oe|ye)$/.test(l) || l === 'be') return { past: [l + 'd'], ing: [l + 'ing'] }
+  if (/e$/.test(l)) return { past: [l + 'd'], ing: [l.slice(0, -1) + 'ing'] }
+  if (/[^aeiou]y$/.test(l)) return { past: [l.slice(0, -1) + 'ied'], ing: [l + 'ing'] }
+  if (/[aeiou][^aeiou]+ic$|^[^aeiou]*ic$/.test(l)) return { past: [l + 'ked'], ing: [l + 'king'] }
+  const x = l + l.at(-1)
+  if (DOUBLES.test(l) || DOUBLED.has(l)) return { past: [x + 'ed'], ing: [x + 'ing'] }
+  if (L_DOUBLE.has(l)) return { past: [l + 'ed', x + 'ed'], ing: [l + 'ing', x + 'ing'] }
+  return { past: [l + 'ed'], ing: [l + 'ing'] }
+}
+
+/** 비교급을 만들지 않는 짧은 형용사 (shut 에서 shutter, top 에서 topper 가 나와 다른 말을 가로챈다) */
+const NO_COMP = new Set(['shut', 'pop', 'top', 'net', 'twin', 'hybrid', 'fun'])
+
+/** 비교급과 최상급 */
+function adjEnds(w: Word): string[] {
+  const l = w.lemma.toLowerCase()
+  // good, bad, far 처럼 따로 있는 말은 표(irr)의 것만
+  if (NO_COMP.has(l) || w.irr?.kind === 'compare') return []
+  if (/e$/.test(l)) return [l + 'r', l + 'st']
+  const x = /[^aeiou]y$/.test(l) ? l.slice(0, -1) + 'i' : DOUBLES.test(l) ? l + l.at(-1) : l
+  return [x + 'er', x + 'est']
+}
+
 /** 단어의 흔한 변화형 (복수·3인칭·과거·-ing·비교급 + 불규칙 변화) */
 export function formsOf(w: Word): string[] {
   const l = w.lemma.toLowerCase()
   if (l.includes(' ')) return []
   const out = new Set([l])
   const pos = new Set([w.pos, ...(w.posList ?? [])])
-  const last = l.at(-1) ?? ''
-  const cons = /[^aeiou]y$/.test(l)
   // 복수·3인칭
-  if (/(s|x|z|ch|sh)$/.test(l)) out.add(l + 'es')
-  else if (cons) out.add(l.slice(0, -1) + 'ies')
-  else out.add(l + 's')
+  out.add(sForm(l))
   if (pos.has('v')) {
-    if (last === 'e') {
-      out.add(l + 'd')
-      out.add(l.slice(0, -1) + 'ing')
-    } else if (cons) {
-      out.add(l.slice(0, -1) + 'ied')
-      out.add(l + 'ing')
-    } else {
-      out.add(l + 'ed')
-      out.add(l + 'ing')
-      // stop → stopped (짧은 단어 끝 자음 겹침)
-      if (/^[^aeiou]*[aeiou][bdgmnprt]$/.test(l)) {
-        out.add(l + last + 'ed')
-        out.add(l + last + 'ing')
-      }
-    }
+    const { past, ing } = verbEnds(l)
+    for (const f of [...past, ...ing]) out.add(f)
   }
-  if (pos.has('adj')) {
-    if (last === 'e') {
-      out.add(l + 'r')
-      out.add(l + 'st')
-    } else if (cons) {
-      out.add(l.slice(0, -1) + 'ier')
-      out.add(l.slice(0, -1) + 'iest')
-    } else {
-      out.add(l + 'er')
-      out.add(l + 'est')
-    }
-  }
+  if (pos.has('adj')) for (const f of adjEnds(w)) out.add(f)
   for (const f of w.irr?.forms ?? []) for (const x of f.split('/')) out.add(x.trim().toLowerCase())
   for (const f of w.forms ?? []) out.add(f.toLowerCase())
   return [...out].filter(Boolean)
+}
+
+/**
+ * 문장에서는 거의 늘 다른 단어의 꼴로 쓰이는 말 (12/27, 앱 예문의 문맥을 읽고 정함).
+ * found 를 「설립하다」로 배우면 He found a job 의 found 에도 그 뜻이 붙었다. 이 단어의 꼴로 읽고, 반반인 말('')은 밑줄을 안 긋는다.
+ * 그 문장이 가르치는 단어([대괄호])는 이 표와 상관없이 제 뜻이 나온다
+ */
+const READ_AS: Record<string, string> = {
+  found: 'find', used: 'use', lost: 'lose', rose: 'rise', leaves: 'leave', moving: 'move', working: 'work', making: 'make', finding: 'find',
+  running: 'run', fixed: 'fix', pointed: 'point', remains: 'remain', means: 'mean', saving: 'save', lay: 'lie', striking: 'strike',
+  offering: 'offer', thought: 'think', backing: 'back', passing: 'pass', arms: 'arm',
+  lives: '', living: '', shot: '', hearing: '', less: '', least: '', sometimes: '',
 }
 
 /**
@@ -67,6 +104,11 @@ export function buildFormMap(learned: Word[]): Map<string, Word> {
     if (!map.has(l)) map.set(l, w)
   }
   for (const w of ws) for (const f of formsOf(w)) if (!map.has(f)) map.set(f, w)
+  for (const [f, base] of Object.entries(READ_AS)) {
+    const w = base ? ws.find((x) => x.lemma.toLowerCase() === base) : undefined
+    if (w) map.set(f, w)
+    else map.delete(f)
+  }
   return map
 }
 
@@ -101,39 +143,19 @@ export function formKinds(w: Word): [string, FormKind | undefined, boolean?][] {
   const add = (f: string, k: FormKind | undefined, pp?: boolean) => {
     if (f && !out.some(([x, kk]) => x === f && kk === k)) out.push([f, k, pp])
   }
-  const last = l.at(-1) ?? ''
-  const cons = /[^aeiou]y$/.test(l)
   const isN = pos.has('n')
   const isV = pos.has('v')
   const sKind: FormKind = isV && !isN ? '3sg' : 'pl'
   const irrV = w.irr?.kind === 'verb'
-  if (/(s|x|z|ch|sh)$/.test(l)) add(l + 'es', sKind)
-  else if (cons) add(l.slice(0, -1) + 'ies', sKind)
-  else add(l + 's', sKind)
+  add(sForm(l), sKind)
   // go → goes, do → does (formsOf 는 gos 만 만든다. 해석 연습 동작을 바꾸지 않으려고 여기에만 더함)
   if (isV && /[^aeiou]o$/.test(l)) add(l + 'es', '3sg')
   if (isV) {
-    const regPast = !irrV
-    if (last === 'e') {
-      if (regPast) add(l + 'd', 'past', true)
-      add(l.slice(0, -1) + 'ing', 'ing')
-    } else if (cons) {
-      if (regPast) add(l.slice(0, -1) + 'ied', 'past', true)
-      add(l + 'ing', 'ing')
-    } else {
-      if (regPast) add(l + 'ed', 'past', true)
-      add(l + 'ing', 'ing')
-      if (/^[^aeiou]*[aeiou][bdgmnprt]$/.test(l)) {
-        if (regPast) add(l + last + 'ed', 'past', true)
-        add(l + last + 'ing', 'ing')
-      }
-    }
+    const { past, ing } = verbEnds(l)
+    if (!irrV) for (const f of past) add(f, 'past', true)
+    for (const f of ing) add(f, 'ing')
   }
-  if (pos.has('adj')) {
-    if (last === 'e') (add(l + 'r', 'comp'), add(l + 'st', 'comp'))
-    else if (cons) (add(l.slice(0, -1) + 'ier', 'comp'), add(l.slice(0, -1) + 'iest', 'comp'))
-    else (add(l + 'er', 'comp'), add(l + 'est', 'comp'))
-  }
+  if (pos.has('adj')) for (const f of adjEnds(w)) add(f, 'comp')
   const irr = w.irr?.forms ?? []
   if (w.irr?.kind === 'verb') {
     const past = (irr[0] ?? '').split('/').map((x) => x.trim().toLowerCase())
