@@ -142,4 +142,20 @@ describe('buildRound (헷갈리는 철자)', () => {
       for (const q of hit) expect(q.options).toHaveLength(2)
     }
   })
+
+  it('문법 낱말끼리 품사까지 같은 짝만 고르기 전에 해석을 보여 준다 (12/27: whenever 와 wherever 는 둘 다 맞을 수 있었다)', async () => {
+    await db.words.bulkPut([
+      word({ id: 'wherever#conj', lemma: 'wherever', pos: 'conj', ko: '어디든지', status: 'learning', conf: ['whenever#conj', 'whoever#pron'], examples: [{ en: 'You can study [wherever] you have a quiet space.', ko: '조용한 공간이 있으면 어디서든 공부할 수 있다.' }] }),
+      word({ id: 'whenever#conj', lemma: 'whenever', pos: 'conj', ko: '~할 때마다', status: 'new', conf: ['wherever#conj'], examples: [] }),
+      word({ id: 'whoever#pron', lemma: 'whoever', pos: 'pron', ko: '누구든지', status: 'new', conf: [], examples: [] }),
+      // 품사가 다른 짝, 품사가 같아도 문법 낱말이 아닌 짝은 그대로 영어 문장만
+      word({ id: 'lose#v', lemma: 'lose', pos: 'v', ko: '잃다', status: 'learning', conf: ['loose#adj'], examples: [{ en: 'Try not to [lose] your ticket.', ko: '표를 잃어버리지 않도록 해.' }] }),
+      word({ id: 'loose#adj', lemma: 'loose', pos: 'adj', ko: '헐거운', status: 'new', conf: [], examples: [] }),
+      word({ id: 'desert#n', lemma: 'desert', pos: 'n', ko: '사막', status: 'learning', conf: ['dessert#n'], examples: [{ en: 'They crossed the [desert] at night.', ko: '그들은 밤에 사막을 건넜다.' }] }),
+      word({ id: 'dessert#n', lemma: 'dessert', pos: 'n', ko: '디저트', status: 'new', conf: [], examples: [] }),
+    ])
+    const qs = await buildRound()
+    const hint = (l: string) => !!qs.find((q) => q.word.lemma === l)!.hint
+    expect([hint('wherever'), hint('lose'), hint('desert')]).toEqual([true, false, false])
+  })
 })

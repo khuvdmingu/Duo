@@ -46,7 +46,15 @@ interface Q {
   answer: string
   /** ko2 = 둘째 뜻 (철자 구분에서만): 짝 그림이 둘째 뜻을 그린 단어가 있어서 그림 아래에는 두 뜻을 같이 쓴다 (adopt 의 입양하다, principal 의 교장) */
   options: { lemma: string; ko: string; ok: boolean; ko2?: string }[]
+  /** 철자 구분에서도 고르기 전에 해석을 보여 줄까 (문법 낱말끼리 품사까지 같은 짝) */
+  hint?: boolean
 }
+
+/**
+ * 문법 낱말의 품사. 이 품사끼리 짝이 된 보기(whenever 와 wherever)는 영어 문장만 봐서는 둘 다 맞을 수 있다
+ * (You can study ___ you have a quiet space.) → 고르기 전에 해석을 같이 보여 준다 (12/27)
+ */
+const GRAMMAR_POS = new Set(['conj', 'det', 'pron', 'prep'])
 
 export async function buildMeaningRound(): Promise<Q[]> {
   const words = await db.words.filter((w) => !!w.ko && (w.status === 'learning' || w.status === 'known')).toArray()
@@ -112,6 +120,7 @@ export async function buildRound(): Promise<Q[]> {
       after: t.after,
       answer: t.target,
       options: shuffle([{ lemma: w.lemma, ko: w.ko, ko2: w.moreSenses?.[0]?.ko, ok: true }, ...others.map((o) => ({ lemma: o.lemma, ko: o.ko, ko2: o.moreSenses?.[0]?.ko, ok: false }))]),
+      hint: GRAMMAR_POS.has(w.pos) && others.some((o) => o.pos === w.pos),
     }
   }
   // 그림 있는 짝(유명한 혼동 짝과 철자가 비슷한 짝)은 한 판에 하나나 둘을 꼭 넣는다 (12/26, pairArt.ts): 내 단어가 먼저이고, 내 단어에 없으면 아직 안 배운 단어에서 고른다.
@@ -230,7 +239,7 @@ export function ConfuseScreen({ onExit, kind = 'spell' }: { onExit: () => void; 
       <div className="flex flex-1 flex-col gap-5 px-4 pt-2">
         {i === 0 && !picked && <KiwiStage count={1} mood="joy" height={80} say={meaning ? '🔍 뜻이 비슷해도 쓰임이 달라요' : '🔍 비슷해 보여도 뜻이 달라요'} className="-mb-2 w-full" />}
         <span className="text-sm text-muted-foreground">{meaning ? '해석에 맞는 단어를 고르세요' : '빈칸에 맞는 단어를 고르세요'}</span>
-        {meaning && !picked && q.ex.ko && <p className="-mb-2 text-body text-muted-foreground">{q.ex.ko}</p>}
+        {(meaning || q.hint) && !picked && q.ex.ko && <p className="-mb-2 text-body text-muted-foreground">{q.ex.ko}</p>}
         <p lang="en" className="font-word text-xl leading-loose">
           {q.before}
           <span className={cn('inline-block min-w-16 border-b-2 border-primary px-1 font-bold', picked && (q.options.find((o) => o.lemma === picked)?.ok ? 'text-success' : 'text-danger'))}>
