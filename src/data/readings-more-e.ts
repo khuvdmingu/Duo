@@ -143,7 +143,7 @@ export const MORE_READINGS_E: Reading[] = [
           'How sponge divers learned to explore deep shipwrecks',
           'Why the ancient Olympic Games were held every four years',
           'An ancient geared device far more advanced than experts expected',
-          'How medieval Europeans invented the first mechanical clocks',
+          'A medieval clock that was mistaken for a much older machine',
         ],
         answer: 2,
       },
@@ -290,7 +290,7 @@ export const MORE_READINGS_E: Reading[] = [
       idea: {
         q: 'What is the passage mainly about?',
         options: [
-          'Why satellites need more fuel than engineers once expected',
+          'Why clocks in orbit stop working when a satellite moves away from Earth',
           'How tiny time differences predicted by relativity affect satellite navigation',
           'Why atomic clocks are too expensive for ordinary phones',
           'How radio signals slow down as they pass through the air',
@@ -302,7 +302,7 @@ export const MORE_READINGS_E: Reading[] = [
         options: [
           'A Short History of the Atomic Clock',
           'How Phones Send Radio Signals',
-          'Launching Satellites on a Budget',
+          'Why Phones Need Their Own Atomic Clocks to Find You',
           'Why Navigation Depends on Slightly Slowed Clocks',
         ],
         answer: 3,
@@ -437,7 +437,7 @@ export const MORE_READINGS_E: Reading[] = [
           'How astronomers first discovered the planets Jupiter and Saturn',
           'Why plutonium is no longer used in modern spacecraft',
           'How an aging spacecraft keeps working and communicating from interstellar space',
-          'What kinds of music were most popular in the 1970s',
+          'How a message recorded in fifty-five languages was answered from beyond the solar system',
         ],
         answer: 2,
       },
@@ -446,7 +446,7 @@ export const MORE_READINGS_E: Reading[] = [
         options: [
           'A Faint Voice From Between the Stars',
           'The Race to Reach Jupiter First',
-          'How to Build a Giant Antenna',
+          'How a Golden Record Reached Another World',
           'Fifty-Five Languages on One Planet',
         ],
         answer: 0,
@@ -584,7 +584,7 @@ export const MORE_READINGS_E: Reading[] = [
         options: [
           'Why jellyfish stings are dangerous to swimmers',
           'A jellyfish that can return to an earlier stage of life under stress',
-          'How scientists keep sea animals alive in laboratories',
+          'A jellyfish gene that doctors already use to repair damaged human muscles',
           'Why most sea animals live longer than land animals',
         ],
         answer: 1,
@@ -593,7 +593,7 @@ export const MORE_READINGS_E: Reading[] = [
         q: 'Select the best title for the passage.',
         options: [
           'The Most Dangerous Animals in the Ocean',
-          'How Muscles Grow Stronger With Use',
+          'The First Sea Creature Ever Created in a Laboratory',
           'Life in Reverse: A Sea Creature That Starts Over',
           'A Guide to Keeping Jellyfish at Home',
         ],
@@ -729,7 +729,7 @@ export const MORE_READINGS_E: Reading[] = [
           'How iron is mined from rocks on the sea floor',
           'Why the amount of methane in the air is rising today',
           'How the arrival of oxygen first harmed and then transformed life on Earth',
-          'Why ancient ice ages lasted longer than modern ones',
+          'How ancient microbes learned to live without oxygen after the oceans turned to rust',
         ],
         answer: 2,
       },

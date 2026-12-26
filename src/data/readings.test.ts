@@ -42,6 +42,25 @@ describe('재미있는 지문의 꼴', () => {
     expect(bad).toEqual([])
   })
 
+  it('읽지 않고 고를 수 없다: 정답이 한 자리에 몰리거나 늘 가장 긴 보기가 아니다 (12/27)', () => {
+    for (const kind of ['idea', 'title'] as const) {
+      const at = [0, 0, 0, 0]
+      let longest = 0
+      for (const r of READINGS) {
+        const c = r.quiz[kind]
+        at[c.answer]++
+        const len = c.options.map((o) => o.length)
+        if (len[c.answer] > Math.max(...len.filter((_, i) => i !== c.answer))) longest++
+      }
+      const n = READINGS.length
+      for (const k of at) {
+        expect(k / n, `${kind} 자리 ${at.join('/')}`).toBeGreaterThan(0.12)
+        expect(k / n, `${kind} 자리 ${at.join('/')}`).toBeLessThan(0.4)
+      }
+      expect(longest / n, `${kind} 정답이 가장 긴 글`).toBeLessThan(0.36)
+    }
+  })
+
   it('퀴즈가 풀 수 있는 꼴이다', () => {
     const bad: string[] = []
     for (const r of READINGS) {

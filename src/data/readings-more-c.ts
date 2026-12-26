@@ -129,15 +129,15 @@ export const MORE_READINGS_C: Reading[] = [
         options: [
           'Why the Great Wall was built so long ago',
           'Why the Great Wall cannot really be seen from space with the naked eye',
-          'How astronauts train for long space trips',
-          'Which man-made structure is the largest in the world',
+          'Why city lights make it harder to see the Earth from space at night',
+          'How astronauts used the Great Wall to find their way during the first space flights',
         ],
         answer: 1,
       },
       title: {
         q: 'Select the best title for the passage.',
         options: [
-          'A Famous Claim About a Wall That Astronauts Cannot Really See',
+          'The Wall That Astronauts Cannot Really See',
           'The Long History of Chinese Stone Building',
           'Life Aboard the International Space Station',
           'How Zoom Lenses Changed Photography',
@@ -272,8 +272,8 @@ export const MORE_READINGS_C: Reading[] = [
         options: [
           'How to keep goldfish healthy in a tank',
           'Evidence that goldfish remember far longer than three seconds',
-          'Why wild fish are smarter than pet fish',
-          'The history of keeping goldfish as pets',
+          'Evidence that goldfish enjoy music more than any other kind of pet',
+          'How a three-second memory helps goldfish live happily in small tanks',
         ],
         answer: 1,
       },
@@ -283,7 +283,7 @@ export const MORE_READINGS_C: Reading[] = [
           'Pet Fish and Their Feeding Habits',
           'Maze Games for Smart Animals',
           'A Fish With a Better Memory Than We Thought',
-          'Why Wild Fish Avoid Sound',
+          'Why Goldfish Need New Food Every Few Seconds',
         ],
         answer: 2,
       },
@@ -413,10 +413,10 @@ export const MORE_READINGS_C: Reading[] = [
       idea: {
         q: 'What is the passage mainly about?',
         options: [
-          'How ostriches build large nests',
+          'The reason ostriches hide their heads when a lion comes near',
           'Why ostriches are the fastest birds',
           'The truth behind the idea that ostriches bury their heads',
-          'How lions hunt large birds',
+          'The history of birds in the writings of Pliny the Elder',
         ],
         answer: 2,
       },
@@ -425,7 +425,7 @@ export const MORE_READINGS_C: Reading[] = [
         options: [
           'What Ostriches Really Do When Danger Comes',
           'A Roman Guide to Desert Birds',
-          'The Secret Life of Sand',
+          'Why an Ostrich Cannot See a Lion From Far Away',
           'Birds That Cannot Fly',
         ],
         answer: 0,
@@ -573,7 +573,7 @@ export const MORE_READINGS_C: Reading[] = [
           'Why the Same Spot Can Be Hit Again and Again',
           'A Day in the Life of a Park Ranger',
           'The Dangers of Summer Storms in Virginia',
-          'Building Taller Than the Clouds',
+          'How One Park Ranger Learned to Predict Lightning',
         ],
         answer: 0,
       },
@@ -709,9 +709,9 @@ export const MORE_READINGS_C: Reading[] = [
       idea: {
         q: 'What is the passage mainly about?',
         options: [
-          'How Einstein discovered general relativity',
+          'How a friend taught Einstein everything he knew about physics',
           'The real facts behind the claim that Einstein failed math',
-          'Why Swiss schools are better than others',
+          'Why Einstein gave up math after failing an exam at the age of sixteen',
           'The best way to prepare for an entrance exam',
         ],
         answer: 1,
@@ -721,7 +721,7 @@ export const MORE_READINGS_C: Reading[] = [
         options: [
           'The Friendship Behind a Famous Theory',
           'How a Struggling Student Became a Genius',
-          'Taking Apart a Story About a Genius Who Supposedly Failed',
+          'The Genius Who Never Really Failed Math',
           'Why Young Students Should Study French',
         ],
         answer: 2,

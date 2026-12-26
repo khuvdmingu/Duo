@@ -143,16 +143,16 @@ const BASE_READINGS: Reading[] = [
       idea: {
         q: 'What is the passage mainly about?',
         options: [
-          'How octopuses hunt in the deep sea',
+          'How octopuses catch food in deep water',
           'The unusual hearts and blood of octopuses',
           'Why iron is important for all animals',
-          'How fast octopuses can swim',
+          'Why octopuses are such fast swimmers',
         ],
         answer: 1,
       },
       title: {
         q: 'Select the best title for the passage.',
-        options: ['The Fastest Swimmer in the Sea', 'An Animal With Extra Hearts and Unusual Blood', 'Iron and the Human Body', 'Life in Shallow Water'],
+        options: ['The Fastest Swimmer in the Sea', 'An Animal With Extra Hearts and Unusual Blood', 'How Iron Keeps Sea Animals Warm in Deep Water', 'Life in Shallow Water'],
         answer: 1,
       },
     },
@@ -257,15 +257,15 @@ const BASE_READINGS: Reading[] = [
         q: 'What is the passage mainly about?',
         options: [
           'Why wombats are in danger in Australia',
-          'How wombats dig their burrows',
+          'How wombats use rocks and logs to build burrows',
           'How and why wombats produce cube-shaped droppings',
-          'The history of the Ig Nobel Prize',
+          'Why the Ig Nobel Prize is given to funny studies',
         ],
         answer: 2,
       },
       title: {
         q: 'Select the best title for the passage.',
-        options: ['Australia’s Strangest Prize', 'The Secret Behind Square Droppings', 'Animals That Live Underground', 'How to Mark a Territory'],
+        options: ['Australia’s Strangest Prize', 'The Secret Behind Square Droppings', 'Animals That Live Underground', 'How Australian Animals Protect Their Territory'],
         answer: 1,
       },
     },
@@ -370,14 +370,14 @@ const BASE_READINGS: Reading[] = [
         options: [
           'Why Venus is the hottest planet',
           'The unusual way Venus spins and moves',
-          'How scientists first reached Venus',
-          'Why Earth has seasons',
+          'How a huge collision destroyed one side of Venus',
+          'Why a year on Venus is longer than a year on Earth',
         ],
         answer: 1,
       },
       title: {
         q: 'Select the best title for the passage.',
-        options: ['The Planet With Two Moons', 'A Planet That Turns Slowly and Backwards', 'Sunrise Over the Ocean', 'Earth’s Closest Star'],
+        options: ['The Planet With Two Moons', 'A Planet That Turns Slowly and Backwards', 'The Planet That Crashed Into Another World', 'Earth’s Closest Star'],
         answer: 1,
       },
     },
@@ -477,16 +477,16 @@ const BASE_READINGS: Reading[] = [
       idea: {
         q: 'What is the main point of the passage?',
         options: [
-          'Cleopatra helped build the Great Pyramid.',
+          'Cleopatra was the most powerful ruler in the ancient world.',
           'Ancient Egyptian history covers a surprisingly long period.',
-          'The Moon landing was inspired by Egypt.',
+          'The Great Pyramid was built shortly before Cleopatra became ruler.',
           'The Colosseum is older than the pyramids.',
         ],
         answer: 1,
       },
       title: {
         q: 'Select the best title for the passage.',
-        options: ['How the Pyramids Were Built', 'The Last Queen’s Secret Tomb', 'How Long Ancient Egypt Really Lasted', 'Rome Versus Egypt'],
+        options: ['How the Pyramids Were Built', 'The Last Queen’s Secret Tomb', 'How Long Ancient Egypt Really Lasted', 'The Astronauts Who Studied the Pyramids'],
         answer: 2,
       },
     },
@@ -589,15 +589,15 @@ const BASE_READINGS: Reading[] = [
         q: 'What does the study suggest?',
         options: [
           'Crows are afraid of all humans.',
-          'Rubber masks protect people from birds.',
+          'Wearing a rubber mask keeps people safe from wild crows.',
           'Crows remember faces and share that information.',
-          'Crows forget danger after a few weeks.',
+          'Crows attack only the people who have caught them before.',
         ],
         answer: 2,
       },
       title: {
         q: 'Select the best title for the passage.',
-        options: ['Birds That Remember Who Scared Them', 'How to Catch a Wild Bird', 'The Best Masks for Halloween', 'Why Birds Fly South'],
+        options: ['Birds That Remember Who Scared Them', 'How to Catch a Wild Crow Without Hurting It', 'The Best Masks for Halloween', 'Why Birds Fly South'],
         answer: 0,
       },
     },
@@ -700,7 +700,7 @@ const BASE_READINGS: Reading[] = [
         q: 'What is the main idea of the passage?',
         options: [
           'Sharks have existed for longer than trees.',
-          'Trees helped sharks survive extinctions.',
+          'Sharks first appeared on Earth after the dinosaurs died out.',
           'Sharks caused the dinosaurs to die out.',
           'Fossils of sharks are very rare.',
         ],
@@ -708,7 +708,7 @@ const BASE_READINGS: Reading[] = [
       },
       title: {
         q: 'Select the best title for the passage.',
-        options: ['The First Forests', 'How Dinosaurs Disappeared', 'Ancient Survivors of the Sea', 'What Sharks Eat'],
+        options: ['The First Forests', 'How Dinosaurs Disappeared', 'Ancient Survivors of the Sea', 'What Sharks Taught Us About Trees'],
         answer: 2,
       },
     },
@@ -807,14 +807,14 @@ const BASE_READINGS: Reading[] = [
         options: [
           'Because it is stored in cold places',
           'Because of its low water content and natural chemistry',
-          'Because bees protect it from people',
-          'Because it was made in ancient Egypt',
+          'Because bacteria in the honey slowly produce a natural sugar',
+          'Because ancient Egyptians added a special chemical to it',
         ],
         answer: 1,
       },
       title: {
         q: 'Select the best title for the passage.',
-        options: ['Why Honey Lasts for Thousands of Years', 'How Bees Make Wax', 'Treasures of the Pharaohs', 'Why Bacteria Love Sugar'],
+        options: ['Why Honey Lasts for Thousands of Years', 'How Bees Helped Build the Egyptian Tombs', 'Treasures of the Pharaohs', 'Why Bacteria Love Sugar'],
         answer: 0,
       },
     },
@@ -916,7 +916,7 @@ const BASE_READINGS: Reading[] = [
       idea: {
         q: 'What is the passage mainly about?',
         options: [
-          'How to grow strawberries at home',
+          'How strawberries grow from the base of a flower',
           'The scientific definition of a berry',
           'Why supermarkets sell so many bananas',
           'The health benefits of fruit',
@@ -925,7 +925,7 @@ const BASE_READINGS: Reading[] = [
       },
       title: {
         q: 'Select the best title for the passage.',
-        options: ['What Scientists Really Mean by “Berry”', 'A Trip to the Supermarket', 'The Sweetest Fruit in the World', 'How Flowers Attract Bees'],
+        options: ['What Scientists Really Mean by “Berry”', 'A Trip to the Supermarket', 'The Sweetest Fruit in the World', 'Why Strawberries Are the Only Real Berries'],
         answer: 0,
       },
     },
@@ -1035,14 +1035,14 @@ const BASE_READINGS: Reading[] = [
         options: [
           'How tardigrades find food in the deep sea',
           'The extreme survival abilities of tardigrades',
-          'Why scientists send animals into space',
-          'How water bears are related to real bears',
+          'Why European scientists send small animals into orbit',
+          'How tardigrades move from the mountains down to the deep sea',
         ],
         answer: 1,
       },
       title: {
         q: 'Select the best title for the passage.',
-        options: ['Tiny Survivors of the Harshest Places', 'The Biggest Animals on Earth', 'A Short History of Space Travel', 'How Moss Grows on Mountains'],
+        options: ['Tiny Survivors of the Harshest Places', 'The Biggest Animals on Earth', 'A Short History of Space Travel', 'The First Animals Ever Born in Outer Space'],
         answer: 0,
       },
     },
@@ -1145,10 +1145,10 @@ const BASE_READINGS: Reading[] = [
       idea: {
         q: 'What is the passage mainly about?',
         options: [
-          'How dolphins catch fish at night',
+          'How dolphins and birds protect each other from predators',
           'Why dolphins are smarter than birds',
           'How dolphins sleep without stopping their breathing',
-          'Why dolphins need eight hours of sleep',
+          'Why dolphins need more sleep than humans do',
         ],
         answer: 2,
       },
@@ -1368,8 +1368,8 @@ const BASE_READINGS: Reading[] = [
         options: [
           'How astronauts train before a mission',
           'Why the human body changes height on Earth and in space',
-          'How to grow taller by sleeping more',
-          'Why the International Space Station is so large',
+          'How sleeping longer helps people become permanently taller',
+          'Why bones break easily after a long stay in space',
         ],
         answer: 1,
       },
@@ -1473,7 +1473,7 @@ const BASE_READINGS: Reading[] = [
       idea: {
         q: 'What is the passage mainly about?',
         options: [
-          'Why babies sleep so much',
+          'How babies lose their extra bones in the first two years',
           'How the number of bones changes as we grow',
           'Why adults lose bones when they get old',
           'How doctors treat broken bones',
@@ -1482,7 +1482,7 @@ const BASE_READINGS: Reading[] = [
       },
       title: {
         q: 'Select the best title for the passage.',
-        options: ['From Three Hundred to Two Hundred and Six', 'Caring for a Newborn Baby', 'Why Bones Break Easily', 'The Longest Bone in the Body'],
+        options: ['From Three Hundred to Two Hundred and Six', 'How a Newborn Baby Loses a Hundred Bones', 'Why Bones Break Easily', 'The Longest Bone in the Body'],
         answer: 0,
       },
     },
@@ -1583,9 +1583,9 @@ const BASE_READINGS: Reading[] = [
         q: 'What is the passage mainly about?',
         options: [
           'How to stay safe during a thunderstorm',
-          'Why lightning is so hot and how it creates thunder',
+          'How hot lightning is and how it creates thunder',
           'Why the Sun is hotter than any other star',
-          'How storms form over the ocean',
+          'How scientists measure the temperature of distant storms',
         ],
         answer: 1,
       },
@@ -1691,14 +1691,14 @@ const BASE_READINGS: Reading[] = [
         options: [
           'How Vikings built their ships',
           'Why the image of horned Viking helmets is a myth',
-          'How opera became popular in Norway',
-          'What weapons Vikings used in battle',
+          'How a costume designer found a real Viking helmet in Norway',
+          'Why Vikings wore different helmets in battle and at home',
         ],
         answer: 1,
       },
       title: {
         q: 'Select the best title for the passage.',
-        options: ['A Costume That Rewrote History', 'The Greatest Viking Battles', 'How Helmets Are Made', 'Music of Northern Europe'],
+        options: ['A Costume That Rewrote History', 'The Greatest Viking Battles', 'The Horned Helmet Found in Norway', 'Music of Northern Europe'],
         answer: 0,
       },
     },
@@ -1794,7 +1794,7 @@ const BASE_READINGS: Reading[] = [
       idea: {
         q: 'What is the passage mainly about?',
         options: [
-          'How emus became a symbol of Australia',
+          'How farmers and soldiers saved the wheat from thousands of emus',
           'A failed military campaign against emus in 1932',
           'Why farmers in Australia grow wheat',
           'How machine guns changed modern war',
@@ -1908,7 +1908,7 @@ const BASE_READINGS: Reading[] = [
           'Why Americans like short words',
           'How a joke abbreviation became a global word',
           'The life of President Martin Van Buren',
-          'How newspapers were printed in the 1800s',
+          'How a newspaper helped Van Buren win the election of 1840',
         ],
         answer: 1,
       },
@@ -2015,8 +2015,8 @@ const BASE_READINGS: Reading[] = [
         options: [
           'How to use "nice" correctly in English',
           'How the meanings of English words can change over time',
-          'Why Latin is no longer spoken',
-          'The history of English dictionaries',
+          'Why English borrowed so many of its polite words from Latin',
+          'How dictionaries decide which words are correct',
         ],
         answer: 1,
       },
@@ -2123,16 +2123,16 @@ const BASE_READINGS: Reading[] = [
       idea: {
         q: 'What is the passage mainly about?',
         options: [
-          'How radar helped win the war',
+          'How radar equipment was used to cook food during the war',
           'How a melted snack led to the microwave oven',
           'Why popcorn pops when it is heated',
-          'Why early kitchens were so small',
+          'Why restaurants refused to buy the first microwave ovens',
         ],
         answer: 1,
       },
       title: {
         q: 'Select the best title for the passage.',
-        options: ['The Accidental Birth of a Kitchen Machine', 'A History of Popcorn', 'Radar and the Second World War', 'Cooking Without Fire'],
+        options: ['The Accidental Birth of a Kitchen Machine', 'How Popcorn Became a Favorite Snack on Ships', 'Radar and the Second World War', 'Cooking Without Fire'],
         answer: 0,
       },
     },
@@ -2233,16 +2233,16 @@ const BASE_READINGS: Reading[] = [
       idea: {
         q: 'What is the passage mainly about?',
         options: [
-          'How plastic is recycled today',
+          'How a new kind of wallpaper became popular in the 1950s',
           'How bubble wrap found its real use after early failures',
           'Why IBM built its first computer',
-          'How to decorate walls cheaply',
+          'How greenhouse owners discovered a cheap way to ship plants',
         ],
         answer: 1,
       },
       title: {
         q: 'Select the best title for the passage.',
-        options: ['From Failed Wallpaper to Packing Hero', 'The History of IBM', 'Decorating Your Home in the 1950s', 'Why Plastic Is Bad for the Planet'],
+        options: ['From Failed Wallpaper to Packing Hero', 'How IBM Invented a New Kind of Plastic', 'Decorating Your Home in the 1950s', 'Why Plastic Is Bad for the Planet'],
         answer: 0,
       },
     },
@@ -2250,7 +2250,28 @@ const BASE_READINGS: Reading[] = [
 ]
 
 /** 12/11 밤에 더한 지문 (readings-more-*.ts, 발음은 x·xm 묶음) */
-export const READINGS: Reading[] = [...BASE_READINGS, ...MORE_READINGS_A, ...MORE_READINGS_B, ...MORE_READINGS_C, ...MORE_READINGS_D, ...MORE_READINGS_E, ...MORE_READINGS_F]
+const WRITTEN: Reading[] = [...BASE_READINGS, ...MORE_READINGS_A, ...MORE_READINGS_B, ...MORE_READINGS_C, ...MORE_READINGS_D, ...MORE_READINGS_E, ...MORE_READINGS_F]
+
+/**
+ * 보기 순서를 글마다 섞는다 (12/27). 적어 둔 순서로는 요지의 절반이 둘째, 제목의 셋 가운데 둘이 첫째가 정답이고 넷째는 거의 없었다.
+ * 글 id 로 정해서 같은 글은 늘 같은 순서다 (하던 판을 이어 풀 때 고른 자리가 바뀌지 않게)
+ */
+function mixed(c: Choice, key: string): Choice {
+  let h = 2166136261
+  for (let i = 0; i < key.length; i++) h = Math.imul(h ^ key.charCodeAt(i), 16777619)
+  const order = c.options.map((_, i) => i)
+  for (let i = order.length - 1; i > 0; i--) {
+    h = Math.imul(h ^ (h >>> 15), 2246822519) ^ i
+    const j = (h >>> 8) % (i + 1)
+    ;[order[i], order[j]] = [order[j], order[i]]
+  }
+  return { ...c, options: order.map((i) => c.options[i]), answer: order.indexOf(c.answer) }
+}
+
+export const READINGS: Reading[] = WRITTEN.map((r) => ({
+  ...r,
+  quiz: { ...r.quiz, idea: mixed(r.quiz.idea, `${r.id}:idea`), title: mixed(r.quiz.title, `${r.id}:title`) },
+}))
 
 /** [모양|기본형] 표시를 걷어 낸 평문 */
 export const plainText = (en: string) => en.replace(/\[([^\]|]+)(\|[^\]]+)?\]/g, '$1')

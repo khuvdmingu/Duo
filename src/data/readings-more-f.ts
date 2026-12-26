@@ -279,7 +279,7 @@ export const MORE_READINGS_F: Reading[] = [
           'How to store onions so that they last through the winter',
           'Why sharp knives are safer than dull ones in the kitchen',
           'How cutting an onion sets off a chemical reaction that makes eyes water',
-          'Why some vegetables contain more sulfur than others',
+          'How the tears caused by onions slowly damage the nerves of the eye',
         ],
         answer: 2,
       },
@@ -420,7 +420,7 @@ export const MORE_READINGS_F: Reading[] = [
           'How Zanzibar became an important trading port',
           'A dispute over a throne that was settled by force in well under an hour',
           'Why European countries competed for islands in the Indian Ocean',
-          'How wooden palaces were built on the East African coast',
+          'A peaceful agreement that allowed the people of an island to choose their own ruler',
         ],
         answer: 1,
       },
@@ -715,7 +715,7 @@ export const MORE_READINGS_F: Reading[] = [
       idea: {
         q: 'What is the passage mainly about?',
         options: [
-          'How London built its first modern sewer system',
+          'How doctors in London proved that foul air had carried a deadly disease',
           'How careful investigation pointed to dirty water as the cause of a deadly disease',
           'Why breweries were safer workplaces than factories in the 1800s',
           'How doctors learned to treat cholera with clean air',
