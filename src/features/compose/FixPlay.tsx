@@ -7,7 +7,7 @@ import { buzz } from '@/lib/sfx'
 import { gradeFix, type Graded } from './grade'
 import { ZERO } from './items'
 import { FIX_HINT, subExplain, subName } from './labels'
-import { endPunct, type Lexicon } from './tokens'
+import { endPunct, gapsAfter, gapsOf, type Lexicon } from './tokens'
 import type { RoundItem } from './round'
 import { ItemHead, NextButtons, ResultPanel, type Answered } from './ComposeScreen'
 import { usePendingAnswer, usePlayCovered } from './playState'
@@ -32,8 +32,13 @@ export function FixPlay({ item, lex, onDone }: { item: RoundItem; lex: Lexicon; 
   /** 「다음」을 누를 때 넘기는 답 (self = 보여 준 문장도 맞다고 고름) */
   const out = (g: Graded, self: boolean): Answered => ({ res: self ? 'self' : g.res, diffs: g.diffs, ms, hint, typed: f.how === 'type' ? val.trim() : undefined })
   usePendingAnswer(graded ? () => out(graded, false) : null)
-  const end = endPunct(item.en)
-  const last = f.shown.length - 1
+  // 원문의 쉼표와 가운데 문장부호를 살린다 (12/27). 못 찾으면 끝 부호만
+  const more = f.shown.length - item.ans.length
+  const src = gapsOf(item.en, item.ans)
+  const gaps = src ? gapsAfter(src, more > 0 ? 'ins' : more < 0 ? 'del' : 'sub', f.at) : [...f.shown.map((_, k) => (k ? ' ' : '')), endPunct(item.en)]
+  /** k 낱말의 앞뒤에 붙는 부호 (빈칸은 뺀다) */
+  const pre = (k: number) => (k ? gaps[k].replace(/^\S*/, '') : gaps[0]).trim()
+  const post = (k: number) => gaps[k + 1].match(/^\S*/)![0]
   const cap = (k: number, t: string) => (k === 0 ? t[0].toUpperCase() + t.slice(1) : t)
 
   const commit = () => {
@@ -52,8 +57,9 @@ export function FixPlay({ item, lex, onDone }: { item: RoundItem; lex: Lexicon; 
       {f.shown.map((t, k) => (
         <Fragment key={k}>
           {f.gap === k && <span className="mr-1 rounded border border-dashed border-danger px-1.5 text-danger">＿</span>}
+          {pre(k)}
           <span className={cn(f.bad === k && 'rounded bg-danger-soft px-0.5 text-danger')}>{cap(k, t.t)}</span>
-          {k === last ? end : ' '}
+          {post(k)}{' '}
         </Fragment>
       ))}
     </p>
@@ -75,8 +81,9 @@ export function FixPlay({ item, lex, onDone }: { item: RoundItem; lex: Lexicon; 
                   onClick={() => setSel(k)}
                   className={cn('rounded-md border px-1.5 py-1.5 font-word text-title active:scale-[0.97]', sel === k ? 'border-primary bg-primary/10' : 'border-transparent bg-muted/50')}
                 >
+                  {pre(k)}
                   {cap(k, t.t)}
-                  {k === last ? end : ''}
+                  {post(k)}
                 </button>
               ))}
             </div>

@@ -83,7 +83,8 @@ export type Op =
   | { op: 'sub'; ri: number; ai: number }
   | { op: 'del'; ri: number }
   | { op: 'ins'; ai: number }
-  | { op: 'move'; ri: number; ai: number }
+  /** near = 이웃한 두 낱말의 차례만 바뀜 (saw only ↔ only saw) */
+  | { op: 'move'; ri: number; ai: number; near?: true }
 
 function subCost(r: Tok, a: Tok, alt?: Lexicon['alt']): number {
   if (sameTok(r.k, a.k, alt)) return 0
@@ -130,7 +131,15 @@ export function align(R: Tok[], A: Tok[], alt?: Lexicon['alt']): { ops: Op[]; co
       ;(o as Op & { mv?: number }).mv = k.ai
     }
   }
-  for (const o of ops) {
+  for (let x = 0; x < ops.length; x++) {
+    const o = ops[x]
+    const nx = ops[x + 1]
+    // 이웃한 두 낱말의 차례만 바뀐 것은 「다른 낱말」 둘이 아니라 어순 하나다 (12/27)
+    if (o.op === 'sub' && nx?.op === 'sub' && nx.ri === o.ri + 1 && nx.ai === o.ai + 1 && sameTok(R[o.ri].k, A[nx.ai].k, alt) && sameTok(R[nx.ri].k, A[o.ai].k, alt)) {
+      out.push({ op: 'move', ri: o.ri, ai: nx.ai, near: true }, { op: 'same', ri: nx.ri, ai: o.ai })
+      x++
+      continue
+    }
     if (o.op === 'ins' && usedIns.has(o.ai)) continue
     const mv = (o as Op & { mv?: number }).mv
     if (o.op === 'del' && mv !== undefined) out.push({ op: 'move', ri: o.ri, ai: mv })
@@ -235,7 +244,8 @@ export function diffsOf(R: Tok[], A: Tok[], ops: Op[], ctx: ClassifyCtx): Diff[]
   const out: Diff[] = []
   for (const o of ops) {
     if (o.op === 'same') continue
-    if (o.op === 'move') out.push({ gp: 'order', sub: 'move', hard: true, ri: o.ri, ai: o.ai, want: R[o.ri].t })
+    if (o.op === 'move' && o.near) out.push({ gp: 'order', sub: 'near', hard: true, ri: o.ri, ai: o.ai, want: `${R[o.ri].t} ${R[o.ri + 1].t}`, got: `${A[o.ai - 1].t} ${A[o.ai].t}` })
+    else if (o.op === 'move') out.push({ gp: 'order', sub: 'move', hard: true, ri: o.ri, ai: o.ai, want: R[o.ri].t })
     else if (o.op === 'sub') out.push(classifySub(R, A, o.ri, o.ai, ctx))
     else if (o.op === 'del') out.push(classifyDel(R, o.ri, ctx))
     else out.push(classifyIns(A, o.ai, ctx))
@@ -260,7 +270,7 @@ export function diffsOf(R: Tok[], A: Tok[], ops: Op[], ctx: ClassifyCtx): Diff[]
  * 옮김은 두 낱말 넘게 건너뛰었으면 굳은 차이 둘로 센다 (문서 고침: 동사를 문장 끝으로 보낸 SOV 어순이 near 가 되지 않게)
  */
 export function resultOf(diffs: Diff[], targetOk: boolean): Res {
-  const weight = (d: Diff) => (!d.hard ? 0 : d.gp === 'order' && d.ri !== undefined && d.ai !== undefined && Math.abs(d.ri - d.ai) >= 2 ? 2 : 1)
+  const weight = (d: Diff) => (!d.hard ? 0 : d.gp === 'order' && d.sub !== 'near' && d.ri !== undefined && d.ai !== undefined && Math.abs(d.ri - d.ai) >= 2 ? 2 : 1)
   const hard = diffs.reduce((n, d) => n + weight(d), 0)
   if (!diffs.length) return 'ok'
   if (!hard) return 'soft'

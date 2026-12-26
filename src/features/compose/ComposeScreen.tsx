@@ -13,7 +13,7 @@ import { SwitchMark } from '@/components/ui/switch'
 import { buzz } from '@/lib/sfx'
 import { speaker } from '@/speech/tts'
 import { dayKey } from '@/srs/streak'
-import { endPunct, joinToks, type GP, type Lexicon } from './tokens'
+import { endPunct, gapsOf, joinToks, type GP, type Lexicon } from './tokens'
 import { shuffle, type Lv, type Mode } from './items'
 import { gradeChips, type Diff, type Graded, type Res } from './grade'
 import { GP_NAME, LV_HOW, LV_NAME, MODE_HOW, MODE_INTRO, MODE_NAME, subExplain, subName } from './labels'
@@ -599,10 +599,17 @@ export function ResultPanel({ item, graded }: { item: RoundItem; graded: Graded 
     void db.words.get(item.wordId).then((w) => setWord(w ?? null))
     if (graded.res !== 'miss') void speaker.speak(answerText(item), 0.9)
   }, [item, graded])
-  const hardAt = new Set(graded.diffs.filter((d) => d.hard && d.ri !== undefined).map((d) => d.ri!))
+  const hardAt = new Set(graded.diffs.filter((d) => d.hard && d.ri !== undefined).flatMap((d) => (d.sub === 'near' ? [d.ri!, d.ri! + 1] : [d.ri!])))
   const softAt = new Set(graded.diffs.filter((d) => !d.hard && d.ri !== undefined).map((d) => d.ri!))
-  const subs = [...new Map(graded.diffs.map((d) => [`${d.gp}.${d.sub}`, d])).values()]
+  // 같은 종류의 차이는 한 칸에 모으되, 낱말 짝은 모두 보여 준다 (12/27: went → flew 가 빠지고 뒤의 것 하나만 보였다)
+  const subs: Diff[][] = []
+  for (const d of graded.diffs) {
+    const same = subs.find((x) => x[0].gp === d.gp && x[0].sub === d.sub)
+    if (!same) subs.push([d])
+    else if (!same.some((x) => x.got === d.got && x.want === d.want)) same.push(d)
+  }
   const good = graded.res === 'ok' || graded.res === 'soft'
+  const gaps = gapsOf(item.en, item.ans)
   const colls = (word?.collocations ?? []).filter((c) => !item.colloc || c.en.replace(/[[\]]/g, '') !== item.en).slice(0, 2)
   return (
     <div className="card-in flex flex-col gap-3">
@@ -612,10 +619,11 @@ export function ResultPanel({ item, graded }: { item: RoundItem; graded: Graded 
       </p>
       <div className="flex items-start gap-2 rounded-lg bg-card px-3 py-3 ring-1 ring-border">
         <p lang="en" className="flex-1 font-word text-big leading-8">
+          {gaps?.[0]}
           {item.ans.map((t, k) => (
             <span key={k} className={cn(hardAt.has(k) && 'rounded bg-danger-soft px-0.5 text-danger', softAt.has(k) && 'rounded bg-muted px-0.5')}>
               {k === 0 && !item.colloc ? t.t[0].toUpperCase() + t.t.slice(1) : t.t}
-              {k === item.ans.length - 1 ? (item.colloc ? '' : endPunct(item.en)) : ' '}
+              {gaps ? gaps[k + 1] : k === item.ans.length - 1 ? (item.colloc ? '' : endPunct(item.en)) : ' '}
             </span>
           ))}
         </p>
@@ -625,8 +633,8 @@ export function ResultPanel({ item, graded }: { item: RoundItem; graded: Graded 
       </div>
       {subs.length > 0 && (
         <div className="flex flex-col gap-2">
-          {subs.map((d) => (
-            <DiffLine key={`${d.gp}.${d.sub}`} d={d} />
+          {subs.map((ds) => (
+            <DiffLine key={`${ds[0].gp}.${ds[0].sub}`} ds={ds} />
           ))}
         </div>
       )}
@@ -644,19 +652,22 @@ export function ResultPanel({ item, graded }: { item: RoundItem; graded: Graded 
   )
 }
 
-function DiffLine({ d }: { d: Diff }) {
+function DiffLine({ ds }: { ds: Diff[] }) {
+  const d = ds[0]
+  const pairs = ds.filter((x) => x.want || x.got)
   return (
     <div className="flex flex-col gap-0.5 rounded-lg border px-3 py-2">
       <span className={cn('text-note font-semibold', d.hard ? 'text-danger' : 'text-muted-foreground')}>
         {subName(d.gp, d.sub)}
-        {(d.want || d.got) && (
-          <span lang="en" className="ml-1.5 font-word font-normal text-foreground/80">
+        {pairs.map((x, i) => (
+          <span key={i} lang="en" className={cn('font-word font-normal text-foreground/80', i === 0 ? 'ml-1.5' : 'ml-1')}>
             {/* 둘 다 되는 답(무른 차이)에는 줄을 긋지 않는다 (12/27) */}
-            {d.got ? d.hard ? <s className="opacity-70">{d.got === '∅' ? '(없음)' : d.got}</s> : d.got === '∅' ? '(없음)' : d.got : null}
-            {d.got && d.want ? ' → ' : ''}
-            {d.want ? (d.want === '∅' ? '(없음)' : d.want) : d.got ? ' → (없음)' : ''}
+            {x.got ? x.hard ? <s className="opacity-70">{x.got === '∅' ? '(없음)' : x.got}</s> : x.got === '∅' ? '(없음)' : x.got : null}
+            {x.got && x.want ? ' → ' : ''}
+            {x.want ? (x.want === '∅' ? '(없음)' : x.want) : x.got ? ' → (없음)' : ''}
+            {i < pairs.length - 1 ? ',' : ''}
           </span>
-        )}
+        ))}
       </span>
       <span className="text-meta leading-5 text-muted-foreground">{subExplain(d.gp, d.sub)}</span>
     </div>

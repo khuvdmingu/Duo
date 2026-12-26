@@ -386,6 +386,34 @@ export function endPunct(en: string): string {
   return m ? m[1] : '.'
 }
 
+/**
+ * 원문에서 토큰 사이에 있던 글자들: [맨 앞, 1과 2 사이, …, 맨 끝] (12/27).
+ * 토큰만 이으면 쉼표와 가운데 물음표가 빠져 Do you believe him His story … 처럼 보였다.
+ * 토큰이 원문에 차례대로 없으면(풀어 쓴 줄임말 등) null
+ */
+export function gapsOf(en: string, toks: readonly Pick<Tok, 't'>[]): string[] | null {
+  const src = en.replace(/[[\]]/g, '').trim()
+  const low = src.toLowerCase().replace(/’/g, "'")
+  const out: string[] = []
+  let pos = 0
+  for (const t of toks) {
+    const at = low.indexOf(t.t.toLowerCase().replace(/’/g, "'"), pos)
+    if (at < 0 || /[\p{L}\d]/u.test(src.slice(pos, at))) return null
+    out.push(src.slice(pos, at))
+    pos = at + t.t.length
+  }
+  const tail = src.slice(pos)
+  return /[\p{L}\d]/u.test(tail) ? null : [...out, tail]
+}
+/** 낱말 하나를 바꾸거나(sub) 끼우거나(ins) 뺀(del) 문장의 사이 글자 */
+export function gapsAfter(gaps: readonly string[], kind: 'sub' | 'ins' | 'del', at: number): string[] {
+  const g = gaps.slice()
+  if (kind === 'ins') g.splice(at + 1, 0, ' ')
+  // 뺀 낱말 앞뒤 가운데 문장부호가 있는 쪽을 남긴다
+  if (kind === 'del') g.splice(at, 2, /\S/.test(g[at + 1]) ? g[at + 1] : g[at])
+  return g
+}
+
 /* ---------------- 문법 지점 찾기 (문서 3.4) ---------------- */
 
 /** to 다음이 동사 원형인가 (to 부정사): 단어장에서 동사로 찾히고 다른 꼴이 아님 */

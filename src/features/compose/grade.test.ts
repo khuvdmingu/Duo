@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { appWordsForTest } from './testdata'
-import { buildLexicon, tokenize, VERB_BOTH } from './tokens'
+import { buildLexicon, gapsAfter, gapsOf, tokenize, VERB_BOTH } from './tokens'
 import { koPlural, makeItem, prepEither, trapCandidates, type Item } from './items'
 import { align, expandContractions, gradeChips, gradeSlots, gradeToks, gradeWrite, normText, sameTok } from './grade'
 import { SUB_KEYS, subExplain } from './labels'
@@ -116,6 +116,27 @@ describe('같음 · 받아 주는 꼴', () => {
     // 표의 짝은 모두 앱에 있는 연어다 (오타 막기)
     const seen = new Set(words.flatMap((w) => (w.collocations ?? []).flatMap((c) => { const t = tokenize(c.en, lex); return t.slice(1).flatMap((x) => [`${t[0].lem ?? t[0].k} ${x.k}`, `${t[0].lem ?? t[0].k} ${x.lem ?? x.k}`]) })))
     expect([...VERB_BOTH.keys()].filter((k) => !seen.has(k))).toEqual([])
+  })
+
+  it('정답 문장을 보여 줄 때 원문의 문장부호를 살린다 (12/27)', () => {
+    const show = (en: string, g: string[] | null, t = tokenize(en, lex).map((x) => x.t)) => g && t.map((x, i) => g[i] + x).join('') + g[t.length]
+    const en = 'Do you [believe] him? His story, "The Fox", sounds strange.'
+    const g = gapsOf(en, tokenize(en, lex))!
+    expect(show(en, g)).toBe('do you believe him? His story, "The Fox", sounds strange.')
+    const cut = 'When it rained, the cat slept.'
+    const gc = gapsOf(cut, tokenize(cut, lex))!
+    expect(show(cut, gapsAfter(gc, 'del', 3), ['when', 'it', 'rained', 'cat', 'slept'])).toBe('when it rained, cat slept.')
+    expect(show(cut, gapsAfter(gc, 'ins', 5), ['when', 'it', 'rained', 'the', 'cat', 'to', 'slept'])).toBe('when it rained, the cat to slept.')
+    // 앱의 예문은 모두 그대로 되살아난다
+    const low = (s: string | null) => s?.toLowerCase().replace(/’/g, "'")
+    const bad = words.flatMap((w) => w.examples).filter((e) => low(show(e.en, gapsOf(e.en, tokenize(e.en, lex)))) !== low(e.en.replace(/[[\]]/g, '').trim()))
+    expect(bad.map((e) => e.en).slice(0, 10)).toEqual([])
+  })
+
+  it('이웃한 두 낱말의 차례만 바뀐 것은 어순 하나로 본다 (12/27)', () => {
+    const g = gradeWrite(item('She saw only the [hotel].'), 'She only saw the hotel', lex, 'She saw only the [hotel].')
+    expect(g.diffs.map((d) => [d.gp, d.sub, d.got, d.want])).toEqual([['order', 'near', 'only saw', 'saw only']])
+    expect(g.res).toBe('near')
   })
 
   it('하나로도 여럿으로도 보는 주어 뒤의 동사는 둘 다 맞다 (12/27)', () => {
