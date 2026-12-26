@@ -177,7 +177,8 @@ export function MistakesScreen({ onExit, days: fixedDays }: { onExit: () => void
             </div>
 
             {/* 많이 틀린 것만 · 고친 단어 빼기 (12/13). 숫자는 그 조건에서 남는 단어 수 */}
-            <div className="-mx-4 flex gap-2 overflow-x-auto px-4" style={{ scrollbarWidth: 'none' }}>
+            {/* 칩은 36px 로 보이고 누르는 자리만 44px (tap-44). 옆으로 미는 줄이 위아래를 자르지 않게 4px 씩 안쪽 여백을 둔다 (12/27) */}
+            <div className="-mx-4 -my-1 flex gap-2 overflow-x-auto px-4 py-1" style={{ scrollbarWidth: 'none' }}>
               {MINS.map((m) => (
                 <Chip key={m.min} on={view.min === m.min} onClick={() => change({ min: m.min })}>
                   {m.label} <span className="font-normal tabular-nums">{countMin(m.min)}</span>
@@ -374,7 +375,7 @@ function Chip({ on, onClick, children }: { on: boolean; onClick: () => void; chi
     <button
       onClick={onClick}
       aria-pressed={on}
-      className={cn('h-9 shrink-0 rounded-full border px-3 text-meta whitespace-nowrap', on ? 'border-primary bg-secondary font-semibold text-secondary-foreground' : 'bg-card text-muted-foreground')}
+      className={cn('tap-44 h-9 shrink-0 rounded-full border px-3 text-meta whitespace-nowrap', on ? 'border-primary bg-secondary font-semibold text-secondary-foreground' : 'bg-card text-muted-foreground')}
     >
       {children}
     </button>

@@ -725,8 +725,9 @@ export function Home({ go, onFeature, onStudy, startReq = 0, onStartHandled }: {
             {/* 12/10 결정 ⑥: 확인 전 「알아요」를 갈라 보인다 */}
             {d.goal.pending > 0 && (
               <p className="text-meta text-muted-foreground">
-                확인한 <b className="text-foreground tabular-nums">{d.goal.known - d.goal.pending}</b> + 확인 전 <b className="tabular-nums">{d.goal.pending}</b>
-                <span> (확인 카드에서 {Math.round(d.goal.pendingPass * 100)}%쯤 통과해요)</span>
+                확인한 <b className="text-foreground tabular-nums">{d.goal.known - d.goal.pending}</b> + 확인 전 <b className="tabular-nums">{d.goal.pending}</b>{' '}
+                {/* 괄호 안은 한 덩어리로 다음 줄에 내려간다: 글자를 키우면 「(확인」에서 줄이 갈렸다 (12/27) */}
+                <span className="inline-block">(확인 카드에서 {Math.round(d.goal.pendingPass * 100)}%쯤 통과해요)</span>
               </p>
             )}
             {/* 3차 A1: 이미 아는 목표 단어는 거르기로 빼는 게 새로 배우는 것보다 훨씬 빠르다 — 거르기를 먼저 권한다 */}
@@ -764,7 +765,7 @@ export function Home({ go, onFeature, onStudy, startReq = 0, onStartHandled }: {
                   ? lines(`목표 날짜가 코앞이에요. 새 단어는 하루 ${d.newTarget}개만 하고 복습에 힘써요.`)
                 : d.tooMuch
                   ? lines(`하루 ${d.goal.neededPerDay}개가 필요해요. 상한 60개를 넘으니 「아는 단어 거르기」로 아는 단어부터 빼 볼까요?`)
-                  : `목표까지 하루에 새 단어 ${d.newTarget}개씩`}
+                  : `목표까지 하루에 새\u00a0단어 ${d.newTarget}개씩`}
             </p>
             {/* 목표 예상 (12/9): 통계 → 어휘력에서 계산한 값이 일주일 안이면 한 줄 */}
             {/* 목표 날짜 · 비율을 바꾼 뒤에는 옛 예상을 안 보여 준다 (12/14 U9b) */}
