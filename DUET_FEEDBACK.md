@@ -47,26 +47,14 @@ Claude Duet 이 `main` 265b75c00 (2026-12-19 22:58 KST) 을 검토해 81건을 �
 - 지금(추정): Android 8~10 에서 `Directory.Documents` 쓰기가 실패하면 `autoBackup` 이 false 라서 기록 옮기기·복원·되돌리기가 「저장 공간」 오류로 막힌다. Android 11+ 에서는 앱을 지웠다 다시 깔면 예전 백업 파일을 이 앱이 못 읽을 수 있어, README 의 「앱을 지워도 남음」과 다를 수 있다.
 - 할 일: (1) S25 Ultra 에서 앱을 지웠다 다시 깔고, 설정 → 학습 기록 백업 → 「자동 백업에서 복원」 목록이 보이는지 확인한다. 안 보이면 README 와 화면 안내를 「파일에서 복원(문서/Duo/auto 의 파일 고르기)」으로 고친다. (2) `WRITE_EXTERNAL_STORAGE`·`READ_EXTERNAL_STORAGE` 를 `android:maxSdkVersion="29"` 로 넣고, 29 이하에서는 `Filesystem.requestPermissions()` 를 부른다.
 
-**B8: 웹판 자동 업데이트가 학습 중에 새로 고침**
-- 위치: `src/main.tsx` `registerSW({ immediate: true })`, `vite.config.ts` `VitePWA({ registerType: 'autoUpdate' })`.
-- 지금: 새 서비스 워커가 잡히면 페이지가 새로 고쳐져, 학습 중의 되돌리기와 「저장하지 않고 나가기」 스냅샷이 사라진다. 웹판(PWA)만 해당하고, 안드로이드 앱은 서비스 워커를 쓰지 않는다.
-- 할 일: `registerType: 'prompt'` 로 바꾸고, `registerSW({ onNeedRefresh })` 에서 학습 화면이 아닐 때만 `updateSW(true)` 를 부른다(학습 중이면 학습을 나갈 때 부른다). 지금 화면은 App 의 screen 상태를 모듈 변수로 알려 주면 된다.
-
 **N5: 앱이 열린 채 미디어 알림을 누르면 화면이 안 바뀜 (추정)**
 - 위치: `MainActivity.java` `onNewIntent`, `src/App.tsx` 의 위젯 화면 effect(`takeWidgetScreen`).
 - 지금: `onNewIntent` 는 화면 이름만 적어 두고, JS 는 처음 그릴 때와 `visibilitychange` 에서만 읽는다. 알림 창을 내렸다 올릴 때 visibilitychange 가 오지 않으면, 누른 효과가 없다가 다음에 앱으로 돌아올 때 갑자기 화면이 바뀐다.
 - 할 일: 폰에서 먼저 재현한다. 재현되면 `onNewIntent` 에서 WidgetBridge 로 `notifyListeners("screen", …)` 를 보내고 App 에서 같은 처리를 붙이거나, `@capacitor/app` 의 `resume` 에서도 `takeWidgetScreen` 을 부른다.
 
-**N6: 다른 앱이 화면 명령을 보낼 수 있음**
-- 위치: `MainActivity.java` 의 `duo_screen` extra 처리, manifest 의 exported launcher activity.
-- 지금: 설치된 아무 앱이나 `duo_screen=listen-auto` 나 `radio:<id>` 를 넣어 이 앱을 열고 재생을 시킬 수 있다.
-- 할 일: 값을 허용 목록으로 거른다. 재생을 시작하는 값(`listen-auto`, `radio:`)은, 앱이 만든 PendingIntent 에만 넣는 토큰(설치할 때 만들어 SharedPreferences 에 둔 무작위 값)이 맞을 때만 받는다.
-
 ### 학습 로직
 
-**L6: 되돌리기·「저장하지 않고 나가기」가 되돌리지 못하는 것 (남은 두 가지)**
-- 끝난 것: 자정을 넘긴 되돌리기는 답한 날에서 뺀다(44702a990). 확신 걸기 기록도 되돌린다.
-- 남은 것: `src/fun/streakPlus.ts` `afterAnswerStreak` 이 어제를 「되살린 날」로 적은 뒤 판을 버려도 그 표시가 남는다. `Study.tsx` `pendingRef` 는 되돌리지 않는다(확인 날짜를 흩는 폭에만 쓰여 영향이 거의 없다).
+**L6 의 남은 것**: `Study.tsx` `pendingRef` 는 되돌리지 않는다. 확인 날짜를 흩는 폭에만 쓰여 영향이 거의 없다.
 
 ### `duet-review-1220` 에서 넘어온 남은 일 (합친 뒤)
 
@@ -114,3 +102,4 @@ Claude Duet 이 `main` 265b75c00 (2026-12-19 22:58 KST) 을 검토해 81건을 �
 - T12: 7c689aff1
 - A1, U5, U15: f077a16c4
 - 0번(`duet-review-1220` 합치기)은 이미 main 에 들어갔다 (`docs/duet-review/2026-12-24-qa.md` 「먼저 읽을 것」)
+- B8: ae26bb927, L6: 44702a990 과 4b346685b, N6: 「Duet N6」 커밋 (폰 확인 전)
