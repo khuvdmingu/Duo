@@ -40,6 +40,8 @@ export function TranslateScreen({ onExit }: { onExit: () => void }) {
   const [i, setI] = useState(back?.i ?? 0)
   const [shown, setShown] = useState(back?.shown ?? false)
   const shownAt = useRef(0)
+  /** 답을 고른 때: 두 번 누르면 다음 문장의 해석이 미리 열렸다 (12/28) */
+  const ratedAt = useRef(-1000)
   const [peek, setPeek] = useState<Word | null>(null)
   const [rates, setRates] = useState<Rating[]>(back?.rates ?? [])
   useDraft('translate', round && i > 0 && i < round.qs.length ? ({ round, i, shown, rates } satisfies TranslateDraft) : null)
@@ -81,6 +83,7 @@ export function TranslateScreen({ onExit }: { onExit: () => void }) {
   const rate = (r: Rating) => {
     // 「해석 보기」를 두 번 누르면 해석을 읽기도 전에 같은 자리의 답이 눌렸다 (12/28): 0.3초는 받지 않는다
     if (performance.now() - shownAt.current < 300) return
+    ratedAt.current = performance.now()
     void saveRating(q.key, r)
     buzz(10)
     speaker.stop()
@@ -175,6 +178,7 @@ export function TranslateScreen({ onExit }: { onExit: () => void }) {
       <div className="action-bar flex flex-col gap-2">
         {!shown ? (
           <Button size="lg" className="gap-2" onClick={() => {
+              if (performance.now() - ratedAt.current < 300) return
               shownAt.current = performance.now()
               setShown(true)
             }}>
@@ -203,6 +207,9 @@ export function TranslateScreen({ onExit }: { onExit: () => void }) {
 function Summary({ qs, rates, more, onAgain, onExit }: { qs: TQ[]; rates: Rating[]; more: TRound['more']; onAgain: () => void; onExit: () => void }) {
   const count = (r: Rating) => rates.filter((x) => x === r).length
   const all = count('all')
+  // 마지막 답을 두 번 누르면 결과를 못 보고 새 판이 열리거나 나가졌다 (12/28): 뜬 직후 0.3초는 받지 않는다
+  const openedAt = useRef(performance.now())
+  const calm = (go: () => void) => () => performance.now() - openedAt.current >= 300 && go()
   const lostWords = [...new Map(qs.filter((_, k) => rates[k] === 'lost').flatMap((q) => q.words.map((w) => [w.id, { w, q }] as const))).values()]
   return (
     <div className="flex min-h-full flex-col">
@@ -236,10 +243,10 @@ function Summary({ qs, rates, more, onAgain, onExit }: { qs: TQ[]; rates: Rating
         )}
       </div>
       <div className="action-bar flex flex-col gap-2">
-        <Button size="lg" onClick={onAgain}>
+        <Button size="lg" onClick={calm(onAgain)}>
           한 판 더
         </Button>
-        <Button size="lg" variant="ghost" onClick={onExit}>
+        <Button size="lg" variant="ghost" onClick={calm(onExit)}>
           나가기
         </Button>
       </div>
