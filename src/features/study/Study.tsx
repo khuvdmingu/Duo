@@ -15,7 +15,7 @@ import { Progress } from '@/components/ui/progress'
 import { TopBar, useScreenTitle } from '@/components/TopBar'
 import { db } from '@/db/db'
 import type { CardRow, Settings, Word } from '@/data/types'
-import { applyReview, askByChoice, buildQueue, easyStrictNow, getSettings, introduceWord, missSpelling, readSettings, pendingChecks, restoreSnapshot, takeSnapshot, onlyEarly, rewindRecall, type QueueItem, type UndoSnapshot } from '@/srs/session'
+import { applyReview, askByChoice, buildQueue, dueCounts, easyStrictNow, getSettings, introduceWord, missSpelling, readSettings, pendingChecks, restoreSnapshot, takeSnapshot, onlyEarly, rewindRecall, type QueueItem, type UndoSnapshot } from '@/srs/session'
 import { checkDaysOf } from '@/srs/graduate'
 import { Rating } from 'ts-fsrs'
 import { dayKey, markTodayDone, recordAnswer, recordNewWord, unrecordAnswer, unrecordNewWord, unrecordSession } from '@/srs/streak'
@@ -62,6 +62,7 @@ import { useBackGuard } from '@/lib/backKey'
 import { pictureCue } from '@/srs/picture'
 import { QUIZ_MODES, heldBy, quizModeOf, saveQuizMode } from '@/srs/quizMode'
 import { headsetOn } from '@/native/audioPack'
+import { remindersRoundDone } from '@/native/reminder'
 import { widgetRoundDone } from '@/native/widget'
 import { muteWithoutHeadset } from '@/lib/headsetRule'
 import type { QuizMode } from '@/data/types'
@@ -804,6 +805,10 @@ function Round({ onExit, onDecisions, onMistakes, newCount, quick, onGo, plan, o
         (st) => widgetRoundDone(done, day, st),
         () => widgetRoundDone(done, day),
       )
+      void (async () => {
+        const st = await readSettings()
+        if (st.reminderOn) await remindersRoundDone({ day, due: (await dueCounts()).due, streak: done.streak, weekendTime: st.reminderTime })
+      })().catch((e) => console.warn('끝낸 뒤 알림 다시 잡기 실패', e))
       void autoBackup('session')
       invalidateModel() // Duet T1
       const { cards, correct } = stats.current

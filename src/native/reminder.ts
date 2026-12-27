@@ -4,6 +4,7 @@ import { LocalNotifications } from '@capacitor/local-notifications'
 import { notifyCopy, type NotifyCtx } from './notifyCopy'
 import { db, getKV, setKV } from '@/db/db'
 import { startOfDayOffset, startOfToday } from '@/lib/utils'
+import { dayKey } from '@/srs/streak'
 
 /**
  * 알림 아이콘 (12/9 사용자: 키위 대신 클로드): 앱 아이콘과 상관없이 늘 Clawd.
@@ -168,6 +169,18 @@ type ReminderLast = { day: number; due: number; ctx?: Partial<NotifyCtx> }
 /** 홈: 알림을 잡을 때 같이 남긴다 */
 export async function rememberReminderInputs(due: number, ctx?: Partial<NotifyCtx>): Promise<void> {
   await setKV<ReminderLast>(LAST_KEY, { day: startOfToday(), due, ctx })
+}
+
+/**
+ * 한 판을 끝까지 했을 때 (12/28): 끝 화면에서 앱을 닫아도 남은 알림이 「밀린 복습 12장」 같은 옛 글로 오지 않게 다시 잡는다.
+ * day = 끝낸 날. 자정을 넘겼으면 새날은 아직 안 한 것이니 두고, 홈이 남긴 재료가 없으면 할 일이 없다
+ */
+export async function remindersRoundDone(o: { day: string; due: number; streak: number; weekendTime: string }): Promise<void> {
+  if (!remindersSupported() || o.day !== dayKey()) return
+  const last = await getKV<ReminderLast | null>(LAST_KEY, null)
+  if (!last) return
+  await rememberReminderInputs(o.due, { ...last.ctx, overdue: Math.min(last.ctx?.overdue ?? 0, o.due), streak: o.streak, doneToday: true })
+  await rescheduleSlotReminders(o.weekendTime)
 }
 
 /** 오늘 답을 낸 시간대 (홈과 같은 셈: 오늘 기록의 시각 → 시간대) */
