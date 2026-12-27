@@ -1864,7 +1864,7 @@ function Done({ s, onExit, onDecisions, onMistakes, onAgain, onGo, beat }: { s: 
         {/* 오답노트 (12/10): 이번 판에 틀린 게 있으면 오늘 틀린 단어로 */}
         {onMistakes && s.cards > s.correct && (
           <Button size="lg" variant="outline" className="w-full" onClick={onMistakes}>
-            오늘 틀린 단어 보기 ({s.cards - s.correct})
+            오늘 틀린 단어 보기
           </Button>
         )}
         {onDecisions && s.intros > 0 && (

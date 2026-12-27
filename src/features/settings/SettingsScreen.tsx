@@ -1771,8 +1771,15 @@ function ScoreInputs({ scores, goal, onChange }: { scores: TestScores; goal: Lev
     <div className="flex flex-col gap-2">
       <div className={row}>
         <span className="text-sm font-semibold">DET</span>
-        <Input type="text" inputMode="numeric" pattern="[0-9]*" aria-label="DET 평소 점수" placeholder="평소 점수" value={scores.det ?? ''} onChange={(e) => onChange({ ...scores, det: num(e.target.value) })} />
-        <Input type="text" inputMode="numeric" pattern="[0-9]*" aria-label="DET 최고점" placeholder="최고점" value={scores.detBest ?? ''} onChange={(e) => onChange({ ...scores, detBest: num(e.target.value) })} />
+        {/* 이름을 칸 위에 늘 보여 준다 (12/28 Duet UX3: 숫자를 넣으면 어느 칸이 평소 점수인지 알 수 없었다) */}
+        <span className="flex flex-col gap-1">
+        <span aria-hidden className="text-cap text-muted-foreground">평소</span>
+        <Input type="text" inputMode="numeric" pattern="[0-9]*" aria-label="DET 평소 점수" placeholder="점수" value={scores.det ?? ''} onChange={(e) => onChange({ ...scores, det: num(e.target.value) })} />
+        </span>
+        <span className="flex flex-col gap-1">
+        <span aria-hidden className="text-cap text-muted-foreground">최고</span>
+        <Input type="text" inputMode="numeric" pattern="[0-9]*" aria-label="DET 최고점" placeholder="점수" value={scores.detBest ?? ''} onChange={(e) => onChange({ ...scores, detBest: num(e.target.value) })} />
+        </span>
       </div>
       <div className={row}>
         <span className="text-xs text-muted-foreground">본 달</span>
