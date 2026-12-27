@@ -91,6 +91,9 @@ export function looseForms(R: readonly Tok[], ri: number, a: Tok): [Tok, Tok] | 
   return [as(r), as(a)]
 }
 
+/** 자리를 가리지 않고 바꿔 쓰는 이음말과 앞말 (each of 는 every of 로 못 쓴다) */
+export const sameFunc = (r: Tok, a: Tok, next?: Tok) => pair([['although', 'though'], ['until', 'till'], ['each', 'every']], r.k, a.k) && next?.k !== 'of'
+
 /** 늘 바꿔 쓰는 쉬운 말 (유의어 칸에 없는 것) */
 const EVERYDAY = new Set((
   'everybody|everyone anybody|anyone somebody|someone child|kid shop|store big|large little|small journey|trip holiday|vacation film|movie begin|start mom|mum ' +
@@ -104,6 +107,9 @@ export function synonym(r: Tok, a: Tok, lex: Lexicon): { same: boolean } | null 
   const [rl, al] = [r.lem ?? r.k, a.lem ?? a.k]
   const has = (x: Tok, y: string, yl: string) => !!x.w && !!lex.syn.get(x.w)?.some((s) => s === y || s === yl)
   if (!has(r, a.k, al) && !has(a, r.k, rl) && !EVERYDAY.has([rl, al].sort().join('|'))) return null
+  // 품사가 다르면 그 자리에 못 쓴다 (go to school 자리의 educate)
+  const [rp, ap] = [r, a].map((t) => (t.w ? (lex.pos.get(t.w) ?? []) : []))
+  if (rp.length && ap.length && !rp.some((p) => ap.includes(p))) return null
   const f = (t: Tok) => VERB_FORM[t.form ?? ''] ?? ''
   return { same: f(r) === f(a) }
 }

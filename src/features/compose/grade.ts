@@ -4,7 +4,7 @@ import { classifySpelling, type SpellKind } from '@/srs/mistakes'
 import type { Item, Slot } from './items'
 import { numEither, prepSame, ZERO } from './items'
 import { matchNumbers } from './numbers'
-import { causeVerb, helpTo, looseForms, otherWord, realWord, relSwap, senseVerb, synonym, thatFine, toIngBoth, uncount, whoFine } from './wordDiff'
+import { causeVerb, helpTo, looseForms, otherWord, realWord, relSwap, sameFunc, senseVerb, synonym, thatFine, toIngBoth, uncount, whoFine } from './wordDiff'
 import { agrEither, aOrAn, DETERMINERS, DIRECT_VERBS, isInfinitiveTo, keyOf, LIGHT_VERBS, theFineAt, theOnlyAt, tokenize, verbEither, verbSpot, type GP, type Lexicon, type Tok } from './tokens'
 
 /*
@@ -282,6 +282,7 @@ function classifySub(R: Tok[], A: Tok[], ri: number, ai: number, ctx: ClassifyCt
   }
   const rel = relSwap(R, ri, a, ctx.lex)
   if (rel) return { gp: 'word', sub: rel.ok && !ctx.heard ? 'relok' : 'rel', hard: !rel.ok || !!ctx.heard, ...base }
+  if (!ctx.heard && sameFunc(r, a, R[ri + 1])) return { gp: 'word', sub: 'syn', hard: false, ...base }
   const other = otherWord(r, a, ctx.lex)
   if (other) return { ...other, hard: true, ...base }
   // hardly 자리의 barely 처럼 뜻이 통하는 다른 말을 철자 실수보다 먼저 본다

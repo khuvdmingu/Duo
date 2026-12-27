@@ -118,6 +118,9 @@ describe('순서와 전치사', () => {
       ['The [film] was shot in a village.', 'The film was shot into a village', '틀림 prep.swap'],
       ['I looked at the [school].', 'I looked in the school', '틀림 prep.swap'],
       ['They trained for six [months].', 'They trained to six months', '틀림 prep.swap'],
+      ['Many professors [retire], although some continue.', 'Many professors retire, though some continue', '맞음 word.syn'],
+      ['They go to school by [bus].', 'They go to educate by bus', '틀림 word.word'],
+      ['Each of the [rooms] has a bed.', 'Every of the rooms has a bed', '틀림 word.word'],
       ['She walked towards the [gate].', 'She walked toward the gate', '맞음'],
     ])
   })
