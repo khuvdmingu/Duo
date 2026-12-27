@@ -152,6 +152,32 @@ export async function settleStreakPlus(today = new Date()): Promise<StreakPlusSt
   return { days, freezes, wagerWins: wins, view: wagerView(days, wager, today), repair: repairOffer(days, today), events }
 }
 
+/** 마지막으로 되살린 날과, 그때 바꾼 최고 기록 (답을 되돌리면 같이 되돌리려고) */
+interface Repair {
+  day: string
+  was: number
+  now: number
+}
+
+/**
+ * 답을 되돌리거나 판을 저장하지 않고 나간 뒤 (12/28 Duet L6): 오늘 푼 장수가 30장 밑으로 내려갔으면 어제 되살린 것도 되돌린다.
+ * 예전엔 30장을 풀어 어제를 되살리고 그 판을 버려도 되살린 날이 남았다
+ */
+export async function undoRepair(today = new Date()): Promise<boolean> {
+  const day = dayKey(addDays(today, -1))
+  const days = await getDays()
+  if (!days[day]?.repaired || (days[dayKey(today)]?.cards ?? 0) >= REPAIR_CARDS) return false
+  await updateDays((cur) => {
+    if (cur[day]) cur[day] = { ...cur[day], repaired: undefined }
+  })
+  const r = await getKV<Repair | null>('streakRepair', null)
+  if (r?.day === day) {
+    if ((await getKV<number>('bestStreak', 0)) === r.now) await setKV('bestStreak', r.was)
+    await setKV('streakRepair', null)
+  }
+  return true
+}
+
 /**
  * 한 장 답한 뒤 (학습 화면): 오늘 10장을 막 채웠으면 「연속 지킴」, 30장이면 어제 되살리기.
  * 알릴 말이 있으면 돌려준다
@@ -165,7 +191,9 @@ export async function afterAnswerStreak(days: DayMap, today = new Date()): Promi
     days[offer.day] = markDay(days, offer.day, { repaired: true })
     await updateDays((cur) => (cur[offer.day] = markDay(cur, offer.day, { repaired: true })))
     const s = streakOf(days, today)
-    await setKV('bestStreak', Math.max(s, await getKV<number>('bestStreak', 0)))
+    const was = await getKV<number>('bestStreak', 0)
+    await setKV('bestStreak', Math.max(s, was))
+    await setKV('streakRepair', { day: offer.day, was, now: Math.max(s, was) } satisfies Repair)
     return `🔧 어제 기록 되살렸어요! 연속 ${s}일`
   }
   if (!r.done && r.cards === KEEP_CARDS) {

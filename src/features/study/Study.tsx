@@ -65,7 +65,7 @@ import { headsetOn } from '@/native/audioPack'
 import { widgetRoundDone } from '@/native/widget'
 import { muteWithoutHeadset } from '@/lib/headsetRule'
 import type { QuizMode } from '@/data/types'
-import { afterAnswerStreak } from '@/fun/streakPlus'
+import { afterAnswerStreak, undoRepair } from '@/fun/streakPlus'
 import { LabProgress } from '@/fun/LabProgress'
 import { BetChip, betAccuracy, clearBetMiss, recordBet, restoreBets, takeBets, type BetSnap } from '@/fun/Bet'
 import { Coach, useCoachPick } from '@/fun/Coach'
@@ -477,6 +477,8 @@ function Round({ onExit, onDecisions, onMistakes, newCount, quick, onGo, plan, o
   const sessionSnaps = useRef(new Map<string, UndoSnapshot>())
   /** 이번 판 첫 답 전의 확신 걸기 기록 (저장하지 않고 나가기용) */
   const betStart = useRef<BetSnap | null>(null)
+  /** 어제 되살리기를 적는 중인 일: 되돌리기 전에 끝나기를 기다린다 */
+  const streakWork = useRef<Promise<unknown>>(Promise.resolve())
   const remember = (snap: UndoSnapshot) => {
     if (!sessionSnaps.current.has(snap.wordId)) sessionSnaps.current.set(snap.wordId, snap)
   }
@@ -769,7 +771,9 @@ function Round({ onExit, onDecisions, onMistakes, newCount, quick, onGo, plan, o
       }
       // 확신 걸기 기록도 판을 시작하기 전으로
       if (betStart.current) await restoreBets(betStart.current)
+      await streakWork.current
       await unrecordSession(stats.current, firstAt.current)
+      await undoRepair()
       if (bossRef.current) await restoreBoss(bossRef.current.snap)
     } catch (e) {
       // 되돌리다 실패하면 잠금을 풀어 다시 누를 수 있게 (12/24 QA J9: 답·되돌리기·나가기가 모두 막혔다). 되돌리기는 같은 것을 다시 해도 된다
@@ -938,7 +942,11 @@ function Round({ onExit, onDecisions, onMistakes, newCount, quick, onGo, plan, o
     const daysNow = await recordAnswer(r.correct)
     firstAt.current ??= Date.now()
     // 실험실 「연속 기록 다시 짜기」: 오늘 10장 채움 · 30장으로 어제 되살림을 그 자리에서 알린다
-    if (labOn('streak')) void afterAnswerStreak(daysNow).then((m) => m && setTimeout(() => cheer(m), 700))
+    if (labOn('streak')) {
+      const work = afterAnswerStreak(daysNow)
+      streakWork.current = work.catch(() => null)
+      void work.then((m) => m && setTimeout(() => cheer(m), 700))
+    }
     stats.current.cards++
     if (r.correct) stats.current.correct++
     if (out.againAt) {
@@ -1100,7 +1108,9 @@ function Round({ onExit, onDecisions, onMistakes, newCount, quick, onGo, plan, o
       const undone = u.item
       // 판 끝 「한 번 더」에 넣어 둔 것도 뺀다 (12/10 S1)
       practiceLater.current = practiceLater.current.filter((x) => x.card.id !== undone.card.id)
+      await streakWork.current
       await unrecordAnswer(!!u.correct, u.at)
+      await undoRepair()
       st.cards--
       if (u.correct) st.correct--
       if (u.bet) {
