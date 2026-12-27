@@ -35,8 +35,6 @@ afterAll(() => {
 const go = (d: Date) => vi.setSystemTime(d)
 beforeEach(async () => {
   vi.useFakeTimers({ toFake: ['Date'] })
-  // 간격 흔들기를 고정한다 (가운데 값)
-  vi.spyOn(Math, 'random').mockReturnValue(0.5)
   await Promise.all([db.words.clear(), db.cards.clear(), db.logs.clear(), db.kv.clear(), db.batches.clear()])
   await setKV('settings', { goalDate: '2027-01-31' })
 })
@@ -313,9 +311,10 @@ describe('졸업 표시는 안정도를 올려 준 카드에만', () => {
     await answer(w, 'meaning', 1, back)
     await answer(w, 'meaning', 3, new Date(back.getTime() + 11 * 60_000))
     const after = await card(w)
-    row('A7 오래 배운 단어를 한 번 틀리고 다시 맞힌 뒤 간격', `${Math.round(days(after.due, back))}일`)
+    row('A7 오래 배운 단어를 한 번 틀리고 다시 맞힌 뒤 안정도와 간격', `${after.fsrs.stability.toFixed(1)}일, ${days(after.due, back).toFixed(1)}일`)
     expect(c.grad).toBeUndefined()
-    expect(days(after.due, back)).toBeGreaterThan(5)
+    // 간격은 흔들기로 며칠씩 달라져 안정도로 본다. 처음 틀린 카드처럼 다시 시작하면 0.4일 안팎이다
+    expect(after.fsrs.stability).toBeGreaterThan(2)
   })
   it('올려 준 카드와 예전에 딱 33일로 올려 둔 카드에는 표시한다', async () => {
     const w = word({ lemma: 'acclaim' })
