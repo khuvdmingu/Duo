@@ -132,7 +132,7 @@ async function measureGain(buf: ArrayBuffer): Promise<number> {
 }
 export const MY_TARGET_DB = -17.5
 
-const extOf = (f: File) => {
+const extOf = (f: Pick<File, 'name' | 'type'>) => {
   const m = /\.([a-z0-9]{2,4})$/i.exec(f.name)
   if (m) return m[1].toLowerCase()
   if (f.type.includes('mpeg')) return 'mp3'
@@ -154,27 +154,33 @@ const gainFromLufs = (lufs: number) => Math.max(0.15, Math.min(1, Math.pow(10, (
 /** 고른 파일들을 넣는다. 돌려주는 값: 넣은 수, 못 넣은 이름, 이미 있어 건너뛴 수 */
 const AUDIO_EXT: Record<string, string> = { ogg: 'audio/ogg', opus: 'audio/ogg', mp3: 'audio/mpeg', m4a: 'audio/mp4', aac: 'audio/aac', wav: 'audio/wav', flac: 'audio/flac' }
 
+/** 넣을 곡 하나. 내용은 넣을 차례에 읽는다 (12/28 Duet D1: 묶음의 곡을 모두 풀어 쥐고 있어서 메모리를 두 배로 썼다) */
+interface Song {
+  name: string
+  type: string
+  size: number
+  /** 못 넣었을 때 알릴 이름 */
+  label: string
+  read: () => Promise<ArrayBuffer>
+}
+
 /** 고른 파일 중 zip 은 안의 음악 파일로 바꾼다 (12/9: 받은 압축 파일을 풀지 않고 그대로 넣기). 묶음당 300MB 까지 */
-async function expandZips(picked: File[], failed: string[]): Promise<File[]> {
-  const out: File[] = []
+export async function expandZips(picked: File[], failed: string[]): Promise<Song[]> {
+  const out: Song[] = []
   for (const f of picked) {
     if (!isZip(f)) {
-      out.push(f)
+      out.push({ name: f.name, type: f.type, size: f.size, label: f.name, read: () => f.arrayBuffer() })
       continue
     }
     try {
       if (f.size > 300 * 1024 * 1024) throw new Error('too big')
-      const entries = listZip(await f.arrayBuffer())
+      const entries = await listZip(f)
       let n = 0
       for (const e of entries) {
         const ext = /\.([a-z0-9]{2,4})$/i.exec(e.name)?.[1]?.toLowerCase() ?? ''
         if (!AUDIO_EXT[ext]) continue
-        try {
-          out.push(new File([(await e.read()) as BlobPart], e.name, { type: AUDIO_EXT[ext] }))
-          n++
-        } catch {
-          failed.push(`${f.name} 안의 ${e.name}`)
-        }
+        out.push({ name: e.name, type: AUDIO_EXT[ext], size: e.size, label: `${f.name} 안의 ${e.name}`, read: async () => (await e.read()).buffer as ArrayBuffer })
+        n++
       }
       if (!n) failed.push(`${f.name}(음악 파일 없음)`)
     } catch (e) {
@@ -189,15 +195,15 @@ export async function addMyMusic(picked: File[], onStep?: (i: number, n: number)
   const failed: string[] = []
   let added = 0
   let dup = 0
-  picked = await expandZips(picked, failed)
+  const songs = await expandZips(picked, failed)
   // 묶음 곡은 곡 번호대로 넣는다 (파일 고르는 창이 차례를 섞어 줘도)
-  const sorted = [...picked].sort((a, b) => a.name.localeCompare(b.name, 'ko', { numeric: true }))
+  const sorted = songs.sort((a, b) => a.name.localeCompare(b.name, 'ko', { numeric: true }))
   for (let i = 0; i < sorted.length; i++) {
     const f = sorted[i]
     onStep?.(i + 1, sorted.length)
     try {
       if (f.size > 40 * 1024 * 1024) throw new Error('too big')
-      const buf = await f.arrayBuffer()
+      const buf = await f.read()
       const tags = readAudioTags(buf)
       const name = tags.title ?? f.name.replace(/\.[^.]+$/, '')
       if (list.some((m) => m.size === f.size && m.name === name && m.album === tags.album)) {
@@ -217,7 +223,7 @@ export async function addMyMusic(picked: File[], onStep?: (i: number, n: number)
       list = [...list, m]
       added++
     } catch (e) {
-      failed.push(e instanceof Error && e.message === 'too big' ? `${f.name}(40MB 넘음)` : f.name)
+      failed.push(e instanceof Error && e.message === 'too big' ? `${f.label}(40MB 넘음)` : f.label)
     }
   }
   await setKV('myMusic', list)

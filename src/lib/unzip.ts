@@ -29,24 +29,33 @@ async function inflateRaw(data: Uint8Array): Promise<Uint8Array> {
   return new Uint8Array(await out.arrayBuffer())
 }
 
-/** zip 안의 파일 목록. 실제 내용은 read() 로 하나씩 꺼낸다 (한꺼번에 풀어 메모리를 두 배로 쓰지 않게) */
-export function listZip(buf: ArrayBuffer): ZipEntry[] {
-  const d = new DataView(buf)
-  const all = new Uint8Array(buf)
+const bytesOf = async (f: Blob, from: number, to: number) => new Uint8Array(await f.slice(from, to).arrayBuffer())
+const viewOf = (b: Uint8Array) => new DataView(b.buffer, b.byteOffset, b.byteLength)
+
+/**
+ * zip 안의 파일 목록. 실제 내용은 read() 로 하나씩 꺼낸다.
+ * zip 을 통째로 읽지 않고 끝의 목록과 꺼낼 파일 자리만 읽는다 (12/28 Duet D1: 음악 묶음 수백 MB 가 메모리에 두 벌 올라갔다)
+ */
+export async function listZip(f: Blob): Promise<ZipEntry[]> {
   // 끝에서 「중앙 목록 끝」(EOCD) 표시 찾기 (뒤에 붙는 설명은 최대 65535바이트)
+  const tail = await bytesOf(f, Math.max(0, f.size - 22 - 65535), f.size)
+  const t = viewOf(tail)
   let eocd = -1
-  for (let i = buf.byteLength - 22; i >= Math.max(0, buf.byteLength - 22 - 65535); i--) {
-    if (u32(d, i) === 0x06054b50) {
+  for (let i = tail.length - 22; i >= 0; i--) {
+    if (u32(t, i) === 0x06054b50) {
       eocd = i
       break
     }
   }
   if (eocd < 0) throw new Error('zip이 아니에요')
-  const count = u16(d, eocd + 10)
-  let p = u32(d, eocd + 16)
+  const count = u16(t, eocd + 10)
+  const at = u32(t, eocd + 16)
+  const all = await bytesOf(f, at, at + u32(t, eocd + 12))
+  const d = viewOf(all)
+  let p = 0
   const out: ZipEntry[] = []
   for (let k = 0; k < count; k++) {
-    if (u32(d, p) !== 0x02014b50) break
+    if (p + 46 > all.length || u32(d, p) !== 0x02014b50) break
     const flags = u16(d, p + 8)
     const method = u16(d, p + 10)
     const comp = u32(d, p + 20)
@@ -64,10 +73,12 @@ export function listZip(buf: ArrayBuffer): ZipEntry[] {
       name: base,
       size,
       read: async () => {
-        if (u32(d, local) !== 0x04034b50) throw new Error('zip이 깨졌어요')
-        const start = local + 30 + u16(d, local + 26) + u16(d, local + 28)
-        const raw = all.subarray(start, start + comp)
-        if (method === 0) return raw.slice()
+        const head = await bytesOf(f, local, local + 30)
+        if (head.length < 30 || u32(viewOf(head), 0) !== 0x04034b50) throw new Error('zip이 깨졌어요')
+        const start = local + 30 + u16(viewOf(head), 26) + u16(viewOf(head), 28)
+        const raw = await bytesOf(f, start, start + comp)
+        if (raw.length !== comp) throw new Error('zip이 깨졌어요')
+        if (method === 0) return raw
         if (method === 8) return inflateRaw(raw)
         throw new Error(`못 푸는 압축 방식(${method})`)
       },

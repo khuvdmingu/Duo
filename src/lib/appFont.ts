@@ -173,7 +173,7 @@ export async function addMyFonts(picked: File[]): Promise<string[]> {
   }
   for (const f of picked) {
     if (!isZip(f)) put(f.name, f)
-    else if (f.size < 60 * 1024 * 1024) for (const e of listZip(await f.arrayBuffer())) if (FONT_FILE.test(e.name)) put(e.name, new Blob([(await e.read()) as BlobPart]))
+    else if (f.size < 60 * 1024 * 1024) for (const e of await listZip(f)) if (FONT_FILE.test(e.name)) put(e.name, new Blob([(await e.read()) as BlobPart]))
   }
   const added: string[] = []
   /** 갈아 끼운 글꼴의 옛 주소: 새 글꼴을 건 뒤에 놓아준다 (12/24 QA M8: 놓지 않아 글꼴 파일이 통째로 메모리에 남았다) */
