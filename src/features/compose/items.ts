@@ -507,7 +507,8 @@ export function altOrders(ans: Tok[], lex: Lexicon): number[][] {
     const end = c[c.length - 1].k
     const prev = ans[i - 1]?.k ?? ''
     // 한 덩어리의 가운데부터는 떼지 않는다: for | about two hours, now and | then, from Monday | to Friday
-    if (/^(for|from|and|or)$/.test(prev) || (c[0].k === 'to' && (ans[i - 2]?.k === 'from' || (ans[i - 3]?.k === 'from' && /^(art|pron)$/.test(ans[i - 2].cls ?? ''))))) return false
+    // (People from neighbouring towns come | to the market 처럼 from 이 임자말에 붙은 것은 뗀다)
+    if (/^(for|from|and|or)$/.test(prev) || (c[0].k === 'to' && [2, 3, 4].some((d) => ans[i - d]?.k === 'from' && !(i - d === 1 && d === 4)))) return false
     if (c[0].cls !== 'prep')
       return (
         c.length === 1 ||
@@ -520,11 +521,19 @@ export function altOrders(ans: Tok[], lex: Lexicon): number[][] {
     // as a child, as a result 는 앞으로 갈 수 있다. as tall as his father 의 as 는 안 된다
     if (c[0].k === 'as') return /^an?$/.test(c[1]?.k ?? '') && !ans.slice(0, i).some((x) => /^(as|same|such|so)$/.test(x.k))
     // for a long time, for the first time, for a while, for more than ten years / from time to time, from Monday to Friday
-    // 가운데 낱말도 본다 (for the assignment is next Friday, from starting to bleed 를 거른다)
+    // 안에 동사가 있으면 한 덩어리가 아니다 (for the assignment is next Friday, from starting to bleed 를 거른다)
+    // 9 am, last May 는 동사가 아니고, to end, to open fields 의 to 는 부정사가 아니다
+    const only = (x: Tok | undefined) => !!x?.w && !lex.pos.get(x.w)?.some((p) => p === 'n' || p === 'adj')
+    const verb = c.some(
+      (x, j) =>
+        ((x.cls === 'aux' || x.cls === 'modal') && x.t !== 'May' && !(x.k === 'am' && /^\d/.test(c[j - 1]?.k ?? ''))) ||
+        x.cls === 'conj' ||
+        /^(ing|past|3sg)$/.test(x.form ?? '') ||
+        (isInfinitiveTo(ans, i + j, lex) && only(c[j + 1])),
+    )
     const time = (k: string) => /^(time|while)$/.test(k) || TIME_NOUN.test(k)
-    if (c[0].k === 'for' && time(end) && c.slice(1, -1).every((x) => FOR_LONG.test(x.k))) return true
-    if (c[0].k === 'from' && c.length === 4 && c[2].k === 'to')
-      return (time(c[1].k) && time(end)) || (!c[1].cls && !c[3].cls && !/^(ing|past|3sg)$/.test(c[1].form ?? '') && !isInfinitiveTo(ans, i + 2, lex))
+    if (c[0].k === 'for' && time(end) && (!verb || c.slice(1, -1).every((x) => FOR_LONG.test(x.k)))) return true
+    if (c[0].k === 'from' && c.slice(2, -1).some((x) => x.k === 'to')) return !verb || (c.length === 4 && time(c[1].k) && time(end))
     return !/^(to|for|about|from)$/.test(c[0].k) || isTimeChunk(c) || isPlaceChunk(c, ans, i, lex)
   }
   for (let i = Math.max(2, ans.length - 6); i < ans.length; i++) if (front(i)) out.push([...ix.slice(i), ...ix.slice(0, i)])
