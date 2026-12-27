@@ -30,6 +30,8 @@ export interface Tok {
   form?: FormKind
   /** 원문에서 이 낱말 뒤에 쉼표가 있었음 (받아 주는 다른 어순에서 앞 덩어리 끝을 찾는 데만 쓴다 — 문서 3.3 에 더함) */
   comma?: true
+  /** 뒤에서 문장이 끝난다 (마침표, 물음표, 느낌표) */
+  end?: true
 }
 
 /* ---------------- 닫힌 낱말 표 (부록 A) ---------------- */
@@ -98,7 +100,11 @@ keep journal:have,make|keep hold:get,take,have|keep balance:get,have|keep touch:
 const TEAM_LIKE = new Set(['team', 'staff', 'family', 'committee', 'jury', 'audience', 'crew', 'government', 'majority', 'minority', 'group', 'couple', 'crowd', 'band', 'data', 'public', 'media', 'press', 'none', 'council', 'party', 'army', 'choir', 'orchestra', 'club', 'class'])
 /** i 자리 동사를 단수로 써도 복수로 써도 되나: the team is / are, If I were / was you */
 export function agrEither(toks: readonly Tok[], i: number): boolean {
-  if ((toks[i]?.k === 'were' || toks[i]?.k === 'was') && toks.slice(0, i).some((t) => t.k === 'if' || t.lem === 'wish' || t.k === 'wish')) return true
+  // If you was 는 어느 쪽으로도 틀린다 (12/27 코덱스 검토)
+  if ((toks[i]?.k === 'were' || toks[i]?.k === 'was') && toks.slice(0, i).some((t) => t.k === 'if' || t.lem === 'wish' || t.k === 'wish')) {
+    const s = toks[i - 1]
+    return !!s && !/^(you|we|they|these|those)$/.test(s.k) && s.form !== 'pl'
+  }
   // 바로 앞이거나, the staff at the hotel were 처럼 앞말 덩어리를 사이에 둔 주어
   for (let j = i - 1; j >= Math.max(0, i - 5); j--)
     if (toks[j].form !== 'pl' && TEAM_LIKE.has(toks[j].lem ?? toks[j].k) && (j === i - 1 || toks[j + 1].cls === 'prep')) {
@@ -113,7 +119,7 @@ export function agrEither(toks: readonly Tok[], i: number): boolean {
 export function verbEither(toks: readonly Tok[], lv: string): boolean {
   const v = toks[0]?.lem ?? toks[0]?.k
   // go to heaven / get to heaven, come loose / get loose
-  if ((v === 'go' || v === 'come') && lv === 'get') return true
+  if ((v === 'go' || v === 'come') && lv === 'get') return /^(to|loose|undone|free|home|back|close|near|past|through|out|off|away|along|there|here)$/.test(toks[1]?.k ?? '')
   return toks.slice(1).some((t) => VERB_BOTH.get(`${v} ${t.k}`)?.includes(lv) || (!!t.lem && VERB_BOTH.get(`${v} ${t.lem}`)?.includes(lv)))
 }
 /** 관사 대신 앞에 올 수 있는 한정사 (관사 없는 복수 명사 = ∅ 자리 판정) */
@@ -323,6 +329,9 @@ function afterHaveBe(ks: string[], i: number): boolean {
   return false
 }
 
+/** 예문에 나오지만 단어장에는 없는 동사의 원래 꼴과 -s */
+const LOOSE_VERB = /^(glow|flicker|hum|beep|excite|nap|energize|bark|sparkle)(s?)$/
+
 function lookup(lex: Lexicon, k: string): FormEntry[] | undefined {
   return lex.forms.get(k) ?? (k.endsWith("'s") ? lex.forms.get(k.slice(0, -2)) : undefined) ?? (k.endsWith("s'") ? lex.forms.get(k.slice(0, -1)) : undefined)
 }
@@ -400,6 +409,7 @@ export function tokenize(en: string, lex: Lexicon, sourceId?: string): Tok[] {
     // 보여 줄 글자: 앞뒤 문장부호를 뗀 원래 글자
     const tok: Tok = { t: trimWord(s) || k, k }
     if (/,["'’”)]*$/.test(s)) tok.comma = true
+    if (/[a-z][.?!]["'’”)]*$/.test(s)) tok.end = true
     if (target) tok.target = true
     toks.push(tok)
   }
@@ -411,7 +421,13 @@ export function tokenize(en: string, lex: Lexicon, sourceId?: string): Tok[] {
     // 닫힌 낱말은 단어장에 찾지 않는다 (that, like 가 내용어로, is 가 다른 단어 꼴로 잡히지 않게). be, have, do 는 위에서 표제어를 단다
     if (cls && !tok.target) return
     const es = lookup(lex, tok.k)
-    if (!es?.length) return
+    if (!es?.length) {
+      // 단어장에 없는 동사 (barks ↔ bark)
+      const m = tok.k.match(LOOSE_VERB)
+      if (m) tok.lem = m[1]
+      if (m?.[2]) tok.form = '3sg'
+      return
+    }
     const e = (tok.target && sourceId && es.find((x) => x.id === sourceId)) || es[0]
     tok.w = e.id
     tok.lem ??= e.lemma

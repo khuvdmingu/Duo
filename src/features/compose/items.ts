@@ -201,25 +201,73 @@ function headEither(ans: Tok[], i: number, a: string, b: string, bound: boolean)
 
 /** 전치사만 다르고 뜻이 같은 곳: at / in the hospital, on / in the team, at / on the weekend */
 const SAME_AT_IN = new Set((
-  'hospital school library university college office restaurant hotel airport station supermarket museum café cafe park shop store factory bakery cinema theatre theater bank gym zoo stadium market'
+  'shelter clinic lab laboratory meeting conference hospital school library university college office restaurant hotel airport station supermarket museum café cafe park shop store factory bakery cinema theatre theater bank gym zoo stadium market'
 ).split(' '))
 /**
  * 직접 쓴 문장에서 전치사를 b 로 썼을 때 뜻이 그대로인가 (12/27). 한국어 뜻 「병원에서」만 보고 in 과 at 을 가를 수는 없다.
  * prepEither 는 문항을 고를 때 넉넉히 거르는 규칙이라(in time 과 on time 도 거른다) 채점에는 좁은 이 규칙을 쓴다.
  */
+/** 앞말이 전치사 둘을 다 받는 짝 (12/27, 코덱스가 쓴 맞는 문장을 틀렸다고 하던 것): compare A with / to B, put it in / into the box */
+const HEAD_PREPS: Record<string, string> = {
+  'to|with': 'comparison speak talk', 'around|on': 'centre center', 'for|of': 'expectation', 'in|with': 'assistance difficulty experience', 'of|to': 'entrance',
+  'at|with': 'angry annoyed mad', 'by|with': 'disappointed bored pleased', 'at|by': 'surprised amazed shocked', 'about|with': 'pleased happy', 'for|to': 'late remedy',
+  'about|on': 'agreement view opinion report book article lecture talk debate discussion', 'of|on': 'view opinion', 'about|of': 'view', 'about|over': 'argue fight worry quarrel',
+  'on|upon': 'depend rely base dependent reliant call act reflect insist agree impose',
+}
+/** 목적어를 사이에 두는 동사 (put it into the box, compared the old map to the new one) */
+const VERB_PREPS: Record<string, string> = { 'to|with': 'compare connect', 'in|into': 'put pour place drop pack load', 'by|on': 'judge rank rate' }
+/** 문항을 고를 때는 넉넉히 거르지만, 채점에서 둘 다 된다고 하기에는 뜻이 달라지는 앞말 (many of our habits, stole paintings from the museum) */
+const OF_FROM_NOT = new Set('many some one story painting picture photo review member student product crop researcher participant complaint rejection sound million thousand hundred'.split(' '))
+const LEAVE = /^(holidays?|vacations?|trip|visit|break)$/
+/** 바라보거나 겨누는 at: look at the school 과 look in the school 은 뜻이 다르다 */
+const AT_OBJECT = new Set(['look', 'stare', 'glance', 'gaze', 'point', 'shout', 'yell', 'laugh', 'aim', 'smile', 'throw', 'wave', 'knock'])
+const isIn = (words: string | undefined, t: Tok | undefined) => !!words && !!t && words.split(' ').some((w) => w === t.k || w === t.lem)
+/** 동사와 목적어 뒤의 전치사인가. the drop in, took place in 의 이름말은 아니다 */
+const verbHead = (ans: Tok[], i: number, words: string | undefined, lex: Lexicon) => {
+  for (let j = i - 1; j >= Math.max(0, i - 7); j--) {
+    if (isIn(words, ans[j])) {
+      const p = ans[j - 1]
+      return !p || !(p.cls === 'art' || p.lem === 'take' || /^(my|your|his|its|our|their)$/.test(p.k) || (!!p.w && !!lex.pos.get(p.w)?.includes('adj')))
+    }
+    if (ans[j].cls === 'prep' || ans[j].cls === 'aux' || (ans[j].cls === 'conj' && ans[j].k !== 'and')) return false
+  }
+  return false
+}
 export function prepSame(ans: Tok[], i: number, b: string, lex: Lexicon): boolean {
   const a = ans[i].k
   const pair = [a, b].sort().join('|')
   const prev = ans[i - 1] ? (ans[i - 1].lem ?? ans[i - 1].k) : ''
+  const next = ans[i + 1]
+  if (isIn(HEAD_PREPS[pair], ans[i - 1]) || verbHead(ans, i, VERB_PREPS[pair], lex)) return true
+  // made of leather 는 made from leather 도 되지만, 모양이 바뀐 것(Cheese is made from milk)에는 of 를 쓰지 않는다
+  if (a === 'of' && b === 'from' && ans[i - 1]?.k === 'made') return true
+  if (pair === 'beneath|under' || pair === 'below|beneath') return true
+  if (pair === 'during|in' && ans.slice(i + 1, i + 3).some((x) => x.k === 'absence')) return true
+  // repaired it within / in two hours
+  if (pair === 'in|within' && ans.slice(i + 2, i + 4).some((x) => TIME_NOUN.test(x.k)) && (/^\d/.test(next?.k ?? '') || next?.cls === 'art' || /^(one|two|three|four|five|six|seven|eight|nine|ten|few)$/.test(next?.k ?? ''))) return true
+  if (pair === 'during|on') return !!next && (next.cls === 'art' || next.cls === 'pron') && ans.slice(i + 2, i + 5).some((x, j, xs) => LEAVE.test(x.k) && !isNounLike(lex, xs[j + 1] ?? x) === !!xs[j + 1])
+  if (pair === 'at|in' && AT_OBJECT.has(prev)) return false
   const bound = lex.prepPairs.has(`${prev}|${a}`) && !lex.prepPairs.has(`${prev}|${b}`)
   if (pair === 'at|in' || pair === 'in|on' || pair === 'at|on') {
     if (prev === 'arrive' || !['the', 'a', 'an'].includes(ans[i + 1]?.k ?? '') && ans[i + 1]?.cls !== 'pron') return false
     const h = ans.slice(i + 2, i + 5).find((x) => !x.cls && (SAME_AT_IN.has(x.k) || x.k === 'weekend' || x.k === 'weekends' || x.k === 'team' || x.k === 'street'))
-    if (!h || ans.slice(i + 2, ans.indexOf(h)).some((x) => x.cls)) return false
+    if (pair === 'in|on' && (ans[i + 2]?.k === 'grass' || (ans[i + 2]?.k === 'field' && ans.some((x) => /^(play|football|soccer|baseball|game|match|player|team)$/.test(x.lem ?? x.k))))) return true
+    if (!h || ans.slice(i + 2, ans.indexOf(h)).some((x) => x.cls || x.comma)) return false
+    if (h.k === 'market' && a === 'in') return false
     if (h.k === 'team' || h.k === 'street') return pair === 'in|on'
     if (h.k.startsWith('weekend')) return pair === 'at|on'
     return pair === 'at|in'
   }
+  if (pair === 'from|of' && ans[i - 1] && (OF_FROM_NOT.has(prev) || OF_FROM_NOT.has(ans[i - 1].k))) return false
+  if (pair === 'for|to') {
+    // won a prize for · presented the prize to 는 뜻이 갈린다
+    if (/^(prize|award|medal)$/.test(prev)) return false
+    // trained for months · a boat for the trip · go to the concert 는 하나만 된다. 옷차림을 말할 때(wore a suit to / for the interview)만 자리를 보고 받는다
+    const np = ans.slice(i + 1, i + 5)
+    if (!next || /^\d/.test(next.k) || np.some((x) => TIME_NOUN.test(x.k) || LEAVE.test(x.k)) || /^(past|ing|3sg)$/.test(ans[i - 1]?.form ?? '')) return false
+    if (np.some((x) => EVENTS.has(x.k)) && !ans.slice(0, i).some((x) => /^(wear|dress|invite)$/.test(x.lem ?? '') || x.k === 'dressed')) return false
+  }
+  if (pair === 'by|with' && ((next && (TIME_NOUN.test(next.k) || next.form === 'ing')) || (ans[i - 1] && !ans[i - 1].form && isNounLike(lex, ans[i - 1]) && !lex.pos.get(ans[i - 1].w ?? '')?.includes('adj')))) return false
   return headEither(ans, i, a, b, bound)
 }
 
@@ -261,11 +309,17 @@ const AGREE = new Set(['is', 'are', 'was', 'were', 'has', 'have', 'does', 'do'])
 /**
  * i 자리의 이름말을 단수로 써도 복수로 써도 되나 (12/27). read the passage 와 read the passages 는 한국어로 둘 다 「지문을 읽고」다.
  * the 나 소유격 뒤이고, 개수를 말하는 말도 뒤따르는 동사의 꼴도 수를 알려 주지 않으며, 한국어에 「들」도 없을 때 그렇다.
+ * free = 뒤따르는 동사의 꼴은 보지 않는다 (동사도 함께 바꾼 것을 따로 볼 때)
  */
-export function numEither(ans: Tok[], i: number, lex: Lexicon, ko = ''): boolean {
+export function numEither(ans: Tok[], i: number, lex: Lexicon, ko = '', free = false): boolean {
   const t = ans[i]
   if (THE_ONLY.has(t.k) || (t.lem && THE_ONLY.has(t.lem))) return false
   if (t.form === 'pl' && koPlural(ko)) return false
+  // next year · each loaf 는 하나만 된다
+  if (/^(next|last|each|every|this|that)$/.test(ans[i - 1]?.k ?? '') && ans[i - 2]?.k !== 'the') return false
+  // the sea turtles 의 sea: 뒤 이름말을 꾸미는 말은 -s 를 붙이지 않는다
+  const mod = ans[i + 1]
+  if (t.form !== 'pl' && mod && !t.comma && !mod.cls && (mod.form === 'pl' || (!mod.form && isNounLike(lex, mod) && !isVerbLike(lex, mod)))) return false
   let j = i - 1
   while (j >= 0 && j > i - 5 && !ans[j].cls && !COUNTED.test(ans[j].k) && !/['’]s?$/.test(ans[j].k)) {
     // 동사를 넘어가면 다른 말의 the 다: The company needs skilled workers (12/27). the delayed flights 처럼 꾸미는 말이면 바로 앞이 the 다
@@ -275,12 +329,20 @@ export function numEither(ans: Tok[], i: number, lex: Lexicon, ko = ''): boolean
     j--
   }
   const det = ans[j]
-  if (!det || !(det.k === 'the' || /^(my|your|his|her|its|our|their)$/.test(det.k) || (!det.cls && /['’]s?$/.test(det.k)))) return false
+  // Are there any cookies left? 는 are 가 여럿임을 알려 준다
+  if (det?.k === 'any' && ans.slice(0, j).some((x) => AGREE.has(x.k))) return false
+  if (!det || !(det.k === 'the' || det.k === 'any' || /^(my|your|his|her|its|our|their)$/.test(det.k) || (!det.cls && /['’]s?$/.test(det.k)))) return false
   // all the books · one of the books · a number of the books
   if (COUNTED.test(ans[j - 1]?.k ?? '') || (ans[j - 1]?.k === 'of' && COUNTED.test(ans[j - 2]?.k ?? ''))) return false
   const n = ans[i + 1]
-  if (n && !t.comma) {
+  if (n && !t.comma && !free) {
     if (n.form === '3sg' || AGREE.has(n.k)) return false
+    // the dog in the park is barking · the book that was lost: 앞말을 꾸미는 덩어리 뒤의 동사가 수를 알려 준다 (12/27 코덱스 검토)
+    if (n.cls === 'prep' || /^(that|which|who)$/.test(n.k))
+      for (let m = i + 2; m < Math.min(ans.length, i + 8); m++) {
+        if (AGREE.has(ans[m].k) || ans[m].form === '3sg') return false
+        if (ans[m].cls === 'conj' || ans[m].cls === 'modal' || ans[m].form === 'past' || ans[m].comma) break
+      }
     if (n.cls === 'conj' && ans[i + 2] && (AGREE.has(ans[i + 2].k) || ans[i + 2].form === '3sg')) return false
     // the students study … : 주어가 복수라서 동사가 원형이다
     if (t.form === 'pl' && !n.cls && !n.form && isVerbLike(lex, n)) return false

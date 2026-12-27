@@ -44,6 +44,8 @@ export function spoken(tok: string): string[] {
   const m = tok.match(TOKEN)
   if (!m) return []
   const n = Number(m[2].replace(/,/g, ''))
+  // 21th 는 없는 말이다
+  if (/^(st|nd|rd|th)$/.test(m[3] ?? '') && m[3] !== (n % 100 >= 11 && n % 100 <= 13 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] ?? 'th')) return []
   const plain = [...numberWords(n), ...(m[2].includes(',') ? [] : yearWords(n))]
   const out = m[1]
     ? plain.map((x) => `${x} ${n === 1 ? 'dollar' : 'dollars'}`)

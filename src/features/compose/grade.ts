@@ -1,9 +1,11 @@
 import { acceptTyped } from '@/srs/grading'
+import { sameSound } from '@/data/homophones'
 import { classifySpelling, type SpellKind } from '@/srs/mistakes'
 import type { Item, Slot } from './items'
 import { numEither, prepSame, ZERO } from './items'
 import { matchNumbers } from './numbers'
-import { agrEither, DETERMINERS, DIRECT_VERBS, isInfinitiveTo, keyOf, LIGHT_VERBS, theFineAt, theOnlyAt, tokenize, verbEither, verbSpot, type GP, type Lexicon, type Tok } from './tokens'
+import { causeVerb, helpTo, looseForms, otherWord, realWord, relSwap, senseVerb, synonym, thatFine, toIngBoth, uncount, whoFine } from './wordDiff'
+import { agrEither, aOrAn, DETERMINERS, DIRECT_VERBS, isInfinitiveTo, keyOf, LIGHT_VERBS, theFineAt, theOnlyAt, tokenize, verbEither, verbSpot, type GP, type Lexicon, type Tok } from './tokens'
 
 /*
  * 채점과 틀린 곳 나누기 (12/11, 문서 4·5장). 순수 함수.
@@ -42,7 +44,8 @@ const plainLetters = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/
 /** 견줄 때만: 하이픈을 지운다 (well-known ↔ wellknown). 글자가 든 말은 점도 (p.m. ↔ pm, U.S. ↔ US) */
 const compactKey = (s: string) => {
   const x = plainLetters(s).replace(/[-‐–]/g, '')
-  return x === 'ok' ? 'okay' : /[a-z]/.test(x) ? x.replace(/\./g, '') : x
+  // 1.5kg 의 점은 소수점이다: 15kg 과 같다고 했다 (12/27)
+  return x === 'ok' ? 'okay' : /[a-z]/.test(x) ? x.replace(/\.(?!\d)|(?<!\d)\./g, '') : x
 }
 
 /**
@@ -53,10 +56,14 @@ export function sameTok(a: string, b: string, alt?: Lexicon['alt']): boolean {
   if (a === b) return true
   if (compactKey(a) === compactKey(b)) return true
   if (alt?.get(a)?.has(b)) return true
+  if (WARDS.test(a) && WARDS.test(b) && a.replace(/s$/, '') === b.replace(/s$/, '')) return true
   const na = /^\d+$/.test(a) ? NUM_WORDS[+a] : a
   const nb = /^\d+$/.test(b) ? NUM_WORDS[+b] : b
   return !!na && na === nb
 }
+
+/** toward 와 towards 는 같은 말 */
+const WARDS = /^(to|after|back|for|up|down|in|out)wards?$/
 
 /** 편집 거리 (글자) */
 export function editDistance(a: string, b: string): number {
@@ -70,6 +77,8 @@ export function editDistance(a: string, b: string): number {
 /** 철자가 가까움: 5글자 이하는 편집 거리 1, 그보다 길면 2 */
 export function closeSpelling(a: string, b: string): boolean {
   if (a === b || a.length < 2 || b.length < 2) return false
+  // 1995 자리의 1996 은 철자가 아니라 수가 틀린 것이다 (12/27)
+  if (/\d/.test(a) || /\d/.test(b)) return false
   const e = editDistance(a, b)
   return e <= (Math.max(a.length, b.length) <= 5 ? 1 : 2)
 }
@@ -88,6 +97,8 @@ function sameWord(R: Tok[], ri: number, a: Tok, forms?: Lexicon['forms']): [Tok,
   // like 는 전치사로도 쓰여 단어장을 찾지 않는다: She likes ↔ She like 를 철자 실수로 보아 넘겼다 (12/27)
   if (r.w && !r.cls && a.cls === 'prep' && a.k === r.lem) return [r, { t: a.t, k: a.k, w: r.w, lem: r.lem }]
   if (a.w && !a.cls && r.cls === 'prep' && r.k === a.lem) return [{ ...r, cls: undefined, w: a.w, lem: a.lem }, a]
+  const loose = looseForms(R, ri, a)
+  if (loose) return loose
   if (!forms || r.cls || a.cls || !r.w || !a.w) return null
   const as = (t: Tok, e: { id: string; lemma: string; kind?: Tok['form'] }): Tok => ({ ...t, w: e.id, lem: e.lemma, form: e.kind })
   const mine = forms.get(a.k)?.find((e) => e.id === r.w || e.lemma === r.lem)
@@ -95,7 +106,8 @@ function sameWord(R: Tok[], ri: number, a: Tok, forms?: Lexicon['forms']): [Tok,
   const prev = R[ri - 1]
   if (r.target || prev?.cls === 'art' || (prev && DETERMINERS.has(prev.k))) return null
   for (const e of forms.get(r.k) ?? []) {
-    if (e.kind !== 'past' && e.kind !== 'pp') continue
+    // with moving 자리의 with move: moving 은 단어장에 형용사로도 있다
+    if (e.kind !== 'past' && e.kind !== 'pp' && !(e.kind === 'ing' && prev?.cls === 'prep')) continue
     const it = forms.get(a.k)?.find((x) => x.id === e.id || x.lemma === e.lemma)
     if (it) return [as(r, e), as(a, it)]
   }
@@ -191,13 +203,22 @@ function baseSpot(R: Tok[], ri: number, lex: Lexicon): boolean {
   if (isInfinitiveTo(R, ri - 1, lex)) return true
   for (let j = ri - 1; j >= Math.max(0, ri - 3); j--) {
     if (R[j].cls === 'modal' || BEFORE_BASE.test(R[j].k)) return true
-    if (R[j].cls !== 'pron' && !BETWEEN.test(R[j].k)) return false
+    if (R[j].cls !== 'pron' && !BETWEEN.test(R[j].k)) break
+  }
+  // What does this strange symbol mean? : 물음에서는 주어가 길어도 do, can 뒤의 원래 꼴이다
+  for (let j = ri - 1; j >= Math.max(0, ri - 9); j--) {
+    const t = R[j]
+    if (t.cls === 'modal' || BEFORE_BASE.test(t.k)) return j === 0 || /^(what|where|when|why|how|who|which|whom)$/.test(R[j - 1].k) || R[j - 1].cls === 'conj' || !!R[j - 1].comma
+    if (t.cls === 'aux' || t.cls === 'conj' || t.comma || t.form === 'past' || t.form === '3sg') return false
   }
   return false
 }
 /** The scientists study birds 의 study 자리에 쓴 studies: 복수 이름말 뒤라 토큰에는 복수로 적히지만, 정답이 동사인 자리다 (12/27) */
 function asVerb(R: Tok[], ri: number, a: Tok, lex: Lexicon): Tok {
   if (a.form !== 'pl' || R[ri].form) return a
+  // 정답에서 복수 이름말 바로 뒤에 온 동사 (Many graduates struggle). sports car 같은 말은 빼고
+  const p = R[ri - 1]
+  if (p?.form === 'pl' && !p.comma && !/^(sports|savings|sales|goods|clothes|arms|customs|communications|systems)$/.test(p.k) && lex.pos.get(R[ri].w ?? '')?.includes('v')) return { ...a, form: '3sg' }
   const toks = R.map((t, j): Tok => (j === ri ? { ...a, comma: t.comma } : j === ri - 1 && t.form === 'pl' ? { ...t, form: undefined } : t))
   return verbSpot(toks, ri, lex) ? { ...a, form: '3sg' } : a
 }
@@ -205,6 +226,9 @@ function asVerb(R: Tok[], ri: number, a: Tok, lex: Lexicon): Tok {
 const numDiff = (r: Tok, a: Tok) => !tensed(r) && !tensed(a) && (r.form === 'pl' || a.form === 'pl')
 /** 지금 일의 -s 차이인가. 한쪽이라도 지난 일이나 -ing 꼴이면(went ↔ goes) 수가 아니라 때가 다른 것이다 (12/27) */
 const agrDiff = (r: Tok, a: Tok) => !tensed(r) && !tensed(a) && (r.form === '3sg' || a.form === '3sg' || isAgrPair(r.k, a.k))
+
+/** 부사로도 쓰여 전치사 표에는 없는 말 (centred around, along the river) */
+const PREP_LIKE = /^(around|along|inside|outside|near|beside|past|within|upon|beyond|toward|towards|across|onto|beneath|underneath|throughout)$/
 
 export interface ClassifyCtx {
   lex: Lexicon
@@ -224,24 +248,31 @@ function classifySub(R: Tok[], A: Tok[], ri: number, ai: number, ctx: ClassifyCt
     if (an(r.k) && an(a.k)) return { gp: 'art', sub: 'aan', hard: true, ...base }
     // the 만 되는 자리는 정답이 the 일 때만 (a world champion 의 world 는 꾸미는 말)
     const only = r.k === 'the' && theOnlyAt(R, ri)
+    // the 자리에 a 를 쓴 것은 되지만, a equivalent 는 a/an 이 틀렸다
+    if (!only && an(a.k) && A[ai + 1] && aOrAn(A[ai + 1].k) !== a.k) return { gp: 'art', sub: 'aan', hard: true, ...base }
     return { gp: 'art', sub: only ? 'theonly' : r.k === 'the' ? 'the' : 'a', hard: only, ...base }
   }
-  if (r.cls === 'prep' && a.cls === 'prep') {
+  if ((r.cls === 'prep' && (a.cls === 'prep' || PREP_LIKE.test(a.k))) || (a.cls === 'prep' && PREP_LIKE.test(r.k))) {
     const same = !ctx.heard && !isInfinitiveTo(R, ri, ctx.lex) && prepSame(R, ri, a.k, ctx.lex)
     return { gp: 'prep', sub: same ? 'either' : 'swap', hard: !same, ...base }
   }
   if (same) {
-    if (a.form !== 'ing' && baseSpot(R, ri, ctx.lex)) return { gp: 'form', sub: 'base', hard: true, ...base }
+    if ((a.form !== 'ing' && baseSpot(R, ri, ctx.lex)) || (a.form && a.form !== 'pl' && causeVerb(R, ri, ctx.lex))) return { gp: 'form', sub: 'base', hard: true, ...base }
     // 방향: 정답이 여럿인데 -s 를 뺌 = pl, 정답이 하나인데 -s 를 붙임 = sg (옛 기록의 num.pl 은 둘이 섞여 있음)
     if (numDiff(r, a)) {
-      const same = !ctx.heard && numEither(R, ri, ctx.lex, ctx.ko)
+      if (a.form === 'pl' && uncount(r)) return { gp: 'num', sub: 'mass', hard: true, ...base }
+      const Rn = r === R[ri] ? R : R.map((t, j) => (j === ri ? r : t))
+      const same = !ctx.heard && numEither(Rn, ri, ctx.lex, ctx.ko)
       return { gp: 'num', sub: same ? 'either' : r.form === 'pl' ? 'pl' : 'sg', hard: !same, ...base }
     }
     if (agrDiff(r, a)) {
       const same = !ctx.heard && agrEither(R, ri)
       return { gp: 'agr', sub: same ? 'either' : 'agr', hard: !same, ...base }
     }
-    if ((r.form === 'ing') !== (a.form === 'ing') && (R[ri - 1]?.cls === 'prep' || A[ai - 1]?.cls === 'prep'))
+    if (r.form === 'comp' || a.form === 'comp') return { gp: 'word', sub: 'comp', hard: true, ...base }
+    // heard the band play / playing
+    if (!ctx.heard && ((r.form === 'ing' && !a.form) || (!r.form && a.form === 'ing')) && senseVerb(R, ri, ctx.lex)) return { gp: 'form', sub: 'either', hard: false, ...base }
+    if (((r.form === 'ing') !== (a.form === 'ing') || (/^(being|having|doing)$/.test(r.k) && r.lem === a.k)) && (R[ri - 1]?.cls === 'prep' || A[ai - 1]?.cls === 'prep'))
       return { gp: 'form', sub: 'to', hard: true, ...base }
     return { gp: 'tense', sub: 'form', hard: true, ...base }
   }
@@ -249,27 +280,64 @@ function classifySub(R: Tok[], A: Tok[], ri: number, ai: number, ctx: ClassifyCt
     const same = ri === 0 && verbEither(R, a.lem ?? a.k)
     return { gp: 'verb', sub: same ? 'either' : 'light', hard: !same, ...base }
   }
-  if (closeSpelling(r.k, a.k)) return { gp: 'spell', sub: 'spell', hard: !!r.target, spell: classifySpelling(a.k, r.k), ...base }
-  const syn = r.w ? ctx.lex.syn.get(r.w) : undefined
-  if (!ctx.heard && syn && (syn.includes(a.k) || (a.lem && syn.includes(a.lem)))) return { gp: 'word', sub: 'syn', hard: false, ...base }
-  if (!r.cls && !a.cls) return { gp: 'word', sub: 'word', hard: true, ...base }
+  const rel = relSwap(R, ri, a, ctx.lex)
+  if (rel) return { gp: 'word', sub: rel.ok && !ctx.heard ? 'relok' : 'rel', hard: !rel.ok || !!ctx.heard, ...base }
+  const other = otherWord(r, a, ctx.lex)
+  if (other) return { ...other, hard: true, ...base }
+  // hardly 자리의 barely 처럼 뜻이 통하는 다른 말을 철자 실수보다 먼저 본다
+  const syn = ctx.heard ? null : synonym(r, a, ctx.lex)
+  if (syn) return syn.same ? { gp: 'word', sub: 'syn', hard: false, ...base } : numDiff(r, a) ? { gp: 'num', sub: r.form === 'pl' ? 'pl' : 'sg', hard: true, ...base } : { gp: 'tense', sub: 'form', hard: true, ...base }
+  // their 자리의 there. 목표 단어는 아래에서 철자로 적는다
+  if (!r.target && !/\d/.test(r.k + a.k) && sameSound(r.k, a.k)) return { gp: 'word', sub: 'sound', hard: true, ...base }
+  if (closeSpelling(r.k, a.k)) {
+    // 다른 낱말이 된 것(another 자리의 other, from 자리의 form)은 철자만 틀린 것으로 넘기지 않는다. 목표 단어는 오답노트가 철자로 적게 둔다
+    if (!r.target && realWord(a, ctx.lex)) return { gp: 'word', sub: 'slip', hard: true, ...base }
+    return { gp: 'spell', sub: 'spell', hard: !!r.target, spell: classifySpelling(a.k, r.k), ...base }
+  }
+  // be, have 와 다른 동사(is ↔ equals)는 시제가 아니라 다른 낱말이다
+  if ((!r.cls || r.cls === 'aux') && (!a.cls || a.cls === 'aux') && !(r.cls && a.cls)) return { gp: 'word', sub: 'word', hard: true, ...base }
   if (r.cls === 'aux' || r.cls === 'modal' || a.cls === 'aux' || a.cls === 'modal') return { gp: 'tense', sub: 'form', hard: true, ...base }
   return { gp: 'etc', sub: 'etc', hard: true, ...base }
+}
+
+/** all (of) our books 의 of */
+const ofFine = (T: Tok[], i: number, ctx: ClassifyCtx) =>
+  !ctx.heard && T[i].k === 'of' && /^(all|both|half)$/.test(T[i - 1]?.k ?? '') && (T[i + 1]?.k === 'the' || /^(my|your|his|her|its|our|their|these|those)$/.test(T[i + 1]?.k ?? ''))
+
+/** 순서를 바꿔도 되는 두 낱말인가: grew quickly ↔ quickly grew, not to ↔ to not */
+function orderFine(R: Tok[], ri: number, lex: Lexicon): boolean {
+  const [x, y, z] = [R[ri], R[ri + 1], R[ri + 2]]
+  if (!y) return false
+  if ((x.k === 'not' && y.k === 'to') || (x.k === 'to' && y.k === 'not')) return true
+  const ly = (t: Tok) => /ly$/.test(t.k) && !t.cls && !/^(really|hardly|nearly|barely|only|early|likely|friendly|lovely|daily|weekly)$/.test(t.k) && (!t.w || !!lex.pos.get(t.w)?.includes('adv'))
+  const verb = (t: Tok) => !t.cls && t.lem !== 'be' && (t.form === 'past' || t.form === '3sg' || (!t.form && !!lex.pos.get(t.w ?? '')?.includes('v')))
+  if (verb(x) && !x.comma && ly(y)) return true
+  // quickly closed the door 는 목적어 앞에 부사를 끼울 수 없다
+  return ly(x) && verb(y) && (!z || !!y.comma || z.cls === 'prep' || z.cls === 'conj')
 }
 
 function classifyDel(R: Tok[], ri: number, ctx: ClassifyCtx): Diff {
   const r = R[ri]
   const base = { ri, want: r.t }
   if (r.cls === 'art') return { gp: 'art', sub: 'drop', hard: true, ...base }
+  if (r.k === 'to' && !ctx.heard && helpTo(R, ri, ctx.lex)) return { gp: 'form', sub: 'either', hard: false, ...base }
   if (r.k === 'to' && isInfinitiveTo(R, ri, ctx.lex)) return { gp: 'form', sub: 'to', hard: true, ...base }
+  if (!ctx.heard && (r.k === 'that' ? thatFine(R, ri, ctx.lex) : whoFine(R, ri, ctx.lex))) return { gp: 'word', sub: 'that', hard: false, ...base }
+  if (ofFine(R, ri, ctx)) return { gp: 'prep', sub: 'either', hard: false, ...base }
   if (r.cls === 'prep') return { gp: 'prep', sub: 'drop', hard: true, ...base }
   if (ri === 0 && r.cls === 'pron') return { gp: 'subj', sub: 'drop', hard: true, ...base }
+  // 문장 가운데의 주어 (He is young, plus has no experience)
+  if (/^(i|he|she|we|they)$/.test(r.k) || (/^(it|you|there)$/.test(r.k) && !/^(prep|modal)$/.test(R[ri - 1]?.cls ?? '') && (R[ri + 1]?.cls === 'aux' || R[ri + 1]?.cls === 'modal' || R[ri + 1]?.form === '3sg'))) return { gp: 'subj', sub: 'drop', hard: true, ...base }
+  // before (you) add the noodles
+  if (/^(it|you|there)$/.test(r.k) && !!R[ri + 1] && !R[ri + 1].cls && (R[ri - 1]?.cls === 'conj' || /^(before|after|until|since)$/.test(R[ri - 1]?.k ?? ''))) return { gp: 'subj', sub: 'drop', hard: true, ...base }
+  if (r.lem === 'be') return { gp: 'tense', sub: 'be', hard: true, ...base }
   if (r.cls === 'aux' || r.cls === 'modal') return { gp: 'tense', sub: 'form', hard: true, ...base }
   if (!r.cls) return { gp: 'word', sub: 'drop', hard: true, ...base }
   return { gp: 'etc', sub: 'etc', hard: true, ...base }
 }
 
-function classifyIns(A: Tok[], ai: number, ctx: ClassifyCtx): Diff {
+/** brk = 정답에서는 바로 앞에서 문장이나 절이 끊긴다 (Don't wake the baby. She just fell asleep) */
+function classifyIns(A: Tok[], ai: number, ctx: ClassifyCtx, brk = false): Diff {
   const a = A[ai]
   const base = { ai, got: a.t }
   if (a.cls === 'art') {
@@ -281,13 +349,22 @@ function classifyIns(A: Tok[], ai: number, ctx: ClassifyCtx): Diff {
   // affect to sleep: 부록 B 동사 뒤에 그 동사가 끌어오는 전치사를 더한 것 (to 부정사보다 먼저 본다)
   const pv = A[ai - 1]
   if (a.cls === 'prep' && pv?.lem && DIRECT_VERBS[pv.lem]?.includes(a.k)) return { gp: 'prep', sub: 'direct', hard: true, ...base }
+  if (a.k === 'to' && !ctx.heard && helpTo(A, ai, ctx.lex)) return { gp: 'form', sub: 'either', hard: false, ...base }
+  // make me to laugh
+  if (a.k === 'to' && A[ai + 1] && causeVerb([...A.slice(0, ai), ...A.slice(ai + 1)], ai, ctx.lex)) return { gp: 'form', sub: 'base', hard: true, ...base }
   if (a.k === 'to' && isInfinitiveTo(A, ai, ctx.lex)) return { gp: 'form', sub: 'to', hard: true, ...base }
+  if (!ctx.heard && !brk && (a.k === 'that' ? A[ai - 1]?.k !== 'so' && thatFine(A, ai, ctx.lex) : whoFine(A, ai, ctx.lex))) return { gp: 'word', sub: 'that', hard: false, ...base }
+  if (ofFine(A, ai, ctx)) return { gp: 'prep', sub: 'either', hard: false, ...base }
   if (a.cls === 'prep') {
     const prev = A[ai - 1]
     const lem = prev?.lem ?? prev?.k
     if (lem && DIRECT_VERBS[lem]) return { gp: 'prep', sub: 'direct', hard: true, ...base }
     return { gp: 'prep', sub: 'add', hard: true, ...base }
   }
+  // more heavier
+  if (/^(more|most)$/.test(a.k) && A[ai + 1]?.form === 'comp') return { gp: 'word', sub: 'comp', hard: true, ...base }
+  // I am agree
+  if (a.lem === 'be' && A[ai + 1] && !A[ai + 1].cls && (!A[ai + 1].form || A[ai + 1].form === '3sg') && !!ctx.lex.pos.get(A[ai + 1].w ?? '')?.includes('v')) return { gp: 'tense', sub: 'noBe', hard: true, ...base }
   if (a.cls === 'aux' || a.cls === 'modal') return { gp: 'tense', sub: 'form', hard: true, ...base }
   return { gp: 'etc', sub: 'etc', hard: true, ...base }
 }
@@ -295,17 +372,51 @@ function classifyIns(A: Tok[], ai: number, ctx: ClassifyCtx): Diff {
 /** 정렬 결과 → 차이 목록. 붙어 있는 같은 시제 차이(has gone → went)와 to·-ing 짝은 하나로 합친다 */
 export function diffsOf(R: Tok[], A: Tok[], ops: Op[], ctx: ClassifyCtx): Diff[] {
   const out: Diff[] = []
+  const skip = new Set<Op>()
+  if (!ctx.heard)
+    for (const [x, o] of ops.entries()) {
+      // It started to rain / raining: 빠지거나 더한 to 와 바로 뒤 동사 꼴을 하나로 보고, 둘 다 되는 동사 뒤면 받아 준다
+      const n = ops[x + 1]
+      if (n?.op !== 'sub' || (o.op !== 'del' && o.op !== 'ins')) continue
+      const [r, a] = [R[n.ri], A[n.ai]]
+      const [toK, base, ing, head] = o.op === 'del' ? [R[o.ri].k, r, a, R[o.ri - 1]] : [A[o.ai].k, a, r, R[n.ri - 1]]
+      if (toK !== 'to' || base.form || ing.form !== 'ing' || base.lem !== ing.lem || !toIngBoth(head)) continue
+      skip.add(o).add(n)
+      out.push({ gp: 'form', sub: 'either', hard: false, ri: n.ri, ai: n.ai, want: o.op === 'del' ? `to ${r.t}` : r.t, got: o.op === 'ins' ? `to ${a.t}` : a.t })
+    }
+  // hot and dry ↔ dry and hot
+  if (!ctx.heard)
+    for (const [x, o] of ops.entries()) {
+      const [m, n] = [ops[x + 1], ops[x + 2]]
+      if (o.op !== 'sub' || m?.op !== 'same' || n?.op !== 'sub' || !/^(and|or)$/.test(R[o.ri + 1]?.k ?? '')) continue
+      const [r1, r2] = [R[o.ri], R[n.ri]]
+      if (r1.k !== A[n.ai].k || r2.k !== A[o.ai].k || ![r1, r2].every((t) => ctx.lex.pos.get(t.w ?? '')?.includes('adj'))) continue
+      skip.add(o).add(n)
+      out.push({ gp: 'order', sub: 'either', hard: false, ri: o.ri, ai: o.ai, want: `${r1.t} ${R[o.ri + 1].t} ${r2.t}`, got: `${A[o.ai].t} ${A[o.ai + 1].t} ${A[n.ai].t}` })
+    }
+  // more heavy (정답 heavier): 더한 more 와 바로 뒤 꼴 차이는 하나다
+  for (const [x, o] of ops.entries()) {
+    const n = ops[x + 1]
+    if (o.op !== 'ins' || !/^(more|most)$/.test(A[o.ai].k) || n?.op !== 'sub' || R[n.ri].form !== 'comp' || R[n.ri].lem !== A[n.ai].lem) continue
+    skip.add(o).add(n)
+    out.push({ gp: 'word', sub: 'comp', hard: true, ri: n.ri, ai: n.ai, want: R[n.ri].t, got: `${A[o.ai].t} ${A[n.ai].t}` })
+  }
   for (const o of ops) {
-    if (o.op === 'same') continue
-    if (o.op === 'move' && o.near) out.push({ gp: 'order', sub: 'near', hard: true, ri: o.ri, ai: o.ai, want: `${R[o.ri].t} ${R[o.ri + 1].t}`, got: `${A[o.ai - 1].t} ${A[o.ai].t}` })
+    if (o.op === 'same' || skip.has(o)) continue
+    const free = o.op === 'move' && !!o.near && !ctx.heard && orderFine(R, o.ri, ctx.lex)
+    if (o.op === 'move' && o.near) out.push({ gp: 'order', sub: free ? 'either' : 'near', hard: !free, ri: o.ri, ai: o.ai, want: `${R[o.ri].t} ${R[o.ri + 1].t}`, got: `${A[o.ai - 1].t} ${A[o.ai].t}` })
     else if (o.op === 'move') out.push({ gp: 'order', sub: 'move', hard: true, ri: o.ri, ai: o.ai, want: R[o.ri].t })
     else if (o.op === 'sub') out.push(classifySub(R, A, o.ri, o.ai, ctx))
     else if (o.op === 'del') out.push(classifyDel(R, o.ri, ctx))
-    else out.push(classifyIns(A, o.ai, ctx))
+    else {
+      const p = ops[ops.indexOf(o) - 1]
+      out.push(classifyIns(A, o.ai, ctx, !!p && 'ri' in p && (!!R[p.ri].comma || !!R[p.ri].end)))
+    }
   }
   // 합치기: 붙은 자리의 tense·tense, form(to)·tense
   const merged: Diff[] = []
   const pos = (d: Diff) => d.ri ?? (d.ai ?? 0) - 0.5
+  if (skip.size) out.sort((x, y) => pos(x) - pos(y))
   for (const d of out) {
     const p = merged.at(-1)
     if (p && Math.abs(pos(p) - pos(d)) <= 1.5 && ((p.gp === 'tense' && d.gp === 'tense') || (p.gp === 'form' && d.gp === 'tense') || (p.gp === 'tense' && d.gp === 'form'))) {
@@ -315,7 +426,27 @@ export function diffsOf(R: Tok[], A: Tok[], ops: Op[], ctx: ClassifyCtx): Diff[]
     }
     merged.push(d)
   }
-  return merged
+  return ctx.heard ? merged : bothNumbers(R, A, merged, ctx)
+}
+
+const PLURAL_VERB = /^(are|were|have|do)$/
+/**
+ * 주어의 수와 동사를 함께 맞게 바꾼 것 (12/27): 「개가 짖고 있다」는 The dog is barking 도 The dogs are barking 도 된다.
+ * 하나만 바꾸면(The dogs is) 그대로 틀린다
+ */
+function bothNumbers(R: Tok[], A: Tok[], diffs: Diff[], ctx: ClassifyCtx): Diff[] {
+  for (const n of diffs) {
+    if (n.gp !== 'num' || !/^(pl|sg|either)$/.test(n.sub) || n.ri === undefined || n.ai === undefined) continue
+    const v = diffs.find((d) => d.gp === 'agr' && d.sub === 'agr' && d.ri !== undefined && d.ai !== undefined && d.ri > n.ri! && d.ri - n.ri! <= 6)
+    if (!v || !numEither(R, n.ri, ctx.lex, ctx.ko, true)) continue
+    // 사이에는 꾸미는 말만 (the dog in the park is)
+    if (R.slice(n.ri + 1, v.ri).some((t) => t.comma || t.cls === 'conj' || t.cls === 'aux' || t.cls === 'modal' || t.form === 'past' || t.form === '3sg')) continue
+    const a = A[v.ai!]
+    const plural = PLURAL_VERB.test(a.k) || (!a.cls && !a.form)
+    if (plural !== (A[n.ai].form === 'pl')) continue
+    return diffs.flatMap((d) => (d === v ? [] : d === n ? [{ ...n, sub: 'either', hard: false }] : [d]))
+  }
+  return diffs
 }
 
 /**
@@ -376,7 +507,9 @@ function gradeType(item: Item, s: Slot, typedRaw: string, lex: Lexicon): SlotRes
   const base = { ri: s.at, want, got: typed }
   if (!typed) return { id: s.id, ok: false, diff: { gp: 'word', sub: 'drop', hard: true, ...base } }
   if (s.len === 1) {
-    const a = tokenize(typed, lex, r.w)[0]
+    // 한 낱말일 때만: apples are poisonous 라고 써도 첫 낱말만 보고 받아 줬다 (12/27 코덱스 검토)
+    const ts = tokenize(typed, lex, r.w)
+    const a = ts.length === 1 ? ts[0] : undefined
     const kin = a && sameWord(item.ans, s.at, a, lex.forms)
     if (kin) {
       const r = kin[0]
@@ -384,11 +517,13 @@ function gradeType(item: Item, s: Slot, typedRaw: string, lex: Lexicon): SlotRes
       if (a.form !== 'ing' && baseSpot(item.ans, s.at, lex)) return { id: s.id, ok: false, diff: { gp: 'form', sub: 'base', hard: true, ...base } }
       // 표제어만 쓴 것(decision)은 틀린 낱말이 아니라 꼴 차이
       const gp: GP = numDiff(r, a) ? 'num' : agrDiff(r, a) ? 'agr' : 'tense'
+      if (gp === 'num' && a.form === 'pl' && uncount(r)) return { id: s.id, ok: false, diff: { gp, sub: 'mass', hard: true, ...base } }
       const same = gp === 'num' && numEither(item.ans, s.at, lex, item.ko)
       return { id: s.id, ok: false, diff: { gp, sub: same ? 'either' : gp === 'num' ? (r.form === 'pl' ? 'pl' : 'sg') : gp === 'agr' ? 'agr' : 'form', hard: !same, ...base } }
     }
-    const syn = r.w ? lex.syn.get(r.w) : undefined
-    if (a && syn && (syn.includes(a.k) || (a.lem && syn.includes(a.lem)))) return { id: s.id, ok: false, diff: { gp: 'word', sub: 'syn', hard: false, ...base } }
+    const other = a && otherWord(r, a, lex)
+    if (other) return { id: s.id, ok: false, diff: { ...other, hard: true, ...base } }
+    if (a && synonym(r, a, lex)?.same) return { id: s.id, ok: false, diff: { gp: 'word', sub: 'syn', hard: false, ...base } }
   }
   const tk = typed.toLowerCase()
   const wk = want.toLowerCase()
@@ -479,6 +614,29 @@ const NO_APOS: Record<string, string> = Object.fromEntries(
 )
 
 /** L5 채점: 정답 집합(정답 + 다른 어순, 줄임말 풀어 둔 꼴)과 견준다. heard = 듣고 쓰기 (들은 전치사를 그대로 써야 한다) */
+const OWN: [string, string, string][] = [['its', "it's", 'it is'], ['your', "you're", 'you are'], ['their', "they're", 'they are'], ['whose', "who's", 'who is']]
+/**
+ * its 자리의 it's, you're 자리의 your (12/27). 풀어서 견주면 it 이 남고 is 가 its 의 철자 실수라고 했다.
+ * 정답의 꼴로 바꿔 채점하고, 이 차이 하나만 따로 알려 준다
+ */
+function swapOwn(typed: string, want: string): { text: string; diffs: Diff[] } {
+  const count = (s: string, w: string) => s.split(' ').filter((x) => x === w).length
+  const diffs: Diff[] = []
+  let words = typed.split(' ')
+  for (const [own, short, long] of OWN) {
+    const shorts = count(want, short) + (` ${want} `.includes(` ${long} `) ? 1 : 0)
+    for (const [got, to] of [[short, own], [own, short]] as const) {
+      const room = to === own ? count(want, own) - count(typed, own) : shorts - count(typed, short) - (` ${typed} `.includes(` ${long} `) ? 1 : 0)
+      const extra = got === own ? count(typed, own) - count(want, own) : count(typed, short) - shorts
+      if (room <= 0 || extra <= 0) continue
+      const at = words.indexOf(got)
+      words = words.map((w, i) => (i === at ? to : w))
+      diffs.push({ gp: 'word', sub: 'its', hard: true, got, want: to })
+    }
+  }
+  return { text: words.join(' '), diffs }
+}
+
 export function gradeWrite(item: Item, text: string, lex: Lexicon, srcEnRaw: string, heard = false): Graded {
   const want = normText(srcEnRaw.replace(/[[\]]/g, ''))
   // isnt 를 is not 자리의 오류 둘로 세지 않고, 따옴표 하나만 알려 준다 (12/27)
@@ -490,7 +648,12 @@ export function gradeWrite(item: Item, text: string, lex: Lexicon, srcEnRaw: str
     missed.push({ gp: 'spell', sub: 'apos', hard: false, got: w, want: to })
     return to
   })
-  const g = gradeWritten(item, matchNumbers(typed, want), lex, srcEnRaw, heard)
+  const own = swapOwn(typed, want)
+  const g = gradeWritten(item, matchNumbers(own.text, want), lex, srcEnRaw, heard)
+  if (own.diffs.length) {
+    const diffs = [...g.diffs, ...own.diffs, ...missed]
+    return { res: resultOf(diffs, g.res !== 'miss'), diffs }
+  }
   return missed.length ? { ...g, res: g.res === 'ok' ? 'soft' : g.res, diffs: [...g.diffs, ...missed] } : g
 }
 
