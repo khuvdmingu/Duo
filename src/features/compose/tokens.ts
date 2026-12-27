@@ -97,7 +97,7 @@ keep journal:have,make|keep hold:get,take,have|keep balance:get,have|keep touch:
   return [k, v.split(',')] as [string, string[]]
 }))
 /** 하나로도 여럿으로도 보는 주어 (the team is / are): 영국식과 미국식이 다르다. news, politics 처럼 단수로만 쓰는 말은 넣지 않는다 */
-const TEAM_LIKE = new Set(['team', 'staff', 'family', 'committee', 'jury', 'audience', 'crew', 'government', 'majority', 'minority', 'group', 'couple', 'crowd', 'band', 'data', 'public', 'media', 'press', 'none', 'council', 'party', 'army', 'choir', 'orchestra', 'club', 'class'])
+export const TEAM_LIKE = new Set(['team', 'staff', 'family', 'committee', 'jury', 'audience', 'crew', 'government', 'majority', 'minority', 'group', 'couple', 'crowd', 'band', 'data', 'public', 'media', 'press', 'none', 'council', 'party', 'army', 'choir', 'orchestra', 'club', 'class'])
 /** i 자리 동사를 단수로 써도 복수로 써도 되나: the team is / are, If I were / was you */
 export function agrEither(toks: readonly Tok[], i: number): boolean {
   // If you was 는 어느 쪽으로도 틀린다 (12/27 코덱스 검토)

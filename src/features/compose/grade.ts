@@ -5,6 +5,7 @@ import type { Item, Slot } from './items'
 import { numEither, prepSame, ZERO } from './items'
 import { matchNumbers } from './numbers'
 import { isPlaceSpot } from './prepSpot'
+import { sameHere, synWrongHere, WEEKDAY } from './sameHere'
 import { causeVerb, helpTo, looseForms, otherWord, realWord, relSwap, sameFunc, senseVerb, synonym, thatFine, toIngBoth, uncount, whoFine } from './wordDiff'
 import { agrEither, aOrAn, DETERMINERS, DIRECT_VERBS, isInfinitiveTo, keyOf, LIGHT_VERBS, theFineAt, theOnlyAt, tokenize, verbEither, verbSpot, type GP, type Lexicon, type Tok } from './tokens'
 
@@ -249,6 +250,8 @@ function classifySub(R: Tok[], A: Tok[], ri: number, ai: number, ctx: ClassifyCt
   const same = sameWord(R, ri, A[ai], ctx.lex.forms)
   const [r, a] = same ? [same[0], asVerb(R, ri, same[1], ctx.lex)] : [R[ri], A[ai]]
   const base = { ri, ai, want: r.t, got: a.t }
+  const fine = ctx.heard ? null : sameHere(R, ri, A, ai, ctx.lex, ctx.ko)
+  if (fine) return { ...fine, hard: false, ...base }
   if (r.cls === 'art' && a.cls === 'art') {
     const an = (x: string) => x === 'a' || x === 'an'
     if (an(r.k) && an(a.k)) return { gp: 'art', sub: 'aan', hard: true, ...base }
@@ -292,7 +295,7 @@ function classifySub(R: Tok[], A: Tok[], ri: number, ai: number, ctx: ClassifyCt
   const other = otherWord(r, a, ctx.lex)
   if (other) return { ...other, hard: true, ...base }
   // hardly 자리의 barely 처럼 뜻이 통하는 다른 말을 철자 실수보다 먼저 본다
-  const syn = ctx.heard ? null : synonym(r, a, ctx.lex)
+  const syn = ctx.heard || synWrongHere(R, ri, a, ctx.lex) ? null : synonym(r, a, ctx.lex)
   if (syn) return syn.same ? { gp: 'word', sub: 'syn', hard: false, ...base } : numDiff(r, a) ? { gp: 'num', sub: r.form === 'pl' ? 'pl' : 'sg', hard: true, ...base } : { gp: 'tense', sub: 'form', hard: true, ...base }
   // their 자리의 there. 목표 단어는 아래에서 철자로 적는다
   if (!r.target && !/\d/.test(r.k + a.k) && sameSound(r.k, a.k)) return { gp: 'word', sub: 'sound', hard: true, ...base }
@@ -311,16 +314,25 @@ function classifySub(R: Tok[], A: Tok[], ri: number, ai: number, ctx: ClassifyCt
 const ofFine = (T: Tok[], i: number, ctx: ClassifyCtx) =>
   !ctx.heard && T[i].k === 'of' && /^(all|both|half)$/.test(T[i - 1]?.k ?? '') && (T[i + 1]?.k === 'the' || /^(my|your|his|her|its|our|their|these|those)$/.test(T[i + 1]?.k ?? ''))
 
+const isLyAdv = (lex: Lexicon) => (t: Tok) => /ly$/.test(t.k) && !t.cls && !/^(really|hardly|nearly|barely|only|early|likely|friendly|lovely|daily|weekly)$/.test(t.k) && (!t.w || !!lex.pos.get(t.w)?.includes('adv'))
+const isVerbTok = (lex: Lexicon) => (t: Tok) => !t.cls && t.lem !== 'be' && (t.form === 'past' || t.form === '3sg' || (!t.form && !!lex.pos.get(t.w ?? '')?.includes('v')))
 /** 순서를 바꿔도 되는 두 낱말인가: grew quickly ↔ quickly grew, not to ↔ to not */
 function orderFine(R: Tok[], ri: number, lex: Lexicon): boolean {
   const [x, y, z] = [R[ri], R[ri + 1], R[ri + 2]]
   if (!y) return false
   if ((x.k === 'not' && y.k === 'to') || (x.k === 'to' && y.k === 'not')) return true
-  const ly = (t: Tok) => /ly$/.test(t.k) && !t.cls && !/^(really|hardly|nearly|barely|only|early|likely|friendly|lovely|daily|weekly)$/.test(t.k) && (!t.w || !!lex.pos.get(t.w)?.includes('adv'))
-  const verb = (t: Tok) => !t.cls && t.lem !== 'be' && (t.form === 'past' || t.form === '3sg' || (!t.form && !!lex.pos.get(t.w ?? '')?.includes('v')))
+  const [ly, verb] = [isLyAdv(lex), isVerbTok(lex)]
   if (verb(x) && !x.comma && ly(y)) return true
   // quickly closed the door 는 목적어 앞에 부사를 끼울 수 없다
   return ly(x) && verb(y) && (!z || !!y.comma || z.cls === 'prep' || z.cls === 'conj')
+}
+
+/** welcomed her warmly ↔ warmly welcomed her: 절 끝의 -ly 말은 동사 바로 앞에도 온다 */
+function lyFine(R: Tok[], ri: number, A: Tok[], ai: number, lex: Lexicon): boolean {
+  const [ly, verb] = [isLyAdv(lex), isVerbTok(lex)]
+  const last = (T: Tok[], i: number) => !T[i + 1] || !!T[i].comma || T[i + 1].cls === 'conj'
+  const front = (T: Tok[], i: number) => !!T[i + 1] && verb(T[i + 1])
+  return ly(R[ri]) && ((last(R, ri) && front(A, ai)) || (front(R, ri) && last(A, ai)))
 }
 
 function classifyDel(R: Tok[], ri: number, ctx: ClassifyCtx): Diff {
@@ -334,6 +346,8 @@ function classifyDel(R: Tok[], ri: number, ctx: ClassifyCtx): Diff {
   // the people (who) live here: 주어 자리의 who 는 뺄 수 없다
   if (/^(who|which|that)$/.test(r.k) && ri > 0 && !R[ri - 1].cls && R[ri + 1] && (R[ri + 1].cls === 'aux' || R[ri + 1].cls === 'modal' || /^(past|3sg)$/.test(R[ri + 1].form ?? '') || (!R[ri + 1].cls && !R[ri + 1].form && (R[ri - 1].form === 'pl' || /^(people|those|children|men|women)$/.test(R[ri - 1].k)))))
     return { gp: 'word', sub: 'reldrop', hard: true, ...base }
+  // Most shops close (on) Sunday
+  if (r.k === 'on' && ri > 1 && !ctx.heard && WEEKDAY.test(R[ri + 1]?.k ?? '')) return { gp: 'prep', sub: 'either', hard: false, ...base }
   if (r.cls === 'prep') return { gp: 'prep', sub: 'drop', hard: true, ...base }
   if (ri === 0 && r.cls === 'pron') return { gp: 'subj', sub: 'drop', hard: true, ...base }
   // 문장 가운데의 주어 (He is young, plus has no experience)
@@ -414,10 +428,17 @@ export function diffsOf(R: Tok[], A: Tok[], ops: Op[], ctx: ClassifyCtx): Diff[]
     out.push({ gp: 'word', sub: 'comp', hard: true, ri: n.ri, ai: n.ai, want: R[n.ri].t, got: `${A[o.ai].t} ${A[n.ai].t}` })
   }
   for (const o of ops) {
+    // a huge 자리의 a enormous: 바꿔 쓴 말은 되지만 관사를 거기에 맞춰야 한다
+    if (o.op === 'same' && /^an?$/.test(R[o.ri].k) && A[o.ai + 1] && aOrAn(A[o.ai + 1].k) !== A[o.ai].k) {
+      const n = ops.find((x) => x.op === 'sub' && x.ri === o.ri + 1 && x.ai === o.ai + 1)
+      if (n?.op === 'sub' && !classifySub(R, A, n.ri, n.ai, ctx).hard) out.push({ gp: 'art', sub: 'aan', hard: true, ri: o.ri, ai: o.ai, want: aOrAn(A[o.ai + 1].k), got: A[o.ai].t })
+    }
     if (o.op === 'same' || skip.has(o)) continue
-    const free = o.op === 'move' && !!o.near && !ctx.heard && orderFine(R, o.ri, ctx.lex)
+    // an odd ↔ a strange: 다른 말을 써서 관사도 거기에 맞춘 것은 따로 틀린 것이 아니다
+    if (o.op === 'sub' && R[o.ri].cls === 'art' && A[o.ai].cls === 'art' && R[o.ri].k !== 'the' && A[o.ai].k !== 'the' && R[o.ri + 1]?.k !== A[o.ai + 1]?.k && A[o.ai + 1] && aOrAn(A[o.ai + 1].k) === A[o.ai].k) continue
+    const free = o.op === 'move' && !ctx.heard && (o.near ? orderFine(R, o.ri, ctx.lex) : lyFine(R, o.ri, A, o.ai, ctx.lex))
     if (o.op === 'move' && o.near) out.push({ gp: 'order', sub: free ? 'either' : 'near', hard: !free, ri: o.ri, ai: o.ai, want: `${R[o.ri].t} ${R[o.ri + 1].t}`, got: `${A[o.ai - 1].t} ${A[o.ai].t}` })
-    else if (o.op === 'move') out.push({ gp: 'order', sub: 'move', hard: true, ri: o.ri, ai: o.ai, want: R[o.ri].t })
+    else if (o.op === 'move') out.push({ gp: 'order', sub: free ? 'either' : 'move', hard: !free, ri: o.ri, ai: o.ai, want: R[o.ri].t })
     else if (o.op === 'sub') out.push(classifySub(R, A, o.ri, o.ai, ctx))
     else if (o.op === 'del') out.push(classifyDel(R, o.ri, ctx))
     else {
