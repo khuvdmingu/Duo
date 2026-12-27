@@ -851,12 +851,16 @@ public class ListenService extends Service {
     }
 
     /** 앱이 넘긴 판을 파일로 남긴다: 읽기 시작한 판(start)과 미리 만든 다음 판(prepare) */
-    static void saveReady(Context c, JSONObject o, int count) {
-        try (OutputStream out = new FileOutputStream(new File(c.getFilesDir(), READY_FILE))) {
+    static synchronized void saveReady(Context c, JSONObject o, int count) {
+        // 다 쓴 뒤에 바꿔 넣는다 (12/28 Duet A6: 쓰는 도중에 위젯 ▶ 를 누르거나 앱이 꺼지면 잘린 판이 남아 조용히 꺼졌다)
+        File tmp = new File(c.getFilesDir(), READY_FILE + ".tmp");
+        try (FileOutputStream out = new FileOutputStream(tmp)) {
             out.write(o.toString().getBytes(StandardCharsets.UTF_8));
+            out.getFD().sync();
         } catch (Exception e) {
             return;
         }
+        if (!tmp.renameTo(new File(c.getFilesDir(), READY_FILE))) return;
         String s = o.optString("session", "");
         WidgetData.prefs(c).edit().putString("readySession", s).putString("readyDay", dayOf(s)).putInt("readyCount", count).apply();
     }
@@ -875,7 +879,7 @@ public class ListenService extends Service {
     }
 
     /** 남겨 둔 판 (듣다 멈춘 판이면 멈춘 자리부터) */
-    private static Playlist loadReady(Context c) {
+    private static synchronized Playlist loadReady(Context c) {
         if (!readyPlayable(c)) return null;
         try {
             byte[] b = Files.readAllBytes(new File(c.getFilesDir(), READY_FILE).toPath());
