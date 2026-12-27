@@ -15,6 +15,18 @@ export interface ChangeEntry {
 
 export const CHANGELOG: ChangeEntry[] = [
   {
+    id: '2026-12-27d',
+    date: '12월 27일',
+    title: '다르게 써도 맞는 문장을 더 많이 알아봐요',
+    go: 'compose',
+    items: [
+      '문장 만들기에서 정답과 다른 말로 썼지만 뜻이 같은 문장을 더 많이 맞다고 해요. many 자리에 a lot of, despite 자리에 in spite of, care for 자리에 take care of, every Tuesday morning 자리에 on Tuesday mornings를 써도 돼요. 채점 화면에서는 틀렸다고 하지 않고 정답에 쓰인 말을 나란히 알려 줘요.',
+      '넣어도 빼도 되는 that과 please, 자리를 옮겨도 되는 carefully 같은 말도 어느 쪽이든 맞아요. a와 the를 빠뜨린 것은 지금처럼 짚어 줘요. 지금 외우는 단어가 들어갈 자리에는 그 단어를 써야 하고, 듣고 쓰기는 들은 그대로 써야 해요.',
+      '전치사와 동사 꼴을 고르는 문제에서 made of와 made from처럼 둘 다 맞는 말은 이제 틀린 보기로 나오지 않아요.',
+      '「얼마나 잘 떠올렸나요?」 단추 뒤로 카드 글이 비쳐 보이던 것을 고쳤어요.',
+    ],
+  },
+  {
     id: '2026-12-27c',
     date: '12월 27일',
     title: '고양이와 강아지가 친구로 왔어요',
