@@ -52,11 +52,6 @@ Claude Duet 이 `main` 265b75c00 (2026-12-19 22:58 KST) 을 검토해 81건을 �
 - 지금: 새 서비스 워커가 잡히면 페이지가 새로 고쳐져, 학습 중의 되돌리기와 「저장하지 않고 나가기」 스냅샷이 사라진다. 웹판(PWA)만 해당하고, 안드로이드 앱은 서비스 워커를 쓰지 않는다.
 - 할 일: `registerType: 'prompt'` 로 바꾸고, `registerSW({ onNeedRefresh })` 에서 학습 화면이 아닐 때만 `updateSW(true)` 를 부른다(학습 중이면 학습을 나갈 때 부른다). 지금 화면은 App 의 screen 상태를 모듈 변수로 알려 주면 된다.
 
-**B10: 위젯 답을 네이티브가 가져가면서 바로 지움**
-- 위치: `android/app/src/main/java/io/github/khuvdmingu/duo/WidgetData.java` `takeAnswers`, WidgetBridge 의 takeAnswers, `src/native/widget.ts` `takeWidgetAnswers`, 이것을 부르는 `Home.tsx`·`src/srs/session.ts`.
-- 지금: JS 쪽 적용(`applyWidgetAnswers`)은 트랜잭션으로 묶었지만, 적용이 실패해도 네이티브는 답을 이미 지웠다.
-- 할 일: `peekAnswers`(지우지 않고 읽기)와, 적용이 성공한 뒤 부르는 `ackAnswers(count)`(앞에서 count 개만 지움)로 나눈다.
-
 **N5: 앱이 열린 채 미디어 알림을 누르면 화면이 안 바뀜 (추정)**
 - 위치: `MainActivity.java` `onNewIntent`, `src/App.tsx` 의 위젯 화면 effect(`takeWidgetScreen`).
 - 지금: `onNewIntent` 는 화면 이름만 적어 두고, JS 는 처음 그릴 때와 `visibilitychange` 에서만 읽는다. 알림 창을 내렸다 올릴 때 visibilitychange 가 오지 않으면, 누른 효과가 없다가 다음에 앱으로 돌아올 때 갑자기 화면이 바뀐다.
@@ -69,33 +64,9 @@ Claude Duet 이 `main` 265b75c00 (2026-12-19 22:58 KST) 을 검토해 81건을 �
 
 ### 학습 로직
 
-**L6: 되돌리기·「저장하지 않고 나가기」가 되돌리지 못하는 것**
-- 위치: `src/features/study/Study.tsx` `undoLast`·`exitDiscarding`·`pendingRef`, `src/srs/session.ts` `takeSnapshot`/`restoreSnapshot`(main 657~673행), `src/srs/streak.ts` `unrecordAnswer`/`unrecordSession`(50~56, 71~78행).
-- 지금: 스냅샷에는 그 단어의 words/cards/logs 만 들어 있다. 실험실 KV(`recordBet`, `clearBetMiss`, `afterAnswerStreak`)와 `pendingRef` 는 되돌리지 않는다. 자정을 넘긴 판은 unrecord 가 새 날에서 빼고(0 에서 멈춤), `markTodayDone` 도 새 날을 찍는다. (답을 쓰는 중에 누르면 무시되던 것은 고쳤다.)
-- 할 일: 답마다 그 답의 `dayKey` 를 기록해 두고, 되돌릴 때 그날에서 뺀다. 실험실 KV 는 답하기 전 값을 스냅샷에 같이 담는다. `pendingRef` 도 되돌린다.
-- 확인: takeSnapshot/restoreSnapshot 테스트를 만든다(지금 없음). 23:59 에 시작해 00:01 에 되돌리는 경우를 넣는다.
-
-**L7: 기간 되돌리기가 그 전에 「알아요」 한 결정까지 되돌림**
-- 위치: `src/srs/reset.ts` (main 50~54행의 단어 되돌리기, 82~85행의 `replayCard`).
-- 지금: 거르기와 「알아요」는 logs 를 남기지 않는다. 12/1 에 「알아요」 하고 12/10 확인에서 틀린 단어는 introducedAt 이 12/10 이라, 12/10 만 되돌려도 12/1 결정과 거르기 표시까지 사라진다. 확인을 기간 안에서 맞혔으면 `replayCard` 가 지금 기한의 새 카드를 만들고, `decision.check`·`grad`·`pausedAt` 은 그대로 남는다.
-- 할 일: `decision.at`/`screened.at` 이 기간 안일 때만 새 단어로 되돌린다. 아니면 `status: 'known'` 으로 되살리고, 기간 안의 `check`·`recheck` 를 지우고, 카드를 확인 전 상태(확인 날짜가 due)로 돌린다. `graduateCard` 로 바뀐 것도 되돌린다.
-- 확인: `src/srs/reset.db.test.ts` 에 위의 두 경우를 더한다.
-
-### 화면·통계 (작은 것)
-
-**T12: 통계 수준별 칸의 합이 맞지 않음**
-- 위치: `src/features/stats/insights.ts` 의 수준별 줄.
-- 지금: decision 이 known 인데 status 가 learning(확인에서 틀림)인 단어가 learned·knewBefore·untouched 어디에도 들어가지 않아, 칸의 합이 total 보다 작다. `likelyKnown` 은 거르기에서 「모름」한 new 단어에도 재기 비율을 곱한다.
-- 할 일: 확인에서 틀린 단어를 learned(배우는 중) 칸에 넣고, `likelyKnown` 에서 거르기 「모름」 단어를 뺀다.
-
-**X4: 듣기 자동 재생 표시가 남음**
-- 위치: `src/App.tsx` `listenAuto`·`soundStart`.
-- 지금: 위젯으로 들어올 때는 지우도록 고쳤다. 하지만 위젯이 아닌 길로 듣기나 소리 연습을 나가면 여전히 남아서, 나중에 듣기 모드를 열 때 저절로 재생되거나 예전 짝으로 시작할 수 있다.
-- 할 일: `setScreen` 을 감싼 함수를 만들어 화면이 바뀔 때마다 두 값을 지우고(목표 화면이 listen/sound 이고 그 값을 일부러 넘길 때만 남긴다), 자식에게는 그 함수를 `go` 로 넘긴다.
-
-**A1·U5·U15: 접근성에서 남은 것**
-- `src/features/reading/ReadingScreen.tsx`: 문장 `<p role="button">` 안에 낱말 `role="button"` 이 겹쳐 있어 화면 읽기가 하나로 합쳐 읽는다. 낱말을 문장 버튼 밖으로 빼거나, 문장 누르기를 별도 단추로 바꾼다.
-- `src/features/listen/ListenScreen.tsx`: 빈칸 퀴즈 중에 잠긴 「예문 읽기」 옆에 이유를 한 줄 보여 준다(「빈칸 퀴즈에 예문이 들어 있어요」). 같은 파일 main 432행의 `role="tablist"` 는 tabpanel 과 화살표 키 처리가 없으니 `aria-pressed` 단추로 바꾼다.
+**L6: 되돌리기·「저장하지 않고 나가기」가 되돌리지 못하는 것 (남은 두 가지)**
+- 끝난 것: 자정을 넘긴 되돌리기는 답한 날에서 뺀다(44702a990). 확신 걸기 기록도 되돌린다.
+- 남은 것: `src/fun/streakPlus.ts` `afterAnswerStreak` 이 어제를 「되살린 날」로 적은 뒤 판을 버려도 그 표시가 남는다. `Study.tsx` `pendingRef` 는 되돌리지 않는다(확인 날짜를 흩는 폭에만 쓰여 영향이 거의 없다).
 
 ### `duet-review-1220` 에서 넘어온 남은 일 (합친 뒤)
 
@@ -137,3 +108,9 @@ Claude Duet 이 `main` 265b75c00 (2026-12-19 22:58 KST) 을 검토해 81건을 �
 
 (이어받은 세션이 고친 항목을 여기에 `ID 커밋해시` 로 적는다.)
 - L2, L5, T5: 2026-12-22 통합 세션이 main 에 넣음 (새 단어 순서와 쉬운 확인 카드 고침과 같은 커밋)
+- B10: 6312471ff (읽기와 비우기를 나눔. 폰 확인 전)
+- L7: 9287b8506
+- X4: 코드로 확인함. 듣기와 소리 연습의 나가기가 두 값을 지운다
+- T12: 7c689aff1
+- A1, U5, U15: f077a16c4
+- 0번(`duet-review-1220` 합치기)은 이미 main 에 들어갔다 (`docs/duet-review/2026-12-24-qa.md` 「먼저 읽을 것」)
