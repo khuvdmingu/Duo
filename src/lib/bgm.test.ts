@@ -71,3 +71,38 @@ describe('bgmQuiet: 녹음하는 화면에서 배경음악 잡아 두기', () =>
     expect(a.paused).toBe(false)
   })
 })
+
+describe('bgmConfigure: 곡이 바뀌어도 같이 온 값이 빠지지 않는다 (Duet D9)', () => {
+  let a: FakeAudio
+  beforeEach(async () => {
+    vi.resetModules()
+    FakeAudio.made = []
+    vi.stubGlobal('Audio', FakeAudio)
+    vi.stubGlobal('document', { hidden: false, addEventListener() {} })
+    bgm = await import('./bgm')
+    bgm.bgmConfigure({ mode: 'day', volume: 0.3, muted: false })
+    bgm.bgmPlay(bgm.bgmPoolFor({ mode: 'day' })[0])
+    a = FakeAudio.made[0]
+  })
+  const now = () => bgm.bgmPoolFor({ mode: 'day' })[0]
+
+  it('트는 곡을 빼면서 소리도 끄면 멈춘다', () => {
+    bgm.bgmConfigure({ skip: [now()], muted: true })
+    expect(a.paused).toBe(true)
+  })
+  it('트는 곡을 빼면서 크기를 바꾸면 다음 곡이 새 크기로 나온다', () => {
+    const was = a.src
+    bgm.bgmConfigure({ skip: [now()], volume: 0.1 })
+    expect(a.src).not.toBe(was)
+    expect(a.volume).toBeCloseTo(0.1)
+  })
+  it('빼 둔 곡을 미리 듣는 동안 다른 설정을 저장해도 그 곡이 이어진다', () => {
+    const id = now()
+    bgm.bgmConfigure({ skip: [id] })
+    bgm.bgmPlay(id)
+    const was = a.src
+    bgm.bgmConfigure({ skip: [id], pick: [], volume: 0.2 })
+    expect(a.src).toBe(was)
+    expect(a.volume).toBeCloseTo(0.2)
+  })
+})

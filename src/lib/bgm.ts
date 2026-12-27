@@ -172,26 +172,12 @@ export function bgmInit() {
 /** 설정 적용 (앱 시작·설정 저장·소리 끄기) */
 export function bgmConfigure(o: { mode?: BgmMode; volume?: number; muted?: boolean; skip?: string[]; pick?: string[]; steady?: boolean }) {
   const before = moodNow()
+  const had = bgmPoolFor({ mode, skip, pick })
+  // 값을 다 받은 뒤에 곡을 바꾼다 (12/28 Duet D9: 곡이 바뀌면 바로 돌아가서, 같이 온 크기와 소리 끔이 빠졌다)
   if (o.steady !== undefined) steady = o.steady
   if (o.mode) mode = o.mode
-  if (o.pick) {
-    pick = o.pick
-    // 직접 고르기에서 지금 곡을 뺐으면 바로 다음 곡으로
-    if (mode === 'pick' && current && !bgmPoolFor({ mode, skip, pick }).includes(current) && !off() && unlocked) {
-      order = []
-      playNext()
-      return
-    }
-  }
-  if (o.skip) {
-    skip = o.skip
-    // 지금 곡이 틀 곡에서 빠졌으면 바로 다음 곡으로
-    if (current && !bgmPoolFor({ mode, skip, pick }).includes(current) && !off() && unlocked) {
-      order = []
-      playNext()
-      return
-    }
-  }
+  if (o.pick) pick = o.pick
+  if (o.skip) skip = o.skip
   if (o.volume !== undefined) volume = o.volume
   if (o.muted !== undefined) muted = o.muted
   if (off()) {
@@ -199,7 +185,9 @@ export function bgmConfigure(o: { mode?: BgmMode; volume?: number; muted?: boole
     return
   }
   applyVolume()
-  if (moodNow() !== before) {
+  // 지금 곡이 이번에 틀 곡에서 빠졌으면 바로 다음 곡으로. 원래 빠져 있던 곡(설정에서 미리 듣는 곡)은 끊지 않는다
+  const dropped = !!current && had.includes(current) && !bgmPoolFor({ mode, skip, pick }).includes(current)
+  if (moodNow() !== before || (dropped && unlocked)) {
     order = []
     playNext()
   } else resume()
