@@ -162,13 +162,13 @@ class NativeSpeaker implements Speaker {
     if (this.cache) return this.cache
     try {
       const { voices } = await TextToSpeech.getSupportedVoices()
-      this.cache = voices
-        .map((v, index) => ({ name: v.name, lang: v.lang, index, score: voiceScore(v) }))
-        .filter((v) => isEnglish(v.lang))
+      const list = voices.map((v, index) => ({ name: v.name, lang: v.lang, index, score: voiceScore(v) })).filter((v) => isEnglish(v.lang))
+      // 빈 목록은 쥐지 않는다: 음성 엔진이 켜지는 중이면 비어 있다가 채워진다 (12/28 Duet Q4)
+      if (list.length) this.cache = list
+      return list
     } catch {
-      this.cache = []
+      return []
     }
-    return this.cache
   }
 
   setVoice(name?: string) {
