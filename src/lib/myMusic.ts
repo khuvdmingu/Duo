@@ -221,6 +221,7 @@ export async function addMyMusic(picked: File[], onStep?: (i: number, n: number)
       m.mood = sib?.mood ?? tags.mood ?? 'both'
       if (!(await resolve(m))) throw new Error('resolve')
       list = [...list, m]
+      await setKV('myMusic', list) // 곡마다 적는다 (12/28: 넣는 도중에 앱이 꺼지면 파일만 남고 목록에서 모두 사라졌다)
       added++
     } catch (e) {
       failed.push(e instanceof Error && e.message === 'too big' ? `${f.label}(40MB 넘음)` : f.label)
