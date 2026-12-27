@@ -13,6 +13,7 @@ import { cn, startOfToday, plainDots } from '@/lib/utils'
 import { buildFormIndex } from '@/lib/wordForms'
 import { reviveCard } from '@/srs/scheduler'
 import { moveSenseCards } from '@/srs/senseCards'
+import { isSnoozed, unsnoozeWord } from '@/srs/snooze'
 import type { Word } from '@/data/types'
 import { knownAs } from './known'
 
@@ -100,7 +101,10 @@ export function AddWord({ onExit }: { onExit: () => void }) {
       // 적은 뜻이 대표 뜻이 되면 원래 뜻의 자리가 밀린다 → 그림·예문·「다른 뜻」 카드도 같이 옮긴다 (12/24 V1, data/senses.ts)
       const app = ko.trim() ? await originalOf(existing.id).catch(() => null) : null
       const edited = ko.trim() ? editSenses(existing, addSenses(existing, parseSenses(ko, existing.pos)), app ?? undefined) : null
+      // 당분간 안 보기로 미룬 단어면 카드의 복습일도 원래대로 (12/27: 표시만 지워서 석 달 뒤 날짜가 그대로 남았다)
+      const wasSnoozed = isSnoozed(existing, now)
       await db.transaction('rw', db.words, db.cards, db.logs, async () => {
+        if (wasSnoozed) await unsnoozeWord(existing.id, now)
         if (edited) {
           await db.words.put(edited.word)
           await moveSenseCards(existing.id, edited.to)
@@ -121,7 +125,7 @@ export function AddWord({ onExit }: { onExit: () => void }) {
           if (card && card.unlocked === 1 && card.due > today0) await db.cards.put({ ...card, due: today0, fsrs: { ...reviveCard(card.fsrs), dueAt: new Date(today0) } })
         }
       })
-      const did = [existing.status === 'suspended' ? '다시 학습에 넣고 맨 앞으로 옮겼어요' : '맨 앞으로 옮겼어요', example.length ? '문장을 더했어요' : ''].filter(Boolean).join('. ')
+      const did = [existing.status === 'suspended' ? '다시 학습에 넣고 맨 앞으로 옮겼어요' : wasSnoozed ? '「당분간 안 보기」를 풀고 맨 앞으로 옮겼어요' : '맨 앞으로 옮겼어요', example.length ? '문장을 더했어요' : ''].filter(Boolean).join('. ')
       setMsg(`「${l}」 단어는 이미 있어요. ${did}.`)
     } else {
       await db.words.add({

@@ -88,17 +88,20 @@ export async function goalLevels(): Promise<Level[]> {
 
 /**
  * 확인을 맞힌 뜻 카드를 졸업시킨다: 다음 복습은 from 에서 33±3일 뒤(더 멀면 그대로), 안정도는 33일 이상.
- * grad 표시를 남긴다 — 재확인에서 틀리면 부풀린 안정도를 되돌리려고 (session.ts applyReview, 12/10 결정 ⑩)
+ * grad 표시를 남긴다 — 재확인에서 틀리면 부풀린 안정도를 되돌리려고 (session.ts applyReview, 12/10 결정 ⑩).
+ * 안정도가 이미 33일을 넘어 올려 주지 않은 카드에는 표시하지 않는다 (12/27: 오래 배운 단어까지 틀렸을 때 실제 기억을 버렸다).
+ * 딱 33일이면 예전에 올려 준 카드라 표시를 단다
  */
 export function graduateCard(c: CardRow, from: Date): CardRow {
   const fsrs = reviveCard(c.fsrs)
   const due = Math.max(fsrs.dueAt.getTime(), from.getTime() + graduateDaysOf(c.wordId) * DAY)
-  if (due === fsrs.dueAt.getTime() && fsrs.stability >= GRADUATE_DAYS) return c.grad ? c : { ...c, grad: from.getTime() }
+  const real = fsrs.stability > GRADUATE_DAYS
+  if (due === fsrs.dueAt.getTime() && fsrs.stability >= GRADUATE_DAYS) return c.grad || real ? c : { ...c, grad: from.getTime() }
   const dueAt = new Date(due)
   return {
     ...c,
     due,
-    grad: from.getTime(),
+    ...(real ? {} : { grad: from.getTime() }),
     fsrs: { ...fsrs, stability: Math.max(fsrs.stability, GRADUATE_DAYS), state: State.Review, dueAt, scheduledDays: Math.round((due - from.getTime()) / DAY) },
   }
 }

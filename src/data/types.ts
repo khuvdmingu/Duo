@@ -195,6 +195,8 @@ export interface CardRow {
   openedBy?: 'miss'
   /** 12/10 결정 ⑩: 졸업시킨 때 (안정도를 33일로 올렸다). 재확인에서 틀리면 그 안정도를 버린다 */
   grad?: number
+  /** 12/27: 빈칸 카드를 한 번이라도 맞혔다. 그다음부터 고르기 대신 직접 쓴다 (session.ts askByChoice) */
+  spelled?: 1
   /** 12/11 그림으로 묻기: 그림 문제에서 한글 뜻을 잇달아 열어 본 횟수. 2번이면 이 카드는 다시 한글 뜻으로 낸다 (srs/picture.ts) */
   picPeek?: number
 }

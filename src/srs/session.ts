@@ -15,6 +15,7 @@ import { pullWidgetAnswers } from './widgetAnswers'
 import { capFirstGrade, easyCheck } from './grading'
 import { heldBy, quizModeOf } from './quizMode'
 import { senseKey, withPosLearned } from './pos'
+import { isSnoozed } from './snooze'
 
 /*
  * 하루 학습 순서 (근거는 README 「학습 방식」 참고)
@@ -126,7 +127,12 @@ export async function selectDue(now: number, held: HeldFn = () => false): Promis
       : []
   const allDue = [...due0, ...pulled]
   const words = new Map((await db.words.bulkGet([...new Set(allDue.map((c) => c.wordId))])).filter(Boolean).map((w) => [w!.id, w!]))
-  const live = allDue.filter((c) => words.has(c.wordId) && words.get(c.wordId)!.status !== 'suspended')
+  // 「당분간 안 보기」로 미룬 단어는 당기지 않는다 (12/27: 3달을 미뤄도 시험 전 3주에 빈칸·듣기 카드가 나왔다)
+  const early = new Set(pulled.map((c) => c.id))
+  const live = allDue.filter((c) => {
+    const w = words.get(c.wordId)
+    return !!w && w.status !== 'suspended' && !(early.has(c.id) && isSnoozed(w, now))
+  })
   const open = live.filter((c) => !held(c))
   const later = live.filter(held)
   let order = meaningFirst(open)
@@ -431,7 +437,8 @@ export async function buildQueue(now = Date.now(), opts: { newCount?: number; li
       const soon = soonAll.filter((c) => {
         const w = ws.get(c.wordId)
         // 졸업한 카드(grad, 33일 뒤 재확인)도 당겨 오지 않는다 (Duet L9: 1분 퀴즈가 재확인을 일찍 써 버렸다)
-        return !!w && w.status !== 'suspended' && !(w.status === 'known' && c.fsrs.reps === 0) && !c.grad
+        // 「당분간 안 보기」로 미룬 단어도 당겨 오지 않는다 (12/27)
+        return !!w && w.status !== 'suspended' && !(w.status === 'known' && c.fsrs.reps === 0) && !c.grad && !isSnoozed(w, now)
       })
       const more = burySiblings(meaningFirst(soon), seenToday).slice(0, opts.limit - quick.length)
       for (const c of more) quick.push({ kind: 'review', card: { ...c, fsrs: reviveCard(c.fsrs) }, word: ws.get(c.wordId)!, notBefore: 0 })
@@ -574,7 +581,8 @@ export async function introduceWord(
     await db.words.update(
       word.id,
       // 알아요로 고른 단어는 오늘 새 단어 수에 세지 않는다 (introducedAt 을 지움)
-      opts.asKnown ? { status: 'known', introducedAt: undefined, decision } : { status: 'learning', introducedAt: now.getTime(), decision },
+      // 카드를 새로 만드니 「당분간 안 보기」 표시도 지운다 (12/27)
+      { ...(opts.asKnown ? { status: 'known' as const, introducedAt: undefined } : { status: 'learning' as const, introducedAt: now.getTime() }), decision, snoozeUntil: undefined },
     )
   })
   return rows[0]
@@ -585,21 +593,26 @@ export async function introduceWord(
  * 이미 복습한 단어는 카드와 기록을 그대로 두고 상태만 바꾼다 (12/27: 카드를 새로 만들어, 몇 달 외운 단어도 「알아요로」 한 번에
  * 복습 일정이 사라졌다. 단어장의 「알아요」는 12/19 부터 카드를 그대로 뒀다, Duet T10).
  * - 알아요로: 복습은 지금 일정대로 이어진다. 오늘 처음 외우기로 한 단어는 예전처럼 사흘 뒤 확인으로 바꾼다
+ *   (어제나 그 전에 복습한 기록이 있으면 처음이 아니다. 오늘 「외울게요로」 바꿨다가 되돌리는 단어가 이 경우다)
  * - 외울게요로: 기억 상태는 그대로 두고 뜻 카드를 오늘 복습으로 당긴다. 확인만 맞혀 멀리 보낸 카드(grad)는 처음부터 외운다
  */
-export async function flipDecision(word: Word, to: Decision['kind'], now = new Date()): Promise<number> {
+export async function flipDecision(word: Word, to: Decision['kind'], now = new Date(), via: Decision['via'] = 'list'): Promise<number> {
   const today = startOfToday(now)
-  const newToday = (word.introducedAt ?? 0) >= today && word.decision?.kind === 'learn'
+  const newToday =
+    (word.introducedAt ?? 0) >= today &&
+    word.decision?.kind === 'learn' &&
+    (await db.logs.where('cardId').equals(`${word.id}|meaning`).and((l) => l.at < today).count()) === 0
   const kept = await db.transaction('rw', db.cards, db.words, async () => {
     const card = await db.cards.get(`${word.id}|meaning`)
     if (!card || card.fsrs.reps === 0 || (to === 'known' ? newToday : !!card.grad)) return false
     if (to === 'learn' && (card.due > now.getTime() || card.unlocked !== 1)) await db.cards.put({ ...card, unlocked: 1, due: now.getTime(), fsrs: { ...reviveCard(card.fsrs), dueAt: now } })
-    const decision: Decision = { kind: to, at: now.getTime(), via: 'list' }
-    await db.words.update(word.id, to === 'known' ? { status: 'known', decision } : { status: 'learning', introducedAt: word.introducedAt ?? now.getTime(), decision })
+    const decision: Decision = { kind: to, at: now.getTime(), via }
+    // 외우기로 했으면 「당분간 안 보기」도 푼다: 오늘 복습에 나오는데 단어장에는 「까지 안 봐요」로 남았다 (12/27)
+    await db.words.update(word.id, to === 'known' ? { status: 'known', decision } : { status: 'learning', introducedAt: word.introducedAt ?? now.getTime(), decision, snoozeUntil: undefined })
     return true
   })
   if (kept) return 0
-  await introduceWord(word, to === 'known' ? { now, asKnown: true, checkInDays: 3, via: 'list' } : { now, via: 'list' })
+  await introduceWord(word, to === 'known' ? { now, asKnown: true, checkInDays: 3, via } : { now, via })
   return to === 'learn' ? 1 : newToday ? -1 : 0
 }
 
@@ -635,6 +648,13 @@ export async function addSenseCard(word: Word, sense: number, due?: number): Pro
   const at = due ?? fsrs.dueAt.getTime()
   await db.cards.put({ id, wordId: word.id, skill: 'sense', sense, unlocked: 1, due: at, fsrs: { ...fsrs, dueAt: new Date(at) } })
 }
+
+/**
+ * 빈칸(철자) 카드를 「맞는 철자 고르기」로 낼까: 한 번 맞힐 때까지는 고르기, 그다음부터 직접 쓰기.
+ * 처음에 틀리면 안정도가 1일 아래로 남는데, 고르기로 맞혀도 「겨우」라 1일을 못 넘어 다음 날에도 고르기가 나왔다.
+ * 그래서 맞힌 적이 있는지를 카드에 적어(spelled) 그것으로 가른다 (12/27)
+ */
+export const askByChoice = (c: Pick<CardRow, 'fsrs' | 'spelled'>): boolean => !c.spelled && (c.fsrs.reps === 0 || (c.fsrs.lapses === 0 && c.fsrs.stability < 1))
 
 export interface ReviewOutcome {
   card: CardRow
@@ -705,6 +725,7 @@ export async function applyReview(
     // 그림으로 묻기 (12/11): 한글 뜻을 잇달아 열어 본 횟수 — 2번이면 이 카드는 다시 한글 뜻으로 낸다 (srs/picture.ts)
     const peek = nextPicPeek(card.picPeek, meta.pic, correct)
     if (peek !== card.picPeek) next = { ...next, picPeek: peek }
+    if (card.skill === 'spelling' && correct) next = { ...next, spelled: 1 }
     await db.cards.put(next)
     await db.logs.add({ cardId: card.id, wordId: card.wordId, skill: card.skill, at: now.getTime(), rating: grade, correct, ms, confidence, ...(hint ? { hint } : {}), ...(overdue ? { overdue } : {}), ...(!correct && typed ? { typed } : {}), ...pre, ...meta, ...(raw !== grade ? { capped: true } : {}) })
     // 「알아요」로 뺀 단어: 뜻 카드 첫 복습이 곧 「진짜 아는지」 확인 → 결과를 남기고, 틀리면 다시 배우는 단어로
@@ -766,12 +787,17 @@ export async function applyReview(
  * 철자 카드가 아직 잠겨 있으면 잠금을 풀어 내일부터 낸다. 뜻을 아는 게 먼저라 뜻 카드는 깎지 않는다.
  * 12/10 S2: 철자 약점을 직접 보였으니 「원래 앎」 잠금·안정도 4일·쉬기와 상관없이 연다(1차 결정). 대신 표시(openedBy)를 남겨
  * 옮기기(graduate.ts)가 「원래 앎 + 열림 + 복습 0번」이라고 백업을 되돌릴 때마다 도로 잠그지 않게 한다.
+ * 「당분간 안 보기」로 미룬 단어면 기억만 고치고 그날까지는 복습에 내지 않는다 (12/27).
  */
 export async function missSpelling(wordId: string, typed?: string, now = new Date(), meta: Pick<LogRow, 'fmt' | 'ex' | 'sess'> = { fmt: 'split' }): Promise<void> {
   const c = await db.cards.get(`${wordId}|spelling`)
   if (!c) return
-  if (c.unlocked === 1) await applyReview({ ...c, fsrs: reviveCard(c.fsrs) }, Rating.Again, false, 0, now, undefined, undefined, typed, meta)
-  else await db.cards.put({ ...c, unlocked: 1, due: startOfDayOffset(1, now), openedBy: 'miss', pausedAt: undefined })
+  const w = await db.words.get(wordId)
+  const until = isSnoozed(w, now.getTime()) ? w!.snoozeUntil! : 0
+  if (c.unlocked === 1) {
+    const { card } = await applyReview({ ...c, fsrs: reviveCard(c.fsrs) }, Rating.Again, false, 0, now, undefined, undefined, typed, meta)
+    if (card.due < until) await db.cards.update(card.id, { due: until })
+  } else await db.cards.put({ ...c, unlocked: 1, due: Math.max(until, startOfDayOffset(1, now)), openedBy: 'miss', pausedAt: undefined })
 }
 
 /* ---------------- 되돌리기 (Anki 의 Undo) ---------------- */
