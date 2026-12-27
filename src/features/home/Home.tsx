@@ -44,8 +44,8 @@ import { goalHead } from './goalText'
 import { reached } from '@/srs/forecastScale'
 import { homeSteps, homeTour, type FeatureGo } from '@/features/tour/tourScripts'
 import { rememberReminderInputs, scheduleSlotReminders } from '@/native/reminder'
-import { takeWidgetAnswers, updateWidget, widgetDday } from '@/native/widget'
-import { applyWidgetAnswers } from '@/srs/widgetAnswers'
+import { updateWidget, widgetDday } from '@/native/widget'
+import { pullWidgetAnswers } from '@/srs/widgetAnswers'
 import { quizAlt, shortKo } from '@/native/widgetQuiz'
 import { trendOf } from '@/features/check/scoreFx'
 import { SOURCE_LABEL, getListenPrefs, getPhase, phaseLeft, plannedCount, prepareForWidget, syncFromPlayer, syncFromWidget, type ListenSource } from '@/features/listen/listenPlan'
@@ -202,7 +202,7 @@ export function Home({ go, onFeature, onStudy, startReq = 0, onStartHandled }: {
       const dex = labOn('dex', s) ? await dexSummary() : null
       const labNudge = !Object.values(s.lab ?? {}).some(Boolean) && !(await getKV<boolean>('labNudgeDismissed', false))
       // 위젯 단어 카드에서 「몰랐어」 고른 단어는 오늘 복습 앞으로 (아래 복습 수에 들어가게 먼저)
-      await applyWidgetAnswers(await takeWidgetAnswers())
+      await pullWidgetAnswers()
       // 너무 쉬운 「아는 단어」 확인 카드는 복습 수를 세기 전에 미룬다 (12/22)
       await restEasyChecks()
       const [goal, dc, newToday, nt, days, best, placements, pace, forecast] = await Promise.all([

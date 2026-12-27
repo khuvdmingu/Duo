@@ -18,7 +18,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
  *   (FLOW_MEMORY=fsrs FLOW_INTRO_SEC=12 FLOW_CAP_MIN=3 → 10일째 예상 38%, 실제 63%).
  * 12/25 에 이어진 두 답 사이 시간의 가운데값으로 재게 고쳤다: 같은 학습자에서 잰 속도 8초(학습자의 실제 답 시간), 10일째 예상 57%, 실제 63%
  */
-vi.mock('@/native/widget', () => ({ takeWidgetAnswers: async () => [] }))
+vi.mock('@/native/widget', () => ({ readWidgetAnswers: async () => [], dropWidgetAnswers: async () => {} }))
 
 import { db, setKV } from '@/db/db'
 import type { CardRow, Level, Word } from '@/data/types'

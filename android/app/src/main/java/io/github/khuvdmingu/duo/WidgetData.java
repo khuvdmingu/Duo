@@ -434,7 +434,7 @@ final class WidgetData {
 
     /**
      * 알았어 · 몰랐어 고르기: 앱이 가져갈 목록(answers)에 쌓고(최대 200), 오늘 수를 세고, 다음 단어로.
-     * 앱은 열릴 때 WidgetBridge.takeAnswers 로 가져가서 몰랐던 단어를 오늘 복습 앞으로 당긴다 (src/srs/widgetAnswers.ts)
+     * 앱은 열릴 때 WidgetBridge.answers 로 읽어 가서 몰랐던 단어를 오늘 복습 앞으로 당긴다 (src/srs/widgetAnswers.ts)
      */
     static synchronized boolean recordAnswer(Context c, boolean known) {
         SharedPreferences p = prefs(c);
@@ -550,12 +550,32 @@ final class WidgetData {
         e.apply();
     }
 
-    /** 앱이 가져가면 비운다 */
-    static synchronized String takeAnswers(Context c) {
+    /** 앱이 읽어 간다. 비우는 것은 앱이 DB 에 넣은 뒤 dropAnswers 로 (12/27: 읽자마자 비우면 넣기 전에 앱이 꺼졌을 때 답이 사라졌다) */
+    static synchronized String answers(Context c) {
+        return prefs(c).getString("answers", "[]");
+    }
+
+    /** 앱이 DB 에 넣은 답만 뺀다. 그 사이에 위젯에서 새로 누른 답은 남긴다 (단어와 누른 때가 같은 것만 지움) */
+    static synchronized void dropAnswers(Context c, String json) {
         SharedPreferences p = prefs(c);
-        String s = p.getString("answers", "[]");
-        p.edit().remove("answers").apply();
-        return s;
+        try {
+            java.util.Set<String> done = new java.util.HashSet<>();
+            JSONArray got = new JSONArray(json == null ? "[]" : json);
+            for (int i = 0; i < got.length(); i++) {
+                JSONObject o = got.optJSONObject(i);
+                if (o != null) done.add(o.optString("id") + "|" + o.optLong("at"));
+            }
+            JSONArray xs = new JSONArray(p.getString("answers", "[]"));
+            JSONArray left = new JSONArray();
+            for (int i = 0; i < xs.length(); i++) {
+                JSONObject o = xs.optJSONObject(i);
+                if (o != null && !done.contains(o.optString("id") + "|" + o.optLong("at"))) left.put(o);
+            }
+            p.edit().putString("answers", left.toString()).apply();
+        } catch (JSONException ex) {
+            // 깨진 목록은 다시 읽을 수 없으니 비운다
+            p.edit().remove("answers").apply();
+        }
     }
 
     /** 단어 카드를 누르면: 뜻 보기 (뜻을 본 뒤엔 알았어 · 몰랐어로만 넘어간다) */

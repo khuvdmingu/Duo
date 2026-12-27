@@ -11,11 +11,10 @@ import { dailyNewTarget } from './progress'
 import { newWordLevels, studyLevelOfGrade } from './grades'
 import { goalEndOf, goalLevels, graduateCard, graduateDaysOf, keepsSkillsLocked, pulledDue, spreadOf } from './graduate'
 import { studyPace, type Pace } from './pace'
-import { applyWidgetAnswers } from './widgetAnswers'
+import { pullWidgetAnswers } from './widgetAnswers'
 import { capFirstGrade, easyCheck } from './grading'
 import { heldBy, quizModeOf } from './quizMode'
 import { senseKey, withPosLearned } from './pos'
-import { takeWidgetAnswers } from '@/native/widget'
 
 /*
  * 하루 학습 순서 (근거는 README 「학습 방식」 참고)
@@ -401,7 +400,7 @@ export function meaningFirst(cards: CardRow[]): CardRow[] {
 /** plan: 「다음 판 고르기」에서 고른 판. 새 단어는 보여 준 바로 그 단어들, 복습은 정한 장수까지 */
 export async function buildQueue(now = Date.now(), opts: { newCount?: number; limit?: number; silent?: boolean; plan?: { newIds: string[]; maxReviews: number } } = {}): Promise<QueueItem[]> {
   // 위젯에서 「몰랐어」 고른 단어를 먼저 앞으로 (12/10 Q5: 위젯 단추로 바로 학습에 들어오면 홈을 안 거쳐 빠지던 것)
-  await applyWidgetAnswers(await takeWidgetAnswers())
+  await pullWidgetAnswers(new Date(now))
   await restEasyChecks(now)
   const settings = await getSettings()
   const seenToday = new Set((await db.logs.where('at').aboveOrEqual(startOfToday()).toArray()).map((l) => l.wordId))

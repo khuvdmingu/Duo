@@ -4,10 +4,9 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 /* 학습 줄 세우기 buildQueue (DB 를 읽어서 fake-indexeddb 로). 위젯 답은 가짜로 바꿔 끼운다 */
 const widget = vi.hoisted(() => ({ answers: [] as { id: string; known: boolean; at: number }[] }))
 vi.mock('@/native/widget', () => ({
-  takeWidgetAnswers: async () => {
-    const xs = widget.answers
+  readWidgetAnswers: async () => widget.answers,
+  dropWidgetAnswers: async () => {
     widget.answers = []
-    return xs
   },
 }))
 

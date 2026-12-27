@@ -65,7 +65,8 @@ interface WidgetBridge {
   patch(o: { json: string }): Promise<void>
   controls(): Promise<WidgetControls>
   takeScreen(): Promise<{ screen: string }>
-  takeAnswers(): Promise<{ json: string }>
+  answers(): Promise<{ json: string }>
+  dropAnswers(o: { json: string }): Promise<void>
   setIcon(o: { name: string }): Promise<void>
   pinWidget(o: { name: string }): Promise<{ asked: boolean }>
   widgetCounts(): Promise<{ canPin: boolean; counts: Record<string, number> }>
@@ -152,15 +153,25 @@ export async function takeWidgetScreen(): Promise<string> {
   }
 }
 
-/** 위젯 단어 카드에서 고른 알았어 · 몰랐어를 한 번 꺼낸다 (안드로이드만, 꺼내면 위젯 쪽은 비운다) */
-export async function takeWidgetAnswers(): Promise<{ id: string; known: boolean; at: number }[]> {
+/** 위젯 단어 카드에서 고른 알았어 · 몰랐어를 읽는다 (안드로이드만). DB 에 넣은 뒤 dropWidgetAnswers 로 뺀다 */
+export async function readWidgetAnswers(): Promise<{ id: string; known: boolean; at: number }[]> {
   if (!Capacitor.isNativePlatform()) return []
   try {
-    const r = await Bridge.takeAnswers()
+    const r = await Bridge.answers()
     const xs = JSON.parse(r.json || '[]') as { id?: string; known?: boolean; at?: number }[]
     return xs.filter((x) => typeof x.id === 'string').map((x) => ({ id: x.id!, known: !!x.known, at: x.at ?? 0 }))
   } catch {
     return []
+  }
+}
+
+/** DB 에 넣은 답을 위젯 목록에서 뺀다. 실패해도 괜찮다: 다음에 다시 읽어도 결과가 같다 (srs/widgetAnswers.ts) */
+export async function dropWidgetAnswers(xs: { id: string; at: number }[]): Promise<void> {
+  if (!xs.length || !Capacitor.isNativePlatform()) return
+  try {
+    await Bridge.dropAnswers({ json: JSON.stringify(xs.map(({ id, at }) => ({ id, at }))) })
+  } catch {
+    // 다음에 다시 뺀다
   }
 }
 

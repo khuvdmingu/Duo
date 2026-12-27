@@ -155,12 +155,18 @@ public class WidgetBridgePlugin extends Plugin {
         call.resolve(r);
     }
 
-    /** 위젯 단어 카드에서 고른 알았어 · 몰랐어를 한 번 꺼내 간다 (꺼내면 비운다, 12/9) */
+    /** 위젯 단어 카드에서 고른 알았어 · 몰랐어를 읽어 간다 (12/9). 앱이 DB 에 넣은 뒤 dropAnswers 로 뺀다 (12/27) */
     @PluginMethod
-    public void takeAnswers(PluginCall call) {
+    public void answers(PluginCall call) {
         JSObject r = new JSObject();
-        r.put("json", WidgetData.takeAnswers(getContext()));
+        r.put("json", WidgetData.answers(getContext()));
         call.resolve(r);
+    }
+
+    @PluginMethod
+    public void dropAnswers(PluginCall call) {
+        WidgetData.dropAnswers(getContext(), call.getString("json", "[]"));
+        call.resolve();
     }
 
     /** 위젯에서 누른 화면을 한 번 꺼내 간다 (없으면 빈 값) */
