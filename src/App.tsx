@@ -33,6 +33,8 @@ import { setRadioStart } from '@/features/radio/radioStore'
 import { SoundScreen } from '@/features/sound/SoundScreen'
 import { SpeakScreen } from '@/features/speak/SpeakScreen'
 import type { SoundStart } from '@/features/sound/data'
+import { onScreenChange, watchCalm } from '@/lib/webUpdate'
+import { radioState } from '@/features/radio/radioPlayer'
 import { getSettings } from '@/srs/session'
 import { dayKey } from '@/srs/streak'
 import { shouldRecount } from '@/lib/freshDay'
@@ -216,6 +218,13 @@ export default function App() {
       clearInterval(t)
     }
   }, [])
+
+  // 웹판 새 버전: 잃을 것이 없는 때에만 새로 고친다 (12/28 Duet B8)
+  useEffect(() => {
+    if (!ready) return
+    return watchCalm(() => TAB_SCREENS.has(screenRef.current) && !document.querySelector('[role="dialog"]') && !radioState().playing)
+  }, [ready])
+  useEffect(() => onScreenChange(), [screen])
 
   // 「뒤로」: 들어온 탭의 첫 화면으로 (오늘 탭이면 홈을 새로 계산)
   const home = () => {

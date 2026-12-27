@@ -45,7 +45,8 @@ export default defineConfig({
     react(),
     tailwindcss(),
     VitePWA({
-      registerType: 'autoUpdate',
+      // 저절로 새로 고치지 않는다: 때는 앱이 고른다 (src/lib/webUpdate.ts)
+      registerType: 'prompt',
       includeAssets: ['favicon.svg'],
       manifest: {
         name: '발목 잡히지마! — DET 영단어',
