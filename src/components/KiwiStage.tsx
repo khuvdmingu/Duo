@@ -133,17 +133,19 @@ interface Agent {
 
 const imgCache = new Map<string, Promise<HTMLImageElement>>()
 function load(src: string) {
-  if (!imgCache.has(src))
-    imgCache.set(
-      src,
-      new Promise((res, rej) => {
-        const im = new Image()
-        im.onload = () => res(im)
-        im.onerror = rej
-        im.src = src
-      }),
-    )
-  return imgCache.get(src)!
+  let p = imgCache.get(src)
+  if (!p) {
+    p = new Promise<HTMLImageElement>((res, rej) => {
+      const im = new Image()
+      im.onload = () => res(im)
+      im.onerror = rej
+      im.src = src
+    })
+    // 못 받은 것은 쥐고 있지 않는다: 다음에 무대가 뜰 때 다시 받는다 (12/28 Duet D33)
+    p.catch(() => imgCache.delete(src))
+    imgCache.set(src, p)
+  }
+  return p
 }
 
 /** 게임의 setKiwiSprite 와 같은 셈: 몸 그림 알파를 훑어 꼬리~부리 = 1.21k 로 맞추고, 몸 바닥을 땅 위 0.12k 에 */
@@ -1195,7 +1197,7 @@ export function KiwiStage({
       spr = measure(img)
       place()
       kick()
-    })
+    }).catch(() => {})
     // 학습 중 친구: 반응 동작을 미리 (처음 맞혔을 때 바로 움직이게)
     if (buddy && list.includes('kiwi'))
       for (const act of [...POOLS.cheer, ...POOLS.sorry, ...POOLS.combo])

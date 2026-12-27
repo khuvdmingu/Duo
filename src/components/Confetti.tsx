@@ -23,15 +23,19 @@ export function Confetti({ burst = 110, duration = 2600 }: { burst?: number; dur
     const c = cv.getContext('2d')!
     const t0 = performance.now()
     let raf = 0
+    let prev = t0
     const step = (t: number) => {
       const u = (t - t0) / duration
+      // 60Hz 한 장면 = 1. 장면 수로 움직이면 120Hz 폰에서 두 배 빨리 떨어졌다 (12/28 Duet D28)
+      const k = Math.min(3, Math.max(0, t - prev) / (1000 / 60))
+      prev = t
       c.clearRect(0, 0, W, H)
       for (const p of ps) {
-        p.vy += 0.45 * d
-        p.vx *= 0.99
-        p.x += p.vx
-        p.y += p.vy
-        p.a += p.va
+        p.vy += 0.45 * d * k
+        p.vx *= Math.pow(0.99, k)
+        p.x += p.vx * k
+        p.y += p.vy * k
+        p.a += p.va * k
         c.save()
         c.globalAlpha = Math.max(0, 1 - u)
         c.translate(p.x, p.y)
