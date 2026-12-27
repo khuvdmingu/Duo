@@ -105,4 +105,21 @@ describe('bgmConfigure: 곡이 바뀌어도 같이 온 값이 빠지지 않는�
     expect(a.src).toBe(was)
     expect(a.volume).toBeCloseTo(0.2)
   })
+  it('골라 듣던 곡이 「끄기」 뒤 「자동」의 곡에 없으면 그 곡을 잇지 않는다', () => {
+    const night = bgm.bgmPoolFor({ mode: 'night' }).find((id) => !bgm.bgmPoolFor({ mode: 'day' }).includes(id))!
+    bgm.bgmConfigure({ mode: 'pick', pick: [night] })
+    bgm.bgmPlay(night)
+    bgm.bgmConfigure({ mode: 'off' })
+    bgm.bgmConfigure({ mode: 'day', pick: [night] })
+    bgm.bgmConfigure({ mode: 'day', pick: [night] })
+    expect(bgm.bgmPoolFor({ mode: 'day' })).toContain(bgm.bgmCurrent())
+  })
+  it('소리를 끈 동안 뺀 곡은 다시 켤 때 나오지 않는다', () => {
+    const id = now()
+    bgm.bgmConfigure({ muted: true })
+    bgm.bgmConfigure({ skip: [id] })
+    bgm.bgmConfigure({ muted: false })
+    expect(bgm.bgmCurrent()).not.toBe(id)
+    expect(a.paused).toBe(false)
+  })
 })
