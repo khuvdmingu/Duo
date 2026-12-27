@@ -35,6 +35,9 @@ export const GROUPS: Group[] = [
   { xs: ['am going to', 'will'], not: /\bam going to the\b/ },
   { xs: ['want to', 'would like to'], not: /\b(not|do|does|did|don't|doesn't|didn't) (\w+ )?want to\b/ },
   { xs: ['wants to', 'would like to'] },
+  { xs: ['plan to', 'are planning to', 'am planning to'] },
+  { xs: ['plans to', 'is planning to'] },
+  { xs: ['planned to', 'was planning to', 'were planning to'] },
   { xs: ['such as', 'like'], want: ['such as'] },
   { xs: ['each other', 'one another'] },
   { xs: ['instead of', 'rather than'] },
@@ -102,13 +105,18 @@ const longest = (s: string, xs: readonly string[]) => xs.filter((x) => has(s, x)
 /** 내가 쓴 덩어리의 is, are, has 가 앞의 주어와 맞나. 바꿔 버리면 we is able to 까지 맞다고 하게 된다. 가르기 어려우면 아니라고 한다 */
 function agrees(text: string, m: string): boolean {
   const verb = m.split(' ')[0]
-  if (!/^(is|are|am|has|have|want|wants|need|needs)$/.test(verb)) return true
+  if (!/^(is|are|am|was|were|has|have|want|wants|need|needs)$/.test(verb)) return true
   const before = ` ${text} `.split(` ${m} `)[0].trim().split(' ').filter((x) => !/^(also|really|often|still|always|never|just|only|usually|now|probably)$/.test(x))
   const s = before[before.length - 1] ?? ''
-  if (/^(i|you|we|they|he|she|it)$/.test(s)) return s === 'i' ? /^(am|have|want|need)$/.test(verb) : /^(you|we|they)$/.test(s) ? /^(are|have|want|need)$/.test(verb) : /^(is|has|wants|needs)$/.test(verb)
+  if (/^(i|you|we|they|he|she|it)$/.test(s)) return s === 'i' ? /^(am|was|have|want|need)$/.test(verb) : /^(you|we|they)$/.test(s) ? /^(are|were|have|want|need)$/.test(verb) : /^(is|was|has|wants|needs)$/.test(verb)
+  // a man who was planning to: 바로 앞 이름말을 본다
+  if (s === 'who' && /^(was|were|is|are)$/.test(verb)) {
+    const h = before[before.length - 2] ?? ''
+    return /(people|children|men|women|[^s]s)$/.test(h) ? /^(are|were)$/.test(verb) : /^(is|was)$/.test(verb)
+  }
   if (!s || /^(who|that|which|and|not|to)$/.test(s) || before.slice(-5).some((x) => /^(of|in|on|at|from|with|for|by|and|about|near)$/.test(x))) return false
   const many = /^(people|children|men|women|police|these|those)$/.test(s) || (/[^s]s$/.test(s) && !/'s$|^(this|news|bus|gas|physics|politics|mathematics|economics|gymnastics)$/.test(s))
-  return many ? /^(are|have|want|need)$/.test(verb) : /^(is|has|wants|needs)$/.test(verb)
+  return many ? /^(are|were|have|want|need)$/.test(verb) : /^(is|was|has|wants|needs)$/.test(verb)
 }
 
 /** 내가 쓴 글에서 덩어리를 정답의 덩어리로 바꾼다. target = 목표 단어 (그 말이 든 덩어리는 바꾸지 않는다) */

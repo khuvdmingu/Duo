@@ -149,8 +149,12 @@ export function thatFine(toks: readonly Tok[], i: number, lex: Lexicon): boolean
   if (!p || !n || /^(what|which|who|whose|how|that)$/.test(n.k)) return false
   // 뒤가 절의 주어인가. that film 처럼 하나를 가리키는 that 은 뒤에 이름말 하나가 바로 온다
   const subj = SUBJ.test(n.k) || n.cls === 'art' || DETERMINERS.has(n.k) || n.form === 'pl' || n.k === 'people' || /^(nobody|everyone|everybody|someone)$/.test(n.k) || /^[A-Z]/.test(n.t)
-  if (!subj || !clauseAt(toks, i + 1, lex)) return false
-  if (THAT_VERB.has(key(p)) || THAT_ADJ.has(p.k)) return true
+  // found (that) violent films can …: 꾸미는 말로 시작하는 주어
+  const adj = !n.cls && !!n.w && !!lex.pos.get(n.w)?.includes('adj') && nounish(toks[i + 2], lex)
+  if ((!subj && !adj) || !clauseAt(toks, i + 1, lex)) return false
+  // found 는 「설립하다」로 읽힌다
+  if (THAT_VERB.has(key(p)) || THAT_ADJ.has(p.k) || p.k === 'found') return true
+  if (!subj) return false
   // so that he could → so he could 는 되지만, 결과를 말하는 so 에 that 을 더하면 어색하다 (so 뒤에 더한 that 은 부르는 쪽에서 막는다)
   if (p.k === 'so') return true
   // so funny (that) nobody …

@@ -326,6 +326,10 @@ function orderFine(R: Tok[], ri: number, lex: Lexicon): boolean {
   const [ly, verb] = [isLyAdv(lex), isVerbTok(lex)]
   // only has basic features ↔ has only basic features
   if ((x.k === 'only' && (verb(y) || y.k === 'has' || y.k === 'have')) || (y.k === 'only' && (verb(x) || x.k === 'has' || x.k === 'have'))) return true
+  // by carefully listening to ↔ by listening carefully to. extremely interesting 처럼 꾸미는 말의 정도를 말하는 것은 아니다
+  const ing = (t: Tok) => t.form === 'ing' && !lex.pos.get(t.w ?? '')?.includes('adj')
+  const how = (t: Tok) => ly(t) && !/^(extremely|highly|completely|totally|increasingly|fairly|particularly|especially|incredibly|absolutely|slightly)$/.test(t.k)
+  if ((ing(x) && !x.comma && how(y)) || (how(x) && ing(y) && (!z || !!y.comma || z.cls === 'prep' || z.cls === 'conj'))) return true
   if (verb(x) && !x.comma && ly(y)) return true
   // quickly closed the door 는 목적어 앞에 부사를 끼울 수 없다
   return ly(x) && verb(y) && (!z || !!y.comma || z.cls === 'prep' || z.cls === 'conj')
@@ -342,7 +346,11 @@ function lyFine(R: Tok[], ri: number, A: Tok[], ai: number, lex: Lexicon): boole
 function classifyDel(R: Tok[], ri: number, ctx: ClassifyCtx): Diff {
   const r = R[ri]
   const base = { ri, want: r.t }
+  // (The) police arrested …
+  if (r.k === 'the' && !ctx.heard && R[ri + 1]?.k === 'police' && !R[ri + 2]?.k.match(/^(officer|station|car|chief)s?$/)) return { gp: 'art', sub: 'addthe', hard: false, ...base }
   if (r.cls === 'art') return { gp: 'art', sub: 'drop', hard: true, ...base }
+  // every (single) day
+  if (r.k === 'single' && !ctx.heard && !r.target && R[ri - 1]?.k === 'every') return { gp: 'word', sub: 'syn', hard: false, ...base }
   if (r.k === 'to' && !ctx.heard && helpTo(R, ri, ctx.lex)) return { gp: 'form', sub: 'either', hard: false, ...base }
   if (r.k === 'to' && isInfinitiveTo(R, ri, ctx.lex)) return { gp: 'form', sub: 'to', hard: true, ...base }
   if (!ctx.heard && (r.k === 'that' ? thatFine(R, ri, ctx.lex) : whoFine(R, ri, ctx.lex))) return { gp: 'word', sub: 'that', hard: false, ...base }
@@ -372,6 +380,9 @@ function classifyDel(R: Tok[], ri: number, ctx: ClassifyCtx): Diff {
 function classifyIns(A: Tok[], ai: number, ctx: ClassifyCtx, brk = false): Diff {
   const a = A[ai]
   const base = { ai, got: a.t }
+  // 부탁하는 문장에 please 를 더한 것
+  if (a.k === 'please' && !ctx.heard) return { gp: 'word', sub: 'syn', hard: false, ...base }
+  if (a.k === 'the' && !ctx.heard && A[ai + 1]?.k === 'police' && !A[ai + 2]?.k.match(/^(officer|station|car|chief)s?$/)) return { gp: 'art', sub: 'addthe', hard: false, ...base }
   if (a.cls === 'art') {
     // 지난 일을 말하는 문장의 복수 앞 the 는 틀린 것이 아니다 (12/27)
     const n = A.slice(ai + 1, ai + 4).findIndex((x) => x.form === 'pl')

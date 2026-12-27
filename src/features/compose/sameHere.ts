@@ -50,6 +50,7 @@ const NEAR: [string, 'next' | 'before' | 'all', RegExp, true?][] = [
   ['part|region', 'next', /^of the (world|country|city|island)\b/],
   ['part|area', 'next', /^of the (world|country|city|island)\b/],
   ['region|area', 'all', /\S/],
+  ['give|provide', 'next', /^(\w+ )?(money|support|help|food|information|advice|aid|funding|training|services?|care|shelter|assistance)\b/],
   ['give|make', 'next', /\b(speech|presentation)\b/],
   ['take|ride', 'next', /\b(train|bus|subway)\b/],
   ['much|far', 'next', /^(\w+er|more|less|better|worse)\b/],
@@ -129,6 +130,7 @@ function pairOk(R: readonly Tok[], ri: number, a: Tok): boolean {
 }
 
 export const WEEKDAY = /^(mon|tues|wednes|thurs|fri|satur|sun)days?$/
+const ABOUT = /^(about|around|approximately|roughly)$/
 const PLACE = /^(river|lake|sea|ocean|beach|coast|shore|window|door|gate|entrance|road|fire|station|pool)$/
 const OWN: Record<string, RegExp> = { my: /^(내|제)\s|(^|\s)(나의|저의)\s/, our: /우리|저희/, his: /(^|\s)(그의|자신의|자기)\s/, her: /(^|\s)(그녀의|자신의|자기)\s/, their: /(^|\s)(그들의|자신의|자기)\s/ }
 /** 문장에 이런 말이 있으면 「우리」, 「자기」는 거기서 나온 말이다 */
@@ -160,6 +162,10 @@ function funcOk(R: readonly Tok[], ri: number, A: readonly Tok[], ai: number, ko
   if (one && a.k === 'one' && (r.k === 'a' || r.k === 'an')) return ri === 0 && next !== 'single'
   // has only basic features ↔ has just ~. has only arrived 는 다른 말이다
   if (/^(only|just)$/.test(r.k) && /^(only|just)$/.test(a.k)) return /^(a|an|one|two|three|four|five)$/.test(next) || (/^(has|have|had|takes?|took|costs?|needs?|with|in|after|for|eats?|ate)$/.test(R[ri - 1]?.k ?? '') && !!R[ri + 1] && !R[ri + 1].form)
+  // about half ↔ around half
+  if (ABOUT.test(r.k) && ABOUT.test(a.k)) return /^(\d|half$|one$|two$|three$|four$|five$|six$|seven$|eight$|nine$|ten$|twelve$|fifteen$|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety)/.test(next)
+  // even worse 를 much worse 로. 거꾸로 훨씬(much)을 even 으로 쓰면 뜻이 달라진다
+  if (r.k === 'even' && (a.k === 'much' || a.k === 'far')) return /^(\w{2,}er|more|less|worse)$/.test(next) && !/심지어|조차/.test(ko)
   // enquire whether ↔ enquire if
   if (/^(if|whether)$/.test(r.k) && /^(if|whether)$/.test(a.k)) return next !== 'or' && R.slice(Math.max(0, ri - 3), ri).some((t) => /^(ask|enquire|inquire|wonder|know|check|see|tell|sure|find|question|remember)$/.test(t.lem ?? t.k))
   if (r.k === 'when' && a.k === 'if') return /면[\s,.]/.test(ko) && !/때/.test(ko)

@@ -28,6 +28,17 @@ describe('덩어리째 바꿔 써도 되는 말 (12/27)', () => {
     expect(g.diffs.map((d) => [d.got, d.want])).toContainEqual(['a lot of', 'many'])
   })
 
+  it('that, please, 약 몇, -ly 의 자리는 어느 쪽이나 맞다', () => {
+    ok('Doctors say regular exercise lowers the risk of [stroke].', 'Doctors say that regular exercise lowers the risk of stroke')
+    ok('The [soup] is very hot, so be careful.', 'The soup is very hot, so please be careful')
+    ok('Women make up about half of the [students].', 'Women make up around half of the students')
+    ok('Good managers build [trust] by listening carefully to their teams.', 'Good managers build trust by carefully listening to their teams')
+    ok('Police arrested a [militant] who planned to disrupt the talks.', 'The police arrested a militant who was planning to disrupt the talks')
+    no('The [film] was extremely interesting.', 'The film was interesting extremely')
+    no('Police arrested a [militant] who planned to disrupt the talks.', 'Police arrested a militant who were planning to disrupt the talks')
+    no('We talked about the [trip].', 'We talked around the trip')
+  })
+
   it('수 일치나 때를 틀린 덩어리는 그대로 틀린 것이다', () => {
     no('The [operator] must wear safety glasses.', 'The operator have to wear safety glasses')
     no('We can ship this [parcel] today.', 'We is able to ship this parcel today')

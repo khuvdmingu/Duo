@@ -216,7 +216,7 @@ const HEAD_PREPS: Record<string, string> = {
   'on|upon': 'depend rely base dependent reliant call act reflect insist agree impose',
 }
 /** 목적어를 사이에 두는 동사 (put it into the box, compared the old map to the new one) */
-const VERB_PREPS: Record<string, string> = { 'to|with': 'compare connect link', 'in|into': 'put pour place drop pack load', 'by|on': 'judge rank rate' }
+const VERB_PREPS: Record<string, string> = { 'into|to': 'drag copy transfer', 'to|with': 'compare connect link', 'in|into': 'put pour place drop pack load', 'by|on': 'judge rank rate' }
 /** 문항을 고를 때는 넉넉히 거르지만, 채점에서 둘 다 된다고 하기에는 뜻이 달라지는 앞말 (many of our habits, stole paintings from the museum) */
 const OF_FROM_NOT = new Set('many some one story painting picture photo review member student product crop researcher participant complaint rejection sound million thousand hundred'.split(' '))
 const LEAVE = /^(holidays?|vacations?|trip|visit|break)$/
