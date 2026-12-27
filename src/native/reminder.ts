@@ -39,7 +39,8 @@ export async function scheduleDailyReminder(time: string, due: number, doneToday
   await LocalNotifications.cancel({ notifications: [{ id: ID }] })
   const [hour, minute] = parseHM(time)
   // 매일 반복 알림이라 진도 문구(연속·등급·거르기)로 고른다
-  const copy = notifyCopy({ ...EMPTY_CTX, ...ctx, due, doneToday }, 'daily', 1, new Date().getDate())
+  // 같은 글이 날마다 울리니 날이 가면 틀려지는 것(시험까지 남은 날, 연속 기록)은 뺀다 (12/28 Duet K9)
+  const copy = notifyCopy({ ...EMPTY_CTX, ...ctx, due, doneToday, examDays: null, streak: 0 }, 'daily', 1, new Date().getDate())
   const icons = await notifyIcons()
   await LocalNotifications.schedule({
     notifications: [

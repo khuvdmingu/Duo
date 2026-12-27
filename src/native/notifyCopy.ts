@@ -64,7 +64,10 @@ function bodies(c: NotifyCtx, today: boolean): string[] {
  */
 export function notifyCopy(c: NotifyCtx, slot: Slot, dayOffset: number, seed: number): Copy {
   const today = dayOffset === 0
-  const bs = bodies(c, today)
+  // 여러 날 치를 한 번에 잡는다: 시험까지 남은 날은 울리는 날에 맞추고, 연속 기록은 이틀 뒤부터 말하지 않는다
+  // (그때까지 앱을 안 열었으면 이미 끊겼다. 12/28 Duet K9: 엿새 뒤에도 「D-10」, 「5일 연속!」이 울렸다)
+  const at = { ...c, examDays: c.examDays === null ? null : c.examDays - dayOffset, streak: dayOffset >= 2 ? 0 : c.streak }
+  const bs = bodies(at, today)
   // 오늘은 앞쪽(급한 것) 둘 중 하나, 다른 날은 전체에서 고르게
   const body = today ? pick(bs.slice(0, Math.min(2, bs.length)), seed) : pick(bs, seed * 7 + dayOffset * 3)
   return { title: palText(pick(TITLES[slot], seed + dayOffset)), body: palText(body) }
