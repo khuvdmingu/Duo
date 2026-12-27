@@ -117,7 +117,8 @@ export async function applyReset(from: string, to: string): Promise<ResetPlan> {
   const plan = await planReset(from, to)
   const c = await collect(from, to)
 
-  await db.transaction('rw', db.words, db.cards, db.logs, db.batches, async () => {
+  // 단어, 카드, 기록과 하루 기록까지 한 거래로 (12/27: 카드만 되돌리고 앱이 꺼지면 연속 기록과 출석, 문장 만들기는 그대로 남아 서로 어긋났다)
+  await db.transaction('rw', db.words, db.cards, db.logs, db.batches, db.kv, async () => {
     // 1) 그 기간에 처음 배우거나 뺀 단어: 카드·기록을 지우고 새 단어로
     for (const id of c.revertIds) {
       await db.cards.where('wordId').equals(id).delete()
@@ -168,8 +169,13 @@ export async function applyReset(from: string, to: string): Promise<ResetPlan> {
     }
     // 4) 그 기간의 빠른 거르기 기록 (뺀 단어는 1에서 새 단어로 돌아갔다)
     await db.batches.bulkDelete(c.batches)
+    await resetDays(from, to, c)
   })
+  return plan
+}
 
+/** 카드 밖의 기록(kv)을 되돌린다. applyReset 의 거래 안에서 부른다 */
+async function resetDays(from: string, to: string, c: Awaited<ReturnType<typeof collect>>): Promise<void> {
   // 5) 하루 기록·출석·최고 연속
   const days = await getKV<DayMap>('days', {})
   for (const k of c.days) delete days[k]
@@ -194,5 +200,4 @@ export async function applyReset(from: string, to: string): Promise<ResetPlan> {
   await setKV('meaningMix', (await getKV<MeaningMix[]>('meaningMix', [])).filter((m) => !c.inRange(m.at) && !c.revertIds.has(m.wordId)))
   // 7) 문장 만들기 기록·약점 수·하루 판 수
   await dropComposeDays(from, to)
-  return plan
 }

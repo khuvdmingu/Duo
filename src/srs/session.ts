@@ -581,6 +581,29 @@ export async function introduceWord(
 }
 
 /**
+ * 「고른 단어」에서 알아요 ↔ 외울게요로 바꾸기. 돌려주는 값 = 오늘 새 단어 수를 얼마나 고칠까 (1, 0, -1).
+ * 이미 복습한 단어는 카드와 기록을 그대로 두고 상태만 바꾼다 (12/27: 카드를 새로 만들어, 몇 달 외운 단어도 「알아요로」 한 번에
+ * 복습 일정이 사라졌다. 단어장의 「알아요」는 12/19 부터 카드를 그대로 뒀다, Duet T10).
+ * - 알아요로: 복습은 지금 일정대로 이어진다. 오늘 처음 외우기로 한 단어는 예전처럼 사흘 뒤 확인으로 바꾼다
+ * - 외울게요로: 기억 상태는 그대로 두고 뜻 카드를 오늘 복습으로 당긴다. 확인만 맞혀 멀리 보낸 카드(grad)는 처음부터 외운다
+ */
+export async function flipDecision(word: Word, to: Decision['kind'], now = new Date()): Promise<number> {
+  const today = startOfToday(now)
+  const newToday = (word.introducedAt ?? 0) >= today && word.decision?.kind === 'learn'
+  const kept = await db.transaction('rw', db.cards, db.words, async () => {
+    const card = await db.cards.get(`${word.id}|meaning`)
+    if (!card || card.fsrs.reps === 0 || (to === 'known' ? newToday : !!card.grad)) return false
+    if (to === 'learn' && (card.due > now.getTime() || card.unlocked !== 1)) await db.cards.put({ ...card, unlocked: 1, due: now.getTime(), fsrs: { ...reviveCard(card.fsrs), dueAt: now } })
+    const decision: Decision = { kind: to, at: now.getTime(), via: 'list' }
+    await db.words.update(word.id, to === 'known' ? { status: 'known', decision } : { status: 'learning', introducedAt: word.introducedAt ?? now.getTime(), decision })
+    return true
+  })
+  if (kept) return 0
+  await introduceWord(word, to === 'known' ? { now, asKnown: true, checkInDays: 3, via: 'list' } : { now, via: 'list' })
+  return to === 'learn' ? 1 : newToday ? -1 : 0
+}
+
+/**
  * 다른 뜻 카드: 대표 뜻 말고 모르는 뜻(다른 품사)을 따로 외운다. 「모름」을 누른 뜻만 만든다.
  * 있으면 지우고(복습한 적이 있으면 묻고), 없으면 만들어 바로 나오게 한다. 결과: 지금 외우는 중인가
  */
@@ -635,6 +658,9 @@ export async function applyReview(
   /** 답 기록에 더 남길 것 (12/9 D6): 낸 꼴·보여 준 예문·판 번호 */
   meta: Pick<LogRow, 'fmt' | 'ex' | 'sess' | 'pic' | 'win' | 'turned'> = {},
 ): Promise<ReviewOutcome> {
+  // 화면이 쥔 카드보다 더 복습한 카드가 저장돼 있으면 그것에서 이어 간다 (12/27: 앱 창과 탭을 함께 열어 두면, 나중에 답한 창의 옛 카드가 먼저 한 복습을 지웠다)
+  const saved = await db.cards.get(card.id)
+  if (saved && saved.fsrs.reps > card.fsrs.reps) card = saved
   // 복습일이 오늘 이전이었으면 「재도전」 (복습 주기를 지나침)
   const dayStart = new Date(now)
   dayStart.setHours(0, 0, 0, 0)

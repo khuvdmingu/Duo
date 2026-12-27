@@ -216,14 +216,17 @@ const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b)
 /**
  * 백업 줄이기: 내 진도 칸 + 앱 파일과 다른 내용 칸만 남긴다 (직접 넣은 단어는 통째로).
  * 단어장에서 고친 뜻, 「단어 넣기」로 더한 문장처럼 내가 바꾼 내용은 앱 파일과 달라서 남는다.
+ * sensed = 「다른 뜻」 카드가 있는 단어: 뜻 목록을 통째로 남긴다 (12/27). 카드는 뜻의 차례만 적고 있어서, 뜻 순서가 바뀐 새 판에
+ * 되돌리면 새 목록으로 채워져 카드가 다른 뜻을 가리켰다. 옛 목록이 있어야 ensureOxford 가 제 뜻을 찾아 옮긴다
  */
-export function slimWords(words: Word[], app: Map<string, OxWord>): SlimWord[] {
+export function slimWords(words: Word[], app: Map<string, OxWord>, sensed: ReadonlySet<string> = new Set()): SlimWord[] {
   return words.map((w) => {
     const o = app.get(w.id)
     if (!o || w.source === 'user') return w
     const c = contentOf(o) as Record<string, unknown>
     const out: Record<string, unknown> = {}
-    for (const [k, v] of Object.entries(w)) if (!(CONTENT_KEYS as readonly string[]).includes(k) || !same(v, c[k])) out[k] = v
+    const whole = (k: string) => (k === 'ko' || k === 'moreSenses') && (sensed.has(w.id) || !!w.userEdited)
+    for (const [k, v] of Object.entries(w)) if (!(CONTENT_KEYS as readonly string[]).includes(k) || whole(k) || !same(v, c[k])) out[k] = v
     const none = Object.keys(c).filter((k) => !(k in w))
     if (none.length) out._none = none
     return out as SlimWord

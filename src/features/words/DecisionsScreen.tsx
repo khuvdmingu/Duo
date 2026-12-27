@@ -9,7 +9,7 @@ import { lines } from '@/components/Lines'
 import { db } from '@/db/db'
 import type { Decision, Word } from '@/data/types'
 import { cn, startOfToday, plainDots } from '@/lib/utils'
-import { introduceWord, restoreSnapshot, takeSnapshot, type UndoSnapshot } from '@/srs/session'
+import { flipDecision, restoreSnapshot, takeSnapshot, type UndoSnapshot } from '@/srs/session'
 import { recordNewWord, unrecordNewWord } from '@/srs/streak'
 import { PosTag, WordDetail } from '@/features/study/WordDetail'
 import { MeaningCheck, type MeaningCheckResult } from '@/features/check/MeaningCheck'
@@ -150,22 +150,18 @@ export function DecisionsScreen({ onExit, initial = 'known' }: { onExit: () => v
     if (busy) return
     setBusy(true)
     const w = (await db.words.get(r.word.id)) ?? r.word
-    const snap = await takeSnapshot(w.id)
-    let adj = 0
-    if (r.d.kind === 'known') {
-      await introduceWord(w, { via: 'list' })
-      await recordNewWord()
-      adj = 1
-    } else {
-      await introduceWord(w, { asKnown: true, checkInDays: 3, via: 'list' })
-      // 오늘 「외울게요」 했던 단어면 오늘 새 단어 수에서 뺀다
-      if (r.d.at >= startOfToday()) {
-        await unrecordNewWord()
-        adj = -1
-      }
+    // 실패해도 단추가 잠긴 채 남지 않게 (되돌리기와 같음)
+    try {
+      const snap = await takeSnapshot(w.id)
+      const to = r.d.kind === 'known' ? 'learn' : 'known'
+      // 복습한 단어는 카드를 그대로 둔다. adj = 오늘 새 단어 수에서 더하거나 뺄 것
+      const adj = await flipDecision(w, to)
+      if (adj > 0) await recordNewWord()
+      if (adj < 0) await unrecordNewWord()
+      setChanges((m) => new Map(m).set(w.id, { snap, to, adj }))
+    } finally {
+      setBusy(false)
     }
-    setChanges((m) => new Map(m).set(w.id, { snap, to: r.d.kind === 'known' ? 'learn' : 'known', adj }))
-    setBusy(false)
   }
 
   async function revert(id: string) {

@@ -108,6 +108,8 @@ interface Feedback {
 /** 방금 한 답 하나를 되돌리기 위한 기록 */
 interface UndoEntry {
   snap: UndoSnapshot
+  /** 답한 때 (자정을 넘겨 되돌려도 답한 날의 수에서 뺀다) */
+  at: number
   item: QueueItem
   correct?: boolean
   newWord?: boolean
@@ -444,6 +446,8 @@ function Round({ onExit, onDecisions, onMistakes, newCount, quick, onGo, plan, o
   useEffect(() => () => void cancelFinish(), []) // eslint-disable-line react-hooks/exhaustive-deps
   /** 판 번호 = 이 화면을 연 시각 (답 기록 LogRow.sess, 12/9) */
   const sessId = useRef(Date.now())
+  /** 이번 판에서 처음 답한(새 단어를 외우기로 한) 때. 자정을 넘겨 끝내도 시작한 날의 연속 기록이 이어지게 (12/27) */
+  const firstAt = useRef<number | undefined>(undefined)
   const rankBefore = useRef<Rank | null>(null)
   const stats = useRef({ cards: 0, correct: 0, newWords: 0, intros: 0, total: 0, known: 0, betWon: 0, betLost: 0 })
   // 도파민 모드 클라드 코치: 기능을 처음 만나는 그 자리에서 하나씩 (팩 → 카드 뒷면 → 확신 → 진행 막대)
@@ -740,7 +744,7 @@ function Round({ onExit, onDecisions, onMistakes, newCount, quick, onGo, plan, o
     finishPaused.current = false
     if (wasWaiting && !finishing.current) {
       finishing.current = true
-      await markTodayDone().catch(() => undefined)
+      await markTodayDone(firstAt.current).catch(() => undefined)
     }
     void autoBackup('session')
     onExit()
@@ -765,7 +769,7 @@ function Round({ onExit, onDecisions, onMistakes, newCount, quick, onGo, plan, o
       }
       // 확신 걸기 기록도 판을 시작하기 전으로
       if (betStart.current) await restoreBets(betStart.current)
-      await unrecordSession(stats.current)
+      await unrecordSession(stats.current, firstAt.current)
       if (bossRef.current) await restoreBoss(bossRef.current.snap)
     } catch (e) {
       // 되돌리다 실패하면 잠금을 풀어 다시 누를 수 있게 (12/24 QA J9: 답·되돌리기·나가기가 모두 막혔다). 되돌리기는 같은 것을 다시 해도 된다
@@ -787,7 +791,7 @@ function Round({ onExit, onDecisions, onMistakes, newCount, quick, onGo, plan, o
     let after: Awaited<ReturnType<typeof computeRank>>
     let next: Summary['next'] = null
     try {
-      s = await markTodayDone()
+      s = await markTodayDone(firstAt.current)
       // 위젯의 D-day 도 오늘 기준으로 같이 보낸다 (설정을 못 읽으면 예전처럼 나머지만)
       const done = s
       // 끝낸 날은 설정을 읽기 전에 정한다: 자정을 넘겨 읽히면 새날의 위젯이 「오늘 완료」가 됐다
@@ -839,6 +843,7 @@ function Round({ onExit, onDecisions, onMistakes, newCount, quick, onGo, plan, o
     } else {
       const meaning = await introduceWord(word, { via: 'intro' })
       await recordNewWord()
+      firstAt.current ??= Date.now()
       const fresh = (await db.words.get(word.id)) ?? word
       stats.current.newWords++
       stats.current.total++
@@ -848,7 +853,7 @@ function Round({ onExit, onDecisions, onMistakes, newCount, quick, onGo, plan, o
     }
     // 쓰기가 다 된 뒤에 센다 (12/24 QA J8: 쓰다 실패하고 다시 누르면 두 번 셌다)
     stats.current.intros++
-    setUndo({ snap, item: { kind: 'intro', word }, newWord: !known, combo: prevCombo, wrongRun: prevWrongRun })
+    setUndo({ snap, at: Date.now(), item: { kind: 'intro', word }, newWord: !known, combo: prevCombo, wrongRun: prevWrongRun })
     setCurrent(null)
     } catch (e) {
       // Z1: 저장 공간 부족 · DB 닫힘 등으로 쓰기가 실패하면 화면에 알린다 (카드는 그대로 남는다)
@@ -931,6 +936,7 @@ function Round({ onExit, onDecisions, onMistakes, newCount, quick, onGo, plan, o
     if (meaningOk) await missSpelling(item.card.wordId, answer.typed, new Date(), { fmt: 'split', ex: r.ex, sess: sessId.current })
     reward(r.correct, r.correct && r.grade === Rating.Hard)
     const daysNow = await recordAnswer(r.correct)
+    firstAt.current ??= Date.now()
     // 실험실 「연속 기록 다시 짜기」: 오늘 10장 채움 · 30장으로 어제 되살림을 그 자리에서 알린다
     if (labOn('streak')) void afterAnswerStreak(daysNow).then((m) => m && setTimeout(() => cheer(m), 700))
     stats.current.cards++
@@ -976,7 +982,7 @@ function Round({ onExit, onDecisions, onMistakes, newCount, quick, onGo, plan, o
     else if ((item.card.skill !== 'meaning' && item.card.skill !== 'sense') || r.asFill || out.leech || out.unlockedNow || betMiss) {
       setFeedback({ item, result: r, leech: out.leech, unlocked: out.unlockedNow, paused: out.pausedSkills, betMiss, again: sameMiss(item, r) })
     }
-    setUndo({ snap, item, correct: r.correct, requeuedCardId: out.againAt ? item.card.id : undefined, combo: prevCombo, wrongRun: prevWrongRun, missed: comeback, bets: betSnap, bet, boss: fighting, played: labOn('finale') && item.card.skill !== 'sense' })
+    setUndo({ snap, at: Date.now(), item, correct: r.correct, requeuedCardId: out.againAt ? item.card.id : undefined, combo: prevCombo, wrongRun: prevWrongRun, missed: comeback, bets: betSnap, bet, boss: fighting, played: labOn('finale') && item.card.skill !== 'sense' })
     // 다른 품사 한 번 묻기: 뜻 카드를 「알았음」 이상으로 맞혀 단단해졌을 때만 (찾다가 실패해도 답은 이미 저장했으니 넘어간다)
     // 「마지막 한 장」이라고 알린 카드 뒤에는 묻지 않는다 (12/24 QA: 축포 뒤에 물음이 하나 더 나왔다)
     if (posAskOn.current && !fighting && !last && item.card.skill === 'meaning' && !item.recall && r.correct && r.grade >= Rating.Good && posAsks.current < POS_ASK_PER_SESSION) {
@@ -1094,7 +1100,7 @@ function Round({ onExit, onDecisions, onMistakes, newCount, quick, onGo, plan, o
       const undone = u.item
       // 판 끝 「한 번 더」에 넣어 둔 것도 뺀다 (12/10 S1)
       practiceLater.current = practiceLater.current.filter((x) => x.card.id !== undone.card.id)
-      await unrecordAnswer(!!u.correct)
+      await unrecordAnswer(!!u.correct, u.at)
       st.cards--
       if (u.correct) st.correct--
       if (u.bet) {
@@ -1108,7 +1114,7 @@ function Round({ onExit, onDecisions, onMistakes, newCount, quick, onGo, plan, o
       pendingRecall.current = pendingRecall.current.filter((x) => x.card.wordId !== u.snap.wordId)
       lastKind.current = 'intro'
       if (u.newWord) {
-        await unrecordNewWord()
+        await unrecordNewWord(u.at)
         st.newWords--
         st.total--
       }

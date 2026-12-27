@@ -540,38 +540,35 @@ export function replayGp(log: ComposeLogRow[]): { gp: ComposeState['gp']; dict: 
 /**
  * 그 날짜들의 문장 만들기를 없던 일로: 기록 줄을 지우고, 약점 수는 남은 줄로 다시 계산하고,
  * 그 날짜의 하루 판 수와 연습 꼴의 「오늘 했어요」 표시를 지운다. 지운 줄 수를 돌려준다.
- * 단 · 틀린 문장 상자 · 최근 문장 · 푼 문항 수 · 판 수는 그대로 둔다 (기록 줄만으로는 그 전 값을 알 수 없다)
+ * 단 · 틀린 문장 상자 · 최근 문장 · 푼 문항 수 · 판 수는 그대로 둔다 (기록 줄만으로는 그 전 값을 알 수 없다).
+ * 되돌리기(srs/reset.ts)의 거래 안에서 부르므로 줄(saving)을 서지 않는다: 그 줄이 같은 표를 기다리면 서로 멈춘다
  */
-export function dropComposeDays(from: string, to: string): Promise<number> {
-  const run = saving.then(async () => {
-    const log = await getKV<ComposeLogRow[]>(LOG_KEY, [])
-    const left = log.filter((r) => !inDays(r.d, from, to))
-    const st = await loadComposeState()
-    const modes = (['dict', 'fix', 'fast'] as Mode[]).filter((m) => inDays(st.px?.[m]?.d, from, to))
-    const dropped = log.length - left.length
-    // 건드릴 것이 없으면 쓰지 않는다 (문장 만들기를 안 해 본 사람에게 빈 상태를 만들지 않는다)
-    if (!dropped && !modes.length && !inDays(st.day?.d, from, to)) return 0
-    const next: ComposeState = { ...st }
-    if (inDays(st.day?.d, from, to)) delete next.day
-    if (st.px) {
-      next.px = { ...st.px }
-      for (const m of modes) {
-        const { d: _d, ...rec } = st.px[m]!
-        next.px[m] = rec
-      }
+export async function dropComposeDays(from: string, to: string): Promise<number> {
+  const log = await getKV<ComposeLogRow[]>(LOG_KEY, [])
+  const left = log.filter((r) => !inDays(r.d, from, to))
+  const st = await loadComposeState()
+  const modes = (['dict', 'fix', 'fast'] as Mode[]).filter((m) => inDays(st.px?.[m]?.d, from, to))
+  const dropped = log.length - left.length
+  // 건드릴 것이 없으면 쓰지 않는다 (문장 만들기를 안 해 본 사람에게 빈 상태를 만들지 않는다)
+  if (!dropped && !modes.length && !inDays(st.day?.d, from, to)) return 0
+  const next: ComposeState = { ...st }
+  if (inDays(st.day?.d, from, to)) delete next.day
+  if (st.px) {
+    next.px = { ...st.px }
+    for (const m of modes) {
+      const { d: _d, ...rec } = st.px[m]!
+      next.px[m] = rec
     }
-    if (dropped) {
-      // 기록 줄은 최근 LOG_MAX 개만 남지만, 그보다 오래된 줄은 반감기 30일로 이미 거의 0 이다
-      const { gp, dict } = replayGp(left)
-      next.gp = gp
-      if (next.px?.dict) next.px.dict = { ...next.px.dict, gp: dict }
-      await setKV(LOG_KEY, left)
-    }
-    await setKV(STATE_KEY, next)
-    return dropped
-  })
-  saving = run.catch(() => {})
-  return run
+  }
+  if (dropped) {
+    // 기록 줄은 최근 LOG_MAX 개만 남지만, 그보다 오래된 줄은 반감기 30일로 이미 거의 0 이다
+    const { gp, dict } = replayGp(left)
+    next.gp = gp
+    if (next.px?.dict) next.px.dict = { ...next.px.dict, gp: dict }
+    await setKV(LOG_KEY, left)
+  }
+  await setKV(STATE_KEY, next)
+  return dropped
 }
 
 /** 시작 창 설정 고치기 (직접 쓰기 켜기, L5 물음 표시) */

@@ -54,6 +54,8 @@ import { cn, plainDots } from '@/lib/utils'
 import { AutoSpeakToggle, SpeakOnShow } from '@/components/AutoSpeak'
 import { useFoldMoving, usePageHidden } from '@/lib/fold'
 import { resumed, useDraft } from '@/lib/draft'
+import { ask } from '@/lib/ask'
+import { SaveQueue } from '@/lib/saveQueue'
 
 /** 어휘량 재기 이어 하기 (12/24): 단어는 id 만 적고 이어 할 때 단어장에서 다시 읽는다 */
 interface PlacementDraft {
@@ -245,12 +247,12 @@ export function CheckScreen({ mode, onExit, onDecisions, onScreening, onPlacemen
 
   // 거르기는 「맞았어요」를 누를 때마다 바로 저장한다 (12/7: 앱을 내리거나 꺼져도 고른 것이 남게).
   // 차례대로 저장하려고 한 줄로 잇고, 「이번 판 지우기」를 위해 저장 전 상태를 남긴다
-  const saving = useRef<Promise<void>>(Promise.resolve())
+  const saving = useRef(new SaveQueue())
   const snaps = useRef<UndoSnapshot[]>([])
   // 맞았어요 → 아는 단어로 빼기, 틀렸어요·모름 → 「먼저 외울 단어」로 표시 (새 단어를 배울 때 먼저)
   const pendingRef = useRef<number | null>(null)
   const saveNow = (w: Word, ok: boolean, ms: number) => {
-    saving.current = saving.current.then(async () => {
+    saving.current.add(async () => {
       snaps.current.push(await takeSnapshot(w.id))
       // 확인은 7~10일 뒤로 흩는다 (12/10 결정 ⑩), 기다리는 확인 카드가 많으면 더 넓게(길어도 28일, 3차 A2)
       if (ok) {
@@ -261,7 +263,7 @@ export function CheckScreen({ mode, onExit, onDecisions, onScreening, onPlacemen
     })
   }
   const discardSaved = async () => {
-    await saving.current
+    await saving.current.drop()
     for (const s of [...snaps.current].reverse()) await restoreSnapshot(s)
     snaps.current = []
   }
@@ -269,6 +271,9 @@ export function CheckScreen({ mode, onExit, onDecisions, onScreening, onPlacemen
   // 12/10 F6: 저장(빠른 거르기 적용)이 끝나기 전에 다시 부르면 두 번 적용됐다 → 한 번만, 그동안 「저장하는 중」을 띄우고 나가기를 막는다
   const finishing = useRef(false)
   const [applying, setApplying] = useState(false)
+  /** 저장에 실패했을 때 같은 답으로 한 번 더. 결과까지는 저장됐으면 그 결과를 쓴다 (어휘량 기록이 두 줄이 되지 않게) */
+  const again = useRef<(() => void) | null>(null)
+  const saved = useRef<PlacementResult | ScreeningResult | null>(null)
   const finish = useCallback(
     async (all: YesNoAnswer[], checks: MeaningCheckResult[] = []) => {
       if (finishing.current) return
@@ -276,20 +281,24 @@ export function CheckScreen({ mode, onExit, onDecisions, onScreening, onPlacemen
       setApplying(true)
       // 저장이 실패해도 「저장하는 중…」에 멈춰 뒤로 가기까지 막히지 않게 (12/14 S10)
       try {
-      await saving.current
-      const result =
+      await saving.current.flush()
+      const result = (saved.current ??=
         mode === 'placement'
           ? await scorePlacement(all, checks, { partial: all.length < (items?.length ?? 0) })
           : // 이미 하나씩 저장했으니 개수만 센다
-            { known: all.filter((a) => a.yes).length, unknown: all.filter((a) => !a.yes).length, falseAlarm: 0, checkInDays: SCREEN_CHECK_DAYS, ...(fast ? { fast: await applyFastBulk(all, fast, fastSrc.current) } : {}), progress: await screeningProgress(), session: sessionOf(all) }
+            { known: all.filter((a) => a.yes).length, unknown: all.filter((a) => !a.yes).length, falseAlarm: 0, checkInDays: SCREEN_CHECK_DAYS, ...(fast ? { fast: await applyFastBulk(all, fast, fastSrc.current) } : {}), progress: await screeningProgress(), session: sessionOf(all) })
       if (mode === 'screening') await recordScreenPace(all.map((a) => a.ms))
       invalidateModel() // Duet T1: 방금 결과로 다시 셈
       setRank({ before: rankBefore.current, after: await computeRank() })
       if (mode === 'placement') setPlacement(result as PlacementResult)
       else setScreening(result as ScreeningResult)
       } catch (e) {
+        console.warn('거르기, 재기 결과 저장 실패', e)
         finishing.current = false
-        throw e
+        setApplying(false)
+        // 12/27: 예전엔 아무 말 없이 마지막 카드에 머물렀다
+        again.current = () => void finish(all, checks)
+        if (await ask({ title: '결과를 저장하지 못했어요', text: '폰의 저장 공간을 확인해 주세요. 지금까지 고른 것은 이 화면에 남아 있어요.', yes: '다시 저장하기', no: '닫기' })) again.current?.()
       } finally {
         setApplying(false)
       }

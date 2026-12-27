@@ -1,6 +1,6 @@
 import { db, getKV } from '@/db/db'
 import { DEFAULT_SETTINGS, type CardRow, type Level, type Settings, type Word } from '@/data/types'
-import { reviveCard, State } from './scheduler'
+import { Rating, reviveCard, State } from './scheduler'
 
 /*
  * 「원래 앎」 단어 졸업 (12/9 B3, 사용자 결정)
@@ -105,7 +105,7 @@ export function graduateCard(c: CardRow, from: Date): CardRow {
 
 /**
  * 이미 쌓인 기록 옮기기 (Dexie v4, src/db/migrate.ts 가 자동 백업 뒤에 부른다). 몇 번 돌려도 결과가 같다.
- * - 확인을 맞힌 「원래 앎」 단어의 뜻 카드: 마지막 복습(없으면 확인한 때)에서 33일 뒤로
+ * - 확인을 「알았음」 이상으로 맞힌 「원래 앎」 단어의 뜻 카드: 마지막 복습(없으면 확인한 때)에서 33일 뒤로
  * - 「원래 앎」 단어의 철자·듣기 카드 중 열렸지만 한 번도 안 푼 것: 다시 잠금
  * - 단 목표 수준 외래어는 확인을 맞혔으면 철자·듣기를 연다(잠겨 있으면 내일부터), 확인 전이면 그대로 둔다
  */
@@ -114,7 +114,7 @@ export async function migrateGraduates(now = new Date()): Promise<{ graduated: n
   const tomorrow = new Date(now)
   tomorrow.setHours(0, 0, 0, 0)
   tomorrow.setDate(tomorrow.getDate() + 1)
-  return db.transaction('rw', db.words, db.cards, async () => {
+  return db.transaction('rw', db.words, db.cards, db.logs, async () => {
     const known = await db.words.where('status').equals('known').toArray()
     if (!known.length) return { graduated: 0, relocked: 0, opened: 0 }
     const byWord = new Map<string, CardRow[]>()
@@ -130,6 +130,9 @@ export async function migrateGraduates(now = new Date()): Promise<{ graduated: n
           const check = w.decision?.check
           // 재확인까지 본 단어는 건너뛴다 (12/14 A8): 복원할 때마다 재확인 통과로 뗀 졸업 표시가 다시 붙었다
           if (!check?.ok || w.decision?.recheck || c.fsrs.reps === 0 || c.fsrs.lapses > 0) continue
+          // 「겨우」나 힌트, 4지선다로 맞힌 확인은 졸업시키지 않는다 (session.ts applyReview, 12/10 결정 ⑩).
+          // 12/27: 여기서는 가리지 않아서, 백업을 되돌릴 때마다 그런 카드가 33일 뒤로 밀렸다
+          if (!c.grad && (await db.logs.where('cardId').equals(c.id).and((l) => l.at === check.at && (l.rating < Rating.Good || !!l.hint)).count())) continue
           const last = c.fsrs.lastReviewAt ? new Date(c.fsrs.lastReviewAt) : new Date(check.at)
           const g = graduateCard(c, last)
           if (g !== c) {

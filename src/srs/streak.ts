@@ -1,4 +1,4 @@
-import { getKV, setKV } from '@/db/db'
+import { db, getKV, setKV } from '@/db/db'
 import { labOn } from '@/fun/lab'
 
 /*
@@ -47,45 +47,77 @@ export async function getDays(): Promise<DayMap> {
   return getKV<DayMap>('days', {})
 }
 
-async function updateToday(fn: (r: DayRec) => DayRec): Promise<DayMap> {
-  const days = await getDays()
-  const k = dayKey()
-  days[k] = fn(days[k] ?? { cards: 0, correct: 0, newWords: 0, done: false })
-  await setKV('days', days)
-  return days
+const EMPTY: DayRec = { cards: 0, correct: 0, newWords: 0, done: false }
+
+/** 하루 기록 읽고 고쳐 쓰기를 한 거래로 (12/27: 두 창에서 함께 풀면 나중에 쓴 쪽이 먼저 쓴 쪽의 수를 지웠다) */
+export function updateDays(fn: (days: DayMap) => void): Promise<DayMap> {
+  return db.transaction('rw', db.kv, async () => {
+    const days = await getDays()
+    fn(days)
+    await setKV('days', days)
+    return days
+  })
 }
+const updateDay = (at: number, fn: (r: DayRec) => DayRec) =>
+  updateDays((days) => {
+    const k = dayKey(new Date(at))
+    days[k] = fn(days[k] ?? EMPTY)
+  })
 
 export function recordAnswer(correct: boolean) {
-  return updateToday((r) => ({ ...r, cards: r.cards + 1, correct: r.correct + (correct ? 1 : 0) }))
+  return updateDay(Date.now(), (r) => ({ ...r, cards: r.cards + 1, correct: r.correct + (correct ? 1 : 0) }))
 }
 
-export function unrecordAnswer(correct: boolean) {
-  return updateToday((r) => ({ ...r, cards: Math.max(0, r.cards - 1), correct: Math.max(0, r.correct - (correct ? 1 : 0)) }))
+/** at = 그 답을 한 때 (자정을 넘겨 되돌리면 새날이 아니라 답한 날에서 뺀다) */
+export function unrecordAnswer(correct: boolean, at = Date.now()) {
+  return updateDay(at, (r) => ({ ...r, cards: Math.max(0, r.cards - 1), correct: Math.max(0, r.correct - (correct ? 1 : 0)) }))
 }
 
-export function unrecordNewWord() {
-  return updateToday((r) => ({ ...r, newWords: Math.max(0, r.newWords - 1) }))
+export function unrecordNewWord(at = Date.now()) {
+  return updateDay(at, (r) => ({ ...r, newWords: Math.max(0, r.newWords - 1) }))
 }
 
-/** 저장하지 않고 나가기: 이번 판에 센 카드·새 단어를 오늘 기록에서 뺀다 */
-export function unrecordSession(s: { cards: number; correct: number; newWords: number }) {
-  return updateToday((r) => ({
-    ...r,
-    cards: Math.max(0, r.cards - s.cards),
-    correct: Math.max(0, r.correct - s.correct),
-    newWords: Math.max(0, r.newWords - s.newWords),
-  }))
+/**
+ * 저장하지 않고 나가기: 이번 판에 센 카드·새 단어를 오늘 기록에서 뺀다.
+ * from = 이번 판의 첫 답을 한 때. 자정을 넘긴 판이면 오늘 것부터 빼고, 남은 수는 시작한 날에서 뺀다
+ */
+export function unrecordSession(s: { cards: number; correct: number; newWords: number }, from = Date.now()) {
+  return updateDays((days) => {
+    const left = { cards: s.cards, correct: s.correct, newWords: s.newWords }
+    for (const k of new Set([dayKey(), dayKey(new Date(from))])) {
+      const r = { ...(days[k] ?? EMPTY) }
+      for (const f of ['cards', 'correct', 'newWords'] as const) {
+        const n = Math.min(r[f], left[f])
+        r[f] -= n
+        left[f] -= n
+      }
+      days[k] = r
+    }
+  })
 }
 
 export function recordNewWord() {
-  return updateToday((r) => ({ ...r, newWords: r.newWords + 1 }))
+  return updateDay(Date.now(), (r) => ({ ...r, newWords: r.newWords + 1 }))
 }
 
-/** record = 이번에 최고 연속 기록을 넘었나 (12/22: 같은 날 두 번째 판, 예전 기록과 같을 때, 첫날에도 「최고 기록 경신!」이 떴다) */
-export async function markTodayDone(): Promise<{ streak: number; best: number; first: boolean; record: boolean }> {
-  const before = await getDays()
-  const first = !before[dayKey()]?.done
-  const days = await updateToday((r) => ({ ...r, done: true }))
+/** 판을 시작하고 이 안에 끝냈으면, 자정을 넘겼어도 시작한 날의 공부로 친다 */
+const ROUND_MAX_MS = 3 * 3_600_000
+
+/**
+ * 한 판을 끝냄 = 오늘 끝냄. record = 이번에 최고 연속 기록을 넘었나 (12/22: 같은 날 두 번째 판, 예전 기록과 같을 때, 첫날에도 「최고 기록 경신!」이 떴다)
+ * from = 이번 판의 첫 답을 한 때 (12/27): 밤 11시 50분에 시작해 자정을 넘겨 끝내면 어제는 끝낸 날이 아니게 되어 연속 기록이 1로 돌아갔다.
+ * 그날 답한 것이 남아 있으면 시작한 날도 끝낸 날로 적는다. 켜 둔 채 잊었다가 다음 날 끝낸 판은 치지 않는다
+ */
+export async function markTodayDone(from?: number): Promise<{ streak: number; best: number; first: boolean; record: boolean }> {
+  const now = Date.now()
+  const today = dayKey(new Date(now))
+  const began = from !== undefined && from < now && now - from <= ROUND_MAX_MS ? dayKey(new Date(from)) : today
+  let first = false
+  const days = await updateDays((d) => {
+    first = !d[today]?.done
+    d[today] = { ...(d[today] ?? EMPTY), done: true }
+    if (began !== today && studied(d[began])) d[began] = { ...d[began], done: true }
+  })
   const s = streakOf(days)
   const old = await getKV<number>('bestStreak', 0)
   const best = Math.max(s, old)
@@ -96,7 +128,9 @@ export async function markTodayDone(): Promise<{ streak: number; best: number; f
 /** 이만큼 쉬다 돌아오면 홈 친구들이 반긴다 (마지막 공부가 나흘 전 = 사흘을 통째로 쉼) */
 export const AWAY_DAYS = 4
 /** 그날 무엇이든 했나: 카드를 풀었거나 새 단어를 봤다 */
-const studied = (r: DayRec | undefined): boolean => !!r && (r.cards > 0 || r.newWords > 0)
+function studied(r: DayRec | undefined): boolean {
+  return !!r && (r.cards > 0 || r.newWords > 0)
+}
 /**
  * 마지막으로 공부한 날이 며칠 전인가 (어제 = 1). 오늘 했거나 공부한 날이 아예 없으면 0, 두 달 넘게 쉬었으면 99.
  * 새 단어만 보고 나온 날도 공부한 날로 센다 (12/26 코덱스 검토: 첫날 새 단어만 보고 홈으로 오면 기록은 있는데 푼 카드가 0이라

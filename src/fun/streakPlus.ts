@@ -1,5 +1,5 @@
 import { getKV, setKV } from '@/db/db'
-import { KEEP_CARDS, addDays, dayKey, getDays, keptDay, streakOf, type DayMap, type DayRec } from '@/srs/streak'
+import { KEEP_CARDS, addDays, dayKey, getDays, keptDay, streakOf, updateDays, type DayMap, type DayRec } from '@/srs/streak'
 
 /*
  * 실험실 「연속 기록 다시 짜기」(12/8). 근거: 리서치-2026-12-08.md 1차 1번.
@@ -67,6 +67,9 @@ export async function placeWager(): Promise<Wager> {
   return w
 }
 
+/** 하루 기록에 표시를 더한 값. 저장은 그 자리에서 다시 읽은 것에 한다 (12/27: 답 한 장을 적는 사이에 옛 묶음을 통째로 써서 그 답이 빠질 수 있었다) */
+const markDay = (days: DayMap, k: string, p: Partial<DayRec>): DayRec => ({ ...(days[k] ?? { cards: 0, correct: 0, newWords: 0, done: false }), ...p })
+
 export interface StreakPlusState {
   days: DayMap
   freezes: number
@@ -87,7 +90,6 @@ export async function settleStreakPlus(today = new Date()): Promise<StreakPlusSt
   let wins = await getKV<number>('wagerWins', 0)
   let wager = await getKV<Wager | null>('streakWager', null)
   const events: string[] = []
-  let changed = false
 
   // 1) 걸기 결과: 그 주가 끝났거나, 이미 하루 빠졌으면
   if (wager && !wager.result) {
@@ -129,14 +131,13 @@ export async function settleStreakPlus(today = new Date()): Promise<StreakPlusSt
     }
     // 빠진 날이 카드 수 이하이고, 그 앞이 이어져 있었을 때만 (처음부터 쉰 사람에겐 쓰지 않음)
     if (gap.length > 0 && gap.length <= freezes && keptDay(days[dayKey(d)])) {
-      for (const k of gap) days[k] = { ...(days[k] ?? { cards: 0, correct: 0, newWords: 0, done: false }), frozen: true }
+      for (const k of gap) days[k] = markDay(days, k, { frozen: true })
       freezes -= gap.length
-      changed = true
       await setKV('streakFreezes', freezes)
+      await updateDays((cur) => gap.forEach((k) => (cur[k] = markDay(cur, k, { frozen: true }))))
       events.push(`❄️ 쉬는 날 카드 ${gap.length}장으로 빠진 날을 막았어요. 연속 ${streakOf(days, addDays(today, -1))}일 그대로예요`)
     }
   }
-  if (changed) await setKV('days', days)
 
   return { days, freezes, wagerWins: wins, view: wagerView(days, wager, today), repair: repairOffer(days, today), events }
 }
@@ -151,8 +152,8 @@ export async function afterAnswerStreak(days: DayMap, today = new Date()): Promi
   if (!r) return null
   const offer = repairOffer(days, today)
   if (offer && r.cards >= REPAIR_CARDS) {
-    days[offer.day] = { ...(days[offer.day] ?? { cards: 0, correct: 0, newWords: 0, done: false }), repaired: true }
-    await setKV('days', days)
+    days[offer.day] = markDay(days, offer.day, { repaired: true })
+    await updateDays((cur) => (cur[offer.day] = markDay(cur, offer.day, { repaired: true })))
     const s = streakOf(days, today)
     await setKV('bestStreak', Math.max(s, await getKV<number>('bestStreak', 0)))
     return `🔧 어제 기록 되살렸어요! 연속 ${s}일`

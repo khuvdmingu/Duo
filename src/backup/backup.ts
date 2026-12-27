@@ -75,7 +75,7 @@ export async function snapshot(): Promise<BackupFile> {
     version: BACKUP_VERSION,
     at: new Date().toISOString(),
     counts: { words: b.words.length, cards: b.cards.length, logs: b.logs.length },
-    words: slimWords(b.words, app),
+    words: slimWords(b.words, app, new Set(b.cards.filter((c) => c.skill === 'sense').map((c) => c.wordId))),
     slim: true,
     cards: b.cards,
     logs: b.logs,
@@ -198,10 +198,8 @@ export async function autoBackup(reason: AutoReason = 'session'): Promise<boolea
       }
     } else {
       await wdb().snaps.put({ id: name, at: Date.now(), data })
-      const all = await wdb().snaps.orderBy('at').reverse().toArray()
-      const autos = all.filter((s) => s.id.startsWith('duo-auto-'))
-      const extra = [...autos.slice(KEEP_WEB), ...all.filter((s) => s.id.startsWith('duo-before-')).slice(KEEP_WEB)]
-      await wdb().snaps.bulkDelete(extra.map((s) => s.id))
+      // 폰과 같은 규칙으로 (12/27: 웹은 그날 첫 「복원 직전」도 지워서, 하루에 네 번 되돌리면 원래 상태가 없어졌다)
+      await wdb().snaps.bulkDelete(backupsToPrune((await wdb().snaps.toCollection().primaryKeys()) as string[], KEEP_WEB, KEEP_WEB))
     }
     await setKV('lastAutoBackupAt', Date.now())
     // Z2: 성공하면 지난 실패 표시를 지운다 (설정 「백업」 칸이 읽는다)
