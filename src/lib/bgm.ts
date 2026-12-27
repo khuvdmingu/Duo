@@ -192,6 +192,8 @@ export function bgmConfigure(o: { mode?: BgmMode; volume?: number; muted?: boole
     return
   }
   applyVolume()
+  // 미리 듣던 곡을 틀 곡에 넣었으면 그때부터는 보통 곡이다
+  if (current && bgmPoolFor({ mode, skip, pick }).includes(current)) preview = false
   // 지금 곡이 틀 곡에 없으면 바로 다음 곡으로 (소리를 끈 동안 빠졌어도, 12/28). 설정에서 미리 듣는 곡은 끊지 않는다
   const dropped = !!current && !preview && !bgmPoolFor({ mode, skip, pick }).includes(current)
   if (moodNow() !== before || (dropped && unlocked)) {

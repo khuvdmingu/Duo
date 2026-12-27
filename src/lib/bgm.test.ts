@@ -114,6 +114,15 @@ describe('bgmConfigure: 곡이 바뀌어도 같이 온 값이 빠지지 않는�
     bgm.bgmConfigure({ mode: 'day', pick: [night] })
     expect(bgm.bgmPoolFor({ mode: 'day' })).toContain(bgm.bgmCurrent())
   })
+  it('미리 듣던 곡을 켰다가 다시 끄면 다음 곡으로 넘어간다', () => {
+    const id = now()
+    bgm.bgmConfigure({ skip: [id] })
+    bgm.bgmPlay(id)
+    bgm.bgmConfigure({ skip: [] })
+    expect(bgm.bgmCurrent()).toBe(id)
+    bgm.bgmConfigure({ skip: [id] })
+    expect(bgm.bgmCurrent()).not.toBe(id)
+  })
   it('소리를 끈 동안 뺀 곡은 다시 켤 때 나오지 않는다', () => {
     const id = now()
     bgm.bgmConfigure({ muted: true })

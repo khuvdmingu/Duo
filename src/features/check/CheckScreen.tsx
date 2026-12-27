@@ -480,6 +480,7 @@ export function CheckScreen({ mode, onExit, onDecisions, onScreening, onPlacemen
                 size="lg"
                 onClick={async () => {
                   fastSrc.current = fastOffer.src
+                  batchSeq.current++
                   setItems(await buildFastScreening(fastOffer.levels))
                   setFast(fastOffer.levels)
                   setStarted(true)
@@ -493,7 +494,9 @@ export function CheckScreen({ mode, onExit, onDecisions, onScreening, onPlacemen
             // 되돌리면 남은 수와 이번에 거를 단어도 달라진다 (12/28)
             void listBatches().then(setBatches)
             void screeningProgress().then(setProg)
-            void buildScreening(countOf(batch)).then(setItems)
+            // 그 사이에 시작했거나 개수를 바꿨으면 늦게 온 목록을 쓰지 않는다
+            const my = ++batchSeq.current
+            void buildScreening(countOf(batch)).then((next) => my === batchSeq.current && setItems(next))
           }} />}
           {selfGrade && !fastOffer && fastHint && (
             <div className="flex flex-col gap-2 rounded-lg border border-dashed border-primary/50 px-4 py-3 text-note">
@@ -596,7 +599,10 @@ export function CheckScreen({ mode, onExit, onDecisions, onScreening, onPlacemen
           )}
         </div>
         <div className="action-bar">
-          <Button size="lg" className="w-full" disabled={!items?.length} onClick={() => setStarted(true)}>
+          <Button size="lg" className="w-full" disabled={!items?.length} onClick={() => {
+            batchSeq.current++
+            setStarted(true)
+          }}>
             {items ? `시작 (${items.length}개)` : '준비 중…'}
           </Button>
         </div>

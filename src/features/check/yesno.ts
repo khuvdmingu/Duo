@@ -499,6 +499,9 @@ export async function revertBatch(id: string, reason: 'placement' | 'checks' | '
   const b = await db.batches.get(id)
   if (!b || b.state !== 'applied') return 0
   const n = await revertWords((w) => w.screened?.bulk === id)
+  // 「다시 걸러 볼까요?」를 넘긴 기록도 지운다: 다시 거르면 확인 수를 0부터 센다
+  const { [b.level]: _, ...dismissed } = await getKV<Record<string, number>>('bulkWatchDismiss', {})
+  await setKV('bulkWatchDismiss', dismissed)
   await db.batches.update(id, { state: 'reverted', revertedAt: Date.now(), revertReason: reason, revertedWords: n })
   return n
 }
@@ -511,8 +514,9 @@ async function revertWords(match: (w: Word) => boolean): Promise<number> {
     for (const w of ws) {
       const cards = await db.cards.where('wordId').equals(w.id).toArray()
       // 그 뒤에 직접 복습한 단어는 그대로 둔다 (12/28: 새 단어로 돌리면 다시 외울 때 쌓인 기억이 지워졌다)
-      if (cards.some((c) => c.fsrs.reps > 0)) continue
-      if (cards.length) await db.cards.bulkDelete(cards.map((c) => c.id))
+      // 「다른 뜻」 카드만 본 것이면 대표 뜻은 확인한 적이 없으니 되돌리고, 그 카드는 남긴다
+      if (cards.some((c) => c.skill !== 'sense' && c.fsrs.reps > 0)) continue
+      await db.cards.bulkDelete(cards.filter((c) => !c.fsrs.reps).map((c) => c.id))
       n++
       await db.words.update(w.id, { status: 'new', decision: undefined, screened: undefined, introducedAt: undefined })
     }

@@ -7,7 +7,7 @@ import { loadHubInfo } from '@/features/hub/hubData'
 import { recordMeaningMix } from '@/srs/meaningMix'
 import { groupByWord, mistakeCounts, recentMistakes } from '@/srs/mistakes'
 import { invalidateModel } from '@/srs/model'
-import { applyReview, flipDecision, pickNewWords } from '@/srs/session'
+import { addSenseCard, applyReview, flipDecision, pickNewWords } from '@/srs/session'
 import { settings, word } from '@/srs/testkit'
 import { applyFastBulk, bulkWatch, fastAllowed, reopenBulkLevel, revertBatch, type YesNoAnswer } from './yesno'
 
@@ -52,6 +52,19 @@ it('거르기를 되돌려도 그 뒤에 직접 복습한 단어의 기억은 �
   expect(await revertBatch(r.batchId!, 'manual')).toBe(39)
   expect((await db.words.get(w.id))!.status).toBe('known')
   expect((await db.cards.get(`${w.id}|meaning`))!.fsrs.reps).toBe(1)
+})
+
+it('「다른 뜻」 카드만 본 단어는 새 단어로 돌아오고, 그 카드는 남는다', async () => {
+  const A1 = make('A1', 60, { moreSenses: [{ ko: '둘째 뜻' }] })
+  await db.words.bulkPut(A1)
+  const [r] = await applyFastBulk(yes(A1.slice(0, 20)), ['A1'])
+  const w = (await bulkWords())[1]
+  await addSenseCard(w, 1)
+  const sense = (await db.cards.where('wordId').equals(w.id).toArray()).find((c) => c.skill === 'sense')!
+  await applyReview(sense, 3, true, 2000)
+  expect(await revertBatch(r.batchId!, 'manual')).toBe(40)
+  expect((await db.words.get(w.id))!.status).toBe('new')
+  expect((await db.cards.get(sense.id))!.fsrs.reps).toBe(1)
 })
 
 it('다시 거른 수준은 되돌리기 전의 확인 결과로 다시 묻지 않는다', async () => {
