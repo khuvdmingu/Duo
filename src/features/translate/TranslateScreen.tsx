@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Languages, Volume2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { TopBar } from '@/components/TopBar'
@@ -39,6 +39,7 @@ export function TranslateScreen({ onExit }: { onExit: () => void }) {
   const [round, setRound] = useState<TRound | null>(back?.round ?? null)
   const [i, setI] = useState(back?.i ?? 0)
   const [shown, setShown] = useState(back?.shown ?? false)
+  const shownAt = useRef(0)
   const [peek, setPeek] = useState<Word | null>(null)
   const [rates, setRates] = useState<Rating[]>(back?.rates ?? [])
   useDraft('translate', round && i > 0 && i < round.qs.length ? ({ round, i, shown, rates } satisfies TranslateDraft) : null)
@@ -78,6 +79,8 @@ export function TranslateScreen({ onExit }: { onExit: () => void }) {
 
   const q = qs[i]
   const rate = (r: Rating) => {
+    // 「해석 보기」를 두 번 누르면 해석을 읽기도 전에 같은 자리의 답이 눌렸다 (12/28): 0.3초는 받지 않는다
+    if (performance.now() - shownAt.current < 300) return
     void saveRating(q.key, r)
     buzz(10)
     speaker.stop()
@@ -171,7 +174,10 @@ export function TranslateScreen({ onExit }: { onExit: () => void }) {
       </div>
       <div className="action-bar flex flex-col gap-2">
         {!shown ? (
-          <Button size="lg" className="gap-2" onClick={() => setShown(true)}>
+          <Button size="lg" className="gap-2" onClick={() => {
+              shownAt.current = performance.now()
+              setShown(true)
+            }}>
             <Languages className="size-5" /> 해석 보기
           </Button>
         ) : (

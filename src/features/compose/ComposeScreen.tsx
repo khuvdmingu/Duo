@@ -680,14 +680,18 @@ function DiffLine({ ds }: { ds: Diff[] }) {
 
 export function NextButtons({ graded, selfLabel, onNext, extra }: { graded: Graded; selfLabel: string; onNext: (self: boolean) => void; extra?: ReactNode }) {
   const wrong = graded.res === 'near' || graded.res === 'miss'
+  // 「확인」을 두 번 누르면 같은 자리에 온 「내 답도 맞아요」가 눌려, 틀린 답이 맞은 것으로 남았다 (12/28).
+  // 단추가 바뀐 자리는 0.3초 동안 받지 않는다 (SpeakScreen 과 같은 공용 규칙)
+  const [at] = useState(() => performance.now())
+  const go = (self: boolean) => performance.now() - at >= 300 && onNext(self)
   return (
     <div className="flex flex-col gap-2">
       {extra}
-      <Button size="lg" onClick={() => onNext(false)}>
+      <Button size="lg" onClick={() => go(false)}>
         다음
       </Button>
       {wrong && (
-        <Button size="lg" variant="ghost" onClick={() => onNext(true)}>
+        <Button size="lg" variant="ghost" onClick={() => go(true)}>
           {selfLabel}
         </Button>
       )}
