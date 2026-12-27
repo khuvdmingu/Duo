@@ -154,3 +154,12 @@ it('학습 기록 되돌리기: 23시간인 날(미국 서머타임 시작)에 �
   await applyReset('2027-03-14', '2027-03-14')
   expect((await db.logs.toArray()).map((l) => dayKey(new Date(l.at)))).toEqual(['2027-03-01', '2027-03-15'])
 })
+
+it('학습 기록 되돌리기: 비행기로 건너뛴 날과 쉬는 날 카드로 막은 날은 출석 수에서 빼지 않는다 (12/28)', async () => {
+  at(KST, '2027-01-10T12:00:00')
+  const empty = { cards: 0, correct: 0, newWords: 0, done: false }
+  await setKV('days', { ...daysOf('2027-01-05', '2027-01-07', '2027-01-09'), '2027-01-06': { ...empty, travel: true }, '2027-01-08': { ...empty, frozen: true } })
+  await setKV('attendance', { count: 3, last: '2027-01-09' })
+  await applyReset('2027-01-06', '2027-01-09')
+  expect(await getKV('attendance', null)).toEqual({ count: 1, last: '2027-01-05' })
+})
