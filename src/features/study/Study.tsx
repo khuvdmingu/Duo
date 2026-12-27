@@ -7,7 +7,7 @@ import { createPortal } from 'react-dom'
 import { lines } from '@/components/Lines'
 import { Check, ChevronDown, MessageCircleQuestion, Repeat2, Star, Undo2, Volume2, VolumeX, X } from 'lucide-react'
 import { askClaude, buildQuestion } from '@/lib/askClaude'
-import { editDistance, markTyped, spellAdvice } from '@/lib/spellDiff'
+import { markTyped, spellAdvice, typoDistance } from '@/lib/spellDiff'
 import { Button } from '@/components/ui/button'
 import { cn, shuffle } from '@/lib/utils'
 import { Input } from '@/components/ui/input'
@@ -1637,7 +1637,7 @@ function FeedbackView({ f, onNext, onSplit, showDiff = true }: { f: Feedback; on
 
   // 단어 채우기에서 틀림: 오타 수준(정답과 1~2글자 차이)이면 「철자만 틀렸어요」를 먼저 권한다
   const answerWord = result.answer ?? item.word.lemma
-  const typoLike = !!result.typed && editDistance(result.typed, answerWord) <= Math.max(1, Math.floor(answerWord.length / 4))
+  const typoLike = !!result.typed && typoDistance(result.typed, answerWord) <= Math.max(1, Math.floor(answerWord.length / 4))
   const split = f.askSplit && onSplit
   // 철자 실수가 아니라 다른 말을 쓴 것이면 글자를 견주지 않고 무엇인지 알려 준다 (12/27)
   const wrong = !result.correct && result.typed ? wrongKind(item.word, result.typed, answerWord) : null

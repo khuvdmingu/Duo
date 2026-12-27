@@ -14,6 +14,14 @@ export function editDistance(a: string, b: string): number {
   return dp[x.length][y.length]
 }
 
+/** 나란한 두 글자가 뒤바뀐 것은 한 번 틀린 것으로 센다 (recieve ↔ receive = 1) */
+export function typoDistance(a: string, b: string): number {
+  const x = a.trim().toLowerCase()
+  const y = b.trim().toLowerCase()
+  for (let i = 0; i + 1 < x.length; i++) if (x[i] !== x[i + 1] && x.slice(0, i) + x[i + 1] + x[i] + x.slice(i + 2) === y) return 1
+  return editDistance(x, y)
+}
+
 /** 글자 이름 끝에 받침이 있나 (엘, 엠, 엔, 알) → 조사 고르기 */
 const jong = (ch: string) => 'lmnr'.includes(ch)
 const eul = (ch: string) => ch + (jong(ch) ? '을' : '를')
