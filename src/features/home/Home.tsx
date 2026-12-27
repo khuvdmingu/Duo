@@ -434,7 +434,8 @@ export function Home({ go, onFeature, onStudy, startReq = 0, onStartHandled }: {
       <header className="top-bar pt-safe flex min-h-14 items-center justify-between gap-[6px] px-[16px]">
         {/* 날짜 바로 아래 날씨 칩 (12/7 사용자: 무대 위에서 여기로) */}
         <div className="flex min-w-0 flex-1 flex-col items-start gap-0.5 py-1.5">
-          <span className="max-w-full text-body leading-tight font-semibold break-keep text-muted-foreground">{dateLabel}</span>
+          {/* 큰 글자, 좁은 화면에서 「28/일」로 끊기지 않게 화면 폭보다 커지지 않는다 (12/28 Duet V2) */}
+          <span className="max-w-full text-body leading-tight font-semibold break-keep text-muted-foreground" style={{ fontSize: 'min(var(--text-body), 4.6vw)' }}>{dateLabel}</span>
           {!!sw?.label && (
             <span className="flex max-w-full items-center gap-1 truncate rounded-full bg-card/70 px-2 py-0.5 text-cap text-muted-foreground">
               {weather === 'rain' ? <CloudRain className="size-3 shrink-0" /> : weather === 'snow' ? <Snowflake className="size-3 shrink-0" /> : <Wind className="size-3 shrink-0" />}

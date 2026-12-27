@@ -47,8 +47,9 @@ export function BarChart({
           </>
         )}
       </div>
-      <div className="relative" style={{ height }}>
-        <span className="absolute -top-0.5 left-0 text-cap tabular-nums text-muted-foreground">
+      <div className="relative mt-3" style={{ height }}>
+        {/* 최댓값은 점선 위에: 첫 막대가 가장 길면 막대에 겹쳐 안 읽혔다 (12/28) */}
+        <span className="absolute bottom-[calc(100%-0.25rem)] left-0 text-cap leading-none tabular-nums text-muted-foreground">
           {max}
           {unit}
         </span>

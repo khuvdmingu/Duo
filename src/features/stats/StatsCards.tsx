@@ -320,7 +320,7 @@ export function MyVocabCard({ rank, onRank, onMeasure }: { rank: Rank; onRank: (
       </span>
       <span className="flex items-center gap-4">
         <Emoji name="trophy" className="size-16" />
-        <span className="grid flex-1 grid-cols-3 gap-2 text-center">
+        <span className="grid flex-1 grid-cols-[repeat(auto-fit,minmax(4rem,1fr))] gap-2 text-center">
           <Stat label="아는 어휘" value={`${rank.words.toLocaleString()}개`} />
           <Stat label="어휘 등급" value={rank.cefr} />
           <Stat label="DET 응시자 중" value={rank.top !== null ? `상위 ${rank.top}%` : '–'} />
@@ -337,7 +337,7 @@ export function MyVocabCard({ rank, onRank, onMeasure }: { rank: Rank; onRank: (
 function Stat({ label, value }: { label: string; value: string }) {
   return (
     <span className="flex flex-col gap-0.5">
-      <span className="text-lg font-bold tabular-nums">{value}</span>
+      <span className="text-lg font-bold whitespace-nowrap tabular-nums">{value}</span>
       <span className="text-cap text-muted-foreground">{label}</span>
     </span>
   )
