@@ -1,4 +1,4 @@
-import { allWords, db, getKV } from '@/db/db'
+import { allWords, getKV } from '@/db/db'
 import type { PlacementResult, Settings } from '@/data/types'
 import { screenable } from '@/features/check/yesno'
 import { nextReading, readingProgress } from '@/features/reading/ReadingScreen'
@@ -6,7 +6,7 @@ import { READINGS, type Reading } from '@/data/readings'
 import { freshState, type ComposeState } from '@/features/compose/skill'
 import { composeMinutes } from '@/features/compose/round'
 import { dayKey } from '@/srs/streak'
-import { startOfDayOffset } from '@/lib/utils'
+import { mistakeCounts } from '@/srs/mistakes'
 import { labOn } from '@/fun/lab'
 import { dexSummary } from '@/fun/dex'
 import { riddleToday, type RiddleToday } from '@/fun/riddle'
@@ -42,12 +42,7 @@ export async function loadHubInfo(s: Settings): Promise<HubInfo> {
   }
   const placements = await getKV<PlacementResult[]>('placements', [])
   // 오답노트의 「7일」「30일」과 같은 날 기준 (오늘까지 이레, 서른 날. srs/mistakes.ts recentMistakes, 12/25)
-  const miss30 = (await db.logs.where('at').aboveOrEqual(startOfDayOffset(-29)).toArray()).filter((l) => !l.correct)
-  const since7 = startOfDayOffset(-6)
-  const wrong7 = new Set(miss30.filter((l) => l.at >= since7).map((l) => l.wordId)).size
-  const missBy = new Map<string, number>()
-  for (const l of miss30) missBy.set(l.wordId, (missBy.get(l.wordId) ?? 0) + 1)
-  const hot30 = [...missBy.values()].filter((n) => n >= 3).length
+  const { wrong7, hot30 } = await mistakeCounts()
   const cs = { ...freshState(), ...(await getKV<Partial<ComposeState>>('composeState', {})) } as ComposeState
   const compose = { today: cs.day?.d === dayKey() ? cs.day.n : 0, lv: cs.lv, min: composeMinutes(cs) }
   const rd = await readingProgress()

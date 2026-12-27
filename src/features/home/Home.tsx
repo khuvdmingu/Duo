@@ -101,10 +101,6 @@ interface HomeData {
   /** 아직 거르지 않은 목표 단어 · 내가 넣은 단어 */
   unscreened: number
   mine: number
-  /** 최근 7일 틀린 단어 수 (오답노트 줄) */
-  wrong7: number
-  /** 최근 30일 3번 이상 틀린 단어 수 (오답노트 줄, 12/13) */
-  hot30: number
   /** 문장 만들기 (12/11): 오늘 한 판 수 · 지금 단 · 한 판 어림(분) */
   compose: { today: number; lv: number; min: number }
   /** 밀린 복습 (복습일이 오늘 이전) */
@@ -239,7 +235,9 @@ export function Home({ go, onFeature, onStudy, startReq = 0, onStartHandled }: {
       const rank = await computeRank()
       const ug = await unscreenedGoal(s)
       const goalScreen = { n: ug.length, min: Math.round((ug.length * Math.min(30, Math.max(2, (await getKV<number>('screenPace', 0)) / 1000 || 5))) / 60) }
-      const overdue = await db.cards.where('due').below(startOfToday()).and((c) => c.unlocked === 1).count()
+      // 학습에서 뺀 단어는 밀린 것으로 세지 않는다 (12/28: 할 복습이 없는데 알림과 위젯이 「밀린 복습 12장」이라고 했다)
+      const out = new Set((await allWords()).filter((w) => w.status === 'suspended').map((w) => w.id))
+      const overdue = await db.cards.where('due').below(startOfToday()).and((c) => c.unlocked === 1 && !out.has(c.wordId)).count()
       const model = s.adaptive !== false ? await learnerModel(s) : null
       const sk = slotAt()?.key ?? 'other'
       const st = model?.slots.find((x) => x.key === sk)
@@ -248,17 +246,10 @@ export function Home({ go, onFeature, onStudy, startReq = 0, onStartHandled }: {
       const reading = { next: nextReading(rd), read: Object.keys(rd).length }
       // 「괜찮아요」로 넘긴 수준은 확인이 8개 더 쌓일 때까지 다시 묻지 않는다
       const dismissed = await getKV<Record<string, number>>('bulkWatchDismiss', {})
-      const watch = (await bulkWatch()).filter((x) => x.checked >= (dismissed[x.level] ?? 0) + 8)
-      // 오답노트의 「7일」「30일」과 같은 날 기준 (오늘까지 이레, 서른 날. srs/mistakes.ts recentMistakes, 12/25)
-      const miss30 = (await db.logs.where('at').aboveOrEqual(startOfDayOffset(-29)).toArray()).filter((l) => !l.correct)
-      const since7 = startOfDayOffset(-6)
-      const wrong7 = new Set(miss30.filter((l) => l.at >= since7).map((l) => l.wordId)).size
-      const missBy = new Map<string, number>()
-      for (const l of miss30) missBy.set(l.wordId, (missBy.get(l.wordId) ?? 0) + 1)
-      const hot30 = [...missBy.values()].filter((n) => n >= 3).length
+      const watch = (await bulkWatch()).filter((x) => x.checked >= ((dismissed[x.level] ?? 0) <= x.checked ? (dismissed[x.level] ?? 0) : 0) + 8)
       const cs = { ...freshState(), ...(await getKV<Partial<ComposeState>>('composeState', {})) } as ComposeState
       const compose = { today: cs.day?.d === dayKey() ? cs.day.n : 0, lv: cs.lv, min: composeMinutes(cs) }
-      setD({ s, goal, goalScreen, due, dueAll, held: dc.held, dueChecks: dc.checks, checkSec: await checkCardSec(), pace, forecast, newToday, newTarget: nt.value, tooMuch: nt.tooMuch, days, best, lastPlacement: placements.at(-1) ?? null, backupDays, picked, unscreened, mine, wrong7, hot30, compose, overdue, slotFit, rank, reading, watch, sp, dex, labNudge })
+      setD({ s, goal, goalScreen, due, dueAll, held: dc.held, dueChecks: dc.checks, checkSec: await checkCardSec(), pace, forecast, newToday, newTarget: nt.value, tooMuch: nt.tooMuch, days, best, lastPlacement: placements.at(-1) ?? null, backupDays, picked, unscreened, mine, compose, overdue, slotFit, rank, reading, watch, sp, dex, labNudge })
       // 하루 처음이면 출석 도장, 새 업데이트 소식이 있으면 종에 점
       void checkAttendance(days).then((a) => a && setAtt(a))
       void hasUnseenChanges().then(setUnseen)

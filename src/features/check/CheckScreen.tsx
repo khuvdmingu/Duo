@@ -488,7 +488,12 @@ export function CheckScreen({ mode, onExit, onDecisions, onScreening, onPlacemen
               </Button>
             </div>
           )}
-          {selfGrade && batches.length > 0 && <BatchHistory batches={batches} onChange={() => void listBatches().then(setBatches)} />}
+          {selfGrade && batches.length > 0 && <BatchHistory batches={batches} onChange={() => {
+            // 되돌리면 남은 수와 이번에 거를 단어도 달라진다 (12/28)
+            void listBatches().then(setBatches)
+            void screeningProgress().then(setProg)
+            void buildScreening(countOf(batch)).then(setItems)
+          }} />}
           {selfGrade && !fastOffer && fastHint && (
             <div className="flex flex-col gap-2 rounded-lg border border-dashed border-primary/50 px-4 py-3 text-note">
               <span className="font-semibold">⚡ 수준별로 빠르게 거르기</span>

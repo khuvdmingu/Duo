@@ -68,6 +68,12 @@ export async function recentMistakes(days: number, now = Date.now()): Promise<Mi
   return buildMistakes(all, await meaningMixSince(since), async (ids) => (await db.words.bulkGet(ids)).filter((w): w is Word => !!w))
 }
 
+/** 「오답노트」 입구에 보일 수: 최근 7일 틀린 단어, 30일 동안 3번 넘게 틀린 단어. 오답노트와 같은 셈 (12/28: 뜻 고르기에서 틀린 것이 빠져 수가 달랐다) */
+export async function mistakeCounts(now = Date.now()): Promise<{ wrong7: number; hot30: number }> {
+  const [week, month] = await Promise.all([recentMistakes(7, now), recentMistakes(30, now)])
+  return { wrong7: groupByWord(week).length, hot30: groupByWord(month).filter((g) => g.n >= 3).length }
+}
+
 type Acc = { wordId: string; skill: MissSkill; n: number; last: number; typed: string[]; ex: Map<string, string | undefined>; confused: string[]; mixed: { ko: string; lemma?: string }[]; days: Set<string> }
 
 /** 기록 → 단어 · 기술마다 오답 (DB 없이 시험하려고 나눔) */

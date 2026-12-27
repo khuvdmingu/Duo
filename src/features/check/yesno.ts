@@ -479,11 +479,12 @@ export async function applyFastBulk(answers: YesNoAnswer[], levels: Level[], src
       if (wordsOut.length) await db.words.bulkPut(wordsOut)
       if (cardsOut.length) await db.cards.bulkPut(cardsOut)
       // 기록 남기기 (통과 못 한 수준도 남겨서 언제 해 봤는지 보이게 — 그리고 같은 근거로 다시 못 하게, fastAllowed)
-      await db.batches.put({ ...record, id: levelId, asked: mine.length, ok, passed, words: passed ? bulk : 0, state: passed ? 'applied' : 'failed' })
+      // 하나도 안 틀렸는데 중간에 멈춰서 못 채운 수준은 남기지 않는다: 남기면 다음 재기까지 빠른 거르기가 막혔다 (12/28)
+      if (passed || ok < mine.length) await db.batches.put({ ...record, id: levelId, asked: mine.length, ok, passed, words: passed ? bulk : 0, state: passed ? 'applied' : 'failed' })
       // 흔한 절반만 뺀 기록은 따로 (되돌릴 때 이 id 로 찾는다)
       if (hiOnly && bulk) await db.batches.put({ ...record, id: bulkId, band: 'hi', asked: hi.length, ok: hiOk, passed: true, words: bulk, state: 'applied' })
     })
-    out.push({ level: lv, asked: mine.length, ok, passed, bulk: passed ? bulk : 0, batchId: levelId, ...(hiOnly ? { band: { asked: hi.length, ok: hiOk, bulk, batchId: bulkId } } : {}) })
+    if (mineAll.length) out.push({ level: lv, asked: mine.length, ok, passed, bulk: passed ? bulk : 0, batchId: levelId, ...(hiOnly ? { band: { asked: hi.length, ok: hiOk, bulk, batchId: bulkId } } : {}) })
   }
   return out
 }
@@ -505,15 +506,18 @@ export async function revertBatch(id: string, reason: 'placement' | 'checks' | '
 /** 조건에 맞는(한꺼번에 뺐고 확인 전인) 아는 단어를 거르기 전으로. 아직 안 본 확인 카드는 지운다 */
 async function revertWords(match: (w: Word) => boolean): Promise<number> {
   const ws = (await db.words.where('status').equals('known').toArray()).filter((w) => match(w) && !w.decision?.check)
+  let n = 0
   await db.transaction('rw', db.words, db.cards, async () => {
     for (const w of ws) {
       const cards = await db.cards.where('wordId').equals(w.id).toArray()
-      const fresh = cards.filter((c) => !c.fsrs.reps)
-      if (fresh.length) await db.cards.bulkDelete(fresh.map((c) => c.id))
+      // 그 뒤에 직접 복습한 단어는 그대로 둔다 (12/28: 새 단어로 돌리면 다시 외울 때 쌓인 기억이 지워졌다)
+      if (cards.some((c) => c.fsrs.reps > 0)) continue
+      if (cards.length) await db.cards.bulkDelete(cards.map((c) => c.id))
+      n++
       await db.words.update(w.id, { status: 'new', decision: undefined, screened: undefined, introducedAt: undefined })
     }
   })
-  return ws.length
+  return n
 }
 
 /**
@@ -605,8 +609,11 @@ export interface BulkWatch {
 /** 수준별 한꺼번에 뺀 단어의 확인 결과. 확인이 충분하고 통과율이 낮은 수준만 */
 export async function bulkWatch(): Promise<BulkWatch[]> {
   const by = new Map<Level, BulkWatch>()
+  // 이미 되돌린 거르기의 확인 결과는 세지 않는다 (12/28: 다시 거른 수준에 옛 결과로 또 「다시 걸러 볼까요?」가 떴다)
+  const live = new Set(await db.batches.where('state').equals('applied').primaryKeys())
   for (const w of await allWords()) {
     if (!w.screened?.bulk || !w.level) continue
+    if (typeof w.screened.bulk === 'string' && !live.has(w.screened.bulk)) continue
     const x = by.get(w.level) ?? { level: w.level, checked: 0, ok: 0, left: 0 }
     const c = w.decision?.check
     if (c) {

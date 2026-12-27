@@ -306,7 +306,7 @@ export function ensureOxford(): Promise<void> {
             // 아직 안 배운 시작용 단어는 Oxford 단어와 같은 순서 규칙(수준별로 고르게 섞음)을 따른다
             ...(old.status === 'new' && old.source === 'seed' ? { priority: basePriority(o.level, o.rank, DEFAULT_SETTINGS.goalLevels) } : {}),
             ...(ownSenses ? {} : content),
-            examples: content && !old.userEdited ? [...(old.source === 'seed' ? [] : keepUser), ...ex] : old.examples,
+            examples: content && !old.userEdited ? [...(old.source === 'seed' ? keepUser.filter((e) => e.user) : keepUser), ...ex] : old.examples,
           })
           // 내 뜻 목록을 지킨 단어는 그림·예문 번호를 그 목록에 맞춘다 (12/24 V1: 예전엔 앱 번호 그대로 다시 씌워, 지운 뜻의 그림이 다른 뜻 옆에 떴다)
           if (content && ownSenses) clean(Object.assign(next, alignToApp(next, contentOf(o))))

@@ -303,11 +303,13 @@ export async function newWordPool(difficulty: Settings['newDifficulty'] = 'norma
   const levels = newWordLevels(start, goal, difficulty)
   const order = (w: Word) => (w.source === 'user' ? -1 : w.level ? levels.indexOf(w.level) : 99)
   // 거르기(1차 분류)에서 「틀렸어요·모름」 한 단어가 직접 넣은 단어 다음으로 먼저 (12/7). 그 안에선 쉬운 수준부터
-  const flagged = (w: Word) => w.source !== 'user' && w.screened?.ok === false
+  // 「맨 앞으로 옮겼어요」 한 단어(단어 추가, 다시 배우기: priority 를 음수로)도 직접 넣은 단어와 같이 맨 앞 (12/28: 수준 차례에 밀려 수천 번째였다)
+  const front = (w: Word) => w.source === 'user' || w.priority < 0
+  const flagged = (w: Word) => !front(w) && w.screened?.ok === false
   const lv = (w: Word) => (w.level ? LEVELS.indexOf(w.level) : 99)
-  const mine = pool.filter((w) => w.source === 'user')
+  const mine = pool.filter(front)
   const first = pool.filter(flagged).sort((a, b) => lv(a) - lv(b) || a.screened!.at - b.screened!.at)
-  let rest = pool.filter((w) => w.source !== 'user' && !flagged(w)).sort((a, b) => order(a) - order(b))
+  let rest = pool.filter((w) => !front(w) && !flagged(w)).sort((a, b) => order(a) - order(b))
   // 내 기록이 충분하면: 알 확률 45~90% 단어 먼저, 약한 묶음 먼저, 이미 알 듯한 단어는 뒤로 (srs/model.ts)
   if (model) rest = adaptOrder(model, rest, goal)
   pool = [...mine, ...first, ...rest]
