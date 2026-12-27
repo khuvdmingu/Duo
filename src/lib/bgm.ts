@@ -144,8 +144,11 @@ function playId(id: string) {
 
 function resume() {
   if (off() || !unlocked || document.hidden) return
+  const broken = !!audio?.error
   errs = 0 // 앞으로 올 때·설정을 바꿀 때마다 다시 한 바퀴까지는 시도한다
-  if (audio?.src && audio.paused && !audio.ended) void audio.play().catch(() => {})
+  // 못 연 곡은 다시 틀어도 새로 받지 않는다: 다음 곡으로 (12/28: 인터넷이 돌아와도 음악이 안 나왔다)
+  if (broken) playNext()
+  else if (audio?.src && audio.paused && !audio.ended) void audio.play().catch(() => {})
   else if (!audio?.src || audio.ended) playNext()
 }
 
