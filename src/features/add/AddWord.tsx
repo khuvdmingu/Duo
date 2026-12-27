@@ -88,8 +88,9 @@ export function AddWord({ onExit }: { onExit: () => void }) {
     const example = sentence.trim() ? [{ en: markTarget(sentence.trim(), l), user: true }] : []
     const senses = parseSenses(ko, pos)
     // 고른 품사 줄 먼저 (12/10 K2: 표제어만으로 찾아 account 를 동사로 넣어도 account#n 에 걸리던 것)
-    const exact = await db.words.get(`${l}#${pos}`)
-    const found = exact ?? (await db.words.where('lemma').equals(l).first())
+    // 대소문자는 가리지 않는다 (12/28: December, AI 는 「이미 있는 단어」라고 안내하고도 december 를 따로 만들었다)
+    const rows = await db.words.where('lemma').equalsIgnoreCase(l).toArray()
+    const found = rows.find((r) => r.id === `${l}#${pos}`) ?? rows.find((r) => r.pos === pos) ?? rows[0]
     // 다른 품사 줄만 있는데 뜻을 적었으면 그 줄을 덮지 않고 새 줄로 넣는다 (Duet D21·T4: account 를 동사로 넣으면 account#n 대표 뜻이 바뀌던 것)
     // 뜻 없이 넣으면 지금처럼 있는 줄을 맨 앞으로만 옮긴다
     const existing = found && (found.pos === pos || !ko.trim()) ? found : undefined
@@ -119,14 +120,15 @@ export function AddWord({ onExit }: { onExit: () => void }) {
           snoozeUntil: undefined,
         })
         // 카드가 있는 「아는 단어」는 뜻 카드 복습일이 7일~수백 일 뒤라 「다음 학습에서 먼저」가 아니었다 (Duet T4) → 오늘로 당긴다
-        if (revive && !noCards) {
+        // 배우던 단어도 복습일이 한참 뒤면 오늘로 (12/28: 「맨 앞으로 옮겼어요」라고 하고 그대로였다)
+        if ((revive && !noCards) || existing.status === 'learning') {
           const card = await db.cards.get(`${existing.id}|meaning`)
           const today0 = startOfToday()
           if (card && card.unlocked === 1 && card.due > today0) await db.cards.put({ ...card, due: today0, fsrs: { ...reviveCard(card.fsrs), dueAt: new Date(today0) } })
         }
       })
       const did = [existing.status === 'suspended' ? '다시 학습에 넣고 맨 앞으로 옮겼어요' : wasSnoozed ? '「당분간 안 보기」를 풀고 맨 앞으로 옮겼어요' : '맨 앞으로 옮겼어요', example.length ? '문장을 더했어요' : ''].filter(Boolean).join('. ')
-      setMsg(`「${l}」 단어는 이미 있어요. ${did}.`)
+      setMsg(`「${existing.lemma}」 단어는 이미 있어요. ${did}.`)
     } else {
       await db.words.add({
         id: `${l}#${pos}`,
