@@ -21,7 +21,7 @@ import { bgmConfigure } from '@/lib/bgm'
 import { radioPause } from '@/features/radio/radioPlayer'
 import { applyAudioSettings } from '@/lib/audioSettings'
 import { getSettings } from '@/srs/session'
-import { nativeListen, onPlayerState, playerPause, playerSeek, playerStart, playerStop, type PlayerState } from '@/native/listenPlayer'
+import { nativeListen, onPlayerState, playerPause, playerSeek, playerStart, playerState, playerStop, type PlayerState } from '@/native/listenPlayer'
 import {
   GAP_X,
   MINUTES,
@@ -111,8 +111,10 @@ export function ListenScreen({ onExit, autoStart = false }: { onExit: () => void
   // 처음 열 때: 오늘 듣던 판이 있으면 그 묶음으로 이어서
   useEffect(() => {
     void (async () => {
+      // 읽는 중인 판이면 자정을 넘겼어도 그 묶음 그대로 (12/28: 듣다가 화면을 다시 열면 소리가 끊기고 새 판이 됐다)
+      const st = native ? await syncFromPlayer() : null
       const ph = await getPhase()
-      setSrc(ph && ph.day === dayKey() && ph.idx < ph.ids.length ? ph.src : 'recent')
+      setSrc(ph && (ph.day === dayKey() || (st?.playing && st.session === sessionOf(ph))) && ph.idx < ph.ids.length ? ph.src : 'recent')
     })()
     // 안드로이드는 화면을 나가도 서비스가 계속 읽는다 (멈춤은 알림·잠금 화면에서)
     return () => {
@@ -160,6 +162,8 @@ export function ListenScreen({ onExit, autoStart = false }: { onExit: () => void
 
   /** 서비스가 읽는 동안 꺼 둔 앱 배경음악을 설정대로 되돌린다 */
   async function restoreBgm() {
+    // 서비스가 아직 읽는 중이면 그대로 둔다 (12/28: 듣는 중에 이 화면을 열자마자 나가면 배경음악이 켜져 겹쳤다)
+    if (native && (await playerState())?.playing) return
     applyAudioSettings(await getSettings())
   }
 
@@ -180,7 +184,7 @@ export function ListenScreen({ onExit, autoStart = false }: { onExit: () => void
     setBaseVol((await getSettings()).bgmVolume ?? 0.3)
     setPace(await paceFactor())
     const ph = await getPhase()
-    if (!fresh && ph && ph.day === dayKey() && ph.src === s && ph.idx < ph.ids.length) {
+    if (!fresh && ph && (ph.day === dayKey() || (st?.playing && st.session === sessionOf(ph))) && ph.src === s && ph.idx < ph.ids.length) {
       const ws = (await db.words.bulkGet(ph.ids)).filter((w): w is Word => !!w)
       phaseRef.current = ph
       setPhase(ph)

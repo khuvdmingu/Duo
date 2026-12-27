@@ -4,6 +4,8 @@ import { Button } from '@/components/ui/button'
 import { TopBar } from '@/components/TopBar'
 import { SceneArt } from '@/components/SceneArt'
 import { cn } from '@/lib/utils'
+import { nativeListen, playerPause } from '@/native/listenPlayer'
+import { radioPause } from '@/features/radio/radioPlayer'
 import { CHUNKS, CONTRASTS, PATTERNS, VOICES, contrastName, contrastOf, type Chunk, type SoundStart } from './data'
 import { LEVEL_NAME, accuracy, applyDiagnosis, buildDiagnosis, buildTrials, cstate, planSession, tally, weakness, type Change, type SoundState, type Trial } from './ladder'
 import { loadSound, myLemmas, myWordCounts, saveSound } from './store'
@@ -39,6 +41,12 @@ export function SoundScreen({ onExit, start }: { onExit: () => void; start?: Sou
   const [s, setS] = useState<SoundState | null>(null)
   const [lemmas, setLemmas] = useState<string[]>([])
   const [view, setView] = useState<View>({ k: 'hub' })
+
+  // 라디오와 듣기 모드를 멈춘다: 안드로이드는 화면을 나가도 계속 읽어서 문제 소리와 겹쳤다 (12/28, 말하기 화면과 같음)
+  useEffect(() => {
+    radioPause()
+    if (nativeListen()) void playerPause()
+  }, [])
 
   useEffect(() => {
     void loadSound().then((st) => {

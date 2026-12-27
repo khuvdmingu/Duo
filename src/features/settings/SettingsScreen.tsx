@@ -27,6 +27,7 @@ import { BackupPanel } from './BackupPanel'
 import { ResetPanel } from './ResetPanel'
 import { PrivateAccessField } from './PrivateAccessField'
 import { UpdateLink } from '@/components/UpdateLink'
+import { playerState } from '@/native/listenPlayer'
 import { accessSupported } from '@/native/privateAccess'
 import { AiNotesButton } from '@/features/mistakes/AiNotesSheet'
 import { askNotifyPermission, cancelDailyReminder, notifyPermissionState, remindersSupported, rescheduleSlotReminders } from '@/native/reminder'
@@ -120,9 +121,11 @@ async function persist(patch: Partial<Settings>): Promise<Settings> {
   applyFont(next)
   setNavLabels(next.navLabels === true)
   setUiLook(next.uiLook)
+  const listening = !!(await playerState().catch(() => null))?.playing
   applyAudioSettings(next)
   // 라디오가 트는 중이면 배경음악은 계속 꺼 둔다 (12/14 R3: 설정을 저장하면 다시 켜져 겹쳤다)
-  if (radioState().playing) bgmConfigure({ muted: true })
+  // 듣기 모드가 읽는 중일 때도 (12/28: 듣기 서비스도 배경음악을 틀어서 음악 둘이 겹쳤다)
+  if (radioState().playing || listening) bgmConfigure({ muted: true })
   void refreshLooks()
   const key = reminderKeyOf(next)
   if (remindersSupported() && key !== reminderKey) {
@@ -544,7 +547,7 @@ export function SettingsScreen({ onExit, onGuide, onTour, onWidgets, start }: { 
             ).map(([v, label]) => (
               <button
                 key={v}
-                onClick={() => {
+                onClick={async () => {
                   // 켜고 끈 때를 남겨 듣기 위젯의 음표 단추와 맞춘다 (12/7)
                   const at = Date.now()
                   const cur = s.bgm ?? 'auto'
@@ -552,7 +555,8 @@ export function SettingsScreen({ onExit, onGuide, onTour, onWidgets, start }: { 
                   const pick = v === 'pick' && !s.bgmPick?.length ? bgmAllIds().filter((id) => !(s.bgmSkip ?? []).includes(id)) : undefined
                   update({ bgm: v, bgmAt: at, ...(cur !== 'off' ? { bgmPrev: cur } : {}), ...(pick ? { bgmPick: pick } : {}) })
                   // 소리를 꺼 두었거나 라디오가 트는 중이면 바로 틀지 않는다 (12/24 QA T2)
-                  bgmConfigure({ mode: v, volume: s.bgmVolume ?? 0.3, muted: !!s.muted || radioState().playing, ...(pick ? { pick } : {}) })
+                  const listening = !!(await playerState().catch(() => null))?.playing
+                  bgmConfigure({ mode: v, volume: s.bgmVolume ?? 0.3, muted: !!s.muted || radioState().playing || listening, ...(pick ? { pick } : {}) })
                   void patchWidget({ bgmOn: v !== 'off', bgmAt: at })
                 }}
                 className={cn(
