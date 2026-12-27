@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
+import { recordNewWord } from '@/srs/streak'
 import { Burst, Count, Hero, useBeat, useCue } from '@/components/beat/Beat'
 import { cues, HERO_HIT } from '@/components/beat/cue'
 import { Sheet } from '@/components/ui/sheet'
@@ -342,11 +343,14 @@ function WordPeek({ lemma, gloss, onClose }: { lemma: string; gloss?: string; on
     })()
   }, [lemma])
 
+  const learning = useRef(false)
   async function learn() {
-    if (!w) return
+    if (!w || learning.current) return
+    learning.current = true
     // 단어장에 아직 뜻이 없으면 이 글 속 뜻으로 채워서 담는다
     if (!w.ko && gKo) await db.words.update(w.id, { ko: gKo })
     await introduceWord({ ...w, ko: w.ko || gKo }, { via: 'reading' })
+    await recordNewWord() // 다른 「외울게요」와 같이 오늘 새 단어로 센다 (12/28)
     sfx.correct()
     setState('담았어요, 다음 학습에서 복습해요')
     setW({ ...w, status: 'learning' })

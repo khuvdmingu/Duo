@@ -546,6 +546,9 @@ function WordSheet({ word, card, onClose }: { word: Word; card?: CardRow; onClos
       if (!(await ask({ title: '따로 외우던 뜻을 지울까요?', text: `${names} 뜻의 복습 기록도 같이 지워요. 다른 뜻은 그대로예요.`, yes: '지우기', danger: true }))) return null
     }
     await db.transaction('rw', db.words, db.cards, db.logs, async () => {
+      // 이 창을 연 뒤에 지우거나 적은 것은 지금 저장된 대로 (12/28: 지운 외우는 법이 되살아났다)
+      const cur = await db.words.get(w.id)
+      if (cur) next = { ...next, aiNote: cur.aiNote, mnemonic: cur.mnemonic }
       await db.words.put(next)
       await moveSenseCards(w.id, to)
     })
