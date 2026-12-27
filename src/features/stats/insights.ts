@@ -142,10 +142,13 @@ export async function loadInsights(): Promise<Insights> {
   const last = placements.at(-1)
   const levels: LevelRow[] = LEVELS.map((level) => {
     const ws = words.filter((w) => w.source === 'oxford' && w.level === level && w.status !== 'suspended')
-    const learnedN = ws.filter((w) => w.decision?.kind === 'learn' || (w.status === 'learning' && !w.decision)).length
+    // 「알아요」 했다가 확인에서 틀려 배우는 단어도 여기에 (12/28 Duet T12: 어느 칸에도 안 들어가 합이 전체보다 작았다)
+    const learnedN = ws.filter((w) => w.status !== 'new' && (w.status === 'learning' || w.decision?.kind === 'learn')).length
     const knewBefore = ws.filter((w) => w.status === 'known' && w.decision?.kind !== 'learn').length
     const untouched = ws.filter((w) => w.status === 'new').length
-    const likelyKnown = Math.round((last?.levels[level] ?? 0) * untouched)
+    // 거르기에서 「모름」 한 단어는 알 것 같은 단어로 짐작하지 않는다 (12/28 Duet T12)
+    const missed = ws.filter((w) => w.status === 'new' && w.screened?.ok === false).length
+    const likelyKnown = Math.round((last?.levels[level] ?? 0) * (untouched - missed))
     return { level, total: ws.length, learned: learnedN, knewBefore, likelyKnown, unknown: untouched - likelyKnown }
   }).filter((r) => r.total > 0)
 
