@@ -21,7 +21,7 @@ export const CHANGELOG: ChangeEntry[] = [
     go: 'confuse-meaning',
     items: [
       '「비슷한 뜻」에서 답을 고르면 두 단어의 장면이 나란히 나와요. glance는 지나가며 흘끗 보는 사람, stare는 멈춰 서서 빤히 보는 사람이에요.',
-      'borrow와 lend, annoyed와 annoying, coastal과 offshore처럼 뜻풀이만 봐서는 헷갈리는 83짝을 새로 그렸어요.',
+      'borrow와 lend, annoyed와 annoying, coastal과 offshore처럼 뜻풀이만 봐서는 헷갈리는 132짝을 새로 그렸어요.',
       '두 단어를 모두 익혔으면 한 판에 두 짝까지 꼭 나와요.',
     ],
   },
