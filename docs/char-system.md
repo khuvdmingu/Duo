@@ -10,7 +10,7 @@ Duo 픽셀 친구의 격자, 색, 자리표, 몸짓, 대사, 스티커 규격을
 |---|---|
 | `src/charkit/friend.ts` | 격자 규격 `GRID`, 갈래 `GROUP_NAME`, 친구 정의 `FriendDef` |
 | `src/charkit/body.ts` | 몸을 그릴 때 쓰는 것: 눈 `eyesAt`, 입 `mouth`, 짧은 팔 `stubArm`, 짧은 다리 `stubLegs`, 줄 여러 개 `rows` |
-| `src/charkit/friends/food.ts`, `region.ts` | 친구 정의의 본보기 (음식 친구 여덟, 우리 동네 친구 열둘) |
+| `src/charkit/friends/food.ts`, `region.ts`, `pet.ts`, `frog.ts`, `dust.ts` | 친구 정의의 본보기 (음식 친구 여덟, 우리 동네 친구 열둘, 고양이와 강아지, 개구리 아홉, 먼지 다섯). 먼지 친구는 팔다리와 눈이 클라드와 같은 칸이다 |
 | `src/charkit/drafts/index.ts` | 시안 목록 `DRAFTS`. 앱은 읽지 않는다 (지금은 비어 있다) |
 | `src/charkit/check.ts` | 규격 검사. 시험 `charkit.test.ts` 가 모든 친구에 돌린다 |
 | `src/charkit/raster.ts`, `keys.ts`, `fx.ts`, `scene.ts` | 촘촘한 몸짓 도구: 반 칸 판, 열쇠 장면, 효과, 장면 그리기 |
@@ -73,6 +73,7 @@ Duo 픽셀 친구의 격자, 색, 자리표, 몸짓, 대사, 스티커 규격을
    node scripts/charkit.mjs check gyul
    node scripts/charkit.mjs board <나올.png> gyul        # 가만히, 웃음, 걷기, 앉기, 놀람, 간식, 전구, 입체, 스케이트 둘
    DRAFT=1 node scripts/charkit.mjs board <나올.png> <시안 이름들>
+   LIGHT=1 node scripts/charkit.mjs board <나올.png> gyul          # 밝은 화면 바탕
    ```
 
 4. **`FRIENDS` 에 넣는다.** `clawdFriends.ts` 의 종류 타입과 목록에 한 줄을 더하면 설정의 친구 고르기, 스티커, 시험에 저절로 들어간다.

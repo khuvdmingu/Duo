@@ -24,8 +24,8 @@ export const GRID = {
 } as const
 
 /** 고르기 화면에서 묶는 갈래 */
-export type FriendGroup = 'basic' | 'winter' | 'season' | 'food' | 'region'
-export const GROUP_NAME: Record<FriendGroup, string> = { basic: '늘 있는 친구', winter: '겨울 친구', season: '철마다 친구', food: '먹을거리 친구', region: '우리 동네 친구' }
+export type FriendGroup = 'basic' | 'frog' | 'dust' | 'winter' | 'season' | 'food' | 'region'
+export const GROUP_NAME: Record<FriendGroup, string> = { basic: '늘 있는 친구', frog: '개구리 친구', dust: '먼지 친구', winter: '겨울 친구', season: '철마다 친구', food: '먹을거리 친구', region: '우리 동네 친구' }
 
 export interface FriendDef {
   name: string

@@ -2,6 +2,7 @@
 //   node scripts/charkit.mjs board <나올.png> [친구,…|@food|@all]     친구마다 여러 자세 (새 친구를 만들고 맨 먼저 본다)
 //   node scripts/charkit.mjs strip <나올.png> <몸짓> [친구,…] [fps] [칸 px]   몸짓 하나의 연속 장면 (촘촘하게). 뒤에 plain 을 붙이면 단순하게
 //   node scripts/charkit.mjs check [친구,…]                           규격 검사 (src/charkit/check.ts)
+//   LIGHT=1 을 앞에 두면 밝은 화면 바탕에 그린다
 //   DRAFT=1 을 앞에 두면 시안(src/charkit/drafts)의 친구도 쓴다
 import { registerHooks } from 'node:module'
 import { existsSync, writeFileSync } from 'node:fs'
@@ -26,6 +27,7 @@ if (process.env.DRAFT) {
 const C = await import('../src/components/clawd.ts')
 
 /* ---------- 가짜 캔버스와 PNG ---------- */
+const LIGHT = !!process.env.LIGHT
 const hex = new Map()
 const parse = (v) => {
   let c = hex.get(v)
@@ -67,9 +69,9 @@ class Board {
   tile(i, j, ground) {
     this.ox = i * this.tw
     this.oy = j * this.th
-    this.fillStyle = (i + j) % 2 ? '#1a1d2b' : '#1f2338'
+    this.fillStyle = LIGHT ? '#F3F4F7' : (i + j) % 2 ? '#1a1d2b' : '#1f2338'
     this.fillRect(0, 0, this.tw, this.th)
-    this.fillStyle = '#2b3150'
+    this.fillStyle = LIGHT ? '#DDE0E8' : '#2b3150'
     this.fillRect(0, this.th - ground, this.tw, ground)
     return this.th - ground
   }
