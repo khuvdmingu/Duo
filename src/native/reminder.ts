@@ -3,7 +3,7 @@ import { Capacitor } from '@capacitor/core'
 import { LocalNotifications } from '@capacitor/local-notifications'
 import { notifyCopy, type NotifyCtx } from './notifyCopy'
 import { db, getKV, setKV } from '@/db/db'
-import { startOfToday } from '@/lib/utils'
+import { startOfDayOffset, startOfToday } from '@/lib/utils'
 
 /**
  * 알림 아이콘 (12/9 사용자: 키위 대신 클로드): 앱 아이콘과 상관없이 늘 Clawd.
@@ -172,7 +172,7 @@ export async function rememberReminderInputs(due: number, ctx?: Partial<NotifyCt
 /** 오늘 답을 낸 시간대 (홈과 같은 셈: 오늘 기록의 시각 → 시간대) */
 async function studiedSlotsToday(): Promise<Set<string>> {
   const { slotOfTime } = await import('@/lib/slots')
-  const logs = await db.logs.where('at').aboveOrEqual(startOfToday()).toArray()
+  const logs = await db.logs.where('at').between(startOfToday(), startOfDayOffset(1), true, false).toArray()
   return new Set(logs.map((l) => slotOfTime(l.at)).filter(Boolean) as string[])
 }
 

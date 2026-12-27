@@ -13,6 +13,8 @@ export interface DayRec {
   /** 실험실 「연속 기록 다시 짜기」(12/8): 다음 날 30장으로 되살린 날 · 쉬는 날 카드로 막은 날 */
   repaired?: boolean
   frozen?: boolean
+  /** 비행기로 날짜가 건너뛰어 폰에는 없던 것이나 마찬가지인 날 (12/27, keepTravelDay) */
+  travel?: boolean
 }
 
 /** 실험실 「연속 기록 다시 짜기」: 이만큼 풀면 그날 연속이 이어진다 */
@@ -24,7 +26,7 @@ export const KEEP_CARDS = 10
  */
 export function keptDay(r: DayRec | undefined): boolean {
   if (!r) return false
-  if (r.done) return true
+  if (r.done || r.travel) return true
   return labOn('streak') && (r.cards >= KEEP_CARDS || !!r.repaired || !!r.frozen)
 }
 
@@ -100,6 +102,34 @@ export function recordNewWord() {
   return updateDay(Date.now(), (r) => ({ ...r, newWords: r.newWords + 1 }))
 }
 
+/** 마지막으로 하루를 끝낸 때와 그때 폰의 시간대(분, getTimezoneOffset: 한국 -540, 로스앤젤레스 480) */
+interface LastDone {
+  at: number
+  tz: number
+}
+/** 시간대가 동쪽으로 이만큼 넘게 바뀌었으면 긴 비행으로 본다 */
+const TRAVEL_SHIFT_MIN = 5 * 60
+/** 마지막 공부에서 이 안이면 실제로는 하루를 통째로 쉰 것이 아니다 (한곳에 있어도 이틀 이어 공부한 사이가 이만큼 벌어질 수 있다) */
+const TRAVEL_GAP_MS = 48 * 3_600_000
+
+/**
+ * 비행기로 건너뛴 날 (12/27). 로스앤젤레스에서 1월 5일 밤에 공부하고 한국에 1월 7일 아침에 내리면, 17시간밖에 안 지났는데
+ * 달력에서 1월 6일이 비어 연속 기록이 0이 됐다. 딱 하루가 비었고, 시간대가 동쪽으로 크게 바뀌었고, 48시간이 안 지났을 때만 돌려준다
+ */
+export function travelGap(days: DayMap, last: LastDone | null, now = new Date(), tz = now.getTimezoneOffset()): string | null {
+  if (!last || last.at > now.getTime() || now.getTime() - last.at > TRAVEL_GAP_MS) return null
+  if (last.tz - tz < TRAVEL_SHIFT_MIN) return null
+  const gap = dayKey(addDays(now, -1))
+  return !keptDay(days[gap]) && keptDay(days[dayKey(addDays(now, -2))]) ? gap : null
+}
+
+/** 건너뛴 날이 있으면 이어진 날로 적는다. 연속 기록을 읽기 전에(홈을 열 때, 한 판을 끝낼 때) 부른다 */
+export async function keepTravelDay(now = new Date()): Promise<string | null> {
+  const gap = travelGap(await getDays(), await getKV<LastDone | null>('lastDone', null), now)
+  if (gap) await updateDays((days) => void (days[gap] = { ...(days[gap] ?? EMPTY), travel: true }))
+  return gap
+}
+
 /** 판을 시작하고 이 안에 끝냈으면, 자정을 넘겼어도 시작한 날의 공부로 친다 */
 const ROUND_MAX_MS = 3 * 3_600_000
 
@@ -112,12 +142,14 @@ export async function markTodayDone(from?: number): Promise<{ streak: number; be
   const now = Date.now()
   const today = dayKey(new Date(now))
   const began = from !== undefined && from < now && now - from <= ROUND_MAX_MS ? dayKey(new Date(from)) : today
+  await keepTravelDay(new Date(now))
   let first = false
   const days = await updateDays((d) => {
     first = !d[today]?.done
     d[today] = { ...(d[today] ?? EMPTY), done: true }
     if (began !== today && studied(d[began])) d[began] = { ...d[began], done: true }
   })
+  await setKV('lastDone', { at: now, tz: new Date(now).getTimezoneOffset() } satisfies LastDone)
   const s = streakOf(days)
   const old = await getKV<number>('bestStreak', 0)
   const best = Math.max(s, old)

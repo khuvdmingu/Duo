@@ -41,7 +41,8 @@ export interface ResetPlan {
 }
 
 const startOf = (day: string) => new Date(`${day}T00:00:00`).getTime()
-const endOf = (day: string) => startOf(day) + 86_400_000
+/** 다음 날 0시. 서머타임이 바뀌는 날은 23시간이나 25시간이라 24시간을 더하지 않는다 (12/27) */
+const endOf = (day: string) => startOf(addDaysKey(day, 1))
 
 async function collect(from: string, to: string) {
   const start = startOf(from)

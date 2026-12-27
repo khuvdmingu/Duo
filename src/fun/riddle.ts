@@ -4,7 +4,7 @@ import { plainExample } from '@/data/load'
 import { acceptAlts, formsOf } from '@/lib/wordForms'
 import { startOfDayOffset, startOfToday } from '@/lib/utils'
 import { acceptTyped, normalize } from '@/srs/grading'
-import { dayKey } from '@/srs/streak'
+import { addDays, dayKey } from '@/srs/streak'
 import type { BossState } from './boss'
 
 /*
@@ -139,18 +139,24 @@ export function pickRiddle(words: readonly Word[], cards: readonly Pick<CardRow,
   return null
 }
 
+/**
+ * 오늘 낸 것인가. 비행기로 날짜가 하루 돌아가면(한국 12/28 → 로스앤젤레스 12/27) 저장된 날이 내일이다:
+ * 새로 내면 앞에 푼 12/27, 12/28 기록을 바꿔 쓰므로 그대로 보여 준다 (12/27)
+ */
+const isToday = (day: string | undefined, now: Date) => day === dayKey(now) || day === dayKey(addDays(now, 1))
+
 /** 오늘 것을 연다. 없으면 고른다. 낼 단어가 아직 없으면 null */
 export async function loadRiddle(now = new Date()): Promise<{ state: RiddleState; word: Word } | null> {
   const day = dayKey(now)
   const saved = await getKV<RiddleState | null>('riddle', null)
-  if (saved?.day === day) {
+  if (saved && isToday(saved.day, now)) {
     const word = await db.words.get(saved.id)
     if (word && riddleable(word)) return { state: saved, word }
   }
   const [words, cards, seen, boss, past] = await Promise.all([
     allWords(),
     db.cards.toArray(),
-    db.logs.where('at').aboveOrEqual(startOfToday(now)).toArray(),
+    db.logs.where('at').between(startOfToday(now), startOfDayOffset(1, now), true, false).toArray(),
     getKV<BossState | null>('boss', null),
     getKV<RiddlePast[]>('riddlePast', []),
   ])
@@ -173,6 +179,6 @@ export type RiddleToday = 'new' | 'open' | 'solved' | 'missed'
 /** 연습 탭 한 줄과 「다음 판 고르기」가 쓰는 오늘 상태 (단어를 고르지는 않는다) */
 export async function riddleToday(now = new Date()): Promise<RiddleToday> {
   const s = await getKV<RiddleState | null>('riddle', null)
-  if (s?.day !== dayKey(now)) return 'new'
+  if (!s || !isToday(s.day, now)) return 'new'
   return s.end ?? (s.guesses.length ? 'open' : 'new')
 }

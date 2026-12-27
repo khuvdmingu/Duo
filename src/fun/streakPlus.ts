@@ -91,6 +91,16 @@ export async function settleStreakPlus(today = new Date()): Promise<StreakPlusSt
   let wager = await getKV<Wager | null>('streakWager', null)
   const events: string[] = []
 
+  // 0) 아직 오지 않은 날을 막아 둔 것은 되돌리고 카드를 돌려준다 (12/27: 폰 시계가 앞섰을 때 홈을 열면 카드를 써 버렸다)
+  const early = Object.keys(days).filter((k) => k >= dayKey(today) && days[k].frozen)
+  if (early.length) {
+    const thaw = (m: DayMap) => early.forEach((k) => m[k] && (m[k] = { ...m[k], frozen: undefined }))
+    thaw(days)
+    await updateDays(thaw)
+    freezes = Math.min(FREEZE_MAX, freezes + early.length)
+    await setKV('streakFreezes', freezes)
+  }
+
   // 1) 걸기 결과: 그 주가 끝났거나, 이미 하루 빠졌으면
   if (wager && !wager.result) {
     const mon = new Date(wager.week + 'T00:00:00')

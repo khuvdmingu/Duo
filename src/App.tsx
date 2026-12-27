@@ -191,6 +191,8 @@ export default function App() {
       if (!shouldRecount({ day, today, hiddenAt: away, now: Date.now() })) return
       const turned = day !== today
       day = today
+      // 앱이 며칠 살아 있으면 켤 때 하는 하루 백업이 돌지 않는다 (12/27)
+      if (turned) void autoBackupIfDue()
       if (!TAB_SCREENS.has(screenRef.current)) return
       // 같은 날이면 열어 둔 창(시작 창, 소식)을 닫지 않는다. 날이 바뀌었으면 창 속 숫자도 어제 것이라 같이 새로
       if (turned || !document.querySelector('[role="dialog"]')) {

@@ -49,8 +49,9 @@ export async function applyWidgetAnswers(answers: WidgetAnswer[], now = new Date
       const card = await db.cards.get(`${id}|meaning`)
       if (!card || card.unlocked !== 1 || card.due <= today0) continue
       const fsrs = reviveCard(card.fsrs)
-      // 위젯에서 누른 뒤에 앱에서 이미 복습한 단어는 당기지 않는다
-      if (at && fsrs.lastReviewAt && fsrs.lastReviewAt.getTime() > at) continue
+      // 위젯에서 누른 뒤에 앱에서 이미 복습한 단어는 당기지 않는다 (폰 시계가 앞섰을 때 한 복습은 빼고)
+      const seen = fsrs.lastReviewAt?.getTime() ?? 0
+      if (at && seen > at && seen <= now.getTime()) continue
       await db.cards.put({ ...card, due: today0, fsrs: { ...fsrs, dueAt: new Date(today0) } })
       pulled++
     }

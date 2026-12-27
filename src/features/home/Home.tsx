@@ -16,7 +16,7 @@ import { StartSheet } from '@/features/study/StartSheet'
 import { quizModeOf, saveQuizMode } from '@/srs/quizMode'
 import { KiwiStage } from '@/components/KiwiStage'
 import { stageWeather, type StageWeather } from '@/lib/weather'
-import { CloudRain, Snowflake, Wind } from 'lucide-react'
+import { CloudRain, Plane, Snowflake, Wind } from 'lucide-react'
 import { slotAt, slotOfTime, slotsLeftToday } from '@/lib/slots'
 import { computeRank, type Rank } from '@/srs/rank'
 import { Button } from '@/components/ui/button'
@@ -30,7 +30,7 @@ import { bulkWatch, reopenBulkLevel, screenable, unscreenedGoal, type BulkWatch 
 import { checkCardSec, dueCounts, getSettings, introducedToday, MAX_REVIEWS, newWordBudget, restEasyChecks, reviewCap } from '@/srs/session'
 import { reviewMinutes, studyPace, type Pace } from '@/srs/pace'
 import { lastGoalForecast, shownPct, type GoalForecast } from '@/srs/forecast'
-import { AWAY_DAYS, addDays, awayDays, dayKey, getDays, keptDay, streakOf, type DayMap } from '@/srs/streak'
+import { AWAY_DAYS, addDays, awayDays, dayKey, getDays, keepTravelDay, keptDay, streakOf, type DayMap } from '@/srs/streak'
 import { feelSfx } from '@/lib/feelSfx'
 import { labOn } from '@/fun/lab'
 import { settleStreakPlus, type StreakPlusState } from '@/fun/streakPlus'
@@ -197,7 +197,8 @@ export function Home({ go, onFeature, onStudy, startReq = 0, onStartHandled }: {
   useEffect(() => {
     ;(async () => {
       const s = await getSettings()
-      // 실험실: 지난 걸기 정리·빠진 날 막기를 먼저 (아래 getDays 가 바뀐 기록을 읽게)
+      // 비행기로 건너뛴 날, 실험실: 지난 걸기 정리·빠진 날 막기를 먼저 (아래 getDays 가 바뀐 기록을 읽게)
+      await keepTravelDay()
       const sp = labOn('streak', s) ? await settleStreakPlus() : null
       const dex = labOn('dex', s) ? await dexSummary() : null
       const labNudge = !Object.values(s.lab ?? {}).some(Boolean) && !(await getKV<boolean>('labNudgeDismissed', false))
@@ -352,7 +353,7 @@ export function Home({ go, onFeature, onStudy, startReq = 0, onStartHandled }: {
       window.setTimeout(() => void prepareForWidget(), 4000)
       if (s.reminderOn) {
         // 오늘 공부한 시간대는 알림을 건너뛴다
-        const studied = new Set((await db.logs.where('at').aboveOrEqual(startOfToday()).toArray()).map((l) => slotOfTime(l.at)).filter(Boolean) as string[])
+        const studied = new Set((await db.logs.where('at').between(startOfToday(), startOfDayOffset(1), true, false).toArray()).map((l) => slotOfTime(l.at)).filter(Boolean) as string[])
         // 알림 문구는 진도·패턴에 따라 (native/notifyCopy.ts)
         const ctx = {
           overdue,
@@ -1036,6 +1037,8 @@ function StreakGrid({ days, plus = false }: { days: DayMap; plus?: boolean }) {
             ? null
             : plus && rec?.frozen && !rec.cards
               ? 'freeze'
+              : rec?.travel && !rec.cards
+              ? 'plane'
               : kept
               ? isMilestone(runOn(days, d))
                 ? 'trophy'
@@ -1049,7 +1052,7 @@ function StreakGrid({ days, plus = false }: { days: DayMap; plus?: boolean }) {
             <span
               key={dayKey(d)}
               role="img"
-              aria-label={`${d.getMonth() + 1}월 ${d.getDate()}일, ${future ? '아직' : rec?.done ? '다 끝낸 날' : kept ? '이어진 날' : rec?.cards ? `${rec.cards}장 한 날` : isToday ? '오늘, 아직 안 함' : '쉰 날'}`}
+              aria-label={`${d.getMonth() + 1}월 ${d.getDate()}일, ${future ? '아직' : rec?.done ? '다 끝낸 날' : icon === 'plane' ? '비행기로 건너뛴 날' : kept ? '이어진 날' : rec?.cards ? `${rec.cards}장 한 날` : isToday ? '오늘, 아직 안 함' : '쉰 날'}`}
               className={cn(
                 'relative flex h-10 items-center justify-center rounded-md',
                 future ? 'bg-transparent' : icon === 'freeze' ? 'bg-sky-500/15' : kept ? 'bg-warning/25' : rec?.cards ? 'bg-warning/10' : 'bg-muted',
@@ -1058,6 +1061,8 @@ function StreakGrid({ days, plus = false }: { days: DayMap; plus?: boolean }) {
             >
               {icon === 'freeze' ? (
                 <Snowflake className="size-5 text-sky-500" aria-label="쉬는 날 카드" />
+              ) : icon === 'plane' ? (
+                <Plane className="size-5 text-warning" aria-hidden />
               ) : icon ? (
                 <span className={cn('flex', lit && isToday && 'bt-pop')} style={lit && isToday ? ({ '--at': 420 } as CSSProperties) : undefined}>
                   <Emoji name={icon} className={cn('size-6', icon === 'bullseye' && 'opacity-40')} />

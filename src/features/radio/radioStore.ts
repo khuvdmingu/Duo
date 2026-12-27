@@ -26,7 +26,8 @@ const listeners = new Set<(m: RadioPosMap) => void>()
 
 export function radioPositions(): Promise<RadioPosMap> {
   if (mem) return Promise.resolve(mem)
-  loading ??= getKV<RadioPosMap>(KEY, {}).then((m) => (mem = { ...m }))
+  // 폰 시계가 앞섰을 때 적힌 자리는 지금으로 (12/27: 「이어 듣기」가 그날이 올 때까지 그 회차만 골랐다)
+  loading ??= getKV<RadioPosMap>(KEY, {}).then((m) => (mem = Object.fromEntries(Object.entries(m).map(([k, p]) => [k, p.at > Date.now() ? { ...p, at: Date.now() } : p]))))
   return loading
 }
 
@@ -77,8 +78,9 @@ export async function markDone(id: string, dur: number): Promise<void> {
 /** 화면을 꺼 둔 채 서비스가 들은 자리(안드로이드)가 더 최근이면 받아들인다 */
 export async function mergeNativePos(id: string, pos: number, dur: number, at: number): Promise<void> {
   const m = await radioPositions()
-  if ((m[id]?.at ?? 0) >= at) return
   const old = m[id]
+  // 저장된 때가 지금보다 뒤면(폰 시계가 앞섰던 것) 새 자리를 받아들인다 (12/27)
+  if (old && old.at >= at && old.at <= Date.now()) return
   const heard = Math.max(old?.heard ?? 0, pos)
   m[id] = { pos, dur, heard, at, ...(old?.done || nearEnd(heard, dur) ? { done: true } : {}) }
   changed()

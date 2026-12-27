@@ -89,7 +89,8 @@ export async function getSettings(): Promise<Settings> {
  * 하루 새 단어 20개에 확인 실패 8개면 새 단어가 12개만 나왔다. 그 복습 시간은 newWordBudget 이 복습 쪽으로 따로 센다
  */
 export async function introducedToday(): Promise<number> {
-  const ws = await db.words.where('introducedAt').aboveOrEqual(startOfToday()).toArray()
+  // 끝도 막는다 (12/27): 폰 시계를 앞으로 돌려 배운 단어가 그날이 올 때까지 매일 「오늘 배운 단어」로 세어져 새 단어가 안 나왔다
+  const ws = await db.words.where('introducedAt').between(startOfToday(), startOfDayOffset(1), true, false).toArray()
   return ws.filter((w) => !failedCheckAt(w)).length
 }
 
@@ -111,7 +112,7 @@ export const heldFn = (s: Partial<Settings>, silent = !!s.muted): HeldFn => (c) 
  *   소리를 끈 날에도 그 단어의 빈칸 카드가 나온다. 미룬 카드도 목록에는 남겨(held) 학습 중 「자동」·소리 켬으로 바꾸면 이어서 나온다.
  */
 export async function selectDue(now: number, held: HeldFn = () => false): Promise<{ cards: CardRow[]; held: CardRow[]; words: Map<string, Word> }> {
-  const seenToday = new Set((await db.logs.where('at').aboveOrEqual(startOfToday(new Date(now))).toArray()).map((l) => l.wordId))
+  const seenToday = new Set((await db.logs.where('at').between(startOfToday(new Date(now)), startOfDayOffset(1, new Date(now)), true, false).toArray()).map((l) => l.wordId))
   const due0 = await db.cards.where('due').belowOrEqual(now).and((c) => c.unlocked === 1).sortBy('due')
   // 시험 전 3주 당기기 (12/11 3차 결정 ②): 다음 복습이 목표 날짜를 넘는 빈칸·듣기 카드 중 3주 안에 아직 안 본 것은 당긴 날부터 낸다
   const goalDate = (await getKV<Partial<Settings>>('settings', {})).goalDate ?? DEFAULT_SETTINGS.goalDate
@@ -403,7 +404,7 @@ export async function buildQueue(now = Date.now(), opts: { newCount?: number; li
   await pullWidgetAnswers(new Date(now))
   await restEasyChecks(now)
   const settings = await getSettings()
-  const seenToday = new Set((await db.logs.where('at').aboveOrEqual(startOfToday()).toArray()).map((l) => l.wordId))
+  const seenToday = new Set((await db.logs.where('at').between(startOfToday(), startOfDayOffset(1), true, false).toArray()).map((l) => l.wordId))
   // 뺀 단어·미룰 카드를 형제 미루기 앞에서 거른다 (12/10 P4). silent: 학습 화면이 시작할 때 본 소리 상태(이어폰 없음 포함)
   const held = heldFn(settings, opts.silent ?? !!settings.muted)
   const sel = await selectDue(now, held)

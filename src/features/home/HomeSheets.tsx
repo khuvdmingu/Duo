@@ -12,7 +12,7 @@ import { cn } from '@/lib/utils'
 import { KiwiStage } from '@/components/KiwiStage'
 import { getKV, setKV } from '@/db/db'
 import { CHANGELOG } from '@/data/changelog'
-import { dayKey, type DayMap } from '@/srs/streak'
+import { addDays, dayKey, type DayMap } from '@/srs/streak'
 import { loadUsage, untried } from '@/features/tour/usage'
 import type { FeatureGo } from '@/features/tour/tourScripts'
 
@@ -32,7 +32,12 @@ const MILESTONES = new Set([1, 7, 10, 30, 50, 100, 150, 200, 300, 365, 500])
 export async function checkAttendance(days: DayMap): Promise<Attendance | null> {
   const today = dayKey()
   const a = await getKV<{ count: number; last: string } | null>('attendance', null)
-  if (a?.last === today) return null
+  // 12/27: 비행기로 날짜가 하루 돌아가면 같은 날을 두 번 세었다. 마지막 날이 오늘이거나 그 뒤면 이미 센 것으로 본다.
+  // 이틀 넘게 뒤면 폰 시계가 앞섰던 것이라, 수는 두고 날짜만 오늘로 맞춘다 (그대로 두면 그날까지 출석이 안 오른다)
+  if (a && a.last >= today) {
+    if (a.last > dayKey(addDays(new Date(), 1))) await setKV('attendance', { count: a.count, last: today })
+    return null
+  }
   // 처음 켠 사람은 지금까지 공부한 날을 출석으로 쳐 준다
   const base = a ? a.count : Object.keys(days).filter((k) => k !== today).length
   const count = base + 1
