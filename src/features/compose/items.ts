@@ -4,6 +4,7 @@ import {
   tokenize, zeroArticleAt, type GP, type Lexicon, type Tok,
 } from './tokens'
 import * as T from './tuning'
+import { senseVerb } from './wordDiff'
 
 /*
  * 문항 만들기 (12/11, 문서 3.2·3.5·3.6): 조각 · 함정 · 빈칸 여럿.
@@ -277,6 +278,8 @@ export function prepSame(ans: Tok[], i: number, b: string, lex: Lexicon): boolea
  * 앞말에 묶인 전치사(focus on, rise in)는 하나만 맞으니 그대로 낸다.
  */
 export function prepEither(ans: Tok[], i: number, b: string, lex: Lexicon): boolean {
+  // 직접 쓰면 맞다고 하는 말(made of ↔ made from)은 보기로도 내지 않는다 (12/27)
+  if (prepSame(ans, i, b, lex)) return true
   const a = ans[i].k
   const both = (...xs: string[]) => xs.includes(a) && xs.includes(b)
   const prev = ans[i - 1] ? (ans[i - 1].lem ?? ans[i - 1].k) : ''
@@ -533,7 +536,7 @@ export function slotCandidates(ans: Tok[], lex: Lexicon, rng: Rng): Omit<Slot, '
     const nx = ans[i + 1]
     if (wrong && isVerbLike(lex, t) && nx && nx.cls !== 'prep' && !nx.target)
       out.push({ kind: 'pick', at: i + 1, len: 0, gp: 'prep', answer: ZERO, options: [...wrong.slice(0, 2), ZERO] })
-    if (t.w && isVerbLike(lex, t) && (t.form === 'past' || (t.form === '3sg' && !agrEither(ans, i)) || t.form === 'ing')) {
+    if (t.w && isVerbLike(lex, t) && (t.form === 'past' || (t.form === '3sg' && !agrEither(ans, i)) || (t.form === 'ing' && !senseVerb(ans, i, lex)))) {
       const base = formOf(lex, t.w, undefined)
       const other = t.form === '3sg' ? formOf(lex, t.w, 'past') : t.form === 'past' ? formOf(lex, t.w, 'ing') : formOf(lex, t.w, 'past')
       const opts = [...new Set([t.k, base, other].filter((x): x is string => !!x))]

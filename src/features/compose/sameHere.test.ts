@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { gradeWrite } from './grade'
-import { makeItem } from './items'
+import { gradePick, gradeWrite } from './grade'
+import { makeItem, ZERO } from './items'
 import { appWordsForTest } from './testdata'
 import { buildLexicon } from './tokens'
 
@@ -72,5 +72,30 @@ describe('이 자리에서는 바꿔 써도 되는 말 (12/27)', () => {
   it('관사를 빼거나 더한 것은 그대로 틀린 것으로 둔다', () => {
     fail('She bought a new [bike] yesterday.', 'She bought new bike yesterday.')
     fail('Dogs are [loyal] animals.', 'The dogs are loyal animals.')
+  })
+
+  it('직접 쓰면 맞다고 하는 말을 고르기의 틀린 보기로 내지 않는다', () => {
+    const bad: string[] = []
+    let n = 0
+    appWordsForTest().forEach((w, wi) => {
+      // 전부 보면 30초가 걸려 서른에 하나만 본다. 문제가 있던 made of 는 아래에서 따로 본다
+      if (wi % 30) return
+      for (const e of w.examples ?? []) {
+        const [src, rng] = [{ key: 'k', wordId: w.id, en: e.en, ko: e.ko ?? '' }, seeded()]
+        const [pick, write] = [makeItem(src, 4, lex, {}, rng), makeItem(src, 5, lex, {}, rng)]
+        for (const s of pick?.slots ?? [])
+          for (const o of (s.kind === 'pick' && s.options) || []) {
+            if (o === s.answer || !gradePick(pick!, s, o).diff?.hard) continue
+            n++
+            const ws = pick!.ans.map((t) => t.t)
+            ws.splice(s.at, s.len, ...(o === ZERO ? [] : [o]))
+            if (/^(ok|soft)$/.test(gradeWrite(write!, ws.join(' '), lex, e.en).res)) bad.push(`${s.answer} > ${o}: ${ws.join(' ')}`)
+          }
+      }
+    })
+    expect(n).toBeGreaterThan(500)
+    expect(bad).toEqual([])
+    for (let k = 1; k < 30; k++)
+      for (const s of makeItem({ key: 'k', wordId: 'k', en: 'The [window] is made of thick glass.', ko: '뜻' }, 4, lex, {}, seeded(k))?.slots ?? []) if (s.answer === 'of') expect(s.options).not.toContain('from')
   })
 })
