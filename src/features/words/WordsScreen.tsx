@@ -385,7 +385,8 @@ export function WordsScreen({ onExit }: { onExit: () => void }) {
                       {((w.tags?.length ?? 0) > 0 || m) && (
                         <p className="truncate text-xs text-muted-foreground">
                           {(w.tags ?? []).slice(0, 3).map((t) => `#${TAG_KO[t] ?? t}`).join(' ')}
-                          {m && `, 다음 복습 ${fmtDate(m.due)}`}
+                          {/* 주제가 없는 단어는 쉼표로 시작하지 않게 (12/28) */}
+                          {m && `${w.tags?.length ? ', ' : ''}다음 복습 ${fmtDate(m.due)}`}
                         </p>
                       )}
                     </div>

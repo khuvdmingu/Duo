@@ -240,8 +240,9 @@ export function DecisionsScreen({ onExit, initial = 'known' }: { onExit: () => v
                 const isOpen = open === r.word.id
                 return (
                   <li key={r.word.id} className="border-b last:border-b-0">
-                    <div className={cn('flex items-center gap-3 px-4 py-3', c && 'bg-secondary/40')}>
-                      <button className="flex min-w-0 flex-1 flex-col items-start gap-1 text-left" onClick={() => setOpen(isOpen ? null : r.word.id)}>
+                    {/* 큰 글자에서는 단추를 다음 줄로: 단어 칸이 좁아 「comman/d」로 끊겼다 (12/28) */}
+                    <div className={cn('flex flex-wrap items-center gap-x-3 gap-y-1 px-4 py-3', c && 'bg-secondary/40')}>
+                      <button className="flex min-w-0 flex-1 basis-40 flex-col items-start gap-1 text-left" onClick={() => setOpen(isOpen ? null : r.word.id)}>
                         <span className="flex w-full min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5">
                           <span lang="en" className="max-w-full min-w-0 [overflow-wrap:anywhere] font-word text-lg font-semibold">{r.word.lemma}</span>
                           {/* 펼치면 아래 상세에 품사와 뜻이 나오니 여기서는 뺀다 (12/23) */}
@@ -268,14 +269,14 @@ export function DecisionsScreen({ onExit, initial = 'known' }: { onExit: () => v
                         )}
                       </button>
                       {c ? (
-                        <div className="flex shrink-0 flex-col items-end gap-1">
+                        <div className="ml-auto flex shrink-0 flex-col items-end gap-1">
                           <span className="text-xs font-semibold text-success">{c.to === 'learn' ? '외울게요로 바꿈' : '알아요로 바꿈'}</span>
                           <Button variant="ghost" size="sm" className="tap-44 h-8 px-2" onClick={() => revert(r.word.id)}>
                             <Undo2 className="size-4" /> 되돌리기
                           </Button>
                         </div>
                       ) : (
-                        <Button variant="outline" size="sm" className="shrink-0 rounded-full" disabled={busy} onClick={() => flip(r)}>
+                        <Button variant="outline" size="sm" className="ml-auto shrink-0 rounded-full" disabled={busy} onClick={() => flip(r)}>
                           {r.d.kind === 'known' ? '외울게요로' : '알아요로'}
                         </Button>
                       )}
