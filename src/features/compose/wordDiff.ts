@@ -117,7 +117,7 @@ export function synonym(r: Tok, a: Tok, lex: Lexicon): { same: boolean } | null 
 /* ---------------- 써도 되고 빼도 되는 말 ---------------- */
 
 const THAT_VERB = new Set((
-  'say think know believe hope feel find realize realise notice suggest agree decide show mean guess suppose understand remember forget hear see learn claim report admit ' +
+  'say warn think know believe hope feel find realize realise notice suggest agree decide show mean guess suppose understand remember forget hear see learn claim report admit ' +
   'expect fear prove discover wish imagine assume doubt predict argue'
 ).split(' '))
 const TELL = new Set(['tell', 'remind', 'inform', 'convince', 'assure', 'warn', 'promise', 'show', 'teach'])

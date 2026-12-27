@@ -211,12 +211,12 @@ const SAME_AT_IN = new Set((
 /** 앞말이 전치사 둘을 다 받는 짝 (12/27, 코덱스가 쓴 맞는 문장을 틀렸다고 하던 것): compare A with / to B, put it in / into the box */
 const HEAD_PREPS: Record<string, string> = {
   'to|with': 'comparison speak talk', 'around|on': 'centre center', 'for|of': 'expectation', 'in|with': 'assistance difficulty experience', 'of|to': 'entrance',
-  'at|with': 'angry annoyed mad', 'by|with': 'disappointed bored pleased', 'at|by': 'surprised amazed shocked', 'about|with': 'pleased happy', 'for|to': 'late remedy',
-  'about|on': 'agreement view opinion report book article lecture talk debate discussion', 'of|on': 'view opinion', 'about|of': 'view', 'about|over': 'argue fight worry quarrel',
+  'at|with': 'angry annoyed mad', 'by|with': 'disappointed bored pleased', 'at|by': 'surprised amazed shocked', 'about|with': 'pleased happy', 'for|to': 'late remedy deadly fatal dangerous harmful important useful helpful suitable available essential crucial vital',
+  'about|on': 'agreement view opinion report book article lecture talk debate discussion discourse research advice information seminar lesson class course workshop presentation', 'of|on': 'view opinion', 'about|of': 'view', 'about|over': 'argue fight worry quarrel',
   'on|upon': 'depend rely base dependent reliant call act reflect insist agree impose',
 }
 /** 목적어를 사이에 두는 동사 (put it into the box, compared the old map to the new one) */
-const VERB_PREPS: Record<string, string> = { 'to|with': 'compare connect', 'in|into': 'put pour place drop pack load', 'by|on': 'judge rank rate' }
+const VERB_PREPS: Record<string, string> = { 'to|with': 'compare connect link', 'in|into': 'put pour place drop pack load', 'by|on': 'judge rank rate' }
 /** 문항을 고를 때는 넉넉히 거르지만, 채점에서 둘 다 된다고 하기에는 뜻이 달라지는 앞말 (many of our habits, stole paintings from the museum) */
 const OF_FROM_NOT = new Set('many some one story painting picture photo review member student product crop researcher participant complaint rejection sound million thousand hundred'.split(' '))
 const LEAVE = /^(holidays?|vacations?|trip|visit|break)$/
@@ -230,7 +230,7 @@ const verbHead = (ans: Tok[], i: number, words: string | undefined, lex: Lexicon
       const p = ans[j - 1]
       return !p || !(p.cls === 'art' || p.lem === 'take' || /^(my|your|his|its|our|their)$/.test(p.k) || (!!p.w && !!lex.pos.get(p.w)?.includes('adj')))
     }
-    if (ans[j].cls === 'prep' || ans[j].cls === 'aux' || (ans[j].cls === 'conj' && ans[j].k !== 'and')) return false
+    if ((ans[j].cls === 'prep' && ans[j].k !== 'of') || ans[j].cls === 'aux' || (ans[j].cls === 'conj' && ans[j].k !== 'and')) return false
   }
   return false
 }
@@ -242,7 +242,7 @@ export function prepSame(ans: Tok[], i: number, b: string, lex: Lexicon): boolea
   if (isIn(HEAD_PREPS[pair], ans[i - 1]) || verbHead(ans, i, VERB_PREPS[pair], lex)) return true
   // made of leather 는 made from leather 도 되지만, 모양이 바뀐 것(Cheese is made from milk)에는 of 를 쓰지 않는다
   if (a === 'of' && b === 'from' && ans[i - 1]?.k === 'made') return true
-  if (pair === 'beneath|under' || pair === 'below|beneath') return true
+  if (pair === 'beneath|under' || pair === 'below|beneath' || pair === 'under|underneath' || pair === 'beneath|underneath') return true
   if (pair === 'during|in' && ans.slice(i + 1, i + 3).some((x) => x.k === 'absence')) return true
   // repaired it within / in two hours
   if (pair === 'in|within' && ans.slice(i + 2, i + 4).some((x) => TIME_NOUN.test(x.k)) && (/^\d/.test(next?.k ?? '') || next?.cls === 'art' || /^(one|two|three|four|five|six|seven|eight|nine|ten|few)$/.test(next?.k ?? ''))) return true

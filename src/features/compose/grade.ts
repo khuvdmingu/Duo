@@ -4,6 +4,7 @@ import { classifySpelling, type SpellKind } from '@/srs/mistakes'
 import type { Item, Slot } from './items'
 import { numEither, prepSame, ZERO } from './items'
 import { matchNumbers } from './numbers'
+import { swapPhrases } from './phraseSame'
 import { isPlaceSpot } from './prepSpot'
 import { sameHere, synWrongHere, WEEKDAY } from './sameHere'
 import { causeVerb, helpTo, looseForms, otherWord, realWord, relSwap, sameFunc, senseVerb, synonym, thatFine, toIngBoth, uncount, whoFine } from './wordDiff'
@@ -251,7 +252,8 @@ function classifySub(R: Tok[], A: Tok[], ri: number, ai: number, ctx: ClassifyCt
   const [r, a] = same ? [same[0], asVerb(R, ri, same[1], ctx.lex)] : [R[ri], A[ai]]
   const base = { ri, ai, want: r.t, got: a.t }
   const fine = ctx.heard ? null : sameHere(R, ri, A, ai, ctx.lex, ctx.ko)
-  if (fine) return { ...fine, hard: false, ...base }
+  // 연어의 첫 동사(give a speech)는 아래의 동사 고르기가 본다
+  if (fine && !(ctx.colloc && LIGHT_VERBS.has(r.lem ?? r.k) && LIGHT_VERBS.has(a.lem ?? a.k))) return { ...fine, hard: false, ...base }
   if (r.cls === 'art' && a.cls === 'art') {
     const an = (x: string) => x === 'a' || x === 'an'
     if (an(r.k) && an(a.k)) return { gp: 'art', sub: 'aan', hard: true, ...base }
@@ -322,6 +324,8 @@ function orderFine(R: Tok[], ri: number, lex: Lexicon): boolean {
   if (!y) return false
   if ((x.k === 'not' && y.k === 'to') || (x.k === 'to' && y.k === 'not')) return true
   const [ly, verb] = [isLyAdv(lex), isVerbTok(lex)]
+  // only has basic features ↔ has only basic features
+  if ((x.k === 'only' && (verb(y) || y.k === 'has' || y.k === 'have')) || (y.k === 'only' && (verb(x) || x.k === 'has' || x.k === 'have'))) return true
   if (verb(x) && !x.comma && ly(y)) return true
   // quickly closed the door 는 목적어 앞에 부사를 끼울 수 없다
   return ly(x) && verb(y) && (!z || !!y.comma || z.cls === 'prep' || z.cls === 'conj')
@@ -347,6 +351,10 @@ function classifyDel(R: Tok[], ri: number, ctx: ClassifyCtx): Diff {
   if (/^(who|which|that)$/.test(r.k) && ri > 0 && !R[ri - 1].cls && R[ri + 1] && (R[ri + 1].cls === 'aux' || R[ri + 1].cls === 'modal' || /^(past|3sg)$/.test(R[ri + 1].form ?? '') || (!R[ri + 1].cls && !R[ri + 1].form && (R[ri - 1].form === 'pl' || /^(people|those|children|men|women)$/.test(R[ri - 1].k)))))
     return { gp: 'word', sub: 'reldrop', hard: true, ...base }
   // Most shops close (on) Sunday
+  // neither did the second (one)
+  if (r.k === 'one' && !ctx.heard && /^(first|second|third|last|next|other|latter|former)$/.test(R[ri - 1]?.k ?? '')) return { gp: 'word', sub: 'syn', hard: false, ...base }
+  // so thick (that) my spoon stood up
+  if (r.k === 'that' && !ctx.heard && R[ri - 2]?.k === 'so' && !R[ri - 1].cls && /^(art|pron)$/.test(R[ri + 1]?.cls ?? '')) return { gp: 'word', sub: 'that', hard: false, ...base }
   if (r.k === 'on' && ri > 1 && !ctx.heard && WEEKDAY.test(R[ri + 1]?.k ?? '')) return { gp: 'prep', sub: 'either', hard: false, ...base }
   if (r.cls === 'prep') return { gp: 'prep', sub: 'drop', hard: true, ...base }
   if (ri === 0 && r.cls === 'pron') return { gp: 'subj', sub: 'drop', hard: true, ...base }
@@ -681,6 +689,18 @@ export function gradeWrite(item: Item, text: string, lex: Lexicon, srcEnRaw: str
     missed.push({ gp: 'spell', sub: 'apos', hard: false, got: w, want: to })
     return to
   })
+  // 덩어리째 바꿔 쓴 말(a lot of ↔ many)은 정답의 말로 바꿔 채점하고 무른 차이로 알려 준다. 그대로 채점한 것이 더 나으면 그쪽을 쓴다
+  if (!heard) {
+    const ph = swapPhrases(typed, want, [...srcEnRaw.toLowerCase().matchAll(/\[([^\]]+)\]/g)].flatMap((m) => m[1].split(' ')))
+    if (ph.swaps.length) {
+      const soft: Diff[] = [...ph.swaps.map((x): Diff => ({ gp: 'word', sub: 'syn', hard: false, ...x })), ...missed]
+      const own = swapOwn(ph.text, want)
+      const g = gradeWritten(item, matchNumbers(own.text, want), lex, srcEnRaw, heard)
+      const diffs = [...g.diffs, ...own.diffs, ...soft]
+      const plain = gradeWritten(item, matchNumbers(typed, want), lex, srcEnRaw, heard)
+      if (plain.res !== 'ok' && plain.res !== 'soft') return { res: own.diffs.length ? resultOf(diffs, g.res !== 'miss') : g.res === 'ok' ? 'soft' : g.res, diffs }
+    }
+  }
   const own = swapOwn(typed, want)
   const g = gradeWritten(item, matchNumbers(own.text, want), lex, srcEnRaw, heard)
   if (own.diffs.length) {

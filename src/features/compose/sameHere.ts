@@ -11,7 +11,7 @@ import { aOrAn, DETERMINERS, TEAM_LIKE, theOnlyAt, type GP, type Lexicon, type T
 const BOTH = (
   'protester|demonstrator strange|unusual illness|disease researcher|scientist select|choose bike|bicycle couch|sofa cab|taxi jail|prison truck|lorry math|maths math|mathematics ' +
   'ad|advertisement lab|laboratory grandma|grandmother grandpa|grandfather huge|enormous clever|smart frequently|often entirely|completely totally|completely nevertheless|nonetheless therefore|thus ' +
-  'vanish|disappear yell|shout'
+  'vanish|disappear yell|shout cheap|inexpensive well-paid|well-paying'
 ).split(' ')
 /** 정답 > 내가 쓴 말. 거꾸로는 안 된다 (big deal 자리의 huge 는 되지만 receive 자리가 아닌 get 은 뜻이 많다) */
 const EASIER = (
@@ -23,14 +23,15 @@ const EASIER = (
   'discover>find inform>tell occur>happen comprehend>understand weep>cry'
 ).split(' ')
 /** 동사로 쓰인 자리에서만 */
-const VERBS = 'praise|commend respond|reply complete>finish repair>fix fund|finance permit|allow signify|mean assist>help'.split(' ')
+const VERBS = 'connect|link call|phone praise|commend respond|reply complete>finish repair>fix fund|finance permit|allow signify|mean assist>help'.split(' ')
+/** 오르내리는 것 */
+const LEVEL = /\b(prices?|output|sales|temperatures?|rates?|numbers?|costs?|profits?|values?|demand|production|population|income|stocks?|unemployment|inflation|exports?|imports?)\b/
 /** 둘레에 이런 말이 있을 때만. at: next = 바로 뒤 네 낱말, before = 앞, all = 문장 */
 const NEAR: [string, 'next' | 'before' | 'all', RegExp, true?][] = [
   ['raise|collect', 'next', /^(\w+ )?(money|funds?|donations?)\b/],
   ['reduce|cut', 'next', /\b(costs?|expenses?|spending|prices?|budgets?)\b/],
   ['see|watch', 'next', /\b(parade|show|game|match|movie|film|play|concert|performance|fireworks|sunset|sunrise|race)\b/],
   ['search|look', 'next', /^for\b/, true],
-  ['only|just', 'next', /^(a|an|one|two|three|four|five) /],
   // business class, first class 는 course 가 아니다
   ['course|class', 'before', /\b(offer|offers|offered|take|takes|took|taking|teach|teaches|taught|attend|attended|attending|evening|online)\b(?!.*\b(business|first|economy)$)/],
   ['study|research', 'before', /\b(the|this|our|their|new|recent)$/],
@@ -40,6 +41,19 @@ const NEAR: [string, 'next' | 'before' | 'all', RegExp, true?][] = [
   ['water|moisture', 'all', /\b(soil|skin)\b/],
   ['contain|hold', 'before', /\b(bottle|box|cup|jar|tank|glass|bag|bucket|container)$/],
   ['contain>include', 'before', /\b(medicine|book|list|package|report|kit|meal|dish)$/],
+  ['transport|transportation', 'before', /\bpublic$/],
+  ['missing|lost', 'before', /\b(the|a|his|her|my|their|our)$/],
+  ['final|last', 'next', /^(piece|slice|one|chapter|page|day|exam|game|match|minute|stage|round|step|lap|scene|episode)\b/],
+  ['piece|slice', 'next', /^of (cake|pizza|bread|pie|cheese|toast|ham)\b/],
+  ['small|young', 'next', /^(children|child|kids?)\b/],
+  ['some|certain', 'next', /^(parts|areas|regions|countries|cases|people|foods|places|animals|plants|students|companies)\b/],
+  ['part|region', 'next', /^of the (world|country|city|island)\b/],
+  ['part|area', 'next', /^of the (world|country|city|island)\b/],
+  ['region|area', 'all', /\S/],
+  ['give|make', 'next', /\b(speech|presentation)\b/],
+  ['take|ride', 'next', /\b(train|bus|subway)\b/],
+  ['much|far', 'next', /^(\w+er|more|less|better|worse)\b/],
+  ...['fall|drop', 'fall|decrease', 'fall|decline', 'drop|decrease', 'drop|decline', 'decrease|decline', 'rise|increase', 'rise|climb'].map((p): [string, 'all', RegExp] => [p, 'all', LEVEL]),
   ['win|capture', 'next', /\b(championship|title|crown|medal)\b/],
   // 단어장의 표제어는 영국 철자(practise)다
   ['train|practice', 'next', /^(all|every|hard|together|daily|for)\b/, true],
@@ -72,7 +86,17 @@ function bases(t: Tok): [string, string][] {
 }
 
 const words = (T: readonly Tok[], i: number, j: number) => T.slice(Math.max(0, i), j).map((t) => t.k).join(' ')
-const asVerbHere = (R: readonly Tok[], i: number) => (i === 0 && !!R[1]?.cls) || /^(past|pp|ing|3sg)$/.test(R[i].form ?? '') || R[i - 1]?.cls === 'modal' || /^(to|i|you|we|they|not|please|and)$/.test(R[i - 1]?.k ?? '') || (!!R[i].end && /^(do|does|did)$/.test(R.slice(0, i).find((t) => t.cls === 'aux')?.k ?? ''))
+const asVerbHere = (R: readonly Tok[], i: number) => (i === 0 && !!R[1]?.cls) || /^(past|pp|ing|3sg)$/.test(R[i].form ?? '') || R[i - 1]?.cls === 'modal' || R[i - 1]?.form === 'pl' || /^(to|i|you|we|they|not|please|and)$/.test(R[i - 1]?.k ?? '') || (!!R[i].end && /^(do|does|did)$/.test(R.slice(0, i).find((t) => t.cls === 'aux')?.k ?? ''))
+
+/** gets early access: 꾸미는 말 뒤에 이름말이 온다 (got angry with him, got home 은 아니다) */
+const nounAhead = (R: readonly Tok[], i: number, lex: Lexicon) => {
+  for (let j = i + 1; j < Math.min(R.length, i + 4); j++) {
+    if (R[j].cls) return false
+    const pos = lex.pos.get(R[j].w ?? '') ?? []
+    if (pos.includes('n') && !pos.includes('adv') && !pos.includes('adj')) return true
+  }
+  return false
+}
 
 /** 유의어라도 이 자리에는 못 쓰나 */
 export function synWrongHere(R: readonly Tok[], i: number, a: Tok, lex: Lexicon): boolean {
@@ -80,7 +104,7 @@ export function synWrongHere(R: readonly Tok[], i: number, a: Tok, lex: Lexicon)
   if ((a.lem ?? a.k) === 'get' && R[i - 1]?.lem === 'be') return true
   // got a letter 는 received 로 바꿔도 되지만 got angry, got home 은 안 된다
   const n = R[i + 1]
-  if ((R[i].lem ?? R[i].k) === 'get' && /^(receive|obtain|gain|acquire)$/.test(a.lem ?? a.k)) return !(n?.cls === 'art' || (n && DETERMINERS.has(n.k)) || /^(it|them)$/.test(n?.k ?? ''))
+  if ((R[i].lem ?? R[i].k) === 'get' && /^(receive|obtain|gain|acquire)$/.test(a.lem ?? a.k)) return !(n?.cls === 'art' || (n && DETERMINERS.has(n.k)) || /^(it|them)$/.test(n?.k ?? '') || nounAhead(R, i, lex))
   return verbInNounSpot(R, i, a, lex)
 }
 
@@ -134,6 +158,10 @@ function funcOk(R: readonly Tok[], ri: number, A: readonly Tok[], ai: number, ko
   // only one bathroom 의 one 은 수를 세는 말이라 a 로 못 바꾼다
   if (one && r.k === 'one' && (a.k === 'a' || a.k === 'an')) return !!mine && !/^(only|just|exactly|everyone|wants?|than|at|least)$/.test(R[ri - 1]?.k ?? '') && aOrAn(mine) === a.k
   if (one && a.k === 'one' && (r.k === 'a' || r.k === 'an')) return ri === 0 && next !== 'single'
+  // has only basic features ↔ has just ~. has only arrived 는 다른 말이다
+  if (/^(only|just)$/.test(r.k) && /^(only|just)$/.test(a.k)) return /^(a|an|one|two|three|four|five)$/.test(next) || (/^(has|have|had|takes?|took|costs?|needs?|with|in|after|for|eats?|ate)$/.test(R[ri - 1]?.k ?? '') && !!R[ri + 1] && !R[ri + 1].form)
+  // enquire whether ↔ enquire if
+  if (/^(if|whether)$/.test(r.k) && /^(if|whether)$/.test(a.k)) return next !== 'or' && R.slice(Math.max(0, ri - 3), ri).some((t) => /^(ask|enquire|inquire|wonder|know|check|see|tell|sure|find|question|remember)$/.test(t.lem ?? t.k))
   if (r.k === 'when' && a.k === 'if') return /면[\s,.]/.test(ko) && !/때/.test(ko)
   // The team gave their coach. 거꾸로 staff, couple 처럼 사람 여럿으로만 보는 말은 its 로 못 받는다
   if (r.k === 'its' && a.k === 'their') return R.slice(0, Math.min(3, ri)).some((t) => t.form !== 'pl' && TEAM_LIKE.has(t.lem ?? t.k))

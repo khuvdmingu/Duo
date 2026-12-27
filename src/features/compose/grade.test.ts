@@ -134,9 +134,11 @@ describe('같음 · 받아 주는 꼴', () => {
   })
 
   it('이웃한 두 낱말의 차례만 바뀐 것은 어순 하나로 본다 (12/27)', () => {
-    const g = gradeWrite(item('She saw only the [hotel].'), 'She only saw the hotel', lex, 'She saw only the [hotel].')
-    expect(g.diffs.map((d) => [d.gp, d.sub, d.got, d.want])).toEqual([['order', 'near', 'only saw', 'saw only']])
+    const g = gradeWrite(item('The [hotel] is very old.'), 'The hotel very is old', lex, 'The [hotel] is very old.')
+    expect(g.diffs.map((d) => [d.gp, d.sub, d.got, d.want])).toEqual([['order', 'near', 'very is', 'is very']])
     expect(g.res).toBe('near')
+    // only 는 동사 앞에도 흔히 온다
+    expect(gradeWrite(item('She saw only the [hotel].'), 'She only saw the hotel', lex, 'She saw only the [hotel].').res).toBe('soft')
   })
 
   it('하나로도 여럿으로도 보는 주어 뒤의 동사는 둘 다 맞다 (12/27)', () => {
