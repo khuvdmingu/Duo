@@ -603,12 +603,14 @@ function Practice({ rows, onExit, tipsOf }: { rows: MistakeRow[]; onExit: () => 
       <div className="action-bar flex flex-col gap-2">
         {r.skill === 'meaning' && shown ? (
           <div className="grid grid-cols-2 gap-2">
-            <Button size="lg" variant="outline" onClick={next}>
+            <Button size="lg" variant="outline" onClick={() => performance.now() - shownAt.current >= 300 && next()}>
               몰랐어요
             </Button>
             <Button
               size="lg"
               onClick={() => {
+                // 「뜻 보기」를 두 번 누르면 뜻을 보기 전에 채점됐다 (12/28)
+                if (performance.now() - shownAt.current < 300) return
                 setScore((s) => s + 1)
                 next()
               }}

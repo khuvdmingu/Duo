@@ -117,6 +117,7 @@ export function RiddleScreen({ onExit }: { onExit: () => void }) {
   /** 방금 이 화면에서 맞혔나 (다시 열면 색종이를 또 뿌리지 않는다) */
   const [cheer, setCheer] = useState(false)
   const input = useRef<HTMLInputElement>(null)
+  const wentAt = useRef(-1000)
   const [fine] = useState(fineMotion)
   /** 틀릴 때마다 하나씩: 쓰는 칸이 고개를 젓는다 */
   const [no, setNo] = useState(0)
@@ -164,6 +165,9 @@ export function RiddleScreen({ onExit }: { onExit: () => void }) {
   const solvedSay = open === 1 ? '첫 단서에 바로 맞혔어요!' : `단서 ${open}개로 맞혔어요!`
 
   const go = async (text: string, right: boolean) => {
+    // 두 번 누르면 단서가 둘 열리거나, 같은 자리에 뜬 「정답 보기」까지 눌려 그날 문제가 끝났다 (12/28)
+    if (performance.now() - wentAt.current < 300) return
+    wentAt.current = performance.now()
     const next = step(state, text, right)
     setR({ word, state: next })
     setTyped('')
