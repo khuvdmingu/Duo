@@ -13,9 +13,9 @@ export function PrepScene({ ds }: { ds: readonly Diff[] }) {
         <figure key={who} className="flex min-w-0 flex-col gap-1">
           <img src={prepArtUrl(p)} alt="" loading="lazy" decoding="async" className="aspect-square w-full rounded-lg object-cover" />
           <figcaption className="text-meta leading-5 text-muted-foreground">
-            {who}{' '}
-            <span lang="en" className="font-word font-semibold text-foreground">{p}</span>
-            <span className="block">{prepKo(p)}</span>
+            <span className="block">{who}</span>
+            <span lang="en" className="font-word font-semibold text-foreground">{p}</span>{' '}
+            <span className="inline-block">{prepKo(p)}</span>
           </figcaption>
         </figure>
       ))}
