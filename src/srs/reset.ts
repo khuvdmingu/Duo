@@ -1,11 +1,13 @@
 import { db, getKV, setKV } from '@/db/db'
 import { autoBackup } from '@/backup/backup'
-import type { CardRow, LogRow, PlacementResult, PosAsked } from '@/data/types'
+import type { CardRow, Decision, LogRow, PlacementResult, PosAsked, Word } from '@/data/types'
 import { countComposeLog, dropComposeDays } from '@/features/compose/round'
-import { reviveCard, schedulerFor, type Grade } from './scheduler'
+import { goalLevels, graduateCard, keepsSkillsLocked } from './graduate'
+import { Rating, reviveCard, schedulerFor, type Grade } from './scheduler'
 import type { MeaningMix } from './meaningMix'
 import { senseKey } from './pos'
-import { UNLOCK_STABILITY } from './session'
+import { UNLOCK_STABILITY, failedCheckAt } from './session'
+import { isSnoozed } from './snooze'
 import { addDays, keptDay, type DayMap } from './streak'
 
 /*
@@ -53,6 +55,8 @@ async function collect(from: string, to: string) {
   const touched = await db.words.filter((w) => inRange(w.introducedAt) || inRange(w.decision?.at) || inRange(w.screened?.at)).toArray()
   const revert: { id: string; known: boolean }[] = []
   for (const w of touched) {
+    // 그 전에 「알아요」로 뺐고 이 기간에는 확인에서 틀리기만 한 단어: 새 단어가 아니라 확인을 기다리는 단어로 돌린다 (12/27)
+    if (failedCheckAt(w) && !inRange(w.decision?.at) && !inRange(w.screened?.at)) continue
     const before = await db.logs.where('wordId').equals(w.id).and((l) => l.at < start).count()
     if (!before) revert.push({ id: w.id, known: w.status === 'known' || w.decision?.kind === 'known' })
   }
@@ -81,16 +85,66 @@ export async function planReset(from: string, to: string): Promise<ResetPlan> {
   }
 }
 
-/** 남은 답 기록으로 카드 하나의 복습 간격을 처음부터 다시 셈 */
-async function replayCard(card: CardRow, logs: LogRow[]): Promise<CardRow> {
-  const sched = await schedulerFor(card.skill)
+interface Replayed {
+  card: CardRow
+  /** 남은 기록으로 다시 본 「알아요」 확인과 재확인 */
+  check?: Mark
+  recheck?: Mark
+}
+type Mark = NonNullable<Decision['check']>
+
+/**
+ * 남은 답 기록으로 카드 하나의 복습 간격을 처음부터 다시 셈.
+ * 「알아요」로 뺀 단어의 뜻 카드는 채점할 때(session.ts applyReview)와 같은 졸업 규칙을 따른다
+ * (12/27: 졸업이 빠져 33일 뒤 확인이 5일 뒤로 바뀌었고, 졸업 표시는 남아 다시 졸업하지도 못했다)
+ */
+async function replayCard(old: CardRow, logs: LogRow[], w?: Word): Promise<Replayed> {
+  const { grad: _g, spelled: _s, ...bare } = old
+  const sched = await schedulerFor(old.skill)
   if (!logs.length) {
     const fresh = sched.newCard({ now: new Date() })
-    return { ...card, fsrs: fresh, due: fresh.dueAt.getTime() }
+    return { card: { ...bare, fsrs: fresh, due: fresh.dueAt.getTime() } }
   }
-  let f = sched.newCard({ now: new Date(logs[0].at) })
-  for (const l of logs) f = sched.review({ card: reviveCard(f), grade: l.rating as Grade, now: new Date(l.at) }).card
-  return { ...card, fsrs: f, due: f.dueAt.getTime() }
+  const knownFrom = old.skill === 'meaning' && w?.decision?.kind === 'known' ? w.decision.at : Infinity
+  let card: CardRow = { ...bare, fsrs: sched.newCard({ now: new Date(logs[0].at) }) }
+  let check: Mark | undefined
+  let recheck: Mark | undefined
+  for (const l of logs) {
+    const now = new Date(l.at)
+    const ok = l.rating !== Rating.Again
+    const before = reviveCard(card.fsrs)
+    const f = sched.review({ card: before, grade: l.rating as Grade, now }).card
+    const { grad, ...rest } = card
+    card = { ...rest, fsrs: f, due: f.dueAt.getTime() }
+    // 확인을 기다리거나 졸업해 있는 동안만 (한 번 틀리면 배우는 단어가 된다)
+    if (l.at < knownFrom || check?.ok === false || recheck?.ok === false) continue
+    if (grad) {
+      recheck = { at: l.at, ok }
+      if (!ok) {
+        const fresh = sched.review({ card: sched.newCard({ now, cardId: old.id }), grade: Rating.Again, now }).card
+        card = { ...card, fsrs: { ...fresh, lapses: before.lapses + 1 }, due: fresh.dueAt.getTime() }
+      }
+    } else if (ok && !recheck && l.rating >= Rating.Good && !l.hint) card = graduateCard(card, now)
+    // 「10문제」 확인은 볼 때마다 확인 결과를 새로 적는다 (DecisionsScreen)
+    if (!grad && (!check || l.fmt === 'check')) check = { at: l.at, ok }
+  }
+  if (old.skill === 'spelling' && logs.some((l) => l.correct)) card = { ...card, spelled: 1 }
+  return { card, check, recheck }
+}
+
+/** 다시 센 결과에 맞춰 「알아요」 단어의 확인 기록과 상태를 고친다. 그 기간 밖에서 적은 확인은 답 기록이 없어도 남긴다 */
+function redecide(w: Word, r: Replayed, inRange: (t?: number) => boolean): Partial<Word> {
+  const d = w.decision
+  if (d?.kind !== 'known') return {}
+  const keep = (m?: Mark) => (m && !inRange(m.at) ? m : undefined)
+  const { check: c0, recheck: r0, ...base } = d
+  const check = r.check ?? keep(c0)
+  const recheck = r.recheck ?? keep(r0)
+  const decision: Decision = { ...base, ...(check ? { check } : {}), ...(recheck ? { recheck } : {}) }
+  // 그 기간에 확인에서 틀려 배우는 단어가 됐던 것: 남은 기록에도 틀린 답이 있으면 그때로, 없으면 다시 아는 단어로
+  if (w.status !== 'learning' || !failedCheckAt(w) || !inRange(w.introducedAt)) return { decision }
+  const failed = [check, recheck].find((m) => m?.ok === false)
+  return failed ? { decision, introducedAt: failed.at } : { decision, status: 'known', introducedAt: undefined }
 }
 
 /** 가장 길게 이어진 연속 학습 일수 (streakOf 와 같은 기준으로: 실험실 「연속 기록 다시 짜기」로 이어진 날도 든다, 12/25) */
@@ -117,6 +171,7 @@ export async function applyReset(from: string, to: string): Promise<ResetPlan> {
   if (!(await autoBackup('before-reset'))) throw new Error('지금 기록을 먼저 백업하지 못해서 되돌리기를 멈췄어요. 저장 공간을 확인하고 다시 해 주세요.')
   const plan = await planReset(from, to)
   const c = await collect(from, to)
+  const goal = await goalLevels()
 
   // 단어, 카드, 기록과 하루 기록까지 한 거래로 (12/27: 카드만 되돌리고 앱이 꺼지면 연속 기록과 출석, 문장 만들기는 그대로 남아 서로 어긋났다)
   await db.transaction('rw', db.words, db.cards, db.logs, db.batches, db.kv, async () => {
@@ -155,15 +210,21 @@ export async function applyReset(from: string, to: string): Promise<ResetPlan> {
       const card = await db.cards.get(id)
       if (!card) continue
       const logs = (await db.logs.where('cardId').equals(id).toArray()).sort((a, b) => a.at - b.at)
-      await db.cards.put(await replayCard(card, logs))
+      const w = await db.words.get(card.wordId)
+      const r = await replayCard(card, logs, w)
+      // 「당분간 안 보기」로 미룬 단어는 그날까지 그대로 미룬다
+      await db.cards.put(isSnoozed(w, Date.now()) && card.unlocked === 1 ? { ...r.card, due: Math.max(r.card.due, w!.snoozeUntil!) } : r.card)
+      if (w && card.skill === 'meaning') await db.words.update(w.id, redecide(w, r, c.inRange))
       replayed.add(card.wordId)
     }
     // 3) 뜻 카드가 아직 덜 익었으면, 기록 없는 빈칸·듣기 카드는 다시 잠근다
     for (const wordId of replayed) {
       const cards = await db.cards.where('wordId').equals(wordId).toArray()
       const meaning = cards.find((x) => x.skill === 'meaning')
-      if (!meaning || (meaning.fsrs.reps >= UNLOCK_REPS && meaning.fsrs.stability >= UNLOCK_STABILITY)) continue
-      for (const x of cards.filter((x) => x.skill === 'spelling' || x.skill === 'listening')) {
+      // 다시 「아는 단어」가 된 것도 잠근다 (확인에서 틀려 열렸던 카드). 철자를 틀려 직접 연 카드(openedBy)는 그대로
+      const shut = keepsSkillsLocked(await db.words.get(wordId), goal)
+      if (!meaning || (!shut && meaning.fsrs.reps >= UNLOCK_REPS && meaning.fsrs.stability >= UNLOCK_STABILITY)) continue
+      for (const x of cards.filter((x) => (x.skill === 'spelling' || x.skill === 'listening') && !(shut && x.openedBy))) {
         const has = await db.logs.where('cardId').equals(x.id).count()
         if (!has && x.unlocked) await db.cards.update(x.id, { unlocked: 0 })
       }

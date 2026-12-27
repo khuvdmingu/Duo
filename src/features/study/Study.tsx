@@ -15,7 +15,7 @@ import { Progress } from '@/components/ui/progress'
 import { TopBar, useScreenTitle } from '@/components/TopBar'
 import { db } from '@/db/db'
 import type { CardRow, Settings, Word } from '@/data/types'
-import { applyReview, buildQueue, easyStrictNow, getSettings, introduceWord, missSpelling, readSettings, pendingChecks, restoreSnapshot, takeSnapshot, onlyEarly, rewindRecall, type QueueItem, type UndoSnapshot } from '@/srs/session'
+import { applyReview, askByChoice, buildQueue, easyStrictNow, getSettings, introduceWord, missSpelling, readSettings, pendingChecks, restoreSnapshot, takeSnapshot, onlyEarly, rewindRecall, type QueueItem, type UndoSnapshot } from '@/srs/session'
 import { checkDaysOf } from '@/srs/graduate'
 import { Rating } from 'ts-fsrs'
 import { dayKey, markTodayDone, recordAnswer, recordNewWord, unrecordAnswer, unrecordNewWord, unrecordSession } from '@/srs/streak'
@@ -1600,8 +1600,8 @@ function ReviewCard({ item, rate, mode, hint, quiz, strictEasy = false, pictureQ
         return <SpellingCard key={key} word={item.word} onDone={(r) => onDone({ ...r, asFill: true, fmt: 'fill', ex: quizExampleKey(item.word, ex) })} exampleIndex={ex} hint={hint} />
       return <MeaningCard key={key} word={item.word} rate={rate} mode={mode} onDone={(r) => onDone({ ...r, fmt: 'card', ex: exampleKey(item.word, ex) })} exampleIndex={ex} strict={strict} />
     case 'spelling':
-      // 철자 카드 첫 단계는 맞는 철자 고르기, 한 번 맞힐 때까지 (처음 틀리면 기억이 1일 아래로 남는다), 그다음부터 직접 쓰기
-      if (item.card.fsrs.reps === 0 || (item.card.fsrs.lapses === 0 && item.card.fsrs.stability < 1))
+      // 철자 카드 첫 단계는 맞는 철자 고르기, 한 번 맞힐 때까지. 그다음부터 직접 쓰기 (srs/session.ts askByChoice)
+      if (askByChoice(item.card))
         return <SpellChoiceCard key={key} word={item.word} onDone={(r) => onDone({ ...r, fmt: 'choice', ex: quizExampleKey(item.word, ex) })} exampleIndex={ex} hint={hint} picture={picture} />
       return <SpellingCard key={key} word={item.word} onDone={(r) => onDone({ ...r, fmt: 'type', ex: quizExampleKey(item.word, ex, senses) })} exampleIndex={ex} hint={hint} picture={picture} senses={senses} />
     case 'listening':

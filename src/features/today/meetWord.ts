@@ -4,7 +4,8 @@ import type { Word } from '@/data/types'
 import { startOfToday } from '@/lib/utils'
 import { knowState, type KnowKey } from '@/srs/progress'
 import { reviveCard } from '@/srs/scheduler'
-import { introduceWord, restoreSnapshot, takeSnapshot, type UndoSnapshot } from '@/srs/session'
+import { flipDecision, introduceWord, restoreSnapshot, takeSnapshot, type UndoSnapshot } from '@/srs/session'
+import { isSnoozed, unsnoozeWord } from '@/srs/snooze'
 import { recordNewWord, unrecordNewWord } from '@/srs/streak'
 import type { TodayItem } from './todayData'
 
@@ -71,7 +72,8 @@ export async function meet(x: TodayWord, now = Date.now()): Promise<Met> {
 /**
  * 「외울게요」: 모르는 단어로 담는다.
  * - 단어장에 없으면 새로 넣고, 만난 문장을 예문으로 (직접 넣기와 같은 규칙)
- * - 안 배운 단어, 안다고 해 둔 단어는 처음부터 외운다 (고른 단어 화면에서 「외울게요」로 바꾸는 것과 같음)
+ * - 안 배운 단어는 처음부터 외운다. 안다고 해 둔 단어는 고른 단어 화면에서 「외울게요로」 바꾸는 것과 같다:
+ *   복습한 적이 있으면 쌓인 기억을 그대로 두고, 없거나 확인만 맞혔으면 처음부터 (12/27: 늘 카드를 새로 만들었다)
  * - 배우던 단어는 쌓인 기억을 지우지 않고 뜻 카드만 오늘 복습으로 당긴다
  */
 export async function saveMet(x: TodayWord, from: Pick<TodayItem, 'en' | 'enKo'>, now = new Date()): Promise<MetUndo> {
@@ -91,6 +93,8 @@ export async function saveMet(x: TodayWord, from: Pick<TodayItem, 'en' | 'enKo'>
     addedAt: now.getTime(),
   }
   const snap = await takeSnapshot(word.id)
+  // 미뤄 둔 단어면 빈칸, 듣기 카드도 원래 복습일로 (아래에서 뜻 카드만 오늘로 당긴다)
+  if (isSnoozed(found ?? undefined, now.getTime())) await unsnoozeWord(word.id, now.getTime())
   if (!found) await db.words.add(word)
   else if (!found.ko || found.snoozeUntil || found.suspendedFrom) await db.words.update(word.id, { ko: found.ko || x.ko, snoozeUntil: undefined, suspendedFrom: undefined })
 
@@ -103,7 +107,8 @@ export async function saveMet(x: TodayWord, from: Pick<TodayItem, 'en' | 'enKo'>
     })
     return { how: 'pull', snap }
   }
-  await introduceWord(word, { now, via: 'today' })
+  if (word.status === 'known' && !(await flipDecision(word, 'learn', now, 'today'))) return { how: 'pull', snap }
+  if (word.status !== 'known') await introduceWord(word, { now, via: 'today' })
   await recordNewWord()
   return { how: 'intro', snap }
 }

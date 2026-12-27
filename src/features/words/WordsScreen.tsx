@@ -15,6 +15,7 @@ import { ask } from '@/lib/ask'
 import { cn, plainDots } from '@/lib/utils'
 import { introduceWord } from '@/srs/session'
 import { moveSenseCards, planSenseMove } from '@/srs/senseCards'
+import { snoozeWord, unsnoozeWord } from '@/srs/snooze'
 import { KNOW_LABEL, knowState, type KnowKey } from '@/srs/progress'
 import { POS_KO, PosTag, SpeakButton, WordDetail } from '@/features/study/WordDetail'
 import tagDefs from '../../../data/lexicon/tags.json'
@@ -618,21 +619,15 @@ function WordSheet({ word, card, onClose }: { word: Word; card?: CardRow; onClos
   /** 당분간 안 보기 (말해보카 「당분간 복습하지 않기」): 열린 카드의 다음 복습만 뒤로 미룬다. 기억 기록은 그대로 */
   async function snooze(days: number, label: string) {
     const until = Date.now() + days * 86_400_000
-    const cs = await db.cards.where('wordId').equals(w.id).toArray()
-    await db.cards.bulkPut(cs.map((c) => (c.unlocked === 1 && c.due < until ? { ...c, due: until } : c)))
-    await db.words.update(w.id, { snoozeUntil: until })
+    const cs = await snoozeWord(w.id, until)
     setW({ ...w, snoozeUntil: until })
-    setCards(cs.map((c) => (c.unlocked === 1 && c.due < until ? { ...c, due: until } : c)).sort((a, b) => SKILL_ORDER.indexOf(a.skill) - SKILL_ORDER.indexOf(b.skill)))
+    setCards(cs.sort((a, b) => SKILL_ORDER.indexOf(a.skill) - SKILL_ORDER.indexOf(b.skill)))
     setMsg(`${label} 동안 복습에 안 나와요. 기억 기록은 그대로예요.`)
   }
 
   /** 미룬 것 취소: 지금 바로 복습에 나오게 */
   async function unsnooze() {
-    const now = Date.now()
-    const cs = await db.cards.where('wordId').equals(w.id).toArray()
-    const next = cs.map((c) => (c.unlocked === 1 && c.due > now ? { ...c, due: Math.min(c.due, new Date(c.fsrs.dueAt).getTime() || now) } : c))
-    await db.cards.bulkPut(next)
-    await db.words.update(w.id, { snoozeUntil: undefined })
+    const next = await unsnoozeWord(w.id)
     setW({ ...w, snoozeUntil: undefined })
     setCards(next.sort((a, b) => SKILL_ORDER.indexOf(a.skill) - SKILL_ORDER.indexOf(b.skill)))
     setMsg('다시 원래 복습 일정대로 나와요.')
