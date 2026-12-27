@@ -247,7 +247,14 @@ export function Home({ go, onFeature, onStudy, startReq = 0, onStartHandled }: {
       const reading = { next: nextReading(rd), read: Object.keys(rd).length }
       // 「괜찮아요」로 넘긴 수준은 확인이 8개 더 쌓일 때까지 다시 묻지 않는다
       const dismissed = await getKV<Record<string, number>>('bulkWatchDismiss', {})
-      const watch = (await bulkWatch()).filter((x) => x.checked >= (dismissed[x.level] ?? 0) + 8)
+      const watched = await bulkWatch()
+      // 넘긴 때보다 확인 수가 줄었으면 그 사이 되돌리고 다시 거른 것이다: 옛 값을 지운다 (12/28)
+      const old = watched.filter((x) => (dismissed[x.level] ?? 0) > x.checked)
+      if (old.length) {
+        for (const x of old) delete dismissed[x.level]
+        await setKV('bulkWatchDismiss', dismissed)
+      }
+      const watch = watched.filter((x) => x.checked >= (dismissed[x.level] ?? 0) + 8)
       const cs = { ...freshState(), ...(await getKV<Partial<ComposeState>>('composeState', {})) } as ComposeState
       const compose = { today: cs.day?.d === dayKey() ? cs.day.n : 0, lv: cs.lv, min: composeMinutes(cs) }
       setD({ s, goal, goalScreen, due, dueAll, held: dc.held, dueChecks: dc.checks, checkSec: await checkCardSec(), pace, forecast, newToday, newTarget: nt.value, tooMuch: nt.tooMuch, days, best, lastPlacement: placements.at(-1) ?? null, backupDays, picked, unscreened, mine, compose, overdue, slotFit, rank, reading, watch, sp, dex, labNudge })

@@ -157,6 +157,8 @@ export function CheckScreen({ mode, onExit, onDecisions, onScreening, onPlacemen
   const countOf = (b: 'auto' | number, p = pace) => (b === 'auto' ? autoScreenBatch(p) : b)
   // 글자마다 다시 뽑을 때 늦게 끝난 앞 요청이 이기지 않게 (12/20 D24: 150 을 치면 「시작 (15개)」가 남던 것)
   const batchSeq = useRef(0)
+  /** 시작 단추를 눌렀다: 늦게 끝난 되돌리기가 문제 목록을 바꾸지 않게 (12/28) */
+  const startedRef = useRef(false)
   const chooseBatch = async (b: 'auto' | number) => {
     const my = ++batchSeq.current
     setBatch(b)
@@ -481,6 +483,7 @@ export function CheckScreen({ mode, onExit, onDecisions, onScreening, onPlacemen
                 onClick={async () => {
                   fastSrc.current = fastOffer.src
                   batchSeq.current++
+                  startedRef.current = true
                   setItems(await buildFastScreening(fastOffer.levels))
                   setFast(fastOffer.levels)
                   setStarted(true)
@@ -496,7 +499,7 @@ export function CheckScreen({ mode, onExit, onDecisions, onScreening, onPlacemen
             void screeningProgress().then(setProg)
             // 그 사이에 시작했거나 개수를 바꿨으면 늦게 온 목록을 쓰지 않는다
             const my = ++batchSeq.current
-            void buildScreening(countOf(batch)).then((next) => my === batchSeq.current && setItems(next))
+            void buildScreening(countOf(batch)).then((next) => my === batchSeq.current && !startedRef.current && setItems(next))
           }} />}
           {selfGrade && !fastOffer && fastHint && (
             <div className="flex flex-col gap-2 rounded-lg border border-dashed border-primary/50 px-4 py-3 text-note">
@@ -601,6 +604,7 @@ export function CheckScreen({ mode, onExit, onDecisions, onScreening, onPlacemen
         <div className="action-bar">
           <Button size="lg" className="w-full" disabled={!items?.length} onClick={() => {
             batchSeq.current++
+            startedRef.current = true
             setStarted(true)
           }}>
             {items ? `시작 (${items.length}개)` : '준비 중…'}
