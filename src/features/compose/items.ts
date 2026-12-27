@@ -494,7 +494,20 @@ export function altOrders(ans: Tok[], lex: Lexicon): number[][] {
   const swapped = swapTail(ix, ans, lex)
   if (swapped) out.push(swapped)
   const starts = (i: number) => (ans[i].cls === 'prep' && !isInfinitiveTo(ans, i, lex)) || TIME_STARTERS.has(ans[i].k)
-  for (let i = Math.max(2, ans.length - 6); i < ans.length; i++) if (starts(i)) out.push([...ix.slice(i), ...ix.slice(0, i)])
+  /**
+   * 끝 덩어리를 앞으로 옮겨도 되나 (12/28): of, than, like, as 는 앞말에 붙어 다녀 떼지 않는다 (「than my bag the box is heavier」도 맞다고 했다).
+   * to, for, about, from 은 때나 장소일 때만, 때 말은 그 뒤가 정말 때 덩어리일 때만 (suddenly crossed the road 를 거른다)
+   */
+  const front = (i: number) => {
+    if (!starts(i)) return false
+    const c = ans.slice(i)
+    if (c[0].cls !== 'prep') return c.length === 1 || (c.length <= 3 && TIME_NOUN.test(c[c.length - 1].k))
+    if (/^(of|than|like)$/.test(c[0].k)) return false
+    // as a child, as a result 는 앞으로 갈 수 있다. as tall as his father 의 as 는 안 된다
+    if (c[0].k === 'as') return /^an?$/.test(c[1]?.k ?? '') && !ans.slice(0, i).some((x) => /^(as|same|such|so)$/.test(x.k))
+    return !/^(to|for|about|from)$/.test(c[0].k) || isTimeChunk(c) || isPlaceChunk(c, ans, i, lex)
+  }
+  for (let i = Math.max(2, ans.length - 6); i < ans.length; i++) if (front(i)) out.push([...ix.slice(i), ...ix.slice(0, i)])
   if (ans.length > 2 && starts(0)) {
     let j = ans.findIndex((x) => x.comma) + 1
     if (j <= 0 || j >= ans.length) {

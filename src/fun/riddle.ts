@@ -98,6 +98,9 @@ export function knownLetters(w: Word, s: Pick<RiddleState, 'guesses' | 'end'>): 
   return s.end ? a : out
 }
 
+/** 답에 흔한 꼬리만 붙인 말인가 (adequately, darkness). 앞글자만 같은 딴 단어(come 과 comedy, count 와 country)는 아니다 (12/28) */
+const isEnding = (n: string, lemma: string) => n.startsWith(lemma) && /^(s|es|d|ed|ing|ly|ness|ful|less)$/.test(n.slice(lemma.length))
+
 export type Verdict = 'right' | 'form' | 'again' | 'short' | 'wrong'
 /** 쓴 말 판정. form(다른 꼴, 한 식구), again(이미 쓴 말), short 는 기회를 쓰지 않는다 */
 export function judge(typed: string, w: Word, guesses: readonly string[]): Verdict {
@@ -105,7 +108,7 @@ export function judge(typed: string, w: Word, guesses: readonly string[]): Verdi
   if (n.length < 2) return 'short'
   if (acceptTyped(typed, w.lemma, acceptAlts(w, w.lemma))) return 'right'
   // 다른 꼴(decided)과 한 식구(adequate 의 adequately)는 답의 글자를 거의 다 보여 주니 기회도 안 쓰고 글자 칸도 채우지 않는다
-  if (formsOf(w).includes(n) || n.startsWith(w.lemma) || w.family?.includes(n)) return 'form'
+  if (formsOf(w).includes(n) || isEnding(n, w.lemma) || w.family?.includes(n)) return 'form'
   return guesses.includes(n) ? 'again' : 'wrong'
 }
 

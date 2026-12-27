@@ -510,7 +510,8 @@ export function recordPractice(s: ComposeState, item: Pick<RoundItem, 'key' | 's
   let gp = s.gp
   if (!a.hint && a.res !== 'self') {
     const good = a.res === 'ok' || a.res === 'soft'
-    rec.recent = [...rec.recent, mode === 'fast' ? (good ? (a.over ? 0.5 : 1) : 0) : scoreOf(a.res)].slice(-T.DICT_UP_N)
+    // 지금 띠의 문장만 센다: 「짧게」, 「길게」로 고른 판이나 단이 오른 뒤 남은 옛 단 문항이 띠를 움직였다 (12/28)
+    if (mode === 'fix' || item.band === undefined || item.band === cur.band) rec.recent = [...rec.recent, mode === 'fast' ? (good ? (a.over ? 0.5 : 1) : 0) : scoreOf(a.res)].slice(-T.DICT_UP_N)
     if (mode === 'fix') gp = updateGp(s.gp, item.stake, a.diffs, now, T.FIX_WEIGHT)
     else {
       if (mode === 'dict') rec.gp = updateGp(rec.gp ?? {}, item.stake, a.diffs, now)

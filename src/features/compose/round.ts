@@ -37,6 +37,8 @@ export interface ComposeLogRow {
   diffs?: ([GP, string] | [GP, string, 0])[]
   hint?: true
   retry?: true
+  /** 그 판 끝의 한 번 더 (12/28 부터, 약점을 다시 셀 때 뺀다) */
+  again?: true
   typed?: string
   /** 연습 꼴 (12/12): 듣고 쓰기 · 고치기. 없으면 만들기 — 만들기 통계는 이 칸이 있는 줄을 뺀다 */
   m?: Mode
@@ -462,6 +464,7 @@ export function recordAnswer(a: AnswerInput, now = Date.now()): Promise<ComposeS
     if (a.diffs.length) row.diffs = a.diffs.map((d): [GP, string] | [GP, string, 0] => (d.hard ? [d.gp, d.sub] : [d.gp, d.sub, 0]))
     if (a.hint) row.hint = true
     if (item.kind !== 'new') row.retry = true
+    if (item.kind === 'again') row.again = true
     if (a.typed && a.res !== 'ok') row.typed = a.typed
     const log = await getKV<ComposeLogRow[]>(LOG_KEY, [])
     log.push(row)
@@ -514,7 +517,7 @@ export async function countComposeLog(from: string, to: string): Promise<number>
  * 기록 줄로 약점 수를 처음부터 다시 계산한다 — recordAnswer · recordPractice 와 같은 규칙:
  * 힌트 · self · 그 판 끝의 한 번 더(again)는 빼고, 상자에서 다시 낸 문항과 고치기는 절반 무게, 듣고 쓰기는 따로(dict).
  * 만들기 줄의 retry 표시는 「상자에서 다시」와 「한 번 더」를 가르지 않는다 → 같은 날 같은 문장이 앞에 있으면 한 번 더로 본다
- * (상자 문장은 빨라도 다음 날 다시 나온다)
+ * (상자 문장은 빨라도 다음 날 다시 나온다). 자정을 넘긴 판은 날이 달라 12/28 부터 again 을 따로 적는다
  */
 export function replayGp(log: ComposeLogRow[]): { gp: ComposeState['gp']; dict: ComposeState['gp'] } {
   let gp: ComposeState['gp'] = {}
@@ -529,7 +532,7 @@ export function replayGp(log: ComposeLogRow[]): { gp: ComposeState['gp']; dict: 
       else if (r.m === 'dict') dict = updateGp(dict, r.stake, diffs, r.at)
       continue
     }
-    const again = !!r.retry && made.has(`${r.d}|${r.key}`)
+    const again = r.again || (!!r.retry && made.has(`${r.d}|${r.key}`))
     made.add(`${r.d}|${r.key}`)
     if (again || !counted) continue
     gp = updateGp(gp, r.stake, diffs, r.at, r.retry ? T.RETRY_WEIGHT : 1)

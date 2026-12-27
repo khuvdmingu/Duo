@@ -639,7 +639,7 @@ export function normText(s: string): string {
 
 const CONTRACT: [RegExp, string[]][] = [
   [/\bcan't\b/g, ['cannot']], [/\bwon't\b/g, ['will not']], [/\bshan't\b/g, ['shall not']], [/\b(\w+)n't\b/g, ['$1 not']],
-  [/\bi'm\b/g, ['i am']], [/\b(\w+)'re\b/g, ['$1 are']], [/\b(\w+)'ve\b/g, ['$1 have']], [/\b(\w+)'ll\b/g, ['$1 will']],
+  [/\blet's\b/g, ['let us']], [/\bi'm\b/g, ['i am']], [/\b(\w+)'re\b/g, ['$1 are']], [/\b(\w+)'ve\b/g, ['$1 have']], [/\b(\w+)'ll\b/g, ['$1 will']],
   [/\b(it|he|she|that|there|what|who|where|here)'s\b/g, ['$1 is', '$1 has']], [/\b(\w+)'d\b/g, ['$1 would', '$1 had']],
 ]
 
