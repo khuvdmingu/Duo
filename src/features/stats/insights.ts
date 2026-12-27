@@ -107,7 +107,7 @@ export async function loadInsights(): Promise<Insights> {
   const reviewed = new Set(logs.map((l) => l.wordId)).size
   const weekReviewed = new Set(logs.filter((l) => l.at >= weekAgo).map((l) => l.wordId)).size
   const since30 = todayStart - 29 * DAY
-  const recent = logs.filter((l) => l.at >= since30)
+  const recent = logs.filter((l) => l.at >= since30 && l.fmt !== 'confuse') // 헷갈리는 철자는 틀린 것만 적힌다
   const counted = recent.filter((l) => !l.hint && !l.overdue)
   const reviewAcc = {
     ok: counted.filter((l) => l.correct).length,

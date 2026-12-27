@@ -186,3 +186,18 @@ describe('그때의 정답', () => {
     expect(answerOf(r, 'constructor')).toBe('builder')
   })
 })
+
+describe('「고른 단어」 확인 (12/28)', () => {
+  const w = { id: 'adapt#v', lemma: 'adapt' } as Word
+  const at = new Date('2026-12-28T10:00:00').getTime()
+  const log = (x: Partial<LogRow>) => ({ wordId: w.id, skill: 'meaning', correct: false, rating: 1, ms: 0, at, ...x }) as LogRow
+  const mix = (x: number) => ({ wordId: w.id, ko: '채택하다', at: x, src: 'check' as const })
+  it('한 번 틀리면 한 번으로 센다. 고른 뜻은 그대로 보인다', async () => {
+    const [r] = await buildMistakes([log({ at: at + 20_000, fmt: 'check' })], [mix(at)], async () => [w])
+    expect(r).toMatchObject({ n: 1, mixed: [{ ko: '채택하다' }] })
+  })
+  it('기록에 없는 확인(어휘량 재기)과 따로 틀린 카드는 각각 센다', async () => {
+    const [r] = await buildMistakes([log({ at: at + 20_000, fmt: 'card' })], [mix(at)], async () => [w])
+    expect(r.n).toBe(2)
+  })
+})

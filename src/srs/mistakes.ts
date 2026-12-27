@@ -100,11 +100,16 @@ export async function buildMistakes(all: LogRow[], mixes: MeaningMix[], getWords
       }
     }
   }
-  // 헷갈린 뜻: 뜻 칸에 더한다 (4지선다 확인은 기록(logs)에 안 남아서 여기가 유일한 흔적이다)
+  // 헷갈린 뜻: 뜻 칸에 더한다 (어휘량 재기의 4지선다 확인은 기록(logs)에 안 남아서 여기가 유일한 흔적이다)
+  // 「고른 단어」의 확인은 기록에도 남는다: 고른 뒤 30분 안에 저장된 확인 오답이 있으면 한 번으로 센다 (12/28: 한 번 틀려도 2번이었다)
+  const checks = all.filter((l) => !l.correct && l.fmt === 'check')
+  const paired = new Set<LogRow>()
   // 12/20: 뜻 글이 없는 기록은 건너뛴다 — 「사실 잘 모르겠어요」가 빈 뜻으로 남겨 둔 옛 기록이 폰에 있다 (오답노트가 split 에서 멈추던 것)
   for (const m of mixes.filter((m) => typeof m.ko === 'string' && m.ko.trim()).sort((a, b) => b.at - a.at)) {
     const x = acc(m.wordId, 'meaning', m.at)
-    x.n++
+    const same = m.src === 'check' ? checks.find((l) => l.wordId === m.wordId && !paired.has(l) && l.at >= m.at && l.at - m.at < 30 * 60_000) : undefined
+    if (same) paired.add(same)
+    else x.n++
     x.last = Math.max(x.last, m.at)
     x.days.add(dayOf(m.at))
     if (!x.mixed.some((y) => y.ko === m.ko) && x.mixed.length < 3) x.mixed.push({ ko: m.ko, lemma: m.lemma })

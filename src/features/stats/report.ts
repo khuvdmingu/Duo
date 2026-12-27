@@ -79,7 +79,7 @@ export async function buildStudyReport(): Promise<string> {
 
   // ---- 학습 패턴 (최근 30일) ----
   const since = startOfToday(addDays(today, -29))
-  const recent = logs.filter((l) => l.at >= since)
+  const recent = logs.filter((l) => l.at >= since && l.fmt !== 'confuse') // 헷갈리는 철자는 틀린 것만 적힌다 (stats.ts 와 같다)
   const studyDays = new Set(recent.map((l) => dayKey(new Date(l.at))))
   const totalMin = recent.reduce((a, l) => a + l.ms, 0) / 60_000
   L.push('## 학습 패턴 (최근 30일)')
@@ -107,7 +107,8 @@ export async function buildStudyReport(): Promise<string> {
   const kinds = CARD_KINDS.map((k) => {
     const xs = recent.filter((l) => l.skill === k)
     if (!xs.length) return null
-    const ms = [...xs.map((l) => l.ms)].sort((a, b) => a - b)[Math.floor(xs.length / 2)]
+    const timed = xs.map((l) => l.ms).filter((x) => x > 0).sort((a, b) => a - b)
+    const ms = timed[Math.floor(timed.length / 2)] ?? 0
     return `${SKILL_KO[k]} ${xs.length}장 ${pct(xs.filter((l) => l.correct).length, xs.length)} 중간 ${(ms / 1000).toFixed(1)}초`
   }).filter(Boolean)
   if (kinds.length) L.push(`- 카드 종류별: ${kinds.join(', ')}`)

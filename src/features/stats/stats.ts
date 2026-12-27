@@ -67,6 +67,8 @@ export async function loadStats(span = 14): Promise<Stats> {
   let ok30 = 0
 
   for (const l of logs) {
+    // 헷갈리는 철자 연습은 틀린 것만 적는다: 섞으면 장수가 달라지고 정답률이 내려간다 (12/28)
+    if (l.fmt === 'confuse') continue
     totalMs += l.ms
     const at = new Date(l.at)
     const ds = byKey.get(dayKey(at))
@@ -84,7 +86,7 @@ export async function loadStats(span = 14): Promise<Stats> {
       const sk = skills.get(l.skill)!
       sk.cards++
       if (l.correct) sk.correct++
-      skillMs.get(l.skill)!.push(l.ms)
+      if (l.ms > 0) skillMs.get(l.skill)!.push(l.ms) // 확인 문제는 시간을 재지 않는다
     }
   }
   for (const s of CARD_KINDS) skills.get(s)!.medianMs = median(skillMs.get(s)!)
