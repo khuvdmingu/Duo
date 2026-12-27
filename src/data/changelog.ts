@@ -15,6 +15,15 @@ export interface ChangeEntry {
 
 export const CHANGELOG: ChangeEntry[] = [
   {
+    id: '2026-12-27c',
+    date: '12월 27일',
+    title: '고양이와 강아지가 친구로 왔어요',
+    go: 'settings-chars',
+    items: [
+      '전치사 그림에 나오던 고양이와 강아지를 픽셀 친구로 만들었어요. 설정 「캐릭터」의 「늘 있는 친구」에서 골라요. 톡 누르면 고양이답게, 강아지답게 말하고, 다른 친구들이 하는 몸짓도 모두 할 줄 알아요. 카드 팩 스티커에도 나와요.',
+    ],
+  },
+  {
     id: '2026-12-27b',
     date: '12월 27일',
     title: '전치사를 틀리면 그림으로 견줘 줘요',

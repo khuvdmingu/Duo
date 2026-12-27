@@ -7,12 +7,13 @@
 import { EYE, WHITE, backArm, eyesAt, eyesOf, frontArm, legsOf, rows, standing } from '../charkit/body'
 import type { FriendDef } from '../charkit/friend'
 import { FOOD_FRIENDS, type FoodKind } from '../charkit/friends/food'
+import { PET_FRIENDS, type PetKind } from '../charkit/friends/pet'
 import { REGION_FRIENDS, type RegionKind } from '../charkit/friends/region'
 import type { ClawdPose } from './clawd'
 import type { Anchors, Put } from './motionKit'
 
 type AnimalKind = 'snowman' | 'penguin' | 'reindeer' | 'chick' | 'octopus' | 'pumpkin'
-export type FriendKind = AnimalKind | FoodKind | RegionKind
+export type FriendKind = AnimalKind | PetKind | FoodKind | RegionKind
 
 /** 꽃게: 빨간 등딱지, 자루 끝의 흰 눈알, 큰 집게 둘 (집게는 팔 높이를 따른다) */
 const CRAB = '#EE5A4E'
@@ -254,6 +255,7 @@ export const FRIENDS: Record<FriendKind, FriendDef> = {
   chick: { name: '병아리', group: 'season', body: chickBody, knit: 0, spots: { blush: [4, 12, 4, 2], tear: [5, 12, 4], hand: [-1, 0], head: -1, eye: 2 } },
   octopus: { name: '문어', group: 'season', body: octopusBody, knit: 3, spots: { blush: [4, 12, 4, 2], tear: [5, 12, 4], hand: [0, 1], head: 0, eye: 2 } },
   pumpkin: { name: '호박이', group: 'season', body: pumpkinBody, knit: 2, spots: { blush: [4, 12, 4, 2], tear: [5, 12, 4], hand: [0, 1], head: -1, eye: 2 } },
+  ...PET_FRIENDS,
   ...FOOD_FRIENDS,
   ...REGION_FRIENDS,
 }
