@@ -326,7 +326,7 @@ function lookup(lex: Lexicon, k: string): FormEntry[] | undefined {
 const ONE_SUBJ = new Set(['he', 'she', 'it', 'who', 'which', 'that', 'what', 'this', 'someone', 'somebody', 'something', 'everyone', 'everybody', 'everything', 'nobody', 'nothing', 'anyone', 'anything'])
 const OBJ_NEXT = new Set(['me', 'him', 'us', 'them', 'you', 'it', 'my', 'your', 'his', 'her', 'its', 'our', 'their', 'this', 'these', 'those'])
 /** 이름말 바로 뒤의 -s 가 거의 늘 동사인 낱말 (my uncle works, the bus smells). test scores, phone calls 는 넣지 않는다 */
-const VERB_AFTER_NOUN = new Set(['work', 'end', 'show', 'smell', 'taste', 'sound', 'look', 'matter', 'turn', 'help', 'focus', 'travel', 'mean', 'need', 'want', 'seem', 'love'])
+const VERB_AFTER_NOUN = new Set(['work', 'end', 'show', 'smell', 'taste', 'sound', 'look', 'matter', 'turn', 'help', 'focus', 'travel', 'mean', 'need', 'want', 'seem', 'love', 'offer'])
 /**
  * 이름말이기도 하고 동사이기도 한 낱말의 -s 꼴(helps, works, plays)이 여기서는 동사인가 (12/27).
  * 꼴 표는 이런 낱말의 -s 를 모두 복수로 적어 두어서, The manager help us 라고 써도 「하나로도 여럿으로도 돼요」라고 받아 주고
@@ -352,7 +352,12 @@ export function verbSpot(toks: Tok[], i: number, lex: Lexicon): boolean {
   if (toks.slice(Math.max(0, i - 3), i).some((x) => /^(\d+|two|three|four|five|six|several|many|few|both|these|those|all|some|most)$/.test(x.k))) return false
   if (n && (n.cls === 'art' || OBJ_NEXT.has(n.k))) return true
   // the city aims to cut · the soup tastes bitter · the charity helps people · the app works properly
-  if (n && is(p, 'n') && p.form !== 'pl' && (isInfinitiveTo(toks, i + 1, lex) || /^(how|what|why|when|\d+|better|well)$/.test(n.k) || (!n.cls && !DETERMINERS.has(n.k) && !verbish(n) && (is(n, 'n') || is(n, 'adj') || is(n, 'adv') || /ly$/.test(n.k))))) return true
+  if (n && is(p, 'n') && p.form !== 'pl' && (isInfinitiveTo(toks, i + 1, lex) || /^(how|what|why|when|\d+|one|two|three|four|five|six|seven|eight|nine|ten|twenty|thirty|forty|fifty|better|well)$/.test(n.k) || (!n.cls && !DETERMINERS.has(n.k) && !verbish(n) && (is(n, 'n') || is(n, 'adj') || is(n, 'adv') || /ly$/.test(n.k))))) return true
+  // when the boss calls · until the rain stops: 이어 주는 말 다음 절의 첫 동사 자리
+  if (is(p, 'n') && p.form !== 'pl' && !(n && !n.cls && verbish(n))) {
+    const c = [i - 2, i - 3].find((j) => j >= 0 && /^(when|until|if|because|where|while|how|so|once)$/.test(toks[j].k))
+    if (c !== undefined && (c === i - 2 || DETERMINERS.has(toks[i - 2].k))) return true
+  }
   if (is(p, 'n') && p.form !== 'pl' && VERB_AFTER_NOUN.has(t.lem ?? '')) return true
   if (p.cls === 'conj') return false
   // 다른 동사가 없는 문장: 관사, 전치사, 소유격 뒤가 아닌 동사 후보가 이것뿐

@@ -289,6 +289,8 @@ describe('꼴이 두 낱말에 걸친 낱말 · 때가 다른 -s (12/27)', () =>
       ['She [works] here.', 'She work here'], ['The manager [helps] new staff.', 'The manager help new staff'], ['The manager [helps] us.', 'The manager help us'],
       ['The city [plans] to build a park.', 'The city plan to build a park'], ['My uncle [works] as an engineer.', 'My uncle work as an engineer'],
       ['The bus [smells] like onions.', 'The bus smell like onions'], ['The soup [tastes] bitter.', 'The soup taste bitter'], ['They [work] here.', 'They works here'],
+      ['Wait until the rain [stops].', 'Wait until the rain stop'], ['I run when the boss [calls].', 'I run when the boss call'],
+      ['They say the ticket [costs] twenty dollars.', 'They say the ticket cost twenty dollars'],
       ['They [work] hard and sell bread.', 'They works hard and sell bread'],
     ]
     for (const [en, got] of agr) {
