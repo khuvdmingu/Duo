@@ -21,10 +21,25 @@ import org.json.JSONObject;
 @CapacitorPlugin(name = "RadioPlayer")
 public class RadioPlayerPlugin extends Plugin {
     private static volatile RadioPlayerPlugin self;
+    /** 앱 화면이 보이나 (내려가 있으면 1초마다의 신호를 쉰다) */
+    private static volatile boolean shown = true;
 
     @Override
     public void load() {
         self = this;
+    }
+
+    @Override
+    protected void handleOnStart() {
+        super.handleOnStart();
+        shown = true;
+        emitState(); // 내려가 있던 동안의 자리를 바로 맞춘다
+    }
+
+    @Override
+    protected void handleOnStop() {
+        shown = false;
+        super.handleOnStop();
     }
 
     @Override
@@ -61,6 +76,11 @@ public class RadioPlayerPlugin extends Plugin {
         }
         s.put("alive", alive);
         return s;
+    }
+
+    /** 트는 동안 1초마다: 화면이 보일 때만 (12/28 Duet A14: 화면을 끄고 30분을 들으면 웹을 1800번 깨웠다) */
+    static void emitTick() {
+        if (shown) emitState();
     }
 
     static void emitState() {

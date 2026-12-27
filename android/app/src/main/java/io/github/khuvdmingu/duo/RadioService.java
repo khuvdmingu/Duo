@@ -141,7 +141,7 @@ public class RadioService extends Service {
         public void run() {
             if (!playing) return;
             readPos();
-            RadioPlayerPlugin.emitState();
+            RadioPlayerPlugin.emitTick();
             if (++ticks % 5 == 0) {
                 remember(); // 위젯 시계(m:ss)·막대는 여기서 한 번 그린다
                 updateSession(false); // A2: 같은 tick 에 위젯을 두 번 그리지 않는다
@@ -549,7 +549,11 @@ public class RadioService extends Service {
 
     private void play() {
         if (ep == null) return;
-        if (!requestFocus()) return;
+        if (!requestFocus()) {
+            // 통화 중이라 소리를 못 얻음: 「재생 중」으로 남지 않게 멈춘 것으로 둔다 (12/28 Duet A4)
+            pause();
+            return;
+        }
         idle.removeCallbacksAndMessages(null);
         pauseListenMode();
         if (fetchRatio >= 0) {
