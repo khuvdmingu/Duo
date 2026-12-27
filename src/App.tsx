@@ -20,6 +20,7 @@ import { DecisionsScreen } from '@/features/words/DecisionsScreen'
 import { RankScreen } from '@/features/rank/RankScreen'
 import { Study } from '@/features/study/Study'
 import { ListenScreen } from '@/features/listen/ListenScreen'
+import { playerState } from '@/native/listenPlayer'
 import { ReadingScreen } from '@/features/reading/ReadingScreen'
 import { ConfuseScreen } from '@/features/study/ConfuseScreen'
 import { MistakesScreen } from '@/features/mistakes/MistakesScreen'
@@ -83,6 +84,8 @@ export default function App() {
   const [listenAuto, setListenAuto] = useState(false)
   // 라디오 위젯으로 다시 열면 라디오 화면을 새로 그려 그 회차로 (이미 라디오 화면이어도)
   const [radioKey, setRadioKey] = useState(0)
+  /** 듣기 화면이 열린 채 위젯 「듣기」를 다시 누르면 새로 그려 바로 읽게 (12/28) */
+  const [listenKey, setListenKey] = useState(0)
   // 귀 훈련: 라디오 발음 회차 「이 소리 연습하기」면 그 짝·연음으로 바로 (12/13)
   const [soundStart, setSoundStart] = useState<SoundStart | undefined>()
   // 「뒤로」가 들어온 자리로 가게 (12/14 U1): 통계 → 등급 → 뒤로 = 통계, 설정 기록·정보 → 가이드 → 뒤로 = 그 갈래
@@ -116,6 +119,8 @@ export default function App() {
         const unsaved = screenRef.current !== target && UNSAVED_SCREENS.has(screenRef.current)
         if (unsaved && !(await ask({ title: '위젯에서 고른 화면으로 갈까요?', text: '지금 하던 것은 저장되지 않아요.', yes: '하던 것을 버리고 가기', no: '계속하기', danger: true }))) return
         const cur = screenRef.current
+        // 이미 읽는 중이면 끊지 않는다
+        if (s === 'listen-auto' && cur === 'listen' && !(await playerState().catch(() => null))?.playing) setListenKey((k) => k + 1)
         if (cur === 'study' && target === 'study') return // 이미 학습 중이면 줄을 그대로 (끝 화면 문구가 1분 퀴즈로 바뀌던 것)
         // 앞에서 위젯으로 연 듣기·소리 연습 표시가 남아 나중에 저절로 틀지 않게 (Duet X4)
         setListenAuto(false)
@@ -367,6 +372,7 @@ export default function App() {
             setListenAuto(false)
             home()
           }}
+          key={listenKey}
           autoStart={listenAuto}
         />
       )
