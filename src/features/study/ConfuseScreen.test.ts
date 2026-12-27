@@ -78,6 +78,43 @@ describe('buildMeaningRound — 12/27 뜻이 비슷한 짝만', () => {
   })
 })
 
+describe('buildMeaningRound: 그림 있는 짝 (12/27)', () => {
+  /** 서로 가까운 짝 40개: 당기지 않으면 glance 가 10문제 안에 들 확률이 넷에 하나쯤이다 */
+  const plain = Array.from({ length: 40 }, (_, k) => [
+    word({ id: `plain${k}#v`, lemma: `plain${k}`, pos: 'v', level: 'C1', ko: `뜻 ${k}`, status: 'known', nn: [`plaim${k}#v`], examples: [{ en: `They [plain${k}] here.`, ko: '해석' }] }),
+    word({ id: `plaim${k}#v`, lemma: `plaim${k}`, pos: 'v', level: 'C1', ko: `딴 뜻 ${k}`, status: 'known', examples: [] }),
+  ]).flat()
+  const glance = (over = {}) => word({ id: 'glance#v', lemma: 'glance', pos: 'v', ko: '흘끗 보다', level: 'C1', status: 'known', nn: ['plain1#v', 'plain2#v', 'stare#v'], examples: [{ en: 'Did you [glance] at the clock?', ko: '시계를 흘끗 봤니?' }], ...over })
+  const stare = (over = {}) => word({ id: 'stare#v', lemma: 'stare', pos: 'v', ko: '빤히 쳐다보다', level: 'B2', status: 'known', nn: ['glance#v'], examples: [{ en: 'Do not [stare] at people.', ko: '사람을 빤히 쳐다보지 마.' }], ...over })
+
+  it('둘 다 자리 잡은 단어면 꼭 나오고, 보기에 짝이 같이 있다. 한 짝에서는 한 문제만', async () => {
+    await db.words.bulkPut([...plain, glance(), stare()])
+    const at = new Set<number>()
+    for (let n = 0; n < 12; n++) {
+      const qs = await buildMeaningRound()
+      expect(qs).toHaveLength(10)
+      const hit = qs.filter((q) => ['glance', 'stare'].includes(q.word.lemma))
+      expect(hit).toHaveLength(1)
+      expect(hit[0].options.map((o) => o.lemma)).toEqual(expect.arrayContaining(['glance', 'stare']))
+      at.add(qs.indexOf(hit[0]))
+    }
+    expect(at.size).toBeGreaterThan(1) // 늘 같은 자리에 나오지 않는다
+  })
+
+  it('짝의 한쪽이 아직 자리 잡지 않았으면 당기지 않고, 그림 없이 지금처럼 낸다', async () => {
+    await db.words.bulkPut([glance(), stare({ status: 'learning' }), ...plain.slice(0, 6)])
+    await db.cards.put(meaningCard('stare#v', 2))
+    const q = (await buildMeaningRound()).find((x) => x.word.id === 'glance#v')!
+    expect(q.options.map((o) => o.lemma)).not.toContain('stare')
+  })
+
+  it('짝이 문장에 이미 나오면 그 짝으로는 안 낸다', async () => {
+    await db.words.bulkPut([glance({ examples: [{ en: 'Do not stare, just [glance] at it.', ko: '빤히 보지 말고 흘끗 봐.' }] }), stare({ examples: [] }), ...plain.slice(0, 6)])
+    const q = (await buildMeaningRound()).find((x) => x.word.id === 'glance#v')!
+    expect(q.options.map((o) => o.lemma)).not.toContain('stare')
+  })
+})
+
 describe('buildRound (헷갈리는 철자)', () => {
   it('그림 있는 짝의 단어는 다른 짝이 많아도 한 판에 들어온다 (12/26)', async () => {
     // 다른 짝 40개 사이에 affect, effect 한 짝. 당기지 않으면 10문제 안에 들 확률이 절반이 안 된다

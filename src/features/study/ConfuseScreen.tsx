@@ -9,7 +9,8 @@ import { KiwiStage } from '@/components/KiwiStage'
 import { lines } from '@/components/Lines'
 import { SceneArt } from '@/components/SceneArt'
 import { PairArt } from '@/components/PairArt'
-import { PAIR_ART_PER_ROUND, pairArtFirst, pairArtFor } from '@/data/pairArt'
+import { PAIR_ART_PER_ROUND, pairArtFirst, pairArtFor, pairArtUrl } from '@/data/pairArt'
+import { NEAR_ART_PER_ROUND, nearArtFor, nearArtUrl, nearPartner } from '@/data/nearArt'
 import { db } from '@/db/db'
 import { targetOf } from '@/data/load'
 import type { Example, Word } from '@/data/types'
@@ -39,6 +40,7 @@ const ROUND = 10
  * 또는 원래 앎)에 일부러 나란히 놓고 고르게 한다. 재료는 가까운 단어(nn)와 같은 의미 묶음(sem·같은 품사).
  * 문장 해석을 같이 보여 줘서 뜻이 거의 같은 말끼리도 문맥으로 가를 수 있게 하고, 뜻 토막이 겹치는 말은 보기에서 뺀다.
  * 채점 없는 연습: 틀려도 카드에 남기지 않는다.
+ * 그림 있는 짝(data/nearArt.ts, 12/27)이 둘 다 자리 잡은 단어면 한 판에 둘까지 꼭 넣고, 고른 뒤 두 장면을 나란히 보여 준다.
  */
 export type ConfuseKind = 'spell' | 'meaning'
 
@@ -76,13 +78,11 @@ export async function buildMeaningRound(): Promise<Q[]> {
   const byId = new Map(pool.map((w) => [w.id, w]))
   const bySem = new Map<number, Word[]>()
   for (const w of pool) if (w.sem !== undefined) (bySem.get(w.sem) ?? bySem.set(w.sem, []).get(w.sem)!).push(w)
-  const out: Q[] = []
-  const carded = shuffle(pool.filter((w) => stab.has(w.id)))
-  for (const w of [...carded, ...shuffle(pool.filter((w) => !stab.has(w.id))).sort((a, b) => easy(a) - easy(b))]) {
-    if (out.length >= ROUND) break
+  const byKey = new Map(pool.map((w) => [`${w.lemma}#${w.pos}`, w]))
+  const make = (w: Word): Q | null => {
     // 대표 뜻 예문 중 해석이 있고, 빈칸 단어가 기본형 그대로인 것 (12/10 V1: 보기가 기본형이라 변화형 문장은 답이 티 났다)
     const ex = shuffle(senseExamples(w).map((x) => x.e)).find((e) => !!e.ko && targetOf(e.en, w.lemma).target.toLowerCase() === w.lemma)
-    if (!ex) continue
+    if (!ex) return null
     const mine = new Set(koParts(w.ko))
     const sentence = ex.en.toLowerCase()
     // 12/10 V1: 같은 품사만 · 유의어 양쪽 막기 · 보기 낱말이 문장에 이미 있으면 빼기 (뜻 확인 4지선다와 같은 규칙)
@@ -95,20 +95,42 @@ export async function buildMeaningRound(): Promise<Q[]> {
       !eitherFits(w.lemma, x.lemma) &&
       !new RegExp(`\\b${x.lemma.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`).test(sentence) &&
       !koParts(x.ko).some((k) => mine.has(k))
-    const near = [...(w.nn ?? []).map((id) => byId.get(id)).filter((x): x is Word => !!x), ...shuffle(bySem.get(w.sem ?? -1) ?? [])]
+    // 그림으로 짝지은 단어가 먼저: 고른 뒤 두 장면이 나란히 나온다
+    const near = [byKey.get(`${nearPartner(w)}#${w.pos}`), ...(w.nn ?? []).map((id) => byId.get(id)), ...shuffle(bySem.get(w.sem ?? -1) ?? [])].filter((x): x is Word => !!x)
     const others: Word[] = []
     for (const x of near) if (others.length < 2 && fit(x) && !others.some((o) => o.id === x.id)) others.push(x)
-    if (!others.length) continue
+    if (!others.length) return null
     const t = targetOf(ex.en, w.lemma)
-    out.push({
+    return {
       word: w,
       ex,
       before: t.before,
       after: t.after,
       answer: t.target,
       options: shuffle([{ lemma: w.lemma, ko: w.ko, ok: true }, ...others.map((o) => ({ lemma: o.lemma, ko: o.ko, ok: false }))]),
-    })
+    }
   }
+  const order = [...shuffle(pool.filter((w) => stab.has(w.id))), ...shuffle(pool.filter((w) => !stab.has(w.id))).sort((a, b) => easy(a) - easy(b))]
+  // 그림 있는 짝 (12/27): 한 짝에서는 한 문제만
+  const pictured: Q[] = []
+  const used = new Set<string>()
+  for (const w of order) {
+    if (pictured.length >= NEAR_ART_PER_ROUND) break
+    const mate = nearPartner(w)
+    if (!mate || used.has(w.id) || !byKey.has(`${mate}#${w.pos}`)) continue
+    const q = make(w)
+    if (!q || !nearArtFor(w, q.options.map((o) => o.lemma))) continue
+    pictured.push(q)
+    used.add(w.id).add(byKey.get(`${mate}#${w.pos}`)!.id)
+  }
+  const out: Q[] = []
+  for (const w of order) {
+    if (out.length + pictured.length >= ROUND) break
+    const q = used.has(w.id) ? null : make(w)
+    if (q) out.push(q)
+  }
+  // 늘 첫 문제로 나오지는 않게 아무 자리에나 끼운다 (나머지 순서는 그대로: 쉬운 단어가 뒤)
+  for (const q of pictured) out.splice(Math.floor(Math.random() * (out.length + 1)), 0, q)
   return out
 }
 
@@ -221,8 +243,9 @@ export function ConfuseScreen({ onExit, kind = 'spell' }: { onExit: () => void; 
     )
 
   const q = qs[i]
-  // 그림 있는 짝이면 그 둘은 그림 아래에 쓰고, 나머지 보기만 목록으로 (철자 구분에서만: 그림은 철자가 헷갈리는 짝의 것이다)
-  const art = meaning ? null : pairArtFor(q.word.lemma, q.options.map((o) => o.lemma))
+  // 그림 있는 짝이면 그 둘은 그림 아래에 쓰고, 나머지 보기만 목록으로. 철자가 헷갈리는 짝과 뜻이 가까운 짝은 그림이 따로다
+  const lemmas = q.options.map((o) => o.lemma)
+  const art = meaning ? nearArtFor(q.word, lemmas) : pairArtFor(q.word.lemma, lemmas)
   const listed = art ? q.options.filter((o) => !art.includes(o.lemma)) : q.options
   const choose = (o: Q['options'][number]) => {
     if (picked) return
@@ -278,6 +301,7 @@ export function ConfuseScreen({ onExit, kind = 'spell' }: { onExit: () => void; 
           // 그림 있는 짝 (12/26): 두 단어의 장면을 나란히, 그 아래에 단어와 뜻. 이 둘은 아래 목록에서 뺀다
           <PairArt
             pair={art}
+            url={meaning ? nearArtUrl : pairArtUrl}
             caption={(lemma) => {
               const o = q.options.find((x) => x.lemma === lemma)
               if (!o) return null
