@@ -141,6 +141,20 @@ describe('당분간 안 보기: 그날까지 복습에 안 나온다', () => {
     await unsnoozeWord(w.id, t.getTime() + DAY)
     expect((await card(w, 'spelling')).due).toBeLessThan(t.getTime() + DAY)
   })
+  it('3달을 미룬 뒤 1주로 다시 정하면 1주 뒤부터 나온다 (12/28)', async () => {
+    const w = word({ lemma: 'mortgage' })
+    await learned(w, at('11-20T10:00'), set)
+    const t = at('12-27T10:00').getTime()
+    go(new Date(t))
+    await snoozeWord(w.id, t + 90 * DAY)
+    await snoozeWord(w.id, t + 7 * DAY)
+    // 원래 복습일(1/19, 1/9, 1/10)이 1주 뒤(1/3)보다 멀어서 원래 날짜로
+    expect([md((await card(w)).due), md((await card(w, 'spelling')).due), md((await card(w, 'listening')).due)]).toEqual(['1/19', '1/9', '1/10'])
+    await snoozeWord(w.id, t + 30 * DAY)
+    expect(md((await card(w)).due)).toBe('1/26')
+    await snoozeWord(w.id, t + 20 * DAY)
+    expect([md((await card(w)).due), md((await card(w, 'spelling')).due)]).toEqual(['1/19', '1/16'])
+  })
   it('풀면 카드가 모두 원래 복습일로 돌아간다', async () => {
     const w = word({ lemma: 'mortgage' })
     await learned(w, at('11-20T10:00'), set)

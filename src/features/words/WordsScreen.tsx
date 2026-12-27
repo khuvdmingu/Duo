@@ -734,7 +734,7 @@ function WordSheet({ word, card, onClose }: { word: Word; card?: CardRow; onClos
           {cards.some((c) => c.unlocked === 1) && w.status !== 'suspended' && (
             <div className="mt-3 flex flex-wrap items-center gap-2">
               <span className="text-xs text-muted-foreground">
-                {(w.snoozeUntil ?? 0) > Date.now() ? `${fmtDate(w.snoozeUntil)}까지 안 봐요, 더 미루기` : '당분간 안 보기'}
+                {(w.snoozeUntil ?? 0) > Date.now() ? `${fmtDate(w.snoozeUntil)}까지 안 봐요, 다시 정하기` : '당분간 안 보기'}
               </span>
               {([
                 [7, '1주'],
