@@ -92,6 +92,11 @@ export function validate(raw: unknown): BackupFile {
   for (const k of ['words', 'cards', 'logs', 'kv'] as const) {
     if (!Array.isArray(x[k])) throw new Error(`백업 파일에 ${k} 항목이 없어요. 파일이 깨졌을 수 있어요.`)
   }
+  // 일부만 옮겨진 파일로 지금 기록을 바꾸지 않게 (12/28 Duet Z3): 파일이 스스로 적은 수와 견주고, 카드 모양을 본다
+  if (!x.words!.length) throw new Error('백업 파일에 단어가 하나도 없어요. 다른 파일을 골라 주세요.')
+  const c = x.counts
+  if (c && (['words', 'cards', 'logs'] as const).some((k) => typeof c[k] === 'number' && c[k] > x[k]!.length)) throw new Error('백업 파일의 일부가 빠져 있어요. 다른 날짜의 백업을 골라 주세요.')
+  if (x.cards!.some((k) => !k || typeof k.id !== 'string' || typeof k.wordId !== 'string' || !k.fsrs || typeof k.fsrs !== 'object')) throw new Error('백업 파일의 카드 기록이 깨져 있어요. 다른 날짜의 백업을 골라 주세요.')
   if ((x.version ?? 1) > BACKUP_VERSION) throw new Error('더 새 버전의 앱에서 만든 백업이에요. 앱을 먼저 업데이트해 주세요.')
   return {
     app: APP_ID,
@@ -120,9 +125,15 @@ export function summarize(b: BackupFile): BackupSummary {
 function reviveCards(cards: CardRow[]): CardRow[] {
   return cards.map((c) => {
     const f = c.fsrs as unknown as { dueAt: string | Date; lastReviewAt: string | Date | null }
+    const ok = (d: Date) => Number.isFinite(d.getTime())
+    // 날짜가 깨진 카드는 오늘 복습으로: 그대로 넣으면 다시는 복습에 나오지 않는다 (12/28 Duet Z3)
+    const at = new Date(f.dueAt)
+    const due = Number.isFinite(c.due) ? c.due : ok(at) ? at.getTime() : Date.now()
+    const last = f.lastReviewAt ? new Date(f.lastReviewAt) : null
     return {
       ...c,
-      fsrs: { ...c.fsrs, dueAt: new Date(f.dueAt), lastReviewAt: f.lastReviewAt ? new Date(f.lastReviewAt) : null },
+      due,
+      fsrs: { ...c.fsrs, dueAt: ok(at) ? at : new Date(due), lastReviewAt: last && ok(last) ? last : null },
     } as CardRow
   })
 }
@@ -294,7 +305,13 @@ export async function readAutoBackup(name: string): Promise<BackupFile> {
   }
   const s = await wdb().snaps.get(name)
   if (!s) throw new Error('백업을 찾을 수 없어요.')
-  return validate(JSON.parse(s.data))
+  let parsed: unknown
+  try {
+    parsed = JSON.parse(s.data)
+  } catch {
+    throw new Error('이 백업 파일이 깨져 있어요. 다른 날짜의 백업을 골라 주세요.')
+  }
+  return validate(parsed)
 }
 
 /* ---------------- 내보내기 ---------------- */
