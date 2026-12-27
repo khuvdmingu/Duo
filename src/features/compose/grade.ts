@@ -275,7 +275,7 @@ function classifySub(R: Tok[], A: Tok[], ri: number, ai: number, ctx: ClassifyCt
     if (r.form === 'comp' || a.form === 'comp') return { gp: 'word', sub: 'comp', hard: true, ...base }
     // heard the band play / playing
     if (!ctx.heard && ((r.form === 'ing' && !a.form) || (!r.form && a.form === 'ing')) && senseVerb(R, ri, ctx.lex)) return { gp: 'form', sub: 'either', hard: false, ...base }
-    if (((r.form === 'ing') !== (a.form === 'ing') || (/^(being|having|doing)$/.test(r.k) && r.lem === a.k)) && (R[ri - 1]?.cls === 'prep' || A[ai - 1]?.cls === 'prep'))
+    if (((r.form === 'ing') !== (a.form === 'ing') || (/^(being|having|doing)$/.test(r.k) && r.lem === a.k)) && (R[ri - 1]?.cls === 'prep' || A[ai - 1]?.cls === 'prep' || (r.form === 'ing' && ING_OBJ.test(R[ri - 1]?.lem ?? ''))))
       return { gp: 'form', sub: 'to', hard: true, ...base }
     return { gp: 'tense', sub: 'form', hard: true, ...base }
   }
