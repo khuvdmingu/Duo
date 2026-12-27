@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 구글 자동 백업(Android 11 이하)에서 뺄 것. 12 이상은 data_extraction_rules.xml. 이유는 그 파일에 -->
+<full-backup-content>
+    <exclude domain="file" path="audio/" />
+    <exclude domain="file" path="radio/" />
+    <exclude domain="file" path="music/" />
+    <exclude domain="file" path="memes/" />
+</full-backup-content>
