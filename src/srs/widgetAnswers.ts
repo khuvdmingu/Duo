@@ -2,6 +2,7 @@ import { db } from '@/db/db'
 import { startOfToday } from '@/lib/utils'
 import { dropWidgetAnswers, readWidgetAnswers } from '@/native/widget'
 import { reviveCard } from './scheduler'
+import { isSnoozed } from './snooze'
 
 /*
  * 위젯 「단어 카드」의 알았어 · 몰랐어 (12/9).
@@ -43,11 +44,13 @@ export async function applyWidgetAnswers(answers: WidgetAnswer[], now = new Date
   for (const a of answers) if (!a.known && a.id) unknown.set(a.id, Math.max(a.at, unknown.get(a.id) ?? 0))
   if (!unknown.size) return 0
   // 읽고 고쳐 쓰기를 한 트랜잭션에서 (Duet B10): 사이에 학습 화면의 답(applyReview)이 같은 카드를 쓰면 낡은 카드로 덮어 그 답의 FSRS 갱신을 잃을 수 있었다
-  return db.transaction('rw', db.cards, async () => {
+  return db.transaction('rw', db.cards, db.words, async () => {
     let pulled = 0
     for (const [id, at] of unknown) {
       const card = await db.cards.get(`${id}|meaning`)
       if (!card || card.unlocked !== 1 || card.due <= today0) continue
+      // 「당분간 안 보기」로 미룬 단어는 정한 날까지 그대로 (12/28)
+      if (isSnoozed(await db.words.get(id), now.getTime())) continue
       const fsrs = reviveCard(card.fsrs)
       // 위젯에서 누른 뒤에 앱에서 이미 복습한 단어는 당기지 않는다 (폰 시계가 앞섰을 때 한 복습은 빼고)
       const seen = fsrs.lastReviewAt?.getTime() ?? 0

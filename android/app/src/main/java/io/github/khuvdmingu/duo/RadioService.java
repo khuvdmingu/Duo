@@ -317,6 +317,19 @@ public class RadioService extends Service {
         String id = w.optString("id", "");
         String src = w.optString("src", "");
         if (id.isEmpty() || src.isEmpty()) return null;
+        if (src.startsWith("/") && !new File(src).isFile()) {
+            // 받아 둔 파일을 라디오 화면에서 지웠다: 같은 회차를 인터넷 주소로 (12/28: 위젯 ▶ 가 계속 실패했다)
+            try {
+                JSONObject cat = new JSONObject(readAsset(this, "public/radio/episodes.json"));
+                JSONArray arr = cat.optJSONArray("episodes");
+                for (int i = 0; arr != null && i < arr.length(); i++) {
+                    JSONObject o = arr.optJSONObject(i);
+                    if (o != null && id.equals(o.optString("id"))) src = epFrom(this, cat, o).src;
+                }
+            } catch (Exception ignored) {
+                // 목록을 못 읽으면 있던 주소 그대로
+            }
+        }
         Ep e = new Ep();
         e.id = id;
         e.src = src;

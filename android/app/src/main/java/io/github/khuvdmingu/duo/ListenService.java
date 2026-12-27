@@ -675,8 +675,9 @@ public class ListenService extends Service {
     /* ---------- 들은 자리 · 위젯 ---------- */
 
     private void remember() {
-        WidgetData.prefs(this).edit().putString("listenSession", session).putInt("listenIdx", index).putBoolean("listenEnded", ended).apply();
+        // 읽는 판이 없이 깨어났다 끝날 때(앱이 정리된 뒤 위젯 단추) 빈 값으로 듣던 자리를 지우지 않는다 (12/28)
         if (pl == null) return;
+        WidgetData.prefs(this).edit().putString("listenSession", session).putInt("listenIdx", index).putBoolean("listenEnded", ended).apply();
         float sec = 0;
         float all = 0;
         int from = ended ? pl.items.size() : index;

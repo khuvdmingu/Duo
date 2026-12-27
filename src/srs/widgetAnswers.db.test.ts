@@ -14,6 +14,7 @@ import { db } from '@/db/db'
 import { startOfToday } from '@/lib/utils'
 import { Rating } from './scheduler'
 import { applyReview, introduceWord } from './session'
+import { snoozeWord } from './snooze'
 import { word } from './testkit'
 import { pullWidgetAnswers } from './widgetAnswers'
 
@@ -67,5 +68,14 @@ describe('pullWidgetAnswers', () => {
     expect(after).toBeGreaterThan(now.getTime())
     expect(await pullWidgetAnswers(new Date(now.getTime() + 60_000))).toBe(0)
     expect(await due('cloud#n')).toBe(after)
+  })
+  it('「당분간 안 보기」로 미룬 단어는 「몰랐어」를 눌러도 정한 날까지 그대로 (12/28)', async () => {
+    await learned('river#n')
+    await snoozeWord('river#n', now.getTime() + 90 * DAY)
+    const was = await due('river#n')
+    widget.list = [{ id: 'river#n', known: false, at: now.getTime() - 1000 }]
+    expect(await pullWidgetAnswers(now)).toBe(0)
+    expect(await due('river#n')).toBe(was)
+    expect(widget.list).toEqual([])
   })
 })

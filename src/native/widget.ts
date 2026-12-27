@@ -211,11 +211,11 @@ export function widgetDday(s: { examDate?: string; goalDate?: string }, now = ne
 
 /**
  * 한 판을 끝까지 했을 때 달라진 값만: 끝 화면에서 앱을 닫아도 위젯이 바뀌게 (12/25: 홈을 다시 열어야 바뀌었다). 응원은 비워서 위젯의 기본 글로.
- * 날짜(day)를 오늘로 바꾸므로 D-day 도 오늘 기준으로 같이 보낸다 (12/26 코덱스 검토: 자정을 넘겨 끝내면 날짜만 오늘이 되고
+ * 날짜(day)를 끝낸 날로 바꾸므로 D-day 도 그날 기준으로 같이 보낸다. 위젯이 day 부터 지난 날만큼 빼서 보인다 (12/26 코덱스 검토: 자정을 넘겨 끝내면 날짜만 오늘이 되고
  * 남은 날은 어제 값이라, 홈을 다시 열 때까지 위젯의 D-day 가 하루 많았다)
  */
 export function widgetRoundDone(s: { streak: number; best: number }, day: string, when?: { examDate?: string; goalDate?: string }): Promise<void> {
-  return patchWidget({ streak: s.streak, streakDay: day, best: s.best, day, doneToday: true, progress: 100, cheer: '', ...(when ? widgetDday(when) : {}) })
+  return patchWidget({ streak: s.streak, streakDay: day, best: s.best, day, doneToday: true, progress: 100, cheer: '', ...(when ? widgetDday(when, new Date(`${day}T12:00:00`)) : {}) })
 }
 
 export async function updateWidget(p: WidgetPayload): Promise<void> {

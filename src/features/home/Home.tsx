@@ -30,6 +30,7 @@ import { bulkWatch, reopenBulkLevel, screenable, unscreenedGoal, type BulkWatch 
 import { checkCardSec, dueCounts, getSettings, introducedToday, MAX_REVIEWS, newWordBudget, restEasyChecks, reviewCap } from '@/srs/session'
 import { reviewMinutes, studyPace, type Pace } from '@/srs/pace'
 import { lastGoalForecast, shownPct, type GoalForecast } from '@/srs/forecast'
+import { isSnoozed } from '@/srs/snooze'
 import { AWAY_DAYS, addDays, awayDays, dayKey, getDays, keepTravelDay, keptDay, streakOf, type DayMap } from '@/srs/streak'
 import { feelSfx } from '@/lib/feelSfx'
 import { labOn } from '@/fun/lab'
@@ -269,7 +270,7 @@ export function Home({ go, onFeature, onStudy, startReq = 0, onStartHandled }: {
       // 홈 화면 위젯(안드로이드 앱)에 오늘 숫자와 「오늘의 단어」를 넘긴다
       const left = Math.max(0, nt.value - newToday)
       const all2 = await allWords()
-      const learning = all2.filter((w) => w.status === 'learning').sort((a, b) => (b.introducedAt ?? 0) - (a.introducedAt ?? 0))
+      const learning = all2.filter((w) => w.status === 'learning' && !isSnoozed(w, Date.now())).sort((a, b) => (b.introducedAt ?? 0) - (a.introducedAt ?? 0))
       const pool = learning.length ? learning : all2.filter((w) => w.status === 'new' && w.ko).sort((a, b) => (a.priority < b.priority ? -1 : a.priority > b.priority ? 1 : 0))
       // 듣기 위젯 (12/7): 듣던 판의 남은 단어·시간, 없으면 한 판 길이와 단어 수. 위젯에서 바꾼 빠르기·배경음악도 먼저 맞춘다
       // 화면을 끈 채 들은 자리도 반영하고, 서비스가 멈춰 있으면 꺼 두었던 앱 배경음악을 되돌린다

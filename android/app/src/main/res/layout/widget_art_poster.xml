@@ -63,7 +63,8 @@
             android:textSize="15sp"
             android:textStyle="bold" />
 
-        <Space
+        <!-- 빈자리: 위젯은 Space 와 View 를 열지 못한다 (12/28) -->
+        <FrameLayout
             android:layout_width="match_parent"
             android:layout_height="0dp"
             android:layout_weight="1" />
