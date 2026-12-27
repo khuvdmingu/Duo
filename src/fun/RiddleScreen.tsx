@@ -190,6 +190,8 @@ export function RiddleScreen({ onExit }: { onExit: () => void }) {
     if (next.end) void countWon()
   }
   const submit = () => {
+    // 「확인」을 두 번 누르면 둘째 누름이 「자리까지 맞은 글자」 안내를 지웠다 (12/28)
+    if (performance.now() - wentAt.current < 300) return
     const v = judge(typed, word, state.guesses)
     if (v === 'right') return void go(typed, true)
     if (v === 'wrong') return void go(typed, false)
@@ -217,7 +219,7 @@ export function RiddleScreen({ onExit }: { onExit: () => void }) {
           {wrote.length > 0 && <Guesses wrote={wrote} answer={word.lemma} />}
         </div>
         <div className="action-bar">
-          <Button size="lg" className="w-full" onClick={onExit}>
+          <Button size="lg" className="w-full" onClick={() => performance.now() - wentAt.current >= 300 && onExit()}>
             돌아가기
           </Button>
         </div>

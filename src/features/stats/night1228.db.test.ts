@@ -17,5 +17,6 @@ it('헷갈리는 철자에서 틀린 것은 장수와 정답률, 답한 시간�
   const s = await loadStats()
   expect(s.days.at(-1)).toMatchObject({ cards: 10, correct: 10 })
   expect(s.skills.find((x) => x.skill === 'spelling')).toMatchObject({ cards: 10, correct: 10, medianMs: 6000 })
+  expect(s.totalCards).toBe(10)
   expect((await loadInsights()).reviewAcc).toMatchObject({ ok: 10, n: 10 })
 })

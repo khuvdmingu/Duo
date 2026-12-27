@@ -136,7 +136,7 @@ export async function loadStats(span = 14): Promise<Stats> {
     hours,
     skills: [...skills.values()],
     forecast: forecast.map(({ label, cards }) => ({ label, cards })),
-    totalCards: logs.length,
+    totalCards: logs.filter((l) => l.fmt !== 'confuse').length,
     totalMinutes: Math.round(totalMs / 60_000),
     accuracy30: c30 ? ok30 / c30 : 0,
     bestHour,

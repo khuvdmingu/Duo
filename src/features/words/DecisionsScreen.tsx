@@ -3,6 +3,7 @@ import { SceneArt } from '@/components/SceneArt'
 import { ChevronDown, Search, Undo2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { LeaveSheet } from '@/components/LeaveSheet'
 import { TopBar } from '@/components/TopBar'
 import { Emoji } from '@/components/Emoji'
 import { lines } from '@/components/Lines'
@@ -77,6 +78,9 @@ export function DecisionsScreen({ onExit, initial = 'known' }: { onExit: () => v
   const [unsaved, setUnsaved] = useState<MeaningCheckResult[] | null>(null)
   /** 이미 카드에 넣은 단어: 다시 저장할 때 두 번 채점하지 않는다 */
   const graded = useRef(new Set<string>())
+  /** 처음 저장하려던 때: 늦게 다시 저장해도 그때 답한 것으로 적는다 */
+  const checkedAt = useRef<Date | null>(null)
+  const [askExit, setAskExit] = useState(false)
 
   async function finishCheck(rs: MeaningCheckResult[]) {
     if (finishing.current) return
@@ -85,6 +89,7 @@ export function DecisionsScreen({ onExit, initial = 'known' }: { onExit: () => v
       await applyCheck(rs)
       setUnsaved(null)
       graded.current.clear()
+      checkedAt.current = null
     } catch (e) {
       console.warn('확인 결과 저장 실패', e)
       setUnsaved(rs)
@@ -95,7 +100,7 @@ export function DecisionsScreen({ onExit, initial = 'known' }: { onExit: () => v
   }
 
   async function applyCheck(rs: MeaningCheckResult[]) {
-    const now = new Date()
+    const now = (checkedAt.current ??= new Date())
     let wrong = 0
     for (const r of rs) {
       // 빠른 거르기로 카드 없이 뺀 단어는 카드를 만들어 같은 길로 (12/10 F3: 틀리면 카드 없는 「배우는 중」 미아가 되고, 맞혀도 33일 재확인이 안 잡혔다)
@@ -207,7 +212,18 @@ export function DecisionsScreen({ onExit, initial = 'known' }: { onExit: () => v
   if (unsaved)
     return (
       <div className="flex min-h-full flex-col">
-        <TopBar title="아는 단어 확인" onBack={onExit} />
+        {askExit && (
+          <LeaveSheet
+            summary={`${unsaved.length}개에 답했는데 아직 저장하지 못했어요.`}
+            onSave={() => {
+              setAskExit(false)
+              void finishCheck(unsaved)
+            }}
+            onDiscard={onExit}
+            onStay={() => setAskExit(false)}
+          />
+        )}
+        <TopBar title="아는 단어 확인" onBack={() => setAskExit(true)} />
         <div className="flex flex-1 flex-col justify-center gap-2 px-4 break-keep">
           <p className="text-lg font-bold">아직 저장하지 못했어요</p>
           <p className="text-body text-muted-foreground">{unsaved.length}개에 답한 것이 이 화면에 남아 있어요. 폰의 저장 공간을 비운 다음 다시 저장해 주세요.</p>
