@@ -73,12 +73,22 @@ export function DecisionsScreen({ onExit, initial = 'known' }: { onExit: () => v
   // 확인 결과 넣기 재진입 막기 (12/20 D19: 나가기 창 「저장」과 미뤄 둔 넘김이 겹치면 applyReview·기록이 두 번 들어가던 것)
   // MeaningCheck 쪽 finishOnce 에 더해, 결과를 넣는 동안(await 여러 번) MeaningCheck 가 아직 붙어 있어 생기는 겹침을 여기서도 막는다
   const finishing = useRef(false)
+  /** 저장하지 못한 확인 결과 (12/28: 저장에 한 번 실패하면 마지막 문제에서 멈추고 나머지 답이 사라졌다) */
+  const [unsaved, setUnsaved] = useState<MeaningCheckResult[] | null>(null)
+  /** 이미 카드에 넣은 단어: 다시 저장할 때 두 번 채점하지 않는다 */
+  const graded = useRef(new Set<string>())
 
   async function finishCheck(rs: MeaningCheckResult[]) {
     if (finishing.current) return
     finishing.current = true
     try {
       await applyCheck(rs)
+      setUnsaved(null)
+      graded.current.clear()
+    } catch (e) {
+      console.warn('확인 결과 저장 실패', e)
+      setUnsaved(rs)
+      setChecking(null)
     } finally {
       finishing.current = false
     }
@@ -89,9 +99,12 @@ export function DecisionsScreen({ onExit, initial = 'known' }: { onExit: () => v
     let wrong = 0
     for (const r of rs) {
       // 빠른 거르기로 카드 없이 뺀 단어는 카드를 만들어 같은 길로 (12/10 F3: 틀리면 카드 없는 「배우는 중」 미아가 되고, 맞혀도 33일 재확인이 안 잡혔다)
-      const card = (await db.cards.get(`${r.wordId}|meaning`)) ?? (await ensureCards(r.wordId, now))
+      const card = graded.current.has(r.wordId) ? null : ((await db.cards.get(`${r.wordId}|meaning`)) ?? (await ensureCards(r.wordId, now)))
       // 4지선다는 찍어도 25% 라 맞혀도 「겨우」로 넣는다 — 졸업(33일)은 뒤집기 카드로 「알았음」 이상일 때만 (12/10 결정 ⑩)
-      await applyReview(card, r.ok ? Rating.Hard : Rating.Again, r.ok, 0, now, undefined, undefined, undefined, { fmt: 'check' })
+      if (card) {
+        await applyReview(card, r.ok ? Rating.Hard : Rating.Again, r.ok, 0, now, undefined, undefined, undefined, { fmt: 'check' })
+        graded.current.add(r.wordId)
+      }
       const w = await db.words.get(r.wordId)
       if (w?.decision) await db.words.update(w.id, { decision: { ...w.decision, check: { at: now.getTime(), ok: r.ok } } })
       if (!r.ok) {
@@ -105,7 +118,8 @@ export function DecisionsScreen({ onExit, initial = 'known' }: { onExit: () => v
   }
 
   function startCheck() {
-    const known = (rows ?? []).filter((r) => r.d.kind === 'known' && r.word.ko)
+    // 이 화면에서 바꾼 단어는 묻지 않는다 (12/28: 방금 모른다고 한 단어를 묻고, 「되돌리기」가 확인한 기록까지 지웠다)
+    const known = (rows ?? []).filter((r) => r.d.kind === 'known' && r.word.ko && !changes.has(r.word.id))
     // 아직 확인 안 한 단어 먼저, 그다음 오래전에 확인한 단어
     const order = [...known].sort((a, b) => (a.d.check?.at ?? 0) - (b.d.check?.at ?? 0))
     const unchecked = order.filter((r) => !r.d.check)
@@ -189,6 +203,22 @@ export function DecisionsScreen({ onExit, initial = 'known' }: { onExit: () => v
 
   if (checking)
     return <MeaningCheck words={checking} title="아는 단어 확인" canSavePartial onExit={() => setChecking(null)} onDone={(rs) => void finishCheck(rs)} />
+
+  if (unsaved)
+    return (
+      <div className="flex min-h-full flex-col">
+        <TopBar title="아는 단어 확인" onBack={onExit} />
+        <div className="flex flex-1 flex-col justify-center gap-2 px-4 break-keep">
+          <p className="text-lg font-bold">아직 저장하지 못했어요</p>
+          <p className="text-body text-muted-foreground">{unsaved.length}개에 답한 것이 이 화면에 남아 있어요. 폰의 저장 공간을 비운 다음 다시 저장해 주세요.</p>
+        </div>
+        <div className="action-bar">
+          <Button size="lg" className="w-full" onClick={() => void finishCheck(unsaved)}>
+            다시 저장하기
+          </Button>
+        </div>
+      </div>
+    )
 
   return (
     <div className="flex min-h-full flex-col">

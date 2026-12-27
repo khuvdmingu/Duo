@@ -348,9 +348,17 @@ function WordPeek({ lemma, gloss, onClose }: { lemma: string; gloss?: string; on
     if (!w || learning.current) return
     learning.current = true
     // 단어장에 아직 뜻이 없으면 이 글 속 뜻으로 채워서 담는다
-    if (!w.ko && gKo) await db.words.update(w.id, { ko: gKo })
-    await introduceWord({ ...w, ko: w.ko || gKo }, { via: 'reading' })
-    await recordNewWord() // 다른 「외울게요」와 같이 오늘 새 단어로 센다 (12/28)
+    try {
+      if (!w.ko && gKo) await db.words.update(w.id, { ko: gKo })
+      await introduceWord({ ...w, ko: w.ko || gKo }, { via: 'reading' })
+      await recordNewWord() // 다른 「외울게요」와 같이 오늘 새 단어로 센다 (12/28)
+    } catch (e) {
+      // 다시 누를 수 있게 푼다 (12/28: 한 번 실패하면 안내도 없이 단추가 멈췄다)
+      console.warn('단어 담기 실패', e)
+      learning.current = false
+      setState('담지 못했어요. 저장 공간을 확인하고 다시 눌러 주세요')
+      return
+    }
     sfx.correct()
     setState('담았어요, 다음 학습에서 복습해요')
     setW({ ...w, status: 'learning' })
@@ -448,15 +456,16 @@ function Quiz({ r, onBack, onFinish, onList }: { r: Reading; onBack: () => void;
   }
   function hint() {
     const done = (i: number) => rightPrefix(typed[i], blanks[i].miss) === blanks[i].miss.length
-    const bi = !done(focused) ? focused : blanks.findIndex((_, i) => !done(i))
+    const bi = focused < blanks.length && !done(focused) ? focused : blanks.findIndex((_, i) => !done(i))
     if (bi < 0) return
     const miss = blanks[bi].miss
     const v = miss.slice(0, rightPrefix(typed[bi], miss) + 1)
     setTyped((t) => t.map((x, j) => (j === bi ? v : x)))
     setHints((h) => h + 1)
-    const el = v.length >= miss.length ? inputs.current[bi + 1] : inputs.current[bi]
-    el?.focus()
-    setFocused(v.length >= miss.length ? bi + 1 : bi)
+    // 다 채웠으면 다음 칸으로. 마지막 칸이면 그대로 둔다 (다음 힌트는 아직 못 채운 첫 칸으로 간다)
+    const to = v.length >= miss.length ? Math.min(bi + 1, blanks.length - 1) : bi
+    inputs.current[to]?.focus()
+    setFocused(to)
   }
   const okBlank = (b: Blank, i: number) => typed[i].trim().toLowerCase() === b.miss.toLowerCase()
   const cScore = blanks.filter(okBlank).length
