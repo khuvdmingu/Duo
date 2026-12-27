@@ -314,6 +314,8 @@ export function ListenScreen({ onExit, autoStart = false }: { onExit: () => void
         setBgm(await bgmIsOn())
       }
       const p = prefsRef.current ?? (await getListenPrefs())
+      // 기다리는 사이 다음이나 이전으로 넘겼으면 옛 차례는 그만 (12/28 Duet D32: 두 단어를 겹쳐 읽었다)
+      if (run.current !== me) return
       const rate = rateOf(p.speed)
       const koRate = Math.max(0.6, Math.min(1.6, p.speed))
       const g = GAP_X[p.gap]
