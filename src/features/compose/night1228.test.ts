@@ -20,6 +20,9 @@ describe('받아 주는 어순', () => {
     ['The driver stopped when a cyclist suddenly crossed the [road].', 'suddenly crossed the road the driver stopped when a cyclist'],
     ['She is as tall as a [door].', 'as a door she is as tall'],
     ['He [slept] for about two hours.', 'about two hours he slept for'],
+    ['The [deadline] for the assignment is next Friday.', 'for the assignment is next friday the deadline'],
+    ['The [hunt] for a cure for the disease has lasted decades.', 'for the disease has lasted decades the hunt for a cure'],
+    ['It is [far] from easy to learn.', 'from easy to learn it is far'],
     ['We work from Monday to [Friday].', 'to friday we work from monday'],
     ['It rains [heavily] now and then.', 'then it rains heavily now and'],
   ])('말이 안 되는 앞으로 옮기기는 받지 않는다: %s', (en, typed) => expect(res(en, typed)).not.toBe('ok'))
@@ -29,6 +32,7 @@ describe('받아 주는 어순', () => {
     ['They finished the work [yesterday].', 'yesterday they finished the work'],
     ['He lived in Paris as a [child].', 'as a child he lived in paris'],
     ['She has worked here for ten [years].', 'for ten years she has worked here'],
+    ['People from neighbouring towns come to the [market] every Sunday.', 'to the market every sunday people from neighbouring towns come'],
     ['He lived alone for a long [time].', 'for a long time he lived alone'],
     ['I saw [snow] for the first time.', 'for the first time i saw snow'],
     ['He played outside for a [while].', 'for a while he played outside'],
