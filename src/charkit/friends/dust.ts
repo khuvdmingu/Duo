@@ -6,7 +6,7 @@
  */
 import type { ClawdPose } from '../../components/clawd'
 import type { Put } from '../../components/motionKit'
-import { backArm, eyesAt, frontArm, legsOf, rows, standing } from '../body'
+import { EYE, backArm, eyesAt, eyesOf, frontArm, legsOf, rows, standing } from '../body'
 import type { FriendDef } from '../friend'
 
 const H = 0.5
@@ -16,13 +16,20 @@ function clawdArm(pose: ClawdPose, put: Put, front: boolean, color: string) {
   if (front) put(15, 4 - frontArm(pose), 2, 2, color)
   else put(1, 4 - backArm(pose), 2, 2, color, -1)
 }
-/** 클라드의 다리 넷 (clawdBody 와 같은 칸) */
-function clawdLegs(pose: ClawdPose, put: Put, color: string) {
+const deep = (pose: ClawdPose) => (pose.depth ?? 0) > 0
+/** 클라드의 다리 넷 (clawdBody 와 같은 칸). 입체일 땐 맨 뒤 다리가 옆면 아래로 가고 그늘 색이다 */
+function clawdLegs(pose: ClawdPose, put: Put, color: string, shade: string) {
   if (!standing(pose)) return
   const L = legsOf(pose)
-  ;[4, 6, 11, 13].forEach((c, i) => put(c, 8, 1, L[i] ? 1 : 2, color))
+  const at = deep(pose) ? [1, 5, 10, 13] : [4, 6, 11, 13]
+  at.forEach((c, i) => put(c, 8, 1, L[i] ? 1 : 2, deep(pose) && i === 0 ? shade : color, deep(pose) ? 1 : 0))
 }
-const clawdEyes = (pose: ClawdPose, put: Put) => eyesAt(pose, put, 5, 2, 7)
+/** 클라드의 눈 (입체일 땐 보는 쪽으로 한 칸). 감은 눈은 두 눈 다 바깥으로 뻗는다 */
+function clawdEyes(pose: ClawdPose, put: Put) {
+  const ex = deep(pose) ? 1 : 0
+  if (eyesOf(pose) !== 'closed') return eyesAt(pose, put, 5 + ex, 2, 7)
+  for (const c of [4, 12]) put(c + ex, 3, 2, 1, EYE, 1)
+}
 
 /** 뭉치의 몸통: 클라드의 상자(3~14칸, 0~7줄)에서 네 귀만 둥글린 것 */
 const LUMP: [number, number, number][] = [[0, 5, 8], [1, 4, 10], [2, 3, 12], [3, 3, 12], [4, 3, 12], [5, 3, 12], [6, 3, 12], [7, 4, 10]]
@@ -36,8 +43,8 @@ const FUZZ: [number, number, number, number][] = [
 const stir = (pose: ClawdPose) => (pose.legs?.[0] || pose.cheer || pose.breath ? H : 0)
 function fuzz(pose: ClawdPose, put: Put, color: string, list = FUZZ) {
   const s = stir(pose)
-  const seated = !standing(pose)
-  // 앉으면 8줄이 땅이라 아래로 나온 보풀은 뺀다
+  // 앉으면 8줄이 땅이고 입체일 땐 옆면이 다리와 붙는다. 그때는 아래로 나온 보풀을 뺀다
+  const seated = !standing(pose) || deep(pose)
   list.forEach(([c, r, w, h], i) => seated && r >= 8 ? undefined : put(c, i % 2 && r < 1 ? r - s : r, w, h, color))
 }
 
@@ -56,7 +63,7 @@ function dust(pose: ClawdPose, put: Put) {
   for (const [c, r, w, h] of [[9.5, -1, H, 1], [10, -1.5 - s, H, H], [10.5, -2 - s, 1, H], [11.5, -1.5 - s, H, H]] as const) put(c, r, w, h, '#EE7B6C', 1)
   clawdEyes(pose, put)
   clawdArm(pose, put, true, B)
-  clawdLegs(pose, put, B)
+  clawdLegs(pose, put, B, D)
 }
 
 /** 먼지토끼: 영어로 먼지 뭉치가 dust bunny 다. 먼지로 된 긴 귀와 솜꼬리 */
@@ -83,7 +90,7 @@ function dustbunny(pose: ClawdPose, put: Put) {
   put(8.5, 4, 1, H, '#FFF8EA', 1)
   clawdEyes(pose, put)
   clawdArm(pose, put, true, B)
-  clawdLegs(pose, put, B)
+  clawdLegs(pose, put, B, D)
 }
 
 /** 보풀이: 스웨터에서 떨어진 알록달록 보풀 */
@@ -104,7 +111,7 @@ function lint(pose: ClawdPose, put: Put) {
   for (const [c, r, w, h] of [[7, -1.5, H, 1.5], [6.5, -2 - s, H, 1], [7, -2.5 - s, 1, H]] as const) put(c, r, w, h, '#FFE08A', 1)
   clawdEyes(pose, put)
   clawdArm(pose, put, true, B)
-  clawdLegs(pose, put, B)
+  clawdLegs(pose, put, B, D)
 }
 
 /** 별먼지: 보랏빛 우주 먼지. 별이 번갈아 반짝인다 */
@@ -137,7 +144,7 @@ function stardust(pose: ClawdPose, put: Put) {
   put(16, on ? 7 : 7.5, H, H, '#FFF6CF', 1)
   clawdEyes(pose, put)
   clawdArm(pose, put, true, B)
-  clawdLegs(pose, put, B)
+  clawdLegs(pose, put, B, D)
 }
 
 /** 지우개밥: 연필 자국이 섞인 지우개 가루. 돌돌 말린 부스러기가 붙어 있다 */
@@ -155,7 +162,7 @@ function crumb(pose: ClawdPose, put: Put) {
   for (const [c, r, w, h] of [[8.5, 1.5, 1, H], [3.5, 6, 1, H], [8, 5, 1, H], [13, 6.5, 1, H], [6, 7, 1, H], [10.5, 7, 1.5, H]] as const) put(c, r, w, h, G, 1)
   clawdEyes(pose, put)
   clawdArm(pose, put, true, B)
-  clawdLegs(pose, put, B)
+  clawdLegs(pose, put, B, D)
 }
 
 export type DustKind = 'dust' | 'dustbunny' | 'lint' | 'stardust' | 'crumb'

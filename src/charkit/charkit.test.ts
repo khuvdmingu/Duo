@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { placeReply } from '../components/actTalk'
+import { clawdCells, type ClawdPose } from '../components/clawd'
 import { FRIENDS, type FriendKind } from '../components/clawdFriends'
 import { checkFriend } from './check'
 import { DRAFTS } from './drafts'
@@ -43,6 +44,21 @@ describe('친구 규격', () => {
     }
     // 이름이 앱 글에 들어가도 다른 뜻으로 읽히지 않게 한 글자 이름은 쓰지 않는다 (밤이 기다려요, 배가 고파요)
     for (const d of Object.values(FRIENDS)) expect([...d.name].length, d.name).toBeGreaterThanOrEqual(2)
+  })
+  it('먼지 친구의 팔다리와 눈은 클라드와 같은 칸에 있다 (서기, 걷기, 팔 들기, 앉기, 입체, 표정)', () => {
+    const poses: ClawdPose[] = [{}, { legs: [1, 0, 1, 0] }, { legs: [0, 1, 0, 1] }, { armF: 2 }, { armB: 3, armF: -1 }, { cheer: true }, { sit: true }, { depth: 3 }, { eyes: 'happy' }, { eyes: 'wide', look: 1 }, { blink: true }]
+    const at = (k: { c: number; r: number; w: number; h: number }) => `${k.c},${k.r},${k.w},${k.h}`
+    const dusty = (Object.keys(FRIENDS) as FriendKind[]).filter((k) => FRIENDS[k].group === 'dust')
+    expect(dusty.length).toBeGreaterThan(0)
+    for (const pose of poses) {
+      // 클라드의 칸에서 몸통(3칸부터 열두 칸)만 뺀 나머지가 팔, 다리, 눈이다
+      const limbs = clawdCells(pose).filter((k) => !(k.c === 3 && k.w === 12)).map(at)
+      expect(limbs.length).toBeGreaterThanOrEqual(4)
+      for (const kind of dusty) {
+        const mine = new Set(clawdCells(pose, 1, kind).map(at))
+        expect(limbs.filter((x) => !mine.has(x)), `${kind} ${JSON.stringify(pose)}`).toEqual([])
+      }
+    }
   })
   it('검사기가 틀린 그림을 잡아낸다 (눈이 어두운 몸 위, 땅에 안 닿음, 팔이 안 움직임)', () => {
     const broken: FriendDef = {
