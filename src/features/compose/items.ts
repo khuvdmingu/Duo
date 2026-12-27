@@ -501,6 +501,13 @@ export function altOrders(ans: Tok[], lex: Lexicon): number[][] {
    * 끝 덩어리를 앞으로 옮겨도 되나 (12/28): of, than, like, as 는 앞말에 붙어 다녀 떼지 않는다 (「than my bag the box is heavier」도 맞다고 했다).
    * to, for, about, from 은 때나 장소일 때만, 때 말은 그 뒤가 정말 때 덩어리일 때만 (suddenly crossed the road 를 거른다)
    */
+  /** 이 from 과 뒤의 to 사이에 동사가 있나 (Many people from Asia travel | to Europe). 그러면 한 덩어리가 아니다: 이름말 바로 뒤의 동사 원형 */
+  const ofSubject = (i: number) => {
+    const to = ans.findIndex((x, j) => j > i + 1 && x.k === 'to')
+    // one shop, short contract 처럼 앞이 꾸미는 말이면 동사가 아니다
+    const noun = (x: Tok) => x.form === 'pl' || (/^[A-Z]/.test(x.t) && !x.cls)
+    return ans.slice(i + 2, Math.max(i + 2, to)).some((x, j) => !x.cls && !x.form && !!x.w && !!lex.pos.get(x.w)?.includes('v') && noun(ans[i + 1 + j]))
+  }
   const front = (i: number) => {
     if (!starts(i)) return false
     const c = ans.slice(i)
@@ -508,7 +515,7 @@ export function altOrders(ans: Tok[], lex: Lexicon): number[][] {
     const prev = ans[i - 1]?.k ?? ''
     // 한 덩어리의 가운데부터는 떼지 않는다: for | about two hours, now and | then, from Monday | to Friday
     // (People from neighbouring towns come | to the market 처럼 from 이 임자말에 붙은 것은 뗀다)
-    if (/^(for|from|and|or)$/.test(prev) || (c[0].k === 'to' && [2, 3, 4].some((d) => ans[i - d]?.k === 'from' && !(i - d === 1 && d === 4)))) return false
+    if (/^(for|from|and|or)$/.test(prev) || (c[0].k === 'to' && [2, 3, 4].some((d) => ans[i - d]?.k === 'from' && !ofSubject(i - d)))) return false
     if (c[0].cls !== 'prep')
       return (
         c.length === 1 ||
@@ -533,7 +540,7 @@ export function altOrders(ans: Tok[], lex: Lexicon): number[][] {
     )
     const time = (k: string) => /^(time|while)$/.test(k) || TIME_NOUN.test(k)
     if (c[0].k === 'for' && time(end) && (!verb || c.slice(1, -1).every((x) => FOR_LONG.test(x.k)))) return true
-    if (c[0].k === 'from' && c.slice(2, -1).some((x) => x.k === 'to')) return !verb || (c.length === 4 && time(c[1].k) && time(end))
+    if (c[0].k === 'from' && c.slice(2, -1).some((x) => x.k === 'to')) return !ofSubject(i) && (!verb || (c.length === 4 && time(c[1].k) && time(end)))
     return !/^(to|for|about|from)$/.test(c[0].k) || isTimeChunk(c) || isPlaceChunk(c, ans, i, lex)
   }
   for (let i = Math.max(2, ans.length - 6); i < ans.length; i++) if (front(i)) out.push([...ix.slice(i), ...ix.slice(0, i)])
