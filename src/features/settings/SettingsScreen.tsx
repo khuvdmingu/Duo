@@ -156,6 +156,17 @@ export function SettingsScreen({ onExit, onGuide, onTour, onWidgets, start }: { 
   }, [sec])
   const saveT = useRef<number | undefined>(undefined)
   const pending = useRef<Partial<Settings> | null>(null)
+  const [saveBad, setSaveBad] = useState(false)
+  /** 저장에 실패하면 바꾼 값을 들고 있다가 다음에 바꾸거나 나갈 때 같이 저장한다 (12/28: 말없이 사라졌다) */
+  const save = (p: Partial<Settings>) =>
+    persist(p).then(
+      () => setSaveBad(false),
+      (e) => {
+        console.warn('설정 저장 실패', e)
+        pending.current = { ...p, ...(pending.current ?? {}) }
+        setSaveBad(true)
+      },
+    )
   // A15: 폰에서 이 앱 알림 권한이 없으면 「학습 알림」 아래에 한 줄로 알린다
   const [permOff, setPermOff] = useState(false)
   useEffect(() => {
@@ -180,14 +191,14 @@ export function SettingsScreen({ onExit, onGuide, onTour, onWidgets, start }: { 
       window.clearTimeout(saveT.current)
       const p = pending.current
       pending.current = null
-      void persist(p).catch(() => {})
+      void save(p)
     }
     document.addEventListener('visibilitychange', onHide)
     // 나갈 때 아직 안 쓴 게 있으면 마저 저장
     return () => {
       document.removeEventListener('visibilitychange', onHide)
       window.clearTimeout(saveT.current)
-      if (pending.current) void persist(pending.current)
+      if (pending.current) void persist(pending.current).catch(() => {})
     }
   }, [])
 
@@ -207,7 +218,7 @@ export function SettingsScreen({ onExit, onGuide, onTour, onWidgets, start }: { 
     window.clearTimeout(saveT.current)
     saveT.current = window.setTimeout(() => {
       pending.current = null
-      void persist(all)
+      void save(all)
     }, 400)
   }
   const leave = () => {
@@ -239,6 +250,11 @@ export function SettingsScreen({ onExit, onGuide, onTour, onWidgets, start }: { 
       />
       <HelpOn.Provider value={s.showHelp !== false}>
       <div className="flex flex-1 flex-col gap-6 px-4 pb-8">
+        {saveBad && (
+          <p role="alert" className="rounded-md bg-danger-soft px-3 py-2 text-meta text-danger">
+            {lines('바꾼 설정을 저장하지 못했어요. 폰의 저장 공간을 확인해 주세요. 나갈 때 한 번 더 저장해요.')}
+          </p>
+        )}
         {!sec && <SettingsMenu s={s} onOpen={go} />}
         {/* 도파민 모드 (실험실): 재미 장치들, 클라드 코치 */}
         {sec === 'lab' && <LabSection s={s} update={update} />}

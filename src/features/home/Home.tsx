@@ -839,7 +839,9 @@ export function Home({ go, onFeature, onStudy, startReq = 0, onStartHandled }: {
           onStart={(n, quiz) => {
             setStarting(false)
             // 고른 문제 모양을 먼저 남기고 학습 화면으로 (학습 화면이 설정을 읽는다)
-            void saveQuizMode(quiz).then(() => onStudy(n))
+            void saveQuizMode(quiz)
+              .catch((e) => console.warn('문제 모양 저장 실패', e)) // 저장 못 해도 학습은 연다 (12/28)
+              .then(() => onStudy(n))
           }}
         />
       )}
