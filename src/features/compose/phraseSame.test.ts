@@ -25,7 +25,7 @@ describe('덩어리째 바꿔 써도 되는 말 (12/27)', () => {
     ok('The [operator] must wear safety glasses.', 'The operator has to wear safety glasses')
     ok('The [bus] is almost never late.', 'The bus is rarely late')
     const g = res('Many children believe in [magic].', 'A lot of children believe in magic')
-    expect(g.diffs.map((d) => [d.got, d.want])).toContainEqual(['a lot of', 'many'])
+    expect(g.diffs.map((d) => [d.got, d.want, d.ri])).toContainEqual(['a lot of', 'many', 0])
   })
 
   it('that, please, 약 몇, -ly 의 자리는 어느 쪽이나 맞다', () => {

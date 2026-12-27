@@ -38,6 +38,7 @@ export const GP_DISTANCE: Partial<Record<GP, string>> = {
 const SUB: Record<string, [string, string]> = {
   'art.drop': ['관사 / 빠뜨림', '셀 수 있는 것 하나를 말할 땐 a/an이나 the가 꼭 붙어요. 한국어에 없는 말이라 가장 오래 걸리는 곳이에요.'],
   'art.add': ['관사 / 필요 없는 자리', '셀 수 없는 것, 여럿을 두루 말할 땐 관사 없이 써요.'],
+  'art.police': ['관사 / 있어도 없어도', 'police 앞의 the는 써도 되고 빼도 돼요.'],
   'art.addthe': ['관사 / 이 문장에선 관사 없이', '틀린 건 아니에요. 서로 아는 그들을 가리킬 땐 the, 처음 꺼내는 여럿은 관사 없이 써요.'],
   'art.aan': ['관사 / a/an', '다음 말이 모음 소리로 시작하면 an이에요. 글자가 아니라 소리로 정해요(an hour, a university).'],
   'art.the': ['관사 / 이 문장에선 the', '틀린 건 아니에요. 서로 아는 그것을 가리킬 땐 the, 처음 꺼내는 하나는 a예요.'],
@@ -82,7 +83,8 @@ const SUB: Record<string, [string, string]> = {
   'word.feel': ['-ing와 -ed', '그렇게 느끼게 하면 -ing(a boring film), 그렇게 느끼면 -ed(I am bored)예요.'],
   'word.slip': ['비슷한 철자의 다른 말', '한두 글자 차이로 다른 낱말이 됐어요. 철자를 한 번 더 봐요.'],
   'word.sound': ['소리가 같은 다른 말', '소리는 같지만 다른 낱말이에요. 철자를 뜻과 같이 봐 두세요.'],
-  'word.that': ['that / 있어도 없어도', 'say, think, know 뒤의 that이나 목적어 자리의 that은 써도 되고 빼도 돼요.'],
+  'word.that': ['that / 있어도 없어도', 'say, think, know 뒤의 that, so ~ 뒤의 that, 목적어 자리의 that은 써도 되고 빼도 돼요.'],
+  'word.please': ['please / 있어도 없어도', '부탁을 더 공손하게 하는 말이라 넣어도 뜻이 같아요.'],
   'word.relok': ['who, which, that / 둘 다 돼요', '앞의 말을 바로 꾸밀 때는 who나 which 대신 that을 써도 돼요.'],
   'word.rel': ['who, which, that', '사람 뒤에는 who나 that, 사물 뒤에는 which나 that을 써요. 쉼표 뒤에는 that을 쓰지 않아요.'],
   'word.conj': ['이음말이 둘', '영어는 이음말을 하나만 써요. although가 있으면 but을, because가 있으면 so를 빼요.'],

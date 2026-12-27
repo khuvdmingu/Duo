@@ -347,7 +347,7 @@ function classifyDel(R: Tok[], ri: number, ctx: ClassifyCtx): Diff {
   const r = R[ri]
   const base = { ri, want: r.t }
   // (The) police arrested …
-  if (r.k === 'the' && !ctx.heard && R[ri + 1]?.k === 'police' && !R[ri + 2]?.k.match(/^(officer|station|car|chief)s?$/)) return { gp: 'art', sub: 'addthe', hard: false, ...base }
+  if (r.k === 'the' && !ctx.heard && R[ri + 1]?.k === 'police' && !R[ri + 2]?.k.match(/^(officer|station|car|chief)s?$/)) return { gp: 'art', sub: 'police', hard: false, ...base }
   if (r.cls === 'art') return { gp: 'art', sub: 'drop', hard: true, ...base }
   // every (single) day
   if (r.k === 'single' && !ctx.heard && !r.target && R[ri - 1]?.k === 'every') return { gp: 'word', sub: 'syn', hard: false, ...base }
@@ -381,8 +381,8 @@ function classifyIns(A: Tok[], ai: number, ctx: ClassifyCtx, brk = false): Diff 
   const a = A[ai]
   const base = { ai, got: a.t }
   // 부탁하는 문장에 please 를 더한 것
-  if (a.k === 'please' && !ctx.heard) return { gp: 'word', sub: 'syn', hard: false, ...base }
-  if (a.k === 'the' && !ctx.heard && A[ai + 1]?.k === 'police' && !A[ai + 2]?.k.match(/^(officer|station|car|chief)s?$/)) return { gp: 'art', sub: 'addthe', hard: false, ...base }
+  if (a.k === 'please' && !ctx.heard) return { gp: 'word', sub: 'please', hard: false, ...base }
+  if (a.k === 'the' && !ctx.heard && A[ai + 1]?.k === 'police' && !A[ai + 2]?.k.match(/^(officer|station|car|chief)s?$/)) return { gp: 'art', sub: 'police', hard: false, ...base }
   if (a.cls === 'art') {
     // 지난 일을 말하는 문장의 복수 앞 the 는 틀린 것이 아니다 (12/27)
     const n = A.slice(ai + 1, ai + 4).findIndex((x) => x.form === 'pl')
@@ -704,7 +704,11 @@ export function gradeWrite(item: Item, text: string, lex: Lexicon, srcEnRaw: str
   if (!heard) {
     const ph = swapPhrases(typed, want, [...srcEnRaw.toLowerCase().matchAll(/\[([^\]]+)\]/g)].flatMap((m) => m[1].split(' ')))
     if (ph.swaps.length) {
-      const soft: Diff[] = [...ph.swaps.map((x): Diff => ({ gp: 'word', sub: 'syn', hard: false, ...x })), ...missed]
+      const soft: Diff[] = [...ph.swaps.map((x): Diff => {
+        // 정답의 말이 하나면(many) 정답 문장에서 그 자리에도 색을 깐다
+        const ri = item.ans.findIndex((t) => t.k === x.want)
+        return { gp: 'word', sub: 'syn', hard: false, ...(ri >= 0 ? { ri } : {}), ...x }
+      }), ...missed]
       const own = swapOwn(ph.text, want)
       const g = gradeWritten(item, matchNumbers(own.text, want), lex, srcEnRaw, heard)
       const diffs = [...g.diffs, ...own.diffs, ...soft]
