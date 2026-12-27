@@ -39,6 +39,15 @@ describe('덩어리째 바꿔 써도 되는 말 (12/27)', () => {
     no('We talked about the [trip].', 'We talked around the trip')
   })
 
+  it('한 곳에 더하고 다른 곳에서 빠뜨린 관사는 어순이 아니라 관사로 말한다', () => {
+    const en = 'Police arrested a [militant] who planned to disrupt the peace talks.'
+    const g = res(en, 'The police arrested a militant who planned to disrupt peace talks')
+    expect(g.diffs.map((d) => `${d.gp}.${d.sub} ${d.hard}`).sort()).toEqual(['art.drop true', 'art.police false'])
+    expect(g.res).toBe('near')
+    // 이름말째 옮긴 것은 어순이다
+    expect(res('He gave the [book] to his sister after dinner.', 'He gave to his sister the book after dinner').diffs.some((d) => d.gp === 'order')).toBe(true)
+  })
+
   it('수 일치나 때를 틀린 덩어리는 그대로 틀린 것이다', () => {
     no('The [operator] must wear safety glasses.', 'The operator have to wear safety glasses')
     no('We can ship this [parcel] today.', 'We is able to ship this parcel today')

@@ -179,6 +179,14 @@ export function align(R: Tok[], A: Tok[], lex?: Pick<Lexicon, 'alt' | 'forms'>):
       ;(o as Op & { mv?: number }).mv = k.ai
     }
   }
+  // 관사는 혼자 자리를 옮기지 않는다: 한 곳에 더하고 다른 곳에서 빠뜨린 the 는 어순이 아니라 관사 둘이다 (12/27). 뒤의 이름말이 같이 옮겨 갔을 때만 어순으로 본다
+  for (const o of ops) {
+    const mv = (o as Op & { mv?: number }).mv
+    if (o.op !== 'del' || mv === undefined || R[o.ri].cls !== 'art') continue
+    if (ops.some((p) => p.op === 'del' && p.ri > o.ri && p.ri <= o.ri + 2 && (p as Op & { mv?: number }).mv !== undefined)) continue
+    delete (o as Op & { mv?: number }).mv
+    usedIns.delete(mv)
+  }
   for (let x = 0; x < ops.length; x++) {
     const o = ops[x]
     const nx = ops[x + 1]
