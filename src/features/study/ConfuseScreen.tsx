@@ -25,7 +25,7 @@ import { quizExampleAt, senseExamples } from './WordDetail'
 import { koParts } from '@/data/senses'
 import { eitherFits } from '@/data/sameMeaning'
 import { KNOWN_STABILITY_DAYS } from '@/data/types'
-import { BOTH_FIT } from '@/data/confuseHint'
+import { BOTH_FIT, ODD_FIT } from '@/data/confuseHint'
 
 /*
  * 헷갈리는 철자 구분 (12/7): adapt·adopt, infection·injection 처럼 철자가 비슷한 짝을 문장 빈칸에서 고른다.
@@ -156,7 +156,7 @@ export async function buildRound(): Promise<Q[]> {
       answer: t.target,
       options: shuffle([{ lemma: w.lemma, ko: w.ko, ko2: w.moreSenses?.[0]?.ko, ok: true }, ...others.map((o) => ({ lemma: o.lemma, ko: o.ko, ko2: o.moreSenses?.[0]?.ko, ok: false }))]),
       // 문법 낱말끼리 품사까지 같거나, 읽어 보니 다른 보기도 문장에 어울리는 단어 (data/confuseHint.ts)
-      hint: BOTH_FIT.has(w.id) || (GRAMMAR_POS.has(w.pos) && others.some((o) => o.pos === w.pos)),
+      hint: BOTH_FIT.has(w.id) || ODD_FIT.has(w.id) || (GRAMMAR_POS.has(w.pos) && others.some((o) => o.pos === w.pos)),
     }
   }
   // 그림 있는 짝(유명한 혼동 짝과 철자가 비슷한 짝)은 한 판에 하나나 둘을 꼭 넣는다 (12/26, pairArt.ts): 내 단어가 먼저이고, 내 단어에 없으면 아직 안 배운 단어에서 고른다.

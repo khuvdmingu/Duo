@@ -60,6 +60,7 @@ comprise constitute|announce disclose|elect opt|regain restore|speculate suspect
 college university|choice option|adolescent youngster|attorney solicitor|earnings wage|equality equity|merchant vendor
 incredibly terribly|really very|commonly frequently|notably specifically|simply solely|merely purely
 whereas whilst|though whereas|although while|though yet|once whenever
+closely thoroughly|business company|terror terrorism|assemble compile|cease terminate|elect select
 `
 export const EITHER_FITS = toSet(EITHER)
 export const eitherFits = (a: string, b: string) => EITHER_FITS.has(key(a, b))

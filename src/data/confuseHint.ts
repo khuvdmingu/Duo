@@ -45,4 +45,11 @@ export const BOTH_FIT: ReadonlySet<string> = new Set([
   'loyal#adj', // local: The restaurant has many ___ customers who visit weekly.
   'bench#n', // beach: We sat on a ___ by the lake and shared lunch.
   'reverse#v', // release: The court decided to ___ the earlier decision.
+  'quietly#adv', // quickly: The cat walked ___ across the keyboard and sent my boss an email.
+  'quickly#adv', // quietly: She ___ hid the cake when she heard her brother's steps.
+])
+
+/** 품사가 다른 보기인데도 문장에 어울리는 단어 (12/28) */
+export const ODD_FIT: ReadonlySet<string> = new Set([
+  'reading#n', // relaxing: ___ in a hammock is my idea of a perfect afternoon.
 ])
