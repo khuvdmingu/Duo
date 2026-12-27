@@ -15,6 +15,15 @@ export interface ChangeEntry {
 
 export const CHANGELOG: ChangeEntry[] = [
   {
+    id: '2026-12-27b',
+    date: '12월 27일',
+    title: '전치사를 틀리면 그림으로 견줘 줘요',
+    go: 'compose',
+    items: [
+      '문장 만들기에서 in과 on, to와 into처럼 자리를 말하는 전치사를 바꿔 쓰면, 내가 쓴 것과 정답을 고양이와 상자 그림으로 나란히 보여 줘요. 그림은 27가지예요. on Monday나 depend on처럼 자리를 말하지 않는 전치사에는 나오지 않아요.',
+    ],
+  },
+  {
     id: '2026-12-27a',
     date: '12월 27일',
     title: '둘 다 맞아 보이던 문제에 해석을 붙였어요',

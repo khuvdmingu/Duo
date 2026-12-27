@@ -4,6 +4,7 @@ import { classifySpelling, type SpellKind } from '@/srs/mistakes'
 import type { Item, Slot } from './items'
 import { numEither, prepSame, ZERO } from './items'
 import { matchNumbers } from './numbers'
+import { isPlaceSpot } from './prepSpot'
 import { causeVerb, helpTo, looseForms, otherWord, realWord, relSwap, sameFunc, senseVerb, synonym, thatFine, toIngBoth, uncount, whoFine } from './wordDiff'
 import { agrEither, aOrAn, DETERMINERS, DIRECT_VERBS, isInfinitiveTo, keyOf, LIGHT_VERBS, theFineAt, theOnlyAt, tokenize, verbEither, verbSpot, type GP, type Lexicon, type Tok } from './tokens'
 
@@ -25,6 +26,8 @@ export interface Diff {
   got?: string
   /** 목표 단어 철자를 틀렸을 때의 종류 (오답노트 classifySpelling) */
   spell?: SpellKind
+  /** 곳을 말하는 자리의 전치사를 바꿔 씀: 두 전치사의 그림을 보여 준다 */
+  scene?: true
 }
 
 export interface Graded {
@@ -257,7 +260,7 @@ function classifySub(R: Tok[], A: Tok[], ri: number, ai: number, ctx: ClassifyCt
   }
   if ((r.cls === 'prep' && (a.cls === 'prep' || PREP_LIKE.test(a.k))) || (a.cls === 'prep' && PREP_LIKE.test(r.k))) {
     const same = !ctx.heard && !isInfinitiveTo(R, ri, ctx.lex) && prepSame(R, ri, a.k, ctx.lex)
-    return { gp: 'prep', sub: same ? 'either' : 'swap', hard: !same, ...base }
+    return { gp: 'prep', sub: same ? 'either' : 'swap', hard: !same, ...(!same && isPlaceSpot(R, ri) ? { scene: true as const } : {}), ...base }
   }
   if (same) {
     if ((a.form !== 'ing' && baseSpot(R, ri, ctx.lex)) || (a.form && a.form !== 'pl' && causeVerb(R, ri, ctx.lex))) return { gp: 'form', sub: 'base', hard: true, ...base }
@@ -558,7 +561,7 @@ export function gradePick(item: Pick<Item, 'ans'>, s: Pick<Slot, 'id' | 'at' | '
       return { id: s.id, ok: false, diff: { gp: 'prep', sub: direct ? 'direct' : 'add', hard: true, ...base } }
     }
     if (got === ZERO) return { id: s.id, ok: false, diff: { gp: 'prep', sub: 'drop', hard: true, ...base } }
-    return { id: s.id, ok: false, diff: { gp: 'prep', sub: 'swap', hard: true, ...base } }
+    return { id: s.id, ok: false, diff: { gp: 'prep', sub: 'swap', hard: true, ...(isPlaceSpot(item.ans, s.at) ? { scene: true as const } : {}), ...base } }
   }
   return { id: s.id, ok: false, diff: { gp: s.gp, sub: s.gp === 'agr' ? 'agr' : 'form', hard: true, ...base } }
 }

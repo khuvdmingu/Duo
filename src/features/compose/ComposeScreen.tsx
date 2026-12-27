@@ -24,6 +24,7 @@ import { SlotPlay } from './SlotPlay'
 import { WritePlay } from './WritePlay'
 import { DictPlay } from './DictPlay'
 import { FixPlay } from './FixPlay'
+import { PrepScene } from './PrepScene'
 import * as T from './tuning'
 import { resumed, stopResume, useDraft } from '@/lib/draft'
 import { useCardClock } from '@/lib/fold'
@@ -672,6 +673,7 @@ function DiffLine({ ds }: { ds: Diff[] }) {
         ))}
       </span>
       <span className="text-meta leading-5 text-muted-foreground">{subExplain(d.gp, d.sub)}</span>
+      <PrepScene ds={ds} />
     </div>
   )
 }
