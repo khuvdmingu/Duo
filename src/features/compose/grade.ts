@@ -85,6 +85,9 @@ const sameLemma = (r: Tok, a: Tok) => (!!r.w && r.w === a.w) || (!!r.lem && r.le
 function sameWord(R: Tok[], ri: number, a: Tok, forms?: Lexicon['forms']): [Tok, Tok] | null {
   const r = R[ri]
   if (sameLemma(r, a)) return [r, a]
+  // like 는 전치사로도 쓰여 단어장을 찾지 않는다: She likes ↔ She like 를 철자 실수로 보아 넘겼다 (12/27)
+  if (r.w && !r.cls && a.cls === 'prep' && a.k === r.lem) return [r, { t: a.t, k: a.k, w: r.w, lem: r.lem }]
+  if (a.w && !a.cls && r.cls === 'prep' && r.k === a.lem) return [{ ...r, cls: undefined, w: a.w, lem: a.lem }, a]
   if (!forms || r.cls || a.cls || !r.w || !a.w) return null
   const as = (t: Tok, e: { id: string; lemma: string; kind?: Tok['form'] }): Tok => ({ ...t, w: e.id, lem: e.lemma, form: e.kind })
   const mine = forms.get(a.k)?.find((e) => e.id === r.w || e.lemma === r.lem)

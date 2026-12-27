@@ -313,6 +313,25 @@ describe('꼴이 두 낱말에 걸친 낱말 · 때가 다른 -s (12/27)', () =>
     expect(subExplain('form', 'base')).toContain('didn')
   })
 
+  it('한국인이 자주 하는 실수가 「둘 다 돼요」나 철자 실수로 통과하지 않는다', () => {
+    expect(sub('She [likes] to cook.', 'She like to cook')).toBe('agr.agr')
+    expect(sub('My cat likes to run across the [room].', 'My cat like to run across the room')).toBe('agr.agr')
+    expect(sub('I liked the [room].', 'I like the room')).toBe('tense.form')
+    expect(sub('I like the [room].', 'I likes the room')).toBe('agr.agr')
+    expect(sub('The company needs skilled [workers].', 'The company needs skilled worker')).toBe('num.pl')
+    expect(sub('The chef added fresh [herbs].', 'The chef added fresh herb')).toBe('num.pl')
+    expect(sub('Participation in class [improves] learning.', 'Participation in class improve learning')).toBe('agr.agr')
+    expect(sub('She lives near the [room].', 'She live near the room')).toBe('agr.agr')
+    expect(sub('My grandfather lives on his [farm].', 'My grandfather live on his farm')).toBe('agr.agr')
+    expect(sub('He leaves the [room] at six.', 'He leave the room at six')).toBe('agr.agr')
+    expect(sub('The leaves are [red].', 'The leaf are red')).toBe('num.pl')
+    // 그대로 둘 다 되는 자리
+    expect(sub('Please read the [passages] again.', 'Please read the passage again')).toBe('num.either')
+    expect(sub('They canceled the delayed [flights] again.', 'They canceled the delayed flight again')).toBe('num.either')
+    expect(sub('Our team [works] hard.', 'Our team work hard')).toBe('agr.either')
+    expect(sub('The staff at the hotel [helps] us.', 'The staff at the hotel help us')).toBe('agr.either')
+  })
+
   it('이름말 자리의 -s 는 그대로 복수다', () => {
     const form = (en: string, k: string) => tokenize(en, lex).find((t) => t.k === k)?.form
     expect(form('He made promises you can\'t keep.', 'promises')).toBe('pl')
@@ -324,6 +343,8 @@ describe('꼴이 두 낱말에 걸친 낱말 · 때가 다른 -s (12/27)', () =>
     expect(form('The policy affected test scores.', 'scores')).toBe('pl')
     expect(form('The festival features tribal music and dances from the mountains.', 'dances')).toBe('pl')
     expect(form('The street signs here are confusing.', 'signs')).toBe('pl')
+    expect(form('Warm water is causing sea levels to rise.', 'levels')).toBe('pl')
+    expect(form('When the rooster says so, we wake up.', 'says')).toBe('3sg')
   })
 
   it('정답이 지난 일이나 -ing 인데 -s 를 붙인 것은 수 일치가 아니라 시제다', () => {

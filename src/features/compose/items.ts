@@ -267,7 +267,13 @@ export function numEither(ans: Tok[], i: number, lex: Lexicon, ko = ''): boolean
   if (THE_ONLY.has(t.k) || (t.lem && THE_ONLY.has(t.lem))) return false
   if (t.form === 'pl' && koPlural(ko)) return false
   let j = i - 1
-  while (j >= 0 && j > i - 5 && !ans[j].cls && !COUNTED.test(ans[j].k) && !/['’]s?$/.test(ans[j].k)) j--
+  while (j >= 0 && j > i - 5 && !ans[j].cls && !COUNTED.test(ans[j].k) && !/['’]s?$/.test(ans[j].k)) {
+    // 동사를 넘어가면 다른 말의 the 다: The company needs skilled workers (12/27). the delayed flights 처럼 꾸미는 말이면 바로 앞이 the 다
+    const x = ans[j]
+    if (x.form === '3sg' || (!x.form && isVerbLike(lex, x) && !isNounLike(lex, x) && !lex.pos.get(x.w!)?.includes('adj'))) return false
+    if ((x.form === 'past' || x.form === 'pp' || x.form === 'ing' || (!x.w && /ed$/.test(x.k))) && !(ans[j - 1] && (ans[j - 1].cls === 'art' || ans[j - 1].cls === 'pron' || /ly$|['’]s?$/.test(ans[j - 1].k)))) return false
+    j--
+  }
   const det = ans[j]
   if (!det || !(det.k === 'the' || /^(my|your|his|her|its|our|their)$/.test(det.k) || (!det.cls && /['’]s?$/.test(det.k)))) return false
   // all the books · one of the books · a number of the books

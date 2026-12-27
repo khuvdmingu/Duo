@@ -101,7 +101,12 @@ export function agrEither(toks: readonly Tok[], i: number): boolean {
   if ((toks[i]?.k === 'were' || toks[i]?.k === 'was') && toks.slice(0, i).some((t) => t.k === 'if' || t.lem === 'wish' || t.k === 'wish')) return true
   // 바로 앞이거나, the staff at the hotel were 처럼 앞말 덩어리를 사이에 둔 주어
   for (let j = i - 1; j >= Math.max(0, i - 5); j--)
-    if (toks[j].form !== 'pl' && TEAM_LIKE.has(toks[j].lem ?? toks[j].k) && (j === i - 1 || toks[j + 1].cls === 'prep')) return true
+    if (toks[j].form !== 'pl' && TEAM_LIKE.has(toks[j].lem ?? toks[j].k) && (j === i - 1 || toks[j + 1].cls === 'prep')) {
+      // participation in class improves 의 주어는 class 가 아니다 (12/27)
+      let h = j - 1
+      while (h >= 0 && (toks[h].cls === 'art' || toks[h].cls === 'pron')) h--
+      if (toks[h]?.cls !== 'prep') return true
+    }
   return false
 }
 /** 이 연어의 첫 동사를 lv 로 바꿔도 맞나 */
@@ -326,7 +331,9 @@ function lookup(lex: Lexicon, k: string): FormEntry[] | undefined {
 const ONE_SUBJ = new Set(['he', 'she', 'it', 'who', 'which', 'that', 'what', 'this', 'someone', 'somebody', 'something', 'everyone', 'everybody', 'everything', 'nobody', 'nothing', 'anyone', 'anything'])
 const OBJ_NEXT = new Set(['me', 'him', 'us', 'them', 'you', 'it', 'my', 'your', 'his', 'her', 'its', 'our', 'their', 'this', 'these', 'those'])
 /** 이름말 바로 뒤의 -s 가 거의 늘 동사인 낱말 (my uncle works, the bus smells). test scores, phone calls 는 넣지 않는다 */
-const VERB_AFTER_NOUN = new Set(['work', 'end', 'show', 'smell', 'taste', 'sound', 'look', 'matter', 'turn', 'help', 'focus', 'travel', 'mean', 'need', 'want', 'seem', 'love', 'offer'])
+const VERB_AFTER_NOUN = new Set(['work', 'end', 'show', 'smell', 'taste', 'sound', 'look', 'matter', 'turn', 'help', 'focus', 'travel', 'mean', 'need', 'want', 'seem', 'love', 'offer', 'live'])
+/** 뒤에 to + 원형을 받는 동사 (the city plans to build). sea levels to rise 는 이름말 */
+const TO_AFTER = new Set(['plan', 'aim', 'need', 'want', 'try', 'hope', 'love', 'like', 'hate', 'work', 'help', 'claim', 'promise', 'offer', 'start', 'seek', 'wish', 'long', 'fight', 'struggle', 'move', 'use', 'attempt'])
 /**
  * 이름말이기도 하고 동사이기도 한 낱말의 -s 꼴(helps, works, plays)이 여기서는 동사인가 (12/27).
  * 꼴 표는 이런 낱말의 -s 를 모두 복수로 적어 두어서, The manager help us 라고 써도 「하나로도 여럿으로도 돼요」라고 받아 주고
@@ -352,7 +359,7 @@ export function verbSpot(toks: Tok[], i: number, lex: Lexicon): boolean {
   if (toks.slice(Math.max(0, i - 3), i).some((x) => /^(\d+|two|three|four|five|six|several|many|few|both|these|those|all|some|most)$/.test(x.k))) return false
   if (n && (n.cls === 'art' || OBJ_NEXT.has(n.k))) return true
   // the city aims to cut · the soup tastes bitter · the charity helps people · the app works properly
-  if (n && is(p, 'n') && p.form !== 'pl' && (isInfinitiveTo(toks, i + 1, lex) || /^(how|what|why|when|\d+|one|two|three|four|five|six|seven|eight|nine|ten|twenty|thirty|forty|fifty|better|well)$/.test(n.k) || (!n.cls && !DETERMINERS.has(n.k) && !verbish(n) && (is(n, 'n') || is(n, 'adj') || is(n, 'adv') || /ly$/.test(n.k))))) return true
+  if (n && is(p, 'n') && p.form !== 'pl' && ((TO_AFTER.has(t.lem ?? '') && isInfinitiveTo(toks, i + 1, lex)) || /^(how|what|why|when|\d+|one|two|three|four|five|six|seven|eight|nine|ten|twenty|thirty|forty|fifty|better|well)$/.test(n.k) || (!n.cls && !DETERMINERS.has(n.k) && !verbish(n) && (is(n, 'n') || is(n, 'adj') || is(n, 'adv') || /ly$/.test(n.k))))) return true
   // when the boss calls · until the rain stops: 이어 주는 말 다음 절의 첫 동사 자리
   if (is(p, 'n') && p.form !== 'pl' && !(n && !n.cls && verbish(n))) {
     const c = [i - 2, i - 3].find((j) => j >= 0 && /^(when|until|if|because|where|while|how|so|once)$/.test(toks[j].k))
@@ -413,7 +420,19 @@ export function tokenize(en: string, lex: Lexicon, sourceId?: string): Tok[] {
     if (kind) tok.form = kind
   })
   toks.forEach((tok, i) => {
-    if (tok.form === 'pl' && verbSpot(toks, i, lex)) tok.form = '3sg'
+    if (tok.form !== 'pl' && tok.form !== '3sg') return
+    // lives(life 의 복수 / live), leaves(leaf 의 복수 / leave): 두 단어에 걸친 -s 는 자리를 보고 고른다. 목표 단어는 이미 정해졌다
+    const es = tok.target && sourceId && tok.w === sourceId ? [] : lookup(lex, tok.k) ?? []
+    const v = es.find((e) => e.kind === '3sg')
+    const n = es.find((e) => e.kind === 'pl' && e.id !== v?.id)
+    if (v && n) {
+      const spot = verbSpot(toks.map((t, j): Tok => (j === i ? { ...t, w: v.id, lem: v.lemma, form: 'pl' } : t)), i, lex)
+      const p = toks[i - 1]
+      // 이름말로 바꾸는 것은 앞말이 분명할 때만 (the leaves, daily lives). 모르면 처음 읽은 대로 둔다
+      const noun = !!p && (p.cls === 'art' || p.cls === 'prep' || (DETERMINERS.has(p.k) && !ONE_SUBJ.has(p.k)) || (!p.cls && !!p.w && !!lex.pos.get(p.w)?.includes('adj') && !lex.pos.get(p.w)?.includes('n')))
+      if (spot) Object.assign(tok, { w: v.id, lem: v.lemma, form: '3sg' })
+      else if (noun) Object.assign(tok, { w: n.id, lem: n.lemma, form: 'pl' })
+    } else if (tok.form === 'pl' && verbSpot(toks, i, lex)) tok.form = '3sg'
   })
   // 첫 낱말 대문자: I 가 아니고, 소문자로 내린 꼴이 닫힌 낱말이나 꼴 표에 있으면 내린다 (없으면 이름으로 보고 둔다)
   const first = toks[0]
