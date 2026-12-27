@@ -262,8 +262,13 @@ async function resetDays(from: string, to: string, c: Awaited<ReturnType<typeof 
   const readings = await getKV<Record<string, { at: number }>>('readings', {})
   await setKV('readings', Object.fromEntries(Object.entries(readings).filter(([, v]) => !c.inRange(v.at))))
   // 6-2) 헷갈린 뜻 (srs/meaningMix.ts, 오답노트): 그 기간의 것과 새 단어로 돌아간 단어의 것 (12/25: 되돌린 뒤에도 오답노트에 남았다)
-  // 「다시 걸러 볼까요?」를 넘긴 때의 확인 수: 확인 기록이 지워졌으니 처음부터 센다 (12/28)
-  await setKV('bulkWatchDismiss', {})
+  // 「다시 걸러 볼까요?」를 넘긴 때의 확인 수: 되돌려서 확인 기록이 줄었으면 남은 수까지만 (12/28)
+  const passed = await getKV<Record<string, number>>('bulkWatchDismiss', {})
+  if (Object.keys(passed).length) {
+    const left: Record<string, number> = {}
+    for (const w of await db.words.toArray()) if (w.level && w.screened?.bulk && w.decision?.check) left[w.level] = (left[w.level] ?? 0) + 1
+    await setKV('bulkWatchDismiss', Object.fromEntries(Object.entries(passed).map(([lv, n]) => [lv, Math.min(n, left[lv] ?? 0)])))
+  }
   await setKV('meaningMix', (await getKV<MeaningMix[]>('meaningMix', [])).filter((m) => !c.inRange(m.at) && !c.revertIds.has(m.wordId)))
   // 7) 문장 만들기 기록·약점 수·하루 판 수
   await dropComposeDays(from, to)

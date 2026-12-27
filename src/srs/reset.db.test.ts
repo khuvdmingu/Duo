@@ -236,3 +236,11 @@ describe('공부 기록 되돌리기: 출석 (12/28)', () => {
     expect(await getKV('attendance', null)).toMatchObject({ count: 5, last: '' })
   })
 })
+
+it('「다시 걸러 볼까요?」를 넘긴 수는 되돌린 뒤 남은 확인 수까지만 낮춘다 (12/28)', async () => {
+  const w = (id: string, level: Level, at: number) => word({ id, level, status: 'known', decision: { kind: 'known', at: D0, via: 'check', check: { at, ok: true } }, screened: { at: D0, ok: true, bulk: 'fb' } })
+  await db.words.bulkPut([w('x1#n', 'A1', D1), w('x2#n', 'A1', D1)])
+  await setKV('bulkWatchDismiss', { A1: 2, A2: 12 })
+  await applyReset(DAY2, DAY2)
+  expect(await getKV('bulkWatchDismiss', null)).toEqual({ A1: 2, A2: 0 })
+})

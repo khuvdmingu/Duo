@@ -248,10 +248,10 @@ export function Home({ go, onFeature, onStudy, startReq = 0, onStartHandled }: {
       // 「괜찮아요」로 넘긴 수준은 확인이 8개 더 쌓일 때까지 다시 묻지 않는다
       const dismissed = await getKV<Record<string, number>>('bulkWatchDismiss', {})
       const watched = await bulkWatch()
-      // 넘긴 때보다 확인 수가 줄었으면 그 사이 되돌리고 다시 거른 것이다: 옛 값을 지운다 (12/28)
+      // 넘긴 때보다 확인 수가 줄었으면(단어를 옮기거나 되돌림) 지금 수부터 다시 8개를 센다 (12/28)
       const old = watched.filter((x) => (dismissed[x.level] ?? 0) > x.checked)
       if (old.length) {
-        for (const x of old) delete dismissed[x.level]
+        for (const x of old) dismissed[x.level] = x.checked
         await setKV('bulkWatchDismiss', dismissed)
       }
       const watch = watched.filter((x) => x.checked >= (dismissed[x.level] ?? 0) + 8)

@@ -157,13 +157,17 @@ export function SettingsScreen({ onExit, onGuide, onTour, onWidgets, start }: { 
   const saveT = useRef<number | undefined>(undefined)
   const pending = useRef<Partial<Settings> | null>(null)
   const [saveBad, setSaveBad] = useState(false)
+  /** 이 화면에서 마지막으로 고른 값들 */
+  const picked = useRef<Partial<Settings>>({})
   /** 저장에 실패하면 바꾼 값을 들고 있다가 다음에 바꾸거나 나갈 때 같이 저장한다 (12/28: 말없이 사라졌다) */
   const save = (p: Partial<Settings>) =>
     persist(p).then(
       () => setSaveBad(false),
       (e) => {
         console.warn('설정 저장 실패', e)
-        pending.current = { ...p, ...(pending.current ?? {}) }
+        // 그 사이 다시 바꾼 칸은 마지막에 고른 값으로
+        const last = Object.fromEntries(Object.keys(p).map((k) => [k, picked.current[k as keyof Settings]]))
+        pending.current = { ...last, ...(pending.current ?? {}) }
         setSaveBad(true)
       },
     )
@@ -213,6 +217,7 @@ export function SettingsScreen({ onExit, onGuide, onTour, onWidgets, start }: { 
 
   const update = (patch: Partial<Settings>) => {
     setS((cur) => (cur ? { ...cur, ...patch } : cur))
+    picked.current = { ...picked.current, ...patch }
     const all = { ...(pending.current ?? {}), ...patch }
     pending.current = all
     window.clearTimeout(saveT.current)
