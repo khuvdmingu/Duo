@@ -9,6 +9,8 @@ import { KNOWN_STABILITY_DAYS, type AiNote, type CardRow, type Example, type Wor
 import { toggleSenseCard } from '@/srs/session'
 import { speaker } from '@/speech/tts'
 import { MotionImage } from './MotionImage'
+import { ask } from '@/lib/ask'
+import { clearNote } from '@/lib/aiNotes'
 import { useMeme } from '@/lib/imageStyle'
 import { plainDots } from '@/lib/utils'
 
@@ -322,7 +324,7 @@ export function WordDetail({ word, exampleIndex = 0, allExamples = false, answer
       )}
       {word.def && <DefinitionLine def={word.def} />}
       {word.hook && <HookLine hook={word.hook} />}
-      {word.aiNote && <AiNoteLine note={word.aiNote} />}
+      {word.aiNote && <AiNoteLine key={`${word.id}-${word.aiNote.at}`} note={word.aiNote} wordId={word.id} />}
       {word.irr && <Irregular word={word} />}
       {!!(word.syn?.length || word.ant?.length) && <SynAnt word={word} />}
       {main && <Sentence key={main.en} example={main} lemma={word.lemma} />}
@@ -428,10 +430,22 @@ const HOOK_KIND: Record<string, string> = { sound: '소리로 외우기', part: 
  * Claude 에게 받은 외우는 법 (12/22, lib/aiNotes.ts): 자꾸 틀리는 단어를 물어 받은 답을 넣은 것.
  * 받은 글이라 글자로만 그린다. 영어 칸(단어, 문장)은 lang="en"
  */
-export function AiNoteLine({ note }: { note: AiNote }) {
+export function AiNoteLine({ note, wordId }: { note: AiNote; wordId: string }) {
+  const [gone, setGone] = useState(false)
+  if (gone) return null
+  const clear = async () => {
+    if (!(await ask({ title: '이 외우는 법을 지울까요?', text: '오답노트에서 다시 물어보면 새로 받을 수 있어요.', yes: '지우기', danger: true }))) return
+    await clearNote(wordId)
+    setGone(true)
+  }
   return (
     <div className="flex flex-col gap-1 rounded-md bg-secondary px-3 py-2">
-      <span className="text-xs font-semibold text-primary">💡 Claude에게 받은 외우는 법</span>
+      <span className="flex items-center justify-between gap-2">
+        <span className="text-xs font-semibold text-primary">💡 Claude에게 받은 외우는 법</span>
+        <button className="tap-44 shrink-0 text-xs text-muted-foreground" onClick={() => void clear()}>
+          지우기
+        </button>
+      </span>
       <p className="text-note leading-6">{note.tip}</p>
       {note.why && <p className="text-cap leading-5 text-muted-foreground">자꾸 틀리는 까닭: {note.why}</p>}
       {note.vs?.map((v) => (
