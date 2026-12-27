@@ -309,7 +309,8 @@ export function CheckScreen({ mode, onExit, onDecisions, onScreening, onPlacemen
   const answer = useCallback(
     (yes: boolean) => {
       if (!items || i >= items.length) return
-      const next = [...answers, { item: items[i], yes, ms: performance.now() - shownAt.current }]
+      // 저장 실패 창을 닫고 마지막 카드에 다시 답해도 두 번 세지 않게 앞의 답까지만 잇는다 (12/27)
+      const next = [...answers.slice(0, i), { item: items[i], yes, ms: performance.now() - shownAt.current }]
       setAnswers(next)
       if (selfGrade && items[i].word) saveNow(items[i].word!, yes, next[next.length - 1].ms)
       if (selfGrade) {

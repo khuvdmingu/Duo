@@ -202,7 +202,7 @@ export function DecisionsScreen({ onExit, initial = 'known' }: { onExit: () => v
           {lines(
             tab === 'known'
               ? '사실 잘 모르는 단어면 「외울게요로」를 누르세요. 다음 학습에서 바로 떠올리기로 나와요.'
-              : '이미 아는 단어면 「알아요로」를 누르세요. 3일 뒤 뜻 카드로 한 번만 확인해요.',
+              : '이미 아는 단어면 「알아요로」를 누르세요. 복습하던 단어는 원래 복습 날에 확인해요. 오늘 고른 단어는 3일 뒤에 확인해요.',
           )}
         </p>
         {tab === 'known' && counts.known > 0 && (
