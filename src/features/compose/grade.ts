@@ -91,6 +91,9 @@ const sameLemma = (r: Tok, a: Tok) => (!!r.w && r.w === a.w) || (!!r.lem && r.le
  * She found ↔ She find 를 「다른 낱말」이라고 했다. 내 답은 정답 쪽 낱말로 읽고, 정답은 지난 일 꼴로만 다시 읽는다
  * (목표 단어는 이미 그 단어로 읽었고, a saw 처럼 이름말 자리면 두지 않는다)
  */
+/** 목적어로 -ing 를 데려오는 동사 (enjoy reading 의 reading 은 단어장에 이름말로도 있다) */
+const ING_OBJ = /^(enjoy|stop|finish|keep|mind|avoid|suggest|practice|practise|start|begin|like|love|hate|prefer|continue|consider|quit|go|spend)$/
+
 function sameWord(R: Tok[], ri: number, a: Tok, forms?: Lexicon['forms']): [Tok, Tok] | null {
   const r = R[ri]
   if (sameLemma(r, a)) return [r, a]
@@ -107,7 +110,7 @@ function sameWord(R: Tok[], ri: number, a: Tok, forms?: Lexicon['forms']): [Tok,
   if (r.target || prev?.cls === 'art' || (prev && DETERMINERS.has(prev.k))) return null
   for (const e of forms.get(r.k) ?? []) {
     // with moving 자리의 with move: moving 은 단어장에 형용사로도 있다
-    if (e.kind !== 'past' && e.kind !== 'pp' && !(e.kind === 'ing' && prev?.cls === 'prep')) continue
+    if (e.kind !== 'past' && e.kind !== 'pp' && !(e.kind === 'ing' && (prev?.cls === 'prep' || ING_OBJ.test(prev?.lem ?? '')))) continue
     const it = forms.get(a.k)?.find((x) => x.id === e.id || x.lemma === e.lemma)
     if (it) return [as(r, e), as(a, it)]
   }
@@ -325,6 +328,9 @@ function classifyDel(R: Tok[], ri: number, ctx: ClassifyCtx): Diff {
   if (r.k === 'to' && isInfinitiveTo(R, ri, ctx.lex)) return { gp: 'form', sub: 'to', hard: true, ...base }
   if (!ctx.heard && (r.k === 'that' ? thatFine(R, ri, ctx.lex) : whoFine(R, ri, ctx.lex))) return { gp: 'word', sub: 'that', hard: false, ...base }
   if (ofFine(R, ri, ctx)) return { gp: 'prep', sub: 'either', hard: false, ...base }
+  // the people (who) live here: 주어 자리의 who 는 뺄 수 없다
+  if (/^(who|which|that)$/.test(r.k) && ri > 0 && !R[ri - 1].cls && R[ri + 1] && (R[ri + 1].cls === 'aux' || R[ri + 1].cls === 'modal' || /^(past|3sg)$/.test(R[ri + 1].form ?? '') || (!R[ri + 1].cls && !R[ri + 1].form && (R[ri - 1].form === 'pl' || /^(people|those|children|men|women)$/.test(R[ri - 1].k)))))
+    return { gp: 'word', sub: 'reldrop', hard: true, ...base }
   if (r.cls === 'prep') return { gp: 'prep', sub: 'drop', hard: true, ...base }
   if (ri === 0 && r.cls === 'pron') return { gp: 'subj', sub: 'drop', hard: true, ...base }
   // 문장 가운데의 주어 (He is young, plus has no experience)
@@ -363,7 +369,9 @@ function classifyIns(A: Tok[], ai: number, ctx: ClassifyCtx, brk = false): Diff 
     return { gp: 'prep', sub: 'add', hard: true, ...base }
   }
   // more heavier
-  if (/^(more|most)$/.test(a.k) && A[ai + 1]?.form === 'comp') return { gp: 'word', sub: 'comp', hard: true, ...base }
+  // Although …, but … · Because …, so …
+  if ((a.k === 'but' && A.slice(0, ai).some((t) => /^(although|though)$/.test(t.k))) || (a.k === 'so' && A.slice(0, ai).some((t) => /^(because|since|as)$/.test(t.k)))) return { gp: 'word', sub: 'conj', hard: true, ...base }
+  if (/^(more|most)$/.test(a.k) && (A[ai + 1]?.form === 'comp' || /^(better|best|worse|worst|less|least)$/.test(A[ai + 1]?.k ?? ''))) return { gp: 'word', sub: 'comp', hard: true, ...base }
   // I am agree
   if (a.lem === 'be' && A[ai + 1] && !A[ai + 1].cls && (!A[ai + 1].form || A[ai + 1].form === '3sg') && !!ctx.lex.pos.get(A[ai + 1].w ?? '')?.includes('v')) return { gp: 'tense', sub: 'noBe', hard: true, ...base }
   if (a.cls === 'aux' || a.cls === 'modal') return { gp: 'tense', sub: 'form', hard: true, ...base }

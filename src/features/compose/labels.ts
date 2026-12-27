@@ -85,6 +85,8 @@ const SUB: Record<string, [string, string]> = {
   'word.that': ['that / 있어도 없어도', 'say, think, know 뒤의 that이나 목적어 자리의 that은 써도 되고 빼도 돼요.'],
   'word.relok': ['who, which, that / 둘 다 돼요', '앞의 말을 바로 꾸밀 때는 who나 which 대신 that을 써도 돼요.'],
   'word.rel': ['who, which, that', '사람 뒤에는 who나 that, 사물 뒤에는 which나 that을 써요. 쉼표 뒤에는 that을 쓰지 않아요.'],
+  'word.conj': ['이음말이 둘', '영어는 이음말을 하나만 써요. although가 있으면 but을, because가 있으면 so를 빼요.'],
+  'word.reldrop': ['who, which, that / 빠뜨림', '뒤에 바로 동사가 오면 who, which, that을 뺄 수 없어요(the people who live here).'],
   'word.drop': ['낱말 / 빠뜨림', '빠진 낱말이 있어요. 한글 뜻의 말을 하나씩 짚어 봐요.'],
   'etc.etc': ['기타', '정답 문장과 한 번 견주어 봐요.'],
 }

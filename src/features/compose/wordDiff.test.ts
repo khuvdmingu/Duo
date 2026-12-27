@@ -64,6 +64,15 @@ describe('써도 되고 빼도 되는 말', () => {
       ['She [saw] that film last night.', 'She saw film last night', '틀림 etc.etc'],
     ])
   })
+  it('이음말을 둘 쓴 것과 주어 자리의 who 를 뺀 것', () => {
+    rows([
+      ['Although it was [cold], we went out.', 'Although it was cold, but we went out', '틀림 word.conj'],
+      ['Because it [rained], we stayed home.', 'Because it rained, so we stayed home', '틀림 word.conj'],
+      ['The people who live [here] are kind.', 'The people live here are kind', '틀림 word.reldrop'],
+      ['This is [better] than that.', 'This is more better than that', '틀림 word.comp'],
+      ['I enjoy reading [novels].', 'I enjoy read novels', '틀림 form.to'],
+    ])
+  })
   it('help 뒤의 to, begin 뒤의 to 와 -ing, 보고 듣는 동사 뒤', () => {
     rows([
       ['This app helps students [edit] videos.', 'This app helps students to edit videos', '맞음 form.either'],
