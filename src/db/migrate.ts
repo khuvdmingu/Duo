@@ -40,13 +40,20 @@ export function runDataMigrations(opts: { afterRestore?: boolean } = {}): Promis
 async function run(opts: { afterRestore?: boolean }): Promise<number> {
   const pending = (await getKV<string[]>('pendingMigrations', [])).filter((n): n is MigrationName => (MIGRATIONS as readonly string[]).includes(n))
   if (!pending.length) return 0
-  if (!opts.afterRestore && !(await autoBackup('before-migrate'))) return 0
+  // 실패한 단계는 켤 때마다 다시 도는데, 그때마다 직전 백업을 만들면 다섯 개 한도에서 「복원 직전」이 밀려난다.
+  // 같은 단계를 다시 하는 것이면 처음 남긴 백업으로 충분하다 (12/28 Duet Q10)
+  const key = pending.join()
+  if (!opts.afterRestore && (await getKV<string>('migrateBackupFor', '')) !== key) {
+    if (!(await autoBackup('before-migrate'))) return 0
+    await setKV('migrateBackupFor', key)
+  }
   const log = await getKV<MigrationLog[]>('migrationLog', [])
   for (const name of pending) {
     const result = await STEPS[name]()
     log.push({ name, at: Date.now(), result })
+    await setKV('migrationLog', log.slice(-20)) // 다음 단계가 실패해도 한 것은 남긴다
     await setKV('pendingMigrations', (await getKV<string[]>('pendingMigrations', [])).filter((n) => n !== name))
   }
-  await setKV('migrationLog', log.slice(-20))
+  await setKV('migrateBackupFor', '')
   return pending.length
 }
