@@ -222,3 +222,17 @@ describe('공부 기록 되돌리기: 알리는 수, 헷갈린 뜻, 최고 연�
     }
   })
 })
+
+describe('공부 기록 되돌리기: 출석 (12/28)', () => {
+  it('앱만 열고 공부하지 않은 날을 되돌려도 그날 출석을 다시 세지 않는다', async () => {
+    await setKV('attendance', { count: 6, last: DAY2 })
+    await applyReset(DAY2, DAY2)
+    expect(await getKV('attendance', null)).toEqual({ count: 6, last: DAY2 })
+  })
+  it('공부한 날이면 출석도 하나 빼고, 그날 다시 셀 수 있다', async () => {
+    await setKV('days', { [DAY2]: { cards: 5, correct: 5, newWords: 0, done: true } })
+    await setKV('attendance', { count: 6, last: DAY2 })
+    await applyReset(DAY2, DAY2)
+    expect(await getKV('attendance', null)).toMatchObject({ count: 5, last: '' })
+  })
+})

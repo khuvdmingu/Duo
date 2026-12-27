@@ -241,14 +241,15 @@ async function resetDays(from: string, to: string, c: Awaited<ReturnType<typeof 
   // 5) 하루 기록·출석·최고 연속
   const days = await getKV<DayMap>('days', {})
   // 앱을 열지 않고 이어진 날(비행기로 건너뜀, 쉬는 날 카드, 되살림)은 출석한 적이 없으니 출석 수에서 빼지 않는다 (12/28)
-  const came = c.days.filter((k) => !((days[k].travel || days[k].frozen || days[k].repaired) && !days[k].cards && !days[k].newWords)).length
+  const came = c.days.filter((k) => !((days[k].travel || days[k].frozen || days[k].repaired) && !days[k].cards && !days[k].newWords))
   for (const k of c.days) delete days[k]
   await setKV('days', days)
   await setKV('bestStreak', longestRun(days))
   const att = await getKV<{ count: number; last: string } | null>('attendance', null)
   if (att) {
+    // 앱만 열고 공부하지 않은 날은 위에서 빼지 않았으니 마지막 출석도 그대로 둔다 (12/28: 되돌릴 때마다 오늘 출석이 한 번씩 더 올랐다)
     const left = Object.keys(days).filter((k) => k < from).sort()
-    await setKV('attendance', { count: Math.max(0, att.count - came), last: att.last >= from && att.last <= to ? (left.at(-1) ?? '') : att.last })
+    await setKV('attendance', { count: Math.max(0, att.count - came.length), last: came.includes(att.last) ? (left.at(-1) ?? '') : att.last })
   }
   // 5-2) 「다른 품사 한 번 묻기」의 하루 몫: 그 날이 기간에 들면 다시 채운다 (12/24 QA: 오늘 기록을 지워도 오늘은 더 묻지 않았다)
   const askDay = await getKV<{ day: string; n: number } | null>('posAskDay', null)
