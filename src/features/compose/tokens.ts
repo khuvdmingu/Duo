@@ -322,6 +322,48 @@ function lookup(lex: Lexicon, k: string): FormEntry[] | undefined {
   return lex.forms.get(k) ?? (k.endsWith("'s") ? lex.forms.get(k.slice(0, -2)) : undefined) ?? (k.endsWith("s'") ? lex.forms.get(k.slice(0, -1)) : undefined)
 }
 
+/** 하나인 주어로 쓰는 대명사: 바로 뒤의 -s 는 동사다 (she works, someone calls) */
+const ONE_SUBJ = new Set(['he', 'she', 'it', 'who', 'which', 'that', 'what', 'this', 'someone', 'somebody', 'something', 'everyone', 'everybody', 'everything', 'nobody', 'nothing', 'anyone', 'anything'])
+const OBJ_NEXT = new Set(['me', 'him', 'us', 'them', 'you', 'it', 'my', 'your', 'his', 'her', 'its', 'our', 'their', 'this', 'these', 'those'])
+/** 이름말 바로 뒤의 -s 가 거의 늘 동사인 낱말 (my uncle works, the bus smells). test scores, phone calls 는 넣지 않는다 */
+const VERB_AFTER_NOUN = new Set(['work', 'end', 'show', 'smell', 'taste', 'sound', 'look', 'matter', 'turn', 'help', 'focus', 'travel', 'mean', 'need', 'want', 'seem', 'love'])
+/**
+ * 이름말이기도 하고 동사이기도 한 낱말의 -s 꼴(helps, works, plays)이 여기서는 동사인가 (12/27).
+ * 꼴 표는 이런 낱말의 -s 를 모두 복수로 적어 두어서, The manager help us 라고 써도 「하나로도 여럿으로도 돼요」라고 받아 주고
+ * She work 는 「여럿이면 -s」 라고 알려 주었다. 앱 예문을 훑어 확인한 자리만 동사로 본다: 하나인 주어 대명사 뒤,
+ * 뒤에 목적어나 꾸미는 말이 바로 옴(helps us, aims to cut, tastes bitter), 문장에 다른 동사가 없음
+ */
+function verbSpot(toks: Tok[], i: number, lex: Lexicon): boolean {
+  const is = (t: Tok | undefined, pos: string) => !!t?.w && !!lex.pos.get(t.w)?.includes(pos)
+  const verbish = (t: Tok) => is(t, 'v')
+  const t = toks[i]
+  if (!verbish(t)) return false
+  const p = toks[i - 1]
+  const n = toks[i + 1]
+  if (!p || p.cls === 'art' || p.cls === 'prep' || DETERMINERS.has(p.k) && !ONE_SUBJ.has(p.k)) return false
+  // so that supplies could cross · promises you can't keep · street signs here are 는 이름말
+  const helper = (x?: Tok) => x?.cls === 'aux' || x?.cls === 'modal' || !!x && /n't$/.test(x.k)
+  if (helper(n) || ((n?.cls === 'pron' || is(n, 'adv')) && helper(toks[i + 2]))) return false
+  // they works 처럼 잘못 붙인 -s 도 동사 자리다
+  if (p.k === 'i' || p.k === 'we' || p.k === 'they') return true
+  if (ONE_SUBJ.has(p.k)) return !(p.k === 'that' && toks[i - 2]?.k === 'so')
+  // wooden blocks, two phone calls 는 이름말
+  if (t.comma || (!p.cls && is(p, 'adj') && !is(p, 'n'))) return false
+  if (toks.slice(Math.max(0, i - 3), i).some((x) => /^(\d+|two|three|four|five|six|several|many|few|both|these|those|all|some|most)$/.test(x.k))) return false
+  if (n && (n.cls === 'art' || OBJ_NEXT.has(n.k))) return true
+  // the city aims to cut · the soup tastes bitter · the charity helps people · the app works properly
+  if (n && is(p, 'n') && p.form !== 'pl' && (isInfinitiveTo(toks, i + 1, lex) || /^(how|what|why|when|\d+|better|well)$/.test(n.k) || (!n.cls && !DETERMINERS.has(n.k) && !verbish(n) && (is(n, 'n') || is(n, 'adj') || is(n, 'adv') || /ly$/.test(n.k))))) return true
+  if (is(p, 'n') && p.form !== 'pl' && VERB_AFTER_NOUN.has(t.lem ?? '')) return true
+  if (p.cls === 'conj') return false
+  // 다른 동사가 없는 문장: 관사, 전치사, 소유격 뒤가 아닌 동사 후보가 이것뿐
+  return !toks.some((x, j) => {
+    if (j === i) return false
+    if (helper(x) || x.form === 'past' || x.form === '3sg' || (!x.w && /ed$/.test(x.k)) || x.k === 'used') return true
+    const b = toks[j - 1]
+    return !x.cls && verbish(x) && x.form !== 'ing' && x.form !== 'pp' && !(b && (b.cls === 'art' || b.cls === 'prep' || DETERMINERS.has(b.k)))
+  })
+}
+
 /**
  * 예문 → 토큰. [대괄호] 안 낱말은 target. sourceId 를 주면 목표 토큰은 그 단어로 본다.
  * 띄어쓰기로 자르고 문장부호만 있는 조각은 버린다. don't, company's, well-known, 5 는 한 조각.
@@ -364,6 +406,9 @@ export function tokenize(en: string, lex: Lexicon, sourceId?: string): Tok[] {
     let kind = e.kind
     if (e.ppToo && kind === 'past' && afterHaveBe(ks, i)) kind = 'pp'
     if (kind) tok.form = kind
+  })
+  toks.forEach((tok, i) => {
+    if (tok.form === 'pl' && verbSpot(toks, i, lex)) tok.form = '3sg'
   })
   // 첫 낱말 대문자: I 가 아니고, 소문자로 내린 꼴이 닫힌 낱말이나 꼴 표에 있으면 내린다 (없으면 이름으로 보고 둔다)
   const first = toks[0]

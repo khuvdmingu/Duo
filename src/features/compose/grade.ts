@@ -3,7 +3,7 @@ import { classifySpelling, type SpellKind } from '@/srs/mistakes'
 import type { Item, Slot } from './items'
 import { numEither, prepSame, ZERO } from './items'
 import { matchNumbers } from './numbers'
-import { agrEither, DIRECT_VERBS, isInfinitiveTo, keyOf, LIGHT_VERBS, theFineAt, theOnlyAt, tokenize, verbEither, type GP, type Lexicon, type Tok } from './tokens'
+import { agrEither, DETERMINERS, DIRECT_VERBS, isInfinitiveTo, keyOf, LIGHT_VERBS, theFineAt, theOnlyAt, tokenize, verbEither, type GP, type Lexicon, type Tok } from './tokens'
 
 /*
  * 채점과 틀린 곳 나누기 (12/11, 문서 4·5장). 순수 함수.
@@ -76,6 +76,29 @@ export function closeSpelling(a: string, b: string): boolean {
 
 const sameLemma = (r: Tok, a: Tok) => (!!r.w && r.w === a.w) || (!!r.lem && r.lem === a.lem)
 
+/**
+ * 정답 R[ri] 와 내 답 a 가 한 낱말의 다른 꼴이면 그 꼴로 읽은 둘, 아니면 null (12/27).
+ * found(설립하다 / find 의 과거형), left, saw 처럼 한 모양이 두 낱말에 걸리면 토큰에는 앞의 낱말만 적혀 있어서
+ * She found ↔ She find 를 「다른 낱말」이라고 했다. 내 답은 정답 쪽 낱말로 읽고, 정답은 지난 일 꼴로만 다시 읽는다
+ * (목표 단어는 이미 그 단어로 읽었고, a saw 처럼 이름말 자리면 두지 않는다)
+ */
+function sameWord(R: Tok[], ri: number, a: Tok, forms?: Lexicon['forms']): [Tok, Tok] | null {
+  const r = R[ri]
+  if (sameLemma(r, a)) return [r, a]
+  if (!forms || r.cls || a.cls || !r.w || !a.w) return null
+  const as = (t: Tok, e: { id: string; lemma: string; kind?: Tok['form'] }): Tok => ({ ...t, w: e.id, lem: e.lemma, form: e.kind })
+  const mine = forms.get(a.k)?.find((e) => e.id === r.w || e.lemma === r.lem)
+  if (mine) return [r, as(a, mine)]
+  const prev = R[ri - 1]
+  if (r.target || prev?.cls === 'art' || (prev && DETERMINERS.has(prev.k))) return null
+  for (const e of forms.get(r.k) ?? []) {
+    if (e.kind !== 'past' && e.kind !== 'pp') continue
+    const it = forms.get(a.k)?.find((x) => x.id === e.id || x.lemma === e.lemma)
+    if (it) return [as(r, e), as(a, it)]
+  }
+  return null
+}
+
 /* ---------------- 정렬 (문서 5.1) ---------------- */
 
 export type Op =
@@ -86,28 +109,30 @@ export type Op =
   /** near = 이웃한 두 낱말의 차례만 바뀜 (saw only ↔ only saw) */
   | { op: 'move'; ri: number; ai: number; near?: true }
 
-function subCost(r: Tok, a: Tok, alt?: Lexicon['alt']): number {
-  if (sameTok(r.k, a.k, alt)) return 0
-  if (sameLemma(r, a)) return 0.5
+function subCost(R: Tok[], ri: number, a: Tok, lex?: Pick<Lexicon, 'alt' | 'forms'>): number {
+  const r = R[ri]
+  if (sameTok(r.k, a.k, lex?.alt)) return 0
+  if (sameWord(R, ri, a, lex?.forms)) return 0.5
   if (r.cls && r.cls === a.cls && (r.cls === 'art' || r.cls === 'prep')) return 0.5
   if (closeSpelling(r.k, a.k)) return 0.5
   return 1
 }
 
-/** 토큰 단위 편집 거리로 맞추고, 빠뜨림과 더함의 키가 같으면 옮김 하나로 합친다. alt = 받아 줄 다른 철자 (Lexicon.alt) */
-export function align(R: Tok[], A: Tok[], alt?: Lexicon['alt']): { ops: Op[]; cost: number } {
+/** 토큰 단위 편집 거리로 맞추고, 빠뜨림과 더함의 키가 같으면 옮김 하나로 합친다. lex = 받아 줄 다른 철자(alt)와 꼴 표(forms) */
+export function align(R: Tok[], A: Tok[], lex?: Pick<Lexicon, 'alt' | 'forms'>): { ops: Op[]; cost: number } {
+  const alt = lex?.alt
   const n = R.length
   const m = A.length
   const d: number[][] = Array.from({ length: n + 1 }, () => Array(m + 1).fill(0))
   for (let i = 1; i <= n; i++) d[i][0] = i
   for (let j = 1; j <= m; j++) d[0][j] = j
   for (let i = 1; i <= n; i++)
-    for (let j = 1; j <= m; j++) d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + subCost(R[i - 1], A[j - 1], alt))
+    for (let j = 1; j <= m; j++) d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + subCost(R, i - 1, A[j - 1], lex))
   const ops: Op[] = []
   let i = n
   let j = m
   while (i > 0 || j > 0) {
-    if (i > 0 && j > 0 && d[i][j] === d[i - 1][j - 1] + subCost(R[i - 1], A[j - 1], alt)) {
+    if (i > 0 && j > 0 && d[i][j] === d[i - 1][j - 1] + subCost(R, i - 1, A[j - 1], lex)) {
       ops.push(sameTok(R[i - 1].k, A[j - 1].k, alt) ? { op: 'same', ri: i - 1, ai: j - 1 } : { op: 'sub', ri: i - 1, ai: j - 1 })
       i--
       j--
@@ -152,6 +177,11 @@ export function align(R: Tok[], A: Tok[], alt?: Lexicon['alt']): { ops: Op[]; co
 
 const AGR_PAIRS = [['is', 'are'], ['am', 'are'], ['am', 'is'], ['was', 'were'], ['has', 'have'], ['do', 'does']]
 const isAgrPair = (x: string, y: string) => AGR_PAIRS.some(([p, q]) => (x === p && y === q) || (x === q && y === p))
+const tensed = (t: Tok) => t.form === 'past' || t.form === 'pp' || t.form === 'ing'
+/** 이름말의 -s 차이인가 (is walking ↔ is walks 는 동사 꼴이 다른 것이다) */
+const numDiff = (r: Tok, a: Tok) => !tensed(r) && !tensed(a) && (r.form === 'pl' || a.form === 'pl')
+/** 지금 일의 -s 차이인가. 한쪽이라도 지난 일이나 -ing 꼴이면(went ↔ goes) 수가 아니라 때가 다른 것이다 (12/27) */
+const agrDiff = (r: Tok, a: Tok) => !tensed(r) && !tensed(a) && (r.form === '3sg' || a.form === '3sg' || isAgrPair(r.k, a.k))
 
 export interface ClassifyCtx {
   lex: Lexicon
@@ -163,8 +193,8 @@ export interface ClassifyCtx {
 }
 
 function classifySub(R: Tok[], A: Tok[], ri: number, ai: number, ctx: ClassifyCtx): Diff {
-  const r = R[ri]
-  const a = A[ai]
+  const same = sameWord(R, ri, A[ai], ctx.lex.forms)
+  const [r, a] = same ?? [R[ri], A[ai]]
   const base = { ri, ai, want: r.t, got: a.t }
   if (r.cls === 'art' && a.cls === 'art') {
     const an = (x: string) => x === 'a' || x === 'an'
@@ -177,15 +207,14 @@ function classifySub(R: Tok[], A: Tok[], ri: number, ai: number, ctx: ClassifyCt
     const same = !ctx.heard && !isInfinitiveTo(R, ri, ctx.lex) && prepSame(R, ri, a.k, ctx.lex)
     return { gp: 'prep', sub: same ? 'either' : 'swap', hard: !same, ...base }
   }
-  if (sameLemma(r, a)) {
+  if (same) {
     // 방향: 정답이 여럿인데 -s 를 뺌 = pl, 정답이 하나인데 -s 를 붙임 = sg (옛 기록의 num.pl 은 둘이 섞여 있음)
-    if (r.form === 'pl' || a.form === 'pl') {
+    if (numDiff(r, a)) {
       const same = !ctx.heard && numEither(R, ri, ctx.lex, ctx.ko)
       return { gp: 'num', sub: same ? 'either' : r.form === 'pl' ? 'pl' : 'sg', hard: !same, ...base }
     }
-    if (r.form === '3sg' || a.form === '3sg' || isAgrPair(r.k, a.k)) {
-      // team keeps / keep 은 둘 다 되지만 team kept / keep 은 때가 다르다
-      const same = !ctx.heard && r.form !== 'past' && a.form !== 'past' && r.form !== 'ing' && a.form !== 'ing' && agrEither(R, ri)
+    if (agrDiff(r, a)) {
+      const same = !ctx.heard && agrEither(R, ri)
       return { gp: 'agr', sub: same ? 'either' : 'agr', hard: !same, ...base }
     }
     if ((r.form === 'ing') !== (a.form === 'ing') && (R[ri - 1]?.cls === 'prep' || A[ai - 1]?.cls === 'prep'))
@@ -297,7 +326,7 @@ export function gradeToks(item: Pick<Item, 'ans' | 'alts' | 'colloc' | 'ko'>, A:
   if (keys === R.map((x) => x.k).join(' ')) return { res: 'ok', diffs: [] }
   for (const alt of item.alts) if (alt.map((i) => R[i].k).join(' ') === keys) return { res: 'ok', diffs: [], alt: true }
   const ctx = { lex, colloc: !!item.colloc, ko: item.ko }
-  const { ops } = align(R, A, lex.alt)
+  const { ops } = align(R, A, lex)
   const diffs = diffsOf(R, A, ops, ctx)
   if (!diffs.length) return { res: 'ok', diffs }
   return { res: resultOf(diffs, targetOkOf(R, diffs)), diffs }
@@ -324,9 +353,11 @@ function gradeType(item: Item, s: Slot, typedRaw: string, lex: Lexicon): SlotRes
   if (!typed) return { id: s.id, ok: false, diff: { gp: 'word', sub: 'drop', hard: true, ...base } }
   if (s.len === 1) {
     const a = tokenize(typed, lex, r.w)[0]
-    if (a && sameLemma(r, a)) {
+    const kin = a && sameWord(item.ans, s.at, a, lex.forms)
+    if (kin) {
+      const [r, a] = kin
       // 표제어만 쓴 것(decision)은 틀린 낱말이 아니라 꼴 차이
-      const gp: GP = r.form === 'pl' || a.form === 'pl' ? 'num' : r.form === '3sg' || a.form === '3sg' ? 'agr' : 'tense'
+      const gp: GP = numDiff(r, a) ? 'num' : agrDiff(r, a) ? 'agr' : 'tense'
       const same = gp === 'num' && numEither(item.ans, s.at, lex, item.ko)
       return { id: s.id, ok: false, diff: { gp, sub: same ? 'either' : gp === 'num' ? (r.form === 'pl' ? 'pl' : 'sg') : gp === 'agr' ? 'agr' : 'form', hard: !same, ...base } }
     }
@@ -461,7 +492,7 @@ function gradeWritten(item: Item, text: string, lex: Lexicon, srcEnRaw: string, 
         if (O.length === A.length && O.every((t, i) => sameTok(t.k, A[i].k, lex.alt))) return oi ? { res: 'ok', diffs: [], alt: true } : { res: 'ok', diffs: [] }
         if (compact(O) === compact(m)) return { res: 'ok', diffs: [] }
       }
-      const { ops, cost } = align(R, A, lex.alt)
+      const { ops, cost } = align(R, A, lex)
       if (!best || cost < best.cost) {
         const diffs = diffsOf(R, A, ops, { lex, colloc: !!item.colloc, heard, ko: item.ko })
         best = { g: { res: diffs.length ? resultOf(diffs, targetOkOf(R, diffs)) : 'ok', diffs }, cost }

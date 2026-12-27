@@ -281,6 +281,58 @@ describe('수 · 수 일치 · 시제', () => {
   })
 })
 
+describe('꼴이 두 낱말에 걸친 낱말 · 때가 다른 -s (12/27)', () => {
+  const sub = (en: string, got: string) => gps(typed(item(en), got)).join(' ')
+
+  it('이름말이기도 한 동사의 -s 는 자리를 보고 동사로 읽는다: 수 일치를 틀린 것을 「둘 다 돼요」라고 받지 않는다', () => {
+    const agr: [string, string][] = [
+      ['She [works] here.', 'She work here'], ['The manager [helps] new staff.', 'The manager help new staff'], ['The manager [helps] us.', 'The manager help us'],
+      ['The city [plans] to build a park.', 'The city plan to build a park'], ['My uncle [works] as an engineer.', 'My uncle work as an engineer'],
+      ['The bus [smells] like onions.', 'The bus smell like onions'], ['The soup [tastes] bitter.', 'The soup taste bitter'], ['They [work] here.', 'They works here'],
+      ['They [work] hard and sell bread.', 'They works hard and sell bread'],
+    ]
+    for (const [en, got] of agr) {
+      expect([en, sub(en, got)]).toEqual([en, 'agr.agr'])
+      expect(typed(item(en), got).res).not.toBe('soft')
+    }
+  })
+
+  it('이름말 자리의 -s 는 그대로 복수다', () => {
+    const form = (en: string, k: string) => tokenize(en, lex).find((t) => t.k === k)?.form
+    expect(form('He made promises you can\'t keep.', 'promises')).toBe('pl')
+    expect(form('They repaired the bridge so that supplies could cross.', 'supplies')).toBe('pl')
+    expect(form('The children stacked wooden blocks into a tall tower.', 'blocks')).toBe('pl')
+    expect(form('The teacher used visual aids to explain the lesson.', 'aids')).toBe('pl')
+    expect(form("I can't answer two phone calls at once.", 'calls')).toBe('pl')
+    expect(form('We talked about our summer plans.', 'plans')).toBe('pl')
+    expect(form('The policy affected test scores.', 'scores')).toBe('pl')
+    expect(form('The festival features tribal music and dances from the mountains.', 'dances')).toBe('pl')
+    expect(form('The street signs here are confusing.', 'signs')).toBe('pl')
+  })
+
+  it('정답이 지난 일이나 -ing 인데 -s 를 붙인 것은 수 일치가 아니라 시제다', () => {
+    expect(sub('He [went] to the market yesterday.', 'He goes to the market yesterday')).toBe('tense.form')
+    expect(sub('She [goes] to school by bus.', 'She went to school by bus')).toBe('tense.form')
+    expect(sub('She [walks] to school.', 'She walked to school')).toBe('tense.form')
+    expect(sub('She is [walking] to school.', 'She is walks to school')).toBe('tense.form')
+    // 지금 일끼리는 그대로 수 일치
+    expect(sub('They [walk] to school.', 'They walks to school')).toBe('agr.agr')
+    expect(sub('She [works] here.', 'She work here')).toBe('agr.agr')
+  })
+
+  it('found, left, saw 처럼 다른 단어이기도 한 꼴은 상대와 같은 낱말로 읽는다', () => {
+    expect(sub('She found a [key].', 'She find a key')).toBe('tense.form')
+    expect(sub('She finds a [key].', 'She found a key')).toBe('tense.form')
+    expect(sub('He left the [room].', 'He leave the room')).toBe('tense.form')
+    expect(sub('He saw a [bird].', 'He see a bird')).toBe('tense.form')
+    expect(sub('I thought about the [room].', 'I think about the room')).toBe('tense.form')
+    expect(sub('The [leaf] is green.', 'The leaves is green')).toBe('num.sg')
+    // 목표 단어로 읽은 found(설립하다)는 다른 낱말 그대로
+    const f = item('They [found] a company together.', 'found#v')
+    if (f) expect(gps(typed(f, 'They find a company together'))).not.toContain('tense.form')
+  })
+})
+
 describe('목표 단어 · 여러 차이', () => {
   it('목표 단어 철자 한 글자 틀림 → spell + 철자 종류', () => {
     const en = 'The manager made a [decision] quickly.'
