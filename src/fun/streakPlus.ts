@@ -149,6 +149,10 @@ export async function settleStreakPlus(today = new Date()): Promise<StreakPlusSt
     }
   }
 
+  // 3) 어제까지 이어진 것이 최고 기록을 넘었으면 적는다 (10장만 풀고 중간에 나간 날들)
+  const past = streakOf(days, addDays(today, -1))
+  if (past > (await getKV<number>('bestStreak', 0))) await setKV('bestStreak', past)
+
   return { days, freezes, wagerWins: wins, view: wagerView(days, wager, today), repair: repairOffer(days, today), events }
 }
 
@@ -197,8 +201,9 @@ export async function afterAnswerStreak(days: DayMap, today = new Date()): Promi
     return `🔧 어제 기록 되살렸어요! 연속 ${s}일`
   }
   if (!r.done && r.cards === KEEP_CARDS) {
+    // 최고 기록은 여기서 적지 않는다 (12/28): 먼저 올려 두면 판을 끝낼 때 「최고 기록 경신」이 안 뜨고, 판을 버려도 남았다.
+    // 판을 끝내면 markTodayDone 이, 중간에 나간 날은 다음 날 홈(settleStreakPlus)이 적는다
     const s = streakOf(days, today)
-    await setKV('bestStreak', Math.max(s, await getKV<number>('bestStreak', 0)))
     return offer ? `🔥 오늘 지켰어요! ${REPAIR_CARDS - r.cards}장 더 풀면 어제도 되살아나요` : `🔥 오늘 연속 기록 지켰어요! ${s}일째`
   }
   return null

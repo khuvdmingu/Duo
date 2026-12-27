@@ -1,4 +1,4 @@
-import { db } from '@/db/db'
+import { allWords, db } from '@/db/db'
 import { CARD_KINDS, type Skill } from '@/data/types'
 import { startOfToday } from '@/lib/utils'
 import { addDays, dayKey, getDays } from '@/srs/streak'
@@ -90,7 +90,9 @@ export async function loadStats(span = 14): Promise<Stats> {
   for (const s of CARD_KINDS) skills.get(s)!.medianMs = median(skillMs.get(s)!)
 
   // 앞으로 7일 복습 예보 (오늘 칸에는 밀린 복습 포함)
-  const cards = await db.cards.where('unlocked').equals(1).toArray()
+  // 학습에서 뺀 단어는 나오지 않으니 세지 않는다 (12/28: 홈의 복습 수보다 많았고, 밀린 채 「오늘」에 계속 남았다)
+  const out = new Set((await allWords()).filter((w) => w.status === 'suspended').map((w) => w.id))
+  const cards = (await db.cards.where('unlocked').equals(1).toArray()).filter((c) => !out.has(c.wordId))
   const forecast = Array.from({ length: 7 }, (_, i) => {
     const d = addDays(today, i)
     return { label: i === 0 ? '오늘' : `${d.getMonth() + 1}/${d.getDate()}`, start: startOfToday(d), cards: 0 }

@@ -681,6 +681,8 @@ export async function applyReview(
   // 화면이 쥔 카드보다 더 복습한 카드가 저장돼 있으면 그것에서 이어 간다 (12/27: 앱 창과 탭을 함께 열어 두면, 나중에 답한 창의 옛 카드가 먼저 한 복습을 지웠다)
   const saved = await db.cards.get(card.id)
   if (saved && saved.fsrs.reps > card.fsrs.reps) card = saved
+  // 답을 보다가 「그만 외우기」로 지운 「다른 뜻」 카드는 다시 만들지 않는다 (12/28: 채점하면 되살아나 복습에 계속 나왔다)
+  if (!saved && card.skill === 'sense') return { card, againAt: null, unlockedNow: false, leech: false, pausedSkills: false }
   // 복습일이 오늘 이전이었으면 「재도전」 (복습 주기를 지나침)
   const dayStart = new Date(now)
   dayStart.setHours(0, 0, 0, 0)

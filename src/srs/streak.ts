@@ -138,15 +138,18 @@ const ROUND_MAX_MS = 3 * 3_600_000
  * from = 이번 판의 첫 답을 한 때 (12/27): 밤 11시 50분에 시작해 자정을 넘겨 끝내면 어제는 끝낸 날이 아니게 되어 연속 기록이 1로 돌아갔다.
  * 그날 답한 것이 남아 있으면 시작한 날도 끝낸 날로 적는다. 켜 둔 채 잊었다가 다음 날 끝낸 판은 치지 않는다
  */
-export async function markTodayDone(from?: number): Promise<{ streak: number; best: number; first: boolean; record: boolean }> {
+export async function markTodayDone(from?: number): Promise<{ streak: number; best: number; first: boolean; record: boolean; /** 끝낸 날 (자정을 넘겼으면 푼 날) */ day: string }> {
   const now = Date.now()
   const today = dayKey(new Date(now))
   const began = from !== undefined && from < now && now - from <= ROUND_MAX_MS ? dayKey(new Date(from)) : today
   await keepTravelDay(new Date(now))
   let first = false
+  let day = today
   const days = await updateDays((d) => {
-    first = !d[today]?.done
-    d[today] = { ...(d[today] ?? EMPTY), done: true }
+    // 자정 전에 다 풀고 끝 화면만 자정을 넘겼으면 푼 날만 끝낸 날이다 (12/28: 한 장도 안 푼 새날이 「오늘 완료」가 됐다)
+    if (began !== today && studied(d[began]) && !studied(d[today])) day = began
+    first = !d[day]?.done
+    d[day] = { ...(d[day] ?? EMPTY), done: true }
     if (began !== today && studied(d[began])) d[began] = { ...d[began], done: true }
   })
   await setKV('lastDone', { at: now, tz: new Date(now).getTimezoneOffset() } satisfies LastDone)
@@ -154,7 +157,7 @@ export async function markTodayDone(from?: number): Promise<{ streak: number; be
   const old = await getKV<number>('bestStreak', 0)
   const best = Math.max(s, old)
   await setKV('bestStreak', best)
-  return { streak: s, best, first, record: first && s > old && s >= 2 }
+  return { streak: s, best, first, record: first && s > old && s >= 2, day }
 }
 
 /** 이만큼 쉬다 돌아오면 홈 친구들이 반긴다 (마지막 공부가 나흘 전 = 사흘을 통째로 쉼) */

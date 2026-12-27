@@ -237,11 +237,11 @@ describe('학습 기록 되돌리기: 「알아요」 단어의 확인과 졸업
   it('「겨우」나 힌트로 맞힌 확인은 다시 세도 졸업하지 않는다', async () => {
     const w = await known('acclaim')
     await answer(w, 'meaning', 3, at('12-27T10:00'), true)
-    const due = (await card(w)).due
+    const s = (await card(w)).fsrs.stability
     await answer(w, 'meaning', 3, y27('01-02T10:00'))
     go(y27('01-02T20:00'))
     await applyReset('2027-01-02', '2027-01-02')
-    expect(Math.abs(days((await card(w)).due, due))).toBeLessThan(3) // 흔들기만큼은 다를 수 있다
+    expect((await card(w)).fsrs.stability).toBeCloseTo(s) // 복습일은 간격 흔들기로 며칠 다를 수 있어 안정도로 본다
     expect((await card(w)).grad).toBeUndefined()
   })
   it('빈칸 카드를 맞힌 날을 되돌리면 다시 고르기부터다', async () => {

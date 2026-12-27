@@ -138,7 +138,9 @@ export async function buildStudyReport(): Promise<string> {
 
   // ---- 공부 주기 (FSRS) ----
   L.push('## 공부 주기 (FSRS, 목표 기억률 뜻 90%, 빈칸 문장, 듣기 80%)')
-  const open = cards.filter((c) => c.unlocked === 1)
+  // 학습에서 뺀 단어의 카드는 나오지 않으니 세지 않는다 (12/28)
+  const out = new Set(words.filter((w) => w.status === 'suspended').map((w) => w.id))
+  const open = cards.filter((c) => c.unlocked === 1 && !out.has(c.wordId))
   const stateN = [0, 0, 0, 0]
   for (const c of open) stateN[c.fsrs.state] = (stateN[c.fsrs.state] ?? 0) + 1
   L.push(`- 열린 카드 ${open.length}장: 새 ${stateN[0]}, 배우는 중 ${stateN[1]}, 복습 ${stateN[2]}, 다시 배우는 중 ${stateN[3]}`)
