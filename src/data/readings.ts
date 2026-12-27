@@ -1914,7 +1914,7 @@ const BASE_READINGS: Reading[] = [
       },
       title: {
         q: 'Select the best title for the passage.',
-        options: ['From Boston Joke to World Word', 'Spelling Rules Everyone Should Know', 'Elections in Early America', 'The First Newspaper in Boston'],
+        options: ['How a Boston Joke Became a Global Word', 'Spelling Rules Everyone Should Know', 'Elections in Early America', 'The First Newspaper in Boston'],
         answer: 0,
       },
     },

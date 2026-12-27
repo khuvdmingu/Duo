@@ -10,9 +10,10 @@ export type Known = { same: Word[] } | { from: Word }
  */
 export function knownAs(typed: string, words: readonly Word[], index: ReadonlyMap<string, FormEntry[]>): Known | null {
   const t = typed.trim().toLowerCase()
-  if (t.length < 2) return null
+  if (!t) return null
   const same = words.filter((w) => w.lemma.toLowerCase() === t)
   if (same.length) return { same }
+  if (t.length < 2) return null
   const e = index.get(t)?.[0]
   const from = e && words.find((w) => w.id === e.id)
   return from ? { from } : null

@@ -104,6 +104,11 @@ function holdOthers(on: boolean) {
     })()
   }
 }
+/** 음성을 받는 동안 설정을 저장하면 잡아 둔 표시 없이 배경음악만 꺼진다. 그때 멈추거나 실패해도 되돌린다 (12/27 코덱스 검토) */
+function giveBack() {
+  bgmHeld = true
+  holdOthers(false)
+}
 // 앱을 다시 열 때 배경음악이 저절로 다시 켜지지 않게 (라디오를 트는 중이면)
 if (typeof document !== 'undefined')
   document.addEventListener('visibilitychange', () => {
@@ -381,6 +386,7 @@ export async function openEpisode(ep: Episode, o: { at?: number; autoplay?: bool
       if (o.autoplay && wantPlay) holdOthers(true)
     } catch {
       emit({ playing: false, loading: false, error: '재생을 시작하지 못했어요. 재생 단추를 다시 눌러 보세요.' })
+      if (o.autoplay && cur === ep) giveBack()
     }
     return
   }
@@ -428,9 +434,11 @@ export function radioPause(keepBgmOff = false) {
   // 음성을 받는 중이면 다 받아도 틀지 않는다
   wantPlay = false
   if (nativeRadio()) {
+    const waiting = st.loading
     emit({ playing: false })
     keep(st.pos, st.dur, true)
     if (keepBgmOff) bgmHeld = false
+    else if (waiting) giveBack()
     holdOthers(false)
     void Native.pause().catch(() => {})
     return

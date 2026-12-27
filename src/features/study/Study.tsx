@@ -790,9 +790,11 @@ function Round({ onExit, onDecisions, onMistakes, newCount, quick, onGo, plan, o
       s = await markTodayDone()
       // 위젯의 D-day 도 오늘 기준으로 같이 보낸다 (설정을 못 읽으면 예전처럼 나머지만)
       const done = s
+      // 끝낸 날은 설정을 읽기 전에 정한다: 자정을 넘겨 읽히면 새날의 위젯이 「오늘 완료」가 됐다
+      const day = dayKey()
       void readSettings().then(
-        (st) => widgetRoundDone(done, st),
-        () => widgetRoundDone(done),
+        (st) => widgetRoundDone(done, day, st),
+        () => widgetRoundDone(done, day),
       )
       void autoBackup('session')
       invalidateModel() // Duet T1

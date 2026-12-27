@@ -148,8 +148,11 @@ export function formKinds(w: Word): [string, FormKind | undefined, boolean?][] {
   const sKind: FormKind = isV && !isN ? '3sg' : 'pl'
   const irrV = w.irr?.kind === 'verb'
   // 불규칙 복수를 먼저 (12/27): 문장 만들기는 첫 복수 꼴을 보기로 쓴다. 뒤에 두면 a crisises, a childs 처럼 없는 말이 나왔다
-  if (w.irr?.kind === 'plural') for (const f of w.irr.forms) for (const x of f.split('/')) add(x.trim().toLowerCase(), 'pl')
-  add(sForm(l), sKind)
+  const irrPl = w.irr?.kind === 'plural'
+  if (irrPl) for (const f of w.irr!.forms) for (const x of f.split('/')) add(x.trim().toLowerCase(), 'pl')
+  // childs, foots 는 없는 말이다: 오답노트가 「같은 단어의 다른 꼴」이라고 했다. 동사이기도 하면(knifes) 동사 꼴로만 둔다 (12/27 코덱스 검토)
+  if (!irrPl) add(sForm(l), sKind)
+  else if (isV) add(sForm(l), '3sg')
   // go → goes, do → does (formsOf 는 gos 만 만든다. 해석 연습 동작을 바꾸지 않으려고 여기에만 더함)
   if (isV && /[^aeiou]o$/.test(l)) add(l + 'es', '3sg')
   if (isV) {

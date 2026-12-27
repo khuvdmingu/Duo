@@ -497,8 +497,8 @@ function Practice({ rows, onExit, tipsOf }: { rows: MistakeRow[]; onExit: () => 
   const typing = r.skill !== 'meaning'
   const cz = typing ? clozeOf(r.word) : null
   const answer = cz?.answer ?? r.word.lemma
-  // 학습과 같은 규칙으로 (12/27): 영국식과 미국식 철자, 띄어쓰기를 받고, 보여 준 첫 글자는 빼고 써도 된다
-  const head = r.skill === 'spelling' ? answer[0] : ''
+  // 학습과 같은 규칙으로 (12/27): 영국식과 미국식 철자, 띄어쓰기를 받고, 보여 준 첫 글자는 빼고 써도 된다 (빈칸 문장이 없으면 첫 글자도 안 보여 준다)
+  const head = r.skill === 'spelling' && cz ? answer[0] : ''
   const ok = typing && acceptTyped(typed, answer, acceptAlts(r.word, answer), head)
   const given = typed.trim() && !normalize(typed).startsWith(head.toLowerCase()) ? head + typed.trim() : typed.trim()
   const wrong = typing && !ok && given ? wrongKind(r.word, given, answer) : null

@@ -23,4 +23,8 @@ describe('단어 넣기: 이미 있는 단어인지', () => {
     expect(knownAs('zebra', words, index)).toBeNull()
     expect(knownAs('a', words, index)).toBeNull()
   })
+  it('한 글자라도 앱에 있는 단어면 알려 준다 (12/27)', () => {
+    const xs = [...words, w('I', 'pron', '나')]
+    expect(knownAs('I', xs, buildFormIndex(xs))).toEqual({ same: [xs[4]] })
+  })
 })

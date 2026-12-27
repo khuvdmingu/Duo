@@ -51,7 +51,7 @@ export function spellAnswer(word: Word, typed: string, ex?: string): string {
   return best
 }
 
-export const answerOf = (r: Pick<MistakeRow, 'word' | 'answers'>, typed: string): string => r.answers?.[typed] ?? r.word.lemma
+export const answerOf = (r: Pick<MistakeRow, 'word' | 'answers'>, typed: string): string => (r.answers && Object.hasOwn(r.answers, typed) ? r.answers[typed] : r.word.lemma)
 
 const skillOf = (s: LogRow['skill']): MissSkill | null => (s === 'meaning' || s === 'sense' ? 'meaning' : s === 'spelling' ? 'spelling' : s === 'listening' ? 'listening' : null)
 

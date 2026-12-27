@@ -1,7 +1,7 @@
 import 'fake-indexeddb/auto'
 import { describe, expect, it } from 'vitest'
 import { db } from '@/db/db'
-import { buildMistakes, classifySpelling, spellAnswer, recentMistakes, spellPatterns, viewMistakes, type MissFilter, type MistakeRow } from './mistakes'
+import { answerOf, buildMistakes, classifySpelling, spellAnswer, recentMistakes, spellPatterns, viewMistakes, type MissFilter, type MistakeRow } from './mistakes'
 import type { LogRow, Word } from '@/data/types'
 import { tipsFor } from './tips'
 
@@ -176,5 +176,13 @@ describe('철자 실수 유형의 예', () => {
     const [p] = spellPatterns([row('immediate', ['immediat', 'immediat']), row('ultimate', ['ultimat'])])
     expect(p.n).toBe(3)
     expect(p.examples.map((e) => e.typed)).toEqual(['immediat', 'ultimat'])
+  })
+})
+
+describe('그때의 정답', () => {
+  it('constructor 처럼 객체에 원래 있는 이름을 써도 표제어를 돌려준다 (12/27)', () => {
+    const r = { word: { lemma: 'builder' }, answers: { bilders: 'builders' } } as unknown as MistakeRow
+    expect(answerOf(r, 'bilders')).toBe('builders')
+    expect(answerOf(r, 'constructor')).toBe('builder')
   })
 })

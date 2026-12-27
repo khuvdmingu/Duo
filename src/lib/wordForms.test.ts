@@ -164,3 +164,12 @@ describe('정답으로 받아 줄 다른 철자 (12/24 QA G1~G3)', () => {
     expect(acceptAlts(word({ lemma: 'control', pos: 'v' }), 'controlled')).toEqual([])
   })
 })
+
+describe('불규칙 복수 (12/27)', () => {
+  const kinds = (o: Parameters<typeof word>[0]) => formKinds(word(o)).map(([f, k]) => `${f}:${k}`)
+  it('children 이 있는 말에는 childs 를 만들지 않는다', () => {
+    const k = kinds({ lemma: 'child', pos: 'n', irr: { kind: 'plural', forms: ['children'] } })
+    expect(k).toContain('children:pl')
+    expect(k.some((x) => x.startsWith('childs'))).toBe(false)
+  })
+})
