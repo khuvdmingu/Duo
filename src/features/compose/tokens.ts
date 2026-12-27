@@ -571,8 +571,9 @@ export function findGPs(toks: Tok[], lex: Lexicon, colloc = false): GP[] {
 export function aOrAn(next: string | undefined): 'a' | 'an' {
   const s = (next ?? '').toLowerCase()
   if (/^(hour|honest|honou?r|heir)/.test(s)) return 'an'
-  if (/^(uni|use|usu|uti|eu|one|once|ewe|ura|uro)/.test(s)) return 'a'
+  // un- 이 붙은 말(unimportant, uninteresting)은 an, 「유」로 읽는 unanimous 는 a (12/28 Duet K12)
+  if (/^(uni(?!m|n)|unanim|use|usu|uti|eu|one|once|ewe|ura|uro)/.test(s)) return 'a'
   if (/^[aeiou]/.test(s)) return 'an'
-  if (/^[0-9]/.test(s)) return /^(8|11|18)/.test(s) ? 'an' : 'a'
+  if (/^[0-9]/.test(s)) return /^(8|1[18](?!\d)|1[18],?\d{3}(?!\d))/.test(s) ? 'an' : 'a'
   return 'a'
 }
