@@ -7,8 +7,8 @@ import { Slider } from '@/components/ui/slider'
 import { TimerBar } from '@/components/TopBar'
 import { SwipeCard, type InputStyle } from '@/components/SwipeCard'
 import { lines } from '@/components/Lines'
-import { hasHomophone } from '@/data/homophones'
-import { targetOf } from '@/data/load'
+import { hasHomophone, soundTwins } from '@/data/homophones'
+import { hideAnswer, targetOf } from '@/data/load'
 import type { LogFormat, Word } from '@/data/types'
 import { SLIDER_ZONES, acceptTyped, capBroken, gradeSelf, gradeSlider, gradeTyped, normalize, sliderZone, type SelfAnswer } from '@/srs/grading'
 import { Rating } from 'ts-fsrs'
@@ -294,23 +294,31 @@ function SliderGrade({ onSubmit }: { onSubmit: (v: number) => void }) {
  */
 export const CardPause = createContext(false)
 
+/** 답을 냈는데 카드가 이만큼 그대로면 저장에 실패한 것이다 → 다시 답할 수 있게 푼다 (12/28, 넘기기 카드는 SwipeCard 가 한다) */
+const RETRY_MS = 1500
+
 function useTyped(word: Word, answer: string, accept: (typed: string) => boolean, skill: 'spelling' | 'listening', limitMs?: number) {
   const [typed, setTyped] = useState('')
   const [left, setLeft] = useState(limitMs ?? 0)
   const done = useRef(false)
+  const retry = useRef<number | undefined>(undefined)
   const { clock, paused, elapsed } = useCardClock(word.id, useContext(CardPause))
 
   useEffect(() => {
     done.current = false
     setTyped('')
+    return () => window.clearTimeout(retry.current)
   }, [word.id])
 
   const submit = (onDone: (r: CardResult) => void, value = typed) => {
     if (done.current) return
     done.current = true
+    retry.current = window.setTimeout(() => {
+      done.current = false
+    }, RETRY_MS)
     const ms = elapsed()
     const ok = accept(value)
-    onDone({ grade: capBroken(gradeTyped(skill, ok, ms), clock.turned), correct: ok, ms, answer, typed: value.trim(), ...(clock.turned ? { turned: true } : {}) })
+    onDone({ grade: capBroken(gradeTyped(skill, ok, ms), clock.turned || clock.away), correct: ok, ms, answer, typed: value.trim(), ...(clock.turned ? { turned: true } : {}) })
   }
 
   useEffect(() => {
@@ -391,10 +399,15 @@ export function SpellingCard({ word, onDone, exampleIndex = 0, hint = 'det', pic
   const otherSense = exampleSense(word, example)
   // 그림은 대표 뜻의 그림이라 다른 품사 문장에는 쓰지 않는다
   const cue = usePictureCue(word, picture && !otherSense)
-  const t = targetOf(example?.en, word.lemma)
+  const t = hideAnswer(targetOf(example?.en, word.lemma))
   const base = hint === 'det' ? Math.max(1, Math.min(t.target.length - 1, Math.floor(t.target.length / 2))) : 0
   const [extra, setExtra] = useState(0)
-  useEffect(() => setExtra(0), [word.id])
+  /** 시간이 다 돼 저절로 낸 답은 한 번만 (저장에 실패하면 「확인」으로 다시) */
+  const timedOut = useRef(false)
+  useEffect(() => {
+    setExtra(0)
+    timedOut.current = false
+  }, [word.id])
   const shown = Math.min(t.target.length - 1, base + extra)
   const prefix = t.target.slice(0, shown)
   const rest = t.target.slice(shown)
@@ -412,7 +425,9 @@ export function SpellingCard({ word, onDone, exampleIndex = 0, hint = 'det', pic
   const canHint = shown < t.target.length - 1
 
   useEffect(() => {
-    if (limit && left <= 0 && !paused) submit(finish)
+    if (!limit || left > 0 || paused || timedOut.current) return
+    timedOut.current = true
+    submit(finish)
   }, [left, paused]) // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
@@ -501,15 +516,18 @@ export function SpellingCard({ word, onDone, exampleIndex = 0, hint = 'det', pic
  */
 export function SpellChoiceCard({ word, onDone, exampleIndex = 0, hint, picture = false }: { word: Word; onDone: (r: CardResult) => void; exampleIndex?: number; hint?: 'det' | 'length' | 'none'; picture?: boolean }) {
   const cue = usePictureCue(word, picture)
-  const t = targetOf(quizExampleAt(word, exampleIndex)?.en, word.lemma)
+  const t = hideAnswer(targetOf(quizExampleAt(word, exampleIndex)?.en, word.lemma))
   const [options, setOptions] = useState<string[] | null>(null)
   const [picked, setPicked] = useState<string | null>(null)
+  /** 고른 답 넘기기, 저장에 실패했을 때 풀기 */
+  const timers = useRef<number[]>([])
   const { clock, elapsed } = useCardClock(word.id, useContext(CardPause))
   const sentence = useRef<HTMLParagraphElement>(null)
   useClearOfBar(sentence, options)
   useEffect(() => {
     let stale = false
     setPicked(null)
+    // 직접 쓰면 맞다고 하는 철자(metres 의 meters, make-up 의 makeup)도 뺀다 (12/28)
     // 틀린 보기가 진짜 단어면 안 된다 (adapt 의 adept 처럼): 단어장에 있는 말·이 단어의 변화형은 뺀다
     const cands = misspellings(t.target).flat()
     void db.words
@@ -519,11 +537,14 @@ export function SpellChoiceCard({ word, onDone, exampleIndex = 0, hint, picture 
       .then((real) => {
         if (stale) return
         const no = new Set([...real.map((w) => w.lemma.toLowerCase()), ...(word.forms ?? []).map((f) => f.toLowerCase())])
-        const wrong = pickMisspellings(t.target, 3, (x) => no.has(x))
+        const wrong = pickMisspellings(t.target, 3, (x) => no.has(x) || acceptTyped(x, t.target, acceptAlts(word, t.target)))
         setOptions(shuffle([t.target, ...wrong]))
       })
     return () => {
       stale = true
+      // 넘어가기 전에 되돌리면 늦은 답이 딴 카드에 들어가지 않게 (12/28)
+      timers.current.forEach((x) => window.clearTimeout(x))
+      timers.current = []
     }
   }, [word.id, exampleIndex]) // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -536,7 +557,8 @@ export function SpellChoiceCard({ word, onDone, exampleIndex = 0, hint, picture 
     buzz(ok ? 12 : [20, 40, 20])
     const ms = elapsed()
     const turned = clock.turned
-    setTimeout(() => onDone({ grade: ok ? Rating.Hard : Rating.Again, correct: ok, ms, answer: t.target, typed: ok ? undefined : o, ...(turned ? { turned: true } : {}), ...(cue.pic ? { pic: cue.pic } : {}) }), 350)
+    const send = () => onDone({ grade: ok ? Rating.Hard : Rating.Again, correct: ok, ms, answer: t.target, typed: ok ? undefined : o, ...(turned ? { turned: true } : {}), ...(cue.pic ? { pic: cue.pic } : {}) })
+    timers.current = [window.setTimeout(send, 350), window.setTimeout(() => setPicked(null), 350 + RETRY_MS)]
   }
 
   return (
@@ -581,7 +603,7 @@ export function SpellChoiceCard({ word, onDone, exampleIndex = 0, hint, picture 
 export function ListeningCard({ word, rate, onDone }: { word: Word; rate: number; onDone: (r: CardResult) => void }) {
   const [plays, setPlays] = useState(0)
   // 들려주는 것은 표제어 소리 — 다른 꼴(begin 을 듣고 began)은 받지 않는다 (12/20 K2)
-  const accept = (v: string) => acceptTyped(v, word.lemma, acceptAlts(word, word.lemma))
+  const accept = (v: string) => acceptTyped(v, word.lemma, [...acceptAlts(word, word.lemma), ...soundTwins(word.lemma)])
   const { typed, setTyped, submit } = useTyped(word, word.lemma, accept, 'listening')
   const [shown, setShown] = useState(0)
   useEffect(() => setShown(0), [word.id])

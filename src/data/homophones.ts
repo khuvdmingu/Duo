@@ -36,6 +36,10 @@ export const HOMOPHONES: readonly (readonly string[])[] = GROUPS.split(/[|\n]/)
 
 const GROUP_OF: ReadonlyMap<string, readonly string[]> = new Map(HOMOPHONES.flatMap((g) => g.map((w) => [w, g] as const)))
 
+/** 소리도 뜻도 같아 뜻을 보여 줘도 가를 수 없는 짝: 듣고 쓰기에서는 둘 다 받는다 (12/28) */
+const TWINS = [['license', 'licence'], ['program', 'programme'], ['ton', 'tonne']]
+export const soundTwins = (lemma: string): string[] => TWINS.find((g) => g.includes(lemma.toLowerCase()))?.filter((x) => x !== lemma.toLowerCase()) ?? []
+
 /** 소리만 듣고는 다른 단어와 가를 수 없는 단어인지 */
 export const hasHomophone = (lemma: string) => GROUP_OF.has(lemma.toLowerCase())
 

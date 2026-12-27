@@ -156,7 +156,8 @@ export function SwipeCard({ children, onSwipe, mode, labels, tones = {}, enabled
       if (e.key === 'ArrowRight') fly('right')
       if (e.key === 'ArrowLeft') fly('left')
       if (e.key === 'ArrowUp') fly('up')
-      if ((e.key === ' ' || e.key === 'Enter') && !enabled) pending?.onClick()
+      // 초점이 있는 단추(발음 듣기 등)는 그 단추만 눌린다 (12/28)
+      if ((e.key === ' ' || e.key === 'Enter') && !enabled && !onButton(e.target)) pending?.onClick()
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)

@@ -76,6 +76,17 @@ export function targetOf(example: string | undefined, lemma: string): { before: 
   return { before: '', target: lemma, after: '' }
 }
 
+/** 가리면 문장을 읽을 수 없는 흔한 말 (hideAnswer) */
+const KEEP = new Set('a an the to of in on at by for from with as and or but if so than that this these those it its he him his she her they them their we us our you your i me my be is are was were been am do does did have has had not no will would can could may might must shall should who what which when where how there here all one up out'.split(' '))
+
+/** 빈칸 문제에서 문장의 다른 자리에 그대로 보이는 정답도 가린다 (12/28: The ne__ for clean water is greater than the need for new phones) */
+export function hideAnswer(t: { before: string; target: string; after: string }): { before: string; target: string; after: string } {
+  const w = t.target.toLowerCase()
+  if (KEEP.has(w) || !/^[a-z]/i.test(w)) return t
+  const re = new RegExp(`(?<![\\p{L}\\p{N}])${w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![\\p{L}\\p{N}])`, 'giu')
+  return { ...t, before: t.before.replace(re, '____'), after: t.after.replace(re, '____') }
+}
+
 export function plainExample(example: string): string {
   return example.replace(/\[(.+?)\]/g, '$1')
 }

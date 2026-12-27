@@ -915,7 +915,8 @@ function Round({ onExit, onDecisions, onMistakes, newCount, quick, onGo, plan, o
         feelSfx.cue('regain')
         setBuddy({ pool: 'cheer', id: Date.now(), text: '🔁 이번엔 맞혔어요' })
       }
-      setFeedback(item.card.skill !== 'meaning' && item.card.skill !== 'sense' && !answer.correct ? { item, result: answer, leech: false, unlocked: false, again: sameMiss(item, answer), bossHeld: fighting } : null)
+      // 넘기기 카드는 이미 답을 봤다. 빈칸으로 낸 뜻 카드(asFill)는 못 봤으니 보여 준다 (12/28)
+      setFeedback((answer.asFill || (item.card.skill !== 'meaning' && item.card.skill !== 'sense')) && !answer.correct ? { item, result: answer, leech: false, unlocked: false, again: sameMiss(item, answer), bossHeld: fighting } : null)
       setUndo(null)
       setCurrent(null)
       return
@@ -1657,6 +1658,8 @@ function FeedbackView({ f, onNext, onSplit, showDiff = true }: { f: Feedback; on
     // 연상 문장을 쓰고 자판의 완료(Enter)를 누르면 저장하고 넘어간다 (12/14 S3: 저장 없이 넘어갔다). 한글 조합 중 Enter 는 무시
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== 'Enter' || e.isComposing) return
+      // 초점이 있는 단추는 그 단추만 눌린다 (12/28: 「뜻도 몰랐어요」에 Enter 를 눌렀는데 「철자만 틀림」으로 적혔다)
+      if ((e.target as HTMLElement | null)?.closest?.('button, a, [role="button"]')) return
       if (split) split(typoLike)
       else if (f.leech) void saveMnemonic()
       else onNext()
