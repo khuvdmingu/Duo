@@ -366,7 +366,8 @@ export function CheckScreen({ mode, onExit, onDecisions, onScreening, onPlacemen
 
   // 5초 타이머. 시간이 지나면 「모름」 처리 (DET 도 시간 초과는 오답)
   useEffect(() => {
-    if (!started || !items || i >= items.length || askExit) return
+    // 저장을 기다리는 화면(unsaved)에서는 멈춘다: 안 보이는 단어가 5초마다 「모름」이 됐다 (12/28)
+    if (!started || !items || i >= items.length || askExit || unsaved) return
     if (held) {
       heldAt.current ??= performance.now()
       return
@@ -387,7 +388,7 @@ export function CheckScreen({ mode, onExit, onDecisions, onScreening, onPlacemen
       }
     }, 100)
     return () => clearInterval(t)
-  }, [started, i, items, askExit, held]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [started, i, items, askExit, held, unsaved]) // eslint-disable-line react-hooks/exhaustive-deps
 
   // 재는 도중에 앱이 꺼져도 이어서 하게 적어 둔다. 거르기는 고를 때마다 이미 저장한다
   useDraft('placement', mode === 'placement' && started && items && !placement && !applying && answers.length > 0
