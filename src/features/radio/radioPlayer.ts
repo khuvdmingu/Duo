@@ -100,7 +100,9 @@ function holdOthers(on: boolean) {
     // 듣기 모드가 읽는 중이면 되돌리지 않는다 (12/14 R4: 듣기 모드가 라디오를 멈추게 하면 앱 배경음악이 켜져 듣기 서비스 소리와 겹쳤다)
     void (async () => {
       if (nativeListen() && (await playerState().catch(() => null))?.playing) return
-      applyAudioSettings(await getSettings())
+      const s = await getSettings()
+      // 설정을 읽는 사이 라디오를 다시 틀었으면 그대로 둔다 (12/28 Duet D7: 배경음악이 라디오와 같이 나왔다)
+      if (!bgmHeld) applyAudioSettings(s)
     })()
   }
 }
