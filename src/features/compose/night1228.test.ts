@@ -19,6 +19,9 @@ describe('받아 주는 어순', () => {
     ['The box was full of old [books].', 'of old books the box was full'],
     ['The driver stopped when a cyclist suddenly crossed the [road].', 'suddenly crossed the road the driver stopped when a cyclist'],
     ['She is as tall as a [door].', 'as a door she is as tall'],
+    ['He [slept] for about two hours.', 'about two hours he slept for'],
+    ['We work from Monday to [Friday].', 'to friday we work from monday'],
+    ['It rains [heavily] now and then.', 'then it rains heavily now and'],
   ])('말이 안 되는 앞으로 옮기기는 받지 않는다: %s', (en, typed) => expect(res(en, typed)).not.toBe('ok'))
   it.each([
     ['We met our teacher at the [station].', 'at the station we met our teacher'],
@@ -26,6 +29,18 @@ describe('받아 주는 어순', () => {
     ['They finished the work [yesterday].', 'yesterday they finished the work'],
     ['He lived in Paris as a [child].', 'as a child he lived in paris'],
     ['She has worked here for ten [years].', 'for ten years she has worked here'],
+    ['He lived alone for a long [time].', 'for a long time he lived alone'],
+    ['I saw [snow] for the first time.', 'for the first time i saw snow'],
+    ['He played outside for a [while].', 'for a while he played outside'],
+    ['She visits [us] from time to time.', 'from time to time she visits us'],
+    ['We work from Monday to [Friday].', 'from monday to friday we work'],
+    ['She studied [law] for more than ten years.', 'for more than ten years she studied law'],
+    ['He [slept] for about two hours.', 'for about two hours he slept'],
+    ['We met [her] yesterday at the station.', 'yesterday at the station we met her'],
+    ['He [called] later in the evening.', 'later in the evening he called'],
+    ['He tried [again] once more.', 'once more he tried again'],
+    ['It rains [heavily] now and then.', 'now and then it rains heavily'],
+    ['She [cried] once in a while.', 'once in a while she cried'],
   ])('말이 되는 것은 그대로 받는다: %s', (en, typed) => expect(res(en, typed)).toBe('ok'))
 })
 

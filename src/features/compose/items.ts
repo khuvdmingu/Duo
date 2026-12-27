@@ -501,10 +501,24 @@ export function altOrders(ans: Tok[], lex: Lexicon): number[][] {
   const front = (i: number) => {
     if (!starts(i)) return false
     const c = ans.slice(i)
-    if (c[0].cls !== 'prep') return c.length === 1 || (c.length <= 3 && TIME_NOUN.test(c[c.length - 1].k))
+    const end = c[c.length - 1].k
+    const prev = ans[i - 1]?.k ?? ''
+    // 한 덩어리의 가운데부터는 떼지 않는다: for | about two hours, now and | then, from Monday | to Friday
+    if (/^(for|from|and|or)$/.test(prev) || (c[0].k === 'to' && ans.slice(Math.max(0, i - 4), i).some((x) => x.k === 'from'))) return false
+    if (c[0].cls !== 'prep')
+      return (
+        c.length === 1 ||
+        (c.length <= 3 && TIME_NOUN.test(end)) ||
+        /^(once more|now and then|now and again|once in a while)$/.test(c.map((x) => x.k).join(' ')) ||
+        // yesterday at the station, later in the evening
+        (/^(yesterday|today|tomorrow|tonight|later)$/.test(c[0].k) && c[1].cls === 'prep' && (isTimeChunk(c.slice(1)) || isPlaceChunk(c.slice(1), ans, i + 1, lex)))
+      )
     if (/^(of|than|like)$/.test(c[0].k)) return false
     // as a child, as a result 는 앞으로 갈 수 있다. as tall as his father 의 as 는 안 된다
     if (c[0].k === 'as') return /^an?$/.test(c[1]?.k ?? '') && !ans.slice(0, i).some((x) => /^(as|same|such|so)$/.test(x.k))
+    // for a long time, for the first time, for a while, for more than ten years / from time to time, from Monday to Friday
+    if (c[0].k === 'for' && (/^(time|while)$/.test(end) || TIME_NOUN.test(end))) return true
+    if (c[0].k === 'from' && c.slice(2, -1).some((x) => x.k === 'to')) return true
     return !/^(to|for|about|from)$/.test(c[0].k) || isTimeChunk(c) || isPlaceChunk(c, ans, i, lex)
   }
   for (let i = Math.max(2, ans.length - 6); i < ans.length; i++) if (front(i)) out.push([...ix.slice(i), ...ix.slice(0, i)])
