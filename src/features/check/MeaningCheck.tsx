@@ -92,7 +92,7 @@ export function pickDistractors(w: Word, pool: Word[], rand: () => number = Math
   const same = ok.filter((p) => p.pos === w.pos)
   const near = same.filter((p) => p.level === w.level)
   for (const p of mix(near.length >= 3 ? near : same)) add(p.ko)
-  for (const p of mix(ok)) add(p.ko) // 같은 품사가 모자랄 때
+  if (out.length < 3) for (const p of mix(ok)) add(p.ko) // 같은 품사가 모자랄 때
   return out
 }
 

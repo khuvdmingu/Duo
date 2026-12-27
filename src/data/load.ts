@@ -59,6 +59,10 @@ export function ensureSeed(): Promise<void> {
       }
     }
     await setKV('seedVersion', SEED_VERSION)
+  }).catch((e) => {
+    // 실패를 쥐고 있지 않는다: 앱을 다시 켜지 않아도 다음에 부르면 또 해 본다 (12/28 Duet Q11)
+    seeding = null
+    throw e
   })
   return seeding
 }
