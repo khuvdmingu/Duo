@@ -36,6 +36,11 @@ public class MainActivity extends BridgeActivity {
         if (intent == null || (intent.getFlags() & Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) != 0) return;
         String screen = intent.getStringExtra(WidgetData.EXTRA_SCREEN);
         if (screen != null) {
+            // 소리를 바로 트는 화면은 이 앱의 위젯과 알림에서 온 것만 받는다 (12/28 Duet N6: 다른 앱이 이 앱을 열며 소리를 틀 수 있었다).
+            // 업데이트 전에 그려진 위젯에는 표시가 없다: 다시 그려질 때까지는 듣기 화면만 연다
+            boolean ours = WidgetData.screenKey(this).equals(intent.getStringExtra(WidgetData.EXTRA_KEY));
+            if (!ours && screen.equals("listen-auto")) screen = "listen";
+            if (!ours && screen.startsWith("radio:")) screen = "radio";
             WidgetData.prefs(this).edit().putString("screen", screen).apply();
             // 한 번 쓴 단추는 지운다 (같은 인텐트로 다시 만들어져도 듣기가 저절로 시작되지 않게)
             intent.removeExtra(WidgetData.EXTRA_SCREEN);

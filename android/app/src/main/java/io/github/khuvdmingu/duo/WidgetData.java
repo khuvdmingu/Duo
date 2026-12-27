@@ -25,6 +25,7 @@ import org.json.JSONObject;
 final class WidgetData {
     static final String PREFS = "duo_widget";
     static final String EXTRA_SCREEN = "duo_screen";
+    static final String EXTRA_KEY = "duo_key";
 
     private WidgetData() {}
 
@@ -589,6 +590,17 @@ final class WidgetData {
         return PendingIntent.getBroadcast(c, known ? 2 : 3, i, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
     }
 
+    /** 이 앱이 만든 단추라는 표시 (설치할 때 한 번 만드는 무작위 값). 다른 앱은 모른다 */
+    static synchronized String screenKey(Context c) {
+        SharedPreferences p = prefs(c);
+        String k = p.getString("screenKey", "");
+        if (k.isEmpty()) {
+            k = java.util.UUID.randomUUID().toString();
+            p.edit().putString("screenKey", k).apply();
+        }
+        return k;
+    }
+
     /** 위젯을 누르면 앱 열기 */
     static PendingIntent openApp(Context c) {
         return openScreen(c, null);
@@ -598,7 +610,7 @@ final class WidgetData {
     static PendingIntent openScreen(Context c, String screen) {
         Intent i = new Intent(c, MainActivity.class);
         i.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP);
-        if (screen != null) i.putExtra(EXTRA_SCREEN, screen);
+        if (screen != null) i.putExtra(EXTRA_SCREEN, screen).putExtra(EXTRA_KEY, screenKey(c));
         // A11: PendingIntent 는 extras 를 비교하지 않아, requestCode 가 겹치면 먼저 만든 단추도 나중 화면을 열었다
         // (예: radio-open:p-fv 와 radio-open:t-sap 가 둘 다 447). Android 10+ 는 Intent 의 identifier 로 화면마다 따로 둔다
         int code = 0;
