@@ -799,7 +799,7 @@ function Round({ onExit, onDecisions, onMistakes, newCount, quick, onGo, plan, o
       // 위젯의 D-day 도 오늘 기준으로 같이 보낸다 (설정을 못 읽으면 예전처럼 나머지만)
       const done = s
       // 끝낸 날은 설정을 읽기 전에 정한다: 자정을 넘겨 읽히면 새날의 위젯이 「오늘 완료」가 됐다
-      const day = dayKey()
+      const day = s.day
       void readSettings().then(
         (st) => widgetRoundDone(done, day, st),
         () => widgetRoundDone(done, day),
@@ -1625,6 +1625,12 @@ function FeedbackView({ f, onNext, onSplit, showDiff = true }: { f: Feedback; on
   useStartAtTop()
   const { item, result } = f
   const [mnemonic, setMnemonic] = useState(item.word.mnemonic ?? '')
+  // 줄에 든 단어는 판을 시작할 때의 것이라, 이번 판에 적은 문장은 지금 저장된 것을 읽는다. 고쳤을 때만 저장한다
+  // (12/28: 문장을 적고 되돌린 뒤 다시 틀리면 빈 칸이 떠서, 「다음」을 누르면 적은 문장이 지워졌다)
+  const memoTouched = useRef(false)
+  useEffect(() => {
+    void db.words.get(item.word.id).then((w) => !memoTouched.current && setMnemonic(w?.mnemonic ?? ''))
+  }, [item.word.id])
   const isSelf = (item.card.skill === 'meaning' || item.card.skill === 'sense') && !result.asFill
 
   // 맞힌 입력형 카드는 잠깐 보여 주고 넘어간다 (다른 예문이 있으면 읽을 수 있게 멈춘다)
@@ -1665,7 +1671,7 @@ function FeedbackView({ f, onNext, onSplit, showDiff = true }: { f: Feedback; on
   }
 
   async function saveMnemonic() {
-    await db.words.update(item.word.id, { mnemonic: mnemonic.trim() || undefined })
+    if (memoTouched.current) await db.words.update(item.word.id, { mnemonic: mnemonic.trim() || undefined })
     onNext()
   }
 
@@ -1742,7 +1748,13 @@ function FeedbackView({ f, onNext, onSplit, showDiff = true }: { f: Feedback; on
           <div className="flex flex-col gap-2 rounded-md border border-warning/40 p-3">
             <p className="text-sm font-semibold text-warning">{lines('자꾸 도망가는 단어예요. 나만의 연상 문장으로 붙잡아 두면 다음에 같이 보여 줘요.')}</p>
             {f.paused && <p className="text-meta text-muted-foreground">{lines('뜻이 다시 자리 잡을 때까지(4일쯤) 이 단어의 빈칸, 듣기 카드는 쉬어요.')}</p>}
-            <Input value={mnemonic} onChange={(e) => setMnemonic(e.target.value)} aria-label="나만의 연상 문장" placeholder="예: abandon - 어! 밴(van)을 버리고 도망" />
+            <Input
+              value={mnemonic}
+              onChange={(e) => {
+                memoTouched.current = true
+                setMnemonic(e.target.value)
+              }}
+              aria-label="나만의 연상 문장" placeholder="예: abandon - 어! 밴(van)을 버리고 도망" />
           </div>
         )}
       </div>
