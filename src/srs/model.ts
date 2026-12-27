@@ -166,7 +166,8 @@ export function fitModel(words: Word[], logs: LogRow[], placements: PlacementRes
   //  - 「외울게요」 단어의 첫 뜻 답은 몇 분 전에 뜻을 본 바퀴 끝 떠올리기라, 넣으면 「원래 알던 것」으로 잘못 센다
   //  - 「알아요」 단어의 첫 뜻 답은 곧 확인(decision.check)이라 위에서 이미 셌다
   const firstMeaning = new Map<string, LogRow>()
-  for (const l of [...logs].sort((a, b) => a.at - b.at)) if (l.skill === 'meaning' && !firstMeaning.has(l.wordId)) firstMeaning.set(l.wordId, l)
+  const sorted = [...logs].sort((a, b) => a.at - b.at)
+  for (const l of sorted) if (l.skill === 'meaning' && !firstMeaning.has(l.wordId)) firstMeaning.set(l.wordId, l)
   for (const [wid, l] of firstMeaning) {
     const w = byId.get(wid)
     if (w && !w.decision) obs.push(ofWord(w, l.correct ? 1 : 0, 0.8))
@@ -246,7 +247,6 @@ export function fitModel(words: Word[], logs: LogRow[], placements: PlacementRes
 
   // ---- 학습 패턴 (답 기록) ----
   // 판 나누기는 판 번호(sess)로, 없는 옛 기록만 20분 틈으로 (12/10 M3: pace.ts 와 같은 규칙)
-  const sorted = [...logs].sort((a, b) => a.at - b.at)
   const sessions = sessionsOf(logs)
   const median = (xs: number[]) => {
     const s = [...xs].sort((a, b) => a - b)
@@ -302,15 +302,17 @@ export function fitModel(words: Word[], logs: LogRow[], placements: PlacementRes
 }
 
 /** 몇 분 동안은 다시 셈하지 않는다 (학습을 시작할 때마다 부르므로) */
-let cache: { at: number; m: LearnerModel } | null = null
+let cache: { at: number; key: string; m: LearnerModel } | null = null
 /** 재기·거르기·학습을 막 끝내 근거가 바뀌었을 때 (Duet T1: 끝 화면의 순위 변화가 5분 묵은 모델로 셈해져 새 결과가 안 보였다) */
 export function invalidateModel(): void {
   cache = null
 }
 export async function learnerModel(settings: Settings, fresh = false): Promise<LearnerModel> {
-  if (!fresh && cache && Date.now() - cache.at < 5 * 60_000) return cache.m
+  // 내 수준이나 시험 점수를 바꾸면 바로 다시 셈한다 (12/28 Duet Q13: 5분 동안 옛 값으로 단어를 골랐다)
+  const key = JSON.stringify([settings.myGrade ?? null, settings.testScores ?? null])
+  if (!fresh && cache?.key === key && Date.now() - cache.at < 5 * 60_000) return cache.m
   const m = await buildModel(settings)
-  cache = { at: Date.now(), m }
+  cache = { at: Date.now(), key, m }
   return m
 }
 
