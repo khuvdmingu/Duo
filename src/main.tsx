@@ -17,7 +17,12 @@ if (Capacitor.isNativePlatform()) {
   void SystemBars.setStyle({ style: SystemBarsStyle.Dark }).catch(() => {})
 } else {
   // 새 버전은 받아만 두고, 학습 중이 아닐 때 새로 고친다 (lib/webUpdate.ts)
-  const updateSW = registerSW({ immediate: true, onNeedRefresh: () => updateReady(() => void updateSW(true)) })
+  const updateSW = registerSW({
+    immediate: true,
+    onNeedRefresh: () => updateReady(() => void updateSW(true)),
+    // 다른 탭이 새 버전을 넣어도 이 탭이 학습 중이면 기다린다 (12/28)
+    onNeedReload: () => updateReady(() => window.location.reload()),
+  })
 }
 
 // 접고 펴기 알아채기와 창 크기에 맞는 배치 (첫 그림 전에)
