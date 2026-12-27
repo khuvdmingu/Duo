@@ -29,10 +29,10 @@ export function FontPicker(props: P) {
   async function add(list: FileList | null) {
     if (!list?.length) return
     setMsg('넣는 중…')
-    const keys = await addMyFonts([...list]).catch(() => [])
+    const { added: keys, failed } = await addMyFonts([...list]).catch(() => ({ added: [] as string[], failed: [] as string[] }))
     if (file.current) file.current.value = ''
     setMine(await loadMyFonts())
-    setMsg(keys.length ? '' : '글꼴을 찾지 못했어요. ttf, otf, woff2 파일인지 봐 주세요.')
+    setMsg(failed.length ? `못 넣은 파일: ${failed.join(', ')}. ttf, otf, woff2 파일인지 봐 주세요.` : keys.length ? '' : '글꼴을 찾지 못했어요. ttf, otf, woff2 파일인지 봐 주세요.')
     if (keys[0]) update({ font: keys[0] })
   }
   return (

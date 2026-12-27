@@ -162,8 +162,9 @@ async function probe(buf: ArrayBuffer): Promise<{ adjust: number; latin: boolean
   }
 }
 
-/** 고른 파일(zip 이면 안의 글꼴)을 넣는다. 넣은 글꼴의 key 들을 돌려준다 */
-export async function addMyFonts(picked: File[]): Promise<string[]> {
+/** 고른 파일(zip 이면 안의 글꼴)을 넣는다. 넣은 글꼴의 key 들과 못 넣은 파일을 돌려준다 */
+export async function addMyFonts(picked: File[]): Promise<{ added: string[]; failed: string[] }> {
+  const failed: string[] = []
   const found = new Map<string, Blob>()
   const put = (path: string, b: Blob) => {
     const file = path.split(/[\\/]/).pop() ?? path
@@ -172,8 +173,19 @@ export async function addMyFonts(picked: File[]): Promise<string[]> {
     if (FONT_FILE.test(file) && !file.startsWith('.') && !found.has(name)) found.set(name, b)
   }
   for (const f of picked) {
-    if (!isZip(f)) put(f.name, f)
-    else if (f.size < 60 * 1024 * 1024) for (const e of await listZip(f)) if (FONT_FILE.test(e.name)) put(e.name, new Blob([(await e.read()) as BlobPart]))
+    if (!isZip(f)) {
+      if (FONT_FILE.test(f.name)) put(f.name, f)
+      else failed.push(`${f.name}(글꼴 파일이 아님)`)
+    } else if (f.size >= 60 * 1024 * 1024) failed.push(`${f.name}(60MB 넘음)`)
+    else
+      try {
+        // 하나가 깨져도 나머지는 넣는다 (12/28)
+        const fonts = (await listZip(f)).filter((e) => FONT_FILE.test(e.name) && !e.name.startsWith('.'))
+        if (!fonts.length) failed.push(`${f.name}(글꼴 없음)`)
+        for (const e of fonts) put(e.name, new Blob([(await e.read()) as BlobPart]))
+      } catch {
+        failed.push(`${f.name}(못 푼 압축 파일)`)
+      }
   }
   const added: string[] = []
   /** 갈아 끼운 글꼴의 옛 주소: 새 글꼴을 건 뒤에 놓아준다 (12/24 QA M8: 놓지 않아 글꼴 파일이 통째로 메모리에 남았다) */
@@ -190,12 +202,13 @@ export async function addMyFonts(picked: File[]): Promise<string[]> {
       added.push(`my:${id}`)
     } catch (e) {
       console.warn('글꼴을 못 읽음', name, e)
+      failed.push(name)
     }
   }
   await loadMyFonts()
   paint()
   for (const u of old) URL.revokeObjectURL(u)
-  return added
+  return { added, failed }
 }
 
 export async function removeMyFont(key: string) {
