@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { Burst, Count, Hero, useBeat, useCue } from '@/components/beat/Beat'
 import { cues, HERO_HIT } from '@/components/beat/cue'
-import { pressable } from '@/lib/press'
 import { Sheet } from '@/components/ui/sheet'
 import { readingArt } from '@/data/readingArt'
 import { Check, ChevronDown, ChevronRight, Lightbulb, Pause, Volume2, X } from 'lucide-react'
@@ -262,9 +261,21 @@ function Reader({ r, onBack, onQuiz }: { r: Reading; onBack: () => void; onQuiz:
               const isOpen = openIdx.has(i)
               return (
                 <div key={i} className={cn('rounded-lg transition-colors', isOpen ? 'bg-card ring-1 ring-border' : reading === i && 'bg-secondary/60')}>
-                  <p lang="en" {...pressable(() => toggle(i))} className="cursor-pointer px-3 py-2 font-word text-lead leading-7">
+                  {/* 문장 어디를 눌러도 펼쳐진다. 화면 읽기와 키보드는 끝의 단추로 (12/28 Duet A1: 단추 안에 낱말 단추가 겹쳐 하나로 읽혔다) */}
+                  <p lang="en" onClick={() => toggle(i)} className="cursor-pointer px-3 py-2 font-word text-lead leading-7">
                     <Marked en={s.en} onWord={(l) => { haltReadAll(); setPeek(l) }} />
-                    <ChevronDown className={cn('ml-1 inline size-4 text-muted-foreground transition-transform', isOpen && 'rotate-180')} />
+                    <button
+                      lang="ko"
+                      aria-label={`${i + 1}번째 문장 해석`}
+                      aria-expanded={isOpen}
+                      onClick={(e) => {
+                        e.stopPropagation()
+                        toggle(i)
+                      }}
+                      className="ml-1 inline align-baseline"
+                    >
+                      <ChevronDown className={cn('inline size-4 text-muted-foreground transition-transform', isOpen && 'rotate-180')} />
+                    </button>
                   </p>
                   {isOpen && (
                     <div className="card-in flex flex-col gap-3 px-3 pb-3">

@@ -437,12 +437,11 @@ export function ListenScreen({ onExit, autoStart = false }: { onExit: () => void
     <div className="flex min-h-full flex-col">
       <TopBar title="듣기 모드" onBack={onExit} right={words?.length ? <span className="pr-3 text-sm text-muted-foreground tabular-nums">{i + 1} / {words.length}</span> : null} />
       <div className="flex flex-col gap-3 px-4">
-        <div className="flex gap-2 overflow-x-auto" role="tablist" aria-label="들을 단어">
+        <div className="flex gap-2 overflow-x-auto" role="group" aria-label="들을 단어">
           {SOURCES.map((s) => (
             <button
               key={s.key}
-              role="tab"
-              aria-selected={src === s.key}
+              aria-pressed={src === s.key}
               onClick={() => setSrc(s.key)}
               className={cn('min-h-11 shrink-0 rounded-full border px-4 py-2 text-meta font-semibold', src === s.key ? 'border-primary bg-primary text-primary-foreground' : 'bg-card text-muted-foreground')}
             >
@@ -557,6 +556,8 @@ export function ListenScreen({ onExit, autoStart = false }: { onExit: () => void
           <button aria-label="듣기 세부 설정" onClick={() => setSheet(true)} className="flex min-h-11 items-center gap-1 rounded-full border px-3 text-meta font-semibold text-muted-foreground active:bg-muted">
             <Settings2 className="size-3.5" /> 세부 설정
           </button>
+          {/* 잠긴 까닭 (12/28 Duet U5) */}
+          {prefs.quiz && <p className="w-full text-cap text-muted-foreground">빈칸 퀴즈가 예문을 읽어 줘서 「예문 읽기」는 잠겨 있어요.</p>}
         </div>
       )}
       <div className="action-bar flex flex-col gap-3">
