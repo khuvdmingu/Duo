@@ -407,7 +407,8 @@ export function tokenize(en: string, lex: Lexicon, sourceId?: string): Tok[] {
     const k = keyOf(s)
     if (!k) continue
     // 보여 줄 글자: 앞뒤 문장부호를 뗀 원래 글자
-    const tok: Tok = { t: trimWord(s) || k, k }
+    // 직접 쓰기는 소문자로 고른 글을 자르므로 I 만은 되살린다 (「my → i」로 보였다)
+    const tok: Tok = { t: k === 'i' ? 'I' : trimWord(s) || k, k }
     if (/,["'’”)]*$/.test(s)) tok.comma = true
     if (/[a-z][.?!]["'’”)]*$/.test(s)) tok.end = true
     if (target) tok.target = true

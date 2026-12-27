@@ -31,6 +31,10 @@ describe('철자가 가까워도 다른 낱말이면 틀린다', () => {
       ['I was [bored] by the film.', 'I was boring by the film', '틀림 word.feel'],
     ])
   })
+  it('설명에 I 를 대문자로 보여 준다', () => {
+    const g = gradeWrite(item('I [bought] a new bag.'), 'my bought a new bag', lex, 'I [bought] a new bag.')
+    expect(g.diffs[0]).toMatchObject({ gp: 'word', sub: 'pron', want: 'I', got: 'my' })
+  })
   it('its 와 it’s, your 와 you’re', () => {
     rows([
       ['She has lost its [value].', "She has lost it's value", '틀림 word.its'],
