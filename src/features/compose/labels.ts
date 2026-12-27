@@ -58,6 +58,7 @@ const SUB: Record<string, [string, string]> = {
   'order.move': ['어순', '영어는 주어 다음에 바로 동사가 와요. 꾸미는 말은 그 뒤로 가요.'],
   'subj.drop': ['주어', '영어 문장은 주어가 꼭 있어요. 가리킬 것이 없으면 it이나 there를 세워요.'],
   'form.to': ['to / -ing', '전치사 뒤엔 -ing, 「~하려고, ~하기를」은 to + 원형이에요.'],
+  'form.base': ['동사 원형', 'to나 can, will, did 뒤에는 동사를 -s나 과거형 없이 원래 꼴로 써요(didn\'t go, can help).'],
   'verb.either': ['동사 고르기 / 둘 다 돼요', '이 말과는 두 동사가 다 어울려요. 여기서는 이 동사를 썼어요.'],
   'verb.light': ['동사 고르기', '「하다」가 영어에선 make, do, take, have로 갈려요. 명사와 짝으로 외워요.'],
   'spell.spell': ['철자', '뜻은 맞았어요. 철자만 한 번 더 봐요.'],

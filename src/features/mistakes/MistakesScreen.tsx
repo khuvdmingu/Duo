@@ -279,8 +279,9 @@ export function MistakesScreen({ onExit, days: fixedDays }: { onExit: () => void
                         {typedRow && (
                           <span lang="en" className="font-word text-note">
                             내 답 <Diff typed={typedRow.typed[0]} answer={answerOf(typedRow, typedRow.typed[0])} />
-                            {answerOf(typedRow, typedRow.typed[0]) !== g.word.lemma && <span className="text-muted-foreground"> → {answerOf(typedRow, typedRow.typed[0])}</span>}
-                            {typedRow.typed.length > 1 && <span className="text-muted-foreground"> 외 {typedRow.typed.length - 1}</span>}
+                            {/* 개수는 내 답에 붙인다: 정답 뒤에 두면 정답이 여럿처럼 읽히고, 「외 2」만 다음 줄로 떨어졌다 (12/27) */}
+                            {typedRow.typed.length > 1 && <span lang="ko" className="text-muted-foreground">{`\u00a0외\u00a0${typedRow.typed.length - 1}개`}</span>}
+                            {answerOf(typedRow, typedRow.typed[0]) !== g.word.lemma && <span className="text-muted-foreground">{` →\u00a0${answerOf(typedRow, typedRow.typed[0])}`}</span>}
                           </span>
                         )}
                         {confused.length > 0 && <span className="text-meta text-muted-foreground">헷갈린 짝: {confused.join(', ')}</span>}

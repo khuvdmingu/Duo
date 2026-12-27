@@ -3,7 +3,7 @@ import { classifySpelling, type SpellKind } from '@/srs/mistakes'
 import type { Item, Slot } from './items'
 import { numEither, prepSame, ZERO } from './items'
 import { matchNumbers } from './numbers'
-import { agrEither, DETERMINERS, DIRECT_VERBS, isInfinitiveTo, keyOf, LIGHT_VERBS, theFineAt, theOnlyAt, tokenize, verbEither, type GP, type Lexicon, type Tok } from './tokens'
+import { agrEither, DETERMINERS, DIRECT_VERBS, isInfinitiveTo, keyOf, LIGHT_VERBS, theFineAt, theOnlyAt, tokenize, verbEither, verbSpot, type GP, type Lexicon, type Tok } from './tokens'
 
 /*
  * 채점과 틀린 곳 나누기 (12/11, 문서 4·5장). 순수 함수.
@@ -178,6 +178,26 @@ export function align(R: Tok[], A: Tok[], lex?: Pick<Lexicon, 'alt' | 'forms'>):
 const AGR_PAIRS = [['is', 'are'], ['am', 'are'], ['am', 'is'], ['was', 'were'], ['has', 'have'], ['do', 'does']]
 const isAgrPair = (x: string, y: string) => AGR_PAIRS.some(([p, q]) => (x === p && y === q) || (x === q && y === p))
 const tensed = (t: Tok) => t.form === 'past' || t.form === 'pp' || t.form === 'ing'
+/** do, can, will 뒤인가 (사이에 주어나 not, always 가 끼어도: Did you go, can always help) */
+const BEFORE_BASE = /^(do|does|did)(n't)?$|^(ca|wo|sha|could|would|should|might|must)n't$|^cannot$/
+const BETWEEN = /^(not|never|always|really|also|just|even|still|only|ever|often|usually|easily|quickly)$/
+/** 동사를 원래 꼴로 쓰는 자리인가 (12/27): didn't went, can works, to goes 는 시제나 수가 아니라 이 규칙을 놓친 것이다 */
+function baseSpot(R: Tok[], ri: number, lex: Lexicon): boolean {
+  const r = R[ri]
+  if (r.form || (r.cls && !/^(be|have|do)$/.test(r.k))) return false
+  if (isInfinitiveTo(R, ri - 1, lex)) return true
+  for (let j = ri - 1; j >= Math.max(0, ri - 3); j--) {
+    if (R[j].cls === 'modal' || BEFORE_BASE.test(R[j].k)) return true
+    if (R[j].cls !== 'pron' && !BETWEEN.test(R[j].k)) return false
+  }
+  return false
+}
+/** The scientists study birds 의 study 자리에 쓴 studies: 복수 이름말 뒤라 토큰에는 복수로 적히지만, 정답이 동사인 자리다 (12/27) */
+function asVerb(R: Tok[], ri: number, a: Tok, lex: Lexicon): Tok {
+  if (a.form !== 'pl' || R[ri].form) return a
+  const toks = R.map((t, j): Tok => (j === ri ? { ...a, comma: t.comma } : j === ri - 1 && t.form === 'pl' ? { ...t, form: undefined } : t))
+  return verbSpot(toks, ri, lex) ? { ...a, form: '3sg' } : a
+}
 /** 이름말의 -s 차이인가 (is walking ↔ is walks 는 동사 꼴이 다른 것이다) */
 const numDiff = (r: Tok, a: Tok) => !tensed(r) && !tensed(a) && (r.form === 'pl' || a.form === 'pl')
 /** 지금 일의 -s 차이인가. 한쪽이라도 지난 일이나 -ing 꼴이면(went ↔ goes) 수가 아니라 때가 다른 것이다 (12/27) */
@@ -194,7 +214,7 @@ export interface ClassifyCtx {
 
 function classifySub(R: Tok[], A: Tok[], ri: number, ai: number, ctx: ClassifyCtx): Diff {
   const same = sameWord(R, ri, A[ai], ctx.lex.forms)
-  const [r, a] = same ?? [R[ri], A[ai]]
+  const [r, a] = same ? [same[0], asVerb(R, ri, same[1], ctx.lex)] : [R[ri], A[ai]]
   const base = { ri, ai, want: r.t, got: a.t }
   if (r.cls === 'art' && a.cls === 'art') {
     const an = (x: string) => x === 'a' || x === 'an'
@@ -208,6 +228,7 @@ function classifySub(R: Tok[], A: Tok[], ri: number, ai: number, ctx: ClassifyCt
     return { gp: 'prep', sub: same ? 'either' : 'swap', hard: !same, ...base }
   }
   if (same) {
+    if (a.form !== 'ing' && baseSpot(R, ri, ctx.lex)) return { gp: 'form', sub: 'base', hard: true, ...base }
     // 방향: 정답이 여럿인데 -s 를 뺌 = pl, 정답이 하나인데 -s 를 붙임 = sg (옛 기록의 num.pl 은 둘이 섞여 있음)
     if (numDiff(r, a)) {
       const same = !ctx.heard && numEither(R, ri, ctx.lex, ctx.ko)
@@ -286,7 +307,7 @@ export function diffsOf(R: Tok[], A: Tok[], ops: Op[], ctx: ClassifyCtx): Diff[]
     const p = merged.at(-1)
     if (p && Math.abs(pos(p) - pos(d)) <= 1.5 && ((p.gp === 'tense' && d.gp === 'tense') || (p.gp === 'form' && d.gp === 'tense') || (p.gp === 'tense' && d.gp === 'form'))) {
       const keep = p.gp === 'form' || d.gp === 'form' ? 'form' : 'tense'
-      merged[merged.length - 1] = { ...p, gp: keep, sub: keep === 'form' ? 'to' : 'form', want: [p.want, d.want].filter(Boolean).join(' '), got: [p.got, d.got].filter(Boolean).join(' ') }
+      merged[merged.length - 1] = { ...p, gp: keep, sub: keep === 'form' ? (p.gp === 'form' ? p.sub : d.sub) : 'form', want: [p.want, d.want].filter(Boolean).join(' '), got: [p.got, d.got].filter(Boolean).join(' ') }
       continue
     }
     merged.push(d)
@@ -355,7 +376,9 @@ function gradeType(item: Item, s: Slot, typedRaw: string, lex: Lexicon): SlotRes
     const a = tokenize(typed, lex, r.w)[0]
     const kin = a && sameWord(item.ans, s.at, a, lex.forms)
     if (kin) {
-      const [r, a] = kin
+      const r = kin[0]
+      const a = asVerb(item.ans, s.at, kin[1], lex)
+      if (a.form !== 'ing' && baseSpot(item.ans, s.at, lex)) return { id: s.id, ok: false, diff: { gp: 'form', sub: 'base', hard: true, ...base } }
       // 표제어만 쓴 것(decision)은 틀린 낱말이 아니라 꼴 차이
       const gp: GP = numDiff(r, a) ? 'num' : agrDiff(r, a) ? 'agr' : 'tense'
       const same = gp === 'num' && numEither(item.ans, s.at, lex, item.ko)

@@ -333,7 +333,7 @@ const VERB_AFTER_NOUN = new Set(['work', 'end', 'show', 'smell', 'taste', 'sound
  * She work 는 「여럿이면 -s」 라고 알려 주었다. 앱 예문을 훑어 확인한 자리만 동사로 본다: 하나인 주어 대명사 뒤,
  * 뒤에 목적어나 꾸미는 말이 바로 옴(helps us, aims to cut, tastes bitter), 문장에 다른 동사가 없음
  */
-function verbSpot(toks: Tok[], i: number, lex: Lexicon): boolean {
+export function verbSpot(toks: Tok[], i: number, lex: Lexicon): boolean {
   const is = (t: Tok | undefined, pos: string) => !!t?.w && !!lex.pos.get(t.w)?.includes(pos)
   const verbish = (t: Tok) => is(t, 'v')
   const t = toks[i]

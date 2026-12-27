@@ -297,6 +297,20 @@ describe('꼴이 두 낱말에 걸친 낱말 · 때가 다른 -s (12/27)', () =>
     }
   })
 
+  it('did, can, to 뒤에 원형을 안 쓴 것은 시제나 복수가 아니라 「동사 원형」이다', () => {
+    expect(sub("He didn't [go] home.", "He didn't went home")).toBe('form.base')
+    expect(sub('He can [work] here.', 'He can works here')).toBe('form.base')
+    expect(sub('She wants to [help] us.', 'She wants to helps us')).toBe('form.base')
+    expect(sub('Did you [see] the key?', 'Did you saw the key')).toBe('form.base')
+    expect(sub('It will not [have] a door.', 'It will not has a door')).toBe('form.base')
+    // 원형 자리가 아니면 그대로
+    expect(sub('They [go] home early.', 'They went home early')).toBe('tense.form')
+    expect(sub('The scientists [study] birds and write reports.', 'The scientists studies birds and write reports')).toBe('agr.agr')
+    // 겹이름말의 뒤 낱말은 이름말 그대로
+    expect(sub('The sales [report] was long.', 'The sales reports was long')).toBe('num.sg')
+    expect(subExplain('form', 'base')).toContain('didn')
+  })
+
   it('이름말 자리의 -s 는 그대로 복수다', () => {
     const form = (en: string, k: string) => tokenize(en, lex).find((t) => t.k === k)?.form
     expect(form('He made promises you can\'t keep.', 'promises')).toBe('pl')
@@ -416,7 +430,7 @@ describe('빈칸 여럿 (L4)', () => {
 
 describe('갈래 글', () => {
   it('채점이 내는 갈래마다 화면 이름과 설명이 있다', () => {
-    const subs = ['art.drop', 'art.add', 'art.aan', 'art.the', 'art.a', 'art.theonly', 'prep.swap', 'prep.drop', 'prep.direct', 'prep.add', 'num.pl', 'num.sg', 'agr.agr', 'tense.form', 'order.move', 'subj.drop', 'form.to', 'verb.light', 'spell.spell', 'word.syn', 'word.word', 'word.drop', 'etc.etc']
+    const subs = ['art.drop', 'art.add', 'art.aan', 'art.the', 'art.a', 'art.theonly', 'prep.swap', 'prep.drop', 'prep.direct', 'prep.add', 'num.pl', 'num.sg', 'agr.agr', 'tense.form', 'order.move', 'subj.drop', 'form.to', 'form.base', 'verb.light', 'spell.spell', 'word.syn', 'word.word', 'word.drop', 'etc.etc']
     for (const s of subs) expect(SUB_KEYS).toContain(s)
   })
 })
