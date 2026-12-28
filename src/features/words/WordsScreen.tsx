@@ -30,7 +30,12 @@ const POS_FILTERS: PosFilter[] = ['n', 'v', 'adj', 'adv', 'etc']
 const MAIN_POS = ['n', 'v', 'adj', 'adv']
 const SKILL_KO = { meaning: '뜻', spelling: '빈칸', listening: '듣기', sense: '다른 뜻' } as const
 const STATE_KO = ['새 카드', '배우는 중', '복습', '다시 배우는 중']
-const fmtDate = (d: Date | number | null | undefined) => (d ? new Date(d).toLocaleDateString('ko-KR', { month: 'numeric', day: 'numeric' }) : '–')
+/** 「1월 6일」 (12/28: 폰의 한국어 짧은 날짜가 「1. 6.」이라 숫자 두 개로만 보였다) */
+const fmtDate = (d: Date | number | null | undefined) => {
+  if (!d) return '–'
+  const x = new Date(d)
+  return `${x.getMonth() + 1}월 ${x.getDate()}일`
+}
 
 /*
  * 단어장 (Anki 의 Browse): 찾아보기, 뜻·예문 고치기, 아는 단어로 표시, 다시 배우기, 학습에서 빼기
@@ -386,7 +391,7 @@ export function WordsScreen({ onExit }: { onExit: () => void }) {
                         <p className="truncate text-xs text-muted-foreground">
                           {(w.tags ?? []).slice(0, 3).map((t) => `#${TAG_KO[t] ?? t}`).join(' ')}
                           {/* 주제가 없는 단어는 쉼표로 시작하지 않게 (12/28) */}
-                          {m && `${w.tags?.length ? ', ' : ''}다음 복습 ${fmtDate(m.due)}`}
+                          {m && `${w.tags?.length ? ', ' : ''}${w.status !== 'suspended' && m.due <= Date.now() ? '오늘 복습해요' : `다음 복습 ${fmtDate(m.due)}`}`}
                         </p>
                       )}
                     </div>
@@ -712,7 +717,7 @@ function WordSheet({ word, card, onClose }: { word: Word; card?: CardRow; onClos
                   <tr key={c.id} className="border-t">
                     <td className="py-2">{SKILL_KO[c.skill]}</td>
                     <td className="py-2">{c.unlocked ? STATE_KO[c.fsrs.state] ?? '-' : '잠김'}</td>
-                    <td className="py-2 text-right">{c.unlocked ? fmtDate(c.due) : '–'}</td>
+                    <td className="py-2 text-right">{!c.unlocked ? '–' : w.status !== 'suspended' && c.due <= Date.now() ? '오늘' : fmtDate(c.due)}</td>
                     <td className="py-2 text-right">{c.fsrs.stability ? `${c.fsrs.stability.toFixed(1)}일` : '–'}</td>
                     <td className="py-2 text-right">{c.fsrs.difficulty ? c.fsrs.difficulty.toFixed(1) : '–'}</td>
                     <td className="py-2 text-right">

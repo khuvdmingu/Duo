@@ -21,7 +21,7 @@ import {
 } from '@/backup/backup'
 
 const fmt = (ms: number) =>
-  ms ? new Date(ms).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : '없음'
+  ms ? new Date(ms).toLocaleString('ko-KR', { month: 'long', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : '없음'
 
 /** 자동 백업 파일 이름을 읽기 쉽게: 되돌리기 직전 2026-12-23 09:10 */
 const autoName = (n: string) =>
@@ -73,7 +73,7 @@ export function BackupPanel({ onRestored }: { onRestored: () => void | Promise<v
   /** 복원 전에 무엇으로 바뀌는지 보여 주고 확인받는다 */
   async function confirmRestore(b: BackupFile, label: string) {
     const s = summarize(b)
-    const when = s.at ? new Date(s.at).toLocaleString('ko-KR') : '날짜 모름'
+    const when = s.at ? new Date(s.at).toLocaleString('ko-KR', { dateStyle: 'long', timeStyle: 'short' }) : '날짜 모름'
     const ok = await ask({
       title: '지금 기록을 이 백업으로 바꿀까요?',
       facts: [
