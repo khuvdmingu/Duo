@@ -1,0 +1,623 @@
+단어 id	칸	지금 값	고칠 값(안)	까닭	갈래
+defy#v	senses[0].ko	거부하다, 무시하다	거역하다, 어기다	예문은 모두 「어기다, 무시하다」로 옮긴다. 「거부하다」는 refuse와 섞일 수 있다	읽어서 찾음(무작위400)
+hip#n	senses[0].ko	엉덩이, 고관절	골반 옆쪽, 고관절	풀이는 다리와 몸통이 만나는 옆쪽이라 한다. 엉덩이(bottom)로만 외울 수 있다. 다만 국어 사전류도 둔부로 적는 일이 있다	읽어서 찾음(덧읽기88)
+challenging#adj	senses[0].ko	도전적인, 어려운	힘들지만 해 볼 만한, 어려운	한국어 「도전적인」은 맞서 싸우려 든다는 뜻도 있다. 예문은 모두 「어렵다, 힘들다」로 옮긴다	읽어서 찾음(무작위400)
+economic#adj	senses[0].ko	경제의, 경제적인	경제의	한국어 「경제적인」은 economical(아끼는)로도 읽힌다	읽어서 찾음(덧읽기88)
+replace#v	examples[1].en	replace all the old chairs with standing desks	replace all the old desks with standing desks	의자를 책상으로 바꾼다는 짝이 어색하다	읽어서 찾음(무작위400)
+cling#v	examples[2]	The toddler would [cling] … on the first day of school.	The toddler [clung] to his father's leg on the first day of school.	하루의 일인데 would를 「매달리곤 했다」로 옮겼다. 학교에 가는 아이를 toddler라 하기도 어색하다	읽어서 찾음(무작위400)
+hostage#n	examples[0].ko	협상가들은 인질을 풀어 주기 위해	협상가들은 인질을 구해 내기 위해	풀어 주는 쪽은 인질범이다	읽어서 찾음(무작위400)
+coverage#n	examples[3].ko	올림픽 경기의 텔레비전 보도	올림픽 경기의 텔레비전 중계	경기는 보통 중계라 한다	읽어서 찾음(무작위400)
+peer#n	examples[2].ko	또래 한 명에게 검토를 부탁했다	동료 한 명에게 검토를 부탁했다	글을 봐 주는 peer는 동료 학생에 가깝다	읽어서 찾음(무작위400)
+absent#adj	examples[1].ko	이사회에 몇몇 위원이 결석했다	이사회에 몇몇 위원이 불참했다	회의에는 불참이 더 자연스럽다	읽어서 찾음(무작위400)
+grade#n	collocations[2].ko	학점	평점	같은 카드의 예문은 grade point average를 평점으로 옮긴다	읽어서 찾음(무작위400)
+pass#n	senses[2].ko	산길	고갯길, 산길	mountain pass는 산을 넘는 고개다	읽어서 찾음(무리200)
+pension#n	collocations[0].ko	국민연금	국가 연금	국민연금은 한국 제도의 이름이다	읽어서 찾음(덧읽기88)
+manner#n	examples[0].s	0(방식)	1(태도)	해석은 「침착한 태도로」라 둘째 뜻에 맞는다. in a … manner는 방식으로 볼 수도 있다	읽어서 찾음(무작위400)
+chase#v	antonyms	flee	지우기	flee는 달아나다라 정확한 반대말이 아니라 짝이 되는 말이다	읽어서 찾음(무작위400)
+relatively#adv	antonyms	absolutely	지우기	대표 뜻 「비교적」의 반대로 바꿔 쓰는 말은 아니다	읽어서 찾음(무작위400)
+handful#n	synonyms	few, small number	a few, small number	few만 쓰면 「거의 없는」이다	읽어서 찾음(무작위400)
+packet#n	synonyms	pack, box, carton	pack, sachet	carton은 종이 상자라 봉지 뜻과 거리가 있다	읽어서 찾음(무작위400)
+chain#n	synonyms	series, string	links(또는 지우기)	대표 뜻은 쇠사슬인데 동의어는 「연속」 뜻이다. 표본 밖에서 보았다	읽어서 찾음(표본밖(검색))
+address#v	hook.ko	→ 해결하다	→ 다루다, 대처하다	뜻 칸은 「다루다」다. address는 해결까지 뜻하지 않는다	읽어서 찾음(무리200)
+address#v	collocations[1].ko	우려를 해소하다	우려를 다루다	위와 같음	읽어서 찾음(무리200)
+electoral#adj	hook.ko	elect(뽑다) + oral	elector(선거인) + al	oral(입의)이라는 다른 말로 읽힐 수 있다	읽어서 찾음(무작위400)
+mob#n	hook.ko	게임 「몹」 = 떼로 몰려드는 적	다른 외우는 말	게임 용어 몹은 mobile에서 온 말로 알려져 있어 군중 mob과 뿌리가 다르다. 외우는 말로는 쓸 수 있다	읽어서 찾음(무작위400)
+escalate#v	etymology.parts[0]	e-=위로	지우기	같은 칸의 이야기는 scala와 elevator를 합친 말이라고 적는다. e-가 위로라는 풀이는 이야기와 맞지 않는다. 표본 밖	읽어서 찾음(표본밖(검색))
+algorithm#n	collocations[2]	[algorithm] ranks=알고리즘이 순위를 매기다	a complex [algorithm]=복잡한 알고리즘	굳은 연어로 보기 어렵다	읽어서 찾음(무작위400)
+consistency#n	senses	일관성	「농도, 되직한 정도」를 더하기	요리 지문의 뜻이지만 덜 흔하다	읽어서 찾음(무작위400)
+period#n	senses	기간, 시기	「교시」, 「마침표」를 더하기	얼마나 넣을지는 방침 문제다	읽어서 찾음(무작위400)
+contract#n	senses	계약, 계약서 / 수축하다	「(병에) 걸리다」를 더하기	위와 같음	읽어서 찾음(무리200)
+drive#n	senses	드라이브, 운전	「추진력, 욕구」를 더하기	위와 같음	읽어서 찾음(무작위400)
+draw#v	senses	그리다	「끌다, 끌어내다」를 더하기	위와 같음	읽어서 찾음(무리200)
+deliver#v	senses	배달하다, 전달하다	「(연설을) 하다, 낳다」를 더하기	표본 밖. 검색으로 찾음	읽어서 찾음(표본밖(검색))
+solution#n	senses	해결책	「용액」을 더하기	표본 밖. 과학 지문	읽어서 찾음(표본밖(검색))
+subject#n	senses	과목 / 주제	「피험자」를 더하기	연구 지문에 흔하다	읽어서 찾음(무리200)
+mean#v	senses	의미하다 / 의도하다	형용사 「못된」, 명사 「평균」 카드 없음	넣을지는 방침 문제다	읽어서 찾음(무리200)
+fair#adj	senses	공정한, 공평한	「상당한, 꽤 큰」, 명사 「박람회」 없음	fairly#adv는 있다	읽어서 찾음(무리200)
+widow#n	senses[0].ko	미망인, 과부	남편을 잃은 여성, 과부	미망인은 낮잡는 느낌을 준다는 지적이 있는 말이다	읽어서 찾음(무작위400)
+beloved#adj	synKo[darling]	사랑하는 사람	사랑스러운	빌드가 단어장의 첫 뜻을 가져와 다른 뜻이 보임. 고칠 줄: darling|beloved|사랑스러운	유의어 뜻 품사
+minimum#adj	synKo[least]	최소	가장 적은	syn-gloss-pair.txt 의 뜻이 품사와 어긋남. 고칠 줄: least|minimum|가장 적은	유의어 뜻 품사
+minimum#adj	antKo[highest]	최고	가장 높은	syn-gloss-pair.txt 의 뜻이 품사와 어긋남. 고칠 줄: highest|↔minimum|가장 높은	유의어 뜻 품사
+repeat#n	synKo[replay]	다시 재생하다	다시 재생	빌드가 단어장의 첫 뜻을 가져와 다른 뜻이 보임. 고칠 줄: replay|repeat|다시 재생	유의어 뜻 품사
+vulnerability#n	antKo[strength]	힘	강함	빌드가 단어장의 첫 뜻을 가져와 다른 뜻이 보임. 고칠 줄: strength|↔vulnerability|강함	유의어 뜻 딴뜻
+delicate#adj	antKo[tough]	힘든	질긴, 튼튼한	빌드가 단어장의 첫 뜻을 가져와 다른 뜻이 보임. 고칠 줄: tough|↔delicate|질긴, 튼튼한	유의어 뜻 딴뜻
+grand#adj	antKo[modest]	겸손한	소박한	빌드가 단어장의 첫 뜻을 가져와 다른 뜻이 보임. 고칠 줄: modest|↔grand|소박한	유의어 뜻 딴뜻
+grand#adj	antKo[humble]	겸손한	소박한	빌드가 단어장의 첫 뜻을 가져와 다른 뜻이 보임. 고칠 줄: humble|↔grand|소박한	유의어 뜻 딴뜻
+force#n	antKo[weakness]	약점	약함	빌드가 단어장의 첫 뜻을 가져와 다른 뜻이 보임. 고칠 줄: weakness|↔force|약함	유의어 뜻 딴뜻
+intensity#n	antKo[weakness]	약점	약함	빌드가 단어장의 첫 뜻을 가져와 다른 뜻이 보임. 고칠 줄: weakness|↔intensity|약함	유의어 뜻 딴뜻
+strength#n	antKo[weakness]	약점	약함	빌드가 단어장의 첫 뜻을 가져와 다른 뜻이 보임. 고칠 줄: weakness|↔strength|약함	유의어 뜻 딴뜻
+revival#n	antKo[decline]	감소	쇠퇴	빌드가 단어장의 첫 뜻을 가져와 다른 뜻이 보임. 고칠 줄: decline|↔revival|쇠퇴	유의어 뜻 딴뜻
+flourish#v	antKo[decline]	줄어들다	쇠퇴하다	빌드가 단어장의 첫 뜻을 가져와 다른 뜻이 보임. 고칠 줄: decline|↔flourish|쇠퇴하다	유의어 뜻 딴뜻
+thrive#v	antKo[decline]	줄어들다	쇠퇴하다	빌드가 단어장의 첫 뜻을 가져와 다른 뜻이 보임. 고칠 줄: decline|↔thrive|쇠퇴하다	유의어 뜻 딴뜻
+attendance#n	synKo[presence]	존재	참석	빌드가 단어장의 첫 뜻을 가져와 다른 뜻이 보임. 고칠 줄: presence|attendance|참석	유의어 뜻 딴뜻
+capacity#n	synKo[volume]	음량	용적	빌드가 단어장의 첫 뜻을 가져와 다른 뜻이 보임. 고칠 줄: volume|capacity|용적	유의어 뜻 딴뜻
+claim#v	synKo[state]	말하다	진술하다	빌드가 단어장의 첫 뜻을 가져와 다른 뜻이 보임. 고칠 줄: state|claim|진술하다	유의어 뜻 딴뜻
+counter#v#argue against	synKo[respond]	대답하다	대응하다	빌드가 단어장의 첫 뜻을 가져와 다른 뜻이 보임. 고칠 줄: respond|counter|대응하다	유의어 뜻 딴뜻
+execution#n	synKo[performance]	공연	이행, 수행	빌드가 단어장의 첫 뜻을 가져와 다른 뜻이 보임. 고칠 줄: performance|execution|이행, 수행	유의어 뜻 딴뜻
+fate#n	synKo[fortune]	재산	운명, 운	빌드가 단어장의 첫 뜻을 가져와 다른 뜻이 보임. 고칠 줄: fortune|fate|운명, 운	유의어 뜻 딴뜻
+lead#n	synKo[front]	앞	앞, 선두	빌드가 단어장의 첫 뜻을 가져와 다른 뜻이 보임. 고칠 줄: front|lead|앞, 선두	유의어 뜻 딴뜻
+like#n#find sb/sth pleasant	synKo[favourite]	가장 좋아하는 것	좋아하는 것	빌드가 단어장의 첫 뜻을 가져와 다른 뜻이 보임. 고칠 줄: favourite|like|좋아하는 것	유의어 뜻 딴뜻
+patrol#n	synKo[guard]	경비원	경비, 감시	빌드가 단어장의 첫 뜻을 가져와 다른 뜻이 보임. 고칠 줄: guard|patrol|경비, 감시	유의어 뜻 딴뜻
+petition#n	synKo[appeal]	매력	호소, 탄원	빌드가 단어장의 첫 뜻을 가져와 다른 뜻이 보임. 고칠 줄: appeal|petition|호소, 탄원	유의어 뜻 딴뜻
+regard#v	synKo[consider]	고려하다	여기다	빌드가 단어장의 첫 뜻을 가져와 다른 뜻이 보임. 고칠 줄: consider|regard|여기다	유의어 뜻 딴뜻
+sample#n	synKo[taste]	맛	맛보기	빌드가 단어장의 첫 뜻을 가져와 다른 뜻이 보임. 고칠 줄: taste|sample|맛보기	유의어 뜻 딴뜻
+detail#v	synKo[list]	목록을 만들다	열거하다	빌드가 단어장의 첫 뜻을 가져와 다른 뜻이 보임. 고칠 줄: list|detail|열거하다	유의어 뜻 딴뜻
+withdrawal#n	synKo[removal]	제거	꺼냄, 제거	빌드가 단어장의 첫 뜻을 가져와 다른 뜻이 보임. 고칠 줄: removal|withdrawal|꺼냄, 제거	유의어 뜻 딴뜻
+ban#v	collocations[1]	a total [ban] | 전면 금지		대표 뜻(v)이 아니라 n 로 쓰임	연어 품사(줄에 그 품사 뜻은 있음)
+ban#v	collocations[2]	a [ban] on | ~에 대한 금지		대표 뜻(v)이 아니라 n 로 쓰임	연어 품사(줄에 그 품사 뜻은 있음)
+boost#v	collocations[2]	a [boost] to | ~에 대한 활력소		대표 뜻(v)이 아니라 n 로 쓰임	연어 품사(줄에 그 품사 뜻은 있음)
+sigh#v	collocations[2]	a [sigh] of | ~의 한숨		대표 뜻(v)이 아니라 n 로 쓰임	연어 품사(줄에 그 품사 뜻은 있음)
+arrest#v	collocations[1]	under [arrest] | 체포된		대표 뜻(v)이 아니라 n 로 쓰임	연어 품사(줄에 그 품사 뜻은 있음)
+average#v	collocations[1]	on [average] | 평균적으로		대표 뜻(v)이 아니라 n 로 쓰임	연어 품사(줄에 그 품사 뜻은 있음)
+average#v	collocations[2]	above [average] | 평균 이상의		대표 뜻(v)이 아니라 n 로 쓰임	연어 품사(줄에 그 품사 뜻은 있음)
+bend#v	collocations[2]	a sharp [bend] | 급커브		대표 뜻(v)이 아니라 n 로 쓰임	연어 품사(줄에 그 품사 뜻은 있음)
+broadcast#v	collocations[1]	a live [broadcast] | 생중계		대표 뜻(v)이 아니라 n 로 쓰임	연어 품사(줄에 그 품사 뜻은 있음)
+chase#v	collocations[2]	car [chase] | 자동차 추격전		대표 뜻(v)이 아니라 n 로 쓰임	연어 품사(줄에 그 품사 뜻은 있음)
+cure#v	collocations[1]	find a [cure] for cancer | 암 치료법을 찾다		대표 뜻(v)이 아니라 n 로 쓰임	연어 품사(줄에 그 품사 뜻은 있음)
+decrease#v	collocations[1]	a sharp [decrease] | 급감		대표 뜻(v)이 아니라 n 로 쓰임	연어 품사(줄에 그 품사 뜻은 있음)
+defeat#v	collocations[1]	a narrow [defeat] | 아쉬운 패배		대표 뜻(v)이 아니라 n 로 쓰임	연어 품사(줄에 그 품사 뜻은 있음)
+defeat#v	collocations[2]	suffer a [defeat] | 패배를 당하다		대표 뜻(v)이 아니라 n 로 쓰임	연어 품사(줄에 그 품사 뜻은 있음)
+delight#v	collocations[1]	take [delight] in | ~을 즐기다		대표 뜻(v)이 아니라 n 로 쓰임	연어 품사(줄에 그 품사 뜻은 있음)
+delight#v	collocations[2]	to my [delight] | 기쁘게도		대표 뜻(v)이 아니라 n 로 쓰임	연어 품사(줄에 그 품사 뜻은 있음)
+display#v	collocations[1]	on [display] | 전시 중인		대표 뜻(v)이 아니라 n 로 쓰임	연어 품사(줄에 그 품사 뜻은 있음)
+encounter#v	collocations[2]	a chance [encounter] | 우연한 만남		대표 뜻(v)이 아니라 n 로 쓰임	연어 품사(줄에 그 품사 뜻은 있음)
+hug#v	collocations[0]	give someone a [hug] | 안아 주다		대표 뜻(v)이 아니라 n 로 쓰임	연어 품사(줄에 그 품사 뜻은 있음)
+leak#v	collocations[1]	a gas [leak] | 가스 누출		대표 뜻(v)이 아니라 n 로 쓰임	연어 품사(줄에 그 품사 뜻은 있음)
+pledge#v	collocations[2]	make a [pledge] | 서약하다		대표 뜻(v)이 아니라 n 로 쓰임	연어 품사(줄에 그 품사 뜻은 있음)
+rescue#v	collocations[1]	[rescue] team | 구조대		대표 뜻(v)이 아니라 n 로 쓰임	연어 품사(줄에 그 품사 뜻은 있음)
+rescue#v	collocations[2]	come to the [rescue] | 구하러 오다		대표 뜻(v)이 아니라 n 로 쓰임	연어 품사(줄에 그 품사 뜻은 있음)
+rush#v	collocations[0]	[rush] hour | 혼잡 시간대		대표 뜻(v)이 아니라 n 로 쓰임	연어 품사(줄에 그 품사 뜻은 있음)
+rush#v	collocations[2]	in a [rush] | 서둘러		대표 뜻(v)이 아니라 n 로 쓰임	연어 품사(줄에 그 품사 뜻은 있음)
+struggle#v	collocations[2]	a daily [struggle] | 매일의 고군분투		대표 뜻(v)이 아니라 n 로 쓰임	연어 품사(줄에 그 품사 뜻은 있음)
+transport#v	collocations[1]	public [transport] | 대중교통		대표 뜻(v)이 아니라 n 로 쓰임	연어 품사(줄에 그 품사 뜻은 있음)
+trigger#v	collocations[2]	pull the [trigger] | 방아쇠를 당기다		대표 뜻(v)이 아니라 n 로 쓰임	연어 품사(줄에 그 품사 뜻은 있음)
+scrap#v	collocations[2]	a [scrap] of paper | 종이 쪼가리		대표 뜻(v)이 아니라 n 로 쓰임	연어 품사(줄에 그 품사 뜻은 있음)
+fancy#v	collocations[1]	[fancy] restaurant | 고급 식당		대표 뜻(v)이 아니라 adj 로 쓰임	연어 품사(줄에 그 품사 뜻은 있음)
+prompt#v	collocations[2]	a [prompt] reply | 신속한 답장		대표 뜻(v)이 아니라 adj 로 쓰임	연어 품사(줄에 그 품사 뜻은 있음)
+monitor#n	collocations[1]	[monitor] progress | 진행 상황을 지켜보다		대표 뜻(n)이 아니라 v 로 쓰임	연어 품사(줄에 그 품사 뜻은 있음)
+stem#n	collocations[0]	[stem] from | ~에서 비롯되다		대표 뜻(n)이 아니라 v 로 쓰임	연어 품사(줄에 그 품사 뜻은 있음)
+stem#n	collocations[2]	[stem] the flow | 흐름을 막다		대표 뜻(n)이 아니라 v 로 쓰임	연어 품사(줄에 그 품사 뜻은 있음)
+supplement#n	collocations[2]	[supplement] your income | 수입을 보충하다		대표 뜻(n)이 아니라 v 로 쓰임	연어 품사(줄에 그 품사 뜻은 있음)
+trigger#n	collocations[1]	[trigger] a reaction | 반응을 촉발하다		대표 뜻(n)이 아니라 v 로 쓰임	연어 품사(줄에 그 품사 뜻은 있음)
+trigger#n	collocations[2]	[trigger] an alarm | 경보를 울리다		대표 뜻(n)이 아니라 v 로 쓰임	연어 품사(줄에 그 품사 뜻은 있음)
+queue#n	collocations[2]	[queue] up | 줄을 서다		대표 뜻(n)이 아니라 v 로 쓰임	연어 품사(줄에 그 품사 뜻은 있음)
+hurry#n	collocations[2]	[hurry] up | 서두르다		대표 뜻(n)이 아니라 v 로 쓰임	연어 품사(줄에 그 품사 뜻은 있음)
+gaze#n	collocations[1]	[gaze] into the distance | 먼 곳을 응시하다		대표 뜻(n)이 아니라 v 로 쓰임	연어 품사(줄에 그 품사 뜻은 있음)
+compromise#n	collocations[1]	[compromise] on | ~에 대해 타협하다		대표 뜻(n)이 아니라 v 로 쓰임	연어 품사(줄에 그 품사 뜻은 있음)
+blast#n	collocations[2]	[blast] a hole | 구멍을 날려 버리다		대표 뜻(n)이 아니라 v 로 쓰임	연어 품사(줄에 그 품사 뜻은 있음)
+count#n	collocations[0]	[count] to ten | 열까지 세다		대표 뜻(n)이 아니라 v 로 쓰임	연어 품사(줄에 그 품사 뜻은 있음)
+rally#n	collocations[2]	[rally] around | ~ 주위로 결집하다		대표 뜻(n)이 아니라 v 로 쓰임	연어 품사(줄에 그 품사 뜻은 있음)
+ease#n	collocations[2]	[ease] the pain | 통증을 덜다		대표 뜻(n)이 아니라 v 로 쓰임	연어 품사(줄에 그 품사 뜻은 있음)
+following#n	collocations[0]	the [following] day | 다음 날		대표 뜻(n)이 아니라 adj 로 쓰임	연어 품사(줄에 그 품사 뜻은 있음)
+following#n	collocations[1]	the [following] morning | 다음 날 아침		대표 뜻(n)이 아니라 adj 로 쓰임	연어 품사(줄에 그 품사 뜻은 있음)
+following#n	collocations[2]	[following] instructions | 아래 지시 사항		대표 뜻(n)이 아니라 adj 로 쓰임	연어 품사(줄에 그 품사 뜻은 있음)
+extra#n	collocations[2]	pay [extra] for | ~에 돈을 더 내다		대표 뜻(n)이 아니라 adv 로 쓰임	연어 품사(줄에 그 품사 뜻은 있음)
+excess#n	collocations[2]	[excess] baggage | 초과 수하물		대표 뜻(n)이 아니라 adj 로 쓰임	연어 품사(줄에 그 품사 뜻은 있음)
+mass#n	collocations[2]	[mass] media | 대중 매체		대표 뜻(n)이 아니라 adj 로 쓰임	연어 품사(줄에 그 품사 뜻은 있음)
+principal#n	collocations[1]	the [principal] reason | 주된 이유		대표 뜻(n)이 아니라 adj 로 쓰임	연어 품사(줄에 그 품사 뜻은 있음)
+representative#n	collocations[1]	a [representative] sample | 대표 표본		대표 뜻(n)이 아니라 adj 로 쓰임	연어 품사(줄에 그 품사 뜻은 있음)
+intellectual#n	collocations[1]	[intellectual] property | 지적 재산		대표 뜻(n)이 아니라 adj 로 쓰임	연어 품사(줄에 그 품사 뜻은 있음)
+intellectual#n	collocations[2]	an [intellectual] debate | 지적인 토론		대표 뜻(n)이 아니라 adj 로 쓰임	연어 품사(줄에 그 품사 뜻은 있음)
+equivalent#n	collocations[2]	be [equivalent] to | ~와 동등하다		대표 뜻(n)이 아니라 adj 로 쓰임	연어 품사(줄에 그 품사 뜻은 있음)
+characteristic#n	collocations[1]	[characteristic] of | ~의 특징인		대표 뜻(n)이 아니라 adj 로 쓰임	연어 품사(줄에 그 품사 뜻은 있음)
+militant#n	collocations[0]	a [militant] group | 과격 단체		대표 뜻(n)이 아니라 adj 로 쓰임	연어 품사(줄에 그 품사 뜻은 있음)
+militant#n	collocations[1]	a [militant] activist | 과격파 활동가		대표 뜻(n)이 아니라 adj 로 쓰임	연어 품사(줄에 그 품사 뜻은 있음)
+militant#n	collocations[2]	a [militant] leader | 과격파 지도자		대표 뜻(n)이 아니라 adj 로 쓰임	연어 품사(줄에 그 품사 뜻은 있음)
+migrant#n	collocations[0]	a [migrant] worker | 이주 노동자		대표 뜻(n)이 아니라 adj 로 쓰임	연어 품사(줄에 그 품사 뜻은 있음)
+calm#adj	collocations[1]	[calm] down | 진정하다		대표 뜻(adj)이 아니라 v 로 쓰임	연어 품사(줄에 그 품사 뜻은 있음)
+living#adj	collocations[1]	earn a [living] | 생계를 꾸리다		대표 뜻(adj)이 아니라 n 로 쓰임	연어 품사(줄에 그 품사 뜻은 있음)
+terminal#adj	collocations[2]	the bus [terminal] | 버스 터미널		대표 뜻(adj)이 아니라 n 로 쓰임	연어 품사(줄에 그 품사 뜻은 있음)
+contrary#adj	collocations[2]	on the [contrary] | 반대로, 오히려		대표 뜻(adj)이 아니라 n 로 쓰임	연어 품사(줄에 그 품사 뜻은 있음)
+potential#adj	collocations[2]	full [potential] | 가진 능력 전부		대표 뜻(adj)이 아니라 n 로 쓰임	연어 품사(줄에 그 품사 뜻은 있음)
+plus#adj	collocations[0]	a big [plus] | 큰 장점		대표 뜻(adj)이 아니라 n 로 쓰임	연어 품사(줄에 그 품사 뜻은 있음)
+nearby#adj	collocations[1]	live [nearby] | 근처에 살다		대표 뜻(adj)이 아니라 adv 로 쓰임	연어 품사(줄에 그 품사 뜻은 있음)
+overseas#adv	collocations[2]	[overseas] students | 유학생		대표 뜻(adv)이 아니라 adj 로 쓰임	연어 품사(줄에 그 품사 뜻은 있음)
+overnight#adv	collocations[2]	[overnight] flight | 야간 비행		대표 뜻(adv)이 아니라 adj 로 쓰임	연어 품사(줄에 그 품사 뜻은 있음)
+effect#n + result#n	src/data/sameMeaning.ts PAIRS	효과, 영향 / 결과	effect result	유의어 칸, 뜻 토막, 지금 목록 어디에서도 막히지 않는다	보기로 같이 나오면 답이 둘
+convincing#adj + credible#adj	src/data/sameMeaning.ts PAIRS	설득력 있는 / 믿을 만한, 신뢰할 수 있는	convincing credible	유의어 칸, 뜻 토막, 지금 목록 어디에서도 막히지 않는다	보기로 같이 나오면 답이 둘
+accurately#adv + properly#adv	src/data/sameMeaning.ts PAIRS	정확하게 / 제대로, 올바르게	accurately properly	유의어 칸, 뜻 토막, 지금 목록 어디에서도 막히지 않는다	보기로 같이 나오면 답이 둘
+accurate#adj + proper#adj	src/data/sameMeaning.ts PAIRS	정확한 / 적절한, 올바른	accurate proper	유의어 칸, 뜻 토막, 지금 목록 어디에서도 막히지 않는다	보기로 같이 나오면 답이 둘
+emotion#n + mood#n	src/data/sameMeaning.ts PAIRS	감정 / 기분, 분위기	emotion mood	유의어 칸, 뜻 토막, 지금 목록 어디에서도 막히지 않는다	보기로 같이 나오면 답이 둘
+powerful#adj + robust#adj	src/data/sameMeaning.ts PAIRS	강력한, 힘센 / 튼튼한, 견고한	powerful robust	유의어 칸, 뜻 토막, 지금 목록 어디에서도 막히지 않는다	보기로 같이 나오면 답이 둘
+narrative#n + plot#n	src/data/sameMeaning.ts PAIRS	이야기, 서술 / 줄거리	narrative plot	유의어 칸, 뜻 토막, 지금 목록 어디에서도 막히지 않는다	보기로 같이 나오면 답이 둘
+depressed#adj + miserable#adj	src/data/sameMeaning.ts PAIRS	우울한, 침체된 / 비참한, 불행한	depressed miserable	유의어 칸, 뜻 토막, 지금 목록 어디에서도 막히지 않는다	보기로 같이 나오면 답이 둘
+fashion#n + way#n	src/data/sameMeaning.ts PAIRS	유행, 패션 / 길, 방향	fashion way	유의어 칸, 뜻 토막, 지금 목록 어디에서도 막히지 않는다	보기로 같이 나오면 답이 둘
+chunk#n + portion#n	src/data/sameMeaning.ts PAIRS	덩어리 / 일부, 부분	chunk portion	유의어 칸, 뜻 토막, 지금 목록 어디에서도 막히지 않는다	보기로 같이 나오면 답이 둘
+clash#n + fighting#n	src/data/sameMeaning.ts PAIRS	충돌, 대립 / 싸움, 다툼	clash fighting	유의어 칸, 뜻 토막, 지금 목록 어디에서도 막히지 않는다	보기로 같이 나오면 답이 둘
+conclusion#n + consequence#n	src/data/sameMeaning.ts PAIRS	결론 / 결과, 영향	conclusion consequence	유의어 칸, 뜻 토막, 지금 목록 어디에서도 막히지 않는다	보기로 같이 나오면 답이 둘
+conclusion#n + outcome#n	src/data/sameMeaning.ts PAIRS	결론 / 결과, 성과	conclusion outcome	유의어 칸, 뜻 토막, 지금 목록 어디에서도 막히지 않는다	보기로 같이 나오면 답이 둘
+beg#v + pray#v	src/data/sameMeaning.ts PAIRS	간청하다 / 기도하다	beg pray	유의어 칸, 뜻 토막, 지금 목록 어디에서도 막히지 않는다	보기로 같이 나오면 답이 둘
+administrator#n + executive#n	src/data/sameMeaning.ts PAIRS	관리자, 행정관 / 임원, 경영진	administrator executive	유의어 칸, 뜻 토막, 지금 목록 어디에서도 막히지 않는다	보기로 같이 나오면 답이 둘
+broadcaster#n + commentator#n	src/data/sameMeaning.ts PAIRS	방송인, 방송사 / 해설자, 논평가	broadcaster commentator	유의어 칸, 뜻 토막, 지금 목록 어디에서도 막히지 않는다	보기로 같이 나오면 답이 둘
+constantly#adv + forever#adv	src/data/sameMeaning.ts PAIRS	끊임없이, 계속해서 / 영원히	constantly forever	유의어 칸, 뜻 토막, 지금 목록 어디에서도 막히지 않는다	보기로 같이 나오면 답이 둘
+conventional#adj + old-fashioned#adj	src/data/sameMeaning.ts PAIRS	전통적인, 관습적인 / 구식의, 유행에 뒤진	conventional old-fashioned	유의어 칸, 뜻 토막, 지금 목록 어디에서도 막히지 않는다	보기로 같이 나오면 답이 둘
+depict#v + illustrate#v	src/data/sameMeaning.ts PAIRS	묘사하다, 그리다 / (예를 들어) 보여 주다, 설명하다	depict illustrate	유의어 칸, 뜻 토막, 지금 목록 어디에서도 막히지 않는다	보기로 같이 나오면 답이 둘
+examine#v + observe#v	src/data/sameMeaning.ts PAIRS	조사하다, 검사하다 / 관찰하다	examine observe	유의어 칸, 뜻 토막, 지금 목록 어디에서도 막히지 않는다	보기로 같이 나오면 답이 둘
+former#adj + historical#adj	src/data/sameMeaning.ts PAIRS	이전의, 전직의 / 역사적인, 역사의	former historical	유의어 칸, 뜻 토막, 지금 목록 어디에서도 막히지 않는다	보기로 같이 나오면 답이 둘
+employ#v + use#v	src/data/sameMeaning.ts PAIRS	고용하다 / 사용하다	employ use	유의어 칸, 뜻 토막, 지금 목록 어디에서도 막히지 않는다	보기로 같이 나오면 답이 둘
+OK#exclam	pos	['exclam', 'adj', 'adv']	['adj', 'exclam']	뜻에 있는 품사가 pos 에 없거나 그 반대. 같은 표제어의 다른 줄이 있어 일부러 나눈 것일 수 있다	pos 목록과 뜻의 품사가 다름
+advocate#v	pos	['v']	['n', 'v']	뜻에 있는 품사가 pos 에 없거나 그 반대. 같은 표제어의 다른 줄이 있어 일부러 나눈 것일 수 있다	pos 목록과 뜻의 품사가 다름
+alcoholic#adj	pos	['adj']	['adj', 'n']	뜻에 있는 품사가 pos 에 없거나 그 반대. 같은 표제어의 다른 줄이 있어 일부러 나눈 것일 수 있다	pos 목록과 뜻의 품사가 다름
+any#det	pos	['det', 'pron']	['det']	뜻에 있는 품사가 pos 에 없거나 그 반대. 같은 표제어의 다른 줄이 있어 일부러 나눈 것일 수 있다	pos 목록과 뜻의 품사가 다름
+auto#n	pos	['n']	['adj', 'n']	뜻에 있는 품사가 pos 에 없거나 그 반대. 같은 표제어의 다른 줄이 있어 일부러 나눈 것일 수 있다	pos 목록과 뜻의 품사가 다름
+average#v	pos	['v']	['adj', 'n', 'v']	뜻에 있는 품사가 pos 에 없거나 그 반대. 같은 표제어의 다른 줄이 있어 일부러 나눈 것일 수 있다	pos 목록과 뜻의 품사가 다름
+award#v	pos	['v']	['n', 'v']	뜻에 있는 품사가 pos 에 없거나 그 반대. 같은 표제어의 다른 줄이 있어 일부러 나눈 것일 수 있다	pos 목록과 뜻의 품사가 다름
+board#v	pos	['v']	['n', 'v']	뜻에 있는 품사가 pos 에 없거나 그 반대. 같은 표제어의 다른 줄이 있어 일부러 나눈 것일 수 있다	pos 목록과 뜻의 품사가 다름
+brand#n	pos	['n', 'v']	['n']	뜻에 있는 품사가 pos 에 없거나 그 반대. 같은 표제어의 다른 줄이 있어 일부러 나눈 것일 수 있다	pos 목록과 뜻의 품사가 다름
+centre#v	pos	['v']	['n', 'v']	뜻에 있는 품사가 pos 에 없거나 그 반대. 같은 표제어의 다른 줄이 있어 일부러 나눈 것일 수 있다	pos 목록과 뜻의 품사가 다름
+challenge#n	pos	['n']	['n', 'v']	뜻에 있는 품사가 pos 에 없거나 그 반대. 같은 표제어의 다른 줄이 있어 일부러 나눈 것일 수 있다	pos 목록과 뜻의 품사가 다름
+cheap#adv	pos	['adv']	['adj', 'adv']	뜻에 있는 품사가 pos 에 없거나 그 반대. 같은 표제어의 다른 줄이 있어 일부러 나눈 것일 수 있다	pos 목록과 뜻의 품사가 다름
+clear#v	pos	['v']	['adj', 'v']	뜻에 있는 품사가 pos 에 없거나 그 반대. 같은 표제어의 다른 줄이 있어 일부러 나눈 것일 수 있다	pos 목록과 뜻의 품사가 다름
+coach#v	pos	['v']	['n', 'v']	뜻에 있는 품사가 pos 에 없거나 그 반대. 같은 표제어의 다른 줄이 있어 일부러 나눈 것일 수 있다	pos 목록과 뜻의 품사가 다름
+collapse#v	pos	['v', 'n']	['v']	뜻에 있는 품사가 pos 에 없거나 그 반대. 같은 표제어의 다른 줄이 있어 일부러 나눈 것일 수 있다	pos 목록과 뜻의 품사가 다름
+comment#v	pos	['v']	['n', 'v']	뜻에 있는 품사가 pos 에 없거나 그 반대. 같은 표제어의 다른 줄이 있어 일부러 나눈 것일 수 있다	pos 목록과 뜻의 품사가 다름
+complex#adj	pos	['adj']	['adj', 'n']	뜻에 있는 품사가 pos 에 없거나 그 반대. 같은 표제어의 다른 줄이 있어 일부러 나눈 것일 수 있다	pos 목록과 뜻의 품사가 다름
+count#n	pos	['n']	['n', 'v']	뜻에 있는 품사가 pos 에 없거나 그 반대. 같은 표제어의 다른 줄이 있어 일부러 나눈 것일 수 있다	pos 목록과 뜻의 품사가 다름
+cream#adj	pos	['adj']	['adj', 'n']	뜻에 있는 품사가 pos 에 없거나 그 반대. 같은 표제어의 다른 줄이 있어 일부러 나눈 것일 수 있다	pos 목록과 뜻의 품사가 다름
+criminal#adj	pos	['adj']	['adj', 'n']	뜻에 있는 품사가 pos 에 없거나 그 반대. 같은 표제어의 다른 줄이 있어 일부러 나눈 것일 수 있다	pos 목록과 뜻의 품사가 다름
+direct#v	pos	['v', 'adv']	['adj', 'adv', 'v']	뜻에 있는 품사가 pos 에 없거나 그 반대. 같은 표제어의 다른 줄이 있어 일부러 나눈 것일 수 있다	pos 목록과 뜻의 품사가 다름
+discount#v	pos	['v']	['n', 'v']	뜻에 있는 품사가 pos 에 없거나 그 반대. 같은 표제어의 다른 줄이 있어 일부러 나눈 것일 수 있다	pos 목록과 뜻의 품사가 다름
+document#v	pos	['v']	['n', 'v']	뜻에 있는 품사가 pos 에 없거나 그 반대. 같은 표제어의 다른 줄이 있어 일부러 나눈 것일 수 있다	pos 목록과 뜻의 품사가 다름
+downtown#n	pos	['n', 'adj', 'adv']	['adj', 'n']	뜻에 있는 품사가 pos 에 없거나 그 반대. 같은 표제어의 다른 줄이 있어 일부러 나눈 것일 수 있다	pos 목록과 뜻의 품사가 다름
+elaborate#v	pos	['v']	['adj', 'v']	뜻에 있는 품사가 pos 에 없거나 그 반대. 같은 표제어의 다른 줄이 있어 일부러 나눈 것일 수 있다	pos 목록과 뜻의 품사가 다름
+face#v	pos	['v']	['n', 'v']	뜻에 있는 품사가 pos 에 없거나 그 반대. 같은 표제어의 다른 줄이 있어 일부러 나눈 것일 수 있다	pos 목록과 뜻의 품사가 다름
+fear#v	pos	['v']	['n', 'v']	뜻에 있는 품사가 pos 에 없거나 그 반대. 같은 표제어의 다른 줄이 있어 일부러 나눈 것일 수 있다	pos 목록과 뜻의 품사가 다름
+few#det	pos	['det', 'adj', 'pron']	['det', 'pron']	뜻에 있는 품사가 pos 에 없거나 그 반대. 같은 표제어의 다른 줄이 있어 일부러 나눈 것일 수 있다	pos 목록과 뜻의 품사가 다름
+figure#v	pos	['v']	['n', 'v']	뜻에 있는 품사가 pos 에 없거나 그 반대. 같은 표제어의 다른 줄이 있어 일부러 나눈 것일 수 있다	pos 목록과 뜻의 품사가 다름
+first#det	pos	['det', 'num', 'adv']	['adv', 'det']	뜻에 있는 품사가 pos 에 없거나 그 반대. 같은 표제어의 다른 줄이 있어 일부러 나눈 것일 수 있다	pos 목록과 뜻의 품사가 다름
+fluid#n	pos	['n']	['adj', 'n']	뜻에 있는 품사가 pos 에 없거나 그 반대. 같은 표제어의 다른 줄이 있어 일부러 나눈 것일 수 있다	pos 목록과 뜻의 품사가 다름
+following#n	pos	['n']	['adj', 'n']	뜻에 있는 품사가 pos 에 없거나 그 반대. 같은 표제어의 다른 줄이 있어 일부러 나눈 것일 수 있다	pos 목록과 뜻의 품사가 다름
+force#v	pos	['v']	['n', 'v']	뜻에 있는 품사가 pos 에 없거나 그 반대. 같은 표제어의 다른 줄이 있어 일부러 나눈 것일 수 있다	pos 목록과 뜻의 품사가 다름
+function#v	pos	['v']	['n', 'v']	뜻에 있는 품사가 pos 에 없거나 그 반대. 같은 표제어의 다른 줄이 있어 일부러 나눈 것일 수 있다	pos 목록과 뜻의 품사가 다름
+half#n	pos	['n', 'det', 'pron']	['det', 'n']	뜻에 있는 품사가 pos 에 없거나 그 반대. 같은 표제어의 다른 줄이 있어 일부러 나눈 것일 수 있다	pos 목록과 뜻의 품사가 다름
+head#v	pos	['v']	['n', 'v']	뜻에 있는 품사가 pos 에 없거나 그 반대. 같은 표제어의 다른 줄이 있어 일부러 나눈 것일 수 있다	pos 목록과 뜻의 품사가 다름
+host#n	pos	['n']	['n', 'v']	뜻에 있는 품사가 pos 에 없거나 그 반대. 같은 표제어의 다른 줄이 있어 일부러 나눈 것일 수 있다	pos 목록과 뜻의 품사가 다름
+host#v	pos	['v']	['n', 'v']	뜻에 있는 품사가 pos 에 없거나 그 반대. 같은 표제어의 다른 줄이 있어 일부러 나눈 것일 수 있다	pos 목록과 뜻의 품사가 다름
+implement#v	pos	['v']	['n', 'v']	뜻에 있는 품사가 pos 에 없거나 그 반대. 같은 표제어의 다른 줄이 있어 일부러 나눈 것일 수 있다	pos 목록과 뜻의 품사가 다름
+insult#n	pos	['n']	['n', 'v']	뜻에 있는 품사가 pos 에 없거나 그 반대. 같은 표제어의 다른 줄이 있어 일부러 나눈 것일 수 있다	pos 목록과 뜻의 품사가 다름
+intellectual#n	pos	['n']	['adj', 'n']	뜻에 있는 품사가 pos 에 없거나 그 반대. 같은 표제어의 다른 줄이 있어 일부러 나눈 것일 수 있다	pos 목록과 뜻의 품사가 다름
+junior#adj	pos	['adj']	['adj', 'n']	뜻에 있는 품사가 pos 에 없거나 그 반대. 같은 표제어의 다른 줄이 있어 일부러 나눈 것일 수 있다	pos 목록과 뜻의 품사가 다름
+knock#n	pos	['n']	['n', 'v']	뜻에 있는 품사가 pos 에 없거나 그 반대. 같은 표제어의 다른 줄이 있어 일부러 나눈 것일 수 있다	pos 목록과 뜻의 품사가 다름
+launch#v	pos	['v', 'n']	['v']	뜻에 있는 품사가 pos 에 없거나 그 반대. 같은 표제어의 다른 줄이 있어 일부러 나눈 것일 수 있다	pos 목록과 뜻의 품사가 다름
+lesbian#adj	pos	['adj']	['adj', 'n']	뜻에 있는 품사가 pos 에 없거나 그 반대. 같은 표제어의 다른 줄이 있어 일부러 나눈 것일 수 있다	pos 목록과 뜻의 품사가 다름
+liberal#adj	pos	['adj', 'n']	['adj']	뜻에 있는 품사가 pos 에 없거나 그 반대. 같은 표제어의 다른 줄이 있어 일부러 나눈 것일 수 있다	pos 목록과 뜻의 품사가 다름
+lie#v#tell a lie	pos	['v', 'n']	['v']	뜻에 있는 품사가 pos 에 없거나 그 반대. 같은 표제어의 다른 줄이 있어 일부러 나눈 것일 수 있다	pos 목록과 뜻의 품사가 다름
+litter#n	pos	['n']	['n', 'v']	뜻에 있는 품사가 pos 에 없거나 그 반대. 같은 표제어의 다른 줄이 있어 일부러 나눈 것일 수 있다	pos 목록과 뜻의 품사가 다름
+little#adj	pos	['adj', 'det', 'pron']	['adj', 'det']	뜻에 있는 품사가 pos 에 없거나 그 반대. 같은 표제어의 다른 줄이 있어 일부러 나눈 것일 수 있다	pos 목록과 뜻의 품사가 다름
+lot#pron	pos	['pron', 'det', 'adv']	['det', 'pron']	뜻에 있는 품사가 pos 에 없거나 그 반대. 같은 표제어의 다른 줄이 있어 일부러 나눈 것일 수 있다	pos 목록과 뜻의 품사가 다름
+medium#adj	pos	['adj']	['adj', 'n']	뜻에 있는 품사가 pos 에 없거나 그 반대. 같은 표제어의 다른 줄이 있어 일부러 나눈 것일 수 있다	pos 목록과 뜻의 품사가 다름
+mention#n	pos	['n']	['n', 'v']	뜻에 있는 품사가 pos 에 없거나 그 반대. 같은 표제어의 다른 줄이 있어 일부러 나눈 것일 수 있다	pos 목록과 뜻의 품사가 다름
+most#det	pos	['det', 'pron', 'adv']	['adv', 'det']	뜻에 있는 품사가 pos 에 없거나 그 반대. 같은 표제어의 다른 줄이 있어 일부러 나눈 것일 수 있다	pos 목록과 뜻의 품사가 다름
+much#det	pos	['det', 'pron', 'adv']	['adv', 'det']	뜻에 있는 품사가 pos 에 없거나 그 반대. 같은 표제어의 다른 줄이 있어 일부러 나눈 것일 수 있다	pos 목록과 뜻의 품사가 다름
+nor#conj	pos	['conj', 'adv']	['conj']	뜻에 있는 품사가 pos 에 없거나 그 반대. 같은 표제어의 다른 줄이 있어 일부러 나눈 것일 수 있다	pos 목록과 뜻의 품사가 다름
+note#v	pos	['v']	['n', 'v']	뜻에 있는 품사가 pos 에 없거나 그 반대. 같은 표제어의 다른 줄이 있어 일부러 나눈 것일 수 있다	pos 목록과 뜻의 품사가 다름
+object#v	pos	['v']	['n', 'v']	뜻에 있는 품사가 pos 에 없거나 그 반대. 같은 표제어의 다른 줄이 있어 일부러 나눈 것일 수 있다	pos 목록과 뜻의 품사가 다름
+official#adj	pos	['adj']	['adj', 'n']	뜻에 있는 품사가 pos 에 없거나 그 반대. 같은 표제어의 다른 줄이 있어 일부러 나눈 것일 수 있다	pos 목록과 뜻의 품사가 다름
+opposite#adj	pos	['adj', 'n', 'prep', 'adv']	['adj', 'n', 'prep']	뜻에 있는 품사가 pos 에 없거나 그 반대. 같은 표제어의 다른 줄이 있어 일부러 나눈 것일 수 있다	pos 목록과 뜻의 품사가 다름
+original#n	pos	['n']	['adj', 'n']	뜻에 있는 품사가 pos 에 없거나 그 반대. 같은 표제어의 다른 줄이 있어 일부러 나눈 것일 수 있다	pos 목록과 뜻의 품사가 다름
+out#adv	pos	['adv', 'prep']	['adv']	뜻에 있는 품사가 pos 에 없거나 그 반대. 같은 표제어의 다른 줄이 있어 일부러 나눈 것일 수 있다	pos 목록과 뜻의 품사가 다름
+overnight#adv	pos	['adv']	['adj', 'adv']	뜻에 있는 품사가 pos 에 없거나 그 반대. 같은 표제어의 다른 줄이 있어 일부러 나눈 것일 수 있다	pos 목록과 뜻의 품사가 다름
+patient#adj	pos	['adj']	['adj', 'n']	뜻에 있는 품사가 pos 에 없거나 그 반대. 같은 표제어의 다른 줄이 있어 일부러 나눈 것일 수 있다	pos 목록과 뜻의 품사가 다름
+patrol#n	pos	['n']	['n', 'v']	뜻에 있는 품사가 pos 에 없거나 그 반대. 같은 표제어의 다른 줄이 있어 일부러 나눈 것일 수 있다	pos 목록과 뜻의 품사가 다름
+pause#v	pos	['v']	['n', 'v']	뜻에 있는 품사가 pos 에 없거나 그 반대. 같은 표제어의 다른 줄이 있어 일부러 나눈 것일 수 있다	pos 목록과 뜻의 품사가 다름
+plus#prep	pos	['prep']	['conj', 'n', 'prep']	뜻에 있는 품사가 pos 에 없거나 그 반대. 같은 표제어의 다른 줄이 있어 일부러 나눈 것일 수 있다	pos 목록과 뜻의 품사가 다름
+premium#n	pos	['n']	['adj', 'n']	뜻에 있는 품사가 pos 에 없거나 그 반대. 같은 표제어의 다른 줄이 있어 일부러 나눈 것일 수 있다	pos 목록과 뜻의 품사가 다름
+principal#adj	pos	['adj']	['adj', 'n']	뜻에 있는 품사가 pos 에 없거나 그 반대. 같은 표제어의 다른 줄이 있어 일부러 나눈 것일 수 있다	pos 목록과 뜻의 품사가 다름
+principal#n	pos	['n']	['adj', 'n']	뜻에 있는 품사가 pos 에 없거나 그 반대. 같은 표제어의 다른 줄이 있어 일부러 나눈 것일 수 있다	pos 목록과 뜻의 품사가 다름
+program#v	pos	['v']	['n', 'v']	뜻에 있는 품사가 pos 에 없거나 그 반대. 같은 표제어의 다른 줄이 있어 일부러 나눈 것일 수 있다	pos 목록과 뜻의 품사가 다름
+progress#v	pos	['v']	['n', 'v']	뜻에 있는 품사가 pos 에 없거나 그 반대. 같은 표제어의 다른 줄이 있어 일부러 나눈 것일 수 있다	pos 목록과 뜻의 품사가 다름
+prompt#v	pos	['v']	['adj', 'v']	뜻에 있는 품사가 pos 에 없거나 그 반대. 같은 표제어의 다른 줄이 있어 일부러 나눈 것일 수 있다	pos 목록과 뜻의 품사가 다름
+push#n	pos	['n']	['n', 'v']	뜻에 있는 품사가 pos 에 없거나 그 반대. 같은 표제어의 다른 줄이 있어 일부러 나눈 것일 수 있다	pos 목록과 뜻의 품사가 다름
+repeat#n	pos	['n']	['n', 'v']	뜻에 있는 품사가 pos 에 없거나 그 반대. 같은 표제어의 다른 줄이 있어 일부러 나눈 것일 수 있다	pos 목록과 뜻의 품사가 다름
+request#v	pos	['v']	['n', 'v']	뜻에 있는 품사가 pos 에 없거나 그 반대. 같은 표제어의 다른 줄이 있어 일부러 나눈 것일 수 있다	pos 목록과 뜻의 품사가 다름
+sail#n	pos	['n']	['n', 'v']	뜻에 있는 품사가 pos 에 없거나 그 반대. 같은 표제어의 다른 줄이 있어 일부러 나눈 것일 수 있다	pos 목록과 뜻의 품사가 다름
+same#adj	pos	['adj', 'pron', 'adv']	['adj', 'pron']	뜻에 있는 품사가 pos 에 없거나 그 반대. 같은 표제어의 다른 줄이 있어 일부러 나눈 것일 수 있다	pos 목록과 뜻의 품사가 다름
+scare#v	pos	['v']	['n', 'v']	뜻에 있는 품사가 pos 에 없거나 그 반대. 같은 표제어의 다른 줄이 있어 일부러 나눈 것일 수 있다	pos 목록과 뜻의 품사가 다름
+scratch#v	pos	['v']	['n', 'v']	뜻에 있는 품사가 pos 에 없거나 그 반대. 같은 표제어의 다른 줄이 있어 일부러 나눈 것일 수 있다	pos 목록과 뜻의 품사가 다름
+second#det#next after the first	pos	['det', 'num']	['det']	뜻에 있는 품사가 pos 에 없거나 그 반대. 같은 표제어의 다른 줄이 있어 일부러 나눈 것일 수 있다	pos 목록과 뜻의 품사가 다름
+sense#v	pos	['v']	['n', 'v']	뜻에 있는 품사가 pos 에 없거나 그 반대. 같은 표제어의 다른 줄이 있어 일부러 나눈 것일 수 있다	pos 목록과 뜻의 품사가 다름
+separate#v	pos	['v']	['adj', 'v']	뜻에 있는 품사가 pos 에 없거나 그 반대. 같은 표제어의 다른 줄이 있어 일부러 나눈 것일 수 있다	pos 목록과 뜻의 품사가 다름
+shake#n	pos	['n']	['n', 'v']	뜻에 있는 품사가 pos 에 없거나 그 반대. 같은 표제어의 다른 줄이 있어 일부러 나눈 것일 수 있다	pos 목록과 뜻의 품사가 다름
+shift#v	pos	['v']	['n', 'v']	뜻에 있는 품사가 pos 에 없거나 그 반대. 같은 표제어의 다른 줄이 있어 일부러 나눈 것일 수 있다	pos 목록과 뜻의 품사가 다름
+slap#v	pos	['v']	['n', 'v']	뜻에 있는 품사가 pos 에 없거나 그 반대. 같은 표제어의 다른 줄이 있어 일부러 나눈 것일 수 있다	pos 목록과 뜻의 품사가 다름
+slow#v	pos	['v']	['adj', 'v']	뜻에 있는 품사가 pos 에 없거나 그 반대. 같은 표제어의 다른 줄이 있어 일부러 나눈 것일 수 있다	pos 목록과 뜻의 품사가 다름
+socialist#adj	pos	['adj']	['adj', 'n']	뜻에 있는 품사가 pos 에 없거나 그 반대. 같은 표제어의 다른 줄이 있어 일부러 나눈 것일 수 있다	pos 목록과 뜻의 품사가 다름
+spin#v	pos	['v', 'n']	['v']	뜻에 있는 품사가 pos 에 없거나 그 반대. 같은 표제어의 다른 줄이 있어 일부러 나눈 것일 수 있다	pos 목록과 뜻의 품사가 다름
+spring#v	pos	['v']	['n', 'v']	뜻에 있는 품사가 pos 에 없거나 그 반대. 같은 표제어의 다른 줄이 있어 일부러 나눈 것일 수 있다	pos 목록과 뜻의 품사가 다름
+store#v	pos	['v']	['n', 'v']	뜻에 있는 품사가 pos 에 없거나 그 반대. 같은 표제어의 다른 줄이 있어 일부러 나눈 것일 수 있다	pos 목록과 뜻의 품사가 다름
+suit#v	pos	['v']	['n', 'v']	뜻에 있는 품사가 pos 에 없거나 그 반대. 같은 표제어의 다른 줄이 있어 일부러 나눈 것일 수 있다	pos 목록과 뜻의 품사가 다름
+superior#adj	pos	['adj']	['adj', 'n']	뜻에 있는 품사가 pos 에 없거나 그 반대. 같은 표제어의 다른 줄이 있어 일부러 나눈 것일 수 있다	pos 목록과 뜻의 품사가 다름
+survey#v	pos	['v']	['n', 'v']	뜻에 있는 품사가 pos 에 없거나 그 반대. 같은 표제어의 다른 줄이 있어 일부러 나눈 것일 수 있다	pos 목록과 뜻의 품사가 다름
+switch#v	pos	['v']	['n', 'v']	뜻에 있는 품사가 pos 에 없거나 그 반대. 같은 표제어의 다른 줄이 있어 일부러 나눈 것일 수 있다	pos 목록과 뜻의 품사가 다름
+target#v	pos	['v']	['n', 'v']	뜻에 있는 품사가 pos 에 없거나 그 반대. 같은 표제어의 다른 줄이 있어 일부러 나눈 것일 수 있다	pos 목록과 뜻의 품사가 다름
+terminal#adj	pos	['adj']	['adj', 'n']	뜻에 있는 품사가 pos 에 없거나 그 반대. 같은 표제어의 다른 줄이 있어 일부러 나눈 것일 수 있다	pos 목록과 뜻의 품사가 다름
+throughout#prep	pos	['prep', 'adv']	['prep']	뜻에 있는 품사가 pos 에 없거나 그 반대. 같은 표제어의 다른 줄이 있어 일부러 나눈 것일 수 있다	pos 목록과 뜻의 품사가 다름
+touch#n	pos	['n']	['n', 'v']	뜻에 있는 품사가 pos 에 없거나 그 반대. 같은 표제어의 다른 줄이 있어 일부러 나눈 것일 수 있다	pos 목록과 뜻의 품사가 다름
+tour#v	pos	['v']	['n', 'v']	뜻에 있는 품사가 pos 에 없거나 그 반대. 같은 표제어의 다른 줄이 있어 일부러 나눈 것일 수 있다	pos 목록과 뜻의 품사가 다름
+trace#v	pos	['v']	['n', 'v']	뜻에 있는 품사가 pos 에 없거나 그 반대. 같은 표제어의 다른 줄이 있어 일부러 나눈 것일 수 있다	pos 목록과 뜻의 품사가 다름
+transport#v	pos	['v']	['n', 'v']	뜻에 있는 품사가 pos 에 없거나 그 반대. 같은 표제어의 다른 줄이 있어 일부러 나눈 것일 수 있다	pos 목록과 뜻의 품사가 다름
+trigger#n	pos	['n']	['n', 'v']	뜻에 있는 품사가 pos 에 없거나 그 반대. 같은 표제어의 다른 줄이 있어 일부러 나눈 것일 수 있다	pos 목록과 뜻의 품사가 다름
+trigger#v	pos	['v']	['n', 'v']	뜻에 있는 품사가 pos 에 없거나 그 반대. 같은 표제어의 다른 줄이 있어 일부러 나눈 것일 수 있다	pos 목록과 뜻의 품사가 다름
+type#v	pos	['v']	['n', 'v']	뜻에 있는 품사가 pos 에 없거나 그 반대. 같은 표제어의 다른 줄이 있어 일부러 나눈 것일 수 있다	pos 목록과 뜻의 품사가 다름
+urge#v	pos	['v']	['n', 'v']	뜻에 있는 품사가 pos 에 없거나 그 반대. 같은 표제어의 다른 줄이 있어 일부러 나눈 것일 수 있다	pos 목록과 뜻의 품사가 다름
+vacuum#n	pos	['n']	['n', 'v']	뜻에 있는 품사가 pos 에 없거나 그 반대. 같은 표제어의 다른 줄이 있어 일부러 나눈 것일 수 있다	pos 목록과 뜻의 품사가 다름
+value#v	pos	['v']	['n', 'v']	뜻에 있는 품사가 pos 에 없거나 그 반대. 같은 표제어의 다른 줄이 있어 일부러 나눈 것일 수 있다	pos 목록과 뜻의 품사가 다름
+warm#v	pos	['v']	['adj', 'v']	뜻에 있는 품사가 pos 에 없거나 그 반대. 같은 표제어의 다른 줄이 있어 일부러 나눈 것일 수 있다	pos 목록과 뜻의 품사가 다름
+waste#n	pos	['n', 'v', 'adj']	['n', 'v']	뜻에 있는 품사가 pos 에 없거나 그 반대. 같은 표제어의 다른 줄이 있어 일부러 나눈 것일 수 있다	pos 목록과 뜻의 품사가 다름
+water#v	pos	['v']	['n', 'v']	뜻에 있는 품사가 pos 에 없거나 그 반대. 같은 표제어의 다른 줄이 있어 일부러 나눈 것일 수 있다	pos 목록과 뜻의 품사가 다름
+whatever#det	pos	['det', 'pron']	['det']	뜻에 있는 품사가 pos 에 없거나 그 반대. 같은 표제어의 다른 줄이 있어 일부러 나눈 것일 수 있다	pos 목록과 뜻의 품사가 다름
+when#adv	pos	['adv', 'pron', 'conj']	['adv', 'conj']	뜻에 있는 품사가 pos 에 없거나 그 반대. 같은 표제어의 다른 줄이 있어 일부러 나눈 것일 수 있다	pos 목록과 뜻의 품사가 다름
+whole#n	pos	['n']	['adj', 'n']	뜻에 있는 품사가 pos 에 없거나 그 반대. 같은 표제어의 다른 줄이 있어 일부러 나눈 것일 수 있다	pos 목록과 뜻의 품사가 다름
+worst#adv	pos	['adv']	['adj', 'adv', 'n']	뜻에 있는 품사가 pos 에 없거나 그 반대. 같은 표제어의 다른 줄이 있어 일부러 나눈 것일 수 있다	pos 목록과 뜻의 품사가 다름
+wrong#adv	pos	['adv']	['adj', 'adv']	뜻에 있는 품사가 pos 에 없거나 그 반대. 같은 표제어의 다른 줄이 있어 일부러 나눈 것일 수 있다	pos 목록과 뜻의 품사가 다름
+yield#v	pos	['v']	['n', 'v']	뜻에 있는 품사가 pos 에 없거나 그 반대. 같은 표제어의 다른 줄이 있어 일부러 나눈 것일 수 있다	pos 목록과 뜻의 품사가 다름
+acceptable#adj	examples[0], [q]	Is it [acceptable] to arrive ten minutes late to an interview? ‖ Arriving ten minutes late is not [acceptable] at a job interview.		내용 낱말 겹침 0.8	한 단어 안 예문이 아주 비슷
+accompany#v	examples[1], [q]	Parents must [accompany] children under twelve at the swimming pool. ‖ Children under twelve must be [accompanied] by an adult in the pool.		내용 낱말 겹침 0.83	한 단어 안 예문이 아주 비슷
+activity#n	examples[1], [2]	The hotel offers many [activity] options, including yoga on the roof. ‖ The hotel offers many [activities], including yoga on the roof.		내용 낱말 겹침 1.0	한 단어 안 예문이 아주 비슷
+actual#adj	examples[0], [q]	The [actual] cost was much higher than we expected. ‖ The [actual] cost of the trip was much higher than we had planned.		내용 낱말 겹침 0.8	한 단어 안 예문이 아주 비슷
+additional#adj	examples[2], [q]	There is an [additional] charge for heavy luggage. ‖ There is an [additional] charge of five dollars for extra luggage.		내용 낱말 겹침 0.75	한 단어 안 예문이 아주 비슷
+advance#n	examples[0], [q]	Medical [advances] have helped people live longer. ‖ Recent [advances] in medicine have helped people live much longer.		내용 낱말 겹침 0.8	한 단어 안 예문이 아주 비슷
+agenda#n	examples[0], [q]	The first item on the [agenda] is the budget. ‖ The budget is the first item on the [agenda] for today's meeting.		내용 낱말 겹침 1.0	한 단어 안 예문이 아주 비슷
+anniversary#n	examples[0], [q]	They celebrated their tenth wedding [anniversary] in Paris. ‖ My parents celebrated their twentieth wedding [anniversary] in Paris.		내용 낱말 겹침 0.75	한 단어 안 예문이 아주 비슷
+approve#v	examples[0], [q]	The city council [approved] the plan for a new park. ‖ The city council [approved] the plan to build a new park.		내용 낱말 겹침 1.0	한 단어 안 예문이 아주 비슷
+basically#adv	examples[0], [q]	The two phones are [basically] the same except for the camera. ‖ The two phones are [basically] the same, except for the colour.		내용 낱말 겹침 0.8	한 단어 안 예문이 아주 비슷
+betray#v	examples[0], [3]	He felt that his closest friend had [betrayed] his trust. ‖ He felt hurt when his closest friend [betrayed] him for money.		내용 낱말 겹침 0.75	한 단어 안 예문이 아주 비슷
+border#v	examples[0], [q]	France [borders] Spain to the south. ‖ France [borders] Spain to the south, along the mountains.		내용 낱말 겹침 1.0	한 단어 안 예문이 아주 비슷
+breath#n	examples[0], [q]	Take a deep [breath] and try to relax. ‖ Take a deep [breath] and try to relax before you speak.		내용 낱말 겹침 1.0	한 단어 안 예문이 아주 비슷
+broadcast#v	examples[0], [q]	The match will be [broadcast] live on national television. ‖ The final match will be [broadcast] live on national television.		내용 낱말 겹침 1.0	한 단어 안 예문이 아주 비슷
+bug#n	examples[1], [3]	The developers fixed a [bug] in the mobile app. ‖ The developers fixed a [bug] that made the app crash.		내용 낱말 겹침 0.75	한 단어 안 예문이 아주 비슷
+but#prep	examples[0], [q]	Everyone [but] Tom came to the party. ‖ Everyone [but] Tom came to the party; he was ill.		내용 낱말 겹침 1.0	한 단어 안 예문이 아주 비슷
+capacity#n	examples[0], [q]	The stadium has a [capacity] of fifty thousand people. ‖ The new stadium has a [capacity] of sixty thousand people.		내용 낱말 겹침 0.75	한 단어 안 예문이 아주 비슷
+citizen#n	examples[0], [q]	Every [citizen] has the right to vote at eighteen. ‖ Every [citizen] over eighteen has the right to vote.		내용 낱말 겹침 1.0	한 단어 안 예문이 아주 비슷
+comfort#n	examples[2], [3]	Her kind words gave me some [comfort] after the bad news. ‖ She [comforted] her friend after the bad news.		내용 낱말 겹침 0.75	한 단어 안 예문이 아주 비슷
+conduct#v	examples[0], [q]	Researchers [conducted] a survey of two thousand students. ‖ The researchers [conducted] a survey of two thousand students.		내용 낱말 겹침 1.0	한 단어 안 예문이 아주 비슷
+confine#v	examples[1], [3]	Please [confine] your answer to two short paragraphs. ‖ Please [confine] your answer to two paragraphs.		내용 낱말 겹침 1.0	한 단어 안 예문이 아주 비슷
+contest#n	examples[0], [q]	She won first prize in a national writing [contest]. ‖ She won first prize in a national singing [contest].		내용 낱말 겹침 0.8	한 단어 안 예문이 아주 비슷
+core#n	examples[0], [q]	Honesty is at the [core] of every good friendship. ‖ Honesty is at the [core] of every good relationship.		내용 낱말 겹침 0.75	한 단어 안 예문이 아주 비슷
+courage#n	examples[0], [q]	It took a lot of [courage] to speak up in class. ‖ It took a lot of [courage] to stand up and speak against the boss.		내용 낱말 겹침 0.8	한 단어 안 예문이 아주 비슷
+crash#n	examples[5], [q]	Nobody was hurt in the [crash] between the bus and the truck. ‖ Nobody was badly hurt in the [crash] between the bus and the truck.		내용 낱말 겹침 1.0	한 단어 안 예문이 아주 비슷
+creation#n	examples[3], [q]	The [creation] of new jobs is the main goal of the policy. ‖ The [creation] of new jobs is the government's main goal this year.		내용 낱말 겹침 0.8	한 단어 안 예문이 아주 비슷
+debate#n	examples[0], [q]	There was a lively [debate] about school uniforms. ‖ There was a heated [debate] in class about school uniforms.		내용 낱말 겹침 0.8	한 단어 안 예문이 아주 비슷
+decoration#n	examples[0], [q]	We put up colourful [decorations] for the party. ‖ We put up colourful [decorations] for her birthday party.		내용 낱말 겹침 1.0	한 단어 안 예문이 아주 비슷
+demonstrate#v	examples[1], [3]	The study aims to [demonstrate] that exercise improves memory. ‖ The study [demonstrated] that regular exercise improves memory in older adults.		내용 낱말 겹침 0.8	한 단어 안 예문이 아주 비슷
+demonstrate#v	examples[2], [q]	The sales rep will [demonstrate] how the new vacuum cleaner works. ‖ The salesperson [demonstrated] how the new vacuum cleaner works.		내용 낱말 겹침 0.83	한 단어 안 예문이 아주 비슷
+depressed#adj	examples[2], [q]	He felt [depressed] after he lost his job. ‖ He felt [depressed] for months after losing his job.		내용 낱말 겹침 0.75	한 단어 안 예문이 아주 비슷
+desire#n	examples[0], [q]	She has a strong [desire] to travel the world. ‖ She has a strong [desire] to travel around the world.		내용 낱말 겹침 1.0	한 단어 안 예문이 아주 비슷
+desktop#n	examples[1], [3]	I saved the file on my [desktop] so I can find it easily. ‖ Please save the file to your [desktop] so you can find it easily.		내용 낱말 겹침 0.83	한 단어 안 예문이 아주 비슷
+discourage#v	examples[1], [3]	Don't let one bad grade [discourage] you from trying again. ‖ Don't let one bad result [discourage] you from trying again.		내용 낱말 겹침 0.86	한 단어 안 예문이 아주 비슷
+distribute#v	examples[0], [q]	Volunteers [distributed] free water to the runners. ‖ Volunteers [distributed] free water to the runners along the route.		내용 낱말 겹침 1.0	한 단어 안 예문이 아주 비슷
+divide#n	examples[0], [q]	There is a growing [divide] between rich and poor areas. ‖ There is a growing [divide] between rich and poor in the country.		내용 낱말 겹침 0.83	한 단어 안 예문이 아주 비슷
+dominate#v	examples[0], [q]	One company [dominates] the market. ‖ One company [dominates] the market, selling seventy percent of all phones.		내용 낱말 겹침 1.0	한 단어 안 예문이 아주 비슷
+ear#n	examples[1], [2]	It was so cold that my [ear] hurt even under the hat. ‖ It was so cold that my [ears] hurt even under the hat.		내용 낱말 겹침 1.0	한 단어 안 예문이 아주 비슷
+echo#v	examples[0], [1]	Her voice [echoed] loudly through the empty school hall. ‖ Your voice will [echo] in a large empty hall.		내용 낱말 겹침 0.75	한 단어 안 예문이 아주 비슷
+edition#n	examples[1], [q]	The second [edition] of the dictionary includes ten thousand new words. ‖ The new [edition] of the dictionary includes over a thousand new words.		내용 낱말 겹침 0.83	한 단어 안 예문이 아주 비슷
+enhance#v	examples[0], [q]	Good lighting can [enhance] a room. ‖ Good lighting can [enhance] the beauty of a room.		내용 낱말 겹침 1.0	한 단어 안 예문이 아주 비슷
+estate#n	examples[0], [q]	The family sold the large [estate] in the countryside. ‖ The family owns a large [estate] in the countryside with a lake.		내용 낱말 겹침 0.75	한 단어 안 예문이 아주 비슷
+extent#n	examples[0], [q]	The full [extent] of the damage is still not known. ‖ We still don't know the full [extent] of the damage after the earthquake.		내용 낱말 겹침 0.75	한 단어 안 예문이 아주 비슷
+extreme#n	examples[0], [q]	The weather here goes from one [extreme] to the other. ‖ The weather here goes from one [extreme] to the other: very hot or freezing.		내용 낱말 겹침 1.0	한 단어 안 예문이 아주 비슷
+feather#n	examples[2], [q]	The pillow was filled with soft duck [feather]. ‖ The pillow is filled with soft goose [feathers].		내용 낱말 겹침 0.75	한 단어 안 예문이 아주 비슷
+fine#n	examples[1], [4]	The company paid a heavy [fine] for polluting the river. ‖ The court [fined] the company for polluting the river.		내용 낱말 겹침 0.75	한 단어 안 예문이 아주 비슷
+flash#n	examples[0], [q]	A [flash] of lightning lit up the whole sky. ‖ A sudden [flash] of lightning lit up the whole sky.		내용 낱말 겹침 1.0	한 단어 안 예문이 아주 비슷
+float#v	examples[0], [q]	Leaves [floated] slowly down the river. ‖ The children watched their paper boats [float] slowly down the river.		내용 낱말 겹침 0.75	한 단어 안 예문이 아주 비슷
+forum#n	examples[1], [3]	I asked for advice in an online [forum] for students. ‖ I asked for advice on the company's online [forum].		내용 낱말 겹침 0.75	한 단어 안 예문이 아주 비슷
+frequency#n	examples[0], [q]	The [frequency] of bus services increases during rush hour. ‖ The [frequency] of buses increases during rush hour.		내용 낱말 겹침 0.8	한 단어 안 예문이 아주 비슷
+fundamental#adj	examples[0], [q]	There is a [fundamental] difference between them. ‖ There is a [fundamental] difference between the two plans.		내용 낱말 겹침 0.75	한 단어 안 예문이 아주 비슷
+guarantee#v	examples[0], [q]	The company [guarantees] delivery within two days. ‖ The company [guarantees] that your order will arrive within two days.		내용 낱말 겹침 0.8	한 단어 안 예문이 아주 비슷
+hammer#n	examples[0], [3]	He used a [hammer] to hang the picture on the wall. ‖ He [hammered] the nail into the wall to hang the picture.		내용 낱말 겹침 0.75	한 단어 안 예문이 아주 비슷
+heel#n	examples[0], [q]	I got a blister on my [heel] from the new shoes. ‖ My new shoes rubbed the back of my [heel] and gave me a blister.		내용 낱말 겹침 0.75	한 단어 안 예문이 아주 비슷
+insect#n	examples[1], [2]	A spider is not an [insect] because it has eight legs. ‖ Spiders are not [insects], because they have eight legs.		내용 낱말 겹침 0.75	한 단어 안 예문이 아주 비슷
+insist#v	examples[0], [q]	She [insisted] on paying for the dinner. ‖ He [insisted] on paying for dinner, even though I offered.		내용 낱말 겹침 1.0	한 단어 안 예문이 아주 비슷
+interrupt#v	examples[0], [q]	Please don't [interrupt] while she is speaking. ‖ Please don't [interrupt] me while I'm speaking; wait until I finish.		내용 낱말 겹침 1.0	한 단어 안 예문이 아주 비슷
+lower#v	examples[2], [q]	Please [lower] your voice because the baby is sleeping. ‖ Please [lower] your voice; the baby is sleeping.		내용 낱말 겹침 1.0	한 단어 안 예문이 아주 비슷
+measurement#n	examples[2], [q]	The tailor took my waist [measurement] before sewing the suit. ‖ The tailor took my [measurements] for a new suit.		내용 낱말 겹침 0.75	한 단어 안 예문이 아주 비슷
+mixed#adj	examples[0], [q]	The film received [mixed] reviews from critics. ‖ The film received [mixed] reviews; some loved it and others hated it.		내용 낱말 겹침 0.75	한 단어 안 예문이 아주 비슷
+mountain#n	examples[1], [2]	He moved to a small house on the [mountain] to finish writing his book. ‖ He moved to a small house in the [mountains] to finish writing his book.		내용 낱말 겹침 1.0	한 단어 안 예문이 아주 비슷
+multiply#v	examples[0], [q]	If you [multiply] six by seven, you get forty-two. ‖ If you [multiply] seven by six, you get forty-two.		내용 낱말 겹침 1.0	한 단어 안 예문이 아주 비슷
+myth#n	examples[1], [2]	It is a [myth] that we only use ten percent of our brains. ‖ There is a popular [myth] that we only use ten percent of our brains.		내용 낱말 겹침 1.0	한 단어 안 예문이 아주 비슷
+offence#n	examples[0], [q]	Driving without a licence is a criminal [offence]. ‖ Driving without a licence is a serious [offence].		내용 낱말 겹침 0.75	한 단어 안 예문이 아주 비슷
+outline#n	examples[0], [q]	Write an [outline] before you start your essay. ‖ Write a short [outline] of your essay before you start the full draft.		내용 낱말 겹침 1.0	한 단어 안 예문이 아주 비슷
+part-time#adj	examples[0], [1]	He has a [part-time] job at a bookstore. ‖ Many university students take a [part-time] job to pay for their studies.		내용 낱말 겹침 0.75	한 단어 안 예문이 아주 비슷
+permanent#adj	examples[0], [q]	She finally got a [permanent] job at the hospital. ‖ After years of short contracts, she finally got a [permanent] job.		내용 낱말 겹침 0.75	한 단어 안 예문이 아주 비슷
+perspective#n	examples[0], [q]	Travelling abroad gave me a new [perspective] on my own country. ‖ Living abroad gave me a completely new [perspective] on my own country.		내용 낱말 겹침 0.86	한 단어 안 예문이 아주 비슷
+second#n#unit of time	examples[1], [2]	The train left just a few [seconds] before I got to the platform. ‖ The train left a few [seconds] before I got to the platform.		내용 낱말 겹침 1.0	한 단어 안 예문이 아주 비슷
+substitute#n	examples[0], [3]	You can use honey as a [substitute] for sugar in this recipe. ‖ You can [substitute] honey for sugar in this recipe.		내용 낱말 겹침 1.0	한 단어 안 예문이 아주 비슷
+swear#v	examples[0], [1]	He [swore] to tell the truth in court. ‖ Witnesses must [swear] to tell the whole truth in court.		내용 낱말 겹침 1.0	한 단어 안 예문이 아주 비슷
+transmit#v	examples[1], [3]	Mosquitoes can [transmit] diseases from one person to another. ‖ Mosquitoes can [transmit] the virus from one person to another.		내용 낱말 겹침 0.83	한 단어 안 예문이 아주 비슷
+vocal#adj	examples[1], [3]	Many residents were [vocal] in their opposition to the new road. ‖ Many residents were [vocal] in their opposition to the new parking fees.		내용 낱말 겹침 0.8	한 단어 안 예문이 아주 비슷
+[('gold#n', 1, 'She won a [gold] medal at the swimming champ	examples	[('gold#n', 1, 'She won a [gold] medal at the swimming championship.'), ('medal#n', 0, 'She won a gold [medal] at the swimming championship.')]		대괄호 자리만 다름	두 단어가 같은 문장
+[('hand#n', 0, 'Please raise your [hand] if you know the ans	examples	[('hand#n', 0, 'Please raise your [hand] if you know the answer.'), ('raise#v', 0, 'Please [raise] your hand if you know the answer.')]		대괄호 자리만 다름	두 단어가 같은 문장
+[('please#exclam', 1, "Could I have some water, [please]? I'	examples	[('please#exclam', 1, "Could I have some water, [please]? I'm very thirsty."), ('some#det', 0, "Could I have [some] water, please? I'm very thirsty.")]		대괄호 자리만 다름	두 단어가 같은 문장
+일기 예보에 따르면 주말 내내 비가 올 것이다.	examples.ko	[('according to#prep', 1, '[According to] the weather report, it will rain all weekend.'), ('forecast#n', 0, 'The weather [forecast] says it will rain all weekend.')]			해석이 똑같은 예문
+그 호텔은 옥상 요가를 비롯해 여러 활동을 제공한다.	examples.ko	[('activity#n', 1, 'The hotel offers many [activity] options, including yoga on the roof.'), ('activity#n', 2, 'The hotel offers many [activities], including yoga on the roof.')]			해석이 똑같은 예문
+회의 전에 보고서의 첫 부분을 읽어 주세요.	examples.ko	[('beginning#n', 1, 'Please read the [beginning] of the report before the meeting.'), ('section#n', 0, 'Please read the first [section] of the report before the meeting.')]			해석이 똑같은 예문
+역에 도착하면 전화해 주세요.	examples.ko	[('call#v', 0, 'Please [call] me when you get to the station.'), ('once#conj', 2, 'Call me [once] you arrive at the station.')]			해석이 똑같은 예문
+너무 추워서 모자 안에서도 귀가 아팠다.	examples.ko	[('ear#n', 1, 'It was so cold that my [ear] hurt even under the hat.'), ('ear#n', 2, 'It was so cold that my [ears] hurt even under the hat.')]			해석이 똑같은 예문
+지역 경제가 튼튼하면 소규모 사업체가 번창할 수 있다.	examples.ko	[('flourish#v', 0, 'Small businesses can [flourish] when the local economy is strong.'), ('thrive#v', 0, 'Small businesses can [thrive] when the local economy is strong.')]			해석이 똑같은 예문
+거미는 다리가 여덟 개라서 곤충이 아니다.	examples.ko	[('insect#n', 1, 'A spider is not an [insect] because it has eight legs.'), ('insect#n', 2, 'Spiders are not [insects], because they have eight legs.')]			해석이 똑같은 예문
+그 칼은 아주 날카로우니 조심하세요.	examples.ko	[('knife#n', 0, "Be careful with that [knife], because it's very sharp."), ('sharp#adj', 0, 'Be careful with that knife; it is very [sharp].')]			해석이 똑같은 예문
+그는 책을 마저 쓰려고 산속의 작은 집으로 이사했다.	examples.ko	[('mountain#n', 1, 'He moved to a small house on the [mountain] to finish writing his book.'), ('mountain#n', 2, 'He moved to a small house in the [mountains] to finish writing his book.')]			해석이 똑같은 예문
+좁은 오솔길이 숲을 지나 호수로 이어진다.	examples.ko	[('path#n', 0, 'A narrow [path] leads through the forest to the lake.'), ('pathway#n', 0, 'A narrow [pathway] leads through the forest to the lake.')]			해석이 똑같은 예문
+문제를 해결하는 동안 기다려 주셔서 감사합니다.	examples.ko	[('patience#n', 2, 'Thank you for your [patience] while we fix the problem.'), ('patient#adj', 2, 'Thank you for being [patient] while we fix the problem.')]			해석이 똑같은 예문
+내가 승강장에 닿기 몇 초 전에 열차가 떠났다.	examples.ko	[('second#n#unit of time', 1, 'The train left just a few [seconds] before I got to the platform.'), ('second#n#unit of time', 2, 'The train left a few [seconds] before I got to the platform.')]			해석이 똑같은 예문
+activate#v	definition	to make something start working or become active		['active']	풀이에 같은 뿌리 말
+aftermath#n	definition	the situation that exists after a bad event, such as a war or accident		['after']	풀이에 같은 뿌리 말
+afterwards#adv	definition	at a later time, after something has happened		['after']	풀이에 같은 뿌리 말
+backwards#adv	definition	toward the back, or in the opposite order		['back']	풀이에 같은 뿌리 말
+battlefield#n	definition	a place where a battle is taking place or has taken place		['battle']	풀이에 같은 뿌리 말
+childhood#n	definition	the time of your life when you are a young child		['child']	풀이에 같은 뿌리 말
+coloured#adj	definition	having a particular colour or colours		['colour', 'colours']	풀이에 같은 뿌리 말
+colourful#adj	definition	having many bright colours, or full of interest		['colours']	풀이에 같은 뿌리 말
+commissioner#n	definition	a member of an official commission or an official in charge of a public service or organization		['commission']	풀이에 같은 뿌리 말
+communist#adj	definition	relating to, based on, or supporting communism		['communism']	풀이에 같은 뿌리 말
+comparable#adj	definition	similar enough in size or quality to be compared with something else		['compared']	풀이에 같은 뿌리 말
+comparative#adj	definition	involving a comparison, or having a particular quality when compared with something else		['compared']	풀이에 같은 뿌리 말
+copyright#n	definition	the legal right to control who can copy or sell a creative work		['copy']	풀이에 같은 뿌리 말
+corporate#adj	definition	relating to a company or corporation		['corporation']	풀이에 같은 뿌리 말
+county#n	definition	an area of a country with its own local government		['country']	풀이에 같은 뿌리 말
+desktop#n	definition	a computer made to stay on a desk, not to be carried around		['desk']	풀이에 같은 뿌리 말
+differentiate#v	definition	to recognize the difference between things, or to make something clearly different from others		['different']	풀이에 같은 뿌리 말
+eastern#adj	definition	in or from the east of a place		['east']	풀이에 같은 뿌리 말
+footprint#n	definition	a mark left on a surface by a foot, a shoe, or an animal's paw		['foot']	풀이에 같은 뿌리 말
+format#n	definition	the way something is arranged or the form in which it is made		['form']	풀이에 같은 뿌리 말
+gaming#n	definition	the activity of playing video games		['games']	풀이에 같은 뿌리 말
+handful#n	definition	the amount you can hold in one hand, or a small number of people or things		['hand']	풀이에 같은 뿌리 말
+historic#adj	definition	important in history or old and famous		['history']	풀이에 같은 뿌리 말
+ideal#n	definition	a perfect idea or standard that people try to reach		['idea']	풀이에 같은 뿌리 말
+kingdom#n	definition	a country that is ruled by a king or queen		['king']	풀이에 같은 뿌리 말
+landscape#n	definition	everything you can see when you look across an area of land		['land']	풀이에 같은 뿌리 말
+lesser#adj	definition	smaller or less important than something else		['less']	풀이에 같은 뿌리 말
+lifelong#adj	definition	lasting for all of a person's life		['life']	풀이에 같은 뿌리 말
+lighting#n	definition	the lamps or light used to light a room or place		['light', 'light']	풀이에 같은 뿌리 말
+linear#adj	definition	in a straight line, or going directly from one step to the next		['line']	풀이에 같은 뿌리 말
+long-standing#adj	definition	having existed or continued for a long time		['long']	풀이에 같은 뿌리 말
+long-term#adj	definition	lasting or planned for a long time		['long']	풀이에 같은 뿌리 말
+machinery#n	definition	machines in general, or the moving parts of a machine		['machines', 'machine']	풀이에 같은 뿌리 말
+magnetic#adj	definition	relating to magnets or magnetism, or having the properties of a magnet		['magnets', 'magnetism', 'magnet']	풀이에 같은 뿌리 말
+mainland#n	definition	the main area of land of a country, not including nearby islands		['main']	풀이에 같은 뿌리 말
+measurement#n	definition	the act of measuring something, or a value obtained by measuring it		['measuring', 'measuring']	풀이에 같은 뿌리 말
+newsletter#n	definition	a short report of news sent regularly to people who are interested		['news']	풀이에 같은 뿌리 말
+northern#adj	definition	in or from the part of a place that is toward the north		['north']	풀이에 같은 뿌리 말
+novelist#n	definition	a person who writes novels		['novels']	풀이에 같은 뿌리 말
+nuclear#adj	definition	relating to the nucleus of an atom or to energy released by changes in it		['nucleus']	풀이에 같은 뿌리 말
+partial#adj	definition	not complete, covering only a part		['part']	풀이에 같은 뿌리 말
+participant#n	definition	a person who takes part in an activity or event		['part']	풀이에 같은 뿌리 말
+participate#v	definition	to take part in an activity or event		['part']	풀이에 같은 뿌리 말
+participation#n	definition	the act of taking part in an activity or event		['part']	풀이에 같은 뿌리 말
+politician#n	definition	a person who is actively involved in politics, especially one who holds or seeks public office		['politics']	풀이에 같은 뿌리 말
+presently#adv	definition	at the present time, or after a short time		['present']	풀이에 같은 뿌리 말
+presidency#n	definition	the office of president, or the period during which someone holds it		['president']	풀이에 같은 뿌리 말
+presidential#adj	definition	relating to a country's president, the office of president, or an election for that office		['president', 'president']	풀이에 같은 뿌리 말
+princess#n	definition	the daughter of a king or queen, or the wife of a prince		['prince']	풀이에 같은 뿌리 말
+provincial#adj	definition	relating to a province, which is a large area of a country		['province']	풀이에 같은 뿌리 말
+publication#n	definition	the act of making a book, article, or report available to the public in print or online		['public']	풀이에 같은 뿌리 말
+qualified#adj	definition	having the training, experience, or qualifications needed to do a particular job		['qualifications']	풀이에 같은 뿌리 말
+realistic#adj	definition	based on what is possible or true in real life		['real']	풀이에 같은 뿌리 말
+receiver#n	definition	a device that receives signals, or the part of a telephone that you hold to your ear		['receives']	풀이에 같은 뿌리 말
+reflection#n	definition	the bouncing back of light, heat, or sound from a surface, or an image formed when light is reflected		['reflected']	풀이에 같은 뿌리 말
+risky#adj	definition	involving a risk of harm, loss, or failure		['risk']	풀이에 같은 뿌리 말
+saving#n	definition	money or time that is saved, or the practice of putting money aside for future use		['saved']	풀이에 같은 뿌리 말
+sexuality#n	definition	a person's sexual feelings and the kinds of people they are attracted to		['sexual']	풀이에 같은 뿌리 말
+short-term#adj	definition	lasting for only a short time		['short']	풀이에 같은 뿌리 말
+shortly#adv	definition	a short time from now, or a short time before or after a particular event		['short', 'short']	풀이에 같은 뿌리 말
+socialist#adj	definition	relating to socialism, which favors social ownership or control of major industries and productive resources		['socialism', 'social']	풀이에 같은 뿌리 말
+somehow#adv	definition	in some way that you do not know or cannot explain		['some']	풀이에 같은 뿌리 말
+southern#adj	definition	in or from the part of a place that is toward the south		['south']	풀이에 같은 뿌리 말
+transit#n	definition	the movement of people or goods from one place to another, or a public transport system		['transport']	풀이에 같은 뿌리 말
+underwear#n	definition	clothes that you wear next to your skin, under your other clothes		['under']	풀이에 같은 뿌리 말
+vaccination#n	definition	the act of giving someone a vaccine to help protect them against a disease		['vaccine']	풀이에 같은 뿌리 말
+western#adj	definition	in or from the west of a place, or relating to the countries and cultures of the West		['west', 'west']	풀이에 같은 뿌리 말
+wildlife#n	definition	wild animals and plants that live naturally in nature		['wild']	풀이에 같은 뿌리 말
+workforce#n	definition	all the people who work for a company or in a country		['work']	풀이에 같은 뿌리 말
+worldwide#adj	definition	happening or existing in all parts of the world		['world']	풀이에 같은 뿌리 말
+worsen#v	definition	to become worse or to make something worse		['worse', 'worse']	풀이에 같은 뿌리 말
+youngster#n	definition	a young person, or a child who is not yet grown		['young']	풀이에 같은 뿌리 말
+['appropriate#adj', 'proper#adj']	definition	right or suitable for a particular situation		뜻이 정말 같을 수 있다	두 단어 풀이가 똑같음
+['compulsory#adj', 'mandatory#adj']	definition	required by a rule or law, so you must do it		뜻이 정말 같을 수 있다	두 단어 풀이가 똑같음
+['consequently#adv', 'thus#adv']	definition	as a result of what has just been said		뜻이 정말 같을 수 있다	두 단어 풀이가 똑같음
+['deadly#adj', 'lethal#adj']	definition	able to cause death		뜻이 정말 같을 수 있다	두 단어 풀이가 똑같음
+['frighten#v', 'scare#v']	definition	to make someone feel afraid		뜻이 정말 같을 수 있다	두 단어 풀이가 똑같음
+['immense#adj', 'vast#adj']	definition	extremely large in size or amount		뜻이 정말 같을 수 있다	두 단어 풀이가 똑같음
+['inhabitant#n', 'resident#n']	definition	a person who lives in a particular place		뜻이 정말 같을 수 있다	두 단어 풀이가 똑같음
+['meanwhile#adv', 'whilst#conj']	definition	during the time that something else is happening		뜻이 정말 같을 수 있다	두 단어 풀이가 똑같음
+['minute#adj', 'tiny#adj']	definition	extremely small		뜻이 정말 같을 수 있다	두 단어 풀이가 똑같음
+['nevertheless#adv', 'nonetheless#adv']	definition	in spite of what has just been said		뜻이 정말 같을 수 있다	두 단어 풀이가 똑같음
+['odds#n', 'probability#n']	definition	how likely it is that something will happen		뜻이 정말 같을 수 있다	두 단어 풀이가 똑같음
+['outline#n', 'summary#n']	definition	a short description of the main points of something		뜻이 정말 같을 수 있다	두 단어 풀이가 똑같음
+['replacement#n', 'substitute#n']	definition	a person or thing that takes the place of another		뜻이 정말 같을 수 있다	두 단어 풀이가 똑같음
+['short-term#adj', 'temporary#adj']	definition	lasting for only a short time		뜻이 정말 같을 수 있다	두 단어 풀이가 똑같음
+['totally#adv', 'wholly#adv']	definition	completely, in every way		뜻이 정말 같을 수 있다	두 단어 풀이가 똑같음
+['vote#n', 'voting#n']	definition	the act of choosing someone or something by marking a paper or raising a hand		뜻이 정말 같을 수 있다	두 단어 풀이가 똑같음
+pad#n	collocations[0]	a note[pad] | 메모장		다른 단어의 일부	연어 대괄호가 낱말 속
+rail#n	collocations[2]	a hand[rail] | 난간		다른 단어의 일부	연어 대괄호가 낱말 속
+worm#n	collocations[1]	book[worm] | 책벌레		다른 단어의 일부	연어 대괄호가 낱말 속
+cheer#v	collocations	['cheer for', 'cheer up', 'cheer on']		['~을 응원하다', '기운을 북돋다', '~을 응원하다']	한 단어 연어 해석이 겹침
+divide#v	collocations	['divide into', 'divide by', 'divide up']		['~로 나누다', '~로 나누다', '나눠 갖다']	한 단어 연어 해석이 겹침
+ethic#n	collocations	['a work ethic', 'professional ethics', 'a strong ethic']		['직업 윤리', '직업 윤리', '강한 윤리의식']	한 단어 연어 해석이 겹침
+horn#n	collocations	['honk the horn', 'sound the horn', 'car horn']		['경적을 울리다', '경적을 울리다', '자동차 경적']	한 단어 연어 해석이 겹침
+lean#v	collocations	['lean against', 'lean forward', 'lean on']		['~에 기대다', '몸을 앞으로 숙이다', '~에 기대다']	한 단어 연어 해석이 겹침
+non-profit#adj	collocations	['a non-profit organization', 'non-profit group', 'the non-profit sector']		['비영리 단체', '비영리 단체', '비영리 부문']	한 단어 연어 해석이 겹침
+point#v	collocations	['point at', 'point to', 'point out']		['~을 가리키다', '~을 가리키다', '지적하다']	한 단어 연어 해석이 겹침
+principal#n	collocations	['school principal', 'the principal reason', 'principal of the school']		['학교 교장', '주된 이유', '학교 교장']	한 단어 연어 해석이 겹침
+abolish slavery	collocations.ko	[('abolish#v', '[abolish] slavery', '노예 제도를 폐지하다'), ('slavery#n', 'abolish [slavery]', '노예제를 폐지하다')]			같은 연어의 해석이 줄마다 다름
+measure accurately	collocations.ko	[('accurately#adv', 'measure [accurately]', '정확히 재다'), ('measure#v', '[measure] accurately', '정확히 측정하다')]			같은 연어의 해석이 줄마다 다름
+an all-time low	collocations.ko	[('all-time#adj', 'an [all-time] low', '사상 최저치'), ('low#n', 'an all-time [low]', '역대 최저')]			같은 연어의 해석이 줄마다 다름
+submit an application	collocations.ko	[('application#n', 'submit an [application]', '신청서를 제출하다'), ('submit#v', '[submit] an application', '지원서를 제출하다')]			같은 연어의 해석이 줄마다 다름
+archive footage	collocations.ko	[('archive#n', '[archive] footage', '기록 영상'), ('footage#n', 'archive [footage]', '자료 영상')]			같은 연어의 해석이 줄마다 다름
+closely associated	collocations.ko	[('associate#v', 'closely [associated]', '밀접하게 연관된'), ('associated#adj', 'closely [associated]', '밀접하게 관련된')]			같은 연어의 해석이 줄마다 다름
+swing a bat	collocations.ko	[('bat#n', 'swing a [bat]', '배트를 휘두르다'), ('swing#v', '[swing] a bat', '방망이를 휘두르다')]			같은 연어의 해석이 줄마다 다름
+beyond repair	collocations.ko	[('beyond#prep', '[beyond] repair', '수리가 불가능한'), ('repair#n', 'beyond [repair]', '수리 불가능한')]			같은 연어의 해석이 줄마다 다름
+slam on the brakes	collocations.ko	[('brake#n', 'slam on the [brakes]', '급제동하다'), ('slam#v', '[slam] on the brakes', '급브레이크를 밟다')]			같은 연어의 해석이 줄마다 다름
+breathe deeply	collocations.ko	[('breathe#v', '[breathe] deeply', '깊게 숨 쉬다'), ('deeply#adv', 'breathe [deeply]', '깊이 숨 쉬다')]			같은 연어의 해석이 줄마다 다름
+burst into tears	collocations.ko	[('burst#v', '[burst] into tears', '울음을 터뜨리다'), ('tear#n', 'burst into [tears]', '눈물을 터뜨리다')]			같은 연어의 해석이 줄마다 다름
+cabin crew	collocations.ko	[('cabin#n', '[cabin] crew', '객실 승무원'), ('crew#n', 'cabin [crew]', '승무원')]			같은 연어의 해석이 줄마다 다름
+proceed with caution	collocations.ko	[('caution#n', 'proceed with [caution]', '조심해서 진행하다'), ('proceed#v', '[proceed] with caution', '조심스럽게 진행하다')]			같은 연어의 해석이 줄마다 다름
+senior citizen	collocations.ko	[('citizen#n', 'senior [citizen]', '노인'), ('senior#adj', '[senior] citizen', '고령자')]			같은 연어의 해석이 줄마다 다름
+stage a comeback	collocations.ko	[('comeback#n', 'stage a [comeback]', '복귀하다'), ('stage#v', '[stage] a comeback', '재기하다')]			같은 연어의 해석이 줄마다 다름
+consist mainly of	collocations.ko	[('consist#v', '[consist] mainly of', '주로 ~로 구성되다'), ('mainly#adv', 'consist [mainly] of', '주로 ~로 이루어지다')]			같은 연어의 해석이 줄마다 다름
+deadly poison	collocations.ko	[('deadly#adj', '[deadly] poison', '맹독'), ('poison#n', 'deadly [poison]', '치명적인 독')]			같은 연어의 해석이 줄마다 다름
+spark a debate	collocations.ko	[('debate#n', 'spark a [debate]', '논쟁을 일으키다'), ('spark#v', '[spark] a debate', '논쟁을 촉발하다')]			같은 연어의 해석이 줄마다 다름
+place emphasis on	collocations.ko	[('emphasis#n', 'place [emphasis] on', '~을 강조하다'), ('place#v', '[place] emphasis on', '~에 중점을 두다')]			같은 연어의 해석이 줄마다 다름
+fear the worst	collocations.ko	[('fear#v', '[fear] the worst', '최악을 걱정하다'), ('worst#n', 'fear the [worst]', '최악을 우려하다')]			같은 연어의 해석이 줄마다 다름
+the force of gravity	collocations.ko	[('force#n', 'the [force] of gravity', '중력'), ('gravity#n', 'the force of [gravity]', '중력의 힘')]			같은 연어의 해석이 줄마다 다름
+lay the foundation	collocations.ko	[('foundation#n', 'lay the [foundation]', '기초를 놓다'), ('lay#v', '[lay] the foundation', '토대를 놓다')]			같은 연어의 해석이 줄마다 다름
+fuel speculation	collocations.ko	[('fuel#v', '[fuel] speculation', '추측을 부추기다'), ('speculation#n', 'fuel [speculation]', '억측을 부추기다')]			같은 연어의 해석이 줄마다 다름
+heal a wound	collocations.ko	[('heal#v', '[heal] a wound', '상처를 치유하다'), ('wound#n', 'heal a [wound]', '상처가 아물다')]			같은 연어의 해석이 줄마다 다름
+highly unlikely	collocations.ko	[('highly#adv', '[highly] unlikely', '가능성이 매우 낮은'), ('unlikely#adj', 'highly [unlikely]', '가능성이 아주 낮은')]			같은 연어의 해석이 줄마다 다름
+intended for	collocations.ko	[('intend#v', '[intended] for', '~를 위한'), ('intended#adj', '[intended] for', '~을 위한')]			같은 연어의 해석이 줄마다 다름
+a magic trick	collocations.ko	[('magic#n', 'a [magic] trick', '마술 묘기'), ('trick#n', 'a magic [trick]', '마술')]			같은 연어의 해석이 줄마다 다름
+profit margin	collocations.ko	[('margin#n', 'profit [margin]', '이윤 폭'), ('profit#n', '[profit] margin', '이윤율')]			같은 연어의 해석이 줄마다 다름
+a smart move	collocations.ko	[('move#n', 'a smart [move]', '영리한 조치'), ('smart#adj', 'a [smart] move', '영리한 수')]			같은 연어의 해석이 줄마다 다름
+mutual respect	collocations.ko	[('mutual#adj', '[mutual] respect', '상호 존중'), ('respect#n', 'mutual [respect]', '서로에 대한 존중')]			같은 연어의 해석이 줄마다 다름
+positives and negatives	collocations.ko	[('negative#n', 'positives and [negatives]', '장점과 단점'), ('positive#n', '[positives] and negatives', '장단점')]			같은 연어의 해석이 줄마다 다름
+overturn a ruling	collocations.ko	[('overturn#v', '[overturn] a ruling', '판결을 번복하다'), ('ruling#n', 'overturn a [ruling]', '판결을 뒤집다')]			같은 연어의 해석이 줄마다 다름
+peer pressure	collocations.ko	[('peer#n', '[peer] pressure', '또래 압력'), ('pressure#n', 'peer [pressure]', '또래 압박')]			같은 연어의 해석이 줄마다 다름
+swallow your pride	collocations.ko	[('pride#n', 'swallow your [pride]', '자존심을 굽히다'), ('swallow#v', '[swallow] your pride', '자존심을 누르다')]			같은 연어의 해석이 줄마다 다름
+a protein shake	collocations.ko	[('protein#n', 'a [protein] shake', '프로틴 쉐이크'), ('shake#n', 'a protein [shake]', '단백질 셰이크')]			같은 연어의 해석이 줄마다 다름
+racial tension	collocations.ko	[('racial#adj', '[racial] tension', '인종 간 긴장'), ('tension#n', 'racial [tension]', '인종 갈등')]			같은 연어의 해석이 줄마다 다름
+scratch the surface	collocations.ko	[('scratch#v', '[scratch] the surface', '겉만 건드리다'), ('surface#n', 'scratch the [surface]', '겉핥기만 하다')]			같은 연어의 해석이 줄마다 다름
+withdraw troops	collocations.ko	[('troop#n', 'withdraw [troops]', '병력을 철수시키다'), ('withdraw#v', '[withdraw] troops', '군대를 철수시키다')]			같은 연어의 해석이 줄마다 다름
+address#v	hook.ko	address(주소)처럼 정확히 겨냥 → 문제를 정면으로 겨눠 → 해결하다		대표 뜻: 다루다, 대처하다	고리 끝이 대표 뜻과 다름
+arguably#adv	hook.ko	argue(주장하다) + able + y → 따지면 주장할 수 있는 → 거의 틀림없이		대표 뜻: 충분히 ~라고 볼 수 있다, ~라고 해도 무리가 없다	고리 끝이 대표 뜻과 다름
+determination#n	hook.ko	determine(정하다) + ation → 마음을 딱 정하고 안 흔들리는 → 결단력		대표 뜻: 굳은 결심, 강한 의지	고리 끝이 대표 뜻과 다름
+endorsement#n	hook.ko	endorse(보증하다)+ment → 유명 스타가 "이거 좋아요" 해 주는 보증 → 지지, 보증		대표 뜻: 공개적인 지지, 추천	고리 끝이 대표 뜻과 다름
+imagery#n	hook.ko	image(이미지) + ry(모음) → 머릿속 이미지가 줄줄이 → 이미지, 형상화		대표 뜻: 심상, 생생한 이미지를 떠올리게 하는 묘사	고리 끝이 대표 뜻과 다름
+implication#n	hook.ko	im(안에) + plic(접다) → 말속에 접어 넣은 뜻 → 함축		대표 뜻: 파급 효과, 시사점	고리 끝이 대표 뜻과 다름
+line#v	hook.ko	퍼레이드 길 양쪽에 사람들이 선처럼 늘어선 모습 → 줄 서다		대표 뜻: 줄지어 서다, ~을 따라 늘어서다	고리 끝이 대표 뜻과 다름
+seeker#n	hook.ko	seek(찾다) + er → 일자리를 찾아 헤매는 사람 → 찾는 사람, 구직자		대표 뜻: 무언가를 찾거나 구하는 사람	고리 끝이 대표 뜻과 다름
+spell#n	hook.ko	마법 「스펠」을 외우는 짧은 시간 → 한동안, 잠시		대표 뜻: (특정 상태가 이어지는) 기간	고리 끝이 대표 뜻과 다름
+sue#v	hook.ko	lawsuit(소송)과 짝 → 억울해서 법정에 소송을 거는 → 고소하다		대표 뜻: 소송을 제기하다, 제소하다	고리 끝이 대표 뜻과 다름
+being#n	hook.ko	be(있다) + ing → 지금 있는 것 → 존재, 생명체		대표 뜻: 존재함, 실재	고리 끝이 대표 뜻과 다름
+cult#n	hook.ko	소수가 광적으로 빠지는 「컬트」 영화 → 사이비 종교, 숭배		대표 뜻: 사이비 종교 집단	고리 끝이 대표 뜻과 다름
+driving#adj	hook.ko	drive(몰다) + ing → 앞으로 몰아가는 → 추진하는, 맹렬한		대표 뜻: 원동력이 되는, 추진력을 주는	고리 끝이 대표 뜻과 다름
+fatal#adj	hook.ko	fate(운명)와 앞 글자가 같은 fatal → 운명이 끝나 버리는 → 치명적인		대표 뜻: 죽음을 초래하는, 치사성의	고리 끝이 대표 뜻과 다름
+invoke#v	hook.ko	in + voke(voice 소리) → 이름을 소리 내어 불러내다 → 들먹이다, 불러일으키다		대표 뜻: 근거로 들다, (권리 등을) 행사하다	고리 끝이 대표 뜻과 다름
+lane#n	hook.ko	수영장 「레인」에 선이 그어진 길 → 차선, 좁은 길		대표 뜻: 차로, (수영장의) 레인	고리 끝이 대표 뜻과 다름
+rhetoric#n	hook.ko	「레토릭」 = 말을 멋있게 꾸미는 기술 → 수사학, 화려한 말		대표 뜻: 미사여구, 번지르르한 말	고리 끝이 대표 뜻과 다름
+buck#n	hook.ko	철자 똑같은 두 뜻, 수사슴 한 마리와 1달러 → 달러, 수사슴		대표 뜻: 달러	고리에 영어 조각이 없음
+cave#n	hook.ko	철자 c 는 입구가 열린 동굴 모양 → 벽에 쑥 파인 곳 → 동굴		대표 뜻: 동굴	고리에 영어 조각이 없음
+debt#n	hook.ko	b는 소리 안 나도 빚은 소리 없이 쌓인다 → 빚, 부채		대표 뜻: 빚, 부채	고리에 영어 조각이 없음
+doubt#n	hook.ko	b는 소리를 못 내는 묵음 → 말하기 망설이며 갸웃하는 → 의심, 의문		대표 뜻: 의심, 의문	고리에 영어 조각이 없음
+extent#n	hook.ko	텐트를 어디까지 넓게 쳤나 그 넓이 → 정도, 범위		대표 뜻: 정도, 범위	고리에 영어 조각이 없음
+line#v	hook.ko	퍼레이드 길 양쪽에 사람들이 선처럼 늘어선 모습 → 줄 서다		대표 뜻: 줄지어 서다, ~을 따라 늘어서다	고리에 영어 조각이 없음
+acre#n	etymology.ko	원래 '탁 트인 들판'이었다가 땅 넓이 단위가 됨		대표 뜻: 에이커	어원 끝말이 대표 뜻과 다름
+algorithm#n	etymology.ko	9세기 페르시아 수학자 알콰리즈미(al-Khwarizmi)의 이름에서 → 계산 절차		대표 뜻: 알고리즘	어원 끝말이 대표 뜻과 다름
+casino#n	etymology.ko	이탈리아어 '작은 집'(casa)에서 → 사교·놀이 별장 → 도박장		대표 뜻: 카지노	어원 끝말이 대표 뜻과 다름
+cemetery#n	etymology.ko	그리스어 koimeterion(잠자는 곳)에서 → 묘지		대표 뜻: 공동묘지	어원 끝말이 대표 뜻과 다름
+cruise#n	etymology.ko	네덜란드어 kruisen(가로질러 다니다, kruis=십자)에서 → 배로 돌아다니는 여행		대표 뜻: 유람선 여행, 크루즈	어원 끝말이 대표 뜻과 다름
+figure#v	etymology.ko	모양을 빚다(라틴어 figura)에서 → 셈하다 → ~라고 생각하다		대표 뜻: ~이라고 생각하다	어원 끝말이 대표 뜻과 다름
+incur#v	etymology.ko	안으로 달려들다 → 떠안다, 초래하다		대표 뜻: (비용을) 부담하게 되다, (손실을) 입다, (벌금을) 물게 되다	어원 끝말이 대표 뜻과 다름
+mere#adj	etymology.ko	라틴어 merus(섞이지 않은 순수한)에서 → '오직 ~뿐인'으로 바뀜		대표 뜻: 단지 ~에 불과한, 겨우	어원 끝말이 대표 뜻과 다름
+price#v	etymology.ko	라틴어 pretium(값·가치)에서 온 price를 동사로 써서 → 값을 매기다		대표 뜻: 가격을 매기다	어원 끝말이 대표 뜻과 다름
+render#v	etymology.ko	되돌려 내주다 → 어떤 상태로 만들어 주다		대표 뜻: ~하게 만들다	어원 끝말이 대표 뜻과 다름
+resign#v	etymology.ko	봉인을 풀어 취소하다 → 직책을 내놓다		대표 뜻: 사임하다, 사직하다	어원 끝말이 대표 뜻과 다름
+subject#adj	etymology.ko	아래에 놓인 → ~의 지배를 받기 쉬운		대표 뜻: ~을 받기 쉬운, ~의 대상인	어원 끝말이 대표 뜻과 다름
+surrounding#adj	etymology.ko	원래 '넘쳐흐르다'(super+unda 물결)였다가 round 와 섞여 '둘러싸다'로 바뀜		대표 뜻: 주변의, 인근의	어원 끝말이 대표 뜻과 다름
+absolute#adj	etymology.parts	[('ab-', '떨어져'), ('solv', '풀다'), ('-ute', '')]		뜻이 거의 없는 어미일 수 있다	어원 조각의 뜻이 빔
+activation#n	etymology.parts	[('act', '행동하다'), ('-iv', ''), ('-ation', '~하게 함')]		뜻이 거의 없는 어미일 수 있다	어원 조각의 뜻이 빔
+acute#adj	etymology.parts	[('ac', '날카로운'), ('-ute', '')]		뜻이 거의 없는 어미일 수 있다	어원 조각의 뜻이 빔
+agricultural#adj	etymology.parts	[('agri', '밭'), ('cult', '가꾸다'), ('-ure', ''), ('-al', '~의')]		뜻이 거의 없는 어미일 수 있다	어원 조각의 뜻이 빔
+characteristic#n	etymology.parts	[('character', '특징'), ('-ist', ''), ('-ic', '~의 것')]		뜻이 거의 없는 어미일 수 있다	어원 조각의 뜻이 빔
+close#n	etymology.parts	[('clos', '닫다'), ('-e', '')]		뜻이 거의 없는 어미일 수 있다	어원 조각의 뜻이 빔
+commissioner#n	etymology.parts	[('com-', '함께'), ('miss', '보내다'), ('-ion', ''), ('-er', '~하는 사람')]		뜻이 거의 없는 어미일 수 있다	어원 조각의 뜻이 빔
+constitutional#adj	etymology.parts	[('con-', '함께'), ('stitut', '세우다'), ('-ion', ''), ('-al', '~의')]		뜻이 거의 없는 어미일 수 있다	어원 조각의 뜻이 빔
+contribute#v	etymology.parts	[('con-', '함께'), ('tribut', '내주다'), ('-e', '')]		뜻이 거의 없는 어미일 수 있다	어원 조각의 뜻이 빔
+cure#v	etymology.parts	[('cur', '돌봄'), ('-e', '')]		뜻이 거의 없는 어미일 수 있다	어원 조각의 뜻이 빔
+desperately#adv	etymology.parts	[('de-', '없는'), ('sper', '희망'), ('-ate', ''), ('-ly', '')]		뜻이 거의 없는 어미일 수 있다	어원 조각의 뜻이 빔
+fame#n	etymology.parts	[('fam', '말·소문'), ('-e', '')]		뜻이 거의 없는 어미일 수 있다	어원 조각의 뜻이 빔
+favour#v	etymology.parts	[('fav', '호의를 베풀다'), ('-or', '')]		뜻이 거의 없는 어미일 수 있다	어원 조각의 뜻이 빔
+former#adj	etymology.parts	[('form', '먼저의'), ('-er', '')]		뜻이 거의 없는 어미일 수 있다	어원 조각의 뜻이 빔
+frustrated#adj	etymology.parts	[('frustr', '헛되이'), ('-ate', ''), ('-ed', '~된')]		뜻이 거의 없는 어미일 수 있다	어원 조각의 뜻이 빔
+fundraising#n	etymology.parts	[('fund', '기금'), ('raise', '모으다'), ('-ing', '')]		뜻이 거의 없는 어미일 수 있다	어원 조각의 뜻이 빔
+increasingly#adv	etymology.parts	[('in-', '안에'), ('cre', '자라다'), ('-ing', ''), ('-ly', '')]		뜻이 거의 없는 어미일 수 있다	어원 조각의 뜻이 빔
+ironically#adv	etymology.parts	[('iron', '시치미 떼기'), ('-ic', '~의'), ('-al', ''), ('-ly', '~하게')]		뜻이 거의 없는 어미일 수 있다	어원 조각의 뜻이 빔
+mathematical#adj	etymology.parts	[('mathemat', '배움·학문'), ('-ic', ''), ('-al', '~의')]		뜻이 거의 없는 어미일 수 있다	어원 조각의 뜻이 빔
+meaningful#adj	etymology.parts	[('mean', '뜻하다'), ('-ing', ''), ('-ful', '가득한')]		뜻이 거의 없는 어미일 수 있다	어원 조각의 뜻이 빔
+medium#n	etymology.parts	[('medi', '가운데'), ('-um', '')]		뜻이 거의 없는 어미일 수 있다	어원 조각의 뜻이 빔
+occasional#adj	etymology.parts	[('oc-', '향해'), ('cas', '떨어지다'), ('-ion', ''), ('-al', '~의')]		뜻이 거의 없는 어미일 수 있다	어원 조각의 뜻이 빔
+overseas#adv	etymology.parts	[('over', '넘어'), ('sea', '바다'), ('-s', '')]		뜻이 거의 없는 어미일 수 있다	어원 조각의 뜻이 빔
+predominantly#adv	etymology.parts	[('pre-', '앞서'), ('domin', '지배하다'), ('-ant', ''), ('-ly', '')]		뜻이 거의 없는 어미일 수 있다	어원 조각의 뜻이 빔
+prioritize#v	etymology.parts	[('prior', '먼저인'), ('-ity', ''), ('-ize', '~하게 하다')]		뜻이 거의 없는 어미일 수 있다	어원 조각의 뜻이 빔
+reliability#n	etymology.parts	[('re-', '다시'), ('li', '묶다'), ('-able', ''), ('-ity', '~함')]		뜻이 거의 없는 어미일 수 있다	어원 조각의 뜻이 빔
+relief#n	etymology.parts	[('re-', '다시'), ('lev', '가볍게 하다'), ('-ief', '')]		뜻이 거의 없는 어미일 수 있다	어원 조각의 뜻이 빔
+remainder#n	etymology.parts	[('re-', '뒤에'), ('main', '머무르다'), ('-der', '')]		뜻이 거의 없는 어미일 수 있다	어원 조각의 뜻이 빔
+status#n	etymology.parts	[('stat', '서다'), ('-us', '')]		뜻이 거의 없는 어미일 수 있다	어원 조각의 뜻이 빔
+universe#n	etymology.parts	[('uni-', '하나'), ('vers', '돌다'), ('-e', '')]		뜻이 거의 없는 어미일 수 있다	어원 조각의 뜻이 빔
+free#adj	examples	{2: 2, 1: 2}		뜻 카드에 낼 예문이 없다	대표 뜻 예문 없음
+great#adj	examples	{1: 2}		뜻 카드에 낼 예문이 없다	대표 뜻 예문 없음
+number#n	examples	{1: 2}		뜻 카드에 낼 예문이 없다	대표 뜻 예문 없음
+pop#n	examples	{1: 2}		뜻 카드에 낼 예문이 없다	대표 뜻 예문 없음
+possession#n	examples	{1: 3}		뜻 카드에 낼 예문이 없다	대표 뜻 예문 없음
+president#n	examples	{1: 2}		뜻 카드에 낼 예문이 없다	대표 뜻 예문 없음
+queen#n	examples	{1: 1, 2: 1}		뜻 카드에 낼 예문이 없다	대표 뜻 예문 없음
+variety#n	examples	{1: 2}		뜻 카드에 낼 예문이 없다	대표 뜻 예문 없음
+variety#n	examples[0].s	1	0	a huge/wide variety of 는 뜻 0 「여러 가지 종류」에 더 가깝다	예문 뜻 번호
+variety#n	examples[1].s	1	0	a huge/wide variety of 는 뜻 0 「여러 가지 종류」에 더 가깝다	예문 뜻 번호
+about#adj	tags	['change', 'function']			function 태그 의심
+behalf#n	tags	['relation', 'function']			function 태그 의심
+external#adj	tags	['science', 'function']			function 태그 의심
+following#n	tags	['thinking', 'function']			function 태그 의심
+inner#adj	tags	['daily', 'function']			function 태그 의심
+latter#adj	tags	['relation', 'function']			function 태그 의심
+next#n	tags	['daily', 'function']			function 태그 의심
+ought#v	tags	['thinking', 'function']			function 태그 의심
+respective#adj	tags	['relation', 'function', 'abstract']			function 태그 의심
+unable#adj	tags	['feeling', 'function']			function 태그 의심
+used to#adj	tags	['feeling', 'function']			function 태그 의심
+while#n	tags	['change', 'function']			function 태그 의심
+invisible#adj	tags	['abstract']			주제 태그 없음
+this#adv	tags	['function']			주제 태그 없음
+ellipsis	senses[neither#adv]	~도 …않다	~도 ~않다	다른 줄은 ~ 만 쓴다	뜻 표기
+ellipsis	senses[nor#conj]	~도 …않다	~도 ~않다	다른 줄은 ~ 만 쓴다	뜻 표기
+attribute#v	senses	~의 덕분[탓]으로 돌리다		대괄호를 쓴 뜻	뜻 표기
+counterpart#n	senses	대응하는 사람[것], 상대		대괄호를 쓴 뜻	뜻 표기
+double#adj	senses	두 배의 ‖ 두 배의, 2인용의			뜻이 겹침
+footprint#n	senses	발자국 ‖ (환경에 미치는 영향을 나타내는) 발자국, 환경 부담			뜻이 겹침
+panel#n	senses	패널, 전문가 위원단 ‖ 판, 패널			뜻이 겹침
+equivalent#n	examples[0].en	One euro is the [equivalent] of about 1.4 thousand won.	… about 1,400 won.	1.4 thousand won 은 어색하다	예문 내용
+pioneer#n	examples[1].en	Marie Curie was a [pioneer] in the study of radioactivity.		실존 인물 이름은 피하기로 했다	예문 내용
+working#adj	examples[1]	Is the elevator [working] today, or do we have to take the stairs?		형용사가 아니라 진행형 동사로 읽힌다	예문 내용
+similarly#adv	collocations[2]	[similarly], ...		점 셋이 그대로 보인다	연어 표기
+desert / dessert	homophones.ts			CMU 발음 사전에서 같음(약한 발음 포함). desert 는 동사일 때만	소리가 같거나 비슷한데 표에 없음
+do / due	homophones.ts			CMU 발음 사전에서 같음(약한 발음 포함). desert 는 동사일 때만	소리가 같거나 비슷한데 표에 없음
+addition / edition	homophones.ts			CMU 발음 사전에서 같음(약한 발음 포함). desert 는 동사일 때만	소리가 같거나 비슷한데 표에 없음
+ours / hours	homophones.ts			CMU 발음 사전에서 같음(약한 발음 포함). desert 는 동사일 때만	소리가 같거나 비슷한데 표에 없음
+our / are	homophones.ts			CMU 발음 사전에서 같음(약한 발음 포함). desert 는 동사일 때만	소리가 같거나 비슷한데 표에 없음
+win / when	homophones.ts			CMU 발음 사전에서 같음(약한 발음 포함). desert 는 동사일 때만	소리가 같거나 비슷한데 표에 없음
+for / fur	homophones.ts			CMU 발음 사전에서 같음(약한 발음 포함). desert 는 동사일 때만	소리가 같거나 비슷한데 표에 없음
+device / devise	homophones.ts			CMU 발음 사전에서 같음(약한 발음 포함). desert 는 동사일 때만	소리가 같거나 비슷한데 표에 없음
+minimum	irregular.json	없음	minima	규칙 꼴도 맞아서 없어도 틀린 것은 아니다	불규칙 변화 후보
+maximum	irregular.json	없음	maxima	규칙 꼴도 맞아서 없어도 틀린 것은 아니다	불규칙 변화 후보
+dive	irregular.json	없음	dived/dove	규칙 꼴도 맞아서 없어도 틀린 것은 아니다	불규칙 변화 후보
+referendum	irregular.json	없음	referendums/referenda	규칙 꼴도 맞아서 없어도 틀린 것은 아니다	불규칙 변화 후보
+stadium	irregular.json	없음	stadiums/stadia	규칙 꼴도 맞아서 없어도 틀린 것은 아니다	불규칙 변화 후보
+penny	irregular.json	없음	pennies/pence	규칙 꼴도 맞아서 없어도 틀린 것은 아니다	불규칙 변화 후보
+forum	irregular.json	없음	forums	규칙 꼴도 맞아서 없어도 틀린 것은 아니다	불규칙 변화 후보
+can#v	src/lib/wordForms.ts formKinds	caned 류		자료가 아니라 규칙의 문제	앱이 만드는 없는 꼴
+may#v	src/lib/wordForms.ts formKinds	mayed		자료가 아니라 규칙의 문제	앱이 만드는 없는 꼴
+must#v	src/lib/wordForms.ts formKinds	musted		자료가 아니라 규칙의 문제	앱이 만드는 없는 꼴
+ought#v	src/lib/wordForms.ts formKinds	oughted		자료가 아니라 규칙의 문제	앱이 만드는 없는 꼴
+shall#v	src/lib/wordForms.ts formKinds	shalled		자료가 아니라 규칙의 문제	앱이 만드는 없는 꼴
+will#v	src/lib/wordForms.ts formKinds	willed		자료가 아니라 규칙의 문제	앱이 만드는 없는 꼴
+be#v	src/lib/wordForms.ts formKinds	bes		자료가 아니라 규칙의 문제	앱이 만드는 없는 꼴
+have#v	src/lib/wordForms.ts formKinds	haves		자료가 아니라 규칙의 문제	앱이 만드는 없는 꼴
+(단어 345개)	clusters.json nn			문서에는 3개라고 되어 있다. 목록은 cand/cl_nn_bad.tsv	가까운 단어가 셋보다 적음
