@@ -137,7 +137,7 @@ function examText(date?: string): string {
  */
 let lastHome: HomeData | null = null
 
-export function Home({ go, onFeature, onStudy, startReq = 0, onStartHandled }: { go: (s: Screen) => void; /** 기능 하나로 바로 가기 (App.tsx openFeature) */ onFeature: (to: FeatureGo) => void; onStudy: (newCount: number) => void; startReq?: number; onStartHandled?: () => void }) {
+export function Home({ go, onFeature, onStudy, startReq = 0, onStartHandled }: { go: (s: Screen) => void; /** 기능 하나로 바로 가기 (App.tsx openFeature) */ onFeature: (to: FeatureGo, tab?: 'home') => void; onStudy: (newCount: number) => void; startReq?: number; onStartHandled?: () => void }) {
   const [d, setD] = useState<HomeData | null>(lastHome)
   useEffect(() => {
     if (d) lastHome = d
@@ -701,7 +701,7 @@ export function Home({ go, onFeature, onStudy, startReq = 0, onStartHandled }: {
                 void getKV<Partial<Settings>>('settings', {}).then((cur) => setKV('settings', { ...cur, streakGoal: g }))
               }}
             />
-            {d.sp && <StreakPlusPanel sp={d.sp} streak={streak} idle={d.due === 0 && newLeft === 0 && d.best > 0} onQuick={() => onFeature('quick')} onChange={(sp) => setD({ ...d, sp })} />}
+            {d.sp && <StreakPlusPanel sp={d.sp} streak={streak} idle={d.due === 0 && newLeft === 0 && d.best > 0} onQuick={() => onFeature('quick', 'home')} onChange={(sp) => setD({ ...d, sp })} />}
             <StreakGrid days={d.days} plus={!!d.sp} />
           </CardContent>
         </Card>
