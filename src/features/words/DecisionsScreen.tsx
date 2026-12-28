@@ -297,7 +297,7 @@ export function DecisionsScreen({ onExit, initial = 'known' }: { onExit: () => v
                               <PosTag pos={r.word.pos} />
                             </span>
                           )}
-                          <ChevronDown className={cn('size-4 shrink-0 text-muted-foreground transition-transform', isOpen && 'rotate-180')} />
+                          <ChevronDown className={cn('size-5 shrink-0 text-muted-foreground transition-transform', isOpen && 'rotate-180')} />
                         </span>
                         {/* 어디서 골랐는지는 뜻과 따로: 「회복하다, 되찾다, 지문」처럼 셋째 뜻으로 읽혔다 (12/22) */}
                         {(!isOpen || r.d.via) && (

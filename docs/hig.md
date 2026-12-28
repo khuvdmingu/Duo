@@ -126,6 +126,7 @@ iOS 모양의 대비 (WCAG 계산): 둘째 글자 `#98989f` 는 카드 위 5.9:1
   | `rounded-sm`, `rounded` | 글자 안의 표시 | 10, 4 | 7, 4 |
 
 - 고르는 단추(칩, 탭, 둘 중 고르기)의 고른 모양은 `border-primary bg-secondary text-secondary-foreground`, 안 고른 것은 `text-muted-foreground` 이다 (12/28). 꽉 찬 `bg-primary` 는 그 화면에서 실행하는 단추에만 쓴다.
+- 글자 옆 아이콘은 글자 12~13px 이면 14px(`size-3.5`), 그보다 크면 20px(`size-5`)이다. 목록 줄 끝의 화살표는 늘 20px 이고 줄어들지 않게 한다(`size-5 shrink-0`) (12/28 에 화면마다 재서 적음).
 - 위 제목 줄(`TopBar`) 바로 아래 내용은 `pt-2` 이상으로 시작한다 (12/28). 제목 줄의 흐림이 아래로 12px 내려와서, 붙여 두면 첫 줄이 반쯤 가려진다.
 - `src/hig.css` 에는 클래스 이름이 아니라 `data-slot` 으로만 쓴다. 레이어 밖 규칙이라 Tailwind 클래스를 늘 이긴다.
 - 모양에 따라 코드가 달라져야 하면 `useUiLook()` 을 쓴다.
