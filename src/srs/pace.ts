@@ -68,7 +68,9 @@ export function paceFromLogs(logs: LogRow[], now = Date.now()): Pace {
   const recent = logs.filter((l) => l.at >= today - 30 * DAY && l.at <= now)
   const sessions = sessionsOf(recent)
   // 답 하나에 드는 초: 8장 넘는 판만, 판마다 이어진 두 답 사이 시간의 가운데값 (소개를 읽느라 길어진 틈은 가운데값에 잡히지 않는다)
-  const per = sessions.filter((s) => s.length >= 8).map((s) => median(s.slice(1).map((l, i) => (l.at - s[i].at) / 1000)))
+  // 재지 않은 답은 뺀다 (12/28): 「10문제 확인」과 「철자만 틀림」은 한꺼번에 같은 시각으로 적혀, 기록이 적을 때 답 하나를 0초로 끌어내렸다
+  const timed = sessionsOf(recent.filter((l) => l.fmt !== 'check' && l.ms !== 0))
+  const per = timed.filter((s) => s.length >= 8).map((s) => median(s.slice(1).map((l, i) => (l.at - s[i].at) / 1000)))
   const measured = per.length >= 3
   const reviewSec = measured ? Math.min(40, Math.max(4, median(per))) : PACE_DEFAULT.reviewSec
   const newWordSec = measured ? Math.round(reviewSec * 2.5) : PACE_DEFAULT.newWordSec

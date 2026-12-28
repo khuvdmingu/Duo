@@ -86,3 +86,12 @@ describe('paceFromLogs — avgMeasured (12/10)', () => {
     expect(paceFromLogs([...session(1, 9, 61, 10), ...session(2, 9, 61, 10), ...session(3, 9, 61, 10)], NOW).avgMeasured).toBe(true)
   })
 })
+
+it('재지 않은 답(10문제 확인, 철자만 틀림)은 답 하나에 드는 초를 끌어내리지 않는다 (12/28)', () => {
+  // 한꺼번에 같은 시각으로 적힌 확인 10개를 네 번: 이것만 있으면 아직 잰 것이 없다
+  const checks = [1, 2, 3, 4].flatMap((d) => Array.from({ length: 10 }, () => ({ at: NOW - d * DAY, ms: 0, fmt: 'check', wordId: 'a', cardId: 'a|meaning', skill: 'meaning', rating: 2, correct: true }) as never))
+  expect(paceFromLogs(checks, NOW)).toMatchObject({ measured: false, reviewSec: PACE_DEFAULT.reviewSec })
+  // 진짜 판 셋(답 사이 10초)에 섞여도 10초 그대로
+  const real = [...session(1, 9, 12, 10), ...session(2, 9, 12, 10), ...session(3, 9, 12, 10)]
+  expect(paceFromLogs([...real, ...checks], NOW).reviewSec).toBe(paceFromLogs(real, NOW).reviewSec)
+})
