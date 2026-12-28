@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { recordNewWord } from '@/srs/streak'
 import { Burst, Count, Hero, useBeat, useCue } from '@/components/beat/Beat'
 import { cues, HERO_HIT } from '@/components/beat/cue'
@@ -44,6 +44,11 @@ export function ReadingScreen({ onExit, startId }: { onExit: () => void; startId
   const [done, setDone] = useState<Done>({})
   const [open, setOpen] = useState<string | null>(startId ?? null)
   const [mode, setMode] = useState<'read' | 'quiz'>('read')
+  // 지문과 문제는 맨 위에서 열고, 목록으로 돌아오면 보던 자리로 (12/28: 목록을 내린 만큼 글의 끝부터 보였고, 돌아오면 목록이 맨 위였다)
+  const listY = useRef(0)
+  useLayoutEffect(() => {
+    window.scrollTo(0, open === null ? listY.current : 0)
+  }, [open, mode])
   // 거르기 (12/7): 수준·주제는 여러 개 같이 고르기, 안 읽은 것만
   const [lvSel, setLvSel] = useState<Set<string>>(new Set())
   const [topicSel, setTopicSel] = useState<Set<string>>(new Set())
@@ -127,7 +132,7 @@ export function ReadingScreen({ onExit, startId }: { onExit: () => void; startId
             const art = readingArt(x.id)
             return (
               <li key={x.id}>
-                <button onClick={() => setOpen(x.id)} className="flex w-full flex-wrap items-center gap-3 rounded-lg border bg-card px-4 py-3 text-left active:scale-[0.99]">
+                <button onClick={() => { listY.current = window.scrollY; setOpen(x.id) }} className="flex w-full flex-wrap items-center gap-3 rounded-lg border bg-card px-4 py-3 text-left active:scale-[0.99]">
                   {/* 12/12 지문 머리 그림 (작게). 그림은 글자를 키워도 그대로 두고, 글 칸이 좁아지면 글이 그림 아래로 내려간다 (12/28: 낱말이 가운데에서 끊겼다) */}
                   {art && <img src={art} alt="" loading="lazy" className="h-[48px] w-[64px] shrink-0 self-start rounded-md object-cover" onError={(e) => (e.currentTarget.style.display = 'none')} />}
                   <span className="flex min-w-0 flex-1 basis-32 flex-col gap-1 [overflow-wrap:anywhere]">

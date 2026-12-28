@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Check, ChevronRight } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Picking } from '@/components/Picking'
@@ -44,6 +44,15 @@ export function SoundScreen({ onExit, start }: { onExit: () => void; start?: Sou
   const [s, setS] = useState<SoundState | null>(null)
   const [lemmas, setLemmas] = useState<string[]>([])
   const [view, setView] = useState<View>({ k: 'hub' })
+  // 목록에서 보던 자리를 적어 두었다가 연습에서 돌아오면 되돌린다 (12/28: 맨 아래 줄을 하나 할 때마다 다시 끝까지 내려야 했다)
+  const hubY = useRef(0)
+  useLayoutEffect(() => {
+    if (view.k !== 'hub') return
+    window.scrollTo(0, hubY.current)
+    const on = () => (hubY.current = window.scrollY)
+    window.addEventListener('scroll', on, { passive: true })
+    return () => window.removeEventListener('scroll', on)
+  }, [view.k])
 
   // 라디오와 듣기 모드를 멈춘다: 안드로이드는 화면을 나가도 계속 읽어서 문제 소리와 겹쳤다 (12/28, 말하기 화면과 같음)
   useEffect(() => {
