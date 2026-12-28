@@ -4,7 +4,10 @@ import { learnerModel } from '@/srs/model'
 import { studyPace } from '@/srs/pace'
 import { dailyNewTarget } from '@/srs/progress'
 import { labOn } from './lab'
-import { riddleToday } from './riddle'
+import { composeReady } from '@/features/compose/round'
+import { buildMeaningRound } from '@/features/study/ConfuseScreen'
+import { dayKey } from '@/srs/streak'
+import { chooseRiddle, riddleToday } from './riddle'
 import { checkCardSec, dueCounts, getSettings, introducedToday, newWordBudget, newWordPool, pickFrom, studyStartLevel } from '@/srs/session'
 
 /*
@@ -129,8 +132,14 @@ export async function loadNext(o: { cards: number; correct: number; soundOff: bo
     const { pool, ctx } = await newWordPool(s.newDifficulty, s.goalLevels, await studyStartLevel(s), model)
     bundles = topicBundles(pool, Math.min(NEXT_NEW, room), { ...ctx, round: NEXT_NEW })
   }
-  const riddle = labOn('riddle', s) && !['solved', 'missed'].includes(await riddleToday(now))
-  const light = (Object.keys(LIGHT) as LightGo[]).filter((k) => !(LIGHT[k].sound && o.soundOff) && (k !== 'riddle' || riddle))
+  // 지금 할 수 없는 연습은 권하지 않는다 (12/28: 배운 단어가 적으면 「문장 만들기」를 눌러도 시작할 수 없었다)
+  const today = labOn('riddle', s) ? await riddleToday(now) : 'solved'
+  const can: Partial<Record<LightGo, boolean>> = {
+    riddle: today === 'open' || (today === 'new' && !!(await chooseRiddle(dayKey(now), now))),
+    compose: await composeReady(now.getTime()),
+    'confuse-meaning': (await buildMeaningRound()).length > 0,
+  }
+  const light = (Object.keys(LIGHT) as LightGo[]).filter((k) => !(LIGHT[k].sound && o.soundOff) && can[k] !== false)
   const choices = chooseNext({ due: dc.due, bundles, light, recent })
   const shown = choices.flatMap((c) => (c.kind === 'new' ? [c.topic] : []))
   if (shown.length) await setKV('nextTopics', [...shown, ...recent].slice(0, 4))

@@ -102,6 +102,8 @@ export async function settleStreakPlus(today = new Date()): Promise<StreakPlusSt
   }
 
   // 1) 걸기 결과: 그 주가 끝났거나, 이미 하루 빠졌으면
+  /** 카드가 이미 가득이라 더 받지 못했다 */
+  let wonFull = false
   if (wager && !wager.result) {
     const mon = new Date(wager.week + 'T00:00:00')
     let lost = false
@@ -118,6 +120,7 @@ export async function settleStreakPlus(today = new Date()): Promise<StreakPlusSt
     if (lost) wager = { ...wager, result: 'lost' }
     else if (finished) {
       wager = { ...wager, result: 'won' }
+      wonFull = freezes >= FREEZE_MAX
       freezes = Math.min(FREEZE_MAX, freezes + 1)
       wins++
       await setKV('wagerWins', wins)
@@ -126,7 +129,7 @@ export async function settleStreakPlus(today = new Date()): Promise<StreakPlusSt
     if (wager.result) await setKV('streakWager', wager)
   }
   if (wager?.result && !wager.told) {
-    events.push(wager.result === 'won' ? `🏆 이번 주 7일 지키기 성공! 쉬는 날 카드를 1장 받았어요 (지금 ${freezes}장)` : '😌 이번 주 걸기는 놓쳤어요. 다음 주 월요일에 다시 걸어요')
+    events.push(wager.result === 'won' ? (wonFull ? `🏆 이번 주 7일 지키기 성공! 쉬는 날 카드는 이미 ${freezes}장 가득이에요` : `🏆 이번 주 7일 지키기 성공! 쉬는 날 카드를 1장 받았어요 (지금 ${freezes}장)`) : '😌 이번 주 걸기는 놓쳤어요. 다음 주 월요일에 다시 걸어요')
     wager = { ...wager, told: true }
     await setKV('streakWager', wager)
   }

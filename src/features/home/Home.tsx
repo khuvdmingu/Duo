@@ -64,7 +64,7 @@ import { AttendanceSheet, UpdatesSheet, checkAttendance, hasUnseenChanges, type 
 import { nextReading, readingProgress } from '@/features/reading/ReadingScreen'
 import { READINGS, type Reading } from '@/data/readings'
 import { freshState, type ComposeState } from '@/features/compose/skill'
-import { composeMinutes } from '@/features/compose/round'
+import { composeMinutes, composeReady } from '@/features/compose/round'
 import { DAILY_ROUNDS as COMPOSE_DAILY } from '@/features/compose/tuning'
 import { TodayHeader } from '@/features/today/TodayHeader'
 import { RadioHomeCard } from '@/features/radio/RadioHomeCard'
@@ -103,7 +103,7 @@ interface HomeData {
   unscreened: number
   mine: number
   /** 문장 만들기 (12/11): 오늘 한 판 수 · 지금 단 · 한 판 어림(분) */
-  compose: { today: number; lv: number; min: number }
+  compose: { today: number; lv: number; min: number; /** 만들 만큼 배웠나 */ ready: boolean }
   /** 밀린 복습 (복습일이 오늘 이전) */
   overdue: number
   /** 빠른 거르기로 한꺼번에 뺀 수준 중 확인 통과율이 낮은 것 */
@@ -256,7 +256,7 @@ export function Home({ go, onFeature, onStudy, startReq = 0, onStartHandled }: {
       }
       const watch = watched.filter((x) => x.checked >= (dismissed[x.level] ?? 0) + 8)
       const cs = { ...freshState(), ...(await getKV<Partial<ComposeState>>('composeState', {})) } as ComposeState
-      const compose = { today: cs.day?.d === dayKey() ? cs.day.n : 0, lv: cs.lv, min: composeMinutes(cs) }
+      const compose = { today: cs.day?.d === dayKey() ? cs.day.n : 0, lv: cs.lv, min: composeMinutes(cs), ready: await composeReady() }
       setD({ s, goal, goalScreen, due, dueAll, held: dc.held, dueChecks: dc.checks, checkSec: await checkCardSec(), pace, forecast, newToday, newTarget: nt.value, tooMuch: nt.tooMuch, days, best, lastPlacement: placements.at(-1) ?? null, backupDays, picked, unscreened, mine, compose, overdue, slotFit, rank, reading, watch, sp, dex, labNudge })
       // 하루 처음이면 출석 도장, 새 업데이트 소식이 있으면 종에 점
       void checkAttendance(days).then((a) => a && setAtt(a))
@@ -793,7 +793,7 @@ export function Home({ go, onFeature, onStudy, startReq = 0, onStartHandled }: {
         </Card>
 
         {/* 연습 입구들은 「연습」 탭으로 옮김 (12/19). 오늘 복습이 끝났고 문장 만들기를 안 했으면 여기서 한 번 권한다 (결정 ①) */}
-        {began && d.due === 0 && d.compose.today < COMPOSE_DAILY && (
+        {began && d.due === 0 && d.compose.ready && d.compose.today < COMPOSE_DAILY && (
           <button onClick={() => go('compose')} className="flex items-center gap-3 rounded-lg border border-primary/50 bg-primary/5 px-4 py-3 text-left active:scale-[0.99]">
             <Emoji name="memo" className="size-8" />
             <span className="flex flex-1 flex-col">
@@ -849,11 +849,12 @@ export function Home({ go, onFeature, onStudy, startReq = 0, onStartHandled }: {
   )
 }
 
-const STREAK_GOALS = [7, 14, 30, 66, 100]
+const STREAK_GOALS = [7, 14, 30, 66, 100, 200, 365, 500, 1000]
 
 function StreakGoal({ streak, goal, hadStreak, away, onChange }: { streak: number; goal: number; hadStreak: boolean; away: number; onChange: (g: number) => void }) {
   const done = streak >= goal
-  const next = STREAK_GOALS.find((g) => g > goal) ?? STREAK_GOALS[0]
+  // 이미 채운 목표로는 돌아가지 않는다 (12/28: 100일을 넘기면 다음 목표가 없어 7일로 돌아갔다)
+  const next = STREAK_GOALS.find((g) => g > Math.max(goal, streak)) ?? STREAK_GOALS.find((g) => g > streak)
   return (
     <div className="flex flex-col gap-3">
       {/* 12/12: 목표를 채운 날엔 단상 위 클로드·화분이. 12/25: 7일 목표면 등불 일곱 개 그림 */}
@@ -862,11 +863,15 @@ function StreakGoal({ streak, goal, hadStreak, away, onChange }: { streak: numbe
       {!done && streak === 0 && hadStreak && <SceneArt name={away >= AWAY_DAYS ? SCENE_BACK : 'missyou'} className="mb-2 max-w-48 self-center" />}
       <div className="flex items-center justify-between text-meta">
         <span className={done ? 'font-semibold text-success' : 'text-muted-foreground'}>
-          {done ? lines(`목표 ${goal}일 달성! 다음 목표를 골라 볼까요?`) : streak === 0 && hadStreak ? lines('끊겨도 괜찮아요. 오늘 3분이면 다시 1일이에요.') : `목표까지 ${goal - streak}일`}
+          {done ? lines(`목표 ${goal}일 달성!${next ? ' 다음 목표를 골라 볼까요?' : ''}`) : streak === 0 && hadStreak ? lines('끊겨도 괜찮아요. 오늘 3분이면 다시 1일이에요.') : `목표까지 ${goal - streak}일`}
         </span>
-        <button className="tap-44 rounded-full border px-3 py-1 text-cap font-semibold active:bg-muted" aria-label={`연속 학습 목표 ${goal}일, 누르면 ${next}일로`} onClick={() => onChange(next)}>
-          목표 {goal}일
-        </button>
+        {next && next !== goal ? (
+          <button className="tap-44 rounded-full border px-3 py-1 text-cap font-semibold active:bg-muted" aria-label={`연속 학습 목표 ${goal}일, 누르면 ${next}일로`} onClick={() => onChange(next)}>
+            목표 {goal}일
+          </button>
+        ) : (
+          <span className="px-3 py-1 text-cap font-semibold">목표 {goal}일</span>
+        )}
       </div>
       <Progress value={Math.min(1, streak / goal)} className="h-2" grow={200} seen={`home.streak.${goal}`} />
     </div>
