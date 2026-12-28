@@ -35,7 +35,7 @@ import { StudyBuddy, type BuddyPos, type BuddyReact, type BuddyShow } from '@/co
 import { computeRank, type Rank } from '@/srs/rank'
 import { RankDelta } from '@/features/rank/RankScreen'
 import { ScoreReveal } from '@/features/check/ScoreReveal'
-import { autoBackup } from '@/backup/backup'
+import { autoBackupSoon } from '@/backup/backup'
 import { useFoldMoving, winNow } from '@/lib/fold'
 import { CardPause, IntroCard, ListeningCard, MeaningCard, SpellChoiceCard, SpellingCard, type CardResult } from './Cards'
 import { WordDetail, exampleKey, hasQuizSentence, quizExampleAt, quizExampleKey } from './WordDetail'
@@ -756,7 +756,7 @@ function Round({ onExit, onStudy, onDecisions, onMistakes, newCount, quick, onGo
       finishing.current = true
       await markTodayDone(firstAt.current).catch(() => undefined)
     }
-    void autoBackup('session')
+    autoBackupSoon()
     onExit()
   }
 
@@ -816,7 +816,7 @@ function Round({ onExit, onStudy, onDecisions, onMistakes, newCount, quick, onGo
         const st = await readSettings()
         if (st.reminderOn) await remindersRoundDone({ day, due: (await dueCounts()).due, streak: done.streak, weekendTime: st.reminderTime })
       })().catch((e) => console.warn('끝낸 뒤 알림 다시 잡기 실패', e))
-      void autoBackup('session')
+      autoBackupSoon()
       invalidateModel() // Duet T1
       const { cards, correct } = stats.current
       const nextP = labOn('next') ? loadNext({ cards, correct, soundOff, headset: lastHs.current }).catch((e) => (console.warn('다음 판 고르기 실패', e), null)) : null

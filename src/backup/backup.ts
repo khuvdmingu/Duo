@@ -277,6 +277,29 @@ export function backupsToPrune(names: string[], keepAuto = KEEP_NATIVE, keepBefo
   return [...autos.slice(keepAuto), ...befores.slice(keepBefore).filter((n) => n !== firstOfDay)]
 }
 
+/*
+ * 학습을 끝낸 뒤의 백업 (12/28): 기록이 많으면 파일을 만드는 동안 화면이 잠깐 멈춰서, 끝 화면이 움직이는 때를 피해 조금 뒤에 한다.
+ * 그 전에 앱을 내리면 바로 한다. 기다리는 동안 또 끝내면 한 번만 쓴다
+ */
+const SOON_MS = 8000
+let soon: ReturnType<typeof setTimeout> | null = null
+function runSoon(): void {
+  if (soon === null) return
+  clearTimeout(soon)
+  soon = null
+  document.removeEventListener('visibilitychange', onHide)
+  void autoBackup('session')
+}
+function onHide(): void {
+  if (document.hidden) runSoon()
+}
+export function autoBackupSoon(): void {
+  if (document.hidden) return void autoBackup('session')
+  if (soon !== null) return
+  soon = setTimeout(runSoon, SOON_MS)
+  document.addEventListener('visibilitychange', onHide)
+}
+
 /** 하루에 한 번: 앱을 열었을 때 오늘 자동 백업이 없으면 만든다 */
 export async function autoBackupIfDue(): Promise<void> {
   const last = await getKV<number>('lastAutoBackupAt', 0)
