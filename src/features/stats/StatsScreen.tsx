@@ -13,6 +13,7 @@ import { cn } from '@/lib/utils'
 import { computeRank, type Rank } from '@/srs/rank'
 import { loadStats, type Stats } from './stats'
 import { loadInsights, type Insights } from './insights'
+import { WordMapCard } from './WordMapCard'
 import { LevelCard, MeasureHistory, MyVocabCard, PeriodCard, SplitCard, StageCard, YearHeatmap } from './StatsCards'
 
 /*
@@ -181,6 +182,7 @@ export function StatsScreen({ onExit, onRank, onMeasure }: { onExit: () => void;
           {tab === 'vocab' && (
             <>
               {rank && <MyVocabCard rank={rank} onRank={() => onRank?.()} onMeasure={() => onMeasure?.()} />}
+              <WordMapCard />
               <GoalForecastCard />
               <MeasureHistory ins={ins} />
               <LevelCard ins={ins} />
