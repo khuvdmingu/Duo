@@ -542,7 +542,7 @@ function ChipPlay({ item, lex, onDone }: { item: RoundItem; lex: Lexicon; onDone
               key={id}
               disabled={!!graded}
               onClick={() => setPlaced(placed.filter((x) => x !== id))}
-              className="rounded-md border bg-card px-2.5 py-1.5 font-word text-lead active:scale-[0.97]"
+              className="min-h-11 min-w-11 rounded-md border bg-card px-2.5 py-1.5 font-word text-lead active:scale-[0.97]"
             >
               {byId.get(id)!.tok.t}
             </button>
