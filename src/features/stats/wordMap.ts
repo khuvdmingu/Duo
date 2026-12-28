@@ -1,4 +1,4 @@
-import { db } from '@/db/db'
+import { db, wordsById } from '@/db/db'
 import { recallAt, reviveCard, schedulerFor } from '@/srs/scheduler'
 import type { Word } from '@/data/types'
 
@@ -29,11 +29,11 @@ export const stepOf = (r: number) => STEPS.findIndex((s) => r >= s.from)
 /** 한 번이라도 복습한 뜻 카드가 있는 단어. 뺀 단어는 빼고, 지금 또렷한 것부터 */
 export async function loadWordMap(now = Date.now()): Promise<MapWord[]> {
   const cards = (await db.cards.where('skill').equals('meaning').toArray()).filter((c) => c.unlocked === 1 && c.fsrs.reps > 0)
-  const words = await db.words.bulkGet(cards.map((c) => c.wordId))
+  const words = await wordsById(cards.map((c) => c.wordId))
   const s = await schedulerFor('meaning')
   return cards
-    .flatMap((c, i): MapWord[] => {
-      const w = words[i]
+    .flatMap((c): MapWord[] => {
+      const w = words.get(c.wordId)
       if (!w || w.status === 'suspended') return []
       const card = reviveCard(c.fsrs)
       return [{ word: { id: w.id, lemma: w.lemma, ko: w.ko }, at: (d) => recallAt(s, card, now + d * DAY), due: c.due }]

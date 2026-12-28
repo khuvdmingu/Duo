@@ -76,6 +76,17 @@ export function allWords(): Promise<Word[]> {
 function dropWordsSnap(): void {
   wordsSnap = null
 }
+/**
+ * 번호로 단어 읽기. bulkGet 은 한 개씩 따로 읽어서, 수천 개면 한 벌을 통째로 읽는 것보다 훨씬 느리다 (12/28).
+ * 많으면 allWords 의 한 벌에서 고른다. 거래 안에서 부르지 않고, 돌려준 단어를 고치지 않는다
+ */
+const MANY_WORDS = 300
+export async function wordsById(ids: string[]): Promise<Map<string, Word>> {
+  const want = new Set(ids)
+  const list = want.size > MANY_WORDS ? (await allWords()).filter((w) => want.has(w.id)) : await db.words.bulkGet([...want])
+  return new Map(list.flatMap((w): [string, Word][] => (w ? [[w.id, w]] : [])))
+}
+
 db.words.hook('creating', dropWordsSnap)
 db.words.hook('updating', dropWordsSnap)
 db.words.hook('deleting', dropWordsSnap)

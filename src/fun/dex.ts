@@ -1,4 +1,4 @@
-import { allWords, db, getKV } from '@/db/db'
+import { allWords, db, getKV, wordsById } from '@/db/db'
 import type { Word } from '@/data/types'
 import { recallNow } from '@/srs/rank'
 import { getSettings } from '@/srs/session'
@@ -52,7 +52,7 @@ export async function loadDex(now = Date.now()): Promise<Dex> {
   const rarity = await getKV<Record<string, Rarity>>('cardRarity', {})
   const betMiss = await getKV<Record<string, number>>('betMiss', {})
   const meaning = (await db.cards.where('skill').equals('meaning').toArray()).filter((c) => c.fsrs.reps >= 1)
-  const words = new Map((await db.words.bulkGet(meaning.map((c) => c.wordId))).filter((w): w is Word => !!w).map((w) => [w.id, w]))
+  const words = await wordsById(meaning.map((c) => c.wordId))
   const dayStart = new Date(now)
   dayStart.setHours(0, 0, 0, 0)
   const raw = meaning.flatMap((c) => {
@@ -95,7 +95,7 @@ export async function loadDex(now = Date.now()): Promise<Dex> {
 export async function dexSummary(now = Date.now()): Promise<{ total: number; faded: number }> {
   const all = (await db.cards.where('skill').equals('meaning').toArray()).filter((c) => c.fsrs.reps >= 1)
   // 뺀 단어는 세지 않는다 (Duet X9, loadDex 와 같게)
-  const ws = await db.words.bulkGet(all.map((c) => c.wordId))
-  const meaning = all.filter((_, i) => ws[i] && ws[i]!.status !== 'suspended')
+  const ws = await wordsById(all.map((c) => c.wordId))
+  const meaning = all.filter((c) => (ws.get(c.wordId)?.status ?? 'suspended') !== 'suspended')
   return { total: meaning.length, faded: meaning.filter((c) => c.due <= now).length }
 }

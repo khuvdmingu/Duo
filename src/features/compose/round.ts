@@ -1,4 +1,4 @@
-import { db, getKV, setKV } from '@/db/db'
+import { allWords, db, getKV, setKV } from '@/db/db'
 import type { CardRow, Level, Word } from '@/data/types'
 import { dayKey } from '@/srs/streak'
 import { recallAt, reviveCard, schedulerFor } from '@/srs/scheduler'
@@ -276,7 +276,7 @@ export function isComposeWord(w: Word, meaning: CardRow | undefined, now: number
 
 /** 문장을 만들 만큼 배웠나 (홈과 「다음 판 고르기」가 권하기 전에 본다, 12/28) */
 export async function composeReady(now = Date.now()): Promise<boolean> {
-  const [words, cards] = await Promise.all([db.words.where('status').anyOf('learning', 'known').toArray(), db.cards.where('skill').equals('meaning').toArray()])
+  const [words, cards] = await Promise.all([allWords(), db.cards.where('skill').equals('meaning').toArray()])
   const by = new Map(cards.map((c) => [c.wordId, c]))
   let n = 0
   for (const w of words) if (isComposeWord(w, by.get(w.id), now) && ++n >= T.MIN_LEARNED) return true

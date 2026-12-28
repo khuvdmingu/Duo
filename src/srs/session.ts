@@ -1,6 +1,6 @@
 import { nextPicPeek } from './picture'
 import { adaptOrder, knowProb, learnerModel, LIKELY_KNOWN, type LearnerModel } from './model'
-import { allWords, db, getKV, setKV } from '@/db/db'
+import { allWords, db, getKV, setKV, wordsById } from '@/db/db'
 import { CARD_KINDS, DEFAULT_SETTINGS, LEVELS, SKILLS, type CardRow, type Decision, type Level, type LogRow, type QuizMode, type Settings, type Skill, type Word } from '@/data/types'
 import { ask } from '@/lib/ask'
 import { startOfToday, startOfDayOffset } from '@/lib/utils'
@@ -114,19 +114,21 @@ export const heldFn = (s: Partial<Settings>, silent = !!s.muted): HeldFn => (c) 
  */
 export async function selectDue(now: number, held: HeldFn = () => false): Promise<{ cards: CardRow[]; held: CardRow[]; words: Map<string, Word> }> {
   const seenToday = new Set((await db.logs.where('at').between(startOfToday(new Date(now)), startOfDayOffset(1, new Date(now)), true, false).toArray()).map((l) => l.wordId))
-  const due0 = await db.cards.where('due').belowOrEqual(now).and((c) => c.unlocked === 1).sortBy('due')
+  // 거르기는 읽은 뒤에 한다: 저장소에서 거르면(.and) 한 장씩 읽어 카드가 많을 때 몇 배 느리다 (12/28). 색인 순서라 이미 복습일 순이다
+  const due0 = (await db.cards.where('due').belowOrEqual(now).toArray()).filter((c) => c.unlocked === 1)
   // 시험 전 3주 당기기 (12/11 3차 결정 ②): 다음 복습이 목표 날짜를 넘는 빈칸·듣기 카드 중 3주 안에 아직 안 본 것은 당긴 날부터 낸다
   const goalDate = (await getKV<Partial<Settings>>('settings', {})).goalDate ?? DEFAULT_SETTINGS.goalDate
   const goalEnd = goalEndOf(goalDate)
   const pulled =
     goalEnd !== null && now <= goalEnd
-      ? (await db.cards.where('due').above(goalEnd).and((c) => c.unlocked === 1 && (c.skill === 'spelling' || c.skill === 'listening')).toArray()).filter((c) => {
+      ? (await db.cards.where('due').above(goalEnd).toArray()).filter((c) => {
+          if (c.unlocked !== 1 || (c.skill !== 'spelling' && c.skill !== 'listening')) return false
           const p = pulledDue(c, goalDate, now)
           return p !== null && p <= now
         })
       : []
   const allDue = [...due0, ...pulled]
-  const words = new Map((await db.words.bulkGet([...new Set(allDue.map((c) => c.wordId))])).filter(Boolean).map((w) => [w!.id, w!]))
+  const words = await wordsById(allDue.map((c) => c.wordId))
   // 「당분간 안 보기」로 미룬 단어는 당기지 않는다 (12/27: 3달을 미뤄도 시험 전 3주에 빈칸·듣기 카드가 나왔다)
   const early = new Set(pulled.map((c) => c.id))
   const live = allDue.filter((c) => {
@@ -159,13 +161,13 @@ export const REST_DAYS = 180
  * 기억 상태와 단어 상태는 안 건드리고, 확인한 것으로 치지도 않는다. 실력 모델이 준비되기 전이나 「내 실력에 맞춰」를 끄면 예전 그대로.
  */
 export async function restEasyChecks(now = Date.now()): Promise<number> {
-  const due = await db.cards.where('due').belowOrEqual(now).and((c) => c.skill === 'meaning' && c.unlocked === 1 && (c.fsrs.reps === 0 || !!c.grad)).toArray()
+  const due = (await db.cards.where('due').belowOrEqual(now).toArray()).filter((c) => c.skill === 'meaning' && c.unlocked === 1 && (c.fsrs.reps === 0 || !!c.grad))
   if (!due.length) return 0
   const s = await getSettings()
   if (s.adaptive === false || !s.goalLevels.length) return 0
   const m = await learnerModel(s)
   if (!m.ready) return 0
-  const words = new Map((await db.words.bulkGet(due.map((c) => c.wordId))).filter(Boolean).map((w) => [w!.id, w!]))
+  const words = await wordsById(due.map((c) => c.wordId))
   const rest = due.filter((c) => {
     const w = words.get(c.wordId)
     return !!w && w.status === 'known' && w.source !== 'user' && !!w.level && !s.goalLevels.includes(w.level) && knowProb(m, w) >= LIKELY_KNOWN
@@ -199,7 +201,7 @@ export async function dueCounts(now = Date.now(), headset: boolean | null = null
 
 /** 「알아요」 확인 통과율 (재확인 실패 포함, 사전 9:1 — progress.ts·rank.ts 와 같은 셈) */
 export async function checkPassRate(): Promise<number> {
-  const checked = (await db.words.where('status').anyOf('known', 'learning').toArray()).filter((w) => w.decision?.kind === 'known' && w.decision.check)
+  const checked = (await allWords()).filter((w) => (w.status === 'known' || w.status === 'learning') && w.decision?.kind === 'known' && w.decision.check)
   return (checked.filter((w) => w.decision!.check!.ok && w.decision!.recheck?.ok !== false).length + 9) / (checked.length + 10)
 }
 
@@ -432,10 +434,10 @@ export async function buildQueue(now = Date.now(), opts: { newCount?: number; li
     const quick = toItems(valid.slice(0, opts.limit))
     if (quick.length < opts.limit) {
       const have = new Set(quick.map((q) => (q.kind === 'review' ? q.card.wordId : '')))
-      const soonAll = (await db.cards.where('due').above(now).and((c) => c.unlocked === 1).sortBy('due')).filter(
-        (c) => !have.has(c.wordId) && !seenToday.has(c.wordId) && !held(c),
+      const soonAll = (await db.cards.where('due').above(now).toArray()).filter(
+        (c) => c.unlocked === 1 && !have.has(c.wordId) && !seenToday.has(c.wordId) && !held(c),
       )
-      const ws = new Map((await db.words.bulkGet([...new Set(soonAll.map((c) => c.wordId))])).filter(Boolean).map((w) => [w!.id, w!]))
+      const ws = await wordsById(soonAll.map((c) => c.wordId))
       // 「원래 앎」 확인 카드(복습 0번)는 당겨 오지 않는다 (12/10 S3: 방금 「알아요」 한 단어가 몇 분 뒤 확인되어 33일 뒤로 졸업하던 것)
       const soon = soonAll.filter((c) => {
         const w = ws.get(c.wordId)

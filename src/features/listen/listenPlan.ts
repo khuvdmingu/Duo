@@ -1,4 +1,4 @@
-import { db, getKV, setKV } from '@/db/db'
+import { db, getKV, setKV, wordsById } from '@/db/db'
 import type { Word } from '@/data/types'
 import { exampleAt } from '@/features/study/WordDetail'
 import { dayKey } from '@/srs/streak'
@@ -169,14 +169,16 @@ async function primaryPool(src: ListenSource): Promise<Word[]> {
     src === 'due'
       ? cards.filter((c) => c.unlocked === 1 && c.due <= Date.now()).sort((a, b) => a.due - b.due)
       : cards.filter((c) => c.fsrs.lapses >= 1).sort((a, b) => b.fsrs.lapses - a.fsrs.lapses)
-  const ws = await db.words.bulkGet(pick.map((c) => c.wordId))
+  const by = await wordsById(pick.map((c) => c.wordId))
+  const ws = pick.map((c) => by.get(c.wordId))
   return ws.filter((w): w is Word => !!w && listenable(w))
 }
 
 /** 모자라면 채울 단어: 곧 복습할 뜻 카드 순 (배운 단어만) */
 async function fillPool(): Promise<Word[]> {
   const cards = (await db.cards.where('skill').equals('meaning').toArray()).filter((c) => c.unlocked === 1).sort((a, b) => a.due - b.due)
-  const ws = await db.words.bulkGet(cards.map((c) => c.wordId))
+  const by = await wordsById(cards.map((c) => c.wordId))
+  const ws = cards.map((c) => by.get(c.wordId))
   return ws.filter((w): w is Word => !!w && !!w.ko && listenable(w))
 }
 
