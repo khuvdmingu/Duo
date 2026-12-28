@@ -406,12 +406,13 @@ export function Coach({ steps, onDone, title = '클라드' }: { steps: CoachStep
       )}
       <div className={cn('absolute inset-x-0 flex flex-col px-side-4', atTop ? 'top-0 pt-[max(48px,env(safe-area-inset-top))]' : 'bottom-0 pb-sheet')}>
         <div className="mx-auto flex w-full max-w-[440px] flex-col">
-          <div key={`${i}-${atTop}`} className={cn('-mb-1 ml-3 self-start', i === 0 ? 'coach-peek' : 'coach-hop')}>
+          {/* 폰을 가로로 눕히면 비춘 칸이 말풍선 바로 위라 클라드가 그 제목을 가렸다: 제목이 없는 오른쪽 끝에 선다 (12/28) */}
+          <div key={`${i}-${atTop}`} className={cn('-mb-1 ml-3 self-start [@media(max-height:500px)]:mr-3 [@media(max-height:500px)]:self-end', i === 0 ? 'coach-peek' : 'coach-hop')}>
             <ClawdActor move={step.move} px={6} roomy />
           </div>
           <div className="coach-bubble relative flex flex-col gap-3 rounded-3xl border bg-card px-5 pt-4 pb-4 text-left shadow-[0_12px_40px_rgba(0,0,0,0.45)]" onClick={next}>
             {/* 말풍선 꼬리 → 클라드 */}
-            <span aria-hidden className="absolute -top-2 left-16 size-4 rotate-45 border-t border-l bg-card" />
+            <span aria-hidden className="absolute -top-2 left-16 size-4 [@media(max-height:500px)]:right-16 [@media(max-height:500px)]:left-auto rotate-45 border-t border-l bg-card" />
             <div className="flex items-center justify-between text-cap font-semibold text-primary">
               <span>{title}</span>
               <span className="flex gap-1">
