@@ -20,6 +20,7 @@ import { RoundEnd } from '@/components/beat/RoundEnd'
 import { beatOn } from '@/components/beat/cue'
 import { cn, plainDots } from '@/lib/utils'
 import { acceptAlts } from '@/lib/wordForms'
+import { isMuted } from '@/lib/sfx'
 import { speaker } from '@/speech/tts'
 import { SPELL_KIND, answerOf, recentMistakes, spellPatterns, viewMistakes, type MissFilter, type MissSkill, type MissSort, type MistakeRow, type SpellKind, type WordMiss } from '@/srs/mistakes'
 import { acceptTyped, normalize } from '@/srs/grading'
@@ -520,7 +521,8 @@ function Practice({ rows, onExit, tipsOf }: { rows: MistakeRow[]; onExit: () => 
     if (typing && ok) setScore((s) => s + 1)
     // 맞았는지 화면 읽기로도 (Duet U13)
     if (typing) announce(ok ? '정답' : `오답, 정답은 ${answer}`)
-    void speaker.speak(answer)
+    // 「소리 끄기」면 저절로 읽지 않는다. 듣기 단추를 직접 누르면 난다 (12/28)
+    if (!isMuted()) void speaker.speak(answer)
   }
 
   return (

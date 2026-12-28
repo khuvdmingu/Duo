@@ -19,7 +19,7 @@ import { pickFx, useBeat } from '@/components/beat/Beat'
 import { EndBar } from '@/components/beat/EndBar'
 import { RoundEnd } from '@/components/beat/RoundEnd'
 import { cn, shuffle, plainDots } from '@/lib/utils'
-import { buzz } from '@/lib/sfx'
+import { buzz, isMuted } from '@/lib/sfx'
 import { announce } from '@/lib/announce'
 import { useClearOfBar } from '@/lib/clearOfBar'
 import { scrollTop } from '@/lib/scrollMemory'
@@ -334,7 +334,8 @@ export function ConfuseScreen({ onExit, onStudy, kind = 'spell' }: { onExit: () 
     // 철자 구분에서 틀리면 빈칸 카드에 남긴다. 비슷한 뜻은 채점 없는 연습이지만 오답노트 「헷갈린 뜻」에는 남긴다 (12/10)
     else if (!meaning) void missSpelling(q.word.id, o.lemma, new Date(), { fmt: 'confuse' }).catch(() => setUnsaved(true))
     else void recordMeaningMix({ wordId: q.word.id, ko: o.ko, lemma: o.lemma, at: Date.now(), src: 'similar' }).catch(() => {})
-    void speaker.speak(q.word.lemma)
+    // 「소리 끄기」면 저절로 읽지 않는다. 듣기 단추를 직접 누르면 난다 (12/28)
+    if (!isMuted()) void speaker.speak(q.word.lemma)
   }
 
   return (

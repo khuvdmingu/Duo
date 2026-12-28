@@ -3,7 +3,7 @@ import { useCardClock } from '@/lib/fold'
 import { Lightbulb, Volume2 } from 'lucide-react'
 import { stick } from '@/components/Lines'
 import { Button } from '@/components/ui/button'
-import { buzz } from '@/lib/sfx'
+import { buzz, isMuted } from '@/lib/sfx'
 import { speaker } from '@/speech/tts'
 import { gradeWrite, type Graded } from './grade'
 import { DICT_WEAK_NOTE, MODE_NAME } from './labels'
@@ -37,7 +37,8 @@ export function DictPlay({ item, lex, text, setText, onDone }: { item: RoundItem
     void speaker.speak(item.en, rate)
   }
   useEffect(() => {
-    const id = window.setTimeout(() => play(T.DICT_RATE), 400)
+    // 「소리 끄기」면 저절로 틀지 않는다. 재생 단추는 그대로다 (12/28)
+    const id = window.setTimeout(() => isMuted() || play(T.DICT_RATE), 400)
     return () => {
       window.clearTimeout(id)
       speaker.stop()

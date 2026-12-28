@@ -12,7 +12,7 @@ import { EndBar } from '@/components/beat/EndBar'
 import { RoundEnd } from '@/components/beat/RoundEnd'
 import { cn } from '@/lib/utils'
 import { SwitchMark } from '@/components/ui/switch'
-import { buzz } from '@/lib/sfx'
+import { buzz, isMuted } from '@/lib/sfx'
 import { speaker } from '@/speech/tts'
 import { dayKey } from '@/srs/streak'
 import { endPunct, gapsOf, joinToks, type GP, type Lexicon } from './tokens'
@@ -610,7 +610,7 @@ export function ResultPanel({ item, graded }: { item: RoundItem; graded: Graded 
   const [word, setWord] = useState<Word | null>(null)
   useEffect(() => {
     void db.words.get(item.wordId).then((w) => setWord(w ?? null))
-    if (graded.res !== 'miss') void speaker.speak(answerText(item), 0.9)
+    if (graded.res !== 'miss' && !isMuted()) void speaker.speak(answerText(item), 0.9)
   }, [item, graded])
   const hardAt = new Set(graded.diffs.filter((d) => d.hard && d.ri !== undefined).flatMap((d) => (d.sub === 'near' ? [d.ri!, d.ri! + 1] : [d.ri!])))
   const softAt = new Set(graded.diffs.filter((d) => !d.hard && d.ri !== undefined).map((d) => d.ri!))
