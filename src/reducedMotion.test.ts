@@ -30,3 +30,20 @@ describe('움직임 줄이기', () => {
     expect(cut.filter((c) => !LEAVING.includes(c) && fades.get(shown.get(c) ?? c))).toEqual([])
   })
 })
+
+it('줄이기 규칙은 같은 무게의 원래 선언보다 뒤에 있다 (12/28: .sheet-in 은 앞에 있어서 먹지 않았다)', () => {
+  const css = readFileSync(new URL('./index.css', import.meta.url), 'utf8')
+  const blocks = [...css.matchAll(/@media \(prefers-reduced-motion: reduce\) \{([\s\S]*?)\n\}/g)]
+  let n = 0
+  for (const b of blocks)
+    for (const m of b[1].matchAll(/^\s*((?:\.[\w-]+(?:,\s*)?)+)\s*\{[^}]*animation(?!-play-state)[^}]*\}/gm)) {
+      if (m[0].includes('!important')) continue
+      for (const cls of m[1].split(',').map((x) => x.trim())) {
+        const base = css.search(new RegExp(`^${cls.replace('.', '\\.')} \\{ animation:`, 'm'))
+        if (base < 0) continue
+        n++
+        expect(base, `${cls} 의 줄이기 규칙이 원래 선언보다 앞에 있다`).toBeLessThan(b.index!)
+      }
+    }
+  expect(n).toBeGreaterThan(2)
+})

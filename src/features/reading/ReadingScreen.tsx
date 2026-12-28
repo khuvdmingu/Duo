@@ -504,7 +504,7 @@ function Quiz({ r, onBack, onFinish, onList }: { r: Reading; onBack: () => void;
         <TopBar title="결과" onBack={onList} />
         <div className="flex flex-1 flex-col items-center justify-center gap-3 px-6 text-center break-keep">
           <div className="relative">
-            <Hero on={beat} at={BEAT.hero} className={cn(!beat && 'animate-[pop_600ms_ease-out]')}>
+            <Hero on={beat} at={BEAT.hero} className={cn(!beat && 'motion-safe:animate-[pop_600ms_ease-out]')}>
               <Emoji name={allRight ? 'trophy' : 'open-book'} className="size-24" />
             </Hero>
             <Burst on={beat && allRight} at={BEAT.hit} />

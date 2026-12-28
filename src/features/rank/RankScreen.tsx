@@ -155,7 +155,7 @@ export function RankScreen({ onExit, onMeasure }: { onExit: () => void; onMeasur
       <TopBar title="내 어휘 위치" onBack={onExit} />
       <div className="flex flex-col gap-4 px-4 pb-8">
         <section className="flex flex-col items-center gap-2 py-4 text-center">
-          <Hero on={on} at={60} className={cn(!on && 'animate-[pop_600ms_ease-out]')}>
+          <Hero on={on} at={60} className={cn(!on && 'motion-safe:animate-[pop_600ms_ease-out]')}>
             <Emoji name={rank.tier.emoji} className="size-28" />
           </Hero>
           <Rise on={on} at={60 + HERO_HIT}>

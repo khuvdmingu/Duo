@@ -83,7 +83,7 @@ export function AttendanceSheet({ att, streak, onClose }: { att: Attendance; str
       className="card-in flex w-full max-w-[360px] flex-col items-center gap-3 rounded-2xl bg-card px-6 pt-6 pb-6 text-center"
     >
         <div className="relative">
-          <Hero on={on} at={T.hero} className={cn(!on && 'animate-[pop_600ms_ease-out]')}>
+          <Hero on={on} at={T.hero} className={cn(!on && 'motion-safe:animate-[pop_600ms_ease-out]')}>
             <Emoji name={att.milestone ? 'wrapped-gift' : 'calendar'} className="size-16" />
           </Hero>
           <Burst on={on} at={T.hit} n={att.milestone ? 10 : 6} dist={att.milestone ? 70 : 54} ring={att.milestone} seed={att.count} />

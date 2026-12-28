@@ -1511,7 +1511,7 @@ function StageView({ stage, onStart }: { stage: Stage; onStart: () => void }) {
       {/* 단계가 넘어갈 때 빛이 한 번 훑고 지나간다 (12/25) */}
       <MomentFx kind="stage" />
       <div className="pt-top flex flex-1 flex-col items-center justify-center gap-4 px-8 text-center">
-        <Emoji name={stage.emoji} className="size-24 animate-[pop_600ms_ease-out]" />
+        <Emoji name={stage.emoji} className="size-24 motion-safe:animate-[pop_600ms_ease-out]" />
         {/* 그림 다음에 제목, 그다음에 설명 (12/27) */}
         <Rise on={on} at={140}>
           <h2 className="text-2xl font-bold">{stage.title}</h2>
@@ -1842,7 +1842,7 @@ function Done({ s, onExit, onDecisions, onMistakes, onAgain, onGo, beat }: { s: 
             </div>
           )}
           {/* 오늘 첫 판이면 식은 불이 눌린 장면에서 켜진 불로 바뀐다 */}
-          <Hero on={on} at={T.hero} was={s.firstToday ? <Emoji name="fire" className="size-24" /> : undefined} className={cn('flex size-32 items-center justify-center rounded-full bg-warning/12', !on && 'animate-[pop_600ms_ease-out]')}>
+          <Hero on={on} at={T.hero} was={s.firstToday ? <Emoji name="fire" className="size-24" /> : undefined} className={cn('flex size-32 items-center justify-center rounded-full bg-warning/12', !on && 'motion-safe:animate-[pop_600ms_ease-out]')}>
             <Emoji name="fire" className="size-24" />
           </Hero>
           <Burst on={on && s.firstToday} at={T.hit} />

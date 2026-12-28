@@ -294,7 +294,7 @@ input[type='number']::-webkit-outer-spin-button {
 @keyframes toast-pop { 0% { opacity: 0; translate: -50% -8px; scale: 0.9; } 12% { opacity: 1; translate: -50% 0; scale: 1.06; } 20% { scale: 1; } 80% { opacity: 1; } 100% { opacity: 0; translate: -50% -4px; } }
 @media (prefers-reduced-motion: reduce) {
   /* 시트 올라오기도 (Duet U14) */
-  .card-in, .sheet-in { animation-duration: 1ms; }
+  .card-in { animation-duration: 1ms; }
   /* 정답, 틀림 표시도 끝이 투명이라 1ms 면 보이지 않았다 (12/28) */
   .flash-pop { animation: toast-still 700ms linear both; }
   /* 알림 띠는 끝이 투명이라 1ms 로 줄이면 뜨자마자 사라졌다: 움직임 없이 같은 시간 보여 준다 (12/28 Duet UX22) */
@@ -312,6 +312,10 @@ input[type='number']::-webkit-outer-spin-button {
   padding-bottom: max(32px, calc(env(safe-area-inset-bottom) + 16px));
 }
 @keyframes sheet-in { from { transform: translateY(100%); } to { transform: translateY(0); } }
+/* 움직임 줄이기: 시트가 밀려 올라오지 않는다. .sheet-in 선언보다 뒤에 있어야 먹는다 (12/28: 앞에 있어서 260ms 그대로였다) */
+@media (prefers-reduced-motion: reduce) {
+  .sheet-in { animation-duration: 1ms; }
+}
 
 /* 누르는 자리만 44px 로 넓힌다 — 모양·줄 높이는 그대로 (Duet U3: 윗줄 칩, 글 안의 작은 듣기 단추처럼 키우면 줄이 흔들리는 곳).
    ::after 를 쓰니 그 요소에 다른 ::after 가 없을 때만.
