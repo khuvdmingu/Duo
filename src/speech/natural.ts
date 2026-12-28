@@ -96,6 +96,9 @@ export async function naturalUrls(text: string): Promise<string[]> {
 
 let current: HTMLAudioElement | null = null
 
+/** 소리가 나가지 않는 채 기다리는 시간: 받아 둔 파일과 녹음(blob)은 곧 나와야 하고, 내려받는 주소는 느린 연결을 봐준다 */
+export const stallMs = (url: string) => (url.startsWith('blob:') || url.includes('_capacitor_file_') ? 3000 : 6000)
+
 /** 끝까지 틀면 true, 못 틀면 false (그땐 폰 음성으로). rate 0.9 = 보통 빠르기 (폰 음성과 같은 눈금) */
 export function playNatural(url: string, rate: number, volume: number): Promise<boolean> {
   stopNatural()
@@ -112,10 +115,29 @@ export function playNatural(url: string, rate: number, volume: number): Promise<
       if (current === a) current = null
       resolve(ok)
     }
-    a.onended = () => end(true)
-    a.onerror = () => end(false)
-    a.onpause = () => a.ended || end(true)
-    a.play().catch(() => end(false))
+    // 연결이 붙었다 끊기면 오류도 끝도 오지 않고 멈춰 선다 (12/28): 폰 음성으로 넘어가지 못하고, 줄여 둔 배경음악도 그대로 남고,
+    // 듣기 모드는 그 단어에서 섰다. 소리가 나가지 않는 채 STALL_MS 가 지나면 요청을 끊고 못 튼 것으로 끝낸다
+    let watch: ReturnType<typeof setTimeout> | undefined
+    const arm = () => {
+      clearTimeout(watch)
+      watch = setTimeout(() => {
+        if (done) return
+        end(false)
+        a.pause()
+        a.removeAttribute('src')
+        a.load()
+      }, stallMs(url))
+    }
+    const calm = () => clearTimeout(watch)
+    a.onended = () => (calm(), end(true))
+    a.onerror = () => (calm(), end(false))
+    a.onpause = () => (calm(), a.ended || end(true))
+    a.onplaying = calm
+    a.ontimeupdate = calm
+    a.onwaiting = arm
+    a.onstalled = () => a.paused || a.readyState >= 3 || arm()
+    arm()
+    a.play().catch(() => (calm(), end(false)))
   })
 }
 
