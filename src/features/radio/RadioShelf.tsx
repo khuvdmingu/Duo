@@ -363,7 +363,7 @@ function Group({ g, ctx }: { g: ShelfGroup; ctx: RowCtx }) {
           <GroupHead label={g.label} note={heard ? `${g.eps.length}편 가운데 ${heard}편 들음` : `${g.eps.length}편`} />
         ))}
       {open && (
-        <ul className="flex flex-col">
+        <ul className="bt-open flex flex-col">
           {g.eps.map((e) => (
             <Row key={e.id} e={e} ctx={ctx} />
           ))}

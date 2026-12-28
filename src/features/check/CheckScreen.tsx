@@ -737,7 +737,7 @@ function BatchHistory({ batches, onChange }: { batches: FilterBatch[]; onChange:
       </button>
       {open &&
         batches.map((b) => (
-          <div key={b.id} className="flex items-start gap-2 border-t pt-2 text-meta leading-5">
+          <div key={b.id} className="bt-open flex items-start gap-2 border-t pt-2 text-meta leading-5">
             <span className="flex-1">
               <b>{b.level}{b.band ? ' 흔한 절반' : ''}</b>, {day(b.at)}, {b.sourceLabel}
               <br />

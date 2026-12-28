@@ -207,7 +207,7 @@ function DayTable({ s }: { s: Stats }) {
         <ChevronDown className={cn('size-5 shrink-0 text-muted-foreground transition-transform', open && 'rotate-180')} aria-hidden />
       </button>
       {open && (
-        <table className="mb-4 w-full tabular-nums">
+        <table className="bt-open mb-4 w-full tabular-nums">
           <thead className="text-muted-foreground">
             <tr>
               <th className="py-1 text-left font-normal">날짜</th>

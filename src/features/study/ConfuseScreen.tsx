@@ -14,6 +14,8 @@ import { NEAR_ART_PER_ROUND, nearArtFor, nearArtUrl, nearPartner } from '@/data/
 import { db, getKV, setKV } from '@/db/db'
 import { targetOf } from '@/data/load'
 import type { Example, Word } from '@/data/types'
+import { pickFx, useBeat } from '@/components/beat/Beat'
+import { RoundEnd } from '@/components/beat/RoundEnd'
 import { cn, shuffle, plainDots } from '@/lib/utils'
 import { buzz } from '@/lib/sfx'
 import { announce } from '@/lib/announce'
@@ -194,6 +196,7 @@ export function ConfuseScreen({ onExit, kind = 'spell' }: { onExit: () => void; 
   const pickedAt = useRef(0)
   const [score, setScore] = useState(0)
   const meaning = kind === 'meaning'
+  const on = useBeat()
   const title = meaning ? '비슷한 뜻' : '헷갈리는 철자'
 
   const start = () => {
@@ -230,13 +233,11 @@ export function ConfuseScreen({ onExit, kind = 'spell' }: { onExit: () => void; 
       <div className="flex min-h-full flex-col">
         <TopBar title={title} onBack={onExit} />
         <div className="flex flex-1 flex-col items-center justify-center gap-4 px-6 text-center">
-          <Emoji name={score >= qs.length * 0.8 ? 'trophy' : 'light-bulb'} className="size-20" />
-          <p className="text-2xl font-bold">
-            {qs.length}개 중 {score}개 맞혔어요
-          </p>
-          <p className="text-sm text-muted-foreground">
-            {lines(meaning ? '뜻이 가까운 단어는 나란히 견줘 볼수록 또렷해져요. 채점에는 안 들어가요.' : '틀린 단어는 빈칸 카드로 철자를 한 번 더 연습해요.')}
-          </p>
+          <RoundEnd pic={<Emoji name={score >= qs.length * 0.8 ? 'trophy' : 'light-bulb'} className="size-20" />} score={score} good={score >= qs.length * 0.8} title={(n) => <>{qs.length}개 중 {n}개 맞혔어요</>}>
+            <p className="text-sm text-muted-foreground">
+              {lines(meaning ? '뜻이 가까운 단어는 나란히 견줘 볼수록 또렷해져요. 채점에는 안 들어가요.' : '틀린 단어는 빈칸 카드로 철자를 한 번 더 연습해요.')}
+            </p>
+          </RoundEnd>
         </div>
         <div className="action-bar flex flex-col gap-2">
           <Button size="lg" onClick={start}>
@@ -292,7 +293,7 @@ export function ConfuseScreen({ onExit, kind = 'spell' }: { onExit: () => void; 
         {(meaning || q.hint) && !picked && q.ex.ko && <p className="-mb-2 text-body text-muted-foreground">{q.ex.ko}</p>}
         <p ref={sentence} lang="en" className="font-word text-xl leading-loose">
           {q.before}
-          <span className={cn('inline-block min-w-16 border-b-2 border-primary px-1 font-bold', picked && (q.options.find((o) => o.lemma === picked)?.ok ? 'text-success' : 'text-danger'))}>
+          <span className={cn('inline-block min-w-16 border-b-2 border-primary px-1 font-bold', picked && (q.options.find((o) => o.lemma === picked)?.ok ? 'text-success' : 'text-danger'), picked && pickFx(on, !!q.options.find((o) => o.lemma === picked)?.ok))}>
             {picked ? q.answer : ' '}
           </span>
           {q.after}

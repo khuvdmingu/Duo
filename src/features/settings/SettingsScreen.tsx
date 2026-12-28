@@ -1763,7 +1763,7 @@ function BgmPicker({
         </span>
       </button>
       {open && (
-        <div className="flex flex-col gap-5">
+        <div className="bt-open flex flex-col gap-5">
           <p className="text-cap leading-5 text-muted-foreground">
             {lines(`${pickMode ? '▶로 미리 듣고, 틀 곡에 체크해요. 낮 곡, 밤 곡 구분 없이 체크한 곡만 나와요.' : '▶로 미리 듣고, 마음에 안 드는 곡은 체크를 풀어요.'} 듣기 모드 배경음악도 같이 바뀌어요.`)}
           </p>

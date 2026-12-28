@@ -7,6 +7,7 @@ import { Slider } from '@/components/ui/slider'
 import { TimerBar } from '@/components/TopBar'
 import { SwipeCard, type InputStyle } from '@/components/SwipeCard'
 import { lines } from '@/components/Lines'
+import { pickFx, useBeat } from '@/components/beat/Beat'
 import { hasHomophone, soundTwins } from '@/data/homophones'
 import { hideAnswer, targetOf } from '@/data/load'
 import type { LogFormat, Word } from '@/data/types'
@@ -517,6 +518,7 @@ export function SpellingCard({ word, onDone, exampleIndex = 0, hint = 'det', pic
 export function SpellChoiceCard({ word, onDone, exampleIndex = 0, hint, picture = false }: { word: Word; onDone: (r: CardResult) => void; exampleIndex?: number; hint?: 'det' | 'length' | 'none'; picture?: boolean }) {
   const cue = usePictureCue(word, picture)
   const t = hideAnswer(targetOf(quizExampleAt(word, exampleIndex)?.en, word.lemma))
+  const on = useBeat()
   const [options, setOptions] = useState<string[] | null>(null)
   const [picked, setPicked] = useState<string | null>(null)
   /** 고른 답 넘기기, 저장에 실패했을 때 풀기 */
@@ -585,8 +587,8 @@ export function SpellChoiceCard({ word, onDone, exampleIndex = 0, hint, picture 
             variant="outline"
             className={cn(
               'h-12 justify-start font-word text-lg',
-              picked && o === t.target && 'border-success bg-success-soft text-success',
-              picked === o && o !== t.target && 'border-danger bg-danger-soft text-danger',
+              picked && o === t.target && ['border-success bg-success-soft text-success', pickFx(on, true)],
+              picked === o && o !== t.target && ['border-danger bg-danger-soft text-danger', pickFx(on, false)],
             )}
             onClick={() => choose(o)}
           >

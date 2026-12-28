@@ -1,3 +1,4 @@
+import { pickFx, useBeat } from '@/components/beat/Beat'
 import { recordMeaningMix } from '@/srs/meaningMix'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Check, HelpCircle, X } from 'lucide-react'
@@ -113,6 +114,7 @@ export function MeaningCheck({
    *  (12/24 QA: 첫 뜻 문제에서 뒤로 가면 묻지 않고 나가, 재기에 답한 것이 모두 사라졌다) */
   before?: { summary: string; note: string; confirmNote: string }
 }) {
+  const on = useBeat()
   const [qs, setQs] = useState<Q[] | null>(null)
   const [i, setI] = useState(0)
   const [picked, setPicked] = useState<number | null>(null)
@@ -232,9 +234,9 @@ export function MeaningCheck({
                   variant="outline"
                   className={
                     state === 'right'
-                      ? 'w-full justify-start border-success bg-success-soft text-success'
+                      ? `w-full justify-start border-success bg-success-soft text-success ${pickFx(on, true)}`
                       : state === 'wrong'
-                        ? 'w-full justify-start border-danger bg-danger-soft text-danger'
+                        ? `w-full justify-start border-danger bg-danger-soft text-danger ${pickFx(on, false)}`
                         : state === 'dim'
                           ? 'w-full justify-start opacity-50'
                           : 'w-full justify-start'

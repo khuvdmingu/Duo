@@ -15,6 +15,9 @@ export function useBeat(): boolean {
   return useState(beatOn)[0]
 }
 
+/** 고른 답에 붙일 이름: 맞으면 불룩, 틀리면 고개 젓기 (12/28) */
+export const pickFx = (on: boolean, ok: boolean) => (on ? (ok ? 'bt-ok' : 'bt-no') : '')
+
 /** ms 뒤에 true 가 된다 (소리나 무거운 효과를 닿는 순간에 맞춰 붙일 때). on 이 false 면 처음부터 true */
 export function useCue(ms: number, on = true): boolean {
   const [hit, setHit] = useState(!on || ms <= 0)
