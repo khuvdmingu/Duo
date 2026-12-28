@@ -1,4 +1,4 @@
-import { learnerModel } from '@/srs/model'
+import { keepModel, learnerModel } from '@/srs/model'
 import { SCENE_BACK, SceneArt } from '@/components/SceneArt'
 import { DEFAULT_CHARACTER, palText, partyList } from '@/components/clawd'
 import { useEffect, useRef, useState, type CSSProperties, type RefObject } from 'react'
@@ -358,6 +358,8 @@ export function Home({ go, onFeature, onStudy, startReq = 0, onStartHandled }: {
       void checkForUpdate().then(setUpdate)
       // 위젯 ▶ 가 앱을 열지 않고 바로 읽도록 다음 듣기 판을 미리 넘겨 둔다 (12/12). 홈이 다 뜬 뒤 천천히
       window.setTimeout(() => void prepareForWidget(), 4000)
+      // 다음에 켤 때 바로 뜨게 실력 계산을 지금 기록에 맞춰 남긴다 (srs/model.ts)
+      window.setTimeout(() => void keepModel(s).catch(() => {}), 6000)
       if (s.reminderOn) {
         // 오늘 공부한 시간대는 알림을 건너뛴다
         const studied = new Set((await db.logs.where('at').between(startOfToday(), startOfDayOffset(1), true, false).toArray()).map((l) => slotOfTime(l.at)).filter(Boolean) as string[])

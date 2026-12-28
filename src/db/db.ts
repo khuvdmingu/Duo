@@ -80,6 +80,56 @@ db.words.hook('creating', dropWordsSnap)
 db.words.hook('updating', dropWordsSnap)
 db.words.hook('deleting', dropWordsSnap)
 
+/*
+ * 답 기록 한 벌 (12/28): 1년을 쓰면 수만 줄이라, 통째로 읽는 데 몇 초가 걸린다. 화면마다 따로 읽던 것을 한 번 읽어 같이 쓰고,
+ * 그 뒤로는 새로 붙은 줄만 더 읽는다. 답 기록은 덧붙기만 하고 가끔 뒤에서 지워지므로, 줄 수가 맞지 않으면 처음부터 다시 읽는다.
+ * 있던 줄의 내용을 고쳐 쓰는 곳(뜻 번호 옮기기, 백업 되돌리기)은 dropLogs 를 부른다. 돌려준 배열은 고치지 않는다
+ */
+const LOG_CHUNK = 8000
+let logSnap: { list: LogRow[]; last: number } | null = null
+let logJob: Promise<unknown> = Promise.resolve()
+
+export function allLogs(): Promise<LogRow[]> {
+  const run = async () => {
+    const snap = logSnap
+    // 읽는 사이에 답이 붙어도 줄 수가 어긋나지 않게 한 거래로
+    const got = await db.transaction('r', db.logs, async () => {
+      const more = async (from: LogRow[], last: number) => {
+        const list = from
+        for (;;) {
+          const part = await db.logs.where('id').above(last).limit(LOG_CHUNK).toArray()
+          for (const l of part) list.push(l)
+          if (part.length) last = part[part.length - 1].id!
+          if (part.length < LOG_CHUNK) return { list, last }
+        }
+      }
+      if (snap) {
+        const n = await db.logs.count()
+        const add = await more([], snap.last)
+        if (snap.list.length + add.list.length === n) return add.list.length ? { list: [...snap.list, ...add.list], last: add.last } : snap
+      }
+      return more([], -Infinity)
+    })
+    // 읽는 동안 dropLogs 를 불렀으면 남기지 않는다
+    if (logSnap === snap) logSnap = got
+    return got.list
+  }
+  const p = logJob.then(run, run)
+  logJob = p.catch(() => {})
+  return p
+}
+
+/** 읽어 둔 답 기록을 버린다 (있던 줄을 고쳐 썼을 때) */
+export function dropLogs(): void {
+  logSnap = null
+}
+
+/** 답 기록을 읽지 않고 지난번과 같은지 견줄 표시: 마지막 줄 번호와 줄 수 */
+export async function logsMark(): Promise<string> {
+  const [last, n] = await Promise.all([db.logs.orderBy('id').lastKey(), db.logs.count()])
+  return `${String(last ?? 0)}/${n}`
+}
+
 export async function getKV<T>(key: string, fallback: T): Promise<T> {
   const row = await db.kv.get(key)
   return row ? (row.value as T) : fallback

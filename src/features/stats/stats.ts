@@ -1,4 +1,4 @@
-import { allWords, db, getKV } from '@/db/db'
+import { allLogs, allWords, db, getKV } from '@/db/db'
 import { CARD_KINDS, type Settings, type Skill } from '@/data/types'
 import { startOfToday } from '@/lib/utils'
 import { muteWithoutHeadset } from '@/lib/headsetRule'
@@ -50,7 +50,7 @@ const median = (xs: number[]) => {
 }
 
 export async function loadStats(span = 14): Promise<Stats> {
-  const logs = await db.logs.toArray()
+  const logs = await allLogs()
   const dayRecs = await getDays()
   const today = new Date()
   const since30 = startOfToday(addDays(today, -29))

@@ -173,7 +173,9 @@ export default function App() {
         applyFont(s)
       })
       void requestPersistentStorage()
-      void autoBackupIfDue()
+      // 하루 백업은 답 기록을 통째로 읽는다. 홈이 다 뜨고 조금 쉰 다음에 (12/28: 기록이 많으면 이것 때문에 홈이 몇 초 늦게 떴다).
+      // 그 전에 앱을 닫아도 학습을 끝낼 때의 백업이 따로 있다
+      setTimeout(() => void autoBackupIfDue(), 8000)
     })
   }, [])
 

@@ -1,4 +1,4 @@
-import { db } from '@/db/db'
+import { db, dropLogs } from '@/db/db'
 import type { CardRow } from '@/data/types'
 import type { SlotMap } from '@/data/senses'
 import { reviveCard } from './scheduler'
@@ -55,6 +55,7 @@ export async function moveSenseCards(wordId: string, to: SlotMap): Promise<void>
   const due = Math.min(...m.toMain.map((c) => c.due))
   if (main && due < main.due) await db.cards.put({ ...main, due, fsrs: { ...reviveCard(main.fsrs), dueAt: new Date(due) } })
   const logs = await db.logs.where('wordId').equals(wordId).and((l) => l.skill === 'sense').toArray()
+  dropLogs()
   await db.logs.bulkPut(
     logs.flatMap((l) => {
       const n = /\|sense(\d+)$/.exec(l.cardId)?.[1]

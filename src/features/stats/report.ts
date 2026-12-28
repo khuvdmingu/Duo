@@ -1,4 +1,4 @@
-import { allWords, db, getKV } from '@/db/db'
+import { allLogs, allWords, db, getKV } from '@/db/db'
 import { CARD_KINDS, LEVELS, type PlacementResult } from '@/data/types'
 import { getSettings } from '@/srs/session'
 import { computeGoal, knowState, type KnowKey } from '@/srs/progress'
@@ -34,7 +34,7 @@ export async function buildStudyReport(): Promise<string> {
     getKV<PlacementResult[]>('placements', []),
     allWords(),
     db.cards.toArray(),
-    db.logs.toArray(),
+    allLogs(),
   ])
   const meaning = new Map(cards.filter((c) => c.skill === 'meaning').map((c) => [c.wordId, c]))
   const L: string[] = []

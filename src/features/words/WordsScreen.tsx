@@ -6,7 +6,7 @@ import { lines } from '@/components/Lines'
 import { Button } from '@/components/ui/button'
 import { Input, Textarea } from '@/components/ui/input'
 import { TopBar } from '@/components/TopBar'
-import { allWords, db } from '@/db/db'
+import { allLogs, allWords, db } from '@/db/db'
 import { originalOf, parseSenses, plainExample } from '@/data/load'
 import { editSenses, revertSenses, type SlotMap } from '@/data/senses'
 import { askClaude, buildQuestion } from '@/lib/askClaude'
@@ -170,7 +170,7 @@ export function WordsScreen({ onExit }: { onExit: () => void }) {
   const load = async () => {
     // 셋을 다 읽은 뒤 한 번에 그린다 (12/14 U12: 차례로 그려 상태 칩과 「익힘 0 · 배우는 중 0」이 잠깐 틀리게 나왔다).
     // 답 기록은 커서로 한 줄씩 돌지 않고 한 번에 읽는다
-    const [ws, cards, logs] = await Promise.all([allWords(), db.cards.where('skill').equals('meaning').toArray(), db.logs.toArray()])
+    const [ws, cards, logs] = await Promise.all([allWords(), db.cards.where('skill').equals('meaning').toArray(), allLogs()])
     // 단어마다 어디서 몇 번 틀렸나 (다른 뜻 카드는 뜻으로 센다)
     const m = new Map<string, MissCount>()
     for (const l of logs) {

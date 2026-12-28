@@ -1,4 +1,4 @@
-import { allWords, db, getKV, setKV } from '@/db/db'
+import { allLogs, allWords, db, getKV, setKV } from '@/db/db'
 import { LEVELS, type Level, type PlacementResult } from '@/data/types'
 import { startOfToday } from '@/lib/utils'
 import { addDays, dayKey, getDays, type DayMap } from '@/srs/streak'
@@ -52,7 +52,7 @@ const DAY = 86_400_000
 export async function loadInsights(): Promise<Insights> {
   const [days, logs, words, meaningCards, placements, rankHistory] = await Promise.all([
     getDays(),
-    db.logs.toArray(),
+    allLogs(),
     allWords(),
     db.cards.where('skill').equals('meaning').toArray(),
     getKV<PlacementResult[]>('placements', []),

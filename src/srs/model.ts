@@ -1,4 +1,4 @@
-import { allWords, db, getKV } from '@/db/db'
+import { allLogs, allWords, getKV, logsMark, setKV } from '@/db/db'
 import type { Level, LogRow, PlacementResult, Settings, Word } from '@/data/types'
 import { slotOfTime } from '@/lib/slots'
 import { studyLevelOfGrade } from './grades'
@@ -132,10 +132,51 @@ const SLOT_KO = { morning: '출근길', lunch: '점심', evening: '퇴근길', o
 export async function buildModel(settings: Settings): Promise<LearnerModel> {
   const [words, logs, placements] = await Promise.all([
     allWords(),
-    db.logs.toArray(),
+    allLogs(),
     getKV<PlacementResult[]>('placements', []),
   ])
-  return fitModel(words, logs, placements, settings)
+  const m = fitModel(words, logs, placements, settings)
+  // 앱을 다시 켰을 때 답 기록을 다 읽지 않게 결과를 남긴다. 근거의 표시는 셈에 쓴 것으로 만든다 (못 남겨도 다음에 다시 셀 뿐이다)
+  await setKV<ModelSnap>(SNAP_KEY, { sig: signature(words, `${logs.at(-1)?.id ?? 0}/${logs.length}`, placements, settings), m }).catch(() => {})
+  return m
+}
+
+/*
+ * 실력 모델의 결과 남기기 (12/28). 답이 수만 줄 쌓이면 앱을 켤 때 이 셈 때문에 홈이 몇 초 늦게 떴다.
+ * 셈의 근거(답 기록, 고른 것, 거르기, 재기, 내 수준, 예전 점수, 단어 자료)가 그대로면 지난 결과가 곧 지금 결과다
+ */
+const SNAP_KEY = 'modelSnap'
+/** fitModel 의 셈을 바꾸면 올린다 */
+const MODEL_REV = 1
+interface ModelSnap {
+  sig: string
+  m: LearnerModel
+}
+
+/** 근거의 표시. fitModel 이 읽는 단어 칸이 늘면 여기에도 더한다 */
+function signature(words: Word[], logs: string, placements: PlacementResult[], settings: Settings): string {
+  let h = 0x811c9dc5
+  const add = (s: string) => {
+    for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 0x01000193)
+  }
+  for (const w of words) {
+    const d = w.decision
+    add(`${w.id},${w.lemma},${w.loan ? w.loan.same : ''},${w.level ?? ''},${w.pos},${w.fz ?? ''},${w.sem ?? ''},${w.tags?.join('.') ?? ''},${d ? `${d.kind}${d.via ?? ''}${d.check?.ok ?? ''}${d.recheck?.ok ?? ''}` : ''},${w.screened ? `${w.screened.ok}${!!w.screened.bulk}` : ''};`)
+  }
+  return JSON.stringify([MODEL_REV, words.length, h >>> 0, logs, placements.length, placements.at(-1) ?? null, settings.myGrade ?? null, scoreEstimate(settings.testScores)])
+}
+
+/** 지난번에 남긴 결과. 근거가 하나라도 달라졌으면 null */
+async function savedModel(settings: Settings): Promise<LearnerModel | null> {
+  const snap = await getKV<ModelSnap | null>(SNAP_KEY, null)
+  if (!snap?.m) return null
+  const [words, mark, placements] = await Promise.all([allWords(), logsMark(), getKV<PlacementResult[]>('placements', [])])
+  return snap.sig === signature(words, mark, placements, settings) ? snap.m : null
+}
+
+/** 홈이 다 뜬 뒤 한가할 때: 근거가 달라졌으면 다시 세어 남긴다. 다음에 켤 때 기다리지 않는다 */
+export async function keepModel(settings: Settings): Promise<void> {
+  if (!(await savedModel(settings))) await buildModel(settings)
 }
 
 /** 셈만 하는 부분 (DB 를 읽지 않는다 — 시험은 여기에 붙는다, src/srs/model.test.ts) */
@@ -311,7 +352,7 @@ export async function learnerModel(settings: Settings, fresh = false): Promise<L
   // 내 수준이나 시험 점수를 바꾸면 바로 다시 셈한다 (12/28 Duet Q13: 5분 동안 옛 값으로 단어를 골랐다)
   const key = JSON.stringify([settings.myGrade ?? null, settings.testScores ?? null])
   if (!fresh && cache?.key === key && Date.now() - cache.at < 5 * 60_000) return cache.m
-  const m = await buildModel(settings)
+  const m = (fresh ? null : await savedModel(settings)) ?? (await buildModel(settings))
   cache = { at: Date.now(), key, m }
   return m
 }
