@@ -309,6 +309,8 @@ function Round({ onExit, onStudy, onDecisions, onMistakes, newCount, quick, onGo
     setSoundOff(m)
     setMuted(m)
     bgmConfigure({ muted: m })
+    // 끄는 순간 읽던 발음도 끊는다 (12/28: 예문은 끝까지 났다)
+    if (m) speaker.stop()
   }
   /** 소리를 끌 때 (12/9): 풀던 듣기 카드는 목록에 돌려놓고, 미루는 듣기 장수를 알린다 */
   const silenceNote = (why: string, always: boolean) => {
