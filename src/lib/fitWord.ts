@@ -15,3 +15,13 @@ export function fitWord(text: string, maxPx: number, pad = 96): CSSProperties {
   // 그래도 넘치면(넓은 글자만 잔뜩) 잘리지 말고 줄을 바꾼다
   return { fontSize: `min(${maxPx / 16}rem, calc((min(var(--free, 100vw), var(--col, 100vw)) - ${pad / 16}rem) / ${(n * 0.56).toFixed(2)}))`, maxWidth: '100%', overflowWrap: 'anywhere' }
 }
+
+/**
+ * 목록 줄의 단어 (12/28): 화면 폭이 아니라 단어가 든 칸(`@container`)의 폭에 맞춘다. 옆 칩이나 글자 크기에 따라 칸이 달라져서,
+ * 글자를 아주 크게 하면 「accommodat/e」처럼 줄표도 없이 끊겨 철자를 잘못 볼 수 있었다. 들어가는 단어는 maxPx 그대로다
+ */
+export function fitBox(text: string, maxPx: number): CSSProperties {
+  // m, w 는 넓어서 한 글자 반으로 센다 (accommodate 가 이것 때문에 넘쳤다)
+  const n = Math.max(1, ...text.split(/\s+/).map((t) => t.length + (t.match(/[mw]/gi)?.length ?? 0) * 0.6))
+  return { fontSize: `min(${maxPx / 16}rem, calc(100cqw / ${(n * 0.575).toFixed(2)}))` }
+}

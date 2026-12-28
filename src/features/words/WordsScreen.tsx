@@ -19,7 +19,7 @@ import { snoozeWord, unsnoozeWord } from '@/srs/snooze'
 import { KNOW_LABEL, knowState, type KnowKey } from '@/srs/progress'
 import { POS_KO, PosTag, SpeakButton, WordDetail } from '@/features/study/WordDetail'
 import tagDefs from '../../../data/lexicon/tags.json'
-import { fitWord } from '@/lib/fitWord'
+import { fitBox, fitWord } from '@/lib/fitWord'
 import { RecallSheet, recallable } from './RecallSheet'
 import { searchKey, searchRank } from './wordSearch'
 
@@ -311,7 +311,8 @@ export function WordsScreen({ onExit }: { onExit: () => void }) {
               // 엔터를 누르면 자판을 내려 찾은 목록이 보이게 한다 (라디오 찾기와 같다)
               onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()}
               enterKeyHint="search"
-              placeholder="영어 단어나 한글 뜻으로 찾기"
+              aria-label="영어 단어나 한글 뜻으로 찾기"
+              placeholder="단어나 뜻 찾기"
               autoCapitalize="none"
               autoCorrect="off"
               spellCheck={false}
@@ -376,10 +377,10 @@ export function WordsScreen({ onExit }: { onExit: () => void }) {
                       setOpen(w)
                     }}
                     className="flex w-full items-center gap-3 px-4 py-3 text-left active:bg-muted">
-                    <div className="flex min-w-0 flex-1 flex-col gap-1">
+                    <div className="@container flex min-w-0 flex-1 flex-col gap-1">
                       <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5">
                         {/* 단어가 다 안 들어가면 품사가 다음 줄로 (글자를 키우면 「ab…」로 잘렸다, 12/22). 한 줄보다 긴 단어는 줄을 바꿔 끝까지 보인다 (상태 칩에 닿지 않게, 12/14 U8) */}
-                        <span lang="en" className="max-w-full min-w-0 [overflow-wrap:anywhere] font-word text-lead font-semibold">{w.lemma}</span>
+                        <span lang="en" className="max-w-full min-w-0 [overflow-wrap:anywhere] font-word text-lead font-semibold" style={fitBox(w.lemma, 17)}>{w.lemma}</span>
                         <span className="shrink-0">
                           <PosTag pos={w.pos} />
                         </span>

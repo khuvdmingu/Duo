@@ -127,10 +127,10 @@ export function ReadingScreen({ onExit, startId }: { onExit: () => void; startId
             const art = readingArt(x.id)
             return (
               <li key={x.id}>
-                <button onClick={() => setOpen(x.id)} className="flex w-full items-center gap-3 rounded-lg border bg-card px-4 py-3 text-left active:scale-[0.99]">
-                  {/* 12/12 지문 머리 그림 (작게) */}
-                  {art && <img src={art} alt="" loading="lazy" className="h-12 w-16 shrink-0 self-start rounded-md object-cover" onError={(e) => (e.currentTarget.style.display = 'none')} />}
-                  <span className="flex min-w-0 flex-1 flex-col gap-1 [overflow-wrap:anywhere]">
+                <button onClick={() => setOpen(x.id)} className="flex w-full flex-wrap items-center gap-3 rounded-lg border bg-card px-4 py-3 text-left active:scale-[0.99]">
+                  {/* 12/12 지문 머리 그림 (작게). 그림은 글자를 키워도 그대로 두고, 글 칸이 좁아지면 글이 그림 아래로 내려간다 (12/28: 낱말이 가운데에서 끊겼다) */}
+                  {art && <img src={art} alt="" loading="lazy" className="h-[48px] w-[64px] shrink-0 self-start rounded-md object-cover" onError={(e) => (e.currentTarget.style.display = 'none')} />}
+                  <span className="flex min-w-0 flex-1 basis-32 flex-col gap-1 [overflow-wrap:anywhere]">
                     <span className="flex flex-wrap items-center gap-2 text-cap text-muted-foreground">
                       <span className="rounded-full border px-2 py-0.5 font-semibold">{x.level}</span>
                       {x.topic}

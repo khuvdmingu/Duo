@@ -17,6 +17,7 @@ import { MeaningCheck, type MeaningCheckResult } from '@/features/check/MeaningC
 import { applyReview, ensureCards } from '@/srs/session'
 import { Rating } from '@/srs/scheduler'
 import { shuffle } from '@/lib/utils'
+import { fitBox } from '@/lib/fitWord'
 import { searchKey, searchRank } from './wordSearch'
 
 /*
@@ -288,9 +289,9 @@ export function DecisionsScreen({ onExit, initial = 'known' }: { onExit: () => v
                   <li key={r.word.id} className="border-b last:border-b-0">
                     {/* 큰 글자에서는 단추를 다음 줄로: 단어 칸이 좁아 「comman/d」로 끊겼다 (12/28) */}
                     <div className={cn('flex flex-wrap items-center gap-x-3 gap-y-1 px-4 py-3', c && 'bg-secondary/40')}>
-                      <button className="flex min-w-0 flex-1 basis-40 flex-col items-start gap-1 text-left" onClick={() => setOpen(isOpen ? null : r.word.id)}>
+                      <button className="@container flex min-w-0 flex-1 basis-40 flex-col items-start gap-1 text-left" onClick={() => setOpen(isOpen ? null : r.word.id)}>
                         <span className="flex w-full min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5">
-                          <span lang="en" className="max-w-full min-w-0 [overflow-wrap:anywhere] font-word text-lg font-semibold">{r.word.lemma}</span>
+                          <span lang="en" className="max-w-full min-w-0 [overflow-wrap:anywhere] font-word text-lg font-semibold" style={fitBox(r.word.lemma, 18)}>{r.word.lemma}</span>
                           {/* 펼치면 아래 상세에 품사와 뜻이 나오니 여기서는 뺀다 (12/23) */}
                           {!isOpen && (
                             <span className="shrink-0">
