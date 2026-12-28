@@ -27,6 +27,7 @@ export function MemePop({ outro }: { outro?: HypeEv }) {
     if (timer.current) clearTimeout(timer.current)
     audio.current?.pause()
     audio.current = null
+    sfx.memeStop()
     hushAside(false, 'meme')
     setShown(null)
   }

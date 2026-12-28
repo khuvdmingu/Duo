@@ -60,7 +60,17 @@ let side: GainNode | null = null
 let onSide = false
 let hushed = false
 const HUSH = 0.2
+/** 짤 효과음의 길 (12/28): 짤을 눌러 닫으면 남은 소리(길면 3초)를 여기서 끊는다. 다음 짤 소리가 시작되면 다시 연다 */
+let memeBus: GainNode | null = null
+let onMeme = false
 function out(c: AudioContext): AudioNode {
+  if (onMeme) {
+    if (!memeBus) {
+      memeBus = c.createGain()
+      memeBus.connect(c.destination)
+    }
+    return memeBus
+  }
   if (!onSide) return c.destination
   if (!side) {
     side = c.createGain()
@@ -381,10 +391,23 @@ export const sfx = {
    * 밈 짤 모드 효과음 (12/13, 직접 지은 소리 — 유명 효과음을 베끼지 않는다)
    * dun 두둥 · drop 베이스 드롭 · clap 박수갈채 · trombone 슬픈 트롬본 · whistle 로켓 휘파람 · disco 디스코 한 마디
    */
+  /** 나던 짤 효과음을 끊는다 (짤을 닫을 때만) */
+  memeStop() {
+    if (!ctx || !memeBus) return
+    memeBus.gain.cancelScheduledValues(ctx.currentTime)
+    memeBus.gain.setTargetAtTime(0, ctx.currentTime, 0.03)
+  },
   meme(kind: 'dun' | 'drop' | 'clap' | 'trombone' | 'whistle' | 'disco' | 'charge' | 'goal' | 'fanfare' | 'slip') {
     // 터지는 때는 그림(src/fun/memeScenes.ts)과 맞춘다
     vibrate(kind === 'dun' ? [40, 60, 80] : kind === 'trombone' ? [20, 80, 20, 80, 60] : kind === 'charge' ? [12, 60, 12, 60, 12, 540, 120] : kind === 'slip' ? [16, 900, 90] : [16, 40, 16])
     if (muted) return
+    // 이 함수 안에서 잡는 소리는 모두 짤의 길로 나간다 (소리는 이 호출 안에서 다 예약된다)
+    onMeme = true
+    queueMicrotask(() => (onMeme = false))
+    if (ctx && memeBus) {
+      memeBus.gain.cancelScheduledValues(ctx.currentTime)
+      memeBus.gain.setValueAtTime(1, ctx.currentTime)
+    }
     if (kind === 'dun') {
       // 낮은 두 번 찍기 + 쿵
       ;[0, 0.32].forEach((at, i) => {
