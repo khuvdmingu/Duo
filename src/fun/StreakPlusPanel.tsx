@@ -13,7 +13,7 @@ import { FREEZE_MAX, placeWager, wagerView, type StreakPlusState } from './strea
 const WEEK = ['월', '화', '수', '목', '금', '토', '일']
 
 /** 홈 「연속 학습」 카드 안 (실험실 「연속 기록 다시 짜기」를 켰을 때) */
-export function StreakPlusPanel({ sp, onChange }: { sp: StreakPlusState; onChange: (sp: StreakPlusState) => void }) {
+export function StreakPlusPanel({ sp, streak, idle = false, onQuick, onChange }: { sp: StreakPlusState; streak: number; /** 오늘 낼 복습도 새 단어도 없다 */ idle?: boolean; onQuick: () => void; onChange: (sp: StreakPlusState) => void }) {
   const today = sp.days[dayKey()]
   const keptToday = keptDay(today)
   const cards = today?.cards ?? 0
@@ -35,9 +35,18 @@ export function StreakPlusPanel({ sp, onChange }: { sp: StreakPlusState; onChang
       {!keptToday && (
         <div className="flex flex-col gap-1">
           <p className="text-meta text-muted-foreground">
-            오늘 카드 <b className="text-foreground tabular-nums">{KEEP_CARDS}장</b>이면 연속이 이어져요 ({Math.min(cards, KEEP_CARDS)}/{KEEP_CARDS})
+            오늘 카드 <b className="text-foreground tabular-nums">{KEEP_CARDS}장</b>이면 {streak > 0 ? '연속이 이어져요' : '연속 1일이 돼요'} ({Math.min(cards, KEEP_CARDS)}/{KEEP_CARDS})
           </p>
           <Progress value={Math.min(1, cards / KEEP_CARDS)} className="h-1.5" grow={260} seen="home.sp.keep" />
+          {/* 「복습만」이거나 다 외운 날: 낼 것이 없어도 1분 퀴즈가 곧 나올 카드를 당겨 온다 (12/28: 채울 길이 안 보여 연속이 끊겼다) */}
+          {idle && (
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-meta leading-5 text-muted-foreground">{lines('오늘 낼 복습이 없어요. 1분 퀴즈로 채울 수 있어요.')}</span>
+              <Button size="sm" variant="outline" className="shrink-0" onClick={onQuick}>
+                1분 퀴즈
+              </Button>
+            </div>
+          )}
         </div>
       )}
 

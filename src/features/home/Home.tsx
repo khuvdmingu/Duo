@@ -698,7 +698,7 @@ export function Home({ go, onFeature, onStudy, startReq = 0, onStartHandled }: {
                 void getKV<Partial<Settings>>('settings', {}).then((cur) => setKV('settings', { ...cur, streakGoal: g }))
               }}
             />
-            {d.sp && <StreakPlusPanel sp={d.sp} onChange={(sp) => setD({ ...d, sp })} />}
+            {d.sp && <StreakPlusPanel sp={d.sp} streak={streak} idle={d.due === 0 && newLeft === 0 && d.best > 0} onQuick={() => onFeature('quick')} onChange={(sp) => setD({ ...d, sp })} />}
             <StreakGrid days={d.days} plus={!!d.sp} />
           </CardContent>
         </Card>
