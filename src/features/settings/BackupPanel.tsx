@@ -155,7 +155,7 @@ export function BackupPanel({ onRestored }: { onRestored: () => void | Promise<v
 
       {showAutos && (
         <div className="flex flex-col gap-1 rounded-md border bg-card p-2">
-          {autos.length === 0 && <p className="p-2 text-sm text-muted-foreground">아직 자동 백업이 없어요.</p>}
+          {autos.length === 0 && <p className="p-2 text-sm text-muted-foreground">{Capacitor.isNativePlatform() ? '여기에 보이는 자동 백업이 없어요.' : '아직 자동 백업이 없어요.'}</p>}
           {autos.map((a) => (
             <button
               key={a.name}
@@ -166,6 +166,15 @@ export function BackupPanel({ onRestored }: { onRestored: () => void | Promise<v
               {autoName(a.name)}
             </button>
           ))}
+          {/* 안드로이드 11 부터 지우기 전의 앱이 만든 파일은 목록에 안 나온다. 파일은 남아 있으니 직접 고르게 (12/28: 기록을 다 잃은 줄 안다) */}
+          {Capacitor.isNativePlatform() && (
+            <div className="flex flex-col items-start gap-2 p-2">
+              <p className="text-meta text-muted-foreground">{lines('앱을 다시 설치했다면 전에 저장한 백업은 이 목록에 나오지 않아요. 파일은 폰에 남아 있으니 「문서」의 Duo, auto 폴더에서 직접 고르세요.')}</p>
+              <Button variant="outline" size="sm" disabled={busy} onClick={() => file.current?.click()}>
+                <FileUp /> 파일에서 고르기
+              </Button>
+            </div>
+          )}
         </div>
       )}
 

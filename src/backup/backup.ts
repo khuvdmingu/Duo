@@ -53,7 +53,7 @@ export interface BackupSummary {
 
 const native = () => Capacitor.isNativePlatform()
 
-function stamp(d = new Date()) {
+export function stamp(d = new Date()) {
   const p = (n: number) => String(n).padStart(2, '0')
   return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`
 }
@@ -222,7 +222,8 @@ export async function autoBackup(reason: AutoReason = 'session'): Promise<boolea
     const data = JSON.stringify(b)
     const name = reason.startsWith('before-') ? `duo-${reason}-${stampTime()}.json` : `duo-auto-${stamp()}.json`
     if (native()) {
-      await writeWhole(`${AUTO_DIR}/${name}`, data)
+      if (name.startsWith('duo-auto-')) await writeToday(name, data)
+      else await writeWhole(`${AUTO_DIR}/${name}`, data)
       for (const old of backupsToPrune((await listAutoBackups()).map((x) => x.name))) {
         await Filesystem.deleteFile({ path: `${AUTO_DIR}/${old}`, directory: Directory.Documents }).catch(() => {})
       }
@@ -245,6 +246,23 @@ export async function autoBackup(reason: AutoReason = 'session'): Promise<boolea
 }
 
 /**
+ * 폰: 오늘 자동 백업을 쓴다 (12/28). 안드로이드 11 부터 앱은 「문서」에서 지금 설치된 자신이 만든 파일만 보고 고칠 수 있다.
+ * 앱을 지웠다가 같은 날 다시 설치하면 오늘 이름의 파일이 이미 있는데 보이지도, 덮어써지지도 않는다.
+ * 그때는 시각을 붙인 이름으로 쓰고, 그날은 그 이름을 이어 쓴다 (목록에는 내가 만든 것만 나온다)
+ */
+async function writeToday(name: string, data: string): Promise<void> {
+  const day = name.replace(/\.json$/, '')
+  const mine = (await listAutoBackups()).map((x) => x.name)
+  const used = mine.includes(name) ? name : (mine.filter((n) => n.startsWith(`${day}-`)).sort().at(-1) ?? name)
+  try {
+    await writeWhole(`${AUTO_DIR}/${used}`, data)
+  } catch (e) {
+    if (mine.includes(used)) throw e
+    await writeWhole(`${AUTO_DIR}/duo-auto-${stampTime()}.json`, data)
+  }
+}
+
+/**
  * 폰: 다 쓴 뒤에 바꿔 넣는다 (Duet B5). 오늘 자동 백업은 학습을 끝낼 때마다 같은 이름에 덮어쓰는데, 쓰는 도중 앱이 꺼지면
  * 그날 하나뿐인 백업이 잘렸다. 임시 파일(.tmp, 목록에는 .json 만 나온다)에 다 쓴 뒤 이름을 바꾸고,
  * 이름 바꾸기가 안 되는 기기면 예전처럼 바로 쓴다 (백업이 아예 안 되는 것보다 낫다)
@@ -257,8 +275,11 @@ async function writeWhole(path: string, data: string): Promise<void> {
     await Filesystem.deleteFile({ path, directory: dir }).catch(() => {})
     await Filesystem.rename({ from: tmp, to: path, directory: dir })
   } catch {
-    await Filesystem.writeFile({ path, data, directory: dir, encoding: Encoding.UTF8, recursive: true })
-    await Filesystem.deleteFile({ path: tmp, directory: dir }).catch(() => {})
+    try {
+      await Filesystem.writeFile({ path, data, directory: dir, encoding: Encoding.UTF8, recursive: true })
+    } finally {
+      await Filesystem.deleteFile({ path: tmp, directory: dir }).catch(() => {})
+    }
   }
 }
 
