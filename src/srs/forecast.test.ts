@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest'
-import { gradeMixOf, shownPct, simulate, type ForecastInput, type ForecastResult } from './forecast'
+import { forecastFits, gradeMixOf, shownPct, simulate, type ForecastInput, type GoalForecast, type ForecastResult } from './forecast'
 import { monotone } from './forecastScale'
 import { Rating, reviveCard, schedulerFor } from './scheduler'
-import type { CardRow } from '@/data/types'
+import { DEFAULT_SETTINGS, type CardRow } from '@/data/types'
 
 
 /* 1월 목표 예보 (12/9): 앱 안 모의 실험 — 숫자가 scripts/sim-load.mjs 와 같은 방향으로 나오는지 */
@@ -40,6 +40,26 @@ describe('simulate', async () => {
     // 실제로 쓴 초로 자르므로 가장 많은 날도 하루 시간 + 답 두 개를 안 넘는다 (12/10 M0)
     expect(limited.peakMinutes).toBeLessThanOrEqual(60 + (2 * 10) / 60)
   }, 60_000)
+
+  it('고른 공부 방식을 따른다: 「카드만」이면 시간이 덜 들고, 「복습 위주」면 새 단어가 준다 (12/28)', async () => {
+    const small = { goalDate: '2026-12-29', dailyNew: 20 }
+    const all = await simulate(base(small), sched, 0)
+    const card = await simulate(base({ ...small, held: (k) => k === 'spelling' || k === 'listening' }), sched, 0)
+    const first = await simulate(base({ ...small, reviewFirst: true }), sched, 0)
+    expect(card.newWords).toBe(all.newWords)
+    expect(card.avgMinutes).toBeLessThan(all.avgMinutes)
+    expect(first.newWords).toBeLessThan(all.newWords)
+    expect(first.newWords).toBeGreaterThan(0)
+  }, 60_000)
+
+  it('공부 방식을 바꾼 뒤에는 옛 예상을 보이지 않는다 (12/28)', () => {
+    const s = { ...DEFAULT_SETTINGS }
+    const f = { goalDate: s.goalDate, goalRatio: s.goalRatio } as GoalForecast
+    expect(forecastFits(f, s)).toBe(true)
+    expect(forecastFits(f, { ...s, reviewMode: 'reviewOnly' })).toBe(false)
+    expect(forecastFits({ ...f, how: 'card|normal' }, { ...s, quizMode: 'card' })).toBe(true)
+    expect(forecastFits(f, { ...s, goalRatio: 0.5 })).toBe(false)
+  })
 
   it('같은 입력이면 두 번 굴려도 같은 답이 나온다 (간격 흔들기 씨앗까지 고정, 12/10 M0)', async () => {
     const a = await simulate(base({ limitTime: true }), sched, 0)

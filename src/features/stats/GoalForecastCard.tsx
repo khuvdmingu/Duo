@@ -4,7 +4,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { lines } from '@/components/Lines'
 import { daysUntil } from '@/lib/utils'
 import { getSettings } from '@/srs/session'
-import { computeGoalForecast, lastGoalForecast, shownPct, type GoalForecast } from '@/srs/forecast'
+import { computeGoalForecast, forecastFits, lastGoalForecast, shownPct, type GoalForecast } from '@/srs/forecast'
 import { goalMinutes, reached } from '@/srs/forecastScale'
 import { MinuteScale } from './MinuteScale'
 
@@ -31,8 +31,8 @@ export function GoalForecastCard() {
     void getSettings().then(async (s) => {
       if (daysUntil(s.goalDate) < 0) return setOver(s.goalDate)
       const last = await lastGoalForecast()
-      // 목표 날짜나 비율을 바꾼 뒤에는 옛 예상을 보이지 않는다 (홈과 같게)
-      if (last && last.goalDate === s.goalDate && last.goalRatio === s.goalRatio) setF(last)
+      // 목표 날짜나 비율, 공부 방식을 바꾼 뒤에는 옛 예상을 보이지 않는다 (홈과 같게)
+      if (last && forecastFits(last, s)) setF(last)
     })
   }, [])
   /** 계산이 실패함: 예전에는 단추가 아무 말 없이 제자리로 돌아오기만 했다 (12/25 QA 2차) */
@@ -63,6 +63,8 @@ export function GoalForecastCard() {
     )
   const stale = f && new Date(f.at).toDateString() !== new Date().toDateString()
   const avg = f?.minBasis === 'avg14'
+  /** 「복습 위주」로 굴린 예상 */
+  const byReview = !!f?.how?.endsWith('|reviewFirst')
   const pace = f ? (avg ? `최근 2주 하루 평균 ${f.availMin}분` : `하루 ${f.availMin}분쯤`) : ''
   const scale = f?.scale && f.scale.length > 1 ? f.scale : null
   /** 글에 쓰는 두 달성률: 눈금과 같은 값 (12/24, srs/forecast.ts shownPct) */
@@ -87,7 +89,7 @@ export function GoalForecastCard() {
               </p>
             )}
             <p className="text-muted-foreground">
-              하루 새 단어 {f.dailyNew}개를 다 하면 <b className="text-foreground tabular-nums">{pct(shown.full)}</b>, 하루 평균 {Math.round(f.full.avgMinutes)}분(많은 날 {Math.round(f.full.peakMinutes)}분)이 들어요.
+              {!f.dailyNew ? '새 단어 없이 복습을 다 하면' : byReview ? '복습을 다 하고 남는 몫만 새 단어를 배우면' : `하루 새 단어 ${f.dailyNew}개를 다 하면`} <b className="text-foreground tabular-nums">{pct(shown.full)}</b>, 하루 평균 {Math.round(f.full.avgMinutes)}분(많은 날 {Math.round(f.full.peakMinutes)}분)이 들어요.
             </p>
             <p className={reached(shown.now, f.goalRatio) ? 'text-success' : 'text-warning'}>
               {lines(
@@ -95,7 +97,11 @@ export function GoalForecastCard() {
                   ? '지금 속도로 목표에 닿아요.'
                   : reached(shown.full, f.goalRatio)
                     ? `목표에 닿으려면 하루 ${need}분쯤 필요해요. ${avg ? `최근 2주는 하루 평균 ${f.availMin}분(쉰 날 포함)이에요.` : `지금은 하루 ${f.availMin}분쯤 공부해요.`}`
-                    : `하루 ${f.dailyNew}개로는 ${pct(f.goalRatio)}에 못 미쳐요. 하루 새 단어를 늘리거나, 거르기로 원래 아는 목표 단어를 더 빼 보세요.`,
+                    : !f.dailyNew
+                      ? `새 단어 없이는 ${pct(f.goalRatio)}에 못 미쳐요. 설정 「하루 공부」의 복습 단어 비율에서 「복습만」을 다른 것으로 바꿔 보세요.`
+                      : byReview
+                        ? `「복습 위주」로는 ${pct(f.goalRatio)}에 못 미쳐요. 설정 「하루 공부」의 복습 단어 비율을 「일반」으로 바꾸면 새 단어가 더 나와요.`
+                        : `하루 ${f.dailyNew}개로는 ${pct(f.goalRatio)}에 못 미쳐요. 하루 새 단어를 늘리거나, 거르기로 원래 아는 목표 단어를 더 빼 보세요.`,
               )}
             </p>
             {scale ? (

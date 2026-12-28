@@ -8,6 +8,7 @@ import { MAX_REVIEWS, pendingChecks, UNLOCK_STABILITY } from './session'
 import { checkDaysOf } from './graduate'
 import { unscreenedGoal } from '@/features/check/yesno'
 import { studyPace, type Pace } from './pace'
+import { heldBy, quizModeOf } from './quizMode'
 import { monotone, scaleAt, scaleGrid, type ScalePoint } from './forecastScale'
 
 /*
@@ -80,6 +81,10 @@ export interface ForecastInput {
   /** 시간 제한 (없으면 하루 몫을 다 한다고 봄) */
   pace: Pick<Pace, 'reviewSec' | 'newWordSec' | 'availMin'>
   limitTime: boolean
+  /** 「카드만」이라 내지 않는 종류 (quizMode.ts heldBy) */
+  held?: (skill: CardRow['skill']) => boolean
+  /** 「복습 위주」: 그날 복습할 장수만큼 새 단어를 뺀다 (session.ts buildQueue 와 같게) */
+  reviewFirst?: boolean
   seed?: number
 }
 
@@ -161,7 +166,7 @@ export async function simulate(input: ForecastInput, sched: { meaning: Scheduler
       const p = pulledDue({ id: `${x.wordId}|${x.skill}`, skill: x.skill, due: x.c.dueAt.getTime(), fsrs: { lastReviewAt: x.c.lastReviewAt } }, input.goalDate, at)
       return p !== null && p < dayEnd
     }
-    const due = cards.filter((x) => x.unlocked && (x.c.dueAt.getTime() < dayEnd || pulledOK(x)))
+    const due = cards.filter((x) => x.unlocked && !input.held?.(x.skill) && (x.c.dueAt.getTime() < dayEnd || pulledOK(x)))
     const first = (x: SimCard) => (x.skill === 'meaning' || x.skill === 'sense' ? 0 : 1)
     const heavy = due.length > MAX_REVIEWS
     const r = heavy ? new Map(due.map((x) => [x, recall(x.c, at)])) : null
@@ -210,7 +215,7 @@ export async function simulate(input: ForecastInput, sched: { meaning: Scheduler
     }
     backlog = queue.length - done
     // 새 단어
-    let n = Math.min(input.dailyNew, pool)
+    let n = Math.min(input.reviewFirst ? Math.max(0, input.dailyNew - queue.length) : input.dailyNew, pool)
     if (input.limitTime) n = Math.max(0, Math.min(n, Math.floor((avail - sec) / input.pace.newWordSec)))
     for (let i = 0; i < n; i++) {
       const id = `__new${introduced++}`
@@ -255,6 +260,8 @@ export interface GoalForecast {
   at: number
   goalDate: string
   goalRatio: number
+  /** 계산할 때의 공부 방식 (howOf). 12/28 전 예상에는 없다 */
+  how?: string
   dailyNew: number
   /** 「이대로면」에 쓴 하루 분 (minBasis 가 avg14 면 최근 14일 달력 날 평균, 없으면 12/10 전 계산 = 공부한 날의 위쪽 값) */
   availMin: number
@@ -274,6 +281,12 @@ export interface GoalForecast {
   /** 「하루 시간을 바꾸면」 눈금 (12/23, 분 차례). 그 전에 계산해 둔 예상에는 없다 */
   scale?: ScalePoint[]
 }
+
+/** 예상에 들어가는 공부 방식: 문제 모양, 복습 단어 비율. 소리 끔은 그날그날 바뀌니 넣지 않는다 */
+const howOf = (s: Settings) => `${quizModeOf(s) === 'card' ? 'card' : 'all'}|${s.reviewMode === 'reviewOnly' || s.reviewMode === 'reviewFirst' ? s.reviewMode : 'normal'}`
+
+/** 남겨 둔 예상이 지금 설정의 것인가: 목표 날짜, 비율, 공부 방식을 바꾼 뒤의 옛 예상은 보이지 않는다 */
+export const forecastFits = (f: GoalForecast, s: Settings) => f.goalDate === s.goalDate && f.goalRatio === s.goalRatio && (f.how ?? 'all|normal') === howOf(s)
 
 /** 하루 몫을 다 하는 날 중 가장 긴 날의 분 (5분 단위로 올림): 눈금에서 「다 하면」의 자리 */
 const capMinOf = (full: ForecastResult) => Math.max(5, Math.ceil(full.peakMinutes / 5) * 5)
@@ -337,6 +350,7 @@ export async function computeGoalForecast(s: Settings, now = Date.now(), onPart?
   const goalWords = words.filter((w) => inGoal(w, s))
   // 배우는 중·원래 앎 단어의 카드만 (뺀 단어·아직 안 배운 단어 제외)
   const active = new Set(words.filter((w) => w.status !== 'suspended' && w.status !== 'new').map((w) => w.id))
+  const dailyNew = s.reviewMode === 'reviewOnly' ? 0 : nt.value
   const input: Omit<ForecastInput, 'limitTime'> = {
     now,
     goalDate,
@@ -347,7 +361,10 @@ export async function computeGoalForecast(s: Settings, now = Date.now(), onPart?
     grades: gradeMixOf(logs, now),
     cards: cards.filter((c) => active.has(c.wordId)),
     newPool: goalWords.filter((w) => w.status === 'new' && w.ko).length,
-    dailyNew: nt.value,
+    // 고른 공부 방식대로 (12/28: 「카드만」, 「복습 위주」, 「복습만」이 예상에 들어가지 않았다)
+    dailyNew,
+    held: (skill) => heldBy(quizModeOf(s), skill),
+    reviewFirst: s.reviewMode === 'reviewFirst',
     pace,
   }
   const sched = { meaning, skill }
@@ -389,7 +406,7 @@ export async function computeGoalForecast(s: Settings, now = Date.now(), onPart?
       sched,
     )
   }
-  const out: GoalForecast = { at: now, goalDate, goalRatio: s.goalRatio, dailyNew: nt.value, availMin: pace.recentAvgMin, ...(pace.avgMeasured ? { minBasis: 'avg14' as const } : {}), limited, full, screenFirst, unscreened: un.length, likelyKnown, screenMin }
+  const out: GoalForecast = { at: now, goalDate, goalRatio: s.goalRatio, how: howOf(s), dailyNew, availMin: pace.recentAvgMin, ...(pace.avgMeasured ? { minBasis: 'avg14' as const } : {}), limited, full, screenFirst, unscreened: un.length, likelyKnown, screenMin }
   await setKV('goalForecast', out)
   onPart?.(out)
   const withScale: GoalForecast = { ...out, scale: await minuteScale(input, sched, limited, full, limitedPace.availMin) }

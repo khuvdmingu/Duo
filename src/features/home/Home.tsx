@@ -30,7 +30,7 @@ import { computeGoal, dailyNewTarget, LAST_STRETCH_DAYS, type GoalProgress } fro
 import { bulkWatch, reopenBulkLevel, screenable, unscreenedGoal, type BulkWatch } from '@/features/check/yesno'
 import { checkCardSec, dueCounts, getSettings, introducedToday, MAX_REVIEWS, newWordBudget, restEasyChecks, reviewCap } from '@/srs/session'
 import { reviewMinutes, studyPace, type Pace } from '@/srs/pace'
-import { lastGoalForecast, shownPct, type GoalForecast } from '@/srs/forecast'
+import { forecastFits, lastGoalForecast, shownPct, type GoalForecast } from '@/srs/forecast'
 import { isSnoozed } from '@/srs/snooze'
 import { AWAY_DAYS, addDays, awayDays, dayKey, getDays, keepTravelDay, keptDay, streakOf, type DayMap } from '@/srs/streak'
 import { feelSfx } from '@/lib/feelSfx'
@@ -792,7 +792,7 @@ export function Home({ go, onFeature, onStudy, startReq = 0, onStartHandled }: {
                 다음 목표 정하기
               </Button>
             )}
-            {!gh.over && d.forecast && Date.now() - d.forecast.at < 7 * 86_400_000 && d.forecast.goalDate === d.s.goalDate && d.forecast.goalRatio === d.s.goalRatio && (
+            {!gh.over && d.forecast && Date.now() - d.forecast.at < 7 * 86_400_000 && forecastFits(d.forecast, d.s) && (
               <button onClick={() => go('stats')} className="text-left text-sm text-muted-foreground">
                 이대로면 {Number(d.forecast.goalDate.slice(5, 7))}월 {Number(d.forecast.goalDate.slice(8, 10))}일에 약 <b className={cn('tabular-nums', reached(shownPct(d.forecast).now, d.forecast.goalRatio) ? 'text-success' : 'text-warning')}>{Math.round(shownPct(d.forecast).now * 100)}%</b> (자세히 ›)
               </button>

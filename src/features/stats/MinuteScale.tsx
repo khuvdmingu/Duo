@@ -61,7 +61,7 @@ export function MinuteScale({ f, scale }: { f: GoalForecast; scale: ScalePoint[]
           [
             at.newWords >= 5 ? `목표 날짜까지 새 단어 약 ${about(at.newWords)}개를 배워요.` : '새 단어는 배우지 않아요.',
             at.backlog >= 20 ? `그날 복습 약 ${about(at.backlog)}장이 밀려 있어요.` : '',
-            min >= capMin ? `하루 몫(새 단어 ${f.dailyNew}개와 복습)을 다 하는 시간이라 더 늘려도 오르지 않아요.` : '',
+            min >= capMin ? `하루 몫(${f.dailyNew ? `새 단어 ${f.how?.endsWith('|reviewFirst') ? '최대 ' : ''}${f.dailyNew}개와 복습` : '복습'})을 다 하는 시간이라 더 늘려도 오르지 않아요.` : '',
           ]
             .filter(Boolean)
             .join(' '),

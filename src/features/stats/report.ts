@@ -7,7 +7,7 @@ import { addDays, dayKey, getDays, streakOf } from '@/srs/streak'
 import { slotOfTime } from '@/lib/slots'
 import { startOfToday } from '@/lib/utils'
 import { easyCheck, firstEasyStats, recallCalibration } from '@/srs/grading'
-import { lastGoalForecast, shownPct } from '@/srs/forecast'
+import { forecastFits, lastGoalForecast, shownPct } from '@/srs/forecast'
 import { composeReport } from '@/features/compose/stats'
 
 /*
@@ -65,7 +65,7 @@ export async function buildStudyReport(): Promise<string> {
   L.push(`- 수준별: ${goal.byLevel.map((b) => `${b.level} ${b.known}/${b.total}`).join(', ')}`)
   // 목표 예보 (12/9, 통계 → 어휘력에서 셈한 값)
   const fc = await lastGoalForecast()
-  if (fc)
+  if (fc && forecastFits(fc, s))
     L.push(
       `- 목표 예상(${fmtDay(fc.at)} 계산): ${fc.minBasis === 'avg14' ? `최근 2주 하루 평균 ${fc.availMin}분으로` : `하루 ${fc.availMin}분 안에서`} ${s.goalDate}에 ${Math.round(shownPct(fc).now * 100)}%, 하루 ${fc.dailyNew}개를 다 하면 ${Math.round(shownPct(fc).full * 100)}%(하루 평균 ${Math.round(fc.full.avgMinutes)}분, 많은 날 ${Math.round(fc.full.peakMinutes)}분)${fc.screenFirst && fc.unscreened ? `, 안 거른 목표 단어 ${fc.unscreened}개(아마 아는 ${fc.likelyKnown}개)를 먼저 거르면 ${Math.round(fc.screenFirst.pct * 100)}%(거르기 약 ${fc.screenMin}분)` : ''}${fc.scale?.length ? `, 하루 시간별 예상 ${fc.scale.map((p) => `${p.min}분 ${Math.round(p.pct * 100)}%`).join(', ')}` : ''}`,
     )
