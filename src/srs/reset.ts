@@ -53,12 +53,12 @@ async function collect(from: string, to: string) {
   const logsIn = await db.logs.where('at').between(start, end, true, false).toArray()
   // 그 기간에 처음 배웠거나 아는 단어로 뺀 단어 중, 그 전엔 답한 적이 없는 단어 → 통째로 새 단어로
   const touched = await db.words.filter((w) => inRange(w.introducedAt) || inRange(w.decision?.at) || inRange(w.screened?.at)).toArray()
-  const revert: { id: string; known: boolean }[] = []
+  const revert: { id: string; known: boolean; out: boolean }[] = []
   for (const w of touched) {
     // 그 전에 「알아요」로 뺐고 이 기간에는 확인에서 틀리기만 한 단어: 새 단어가 아니라 확인을 기다리는 단어로 돌린다 (12/27)
     if (failedCheckAt(w) && !inRange(w.decision?.at) && !inRange(w.screened?.at)) continue
     const before = await db.logs.where('wordId').equals(w.id).and((l) => l.at < start).count()
-    if (!before) revert.push({ id: w.id, known: w.status === 'known' || w.decision?.kind === 'known' })
+    if (!before) revert.push({ id: w.id, known: w.status === 'known' || w.decision?.kind === 'known', out: w.status === 'suspended' })
   }
   const revertIds = new Set(revert.map((r) => r.id))
   const replayCards = [...new Set(logsIn.filter((l) => !revertIds.has(l.wordId)).map((l) => l.cardId))]
@@ -76,7 +76,7 @@ export async function planReset(from: string, to: string): Promise<ResetPlan> {
     from,
     to,
     logs: c.logsIn.filter((l) => !c.revertIds.has(l.wordId)).length + reverted,
-    newAgain: c.revert.filter((r) => !r.known).length,
+    newAgain: c.revert.filter((r) => !r.known && !r.out).length,
     knownAgain: c.revert.filter((r) => r.known).length,
     replay: c.replayCards.length,
     days: c.days.length,
@@ -181,7 +181,9 @@ export async function applyReset(from: string, to: string): Promise<ResetPlan> {
     for (const id of c.revertIds) {
       await db.cards.where('wordId').equals(id).delete()
       await db.logs.where('wordId').equals(id).delete()
-      await db.words.update(id, { status: 'new', introducedAt: undefined, decision: undefined, screened: undefined, posAsk: undefined })
+      // 그 뒤에 「빼기」 한 단어는 뺀 채로 둔다 (12/28: 되돌리면 뺀 단어가 새 단어로 다시 나왔다). 다시 넣으면 새 단어가 된다
+      const out = (await db.words.get(id))?.status === 'suspended'
+      await db.words.update(id, { status: out ? 'suspended' : 'new', ...(out ? { suspendedFrom: 'new' as const } : {}), introducedAt: undefined, decision: undefined, screened: undefined, posAsk: undefined })
     }
     // 1-2) 그 기간에 물어본 「다른 품사」 기록 (12/23, srs/pos.ts): 지워서 그때가 되면 다시 묻게 한다
     // 모른다고 답해 만든 「다른 뜻」 카드도 같이 지운다 (12/24 QA: 카드가 남아, 지운 날에 만든 카드가 다음 날 그대로 나왔고

@@ -259,3 +259,19 @@ it('확인을 통과한 뒤 졸업 전에 틀린 「알아요」 단어는 되�
   expect(c.fsrs.stability).toBeLessThan(30)
   expect((await db.words.get('a#n'))!).toMatchObject({ status: 'learning', decision: { check: { ok: true }, recheck: { ok: false } } })
 })
+
+it('그 기간에 배우고 나서 「빼기」 한 단어는 되돌려도 뺀 채로 둔다 (12/28)', async () => {
+  await db.words.bulkPut([
+    word({ id: 'out#n', status: 'suspended', suspendedFrom: 'learning', introducedAt: D2 }),
+    word({ id: 'in#n', status: 'learning', introducedAt: D2 }),
+  ])
+  for (const id of ['out#n', 'in#n']) {
+    await db.cards.put({ id: `${id}|meaning`, wordId: id, skill: 'meaning', unlocked: 1, due: D2, fsrs: { state: 1, reps: 1, lapses: 0, stability: 1, difficulty: 5, dueAt: new Date(D2), lastReviewAt: new Date(D2), scheduledDays: 0, learningStep: 0 } } as never)
+    await db.logs.add({ cardId: `${id}|meaning`, wordId: id, skill: 'meaning', at: D2, rating: 3, correct: true, ms: 2000 } as never)
+  }
+  expect((await planReset(DAY2, DAY2)).newAgain).toBe(1)
+  await applyReset(DAY2, DAY2)
+  expect(await db.words.get('out#n')).toMatchObject({ status: 'suspended', suspendedFrom: 'new' })
+  expect((await db.words.get('in#n'))!.status).toBe('new')
+  expect(await db.cards.count()).toBe(0)
+})
