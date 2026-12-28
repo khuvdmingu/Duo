@@ -172,8 +172,12 @@ export default function App() {
   }
   useEffect(() => {
     if (!backupOwed.current || !TAB_SCREENS.has(screen)) return
-    backupOwed.current = false
-    void autoBackupIfDue()
+    // 탭 화면이 숫자를 다 읽은 뒤에 (홈 읽기와 겹치지 않게). 그사이 다시 다른 화면으로 가면 다음에 돌아올 때 한다
+    const t = setTimeout(() => {
+      backupOwed.current = false
+      void autoBackupIfDue()
+    }, 4000)
+    return () => clearTimeout(t)
   }, [screen])
   useEffect(() => {
     const onHide = () => {

@@ -58,3 +58,29 @@ it('저장 공간이 없으면 전처럼 실패를 알린다', async () => {
   expect(await autoBackup('manual')).toBe(false)
   expect(files.size).toBe(0)
 })
+
+it('학습 끝 백업과 하루 백업이 겹쳐도 차례로 돌고, 오늘 것을 방금 썼으면 또 쓰지 않는다 (12/28)', async () => {
+  const { autoBackupIfDue } = await import('@/backup/backup')
+  const { setKV } = await import('@/db/db')
+  await setKV('lastAutoBackupAt', 0)
+  let busy = 0
+  let most = 0
+  let writes = 0
+  const { Filesystem } = await import('@capacitor/filesystem')
+  const write = Filesystem.writeFile
+  ;(Filesystem as { writeFile: unknown }).writeFile = async (o: never) => {
+    most = Math.max(most, ++busy)
+    writes++
+    await new Promise((r) => setTimeout(r, 5))
+    busy--
+    return write(o)
+  }
+  try {
+    await Promise.all([autoBackup('session'), autoBackupIfDue(), autoBackupIfDue()])
+  } finally {
+    ;(Filesystem as { writeFile: unknown }).writeFile = write
+  }
+  expect(most).toBe(1)
+  expect(writes).toBe(1)
+  expect([...files.keys()]).toEqual([today()])
+})

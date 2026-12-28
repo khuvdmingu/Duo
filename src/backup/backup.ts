@@ -213,7 +213,22 @@ export type AutoReason = 'daily' | 'session' | 'manual' | 'before-restore' | 'be
  * 자동 백업. 저장했거나 저장할 기록이 없으면 true, 실패하면 false (폰 기록 옮기기는 false 면 멈춘다).
  * 학습 기록이 없어도 「지금 저장」(manual)과 복원, 되돌리기 직전에는 쓴다 (12/25: 안 쓰고 저장했다고 했고, 직접 넣은 단어도 못 남겼다)
  */
-export async function autoBackup(reason: AutoReason = 'session'): Promise<boolean> {
+export function autoBackup(reason: AutoReason = 'session'): Promise<boolean> {
+  return inTurn(() => writeBackup(reason))
+}
+
+/*
+ * 백업은 한 번에 하나씩 (12/28): 학습 끝 백업과 하루 백업이 겹치면 같은 임시 파일에 두 번 쓰고,
+ * 뒤의 것은 이름 바꾸기가 실패해 오늘 파일에 바로 썼다(쓰는 도중 앱이 꺼지면 그날 백업이 잘린다)
+ */
+let turn: Promise<unknown> = Promise.resolve()
+function inTurn<T>(f: () => Promise<T>): Promise<T> {
+  const p = turn.then(f, f)
+  turn = p.catch(() => {})
+  return p
+}
+
+async function writeBackup(reason: AutoReason): Promise<boolean> {
   let fresh = false // 아직 학습 기록이 없나
   try {
     const b = await snapshot()
@@ -323,8 +338,13 @@ export function autoBackupSoon(): void {
 
 /** 하루에 한 번: 앱을 열었을 때 오늘 자동 백업이 없으면 만든다 */
 export async function autoBackupIfDue(): Promise<void> {
-  const last = await getKV<number>('lastAutoBackupAt', 0)
-  if (stamp(new Date(last)) !== stamp()) await autoBackup('daily')
+  // 학습 끝 백업이 잡혀 있으면 그것이 오늘 몫이다 (곧 돈다. 앱을 내리면 바로 돈다)
+  if (soon !== null) return
+  // 앞선 백업이 끝난 뒤에 날짜를 본다: 방금 쓴 것이 있으면 또 쓰지 않는다
+  await inTurn(async () => {
+    const last = await getKV<number>('lastAutoBackupAt', 0)
+    if (stamp(new Date(last)) !== stamp()) await writeBackup('daily')
+  })
 }
 
 export interface AutoBackupEntry {
