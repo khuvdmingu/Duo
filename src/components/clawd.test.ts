@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { CLAWD_MOVES, CLAWD_MOVE_NAME, CLAWD_OUTFIT_NAME, CLAWD_POOLS, clawdCells, clawdMovePose, type ClawdMove, type ClawdOutfit, type ClawdPose, type PixelKind } from './clawd'
+import { CLAWD_MOVES, CLAWD_MOVE_NAME, CLAWD_OUTFIT_NAME, CLAWD_POOLS, clawdCells, hatRows, clawdMovePose, type ClawdMove, type ClawdOutfit, type ClawdPose, type PixelKind } from './clawd'
 import { FRIEND_KINDS } from './clawdFriends'
 
 /*
@@ -104,4 +104,11 @@ describe('머리 위 소품 × 꾸미기', () => {
         expect(new Set(q.map((k) => `${k.c - c0},${k.r - r0}`)), `${o} ${face}`).toEqual(QUESTION)
       }
   })
+})
+
+it('머리 위로 솟은 칸 수: 모자는 높이만큼, 안경과 목도리는 0 (12/28)', () => {
+  expect(hatRows(undefined)).toBe(0)
+  expect(hatRows('glasses')).toBe(0)
+  expect(hatRows('santa')).toBeGreaterThanOrEqual(3)
+  for (const o of Object.keys(CLAWD_OUTFIT_NAME) as (keyof typeof CLAWD_OUTFIT_NAME)[]) expect(hatRows(o), o).toBeLessThanOrEqual(9)
 })

@@ -224,6 +224,9 @@ function hatCells(o: ClawdOutfit): Cell[] {
   }
   return cells
 }
+/** 옷이 머리 위로 솟은 칸 수 (12/28: 홈의 말이 산타 모자, 마법사 모자에 겹쳤다) */
+export const hatRows = (o: ClawdOutfit | undefined): number => (o ? Math.max(0, ...hatCells(o).map((k) => -k.r)) : 0)
+
 function clearOfHat(outfit: ClawdOutfit | undefined, glyph: [number, number][], tries: [number, number][]): [number, number] {
   if (!outfit) return tries[0]
   const hat = hatCells(outfit)

@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react'
-import { CLAWD_MOVES, CLAWD_POOLS, DEFAULT_CHARACTER, PARTY_MAX, cacheCharacter, cacheParty, cachedParty, canFine, clawdMovePose, drawClawd, interleave, moveSec, partyList, seasonMoves, type CharKind, type ClawdMove, type ClawdPose, type PixelKind } from './clawd'
+import { CLAWD_MOVES, CLAWD_POOLS, DEFAULT_CHARACTER, PARTY_MAX, cacheCharacter, cacheParty, cachedParty, canFine, clawdMovePose, drawClawd, hatRows, interleave, moveSec, partyList, seasonMoves, type CharKind, type ClawdMove, type ClawdPose, type PixelKind } from './clawd'
 import { PLANT_ACT_SEC, PLANT_H, drawPlant, drawPlantAct, plantActPose, plantBloomCells, plantCells, plantMotion, plantTop, type PlantAct, type PlantCell, type PlantMood } from './plant'
 import { finePlant } from '../charkit/fine'
 import { charDepthNow, clawdOutfitNow, clawdSkinNow, fineMovesNow, plantLookNow, refreshLooks, seasonOf, yearTreeNow } from './looks'
@@ -1003,7 +1003,9 @@ export function KiwiStage({
           c.textAlign = 'center'
           c.textBaseline = 'bottom'
           const w = c.measureText(line).width
-          const headOf = (q: Agent) => (isPlant(q) ? (q.head ?? 0.8) + 0.05 : q.state === 'sleep' ? 0.62 : 1.0) // Clawd 는 모자 높이까지 (12/22)
+          // Clawd 는 모자 높이까지 (12/22). 몸은 10칸이고 옷마다 솟은 칸이 다르다 (12/28)
+          const hatTop = ((10 + hatRows(clawdOutfitNow())) * Math.max(1, Math.round(kk * 0.075))) / kk
+          const headOf = (q: Agent) => (isPlant(q) ? (q.head ?? 0.8) + 0.05 : q.kind === 'clawd' ? Math.max(1.0, hatTop) : q.state === 'sleep' ? 0.62 : 1.0)
           // 움직임 줄이기면 한 장만 그리므로 떠오르기 없이 바로 보인다 (12/20 D25: 첫 장이 투명하게 남던 것)
           const p = reduce ? 1 : Math.min(1, (now - since) / 300)
           // 연말 트리를 가리지 않게, 들어가면 트리 왼쪽에 띄운다
