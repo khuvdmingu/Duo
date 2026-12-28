@@ -1,4 +1,4 @@
-import { db } from '@/db/db'
+import { db, wordsById } from '@/db/db'
 import type { LogRow, Word } from '@/data/types'
 import { editDistance } from '@/lib/spellDiff'
 import { startOfDayOffset } from '@/lib/utils'
@@ -61,16 +61,25 @@ export const dayOf = (at: number) => {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
 }
 
+const getWords = async (ids: string[]) => [...(await wordsById(ids)).values()]
+
 /** 오늘까지 days 일 (1이면 오늘 0시부터. 12/25: 24시간 전부터라 「오늘」에 어제 저녁 것이 섞였다). days 가 0 이하면 전체 기간 (12/13) */
 export async function recentMistakes(days: number, now = Date.now()): Promise<MistakeRow[]> {
   const since = days > 0 ? startOfDayOffset(1 - days, new Date(now)) : 0
   const all = await db.logs.where('at').aboveOrEqual(since).toArray()
-  return buildMistakes(all, await meaningMixSince(since), async (ids) => (await db.words.bulkGet(ids)).filter((w): w is Word => !!w))
+  return buildMistakes(all, await meaningMixSince(since), getWords)
 }
 
 /** 「오답노트」 입구에 보일 수: 최근 7일 틀린 단어, 30일 동안 3번 넘게 틀린 단어. 오답노트와 같은 셈 (12/28: 뜻 고르기에서 틀린 것이 빠져 수가 달랐다) */
 export async function mistakeCounts(now = Date.now()): Promise<{ wrong7: number; hot30: number }> {
-  const [week, month] = await Promise.all([recentMistakes(7, now), recentMistakes(30, now)])
+  // 서른 날 치를 한 번 읽어 이레 치는 거기서 거른다 (12/28: 따로 두 번 읽었다). 셈은 오답노트와 같은 함수로 따로 한다
+  const d = new Date(now)
+  const [since30, since7] = [startOfDayOffset(-29, d), startOfDayOffset(-6, d)]
+  const [logs, mixes] = await Promise.all([db.logs.where('at').aboveOrEqual(since30).toArray(), meaningMixSince(since30)])
+  const [week, month] = await Promise.all([
+    buildMistakes(logs.filter((l) => l.at >= since7), mixes.filter((m) => m.at >= since7), getWords),
+    buildMistakes(logs, mixes, getWords),
+  ])
   return { wrong7: groupByWord(week).length, hot30: groupByWord(month).filter((g) => g.n >= 3).length }
 }
 

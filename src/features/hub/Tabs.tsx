@@ -1,3 +1,4 @@
+import { labOn } from '@/fun/lab'
 import { useEffect, useState } from 'react'
 import type { Screen } from '@/features/home/Home'
 import { getSettings } from '@/srs/session'
@@ -18,10 +19,13 @@ type Go = (s: Screen) => void
 
 const RIDDLE_SUB = { new: '단서를 보고 오늘의 단어 맞히기', open: '맞히던 단어가 기다려요', solved: '오늘 단어를 맞혔어요', missed: '내일 새 단어가 나와요' }
 
+let lastHub: HubInfo | null = null
+
 function useHub(key: string, onHome: () => void) {
-  const [d, setD] = useState<HubInfo | null>(null)
+  // 지난 값으로 먼저 그린다 (12/28: 탭을 누를 때마다 줄이 늦게 끼어들어 누르려던 자리가 밀렸다)
+  const [d, setD] = useState<HubInfo | null>(lastHub)
   useEffect(() => {
-    void getSettings().then(loadHubInfo).then(setD)
+    void getSettings().then(loadHubInfo).then((x) => setD((lastHub = x)))
   }, [])
   useBackGuard(onHome)
   useScrollMemory(key, !!d)
@@ -34,7 +38,7 @@ export function PracticeHub({ go, onQuick, onHome }: { go: Go; onQuick: () => vo
     <HubScreen title="연습" sub="골라서 더 하는 연습" onSettings={() => go('settings')}>
       <HubGroup title="짧게 더 하기">
         <HubRow emoji="high-voltage" title="1분 퀴즈" sub="복습 10장만 짧게" onClick={onQuick} />
-        {d?.riddle && <HubRow emoji="🔍" title="하루 한 단어" sub={RIDDLE_SUB[d.riddle]} onClick={() => go('riddle')} />}
+        {(d ? d.riddle : labOn('riddle')) && <HubRow emoji="🔍" title="하루 한 단어" sub={d?.riddle ? RIDDLE_SUB[d.riddle] : ' '} onClick={() => go('riddle')} />}
         <HubRow
           emoji="📕"
           title="오답노트"
