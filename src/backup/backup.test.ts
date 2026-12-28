@@ -194,7 +194,7 @@ describe('Dexie v3 → v4: 자동 백업을 먼저 하고 「원래 앎」 확�
     cur.cards.push({ ...cur.cards[0], id: 'zzgone#n|meaning', wordId: 'zzgone#n' })
     cur.logs.push({ cardId: 'zzgone#n|meaning', wordId: 'zzgone#n', skill: 'meaning', at: T.getTime(), rating: 3, correct: true, ms: 1500 })
     const n = cur.words.length
-    expect(await restore(validate(cur))).toEqual({ dropped: 1 })
+    expect(await restore(validate(cur))).toEqual({ dropped: 1, fixed: 0 })
     expect(await db.words.get('zzgone#n')).toBeUndefined()
     expect(await db.cards.where('wordId').equals('zzgone#n').count()).toBe(0)
     expect(await db.logs.where('wordId').equals('zzgone#n').count()).toBe(1)

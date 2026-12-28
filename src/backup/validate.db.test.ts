@@ -24,6 +24,16 @@ it('일부가 빠지거나 카드가 깨진 백업은 받지 않는다 (Duet Z3)
   // 수를 적지 않던 옛 백업은 그대로 받는다
   expect(validate({ ...good, counts: undefined }).cards).toHaveLength(3)
 })
+it('기억 상태가 깨진 카드가 몇 장뿐이면 그 카드만 새 카드로 바꿔 받는다 (12/28)', async () => {
+  const b = await file()
+  Object.assign(b.cards[0].fsrs, { stability: null }) // NaN 은 파일에 null 로 적힌다
+  const r = await restore(validate(b))
+  expect(r).toEqual({ dropped: 0, fixed: 1 })
+  const c = (await db.cards.get(b.cards[0].id))!
+  expect(Number.isFinite(c.fsrs.stability)).toBe(true)
+  expect(c).toMatchObject({ wordId: b.cards[0].wordId, skill: b.cards[0].skill, unlocked: b.cards[0].unlocked })
+  expect(await db.cards.count()).toBe(3)
+})
 it('날짜가 깨진 카드도 되돌린 뒤 복습에 나온다', async () => {
   const b = await file()
   Object.assign(b.cards[0], { due: null })

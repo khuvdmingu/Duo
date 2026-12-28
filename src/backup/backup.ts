@@ -2,8 +2,9 @@ import { Capacitor } from '@capacitor/core'
 import { Directory, Encoding, Filesystem } from '@capacitor/filesystem'
 import { Share } from '@capacitor/share'
 import Dexie from 'dexie'
-import { db, getKV, MIGRATIONS, setKV, type KV } from '@/db/db'
+import { db, dropLogs, getKV, MIGRATIONS, setKV, type KV } from '@/db/db'
 import type { CardRow, FilterBatch, LogRow, Word } from '@/data/types'
+import { schedulerPromise } from '@/srs/scheduler'
 import { appWordMap, brokenWord, hydrateWords, slimWords, type SlimWord } from '@/data/load'
 
 /*
@@ -96,7 +97,9 @@ export function validate(raw: unknown): BackupFile {
   if (!x.words!.length) throw new Error('백업 파일에 단어가 하나도 없어요. 다른 파일을 골라 주세요.')
   const c = x.counts
   if (c && (['words', 'cards', 'logs'] as const).some((k) => typeof c[k] === 'number' && c[k] > x[k]!.length)) throw new Error('백업 파일의 일부가 빠져 있어요. 다른 날짜의 백업을 골라 주세요.')
-  if (x.cards!.some((k) => !k || typeof k.id !== 'string' || typeof k.wordId !== 'string' || !k.fsrs || !Number.isFinite(k.fsrs.stability) || !Number.isFinite(k.fsrs.difficulty))) throw new Error('백업 파일의 카드 기록이 깨져 있어요. 다른 날짜의 백업을 골라 주세요.')
+  // 몇 장만 깨졌으면 받는다: 그 카드만 새 카드로 바꾼다 (reviveCards). 한 장 때문에 백업 전체를 못 쓰면 폰을 잃었을 때 다 잃는다 (12/28)
+  const broken = x.cards!.filter(brokenCard).length
+  if (x.cards!.some((k) => !k || typeof k.id !== 'string' || typeof k.wordId !== 'string') || broken * 2 > x.cards!.length) throw new Error('백업 파일의 카드 기록이 깨져 있어요. 다른 날짜의 백업을 골라 주세요.')
   if ((x.version ?? 1) > BACKUP_VERSION) throw new Error('더 새 버전의 앱에서 만든 백업이에요. 앱을 먼저 업데이트해 주세요.')
   return {
     app: APP_ID,
@@ -123,8 +126,16 @@ export function summarize(b: BackupFile): BackupSummary {
   }
 }
 
-function reviveCards(cards: CardRow[]): CardRow[] {
+/** 기억 상태를 읽을 수 없는 카드 (NaN 은 파일에 null 로 적힌다) */
+const brokenCard = (c: CardRow | null) => !c?.fsrs || !Number.isFinite(c.fsrs.stability) || !Number.isFinite(c.fsrs.difficulty)
+
+async function reviveCards(cards: CardRow[]): Promise<CardRow[]> {
+  const sched = await schedulerPromise
   return cards.map((c) => {
+    if (brokenCard(c)) {
+      const fresh = sched.newCard({ now: new Date(), cardId: c.id })
+      return { ...c, due: c.unlocked === 1 ? fresh.dueAt.getTime() : Number.isFinite(c.due) ? c.due : fresh.dueAt.getTime(), fsrs: fresh } as CardRow
+    }
     const f = c.fsrs as unknown as { dueAt: string | Date; lastReviewAt: string | Date | null }
     const ok = (d: Date) => Number.isFinite(d.getTime())
     // 날짜가 깨진 카드는 오늘 복습으로: 그대로 넣으면 다시는 복습에 나오지 않는다 (12/28 Duet Z3)
@@ -150,20 +161,22 @@ function reviveCards(cards: CardRow[]): CardRow[] {
 export const DEVICE_KEYS: readonly string[] = ['myMusic', 'myMemes', 'radioFiles', 'lastAutoBackupAt', 'lastAutoBackupError', 'notifyDenied', 'listenReadyKey']
 
 /** 복원: 지금 상태를 먼저 따로 저장해 두고 전부 바꾼다 (이 폰에만 맞는 칸은 남긴다, DEVICE_KEYS) */
-export async function restore(b: BackupFile): Promise<{ dropped: number }> {
+export async function restore(b: BackupFile): Promise<{ dropped: number; /** 기억 상태가 깨져 있어 새 카드로 바꾼 수 */ fixed: number }> {
   // 지금 상태를 못 남겼으면 지우지 않고 멈춘다 (12/10 K4: 예전엔 실패해도 그대로 전부 지웠다)
   if (!(await autoBackup('before-restore'))) throw new Error('지금 기록을 먼저 백업하지 못해서 복원을 멈췄어요. 저장 공간을 확인하고 다시 해 주세요.')
   // 줄인 단어(판 3)는 앱 단어 파일로 다시 채운다. 통째로 든 예전 백업은 그대로 넣는다 (다음 실행의 ensureOxford 가 예전처럼 새 내용으로 고침)
   const all = b.slim ? hydrateWords(b.words, await appWordMap()) : (b.words as Word[])
+  dropLogs()
   // 앱 단어 파일에 없어 내용을 못 채운 단어는 단어·카드를 빼고 넣는다. 공부 기록(logs)은 남긴다 (12/9)
   const gone = new Set(all.filter(brokenWord).map((w) => w.id))
   const words = gone.size ? all.filter((w) => !gone.has(w.id)) : all
   const cards = gone.size ? b.cards.filter((c) => !gone.has(c.wordId)) : b.cards
+  const revived = await reviveCards(cards)
   await db.transaction('rw', db.words, db.cards, db.logs, db.kv, db.batches, async () => {
     const mine = await db.kv.where('key').anyOf([...DEVICE_KEYS]).toArray()
     await Promise.all([db.words.clear(), db.cards.clear(), db.logs.clear(), db.kv.clear(), db.batches.clear()])
     await db.words.bulkAdd(words)
-    await db.cards.bulkAdd(reviveCards(cards))
+    await db.cards.bulkAdd(revived)
     await db.logs.bulkAdd(b.logs)
     await db.kv.bulkAdd([...b.kv.filter((r) => !DEVICE_KEYS.includes(r.key)), ...mine])
     if (b.batches?.length) await db.batches.bulkAdd(b.batches)
@@ -173,7 +186,8 @@ export async function restore(b: BackupFile): Promise<{ dropped: number }> {
     await db.kv.put({ key: 'lastRestoreAt', value: Date.now() })
     await db.kv.put({ key: 'pendingMigrations', value: [...MIGRATIONS] })
   })
-  return { dropped: gone.size }
+  dropLogs()
+  return { dropped: gone.size, fixed: cards.filter(brokenCard).length }
 }
 
 /* ---------------- 자동 백업 ---------------- */

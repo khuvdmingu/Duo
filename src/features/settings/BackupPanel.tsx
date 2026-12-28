@@ -87,16 +87,20 @@ export function BackupPanel({ onRestored }: { onRestored: () => void | Promise<v
       danger: true,
     })
     if (!ok) return
-    const { dropped } = await restore(b)
+    const { dropped, fixed } = await restore(b)
     // 옛 백업이면 지금 규칙으로 다시 옮긴다 (예: 확인을 맞힌 원래 아는 단어는 33일 뒤로, 12/9)
     await runDataMigrations({ afterRestore: true })
     // 되돌린 설정과 알림을 다 적용한 뒤에 새로 불러온다
     await onRestored()
-    setMsg({ ok: true, text: dropped ? `백업으로 복원했어요. 지금 앱에 없는 단어 ${dropped}개는 빼고 되돌렸어요 (공부 기록은 남겨 뒀어요). 잠시 뒤 화면을 새로 불러올게요.` : '백업으로 복원했어요. 화면을 새로 불러올게요.' })
+    const notes = [
+      ...(dropped ? [`지금 앱에 없는 단어 ${dropped}개는 빼고 되돌렸어요 (공부 기록은 남겨 뒀어요).`] : []),
+      ...(fixed ? [`깨진 카드 ${fixed}장은 처음부터 다시 외우는 카드로 바꿨어요.`] : []),
+    ]
+    setMsg({ ok: true, text: ['백업으로 복원했어요.', ...notes, `${notes.length ? '잠시 뒤 ' : ''}화면을 새로 불러올게요.`].join(' ') })
     // 옛 백업에 없는 앱의 새 단어는 앱을 켤 때 채운다 (data/load.ts ensureOxford). 안 불러오면 다시 켤 때까지 빠져 있었다 (12/25)
     // 뺀 단어가 있으면 그 말을 읽을 시간을 준다
     reloading.current = true
-    await new Promise((r) => setTimeout(r, dropped ? 6000 : 900))
+    await new Promise((r) => setTimeout(r, notes.length ? 6000 : 900))
     window.location.reload()
   }
 
