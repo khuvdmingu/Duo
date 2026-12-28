@@ -1,7 +1,7 @@
 import { learnerModel } from '@/srs/model'
 import { SCENE_BACK, SceneArt } from '@/components/SceneArt'
 import { DEFAULT_CHARACTER, palText, partyList } from '@/components/clawd'
-import { useEffect, useRef, useState, type CSSProperties } from 'react'
+import { useEffect, useRef, useState, type CSSProperties, type RefObject } from 'react'
 import { Burst, Fresh, useBeat, useWas } from '@/components/beat/Beat'
 import { useScreenTitle } from '@/components/TopBar'
 import { NAV_SPACE } from '@/components/NavBar'
@@ -24,6 +24,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Progress } from '@/components/ui/progress'
 import { getKV, setKV } from '@/db/db'
 import { DEFAULT_SETTINGS, type PlacementResult, type Settings } from '@/data/types'
+import { fly } from '@/components/beat/flight'
 import { cn, daysUntil, startOfDayOffset, startOfToday } from '@/lib/utils'
 import { computeGoal, dailyNewTarget, LAST_STRETCH_DAYS, type GoalProgress } from '@/srs/progress'
 import { bulkWatch, reopenBulkLevel, screenable, unscreenedGoal, type BulkWatch } from '@/features/check/yesno'
@@ -162,6 +163,10 @@ export function Home({ go, onFeature, onStudy, startReq = 0, onStartHandled }: {
   const [recount, setRecount] = useState(0)
   const [att, setAtt] = useState<Attendance | null>(null)
   const [news, setNews] = useState(false)
+  const chip = useRef<HTMLSpanElement>(null)
+  // 못 본 소식의 종은 앱을 켠 뒤 한 번만 흔들린다
+  const fine = useBeat()
+  const bellRing = useWas('home.bell', 1) === undefined && fine
   const [unseen, setUnseen] = useState(false)
   // 무대 날씨: 고른 도시의 지금 날씨 · 날마다 무작위 · 끄기 (설정)
   const [sw, setSw] = useState<StageWeather | null>(null)
@@ -446,11 +451,11 @@ export function Home({ go, onFeature, onStudy, startReq = 0, onStartHandled }: {
           )}
         </div>
         <div className="-mr-[10px] flex shrink-0 items-center gap-[2px]">
-          <span className="flex items-center gap-1 rounded-full bg-warning/15 py-1 pr-3 pl-2 text-sm font-bold text-warning">
+          <span ref={chip} className="flex items-center gap-1 rounded-full bg-warning/15 py-1 pr-3 pl-2 text-sm font-bold text-warning">
             <Emoji name="fire" className="size-5" /> {streak}
           </span>
           <Button variant="ghost" size="icon" aria-label={unseen ? '업데이트 소식 (새 소식 있음)' : '업데이트 소식'} className="relative" data-coach="home-news" onClick={() => setNews(true)}>
-            <Bell />
+            <Bell className={cn(unseen && bellRing && 'bt-bell')} style={{ '--at': 1200 } as CSSProperties} />
             {unseen && <span className="absolute top-2 right-2 size-2 rounded-full bg-danger ring-2 ring-background" />}
           </Button>
           <Button variant="ghost" size="icon" aria-label="설정" onClick={() => go('settings')}>
@@ -565,7 +570,7 @@ export function Home({ go, onFeature, onStudy, startReq = 0, onStartHandled }: {
         <Card>
           {/* 글자를 키우면(설정 「글자 크기」) 글 기둥이 좁아져 한두 글자씩 끊기지 않게, 좁으면 오른쪽 단추가 아래 줄로 (12/19) */}
           <CardContent className="flex flex-wrap items-center gap-4 pt-4">
-            <Ring value={todayRatio} done={doneToday} />
+            <Ring value={todayRatio} done={doneToday} into={chip} />
             {/* min-w-0 flex-1: 복습이 100장을 넘어도 오른쪽 단추가 카드 밖으로 밀리지 않게 (12/14 U4) */}
             <div className="flex min-w-[7rem] flex-1 flex-col gap-1">
               <p className="text-sm text-muted-foreground">오늘</p>
@@ -963,7 +968,7 @@ function friendTalk(o: { done: boolean; overdue: number; streak: number; n: numb
 }
 
 /** 오늘 진행 링 */
-function Ring({ value, done }: { value: number; done: boolean }) {
+function Ring({ value, done, into }: { value: number; done: boolean; /** 다 채웠을 때 불씨가 날아가 닿을 곳 (윗줄 연속 기록) */ into?: RefObject<HTMLElement | null> }) {
   const r = 30
   const c = 2 * Math.PI * r
   const v = Math.max(0, Math.min(1, value))
@@ -977,8 +982,26 @@ function Ring({ value, done }: { value: number; done: boolean }) {
   }, [v, beat])
   // 돌아와 보니 오늘 몫을 막 채웠으면, 고리가 다 찬 순간에 조각이 터지고 고리가 한 번 불룩한다
   const full = beat && was !== undefined && was < 1 && v >= 1
+  // 그 조각이 윗줄의 연속 기록으로 날아가고, 닿으면 불이 한 번 불룩한다 (12/28: 고리와 연속 기록이 따로 놀았다)
+  const box = useRef<HTMLSpanElement>(null)
+  useEffect(() => {
+    if (!full) return
+    let stop = () => {}
+    const t = setTimeout(() => {
+      const to = into?.current
+      if (!box.current || !to) return
+      stop = fly(box.current, to, () => {
+        feelSfx.cue('land')
+        to.animate([{ scale: 1 }, { scale: 1.18, offset: 0.3 }, { scale: 0.97, offset: 0.65 }, { scale: 1 }], { duration: 420, easing: 'ease-out' })
+      })
+    }, 980)
+    return () => {
+      clearTimeout(t)
+      stop()
+    }
+  }, [full, into])
   return (
-    <span className="relative flex shrink-0">
+    <span ref={box} className="relative flex shrink-0">
       {full && <Burst on at={860} n={8} dist={52} color="var(--success)" />}
     <svg width="76" height="76" viewBox="0 0 76 76" className={cn('shrink-0', full && 'bt-pulse')} style={full ? ({ '--at': 860 } as CSSProperties) : undefined} aria-label={`오늘 진행 ${Math.round(v * 100)}%`}>
       <circle cx="38" cy="38" r={r} fill="none" stroke="var(--muted)" strokeWidth="8" />
