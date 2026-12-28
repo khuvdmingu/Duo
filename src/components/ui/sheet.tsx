@@ -73,6 +73,11 @@ export function Sheet({
   close.current = onClose
   useBackGuard(dismissable ? () => close.current() : undefined)
   useDragClose(ref, shade, drag, onClose)
+  // 여는 단추를 두 번 누르면 둘째 누름이 바깥에 닿아 열리자마자 닫혔다 (12/28)
+  const openedAt = useRef(0)
+  useEffect(() => {
+    openedAt.current = performance.now()
+  }, [])
   const me = useRef({})
   useEffect(() => {
     const m = me.current
@@ -111,7 +116,7 @@ export function Sheet({
     }
   }, [dismissable])
   return (
-    <div ref={shade} data-slot="sheet-shade" className={cn('fixed inset-0 flex justify-center bg-black/55 backdrop-blur-[2px]', center ? 'items-center px-side-6' : 'items-end px-side-0', z)} onClick={dismissable ? () => close.current() : undefined}>
+    <div ref={shade} data-slot="sheet-shade" className={cn('fixed inset-0 flex justify-center bg-black/55 backdrop-blur-[2px]', center ? 'items-center px-side-6' : 'items-end px-side-0', z)} onClick={dismissable ? () => performance.now() - openedAt.current >= 300 && close.current() : undefined}>
       {backdrop}
       <div
         ref={ref}
