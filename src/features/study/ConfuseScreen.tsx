@@ -179,7 +179,7 @@ export async function buildRound(): Promise<Q[]> {
     const q = make(w)
     if (q) out.push(q)
   }
-  await setKV(RECENT_KEY, [...[...recent].filter((id) => !out.some((q) => q.word.id === id)), ...out.map((q) => q.word.id)].slice(-RECENT_MAX))
+  await setKV(RECENT_KEY, [...[...recent].filter((id) => !out.some((q) => q.word.id === id)), ...out.map((q) => q.word.id)].slice(-RECENT_MAX)).catch(() => {}) // 못 적어도 판은 연다
   return shuffle(out)
 }
 
