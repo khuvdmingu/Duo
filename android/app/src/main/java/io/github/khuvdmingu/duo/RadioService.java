@@ -818,9 +818,9 @@ public class RadioService extends Service {
                         pause();
                     } else if (f == AudioManager.AUDIOFOCUS_LOSS_TRANSIENT || f == AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK) {
                         // 전화·길 안내 등 잠깐: 말소리라 줄이지 않고 멈췄다가, 끝나면 이어 튼다
-                        boolean was = playing;
+                        // 길 안내로 멈춘 뒤 전화가 오면 신호가 두 번 온다: 이미 멈춘 때는 표시를 지우지 않는다 (12/28, ListenService 와 같게)
+                        if (playing) pausedByFocus = true;
                         pause();
-                        pausedByFocus = was;
                     } else if (f == AudioManager.AUDIOFOCUS_GAIN && pausedByFocus) {
                         pausedByFocus = false;
                         play();
