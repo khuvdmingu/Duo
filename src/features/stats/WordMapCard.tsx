@@ -29,7 +29,8 @@ export function WordMapCard() {
   const n = ws.length
   // 단어가 늘수록 칸을 줄인다. 360px 폭에서 세로로 화면 반을 넘지 않게
   const cols = n <= 150 ? 15 : n <= 500 ? 25 : n <= 1500 ? 38 : 52
-  const w = ws.find((x) => x.word.id === picked)
+  const at = Math.max(0, ws.findIndex((x) => x.word.id === picked))
+  const w = picked ? ws[at] : undefined
   const clear = counts[0] + counts[1]
   return (
     <Card>
@@ -42,12 +43,28 @@ export function WordMapCard() {
         </p>
       </CardHeader>
       <CardContent className="flex flex-col gap-4">
-        <div {...scrub(setPicked)} role="img" aria-label={STEPS.map((s, i) => `${s.label} ${counts[i]}개`).join(', ')} className="grid touch-pan-y gap-[2px]" style={{ gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))` }}>
+        {/* 화면 읽기와 키보드로도 칸을 옮겨 본다 (12/28): 밀어서 고르는 막대로 알리고, 단계별 수는 아래 목록이 읽힌다 */}
+        <div
+          {...scrub(setPicked)}
+          tabIndex={0}
+          role="slider"
+          aria-label="배운 단어 칸"
+          aria-valuemin={1}
+          aria-valuemax={n}
+          aria-valuenow={at + 1}
+          aria-valuetext={w ? `${w.word.lemma}, ${plainDots(w.word.ko)}, ${Math.round(w.at(days) * 100)}%` : '아직 고르지 않음'}
+          onKeyDown={(e) => {
+            const step = { ArrowRight: 1, ArrowLeft: -1, ArrowDown: cols, ArrowUp: -cols, Home: -n, End: n }[e.key]
+            if (!step) return
+            e.preventDefault()
+            setPicked(ws[Math.max(0, Math.min(n - 1, w ? at + step : 0))].word.id)
+          }}
+          className="grid touch-pan-y gap-[2px] rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-ring" style={{ gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))` }}>
           {ws.map((x, i) => (
             <span key={x.word.id} data-k={x.word.id} className={cn('aspect-square', n > 1500 ? 'rounded-[1px]' : 'rounded-[3px] transition-colors duration-300', STEPS[steps[i]].tone, picked === x.word.id && 'ring-2 ring-foreground')} />
           ))}
         </div>
-        <p aria-live="polite" className="min-h-10 text-meta leading-5 text-muted-foreground">
+        <p className="min-h-10 text-meta leading-5 text-muted-foreground">
           {w ? (
             <>
               <b lang="en" className="font-word text-body text-foreground">{w.word.lemma}</b> {plainDots(w.word.ko)}
