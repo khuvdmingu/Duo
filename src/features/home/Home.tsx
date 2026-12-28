@@ -767,11 +767,11 @@ export function Home({ go, onFeature, onStudy, startReq = 0, onStartHandled }: {
             )}
           </CardHeader>
           <CardContent className="flex flex-col gap-3">
-            <Progress value={goalRatio} className="h-3" grow={200} seen="home.goal" />
+            <Progress label={null} value={goalRatio} className="h-3" grow={200} seen="home.goal" />
             {d.goal.byLevel.map((l) => (
               <div key={l.level} className="flex items-center gap-3 text-sm">
                 <span className="w-7 font-semibold">{l.level}</span>
-                <Progress value={l.total ? l.known / l.total : 0} grow={280} seen={`home.goal.${l.level}`} />
+                <Progress label={null} value={l.total ? l.known / l.total : 0} grow={280} seen={`home.goal.${l.level}`} />
                 <span className="min-w-16 shrink-0 text-right whitespace-nowrap tabular-nums text-muted-foreground">
                   {l.known}/{l.total}
                 </span>
@@ -884,7 +884,7 @@ function StreakGoal({ streak, goal, hadStreak, away, onChange }: { streak: numbe
           <span className="px-3 py-1 text-cap font-semibold">목표 {goal}일</span>
         )}
       </div>
-      <Progress value={Math.min(1, streak / goal)} className="h-2" grow={200} seen={`home.streak.${goal}`} />
+      <Progress label="연속 학습 목표" value={Math.min(1, streak / goal)} className="h-2" grow={200} seen={`home.streak.${goal}`} />
     </div>
   )
 }

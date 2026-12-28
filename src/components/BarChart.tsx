@@ -57,23 +57,24 @@ export function BarChart({
         <div className="absolute inset-x-0 bottom-0 border-t border-muted-foreground/40" />
         <div className="absolute inset-0 flex items-end gap-0.5 pt-1.5" role="list">
           {bars.map((b, i) => (
-            <button
-              key={b.label + i}
-              role="listitem"
-              aria-label={`${b.label} ${b.value}${unit}`}
-              onClick={() => setSel(i)}
-              onMouseEnter={() => setSel(i)}
-              className="group relative flex h-full flex-1 items-end"
-            >
-              <span
-                className={cn(
-                  'w-full rounded-t-[4px] transition-colors',
-                  grow && 'bt-grow',
-                  i === sel ? 'bg-primary' : 'bg-primary/55 group-hover:bg-primary/80',
-                )}
-                style={{ height: `${(b.value / max) * 100}%`, minHeight: b.value > 0 ? 2 : 0, ...(grow ? ({ '--i': +(i * step).toFixed(2), '--at': 120 } as CSSProperties) : {}) }}
-              />
-            </button>
+            <div key={b.label + i} role="listitem" className="h-full flex-1">
+              <button
+                aria-label={`${b.label} ${b.value}${unit}`}
+                aria-pressed={i === sel}
+                onClick={() => setSel(i)}
+                onMouseEnter={() => setSel(i)}
+                className="group relative flex h-full w-full items-end"
+              >
+                <span
+                  className={cn(
+                    'w-full rounded-t-[4px] transition-colors',
+                    grow && 'bt-grow',
+                    i === sel ? 'bg-primary' : 'bg-primary/55 group-hover:bg-primary/80',
+                  )}
+                  style={{ height: `${(b.value / max) * 100}%`, minHeight: b.value > 0 ? 2 : 0, ...(grow ? ({ '--i': +(i * step).toFixed(2), '--at': 120 } as CSSProperties) : {}) }}
+                />
+              </button>
+            </div>
           ))}
         </div>
       </div>

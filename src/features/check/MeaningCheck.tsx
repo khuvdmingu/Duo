@@ -213,7 +213,7 @@ export function MeaningCheck({
       )}
       <TopBar title={title} onBack={leave} right={qs && <span className="pr-3 text-sm text-muted-foreground">{Math.min(i + 1, qs.length)} / {qs.length}</span>} />
       <div className="px-4">
-        <Progress value={progress} />
+        <Progress label={null} value={progress} />
       </div>
       {!q ? (
         <p className="p-8 text-center text-muted-foreground">준비 중…</p>

@@ -5,6 +5,8 @@ import { cn } from '@/lib/utils'
 
 interface ProgressProps {
   value: number // 0~1
+  /** 화면 읽기 기능이 말할 이름. 바로 옆 글이 같은 숫자를 말하면 null: 두 번 읽지 않게 막대를 감춘다 (12/28) */
+  label: string | null
   className?: string
   barClassName?: string
   /**
@@ -16,7 +18,7 @@ interface ProgressProps {
   seen?: string
 }
 
-export function Progress({ value, className, barClassName, grow, seen }: ProgressProps) {
+export function Progress({ value, label, className, barClassName, grow, seen }: ProgressProps) {
   const v = Math.max(0, Math.min(1, value))
   const pct = v * 100
   const on = useBeat() && grow !== undefined && grow !== false
@@ -27,6 +29,8 @@ export function Progress({ value, className, barClassName, grow, seen }: Progres
   return (
     <div
       role="progressbar"
+      aria-label={label ?? undefined}
+      aria-hidden={label === null || undefined}
       aria-valuemin={0}
       aria-valuemax={100}
       aria-valuenow={Math.round(pct)}

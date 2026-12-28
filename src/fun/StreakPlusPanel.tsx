@@ -37,7 +37,7 @@ export function StreakPlusPanel({ sp, streak, idle = false, onQuick, onChange }:
           <p className="text-meta text-muted-foreground">
             오늘 카드 <b className="text-foreground tabular-nums">{KEEP_CARDS}장</b>이면 {streak > 0 ? '연속이 이어져요' : '연속 1일이 돼요'} ({Math.min(cards, KEEP_CARDS)}/{KEEP_CARDS})
           </p>
-          <Progress value={Math.min(1, cards / KEEP_CARDS)} className="h-1.5" grow={260} seen="home.sp.keep" />
+          <Progress label={null} value={Math.min(1, cards / KEEP_CARDS)} className="h-1.5" grow={260} seen="home.sp.keep" />
           {/* 「복습만」이거나 다 외운 날: 낼 것이 없어도 1분 퀴즈가 곧 나올 카드를 당겨 온다 (12/28: 채울 길이 안 보여 연속이 끊겼다) */}
           {idle && (
             <div className="flex items-center justify-between gap-2">
@@ -61,7 +61,7 @@ export function StreakPlusPanel({ sp, streak, idle = false, onQuick, onChange }:
             {lines(`오늘 카드 ${sp.repair.need}장을 풀면 어제가 되살아나서 ${sp.repair.run}일 기록이 그대로 이어져요.`)}
           </p>
           <div className="flex items-center gap-2">
-            <Progress value={Math.min(1, sp.repair.have / sp.repair.need)} className="h-1.5" grow={260} seen="home.sp.repair" />
+            <Progress label={null} value={Math.min(1, sp.repair.have / sp.repair.need)} className="h-1.5" grow={260} seen="home.sp.repair" />
             <span className="w-12 shrink-0 text-right text-cap tabular-nums text-muted-foreground">
               {Math.min(sp.repair.have, sp.repair.need)}/{sp.repair.need}
             </span>

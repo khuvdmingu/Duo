@@ -457,7 +457,7 @@ export function ListenScreen({ onExit, onStudy, autoStart = false }: { onExit: (
         </div>
         {words && words.length > 0 && prefs && (
           <>
-            <Progress value={(i + (ended ? 1 : 0)) / words.length} />
+            <Progress label={null} value={(i + (ended ? 1 : 0)) / words.length} />
             <p className="text-meta text-muted-foreground">
               {prefs.minutes}분 한 판, {words.length}단어{!ended && <>, 남은 {words.length - i}단어, 약 {leftMin}분</>}
               {filled > 0 && <span className="block text-cap">고른 단어가 모자라 곧 복습할 단어 {filled}개를 더했어요</span>}

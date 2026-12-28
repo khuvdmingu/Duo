@@ -46,6 +46,7 @@ export function LabProgress({ done, total }: { done: number; total: number }) {
     <div className="flex flex-col gap-1.5" data-coach="progress-bar">
       <div
         role="progressbar"
+        aria-label="이번 판 진행"
         aria-valuemin={0}
         aria-valuemax={100}
         aria-valuenow={Math.round(filled * 100)}

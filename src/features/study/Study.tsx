@@ -1359,7 +1359,7 @@ function Round({ onExit, onStudy, onDecisions, onMistakes, newCount, quick, onGo
       {!stage && buddyPos === 'top' && buddyShow === 'always' && <div aria-hidden className="h-[56px] shrink-0 [body:has(:is(input:not([type=range]),textarea):focus)_&]:h-2" />}
       <div className="px-4">
         {/* 실험실 「진행 막대 미리 칠하기」: 몸풀기 두 칸 + 5장마다 마디 */}
-        {labOn('progress') ? <LabProgress done={stats.current.cards + stats.current.intros} total={stats.current.total} /> : <Progress value={progress} />}
+        {labOn('progress') ? <LabProgress done={stats.current.cards + stats.current.intros} total={stats.current.total} /> : <Progress label="이번 판 진행" value={progress} />}
       </div>
       {!queue &&
         (loadFailed ? (

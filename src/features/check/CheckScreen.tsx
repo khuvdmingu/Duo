@@ -524,7 +524,7 @@ export function CheckScreen({ mode, onExit, onDecisions, onScreening, onPlacemen
                   {prog.done.toLocaleString()} / {(prog.done + prog.left).toLocaleString()}
                 </span>
               </div>
-              <Progress value={prog.done / Math.max(1, prog.done + prog.left)} />
+              <Progress label={null} value={prog.done / Math.max(1, prog.done + prog.left)} />
               <span className="text-cap leading-5 text-muted-foreground">
                 남은 {prog.left.toLocaleString()}개, 먼저 외울 단어 {prog.toLearn.toLocaleString()}개
                 <br />
@@ -655,7 +655,7 @@ export function CheckScreen({ mode, onExit, onDecisions, onScreening, onPlacemen
         {/* 위 가운데 친구는 위 막대 바로 아래, 진행 막대 위에 선다 (StudyBuddy, 12/13) */}
         {buddyPos === 'top' && buddyShow === 'always' && <div aria-hidden className="h-14 shrink-0 [body:has(:is(input:not([type=range]),textarea):focus)_&]:h-2" />}
         <div className="px-4">
-          <Progress value={i / items!.length} />
+          <Progress label={null} value={i / items!.length} />
         </div>
         <SwipeCard
           key={i}
@@ -701,7 +701,7 @@ export function CheckScreen({ mode, onExit, onDecisions, onScreening, onPlacemen
       {leaveSheet}
       <TopBar title={copy.title} onBack={leave} right={<span className="pr-3 text-sm text-muted-foreground">{Math.min(i + 1, items!.length)} / {items!.length}</span>} />
       <div className="px-4">
-        <Progress value={i / items!.length} />
+        <Progress label={null} value={i / items!.length} />
       </div>
       <SwipeCard
         key={i}
@@ -837,7 +837,7 @@ function PlacementDone({ r, rank, onExit, onScreening }: { r: PlacementResult; r
             {LEVELS.filter((l) => r.levels[l] !== undefined).map((l) => (
               <div key={l} className="flex items-center gap-3">
                 <span className="w-8 text-sm font-semibold">{l}</span>
-                <Progress value={r.levels[l] ?? 0} className="h-3" />
+                <Progress label={null} value={r.levels[l] ?? 0} className="h-3" />
                 <span className="w-12 text-right text-sm tabular-nums">{Math.round((r.levels[l] ?? 0) * 100)}%</span>
               </div>
             ))}
@@ -946,7 +946,7 @@ function ScreeningDone({ r, rank, onExit, onDecisions }: { r: ScreeningResult; r
                 {r.progress.done.toLocaleString()} / {(r.progress.done + r.progress.left).toLocaleString()}
               </span>
             </div>
-            <Progress value={r.progress.done / Math.max(1, r.progress.done + r.progress.left)} />
+            <Progress label={null} value={r.progress.done / Math.max(1, r.progress.done + r.progress.left)} />
             <span className="text-meta text-muted-foreground">
               남은 {r.progress.left.toLocaleString()}개, 먼저 외울 단어 {r.progress.toLearn.toLocaleString()}개
             </span>

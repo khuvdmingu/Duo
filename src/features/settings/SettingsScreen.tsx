@@ -1546,7 +1546,7 @@ function AudioPackField() {
       </span>
       {prog ? (
         <div className="flex flex-col gap-1">
-          <Progress value={prog.r} />
+          <Progress label={null} value={prog.r} />
           <span className="text-muted-foreground tabular-nums">
             {prog.label ? `${prog.label} 받는 중` : '준비 중'}, {Math.round(prog.r * 100)}% (화면을 켜 두세요)
           </span>

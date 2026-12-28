@@ -534,7 +534,7 @@ function Quiz({ r, onBack, onFinish, onList }: { r: Reading; onBack: () => void;
     <div className="panes flex min-h-full flex-col">
       <TopBar title={['빈칸 글자 채우기', '요지 고르기', '제목 고르기'][step]} onBack={onBack} right={<span className="pr-3 text-sm text-muted-foreground">{step + 1} / 3</span>} />
       <div className="px-4">
-        <Progress value={step / 3} />
+        <Progress label={null} value={step / 3} />
       </div>
       <div className="flex flex-1">
       <QuizPassage r={r} hide={step === 0} />

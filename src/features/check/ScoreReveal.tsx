@@ -214,7 +214,7 @@ export function ScoreStats({ before, after, kind, session }: { before: Rank | nu
           {session.byLevel.map((x) => (
             <div key={x.level} className="flex items-center gap-3">
               <span className="w-8 text-meta font-semibold">{x.level}</span>
-              <Progress value={x.n ? x.ok / x.n : 0} className="h-2.5" />
+              <Progress label={null} value={x.n ? x.ok / x.n : 0} className="h-2.5" />
               <span className="w-20 text-right text-meta tabular-nums">
                 {x.ok}/{x.n} <span className="text-muted-foreground">{pct(x.n ? x.ok / x.n : 0)}</span>
               </span>
