@@ -67,9 +67,12 @@ final class PrivateAccess {
                 Cipher ci = Cipher.getInstance("AES/GCM/NoPadding");
                 ci.init(Cipher.DECRYPT_MODE, key(), new GCMParameterSpec(128, b, 0, 12));
                 t = new String(ci.doFinal(b, 12, b.length - 12), StandardCharsets.UTF_8);
-            } catch (Exception e) {
-                // 다른 폰에서 옮겨 온 설정이면 열쇠가 없어 풀 수 없다: 없는 것으로 치고 다시 넣게 한다
+            } catch (javax.crypto.AEADBadTagException | android.security.keystore.KeyPermanentlyInvalidatedException | IllegalArgumentException e) {
+                // 다른 폰에서 옮겨 온 설정이면 열쇠가 달라 풀 수 없다(key() 가 새 열쇠를 만든다): 없는 것으로 치고 다시 넣게 한다
                 prefs(c).edit().remove("t").apply();
+            } catch (Exception e) {
+                // 열쇠 저장소가 잠깐 대답하지 않은 것일 수 있다: 지우지 않고 다음에 다시 푼다 (12/28)
+                return null;
             }
         }
         cached = t;
