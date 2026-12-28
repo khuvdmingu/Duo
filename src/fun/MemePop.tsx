@@ -23,11 +23,12 @@ export function MemePop({ outro }: { outro?: HypeEv }) {
   /** 뜨기 전 기다리는 타이머들 — 화면을 나가면 지운다 (12/14 S7: 그림 없이 소리만 났다) */
   const waits = useRef(new Set<ReturnType<typeof setTimeout>>())
 
-  const close = () => {
+  /** byTap: 눌러 닫음. 그때만 나던 효과음을 끊는다 (저절로 닫힐 때 끊으면 같이 나던 족쇄 등장 소리까지 잘린다) */
+  const close = (byTap = false) => {
     if (timer.current) clearTimeout(timer.current)
     audio.current?.pause()
     audio.current = null
-    sfx.memeStop()
+    if (byTap) sfx.memeStop()
     hushAside(false, 'meme')
     setShown(null)
   }
@@ -62,7 +63,7 @@ export function MemePop({ outro }: { outro?: HypeEv }) {
             audio.current = a
           }
         }
-        timer.current = setTimeout(close, ms)
+        timer.current = setTimeout(() => close(), ms)
       }, 260)
       waits.current.add(w)
     }
@@ -83,7 +84,7 @@ export function MemePop({ outro }: { outro?: HypeEv }) {
   const mine = pick.kind === 'mine' && pick.meme.kind !== 'audio' ? pick.meme : null
 
   return (
-    <MemeOverlay key={shown.id} onClose={close} dim={!!mine}>
+    <MemeOverlay key={shown.id} onClose={() => close(true)} dim={!!mine}>
       {mine ? (
         <div className={(fineMotion() ? 'fx-memecard' : 'meme-pop-card') + ' absolute top-[16%] left-1/2 w-[min(300px,calc(100vw-48px))] -translate-x-1/2'}>
           <div className="overflow-hidden rounded-3xl border-4 border-white bg-black shadow-2xl">
@@ -95,7 +96,7 @@ export function MemePop({ outro }: { outro?: HypeEv }) {
                 autoPlay
                 playsInline
                 muted={isMuted()}
-                onEnded={close}
+                onEnded={() => close()}
                 className="block max-h-[46vh] w-full object-contain"
               />
             )}
