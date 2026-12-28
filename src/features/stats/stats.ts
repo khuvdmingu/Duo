@@ -1,6 +1,7 @@
-import { allWords, db } from '@/db/db'
-import { CARD_KINDS, type Skill } from '@/data/types'
+import { allWords, db, getKV } from '@/db/db'
+import { CARD_KINDS, type Settings, type Skill } from '@/data/types'
 import { startOfToday } from '@/lib/utils'
+import { dueCounts, heldFn } from '@/srs/session'
 import { addDays, dayKey, getDays } from '@/srs/streak'
 
 export interface DayStat {
@@ -101,8 +102,12 @@ export async function loadStats(span = 14): Promise<Stats> {
   })
   // 7일 칸 밖(8일째부터)은 세지 않는다 (12/20 D18: 마지막 칸에 몇 달 뒤 카드까지 몰려 나머지 막대가 납작해지던 것)
   const end = startOfToday(addDays(today, 7))
+  // 오늘은 홈의 복습 수에 이따 돌아올 카드를 더하고, 소리 끔이나 「카드만」으로 미루는 카드는 어느 날에도 세지 않는다 (12/28)
+  const now = Date.now()
+  forecast[0].cards = (await dueCounts(now)).due
+  const held = heldFn(await getKV<Partial<Settings>>('settings', {}))
   for (const c of cards) {
-    if (c.due >= end) continue
+    if (c.due >= end || c.due <= now || held(c)) continue
     const slot = c.due < forecast[1].start ? 0 : forecast.findIndex((f, i) => c.due >= f.start && (i === 6 || c.due < forecast[i + 1].start))
     if (slot >= 0) forecast[slot].cards++
   }

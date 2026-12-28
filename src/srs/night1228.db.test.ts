@@ -6,7 +6,7 @@ import { loadStats } from '@/features/stats/stats'
 import { setLab } from '@/fun/lab'
 import { afterAnswerStreak, settleStreakPlus } from '@/fun/streakPlus'
 import { Rating } from './scheduler'
-import { addSenseCard, applyReview, dueCounts, introduceWord } from './session'
+import { addSenseCard, applyReview, dueCounts, introducedToday, introduceWord } from './session'
 import { addDays, dayKey, getDays, markTodayDone, recordAnswer, streakOf, unrecordSession } from './streak'
 import { word } from './testkit'
 
@@ -83,4 +83,33 @@ it('통계의 복습 예정은 학습에서 뺀 단어를 세지 않아 홈과 �
   }
   expect((await loadStats(14)).forecast[0].cards).toBe((await dueCounts()).due)
   expect((await dueCounts()).due).toBe(2)
+})
+
+describe('몇 달을 쓴 사람 (12/28 흉내)', () => {
+  it('확인을 「겨우」로 통과한 단어를 나중에 틀려도 오늘 새 단어로 세지 않는다', async () => {
+    const w = word({ id: 'a#n', status: 'known', decision: { kind: 'known', at: Date.now(), via: 'intro' } })
+    await db.words.put(w)
+    await introduceWord(w, { asKnown: true, checkInDays: 3, via: 'intro' })
+    go('2026-12-31T10:00:00')
+    await applyReview((await db.cards.get('a#n|meaning'))!, Rating.Hard, true, 1000, new Date())
+    go('2027-01-08T10:00:00')
+    await applyReview((await db.cards.get('a#n|meaning'))!, Rating.Again, false, 1000, new Date())
+    expect(await introducedToday()).toBe(0)
+    expect((await db.words.get('a#n'))!.decision).toMatchObject({ check: { ok: true }, recheck: { ok: false } })
+  })
+  it('소리를 껐을 때 못 내는 듣기 카드는 밀린 복습과 통계의 「오늘」에 세지 않는다', async () => {
+    const w = word({ id: 'a#n', status: 'learning' })
+    await db.words.put(w)
+    await introduceWord(w)
+    const c = (await db.cards.get('a#n|meaning'))!
+    await db.cards.bulkPut([
+      { ...c, due: Date.now() + 40 * 86_400_000 },
+      { ...c, id: 'a#n|listening', skill: 'listening', unlocked: 1, due: Date.now() - 3 * 86_400_000 },
+    ])
+    expect(await dueCounts()).toMatchObject({ due: 1, overdue: 1 })
+    expect((await loadStats()).forecast[0].cards).toBe(1)
+    await setKV('settings', { muted: true })
+    expect(await dueCounts()).toMatchObject({ due: 0, overdue: 0, held: 1 })
+    expect((await loadStats()).forecast[0].cards).toBe(0)
+  })
 })

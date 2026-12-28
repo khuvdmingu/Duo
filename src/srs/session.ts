@@ -188,12 +188,13 @@ export const isCheckCard = (c: Pick<CardRow, 'skill' | 'fsrs'>, w?: Pick<Word, '
  * (3차 B3: 홈은 설정의 「소리 끔」만 봐서, 이어폰 없는 날 홈 「복습 N」·새 단어 권장 수에 듣기 카드가 들어 있었다)
  */
 /** quiz: 시작 창에서 문제 모양을 바꿔 볼 때 (아직 저장 전). 없으면 저장된 것 */
-export async function dueCounts(now = Date.now(), headset: boolean | null = null, quiz?: QuizMode): Promise<{ due: number; held: number; checks: number }> {
+export async function dueCounts(now = Date.now(), headset: boolean | null = null, quiz?: QuizMode): Promise<{ due: number; held: number; checks: number; /** due 가운데 어제까지 냈어야 하는 것 */ overdue: number }> {
   const saved = await getKV<Partial<Settings>>('settings', {})
   const s = quiz ? { ...saved, quizMode: quiz } : saved
   const silent = !!s.muted || (headset === false && muteWithoutHeadset(s, now))
   const sel = await selectDue(now, heldFn(s, silent))
-  return { due: sel.cards.length, held: sel.held.length, checks: sel.cards.filter((c) => isCheckCard(c, sel.words.get(c.wordId))).length }
+  const today0 = startOfToday(new Date(now))
+  return { due: sel.cards.length, overdue: sel.cards.filter((c) => c.due < today0).length, held: sel.held.length, checks: sel.cards.filter((c) => isCheckCard(c, sel.words.get(c.wordId))).length }
 }
 
 /** 「알아요」 확인 통과율 (재확인 실패 포함, 사전 9:1 — progress.ts·rank.ts 와 같은 셈) */
@@ -736,7 +737,8 @@ export async function applyReview(
     if (w) {
       const patch: Partial<Word> = {}
       if (w.decision?.kind === 'known' && !w.decision.check) patch.decision = { ...w.decision, check: { at: now.getTime(), ok: grade !== Rating.Again } }
-      else if (card.grad && w.decision) patch.decision = { ...w.decision, recheck: { at: now.getTime(), ok: grade !== Rating.Again } }
+      // 졸업 전이라도 확인을 통과한 뒤 틀렸으면 적는다 (12/28: 안 적어서 「오늘 새 단어」로 세어 그만큼 새 단어가 안 나왔다)
+      else if ((card.grad || (grade === Rating.Again && w.status === 'known')) && w.decision) patch.decision = { ...w.decision, recheck: { at: now.getTime(), ok: grade !== Rating.Again } }
       if (grade === Rating.Again && w.status === 'known') Object.assign(patch, { status: 'learning', introducedAt: now.getTime() })
       if (Object.keys(patch).length) await db.words.update(w.id, patch)
     }

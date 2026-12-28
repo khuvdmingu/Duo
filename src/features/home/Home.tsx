@@ -106,6 +106,8 @@ interface HomeData {
   compose: { today: number; lv: number; min: number; /** 만들 만큼 배웠나 */ ready: boolean }
   /** 밀린 복습 (복습일이 오늘 이전) */
   overdue: number
+  /** 오늘 더 배울 새 단어 */
+  newLeft: number
   /** 빠른 거르기로 한꺼번에 뺀 수준 중 확인 통과율이 낮은 것 */
   watch: BulkWatch[]
   /** 지금 시간대에 보통 푸는 카드 수 (내 패턴, 3판 이상일 때) */
@@ -236,9 +238,11 @@ export function Home({ go, onFeature, onStudy, startReq = 0, onStartHandled }: {
       const rank = await computeRank()
       const ug = await unscreenedGoal(s)
       const goalScreen = { n: ug.length, min: Math.round((ug.length * Math.min(30, Math.max(2, (await getKV<number>('screenPace', 0)) / 1000 || 5))) / 60) }
-      // 학습에서 뺀 단어는 밀린 것으로 세지 않는다 (12/28: 할 복습이 없는데 알림과 위젯이 「밀린 복습 12장」이라고 했다)
-      const out = new Set((await allWords()).filter((w) => w.status === 'suspended').map((w) => w.id))
-      const overdue = await db.cards.where('due').below(startOfToday()).and((c) => c.unlocked === 1 && !out.has(c.wordId)).count()
+      // 지금 낼 수 있는 것만 밀린 복습으로 센다 (12/28: 소리를 끄면 못 내는 듣기 카드까지 세어, 다 하고도 「밀린 복습 140장」이라고 했다)
+      const overdue = dc.overdue
+      // 「복습만」이거나 낼 새 단어가 없으면 남은 새 단어는 0 (12/28)
+      const fresh = s.reviewMode === 'reviewOnly' ? 0 : (await allWords()).filter((w) => w.status === 'new' && w.ko).length
+      const newLeft = Math.min(fresh, Math.max(0, nt.value - newToday))
       const model = s.adaptive !== false ? await learnerModel(s) : null
       const sk = slotAt()?.key ?? 'other'
       const st = model?.slots.find((x) => x.key === sk)
@@ -257,7 +261,7 @@ export function Home({ go, onFeature, onStudy, startReq = 0, onStartHandled }: {
       const watch = watched.filter((x) => x.checked >= (dismissed[x.level] ?? 0) + 8)
       const cs = { ...freshState(), ...(await getKV<Partial<ComposeState>>('composeState', {})) } as ComposeState
       const compose = { today: cs.day?.d === dayKey() ? cs.day.n : 0, lv: cs.lv, min: composeMinutes(cs), ready: await composeReady() }
-      setD({ s, goal, goalScreen, due, dueAll, held: dc.held, dueChecks: dc.checks, checkSec: await checkCardSec(), pace, forecast, newToday, newTarget: nt.value, tooMuch: nt.tooMuch, days, best, lastPlacement: placements.at(-1) ?? null, backupDays, picked, unscreened, mine, compose, overdue, slotFit, rank, reading, watch, sp, dex, labNudge })
+      setD({ s, goal, goalScreen, due, dueAll, held: dc.held, dueChecks: dc.checks, checkSec: await checkCardSec(), pace, forecast, newToday, newTarget: nt.value, newLeft, tooMuch: nt.tooMuch, days, best, lastPlacement: placements.at(-1) ?? null, backupDays, picked, unscreened, mine, compose, overdue, slotFit, rank, reading, watch, sp, dex, labNudge })
       // 하루 처음이면 출석 도장, 새 업데이트 소식이 있으면 종에 점
       void checkAttendance(days).then((a) => a && setAtt(a))
       void hasUnseenChanges().then(setUnseen)
@@ -275,7 +279,6 @@ export function Home({ go, onFeature, onStudy, startReq = 0, onStartHandled }: {
         })
 
       // 홈 화면 위젯(안드로이드 앱)에 오늘 숫자와 「오늘의 단어」를 넘긴다
-      const left = Math.max(0, nt.value - newToday)
       const all2 = await allWords()
       const learning = all2.filter((w) => w.status === 'learning' && !isSnoozed(w, Date.now())).sort((a, b) => (b.introducedAt ?? 0) - (a.introducedAt ?? 0))
       const pool = learning.length ? learning : all2.filter((w) => w.status === 'new' && w.ko).sort((a, b) => (a.priority < b.priority ? -1 : a.priority > b.priority ? 1 : 0))
@@ -300,8 +303,8 @@ export function Home({ go, onFeature, onStudy, startReq = 0, onStartHandled }: {
         streak: streakOf(days),
         streakDay: Object.keys(days).filter((k) => keptDay(days[k])).sort().at(-1) ?? '',
         due,
-        newLeft: left,
-        cheer: palText(cheer({ allDone: due === 0 && left === 0, cardsToday: days[dayKey()]?.cards ?? 0, streak: streakOf(days), slot: slotAt()?.key ?? null }).text),
+        newLeft,
+        cheer: palText(cheer({ allDone: due === 0 && newLeft === 0, cardsToday: days[dayKey()]?.cards ?? 0, streak: streakOf(days), slot: slotAt()?.key ?? null }).text),
         rank: rank.measured ? `${rank.tier.name} ${rank.cefr}${rank.top !== null ? `, 상위 ${rank.top}%` : ''}` : '',
         rankKey: rank.measured ? rank.tier.key : '',
         rankName: rank.tier.name,
@@ -327,7 +330,7 @@ export function Home({ go, onFeature, onStudy, startReq = 0, onStartHandled }: {
         })),
         progress: (() => {
           const t = days[dayKey()]
-          const plannedAll = (t?.cards ?? 0) + due + left * 2
+          const plannedAll = (t?.cards ?? 0) + due + newLeft * 2
           return t?.done ? 100 : plannedAll ? Math.round(((t?.cards ?? 0) / plannedAll) * 100) : 0
         })(),
         doneToday: !!days[dayKey()]?.done,
@@ -400,7 +403,7 @@ export function Home({ go, onFeature, onStudy, startReq = 0, onStartHandled }: {
   const began = Object.keys(d.days).length > 0
   const tour = homeTour(began)
   const streak = streakOf(d.days)
-  const newLeft = Math.max(0, d.newTarget - d.newToday)
+  const newLeft = d.newLeft
   const planned = (today?.cards ?? 0) + d.due + newLeft * 2
   // 실험실 「진행 막대 미리 칠하기」: 오늘 링도 몸풀기 두 칸을 칠한 채 시작
   const head = labOn('progress', d.s) ? HEAD_START : 0
@@ -413,7 +416,7 @@ export function Home({ go, onFeature, onStudy, startReq = 0, onStartHandled }: {
   const c = cheer({ allDone: d.due === 0 && newLeft === 0, cardsToday: today?.cards ?? 0, streak, slot: slotAt()?.key ?? null, seed: openSeed })
   // 오늘 남은 새 단어를 남은 시간대(출근길·점심·퇴근길)에 고르게 나눈다
   // 오늘 복습에 드는 시간이 하루 공부 시간을 넘으면 권하는 새 단어를 줄인다 (12/9 C1, 학습 시작 때와 같은 셈 newWordBudget)
-  const suggested = Math.ceil(newWordBudget(d.newTarget, d.dueAll, d.newToday, d.pace, { n: d.dueChecks, sec: d.checkSec }) / slotsLeftToday())
+  const suggested = Math.min(newLeft, Math.ceil(newWordBudget(d.newTarget, d.dueAll, d.newToday, d.pace, { n: d.dueChecks, sec: d.checkSec }) / slotsLeftToday()))
   const dayIndex = Math.floor((Date.now() - new Date().getTimezoneOffset() * 60_000) / 86_400_000)
   // 공부할수록 친구가 는다: 처음 1 → 오늘 공부를 시작하면 2 → 오늘 몫을 끝내면 3
   // 홈 친구: 설정 「홈 친구」에서 고른 친구 모두 (12/8)
