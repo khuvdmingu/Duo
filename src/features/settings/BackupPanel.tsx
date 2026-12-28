@@ -19,6 +19,7 @@ import {
   type AutoBackupEntry,
   type BackupFile,
 } from '@/backup/backup'
+import { cn } from '@/lib/utils'
 
 const fmt = (ms: number) =>
   ms ? new Date(ms).toLocaleString('ko-KR', { month: 'long', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : '없음'
@@ -33,7 +34,7 @@ export function BackupPanel({ onRestored }: { onRestored: () => void | Promise<v
   const [lastExport, setLastExport] = useState(0)
   const [autos, setAutos] = useState<AutoBackupEntry[]>([])
   const [showAutos, setShowAutos] = useState(false)
-  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null)
+  const [msg, setMsg] = useState<{ ok: boolean; wait?: boolean; text: string } | null>(null)
   const [busy, setBusy] = useState(false)
   const file = useRef<HTMLInputElement>(null)
   // 복원한 뒤 새로 불러오기를 기다리는 중. 그 사이 이 화면을 떠나면 기다리지 않고 바로 불러온다
@@ -87,6 +88,8 @@ export function BackupPanel({ onRestored }: { onRestored: () => void | Promise<v
       danger: true,
     })
     if (!ok) return
+    // 기록이 많으면 몇 초 걸린다(1년치면 PC 에서도 5초쯤). 단추만 흐려져 멈춘 것처럼 보이지 않게 (12/28)
+    setMsg({ ok: true, wait: true, text: '되돌리는 중이에요. 끝날 때까지 이 화면에 있어 주세요.' })
     const { dropped, fixed } = await restore(b)
     // 옛 백업이면 지금 규칙으로 다시 옮긴다 (예: 확인을 맞힌 원래 아는 단어는 33일 뒤로, 12/9)
     await runDataMigrations({ afterRestore: true })
@@ -179,8 +182,8 @@ export function BackupPanel({ onRestored }: { onRestored: () => void | Promise<v
       )}
 
       {/* 12/12: 백업·내보내기가 잘 됐을 때 금고를 안은 클로드 */}
-      {msg?.ok && <SceneArt name="backup" className="max-w-40 self-center" />}
-      {msg && <p className={msg.ok ? 'text-sm text-success' : 'text-sm text-danger'}>{lines(msg.text)}</p>}
+      {msg?.ok && !msg.wait && <SceneArt name="backup" className="max-w-40 self-center" />}
+      {msg && <p role="status" className={cn('text-sm', msg.wait ? 'text-muted-foreground' : msg.ok ? 'text-success' : 'text-danger')}>{lines(msg.text)}</p>}
     </div>
   )
 }
