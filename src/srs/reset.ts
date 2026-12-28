@@ -77,7 +77,7 @@ export async function planReset(from: string, to: string): Promise<ResetPlan> {
     to,
     logs: c.logsIn.filter((l) => !c.revertIds.has(l.wordId)).length + reverted,
     newAgain: c.revert.filter((r) => !r.known && !r.out).length,
-    knownAgain: c.revert.filter((r) => r.known).length,
+    knownAgain: c.revert.filter((r) => r.known && !r.out).length,
     replay: c.replayCards.length,
     days: c.days.length,
     batches: c.batches.length,
