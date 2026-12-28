@@ -34,11 +34,14 @@ public class DuoWidgetWord extends AppWidgetProvider {
         if (ACTION_TAP.equals(a)) {
             // 뜻 보기. 뜻을 본 뒤엔 알았어 · 몰랐어로만 넘어간다 (떠올린 결과를 꼭 남기게)
             SharedPreferences p = WidgetData.prefs(c);
-            if (p.getBoolean("revealed", false)) return;
-            p.edit().putBoolean("revealed", true).apply();
+            // 답 단추 자리에 다음 단어의 「뜻 보기」가 떠서, 두 번 누르면 떠올리기 전에 뜻이 열렸다 (12/28)
+            if (p.getBoolean("revealed", false) || WidgetData.tooSoon(p.getLong("cardAt", 0))) return;
+            p.edit().putBoolean("revealed", true).putLong("cardAt", System.currentTimeMillis()).apply();
             WidgetData.refreshWords(c);
         } else if (ACTION_KNOW.equals(a) || ACTION_UNKNOWN.equals(a)) {
-            if (WidgetData.recordAnswer(c, ACTION_KNOW.equals(a))) WidgetData.refreshWords(c);
+            if (!WidgetData.recordAnswer(c, ACTION_KNOW.equals(a))) return;
+            WidgetData.refreshWords(c);
+            WidgetData.refreshQuiz(c); // 「오늘 N개 중 M개」를 같은 수로 (12/28)
         }
     }
 
@@ -65,6 +68,12 @@ public class DuoWidgetWord extends AppWidgetProvider {
             v.setTextViewText(R.id.w_tally, WidgetData.tallyShort(c));
             // 12/11: 뜻 보기 전엔 Clawd 가 「…?」 생각, 뜻을 본 뒤엔 만세 (scripts/widget-clawd.py think · cheer)
             boolean revealed = WidgetData.prefs(c).getBoolean("revealed", false);
+            // 글씨를 크게 쓰는 폰에서 답 단추가 잘리지 않게 (12/28)
+            WidgetData.capSp(c, v, R.id.w_lemma, 24);
+            WidgetData.capSp(c, v, R.id.w_meaning, 13);
+            WidgetData.capSp(c, v, R.id.w_tally, 11);
+            WidgetData.capSp(c, v, R.id.w_pos, 11);
+            WidgetData.maxLines(v, R.id.w_meaning, WidgetData.fontScale(c) >= WidgetData.MAX_FONT ? 1 : 2);
             // 숨긴 쪽은 넘김도 세운다 (Duet A1, 12/24 QA X6)
             WidgetData.scene(v, R.id.w_cl_think, !revealed);
             WidgetData.scene(v, R.id.w_cl_cheer, revealed);

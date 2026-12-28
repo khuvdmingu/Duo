@@ -83,11 +83,12 @@ public class DuoWidgetListen extends AppWidgetProvider {
     }
 
     /** 폭 250dp(4칸)·높이 110dp(2칸) 기준, 높이 72dp(▶ 56 + 위아래 여백) 아래는 얇은 모양 — 옛 안드로이드(11 이하)에서만 */
+    static final float M_H = 165f; // 4x2 모양에 필요한 높이 (줄을 다 더하면 163dp). 110 부터 쓰면 아래 단추가 잘렸다 (12/28)
+
     static int variant(float[] s) {
         if (s[1] < 72) return T;
         boolean wide = s[0] >= 250;
-        boolean tall = s[1] >= 110;
-        return wide ? (tall ? M : W) : (tall ? Q : S);
+        return wide ? (s[1] >= M_H ? M : W) : (s[1] >= 110 ? Q : S);
     }
 
     static void render(Context c, AppWidgetManager m, int id) {
@@ -101,8 +102,8 @@ public class DuoWidgetListen extends AppWidgetProvider {
             map.put(new SizeF(110f, 110f), build(c, d, Q, false));
             map.put(new SizeF(250f, 72f), build(c, d, W, false));
             map.put(new SizeF(340f, 72f), build(c, d, W, true));
-            map.put(new SizeF(250f, 110f), build(c, d, M, false));
-            map.put(new SizeF(340f, 110f), build(c, d, M, true));
+            map.put(new SizeF(250f, M_H), build(c, d, M, false));
+            map.put(new SizeF(340f, M_H), build(c, d, M, true));
             m.updateAppWidget(id, new RemoteViews(map));
             return;
         }

@@ -40,7 +40,9 @@ public class DuoWidgetQuiz extends AppWidgetProvider {
         else if (ACTION_B.equals(a)) pick(c, 1);
         else if (ACTION_NEXT.equals(a)) next(c);
         else return;
+        // 단어 카드 위젯의 「오늘 N개 중 M개」도 같은 수로 (12/28)
         WidgetData.refreshQuiz(c);
+        WidgetData.refreshWords(c);
     }
 
     /** 오답 뜻이 있는 단어만 */
@@ -66,7 +68,14 @@ public class DuoWidgetQuiz extends AppWidgetProvider {
         return Math.floorMod(w.optString("id").hashCode() + WidgetData.prefs(c).getInt("qIdx", 0), 2);
     }
 
-    static synchronized void pick(Context c, int choice) {
+    // 잠금은 WidgetData 와 같이 쓴다 (12/28: 앱이 새 목록을 넣는 것과 겹치면 순번이 어긋날 수 있었다)
+    static void pick(Context c, int choice) {
+        synchronized (WidgetData.class) {
+            pickLocked(c, choice);
+        }
+    }
+
+    private static void pickLocked(Context c, int choice) {
         SharedPreferences p = WidgetData.prefs(c);
         if (p.getInt("qPick", -1) != -1) {
             next(c); // 이미 골랐으면 다음 단어로
@@ -77,12 +86,16 @@ public class DuoWidgetQuiz extends AppWidgetProvider {
         boolean correct = choice == side(c, w);
         WidgetData.recordQuiz(c, w.optString("id"), correct);
         int combo = correct ? p.getInt("qCombo", 0) + 1 : 0;
-        p.edit().putInt("qPick", choice).putInt("qCombo", combo).putInt("qBest", Math.max(combo, p.getInt("qBest", 0))).apply();
+        p.edit().putInt("qPick", choice).putLong("qPickAt", System.currentTimeMillis()).putInt("qCombo", combo).putInt("qBest", Math.max(combo, p.getInt("qBest", 0))).apply();
     }
 
-    static synchronized void next(Context c) {
-        SharedPreferences p = WidgetData.prefs(c);
-        p.edit().putInt("qIdx", p.getInt("qIdx", 0) + 1).putInt("qPick", -1).apply();
+    static void next(Context c) {
+        synchronized (WidgetData.class) {
+            SharedPreferences p = WidgetData.prefs(c);
+            // 빠르게 두 번 누르면 둘째 누름이 채점을 보기 전에 넘겼다 (12/28)
+            if (WidgetData.tooSoon(p.getLong("qPickAt", 0))) return;
+            p.edit().putInt("qIdx", p.getInt("qIdx", 0) + 1).putInt("qPick", -1).apply();
+        }
     }
 
     /** 맞혔을 때 한 줄: 5 · 10 · 20연속엔 칭찬 한마디 (12/10) */

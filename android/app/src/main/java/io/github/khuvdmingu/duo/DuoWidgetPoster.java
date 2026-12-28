@@ -33,6 +33,13 @@ public class DuoWidgetPoster extends AppWidgetProvider {
         int k = Calendar.getInstance().get(Calendar.DAY_OF_YEAR) % ART.length;
         RemoteViews v = new RemoteViews(c.getPackageName(), ART[k]);
         v.setTextColor(R.id.wa_word, INK[k]);
+        // 글씨를 크게 쓰는 폰에서 아래 단추가 잘리지 않게 (12/28)
+        WidgetData.capSp(c, v, R.id.wa_tag, 12);
+        WidgetData.capSp(c, v, R.id.wa_word, 32);
+        WidgetData.capSp(c, v, R.id.wa_mean, 15);
+        WidgetData.capSp(c, v, R.id.wa_pill, 14);
+        WidgetData.capSp(c, v, R.id.wa_pill2, 14);
+        WidgetData.maxLines(v, R.id.wa_mean, WidgetData.fontScale(c) >= WidgetData.MAX_FONT ? 1 : 2);
         JSONObject w = WidgetData.currentWord(c, d);
         boolean revealed = w != null && WidgetData.prefs(c).getBoolean("revealed", false);
         if (w == null) {

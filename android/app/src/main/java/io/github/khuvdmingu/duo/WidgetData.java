@@ -124,6 +124,26 @@ final class WidgetData {
         v.setTextViewTextSize(id, TypedValue.COMPLEX_UNIT_SP, Math.round(sp * 2) / 2f);
     }
 
+    /** 폰 설정의 글씨 배율 (1 = 보통) */
+    static float fontScale(Context c) {
+        return c.getResources().getConfiguration().fontScale;
+    }
+
+    /** 자리가 정해진 위젯에서 글씨를 이만큼까지만 키운다. 더 키우면 단추가 밀려나 잘린다 */
+    static final float MAX_FONT = 1.3f;
+
+    /** 글자 크기 (sp). 폰의 글씨 배율이 MAX_FONT 를 넘으면 그만큼에서 멈춘다 */
+    static void capSp(Context c, RemoteViews v, int id, float sp) {
+        float f = fontScale(c);
+        v.setTextViewTextSize(id, TypedValue.COMPLEX_UNIT_SP, f > MAX_FONT ? sp * MAX_FONT / f : sp);
+    }
+
+    /** 방금(0.5초 안) 누른 것인가. 앱 안의 두 번 누르기 막기(0.3초)와 같은 뜻이고, 위젯은 다시 그려지는 데 더 걸려서 조금 길다 */
+    static boolean tooSoon(long at) {
+        long dt = System.currentTimeMillis() - at;
+        return dt >= 0 && dt < 500;
+    }
+
     static void show(RemoteViews v, int id, boolean on) {
         v.setViewVisibility(id, on ? View.VISIBLE : View.GONE);
     }
@@ -432,7 +452,7 @@ final class WidgetData {
 
     static String foot(Context c) {
         int[] t = tallyNums(c);
-        return t[2] > 0 ? "몰랐던 " + t[2] + "개는 다음 학습 때 먼저 나와요" : "알았어와 몰랐어는 앱을 열 때 학습 기록에 들어가요";
+        return t[2] > 0 ? "몰랐던 " + t[2] + "개는 다음 학습 때 먼저 나와요" : "몰랐어를 누른 단어는 다음 학습 때 먼저 나와요";
     }
 
     /**
@@ -443,6 +463,8 @@ final class WidgetData {
         SharedPreferences p = prefs(c);
         // 뜻을 본 단어만 (Duet N4): 빠르게 두 번 누르면 두 번째 누름이 보지도 않은 다음 단어를 기록하고 또 넘겼다
         if (!p.getBoolean("revealed", false)) return false;
+        // 포스터와 4x2 는 「뜻 보기」와 답 단추가 같은 자리라, 두 번 누르면 뜻을 보기 전에 답이 적혔다 (12/28)
+        if (tooSoon(p.getLong("cardAt", 0))) return false;
         JSONObject w = currentWord(c, load(c));
         SharedPreferences.Editor e = p.edit();
         if (w != null && !w.optString("id").isEmpty()) {
@@ -465,7 +487,7 @@ final class WidgetData {
         int k = same ? p.getInt("tallyKnown", 0) : 0;
         int t = same ? p.getInt("tallyTotal", 0) : 0;
         e.putString("tallyDay", day).putInt("tallyKnown", k + (known ? 1 : 0)).putInt("tallyTotal", t + 1);
-        e.putInt("idx", p.getInt("idx", 0) + 1).putBoolean("revealed", false);
+        e.putInt("idx", p.getInt("idx", 0) + 1).putBoolean("revealed", false).putLong("cardAt", System.currentTimeMillis());
         e.apply();
         return true;
     }

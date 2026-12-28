@@ -41,7 +41,7 @@ public class MainActivity extends BridgeActivity {
             boolean ours = WidgetData.screenKey(this).equals(intent.getStringExtra(WidgetData.EXTRA_KEY));
             if (!ours && screen.equals("listen-auto")) screen = "listen";
             if (!ours && screen.startsWith("radio:")) screen = "radio";
-            WidgetData.prefs(this).edit().putString("screen", screen).apply();
+            WidgetData.prefs(this).edit().putString("screen", screen).putLong("screenAt", System.currentTimeMillis()).apply();
             // 한 번 쓴 단추는 지운다 (같은 인텐트로 다시 만들어져도 듣기가 저절로 시작되지 않게)
             intent.removeExtra(WidgetData.EXTRA_SCREEN);
         }

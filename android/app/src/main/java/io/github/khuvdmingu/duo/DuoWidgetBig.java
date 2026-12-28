@@ -50,11 +50,13 @@ public class DuoWidgetBig extends AppWidgetProvider {
         v.setOnClickPendingIntent(R.id.w_listen, WidgetData.openScreen(c, "listen-auto"));
         v.setOnClickPendingIntent(R.id.w_reading, WidgetData.openScreen(c, "reading"));
         v.setOnClickPendingIntent(R.id.w_quick, WidgetData.openScreen(c, "quick"));
-        // 높이에 맞추기 (4x4 ≈ 420dp 기준)
+        // 높이에 맞추기 (4x4 ≈ 420dp 기준). 줄을 다 더하면 응원까지 359dp, 오늘까지 287dp 라 그보다 낮으면 뜻 한 줄이 잘렸다 (12/28).
+        // 폰의 글씨를 키우면 글 줄만큼 더 필요하다
+        float big = Math.max(0f, WidgetData.fontScale(c) - 1f);
         float h = WidgetData.size(m, id, 340, 420)[1];
-        WidgetData.show(v, R.id.w_example, h >= 380 && cw != null && !cw.optString("ex", "").isEmpty());
-        WidgetData.show(v, R.id.w_hero, h >= 330);
-        WidgetData.show(v, R.id.w_today, h >= 280);
+        WidgetData.show(v, R.id.w_example, h >= 400 + 125 * big && cw != null && !cw.optString("ex", "").isEmpty());
+        WidgetData.show(v, R.id.w_hero, h >= 365 + 90 * big);
+        WidgetData.show(v, R.id.w_today, h >= 295 + 90 * big);
         m.updateAppWidget(id, v);
     }
 }

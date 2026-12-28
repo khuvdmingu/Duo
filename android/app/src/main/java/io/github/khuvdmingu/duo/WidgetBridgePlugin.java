@@ -172,8 +172,11 @@ public class WidgetBridgePlugin extends Plugin {
     /** 위젯에서 누른 화면을 한 번 꺼내 간다 (없으면 빈 값) */
     @PluginMethod
     public void takeScreen(PluginCall call) {
-        String s = WidgetData.prefs(getContext()).getString("screen", "");
-        WidgetData.prefs(getContext()).edit().remove("screen").apply();
+        android.content.SharedPreferences p = WidgetData.prefs(getContext());
+        // 준비되기 전에 닫은 앱을 나중에 열었을 때, 그때 누른 듣기가 저절로 시작되지 않게 2분이 지난 것은 버린다 (12/28)
+        long dt = System.currentTimeMillis() - p.getLong("screenAt", 0);
+        String s = dt >= 0 && dt < 120_000 ? p.getString("screen", "") : "";
+        p.edit().remove("screen").remove("screenAt").apply();
         JSObject r = new JSObject();
         r.put("screen", s);
         call.resolve(r);

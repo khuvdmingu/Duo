@@ -370,6 +370,16 @@
             android:exported="false"
             android:foregroundServiceType="mediaPlayback" />
 
+        <!-- 시각, 시간대가 바뀌면 위젯을 다시 그린다 (시스템만 보내는 신호라 exported 가 아니어도 온다) -->
+        <receiver
+            android:name=".DuoTimeReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.TIME_SET" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+            </intent-filter>
+        </receiver>
+
         <!-- 라디오 위젯: 이어 들을 회차 · ▶ 로 바로 이어 듣기 (12/13) -->
         <receiver
             android:name=".DuoWidgetRadio"
