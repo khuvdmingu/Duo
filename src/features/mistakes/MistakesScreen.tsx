@@ -484,7 +484,7 @@ function Practice({ rows, onExit, tipsOf }: { rows: MistakeRow[]; onExit: () => 
         <TopBar title="다시 풀기" onBack={onExit} />
         <div className="flex flex-1 flex-col items-center justify-center gap-4 px-6 text-center">
           <RoundEnd pic={<Emoji name={score >= rows.length * 0.8 ? 'trophy' : 'light-bulb'} className="size-20" />} score={score} good={score >= rows.length * 0.8} title={(n) => <>{rows.length}개 중 {n}개 맞혔어요</>}>
-            <p className="text-sm text-muted-foreground">{lines('채점 없는 연습이라 복습 날짜는 그대로예요. 틀린 단어는 원래 복습 때 다시 나와요.')}</p>
+            <p className="text-sm text-muted-foreground">{lines(score < rows.length ? '채점 없는 연습이라 복습 날짜는 그대로예요. 틀린 단어는 원래 복습 때 다시 나와요.' : '채점 없는 연습이라 복습 날짜는 그대로예요. 다음 복습에서도 맞히면 「고쳤어요」로 넘어가요.')}</p>
           </RoundEnd>
         </div>
         <div className="action-bar">

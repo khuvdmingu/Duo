@@ -165,7 +165,7 @@ export function PatternTab() {
           <Note>{lines('아직 확인한 단어가 없어요. 3~10일 뒤 뜻 카드로 다시 물어봐요. 「고른 단어」에서 바로 확인해도 돼요.')}</Note>
         ) : (
           <p>
-            {lines(`확인한 ${check.n}개 중 ${check.ok}개를 맞혔어요 (${pct(check.ok / check.n)}). 틀린 ${check.n - check.ok}개는 다시 외울 단어로 옮겼어요.`)}
+            {lines(`확인한 ${check.n}개 중 ${check.ok}개를 맞혔어요 (${pct(check.ok / check.n)}).${check.n > check.ok ? ` 틀린 ${check.n - check.ok}개는 다시 외울 단어로 옮겼어요.` : ''}`)}
           </p>
         )}
       </Box>
