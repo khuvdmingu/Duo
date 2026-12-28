@@ -205,8 +205,9 @@ export function CheckScreen({ mode, onExit, onDecisions, onScreening, onPlacemen
       setBatch(b)
       setPace(p)
       // 시작 화면의 카드들은 다 읽은 뒤 한꺼번에 그린다 (12/28: 하나씩 늦게 끼어들어 「한 판에 몇 개씩」 칩이 누르려는 순간 아래로 밀렸다)
-      const progP = mode === 'screening' ? screeningProgress() : null
-      const batchesP = mode === 'screening' ? listBatches() : null
+      // 못 읽으면 그 카드만 뺀다
+      const progP = mode === 'screening' ? screeningProgress().catch(() => null) : null
+      const batchesP = mode === 'screening' ? listBatches().catch(() => null) : null
       // 빠른 거르기 대상: 어휘량 재기 결과가 있으면 그걸로(지금 실력을 직접 잰 것), 없으면 예전 시험 점수로
       const est = mode === 'screening' ? scoreEstimate(s.testScores) : null
       // 끝까지 한 재기만 근거로 (Duet T7: 중간에 저장한 재기는 수준마다 진짜 단어가 몇 개뿐이라, 다시 해 보기를 거듭하면 막아 둔 수준이 열렸다)
