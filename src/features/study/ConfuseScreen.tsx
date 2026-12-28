@@ -142,10 +142,7 @@ export async function buildRound(): Promise<Q[]> {
   const all = await db.words.filter((w) => !!w.conf?.length && w.status !== 'suspended').toArray()
   const byId = new Map((await db.words.bulkGet([...new Set(all.flatMap((w) => w.conf ?? []))])).filter(Boolean).map((w) => [w!.id, w!]))
   // 배운 단어 먼저, 그 안에서는 요즘 낸 단어를 뒤로 (12/28: 「한 판 더」가 앞 판과 거의 같았다)
-  const lately = await getKV<string[]>(RECENT_KEY, [])
-  const recent = new Set(lately)
-  /** 바로 앞 판에 낸 단어는 아직 안 배운 단어보다도 뒤로 */
-  const last = new Set(lately.slice(-ROUND))
+  const recent = new Set(await getKV<string[]>(RECENT_KEY, []))
   const mine = shuffle(all.filter((w) => w.status === 'learning' || w.status === 'known')).sort((a, b) => Number(recent.has(a.id)) - Number(recent.has(b.id)))
   const rest = shuffle(all.filter((w) => w.status !== 'learning' && w.status !== 'known'))
   const make = (w: Word): Q | null => {
@@ -175,7 +172,7 @@ export async function buildRound(): Promise<Q[]> {
     return !!q && !!pairArtFor(w.lemma, q.options.map((o) => o.lemma))
   }
   const out: Q[] = []
-  for (const w of pairArtFirst([...mine.filter((w) => !last.has(w.id)), ...rest, ...mine.filter((w) => last.has(w.id))], PAIR_ART_PER_ROUND, shows)) {
+  for (const w of pairArtFirst([...mine, ...rest], PAIR_ART_PER_ROUND, shows)) {
     if (out.length >= ROUND) break
     const q = make(w)
     if (q) out.push(q)
