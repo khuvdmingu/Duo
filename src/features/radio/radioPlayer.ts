@@ -437,7 +437,11 @@ export function radioPlay() {
   }
   const a = el()
   a.playbackRate = st.speed
-  void a.play().catch(() => emit({ playing: false, loading: false }))
+  void a.play().catch(() => {
+    emit({ playing: false, loading: false })
+    // 틀지 못했으면(자동 재생 막힘) 줄여 둔 다른 소리를 풀어 준다: play 도 pause 도 오지 않아 배경음악이 꺼진 채 남았다 (12/28)
+    if (a.paused) holdOthers(false)
+  })
 }
 
 /** keepBgmOff: 듣기 모드가 곧 이어서 읽을 때 (안드로이드). 앱 배경음악을 되돌리지 않는다 */
