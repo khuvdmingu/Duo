@@ -135,7 +135,9 @@ export function StartSheet({
               )
             : n
               ? `${roundSize}개씩 ${rounds}바퀴, 약 ${minutes}분`
-              : `복습만 해요, 약 ${minutes}분`}
+              : due === 0 && held === 0
+                ? lines('지금 낼 복습이 없어요. 새 단어 수를 올리면 시작할 수 있어요.')
+                : `복습만 해요, 약 ${minutes}분`}
         </p>
         </div>
 
