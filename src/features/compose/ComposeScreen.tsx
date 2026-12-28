@@ -531,7 +531,7 @@ function ChipPlay({ item, lex, onDone }: { item: RoundItem; lex: Lexicon; onDone
         )}
         <ItemHead item={item} />
         {/* 답 줄: 놓은 조각 (누르면 돌아간다) */}
-        <div className="flex min-h-14 flex-wrap content-start gap-1.5 rounded-lg border border-dashed px-2 py-2" aria-label="답 줄">
+        <div className="flex min-h-[62px] flex-wrap content-start items-center gap-1.5 rounded-lg border border-dashed px-2 py-2" aria-label="답 줄">
           {item.ans.slice(0, item.given).map((t, k) => (
             <span lang="en" key={`g${k}`} className="rounded-md px-1.5 py-1.5 font-word text-lead text-muted-foreground">
               {t.t}
