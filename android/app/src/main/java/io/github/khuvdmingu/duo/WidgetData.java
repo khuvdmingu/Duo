@@ -304,7 +304,9 @@ final class WidgetData {
     /** 작은 위젯용 짧은 글 */
     static String shortLeft(JSONObject d) {
         if (!ready(d) || !fresh(d)) return "앱을 열어 주세요"; // Duet N2
-        if (d.optBoolean("doneToday", false) || leftCount(d) == 0) return "오늘 몫 끝!";
+        if (d.optBoolean("doneToday", false)) return "오늘 몫 끝!";
+        // 남은 것이 없어도 한 장도 안 풀었으면 끝낸 날이 아니다 (12/28)
+        if (leftCount(d) == 0) return d.optInt("progress", 0) > 0 ? "오늘 몫 끝!" : "오늘 복습 없음";
         return leftCount(d) + "개 남음";
     }
 

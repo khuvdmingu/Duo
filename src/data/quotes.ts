@@ -178,7 +178,8 @@ export function cheer(o: { allDone: boolean; cardsToday: number; streak: number;
   // 앱을 열 때마다(홈에 올 때마다) 다른 말: seed 가 바뀌면 고르는 줄도 바뀐다
   const seed = o.seed ?? OPEN_SEED
   const one = (xs: string[]) => palText(xs[seed % xs.length])
-  if (o.allDone)
+  // 한 장도 안 푼 날은 남은 것이 0이어도 끝낸 날이 아니다 (12/28: 「복습만」에 복습이 없는 날 아침부터 「오늘도 해냈어요」)
+  if (o.allDone && o.cardsToday > 0)
     return {
       text: one(['오늘 몫 끝! 키위가 춤춰요', '다 했어요! 퇴근 도장 쾅', '오늘 숙제 끝, 내일 또 봐요', '오늘의 단어 다 잡았어요', '이 정도면 오늘 영어는 내 편', '끝! 이제 맘 편히 쉬어요', '오늘 할당량 완료, 박수 짝짝', '단어들이 오늘은 항복했어요', '내일의 나한테 선물 하나 줬어요', '끝! 오늘은 자랑해도 돼요', '오늘도 해냈어요, 키위가 뿌듯해요', '완주! 남은 시간은 다 내 거예요']),
       kiwi: 'gladhop',
