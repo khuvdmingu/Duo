@@ -52,7 +52,8 @@ describe('문장 만들기 한 판 — 1단계 약속', () => {
 
     expect(JSON.stringify(await db.cards.toArray())).toBe(cardsBefore)
     expect(JSON.stringify(await db.logs.toArray())).toBe(logsBefore)
-    const kvAfter = (await db.kv.toArray()).map((x) => x.key).filter((k) => !kvBefore.has(k))
+    // modelSnap 은 문장을 고를 때 쓴 실력 계산의 결과다 (srs/model.ts, 12/28). 문장 만들기의 기록이 아니다
+    const kvAfter = (await db.kv.toArray()).map((x) => x.key).filter((k) => !kvBefore.has(k) && k !== 'modelSnap')
     expect(kvAfter.sort()).toEqual(['composeLog', 'composeState', 'translateRecent'].filter((k) => !kvBefore.has(k)).sort())
 
     const st = await getKV<ComposeState>(STATE_KEY, {} as ComposeState)
