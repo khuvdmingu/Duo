@@ -373,13 +373,14 @@ export function SettingsScreen({ onExit, onGuide, onTour, onWidgets, start }: { 
           </Field>
         </Group>
         <Group title="새 단어 고르기">
-          <Field icon={Gauge} label="새 단어 난이도" hint="목표 수준 안에서 어떤 단어부터 새로 배울지 정해요.">
+          {s.reviewMode === 'reviewOnly' && <Unused>{'「복습만」을 고른 동안에는 새 단어가 나오지 않아요. 이 묶음과 하루 새 단어 수는 시작 창에서 새 단어를 직접 더할 때만 쓰여요.'}</Unused>}
+          <Field icon={Gauge} label="새 단어 난이도" hint="목표 수준 안에서 어떤 단어부터 새로 배울지 정해요. 아래 「내 실력에 맞춰」를 켜 두면 답 기록이 쌓인 뒤로는 알 확률로 다시 줄을 세워서 이 차례가 덜 드러나요.">
             <div className="flex flex-col gap-2">
               {(
                 [
-                  ['easy', '쉬운 단어를 더 많이', `${s.goalLevels.join(', ')} 중 쉬운 수준부터 나와요.`],
-                  ['normal', '적당한 난이도 (권장)', '목표 수준의 단어가 고르게 섞여 나와요.'],
-                  ['hard', '어려운 단어를 더 많이', `${s.goalLevels.join(', ')} 중 어려운 수준부터 나와요.`],
+                  ['easy', '쉬운 단어를 더 많이', newOrderText(s, 'easy')],
+                  ['normal', '적당한 난이도 (권장)', newOrderText(s, 'normal')],
+                  ['hard', '어려운 단어를 더 많이', newOrderText(s, 'hard')],
                 ] as const
               ).map(([v, label, desc]) => (
                 <button
@@ -459,6 +460,7 @@ export function SettingsScreen({ onExit, onGuide, onTour, onWidgets, start }: { 
           <Toggle icon={Mic} label="사진 보고 말하기" hint="연습 탭에 입구가 생겨요. 그림과 사진을 보며 DET 말하기 답 틀을 듣고 따라 말해요. 마이크를 쓰고, 녹음은 저장하지 않아요." on={!!s.speakTrain} onChange={(v) => update({ speakTrain: v })} />
         </Group>
         <Group title="빈칸 쓰기">
+          {quizModeOf(s) === 'card' && <Unused>{'문제 모양이 「카드만」인 동안에는 빈칸 카드가 나오지 않아요. 빈칸 문장 힌트, 빈칸 쓰기 시간, 위의 「그림으로 묻기」는 지금 쓰이지 않아요.'}</Unused>}
           <Field icon={Lightbulb} label="빈칸 문장 힌트" hint="「DET 형식」은 시험처럼 앞 글자 절반을 보여 줘요. 「글자 수」는 칸 수만 보여 주고, 「숨김」은 길이도 안 보여 줘서 가장 어려워요.">
             <div className="flex gap-2">
               {(['det', 'length', 'none'] as const).map((m) => (
@@ -1451,8 +1453,20 @@ const REVIEW_HELP = {
   normal: '새 단어가 있는 판은 복습을 75%까지만 넣어요. 복습이 많이 밀린 날은 하루 공부 시간에 맞춰 새 단어를 줄이고, 못 한 복습은 다음 판에 나와요.',
   custom: '한 판에 복습을 얼마나 넣을지 직접 정해요. 꼼꼼히 외우고 싶으면 복습 비율을 올려 보세요.',
   reviewOnly: '새 단어 없이 복습만 해요. 밀린 복습을 정리할 때 좋아요.',
-  reviewFirst: '하루 새 단어 목표에서 오늘 복습할 장수를 뺀 만큼만 새 단어가 나와요. 복습이 쌓이면 새 단어를 알아서 줄여요.',
+  reviewFirst: '하루 새 단어 목표에서 오늘 복습할 장수를 뺀 만큼만 새 단어가 나와요. 복습할 장수가 하루 새 단어 수보다 많으면 새 단어는 나오지 않아요.',
 } as const
+
+/** 새 단어 난이도마다 실제로 나오는 차례 (newWordLevels 와 같은 규칙). 내 수준을 안 정했으면 시작 수준을 화면에서 모르므로 말로 적는다 */
+function newOrderText(s: Settings, v: Settings['newDifficulty']): string {
+  const start = s.myGrade ? studyLevelOfGrade(s.myGrade) : null
+  if (start) return `${newWordLevelsText(start, s.goalLevels, v)} 순서로 나와요.`
+  return { easy: '내 시작 수준보다 한 단계 아래부터 차례로 나와요.', normal: '내 시작 수준부터 위로 차례로 나와요.', hard: '내 시작 수준보다 한 단계 위부터 차례로 나와요.' }[v ?? 'normal']
+}
+
+/** 지금 고른 것 때문에 효과가 없는 설정임을 알린다 (12/28 학습 알고리즘 검토) */
+function Unused({ children }: { children: string }) {
+  return <p className="rounded-md bg-muted px-3 py-2 text-meta leading-5 text-muted-foreground">{lines(children)}</p>
+}
 
 function Choices<T extends string>({ value, onChange, options }: { value: T; onChange: (v: T) => void; options: [T, string][] }) {
   return (
