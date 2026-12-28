@@ -1452,7 +1452,7 @@ function Round({ onExit, onDecisions, onMistakes, newCount, quick, onGo, plan, o
         </div>
       )}
       {toast && (
-        <div key={`toast-${toast.id}`} role="status" className="toast-pop pointer-events-none fixed top-20 left-[calc(50%+var(--shift))] z-30 w-max max-w-[calc(var(--free)-32px)] -translate-x-1/2 rounded-[22px] bg-warning px-4 py-2 text-center text-sm font-bold break-keep text-balance text-background shadow-lg">
+        <div key={`toast-${toast.id}`} role="status" className="toast-pop pointer-events-none fixed top-20 left-[calc(50%+var(--shift))] z-30 w-max max-w-[calc(var(--free)-32px)] -translate-x-1/2 rounded-md bg-warning px-4 py-2 text-center text-sm font-bold break-keep text-balance text-background shadow-lg">
           {toast.text}
         </div>
       )}
@@ -1513,7 +1513,7 @@ function StageView({ stage, onStart }: { stage: Stage; onStart: () => void }) {
 function ExitSheet({ cards, intros, onSave, onDiscard, onStay }: { cards: number; intros: number; onSave: () => void; onDiscard: () => void; onStay: () => void }) {
   const [confirm, setConfirm] = useState(false)
   return (
-    <Sheet label="학습을 멈출까요?" onClose={onStay} className="sheet-in flex w-full max-w-[440px] flex-col gap-2 rounded-t-[38px] border-t bg-card px-4 pt-5 pb-sheet">
+    <Sheet label="학습을 멈출까요?" onClose={onStay} className="sheet-in flex w-full max-w-[440px] flex-col gap-2 rounded-t-sheet border-t bg-card px-4 pt-5 pb-sheet">
         <h2 className="text-lg font-bold">벌써 가요? 여기서 멈출까요?</h2>
         <p className="mb-2 text-sm text-muted-foreground">
           이번에 카드 {cards}장, 새 단어 {intros}개를 봤어요.

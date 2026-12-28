@@ -31,7 +31,7 @@ export function NextSheet({ choices, tired, onPlan, onGo, onHome, onClose }: { c
     wait.current = setTimeout(go, 240)
   }
   return (
-    <Sheet label="다음 판 고르기" onClose={onClose} className="sheet-in flex max-h-[88dvh] w-full max-w-[440px] flex-col gap-4 overflow-y-auto rounded-t-[38px] border-t bg-card px-4 pt-6 pb-sheet">
+    <Sheet label="다음 판 고르기" onClose={onClose} className="sheet-in flex max-h-[88dvh] w-full max-w-[440px] flex-col gap-4 overflow-y-auto rounded-t-sheet border-t bg-card px-4 pt-6 pb-sheet">
       <div className="flex items-start justify-between gap-2 pl-2">
         <div className="flex flex-col gap-1">
           <h2 className="text-title2 font-bold">다음 판, 뭐로 할까요?</h2>

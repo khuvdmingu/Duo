@@ -1035,7 +1035,7 @@ function AppIconPicker({ s, update }: { s: Settings; update: (p: Partial<Setting
               className={cn('flex flex-col items-center gap-1 rounded-md border p-2', on ? 'border-primary bg-secondary' : '')}
               aria-pressed={on}
             >
-              <img src={`${import.meta.env.BASE_URL}icons/${ic.id}.webp`} alt="" className="size-14 rounded-[14px]" />
+              <img src={`${import.meta.env.BASE_URL}icons/${ic.id}.webp`} alt="" className="size-14 rounded-thumb-sm" />
               <span className={cn('text-cap leading-tight', on ? 'font-semibold text-secondary-foreground' : 'text-muted-foreground')}>{ic.label}</span>
             </button>
           )

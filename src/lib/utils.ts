@@ -8,7 +8,10 @@ import { extendTailwindMerge } from 'tailwind-merge'
  */
 export const TEXT_SIZES = ['cap', 'meta', 'note', 'body', 'md', 'lead', 'big', 'title', 'title2']
 
-const twMerge = extendTailwindMerge({ extend: { theme: { text: TEXT_SIZES } } })
+/** 우리가 더한 모서리 단계 (index.css). 안 알려 주면 부르는 쪽이 준 모서리와 부품의 모서리가 둘 다 남는다 */
+export const RADII = ['inner', 'item', 'thumb', 'thumb-sm', 'sheet']
+
+const twMerge = extendTailwindMerge({ extend: { theme: { text: TEXT_SIZES, radius: RADII } } })
 
 export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs))

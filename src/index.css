@@ -30,6 +30,9 @@
   --warning: #f0b25a;
   --ring: #8c9eff;
   --radius: 20px;
+  --r-item: 12px;
+  --r-thumb: 14px;
+  --r-thumb-sm: 11px;
 }
 
 :root[data-theme='light'] {
@@ -86,6 +89,21 @@
   --text-title2: 1.375rem;
   --radius-lg: var(--radius);
   --radius-md: calc(var(--radius) - 4px);
+  /* 역할이 정해진 모서리 (12/28). 화면에 px 로 적지 않는다. src/nativeUi.test.ts 가 지킨다 */
+  --radius-inner: calc(var(--radius-xl) - 4px);
+  --radius-item: var(--r-item);
+  --radius-sheet: 38px;
+  --radius-thumb: var(--r-thumb);
+  --radius-thumb-sm: var(--r-thumb-sm);
+}
+
+/* 모서리 단계의 기본값 (스쿼클이 없는 브라우저, 아이폰). Tailwind 의 기본값은 xl 12, 2xl 16 이라 우리 lg 20 보다 작아서,
+   큰 창과 카드가 단추보다 각져 보였다 (12/28). 스쿼클이 있으면 아래 @supports 가 더 크게 덮는다 */
+@theme {
+  --radius-sm: 7px;
+  --radius-xl: 16px;
+  --radius-2xl: 24px;
+  --radius-3xl: 30px;
 }
 
 /* 글꼴은 inline 밖에 둔다 (12/22): 설정에서 글꼴을 고르면 lib/appFont.ts 가 이 두 변수를 바꾼다. 여기 값을 고치면 그 파일의 SANS, WORD 도 */
@@ -160,6 +178,9 @@
     --radius-xl: 24px;
     --radius-2xl: 32px;
     --radius-3xl: 40px;
+    --r-item: 16px;
+    --r-thumb: 18px;
+    --r-thumb-sm: 14px;
   }
   /* squircle(=superellipse(2))은 iOS 연속 곡선보다 각져 보여서 1.5 로 (1 = 원, 2 = 스쿼클) */
   [class*='rounded']:not([class*='rounded-full']),

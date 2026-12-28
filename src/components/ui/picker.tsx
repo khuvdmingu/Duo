@@ -36,7 +36,7 @@ function PickButton({ label, text, icon: Icon, muted, disabled, className, onCli
 
 function PickSheet({ title, onClose, children, footer }: { title: string; onClose: () => void; children: ReactNode; footer?: ReactNode }) {
   return (
-    <Sheet label={title} onClose={onClose} className="sheet-in flex max-h-[92dvh] w-full max-w-[440px] flex-col gap-4 rounded-t-[38px] border-t bg-card px-4 pt-6 pb-sheet">
+    <Sheet label={title} onClose={onClose} className="sheet-in flex max-h-[92dvh] w-full max-w-[440px] flex-col gap-4 rounded-t-sheet border-t bg-card px-4 pt-6 pb-sheet">
       <div className="flex items-center justify-between gap-2">
         <h2 className="text-lg font-bold">{title}</h2>
         <SheetClose onClose={onClose} className="-mr-2" />

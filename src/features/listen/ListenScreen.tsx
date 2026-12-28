@@ -633,7 +633,7 @@ function SettingsSheet({
   onClose: () => void
 }) {
   return (
-<Sheet label="듣기 세부 설정" onClose={onClose} className="sheet-in flex max-h-[85dvh] w-full max-w-[440px] flex-col rounded-t-[38px] border-t bg-background">
+<Sheet label="듣기 세부 설정" onClose={onClose} className="sheet-in flex max-h-[85dvh] w-full max-w-[440px] flex-col rounded-t-sheet border-t bg-background">
         <div className="flex items-center justify-between pt-4 pr-2 pb-1 pl-4">
           <p className="text-lg font-bold">듣기 세부 설정</p>
           <SheetClose onClose={onClose} />

@@ -59,7 +59,7 @@ export function AiNotesSheet({ onClose, onSaved }: { onClose: () => void; onSave
 
   const n = res?.notes.length ?? 0
   return (
-    <Sheet label="받은 답 넣기" onClose={onClose} className="sheet-in flex max-h-[88dvh] w-full max-w-[440px] flex-col gap-3 rounded-t-[38px] border-t bg-card px-4 pt-4 pb-sheet">
+    <Sheet label="받은 답 넣기" onClose={onClose} className="sheet-in flex max-h-[88dvh] w-full max-w-[440px] flex-col gap-3 rounded-t-sheet border-t bg-card px-4 pt-4 pb-sheet">
       <div className="flex items-center justify-between gap-2">
         <h2 className="text-lg font-bold">받은 답 넣기</h2>
         <SheetClose onClose={onClose} className="-mr-2" />

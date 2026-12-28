@@ -35,7 +35,7 @@ export function LeaveSheet({
 }) {
   const [confirm, setConfirm] = useState(false)
   return (
-    <Sheet label="여기서 멈출까요?" onClose={onStay} className="sheet-in flex w-full max-w-[440px] flex-col gap-2 rounded-t-[38px] border-t bg-card px-4 pt-5 pb-sheet">
+    <Sheet label="여기서 멈출까요?" onClose={onStay} className="sheet-in flex w-full max-w-[440px] flex-col gap-2 rounded-t-sheet border-t bg-card px-4 pt-5 pb-sheet">
         <h2 className="text-lg font-bold">벌써 가요? 여기서 멈출까요?</h2>
         <p className="mb-2 text-sm text-muted-foreground">
           {summary}

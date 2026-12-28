@@ -482,7 +482,7 @@ function Cover({
   return (
     <>
       {/* 글자를 키우거나 화면이 낮으면 표지가 자리를 내준다: 제목이 아래 재생 줄 뒤로 숨었다 (12/27) */}
-      <Thumb ep={ep} cat={cat} className="size-[max(112px,min(72vw,280px,100dvh_-_30rem))] rounded-[32px] text-7xl" />
+      <Thumb ep={ep} cat={cat} className="size-[max(112px,min(72vw,280px,100dvh_-_30rem))] rounded-2xl text-7xl" />
       <div className="flex flex-col gap-2">
         <div className="flex flex-wrap items-center gap-2 text-meta text-muted-foreground">
           <LangTag lang={ep.lang} />
@@ -580,7 +580,7 @@ function NextUp({ next, cat, on, onToggle, onOpen }: { next?: Episode; cat?: Cat
         <SwitchMark on={on} />
       </button>
       <button onClick={() => onOpen(next)} aria-label={`다음 회차 지금 듣기: ${cat.label}, ${next.title}, ${fmtMin(next.durationSec)}`} className="flex items-center gap-3 py-2 text-left active:opacity-70">
-        <Thumb ep={next} cat={cat} className="size-[60px] rounded-[18px]" />
+        <Thumb ep={next} cat={cat} className="size-[60px] rounded-thumb" />
         <span className="flex min-w-0 flex-1 flex-col gap-0.5">
           <span className="text-cap leading-4 text-[var(--rc)]">다음 회차, {cat.label}</span>
           <span className="line-clamp-2 text-body leading-5 font-semibold break-keep">
@@ -597,7 +597,7 @@ function NextUp({ next, cat, on, onToggle, onOpen }: { next?: Episode; cat?: Cat
 function EpHeader({ ep, cat, sub }: { ep: Episode; cat: Category; sub: string }) {
   return (
     <div className="flex items-center gap-3">
-      <Thumb ep={ep} cat={cat} className="size-12 rounded-[14px] text-xl" />
+      <Thumb ep={ep} cat={cat} className="size-12 rounded-thumb-sm text-xl" />
       <div className="flex min-w-0 flex-col gap-0.5">
         <p className="truncate text-body leading-6 font-semibold">{ep.title}</p>
         <p className="text-cap leading-4 text-muted-foreground">{sub}</p>
@@ -623,7 +623,7 @@ function ChaptersView({ ep, cat, chapters, t, dur, onJump }: { ep: Episode; cat:
                 onClick={() => onJump(ch.start)}
                 aria-current={now ? 'step' : undefined}
                 aria-label={`${i + 1}장 ${ch.title}, ${fmtClock(ch.start)}부터 듣기`}
-                className={cn('flex w-full items-start gap-3 rounded-[16px] px-3 py-3 text-left transition-colors active:bg-primary/20', now && 'bg-primary/10')}
+                className={cn('flex w-full items-start gap-3 rounded-item px-3 py-3 text-left transition-colors active:bg-primary/20', now && 'bg-primary/10')}
               >
                 <span aria-hidden className={cn('grid size-7 shrink-0 place-items-center rounded-full text-meta font-bold tabular-nums', now ? 'bg-primary text-primary-foreground' : 'bg-muted text-muted-foreground')}>
                   {i + 1}
@@ -788,7 +788,7 @@ const ScriptLine = memo(function ScriptLine({
         onClick={() => onJump(s.start)}
         aria-label={`${fmtClock(s.start)}부터 듣기: ${s.text}`}
         className={cn(
-          'flex w-full gap-2 rounded-[16px] py-2 pr-3 pl-2 text-left break-keep transition-colors duration-300 active:bg-primary/20',
+          'flex w-full gap-2 rounded-item py-2 pr-3 pl-2 text-left break-keep transition-colors duration-300 active:bg-primary/20',
           active ? 'bg-primary/10 text-lead leading-7 font-semibold text-foreground' : 'text-body leading-6 text-muted-foreground',
         )}
       >

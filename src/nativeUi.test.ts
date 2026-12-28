@@ -19,6 +19,13 @@ const RULES: [RegExp, string, string[]?][] = [
   [/type="range"/, 'ui/slider.tsx 의 Slider', ['./components/ui/slider.tsx', './features/radio/RadioScreen.tsx', './components/ScaleBar.tsx']],
 ]
 
+describe('모서리는 단계로 쓴다 (12/28)', () => {
+  it('10px 이상을 px 로 직접 적지 않는다 (docs/hig.md 의 모서리 표). 그래프 칸처럼 작은 것만 px', () => {
+    const bad = Object.entries(files).filter(([, s]) => /rounded(-[a-z]+)?-\[\d{2,}px\]/.test(s)).map(([f]) => f)
+    expect(bad).toEqual([])
+  })
+})
+
 describe('기본 GUI 를 쓰지 않는다', () => {
   it.each(RULES)('%s', (re, instead, except = []) => {
     const code = (s: string) => s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '')

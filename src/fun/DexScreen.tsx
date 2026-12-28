@@ -178,7 +178,7 @@ function DexTile({ c, i, onOpen }: { c: DexCard; i: number; onOpen: () => void }
 
 function DexSheet({ c, onClose }: { c: DexCard; onClose: () => void }) {
   return (
-    <Sheet label={c.word.lemma} onClose={onClose} className="sheet-in flex w-full max-w-[440px] flex-col gap-2 rounded-t-[38px] border-t bg-card px-5 pt-5 pb-sheet">
+    <Sheet label={c.word.lemma} onClose={onClose} className="sheet-in flex w-full max-w-[440px] flex-col gap-2 rounded-t-sheet border-t bg-card px-5 pt-5 pb-sheet">
         <span className="text-cap text-muted-foreground tabular-nums">
           No.{c.no}, {RARITY[c.rarity].name}, {c.topic}
         </span>

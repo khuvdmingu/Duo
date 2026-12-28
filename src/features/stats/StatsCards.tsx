@@ -21,7 +21,7 @@ const pct = (a: number, b: number) => (b ? `${Math.round((a / b) * 100)}%` : '�
 /** 가볍게 띄우는 설명 창 (? 를 눌렀을 때) */
 export function HelpSheet({ title, children, onClose }: { title: string; children: React.ReactNode; onClose: () => void }) {
   return (
-    <Sheet label={title} onClose={onClose} className="sheet-in flex max-h-[80vh] w-full max-w-[440px] flex-col gap-4 overflow-y-auto rounded-t-[38px] border-t bg-card px-5 pt-6 pb-sheet text-note leading-6 break-keep">
+    <Sheet label={title} onClose={onClose} className="sheet-in flex max-h-[80vh] w-full max-w-[440px] flex-col gap-4 overflow-y-auto rounded-t-sheet border-t bg-card px-5 pt-6 pb-sheet text-note leading-6 break-keep">
         <h2 className="text-lg font-bold">{title}</h2>
         {children}
         <Button size="lg" className="w-full" onClick={onClose}>

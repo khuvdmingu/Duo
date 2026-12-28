@@ -80,7 +80,7 @@ export function AttendanceSheet({ att, streak, onClose }: { att: Attendance; str
       label={`${att.count}번째 출석`}
       onClose={onClose}
       backdrop={att.milestone && hit ? <Confetti burst={90} /> : undefined}
-      className="card-in flex w-full max-w-[360px] flex-col items-center gap-3 rounded-[32px] bg-card px-6 pt-6 pb-6 text-center"
+      className="card-in flex w-full max-w-[360px] flex-col items-center gap-3 rounded-2xl bg-card px-6 pt-6 pb-6 text-center"
     >
         <div className="relative">
           <Hero on={on} at={T.hero} className={cn(!on && 'animate-[pop_600ms_ease-out]')}>
@@ -140,7 +140,7 @@ export function UpdatesSheet({ onClose, onGo, onTour }: { onClose: () => void; /
       .catch(() => {})
   }, [])
   return (
-    <Sheet label="업데이트 소식" onClose={onClose} className="sheet-in flex max-h-[80vh] w-full max-w-[440px] flex-col gap-4 rounded-t-[38px] border-t bg-card px-4 pt-6 pb-sheet">
+    <Sheet label="업데이트 소식" onClose={onClose} className="sheet-in flex max-h-[80vh] w-full max-w-[440px] flex-col gap-4 rounded-t-sheet border-t bg-card px-4 pt-6 pb-sheet">
         <div className="flex items-center gap-3 px-1">
           {mail && on ? <Letter /> : <Emoji name="bell" className={cn('size-10', mail === null && 'invisible')} />}
           <h2 className="text-lg font-bold">업데이트 소식</h2>

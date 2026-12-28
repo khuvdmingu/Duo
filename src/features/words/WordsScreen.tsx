@@ -416,7 +416,7 @@ export function WordsScreen({ onExit }: { onExit: () => void }) {
       </div>
 
       {sheet && (
-        <Sheet label="필터" onClose={() => setSheet(false)} className="sheet-in flex max-h-[85vh] w-full max-w-[440px] flex-col rounded-t-[38px] border-t bg-card pt-6 pb-sheet">
+        <Sheet label="필터" onClose={() => setSheet(false)} className="sheet-in flex max-h-[85vh] w-full max-w-[440px] flex-col rounded-t-sheet border-t bg-card pt-6 pb-sheet">
             {/* 고르는 칸만 스크롤, 아래 단추는 늘 보이게 (12/7: 단추가 마지막 칩을 가리던 문제) */}
             <div className="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto px-4 pb-4">
             <div className="flex flex-col gap-1">

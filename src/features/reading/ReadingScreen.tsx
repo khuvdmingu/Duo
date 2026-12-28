@@ -365,7 +365,7 @@ function WordPeek({ lemma, gloss, onClose }: { lemma: string; gloss?: string; on
   }
 
   return (
-    <Sheet label={`${lemma} 뜻`} onClose={onClose} className="sheet-in flex w-full max-w-[440px] flex-col gap-3 rounded-t-[38px] border-t bg-card px-5 pt-6 pb-sheet">
+    <Sheet label={`${lemma} 뜻`} onClose={onClose} className="sheet-in flex w-full max-w-[440px] flex-col gap-3 rounded-t-sheet border-t bg-card px-5 pt-6 pb-sheet">
         <div className="flex items-center gap-2">
           <span lang="en" className="font-word text-3xl font-bold" style={fitWord(lemma, 30, 160)}>{lemma}</span>
           {gPos && <PosTag pos={gPos} />}

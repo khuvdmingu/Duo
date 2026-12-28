@@ -70,7 +70,7 @@ export function StartSheet({
   const heavy = pace ? dueMin > pace.availMin * 0.75 : reviews > Math.max(40, n * 10)
 
   return (
-    <Sheet label="이번 학습 분량" onClose={onClose} className="sheet-in flex max-h-[92dvh] w-full max-w-[440px] flex-col gap-4 rounded-t-[38px] border-t bg-card px-4 pt-6 pb-sheet">
+    <Sheet label="이번 학습 분량" onClose={onClose} className="sheet-in flex max-h-[92dvh] w-full max-w-[440px] flex-col gap-4 rounded-t-sheet border-t bg-card px-4 pt-6 pb-sheet">
         <div className="flex items-center gap-3">
           <Emoji name="bullseye" className="size-10" />
           <div className="flex min-w-0 flex-1 flex-col">

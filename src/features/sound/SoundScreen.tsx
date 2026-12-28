@@ -173,7 +173,7 @@ function Hub({
               const played = st.n > 0
               return (
                 <li key={c.key}>
-                  <button onClick={() => onContrast(c.key)} className="flex w-full items-center gap-3 rounded-[16px] px-1 py-3 text-left active:bg-muted/50">
+                  <button onClick={() => onContrast(c.key)} className="flex w-full items-center gap-3 rounded-item px-1 py-3 text-left active:bg-muted/50">
                     <span className="flex min-w-0 flex-1 flex-col gap-0.5">
                       <span lang="en" className="font-word text-lead leading-6 font-semibold">{contrastName(c)}</span>
                       <span className="truncate text-meta leading-5 text-muted-foreground">
@@ -199,7 +199,7 @@ function Hub({
               const got = items.filter((c) => (s.chunks[c.id]?.ok ?? 0) > 0).length
               return (
                 <li key={p.key}>
-                  <button onClick={() => onChunks(p.key)} className="flex w-full items-center gap-3 rounded-[16px] px-1 py-3 text-left active:bg-muted/50">
+                  <button onClick={() => onChunks(p.key)} className="flex w-full items-center gap-3 rounded-item px-1 py-3 text-left active:bg-muted/50">
                     <span className="flex min-w-0 flex-1 flex-col gap-0.5">
                       <span className="text-body leading-6 font-semibold">{p.label}</span>
                       <span lang="en" className="truncate font-word text-meta leading-5 text-muted-foreground">{items.slice(0, 2).map((c) => c.chunk).join(', ')}</span>

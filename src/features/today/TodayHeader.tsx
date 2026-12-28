@@ -79,7 +79,7 @@ function TodaySheet({ day, dayKey, kind, setKind, rate, onWords, onClose }: { da
   // 창을 닫으면 읽던 소리도 멈춘다
   useEffect(() => () => speaker.stop(), [])
   return (
-    <Sheet label="오늘의 역사" onClose={onClose} className="sheet-in flex max-h-[88dvh] w-full max-w-[440px] flex-col rounded-t-[38px] border-t bg-card pt-4">
+    <Sheet label="오늘의 역사" onClose={onClose} className="sheet-in flex max-h-[88dvh] w-full max-w-[440px] flex-col rounded-t-sheet border-t bg-card pt-4">
       {/* 제목 줄은 고정, 아래만 스크롤: 어디까지 읽었든 닫기가 보인다 (12/22) */}
       <div className="flex items-center justify-between gap-2 pr-2 pb-1 pl-5">
         <h2 className="text-lg font-bold">오늘의 역사</h2>

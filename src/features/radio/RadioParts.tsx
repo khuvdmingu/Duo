@@ -47,10 +47,10 @@ export function Thumb({ ep, cat, className }: { ep: Episode; cat: Category; clas
   const url = thumbUrl(ep)
   const [bad, setBad] = useState(false)
   if (url && !bad)
-    return <img src={url} alt="" aria-hidden draggable={false} onError={() => setBad(true)} className={cn('shrink-0 rounded-[20px] bg-muted object-cover select-none', className)} />
+    return <img src={url} alt="" aria-hidden draggable={false} onError={() => setBad(true)} className={cn('shrink-0 rounded-inner bg-muted object-cover select-none', className)} />
   return (
     // 바탕색은 임의 속성으로 (bg-muted 를 쓰면 tailwind-merge 가 그라데이션을 지운다)
-    <span aria-hidden className={cn('grid shrink-0 place-items-center rounded-[20px] bg-linear-to-br text-3xl [background-color:var(--muted)]', FALLBACK[ep.category] ?? 'from-primary/50 to-transparent', className)}>
+    <span aria-hidden className={cn('grid shrink-0 place-items-center rounded-inner bg-linear-to-br text-3xl [background-color:var(--muted)]', FALLBACK[ep.category] ?? 'from-primary/50 to-transparent', className)}>
       {cat.icon}
     </span>
   )
@@ -83,7 +83,7 @@ export function ResumeCard({ ep, cat, p, playing, onPlay, label = '이어 듣기
     <button
       onClick={onPlay}
       aria-label={`${label}: ${ep.title}, ${fmtClock(p.pos)}부터`}
-      className="flex items-center gap-3 rounded-[28px] bg-gradient-to-r from-primary/20 via-primary/[0.06] to-transparent py-3 pr-1 pl-3 text-left active:scale-[0.99]"
+      className="flex items-center gap-3 rounded-lg bg-gradient-to-r from-primary/20 via-primary/[0.06] to-transparent py-3 pr-1 pl-3 text-left active:scale-[0.99]"
     >
       {/* 그림과 단추는 px: 글자를 키워도 글 자리가 남게 (12/22: 150% 에서 제목이 「접두사 …」만 보였다) */}
       <Thumb ep={ep} cat={cat} className="size-[64px]" />

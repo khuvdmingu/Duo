@@ -101,14 +101,14 @@ export function RadioShelf({
         {now && <MiniBar ep={now} cat={categoryOf(c, now.category)} rs={rs} onShow={() => onShow(now)} />}
         {/* 카테고리 탭: 이름을 두 글자로 줄여 다섯, 여섯이 돼도 한 줄에 다 보인다. 찾기는 엄지에 가장 가까운 오른쪽 끝 */}
         {cats.length > 0 && (
-          <div className="flex rounded-[24px] bg-muted p-1 shadow-[0_8px_24px_-8px_rgb(0_0_0/0.7)]">
+          <div className="flex rounded-xl bg-muted p-1 shadow-[0_8px_24px_-8px_rgb(0_0_0/0.7)]">
             <div className="flex min-w-0" style={{ flex: cats.length + 1 }} role="tablist" aria-label="카테고리">
               <CatTab icon="📻" short="전체" label="전체" on={!cat} onClick={() => onTab('all')} />
               {cats.map((x) => (
                 <CatTab key={x.key} icon={x.icon} short={lookOf(x.key, x.label).short} label={x.label} tone={lookOf(x.key).tone} on={cat?.key === x.key} onClick={() => onTab(x.key)} />
               ))}
             </div>
-            <button onClick={onFind} aria-label="회차 찾기" className="flex min-h-12 min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-[20px] text-cap leading-4 font-semibold whitespace-nowrap active:bg-background">
+            <button onClick={onFind} aria-label="회차 찾기" className="flex min-h-12 min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-inner text-cap leading-4 font-semibold whitespace-nowrap active:bg-background">
               <span className="grid h-5 place-items-center">
                 <Search className="size-[18px]" />
               </span>
@@ -145,9 +145,9 @@ export function MiniBar({ ep, cat, rs, onShow }: { ep: Episode; cat: Category; r
   const left = `${Math.max(1, Math.round((dur - rs.pos) / 60))}분 남음`
   const note = rs.error ? '틀지 못했어요. 눌러서 확인해 주세요.' : rs.fetch != null ? `음성을 받는 중 ${Math.round(rs.fetch * 100)}%` : rs.playing ? left : `멈춤, ${left}`
   return (
-    <section aria-label="듣던 회차" className={cn('rc-mini flex items-center gap-2 rounded-[24px] p-2 shadow-[0_8px_24px_-8px_rgb(0_0_0/0.7)]', lookOf(ep.category).tone)}>
+    <section aria-label="듣던 회차" className={cn('rc-mini flex items-center gap-2 rounded-xl p-2 shadow-[0_8px_24px_-8px_rgb(0_0_0/0.7)]', lookOf(ep.category).tone)}>
       <button onClick={onShow} aria-label={`${cat.label}, ${ep.title}, ${note}, 회차 화면 열기`} className="flex min-w-0 flex-1 items-center gap-3 text-left active:opacity-70">
-        <Thumb ep={ep} cat={cat} className="size-[48px] rounded-[16px] text-xl" />
+        <Thumb ep={ep} cat={cat} className="size-[48px] rounded-item text-xl" />
         <span className="flex min-w-0 flex-1 flex-col gap-1">
           <span className="truncate text-note leading-5 font-semibold">
             <ShortTitle ep={ep} />
@@ -182,7 +182,7 @@ function CatTab({ icon, short, label, tone, on, onClick }: { icon: string; short
       aria-selected={on}
       aria-label={label}
       onClick={onClick}
-      className={cn('flex min-h-12 min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-[20px] text-cap leading-4 font-semibold whitespace-nowrap transition-colors', tone, on ? 'bg-background text-foreground ring-1 ring-[var(--rc,var(--primary))]' : 'text-muted-foreground')}
+      className={cn('flex min-h-12 min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-inner text-cap leading-4 font-semibold whitespace-nowrap transition-colors', tone, on ? 'bg-background text-foreground ring-1 ring-[var(--rc,var(--primary))]' : 'text-muted-foreground')}
     >
       <span aria-hidden className="text-[1.125rem] leading-5">
         {icon}
@@ -250,7 +250,7 @@ function CatTile({ cat, ctx, wide, onClick }: { cat: Category; ctx: RowCtx; wide
     <button
       onClick={onClick}
       aria-label={`${cat.label}, ${eps.length}편 가운데 ${heard}편 들음${news ? `, 새로 ${news}편` : ''}`}
-      className={cn('rc-tile flex min-h-[136px] flex-col items-start gap-1 rounded-[24px] p-3 text-left active:scale-[0.98]', look.tone, wide && 'col-span-2')}
+      className={cn('rc-tile flex min-h-[136px] flex-col items-start gap-1 rounded-xl p-3 text-left active:scale-[0.98]', look.tone, wide && 'col-span-2')}
     >
       <span className="text-body leading-5 font-bold break-keep">{cat.label}</span>
       <span className="text-cap leading-4 text-muted-foreground break-keep">{look.desc}</span>
@@ -265,7 +265,7 @@ function CatTile({ cat, ctx, wide, onClick }: { cat: Category; ctx: RowCtx; wide
             <span className="text-cap leading-4 text-muted-foreground tabular-nums">{heard}편 들음</span>
           </span>
           <span className="relative shrink-0">
-            <Thumb ep={cover} cat={cat} className="size-[72px] rounded-[18px] @max-[7rem]:hidden" />
+            <Thumb ep={cover} cat={cat} className="size-[72px] rounded-thumb @max-[7rem]:hidden" />
             {news > 0 && <span className="rc-badge absolute -top-1.5 -right-1.5 rounded-full px-2 text-cap leading-5 font-bold whitespace-nowrap tabular-nums @max-[7rem]:static">새로 {news}</span>}
           </span>
         </span>
@@ -327,7 +327,7 @@ function CategoryPage({ cat, eps, left, ctx }: { cat: Category; eps: Episode[]; 
   return (
     <div className={cn('flex flex-col gap-6', look.tone)}>
       <header className="flex items-center gap-3">
-        <span aria-hidden className="rc-tile grid size-14 shrink-0 place-items-center rounded-[18px] text-[1.75rem] leading-none">
+        <span aria-hidden className="rc-tile grid size-14 shrink-0 place-items-center rounded-thumb text-[1.75rem] leading-none">
           {cat.icon}
         </span>
         <div className="flex min-w-0 flex-1 flex-col gap-1.5">
@@ -410,14 +410,14 @@ export function Row({ e, ctx, showCat = false, children }: { e: Episode; ctx: Ro
         className="flex w-full items-center gap-3 py-2 text-left active:opacity-70"
       >
         {marks.length ? (
-          <span aria-hidden className="rc-tile grid size-[60px] shrink-0 place-items-center rounded-[18px]">
+          <span aria-hidden className="rc-tile grid size-[60px] shrink-0 place-items-center rounded-thumb">
             <span lang="en" className={cn('font-word leading-none font-bold text-[var(--rc)]', marks[0].length > 5 ? 'text-[14px]' : marks[0].length > 4 ? 'text-[17px]' : 'text-[20px]')}>
               {marks[0]}
             </span>
           </span>
         ) : (
           <span aria-hidden className="relative shrink-0">
-            <Thumb ep={e} cat={cat} className="size-[60px] rounded-[18px]" />
+            <Thumb ep={e} cat={cat} className="size-[60px] rounded-thumb" />
             {no != null && <span className="rc-badge absolute -bottom-0.5 -left-0.5 rounded-full px-1.5 text-[12px] leading-5 font-bold tabular-nums">{no}회</span>}
           </span>
         )}
