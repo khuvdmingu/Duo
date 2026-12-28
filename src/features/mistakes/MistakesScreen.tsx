@@ -15,6 +15,7 @@ import { askClaude } from '@/lib/askClaude'
 import { ASKED_KEY, HABIT_KEY, buildNotesQuestion, pickForNotes, type AiHabit } from '@/lib/aiNotes'
 import { AiNotesSheet } from './AiNotesSheet'
 import { markTyped, spellAdvice } from '@/lib/spellDiff'
+import { RoundEnd } from '@/components/beat/RoundEnd'
 import { cn, plainDots } from '@/lib/utils'
 import { acceptAlts } from '@/lib/wordForms'
 import { speaker } from '@/speech/tts'
@@ -304,7 +305,7 @@ export function MistakesScreen({ onExit, days: fixedDays }: { onExit: () => void
                       </span>
                     </button>
                     {open === key && (
-                      <div className="flex flex-col gap-3 border-t px-4 py-3">
+                      <div className="bt-open flex flex-col gap-3 border-t px-4 py-3">
                         <span className={cn('text-meta', g.fixed ? 'text-success' : 'text-muted-foreground')}>
                           {g.fixed
                             ? `✓ ${md(Math.max(...g.rows.map((r) => r.fixedAt ?? 0)))}에 다시 맞혔어요`
@@ -479,11 +480,9 @@ function Practice({ rows, onExit, tipsOf }: { rows: MistakeRow[]; onExit: () => 
       <div className="flex min-h-full flex-col">
         <TopBar title="다시 풀기" onBack={onExit} />
         <div className="flex flex-1 flex-col items-center justify-center gap-4 px-6 text-center">
-          <Emoji name={score >= rows.length * 0.8 ? 'trophy' : 'light-bulb'} className="size-20" />
-          <p className="text-2xl font-bold">
-            {rows.length}개 중 {score}개 맞혔어요
-          </p>
-          <p className="text-sm text-muted-foreground">{lines('채점 없는 연습이라 복습 날짜는 그대로예요. 틀린 단어는 원래 복습 때 다시 나와요.')}</p>
+          <RoundEnd pic={<Emoji name={score >= rows.length * 0.8 ? 'trophy' : 'light-bulb'} className="size-20" />} score={score} good={score >= rows.length * 0.8} title={(n) => <>{rows.length}개 중 {n}개 맞혔어요</>}>
+            <p className="text-sm text-muted-foreground">{lines('채점 없는 연습이라 복습 날짜는 그대로예요. 틀린 단어는 원래 복습 때 다시 나와요.')}</p>
+          </RoundEnd>
         </div>
         <div className="action-bar">
           <Button size="lg" className="w-full" onClick={onExit}>

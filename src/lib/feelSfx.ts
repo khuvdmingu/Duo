@@ -103,6 +103,40 @@ export const FEEL = {
       s.sweep(f, f * 1.9, 0, 0.08, 'sine', 0.07)
     },
   },
+  wrap: {
+    name: '한숨 돌리기',
+    when: '채점 없는 연습 한 판이 끝났는데 많이 틀렸을 때',
+    len: 0.62,
+    say: '연습 끝',
+    buzz: 15,
+    play: (s) => {
+      // 나무라지 않게: 낮은 두 음이 올라가 부드럽게 앉는다
+      s.tone(N.G5 / 2, 0, 0.16, 'sine', 0.09)
+      s.tone(N.C5, 0.13, 0.2, 'sine', 0.09)
+      s.tone(N.E5, 0.26, 0.34, 'sine', 0.07)
+    },
+  },
+  letter: {
+    name: '편지 열기',
+    when: '못 본 업데이트 소식을 처음 열 때 (봉투 뚜껑이 넘어가고 편지가 올라옴)',
+    len: 1.1,
+    play: (s) => {
+      // 뚜껑이 넘어가는 종이 소리(0.3초), 편지가 스치며 올라오는 소리(0.62초), 끝에 맑은 한 음
+      s.swell(0.3, 0.16, 0.035, 1300, 3200, 1.1, 0.4)
+      s.swell(0.62, 0.2, 0.03, 1800, 4200, 1.1, 0.5)
+      chime(s, N.E6, 0.78, 0.3, 0.03)
+    },
+  },
+  land: {
+    name: '불씨 도착',
+    when: '오늘 몫을 채우고 홈에 돌아와, 고리에서 나온 불씨가 연속 기록에 닿을 때',
+    len: 0.42,
+    buzz: 10,
+    play: (s) => {
+      chime(s, N.C6, 0, 0.3, 0.035)
+      chime(s, N.G6, 0.08, 0.32, 0.03)
+    },
+  },
 } satisfies Record<string, FeelSound>
 export type FeelCue = keyof typeof FEEL
 

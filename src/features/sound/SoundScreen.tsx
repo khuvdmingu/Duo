@@ -3,6 +3,7 @@ import { Check, ChevronRight } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { TopBar } from '@/components/TopBar'
 import { SceneArt } from '@/components/SceneArt'
+import { RoundEnd } from '@/components/beat/RoundEnd'
 import { cn } from '@/lib/utils'
 import { nativeListen, playerPause } from '@/native/listenPlayer'
 import { radioPause } from '@/features/radio/radioPlayer'
@@ -294,12 +295,12 @@ function PairsDone({ trials, answers, changes, s, onAgain, onHub }: { trials: Tr
     <div className="flex min-h-full flex-col">
       <TopBar title="귀 훈련" onBack={onHub} />
       <div className="flex flex-1 flex-col gap-6 px-4 pt-6 pb-4 break-keep">
-        <div className="flex flex-col items-center gap-3 text-center">
-          <SceneArt name={ok >= answers.length * 0.85 ? 'earresult' : ok < answers.length * 0.5 ? 'tryagain' : 'ear'} className="max-w-48" />
-          <p className="text-2xl font-bold">
-            {answers.length}문제 중 {ok}개 맞혔어요
-          </p>
-        </div>
+        <RoundEnd
+          pic={<SceneArt name={ok >= answers.length * 0.85 ? 'earresult' : ok < answers.length * 0.5 ? 'tryagain' : 'ear'} className="max-w-48" />}
+          score={ok}
+          good={ok >= answers.length * 0.85}
+          title={(n) => <>{answers.length}문제 중 {n}개 맞혔어요</>}
+        />
         <ul className="flex flex-col gap-3">
           {keys.map((k) => {
             const c = contrastOf(k)!

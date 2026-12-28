@@ -8,6 +8,8 @@ import { KiwiStage } from '@/components/KiwiStage'
 import { lines } from '@/components/Lines'
 import { SceneArt } from '@/components/SceneArt'
 import type { Word } from '@/data/types'
+import { END_HIT, RoundEnd } from '@/components/beat/RoundEnd'
+import { Rise, useBeat } from '@/components/beat/Beat'
 import { cn } from '@/lib/utils'
 import { buzz } from '@/lib/sfx'
 import { speaker } from '@/speech/tts'
@@ -207,6 +209,7 @@ export function TranslateScreen({ onExit }: { onExit: () => void }) {
 function Summary({ qs, rates, more, onAgain, onExit }: { qs: TQ[]; rates: Rating[]; more: TRound['more']; onAgain: () => void; onExit: () => void }) {
   const count = (r: Rating) => rates.filter((x) => x === r).length
   const all = count('all')
+  const on = useBeat()
   // 마지막 답을 두 번 누르면 결과를 못 보고 새 판이 열리거나 나가졌다 (12/28): 뜬 직후 0.3초는 받지 않는다
   const openedAt = useRef(performance.now())
   const calm = (go: () => void) => () => performance.now() - openedAt.current >= 300 && go()
@@ -215,18 +218,18 @@ function Summary({ qs, rates, more, onAgain, onExit }: { qs: TQ[]; rates: Rating
     <div className="flex min-h-full flex-col">
       <TopBar title="해석 연습" onBack={onExit} />
       <div className="flex flex-1 flex-col gap-6 px-4 pt-6 pb-4 break-keep">
-        <div className="flex flex-col items-center gap-3 text-center">
-          <Emoji name={all >= qs.length * 0.8 ? 'trophy' : 'light-bulb'} className="size-20" />
-          <p className="text-2xl font-bold">
-            {all === qs.length ? `${qs.length}문장 모두 이해했어요` : all > 0 ? `${qs.length}문장 중 ${all}문장을 다 이해했어요` : `${qs.length}문장을 읽었어요`}
-          </p>
-        </div>
+        <RoundEnd
+          pic={<Emoji name={all >= qs.length * 0.8 ? 'trophy' : 'light-bulb'} className="size-20" />}
+          score={all}
+          good={all >= qs.length * 0.8}
+          title={(n) => (all === qs.length ? `${qs.length}문장 모두 이해했어요` : all > 0 ? <>{qs.length}문장 중 {n}문장을 다 이해했어요</> : `${qs.length}문장을 읽었어요`)}
+        />
         <div className="grid grid-cols-3 gap-2">
-          {RATINGS.map((x) => (
-            <div key={x.r} className="flex flex-col items-center gap-0.5 rounded-lg border bg-card px-2 py-3">
+          {RATINGS.map((x, k) => (
+            <Rise on={on} at={END_HIT + 260 + k * 80} key={x.r} className="flex flex-col items-center gap-0.5 rounded-lg border bg-card px-2 py-3">
               <span className={cn('text-2xl font-bold tabular-nums', x.r === 'all' && 'text-success', x.r === 'lost' && count('lost') > 0 && 'text-danger')}>{count(x.r)}</span>
               <span className="text-meta text-muted-foreground">{x.label}</span>
-            </div>
+            </Rise>
           ))}
         </div>
         {lostWords.length > 0 && (
