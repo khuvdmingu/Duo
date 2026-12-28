@@ -116,15 +116,16 @@ function HalfYear({ year, m0, days, level, picked, onPick }: { year: number; m0:
   })
   return (
     <div className="flex gap-1.5">
-      <div className="grid grid-rows-[12px_repeat(7,minmax(0,1fr))] gap-[2px] text-cap leading-none text-muted-foreground">
+      <div className="grid grid-rows-[1rem_repeat(7,minmax(0,1fr))] gap-[2px] text-cap leading-none text-muted-foreground">
         <span />
         {['월', '', '수', '', '금', '', '일'].map((d, i) => (
-          <span key={i} className="flex items-center">
+          // 글자가 줄 높이를 밀지 않게 높이는 0 (12/28: 글자를 키우면 칸 사이가 세로로 벌어지고 달 이름이 첫 줄에 겹쳤다)
+          <span key={i} className="flex h-0 items-center self-center">
             {d}
           </span>
         ))}
       </div>
-      <div {...scrub(onPick)} className="grid flex-1 touch-pan-y gap-[2px]" style={{ gridTemplateColumns: `repeat(${weeks}, minmax(0, 1fr))`, gridTemplateRows: '12px repeat(7, auto)' }}>
+      <div {...scrub(onPick)} className="grid flex-1 touch-pan-y gap-[2px]" style={{ gridTemplateColumns: `repeat(${weeks}, minmax(0, 1fr))`, gridTemplateRows: '1rem repeat(7, auto)' }}>
         {months.map((m) => (
           <span key={m.label} className="text-cap leading-none whitespace-nowrap text-muted-foreground" style={{ gridColumn: m.col + 1, gridRow: 1 }}>
             {m.label}
