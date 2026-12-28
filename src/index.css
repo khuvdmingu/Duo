@@ -294,7 +294,9 @@ input[type='number']::-webkit-outer-spin-button {
 @keyframes toast-pop { 0% { opacity: 0; translate: -50% -8px; scale: 0.9; } 12% { opacity: 1; translate: -50% 0; scale: 1.06; } 20% { scale: 1; } 80% { opacity: 1; } 100% { opacity: 0; translate: -50% -4px; } }
 @media (prefers-reduced-motion: reduce) {
   /* 시트 올라오기도 (Duet U14) */
-  .card-in, .flash-pop, .sheet-in { animation-duration: 1ms; }
+  .card-in, .sheet-in { animation-duration: 1ms; }
+  /* 정답, 틀림 표시도 끝이 투명이라 1ms 면 보이지 않았다 (12/28) */
+  .flash-pop { animation: toast-still 700ms linear both; }
   /* 알림 띠는 끝이 투명이라 1ms 로 줄이면 뜨자마자 사라졌다: 움직임 없이 같은 시간 보여 준다 (12/28 Duet UX22) */
   .toast-pop { animation: toast-still 2400ms linear both; }
 }
