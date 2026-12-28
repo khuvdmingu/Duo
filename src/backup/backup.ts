@@ -96,7 +96,7 @@ export function validate(raw: unknown): BackupFile {
   if (!x.words!.length) throw new Error('백업 파일에 단어가 하나도 없어요. 다른 파일을 골라 주세요.')
   const c = x.counts
   if (c && (['words', 'cards', 'logs'] as const).some((k) => typeof c[k] === 'number' && c[k] > x[k]!.length)) throw new Error('백업 파일의 일부가 빠져 있어요. 다른 날짜의 백업을 골라 주세요.')
-  if (x.cards!.some((k) => !k || typeof k.id !== 'string' || typeof k.wordId !== 'string' || !k.fsrs || typeof k.fsrs !== 'object')) throw new Error('백업 파일의 카드 기록이 깨져 있어요. 다른 날짜의 백업을 골라 주세요.')
+  if (x.cards!.some((k) => !k || typeof k.id !== 'string' || typeof k.wordId !== 'string' || !k.fsrs || !Number.isFinite(k.fsrs.stability) || !Number.isFinite(k.fsrs.difficulty))) throw new Error('백업 파일의 카드 기록이 깨져 있어요. 다른 날짜의 백업을 골라 주세요.')
   if ((x.version ?? 1) > BACKUP_VERSION) throw new Error('더 새 버전의 앱에서 만든 백업이에요. 앱을 먼저 업데이트해 주세요.')
   return {
     app: APP_ID,
@@ -106,7 +106,8 @@ export function validate(raw: unknown): BackupFile {
     words: x.words!,
     cards: x.cards!,
     logs: x.logs!,
-    kv: x.kv!,
+    // 값이 빈 칸은 없는 칸과 같다: 그대로 넣으면 기본값 대신 빈 값이 읽혀 출석을 적다가 멈췄다 (12/28)
+    kv: x.kv!.filter((r) => !r || typeof r !== 'object' || (r.value !== null && r.value !== undefined)),
     ...(x.slim ? { slim: true } : {}),
     // 12/9: 빠른 거르기 기록도 넘긴다 (전엔 여기서 빠져 파일로 복원하면 사라졌다 — 백업 왕복 시험에서 찾음)
     ...(Array.isArray(x.batches) ? { batches: x.batches } : {}),

@@ -19,6 +19,8 @@ it('일부가 빠지거나 카드가 깨진 백업은 받지 않는다 (Duet Z3)
   expect(() => validate({ ...good, cards: good.cards.slice(1) })).toThrow('일부가 빠져')
   expect(() => validate({ ...good, counts: undefined, words: [] })).toThrow('하나도 없어요')
   expect(() => validate({ ...good, cards: good.cards.map((c) => ({ ...c, fsrs: undefined })) })).toThrow('깨져')
+  expect(() => validate({ ...good, cards: good.cards.map((c) => ({ ...c, fsrs: { a: 1 } })) })).toThrow('깨져')
+  expect(validate({ ...good, kv: [{ key: 'days', value: null }, { key: 'bestStreak', value: 3 }] as never }).kv).toEqual([{ key: 'bestStreak', value: 3 }])
   // 수를 적지 않던 옛 백업은 그대로 받는다
   expect(validate({ ...good, counts: undefined }).cards).toHaveLength(3)
 })
