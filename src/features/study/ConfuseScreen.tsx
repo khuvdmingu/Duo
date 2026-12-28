@@ -12,7 +12,7 @@ import { SceneArt } from '@/components/SceneArt'
 import { PairArt } from '@/components/PairArt'
 import { PAIR_ART_PER_ROUND, pairArtFirst, pairArtFor, pairArtUrl } from '@/data/pairArt'
 import { NEAR_ART_PER_ROUND, nearArtFor, nearArtUrl, nearPartner } from '@/data/nearArt'
-import { db, getKV, setKV } from '@/db/db'
+import { allWords, db, getKV, setKV, wordsById } from '@/db/db'
 import { targetOf } from '@/data/load'
 import type { Example, Word } from '@/data/types'
 import { pickFx, useBeat } from '@/components/beat/Beat'
@@ -75,7 +75,8 @@ const NOT_SIMILAR = new Set(['num', 'det', 'pron', 'exclam'])
 const easy = (w: Word) => Number(w.level === 'A1' || w.level === 'A2')
 
 export async function buildMeaningRound(): Promise<Q[]> {
-  const words = await db.words.filter((w) => !!w.ko && !NOT_SIMILAR.has(w.pos) && (w.status === 'learning' || w.status === 'known')).toArray()
+  // 단어는 한 벌에서 거른다 (12/28: 저장소에서 하나씩 거르면 몇 배 느리다, db.ts allWords)
+  const words = (await allWords()).filter((w) => !!w.ko && !NOT_SIMILAR.has(w.pos) && (w.status === 'learning' || w.status === 'known'))
   const stab = new Map((await db.cards.where('skill').equals('meaning').toArray()).map((c) => [c.wordId, c.fsrs.stability]))
   // 12/10 V1: 뜻 카드가 있는 단어 먼저 (「알아요」로만 뺀 단어보다 실제로 본 단어)
   const pool = words.filter((w) => w.status === 'known' || (stab.get(w.id) ?? 0) >= KNOWN_STABILITY_DAYS).sort((a, b) => Number(stab.has(b.id)) - Number(stab.has(a.id)))
@@ -143,8 +144,8 @@ const RECENT_KEY = 'confuseRecent'
 const RECENT_MAX = 30
 
 export async function buildRound(): Promise<Q[]> {
-  const all = await db.words.filter((w) => !!w.conf?.length && w.status !== 'suspended').toArray()
-  const byId = new Map((await db.words.bulkGet([...new Set(all.flatMap((w) => w.conf ?? []))])).filter(Boolean).map((w) => [w!.id, w!]))
+  const all = (await allWords()).filter((w) => !!w.conf?.length && w.status !== 'suspended')
+  const byId = await wordsById(all.flatMap((w) => w.conf ?? []))
   // 배운 단어 먼저, 그 안에서는 요즘 낸 단어를 뒤로 (12/28: 「한 판 더」가 앞 판과 거의 같았다)
   const recent = new Set(await getKV<string[]>(RECENT_KEY, []))
   const mine = shuffle(all.filter((w) => w.status === 'learning' || w.status === 'known')).sort((a, b) => Number(recent.has(a.id)) - Number(recent.has(b.id)))

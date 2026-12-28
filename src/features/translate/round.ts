@@ -1,4 +1,4 @@
-import { db, getKV, setKV } from '@/db/db'
+import { allWords, db, getKV, setKV, wordsById } from '@/db/db'
 import { plainExample } from '@/data/load'
 import type { CardRow, Word } from '@/data/types'
 import { dayKey } from '@/srs/streak'
@@ -125,11 +125,10 @@ export interface TRound {
 /** 한 판(10문장) 고르기 */
 export async function buildRound(): Promise<TRound> {
   const recent = new Set(await getKV<string[]>(RECENT_KEY, []))
-  const cards = await db.cards.where('skill').equals('meaning').filter((c) => c.unlocked === 1).toArray()
+  const cards = (await db.cards.where('skill').equals('meaning').toArray()).filter((c) => c.unlocked === 1)
   const cardOf = new Map<string, CardRow>(cards.map((c) => [c.wordId, c]))
-  const learned = (await db.words.bulkGet([...cardOf.keys()])).filter(
-    (w): w is Word => !!w && (w.status === 'learning' || w.status === 'known'),
-  )
+  const byId = await wordsById([...cardOf.keys()])
+  const learned = [...cardOf.keys()].map((id) => byId.get(id)).filter((w): w is Word => !!w && (w.status === 'learning' || w.status === 'known'))
   const forms = buildFormMap(learned)
   // 많이 나온 단어의 문장은 뒤로 (12/28: 배운 단어가 많이 든 문장이 늘 앞이라, 500개를 배워도 같은 문장 백 개쯤만 돌았다)
   const times = new Map<string, number>()
@@ -182,7 +181,7 @@ export async function buildRound(): Promise<TRound> {
   const filled = { known: 0, new: 0 }
   const fill = async (kind: 'known' | 'new', ok: (w: Word) => boolean) => {
     if (picked.length >= ROUND) return
-    const ws = (await db.words.filter((w) => !cardOf.has(w.id) && !used.has(w.id) && ok(w) && w.examples.some((e) => e.ko)).toArray())
+    const ws = (await allWords()).filter((w) => !cardOf.has(w.id) && !used.has(w.id) && ok(w) && w.examples.some((e) => e.ko))
       .sort((a, b) => a.priority - b.priority)
       .slice(0, 300)
     const pool = ws
