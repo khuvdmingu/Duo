@@ -3,6 +3,7 @@ import { ArrowDownToLine, Check, ChevronDown, LoaderCircle, Pause, Play, Search 
 import { Button } from '@/components/ui/button'
 import { TopBar } from '@/components/TopBar'
 import { SceneArt } from '@/components/SceneArt'
+import { beatOn } from '@/components/beat/cue'
 import { cn } from '@/lib/utils'
 import { categoryOf, fmtMB, fmtMin, type Category, type Episode, type RadioCatalog } from './episodes'
 import { radioToggle, type RadioState } from './radioPlayer'
@@ -363,7 +364,7 @@ function Group({ g, ctx }: { g: ShelfGroup; ctx: RowCtx }) {
           <GroupHead label={g.label} note={heard ? `${g.eps.length}편 가운데 ${heard}편 들음` : `${g.eps.length}편`} />
         ))}
       {open && (
-        <ul className="bt-open flex flex-col">
+        <ul className={cn('flex flex-col', beatOn() && 'bt-open')}>
           {g.eps.map((e) => (
             <Row key={e.id} e={e} ctx={ctx} />
           ))}

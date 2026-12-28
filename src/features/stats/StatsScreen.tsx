@@ -9,6 +9,7 @@ import { ComposeStatsCard } from '@/features/compose/ComposeStatsCard'
 import { GoalForecastCard } from './GoalForecastCard'
 import { TopBar } from '@/components/TopBar'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { beatOn } from '@/components/beat/cue'
 import { cn } from '@/lib/utils'
 import { computeRank, type Rank } from '@/srs/rank'
 import { loadStats, type Stats } from './stats'
@@ -209,7 +210,7 @@ function DayTable({ s }: { s: Stats }) {
         <ChevronDown className={cn('size-5 shrink-0 text-muted-foreground transition-transform', open && 'rotate-180')} aria-hidden />
       </button>
       {open && (
-        <table className="bt-open mb-4 w-full tabular-nums">
+        <table className={cn('mb-4 w-full tabular-nums', beatOn() && 'bt-open')}>
           <thead className="text-muted-foreground">
             <tr>
               <th className="py-1 text-left font-normal">날짜</th>

@@ -16,6 +16,7 @@ import { ASKED_KEY, HABIT_KEY, buildNotesQuestion, pickForNotes, type AiHabit } 
 import { AiNotesSheet } from './AiNotesSheet'
 import { markTyped, spellAdvice } from '@/lib/spellDiff'
 import { RoundEnd } from '@/components/beat/RoundEnd'
+import { beatOn } from '@/components/beat/cue'
 import { cn, plainDots } from '@/lib/utils'
 import { acceptAlts } from '@/lib/wordForms'
 import { speaker } from '@/speech/tts'
@@ -305,7 +306,7 @@ export function MistakesScreen({ onExit, days: fixedDays }: { onExit: () => void
                       </span>
                     </button>
                     {open === key && (
-                      <div className="bt-open flex flex-col gap-3 border-t px-4 py-3">
+                      <div className={cn('flex flex-col gap-3 border-t px-4 py-3', beatOn() && 'bt-open')}>
                         <span className={cn('text-meta', g.fixed ? 'text-success' : 'text-muted-foreground')}>
                           {g.fixed
                             ? `✓ ${md(Math.max(...g.rows.map((r) => r.fixedAt ?? 0)))}에 다시 맞혔어요`

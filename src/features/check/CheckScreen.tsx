@@ -50,6 +50,7 @@ import { FAST_MAX_MISS, FAST_MORE, FAST_SAMPLE, fastScreenLevels, placementFastL
 import type { Level } from '@/data/types'
 import { db, getKV, setKV } from '@/db/db'
 import { NumberField } from '@/components/ui/number'
+import { beatOn } from '@/components/beat/cue'
 import { cn, plainDots } from '@/lib/utils'
 import { AutoSpeakToggle, SpeakOnShow } from '@/components/AutoSpeak'
 import { useFoldMoving, usePageHidden } from '@/lib/fold'
@@ -737,7 +738,7 @@ function BatchHistory({ batches, onChange }: { batches: FilterBatch[]; onChange:
       </button>
       {open &&
         batches.map((b) => (
-          <div key={b.id} className="bt-open flex items-start gap-2 border-t pt-2 text-meta leading-5">
+          <div key={b.id} className={cn('flex items-start gap-2 border-t pt-2 text-meta leading-5', beatOn() && 'bt-open')}>
             <span className="flex-1">
               <b>{b.level}{b.band ? ' 흔한 절반' : ''}</b>, {day(b.at)}, {b.sourceLabel}
               <br />

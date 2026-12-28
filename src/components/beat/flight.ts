@@ -18,7 +18,15 @@ export function fly(from: Element, to: Element, onHit: () => void, n = 5): () =>
   document.body.append(box)
   let left = n
   let hit = false
-  const end = () => box.remove()
+  const runs: Animation[] = []
+  // 그만두면 닿았을 때의 소리도 내지 않는다 (12/28: 떼어 낸 불씨도 끝나면 onfinish 가 불려, 다른 화면에서 소리가 났다)
+  const end = () => {
+    for (const r of runs) {
+      r.onfinish = null
+      r.cancel()
+    }
+    box.remove()
+  }
   for (let i = 0; i < n; i++) {
     const dot = document.createElement('i')
     const size = 7 + Math.round(seeded(5, i) * 4)
@@ -35,6 +43,7 @@ export function fly(from: Element, to: Element, onHit: () => void, n = 5): () =>
       ],
       { duration: 620, delay: i * 70, easing: 'ease-out', fill: 'backwards' },
     )
+    runs.push(run)
     run.onfinish = () => {
       dot.remove()
       if (!hit) {

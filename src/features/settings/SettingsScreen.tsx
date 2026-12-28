@@ -14,6 +14,7 @@ import { TopBar } from '@/components/TopBar'
 import { radioState } from '@/features/radio/radioPlayer'
 import { setKV } from '@/db/db'
 import { LEVELS, type Level, type Settings } from '@/data/types'
+import { beatOn } from '@/components/beat/cue'
 import { cn } from '@/lib/utils'
 import { SwitchMark } from '@/components/ui/switch'
 import { TEXT_SCALES, applyTextScale } from '@/lib/textScale'
@@ -1777,7 +1778,7 @@ function BgmPicker({
         </span>
       </button>
       {open && (
-        <div className="bt-open flex flex-col gap-5">
+        <div className={cn('flex flex-col gap-5', beatOn() && 'bt-open')}>
           <p className="text-cap leading-5 text-muted-foreground">
             {lines(`${pickMode ? '▶로 미리 듣고, 틀 곡에 체크해요. 낮 곡, 밤 곡 구분 없이 체크한 곡만 나와요.' : '▶로 미리 듣고, 마음에 안 드는 곡은 체크를 풀어요.'} 듣기 모드 배경음악도 같이 바뀌어요.`)}
           </p>
