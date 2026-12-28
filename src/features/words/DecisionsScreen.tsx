@@ -123,9 +123,12 @@ export function DecisionsScreen({ onExit, initial = 'known' }: { onExit: () => v
     setReload((n) => n + 1)
   }
 
-  function startCheck() {
+  async function startCheck() {
+    // 확인을 통과해 재확인(33일 뒤)을 기다리는 단어와, 확인에서 틀려 배우는 중인 단어는 묻지 않는다 (12/28):
+    // 4지선다로 맞히면 재확인을 통과한 것으로 적히고, 틀렸던 기록이 맞힌 것으로 덮였다
+    const grad = new Set((await db.cards.where('skill').equals('meaning').toArray()).filter((c) => c.grad).map((c) => c.wordId))
     // 이 화면에서 바꾼 단어는 묻지 않는다 (12/28: 방금 모른다고 한 단어를 묻고, 「되돌리기」가 확인한 기록까지 지웠다)
-    const known = (rows ?? []).filter((r) => r.d.kind === 'known' && r.word.ko && !changes.has(r.word.id))
+    const known = (rows ?? []).filter((r) => r.d.kind === 'known' && r.word.status === 'known' && r.word.ko && !changes.has(r.word.id) && !grad.has(r.word.id))
     // 아직 확인 안 한 단어 먼저, 그다음 오래전에 확인한 단어
     const order = [...known].sort((a, b) => (a.d.check?.at ?? 0) - (b.d.check?.at ?? 0))
     const unchecked = order.filter((r) => !r.d.check)
@@ -133,7 +136,7 @@ export function DecisionsScreen({ onExit, initial = 'known' }: { onExit: () => v
     if (pick.length) {
       setCheckMsg('')
       setChecking(pick)
-    }
+    } else setCheckMsg('지금 확인할 단어가 없어요. 확인을 통과한 단어는 복습 날에 다시 확인해요.')
   }
 
   useEffect(() => {
@@ -261,7 +264,7 @@ export function DecisionsScreen({ onExit, initial = 'known' }: { onExit: () => v
                 {checked.length ? `확인한 ${checked.length}개 중 ${checkedOk}개 맞힘, ${Math.round((checkedOk / checked.length) * 100)}%` : '뜻 고르기 10문제. 틀리면 다시 외울 단어로 옮겨요'}
               </span>
             </span>
-            <Button size="sm" onClick={startCheck}>
+            <Button size="sm" onClick={() => void startCheck()}>
               10문제
             </Button>
           </div>
