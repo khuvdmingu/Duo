@@ -50,7 +50,7 @@ describe('pullWidgetAnswers', () => {
     await db.words.bulkPut([word({ id: 'first#n', status: 'new', priority: 1 }), word({ id: 'later#n', status: 'new', priority: 9000 }), word({ id: 'yes#n', status: 'new', priority: 50 })])
     widget.list = [{ id: 'later#n', known: false, at: now.getTime() - 1000 }, { id: 'yes#n', known: true, at: now.getTime() }]
     expect(await pullWidgetAnswers(now)).toBe(1)
-    expect((await db.words.orderBy('priority').toArray()).map((w) => w.id)).toEqual(['later#n', 'first#n', 'yes#n'])
+    expect((await db.words.toArray()).sort((a, b) => a.priority - b.priority).map((w) => w.id)).toEqual(['later#n', 'first#n', 'yes#n'])
     expect(await db.cards.count()).toBe(0)
   })
   it('저장에 실패하면 답을 남겨 두었다가 다음에 넣는다', async () => {

@@ -7,7 +7,7 @@ const all = (day: number) => Array.from({ length: 60 }, (_, seed) => notifyCopy(
 it('미리 잡아 두는 알림의 남은 날과 연속 기록은 울리는 날에 맞는다 (Duet K9)', () => {
   expect(all(1)).toContain('D-3')
   expect(all(1)).not.toContain('D-4')
-  expect(all(1)).toContain('5일')
+  expect(all(1)).not.toContain('5일') // 오늘 아직 안 지켰다: 내일은 이미 끊긴 기록 (12/28)
   expect(all(3)).toContain('D-1')
   expect(all(3)).not.toMatch(/5일/)
   expect(all(4)).not.toContain('D-')
