@@ -92,3 +92,34 @@
   [class*='bt-'] { animation: none !important; }
   .bt-sparks, .bt-ring, .bt-embers, .bt-glint, .bt-hero-was { display: none; }
 }
+
+/* 고른 답: 맞으면 한 번 불룩, 틀리면 고개를 젓는다 (12/28) */
+.bt-ok { animation: bt-pulse-s 360ms var(--bt-soft) backwards; }
+@keyframes bt-pulse-s { 0% { scale: 1; } 35% { scale: 1.035; } 100% { scale: 1; } }
+.bt-no { animation: bt-no 380ms ease-in-out backwards; }
+@keyframes bt-no { 0%, 100% { translate: 0; } 20% { translate: -7px; } 45% { translate: 6px; } 70% { translate: -3px; } 85% { translate: 2px; } }
+
+/* 펼친 목록: 위에서 내려오며 또렷해진다 (12/28) */
+.bt-open { animation: bt-open 220ms cubic-bezier(.2,.8,.2,1) backwards; }
+@keyframes bt-open { from { opacity: 0; translate: 0 -8px; } }
+
+/* 못 본 소식이 있을 때 종이 두 번 흔들린다 */
+.bt-bell { transform-origin: 50% 10%; animation: bt-bell 900ms ease-in-out calc(var(--at, 0) * 1ms) 2 backwards; }
+@keyframes bt-bell { 0%, 60%, 100% { rotate: 0deg; } 10% { rotate: 14deg; } 22% { rotate: -12deg; } 34% { rotate: 8deg; } 46% { rotate: -4deg; } }
+
+/* 편지 (Letter.tsx): 봉투가 놓이고 → 뚜껑이 뒤로 열리고 → 편지가 올라온다 */
+.bt-letter { position: relative; display: block; width: 64px; height: 46px; animation: bt-pop 520ms var(--bt-pop) backwards, bt-show 90ms linear backwards; }
+.bt-letter > * { position: absolute; left: 0; width: 100%; }
+.bt-letter-back { inset: 0; border-radius: 5px; background: color-mix(in oklab, var(--primary) 62%, #000); }
+.bt-letter-paper { left: 6px !important; width: 52px !important; top: -16px; height: 40px; border-radius: 3px; background: #fffaf0; box-shadow: 0 1px 2px rgb(0 0 0 / .25); animation: bt-letter-up 560ms var(--bt-soft) 620ms backwards; }
+.bt-letter-paper > i { display: block; height: 3px; margin: 6px 7px 0; border-radius: 2px; background: #c9bfa9; }
+.bt-letter-paper > i:nth-child(1) { width: 40%; background: #e07856; }
+@keyframes bt-letter-up { from { translate: 0 20px; } }
+.bt-letter-front { inset: 0; border-radius: 5px; background: var(--primary); clip-path: polygon(0 18%, 50% 62%, 100% 18%, 100% 100%, 0 100%); }
+.bt-letter-flap { top: 0; height: 66%; transform-origin: 50% 0; background: color-mix(in oklab, var(--primary) 82%, #000); clip-path: polygon(0 0, 100% 0, 50% 100%); transform: perspective(160px) rotateX(180deg); z-index: -1; animation: bt-letter-flap 420ms cubic-bezier(.4,0,.3,1) 300ms backwards; }
+/* 닫혀 있을 때는 앞, 반쯤 넘어가면 뒤로 */
+@keyframes bt-letter-flap { 0% { transform: perspective(160px) rotateX(0deg); z-index: 3; } 50% { z-index: 3; } 51% { z-index: -1; } 100% { transform: perspective(160px) rotateX(180deg); z-index: -1; } }
+.bt-letter { isolation: isolate; }
+@media (prefers-reduced-motion: reduce) {
+  .bt-letter, .bt-letter * { animation: none !important; }
+}

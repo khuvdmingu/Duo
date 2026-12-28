@@ -1,6 +1,6 @@
 import { Burst, Hero, Rise, Swap, useBeat, useCue } from '@/components/beat/Beat'
 import { cues, HERO_HIT } from '@/components/beat/cue'
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type CSSProperties } from 'react'
 import { ChevronRight } from 'lucide-react'
 import { palText } from '@/components/clawd'
 import { Sheet } from '@/components/ui/sheet'
@@ -8,6 +8,8 @@ import { stick } from '@/components/Lines'
 import { Button } from '@/components/ui/button'
 import { Emoji } from '@/components/Emoji'
 import { Confetti } from '@/components/Confetti'
+import { Letter, LETTER_UP } from '@/components/beat/Letter'
+import { feelSfx } from '@/lib/feelSfx'
 import { cn } from '@/lib/utils'
 import { KiwiStage } from '@/components/KiwiStage'
 import { getKV, setKV } from '@/db/db'
@@ -121,11 +123,16 @@ const goLabel = (go: FeatureGo) => (go.startsWith('settings-') || go === 'lab' ?
 export function UpdatesSheet({ onClose, onGo, onTour }: { onClose: () => void; /** 소식의 기능으로 바로 가기 */ onGo: (to: FeatureGo) => void; onTour: () => void }) {
   // 지난번에 본 것보다 새 소식 수. 하루에 여러 번 나온 날도 못 본 것 모두에 「새 소식」을 붙인다 (예전엔 맨 위 하나만, 12/22)
   const [fresh, setFresh] = useState(0)
+  const on = useBeat()
+  /** 못 본 소식이 있으면 종 대신 편지가 열린다 (12/28) */
+  const [mail, setMail] = useState<boolean | null>(null)
   const [left, setLeft] = useState(0)
   useEffect(() => {
     void getKV<string>('seenChangelog', '').then((seen) => {
       const at = CHANGELOG.findIndex((c) => c.id === seen)
       setFresh(at < 0 ? 1 : at)
+      setMail(at !== 0)
+      if (at !== 0 && on) feelSfx.cue('letter')
       return setKV('seenChangelog', CHANGELOG[0].id)
     })
     void loadUsage()
@@ -135,7 +142,7 @@ export function UpdatesSheet({ onClose, onGo, onTour }: { onClose: () => void; /
   return (
     <Sheet label="업데이트 소식" onClose={onClose} className="sheet-in flex max-h-[80vh] w-full max-w-[440px] flex-col gap-4 rounded-t-[38px] border-t bg-card px-4 pt-6 pb-sheet">
         <div className="flex items-center gap-3 px-1">
-          <Emoji name="bell" className="size-10" />
+          {mail && on ? <Letter /> : <Emoji name="bell" className={cn('size-10', mail === null && 'invisible')} />}
           <h2 className="text-lg font-bold">업데이트 소식</h2>
         </div>
         <div className="flex flex-col gap-4 overflow-y-auto overscroll-contain px-1">
@@ -154,7 +161,7 @@ export function UpdatesSheet({ onClose, onGo, onTour }: { onClose: () => void; /
             <ChevronRight className="size-5 shrink-0 text-muted-foreground" aria-hidden />
           </button>
           {CHANGELOG.map((c, i) => (
-            <section key={c.id} className="flex flex-col gap-2">
+            <section key={c.id} className={cn('flex flex-col gap-2', i < fresh && on && 'bt-rise')} style={i < fresh ? ({ '--at': LETTER_UP + i * 90 } as CSSProperties) : undefined}>
               <p className="flex items-center gap-2 text-meta text-muted-foreground">
                 {c.date}
                 {i < fresh && <span className="rounded-full bg-primary px-2 py-0.5 text-cap font-bold text-primary-foreground">새 소식</span>}
