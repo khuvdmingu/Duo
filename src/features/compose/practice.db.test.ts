@@ -17,7 +17,7 @@ import * as T from './tuning'
 const DAY = 86_400_000
 const NOW = new Date('2026-12-12T09:00:00').getTime()
 const all = appWordsForTest()
-const pool = all.filter((w) => (w.level === 'B1' || w.level === 'B2') && w.examples.some((e) => e.ko) && (w.collocations?.length ?? 0) > 0).slice(0, 60)
+const pool = all.filter((w) => (w.level === 'B1' || w.level === 'B2') && w.examples.some((e) => e.ko) && (w.collocations?.length ?? 0) > 0).slice(0, 120) // 60개면 판을 무작위로 뽑다가 가끔 한 문항이 모자랐다
 
 beforeAll(async () => {
   await Promise.all([db.words.clear(), db.cards.clear(), db.logs.clear(), db.kv.clear()])
@@ -136,4 +136,22 @@ describe('연습 꼴 한 판 — 약속', () => {
     const again = await buildPracticeRound('fast', 0, NOW + 200_000)
     expect(again.items.some((x) => x.prevMs === 7000)).toBe(true)
   })
+})
+
+describe('이어서 여러 판 (12/28)', () => {
+  it('문장을 다 돌아도 막히지 않고 오래전에 낸 문장부터 다시 낸다', async () => {
+    await db.kv.clear()
+    const rounds: string[][] = []
+    for (let r = 0; r < 20; r++) {
+      const at = NOW + r * DAY
+      const b = await buildPracticeRound('dict', 0, at)
+      rounds.push(b.items.map((x) => x.key))
+      for (const [i, item] of b.items.entries()) await recordAnswer({ item, res: 'ok', diffs: [], ms: 9000, plays: 1 }, at + i * 9000)
+      await finishPracticeRound('dict', at + 100_000)
+    }
+    // 예전엔 120단어로 열 판이면 「낼 문장이 없어요」였다
+    for (const r of rounds) expect(r.length).toBeGreaterThanOrEqual(T.DICT_SIZE / 2)
+    // 바로 앞 판의 문장은 되풀이하지 않는다
+    for (let r = 1; r < rounds.length; r++) for (const k of rounds[r]) expect(rounds[r - 1]).not.toContain(k)
+  }, 30_000)
 })

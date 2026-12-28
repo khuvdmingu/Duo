@@ -348,19 +348,46 @@ async function loadPool(now: number): Promise<Pool | { state: ComposeState; shor
   return { settings, state, learned: learnedWords.map((w) => ({ w, fit: fit(w) })), lex, know, translateRecent: new Set(recent) }
 }
 
+/** 최근 문장을 이만큼까지 줄여 가며 판을 채운다. 마지막 값은 바로 앞 판의 문장(8개)은 다시 나오지 않을 만큼 */
+const KEEP_RECENT = [40, 20, 10]
+
+/**
+ * 판이 모자라면 오래전에 낸 문장부터 다시 낸다 (12/28).
+ * 예전엔 최근 문장(seen 80 + pseen 120)을 모두 빼기만 해서, 배운 단어가 120개여도 대여섯 판 뒤엔 새 단어를 배울 때까지 「낼 문장이 없어요」였다.
+ * 상자에서 기다리는 문장은 제 날짜에 다시 나오니 새 문항으로는 내지 않는다
+ */
+export function fillRound<R extends { items: unknown[] }>(state: ComposeState, size: number, run: (st: ComposeState, keep: number) => R): R {
+  let best = run(state, Infinity)
+  for (const keep of KEEP_RECENT) {
+    if (best.items.length >= size) break
+    const r = run({ ...state, seen: [...Object.keys(state.box), ...state.seen.slice(-keep)], pseen: (state.pseen ?? []).slice(-keep) }, keep)
+    if (r.items.length > best.items.length) best = r
+  }
+  // 그래도 절반이 안 되면 방금 낸 문장까지 (배운 단어가 서른 남짓일 때)
+  if (best.items.length < size / 2) {
+    const r = run({ ...state, seen: Object.keys(state.box), pseen: [] }, 0)
+    if (r.items.length > best.items.length) best = r
+  }
+  return best
+}
+
 /** 한 판 만들기. shift = 시작 창의 「한 단 쉽게 / 어렵게」 (그 판에만, 단은 안 바꿈) */
 export async function buildComposeRound(shift: -1 | 0 | 1 = 0, now = Date.now()): Promise<BuildResult> {
   const p = await loadPool(now)
   const lv = roundLv(p.state, shift)
   if ('short' in p) return { items: [], lv, state: p.state, blocked: { learned: p.short, need: T.MIN_LEARNED } }
-  const round = selectRound({
-    learned: p.learned,
-    lex: p.lex, know: p.know, state: p.state, need: sampleNeed(p.state.gp, now), lv,
-    translateRecent: p.translateRecent,
-    goalLevels: p.settings.goalLevels,
-    today: dayKey(new Date(now)),
-    rng: Math.random,
-  })
+  const need = sampleNeed(p.state.gp, now)
+  const translated = [...p.translateRecent]
+  const round = fillRound(p.state, T.ROUND_SIZE, (state, keep) =>
+    selectRound({
+      learned: p.learned,
+      lex: p.lex, know: p.know, state, need, lv,
+      translateRecent: keep === Infinity ? p.translateRecent : new Set(keep ? translated.slice(-keep) : []),
+      goalLevels: p.settings.goalLevels,
+      today: dayKey(new Date(now)),
+      rng: Math.random,
+    }),
+  )
   return { ...round, state: p.state, lex: p.lex }
 }
 
@@ -384,7 +411,10 @@ export async function buildPracticeRound(mode: Mode, shift: -1 | 0 | 1 = 0, now 
     const fast = selectFast({ log: await getKV<ComposeLogRow[]>(LOG_KEY, []), cands: inp.cands, lex: p.lex, band, now, rng: Math.random })
     return { items: fast.items, lv, mode, band, state: p.state, lex: p.lex, ...(fast.items.length ? {} : { fastShort: { have: fast.have, need: T.FAST_MIN } }) }
   }
-  const items = mode === 'dict' ? selectDict({ ...inp, need: sampleNeed(p.state.px?.dict?.gp ?? {}, now) }, band) : selectFix({ ...inp, need: sampleNeed(p.state.gp, now) }, focus)
+  const need = sampleNeed(mode === 'dict' ? (p.state.px?.dict?.gp ?? {}) : p.state.gp, now)
+  const { items } = fillRound(p.state, mode === 'dict' ? T.DICT_SIZE : T.FIX_SIZE, (state) => ({
+    items: mode === 'dict' ? selectDict({ ...inp, state, need }, band) : selectFix({ ...inp, state, need }, focus),
+  }))
   // focus = 고치기를 한 지점에 모아 냈음 (시작 창 한 줄)
   return { items, lv, mode, band, state: p.state, lex: p.lex, ...(mode === 'fix' && focus ? { focus } : {}) }
 }
