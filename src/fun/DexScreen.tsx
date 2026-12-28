@@ -89,7 +89,7 @@ export function DexScreen({ onExit, onPolish }: { onExit: () => void; onPolish: 
                 <button
                   key={x.topic}
                   onClick={() => setTopic(x.topic)}
-                  className={cn('shrink-0 rounded-full border px-3 py-1.5 text-meta font-semibold whitespace-nowrap', x.topic === topic ? 'border-primary bg-primary text-primary-foreground' : 'text-muted-foreground')}
+                  className={cn('min-h-11 shrink-0 rounded-full border px-3 py-1.5 text-meta font-semibold whitespace-nowrap', x.topic === topic ? 'border-primary bg-primary text-primary-foreground' : 'text-muted-foreground')}
                 >
                   {x.topic} {x.cards.length}
                 </button>
@@ -97,15 +97,15 @@ export function DexScreen({ onExit, onPolish }: { onExit: () => void; onPolish: 
             </div>
             {t && (
               <div className="flex flex-col gap-3">
-                <div className="flex items-center justify-between text-meta">
+                <div className="flex items-center justify-between gap-3 text-meta">
                   <span className="text-muted-foreground">
-                    {t.topic} 목표 단어 {t.goalTotal}개 중 {t.cards.length}개 모음
+                    {t.goalTotal ? `목표 단어 ${t.goalTotal}개 중 ${t.goalGot}개 모음${t.cards.length > t.goalGot ? `, 그 밖 ${t.cards.length - t.goalGot}개` : ''}` : `모은 단어 ${t.cards.length}개`}
                   </span>
-                  <button className={cn('rounded-full border px-2.5 py-0.5 text-cap font-semibold', onlyFaded && 'border-warning text-warning')} onClick={() => setOnlyFaded((v) => !v)} aria-pressed={onlyFaded}>
+                  <button className={cn('tap-44 shrink-0 rounded-full border px-3 py-1 text-cap font-semibold', onlyFaded && 'border-warning text-warning')} onClick={() => setOnlyFaded((v) => !v)} aria-pressed={onlyFaded}>
                     바랜 카드만
                   </button>
                 </div>
-                <Progress value={t.goalTotal ? t.cards.length / t.goalTotal : 0} className="h-1.5" grow={160} />
+                {t.goalTotal > 0 && <Progress value={t.goalGot / t.goalTotal} className="h-1.5" grow={160} />}
               </div>
             )}
             {pages.map((pg, pi) => {

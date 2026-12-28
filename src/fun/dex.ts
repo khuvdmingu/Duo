@@ -35,6 +35,8 @@ export interface DexTopic {
   cards: DexCard[]
   /** 목표 수준 단어 중 이 주제 단어 수 */
   goalTotal: number
+  /** 모은 카드 중 목표 수준 단어 수 (12/28: 목표가 아닌 단어까지 세어 「9개 중 57개 모음」이 나왔다) */
+  goalGot: number
 }
 
 export interface Dex {
@@ -85,7 +87,7 @@ export async function loadDex(now = Date.now()): Promise<Dex> {
   }
   const byTopic = new Map<string, DexCard[]>()
   for (const c of cards) byTopic.set(c.topic, [...(byTopic.get(c.topic) ?? []), c])
-  const topics = [...byTopic.entries()].map(([topic, cs]) => ({ topic, cards: cs, goalTotal: goal.get(topic) ?? cs.length })).sort((a, b) => b.cards.length - a.cards.length)
+  const topics = [...byTopic.entries()].map(([topic, cs]) => ({ topic, cards: cs, goalTotal: goal.get(topic) ?? 0, goalGot: cs.filter((c) => c.word.level && s.goalLevels.includes(c.word.level)).length })).sort((a, b) => b.cards.length - a.cards.length)
   return { cards, topics, faded: cards.filter((c) => c.faded).length, bright: cards.filter((c) => c.bright && !c.faded).length }
 }
 
