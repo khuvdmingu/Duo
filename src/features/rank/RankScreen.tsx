@@ -34,7 +34,7 @@ export function RankDelta({ before: prev, after }: { before: Rank | null; after:
   const dWords = before ? after.words - before.words : null
   const rising = (dTop ?? dWords ?? 0) >= 0
   return (
-    <div className="flex w-full flex-col gap-3 rounded-xl border bg-card p-4 text-left">
+    <div className="flex w-full flex-col gap-3 rounded-lg border bg-card p-4 text-left">
       {up && (
         <div className="flex items-center gap-3 rounded-lg bg-warning/15 px-3 py-2">
           <Emoji name="party-popper" className="size-8" />
@@ -200,7 +200,7 @@ export function RankScreen({ onExit, onMeasure }: { onExit: () => void; onMeasur
 
         <section className="flex flex-col gap-2">
           <h3 className="text-sm font-semibold text-muted-foreground">등급 사다리 (추정 어휘량, 5,000단어 기준)</h3>
-          <ul className="overflow-hidden rounded-xl border bg-card">
+          <ul className="overflow-hidden rounded-lg border bg-card">
             {[...TIERS].reverse().map((t, i, arr) => {
               const upper = arr[i - 1]?.from
               const mine = t.key === rank.tier.key
@@ -240,7 +240,7 @@ export function RankScreen({ onExit, onMeasure }: { onExit: () => void; onMeasur
           )}
         </Button>
 
-        <section className="flex flex-col gap-2 rounded-xl border p-4 text-meta leading-5 text-muted-foreground">
+        <section className="flex flex-col gap-2 rounded-lg border p-4 text-meta leading-5 text-muted-foreground">
           <p className="font-semibold text-foreground">계산 방법</p>
           {/* 12/19: 한 문장에 여러 갈래를 쉼표로 잇던 것을 짧은 문장으로 나눠 줄마다 한 문장 */}
           <p>
@@ -274,7 +274,7 @@ export function RankScreen({ onExit, onMeasure }: { onExit: () => void; onMeasur
 function PercentBar({ me, goal, mean }: { me: number; goal: number; mean: number }) {
   const pos = (top: number) => `${Math.min(98, Math.max(2, 100 - top))}%`
   return (
-    <section className="flex flex-col gap-2 rounded-xl border bg-card px-4 pt-4 pb-4">
+    <section className="flex flex-col gap-2 rounded-lg border bg-card px-4 pt-4 pb-4">
       <h3 className="text-sm font-semibold">DET 응시자 중 내 위치</h3>
       <div className="relative mt-8 mb-8 h-3 rounded-full bg-gradient-to-r from-muted via-secondary to-primary/70">
         <Marker left={pos(mean)} label={`평균 ${Math.round(DET_MEAN)}점`} tone="muted" below />
@@ -312,7 +312,7 @@ function GradeSection({ words, manual, onSet, goal, difficulty }: { words: numbe
   const [twoRows] = useState(() => parseFloat(getComputedStyle(document.documentElement).fontSize) > 17 || window.innerWidth < 480)
   const state = sel === mine ? 'mine' : sel < mine ? 'past' : 'ahead'
   return (
-    <section className="flex flex-col gap-3 rounded-xl border bg-card p-4 break-keep">
+    <section className="flex flex-col gap-3 rounded-lg border bg-card p-4 break-keep">
       <div className="flex items-baseline justify-between">
         <h3 className="text-sm font-semibold">어휘 등급</h3>
         <span className="text-meta text-muted-foreground">

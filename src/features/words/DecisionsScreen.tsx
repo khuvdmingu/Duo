@@ -280,7 +280,7 @@ export function DecisionsScreen({ onExit, initial = 'known' }: { onExit: () => v
             <h3 className="sticky top-[calc(env(safe-area-inset-top)+3.5rem)] z-[1] bg-background/90 py-2 text-xs font-semibold text-muted-foreground backdrop-blur">
               {g.label}, {g.rows.length}개
             </h3>
-            <ul className="overflow-hidden rounded-xl border bg-card">
+            <ul className="overflow-hidden rounded-lg border bg-card">
               {g.rows.map((r) => {
                 const c = changes.get(r.word.id)
                 const isOpen = open === r.word.id

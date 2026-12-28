@@ -173,7 +173,7 @@ export function MistakesScreen({ onExit, days: fixedDays }: { onExit: () => void
                   key={s.key}
                   onClick={() => setSkill(skill === s.key ? 'all' : s.key)}
                   aria-pressed={skill === s.key}
-                  className={cn('flex flex-col items-center gap-0.5 rounded-xl border bg-card py-3', skill === s.key && 'border-primary bg-secondary')}
+                  className={cn('flex flex-col items-center gap-0.5 rounded-lg border bg-card py-3', skill === s.key && 'border-primary bg-secondary')}
                 >
                   <Emoji name={s.emoji} className="size-7" />
                   <span className="text-xl font-bold tabular-nums">{count(s.key)}</span>
@@ -196,7 +196,7 @@ export function MistakesScreen({ onExit, days: fixedDays }: { onExit: () => void
             </div>
 
             {patterns.length > 0 && skill !== 'meaning' && (
-              <div className="flex flex-col gap-2 rounded-xl border bg-card px-4 py-4">
+              <div className="flex flex-col gap-2 rounded-lg border bg-card px-4 py-4">
                 <span className="font-semibold">✍️ 내 철자 실수 유형</span>
                 <span className="-mt-1 text-cap text-muted-foreground">누르면 그 실수가 있는 단어만 모아 봐요</span>
                 {patterns.slice(0, 4).map((p, k) => (
@@ -269,7 +269,7 @@ export function MistakesScreen({ onExit, days: fixedDays }: { onExit: () => void
                 const mixed = g.rows.flatMap((r) => r.mixed)
                 const tip = tipsOfG(g).find((t) => t.kind !== 'mix')
                 return (
-                  <div key={key} className="rounded-xl border bg-card">
+                  <div key={key} className="rounded-lg border bg-card">
                     <button onClick={() => setOpen(open === key ? null : key)} className="flex w-full items-center gap-3 px-4 py-3 text-left">
                       <span className="flex min-w-0 flex-1 flex-col gap-0.5">
                         <span className="flex flex-wrap items-center gap-x-2 gap-y-0.5">

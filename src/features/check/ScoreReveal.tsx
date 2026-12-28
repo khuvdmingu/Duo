@@ -205,7 +205,7 @@ export function ScoreStats({ before, after, kind, session }: { before: Rank | nu
           : `이번 변화(${d > 0 ? '+' : ''}${d})는 범위(±${hwA}) 안이에요. 다음 재기에서 한 번 더 보면 확실해요`
 
   return (
-    <div className="flex flex-col gap-4 rounded-xl border bg-card px-4 py-4 text-note">
+    <div className="flex flex-col gap-4 rounded-lg border bg-card px-4 py-4 text-note">
       <span className="font-semibold">📊 숫자로 보기</span>
 
       {session && (
