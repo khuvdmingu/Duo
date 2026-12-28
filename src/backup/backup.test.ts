@@ -202,7 +202,7 @@ describe('Dexie v3 → v4: 자동 백업을 먼저 하고 「원래 앎」 확�
     // 남은 단어는 모두 내용이 채워졌다
     expect((await db.words.toArray()).filter(brokenWord)).toHaveLength(0)
     // 빠진 단어가 없으면 0
-    expect(await restore(validate(JSON.parse(JSON.stringify(await snapshot()))))).toEqual({ dropped: 0 })
+    expect(await restore(validate(JSON.parse(JSON.stringify(await snapshot()))))).toEqual({ dropped: 0, fixed: 0 })
   })
 
   it('지금 상태를 먼저 백업하지 못하면 아무것도 지우지 않고 멈춘다 (12/10 K4)', async () => {

@@ -2,7 +2,7 @@ import { Capacitor } from '@capacitor/core'
 import { Directory, Encoding, Filesystem } from '@capacitor/filesystem'
 import { Share } from '@capacitor/share'
 import Dexie from 'dexie'
-import { db, dropLogs, getKV, MIGRATIONS, setKV, type KV } from '@/db/db'
+import { allLogs, db, dropLogs, getKV, logsMark, MIGRATIONS, setKV, type KV } from '@/db/db'
 import type { CardRow, FilterBatch, LogRow, Word } from '@/data/types'
 import { schedulerPromise } from '@/srs/scheduler'
 import { appWordMap, brokenWord, hydrateWords, slimWords, type SlimWord } from '@/data/load'
@@ -67,8 +67,12 @@ function stampTime(d = new Date()) {
 export async function snapshot(): Promise<BackupFile> {
   // 앱 단어 파일은 트랜잭션 밖에서 먼저 읽는다 (안에서 다른 걸 기다리면 트랜잭션이 끝나 버린다)
   const app = await appWordMap()
+  // 답 기록은 다른 화면과 같이 쓰는 것을 쓴다 (12/28). 그 사이에 답이 붙거나 지워졌으면 거래 안에서 다시 읽어 카드와 어긋나지 않게
+  const read = await allLogs()
+  const mark = `${read.at(-1)?.id ?? 0}/${read.length}`
   const b = await db.transaction('r', db.words, db.cards, db.logs, db.kv, db.batches, async () => {
-    const [words, cards, logs, kv, batches] = await Promise.all([db.words.toArray(), db.cards.toArray(), db.logs.toArray(), db.kv.toArray(), db.batches.toArray()])
+    const same = (await logsMark()) === mark
+    const [words, cards, logs, kv, batches] = await Promise.all([db.words.toArray(), db.cards.toArray(), same ? read : db.logs.toArray(), db.kv.toArray(), db.batches.toArray()])
     return { words, cards, logs, kv, batches }
   })
   return {
