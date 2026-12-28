@@ -15,6 +15,7 @@ import { askClaude } from '@/lib/askClaude'
 import { ASKED_KEY, HABIT_KEY, buildNotesQuestion, pickForNotes, type AiHabit } from '@/lib/aiNotes'
 import { AiNotesSheet } from './AiNotesSheet'
 import { markTyped, spellAdvice } from '@/lib/spellDiff'
+import { EndBar } from '@/components/beat/EndBar'
 import { RoundEnd } from '@/components/beat/RoundEnd'
 import { beatOn } from '@/components/beat/cue'
 import { cn, plainDots } from '@/lib/utils'
@@ -487,11 +488,11 @@ function Practice({ rows, onExit, tipsOf }: { rows: MistakeRow[]; onExit: () => 
             <p className="text-sm text-muted-foreground">{lines(score < rows.length ? '채점 없는 연습이라 복습 날짜는 그대로예요. 틀린 단어는 원래 복습 때 다시 나와요.' : '채점 없는 연습이라 복습 날짜는 그대로예요. 다음 복습에서도 맞히면 「고쳤어요」로 넘어가요.')}</p>
           </RoundEnd>
         </div>
-        <div className="action-bar">
+        <EndBar>
           <Button size="lg" className="w-full" onClick={onExit}>
             오답노트로
           </Button>
-        </div>
+        </EndBar>
       </div>
     )
 

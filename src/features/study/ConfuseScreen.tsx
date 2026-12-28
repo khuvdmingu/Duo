@@ -15,6 +15,7 @@ import { db, getKV, setKV } from '@/db/db'
 import { targetOf } from '@/data/load'
 import type { Example, Word } from '@/data/types'
 import { pickFx, useBeat } from '@/components/beat/Beat'
+import { EndBar } from '@/components/beat/EndBar'
 import { RoundEnd } from '@/components/beat/RoundEnd'
 import { cn, shuffle, plainDots } from '@/lib/utils'
 import { buzz } from '@/lib/sfx'
@@ -294,14 +295,14 @@ export function ConfuseScreen({ onExit, onStudy, kind = 'spell' }: { onExit: () 
           </RoundEnd>
           {missed.length > 0 && <MissedList list={missed} />}
         </div>
-        <div className="action-bar flex flex-col gap-2">
+        <EndBar>
           <Button size="lg" onClick={start}>
             한 판 더
           </Button>
           <Button size="lg" variant="ghost" onClick={onExit}>
             나가기
           </Button>
-        </div>
+        </EndBar>
       </div>
     )
 

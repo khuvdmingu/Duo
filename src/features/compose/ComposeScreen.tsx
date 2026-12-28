@@ -8,6 +8,7 @@ import { LeaveSheet, useBackGuard } from '@/components/LeaveSheet'
 import { lines } from '@/components/Lines'
 import { db } from '@/db/db'
 import type { Word } from '@/data/types'
+import { EndBar } from '@/components/beat/EndBar'
 import { RoundEnd } from '@/components/beat/RoundEnd'
 import { cn } from '@/lib/utils'
 import { SwitchMark } from '@/components/ui/switch'
@@ -786,7 +787,7 @@ function EndView({ done, startLv, mode, startBand, end, onAgain, onExit, onFocus
           </div>
         )}
       </div>
-      <div className="action-bar flex flex-col gap-2">
+      <EndBar>
         {/* 만들기 판에서 가장 많이 틀린 지점이 고치기로 낼 수 있는 지점이면, 그 지점만 모아 고치기로 이어 간다 */}
         {!mode && top && fixable(top.gp) && (
           <Button size="lg" variant="outline" onClick={() => onFocusFix(top.gp)}>
@@ -799,7 +800,7 @@ function EndView({ done, startLv, mode, startBand, end, onAgain, onExit, onFocus
         <Button size="lg" variant="ghost" onClick={onExit}>
           나가기
         </Button>
-      </div>
+      </EndBar>
     </div>
   )
 }

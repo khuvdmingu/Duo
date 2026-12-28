@@ -3,6 +3,7 @@ import { Check, ChevronRight } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { TopBar } from '@/components/TopBar'
 import { SceneArt } from '@/components/SceneArt'
+import { EndBar } from '@/components/beat/EndBar'
 import { RoundEnd } from '@/components/beat/RoundEnd'
 import { cn } from '@/lib/utils'
 import { nativeListen, playerPause } from '@/native/listenPlayer'
@@ -276,14 +277,14 @@ function DiagResult({ res, onPractice, onHub }: { res: Record<string, { ok: numb
           ))}
         </ul>
       </div>
-      <div className="action-bar flex flex-col gap-2">
+      <EndBar>
         <Button size="lg" onClick={onPractice}>
           약한 소리부터 연습해요
         </Button>
         <Button size="lg" variant="ghost" onClick={onHub}>
           나중에
         </Button>
-      </div>
+      </EndBar>
     </div>
   )
 }
@@ -319,14 +320,14 @@ function PairsDone({ trials, answers, changes, s, onAgain, onHub }: { trials: Tr
           })}
         </ul>
       </div>
-      <div className="action-bar flex flex-col gap-2">
+      <EndBar>
         <Button size="lg" onClick={onAgain}>
           한 판 더
         </Button>
         <Button size="lg" variant="ghost" onClick={onHub}>
           귀 훈련 처음으로
         </Button>
-      </div>
+      </EndBar>
     </div>
   )
 }
@@ -349,14 +350,14 @@ function ChunksDone({ items, answers, onAgain, onHub }: { items: Chunk[]; answer
           ))}
         </ul>
       </div>
-      <div className="action-bar flex flex-col gap-2">
+      <EndBar>
         <Button size="lg" onClick={onAgain}>
           한 판 더
         </Button>
         <Button size="lg" variant="ghost" onClick={onHub}>
           귀 훈련 처음으로
         </Button>
-      </div>
+      </EndBar>
     </div>
   )
 }
