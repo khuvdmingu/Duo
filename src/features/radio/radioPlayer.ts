@@ -170,12 +170,14 @@ function el(): HTMLAudioElement {
   a.addEventListener('pause', () => {
     emit({ playing: false })
     if (!a.ended) keep(a.currentTime, st.dur, true)
-    holdOthers(false)
+    // 끝까지 들어 멈춘 것이면 다음 회차를 이어 틀지 정한 뒤에 푼다 (12/28: 회차가 바뀔 때마다 배경음악이 잠깐 났다)
+    if (!a.ended || !cur) holdOthers(false)
     mediaState()
   })
   a.addEventListener('ended', () => {
     emit({ playing: false, ended: true, pos: st.dur })
     if (cur) void playNext(cur)
+    else holdOthers(false)
     mediaState()
   })
   a.addEventListener('error', () => {
@@ -344,13 +346,21 @@ export async function tellQueue(id = cur?.id ?? ''): Promise<void> {
 
 /** 웹: 끝난 회차를 적고, 켜져 있으면 다음 회차를 튼다. 틀 것이 없을 때만 배경음악을 되돌린다 */
 async function playNext(done: Episode): Promise<void> {
-  await markDone(done.id, st.dur)
-  const [c, m, { autoNext }] = await Promise.all([loadCatalog(), radioPositions(), getRadioPrefs()])
-  // 그사이 다른 회차를 열었거나 다시 틀었으면 그대로 둔다
-  if (cur !== done || !st.ended) return
-  const next = autoNext ? queueAfter(c.episodes, m, done.id)[0] : undefined
-  if (next) await openEpisode(next, { autoplay: true })
-  else holdOthers(false)
+  // 다음 회차를 틀지 못하면 어느 길로 나가든 다른 소리를 풀어 준다
+  let going = false
+  try {
+    await markDone(done.id, st.dur)
+    const [c, m, { autoNext }] = await Promise.all([loadCatalog(), radioPositions(), getRadioPrefs()])
+    // 그사이 다른 회차를 열었거나 다시 틀었으면 그대로 둔다
+    if (cur !== done || !st.ended) return
+    const next = autoNext ? queueAfter(c.episodes, m, done.id)[0] : undefined
+    if (next) {
+      await openEpisode(next, { autoplay: true })
+      going = true
+    }
+  } finally {
+    if (!going && !st.playing) holdOthers(false)
+  }
 }
 
 /** 회차 열기. at 이 없으면 저장된 자리부터 (다 들은 회차는 처음부터) */
