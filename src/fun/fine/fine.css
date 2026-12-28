@@ -224,8 +224,9 @@
 @keyframes fx-bet { from { scale: 0.78; } }
 .fx-bet > svg { animation: fx-bet-aim 600ms var(--fx-soft); }
 @keyframes fx-bet-aim { from { rotate: -160deg; scale: 1.9; } }
+/* 옆으로는 조금만 퍼진다 (12/28: 1.45배면 단추가 화면 끝에 있어 고리가 화면 밖으로 나가, 그동안 화면이 옆으로 밀렸다) */
 .fx-bet-ring { position: absolute; inset: -2px; border-radius: 999px; border: 2px solid var(--warning); pointer-events: none; animation: fx-bet-ring 520ms cubic-bezier(.1,.7,.3,1) both; }
-@keyframes fx-bet-ring { from { opacity: 0.9; scale: 1; } to { opacity: 0; scale: 1.45 2; } }
+@keyframes fx-bet-ring { from { opacity: 0.9; scale: 1; } to { opacity: 0; scale: 1.22 2; } }
 /* 확신했는데 틀림: 판이 위에서 쿵 내려와 눌렸다가 좌우로 잦아든다 */
 .fx-bet-miss { transform-origin: 50% 100%; animation: fx-bet-miss 720ms both; }
 @keyframes fx-bet-miss {
