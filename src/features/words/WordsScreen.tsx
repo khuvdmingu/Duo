@@ -293,7 +293,7 @@ export function WordsScreen({ onExit }: { onExit: () => void }) {
   return (
     <div className="flex min-h-full flex-col">
       <TopBar title="단어장" onBack={onExit} right={<span className="pr-3 text-sm tabular-nums text-muted-foreground">{list.length.toLocaleString()}개</span>} />
-      <div className="flex flex-col gap-3 px-4 pb-3">
+      <div className="flex flex-col gap-3 px-4 pt-2 pb-3">
         <div className="flex gap-2">
           <div className="relative flex-1">
             <Search className="pointer-events-none absolute top-1/2 left-3 size-5 -translate-y-1/2 text-muted-foreground" />
@@ -649,7 +649,7 @@ function WordSheet({ word, card, onClose }: { word: Word; card?: CardRow; onClos
   return (
     <div className="flex min-h-full flex-col">
       <TopBar title="단어" onBack={onClose} />
-      <div className="flex flex-1 flex-col gap-5 px-4 pb-4">
+      <div className="flex flex-1 flex-col gap-5 px-4 pt-2 pb-4">
         <div className="flex flex-wrap items-center gap-2">
           <h2 lang="en" className="font-word text-4xl font-bold" style={fitWord(w.lemma, 36, 48)}>{w.lemma}</h2>
           <SpeakButton text={w.lemma} />

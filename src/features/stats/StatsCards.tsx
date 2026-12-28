@@ -213,7 +213,7 @@ export function PeriodCard({ ins }: { ins: Insights }) {
 
 function Segmented<T extends string>({ value, onChange, options, small }: { value: T; onChange: (v: T) => void; options: [T, string][]; small?: boolean }) {
   return (
-    <div role="tablist" className={cn('grid rounded-lg bg-muted p-1', small ? 'gap-0.5' : 'gap-1')} style={{ gridTemplateColumns: `repeat(${options.length}, minmax(0, 1fr))` }}>
+    <div role="tablist" className={cn('grid rounded-xl bg-muted p-1', small ? 'gap-0.5' : 'gap-1')} style={{ gridTemplateColumns: `repeat(${options.length}, minmax(0, 1fr))` }}>
       {options.map(([v, label]) => (
         <button
           key={v}

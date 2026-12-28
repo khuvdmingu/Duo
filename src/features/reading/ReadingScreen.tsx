@@ -84,7 +84,7 @@ export function ReadingScreen({ onExit, startId }: { onExit: () => void; startId
   return (
     <div className="flex min-h-full flex-col">
       <TopBar title="재미있는 지문" onBack={onExit} />
-      <div className="flex flex-col gap-3 px-4 pb-8">
+      <div className="flex flex-col gap-3 px-4 pt-2 pb-8">
         <p className="text-meta leading-5 text-muted-foreground">
           {lines('신기하지만 사실인 이야기예요. 문장을 누르면 끊어 읽기와 해석이 나와요. 다 읽으면 DET 형식 문제를 세 개 풀어요.')}
         </p>
@@ -245,7 +245,7 @@ function Reader({ r, onBack, onQuiz }: { r: Reading; onBack: () => void; onQuiz:
   return (
     <div className="flex min-h-full flex-col">
       <TopBar title={r.ko} onBack={onBack} />
-      <div className="flex flex-col gap-4 px-4 pb-8 break-keep">
+      <div className="flex flex-col gap-4 px-4 pt-2 pb-8 break-keep">
         <header className="flex flex-col gap-1">
           {readingArt(r.id) && (
             <img src={readingArt(r.id)} alt="" className="mb-2 aspect-[16/9] w-full rounded-lg object-cover" onError={(e) => (e.currentTarget.style.display = 'none')} />

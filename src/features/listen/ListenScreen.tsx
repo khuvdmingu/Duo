@@ -442,7 +442,7 @@ export function ListenScreen({ onExit, onStudy, autoStart = false }: { onExit: (
   return (
     <div className="flex min-h-full flex-col">
       <TopBar title="듣기 모드" onBack={onExit} right={words?.length ? <span className="pr-3 text-sm text-muted-foreground tabular-nums">{i + 1} / {words.length}</span> : null} />
-      <div className="flex flex-col gap-3 px-4">
+      <div className="flex flex-col gap-3 px-4 pt-2">
         <div className="flex gap-2 overflow-x-auto" role="group" aria-label="들을 단어">
           {SOURCES.map((s) => (
             <button

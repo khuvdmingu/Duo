@@ -255,7 +255,7 @@ export function SettingsScreen({ onExit, onGuide, onTour, onWidgets, start }: { 
         }
       />
       <HelpOn.Provider value={s.showHelp !== false}>
-      <div className="flex flex-1 flex-col gap-6 px-4 pb-8">
+      <div className="flex flex-1 flex-col gap-6 px-4 pt-2 pb-8">
         {saveBad && (
           <p role="alert" className="rounded-md bg-danger-soft px-3 py-2 text-meta text-danger">
             {lines('바꾼 설정을 저장하지 못했어요. 폰의 저장 공간을 확인해 주세요. 나갈 때 한 번 더 저장해요.')}
@@ -1006,7 +1006,7 @@ function AppIconPicker({ s, update }: { s: Settings; update: (p: Partial<Setting
             key={g.id}
             aria-pressed={group === g.id}
             onClick={() => setGroup(g.id)}
-            className={cn('min-h-11 rounded-lg px-1 text-sm font-semibold transition-colors', group === g.id ? 'bg-card text-foreground shadow-sm' : 'text-muted-foreground')}
+            className={cn('min-h-11 rounded-inner px-1 text-sm font-semibold transition-colors', group === g.id ? 'bg-card text-foreground shadow-sm' : 'text-muted-foreground')}
           >
             {g.label} <span className="text-cap font-normal tabular-nums">{APP_ICONS.filter((x) => x.group === g.id).length}</span>
           </button>
@@ -1061,7 +1061,7 @@ function CharSection({ s, update }: { s: Settings; update: (p: Partial<Settings>
               setTab(t)
               window.scrollTo(0, 0)
             }}
-            className={cn('min-h-11 rounded-lg px-1 text-sm font-semibold transition-colors', tab === t ? 'bg-card text-foreground shadow-sm' : 'text-muted-foreground')}
+            className={cn('min-h-11 rounded-inner px-1 text-sm font-semibold transition-colors', tab === t ? 'bg-card text-foreground shadow-sm' : 'text-muted-foreground')}
           >
             {label}
           </button>

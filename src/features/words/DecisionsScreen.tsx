@@ -239,7 +239,7 @@ export function DecisionsScreen({ onExit, initial = 'known' }: { onExit: () => v
   return (
     <div className="flex min-h-full flex-col">
       <TopBar title="고른 단어" onBack={onExit} right={flipped > 0 ? <span className="pr-3 text-sm text-success">{flipped}개 바꿈</span> : undefined} />
-      <div className="flex flex-col gap-3 px-4 pb-2">
+      <div className="flex flex-col gap-3 px-4 pt-2 pb-2">
         <div className="grid grid-cols-2 gap-2 rounded-xl bg-muted p-1">
           <TabButton on={tab === 'known'} onClick={() => { setTab('known'); setLimit(PAGE) }} emoji="smiling-face-with-sunglasses" label="알아요" n={counts.known} />
           <TabButton on={tab === 'learn'} onClick={() => { setTab('learn'); setLimit(PAGE) }} emoji="brain" label="외울게요" n={counts.learn} />
@@ -358,7 +358,7 @@ function TabButton({ on, onClick, emoji, label, n }: { on: boolean; onClick: () 
   return (
     <button
       onClick={onClick}
-      className={cn('flex min-h-12 min-w-0 flex-wrap items-center justify-center gap-x-2 rounded-lg text-body font-semibold transition-colors', on ? 'bg-card text-foreground shadow-sm' : 'text-muted-foreground')}
+      className={cn('flex min-h-12 min-w-0 flex-wrap items-center justify-center gap-x-2 rounded-inner text-body font-semibold transition-colors', on ? 'bg-card text-foreground shadow-sm' : 'text-muted-foreground')}
     >
       <Emoji name={emoji} className={cn('size-6 transition-opacity', !on && 'opacity-50 grayscale')} />
       {label}

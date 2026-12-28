@@ -174,7 +174,7 @@ export function AddWord({ onExit }: { onExit: () => void }) {
         />
       )}
       <form
-        className="flex flex-col gap-3 px-4"
+        className="flex flex-col gap-3 px-4 pt-2"
         onSubmit={(e) => {
           e.preventDefault()
           void save()

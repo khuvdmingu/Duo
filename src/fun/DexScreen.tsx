@@ -48,7 +48,7 @@ export function DexScreen({ onExit, onPolish }: { onExit: () => void; onPolish: 
   return (
     <div className="flex min-h-full flex-col">
       <TopBar title="단어 카드 도감" onBack={onExit} />
-      <div className="flex flex-1 flex-col gap-4 px-4 pb-4">
+      <div className="flex flex-1 flex-col gap-4 px-4 pt-2 pb-4">
         {/* 모은 카드 · 바랜 카드 닦기 */}
         <div className="flex flex-col gap-3 rounded-lg border bg-card px-4 py-3" data-coach="dex-summary">
           <p className="text-body">

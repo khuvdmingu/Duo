@@ -63,14 +63,14 @@ export function StatsScreen({ onExit, onRank, onMeasure }: { onExit: () => void;
     <div className="flex min-h-full flex-col">
       <TopBar title="학습 통계" onBack={onExit} />
       {/* 윗줄은 상태 표시줄만큼 더 높다: 그만큼 내려서 붙인다 (12/24 QA: 아이폰에서 탭이 윗줄 뒤로 들어갔다) */}
-      <div role="tablist" className="sticky top-[calc(env(safe-area-inset-top)+3.5rem)] @container z-10 mx-4 mb-3 grid grid-cols-4 gap-1 rounded-xl bg-muted p-1">
+      <div role="tablist" className="sticky top-[calc(env(safe-area-inset-top)+3.5rem)] @container z-10 mx-4 mt-2 mb-3 grid grid-cols-4 gap-1 rounded-xl bg-muted p-1">
         {TABS.map(([t, label, Icon]) => (
           <button
             key={t}
             role="tab"
             aria-selected={tab === t}
             onClick={() => pick(t)}
-            className={cn('flex min-h-11 items-center justify-center gap-1 rounded-lg py-1 text-balance text-meta leading-tight font-semibold transition-colors', tab === t ? 'bg-card text-foreground shadow-sm' : 'text-muted-foreground')}
+            className={cn('flex min-h-11 items-center justify-center gap-1 rounded-inner py-1 text-balance text-meta leading-tight font-semibold transition-colors', tab === t ? 'bg-card text-foreground shadow-sm' : 'text-muted-foreground')}
           >
             {/* 글자를 크게 하면 그림을 빼서 이름 넷이 들어가게 (12/28) */}
             <Icon className={cn('hidden size-4 shrink-0 @min-[18rem]:block', tab === t && 'text-primary')} aria-hidden />
