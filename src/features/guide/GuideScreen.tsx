@@ -238,7 +238,7 @@ function ForgettingCurve() {
   return (
     <svg ref={ref} viewBox={`0 0 ${W} ${H}`} className={cn('guide-draw w-full', seen && 'guide-on')} role="img" aria-label="복습할수록 천천히 잊는 곡선">
       <line x1={24} y1={y(0.9)} x2={W - 8} y2={y(0.9)} stroke="var(--warning)" strokeDasharray="4 4" strokeWidth={1} opacity={0.7} />
-      <text x={W - 8} y={y(0.9) + 13} textAnchor="end" fontSize="10" fill="var(--warning)">
+      <text x={W - 8} y={y(0.9) + 13} textAnchor="end" fontSize="12" fill="var(--warning)">
         기억 90%
       </text>
       <line x1={24} y1={y(LOW)} x2={W - 8} y2={y(LOW)} stroke="var(--border)" strokeWidth={1} />
@@ -251,10 +251,10 @@ function ForgettingCurve() {
           <circle className="guide-dot" style={at(t * DAY)} cx={x(t)} cy={y(1)} r={3.5} fill="var(--primary)" />
         </g>
       ))}
-      <text x={24} y={H - 6} fontSize="10" fill="var(--muted-foreground)">
+      <text x={24} y={H - 6} fontSize="12" fill="var(--muted-foreground)">
         처음 본 날
       </text>
-      <text x={W - 8} y={H - 6} textAnchor="end" fontSize="10" fill="var(--muted-foreground)">
+      <text x={W - 8} y={H - 6} textAnchor="end" fontSize="12" fill="var(--muted-foreground)">
         한 달 뒤
       </text>
     </svg>

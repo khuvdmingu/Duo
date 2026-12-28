@@ -751,7 +751,7 @@ export function Home({ go, onFeature, onStudy, startReq = 0, onStartHandled }: {
             {/* 3차 A1: 이미 아는 목표 단어는 거르기로 빼는 게 새로 배우는 것보다 훨씬 빠르다 — 거르기를 먼저 권한다 */}
             {d.goalScreen.n > 0 && (
               <button
-                className="self-start text-left text-meta text-primary underline-offset-2 active:underline"
+                className="tap-44 self-start text-left text-meta text-primary underline-offset-2 active:underline"
                 aria-label={`목표 단어 중 아직 안 거른 ${d.goalScreen.n}개, 거르는 데 약 ${Math.max(1, d.goalScreen.min)}분. 거르기 시작`}
                 onClick={() => go('screening')}
               >
