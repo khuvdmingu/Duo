@@ -255,8 +255,11 @@ export function backlogOrder(cards: CardRow[], recall: (c: CardRow) => number): 
  */
 export async function easyStrictNow(now = Date.now()): Promise<boolean> {
   if (await getKV<boolean>('easyStrict', false)) return true
+  // 하루에 한 번만 센다 (12/28): 꺼진 채인 사람은 판을 열 때마다 90일 기록을 통째로 읽었다
+  const day = startOfToday(new Date(now))
+  if ((await getKV<number>('easyCheckDay', 0)) === day) return false
   const on = easyCheck(await db.logs.where('at').aboveOrEqual(now - 90 * 86_400_000).toArray()).strict
-  if (on) await setKV('easyStrict', true)
+  await setKV(on ? 'easyStrict' : 'easyCheckDay', on ? true : day)
   return on
 }
 
