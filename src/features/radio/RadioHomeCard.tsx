@@ -66,8 +66,8 @@ export function RadioHomeCard({ variant, onOpen }: { variant: 'top' | 'entry'; o
       </span>
       <span className="flex min-w-0 flex-1 flex-col gap-1">
         <span className="text-meta text-muted-foreground">
-          {/* 쉼표가 다음 줄 맨 앞으로 넘어가지 않게 뜻 덩어리로 묶는다 (12/27) */}
-          <span className="whitespace-nowrap">
+          {/* 쉼표가 다음 줄 맨 앞으로 넘어가지 않게 뜻 덩어리로 묶는다 (12/27). 글자를 키워 덩어리가 칸보다 길면 그 안에서 줄을 바꾼다 (12/28) */}
+          <span className="inline-block break-keep">
             라디오, AI 팟캐스트 {c.episodes.length}편{fresh ? ',' : ''}
           </span>
           {fresh ? (
