@@ -171,7 +171,8 @@ export function bgmInit() {
   let tried = 0
   const unlock = () => {
     // 한 번 누르면 신호가 둘 온다. 못 여는 곡을 누를 때마다 넘기지 않게 3초에 한 번만
-    if (unlocked && Date.now() - tried < 3000) return
+    // 막는 것은 못 여는 곡뿐이다. 누름이 거절되어 멈춰 있는 곡은 같은 누름의 다음 신호에 바로 다시 튼다
+    if (unlocked && audio?.error && Date.now() - tried < 3000) return
     tried = Date.now()
     unlocked = true
     resume()
