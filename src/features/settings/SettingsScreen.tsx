@@ -10,6 +10,7 @@ import { NumberField } from '@/components/ui/number'
 import { DateField, MonthField, SelectField, TimeField } from '@/components/ui/picker'
 import { Slider } from '@/components/ui/slider'
 import { ask } from '@/lib/ask'
+import { dayText, parseDay } from '@/lib/calendar'
 import { TopBar } from '@/components/TopBar'
 import { radioState } from '@/features/radio/radioPlayer'
 import { setKV } from '@/db/db'
@@ -933,7 +934,7 @@ function SettingsMenu({ s, onOpen }: { s: Settings; onOpen: (x: Sec) => void }) 
   const mine = listMyMusic().length
   const party = s.party?.length ? s.party : groupParty(partyList(s))
   const line: Record<Sec, string> = {
-    goal: `시험 ${s.examDate.replaceAll('-', '.')}, 목표 ${s.targetScore}점, ${s.goalLevels.join(', ')}`,
+    goal: `시험 ${parseDay(s.examDate) ? dayText(s.examDate, true) : '날짜 없음'}, 목표 ${s.targetScore}점, ${s.goalLevels.join(', ')}`,
     daily: `새 단어 ${s.dailyNewMode === 'auto' ? '자동' : `${s.dailyNew}개`}, ${REVIEW[s.reviewMode ?? 'normal']}`,
     quiz: `${INPUT[s.inputStyle]}, 문제 ${QUIZ_MODES.find((m) => m.key === quizModeOf(s))?.label}, ${s.pictureQuiz ? '그림으로 묻기' : `힌트 ${HINT[s.clozeHint ?? 'det']}`}`,
     voice: `${s.naturalVoice === false ? '폰 음성' : `AI ${VOICE[s.voiceGender ?? 'mix']} 목소리`}, ${s.speechRate.toFixed(1)}배${s.autoSpeak === false ? ', 카드 발음 끔' : ''}`,
