@@ -223,6 +223,7 @@ export function validateSideFiles(map) {
   const problems = []
   const ids = new Set(map.keys())
   const lemmas = new Set([...map.values()].map((r) => r.lemma))
+  const heads = new Set([...map.values()].flatMap((r) => r.pos.map((x) => `${r.lemma}#${x}`)))
   const lines = (name) => {
     const f = path.join(LEX_DIR, name)
     return fs.existsSync(f) ? fs.readFileSync(f, 'utf8').split(/\r?\n/).map((l, i) => [l, i + 1]).filter(([l]) => l.trim()) : []
@@ -246,6 +247,8 @@ export function validateSideFiles(map) {
     pairSeen.add(k)
     if (!t?.trim() || !head?.trim() || !ko?.trim()) problems.push(`syn-gloss-pair.txt ${n}째 줄: 「말|표제어|뜻」 꼴이 아님`)
     else if (!lemmas.has(head.replace(/^↔/, '').replace(/#\w+$/, '').trim())) problems.push(`syn-gloss-pair.txt ${n}째 줄: 표제어 ${head} 가 원본에 없음`)
+    // 품사를 잘못 적으면 빌드가 그 줄을 말없이 건너뛴다 (12/28)
+    else if (/#/.test(head) && !heads.has(head.replace(/^↔/, '').trim())) problems.push(`syn-gloss-pair.txt ${n}째 줄: ${head} 의 품사가 원본에 없음`)
   }
   // clusters.json: words[id] = { c: 묶음 번호, nn: [가까운 단어 id 3개] }
   const cf = path.join(LEX_DIR, 'clusters.json')
