@@ -194,6 +194,8 @@ export function ConfuseScreen({ onExit, onStudy, kind = 'spell' }: { onExit: () 
     if (picked) scrollTop()
   }, [picked])
   const pickedAt = useRef(0)
+  /** 「다음」으로 새 문제가 뜬 때 */
+  const wentAt = useRef(-1000)
   const [score, setScore] = useState(0)
   const meaning = kind === 'meaning'
   const on = useBeat()
@@ -261,7 +263,8 @@ export function ConfuseScreen({ onExit, onStudy, kind = 'spell' }: { onExit: () 
   const art = meaning ? nearArtFor(q.word, lemmas) : pairArtFor(q.word.lemma, lemmas)
   const listed = art ? q.options.filter((o) => !art.includes(o.lemma)) : q.options
   const choose = (o: Q['options'][number]) => {
-    if (picked) return
+    // 「다음」 자리에 새 문제의 보기가 떠서 빠른 두 번째 누름이 보지도 않은 답을 골랐고, 틀린 것으로 적혔다 (12/28)
+    if (picked || performance.now() - wentAt.current < 300) return
     pickedAt.current = performance.now()
     setPicked(o.lemma)
     buzz(o.ok ? 12 : [20, 40, 20])
@@ -356,6 +359,7 @@ export function ConfuseScreen({ onExit, onStudy, kind = 'spell' }: { onExit: () 
             onClick={() => {
               // 보기 자리에 바로 「다음」이 떠서 빠른 두 번째 누름이 답을 보기도 전에 넘겼다 (Duet U9, SwipeCard 의 300ms 와 같음)
               if (performance.now() - pickedAt.current < 300) return
+              wentAt.current = performance.now()
               setPicked(null)
               setI(i + 1)
             }}
