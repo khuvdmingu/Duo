@@ -74,7 +74,8 @@ export function MemePop({ outro }: { outro?: HypeEv }) {
       off()
       ws.forEach(clearTimeout)
       ws.clear()
-      close()
+      // 화면을 나가면 나던 효과음도 끊는다 (남으면 홈에서 최대 3초 더 났다)
+      close(true)
     }
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
 
