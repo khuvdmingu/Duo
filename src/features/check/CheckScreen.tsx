@@ -148,6 +148,8 @@ export function CheckScreen({ mode, onExit, onDecisions, onScreening, onPlacemen
   const [goal, setGoal] = useState<Level[]>([])
   // 빠른 거르기를 아직 못 쓸 때 (재기 결과·시험 점수가 없음): 어디서 시작하면 되는지 알려 준다
   const [fastHint, setFastHint] = useState(false)
+  /** 시작 화면의 카드들을 그려도 되나 (다 읽은 뒤 한 번에) */
+  const [headReady, setHeadReady] = useState(false)
   // 중간에 나가기 창 (아래 leave). 창이 떠 있는 동안 어휘량 재기 5초 시계를 멈추려고 여기서 선언한다 (12/10)
   const [askExit, setAskExit] = useState(false)
   // 접고 펴는 동안과 화면이 꺼진 동안 (12/24): 전에는 재다가 접으면 5초가 계속 가서 「모름」이 줄줄이 쌓였다
@@ -202,7 +204,9 @@ export function CheckScreen({ mode, onExit, onDecisions, onScreening, onPlacemen
       }
       setBatch(b)
       setPace(p)
-      if (mode === 'screening') void screeningProgress().then((x) => !stale && setProg(x))
+      // 시작 화면의 카드들은 다 읽은 뒤 한꺼번에 그린다 (12/28: 하나씩 늦게 끼어들어 「한 판에 몇 개씩」 칩이 누르려는 순간 아래로 밀렸다)
+      const progP = mode === 'screening' ? screeningProgress() : null
+      const batchesP = mode === 'screening' ? listBatches() : null
       // 빠른 거르기 대상: 어휘량 재기 결과가 있으면 그걸로(지금 실력을 직접 잰 것), 없으면 예전 시험 점수로
       const est = mode === 'screening' ? scoreEstimate(s.testScores) : null
       // 끝까지 한 재기만 근거로 (Duet T7: 중간에 저장한 재기는 수준마다 진짜 단어가 몇 개뿐이라, 다시 해 보기를 거듭하면 막아 둔 수준이 열렸다)
@@ -220,14 +224,22 @@ export function CheckScreen({ mode, onExit, onDecisions, onScreening, onPlacemen
           ? { levels: withoutGoal(fastScreenLevels(est.words), s.goalLevels), source: { kind: 'scores', label: `${est.from.join(', ')} 점수` } }
           : null
       if (!stale) setGoal(s.goalLevels)
-      if (mode === 'screening') void listBatches().then((x) => !stale && setBatches(x))
-      if (mode === 'screening' && !src && !stale) setFastHint(true)
+      let offer: { levels: Level[]; left: number; from: string; src: FastSource } | null = null
       if (src) {
         const counts = await screenableByLevel()
         const levels: Level[] = []
         for (const lv of src.levels) if ((counts[lv] ?? 0) > FAST_SAMPLE && (await fastAllowed(lv, src.source))) levels.push(lv)
-        if (!stale && levels.length) {
-          const offer = { levels, left: levels.reduce((n, lv) => n + (counts[lv] ?? 0), 0), from: src.source.label, src: src.source }
+        if (levels.length) offer = { levels, left: levels.reduce((n, lv) => n + (counts[lv] ?? 0), 0), from: src.source.label, src: src.source }
+      }
+      const [pg, bs] = await Promise.all([progP, batchesP])
+      if (stale) return
+      if (pg) setProg(pg)
+      if (bs) setBatches(bs)
+      if (mode === 'screening' && !src) setFastHint(true)
+      setHeadReady(true)
+      if (src && offer) {
+        {
+          const levels = offer.levels
           setFastOffer(offer)
           // 어휘량 재기 끝 화면에서 「이어서 거르기」로 왔으면 바로 시작
           if (autoFast) {
@@ -471,7 +483,7 @@ export function CheckScreen({ mode, onExit, onDecisions, onScreening, onPlacemen
           {/* 내 캐릭터가 한마디 */}
           <KiwiStage count={1} mood="joy" height={104} say={copy.say} className="-mb-1 w-full" />
           <p className="text-body leading-relaxed font-semibold whitespace-pre-line">{copy.lead}</p>
-          {selfGrade && fastOffer && (
+          {selfGrade && headReady && fastOffer && (
             <div className="flex flex-col gap-2 rounded-lg border border-primary/50 bg-secondary/40 px-4 py-3 text-note">
               <span className="font-semibold">⚡ 수준별로 빠르게 거르기</span>
               <span className="text-meta leading-5 text-muted-foreground">
@@ -494,7 +506,7 @@ export function CheckScreen({ mode, onExit, onDecisions, onScreening, onPlacemen
               </Button>
             </div>
           )}
-          {selfGrade && batches.length > 0 && <BatchHistory batches={batches} onChange={() => {
+          {selfGrade && headReady && batches.length > 0 && <BatchHistory batches={batches} onChange={() => {
             // 되돌리면 남은 수와 이번에 거를 단어도 달라진다 (12/28)
             void listBatches().then(setBatches)
             void screeningProgress().then(setProg)
@@ -502,7 +514,7 @@ export function CheckScreen({ mode, onExit, onDecisions, onScreening, onPlacemen
             const my = ++batchSeq.current
             void buildScreening(countOf(batch)).then((next) => my === batchSeq.current && !startedRef.current && setItems(next))
           }} />}
-          {selfGrade && !fastOffer && fastHint && (
+          {selfGrade && headReady && !fastOffer && fastHint && (
             <div className="flex flex-col gap-2 rounded-lg border border-dashed border-primary/50 px-4 py-3 text-note">
               <span className="font-semibold">⚡ 수준별로 빠르게 거르기</span>
               <span className="text-meta leading-5 text-muted-foreground">
@@ -516,7 +528,7 @@ export function CheckScreen({ mode, onExit, onDecisions, onScreening, onPlacemen
               )}
             </div>
           )}
-          {selfGrade && prog && (
+          {selfGrade && headReady && prog && (
             <div className="flex flex-col gap-2 rounded-lg border bg-card px-4 py-3 text-note">
               <div className="flex items-baseline justify-between">
                 <span className="font-semibold">1차 분류 진행</span>
@@ -532,7 +544,7 @@ export function CheckScreen({ mode, onExit, onDecisions, onScreening, onPlacemen
               </span>
             </div>
           )}
-          {selfGrade && (
+          {selfGrade && headReady && (
             <div className="flex flex-col gap-3 rounded-lg border bg-card px-4 py-3">
               <span className="text-sm font-semibold">한 판에 몇 개씩 할까요?</span>
               <div className="flex flex-wrap gap-2">
