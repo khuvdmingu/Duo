@@ -471,6 +471,8 @@ function Practice({ rows, onExit, tipsOf }: { rows: MistakeRow[]; onExit: () => 
   const [typed, setTyped] = useState('')
   const [shown, setShown] = useState(false)
   const shownAt = useRef(0)
+  /** 다음 문제가 뜬 때: 「다음」이나 「알았어요」를 두 번 누르면 새 문제의 「뜻 보기」, 「확인」까지 눌렸다 (12/28) */
+  const wentAt = useRef(-1000)
   const [score, setScore] = useState(0)
   const [ask, setAsk] = useState(false)
   const leave = () => (i > 0 && i < rows.length ? setAsk(true) : onExit())
@@ -503,6 +505,7 @@ function Practice({ rows, onExit, tipsOf }: { rows: MistakeRow[]; onExit: () => 
   const given = typed.trim() && !normalize(typed).startsWith(head.toLowerCase()) ? head + typed.trim() : typed.trim()
   const wrong = typing && !ok && given ? wrongKind(r.word, given, answer) : null
   const next = () => {
+    wentAt.current = performance.now()
     setI(i + 1)
     setTyped('')
     setShown(false)
@@ -510,6 +513,7 @@ function Practice({ rows, onExit, tipsOf }: { rows: MistakeRow[]; onExit: () => 
   const check = () => {
     // 확인 → 다음이 같은 단추라 빠른 두 번째 누름(Enter 포함)이 답을 보기도 전에 넘겼다 (Duet U9)
     if (shown) return performance.now() - shownAt.current < 300 ? undefined : next()
+    if (performance.now() - wentAt.current < 300) return
     shownAt.current = performance.now()
     setShown(true)
     if (typing && ok) setScore((s) => s + 1)
