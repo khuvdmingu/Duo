@@ -92,15 +92,15 @@ export function weakness(c: CState): number {
   return 1 - accuracy(c) + (3 - c.level) * 0.15 - (c.mastered ? 1 : 0)
 }
 
-/** 오늘 연습할 짝: 익히지 않은 약한 짝 둘 + 다시 보기 하나(익힌 짝 중 오래된 것, 없으면 셋째로 약한 짝) */
+/** 오늘 연습할 짝: 익히지 않은 약한 짝 둘 + 다시 보기 하나(익힌 짝 중 오래된 것, 없으면 셋째로 약한 짝). 늘 셋 */
 export function planSession(s: SoundState, keys: string[]): string[] {
   const byWeak = [...keys].sort((a, b) => weakness(cstate(s, b)) - weakness(cstate(s, a)))
   const open = byWeak.filter((k) => !cstate(s, k).mastered)
   const done = keys.filter((k) => cstate(s, k).mastered).sort((a, b) => cstate(s, a).last - cstate(s, b).last)
   const pick = open.slice(0, 2)
-  const review = done[0] ?? open[2]
-  if (review && !pick.includes(review)) pick.push(review)
-  return pick.length ? pick : byWeak.slice(0, 3)
+  // 다 익혀 가면 익힌 짝을 오래된 것부터 채운다 (12/28: 모두 익히면 한 짝 7문제로 줄었다)
+  for (const k of [...done, ...open.slice(2)]) if (pick.length < 3) pick.push(k)
+  return pick
 }
 
 export interface ContrastLike {

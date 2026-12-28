@@ -2,6 +2,7 @@ import { db, getKV, setKV } from '@/db/db'
 import type { Word } from '@/data/types'
 import { exampleAt } from '@/features/study/WordDetail'
 import { dayKey } from '@/srs/streak'
+import { isSnoozed } from '@/srs/snooze'
 import { shuffle } from '@/lib/utils'
 import type { Settings } from '@/data/types'
 import { bgmConfigure } from '@/lib/bgm'
@@ -155,10 +156,13 @@ export async function recordPace(actualSec: number, estSec: number): Promise<voi
   await setKV('listenPace', prev * 0.85 + r * 0.15)
 }
 
+/** 학습에서 뺀 단어와 「당분간 안 보기」로 미룬 단어는 읽어 주지 않는다 (12/28) */
+const listenable = (w: Word) => w.status !== 'suspended' && !isSnoozed(w, Date.now())
+
 async function primaryPool(src: ListenSource): Promise<Word[]> {
   if (src === 'recent') {
     const ws = await db.words.where('status').equals('learning').toArray()
-    return ws.filter((w) => w.introducedAt).sort((a, b) => (b.introducedAt ?? 0) - (a.introducedAt ?? 0))
+    return ws.filter((w) => w.introducedAt && listenable(w)).sort((a, b) => (b.introducedAt ?? 0) - (a.introducedAt ?? 0))
   }
   const cards = await db.cards.where('skill').equals('meaning').toArray()
   const pick =
@@ -166,14 +170,14 @@ async function primaryPool(src: ListenSource): Promise<Word[]> {
       ? cards.filter((c) => c.unlocked === 1 && c.due <= Date.now()).sort((a, b) => a.due - b.due)
       : cards.filter((c) => c.fsrs.lapses >= 1).sort((a, b) => b.fsrs.lapses - a.fsrs.lapses)
   const ws = await db.words.bulkGet(pick.map((c) => c.wordId))
-  return ws.filter((w): w is Word => !!w)
+  return ws.filter((w): w is Word => !!w && listenable(w))
 }
 
 /** 모자라면 채울 단어: 곧 복습할 뜻 카드 순 (배운 단어만) */
 async function fillPool(): Promise<Word[]> {
   const cards = (await db.cards.where('skill').equals('meaning').toArray()).filter((c) => c.unlocked === 1).sort((a, b) => a.due - b.due)
   const ws = await db.words.bulkGet(cards.map((c) => c.wordId))
-  return ws.filter((w): w is Word => !!w && !!w.ko)
+  return ws.filter((w): w is Word => !!w && !!w.ko && listenable(w))
 }
 
 export interface ListenPhase {

@@ -131,6 +131,14 @@ export async function buildRound(): Promise<TRound> {
     (w): w is Word => !!w && (w.status === 'learning' || w.status === 'known'),
   )
   const forms = buildFormMap(learned)
+  // 많이 나온 단어의 문장은 뒤로 (12/28: 배운 단어가 많이 든 문장이 늘 앞이라, 500개를 배워도 같은 문장 백 개쯤만 돌았다)
+  const times = new Map<string, number>()
+  for (const l of await getKV<TranslateLogRow[]>(LOG_KEY, [])) {
+    const id = l.key.slice(0, l.key.lastIndexOf('|'))
+    times.set(id, (times.get(id) ?? 0) + 1)
+  }
+  const least = Math.min(...learned.map((w) => times.get(w.id) ?? 0))
+  const shownPenalty = (w: Word) => Math.min((times.get(w.id) ?? 0) - least, 4) * 1.5
 
   const candidate = (w: Word, kind: Kind) =>
     w.examples
@@ -160,7 +168,7 @@ export async function buildRound(): Promise<TRound> {
         if (!q) return null
         const n = q.words.filter((x) => cardOf.has(x.id)).length
         const dueBonus = 1 - rank / Math.max(1, byDue.length)
-        return { q, score: Math.min(n, 4) * 1.5 + dueBonus + Math.random() * 0.4 }
+        return { q, score: Math.min(n, 4) * 1.5 + dueBonus + Math.random() * 0.4 - shownPenalty(w) }
       })
       .filter((x): x is { q: TQ; score: number } => !!x)
       .sort((a, b) => b.score - a.score)

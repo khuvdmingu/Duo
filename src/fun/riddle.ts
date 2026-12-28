@@ -156,6 +156,15 @@ export async function loadRiddle(now = new Date()): Promise<{ state: RiddleState
     const word = await db.words.get(saved.id)
     if (word && riddleable(word)) return { state: saved, word }
   }
+  const word = await chooseRiddle(day, now)
+  if (!word) return null
+  const state: RiddleState = { day, id: word.id, guesses: [] }
+  await setKV('riddle', state)
+  return { state, word }
+}
+
+/** 오늘 낼 단어. 저장하지 않는다 (「다음 판 고르기」가 낼 것이 있는지 볼 때도 쓴다) */
+export async function chooseRiddle(day: string, now: Date): Promise<Word | null> {
   const [words, cards, seen, boss, past] = await Promise.all([
     allWords(),
     db.cards.toArray(),
@@ -163,12 +172,13 @@ export async function loadRiddle(now = new Date()): Promise<{ state: RiddleState
     getKV<BossState | null>('boss', null),
     getKV<RiddlePast[]>('riddlePast', []),
   ])
-  const avoid = new Set([...seen.map((l) => l.wordId), ...past.slice(-REST).map((p) => p.id), ...(boss ? [boss.id] : [])])
-  const word = pickRiddle(words, cards, { day, avoid, now })
-  if (!word) return null
-  const state: RiddleState = { day, id: word.id, guesses: [] }
-  await setKV('riddle', state)
-  return { state, word }
+  // 낼 단어가 적으면 쉬는 날을 줄여 오래전에 낸 단어부터 (12/28: 낼 수 있는 단어가 60개보다 적으면 다 푼 뒤로 새 문제가 영영 안 나왔다)
+  for (const rest of [REST, 30, 10, 3]) {
+    const avoid = new Set([...seen.map((l) => l.wordId), ...past.slice(-rest).map((p) => p.id), ...(boss ? [boss.id] : [])])
+    const word = pickRiddle(words, cards, { day, avoid, now })
+    if (word) return word
+  }
+  return null
 }
 
 export async function saveRiddle(s: RiddleState) {
