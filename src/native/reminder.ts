@@ -179,7 +179,7 @@ export async function remindersRoundDone(o: { day: string; due: number; streak: 
   if (!remindersSupported() || o.day !== dayKey()) return
   const last = await getKV<ReminderLast | null>(LAST_KEY, null)
   if (!last) return
-  await rememberReminderInputs(o.due, { ...last.ctx, overdue: Math.min(last.ctx?.overdue ?? 0, o.due), streak: o.streak, doneToday: true })
+  await rememberReminderInputs(o.due, { ...last.ctx, overdue: Math.min(last.ctx?.overdue ?? 0, o.due), streak: o.streak, doneToday: true, keptToday: true })
   await rescheduleSlotReminders(o.weekendTime)
 }
 
@@ -195,7 +195,7 @@ export async function rescheduleSlotReminders(weekendTime: string): Promise<bool
   if (!remindersSupported()) return false
   const last = await getKV<ReminderLast | null>(LAST_KEY, null)
   // 어제 남긴 재료면 「오늘 했음」은 맞지 않으니 끈다 (남은 복습 수·연속 기록은 하루 늦어도 문구가 크게 틀리지 않는다)
-  const ctx = last && last.day !== startOfToday() ? { ...last.ctx, doneToday: false } : last?.ctx
+  const ctx = last && last.day !== startOfToday() ? { ...last.ctx, doneToday: false, keptToday: false } : last?.ctx
   return scheduleSlotReminders({ weekendTime, due: last?.due ?? 0, studiedSlots: await studiedSlotsToday(), ctx, ask: false })
 }
 

@@ -14,6 +14,8 @@ export interface NotifyCtx {
   streak: number
   /** 오늘 몫을 끝냈나 */
   doneToday: boolean
+  /** 오늘 연속 기록을 지켰나 (streak.ts keptDay). 없으면 doneToday 로 본다 */
+  keptToday?: boolean
   /** 아직 안 거른 단어 */
   unscreened: number
   /** 거르기에서 「모름」 한, 아직 안 배운 단어 */
@@ -65,8 +67,9 @@ function bodies(c: NotifyCtx, today: boolean): string[] {
 export function notifyCopy(c: NotifyCtx, slot: Slot, dayOffset: number, seed: number): Copy {
   const today = dayOffset === 0
   // 여러 날 치를 한 번에 잡는다: 시험까지 남은 날은 울리는 날에 맞추고, 연속 기록은 이틀 뒤부터 말하지 않는다
+  // 오늘 아직 안 지켰으면 내일은 이미 끊긴 기록이라 내일부터 말하지 않는다 (12/28)
   // (그때까지 앱을 안 열었으면 이미 끊겼다. 12/28 Duet K9: 엿새 뒤에도 「D-10」, 「5일 연속!」이 울렸다)
-  const at = { ...c, examDays: c.examDays === null ? null : c.examDays - dayOffset, streak: dayOffset >= 2 ? 0 : c.streak }
+  const at = { ...c, examDays: c.examDays === null ? null : c.examDays - dayOffset, streak: dayOffset >= ((c.keptToday ?? c.doneToday) ? 2 : 1) ? 0 : c.streak }
   const bs = bodies(at, today)
   // 오늘은 앞쪽(급한 것) 둘 중 하나, 다른 날은 전체에서 고르게
   const body = today ? pick(bs.slice(0, Math.min(2, bs.length)), seed) : pick(bs, seed * 7 + dayOffset * 3)

@@ -366,6 +366,7 @@ export function Home({ go, onFeature, onStudy, startReq = 0, onStartHandled }: {
           overdue,
           streak: streakOf(days),
           doneToday: !!days[dayKey()]?.done,
+          keptToday: keptDay(days[dayKey()]),
           unscreened,
           toLearn,
           toNext: rank.next ? rank.toNext : null,
