@@ -1,7 +1,9 @@
 import { allWords, db, getKV } from '@/db/db'
 import { CARD_KINDS, type Settings, type Skill } from '@/data/types'
 import { startOfToday } from '@/lib/utils'
-import { dueCounts, heldFn } from '@/srs/session'
+import { muteWithoutHeadset } from '@/lib/headsetRule'
+import { headsetOn } from '@/native/audioPack'
+import { heldFn, selectDue } from '@/srs/session'
 import { addDays, dayKey, getDays } from '@/srs/streak'
 
 export interface DayStat {
@@ -104,10 +106,21 @@ export async function loadStats(span = 14): Promise<Stats> {
   const end = startOfToday(addDays(today, 7))
   // 오늘은 홈의 복습 수에 이따 돌아올 카드를 더하고, 소리 끔이나 「카드만」으로 미루는 카드는 어느 날에도 세지 않는다 (12/28)
   const now = Date.now()
-  forecast[0].cards = (await dueCounts(now)).due
-  const held = heldFn(await getKV<Partial<Settings>>('settings', {}))
+  const set = await getKV<Partial<Settings>>('settings', {})
+  const held = heldFn(set)
+  const heldNow = heldFn(set, !!set.muted || ((await headsetOn()) === false && muteWithoutHeadset(set, now)))
+  const picked = new Set((await selectDue(now, heldNow)).cards.map((c) => c.id))
+  forecast[0].cards = picked.size
+  // 한 단어는 하루 한 장이라 오늘 못 나온 밀린 카드는 다음 날부터 하루 한 장씩 센다
+  const later = new Map<string, number>()
   for (const c of cards) {
-    if (c.due >= end || c.due <= now || held(c)) continue
+    if (c.due >= end || held(c) || picked.has(c.id)) continue
+    if (c.due <= now) {
+      const k = (later.get(c.wordId) ?? 0) + 1
+      later.set(c.wordId, k)
+      if (k < 7) forecast[k].cards++
+      continue
+    }
     const slot = c.due < forecast[1].start ? 0 : forecast.findIndex((f, i) => c.due >= f.start && (i === 6 || c.due < forecast[i + 1].start))
     if (slot >= 0) forecast[slot].cards++
   }
