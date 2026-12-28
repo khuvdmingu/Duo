@@ -123,6 +123,8 @@ function playNext() {
   playId(order[idx++])
 }
 
+let unlockDone: (() => void) | null = null
+
 function playId(id: string) {
   current = id
   if (!audio) {
@@ -138,6 +140,7 @@ function playId(id: string) {
     }
     audio.onplaying = () => {
       errs = 0
+      unlockDone?.()
     }
   }
   audio.src = user.find((t) => t.id === id)?.url ?? `${BASE}bgm/${id}.ogg`
@@ -164,11 +167,21 @@ export function setBgmResumeGate(f: () => Promise<unknown>) {
 
 /** 앱 시작 때 한 번: 첫 누름에 틀기, 앱을 내리면 멈추기 */
 export function bgmInit() {
+  // 첫 누름의 play() 가 거절되는 브라우저가 있다(pointerdown 은 누름으로 안 쳐 주는 경우). 소리가 실제로 날 때까지 다음 누름에도 다시 해 본다 (12/28)
+  let tried = 0
   const unlock = () => {
+    // 한 번 누르면 신호가 둘 온다. 못 여는 곡을 누를 때마다 넘기지 않게 3초에 한 번만
+    if (unlocked && Date.now() - tried < 3000) return
+    tried = Date.now()
     unlocked = true
     resume()
   }
-  document.addEventListener('pointerdown', unlock, { once: true })
+  const evs = ['pointerdown', 'pointerup', 'keydown'] as const
+  evs.forEach((e) => document.addEventListener(e, unlock))
+  unlockDone = () => {
+    evs.forEach((e) => document.removeEventListener(e, unlock))
+    unlockDone = null
+  }
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) audio?.pause()
     else if (resumeGate) void resumeGate().catch(() => {}).finally(resume)
