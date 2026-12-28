@@ -69,8 +69,8 @@ v1 → v2 (2026-12-09): 실제로 쓰고 있던 필드(`synonyms`·`antonyms`·`
 | `conf` | 철자가 비슷한 단어 id 3개까지 (편집 거리 + 유명한 혼동 짝 40쌍, 빌드가 셈) |
 | `sem`·`nn` | `clusters.json` (의미 묶음 번호, 뜻이 가까운 단어 id 3개) |
 | `quiz` | `quiz-sentences.txt` (빈칸 퀴즈 전용 문장) |
-| `synKo`·`antKo` | 단어장 뜻의 첫 토막 → 없으면 `syn-gloss-pair.txt`·`syn-gloss.txt` |
-| `irr`·`forms` | `irregular.json` (품사가 맞는 단어에만) |
+| `synKo`·`antKo` | `syn-gloss-pair.txt` (「말\|표제어\|뜻」, 품사마다 다르면 「표제어#품사」) → 단어장에서 품사가 맞는 뜻의 첫 토막 → `syn-gloss.txt` |
+| `irr`·`forms` | `irregular.json` (품사가 맞는 단어에만. `regular` 에 적은 id 는 철자가 같아도 규칙대로) |
 | `img` | `image.file` 이 `public/` 아래에 실제로 있을 때 |
 | `senseImg` | `senseImages` 중 뜻이 그대로이고 `file` 이 실제로 있는 것 → `{ 뜻 번호: 그림 }` |
 | `cue` | `image.cue` (그림이 앱에 들어간 단어만) |

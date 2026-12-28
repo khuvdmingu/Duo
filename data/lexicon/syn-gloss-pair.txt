@@ -3,14 +3,14 @@ reach|achieve|이루다
 say|mention|언급하다
 forward|ahead|앞으로
 try|aim|노리다
-substitute|alternative|대체
+substitute|alternative|대체의
 about|approximately|대략
 fix|attach|붙이다
 view|attitude|견해
 pull|attract|끌어당기다
 power|authority|권한
 top|↔base|꼭대기
-profit|benefit|이익
+profit|benefit|이익을 얻다
 cover|bury|덮다
 key|central|핵심적인
 price|charge|요금
@@ -41,7 +41,7 @@ feel|experience|겪다
 burst|explosion|폭발
 like|fancy|좋아하다
 set|fixed|정해진
-stream|flow|흐름
+stream|flow|흐르다
 power|force|힘
 local|↔global|지역의
 pass|hand|건네다
@@ -61,7 +61,7 @@ blend|mixture|혼합
 step|move|조치
 state|nation|국가
 local|native|현지의
-routine|normal|일상적인
+routine|normal|일상
 since|now|이므로
 time|occasion|때
 normal|↔odd|보통의
@@ -109,10 +109,10 @@ subject|theme|주제
 move|transport|옮기다
 lie|↔truth|거짓말
 like|↔unlike|비슷한
-hurt|upset|속상하게 하다
+hurt|upset|상처받은
 price|value|가격
 caution|warn|경고하다
-gesture|wave|손짓
+gesture|wave|손짓하다
 time|while|동안
 local|↔worldwide|지역의
 better|↔worse|더 나은
@@ -120,7 +120,7 @@ leave|abandon|버리다
 fine|acceptable|괜찮은
 extra|additional|추가의
 further|additional|추가의
-worry|alarm|불안
+worry|alarm|걱정시키다
 way|approach|접근법
 feature|aspect|측면
 stand|bear|견디다
@@ -135,7 +135,7 @@ make|construct|짓다
 negative|critical|부정적인
 positive|↔critical|긍정적인
 key|crucial|중요한
-remedy|cure|치료법
+remedy|cure|치료하다
 credit|↔debt|신용
 drop|decline|떨어지다
 rise|↔decline|오르다
@@ -179,7 +179,7 @@ extreme|intense|강렬한
 lower|junior|하급의
 view|landscape|풍경
 smooth|level|평평한
-edge|line|경계선
+edge|line|가장자리를 두르다
 credit|loan|대출
 free|loose|풀린
 cut|lower|낮추다
@@ -201,7 +201,7 @@ pack|package|포장하다
 view|perspective|관점
 stage|phase|단계
 step|phase|단계
-positive|plus|장점
+positive|plus|긍정적인
 benefit|positive|이점
 hold|possess|소유하다
 top|prime|최고의
@@ -239,11 +239,11 @@ share|split|나누다
 spy|spot|발견하다
 hold|stage|개최하다
 position|status|지위
-move|step|조치
+move|step|움직이다
 reach|stretch|뻗다
 pack|stuff|채우다
 amount|sum|합계
-poll|survey|설문조사
+poll|survey|여론 조사하다
 move|transfer|옮기다
 worry|trouble|걱정시키다
 top|upper|위쪽의
@@ -314,7 +314,7 @@ cap|restrict|제한하다
 rule|restriction|규제
 edit|revision|수정
 about|roughly|대략
-repair|↔ruin|수리
+repair|↔ruin|수리하다
 extra|spare|여분의
 backup|spare|예비의
 position|stance|입장
@@ -332,7 +332,7 @@ while|whilst|동안
 plenty|abundance|풍부함
 negative|adverse|부정적인
 say|allege|주장하다
-professional|↔amateur|전문가
+professional|↔amateur|전문가의, 프로의
 reach|attain|이루다
 spare|backup|여분의
 seat|bench|벤치
@@ -371,7 +371,7 @@ further|follow-up|후속의
 rule|formula|공식
 forward|forth|앞으로
 back|↔forth|뒤로
-stare|gaze|응시하다
+stare|gaze|응시
 rule|governance|통치
 mill|grind|갈다
 grasp|grip|움켜쥐다
@@ -456,7 +456,7 @@ halt|suspension|중단
 term|tenure|임기
 stand|tolerate|참다
 lead|top|앞서다
-track|trace|추적하다
+track|trace|자취
 track|trail|자취
 spark|trigger|촉발하다
 root|underlying|근본적인
@@ -498,7 +498,7 @@ fill|↔empty|채우다
 support|encourage|지지하다
 part|episode|부분
 study|examine|살펴보다
-test|experiment|시험
+test|experiment|시험하다
 near|↔far|가까운
 tie|fasten|묶다
 help|favour|도움
@@ -542,7 +542,7 @@ middle|medium|중간
 soft|mild|부드러운
 feeling|mood|기분
 action|move|행동
-turn|move|움직이다
+turn|move|차례
 country|nation|나라
 notice|note|주목하다
 strange|odd|이상한
@@ -594,7 +594,7 @@ connected|related|관련된
 relationship|relation|관계
 link|relation|연관
 calming|relaxing|진정시키는
-duplicate|repeat|되풀이하다
+duplicate|repeat|복제, 반복
 need|require|필요로 하다
 cause|result|초래하다
 increase|rise|늘다
@@ -631,7 +631,7 @@ exactly|specifically|정확히
 site|spot|장소
 travel|spread|퍼지다
 public|state|공공의
-government|state|정부
+government|state|정부의
 detach|↔stick|떼어내다
 remove|↔stick|떼다
 quiet|still|고요한
@@ -750,7 +750,7 @@ refer to|cite|언급하다
 traditional|classic|전통적인
 modern|↔classic|현대적인
 fall|collapse|무너지다
-order|command|명령하다
+order|command|명령
 usually|commonly|보통
 often|commonly|흔히
 difficult|complicated|어려운
@@ -800,10 +800,10 @@ support|defend|지지하다
 attack|↔defend|공격하다
 speed up|↔delay|서두르다
 please|delight|기쁘게 하다
-thrill|delight|짜릿함
+thrill|delight|신나게 하다
 pleased|delighted|기쁜
 need|demand|필요
-call|demand|요구하다
+call|demand|요구
 show|demonstrate|보여주다
 disprove|↔demonstrate|반증하다
 refuse|deny|거부하다
@@ -829,7 +829,7 @@ hide|↔display|숨기다
 collect|↔distribute|모으다
 area|district|지역
 region|district|지방
-record|document|기록
+record|document|기록하다
 international|↔domestic|국제적인
 foreign|↔domestic|외국의
 control|dominate|지배하다
@@ -877,7 +877,7 @@ usual|↔extraordinary|보통의
 middle|↔extreme|중간
 building|facility|시설
 success|↔failure|성공
-support|favour|지지
+support|favour|지지하다
 response|feedback|반응
 guess|figure|짐작하다
 suppose|figure|생각하다
@@ -889,7 +889,7 @@ before|↔following|앞의
 past|former|이전의
 present|↔former|현재의
 riches|fortune|재산
-front|forward|앞쪽
+front|forward|앞쪽의
 set up|found|세우다
 start|found|시작하다
 let go|free|풀어주다
@@ -1030,7 +1030,6 @@ outside|outer|바깥의
 exterior|outer|외부의
 inside|↔outer|안쪽의
 overview|outline|개요
-box|package|상자
 completely|↔partly|완전히
 section|passage|구절
 understanding|patient|너그러운
@@ -1065,7 +1064,7 @@ admiration|praise|찬사
 compliment|praise|칭찬
 save|preserve|보존하다
 destroy|↔preserve|파괴하다
-cost|price|비용
+cost|price|비용을 산정하다
 main|prime|주된
 text|print|인쇄
 method|procedure|방법
@@ -1078,7 +1077,7 @@ chance|prospect|가능성
 hope|prospect|기대
 clean|pure|깨끗한
 follow|pursue|뒤쫓다
-run|range|범위
+run|range|이어지다
 quick|rapid|빠른
 gradual|↔rapid|점진적인
 quickly|rapidly|빠르게
@@ -1116,7 +1115,7 @@ pleased|satisfied|만족한
 happy|satisfied|행복한
 please|satisfy|기쁘게 하다
 size|scale|규모
-plan|schedule|계획
+plan|schedule|계획하다
 arrange|schedule|예정하다
 plan|scheme|계획
 programme|scheme|계획안
@@ -1136,8 +1135,7 @@ period|session|기간
 meeting|session|회의
 serious|severe|심각한
 light|↔shadow|빛
-form|shape|형태
-change|shift|바꾸다
+form|shape|형성하다
 stay|↔shift|머무르다
 send|ship|보내다
 astonished|shocked|깜짝 놀란
@@ -1184,12 +1182,12 @@ indifference|↔sympathy|무관심
 story|tale|이야기
 lasting|↔temporary|지속되는
 call|term|부르다
-name|term|이름
+name|term|이름 붙이다
 danger|threat|위험
 menace|threaten|위협하다
 so|thus|그래서
-name|title|이름
-call|title|칭호
+name|title|이름 붙이다
+call|title|부르다
 hard|tough|힘든
 difficult|tough|어려운
 easy|↔tough|쉬운
@@ -1243,7 +1241,6 @@ clever|wise|영리한
 foolish|↔wise|어리석은
 injury|wound|부상
 unwrap|↔wrap|풀다
-right|↔wrong|옳은
 area|zone|지역
 region|zone|지방
 on purpose|↔accidentally|일부러
@@ -1283,7 +1280,7 @@ useful|beneficial|유용한
 good|beneficial|좋은
 apart from|besides|외에
 unfairness|bias|불공정
-offer|bid|제안하다
+offer|bid|제안
 courageous|bold|용감한
 timid|↔bold|소심한
 attack|bombing|공격
@@ -1389,9 +1386,9 @@ end|eliminate|끝내다
 add|↔eliminate|더하다
 include|↔eliminate|포함하다
 welcome|embrace|환영하다
-fun|enjoyable|재미
+fun|enjoyable|재미있는
 boring|↔enjoyable|지루한
-fun|entertaining|재미
+fun|entertaining|재미있는
 boring|↔entertaining|지루한
 period|era|시기
 review|evaluation|검토
@@ -1779,7 +1776,7 @@ arrange|align|정렬하다
 arrangement|alignment|정렬
 differently|↔alike|다르게
 give out|allocate|나눠주다
-record|all-time|기록
+record|all-time|기록적인
 partner|ally|동맹
 next to|alongside|옆에
 unskilled|amateur|미숙한
@@ -2254,7 +2251,7 @@ case|lawsuit|소송
 arrangement|layout|배치
 design|layout|설계
 plan|layout|도면
-jump|leap|도약
+jump|leap|뛰다
 inheritance|legacy|유산
 famous|legendary|유명한
 law|legislation|법률
@@ -2300,7 +2297,7 @@ control|manipulate|조종하다
 use|manipulate|이용하다
 control|manipulation|조종
 small|marginal|미미한
-disguise|mask|위장하다
+disguise|mask|변장
 childish|↔mature|유치한
 increase|maximize|늘리다
 important|meaningful|의미 있는
@@ -2402,7 +2399,7 @@ inactive|passive|소극적인
 active|↔passive|적극적인
 piece|patch|조각
 route|pathway|길
-watch|patrol|순찰하다
+watch|patrol|감시
 bottom|↔peak|바닥
 continue|persist|계속하다
 last|persist|지속되다
@@ -2410,10 +2407,10 @@ go on|persist|이어지다
 stop|↔persist|멈추다
 employees|personnel|직원
 workers|personnel|인력
-drug|pharmaceutical|약
+drug|pharmaceutical|약의
 thinker|philosopher|사상가
 implore|plead|간청하다
-promise|pledge|약속
+promise|pledge|약속하다
 connect|plug|연결하다
 fall|plunge|추락하다
 post|pole|기둥
@@ -2485,7 +2482,7 @@ uprising|rebellion|반란
 giver|↔recipient|주는 사람
 tell|recount|이야기하다
 image|reflection|모습
-change|reform|개혁하다
+change|reform|변화
 haven|refuge|피난처
 danger|↔refuge|위험
 lose|↔regain|잃다
@@ -2569,7 +2566,7 @@ gap|slot|틈
 hole|slot|구멍
 break|smash|부수다
 break|snap|부러지다
-dry|↔soak|마른
+dry|↔soak|말리다
 fall|↔soar|떨어지다
 only|sole|유일한
 single|sole|단 하나의
@@ -2579,7 +2576,7 @@ support|solidarity|연대
 alone|solo|혼자
 single|solo|단독의
 foolish|↔sound|어리석은
-last|span|기간
+last|span|지속되다
 give|spare|내주다
 cause|spark|촉발하다
 set off|spark|일으키다
@@ -2596,7 +2593,7 @@ attention|spotlight|주목
 partner|spouse|배우자
 mist|spray|분무
 team|squad|팀
-jab|stab|찌르기
+jab|stab|찌르다
 steadiness|stability|안정
 interest|stake|지분
 guide|steer|이끌다
@@ -2688,7 +2685,6 @@ huge|tremendous|엄청난
 enormous|tremendous|어마어마한
 small|↔tremendous|미미한
 compliment|tribute|찬사
-cause|trigger|유발하다
 success|triumph|승리
 prize|trophy|상
 worried|troubled|걱정하는
@@ -2734,7 +2730,7 @@ energetic|vibrant|활기찬
 break|violate|어기다
 disobey|violate|거스르다
 follow|↔violate|따르다
-promise|vow|맹세
+promise|vow|약속하다
 weak|vulnerable|취약한
 exposed|vulnerable|노출된
 strong|↔vulnerable|강한
@@ -2757,3 +2753,310 @@ useful|worthwhile|유익한
 pointless|↔worthwhile|쓸모없는
 shout|yell|소리치다
 teenager|youngster|청소년
+able|talented|유능한
+account|narrative|이야기, 서술
+admission|access|입장 허가
+admission|confession|인정, 시인
+admission|entry|입장
+admission|↔denial|인정, 시인
+adult|mature|어른의, 다 자란
+advance|loan|선금, 선불
+advance|↔retreat|전진
+alarm|panic|불안, 놀람
+alert|notification|알림, 경보
+alert|reminder|알림
+allowance|quota|허용량
+appeal|plea|호소
+appearance|arrival|나타남, 등장
+application|enforcement|적용
+application|implementation|적용
+apply|impose|적용하다
+approve|endorse|찬성하다
+argue|contend|주장하다
+arrangement|placement|배열, 배치
+arrange|sort|정리하다
+assembly|council|의회
+assembly|legislature|의회
+assembly|parliament|의회
+as|now|~이므로
+attraction|appeal|매력
+attraction|charm|매력
+awkward|↔convenient|불편한
+backward|↔forward|뒤쪽의
+balance|remainder|나머지, 잔액
+base|headquarters|본거지
+beat|whip|때리다
+blame|↔praise|비난
+board|committee|위원회, 이사회
+board|council|이사회, 위원회
+board|panel|위원회
+border|edge|테두리, 경계
+border|frame|테두리
+border|margin|가장자리, 테두리
+box|package#v|상자에 담다
+branch|↔headquarters|지사, 지점
+button|switch|버튼
+buy|purchase|산 물건, 구매
+call|cry|외침
+capture|arrest|붙잡다
+capture|↔release|붙잡다
+cap|limit|상한
+cause|trigger#n|원인
+centre|facility|센터
+channel|canal|수로
+charge|accusation|혐의, 고발
+charge|accuse|고발하다, 기소하다
+charge|indictment|기소, 혐의
+charge|prosecute|기소하다
+chip|processor|칩, 반도체
+circle|surround|에워싸다
+class|category|부류
+clear|stark|뚜렷한
+clock|time|시간을 재다
+code|program|코드를 짜다
+cold|↔sympathetic|냉정한
+commit|devote|전념하다, 바치다
+compliment|↔criticize|칭찬하다
+concerned|involved|관련된
+confidence|certainty|확신
+confidence|faith|신뢰, 믿음
+confidence|trust|신뢰
+contact|exposure|접촉
+contact|interaction|접촉, 교류
+count|rely|의지하다, 믿다
+crash|↔boom|폭락
+crease|fold#v|주름을 잡다
+critical|urgent|위급한
+critical|vital|매우 중요한
+custody|detention|구류, 구금
+custody|imprisonment|구류, 구금
+cut|reduction|삭감
+cut|saving|삭감
+cut|share|몫
+cut|wound|베인 상처
+decline|reject|거절하다
+defence|↔prosecution|피고 측 변호
+degree|qualification|학위
+demonstration|march|시위
+demonstration|protest|시위
+demonstration|rally|시위
+depend|rely|의지하다
+deposit|↔withdrawal|입금
+depression|recession|불황
+direct|administer|관리하다, 지휘하다
+direct|oversee|감독하다, 지휘하다
+direct|steer|이끌다, 향하게 하다
+dismissal|rejection|묵살, 일축
+dismiss|fire|해고하다
+dismiss|sack|해고하다
+dismiss|↔appoint|해임하다
+dismiss|↔hire|해고하다
+dismiss|↔recruit|해고하다
+disorder|chaos|무질서
+disorder|confusion|혼란, 무질서
+disorder|mess|어수선함
+display|monitor|화면
+dress|costume|옷차림, 복장
+drop|descent|하강
+drop|reduction|하락, 감소
+drop|↔rise|하락
+drop|↔surge|급락
+dull|↔colourful|칙칙한
+dull|↔sharp|무딘
+dull|↔shiny|칙칙한
+dull|↔vibrant|칙칙한
+earth|soil|흙
+embrace|hug|껴안다
+enter|key|입력하다
+entrance|admission|입장, 입학
+entry|access|들어감, 출입
+establish|determine|밝혀내다
+even|balanced|고른
+examination|analysis|검토, 조사
+examination|inspection|검사
+examination|investigation|조사
+examination|scrutiny|검토
+expected|due|예정된
+extract|clip|발췌한 것
+extract|passage|발췌
+extract|quotation|발췌
+extra|accessory|부가품
+fall|↔rise|하락
+favour|popularity|호감, 총애
+feel|touch|감촉
+figure|statue|인물상
+fire|shoot|발사하다
+full|total|전체의, 완전한
+globe|sphere|구, 공
+grade|rank|등급
+grade|rating|등급
+grasp|seize|꽉 쥐다
+great|fabulous|아주 좋은
+guard|defence|방어, 경비
+guilty|↔innocent|유죄의
+hall|chamber|큰 방
+hard|heavily|심하게, 세게
+hire|rental|대여
+homosexual|gay|동성애의
+hot|spicy|매운
+however|yet|그러나
+identification|diagnosis|식별, 확인
+if|whether|~인지 아닌지
+impact|collision|충격, 충돌
+input|contribution|의견, 도움
+input|say|의견을 낼 기회
+invoice|bill|청구서를 보내다
+involve|engage|참여시키다
+issue|edition|(잡지의) 호
+issue|publication|발행
+join|attach|잇다
+judge|critic|평가하는 사람
+knock|strike|치다
+lead|clue|실마리
+legal|judicial|법률의
+limb|branch|큰 가지
+limit|quota|한도
+loss|↔victory|패배
+loss|↔win|패배
+maintain|contend|주장하다
+mark|grade#n|점수
+master|original|원본, 원판
+master|↔servant|주인
+measure|criterion|척도
+measure|indicator|척도
+mild|↔spicy|순한, 맵지 않은
+minister|pastor|목사
+minister|priest|성직자
+minus|↔plus#adj|마이너스의
+miss|↔spot|놓치다
+motion|resolution|발의안, 동의
+move|transition|이동, 전환
+moving|↔still|움직이는
+much|way|훨씬
+murmur|whisper|중얼거리다, 속삭이다
+nature|essence|본질
+nerve|courage|배짱
+nonprofessional|amateur|비전문가의
+notice|announcement|공고
+observe|comment|말하다, 논평하다
+occupation|invasion|점령
+offensive|↔defensive|공격적인, 공격용의
+opening|slot|구멍, 빈자리
+open|subject|~에 노출된
+order|↔mess|질서, 정돈
+organize|sort|정리하다
+overlook|face|~이 내려다보이다
+panel|committee|위원단
+passage|corridor|통로
+passage|passing|(시간의) 흐름
+passage|tunnel|통로
+pause|interval|잠시 멈춤
+perform|commit|실행하다
+plot|conspiracy|음모
+plot|patch|작은 땅
+poor|disappointing|형편없는
+pose|model|포즈를 취하다
+practice|custom|관행
+press|urge|재촉하다
+print|footprint|자국
+private|↔state|사립의, 민영의
+promote|advocate|장려하다
+promote|foster|촉진하다
+promotion|marketing|판촉, 홍보
+promotion|publicity|홍보
+protest|complaint|항의
+protest|objection|항의
+reasonable|affordable|(값이) 적당한
+recognize|acknowledge|인정하다
+record|album|음반
+recruit|hire#n|신입
+regard|respect|존중, 존경
+release|discharge|내보내다
+release|emission|배출
+release|issue|발표하다
+release|launch|출시하다, 공개하다
+release|publication|출시, 발표
+represent|constitute|~에 해당하다
+reserve|backup|예비품
+rest|leisure|휴식
+return|profit|수익
+ring|surround|둘러싸다
+room|capacity|공간
+save|store|저장하다
+scheme|conspiracy|음모
+security|↔risk|안전
+sense|logic|이치, 도리
+sense|↔nonsense|이치에 맞는 말
+service|ceremony|의식, 예식
+setting|mode|설정
+settlement|colony|정착지
+settle|resolve|해결하다
+settle|stabilize|진정시키다
+sharp|acid|신, 톡 쏘는
+sharp|bitter|톡 쏘는
+sharp|dramatic|급격한
+sharp|steep|급격한
+sheer|steep|깎아지른 듯한
+shop|outlet|상점
+shot|injection|주사
+shriek|scream|비명을 지르다
+sight|attraction|볼거리
+sight|landmark|명소
+sight|spectacle|광경
+sign|clue|징후
+single|↔engaged|미혼의
+smooth|level#v|평평하게 하다
+snare|trap|덫으로 잡다
+society|association|협회, 학회
+solid|sound|탄탄한
+space|universe|우주
+span|width|폭
+spark|trigger#n|도화선, 불씨
+spell|bout|한동안
+sphere|domain|영역
+split|burst|갈라지다
+split|crack|갈라지다
+split|rip|찢어지다, 쪼개다
+spot|dot|작은 점
+store|reserve|비축, 저장
+store|supply|비축, 저장
+strength|asset|강점
+strength|virtue|장점
+strength|↔flaw|강점
+strength|↔weakness|강점
+study|analyse|연구하다
+substance|content|내용, 알맹이
+survey|exploration|답사, 조사
+suspend|hang|매달다
+switch|shift#n|전환
+take|accept|받다
+tie|connection|유대, 연결
+too|likewise|또한, ~도
+total|absolute|완전한
+total|sheer|완전한
+total|↔partial|전체의
+tough|↔sensitive|강인한
+treatment|handling|취급
+treatment|processing|처리
+treat|cure|치료하다
+treat|process|처리하다
+trial|testing|시험
+union|alliance|연합
+union|coalition|연합
+union|marriage|결합
+union|merger|결합
+union|↔division|통합
+union|↔separation|결합
+unit|squad|부대
+value|price|값을 매기다
+vessel|container|그릇, 용기
+view|regard|여기다
+vision|imagination|상상력, 통찰력
+waste|↔efficiency|낭비
+whole|intact|온전한
+withdrawal|retreat|철수
+withdraw|↔enrol|자퇴하다
+withdraw|↔submit|철회하다
+year-round|↔seasonal|연중 계속되는
+yield|surrender|굴복하다
+youth|adolescent|청소년, 젊은이

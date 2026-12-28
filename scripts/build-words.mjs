@@ -88,7 +88,9 @@ function senseImgOf(x) {
   return Object.keys(out).length ? out : undefined
 }
 
-function irregularOf(lemma, pos) {
+function irregularOf(lemma, pos, id) {
+  // 철자는 같아도 규칙대로 바뀌는 단어 (lie 「거짓말하다」는 lied. 12/28: 「눕다」의 lay, lain 이 붙어 있었다)
+  if (IRR.regular?.includes(id)) return undefined
   const has = (p) => (pos ?? []).includes(p)
   if (has('v') && IRR.verbs[lemma]) return { kind: 'verb', forms: IRR.verbs[lemma] }
   if (has('n') && IRR.plurals[lemma]) return { kind: 'plural', forms: [IRR.plurals[lemma]] }
@@ -130,7 +132,7 @@ const words = [...seen.values()].map((w) => {
     motion: x.motion ?? undefined,
     // 어원은 확실한 것만 (틀린 어원은 학습을 망친다)
     etym: x.etymology?.sure ? { type: x.etymology.type, parts: x.etymology.parts, ko: x.etymology.ko, story: x.etymology.story } : undefined,
-    irr: irregularOf(w.lemma, x.pos?.length ? x.pos : w.pos),
+    irr: irregularOf(w.lemma, x.pos?.length ? x.pos : w.pos, x.id),
     syn: x.synonyms?.length ? x.synonyms : undefined,
     ant: x.antonyms?.length ? x.antonyms : undefined,
     family: x.etymology?.sure ? x.family : undefined,
@@ -195,7 +197,8 @@ const shortKo = (ko) => ko.split(/[,;]/)[0].replace(/\([^)]*\)/g, '').replace(/\
 const byLemma = new Map()
 for (const w of words) if (w.senses?.length) (byLemma.get(w.lemma) ?? byLemma.set(w.lemma, []).get(w.lemma)).push(w)
 // 짝마다 정한 뜻: data/lexicon/syn-gloss-pair.txt 「말|표제어|뜻」 (반의어는 표제어 앞에 ↔)
-//   단어장 뜻의 품사가 그 짝과 안 맞을 때 쓴다 (choose 옆 pick = 고르다)
+//   단어장 뜻의 품사가 그 짝과 안 맞을 때 쓴다 (choose 옆 pick = 고르다). 뜻이 여럿인 말의 다른 뜻일 때도 (hire 의 반대말 dismiss = 해고하다, 12/28)
+//   표제어가 품사마다 다른 줄이면 「말|표제어#품사|뜻」
 const PAIR = new Map()
 const pairFile = path.join(ROOT, 'data', 'lexicon', 'syn-gloss-pair.txt')
 if (fs.existsSync(pairFile))
@@ -205,7 +208,7 @@ if (fs.existsSync(pairFile))
   }
 // 품사가 맞는 뜻을 먼저 (choose 의 pick 은 명사 「선택」이 아니라 동사 「고르다」)
 function glossOf(term, pos, head) {
-  const pair = PAIR.get(`${head}>${term}`)
+  const pair = PAIR.get(`${head}#${pos}>${term}`) ?? PAIR.get(`${head}>${term}`)
   if (pair) return pair
   const senses = (byLemma.get(term) ?? []).flatMap((r) => r.senses.map((s, i) => ({ ko: s.ko, pos: s.pos ?? (i === 0 ? r.pos?.[0] : undefined) })))
   const same = senses.find((s) => s.pos === pos)

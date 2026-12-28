@@ -146,6 +146,8 @@ export function validate(map) {
     for (const s of r.senses) {
       if (!s.ko?.trim()) p('빈 뜻')
       if (s.pos && !POS.includes(s.pos)) p(`뜻의 품사 ${s.pos} 를 모름`)
+      // 12/28: 품사는 pos 에 적는다 (글 안에 「접합부(n)」처럼 남아 있었다)
+      if (new RegExp(`\\((${POS.join('|')})\\)`).test(s.ko ?? '')) p(`뜻 글에 품사 표시가 남음: ${s.ko}`)
       if (/[A-Za-z]{3,}/.test((s.ko ?? '').replace(/\([^)]*\)/g, ''))) p(`뜻에 영어가 섞임: ${s.ko}`)
     }
     for (const e of r.examples) {
@@ -155,6 +157,8 @@ export function validate(map) {
       // 12/9 D2: 몇 번째 뜻의 예문인가 (0 = 대표 뜻, 없으면 0)
       if (e.s !== undefined && !(Number.isInteger(e.s) && e.s >= 0 && e.s < r.senses.length)) p(`예문의 뜻 번호 s=${e.s} 가 뜻 수(${r.senses.length})와 안 맞음: ${e.en}`)
     }
+    // 12/28: 풀이에 표제어를 그대로 쓰면 풀이가 답을 알려 준다
+    if (r.definition && new RegExp(`(^|[^a-z-])${r.lemma.toLowerCase().replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}([^a-z-]|$)`).test(r.definition.toLowerCase())) p(`풀이에 표제어가 그대로: ${r.definition}`)
     for (const t of r.tags) if (!tags.has(t)) p(`모르는 태그 ${t}`)
     if (r.motion && !motions.has(r.motion)) p(`모르는 움직임 ${r.motion}`)
     if (r.scene) {
@@ -233,11 +237,15 @@ export function validateSideFiles(map) {
   }
   // syn-gloss.txt: 말|뜻
   for (const [l, n] of lines('syn-gloss.txt')) if (l.split('|').length !== 2 || l.split('|').some((x) => !x.trim())) problems.push(`syn-gloss.txt ${n}째 줄: 「말|뜻」 꼴이 아님`)
-  // syn-gloss-pair.txt: 말|표제어(반의어면 ↔표제어)|뜻
+  // syn-gloss-pair.txt: 말|표제어(반의어면 ↔표제어, 품사마다 다르면 표제어#품사)|뜻
+  const pairSeen = new Set()
   for (const [l, n] of lines('syn-gloss-pair.txt')) {
     const [t, head, ko] = l.split('|')
+    const k = `${t}|${head?.replace(/^↔/, '')}`
+    if (pairSeen.has(k)) problems.push(`syn-gloss-pair.txt ${n}째 줄: ${t}|${head} 가 두 번`)
+    pairSeen.add(k)
     if (!t?.trim() || !head?.trim() || !ko?.trim()) problems.push(`syn-gloss-pair.txt ${n}째 줄: 「말|표제어|뜻」 꼴이 아님`)
-    else if (!lemmas.has(head.replace(/^↔/, '').trim())) problems.push(`syn-gloss-pair.txt ${n}째 줄: 표제어 ${head} 가 원본에 없음`)
+    else if (!lemmas.has(head.replace(/^↔/, '').replace(/#\w+$/, '').trim())) problems.push(`syn-gloss-pair.txt ${n}째 줄: 표제어 ${head} 가 원본에 없음`)
   }
   // clusters.json: words[id] = { c: 묶음 번호, nn: [가까운 단어 id 3개] }
   const cf = path.join(LEX_DIR, 'clusters.json')

@@ -30,6 +30,10 @@ grant permit|grant authorize|grant license|entitle authorize|manifest exhibit|ma
 expose disclose|investigate inspect|launch embark|undertake commence|mitigate lower|roll rotate|elect select|opt elect|assist back|suspect speculate
 estimate speculate|reckon speculate|figure reckon|convey transmit|cope handle|crack smash|delete eliminate|abolish eliminate|fulfil accomplish|trigger induce
 administer oversee|assemble compile|enhance strengthen|heighten boost|inhibit suppress|recount detail|set position|interpret grasp
+fantastic wonderful|fix repair|dismiss ignore|injury hurt|instructor teacher|now nowadays|lift raise|perfectly utterly|actually really
+strange unusual|alien odd|alien weird|rope string|decrease lower|disastrous horrible|catalogue index|cease pause|mood sentiment
+highly substantially|march protest|march rally|protest rally|plot tale|bike motorcycle|centre middle|slap strike|lawsuit suit
+internet net|manner way|earnings salary|crack shatter|bizarre mysterious|error fault
 `
 
 const key = (a: string, b: string) => (a < b ? `${a} ${b}` : `${b} ${a}`)

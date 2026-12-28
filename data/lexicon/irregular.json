@@ -48,7 +48,9 @@
     "misunderstand": ["misunderstood", "misunderstood"], "input": ["input/inputted", "input/inputted"], "output": ["output/outputted", "output/outputted"], "offset": ["offset", "offset"],
     "slit": ["slit", "slit"], "spell": ["spelled/spelt", "spelled/spelt"], "smell": ["smelled/smelt", "smelled/smelt"], "wring": ["wrung", "wrung"]
   },
+  "regular": ["lie#v#tell a lie"],
   "plurals": {
+    "businessman": "businessmen", "spokesman": "spokesmen", "spokeswoman": "spokeswomen",
     "analysis": "analyses", "axis": "axes", "basis": "bases", "crisis": "crises", "criterion": "criteria", "curriculum": "curricula",
     "datum": "data", "diagnosis": "diagnoses", "emphasis": "emphases", "hypothesis": "hypotheses", "medium": "media/mediums", "nucleus": "nuclei",
     "oasis": "oases", "parenthesis": "parentheses", "phenomenon": "phenomena", "stimulus": "stimuli", "syllabus": "syllabi/syllabuses", "thesis": "theses",
