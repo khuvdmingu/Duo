@@ -10,6 +10,7 @@ import { isSnoozed } from './snooze'
  * - 몰랐어: 그 단어 뜻 카드를 오늘 복습 맨 앞으로 당긴다 (due = 오늘 0시).
  *   FSRS 기억 상태는 그대로 두고 순서만 바꾼다. 위젯은 대충 누를 수도 있어서 기록(logs)·정답률에는 넣지 않는다
  *   이미 밀린 카드(오늘 전)는 그대로 둔다 (이미 앞에 있다). 오늘 0시로 두면 「밀린 복습」 수도 늘지 않는다
+ *   아직 안 배운 단어면 새 단어 차례의 맨 앞으로 (AddWord 의 「맨 앞으로」와 같은 값)
  * - 알았어: 복습 날짜를 당기지 않는다 (진짜 기준은 앱 안 시험). 그래서 위젯을 많이 눌러도 기록이 부풀지 않는다
  */
 export interface WidgetAnswer {
@@ -48,6 +49,13 @@ export async function applyWidgetAnswers(answers: WidgetAnswer[], now = new Date
     let pulled = 0
     for (const [id, at] of unknown) {
       const card = await db.cards.get(`${id}|meaning`)
+      // 배우는 단어가 없을 때 위젯은 새 단어를 보여 준다: 카드가 없으니 새 단어 차례의 맨 앞으로 (12/28: 「다음 학습 때 먼저 나와요」라고 하고 버렸다)
+      const w = card ? undefined : await db.words.get(id)
+      if (w?.status === 'new') {
+        await db.words.update(id, { priority: -(at || now.getTime()) })
+        pulled++
+        continue
+      }
       if (!card || card.unlocked !== 1 || card.due <= today0) continue
       // 「당분간 안 보기」로 미룬 단어는 정한 날까지 그대로 (12/28)
       if (isSnoozed(await db.words.get(id), now.getTime())) continue
