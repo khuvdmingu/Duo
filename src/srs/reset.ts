@@ -127,6 +127,8 @@ async function replayCard(old: CardRow, logs: LogRow[], w?: Word): Promise<Repla
     } else if (ok && !recheck && l.rating >= Rating.Good && !l.hint) card = graduateCard(card, now)
     // 「10문제」 확인은 볼 때마다 확인 결과를 새로 적는다 (DecisionsScreen)
     if (!grad && (!check || l.fmt === 'check')) check = { at: l.at, ok }
+    // 통과한 뒤 졸업 전에 틀린 것도 applyReview 처럼 적고, 그 뒤로는 배우는 단어로 센다 (12/28)
+    else if (!grad && !ok) recheck = { at: l.at, ok }
   }
   if (old.skill === 'spelling' && logs.some((l) => l.correct)) card = { ...card, spelled: 1 }
   return { card, check, recheck }

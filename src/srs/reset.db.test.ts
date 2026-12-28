@@ -244,3 +244,18 @@ it('「다시 걸러 볼까요?」를 넘긴 수는 되돌린 뒤 남은 확인 
   await applyReset(DAY2, DAY2)
   expect(await getKV('bulkWatchDismiss', null)).toEqual({ A1: 2, A2: 0 })
 })
+
+it('확인을 통과한 뒤 졸업 전에 틀린 「알아요」 단어는 되돌려도 배우는 단어로 다시 센다 (12/28 검토)', async () => {
+  const at = (d: number) => new Date(`2026-12-${String(d).padStart(2, '0')}T10:00:00`).getTime()
+  const t0 = at(1)
+  await db.words.put(word({ id: 'a#n', status: 'learning', introducedAt: at(5), decision: { kind: 'known', at: t0, via: 'intro', check: { at: at(4), ok: true }, recheck: { at: at(5), ok: false } } }))
+  await db.cards.put({ id: 'a#n|meaning', wordId: 'a#n', skill: 'meaning', unlocked: 1, due: D2, fsrs: { state: 2, reps: 5, lapses: 1, stability: 9, difficulty: 5, dueAt: new Date(D2), lastReviewAt: new Date(D2), scheduledDays: 3, learningStep: 0 } } as never)
+  // 겨우, 틀림, 알았음, 알았음, 그리고 되돌릴 날의 알았음
+  for (const [d, rating] of [[4, 2], [5, 1], [6, 3], [8, 3], [10, 3]])
+    await db.logs.add({ cardId: 'a#n|meaning', wordId: 'a#n', skill: 'meaning', at: at(d), rating, correct: rating > 1, ms: 2000 } as never)
+  await applyReset(DAY2, DAY2)
+  const c = (await db.cards.get('a#n|meaning'))!
+  expect(c.grad).toBeUndefined()
+  expect(c.fsrs.stability).toBeLessThan(30)
+  expect((await db.words.get('a#n'))!).toMatchObject({ status: 'learning', decision: { check: { ok: true }, recheck: { ok: false } } })
+})
