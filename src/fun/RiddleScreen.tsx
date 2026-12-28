@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { Lightbulb } from 'lucide-react'
 import './fun.css'
+import { Picking } from '@/components/Picking'
 import { TopBar } from '@/components/TopBar'
 import { Confetti } from '@/components/Confetti'
 import { SceneArt } from '@/components/SceneArt'
@@ -127,9 +128,12 @@ export function RiddleScreen({ onExit }: { onExit: () => void }) {
   }, [fine, no])
   const clueList = useRef<HTMLUListElement>(null)
   useSlide(clueList, r?.state, fine)
-  useEffect(() => {
-    void loadRiddle().then(setR)
-  }, [])
+  const [failed, setFailed] = useState(false)
+  const load = () => {
+    setFailed(false)
+    loadRiddle().then(setR, () => setFailed(true))
+  }
+  useEffect(load, [])
   const end = r?.state.end
   const countWon = () => getKV<RiddlePast[]>('riddlePast', []).then((p) => setWon(p.filter((x) => x.solved).length))
   useEffect(() => void countWon(), [])
@@ -139,7 +143,7 @@ export function RiddleScreen({ onExit }: { onExit: () => void }) {
   }, [end])
   const [coach, closeCoach] = useCoach('riddle', !!r)
 
-  if (r === undefined) return <p className="p-8 text-center text-muted-foreground">불러오는 중…</p>
+  if (r === undefined) return <Picking title="하루 한 단어" failed={failed} onRetry={load} onBack={onExit} />
   if (!r)
     return (
       <div className="flex min-h-full flex-col">

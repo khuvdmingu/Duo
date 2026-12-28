@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Languages, Volume2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { Picking } from '@/components/Picking'
 import { TopBar } from '@/components/TopBar'
 import { LeaveSheet, useBackGuard } from '@/components/LeaveSheet'
 import { Emoji } from '@/components/Emoji'
@@ -48,13 +49,18 @@ export function TranslateScreen({ onExit, onStudy }: { onExit: () => void; /** �
   const [rates, setRates] = useState<Rating[]>(back?.rates ?? [])
   useDraft('translate', round && i > 0 && i < round.qs.length ? ({ round, i, shown, rates } satisfies TranslateDraft) : null)
 
+  const [failed, setFailed] = useState(false)
   const start = () => {
     setRound(null)
     setI(0)
     setShown(false)
     setPeek(null)
     setRates([])
-    void buildRound().then(setRound)
+    setFailed(false)
+    buildRound().then(setRound, (e) => {
+      console.warn('문장 고르기 실패', e)
+      setFailed(true)
+    })
   }
   useEffect(() => {
     if (!back) start()
@@ -66,7 +72,7 @@ export function TranslateScreen({ onExit, onStudy }: { onExit: () => void; /** �
   const leave = () => (round && i > 0 && i < round.qs.length ? setAsk(true) : onExit())
   useBackGuard(leave)
 
-  if (!round) return <p className="p-8 text-center text-muted-foreground">문장을 고르는 중…</p>
+  if (!round) return <Picking title="해석 연습" text="문장을 고르는 중…" failed={failed} onRetry={start} onBack={onExit} />
   const { qs, filled, more } = round
   if (!qs.length)
     return (

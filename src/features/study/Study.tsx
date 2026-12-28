@@ -486,6 +486,8 @@ function Round({ onExit, onStudy, onDecisions, onMistakes, newCount, quick, onGo
     if (!sessionSnaps.current.has(snap.wordId)) sessionSnaps.current.set(snap.wordId, snap)
   }
 
+  /** 저장된 카드를 읽지 못함: 「불러오는 중…」에 멈추지 않고 알린다 (12/28) */
+  const [loadFailed, setLoadFailed] = useState(false)
   useEffect(() => {
     let stale = false // 늦게 도착한 목록이 진행 중인 목록을 덮어쓰지 않게
     ;(async () => {
@@ -531,7 +533,10 @@ function Round({ onExit, onStudy, onDecisions, onMistakes, newCount, quick, onGo
       stats.current.total = q.filter((x) => x.kind !== 'recall' && !(x.kind === 'review' && heldBy(qm, x.card.skill, silent))).length
       heldAt.current = { quiz: qm, soundOff: silent }
       setQueue(q)
-    })()
+    })().catch((e) => {
+      console.warn('공부할 카드를 불러오지 못했다', e)
+      if (!stale) setLoadFailed(true)
+    })
     return () => {
       stale = true
     }
@@ -1356,7 +1361,12 @@ function Round({ onExit, onStudy, onDecisions, onMistakes, newCount, quick, onGo
         {/* 실험실 「진행 막대 미리 칠하기」: 몸풀기 두 칸 + 5장마다 마디 */}
         {labOn('progress') ? <LabProgress done={stats.current.cards + stats.current.intros} total={stats.current.total} /> : <Progress value={progress} />}
       </div>
-      {!queue && <p className="p-8 text-center text-muted-foreground">불러오는 중…</p>}
+      {!queue &&
+        (loadFailed ? (
+          <p role="alert" className="p-8 text-center text-body text-danger">{lines('카드를 불러오지 못했어요. 공부한 기록은 그대로 있어요. 나갔다가 다시 들어와 주세요.')}</p>
+        ) : (
+          <p className="p-8 text-center text-muted-foreground">불러오는 중…</p>
+        ))}
       {queue && !queue.some((x) => !(x.kind === 'review' && heldBy(quiz, x.card.skill, soundOff))) && !current && !feedback && !stage && !fever && !bossFx && !posAsk && <p className="p-8 text-center text-muted-foreground">점수 계산 중…</p>}
       {stage?.boss && bossRef.current && (
         <BossIntro

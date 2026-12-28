@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Check, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { Picking } from '@/components/Picking'
 import { TopBar } from '@/components/TopBar'
 import { LeaveSheet, useBackGuard } from '@/components/LeaveSheet'
 import { recordMeaningMix } from '@/srs/meaningMix'
@@ -248,13 +249,18 @@ export function ConfuseScreen({ onExit, onStudy, kind = 'spell' }: { onExit: () 
   const on = useBeat()
   const title = meaning ? '비슷한 뜻' : '헷갈리는 철자'
 
+  const [failed, setFailed] = useState(false)
   const start = () => {
     setQs(null)
     setI(0)
     setPicked(null)
     setScore(0)
     setMissed([])
-    void (meaning ? buildMeaningRound() : buildRound()).then(setQs)
+    setFailed(false)
+    ;(meaning ? buildMeaningRound() : buildRound()).then(setQs, (e) => {
+      console.warn('짝 고르기 실패', e)
+      setFailed(true)
+    })
   }
   useEffect(start, []) // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -264,7 +270,7 @@ export function ConfuseScreen({ onExit, onStudy, kind = 'spell' }: { onExit: () 
   const leave = () => (qs && answered > 0 && i < qs.length ? setAsk(true) : onExit())
   useBackGuard(leave)
 
-  if (!qs) return <p className="p-8 text-center text-muted-foreground">짝을 고르는 중…</p>
+  if (!qs) return <Picking title={title} text="짝을 고르는 중…" failed={failed} onRetry={start} onBack={onExit} />
   if (!qs.length)
     return (
       <div className="flex min-h-full flex-col">

@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Check, ChevronRight } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { Picking } from '@/components/Picking'
 import { TopBar } from '@/components/TopBar'
 import { SceneArt } from '@/components/SceneArt'
 import { EndBar } from '@/components/beat/EndBar'
@@ -50,7 +51,9 @@ export function SoundScreen({ onExit, start }: { onExit: () => void; start?: Sou
     if (nativeListen()) void playerPause()
   }, [])
 
-  useEffect(() => {
+  const [failed, setFailed] = useState(false)
+  const load = () => {
+    setFailed(false)
     void loadSound().then((st) => {
       setS(st)
       // 라디오 「이 소리 연습하기」에서 왔으면 바로 그 연습으로
@@ -59,9 +62,10 @@ export function SoundScreen({ onExit, start }: { onExit: () => void; start?: Sou
         const keys = start.contrasts.filter((k) => contrastOf(k))
         setView({ k: 'pairs', mode: 'practice', trials: buildTrials(st, keys, CONTRASTS, VOICES, { per: keys.length > 1 ? 7 : 14, prefer }) })
       } else if (start?.kind === 'chunks') setView({ k: 'chunks', items: pickChunks(st, start.patterns?.[0]) })
-    })
-    void myLemmas().then(setLemmas)
-  }, [start])
+    }, () => setFailed(true))
+    void myLemmas().then(setLemmas, () => {})
+  }
+  useEffect(load, [start]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const update = (n: SoundState) => {
     setS(n)
@@ -70,7 +74,7 @@ export function SoundScreen({ onExit, start }: { onExit: () => void; start?: Sou
   const hub = () => setView({ k: 'hub' })
   const practice = (st: SoundState) => setView({ k: 'pairs', mode: 'practice', trials: buildTrials(st, planSession(st, KEYS), CONTRASTS, VOICES, { prefer: new Set(lemmas) }) })
 
-  if (!s) return <p className="p-8 text-center text-muted-foreground">불러오는 중…</p>
+  if (!s) return <Picking title="귀 훈련" failed={failed} onRetry={load} onBack={onExit} />
 
   switch (view.k) {
     case 'pairs':

@@ -5,6 +5,7 @@ import { SceneArt } from '@/components/SceneArt'
 import { Sheet } from '@/components/ui/sheet'
 import { Sparkles } from 'lucide-react'
 import './fun.css'
+import { Picking } from '@/components/Picking'
 import { TopBar } from '@/components/TopBar'
 import { Button } from '@/components/ui/button'
 import { Progress } from '@/components/ui/progress'
@@ -25,12 +26,18 @@ export function DexScreen({ onExit, onPolish }: { onExit: () => void; onPolish: 
   const [topic, setTopic] = useState<string | null>(null)
   const [onlyFaded, setOnlyFaded] = useState(false)
   const [open, setOpen] = useState<DexCard | null>(null)
-  useEffect(() => {
-    void loadDex().then((d) => {
-      setDex(d)
-      setTopic(d.topics[0]?.topic ?? null)
-    })
-  }, [])
+  const [failed, setFailed] = useState(false)
+  const load = () => {
+    setFailed(false)
+    loadDex().then(
+      (d) => {
+        setDex(d)
+        setTopic(d.topics[0]?.topic ?? null)
+      },
+      () => setFailed(true),
+    )
+  }
+  useEffect(load, [])
   // 클라드 코치: 카드가 생긴 뒤 처음 열 때
   const [coach, closeCoach] = useCoach('dex', !!dex && dex.cards.length > 0)
   const t = dex?.topics.find((x) => x.topic === topic) ?? null
@@ -42,7 +49,7 @@ export function DexScreen({ onExit, onPolish }: { onExit: () => void; onPolish: 
     return out
   }, [t, onlyFaded])
 
-  if (!dex) return <p className="p-8 text-center text-muted-foreground">불러오는 중…</p>
+  if (!dex) return <Picking title="단어 카드 도감" failed={failed} onRetry={load} onBack={onExit} />
   const left = t ? (PAGE - (t.cards.length % PAGE)) % PAGE : 0
 
   return (
