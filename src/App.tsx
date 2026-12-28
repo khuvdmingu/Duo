@@ -161,6 +161,30 @@ export default function App() {
     return () => document.removeEventListener('visibilitychange', onVis)
   }, [ready])
 
+  /*
+   * 하루 백업은 탭 화면에 있을 때만 (12/28): 기록이 많으면 파일을 만드는 동안 화면이 잠깐 멈추는데, 켜고 15초 뒤면 학습 중이기 쉽다.
+   * 다른 화면이면 미뤘다가 탭 화면으로 돌아오거나 앱을 내릴 때 한다. 그사이 학습을 끝내면 그 백업이 오늘 몫이라 건너뛴다
+   */
+  const backupOwed = useRef(false)
+  const dailyBackup = () => {
+    if (TAB_SCREENS.has(screenRef.current)) void autoBackupIfDue()
+    else backupOwed.current = true
+  }
+  useEffect(() => {
+    if (!backupOwed.current || !TAB_SCREENS.has(screen)) return
+    backupOwed.current = false
+    void autoBackupIfDue()
+  }, [screen])
+  useEffect(() => {
+    const onHide = () => {
+      if (!document.hidden || !backupOwed.current) return
+      backupOwed.current = false
+      void autoBackupIfDue()
+    }
+    document.addEventListener('visibilitychange', onHide)
+    return () => document.removeEventListener('visibilitychange', onHide)
+  }, [])
+
   useEffect(() => {
     // 폰 기록 옮기기(있으면 자동 백업을 먼저 하고)는 화면을 그리기 전에 (src/db/migrate.ts)
     // 단어 자료 넣기가 실패해도(저장 공간 부족 등) 「준비 중…」에 멈추지 않고, 폰에 있는 자료로 연다 (12/14)
@@ -175,7 +199,7 @@ export default function App() {
       void requestPersistentStorage()
       // 하루 백업은 답 기록을 통째로 읽는다. 홈이 다 뜨고 조금 쉰 다음에 (12/28: 기록이 많으면 이것 때문에 홈이 몇 초 늦게 떴다).
       // 그 전에 앱을 닫아도 학습을 끝낼 때의 백업이 따로 있다
-      setTimeout(() => void autoBackupIfDue(), 15_000)
+      setTimeout(dailyBackup, 15_000)
     })
   }, [])
 
@@ -202,7 +226,7 @@ export default function App() {
       const turned = day !== today
       day = today
       // 앱이 며칠 살아 있으면 켤 때 하는 하루 백업이 돌지 않는다 (12/27)
-      if (turned) void autoBackupIfDue()
+      if (turned) dailyBackup()
       if (!TAB_SCREENS.has(screenRef.current)) return
       // 같은 날이면 열어 둔 창(시작 창, 소식)을 닫지 않는다. 날이 바뀌었으면 창 속 숫자도 어제 것이라 같이 새로
       if (turned || !document.querySelector('[role="dialog"]')) {
