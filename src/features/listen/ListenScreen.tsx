@@ -449,7 +449,7 @@ export function ListenScreen({ onExit, onStudy, autoStart = false }: { onExit: (
               key={s.key}
               aria-pressed={src === s.key}
               onClick={() => setSrc(s.key)}
-              className={cn('min-h-11 shrink-0 rounded-full border px-4 py-2 text-meta font-semibold', src === s.key ? 'border-primary bg-primary text-primary-foreground' : 'bg-card text-muted-foreground')}
+              className={cn('min-h-11 shrink-0 rounded-full border px-4 py-2 text-meta font-semibold', src === s.key ? 'border-primary bg-secondary text-secondary-foreground' : 'bg-card text-muted-foreground')}
             >
               {SOURCE_LABEL[s.key]}
             </button>

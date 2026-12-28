@@ -143,7 +143,7 @@ export function MistakesScreen({ onExit, days: fixedDays }: { onExit: () => void
               key={r.days}
               onClick={() => change({ days: r.days })}
               aria-pressed={view?.days === r.days}
-              className={cn('min-h-11 rounded-full border px-4 text-sm font-semibold', view?.days === r.days ? 'border-primary bg-primary text-primary-foreground' : 'bg-card text-muted-foreground')}
+              className={cn('min-h-11 rounded-full border px-4 text-sm font-semibold', view?.days === r.days ? 'border-primary bg-secondary text-secondary-foreground' : 'bg-card text-muted-foreground')}
             >
               {r.label}
             </button>

@@ -89,7 +89,7 @@ export function DexScreen({ onExit, onPolish }: { onExit: () => void; onPolish: 
                 <button
                   key={x.topic}
                   onClick={() => setTopic(x.topic)}
-                  className={cn('min-h-11 shrink-0 rounded-full border px-3 py-1.5 text-meta font-semibold whitespace-nowrap', x.topic === topic ? 'border-primary bg-primary text-primary-foreground' : 'text-muted-foreground')}
+                  className={cn('min-h-11 shrink-0 rounded-full border px-3 py-1.5 text-meta font-semibold whitespace-nowrap', x.topic === topic ? 'border-primary bg-secondary text-secondary-foreground' : 'text-muted-foreground')}
                 >
                   {x.topic} {x.cards.length}
                 </button>

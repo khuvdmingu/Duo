@@ -65,7 +65,7 @@ export function LabSection({ s, update }: { s: Settings; update: (p: Partial<Set
           {([[undefined, '촘촘하게'], ['simple', '간단하게']] as const).map(([v, name]) => {
             const sel = s.labMotion === v
             return (
-              <button key={name} type="button" role="radio" aria-checked={sel} onClick={() => update({ labMotion: v })} className={cn('min-h-12 rounded-xl border px-3 text-note font-semibold', sel ? 'border-primary bg-primary/10 text-primary' : 'text-muted-foreground')}>
+              <button key={name} type="button" role="radio" aria-checked={sel} onClick={() => update({ labMotion: v })} className={cn('min-h-12 rounded-md border px-3 text-note font-semibold', sel ? 'border-primary bg-secondary text-secondary-foreground' : 'text-muted-foreground')}>
                 {name}
               </button>
             )

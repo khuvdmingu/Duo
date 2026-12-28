@@ -108,7 +108,7 @@ export function MyMemes() {
                   key={t.key}
                   aria-pressed={m.tags.includes(t.key)}
                   onClick={() => toggleTag(m, t.key)}
-                  className={cn('h-7 rounded-full border px-2.5 text-cap', m.tags.includes(t.key) ? 'border-primary bg-primary/15 font-semibold text-primary' : 'text-muted-foreground')}
+                  className={cn('h-7 rounded-full border px-2.5 text-cap', m.tags.includes(t.key) ? 'border-primary bg-secondary text-secondary-foreground font-semibold' : 'text-muted-foreground')}
                 >
                   {t.label}
                 </button>

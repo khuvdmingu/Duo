@@ -125,5 +125,6 @@ iOS 모양의 대비 (WCAG 계산): 둘째 글자 `#98989f` 는 카드 위 5.9:1
   | `rounded-item` | 바탕 없는 줄을 눌렀을 때의 모양 | 16 | 12 |
   | `rounded-sm`, `rounded` | 글자 안의 표시 | 10, 4 | 7, 4 |
 
+- 고르는 단추(칩, 탭, 둘 중 고르기)의 고른 모양은 `border-primary bg-secondary text-secondary-foreground`, 안 고른 것은 `text-muted-foreground` 이다 (12/28). 꽉 찬 `bg-primary` 는 그 화면에서 실행하는 단추에만 쓴다.
 - `src/hig.css` 에는 클래스 이름이 아니라 `data-slot` 으로만 쓴다. 레이어 밖 규칙이라 Tailwind 클래스를 늘 이긴다.
 - 모양에 따라 코드가 달라져야 하면 `useUiLook()` 을 쓴다.

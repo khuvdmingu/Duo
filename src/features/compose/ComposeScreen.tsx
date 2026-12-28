@@ -337,7 +337,7 @@ function StartView({
               role="tab"
               aria-selected={mode === m}
               onClick={() => onMode(m)}
-              className={cn('min-h-11 rounded-lg border px-1 py-2.5 text-meta leading-tight break-keep', mode === m ? 'border-primary bg-primary/10 font-semibold' : 'bg-card')}
+              className={cn('min-h-11 rounded-md border px-1 py-2.5 text-meta leading-tight break-keep', mode === m ? 'border-primary bg-secondary text-secondary-foreground font-semibold' : 'text-muted-foreground')}
             >
               {label}
             </button>
@@ -381,7 +381,7 @@ function StartView({
                     aria-checked={shift === v}
                     disabled={(v === -1 && baseBand <= 0) || (v === 1 && baseBand >= T.DICT_BANDS.length - 1)}
                     onClick={() => onShift(v)}
-                    className={cn('rounded-lg border px-2 py-2.5 text-note disabled:opacity-40', shift === v ? 'border-primary bg-primary/10 font-semibold' : 'bg-card')}
+                    className={cn('rounded-md border px-2 py-2.5 text-note disabled:opacity-40', shift === v ? 'border-primary bg-secondary text-secondary-foreground font-semibold' : 'text-muted-foreground')}
                   >
                     {label}
                   </button>
@@ -448,7 +448,7 @@ function StartView({
                   // 직접 쓰기를 켜면 L5 가 맨 위라 「한 단 어렵게」는 없다
                   disabled={st!.l5 && v === 1}
                   onClick={() => onShift(v)}
-                  className={cn('rounded-lg border px-2 py-2.5 text-note disabled:opacity-40', shift === v ? 'border-primary bg-primary/10 font-semibold' : 'bg-card')}
+                  className={cn('rounded-md border px-2 py-2.5 text-note disabled:opacity-40', shift === v ? 'border-primary bg-secondary text-secondary-foreground font-semibold' : 'text-muted-foreground')}
                 >
                   {label}
                 </button>
