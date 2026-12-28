@@ -171,7 +171,7 @@ export const FEATURES: { title: string; tab: Tab; items: Feature[] }[] = [
     items: [
       { id: 'quick', emoji: 'high-voltage', title: '1분 퀴즈', text: '새 단어 없이 복습 10장만 짧게 풀어요.', go: 'quick' },
       { id: 'riddle', emoji: '🔍', title: '하루 한 단어', text: '단서를 하나씩 열면서 배우고 있는 단어를 맞혀요. 도파민 모드에서 켜면 연습 탭에 나와요.', go: 'riddle', since: '2026-12-24' },
-      { id: 'mistakes', emoji: 'open-book', title: '오답노트', text: '틀린 철자와 헷갈린 뜻을 모아 다시 풀어요.', go: 'mistakes' },
+      { id: 'mistakes', emoji: '📕', title: '오답노트', text: '틀린 철자와 헷갈린 뜻을 모아 다시 풀어요.', go: 'mistakes' },
       { id: 'ai-notes', emoji: 'light-bulb', title: 'Claude에게 외우는 법 묻기', text: '자꾸 틀리는 단어를 모아 물어보고, 받은 답을 넣으면 그 단어 카드 뒷면에 나와요.', go: 'mistakes', since: '2026-12-23' },
       { id: 'confuse', emoji: 'eyes', title: '헷갈리는 철자', text: '비슷하게 생긴 단어를 나란히 놓고 구별해요.', go: 'confuse' },
       { id: 'similar', emoji: 'brain', title: '비슷한 뜻', text: '뜻이 가까운 단어 중에서 문장에 맞는 것을 골라요.', go: 'confuse-meaning' },
@@ -180,8 +180,8 @@ export const FEATURES: { title: string; tab: Tab; items: Feature[] }[] = [
       { id: 'reading', emoji: 'open-book', title: '재미있는 지문', text: '배운 단어가 나오는 짧은 글을 읽고 문제를 풀어요.', go: 'reading' },
       { id: 'speak', emoji: '🗣️', title: '사진 보고 말하기', text: '그림을 보고 답 틀 네 문장을 듣고 따라 말해요. 설정 「퀴즈, 카드」에서 켜면 연습 탭에 나와요.', go: 'speak', since: '2026-12-24' },
       { id: 'screening', emoji: 'check-mark-button', title: '아는 단어 거르기', text: '이미 아는 단어를 빼서 모르는 단어에 시간을 써요.', go: 'screening' },
-      { id: 'placement', emoji: 'chart-increasing', title: '어휘량 재기', text: '가짜 단어를 섞어 물어서 몇 단어쯤 아는지 재요.', go: 'placement' },
-      { id: 'add', emoji: 'memo', title: '단어 추가', text: '다른 곳에서 만난 모르는 단어를 넣어 두면 다음 학습에서 먼저 나와요.', go: 'add' },
+      { id: 'placement', emoji: '📏', title: '어휘량 재기', text: '가짜 단어를 섞어 물어서 몇 단어쯤 아는지 재요.', go: 'placement' },
+      { id: 'add', emoji: '➕', title: '단어 추가', text: '다른 곳에서 만난 모르는 단어를 넣어 두면 다음 학습에서 먼저 나와요.', go: 'add' },
     ],
   },
   {
@@ -203,7 +203,7 @@ export const FEATURES: { title: string; tab: Tab; items: Feature[] }[] = [
       { id: 'rank', emoji: '1st-place-medal', title: '내 어휘 위치', text: '아는 단어 수로 등급을 정하고, DET 응시자 중 어디쯤인지 보여 줘요.', go: 'rank' },
       { id: 'words', emoji: 'card-index-dividers', title: '단어장', text: '모든 단어를 찾아보고, 뜻을 고치거나 내 단어를 넣어요.', go: 'words' },
       { id: 'recall-scale', emoji: '📉', title: '떠올릴 확률 보기', text: '단어장에서 배운 단어를 열고 손잡이를 끌어 며칠 뒤에 얼마나 기억나는지 봐요.', go: 'words', since: '2026-12-23' },
-      { id: 'decisions', emoji: 'check-mark-button', title: '고른 단어', text: '「알아요」와 「외울게요」로 나눈 단어를 보고, 잘못 골랐으면 바꿔요.', go: 'decisions' },
+      { id: 'decisions', emoji: '🙋', title: '고른 단어', text: '「알아요」와 「외울게요」로 나눈 단어를 보고, 잘못 골랐으면 바꿔요.', go: 'decisions' },
       { id: 'dex', emoji: 'gem-stone', title: '단어 카드 도감', text: '배운 단어가 주제별 카드로 모여요. 도파민 모드에서 켜면 기록 탭에 나와요.', go: 'dex' },
     ],
   },

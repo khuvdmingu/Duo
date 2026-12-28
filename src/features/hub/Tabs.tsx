@@ -13,6 +13,7 @@ import { TourCoach } from '@/features/tour/TourCoach'
  * 「연습」·「듣기」·「기록」 탭 (12/19). 예전엔 홈 아래로 길게 이어지던 입구들을 갈래별로 모았다.
  * 탭 첫 화면에서 뒤로 키 = 오늘 탭으로.
  */
+// 한 탭 안에서 같은 그림을 두 번 쓰지 않는다 (12/28: 오답노트와 지문이 같은 책, 문장 만들기와 단어 추가가 같은 종이라 줄이 안 갈렸다). 기능 안내(tourScripts)와 같은 그림으로
 type Go = (s: Screen) => void
 
 const RIDDLE_SUB = { new: '단서를 보고 오늘의 단어 맞히기', open: '맞히던 단어가 기다려요', solved: '오늘 단어를 맞혔어요', missed: '내일 새 단어가 나와요' }
@@ -35,7 +36,7 @@ export function PracticeHub({ go, onQuick, onHome }: { go: Go; onQuick: () => vo
         <HubRow emoji="high-voltage" title="1분 퀴즈" sub="복습 10장만 짧게" onClick={onQuick} />
         {d?.riddle && <HubRow emoji="🔍" title="하루 한 단어" sub={RIDDLE_SUB[d.riddle]} onClick={() => go('riddle')} />}
         <HubRow
-          emoji="open-book"
+          emoji="📕"
           title="오답노트"
           coach="tour-mistakes"
           sub={!d ? ' ' : d.wrong7 ? `최근 7일 틀린 단어 ${d.wrong7}개${d.hot30 ? `, 3번 이상 ${d.hot30}개` : ''}` : d.hot30 ? `한 달 동안 3번 이상 틀린 단어 ${d.hot30}개` : '틀린 단어가 여기 모여요'}
@@ -50,12 +51,12 @@ export function PracticeHub({ go, onQuick, onHome }: { go: Go; onQuick: () => vo
         <HubRow coach="tour-compose" emoji="memo" title={d ? `문장 만들기, 약 ${d.compose.min}분` : '문장 만들기'} sub={d?.compose.today ? `오늘 ${d.compose.today}판 했어요` : '한글 뜻을 보고 영어 문장 만들기'} onClick={() => go('compose')} />
         <HubRow emoji="light-bulb" title="해석 연습" sub="문장 뜻 떠올리기" onClick={() => go('translate')} />
         <HubRow emoji="open-book" title="재미있는 지문" sub={d ? `${d.reading.read}/${d.reading.total} 읽음, ${d.reading.next.hook}` : ' '} onClick={() => go('reading')} />
-        {d?.s.speakTrain && <HubRow emoji="eyes" title="사진 보고 말하기" sub="답 틀 네 문장을 듣고 따라 말하기" onClick={() => go('speak')} />}
+        {d?.s.speakTrain && <HubRow emoji="🗣️" title="사진 보고 말하기" sub="답 틀 네 문장을 듣고 따라 말하기" onClick={() => go('speak')} />}
       </HubGroup>
       <HubGroup title="단어 고르기">
         <HubRow emoji="check-mark-button" title="아는 단어 거르기" sub={d ? (d.unscreened ? `남은 ${d.unscreened.toLocaleString()}개` : '다 걸렀어요') : ' '} onClick={() => go('screening')} />
-        <HubRow emoji="chart-increasing" title="어휘량 재기" sub={d?.s.myGrade ? `내 수준 ${d.s.myGrade}` : d?.lastPlacement ? `${d.lastPlacement.startLevel}부터` : '몇 단어쯤 아는지 재 봐요'} onClick={() => go('placement')} />
-        <HubRow emoji="memo" title="단어 추가" sub={d?.mine ? `내 단어 ${d.mine}개` : '모르는 단어 담기'} onClick={() => go('add')} />
+        <HubRow emoji="📏" title="어휘량 재기" sub={d?.s.myGrade ? `내 수준 ${d.s.myGrade}` : d?.lastPlacement ? `${d.lastPlacement.startLevel}부터` : '몇 단어쯤 아는지 재 봐요'} onClick={() => go('placement')} />
+        <HubRow emoji="➕" title="단어 추가" sub={d?.mine ? `내 단어 ${d.mine}개` : '모르는 단어 담기'} onClick={() => go('add')} />
       </HubGroup>
       <TourCoach id="tour-practice" when={!!d} />
     </HubScreen>
@@ -93,7 +94,7 @@ export function RecordsHub({ go, onHome }: { go: Go; onHome: () => void }) {
       </HubGroup>
       <HubGroup title="단어">
         <HubRow emoji="card-index-dividers" title="단어장" sub={d?.mine ? `내가 넣은 단어 ${d.mine}개 포함` : '모든 단어 찾아보기, 고치기'} onClick={() => go('words')} />
-        <HubRow emoji="check-mark-button" title="고른 단어" sub={d ? `알아요 ${d.picked.known}, 외울게요 ${d.picked.learn}` : ' '} onClick={() => go('decisions')} />
+        <HubRow emoji="🙋" title="고른 단어" sub={d ? `알아요 ${d.picked.known}, 외울게요 ${d.picked.learn}` : ' '} onClick={() => go('decisions')} />
         {d?.dex && <HubRow emoji="gem-stone" title="단어 카드 도감" sub={d.dex.faded ? `빛이 바랜 카드 ${d.dex.faded}장, 닦아 줄까요?` : `모은 카드 ${d.dex.total}장`} onClick={() => go('dex')} />}
       </HubGroup>
       <TourCoach id="tour-records" when={!!d} />
