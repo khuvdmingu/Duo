@@ -168,6 +168,8 @@ interface StudyProps {
   onMistakes?: () => void
   newCount?: number
   quick?: number
+  /** 1분 퀴즈에 낼 카드가 없을 때 학습 시작으로 (12/28) */
+  onStudy?: () => void
   /** 「다음 판 고르기」의 가벼운 코너 (지문, 귀 훈련 등) */
   onGo?: (to: LightGo) => void
 }
@@ -182,7 +184,7 @@ export function Study(p: StudyProps) {
   return <Round key={next?.n ?? 0} {...p} quick={next ? undefined : p.quick} plan={next?.plan} onAgain={again} />
 }
 
-function Round({ onExit, onDecisions, onMistakes, newCount, quick, onGo, plan, onAgain }: StudyProps & { plan?: NextPlan; onAgain: (plan: NextPlan) => void }) {
+function Round({ onExit, onStudy, onDecisions, onMistakes, newCount, quick, onGo, plan, onAgain }: StudyProps & { plan?: NextPlan; onAgain: (plan: NextPlan) => void }) {
   const [queue, setQueue] = useState<QueueItem[] | null>(null)
   const [strictEasy, setStrictEasy] = useState(false)
   const [current, setCurrent] = useState<QueueItem | null>(null)
@@ -1256,7 +1258,7 @@ function Round({ onExit, onDecisions, onMistakes, newCount, quick, onGo, plan, o
               heldQ.length
                 ? `${byCard ? '빈칸, 듣기' : '듣기'} ${heldQ.length}장은 ${byCard ? '「카드만」이라' : '소리를 꺼서'} 다음 공부로 미뤄 뒀어요.`
                 : quick
-                  ? palText('「오늘 학습 시작」에서 새 단어를 배우면 여기에 쌓여요. 키위는 그동안 낮잠 자는 중이에요.')
+                  ? palText('새 단어를 배우면 여기에 쌓여요. 키위는 그동안 낮잠 자는 중이에요.')
                   : '오늘 몫은 다 했어요. 내일 또 만나요!',
             )}
           </p>
@@ -1267,7 +1269,12 @@ function Round({ onExit, onDecisions, onMistakes, newCount, quick, onGo, plan, o
               {byCard ? '빈칸, 듣기도 풀기' : '소리 켜고 듣기도 풀기'}
             </Button>
           )}
-          <Button size="lg" className="w-full" onClick={onExit}>
+          {quick && onStudy && !heldQ.length && (
+            <Button size="lg" className="w-full" onClick={onStudy}>
+              새 단어 배우기
+            </Button>
+          )}
+          <Button size="lg" variant={quick && onStudy && !heldQ.length ? 'outline' : 'default'} className="w-full" onClick={onExit}>
             홈으로
           </Button>
         </div>

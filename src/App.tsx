@@ -268,6 +268,8 @@ export default function App() {
       setScreen('settings')
     } else setScreen(to as Screen)
   }
+  /** 낼 것이 없는 연습의 「새 단어 배우기」 (12/28) */
+  const toStudy = () => openFeature('study')
   /** 설정 안의 단추로 연 화면 */
   const openFromSettings = (to: 'tour' | 'widgets' | 'guide') => () => {
     setFromSettings(true)
@@ -312,7 +314,7 @@ export default function App() {
     case 'records':
       return <RecordsHub key={homeKey} go={setScreen} onHome={() => goTab('home')} />
     case 'study':
-      return <Study onExit={home} onDecisions={() => setScreen('decisions')} onMistakes={() => setScreen('mistakes-today')} newCount={newCount} quick={quick} onGo={openFeature} />
+      return <Study onExit={home} onDecisions={() => setScreen('decisions')} onMistakes={() => setScreen('mistakes-today')} newCount={newCount} quick={quick} onGo={openFeature} onStudy={toStudy} />
     case 'placement':
       return <CheckScreen key="placement" mode="placement" onExit={home} onScreening={() => setScreen('screening')} />
     case 'screening':
@@ -354,23 +356,27 @@ export default function App() {
     case 'reading':
       return <ReadingScreen onExit={home} />
     case 'confuse':
-      return <ConfuseScreen onExit={home} />
+      return <ConfuseScreen onExit={home} onStudy={toStudy} />
     case 'mistakes':
       return <MistakesScreen onExit={home} />
     case 'mistakes-today':
       return <MistakesScreen key="today" days={1} onExit={home} />
     case 'confuse-meaning':
-      return <ConfuseScreen key="meaning" kind="meaning" onExit={home} />
+      return <ConfuseScreen key="meaning" kind="meaning" onExit={home} onStudy={toStudy} />
     case 'translate':
-      return <TranslateScreen onExit={home} />
+      return <TranslateScreen onExit={home} onStudy={toStudy} />
     case 'compose':
-      return <ComposeScreen onExit={home} />
+      return <ComposeScreen onExit={home} onStudy={toStudy} />
     case 'listen':
       return (
         <ListenScreen
           onExit={() => {
             setListenAuto(false)
             home()
+          }}
+          onStudy={() => {
+            setListenAuto(false)
+            toStudy()
           }}
           key={listenKey}
           autoStart={listenAuto}

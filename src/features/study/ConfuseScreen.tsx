@@ -183,7 +183,7 @@ export async function buildRound(): Promise<Q[]> {
   return shuffle(out)
 }
 
-export function ConfuseScreen({ onExit, kind = 'spell' }: { onExit: () => void; kind?: ConfuseKind }) {
+export function ConfuseScreen({ onExit, onStudy, kind = 'spell' }: { onExit: () => void; /** 낼 것이 없을 때 학습 시작으로 */ onStudy: () => void; kind?: ConfuseKind }) {
   const [qs, setQs] = useState<Q[] | null>(null)
   const [i, setI] = useState(0)
   const [picked, setPicked] = useState<string | null>(null)
@@ -224,6 +224,11 @@ export function ConfuseScreen({ onExit, kind = 'spell' }: { onExit: () => void; 
           <p className="text-left text-muted-foreground">
             {meaning ? lines('연습할 짝이 아직 없어요. 뜻을 일주일 넘게 기억하는 단어가 늘면 뜻이 가까운 짝끼리 나와요.') : '연습할 짝이 아직 없어요.'}
           </p>
+        </div>
+        <div className="action-bar mt-auto flex flex-col">
+          <Button size="lg" className="w-full" onClick={onStudy}>
+            새 단어 배우기
+          </Button>
         </div>
       </div>
     )

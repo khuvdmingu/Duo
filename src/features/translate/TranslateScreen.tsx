@@ -35,7 +35,7 @@ const RATINGS: { r: Rating; label: string }[] = [
   { r: 'lost', label: '잘 모르겠어요' },
 ]
 
-export function TranslateScreen({ onExit }: { onExit: () => void }) {
+export function TranslateScreen({ onExit, onStudy }: { onExit: () => void; /** 낼 문장이 없을 때 학습 시작으로 */ onStudy: () => void }) {
   // 도중에 앱이 꺼졌으면 풀던 문장부터 (12/24)
   const [back] = useState(() => resumed<TranslateDraft>('translate'))
   const [round, setRound] = useState<TRound | null>(back?.round ?? null)
@@ -75,6 +75,11 @@ export function TranslateScreen({ onExit }: { onExit: () => void }) {
         <div className="flex flex-col items-center gap-4 p-8">
           <SceneArt name="emptysentence" />
           <p className="text-center text-muted-foreground">{lines('연습할 문장이 아직 없어요. 단어를 조금 배운 뒤에 다시 와요.')}</p>
+        </div>
+        <div className="action-bar mt-auto flex flex-col">
+          <Button size="lg" className="w-full" onClick={onStudy}>
+            새 단어 배우기
+          </Button>
         </div>
       </div>
     )

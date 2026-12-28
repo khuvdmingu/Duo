@@ -70,7 +70,7 @@ interface ComposeDraft {
   text: string
 }
 
-export function ComposeScreen({ onExit }: { onExit: () => void }) {
+export function ComposeScreen({ onExit, onStudy }: { onExit: () => void; /** 아직 열리지 않았을 때 학습 시작으로 */ onStudy: () => void }) {
   const [back] = useState(() => resumed<ComposeDraft>('compose'))
   const [mode, setMode] = useState<Pick3>(back?.mode ?? 'make')
   // 고치기를 한 지점에 모아 내기 (만들기 판 끝의 단추로만 켜지고, 연습을 바꾸면 꺼진다)
@@ -219,6 +219,7 @@ export function ComposeScreen({ onExit }: { onExit: () => void }) {
   if (phase === 'start' || !built?.lex)
     return (
       <StartView
+        onStudy={onStudy}
         built={built}
         failed={buildFailed}
         mode={mode}
@@ -287,6 +288,7 @@ export function ComposeScreen({ onExit }: { onExit: () => void }) {
 /* ---------------- 시작 창 ---------------- */
 
 function StartView({
+  onStudy,
   built,
   failed,
   mode,
@@ -297,6 +299,7 @@ function StartView({
   onStart,
   onExit,
 }: {
+  onStudy: () => void
   built: BuildResult | null
   failed?: boolean
   mode: Pick3
@@ -457,9 +460,16 @@ function StartView({
         )}
       </div>
       <div className="action-bar flex flex-col gap-2">
-        <Button size="lg" disabled={!built || !ready || !!built.blocked || !built.items.length} onClick={onStart}>
-          시작하기
-        </Button>
+        {/* 아직 못 여는 날에는 눌리지 않는 단추 대신 여는 길을 준다 (12/28) */}
+        {built?.blocked ? (
+          <Button size="lg" onClick={onStudy}>
+            새 단어 배우기
+          </Button>
+        ) : (
+          <Button size="lg" disabled={!built || !ready || !built.items.length} onClick={onStart}>
+            시작하기
+          </Button>
+        )}
       </div>
     </div>
   )

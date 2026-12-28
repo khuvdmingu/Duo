@@ -74,7 +74,7 @@ const SOURCES: { key: ListenSource; empty: string }[] = [
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms))
 const plain = (s: string) => s.replace(/[[\]]/g, '')
 
-export function ListenScreen({ onExit, autoStart = false }: { onExit: () => void; autoStart?: boolean }) {
+export function ListenScreen({ onExit, onStudy, autoStart = false }: { onExit: () => void; /** 배운 단어가 없을 때 학습 시작으로 */ onStudy: () => void; autoStart?: boolean }) {
   const [src, setSrc] = useState<ListenSource | null>(null)
   const [prefs, setPrefs] = useState<ListenPrefs | null>(null)
   const [words, setWords] = useState<Word[] | null>(null)
@@ -475,6 +475,11 @@ export function ListenScreen({ onExit, autoStart = false }: { onExit: () => void
           <>
             <SceneArt name={src === 'due' ? SCENE_TIDY : src === 'hard' ? SCENE_PERFECT : 'nolog'} className="self-center" />
             <p className="text-body text-muted-foreground">{lines(meta.empty)}</p>
+            {src === 'recent' && (
+              <Button className="self-center" onClick={onStudy}>
+                새 단어 배우기
+              </Button>
+            )}
           </>
         ) : ended ? (
           <>
