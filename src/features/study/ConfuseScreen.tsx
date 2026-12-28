@@ -183,6 +183,50 @@ export async function buildRound(): Promise<Q[]> {
   return shuffle(out)
 }
 
+interface Missed {
+  right: Q['options'][number]
+  picked: Q['options'][number]
+}
+
+/** 틀린 짝: 정답 위, 내가 고른 단어 아래. 누르면 두 단어를 차례로 읽어 준다 */
+function MissedList({ list }: { list: Missed[] }) {
+  // 단어마다 받아 둔 음성을 쓰게 따로 읽는다. 그 사이 다른 짝을 누르거나 나가면 둘째는 읽지 않는다
+  const turn = useRef(0)
+  useEffect(
+    () => () => {
+      turn.current++
+      speaker.stop()
+    },
+    [],
+  )
+  const say = async (a: string, b: string) => {
+    const t = ++turn.current
+    await speaker.speak(a)
+    if (t === turn.current) void speaker.speak(b)
+  }
+  return (
+    <section className="flex w-full flex-col gap-2 pt-2 text-left">
+      <h3 className="text-meta font-semibold text-muted-foreground">헷갈린 짝 {list.length}개, 누르면 읽어 줘요</h3>
+      {list.map(({ right, picked }, k) => (
+        <button key={k} className="flex flex-col gap-1 rounded-lg border bg-card px-4 py-3 text-left active:bg-muted" onClick={() => void say(right.lemma, picked.lemma)}>
+          {[right, picked].map((o) => (
+            <span key={o.lemma} className="flex items-baseline gap-2">
+              <span className="sr-only">{o.ok ? '정답' : '내가 고른 단어'}</span>
+              <span aria-hidden className={cn('w-4 shrink-0 text-center text-note font-bold', o.ok ? 'text-success' : 'text-danger')}>
+                {o.ok ? '✓' : '✗'}
+              </span>
+              <span lang="en" className="font-word text-lead font-semibold">
+                {o.lemma}
+              </span>
+              <span className="min-w-0 text-note break-keep text-muted-foreground">{o.ko}</span>
+            </span>
+          ))}
+        </button>
+      ))}
+    </section>
+  )
+}
+
 export function ConfuseScreen({ onExit, onStudy, kind = 'spell' }: { onExit: () => void; /** 낼 것이 없을 때 학습 시작으로 */ onStudy: () => void; kind?: ConfuseKind }) {
   const [qs, setQs] = useState<Q[] | null>(null)
   const [i, setI] = useState(0)
@@ -197,6 +241,8 @@ export function ConfuseScreen({ onExit, onStudy, kind = 'spell' }: { onExit: () 
   /** 「다음」으로 새 문제가 뜬 때 */
   const wentAt = useRef(-1000)
   const [score, setScore] = useState(0)
+  /** 틀린 문제: 끝 화면에서 정답과 고른 단어를 나란히 다시 본다 (12/28) */
+  const [missed, setMissed] = useState<Missed[]>([])
   const meaning = kind === 'meaning'
   const on = useBeat()
   const title = meaning ? '비슷한 뜻' : '헷갈리는 철자'
@@ -206,6 +252,7 @@ export function ConfuseScreen({ onExit, onStudy, kind = 'spell' }: { onExit: () 
     setI(0)
     setPicked(null)
     setScore(0)
+    setMissed([])
     void (meaning ? buildMeaningRound() : buildRound()).then(setQs)
   }
   useEffect(start, []) // eslint-disable-line react-hooks/exhaustive-deps
@@ -242,9 +289,10 @@ export function ConfuseScreen({ onExit, onStudy, kind = 'spell' }: { onExit: () 
         <div className="flex flex-1 flex-col items-center justify-center gap-4 px-6 text-center">
           <RoundEnd pic={<Emoji name={score >= qs.length * 0.8 ? 'trophy' : 'light-bulb'} className="size-20" />} score={score} good={score >= qs.length * 0.8} title={(n) => <>{qs.length}개 중 {n}개 맞혔어요</>}>
             <p className="text-sm text-muted-foreground">
-              {lines(meaning ? '뜻이 가까운 단어는 나란히 견줘 볼수록 또렷해져요. 채점에는 안 들어가요.' : '틀린 단어는 빈칸 카드로 철자를 한 번 더 연습해요.')}
+              {lines(!missed.length ? '모두 가려냈어요.' : meaning ? '뜻이 가까운 단어는 나란히 견줘 볼수록 또렷해져요. 채점에는 안 들어가요.' : '틀린 단어는 빈칸 카드로 철자를 한 번 더 연습해요.')}
             </p>
           </RoundEnd>
+          {missed.length > 0 && <MissedList list={missed} />}
         </div>
         <div className="action-bar flex flex-col gap-2">
           <Button size="lg" onClick={start}>
@@ -270,6 +318,8 @@ export function ConfuseScreen({ onExit, onStudy, kind = 'spell' }: { onExit: () 
     buzz(o.ok ? 12 : [20, 40, 20])
     // 맞았는지가 색으로만 보였다 (Duet U8). 소리는 단어 읽기와 겹치니 화면 읽기에만 알린다
     announce(o.ok ? '정답' : `오답, 정답은 ${q.word.lemma}`)
+    const right = q.options.find((x) => x.ok)
+    if (!o.ok && right) setMissed((m) => [...m, { right, picked: o }])
     if (o.ok) setScore((s) => s + 1)
     // 철자 구분에서 틀리면 빈칸 카드에 남긴다. 비슷한 뜻은 채점 없는 연습이지만 오답노트 「헷갈린 뜻」에는 남긴다 (12/10)
     else if (!meaning) void missSpelling(q.word.id, o.lemma, new Date(), { fmt: 'confuse' })
