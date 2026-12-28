@@ -245,6 +245,8 @@ export function ConfuseScreen({ onExit, onStudy, kind = 'spell' }: { onExit: () 
   const [score, setScore] = useState(0)
   /** 틀린 문제: 끝 화면에서 정답과 고른 단어를 나란히 다시 본다 (12/28) */
   const [missed, setMissed] = useState<Missed[]>([])
+  /** 틀린 철자를 빈칸 카드에 남기지 못했다 (저장 공간 부족) */
+  const [unsaved, setUnsaved] = useState(false)
   const meaning = kind === 'meaning'
   const on = useBeat()
   const title = meaning ? '비슷한 뜻' : '헷갈리는 철자'
@@ -256,6 +258,7 @@ export function ConfuseScreen({ onExit, onStudy, kind = 'spell' }: { onExit: () 
     setPicked(null)
     setScore(0)
     setMissed([])
+    setUnsaved(false)
     setFailed(false)
     ;(meaning ? buildMeaningRound() : buildRound()).then(setQs, (e) => {
       console.warn('짝 고르기 실패', e)
@@ -296,7 +299,7 @@ export function ConfuseScreen({ onExit, onStudy, kind = 'spell' }: { onExit: () 
         <div className="flex flex-1 flex-col items-center justify-center gap-4 px-6 text-center">
           <RoundEnd pic={<Emoji name={score >= qs.length * 0.8 ? 'trophy' : 'light-bulb'} className="size-20" />} score={score} good={score >= qs.length * 0.8} title={(n) => <>{qs.length}개 중 {n}개 맞혔어요</>}>
             <p className="text-sm text-muted-foreground">
-              {lines(!missed.length ? '모두 가려냈어요.' : meaning ? '뜻이 가까운 단어는 나란히 견줘 볼수록 또렷해져요. 채점에는 안 들어가요.' : '틀린 단어는 빈칸 카드로 철자를 한 번 더 연습해요.')}
+              {lines(unsaved ? '틀린 단어를 빈칸 카드에 남기지 못했어요. 폰의 저장 공간을 확인해 주세요.' : !missed.length ? '모두 가려냈어요.' : meaning ? '뜻이 가까운 단어는 나란히 견줘 볼수록 또렷해져요. 채점에는 안 들어가요.' : '틀린 단어는 빈칸 카드로 철자를 한 번 더 연습해요.')}
             </p>
           </RoundEnd>
           {missed.length > 0 && <MissedList list={missed} />}
@@ -329,8 +332,8 @@ export function ConfuseScreen({ onExit, onStudy, kind = 'spell' }: { onExit: () 
     if (!o.ok && right) setMissed((m) => [...m, { right, picked: o }])
     if (o.ok) setScore((s) => s + 1)
     // 철자 구분에서 틀리면 빈칸 카드에 남긴다. 비슷한 뜻은 채점 없는 연습이지만 오답노트 「헷갈린 뜻」에는 남긴다 (12/10)
-    else if (!meaning) void missSpelling(q.word.id, o.lemma, new Date(), { fmt: 'confuse' })
-    else void recordMeaningMix({ wordId: q.word.id, ko: o.ko, lemma: o.lemma, at: Date.now(), src: 'similar' })
+    else if (!meaning) void missSpelling(q.word.id, o.lemma, new Date(), { fmt: 'confuse' }).catch(() => setUnsaved(true))
+    else void recordMeaningMix({ wordId: q.word.id, ko: o.ko, lemma: o.lemma, at: Date.now(), src: 'similar' }).catch(() => {})
     void speaker.speak(q.word.lemma)
   }
 
