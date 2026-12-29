@@ -1,6 +1,7 @@
 # 품사에 맞는 발음과 단어 자료 24곳 (12/29)
 
-브랜치 `feat/android-word-voice`. `cloud/1228-duo` 의 `62b74e07a` 에서 갈라졌다. main 에 합치지 않았다.
+브랜치 `feat/android-word-voice`. `cloud/1228-duo` 의 `62b74e07a` 에서 갈라졌다.
+12/29 사용자 승인 「고친 뒤 Duo 공개」로 `cloud/1228-duo` 의 89개와 함께 main 에 합쳐 공개했다. 이어서 하는 작업은 main 에서 시작한다.
 이름이 `feat/android-*` 인 것은 GitHub 가 안드로이드 컴파일을 확인하게 하려는 것이다 (Releases 에는 올라가지 않는다).
 
 ## 고친 것
