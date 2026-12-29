@@ -21,6 +21,7 @@ import { fineMotion } from './lab'
 import { Fireworks } from './fine/Fireworks'
 import { SlamText, useSlide } from './fine/parts'
 import { BLANK, TRIES, cluesOf, cluesOpen, judge, knownLetters, loadRiddle, marks, saveRiddle, step, type Clue, type RiddlePast, type RiddleState } from './riddle'
+import { voiceText } from '@/speech/voiceFix'
 
 /* 「하루 한 단어」 화면 (12/24). 규칙은 riddle.ts. 맨 위에 글자 칸과 쓰는 칸을 두어 자판이 올라와도 새 단서가 보이게 */
 
@@ -217,7 +218,7 @@ export function RiddleScreen({ onExit }: { onExit: () => void }) {
             <h2 lang="en" className="font-word text-4xl font-bold">
               {cheer && fine ? <Hop text={word.lemma} /> : word.lemma}
             </h2>
-            <SpeakButton text={word.lemma} />
+            <SpeakButton text={voiceText(word)} />
           </div>
           <WordDetail word={word} allExamples answerFirst />
           {wrote.length > 0 && <Guesses wrote={wrote} answer={word.lemma} />}

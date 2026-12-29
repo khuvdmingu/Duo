@@ -10,6 +10,7 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
 import android.content.pm.ServiceInfo;
+import android.content.res.AssetFileDescriptor;
 import android.graphics.drawable.Icon;
 import android.media.AudioAttributes;
 import android.media.AudioFocusRequest;
@@ -340,7 +341,7 @@ public class ListenService extends Service {
             return;
         }
         duck(true);
-        if (s.path != null && new File(s.path).exists()) playMedia(s.path, s, g);
+        if (s.path != null && (s.path.startsWith(ASSET) || new File(s.path).exists())) playMedia(s.path, s, g);
         else if (s.url != null && !s.url.isEmpty()) playMedia(s.url, s, g);
         else speak(s, g);
     }
@@ -350,13 +351,20 @@ public class ListenService extends Service {
         runStep();
     }
 
+    /** 앱에 든 파일(assets)을 가리키는 앞글자: 품사마다 소리가 다른 단어 (src/speech/voiceFix.ts) */
+    private static final String ASSET = "asset:";
+
     private void playMedia(String src, Step s, int g) {
         releaseMp();
         MediaPlayer p = new MediaPlayer();
         mp = p;
         try {
             p.setAudioAttributes(new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build());
-            p.setDataSource(src);
+            if (src.startsWith(ASSET)) {
+                try (AssetFileDescriptor f = getAssets().openFd(src.substring(ASSET.length()))) {
+                    p.setDataSource(f.getFileDescriptor(), f.getStartOffset(), f.getLength());
+                }
+            } else p.setDataSource(src);
             p.setOnPreparedListener(x -> {
                 if (g != gen) return;
                 try {

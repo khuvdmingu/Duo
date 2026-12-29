@@ -146,6 +146,7 @@ pnpm icons        # 앱 아이콘 다시 만들기 → public/
 - 컴에서 [Kokoro-82M](https://huggingface.co/hexgrad/Kokoro-82M)(Apache-2.0, kokoro-js)으로 미리 만든 음성(opus)을 앱에 넣는다. 목소리는 미국식 af_heart.
 - 만들기: `work/duo-assets/tts` 에서 `node gen.mjs words` · `node gen.mjs sentences` (이미 만든 건 건너뜀) → `node scripts/audio-index.mjs ../duo-assets/tts` 가 `public/audio/{w,s}` 로 복사하고 `public/audio/index.json` 을 만든다.
 - 파일 이름은 글의 해시(`src/speech/audioKey.ts`, gen.mjs 와 같은 셈). 목록에 없는 글·영국식 억양·설정에서 끈 경우는 폰 음성(Web Speech API / 폰 TTS 엔진)으로 읽는다 (`src/speech/tts.ts`, `natural.ts`).
+- 품사에 따라 소리가 다른 단어(live 살다와 생방송의, wind 바람과 감다)는 글이 같아 파일도 같다. 따로 만든 파일을 `public/voice-fix/{f,fm}` 에 두고 먼저 튼다: 목록과 발음 기호 `src/speech/voiceFix.json`, 고르는 곳 `src/speech/voiceFix.ts`, 만들기 `scripts/voice-fix.py`. 표제어를 읽는 곳은 `speaker.speak(voiceText(word))` 로 부른다.
 
 ### 폴더
 

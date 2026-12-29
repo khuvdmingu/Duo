@@ -7,6 +7,7 @@ import { PosTag, SpeakButton } from '@/features/study/WordDetail'
 import { announce } from '@/lib/announce'
 import { sfx } from '@/lib/sfx'
 import { cn, plainDots } from '@/lib/utils'
+import { voiceText } from '@/speech/voiceFix'
 import { KNOW_LABEL } from '@/srs/progress'
 import type { TodayItem } from './todayData'
 import { guessPos, meet, saveMet, undoMet, type Met, type MetUndo } from './meetWord'
@@ -135,7 +136,7 @@ function Detail({ x, m, saved, onSave }: { x: TodayItem['w'][number]; m: Met; sa
         <PosTag pos={w?.pos ?? guessPos(x)} />
         {w?.level && <span className="rounded-full border px-2 py-0.5 text-cap font-semibold text-muted-foreground">{w.level}</span>}
         <span className="-my-2 -mr-2 ml-auto">
-          <SpeakButton text={x.w} />
+          <SpeakButton text={w ? voiceText(w, x.w) : x.w} />
         </span>
       </div>
       {w && w.source !== 'user' && <p className="text-note leading-5 break-keep">단어장 뜻: {sensesOf(w)}</p>}

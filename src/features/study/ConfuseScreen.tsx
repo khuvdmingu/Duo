@@ -25,6 +25,7 @@ import { useClearOfBar } from '@/lib/clearOfBar'
 import { scrollTop } from '@/lib/scrollMemory'
 import { missSpelling } from '@/srs/session'
 import { speaker } from '@/speech/tts'
+import { voiceText } from '@/speech/voiceFix'
 import { quizExampleAt, senseExamples } from './WordDetail'
 import { koParts } from '@/data/senses'
 import { eitherFits } from '@/data/sameMeaning'
@@ -55,7 +56,7 @@ interface Q {
   after: string
   answer: string
   /** ko2 = 둘째 뜻 (철자 구분에서만): 짝 그림이 둘째 뜻을 그린 단어가 있어서 그림 아래에는 두 뜻을 같이 쓴다 (adopt 의 입양하다, principal 의 교장) */
-  options: { lemma: string; ko: string; ok: boolean; ko2?: string }[]
+  options: { lemma: string; ko: string; ok: boolean; ko2?: string; say?: string }[]
   /** 철자 구분에서도 고르기 전에 해석을 보여 줄까 (문법 낱말끼리 품사까지 같은 짝, 문장에 다른 보기도 어울리는 단어) */
   hint?: boolean
 }
@@ -112,7 +113,7 @@ export async function buildMeaningRound(): Promise<Q[]> {
       before: t.before,
       after: t.after,
       answer: t.target,
-      options: shuffle([{ lemma: w.lemma, ko: w.ko, ok: true }, ...others.map((o) => ({ lemma: o.lemma, ko: o.ko, ok: false }))]),
+      options: shuffle([{ lemma: w.lemma, say: voiceText(w), ko: w.ko, ok: true }, ...others.map((o) => ({ lemma: o.lemma, say: voiceText(o), ko: o.ko, ok: false }))]),
     }
   }
   const order = [...shuffle(pool.filter((w) => stab.has(w.id))), ...shuffle(pool.filter((w) => !stab.has(w.id))).sort((a, b) => easy(a) - easy(b))]
@@ -165,7 +166,7 @@ export async function buildRound(): Promise<Q[]> {
       before: t.before,
       after: t.after,
       answer: t.target,
-      options: shuffle([{ lemma: w.lemma, ko: w.ko, ko2: w.moreSenses?.[0]?.ko, ok: true }, ...others.map((o) => ({ lemma: o.lemma, ko: o.ko, ko2: o.moreSenses?.[0]?.ko, ok: false }))]),
+      options: shuffle([{ lemma: w.lemma, say: voiceText(w), ko: w.ko, ko2: w.moreSenses?.[0]?.ko, ok: true }, ...others.map((o) => ({ lemma: o.lemma, say: voiceText(o), ko: o.ko, ko2: o.moreSenses?.[0]?.ko, ok: false }))]),
       // 문법 낱말끼리 품사까지 같거나, 읽어 보니 다른 보기도 문장에 어울리는 단어 (data/confuseHint.ts)
       hint: BOTH_FIT.has(w.id) || ODD_FIT.has(w.id) || (GRAMMAR_POS.has(w.pos) && others.some((o) => o.pos === w.pos)),
     }
@@ -211,7 +212,7 @@ function MissedList({ list }: { list: Missed[] }) {
     <section className="flex w-full flex-col gap-2 pt-2 text-left">
       <h3 className="text-meta font-semibold text-muted-foreground">헷갈린 짝 {list.length}개, 누르면 읽어 줘요</h3>
       {list.map(({ right, picked }, k) => (
-        <button key={k} className="flex flex-col gap-1 rounded-lg border bg-card px-4 py-3 text-left active:bg-muted" onClick={() => void say(right.lemma, picked.lemma)}>
+        <button key={k} className="flex flex-col gap-1 rounded-lg border bg-card px-4 py-3 text-left active:bg-muted" onClick={() => void say(right.say ?? right.lemma, picked.say ?? picked.lemma)}>
           {[right, picked].map((o) => (
             <span key={o.lemma} className="flex items-baseline gap-2">
               <span className="sr-only">{o.ok ? '정답' : '내가 고른 단어'}</span>
@@ -336,7 +337,7 @@ export function ConfuseScreen({ onExit, onStudy, kind = 'spell' }: { onExit: () 
     else if (!meaning) void missSpelling(q.word.id, o.lemma, new Date(), { fmt: 'confuse' }).catch(() => setUnsaved(true))
     else void recordMeaningMix({ wordId: q.word.id, ko: o.ko, lemma: o.lemma, at: Date.now(), src: 'similar' }).catch(() => {})
     // 「소리 끄기」면 저절로 읽지 않는다. 듣기 단추를 직접 누르면 난다 (12/28)
-    if (!isMuted()) void speaker.speak(q.word.lemma)
+    if (!isMuted()) void speaker.speak(voiceText(q.word))
   }
 
   return (

@@ -18,6 +18,7 @@ import type { Word } from '@/data/types'
 import { cn, plainDots } from '@/lib/utils'
 import { sfx } from '@/lib/sfx'
 import { speaker } from '@/speech/tts'
+import { voiceText } from '@/speech/voiceFix'
 import { introduceWord } from '@/srs/session'
 import { KNOW_LABEL, knowState } from '@/srs/progress'
 import { PosTag } from '@/features/study/WordDetail'
@@ -375,7 +376,7 @@ function WordPeek({ lemma, gloss, onClose }: { lemma: string; gloss?: string; on
           <span lang="en" className="font-word text-3xl font-bold" style={fitWord(lemma, 30, 160)}>{lemma}</span>
           {gPos && <PosTag pos={gPos} />}
           {w?.level && <span className="rounded-full border px-2 py-0.5 text-cap font-semibold text-muted-foreground">{w.level}</span>}
-          <button aria-label="발음 듣기" className="ml-auto grid size-12 shrink-0 place-items-center rounded-full text-muted-foreground active:bg-muted" onClick={() => void speaker.speak(lemma)}>
+          <button aria-label="발음 듣기" className="ml-auto grid size-12 shrink-0 place-items-center rounded-full text-muted-foreground active:bg-muted" onClick={() => void speaker.speak(w && (!gPos || w.pos === gPos) ? voiceText(w) : lemma)}>
             <Volume2 className="size-5" />
           </button>
         </div>

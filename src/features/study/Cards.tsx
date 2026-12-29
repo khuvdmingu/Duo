@@ -15,6 +15,7 @@ import { SLIDER_ZONES, acceptTyped, capBroken, gradeSelf, gradeSlider, gradeType
 import { Rating } from 'ts-fsrs'
 import type { Grade } from '@/srs/scheduler'
 import { speaker } from '@/speech/tts'
+import { voiceText } from '@/speech/voiceFix'
 import { autoSpeakOn, buzz, isMuted } from '@/lib/sfx'
 import { samePosGlosses } from './senseCue'
 import { Meaning, POS_KO, PosTag, Sentence, SpeakButton, WordDetail, exampleAt, exampleSense, quizExampleAt } from './WordDetail'
@@ -72,7 +73,7 @@ export function IntroCard({
   const [step, setStep] = useState<'guess' | 'check' | 'study'>('guess')
   useEffect(() => {
     setStep('guess')
-    if (autoSpeakOn()) void speaker.speak(word.lemma, rate)
+    if (autoSpeakOn()) void speaker.speak(voiceText(word), rate)
   }, [word.id]) // eslint-disable-line react-hooks/exhaustive-deps
   const tag = <span className="text-sm font-semibold text-primary">새 단어{word.level ? `, ${word.level}` : ''}</span>
 
@@ -131,7 +132,7 @@ function WordHead({ word, rate }: { word: Word; rate: number }) {
   return (
     <div className="flex flex-wrap items-center gap-2" onPointerDown={(e) => e.stopPropagation()}>
       <h2 lang="en" className="font-word text-4xl font-bold" style={fitWord(word.lemma, 36, 88)}>{word.lemma}</h2>
-      <SpeakButton text={word.lemma} rate={rate} />
+      <SpeakButton text={voiceText(word)} rate={rate} />
     </div>
   )
 }
@@ -173,7 +174,7 @@ export function MeaningCard({ word, rate, mode, onDone, exampleIndex = 0, sense,
     broke.current = { any: false, turned: false }
     setRevealedMs(null)
     // 카드 글자와 발음을 같이 (윗줄 「발음」, 12/11)
-    if (autoSpeakOn()) void speaker.speak(word.lemma, rate)
+    if (autoSpeakOn()) void speaker.speak(voiceText(word), rate)
   }, [word.id]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const reveal = () => {
@@ -613,7 +614,7 @@ export function ListeningCard({ word, rate, onDone }: { word: Word; rate: number
   const play = () => {
     if (plays >= 3) return
     setPlays((p) => p + 1)
-    void speaker.speak(word.lemma, rate)
+    void speaker.speak(voiceText(word), rate)
   }
   useEffect(() => {
     setPlays(0)
@@ -640,7 +641,7 @@ export function ListeningCard({ word, rate, onDone }: { word: Word; rate: number
           <span className="text-sm text-muted-foreground">{3 - plays}번 더 들을 수 있어요</span>
         </div>
         {/* wait 와 weight 처럼 소리가 같은 단어는 소리만으로 답이 하나가 아니라 뜻을 같이 보여 준다 (12/27) */}
-        {hasHomophone(word.lemma) && (
+        {hasHomophone(word.lemma, word.id) && (
           <div className="flex flex-col gap-1 rounded-md bg-muted px-3 py-2">
             <span className="text-meta text-muted-foreground">{lines('소리가 같은 단어가 있어요. 뜻을 보고 써 보세요.')}</span>
             <Meaning word={word} className="text-lg" showMore={false} />

@@ -22,6 +22,7 @@ import { cn, plainDots } from '@/lib/utils'
 import { acceptAlts } from '@/lib/wordForms'
 import { isMuted } from '@/lib/sfx'
 import { speaker } from '@/speech/tts'
+import { voiceText } from '@/speech/voiceFix'
 import { SPELL_KIND, answerOf, recentMistakes, spellPatterns, viewMistakes, type MissFilter, type MissSkill, type MissSort, type MistakeRow, type SpellKind, type WordMiss } from '@/srs/mistakes'
 import { acceptTyped, normalize } from '@/srs/grading'
 import { tipsFor, type Tip } from '@/srs/tips'
@@ -522,7 +523,7 @@ function Practice({ rows, onExit, tipsOf }: { rows: MistakeRow[]; onExit: () => 
     // 맞았는지 화면 읽기로도 (Duet U13)
     if (typing) announce(ok ? '정답' : `오답, 정답은 ${answer}`)
     // 「소리 끄기」면 저절로 읽지 않는다. 듣기 단추를 직접 누르면 난다 (12/28)
-    if (!isMuted()) void speaker.speak(answer)
+    if (!isMuted()) void speaker.speak(voiceText(r.word, answer))
   }
 
   return (
@@ -558,7 +559,7 @@ function Practice({ rows, onExit, tipsOf }: { rows: MistakeRow[]; onExit: () => 
           <>
             <p className="text-lead font-semibold">{plainDots(r.word.ko)}</p>
             {r.skill === 'listening' && (
-              <Button variant="outline" size="lg" className="self-start" onClick={() => void speaker.speak(answer)}>
+              <Button variant="outline" size="lg" className="self-start" onClick={() => void speaker.speak(voiceText(r.word, answer))}>
                 <Volume2 /> 듣기
               </Button>
             )}

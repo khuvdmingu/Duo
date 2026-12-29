@@ -14,7 +14,7 @@ export type WrongKind = 'form' | 'syn' | 'sound'
 export function wrongKind(word: Word, typed: string, answer: string): WrongKind | null {
   const t = normalize(typed)
   if (!t || t === normalize(answer)) return null
-  if (sameSound(t, answer)) return 'sound'
+  if (sameSound(t, answer, word.id)) return 'sound'
   const forms = [word.lemma, ...(word.irr?.forms ?? []).flatMap((f) => f.split('/')), ...formKinds(word).map(([f]) => f)].map((f) => f.trim().toLowerCase())
   if (forms.includes(t)) return 'form'
   if (word.syn?.some((s) => s.toLowerCase() === t)) return 'syn'

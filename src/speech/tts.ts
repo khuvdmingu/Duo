@@ -1,6 +1,7 @@
 import { Capacitor } from '@capacitor/core'
 import { TextToSpeech } from '@capacitor-community/text-to-speech'
 import { naturalKoUrls, naturalUrls, playNatural, stopNatural } from './natural'
+import { spokenText } from './voiceFix'
 import { bgmDuck } from '@/lib/bgm'
 import { hushAside } from '@/lib/sfx'
 
@@ -26,6 +27,7 @@ export interface VoiceInfo {
 
 export interface Speaker {
   available(): boolean
+  /** 표제어는 voiceText(word) 를 넘긴다: 품사에 맞는 소리를 고른다 (voiceFix.ts) */
   speak(text: string, rate?: number): Promise<void>
   /** 한국어로 읽기 (듣기 모드에서 뜻 읽어 주기) */
   speakKo(text: string, rate?: number): Promise<void>
@@ -244,7 +246,7 @@ export const speaker: Speaker = {
         }
       }
       if (!live()) return
-      return await base.speak(text, rate)
+      return await base.speak(spokenText(text), rate)
     } finally {
       if (live()) duck(false)
     }

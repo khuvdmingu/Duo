@@ -22,6 +22,7 @@ import tagDefs from '../../../data/lexicon/tags.json'
 import { fitBox, fitWord } from '@/lib/fitWord'
 import { RecallSheet, recallable } from './RecallSheet'
 import { searchKey, searchRank } from './wordSearch'
+import { voiceText } from '@/speech/voiceFix'
 
 const TAGS: { key: string; ko: string }[] = [...tagDefs.topics, ...tagDefs.traits]
 const TAG_KO = Object.fromEntries(TAGS.map((t) => [t.key, t.ko]))
@@ -658,7 +659,7 @@ function WordSheet({ word, card, onClose }: { word: Word; card?: CardRow; onClos
       <div className="flex flex-1 flex-col gap-5 px-4 pt-2 pb-4">
         <div className="flex flex-wrap items-center gap-2">
           <h2 lang="en" className="font-word text-4xl font-bold" style={fitWord(w.lemma, 36, 48)}>{w.lemma}</h2>
-          <SpeakButton text={w.lemma} />
+          <SpeakButton text={voiceText(w)} />
           {w.level && <span className="text-sm text-muted-foreground">{w.level}</span>}
         </div>
         {(restPos.length > 0 || (w.tags?.length ?? 0) > 0) && (

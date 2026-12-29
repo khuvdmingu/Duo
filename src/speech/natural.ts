@@ -1,5 +1,6 @@
 import { Capacitor } from '@capacitor/core'
 import { audioKey } from './audioKey'
+import { fixPath, isFixed, type FixKind } from './voiceFix'
 import { localUrl, packStatus, remoteUrl } from '@/native/audioPack'
 
 /*
@@ -8,6 +9,7 @@ import { localUrl, packStatus, remoteUrl } from '@/native/audioPack'
  * - 예문: public/audio/s/<key>.ogg (있을 때만)
  * 목록(public/audio/index.json)에 없는 글은 폰 음성으로 읽는다 (tts.ts).
  * 만드는 법: work/duo-assets/tts/gen.mjs (README 「자연스러운 발음」)
+ * 12/29: 품사마다 소리가 다른 단어(live 살다)와 그 단어가 든 예문은 앱에 든 바로 읽은 파일이 먼저다 (voiceFix.ts).
  * 12/7: 안드로이드 앱(APK)에는 음성 파일이 없다. 받아 둔 묶음(files/audio) → GitHub Pages → 폰 음성 순 (native/audioPack.ts)
  */
 const BASE = import.meta.env.BASE_URL
@@ -46,8 +48,8 @@ function loadIndex(): Promise<void> {
   return loading
 }
 
-/** 이 글의 미리 만든 음성: 어느 묶음의 어떤 파일인지 (없으면 null). 번갈아면 부를 때마다 목소리를 고른다 */
-export async function naturalPick(text: string): Promise<{ kind: Kind; key: string } | null> {
+/** 이 글의 미리 만든 음성: 어느 묶음의 어떤 파일인지 (없으면 null). 번갈아면 부를 때마다 목소리를 고른다. f·fm = 앱에 든 바로 읽은 파일 */
+export async function naturalPick(text: string): Promise<{ kind: Kind | FixKind; key: string } | null> {
   await loadIndex()
   const k = audioKey(text)
   // 번갈아: 글(해시 끝자리) + 날짜 + 이번에 들은 횟수로 → 같은 단어도 들을 때마다·날마다 바뀐다
@@ -60,6 +62,8 @@ export async function naturalPick(text: string): Promise<{ kind: Kind; key: stri
   }
   const order: Kind[] = male ? ['wm', 'sm', 'xm', 'w', 's', 'x'] : ['w', 's', 'x', 'wm', 'sm', 'xm']
   const kinds = Capacitor.isNativePlatform() ? ((await packStatus())?.kinds ?? {}) : null
+  // 남자 목소리는 남자 단어 묶음을 쓰는 곳에서만 (웹판이나 묶음을 안 받은 앱은 다른 단어가 모두 여자 목소리다)
+  if (isFixed(k)) return { kind: male && (kinds ? !!kinds.wm : index!.wm.size > 0) ? 'fm' : 'f', key: k }
   for (const kind of order) {
     if (kinds && MALE.has(kind) && !kinds[kind]) continue
     if (index![kind].has(k)) return { kind, key: k }
@@ -88,6 +92,7 @@ export async function naturalKoUrls(text: string): Promise<string[]> {
 export async function naturalUrls(text: string): Promise<string[]> {
   const p = await naturalPick(text)
   if (!p) return []
+  if (p.kind === 'f' || p.kind === 'fm') return [`${BASE}${fixPath(p.kind, p.key)}`]
   if (!Capacitor.isNativePlatform()) return [`${BASE}audio/${p.kind}/${p.key}.ogg`]
   await packStatus()
   const local = localUrl(p.kind, p.key)

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { speaker } from '@/speech/tts'
+import { voiceText } from '@/speech/voiceFix'
 import { SCENE_DONE, SceneArt } from '@/components/SceneArt'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
@@ -664,7 +665,7 @@ export function CheckScreen({ mode, onExit, onDecisions, onScreening, onPlacemen
         />
         {/* 카드 글자와 발음을 같이 (윗줄 「발음」, 12/11) */}
         {/* 열쇠는 아래 카드와 달라야 한다: 둘 다 i 면 React 가 같은 칸으로 헷갈린다 (12/22) */}
-        <SpeakOnShow key={`say-${i}`} text={w.lemma} />
+        <SpeakOnShow key={`say-${i}`} text={voiceText(w)} />
         {/* 위 가운데 친구는 위 막대 바로 아래, 진행 막대 위에 선다 (StudyBuddy, 12/13) */}
         {buddyPos === 'top' && buddyShow === 'always' && <div aria-hidden className="h-14 shrink-0 [body:has(:is(input:not([type=range]),textarea):focus)_&]:h-2" />}
         <div className="px-4">

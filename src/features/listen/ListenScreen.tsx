@@ -12,6 +12,7 @@ import { db } from '@/db/db'
 import type { Word } from '@/data/types'
 import { cn, plainDots } from '@/lib/utils'
 import { speaker } from '@/speech/tts'
+import { voiceText } from '@/speech/voiceFix'
 import { PosTag, exampleAt } from '@/features/study/WordDetail'
 import { targetOf } from '@/data/load'
 import { fitWord } from '@/lib/fitWord'
@@ -342,7 +343,7 @@ export function ListenScreen({ onExit, onStudy, autoStart = false }: { onExit: (
         if (run.current !== me) return
         setRevealed(true)
         setStep('word')
-        await speaker.speak(w.lemma, rate)
+        await speaker.speak(voiceText(w), rate)
         await wait(400 * g)
         if (run.current !== me) return
         if (p.readKo && w.ko) {
@@ -355,7 +356,7 @@ export function ListenScreen({ onExit, onStudy, autoStart = false }: { onExit: (
         setStep('word')
         for (let r = 0; r < p.repeat; r++) {
           // 두 번째부터는 조금 천천히
-          await speaker.speak(w.lemma, r === 0 ? rate : rate * 0.85)
+          await speaker.speak(voiceText(w), r === 0 ? rate : rate * 0.85)
           await wait((r < p.repeat - 1 ? 500 : 400) * g)
           if (run.current !== me) return
         }

@@ -13,10 +13,10 @@ bail bale|band banned|bare bear|base bass|be bee|beat beet|berry bury|berth birt
 boar bore|boarder border|bolder boulder|born borne|brake break|bread bred|but butt|buy by bye|canvas canvass|capital capitol|carat carrot|cash cache
 cast caste|ceiling sealing|cell sell|censor sensor|cent scent sent|cents sense|cereal serial|chance chants|chord cord|cite sight site|clause claws
 close clothes|coarse course|colonel kernel|complement compliment|core corps|council counsel|councillor counsellor|creak creek|crews cruise|cue queue
-currant current|cymbal symbol|dam damn|dear deer|descent dissent|dew due|die dye|discreet discrete|draft draught|dual duel|earn urn|eight ate
+currant current|cymbal symbol|dam damn|dear deer|descent dissent|desert dessert|dew do due|die dye|discreet discrete|draft draught|dual duel|earn urn|eight ate
 ensure insure|eye i|faint feint|fair fare|feat feet|fir fur|flair flare|flea flee|flew flu|flour flower|for four|foreword forward|forth fourth|foul fowl
 gait gate|gene jean|gilt guilt|gorilla guerrilla|grate great|groan grown|guessed guest|hair hare|hall haul|hay hey|heal heel|hear here|heard herd
-heroin heroine|hi high|higher hire|him hymn|hoarse horse|hole whole|holy wholly|hostel hostile|hour our|idle idol|allusion illusion|in inn|key quay
+heroin heroine|hi high|higher hire|him hymn|hoarse horse|hole whole|holy wholly|hostel hostile|hour our|hours ours|idle idol|allusion illusion|in inn|key quay
 knead need|knew new|knight night|knot not|know no|knows nose|lain lane|ladder latter|leader liter|leak leek|leased least|lessen lesson|loan lone
 made maid|mail male|main mane|maize maze|manner manor|marshal martial|meat meet|medal metal meddle|might mite|miner minor|missed mist|moose mousse
 morning mourning|muscle mussel|naval navel|none nun|oar or ore|oh owe|one won|packed pact|pail pale|pain pane|pair pear|passed past|patience patients
@@ -40,8 +40,11 @@ const GROUP_OF: ReadonlyMap<string, readonly string[]> = new Map(HOMOPHONES.flat
 const TWINS = [['license', 'licence'], ['program', 'programme'], ['ton', 'tonne']]
 export const soundTwins = (lemma: string): string[] => TWINS.find((g) => g.includes(lemma.toLowerCase()))?.filter((x) => x !== lemma.toLowerCase()) ?? []
 
-/** 소리만 듣고는 다른 단어와 가를 수 없는 단어인지 */
-export const hasHomophone = (lemma: string) => GROUP_OF.has(lemma.toLowerCase())
+/** 품사에 따라 소리가 달라, 위 묶음에 글자가 있어도 그 품사로는 소리가 같지 않은 카드 (12/29). desert(사막)와 dessert, tear(찢다)와 tier */
+const OTHER_SOUND = new Set(['desert#n', 'tear#v', 'close#adj', 'close#adv'])
+
+/** 소리만 듣고는 다른 단어와 가를 수 없는 단어인지. 카드 번호를 알면 품사까지 본다 */
+export const hasHomophone = (lemma: string, id = '') => !OTHER_SOUND.has(id) && GROUP_OF.has(lemma.toLowerCase())
 
 /** 두 단어의 소리가 같은지 (같은 단어면 false) */
-export const sameSound = (a: string, b: string) => a.toLowerCase() !== b.toLowerCase() && !!GROUP_OF.get(a.toLowerCase())?.includes(b.toLowerCase())
+export const sameSound = (a: string, b: string, id = '') => !OTHER_SOUND.has(id) && a.toLowerCase() !== b.toLowerCase() && !!GROUP_OF.get(a.toLowerCase())?.includes(b.toLowerCase())

@@ -11,6 +11,7 @@ import { bgmPoolFor } from '@/lib/bgm'
 import { listMyMusic, myMusicPath, myMusicReady } from '@/lib/myMusic'
 import { targetOf } from '@/data/load'
 import { koKey, naturalPick } from '@/speech/natural'
+import { fixPath, spokenText, voiceText } from '@/speech/voiceFix'
 import { localPath, packStatus, remoteUrl } from '@/native/audioPack'
 import { nativeListen, playerPrepare, playerState, type ListenItem, type ListenStep, type PlayerState } from '@/native/listenPlayer'
 
@@ -290,8 +291,9 @@ const plainEx = (s: string) => s.replace(/[[\]]/g, '')
 /** 영어 한 마디: 받아 둔 파일 → 인터넷 → 폰 음성 순으로 서비스가 고른다 */
 async function enStep(text: string, rel = 1, mark?: ListenStep['mark']): Promise<ListenStep> {
   const pick = await naturalPick(text)
-  const step: ListenStep = { t: 'say', lang: 'en', text, rel, ...(mark ? { mark } : {}) }
-  if (pick) {
+  const step: ListenStep = { t: 'say', lang: 'en', text: spokenText(text), rel, ...(mark ? { mark } : {}) }
+  if (pick?.kind === 'f' || pick?.kind === 'fm') step.path = `asset:public/${fixPath(pick.kind, pick.key)}`
+  else if (pick) {
     const path = localPath(pick.kind, pick.key)
     if (path) step.path = path
     const url = remoteUrl(pick.kind, pick.key)
@@ -328,14 +330,14 @@ export async function stepsFor(w: Word, p: ListenPrefs): Promise<ListenStep[]> {
     out.push(pause(900 * g))
     if (t.after.trim()) out.push(await enStep(t.after))
     out.push(pause(p.think * 1000))
-    out.push(await enStep(w.lemma, 1, 'word'))
+    out.push(await enStep(voiceText(w), 1, 'word'))
     out.push(pause(400 * g))
     if (p.readKo && ko) out.push(await koStep(ko, 'ko'))
     out.push(pause(900 * g))
     return out
   }
   for (let r = 0; r < p.repeat; r++) {
-    out.push(await enStep(w.lemma, r === 0 ? 1 : 0.85, r === 0 ? 'word' : undefined))
+    out.push(await enStep(voiceText(w), r === 0 ? 1 : 0.85, r === 0 ? 'word' : undefined))
     out.push(pause((r < p.repeat - 1 ? 500 : 400) * g))
   }
   if (p.readKo && ko) {
