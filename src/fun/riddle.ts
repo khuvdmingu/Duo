@@ -48,6 +48,20 @@ export const hideWord = (text: string, w: Word) => plainExample(text.replace(/\[
 
 const example = (w: Word) => w.examples.find((e) => !(e.s ?? 0) && /\[.+?\]/.test(e.en))
 
+/** 흔한 말이라 답의 한 토막으로 읽히지 않는 것 (reliable: 「able to be trusted」, cover: 「goes over」) */
+const PLAIN = new Set(['able', 'over'])
+/**
+ * 풀이의 낱말이 답의 앞이나 뒤 토막인지 (12/29). battlefield: 「a place where a battle ...」, novelist: 「a person who writes novels」.
+ * 앞 다섯 글자가 같은 말(destruction: 「destroying」)도 답을 말해 준다. 단어 3,300개 가운데 75개가 여기에 걸린다.
+ * 새로 고를 때만 본다: riddleable 에 넣으면 앱을 올린 날 풀던 문제가 다른 단어로 바뀐다
+ */
+export const partInDef = ({ lemma, def = '' }: Pick<Word, 'lemma' | 'def'>) =>
+  (def.toLowerCase().match(/[a-z]{4,}/g) ?? []).some((t) => {
+    const s = t.replace(/(?:ies|es|s|ing|ed)$/, '')
+    if (PLAIN.has(t)) return false
+    return (s.length >= 4 && (lemma.startsWith(s) || lemma.endsWith(s))) || (lemma.length >= 6 && t.slice(0, 5) === lemma.slice(0, 5))
+  })
+
 /** 수수께끼로 낼 수 있는 단어: 한 낱말, 4~12글자, 영어 풀이와 예문이 있고, 풀이에 답이 들어 있지 않다 */
 export function riddleable(w: Word): boolean {
   if (!/^[a-z]{4,12}$/.test(w.lemma) || !w.ko || !w.def || !example(w)) return false
@@ -132,7 +146,7 @@ export function pickRiddle(words: readonly Word[], cards: readonly Pick<CardRow,
     const x = by.get(c.wordId) ?? { due: Infinity, reps: 0 }
     by.set(c.wordId, { due: Math.min(x.due, c.due), reps: x.reps + (c.skill === 'meaning' ? c.fsrs.reps : 0) })
   }
-  const ok = words.filter((w) => w.status === 'learning' && !o.avoid.has(w.id) && (by.get(w.id)?.reps ?? 0) >= 1 && riddleable(w))
+  const ok = words.filter((w) => w.status === 'learning' && !o.avoid.has(w.id) && (by.get(w.id)?.reps ?? 0) >= 1 && riddleable(w) && !partInDef(w))
   // 내일 복습까지 비켜 가고, 그런 단어가 없으면 오늘 복습만 비켜 간다
   for (const days of [2, 1]) {
     const after = startOfDayOffset(days, o.now)

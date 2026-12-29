@@ -4,7 +4,7 @@ import { db, getKV, setKV } from '@/db/db'
 import type { CardRow, Word } from '@/data/types'
 import { word } from '@/srs/testkit'
 import { startOfDayOffset } from '@/lib/utils'
-import { BLANK, TRIES, cluesOf, cluesOpen, judge, knownLetters, loadRiddle, marks, pickRiddle, riddleToday, riddleable, saveRiddle, step, type RiddleState } from './riddle'
+import { BLANK, TRIES, cluesOf, cluesOpen, judge, knownLetters, loadRiddle, marks, partInDef, pickRiddle, riddleToday, riddleable, saveRiddle, step, type RiddleState } from './riddle'
 
 const w = (lemma: string, o: Partial<Word> = {}): Word =>
   word({
@@ -40,6 +40,24 @@ describe('하루 한 단어: 단서', () => {
     expect(riddleable(w('abandon', { def: undefined }))).toBe(false)
     expect(riddleable(w('ice cream'))).toBe(false)
     expect(riddleable(w('abandon', { userEdited: true }))).toBe(false)
+  })
+})
+
+describe('하루 한 단어: 답의 한 토막이 나오는 풀이 (12/29)', () => {
+  it('앞뒤 토막이나 앞 다섯 글자가 같은 말을 찾는다', () => {
+    expect(partInDef(w('battlefield', { def: 'a place where a battle is taking place' }))).toBe(true)
+    expect(partInDef(w('novelist', { def: 'a person who writes novels' }))).toBe(true)
+    expect(partInDef(w('destruction', { def: 'the act of destroying something' }))).toBe(true)
+    expect(partInDef(w('reliable', { def: 'able to be trusted to work well' }))).toBe(false)
+    expect(partInDef(w('abandon'))).toBe(false)
+  })
+
+  it('새로 고를 때는 내지 않고, 이미 낸 오늘 문제는 그대로 둔다', async () => {
+    const n = w('novelist', { def: 'a person who writes novels', examples: [{ en: 'She is a [novelist].', ko: '' }] })
+    expect(pickRiddle([n], [card(n.id, far)], { day: '2026-12-24', avoid: new Set(), now: NOW })).toBeNull()
+    await db.words.put(n)
+    await setKV('riddle', { day: '2026-12-24', id: n.id, guesses: ['writer'] })
+    expect((await loadRiddle(NOW))?.state.guesses).toEqual(['writer'])
   })
 })
 
