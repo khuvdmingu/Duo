@@ -3060,3 +3060,14 @@ withdraw|↔submit|철회하다
 year-round|↔seasonal|연중 계속되는
 yield|surrender|굴복하다
 youth|adolescent|청소년, 젊은이
+tough|↔delicate|질긴, 튼튼한
+modest|↔grand|소박한
+humble|↔grand|소박한
+presence|attendance|참석
+volume|capacity|용적, 부피
+performance|execution|이행, 수행
+fortune|fate|운명, 운
+guard|patrol|경비, 감시
+appeal|petition|호소, 탄원
+consider|regard|여기다
+taste|sample|맛보기

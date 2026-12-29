@@ -17,7 +17,7 @@ rent rental|plan planning|scheme planning|initiative planning|cinema film|cinema
 hub core|horror panic|approach means|conflict confrontation|making manufacturing|equity equality|workforce personnel|consciousness realization
 sympathy mercy|master specialist|master professional|wage earnings|zone territory|fraction proportion|interval divide|divide inequality|count sum
 duty accountability|high summit|disruption interference|administrator supervisor|adolescent youngster|attorney solicitor|merchant vendor|outlook prediction
-produce yield|examination screening
+produce yield|examination screening|convincing credible|clash fighting|depict illustrate|powerful robust|effect result
 nothing none|but besides|whereas whilst
 giant vast|massive vast|glad thrilled|overall entire|actual authentic|sincere authentic|apparent visible|stark apparent|equal identical
 determined decisive|plain straightforward|powerful intense|principal prominent|central primary|central chief|senior upper|superior upper|marginal minimal
