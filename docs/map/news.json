@@ -1,5 +1,406 @@
 [
  {
+  "date": "2026-12-23",
+  "head": "1384463d4",
+  "items": [
+   {
+    "k": "커밋",
+    "t": "지난 판(2026-12-22) 뒤로 앱 커밋 52개"
+   },
+   {
+    "k": "새 파일",
+    "t": "scripts/charkit.mjs — 캐릭터 도구 (12/23): 앱 그림 코드를 그대로 돌려 PNG 로 뽑는다. 파이썬도 브라우저도 필요 없다 (node 22.6 이상) node scripts/charkit.mjs board <나올.png> [친구,…|@food|@all] 친구마다 여러 자세 (새 친구를 만들고 맨 먼저 본다) …",
+    "p": "scripts/charkit.mjs"
+   },
+   {
+    "k": "새 파일",
+    "t": "scripts/face-sheet.mjs — 주접 채팅 픽셀 프로필 표 (12/22): src/fun/emote.ts 를 그대로 돌려 색 칸을 JSON 으로 낸다. 줄마다 캐릭터나 소품, 칸마다 표정. node --experimental-transform-types --no-warnings scripts/face-sheet.mjs > faces.json",
+    "p": "scripts/face-sheet.mjs"
+   },
+   {
+    "k": "새 파일",
+    "t": "scripts/meme-sheet.mjs — 밈 짤 장면 띠 (12/22): src/fun/memeScenes.ts 를 그대로 돌려 장면마다 여덟 컷을 PNG 로 뽑는다. node scripts/meme-sheet.mjs <나올 폴더> [장면…] (node 22.6 이상) node scripts/meme-sheet.mjs <폴더> shock@0.4,0.6,1.2 # 때를 골라서",
+    "p": "scripts/meme-sheet.mjs"
+   },
+   {
+    "k": "새 파일",
+    "t": "src/charkit/body.ts — 몸을 그릴 때 같이 쓰는 것 (12/23, clawdFriends.ts 에서 옮김): 자세 읽기 · 눈 · 짧은 팔다리",
+    "p": "src/charkit/body.ts"
+   },
+   {
+    "k": "새 파일",
+    "t": "src/charkit/check.ts — 친구 규격 검사 (12/23). 새 친구가 docs/char-system.md 의 규격을 지키는지 본다. 어긋난 것을 글로 돌려준다 (없으면 빈 목록) node scripts/charkit.mjs check americano · 시험 charkit.test.ts 는 모든 친구에 돌린다",
+    "p": "src/charkit/check.ts"
+   },
+   {
+    "k": "새 파일",
+    "t": "src/charkit/drafts/region.ts — 우리 동네 친구 시안 (12/23, 사용자: 「대한민국 지역 중에 넣을만한 캐릭터 있나 보자, 제주는 감귤 같이」). 아직 앱에 넣지 않은 후보다. 고른 것만 friends/region.ts 로 옮긴다. 앱은 이 파일을 읽지 않으므로 용량이 늘지 않는다. …",
+    "p": "src/charkit/drafts/region.ts"
+   },
+   {
+    "k": "새 파일",
+    "t": "src/charkit/friend.ts — 친구 하나의 정의 (12/23). 새 친구는 이 모양의 객체 하나로 끝난다. 규격과 만드는 순서는 docs/char-system.md 보기: friends/food.ts · 규격 검사: check.ts (시험 charkit.test.ts 가 모든 친구에 돌린다)",
+    "p": "src/charkit/friend.ts"
+   },
+   {
+    "k": "새 파일",
+    "t": "src/charkit/friends/food.ts — 먹을거리 친구 (12/23, 사용자: 「아아 같은 상징적인 음식 캐릭터도 넣자, 그동안 핫했던 먹방 음식들」). 상표나 특정 가게 모양은 쓰지 않는다. 음식 하나만 봐도 알아보게 윤곽 한 가지, 색 셋, 무늬 한 가지로 줄였다. 눈은 늘 밝은 자리(컵 홀더 · 빵 · 냄비)에 둔다. 규격은 docs/char-system.md",
+    "p": "src/charkit/friends/food.ts"
+   },
+   {
+    "k": "새 파일",
+    "t": "src/charkit/fx.ts — 반 칸 효과 (12/23): 얼음 자국 · 튀는 가루 · 눈구름 · 반짝임. 모두 Raster 에 찍는다. k = 진행 0~1 이고 끝나면 스스로 사라진다",
+    "p": "src/charkit/fx.ts"
+   },
+   {
+    "k": "새 파일",
+    "t": "src/charkit/keys.ts — 열쇠 장면 (12/23): 몸짓 하나를 「몇 초에 어떤 값」으로 적는다. 뛰기 · 멈춤 같은 짧은 박자는 components/motionKit.ts",
+    "p": "src/charkit/keys.ts"
+   },
+   {
+    "k": "새 파일",
+    "t": "src/charkit/raster.ts — 반 칸 판 (12/23): 소품과 효과를 한 칸의 절반 크기로 찍는다. 좌표는 칸 단위, x = 몸 가운데에서 앞으로, y = 땅에서 위로. 몸을 기울이거나 돌려도 점은 격자에 맞춰 떨어지므로 흐려지지 않는다",
+    "p": "src/charkit/raster.ts"
+   },
+   {
+    "k": "새 파일",
+    "t": "src/charkit/scene.ts — 장면 그리기 (12/23): 지금 있는 몸(clawdCells)을 반 칸 판에 돌려 찍고 모자 · 스케이트 · 소품을 얹는다. 몸짓은 Scene 하나를 돌려주는 함수(Play)로 쓴다. 보기는 components/clawdRich.ts",
+    "p": "src/charkit/scene.ts"
+   },
+   {
+    "k": "새 파일",
+    "t": "src/components/RecallScale.tsx — 「떠올릴 확률」 눈금 (12/23, 사용자: 노모그램 제안의 다음 것 「기억률 설명」): 카드 한 장의 기억 곡선을 눈금 한 줄로 읽는다. 위쪽은 복습하고 지난 날(고른 간격), 아래쪽은 떠올릴 확률(고르지 않은 간격). 처음 며칠에 빨리 잊고 뒤로 갈수록 천천히 잊어서 아래쪽 숫자 사이가 왼쪽은 좁고 오른쪽은 넓다. …",
+    "p": "src/components/RecallScale.tsx"
+   },
+   {
+    "k": "새 파일",
+    "t": "src/components/ScaleBar.tsx — 양쪽 눈금 한 줄 (12/23): 노모그램(계산 도표)의 양쪽 눈금처럼 줄 위쪽과 아래쪽에 서로 다른 값을 적고, 손잡이를 끌어 한쪽 값으로 다른 쪽 값을 읽는다. 「하루 시간을 바꾸면」(features/stats/MinuteScale.tsx)과 「떠올릴 확률」(components/RecallScale.tsx)이 같이 쓴다. …",
+    "p": "src/components/ScaleBar.tsx"
+   },
+   {
+    "k": "새 파일",
+    "t": "src/components/actTalk.ts — 몸짓에 맞춘 대사 (12/23): 장식을 달 때, 눈싸움할 때, 물 줄 때처럼 그 순간에 한마디 하고 옆 친구가 받아 준다. 무대(KiwiStage)가 몸짓이 시작될 때 하나를 골라 머리 위에 띄운다. 이때는 평소 대사(홈 stageLines · friendTalk)를 잠깐 가린다. 말투는 홈 친구들끼리 하는 말과 같게: 이모지로 시작, 열세 글자 안팎",
+    "p": "src/components/actTalk.ts"
+   },
+   {
+    "k": "새 파일",
+    "t": "src/components/clawdFriends.ts — 새 친구들 (12/22): 꽃게(예전 소라게) · 눈사람 · 펭귄 · 순록 · 병아리 · 문어 · 호박이. clawd.ts 가 이어 붙여 쓴다. 칸 자리는 Clawd 와 같다: 18칸 × 10줄, 몸 0~7줄, 다리 8~9줄 (앉으면 땅이 7줄 아래라 다리를 안 그린다). 어두운 무대에서도 눈이 보이게, 눈은 늘 밝은 몸이나 흰 눈알 위에 둔다 …",
+    "p": "src/components/clawdFriends.ts"
+   },
+   {
+    "k": "새 파일",
+    "t": "src/components/clawdRich.ts — 풍부한 몸짓 (12/23): 몸은 큰 칸 그대로, 소품은 반 칸으로 촘촘히. 몸 전체가 기울고 다리가 따로 뻗고 뒷모습까지 돈다. 사용자가 준 레퍼런스에서 가져온 원리 (그림은 새로 그렸다): 1) 두 가지 크기: 몸 = 한 칸, 모자 · 스케이트 · 눈덩이 = 반 칸에 명암 세 단계 2) …",
+    "p": "src/components/clawdRich.ts"
+   },
+   {
+    "k": "새 파일",
+    "t": "src/components/clawdSeason.ts — 계절 몸짓과 소품 (12/22). clawd.ts 가 이어 붙여 쓴다. 새 몸짓을 더하는 법은 docs/char-motion-kit.md 겨울: 눈싸움 · 눈썰매 · 스케이트 · 첫눈 · 붕어빵 (12월 선물 · 종 울리기, 1월 해돋이) 봄: 나비 · 여름: 수박 · 선풍기 · 가을: 보름달 · 호박등 눈싸움은 무대에 친구가 둘 이상이면 짝을 지어 서로 던진다 …",
+    "p": "src/components/clawdSeason.ts"
+   },
+   {
+    "k": "새 파일",
+    "t": "src/components/stageTree.ts — 연말 트리 (12/23): 12월 1일부터 1월 7일까지 홈 무대 오른쪽 구석에 서는 큰 트리. 친구들이 옆까지 걸어와 장식을 던져 달고(trim), 올려다보고(treegaze), 선물과 종을 만진다 (KiwiStage). 방울을 다 달면 전구가 한꺼번에 번쩍인다. 1월 1일부터는 선물 더미 자리에 새해 숫자판이 선다. 칸 자리: 21칸 × 25줄, 맨 아래 줄(24)이 땅. …",
+    "p": "src/components/stageTree.ts"
+   },
+   {
+    "k": "새 파일",
+    "t": "src/features/guide/RecallExample.tsx — 「학습 알고리즘 알아보기」의 「복습하고 며칠 지나면」 눈금 (12/23): 보기 단어 넷의 기억 곡선을 실제 스케줄러로 굴려서 보여 준다. 같은 단어라도 뜻 카드(목표 90%)와 빈칸, 듣기 카드(목표 80%)의 복습 날이 얼마나 다른지, 한 번 잊으면 얼마나 당겨지는지를 눈금에서 읽는다. 숫자는 손으로 적지 않는다 — 스케줄러 설정이 바뀌면 같이 바뀐다 …",
+    "p": "src/features/guide/RecallExample.tsx"
+   },
+   {
+    "k": "새 파일",
+    "t": "src/features/mistakes/AiNotesSheet.tsx — 「받은 답 넣기」 (12/22): Claude 에게 물어 받은 외우는 법을 붙여 넣으면 그 단어 카드에 나온다 (lib/aiNotes.ts). 오답노트와 설정 두 곳에서 연다. 붙여 넣는 대로 읽어서 몇 단어에 들어가는지 먼저 보여 주고, 단추를 눌러야 넣는다.",
+    "p": "src/features/mistakes/AiNotesSheet.tsx"
+   },
+   {
+    "k": "새 파일",
+    "t": "src/features/settings/FontPicker.tsx — 설명 아직 없음",
+    "p": "src/features/settings/FontPicker.tsx"
+   },
+   {
+    "k": "새 파일",
+    "t": "src/features/settings/LookPreview.tsx — 꾸미기 버튼 (12/22): 글자만 있던 버튼에 「고르면 이렇게 보여요」 그림을 얹는다. 무대와 같은 그리기 코드로 한 번만 그린다 (움직임 없음). 지금 차림에 그 버튼 하나만 바꿔 입힌 모습이다",
+    "p": "src/features/settings/LookPreview.tsx"
+   },
+   {
+    "k": "새 파일",
+    "t": "src/features/stats/MinuteScale.tsx — 「하루 시간을 바꾸면」 눈금 (12/23, 사용자: 「우리 앱에 노모그램 기법 적용이 가능할까?」): 목표 예상 카드 안에 넣는다. 노모그램의 양쪽 눈금 한 줄 — 위쪽은 하루 공부 시간(고른 간격), 아래쪽은 목표 날짜의 달성률(고르지 않은 간격). 손잡이를 끌면 읽는 선이 따라가고 윗줄 글이 바뀐다. 거꾸로 읽기(목표 비율이면 몇 분)는 아래 단추가 대신 한다. …",
+    "p": "src/features/stats/MinuteScale.tsx"
+   },
+   {
+    "k": "새 파일",
+    "t": "src/features/study/senseCue.ts — 설명 아직 없음",
+    "p": "src/features/study/senseCue.ts"
+   },
+   {
+    "k": "새 파일",
+    "t": "src/features/words/RecallSheet.tsx — 단어 상세 → 「떠올릴 확률 보기」 (12/23): 이 단어의 내 카드로 「복습하고 며칠 지나면」 눈금을 연다 (components/RecallScale.tsx). 동그라미는 오늘, 마름모는 복습 날. 복습 날은 계산한 값이 아니라 카드에 적힌 날이다 (당분간 안 보기로 미뤘거나 시험 전에 당겨진 날, 간격 흔들기가 들어간 날 그대로).",
+    "p": "src/features/words/RecallSheet.tsx"
+   },
+   {
+    "k": "새 파일",
+    "t": "src/fun/FaceSprite.tsx — 설명 아직 없음",
+    "p": "src/fun/FaceSprite.tsx"
+   },
+   {
+    "k": "새 파일",
+    "t": "src/fun/MemeStage.tsx — 밈 짤 무대 (12/22): 화면 전체에 장면 하나를 그리고, 터지는 순간에 맞춰 자막을 쾅 박는다. 칸 하나는 화면 폭의 1/52 (넓은 화면에서는 높이에 맞춤), 땅은 화면 58% 높이. 30fps, 앱이 뒤로 가면 멈춘다. 「애니메이션 줄이기」면 장면마다 정해 둔 한 컷만 보여 준다.",
+    "p": "src/fun/MemeStage.tsx"
+   },
+   {
+    "k": "새 파일",
+    "t": "src/fun/PackScene.tsx — 점으로 찍은 풍경에서 친구가 노는 그림. 부모 칸(relative)을 채운다. 자리를 차지하지 않아 글이 늘어도 화면이 밀리지 않는다. 점 색은 글자색(currentColor)을 따라가므로 밝은 카드에서는 어두운 점이 된다",
+    "p": "src/fun/PackScene.tsx"
+   },
+   {
+    "k": "새 파일",
+    "t": "src/fun/TonePicker.tsx — 설명 아직 없음",
+    "p": "src/fun/TonePicker.tsx"
+   },
+   {
+    "k": "새 파일",
+    "t": "src/fun/emote.ts — 주접 채팅 픽셀 프로필 (12/22 사용자 「댓글에 프로필도 넣자, 캐릭터, 스타일은 픽셀로」 「바탕은 없어도 될 것 같아」). 가만히 있는 사진이 아니라 방송 채팅의 이모트처럼: 바탕 없이 캐릭터만 있고, 자기가 친 말에 맞춰 표정이 바뀐다. 한 칸 = 2px, 14×14 칸(28px, 채팅 한 줄 높이). 몸과 소품을 칠하면 바깥 테두리는 저절로 두른다. 그림 파일은 없다.",
+    "p": "src/fun/emote.ts"
+   },
+   {
+    "k": "새 파일",
+    "t": "src/fun/hypeSfx.ts — 주접 채팅 효과음 (12/23 사용자 「효과음 좀 더 넣자」). 전부 코드로 만든 소리라 파일도 저작권도 없다. 전에는 말투가 무엇이든, 맞히든 틀리든 큰 순간엔 같은 뿔피리였다 → 말투마다 맞힌 소리, 틀린 소리, 채팅 뜨는 소리를 나눈다. 지키는 것 - 유명한 효과음이나 메신저 알림음을 베끼지 않는다. 직접 지은 가락과 두드림만. - 1.6초를 안 넘긴다. …",
+    "p": "src/fun/hypeSfx.ts"
+   },
+   {
+    "k": "새 파일",
+    "t": "src/fun/memeScenes.ts — 밈 짤 무대 (12/22 사용자: 「클로드 캐릭터 모션도 좀 더 디테일하고 화려하게」). 몸짓 하나를 되풀이하던 것을, 화면 전체를 쓰는 2.6~3초짜리 장면으로 바꿨다. 장면마다 등장 → 준비 → 터지는 순간(hit) → 멈춤 → 마무리. - 그림은 모두 칸(fillRect)이라 Clawd 와 결이 같다. …",
+    "p": "src/fun/memeScenes.ts"
+   },
+   {
+    "k": "새 파일",
+    "t": "src/fun/packArt.ts — 단어 팩 그림 (12/23, 사용자: 「카드팩 디자인도 영상 후반부에 나오는 저런 스타일이나 첨부된 이미지 같은 스타일로」). 레퍼런스에서 가져온 원리 (그림은 새로 그렸다): 1) 배경은 색 없이 점의 크기와 밝기로만 그린 풍경, 색은 캐릭터에만 2) 뒷면 캐릭터는 흰 테두리 스티커: 조금 기울고, 옆면이 얇게 보인다 풍경은 철마다 하나. 점 하나의 밝기를 (가로, 높이) …",
+    "p": "src/fun/packArt.ts"
+   },
+   {
+    "k": "새 파일",
+    "t": "src/fun/tones/court.ts — 설명 아직 없음",
+    "p": "src/fun/tones/court.ts"
+   },
+   {
+    "k": "새 파일",
+    "t": "src/fun/tones/fan.ts — 설명 아직 없음",
+    "p": "src/fun/tones/fan.ts"
+   },
+   {
+    "k": "새 파일",
+    "t": "src/fun/tones/index.ts — 설명 아직 없음",
+    "p": "src/fun/tones/index.ts"
+   },
+   {
+    "k": "새 파일",
+    "t": "src/fun/tones/live.ts — 설명 아직 없음",
+    "p": "src/fun/tones/live.ts"
+   },
+   {
+    "k": "새 파일",
+    "t": "src/fun/tones/mbti.ts — MBTI (12/22 사용자 「mbti 별로 말하는 거야」): 열여섯 유형이 한 채팅방에서 저마다의 말투로 떠든다. 재미는 유형끼리 부딪칠 때 난다: T 가 따지면 F 가 편들고(「너 T야?」), P 가 바다 가자면 J 가 시간표를 묻는다. 어느 유형도 깎아내리지 않는다. 다들 결국 방장 편이다.",
+    "p": "src/fun/tones/mbti.ts"
+   },
+   {
+    "k": "새 파일",
+    "t": "src/fun/tones/shopping.ts — 설명 아직 없음",
+    "p": "src/fun/tones/shopping.ts"
+   },
+   {
+    "k": "새 파일",
+    "t": "src/fun/tones/soccer.ts — 설명 아직 없음",
+    "p": "src/fun/tones/soccer.ts"
+   },
+   {
+    "k": "새 파일",
+    "t": "src/fun/tones/types.ts — 설명 아직 없음",
+    "p": "src/fun/tones/types.ts"
+   },
+   {
+    "k": "새 파일",
+    "t": "src/fun/tones/voices.ts — 말하는 사람이 정해진 대사를 한 벌로 합친다 (12/22): 캐스터는 중계만, 관중은 함성만, INFP 는 INFP 말만. 대사 고르기(hype.ts)는 그대로 한 묶음에서 뽑고, 뽑힌 줄의 주인을 speaker 로 찾아 닉네임과 딱지를 붙인다.",
+    "p": "src/fun/tones/voices.ts"
+   },
+   {
+    "k": "새 파일",
+    "t": "src/lib/aiNotes.ts — 「Claude 에게 받은 외우는 법」 (12/22 사용자 요청): 자꾸 틀리는 단어를 모아 Claude 에게 묻고, 받은 답을 앱에 넣으면 카드에 그대로 나온다. 앱 안에 AI 를 붙이지 않는다 (askClaude 와 같은 길: 질문을 공유하거나 복사). 그래서 「돌아오는 글」을 앱이 읽을 수 있어야 한다. …",
+    "p": "src/lib/aiNotes.ts"
+   },
+   {
+    "k": "새 파일",
+    "t": "src/lib/appFont.ts — 앱 글꼴 (12/22 사용자: 게임 느낌 글꼴 + 어디에 쓸지 고르기). - 고른 글꼴은 html 의 --font-sans(글), --font-word(영어 단어) 두 변수만 바꿔 앱 전체에 적용한다 (글꼴 파일은 src/fonts/fonts.css) - 쓸 곳(FontArea)은 아래 메뉴 네 탭 + 학습 + 설정. 화면이 바뀔 때마다 그 화면이 속한 곳을 보고 켜고 끈다 …",
+    "p": "src/lib/appFont.ts"
+   },
+   {
+    "k": "새 파일",
+    "t": "src/lib/dragClose.ts — 아래에서 올라온 창을 끌어내려 닫기 (12/22). - 손가락이 처음 움직인 방향으로 한 번만 정한다: 아래로 끌면 창이 따라오고, 위나 옆이면 그 손짓 내내 끼어들지 않는다. - 안에 스크롤되는 목록이 있으면 맨 위까지 올라와 있을 때만 끌린다. 읽다가 위로 되돌리는 손짓에 창이 닫히지 않게. - 조금 끌다 놓으면 제자리로 돌아가고, 많이 끌거나 빠르게 튕기면 끝까지 내려간 뒤 닫힌다.",
+    "p": "src/lib/dragClose.ts"
+   },
+   {
+    "k": "새 파일",
+    "t": "src/lib/headsetRule.ts — 「이어폰 없으면 소리 끄기」를 지금 지킬지 (12/22) 저녁에 집에 있으면 이어폰 없이도 소리를 듣고 싶다: 「저녁에는 소리 켜 두기」를 켜면 고른 시각부터 다음 날 새벽 5시까지 끄지 않는다. 학습 화면(시작할 때·카드마다)과 홈의 복습 수(dueCounts)가 같은 답을 쓰게 여기 한 곳에서 정한다.",
+    "p": "src/lib/headsetRule.ts"
+   },
+   {
+    "k": "새 파일",
+    "t": "src/srs/forecastScale.ts — 「하루 시간을 바꾸면」 눈금 (12/23): 목표 예상을 하루 공부 시간 몇 가지로 더 굴려 두고, 그 사이는 곧은 선으로 이어 읽는다. 노모그램(계산 도표)의 양쪽 눈금처럼 한 줄의 위쪽은 하루 분, 아래쪽은 달성률이라 어느 쪽에서든 읽는다 (45분이면 몇 %, 80% 면 몇 분). 손으로 긋던 읽는 선은 끌어 움직이는 손잡이가 대신한다. - 점: 0분(공부를 안 하면) …",
+    "p": "src/srs/forecastScale.ts"
+   },
+   {
+    "k": "새 파일",
+    "t": "src/srs/recallScale.ts — 「떠올릴 확률」 눈금 (12/23): 카드 한 장의 기억 곡선을 눈금 한 줄로 읽는다. 「하루 시간을 바꾸면」(forecastScale.ts)과 같은 방식으로 위쪽은 복습하고 지난 날(고른 간격), 아래쪽은 떠올릴 확률(고르지 않은 간격)이다. …",
+    "p": "src/srs/recallScale.ts"
+   },
+   {
+    "k": "바뀜",
+    "t": "src/features/settings/SettingsScreen.tsx (+241줄) — 앱 아이콘 18종 더함 (모두 24종), 설정에서 탭으로 나눠 고르기",
+    "p": "src/features/settings/SettingsScreen.tsx"
+   },
+   {
+    "k": "바뀜",
+    "t": "src/features/today/framePixels.ts (+219줄) — 몇 년 전 오늘: 시대마다 다른 텔레비전과 소인이 찍히는 기념우표, 설정 단추에 미리보기",
+    "p": "src/features/today/framePixels.ts"
+   },
+   {
+    "k": "바뀜",
+    "t": "src/components/KiwiStage.tsx (+207줄) — 홈 무대: 넓은 몸짓은 친구가 적은 쪽을 보고 맨 앞에 그린다",
+    "p": "src/components/KiwiStage.tsx"
+   },
+   {
+    "k": "바뀜",
+    "t": "src/data/changelog.ts (+203줄) — 앱 아이콘 18종 더함 (모두 24종), 설정에서 탭으로 나눠 고르기",
+    "p": "src/data/changelog.ts"
+   },
+   {
+    "k": "바뀜",
+    "t": "scripts/app-icons.py (+120줄) — 앱 아이콘 18종 더함 (모두 24종), 설정에서 탭으로 나눠 고르기",
+    "p": "scripts/app-icons.py"
+   },
+   {
+    "k": "바뀜",
+    "t": "src/lib/sfx.ts (+117줄) — 도파민: 주접 채팅 효과음 23가지, 발음이 나올 때는 작아지게",
+    "p": "src/lib/sfx.ts"
+   },
+   {
+    "k": "바뀜",
+    "t": "src/fun/hype.ts (+89줄) — 도파민: 주접 채팅 효과음 23가지, 발음이 나올 때는 작아지게",
+    "p": "src/fun/hype.ts"
+   },
+   {
+    "k": "바뀜",
+    "t": "src/features/study/WordDetail.tsx (+83줄) — 뜻 카드: 채점하는 화면에서는 뜻을 그림보다 먼저",
+    "p": "src/features/study/WordDetail.tsx"
+   },
+   {
+    "k": "바뀜",
+    "t": "scripts/char-sheet.mjs (+82줄) — 캐릭터 모듈 src/charkit 과 음식 친구 여덟 (아아, 탕후루, 붕어빵, 떡볶이, 소금빵, 약과, 두쫀쿠, 라면)",
+    "p": "scripts/char-sheet.mjs"
+   },
+   {
+    "k": "바뀜",
+    "t": "src/components/plantMore.ts (+70줄) — feat(chars): 꽃게와 새 친구 여섯, 계절 몸짓 13가지, 둘이 하는 눈싸움, 크리스마스 화분이, 꾸미기 버튼 그림",
+    "p": "src/components/plantMore.ts"
+   },
+   {
+    "k": "바뀜",
+    "t": "그 밖에 60개 파일"
+   },
+   {
+    "k": "앱 소식",
+    "t": "12월 23일 · 앱 아이콘이 스물네 가지로 늘었어요"
+   },
+   {
+    "k": "앱 소식",
+    "t": "12월 23일 · 손잡이를 끌어 보는 눈금 두 개가 생겼어요"
+   },
+   {
+    "k": "앱 소식",
+    "t": "12월 23일 · 뜻 카드를 뒤집으면 뜻이 먼저 보여요"
+   },
+   {
+    "k": "앱 소식",
+    "t": "12월 23일 · 두 컷 그림이 나오는 단어가 1,162개로 늘었어요"
+   },
+   {
+    "k": "앱 소식",
+    "t": "12월 23일 · 「다른 뜻」 카드의 답이 바로 보여요"
+   },
+   {
+    "k": "앱 소식",
+    "t": "12월 23일 · 설정을 찾기 쉽게 다시 나눴어요"
+   },
+   {
+    "k": "앱 소식",
+    "t": "12월 23일 · 「몇 년 전 오늘」 그림 틀이 그때 모습으로 바뀌어요"
+   },
+   {
+    "k": "앱 소식",
+    "t": "12월 23일 · 카드 넘기기와 큰 글자 화면을 다듬었어요"
+   },
+   {
+    "k": "앱 소식",
+    "t": "12월 23일 · 단어 팩 봉투가 새 모습이 됐어요"
+   },
+   {
+    "k": "앱 소식",
+    "t": "12월 23일 · 두 컷 그림이 나오는 단어가 738개로 늘었어요"
+   },
+   {
+    "k": "앱 소식",
+    "t": "12월 23일 · 먹을거리 친구 여덟이 홈에 놀러 왔어요"
+   },
+   {
+    "k": "앱 소식",
+    "t": "12월 23일 · 홈 친구들의 겨울 몸짓이 더 생생해졌어요"
+   },
+   {
+    "k": "앱 소식",
+    "t": "12월 23일 · 주접 채팅 효과음이 말투마다 달라요"
+   },
+   {
+    "k": "앱 소식",
+    "t": "12월 23일 · 팝업을 아래로 끌어내려 닫아요"
+   },
+   {
+    "k": "앱 소식",
+    "t": "12월 23일 · 홈에 연말 트리가 섰어요"
+   },
+   {
+    "k": "앱 소식",
+    "t": "12월 23일 · 글꼴을 바꾸고, 듣기 단추를 쉽게 눌러요"
+   },
+   {
+    "k": "앱 소식",
+    "t": "12월 23일 · 주접 채팅이 진짜 방송 채팅 같아졌어요"
+   },
+   {
+    "k": "앱 소식",
+    "t": "12월 23일 · 새 친구 여섯과 계절 몸짓이 왔어요"
+   },
+   {
+    "k": "앱 소식",
+    "t": "12월 23일 · 자꾸 틀리는 단어를 Claude에게 물어봐요"
+   },
+   {
+    "k": "앱 소식",
+    "t": "12월 23일 · 「몇 년 전 오늘」 영어 문장 소리가 자연스러워졌어요"
+   },
+   {
+    "k": "앱 소식",
+    "t": "12월 22일 · 저녁에는 이어폰이 없어도 소리가 나요"
+   },
+   {
+    "k": "확인",
+    "t": "숫자 P_HIGH 를 코드에서 못 읽음 — build_map.py NUMS 정규식 고치기"
+   },
+   {
+    "k": "확인",
+    "t": "숫자 P_LOW 를 코드에서 못 읽음 — build_map.py NUMS 정규식 고치기"
+   }
+  ]
+ },
+ {
   "date": "2026-12-22",
   "head": "04387a523",
   "items": [

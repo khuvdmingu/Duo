@@ -1,6 +1,6 @@
 {
-"date": "2026-12-22",
-"head": "04387a523",
+"date": "2026-12-23",
+"head": "1384463d4",
 "files": {
 ".github/workflows/android.yml": {
 "lines": 91,
@@ -91,8 +91,8 @@
 "h": "546d03520"
 },
 "android/app/src/main/java/io/github/khuvdmingu/duo/WidgetBridgePlugin.java": {
-"lines": 162,
-"h": "47e20fbaa"
+"lines": 173,
+"h": "7004bf888"
 },
 "android/app/src/main/java/io/github/khuvdmingu/duo/WidgetData.java": {
 "lines": 567,
@@ -124,11 +124,11 @@
 },
 "data/lexicon/words.jsonl": {
 "lines": 5332,
-"h": "c73a1fcb0"
+"h": "c359b5743"
 },
 "scripts/app-icons.py": {
-"lines": 75,
-"h": "6dc3f93d6"
+"lines": 195,
+"h": "7004bf888"
 },
 "scripts/audio-index.mjs": {
 "lines": 36,
@@ -143,16 +143,24 @@
 "h": "4a248781b"
 },
 "scripts/char-sheet.mjs": {
-"lines": 295,
-"h": "04e57887e"
+"lines": 377,
+"h": "02970894e"
 },
 "scripts/char-sheet.py": {
 "lines": 65,
 "h": "8989b951a"
 },
+"scripts/charkit.mjs": {
+"lines": 151,
+"h": "02970894e"
+},
 "scripts/clusters-refresh.mjs": {
 "lines": 150,
 "h": "67e160a6d"
+},
+"scripts/face-sheet.mjs": {
+"lines": 11,
+"h": "171741660"
 },
 "scripts/freq-wordfreq.py": {
 "lines": 35,
@@ -200,11 +208,15 @@
 },
 "scripts/make-icons.mjs": {
 "lines": 126,
-"h": "839ea6aa3"
+"h": "052b08e3f"
 },
 "scripts/make-pseudowords.mjs": {
 "lines": 72,
 "h": "df72505b2"
+},
+"scripts/meme-sheet.mjs": {
+"lines": 75,
+"h": "ac7164152"
 },
 "scripts/migrations/001-initial.mjs": {
 "lines": 122,
@@ -224,7 +236,7 @@
 },
 "scripts/music-split.mjs": {
 "lines": 314,
-"h": "f4b974e77"
+"h": "052b08e3f"
 },
 "scripts/nn-gloss.mjs": {
 "lines": 99,
@@ -291,20 +303,56 @@
 "h": "0ecf926e5"
 },
 "src/App.tsx": {
-"lines": 391,
-"h": "f1109b017"
+"lines": 394,
+"h": "052b08e3f"
 },
 "src/backup/backup.ts": {
 "lines": 334,
 "h": "79cda9e96"
 },
+"src/charkit/body.ts": {
+"lines": 62,
+"h": "02970894e"
+},
+"src/charkit/check.ts": {
+"lines": 88,
+"h": "02970894e"
+},
+"src/charkit/drafts/region.ts": {
+"lines": 328,
+"h": "02970894e"
+},
+"src/charkit/friend.ts": {
+"lines": 44,
+"h": "02970894e"
+},
+"src/charkit/friends/food.ts": {
+"lines": 279,
+"h": "02970894e"
+},
+"src/charkit/fx.ts": {
+"lines": 42,
+"h": "02970894e"
+},
+"src/charkit/keys.ts": {
+"lines": 21,
+"h": "02970894e"
+},
+"src/charkit/raster.ts": {
+"lines": 94,
+"h": "02970894e"
+},
+"src/charkit/scene.ts": {
+"lines": 179,
+"h": "02970894e"
+},
 "src/components/AutoSpeak.tsx": {
 "lines": 78,
-"h": "97d5f4f7e"
+"h": "819ccd019"
 },
 "src/components/BarChart.tsx": {
-"lines": 79,
-"h": "8301dd74d"
+"lines": 82,
+"h": "a19cdd1cb"
 },
 "src/components/Confetti.tsx": {
 "lines": 49,
@@ -319,8 +367,8 @@
 "h": "8301dd74d"
 },
 "src/components/KiwiStage.tsx": {
-"lines": 994,
-"h": "cfde33fac"
+"lines": 1201,
+"h": "9635961a3"
 },
 "src/components/LeaveSheet.tsx": {
 "lines": 78,
@@ -334,25 +382,41 @@
 "lines": 83,
 "h": "3c2a00e3e"
 },
+"src/components/RecallScale.tsx": {
+"lines": 98,
+"h": "349eb9e44"
+},
+"src/components/ScaleBar.tsx": {
+"lines": 125,
+"h": "349eb9e44"
+},
 "src/components/SceneArt.tsx": {
 "lines": 49,
 "h": "c0fd2008c"
 },
 "src/components/StudyBuddy.tsx": {
-"lines": 155,
-"h": "546d03520"
+"lines": 156,
+"h": "fd0d484b2"
 },
 "src/components/SwipeCard.tsx": {
-"lines": 303,
-"h": "17b25ac53"
+"lines": 322,
+"h": "9ab3f5bb6"
 },
 "src/components/TopBar.tsx": {
-"lines": 56,
-"h": "068ceb1b4"
+"lines": 59,
+"h": "78296e30e"
+},
+"src/components/actTalk.ts": {
+"lines": 75,
+"h": "9a072e7aa"
 },
 "src/components/clawd.ts": {
 "lines": 1233,
-"h": "c3e7a3c82"
+"h": "02970894e"
+},
+"src/components/clawdFriends.ts": {
+"lines": 281,
+"h": "02970894e"
 },
 "src/components/clawdLooks.ts": {
 "lines": 359,
@@ -362,25 +426,37 @@
 "lines": 1042,
 "h": "4126fb0c1"
 },
+"src/components/clawdRich.ts": {
+"lines": 419,
+"h": "02970894e"
+},
+"src/components/clawdSeason.ts": {
+"lines": 528,
+"h": "9a072e7aa"
+},
 "src/components/looks.ts": {
-"lines": 108,
-"h": "04e57887e"
+"lines": 119,
+"h": "9a072e7aa"
 },
 "src/components/motionKit.ts": {
 "lines": 150,
 "h": "04e57887e"
 },
 "src/components/plant.ts": {
-"lines": 554,
-"h": "04e57887e"
+"lines": 558,
+"h": "387a62be7"
 },
 "src/components/plantMore.ts": {
-"lines": 1001,
-"h": "04e57887e"
+"lines": 1071,
+"h": "387a62be7"
+},
+"src/components/stageTree.ts": {
+"lines": 175,
+"h": "0e2b3ddad"
 },
 "src/data/changelog.ts": {
-"lines": 1259,
-"h": "47e20fbaa"
+"lines": 1462,
+"h": "7004bf888"
 },
 "src/data/kiwi-acts.json": {
 "lines": 913,
@@ -423,8 +499,8 @@
 "h": "3497bc75d"
 },
 "src/data/types.ts": {
-"lines": 421,
-"h": "89ae94509"
+"lines": 465,
+"h": "7004bf888"
 },
 "src/db/db.ts": {
 "lines": 90,
@@ -440,7 +516,7 @@
 },
 "src/features/check/CheckScreen.tsx": {
 "lines": 872,
-"h": "6a59b655c"
+"h": "819ccd019"
 },
 "src/features/check/MeaningCheck.tsx": {
 "lines": 252,
@@ -460,7 +536,7 @@
 },
 "src/features/compose/ComposeScreen.tsx": {
 "lines": 687,
-"h": "d3f9ec8ab"
+"h": "e249f7eab"
 },
 "src/features/compose/ComposeStatsCard.tsx": {
 "lines": 85,
@@ -523,12 +599,16 @@
 "h": "c490942de"
 },
 "src/features/guide/GuideScreen.tsx": {
-"lines": 242,
-"h": "6a59b655c"
+"lines": 248,
+"h": "349eb9e44"
+},
+"src/features/guide/RecallExample.tsx": {
+"lines": 72,
+"h": "349eb9e44"
 },
 "src/features/home/Home.tsx": {
-"lines": 1010,
-"h": "9c5fb249c"
+"lines": 1012,
+"h": "c001e5cc7"
 },
 "src/features/home/HomeSheets.tsx": {
 "lines": 169,
@@ -551,16 +631,20 @@
 "h": "2c2bf8914"
 },
 "src/features/listen/ListenScreen.tsx": {
-"lines": 787,
-"h": "9e3e92e69"
+"lines": 786,
+"h": "3eaafc588"
 },
 "src/features/listen/listenPlan.ts": {
 "lines": 417,
 "h": "619e82191"
 },
+"src/features/mistakes/AiNotesSheet.tsx": {
+"lines": 134,
+"h": "b8cdacd00"
+},
 "src/features/mistakes/MistakesScreen.tsx": {
-"lines": 609,
-"h": "7add5fea5"
+"lines": 611,
+"h": "5b1100ca3"
 },
 "src/features/radio/RadioHomeCard.tsx": {
 "lines": 78,
@@ -571,12 +655,12 @@
 "h": "95b1f0b78"
 },
 "src/features/radio/RadioScreen.tsx": {
-"lines": 983,
-"h": "9e3e92e69"
+"lines": 985,
+"h": "e249f7eab"
 },
 "src/features/radio/episodes.ts": {
-"lines": 218,
-"h": "08a25981a"
+"lines": 228,
+"h": "819ccd019"
 },
 "src/features/radio/radioFiles.ts": {
 "lines": 199,
@@ -591,36 +675,44 @@
 "h": "b8e5febad"
 },
 "src/features/rank/RankScreen.tsx": {
-"lines": 388,
-"h": "f42dbe827"
+"lines": 389,
+"h": "9d5eadc6b"
 },
 "src/features/reading/ReadingScreen.tsx": {
 "lines": 600,
-"h": "7add5fea5"
+"h": "a19cdd1cb"
 },
 "src/features/settings/BackupPanel.tsx": {
 "lines": 145,
 "h": "d3c508d71"
+},
+"src/features/settings/FontPicker.tsx": {
+"lines": 98,
+"h": "819ccd019"
+},
+"src/features/settings/LookPreview.tsx": {
+"lines": 129,
+"h": "9a072e7aa"
 },
 "src/features/settings/MyMusicList.tsx": {
 "lines": 167,
 "h": "d0ca72fba"
 },
 "src/features/settings/ResetPanel.tsx": {
-"lines": 81,
-"h": "f8a96f456"
+"lines": 82,
+"h": "a19cdd1cb"
 },
 "src/features/settings/SettingsScreen.tsx": {
-"lines": 1532,
-"h": "47e20fbaa"
+"lines": 1773,
+"h": "7004bf888"
 },
 "src/features/sound/ChunkDrill.tsx": {
 "lines": 187,
-"h": "17bf99f25"
+"h": "819ccd019"
 },
 "src/features/sound/PairDrill.tsx": {
-"lines": 212,
-"h": "01034e460"
+"lines": 213,
+"h": "e66000ac4"
 },
 "src/features/sound/SoundHomeCard.tsx": {
 "lines": 29,
@@ -647,20 +739,24 @@
 "h": "7431fc7a2"
 },
 "src/features/stats/GoalForecastCard.tsx": {
-"lines": 100,
-"h": "b57c84555"
+"lines": 113,
+"h": "a4f7967e8"
+},
+"src/features/stats/MinuteScale.tsx": {
+"lines": 88,
+"h": "349eb9e44"
 },
 "src/features/stats/PatternTab.tsx": {
-"lines": 259,
-"h": "ca22a3845"
+"lines": 260,
+"h": "c001e5cc7"
 },
 "src/features/stats/ReportCard.tsx": {
 "lines": 75,
 "h": "265b75c00"
 },
 "src/features/stats/StatsCards.tsx": {
-"lines": 472,
-"h": "f42dbe827"
+"lines": 475,
+"h": "819ccd019"
 },
 "src/features/stats/StatsScreen.tsx": {
 "lines": 234,
@@ -672,15 +768,15 @@
 },
 "src/features/stats/report.ts": {
 "lines": 205,
-"h": "265b75c00"
+"h": "a4f7967e8"
 },
 "src/features/stats/stats.ts": {
 "lines": 140,
 "h": "5154a01e2"
 },
 "src/features/study/Cards.tsx": {
-"lines": 615,
-"h": "7add5fea5"
+"lines": 624,
+"h": "44bbb4bf9"
 },
 "src/features/study/ConfuseScreen.tsx": {
 "lines": 264,
@@ -691,28 +787,32 @@
 "h": "546d03520"
 },
 "src/features/study/StartSheet.tsx": {
-"lines": 164,
-"h": "073b3933a"
+"lines": 167,
+"h": "3eaafc588"
 },
 "src/features/study/Study.tsx": {
-"lines": 1282,
-"h": "7bbe23645"
+"lines": 1305,
+"h": "fd0d484b2"
 },
 "src/features/study/WordDetail.tsx": {
-"lines": 445,
-"h": "1671bd76a"
+"lines": 528,
+"h": "44bbb4bf9"
+},
+"src/features/study/senseCue.ts": {
+"lines": 23,
+"h": "5b1100ca3"
 },
 "src/features/today/TodayFrame.tsx": {
-"lines": 40,
-"h": "44ec9a37d"
+"lines": 49,
+"h": "59bc2257a"
 },
 "src/features/today/TodayHeader.tsx": {
-"lines": 140,
-"h": "89ae94509"
+"lines": 152,
+"h": "747d8a3dd"
 },
 "src/features/today/framePixels.ts": {
-"lines": 93,
-"h": "44ec9a37d"
+"lines": 312,
+"h": "747d8a3dd"
 },
 "src/features/today/todayData.ts": {
 "lines": 106,
@@ -724,15 +824,15 @@
 },
 "src/features/tour/TourScreen.tsx": {
 "lines": 105,
-"h": "f3c3bfc88"
+"h": "052b08e3f"
 },
 "src/features/tour/WidgetsScreen.tsx": {
 "lines": 132,
 "h": "460d554a4"
 },
 "src/features/tour/tourScripts.ts": {
-"lines": 208,
-"h": "17bf99f25"
+"lines": 218,
+"h": "7004bf888"
 },
 "src/features/tour/usage.ts": {
 "lines": 72,
@@ -751,84 +851,164 @@
 "h": "4126fb0c1"
 },
 "src/features/words/DecisionsScreen.tsx": {
-"lines": 318,
-"h": "7add5fea5"
+"lines": 323,
+"h": "5b1100ca3"
+},
+"src/features/words/RecallSheet.tsx": {
+"lines": 101,
+"h": "349eb9e44"
 },
 "src/features/words/WordsScreen.tsx": {
-"lines": 753,
-"h": "7add5fea5"
+"lines": 763,
+"h": "349eb9e44"
 },
 "src/fun/Bet.tsx": {
-"lines": 61,
-"h": "f8a96f456"
+"lines": 63,
+"h": "819ccd019"
 },
 "src/fun/Coach.tsx": {
-"lines": 391,
-"h": "f3c3bfc88"
+"lines": 427,
+"h": "ac7164152"
 },
 "src/fun/DexScreen.tsx": {
-"lines": 192,
-"h": "7add5fea5"
+"lines": 193,
+"h": "c001e5cc7"
+},
+"src/fun/FaceSprite.tsx": {
+"lines": 32,
+"h": "171741660"
 },
 "src/fun/HypeChat.tsx": {
-"lines": 378,
-"h": "546d03520"
+"lines": 429,
+"h": "61e58bf44"
 },
 "src/fun/LabProgress.tsx": {
 "lines": 81,
 "h": "8301dd74d"
 },
 "src/fun/LabSection.tsx": {
-"lines": 97,
-"h": "8227f0444"
+"lines": 106,
+"h": "171741660"
 },
 "src/fun/MemePop.tsx": {
-"lines": 132,
-"h": "8301dd74d"
+"lines": 161,
+"h": "61e58bf44"
+},
+"src/fun/MemeStage.tsx": {
+"lines": 62,
+"h": "ac7164152"
 },
 "src/fun/MyMemes.tsx": {
 "lines": 137,
 "h": "25336597f"
 },
 "src/fun/Pack.tsx": {
-"lines": 246,
-"h": "f8a96f456"
+"lines": 287,
+"h": "576f35359"
+},
+"src/fun/PackScene.tsx": {
+"lines": 112,
+"h": "fb2f89d7d"
 },
 "src/fun/StreakPlusPanel.tsx": {
 "lines": 108,
 "h": "8301dd74d"
 },
+"src/fun/TonePicker.tsx": {
+"lines": 76,
+"h": "61e58bf44"
+},
 "src/fun/coachScripts.ts": {
 "lines": 135,
-"h": "cfde33fac"
+"h": "fb2f89d7d"
 },
 "src/fun/dex.ts": {
 "lines": 99,
 "h": "a96a77a5c"
 },
+"src/fun/emote.ts": {
+"lines": 247,
+"h": "171741660"
+},
 "src/fun/hype.ts": {
-"lines": 200,
-"h": "546d03520"
+"lines": 289,
+"h": "61e58bf44"
 },
 "src/fun/hypeLines.ts": {
-"lines": 278,
-"h": "94b0796eb"
+"lines": 208,
+"h": "171741660"
+},
+"src/fun/hypeSfx.ts": {
+"lines": 220,
+"h": "61e58bf44"
 },
 "src/fun/lab.ts": {
-"lines": 75,
-"h": "265b75c00"
+"lines": 86,
+"h": "171741660"
 },
 "src/fun/meme.ts": {
-"lines": 268,
-"h": "6cfb35434"
+"lines": 273,
+"h": "ac7164152"
+},
+"src/fun/memeScenes.ts": {
+"lines": 714,
+"h": "ac7164152"
+},
+"src/fun/packArt.ts": {
+"lines": 279,
+"h": "ece3b198d"
 },
 "src/fun/streakPlus.ts": {
 "lines": 166,
 "h": "354550086"
 },
+"src/fun/tones/court.ts": {
+"lines": 103,
+"h": "171741660"
+},
+"src/fun/tones/fan.ts": {
+"lines": 62,
+"h": "171741660"
+},
+"src/fun/tones/index.ts": {
+"lines": 25,
+"h": "171741660"
+},
+"src/fun/tones/live.ts": {
+"lines": 51,
+"h": "171741660"
+},
+"src/fun/tones/mbti.ts": {
+"lines": 123,
+"h": "171741660"
+},
+"src/fun/tones/shopping.ts": {
+"lines": 90,
+"h": "171741660"
+},
+"src/fun/tones/soccer.ts": {
+"lines": 93,
+"h": "171741660"
+},
+"src/fun/tones/types.ts": {
+"lines": 83,
+"h": "171741660"
+},
+"src/fun/tones/voices.ts": {
+"lines": 31,
+"h": "171741660"
+},
+"src/lib/aiNotes.ts": {
+"lines": 252,
+"h": "08d39b959"
+},
 "src/lib/announce.ts": {
 "lines": 29,
 "h": "311895d1b"
+},
+"src/lib/appFont.ts": {
+"lines": 202,
+"h": "819ccd019"
 },
 "src/lib/askClaude.ts": {
 "lines": 78,
@@ -843,12 +1023,16 @@
 "h": "ab20e257f"
 },
 "src/lib/backKey.ts": {
-"lines": 47,
-"h": "d1a1141a2"
+"lines": 50,
+"h": "052b08e3f"
 },
 "src/lib/bgm.ts": {
 "lines": 251,
 "h": "4a949b93c"
+},
+"src/lib/dragClose.ts": {
+"lines": 126,
+"h": "b8cdacd00"
 },
 "src/lib/fitWord.ts": {
 "lines": 15,
@@ -857,6 +1041,10 @@
 "src/lib/freshDay.ts": {
 "lines": 12,
 "h": "f1109b017"
+},
+"src/lib/headsetRule.ts": {
+"lines": 24,
+"h": "b1a9a3098"
 },
 "src/lib/imageStyle.ts": {
 "lines": 53,
@@ -883,8 +1071,8 @@
 "h": "2c2bf8914"
 },
 "src/lib/sfx.ts": {
-"lines": 338,
-"h": "311895d1b"
+"lines": 455,
+"h": "61e58bf44"
 },
 "src/lib/slots.ts": {
 "lines": 51,
@@ -939,8 +1127,8 @@
 "h": "4d6f2bb50"
 },
 "src/native/widget.ts": {
-"lines": 171,
-"h": "47e20fbaa"
+"lines": 198,
+"h": "7004bf888"
 },
 "src/native/widgetQuiz.ts": {
 "lines": 54,
@@ -955,12 +1143,16 @@
 "h": "1fa8617ae"
 },
 "src/speech/tts.ts": {
-"lines": 275,
-"h": "7a4899695"
+"lines": 282,
+"h": "61e58bf44"
 },
 "src/srs/forecast.ts": {
-"lines": 346,
-"h": "f637b0af0"
+"lines": 380,
+"h": "a4f7967e8"
+},
+"src/srs/forecastScale.ts": {
+"lines": 128,
+"h": "349eb9e44"
 },
 "src/srs/grades.ts": {
 "lines": 158,
@@ -984,7 +1176,7 @@
 },
 "src/srs/mistakes.ts": {
 "lines": 252,
-"h": "7add5fea5"
+"h": "819ccd019"
 },
 "src/srs/model.ts": {
 "lines": 337,
@@ -1008,27 +1200,31 @@
 },
 "src/srs/quizMode.ts": {
 "lines": 29,
-"h": "4126fb0c1"
+"h": "819ccd019"
 },
 "src/srs/rank.ts": {
 "lines": 325,
 "h": "322c12e9a"
+},
+"src/srs/recallScale.ts": {
+"lines": 99,
+"h": "349eb9e44"
 },
 "src/srs/reset.ts": {
 "lines": 167,
 "h": "0b88a84d1"
 },
 "src/srs/scheduler.ts": {
-"lines": 65,
-"h": "ae78a967e"
+"lines": 74,
+"h": "349eb9e44"
 },
 "src/srs/scoreLevel.ts": {
 "lines": 162,
 "h": "4126fb0c1"
 },
 "src/srs/session.ts": {
-"lines": 739,
-"h": "073b3933a"
+"lines": 740,
+"h": "b1a9a3098"
 },
 "src/srs/spellTime.ts": {
 "lines": 16,
@@ -1044,7 +1240,7 @@
 },
 "src/srs/tips.ts": {
 "lines": 115,
-"h": "7add5fea5"
+"h": "819ccd019"
 },
 "src/srs/widgetAnswers.ts": {
 "lines": 36,
@@ -1081,7 +1277,7 @@
 "LEX_TOTAL": "5,332",
 "DB_VER": "5"
 },
-"changelog_top": "2026-12-22g",
+"changelog_top": "2026-12-23t",
 "notes_mtime": 1797774510.6796534,
 "tmpl_mtime": 1796976794.5608704
 }
