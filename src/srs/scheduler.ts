@@ -20,7 +20,8 @@ const make = (desiredRetention: number, maximumInterval = 365) =>
     maximumInterval,
   })
 
-export const RETENTION: Record<Skill, number> = { meaning: 0.9, sense: 0.9, spelling: 0.8, listening: 0.8 }
+/** 「다른 뜻」 카드는 0.8 (12/31 대표 뜻 먼저): 덜 쓰이는 뜻이 대표 뜻만큼 자주 돌아와 진도를 늦추지 않게. 첫 「알았음」 뒤 간격이 닷새에서 한 달 남짓으로 는다 */
+export const RETENTION: Record<Skill, number> = { meaning: 0.9, sense: 0.8, spelling: 0.8, listening: 0.8 }
 
 /** 뜻 카드용 (기본). 기억률 셈·새 카드 만들기처럼 종류와 상관없는 일에도 쓴다 */
 export const schedulerPromise = make(RETENTION.meaning)

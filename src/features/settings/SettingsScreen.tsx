@@ -69,6 +69,7 @@ import { forgetCoachCache } from '@/fun/Coach'
 import { LabSection } from '@/fun/LabSection'
 import { MEME_READY, setImageStyle } from '@/lib/imageStyle'
 import { QUIZ_MODES, quizModeOf } from '@/srs/quizMode'
+import { senseModeOf } from '@/srs/depth'
 
 /** 설명 보기 (말해보카 「도움말 보기」): 끄면 항목 아래 설명을 숨긴다 */
 const HelpOn = createContext(true)
@@ -456,7 +457,21 @@ export function SettingsScreen({ onExit, onGuide, onTour, onWidgets, start }: { 
             </div>
           </Field>
           <Toggle icon={ImageIcon} label="그림으로 묻기" hint="빈칸 문장 카드에서 한글 뜻 대신 그림을 먼저 보여 줘요. 그림만 보고 떠올릴 수 있는 단어에만 나오고, 「한글 뜻 보기」를 누르면 뜻이 나와요. 뜻을 두 번 잇달아 열어 본 단어는 다시 한글 뜻으로 나와요. 카드 수와 복습 날짜는 그대로예요." on={!!s.pictureQuiz} onChange={(v) => update({ pictureQuiz: v })} />
-          <Toggle icon={Tag} label="다른 품사 물어보기" hint="뜻 카드가 7일 넘게 버티면, 그 단어가 다른 품사로 쓰일 때의 뜻을 한 번 물어요. 알면 그걸로 끝이고, 모르면 그 뜻만 묻는 카드가 내일부터 나와요. 하루에 여섯 번까지만 물어요. 꺼도 카드 앞면의 품사 표는 그대로 보여요." on={s.posAsk !== false} onChange={(v) => update({ posAsk: v })} />
+          <Field
+            icon={Tag}
+            label="나머지 뜻 물어보기"
+            hint="한 단어에 뜻이 여러 개여도 처음에는 대표 뜻 하나만 외워요. 목표 진도를 채우면 그때부터 나머지 뜻을 자주 쓰는 것부터 하나씩 물어요. 알면 그걸로 끝이고, 모르면 그 뜻만 묻는 카드가 내일부터 나와요. 드물게 쓰는 뜻은 묻지 않아요. 「지금부터」는 목표를 기다리지 않고 바로 물어요. 「끄기」는 묻지 않고, 물어서 생긴 카드도 쉬어요. 뜻 목록에서 직접 「+ 이 뜻도 외우기」를 누른 뜻은 늘 나와요."
+          >
+            <Choices
+              value={senseModeOf(s)}
+              onChange={(v) => update({ senseMode: v, posAsk: v !== 'off' })}
+              options={[
+                ['goal', '목표 뒤'],
+                ['now', '지금부터'],
+                ['off', '끄기'],
+              ]}
+            />
+          </Field>
         </Group>
         <Group title="실험 중인 연습">
           <Toggle icon={Mic} label="사진 보고 말하기" hint="연습 탭에 입구가 생겨요. 그림과 사진을 보며 DET 말하기 답 틀을 듣고 따라 말해요. 마이크를 쓰고, 녹음은 저장하지 않아요." on={!!s.speakTrain} onChange={(v) => update({ speakTrain: v })} />

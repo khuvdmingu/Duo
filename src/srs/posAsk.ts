@@ -2,7 +2,7 @@ import { db, getKV, setKV } from '@/db/db'
 import type { CardRow, LogRow, Word } from '@/data/types'
 import { startOfDayOffset } from '@/lib/utils'
 import type { Grade } from './scheduler'
-import { POS_ASK_PER_DAY, pickPosAsk, ripeForAsk, withPosAsk, type PosAsk } from './pos'
+import { DEEP_ASK_PER_DAY, POS_ASK_PER_DAY, pickPosAsk, ripeForAsk, withPosAsk, type PosAsk } from './pos'
 import { addSenseCard, applyReview, introduceWord, takeSnapshot, type UndoSnapshot } from './session'
 import { dayKey } from './streak'
 
@@ -10,6 +10,7 @@ import { dayKey } from './streak'
  * 다른 품사 한 번 묻기: DB 를 읽고 쓰는 쪽 (12/23, 규칙은 pos.ts, 인계 문서 docs/handoff/pos-senses.md)
  *
  * - 대표 뜻이 단단해진 복습 바로 뒤에, 그 단어의 다른 품사를 하나만 묻는다 (학습 화면 Study.tsx)
+ * - 12/31 「대표 뜻 먼저」: 뜻(sense)은 나머지 뜻을 배우는 때(srs/depth.ts 의 2단계)에만 묻는다. 그 전에는 아래 twin 만
  * - 뜻이 다른 다른 품사 뜻(sense): 모르면 그 뜻만 묻는 「다른 뜻」 카드를 만든다(내일부터). 알면 기록만 남긴다
  * - 뜻 줄기가 같은 다른 품사 줄(twin): 알면 그 단어를 「알아요」로 빼고 확인까지 맞힌 것으로 친다(한 달 뒤 재확인).
  *   모르면 그대로 둔다. 차례가 되면 새 단어로 나온다 (목표 수준을 하나씩 여는 순서를 건너뛰지 않는다)
@@ -21,24 +22,25 @@ interface DayCount {
   n: number
 }
 
-/** 오늘 더 물어도 되는 수 */
-export async function posAskLeft(now = new Date()): Promise<number> {
+/** 오늘 더 물어도 되는 수. deep: 나머지 뜻을 배우는 때 (12/31, srs/depth.ts) */
+export async function posAskLeft(now = new Date(), deep = false): Promise<number> {
   const c = await getKV<DayCount | null>('posAskDay', null)
-  return POS_ASK_PER_DAY - (c?.day === dayKey(now) ? c.n : 0)
+  return (deep ? DEEP_ASK_PER_DAY : POS_ASK_PER_DAY) - (c?.day === dayKey(now) ? c.n : 0)
 }
 
 /**
- * 방금 답한 뜻 카드(card = 답한 뒤의 카드)에서 물어볼 것. 아직 덜 단단하거나, 오늘 몫을 다 썼거나, 물을 것이 없으면 null
+ * 방금 답한 뜻 카드(card = 답한 뒤의 카드)에서 물어볼 것. 아직 덜 단단하거나, 오늘 몫을 다 썼거나, 물을 것이 없으면 null.
+ * senses: 나머지 뜻도 묻나 (2단계). 아니면 품사만 다른 같은 뜻의 줄만 묻는다 (기본값은 묻지 않는 쪽: 부르는 곳이 단계를 넘겨야 뜻을 묻는다)
  */
-export async function findPosAsk(wordId: string, card: CardRow, now = new Date()): Promise<{ word: Word; ask: PosAsk } | null> {
-  if (!ripeForAsk(card) || (await posAskLeft(now)) <= 0) return null
+export async function findPosAsk(wordId: string, card: CardRow, now = new Date(), senses = false): Promise<{ word: Word; ask: PosAsk } | null> {
+  if (!ripeForAsk(card) || (await posAskLeft(now, senses)) <= 0) return null
   const word = await db.words.get(wordId)
   if (!word) return null
-  const [siblings, senses] = await Promise.all([
+  const [siblings, cards] = await Promise.all([
     db.words.where('lemma').equals(word.lemma).toArray(),
     db.cards.where('wordId').equals(word.id).and((c) => c.skill === 'sense').toArray(),
   ])
-  const ask = pickPosAsk(word, siblings, senses.map((c) => c.sense ?? -1))
+  const ask = pickPosAsk(word, siblings, cards.map((c) => c.sense ?? -1), { senses })
   return ask ? { word, ask } : null
 }
 

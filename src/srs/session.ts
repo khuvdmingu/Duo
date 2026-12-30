@@ -14,7 +14,8 @@ import { studyPace, type Pace } from './pace'
 import { pullWidgetAnswers } from './widgetAnswers'
 import { capFirstGrade, easyCheck } from './grading'
 import { heldBy, quizModeOf } from './quizMode'
-import { senseKey, withPosLearned } from './pos'
+import { askMade, senseKey, withPosLearned } from './pos'
+import { DEEP_REVIEWS_PER_DAY, deepStage } from './depth'
 import { isSnoozed } from './snooze'
 
 /*
@@ -112,12 +113,14 @@ export const heldFn = (s: Partial<Settings>, silent = !!s.muted): HeldFn => (c) 
  * - 이번에 미룰 종류(카드만·소리 끔)는 형제 미루기에서 뒤로 보낸다: 단어 자리를 먼저 차지하지 않아
  *   소리를 끈 날에도 그 단어의 빈칸 카드가 나온다. 미룬 카드도 목록에는 남겨(held) 학습 중 「자동」·소리 켬으로 바꾸면 이어서 나온다.
  */
-export async function selectDue(now: number, held: HeldFn = () => false): Promise<{ cards: CardRow[]; held: CardRow[]; words: Map<string, Word> }> {
-  const seenToday = new Set((await db.logs.where('at').between(startOfToday(new Date(now)), startOfDayOffset(1, new Date(now)), true, false).toArray()).map((l) => l.wordId))
+export async function selectDue(now: number, held: HeldFn = () => false): Promise<{ cards: CardRow[]; held: CardRow[]; words: Map<string, Word>; /** cards 가운데 물어서 생긴 「다른 뜻」 카드 수 (새 단어 몫에서 뺀다) */ deep: number }> {
+  const todayLogs = await db.logs.where('at').between(startOfToday(new Date(now)), startOfDayOffset(1, new Date(now)), true, false).toArray()
+  const seenToday = new Set(todayLogs.map((l) => l.wordId))
   // 거르기는 읽은 뒤에 한다: 저장소에서 거르면(.and) 한 장씩 읽어 카드가 많을 때 몇 배 느리다 (12/28). 색인 순서라 이미 복습일 순이다
   const due0 = (await db.cards.where('due').belowOrEqual(now).toArray()).filter((c) => c.unlocked === 1)
   // 시험 전 3주 당기기 (12/11 3차 결정 ②): 다음 복습이 목표 날짜를 넘는 빈칸·듣기 카드 중 3주 안에 아직 안 본 것은 당긴 날부터 낸다
-  const goalDate = (await getKV<Partial<Settings>>('settings', {})).goalDate ?? DEFAULT_SETTINGS.goalDate
+  const saved = await getKV<Partial<Settings>>('settings', {})
+  const goalDate = saved.goalDate ?? DEFAULT_SETTINGS.goalDate
   const goalEnd = goalEndOf(goalDate)
   const pulled =
     goalEnd !== null && now <= goalEnd
@@ -131,10 +134,25 @@ export async function selectDue(now: number, held: HeldFn = () => false): Promis
   const words = await wordsById(allDue.map((c) => c.wordId))
   // 「당분간 안 보기」로 미룬 단어는 당기지 않는다 (12/27: 3달을 미뤄도 시험 전 3주에 빈칸·듣기 카드가 나왔다)
   const early = new Set(pulled.map((c) => c.id))
-  const live = allDue.filter((c) => {
+  const live0 = allDue.filter((c) => {
     const w = words.get(c.wordId)
     return !!w && w.status !== 'suspended' && !(early.has(c.id) && isSnoozed(w, now))
   })
+  // 대표 뜻 먼저 (12/31, srs/depth.ts): 물어서 생긴 「다른 뜻」 카드는 나머지 뜻을 배우는 때에만, 하루 몫만큼 낸다.
+  // 그 전에는 쉰다(복습일은 그대로 둔다). 직접 「+ 이 뜻도 외우기」로 만든 카드는 늘 낸다
+  const asked = live0.filter((c) => c.skill === 'sense' && askMade(words.get(c.wordId), c.sense))
+  const askedIds = new Set(asked.map((c) => c.id))
+  let resting = new Set<string>()
+  if (asked.length) {
+    const stage = await deepStage({ ...DEFAULT_SETTINGS, ...saved }, now)
+    if (!stage.open) resting = askedIds
+    else {
+      // 오늘 이미 본 카드(같은 날 다시 나오는 것)는 몫을 이미 썼으니 그대로 낸다
+      const done = new Set(todayLogs.filter((l) => l.skill === 'sense').map((l) => l.cardId))
+      resting = new Set(asked.filter((c) => !done.has(c.id)).slice(Math.max(0, DEEP_REVIEWS_PER_DAY - done.size)).map((c) => c.id))
+    }
+  }
+  const live = resting.size ? live0.filter((c) => !resting.has(c.id)) : live0
   const open = live.filter((c) => !held(c))
   const later = live.filter(held)
   let order = meaningFirst(open)
@@ -147,7 +165,8 @@ export async function selectDue(now: number, held: HeldFn = () => false): Promis
     order = meaningFirst(backlogOrder(open, r))
   }
   const picked = burySiblings([...order, ...meaningFirst(later)], seenToday)
-  return { cards: picked.filter((c) => !held(c)), held: picked.filter(held), words }
+  const cards = picked.filter((c) => !held(c))
+  return { cards, held: picked.filter(held), words, deep: askedIds.size ? cards.filter((c) => askedIds.has(c.id)).length : 0 }
 }
 
 /** 너무 쉬운 확인 카드를 미루는 날 수 (목표·시험 준비가 끝난 뒤로). 단어마다 0~29일을 더해 흩는다 */
@@ -190,13 +209,13 @@ export const isCheckCard = (c: Pick<CardRow, 'skill' | 'fsrs'>, w?: Pick<Word, '
  * (3차 B3: 홈은 설정의 「소리 끔」만 봐서, 이어폰 없는 날 홈 「복습 N」·새 단어 권장 수에 듣기 카드가 들어 있었다)
  */
 /** quiz: 시작 창에서 문제 모양을 바꿔 볼 때 (아직 저장 전). 없으면 저장된 것 */
-export async function dueCounts(now = Date.now(), headset: boolean | null = null, quiz?: QuizMode): Promise<{ due: number; held: number; checks: number; /** due 가운데 어제까지 냈어야 하는 것 */ overdue: number }> {
+export async function dueCounts(now = Date.now(), headset: boolean | null = null, quiz?: QuizMode): Promise<{ due: number; held: number; checks: number; /** due 가운데 어제까지 냈어야 하는 것 */ overdue: number; /** due 가운데 물어서 생긴 「다른 뜻」 카드 (새 단어 몫을 계산할 때 뺀다, 12/31) */ deep: number }> {
   const saved = await getKV<Partial<Settings>>('settings', {})
   const s = quiz ? { ...saved, quizMode: quiz } : saved
   const silent = !!s.muted || (headset === false && muteWithoutHeadset(s, now))
   const sel = await selectDue(now, heldFn(s, silent))
   const today0 = startOfToday(new Date(now))
-  return { due: sel.cards.length, overdue: sel.cards.filter((c) => c.due < today0).length, held: sel.held.length, checks: sel.cards.filter((c) => isCheckCard(c, sel.words.get(c.wordId))).length }
+  return { due: sel.cards.length, overdue: sel.cards.filter((c) => c.due < today0).length, held: sel.held.length, checks: sel.cards.filter((c) => isCheckCard(c, sel.words.get(c.wordId))).length, deep: sel.deep }
 }
 
 /** 「알아요」 확인 통과율 (재확인 실패 포함, 사전 9:1 — progress.ts·rank.ts 와 같은 셈) */
@@ -462,7 +481,8 @@ export async function buildQueue(now = Date.now(), opts: { newCount?: number; li
       ? 0
       : settings.reviewMode === 'reviewFirst'
         ? Math.max(0, dailyNew - valid.length - (await introducedToday()))
-        : newWordBudget(dailyNew, dueAll.length, await introducedToday(), await studyPace(now), {
+        : // 물어서 생긴 「다른 뜻」 카드는 하루 몫이 따로라 새 단어 몫을 줄이지 않는다 (12/31)
+          newWordBudget(dailyNew, dueAll.length - sel.deep, await introducedToday(), await studyPace(now), {
             n: dueAll.slice(0, MAX_REVIEWS).filter((c) => isCheckCard(c, words.get(c.wordId))).length,
             sec: await checkCardSec(),
           }))
@@ -635,6 +655,12 @@ export async function toggleSenseCard(word: Word, sense: number): Promise<boolea
     if (old.fsrs.reps > 0 && !(await ask({ title: '이 뜻을 그만 외울까요?', text: '이 뜻의 복습 기록을 지워요. 다른 뜻은 그대로예요.', yes: '그만 외우기', danger: true }))) return true
     await db.cards.delete(id)
     return false
+  }
+  // 전에 물어서 만들었다가 지운 뜻이면 그 기록을 지운다: 남아 있으면 「물어서 생긴 카드」로 보여 1단계에서 쉰다 (12/31, srs/depth.ts)
+  if (askMade(word, sense)) {
+    const k = senseKey(word.moreSenses![sense].ko)
+    const left = (word.posAsk ?? []).filter((a) => a.k !== k)
+    await db.words.update(word.id, { posAsk: left.length ? left : undefined })
   }
   const sched = await schedulerPromise
   const now = new Date()

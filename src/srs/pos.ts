@@ -10,7 +10,8 @@ import { KNOWN_STABILITY_DAYS, type CardRow, type PosAsked, type Word } from '@/
  *
  * 여기서 정하는 것 (화면도 DB 쓰기도 없는 규칙만. DB 를 쓰는 쪽은 posAsk.ts)
  *  ① 뜻 카드 앞면에 품사를 보일 단어: 품사가 둘 이상 (posFront)
- *  ② 대표 뜻이 단단해진 뒤 한 번 물어볼 것: 뜻이 다른 다른 품사 뜻 (pickPosAsk 의 sense)
+ *  ② 대표 뜻이 단단해진 뒤 한 번 물어볼 것: 나머지 뜻 (pickPosAsk 의 sense).
+ *     12/31 「대표 뜻 먼저」(srs/depth.ts): 나머지 뜻을 배우는 때(2단계)에만 묻고, 같은 품사의 다른 뜻도 묻는다. 자주 쓰는 뜻부터, 드문 뜻은 건너뛴다
  *  ③ 빈칸 문장으로 돌려 낼 다른 품사 예문: 뜻 줄기가 같거나, 안다고 확인된 뜻 (fillSenses)
  *  ④ 같은 표제어의 다른 품사 줄인데 뜻 줄기가 같은 것: 한 번 물어 알면 「원래 앎」으로 (pickPosAsk 의 twin)
  *
@@ -100,14 +101,20 @@ export const senseKey = (ko: string): string => `s:${ko}`
 export const twinKey = (wordId: string): string => `w:${wordId}`
 
 export type PosAsk =
-  /** 이 단어의 다른 품사 뜻 (moreSenses[sense]) */
-  | { kind: 'sense'; key: string; sense: number; pos: string; ko: string }
+  /** 이 단어의 나머지 뜻 (moreSenses[sense]). same: 대표 뜻과 품사가 같은 뜻 (12/31) */
+  | { kind: 'sense'; key: string; sense: number; pos: string; ko: string; same?: boolean }
   /** 같은 표제어의 다른 품사 줄 (뜻 줄기가 같고 아직 안 배운 단어) */
   | { kind: 'twin'; key: string; word: Word }
 
 /** 하루, 한 판에 묻는 수의 위 끝: 복습 사이에 끼는 물음이라 적게 */
 export const POS_ASK_PER_DAY = 6
 export const POS_ASK_PER_SESSION = 3
+/** 나머지 뜻을 배우는 때(2단계)의 위 끝: 새 단어가 줄어든 자리에서 뜻을 넓히는 때라 조금 더 묻는다 */
+export const DEEP_ASK_PER_DAY = 10
+export const DEEP_ASK_PER_SESSION = 4
+
+/** 뜻의 쓰임 등급: 1 자주 · 2 가끔 · 3 드묾. 등급이 없는 뜻(직접 적은 뜻)은 가끔으로 본다 */
+export const useOf = (s: { f?: 1 | 2 | 3 }): 1 | 2 | 3 => s.f ?? 2
 
 /**
  * 물어볼 만큼 대표 뜻이 단단한가: 「익힘」과 같은 기준(두 번 넘게 답했고 안정도 7일).
@@ -120,23 +127,26 @@ const askedKeys = (word: Pick<Word, 'posAsk'>): Set<string> => new Set((word.pos
 
 /**
  * 이 단어에서 지금 물어볼 것 하나 (없으면 null). 한 번 물은 것은 답이 무엇이든 다시 묻지 않는다.
- * siblings: 같은 표제어의 다른 줄. senseCards: 이미 「다른 뜻」 카드가 있는 뜻 번호
+ * siblings: 같은 표제어의 다른 줄. senseCards: 이미 「다른 뜻」 카드가 있는 뜻 번호.
+ * opts.senses: 나머지 뜻도 묻나 (false 면 품사만 다른 같은 뜻의 줄만 묻는다. 1단계)
  */
-export function pickPosAsk(word: Word, siblings: Word[], senseCards: Iterable<number> = []): PosAsk | null {
+export function pickPosAsk(word: Word, siblings: Word[], senseCards: Iterable<number> = [], opts: { senses?: boolean } = {}): PosAsk | null {
   const asked = askedKeys(word)
   const have = new Set(senseCards)
   const sibs = siblings.filter((s) => s.id !== word.id && counts(s))
   const sibPos = new Set(sibs.map((s) => s.pos))
-  for (const [i, s] of (word.moreSenses ?? []).entries()) {
-    if (!real(s.pos) || s.pos === word.pos) continue
+  // 자주 쓰는 뜻부터 (등급이 같으면 적힌 순서: 뜻 목록이 이미 많이 쓰이는 순이다). 드문 뜻은 묻지 않는다 (12/31)
+  const more = opts.senses === false ? [] : (word.moreSenses ?? []).map((s, i) => ({ s, i })).sort((a, b) => useOf(a.s) - useOf(b.s) || a.i - b.i)
+  for (const { s, i } of more) {
+    if (useOf(s) >= 3) continue
+    const other = real(s.pos) && s.pos !== word.pos
     // 그 품사가 따로 줄로 있으면(address#v) 그 줄이 맡는다
-    if (sibPos.has(s.pos)) continue
+    if (other && sibPos.has(s.pos!)) continue
     if (have.has(i) || asked.has(senseKey(s.ko))) continue
     // 품사만 바꾼 같은 뜻(대답 / 대답하다)은 묻지 않는다: 대표 뜻을 알면 아는 뜻이다.
-    // 대표 뜻이 아닌 같은 품사 뜻과만 줄기가 같은 것(strike 「치다」 + 「파업하다」의 명사 「파업」)은 묻는다 (12/25 결정 「가」):
-    // 같은 품사의 다른 뜻은 앱이 따로 묻지 않아서, 그것까지 아는 뜻으로 치면 배운 적 없는 뜻이 물음 없이 지나갔다 (fillSenses 와 같은 기준)
+    // 대표 뜻이 아닌 뜻과만 줄기가 같은 것(strike 「치다」 + 「파업하다」의 명사 「파업」)은 묻는다 (12/25 결정 「가」, fillSenses 와 같은 기준)
     if (sameStem(word.ko, s.ko)) continue
-    return { kind: 'sense', key: senseKey(s.ko), sense: i, pos: s.pos, ko: s.ko }
+    return { kind: 'sense', key: senseKey(s.ko), sense: i, pos: other ? s.pos! : word.pos, ko: s.ko, ...(other ? {} : { same: true }) }
   }
   for (const sib of sibs) {
     if (sib.pos === word.pos || sib.status !== 'new' || !sib.ko) continue
@@ -144,6 +154,17 @@ export function pickPosAsk(word: Word, siblings: Word[], senseCards: Iterable<nu
     return { kind: 'twin', key: twinKey(sib.id), word: sib }
   }
   return null
+}
+
+/**
+ * 「한 번 묻기」에서 몰라서 만든 「다른 뜻」 카드인가 (직접 「+ 이 뜻도 외우기」로 만든 카드와 가른다).
+ * 물어서 만든 카드의 기록은 ok 가 false 이거나, 그 뒤 자리 잡아 okAt 이 붙어 있다. 물었을 때 안 뜻(ok, okAt 없음)에는 카드가 없다
+ */
+export function askMade(word: Pick<Word, 'moreSenses' | 'posAsk'> | undefined, sense: number | undefined): boolean {
+  const s = sense === undefined ? undefined : word?.moreSenses?.[sense]
+  if (!s) return false
+  const k = senseKey(s.ko)
+  return !!word?.posAsk?.some((a) => a.k === k && (!a.ok || a.okAt !== undefined))
 }
 
 /** 물은 결과를 단어의 기록에 더한다 (같은 것을 다시 적으면 새 것으로 바꾼다) */

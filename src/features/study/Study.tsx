@@ -40,7 +40,8 @@ import { useFoldMoving, winNow } from '@/lib/fold'
 import { CardPause, IntroCard, ListeningCard, MeaningCard, SpellChoiceCard, SpellingCard, type CardResult } from './Cards'
 import { WordDetail, exampleKey, hasQuizSentence, quizExampleAt, quizExampleKey } from './WordDetail'
 import { PosAskView, posAskLine } from './PosAskView'
-import { POS_ASK_PER_SESSION, fillSenses, loadPosIndex, posFront, siblingPosOf, type PosAsk } from '@/srs/pos'
+import { DEEP_ASK_PER_SESSION, POS_ASK_PER_SESSION, fillSenses, loadPosIndex, posFront, siblingPosOf, type PosAsk } from '@/srs/pos'
+import { deepStage } from '@/srs/depth'
 import { answerPosAsk, findPosAsk, uncountPosAsk } from '@/srs/posAsk'
 import { TourCoach } from '@/features/tour/TourCoach'
 import { fitWord } from '@/lib/fitWord'
@@ -213,6 +214,8 @@ function Round({ onExit, onStudy, onDecisions, onMistakes, newCount, quick, onGo
   // 다른 품사 한 번 묻기 (12/23, srs/pos.ts): 대표 뜻이 단단해진 복습 바로 뒤에 한 장. 한 판에 몇 장까지만
   const [posAsk, setPosAsk] = useState<{ word: Word; ask: PosAsk } | null>(null)
   const posAskOn = useRef(true)
+  /** 나머지 뜻을 배우는 때인가 (12/31, srs/depth.ts): 그때만 뜻을 묻고, 그 전에는 품사만 다른 같은 뜻의 줄만 묻는다 */
+  const posAskDeep = useRef(false)
   const posAsks = useRef(0)
   /** 이번 판에 답까지 한 물음 수 (저장하지 않고 나가면 오늘 몫에서 뺀다) */
   const posAnswered = useRef(0)
@@ -518,10 +521,15 @@ function Round({ onExit, onStudy, onDecisions, onMistakes, newCount, quick, onGo
           cheer('이어폰이 없어서 소리를 끄고 시작해요')
         }
       }
+      // 나머지 뜻을 배우는 때인지 판을 짜기 전에 본다: 방금 열렸으면 쉬던 「다른 뜻」 카드가 이번 판부터 나온다 (12/31)
+      const stage = await deepStage(s).catch(() => null)
+      if (stale) return
       const q = await buildQueue(Date.now(), quick ? { limit: quick, silent } : { newCount, silent, plan })
       // 카드 앞면의 품사 표시가 기다리지 않게 표제어별 품사를 먼저 읽어 둔다. 1분 퀴즈에서는 묻지 않는다 (짧게 끝나는 판)
       await loadPosIndex().catch(() => undefined)
-      posAskOn.current = s.posAsk !== false && !quick
+      posAskOn.current = (stage ? stage.mode !== 'off' : s.posAsk !== false) && !quick
+      posAskDeep.current = !!stage?.open
+      if (stage?.fresh) cheer('목표 진도를 채웠어요! 이제 나머지 뜻도 자주 쓰는 것부터 하나씩 물어볼게요')
       if (stale) return
       if (labOn('boss')) bossRef.current = await loadBoss(q, { quiz: quizModeOf(s), silent, quick: !!quick, hasSentence: hasQuizSentence }).catch(() => null)
       if (stale) return
@@ -1009,8 +1017,8 @@ function Round({ onExit, onStudy, onDecisions, onMistakes, newCount, quick, onGo
     setUndo({ snap, at: Date.now(), item, correct: r.correct, requeuedCardId: out.againAt ? item.card.id : undefined, combo: prevCombo, wrongRun: prevWrongRun, missed: comeback, bets: betSnap, bet, boss: fighting, played: labOn('finale') && item.card.skill !== 'sense' })
     // 다른 품사 한 번 묻기: 뜻 카드를 「알았음」 이상으로 맞혀 단단해졌을 때만 (찾다가 실패해도 답은 이미 저장했으니 넘어간다)
     // 「마지막 한 장」이라고 알린 카드 뒤에는 묻지 않는다 (12/24 QA: 축포 뒤에 물음이 하나 더 나왔다)
-    if (posAskOn.current && !fighting && !last && item.card.skill === 'meaning' && !item.recall && r.correct && r.grade >= Rating.Good && posAsks.current < POS_ASK_PER_SESSION) {
-      const found = await findPosAsk(item.card.wordId, out.card).catch(() => null)
+    if (posAskOn.current && !fighting && !last && item.card.skill === 'meaning' && !item.recall && r.correct && r.grade >= Rating.Good && posAsks.current < (posAskDeep.current ? DEEP_ASK_PER_SESSION : POS_ASK_PER_SESSION)) {
+      const found = await findPosAsk(item.card.wordId, out.card, new Date(), posAskDeep.current).catch(() => null)
       if (found) {
         posAsks.current++
         setPosAsk(found)
@@ -1297,7 +1305,7 @@ function Round({ onExit, onStudy, onDecisions, onMistakes, newCount, quick, onGo
       {labOn('meme') && <MemePop />}
       <TopBar
         onBack={() => exitRef.current()}
-        title={posAsk && !feedback && !stage ? '다른 품사' : titleOf(current ?? feedback?.item)}
+        title={posAsk && !feedback && !stage ? (posAsk.ask.kind === 'sense' && posAsk.ask.same ? '다른 뜻' : '다른 품사') : titleOf(current ?? feedback?.item)}
         right={
           // 간격은 px: 글자 150% 에서 「되돌리기」가 뜨면 6px 넘쳐 화면이 옆으로 밀렸다 (12/23)
           <div className="flex items-center gap-[4px] pr-[8px]">

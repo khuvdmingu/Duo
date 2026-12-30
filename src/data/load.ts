@@ -128,7 +128,7 @@ interface OxWord {
   list: '3000' | '5000'
   note?: string
   rank: number
-  senses?: { ko: string; pos?: string }[]
+  senses?: { ko: string; pos?: string; f?: 1 | 2 | 3 }[]
   /** 둘째 뜻 그림 (12/12) */
   senseImg?: Record<string, string>
   memeImg?: string
@@ -168,8 +168,14 @@ let oxLoading: Promise<void> | null = null
 function sensesOf(o: OxWord): { ko: string; moreSenses?: Word['moreSenses'] } | null {
   const pos = o.pos[0]
   return o.senses?.length
-    ? { ko: o.senses[0].ko, moreSenses: o.senses.length > 1 ? o.senses.slice(1).map((s) => (s.pos && s.pos !== pos ? s : { ko: s.ko })) : undefined }
+    ? { ko: o.senses[0].ko, moreSenses: o.senses.length > 1 ? o.senses.slice(1).map((s) => ({ ko: s.ko, ...(s.pos && s.pos !== pos ? { pos: s.pos } : {}), ...(s.f ? { f: s.f } : {}) })) : undefined }
     : null
+}
+
+/** 글이 같은 앱 뜻의 쓰임 등급을 붙인다 (대표 뜻 자리의 등급은 새 단어 차례에만 쓰는 값이라 옮기지 않는다) */
+function useGrade<T extends { ko: string; f?: 1 | 2 | 3 }>(s: T, app: NonNullable<OxWord['senses']>): T {
+  const f = app.slice(1).find((a) => a.ko === s.ko)?.f
+  return f ? { ...s, f } : s.f ? (({ f: _f, ...rest }) => rest as T)(s) : s
 }
 
 /** 앱용 단어 파일에서 오는 칸 (뜻·예문 말고 나머지 내용) */
@@ -322,6 +328,8 @@ export function ensureOxford(): Promise<void> {
           })
           // 내 뜻 목록을 지킨 단어는 그림·예문 번호를 그 목록에 맞춘다 (12/24 V1: 예전엔 앱 번호 그대로 다시 씌워, 지운 뜻의 그림이 다른 뜻 옆에 떴다)
           if (content && ownSenses) clean(Object.assign(next, alignToApp(next, contentOf(o))))
+          // 내 뜻 목록에도 쓰임 등급은 붙인다: 글이 같은 뜻을 앱 자료에서 찾는다 (12/31)
+          if (ownSenses && next.moreSenses?.length && o.senses?.some((s) => s.f)) next.moreSenses = next.moreSenses.map((s) => useGrade(s, o.senses!))
           // 앱 자료에서 뜻 글이 바뀌었으면 「다른 품사 한 번 묻기」 기록도 새 글을 따라간다 (12/24 QA)
           if (old.posAsk?.length) next.posAsk = movePosAsk(old.posAsk, old, next, slotsAfterLoad(old, next, contentOf(o)))
           puts.push(next)

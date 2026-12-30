@@ -124,7 +124,7 @@ export async function loadNext(o: { cards: number; correct: number; soundOff: bo
     checkCardSec(),
     getKV<string[]>('nextTopics', []),
   ])
-  let room = newWordBudget(target.value, dc.due, already, pace, { n: dc.checks, sec })
+  let room = newWordBudget(target.value, dc.due - dc.deep, already, pace, { n: dc.checks, sec })
   if (tired || s.reviewMode === 'reviewOnly' || (s.reviewMode === 'reviewFirst' && dc.due > 0)) room = 0
   let bundles = new Map<string, Word[]>()
   if (room >= NEXT_MIN) {

@@ -99,7 +99,7 @@ export const TOUR: Record<TourId, CoachStep[]> = {
       move: 'idea',
     },
     {
-      say: '뜻이 단단해지면 다른 품사일 때의 뜻을 한 번만 물어볼게요. 모르면 그 뜻만 따로 카드로 만들어 드려요.',
+      say: '처음에는 대표 뜻 하나만 외워요. 목표 진도를 채우면 나머지 뜻을 한 번씩 물어볼게요. 모르면 그 뜻만 따로 카드로 만들어 드려요.',
       move: 'write',
     },
   ],
@@ -160,7 +160,8 @@ export const FEATURES: { title: string; tab: Tab; items: Feature[] }[] = [
     items: [
       { id: 'study', emoji: 'open-book', title: '오늘 학습', text: '복습과 새 단어를 한 판에 섞어 내요. 뜻을 떠올리고, 듣고, 철자까지 써 봐요.', go: 'study' },
       { id: 'spell', emoji: 'memo', title: '틀린 글자 짚어 주기', text: '철자가 틀리면 「p 뒤의 h를 빼요」처럼 고칠 곳을 알려 줘요.', since: '2026-12-22' },
-      { id: 'pos', emoji: '🏷️', title: '품사가 여러 개인 단어', text: '품사가 둘 이상인 단어는 카드 앞면에 지금 묻는 품사가 보여요. 뜻이 단단해지면 다른 품사일 때의 뜻도 한 번 물어봐요.', go: 'guide', since: '2026-12-24' },
+      { id: 'pos', emoji: '🏷️', title: '품사가 여러 개인 단어', text: '품사가 둘 이상인 단어는 카드 앞면에 지금 묻는 품사가 보여요. 목표 진도를 채우면 다른 품사일 때의 뜻도 한 번 물어봐요.', go: 'guide', since: '2026-12-24' },
+      { id: 'core', emoji: 'bullseye', title: '대표 뜻 먼저', text: '뜻이 여러 개인 단어도 처음에는 대표 뜻 하나만 외워요. 새 단어는 많이 쓰이는 것부터 나오고, 나머지 뜻은 목표 진도를 채운 뒤에 자주 쓰는 것부터 물어요.', go: 'guide', since: '2026-12-31' },
       { id: 'undo', emoji: 'check-mark-button', title: '방금 한 답 되돌리기', text: '잘못 눌렀으면 학습 화면 위의 되돌리기를 눌러요. 마지막 카드도 잠깐 동안 되돌릴 수 있어요.', since: '2026-12-22' },
       { id: 'today', emoji: 'calendar', title: '몇 년 전 오늘', text: '홈 맨 위에 그날 있었던 방송이나 역사 이야기를 띄워요. 누르면 사진과 이야기, 영어 한 문장이 나오고, 모르는 단어는 바로 담을 수 있어요.', go: 'settings-home', since: '2026-12-21' },
     ],

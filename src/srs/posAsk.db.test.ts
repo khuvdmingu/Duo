@@ -4,7 +4,7 @@ import { Rating } from 'ts-fsrs'
 import { db, getKV } from '@/db/db'
 import type { CardRow, Word } from '@/data/types'
 import { answerPosAsk, findPosAsk, posAskLeft, uncountPosAsk } from './posAsk'
-import { POS_ASK_PER_DAY } from './pos'
+import { DEEP_ASK_PER_DAY } from './pos'
 import { applyReview, restoreSnapshot } from './session'
 import { word } from './testkit'
 
@@ -31,8 +31,8 @@ describe('findPosAsk', () => {
   it('대표 뜻이 단단해지면 뜻이 다른 다른 품사 뜻을 찾는다', async () => {
     const w = charge()
     await db.words.put(w)
-    expect(await findPosAsk(w.id, await meaning(w.id, 3), NOW)).toBeNull()
-    const found = await findPosAsk(w.id, await meaning(w.id, 9), NOW)
+    expect(await findPosAsk(w.id, await meaning(w.id, 3), NOW, true)).toBeNull()
+    const found = await findPosAsk(w.id, await meaning(w.id, 9), NOW, true)
     expect(found?.ask).toEqual({ kind: 'sense', key: 's:청구하다', sense: 0, pos: 'v', ko: '청구하다' })
   })
   it('이미 그 뜻 카드가 있으면 묻지 않는다', async () => {
@@ -40,23 +40,23 @@ describe('findPosAsk', () => {
     await db.words.put(w)
     const c = await meaning(w.id, 9)
     await db.cards.put({ ...c, id: `${w.id}|sense0`, skill: 'sense', sense: 0 })
-    expect(await findPosAsk(w.id, c, NOW)).toBeNull()
+    expect(await findPosAsk(w.id, c, NOW, true)).toBeNull()
   })
   it('하루 몫을 다 쓰면 묻지 않는다', async () => {
     const w = charge()
     await db.words.put(w)
     const c = await meaning(w.id, 9)
-    const found = (await findPosAsk(w.id, c, NOW))!
-    for (let i = 0; i < POS_ASK_PER_DAY; i++) await answerPosAsk(w, found.ask, { ok: true, grade: Rating.Good, ms: 1000 }, NOW)
-    expect(await posAskLeft(NOW)).toBe(0)
+    const found = (await findPosAsk(w.id, c, NOW, true))!
+    for (let i = 0; i < DEEP_ASK_PER_DAY; i++) await answerPosAsk(w, found.ask, { ok: true, grade: Rating.Good, ms: 1000 }, NOW)
+    expect(await posAskLeft(NOW, true)).toBe(0)
     await db.words.update(w.id, { posAsk: undefined })
-    expect(await findPosAsk(w.id, c, NOW)).toBeNull()
+    expect(await findPosAsk(w.id, c, NOW, true)).toBeNull()
     // 되돌린 물음은 오늘 몫에서 빠진다
     await uncountPosAsk(NOW)
-    expect(await posAskLeft(NOW)).toBe(1)
-    expect(await findPosAsk(w.id, c, NOW)).not.toBeNull()
+    expect(await posAskLeft(NOW, true)).toBe(1)
+    expect(await findPosAsk(w.id, c, NOW, true)).not.toBeNull()
     // 다음 날은 다시 묻는다
-    expect(await findPosAsk(w.id, c, new Date(NOW.getTime() + DAY))).not.toBeNull()
+    expect(await findPosAsk(w.id, c, new Date(NOW.getTime() + DAY), true)).not.toBeNull()
   })
 })
 
@@ -64,7 +64,7 @@ describe('answerPosAsk: 다른 품사 뜻', () => {
   it('알면 기록만 남기고 카드는 만들지 않는다', async () => {
     const w = charge()
     await db.words.put(w)
-    const { ask } = (await findPosAsk(w.id, await meaning(w.id, 9), NOW))!
+    const { ask } = (await findPosAsk(w.id, await meaning(w.id, 9), NOW, true))!
     await answerPosAsk(w, ask, { ok: true, grade: Rating.Good, ms: 1200 }, NOW)
     expect((await db.words.get(w.id))?.posAsk).toEqual([{ k: 's:청구하다', at: NOW.getTime(), ok: true }])
     expect(await db.cards.count()).toBe(0)
@@ -74,7 +74,7 @@ describe('answerPosAsk: 다른 품사 뜻', () => {
     const w = charge()
     await db.words.put(w)
     const c = await meaning(w.id, 9)
-    const { ask } = (await findPosAsk(w.id, c, NOW))!
+    const { ask } = (await findPosAsk(w.id, c, NOW, true))!
     await answerPosAsk(w, ask, { ok: false, grade: Rating.Again, ms: 4000 }, NOW)
     const made = await db.cards.get(`${w.id}|sense0`)
     expect(made).toMatchObject({ skill: 'sense', sense: 0, unlocked: 1 })
@@ -82,12 +82,12 @@ describe('answerPosAsk: 다른 품사 뜻', () => {
     expect(new Date(made!.fsrs.dueAt).getTime()).toBe(made!.due)
     expect((await db.words.get(w.id))?.posAsk).toEqual([{ k: 's:청구하다', at: NOW.getTime(), ok: false }])
     // 다시 묻지 않는다
-    expect(await findPosAsk(w.id, c, NOW)).toBeNull()
+    expect(await findPosAsk(w.id, c, NOW, true)).toBeNull()
   })
   it('그 뜻 카드가 자리 잡으면 아는 뜻으로 바뀐다', async () => {
     const w = charge()
     await db.words.put(w)
-    const { ask } = (await findPosAsk(w.id, await meaning(w.id, 9), NOW))!
+    const { ask } = (await findPosAsk(w.id, await meaning(w.id, 9), NOW, true))!
     await answerPosAsk(w, ask, { ok: false, grade: Rating.Again, ms: 4000 }, NOW)
     const made = (await db.cards.get(`${w.id}|sense0`))!
     // 안정도가 4일을 넘게 된 복습

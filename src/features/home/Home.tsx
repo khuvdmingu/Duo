@@ -79,6 +79,8 @@ interface HomeData {
   due: number
   /** 하루 상한으로 자르기 전 밀린 복습 (과부하 판단용) */
   dueAll: number
+  /** dueAll 에서 물어서 생긴 「다른 뜻」 카드를 뺀 수 (새 단어 권장 수 계산용, 12/31) */
+  dueCore: number
   /** 「카드만」·소리 끔으로 미뤄 둔 빈칸·듣기 (복습 수에 안 셈, 12/10 P4) */
   held: number
   /** 목표 단어 중 아직 안 거른 수(하나씩 거르기에 나올 것)와 거르는 데 드는 분 (3차 A1) */
@@ -222,6 +224,8 @@ export function Home({ go, onFeature, onStudy, startReq = 0, onStartHandled }: {
         lastGoalForecast(),
       ])
       const dueAll = dc.due
+      // 새 단어 권장 수에서는 물어서 생긴 「다른 뜻」 카드를 뺀다 (12/31, 학습 화면의 계산과 같게)
+      const dueCore = dc.due - dc.deep
       const due = Math.min(MAX_REVIEWS, dueAll)
       const lastExport = await getKV<number>('lastExportAt', 0)
       const logCount = await db.logs.count()
@@ -266,7 +270,7 @@ export function Home({ go, onFeature, onStudy, startReq = 0, onStartHandled }: {
       const watch = watched.filter((x) => x.checked >= (dismissed[x.level] ?? 0) + 8)
       const cs = { ...freshState(), ...(await getKV<Partial<ComposeState>>('composeState', {})) } as ComposeState
       const compose = { today: cs.day?.d === dayKey() ? cs.day.n : 0, lv: cs.lv, min: composeMinutes(cs), ready: await composeReady() }
-      setD({ s, goal, goalScreen, due, dueAll, held: dc.held, dueChecks: dc.checks, checkSec: await checkCardSec(), pace, forecast, newToday, newTarget: nt.value, newLeft, tooMuch: nt.tooMuch, days, best, lastPlacement: placements.at(-1) ?? null, backupDays, picked, unscreened, mine, compose, overdue, slotFit, rank, reading, watch, sp, dex, labNudge })
+      setD({ s, goal, goalScreen, due, dueAll, dueCore, held: dc.held, dueChecks: dc.checks, checkSec: await checkCardSec(), pace, forecast, newToday, newTarget: nt.value, newLeft, tooMuch: nt.tooMuch, days, best, lastPlacement: placements.at(-1) ?? null, backupDays, picked, unscreened, mine, compose, overdue, slotFit, rank, reading, watch, sp, dex, labNudge })
       // 하루 처음이면 출석 도장, 새 업데이트 소식이 있으면 종에 점
       void checkAttendance(days).then((a) => a && setAtt(a))
       void hasUnseenChanges().then(setUnseen)
@@ -424,7 +428,7 @@ export function Home({ go, onFeature, onStudy, startReq = 0, onStartHandled }: {
   const c = cheer({ allDone: d.due === 0 && newLeft === 0, cardsToday: today?.cards ?? 0, streak, slot: slotAt()?.key ?? null, seed: openSeed })
   // 오늘 남은 새 단어를 남은 시간대(출근길·점심·퇴근길)에 고르게 나눈다
   // 오늘 복습에 드는 시간이 하루 공부 시간을 넘으면 권하는 새 단어를 줄인다 (12/9 C1, 학습 시작 때와 같은 셈 newWordBudget)
-  const suggested = Math.min(newLeft, Math.ceil(newWordBudget(d.newTarget, d.dueAll, d.newToday, d.pace, { n: d.dueChecks, sec: d.checkSec }) / slotsLeftToday()))
+  const suggested = Math.min(newLeft, Math.ceil(newWordBudget(d.newTarget, d.dueCore, d.newToday, d.pace, { n: d.dueChecks, sec: d.checkSec }) / slotsLeftToday()))
   const dayIndex = Math.floor((Date.now() - new Date().getTimezoneOffset() * 60_000) / 86_400_000)
   // 공부할수록 친구가 는다: 처음 1 → 오늘 공부를 시작하면 2 → 오늘 몫을 끝내면 3
   // 홈 친구: 설정 「홈 친구」에서 고른 친구 모두 (12/8)

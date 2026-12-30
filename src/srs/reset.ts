@@ -6,6 +6,7 @@ import { goalLevels, graduateCard, keepsSkillsLocked } from './graduate'
 import { Rating, reviveCard, schedulerFor, type Grade } from './scheduler'
 import type { MeaningMix } from './meaningMix'
 import { senseKey } from './pos'
+import { forgetDeep } from './depth'
 import { UNLOCK_STABILITY, failedCheckAt } from './session'
 import { isSnoozed } from './snooze'
 import { addDays, keptDay, type DayMap } from './streak'
@@ -258,6 +259,9 @@ async function resetDays(from: string, to: string, c: Awaited<ReturnType<typeof 
   // 5-2) 「다른 품사 한 번 묻기」의 하루 몫: 그 날이 기간에 들면 다시 채운다 (12/24 QA: 오늘 기록을 지워도 오늘은 더 묻지 않았다)
   const askDay = await getKV<{ day: string; n: number } | null>('posAskDay', null)
   if (askDay && askDay.day >= from && askDay.day <= to) await setKV('posAskDay', null)
+  // 5-3) 나머지 뜻을 배우는 때가 그 기간에 열렸으면 닫는다: 되돌린 기록으로 다시 판정한다 (12/31, srs/depth.ts)
+  if (c.inRange(await getKV<number>('deepOpenAt', 0))) await setKV('deepOpenAt', 0)
+  forgetDeep()
   // 6) 어휘량 재기·등급·숙련도·지문 기록
   await setKV('placements', (await getKV<PlacementResult[]>('placements', [])).filter((p) => !c.inRange(p.at)))
   const byDay = <T extends { day: string }>(xs: T[]) => xs.filter((x) => x.day < from || x.day > to)

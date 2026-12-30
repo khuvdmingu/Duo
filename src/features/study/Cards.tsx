@@ -20,6 +20,7 @@ import { autoSpeakOn, buzz, isMuted } from '@/lib/sfx'
 import { samePosGlosses } from './senseCue'
 import { Meaning, POS_KO, PosTag, Sentence, SpeakButton, WordDetail, exampleAt, exampleSense, quizExampleAt } from './WordDetail'
 import { loadPosIndex, posFront, posIndexReady, siblingPosOf, type PosFront } from '@/srs/pos'
+import { deepOpenNow } from '@/srs/depth'
 import { MotionImage } from './MotionImage'
 import { fitWord } from '@/lib/fitWord'
 import { useClearOfBar } from '@/lib/clearOfBar'
@@ -112,7 +113,7 @@ export function IntroCard({
         <div className="flex flex-col gap-5 p-5">
           <span className="text-sm font-semibold text-primary">떠올린 뜻이 맞았나요?</span>
           <WordHead word={word} rate={rate} />
-          <WordDetail word={word} answerFirst />
+          <WordDetail word={word} answerFirst coreHint foldMore={!deepOpenNow()} />
         </div>
       </SwipeCard>
     )
@@ -241,7 +242,7 @@ export function MeaningCard({ word, rate, mode, onDone, exampleIndex = 0, sense,
               </div>
             </div>
           ) : (
-            <WordDetail word={word} exampleIndex={exampleIndex} answerFirst />
+            <WordDetail word={word} exampleIndex={exampleIndex} answerFirst coreHint foldMore={!deepOpenNow()} />
           )
         ) : (
           <p className="mt-auto pb-2 text-sm text-muted-foreground">카드를 누르면 뜻이 보여요</p>

@@ -53,8 +53,8 @@ export interface Word {
   ko: string
   /** Oxford 목록: 3000 = 핵심(가장 중요한 3천), 5000 = 확장 (단어장 「중요도」 필터) */
   oxList?: '3000' | '5000'
-  /** 나머지 뜻, 많이 쓰이는 순서. 품사가 다르면 pos 를 따로 적는다 */
-  moreSenses?: { ko: string; pos?: string }[]
+  /** 나머지 뜻, 많이 쓰이는 순서. 품사가 다르면 pos 를 따로 적는다. f: 얼마나 자주 쓰이나 (12/31, 1 자주 · 2 가끔 · 3 드묾, 없으면 가끔으로 본다. srs/pos.ts) */
+  moreSenses?: { ko: string; pos?: string; f?: 1 | 2 | 3 }[]
   examples: Example[]
   /** 퀴즈 전용 문장: 빈칸 퀴즈에만 쓰고 단어 카드엔 안 보인다 (본 예문을 외워서 맞히지 않게) */
   quiz?: Example[]
@@ -274,6 +274,8 @@ export interface Settings {
   speakTrain?: boolean
   /** 다른 품사 물어보기 (12/23, srs/pos.ts): 대표 뜻이 단단해지면 다른 품사일 때의 뜻을 한 번 묻는다. 기본 켬 (false 일 때만 끔) */
   posAsk?: boolean
+  /** 나머지 뜻 물어보기 (12/31, srs/depth.ts): goal = 목표를 채운 뒤에(기본) · now = 지금부터 · off = 묻지 않음. 없으면 posAsk 를 따른다 (false 면 off) */
+  senseMode?: 'goal' | 'now' | 'off'
   /** 그림 스타일 (12/13, lib/imageStyle.ts): base = 기본 그림 · meme = 밈 캐릭터 그림 · mix = 둘 다 랜덤. 밈 그림이 없는 곳은 기본 그림 */
   imageStyle?: 'base' | 'meme' | 'mix'
   /** 문제 모양 (12/9, srs/quizMode.ts): 자동 · 카드만 · 빈칸으로. 시작 창과 학습 중 칩에서 고른다. 없으면 reviewQuiz 를 따른다 */

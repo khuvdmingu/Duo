@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { pressable } from '@/lib/press'
 import { lines } from '@/components/Lines'
-import { Languages, Volume2 } from 'lucide-react'
+import { ChevronDown, Languages, Volume2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { plainExample, targetOf } from '@/data/load'
 import { db } from '@/db/db'
@@ -147,6 +147,9 @@ export function Meaning({ word, className = 'text-2xl', showMore = true, senseEd
                   <span className="mr-1">{NUM[i + 1]}</span>
                   {plainDots(s.ko)}
                 </span>
+                {/* 쓰임 등급 (12/31): 무엇부터 외울지 고를 때 보라고 자주 쓰는 뜻과 드문 뜻만 표시한다 */}
+                {s.f === 1 && <span className="rounded-full bg-secondary px-2 py-0.5 text-xs text-secondary-foreground">자주</span>}
+                {s.f === 3 && <span className="rounded-full border px-2 py-0.5 text-xs">드묾</span>}
               </p>
               {senseEdit && (
                 <button
@@ -292,8 +295,15 @@ const CIRCLED = '①②③④⑤⑥⑦⑧⑨'
  * allExamples: 나머지 예문도 아래에 「다른 예문」으로 (답한 뒤 보기)
  * answerFirst: 대표 뜻을 그림보다 먼저 (12/23). 떠올린 답과 맞춰 보고 스스로 채점하는 화면에서 쓴다:
  *   그림이 위에 있으면 작은 화면이나 큰 글자에서 뜻이 아래 채점 단추에 가렸다. 외우거나 찾아보는 화면은 그림이 먼저
+ * coreHint: 뜻이 여럿인 단어에 「①번 뜻을 떠올렸으면 맞힌 것」이라고 한 줄 알린다 (12/31 대표 뜻 먼저). 스스로 채점하는 카드에서 쓴다:
+ *   뜻이 여럿 보이면 다 떠올려야 「알았음」인 줄 알고 아는 단어를 틀렸다고 누르게 된다
+ * foldMore: 나머지 뜻을 접어 둔다 (나머지 뜻을 배우기 전, srs/depth.ts). 누르면 펴진다
  */
-export function WordDetail({ word, exampleIndex = 0, allExamples = false, answerFirst = false }: { word: Word; exampleIndex?: number; allExamples?: boolean; answerFirst?: boolean }) {
+export function WordDetail({ word, exampleIndex = 0, allExamples = false, answerFirst = false, coreHint = false, foldMore = false }: { word: Word; exampleIndex?: number; allExamples?: boolean; answerFirst?: boolean; coreHint?: boolean; foldMore?: boolean }) {
+  const nMore = word.moreSenses?.length ?? 0
+  const [moreOpen, setMoreOpen] = useState(false)
+  useEffect(() => setMoreOpen(false), [word.id])
+  const folded = foldMore && nMore > 0 && !moreOpen
   const main = exampleAt(word, exampleIndex)
   const others = allExamples ? word.examples.filter((e) => e !== main) : []
   // 대표 뜻이 아닌 뜻의 예문은 몇 번째 뜻인지 붙인다 (②③, 12/9 D2)
@@ -308,12 +318,28 @@ export function WordDetail({ word, exampleIndex = 0, allExamples = false, answer
   const loan = word.loan && <LoanLine loan={word.loan} />
   return (
     <div className="flex flex-col gap-4">
-      {answerFirst && picture ? (
+      {answerFirst && (picture || ((foldMore || coreHint) && nMore > 0)) ? (
         <>
           <Meaning word={word} part="main" />
+          {coreHint && nMore > 0 && <p className="-mt-2 text-xs break-keep text-muted-foreground">①번 뜻을 떠올렸으면 맞힌 거예요.</p>}
           {loan}
           {picture}
-          {!!word.moreSenses?.length && <Meaning word={word} part="more" />}
+          {folded ? (
+            <button
+              onClick={(e) => {
+                e.stopPropagation()
+                setMoreOpen(true)
+              }}
+              onPointerDown={(e) => e.stopPropagation()}
+              aria-expanded={false}
+              className="tap-44 flex h-9 items-center gap-1 self-start rounded-full border px-3 text-sm text-muted-foreground"
+            >
+              다른 뜻 {nMore}개 보기
+              <ChevronDown className="size-4" aria-hidden />
+            </button>
+          ) : (
+            nMore > 0 && <Meaning word={word} part="more" />
+          )}
         </>
       ) : (
         <>
