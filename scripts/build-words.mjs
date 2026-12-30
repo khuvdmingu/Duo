@@ -63,7 +63,8 @@ export function wordId(r) {
   return `${r.lemma}#${r.pos[0]}${r.note ? '#' + r.note : ''}`
 }
 
-// 같은 수준 안에서는 알파벳 순이 아니라 고르게 섞인 순서로 (비슷한 철자가 몰리지 않게)
+// 같은 수준 안에서 빈도가 같을 때의 차례: 알파벳 순이 아니라 고르게 섞인 순서로 (비슷한 철자가 몰리지 않게).
+// 12/31 까지는 이것이 수준 안 차례 전부였다. 지금은 흔한 단어부터 내고(아래 「새 단어 차례」) 이것은 같은 자리일 때만 쓴다
 function hashRank(s) {
   let h = 2166136261
   for (const ch of s) h = Math.imul(h ^ ch.charCodeAt(0), 16777619)
@@ -146,6 +147,8 @@ const words = [...seen.values()].map((w) => {
     // 그림 단서 등급 (12/11 그림으로 묻기): 그림이 앱에 들어간 단어만
     cue: typeof x.image?.cue === 'number' && x.image?.file && fs.existsSync(path.join(ROOT, 'public', x.image.file)) ? x.image.cue : undefined,
     freq: typeof x.freq === 'number' ? x.freq : undefined,
+    // 변화형까지 합친 빈도 (12/31): 새 단어 차례에만 쓰고 앱에는 안 넣는다
+    lfreq: typeof x.lfreq === 'number' ? x.lfreq : undefined,
     // 한국어 외래어 (12/9): 실력 모델 묶음·뜻 카드 뒷면·뜻 확인 보기에 쓴다
     loan: x.loan ?? undefined,
     // 외우기 자료 (12/11): 기억 고리 · 자주 붙는 말(연어) · 영영 풀이 (data/inbox/STUDY-BRIEF.md)
@@ -168,7 +171,33 @@ const words = [...seen.values()].map((w) => {
     const i = LV.indexOf(w.level)
     if (i >= 0 && (lowest[w.lemma] === undefined || i < lowest[w.lemma])) lowest[w.lemma] = i
   }
-  for (const w of words) if (typeof w.freq === 'number' && LV.indexOf(w.level) !== lowest[w.lemma]) delete w.freq
+  // 더 쉬운 줄이 따로 있는 줄 (account#v, address#v): 아래 「새 단어 차례」가 쓴다
+  const upper = new Set(words.filter((w) => LV.indexOf(w.level) >= 0 && LV.indexOf(w.level) !== lowest[w.lemma]).map((w) => w.id))
+  for (const w of words) if (upper.has(w.id)) delete w.freq
+  /*
+   * 새 단어 차례 (12/31): 같은 수준 안에서 흔한 단어부터 낸다. rank 가 작을수록 먼저 (srs/progress.ts basePriority).
+   * 목표가 「수준의 80%」라서, 차례가 빈도와 무관하면 남는 20% 에 흔한 단어가 섞이고 드문 단어를 먼저 외운다.
+   *  - 제 빈도가 있는 줄: 그 빈도 (Zipf). 변화형까지 합친 빈도(lfreq)가 있으면 그것을 쓴다: 원형 글자만 세면 변화형으로 많이 쓰이는
+   *    동사(specialize 3.28, 변화형까지 4.30)가 수준의 맨 끝에 몰렸다
+   *  - 더 쉬운 줄이 따로 있는 줄: 글자 모양의 빈도는 쉬운 줄의 것이라 못 쓴다. 대표 뜻의 쓰임 등급(senses[0].f, SCHEMA.md)으로
+   *    수준 안 자리를 어림한다: 자주 = 위에서 35% 자리, 가끔(등급 없음도) = 65%, 드묾 = 92%
+   *  - 빈도 자료가 없는 줄(long-term 같은 합성어): 가운데
+   * 자리가 같으면 예전처럼 고르게 섞인 순서(hashRank)
+   */
+  const SPOT = { 1: 0.35, 2: 0.65, 3: 0.92 }
+  let ranked = 0
+  for (const lv of LV) {
+    const rows = words.filter((w) => w.level === lv)
+    const fq = (w) => (upper.has(w.id) ? undefined : typeof w.lfreq === 'number' ? w.lfreq : w.freq)
+    const own = rows.map(fq).filter((v) => typeof v === 'number').sort((a, b) => b - a)
+    if (!own.length) continue
+    const at = (p) => own[Math.min(own.length - 1, Math.floor(p * own.length))]
+    const key = (w) => fq(w) ?? (upper.has(w.id) ? at(SPOT[w.senses?.[0]?.f] ?? SPOT[2]) : at(0.5))
+    const order = rows.map((w) => ({ w, k: key(w), h: w.rank })).sort((a, b) => b.k - a.k || a.h - b.h || (a.w.id < b.w.id ? -1 : 1))
+    order.forEach((x, i) => (x.w.rank = i))
+    ranked += rows.length
+  }
+  console.log(`[build-words] 새 단어 차례: ${ranked}개를 수준 안 빈도순으로 (더 쉬운 줄이 따로 있는 줄 ${upper.size}개는 쓰임 등급으로 어림)`)
   const sum = {}
   for (const w of words) if (typeof w.freq === 'number') (sum[w.level] ??= []).push(w.freq)
   const mean = Object.fromEntries(Object.entries(sum).map(([lv, xs]) => [lv, xs.reduce((a, b) => a + b, 0) / xs.length]))
@@ -179,6 +208,7 @@ const words = [...seen.values()].map((w) => {
       n++
     }
     delete w.freq
+    delete w.lfreq
   }
   if (n) console.log(`[build-words] 빈도 ${n}개 → fz (수준 평균과의 차)`)
 }

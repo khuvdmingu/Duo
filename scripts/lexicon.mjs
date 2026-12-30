@@ -363,6 +363,34 @@ const commands = {
   },
 
   /**
+   * 뜻의 쓰임 등급 (12/31, SCHEMA.md senses[].f): `id|뜻 번호|등급` 한 줄에 하나. 등급 1 = 자주, 2 = 가끔, 3 = 드묾.
+   * 뜻 번호 0 은 대표 뜻(더 쉬운 줄이 따로 있는 줄의 새 단어 차례에 쓴다), 1 부터는 나머지 뜻(익힌 뒤 물어볼지에 쓴다).
+   * 뜻 글이 바뀐 뒤에 옛 번호로 넣는 일을 막으려고 넷째 칸에 뜻 글 첫머리를 적으면 그것과 맞을 때만 넣는다
+   */
+  'import-sense-use'() {
+    const map = readLexicon()
+    const by = opt('by', '')
+    let n = 0
+    const bad = []
+    for (const file of positional)
+      for (const line of lines(file)) {
+        const [id, si, fi, head] = line.split('|').map((s) => s?.trim())
+        const r = map.get(id)
+        const i = Number(si)
+        const f = Number(fi)
+        if (!r || !Number.isInteger(i) || !r.senses[i] || ![1, 2, 3].includes(f) || (head && !r.senses[i].ko.startsWith(head))) {
+          bad.push(line)
+          continue
+        }
+        r.senses[i] = { ...r.senses[i], f }
+        if (by) r.by = { ...r.by, senseUseBy: by }
+        n++
+      }
+    writeLexicon(map)
+    console.log(`쓰임 등급 ${n}개 넣음${by ? ` (${by})` : ''}${bad.length ? `, 못 넣은 줄 ${bad.length}개: ${bad.slice(0, 5).join(' / ')}` : ''}`)
+  },
+
+  /**
    * 빈도 (12/9 C6): `id|zipf` 또는 `lemma|zipf` 한 줄에 하나 (lemma 면 그 표제어의 모든 품사 줄에). --source 로 출처를 남긴다.
    * Zipf = log10(10억 단어당 나온 수), 보통 1~7. 저장소가 공개라 원본 빈도 파일은 넣지 않고 값만 넣는다 (라이선스는 출처를 보고)
    */
@@ -416,6 +444,8 @@ const commands = {
   'import-freq'() {
     const map = readLexicon()
     const source = opt('source', '')
+    // --as lfreq (12/31): 변화형까지 합친 빈도. 새 단어 차례에만 쓴다 (SCHEMA.md). 없으면 예전대로 freq
+    const field = opt('as', 'freq') === 'lfreq' ? 'lfreq' : 'freq'
     const byLemma = new Map()
     for (const r of map.values()) (byLemma.get(r.lemma) ?? byLemma.set(r.lemma, []).get(r.lemma)).push(r)
     let n = 0
@@ -425,13 +455,13 @@ const commands = {
         const v = Math.round(Number(z) * 100) / 100
         if (!key || !Number.isFinite(v)) continue
         for (const r of key.includes('#') ? [map.get(key)].filter(Boolean) : byLemma.get(key) ?? []) {
-          r.freq = v
-          if (source) r.by = { ...r.by, freqBy: source }
+          r[field] = v
+          if (source) r.by = { ...r.by, [`${field}By`]: source }
           n++
         }
       }
     writeLexicon(map)
-    console.log(`빈도 ${n}줄 넣음${source ? ` (${source})` : ''}`)
+    console.log(`빈도(${field}) ${n}줄 넣음${source ? ` (${source})` : ''}`)
   },
 
   /**
@@ -781,6 +811,32 @@ const commands = {
       console.log(`example-senses: ${rows.length}개(예문 ${rows.reduce((a, r) => a + r.examples.length, 0)}개)를 ${Math.ceil(rows.length / n)}개 파일로 → ${outDir}`)
       return
     }
+    // sense-use (12/31, docs/handoff/core-first.md): 쓰임 등급(senses[].f)이 아직 없는 뜻. 번호를 붙여 한 파일에 per 개씩
+    //   대상: 대표 뜻이 아닌 뜻 전부 + 더 쉬운 줄이 따로 있는 줄(account#v)의 대표 뜻(글자 모양의 빈도를 못 쓰는 줄)
+    //   한 줄: 번호 \t id \t 뜻 번호 \t 수준 \t 대표 뜻 \t 물을 뜻   (대표 뜻을 묻는 줄은 물을 뜻 자리에 「= 쉬운 줄의 뜻」)
+    if (kind === 'sense-use') {
+      const LV = ['A1', 'A2', 'B1', 'B2', 'C1']
+      const all = [...readLexicon().values()].filter((r) => info.has(r.id))
+      const rowsOf = new Map()
+      for (const r of all) (rowsOf.get(r.lemma) ?? rowsOf.set(r.lemma, []).get(r.lemma)).push(r)
+      const li = (id) => LV.indexOf(info.get(id)?.level)
+      const rows = []
+      for (const r of [...all].sort((a, b) => (a.id < b.id ? -1 : 1))) {
+        const easier = rowsOf.get(r.lemma).filter((x) => li(x.id) >= 0 && li(x.id) < li(r.id))
+        const tag = (s) => (s.pos ? `(${s.pos}) ${s.ko}` : s.ko)
+        if (easier.length && !r.senses[0]?.f && r.senses.length) rows.push([r.id, 0, info.get(r.id)?.level ?? '', `(${r.pos[0]}) ${r.senses[0].ko}`, `= 쉬운 줄: ${easier.map((x) => `${x.id} ${x.senses[0]?.ko ?? ''}`).join(' / ')}`])
+        r.senses.forEach((s, i) => {
+          if (i > 0 && !s.f) rows.push([r.id, i, info.get(r.id)?.level ?? '', `(${r.pos[0]}) ${r.senses[0].ko}`, tag(s)])
+        })
+      }
+      fs.rmSync(outDir, { recursive: true, force: true })
+      fs.mkdirSync(outDir, { recursive: true })
+      const n = Number(per)
+      for (let i = 0; i * n < rows.length; i++)
+        fs.writeFileSync(path.join(outDir, `part-${String(i + 1).padStart(2, '0')}.tsv`), rows.slice(i * n, (i + 1) * n).map((x, k) => [i * n + k + 1, ...x].join('\t')).join('\n') + '\n')
+      console.log(`sense-use: 등급 없는 뜻 ${rows.length}개(대표 뜻 ${rows.filter((x) => x[1] === 0).length}개)를 ${Math.ceil(rows.length / n)}개 파일로 → ${outDir}`)
+      return
+    }
     // pos-examples (12/24, docs/handoff/pos-senses.md): 예문이 없는 다른 품사 뜻. 목표 수준 먼저
     //   그 품사가 같은 표제어의 다른 줄로 따로 있으면 그 줄의 예문이 맡으므로 뺀다
     //   --only diff = 대표 뜻과 뜻이 다른 것만(「다른 뜻」 카드가 되는 것), same = 품사만 바꾼 같은 뜻만(빈칸 문장에 바로 나오는 것)
@@ -914,7 +970,7 @@ const commands = {
 if (!commands[cmd]) {
   console.log('명령: ' + Object.keys(commands).join(', ') + '  (자세한 쓰임은 data/lexicon/SCHEMA.md)')
   process.exitCode = 1
-} else if (['import-csv', 'import-content', 'import-scenes', 'import-etymology', 'import-etym-story', 'import-synonyms', 'import-tags', 'import-examples', 'add-examples', 'import-example-senses', 'import-freq', 'import-cue', 'import-sense-scenes', 'import-loans', 'import-study', 'set-images', 'publish-images', 'apply-qa', 'import-meme-scenes'].includes(cmd)) {
+} else if (['import-csv', 'import-content', 'import-scenes', 'import-etymology', 'import-etym-story', 'import-synonyms', 'import-tags', 'import-examples', 'add-examples', 'import-example-senses', 'import-freq', 'import-sense-use', 'import-cue', 'import-sense-scenes', 'import-loans', 'import-study', 'set-images', 'publish-images', 'apply-qa', 'import-meme-scenes'].includes(cmd)) {
   // 고치는 명령은 잠금을 잡고 (그림 실행기와 동시에 돌아도 서로 덮어쓰지 않게)
   withLock(() => commands[cmd]())
 } else {

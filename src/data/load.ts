@@ -274,7 +274,7 @@ export function hydrateWords(words: SlimWord[], app: Map<string, OxWord>): Word[
  * 이미 있는 단어는 수준·뜻·예문만 고치고 진도(상태·카드)는 그대로 둔다.
  * 12/9 (D4): 한 단어씩 update 하던 것을 메모리에서 합쳐 bulkPut 한 번으로 (앱을 올린 뒤 첫 실행이 빨라짐).
  */
-const LOADER_REV = 'r8'
+const LOADER_REV = 'r9'
 
 /** 빌드할 때 심는 단어 파일의 판 (vite.config.ts). 시험·옛 빌드에는 없다 */
 declare const __OX_VERSION__: string | undefined
@@ -288,7 +288,7 @@ export function ensureOxford(): Promise<void> {
     const mod = (await import('./oxford.generated.json')) as unknown as { default: { version: string; words: OxWord[] } }
     const data = mod.default
     if (!data.words?.length) return
-    // LOADER_REV: 넣는 칸이 늘면 올려서 한 번 더 넣는다 (r2 = oxList, 12/7 · r8 = 뜻을 고친 단어의 그림·예문 번호 바로잡기, 12/24)
+    // LOADER_REV: 넣는 칸이 늘면 올려서 한 번 더 넣는다 (r2 = oxList, 12/7 · r8 = 뜻을 고친 단어의 그림·예문 번호 바로잡기, 12/24 · r9 = 안 배운 단어의 차례를 수준 안 빈도순으로 다시 매기기, 12/31)
     const version = `${data.version}·${LOADER_REV}`
     if ((await getKV<string>('oxfordVersion', '')) === version) return
     const now = Date.now()
@@ -314,8 +314,9 @@ export function ensureOxford(): Promise<void> {
             level: o.level,
             ...extra,
             source: old.source === 'user' ? 'user' : 'oxford',
-            // 아직 안 배운 시작용 단어는 Oxford 단어와 같은 순서 규칙(수준별로 고르게 섞음)을 따른다
-            ...(old.status === 'new' && old.source === 'seed' ? { priority: basePriority(o.level, o.rank, DEFAULT_SETTINGS.goalLevels) } : {}),
+            // 아직 안 배운 단어는 앱 자료의 차례를 따른다 (12/31: 수준 안 빈도순으로 바꾸면서 Oxford 단어도 다시 매긴다. 예전엔 시작용 단어만 매겨,
+            // 차례를 바꿔도 이미 깔린 폰에서는 옛 차례가 남았다). 직접 넣었거나 「맨 앞으로」 옮긴 단어(priority 가 음수)는 그대로
+            ...(old.status === 'new' && old.source !== 'user' && old.priority >= 0 ? { priority: basePriority(o.level, o.rank, DEFAULT_SETTINGS.goalLevels) } : {}),
             ...(ownSenses ? {} : content),
             examples: content && !old.userEdited ? [...(old.source === 'seed' ? keepUser.filter((e) => e.user) : keepUser), ...ex] : old.examples,
           })

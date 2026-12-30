@@ -37,6 +37,7 @@ v1 → v2 (2026-12-09): 실제로 쓰고 있던 필드(`synonyms`·`antonyms`·`
 | `lemma` | ○ | 표제어 (id 의 첫 부분과 같아야 함) |
 | `pos` | ○ | 품사 목록, 첫째가 주품사. `n v adj adv prep conj pron det exclam num phr` |
 | `senses` | ○ | 뜻 목록, **많이 쓰이는 순**. 첫째가 대표 뜻(뜻 카드 채점 기준). 주품사와 다른 품사의 뜻은 `pos` 를 적는다. 한 뜻 안의 비슷한 말은 `, ` 로 |
+| `senses[].f` | | 그 뜻이 얼마나 자주 쓰이는지 (12/31, 「대표 뜻 먼저」). `1` 자주(대표 뜻만큼 흔함), `2` 가끔, `3` 드묾. 대표 뜻이 아닌 뜻 2,203개에 모두 붙였고(자주 669, 가끔 1,401, 드묾 133), 앱은 나머지 뜻을 물을 때 드문 뜻을 건너뛰고 자주 쓰는 뜻부터 묻는다. 대표 뜻(`senses[0]`)에는 「같은 표제어의 더 쉬운 줄이 따로 있는 줄」 355개에만 붙였다: 그 줄은 빈도를 따로 잴 수 없어서 새 단어 차례를 이 등급으로 어림한다(자주면 수준의 앞 35% 자리, 가끔 65%, 드묾 92%). 기준과 보기 `data/inbox/SENSE-USE-BRIEF.md`, `by.senseUseBy`. 등급이 없는 뜻은 앱이 「가끔」으로 본다 |
 | `examples` | ○ | 예문 목록(대표 뜻 예문 최대 4개, 다른 뜻 예문은 따로 세어 뜻마다 2개까지(12/24), 빈 목록도 됨 — 지금 1,760개가 예문 없음). 첫째를 처음 볼 때 쓰고, 복습마다 다음 예문으로 돌아간다. `en` 은 목표 단어를 `[대괄호]` 로 **한 번** 감싼다(철자 카드가 쓴다). `ko` 는 자연스러운 해석. `s` = 몇 번째 뜻의 예문인가(0 = 대표 뜻, 없으면 0, 12/9). 뜻이 둘 넘는 단어는 4,128개 예문에 붙어 있다(`import-example-senses`). 앱은 뜻 카드·빈칸 퀴즈에 대표 뜻 예문만, 다른 뜻 카드에 그 뜻 예문을 쓴다. 12/24 부터 쓰기 단계의 빈칸 문장 카드는 「내도 되는 다른 품사 뜻」의 예문도 돌려 낸다(품사만 바꾼 같은 뜻이거나 안다고 확인된 뜻, `src/srs/pos.ts` fillSenses). 다른 품사 뜻 가운데 예문이 없는 것은 `todo pos-examples` 로 뽑는다 |
 | `tags` | | 주제 태그 1~3개 + 성격 태그. `tags.json` 안의 key 만 |
 | `scene` | | 그림 장면 설명. `by` = `sonnet-5.5`·`opus-5.5`·`fable-5.2`·`user`. `weak` = 그림으로 뜻이 잘 안 드러남 |
@@ -49,6 +50,7 @@ v1 → v2 (2026-12-09): 실제로 쓰고 있던 필드(`synonyms`·`antonyms`·`
 | `etymology` | | 어원. `{ "type": "morpheme" \| "compound" \| "history" \| "shift", "parts": [{ "text": "re-", "ko": "다시" }], "ko": "한 줄 이야기", "story": "어원 역사 이야기 2~3문장 (import-etym-story)", "sure": true, "by": "…" }` — **`sure: true` 인 것만 앱에 들어간다**(틀린 어원은 학습을 망친다). 615개 단어에 있음 |
 | `loan` | | 한국어 외래어 (12/9): `{ "ko": "컨셉", "same": true }` · 한국에선 다른 뜻으로 쓰면 `{ "ko": "버그", "same": false, "note": "프로그램 오류" }` · 그 뜻이 영어 뜻이 아니면(콩글리시) `"ff": true` 를 더함(`loyalty` 「로열티」=저작권 사용료). 목표 수준 2,741개를 확인했고(`by.loanBy`) 469개가 외래어(같은 뜻 352 · 다른 뜻 100 · 콩글리시 17). `import-loans`, 지침 `data/inbox/LOANWORDS-BRIEF.md` |
 | `freq` | | 빈도, Zipf 척도(0~8, 보통 1~7). 빌드가 「같은 수준 평균과의 차」(`fz`)로 바꿔 실력 모델 난이도에 쓴다. 12/12 넣음: wordfreq 3.1.1 (https://github.com/rspeer/wordfreq, 자료 CC BY-SA 4.0 — 출처 표기 · 같은 조건 공유), `by.freqBy`. 낱말이 둘 넘는 표제어는 값이 없고, 한 표제어가 여러 수준에 있으면 빌드가 가장 쉬운 줄에만 `fz` 를 준다. 다시 만들기 `scripts/freq-wordfreq.py` → `import-freq` (docs/handoff/screening-freq.md) |
+| `lfreq` | | 변화형을 합친 빈도, Zipf 척도 (12/31). 원형과 그 변화형(동사 3인칭, 과거, ing, 명사 복수, 불규칙 표)의 빈도를 더한 값이다. 원형 글자만 세는 `freq` 는 동사를 실제보다 낮게 보기 때문에(devastate 2.62 → 4.11) **새 단어 차례**에는 이 값을 쓴다: 빌드가 수준 안에서 `lfreq`(없으면 `freq`)가 큰 순으로 `rank` 를 매긴다. 실력 모델의 `fz` 는 예전대로 `freq` 로 만든다. `by.lfreqBy`. 알파벳만이 아닌 표제어(make-up, per cent 등 36줄)는 값이 없어 수준 가운데 자리에 온다. 다시 만들기 `scripts/lemma-freq.py` → `import-freq --as lfreq`. 알려진 한계: 다른 낱말의 변화형이나 고유명사와 글자가 같은 줄(being#n, found#v, march#n, unite#v)은 값이 높게 나온다 |
 | `family` | | 같은 어원 낱말. **표제어 글자** 목록(id 아님, 예: `["present", "presence"]`) — 단어장에 없는 말도 된다(1,655개 중 438개). 어원이 `sure` 일 때만 앱에 보인다. 593개 단어에 있음 |
 | `senseImages` | | 둘째 뜻 그림 (12/12). `{ "1": { "ko": "뉴스 앵커", "meaning": "a news presenter", "text": "장면", "by": "opus-5.5", "at": "…", "status": "done", "src": "duo-assets/sense-001/cells/anchor-n-s1.webp", "drawnBy": "codex/gpt-6.2-sol", "file": "img/words/anchor-n-s1.webp" } }` — 키는 뜻 번호(예문 `s` 와 같음, 1 = 둘째 뜻). `ko` 는 장면을 쓸 때의 그 뜻이라, 뜻을 고치면 빌드가 그 그림을 빼고 `validate` 가 알린다. 장면은 `import-sense-scenes <tsv>`(`id\|뜻 번호\|짧은 영어 뜻\|장면`), 그림은 `run.mjs --senses`. 앱은 `senseImg`(아래)로 받아 「다른 뜻」 카드와 뜻 목록의 작은 그림에 쓴다 |
 
@@ -135,6 +137,9 @@ node scripts/lexicon.mjs todo example-senses 460 data/todo/example-senses   # �
 node scripts/lexicon.mjs import-example-senses x.tsv --by sonnet-5.5  # id|예문 번호|뜻 번호|예문 첫 15글자
 node scripts/lexicon.mjs todo pos-examples 200 data/todo/pos-examples      # 예문이 없는 다른 품사 뜻 (--only diff|same, data/inbox/POS-EXAMPLES-BRIEF.md) → add-examples 로 넣는다
 node scripts/lexicon.mjs import-freq x.tsv --source wordfreq-3.1      # id|zipf 또는 lemma|zipf (빈도, 원본 파일은 저장소에 안 넣음)
+node scripts/lexicon.mjs import-freq x.tsv --source wordfreq-3.1-forms --as lfreq   # 변화형을 합친 빈도 (scripts/lemma-freq.py 가 만든 id|zipf)
+node scripts/lexicon.mjs todo sense-use 520 data/todo/sense-use       # 쓰임 등급이 없는 뜻 (번호, id, 뜻 번호, 수준, 대표 뜻, 물을 뜻 / data/inbox/SENSE-USE-BRIEF.md)
+node scripts/lexicon.mjs import-sense-use x.txt --by sonnet-5.6       # id|뜻 번호|등급(1·2·3)|뜻 글 첫머리
 node scripts/lexicon.mjs todo loanwords 914 data/todo/loanwords       # 목표 수준 중 외래어를 아직 확인 안 한 단어 (data/inbox/LOANWORDS-BRIEF.md)
 node scripts/lexicon.mjs import-loans x.tsv --by sonnet-5.5           # id|- · id|컨셉|same · id|버그|diff|프로그램 오류 · id|로열티|ff|저작권 사용료
 node scripts/clusters-refresh.mjs [--dry] [--show]                     # 의미 묶음·가까운 단어를 대표 뜻 예문으로 다시 맞추기 (work/duo-assets 의 MiniLM)
