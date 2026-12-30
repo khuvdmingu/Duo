@@ -1,0 +1,2558 @@
+OK#exclam|1|1|괜찮은
+a#det|1|2|~마다
+abandon#v|1|1|포기하다
+able#adj|1|2|유능한
+about#adj|0|2|막 ~하려는
+about#prep|1|1|약, 대략
+above#prep|1|2|위에
+absence#n|1|2|없음
+absorb#v|1|2|받아들이다
+abuse#n|1|1|학대
+abuse#n|2|2|남용하다
+academic#n|0|1|학자, 대학 교수
+academy#n|1|2|학술원
+accent#n|1|2|강세
+accept#v|1|2|인정하다
+acceptance#n|1|1|합격, 수용
+access#n|1|2|접속하다
+accessible#adj|1|1|이해하기 쉬운
+accessory#n|1|3|공범
+accident#n|1|2|우연
+accommodate#v|1|2|맞추다
+accompany#v|1|3|반주하다
+accomplishment#n|1|2|완수
+according to#prep|1|2|~에 따라
+accordingly#adv|1|2|그러므로
+account#n|1|2|설명
+account#v|0|1|설명하다
+account#v|1|1|차지하다
+acid#adj|0|2|산성의, 신맛이 나는
+acid#adj|1|3|신랄한
+acknowledge#v|1|2|(받았음을) 알리다
+acquire#v|1|1|(기업 등을) 인수하다
+acquisition#n|1|1|습득, 획득
+across#prep|1|2|건너서
+act#n|0|1|행위, 행동
+act#n|1|1|법률
+act#n|2|2|막
+act#v|1|2|연기하다, ~인 척하다
+action#n|1|2|동작
+action#n|2|2|액션, 박진감 넘치는 장면
+acute#adj|1|2|예리한
+adapt#v|1|2|맞추다
+adapt#v|2|2|각색하다
+adaptation#n|1|2|각색
+addition#n|1|2|덧셈
+address#n|1|2|연설
+address#v|0|1|다루다, 대처하다
+address#v|1|2|연설하다
+adhere#v|1|3|들러붙다
+adjust#v|1|2|적응하다
+adjustment#n|1|2|적응
+administer#v|1|2|투여하다
+administration#n|1|1|정부
+administration#n|2|1|행정부, 운영진
+admission#n|1|2|인정
+admission#n|2|2|입장료
+adopt#v|1|2|입양하다
+adoption#n|1|2|입양
+adult#adj|0|1|성인의, 다 자란
+advance#n|1|2|나아가다, 진전시키다
+advance#n|2|2|사전의
+advocate#n|1|2|옹호하다
+affair#n|1|2|업무, 정세
+afraid#adj|1|1|유감인
+after#conj|0|1|~한 후에
+after#conj|1|2|나중에, 뒤에
+against#prep|1|2|~에 기대어
+against#prep|2|1|~을 상대로, ~와 맞붙어
+age#n|1|2|시대
+age#v|0|1|나이 들다, 늙다
+age#v|1|2|숙성되다
+aged#adj|1|2|나이 든
+agenda#n|1|2|일정
+agent#n|1|2|요원
+aggression#n|1|2|침략
+aggressive#adj|1|2|적극적인
+agreement#n|1|1|동의
+ahead#adv|1|2|먼저
+aid#n|1|2|돕다
+aim#v|1|1|목표, 조준
+air#n|1|2|하늘
+alarm#n|1|2|불안
+alarm#v|0|2|놀라게 하다, 불안하게 하다
+album#n|1|2|사진첩
+alcoholic#adj|1|2|알코올 중독자
+alert#v|1|2|경계
+alert#v|2|2|경계하는
+alien#adj|0|2|낯선, 이질적인
+alien#adj|1|2|외계의
+alien#n|1|2|외국인
+align#v|1|2|일치시키다
+alignment#n|1|2|일치, 제휴
+alike#adv|1|2|비슷한
+all right#adj|1|2|잘, 무사히
+all right#adj|2|1|좋아
+all#adv|0|2|완전히, 모두
+all#det|1|1|모두
+allowance#n|1|2|수당, 허용량
+alone#adj|1|1|혼자서
+along#prep|1|2|앞으로, 함께
+alongside#prep|1|2|~와 함께
+alternative#adj|0|1|대안의, 대체의, 다른
+altogether#adv|1|2|모두 합쳐
+amateur#adj|1|2|아마추어
+ambassador#n|1|2|홍보대사
+amount#v|0|1|~에 이르다, 총계가 ~이 되다
+anchor#n|1|1|뉴스 앵커
+anchor#n|2|2|버팀목
+angel#n|1|2|천사 같은 사람
+angle#n|1|2|관점
+another#det|1|2|또 하나
+answer#n|1|1|대답하다
+anticipate#v|1|2|기대하다
+any#adv|0|2|조금도, 조금이라도
+any#det|1|2|조금이라도
+anywhere#adv|1|3|어느 곳
+apart#adv|1|2|산산이
+apparent#adj|1|2|겉보기의
+apparently#adv|1|2|분명히
+appeal#n|1|1|호소
+appeal#n|2|1|호소하다, 항소하다
+appear#v|1|1|~인 것 같다
+appearance#n|1|2|출현
+appetite#n|1|2|욕구
+applaud#v|1|2|칭찬하다
+application#n|1|1|응용 프로그램
+apply#v|1|1|적용하다
+appoint#v|1|3|정하다
+appointment#n|1|2|임명
+appreciate#v|1|2|진가를 알아보다
+appreciation#n|1|2|진가를 인정함, 이해
+approach#n|1|2|다가가다
+approve#v|1|2|찬성하다
+area#n|1|1|분야
+arena#n|1|2|활동 무대
+argue#v|1|1|주장하다
+argument#n|1|1|주장, 논거
+arm#v|0|2|무장시키다
+arm#v|1|3|대비시키다
+army#n|1|2|대군, 큰 무리
+around#prep|1|1|약, 대략
+arrange#v|1|2|배열하다
+arrangement#n|1|2|배열
+array#n|1|1|다수, 집합
+arrest#v|1|1|체포
+arrow#n|1|2|화살표
+artificial#adj|1|2|인위적인, 가짜의
+artistic#adj|1|2|예술의
+as#adv|0|1|~만큼
+as#adv|1|1|~할 때, ~ 때문에
+as#prep|1|2|~처럼
+ash#n|1|3|물푸레나무
+aside#adv|1|2|제쳐 두고, 논외로
+ask#v|1|1|부탁하다
+assault#n|1|2|공격하다
+assemble#v|1|2|모으다, 모이다
+assembly#n|1|2|조립
+assistant#n|1|2|보조의
+associate#v|1|2|어울리다
+association#n|1|1|연관
+assume#v|1|2|(책임을) 맡다
+asylum#n|1|2|정신병원
+atmosphere#n|1|2|대기
+attachment#n|1|2|애착
+attack#n|1|1|공격하다
+attain#v|1|3|(나이·수준에) 이르다
+attempt#n|1|1|시도하다
+attention#n|1|3|주목
+attraction#n|1|2|끌림
+attribute#v|1|2|속성
+audio#n|1|2|음성의
+authority#n|1|1|당국
+auto#n|1|2|자동의
+average#adj|1|1|평균
+average#v|0|2|평균 ~이다, 평균을 내다
+average#v|1|2|평균
+average#v|2|2|평균의
+award#v|0|1|수여하다, 주다
+award#v|1|1|상
+away#adv|1|2|자리에 없는
+awkward#adj|1|2|서투른
+back#adj|0|1|뒤의, 뒤쪽의
+back#n|1|1|뒤쪽
+back#n|2|1|뒤로, 다시 제자리로
+back#v|0|1|지지하다, 후원하다
+back#v|1|2|뒤로 물러나다
+background#n|1|2|경력, 출신
+backup#n|1|2|지원
+bad#adj|1|2|서투른
+badly#adv|1|1|몹시
+balance#n|1|2|잔액
+balance#n|2|1|균형을 잡다
+ban#v|1|1|금지
+band#n|1|2|띠
+bang#v|1|2|쾅 하는 소리
+bank#n#river|0|2|둑, 강둑
+bank#n#river|1|2|은행
+bar#n|1|2|막대
+bar#v|0|2|막다, 금지하다
+bare#adj|1|2|텅 빈
+bargain#n|1|2|거래
+base#n|1|2|기지
+base#n|2|1|기초를 두다
+based#adj|1|1|~에 본사를 둔
+basis#n|1|2|기준
+bass#n|1|3|농어
+bat#n|1|2|박쥐
+bat#v|0|3|방망이로 치다
+bat#v|1|3|타석에 서다
+bath#n|1|2|욕조
+battle#n|1|1|싸움, 투쟁
+battle#v|0|2|싸우다, 분투하다
+be#v|1|1|있다
+beam#n|1|2|들보
+bear#v#deal with|0|1|참다, 견디다
+beat#n|0|2|박자, 리듬
+beat#n|1|2|심장 박동
+beat#v|1|2|치다, 두드리다
+before#conj|0|1|~하기 전에
+before#conj|1|1|전에
+before#prep|1|2|~ 앞에
+beg#v|1|2|구걸하다
+behave#v|1|2|예의 바르게 굴다
+behind#prep|1|2|뒤에, 뒤처져
+being#n|1|2|생명체, 인간
+believe#v|1|1|생각하다
+below#adv|1|1|~ 아래에, ~보다 낮은
+bench#n|1|3|판사석
+bend#v|1|2|굽은 곳
+benefit#v|0|2|이익을 얻다, 도움이 되다
+beside#prep|1|3|~와 비교하여
+besides#prep|1|1|게다가
+best#adv|0|1|가장 잘, 가장
+best#adv|1|2|최고
+bet#v|1|1|장담하다
+bet#v|2|2|내기
+betray#v|1|2|저버리다
+betray#v|2|2|(비밀을) 누설하다
+better#adv|0|1|더 잘, 더
+better#adv|1|1|(had better) ~하는 게 좋다
+better#n|0|3|더 나은 쪽
+between#adv|0|2|사이에, 중간에
+beyond#prep|1|1|~을 넘어서
+beyond#prep|2|2|그 너머에
+bid#n|1|2|입찰하다
+bill#n|1|2|법안
+bill#v|0|2|청구서를 보내다, 요금을 청구하다
+bind#v|1|2|구속하다
+bishop#n|1|3|비숍(체스)
+bite#v|1|2|한 입, 물림
+bitter#adj|1|2|분한, 원망스러운
+black#adj|1|2|검은색
+blade#n|1|3|잎
+blade#n|2|2|(터빈·프로펠러 등의) 날개
+blame#v|1|2|책임, 비난
+blast#n|1|2|강한 바람
+blast#n|2|2|폭파하다
+blaze#n|1|2|활활 타다
+blessing#n|1|2|허락
+block#n|1|1|구역
+block#n|2|1|막다
+blow#n|0|2|강타, 타격
+blow#n|1|2|충격
+blue#adj|1|2|파란색
+board#n|1|1|이사회
+board#v|0|1|탑승하다, 승선하다
+board#v|1|1|판자, 이사회
+bold#adj|1|2|굵은
+bomb#n|1|2|폭파하다
+bond#n|1|2|채권
+bonus#n|1|2|덤
+book#v|0|1|예약하다
+boom#n|1|2|쾅 소리
+boost#v|1|2|증가
+border#n|1|2|가장자리
+border#v|0|2|접하다, 경계를 이루다
+both#det|1|1|둘 다
+bottom#n|1|2|맨 아래의
+bound#adj|1|2|묶인
+bout#n|1|2|시합
+bow#v|1|2|활
+bow#v|2|2|고개나 허리를 숙여 하는 인사
+brake#n|1|2|브레이크를 밟다
+branch#n|1|1|지점, 지사
+branch#n|2|2|갈래
+breach#n|1|2|어기다
+break#v|1|1|고장 나다
+break#v|2|1|휴식
+breakdown#n|1|1|붕괴
+breakdown#n|2|2|분석
+breast#n|1|2|유방
+breed#v|1|2|품종
+bright#adj|1|1|똑똑한
+brilliant#adj|1|2|눈부신
+broad#adj|1|1|광범위한
+broadcast#v|1|2|방송
+brown#adj|1|2|갈색
+brush#v|1|2|솔, 붓
+brutal#adj|1|2|혹독한
+buck#n|1|3|수사슴
+bug#n|1|1|오류, 버그
+bulk#n|1|2|대량
+bullet#n|1|2|글머리 기호
+bunch#n|1|1|무리
+burn#n|0|2|화상
+burn#v|1|2|데다
+business#n|1|1|회사
+busy#adj|1|2|붐비는
+but#prep|0|2|~을 제외하고
+button#n|1|1|버튼
+buzz#v|1|2|웅성거림
+by#adv|0|2|지나서, 곁을 지나
+by#prep|1|1|~ 옆에
+by#prep|2|1|~까지
+cabin#n|1|2|객실
+cabinet#n|1|1|내각
+calculate#v|1|2|산출하다
+call#v|1|1|부르다
+call#v|2|1|통화, 전화
+calm#adj|1|2|진정시키다
+calm#adj|2|2|고요
+camp#n|1|2|야영하다
+campaign#n|1|2|캠페인을 벌이다
+can#n|0|2|캔, 깡통
+can#v|1|1|~해도 된다
+canvas#n|1|3|두꺼운 천
+cap#n|1|2|뚜껑
+capable#adj|1|2|유능한
+capacity#n|1|1|능력
+capital#n|1|2|대문자
+capital#n|2|2|대문자의
+capital#n|3|1|자본, 자금
+captain#n|1|1|주장
+caption#n|1|3|설명을 달다
+capture#v|1|2|포획
+care#n|1|2|조심
+care#n|2|1|신경 쓰다
+carriage#n|1|2|객차
+carve#v|1|2|새기다
+case#n|1|2|상자
+cast#n|1|2|던지다
+casual#adj|1|3|우연한
+catch#n|0|2|함정, 숨은 문제
+catch#n|1|3|포획량
+catch#v|1|2|타다
+cater#v|1|2|맞추다(cater to)
+cause#n|1|1|일으키다
+caution#n|1|2|경고
+cell#n|1|2|작은 방
+cell#n|2|2|전지
+central#adj|1|1|핵심적인
+centre#n|1|2|센터
+centre#v|0|2|중앙에 놓다, 중심으로 삼다
+centre#v|1|2|중심
+certain#adj|1|1|어떤
+chain#n|1|1|체인, 같은 브랜드의 점포망
+chain#n|2|2|연쇄
+chain#v|0|2|사슬로 묶다
+chair#v|0|2|의장을 맡다, 사회를 보다
+challenge#n|1|2|도전하다
+challenge#v|0|1|이의를 제기하다
+challenge#v|1|2|도전하다
+chamber#n|1|2|의회, 의원
+chamber#n|2|3|실
+chance#n|1|1|가능성
+change#v|1|1|변화
+change#v|2|2|잔돈
+channel#n|1|2|수로, 경로
+character#n|1|1|성격
+characteristic#n|1|2|특유의
+characterize#v|1|2|묘사하다
+charge#n|1|1|청구하다, 충전하다
+charge#n|2|1|혐의, 기소
+charge#n|3|2|기소하다
+charity#n|1|2|자선
+chart#v|0|2|도표로 나타내다
+chart#v|1|2|기록하다
+chase#v|1|2|추격
+chat#v|1|2|잡담
+cheap#adv|0|2|싸게
+cheap#adv|1|2|싼
+cheat#v|1|2|사기꾼
+check#n|0|2|확인, 점검
+check#n|1|2|계산서
+cheer#v|1|2|환호
+chemical#adj|1|1|화학 물질
+chest#n|1|2|궤짝
+chicken#n|1|1|닭고기
+chief#adj|1|2|장, 우두머리
+chill#n|1|2|식히다
+chip#n|1|2|칩, 조각
+chunk#n|1|2|상당량
+circle#n|1|2|돌다
+circuit#n|1|2|순회 코스
+circulate#v|1|2|퍼지다
+circulation#n|1|2|유통, 발행 부수
+cite#v|1|2|언급하다
+citizenship#n|1|3|시민의식
+civil#adj|1|2|민간의
+civil#adj|2|3|정중한
+civil#adj|3|2|민사의, 민사에 관한
+civilian#n|1|2|민간의
+claim#v|1|2|권리가 있는 것을 요구하다, (수하물 등을) 찾아가다
+claim#v|2|1|주장
+class#n|1|2|계층
+classic#adj|1|2|명작
+clause#n|1|2|조항
+clean#adj|1|1|청소하다
+clear#adj|1|2|맑은, 투명한
+clear#v|0|1|치우다, 비우다
+clear#v|1|2|맑아지다
+clear#v|2|1|맑은, 분명한
+click#v|1|2|딸깍 소리
+climb#n|0|2|오르기, 등반
+clinical#adj|1|3|냉정한
+clip#n|1|2|집게
+close#adj|0|1|가까운
+close#adj|1|1|친한
+close#adv|0|2|가까이
+close#n|0|2|끝, 마무리
+closely#adv|1|2|밀접하게
+closure#n|1|2|종결, 마무리
+coach#n|1|2|장거리 버스
+coach#v|0|2|지도하다, 코치하다
+coach#v|1|1|코치
+code#n|1|2|규정
+coincide#v|1|2|일치하다
+cold#adj|1|1|감기
+collapse#v|1|2|쓰러지다
+collect#v|1|2|데리러 가다
+collector#n|1|3|표나 돈 등을 거두는 사람
+colony#n|1|3|군체
+column#n|1|2|칸, 단
+column#n|2|2|칼럼
+combat#n|1|2|맞서 싸우다
+comfort#n|1|2|위로
+comfort#n|2|2|위로하다
+comic#adj|1|2|만화책
+command#n|1|2|지휘
+command#n|2|2|명령하다
+comment#v|0|1|의견을 말하다, 논평하다
+comment#v|1|1|댓글, 논평
+commercial#adj|1|2|광고 방송
+commission#n|1|1|위원회
+commission#n|2|2|의뢰하다
+commit#v|1|1|약속하다, 헌신하다
+commitment#n|1|1|약속
+common#adj|1|2|공통의
+company#n|1|2|함께 있음
+compelling#adj|1|2|강렬한
+compensate#v|1|2|(부족을) 메우다
+competition#n|1|1|경쟁
+competitive#adj|1|2|경쟁력 있는
+compile#v|1|3|컴파일하다
+complete#adj|1|1|완성하다, 끝마치다
+complex#adj|1|2|복합 건물
+complex#n|0|2|복합 건물, 단지
+complex#n|1|3|복합체
+complication#n|1|2|복잡한 문제
+compose#v|1|2|구성하다
+composition#n|1|2|작문
+composition#n|2|2|작곡, 악곡
+compound#n|1|3|복합체
+compromise#n|1|2|타협하다
+concede#v|1|2|양보하다
+conceive#v|1|2|임신하다
+concentrate#v|1|2|모으다
+concentration#n|1|2|농도
+concern#n|1|2|관심사
+concern#n|2|1|걱정시키다, 관련되다
+concerned#adj|1|2|관련된
+concession#n|1|2|허용, 할인
+conclude#v|1|2|끝내다
+concrete#adj|1|2|콘크리트
+condition#n|1|1|조건
+conduct#v|1|2|행동
+confidence#n|1|2|신뢰
+confident#adj|1|2|확신하는
+confine#v|1|2|한정하다
+conflict#n|1|2|상충하다
+conquer#v|1|2|극복하다
+conscious#adj|1|2|의식이 있는
+consent#n|1|2|동의하다
+conservation#n|1|2|절약
+conservative#adj|1|2|보수주의자
+consider#v|1|1|~로 여기다
+consideration#n|1|2|배려
+consistent#adj|1|2|(~와) 일치하는
+console#n|1|3|콘솔, 조작판
+consolidate#v|1|2|강화하다
+constituency#n|1|2|지지층
+constitution#n|1|3|체질
+constitution#n|2|3|회칙, 정관
+consume#v|1|2|먹고 마시다
+contact#n|1|2|접촉
+contact#n|2|1|연락하다
+contemplate#v|1|3|응시하다
+contemporary#adj|1|1|동시대의
+contend#v|1|2|다투다
+content#adj|0|2|만족하는
+contention#n|1|2|논쟁, 논란
+contest#n|1|2|경쟁
+contest#n|2|2|이의를 제기하다
+contract#n|1|2|수축하다
+contrary#adj|1|2|반대
+contrast#n|1|2|대조하다
+contribute#v|1|2|기부하다
+contribution#n|1|2|기부금
+control#n|1|1|통제하다
+convention#n|1|2|대회
+convey#v|1|2|운반하다
+conviction#n|1|1|유죄 판결
+convince#v|1|1|설득하다
+cook#n|0|2|요리하는 사람, 요리사
+cool#adj|1|1|멋진
+cool#v|0|2|식다, 식히다
+cooperative#adj|1|2|협동의
+copy#n|1|1|한 부
+copy#n|2|1|베끼다
+core#n|1|2|속
+core#n|2|1|핵심적인
+correct#adj|1|1|바로잡다, 고치다
+correspond#v|1|2|서신을 주고받다
+cost#n|1|1|비용이 들다
+could#v|1|1|~해도 될까요
+counsellor#n|1|3|캠프 지도자
+count#n|0|2|셈, 집계
+count#n|1|1|세다
+count#v|1|2|중요하다
+counter#n#long flat surface|1|2|조리대
+counter#v#argue against|0|2|반박하다, 맞받아치다
+country#n|1|2|시골
+coup#n|1|3|뜻밖의 성공
+couple#n|1|1|두어 개
+court#n|1|2|코트, 경기장
+cover#n|0|1|덮개, 표지
+cover#n|1|2|보호
+cover#v|1|1|다루다
+coverage#n|1|2|보장
+covered#adj|1|3|지붕이 있는
+crack#v|1|2|틈, 균열
+craft#n|1|2|수공예품
+craft#v|0|2|공들여 만들다
+crash#n|1|2|폭락
+crash#n|2|1|충돌하다
+crazy#adj|1|2|열광하는
+cream#adj|0|3|크림색의
+cream#adj|1|1|크림
+creation#n|1|2|창작물
+credit#n|1|2|학점
+credit#n|2|1|공로
+credit#v|0|2|~의 공으로 인정하다
+creep#v|1|2|서서히 늘다, 서서히 퍼지거나 자라다
+criminal#adj|0|1|범죄의, 범죄적인
+criminal#adj|1|1|범죄자
+critic#n|1|1|비판자
+critical#adj|1|1|중대한
+critically#adv|1|1|심각하게, 위독하게, 매우
+cross#v|1|2|교차하다
+cross#v|2|2|십자, X 표
+crown#n|1|3|정상
+crude#adj|1|2|정제되지 않은, 가공하지 않은
+crush#v|1|2|완파하다
+cry#n|0|2|울음소리
+cry#n|1|2|외침
+cry#v|1|2|외치다
+crystal#n|1|2|수정
+cue#n|1|3|큐
+cult#n|1|2|열성 팬이 있는
+cult#n|2|2|숭배, 열광적인 추종
+cultivate#v|1|2|기르다, 함양하다
+cure#v|1|1|치료법
+current#n|0|2|흐름, 해류
+current#n|1|2|전류
+curve#n|1|2|구부러지다
+custody#n|1|1|구금, 보호
+cut#n|0|2|자른 자국, 벤 상처
+cut#n|1|1|삭감
+cut#n|2|2|이발, 머리 자르기
+cycle#n|1|2|자전거
+cycle#n|2|2|자전거를 타다
+daily#adv|0|1|매일
+dairy#n|1|1|유제품의
+damage#n|1|1|손상시키다
+dance#n|1|1|춤추다
+dance#n|2|2|무도회, 댄스파티
+dark#adj|1|1|짙은
+dark#n|0|2|어둠
+date#n|1|1|데이트
+date#v|0|3|날짜를 적다
+date#v|1|2|연대를 추정하다
+date#v|2|1|사귀다
+day#n|1|1|낮
+dead#adj|1|2|(기기가) 작동하지 않는, (배터리가) 방전된
+deal#n|0|1|거래, 합의
+deal#n|1|3|대우
+dear#adj|1|2|소중한
+dear#exclam|0|2|이런, 저런
+debate#n|1|1|토론하다
+decisive#adj|1|2|단호한
+deck#n|1|2|덱, 카드 한 벌
+declare#v|1|2|신고하다
+decline#v|1|1|거절하다
+decline#v|2|1|감소
+decrease#v|1|1|감소
+dedicated#adj|1|2|전담하는, 특정 용도에 쓰이는
+deed#n|1|3|증서
+deep#adv|0|2|깊이, 깊게
+default#n|1|2|불이행
+defeat#v|1|1|패배
+defence#n|1|2|변호
+defend#v|1|2|변호하다
+defy#v|1|3|불가능하게 하다
+defy#v|2|2|기대나 통념에 어긋나다, 뒤엎다
+degree#n|1|1|학위
+degree#n|2|1|(온도) 도
+delay#v|1|1|지연
+deliberate#adj|1|2|신중한
+deliberately#adv|1|3|신중하게
+delicate#adj|1|2|연약한
+delicate#adj|2|2|민감한
+delight#v|1|2|기쁨
+delivery#n|1|2|출산
+demand#n|1|1|요구
+demand#n|2|1|요구하다
+demonstrate#v|1|2|시연하다
+demonstration#n|1|1|시위
+denial#n|1|2|거부
+dense#adj|1|2|짙은
+deny#v|1|2|거부하다
+depend#v|1|2|의지하다
+deploy#v|1|2|활용하다
+deploy#v|2|2|(소프트웨어를) 배포하다
+deposit#n|1|2|착수금
+deposit#v|0|2|맡기다, 입금하다
+deposit#v|1|3|놓다
+depression#n|1|2|불황
+derive#v|1|2|유래하다
+descent#n|1|2|혈통
+desert#v|0|2|버리고 떠나다, 저버리다
+design#n|1|1|디자인하다, 설계하다
+desire#n|1|2|바라다
+desktop#n|1|2|바탕 화면
+detail#v|0|2|상세히 설명하다
+detain#v|1|2|붙잡아 두다
+detention#n|1|3|방과 후 남기
+devastate#v|1|1|큰 충격을 주다
+development#n|1|1|개발
+diary#n|1|2|일정표
+dictate#v|1|2|받아쓰게 하다
+diet#n|1|1|다이어트
+differ#v|1|2|의견이 다르다
+dimension#n|1|2|크기, 치수
+diminish#v|1|2|깎아내리다
+dip#v|1|2|하락하다
+diplomatic#n|1|2|요령 있는
+direct#v|0|2|안내하다, 향하게 하다
+direct#v|1|1|감독하다
+direct#v|2|1|직접적인
+direct#v|3|2|곧바로
+direction#n|1|1|지시, 길 안내
+director#n|1|1|임원, 책임자
+disabled#adj|1|2|작동이 중지된
+discharge#v|1|2|방출하다
+discharge#v|2|3|해고하다
+discipline#n|1|2|학문 분야
+discount#v|0|2|할인하다
+discount#v|1|2|무시하다
+discount#v|2|1|할인
+discourage#v|1|1|단념시키다
+discretion#n|1|2|신중함
+dish#n|1|1|요리
+dislike#v|1|2|반감
+dismiss#v|1|2|해고하다
+dismissal#n|1|2|묵살
+disorder#n|1|2|무질서
+displace#v|1|2|대체하다
+display#v|1|1|전시, 화면
+disposal#n|1|2|마음대로 쓸 수 있음
+dispute#n|1|2|반박하다
+dissolve#v|1|2|해산하다
+distinct#adj|1|2|뚜렷한
+distinction#n|1|2|탁월함
+distress#n|1|2|곤경
+distribution#n|1|2|분포
+dive#v|1|2|다이빙
+divert#v|1|2|돌리다
+divide#n|0|2|간극, 분열
+dividend#n|1|3|이익
+division#n|1|2|부서
+divorce#n|1|1|이혼하다
+document#v|0|1|기록하다, 문서화하다
+document#v|1|1|문서
+documentation#n|1|2|설명서
+domain#n|1|2|도메인
+domestic#adj|1|1|가정의
+dominate#v|1|2|우세하다
+double#adj|1|2|두 배의
+double#adj|2|2|두 배
+double#adj|3|1|두 배가 되다
+double#adv|0|2|두 배로
+double#adv|1|3|둘로 겹쳐
+doubt#n|1|1|의심하다
+down#adv|1|1|~ 아래로, ~을 따라
+download#v|1|2|다운로드
+downstairs#adj|0|2|아래층의
+downtown#n|1|2|시내의
+dozen#n|1|1|12개의
+draft#n|1|2|징병
+draft#n|2|2|초안을 작성하다
+drain#v|1|2|고갈시키다
+dream#n|1|1|꿈꾸다
+dress#n|1|1|옷을 입다
+drift#v|1|3|(눈이) 바람에 날려 쌓이다
+drink#n|1|1|마시다
+drive#n|0|1|드라이브, 운전
+driving#adj|0|2|원동력이 되는, 추진력을 주는
+driving#adj|1|3|맹렬한
+drone#n|1|3|웅웅거리는 소리
+drop#n|0|2|방울
+drop#n|1|1|하락
+drop#v|1|1|떨어지다
+drug#n|1|1|마약
+dry#adj|1|1|말리다
+dub#v|1|2|더빙하다
+due#adj|1|1|마감인
+dull#adj|1|2|무딘
+dynamic#n|0|2|역학 관계, 동력
+each#det|1|1|각자
+each#det|2|1|하나에
+early#adj|1|1|일찍
+earn#v|1|1|얻다
+earnings#n|1|2|수익
+earth#n|1|2|땅, 흙
+ease#n|1|1|완화하다
+east#n|1|2|동쪽의
+east#n|2|2|동쪽으로
+edition#n|1|2|회차
+effectively#adv|1|1|사실상
+either#det|1|1|둘 중 하나
+either#det|2|1|(부정문에서) ~도
+either#det|3|2|양쪽 각각의
+electronics#n|1|2|전자 공학
+element#n|1|2|원소
+elementary#adj|1|1|초등의
+eliminate#v|1|2|탈락시키다
+email#n|1|1|이메일을 보내다
+embark#v|1|2|승선하다
+embrace#v|1|2|포옹하다
+emerge#v|1|1|드러나다, 알려지다
+emotional#adj|1|2|감동적인
+employment#n|1|2|일자리
+empty#v|0|2|비우다
+enact#v|1|3|상연하다
+encounter#v|1|2|만남
+encourage#v|1|1|장려하다
+end#n|1|1|끝나다, 끝내다
+engage#v|1|2|종사하다
+engaged#adj|1|2|몰두한
+engagement#n|1|2|약혼
+enough#det|1|1|충분한 양
+enough#det|2|1|충분히
+enter#v|1|1|입력하다
+enterprise#n|1|2|사업, 진취성
+entertain#v|1|2|대접하다
+entitle#v|1|2|제목을 붙이다
+entrance#n|1|2|입장
+entry#n|1|2|참가작, 항목
+entry#n|2|2|출입구, 입구
+episode#n|1|2|일화
+equal#adj|1|2|~와 같다
+equal#n|0|3|동등한 사람, 대등한 것
+equity#n|1|2|자기자본, 지분
+equivalent#n|1|1|동등한
+escape#v|1|1|탈출
+establish#v|1|2|입증하다, 확인하다
+establishment#n|1|2|기관, 시설
+estate#n|1|2|재산
+estimate#v|1|1|추정치
+even#adj|0|2|평평한, 고른
+even#adj|1|2|짝수의
+even#adj|2|2|대등한
+even#adv|1|1|훨씬
+event#n|1|1|사건
+every#det|1|1|~마다
+evil#adj|1|2|악
+evolution#n|1|2|발전
+examination#n|1|2|검사, 조사
+examine#v|1|2|진찰하다
+except#conj|0|2|~만 빼면, ~을 제외하고
+exceptional#adj|1|2|예외적인
+excess#n|1|2|초과한
+exchange#n|1|1|교환하다
+exclusion#n|1|3|퇴출
+exclusive#adj|1|2|고급스러운, 배타적인
+excuse#n|1|1|용서하다
+execute#v|1|2|처형하다
+execution#n|1|2|처형
+executive#n|1|2|경영의
+exercise#n|1|1|연습 문제
+exercise#n|2|1|운동하다
+exhibit#v|1|2|전시품
+exile#n|1|2|망명자
+existence#n|1|3|생활
+expedition#n|1|2|탐험대, 원정대
+experience#v|0|1|경험하다, 겪다
+experiment#v|0|2|실험하다, 시도하다
+experimental#adj|1|2|실험의, 실험용의, 시험 단계의
+expert#n|1|2|숙련된
+explicit#adj|1|2|(내용이) 노골적인
+exploit#v|1|1|착취하다
+exploitation#n|1|2|개발, 활용
+exploration#n|1|2|탐구
+explosive#adj|1|2|폭발적인
+explosive#adj|2|2|폭발물
+export#n|1|1|수출하다
+exposure#n|1|2|접촉
+expression#n|1|1|표정
+extension#n|1|2|내선 번호
+extra#n|0|2|추가 항목, 부가품, 덤
+extra#n|1|2|추가로
+extract#v|0|1|추출하다, 뽑아내다
+extract#v|1|2|발췌하다
+extraordinary#adj|1|2|이례적인
+extreme#n|0|2|극단, 극도
+face#v|0|2|~을 향하다
+face#v|1|1|직면하다, 맞서다
+face#v|2|1|얼굴
+facility#n|1|2|기능
+faction#n|1|2|분파
+faculty#n|1|2|학부
+faculty#n|2|2|능력
+fade#v|1|2|시들해지다
+fail#v|1|1|떨어지다
+failure#n|1|2|고장
+fairly#adv|1|2|공정하게
+faith#n|1|2|신앙
+fall#n|0|1|넘어짐, 떨어짐, 하락
+fall#n|1|1|가을
+family#n|1|1|가족의
+fan#n|1|2|선풍기
+fancy#v|1|1|화려한, 고급스러운
+fantasy#n|1|2|판타지 장르
+far#adj|0|2|먼, 맨 끝의
+farm#v|0|2|농사짓다
+fast#adj|1|1|빨리
+fat#n|0|1|지방, 기름
+fatal#adj|1|2|치명적인, 실패나 파국을 초래하는
+fate#n|1|2|앞날, 향방, 최후
+fault#n|1|2|결함
+favour#v|0|1|선호하다, 지지하다
+favourable#adj|1|2|유리한
+favourite#adj|1|1|가장 좋아하는 것
+fear#v|0|1|두려워하다, 무서워하다
+fear#v|1|1|두려움
+feature#v|0|1|특징으로 하다, 포함하다
+feature#v|1|2|주연으로 내세우다
+feed#n|0|2|사료, 먹이
+feed#n|1|2|피드
+feel#n|0|2|느낌, 분위기
+feel#n|1|2|감촉
+female#adj|1|2|여성
+fever#n|1|2|열광
+few#det|1|1|몇몇
+field#n|1|1|분야
+fierce#adj|1|2|사나운
+fight#v|1|1|싸움
+figure#n|1|1|인물
+figure#n|2|2|모습
+figure#v|0|1|~이라고 생각하다
+figure#v|1|3|나타나다
+figure#v|2|1|수치, 인물
+file#n|1|2|서류철
+file#v|0|2|제출하다, 정리해 철하다
+file#v|1|3|줄지어 가다
+film#n|1|2|필름
+film#v|0|1|촬영하다
+filter#n|1|2|거르다
+final#n|0|1|결승전
+final#n|1|2|기말시험
+finally#adv|1|1|마지막으로
+finance#n|1|2|자금을 대다
+find#v|1|1|알게 되다
+fine#adj|1|2|건강한
+fine#n|0|1|벌금
+fine#n|1|2|벌금을 부과하다
+finish#n|0|2|끝, 결승점
+fire#n|1|1|화재
+fire#v|0|1|해고하다
+fire#v|1|1|발사하다
+firm#adj|1|1|확고한, 단호한
+firmly#adv|1|1|굳게, 단호하게
+first#det|1|1|먼저, 처음으로
+first#n|0|2|첫 번째, 최초
+fish#n|1|1|생선
+fish#v|0|2|낚시하다
+fit#n|0|2|꼭 맞음, 적합함
+fit#n|1|2|발작
+fit#v|1|1|건강한, 알맞은
+fix#n|0|2|해결책, 수리
+fix#n|1|3|곤경
+fix#v|1|2|정하다
+fixed#adj|1|2|정해진
+fixture#n|1|3|정례 행사
+flash#n|1|2|번쩍이다
+flat#adj|0|1|평평한
+flat#adj|1|2|바람 빠진
+flaw#n|1|2|오류
+fleet#n|1|2|보유하거나 함께 운용하는 차량 집단
+flesh#n|1|3|과육
+flood#n|1|1|물에 잠기다, 범람하다
+floor#n|1|1|층
+flow#v|1|1|흐름
+fluid#n|1|2|유동적인
+fly#n|0|2|파리
+fly#v|1|1|비행기로 가다
+flying#n|1|2|나는
+focus#v|1|1|초점, 중점
+fold#n|0|3|접힌 부분, 주름
+folk#n|1|2|민속의
+follow#v|1|1|따르다
+follow-up#adj|1|2|후속 조치
+follower#n|1|1|(SNS) 팔로워
+following#n|0|2|다음 사항, 다음 것
+following#n|1|1|다음의
+following#prep|0|2|~ 후에, ~에 이어서
+foot#n|1|2|피트
+footprint#n|1|2|(환경에 미치는 영향을 나타내는) 발자국, 환경 부담
+for#prep|1|1|~ 동안
+force#n|1|2|강제
+force#n|2|1|강요하다
+forecast#n|1|2|예측하다
+forge#v|1|2|위조하다
+form#n|1|1|형태
+form#n|2|1|형성하다
+formation#n|1|2|대형
+formula#n|1|2|제조법
+formula#n|2|2|방식
+forth#adv|1|3|이후로
+forthcoming#adj|1|3|협조적인
+fortune#n|1|2|운
+forum#n|1|2|온라인 게시판
+forward#adj|0|2|앞쪽의, 앞으로 향한
+forward#adj|1|3|진취적인
+foster#v|1|2|위탁 양육하다
+foundation#n|1|2|재단
+fraction#n|1|2|분수
+frame#n|1|2|틀에 넣다
+franchise#n|1|3|참정권
+free#adj|1|1|무료의
+free#adj|2|1|한가한
+free#adv|0|1|무료로
+free#v|0|2|해방시키다, 풀어 주다
+freely#adv|1|2|거리낌 없이
+frequency#n|1|2|주파수
+front#n|1|1|앞의
+fuel#v|0|2|연료를 공급하다
+fuel#v|1|1|부추기다
+fulfil#v|1|1|충족시키다
+full#adj|1|2|배부른
+full-time#adj|1|2|전일제로
+fun#adj|0|1|재미있는
+function#n|1|2|함수
+function#v|0|1|기능하다, 작동하다
+function#v|1|1|기능
+functional#adj|1|2|작동하는
+fund#n|1|1|자금을 대다
+further#adv|0|1|더 멀리, 더 나아가
+future#adj|0|1|미래의
+gain#v|1|1|이득, 증가
+gap#n|1|1|격차
+garage#n|1|2|자동차 정비소
+gaze#n|1|2|응시하다
+gear#n|1|2|기어
+generate#v|1|2|(전기·열을) 발생시키다
+generation#n|1|2|발생
+generic#adj|1|2|상표 없는
+genius#n|1|2|비범한 재능
+genuine#adj|1|2|진심의
+gesture#n|1|2|표시
+get#v|1|1|~이 되다
+get#v|2|1|도착하다
+giant#adj|1|2|거인
+gift#n|1|2|재능
+gig#n|1|2|임시 일자리
+glance#v|1|2|흘끗 봄
+glass#n|1|1|유리잔
+glimpse#n|1|2|(비유적으로) 일면을 엿봄, 일부를 알게 됨
+globe#n|1|2|지구본
+glorious#adj|1|2|영광스러운
+glory#n|1|3|장관
+go#n|0|2|시도, 차례
+goal#n|1|1|골
+gold#n|1|2|금으로 된
+golden#adj|1|2|황금의
+good#adj|1|1|잘하는
+good#n|0|2|이익, 선
+goodbye#exclam|1|2|작별 인사
+goodness#n|1|3|좋은 영양분
+governance#n|1|2|관리
+governor#n|1|2|총재
+grace#n|1|2|품위
+grace#n|2|3|유예
+grade#n|1|1|학년
+grade#n|2|2|등급
+grade#v|0|2|성적을 매기다, 등급을 나누다
+graduate#n|1|1|졸업하다
+grain#n|1|2|알갱이
+grant#v|1|2|보조금
+graphic#adj|1|2|생생한
+grasp#v|1|2|꽉 잡다
+gravity#n|1|2|심각성
+great#adj|1|1|아주 좋은
+green#adj|1|2|초록색
+grey#adj|1|2|회색
+grid#n|1|2|전력망
+grind#v|1|2|힘겹게 계속하다
+grip#n|1|2|장악력
+grip#n|2|2|꽉 잡다
+grocery#n|1|2|식료품점
+grow#v|1|1|기르다
+guarantee#v|1|2|보증
+guard#n|1|1|지키다
+guess#v|1|1|추측
+guide#n|1|1|안내하다
+guilt#n|1|1|유죄
+guilty#adj|1|1|유죄의
+gut#n|1|2|직감
+hack#v|1|2|마구 자르다
+hack#v|2|2|해킹
+hail#v|1|2|우박이 내리다
+half#adv|0|1|반쯤, 절반만
+half#n|1|1|절반의
+hall#n|1|2|회관
+hammer#n|1|2|망치로 치다
+hand#v|0|1|건네주다
+handle#v|1|2|손잡이
+handling#n|1|2|취급
+handy#adj|1|2|가까이 있는
+hang#v|1|1|걸려 있다
+hard#adj|1|1|딱딱한
+hard#adj|2|1|열심히
+hardware#n|1|2|철물
+harm#n|1|1|해치다
+harmony#n|1|2|화음
+harsh#adj|1|2|거친
+harvest#n|1|2|수확하다
+hate#n|0|1|증오, 혐오
+haunt#v|1|2|자주 출몰하다
+have#v|1|1|먹다
+head#v|0|1|향하다, 가다
+head#v|1|1|이끌다
+head#v|2|1|머리
+hearing#n|1|1|청력
+heart#n|1|1|마음
+heat#n|1|2|데우다
+heavy#adj|1|1|심한
+heel#n|1|2|굽
+hello#exclam|1|3|인사
+help#v|1|1|도움
+her#pron|1|1|그녀의
+hero#n|1|1|주인공
+high#adv|0|2|높이
+high#n|0|2|최고치, 정점
+highlight#v|1|2|하이라이트, 가장 좋은 부분
+hike#n|1|2|하이킹하다
+hint#n|1|2|넌지시 말하다
+hire#n|0|2|신입 사원, 새로 고용된 사람
+hire#v|1|2|빌리다
+his#pron|0|2|그의 것
+hit#v|1|2|히트, 타격
+hold#n|0|2|잡기, 쥐기
+hold#n|1|2|영향력
+hold#v|1|1|열다
+holiday#n|1|1|휴일
+home#adj|0|2|가정의
+home#adj|1|2|본국의
+home#adj|2|2|홈의, 자기 구장에서 경기하는
+home#n|1|1|집으로, 집에
+honour#n|1|2|존경하다
+hook#n|1|2|갈고리
+hook#v|0|2|걸다, 연결하다
+hope#n|0|1|희망
+horizon#n|1|1|시야
+horn#n|1|1|뿔
+horn#n|2|2|호른
+hospitality#n|1|2|접객업
+host#n|1|1|진행자
+host#n|2|1|개최하다
+host#v|0|1|주최하다, 진행하다
+host#v|1|1|주인
+hot#adj|1|2|매운
+house#v|0|2|수용하다, 보관하다
+how#adv|1|1|얼마나
+however#conj|0|2|아무리 ~해도, 어떻게 ~하든
+hug#v|1|2|포옹
+human#adj|1|1|인간
+humanity#n|1|2|인간애
+humble#adj|1|2|소박한
+hunger#n|1|2|기아
+hunt#n|0|2|찾기, 수색, 추적
+hunt#n|1|2|사냥
+hunting#n|1|2|찾기
+hurry#n|1|2|서두르다
+hurt#n|0|2|상처, 고통
+hurt#n|1|2|마음의 아픔
+hurt#v|1|1|다친
+hybrid#adj|1|2|하이브리드, 혼성체
+icon#n|1|1|상징적 인물
+ideal#n|0|2|이상, 이상적인 것
+identification#n|1|1|확인, 식별
+identity#n|1|1|정체성
+if#conj|1|1|~인지
+illustrate#v|1|2|삽화를 넣다
+illustration#n|1|2|실례
+imagery#n|1|2|영상, 이미지 자료
+immigration#n|1|2|입국 심사, 출입국 관리
+immune#adj|1|2|영향을 받지 않는
+immunity#n|1|2|면책
+impact#n|1|1|영향을 주다
+implement#v|1|2|도구
+implication#n|1|1|암시
+import#n|1|2|수입하다
+impose#v|1|1|강요하다
+in#prep|1|2|안으로
+increase#v|1|1|증가
+independence#n|1|2|자립
+index#n|1|1|지수
+indictment#n|1|2|비난
+individual#n|1|1|개인의, 개별의
+influence#n|1|1|영향을 주다
+initiative#n|1|2|주도성, 자발적으로 나서는 태도
+inject#v|1|2|주입하다
+injection#n|1|2|투입
+inmate#n|1|3|(옛 용법) 병원 등 시설에 수용된 사람
+inner#adj|1|1|내면의
+innocent#adj|1|2|순진한
+input#n|1|1|의견, 기여
+inquiry#n|1|1|조사
+inside#prep|1|2|안으로
+inside#prep|2|1|안쪽
+inside#prep|3|2|안의
+inspiration#n|1|2|영감을 주는 사람이나 것
+installation#n|1|2|설치물
+instant#adj|1|2|즉석의
+instrument#n|1|1|도구
+instrumental#adj|1|2|악기의
+insult#n|1|2|모욕하다
+intake#n|1|2|입학 인원
+integrity#n|1|2|온전함
+intellectual#n|0|2|지식인
+intellectual#n|1|1|지적인
+interest#n|1|2|관심을 끌다
+interest#n|2|1|이자
+interference#n|1|2|전파 간섭, 신호 방해, 혼선
+interior#n|1|2|내부의
+interpret#v|1|2|통역하다
+interpretation#n|1|3|연주
+interval#n|1|2|휴식 시간
+intervene#v|1|2|끼어들다
+interview#n|1|1|면접하다, 인터뷰하다
+intimate#adj|1|3|아늑한
+into#prep|1|1|~으로 바뀌어
+introduction#n|1|2|도입
+invoke#v|1|2|불러일으키다
+involve#v|1|2|참여시키다
+iron#n|1|2|다리미
+iron#n|2|2|다림질하다
+irony#n|1|2|반어
+issue#n|1|2|발행(호)
+issue#v|0|1|발표하다, 발행하다, 발급하다
+issue#v|1|2|배부하다
+jail#n|1|2|투옥하다
+jam#n|1|1|혼잡
+jet#n|1|2|분출되는 물이나 기체의 줄기
+join#v|1|2|연결하다
+joint#adj|1|2|관절
+joint#adj|2|2|접합부
+joke#n|1|1|농담하다
+journal#n|1|2|일기
+judge#n|1|1|심사위원
+judge#n|2|1|판단하다, 재판하다
+judgement#n|1|2|판결
+jump#v|1|2|뛰기
+junior#adj|1|2|후배
+jury#n|1|2|심사위원단
+just#adj|0|2|공정한, 정당한
+just#adv|1|1|단지, 그냥
+just#adv|2|1|꼭
+justice#n|1|2|사법
+keep#v|1|2|보관하다
+key#n|1|1|비결
+key#n|2|1|핵심적인
+key#v|0|2|입력하다, 치다
+keyboard#n|1|2|건반
+kick#v|1|2|발길질
+kind#adj#caring|0|1|친절한, 다정한
+kingdom#n|1|2|영역
+kiss#v|1|1|키스
+kit#n|1|2|장비
+knock#n|0|2|노크, 두드리는 소리
+knock#n|1|1|두드리다
+label#n|1|2|라벨을 붙이다
+lack#n|1|2|~이 부족하다
+land#v|0|2|착륙하다
+landing#n|1|3|층계참
+landmark#n|1|1|획기적 사건
+lane#n|1|2|좁은 길
+lap#n|1|2|(트랙의) 한 바퀴
+last#adv#final|0|1|마지막으로
+last#adv#final|1|2|마지막
+last#det#final|1|1|지난
+last#v#taking time|0|1|계속되다, 지속되다
+late#adj|1|1|늦게
+later#adj|0|2|나중의
+latest#n|0|2|최신 소식, 최신 제품
+latter#adj|1|2|후자
+laugh#v|1|1|웃음
+launch#v|1|2|발사하다
+lay#v|1|2|알을 낳다
+lay#v|2|2|식탁을 차리다
+lead#n|0|2|선두, 우위
+lead#n|1|2|단서
+lead#n|2|2|납(발음은 「레드」)
+lead#v|1|1|이어지다
+leadership#n|1|2|지도부
+leak#v|1|1|유출하다
+leak#v|2|1|누출
+lean#v|1|2|의지하다
+leap#v|1|2|도약
+least#det|1|2|최소
+least#det|2|2|가장 덜
+leave#n|0|1|휴가, 휴직
+leave#v|1|1|남기다, 두고 오다
+lecture#n|1|1|강의하다
+left#adj|1|2|왼쪽으로
+left#adj|2|2|왼쪽
+legacy#n|1|2|후유증
+legal#adj|1|1|법률의
+legend#n|1|2|전설적인 인물
+lesbian#adj|1|2|레즈비언
+less#det|1|2|더 적은 것
+less#det|2|1|덜
+lesson#n|1|2|교훈
+letter#n|1|2|글자
+level#adj|0|2|평평한, 수평의
+level#adj|1|2|동점의
+level#v|0|2|평평하게 하다
+level#v|1|3|쓰러뜨리다
+levy#n|1|2|부과하다
+liable#adj|1|2|~하기 쉬운
+liberal#adj|1|2|너그러운
+lie#v|1|1|거짓말하다
+lie#v#tell a lie|0|1|거짓말하다
+lie#v#tell a lie|1|1|눕다
+life#n|1|2|생명
+lift#v|1|2|엘리베이터
+lift#v|2|2|태워 주기
+light#adj#not heavy|0|1|가벼운
+light#n#from the sun/a lamp|1|1|전등
+light#n#from the sun/a lamp|2|1|밝은
+light#n#from the sun/a lamp|3|1|가벼운
+light#v#from the sun/a lamp|0|1|불을 붙이다, 밝히다
+like#n#find sb/sth pleasant|0|3|좋아하는 것, 취향
+limb#n|1|3|큰 가지
+limit#n|1|1|제한하다
+line#v|0|2|줄지어 서다, ~을 따라 늘어서다
+line#v|1|3|안을 대다
+line-up#n|1|2|선수 명단
+link#n|1|1|링크
+link#n|2|1|연결하다
+liquid#n|1|2|액체의
+list#n|1|2|목록을 만들다
+listing#n|1|2|매물 정보
+literacy#n|1|2|소양
+litter#n|1|2|쓰레기를 버리다
+little#adj|1|1|조금
+little#adv|0|2|거의 ~ 않다, 별로 ~ 않다
+live#adj|0|1|생방송의, 라이브의
+live#adj|1|1|살아 있는
+live#adj|2|2|생방송으로
+living#adj|1|1|생계
+load#n|1|2|부담
+load#n|2|1|싣다
+lobby#n|1|2|압력 단체
+lobby#n|2|2|로비하다
+local#n|0|2|현지인, 지역 주민
+locate#v|1|2|위치시키다
+lock#v|1|1|자물쇠
+long#adj|1|2|오래
+long-term#adj|1|2|장기적으로
+look#n|0|1|봄, 보기
+look#n|1|1|표정, 외모
+look#v|1|1|~처럼 보이다
+loom#v|1|2|다가오다
+loop#n|1|2|반복 구간
+loop#n|2|2|(in the loop) 진행 상황을 공유받는 상태
+loose#adj|1|2|풀린
+lord#n|1|2|상원 의원
+lose#v|1|1|지다
+loss#n|1|2|분실
+lost#adj|1|1|잃어버린
+lot#pron|1|1|많은
+loud#adj|1|2|크게
+love#n|1|1|사랑하다, 아주 좋아하다
+low#adj|1|2|낮게
+low#n|0|2|최저치, 바닥
+luxury#n|1|2|사치품, 호사
+lyric#n|1|3|서정시
+mad#adj|1|2|정신 나간, 터무니없는
+magic#n|1|2|마법의
+magnetic#adj|1|2|매력적인
+magnitude#n|1|2|중요성
+mail#n|1|2|부치다
+mainstream#n|1|2|주류의
+maintain#v|1|2|정비하다
+maintain#v|2|2|주장하다
+major#n|0|1|전공
+major#n|1|3|소령
+make#n|0|2|제조사, 상표
+make#v|1|1|~하게 하다
+make-up#n|1|2|구성
+making#n|1|3|형성 과정
+male#adj|1|2|남성
+man#n|1|2|사람
+manage#v|1|1|관리하다
+management#n|1|2|경영진
+mandate#n|1|2|명령
+manner#n|1|2|태도
+manner#n|2|1|(manners) 예의, 예절
+many#det|1|2|많은 사람, 많은 것
+map#v|0|2|지도를 그리다
+map#v|1|2|계획하다
+march#n|1|2|행진하다
+margin#n|1|2|차이, 여유
+mark#v|1|2|채점하다
+mark#v|2|2|자국
+mark#v|3|1|점수
+marker#n|1|2|마커펜
+market#v|0|2|마케팅하다, 시장에 내놓다
+mass#n|1|2|대량
+mass#n|2|2|질량
+mass#n|3|1|대량의
+master#n|1|2|주인
+master#n|2|1|숙달하다
+match#n#contest/correspond|1|1|어울리다, 맞추다
+mate#n|1|2|짝짓다
+material#adj|0|2|물질적인
+material#adj|1|2|중요한
+material#n|1|2|자료
+matter#n|1|1|중요하다
+maximum#adj|1|2|최대
+may#v|1|1|~해도 된다
+mean#v|1|2|의도하다
+measure#v|1|1|조치
+mechanism#n|1|1|메커니즘, 구조
+medicine#n|1|2|의학
+medium#adj|1|2|매체, 수단
+medium#n|0|1|매체, 수단
+medium#n|1|2|중간
+membership#n|1|2|회원 수
+memory#n|1|2|기억력
+mention#n|0|2|언급
+mention#n|1|1|언급하다
+mercy#n|1|2|(at the mercy of) ~에 속수무책으로 휘둘리는 상태
+middle#n|1|2|중간의
+migrant#n|1|2|이주하는
+mild#adj|1|2|순한, 약한
+militant#n|1|2|호전적인
+military#adj|1|1|군대
+mill#n|1|2|방앗간
+mind#n|1|1|꺼리다
+mine#n#hole in the ground|0|2|광산, 탄광
+mineral#n|1|2|무기질
+minimum#adj|1|2|최소
+minister#n|1|2|목사
+minor#adj|1|2|미성년의
+minute#adj|0|2|아주 작은, 미세한
+minute#n|1|1|잠깐
+miss#v|1|1|놓치다
+mission#n|1|2|사절단
+mistake#v|0|2|착각하다, 잘못 알다
+mix#v|1|2|혼합
+mixed#adj|1|1|엇갈리는
+mobile#adj|1|1|휴대 전화
+model#n|1|1|모델
+model#v|0|2|모델 노릇을 하다, 본뜨다
+model#v|1|2|모형을 만들다
+modest#adj|1|1|크지 않은, 소폭의
+momentum#n|1|3|운동량
+monitor#n|1|2|감시 장치
+monitor#n|2|1|감시하다
+moral#adj|1|2|교훈
+more#det|1|1|더 많은 것
+more#det|2|1|더
+most#det|1|1|가장 많은
+most#det|2|1|가장
+motion#n|1|2|동의안
+motor#n|1|2|자동차의
+mount#v|1|2|늘어나다
+mouse#n|1|1|마우스
+move#n|0|1|수, 움직임
+move#n|1|1|조치
+move#n|2|2|이사
+move#v|1|1|이사하다
+movement#n|1|1|운동
+moving#adj|1|2|움직이는
+much#det|1|1|매우, 훨씬
+multiply#v|1|2|늘어나다
+murder#n|1|1|살해하다
+musical#adj|1|2|음악적 재능이 있는
+musical#n|0|1|뮤지컬
+must#v|1|1|~임에 틀림없다
+mutual#adj|1|2|공통의
+myth#n|1|1|근거 없는 믿음
+nail#n|1|2|못
+name#n|1|1|이름을 짓다
+narrative#n|1|2|이야기의
+narrow#v|0|2|좁히다, 좁아지다
+nation#n|1|2|국민
+national#n|0|2|국민, 자국민
+native#adj|1|2|원주민, 현지인
+natural#adj|1|1|자연스러운
+naturally#adv|1|1|당연히
+nature#n|1|2|본성
+navigate#v|1|2|탐색하다
+navigation#n|1|2|항해
+near#prep|1|1|가까운
+near#prep|2|2|가까이
+nearby#adj|1|2|가까이에
+need#n|0|1|필요, 요구
+negative#adj|1|2|음성인
+negative#n|0|2|부정적인 면, 단점
+negative#n|1|3|부정적 답변
+neither#adv|0|2|~도 …않다
+neither#det|1|2|어느 쪽도 아니다
+nerve#n|1|1|용기, 배짱
+net#adj|0|2|순수한, 실제의
+net#n|1|2|네트
+neutral#adj|1|3|중성색의, 색이 튀지 않는
+next#adj|1|2|다음에
+next#n|0|2|다음 사람, 다음 것
+nice#adj|1|1|친절한
+niche#n|1|2|적합한 자리
+nightmare#n|1|1|끔찍한 상황
+no#exclam|1|1|어떤 ~도 없는
+normal#n|0|2|정상, 보통 상태
+north#n|1|2|북쪽의
+north#n|2|2|북쪽으로
+note#n|1|2|음표
+note#v|0|2|유의하다, 주목하다
+note#v|1|2|적어 두다
+note#v|2|1|메모
+note#v|3|1|언급하다, 지적하다
+notebook#n|1|2|노트북 컴퓨터
+notice#v|1|2|공고문, 안내
+novel#adj|0|1|새로운, 참신한
+now#conj|0|2|~이니까, ~인 이상
+number#n|1|1|번호
+number#v|0|2|번호를 매기다
+nursery#n|1|3|묘목장
+nursing#adj|1|2|요양·간병의
+object#n|1|2|목적
+object#v|0|1|반대하다, 이의를 제기하다
+object#v|1|1|물건
+objective#n|1|2|객관적인
+observation#n|1|2|소견
+observation#n|2|2|관찰 내용, 관찰 결과
+observe#v|1|2|준수하다
+observer#n|1|2|참관인
+occasion#n|1|1|행사
+occupation#n|1|2|점령
+odds#n|1|2|승산
+of#prep|1|1|~ 중에
+off#adv|1|1|~에서 떨어져
+offence#n|1|2|모욕
+offend#v|1|2|위반하다
+offensive#adj|1|2|공격의
+offer#v|1|1|제안
+offering#n|1|3|헌금
+officer#n|1|1|경찰관
+officer#n|2|2|공무원
+official#adj|1|1|공무원, 관리
+official#n|0|1|공무원, 관계자, 임원
+oil#n|1|1|석유
+old#adj|1|1|오래된
+on#prep|1|1|~에
+on#prep|2|1|켜져, 계속
+once#adv|1|2|예전에
+once#conj|0|1|일단 ~하면, ~하자마자
+one#num|1|2|어떤
+one#num|2|1|것
+online#adj|1|1|온라인으로
+only#adj|1|1|오직, ~만
+open#adj|1|1|열다
+open#adj|2|1|영업 중인
+opening#n|1|1|빈자리, 공석
+operate#v|1|2|수술하다
+operation#n|1|1|작동, 운영
+operator#n|1|2|교환원
+opposite#adj|1|2|맞은편의
+opposite#adj|2|1|반대
+opposite#adj|3|2|~ 맞은편에
+opposition#n|1|2|야당
+oral#adj|1|2|입의
+orange#n|1|2|주황색의
+order#n|1|1|순서
+order#n|2|2|명령
+order#n|3|1|주문하다
+order#n|4|1|명령하다
+organ#n|1|2|오르간
+organic#adj|1|2|유기물의, 생물에서 유래한
+organize#v|1|1|정리하다
+orientation#n|1|2|방향
+original#adj|1|1|독창적인
+original#n|0|2|원본, 원작
+original#n|1|1|원래의, 독창적인
+other#adj|1|1|다른 것, 다른 사람
+otherwise#adv|1|2|그 밖에는
+out#adv|1|2|꺼져
+outlet#n|1|2|콘센트
+outlet#n|2|2|감정이나 스트레스를 풀어내는 수단
+outline#n|1|2|개요를 서술하다
+output#n|1|2|출력
+outside#prep|0|1|~ 밖에
+outside#prep|1|2|바깥쪽
+outside#prep|2|2|외부의
+over#prep|1|1|~ 넘게
+over#prep|2|1|끝난
+overall#adj|1|2|전반적으로
+overlook#v|1|2|내려다보다
+overnight#adv|1|2|하룻밤의
+overseas#adv|1|2|해외의
+overturn#v|1|2|전복시키다
+owe#v|1|2|신세 지다
+owe#v|2|2|상대에게 사과 등을 해야 할 의무가 있다
+own#adj|1|2|자기 것
+own#v|0|1|소유하다
+pace#n|1|2|서성이다
+pack#n|0|2|꾸러미, 한 통
+pack#n|1|2|배낭
+pack#n|2|2|무리
+package#n|1|1|패키지
+package#v|0|2|포장하다, 상품화하다
+packet#n|1|2|데이터 패킷
+pad#n|1|2|받침, 보호대
+paint#v|1|1|그리다
+paint#v|2|1|페인트
+painter#n|1|2|페인트공
+pale#adj|1|2|연한, 옅은
+palm#n|1|2|야자나무
+pandemic#n|1|3|여러 나라나 대륙에 걸쳐 유행하는
+panel#n|1|2|판, 패널
+pants#n|1|2|팬티(영국 영어)
+paper#n|1|1|신문
+parallel#adj|1|1|유사한
+parallel#adj|2|2|유사점
+parish#n|1|3|행정 구역
+park#n|1|1|주차하다
+part-time#adj|1|2|시간제로
+particular#adj|1|2|특별한
+particular#adj|2|2|까다로운, 가려 고르는
+partner#n|1|2|협력자
+party#n|1|1|정당
+pass#n|0|2|출입증, 이용권
+pass#n|1|2|패스
+pass#n|2|3|산길
+pass#v|1|2|건네주다
+pass#v|2|1|합격하다
+passage#n|1|2|통로
+passing#n|1|2|사망
+passion#n|1|2|격정
+past#adj|1|1|과거
+past#adj|2|1|~을 지나서
+past#adv|0|2|지나서
+patch#n|1|2|패치
+path#n|1|2|경로
+pathway#n|1|2|방법
+patient#adj|0|1|참을성 있는, 인내심 있는
+patient#adj|1|1|환자
+patrol#n|1|2|순찰하다
+patron#n|1|2|고객, 이용객
+pattern#n|1|1|양식, 패턴
+pause#v|1|2|멈춤
+pay#n|0|2|급여, 보수
+payment#n|1|2|지급액
+peak#n|1|2|봉우리
+penalty#n|1|2|불이익
+pepper#n|1|2|고추
+per cent#n|1|3|퍼센트의
+per cent#n|2|3|퍼센트만큼
+perceive#v|1|2|감지하다
+perform#v|1|1|수행하다
+performance#n|1|1|성과, 실적
+permit#v|1|2|허가증
+persist#v|1|2|고집하다
+personnel#n|1|2|인사부
+perspective#n|1|2|원근법
+pharmaceutical#adj|1|2|의약품
+pharmacy#n|1|2|약학
+philosophy#n|1|2|인생관, 신조
+phone#n|1|1|전화하다
+photograph#v|0|2|사진을 찍다
+physical#adj|1|1|물리적인
+pick#n|0|2|선택, 고른 것
+pick#v|1|2|따다
+picture#n|1|1|사진
+picture#v|0|2|상상하다
+picture#v|1|2|그리다
+pile#n|1|2|쌓다
+pin#n|1|2|핀으로 고정하다
+pink#adj|1|2|분홍색
+pioneer#n|1|2|개척하다
+pipeline#n|1|1|진행 중인 계획
+pirate#n|1|2|불법 복제자
+pit#n|1|3|채석장
+pitch#n|1|2|음의 높이
+pitch#n|2|2|투구
+pity#n|1|1|안타까운 일
+place#v|0|1|놓다, 두다
+place#v|1|2|배치하다
+placement#n|1|2|실습, 현장 배치
+plain#adj|1|2|분명한
+plan#n|1|1|계획하다
+plant#n|1|1|공장
+plant#v|0|1|심다
+plastic#n|1|2|플라스틱으로 된
+platform#n|1|2|단상
+platform#n|2|1|플랫폼
+play#v|1|1|경기하다
+play#v|2|1|연주하다
+play#v|3|1|연극
+plea#n|1|2|답변
+plead#v|1|2|답변하다
+please#v|0|2|기쁘게 하다
+pledge#v|1|1|서약
+plot#n|1|2|작은 땅
+plot#n|2|2|음모
+plot#v|0|2|도표로 그리다, 표시하다
+plot#v|1|2|음모를 꾸미다
+plug#v|1|2|플러그, 마개
+plus#adj|0|3|플러스의, 유리한
+plus#adj|1|2|장점
+plus#adj|2|2|게다가
+plus#prep|1|2|장점
+plus#prep|2|2|게다가
+point#n|1|2|점
+point#n|2|1|점수
+point#v|0|1|가리키다
+point#v|1|2|향하다
+pointed#adj|1|2|날카로운, 의미심장한
+poison#n|1|2|독을 타다
+pole#n|1|2|극
+poll#n|1|2|투표
+pool#n|1|2|웅덩이
+poor#adj|1|2|불쌍한
+poor#adj|2|1|형편없는
+pop#n|1|2|대중적인
+pop#v|0|2|펑 터지다, 불쑥 나타나다
+port#n|1|2|접속 단자
+portfolio#n|1|2|투자 자산
+portion#n|1|2|1인분
+portray#v|1|2|연기하다
+pose#v|1|2|자세를 취하다
+position#n|1|2|자세
+position#n|2|1|직위
+position#v|0|2|배치하다, 위치시키다
+positive#adj|1|2|확신하는
+positive#n|0|2|긍정적인 면, 장점
+possession#n|1|2|소지품
+post#n|1|1|게시물
+post#n|2|2|부치다
+post#n|3|1|게시하다
+potential#adj|1|1|잠재력
+power#n|1|1|전력
+power#v|0|2|동력을 공급하다, 작동시키다
+practical#adj|1|1|현실적인
+practice#n|1|2|실천
+praise#n|1|1|칭찬하다
+precisely#adv|1|2|바로
+premise#n|1|2|건물과 그 부지(복수형 premises)
+premium#n|1|2|할증료
+premium#n|2|1|고급의
+prescribe#v|1|2|규정하다
+prescription#n|1|2|처방약
+presence#n|1|2|존재감
+present#adj|1|2|참석한
+present#adj|2|1|선물
+present#adj|3|1|현재
+present#v|0|2|주다, 수여하다
+present#v|1|1|발표하다
+preserve#v|1|2|유지하다
+president#n|1|2|회장, 사장
+press#n|1|1|누르다
+pressure#n|1|1|압박
+pretty#adj|1|1|꽤
+prevail#v|1|2|널리 퍼져 있다
+preview#n|1|2|미리 보다
+price#v|0|2|가격을 매기다
+primary#adj|1|1|초등의
+prime#adj|1|2|최상의
+principal#adj|1|2|교장
+principal#n|0|2|교장
+principal#n|1|3|학장
+principal#n|2|1|주요한
+principle#n|1|2|신조
+print#n|0|2|인쇄물, 활자
+print#n|1|2|지문
+private#adj|1|2|사립의
+probe#n|1|1|철저한 조사
+proceed#v|1|2|나아가다
+proceedings#n|1|2|소송 절차
+proceedings#n|2|3|회의록, 학술대회 논문집
+process#v|0|1|처리하다, 가공하다
+processor#n|1|3|가공업자
+produce#n|0|2|농산물, 수확물
+producer#n|1|2|제작자
+professional#n|0|1|전문가, 프로 선수
+profile#n|1|2|옆모습
+program#v|0|2|프로그래밍하다, 설정하다
+program#v|1|1|프로그램
+programming#n|1|2|방송 편성
+progress#v|0|1|진행하다, 나아지다
+progress#v|1|1|진전, 발전
+progressive#adj|1|2|점진적인
+project#v|0|2|예상하다, 추정하다
+project#v|1|2|투영하다
+projection#n|1|2|투영
+prominent#adj|1|2|눈에 잘 띄는
+promise#v|1|1|약속
+promote#v|1|1|승진시키다
+promotion#n|1|2|홍보, 판촉
+prompt#v|1|2|신속한
+property#n|1|2|특성
+proportion#n|1|2|균형
+propose#v|1|2|청혼하다
+proposition#n|1|3|명제
+prosecution#n|1|2|검찰 측
+prospect#n|1|2|기대
+protest#n|1|1|항의하다
+protocol#n|1|2|프로토콜
+proud#adj|1|2|거만한
+prove#v|1|1|~로 드러나다
+provincial#adj|1|3|촌스러운
+provision#n|1|2|조항
+psychology#n|1|2|심리
+public#adj|1|1|대중
+publication#n|1|2|출판물
+pull#n|0|2|잡아당김, 끌어당기는 힘
+pulse#n|1|2|진동
+pump#v|1|2|펌프
+punch#v|1|3|구멍을 뚫다
+punch#v|2|2|펀치
+punk#n|1|2|펑크족
+pupil#n|1|2|눈동자
+purchase#n|1|1|구매하다
+pure#adj|1|2|완전한
+purple#adj|1|2|보라색
+pursue#v|1|2|뒤쫓다
+pursuit#n|1|2|취미, 활동
+push#n|0|2|미는 힘, 밀기
+push#n|1|1|밀다
+qualify#v|1|2|자격을 주다
+quarter#n|1|2|15분
+quarter#n|2|1|분기(석 달)
+queen#n|1|3|여왕개미
+queen#n|2|3|퀸(체스)
+query#n|1|2|검색어
+quest#n|1|3|모험
+question#n|1|1|문제
+question#v|0|2|질문하다
+question#v|1|2|의심하다
+queue#n|1|2|줄을 서다
+quite#adv|1|2|완전히
+quotation#n|1|2|견적
+quote#v|1|2|가격을 제시하다
+quote#v|2|1|인용문
+race#n#competition|1|2|경주하다
+race#n#of people|0|1|인종
+racist#adj|1|2|인종차별주의자
+rage#n|1|3|격렬한 유행
+raid#n|1|2|습격
+rail#n|1|2|난간
+rain#n|1|1|비가 오다
+raise#v|1|1|기르다
+raise#v|2|1|모으다
+rally#n|1|2|결집하다, 회복하다
+range#n|1|1|다양함, 종류
+range#v|0|1|범위가 ~에 이르다, 다양하다
+rank#n|1|2|순위를 매기다
+rape#n|1|2|강간하다
+rate#n|1|2|요금
+rate#v|0|1|평가하다, 등급을 매기다
+rather#adv|1|2|오히려
+ray#n|1|3|가오리
+reach#n|0|2|손이 닿는 범위, 도달 범위
+reach#v|1|2|손이 닿다, 손을 뻗다
+readily#adv|1|2|기꺼이
+realization#n|1|2|실현
+really#adv|1|1|아주
+realm#n|1|2|왕국
+reasonable#adj|1|2|적당한
+reasonably#adv|1|1|꽤, 상당히
+reasoning#n|1|2|근거
+rebel#n|1|1|반군
+recall#v|1|2|회수하다
+receiver#n|1|2|받는 사람
+reception#n|1|2|환영회
+recognition#n|1|1|인식
+recognize#v|1|1|인정하다
+recommendation#n|1|2|추천서
+reconstruction#n|1|2|재구성
+record#n|1|2|음반
+record#n|2|1|기록하다, 녹음하다
+recount#v|1|3|다시 세다
+red#adj|1|2|빨간색
+reduction#n|1|2|할인
+refer#v|1|2|참고하다
+reference#n|1|2|언급
+reference#n|2|2|추천서
+reflect#v|1|1|반영하다
+reflect#v|2|2|곰곰이 생각하다
+reflection#n|1|2|숙고
+reform#n|1|2|개혁하다
+refuge#n|1|2|피난
+refund#n|1|2|환불하다
+regard#v|1|2|관심, 존중
+regime#n|1|2|정해진 운동·식이·생활 요법
+register#v|1|2|등록부, 명부
+registration#n|1|3|등록증
+regret#v|1|2|후회
+regular#adj|1|2|보통의
+regulator#n|1|3|조절 장치
+reinforce#v|1|2|보강하다
+rejection#n|1|2|불합격
+related#adj|1|2|친척인
+relation#n|1|2|친척
+relative#adj|1|1|친척
+release#v|1|1|출시하다
+release#v|2|1|석방, 출시
+relief#n|1|2|경감
+remain#v|1|1|계속 ~이다
+remains#n|1|2|잔해, 유적
+remark#n|1|2|말하다
+removal#n|1|3|해임
+render#v|1|2|제공하다
+renew#v|1|2|되살리다
+rent#n|1|1|빌리다, 세놓다
+rental#n|1|2|임대료
+repair#n|0|2|수리, 보수
+repeat#n|0|2|반복, 재방송
+repeat#n|1|1|반복하다
+replacement#n|1|2|교체
+reply#v|1|2|대답
+report#n|1|2|보도
+report#v|0|1|보고하다, 보도하다
+represent#v|1|1|나타내다
+representation#n|1|2|표현
+representative#n|1|2|대표적인
+reproduce#v|1|2|번식하다
+request#v|0|2|요청하다, 신청하다
+request#v|1|1|요청
+rescue#v|1|2|구조
+research#n|1|1|연구하다
+reserve#n|1|2|보호 구역
+reserve#n|2|1|예약하다
+residence#n|1|2|저택
+resident#n|1|2|거주하는
+resignation#n|1|2|체념
+resist#v|1|2|견디다
+resistance#n|1|2|내성
+resolution#n|1|2|결심
+resolution#n|2|2|해상도
+resolve#v|1|2|결심하다
+respect#n|1|2|존경하다
+respond#v|1|1|반응하다
+response#n|1|1|반응
+responsible#adj|1|2|책임감 있는
+rest#n#sleep/relax|1|2|쉬다
+restoration#n|1|2|회복
+restraint#n|1|2|제한
+result#v|0|2|~로 이어지다, 초래하다
+result#v|1|2|~에서 비롯되다
+retain#v|1|2|기억하다
+retreat#n|1|2|휴양지
+retreat#n|2|2|물러나다
+retreat#n|3|2|수련회, 연수 모임
+retrieve#v|1|2|검색하다
+return#v|1|1|돌려주다, 반납하다, 반품하다
+return#v|2|2|귀환
+return#v|3|2|반납
+revelation#n|1|2|깨달음
+reverse#v|1|2|후진하다
+review#n|1|1|비평, 후기
+review#n|2|1|검토하다
+revise#v|1|2|복습하다
+revision#n|1|2|복습
+revival#n|1|3|재상영
+revolution#n|1|2|대변혁
+revolutionary#adj|1|2|혁명의
+reward#n|1|2|보상하다
+rhetoric#n|1|2|수사학, 설득력 있게 말하거나 쓰는 기술
+rhythm#n|1|2|규칙적인 흐름
+rich#adj|1|2|풍부한
+rich#adj|2|2|(음식이) 진한, 기름지거나 묵직한
+ride#n|0|2|탈것을 타고 가는 일, 탑승
+ride#n|1|2|차로 태워 주기
+right#adj|1|1|오른쪽의
+right#adj|2|2|바로
+right#adj|3|1|권리
+right#adj|4|1|오른쪽
+ring#n|1|2|고리
+ring#v|1|2|울리다
+rip#v|1|2|찢어지다
+rise#n|0|1|증가, 상승
+rise#n|1|1|(영국 영어) 임금 인상
+risk#n|1|2|위험을 무릅쓰다
+rival#n|1|2|경쟁하는
+robust#adj|1|2|강건한
+rock#v|0|2|흔들다, 흔들리다
+rock#v|1|2|충격을 주다
+roll#v|1|2|둥글게 만 것, 롤
+romance#n|1|2|로맨스 소설
+romantic#adj|1|2|연애의
+room#n|1|1|공간
+root#n|1|1|근원, 원인
+rotate#v|1|2|교대하다
+rotation#n|1|2|순환, 교대
+rough#adj|1|1|대략적인
+roughly#adv|1|2|거칠게
+round#adj|1|2|빙 돌아
+round#adj|2|2|~ 주위에
+round#n|0|1|한 판, 한 차례
+round#n|1|2|한 바퀴, 순회
+round#n|2|3|일행에게 한 잔씩 돌아가는 음료
+routine#adj|0|2|일상적인, 정기적인
+rubber#n|1|3|고무로 된
+rubbish#n|1|2|헛소리
+ruin#v|1|2|폐허
+rule#v|0|2|다스리다, 통치하다
+run#n|0|2|달리기
+run#v|1|1|운영하다
+rush#v|1|2|혼잡
+sack#v|1|3|자루에 담다
+sacrifice#n|1|2|희생하다
+sadly#adv|1|1|안타깝게도
+safeguard#v|1|2|보호책
+sail#n|0|2|돛
+sail#n|1|2|항해하다
+sake#n|1|2|위함
+sale#n|1|1|할인 판매
+same#adj|1|2|같은 것
+sample#v|0|2|맛보다, 시험해 보다
+sample#v|1|2|시료를 채취하다, 표본을 뽑다
+sanction#n|1|2|승인
+satellite#n|1|2|위성
+satisfy#v|1|1|충족하다
+save#v|1|1|저축하다
+save#v|2|1|저장하다
+say#n|0|2|발언권, 의견
+scale#n|1|2|저울
+scale#n|2|2|눈금
+scam#n|1|2|사기 치다
+scan#v|1|2|스캔하다
+scare#v|1|2|놀람
+scene#n|1|2|현장
+schedule#v|0|1|일정을 잡다
+scheme#n|1|2|체계
+scholarship#n|1|2|학문
+scope#n|1|2|여지
+score#v|1|1|점수
+scrap#v|1|2|조각
+scratch#v|1|2|긁힌 자국
+scream#v|1|2|비명
+screen#v|0|2|검사하다, 선별하다
+screen#v|1|2|상영하다
+screening#n|1|2|상영
+screw#v|1|2|비틀다
+scrutiny#n|1|2|감시
+seal#v|1|2|봉쇄하다
+seal#v|2|2|도장, 바다표범
+search#n|1|1|찾다, 검색하다
+season#n|1|1|시즌
+seat#v|0|3|앉히다, 좌석으로 안내하다
+seat#v|1|2|(장소가 일정 인원을) 수용하다
+second#adv#next after the first|0|2|둘째로
+second#n#unit of time|1|2|잠깐
+secondary#adj|1|1|중등의
+secret#adj|1|1|비밀
+secure#v|1|2|안전한
+security#n|1|2|안전
+see#v|1|1|알다
+seek#v|1|2|추구하다
+segment#n|1|2|구간
+seize#v|1|2|압수하다
+seize#v|2|2|(기회 등을) 놓치지 않고 잡다
+selection#n|1|2|선택 가능한 것들, 모음
+senior#adj|1|2|고참의
+sensation#n|1|2|센세이션
+sense#n|1|1|의미
+sense#n|2|2|분별
+sense#v|0|1|감지하다, 느끼다
+sense#v|1|1|감각, 의미
+sensitive#adj|1|2|섬세한
+sensitivity#n|1|2|배려
+sentence#n|1|2|형벌
+sentence#v|0|1|형을 선고하다
+sentiment#n|1|2|의견
+separate#v|0|1|분리하다, 나누다
+separate#v|1|1|별개의
+separation#n|1|2|구분
+sequence#n|1|2|일련의 것
+serious#adj|1|2|진지한
+serve#v|1|2|근무하다
+service#n|1|2|(버스·열차 등의) 운행
+session#n|1|2|수업
+set#v#put|1|1|정하다
+set-up#n|1|2|준비
+setting#n|1|1|설정
+settle#v|1|1|해결하다
+settle#v|2|2|자리 잡다
+settlement#n|1|2|정착지
+several#det|1|2|몇몇
+severe#adj|1|2|엄격한
+sex#n|1|2|성관계
+sexual#adj|1|3|유성의
+shade#n|1|2|색조
+shadow#n|1|2|어둠
+shake#n|0|2|흔들기, 떨림
+shake#n|1|1|흔들다
+shall#v|1|2|~할 것이다
+shallow#adj|1|2|피상적인
+shame#n|1|1|유감
+shape#v|0|1|형성하다, 만들다
+share#n|0|2|몫, 비율
+share#n|1|1|지분, 주식
+sharp#adj|1|1|급격한
+shed#v|1|2|흘리다
+sheer#adj|1|3|가파른
+sheet#n|1|1|한 장
+shelter#n|1|2|피난, 보호
+shelter#n|2|2|보호하다
+shift#n|1|2|교대 근무
+shift#v|0|1|옮기다, 바뀌다
+shift#v|1|2|변화, 교대 근무
+ship#v|0|2|배송하다, 발송하다
+shipping#n|1|2|해상 운송, 선박 운항, 선박 전체
+shock#n|1|1|충격을 주다
+shock#n|2|2|물리적 충격, 진동
+shoot#n|0|3|새싹, 순
+shoot#n|1|2|촬영
+shoot#v|1|2|촬영하다
+shooting#n|1|2|촬영
+shop#n|1|1|쇼핑하다
+short#adj|1|1|키가 작은
+shot#n|1|1|시도
+shot#n|2|2|주사
+shot#n|3|2|(총이나 활 등으로 쏜) 한 발, 발사
+should#v|1|2|~일 것이다
+shout#v|1|2|고함
+show#v|1|1|쇼, 공연
+shower#n|1|2|소나기
+shut#v|1|2|닫힌
+sick#adj|1|2|메스꺼운
+side#n|1|2|측면
+sigh#v|1|2|한숨
+sight#n|1|1|광경, 시야
+sign#n|1|1|신호, 징후
+sign#n|2|1|서명하다
+signal#n|1|2|신호를 보내다
+silver#n|1|2|은색의
+silver#n|2|3|은식기, 은제품
+simply#adv|1|2|간단히
+since#adv|0|2|그 이후로
+since#prep|1|1|~ 때문에
+single#adj|1|2|미혼의
+single#adj|2|3|편도표
+site#n|1|1|사이트
+sketch#n|1|3|촌극
+ski#v|1|3|스키의
+ski#v|2|2|스키
+skin#n|1|2|껍질
+slap#v|1|2|찰싹 때리기
+slash#v|1|2|베다
+sleep#n|0|1|잠
+slice#n|1|2|얇게 썰다
+slide#v|1|2|미끄럼틀, 슬라이드
+slip#v|1|2|슬며시 움직이다
+slope#n|1|3|경사지다
+slot#n|1|1|시간대
+slow#v|0|1|속도를 늦추다, 느려지다
+slow#v|1|1|느린
+smash#v|1|2|강타하다
+smell#v|1|1|냄새
+smile#v|1|1|미소
+smoke#n|1|1|담배를 피우다
+snap#v|1|2|딱 소리 내다
+snow#n|1|1|눈이 오다
+so#adv|1|1|그렇게
+so#adv|2|1|그래서
+soar#v|1|2|날아오르다
+social#adj|1|2|사교적인
+socialist#adj|1|2|사회주의자
+society#n|1|2|모임, 동아리, 협회
+soft#adj|1|2|(목소리나 소리가) 낮은, 조용한
+solid#adj|1|1|튼튼한
+solid#adj|2|2|고체
+solid#adj|3|3|속까지 같은 재료로 된, 통으로 된
+solo#adj|1|2|독주
+some#det|1|2|어떤
+some#det|2|1|일부
+somewhere#adv|1|3|어딘가
+sorry#adj|1|2|안타까운
+sorry#adj|2|1|죄송합니다
+sort#v|0|2|분류하다, 정리하다
+soul#n|1|2|마음
+soul#n|2|3|사람
+sound#adj|0|2|건전한, 타당한
+sound#adj|1|2|건강한, 상태가 양호한, 구조적으로 견고한
+sound#n|1|1|~처럼 들리다
+south#n|1|2|남쪽의
+south#n|2|2|남쪽으로
+space#n|1|1|우주
+span#v|1|2|기간, 폭
+spare#v|0|2|아끼다, 할애하다
+spare#v|1|2|면하게 하다
+speaker#n|1|1|스피커
+specialist#n|1|2|전문적인
+specification#n|1|2|사양서, 명세서
+speculate#v|1|2|투기하다
+speech#n|1|2|말
+speed#v|0|2|속도를 내다, 빨리 가다
+speed#v|1|1|과속하다
+spell#n|0|2|(특정 상태가 이어지는) 기간
+spell#n|1|2|주문
+spend#v|1|1|보내다, 지내다
+sphere#n|1|1|영역
+spin#v|1|3|실을 잣다
+spine#n|1|3|책등
+spirit#n|1|2|기운, 사기
+spirit#n|2|2|유령
+spite#n|1|2|심술
+split#v|1|1|분열, 균열
+spoil#v|1|2|버릇없게 하다
+sponsor#v|1|1|후원자, 스폰서
+spot#n|1|2|점, 얼룩
+spot#v|0|1|발견하다, 알아채다
+spray#n|1|1|뿌리다
+spread#n|0|1|확산, 전파
+spread#v|1|2|펴다, 바르다
+spring#v|0|2|튀어 오르다, 뛰어오르다
+spring#v|1|1|봄, 용수철
+squad#n|1|2|선수단
+square#adj|1|2|정사각형
+square#adj|2|1|광장
+squeeze#v|1|2|비집고 들어가다
+stage#n|1|1|무대
+stage#v|0|2|무대에 올리다, 개최하다
+stake#n|1|2|말뚝
+stamp#n|1|2|도장
+stance#n|1|2|자세
+stand#n|0|2|매대, 가판대
+stand#n|1|2|입장, 태도
+stand#v|1|2|참다, 견디다
+standard#n|1|1|표준의
+star#n|1|1|스타
+star#v|0|1|주연을 맡다
+stark#adj|1|2|황량한
+start#n|0|1|시작
+start-up#n|1|3|신생의
+state#adj|0|1|국가의, 주(州)의, 공립의
+state#adj|1|1|말하다, 진술하다
+state#n|1|1|국가, 주
+status#n|1|1|상태
+stay#n|0|2|머무름, 체류
+stay#v|1|1|계속 ~이다
+steep#adj|1|1|급격한
+stem#n|1|2|막다, 유래하다
+step#n|1|1|단계
+step#n|2|2|계단
+step#v|0|2|발을 내딛다, 걸음을 옮기다
+stick#n#piece of wood|1|2|지팡이
+stick#v#push into/attach|1|2|찌르다, 꽂다
+sticky#adj|1|3|후텁지근한, 덥고 습한
+still#adj|0|2|가만히 있는, 고요한
+stir#v|1|2|자극하다
+stock#n|1|1|주식
+stock#n|2|2|비축
+stop#v|1|2|정류장
+storage#n|1|2|보관 공간
+store#n|1|2|비축물, 비축량
+store#v|0|1|저장하다, 보관하다
+store#v|1|1|가게
+storm#n|1|2|뛰쳐나가다
+straight#adv|1|2|곧은
+straightforward#adj|1|2|솔직한
+strain#n|1|2|(무리해서 생긴) 근육 손상
+strange#adj|1|2|낯선
+stream#n|1|1|흐름
+strength#n|1|1|강점
+strength#n|2|2|강도
+stress#n|1|2|강세
+stress#n|2|1|강조하다
+stretch#v|1|2|구간, 스트레칭
+strictly#adv|1|2|오로지
+strike#v|1|1|파업하다
+strike#v|2|1|파업
+string#n|1|2|현
+stroke#n|1|2|쓰다듬기
+stroke#n|2|2|한 획
+strong#adj|1|2|진한
+structure#n|1|2|구조물, 건축물
+structure#v|0|2|구조화하다, 체계적으로 짜다
+struggle#v|1|1|투쟁, 노력
+studio#n|1|2|녹음실
+study#n|1|1|공부하다
+study#n|2|2|서재
+stuff#v|0|2|채워 넣다, 쑤셔 넣다
+stumble#v|1|2|더듬거리다
+stun#v|1|2|기절시키다
+stunning#adj|1|2|놀라운
+subject#adj|0|1|~을 받기 쉬운, ~의 대상인
+subject#n|1|1|주제
+submission#n|1|2|복종
+submit#v|1|2|복종하다
+substance#n|1|2|핵심, 내용
+substantial#adj|1|3|튼튼한
+substitute#n|1|1|대체하다
+subtle#adj|1|2|교묘한
+succession#n|1|2|계승
+such#det|1|2|그러한 것
+suggest#v|1|2|암시하다
+suit#v|0|1|어울리다, 잘 맞다
+suit#v|1|1|정장
+suite#n|1|2|한 벌, 세트
+sum#n|1|1|금액
+sum#n|2|2|요약하다
+sun#n|1|2|햇빛
+superior#adj|1|2|상관
+supervisor#n|1|1|상사
+supplement#n|1|2|보충하다
+supply#n|1|1|공급하다
+support#v|1|1|지지, 지원
+supporter#n|1|2|응원하는 팬
+sure#adv|0|2|물론, 그럼
+surgery#n|1|2|외과
+surplus#n|1|2|과잉
+surprise#n|1|1|놀라게 하다
+survey#v|0|2|조사하다, 설문 조사하다
+survey#v|1|1|조사
+survive#v|1|2|견뎌 내다
+suspect#v|1|1|용의자
+suspend#v|1|2|정학시키다
+suspension#n|1|2|정학
+suspicious#adj|1|2|의심하는, 의심을 품은
+sustain#v|1|2|겪다
+swear#v|1|1|욕하다
+sweep#v|1|2|휩쓸다
+sweet#adj|1|2|귀여운
+sweet#adj|2|2|사탕
+swim#n|0|2|수영
+swing#v|1|2|그네, 변동
+switch#n|0|1|스위치
+switch#n|1|2|전환, 변경
+switch#v|1|2|스위치
+sympathy#n|1|2|위로
+table#n|1|2|표
+tablet#n|1|2|알약
+tackle#n|0|2|태클
+tackle#n|1|3|장비, 도구
+take#v|1|2|타다
+take#v|2|1|걸리다
+talk#n|0|1|이야기, 대화
+talk#n|1|2|강연
+tank#n|1|2|전차
+tap#v|1|1|수도꼭지
+tap#v|2|3|나무에 구멍을 내어 수액을 채취하다
+target#n|1|2|표적
+target#v|0|1|목표로 삼다, 겨냥하다
+target#v|1|1|목표
+taste#n|1|2|취향
+taste#n|2|2|맛이 나다
+tattoo#n|1|2|문신을 새기다
+tax#n|1|2|세금을 부과하다
+tear#v|1|2|찢어진 곳
+telephone#n|1|2|전화하다
+temperature#n|1|2|체온
+temple#n|1|3|관자놀이
+tend#v|1|2|돌보다
+tension#n|1|2|팽팽함
+tenure#n|1|2|종신 재직권
+term#n|1|2|학기
+term#n|2|1|기간
+term#v|0|2|~라고 부르다, 칭하다
+terminal#adj|0|2|말기의, 종착의
+terminal#adj|1|1|터미널
+terminal#n|1|2|단말기
+terms#n|1|2|용어
+territory#n|1|2|영역
+terror#n|1|2|테러
+test#n|1|1|시험하다, 검사하다
+text#n|1|1|문자 메시지
+thanks#exclam|1|2|감사
+that#adv|0|2|그렇게, 그 정도로
+that#det|1|1|저것, 그것
+that#det|2|1|~라는 것
+then#adv|1|1|그다음에
+theory#n|1|2|추측
+there#adv|1|1|~이 있다
+thesis#n|1|2|논제
+thick#adj|1|2|걸쭉한, 진한
+thin#adj|1|1|마른
+thing#n|1|1|일
+third#n|0|2|3분의 1
+third#n|1|1|세 번째
+this#adv|0|2|이렇게, 이만큼
+this#det|1|1|이것
+though#conj|1|2|그렇지만
+thoughtful#adj|1|2|생각에 잠긴
+thoughtful#adj|2|2|깊이 생각한, 충분히 숙고한
+thread#n|1|2|맥락, 스레드
+threshold#n|1|2|한계
+through#prep|1|2|처음부터 끝까지
+throughout#prep|1|2|~의 도처에
+tide#n|1|2|흐름
+tidy#adj|1|2|정리하다
+tie#v|1|2|넥타이
+tie#v|2|2|무승부
+till#conj|1|1|~까지
+time#n|1|1|때
+time#n|2|1|번
+time#v|0|2|시간을 맞추다, 시간을 재다
+tin#n|1|3|주석
+tip#n|1|2|끝
+tip#n|2|1|봉사료
+tip#v|0|2|기울이다, 쏟다
+tip#v|1|2|팁을 주다
+tired#adj|1|2|싫증 난
+tissue#n|1|1|휴지
+title#v|0|2|제목을 붙이다
+to#prep|1|1|~까지
+to#prep|2|1|~에게
+today#adv|1|2|오늘
+toll#n|1|1|피해, 희생
+tomorrow#adv|1|2|내일
+tone#n|1|2|음색
+tongue#n|1|2|언어
+tonight#adv|1|2|오늘 밤
+too#adv|1|1|~도
+top#n|1|1|최고의
+top#v|0|2|1위를 차지하다, 능가하다
+torture#n|1|2|고문하다
+total#adj|1|1|합계
+total#v|0|2|합계가 ~이 되다, 합산하다
+touch#n|0|1|접촉, 손길, 촉각, 촉감
+touch#n|1|2|만지다
+touch#v|1|2|감동시키다
+tough#adj|1|2|질긴
+tough#adj|2|2|강인한
+tour#n|1|2|순회, 순회공연
+tour#v|0|2|관광하다, 둘러보다
+tour#v|1|2|관광, 투어
+towards#prep|1|2|~에 대하여
+toy#n|1|2|장난감의
+trace#n|0|2|흔적, 자취
+trace#n|1|2|극소량
+trace#v|1|1|흔적
+track#n|1|2|선로
+track#n|2|2|트랙
+track#v|0|1|추적하다, 기록하다
+trade#n|1|2|거래하다, 교환하다
+trail#n|1|2|뒤쫓다, 뒤처지다
+trailer#n|1|2|트레일러
+train#v|0|1|훈련하다, 교육하다
+trainer#n|1|2|운동화
+transcript#n|1|2|녹취록
+transfer#v|1|2|전학하다
+transfer#v|2|1|이동, 이체
+transit#n|1|2|통과
+transmission#n|1|3|변속기
+transparency#n|1|2|투명함
+transparent#adj|1|1|명백한, 정보를 숨김없이 공개하는
+transport#v|0|2|수송하다, 운반하다
+transport#v|1|1|수송, 교통
+trap#v|1|2|덫
+trauma#n|1|2|외상
+travel#v|1|1|여행
+treat#v|1|1|치료하다
+treat#v|2|2|대접하다
+treatment#n|1|2|대우, 처우
+trend#n|1|1|유행
+trial#n|1|1|시험, 시도
+tribute#n|1|3|공물
+trick#n|1|2|요령, 묘기
+trick#n|2|2|속이다
+trigger#n|0|1|유발 요인, 계기, 방아쇠
+trigger#n|1|2|촉발하다
+trigger#v|1|2|방아쇠
+trip#v|0|2|발이 걸려 휘청거리거나 넘어지다
+troop#n|1|2|무리
+trouble#v|0|2|괴롭히다, 걱정시키다
+trust#n|1|1|믿다
+try#n|0|2|시도
+tube#n|1|2|지하철
+tuition#n|1|2|개인 교습
+turn#v|1|1|차례
+turnover#n|1|2|이직률
+twice#adv|1|2|두 배로
+twin#n|1|2|쌍둥이의
+twist#v|1|2|반전, 꼬임
+type#v|0|2|타자 치다, 입력하다
+type#v|1|2|유형
+uncomfortable#adj|1|2|어색한
+unconscious#adj|1|2|무의식적인
+under#prep|1|1|~ 미만의
+under#prep|2|2|아래에
+underground#adj|1|2|지하에
+unfold#v|1|2|펴다
+union#n|1|2|연합, 결합
+unit#n|1|2|단원
+until#conj|1|1|~까지
+up#adv|1|1|~ 위로
+update#v|1|1|최신 정보
+upgrade#v|1|2|개선, 상향
+upon#prep|1|2|~하자마자
+upset#adj|1|2|속상하게 하다
+upstairs#adj|0|2|위층의
+urge#v|1|2|충동
+usage#n|1|2|어법
+use#n|0|1|사용, 용도
+used to#adj|0|1|~에 익숙한
+used#adj|1|2|사용된
+utility#n|1|2|유틸리티
+vacuum#n|1|2|공백
+vacuum#n|2|2|청소기로 청소하다
+valid#adj|1|2|타당한
+value#n|1|2|값
+value#v|0|1|소중히 여기다, 가치를 매기다
+value#v|1|1|가치
+variable#n|1|2|가변적인
+variation#n|1|2|변형
+variety#n|1|2|종류
+vary#v|1|2|변하다
+vegan#n|1|2|비건의
+vein#n|1|3|잎맥
+venture#n|1|2|위험을 무릅쓰다
+verdict#n|1|2|판단
+verse#n|1|2|연, 노래나 성경의 절
+version#n|1|2|설명
+versus#conj|1|2|~와 비교하여
+very#adj|0|2|바로 그, 다름 아닌
+vessel#n|1|2|혈관
+veteran#n|1|1|베테랑
+viable#adj|1|3|(생물이) 생존 가능한
+vicious#adj|1|2|사나운
+view#n|1|1|견해
+view#v|0|1|보다, 감상하다
+view#v|1|1|여기다
+violent#adj|1|1|폭력적인
+viral#adj|1|1|입소문이 난
+vision#n|1|2|비전, 미래상
+visit#v|1|1|방문
+vocal#adj|1|2|의견을 강하게 말하는
+volume#n|1|1|부피, 양
+volume#n|2|2|책의 권
+volunteer#n|1|2|자원하다
+vote#n|1|2|표
+vote#n|2|1|투표하다
+wait#n|0|2|기다림
+walk#v|1|1|산책, 걷기
+ward#n|1|3|구(행정 구역)
+warm#v|0|2|데우다, 따뜻하게 하다
+warm#v|1|1|따뜻한
+warrant#n|1|3|근거
+warrant#n|2|2|정당화하다
+wash#n|0|2|씻기, 세탁
+waste#n|1|1|낭비
+waste#n|2|1|낭비하다
+watch#v|1|2|손목시계
+water#v|0|2|물을 주다
+water#v|1|1|물
+wave#n|1|2|손 흔들기
+wave#v|0|2|손을 흔들다
+wave#v|1|2|흔들리다
+way#adv|0|2|훨씬, 아주 멀리
+way#n|1|1|방법
+weakness#n|1|2|허약함
+wealth#n|1|2|풍부함
+web#n|1|2|거미줄
+weigh#v|1|2|무게가 ~이다
+welcome#exclam|1|1|환영하다
+welcome#exclam|2|2|반가운
+welcome#n|0|2|환영
+well#adv|1|2|건강한
+well#adv|2|1|글쎄, 음
+well#n|0|2|우물
+well#n|1|3|샘
+west#n|1|2|서쪽의
+west#n|2|2|서쪽으로
+what#pron|1|1|무슨, 어떤
+when#adv|1|1|~할 때
+whenever#conj|1|2|언제든
+where#adv|1|1|~하는 곳에
+which#pron|1|1|어느
+while#conj|1|1|반면
+while#n|0|1|잠시, 한동안
+whilst#conj|1|2|~인 반면
+whip#v|1|2|휘젓다
+whisper#v|1|2|속삭임
+white#adj|1|2|흰색
+whole#n|0|1|전체, 전부
+whole#n|1|1|전체의
+whose#det|1|2|누구의 것
+will#n|0|2|의지
+will#n|1|2|유언장
+win#n|0|2|승리, 성과
+win#v|1|1|얻다, 따다
+wind#v|0|2|감다, 구불구불 나아가다
+wish#v|1|2|소원
+with#prep|1|1|~을 가지고
+withdraw#v|1|1|철수하다, 철회하다
+withdrawal#n|1|2|철수, 철회
+within#prep|1|2|~안에
+witness#n|1|1|목격하다
+wonder#v|1|2|경이, 놀라움
+wood#n|1|2|숲
+work#v|1|1|작동하다
+work#v|2|1|일, 직장
+working#adj|1|1|작동하는
+workshop#n|1|2|작업장
+worldwide#adj|1|2|전 세계적으로
+worry#n|0|2|걱정, 근심
+worse#adv|0|2|더 나쁘게, 더 못하게
+worse#n|0|3|더 나쁜 것, 더 나쁜 상황
+worship#n|1|2|예배하다
+worst#adv|0|2|가장 나쁘게, 가장 심하게
+worst#adv|1|2|최악의
+worst#adv|2|2|최악
+worst#n|0|2|최악, 가장 나쁜 것
+worth#n|0|2|가치, 값어치
+would#v|1|1|~하곤 했다
+would#v|2|1|~해 주시겠어요?
+wound#n|1|2|상처를 입히다
+wrap#v|1|2|감다
+wrong#adj|1|1|문제가 있는, 이상이 있는
+wrong#adv|0|2|잘못, 틀리게
+wrong#adv|1|1|틀린, 나쁜
+wrong#n|0|2|잘못, 부정
+yard#n|1|2|야드
+year#n|1|2|나이
+yellow#adj|1|2|노란색
+yesterday#adv|1|2|어제
+yet#adv|1|2|벌써
+yet#conj|0|1|그러나, 하지만
+yield#n|1|2|산출하다, 양보하다
+young#n|0|3|새끼
+young#n|1|2|젊은이들
+youth#n|1|2|청년들
