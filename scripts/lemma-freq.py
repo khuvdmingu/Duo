@@ -1,6 +1,7 @@
 # -*- coding: utf-8 -*-
 # Lemma frequency: sum of wordfreq frequencies over a word's inflected forms (Zipf scale).
-# usage: python lemma_freq.py <words.jsonl> <irregular.json> <out.tsv>
+# usage: python lemma-freq.py <words.jsonl> <irregular.json> <out.tsv> [spelling-variants.json]
+# The other spelling of a headword (colourful / colorful) is counted too: the corpus is mostly American English.
 import json, math, re, sys
 from wordfreq import word_frequency
 
@@ -53,8 +54,13 @@ def noun_forms(w):
 
 def main():
     src, irr_path, out = sys.argv[1:4]
+    alt = json.load(open(sys.argv[4], encoding='utf-8')) if len(sys.argv) > 4 else {}
     irr = json.load(open(irr_path, encoding='utf-8'))
     rows = [json.loads(l) for l in open(src, encoding='utf-8') if l.strip()]
+    # a form that is itself another headword (grind -> ground, build -> building) belongs to that headword
+    lemmas = {r['lemma'].lower() for r in rows}
+    # forms whose count is mostly a proper noun (United States, United Kingdom)
+    skip = {'unite': {'united'}}
     n = 0
     with open(out, 'w', encoding='utf-8', newline='\n') as o:
         for r in rows:
@@ -64,6 +70,10 @@ def main():
                 continue
             pos = r.get('pos') or []
             forms = {w}
+            for a in alt.get(w, []) if isinstance(alt.get(w), list) else []:
+                a = a.lower()
+                if a.isalpha():
+                    forms |= {a} | (verb_forms(a) if 'v' in pos else set()) | (noun_forms(a) if 'n' in pos else set())
             if 'v' in pos:
                 forms |= verb_forms(w)
                 for x in irr.get('verbs', {}).get(r['lemma'], []):
@@ -73,6 +83,7 @@ def main():
                 p = irr.get('plurals', {}).get(r['lemma'])
                 if p:
                     forms |= set(p.split('/'))
+            forms = {x for x in forms if x == w or (x not in lemmas and x not in skip.get(w, ()))}
             total = sum(word_frequency(x, 'en') for x in forms)
             base = word_frequency(w, 'en')
             if total <= 0:

@@ -181,14 +181,22 @@ const words = [...seen.values()].map((w) => {
    *    동사(specialize 3.28, 변화형까지 4.30)가 수준의 맨 끝에 몰렸다
    *  - 더 쉬운 줄이 따로 있는 줄: 글자 모양의 빈도는 쉬운 줄의 것이라 못 쓴다. 대표 뜻의 쓰임 등급(senses[0].f, SCHEMA.md)으로
    *    수준 안 자리를 어림한다: 자주 = 위에서 35% 자리, 가끔(등급 없음도) = 65%, 드묾 = 92%
-   *  - 빈도 자료가 없는 줄(long-term 같은 합성어): 가운데
+   *  - 빈도 자료가 없는 줄(long-term 같은 합성어), 글자 빈도를 믿을 수 없는 줄(아래 borrowed): 가운데
    * 자리가 같으면 예전처럼 고르게 섞인 순서(hashRank)
    */
   const SPOT = { 1: 0.35, 2: 0.65, 3: 0.92 }
+  // 글자 빈도를 믿을 수 없는 표제어: 다른 동사의 불규칙 변화형과 글자가 같거나(found = find 의 과거, shot = shoot 의 과거),
+  // 고유명사로 훨씬 많이 쓰이는 것(march = March). 빈도 대신 수준의 가운데 자리를 준다
+  const borrowed = new Set(['march'])
+  const verbLemmas = new Set(words.filter((w) => [w.pos].flat().includes('v')).map((w) => w.lemma))
+  for (const [base, forms] of Object.entries(IRR.verbs ?? {})) {
+    if (!verbLemmas.has(base)) continue
+    for (const f of forms.flatMap((x) => String(x).split('/'))) if (f !== base) borrowed.add(f)
+  }
   let ranked = 0
   for (const lv of LV) {
     const rows = words.filter((w) => w.level === lv)
-    const fq = (w) => (upper.has(w.id) ? undefined : typeof w.lfreq === 'number' ? w.lfreq : w.freq)
+    const fq = (w) => (upper.has(w.id) || borrowed.has(w.lemma) ? undefined : typeof w.lfreq === 'number' ? w.lfreq : w.freq)
     const own = rows.map(fq).filter((v) => typeof v === 'number').sort((a, b) => b - a)
     if (!own.length) continue
     const at = (p) => own[Math.min(own.length - 1, Math.floor(p * own.length))]
