@@ -6,7 +6,8 @@ import { DEEP_REVIEWS_PER_DAY, deepOpenNow, deepStage, forgetDeep, senseModeOf }
 import { askMade, senseKey } from './pos'
 import { findPosAsk } from './posAsk'
 import { RETENTION, schedulerFor, schedulerPromise } from './scheduler'
-import { dueCounts, selectDue, toggleSenseCard } from './session'
+import { loadStats } from '@/features/stats/stats'
+import { buildQueue, dueCounts, selectDue, toggleSenseCard } from './session'
 import { log, settings, word } from './testkit'
 
 /*
@@ -144,6 +145,34 @@ describe('복습 고르기', () => {
     expect(got.posAsk).toBeUndefined()
     expect(askMade(got, 0)).toBe(false)
     expect((await selectDue(Date.now() + 60_000)).cards.map((c) => c.id)).toEqual([`${a.id}|sense0`])
+  })
+})
+
+/*
+ * 쉬는 카드가 다른 길로 새지 않는지 (1/1 통합하며 더함): 복습을 고르는 곳(selectDue)만 막으면,
+ * 통계의 7일 예보에는 계속 잡히고 「1분 퀴즈」는 곧 나올 카드로 당겨 냈다
+ */
+describe('쉬는 카드는 다른 곳에서도 쉰다', () => {
+  it('통계의 7일 예보에 세지 않는다', async () => {
+    const now = Date.now()
+    await fill(10, 0)
+    const [a, b] = [askedWord('charge'), askedWord('object')]
+    await db.words.bulkPut([a, b])
+    await db.cards.bulkPut([senseCard(a.id, 0, now - DAY), senseCard(b.id, 0, now + 2 * DAY)])
+    expect((await loadStats()).forecast.reduce((n, f) => n + f.cards, 0)).toBe(0)
+    await setKV('settings', { senseMode: 'now' })
+    expect((await loadStats()).forecast.reduce((n, f) => n + f.cards, 0)).toBe(2)
+  })
+  it('「1분 퀴즈」가 당겨 오지 않는다', async () => {
+    const now = Date.now()
+    await fill(10, 0)
+    const [a, m] = [askedWord('charge'), manualWord('capital')]
+    await db.words.bulkPut([a, m])
+    await db.cards.bulkPut([senseCard(a.id, 0, now + 2 * DAY), senseCard(m.id, 0, now + 2 * DAY)])
+    const ids = async () => (await buildQueue(now, { limit: 10 })).map((q) => (q.kind === 'review' ? q.card.id : q.kind)).sort()
+    expect(await ids()).toEqual([`${m.id}|sense0`])
+    await setKV('settings', { senseMode: 'now' })
+    expect(await ids()).toEqual([`${a.id}|sense0`, `${m.id}|sense0`].sort())
   })
 })
 

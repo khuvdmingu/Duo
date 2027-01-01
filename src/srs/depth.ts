@@ -1,5 +1,6 @@
 import { getKV, setKV } from '@/db/db'
-import type { Settings } from '@/data/types'
+import type { CardRow, Settings, Word } from '@/data/types'
+import { askMade } from './pos'
 import { computeGoal } from './progress'
 
 /*
@@ -64,4 +65,14 @@ export async function deepStage(s: Settings, now = Date.now()): Promise<DeepStag
   }
   memo = { key, at: now }
   return out(false)
+}
+
+/**
+ * 지금 쉬는 「다른 뜻」 카드인가: 물어서 생긴 카드이고, 나머지 뜻을 배우는 때가 아직 아니다.
+ * 복습을 고르는 곳(session.ts selectDue) 말고도 카드를 직접 읽는 곳(1분 퀴즈, 통계 예보)은 이것으로 거른다 (1/1).
+ * 2단계에서 하루 몫에 밀린 카드는 쉬는 것이 아니다 (다음 날 나온다)
+ */
+export async function restingSense(s: Settings, now = Date.now()): Promise<(c: Pick<CardRow, 'skill' | 'sense'>, w: Word | undefined) => boolean> {
+  const { open } = await deepStage(s, now)
+  return open ? () => false : (c, w) => c.skill === 'sense' && askMade(w, c.sense)
 }

@@ -1,8 +1,9 @@
 import { allLogs, allWords, db, getKV } from '@/db/db'
-import { CARD_KINDS, type Settings, type Skill } from '@/data/types'
+import { CARD_KINDS, DEFAULT_SETTINGS, type Settings, type Skill } from '@/data/types'
 import { startOfToday } from '@/lib/utils'
 import { muteWithoutHeadset } from '@/lib/headsetRule'
 import { headsetOn } from '@/native/audioPack'
+import { restingSense } from '@/srs/depth'
 import { heldFn, selectDue } from '@/srs/session'
 import { addDays, dayKey, getDays } from '@/srs/streak'
 
@@ -96,8 +97,14 @@ export async function loadStats(span = 14): Promise<Stats> {
 
   // 앞으로 7일 복습 예보 (오늘 칸에는 밀린 복습 포함)
   // 학습에서 뺀 단어는 나오지 않으니 세지 않는다 (12/28: 홈의 복습 수보다 많았고, 밀린 채 「오늘」에 계속 남았다)
-  const out = new Set((await allWords()).filter((w) => w.status === 'suspended').map((w) => w.id))
-  const cards = (await db.cards.where('unlocked').equals(1).toArray()).filter((c) => !out.has(c.wordId))
+  // 나머지 뜻을 배우기 전에 쉬는 「다른 뜻」 카드도 세지 않는다 (1/1: 나오지 않는 카드가 내일부터 날마다 한 장씩 잡혔다)
+  const set = await getKV<Partial<Settings>>('settings', {})
+  const words = new Map((await allWords()).map((w) => [w.id, w]))
+  const resting = await restingSense({ ...DEFAULT_SETTINGS, ...set })
+  const cards = (await db.cards.where('unlocked').equals(1).toArray()).filter((c) => {
+    const w = words.get(c.wordId)
+    return w?.status !== 'suspended' && !resting(c, w)
+  })
   const forecast = Array.from({ length: 7 }, (_, i) => {
     const d = addDays(today, i)
     return { label: i === 0 ? '오늘' : `${d.getMonth() + 1}/${d.getDate()}`, start: startOfToday(d), cards: 0 }
@@ -106,7 +113,6 @@ export async function loadStats(span = 14): Promise<Stats> {
   const end = startOfToday(addDays(today, 7))
   // 오늘은 홈의 복습 수에 이따 돌아올 카드를 더하고, 소리 끔이나 「카드만」으로 미루는 카드는 어느 날에도 세지 않는다 (12/28)
   const now = Date.now()
-  const set = await getKV<Partial<Settings>>('settings', {})
   const held = heldFn(set)
   const heldNow = heldFn(set, !!set.muted || ((await headsetOn()) === false && muteWithoutHeadset(set, now)))
   const picked = new Set((await selectDue(now, heldNow)).cards.map((c) => c.id))

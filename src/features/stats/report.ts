@@ -1,5 +1,6 @@
 import { allLogs, allWords, db, getKV } from '@/db/db'
 import { CARD_KINDS, LEVELS, type PlacementResult } from '@/data/types'
+import { restingSense } from '@/srs/depth'
 import { getSettings } from '@/srs/session'
 import { computeGoal, knowState, type KnowKey } from '@/srs/progress'
 import { computeRank } from '@/srs/rank'
@@ -148,10 +149,14 @@ export async function buildStudyReport(): Promise<string> {
   const st = open.map((c) => c.fsrs.stability)
   const band = (a: number, b: number) => st.filter((x) => x >= a && x < b).length
   L.push(`- 기억 안정도: 1일 미만 ${band(0, 1)}, 1–7일 ${band(1, 7)}, 7–30일 ${band(7, 30)}, 30일 넘게 ${band(30, 1e9)}`)
+  // 나머지 뜻을 배우기 전에 쉬는 「다른 뜻」 카드는 예정에 세지 않는다 (1/1, srs/depth.ts)
+  const resting = await restingSense(s)
+  const wordOf = new Map(words.map((w) => [w.id, w]))
+  const due = open.filter((c) => !resting(c, wordOf.get(c.wordId)))
   const forecast = Array.from({ length: 7 }, (_, i) => {
     const end = startOfToday(addDays(today, i + 1))
     const start = i === 0 ? 0 : startOfToday(addDays(today, i))
-    return open.filter((c) => c.due >= start && c.due < end).length
+    return due.filter((c) => c.due >= start && c.due < end).length
   })
   L.push(`- 앞으로 7일 복습 예정(오늘은 밀린 것 포함): ${forecast.join(', ')}`)
   // 실제 기억률: 복습 상태 카드의 첫 시도 정답률

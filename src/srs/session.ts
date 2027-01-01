@@ -15,7 +15,7 @@ import { pullWidgetAnswers } from './widgetAnswers'
 import { capFirstGrade, easyCheck } from './grading'
 import { heldBy, quizModeOf } from './quizMode'
 import { askMade, senseKey, withPosLearned } from './pos'
-import { DEEP_REVIEWS_PER_DAY, deepStage } from './depth'
+import { DEEP_REVIEWS_PER_DAY, deepStage, restingSense } from './depth'
 import { isSnoozed } from './snooze'
 
 /*
@@ -460,12 +460,14 @@ export async function buildQueue(now = Date.now(), opts: { newCount?: number; li
         (c) => c.unlocked === 1 && !have.has(c.wordId) && !seenToday.has(c.wordId) && !held(c),
       )
       const ws = await wordsById(soonAll.map((c) => c.wordId))
+      // 나머지 뜻을 배우기 전에는 물어서 생긴 「다른 뜻」 카드도 당겨 오지 않는다 (1/1)
+      const resting = await restingSense(settings, now)
       // 「원래 앎」 확인 카드(복습 0번)는 당겨 오지 않는다 (12/10 S3: 방금 「알아요」 한 단어가 몇 분 뒤 확인되어 33일 뒤로 졸업하던 것)
       const soon = soonAll.filter((c) => {
         const w = ws.get(c.wordId)
         // 졸업한 카드(grad, 33일 뒤 재확인)도 당겨 오지 않는다 (Duet L9: 1분 퀴즈가 재확인을 일찍 써 버렸다)
         // 「당분간 안 보기」로 미룬 단어도 당겨 오지 않는다 (12/27)
-        return !!w && w.status !== 'suspended' && !(w.status === 'known' && c.fsrs.reps === 0) && !c.grad && !isSnoozed(w, now)
+        return !!w && w.status !== 'suspended' && !(w.status === 'known' && c.fsrs.reps === 0) && !c.grad && !isSnoozed(w, now) && !resting(c, w)
       })
       const more = burySiblings(meaningFirst(soon), seenToday).slice(0, opts.limit - quick.length)
       for (const c of more) quick.push({ kind: 'review', card: { ...c, fsrs: reviveCard(c.fsrs) }, word: ws.get(c.wordId)!, notBefore: 0 })
