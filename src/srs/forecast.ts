@@ -9,6 +9,7 @@ import { checkDaysOf } from './graduate'
 import { unscreenedGoal } from '@/features/check/yesno'
 import { studyPace, type Pace } from './pace'
 import { heldBy, quizModeOf } from './quizMode'
+import { restingSense } from './depth'
 import { monotone, scaleAt, scaleGrid, type ScalePoint } from './forecastScale'
 
 /*
@@ -349,7 +350,9 @@ export async function computeGoalForecast(s: Settings, now = Date.now(), onPart?
   ])
   const goalWords = words.filter((w) => inGoal(w, s))
   // 배우는 중·원래 앎 단어의 카드만 (뺀 단어·아직 안 배운 단어 제외)
-  const active = new Set(words.filter((w) => w.status !== 'suspended' && w.status !== 'new').map((w) => w.id))
+  const active = new Map(words.filter((w) => w.status !== 'suspended' && w.status !== 'new').map((w) => [w.id, w]))
+  // 나머지 뜻을 배우기 전에 쉬는 「다른 뜻」 카드는 굴리지 않는다 (1/2: 나오지 않는 카드가 하루 시간을 쓰고, 같은 단어의 뜻 카드를 미뤘다)
+  const resting = await restingSense(s, now)
   const dailyNew = s.reviewMode === 'reviewOnly' ? 0 : nt.value
   const input: Omit<ForecastInput, 'limitTime'> = {
     now,
@@ -359,7 +362,7 @@ export async function computeGoalForecast(s: Settings, now = Date.now(), onPart?
     lockedIds: new Set(words.filter((w) => keepsSkillsLocked(w, goal)).map((w) => w.id)),
     pendingCheck: new Set(words.filter((w) => w.status === 'known' && w.decision?.kind === 'known' && !w.decision.check).map((w) => w.id)),
     grades: gradeMixOf(logs, now),
-    cards: cards.filter((c) => active.has(c.wordId)),
+    cards: cards.filter((c) => active.has(c.wordId) && !resting(c, active.get(c.wordId))),
     newPool: goalWords.filter((w) => w.status === 'new' && w.ko).length,
     // 고른 공부 방식대로 (12/28: 「카드만」, 「복습 위주」, 「복습만」이 예상에 들어가지 않았다)
     dailyNew,

@@ -25,7 +25,8 @@ const pct = (x: number) => `${Math.round(x * 100)}%`
 /** 눈금을 그릴 수 있는 카드: 열려 있고 한 번은 복습한 것 */
 export const recallable = (cards: CardRow[]) => cards.filter((c) => c.unlocked === 1 && c.fsrs.reps > 0 && !!c.fsrs.lastReviewAt)
 
-export function RecallSheet({ lemma, cards, onClose }: { lemma: string; cards: CardRow[]; onClose: () => void }) {
+/** resting: 나머지 뜻을 배우기 전에 쉬는 카드의 id (srs/depth.ts) */
+export function RecallSheet({ lemma, cards, resting, onClose }: { lemma: string; cards: CardRow[]; resting?: ReadonlySet<string>; onClose: () => void }) {
   const list = recallable(cards)
   const [s, setS] = useState<Scheduler | null>(null)
   const [id, setId] = useState(list[0]?.id)
@@ -61,12 +62,12 @@ export function RecallSheet({ lemma, cards, onClose }: { lemma: string; cards: C
           ))}
         </div>
       )}
-      {s && c && <CardScale key={c.id} s={s} c={c} now={now} />}
+      {s && c && <CardScale key={c.id} s={s} c={c} now={now} resting={!!resting?.has(c.id)} />}
     </Sheet>
   )
 }
 
-function CardScale({ s, c, now }: { s: Scheduler; c: CardRow; now: number }) {
+function CardScale({ s, c, now, resting }: { s: Scheduler; c: CardRow; now: number; resting: boolean }) {
   const card = reviveCard(c.fsrs)
   const last = card.lastReviewAt!.getTime()
   const curve = recallCurve(s, card)
@@ -96,8 +97,8 @@ function CardScale({ s, c, now }: { s: Scheduler; c: CardRow; now: number }) {
       note={lines(
         [
           `마지막 복습은 ${fmtDate(last)}이에요.`,
-          steps ? '아직 익히는 단계라 복습 날이 짧게 잡혀요.' : ownDay ? '이 카드는 복습 날이 따로 잡혀 있어요.' : `이 카드는 떠올릴 확률이 ${pct(target)}까지 내려올 즈음 다시 나와요.`,
-          c.due <= now ? '복습할 때가 됐어요.' : '',
+          resting ? '지금은 쉬는 중이라 복습에 나오지 않아요.' : steps ? '아직 익히는 단계라 복습 날이 짧게 잡혀요.' : ownDay ? '이 카드는 복습 날이 따로 잡혀 있어요.' : `이 카드는 떠올릴 확률이 ${pct(target)}까지 내려올 즈음 다시 나와요.`,
+          !resting && c.due <= now ? '복습할 때가 됐어요.' : '',
         ]
           .filter(Boolean)
           .join(' '),

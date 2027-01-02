@@ -13,7 +13,8 @@ import { askClaude, buildQuestion } from '@/lib/askClaude'
 import { LEVELS, KNOWN_STABILITY_DAYS, type CardRow, type Level, type Word } from '@/data/types'
 import { ask } from '@/lib/ask'
 import { cn, plainDots } from '@/lib/utils'
-import { introduceWord } from '@/srs/session'
+import { restingSense, senseModeOf } from '@/srs/depth'
+import { getSettings, introduceWord } from '@/srs/session'
 import { moveSenseCards, planSenseMove } from '@/srs/senseCards'
 import { snoozeWord, unsnoozeWord } from '@/srs/snooze'
 import { KNOW_LABEL, knowState, type KnowKey } from '@/srs/progress'
@@ -649,7 +650,17 @@ function WordSheet({ word, card, onClose }: { word: Word; card?: CardRow; onClos
   const restPos = (w.posList ?? []).slice(1).filter((p) => p !== w.pos && !w.moreSenses?.some((s) => s.pos === p))
   const [cards, setCards] = useState<CardRow[]>([])
   const [recall, setRecall] = useState(false)
-  const loadCards = async () => setCards((await db.cards.where('wordId').equals(w.id).toArray()).sort((a, b) => SKILL_ORDER.indexOf(a.skill) - SKILL_ORDER.indexOf(b.skill)))
+  // 나머지 뜻을 배우기 전에 쉬는 「다른 뜻」 카드 (1/2: 나오지 않는데 다음 복습이 늘 「오늘」로 보였다)
+  const [rest, setRest] = useState<{ ids: ReadonlySet<string>; off: boolean }>({ ids: new Set(), off: false })
+  const loadCards = async () => {
+    const cs = (await db.cards.where('wordId').equals(w.id).toArray()).sort((a, b) => SKILL_ORDER.indexOf(a.skill) - SKILL_ORDER.indexOf(b.skill))
+    if (cs.some((c) => c.skill === 'sense')) {
+      const s = await getSettings()
+      const resting = await restingSense(s)
+      setRest({ ids: new Set(cs.filter((c) => resting(c, w)).map((c) => c.id)), off: senseModeOf(s) === 'off' })
+    }
+    setCards(cs)
+  }
   useEffect(() => {
     void loadCards()
   }, [w.id, w.status]) // eslint-disable-line react-hooks/exhaustive-deps
@@ -719,7 +730,7 @@ function WordSheet({ word, card, onClose }: { word: Word; card?: CardRow; onClos
                   <tr key={c.id} className="border-t">
                     <td className="py-2">{SKILL_KO[c.skill]}</td>
                     <td className="py-2">{c.unlocked ? STATE_KO[c.fsrs.state] ?? '-' : '잠김'}</td>
-                    <td className="py-2 text-right">{!c.unlocked ? '–' : w.status !== 'suspended' && c.due <= Date.now() ? '오늘' : fmtDate(c.due)}</td>
+                    <td className="py-2 text-right">{!c.unlocked ? '–' : rest.ids.has(c.id) ? '쉬는 중' : w.status !== 'suspended' && c.due <= Date.now() ? '오늘' : fmtDate(c.due)}</td>
                     <td className="py-2 text-right">{c.fsrs.stability ? `${c.fsrs.stability.toFixed(1)}일` : '–'}</td>
                     <td className="py-2 text-right">{c.fsrs.difficulty ? c.fsrs.difficulty.toFixed(1) : '–'}</td>
                     <td className="py-2 text-right">
@@ -729,6 +740,11 @@ function WordSheet({ word, card, onClose }: { word: Word; card?: CardRow; onClos
                 ))}
               </tbody>
             </table>
+          )}
+          {cards.some((c) => rest.ids.has(c.id)) && (
+            <p className="mt-1 text-xs text-muted-foreground">
+              {lines(rest.off ? '쉬는 중인 카드는 설정에서 「나머지 뜻 물어보기」를 켜면 나와요.' : '쉬는 중인 카드는 목표 진도를 채운 뒤에 나와요.')}
+            </p>
           )}
           {card && (
             <p className="mt-1 text-xs text-muted-foreground">
@@ -767,7 +783,7 @@ function WordSheet({ word, card, onClose }: { word: Word; card?: CardRow; onClos
 
         {msg && <p className="text-sm text-success">{lines(msg)}</p>}
       </div>
-      {recall && <RecallSheet lemma={w.lemma} cards={cards} onClose={() => setRecall(false)} />}
+      {recall && <RecallSheet lemma={w.lemma} cards={cards} resting={rest.ids} onClose={() => setRecall(false)} />}
       <div className="action-bar flex flex-col gap-2">
         {editing ? (
           <div className="grid grid-cols-2 gap-2">

@@ -2,11 +2,13 @@ import 'fake-indexeddb/auto'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { db, getKV, setKV } from '@/db/db'
 import type { CardRow, Word } from '@/data/types'
-import { DEEP_REVIEWS_PER_DAY, deepOpenNow, deepStage, forgetDeep, senseModeOf } from './depth'
+import { DEEP_REVIEWS_PER_DAY, deepOpenNow, deepStage, forgetDeep, senseModeOf, takeDeepNews } from './depth'
 import { askMade, senseKey } from './pos'
 import { findPosAsk } from './posAsk'
 import { RETENTION, schedulerFor, schedulerPromise } from './scheduler'
 import { loadStats } from '@/features/stats/stats'
+import { chooseRiddle, riddleable } from '@/fun/riddle'
+import { computeGoalForecast } from './forecast'
 import { buildQueue, dueCounts, selectDue, toggleSenseCard } from './session'
 import { log, settings, word } from './testkit'
 
@@ -55,18 +57,36 @@ describe('나머지 뜻을 배우는 때', () => {
   it('목표 진도를 채우면 열리고, 한 번 열리면 닫히지 않는다', async () => {
     const ws = await fill(10, 7)
     const s = settings({ goalRatio: 0.8 })
-    expect(await deepStage(s, NOW)).toEqual({ mode: 'goal', open: false, fresh: false })
+    expect(await deepStage(s, NOW)).toEqual({ mode: 'goal', open: false })
     expect(deepOpenNow()).toBe(false)
     await db.words.update(ws[7].id, { status: 'known' })
     // 닫혀 있다는 결과는 잠깐 기억한다 (복습을 고를 때마다 단어 전체를 읽지 않게)
     expect((await deepStage(s, NOW + 60_000)).open).toBe(false)
-    expect(await deepStage(s, NOW + 6 * 60_000)).toEqual({ mode: 'goal', open: true, fresh: true })
+    expect(await deepStage(s, NOW + 6 * 60_000)).toEqual({ mode: 'goal', open: true })
     expect(await getKV<number>('deepOpenAt', 0)).toBe(NOW + 6 * 60_000)
     expect(deepOpenNow()).toBe(true)
     // 「아는 단어」가 다시 줄어도 그대로 열려 있다
     await db.words.bulkPut(ws.map((w) => ({ ...w, status: 'new' as const })))
     forgetDeep()
-    expect(await deepStage(s, NOW + DAY)).toEqual({ mode: 'goal', open: true, fresh: false })
+    expect(await deepStage(s, NOW + DAY)).toEqual({ mode: 'goal', open: true })
+  })
+  it('홈이 복습 수를 세다가 먼저 열어도, 학습 화면이 한 번 알린다', async () => {
+    await fill(10, 9)
+    // 복습일이 지난 쉬는 카드가 있으면 selectDue 가 단계를 본다
+    const w = askedWord('charge')
+    await db.words.put(w)
+    await db.cards.put(senseCard(w.id, 0))
+    expect(await takeDeepNews()).toBe(false)
+    await dueCounts(NOW)
+    expect(await getKV<number>('deepOpenAt', 0)).toBe(NOW)
+    expect(await takeDeepNews()).toBe(true)
+    expect(await takeDeepNews()).toBe(false)
+    // 그날을 되돌려 닫힌 뒤 다시 열리면 다시 알린다
+    await setKV('deepOpenAt', 0)
+    forgetDeep()
+    expect(await takeDeepNews()).toBe(false)
+    await dueCounts(NOW + DAY)
+    expect(await takeDeepNews()).toBe(true)
   })
   it('목표 수준에 안 배운 단어가 남지 않아도 열린다', async () => {
     await db.words.bulkPut(Array.from({ length: 5 }, (_, i) => word({ lemma: `l${i}`, status: 'learning' })))
@@ -77,9 +97,9 @@ describe('나머지 뜻을 배우는 때', () => {
   })
   it('「지금부터」는 바로 열고, 「끄기」는 목표를 채워도 닫아 둔다', async () => {
     await fill(10, 0)
-    expect(await deepStage(settings({ senseMode: 'now' }), NOW)).toEqual({ mode: 'now', open: true, fresh: false })
+    expect(await deepStage(settings({ senseMode: 'now' }), NOW)).toEqual({ mode: 'now', open: true })
     await fill(10, 10)
-    expect(await deepStage(settings({ senseMode: 'off' }), NOW)).toEqual({ mode: 'off', open: false, fresh: false })
+    expect(await deepStage(settings({ senseMode: 'off' }), NOW)).toEqual({ mode: 'off', open: false })
     // 켜고 끄는 것은 「열린 날」을 남기지 않는다
     expect(await getKV<number>('deepOpenAt', 0)).toBe(0)
   })
@@ -173,6 +193,28 @@ describe('쉬는 카드는 다른 곳에서도 쉰다', () => {
     expect(await ids()).toEqual([`${m.id}|sense0`])
     await setKV('settings', { senseMode: 'now' })
     expect(await ids()).toEqual([`${a.id}|sense0`, `${m.id}|sense0`].sort())
+  })
+  it('목표 예상이 날마다 나오는 복습으로 치지 않는다', async () => {
+    await fill(10, 0)
+    const ws = Array.from({ length: 20 }, (_, i) => askedWord(`asked${i}`))
+    await db.words.bulkPut(ws)
+    await db.cards.bulkPut(ws.map((w) => senseCard(w.id, 0)).map((c) => ({ ...c, fsrs: { ...c.fsrs, cardId: c.id } })))
+    const s = settings({ reviewMode: 'reviewOnly' })
+    expect((await computeGoalForecast(s, NOW)).full.avgMinutes).toBe(0)
+    expect((await computeGoalForecast({ ...s, senseMode: 'now' }, NOW)).full.avgMinutes).toBeGreaterThan(0)
+  })
+  it('「하루 한 단어」가 쉬는 카드가 달린 단어도 낸다', async () => {
+    await fill(10, 0)
+    const now = new Date(NOW)
+    const a = { ...askedWord('charge'), def: 'the amount of money you pay for something', examples: [{ en: 'There is a small [charge] for parking.', ko: '주차에 적은 요금이 있다.' }] } as Word
+    await db.words.put(a)
+    const meaning: CardRow = { id: `${a.id}|meaning`, wordId: a.id, skill: 'meaning', unlocked: 1, due: NOW + 9 * DAY, fsrs: reviewed(9, 3, NOW - DAY, NOW + 9 * DAY) }
+    await db.cards.bulkPut([meaning, senseCard(a.id, 0)])
+    expect(riddleable(a)).toBe(true)
+    expect((await chooseRiddle('2026-12-31', now))?.id).toBe(a.id)
+    // 나머지 뜻을 배우는 때에는 오늘 복습에 나오는 단어라 비켜 간다
+    await setKV('settings', { senseMode: 'now' })
+    expect(await chooseRiddle('2026-12-31', now)).toBeNull()
   })
 })
 

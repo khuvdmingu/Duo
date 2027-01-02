@@ -26,8 +26,6 @@ export interface DeepStage {
   mode: SenseMode
   /** 나머지 뜻을 배우는 때인가 (2단계) */
   open: boolean
-  /** 방금 처음 열렸나 (한 번 알려 주려고) */
-  fresh: boolean
 }
 
 /** 물어서 생긴 「다른 뜻」 카드를 하루에 내는 수의 위 끝 (2단계). 새 단어 몫을 계산할 때는 이 카드를 세지 않는다 */
@@ -49,9 +47,9 @@ export function forgetDeep(): void {
 
 export async function deepStage(s: Settings, now = Date.now()): Promise<DeepStage> {
   const mode = senseModeOf(s)
-  const out = (open: boolean, fresh = false): DeepStage => {
+  const out = (open: boolean): DeepStage => {
     last = open
-    return { mode, open, fresh }
+    return { mode, open }
   }
   if (mode !== 'goal') return out(mode === 'now')
   if (await getKV<number>('deepOpenAt', 0)) return out(true)
@@ -61,10 +59,21 @@ export async function deepStage(s: Settings, now = Date.now()): Promise<DeepStag
   if (g.total > 0 && (g.known >= g.target || g.untouched === 0)) {
     memo = null
     await setKV('deepOpenAt', now)
-    return out(true, true)
+    return out(true)
   }
   memo = { key, at: now }
   return out(false)
+}
+
+/**
+ * 목표를 채워 2단계가 열렸다는 것을 아직 알리지 않았나. 부르면 알린 것으로 적는다 (학습 화면이 한 번 알린다).
+ * 여는 일과 알리는 일을 따로 적는다 (1/2): 쉬는 카드가 있으면 홈이 복습 수를 세다가 먼저 열어서, 「방금 열렸나」로 보면 학습 화면은 알리지 못했다
+ */
+export async function takeDeepNews(): Promise<boolean> {
+  const [at, told] = await Promise.all([getKV<number>('deepOpenAt', 0), getKV<number>('deepToldAt', 0)])
+  if (!at || told >= at) return false
+  await setKV('deepToldAt', at)
+  return true
 }
 
 /**

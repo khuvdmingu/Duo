@@ -41,7 +41,7 @@ import { CardPause, IntroCard, ListeningCard, MeaningCard, SpellChoiceCard, Spel
 import { WordDetail, exampleKey, hasQuizSentence, quizExampleAt, quizExampleKey } from './WordDetail'
 import { PosAskView, posAskLine } from './PosAskView'
 import { DEEP_ASK_PER_SESSION, POS_ASK_PER_SESSION, fillSenses, loadPosIndex, posFront, siblingPosOf, type PosAsk } from '@/srs/pos'
-import { deepStage } from '@/srs/depth'
+import { deepStage, takeDeepNews } from '@/srs/depth'
 import { answerPosAsk, findPosAsk, uncountPosAsk } from '@/srs/posAsk'
 import { TourCoach } from '@/features/tour/TourCoach'
 import { fitWord } from '@/lib/fitWord'
@@ -529,7 +529,8 @@ function Round({ onExit, onStudy, onDecisions, onMistakes, newCount, quick, onGo
       await loadPosIndex().catch(() => undefined)
       posAskOn.current = (stage ? stage.mode !== 'off' : s.posAsk !== false) && !quick
       posAskDeep.current = !!stage?.open
-      if (stage?.fresh) cheer('목표 진도를 채웠어요! 이제 나머지 뜻도 자주 쓰는 것부터 하나씩 물어볼게요')
+      // 1분 퀴즈에서는 묻지 않으니 다음 판에 알린다
+      if (!quick && stage?.open && stage.mode === 'goal' && (await takeDeepNews())) cheer('목표 진도를 채웠어요! 이제 나머지 뜻도 자주 쓰는 것부터 하나씩 물어볼게요')
       if (stale) return
       if (labOn('boss')) bossRef.current = await loadBoss(q, { quiz: quizModeOf(s), silent, quick: !!quick, hasSentence: hasQuizSentence }).catch(() => null)
       if (stale) return

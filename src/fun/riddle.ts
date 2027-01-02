@@ -1,8 +1,9 @@
 import { allWords, db, getKV, setKV } from '@/db/db'
-import type { CardRow, Word } from '@/data/types'
+import { DEFAULT_SETTINGS, type CardRow, type Settings, type Word } from '@/data/types'
 import { plainExample } from '@/data/load'
 import { acceptAlts, formsOf } from '@/lib/wordForms'
 import { startOfDayOffset, startOfToday } from '@/lib/utils'
+import { restingSense } from '@/srs/depth'
 import { acceptTyped, normalize } from '@/srs/grading'
 import { addDays, dayKey } from '@/srs/streak'
 import type { BossState } from './boss'
@@ -179,13 +180,18 @@ export async function loadRiddle(now = new Date()): Promise<{ state: RiddleState
 
 /** 오늘 낼 단어. 저장하지 않는다 (「다음 판 고르기」가 낼 것이 있는지 볼 때도 쓴다) */
 export async function chooseRiddle(day: string, now: Date): Promise<Word | null> {
-  const [words, cards, seen, boss, past] = await Promise.all([
+  const [words, all, seen, boss, past, set] = await Promise.all([
     allWords(),
     db.cards.toArray(),
     db.logs.where('at').between(startOfToday(now), startOfDayOffset(1, now), true, false).toArray(),
     getKV<BossState | null>('boss', null),
     getKV<RiddlePast[]>('riddlePast', []),
+    getKV<Partial<Settings>>('settings', {}),
   ])
+  // 쉬는 「다른 뜻」 카드는 복습일이 지난 채로 있어서, 함께 보면 그 단어가 늘 「오늘 복습할 단어」가 되어 한 번도 안 나온다 (1/2)
+  const resting = await restingSense({ ...DEFAULT_SETTINGS, ...set }, now.getTime())
+  const wordOf = new Map(words.map((w) => [w.id, w]))
+  const cards = all.filter((c) => !resting(c, wordOf.get(c.wordId)))
   // 낼 단어가 적으면 쉬는 날을 줄여 오래전에 낸 단어부터 (12/28: 낼 수 있는 단어가 60개보다 적으면 다 푼 뒤로 새 문제가 영영 안 나왔다)
   for (const rest of [REST, 30, 10, 3]) {
     const avoid = new Set([...seen.map((l) => l.wordId), ...past.slice(-rest).map((p) => p.id), ...(boss ? [boss.id] : [])])
