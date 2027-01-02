@@ -9,7 +9,7 @@ import { groupByWord, mistakeCounts, recentMistakes } from '@/srs/mistakes'
 import { invalidateModel } from '@/srs/model'
 import { addSenseCard, applyReview, flipDecision, pickNewWords } from '@/srs/session'
 import { settings, word } from '@/srs/testkit'
-import { applyFastBulk, bulkWatch, fastAllowed, reopenBulkLevel, revertBatch, type YesNoAnswer } from './yesno'
+import { applyFastBulk, bulkWatch, fastAllowed, reopenBulkLevel, revertBatch, watchSure, type YesNoAnswer } from './yesno'
 
 /* 12/28 밤 검토에서 재현한 것: 거르기, 새 단어 차례, 오답 수 */
 const DAY = 86_400_000
@@ -80,6 +80,21 @@ it('다시 거른 수준은 되돌리기 전의 확인 결과로 다시 묻지 �
   const [again] = await applyFastBulk(yes(left.slice(0, 20)), ['A1'], { kind: 'placement', label: '시험', at: Date.now() })
   expect(again.passed).toBe(true)
   expect(await bulkWatch()).toEqual([])
+})
+
+it('빠른 거르기 감시는 우연히 두 번 틀린 것으로는 묻지 않고, 재확인에서 틀린 단어도 센다 (3차 B7)', async () => {
+  // 90% 아는 수준에서 여덟 번에 두 번 이상 틀릴 확률은 19%, 세 번 이상은 4%
+  expect(watchSure(6, 8)).toBe(false)
+  expect(watchSure(5, 8)).toBe(true)
+  const A1 = make('A1', 100)
+  await db.words.bulkPut(A1)
+  await applyFastBulk(yes(A1.slice(0, 20)), ['A1'])
+  const ws = (await bulkWords()).slice(0, 8)
+  const at = Date.now()
+  for (const [i, w] of ws.entries()) await db.words.update(w.id, { status: i < 2 ? 'learning' : 'known', decision: { ...w.decision!, check: { at, ok: i >= 2 } } })
+  expect(await bulkWatch()).toEqual([])
+  await db.words.update(ws[7].id, { status: 'learning', decision: { ...ws[7].decision!, check: { at, ok: true }, recheck: { at, ok: false } } })
+  expect(await bulkWatch()).toMatchObject([{ level: 'A1', checked: 8, ok: 5 }])
 })
 
 it('「맨 앞으로」 옮긴 단어는 수준이 목표 밖이어도 새 단어의 맨 앞이다', async () => {

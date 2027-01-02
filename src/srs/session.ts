@@ -12,7 +12,7 @@ import { newWordLevels, studyLevelOfGrade } from './grades'
 import { goalEndOf, goalLevels, graduateCard, graduateDaysOf, keepsSkillsLocked, pulledDue, spreadOf } from './graduate'
 import { studyPace, type Pace } from './pace'
 import { pullWidgetAnswers } from './widgetAnswers'
-import { capFirstGrade, easyCheck } from './grading'
+import { capFirstGrade, EASY_MIN_N, easyCheck } from './grading'
 import { heldBy, quizModeOf } from './quizMode'
 import { askMade, senseKey, withPosLearned } from './pos'
 import { DEEP_REVIEWS_PER_DAY, deepStage, restingSense } from './depth'
@@ -271,15 +271,26 @@ export function backlogOrder(cards: CardRow[], recall: (c: CardRow) => number): 
 /**
  * 「바로 앎」 판정 조이기 (12/9 C5): 최근 90일 기록에서 Easy 뒤 다음 복습 정답률이 낮으면 켠다.
  * 12/10 P1: 한 번 켜지면 KV easyStrict 에 남겨 유지한다 (옛 기록이 90일 창에서 빠지면 다시 꺼지던 것)
+ * 2027-01-02 (3차 B5): 켠 때를 남기고 60일 뒤부터 그 뒤의 기록만으로 다시 잰다. 정답률이 돌아왔으면 끄고, 그다음은 끈 뒤의 기록만 본다.
+ * 값은 켠 때(ms), 예전 판이 남긴 true 는 처음 읽은 때로 바꾼다
  */
+const STRICT_RECHECK = 60 * 86_400_000
 export async function easyStrictNow(now = Date.now()): Promise<boolean> {
-  if (await getKV<boolean>('easyStrict', false)) return true
+  const on = await getKV<boolean | number>('easyStrict', false)
+  if (on === true) await setKV('easyStrict', now)
+  if (on === true || (on && now - on < STRICT_RECHECK)) return true
   // 하루에 한 번만 센다 (12/28): 꺼진 채인 사람은 판을 열 때마다 90일 기록을 통째로 읽었다
   const day = startOfToday(new Date(now))
-  if ((await getKV<number>('easyCheckDay', 0)) === day) return false
-  const on = easyCheck(await db.logs.where('at').aboveOrEqual(now - 90 * 86_400_000).toArray()).strict
-  await setKV(on ? 'easyStrict' : 'easyCheckDay', on ? true : day)
-  return on
+  if ((await getKV<number>('easyCheckDay', 0)) === day) return !!on
+  const since = on || Math.max(now - 90 * 86_400_000, await getKV<number>('easySince', 0))
+  const { easy, strict } = easyCheck(await db.logs.where('at').aboveOrEqual(since).toArray())
+  await setKV('easyCheckDay', day)
+  if (strict) await setKV('easyStrict', now)
+  else if (on && easy.n >= EASY_MIN_N) {
+    await setKV('easySince', now)
+    await setKV('easyStrict', false)
+  } else return !!on
+  return strict
 }
 
 /** 두 단어의 편집 거리 (철자가 비슷한 단어를 같은 날 넣지 않기 위해) */

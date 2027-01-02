@@ -11,6 +11,7 @@ vi.mock('@/native/widget', () => ({
 }))
 
 import { db } from '@/db/db'
+import { Rating } from './scheduler'
 import { buildQueue, introduceWord } from './session'
 import { word } from './testkit'
 
@@ -74,6 +75,36 @@ describe('easyStrictNow — 한 번 켜지면 유지 (12/10)', () => {
     expect(await easyStrictNow()).toBe(false)
     await setKV('easyStrict', true)
     expect(await easyStrictNow()).toBe(true)
+  })
+
+  it('켠 지 60일이 지나면 그 뒤의 기록만으로 다시 재서, 정답률이 돌아왔으면 끄고 옛 기록으로 다시 켜지 않는다 (3차 B5)', async () => {
+    const { easyStrictNow } = await import('./session')
+    const { getKV, setKV } = await import('@/db/db')
+    const on = Date.parse('2027-01-10T09:00:00')
+    /** 「바로 앎」 뒤 사흘째 복습 40쌍 */
+    const pairs = (from: number, ok: boolean) =>
+      db.logs.bulkAdd(
+        Array.from({ length: 40 }, (_, i) => {
+          const c = { cardId: `e${from}-${i}|meaning`, wordId: `e${from}-${i}`, skill: 'meaning' as const, ms: 1000, fmt: 'card' as const }
+          return [
+            { ...c, at: from + i * 1000, rating: Rating.Easy, correct: true },
+            { ...c, at: from + i * 1000 + 3 * DAY, rating: ok ? Rating.Good : Rating.Again, correct: ok },
+          ]
+        }).flat(),
+      )
+    await pairs(on - 10 * DAY, false)
+    expect(await easyStrictNow(on)).toBe(true)
+    expect(await easyStrictNow(on + 59 * DAY)).toBe(true)
+    // 60일이 지나도 그 뒤 기록이 모자라면 그대로 둔다
+    expect(await easyStrictNow(on + 61 * DAY)).toBe(true)
+    await pairs(on + 20 * DAY, true)
+    expect(await easyStrictNow(on + 62 * DAY)).toBe(false)
+    expect(await getKV('easyStrict', null)).toBe(false)
+    // 켜기 전의 나쁜 기록이 아직 90일 안에 있어도 다시 켜지지 않는다
+    expect(await easyStrictNow(on + 63 * DAY)).toBe(false)
+    await setKV('easyStrict', true)
+    expect(await easyStrictNow(on)).toBe(true)
+    expect(await getKV('easyStrict', null)).toBe(on)
   })
 })
 

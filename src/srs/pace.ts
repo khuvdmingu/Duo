@@ -32,6 +32,8 @@ export const PACE_DEFAULT = { reviewSec: 10, newWordSec: 25, availMin: 45 } as c
 const GAP = 20 * 60_000
 /** 판 번호가 같아도 이만큼 끊기면 다른 판으로 본다 (켜 둔 채 내려놓은 시간) */
 const IDLE = 60 * 60_000
+/** 두 답 사이가 이보다 길면 쉰 것으로 보고 여기까지만 공부 시간에 넣는다 (2027-01-02, 3차 문서 4장 2번) */
+const REST = 2 * 60_000
 const DAY = 86_400_000
 
 const median = (xs: number[]) => {
@@ -63,6 +65,9 @@ export function sessionsOf(logs: LogRow[]): LogRow[][] {
   return out
 }
 
+/** 판에서 실제로 공부한 분: 이어진 두 답 사이를 2분까지만 더한다 (화면을 켜 둔 채 쉰 시간이 하루 공부 시간과 목표 예상을 부풀리던 것) */
+const studiedMin = (s: LogRow[]): number => s.slice(1).reduce((a, l, i) => a + Math.min(REST, l.at - s[i].at), 0) / 60_000
+
 export function paceFromLogs(logs: LogRow[], now = Date.now()): Pace {
   const today = dayOf(now)
   const recent = logs.filter((l) => l.at >= today - 30 * DAY && l.at <= now)
@@ -79,7 +84,7 @@ export function paceFromLogs(logs: LogRow[], now = Date.now()): Pace {
   for (const s of sessions) {
     const d = dayOf(s[0].at)
     if (d >= today || d < today - 14 * DAY) continue
-    byDay.set(d, (byDay.get(d) ?? 0) + (s[s.length - 1].at - s[0].at) / 60_000 + reviewSec / 60)
+    byDay.set(d, (byDay.get(d) ?? 0) + studiedMin(s) + reviewSec / 60)
   }
   const days = [...byDay.values()]
   const availMin = days.length >= 3 ? Math.max(PACE_DEFAULT.availMin, Math.min(180, Math.round(quantile(days, 0.75)))) : PACE_DEFAULT.availMin

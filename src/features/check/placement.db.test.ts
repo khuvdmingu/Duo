@@ -78,6 +78,17 @@ describe('scorePlacement — 시작 수준·범위·문항 (12/10 R5)', () => {
     const r = await scorePlacement(answers({}), checks)
     expect(r.levels.B1).toBeCloseTo(r.levels.A1!, 9)
   })
+  it('± 범위는 가짜 단어와 뜻 확인이 적은 몫까지 넣는다 (3차 B6)', async () => {
+    // 수준마다 412개(표본 12 + 400), 모두 「안다」: 단어 표본의 흔들림은 0 이다
+    await db.words.bulkPut(LV.flatMap((level) => Array.from({ length: 400 }, (_, i) => word({ id: `${level}x${i}#n`, lemma: `${level.toLowerCase()}fill${i}`, level, source: 'oxford' }))))
+    expect((await scorePlacement(answers({}))).estimatedRange).toBe(0)
+    // 가짜 단어 서른에 셋을 「안다」로: 1.96 × 2060 × √(0.1 × 0.9 ÷ 30) ≈ 220
+    const fooled = answers({}).map((a) => (['zorbel0', 'zorbel1', 'zorbel2'].includes(a.item.text) ? { ...a, yes: true } : a))
+    expect((await scorePlacement(fooled)).estimatedRange).toBe(220)
+    // 뜻 확인 열에 여덟: 1.96 × 2060 × √(0.8 × 0.2 ÷ 10) ≈ 510
+    const checks = LV.flatMap((lv, k) => [check(k > 1, lv, 0), check(true, lv, 1)])
+    expect((await scorePlacement(answers({}), checks)).estimatedRange).toBe(510)
+  })
   it('문항별 답을 남긴다', async () => {
     const r = await scorePlacement(answers({ A1: 11 }))
     expect(r.items).toHaveLength(words.length + 30)

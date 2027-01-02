@@ -221,18 +221,28 @@ export async function scorePlacement(answers: YesNoAnswer[], checks: MeaningChec
   const smooth = monotoneLevels(present.map((l) => levels[l] ?? 0))
   const startLevel = present.find((_, i) => smooth[i] < 0.85) ?? present[present.length - 1] ?? 'B2'
 
-  // 어휘량 추정은 Oxford 목록이 들어온 뒤에만 의미가 있다. ± 범위: 수준마다 표본 n개의 이항 표준오차 × 그 수준 단어 수 (95%)
+  // 어휘량 추정은 Oxford 목록이 들어온 뒤에만 의미가 있다. ± 범위(95%): 이항 표준오차 셋을 더한다 (3차 B6: 앞의 것만 넣어 15~20% 좁았다)
+  // 수준마다 표본 n개의 「안다」 비율 + 가짜 단어 비율(모든 수준에 같이 걸림) + 뜻 확인 통과율(모든 수준에 같이 걸림)
   const oxford = await db.words.where('source').equals('oxford').toArray()
   let estimatedWords: number | null = null
   let estimatedRange: number | undefined
   if (oxford.length >= 1000) {
     const size = (l: Level) => oxford.filter((w) => w.level === l).length
     estimatedWords = Math.round(present.reduce((sum, l) => sum + (levels[l] ?? 0) * size(l), 0))
-    const v = present.reduce((sum, l) => {
-      const n = answers.filter((a) => a.item.real && a.item.word?.level === l).length
-      const p = Math.min(1, Math.max(0, levels[l] ?? 0))
-      return sum + (n ? (size(l) ** 2 * p * (1 - p)) / n : 0)
-    }, 0)
+    const binom = (p: number, n: number) => (n ? (p * (1 - p)) / n : 0)
+    let v = 0
+    let perFake = 0
+    let perMeaning = 0
+    for (const l of present) {
+      const real = answers.filter((a) => a.item.real && a.item.word?.level === l)
+      const hit = real.filter((a) => a.yes).length / real.length
+      const m = meaning ? meaning.of(l) : 1
+      v += (size(l) * m) ** 2 * binom(hit, real.length)
+      if (hit > f) perFake += size(l) * m
+      perMeaning += size(l) * xlexRate(hit, f)
+    }
+    v += perFake ** 2 * binom(f, answers.filter((a) => !a.item.real).length)
+    if (meaning) v += perMeaning ** 2 * binom(meaningRate(checks), checks.length)
     estimatedRange = Math.round((1.96 * Math.sqrt(v)) / 10) * 10
   }
   const result: PlacementResult = {
@@ -601,6 +611,16 @@ export async function fastAllowed(level: Level, src: FastSource): Promise<boolea
 /** 확인을 이만큼 넘게 했는데 통과율이 이 아래면 그 수준을 다시 하나씩 거르자고 묻는다 */
 export const WATCH_MIN_CHECKS = 8
 export const WATCH_PASS = 0.85
+/**
+ * 제대로 아는 수준(90%)에서도 우연히 이만큼 틀릴 확률이 5% 밑일 때만 묻는다 (2027-01-02, 3차 B7).
+ * 통과율만 보면 확인 여덟 번에 두 번 틀려도 물어, 멀쩡한 수준 다섯에 하나꼴로 「다시 걸러 볼까요?」가 떴다
+ */
+export function watchSure(ok: number, n: number, p = 0.9): boolean {
+  let term = (1 - p) ** n
+  let tail = term
+  for (let k = 1; k <= ok; k++) tail += term *= ((n - k + 1) / k) * (p / (1 - p))
+  return tail < 0.05
+}
 
 export interface BulkWatch {
   level: Level
@@ -622,11 +642,12 @@ export async function bulkWatch(): Promise<BulkWatch[]> {
     const c = w.decision?.check
     if (c) {
       x.checked++
-      if (c.ok) x.ok++
+      // 확인은 맞혔어도 한 달 뒤 재확인에서 틀렸으면 아는 단어가 아니었다 (3차 B7, 실력 모델과 어휘 위치는 이미 이렇게 센다)
+      if (c.ok && w.decision?.recheck?.ok !== false) x.ok++
     } else if (w.status === 'known') x.left++
     by.set(w.level, x)
   }
-  return [...by.values()].filter((x) => x.checked >= WATCH_MIN_CHECKS && x.ok / x.checked < WATCH_PASS && x.left > 0)
+  return [...by.values()].filter((x) => x.checked >= WATCH_MIN_CHECKS && x.ok / x.checked < WATCH_PASS && watchSure(x.ok, x.checked) && x.left > 0)
 }
 
 /**

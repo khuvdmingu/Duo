@@ -59,6 +59,13 @@ describe('paceFromLogs', () => {
     expect(paceFromLogs([], NOW).recentAvgMin).toBe(PACE_DEFAULT.availMin)
   })
 
+  it('화면을 켜 둔 채 쉰 시간은 답 사이 2분까지만 공부 시간으로 센다', () => {
+    // 판 번호가 같은 두 묶음(각 20분) 사이를 50분 비움 → 90분이 아니라 42분쯤
+    const day = (d: number) => [...session(d, 9, 121, 10, 500 + d), ...session(d, 10, 121, 10, 500 + d).map((l) => ({ ...l, at: l.at + 10 * 60_000 }))]
+    const p = paceFromLogs([1, 2, 3].flatMap(day), NOW)
+    expect(p.recentAvgMin).toBe(42)
+  })
+
   it('오늘 답한 수를 센다', () => {
     expect(paceFromLogs(session(0, 9, 12, 10), NOW).doneToday).toBe(12)
   })

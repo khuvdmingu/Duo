@@ -117,7 +117,7 @@ export async function buildStudyReport(): Promise<string> {
   if (recent.length) L.push(`- 채점 분포: ${grades.join(', ')}`)
   // 「바로 앎」이 섣부른가 (12/9 C5): 뜻 카드 Easy·Good 뒤 다음 복습 정답률, 목표 90% (기록 90일)
   const ec = easyCheck(logs.filter((l) => l.at >= now - 90 * 86_400_000))
-  const strictOn = ec.strict || (await getKV<boolean>('easyStrict', false))
+  const strictOn = ec.strict || !!(await getKV<boolean | number>('easyStrict', false))
   if (ec.easy.n || ec.good.n)
     L.push(`- 뜻 카드 다음 복습 정답률: 「쉬움(바로 앎)」 뒤 ${ec.easy.n ? pct(ec.easy.acc * ec.easy.n, ec.easy.n) : '–'} (${ec.easy.n}번), 「알았음」 뒤 ${ec.good.n ? pct(ec.good.acc * ec.good.n, ec.good.n) : '–'} (${ec.good.n}번) — 목표 90%${strictOn ? ' → 「바로 앎」 판정을 조이는 중(1.5초 안만 Easy)' : ''}`)
   // 첫 답 「바로 앎」 (12/10 P1): 12/10 부터 첫 두 답은 「알았음」까지만. 그 전에 「바로 앎」으로 멀리 간 카드를 당길지 정하려고
