@@ -74,3 +74,44 @@ it('앱에서 남자 묶음을 안 받았으면 남자를 골라도 다른 단�
   native.kinds = { wm: {} }
   expect((await naturalPick('live#v'))?.kind).toBe('fm')
 })
+
+/** 묶음 목록은 한 번만 읽으므로 새로 불러서 본다 */
+async function withIndex(index: Record<string, string[]>) {
+  vi.resetModules()
+  vi.stubGlobal('fetch', async () => ({ ok: true, json: async () => index }))
+  return import('./natural')
+}
+
+it('바로잡은 문장(y)은 예전 파일(s)보다 먼저 튼다. 앱에서 새 묶음을 안 받았으면 받아 둔 예전 파일로 읽는다', async () => {
+  const t = 'Please close the door.'
+  const k = audioKey(t)
+  const web = await withIndex({ s: [k], sm: [k], y: [k], ym: [k] })
+  web.setVoiceGender('female')
+  expect((await web.naturalPick(t))?.kind).toBe('y')
+  web.setVoiceGender('male')
+  expect((await web.naturalPick(t))?.kind).toBe('ym')
+
+  native.on = true
+  native.kinds = { s: 'v1', sm: 'v1' }
+  const app = await withIndex({ s: [k], sm: [k], y: [k], ym: [k] })
+  app.setVoiceGender('female')
+  expect(await app.naturalUrls(t)).toEqual([`local:s/${k}`, `pages:s/${k}`])
+  app.setVoiceGender('male')
+  expect((await app.naturalPick(t))?.kind).toBe('sm')
+  native.kinds = { s: 'v1', sm: 'v1', y: 'v1', ym: 'v1' }
+  expect((await app.naturalPick(t))?.kind).toBe('ym')
+  app.setVoiceGender('female')
+  expect((await app.naturalPick(t))?.kind).toBe('y')
+})
+
+it('새로 더한 문장은 새 묶음을 안 받은 앱에서도 인터넷 주소로 튼다', async () => {
+  const t = 'The garden has an artificial lake.'
+  const k = audioKey(t)
+  native.on = true
+  native.kinds = { s: 'v1', x: 'v1' }
+  const app = await withIndex({ s: [], y: [k], ym: [k] })
+  for (const g of ['female', 'male'] as const) {
+    app.setVoiceGender(g)
+    expect(await app.naturalUrls(t)).toEqual([`pages:y/${k}`])
+  }
+})

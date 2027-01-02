@@ -19,7 +19,7 @@ const version = Object.keys(index).every((k) => EN.includes(k)) ? hash(raw) : ha
 const VOICE = { k: 'F1' }
 const packs = []
 // k·x·xm 은 묶음마다 따로 판을 센다 (x·xm = 연어·풀이·새 예문, 12/11)
-for (const kind of [...EN, 'k', 'x', 'xm']) {
+for (const kind of [...EN, 'k', 'x', 'xm', 'y', 'ym']) {
   const zip = path.join(dist, 'audio-pack', `${kind}.zip`)
   if (!fs.existsSync(zip)) continue
   packs.push({ kind, bytes: fs.statSync(zip).size, files: (index[kind] ?? []).length, version: EN.includes(kind) ? version : hash(JSON.stringify(index[kind] ?? []) + (VOICE[kind] ? `|${VOICE[kind]}` : '')) })

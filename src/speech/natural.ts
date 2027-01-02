@@ -14,13 +14,14 @@ import { localUrl, packStatus, remoteUrl } from '@/native/audioPack'
  */
 const BASE = import.meta.env.BASE_URL
 // x·xm (12/11) = 영어 덧붙임 묶음: 연어 · 영영 풀이 · 쉬운 단어 예문 · 새 지문 (따로 묶어 받아 둔 s·sm 을 다시 받지 않게)
-type Kind = 'w' | 's' | 'wm' | 'sm' | 'k' | 'x' | 'xm'
+// y·ym (2027-01-02) = 새로 더한 문장과, 소리가 둘인 단어를 바로잡은 문장. 같은 글이 s·x 에도 있으면 이쪽이 바로 읽은 것이라 먼저 찾는다
+type Kind = 'w' | 's' | 'wm' | 'sm' | 'k' | 'x' | 'xm' | 'y' | 'ym'
 let index: Record<Kind, Set<string>> | null = null
 /**
- * 남자 목소리(wm · sm · xm)는 12/13 부터 Pages 에 낱개 파일이 없다 — 사이트 한도 1GB 라 폰 받기용 묶음(zip)에만 둔다 (pages.yml).
+ * 남자 목소리(wm · sm · xm · ym)는 12/13 부터 Pages 에 낱개 파일이 없다 — 사이트 한도 1GB 라 폰 받기용 묶음(zip)에만 둔다 (pages.yml).
  * 그래서 앱에서 그 묶음을 아직 안 받았으면 같은 글의 여자 목소리로 읽는다. 웹판은 Pages 의 index.json 에 남자 목록이 없어 늘 여자 목소리
  */
-const MALE = new Set<Kind>(['wm', 'sm', 'xm'])
+const MALE = new Set<Kind>(['wm', 'sm', 'xm', 'ym'])
 /**
  * 발음 목소리 (12/7): female = 여자(af_heart), male = 남자(am_michael), mix = 번갈아(기본). 없는 쪽은 다른 목소리로.
  * 번갈아는 같은 단어도 들을 때마다, 날마다 목소리가 바뀐다 — 여러 화자로 들어야 처음 듣는 목소리도 잘 알아듣는다
@@ -40,10 +41,10 @@ function loadIndex(): Promise<void> {
   loading ??= fetch(`${BASE}audio/index.json`)
     .then((r) => (r.ok ? r.json() : {}))
     .then((j: Partial<Record<Kind, string[]>>) => {
-      index = { w: new Set(j.w ?? []), s: new Set(j.s ?? []), wm: new Set(j.wm ?? []), sm: new Set(j.sm ?? []), k: new Set(j.k ?? []), x: new Set(j.x ?? []), xm: new Set(j.xm ?? []) }
+      index = { w: new Set(j.w ?? []), s: new Set(j.s ?? []), wm: new Set(j.wm ?? []), sm: new Set(j.sm ?? []), k: new Set(j.k ?? []), x: new Set(j.x ?? []), xm: new Set(j.xm ?? []), y: new Set(j.y ?? []), ym: new Set(j.ym ?? []) }
     })
     .catch(() => {
-      index = { w: new Set(), s: new Set(), wm: new Set(), sm: new Set(), k: new Set(), x: new Set(), xm: new Set() }
+      index = { w: new Set(), s: new Set(), wm: new Set(), sm: new Set(), k: new Set(), x: new Set(), xm: new Set(), y: new Set(), ym: new Set() }
     })
   return loading
 }
@@ -60,12 +61,14 @@ export async function naturalPick(text: string): Promise<{ kind: Kind | FixKind;
     const day = Math.floor((Date.now() - new Date().getTimezoneOffset() * 60_000) / 86_400_000)
     male = (parseInt(k.slice(-1), 16) + day + n) % 2 === 1
   }
-  const order: Kind[] = male ? ['wm', 'sm', 'xm', 'w', 's', 'x'] : ['w', 's', 'x', 'wm', 'sm', 'xm']
+  const order: Kind[] = male ? ['ym', 'wm', 'sm', 'xm', 'y', 'w', 's', 'x'] : ['y', 'w', 's', 'x', 'ym', 'wm', 'sm', 'xm']
   const kinds = Capacitor.isNativePlatform() ? ((await packStatus())?.kinds ?? {}) : null
   // 남자 목소리는 남자 단어 묶음을 쓰는 곳에서만 (웹판이나 묶음을 안 받은 앱은 다른 단어가 모두 여자 목소리다)
   if (isFixed(k)) return { kind: male && (kinds ? !!kinds.wm : index!.wm.size > 0) ? 'fm' : 'f', key: k }
   for (const kind of order) {
     if (kinds && MALE.has(kind) && !kinds[kind]) continue
+    // 새 묶음을 아직 안 받았어도 먼저 받은 묶음에 같은 글이 있으면 그걸로 읽는다 (인터넷이 없어도 들리게)
+    if (kinds && kind === 'y' && !kinds.y && (['s', 'x'] as const).some((o) => kinds[o] && index![o].has(k))) continue
     if (index![kind].has(k)) return { kind, key: k }
   }
   return null

@@ -11,7 +11,8 @@ const src = process.argv[2]
 const index = {}
 // w·s = 여자(af_heart), wm·sm = 남자(am_michael, 12/7), k = 한국어 뜻 · 예문 해석(Supertonic 3, 12/9 F3 → 12/12 F1). 있는 폴더만
 // x·xm = 영어 덧붙임(연어·영영 풀이·쉬운 단어 예문·새 지문, 12/11) — s·sm 묶음을 다시 받지 않게 따로
-for (const kind of ['w', 's', 'wm', 'sm', 'k', 'x', 'xm']) {
+// y·ym = 그 뒤에 더한 문장과, 소리가 둘인 단어를 바로잡은 문장 (2027-01-02, 목록은 scripts/audio-missing.mjs)
+for (const kind of ['w', 's', 'wm', 'sm', 'k', 'x', 'xm', 'y', 'ym']) {
   const dir = path.join(AUDIO, kind)
   fs.mkdirSync(dir, { recursive: true })
   if (src) {

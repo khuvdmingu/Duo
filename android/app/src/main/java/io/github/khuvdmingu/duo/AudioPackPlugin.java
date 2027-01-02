@@ -25,7 +25,7 @@ import java.util.zip.ZipInputStream;
  */
 @CapacitorPlugin(name = "AudioPack")
 public class AudioPackPlugin extends Plugin {
-    static final String[] KINDS = {"w", "s", "wm", "sm", "k", "x", "xm"}; // k = 한국어 뜻 (12/9), x·xm = 연어·영영 풀이·새 예문 (12/11)
+    static final String[] KINDS = {"w", "s", "wm", "sm", "k", "x", "xm", "y", "ym"}; // k = 한국어 뜻 (12/9), x·xm = 연어·영영 풀이·새 예문 (12/11), y·ym = 새로 더한 문장과 바로잡은 문장 (2027-01-02)
     /** 지금 받는 중인 묶음 */
     private static final java.util.Set<String> BUSY = java.util.Collections.synchronizedSet(new java.util.HashSet<>());
 
